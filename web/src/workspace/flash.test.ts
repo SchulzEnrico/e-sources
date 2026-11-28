@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANCHOR_MAX_H, anchorFits, placeBelow } from './flash';
+import { ANCHOR_MAX_H, anchorFits, clearOf, placeBelow } from './flash';
 
 const r = (top: number, height: number, width = 80) => ({ top, bottom: top + height, height, width });
 
@@ -36,5 +36,19 @@ describe('V165 F-214 Rest – Hintergrund-Meldung unter ihrem Ort', () => {
     expect(placeBelow(null, 340, 1400, 900)).toBeNull();
     expect(placeBelow(box(100, 10, 0, 0), 340, 1400, 900)).toBeNull();
     expect(placeBelow(box(100, -60), 340, 1400, 900)).toBeNull();
+  });
+});
+
+describe('V166 Hinweis „Neue Version“ nicht über der Begrüßung', () => {
+  const greet = { top: 64, left: 924, right: 1384, bottom: 244 };
+  it('rückt unter die Begrüßung, wenn sie sich überdecken', () => {
+    expect(clearOf({ top: 44, left: 1044 }, 340, 150, greet, 900)).toEqual({ top: 252, left: 1044 });
+  });
+  it('bleibt, wo er ist, ohne Begrüßung oder ohne Überdeckung', () => {
+    expect(clearOf({ top: 44, left: 1044 }, 340, 150, null, 900)).toEqual({ top: 44, left: 1044 });
+    expect(clearOf({ top: 44, left: 100 }, 340, 150, greet, 900)).toEqual({ top: 44, left: 100 });
+  });
+  it('bleibt, wenn darunter kein Platz mehr ist', () => {
+    expect(clearOf({ top: 44, left: 1044 }, 340, 150, greet, 380)).toEqual({ top: 44, left: 1044 });
   });
 });

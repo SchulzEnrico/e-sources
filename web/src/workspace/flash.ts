@@ -65,6 +65,25 @@ export function placeBelow(
 }
 
 /**
+ * V166 (offen aus V165): Stehen zwei Hinweise oben rechts (Begrüßung und „Neue Version“), darf der zweite den
+ * ersten nicht überdecken – er rückt unter ihn. Passt er darunter nicht mehr ins Fenster, bleibt er, wo er war
+ * (die Begrüßung verschwindet nach wenigen Sekunden von selbst).
+ */
+export function clearOf(
+  at: { top: number; left: number },
+  w: number,
+  h: number,
+  r: { top: number; left: number; right: number; bottom: number } | null,
+  viewH: number,
+): { top: number; left: number } {
+  if (!r) return at;
+  const hit = at.left < r.right && at.left + w > r.left && at.top < r.bottom && at.top + h > r.top;
+  if (!hit) return at;
+  const top = Math.round(r.bottom + 8);
+  return top + h > viewH - 8 ? at : { top, left: at.left };
+}
+
+/**
  * V165 (F-214 Rest): fester Ort einer Hintergrund-Meldung in der Kopfleiste. Liegt das Element gerade unter
  * „weitere Elemente“ (eingeklappt, Breite 0), steht die Meldung an diesem Knopf der Leiste.
  */

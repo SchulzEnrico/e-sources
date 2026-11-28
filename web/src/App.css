@@ -10847,10 +10847,11 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .pjf__pager .pjf__pgbtn {
   /* V162 (Enrico 15:53): helleres Grau */
   /* 15:54/15:55: mittleres Grau (heller als das Pad-✕, nicht weiß) mit dunklem Pfeil, in jedem Design gleich */
-  background: linear-gradient(145deg, #a9aeb6, #848a93); color: #16181b;
-  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.7), inset -1px -2px 3px rgba(0, 0, 0, 0.18), 2px 3px 7px rgba(0, 0, 0, 0.35);
+  /* V164 (Enrico 16:23/16:24): dunkler – Grau wie die Kopfleiste (Projektliste), heller Pfeil */
+  background: linear-gradient(145deg, #444549, #333438); color: #eceef1;
+  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.22), inset -1px -2px 3px rgba(0, 0, 0, 0.25), 2px 3px 7px rgba(0, 0, 0, 0.35);
 }
-.pjf__pager .pjf__pgbtn:hover:not(:disabled) { background: linear-gradient(145deg, #b8bcc3, #949aa3); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.55), 2px 3px 7px rgba(0, 0, 0, 0.35); }
+.pjf__pager .pjf__pgbtn:hover:not(:disabled) { background: linear-gradient(145deg, #55565b, #404146); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.55), 2px 3px 7px rgba(0, 0, 0, 0.35); }
 .pjf__pgbtn:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
 .pjf__pgbtn:disabled { opacity: 0.4; cursor: default; }
 .pjf__pgnum { min-width: 4ch; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 17px; color: var(--strong, var(--text)); }

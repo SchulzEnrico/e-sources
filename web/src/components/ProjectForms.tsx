@@ -1155,14 +1155,23 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
               const w = cols.map((c) => fitWeight(c, rows.map((r) => Fk.cellValue(ws, p.id, form, r.id, c.key))));
               const fitPx = (x: number) => Math.round(Math.max(48, ((x - 0.5) / 0.19) * 8 + 40));
               const restSum = w.reduce((a, x, i) => a + (isFitCol(cols[i]) ? 0 : x), 0) || 1;
-              const minPx = Math.round(w.reduce((a, x, i) => a + (isFitCol(cols[i]) ? fitPx(x) : 52), 0) + 8);
+              // V164 (V159 offen: Text neben vielen Betragsspalten brach fast buchstabenweise um): Textspalten mindestens
+              // nach Gewicht, wenn es nur wenige Textspalten gibt (≤ 3: Text 72 px, Name ~100 px, lange Texte 135 px) –
+              // bei vielen Textspalten (z. B. Chancen und Risiken) bleibt es bei 48 px, damit sie wie bisher aufs Blatt passt
+              const nText = cols.filter((c) => !isFitCol(c)).length;
+              const textPx = (x: number) => (nText <= 3 ? Math.round(Math.max(72, 45 * x)) : 48);
+              // Feste Spalten (Zahlen, Code, Aktionen 26 px) zuerst; Textspalten teilen sich den Rest nach Gewicht
+              // (`calc`), jede mindestens `textPx` – vorher waren es Prozent der ganzen Tabelle, die Text auf ~50 px drückten
+              const fixedPx = w.reduce((a, x, i) => a + (isFitCol(cols[i]) ? fitPx(x) : 0), 0) + 26;
+              const minPx = Math.round(fixedPx + w.reduce((a, x, i) => a + (isFitCol(cols[i]) ? 0 : textPx(x)), 0) + 8);
+              const textW = (x: number) => `max(${textPx(x)}px, calc((100% - ${fixedPx}px) * ${(x / restSum).toFixed(4)}))`;
               return (
             <table className="pc__table pjf__table is-fixed" aria-labelledby={`${base}-head`} style={{ minWidth: `${minPx}px` }}>
               {/* V134 (Enrico 11:25 „muss in der Breite zur Seite passen … bei allen anderen auch“): feste Aufteilung nach Spaltenart, Summe = Blattbreite */}
               <colgroup>
                 {/* V158: Zahlen- und Code-Spalten mindestens so breit wie ihr längster Wert – man kann immer alles lesen */}
                 {/* V159: Code-/Zahlspalten fest in px (so breit wie ihr längster Wert), die übrigen teilen sich den Rest */}
-                {cols.map((c, i) => <col key={c.key} style={{ width: isFitCol(c) ? `${fitPx(w[i])}px` : `${(100 * w[i]) / restSum}%` }} />)}
+                {cols.map((c, i) => <col key={c.key} style={{ width: isFitCol(c) ? `${fitPx(w[i])}px` : textW(w[i]) }} />)}
                 <col className="pjf__actcol" />
               </colgroup>
               <thead>

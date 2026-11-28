@@ -837,7 +837,16 @@ function DeskApp(props: DeskProps) {
     // gerade gehandelt wurde; nicht an Seiten-Rahmen (iframe), großen Flächen oder dem Hinweis selbst
     if (at === undefined) {
       const f = document.activeElement as HTMLElement | null;
-      at = f && !f.closest('.toast') && anchorFits(f.getBoundingClientRect(), f.tagName, innerHeight) ? f : null;
+      const fits = (el: Element | null | undefined): boolean => !!el && anchorFits(el.getBoundingClientRect(), el.tagName, innerHeight);
+      if (!f || f.closest('.toast')) at = null;
+      else if (fits(f)) at = f;
+      else {
+        // V164 (F-214 Rest): Fokus in einer Webseite (iframe) bzw. auf einer großen Fläche (Notiztext, Blatt) –
+        // dann am Reiter des Portals bzw. Pads, in dem gehandelt wurde, sonst an dessen Kopfleiste
+        const box = f.closest('section[data-panel-id], [data-pad-id]');
+        const cand = box?.querySelector('.tab--on, .pad__tab.is-on') ?? box?.querySelector('.win__bar, .pad__head');
+        at = cand && fits(cand) ? cand : null;
+      }
     }
     const r = at?.isConnected ? at.getBoundingClientRect() : null;
     setFlashAt(r && r.width + r.height > 0 ? { text, top: Math.min(r.bottom + 6, innerHeight - 80), left: Math.max(8, Math.min(r.left, innerWidth - 420)) } : null);
@@ -5275,7 +5284,8 @@ function DeskApp(props: DeskProps) {
           {tearDrag && (
             <div className="ghost" aria-hidden="true" style={{ left: tearDrag.x + 12, top: tearDrag.y + 12 }}>
               {tearDrag.name}
-              {tearDrag.label ? ` → ${tearDrag.label}` : ''}
+              {/* V164: Ziel steht schon in der Vorschau – im Ghost nur, wenn es keine Vorschau gibt */}
+              {tearDrag.label && !(tearDrag.rect && tearDrag.drop) ? ` → ${tearDrag.label}` : ''}
             </div>
           )}
           {notesMode && noteDrag && (

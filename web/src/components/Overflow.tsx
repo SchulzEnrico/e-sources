@@ -17,6 +17,7 @@
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OVERFLOW_TEXT as T } from '../workspace/terms';
 import { Icon } from './Icon';
+import { shortLabel } from '../workspace/ovfLabel';
 
 const OPEN_MS = 250;
 const CLOSE_MS = 400;
@@ -66,6 +67,16 @@ export function ovfReveal(el: Element | null): boolean {
 /** Schließt die Leisten wieder, die für `el` aufgeklappt wurden. */
 export function ovfConceal(el: Element | null): void {
   for (const b of ovfBarsOf(el)) b.dispatchEvent(new CustomEvent('ovf:conceal'));
+}
+
+/** V172: das Element, das im senkrecht offenen Überlauf sein Wort bekommt – der Knopf selbst oder der erste Knopf darin. */
+export function labelTarget(k: HTMLElement): HTMLElement | null {
+  if (k.matches('button, [role="button"], [role="radiogroup"], [aria-label]')) return k;
+  return k.querySelector<HTMLElement>('button[aria-label], button[title], [role="button"][aria-label], [aria-label]');
+}
+
+function labelText(t: HTMLElement, k: HTMLElement): string {
+  return shortLabel(t.getAttribute('aria-label') || t.getAttribute('title') || k.getAttribute('aria-label') || k.getAttribute('title'));
 }
 
 export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: string; keepActive?: boolean; keep?: string; off?: boolean; /** Reiter: offen als Liste nach unten (Enrico: „Am besten nach unten“) */ drop?: boolean; /** knapp erzwingen (z. B. Reiter in einer schwebenden Kopfleiste) */ forceTight?: boolean; /** V158: knapp heißt nicht „alles weg“ – vorn bleibt, was passt (Kopfleiste) */ fill?: boolean }): OverflowState {
@@ -286,6 +297,27 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
       window.clearTimeout(timer.current);
     };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // V172 (Enrico 20:05, iPhone: „In der Mobilansicht müssen da unbedingt die Bedeutungen der Icons hinter. Das versteht so
+  // keiner“): Klappt eine Leiste senkrecht auf (Kopfleiste, Portal-Kopf, Ansichts-Köpfe), steht neben jedem Symbol in
+  // Worten, was es tut – genommen aus der Beschriftung für Bildschirmleser (aria-label, sonst Tooltip), gekürzt auf den
+  // Namen. Der Pad-Kopf hat seit V171 eigene Worte im CSS. Das Wort liegt im Knopf selbst – Tippen aufs Wort wirkt wie
+  // Tippen aufs Symbol. Knöpfe, die schon lesbaren Text zeigen, bleiben, wie sie sind.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const clear = () => el.querySelectorAll('[data-ovf-label]').forEach((x) => x.removeAttribute('data-ovf-label'));
+    if (!(open && tight && vertical) || opts.drop || el.matches('.pad__head')) return clear();
+    for (const k of Array.from(el.children) as HTMLElement[]) {
+      if (k.classList.contains('ovf__knob') || k.classList.contains('ovf-ph') || k.classList.contains('sr-only') || k.hidden || k.querySelector('input, textarea')) continue;
+      const t = labelTarget(k);
+      if (!t) continue;
+      const text = labelText(t, k);
+      if (!text || /[A-Za-zÄÖÜäöüß]{2,}/.test(t.innerText ?? '')) continue;
+      t.setAttribute('data-ovf-label', text);
+    }
+    return clear;
+  }, [open, tight, vertical]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // V112 F-228 Stufe 2: Touren klappen die Leiste auf, wenn ihr Ziel im Überlauf steckt (ovfReveal/ovfConceal)
   useEffect(() => {

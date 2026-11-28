@@ -79,7 +79,7 @@ import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from '
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById } from './workspace/notes';
 import type { NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
-import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT } from './workspace/terms';
+import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
 import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
@@ -1604,13 +1604,16 @@ function DeskApp(props: DeskProps) {
   const [viewOver, setViewOver] = useState<{ key: string; tree: T.Node } | null>(null);
   const [viewDraft, setViewDraft] = useState<T.Node | null>(null);
   const noteViewTree: { key: string; tree: T.Node } | null = (() => {
-    if (!notesMode || notesView === 'area' || !noteSync.tree) return null;
+    // V172 (V75 D12 „das oberste Pad füllt den Desk“; Telefon 390 px zeigte zwei Pads à 195 px): auf dem Telefon immer
+    // Solo mit dem obersten Pad – gewechselt wird über das Rad „Pad“ an der Stelle von View
+    const nv: ViewKind = phone ? 1 : notesView;
+    if (!notesMode || nv === 'area' || !noteSync.tree) return null;
     const order = T.readingOrder(noteSync.tree).filter((id) => allPads.some((x) => x.id === id));
     if (!order.length) return null;
-    const top = viewStart && order.includes(viewStart) ? viewStart : allPads.at(-1)?.id;
+    const top = !phone && viewStart && order.includes(viewStart) ? viewStart : allPads.at(-1)?.id;
     const start = Math.max(0, top ? order.indexOf(top) : 0);
-    const ids = [...order.slice(start), ...order.slice(0, start)].slice(0, notesView);
-    const key = `${notesView}:${ids.join(',')}`;
+    const ids = [...order.slice(start), ...order.slice(0, start)].slice(0, nv);
+    const key = `${nv}:${ids.join(',')}`;
     if (viewDraft && viewOver?.key === key) return { key, tree: viewDraft };
     if (viewOver?.key === key) return viewOver;
     const leaf = (id: string): T.Node => ({ id });
@@ -4233,6 +4236,26 @@ function DeskApp(props: DeskProps) {
           </>
         )}
         {/* F-127: Knopf „Ansicht“ – Arbeitsfläche → 2 × 2 → 2 → 1; V83 (F-216): als Umschalt-Rad (Anschlag) */}
+        {/* V172: auf dem Telefon zeigt der Notizen-Modus immer ein Pad – statt View wechselt das Rad „Pad“ zwischen den Pads */}
+        {phone && notesMode ? (
+          allPads.length > 1 && (
+            <ModeWheel
+              className="tb-viewwheel tb-padwheel"
+              label={PHONE_PAD_TEXT.label}
+              value={allPads.at(-1)?.id ?? ''}
+              onChange={(id) => {
+                const p = allPads.find((x) => x.id === id);
+                if (!p) return;
+                dispatch({ type: 'padRaise', id });
+                sayLive(PHONE_PAD_TEXT.now(padName(p)));
+              }}
+              options={(noteSync.tree ? T.readingOrder(noteSync.tree).filter((id) => allPads.some((x) => x.id === id)) : noteOrder.map((x) => x.id)).map((id) => {
+                const p = allPads.find((x) => x.id === id)!;
+                return { id, name: padName(p), hint: PHONE_PAD_TEXT.hint(padName(p)) };
+              })}
+            />
+          )
+        ) : (
         <ModeWheel
           className="tb-viewwheel mwheel--icons"
           label={VIEW_TEXT.label}
@@ -4240,6 +4263,7 @@ function DeskApp(props: DeskProps) {
           onChange={(v) => setView(v === 'area' ? 'area' : (Number(v) as ViewKind))}
           options={(['area', 4, 2, 1] as ViewKind[]).map((k) => ({ id: String(k), name: VIEW_TEXT.short[String(k)], glyph: <ViewIcon view={k} />, hint: `${VIEW_NAME[k]}${k === 'area' ? ' (Esc)' : ''} · ${TERMS.view}` }))}
         />
+        )}
         {/* V75 (F-215, Entscheidung Enrico V72): Umschalter Desk | Notes bei den Layout-Ansichten, je Desk;
             V83 (F-216): als Umschalt-Rad */}
         {!phone && (

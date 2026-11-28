@@ -11176,3 +11176,37 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
   .pad .pad__head:not(.is-ovf-vertical) > .ovf__knob { order: -1; margin-right: 6px; }
 }
 .tb-distribute[hidden] { display: none !important; } /* V171: Smartphone */
+
+/* V172 (Enrico 20:05, iPhone: „In der Mobilansicht müssen da unbedingt die Bedeutungen der Icons hinter. Das versteht so
+   keiner“): senkrecht aufgeklappte Leisten (Kopfleiste, Portal-Kopf, Ansichts-Köpfe) zeigen neben jedem Symbol sein Wort
+   (data-ovf-label aus Overflow.tsx) – Knöpfe werden dafür zu Zeilen wie im Pad-Kopf (V171). */
+.is-ovf-open.is-ovf-vertical:not(.pad__head) { min-width: min(240px, calc(100vw - 16px)); }
+.is-ovf-open.is-ovf-vertical:not(.pad__head) > * { justify-content: flex-start; }
+.is-ovf-open.is-ovf-vertical:not(.pad__head) [data-ovf-label] {
+  display: flex !important; align-items: center; justify-content: flex-start; gap: 10px;
+  width: auto !important; min-width: 0; aspect-ratio: auto !important; min-height: 34px; height: auto !important;
+  padding-right: 12px !important; border-radius: 999px;
+}
+.is-ovf-open.is-ovf-vertical:not(.pad__head) [data-ovf-label]::after {
+  content: attr(data-ovf-label); position: static !important; inset: auto; width: auto; height: auto; background: none;
+  font-size: 14px; font-weight: 500; color: var(--text); -webkit-text-fill-color: currentColor; white-space: nowrap;
+  letter-spacing: 0; font-style: normal; line-height: 1.2; text-transform: none; opacity: 1; animation: none;
+}
+.is-ovf-open.is-ovf-vertical:not(.pad__head) > .ovf__knob {
+  display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: auto !important; height: auto !important;
+  aspect-ratio: auto !important; min-height: 34px; padding: 4px 12px 4px 10px; border-radius: 999px;
+}
+.is-ovf-open.is-ovf-vertical:not(.pad__head):not(.is-ovf-drop) > .ovf__knob::after {
+  content: 'Leiste schließen'; font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; margin-left: 4px;
+}
+/* V172: Knöpfe mit eigenem (sonst versteckten) Namen wie „NewSlot“ und „Notizen & Aufgaben“ zeigen ihn im offenen
+   senkrechten Überlauf ebenfalls – als Zeile wie die übrigen */
+.toolbar .tb-center.is-ovf-open.is-ovf-vertical .tb-label {
+  position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap;
+  font-size: 14px; font-weight: 500; color: var(--text); -webkit-text-fill-color: currentColor; margin-left: 6px;
+}
+.is-ovf-open.is-ovf-vertical:not(.pad__head) > .menu:has(.tb-label) > button {
+  display: flex; align-items: center; justify-content: flex-start; width: auto !important; aspect-ratio: auto !important;
+  min-height: 34px; height: auto !important; padding-right: 12px; border-radius: 999px;
+}
+.is-ovf-open.is-ovf-vertical:not(.pad__head) > .menu:has(.tb-label) .tb-add { display: inline-flex; align-items: center; }

@@ -1491,6 +1491,13 @@ export const VIEW_TEXT = {
   short: { area: 'Dashboard', '4': '2 × 2', '2': '2', '1': 'Solo' } as Record<string, string>,
 };
 
+/** V172: Telefon im Notizen-Modus – ein Pad füllt den Desk, das Rad „Pad“ (an der Stelle von View) wechselt zwischen den Pads. */
+export const PHONE_PAD_TEXT = {
+  label: 'Pad',
+  hint: (name: string) => `${name} zeigen – auf dem Telefon füllt immer ein Pad den Desk`,
+  now: (name: string) => `${name} füllt jetzt den Desk.`,
+};
+
 /** V83 (F-216): Umschalt-Rad – gleiche Bedienung an allen Umschaltern */
 export const WHEEL_TEXT = {
   role: 'Umschalt-Rad',

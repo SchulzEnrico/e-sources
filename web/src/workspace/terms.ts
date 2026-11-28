@@ -4894,3 +4894,39 @@ export const PORTAL_SHOW_TEXT = {
   left: 'Tab ist wieder leer.',
   missingProject: 'Dieses Projekt gibt es nicht mehr.',
 } as const;
+
+/**
+ * V175 (F-157 B4, Doc „V175 – F-157 Bebilderte Erklärungen“): ein Beispiel je Begriff, Schlüssel = `termKey` des
+ * Glossar-Begriffs. Erscheint im Glossar und in der Hilfe als Zeile „Beispiel: …“ – auch bei Begriffen ohne Bild.
+ */
+export const TERM_EXAMPLE: Record<string, string> = {
+  desk: 'ein Desk „Arbeit“ auf dem großen Monitor, ein zweiter Desk „Privat“ auf dem Laptop.',
+  slot: 'ein Desk mit View 2 × 2 hat vier Slots – oben links liegt Mail, oben rechts der Kalender.',
+  stack: 'Mail und Kalender liegen als Stack im rechten Slot; ▲/▼ blättert zwischen ihnen.',
+  portal: 'ein Portal zeigt YouTube, das Portal daneben die Webseite deiner Firma.',
+  tab: 'im Portal „Recherche“ stehen drei Tabs – eine Webseite, ein Notizblock und ein Projekt.',
+  source: 'die Startseite von Wikipedia, die gerade in einem Portal läuft.',
+  view: '„Solo“ zeigt einen Slot groß, „2 × 2“ vier gleich große.',
+  library: 'du speicherst deinen Kalender mit dem Stern in der Adresszeile – ab dann steht er in der Library.',
+  launcher: 'dein Online-Banking lässt sich nicht im Portal zeigen; im Launcher öffnet es ein Klick im Browser.',
+  cockpit: 'im Cockpit siehst du, dass Desk 2 vier Slots hat, und ordnest sie dort um.',
+  adjust: 'Alt/⌥+A drücken und mit dem Mausrad das Mail-Portal breiter machen.',
+  dock: 'deine To-do-Liste liegt als Pad im Dock und ist mit einem Klick offen.',
+  pad: 'ein Pad mit deiner Einkaufsliste schwebt über dem Desk, die Portale darunter bleiben, wo sie sind.',
+  sheet: 'ein Pad mit den Reitern „Notizblock“, „To-do-Liste“ und „Kanban-Board“ – jeder Reiter ist ein Sheet.',
+  notiz: '„Angebot bis Freitag an Herrn Meyer schicken“ im Notizblock.',
+  'main stage': 'der große Slot in der Mitte mit deinem Mail-Portal, aus dem du gerade arbeitest.',
+  'desk-modus': 'du arbeitest mit Mail, Kalender und Webseiten in Portalen; ein Pad schwebt darüber.',
+  'notizen-modus': 'zwei Pads – Notizblock und Kanban – teilen sich den ganzen Desk wie Slots.',
+  'projekt-modus': 'Projektliste links, rechts der Steckbrief deines Projekts „Umzug“.',
+  layout: 'Layout „Recherche“ mit drei Portalen, Layout „Präsentation“ mit einem Portal im Solo.',
+  space: 'Space „Firma“ für alles Berufliche, Space „Privat“ für zu Hause.',
+  case: 'im Space „Firma“ der Case „Kunde Müller“ mit seinen Layouts.',
+  kategorie: 'die Kategorie „Video“ fasst YouTube und Vimeo zusammen und färbt ihre Portale gleich.',
+  wip: 'WIP 3 in der Spalte „In Arbeit“ – dort sollen höchstens drei Karten gleichzeitig liegen.',
+  kartenvorlage: 'eine Karte „Kundentermin“ mit fester Checkliste, aus der jede neue Termin-Karte entsteht.',
+  regel: 'eine Karte, die in „Erledigt“ ankommt, bekommt von selbst den Tag „fertig“.',
+  'kanban-board': 'Spalten „Offen“, „In Arbeit“, „Erledigt“ mit je einer Karte pro Aufgabe.',
+  'to-do-liste': 'Einkauf: Milch, Brot, Kaffee – zum Abhaken.',
+  'eisenhower-matrix': '„Steuererklärung“ steht bei wichtig und dringend, „Keller aufräumen“ bei wichtig, nicht dringend.',
+};

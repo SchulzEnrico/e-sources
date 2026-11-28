@@ -7,6 +7,8 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TOURS, type TourId, type TourStep, setTourSeen, setToursAuto, tourSteps } from '../workspace/tour';
 import { ovfBarsOf, ovfConceal, ovfReveal } from './Overflow';
+import { picFor } from '../workspace/termPics';
+import { TermPic } from './TermPic';
 
 const visible = (sel: string) => {
   const el = document.querySelector<HTMLElement>(sel);
@@ -192,6 +194,11 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
             </ul>
           )}
         </div>
+        {step.pic && picFor(step.pic) && (
+          <div className="tour__pic">
+            <TermPic pic={picFor(step.pic)!} term={step.pic} />
+          </div>
+        )}
         {auto && (
           <label className="tour__nomore">
             <input type="checkbox" checked={noMore} onChange={(e) => setNoMore(e.target.checked)} />

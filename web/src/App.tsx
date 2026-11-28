@@ -60,6 +60,7 @@ import { type MoveTarget, fetchPanels, moveTargets, setupOfWindow } from './work
 import { PROBE, PROBE_KIND } from './workspace/probe';
 import { greetClosed, greetOnStart, greetToday, localDay, markGreeted } from './workspace/greetDay';
 import { Help } from './components/Help';
+import { ShowMe } from './components/ShowMe';
 import { Tour } from './components/Tour';
 import { ProjectCockpit, shownProjectId } from './components/ProjectCockpit';
 import { STEER_EVENT } from './components/ProjectSteer';
@@ -441,6 +442,9 @@ function DeskApp(props: DeskProps) {
   }, [toggleOverview]);
   /** F-156: Hilfe offen (at = Eintrag, zu dem sie springt) oder zu (null). */
   const [helpAt, setHelpAt] = useState<{ at: string | null; gloss?: string | null } | null>(null);
+  /** V175 (F-157 B5): „Zeig es mir“ – Teil auf dem Desk eingerahmt */
+  const [showMe, setShowMe] = useState<{ sel: string; term: string } | null>(null);
+  const endShowMe = useCallback(() => setShowMe(null), []);
   // F-221 (V102, FB4/FB5): Feedback „Schnell erfassen“ am Ort des Geschehens
   // V141 (F-106, K14 I4): Gedankenparkplatz
   const [parkOpen, setParkOpen] = useState(false);
@@ -5154,7 +5158,20 @@ function DeskApp(props: DeskProps) {
           focusReq={launcherFocus}
         />
       )}
-      {helpAt && <Help at={helpAt.at} gloss={helpAt.gloss} onClose={() => setHelpAt(null)} onRun={runHelp} />}
+      {helpAt && (
+        <Help
+          at={helpAt.at}
+          gloss={helpAt.gloss}
+          onClose={() => setHelpAt(null)}
+          onRun={runHelp}
+          onShowMe={(sel, term) => {
+            setHelpAt(null);
+            // erst nach dem Schließen des Dialogs einrahmen (Fokus springt sonst zurück zum Auslöser)
+            window.setTimeout(() => setShowMe({ sel, term }), 60);
+          }}
+        />
+      )}
+      {showMe && <ShowMe selector={showMe.sel} term={showMe.term} onEnd={endShowMe} say={sayLive} />}
       <ParkingLot
         open={parkOpen}
         say={sayLive}

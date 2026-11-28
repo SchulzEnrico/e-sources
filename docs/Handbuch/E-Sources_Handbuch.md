@@ -1,6 +1,6 @@
 # E-Sources – Benutzerhandbuch
 
-Stand: **V174** (28.11.2026) · Lastenheft F-227
+Stand: **V175** (28.11.2026) · Lastenheft F-227
 
 E-Sources ist eine Arbeitsfläche aus Fenstern (Desks, Slots, Panels) für Quellen, Notizen, Aufgaben und Projekte. Dieses Handbuch beschreibt, was man damit tun kann und wie. Es wird mit jeder Version fortgeschrieben.
 
@@ -317,7 +317,10 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 - **Hilfe (?):** zeigt alle Funktionen nach Gruppen (Begriffe, Ansicht, Anlegen, Bedienung) mit Tastenkürzeln und „Ausführen“. Das Suchfeld oben filtert; passende Fragen stehen darüber (Pfeiltasten, Enter springt zur Antwort).
 - **Glossar A–Z (ab V173):** Oben in der Hilfe stellt das Rad **„Zeigen“** von „Funktionen“ auf „Glossar A–Z“ um. Dann stehen alle Begriffe von E-Sources, der Notizen und der Projekte (nach IPMA ICB4) alphabetisch mit kurzer Erklärung da. Die **Buchstabenleiste** springt zum Anfangsbuchstaben (Tastatur: Tab bis zum Buchstaben, Enter); das Suchfeld sucht in Begriff und Erklärung, Treffer im Begriff zuerst. Hat ein Begriff einen ausführlichen Eintrag, führt **„In der Hilfe“** dorthin. Die Hilfe merkt sich auf diesem Gerät, welche Sicht du zuletzt hattest; aus der Suche heraus öffnet sie immer bei den Funktionen. „In der Hilfe“ gibt es ab V174 auch für Begriffe, deren ausführlicher Eintrag in einer anderen Gruppe steht (z. B. Dock, Adjust).
 - **Vom Tooltip ins Glossar (ab V174):** Erklärt ein Tooltip einen Begriff (z. B. am Namen des Desks: „Desk = …“), steht darunter **„? – im Glossar zeigen“**. Drückst du dann **?**, öffnet sich die Hilfe gleich im Glossar A–Z am Begriff, hervorgehoben und mit dem Fokus darauf. Das geht mit der Maus (zeigen, dann ?) und mit der Tastatur (mit Tab auf das Element, dann ?); Bildschirmleser lesen den Hinweis mit dem Tooltip vor.
-- Die übrigen Teile (Suche oben, Touren) folgen.
+- **Beispiel, Bild und „Zeig es mir“ (ab V175):** Viele Begriffe haben unter der Erklärung eine Zeile **„Beispiel: …“** (z. B. Stack: „Mail und Kalender liegen als Stack im rechten Slot“). Für die Kernbegriffe – Desk, Slot, Stack, Portal, Tab, Source, Desk-/Notizen-/Projekt-Modus, Pad, Sheet, Dock, Cockpit, Library, View, Adjust – gibt es den Knopf **„Bild zeigen“**: Darunter klappt ein kleines Schema-Bild auf, das erklärte Teil leuchtet in deiner Akzentfarbe, Nummern im Bild stehen in der Legende darunter (Abbildungen siehe Kap. 13). Ist das Teil gerade auf deinem Desk zu sehen, gibt es zusätzlich **„Zeig es mir“**: Die Hilfe schließt sich, das echte Teil wird eingerahmt und daneben steht „Hier: …“. Esc, eine Taste oder ein Klick beendet das. Das gilt im Glossar A–Z und bei den Begriffen unter „Funktionen“ gleich.
+- **Suche:** Begriffe mit Bild tragen in der Trefferliste den Hinweis „mit Bild“; Enter öffnet die Hilfe am Begriff.
+- **Tour:** Die Schritte Desk, Portal, Stack und View zeigen dasselbe Schema-Bild. Hast du gerade keinen Stack, wird der Schritt „Stack“ nicht mehr übersprungen, sondern steht mittig mit Bild.
+- Die übrigen Teile (Suche oben, Touren im Einzelnen) folgen.
 
 ## 11. Einstellungen, Sicherung und Abgleich
 
@@ -361,6 +364,34 @@ Stand: V169 · Rest *folgt*
 ## 13. Begriffe
 
 Alle Begriffe stehen von A bis Z im **Glossar** der Hilfe (? › Rad „Zeigen“ › „Glossar A–Z“, siehe Kap. 10). Quelle sind die Begriffs-Erklärungen der Anwendung selbst – so bleiben Glossar, Tooltips und Hilfe gleich. Ab V174 stehen auch **Tab**, **View**, **Dock**, **Desk-Modus**, **Notizen-Modus**, **Projekt-Modus**, **Layout**, **Space** und **Case** darin. Aus jedem Tooltip mit Begriff führt **?** direkt hin (Kap. 10).
+
+### Abbildungen (ab V175)
+
+Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in der App in deinen Design-Farben). In jedem Bild ist ein Teil hervorgehoben – in der App das gerade erklärte.
+
+![Abb. 1 – Aufbau eines Desks](bilder/abb-1-chain.svg)
+
+**Abb. 1 – Aufbau eines Desks:** 1 Desk · 2 Slot · 3 Stack · 4 Portal · 5 Tab · 6 Source. Ein Desk hat Slots; auf einem Slot liegt ein Portal oder ein Stack aus mehreren Portalen; jedes Portal hat Tabs, und ein Tab zeigt eine Source.
+
+![Abb. 2 – Die drei Modi](bilder/abb-2-modes.svg)
+
+**Abb. 2 – Die drei Modi:** 1 Desk-Modus (Portale in Slots, Pads schweben darüber) · 2 Notizen-Modus (die Pads teilen sich den Desk) · 3 Projekt-Modus (Projektliste und Steckbrief).
+
+![Abb. 3 – Pads und Dock über dem Desk](bilder/abb-3-float.svg)
+
+**Abb. 3 – Pads und Dock über dem Desk:** 1 Desk · 2 Pad · 3 Sheet (jeder Reiter im Pad) · 4 Dock am rechten Rand.
+
+![Abb. 4 – Cockpit mit Radar](bilder/abb-4-cockpit.svg)
+
+**Abb. 4 – Cockpit mit Radar:** 1 Cockpit · 2 Radar mit der Anordnung der Slots je Desk.
+
+![Abb. 5 – Source in der Library speichern](bilder/abb-5-library.svg)
+
+**Abb. 5 – Source in der Library speichern:** 1 Stern in der Adresszeile · 2 Library.
+
+![Abb. 6 – View und Adjust](bilder/abb-6-adjust.svg)
+
+**Abb. 6 – View und Adjust:** 1 View-Rad in der Kopfleiste · 2 Leiste „Adjust · Größe ändern“ – ein Portal wird breiter.
 
 ## 14. Änderungsverzeichnis
 
@@ -421,6 +452,7 @@ Alle Begriffe stehen von A bis Z im **Glossar** der Hilfe (? › Rad „Zeigen�
 | V165 | 28.11.2026 | 9 | Meldungen aus dem Hintergrund am festen Ort in der Kopfleiste: Abgleich unter dem Abgleich-Zeichen, „Neue Version verfügbar“ unter der Hilfe „?“ (bzw. unter „weitere Elemente“) |
 | V168 | 28.11.2026 | 2, 5, 7, 13 | ES-Zeichen nur in freier Fläche, nie hinter Inhalt (leere Sheets, Notizfläche, Desk, Projektliste); „An anderes Gerät senden …“ heißt jetzt „Auf anderes Gerät …“ und hat ein eigenes Zeichen rechts in der Kopfleiste; lange Meldungen am Ort bleiben ganz im Fenster |
 | V170 | 28.11.2026 | 2, 11 | Leerer Tab: ES-Zeichen erscheint wieder, sobald Platz ist (füllt die freie Höhe, statt unter 300 px Portalhöhe wegzufallen); „Auf anderes Gerät …“: „Nimmt mit“ nennt auch Einstellungen, „Weitergeben“ aus, wenn es vom Gewählten noch nichts gibt |
+| V175 | 28.11.2026 | 10, 13 | Bebilderte Erklärungen (F-157): „Beispiel: …“ je Begriff, „Bild zeigen“ mit Schema-Bild (16 Begriffe, 6 Bilder), „Zeig es mir“ rahmt das echte Teil ein; Tour-Schritte mit Bild; Suche „mit Bild“; Abbildungen 1–6 in Kap. 13. Glossar um Kategorie, Regel, WIP, Kartenvorlage u. a. ergänzt (112 Begriffe) |
 | V174 | 28.11.2026 | 1, 10, 12, 13 | Tooltips mit Begriff führen mit „?“ ins Glossar; neue Begriffe im Glossar (Tab, View, Dock, Modi, Layout, Space, Case); „Adjust · Größe ändern“; Rad „Pad“ auf dem Smartphone sichtbar beschriftet |
 | V173 | 28.11.2026 | 1, 10, 13 | Glossar A–Z in der Hilfe (Rad „Zeigen“, Buchstabenleiste, Suche, „In der Hilfe“); Smartphone ohne „NewSlot“ in der Kopfleiste; leeres Kanban ohne durchscheinenden Rollbalken |
 | V172 | 28.11.2026 | 1 | Senkrecht aufgeklappte Leisten (Kopfleiste, Portal-Kopf) mit Worten neben jedem Symbol; Smartphone: ein Pad füllt den Desk, Rad „Pad“ statt View zum Wechseln |

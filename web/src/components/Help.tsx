@@ -7,7 +7,9 @@ import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo, useRef, u
 import { HELP, type HelpEntry, QUESTION_TEXT, searchHelp, searchQuestions } from '../workspace/help';
 import { Icon } from './Icon';
 import { helpIcon } from '../workspace/icons';
-import { glossary, glossFilter, glossLetters } from '../workspace/glossary';
+import { exampleFor, glossary, glossFilter, glossLetters } from '../workspace/glossary';
+import { findShown, PIC_TEXT, picFor, showMeSelector } from '../workspace/termPics';
+import { TermPic } from './TermPic';
 import { ModeWheel } from './ModeWheel';
 
 /** V173 (F-208): zuletzt gewählte Sicht der Hilfe, je Gerät */
@@ -41,11 +43,60 @@ interface Props {
   onClose: () => void;
   /** Funktion ausführen; schließt die Hilfe. */
   onRun: (e: HelpEntry) => void;
+  /** V175 (F-157 B5): Begriff auf dem echten Desk einrahmen; schließt die Hilfe. */
+  onShowMe?: (selector: string, term: string) => void;
+}
+
+/**
+ * V175 (F-157): Zusatz zu einem Begriff – „Beispiel: …“ (B4), „Bild zeigen“ mit Schema-Bild (B2/B3/B6) und
+ * „Zeig es mir“ (B5, nur wenn das Teil gerade auf dem Desk sichtbar ist). Gleicher Aufbau im Glossar und in der Hilfe.
+ */
+function TermExtras({ id, term, example, open, onToggle, onShowMe }: { id: string; term: string; example?: string; open: boolean; onToggle: () => void; onShowMe?: (sel: string, term: string) => void }) {
+  const pic = picFor(term);
+  const sel = showMeSelector(term);
+  // Die Hilfe ist modal – solange sie offen ist, ändert sich der Desk nicht; einmal beim Zeichnen prüfen genügt.
+  const canShow = useMemo(() => !!(sel && onShowMe && findShown(sel)), [sel, onShowMe]);
+  if (!example && !pic && !canShow) return null;
+  return (
+    <>
+      {example && (
+        <div className="gloss__ex">
+          <span className="gloss__exl">{PIC_TEXT.example}</span> {example}
+        </div>
+      )}
+      {(pic || canShow) && (
+        <div className="gloss__acts">
+          {pic && (
+            <button type="button" className="gloss__more" aria-expanded={open} aria-controls={`${id}-pic`} title={PIC_TEXT.showHint(term)} onClick={onToggle}>
+              {open ? PIC_TEXT.hide : PIC_TEXT.show}
+            </button>
+          )}
+          {canShow && (
+            <button type="button" className="gloss__more" title={PIC_TEXT.showMeHint(term)} onClick={() => onShowMe!(sel!, term)}>
+              {PIC_TEXT.showMe}
+            </button>
+          )}
+        </div>
+      )}
+      {pic && open && (
+        <div id={`${id}-pic`} className="gloss__pic">
+          <TermPic pic={pic} term={term} />
+        </div>
+      )}
+    </>
+  );
 }
 
 const GROUPS: HelpEntry['group'][] = ['Begriffe', 'Ansicht', 'Anlegen', 'Bedienung'];
 
-export function Help({ at, gloss: glossAt = null, onClose, onRun }: Props) {
+export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Props) {
+  const [pics, setPics] = useState<Set<string>>(() => new Set());
+  const togglePic = (k: string) => setPics((old) => {
+    const n = new Set(old);
+    if (n.has(k)) n.delete(k);
+    else n.add(k);
+    return n;
+  });
   const dlg = useRef<HTMLDialogElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState('');
@@ -132,6 +183,11 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun }: Props) {
         )}
       </div>
       <p className="help__text">{e.text}</p>
+      {e.group === 'Begriffe' && (
+        <div className="help__extras">
+          <TermExtras id={`help-${e.id}`} term={e.name} example={exampleFor(e.name)} open={pics.has(`h-${e.id}`)} onToggle={() => togglePic(`h-${e.id}`)} onShowMe={onShowMe} />
+        </div>
+      )}
     </li>
   );
 
@@ -261,6 +317,7 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun }: Props) {
                               {GLOSS_TEXT.inHelp}
                             </button>
                           )}
+                          <TermExtras id={`gloss-${e.id}`} term={e.term} example={e.example} open={pics.has(`g-${e.id}`)} onToggle={() => togglePic(`g-${e.id}`)} onShowMe={onShowMe} />
                         </dd>
                       </div>
                     ))}

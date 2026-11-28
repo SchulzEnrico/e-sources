@@ -4,7 +4,20 @@
  * damit nichts doppelt gepflegt wird. Gleicher Begriff in beiden: der Hilfe-Eintrag gewinnt (hat Symbol und Sprungziel).
  */
 import { HELP } from './help';
-import { BTN_TEXT, CASE_TEXT, DESK_LAYOUT_TEXT, TERMS } from './terms';
+import {
+  BTN_TEXT,
+  CASE_TEXT,
+  CATEGORY_TEXT,
+  DECISION_TEXT,
+  DESK_LAYOUT_TEXT,
+  KANBAN_MORE_TEXT,
+  KANBAN_TEXT,
+  KIT_TEXT,
+  RULES_TEXT,
+  STEER_TEXT,
+  TERM_EXAMPLE,
+  TERMS,
+} from './terms';
 
 export interface GlossEntry {
   /** eindeutig; bei Hilfe-Einträgen deren Id (Sprung „help-…“), sonst „term-<Schlüssel>“ */
@@ -15,6 +28,13 @@ export interface GlossEntry {
   letter: string;
   /** Id des Hilfe-Eintrags, wenn es einen gibt */
   help?: string;
+  /** V175 (F-157 B4): Beispiel „Beispiel: …“ aus `TERM_EXAMPLE` */
+  example?: string;
+}
+
+/** V175 (F-157 B4): Beispiel zu einem Begriff (Glossar-Schlüssel), sonst undefined */
+export function exampleFor(term: string): string | undefined {
+  return TERM_EXAMPLE[termKey(term)];
 }
 
 /** Teilt „Name = Erklärung“; null, wenn der Text keinen Begriff erklärt (oder der Name zu lang ist). */
@@ -61,8 +81,17 @@ export function glossary(): GlossEntry[] {
   }
   // V174: gleichnamiger Hilfe-Eintrag in einer anderen Gruppe (z. B. Dock, Adjust) → „In der Hilfe“ springt dorthin
   const helpByKey = new Map(HELP.map((e) => [termKey(e.name), e.id] as const));
-  for (const [key, e] of byKey) if (!e.help && helpByKey.has(key)) e.help = helpByKey.get(key);
+  for (const [key, e] of byKey) {
+    if (!e.help && helpByKey.has(key)) e.help = helpByKey.get(key);
+    if (TERM_EXAMPLE[key]) e.example = TERM_EXAMPLE[key];
+  }
   return [...byKey.values()].sort((a, b) => a.term.localeCompare(b.term, 'de', { sensitivity: 'base' }));
+}
+
+/** Nur der erste Satz („Kategorie = …. Ihre Farben …“ → bis zum ersten Punkt), damit die Erklärung kurz bleibt. */
+export function firstTerm(s: string): string {
+  const m = /^(.+?(?<!\b\w)\.)\s+(?=\p{Lu})/u.exec(s); // „z. B.“ zählt nicht als Satzende
+  return m ? m[1] : s;
 }
 
 const EXTRA: Record<string, string> = {
@@ -70,6 +99,23 @@ const EXTRA: Record<string, string> = {
   space: CASE_TEXT.spaceTerm,
   case: CASE_TEXT.caseTerm,
   button: BTN_TEXT.term,
+  // V175: weitere Begriffe, die nur in ihrer Textgruppe erklärt sind (Bedienhinweise wie „Enter = anlegen“ bleiben draußen)
+  standardLayout: DESK_LAYOUT_TEXT.standardTerm,
+  moreSlots: DESK_LAYOUT_TEXT.moreTerm,
+  lines: DESK_LAYOUT_TEXT.linesTerm,
+  category: firstTerm(CATEGORY_TEXT.intro),
+  rule: firstTerm(RULES_TEXT.intro),
+  wip: KANBAN_TEXT.wipHint,
+  cardTemplate: KANBAN_MORE_TEXT.tplHint,
+  boardArchive: KANBAN_MORE_TEXT.archiveBtnHint,
+  mustCriterion: DECISION_TEXT.colMustHint,
+  riskScore: STEER_TEXT.colScoreHint,
+  ruleWhen: KIT_TEXT.termWhen,
+  ruleIf: KIT_TEXT.termIf,
+  ruleThen: KIT_TEXT.termThen,
+  ruleChain: KIT_TEXT.termChain,
+  ruleTime: KIT_TEXT.termTime,
+  ruleRecur: KIT_TEXT.termRecur,
 };
 
 let cache: Map<string, GlossEntry> | null = null;

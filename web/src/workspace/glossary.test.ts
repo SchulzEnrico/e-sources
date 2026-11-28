@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { glossary, glossFor, glossFilter, glossLetters, letterOf, splitTerm, termKey } from './glossary';
+import { firstTerm, glossary, glossFor, glossFilter, glossLetters, letterOf, splitTerm, termKey } from './glossary';
 
 describe('Glossar (V173, F-208)', () => {
   it('teilt „Name = Erklärung“', () => {
@@ -42,5 +42,12 @@ describe('Glossar (V173, F-208)', () => {
     for (const t of ['tab', 'view', 'layout', 'space', 'case', 'notizen-modus', 'projekt-modus']) expect(g.some((e) => termKey(e.term) === t)).toBe(true);
     expect(g.find((e) => termKey(e.term) === 'dock')?.help).toBe('dock');
     expect(g.find((e) => termKey(e.term) === 'adjust')?.help).toBe('adjust');
+  });
+  it('V175: Begriffe aus anderen Textgruppen (Kategorie, Regel, WIP, Kartenvorlage …); „z. B.“ beendet keinen Satz', () => {
+    const g = glossary();
+    for (const t of ['kategorie', 'regel', 'wip', 'kartenvorlage', 'muss-kriterium', 'risikowert', 'auslöser', 'bedingung', 'kette', 'standard-layout']) expect(g.some((e) => termKey(e.term) === t)).toBe(true);
+    expect(g.find((e) => termKey(e.term) === 'kategorie')?.text).toBe('Gruppe aus deiner Library (z. B. Video, Editor).');
+    expect(firstTerm('A = eins. Zwei')).toBe('A = eins.');
+    expect(firstTerm('ohne Punkt')).toBe('ohne Punkt');
   });
 });

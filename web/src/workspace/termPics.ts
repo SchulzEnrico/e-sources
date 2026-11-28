@@ -1,0 +1,160 @@
+/**
+ * V175 (F-157, Doc „V175 – F-157 Bebilderte Erklärungen“, entschieden 28.11.2026: Option B, B2–B7 wie Vorschlag):
+ * Schema-Bilder zu Begriffen. Die Bilder werden aus dem Code gezeichnet (`components/TermPic.tsx`), folgen also
+ * Design, Akzentfarbe, hell/dunkel/Kontrast und bleiben richtig, wenn sich Namen ändern – die Wörter der Legende
+ * kommen aus `TERMS` (eine Quelle). Hier steht nur, welcher Begriff welches Bild mit welchem hervorgehobenen Teil
+ * bekommt, die Legende (B6: Nummern im Bild, Legende darunter als Text) und der Alternativtext (NF-03).
+ */
+import { splitTerm, termKey } from './glossary';
+import { TERMS } from './terms';
+
+export type PicKind = 'chain' | 'modes' | 'float' | 'cockpit' | 'library' | 'adjust';
+export type PicPart =
+  | 'desk' | 'slot' | 'stack' | 'portal' | 'tab' | 'source'
+  | 'deskMode' | 'notesMode' | 'projectMode'
+  | 'pad' | 'sheet' | 'dock'
+  | 'cockpit' | 'radar'
+  | 'star' | 'library'
+  | 'view' | 'adjust';
+
+export const PIC_TEXT = {
+  show: 'Bild zeigen',
+  hide: 'Bild ausblenden',
+  showHint: (t: string) => `Schema-Bild zu „${t}“ zeigen – das erklärte Teil ist hervorgehoben`,
+  here: 'hier erklärt',
+  legend: 'Legende',
+  fig: (n: number, title: string) => `Abb. ${n} – ${title}`,
+  alt: (title: string, names: string[], hi: string) => `Schema „${title}“ mit ${names.join(', ')}. Hervorgehoben: ${hi}.`,
+  example: 'Beispiel:',
+  showMe: 'Zeig es mir',
+  showMeHint: (t: string) => `„${t}“ auf deinem Desk einrahmen (schließt die Hilfe; Esc oder Klick beendet)`,
+  showMeAt: (t: string) => `Hier: ${t}`,
+  showMeEnd: 'Esc oder Klick beendet',
+  showMeSay: (t: string) => `${t} ist eingerahmt. Esc beendet.`,
+  withPic: 'mit Bild',
+  /** Teile ohne eigenen Begriff in TERMS */
+  radar: 'Radar',
+  star: 'Stern',
+  titles: {
+    chain: 'Aufbau eines Desks',
+    modes: 'Die drei Modi',
+    float: 'Pads und Dock über dem Desk',
+    cockpit: 'Cockpit mit Radar',
+    library: 'Source in der Library speichern',
+    adjust: 'View und Adjust',
+  } as Record<PicKind, string>,
+};
+
+/** Reihenfolge der Bilder (für Abbildungsnummern im Handbuch, B7) */
+export const PIC_ORDER: PicKind[] = ['chain', 'modes', 'float', 'cockpit', 'library', 'adjust'];
+
+/** Teile je Bild in Legenden-Reihenfolge (Nummer = Platz + 1) */
+export const PIC_PARTS: Record<PicKind, PicPart[]> = {
+  chain: ['desk', 'slot', 'stack', 'portal', 'tab', 'source'],
+  modes: ['deskMode', 'notesMode', 'projectMode'],
+  float: ['desk', 'pad', 'sheet', 'dock'],
+  cockpit: ['cockpit', 'radar'],
+  library: ['star', 'library'],
+  adjust: ['view', 'adjust'],
+};
+
+const name = (s: string) => (splitTerm(s)?.term ?? s).replace(/\s*\(.*\)\s*$/, '');
+
+/** Sichtbarer Name eines Teils – aus TERMS, sonst aus PIC_TEXT */
+export function partName(p: PicPart): string {
+  switch (p) {
+    case 'deskMode': return name(TERMS.deskModeTerm);
+    case 'notesMode': return name(TERMS.notesModeTerm);
+    case 'projectMode': return name(TERMS.projectModeTerm);
+    case 'radar': return PIC_TEXT.radar;
+    case 'star': return PIC_TEXT.star;
+    default: return name(TERMS[p] as string);
+  }
+}
+
+export interface TermPic {
+  kind: PicKind;
+  /** hervorgehobenes Teil */
+  hi: PicPart;
+}
+
+/** Begriff (Glossar-Schlüssel) → Bild + hervorgehobenes Teil */
+const BY_KEY: Record<string, TermPic> = {
+  desk: { kind: 'chain', hi: 'desk' },
+  slot: { kind: 'chain', hi: 'slot' },
+  stack: { kind: 'chain', hi: 'stack' },
+  portal: { kind: 'chain', hi: 'portal' },
+  tab: { kind: 'chain', hi: 'tab' },
+  source: { kind: 'chain', hi: 'source' },
+  'desk-modus': { kind: 'modes', hi: 'deskMode' },
+  'notizen-modus': { kind: 'modes', hi: 'notesMode' },
+  'projekt-modus': { kind: 'modes', hi: 'projectMode' },
+  pad: { kind: 'float', hi: 'pad' },
+  sheet: { kind: 'float', hi: 'sheet' },
+  dock: { kind: 'float', hi: 'dock' },
+  cockpit: { kind: 'cockpit', hi: 'cockpit' },
+  library: { kind: 'library', hi: 'library' },
+  view: { kind: 'adjust', hi: 'view' },
+  adjust: { kind: 'adjust', hi: 'adjust' },
+};
+
+export function picFor(term: string): TermPic | null {
+  return BY_KEY[termKey(term)] ?? null;
+}
+
+export interface LegendItem {
+  n: number;
+  part: PicPart;
+  name: string;
+  hi: boolean;
+}
+
+export function picLegend(p: TermPic): LegendItem[] {
+  return PIC_PARTS[p.kind].map((part, i) => ({ n: i + 1, part, name: partName(part), hi: part === p.hi }));
+}
+
+export function picAlt(p: TermPic): string {
+  return PIC_TEXT.alt(PIC_TEXT.titles[p.kind], picLegend(p).map((l) => `${l.n} ${l.name}`), partName(p.hi));
+}
+
+/** Abbildungsnummer (B7) */
+export function picNumber(kind: PicKind): number {
+  return PIC_ORDER.indexOf(kind) + 1;
+}
+
+/**
+ * B5 „Zeig es mir“: wo das Teil auf dem echten Desk steht. Der Knopf erscheint nur, wenn das Element gerade sichtbar
+ * ist (Prüfung im Browser über `findShown`). Selektoren wie in der Tour (`tour.ts`).
+ */
+const SHOW_ME: Record<string, string> = {
+  desk: 'main',
+  slot: 'main section[data-panel-id]',
+  portal: 'main section[data-panel-id]',
+  stack: 'main .stack',
+  tab: 'main section[data-panel-id] [role="tab"]',
+  source: 'main section[data-panel-id] iframe',
+  view: '.tb-center .tb-viewwheel',
+  pad: '.pad:not(.pad--portal)',
+  dock: '.dock__pads',
+  'desk-modus': '.toolbar .tb-mode',
+  'notizen-modus': '.toolbar .tb-mode',
+  'projekt-modus': '.toolbar .tb-mode',
+  'main stage': 'main .win__stagebtn',
+  launcher: '.toolbar .tb-launcher',
+};
+
+export function showMeSelector(term: string): string | null {
+  return SHOW_ME[termKey(term)] ?? null;
+}
+
+/** Erstes sichtbares Element zum Selektor (Breite und Höhe > 0, im Fenster); null, wenn keines. */
+export function findShown(sel: string, doc: Document = document): HTMLElement | null {
+  for (const el of Array.from(doc.querySelectorAll<HTMLElement>(sel))) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    if (r.bottom < 0 || r.right < 0 || r.top > window.innerHeight || r.left > window.innerWidth) continue;
+    if (getComputedStyle(el).visibility === 'hidden') continue;
+    return el;
+  }
+  return null;
+}

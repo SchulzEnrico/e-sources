@@ -11235,3 +11235,52 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 /* V174: Rad „Pad“ auf dem Telefon mit sichtbarem Namen (wie „Zeigen“ in der Hilfe) */
 .tb-padbox { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .tb-padname { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* V175 (F-157): Schema-Bilder zu Begriffen – nur Design-Variablen, damit hell/dunkel/Akzent von selbst gelten */
+.gloss__ex { margin-top: 4px; color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
+.gloss__exl { font-style: normal; font-weight: 600; color: var(--text); }
+.gloss__acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.gloss__acts .gloss__more { margin-left: 0; }
+.gloss__pic { display: block; margin-top: 8px; }
+.help__extras { margin-top: 2px; }
+.tpic { margin: 0; max-width: 420px; }
+.tpic__svg { display: block; width: 100%; height: auto; }
+.tpic__svg rect, .tpic__svg path { fill: none; stroke: rgba(var(--tint), 0.55); stroke-width: 1.25; }
+.tpic__svg .tpic__slot { stroke-dasharray: 4 3; stroke: rgba(var(--tint), 0.4); }
+.tpic__svg .tpic__solid { fill: rgba(var(--tint), 0.08); }
+.tpic__svg .tpic__fill { fill: rgba(var(--tint), 0.05); stroke: rgba(var(--tint), 0.25); }
+.tpic__svg .tpic__float { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); }
+.tpic__svg .tpic__line { stroke: rgba(var(--tint), 0.35); stroke-width: 2; stroke-linecap: round; }
+.tpic__svg .tpic__arrow { stroke: rgba(var(--tint), 0.6); stroke-width: 1.5; }
+.tpic__svg .tpic__arrowhead { fill: rgba(var(--tint), 0.6); stroke: none; }
+.tpic__svg .is-hi { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: none; fill: rgba(var(--accent-rgb), 0.18); }
+.tpic__num circle { fill: var(--lo, #fff); stroke: rgba(var(--tint), 0.6); stroke-width: 1.25; }
+.tpic__num text { fill: var(--text); font-size: 10px; font-weight: 700; font-family: inherit; }
+.tpic__num.is-hi circle { fill: var(--accent); stroke: var(--accent); }
+.tpic__num.is-hi text { fill: #fff; }
+.tpic__legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0; font-size: 13px; color: var(--text); }
+.tpic__legend li { display: inline-flex; align-items: center; gap: 4px; }
+.tpic__legend li.is-hi { font-weight: 700; }
+.tpic__ln { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 50%; font-size: 11px; font-weight: 700; border: 1px solid rgba(var(--tint), 0.5); }
+.tpic__legend li.is-hi .tpic__ln { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tpic__here { font-weight: 400; color: var(--muted); }
+.tpic__cap { margin-top: 4px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+@media (forced-colors: active) {
+  .tpic__svg rect, .tpic__svg path, .tpic__svg .tpic__line, .tpic__num circle { stroke: CanvasText; }
+  .tpic__svg .is-hi, .tpic__num.is-hi circle { stroke: Highlight; fill: Highlight; fill-opacity: 0.3; }
+  .tpic__num text { fill: CanvasText; }
+  .tpic__legend li.is-hi .tpic__ln { background: Highlight; color: HighlightText; }
+}
+
+/* V175 (F-157 B5): „Zeig es mir“ – Rahmen am echten Teil, Meldung am Ort */
+.showme { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
+.showme__ring { position: fixed; border: 3px solid var(--accent); border-radius: 10px; box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.28), 0 0 18px rgba(var(--accent-rgb), 0.6); animation: showme-pulse 1.2s ease-in-out 2; }
+.showme__tag { position: fixed; max-width: 272px; padding: 6px 10px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+.showme__tag:focus { outline: 2px solid #fff; outline-offset: 2px; }
+.showme__end { opacity: 0.9; }
+@keyframes showme-pulse { 50% { box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.28), 0 0 30px rgba(var(--accent-rgb), 0.9); } }
+@media (prefers-reduced-motion: reduce) { .showme__ring { animation: none; } }
+@media (forced-colors: active) { .showme__ring { border-color: Highlight; } .showme__tag { background: Canvas; color: CanvasText; border: 2px solid Highlight; } }
+.tour__pic { margin-top: 8px; }
+.tour__pic .tpic { max-width: 100%; }
+.tour__pic .tpic__cap { display: none; } /* in der Tour steht der Titel schon darüber */

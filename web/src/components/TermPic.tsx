@@ -1,0 +1,170 @@
+/**
+ * V175 (F-157, Option B): Schema-Bild zu einem Begriff – gezeichnet, keine Bilddatei. Das erklärte Teil trägt
+ * `is-hi` (Akzentfarbe), alle anderen Teile bleiben ruhig. Nummern im Bild, die Legende steht darunter als Liste
+ * (B6, lesbar auf dem Telefon, für Bildschirmleser als Liste). Farben nur über Design-Variablen (App.css `.tpic`),
+ * damit hell, dunkel, Kontrast und die Akzentfarbe von selbst gelten.
+ */
+import { useId } from 'react';
+import { type PicPart, type TermPic as Pic, PIC_TEXT, picAlt, picLegend, picNumber } from '../workspace/termPics';
+
+interface Props {
+  pic: Pic;
+  /** Begriff, zu dem das Bild gehört (für die Bildunterschrift) */
+  term: string;
+}
+
+export function TermPic({ pic, term }: Props) {
+  const id = useId();
+  const legend = picLegend(pic);
+  const c = (p: PicPart, base = 'tpic__part') => (p === pic.hi ? `${base} is-hi` : base);
+  const no = (p: PicPart) => legend.find((l) => l.part === p)?.n ?? 0;
+  const num = (p: PicPart, x: number, y: number) => (
+    <g className={p === pic.hi ? 'tpic__num is-hi' : 'tpic__num'}>
+      <circle cx={x} cy={y} r="8" />
+      <text x={x} y={y + 3.5} textAnchor="middle">
+        {no(p)}
+      </text>
+    </g>
+  );
+  return (
+    <figure className="tpic" aria-labelledby={`${id}-cap`}>
+      <svg viewBox="0 0 320 200" role="img" aria-label={picAlt(pic)} className="tpic__svg" focusable="false">
+        {pic.kind === 'chain' && (
+          <>
+            <rect className={c('desk')} x="4" y="4" width="312" height="192" rx="8" />
+            <rect className={c('slot', 'tpic__slot')} x="12" y="28" width="92" height="160" rx="6" />
+            <rect className="tpic__slot" x="112" y="28" width="100" height="160" rx="6" />
+            <rect className="tpic__slot" x="220" y="28" width="88" height="160" rx="6" />
+            <rect className={c('portal')} x="118" y="36" width="88" height="144" rx="6" />
+            <rect className={c('tab')} x="124" y="48" width="24" height="12" rx="3" />
+            <rect className="tpic__part" x="151" y="48" width="24" height="12" rx="3" />
+            <rect className="tpic__part" x="178" y="48" width="24" height="12" rx="3" />
+            <rect className={c('source', 'tpic__fill')} x="124" y="66" width="76" height="106" rx="4" />
+            <rect className="tpic__part" x="234" y="44" width="68" height="112" rx="6" />
+            <rect className={c('stack', 'tpic__part tpic__solid')} x="226" y="56" width="68" height="112" rx="6" />
+            {num('desk', 18, 16)}
+            {num('slot', 26, 42)}
+            {num('stack', 240, 70)}
+            {num('portal', 206, 180)}
+            {num('tab', 136, 42)}
+            {num('source', 162, 122)}
+          </>
+        )}
+        {pic.kind === 'modes' && (
+          <>
+            <g>
+              <rect className={c('deskMode')} x="8" y="24" width="96" height="140" rx="6" />
+              <rect className="tpic__slot" x="14" y="32" width="40" height="124" rx="4" />
+              <rect className="tpic__slot" x="58" y="32" width="40" height="124" rx="4" />
+              <rect className="tpic__part tpic__solid" x="30" y="70" width="52" height="44" rx="4" />
+              {num('deskMode', 56, 180)}
+            </g>
+            <g>
+              <rect className={c('notesMode')} x="112" y="24" width="96" height="140" rx="6" />
+              <rect className="tpic__part tpic__solid" x="118" y="32" width="40" height="124" rx="4" />
+              <rect className="tpic__part tpic__solid" x="162" y="32" width="40" height="124" rx="4" />
+              {num('notesMode', 160, 180)}
+            </g>
+            <g>
+              <rect className={c('projectMode')} x="216" y="24" width="96" height="140" rx="6" />
+              <rect className="tpic__part" x="222" y="32" width="28" height="124" rx="4" />
+              <line className="tpic__line" x1="226" y1="44" x2="246" y2="44" />
+              <line className="tpic__line" x1="226" y1="56" x2="246" y2="56" />
+              <line className="tpic__line" x1="226" y1="68" x2="246" y2="68" />
+              <rect className="tpic__part tpic__solid" x="254" y="32" width="52" height="124" rx="4" />
+              <line className="tpic__line" x1="260" y1="48" x2="298" y2="48" />
+              <line className="tpic__line" x1="260" y1="60" x2="290" y2="60" />
+              <line className="tpic__line" x1="260" y1="72" x2="298" y2="72" />
+              {num('projectMode', 264, 180)}
+            </g>
+          </>
+        )}
+        {pic.kind === 'float' && (
+          <>
+            <rect className={c('desk')} x="4" y="4" width="312" height="192" rx="8" />
+            <rect className="tpic__slot" x="12" y="16" width="118" height="172" rx="6" />
+            <rect className="tpic__slot" x="136" y="16" width="118" height="172" rx="6" />
+            <rect className={c('pad', 'tpic__part tpic__solid tpic__float')} x="48" y="52" width="150" height="112" rx="6" />
+            <rect className={c('sheet')} x="56" y="60" width="40" height="12" rx="3" />
+            <rect className="tpic__part" x="100" y="60" width="40" height="12" rx="3" />
+            <rect className="tpic__part" x="144" y="60" width="40" height="12" rx="3" />
+            <line className="tpic__line" x1="60" y1="90" x2="186" y2="90" />
+            <line className="tpic__line" x1="60" y1="104" x2="170" y2="104" />
+            <line className="tpic__line" x1="60" y1="118" x2="180" y2="118" />
+            <rect className={c('dock', 'tpic__part tpic__solid')} x="262" y="12" width="46" height="176" rx="6" />
+            <rect className="tpic__part" x="268" y="24" width="34" height="28" rx="4" />
+            <rect className="tpic__part" x="268" y="58" width="34" height="28" rx="4" />
+            {num('desk', 18, 16)}
+            {num('pad', 198, 52)}
+            {num('sheet', 76, 58)}
+            {num('dock', 285, 110)}
+          </>
+        )}
+        {pic.kind === 'cockpit' && (
+          <>
+            <rect className="tpic__part" x="4" y="4" width="312" height="192" rx="8" />
+            <rect className={c('cockpit', 'tpic__part tpic__solid tpic__float')} x="28" y="20" width="264" height="160" rx="8" />
+            <rect className={c('radar', 'tpic__fill')} x="40" y="40" width="240" height="72" rx="6" />
+            <rect className="tpic__part" x="56" y="50" width="72" height="52" rx="3" />
+            <line className="tpic__line" x1="92" y1="50" x2="92" y2="102" />
+            <line className="tpic__line" x1="56" y1="76" x2="128" y2="76" />
+            <rect className="tpic__part" x="144" y="50" width="72" height="52" rx="3" />
+            <line className="tpic__line" x1="180" y1="50" x2="180" y2="102" />
+            <line className="tpic__line" x1="48" y1="132" x2="272" y2="132" />
+            <line className="tpic__line" x1="48" y1="148" x2="240" y2="148" />
+            <line className="tpic__line" x1="48" y1="164" x2="256" y2="164" />
+            {num('cockpit', 28, 20)}
+            {num('radar', 252, 76)}
+          </>
+        )}
+        {pic.kind === 'library' && (
+          <>
+            <rect className="tpic__part" x="8" y="16" width="160" height="168" rx="6" />
+            <rect className="tpic__part" x="16" y="24" width="144" height="16" rx="4" />
+            <path className={c('star', 'tpic__part tpic__solid')} d="M148 26l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" />
+            <rect className="tpic__fill" x="16" y="48" width="144" height="128" rx="4" />
+            <path className="tpic__arrow" d="M168 96h28" />
+            <path className="tpic__arrowhead" d="M196 91l8 5-8 5z" />
+            <rect className={c('library', 'tpic__part tpic__solid')} x="208" y="40" width="104" height="128" rx="6" />
+            <line className="tpic__line" x1="218" y1="70" x2="300" y2="70" />
+            <line className="tpic__line" x1="218" y1="90" x2="292" y2="90" />
+            <line className="tpic__line" x1="218" y1="110" x2="300" y2="110" />
+            <line className="tpic__line" x1="218" y1="130" x2="284" y2="130" />
+            {num('star', 130, 32)}
+            {num('library', 222, 52)}
+          </>
+        )}
+        {pic.kind === 'adjust' && (
+          <>
+            <rect className="tpic__part" x="4" y="4" width="312" height="192" rx="8" />
+            <rect className="tpic__part" x="12" y="10" width="296" height="18" rx="4" />
+            <rect className={c('view', 'tpic__part tpic__solid')} x="136" y="12" width="48" height="14" rx="7" />
+            <rect className={c('adjust', 'tpic__part')} x="12" y="36" width="178" height="74" rx="4" />
+            <rect className="tpic__part" x="196" y="36" width="112" height="74" rx="4" />
+            <rect className="tpic__part" x="12" y="116" width="178" height="52" rx="4" />
+            <rect className="tpic__part" x="196" y="116" width="112" height="52" rx="4" />
+            <path className="tpic__arrow" d="M150 73h28" />
+            <path className="tpic__arrowhead" d="M178 68l8 5-8 5z" />
+            <rect className={c('adjust', 'tpic__part tpic__solid')} x="60" y="176" width="200" height="16" rx="4" />
+            {num('view', 196, 19)}
+            {num('adjust', 72, 184)}
+          </>
+        )}
+      </svg>
+      <ol className="tpic__legend" aria-label={PIC_TEXT.legend}>
+        {legend.map((l) => (
+          <li key={l.part} className={l.hi ? 'is-hi' : undefined} aria-current={l.hi ? 'true' : undefined}>
+            <span className="tpic__ln" aria-hidden="true">
+              {l.n}
+            </span>
+            {l.name}
+            {l.hi && <span className="tpic__here"> · {PIC_TEXT.here}</span>}
+          </li>
+        ))}
+      </ol>
+      <figcaption id={`${id}-cap`} className="tpic__cap">
+        {PIC_TEXT.fig(picNumber(pic.kind), PIC_TEXT.titles[pic.kind])} · {term}
+      </figcaption>
+    </figure>
+  );
+}

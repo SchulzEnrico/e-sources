@@ -18,6 +18,10 @@ export interface TourStep {
   expand?: boolean;
   /** Teil des Ziels, um den der Rahmen liegt (nach dem Aufklappen), sonst das Ziel selbst. */
   ring?: string;
+  /** V175 (F-157 B3): Begriff, dessen Schema-Bild der Schritt zeigt (`termPics.picFor`). */
+  pic?: string;
+  /** V175 (F-157): fehlt das Ziel, Schritt trotzdem zeigen – mittig, mit Bild statt Rahmen. */
+  picIfMissing?: boolean;
   /** Schritt nur zeigen, wenn es dieses Element gibt (ohne Rahmen darum), z. B. nur im Import-Dialog. */
   when?: string;
   /** Schritt nur zeigen, wenn es dieses Element nicht gibt, z. B. „Datei wählen“ nur ohne offenen Dialog. */
@@ -58,18 +62,18 @@ export const TOURS: Record<TourId, TourStep[]> = {
       title: 'Willkommen bei E-Sources',
       text: 'Dein Source Desk fürs Web: mehrere Webseiten nebeneinander, ohne den Überblick zu verlieren. Die Tour dauert eine Minute – mit → weiter, mit Esc beenden.',
     },
-    { id: 'desk', title: 'Desk', target: '.toolbar .tb-win', text: `${t('desk')} Klick auf den Namen benennt ihn um.` },
-    { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', text: t('portal') + ' Am Namen ziehen tauscht oder versetzt es.' },
+    { id: 'desk', title: 'Desk', target: '.toolbar .tb-win', pic: 'Desk', text: `${t('desk')} Klick auf den Namen benennt ihn um.` },
+    { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', pic: 'Portal', text: t('portal') + ' Am Namen ziehen tauscht oder versetzt es.' },
     { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[aria-label="Adresse"]', text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
     // V160 (Entscheidung V159 „Portale“): nur wenn ein leerer Tab zu sehen ist
     { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt: Das Rad „Zeigen“ wählt Seite, Sheets oder Projekt. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Projekt-Modus an.' },
     { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + ' Die Farbe des Plus zeigt, wie die Fokusanzeige danach stünde.' },
-    { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', text: t('stack') + ' Mit ▲/▼ oder dem Mausrad blätterst du; ein Klick auf einen Namen holt dieses Portal nach vorn.' },
+    { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', pic: 'Stack', picIfMissing: true, text: t('stack') + ' Mit ▲/▼ oder dem Mausrad blätterst du; ein Klick auf einen Namen holt dieses Portal nach vorn.' },
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
     { id: 'newSlot', title: '+ NewSlot', target: '.tb-center .tb-add, .tb-center .tb-newslot', text: t('newSlot') },
     { id: 'notesTasks', title: 'Notizen & Aufgaben', target: '.toolbar .tb-nt', text: 'Notizen, To-do-Listen, Kanban-Boards und Eisenhower-Matrix – in Pads, die über dem Desk schweben oder im Dock liegen. Das Menü legt an, sucht und ordnet (Alt/⌥+N). Eigene kurze Tour unten im Menü.' },
     { id: 'deskMode', title: 'Desk | Notizen', target: '.toolbar .tb-mode', text: '„Desk“ zeigt die Portale, „Notizen“ ordnet die Pads dieses Desks wie Slots als Arbeitsfläche. Das Rad gilt je Desk.' },
-    { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', text: t('view') },
+    { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', pic: 'View', text: t('view') },
     { id: 'search', title: 'Suchen', target: '.tb-center .search', text: t('search') },
     { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} Ein Klick öffnet das Cockpit (Strg/⌘+.) – dort gibt es eine eigene kurze Tour.` },
     { id: 'design', title: 'Design', target: '.toolbar .tb-design:not(.tb-todevice)', text: `${t('design')} Der Knopf öffnet „Design anpassen“ – mit eigener kurzer Tour.` },
@@ -910,7 +914,12 @@ export const TOUR = TOURS.start;
 
 /** Nur Schritte, deren Ziel es gerade gibt (Schritte ohne Ziel immer). */
 export function tourSteps(has: (selector: string) => boolean, steps: TourStep[] = TOUR): TourStep[] {
-  return steps.filter((s) => (!s.target || has(s.target)) && (!s.when || has(s.when)) && (!s.unless || !has(s.unless)));
+  return steps.flatMap((s) => {
+    if ((s.when && !has(s.when)) || (s.unless && has(s.unless))) return [];
+    if (!s.target || has(s.target)) return [s];
+    // V175 (F-157): ohne Ziel mittig mit Bild, statt den Schritt zu überspringen
+    return s.picIfMissing && s.pic ? [{ ...s, target: undefined, expand: false, ring: undefined }] : [];
+  });
 }
 
 /** Speicherschlüssel je Tour; die Starttour behält ihren bisherigen Schlüssel. */

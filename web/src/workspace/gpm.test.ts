@@ -752,9 +752,11 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.length).toBe(207); // 210 im Lastenheft (V172 F-242), 3 ersetzt (⇢, V141 auch F-233) fallen weg
     const st = (f: string) => D.LIVE_ITEMS.find((i) => i.f === f)?.state;
-    for (const f of ['F-16', 'F-19', 'F-38', 'F-53', 'F-62', 'F-100', 'F-119', 'F-148', 'F-157', 'F-198', 'F-199']) expect(st(f)).toBe('open');
+    for (const f of ['F-16', 'F-19', 'F-53', 'F-62', 'F-100', 'F-119', 'F-148', 'F-198', 'F-199']) expect(st(f)).toBe('open');
     for (const f of ['F-160', 'F-179', 'F-181', 'F-184']) expect(st(f)).toBe('done');
-    expect(st('F-104')).toBe('open');
+    expect(st('F-104')).toBe('part'); // V174: Kanban gebaut, Scrum später
+    expect(st('F-38')).toBe('part'); // V174: Duplikate über F-170
+    expect(st('F-157')).toBe('done'); // V175: bebilderte Erklärungen
   });
   it('L7 (V136): Basisplan nur mit dem ursprünglichen Umfang, Dazugekommenes als genehmigte Änderungen', async () => {
     const Lv = await import('./liveProject');

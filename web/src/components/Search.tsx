@@ -21,6 +21,7 @@ import { type HelpEntry, type QuestionHit, QUESTION_TEXT, asksQuestion, searchHe
 import { Icon } from './Icon';
 import { WEB_TEXT } from '../workspace/terms';
 import { helpIcon } from '../workspace/icons';
+import { PIC_TEXT, picFor } from '../workspace/termPics';
 import { searchCases } from '../workspace/cases';
 import { CASE_TEXT } from '../workspace/terms';
 import { Dot } from './Cases';
@@ -491,8 +492,10 @@ export function Search(props: Props) {
       case 'help': {
         const h = it.hit;
         const does = h.run ? 'Enter führt aus, Umschalt+Enter zeigt die Hilfe' : 'Enter zeigt die Hilfe';
+        // V175 (F-157 B3): in der Suche nur der Hinweis „mit Bild“ – das Bild selbst steht in der Hilfe
+        const withPic = h.group === 'Begriffe' && !!picFor(h.name);
         return opt(
-          `${h.group === 'Begriffe' ? 'Begriff' : 'Funktion'} ${h.name}${h.keys ? `, Kürzel ${h.keys}` : ''}: ${h.text} ${does}.`,
+          `${h.group === 'Begriffe' ? 'Begriff' : 'Funktion'} ${h.name}${h.keys ? `, Kürzel ${h.keys}` : ''}${withPic ? `, ${PIC_TEXT.withPic}` : ''}: ${h.text} ${does}.`,
           <>
             <span className="search__title">
               <Icon name={helpIcon(h.id)} className="icon search__icon" />
@@ -502,7 +505,10 @@ export function Search(props: Props) {
             </span>
             <span className="search__where">
               <span className="search__help-text">{h.text}</span>
-              <span className="search__cat">{h.run ? '↵ ausführen · ⇧↵ Hilfe' : '↵ Hilfe'}</span>
+              <span className="search__cat">
+                {withPic && `${PIC_TEXT.withPic} · `}
+                {h.run ? '↵ ausführen · ⇧↵ Hilfe' : '↵ Hilfe'}
+              </span>
             </span>
           </>,
           h.text,

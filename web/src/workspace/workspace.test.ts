@@ -1651,11 +1651,11 @@ describe('F-156 Hilfe in der Suche', () => {
 });
 
 describe('F-95 Tour', () => {
-  it('überspringt Schritte ohne Ziel, behält die Begrüßung', () => {
+  it('überspringt Schritte ohne Ziel, behält die Begrüßung (V175: „Stack“ bleibt mittig mit Bild)', () => {
     const steps = Tour.tourSteps((sel) => !sel.includes('.stack'));
     expect(steps[0].id).toBe('welcome');
-    expect(steps.map((s) => s.id)).not.toContain('stack');
-    expect(Tour.tourSteps(() => false).map((s) => s.id)).toEqual(['welcome']);
+    expect(steps.find((s) => s.id === 'stack')?.target).toBeUndefined();
+    expect(Tour.tourSteps(() => false).map((s) => s.id)).toEqual(['welcome', 'stack']);
   });
   it('jeder Schritt hat Text (aus der Hilfe), ids eindeutig; Tour ist in der Suche', () => {
     expect(Tour.TOUR.every((s) => s.text.trim().length > 20)).toBe(true);

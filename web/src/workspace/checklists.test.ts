@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as CL from './checklists';
 
-const text = 'Beschreibung\n\n### ☑ Unterlagen\n- [ ] Vertrag — @Anna Berg, bis 04.12.2026\n- [x] Plan\n\n### ☑ Messe\n- [ ] Stand — bis 01.02.2027';
+const text = 'Beschreibung\n\n### ☑︎ Unterlagen\n- [ ] Vertrag — @Anna Berg, bis 04.12.2026\n- [x] Plan\n\n### ☑︎ Messe\n- [ ] Stand — bis 01.02.2027';
 
 describe('V121 F-231 K2 Checklisten', () => {
   it('liest mehrere benannte Listen mit Person und Datum', () => {
@@ -26,7 +26,7 @@ describe('V121 F-231 K2 Checklisten', () => {
   });
   it('legt Listen an und übernimmt sie von einer anderen Karte (offen)', () => {
     let t = CL.addItem('Nur Text', 0, 'Erster');
-    expect(t).toBe('Nur Text\n\n### ☑ Checkliste\n- [ ] Erster');
+    expect(t).toBe('Nur Text\n\n### ☑︎ Checkliste\n- [ ] Erster');
     t = CL.copyChecklists('X', text);
     const ls = CL.checklistsOf(t);
     expect(ls.map((l) => l.name)).toEqual(['Unterlagen', 'Messe']);

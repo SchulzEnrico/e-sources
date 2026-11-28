@@ -953,7 +953,7 @@ export function PanelFrame(p: Props) {
                     <Icon name={it.kind === 'bm' ? 'source' : it.kind === 'web' ? 'search' : 'portal'} size={13} />
                     <span className="addrsug__title">{it.label}</span>
                     {it.kind === 'bm' && <span className="addrsug__where">{hostOf(it.url)}</span>}
-                    {it.kind === 'web' && <span className="addrsug__where">↗ eigenes Fenster</span>}
+                    {it.kind === 'web' && <span className="addrsug__where">↗︎ eigenes Fenster</span>}
                   </li>
                 ))}
               </ul>
@@ -986,7 +986,7 @@ export function PanelFrame(p: Props) {
               aria-haspopup="true"
             >
               <Icon name="zoom" size={14} />
-              {(zoomNow !== ZOOM_DEFAULT || p.panel.fit) && <span className="win__zoomval">{p.panel.fit ? '↔ ' : ''}{zoomNow} %</span>}
+              {(zoomNow !== ZOOM_DEFAULT || p.panel.fit) && <span className="win__zoomval">{p.panel.fit ? '↔︎ ' : ''}{zoomNow} %</span>}
             </button>
           )}
           {/* F-15: Lineal – in der Kopfzeile nur im Entwickler-Modus (Leiste); sonst über ⋮ und die Suche (F-200 Stufe 2) */}
@@ -1573,7 +1573,7 @@ export function PanelFrame(p: Props) {
               {/* F-123: Tab oder eigenes Fenster */}
               <span className="fallback__choice">
                 <button type="button" className="fallback__open" onClick={() => openOutside(url, 'tab')}>
-                  ↗ In neuem Tab
+                  ↗︎ In neuem Tab
                 </button>
                 <button type="button" className="fallback__open" onClick={() => openOutside(url, 'window')}>
                   ⧉ In neuem Browserfenster

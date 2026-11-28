@@ -63,7 +63,7 @@ function dist(a: string, b: string): number {
   return prev[b.length];
 }
 
-/** P1: ähnliche Namen gegen Doppelte („Ana“ ↔ „Anna“, „Mueller“ ↔ „Müller“ nicht, aber Tippfehler bis 2 Zeichen). */
+/** P1: ähnliche Namen gegen Doppelte („Ana“ ↔︎ „Anna“, „Mueller“ ↔︎ „Müller“ nicht, aber Tippfehler bis 2 Zeichen). */
 export function similar(ws: Workspace, name: string): Person[] {
   const q = fold(name);
   if (!q) return [];

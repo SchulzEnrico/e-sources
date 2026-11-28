@@ -404,7 +404,7 @@ export function Search(props: Props) {
       case 'bookmark': {
         const h = it.hit;
         const out = isBlocked(ws, h.bookmark.url);
-        const where = out ? `↗ ${HOW_NAME[launchHow]}` : h.panel ? h.panel.name : `Library → ${activeName ?? 'aktives Portal'}`;
+        const where = out ? `↗︎ ${HOW_NAME[launchHow]}` : h.panel ? h.panel.name : `Library → ${activeName ?? 'aktives Portal'}`;
         const title = h.bookmark.title || hostOf(h.bookmark.url);
         const opens = out ? `${HOW_IN[launchHow]}, Strg/⌘+Enter: ${HOW_IN[launchHow === 'tab' ? 'window' : 'tab']}` : h.panel ? `Portal ${h.panel.name}` : (activeName ?? 'dem aktiven Portal');
         return opt(
@@ -520,7 +520,7 @@ export function Search(props: Props) {
           <span className="search__title">
             <Icon name="search" className="icon search__icon" />
             {WEB_TEXT.searchFor(it.hit, props.engineName ?? 'Google')}
-            <span className="search__cat"> ↗ eigenes Fenster</span>
+            <span className="search__cat"> ↗︎ eigenes Fenster</span>
           </span>,
         );
     }

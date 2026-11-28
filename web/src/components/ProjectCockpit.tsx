@@ -71,12 +71,13 @@ const VIEW_KEY = 'esource.projectView.v1';
  * F-243 (V177, A4/A7): „?“ am Abkürzungs-Tooltip – ins Abkürzungsverzeichnis (Formulare › 17.1) springen; ein Kürzel
  * ohne Bedeutung wird dort als neue Zeile aufgenommen. Gibt den Sprung für `ProjectForms` zurück.
  */
-export function abbrevJump(p: Project, code: string, known: boolean, dispatch: (a: Action) => void, by: string | undefined, from: string, goBack: () => void): { form: string; row?: string; at: number; note?: string; back: { label: string; go?: () => void } } {
+export function abbrevJump(p: Project, code: string, known: boolean, dispatch: (a: Action) => void, by: string | undefined, from: string, goBack: () => void): { form: string; row?: string; code?: string; at: number; note?: string; back: { label: string; go?: () => void } } {
   // V177 (Enrico 22:00): Zurück an die Stelle – aus den Formularen zurück zum vorigen Formular, sonst zur vorigen Ansicht
   const back = from === 'forms' ? { label: ABBREV_TEXT.backForm } : { label: ABBREV_TEXT.backTo((PSP_TEXT.views as Record<string, string>)[from] ?? from), go: goBack };
   const form = Fk.GPM_D.forms.find((f) => f.id === 'abbrevs')!;
   const own = (p.abbrevs ?? []).find((a) => a.code.trim() === code);
-  if (known || own) return { form: form.id, row: own?.id, at: Date.now(), back };
+  // V179: Kürzel aus Grundliste/Text haben keine eigene Zeile – 17.1 zeigt sie unter „Im Bericht kommen von selbst dazu“
+  if (known || own) return { form: form.id, row: own?.id, ...(own ? {} : { code }), at: Date.now(), back };
   const id = newId();
   const at = Date.now();
   dispatch({ type: 'form', op: { op: 'add', pid: p.id, form, id, at, by, init: { code } } });
@@ -316,7 +317,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           <button type="button" className="help__run pj__tour" title={T.tourHint} aria-label={T.tourHint} onClick={() => requestTour('projects')}>
             <Icon name="tour" size={13} className="icon icon--inline" /> {T.tour}
           </button>
-          {/* V132: Beispielprojekt aus Enricos ICB4-Report sichtbar in der Projektliste (vorher nur im ⚙); V134 (F-233): je Beispiel ein Knopf */}
+          {/* V132: Beispielprojekt aus Enricos ICB4-Report sichtbar in der Projektliste (vorher nur im ⚙︎); V134 (F-233): je Beispiel ein Knopf */}
           {shownSamples(import.meta.env.DEV).filter((sm) => !hasSample(ws, sm.key)).map((sm) => (
             <button key={sm.key} type="button" className="help__run pj__sample" title={sampleText(sm).hint} onClick={() => addSample(sm.key)}>
               <Icon name="project" size={13} className="icon icon--inline" /> {sampleText(sm).short}

@@ -1,6 +1,6 @@
 /**
  * F-233 (V134): Liste der Beispielprojekte – je eins aus einem ICB4-Report (Level D). Jedes hat eigene Ids
- * (Präfix), einen eigenen Knopf in der Projektliste und im ⚙, und lässt sich ganz entfernen.
+ * (Präfix), einen eigenen Knopf in der Projektliste und im ⚙︎, und lässt sich ganz entfernen.
  */
 import type { Workspace } from './types';
 import * as Sp from './sampleProject';

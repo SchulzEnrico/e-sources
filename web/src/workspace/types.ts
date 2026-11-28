@@ -332,7 +332,7 @@ export interface FeedbackPlace {
   view?: string;
   /** Modus, z. B. „Desk“, „Notizen“, „Projekte“ */
   mode?: string;
-  /** offenes Menü oder Fenster, z. B. „⚙ Einstellungen“ */
+  /** offenes Menü oder Fenster, z. B. „⚙︎ Einstellungen“ */
   menu?: string;
   /** Desk ('' = Main Desk) */
   desk?: string;
@@ -1421,7 +1421,7 @@ export interface DecisionOption {
   fails?: string[];
 }
 
-/** F-222 (N5): Bezug wie bei Notiz ↔ Quelle (V93). */
+/** F-222 (N5): Bezug wie bei Notiz ↔︎ Quelle (V93). */
 export interface DecisionLink {
   kind: 'note' | 'bookmark' | 'person' | 'feedback';
   id: string;

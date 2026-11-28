@@ -1,10 +1,10 @@
 /**
  * V121 (F-231 K2): mehrere benannte Checklisten je Karte – wie Trello, aber im Text der Notiz (T3: ein Ort).
- * Aufbau im Text: „### ☑ Name“, darunter „- [ ] Punkt“. Ein Punkt kann eine Person und ein Datum tragen:
+ * Aufbau im Text: „### ☑︎ Name“, darunter „- [ ] Punkt“. Ein Punkt kann eine Person und ein Datum tragen:
  * „- [ ] Vertrag prüfen — @Anna Berg, bis 04.12.2026“ (beides wahlweise). Aufgaben-Zeilen ohne Kopf bilden die
  * Liste „Checkliste“. Reine Funktionen auf dem Text; das Kartenfenster (SheetViews) zeigt die Listen.
  */
-export const CHECK_HEAD = /^#{1,6}\s+☑\s*(.*)$/;
+export const CHECK_HEAD = /^#{1,6}\s+☑︎\s*(.*)$/;
 const TASK = /^(\s*[-*+]\s+)\[( |x|X)\]\s?(.*)$/;
 const META = /\s+—\s+(?:@([^,]+?))?(?:,?\s*bis\s+(\d{2})\.(\d{2})\.(\d{4}))?\s*$/;
 export const CHECKLIST_NAME = 'Checkliste';
@@ -121,7 +121,7 @@ export function addItem(text: string, list: number, item: string, who?: string, 
 
 /** Neue Checkliste ans Ende des Texts (mit Leerzeile davor). */
 export function addChecklist(text: string, name: string, rows: string[] = []): string {
-  const head = `### ☑ ${name.trim() || CHECKLIST_NAME}`;
+  const head = `### ☑︎ ${name.trim() || CHECKLIST_NAME}`;
   const base = text.replace(/\s+$/, '');
   return [base, [head, ...rows].join('\n')].filter((x) => x.length > 0).join('\n\n');
 }

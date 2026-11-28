@@ -1,6 +1,6 @@
 /**
  * F-215 (V79, Claude Doc Tonaufnahme): Tonaufnahmen an der Notiz – je Aufnahme ein Chip (T4) in der Reihe über dem
- * Text, neben „Wann?“/„Wo?“ (T3, „sinnhafter Platz“). Chip: ▶ Länge · Zeitpunkt; daneben „Als Datei sichern“ und
+ * Text, neben „Wann?“/„Wo?“ (T3, „sinnhafter Platz“). Chip: ▶︎ Länge · Zeitpunkt; daneben „Als Datei sichern“ und
  * „Ton löschen“ (T5) mit „Rückgängig“ am Ort (F-214). Liegt der Ton auf einem anderen Gerät, bleibt der Chip
  * ausgegraut sichtbar: „Ton liegt auf ‚Mac‘“ (T7). Tastatur (NF-03): alles Knöpfe; Ansage über aria-live.
  */

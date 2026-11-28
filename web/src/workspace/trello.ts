@@ -1,10 +1,10 @@
 /**
  * F-230 (V119, Option C, Bauplan 5, F3): Austausch mit Trello über die JSON-Datei eines Boards
- * (Trello › Board-Menü › „Drucken, Exportieren und Teilen“ › „Als JSON exportieren“). Ein Projekt (Projekt-Desk, PD10) ↔ ein Board.
+ * (Trello › Board-Menü › „Drucken, Exportieren und Teilen“ › „Als JSON exportieren“). Ein Projekt (Projekt-Desk, PD10) ↔︎ ein Board.
  *
  * Import (F4): neues Projekt mit Kanban-Sheet des Boards – Listen → Spalten (Zustand aus dem Namen), Karten → Vorgänge
  * (Name, Beschreibung, Fälligkeit → „fällig am“, Start → „nicht beginnen vor“, erledigt, archiviert), Checklisten → Checkliste
- * im Text (je Liste „### ☑ Name“, darunter „- [ ] Punkt“), Labels → Tags, Mitglieder → Personen (F5 wie MSPDI), Kommentare,
+ * im Text (je Liste „### ☑︎ Name“, darunter „- [ ] Punkt“), Labels → Tags, Mitglieder → Personen (F5 wie MSPDI), Kommentare,
  * Anhänge und alles Übrige bleibt als Fremddaten (`foreign.trello`) an Karte, Person und Projekt.
  * Export: dasselbe zurück als Trello-JSON; Ids, Reihenfolge (pos) und unbekannte Felder aus dem Import gehen unverändert zurück.
  * Was Trello nicht kennt (Vorgänger, Dauer, Aufwand, Gliederung, Basisplan …), steht im eigenen Abschnitt `eSources` – ein
@@ -78,19 +78,19 @@ export interface Checklist {
   name: string;
   items: { name: string; done: boolean }[];
 }
-const CL_HEAD = /^#{1,6}\s+☑\s*(.*)$/;
+const CL_HEAD = /^#{1,6}\s+☑︎\s*(.*)$/;
 const TASK = /^\s*[-*+]\s+\[( |x|X)\]\s?(.*)$/;
 /** Vorgabe-Name einer Checkliste ohne Überschrift */
 export const CHECKLIST_DEFAULT = 'Checkliste';
 
-/** Text einer Karte: Beschreibung, dann je Checkliste „### ☑ Name“ mit „- [ ] Punkt“. */
+/** Text einer Karte: Beschreibung, dann je Checkliste „### ☑︎ Name“ mit „- [ ] Punkt“. */
 export function joinText(desc: string, lists: Checklist[]): string {
-  const parts = lists.map((c) => [`### ☑ ${c.name}`, ...c.items.map((i) => `- [${i.done ? 'x' : ' '}] ${i.name}`)].join('\n'));
+  const parts = lists.map((c) => [`### ☑︎ ${c.name}`, ...c.items.map((i) => `- [${i.done ? 'x' : ' '}] ${i.name}`)].join('\n'));
   return [desc.trimEnd(), ...parts].filter((s) => s.length > 0).join('\n\n');
 }
 
 /**
- * Umkehrung zu joinText: Abschnitte „☑ Name“ mit ihren Aufgaben-Zeilen werden Checklisten; Aufgaben-Zeilen ohne
+ * Umkehrung zu joinText: Abschnitte „☑︎ Name“ mit ihren Aufgaben-Zeilen werden Checklisten; Aufgaben-Zeilen ohne
  * Überschrift sammelt „Checkliste“. `title`: führende Überschrift mit dem Titel (Karten aus dem Kanban) fällt weg.
  */
 export function splitText(text: string, title?: string): { desc: string; lists: Checklist[] } {
@@ -646,7 +646,7 @@ function exportCalc(ws: Workspace, pid: string, o: TrelloOptions): string {
   for (const l of fLists.slice().sort((a, b) => num(a.pos) - num(b.pos))) if (!used.has(str(l.id))) ls.push({ raw: { ...l }, state: colStateOf({ name: str(l.name) }) });
   const lPos = positions(ls.map((l) => (typeof l.raw.pos === 'number' ? l.raw.pos : undefined)));
   ls.forEach((l, i) => {
-    // V126 (F-231 K11): Spaltenfarbe ↔ Listenfarbe
+    // V126 (F-231 K11): Spaltenfarbe ↔︎ Listenfarbe
     colorToTrello(l.raw, l.col);
     l.raw.idBoard = boardId;
     l.raw.pos = lPos[i];

@@ -843,14 +843,18 @@ function DeskApp(props: DeskProps) {
     window.clearTimeout(flashTimer.current.id);
     flashTimer.current = { id: window.setTimeout(() => setFlash((f) => (f === text ? null : f)), ms), text, ms };
   }, []);
+  const lastFlashAt = useRef<{ text: string; top: number; left: number; above: number } | null>(null);
   const notify = useCallback((text: string, ms = Math.max(3000, text.length * 50), undo = false, action?: FlashAction | FlashAction[], at?: Element | null) => {
     setFlash(text);
+    let fromToast = false;
     // V163 (F-214, „Meldungen am Ort“ für alle Stellen): ohne genannten Ort am Bedienelement mit dem Fokus – dort, wo
     // gerade gehandelt wurde; nicht an Seiten-Rahmen (iframe), großen Flächen oder dem Hinweis selbst
     if (at === undefined) {
       const f = document.activeElement as HTMLElement | null;
       const fits = (el: Element | null | undefined): boolean => !!el && anchorFits(el.getBoundingClientRect(), el.tagName, innerHeight);
-      if (!f || f.closest('.toast')) at = null;
+      // V179 (Browser-Prüfung): Knopf in einer Meldung (z. B. „Später“ an der Einladung) – die Folgemeldung bleibt am selben Ort
+      fromToast = !!f?.closest('.toast');
+      if (!f || fromToast) at = null;
       else if (fits(f)) at = f;
       else {
         // V164 (F-214 Rest): Fokus in einer Webseite (iframe) bzw. auf einer großen Fläche (Notiztext, Blatt) –
@@ -861,7 +865,9 @@ function DeskApp(props: DeskProps) {
       }
     }
     const r = at?.isConnected ? at.getBoundingClientRect() : null;
-    setFlashAt(r && r.width + r.height > 0 ? { text, top: Math.min(r.bottom + 6, innerHeight - 80), left: Math.max(8, Math.min(r.left, innerWidth - 420)), above: r.top - 6 } : null);
+    const pos = r && r.width + r.height > 0 ? { text, top: Math.min(r.bottom + 6, innerHeight - 80), left: Math.max(8, Math.min(r.left, innerWidth - 420)), above: r.top - 6 } : fromToast && lastFlashAt.current ? { ...lastFlashAt.current, text } : null;
+    lastFlashAt.current = pos;
+    setFlashAt(pos);
     setUndoFor(undo ? text : null);
     const actions = action ? (Array.isArray(action) ? action : [action]) : [];
     setFlashAction(actions.length ? { text, actions } : null);
@@ -1999,7 +2005,7 @@ function DeskApp(props: DeskProps) {
           );
         })}
         {/* V112 (Enrico: Anfasser „laufen über Elemente der Pads“ · „wird vom Pad darunter überlagert“): die sichtbaren
-            Knöpfe ↕ ↔ ⤡ liegen einmal über allen Pads mittig in der Lücke – unabhängig davon, welches Pad zuletzt
+            Knöpfe ↕︎ ↔︎ ⤡︎ liegen einmal über allen Pads mittig in der Lücke – unabhängig davon, welches Pad zuletzt
             gezeichnet wird; die Greifstreifen an den Kanten bleiben im Pad */}
         {notesMode &&
           !fullOn &&
@@ -2013,9 +2019,10 @@ function DeskApp(props: DeskProps) {
             const ex = R * iw + GAP / 2;
             const sy = B * ih + GAP / 2;
             const at: [PadEdge, number, number, string][] = [];
-            if (gr.includes('s')) at.push(['s', cx, sy, '↕']);
-            if (gr.includes('e')) at.push(['e', ex, cy, '↔']);
-            if (gr.includes('se')) at.push(['se', ex, sy, '⤡']);
+            // V179 (iPad): U+FE0E – Zeichen als Schrift, nicht als Emoji
+            if (gr.includes('s')) at.push(['s', cx, sy, '↕\uFE0E']);
+            if (gr.includes('e')) at.push(['e', ex, cy, '↔\uFE0E']);
+            if (gr.includes('se')) at.push(['se', ex, sy, '⤡\uFE0E']);
             return at.map(([edge, x, y, sign]) => (
               <div
                 key={`${id}-${edge}`}

@@ -1086,7 +1086,7 @@ export const canMoveRow = (form: FormDef): boolean => !!LIST[form.source] && for
 
 /** G4: Zeile anlegen; Einsatz braucht `init.task` und `init.person`, Zielkonflikt nimmt sonst die ersten zwei Ziele. */
 /** Vorgaben für eine neue Zeile (V140: `quad` = Feld eines neuen Eisenhower-Eintrags). */
-export type RowInit = { code?: string; task?: string; person?: string; a?: string; b?: string; parent?: string; rkind?: 'staff' | 'external'; quad?: EisenQuadKey };
+export type RowInit = { code?: string; meaning?: string; task?: string; person?: string; a?: string; b?: string; parent?: string; rkind?: 'staff' | 'external'; quad?: EisenQuadKey };
 export type EisenQuadKey = 'do' | 'plan' | 'delegate' | 'drop';
 
 export function addRow(ws: Workspace, pid: string, form: FormDef, act: Act & { id: string; at?: number; init?: RowInit }): { ws: Workspace; id: string } | null {
@@ -1221,7 +1221,7 @@ export function addRow(ws: Workspace, pid: string, form: FormDef, act: Act & { i
       return out === ws ? null : { ws: out, id: act.id };
     }
     case 'abbrevs': {
-      const out = addItem(ws, pid, 'abbrevs', { id: act.id, code: act.init?.code ?? 'ABK' }, act.at, now);
+      const out = addItem(ws, pid, 'abbrevs', { id: act.id, code: act.init?.code ?? 'ABK', ...(act.init?.meaning ? { meaning: act.init.meaning } : {}) }, act.at, now);
       return out === ws ? null : { ws: out, id: act.id };
     }
     case 'annexes': {

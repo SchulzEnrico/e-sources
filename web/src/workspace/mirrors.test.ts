@@ -133,7 +133,7 @@ describe('V127 F-231 K9 Spiegelkarten', () => {
     r = reducer(r, { type: 'cardUnmirror', view: 'ka', note: s.id });
     expect(colIn(r, 'ka', s.id)).toBeUndefined();
   });
-  it('Trello: Spiegelkarte ↔ Spiegel (Original aus einem anderen Board), unbekanntes Original bleibt Karte', () => {
+  it('Trello: Spiegelkarte ↔︎ Spiegel (Original aus einem anderen Board), unbekanntes Original bleibt Karte', () => {
     expect(Mi.trelloLinkOf('https://trello.com/c/AbCd1234/7-karte')).toBe('AbCd1234');
     expect(Mi.trelloLinkOf('nix')).toBeUndefined();
     const lists = [

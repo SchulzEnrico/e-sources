@@ -12,7 +12,7 @@ import * as CFd from './cardFields';
 import * as Mi from './mirrors';
 import { starFirst } from './stars';
 
-// ---------- Kanban: Spalte ↔ Zustand (K2) ----------
+// ---------- Kanban: Spalte ↔︎ Zustand (K2) ----------
 
 /** Bedeutung einer Spalte: gesetzt, sonst aus dem Namen geraten (alte Boards), sonst „offen“. */
 export function colStateOf(c: Pick<NoteColumn, 'name' | 'state'>): ColState {

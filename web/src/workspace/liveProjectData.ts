@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V178", day: "2026-11-28" };
+export const LIVE_STAND = { chat: "V179", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Panels liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Arbeitsfläche und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -154,7 +154,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-240", "title": "Auf anderes Gerät – Auswahl, was mitgeht", "state": "done", "group": "Synchronisierung", "chats": 3, "day": "2026-11-28", "base": false},
   {"f": "F-241", "title": "Leere Sheets im Pad", "state": "done", "group": "Synchronisierung", "chats": 1, "day": "2026-11-28", "base": false},
   {"f": "F-242", "title": "Worte neben den Symbolen in senkrecht aufgeklappten Leisten", "state": "done", "group": "Synchronisierung", "chats": 2, "day": "2026-11-28", "base": false},
-  {"f": "F-243", "title": "Abkürzungsverzeichnis/Glossar im Report", "state": "done", "group": "Synchronisierung", "chats": 2, "day": "2026-11-28", "base": false},
+  {"f": "F-243", "title": "Abkürzungsverzeichnis/Glossar im Report", "state": "done", "group": "Synchronisierung", "chats": 3, "day": "2026-11-28", "base": false},
   {"f": "F-90", "title": "Fokus-Modus", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-91", "title": "Team-Timer", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-95", "title": "Eine kurze Einführung beim ersten Start zeigt Schritt für Schritt Panels, Sammlungen und A", "state": "done", "group": "Hilfe und Einstieg", "chats": 2, "day": "2026-11-20", "base": true},
@@ -257,6 +257,6 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 42, "day": "2026-11-27", "group": "Notizen und Ansichten", "fs": ["F-236"], "title": "F-236 Farben und Layout-Generator", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 0},
   {"no": 43, "day": "2026-11-27", "group": "Notizen und Ansichten", "fs": ["F-235"], "title": "F-235 Live-Projekt E-Sources", "why": "Zum Schluss wurde E-Sources selbst zum Projekt in E-Sources – ein Live-Testobjekt, das jeder in der Demo ansehen kann.", "hours": 4, "done": 1},
   {"no": 44, "day": "2026-11-28", "group": "Schwebende Ablage", "fs": ["F-157"], "title": "F-157 Bebilderte Erklärungen", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 6, "done": 1},
-  {"no": 45, "day": "2026-11-28", "group": "Synchronisierung", "fs": ["F-240", "F-241", "F-242", "F-243"], "title": "Synchronisierung: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 4},
+  {"no": 45, "day": "2026-11-28", "group": "Synchronisierung", "fs": ["F-240", "F-241", "F-242", "F-243"], "title": "Synchronisierung: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 4},
   {"no": 46, "day": "2026-11-28", "group": "Notizen und Ansichten", "fs": ["F-239"], "title": "F-239 Portale zeigen Notizen und Projekte – leerer Tab zeigt statt anzulegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
 ];

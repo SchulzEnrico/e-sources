@@ -1,5 +1,5 @@
 /**
- * V121 (F-231 K2): Checklisten im Kartenfenster wie bei Trello – jede „### ☑ Name“-Liste einzeln mit Balken,
+ * V121 (F-231 K2): Checklisten im Kartenfenster wie bei Trello – jede „### ☑︎ Name“-Liste einzeln mit Balken,
  * Punkte abhaken, mit Person und Termin, löschen (Rückgängig am Ort), „In Aufgabe umwandeln“, „Punkt hinzufügen“,
  * „Erledigte ausblenden“, „+ Checkliste“, „Checklisten übernehmen von …“. Alles steht im Text der Notiz (T3).
  */

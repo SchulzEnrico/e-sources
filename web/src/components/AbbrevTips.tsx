@@ -18,7 +18,7 @@ const DELAY = 300;
 const TIP_ID = 'es-abktip';
 const HL = 'es-abk';
 /** Hier nicht: Eingaben, Grafiken, Tooltips, eigene Ausnahmen */
-const SKIP = 'input, textarea, select, [contenteditable="true"], svg, script, style, .tooltip, [data-noabk]';
+const SKIP = 'input, textarea, select, [contenteditable="true"], [role="slider"], svg, script, style, .tooltip, [data-noabk]'; // V179: Umschalt-Räder (Slider) wie Eingabefelder
 
 interface Tip {
   code: string;

@@ -3,7 +3,7 @@ import * as S from './noteSources';
 import { createNote } from './notes';
 import { defaultWorkspace } from './workspace';
 
-// F-206 Schritt 6 (V93): Notiz ↔ Quelle
+// F-206 Schritt 6 (V93): Notiz ↔︎ Quelle
 const eq = (a: unknown, b: unknown, m: string) => expect(a, m).toEqual(b);
 
 describe('noteSources (V93)', () => {

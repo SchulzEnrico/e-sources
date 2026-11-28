@@ -20,7 +20,7 @@ import { BELBIN } from './gpm';
 import * as Fb from './feedback';
 import * as Dc from './decisions';
 import { embedMedia, logoId } from './fieldMedia';
-import { ABBREV_CSS, BACK_SCRIPT, withGlossary } from './abbrevs';
+import { ABBREV_CSS, BACK_SCRIPT, type GlossRow, glossaryRowsOf, withGlossary } from './abbrevs';
 import { FONT_CSS, REPORT_LAYOUT, layoutOf, printFooter, svgColorsOf, textOn } from './layoutRules';
 
 export const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -359,7 +359,7 @@ export function reportPicRefs(ws: Workspace, pid: string): string[] {
   return [...new Set(out)];
 }
 
-export function reportHtml(ws: Workspace, pid: string, o: { version?: string; day: string; inks?: ReadonlyMap<string, string>; base?: string; pics?: ReadonlyMap<string, string>; paged?: string }): string {
+export function reportHtml(ws: Workspace, pid: string, o: { version?: string; day: string; inks?: ReadonlyMap<string, string>; base?: string; pics?: ReadonlyMap<string, string>; paged?: string; noGloss?: boolean }): string {
   const p = projectById(ws, pid);
   if (!p) return '';
   const tpl = Fk.templateOf(ws, p);
@@ -439,7 +439,13 @@ ${layoutCss(p)}</style>${BACK_SCRIPT}${o.paged ? pagedScript(o.paged) : ''}</hea
   const html = embedMedia(out.join('\n'), o.pics);
   // F-243 (V177): Abkürzungsverzeichnis anhängen und jede Abkürzung im Text dorthin verlinken (auch im PDF klickbar)
   const gl = tpl.forms.find((f) => f.source === 'abbrevs');
-  return gl ? withGlossary(html, p, gl.chapter) : html;
+  return gl && !o.noGloss ? withGlossary(html, p, gl.chapter) : html;
+}
+/** V179 (F-243): Zeilen des Abkürzungsverzeichnisses, wie der Bericht sie heute bauen würde – für Formular 17.1. */
+export function reportGlossRows(ws: Workspace, pid: string, day: string): GlossRow[] {
+  const p = ws.projects?.find((x) => x.id === pid);
+  // vor dem Verlinken (verlinkte Kürzel zählen beim Suchen nicht mehr mit)
+  return p ? glossaryRowsOf(reportHtml(ws, pid, { day, noGloss: true }), p) : [];
 }
 /** V146 (F-232 P10): Version in der Fußzeile wie im Report („Version 1“) – aus 6.4 Dokumentation der Eintrag „Projektbericht“
  *  bzw. „Report“ (Titel oder Art), sonst die Version von E-Sources. */

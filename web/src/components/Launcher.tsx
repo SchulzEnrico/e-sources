@@ -299,7 +299,7 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
             {(['tab', 'window'] as How[]).map((h) => (
               <label key={h} className={state.how === h ? 'is-on' : undefined}>
                 <input type="radio" name={`${uid}-how`} checked={state.how === h} onChange={() => onState({ how: h })} />
-                {h === 'tab' ? '↗ Tab' : '⧉ Fenster'}
+                {h === 'tab' ? '↗︎ Tab' : '⧉ Fenster'}
               </label>
             ))}
           </fieldset>

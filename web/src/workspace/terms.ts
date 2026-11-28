@@ -2070,7 +2070,7 @@ export const CHECK_TEXT = {
   showDone: (n: number) => `Erledigte zeigen (${n})`,
   newList: '+ Checkliste',
   newListPh: 'Name der Checkliste …',
-  newListHint: 'Enter legt die Checkliste an (im Text: „### ☑ Name“), Esc bricht ab.',
+  newListHint: 'Enter legt die Checkliste an (im Text: „### ☑︎ Name“), Esc bricht ab.',
   copyFrom: 'Checklisten übernehmen von …',
   copyFromHint: 'Hängt die Checklisten einer anderen Karte dieses Sheets an – alle Punkte offen.',
   copyFromNone: 'Keine andere Karte in diesem Sheet hat eine Checkliste.',
@@ -2830,16 +2830,16 @@ export const PERSONS_TEXT = {
 };
 
 /** F-206 Schritt 10 (V99): Projekt-Modus – Projektliste und Steckbrief, aufgebaut wie Cockpit „Personen“ (NF-08). */
-/** V100: Beispielprojekt aus Enricos Projektreport (⚙). */
+/** V100: Beispielprojekt aus Enricos Projektreport (⚙︎). */
 /** V134 (F-233): Texte je Beispielprojekt (ColorGentlemen; Logistik-Center V141 entfernt). */
 export const sampleText = (s: { name: string; tasks: number; roles: number; source: string }) => ({
   add: `Beispielprojekt „${s.name}“ anlegen`,
   remove: `Beispielprojekt „${s.name}“ entfernen`,
-  added: `Beispielprojekt „${s.name}“ angelegt (${s.tasks} Vorgänge, ${s.roles} Rollen) – zu sehen im Projekt-Modus. Entfernen wieder hier im ⚙.`,
+  added: `Beispielprojekt „${s.name}“ angelegt (${s.tasks} Vorgänge, ${s.roles} Rollen) – zu sehen im Projekt-Modus. Entfernen wieder hier im ⚙︎.`,
   removed: `Beispielprojekt „${s.name}“ entfernt – samt Vorgängen und Rollen.`,
   short: `Beispiel „${s.name}“`,
-  hint: `Beispielprojekt „${s.name}“ aus dem ${s.source} anlegen – mit Steckbrief, Formularen, PSP, Gantt, Rollen, Meilensteinen und Vorgängern zum Ausprobieren; entfernen über ⚙`,
-  addedHere: `Beispielprojekt „${s.name}“ angelegt (${s.tasks} Vorgänge, ${s.roles} Rollen) und gewählt. Entfernen über ⚙.`,
+  hint: `Beispielprojekt „${s.name}“ aus dem ${s.source} anlegen – mit Steckbrief, Formularen, PSP, Gantt, Rollen, Meilensteinen und Vorgängern zum Ausprobieren; entfernen über ⚙︎`,
+  addedHere: `Beispielprojekt „${s.name}“ angelegt (${s.tasks} Vorgänge, ${s.roles} Rollen) und gewählt. Entfernen über ⚙︎.`,
 });
 /** V159: Erklärtexte in einer Zeile, Rest per „mehr“ (MoreLine). */
 export const MORE_TEXT = { more: 'mehr', less: 'weniger', moreHint: 'Ganzen Text zeigen (merkt sich dieses Gerät)', lessHint: 'Wieder auf eine Zeile kürzen' };
@@ -2857,11 +2857,11 @@ export const SAMPLE_REFRESH_TEXT = {
 export const SAMPLE_TEXT = {
   add: 'Beispielprojekt „ColorGentlemen“ anlegen',
   remove: 'Beispielprojekt „ColorGentlemen“ entfernen',
-  added: 'Beispielprojekt „ColorGentlemen“ angelegt (39 Vorgänge, 4 Rollen) – zu sehen im Projekt-Modus. Entfernen wieder hier im ⚙.',
+  added: 'Beispielprojekt „ColorGentlemen“ angelegt (39 Vorgänge, 4 Rollen) – zu sehen im Projekt-Modus. Entfernen wieder hier im ⚙︎.',
   removed: 'Beispielprojekt „ColorGentlemen“ entfernt – samt Vorgängen und Rollen.',
   short: 'Beispiel „ColorGentlemen“',
-  hint: 'Beispielprojekt „ColorGentlemen“ aus dem Projektreport (IPMA ICB4 Level D) anlegen – mit Steckbrief, PSP, Gantt, Rollen, Meilensteinen und Vorgängern zum Ausprobieren; entfernen über ⚙',
-  addedHere: 'Beispielprojekt „ColorGentlemen“ angelegt (39 Vorgänge, 4 Rollen) und gewählt. Entfernen über ⚙.',
+  hint: 'Beispielprojekt „ColorGentlemen“ aus dem Projektreport (IPMA ICB4 Level D) anlegen – mit Steckbrief, PSP, Gantt, Rollen, Meilensteinen und Vorgängern zum Ausprobieren; entfernen über ⚙︎',
+  addedHere: 'Beispielprojekt „ColorGentlemen“ angelegt (39 Vorgänge, 4 Rollen) und gewählt. Entfernen über ⚙︎.',
 };
 
 /** V120 (F-230 Schritt 5, F-231): Kanban im Projekt-Modus. */

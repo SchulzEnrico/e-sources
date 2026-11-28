@@ -44,7 +44,7 @@ export function remindLabel(iso: string, now: Date = new Date()): string {
   return `${REMIND_TEXT.days[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.${year}, ${time}`;
 }
 
-/** ISO ↔ Wert eines Felds `datetime-local` (Ortszeit, „JJJJ-MM-TTTHH:MM“) */
+/** ISO ↔︎ Wert eines Felds `datetime-local` (Ortszeit, „JJJJ-MM-TTTHH:MM“) */
 export function toLocalInput(iso: string | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);

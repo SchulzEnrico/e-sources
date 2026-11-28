@@ -114,11 +114,11 @@ export interface CopyKeep {
 export const ALL_KEEP: CopyKeep = { checklist: true, tags: true, persons: true, dates: true, sources: true };
 export const KEEP_KEYS: readonly (keyof CopyKeep)[] = ['checklist', 'tags', 'persons', 'dates', 'sources'];
 
-/** Text ohne Checklisten (Aufgaben-Zeilen und „### ☑ Name“-Köpfe). */
+/** Text ohne Checklisten (Aufgaben-Zeilen und „### ☑︎ Name“-Köpfe). */
 export function withoutChecklists(text: string): string {
   return text
     .split('\n')
-    .filter((l) => !/^\s*[-*+] \[[ xX]\] /.test(l) && !/^#{1,6} ☑/.test(l))
+    .filter((l) => !/^\s*[-*+] \[[ xX]\] /.test(l) && !/^#{1,6} ☑︎/.test(l))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trimEnd();

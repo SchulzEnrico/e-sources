@@ -326,7 +326,7 @@ export type Action =
   | { type: 'personRestore'; undo: Ps.PersonUndo }
   | { type: 'noteAssign'; id: string; person?: string; by?: string }
   | { type: 'noteDelegate'; id: string; person: string; by?: string }
-  // F-206 Schritt 6 (V93): Notiz ↔ Quelle – `sid` = Id für eine neu anzulegende Source (Reducer bleibt rein)
+  // F-206 Schritt 6 (V93): Notiz ↔︎ Quelle – `sid` = Id für eine neu anzulegende Source (Reducer bleibt rein)
   | { type: 'noteLink'; id: string; url: string; title: string; at?: SourceSpot; sid: string; by?: string }
   | { type: 'noteUnlink'; id: string; index: number; by?: string }
   | { type: 'noteRelink'; id: string; index: number; link: SourceLink; by?: string }

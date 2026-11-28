@@ -73,4 +73,23 @@ describe('F-243 (V177): Abkürzungsverzeichnis/Glossar im Report', () => {
     const Fg = await import('./gpmFigures');
     expect(Fg.orgAbbrevs(['TL Aufbau'], new Map([['TL', 'Teamleiter Lack']]))).toEqual([['TL', 'Teamleiter Lack']]);
   });
+
+  it('V179: Formular 17.1 zeigt die Zeilen, die der Bericht von selbst aufnimmt; „Anpassen“ legt mit Bedeutung an', async () => {
+    const Rp = await import('./gpmReport');
+    const pid = Sp.SAMPLE_PROJECT;
+    const ws = Sp.addSampleProject(W.defaultWorkspace(), 5);
+    const rows = Rp.reportGlossRows(ws, pid, '2026-11-29');
+    const derived = rows.filter((r) => !r.own).map((r) => r.code);
+    // vor dem Verlinken gezählt – sonst fänden sich nur die eigenen Zeilen
+    expect(derived).toContain('AP');
+    expect(derived).toContain('PSP');
+    expect(rows.find((r) => r.code === 'AP')!.meaning).toBe('Arbeitspaket');
+    // dieselben Zeilen wie im Kapitel 17.1 des Berichts
+    const html = Rp.reportHtml(ws, pid, { day: '2026-11-29' });
+    for (const r of rows) expect(html).toContain(`id="${A.abbrevAnchor(r.code)}"`);
+    const f = Fk.GPM_D.forms.find((x) => x.id === 'abbrevs')!;
+    const r = Fk.addRow(ws, pid, f, { id: 'abk-ap', init: { code: 'AP', meaning: 'Arbeitspaket (eigen)' } })!;
+    expect(A.abbrevMap(Pj.projectById(r.ws, pid)).get('AP')).toBe('Arbeitspaket (eigen)');
+    expect(Rp.reportGlossRows(r.ws, pid, '2026-11-29').find((x) => x.code === 'AP')!.own).toBe(true);
+  });
 });

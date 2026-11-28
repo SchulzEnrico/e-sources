@@ -22,12 +22,22 @@ export const ABBREV_TEXT = {
   added: (code: string) => `„${code}“ steht jetzt im Abkürzungsverzeichnis – Bedeutung eintragen`,
   sayTip: (code: string, meaning: string) => `Abkürzung ${code}: ${meaning}`,
   /** V177 (Enrico 22:00): Zurück an die Stelle, von der „?“ ins Abkürzungsverzeichnis sprang */
-  backTo: (where: string) => `↩ Zurück zu ${where}`,
-  backForm: '↩ Zurück zum vorigen Formular',
+  backTo: (where: string) => `↩︎ Zurück zu ${where}`,
+  backForm: '↩︎ Zurück zum vorigen Formular',
   backHint: 'Zurück zur Ansicht, aus der du ins Abkürzungsverzeichnis gesprungen bist (Alt/⌥+←)',
   /** V178 (offen aus V177): auf Touch zeigt ein Tippen aufs Kürzel den Tooltip mit Knopf (dort gibt es kein „?“) */
   touchShow: 'Im Abkürzungsverzeichnis zeigen',
   touchAdd: 'Als Abkürzung aufnehmen',
+  /** V179 (Browser-Prüfung F-243): „?“ an einem Kürzel der Grundliste landete in 17.1, ohne dass es dort stand –
+   *  das Formular zeigt jetzt unter den eigenen Zeilen, was der Bericht von selbst dazunimmt */
+  derived: 'Im Bericht kommen von selbst dazu',
+  derivedHint: 'Aus der Grundliste oder im Text erklärt (z. B. „Projektbüro (PB)“) – sie stehen im Bericht, weil sie dort vorkommen. „Anpassen“ übernimmt eine Zeile als eigene; eigene gewinnen.',
+  derivedNone: 'Im Bericht kommen noch keine Abkürzungen aus der Grundliste vor.',
+  notInReport: 'kommt im Bericht noch nicht vor',
+  adapt: 'Anpassen',
+  adaptLabel: (code: string) => `„${code}“ als eigene Zeile übernehmen und anpassen`,
+  adapted: (code: string) => `„${code}“ steht jetzt als eigene Zeile in der Tabelle – Bedeutung anpassen`,
+  sayFound: (code: string, meaning: string) => `${code} – ${meaning}, im Abkürzungsverzeichnis`,
 };
 
 /** A10: Grundliste – gängige Kürzel aus ICB4, GPM-Leitfaden und den Reports; jederzeit erweiterbar. */
@@ -213,6 +223,12 @@ export function glossRows(p: Pick<Project, 'abbrevs'> | undefined, used: Readonl
   return [...rows.values()].sort((a, b) => a.code.localeCompare(b.code, 'de', { sensitivity: 'base' }) || a.code.localeCompare(b.code));
 }
 
+/** Zeilen des Kapitels aus dem Bericht-HTML (das Kapitel selbst zählt nicht mit, `data-noabk`). V179: auch für Formular 17.1. */
+export function glossaryRowsOf(html: string, p: Pick<Project, 'abbrevs'>): GlossRow[] {
+  const known = abbrevMap(p, [htmlText(html)]);
+  return glossRows(p, abbrevsIn(html, known.keys()), known);
+}
+
 /** Kapitel 17.1 im Bericht – Zeilen wie im Report („AP – Arbeitspaket“), je Zeile ein Anker. */
 export function glossaryHtml(chapter: string, rows: readonly GlossRow[]): string {
   const body = rows.length
@@ -230,9 +246,7 @@ export const ABBREV_CSS = `a.abk { color: inherit; text-decoration: none; }
  * Anlagen), dann alle Vorkommen verlinken. `chapter` = Nummer des Formulars (17.1).
  */
 export function withGlossary(html: string, p: Pick<Project, 'abbrevs'>, chapter: string): string {
-  const known = abbrevMap(p, [htmlText(html)]);
-  const used = abbrevsIn(html, known.keys());
-  const rows = glossRows(p, used, known);
+  const rows = glossaryRowsOf(html, p);
   const at = html.lastIndexOf('</body>');
   const withChapter = at < 0 ? html + glossaryHtml(chapter, rows) : `${html.slice(0, at)}${glossaryHtml(chapter, rows)}\n${html.slice(at)}`;
   return linkAbbrevs(withChapter, rows.map((r) => r.code));
@@ -257,11 +271,11 @@ export function ownMeanings(p: Pick<Project, 'abbrevs'> | undefined): Map<string
 /**
  * V177 (Enrico 22:00 „Es fehlt auch immer ein Zurück-Button, wenn man aus dem Glossar wieder an die Stelle zurück
  * will“): Im Bericht am Bildschirm merkt sich ein Sprung über einen Verweis im Dokument (Abkürzung, Inhalt) die Stelle;
- * unten rechts erscheint „↩ Zurück zur Stelle“ (auch Esc). Der Knopf hängt per Skript am Dokument (übersteht das
+ * unten rechts erscheint „↩︎ Zurück zur Stelle“ (auch Esc). Der Knopf hängt per Skript am Dokument (übersteht das
  * Aufteilen in Seiten durch Paged.js), Stil direkt am Knopf, beim Drucken weg. Im PDF übernimmt das der Betrachter
  * (Vorschau ⌘[, Acrobat Alt+←).
  */
-export const BACK_LABEL = '↩ Zurück zur Stelle';
+export const BACK_LABEL = '↩︎ Zurück zur Stelle';
 export const BACK_SCRIPT = `<script>(function(){var y=null,from=null,b=null;
 function btn(){if(b)return b;b=document.createElement('button');b.type='button';b.className='backbtn';b.textContent=${JSON.stringify(BACK_LABEL)};
 b.setAttribute('style','position:fixed;right:16px;bottom:16px;z-index:50;padding:7px 14px;border-radius:8px;border:1px solid #8a8a8a;background:#fff;color:#1b1b1b;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)');

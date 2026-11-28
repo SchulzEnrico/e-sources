@@ -1,6 +1,6 @@
 /**
- * F-206 Schritt 6 (V93, Claude Doc „F-206 V93 – Notiz ↔ Quelle“, Enrico: „Best Case nach deinen Vorschlägen“):
- * Notiz ↔ Quelle. Verbindungen stehen nur an der Notiz (`Note.sources`, n:m); die Gegenrichtung wird
+ * F-206 Schritt 6 (V93, Claude Doc „F-206 V93 – Notiz ↔︎ Quelle“, Enrico: „Best Case nach deinen Vorschlägen“):
+ * Notiz ↔︎ Quelle. Verbindungen stehen nur an der Notiz (`Note.sources`, n:m); die Gegenrichtung wird
  * berechnet. Die Stelle (Zeitmarke, PDF-Seite, Abschnitt) lässt sich in fremden Seiten nicht auslesen –
  * sie kommt aus der Adresse oder von Hand und wird beim Öffnen wieder in die Adresse geschrieben.
  * Reine Funktionen.

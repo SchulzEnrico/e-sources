@@ -40,7 +40,7 @@ export function setCover(ws: Workspace, id: string, cover: NoteCover | undefined
   return No.updateNote(ws, id, { cover: next }, act);
 }
 
-/** Nur die Größe ändern (klein ↔ ganzflächig). */
+/** Nur die Größe ändern (klein ↔︎ ganzflächig). */
 export const setCoverSize = (ws: Workspace, id: string, full: boolean, act: { by?: string } = {}): Workspace => {
   const n = No.noteById(ws, id);
   if (!n?.cover) return ws;

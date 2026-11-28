@@ -1,6 +1,6 @@
 /**
  * F-230 (V118, Option C, Bauplan 2–3): Austausch mit MS Project, iTaskX und anderen Planern über MSPDI-XML
- * (Microsoft Project XML). Ein Projekt (Projekt-Desk, PD10) ↔ eine Datei.
+ * (Microsoft Project XML). Ein Projekt (Projekt-Desk, PD10) ↔︎ eine Datei.
  *
  * Export: Projekt, Kalender mit freien Tagen, Vorgänge mit Gliederung (WBS), Termine aus dem Gantt, Dauer, Aufwand,
  * Kosten, Fortschritt, manuelle Planung, „Anfang nicht früher als“, Stichtag, Notizen, Vorgänger mit Art und Abstand,

@@ -11,13 +11,13 @@
 import pagedUrl from '../../node_modules/pagedjs/dist/paged.polyfill.js?url';
 import { qrSvg } from '../workspace/qr';
 import { appBase, projectLinkUrl } from '../workspace/projectLink';
-import { Fragment, type KeyboardEvent, type TextareaHTMLAttributes, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { FormDef, FormFieldType, Project, Workspace } from '../workspace/types';
 import * as Fk from '../workspace/formKit';
 import * as Ps from '../workspace/persons';
 import { newId } from '../workspace/workspace';
-import { ABBREV_TEXT } from '../workspace/abbrevs';
+import { ABBREV_TEXT, abbrevMap, ownAbbrevs } from '../workspace/abbrevs';
 import { FORMS_TEXT as T, INK_TEXT as T_INK, PSP_TEXT } from '../workspace/terms';
 import { InkSign } from './InkChips';
 import { INK_EVENT, getInk } from '../workspace/inkStore';
@@ -89,12 +89,12 @@ const parseNum = (v: string): number | '' | undefined => {
 const fmtNum = (v: Fk.CellValue, kind: Fk.FieldKind, digits?: number): string => (typeof v !== 'number' ? (v === undefined ? '' : String(v)) : Fk.fmtNumber(v, kind, digits));
 const dmy = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : d);
 
-export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onToc }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; inPad?: boolean; openView?: (v: 'psp' | 'gantt' | 'res') => void; jump?: { form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } }; onToc?: (x: ContentsEntry) => void }) {
+export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onToc }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; inPad?: boolean; openView?: (v: 'psp' | 'gantt' | 'res') => void; jump?: { form?: string; row?: string; code?: string; at: number; note?: string; back?: { label: string; go?: () => void } }; onToc?: (x: ContentsEntry) => void }) {
   const tpl = Fk.templateOf(ws, p);
   const [fid, setFidState] = useState(loadForm);
   const form = tpl.forms.find((f) => f.id === fid) ?? tpl.forms[0];
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
-  // V177: „↩ Zurück zu …“ nach dem Sprung ins Abkürzungsverzeichnis – steht, solange dieses Formular offen ist
+  // V177: „↩︎ Zurück zu …“ nach dem Sprung ins Abkürzungsverzeichnis – steht, solange dieses Formular offen ist
   const [back, setBack] = useState<{ label: string; form: string; go: () => void } | null>(null);
   useEffect(() => {
     if (!back) return;
@@ -115,6 +115,11 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   const [usePerson, setUsePerson] = useState('');
   // V113: Einzelansicht (Arbeitspaket, Statusbericht) – gewählte Zeile; Ziel für neue Abnahmekriterien
   const [rec, setRec] = useState('');
+  // V179 (F-243): Kürzel aus der Grundliste, zu dem „?“ gesprungen ist (hervorgehoben unter „Im Bericht kommen von selbst dazu“)
+  const [abkCode, setAbkCode] = useState('');
+  // V179 (Meldungen am Ort): neue Zeile in 17.1 steht am Tabellenende – die Meldung direkt darunter, nicht oben am Formular
+  const [abkMsg, setAbkMsg] = useState<{ text: string; undo?: () => void } | null>(null);
+  const tellAbk = (text: string, undo?: () => void) => (setAbkMsg({ text, ...(undo ? { undo } : {}) }), say(text));
   const [acceptTask, setAcceptTask] = useState('');
   // F-234 D4: Auslastungsdiagramm je Ressource (Rad), Vorgabe Projektleitung
   const [loadWho, setLoadWho] = useState('');
@@ -137,7 +142,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   };
   const run = (op: Fk.FormOp) => dispatch({ type: 'form', op });
 
-  useEffect(() => setMsg(null), [form.id, p.id]);
+  useEffect(() => (setMsg(null), setAbkMsg(null)), [form.id, p.id]);
   // V159 (Enrico 14:24 „Die Meldung bleibt zu lange stehen“): Meldungen im Formular schließen nach der eingestellten
   // Dauer wie überall (mit Rückgängig länger); stand der Fokus darin, geht er zurück ins Formular
   useEffect(() => {
@@ -237,7 +242,17 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
     if (jump.row) setRec(jump.row);
     // F-243 (V177): aus dem Abkürzungs-Tooltip – Zeile ansteuern, Meldung hier am Formular (Meldungen am Ort)
     if (jump.row && jump.form === 'abbrevs') window.setTimeout(() => focusRow(jump.row!), 80);
-    if (jump.note) tell(jump.note);
+    // V179: Kürzel ohne eigene Zeile – Fokus auf seine Zeile in der Liste darunter (Bildschirmleser hören Kürzel und Bedeutung)
+    setAbkCode(jump.form === 'abbrevs' && jump.code ? jump.code : '');
+    if (jump.form === 'abbrevs' && jump.code) {
+      const c = jump.code;
+      window.setTimeout(() => {
+        const li = body.current?.querySelector<HTMLElement>(`[data-abk="${CSS.escape(c)}"]`);
+        li?.scrollIntoView({ block: 'center' });
+        li?.focus({ preventScroll: true });
+      }, 120);
+    }
+    if (jump.note) (jump.form === 'abbrevs' ? tellAbk : tell)(jump.note);
   }, [jump?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const recAt = recRow ? rows.indexOf(recRow) : -1;
   // V144 (F-238 S6): Unterschriften als Tinte im Bericht – Striche vorab aus dem Gerätespeicher laden (Bericht bleibt synchron, kein Pop-up-Blocker)
@@ -1282,6 +1297,35 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             })()}
           </div>
         )}
+        {form.source === 'abbrevs' && (
+          <AbbrevDerived
+            ws={ws}
+            p={p}
+            code={abkCode}
+            msg={abkMsg && (
+              <p className="sheet__msg dc__msg pjf__abkd-msg" role="status">
+                {abkMsg.text}
+                {abkMsg.undo && <button type="button" className="note__undo" onClick={() => (abkMsg.undo!(), setAbkMsg(null), say(T.undone))}>{T.undo}</button>}
+              </p>
+            )}
+            onAdapt={(code, meaning) => {
+              const at = Date.now();
+              const id = newId();
+              run({ op: 'add', pid: p.id, form, id, at, by, init: { code, meaning } });
+              setAbkCode('');
+              tellAbk(ABBREV_TEXT.adapted(code), () => {
+                run({ op: 'remove', pid: p.id, form, row: id, at: Date.now() });
+                // Fokus zurück auf die Zeile in der Liste (sie steht nach dem Rückgängig wieder dort), nicht ins Leere
+                window.setTimeout(() => body.current?.querySelector<HTMLElement>(`[data-abk="${CSS.escape(code)}"]`)?.focus(), 60);
+              });
+              // Fokus gleich in die Bedeutung (zweites Feld der Zeile) – dort passt man an
+              window.setTimeout(() => {
+                const fields = body.current?.querySelectorAll<HTMLElement>(`[data-row="${CSS.escape(id)}"] input:not([type=checkbox]), [data-row="${CSS.escape(id)}"] textarea`);
+                (fields?.[1] ?? fields?.[0])?.focus();
+              }, 60);
+            }}
+          />
+        )}
       </div>
           <p className="paper__caption">{T.sheetCaption(form.name)}</p>
         </article>
@@ -1291,6 +1335,42 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
       {pagerNav(false)}
       </div>
       </div>
+    </section>
+  );
+}
+
+/**
+ * V179 (Browser-Prüfung F-243): unter den eigenen Zeilen von 17.1 die Kürzel, die der Bericht von selbst aufnimmt
+ * (Grundliste A10, Erklärungen im Text) – wie im Report „AP – Arbeitspaket“, blass als „gerechnet“. „?“ an einem solchen
+ * Kürzel springt hierher (Fokus auf der Zeile); kommt es im Bericht nicht vor, steht es oben mit Vermerk. „Anpassen“
+ * übernimmt die Zeile als eigene (eigene gewinnen, A9).
+ */
+function AbbrevDerived({ ws, p, code, msg, onAdapt }: { ws: Workspace; p: Project; code: string; msg?: ReactNode; onAdapt: (code: string, meaning: string) => void }) {
+  const rows = useMemo(() => Rp.reportGlossRows(ws, p.id, todayDay()).filter((r) => !r.own), [p]); // eslint-disable-line react-hooks/exhaustive-deps
+  const own = new Set(ownAbbrevs(p).map((a) => a.code));
+  const meaning = code && !own.has(code) && !rows.some((r) => r.code === code) ? abbrevMap(p).get(code) : undefined;
+  const list = [...(meaning ? [{ code, meaning, missing: true }] : []), ...rows.map((r) => ({ ...r, missing: false }))];
+  const head = 'pjf-abkd-head';
+  return (
+    <section className="pjf__abkd" aria-labelledby={head} data-noabk="">
+      {msg}
+      <p className="fbq__label pjf__tabhead" id={head}>{ABBREV_TEXT.derived}</p>
+      <p className="paper__calc">{ABBREV_TEXT.derivedHint}</p>
+      {list.length ? (
+        <ul className="abklist pjf__abkd-list">
+          {list.map((r) => (
+            <li key={r.code} data-abk={r.code} tabIndex={-1} className={r.code === code ? 'is-hl' : undefined} aria-label={ABBREV_TEXT.sayFound(r.code, r.meaning)}>
+              <span className="abklist__k">{r.code}</span> – <span className="abklist__v">{r.meaning}</span>
+              {r.missing && <span className="paper__calc"> · {ABBREV_TEXT.notInReport}</span>}
+              <button type="button" className="help__run pjf__abkd-adapt" aria-label={ABBREV_TEXT.adaptLabel(r.code)} title={ABBREV_TEXT.adaptLabel(r.code)} onClick={() => onAdapt(r.code, r.meaning)}>
+                {ABBREV_TEXT.adapt}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="lc__muted">{ABBREV_TEXT.derivedNone}</p>
+      )}
     </section>
   );
 }

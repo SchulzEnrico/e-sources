@@ -301,7 +301,10 @@ select {
   cursor: nesw-resize;
 }
 /* Sichtbarer Pfeil in der Mitte der Kante bzw. an der Ecke */
+/* V179 (iPad, Bild Enrico 00:09: „Anfasser nicht alle in unserem Design“): iOS zeichnete ↕︎ als blaues Emoji – jedes
+   Zeichen trägt U+FE0E (Textdarstellung), zusätzlich font-variant-emoji, wo der Browser es kennt */
 .grip::after {
+  font-variant-emoji: text;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -320,19 +323,19 @@ select {
 }
 .grip--left::after,
 .grip--right::after {
-  content: '↔';
+  content: '↔︎\FE0E';
 }
 .grip--top::after,
 .grip--bottom::after {
-  content: '↕';
+  content: '↕︎\FE0E';
 }
 .grip--tl::after,
 .grip--br::after {
-  content: '⤡';
+  content: '⤡︎\FE0E';
 }
 .grip--tr::after,
 .grip--bl::after {
-  content: '⤢';
+  content: '⤢︎\FE0E';
 }
 .grip:hover::after {
   opacity: 1;
@@ -8805,7 +8808,7 @@ h3.cases__name { font-size: 1.05em; }
   box-shadow: inset 3px 3px 6px rgba(60, 64, 80, 0.25), inset -3px -3px 6px rgba(255, 255, 255, 0.9);
 }
 
-/* ---------------------------------------------------------------- V93 F-206 Schritt 6: Notiz ↔ Quelle */
+/* ---------------------------------------------------------------- V93 F-206 Schritt 6: Notiz ↔︎ Quelle */
 .srcs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 6px; position: relative; }
 .srcs__head { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .srcs__head .icon { display: inline-block; }
@@ -9608,10 +9611,10 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
   opacity: 0.95;
   pointer-events: none;
 }
-.padlayer.is-notes .pad__grip.is-border.pad__grip--e::after { content: '↔'; right: 0; top: 50%; transform: translateY(-50%); }
-.padlayer.is-notes .pad__grip.is-border.pad__grip--s::after { content: '↕'; bottom: 0; left: 50%; transform: translateX(-50%); }
+.padlayer.is-notes .pad__grip.is-border.pad__grip--e::after { content: '↔︎\FE0E'; right: 0; top: 50%; transform: translateY(-50%); }
+.padlayer.is-notes .pad__grip.is-border.pad__grip--s::after { content: '↕︎\FE0E'; bottom: 0; left: 50%; transform: translateX(-50%); }
 .padlayer.is-notes .pad__grip.is-border.pad__grip--se { width: 18px; height: 18px; }
-.padlayer.is-notes .pad__grip.is-border.pad__grip--se::after { content: '⤡'; right: 0; bottom: 0; }
+.padlayer.is-notes .pad__grip.is-border.pad__grip--se::after { content: '⤡︎\FE0E'; right: 0; bottom: 0; }
 .padlayer.is-notes .pad__grip.is-border:hover::after { opacity: 1; box-shadow: var(--raised-sm), 0 0 0 1.5px rgba(var(--accent-rgb), 0.95), 0 0 14px rgba(var(--accent-rgb), 0.6); }
 @media (forced-colors: active) { .padlayer.is-notes .pad__grip.is-border::after { border: 1px solid CanvasText; } }
 
@@ -9672,12 +9675,13 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 
 /* ---------------------------------------------------------------- V112 (Enrico: „Die Anfasser sind nicht gut
    positioniert … laufen über Elemente der Pads, z. B. den Multifunktionsbutton“ · „darf unter dem Multifunktionsbutton
-   liegen, nur nicht überlagern“ · „wird vom Pad darunter überlagert“): Im Notizen-Modus liegen die Knöpfe ↕ ↔ ⤡ als
+   liegen, nur nicht überlagern“ · „wird vom Pad darunter überlagert“): Im Notizen-Modus liegen die Knöpfe ↕︎ ↔︎ ⤡︎ als
    eigene Ebene über allen Pads (App.tsx, `.notegrip`), mittig in der Lücke zwischen den Pads – sie verdecken keinen
    Inhalt und werden von keinem Pad verdeckt. Die unsichtbaren Greifstreifen an den Kanten bleiben im Pad. */
 .padlayer.is-notes .pad__grip.is-border::after { content: none !important; }
 .padlayer.is-notes .pad__grip.is-border.pad__grip--se { background: none; }
 .notegrip {
+  font-variant-emoji: text;
   position: absolute;
   z-index: 30;
   width: 16px;
@@ -9719,7 +9723,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .pad__tabs.is-ovf-tight:not(.is-ovf-open) .pad__tabname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pad__tabs.is-ovf-tight > .ovf__knob { flex: none; }
 /* V112 (Enrico: „Achte auf den Anfasser“ · „Im Desk Mode ist das perfekt“): gleicher runder Knopf wie die Anfasser der
-   Portale (NF-08); ↕ sitzt 2 px tiefer in der Lücke, damit zum Fußknopf darüber immer Luft bleibt */
+   Portale (NF-08); ↕︎ sitzt 2 px tiefer in der Lücke, damit zum Fußknopf darüber immer Luft bleibt */
 .notegrip--s { margin-top: -6px; }
 
 /* ---------------------------------------------------------------- V113 F-226 Stufe 2: Formulare – Grafiken
@@ -10599,6 +10603,17 @@ input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
 /* V153 (F-232 P14): Hinweis „gerechnet aus …“ unter dem Wert in einer eigenen Zeile */
 td > .paper__calc, .paper__sub > .paper__calc, .paper__ro + .paper__calc { display: block; font-size: 0.85em; font-weight: 400; margin-top: 0.15em; }
 .paper__calc.is-bad { color: #d00000; font-style: normal; font-weight: 700; }
+/* V179 (F-243): 17.1 – Kürzel, die der Bericht von selbst aufnimmt (Grundliste, im Text erklärt), unter den eigenen Zeilen */
+.pjf__abkd { margin-top: 14px; }
+.pjf__abkd > .paper__calc { display: block; margin: 2px 0 6px; font-size: 0.85em; }
+.pjf__abkd-list { margin: 4px 0 0 18px; padding: 0; list-style: none; }
+.pjf__abkd-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 0 0 4px; padding: 2px 4px; border-radius: 4px; }
+.pjf__abkd-list .abklist__k { font-weight: 600; }
+.pjf__abkd-list li:focus { outline: 2px solid var(--accent, #b3261e); outline-offset: 1px; }
+.pjf__abkd-list li.is-hl { background: rgba(255, 214, 0, 0.28); }
+.pjf__abkd .pjf__abkd-adapt { margin: 0 0 0 auto; opacity: 0; }
+.pjf__abkd-list li:hover .pjf__abkd-adapt, .pjf__abkd-list li:focus-within .pjf__abkd-adapt, .pjf__abkd-list li.is-hl .pjf__abkd-adapt, .pjf__abkd-adapt:focus-visible { opacity: 1; }
+@media (hover: none) { .pjf__abkd .pjf__abkd-adapt { opacity: 1; min-height: 44px; } }
 .paper__list { margin: 0; padding-left: 1.1em; }
 .paper__num { text-align: center; }
 .paper__cellin { text-align: center; min-width: 3.2em; }
@@ -11238,7 +11253,7 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .tooltip__act { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--strong); background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.55); cursor: pointer; }
 .tooltip__act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (forced-colors: active) { .tooltip__act { border-color: ButtonText; } }
-/* V177 (Enrico 22:00): „↩ Zurück zu …“ am Abkürzungsverzeichnis – am Ort, über der Tabelle */
+/* V177 (Enrico 22:00): „↩︎ Zurück zu …“ am Abkürzungsverzeichnis – am Ort, über der Tabelle */
 .pjf__back { margin: 4px 0 2px; }
 .gloss__item.is-at { background: rgba(var(--tint), 0.08); border-radius: 6px; padding-inline: 6px; }
 .gloss__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

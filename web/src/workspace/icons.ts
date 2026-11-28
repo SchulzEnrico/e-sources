@@ -127,7 +127,7 @@ export const ICONS = {
   profile: { d: [ring(8, 5, 3), 'M2.5 14a5.5 5.5 0 0 1 11 0'] },
   reload: { d: ['M13.5 2.5V6H10', 'M13.1 6A5.5 5.5 0 1 0 13.5 9.5'] },
   back: { d: ['M5.5 2.5 2 6l3.5 3.5', 'M2 6h7.5a4.5 4.5 0 0 1 0 9H6'], w: 1.5 },
-  // F-183 Stufe 2: Glyphen im Portal (bisher ⤢ ⤡ ⋮ ☆ ★ ☰ …)
+  // F-183 Stufe 2: Glyphen im Portal (bisher ⤢︎ ⤡︎ ⋮ ☆ ★ ☰ …)
   close: { d: ['M4 4l8 8', 'M12 4l-8 8'], w: 1.6 },
   minimize: { d: ['M6 2v4H2', 'M10 2v4h4', 'M14 10h-4v4', 'M2 10h4v4'] },
   more: { d: ['M8 3.2h.01', 'M8 8h.01', 'M8 12.8h.01'], w: 2.6 },

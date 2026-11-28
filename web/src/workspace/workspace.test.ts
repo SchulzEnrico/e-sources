@@ -4042,7 +4042,7 @@ describe('F-206 Schritt 1: Notizen und Ansichten (Datenmodell)', () => {
     // kaputte Daten
     const raw = JSON.parse(JSON.stringify(ws));
     raw.notes.push({ id: a, title: 'doppelt' }, { title: 'ohne id' }, { id: 'c', state: 'kaputt', parent: 'fehlt', after: [{ id: 'fehlt', kind: 'done' }], due: '1.12.' });
-    raw.notes[0].after = [{ id: b, kind: 'done' }]; // Kreis A↔B
+    raw.notes[0].after = [{ id: b, kind: 'done' }]; // Kreis A↔︎B
     raw.noteViews.push({ id: 'v2', kind: 'todo', ids: [a, a, 'fehlt'] }, { id: 'v3', kind: 'gibt-es-nicht' });
     raw.panels[0].tabs[0].url = 'https://example.org/'; // Tab mit Adresse zeigt keine Notiz
     const p = parseWorkspace(raw)!;
@@ -4276,7 +4276,7 @@ describe('F-206: Zurück zur Auswahl', () => {
   });
 });
 
-describe('F-206 Notiz-Eingabe: Markdown ↔ Blöcke', () => {
+describe('F-206 Notiz-Eingabe: Markdown ↔︎ Blöcke', () => {
   const md = ['# Einkauf', 'Erste Zeile mit **fett** und *kursiv*', '- [ ] Milch', '- [x] Brot', '', '- Punkt', '1. eins', '2. zwei', '> Zitat', '```', 'a *b*', '```', '\\- kein Punkt'].join('\n');
   it('liest jede Zeile als Block und schreibt sie unverändert zurück', () => {
     const b = ND.parseDoc(md);

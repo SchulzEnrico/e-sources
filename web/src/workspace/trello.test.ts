@@ -81,7 +81,7 @@ describe('F-230 Trello (V119)', () => {
   it('Checklisten im Text hin und zurück', () => {
     const lists = [{ name: 'A', items: [{ name: 'eins', done: true }, { name: 'zwei', done: false }] }];
     const t = T.joinText('Text', lists);
-    expect(t).toBe('Text\n\n### ☑ A\n- [x] eins\n- [ ] zwei');
+    expect(t).toBe('Text\n\n### ☑︎ A\n- [x] eins\n- [ ] zwei');
     expect(T.splitText(t)).toEqual({ desc: 'Text', lists });
     expect(T.splitText('# Titel\nmehr\n- [ ] lose', 'Titel')).toEqual({ desc: 'mehr', lists: [{ name: 'Checkliste', items: [{ name: 'lose', done: false }] }] });
     expect(T.isTrello(JSON.stringify(board()))).toBe(true);
@@ -105,7 +105,7 @@ describe('F-230 Trello (V119)', () => {
     expect(c1.due).toBe('2027-02-10');
     expect(c1.notBefore).toBe('2027-02-01');
     expect(c1.tags).toEqual(['Einkauf', 'rot']);
-    expect(c1.text).toBe('Fläche **48 m²**\n\n### ☑ Unterlagen\n- [x] Angebot — bis 20.01.2027\n- [ ] Vertrag');
+    expect(c1.text).toBe('Fläche **48 m²**\n\n### ☑︎ Unterlagen\n- [x] Angebot — bis 20.01.2027\n- [ ] Vertrag');
     expect(r.ws.persons!.some((x) => x.id === c1.assignee && x.name === 'Anna Berg')).toBe(true);
     expect((c1.foreign?.trello as Record<string, unknown>).customFieldItems).toBeTruthy();
     expect(((c1.foreign?.trello as Record<string, unknown>).cmx as unknown[]).length).toBe(1);

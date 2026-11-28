@@ -29,6 +29,9 @@ const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 
 type Drag = { id: string; mode: 'move' | 'start' | 'end'; x0: number; dx: number };
 
+/** V171: Breite in px, die ein Text in 11-px-Schrift braucht (geschätzt je Zeichen + Innenabstand), mindestens 48. */
+const fitW = (t: string, perChar: number, pad: number) => Math.max(48, Math.ceil(t.length * perChar + pad));
+
 export function KanbanTimeline(p: KViewProps & { sheetId: string }) {
   const { ws, v, sheetId } = p;
   const today = isoDay();
@@ -183,7 +186,8 @@ export function KanbanTimeline(p: KViewProps & { sheetId: string }) {
         onPointerCancel={() => setDrag(null)}
       >
         <span className="ktl__edge ktl__edge--s" data-edge="start" aria-hidden="true" />
-        <span className="ktl__bt">{w >= 48 ? t : ''}</span>
+        {/* V171 („alles lesbar“): Titel im Balken nur, wenn er ganz hineinpasst – sonst steht er links in der Zeile und im Tooltip */}
+        <span className="ktl__bt">{w >= fitW(t, 6.4, 14) ? t : ''}</span>
         <span className="ktl__edge ktl__edge--e" data-edge="end" aria-hidden="true" />
       </button>
     );
@@ -218,7 +222,7 @@ export function KanbanTimeline(p: KViewProps & { sheetId: string }) {
             <div className="ktl__corner" />
             <div className="ktl__axis" style={{ width }}>
               {months.map((m, k) => (
-                <span key={k} className="ktl__month" style={{ left: m.at * dw, width: m.days * dw }}>{m.days * dw > 50 ? m.label : ''}</span>
+                <span key={k} className="ktl__month" style={{ left: m.at * dw, width: m.days * dw }}>{m.days * dw >= fitW(m.label, 7, 10) ? m.label : ''}</span>
               ))}
               {ticks.map((tk) => (
                 <span key={tk.day} className={`ktl__tick is-${scale}${tk.day === today ? ' is-today' : ''}`} style={{ left: tk.at * dw, ...(scale === 'day' ? { width: dw } : {}) }}>{tk.label}</span>

@@ -98,3 +98,57 @@ export function FlowMark() {
   }, []);
   return <span ref={ref} className={on ? 'esmark esmark--flow' : 'esmark esmark--flow is-off'} aria-hidden="true" />;
 }
+
+/**
+ * F-241 (V171): freie Fläche eines leeren Sheets mit Zeichen **und** Leiste (wie der leere Tab, NF-08). Misst wie
+ * FreeMark, wo der Inhalt endet, und füllt den Rest darunter: oben das Zeichen (FlowMark, nie hinter Inhalt), darunter
+ * die Kinder (Leiste, Hinweis). Reicht der Rest nicht für die Leiste (`min`), bleibt die Fläche leer.
+ */
+export function FreeArea({ children, min = 120 }: { children: React.ReactNode; min?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const me = ref.current;
+    const host = me?.parentElement;
+    if (!me || !host) return;
+    let raf = 0;
+    let last = -2;
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = host.getBoundingClientRect();
+        const used = contentBottom(host, me);
+        const t = used > 0 ? used + GAP : 0;
+        const next = r.height - t - GAP >= min ? t : -1;
+        if (next !== last) {
+          last = next;
+          setTop(next < 0 ? null : next);
+        }
+      });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    for (const c of Array.from(host.children)) if (c !== me) ro.observe(c);
+    const mo = new MutationObserver((recs) => {
+      if (recs.every((x) => me.contains(x.target))) return; // eigene Änderungen (Räder drehen) nicht messen
+      measure();
+    });
+    mo.observe(host, { childList: true, subtree: true });
+    measure();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, [min]);
+  return (
+    <div ref={ref} className={top === null ? 'esfree is-off' : 'esfree'} style={top === null ? undefined : { top, bottom: GAP }}>
+      {top !== null && (
+        <>
+          <FlowMark />
+          {children}
+        </>
+      )}
+    </div>
+  );
+}

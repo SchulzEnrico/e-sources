@@ -338,9 +338,10 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
       }}
     >
       {/* V111 (Enrico: „Hier müssen aussagekräftige Icons hin“): Reiter = Tab-Symbol + ▾, Leiste = Ausklappen */}
-      <Icon name={opts.drop ? 'tab' : 'spread'} size={13} />
+      {/* V171 (Enrico 19:51): Leiste = Menü-Symbol ☰ statt „Ausklappen“ – überall gleich mit ▾, damit klar ist: hier klappt ein Menü auf */}
+      <Icon name={opts.drop ? 'tab' : 'menu'} size={13} />
       {hidden > 0 && <span className="ovf__n">{hidden}</span>}
-      {opts.drop && <Icon name="chevronDown" size={10} />}
+      <Icon name="chevronDown" size={10} />
     </button>
   );
   return { cls: `${opts.fill ? ' ovf-fill' : ''}${tight ? ' is-ovf-tight' : ''}${tight && open ? ' is-ovf-open' : ''}${tight && open && (vertical || opts.drop) ? ' is-ovf-vertical' : ''}${opts.drop ? ' is-ovf-drop' : ''}`, knob, tight, open: tight && open };

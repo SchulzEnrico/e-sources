@@ -11,6 +11,14 @@ import { setLiveLock } from './workspace/liveProject';
 // (zum Prüfen beim Entwickeln: ?demo in der Adresse)
 setLiveLock(!import.meta.env.DEV || new URLSearchParams(window.location.search).has('demo'));
 
+// V171 (Enrico 19:42): auf Touchgeräten steht die Ansicht fest – Safari auf iPad/iPhone zoomt sonst mit zwei Fingern
+// trotz CSS (touch-action); die Geste der Seite selbst wird hier abgefangen. Eigene Gesten (Bild groß, Steuerknopf)
+// arbeiten mit Pointer-Ereignissen und bleiben unberührt.
+if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) {
+  const stop = (e: Event) => e.preventDefault();
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, stop, { passive: false });
+}
+
 const root = createRoot(document.getElementById('root')!);
 const renderApp = (sent?: string) =>
   root.render(
@@ -23,8 +31,10 @@ const renderApp = (sent?: string) =>
 // Nur Touch-Geräte mit kleinem Bildschirm (Telefon hoch oder quer) – ein schmales Fenster am Rechner bleibt frei,
 // Tablets ebenso.
 const GATE_MQ = '(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)';
+// V171 (Enrico 19:43): die Sperre gilt vorerst nur für die Demo im Netz (gebaute Fassung) – am Entwicklungs-Server
+// (localhost bzw. 192.168.… mit `npm run dev -- --host`) öffnet das Smartphone die App.
 const isPhone = () =>
-  new URLSearchParams(window.location.search).has('phone') || (typeof matchMedia === 'function' && matchMedia(GATE_MQ).matches);
+  new URLSearchParams(window.location.search).has('phone') || (!import.meta.env.DEV && typeof matchMedia === 'function' && matchMedia(GATE_MQ).matches);
 const startApp = (sent?: string) => {
   if (isPhone())
     root.render(

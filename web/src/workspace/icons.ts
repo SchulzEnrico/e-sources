@@ -131,6 +131,8 @@ export const ICONS = {
   close: { d: ['M4 4l8 8', 'M12 4l-8 8'], w: 1.6 },
   minimize: { d: ['M6 2v4H2', 'M10 2v4h4', 'M14 10h-4v4', 'M2 10h4v4'] },
   more: { d: ['M8 3.2h.01', 'M8 8h.01', 'M8 12.8h.01'], w: 2.6 },
+  // V171 (Enrico 19:51: „Das Icon sollte auch klarer auf ein Menü hinweisen … überall“): Menü-Symbol für „weitere Elemente“
+  menu: { d: ['M2.5 4h11', 'M2.5 8h11', 'M2.5 12h11'] },
   // F-220 (V116): Stecknadel – Eintrag im Umschalt-Rad angeheftet
   pin: { d: ['M5.5 2h5', 'M6.5 2v3.6L4 8.6h8L9.5 5.6V2', 'M8 8.6v5.9'] },
   star: { d: ['M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z'] },
@@ -252,7 +254,7 @@ export type IconName = keyof typeof ICONS;
 export const HELP_ICON: Record<string, IconName> = {
   note: 'note', dock: 'dock', newNote: 'note', noteWrite: 'task', noteDelete: 'trash', noteRemind: 'recent', deskMode: 'desk', modeWheel: 'swap', wheelOrder: 'pin', sheetStar: 'star', inbox: 'inbox', ruleKit: 'rules', kitButtons: 'button', kitSchedule: 'recent', kitWatch: 'bell', notesTasks: 'notesTasks', f6Ring: 'swap', padKnob: 'note', voiceNote: 'mic', handwriting: 'pen', padTask: 'task', padFind: 'search', notePic: 'image', noteShare: 'share', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix', noteState: 'note', newTodo: 'todo', newKanban: 'kanban', newEisenhower: 'matrix', newDecision: 'sliders', undoLayout: 'swap', notesView: 'layouts', tourDecisions: 'tour', findNote: 'note', todoUse: 'todo', kanbanUse: 'kanban', projectKanban: 'kanban', kanbanArchive: 'archive', kanbanTags: 'tag', kanbanColumns: 'fold', cardMirror: 'mirror', kanbanViews: 'table', kanbanTimeline: 'timeline', cardCover: 'image', cardFields: 'fields', kanbanStats: 'stats', cardComments: 'comment', dueTime: 'recent', boardTemplates: 'kanban', sitePlan: 'slot', notesLayouts: 'layouts', matrixUse: 'matrix', cardWindow: 'todo', noteSource: 'clip', persons: 'catPeople', projects: 'project', psp: 'psp', gantt: 'project', baseline: 'project', networkPlan: 'psp', resourceUse: 'catPeople', workCalendar: 'recent', taskLimitProject: 'catPeople', projectDesk: 'project', projectExchange: 'download', feedback: 'feedback', feedbackElaborate: 'feedback', feedbackCockpit: 'feedback', decisions: 'project', projectFeedback: 'feedback', risksChanges: 'project', projectFocus: 'focus', mainStage: 'spotlight', libraryWheel: 'library',
   devMode: 'dev',
-  desk: 'desk', slot: 'slot', stack: 'stack', portal: 'portal', emptyTab: 'tab', source: 'source', library: 'library', launcher: 'launcher',
+  desk: 'desk', slot: 'slot', stack: 'stack', portal: 'portal', emptyTab: 'tab', emptySheet: 'note', source: 'source', library: 'library', launcher: 'launcher',
   dashboard: 'dashboard', focus: 'focus', collected: 'collect', origin: 'origin',
   cockpit: 'cockpit', view: 'view', maximize: 'maximize', search: 'search',
   tour: 'tour', tourCockpit: 'tour', tourDesign: 'tour', tourColors: 'tour', tourImport: 'tour', tourSend: 'tour', tourSources: 'tour', tourNotes: 'tour', tourStage: 'tour', tourFeedback: 'tour', tourProjects: 'tour', tourForms: 'tour', projectForms: 'list', fieldMedia: 'image', whereWas: 'recent', layoutTemplate: 'colors', tourDev: 'tour', tourSync: 'tour', toursAuto: 'toggle', help: 'help', compact: 'dashboard', favicons: 'source', jackpot: 'jackpot',

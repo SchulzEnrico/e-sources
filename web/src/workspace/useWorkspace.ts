@@ -31,6 +31,7 @@ import * as NS from './noteSources';
 import * as No from './notes';
 import * as Ink from './ink';
 import * as Pd from './pads';
+import * as ES from './emptySheet';
 import * as Sr from './stars';
 import * as NT from './noteTree';
 import * as NL from './notesLayouts';
@@ -363,6 +364,8 @@ export type Action =
   | { type: 'padTearOut'; desk: string; id: string; sheet: string; place?: PadPlace; notes?: boolean }
   | { type: 'padTakeSheet'; id: string; sheet: string }
   | { type: 'padCloseSheet'; id: string; sheet: string }
+  | { type: 'padEmptySwap'; id: string; sheet: string; choice: ES.EmptyChoice }
+  | { type: 'padEmptyUndo'; undo: ES.EmptyUndo }
   | { type: 'padClose'; id: string }
   /** F-206 Schritt 5 (V85): Cockpit „Notizen“ – Pad auf einen anderen Desk (N10), Schließen rückgängig. */
   | { type: 'padToDesk'; id: string; desk: string; place?: PadPlace }
@@ -979,6 +982,13 @@ function step(ws: Workspace, a: Action): Workspace {
       const r = Pd.addSheet(ws, a.id, a.sheet);
       return r.ok ? Pd.raisePad(r.ws, a.id) : ws;
     }
+    case 'padEmptySwap': {
+      // F-241 (V171): leeres Sheet umwandeln bzw. Vorhandenes holen
+      const r = ES.replaceEmpty(ws, a.id, a.sheet, a.choice);
+      return r.ok ? Pd.raisePad(r.ws, a.id) : ws;
+    }
+    case 'padEmptyUndo':
+      return ES.undoEmpty(ws, a.undo) ?? ws;
     case 'padCloseSheet':
       return Pd.closeSheet(ws, a.id, a.sheet);
     case 'padClose':

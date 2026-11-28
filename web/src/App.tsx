@@ -1452,11 +1452,13 @@ function DeskApp(props: DeskProps) {
   // V75 (F-215): Note Mode – das oberste Pad füllt den Desk; fehlt eins, legt E-Sources es an
   // V76 (Enrico: „Schalte die Notizen in der Mobilansicht vorerst weg“): auf dem Telefon keine Pads, kein NewPad
   // und kein Umschalter – erst alle Funktionen, die Mobilansicht der Notizen kommt später
-  const notesOff = phone;
-  const notesMode = !notesOff && modeOf(deskModes, win, phone) === 'notes';
+  // V171 (Enrico 19:45: „Auf dem Smartphone sollte vorerst nur der Note Mode verfügbar sein“): auf dem Telefon gibt es
+  // die Notizen wieder (ersetzt V76), aber nur den Notizen-Modus – kein Desk- und kein Projekt-Modus, kein Umschalt-Rad
+  const notesOff = false;
+  const notesMode = phone || modeOf(deskModes, win, phone) === 'notes';
   notesModeRef.current = notesMode;
   // V99 (F-206 Schritt 10): Projekt-Modus – Projektliste und Steckbrief füllen den Desk, Pads schweben wie im Desk-Modus
-  const projectsMode = !notesOff && modeOf(deskModes, win, phone) === 'projects';
+  const projectsMode = !phone && modeOf(deskModes, win, phone) === 'projects';
   const deskModeNow: DeskMode = notesMode ? 'notes' : projectsMode ? 'projects' : 'desk';
   /** F-221 (FB4–FB6): Feedback öffnen – am Knopf/Menü `from`, Ort und Gerät automatisch, nichts aus Inhalten. */
   const openFeedback = (from?: Element | null, kind?: FeedbackKind) => {
@@ -1503,7 +1505,7 @@ function DeskApp(props: DeskProps) {
   /** V106 (F-225 Rest): Tour „Projekte“ aus Hilfe/Suche – wechselt erst in den Projekt-Modus. */
   const openProjectsTour = () => {
     setOverview(false);
-    if (!projectsMode && !notesOff) setDeskMode('projects');
+    if (!projectsMode && !phone) setDeskMode('projects');
     window.setTimeout(() => setTour('projects'), projectsMode ? 0 : 400);
   };
   // V110 (F-226 G2, F-222 E1-C): Formulare/Entscheidungen im Pad im Vollbild
@@ -1526,11 +1528,11 @@ function DeskApp(props: DeskProps) {
   useEffect(() => {
     const on = () => {
       setOverview(false);
-      if (!projectsMode && !notesOff) setDeskMode('projects');
+      if (!projectsMode && !phone) setDeskMode('projects');
     };
     window.addEventListener(STEER_EVENT, on);
     return () => window.removeEventListener(STEER_EVENT, on);
-  }, [projectsMode, notesOff]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [projectsMode, phone]); // eslint-disable-line react-hooks/exhaustive-deps
   // V146 (F-232 P10): Adresse aus dem QR-Code eines Blatts (?projekt=…&blatt=…&zeile=…) – einmal beim Start in den Projekt-Modus
   useEffect(() => {
     const l = parseProjectLink(window.location.search);
@@ -4136,7 +4138,7 @@ function DeskApp(props: DeskProps) {
             onOwn={addOwnDesk}
             onOpen={() => {
               showProject(Dp.boundProject(ws, win));
-              if (!projectsMode && !notesOff) setDeskMode('projects');
+              if (!projectsMode && !phone) setDeskMode('projects');
             }}
           />
           {/* F-160: Desk wechseln – zeigt einen anderen Desk in diesem Browserfenster; dazu Sammeln und Verteilen */}
@@ -4240,7 +4242,7 @@ function DeskApp(props: DeskProps) {
         />
         {/* V75 (F-215, Entscheidung Enrico V72): Umschalter Desk | Notes bei den Layout-Ansichten, je Desk;
             V83 (F-216): als Umschalt-Rad */}
-        {!notesOff && (
+        {!phone && (
         <ModeWheel
           className="tb-mode"
           label={DESK_MODE_TEXT.group}
@@ -4255,6 +4257,8 @@ function DeskApp(props: DeskProps) {
           <button
             type="button"
             className="tb-view tb-distribute"
+            // V171 (Enrico 19:58): auf dem Smartphone nicht nötig (ein Pad füllt den Desk)
+            hidden={phone}
             onClick={() => (notesMode ? evenNotes() : dispatch({ type: 'distribute', setup }))}
             title={notesMode ? NOTES_TREE_TEXT.distribute : 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt'}
             aria-label="Gleich verteilen"

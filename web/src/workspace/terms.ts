@@ -1349,6 +1349,9 @@ export const NOTES_TREE_TEXT = {
 } as const;
 
 export const PAD_TEXT = {
+  // V171 (Enrico 19:57: „Neben Tabs sollte überall ein Plus, wie im Browser sein“): neuer leerer Reiter – wählt dann wie ein leerer Tab (F-241)
+  newTab: 'Neues Sheet',
+  newTabHint: (max: number) => `Neues leeres Sheet als Reiter – darin Art wählen oder ein vorhandenes Sheet holen (wie ein neuer Tab im Browser; höchstens ${max})`,
   // V162 (Enrico 15:43): Reiter herausziehen
   tearNew: 'Neues Pad hier',
   tearInto: (pad: string) => `Als Reiter in „${pad}“`,
@@ -4800,14 +4803,42 @@ export const CONTENTS_TEXT = {
  * V160 (Entscheidung V159 „Portale: leerer Tab, Notizen und Projekte anzeigen“, Option B, P1–P8): Leiste unter dem
  * ES-Zeichen im leeren Tab – zeigen statt anlegen, bedient wie die Kopfleiste.
  */
+/** F-241 (V171): leeres Sheet im Pad – Leiste unter dem ES-Zeichen (Entscheidungs-Doc „V171 – Leere Pads“, Option B). */
+export const EMPTY_PICK_TEXT = {
+  group: 'Leeres Sheet: Art wechseln oder Vorhandenes holen',
+  kind: 'Art',
+  kindHint: 'Art dieses leeren Sheets – drehen und „Übernehmen“ wandelt es um (Notizblock, To-do, Kanban, Eisenhower)',
+  tpl: 'Vorlage',
+  tplHint: 'Vorlage für das Kanban-Board (Spalten wie beim Anlegen über „+ Sheet“)',
+  tplEmpty: 'Leer',
+  take: 'Vorhandenes',
+  takeHint: 'Ein vorhandenes Sheet hierher holen – es wandert aus seinem Pad her, das leere fällt weg',
+  takeNone: '– nichts –',
+  takeNoneHint: 'Kein vorhandenes Sheet holen – Art bzw. Vorlage gelten',
+  inPad: (pad: string) => `liegt im Pad „${pad}“`,
+  noPad: 'liegt in keinem Pad',
+  go: 'Übernehmen',
+  goHint: (what: string) => `${what} (Enter auf einem Rad tut dasselbe)`,
+  goKind: (kind: string) => `Dieses leere Sheet in „${kind}“ umwandeln`,
+  goTake: (name: string) => `„${name}“ hierher holen, das leere Sheet fällt weg`,
+  same: 'Drehe ein Rad – dann übernimmt „Übernehmen“ die Wahl.',
+  more: 'Dieses Sheet ist noch leer. Du kannst es in eine andere Art umwandeln (bei Kanban mit Vorlage) oder ein vorhandenes Sheet hierher holen – es verlässt dann sein bisheriges Pad, und das leere fällt weg. Mit dem ersten Eintrag verschwindet diese Leiste.',
+  changed: (name: string) => `Umgewandelt: „${name}“`,
+  taken: (name: string) => `„${name}“ hierher geholt`,
+  undone: 'Zurückgenommen',
+  undoGone: 'Nicht mehr rückgängig – im neuen Sheet steht schon etwas.',
+  full: 'Hier ist kein Platz für ein weiteres Sheet.',
+};
+
 export const PORTAL_SHOW_TEXT = {
   group: 'Was dieser Tab zeigt',
   show: 'Zeigen',
   showHint: 'Was dieser Tab zeigt: eine Seite (Adresse), ein Sheet aus deinen Pads oder ein Projekt',
-  kinds: { page: 'Seite', notes: 'Notizen', project: 'Projekt' } as Record<'page' | 'notes' | 'project', string>,
+  // V171 (F-241 L9, Enrico: alle „Nicht-Notizen“ sollen wählbar sein – sind sie; der Name sagt es jetzt): „Sheets“ statt „Notizen“
+  kinds: { page: 'Seite', notes: 'Sheets', project: 'Projekt' } as Record<'page' | 'notes' | 'project', string>,
   kindHint: {
     page: 'Seite: Adresse eingeben, aus der Library wählen oder einen Link hineinziehen',
-    notes: 'Notizen: ein vorhandenes Sheet oder Board aus deinen Pads (Notizblock, To-do, Kanban, Eisenhower) – sieht aus wie im Pad',
+    notes: 'Sheets: ein vorhandenes Sheet jeder Art aus deinen Pads (Notizblock, To-do, Kanban, Eisenhower) – sieht aus wie im Pad',
     project: 'Projekt: ein Projekt mit einer Ansicht wie im Projekt-Modus (Steckbrief, Formulare, Gantt …)',
   } as Record<'page' | 'notes' | 'project', string>,
   sheet: 'Sheet',

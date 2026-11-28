@@ -292,7 +292,10 @@ export function KanbanCalendar(p: Common & { sheetId: string }) {
               {...target(d)}
             >
               <span className="kcal__num" aria-hidden="true">
+                {/* V171: Wochentag nur in schmalen Sheets sichtbar (Agenda statt Monatsraster, CSS) */}
+                <span className="kcal__wd">{T.days[(new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7]} </span>
                 {Number(d.slice(8, 10))}
+                <span className="kcal__wd">.{d.slice(5, 7)}.</span>
               </span>
               {list.length > 0 && <ul className="kcal__list">{full.map(chip)}</ul>}
               {list.length > full.length && (

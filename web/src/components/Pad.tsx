@@ -8,7 +8,8 @@ import { INBOX_TEXT, FEEDBACK_TEXT, KIT_TEXT } from '../workspace/terms';
 import * as In from '../workspace/inbox';
 import { type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useKeyboard } from './useKeyboard';
-import { FreeMark } from './FreeMark';
+import { FreeArea, FreeMark } from './FreeMark';
+import { EmptyPick } from './EmptyPick';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteViewKind, Pad as PadT, PadPlace, Workspace } from '../workspace/types';
 import { DRAG_NOTE } from './SourceChips';
@@ -803,6 +804,21 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             );
           })}
           {tabsOvf.knob}
+          {/* V171 (Enrico 19:57): „+“ neben den Reitern wie im Browser – legt ein leeres Sheet an, das dann die Auswahl
+              „Art · Vorhandenes“ zeigt (F-241); im Dock nicht */}
+          {!dock && (
+            <button
+              type="button"
+              data-ovf-keep=""
+              className="tabs__add pad__newtab"
+              onClick={() => addSheet('block')}
+              disabled={pad.sheets.length >= PAD_SHEETS_MAX}
+              title={PAD_TEXT.newTabHint(PAD_SHEETS_MAX)}
+              aria-label={PAD_TEXT.newTab}
+            >
+              +
+            </button>
+          )}
         </div>
         {dock ? (
           <OpacityInline value={display.dockOpacity} onChange={setDockOpacity} label={PAD_TEXT.opacityDock} hint={PAD_TEXT.opacityDockHint} />
@@ -884,7 +900,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             </MenuPages>
           )}
         </Menu>
-        <Menu className="pad__menu" icon={<Icon name="more" size={16} />} label={PAD_TEXT.options}>
+        <Menu className="pad__menu pad__more" icon={<Icon name="more" size={16} />} label={PAD_TEXT.options}>
           {(close) => (
             <MenuPages>
               {(page, go) => page === 'place' && plan ? plan(close, () => go('')) : (
@@ -1013,11 +1029,19 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         className={`pad__body${sheet && sheet.kind !== 'block' && No.idsIn(sheet).length === 0 ? ' is-empty' : ''}`}
         role="tabpanel" id={`pad-${pad.id}-panel`} aria-labelledby={sheet ? `pad-${pad.id}-tab-${sheet.id}` : titleId}>
         {/* V168: ES-Zeichen nur in der freien Fläche des leeren Sheets */}
-        {sheet && sheet.kind !== 'block' && No.idsIn(sheet).length === 0 && <FreeMark key={sheet.id} />}
+        {/* V171 (F-241): mit der Leiste „Art · Vorlage · Vorhandenes“ (Option B), nicht im Dock und nicht im Eingang */}
+        {sheet && sheet.kind !== 'block' && No.idsIn(sheet).length === 0 &&
+          (dock || In.isInbox(sheet.id) ? (
+            <FreeMark key={sheet.id} />
+          ) : (
+            <FreeArea key={sheet.id}>
+              <EmptyPick ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} say={say} />
+            </FreeArea>
+          ))}
         {!sheet ? (
           <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missingView}</p>
         ) : sheet.kind === 'block' ? (
-          <NoteBlock ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} picked={picked[sheet.id]} onPick={(n) => onPick(sheet.id, n)} say={say} cmd={cmd} />
+          <NoteBlock ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} picked={picked[sheet.id]} onPick={(n) => onPick(sheet.id, n)} say={say} cmd={cmd} emptyPick={!dock} />
         ) : sheet.kind === 'todo' ? (
           <TodoSheet key={sheet.id} ws={ws} dispatch={dispatch} desk={pad.desk} sheetId={sheet.id} say={say} cmd={cmd} />
         ) : sheet.kind === 'kanban' ? (
@@ -1183,6 +1207,8 @@ export function NoteBlock(props: {
   onPick: (note: string | null) => void;
   say: (text: string) => void;
   cmd?: Cmd | null;
+  /** F-241 (V171): leerer Notizblock im Pad zeigt die Leiste „Art · Vorhandenes“ (im Portal nicht, L7) */
+  emptyPick?: boolean;
 }) {
   const { ws, dispatch, padId, sheetId, onPick } = props;
   const v = No.viewById(ws, sheetId)!;
@@ -1387,9 +1413,18 @@ export function NoteBlock(props: {
           </>
         ) : (
           <>
-            {/* V159: leere Notizfläche mit ES-Zeichen – ab V168 nur in der freien Fläche (FreeMark) */}
-            <FreeMark />
-            <p className="nblock__pick">{PAD_TEXT.pick}</p>
+            {/* V159: leere Notizfläche mit ES-Zeichen – ab V168 nur in der freien Fläche (FreeMark);
+                V171 (F-241 L6): Notizblock ganz ohne Notizen – Zeichen mit der Leiste „Art · Vorhandenes“ */}
+            {props.emptyPick && !notes.length && !In.isInbox(sheetId) ? (
+              <FreeArea>
+                <EmptyPick ws={ws} dispatch={dispatch} padId={padId} sheetId={sheetId} say={props.say} />
+              </FreeArea>
+            ) : (
+              <>
+                <FreeMark />
+                <p className="nblock__pick">{PAD_TEXT.pick}</p>
+              </>
+            )}
           </>
         )}
       </div>

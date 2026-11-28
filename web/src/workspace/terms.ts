@@ -1028,14 +1028,15 @@ export const TRANSFER_PICK_TEXT = {
   partsLegend: 'Was mitgeht',
   pickProjects: 'Einzelne Projekte wählen',
   allProjects: 'Alle Projekte',
-  takes: (c: { desks: number; bookmarks: number; notes: number; projects: number; persons: number }) => {
+  takes: (c: { desks: number; bookmarks: number; notes: number; projects: number; persons: number }, settings = false) => {
     const n = (k: number, one: string, many: string) => (k ? `${k} ${k === 1 ? one : many}` : '');
-    const list = [n(c.desks, 'Desk', 'Desks'), n(c.projects, 'Projekt', 'Projekte'), n(c.notes, 'Notiz/Vorgang', 'Notizen/Vorgänge'), n(c.persons, 'Person', 'Personen'), n(c.bookmarks, 'Source', 'Sources')].filter(Boolean);
+    const list = [n(c.desks, 'Desk', 'Desks'), n(c.projects, 'Projekt', 'Projekte'), n(c.notes, 'Notiz/Vorgang', 'Notizen/Vorgänge'), n(c.persons, 'Person', 'Personen'), n(c.bookmarks, 'Source', 'Sources'), settings ? 'Einstellungen' : ''].filter(Boolean);
     return list.length ? `Nimmt mit: ${list.join(' · ')}` : 'Nimmt nichts mit.';
   },
   replaceAll: 'Ersetzt auf dem anderen Gerät den ganzen Stand (wie bisher). Ist das Gerät neuer, fragt E-Sources vorher.',
   adds: 'Das andere Gerät behält alles andere. Gleiche Einträge werden durch diesen Stand ersetzt – mit „Rückgängig“.',
   none: 'Bitte mindestens ein Häkchen setzen.',
+  bare: 'Davon gibt es hier noch nichts – nichts zum Mitnehmen.',
   goSend: 'Weitergeben',
   goSave: 'Speichern',
   cancel: 'Abbrechen',

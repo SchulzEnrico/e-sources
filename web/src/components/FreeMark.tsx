@@ -71,3 +71,30 @@ export function FreeMark() {
   const style: CSSProperties | undefined = box ? { top: box.top, bottom: GAP, backgroundSize: `${box.size}px auto` } : undefined;
   return <span ref={ref} className={box ? 'esmark esmark--free' : 'esmark esmark--free is-off'} style={style} aria-hidden="true" />;
 }
+
+/**
+ * V170 (offen aus V168, Bilder Enrico 18:01/18:02: Zeichen im leeren Tab fehlte trotz Platz): Das Zeichen im leeren Tab
+ * steht im Fluss über Name und Leiste und füllt die freie Höhe (bis 292 px). Vorher blendete eine Container-Abfrage
+ * („Höhe ≤ 300 px“) es aus – sie rechnete mit der Innenhöhe nach einem Abstand, der sich nach dem ganzen Desk richtete,
+ * und traf so auch Portale mit genug Platz; mit mehr Rädern schrumpfte es zudem auf 28 px. Jetzt entscheidet die
+ * wirklich freie Höhe: unter FLOW_MIN bleibt der Platz leer (unsichtbar, damit nichts springt), sonst ist es da.
+ */
+export const FLOW_MIN = 48;
+export function flowShows(height: number): boolean {
+  return height >= FLOW_MIN;
+}
+
+export function FlowMark() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [on, setOn] = useState(true);
+  useLayoutEffect(() => {
+    const me = ref.current;
+    if (!me) return;
+    const measure = () => setOn(flowShows(me.getBoundingClientRect().height));
+    const ro = new ResizeObserver(measure);
+    ro.observe(me);
+    measure();
+    return () => ro.disconnect();
+  }, []);
+  return <span ref={ref} className={on ? 'esmark esmark--flow' : 'esmark esmark--flow is-off'} aria-hidden="true" />;
+}

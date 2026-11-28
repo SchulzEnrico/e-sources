@@ -10922,25 +10922,27 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
   /* V162 (Enrico 15:38): Bedienelemente tiefer – freier Platz verteilt sich je zur Hälfte über und unter dem Zeichen
      (automatische Ränder unten), die Leiste mit Name und Knöpfen steht dadurch im unteren Teil; wird es eng,
      fallen die Ränder weg und alles rückt wie bisher zusammen */
-  padding: 14px 12px clamp(18px, 7cqh, 72px);
+  /* V170: unten fester Rand statt 7cqh – cqh bezog sich hier auf den ganzen Desk (bis 60 px) und nahm dem Zeichen den Platz */
+  padding: 14px 12px 16px;
   container-type: size; /* V161: Zeichen und Abstand richten sich nach der Portalgröße */
 }
 .esmark.esmark--flow {
   position: static; inset: auto; display: block;
   /* V161 (Enrico): Zeichen größer, Leiste mit mehr Abstand weiter unten.
-     V162 (Enrico 15:39): Wird das Portal kleiner, schrumpft zuerst das Zeichen (Höhe gibt nach, Bild passt sich ein),
-     damit Name, Leiste und Knöpfe immer im sichtbaren Bereich bleiben; in sehr flachen Portalen fällt es ganz weg. */
-  width: clamp(64px, min(46cqw, 37cqh), 300px);
-  flex: 0 1 clamp(48px, 36cqh, 292px); min-height: 28px; max-height: 292px;
+     V162 (Enrico 15:39): Wird das Portal kleiner, schrumpft zuerst das Zeichen, damit Name, Leiste und Knöpfe sichtbar bleiben.
+     V170: Das Zeichen füllt die freie Höhe (bis 292 px, Bild eingepasst); ist sie kleiner als 48 px, bleibt der Platz leer
+     (FlowMark, `is-off`) – vorher blendete eine Container-Abfrage es auch in Portalen mit genug Platz aus. */
+  width: clamp(64px, 46cqw, 300px);
+  flex: 1 1 0; min-height: 0; max-height: 292px;
   background-size: contain; background-repeat: no-repeat; background-position: center; opacity: 0.32;
   margin-top: auto; margin-bottom: clamp(4px, 6cqh, 56px);
 }
+.esmark.esmark--flow.is-off { visibility: hidden; }
 .ppick:not(.srcpick) > :not(.esmark--flow) { flex-shrink: 0; }
 .ppick > .esmark--flow ~ * { position: static; }
 .ppick__name { margin-top: auto; }
 .ppick > .ppick__name:first-child { margin-top: 4px; }
 @container (max-height: 300px) {
-  .ppick > .esmark--flow { display: none; }
   .ppick:not(.srcpick) { padding-bottom: 12px; gap: 6px; }
 }
 .ppick__bar {

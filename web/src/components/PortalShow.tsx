@@ -18,6 +18,7 @@ import { ModeWheel } from './ModeWheel';
 import { MoreLine } from './MoreLine';
 import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
+import { FlowMark } from './FreeMark';
 import { NoteBlock } from './Pad';
 import { NoteTab } from './NoteTab';
 import { TodoSheet } from './SheetViews';
@@ -148,7 +149,7 @@ export function PortalPick(p: {
   return (
     <div className="ppick">
       {/* P1 Zusatz Enrico: das ES-Zeichen steht frei – Leiste, Texte und Knöpfe immer darunter */}
-      <span className="esmark esmark--flow" aria-hidden="true" />
+      <FlowMark />
       <p className="win__placeholder ppick__name">{pickName(p.panelName)}</p>
       <div className="ppick__bar" role="group" aria-label={T.group} onKeyDownCapture={enter}>
         <Wheel label={T.show} w="kind">

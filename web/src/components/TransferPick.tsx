@@ -64,6 +64,8 @@ export function TransferPick({ ws, kind, anchor, onClose, onGo }: { ws: Workspac
     setWheel(full ? variantOf(parts) : parts.join() === 'projects' ? 'projects' : 'custom');
   };
   const empty = !parts.length || (parts.length === 1 && parts[0] === 'projects' && pj !== null && !pj.length);
+  // V170: Teil gewählt, aber hier noch nichts davon (z. B. „Projekte“ ohne Projekt) – nichts zum Mitnehmen
+  const bare = !empty && !all && !parts.includes('settings') && !counts.desks && !counts.bookmarks && !counts.notes && !counts.projects && !counts.persons;
   const title = kind === 'send' ? T.titleSend : T.titleSave;
 
   return (
@@ -112,12 +114,12 @@ export function TransferPick({ ws, kind, anchor, onClose, onGo }: { ws: Workspac
             </details>
           )}
         </fieldset>
-        <p className="todevice__takes">{T.takes(counts)}</p>
-        <p role="status" aria-live="polite" className={empty ? 'todevice__effect todevice__effect--none' : 'todevice__effect'}>
-          {empty ? T.none : all ? T.replaceAll : T.adds}
+        <p className="todevice__takes">{T.takes(counts, parts.includes('settings'))}</p>
+        <p role="status" aria-live="polite" className={empty || bare ? 'todevice__effect todevice__effect--none' : 'todevice__effect'}>
+          {empty ? T.none : bare ? T.bare : all ? T.replaceAll : T.adds}
         </p>
         <div className="todevice__btns">
-          <button type="button" className="sync__main" disabled={empty} onClick={() => onGo(sel)}>
+          <button type="button" className="sync__main" disabled={empty || bare} onClick={() => onGo(sel)}>
             <Icon name={kind === 'send' ? 'toDevice' : 'check'} size={14} /> {kind === 'send' ? T.goSend : T.goSave}
           </button>
           <button type="button" onClick={onClose}>

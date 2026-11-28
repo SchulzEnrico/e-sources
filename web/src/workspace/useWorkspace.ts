@@ -359,6 +359,9 @@ export type Action =
   | { type: 'padRecent'; id: string; note?: string; sheet?: string }
   | { type: 'padAddSheet'; id: string; kind: NoteViewKind; sheet: string; tpl?: string }
   | { type: 'padMoveSheet'; id: string; sheet: string; to: number }
+  /** V162: Reiter herausziehen – als neues Pad (notes = im Notizen-Modus) bzw. in ein anderes Pad */
+  | { type: 'padTearOut'; desk: string; id: string; sheet: string; place?: PadPlace; notes?: boolean }
+  | { type: 'padTakeSheet'; id: string; sheet: string }
   | { type: 'padCloseSheet'; id: string; sheet: string }
   | { type: 'padClose'; id: string }
   /** F-206 Schritt 5 (V85): Cockpit „Notizen“ – Pad auf einen anderen Desk (N10), Schließen rückgängig. */
@@ -970,6 +973,12 @@ function step(ws: Workspace, a: Action): Workspace {
     }
     case 'padMoveSheet':
       return Pd.moveSheet(ws, a.id, a.sheet, a.to);
+    case 'padTearOut':
+      return Pd.tearOut(ws, a.desk, a.sheet, { id: a.id, place: a.place, notes: a.notes });
+    case 'padTakeSheet': {
+      const r = Pd.addSheet(ws, a.id, a.sheet);
+      return r.ok ? Pd.raisePad(r.ws, a.id) : ws;
+    }
     case 'padCloseSheet':
       return Pd.closeSheet(ws, a.id, a.sheet);
     case 'padClose':

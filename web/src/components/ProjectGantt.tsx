@@ -30,11 +30,15 @@ const HEAD = 40;
 const LANE = 18;
 const PREF_KEY = 'esource.gantt.v1';
 
-interface Prefs { scale: Scale; crit: boolean; base: boolean }
+interface Prefs { scale: Scale; crit: boolean; base: boolean; nameW?: number }
+/** V162: Grenzen der Namensspalte (Trenner) */
+const NAME_MIN = 60;
+const NAME_MAX = 900;
+const clampName = (w: number) => Math.round(Math.min(NAME_MAX, Math.max(NAME_MIN, w)));
 function loadPrefs(): Prefs {
   try {
     const v = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}');
-    return { scale: SCALES.includes(v.scale) ? v.scale : 'week', crit: v.crit !== false, base: v.base !== false };
+    return { scale: SCALES.includes(v.scale) ? v.scale : 'week', crit: v.crit !== false, base: v.base !== false, nameW: typeof v.nameW === 'number' ? clampName(v.nameW) : undefined };
   } catch {
     return { scale: 'week', crit: true, base: true };
   }
@@ -91,6 +95,43 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
       }
       return n;
     });
+  // V162 (offener Punkt V159: Gantt in schmalen Fenstern): Trenner an der Spalte „Name“ – wie in MS Project die
+  // Spaltenbreite ziehen, damit mehr Platz für die Balken bleibt; je Gerät gemerkt, Pos1 bzw. Doppelklick = automatisch
+  const nameAuto = () => Math.round(boxRef.current?.querySelector<HTMLElement>('.gt__nameth')?.getBoundingClientRect().width ?? 200);
+  const splitDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const th = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+    const x0 = e.clientX;
+    const w0 = th.width;
+    let w = prefs.nameW ?? w0;
+    const move = (ev: PointerEvent) => {
+      w = clampName(w0 + ev.clientX - x0);
+      boxRef.current?.style.setProperty('--gt-namew', `${w}px`);
+      boxRef.current?.classList.add('has-namew');
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (Math.abs(w - w0) >= 2) setPref({ nameW: w });
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const splitKey = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Home') {
+      e.preventDefault();
+      setPref({ nameW: undefined });
+      say(G.nameWidthAuto);
+      return;
+    }
+    const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const w = clampName((prefs.nameW ?? nameAuto()) + d * (e.shiftKey ? 80 : 20));
+    setPref({ nameW: w });
+    say(G.nameWidthSaid(w));
+  };
   // V115 (Schritt 10, K4): Basisplan – speichern/ersetzen/löschen mit Rückgängig am Ort
   const [baseMsg, setBaseMsg] = useState<{ text: string; undo?: { b?: ProjectBaseline } } | null>(null);
   const cmp = Bl.compare(ws, p.id);
@@ -244,13 +285,30 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
         </MoreLine>
       )}
       {loopNames.length > 0 && <p className="layouts__error" role="alert">{G.loops(loopNames.join(' · '))}</p>}
-      <div ref={boxRef} className="gt" style={{ ['--gt-row' as string]: `${ROW}px`, ['--gt-head' as string]: `${head}px`, ['--gt-lane' as string]: `${LANE}px`, ['--gt-lanes' as string]: laneEnd.length }}>
+      <div ref={boxRef} className={`gt${prefs.nameW ? ' has-namew' : ''}`} style={{ ...(prefs.nameW ? { ['--gt-namew' as string]: `${prefs.nameW}px` } : {}), ['--gt-row' as string]: `${ROW}px`, ['--gt-head' as string]: `${head}px`, ['--gt-lane' as string]: `${LANE}px`, ['--gt-lanes' as string]: laneEnd.length }}>
         <table className="pc__table pj__psp-table gt__table" role="treegrid" aria-labelledby="gt-head" aria-describedby="gt-keys">
           <thead>
             <tr>
               <th scope="col" className="pc__num">{G.colNr}</th>
               <th scope="col" title={explain(TERMS.pspCode)}>{T.colCode}</th>
-              <th scope="col">{T.colName}</th>
+              <th scope="col" className="gt__nameth">
+                {T.colName}
+                <span
+                  className="gt__split"
+                  role="separator"
+                  aria-orientation="vertical"
+                  tabIndex={0}
+                  aria-label={G.nameWidth}
+                  aria-valuemin={NAME_MIN}
+                  aria-valuemax={NAME_MAX}
+                  aria-valuenow={prefs.nameW ?? nameAuto()}
+                  aria-valuetext={prefs.nameW ? `${prefs.nameW} px` : G.nameWidthAuto}
+                  title={G.nameWidthHint}
+                  onPointerDown={splitDown}
+                  onKeyDown={splitKey}
+                  onDoubleClick={() => (setPref({ nameW: undefined }), say(G.nameWidthAuto))}
+                />
+              </th>
               <th scope="col" title={explain(TERMS.taskDuration)}>{T.colDuration}</th>
               <th scope="col">{G.colStart}</th>
               <th scope="col">{G.colEnd}</th>

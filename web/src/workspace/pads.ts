@@ -93,6 +93,17 @@ export function createPad(ws: Workspace, desk: string, sheets: string[], opts: {
   return { ws: next, id };
 }
 
+/**
+ * V162 (Enrico 15:43): Reiter herausziehen – das Sheet verlässt sein Pad und wird ein eigenes Pad (oben, an `place`;
+ * im Notizen-Modus `notes`). Ein Pad mit nur diesem Reiter bleibt, wie es ist – dann versetzt man das Pad selbst.
+ */
+export function tearOut(ws: Workspace, desk: string, sheetId: string, opts: { id: string; place?: PadPlace; notes?: boolean }): Workspace {
+  const from = padWith(ws, sheetId);
+  if (!from || from.sheets.length < 2) return ws;
+  const r = createPad(ws, desk, [sheetId], { id: opts.id, place: opts.place, ...(from.from ? { from: from.from } : {}) });
+  return opts.notes ? setNotesOnly(r.ws, [r.id], true) : r.ws;
+}
+
 /** Sheet aus einem Pad nehmen, ohne es zu löschen; ein leeres Pad verschwindet. */
 function takeOut(ws: Workspace, padId: string, sheetId: string): Workspace {
   const p = padById(ws, padId);

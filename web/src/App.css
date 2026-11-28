@@ -10838,14 +10838,24 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .moreline__btn:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; }
 
 /* V159: Blättern am Blattende – Zurück links, Weiter rechts, wie auf Webseiten */
-.pjf__pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px auto 8px; max-width: calc(297mm * var(--paper-zoom, 1)); }
-.pjf__pagebtn { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, currentColor 4%, transparent); color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
-.pjf__pagebtn.is-prev { text-align: left; justify-items: start; }
-.pjf__pagebtn.is-next { text-align: right; justify-items: end; grid-column: 2; }
-.pjf__pagebtn:hover { border-color: rgb(var(--accent-rgb)); background: rgba(var(--accent-rgb), 0.12); }
-.pjf__pagebtn:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
-.pjf__pagedir { font-size: 0.8em; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.04em; }
-.pjf__pagename { font-weight: 600; overflow-wrap: anywhere; }
+.pjf__pager { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 14px auto 8px; max-width: calc(297mm * var(--paper-zoom, 1)); }
+/* V162 (Enrico 15:46): schmale Pfeilleiste wie auf Webseiten – Anfang · zurück · Seitenzahl · weiter · Ende */
+.pjf__pgrow { display: inline-flex; align-items: center; gap: 8px; }
+.pjf__pager.is-top { margin: 4px auto 12px; }
+.pjf__pgbtn { display: inline-grid; place-items: center; width: 34px; height: 30px; padding: 0; border: none; border-radius: 7px; color: var(--strong, var(--text)); font-weight: 400; cursor: pointer; }
+/* V162 (Enrico 15:51/15:52): Pfeile nicht fett, aber gut sichtbar in Grau wie das ✕ am Pad-Kopf (gleiche Knopf-Haptik) */
+.pjf__pager .pjf__pgbtn {
+  /* V162 (Enrico 15:53): helleres Grau */
+  /* 15:54/15:55: mittleres Grau (heller als das Pad-✕, nicht weiß) mit dunklem Pfeil, in jedem Design gleich */
+  background: linear-gradient(145deg, #a9aeb6, #848a93); color: #16181b;
+  box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.7), inset -1px -2px 3px rgba(0, 0, 0, 0.18), 2px 3px 7px rgba(0, 0, 0, 0.35);
+}
+.pjf__pager .pjf__pgbtn:hover:not(:disabled) { background: linear-gradient(145deg, #b8bcc3, #949aa3); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.55), 2px 3px 7px rgba(0, 0, 0, 0.35); }
+.pjf__pgbtn:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
+.pjf__pgbtn:disabled { opacity: 0.4; cursor: default; }
+.pjf__pgnum { min-width: 4ch; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 17px; color: var(--strong, var(--text)); }
+.pjf__pgname { margin: 0; font-size: 16px; font-weight: 700; color: var(--strong, var(--text)); text-align: center; overflow-wrap: anywhere; }
+@media (forced-colors: active) { .pjf__pager .pjf__pgbtn { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; } .pjf__pgbtn:disabled { color: GrayText; } }
 
 /* V159 (Enrico 14:41 „Als Hintergrund … das ES Logo“): ES-Zeichen (ohne „ources“, wie die Hintergrundbilder) mittig und
    dezent in leeren Portalen, Slots und Notizflächen; Inhalt davor bleibt bedienbar */
@@ -10902,21 +10912,34 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 
 /* V160 (Entscheidung V159 „Portale“, Option B): leerer Tab – ES-Zeichen frei oben, darunter Name, Leiste und Knöpfe.
    Eigene Rollfläche, damit in kleinen Portalen nichts abgeschnitten wird und nichts über dem Zeichen liegt. */
-.ppick {
+.ppick:not(.srcpick) {
   position: absolute; inset: 0; overflow: auto; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: safe center;
-  gap: 8px; padding: 14px 12px 18px; text-align: center;
+  gap: 8px; text-align: center;
+  /* V162 (Enrico 15:38): Bedienelemente tiefer – freier Platz verteilt sich je zur Hälfte über und unter dem Zeichen
+     (automatische Ränder unten), die Leiste mit Name und Knöpfen steht dadurch im unteren Teil; wird es eng,
+     fallen die Ränder weg und alles rückt wie bisher zusammen */
+  padding: 14px 12px clamp(18px, 7cqh, 72px);
   container-type: size; /* V161: Zeichen und Abstand richten sich nach der Portalgröße */
 }
 .esmark.esmark--flow {
-  position: static; inset: auto; flex: none; display: block;
-  /* V161 (Enrico): Zeichen größer, Leiste mit mehr Abstand weiter unten */
-  width: clamp(64px, min(46cqw, 36cqh), 300px); aspect-ratio: 160.8 / 155.8;
-  background-size: contain; background-position: center; opacity: 0.32;
-  margin-bottom: clamp(4px, 6cqh, 56px);
+  position: static; inset: auto; display: block;
+  /* V161 (Enrico): Zeichen größer, Leiste mit mehr Abstand weiter unten.
+     V162 (Enrico 15:39): Wird das Portal kleiner, schrumpft zuerst das Zeichen (Höhe gibt nach, Bild passt sich ein),
+     damit Name, Leiste und Knöpfe immer im sichtbaren Bereich bleiben; in sehr flachen Portalen fällt es ganz weg. */
+  width: clamp(64px, min(46cqw, 37cqh), 300px);
+  flex: 0 1 clamp(48px, 36cqh, 292px); min-height: 28px; max-height: 292px;
+  background-size: contain; background-repeat: no-repeat; background-position: center; opacity: 0.32;
+  margin-top: auto; margin-bottom: clamp(4px, 6cqh, 56px);
 }
+.ppick:not(.srcpick) > :not(.esmark--flow) { flex-shrink: 0; }
 .ppick > .esmark--flow ~ * { position: static; }
-.ppick__name { margin-top: 4px; }
+.ppick__name { margin-top: auto; }
+.ppick > .ppick__name:first-child { margin-top: 4px; }
+@container (max-height: 300px) {
+  .ppick > .esmark--flow { display: none; }
+  .ppick:not(.srcpick) { padding-bottom: 12px; gap: 6px; }
+}
 .ppick__bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
   max-width: 100%; padding: 6px 10px; border-radius: 14px;
@@ -10952,3 +10975,50 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .ppick__msg { margin: 0; padding: 3px 10px; border-radius: 8px; font-size: 13px; color: var(--strong, var(--text)); background: rgba(var(--accent-rgb), 0.16); border: 1px solid rgba(var(--accent-rgb), 0.5); }
 .pportal__msg { font-size: 12px; padding: 2px 8px; border-radius: 8px; color: var(--strong, var(--text)); background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.5); }
 .pjf__figcap { margin: 0; } .pjf__figcap > .help__text { margin: 6px 0 0; }
+
+/* V162 (Enrico 15:34): Eingeklapptes Dock fährt beim Überfahren aus – Ebene links neben der Lasche, über dem Desk;
+   die Slots rücken nicht. Breite wie das ausgeklappte Dock. */
+.dock__peek {
+  position: absolute; top: 0; bottom: 0; right: calc(100% - 2px); z-index: 40;
+  display: flex; flex-direction: column; min-height: 0; padding: 4px 2px 4px 0;
+  filter: drop-shadow(-8px 0 18px rgba(var(--lo), 0.5));
+  animation: dockPeekIn 0.16s ease-out;
+}
+@keyframes dockPeekIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.dock.is-peek .dock__tab { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .dock__peek { animation: none; } }
+@media (forced-colors: active) { .dock__peek { filter: none; border-left: 1px solid CanvasText; background: Canvas; } }
+
+/* V162 (Enrico 15:40: „Notizen und alle anderen Elemente aus diesem Bereich sollen immer das gleiche Grau haben“):
+   Was ein Portal zeigt – leerer Tab, Notiz, Sheet, Projekt – liegt auf demselben Grau: dem des Portals selbst.
+   Sheet und Projekt bringen keine eigene Fläche mehr mit (vorher Pad-Verlauf bzw. --panel), die Deckkraft der Pads
+   gilt im Portal nicht. Felder zum Eintippen behalten ihren Rahmen, damit man sie erkennt. */
+.pad.pad--portal::before { background: none; opacity: 1; }
+.pad.pad--portal { --pad-opacity: 1; background: none; }
+.projlayer.pportal { background: none; }
+.pnote, .pnote__body { background: none; }
+
+/* V162 (offener Punkt V159: Gantt in schmalen Fenstern): Trenner an der Spalte „Name“ – wie MS Project Spaltenbreite
+   ziehen; mit gesetzter Breite wird der Name gekürzt (ganzer Name im Tooltip) */
+.pj__gantt .gt__table thead th.gt__nameth { position: sticky; }
+.gt__split {
+  position: absolute; top: 0; bottom: 0; right: -4px; width: 9px; z-index: 5; cursor: col-resize; touch-action: none;
+  background: linear-gradient(90deg, transparent 3px, rgba(var(--tint), 0.25) 3px 5px, transparent 5px);
+}
+.gt__split:is(:hover, :focus-visible) { background: linear-gradient(90deg, transparent 2px, rgba(var(--accent-rgb), 0.85) 2px 6px, transparent 6px); outline: none; }
+.gt__split:focus-visible { box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.6); border-radius: 3px; }
+.gt.has-namew .gt__name { width: var(--gt-namew); max-width: var(--gt-namew); box-sizing: border-box; }
+@media (forced-colors: active) { .gt__split { background: CanvasText; width: 3px; right: -1px; } .gt__split:focus-visible { outline: 2px solid Highlight; } }
+
+/* V162 (Enrico 15:48: „Das Logo ist noch nicht überall auf den freien Flächen eingebaut“): leere Sheets (To-do-Liste,
+   Kanban, Eisenhower, Eingang) zeigen das ES-Zeichen wie die leere Notizfläche – als Ebene hinter dem Inhalt */
+/* … ebenso der leere Desk ohne Portale und die leere Projektliste */
+.pad__body.is-empty, .empty, .pj__empty { isolation: isolate; }
+.empty, .pj__empty { position: relative; }
+.pj__empty { min-height: 300px; }
+.pad__body.is-empty::before, .empty::before, .pj__empty::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url('./assets/es-mark.svg') center 60% / min(42%, 220px) auto no-repeat; opacity: 0.22;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+}
+@media (forced-colors: active) { .pad__body.is-empty::before, .empty::before, .pj__empty::before { display: none; } }

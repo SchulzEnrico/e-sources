@@ -1793,6 +1793,107 @@ function DeskApp(props: DeskProps) {
     sayLive(NOTES_TREE_TEXT.restored);
     focusPadHead(id);
   };
+  // V162 (Enrico 15:43: „Man kann einen Tab nicht an die Position eines neuen Pads ziehen und es somit aus dem bisherigen
+  // Pad auslagern“ – „natürlich auch im Desk-Modus“): Reiter ziehen wie im Browser. Über einem anderen Pad = als Reiter
+  // dorthin; im Notizen-Modus am Rand eines Pads bzw. der Fläche = neues Pad an dieser Seite; im Desk-Modus auf freier
+  // Fläche = neues Pad an dieser Stelle (in der Größe des alten). Einziger Reiter: im Desk-Modus wandert das Pad,
+  // im Notizen-Modus Hinweis auf den Kopf. Vorschau als Fläche wie beim Andocken, Meldung danach am neuen Ort.
+  type TearDrop = { kind: 'into'; pad: string } | { kind: 'side'; target: string; zone: T.Side } | { kind: 'free'; place: PadPlace } | { kind: 'move'; place: PadPlace };
+  const [tearDrag, setTearDrag] = useState<{ sheet: string; name: string; x: number; y: number; drop: TearDrop | null; rect: CSSProperties | null; label: string } | null>(null);
+  const tearMsgAt = (padId: string, text: string) => {
+    notify(text);
+    sayLive(text);
+    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${padId}"] .pad__tab.is-on`)?.focus(), 80);
+  };
+  const tearDo = (from: PadT, sheet: string, drop: TearDrop) => {
+    const name = viewById(ws, sheet)?.name ?? 'Sheet';
+    if (drop.kind === 'into') {
+      const to = allPads.find((x) => x.id === drop.pad);
+      if (!to) return;
+      if (to.sheets.length >= PAD_SHEETS_MAX) return notify(PAD_TEXT.full(PAD_SHEETS_MAX));
+      dispatch({ type: 'padTakeSheet', id: to.id, sheet });
+      return tearMsgAt(to.id, PAD_TEXT.movedInto(name, padName(to)));
+    }
+    if (drop.kind === 'move') {
+      dispatch({ type: 'padPlace', desk: win, id: from.id, place: drop.place });
+      dispatch({ type: 'padRaise', id: from.id });
+      return;
+    }
+    const id = newId();
+    if (drop.kind === 'free') {
+      dispatch({ type: 'padTearOut', desk: win, id, sheet, place: drop.place });
+    } else {
+      dispatch({ type: 'padTearOut', desk: win, id, sheet, place: padHome(), notes: true });
+      dispatch({ type: 'noteTree', desk: win, tree: NT.addInTree(noteTree, id, drop.target === T.AREA ? null : drop.target, drop.zone), key: noteKey });
+    }
+    tearMsgAt(id, PAD_TEXT.tornOut(name));
+  };
+  const tearHit = (from: PadT, cx: number, cy: number): { drop: TearDrop | null; rect: CSSProperties | null; label: string } => {
+    const box = areaRef.current?.getBoundingClientRect();
+    if (!box) return { drop: null, rect: null, label: '' };
+    const one = from.sheets.length < 2;
+    const under = document.elementsFromPoint(cx, cy).find((el) => el.closest('[data-pad-id]'))?.closest<HTMLElement>('[data-pad-id]');
+    const overId = under?.dataset.padId;
+    const rel = (r: DOMRect): CSSProperties => ({ left: r.left - box.left, top: r.top - box.top, width: r.width, height: r.height });
+    if (notesMode && !fullOn && noteTree) {
+      const hit = noteHit(cx, cy, T.rects(noteTree));
+      if (!hit) return { drop: null, rect: null, label: '' };
+      if (hit.zone === 'center') {
+        if (hit.target === T.AREA || hit.target === from.id) return { drop: null, rect: null, label: PAD_TEXT.tearSelf };
+        const to = allPads.find((x) => x.id === hit.target);
+        const el = document.querySelector<HTMLElement>(`[data-pad-id="${hit.target}"]`);
+        return to && el ? { drop: { kind: 'into', pad: to.id }, rect: rel(el.getBoundingClientRect()), label: PAD_TEXT.tearInto(padName(to)) } : { drop: null, rect: null, label: '' };
+      }
+      if (one) return { drop: null, rect: null, label: PAD_TEXT.tearOnly };
+      const side = hit.zone as T.Side;
+      const r = hit.target === T.AREA ? { x: 0, y: 0, w: 1, h: 1 } : (T.rects(noteTree).get(hit.target) ?? FULL);
+      const half = side === 'left' ? { ...r, w: r.w / 2 } : side === 'right' ? { ...r, x: r.x + r.w / 2, w: r.w / 2 } : side === 'top' ? { ...r, h: r.h / 2 } : { ...r, y: r.y + r.h / 2, h: r.h / 2 };
+      const label = hit.target === T.AREA ? PAD_TEXT.tearEdge(AREA_LABEL[side]) : PAD_TEXT.tearSide(SIDE_AT[side], noteName(hit.target));
+      return { drop: { kind: 'side', target: hit.target, zone: side }, rect: px(half), label };
+    }
+    if (overId && overId !== from.id && !under?.closest('.dock')) {
+      const to = allPads.find((x) => x.id === overId);
+      return to && under ? { drop: { kind: 'into', pad: to.id }, rect: rel(under.getBoundingClientRect()), label: PAD_TEXT.tearInto(padName(to)) } : { drop: null, rect: null, label: '' };
+    }
+    if (overId === from.id) return { drop: null, rect: null, label: PAD_TEXT.tearSelf };
+    if (cx < box.left || cx > box.right || cy < box.top || cy > box.bottom) return { drop: null, rect: null, label: '' };
+    const old = placeOf(ws, win, from.id) ?? padHome(from);
+    const w = old.w;
+    const h = old.h;
+    const x = Math.max(0, Math.min(1 - w, (cx - box.left - GAP) / iw - w / 2));
+    const y = Math.max(0, Math.min(1 - h, (cy - box.top - GAP) / ih - 0.02));
+    const place = { x, y, w, h };
+    return { drop: one ? { kind: 'move', place } : { kind: 'free', place }, rect: px(place), label: one ? PAD_TEXT.tearMovePad : PAD_TEXT.tearNew };
+  };
+  const startTearDrag = (e: ReactPointerEvent, from: PadT, sheet: string) => {
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const name = viewById(ws, sheet)?.name ?? 'Sheet';
+    let started = false;
+    let last: TearDrop | null = null;
+    track(
+      (ev) => {
+        if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START_PX * 2) return;
+        if (!started) document.body.style.cursor = 'grabbing';
+        started = true;
+        const h = tearHit(from, ev.clientX, ev.clientY);
+        last = h.drop;
+        setTearDrag({ sheet, name, x: ev.clientX, y: ev.clientY, ...h });
+      },
+      () => {
+        setTearDrag(null);
+        if (started && last) tearDo(from, sheet, last);
+      },
+    );
+  };
+  /** Tastatur (Umschalt+Enter auf dem Reiter): eigenes Pad – Desk: versetzt neben das alte; Notizen: rechts daneben. */
+  const tearKey = (from: PadT, sheet: string) => {
+    if (from.sheets.length < 2) return notify(PAD_TEXT.tearOnly);
+    if (notesMode && !fullOn && noteTree) return tearDo(from, sheet, { kind: 'side', target: from.id, zone: 'right' });
+    const old = placeOf(ws, win, from.id) ?? padHome(from);
+    const dx = Math.min(0.04, 1 - old.x - old.w);
+    tearDo(from, sheet, { kind: 'free', place: { ...old, x: Math.max(0, old.x + (dx > 0.01 ? dx : -0.04)), y: Math.min(1 - old.h, old.y + 0.04) } });
+  };
   const padLayer =
     !notesOff && (notesMode ? allPads.length > 0 : !padsHidden && deskPads.length > 0) ? (
       <div className={`padlayer${notesMode ? ' is-notes' : ''}`}>
@@ -1843,6 +1944,7 @@ function DeskApp(props: DeskProps) {
                   : undefined
               }
               onClosed={(u) => u && setPadGone({ undo: u, rect: place })}
+              tear={fullOn ? undefined : { onDrag: (e, sheet) => startTearDrag(e, p, sheet), onKey: (sheet) => tearKey(p, sheet) }}
               z={z + 1}
               picked={padPick}
               onPick={pickInPad}
@@ -1933,16 +2035,115 @@ function DeskApp(props: DeskProps) {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   };
+  // V162 (Enrico 15:34): Eingeklapptes Dock fährt beim Überfahren mit der Maus aus („Peek“) – als Ebene über dem Desk,
+  // die Slots rücken dabei nicht. Weg mit der Maus → fährt wieder ein, außer der Fokus steht darin, ein Menü ist offen
+  // oder es wird gezogen. Klick auf die Lasche bzw. ein Kürzel klappt wie bisher fest aus. Nur Maus/Stift, nicht Touch.
+  const [peek, setPeek] = useState(false);
+  const peekRef = useRef<HTMLDivElement>(null);
+  const peekTimer = useRef(0);
+  const peekOn = peek && dockSt.folded && dockShown;
+  useEffect(() => {
+    if (!dockSt.folded || !dockShown) setPeek(false);
+  }, [dockSt.folded, dockShown]);
+  useEffect(() => () => window.clearTimeout(peekTimer.current), []);
+  const peekBusy = () => {
+    const el = peekRef.current;
+    if (!el) return false;
+    return el.matches(':hover') || el.contains(document.activeElement) || !!document.querySelector('.menu__list--float') || dockLive !== null;
+  };
+  const endPeek = (now = false) => {
+    window.clearTimeout(peekTimer.current);
+    if (now) {
+      setPeek(false);
+      window.setTimeout(() => document.querySelector<HTMLElement>('.dock__open')?.focus(), 60);
+      return;
+    }
+    const check = () => {
+      if (peekBusy()) peekTimer.current = window.setTimeout(check, 300);
+      else setPeek(false);
+    };
+    peekTimer.current = window.setTimeout(check, 350);
+  };
+  const peekEnter = (e: ReactPointerEvent) => {
+    if (e.pointerType === 'touch' || !dockSt.folded) return;
+    window.clearTimeout(peekTimer.current);
+    if (!peek) peekTimer.current = window.setTimeout(() => setPeek(true), 180);
+  };
+  const peekLeave = (e: ReactPointerEvent) => {
+    if (e.pointerType === 'touch' || !dockSt.folded) return;
+    window.clearTimeout(peekTimer.current);
+    if (peek) endPeek();
+  };
+  const dockBody = (front: PadT) => (
+    <>
+      <div className="dock__grip" aria-hidden="true" title={DOCK_TEXT.width} onPointerDown={dockGrip} />
+      {docked.length > 1 && (
+        <div className="dock__pads" role="tablist" aria-label={DOCK_TEXT.pads}>
+          {docked.map((p, i) => {
+            const on = p === front;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                tabIndex={on ? 0 : -1}
+                className={`dock__padtab${on ? ' is-on' : ''}`}
+                title={DOCK_TEXT.tabTitle(padName(p))}
+                onClick={() => dispatch({ type: 'padRaise', id: p.id })}
+                onKeyDown={(e) => {
+                  const n = docked.length;
+                  const j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+                  if (j < 0 || e.altKey) return;
+                  e.preventDefault();
+                  dispatch({ type: 'padRaise', id: docked[j].id });
+                  window.setTimeout(() => document.querySelector<HTMLElement>('.dock__padtab.is-on')?.focus(), 0);
+                }}
+              >
+                <Icon name="pad" size={12} />
+                <span>{padName(p)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <PadView
+        key={front.id}
+        ws={ws}
+        dispatch={dispatch}
+        pad={front}
+        desk={win}
+        place={FULL}
+        box={{ w: dockWidth, h: area.height, gap: 0 }}
+        top
+        z={1}
+        picked={padPick}
+        onPick={pickInPad}
+        notify={notify}
+        say={sayLive}
+        dock={{ onWidth: dockStep, onFold: peekOn ? () => endPeek(true) : () => setFold(true) }}
+      />
+    </>
+  );
   const dockEl =
     dockShown && dockFrontPad ? (
       <aside
-        className={`dock${dockSt.folded ? ' is-folded' : ''}${dockLive !== null ? ' is-sizing' : ''}`}
+        className={`dock${dockSt.folded ? ' is-folded' : ''}${peekOn ? ' is-peek' : ''}${dockLive !== null ? ' is-sizing' : ''}`}
         style={{ width: dockSt.folded ? DOCK_TAB_W : dockWidth }}
         aria-label={DOCK_TEXT.name}
+        onPointerEnter={peekEnter}
+        onPointerLeave={peekLeave}
+        onKeyDown={(e) => {
+          if (peekOn && e.key === 'Escape') {
+            e.stopPropagation();
+            endPeek(true);
+          }
+        }}
       >
         {dockSt.folded ? (
+          <>
           <div className="dock__tab">
-            <button type="button" className="dock__open" onClick={() => setFold(false)} aria-label={DOCK_TEXT.unfold} title={DOCK_TEXT.unfold}>
+            <button type="button" className="dock__open" onClick={() => { endPeek(true); setFold(false); }} aria-label={DOCK_TEXT.unfold} title={DOCK_TEXT.unfoldTitle}>
               <Icon name="dockOpen" size={14} />
             </button>
             {docked.map((p) => (
@@ -1954,6 +2155,8 @@ function DeskApp(props: DeskProps) {
                 aria-label={DOCK_TEXT.tabTitle(padName(p))}
                 onClick={() => {
                   dispatch({ type: 'padRaise', id: p.id });
+                  window.clearTimeout(peekTimer.current);
+                  setPeek(false);
                   setFold(false);
                 }}
               >
@@ -1961,56 +2164,23 @@ function DeskApp(props: DeskProps) {
               </button>
             ))}
           </div>
-        ) : (
-          <>
-            <div className="dock__grip" aria-hidden="true" title={DOCK_TEXT.width} onPointerDown={dockGrip} />
-            {docked.length > 1 && (
-              <div className="dock__pads" role="tablist" aria-label={DOCK_TEXT.pads}>
-                {docked.map((p, i) => {
-                  const on = p === dockFrontPad;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={on}
-                      tabIndex={on ? 0 : -1}
-                      className={`dock__padtab${on ? ' is-on' : ''}`}
-                      title={DOCK_TEXT.tabTitle(padName(p))}
-                      onClick={() => dispatch({ type: 'padRaise', id: p.id })}
-                      onKeyDown={(e) => {
-                        const n = docked.length;
-                        const j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
-                        if (j < 0 || e.altKey) return;
-                        e.preventDefault();
-                        dispatch({ type: 'padRaise', id: docked[j].id });
-                        window.setTimeout(() => document.querySelector<HTMLElement>('.dock__padtab.is-on')?.focus(), 0);
-                      }}
-                    >
-                      <Icon name="pad" size={12} />
-                      <span>{padName(p)}</span>
-                    </button>
-                  );
-                })}
+            {peekOn && (
+              <div
+                ref={peekRef}
+                className="dock__peek"
+                style={{ width: dockWidth }}
+                role="region"
+                aria-label={DOCK_TEXT.peek}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) endPeek();
+                }}
+              >
+                {dockBody(dockFrontPad)}
               </div>
             )}
-            <PadView
-              key={dockFrontPad.id}
-              ws={ws}
-              dispatch={dispatch}
-              pad={dockFrontPad}
-              desk={win}
-              place={FULL}
-              box={{ w: dockWidth, h: area.height, gap: 0 }}
-              top
-              z={1}
-              picked={padPick}
-              onPick={pickInPad}
-              notify={notify}
-              say={sayLive}
-              dock={{ onWidth: dockStep, onFold: () => setFold(true) }}
-            />
           </>
+        ) : (
+          dockBody(dockFrontPad)
         )}
       </aside>
     ) : null;
@@ -5083,6 +5253,19 @@ function DeskApp(props: DeskProps) {
               <div className={`drop drop--${noteDrag.zone} ${noteDrag.target === T.AREA ? 'drop--dock' : zoneClass(noteDrag.zone)}`}>
                 <span>{dropLabel(noteDrag.target, noteDrag.zone)}</span>
               </div>
+            </div>
+          )}
+          {tearDrag?.rect && tearDrag.drop && (
+            <div className="notedrop teardrop" aria-hidden="true" style={tearDrag.rect}>
+              <div className={`drop drop--center ${tearDrag.drop.kind === 'into' ? 'drop--swap' : 'drop--dock'}`}>
+                <span>{tearDrag.label}</span>
+              </div>
+            </div>
+          )}
+          {tearDrag && (
+            <div className="ghost" aria-hidden="true" style={{ left: tearDrag.x + 12, top: tearDrag.y + 12 }}>
+              {tearDrag.name}
+              {tearDrag.label ? ` → ${tearDrag.label}` : ''}
             </div>
           )}
           {notesMode && noteDrag && (

@@ -116,11 +116,13 @@ export interface PadProps {
   onClosed?: (undo: PadUndo | null) => void;
   /** F-207 (V97, M4): Lage der Main Stage (Anteile) – das Pad liegt nie darüber. */
   stage?: FRect;
+  /** V162 (Enrico 15:43): Reiter herausziehen – in ein anderes Pad oder als neues Pad an freier Stelle. */
+  tear?: { onDrag: (e: PointerEvent, sheet: string) => void; onKey: (sheet: string) => void };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, plan, tile, onClosed, stage, toNotes }: PadProps) {
+export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, plan, tile, onClosed, stage, toNotes, tear }: PadProps) {
   const [live, setLive] = useState<PadPlace | null>(null);
   const [renaming, setRenaming] = useState(false);
   /** V88 (BL3): „Als Vorlage speichern …“ – Leiste unter dem Kopf */
@@ -763,10 +765,18 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                 aria-controls={`pad-${pad.id}-panel`}
                 tabIndex={on ? 0 : -1}
                 className={`pad__tab${on ? ' is-on' : ''}`}
-                title={`${In.isInbox(id) ? INBOX_TEXT.tabTitle(In.inboxCount(ws)) + ' ' : ''}${v.name}${i < 9 ? ` (Strg/⌘+${i + 1})` : ''} – Pfeile wechseln, Umschalt + Pfeil verschiebt den Reiter`}
+                title={`${In.isInbox(id) ? INBOX_TEXT.tabTitle(In.inboxCount(ws)) + ' ' : ''}${v.name}${i < 9 ? ` (Strg/⌘+${i + 1})` : ''} – Pfeile wechseln, Umschalt + Pfeil verschiebt den Reiter${tear ? ' · ziehen: in ein anderes Pad oder als neues Pad ablegen (Umschalt+Enter: eigenes Pad)' : ''}`}
                 onClick={() => show(id)}
                 onDoubleClick={() => setRenaming(true)}
-                onKeyDown={(e) => (e.key === 'Delete' ? (e.preventDefault(), closeSheet(id)) : onTabKey(e, i))}
+                onPointerDown={(e) => {
+                  if (tear && e.button === 0 && e.pointerType !== 'touch') tear.onDrag(e, id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Delete') return (e.preventDefault(), closeSheet(id));
+                  // V162: Umschalt+Enter = Reiter als eigenes Pad (Tastatur-Weg zum Herausziehen)
+                  if (tear && e.key === 'Enter' && e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) return (e.preventDefault(), tear.onKey(id));
+                  onTabKey(e, i);
+                }}
               >
                 <Icon name={In.isInbox(id) ? 'inbox' : KIND_ICON[v.kind]} size={13} />
                 <span className="pad__tabname">{v.name}</span>
@@ -999,7 +1009,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         />
       )}
       <div
-        className="pad__body"
+        className={`pad__body${sheet && sheet.kind !== 'block' && No.idsIn(sheet).length === 0 ? ' is-empty' : ''}`}
         role="tabpanel" id={`pad-${pad.id}-panel`} aria-labelledby={sheet ? `pad-${pad.id}-tab-${sheet.id}` : titleId}>
         {!sheet ? (
           <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missingView}</p>

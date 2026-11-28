@@ -1305,6 +1305,16 @@ export const NOTES_TREE_TEXT = {
 } as const;
 
 export const PAD_TEXT = {
+  // V162 (Enrico 15:43): Reiter herausziehen
+  tearNew: 'Neues Pad hier',
+  tearInto: (pad: string) => `Als Reiter in „${pad}“`,
+  tearSide: (at: string, pad: string) => `Neues Pad ${at} „${pad}“`,
+  tearEdge: (edge: string) => `Neues Pad – ${edge}`,
+  tearMovePad: 'Pad hierher versetzen (einziger Reiter)',
+  tearSelf: 'Zurück in dasselbe Pad – nichts ändert sich',
+  tornOut: (sheet: string) => `„${sheet}“ ist jetzt ein eigenes Pad.`,
+  movedInto: (sheet: string, pad: string) => `„${sheet}“ liegt jetzt in „${pad}“.`,
+  tearOnly: 'Das ist der einzige Reiter – zum Versetzen das Pad am Kopf ziehen.',
   toNotes: 'Nur im Notizen-Modus zeigen',
   toNotesHint: 'Das Pad verschwindet aus Desk und Projekten und bleibt im Notizen-Modus offen – nichts wird geschlossen.',
   toNotesDone: (name: string) => `„${name}“ ist jetzt nur im Notizen-Modus zu sehen.`,
@@ -1396,6 +1406,8 @@ export const DOCK_TEXT = {
   offHint: 'Die Pads bleiben im Dock; die Slots bekommen die ganze Breite.',
   fold: 'Dock einklappen',
   unfold: 'Dock ausklappen',
+  unfoldTitle: 'Dock ausklappen – mit der Maus überfahren zeigt es kurz an',
+  peek: 'Dock (kurz angezeigt) – Esc fährt es wieder ein',
   foldTitle: 'Dock einklappen (Esc im Kopf) – bleibt als schmale Lasche am Rand',
   tabTitle: (pad: string) => `${pad} – im Dock öffnen`,
   width: 'Breite ziehen · Alt/⌥ + Pfeil links/rechts im Dock-Kopf',
@@ -2936,6 +2948,11 @@ export const GANTT_TEXT = {
   varDays: (n: number) => (n === 0 ? '0' : `${n > 0 ? '+' : '−'}${Math.abs(n)} AT`),
   baseTip: (a: string, b: string) => (b ? `Basisplan: ${a} – ${b}` : `Basisplan: ${a}`),
   colNr: 'Nr.',
+  // V162: Trenner an der Spalte „Name“ (wie MS Project: Spaltenbreite ziehen)
+  nameWidth: 'Breite der Spalte „Name“',
+  nameWidthHint: 'Ziehen oder Pfeil links/rechts (mit Umschalt in großen Schritten) – macht die Namensspalte schmaler oder breiter, damit mehr Platz für die Balken bleibt. Pos1/Home: wieder automatisch. Der ganze Name steht im Tooltip.',
+  nameWidthSaid: (px: number) => `Spalte „Name“ ist jetzt ${px} Pixel breit.`,
+  nameWidthAuto: 'Spalte „Name“ wieder automatisch so breit wie der längste Vorgang.',
   colStart: 'Anfang',
   colEnd: 'Ende',
   colPreds: 'Vorgänger',
@@ -3845,10 +3862,15 @@ export const STEER_TEXT = {
 export const FORMS_TEXT = {
   // V159: blättern am Blattende
   pager: 'Kapitel blättern',
+  pagerTop: 'Kapitel blättern (oben)',
   pagePrev: 'Zurück',
   pageNext: 'Weiter',
-  pagePrevHint: 'Voriges Kapitel öffnen (oben beginnen)',
-  pageNextHint: 'Nächstes Kapitel öffnen (oben beginnen)',
+  // V162: Pfeilleiste wie auf Webseiten
+  pageFirst: 'Zum ersten Formular',
+  pageLast: 'Zum letzten Formular',
+  // V162 (Enrico 15:50): Mitte = Kapitelnummer, Name darunter; Formular i von n nur im Tooltip
+  pageNow: 'Kapitel',
+  pageOf: (i: number, n: number) => `Formular ${i} von ${n}`,
   // V133 (F-232 P9): jedes Formular als Blatt wie im Report
   sheetTitle: (f: string, p: string) => `Formular ${f}, Projekt ${p} – Blatt wie im Report`,
   sheetProject: 'Projektname',

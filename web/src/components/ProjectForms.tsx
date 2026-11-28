@@ -861,6 +861,45 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
     </table>
   );
 
+  // V159/V162: Blätter-Leiste – unter dem Blatt (Name darunter) und, Wunsch Enrico 15:53, auch darüber (Name darüber)
+  const pagerNav = (top: boolean) => {
+        const i = tpl.forms.findIndex((f) => f.id === form.id);
+        const prev = i > 0 ? tpl.forms[i - 1] : undefined;
+        const next = i >= 0 && i < tpl.forms.length - 1 ? tpl.forms[i + 1] : undefined;
+        const go = (id: string) => {
+          setFid(id);
+          window.setTimeout(() => {
+            sectionRef.current?.scrollIntoView({ block: 'start' });
+            sectionRef.current?.querySelector<HTMLElement>('.pjf__chapter [role="slider"]')?.focus({ preventScroll: true });
+          }, 0);
+        };
+        // V162 (Enrico 15:46): wie auf allen Webseiten – nur Pfeile (Anfang · zurück · Seitenzahl · weiter · Ende),
+        // darunter allein der Name des offenen Formulars
+        const n = tpl.forms.length;
+        const first = n > 0 && i > 0 ? tpl.forms[0] : undefined;
+        const last = n > 0 && i < n - 1 ? tpl.forms[n - 1] : undefined;
+        const btn = (to: typeof prev, cls: string, label: string, d: string) => (
+          <button type="button" className={`pjf__pgbtn ${cls}`} disabled={!to} aria-label={to ? `${label}: ${to.chapter} ${to.name}` : label} title={to ? `${label}: ${to.chapter} ${to.name}` : label} onClick={() => to && go(to.id)}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+          </button>
+        );
+        return (
+          <nav className={`pjf__pager${top ? ' is-top' : ''}`} aria-label={top ? T.pagerTop : T.pager}>
+            {top && <p className="pjf__pgname">{form.name}</p>}
+            <div className="pjf__pgrow">
+              {btn(first, 'is-first', T.pageFirst, 'M8 3 3 8l5 5M13 3 8 8l5 5')}
+              {btn(prev, 'is-prev', T.pagePrev, 'M10 3 5 8l5 5')}
+              <span className="pjf__pgnum" aria-live="polite" title={T.pageOf(i + 1, n)}>
+                <span className="sr-only">{T.pageNow} </span>
+                {form.chapter}
+              </span>
+              {btn(next, 'is-next', T.pageNext, 'M6 3l5 5-5 5')}
+              {btn(last, 'is-last', T.pageLast, 'M3 3l5 5-5 5M8 3l5 5-5 5')}
+            </div>
+            {!top && <p className="pjf__pgname">{form.name}</p>}
+          </nav>
+        );
+  };
   return (
     <section className="dc pjs pjf" aria-labelledby={`${base}-head`} ref={sectionRef}>
       <header className={`dc__top${topOvf.cls}`} ref={topRef}>
@@ -977,6 +1016,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
       <div className={inPad ? undefined : 'paper__side'}>
       {!inPad && <ContentsRail ws={ws} p={p} current={form.id} onOpen={(x) => (x.kind === 'form' ? setFid(x.id) : onToc?.(x))} />}
       <div className="paper__main">
+      {pagerNav(true)}
       {isCharter ? (
         <>
           <p className="help__text pjf__sheetnote">{T.sheetCharter}</p>
@@ -1198,34 +1238,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
       </div>
       )}
       {/* V159 (Enrico 14:39 „am Ende des Dokuments … vor und zurück … einfach blättern“): wie auf Webseiten am Blattende */}
-      {(() => {
-        const i = tpl.forms.findIndex((f) => f.id === form.id);
-        const prev = i > 0 ? tpl.forms[i - 1] : undefined;
-        const next = i >= 0 && i < tpl.forms.length - 1 ? tpl.forms[i + 1] : undefined;
-        const go = (id: string) => {
-          setFid(id);
-          window.setTimeout(() => {
-            sectionRef.current?.scrollIntoView({ block: 'start' });
-            sectionRef.current?.querySelector<HTMLElement>('.pjf__chapter [role="slider"]')?.focus({ preventScroll: true });
-          }, 0);
-        };
-        return (
-          <nav className="pjf__pager" aria-label={T.pager}>
-            {prev ? (
-              <button type="button" className="pjf__pagebtn is-prev" onClick={() => go(prev.id)} title={T.pagePrevHint}>
-                <span className="pjf__pagedir" aria-hidden="true">← {T.pagePrev}</span>
-                <span className="pjf__pagename"><span className="sr-only">{T.pagePrev}: </span>{prev.chapter} {prev.name}</span>
-              </button>
-            ) : <span />}
-            {next ? (
-              <button type="button" className="pjf__pagebtn is-next" onClick={() => go(next.id)} title={T.pageNextHint}>
-                <span className="pjf__pagedir" aria-hidden="true">{T.pageNext} →</span>
-                <span className="pjf__pagename"><span className="sr-only">{T.pageNext}: </span>{next.chapter} {next.name}</span>
-              </button>
-            ) : <span />}
-          </nav>
-        );
-      })()}
+      {pagerNav(false)}
       </div>
       </div>
     </section>

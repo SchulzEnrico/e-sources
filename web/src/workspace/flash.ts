@@ -38,3 +38,13 @@ export function noticeLater(close: () => void, factor = 1, cap?: number): number
   const ms = noticeSetting * factor;
   return window.setTimeout(close, cap === undefined ? ms : Math.min(cap, ms));
 }
+
+/**
+ * V163 (F-214, „Meldungen am Ort“ für alle Stellen): Taugt ein Bedienelement als Ort einer Meldung? – sichtbar im
+ * Fenster, nicht der Seiten-Rahmen eines Portals (iframe), keine große Fläche (die Meldung stünde sonst weit weg).
+ */
+export const ANCHOR_MAX_H = 160;
+export function anchorFits(r: { width: number; height: number; top: number; bottom: number }, tag: string, viewH: number): boolean {
+  if (tag.toUpperCase() === 'IFRAME' || tag.toUpperCase() === 'BODY') return false;
+  return r.width > 0 && r.height > 0 && r.height < ANCHOR_MAX_H && r.bottom > 0 && r.top < viewH;
+}

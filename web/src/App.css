@@ -11007,7 +11007,8 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 }
 .gt__split:is(:hover, :focus-visible) { background: linear-gradient(90deg, transparent 2px, rgba(var(--accent-rgb), 0.85) 2px 6px, transparent 6px); outline: none; }
 .gt__split:focus-visible { box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.6); border-radius: 3px; }
-.gt.has-namew .gt__name { width: var(--gt-namew); max-width: var(--gt-namew); box-sizing: border-box; }
+/* V163: --gt-namew = ganze Spalte „Name“ ohne Innenabstand; Einzug und Aufklapp-Pfeil (18 px + 2 px Abstand) gehen davon ab – so springt nichts */
+.gt.has-namew .gt__name { width: max(40px, calc(var(--gt-namew) - var(--gt-ind, 0px) - 20px)); max-width: max(40px, calc(var(--gt-namew) - var(--gt-ind, 0px) - 20px)); box-sizing: border-box; }
 @media (forced-colors: active) { .gt__split { background: CanvasText; width: 3px; right: -1px; } .gt__split:focus-visible { outline: 2px solid Highlight; } }
 
 /* V162 (Enrico 15:48: „Das Logo ist noch nicht überall auf den freien Flächen eingebaut“): leere Sheets (To-do-Liste,

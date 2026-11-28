@@ -6,7 +6,7 @@
  * Tastatur wie PSP, dazu Alt/⌥+V springt zu den Vorgängern. Zeitachse ist nur Bild (aria-hidden) – alles
  * steht auch in der Tabelle. Logik in workspace/gantt.ts.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { calendarFor, offBetween, withCalendar } from '../workspace/calendar';
 import type { Action } from '../workspace/useWorkspace';
 import type { Project, ProjectBaseline, Workspace } from '../workspace/types';
@@ -97,13 +97,30 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
     });
   // V162 (offener Punkt V159: Gantt in schmalen Fenstern): Trenner an der Spalte „Name“ – wie in MS Project die
   // Spaltenbreite ziehen, damit mehr Platz für die Balken bleibt; je Gerät gemerkt, Pos1 bzw. Doppelklick = automatisch
-  const nameAuto = () => Math.round(boxRef.current?.querySelector<HTMLElement>('.gt__nameth')?.getBoundingClientRect().width ?? 200);
+  // V163: Breite des Namens = Spalte ohne ihren Innenabstand – sonst sprang der erste Schritt (Pfeil/Ziehen) um diesen Abstand
+  const nameOf = (th: HTMLElement | null | undefined) => {
+    if (!th) return 200;
+    const cs = getComputedStyle(th);
+    return Math.round(th.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
+  };
+  // gemessen wie im festen Fall: breitester Inhalt (Einzug + Pfeil + Name) – dann passt jeder Schritt genau
+  const nameAuto = () => {
+    const els = boxRef.current?.querySelectorAll<HTMLElement>('tbody .pj__psp-name');
+    if (!els?.length) return nameOf(boxRef.current?.querySelector<HTMLElement>('.gt__nameth'));
+    return Math.round(Math.max(...[...els].map((x) => x.getBoundingClientRect().width)));
+  };
+  // gemessene automatische Breite erst nach dem Zeichnen (sonst nennt der Trenner nach Pos1 den alten Wert)
+  const [autoW, setAutoW] = useState(200);
+  useLayoutEffect(() => {
+    if (prefs.nameW) return;
+    const w = nameAuto();
+    if (w !== autoW) setAutoW(w);
+  });
   const splitDown = (e: React.PointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    const th = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
     const x0 = e.clientX;
-    const w0 = th.width;
+    const w0 = prefs.nameW ?? nameAuto();
     let w = prefs.nameW ?? w0;
     const move = (ev: PointerEvent) => {
       w = clampName(w0 + ev.clientX - x0);
@@ -301,7 +318,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
                   aria-label={G.nameWidth}
                   aria-valuemin={NAME_MIN}
                   aria-valuemax={NAME_MAX}
-                  aria-valuenow={prefs.nameW ?? nameAuto()}
+                  aria-valuenow={prefs.nameW ?? autoW}
                   aria-valuetext={prefs.nameW ? `${prefs.nameW} px` : G.nameWidthAuto}
                   title={G.nameWidthHint}
                   onPointerDown={splitDown}
@@ -332,7 +349,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
                   <td className="pc__num lc__muted">{gr.nr}</td>
                   <td className="pc__num pj__code">{r.code}</td>
                   <th scope="row">
-                    <span className="pj__psp-name" style={{ paddingLeft: `${r.depth * 14}px` }}>
+                    <span className="pj__psp-name" style={{ paddingLeft: `${r.depth * 14}px`, ['--gt-ind' as string]: `${r.depth * 14}px` }}>
                       {r.summary ? (
                         <button type="button" className="pj__twist" tabIndex={-1} aria-hidden="true" title={closed.has(r.id) ? T.expand : T.collapse} onClick={() => toggle(r.id)}>
                           {closed.has(r.id) ? '▸' : '▾'}

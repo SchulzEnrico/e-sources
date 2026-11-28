@@ -127,7 +127,7 @@ import { askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from '
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
 import { FEEDBACK_TEXT } from './workspace/terms';
-import { FLASH_EVENT, type FlashRequest, flash, setNoticeMs } from './workspace/flash';
+import { FLASH_EVENT, type FlashRequest, anchorFits, flash, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
 import { KIT_TEXT } from './workspace/terms';
@@ -833,6 +833,12 @@ function DeskApp(props: DeskProps) {
   }, []);
   const notify = useCallback((text: string, ms = Math.max(3000, text.length * 50), undo = false, action?: FlashAction | FlashAction[], at?: Element | null) => {
     setFlash(text);
+    // V163 (F-214, „Meldungen am Ort“ für alle Stellen): ohne genannten Ort am Bedienelement mit dem Fokus – dort, wo
+    // gerade gehandelt wurde; nicht an Seiten-Rahmen (iframe), großen Flächen oder dem Hinweis selbst
+    if (at === undefined) {
+      const f = document.activeElement as HTMLElement | null;
+      at = f && !f.closest('.toast') && anchorFits(f.getBoundingClientRect(), f.tagName, innerHeight) ? f : null;
+    }
     const r = at?.isConnected ? at.getBoundingClientRect() : null;
     setFlashAt(r && r.width + r.height > 0 ? { text, top: Math.min(r.bottom + 6, innerHeight - 80), left: Math.max(8, Math.min(r.left, innerWidth - 420)) } : null);
     setUndoFor(undo ? text : null);
@@ -840,6 +846,14 @@ function DeskApp(props: DeskProps) {
     setFlashAction(actions.length ? { text, actions } : null);
     flashRun(text, ms);
   }, [flashRun]);
+  // V163 (F-214): Meldung am Pad – unter dessen aktivem Reiter; erst nach dem Zeichnen vorhanden (neues Pad)
+  const notifyAtPad = useCallback((padId: string, text: string, focusSel?: string) => {
+    window.setTimeout(() => {
+      const tab = document.querySelector<HTMLElement>(`[data-pad-id="${padId}"] .pad__tab.is-on`);
+      notify(text, undefined, false, undefined, tab);
+      if (focusSel) document.querySelector<HTMLElement>(`[data-pad-id="${padId}"] ${focusSel}`)?.focus();
+    }, 60);
+  }, [notify]);
   // V50: Hinweise aus Bauteilen ohne eigenen Draht nach oben (Library, Cockpit) – workspace/flash.ts
   useEffect(() => {
     const on = (e: Event) => {
@@ -1352,9 +1366,8 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'padNew', desk: win, id, sheet: newId(), place: lastPlace ? besideStage(lastPlace) : padHome() });
     setPadsHidden(false);
     // im Cockpit meldet das Cockpit selbst (Meldung am Ort)
-    if (focus) notify(PAD_TEXT.created);
     sayLive(PAD_TEXT.created);
-    if (focus) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .nblock__new`)?.focus(), 60);
+    if (focus) notifyAtPad(id, PAD_TEXT.created, '.nblock__new');
   };
 
   // ---------------------------------------------------------------- F-210 (V89): Lageplan
@@ -1383,9 +1396,8 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'padNew', desk: win, id, sheet: newId(), place: placeFrom(pick) });
     setPadsHidden(false);
     const where = PLAN_TEXT.placed(pickName(planSlots, pick, 'pad'));
-    notify(`${PAD_TEXT.created} ${where}`);
     sayLive(`${PAD_TEXT.created} ${where}`);
-    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .nblock__new`)?.focus(), 60);
+    notifyAtPad(id, `${PAD_TEXT.created} ${where}`, '.nblock__new');
   };
   const movePadTo = (id: string, pick: PlanPick) => {
     dispatch({ type: 'padPlace', desk: win, id, place: placeFrom(pick) });
@@ -1757,18 +1769,16 @@ function DeskApp(props: DeskProps) {
       const sheet = newId();
       dispatch({ type: 'padAddSheet', id: pick.tile, kind: 'block', sheet });
       const text = NOTES_TREE_TEXT.tab(noteName(pick.tile));
-      notify(text);
       sayLive(text);
-      window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${pick.tile}"] .nblock__new`)?.focus(), 60);
+      notifyAtPad(pick.tile, text, '.nblock__new');
       return;
     }
     if (pick.zone === 'full') return;
     const id = newId();
     dispatch({ type: 'padNew', desk: win, id, sheet: newId(), place: padHome() });
     dispatch({ type: 'noteTree', desk: win, tree: NT.addInTree(noteTree, id, pick.tile, pick.zone), key: noteKey });
-    notify(`${PAD_TEXT.created} ${where}`);
     sayLive(`${PAD_TEXT.created} ${where}`);
-    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .nblock__new`)?.focus(), 60);
+    notifyAtPad(id, `${PAD_TEXT.created} ${where}`, '.nblock__new');
   };
   const moveNoteTo = (id: string, pick: PlanPick) => {
     if (!noteTree) return;
@@ -1800,17 +1810,17 @@ function DeskApp(props: DeskProps) {
   // im Notizen-Modus Hinweis auf den Kopf. Vorschau als Fläche wie beim Andocken, Meldung danach am neuen Ort.
   type TearDrop = { kind: 'into'; pad: string } | { kind: 'side'; target: string; zone: T.Side } | { kind: 'free'; place: PadPlace } | { kind: 'move'; place: PadPlace };
   const [tearDrag, setTearDrag] = useState<{ sheet: string; name: string; x: number; y: number; drop: TearDrop | null; rect: CSSProperties | null; label: string } | null>(null);
+  // V163: Meldung am Ort – unter dem Reiter im Ziel-Pad (erst nach dem Zeichnen vorhanden)
   const tearMsgAt = (padId: string, text: string) => {
-    notify(text);
     sayLive(text);
-    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${padId}"] .pad__tab.is-on`)?.focus(), 80);
+    notifyAtPad(padId, text, '.pad__tab.is-on');
   };
   const tearDo = (from: PadT, sheet: string, drop: TearDrop) => {
     const name = viewById(ws, sheet)?.name ?? 'Sheet';
     if (drop.kind === 'into') {
       const to = allPads.find((x) => x.id === drop.pad);
       if (!to) return;
-      if (to.sheets.length >= PAD_SHEETS_MAX) return notify(PAD_TEXT.full(PAD_SHEETS_MAX));
+      if (to.sheets.length >= PAD_SHEETS_MAX) return notify(PAD_TEXT.full(PAD_SHEETS_MAX), undefined, false, undefined, document.querySelector(`[data-pad-id="${to.id}"] .pad__tab.is-on`));
       dispatch({ type: 'padTakeSheet', id: to.id, sheet });
       return tearMsgAt(to.id, PAD_TEXT.movedInto(name, padName(to)));
     }
@@ -1888,7 +1898,7 @@ function DeskApp(props: DeskProps) {
   };
   /** Tastatur (Umschalt+Enter auf dem Reiter): eigenes Pad – Desk: versetzt neben das alte; Notizen: rechts daneben. */
   const tearKey = (from: PadT, sheet: string) => {
-    if (from.sheets.length < 2) return notify(PAD_TEXT.tearOnly);
+    if (from.sheets.length < 2) return notify(PAD_TEXT.tearOnly, undefined, false, undefined, document.querySelector(`[data-pad-id="${from.id}"] .pad__tab.is-on`));
     if (notesMode && !fullOn && noteTree) return tearDo(from, sheet, { kind: 'side', target: from.id, zone: 'right' });
     const old = placeOf(ws, win, from.id) ?? padHome(from);
     const dx = Math.min(0.04, 1 - old.x - old.w);

@@ -313,9 +313,22 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 
 ## 11. Einstellungen, Sicherung und Abgleich
 
-Stand: V168 · Rest *folgt*
+Stand: V169 · Rest *folgt*
 
-- **Auf anderes Gerät … (ab V168, vorher „An anderes Gerät senden …“ nur im Zahnrad):** Zeichen **rechts in der Kopfleiste** neben „Design anpassen“ (Rechner mit Pfeil zum Telefon), auch im Zahnrad. Bringt deinen **ganzen Stand** – Desks, Slots, Portale und Tabs, Layouts, Notizen, Sheets, Projekte, Library, Profil und Begrüßung – als **eine Datei** (`e-sources-arbeitsflaeche.json`) auf ein anderes Gerät. In **Safari** öffnet sich das Teilen-Menü (AirDrop, Nachrichten, Mail …). Browser ohne Teilen-Menü – z. B. **Chrome am Mac** – speichern die Datei im **Download-Ordner**; von dort schickst du sie selbst weiter. Es wird dabei nichts an andere verschickt. Auf dem anderen Gerät: Zahnrad › **„Desks aus Datei laden …“** und die Datei wählen – das ersetzt den Stand dort. Die Datei ist zugleich eine **Sicherung**. Automatisch und ohne Datei geht es mit „Abgleich zwischen Geräten …“ (GitHub-Konto nötig).
+- **Auf anderes Gerät … (ab V168, vorher „An anderes Gerät senden …“ nur im Zahnrad):** Zeichen **rechts in der Kopfleiste** neben „Design anpassen“ (Rechner mit Pfeil zum Telefon), auch im Zahnrad. Bringt deinen Stand als **Datei** auf ein anderes Gerät. In **Safari** öffnet sich das Teilen-Menü (AirDrop, Nachrichten, Mail …). Browser ohne Teilen-Menü – z. B. **Chrome am Mac** – speichern die Datei im **Download-Ordner**; von dort schickst du sie selbst weiter. Es wird dabei nichts an andere verschickt. Automatisch und ohne Datei geht es mit „Abgleich zwischen Geräten …“ (GitHub-Konto nötig).
+- **Auswahl, was mitgeht (ab V169):** Vor dem Weitergeben öffnet sich direkt unter dem Zeichen ein kleines Fenster. Oben das Rad **„Variante“**:
+
+  | Variante | Wofür | Was mitgeht |
+  | --- | --- | --- |
+  | **Alles** (vorausgewählt) | dein eigenes anderes Gerät | der ganze Stand – ersetzt dort alles |
+  | **Arbeitsfläche** | jemandem deinen Aufbau zeigen | Desks, Library, Notizen und Sheets – ohne Projekte und Persönliches |
+  | **Projekte** | Kolleginnen und Kollegen | Projekte mit Vorgängen, Entscheidungen und den Personen darin; unter „Einzelne Projekte wählen“ auch nur eins |
+  | **Library** | Sammlung weitergeben | alle Sources und Kategorien |
+  | **Eigene Auswahl** | alles andere | frei per Häkchen |
+
+  Darunter fünf **Häkchen**: Desks · Library · Notizen und Sheets · Projekte · Einstellungen (Profil, Regeln, Design, Räder, Feedback). Änderst du ein Häkchen, springt das Rad auf „Eigene Auswahl“. Grau darunter steht, was mitgeht (z. B. „Nimmt mit: 1 Projekt · 12 Notizen/Vorgänge · 3 Personen“), und in einem Satz, was auf dem anderen Gerät passiert. **„Weitergeben“** öffnet dann das Teilen-Menü bzw. speichert. Was nur zu diesem Gerät gehört (Bildschirm-Einstellung, Plätze der Pads), geht nie mit.
+- **Als Datei speichern … (ab V169, vorher „Als Datei speichern …“):** Zahnrad; dasselbe Auswahlfenster, am Zahnrad. Die Datei heißt bei allem `e-sources-arbeitsflaeche.json`, bei einer Auswahl nach den Teilen, z. B. `e-sources-projekte.json`. Sie ist zugleich eine **Sicherung**.
+- **Aus Datei laden … (ab V169, vorher „Aus Datei laden …“):** Zahnrad. Eine Datei mit **allem ersetzt** den Stand auf diesem Gerät (ist er neuer als die Datei, fragt E-Sources vorher). Eine Datei mit einer **Auswahl ergänzt** nur: Alles andere bleibt; gibt es denselben Eintrag schon (z. B. dasselbe Projekt), gewinnt der Stand aus der Datei. Die Meldung am Zahnrad nennt, was neu dazukam und was ersetzt wurde, und bietet **„Rückgängig“**.
 
 ## 12. Bedienung mit der Tastatur
 
@@ -395,6 +408,7 @@ Stand: V168 · Rest *folgt*
 | V164 | 28.11.2026 | 5, 7, 9 | Meldungen bei Fokus in einer Webseite bzw. großen Fläche am Reiter des Portals/Pads; Reiter-Ziehen nennt das Ziel nur einmal; Formular-Tabellen: Textspalten neben vielen Betragsspalten breiter (Earned Value); Pfeilleiste der Formulare im Grau der Kopfleiste |
 | V165 | 28.11.2026 | 9 | Meldungen aus dem Hintergrund am festen Ort in der Kopfleiste: Abgleich unter dem Abgleich-Zeichen, „Neue Version verfügbar“ unter der Hilfe „?“ (bzw. unter „weitere Elemente“) |
 | V168 | 28.11.2026 | 2, 5, 7, 13 | ES-Zeichen nur in freier Fläche, nie hinter Inhalt (leere Sheets, Notizfläche, Desk, Projektliste); „An anderes Gerät senden …“ heißt jetzt „Auf anderes Gerät …“ und hat ein eigenes Zeichen rechts in der Kopfleiste; lange Meldungen am Ort bleiben ganz im Fenster |
+| V169 | 28.11.2026 | 11 | Auswahl, was mitgeht (F-240): Fenster am Zeichen „Auf anderes Gerät …“ mit Rad „Variante“ (Alles, Arbeitsfläche, Projekte, Library, Eigene Auswahl) und Häkchen je Teil; Teil-Dateien ergänzen beim Laden mit „Rückgängig“; Zahnrad: „Als Datei speichern …“, „Aus Datei laden …“ |
 | V167 | 28.11.2026 | 2 | Portal: offene Notiz und Eingabefelder im neutralen Grau; Rad „Sheet“ nach Pad geordnet; Enter auf einem Rad zeigt die sichtbare Stellung; „Andere Auswahl“ löscht nie ein Sheet |
 | V166 | 28.11.2026 | 9 | „Neue Version verfügbar“ und Begrüßung überdecken sich nicht mehr – der Hinweis rückt unter die Begrüßung |
 | V163 | 28.11.2026 | 5, 7, 9 | Meldungen am Ort als Grundregel (am Bedienelement mit dem Fokus); Reiter herausziehen und „Neues Pad“ melden sich am Reiter des Ziel-Pads; Gantt-Trenner: Schritte beginnen bei der sichtbaren Breite |

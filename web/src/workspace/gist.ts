@@ -2,7 +2,7 @@
  * F-169 Stufe 2: Abgleich zwischen Geräten über ein geheimes GitHub Gist (bis der eigene Server F-81 kommt).
  *
  * Der Schlüssel (persönliches Zugangs-Token mit nur dem Recht „gist“) liegt nur auf diesem Gerät –
- * nie in der Export-Datei, nie im Testmodus. Das Gist enthält dieselbe Datei wie „Desks als Datei
+ * nie in der Export-Datei, nie im Testmodus. Das Gist enthält dieselbe Datei wie „Als Datei
  * speichern“ (inklusive Profil und Begrüßung; Entscheidung Enrico V58). Geheim heißt nicht verschlüsselt.
  *
  * Regel: Hat nur eine Seite seit dem letzten Abgleich geändert, gewinnt sie. Haben beide geändert,

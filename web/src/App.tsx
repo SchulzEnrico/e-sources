@@ -38,7 +38,9 @@ import {
 import * as T from './workspace/tree';
 import type { Bookmark, PanelMeta, Slot } from './workspace/types';
 import { loadSyncMeta, mayStore, saveSyncMeta, storeImported } from './workspace/storage';
-import { FILE_NAME, deviceLabel, needsConfirm, readTransferFile, toTransferFile } from './workspace/transfer';
+import { FILE_NAME, deviceLabel, needsConfirm, readTransferFile, toTransferFile, transferFileName } from './workspace/transfer';
+import { type Selection, mergeParts } from './workspace/transferParts';
+import { TransferPick } from './components/TransferPick';
 import { type Action, padOpenResult, useWorkspace } from './workspace/useWorkspace';
 import type { Workspace } from './workspace/types';
 import { type SearchHit, NO_CATEGORY, addSamples, bookmarkOf, openBookmark, openElsewhere, originOf, sameUrl, sameUrlKey } from './workspace/bookmarks';
@@ -79,7 +81,7 @@ import type { NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
-import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
+import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
 import { browserOf, currentUa, modKey } from './workspace/browser';
@@ -3797,7 +3799,7 @@ function DeskApp(props: DeskProps) {
       case 'exportBookmarks':
         return exportBookmarks();
       case 'sendDesks':
-        return void sendWorkspace();
+        return sendWorkspace();
       case 'loadDesks':
         return importRef.current?.click();
       case 'saveSlot': {
@@ -3990,37 +3992,48 @@ function DeskApp(props: DeskProps) {
 
   // F-121: Arbeitsfläche als JSON-Datei zwischen Geräten weitergeben.
   const device = () => deviceLabel(navigator.userAgent, navigator.maxTouchPoints > 1);
-  const transferFile = () => new File([JSON.stringify(toTransferFile(ws, device()), null, 2)], FILE_NAME, { type: 'application/json' });
+  const transferFile = (sel?: Selection) => {
+    const data = toTransferFile(ws, device(), new Date(), sel);
+    return new File([JSON.stringify(data, null, 2)], transferFileName(data.parts), { type: 'application/json' });
+  };
   const download = (file: File) => {
     const href = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = href;
-    link.download = FILE_NAME;
+    link.download = file.name;
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(href), 1000);
-    saveSyncMeta({ ...loadSyncMeta(), syncedAt: Date.now() });
+    // F-240: nur der ganze Stand zählt als abgeglichen
+    if (file.name === FILE_NAME) saveSyncMeta({ ...loadSyncMeta(), syncedAt: Date.now() });
   };
-  const exportWorkspace = () => {
-    download(transferFile());
-    notify(TRANSFER_TEXT.saved(FILE_NAME));
+  /** F-240 (V169): erst die Auswahl, was mitgeht – am Zeichen „Auf anderes Gerät …“ bzw. am Zahnrad. */
+  const [transferPick, setTransferPick] = useState<{ kind: 'send' | 'save'; anchor: Element | null } | null>(null);
+  const gearBtn = () => document.querySelector('button[aria-label="Einstellungen"]');
+  const exportWorkspace = () => setTransferPick({ kind: 'save', anchor: gearBtn() });
+  const sendWorkspace = () => setTransferPick({ kind: 'send', anchor: document.querySelector('.tb-todevice') ?? gearBtn() });
+  const saveWithSel = (sel: Selection) => {
+    const file = transferFile(sel);
+    download(file);
+    notify(TRANSFER_TEXT.saved(file.name), undefined, false, undefined, transferPick?.anchor);
   };
   // F-169 Stufe 1: Teilen-Menü des Systems (AirDrop, Nachrichten, Mail); ohne Teilen-Funktion als Datei speichern
-  const sendWorkspace = async () => {
-    const file = transferFile();
+  const sendWithSel = async (sel: Selection) => {
+    const at = transferPick?.anchor;
+    const file = transferFile(sel);
     if (!navigator.canShare?.({ files: [file] })) {
       download(file);
-      return notify(TRANSFER_TEXT.noShare(FILE_NAME));
+      return notify(TRANSFER_TEXT.noShare(file.name), undefined, false, undefined, at);
     }
     try {
       await navigator.share({ files: [file], title: TRANSFER_TEXT.shareTitle });
-      saveSyncMeta({ ...loadSyncMeta(), syncedAt: Date.now() });
-      notify(TRANSFER_TEXT.sent);
+      if (file.name === FILE_NAME) saveSyncMeta({ ...loadSyncMeta(), syncedAt: Date.now() });
+      notify(TRANSFER_TEXT.sent, undefined, false, undefined, at);
     } catch (e) {
       if ((e as Error).name === 'AbortError') return; // im Teilen-Menü abgebrochen
       download(file);
-      notify(TRANSFER_TEXT.noShare(FILE_NAME));
+      notify(TRANSFER_TEXT.noShare(file.name), undefined, false, undefined, at);
     }
   };
   // F-158: einen Slot (Stack mit Portalen, Tabs, Name, Farben) als Datei speichern
@@ -4072,6 +4085,15 @@ function DeskApp(props: DeskProps) {
     }
     const { file } = result;
     const when = new Date(file.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+    // F-240 (W5): Teil-Datei ergänzt – gleiche Id gewinnt die Datei, „Rückgängig“ holt den Stand davor zurück
+    if (file.parts) {
+      const before = ws;
+      const r = mergeParts(ws, file.workspace, file.parts);
+      dispatch({ type: 'replace', ws: r.ws });
+      const at = gearBtn();
+      notify(TRANSFER_PICK_TEXT.merged(r.added, r.replaced, file.device), 12000, false, { label: TRANSFER_PICK_TEXT.undo, run: () => { dispatch({ type: 'replace', ws: before }); notify(TRANSFER_PICK_TEXT.undone, undefined, false, undefined, at); } }, at);
+      return;
+    }
     if (
       needsConfirm(loadSyncMeta(), file.savedAt) &&
       !window.confirm(`Der Stand auf diesem Gerät ist neuer als die Datei (${file.device}, ${when}). Trotzdem ersetzen?`)
@@ -4719,7 +4741,7 @@ function DeskApp(props: DeskProps) {
               <Item icon="send" title={TRANSFER_TEXT.sendTitle}
                 onClick={() => {
                   close();
-                  void sendWorkspace();
+                  sendWorkspace();
                 }}
               >
                 {TRANSFER_TEXT.send}
@@ -4862,7 +4884,7 @@ function DeskApp(props: DeskProps) {
           <FocusMeter focus={focus} open={overview} onToggle={toggleOverview} btnRef={meterRef} />
           {/* V168 (Enrico 18:06: global statt im Portal, Name „Auf anderes Gerät …“): ganzen Stand als Datei weitergeben;
               rechte Spalte, damit es nie unter „weitere“ verschwindet */}
-          <button type="button" className="tb-design tb-todevice" onClick={() => void sendWorkspace()} title={TRANSFER_TEXT.barTitle} aria-label={TRANSFER_TEXT.send}>
+          <button type="button" className="tb-design tb-todevice" onClick={() => sendWorkspace()} title={TRANSFER_TEXT.barTitle} aria-label={TRANSFER_TEXT.send}>
             <Icon name="toDevice" size={16} />
           </button>
           <button type="button" className="tb-design" onClick={() => setDesign(true)} aria-haspopup="dialog" aria-label="Design anpassen" title="Design anpassen – Darstellung und Akzentfarbe">
@@ -5032,12 +5054,25 @@ function DeskApp(props: DeskProps) {
       )}
       {update.found && <UpdateNotice onReload={() => window.location.reload()} onLater={update.later} />}
       {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} />}
+      {transferPick && (
+        <TransferPick
+          ws={ws}
+          kind={transferPick.kind}
+          anchor={transferPick.anchor}
+          onClose={() => setTransferPick(null)}
+          onGo={(sel) => {
+            setTransferPick(null);
+            if (transferPick.kind === 'send') void sendWithSel(sel);
+            else saveWithSel(sel);
+          }}
+        />
+      )}
       {syncOpen && (
         <SyncDialog
           onClose={() => setSyncOpen(false)}
           onSend={() => {
             setSyncOpen(false);
-            void sendWorkspace();
+            sendWorkspace();
           }}
           say={(text) => notify(text)}
           onTour={() => setTour('sync')}

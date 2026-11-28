@@ -99,7 +99,7 @@ export function slotFileName(name: string | undefined): string {
 
 export type SlotRead = { ok: true; file: SlotFile } | { ok: false; error: string; desks?: boolean };
 
-/** True, wenn der Text wie eine Slot-Datei aussieht (für „Desks aus Datei laden …“). */
+/** True, wenn der Text wie eine Slot-Datei aussieht (für „Aus Datei laden …“). */
 export function isSlotFile(text: string): boolean {
   try {
     const d = JSON.parse(text);
@@ -120,7 +120,7 @@ export function readSlotFile(text: string): SlotRead {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'Die Datei enthält keinen Slot.' };
   const d = data as Record<string, unknown>;
   if (d.format === 'e-sources-arbeitsflaeche')
-    return { ok: false, desks: true, error: 'Das ist eine Datei mit allen Desks, kein einzelner Slot. Laden über Einstellungen (Zahnrad) › „Desks aus Datei laden …“.' };
+    return { ok: false, desks: true, error: 'Das ist eine Datei mit allen Desks, kein einzelner Slot. Laden über Einstellungen (Zahnrad) › „Aus Datei laden …“.' };
   if (d.format !== SLOT_FORMAT) return { ok: false, error: 'Das ist keine Slot-Datei von E-Sources.' };
   if (typeof d.version !== 'number' || d.version > SLOT_VERSION)
     return { ok: false, error: 'Die Datei stammt aus einer neueren E-Sources-Version. Bitte E-Sources neu laden.' };

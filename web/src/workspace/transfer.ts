@@ -1,5 +1,6 @@
 import { parseWorkspace, type SyncMeta } from './storage';
 import type { Workspace } from './types';
+import { PARTS, type PartId, type Selection, isAll, partialWorkspace } from './transferParts';
 
 /**
  * F-121: Abgleich zwischen Geräten per JSON-Datei, bis der Server (F-81) kommt.
@@ -28,7 +29,7 @@ export const FILE_FORMAT = 'e-sources-arbeitsflaeche';
  * Version 3 (Lesezeichen, V08), 2 (Panels mit Tabs, V07) und 1 werden beim Import umgewandelt.
  * Bei jeder Änderung am Datenmodell, die eine ältere App verlieren würde, hochzählen.
  */
-export const FILE_VERSION = 13; // V129 (F-231 K10a): Regel-Baukasten in ruleSet.rules
+export const FILE_VERSION = 14; // V169 (F-240): Teil-Dateien mit `parts` (fehlt = ganzer Stand); V129: Regel-Baukasten
 export const FILE_NAME = 'e-sources-arbeitsflaeche.json';
 
 export interface TransferFile {
@@ -39,10 +40,21 @@ export interface TransferFile {
   /** Grobe Gerätebezeichnung, z. B. „Mac“ oder „iPhone“. */
   device: string;
   workspace: Workspace;
+  /** F-240 (V169): nur diese Teile – die Datei ergänzt beim Laden statt zu ersetzen; fehlt = ganzer Stand. */
+  parts?: PartId[];
 }
 
-export function toTransferFile(ws: Workspace, device: string, now = new Date()): TransferFile {
-  return { format: FILE_FORMAT, version: FILE_VERSION, savedAt: now.toISOString(), device, workspace: ws };
+export function toTransferFile(ws: Workspace, device: string, now = new Date(), sel?: Selection): TransferFile {
+  const file: TransferFile = { format: FILE_FORMAT, version: FILE_VERSION, savedAt: now.toISOString(), device, workspace: ws };
+  if (!sel || isAll(sel)) return file;
+  return { ...file, workspace: partialWorkspace(ws, sel), parts: PARTS.filter((p) => sel.parts.includes(p)) };
+}
+
+/** Dateiname: ganzer Stand wie bisher, Teil-Datei mit Zusatz (z. B. „e-sources-projekte.json“). */
+export function transferFileName(parts?: PartId[]): string {
+  if (!parts) return FILE_NAME;
+  const word: Record<PartId, string> = { desks: 'desks', library: 'library', notes: 'notizen', projects: 'projekte', settings: 'einstellungen' };
+  return `e-sources-${parts.map((p) => word[p]).join('-')}.json`;
 }
 
 /** `newer`: Stand aus einer neueren App-Version – nie überschreiben, erst neu laden. */
@@ -69,7 +81,9 @@ export function readTransferFile(text: string, now = new Date()): ReadResult {
   // F-185: Sources ohne Herkunft kommen „aus Import der Arbeitsfläche“ (vom Gerät der Datei)
   const at = new Date(now).toISOString();
   ws.bookmarks = ws.bookmarks.map((b) => (b.origin ? b : { ...b, origin: { via: 'workspace', at, from: device } }));
-  return { ok: true, file: { format: FILE_FORMAT, version: d.version, savedAt, device, workspace: ws } };
+  const parts = Array.isArray(d.parts) ? PARTS.filter((p) => (d.parts as unknown[]).includes(p)) : undefined;
+  if (parts && !parts.length) return { ok: false, error: 'In der Datei ist nichts ausgewählt.' };
+  return { ok: true, file: { format: FILE_FORMAT, version: d.version, savedAt, device, workspace: ws, ...(parts ? { parts } : {}) } };
 }
 
 /** Regel F-121: Muss vor dem Import gefragt werden? */

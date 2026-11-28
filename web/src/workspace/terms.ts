@@ -991,18 +991,59 @@ export const COCKPIT_TEXT = {
 export const TRANSFER_TEXT = {
   send: 'Auf anderes Gerät …',
   sendTitle:
-    'Öffnet das Teilen-Menü deines Geräts (z. B. AirDrop, Nachrichten, Mail) mit allen Desks als Datei. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Desks aus Datei laden …“.',
-  save: 'Desks als Datei speichern',
-  saveTitle: 'Speichert alle Desks, Portale, Layouts und die Library als Datei, z. B. als Sicherung oder für ein anderes Gerät.',
-  load: 'Desks aus Datei laden …',
-  loadTitle: 'Lädt eine gesendete oder gespeicherte Datei und ersetzt damit den Stand auf diesem Gerät.',
+    'Öffnet das Teilen-Menü deines Geräts (z. B. AirDrop, Nachrichten, Mail) mit deiner Auswahl als Datei (vorausgewählt: alles). Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Aus Datei laden …“.',
+  save: 'Als Datei speichern …',
+  saveTitle: 'Speichert deinen Stand als Datei – alles oder eine Auswahl (z. B. nur ein Projekt), als Sicherung oder für ein anderes Gerät.',
+  load: 'Aus Datei laden …',
+  loadTitle: 'Lädt eine gesendete oder gespeicherte Datei. Eine Datei mit allem ersetzt den Stand auf diesem Gerät, eine Datei mit einer Auswahl ergänzt ihn.',
   shareTitle: 'E-Sources: alle Desks',
   /** V168: Zeichen rechts in der Kopfleiste (Wunsch Enrico: global statt im Portal, Name „Auf anderes Gerät …“) */
-  barTitle: 'Auf anderes Gerät … – bringt deinen ganzen Stand (Desks, Portale, Notizen, Projekte, Library) als Datei auf ein anderes Gerät. Safari öffnet das Teilen-Menü (z. B. AirDrop), andere Browser speichern die Datei im Download-Ordner. Auf dem anderen Gerät: Zahnrad › „Desks aus Datei laden …“.',
-  sent: 'Gesendet. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Desks aus Datei laden …“ und die Datei wählen.',
-  saved: (name: string) => `Alle Desks als ${name} gespeichert. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Desks aus Datei laden …“.`,
+  barTitle: 'Auf anderes Gerät … – bringt deinen Stand als Datei auf ein anderes Gerät: alles oder eine Auswahl (z. B. nur ein Projekt). Safari öffnet das Teilen-Menü (z. B. AirDrop), andere Browser speichern die Datei im Download-Ordner. Auf dem anderen Gerät: Zahnrad › „Aus Datei laden …“.',
+  sent: 'Gesendet. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Aus Datei laden …“ und die Datei wählen.',
+  saved: (name: string) => `Als ${name} gespeichert. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Aus Datei laden …“.`,
   noShare: (name: string) =>
-    `Dieser Browser kann nicht direkt an ein anderes Gerät senden – darum als ${name} gespeichert. Schick die Datei z. B. per AirDrop, Mail oder über einen gemeinsamen Ordner und wähle auf dem anderen Gerät Einstellungen (Zahnrad) › „Desks aus Datei laden …“.`,
+    `Dieser Browser kann nicht direkt an ein anderes Gerät senden – darum als ${name} gespeichert. Schick die Datei z. B. per AirDrop, Mail oder über einen gemeinsamen Ordner und wähle auf dem anderen Gerät Einstellungen (Zahnrad) › „Aus Datei laden …“.`,
+};
+
+/** F-240 (V169): Auswahl, was mitgeht – Fenster am Zeichen „Auf anderes Gerät …“ und bei „Als Datei speichern …“. */
+export const TRANSFER_PICK_TEXT = {
+  titleSend: 'Auf anderes Gerät …',
+  titleSave: 'Als Datei speichern …',
+  intro: 'Wähle, was mitgeht. Oben eine Variante, darunter einzelne Häkchen.',
+  wheel: 'Variante',
+  variants: {
+    all: { name: 'Alles', hint: 'Für dein eigenes anderes Gerät (z. B. iPhone, iPad): der ganze Stand.' },
+    workspace: { name: 'Arbeitsfläche', hint: 'Desks, Library, Notizen und Sheets – ohne Projekte und ohne Persönliches. Gut, um jemandem deinen Aufbau zu zeigen.' },
+    projects: { name: 'Projekte', hint: 'Ein oder mehrere Projekte mit Vorgängen, Entscheidungen und den Personen darin – z. B. für Kolleginnen und Kollegen.' },
+    library: { name: 'Library', hint: 'Alle Sources und Kategorien.' },
+    custom: { name: 'Eigene Auswahl', hint: 'Frei per Häkchen.' },
+  } as Record<string, { name: string; hint: string }>,
+  parts: {
+    desks: { name: 'Desks', hint: 'Portale, Tabs, Stapel, Layouts und Farben je Desk' },
+    library: { name: 'Library', hint: 'Sources und Kategorien' },
+    notes: { name: 'Notizen und Sheets', hint: 'Notizen, Ansichten, Pads, Board-Vorlagen' },
+    projects: { name: 'Projekte', hint: 'Projekte, Vorgänge, Personen, Entscheidungen, Formulare' },
+    settings: { name: 'Einstellungen', hint: 'Profil und Begrüßung, Regeln, Design, Umschalt-Räder, Feedback' },
+  } as Record<string, { name: string; hint: string }>,
+  partsLegend: 'Was mitgeht',
+  pickProjects: 'Einzelne Projekte wählen',
+  allProjects: 'Alle Projekte',
+  takes: (c: { desks: number; bookmarks: number; notes: number; projects: number; persons: number }) => {
+    const n = (k: number, one: string, many: string) => (k ? `${k} ${k === 1 ? one : many}` : '');
+    const list = [n(c.desks, 'Desk', 'Desks'), n(c.projects, 'Projekt', 'Projekte'), n(c.notes, 'Notiz/Vorgang', 'Notizen/Vorgänge'), n(c.persons, 'Person', 'Personen'), n(c.bookmarks, 'Source', 'Sources')].filter(Boolean);
+    return list.length ? `Nimmt mit: ${list.join(' · ')}` : 'Nimmt nichts mit.';
+  },
+  replaceAll: 'Ersetzt auf dem anderen Gerät den ganzen Stand (wie bisher). Ist das Gerät neuer, fragt E-Sources vorher.',
+  adds: 'Das andere Gerät behält alles andere. Gleiche Einträge werden durch diesen Stand ersetzt – mit „Rückgängig“.',
+  none: 'Bitte mindestens ein Häkchen setzen.',
+  goSend: 'Weitergeben',
+  goSave: 'Speichern',
+  cancel: 'Abbrechen',
+  close: 'Auswahl schließen',
+  merged: (added: number, replaced: number, device: string) =>
+    `Ergänzt aus ${device}: ${added} neu, ${replaced} ersetzt. Alles andere ist geblieben.`,
+  undo: 'Rückgängig',
+  undone: 'Rückgängig gemacht – der Stand vor dem Laden ist zurück.',
 };
 
 /** F-147: Farbpipette. */
@@ -1072,7 +1113,7 @@ export const SYNC_TEXT = {
   empty: 'Bitte zuerst den Schlüssel einfügen.',
   privacy:
     'Der Schlüssel bleibt nur auf diesem Gerät (nicht in Dateien, nicht im Abgleich). Geheim heißt nicht verschlüsselt: Wer den Link zum Gist kennt, kann es lesen. Auf jedem Gerät einmal einrichten – mit demselben GitHub-Konto.',
-  noGithub: 'Ohne GitHub geht es von Hand: „Auf anderes Gerät …“ schickt alles als Datei, auf dem anderen Gerät lädst du sie mit „Desks aus Datei laden …“.',
+  noGithub: 'Ohne GitHub geht es von Hand: „Auf anderes Gerät …“ schickt alles als Datei, auf dem anderen Gerät lädst du sie mit „Aus Datei laden …“.',
   sendInstead: 'Auf anderes Gerät …',
   connected: (login: string) => `Verbunden mit GitHub${login ? ` als ${login}` : ''}.`,
   how: 'E-Sources holt den Stand beim Start und beim Zurückkehren in die App und sendet Änderungen nach 30 Sekunden Ruhe. Haben zwei Geräte zugleich geändert, gilt der neuere Stand; „Rückgängig“ im Hinweis holt den Stand dieses Geräts zurück, und auf GitHub bleiben alle Fassungen im Verlauf des Gists.',
@@ -1106,7 +1147,7 @@ export const SYNC_TEXT = {
     token: 'Der Schlüssel (Token) erlaubt E-Sources, dein Gist zu lesen und zu schreiben – sonst nichts. Der Link öffnet die fertig ausgefüllte Seite. Dort die Laufzeit wählen (am bequemsten „No expiration“), unten auf „Generate token“ klicken und den Schlüssel kopieren. GitHub zeigt ihn nur einmal.',
     paste: 'Schlüssel hier einfügen und auf „Verbinden“ klicken. E-Sources prüft ihn und legt beim ersten Gerät das Gist an; jedes weitere Gerät findet es von selbst und übernimmt den Stand.',
     privacy: 'Der Schlüssel bleibt nur auf diesem Gerät. Das Gist ist geheim, aber nicht verschlüsselt – wer den Link kennt, kann es lesen. Gib den Link darum nicht weiter.',
-    manual: 'Kein GitHub? Dann gleichst du von Hand ab: „Auf anderes Gerät …“ schickt alles als Datei (z. B. per AirDrop), auf dem anderen Gerät lädst du sie mit Zahnrad › „Desks aus Datei laden …“.',
+    manual: 'Kein GitHub? Dann gleichst du von Hand ab: „Auf anderes Gerät …“ schickt alles als Datei (z. B. per AirDrop), auf dem anderen Gerät lädst du sie mit Zahnrad › „Aus Datei laden …“.',
     state: 'Hier steht, wann zuletzt abgeglichen wurde oder was gestört ist. Meist musst du nichts tun: E-Sources holt den Stand beim Start und beim Zurückkehren und sendet Änderungen nach 30 Sekunden Ruhe.',
     buttons: '„Jetzt abgleichen“ tut es sofort. „Gist auf GitHub ansehen“ zeigt die Ablage mit dem Verlauf aller Fassungen. „Trennen“ löscht den Schlüssel auf diesem Gerät; der Stand auf GitHub bleibt.',
     devices: 'Richte jedes Gerät einmal ein – mit demselben GitHub-Konto. Achtung: Eine E-Sources-App auf dem Startbildschirm von iPhone oder iPad hat eigenen Speicher und braucht den Schlüssel noch einmal. Das Zeichen mit den zwei Pfeilen oben in der Kopfleiste zeigt den Abgleich: ruhig = alles gut, es dreht sich = gleicht ab, „!“ = gestört (ein Klick öffnet diesen Dialog).',

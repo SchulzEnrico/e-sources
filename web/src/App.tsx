@@ -127,7 +127,7 @@ import { askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from '
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
 import { FEEDBACK_TEXT } from './workspace/terms';
-import { FLASH_EVENT, type FlashRequest, anchorFits, flash, setNoticeMs } from './workspace/flash';
+import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
 import { KIT_TEXT } from './workspace/terms';
@@ -605,9 +605,11 @@ function DeskApp(props: DeskProps) {
     gistSeen.current = gist.at;
     if (gist.last !== 'pulled') return;
     // NF-03: Ansage über den Hinweis unten; wurden Änderungen hier ersetzt, mit „Rückgängig“
+    // V165 (F-214 Rest): Hintergrund ohne Handlung – Ort ist das Abgleich-Zeichen in der Kopfleiste (sonst unten)
+    const syncAt = () => barSpot('.tb-sync');
     if (gist.undo)
-      notify(SYNC_TEXT.pulledOver, 12000, false, { label: SYNC_TEXT.undo, run: () => notify(restoreBackup(dispatch) ? SYNC_TEXT.undone : SYNC_TEXT.undoGone) });
-    else notify(SYNC_TEXT.pulled);
+      notify(SYNC_TEXT.pulledOver, 12000, false, { label: SYNC_TEXT.undo, run: () => notify(restoreBackup(dispatch) ? SYNC_TEXT.undone : SYNC_TEXT.undoGone, undefined, false, undefined, syncAt()) }, syncAt());
+    else notify(SYNC_TEXT.pulled, undefined, false, undefined, syncAt());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gist.at, gist.last]);
   // V158: höchstens einmal am Tag (Start oder Pause, was zuerst kommt)
@@ -672,7 +674,7 @@ function DeskApp(props: DeskProps) {
   // ?test=voll&version=alt tut so, als liefe eine ältere Version.
   const update = useUpdateCheck(PROBE && new URLSearchParams(window.location.search).get('version') === 'alt' ? 'alt' : __BUILD_ID__, window.self === window.top);
   useEffect(() => {
-    if (update.found) sayLive('Neue Version von E-Sources verfügbar. „Neu laden“ steht im Hinweis unten links.');
+    if (update.found) sayLive('Neue Version von E-Sources verfügbar. „Neu laden“ steht im Hinweis unter der Hilfe.');
   }, [update.found]);
   /** F-40 bis F-42, F-149: Launcher – Lage, offen/eingeklappt und Wahl Tab/Fenster je Desk. */
   const [launcher, setLauncherState] = useState<LauncherState>(() => loadLauncher(win ?? ''));

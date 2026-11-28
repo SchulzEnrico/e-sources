@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V164", day: "2026-11-28" };
+export const LIVE_STAND = { chat: "V165", day: "2026-11-28" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Panels liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Arbeitsfläche und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -181,7 +181,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-211", "title": "QR-Code auf PDF-Ausdrucken", "state": "part", "group": "Notizen und Ansichten", "chats": 1, "day": "2026-11-24", "base": false},
   {"f": "F-212", "title": "Transparenz für Pads und Dock", "state": "part", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-213", "title": "Speichern, Verwerfen, Schließen im Notizblock", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
-  {"f": "F-214", "title": "Meldungen am Ort des Geschehens", "state": "part", "group": "Notizen und Ansichten", "chats": 1, "day": "2026-11-24", "base": false},
+  {"f": "F-214", "title": "Meldungen am Ort des Geschehens", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-24", "base": false},
   {"f": "F-215", "title": "Fußleiste mit Home-Knopf", "state": "part", "group": "Notizen und Ansichten", "chats": 14, "day": "2026-11-24", "base": false},
   {"f": "F-216", "title": "Umschalt-Rad", "state": "open", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
   {"f": "F-217", "title": "Touren prüfen", "state": "part", "group": "Notizen und Ansichten", "chats": 1, "day": "2026-11-25", "base": false},
@@ -228,7 +228,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 17, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-211"], "title": "F-211 QR-Code auf PDF-Ausdrucken", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 2, "done": 0},
   {"no": 18, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-212"], "title": "F-212 Transparenz für Pads und Dock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 0},
   {"no": 19, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-213"], "title": "F-213 Speichern, Verwerfen, Schließen im Notizblock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
-  {"no": 20, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-214"], "title": "F-214 Meldungen am Ort des Geschehens", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 2, "done": 0},
+  {"no": 20, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-214"], "title": "F-214 Meldungen am Ort des Geschehens", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
   {"no": 21, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-215"], "title": "F-215 Fußleiste mit Home-Knopf", "why": "Die Notizen bekamen eine eigene Bedienung, die sich überall gleich anfühlt – bis aufs Smartphone.", "hours": 28, "done": 0},
   {"no": 22, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-216"], "title": "F-216 Umschalt-Rad", "why": "Damit jeder Umschalter gleich funktioniert, entstand das Umschalt-Rad – ein Bedienelement für alle Modi.", "hours": 8, "done": 0},
   {"no": 23, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-217"], "title": "F-217 Touren prüfen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 2, "done": 0},

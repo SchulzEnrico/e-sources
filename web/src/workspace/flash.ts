@@ -48,3 +48,30 @@ export function anchorFits(r: { width: number; height: number; top: number; bott
   if (tag.toUpperCase() === 'IFRAME' || tag.toUpperCase() === 'BODY') return false;
   return r.width > 0 && r.height > 0 && r.height < ANCHOR_MAX_H && r.bottom > 0 && r.top < viewH;
 }
+
+/**
+ * V165 (F-214 Rest, Hintergrund-Meldungen): Lage eines Hinweises unter seinem festen Ort (z. B. „Neue Version“ unter
+ * der Hilfe „?“) – rechtsbündig zum Ort, ganz im Fenster (8 px Rand). `null` = kein Ort, Rückfall unten.
+ */
+export function placeBelow(
+  r: { left: number; right: number; bottom: number; width: number; height: number } | null,
+  w: number,
+  viewW: number,
+  viewH: number,
+): { top: number; left: number } | null {
+  if (!r || r.width <= 0 || r.height <= 0 || r.bottom <= 0 || r.bottom > viewH - 40) return null;
+  const left = Math.max(8, Math.min(r.right - w, viewW - w - 8));
+  return { top: Math.round(r.bottom + 6), left: Math.round(left) };
+}
+
+/**
+ * V165 (F-214 Rest): fester Ort einer Hintergrund-Meldung in der Kopfleiste. Liegt das Element gerade unter
+ * „weitere Elemente“ (eingeklappt, Breite 0), steht die Meldung an diesem Knopf der Leiste.
+ */
+export function barSpot(sel: string): Element | null {
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width > 0 && r.height > 0) return el;
+  return el.closest('.toolbar')?.querySelector('.ovf__knob') ?? null;
+}

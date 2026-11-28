@@ -7,6 +7,31 @@ import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo, useRef, u
 import { HELP, type HelpEntry, QUESTION_TEXT, searchHelp, searchQuestions } from '../workspace/help';
 import { Icon } from './Icon';
 import { helpIcon } from '../workspace/icons';
+import { glossary, glossFilter, glossLetters } from '../workspace/glossary';
+import { ModeWheel } from './ModeWheel';
+
+/** V173 (F-208): zuletzt gewählte Sicht der Hilfe, je Gerät */
+const MODE_KEY = 'esource.helpMode.v1';
+type HelpMode = 'all' | 'gloss';
+const readMode = (): HelpMode => {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'gloss' ? 'gloss' : 'all';
+  } catch {
+    return 'all';
+  }
+};
+export const GLOSS_TEXT = {
+  wheel: 'Zeigen',
+  all: 'Funktionen',
+  allHint: 'alle Funktionen und Begriffe nach Gruppen, mit Tastenkürzeln und „Ausführen“',
+  gloss: 'Glossar A–Z',
+  glossHint: 'alle Begriffe von A bis Z mit kurzer Erklärung',
+  letters: 'Anfangsbuchstaben',
+  jump: (l: string, n: number) => `Zu ${l === '#' ? 'Zeichen und Zahlen' : `„${l}“`} springen (${n} ${n === 1 ? 'Begriff' : 'Begriffe'})`,
+  count: (n: number) => `${n} ${n === 1 ? 'Begriff' : 'Begriffe'}`,
+  inHelp: 'In der Hilfe',
+  inHelpHint: (t: string) => `„${t}“ in der Hilfe unter „Begriffe“ zeigen`,
+};
 
 interface Props {
   /** Eintrag, an dem die Hilfe aufgeht (aus der Suche); sonst oben. */
@@ -22,9 +47,21 @@ export function Help({ at, onClose, onRun }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState('');
+  const [mode, setModeState] = useState<HelpMode>(() => (at ? 'all' : readMode()));
+  const setMode = (m: HelpMode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* ohne Speicher gilt die Wahl bis zum Schließen */
+    }
+  };
+  const gloss = useMemo(() => glossary(), []);
+  const glossShown = useMemo(() => glossFilter(gloss, filter.trim()), [gloss, filter]);
+  const letters = useMemo(() => glossLetters(glossShown), [glossShown]);
   const shown = useMemo(() => (filter.trim() ? searchHelp(filter, HELP.length) : HELP), [filter]);
   // F-186: passende Fragen über der Liste; ↓/↑ im Filterfeld wählt, Enter springt zur Antwort
-  const questions = useMemo(() => searchQuestions(filter, 4), [filter]);
+  const questions = useMemo(() => (mode === 'gloss' ? [] : searchQuestions(filter, 4)), [filter, mode]);
   const [qSel, setQSel] = useState(-1);
   // Eintrag, zu dem eine Frage gesprungen ist (hebt ihn hervor wie `at`)
   const [jumped, setJumped] = useState<string | null>(null);
@@ -33,6 +70,7 @@ export function Help({ at, onClose, onRun }: Props) {
 
   const answer = (id: string) => {
     setFilter('');
+    setModeState('all');
     setJumped(id);
     // nach dem Neuzeichnen der ganzen Liste zum Eintrag springen
     requestAnimationFrame(() => {
@@ -105,7 +143,7 @@ export function Help({ at, onClose, onRun }: Props) {
       onClick={(e) => e.target === dlg.current && onClose()}
     >
       <header className="help__head">
-        <h2 id="help-title">Hilfe – Funktionen und Begriffe</h2>
+        <h2 id="help-title">{mode === 'gloss' ? 'Hilfe – Glossar A–Z' : 'Hilfe – Funktionen und Begriffe'}</h2>
         <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label="Hilfe schließen">
           <Icon name="close" size={14} />
         </button>
@@ -113,13 +151,27 @@ export function Help({ at, onClose, onRun }: Props) {
       <p className="help__intro">
         Aufbau: <b>Desk</b> → <b>Slot</b> → <b>Stack</b> → <b>Portal</b> → <b>Tab</b>; ein Portal zeigt eine <b>Source</b>. Alles hier findet auch die Suche oben (Strg/⌘+K oder /). Hilfe öffnen: <kbd>?</kbd>
       </p>
+      {/* V173 (F-208): Umschalt-Rad wie überall (F-216) – Funktionen nach Gruppen oder Glossar A–Z */}
+      <div className="help__modes">
+        <ModeWheel
+          className="help__wheel"
+          label={GLOSS_TEXT.wheel}
+          value={mode}
+          onChange={(v) => setMode(v === 'gloss' ? 'gloss' : 'all')}
+          options={[
+            { id: 'all', name: GLOSS_TEXT.all, hint: GLOSS_TEXT.allHint },
+            { id: 'gloss', name: GLOSS_TEXT.gloss, hint: GLOSS_TEXT.glossHint },
+          ]}
+        />
+        <span className="help__modename" aria-hidden="true">{GLOSS_TEXT.wheel}</span>
+      </div>
       <input
         ref={filterRef}
         className="help__filter"
         type="search"
         value={filter}
-        placeholder="In der Hilfe suchen …"
-        aria-label="In der Hilfe suchen"
+        placeholder={mode === 'gloss' ? 'Im Glossar suchen …' : 'In der Hilfe suchen …'}
+        aria-label={mode === 'gloss' ? 'Im Glossar suchen' : 'In der Hilfe suchen'}
         aria-controls={questions.length ? 'help-questions' : 'help-list'}
         role="combobox"
         aria-autocomplete="list"
@@ -133,7 +185,7 @@ export function Help({ at, onClose, onRun }: Props) {
         onKeyDown={onFilterKey}
       />
       <span className="sr-only" role="status" aria-live="polite">
-        {filter.trim() ? `${questions.length ? `${QUESTION_TEXT.count(questions.length)} (Pfeiltasten wählen), ` : ''}${shown.length} ${shown.length === 1 ? 'Eintrag' : 'Einträge'}` : ''}
+        {mode === 'gloss' ? (filter.trim() ? GLOSS_TEXT.count(glossShown.length) : '') : filter.trim() ? `${questions.length ? `${QUESTION_TEXT.count(questions.length)} (Pfeiltasten wählen), ` : ''}${shown.length} ${shown.length === 1 ? 'Eintrag' : 'Einträge'}` : ''}
       </span>
       {questions.length > 0 && (
         <div className="help__qs">
@@ -160,6 +212,58 @@ export function Help({ at, onClose, onRun }: Props) {
           </ul>
         </div>
       )}
+      {mode === 'gloss' ? (
+        <>
+          <nav className="help__letters" aria-label={GLOSS_TEXT.letters}>
+            {letters.map((l) => {
+              const n = glossShown.filter((e) => e.letter === l).length;
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  className="help__letter"
+                  title={GLOSS_TEXT.jump(l, n)}
+                  aria-label={GLOSS_TEXT.jump(l, n)}
+                  onClick={() => {
+                    const h = dlg.current?.querySelector<HTMLElement>(`#gloss-l-${CSS.escape(l)}`);
+                    h?.scrollIntoView({ block: 'start' });
+                    h?.focus();
+                  }}
+                >
+                  {l}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="help__body help__gloss" id="help-list">
+            {glossShown.length === 0 && <p className="help__text">Nichts gefunden.</p>}
+            {letters.map((l) => (
+              <section key={l} aria-labelledby={`gloss-l-${l}`}>
+                <h3 id={`gloss-l-${l}`} className="help__group" tabIndex={-1}>
+                  {l}
+                </h3>
+                <dl className="gloss__list">
+                  {glossShown
+                    .filter((e) => e.letter === l)
+                    .map((e) => (
+                      <div key={e.id} className="gloss__item">
+                        <dt className="gloss__term">{e.term}</dt>
+                        <dd className="gloss__text">
+                          {e.text}
+                          {e.help && (
+                            <button type="button" className="gloss__more" title={GLOSS_TEXT.inHelpHint(e.term)} onClick={() => answer(e.help!)}>
+                              {GLOSS_TEXT.inHelp}
+                            </button>
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
+              </section>
+            ))}
+          </div>
+        </>
+      ) : (
       <div className="help__body" id="help-list">
         {shown.length === 0 && <p className="help__text">Nichts gefunden.</p>}
         {filter.trim() ? (
@@ -175,6 +279,7 @@ export function Help({ at, onClose, onRun }: Props) {
           ))
         )}
       </div>
+      )}
     </dialog>
   );
 }

@@ -4315,8 +4315,9 @@ function DeskApp(props: DeskProps) {
             </button>
           );
         })()}
-        {/* F-134: „+ Area“ – neue Spalte rechts oder Zeile unten; Panels kommen über die Areas dazu. */}
-        {canAddArea(ws, setup) ? (
+        {/* F-134: „+ Area“ – neue Spalte rechts oder Zeile unten; Panels kommen über die Areas dazu.
+            V173: auf dem Telefon gilt nur der Notizen-Modus – dort gibt es keine Slots, also kein NewSlot */}
+        {phone ? null : canAddArea(ws, setup) ? (
           <Menu icon={<span className="tb-add fx" style={{ '--fx': fx.panel.color } as CSSProperties}><Icon name="newSlot" size={15} className="icon tb-plus" /><span className="tb-label"> NewSlot</span></span>} label={`Neuen Slot anlegen – ${TERMS.slot} – ${fx.panel.text}`}>
             {(close) => (
               <MenuPages>

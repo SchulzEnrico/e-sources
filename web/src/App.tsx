@@ -1453,6 +1453,17 @@ function DeskApp(props: DeskProps) {
     sayLive(text);
     if (m === 'notes') setPadsHidden(false);
   };
+  // V160 (Entscheidung V159 „Portale“, P7): Knopf im leeren Tab „Notizen-Modus öffnen“ bzw. „Projekt-Modus öffnen“
+  const setDeskModeRef = useRef(setDeskMode);
+  setDeskModeRef.current = setDeskMode;
+  useEffect(() => {
+    const on = (e: Event) => {
+      const m = (e as CustomEvent<string>).detail;
+      if (m === 'notes' || m === 'projects') setDeskModeRef.current(m);
+    };
+    window.addEventListener('esource:deskmode', on);
+    return () => window.removeEventListener('esource:deskmode', on);
+  }, []);
   /** V106 (F-225 Rest): Tour „Projekte“ aus Hilfe/Suche – wechselt erst in den Projekt-Modus. */
   const openProjectsTour = () => {
     setOverview(false);

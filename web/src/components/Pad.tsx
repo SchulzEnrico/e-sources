@@ -1161,7 +1161,7 @@ export function OpacityInline(props: { value: number; onChange: (v: number) => v
 
 // ---------------------------------------------------------------- Notizblock: Liste + geöffnete Note
 
-function NoteBlock(props: {
+export function NoteBlock(props: {
   ws: Workspace;
   dispatch: Dispatch<Action>;
   padId: string;

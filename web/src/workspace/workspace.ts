@@ -485,6 +485,7 @@ export function tabLabel(t: Tab, ws?: Workspace): string {
     return n ? noteTitle(n) || 'Neue Notiz' : 'Notiz';
   }
   if (!t.url && t.view) return ws?.noteViews?.find((x) => x.id === t.view)?.name ?? 'Ansicht';
+  if (!t.url && t.project) return ws?.projects?.find((x) => x.id === t.project)?.name ?? 'Projekt';
   if (!t.url) return 'Neuer Tab';
   try {
     return new URL(t.url).hostname.replace(/^www\./, '') || t.url;

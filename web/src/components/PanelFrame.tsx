@@ -20,13 +20,15 @@ import { FOCUS_WARN, NEW_AREA, TAB_MAX, rulerShown, activeTab, canGoBack, canGoF
 import { StackBar, type StackProps, useSwipe } from './StackBar';
 import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
+import { PORTAL_SHOW_TEXT } from '../workspace/terms';
 import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT } from '../workspace/terms';
 import { looksLikeAddress } from '../workspace/websearch';
 import type { ShownTint } from '../workspace/tint';
 import { inkOn, rgbOf } from '../workspace/look';
 import { Icon } from './Icon';
 import { StagePanel } from './StagePanel';
-import { NewInTab, NoteTab, ViewTab } from './NoteTab';
+import { NoteTab } from './NoteTab';
+import { PortalPick, PortalProject, PortalSheet, carryPortalMsg } from './PortalShow';
 import { DRAG_NOTE, noteForPage, openNote, setDragUrl } from './SourceChips';
 import { newId } from '../workspace/workspace';
 import * as NS from '../workspace/noteSources';
@@ -558,6 +560,12 @@ export function PanelFrame(p: Props) {
   };
   /** M6: letztes Portal einer festen Stage lässt sich nicht schließen – Grund am Ort. */
   const closeLocked = !!p.stage?.fixed && !p.stack;
+  /** V160: Tab mit Sheet bzw. Projekt wieder leeren – Fokus auf die Leiste im leeren Tab. */
+  const leaveShown = () => {
+    carryPortalMsg(tab.id, PORTAL_SHOW_TEXT.left);
+    p.dispatch({ type: 'tabLeave', id: p.panel.id, tab: tab.id });
+    window.setTimeout(() => document.querySelector<HTMLElement>(`main section[data-panel-id="${p.panel.id}"] .ppick__bar [role="slider"], main section[data-panel-id="${p.panel.id}"] .ppick__bar button`)?.focus({ preventScroll: true }), 60);
+  };
   const stageSay = (text: string) => {
     window.clearTimeout(stageT.current);
     setStageNote({ text, undo: () => {}, canUndo: false });
@@ -627,7 +635,7 @@ export function PanelFrame(p: Props) {
   /** F-150: Ein Link wird gerade über das leere Panel gezogen. */
   const [linkOver, setLinkOver] = useState(false);
   const linkDrag = (e: DragEvent<HTMLDivElement>) =>
-    !url && !tab.note && !tab.view && !dragTab.current && [...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain');
+    !url && !tab.note && !tab.view && !tab.project && !dragTab.current && [...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain');
   const linkDrop = (e: DragEvent<HTMLDivElement>) => {
     if (!linkDrag(e)) return;
     e.preventDefault();
@@ -1124,7 +1132,8 @@ export function PanelFrame(p: Props) {
               aria-label={STAGE_TEXT.word}
             >
               <Icon name="spotlight" size={14} />
-              {p.stage.on && <span className="win__stageword">Stage</span>}
+              {/* V160 (Enrico 14:53): Bezeichnung immer lesbar – auch bevor der Slot Stage ist */}
+              <span className="win__stageword">Stage</span>
             </button>
           )}
           {/* F-163: Kategorie nie nur als Farbe – Name steht dabei; Klick öffnet „Farben“ (NF-03) */}
@@ -1590,26 +1599,32 @@ export function PanelFrame(p: Props) {
             // F-206: Notiz im Tab (nur Verweis; Inhalt liegt in der Library)
             <NoteTab key={tab.note} ws={p.ws} noteId={tab.note} dispatch={p.dispatch} />
           ) : !url && tab.view ? (
-            <ViewTab ws={p.ws} viewId={tab.view} onBack={() => {
-                p.dispatch({ type: 'tabLeave', id: p.panel.id, tab: tab.id });
-                // Fokus auf die Auswahl im wieder leeren Tab (der Knopf selbst verschwindet)
-                window.setTimeout(() => document.querySelector<HTMLElement>(`main section[data-panel-id="${p.panel.id}"] .newin__btn`)?.focus(), 60);
-              }} />
+            // V160 (Entscheidung V159 „Portale“, P3/P8): Sheet bzw. Board aus einem Pad – Aussehen wie im Pad
+            <PortalSheet ws={p.ws} dispatch={p.dispatch} tabId={tab.id} viewId={tab.view} onBack={leaveShown} say={p.notify} />
+          ) : !url && tab.project ? (
+            // V160 (P4/P5): Projekt mit Ansicht wie im Projekt-Modus
+            <PortalProject ws={p.ws} dispatch={p.dispatch} panelId={p.panel.id} tab={tab} onBack={leaveShown} say={p.notify} />
           ) : !url ? (
-            <>
-              {/* V159 (Enrico 14:41): leeres Portal zeigt das ES-Zeichen wie die Hintergrundbilder (docs/Hintergrund) */}
-              <span className="esmark" aria-hidden="true" />
-              <p className="win__placeholder">{p.panel.name}</p>
-              {/* F-150: was man hier tun kann; Tastatur: über die Adresszeile */}
-              <p className="win__hint">{linkOver ? 'Loslassen zum Öffnen' : 'Link in die Adresszeile eingeben oder hier hineinziehen'}</p>
-              {/* F-206: Notiz oder Ansicht in diesem Tab anlegen */}
-              <NewInTab onPick={(kind) => p.dispatch({ type: 'tabNote', id: p.panel.id, tab: tab.id, kind, by: p.ws.profile?.name || undefined })} />
-              {p.share && (
-                <p className="win__meta">
-                  {pct(p.share.w)} breit × {pct(p.share.h)} hoch{p.stack ? ` · ${p.stack.members.length} Portale im Stack` : ''}
-                </p>
-              )}
-            </>
+            // V160 (Option B, P1–P8): leerer Tab zeigt statt anzulegen – ES-Zeichen frei oben, Leiste wie die Kopfleiste darunter
+            <PortalPick
+              ws={p.ws}
+              dispatch={p.dispatch}
+              panelId={p.panel.id}
+              panelName={p.panel.name}
+              tabId={tab.id}
+              linkOver={linkOver}
+              meta={p.share ? `${pct(p.share.w)} breit × ${pct(p.share.h)} hoch${p.stack ? ` · ${p.stack.members.length} Portale im Stack` : ''}` : undefined}
+              closeLocked={closeLocked}
+              onAddress={() => {
+                const el = document.querySelector<HTMLInputElement>(`main section[data-panel-id="${p.panel.id}"] .win__address input`);
+                if (el && el.offsetParent !== null) el.focus();
+                else p.notify('Die Adresszeile steckt im Überlauf der Kopfzeile (»).');
+              }}
+              onLibrary={() => setDrawer({ kind: 'collection' })}
+              onStack={p.onAddHere}
+              onClose={() => (closeLocked ? stageSay(STAGE_TEXT.lockedClose) : p.onClose())}
+              say={p.notify}
+            />
           ) : null}
           {devBox && <div className="devscreen" style={devBox} aria-hidden="true" />}
           {rulerShown(p.ws, p.panel) && (

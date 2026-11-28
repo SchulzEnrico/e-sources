@@ -4733,3 +4733,52 @@ export const CONTENTS_TEXT = {
   railOpen: 'Inhalt neben dem Blatt aufklappen (je Gerät gemerkt)',
   railClose: 'Inhalt zuklappen – mehr Platz für das Blatt',
 };
+
+/**
+ * V160 (Entscheidung V159 „Portale: leerer Tab, Notizen und Projekte anzeigen“, Option B, P1–P8): Leiste unter dem
+ * ES-Zeichen im leeren Tab – zeigen statt anlegen, bedient wie die Kopfleiste.
+ */
+export const PORTAL_SHOW_TEXT = {
+  group: 'Was dieser Tab zeigt',
+  show: 'Zeigen',
+  showHint: 'Was dieser Tab zeigt: eine Seite (Adresse), ein Sheet aus deinen Pads oder ein Projekt',
+  kinds: { page: 'Seite', notes: 'Notizen', project: 'Projekt' } as Record<'page' | 'notes' | 'project', string>,
+  kindHint: {
+    page: 'Seite: Adresse eingeben, aus der Library wählen oder einen Link hineinziehen',
+    notes: 'Notizen: ein vorhandenes Sheet oder Board aus deinen Pads (Notizblock, To-do, Kanban, Eisenhower) – sieht aus wie im Pad',
+    project: 'Projekt: ein Projekt mit einer Ansicht wie im Projekt-Modus (Steckbrief, Formulare, Gantt …)',
+  } as Record<'page' | 'notes' | 'project', string>,
+  sheet: 'Sheet',
+  sheetHint: 'Welches Sheet bzw. Board der Tab zeigt',
+  project: 'Projekt',
+  projectHint: 'Welches Projekt der Tab zeigt',
+  view: 'Ansicht',
+  go: 'Zeigen',
+  goHint: (what: string) => `„${what}“ in diesem Tab zeigen – nur anzeigen, nichts wird angelegt (Enter)`,
+  noSheets: 'Noch keine Sheets – Notizen und Boards legst du im Pad an.',
+  noProjects: 'Noch keine Projekte – Projekte legst du im Projekt-Modus an.',
+  newInPad: 'Neues legst du im Pad an.',
+  newInPadMore: 'Neues legst du im Pad an. Der Tab zeigt nur, was es schon gibt – dieselben Daten wie im Pad bzw. im Projekt-Modus, bearbeiten geht auch hier.',
+  newProjectMore: 'Neue Projekte legst du im Projekt-Modus an. Der Tab zeigt nur, was es schon gibt – dieselben Daten wie im Projekt-Modus, bearbeiten geht auch hier.',
+  toNotes: 'Notizen-Modus öffnen',
+  toNotesHint: 'Wechselt in den Notizen-Modus – dort legst du neue Notizen, To-dos und Boards an',
+  toProjects: 'Projekt-Modus öffnen',
+  toProjectsHint: 'Wechselt in den Projekt-Modus – dort legst du neue Projekte an',
+  pageHint: 'Link in die Adresszeile eingeben oder hier hineinziehen',
+  drop: 'Loslassen zum Öffnen',
+  address: 'Adresse',
+  addressHint: 'Setzt den Cursor in die Adresszeile dieses Portals',
+  library: 'Library',
+  libraryHint: 'Eine gespeicherte Source aus der Library in diesem Tab öffnen',
+  stack: 'Stapeln',
+  stackHint: (name: string) => `Neues Portal auf „${name}“ legen (Stack)`,
+  close: 'Portal schließen',
+  closeHint: 'Dieses Portal schließen',
+  other: 'Andere Auswahl',
+  otherHint: 'Diesen Tab wieder leeren und etwas anderes zeigen – Sheet bzw. Projekt bleiben erhalten',
+  inPad: (pad: string) => `liegt im Pad „${pad}“`,
+  noPad: 'liegt in keinem Pad',
+  shown: (what: string) => `Tab zeigt „${what}“.`,
+  left: 'Tab ist wieder leer.',
+  missingProject: 'Dieses Projekt gibt es nicht mehr.',
+} as const;

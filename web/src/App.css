@@ -10852,3 +10852,97 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .esmark { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url('./assets/es-mark.svg') center / min(42%, 220px) auto no-repeat; opacity: 0.22; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
 .esmark ~ * { position: relative; z-index: 1; }
 @media (forced-colors: active) { .esmark { display: none; } }
+
+/* V160 (Enrico 14:53: „Man kann die Bezeichnung auf dem Main Stage Button nicht erkennen. Außerdem sollte er immer wie
+   helles Glas aussehen, damit man ihn sofort und direkt erkennt“): Stage-Knopf in jedem Thema und Zustand helles Glas mit
+   dunkler Schrift (Kontrast > 7:1); aktiv zusätzlich Akzentring und Leuchten. Selektor bewusst stark, damit die
+   Kopf-Knopf-Haptik (V92/V93) ihn nicht wieder dunkel färbt. */
+:root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn {
+  display: inline-flex; align-items: center; gap: 5px;
+  width: auto; min-width: 0; height: auto; padding: 2px 10px 2px 8px;
+  color: #10131a; font-size: 12px; line-height: 1.2;
+  border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 999px;
+  background:
+    radial-gradient(120% 80% at 30% 10%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(250, 252, 255, 0.94) 0%, rgba(222, 230, 242, 0.88) 55%, rgba(198, 209, 225, 0.86) 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 4px rgba(60, 72, 96, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    0 3px 8px -2px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  filter: none; scale: none;
+}
+:root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn svg { width: 14px; height: 14px; color: #10131a; }
+:root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn .win__stageword { color: #10131a; font-size: 12px; font-weight: 700; }
+:root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn:hover:not(:disabled),
+:root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.is-on {
+  color: #10131a;
+  background:
+    radial-gradient(120% 80% at 30% 10%, #fff, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #ffffff 0%, rgba(232, 238, 248, 0.95) 55%, rgba(210, 220, 236, 0.92) 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 4px rgba(60, 72, 96, 0.24),
+    0 0 0 2px rgba(var(--accent-rgb), 0.9),
+    0 0 12px rgba(var(--accent-rgb), 0.6),
+    0 2px 4px rgba(0, 0, 0, 0.5);
+}
+:root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn:is(:active, [aria-expanded='true']):not(:disabled) {
+  translate: 0 1px;
+  background: linear-gradient(180deg, rgba(205, 215, 232, 0.95), rgba(240, 244, 250, 0.95));
+  box-shadow: inset 0 2px 4px rgba(40, 50, 70, 0.35), 0 0 0 2px rgba(var(--accent-rgb), 0.9);
+}
+:root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
+@media (forced-colors: active) {
+  :root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; box-shadow: none; }
+  :root .win > .win__bar button.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn.win__stagebtn :is(svg, .win__stageword) { color: ButtonText; }
+}
+
+/* V160 (Entscheidung V159 „Portale“, Option B): leerer Tab – ES-Zeichen frei oben, darunter Name, Leiste und Knöpfe.
+   Eigene Rollfläche, damit in kleinen Portalen nichts abgeschnitten wird und nichts über dem Zeichen liegt. */
+.ppick {
+  position: absolute; inset: 0; overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+  gap: 8px; padding: 14px 12px 18px; text-align: center;
+}
+.esmark.esmark--flow {
+  position: static; inset: auto; flex: none; display: block;
+  width: clamp(56px, min(30%, 22vh), 170px); aspect-ratio: 160.8 / 155.8;
+  background-size: contain; background-position: center; opacity: 0.32;
+}
+.ppick > .esmark--flow ~ * { position: static; }
+.ppick__name { margin-top: 4px; }
+.ppick__bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
+  max-width: 100%; padding: 6px 10px; border-radius: 14px;
+  background: rgba(var(--tint), 0.05); border: 1px solid rgba(var(--tint), 0.12);
+}
+.ppick__wheel { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; }
+.ppick__acts { margin-top: 2px; }
+.ppick .win__hint { margin: 0; }
+.ppick__more { max-width: min(46ch, 100%); }
+.ppick__go { font-weight: 700; }
+
+/* V160 (P3/P8): Sheet im Tab mit den Bauteilen des Pads – fest im Portal statt schwebend */
+.pad.pad--portal { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; container: pad / inline-size; }
+.pad.pad--portal::before { border-radius: 0; }
+.pad.pad--portal > * { opacity: 1; }
+.pportal__head {
+  flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 5px 8px 5px 10px;
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.08)), rgba(var(--glass), 0.6);
+  box-shadow: inset 0 -1px 0 rgba(var(--accent-rgb), 0.45);
+  color: var(--text);
+}
+.pportal__head > .icon { flex: none; color: rgb(var(--accent-rgb)); }
+.pportal__name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; flex: 1 1 8em; text-align: left; }
+.pportal__back { flex: none; }
+/* V160 (P4): Projekt im Tab – Fläche wie der Projekt-Modus, Kopfzeile klebt oben */
+.projlayer.pportal { padding: 0 12px 20px; }
+.projlayer.pportal .pportal__head { position: sticky; top: 0; z-index: 42; margin: 0 -12px 10px; padding-left: 14px; }
+.projlayer.pportal .pj.pportal__pj { padding-top: 0; }
+@media (forced-colors: active) { .ppick__bar, .pportal__head { border: 1px solid CanvasText; } }
+.ppick__msg { margin: 0; padding: 3px 10px; border-radius: 8px; font-size: 13px; color: var(--strong, var(--text)); background: rgba(var(--accent-rgb), 0.16); border: 1px solid rgba(var(--accent-rgb), 0.5); }
+.pportal__msg { font-size: 12px; padding: 2px 8px; border-radius: 8px; color: var(--strong, var(--text)); background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.5); }
+.pjf__figcap { margin: 0; } .pjf__figcap > .help__text { margin: 6px 0 0; }

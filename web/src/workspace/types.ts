@@ -25,6 +25,10 @@ export interface Tab {
   note?: string;
   /** F-206: Tab zeigt diese Ansicht (Id aus Workspace.noteViews) – nur Verweis. */
   view?: string;
+  /** V160 (Entscheidung V159 „Portale“, P4): Tab zeigt dieses Projekt (Id aus Workspace.projects) – nur Verweis. */
+  project?: string;
+  /** V160: Ansicht des Projekts im Tab (wie im Projekt-Modus, z. B. 'brief', 'forms', 'gantt'). */
+  projectView?: string;
 }
 
 /** Ein Panel – gilt für alle Bildschirmklassen. */

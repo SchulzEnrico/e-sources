@@ -1,0 +1,307 @@
+/**
+ * V160 (Entscheidung V159 „Portale: leerer Tab, Notizen und Projekte anzeigen“, Option B mit P1–P8):
+ * - `PortalPick`: leerer Tab – oben frei das ES-Zeichen (nie etwas darüber), darunter die Leiste wie die Kopfleiste:
+ *   Rad „Zeigen“ (Seite · Notizen · Projekt), je nach Stellung Rad „Sheet“ bzw. „Projekt“ + „Ansicht“ und Knopf „Zeigen“,
+ *   bei „Seite“ die Portal-Funktionen (Adresse, Library, Stapeln, Schließen). Anlegen gibt es hier nicht mehr (P7).
+ * - `PortalSheet`: Tab zeigt ein vorhandenes Sheet bzw. Board – dieselben Bauteile wie im Pad (P3, P8).
+ * - `PortalProject`: Tab zeigt ein Projekt mit Ansicht – dieselben Bauteile wie im Projekt-Modus (P4, P5).
+ */
+import { type Dispatch, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import type { Action } from '../workspace/useWorkspace';
+import type { NoteViewKind, Tab, Workspace } from '../workspace/types';
+import * as No from '../workspace/notes';
+import { projectsOf, projectById } from '../workspace/projects';
+import { PORTAL_SHOW_TEXT as T, PSP_TEXT, NOTE_TEXT } from '../workspace/terms';
+import { ModeWheel } from './ModeWheel';
+import { MoreLine } from './MoreLine';
+import { noticeLater } from '../workspace/flash';
+import { Icon } from './Icon';
+import { NoteBlock } from './Pad';
+import { TodoSheet } from './SheetViews';
+import { KanbanSheet } from './KanbanSheet';
+import { MatrixSheet } from './MatrixSheet';
+import { ProjectViewBody, VIEWS, type ProjectView } from './ProjectCockpit';
+import type { IconName } from '../workspace/icons';
+
+type Kind = 'page' | 'notes' | 'project';
+const KINDS: Kind[] = ['page', 'notes', 'project'];
+const KIND_ICON: Record<NoteViewKind, IconName> = { block: 'note', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
+
+/** Letzte Wahl je Gerät (Rad „Zeigen“, Sheet, Projekt, Ansicht) – damit ein neuer leerer Tab gleich passend steht. */
+const KEY = 'esource.portalShow.v1';
+type Saved = { kind?: Kind; sheet?: string; project?: string; view?: string };
+const load = (): Saved => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+};
+const save = (s: Saved) => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* nur bis zum Neuladen */
+  }
+};
+
+/** Wechsel in den Notizen- bzw. Projekt-Modus (App hört darauf). */
+export const DESK_MODE_EVENT = 'esource:deskmode';
+const toMode = (m: 'notes' | 'projects') => window.dispatchEvent(new CustomEvent(DESK_MODE_EVENT, { detail: m }));
+
+/**
+ * Meldung am Ort (Regel „#perfekte Fokussierung“): „Tab zeigt …“ bzw. „Tab ist wieder leer“ geht mit in die neue
+ * Anzeige des Tabs und steht dort in der Kopfzeile bzw. unter der Leiste – nicht unten am Bildschirmrand.
+ */
+let carried: { tab: string; text: string } | null = null;
+export const carryPortalMsg = (tab: string, text: string) => void (carried = { tab, text });
+function useCarried(tab: string): string {
+  const [msg, setMsg] = useState(() => (carried?.tab === tab ? carried.text : ''));
+  useEffect(() => {
+    if (carried?.tab === tab) carried = null;
+    if (!msg) return;
+    const t = noticeLater(() => setMsg(''), 2);
+    return () => window.clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return msg;
+}
+
+function Wheel({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <span className="layouts__label pj__wheel ppick__wheel">
+      <span aria-hidden="true">{label}</span>
+      {children}
+    </span>
+  );
+}
+
+export function PortalPick(p: {
+  ws: Workspace;
+  dispatch: Dispatch<Action>;
+  panelId: string;
+  panelName: string;
+  tabId: string;
+  linkOver: boolean;
+  meta?: string;
+  closeLocked?: boolean;
+  onAddress: () => void;
+  onLibrary: () => void;
+  onStack: () => void;
+  onClose: () => void;
+  say: (t: string) => void;
+}) {
+  const { ws } = p;
+  const saved = useRef(load()).current;
+  const sheets = No.viewsOf(ws);
+  const projects = projectsOf(ws);
+  const [kind, setKindState] = useState<Kind>(saved.kind && KINDS.includes(saved.kind) ? saved.kind : 'page');
+  const [sheet, setSheet] = useState(saved.sheet && sheets.some((v) => v.id === saved.sheet) ? saved.sheet : (sheets[0]?.id ?? ''));
+  const [project, setProject] = useState(saved.project && projects.some((x) => x.id === saved.project) ? saved.project : (projects[0]?.id ?? ''));
+  const [view, setView] = useState<ProjectView>(VIEWS.includes(saved.view as ProjectView) ? (saved.view as ProjectView) : 'brief');
+  const remember = (patch: Saved) => save({ kind, sheet, project, view, ...patch });
+  const setKind = (k: Kind) => (setKindState(k), remember({ kind: k }));
+  const sheetNow = sheets.find((v) => v.id === sheet) ?? sheets[0];
+  const projectNow = projects.find((x) => x.id === project) ?? projects[0];
+  const go = () => {
+    if (kind === 'notes' && sheetNow) {
+      carryPortalMsg(p.tabId, T.shown(sheetNow.name));
+      p.dispatch({ type: 'tabShow', id: p.panelId, tab: p.tabId, view: sheetNow.id });
+    } else if (kind === 'project' && projectNow) {
+      carryPortalMsg(p.tabId, T.shown(`${projectNow.name} · ${PSP_TEXT.views[view]}`));
+      p.dispatch({ type: 'tabShow', id: p.panelId, tab: p.tabId, project: projectNow.id, projectView: view });
+    } else return;
+    // Fokus in die neue Anzeige (Kopfzeile des Tabs)
+    window.setTimeout(() => document.querySelector<HTMLElement>(`main section[data-panel-id="${p.panelId}"] .pportal__back`)?.focus({ preventScroll: true }), 60);
+  };
+  const enter = (e: KeyboardEvent) => {
+    // Enter auf einem Rad zeigt sofort (wie „Zeigen“)
+    if (e.key === 'Enter' && (e.target as HTMLElement).closest('.ppick__wheel') && kind !== 'page') {
+      e.preventDefault();
+      go();
+    }
+  };
+  const msg = useCarried(p.tabId);
+  const what = kind === 'notes' ? sheetNow?.name : kind === 'project' && projectNow ? `${projectNow.name} · ${PSP_TEXT.views[view]}` : '';
+
+  return (
+    <div className="ppick">
+      {/* P1 Zusatz Enrico: das ES-Zeichen steht frei – Leiste, Texte und Knöpfe immer darunter */}
+      <span className="esmark esmark--flow" aria-hidden="true" />
+      <p className="win__placeholder ppick__name">{p.panelName}</p>
+      <div className="ppick__bar" role="group" aria-label={T.group} onKeyDown={enter}>
+        <Wheel label={T.show}>
+          <ModeWheel label={T.showHint} value={kind} onChange={(k) => setKind(k as Kind)} options={KINDS.map((k) => ({ id: k, name: T.kinds[k], hint: T.kindHint[k] }))} />
+        </Wheel>
+        {kind === 'notes' && sheets.length > 0 && (
+          <Wheel label={T.sheet}>
+            <ModeWheel
+              label={T.sheetHint}
+              value={sheetNow?.id ?? ''}
+              onChange={(id) => (setSheet(id), remember({ sheet: id }))}
+              options={sheets.map((v) => ({ id: v.id, name: v.name, hint: `${No.VIEW_BASE[v.kind]} · ${No.countIn(ws, v)}` }))}
+            />
+          </Wheel>
+        )}
+        {kind === 'project' && projects.length > 0 && (
+          <>
+            <Wheel label={T.project}>
+              <ModeWheel label={T.projectHint} value={projectNow?.id ?? ''} onChange={(id) => (setProject(id), remember({ project: id }))} options={projects.map((x) => ({ id: x.id, name: x.name, hint: x.name }))} />
+            </Wheel>
+            <Wheel label={T.view}>
+              <ModeWheel label={PSP_TEXT.viewLabel} value={view} onChange={(v) => (setView(v as ProjectView), remember({ view: v }))} options={VIEWS.map((v) => ({ id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
+            </Wheel>
+          </>
+        )}
+        {kind !== 'page' && what && (
+          <button type="button" className="newin__btn ppick__go" onClick={go} title={T.goHint(what)}>
+            <Icon name="check" size={16} />
+            {T.go}
+          </button>
+        )}
+      </div>
+      {msg && (
+        <p className="ppick__msg" role="status">
+          {msg}
+        </p>
+      )}
+
+      {kind === 'page' && (
+        <>
+          <p className="win__hint">{p.linkOver ? T.drop : T.pageHint}</p>
+          {/* P6: Portal-Funktionen als Knöpfe */}
+          <span className="newin__row ppick__acts">
+            <button type="button" className="newin__btn" onClick={p.onAddress} title={T.addressHint}>
+              <Icon name="search" size={16} />
+              {T.address}
+            </button>
+            <button type="button" className="newin__btn" onClick={p.onLibrary} title={T.libraryHint}>
+              <Icon name="library" size={16} />
+              {T.library}
+            </button>
+            <button type="button" className="newin__btn" onClick={p.onStack} title={T.stackHint(p.panelName)}>
+              <Icon name="stackOn" size={16} />
+              {T.stack}
+            </button>
+            <button type="button" className={p.closeLocked ? 'newin__btn is-off' : 'newin__btn'} aria-disabled={p.closeLocked || undefined} onClick={p.onClose} title={T.closeHint}>
+              <Icon name="close" size={16} />
+              {T.close}
+            </button>
+          </span>
+        </>
+      )}
+      {kind === 'notes' && (
+        <>
+          {!sheets.length && <p className="win__hint">{T.noSheets}</p>}
+          {/* P7: Neues entsteht im Pad */}
+          <MoreLine store="portalNew" className="win__hint ppick__more">{T.newInPadMore}</MoreLine>
+          <button type="button" className="newin__btn" onClick={() => toMode('notes')} title={T.toNotesHint}>
+            <Icon name="note" size={16} />
+            {T.toNotes}
+          </button>
+        </>
+      )}
+      {kind === 'project' && (
+        <>
+          {!projects.length && <p className="win__hint">{T.noProjects}</p>}
+          <MoreLine store="portalNewProject" className="win__hint ppick__more">{T.newProjectMore}</MoreLine>
+          <button type="button" className="newin__btn" onClick={() => toMode('projects')} title={T.toProjectsHint}>
+            <Icon name="project" size={16} />
+            {T.toProjects}
+          </button>
+        </>
+      )}
+      {p.meta && <p className="win__meta">{p.meta}</p>}
+    </div>
+  );
+}
+
+/** Kopfzeile über Sheet bzw. Projekt im Tab: Name, ggf. Rad „Ansicht“, „Andere Auswahl“. */
+function Head(p: { tab: string; icon: IconName; name: string; onBack: () => void; children?: React.ReactNode }) {
+  const msg = useCarried(p.tab);
+  return (
+    <div className="pportal__head">
+      <Icon name={p.icon} size={16} />
+      <span className="pportal__name">{p.name}</span>
+      {msg && (
+        <span className="pportal__msg" role="status">
+          {msg}
+        </span>
+      )}
+      {p.children}
+      <button type="button" className="newin__btn pportal__back" onClick={p.onBack} title={T.otherHint}>
+        <Icon name="back" size={16} />
+        {T.other}
+      </button>
+    </div>
+  );
+}
+
+export function PortalSheet(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId: string; viewId: string; onBack: () => void; say: (t: string) => void }) {
+  const { ws, dispatch } = p;
+  const v = No.viewById(ws, p.viewId);
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  if (!v)
+    return (
+      <div className="note note--view">
+        <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missingView}</p>
+        <button type="button" className="newin__btn pportal__back" onClick={p.onBack} title={T.otherHint}>
+          <Icon name="back" size={16} />
+          {T.other}
+        </button>
+      </div>
+    );
+  const pad = (ws.pads ?? []).find((x) => x.sheets.includes(v.id));
+  const desk = pad?.desk ?? '';
+  return (
+    <div className="pad pad--portal is-top">
+      <Head tab={p.tabId} icon={KIND_ICON[v.kind]} name={v.name} onBack={p.onBack} />
+      <div className="pad__body">
+        {v.kind === 'block' ? (
+          <NoteBlock ws={ws} dispatch={dispatch} padId={pad?.id ?? ''} sheetId={v.id} picked={picked} onPick={(n) => setPicked(n ?? undefined)} say={p.say} />
+        ) : v.kind === 'todo' ? (
+          <TodoSheet key={v.id} ws={ws} dispatch={dispatch} desk={desk} sheetId={v.id} say={p.say} />
+        ) : v.kind === 'kanban' ? (
+          <KanbanSheet key={v.id} ws={ws} dispatch={dispatch} desk={desk} sheetId={v.id} say={p.say} />
+        ) : (
+          <MatrixSheet key={v.id} ws={ws} dispatch={dispatch} desk={desk} sheetId={v.id} say={p.say} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function PortalProject(p: { ws: Workspace; dispatch: Dispatch<Action>; panelId: string; tab: Tab; onBack: () => void; say: (t: string) => void }) {
+  const { ws, dispatch, tab } = p;
+  const pj = projectById(ws, tab.project ?? '');
+  const view: ProjectView = VIEWS.includes(tab.projectView as ProjectView) ? (tab.projectView as ProjectView) : 'brief';
+  const setView = (v: ProjectView) => dispatch({ type: 'tabProjectView', id: p.panelId, tab: tab.id, view: v });
+  // anderes Projekt (z. B. Unterprojekt im PSP/Gantt) im selben Tab zeigen
+  const pick = (id: string) => dispatch({ type: 'tabShow', id: p.panelId, tab: tab.id, project: id, projectView: view });
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    top.current?.scrollTo?.({ top: 0 });
+  }, [view, pj?.id]);
+  if (!pj)
+    return (
+      <div className="note note--view">
+        <p className="win__placeholder win__placeholder--small">{T.missingProject}</p>
+        <button type="button" className="newin__btn pportal__back" onClick={p.onBack} title={T.otherHint}>
+          <Icon name="back" size={16} />
+          {T.other}
+        </button>
+      </div>
+    );
+  return (
+    <div className="projlayer pportal" ref={top}>
+      <div className="pj pportal__pj">
+        <Head tab={tab.id} icon="project" name={pj.name} onBack={p.onBack}>
+          <Wheel label={T.view}>
+            <ModeWheel label={PSP_TEXT.viewLabel} value={view} onChange={(v) => setView(v as ProjectView)} options={VIEWS.map((v) => ({ id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
+          </Wheel>
+        </Head>
+        <ProjectViewBody ws={ws} p={pj} view={view} dispatch={dispatch} say={p.say} onView={setView} onPickProject={pick} />
+      </div>
+    </div>
+  );
+}

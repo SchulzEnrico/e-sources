@@ -23,6 +23,7 @@ import type {
   NoteView,
   NoteViewKind,
   PanelMeta,
+  Tab,
   Workspace,
 } from './types';
 import { TAB_MAX, newId } from './workspace';
@@ -1180,7 +1181,7 @@ export function openNoteIn(ws: Workspace, panelId: string, ref: NoteRef): OpenNo
   if (!p) return { result: 'missing', ws };
   const cur = p.tabs.find((t) => t.id === p.activeTab);
   const set = (t: PanelMeta['tabs'][number]) => ({ ...t, ...(ref.note ? { note: ref.note } : { view: ref.view }) });
-  if (cur && !cur.url && !cur.note && !cur.view) {
+  if (cur && !cur.url && !cur.note && !cur.view && !cur.project) {
     const next = { ...ws, panels: ws.panels.map((x) => (x.id === panelId ? { ...x, tabs: x.tabs.map((t) => (t.id === cur.id ? set(t) : t)) } : x)) };
     return { result: 'opened', ws: next, panel: panelId, tab: cur.id };
   }
@@ -1208,12 +1209,36 @@ export function dropIfEmpty(ws: Workspace, noteId: string | undefined, exceptTab
  */
 export function leaveTab(ws: Workspace, panelId: string, tabId: string): Workspace {
   const t = ws.panels.find((p) => p.id === panelId)?.tabs.find((x) => x.id === tabId);
-  if (!t || t.url || (!t.note && !t.view)) return ws;
+  if (!t || t.url || (!t.note && !t.view && !t.project)) return ws;
   const cleared = { ...ws, panels: ws.panels.map((p) => (p.id !== panelId ? p : { ...p, tabs: p.tabs.map((x) => (x.id === tabId ? { id: x.id } : x)) })) };
+  if (t.project) return cleared;
   if (t.note) return dropIfEmpty(cleared, t.note);
   const v = viewById(cleared, t.view!);
   const elsewhere = cleared.panels.some((p) => p.tabs.some((x) => !x.url && x.view === t.view));
-  return v && !elsewhere && countIn(cleared, v) === 0 ? (deleteView(cleared, v.id)?.ws ?? cleared) : cleared;
+  // V160 (P8): ein Sheet aus einem Pad zeigt das Portal nur – es bleibt immer erhalten
+  const inPad = (cleared.pads ?? []).some((p) => p.sheets.includes(v?.id ?? ''));
+  return v && !elsewhere && !inPad && countIn(cleared, v) === 0 ? (deleteView(cleared, v.id)?.ws ?? cleared) : cleared;
+}
+
+/**
+ * V160 (Entscheidung V159 „Portale“, Option B, P2–P5): ein leerer Tab zeigt ein vorhandenes Sheet bzw. Board oder ein
+ * Projekt mit Ansicht – nur Verweis, nichts wird angelegt. Unbekannte Ziele und Tabs mit Seite bleiben unverändert.
+ */
+export function showInTab(ws: Workspace, panelId: string, tabId: string, what: { view: string } | { project: string; projectView?: string }): Workspace {
+  const t = ws.panels.find((p) => p.id === panelId)?.tabs.find((x) => x.id === tabId);
+  if (!t || t.url) return ws;
+  if ('view' in what && !viewById(ws, what.view)) return ws;
+  if ('project' in what && !(ws.projects ?? []).some((p) => p.id === what.project)) return ws;
+  const base = t.note || t.view || t.project ? leaveTab(ws, panelId, tabId) : ws;
+  const next: Tab = 'view' in what ? { id: tabId, view: what.view } : { id: tabId, project: what.project, ...(what.projectView ? { projectView: what.projectView } : {}) };
+  return { ...base, panels: base.panels.map((p) => (p.id !== panelId ? p : { ...p, tabs: p.tabs.map((x) => (x.id === tabId ? next : x)) })) };
+}
+
+/** V160: Ansicht des Projekts in einem Projekt-Tab wechseln (gemerkt je Tab). */
+export function tabProjectView(ws: Workspace, panelId: string, tabId: string, projectView: string): Workspace {
+  const t = ws.panels.find((p) => p.id === panelId)?.tabs.find((x) => x.id === tabId);
+  if (!t || t.url || !t.project || t.projectView === projectView) return ws;
+  return { ...ws, panels: ws.panels.map((p) => (p.id !== panelId ? p : { ...p, tabs: p.tabs.map((x) => (x.id === tabId ? { ...x, projectView } : x)) })) };
 }
 
 

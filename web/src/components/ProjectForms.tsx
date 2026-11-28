@@ -593,7 +593,14 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             onOpen={(key) => window.setTimeout(() => { const el = figRef.current?.querySelector(`[data-edit="${CSS.escape(key)}"]`); if (el) openFig(el); }, 30)}
             onClose={(back) => (setFigEdit(null), back && focusBox(figEdit.key))} />
         )}
-        {svg && <figcaption className="help__text">{T.figCaption[form.figure ?? 'goalTree']}{editable ? ` ${movable ? T.figEditHint : quadDrag ? T.figEisenHint : T.figEditHint2}` : target && openView ? ` ${T.figOpenHint(T.figView[target])}` : ''}</figcaption>}
+        {/* V160 (offen aus V159): Grafik-Unterschrift in einer Zeile mit „mehr“ wie die übrigen Erklärtexte */}
+        {svg && (
+          <figcaption className="pjf__figcap">
+            <MoreLine store="formFigCaption" className="help__text">
+              {T.figCaption[form.figure ?? 'goalTree']}{editable ? ` ${movable ? T.figEditHint : quadDrag ? T.figEisenHint : T.figEditHint2}` : target && openView ? ` ${T.figOpenHint(T.figView[target])}` : ''}
+            </MoreLine>
+          </figcaption>
+        )}
       </figure>
     );
   };

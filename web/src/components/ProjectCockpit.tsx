@@ -55,12 +55,12 @@ const dmy = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice
 const euro = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits: 2 })} €`;
 
 /** V100 (J2): Ansicht rechts neben der Projektliste – je Gerät gemerkt; weitere (Gantt …) folgen. */
-type ProjectView = 'toc' | 'brief' | 'forms' | 'psp' | 'gantt' | 'net' | 'kanban' | 'res' | 'risks' | 'changes' | 'decide' | 'feedback' | 'layout';
+export type ProjectView = 'toc' | 'brief' | 'forms' | 'psp' | 'gantt' | 'net' | 'kanban' | 'res' | 'risks' | 'changes' | 'decide' | 'feedback' | 'layout';
 // V120 (F-230 Schritt 5, F-231): Kanban nach dem Netzplan – Ausführung nach der Planung
 // V107 (F-225 P8, R1/R3): Risiken und Änderungen nach dem Gantt – Steuerung nach dem Plan
 // V109 (F-226, G2): „Formulare“ direkt nach dem Steckbrief – Kapitel nach GPM-Leitfaden
 // V115 (Schritt 10): Netzplan nach dem Gantt
-const VIEWS: ProjectView[] = ['toc', 'brief', 'forms', 'psp', 'gantt', 'net', 'kanban', 'res', 'risks', 'changes', 'decide', 'feedback', 'layout'];
+export const VIEWS: ProjectView[] = ['toc', 'brief', 'forms', 'psp', 'gantt', 'net', 'kanban', 'res', 'risks', 'changes', 'decide', 'feedback', 'layout'];
 const VIEW_KEY = 'esource.projectView.v1';
 function loadView(): ProjectView {
   try {
@@ -863,4 +863,46 @@ function LiveLockNote({ ws, chat, onCopy }: { ws: Workspace; chat: string; onCop
       <span className="pj__blocked" role="status">{bump ? T.liveBlocked : ''}</span>
     </p>
   );
+}
+
+/**
+ * V160 (Entscheidung V159 „Portale“, Option B, P4/P5): Ansicht eines Projekts im Portal – dieselben Bauteile wie im
+ * Projekt-Modus (Bearbeiten möglich, es sind dieselben Daten). Der Steckbrief zeigt das Blatt; Umbenennen, Löschen und
+ * Anlegen bleiben im Projekt-Modus.
+ */
+export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProject }: { ws: Workspace; p: Project; view: ProjectView; dispatch: (a: Action) => void; say: (t: string) => void; onView: (v: ProjectView) => void; onPickProject: (id: string) => void }) {
+  const [jump, setJump] = useState<{ form?: string; row?: string; at: number } | undefined>(undefined);
+  const openToc = (x: ContentsEntry) => {
+    if (x.kind === 'form') {
+      setJump({ form: x.id, at: Date.now() });
+      onView('forms');
+    } else if (x.view) onView(x.view as ProjectView);
+  };
+  switch (view) {
+    case 'toc':
+      return <ProjectContents key={p.id} ws={ws} p={p} onOpen={openToc} />;
+    case 'risks':
+    case 'changes':
+      return <ProjectSteer key={`${p.id}-${view}`} ws={ws} p={p} kind={view === 'risks' ? 'risk' : 'change'} dispatch={dispatch} say={say} />;
+    case 'layout':
+      return <ProjectLayout key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} />;
+    case 'forms':
+      return <ProjectForms key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} openView={(v) => onView(v as ProjectView)} jump={jump} onToc={openToc} />;
+    case 'feedback':
+      return <ProjectFeedback key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} onToc={openToc} />;
+    case 'decide':
+      return <ProjectDecisions key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} onToc={openToc} />;
+    case 'net':
+      return <ProjectNetwork key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} />;
+    case 'kanban':
+      return <ProjectKanban key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} desk="" />;
+    case 'res':
+      return <ProjectResources key={p.id} ws={ws} p={p} />;
+    case 'gantt':
+      return <ProjectGantt key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} onPickProject={onPickProject} />;
+    case 'psp':
+      return <ProjectPsp key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} onPickProject={onPickProject} />;
+    default:
+      return <ProjectSheet key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} />;
+  }
 }

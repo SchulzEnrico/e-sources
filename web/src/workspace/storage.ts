@@ -67,6 +67,11 @@ function parseTab(v: unknown): Tab | null {
   // F-206: Verweis auf Notiz bzw. Ansicht – nur ohne Adresse (ein Tab zeigt genau eines)
   if (!tab.url && typeof v.note === 'string' && v.note) tab.note = v.note;
   else if (!tab.url && typeof v.view === 'string' && v.view) tab.view = v.view;
+  // V160: Projekt im Tab (mit Ansicht)
+  else if (!tab.url && typeof v.project === 'string' && v.project) {
+    tab.project = v.project;
+    if (typeof v.projectView === 'string' && v.projectView) tab.projectView = v.projectView;
+  }
   return tab;
 }
 

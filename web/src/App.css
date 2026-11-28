@@ -11000,6 +11000,28 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .pad.pad--portal { --pad-opacity: 1; background: none; }
 .projlayer.pportal { background: none; }
 .pnote, .pnote__body { background: none; }
+/* V167 (Enrico: Eingabefelder im Portal „Ja, auch grau“): offene Notiz im Portal ohne Akzent-Ton (im Pad bleibt
+   V131) – Notizkarte, Schreibfeld, Speicher-Leiste und die Felder „Wann?/Wo?“ im neutralen Grau; Datumsfelder und
+   Auswahl sind eingesenkt und zeigen die graue Karte. Knöpfe bleiben wie im Pad. Gilt ebenso für einen alten Notiz-Tab. */
+:is(.pad.pad--portal .nblock__main, .pnote__body) > .note:not(.note--view) {
+  background: linear-gradient(145deg, rgba(var(--tint), 0.06), rgba(var(--tint), 0.03));
+  border: 1px solid rgba(var(--tint), 0.1);
+}
+:is(.pad.pad--portal .nblock__main, .pnote__body) > .note .note__actions {
+  background: linear-gradient(145deg, rgba(var(--tint), 0.07), rgba(var(--tint), 0.04)), linear-gradient(145deg, var(--neu-top), var(--neu-bottom));
+}
+:is(.pad.pad--portal .nblock__main, .pnote__body) > .note :is(.nedit, textarea) {
+  background: linear-gradient(145deg, rgba(var(--hi), 0.09), rgba(var(--hi), 0.05)), linear-gradient(145deg, var(--well-a), var(--well-b));
+}
+:is(.pad.pad--portal .nblock__main, .pnote__body) > .note .remind__chip {
+  background: linear-gradient(145deg, rgba(var(--hi), 0.14), rgba(var(--lo), 0.2));
+}
+:is(.pad.pad--portal, .pnote__body) :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+  background-color: rgba(var(--tint), 0.04);
+}
+@media (forced-colors: active) {
+  :is(.pad.pad--portal .nblock__main, .pnote__body) > .note :is(.nedit, textarea) { background: Canvas; }
+}
 
 /* V162 (offener Punkt V159: Gantt in schmalen Fenstern): Trenner an der Spalte „Name“ – wie MS Project Spaltenbreite
    ziehen; mit gesetzter Breite wird der Name gekürzt (ganzer Name im Tooltip) */

@@ -10,6 +10,7 @@ import { type Dispatch, type KeyboardEvent, useEffect, useRef, useState } from '
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteViewKind, Tab, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
+import * as Pd from '../workspace/pads';
 import { projectsOf, projectById } from '../workspace/projects';
 import { pickName } from '../workspace/workspace';
 import { PORTAL_SHOW_TEXT as T, PSP_TEXT, NOTE_TEXT } from '../workspace/terms';
@@ -69,9 +70,9 @@ function useCarried(tab: string): string {
   return msg;
 }
 
-function Wheel({ label, children }: { label: string; children: React.ReactNode }) {
+function Wheel({ label, w, children }: { label: string; w?: string; children: React.ReactNode }) {
   return (
-    <span className="layouts__label pj__wheel ppick__wheel">
+    <span className="layouts__label pj__wheel ppick__wheel" data-w={w}>
       <span aria-hidden="true">{label}</span>
       {children}
     </span>
@@ -95,7 +96,8 @@ export function PortalPick(p: {
 }) {
   const { ws } = p;
   const saved = useRef(load()).current;
-  const sheets = No.viewsOf(ws);
+  const grouped = Pd.sheetsByPad(ws);
+  const sheets = grouped.map((g) => g.view);
   const projects = projectsOf(ws);
   const [kind, setKindState] = useState<Kind>(saved.kind && KINDS.includes(saved.kind) ? saved.kind : 'page');
   const [sheet, setSheet] = useState(saved.sheet && sheets.some((v) => v.id === saved.sheet) ? saved.sheet : (sheets[0]?.id ?? ''));
@@ -105,7 +107,12 @@ export function PortalPick(p: {
   const setKind = (k: Kind) => (setKindState(k), remember({ kind: k }));
   const sheetNow = sheets.find((v) => v.id === sheet) ?? sheets[0];
   const projectNow = projects.find((x) => x.id === project) ?? projects[0];
-  const go = () => {
+  const [sheetNow0, projectNow0, view0] = [sheetNow, projectNow, view];
+  const go = (over: { sheet?: string; project?: string; view?: string } = {}) => {
+    const sheetNow = (over.sheet && sheets.find((v) => v.id === over.sheet)) || sheetNow0;
+    const projectNow = (over.project && projects.find((x) => x.id === over.project)) || projectNow0;
+    const view = (over.view && VIEWS.includes(over.view as ProjectView) ? over.view : view0) as ProjectView;
+    if (Object.keys(over).length) remember({ sheet: sheetNow?.id, project: projectNow?.id, view });
     if (kind === 'notes' && sheetNow) {
       carryPortalMsg(p.tabId, T.shown(sheetNow.name));
       p.dispatch({ type: 'tabShow', id: p.panelId, tab: p.tabId, view: sheetNow.id });
@@ -117,11 +124,23 @@ export function PortalPick(p: {
     window.setTimeout(() => document.querySelector<HTMLElement>(`main section[data-panel-id="${p.panelId}"] .pportal__back`)?.focus({ preventScroll: true }), 60);
   };
   const enter = (e: KeyboardEvent) => {
-    // Enter auf einem Rad zeigt sofort (wie „Zeigen“)
-    if (e.key === 'Enter' && (e.target as HTMLElement).closest('.ppick__wheel') && kind !== 'page') {
+    // Enter auf einem Rad zeigt sofort (wie „Zeigen“). V167 (Fehler): das Rad meldet seine Wahl erst nach dem
+    // Ausrollen – Enter direkt nach dem Drehen zeigte noch die alte Wahl und drehte das Rad eine Raste weiter.
+    // Darum hier vor dem Rad (Capture) abfangen und die sichtbare Raste (`data-at`) jedes Rads nehmen.
+    if (e.key !== 'Enter' || e.altKey || e.ctrlKey || e.metaKey || !(e.target as HTMLElement).closest('.ppick__wheel')) return;
+    const bar = e.currentTarget as HTMLElement;
+    const at = (w: string) => bar.querySelector<HTMLElement>(`.ppick__wheel[data-w="${w}"] [role="slider"]`)?.dataset.at || undefined;
+    const k = at('kind') as Kind | undefined;
+    if (k && k !== kind) {
+      // Art gewechselt, aber noch nicht übernommen: erst umstellen, damit die passenden Räder erscheinen
       e.preventDefault();
-      go();
+      e.stopPropagation();
+      return setKind(k);
     }
+    if (kind === 'page') return;
+    e.preventDefault();
+    e.stopPropagation();
+    go(kind === 'notes' ? { sheet: at('sheet') } : { project: at('project'), view: at('view') });
   };
   const msg = useCarried(p.tabId);
   const what = kind === 'notes' ? sheetNow?.name : kind === 'project' && projectNow ? `${projectNow.name} · ${PSP_TEXT.views[view]}` : '';
@@ -131,32 +150,32 @@ export function PortalPick(p: {
       {/* P1 Zusatz Enrico: das ES-Zeichen steht frei – Leiste, Texte und Knöpfe immer darunter */}
       <span className="esmark esmark--flow" aria-hidden="true" />
       <p className="win__placeholder ppick__name">{pickName(p.panelName)}</p>
-      <div className="ppick__bar" role="group" aria-label={T.group} onKeyDown={enter}>
-        <Wheel label={T.show}>
+      <div className="ppick__bar" role="group" aria-label={T.group} onKeyDownCapture={enter}>
+        <Wheel label={T.show} w="kind">
           <ModeWheel label={T.showHint} value={kind} onChange={(k) => setKind(k as Kind)} options={KINDS.map((k) => ({ id: k, name: T.kinds[k], hint: T.kindHint[k] }))} />
         </Wheel>
         {kind === 'notes' && sheets.length > 0 && (
-          <Wheel label={T.sheet}>
+          <Wheel label={T.sheet} w="sheet">
             <ModeWheel
               label={T.sheetHint}
               value={sheetNow?.id ?? ''}
               onChange={(id) => (setSheet(id), remember({ sheet: id }))}
-              options={sheets.map((v) => ({ id: v.id, name: v.name, hint: `${No.VIEW_BASE[v.kind]} · ${No.countIn(ws, v)}` }))}
+              options={grouped.map(({ view: v, pad }) => ({ id: v.id, name: v.name, hint: `${pad ? T.inPad(pad) : T.noPad} · ${No.VIEW_BASE[v.kind]} · ${No.countIn(ws, v)}` }))}
             />
           </Wheel>
         )}
         {kind === 'project' && projects.length > 0 && (
           <>
-            <Wheel label={T.project}>
+            <Wheel label={T.project} w="project">
               <ModeWheel label={T.projectHint} value={projectNow?.id ?? ''} onChange={(id) => (setProject(id), remember({ project: id }))} options={projects.map((x) => ({ id: x.id, name: x.name, hint: x.name }))} />
             </Wheel>
-            <Wheel label={T.view}>
+            <Wheel label={T.view} w="view">
               <ModeWheel label={PSP_TEXT.viewLabel} value={view} onChange={(v) => (setView(v as ProjectView), remember({ view: v }))} options={VIEWS.map((v) => ({ id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
             </Wheel>
           </>
         )}
         {kind !== 'page' && what && (
-          <button type="button" className="newin__btn ppick__go" onClick={go} title={T.goHint(what)}>
+          <button type="button" className="newin__btn ppick__go" onClick={() => go()} title={T.goHint(what)}>
             <Icon name="check" size={16} />
             {T.go}
           </button>

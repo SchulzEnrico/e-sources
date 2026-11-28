@@ -76,3 +76,31 @@ describe('V161: Name im leeren Tab', () => {
     expect(W.pickName('Recherche')).toBe('Recherche');
   });
 });
+
+describe('V167 Rad „Sheet“ nach Pad gruppiert', () => {
+  it('Sheets in Pad-Reihenfolge, je Pad in Reiter-Reihenfolge, ohne Pad zuletzt', () => {
+    let ws: Workspace = W.defaultWorkspace();
+    const a = No.createView(ws, 'kanban', 'A'); ws = a.ws;
+    const b = No.createView(ws, 'todo', 'B'); ws = b.ws;
+    const c = No.createView(ws, 'kanban', 'C'); ws = c.ws;
+    const d = No.createView(ws, 'kanban', 'D'); ws = d.ws;
+    ws = Pd.createPad(ws, '', [c.id, a.id], { id: 'p1' }).ws;
+    ws = Pd.createPad(ws, '', [d.id], { id: 'p2' }).ws;
+    const g = Pd.sheetsByPad(ws).filter((x) => [a.id, b.id, c.id, d.id].includes(x.view.id));
+    expect(g.map((x) => x.view.name)).toEqual(['C', 'A', 'D', 'B']);
+    expect(g[0].pad).toBe(g[1].pad);
+    expect(g[3].pad).toBeUndefined();
+  });
+});
+
+describe('V167 Leeren löscht nichts', () => {
+  it('leeres Sheet ohne Pad (z. B. Eisenhower-Matrix eines Projekts) bleibt nach „Andere Auswahl“ erhalten', () => {
+    let ws: Workspace = Sp.addSampleProject(W.defaultWorkspace(), 5);
+    const loose = No.createView(ws, 'kanban', 'Lose'); ws = loose.ws;
+    const p = ws.panels[0];
+    ws = reducer(ws, { type: 'tabShow', id: p.id, tab: p.tabs[0].id, view: loose.id });
+    ws = reducer(ws, { type: 'tabLeave', id: p.id, tab: p.tabs[0].id });
+    expect(No.viewById(ws, loose.id)).toBeDefined();
+    expect(ws.panels[0].tabs[0]).toEqual({ id: p.tabs[0].id });
+  });
+});

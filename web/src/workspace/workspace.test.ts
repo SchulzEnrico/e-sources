@@ -4247,20 +4247,21 @@ describe('F-206 Schritt 3: Notizen finden und öffnen', () => {
 });
 
 describe('F-206: Zurück zur Auswahl', () => {
-  it('leere Ansicht wird verworfen, gefüllte bleibt; Tab ist danach leer', () => {
+  it('V167: Ansicht bleibt beim Leeren immer erhalten (leer oder gefüllt); Tab ist danach leer', () => {
     const w0 = W.defaultWorkspace();
     const pid = w0.panels[0].id;
     const tid = w0.panels[0].tabs[0].id;
     let ws = reducer(w0, { type: 'tabNote', id: pid, tab: tid, kind: 'kanban' });
+    const first = ws.panels[0].tabs[0].view!;
     ws = reducer(ws, { type: 'tabLeave', id: pid, tab: tid });
-    expect(ws.noteViews).toEqual([]);
+    expect(ws.noteViews!.map((v) => v.id)).toEqual([first]);
     expect(ws.panels[0].tabs[0]).toEqual({ id: tid });
     ws = reducer(ws, { type: 'tabNote', id: pid, tab: tid, kind: 'todo' });
     const vid = ws.panels[0].tabs[0].view!;
     const made = No.createNote(ws, { text: 'Karte' }, { id: 'k1' });
     ws = (No.placeNote(made.ws, 'k1', { view: vid }) as { ws: Workspace }).ws;
     ws = reducer(ws, { type: 'tabLeave', id: pid, tab: tid });
-    expect(ws.noteViews!.map((v) => v.id)).toEqual([vid]);
+    expect(ws.noteViews!.map((v) => v.id)).toEqual([first, vid]);
     expect(ws.panels[0].tabs[0].view).toBeUndefined();
   });
   it('Notiz: leere wird verworfen; Tab mit Adresse bleibt unverändert', () => {

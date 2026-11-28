@@ -162,6 +162,8 @@ export function ModeWheel(props: {
     touch();
     i = Math.max(0, Math.min(list.length - 1, i));
     aim.current = i;
+    // V167: Ziel sofort am Element – Enter direkt nach dem Drehen nimmt es (Portal), auch bevor neu gezeichnet wird
+    el.current?.setAttribute('data-at', opt(i)?.id ?? '');
     b.scrollTo({ top: i * ROW, behavior: calm() ? 'auto' : 'smooth' });
   };
   /** Ziel als Modus-Nummer → Raste im Band, möglichst kurzer Weg (ringsum über die Nachbarkopie). */
@@ -255,6 +257,8 @@ export function ModeWheel(props: {
       aria-valuemax={count}
       aria-valuenow={cur < 0 ? after + 1.5 : cur + 1}
       aria-valuetext={text}
+      /* V167: Ziel der Drehung bzw. sichtbare Raste – noch bevor onChange nach dem Ausrollen meldet (Enter im Portal) */
+      data-at={opt(aim.current ?? at)?.id ?? ''}
       aria-roledescription={WHEEL_TEXT.role}
       aria-disabled={props.disabled || undefined}
       title={title}

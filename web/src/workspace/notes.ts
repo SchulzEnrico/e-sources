@@ -1213,11 +1213,9 @@ export function leaveTab(ws: Workspace, panelId: string, tabId: string): Workspa
   const cleared = { ...ws, panels: ws.panels.map((p) => (p.id !== panelId ? p : { ...p, tabs: p.tabs.map((x) => (x.id === tabId ? { id: x.id } : x)) })) };
   if (t.project) return cleared;
   if (t.note) return dropIfEmpty(cleared, t.note);
-  const v = viewById(cleared, t.view!);
-  const elsewhere = cleared.panels.some((p) => p.tabs.some((x) => !x.url && x.view === t.view));
-  // V160 (P8): ein Sheet aus einem Pad zeigt das Portal nur – es bleibt immer erhalten
-  const inPad = (cleared.pads ?? []).some((p) => p.sheets.includes(v?.id ?? ''));
-  return v && !elsewhere && !inPad && countIn(cleared, v) === 0 ? (deleteView(cleared, v.id)?.ws ?? cleared) : cleared;
+  // V167 (Fehler, Entscheidung V159 „Portale zeigen nur“): Leeren löscht nie ein Sheet – auch kein leeres ohne Pad.
+  // Vorher fiel z. B. die (leere) Eisenhower-Matrix eines Projekts weg, wenn ein Tab sie gezeigt hatte.
+  return cleared;
 }
 
 /**

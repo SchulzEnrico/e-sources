@@ -520,6 +520,24 @@ export function restorePad(ws: Workspace, u: PadUndo): Workspace {
 /** Name eines Pads für Listen und Ansagen: Name des sichtbaren Sheets. */
 export const padTitle = (ws: Workspace, p: Pad): string => viewById(ws, p.active)?.name ?? viewById(ws, p.sheets[0] ?? '')?.name ?? 'Pad';
 
+/**
+ * V167 (Enrico: Rad „Sheet“ im Portal nach Pad gruppieren): alle Sheets in der Reihenfolge der Pads
+ * (je Pad in Reiter-Reihenfolge), Sheets ohne Pad zuletzt. `pad` = Name des Pads (`padTitle`), fehlt ohne Pad.
+ */
+export function sheetsByPad(ws: Workspace): { view: NoteView; pad?: string }[] {
+  const out: { view: NoteView; pad?: string }[] = [];
+  const seen = new Set<string>();
+  for (const p of padsOf(ws)) {
+    const title = padTitle(ws, p);
+    for (const id of p.sheets) {
+      const v = viewById(ws, id);
+      if (v && !seen.has(id)) (seen.add(id), out.push({ view: v, pad: title }));
+    }
+  }
+  for (const v of viewsOf(ws)) if (!seen.has(v.id)) out.push({ view: v });
+  return out;
+}
+
 /** N8: Rückgängig für „Sheet schließen“ – letztes Sheet: wie „Pad schließen“; sonst Reiter an seinen Platz zurück. */
 export type SheetUndo = { pad: PadUndo } | { padId: string; sheet: string; index: number; active: boolean; view?: { view: NoteView; index: number } };
 

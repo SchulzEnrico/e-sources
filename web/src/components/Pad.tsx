@@ -8,6 +8,7 @@ import { INBOX_TEXT, FEEDBACK_TEXT, KIT_TEXT } from '../workspace/terms';
 import * as In from '../workspace/inbox';
 import { type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useKeyboard } from './useKeyboard';
+import { FreeMark } from './FreeMark';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteViewKind, Pad as PadT, PadPlace, Workspace } from '../workspace/types';
 import { DRAG_NOTE } from './SourceChips';
@@ -1011,6 +1012,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
       <div
         className={`pad__body${sheet && sheet.kind !== 'block' && No.idsIn(sheet).length === 0 ? ' is-empty' : ''}`}
         role="tabpanel" id={`pad-${pad.id}-panel`} aria-labelledby={sheet ? `pad-${pad.id}-tab-${sheet.id}` : titleId}>
+        {/* V168: ES-Zeichen nur in der freien Fläche des leeren Sheets */}
+        {sheet && sheet.kind !== 'block' && No.idsIn(sheet).length === 0 && <FreeMark key={sheet.id} />}
         {!sheet ? (
           <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missingView}</p>
         ) : sheet.kind === 'block' ? (
@@ -1384,8 +1387,8 @@ export function NoteBlock(props: {
           </>
         ) : (
           <>
-            {/* V159: leere Notizfläche mit ES-Zeichen im Hintergrund */}
-            <span className="esmark" aria-hidden="true" />
+            {/* V159: leere Notizfläche mit ES-Zeichen – ab V168 nur in der freien Fläche (FreeMark) */}
+            <FreeMark />
             <p className="nblock__pick">{PAD_TEXT.pick}</p>
           </>
         )}

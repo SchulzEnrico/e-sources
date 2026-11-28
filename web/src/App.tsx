@@ -1,4 +1,5 @@
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
+import { FreeMark } from './components/FreeMark';
 import { refreshSample } from './workspace/sampleRefresh';
 import { liveLocked, liveStale } from './workspace/liveProject';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
@@ -553,7 +554,8 @@ function DeskApp(props: DeskProps) {
   }, []);
   const [flash, setFlash] = useState<string | null>(null);
   // V118 (#perfekte Fokussierung): Hinweis am Ort – unter dem Bedienteil, das ihn ausgelöst hat (sonst unten mittig)
-  const [flashAt, setFlashAt] = useState<{ text: string; top: number; left: number } | null>(null);
+  const [flashAt, setFlashAt] = useState<{ text: string; top: number; left: number; above: number } | null>(null);
+  const toastRef = useRef<HTMLDivElement>(null);
   /** F-24: Hinweis, an dem der Knopf „Wiederherstellen“ steht (gleich `flash`). */
   const [undoFor, setUndoFor] = useState<string | null>(null);
   /** F-162: Knopf im Hinweis (z. B. „Farbe wählen …“ nach dem Anlegen), gilt nur für diesen Hinweis. */
@@ -851,12 +853,21 @@ function DeskApp(props: DeskProps) {
       }
     }
     const r = at?.isConnected ? at.getBoundingClientRect() : null;
-    setFlashAt(r && r.width + r.height > 0 ? { text, top: Math.min(r.bottom + 6, innerHeight - 80), left: Math.max(8, Math.min(r.left, innerWidth - 420)) } : null);
+    setFlashAt(r && r.width + r.height > 0 ? { text, top: Math.min(r.bottom + 6, innerHeight - 80), left: Math.max(8, Math.min(r.left, innerWidth - 420)), above: r.top - 6 } : null);
     setUndoFor(undo ? text : null);
     const actions = action ? (Array.isArray(action) ? action : [action]) : [];
     setFlashAction(actions.length ? { text, actions } : null);
     flashRun(text, ms);
   }, [flashRun]);
+  // V168 (Bild Enrico 18:02): Ein langer Hinweis am Ort lief unten aus dem Fenster – nach dem Zeichnen messen;
+  // passt er unter dem Bedienelement nicht, steht er darüber, sonst so tief wie möglich ganz im Fenster
+  useLayoutEffect(() => {
+    const el = toastRef.current;
+    if (!el || !flashAt || flashAt.text !== flash) return;
+    const h = el.offsetHeight;
+    const top = flashAt.top + h <= innerHeight - 8 ? flashAt.top : flashAt.above - h >= 8 ? flashAt.above - h : Math.max(8, innerHeight - 8 - h);
+    el.style.top = `${top}px`;
+  }, [flash, flashAt]);
   // V163 (F-214): Meldung am Pad – unter dessen aktivem Reiter; erst nach dem Zeichnen vorhanden (neues Pad)
   const notifyAtPad = useCallback((padId: string, text: string, focusSel?: string) => {
     window.setTimeout(() => {
@@ -3855,6 +3866,7 @@ function DeskApp(props: DeskProps) {
   if (mine.length === 0) {
     content = (
       <div className="empty">
+        <FreeMark />
         <p>{win ? DESK_GONE_TEXT.empty : 'Keine Portale geöffnet.'}</p>
         {win && (
           <button type="button" title={DESK_GONE_TEXT.toMainTitle} onClick={() => props.onSwitch('', DESK_GONE_TEXT.here)}>
@@ -4848,6 +4860,11 @@ function DeskApp(props: DeskProps) {
             />
           )}
           <FocusMeter focus={focus} open={overview} onToggle={toggleOverview} btnRef={meterRef} />
+          {/* V168 (Enrico 18:06: global statt im Portal, Name „Auf anderes Gerät …“): ganzen Stand als Datei weitergeben;
+              rechte Spalte, damit es nie unter „weitere“ verschwindet */}
+          <button type="button" className="tb-design tb-todevice" onClick={() => void sendWorkspace()} title={TRANSFER_TEXT.barTitle} aria-label={TRANSFER_TEXT.send}>
+            <Icon name="toDevice" size={16} />
+          </button>
           <button type="button" className="tb-design" onClick={() => setDesign(true)} aria-haspopup="dialog" aria-label="Design anpassen" title="Design anpassen – Darstellung und Akzentfarbe">
             <Icon name="design" size={18} />
           </button>
@@ -5208,6 +5225,7 @@ function DeskApp(props: DeskProps) {
       </span>
       {flash && !swapFrom && (
         <div
+          ref={toastRef}
           className={`toast${flashAt?.text === flash ? ' toast--at' : ''}`}
           style={flashAt?.text === flash ? { top: flashAt.top, left: flashAt.left } : undefined}
           role="status"

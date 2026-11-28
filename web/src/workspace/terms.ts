@@ -989,7 +989,7 @@ export const COCKPIT_TEXT = {
 
 /** F-169 Stufe 1: Desks an ein anderes Gerät senden (Teilen-Menü des Systems), als Datei speichern, aus Datei laden. */
 export const TRANSFER_TEXT = {
-  send: 'An anderes Gerät senden …',
+  send: 'Auf anderes Gerät …',
   sendTitle:
     'Öffnet das Teilen-Menü deines Geräts (z. B. AirDrop, Nachrichten, Mail) mit allen Desks als Datei. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Desks aus Datei laden …“.',
   save: 'Desks als Datei speichern',
@@ -997,6 +997,8 @@ export const TRANSFER_TEXT = {
   load: 'Desks aus Datei laden …',
   loadTitle: 'Lädt eine gesendete oder gespeicherte Datei und ersetzt damit den Stand auf diesem Gerät.',
   shareTitle: 'E-Sources: alle Desks',
+  /** V168: Zeichen rechts in der Kopfleiste (Wunsch Enrico: global statt im Portal, Name „Auf anderes Gerät …“) */
+  barTitle: 'Auf anderes Gerät … – bringt deinen ganzen Stand (Desks, Portale, Notizen, Projekte, Library) als Datei auf ein anderes Gerät. Safari öffnet das Teilen-Menü (z. B. AirDrop), andere Browser speichern die Datei im Download-Ordner. Auf dem anderen Gerät: Zahnrad › „Desks aus Datei laden …“.',
   sent: 'Gesendet. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Desks aus Datei laden …“ und die Datei wählen.',
   saved: (name: string) => `Alle Desks als ${name} gespeichert. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Desks aus Datei laden …“.`,
   noShare: (name: string) =>
@@ -1052,7 +1054,7 @@ export const SLOT_FILE_TEXT = {
 /** F-169 Stufe 2: Abgleich zwischen Geräten über ein geheimes GitHub Gist. */
 export const SYNC_TEXT = {
   menu: 'Abgleich zwischen Geräten …',
-  menuTitle: 'Hält alle deine Geräte automatisch auf demselben Stand – über dein kostenloses GitHub-Konto. Ohne GitHub: „An anderes Gerät senden …“.',
+  menuTitle: 'Hält alle deine Geräte automatisch auf demselben Stand – über dein kostenloses GitHub-Konto. Ohne GitHub: „Auf anderes Gerät …“.',
   title: 'Abgleich zwischen Geräten',
   intro:
     'Damit Mac, iPhone, iPad und andere Geräte denselben Stand haben, legt E-Sources ihn in deinem kostenlosen GitHub-Konto ab – in einem geheimen Gist (eine kleine private Ablage für Dateien). Jedes Gerät holt sich dort den neuesten Stand und schickt seine Änderungen hin.',
@@ -1070,8 +1072,8 @@ export const SYNC_TEXT = {
   empty: 'Bitte zuerst den Schlüssel einfügen.',
   privacy:
     'Der Schlüssel bleibt nur auf diesem Gerät (nicht in Dateien, nicht im Abgleich). Geheim heißt nicht verschlüsselt: Wer den Link zum Gist kennt, kann es lesen. Auf jedem Gerät einmal einrichten – mit demselben GitHub-Konto.',
-  noGithub: 'Ohne GitHub geht es von Hand: „An anderes Gerät senden …“ schickt alles als Datei, auf dem anderen Gerät lädst du sie mit „Desks aus Datei laden …“.',
-  sendInstead: 'An anderes Gerät senden …',
+  noGithub: 'Ohne GitHub geht es von Hand: „Auf anderes Gerät …“ schickt alles als Datei, auf dem anderen Gerät lädst du sie mit „Desks aus Datei laden …“.',
+  sendInstead: 'Auf anderes Gerät …',
   connected: (login: string) => `Verbunden mit GitHub${login ? ` als ${login}` : ''}.`,
   how: 'E-Sources holt den Stand beim Start und beim Zurückkehren in die App und sendet Änderungen nach 30 Sekunden Ruhe. Haben zwei Geräte zugleich geändert, gilt der neuere Stand; „Rückgängig“ im Hinweis holt den Stand dieses Geräts zurück, und auf GitHub bleiben alle Fassungen im Verlauf des Gists.',
   never: 'Noch nicht abgeglichen.',
@@ -1104,7 +1106,7 @@ export const SYNC_TEXT = {
     token: 'Der Schlüssel (Token) erlaubt E-Sources, dein Gist zu lesen und zu schreiben – sonst nichts. Der Link öffnet die fertig ausgefüllte Seite. Dort die Laufzeit wählen (am bequemsten „No expiration“), unten auf „Generate token“ klicken und den Schlüssel kopieren. GitHub zeigt ihn nur einmal.',
     paste: 'Schlüssel hier einfügen und auf „Verbinden“ klicken. E-Sources prüft ihn und legt beim ersten Gerät das Gist an; jedes weitere Gerät findet es von selbst und übernimmt den Stand.',
     privacy: 'Der Schlüssel bleibt nur auf diesem Gerät. Das Gist ist geheim, aber nicht verschlüsselt – wer den Link kennt, kann es lesen. Gib den Link darum nicht weiter.',
-    manual: 'Kein GitHub? Dann gleichst du von Hand ab: „An anderes Gerät senden …“ schickt alles als Datei (z. B. per AirDrop), auf dem anderen Gerät lädst du sie mit Zahnrad › „Desks aus Datei laden …“.',
+    manual: 'Kein GitHub? Dann gleichst du von Hand ab: „Auf anderes Gerät …“ schickt alles als Datei (z. B. per AirDrop), auf dem anderen Gerät lädst du sie mit Zahnrad › „Desks aus Datei laden …“.',
     state: 'Hier steht, wann zuletzt abgeglichen wurde oder was gestört ist. Meist musst du nichts tun: E-Sources holt den Stand beim Start und beim Zurückkehren und sendet Änderungen nach 30 Sekunden Ruhe.',
     buttons: '„Jetzt abgleichen“ tut es sofort. „Gist auf GitHub ansehen“ zeigt die Ablage mit dem Verlauf aller Fassungen. „Trennen“ löscht den Schlüssel auf diesem Gerät; der Stand auf GitHub bleibt.',
     devices: 'Richte jedes Gerät einmal ein – mit demselben GitHub-Konto. Achtung: Eine E-Sources-App auf dem Startbildschirm von iPhone oder iPad hat eigenen Speicher und braucht den Schlüssel noch einmal. Das Zeichen mit den zwei Pfeilen oben in der Kopfleiste zeigt den Abgleich: ruhig = alles gut, es dreht sich = gleicht ab, „!“ = gestört (ein Klick öffnet diesen Dialog).',

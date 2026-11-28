@@ -6,6 +6,7 @@
  * „Rückgängig“ am Ort. Tastatur (NF-03): Pfeile/Pos1/Ende wandern in der Liste, Enter springt in den Steckbrief.
  * Logik in workspace/projects.ts (V98).
  */
+import { FreeMark } from './FreeMark';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { ProjectContents } from './ProjectContents';
 import { ProjectLayout } from './ProjectLayout';
@@ -365,6 +366,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
 
       {!shown ? (
         <div className="pj__empty">
+          <FreeMark />
           <p className="lc__muted">{T.empty}</p>
           {shownSamples(import.meta.env.DEV).some((sm) => !hasSample(ws, sm.key)) && (
             <p className="pj__samples">

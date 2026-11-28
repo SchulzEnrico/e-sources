@@ -1,0 +1,73 @@
+/**
+ * V168 (Enrico 17:50: „Das Logo darf nicht durch Teile des Inhalts durchscheinen“): ES-Zeichen nur in der wirklich
+ * freien Fläche. Das Bauteil misst im Elternelement, wo der sichtbare Inhalt endet (z. B. Kanban-Spalten eines leeren
+ * Boards), und legt das Zeichen mittig in den Rest darunter. Ist dort kein Platz (z. B. Eisenhower-Quadranten füllen
+ * alles), erscheint es gar nicht. Ersetzt das feste Hintergrund-Zeichen aus V162 hinter leeren Sheets.
+ */
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
+
+const GAP = 16; // Abstand zum Inhalt und zum unteren Rand (Rollbalken)
+const MIN = 72; // kleiner als das wirkt das Zeichen wie ein Fleck – dann lieber keins
+const MAX = 220;
+
+/** Unterkante des sichtbaren Inhalts in `box` (ohne das Zeichen selbst und ohne Rahmen/Rollflächen, die fast alles füllen). */
+export function contentBottom(box: HTMLElement, skip: Element): number {
+  const r = box.getBoundingClientRect();
+  let bottom = r.top;
+  for (const d of Array.from(box.querySelectorAll<HTMLElement>('*'))) {
+    if (d === skip || skip.contains(d)) continue;
+    const b = d.getBoundingClientRect();
+    if (!b.width || !b.height) continue;
+    if (b.height >= r.height * 0.85) continue;
+    if (b.bottom <= r.top || b.top >= r.bottom) continue;
+    const cs = getComputedStyle(d);
+    if (cs.visibility === 'hidden' || cs.opacity === '0') continue;
+    bottom = Math.max(bottom, Math.min(b.bottom, r.bottom));
+  }
+  return bottom - r.top;
+}
+
+/** Freie Fläche → Lage und Größe des Zeichens; `null`, wenn zu wenig Platz ist. */
+export function markBox(width: number, height: number, used: number): { top: number; size: number } | null {
+  const top = used > 0 ? used + GAP : 0;
+  const avail = height - top - GAP;
+  const size = Math.min(width * 0.42, MAX, avail);
+  return size >= MIN ? { top, size } : null;
+}
+
+export function FreeMark() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [box, setBox] = useState<{ top: number; size: number } | null>(null);
+  useLayoutEffect(() => {
+    const me = ref.current;
+    const host = me?.parentElement;
+    if (!me || !host) return;
+    let raf = 0;
+    let last = '';
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = host.getBoundingClientRect();
+        const next = markBox(r.width, r.height, contentBottom(host, me));
+        const key = JSON.stringify(next);
+        if (key !== last) {
+          last = key;
+          setBox(next);
+        }
+      });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    for (const c of Array.from(host.children)) if (c !== me) ro.observe(c);
+    const mo = new MutationObserver(measure);
+    mo.observe(host, { childList: true, subtree: true });
+    measure();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+  const style: CSSProperties | undefined = box ? { top: box.top, bottom: GAP, backgroundSize: `${box.size}px auto` } : undefined;
+  return <span ref={ref} className={box ? 'esmark esmark--free' : 'esmark esmark--free is-off'} style={style} aria-hidden="true" />;
+}

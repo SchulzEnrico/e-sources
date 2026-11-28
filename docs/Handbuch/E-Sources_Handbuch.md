@@ -1,6 +1,6 @@
 # E-Sources – Benutzerhandbuch
 
-Stand: **V167** (28.11.2026) · Lastenheft F-227
+Stand: **V168** (28.11.2026) · Lastenheft F-227
 
 E-Sources ist eine Arbeitsfläche aus Fenstern (Desks, Slots, Panels) für Quellen, Notizen, Aufgaben und Projekte. Dieses Handbuch beschreibt, was man damit tun kann und wie. Es wird mit jeder Version fortgeschrieben.
 
@@ -32,7 +32,7 @@ E-Sources ist eine Arbeitsfläche aus Fenstern (Desks, Slots, Panels) für Quell
 *Weitere Abschnitte folgen.*
 
 - **Auf iPhone und iPad ausprobieren (ab V159):** Auf dem Mac im Ordner `e-sources/web` den Server mit `npm run dev -- --host` starten (läuft er schon, vorher mit Ctrl+C beenden). Im Terminal steht dann bei **„Network:“** die Adresse des Macs im WLAN, z. B. `http://192.168.178.126:2910/`. Diese Adresse auf iPhone oder iPad öffnen (gleiches WLAN); der Mac nutzt weiter `localhost:2910`. Jedes Gerät hat seinen eigenen Speicher: Es beginnt leer und behält, was du dort anlegst. Mit `?test=voll` hinter der Adresse wird nichts gespeichert.
-- **ES-Zeichen in leeren Flächen (ab V159):** Leere Portale (Tab ohne Seite) und die leere Notizfläche zeigen dezent das ES-Zeichen – wie auf den Hintergrundbildern in `docs/Hintergrund`. In der Notizfläche liegt es in der Mitte hinter allem; **im leeren Tab (ab V160) steht es frei oben, Name, Leiste und Knöpfe stehen immer darunter, nie darüber** (Kap. 2). Bei erzwungenen Farben (Windows-Kontrastmodus) entfällt es.
+- **ES-Zeichen in leeren Flächen (ab V159):** Leere Portale (Tab ohne Seite) und die leere Notizfläche zeigen dezent das ES-Zeichen – wie auf den Hintergrundbildern in `docs/Hintergrund`. In der Notizfläche liegt es in der freien Fläche (ab V168 nie hinter Text oder Bedienelementen, siehe unten); **im leeren Tab (ab V160) steht es frei oben, Name, Leiste und Knöpfe stehen immer darunter, nie darüber** (Kap. 2). Bei erzwungenen Farben (Windows-Kontrastmodus) entfällt es.
 - **Erklärtexte in einer Zeile (ab V159):** Die Erklärungen unter den Überschriften (z. B. Projektliste, Formulare, Risiken, Entscheidungen, Personen, Gantt-Phasen, Tastenhinweise bei Ressourcen und Netzplan; ab V161 auch die Summenzeile im Gantt und die Einführungen bei Cases und Regeln) stehen in **einer Zeile**. Passt der Text nicht, endet die Zeile mit „…“ und dem Knopf **„mehr“**; er klappt den ganzen Text auf, **„weniger“** wieder zu. Das Gerät merkt sich je Stelle, ob sie offen ist. Bildschirmleser lesen immer den ganzen Text.
 
 ## 2. Desk, Slots und Panels
@@ -57,6 +57,7 @@ E-Sources ist eine Arbeitsfläche aus Fenstern (Desks, Slots, Panels) für Quell
 - **Gleiches Grau im Portal (ab V162):** Was ein Portal zeigt – leerer Tab, Notiz, Sheet, Projekt – liegt auf demselben Grau wie das Portal selbst; die Deckkraft der Pads gilt dort nicht. Eingabefelder behalten ihren Rahmen. **Ab V167 auch die Eingabefelder:** Eine im Portal geöffnete Notiz trägt nicht mehr den Akzent-Ton wie im Pad – Notizkarte, Schreibfeld, Speicher-Leiste, Zustand, Datumsfelder und „Wann?/Wo?“ sind neutral grau. Im Pad bleibt die offene Notiz im Ton des gewählten Notiz-Chips. „+ Neue Notiz“ bleibt im Portal (legt die Notiz in diesem Sheet an, wie im Pad).
 - **Dock fährt beim Überfahren aus (ab V162):** Ist das Dock zur Lasche eingeklappt, genügt es, mit der Maus kurz darauf zu verweilen: das Pad gleitet links neben der Lasche als Ebene über den Desk (die Slots rücken nicht). Maus weg → es fährt wieder ein; solange du darin tippst oder ein Menü offen ist, bleibt es. **Esc** fährt es ein. Ein Klick auf die Lasche (oder ein Kürzel) klappt es wie bisher fest aus. Mit Touch: antippen wie bisher.
 - **ES-Zeichen auf freien Flächen (ab V162):** Auch der leere Desk ohne Portale zeigt das Zeichen im Hintergrund.
+- **Zeichen nur auf wirklich freier Fläche (ab V168):** Das ES-Zeichen scheint nie durch Inhalt. E-Sources misst, wo Text, Spalten oder Knöpfe enden, und setzt das Zeichen mittig in den freien Rest darunter – im leeren Kanban-Board z. B. unter die Spalten. Ist dort zu wenig Platz (etwa weil die Eisenhower-Quadranten alles füllen), erscheint es gar nicht. Das gilt für leere Sheets, die leere Notizfläche, den leeren Desk und die leere Projektliste.
 
 ## 3. Sources und Library
 
@@ -118,7 +119,7 @@ Jede Änderung meldet sich direkt am Rad mit „Rückgängig“. Die Nutzung zä
 *Weiteres folgt.*
 
 - **Reiter herausziehen (ab V162):** Einen Reiter im Pad-Kopf greifen und ziehen – wie im Browser. Über einem **anderen Pad** losgelassen, wird er dort Reiter. Im **Notizen-Modus** am **Rand** eines Pads oder der Fläche losgelassen, entsteht an dieser Seite ein **neues Pad** mit diesem Sheet (die Vorschau zeigt die Fläche, die es bekommt). Im **Desk-Modus** auf **freier Fläche** losgelassen, entsteht dort ein neues Pad in der Größe des alten. Ist es der einzige Reiter, wandert im Desk-Modus das ganze Pad; im Notizen-Modus versetzt du es am Kopf. Mit der Tastatur: **Umschalt+Enter** auf dem Reiter macht ihn zum eigenen Pad (Desk: leicht versetzt neben dem alten, Notizen: rechts daneben). Danach steht der Fokus auf dem Reiter im neuen Pad, die Meldung erscheint direkt darunter (ab V163; vorher unten am Bildschirmrand). Auch „Neues Pad angelegt“ steht ab V163 am neuen Pad. Beim Ziehen nennt ab V164 nur noch die Vorschau das Ziel („Neues Pad hier“); das kleine Schild am Zeiger trägt den Namen des Reiters (ohne Vorschau, z. B. über dem Kopf, auch das Ziel).
-- **ES-Zeichen in leeren Sheets (ab V162):** To-do-Listen, Kanban-Boards, Eisenhower-Matrizen und der Eingang ohne Einträge zeigen das ES-Zeichen im Hintergrund – wie die leere Notizfläche.
+- **ES-Zeichen in leeren Sheets (ab V162):** To-do-Listen, Kanban-Boards, Eisenhower-Matrizen und der Eingang ohne Einträge zeigen das ES-Zeichen – wie die leere Notizfläche; ab V168 nur in der freien Fläche unter dem Inhalt (Kap. 2).
 
 ## 6. Personen und Fokus
 
@@ -312,7 +313,9 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 
 ## 11. Einstellungen, Sicherung und Abgleich
 
-*folgt*
+Stand: V168 · Rest *folgt*
+
+- **Auf anderes Gerät … (ab V168, vorher „An anderes Gerät senden …“ nur im Zahnrad):** Zeichen **rechts in der Kopfleiste** neben „Design anpassen“ (Rechner mit Pfeil zum Telefon), auch im Zahnrad. Bringt deinen **ganzen Stand** – Desks, Slots, Portale und Tabs, Layouts, Notizen, Sheets, Projekte, Library, Profil und Begrüßung – als **eine Datei** (`e-sources-arbeitsflaeche.json`) auf ein anderes Gerät. In **Safari** öffnet sich das Teilen-Menü (AirDrop, Nachrichten, Mail …). Browser ohne Teilen-Menü – z. B. **Chrome am Mac** – speichern die Datei im **Download-Ordner**; von dort schickst du sie selbst weiter. Es wird dabei nichts an andere verschickt. Auf dem anderen Gerät: Zahnrad › **„Desks aus Datei laden …“** und die Datei wählen – das ersetzt den Stand dort. Die Datei ist zugleich eine **Sicherung**. Automatisch und ohne Datei geht es mit „Abgleich zwischen Geräten …“ (GitHub-Konto nötig).
 
 ## 12. Bedienung mit der Tastatur
 
@@ -391,6 +394,7 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 | V161 | 28.11.2026 | 1, 2 | Leerer Tab: ES-Zeichen größer und mit der Portalgröße wachsend, Leiste weiter unten, „Portal“ ohne laufende Zahl; Notiz-Tab mit Kopfzeile und „Andere Auswahl“; Gantt-Summenzeile und Einführungen bei Cases und Regeln einzeilig mit „mehr“ |
 | V164 | 28.11.2026 | 5, 7, 9 | Meldungen bei Fokus in einer Webseite bzw. großen Fläche am Reiter des Portals/Pads; Reiter-Ziehen nennt das Ziel nur einmal; Formular-Tabellen: Textspalten neben vielen Betragsspalten breiter (Earned Value); Pfeilleiste der Formulare im Grau der Kopfleiste |
 | V165 | 28.11.2026 | 9 | Meldungen aus dem Hintergrund am festen Ort in der Kopfleiste: Abgleich unter dem Abgleich-Zeichen, „Neue Version verfügbar“ unter der Hilfe „?“ (bzw. unter „weitere Elemente“) |
+| V168 | 28.11.2026 | 2, 5, 7, 13 | ES-Zeichen nur in freier Fläche, nie hinter Inhalt (leere Sheets, Notizfläche, Desk, Projektliste); „An anderes Gerät senden …“ heißt jetzt „Auf anderes Gerät …“ und hat ein eigenes Zeichen rechts in der Kopfleiste; lange Meldungen am Ort bleiben ganz im Fenster |
 | V167 | 28.11.2026 | 2 | Portal: offene Notiz und Eingabefelder im neutralen Grau; Rad „Sheet“ nach Pad geordnet; Enter auf einem Rad zeigt die sichtbare Stellung; „Andere Auswahl“ löscht nie ein Sheet |
 | V166 | 28.11.2026 | 9 | „Neue Version verfügbar“ und Begrüßung überdecken sich nicht mehr – der Hinweis rückt unter die Begrüßung |
 | V163 | 28.11.2026 | 5, 7, 9 | Meldungen am Ort als Grundregel (am Bedienelement mit dem Fokus); Reiter herausziehen und „Neues Pad“ melden sich am Reiter des Ziel-Pads; Gantt-Trenner: Schritte beginnen bei der sichtbaren Breite |

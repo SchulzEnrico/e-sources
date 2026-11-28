@@ -11039,12 +11039,9 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 /* V162 (Enrico 15:48: „Das Logo ist noch nicht überall auf den freien Flächen eingebaut“): leere Sheets (To-do-Liste,
    Kanban, Eisenhower, Eingang) zeigen das ES-Zeichen wie die leere Notizfläche – als Ebene hinter dem Inhalt */
 /* … ebenso der leere Desk ohne Portale und die leere Projektliste */
-.pad__body.is-empty, .empty, .pj__empty { isolation: isolate; }
+.pad__body.is-empty { position: relative; }
+/* V168: im leeren Sheet sitzt das Zeichen als Bauteil `FreeMark` nur in der freien Fläche unter dem Inhalt (nie dahinter) */
+.esmark.esmark--free { inset: auto 0 auto 0; background-position: center; }
+.esmark.esmark--free.is-off { display: none; }
 .empty, .pj__empty { position: relative; }
 .pj__empty { min-height: 300px; }
-.pad__body.is-empty::before, .empty::before, .pj__empty::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: url('./assets/es-mark.svg') center 60% / min(42%, 220px) auto no-repeat; opacity: 0.22;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
-}
-@media (forced-colors: active) { .pad__body.is-empty::before, .empty::before, .pj__empty::before { display: none; } }

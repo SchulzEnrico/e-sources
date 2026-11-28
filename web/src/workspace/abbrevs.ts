@@ -25,6 +25,9 @@ export const ABBREV_TEXT = {
   backTo: (where: string) => `↩ Zurück zu ${where}`,
   backForm: '↩ Zurück zum vorigen Formular',
   backHint: 'Zurück zur Ansicht, aus der du ins Abkürzungsverzeichnis gesprungen bist (Alt/⌥+←)',
+  /** V178 (offen aus V177): auf Touch zeigt ein Tippen aufs Kürzel den Tooltip mit Knopf (dort gibt es kein „?“) */
+  touchShow: 'Im Abkürzungsverzeichnis zeigen',
+  touchAdd: 'Als Abkürzung aufnehmen',
 };
 
 /** A10: Grundliste – gängige Kürzel aus ICB4, GPM-Leitfaden und den Reports; jederzeit erweiterbar. */

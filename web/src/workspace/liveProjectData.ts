@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V177", day: "2026-11-28" };
+export const LIVE_STAND = { chat: "V178", day: "2026-11-28" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Panels liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Arbeitsfläche und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -27,7 +27,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-22", "title": "Ein Klick auf einen Tab wechselt sofort zur Seite", "state": "done", "group": "Tabs und Menü im Panel", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-23", "title": "Tastenkürzel zum Wechseln zwischen Tabs und zwischen Panels", "state": "done", "group": "Tabs und Menü im Panel", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-24", "title": "Zuletzt geschlossen", "state": "done", "group": "Tabs und Menü im Panel", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-25", "title": "Befehlspalette", "state": "part", "group": "Tabs und Menü im Panel", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-25", "title": "Befehlspalette", "state": "part", "group": "Tabs und Menü im Panel", "chats": 3, "day": "2026-11-20", "base": true},
   {"f": "F-26", "title": "Ampel für Stapel und Tabs", "state": "done", "group": "Tabs und Menü im Panel", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-27", "title": "Panels herauslösen", "state": "done", "group": "Tabs und Menü im Panel", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-28", "title": "Fokus-Radar, bisher Master-Panel (Name entschieden 22.11.2026; Idee vom 21.11.2026, Form e", "state": "done", "group": "Tabs und Menü im Panel", "chats": 1, "day": "2026-11-20", "base": true},
@@ -64,7 +64,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-138", "title": "Der Knopf „Neues Panel“ in der Stapel-Leiste nutzt dasselbe Plus-Symbol wie die Panel-Kopf", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-139", "title": "Griffe zum Ziehen von Kanten und Ecken der Panels deutlicher sichtbar", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-140", "title": "Panel-Kopfleiste", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
-  {"f": "F-141", "title": "Zentrale Suche (F-34) findet auch Panels (Name, Area, Sphere, Szenario), Szenarien und Vor", "state": "part", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
+  {"f": "F-141", "title": "Zentrale Suche (F-34) findet auch Panels (Name, Area, Sphere, Szenario), Szenarien und Vor", "state": "part", "group": "Schwebende Ablage", "chats": 5, "day": "2026-11-22", "base": false},
   {"f": "F-142", "title": "Schnelle Tooltips", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-143", "title": "Eigener Mauszeiger", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-144", "title": "Kategorien sortieren", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
@@ -154,7 +154,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-240", "title": "Auf anderes Gerät – Auswahl, was mitgeht", "state": "done", "group": "Synchronisierung", "chats": 3, "day": "2026-11-28", "base": false},
   {"f": "F-241", "title": "Leere Sheets im Pad", "state": "done", "group": "Synchronisierung", "chats": 1, "day": "2026-11-28", "base": false},
   {"f": "F-242", "title": "Worte neben den Symbolen in senkrecht aufgeklappten Leisten", "state": "done", "group": "Synchronisierung", "chats": 2, "day": "2026-11-28", "base": false},
-  {"f": "F-243", "title": "Abkürzungsverzeichnis/Glossar im Report", "state": "done", "group": "Synchronisierung", "chats": 1, "day": "2026-11-28", "base": false},
+  {"f": "F-243", "title": "Abkürzungsverzeichnis/Glossar im Report", "state": "done", "group": "Synchronisierung", "chats": 2, "day": "2026-11-28", "base": false},
   {"f": "F-90", "title": "Fokus-Modus", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-91", "title": "Team-Timer", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-95", "title": "Eine kurze Einführung beim ersten Start zeigt Schritt für Schritt Panels, Sammlungen und A", "state": "done", "group": "Hilfe und Einstieg", "chats": 2, "day": "2026-11-20", "base": true},
@@ -219,7 +219,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 4, "day": "2026-11-20", "group": "Werkzeugkasten und Integrationen", "fs": ["F-100", "F-101", "F-102", "F-103", "F-104", "F-116", "F-117", "F-118", "F-119", "F-106", "F-107", "F-108", "F-109", "F-110", "F-111", "F-112", "F-113"], "title": "Werkzeugkasten und Integrationen: 17 neue Anforderungen", "why": "Die Arbeitsfläche öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 44, "done": 2},
   {"no": 5, "day": "2026-11-21", "group": "Schwebende Ablage", "fs": ["F-123", "F-124", "F-125", "F-126", "F-127", "F-128", "F-129", "F-130", "F-131", "F-132", "F-134"], "title": "Schwebende Ablage: 11 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 22, "done": 11},
   {"no": 6, "day": "2026-11-21", "group": "Darstellung", "fs": ["F-122"], "title": "F-122 Eigenes Symbol für E-Sources", "why": "Die Darstellung sollte sich jedem Menschen anpassen – nicht umgekehrt.", "hours": 2, "done": 1},
-  {"no": 7, "day": "2026-11-22", "group": "Schwebende Ablage", "fs": ["F-135", "F-136", "F-137", "F-138", "F-139", "F-140", "F-141", "F-142", "F-143", "F-144", "F-145", "F-146", "F-147", "F-148", "F-149", "F-150", "F-151", "F-152", "F-153", "F-154", "F-155", "F-158", "F-159", "F-160", "F-161", "F-162", "F-163", "F-164", "F-165", "F-166", "F-167", "F-168", "F-169", "F-170", "F-171", "F-172", "F-173", "F-174", "F-175", "F-176", "F-177", "F-178", "F-179", "F-180", "F-181", "F-182", "F-183", "F-184", "F-185", "F-186"], "title": "Schwebende Ablage: 50 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 120, "done": 47},
+  {"no": 7, "day": "2026-11-22", "group": "Schwebende Ablage", "fs": ["F-135", "F-136", "F-137", "F-138", "F-139", "F-140", "F-141", "F-142", "F-143", "F-144", "F-145", "F-146", "F-147", "F-148", "F-149", "F-150", "F-151", "F-152", "F-153", "F-154", "F-155", "F-158", "F-159", "F-160", "F-161", "F-162", "F-163", "F-164", "F-165", "F-166", "F-167", "F-168", "F-169", "F-170", "F-171", "F-172", "F-173", "F-174", "F-175", "F-176", "F-177", "F-178", "F-179", "F-180", "F-181", "F-182", "F-183", "F-184", "F-185", "F-186"], "title": "Schwebende Ablage: 50 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 128, "done": 47},
   {"no": 8, "day": "2026-11-22", "group": "Hilfe und Einstieg", "fs": ["F-156"], "title": "F-156 Hilfe in der Suche", "why": "Jede Funktion sollte sich selbst erklären, damit niemand ein Handbuch braucht, um anzufangen.", "hours": 2, "done": 1},
   {"no": 9, "day": "2026-11-22", "group": "Werkzeugkasten und Integrationen", "fs": ["F-105"], "title": "F-105 Lokaler und Cloud-Dateizugriff (erweitert F-17)", "why": "Die Arbeitsfläche öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 2, "done": 0},
   {"no": 10, "day": "2026-11-23", "group": "Arbeitsfläche und Raster", "fs": ["F-201", "F-202"], "title": "Arbeitsfläche und Raster: 2 neue Anforderungen", "why": "Beim täglichen Arbeiten mit vielen Portalen zeigte sich, was eine Arbeitsfläche noch braucht, damit sie den Rechner nicht ausbremst und den Fokus hält.", "hours": 10, "done": 2},
@@ -257,6 +257,6 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 42, "day": "2026-11-27", "group": "Notizen und Ansichten", "fs": ["F-236"], "title": "F-236 Farben und Layout-Generator", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 0},
   {"no": 43, "day": "2026-11-27", "group": "Notizen und Ansichten", "fs": ["F-235"], "title": "F-235 Live-Projekt E-Sources", "why": "Zum Schluss wurde E-Sources selbst zum Projekt in E-Sources – ein Live-Testobjekt, das jeder in der Demo ansehen kann.", "hours": 4, "done": 1},
   {"no": 44, "day": "2026-11-28", "group": "Schwebende Ablage", "fs": ["F-157"], "title": "F-157 Bebilderte Erklärungen", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 6, "done": 1},
-  {"no": 45, "day": "2026-11-28", "group": "Synchronisierung", "fs": ["F-240", "F-241", "F-242", "F-243"], "title": "Synchronisierung: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 14, "done": 4},
+  {"no": 45, "day": "2026-11-28", "group": "Synchronisierung", "fs": ["F-240", "F-241", "F-242", "F-243"], "title": "Synchronisierung: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 4},
   {"no": 46, "day": "2026-11-28", "group": "Notizen und Ansichten", "fs": ["F-239"], "title": "F-239 Portale zeigen Notizen und Projekte – leerer Tab zeigt statt anzulegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
 ];

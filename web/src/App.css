@@ -11233,6 +11233,11 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 /* F-243 (V177): bekannte Abkürzungen in Projekt-Ansichten – feine gepunktete Unterlinie (CSS-Highlight, ohne Eingriff in den Text) */
 ::highlight(es-abk) { text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: rgba(var(--accent-rgb), 0.85); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 @media (forced-colors: active) { ::highlight(es-abk) { text-decoration-color: LinkText; } }
+/* V178: auf Touch – Tooltip mit Knopf (antippbar, mind. 44 px hoch) */
+.tooltip--touch { pointer-events: auto; }
+.tooltip__act { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--strong); background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.55); cursor: pointer; }
+.tooltip__act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (forced-colors: active) { .tooltip__act { border-color: ButtonText; } }
 /* V177 (Enrico 22:00): „↩ Zurück zu …“ am Abkürzungsverzeichnis – am Ort, über der Tabelle */
 .pjf__back { margin: 4px 0 2px; }
 .gloss__item.is-at { background: rgba(var(--tint), 0.08); border-radius: 6px; padding-inline: 6px; }

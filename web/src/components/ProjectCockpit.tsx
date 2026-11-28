@@ -71,7 +71,7 @@ const VIEW_KEY = 'esource.projectView.v1';
  * F-243 (V177, A4/A7): „?“ am Abkürzungs-Tooltip – ins Abkürzungsverzeichnis (Formulare › 17.1) springen; ein Kürzel
  * ohne Bedeutung wird dort als neue Zeile aufgenommen. Gibt den Sprung für `ProjectForms` zurück.
  */
-function abbrevJump(p: Project, code: string, known: boolean, dispatch: (a: Action) => void, by: string | undefined, from: string, goBack: () => void): { form: string; row?: string; at: number; note?: string; back: { label: string; go?: () => void } } {
+export function abbrevJump(p: Project, code: string, known: boolean, dispatch: (a: Action) => void, by: string | undefined, from: string, goBack: () => void): { form: string; row?: string; at: number; note?: string; back: { label: string; go?: () => void } } {
   // V177 (Enrico 22:00): Zurück an die Stelle – aus den Formularen zurück zum vorigen Formular, sonst zur vorigen Ansicht
   const back = from === 'forms' ? { label: ABBREV_TEXT.backForm } : { label: ABBREV_TEXT.backTo((PSP_TEXT.views as Record<string, string>)[from] ?? from), go: goBack };
   const form = Fk.GPM_D.forms.find((f) => f.id === 'abbrevs')!;

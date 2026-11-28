@@ -9,6 +9,8 @@ import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
 import { WORKPAD_TEXT as T } from '../workspace/terms';
 import { ProjectForms } from './ProjectForms';
+import { AbbrevTips } from './AbbrevTips';
+import { abbrevJump } from './ProjectCockpit';
 import { Decisions } from './ProjectDecisions';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
@@ -35,6 +37,8 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
   const back = useRef<HTMLElement | null>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const p = projects.find((x) => x.id === pid) ?? projects[0];
+  // V178 (offen aus V177, F-243 A7): Abkürzungs-Tooltips auch im Pad-Vollbild der Formulare; „Zurück“ führt zum vorigen Formular
+  const [jump, setJump] = useState<{ form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);
   const what = tab === 'forms' ? T.forms : T.decisions;
 
   // Fokus aufs Pad, beim Schließen zurück an den Auslöser
@@ -131,7 +135,10 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
       <div className="pad__body workpad__body" role="tabpanel" id="workpad-panel" aria-labelledby={`workpad-tab-${tab}`}>
         {tab === 'forms' ? (
           p ? (
-            <ProjectForms key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} inPad />
+            <>
+              <AbbrevTips p={p} onOpen={(code, known) => setJump(abbrevJump(p, code, known, dispatch, ws.profile?.name || undefined, 'forms', () => undefined))} />
+              <ProjectForms key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} inPad jump={jump} />
+            </>
           ) : (
             <p className="win__placeholder win__placeholder--small">{T.noProject}</p>
           )

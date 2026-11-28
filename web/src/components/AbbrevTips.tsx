@@ -4,7 +4,8 @@
  * Schnittstelle, also ohne in den Text einzugreifen (React bleibt Herr über das DOM). Maus darüber zeigt
  * „PL – Projektleitung“ am Wort, Tastaturfokus auf einem Element mit Abkürzungen zeigt sie am Element (NF-03:
  * aria-describedby). „?“ führt ins Abkürzungsverzeichnis des Projekts; ein Kürzel ohne Bedeutung nimmt „?“ dort auf
- * (A4). In Eingabefeldern, Grafiken und auf Touch nicht.
+ * (A4). In Eingabefeldern und Grafiken nicht. Touch (V178): Tippen auf ein Kürzel außerhalb von Knöpfen und Links
+ * zeigt den Tooltip mit einem Knopf „Im Abkürzungsverzeichnis zeigen“ bzw. „Als Abkürzung aufnehmen“ (statt „?“).
  *
  * Eingehängt wird ein unsichtbarer Marker; geprüft wird sein Elternelement (die Ansicht, in der er steht).
  */
@@ -28,7 +29,12 @@ interface Tip {
   below: boolean;
   /** Element mit Tastaturfokus (für aria-describedby) */
   el?: HTMLElement;
+  /** V178: auf Touch getippt – Tooltip mit Knopf */
+  touch?: boolean;
 }
+
+/** Hier zeigt ein Tippen keinen Tooltip – das Tippen gehört dem Knopf bzw. Link */
+const TAP_SKIP = 'button, a, label, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"]';
 
 // Alle eingehängten Ansichten teilen sich ein Highlight (der Name ist global)
 const RANGES = new Map<number, Range[]>();
@@ -122,6 +128,37 @@ export function AbbrevTips({ p, onOpen }: { p: Project; onOpen: (code: string, k
     };
     const lineOf = (code: string, meaning?: string) => (meaning ? ABBREV_TEXT.tip(code, meaning) : ABBREV_TEXT.unknown(code));
 
+    /** Kürzel unter dem Punkt (x, y) mit seinem Rechteck */
+    const hitAt = (x: number, y: number) => {
+      const c = caretAt(x, y);
+      const node = c?.node;
+      if (!c || !(node instanceof Text) || !root.contains(node) || node.parentElement?.closest(SKIP)) return null;
+      const hit = findAbbrevs(node.data, known).find((a) => c.offset >= a.at && c.offset <= a.at + a.code.length);
+      if (!hit) return null;
+      const r = document.createRange();
+      r.setStart(node, hit.at);
+      r.setEnd(node, hit.at + hit.code.length);
+      const b = r.getBoundingClientRect();
+      if (x < b.left - 2 || x > b.right + 2 || y < b.top - 2 || y > b.bottom + 2) return null;
+      return { hit, b };
+    };
+    // V178: Tippen auf Touch – nur ein echtes Tippen (kein Wischen), nicht auf Knöpfen und Links
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      down = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY } : null;
+    };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' || !down) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10;
+      down = null;
+      const tgt = e.target instanceof Element ? e.target : null;
+      if (moved || !tgt || tgt.closest(SKIP) || tgt.closest(TAP_SKIP)) return;
+      const h = hitAt(e.clientX, e.clientY);
+      if (!h) return;
+      const below = h.b.top < 110;
+      over = '';
+      show({ code: h.hit.code, meaning: h.hit.meaning, lines: [lineOf(h.hit.code, h.hit.meaning)], x: h.b.left + h.b.width / 2, y: below ? h.b.bottom + 6 : h.b.top - 6, below, touch: true }, 0);
+    };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || frame) return;
       const { clientX: x, clientY: y } = e;
@@ -130,16 +167,9 @@ export function AbbrevTips({ p, onOpen }: { p: Project; onOpen: (code: string, k
         const tgt = e.target instanceof Element ? e.target : null;
         // eigener title des Elements hat Vorrang (der allgemeine Tooltip zeigt ihn)
         if (!tgt || tgt.closest(SKIP) || tgt.closest('[title], [data-tip]')) return over && hide();
-        const c = caretAt(x, y);
-        const node = c?.node;
-        if (!c || !(node instanceof Text) || !root.contains(node) || node.parentElement?.closest(SKIP)) return over && hide();
-        const hit = findAbbrevs(node.data, known).find((a) => c.offset >= a.at && c.offset <= a.at + a.code.length);
-        if (!hit) return over && hide();
-        const r = document.createRange();
-        r.setStart(node, hit.at);
-        r.setEnd(node, hit.at + hit.code.length);
-        const b = r.getBoundingClientRect();
-        if (x < b.left - 2 || x > b.right + 2 || y < b.top - 2 || y > b.bottom + 2) return over && hide();
+        const h = hitAt(x, y);
+        if (!h) return over && hide();
+        const { hit, b } = h;
         const key = `${hit.code}@${Math.round(b.left)},${Math.round(b.top)}`;
         if (key === over) return;
         over = key;
@@ -172,21 +202,38 @@ export function AbbrevTips({ p, onOpen }: { p: Project; onOpen: (code: string, k
         openRef.current(t.code, !!t.meaning);
       }
     };
+    // Tippen in den Tooltip (Knopf) schließt ihn nicht vorher
+    const onDocDown = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest(`#${TIP_ID}`)) return;
+      hide();
+    };
+    const onBlur = (e: FocusEvent) => {
+      const to = e.relatedTarget instanceof Element ? e.relatedTarget : null;
+      if (tipRef.current?.touch || to?.closest(`#${TIP_ID}`)) return;
+      hide();
+    };
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') hide();
+    };
     root.addEventListener('pointermove', onMove, { passive: true });
-    root.addEventListener('pointerleave', hide);
+    root.addEventListener('pointerdown', onDown, { passive: true });
+    root.addEventListener('pointerup', onUp);
+    root.addEventListener('pointerleave', onLeave);
     root.addEventListener('focusin', onFocus);
-    root.addEventListener('focusout', hide);
-    document.addEventListener('pointerdown', hide, true);
+    root.addEventListener('focusout', onBlur);
+    document.addEventListener('pointerdown', onDocDown, true);
     document.addEventListener('scroll', hide, true);
     window.addEventListener('keydown', onKey, true);
     return () => {
       cancelAnimationFrame(frame);
       hide();
       root.removeEventListener('pointermove', onMove);
-      root.removeEventListener('pointerleave', hide);
+      root.removeEventListener('pointerdown', onDown);
+      root.removeEventListener('pointerup', onUp);
+      root.removeEventListener('pointerleave', onLeave);
       root.removeEventListener('focusin', onFocus);
-      root.removeEventListener('focusout', hide);
-      document.removeEventListener('pointerdown', hide, true);
+      root.removeEventListener('focusout', onBlur);
+      document.removeEventListener('pointerdown', onDocDown, true);
       document.removeEventListener('scroll', hide, true);
       window.removeEventListener('keydown', onKey, true);
     };
@@ -209,9 +256,30 @@ export function AbbrevTips({ p, onOpen }: { p: Project; onOpen: (code: string, k
       <span ref={mark} hidden aria-hidden="true" className="abktips__mark" />
       {tip &&
         createPortal(
-          <div ref={box} id={TIP_ID} role="tooltip" className={tip.below ? 'tooltip tooltip--below' : 'tooltip'} style={{ left: tip.x + shift, top: tip.y }}>
+          <div
+            ref={box}
+            id={TIP_ID}
+            role={tip.touch ? 'dialog' : 'tooltip'}
+            aria-label={tip.touch ? tip.lines[0] : undefined}
+            className={`tooltip${tip.below ? ' tooltip--below' : ''}${tip.touch ? ' tooltip--touch' : ''}`}
+            style={{ left: tip.x + shift, top: tip.y }}
+          >
             {tip.lines.join('\n')}
-            <span className="tooltip__gloss">{tip.meaning ? ABBREV_TEXT.tipHint : ABBREV_TEXT.unknownHint}</span>
+            {tip.touch ? (
+              <button
+                type="button"
+                className="tooltip__act"
+                onClick={() => {
+                  const t = tip;
+                  setTip(null);
+                  openRef.current(t.code, !!t.meaning);
+                }}
+              >
+                {tip.meaning ? ABBREV_TEXT.touchShow : ABBREV_TEXT.touchAdd}
+              </button>
+            ) : (
+              <span className="tooltip__gloss">{tip.meaning ? ABBREV_TEXT.tipHint : ABBREV_TEXT.unknownHint}</span>
+            )}
           </div>,
           (tip.el?.closest('dialog[open]') as HTMLElement | null) ?? document.body,
         )}

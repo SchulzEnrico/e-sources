@@ -100,6 +100,8 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
   const dlg = useRef<HTMLDialogElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState('');
+  /** V180: auf schmalen Bildschirmen ist die Einleitung eingeklappt (eine Zeile + „mehr“) */
+  const [introOpen, setIntroOpen] = useState(false);
   const [mode, setModeState] = useState<HelpMode>(() => (glossAt ? 'gloss' : at ? 'all' : readMode()));
   const setMode = (m: HelpMode) => {
     setModeState(m);
@@ -210,9 +212,15 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
           <Icon name="close" size={14} />
         </button>
       </header>
-      <p className="help__intro">
-        Aufbau: <b>Desk</b> → <b>Slot</b> → <b>Stack</b> → <b>Portal</b> → <b>Tab</b>; ein Portal zeigt eine <b>Source</b>. Alles hier findet auch die Suche oben (Strg/⌘+K oder /). Hilfe öffnen: <kbd>?</kbd>
-      </p>
+      {/* V180 (Hilfe auf 390 px): bis 600 px Breite nur eine Zeile, „mehr“ klappt auf; breiter immer ganz */}
+      <div className={introOpen ? 'help__introbox is-open' : 'help__introbox'}>
+        <p className="help__intro" id="help-intro">
+          Aufbau: <b>Desk</b> → <b>Slot</b> → <b>Stack</b> → <b>Portal</b> → <b>Tab</b>; ein Portal zeigt eine <b>Source</b>. Alles hier findet auch die Suche oben (Strg/⌘+K oder /). Hilfe öffnen: <kbd>?</kbd>
+        </p>
+        <button type="button" className="help__introbtn" aria-expanded={introOpen} aria-controls="help-intro" onClick={() => setIntroOpen((o) => !o)}>
+          {introOpen ? 'weniger' : 'mehr'}
+        </button>
+      </div>
       {/* V173 (F-208): Umschalt-Rad wie überall (F-216) – Funktionen nach Gruppen oder Glossar A–Z */}
       <div className="help__modes">
         <ModeWheel

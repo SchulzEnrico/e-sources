@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { glossary, termKey } from './glossary';
-import { PIC_ORDER, PIC_PARTS, picAlt, picFor, picLegend, picNumber, showMeSelector } from './termPics';
+import { PIC_ORDER, PIC_PARTS, picAlt, picFor, picLegend, picNumber, showMeSelector, showMeTagPos } from './termPics';
 import { TERM_EXAMPLE } from './terms';
 import { TOURS, tourSteps } from './tour';
 
@@ -81,3 +81,18 @@ describe('F-157 (V175): Schema-Bilder und Beispiele zu Begriffen', () => {
     expect(tourSteps(() => false).some((s) => s.id === 'portal')).toBe(false);
   });
 });
+
+describe('V180 (F-157 B5): Ort der Meldung „Hier: …“', () => {
+  it('kleines Teil: darunter; ganzer Desk unter der Kopfleiste: innen unten mittig, nicht auf der Kopfleiste', () => {
+    const view = showMeTagPos(178, 6, 50, 40, 1400, 900);
+    expect(view.inside).toBe(false);
+    expect(view.top).toBe(52);
+    const desk = showMeTagPos(2, 46, 1396, 852, 1400, 900);
+    expect(desk.inside).toBe(true);
+    expect(desk.top).toBe(852);
+    expect(desk.left).toBe(564);
+    const unten = showMeTagPos(300, 800, 200, 80, 1400, 900);
+    expect(unten.top).toBe(762);
+  });
+});
+

@@ -196,6 +196,21 @@ export function showMeSelector(term: string): string | null {
 }
 
 /** Erstes sichtbares Element zum Selektor (Breite und Höhe > 0, im Fenster); null, wenn keines. */
+/**
+ * V175/V180 (F-157 B5): Ort der Meldung „Hier: …“ zum Rahmen (x, y, w, h) im Fenster vw × vh – Meldung am Ort:
+ * unter dem Rahmen, sonst darüber, sonst innen unten mittig. Ein großer Rahmen (z. B. „Desk“ unter der Kopfleiste)
+ * bekommt die Meldung immer innen unten – darüber läge sie auf Kopfleiste, ES-Zeichen und Desk-Namen.
+ */
+export function showMeTagPos(x: number, y: number, w: number, h: number, vw: number, vh: number): { top: number; left: number; inside: boolean } {
+  const big = w > vw * 0.8 && h > vh * 0.6;
+  const below = !big && y + h + 40 < vh;
+  const above = !big && y > 44;
+  const inside = !below && !above;
+  const top = below ? y + h + 6 : above ? y - 38 : y + h - 46;
+  const left = inside ? Math.max(8, Math.round(x + w / 2 - 136)) : Math.min(Math.max(8, x), Math.max(8, vw - 280));
+  return { top, left, inside };
+}
+
 export function findShown(sel: string, doc: Document = document): HTMLElement | null {
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>(sel))) {
     const r = el.getBoundingClientRect();

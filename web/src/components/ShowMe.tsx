@@ -4,7 +4,7 @@
  * hören „… ist eingerahmt“; ist das Teil bedienbar, bekommt es den Fokus.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { findShown, PIC_TEXT } from '../workspace/termPics';
+import { findShown, PIC_TEXT, showMeTagPos } from '../workspace/termPics';
 
 interface Props {
   selector: string;
@@ -65,11 +65,7 @@ export function ShowMe({ selector, term, onEnd, say }: Props) {
   const y = Math.max(2, rect.top - PAD);
   const w = Math.min(vw - 2, rect.right + PAD) - x;
   const h = Math.min(vh - 2, rect.bottom + PAD) - y;
-  // Meldung am Ort: unter dem Rahmen, sonst darüber, sonst innen oben
-  const below = y + h + 40 < vh;
-  const above = y > 44;
-  const tagTop = below ? y + h + 6 : above ? y - 38 : y + 8;
-  const tagLeft = Math.min(Math.max(8, x), Math.max(8, vw - 280));
+  const { top: tagTop, left: tagLeft } = showMeTagPos(x, y, w, h, vw, vh);
   return (
     <div className="showme" aria-hidden="false">
       <div className="showme__ring" style={{ left: x, top: y, width: w, height: h }} />

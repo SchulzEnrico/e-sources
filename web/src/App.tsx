@@ -4900,7 +4900,7 @@ function DeskApp(props: DeskProps) {
               </Item>
               {/* F-132 Urheberrechtsvermerk */}
               <li className="menu__sep" role="separator" />
-              <li className="menu__copy">© 2026 Enrico Schulz</li>
+              <li className="menu__copy">©︎ 2026 Enrico Schulz</li>
             </>
           )}
         </Menu>

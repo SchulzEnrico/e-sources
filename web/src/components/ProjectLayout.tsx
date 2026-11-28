@@ -144,7 +144,7 @@ function ColorRule({ k, value, differs, warn, onSet, onReset, msg }: { k: L.Layo
       {bad && <span id={`${id}-bad`} className="lay__warn" role="status">{T.bad}</span>}
       {warn && !bad && (
         <span id={`${id}-warn`} className="lay__warn" role="status">
-          ⚠ {T.warn(warn.ratio.toLocaleString('de-DE'), warn.need.toLocaleString('de-DE'), T.warnOn(warn.on === 'paper' ? 'paper' : T.rules[warn.on]))}
+          ⚠︎ {T.warn(warn.ratio.toLocaleString('de-DE'), warn.need.toLocaleString('de-DE'), T.warnOn(warn.on === 'paper' ? 'paper' : T.rules[warn.on]))}
         </span>
       )}
       {msg}

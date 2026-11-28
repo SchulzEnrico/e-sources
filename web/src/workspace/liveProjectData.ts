@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V179", day: "2026-11-29" };
+export const LIVE_STAND = { chat: "V180", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Panels liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Arbeitsfläche und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -79,7 +79,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-153", "title": "Anordnen im Fokus-Radar", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-154", "title": "Benennung überdenken", "state": "part", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-155", "title": "Größe per Tastenkürzel", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
-  {"f": "F-157", "title": "Bebilderte Erklärungen", "state": "done", "group": "Schwebende Ablage", "chats": 3, "day": "2026-11-28", "base": false},
+  {"f": "F-157", "title": "Bebilderte Erklärungen", "state": "done", "group": "Schwebende Ablage", "chats": 4, "day": "2026-11-28", "base": false},
   {"f": "F-158", "title": "Export und Import je Slot", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-159", "title": "Desk-Name als Beschriftung", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-160", "title": "Desk-Umschalter im Header", "state": "done", "group": "Schwebende Ablage", "chats": 2, "day": "2026-11-22", "base": false},
@@ -256,7 +256,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 41, "day": "2026-11-27", "group": "Notizen und Ansichten", "fs": ["F-237"], "title": "F-237 Eisenhower-Matrizen unabhängig vom PSP", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 42, "day": "2026-11-27", "group": "Notizen und Ansichten", "fs": ["F-236"], "title": "F-236 Farben und Layout-Generator", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 0},
   {"no": 43, "day": "2026-11-27", "group": "Notizen und Ansichten", "fs": ["F-235"], "title": "F-235 Live-Projekt E-Sources", "why": "Zum Schluss wurde E-Sources selbst zum Projekt in E-Sources – ein Live-Testobjekt, das jeder in der Demo ansehen kann.", "hours": 4, "done": 1},
-  {"no": 44, "day": "2026-11-28", "group": "Schwebende Ablage", "fs": ["F-157"], "title": "F-157 Bebilderte Erklärungen", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 6, "done": 1},
+  {"no": 44, "day": "2026-11-28", "group": "Schwebende Ablage", "fs": ["F-157"], "title": "F-157 Bebilderte Erklärungen", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 8, "done": 1},
   {"no": 45, "day": "2026-11-28", "group": "Synchronisierung", "fs": ["F-240", "F-241", "F-242", "F-243"], "title": "Synchronisierung: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 4},
   {"no": 46, "day": "2026-11-28", "group": "Notizen und Ansichten", "fs": ["F-239"], "title": "F-239 Portale zeigen Notizen und Projekte – leerer Tab zeigt statt anzulegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
 ];

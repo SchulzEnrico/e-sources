@@ -1137,8 +1137,6 @@ export const NOTE_TEXT = {
   untitled: 'Neue Notiz', // V76 (Enrico): statt „Notiz ohne Titel“
   missing: 'Diese Notiz gibt es hier nicht (mehr) – evtl. auf einem anderen Gerät gelöscht oder noch nicht abgeglichen.',
   missingView: 'Diese Ansicht gibt es hier nicht (mehr).',
-  create: 'Neu in diesem Tab:',
-  createHint: 'Notizen bleiben in der Library, auch wenn du den Tab schließt.',
   title: 'Titel',
   titleHint: 'Leer = erste Zeile des Textes',
   text: 'Text',
@@ -1180,10 +1178,8 @@ export const NOTE_TEXT = {
   autoAfter: (n: number) => `wartet von selbst: ${n === 1 ? 'ein Vorgänger ist' : `${n} Vorgänger sind`} noch offen`,
   autoFrom: (d: string) => `wartet von selbst bis ${d}`,
   discarded: 'Leere Notiz verworfen.',
-  viewSoon: (kind: string, n: number) => `${kind} mit ${n === 1 ? 'einer Notiz' : `${n} Notizen`}. Die Ansicht selbst kommt im nächsten Bauschritt.`,
   back: 'Zurück zur Auswahl',
   backHint: 'Tab wieder leer machen und etwas anderes wählen. Die Ansicht bleibt erhalten, solange Notizen darin liegen; eine leere wird verworfen.',
-  addSoon: 'Einträge hinzufügen und Karten verschieben kommen mit den nächsten Bauschritten (To-do-Liste, dann Kanban-Board, dann Eisenhower-Matrix).',
   // Schritt 3: Suche
   searchHead: 'Notizen',
   searchNote: (t: string, state: string, where: string) => `Notiz ${t}, ${state}, öffnet in ${where}`,

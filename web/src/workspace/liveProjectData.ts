@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V160", day: "2026-11-28" };
+export const LIVE_STAND = { chat: "V161", day: "2026-11-28" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Panels liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Arbeitsfläche und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -189,7 +189,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-219", "title": "Desk-Oberfläche im Design der Notizen", "state": "open", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
   {"f": "F-220", "title": "Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-221", "title": "Feedback-Funktion", "state": "open", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-25", "base": false},
-  {"f": "F-222", "title": "Nutzwertanalyse als Werkzeug", "state": "open", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-25", "base": false},
+  {"f": "F-222", "title": "Nutzwertanalyse als Werkzeug", "state": "open", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
   {"f": "F-223", "title": "Pads je Modus und Dock eingeklappt", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-224", "title": "Rechte für „Bearbeitung“ im Feedback", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-25", "base": false},
   {"f": "F-225", "title": "Feedback in Projekten", "state": "part", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-25", "base": false},
@@ -236,7 +236,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 25, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-219"], "title": "F-219 Desk-Oberfläche im Design der Notizen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 0},
   {"no": 26, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-220"], "title": "F-220 Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 27, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-221"], "title": "F-221 Feedback-Funktion", "why": "Wer E-Sources nutzt, sollte direkt aus der Anwendung Rückmeldung geben können.", "hours": 6, "done": 0},
-  {"no": 28, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-222"], "title": "F-222 Nutzwertanalyse als Werkzeug", "why": "Entscheidungen sollten nachvollziehbar werden – mit der Nutzwertanalyse aus dem Projektmanagement.", "hours": 14, "done": 0},
+  {"no": 28, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-222"], "title": "F-222 Nutzwertanalyse als Werkzeug", "why": "Entscheidungen sollten nachvollziehbar werden – mit der Nutzwertanalyse aus dem Projektmanagement.", "hours": 18, "done": 0},
   {"no": 29, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-223"], "title": "F-223 Pads je Modus und Dock eingeklappt", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 30, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-224"], "title": "F-224 Rechte für „Bearbeitung“ im Feedback", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 31, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-225"], "title": "F-225 Feedback in Projekten", "why": "Aus Rückmeldungen wurden Projektmeldungen: Risiken und Änderungsanträge nach ICB4.", "hours": 6, "done": 0},

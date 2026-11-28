@@ -14,6 +14,7 @@ import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { DialogFoot } from './DialogFoot';
 import { Icon } from './Icon';
+import { MoreLine } from './MoreLine';
 
 const colorName = (c?: string) => {
   const i = c ? Cs.CASE_COLORS.indexOf(c as (typeof Cs.CASE_COLORS)[number]) : -1;
@@ -224,7 +225,8 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
         </button>
       </header>
       <div className="help__intro" id="cases-intro">
-        <p>{CT.intro}</p>
+        {/* V161: Einführung einzeilig mit „mehr“ */}
+        <MoreLine store="casesIntro">{CT.intro}</MoreLine>
         <p className="help__text">
           <b>{CT.spaceTerm}</b> <b>{CT.caseTerm}</b>
         </p>

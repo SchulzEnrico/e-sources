@@ -231,11 +231,12 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
             </span>
           )}
         </span>
-        <p className="lc__keys gt__sum" role="status">
+        {/* V161: Summenzeile einzeilig mit „mehr“ */}
+        <MoreLine store="ganttSum" className="lc__keys gt__sum" role="status">
           {G.summary(fmtDay(g.start), fmtDay(g.end), workdays)} · <span className={crit ? 'pj__crit-tag' : ''}>{G.criticalCount(g.critical.length)}</span>
           {g.late.length > 0 && <> · <span className="pj__late">{G.lateCount(g.late.length)}</span></>}
           {hasBase && <> · {G.baseLine(fmtDay(p.baseline!.at.slice(0, 10)), cmp.end, cmp.cost, cmp.removed.length)}</>}
-        </p>
+        </MoreLine>
       </div>
       {phases.length > 0 && (
         <MoreLine store="ganttPhases" className="lc__keys gt__phaselist">

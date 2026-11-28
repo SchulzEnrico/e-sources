@@ -11,12 +11,14 @@ import type { Action } from '../workspace/useWorkspace';
 import type { NoteViewKind, Tab, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
 import { projectsOf, projectById } from '../workspace/projects';
+import { pickName } from '../workspace/workspace';
 import { PORTAL_SHOW_TEXT as T, PSP_TEXT, NOTE_TEXT } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { MoreLine } from './MoreLine';
 import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
 import { NoteBlock } from './Pad';
+import { NoteTab } from './NoteTab';
 import { TodoSheet } from './SheetViews';
 import { KanbanSheet } from './KanbanSheet';
 import { MatrixSheet } from './MatrixSheet';
@@ -128,7 +130,7 @@ export function PortalPick(p: {
     <div className="ppick">
       {/* P1 Zusatz Enrico: das ES-Zeichen steht frei – Leiste, Texte und Knöpfe immer darunter */}
       <span className="esmark esmark--flow" aria-hidden="true" />
-      <p className="win__placeholder ppick__name">{p.panelName}</p>
+      <p className="win__placeholder ppick__name">{pickName(p.panelName)}</p>
       <div className="ppick__bar" role="group" aria-label={T.group} onKeyDown={enter}>
         <Wheel label={T.show}>
           <ModeWheel label={T.showHint} value={kind} onChange={(k) => setKind(k as Kind)} options={KINDS.map((k) => ({ id: k, name: T.kinds[k], hint: T.kindHint[k] }))} />
@@ -301,6 +303,19 @@ export function PortalProject(p: { ws: Workspace; dispatch: Dispatch<Action>; pa
           </Wheel>
         </Head>
         <ProjectViewBody ws={ws} p={pj} view={view} dispatch={dispatch} say={p.say} onView={setView} onPickProject={pick} />
+      </div>
+    </div>
+  );
+}
+
+/** V161 (Leitsatz „gleicher Aufbau“): alter Tab mit einer einzelnen Notiz – dieselbe Kopfzeile mit „Andere Auswahl“ wie Sheet und Projekt. */
+export function PortalNote(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId: string; noteId: string; onBack: () => void }) {
+  const n = No.noteById(p.ws, p.noteId);
+  return (
+    <div className="pnote">
+      <Head tab={p.tabId} icon="note" name={n ? No.titleOf(n) || NOTE_TEXT.untitled : NOTE_TEXT.untitled} onBack={p.onBack} />
+      <div className="pnote__body">
+        <NoteTab key={p.noteId} ws={p.ws} noteId={p.noteId} dispatch={p.dispatch} />
       </div>
     </div>
   );

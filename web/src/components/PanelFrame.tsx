@@ -27,8 +27,7 @@ import type { ShownTint } from '../workspace/tint';
 import { inkOn, rgbOf } from '../workspace/look';
 import { Icon } from './Icon';
 import { StagePanel } from './StagePanel';
-import { NoteTab } from './NoteTab';
-import { PortalPick, PortalProject, PortalSheet, carryPortalMsg } from './PortalShow';
+import { PortalNote, PortalPick, PortalProject, PortalSheet, carryPortalMsg } from './PortalShow';
 import { DRAG_NOTE, noteForPage, openNote, setDragUrl } from './SourceChips';
 import { newId } from '../workspace/workspace';
 import * as NS from '../workspace/noteSources';
@@ -1597,7 +1596,7 @@ export function PanelFrame(p: Props) {
             </button>
           ) : !url && tab.note ? (
             // F-206: Notiz im Tab (nur Verweis; Inhalt liegt in der Library)
-            <NoteTab key={tab.note} ws={p.ws} noteId={tab.note} dispatch={p.dispatch} />
+            <PortalNote ws={p.ws} dispatch={p.dispatch} tabId={tab.id} noteId={tab.note} onBack={leaveShown} />
           ) : !url && tab.view ? (
             // V160 (Entscheidung V159 „Portale“, P3/P8): Sheet bzw. Board aus einem Pad – Aussehen wie im Pad
             <PortalSheet ws={p.ws} dispatch={p.dispatch} tabId={tab.id} viewId={tab.view} onBack={leaveShown} say={p.notify} />

@@ -969,3 +969,9 @@ function noteTitle(n: { title: string; text: string }): string {
   const line = n.text.split('\n').map((l) => l.replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+|>\s*)/, '').replace(/[*_`~]/g, '').trim()).find(Boolean) ?? '';
   return line.length > 40 ? `${line.slice(0, 39).trimEnd()}…` : line;
 }
+
+/** V161 (Enrico): Im leeren Tab steht „Portal“ ohne die laufende Zahl des Standardnamens („Portal 102“ → „Portal“).
+ *  Eigene Namen bleiben unverändert; der gespeicherte Name selbst ändert sich nicht (Suche und Durchschalten unterscheiden weiter). */
+export function pickName(name: string): string {
+  return /^Portal \d+$/.test(name.trim()) ? 'Portal' : name;
+}

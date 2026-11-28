@@ -3,9 +3,9 @@
  * liegen in Workspace.notes. Geschrieben wird direkt formatiert (NoteEditor), gespeichert als Markdown.
  * Ansichten (To-do, Kanban, Eisenhower) zeigen hier vorerst nur einen Platzhalter.
  */
-import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
-import type { NoteState, NoteViewKind, Workspace } from '../workspace/types';
+import type { NoteState, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
 import { DRAFT_TEXT, DUE_TEXT, NOTE_TEXT, PAUSE_TEXT, SHEET_TEXT, TERMS } from '../workspace/terms';
 import { remindBeforeDue } from '../workspace/kanbanMore';
@@ -24,10 +24,7 @@ import { PeopleRow } from './PersonChips';
 import { recentPlaces } from '../workspace/remind';
 import { Icon } from './Icon';
 import { PrepareLine } from './ProjectDecisions';
-import type { IconName } from '../workspace/icons';
 
-const KIND_ICON: Record<NoteViewKind | 'note', IconName> = { note: 'note', block: 'note', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
-const KIND_NAME: Record<NoteViewKind, string> = { block: 'Notizblock', todo: 'To-do-Liste', kanban: 'Kanban-Board', eisenhower: 'Eisenhower-Matrix' };
 /** Wählbare Zustände (archiviert nur von Hand, „in Prüfung“ kommt über die Board-Regel). */
 const STATES: NoteState[] = ['open', 'waiting', 'doing', 'review', 'done', 'archived'];
 
@@ -401,66 +398,6 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-// ---------- Ansicht (Platzhalter bis zu den nächsten Schritten) ----------
-
-export function ViewTab({ ws, viewId, onBack }: { ws: Workspace; viewId: string; onBack: () => void }) {
-  const v = No.viewById(ws, viewId);
-  const back = (
-    <button type="button" className="newin__btn" title={NOTE_TEXT.backHint} onClick={onBack}>
-      <Icon name="back" size={16} />
-      {NOTE_TEXT.back}
-    </button>
-  );
-  if (!v)
-    return (
-      <div className="note note--view">
-        <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missingView}</p>
-        {back}
-      </div>
-    );
-  return (
-    <div className="note note--view">
-      <p className="win__placeholder">
-        <Icon name={KIND_ICON[v.kind]} size={22} /> {v.name}
-      </p>
-      <p className="win__hint">{NOTE_TEXT.viewSoon(KIND_NAME[v.kind], No.countIn(ws, v))}</p>
-      <p className="win__hint">{NOTE_TEXT.addSoon}</p>
-      {back}
-    </div>
-  );
-}
-
-// ---------- Leerer Tab: Notiz oder Ansicht anlegen ----------
-
-const CHOICES: { kind: NoteViewKind | 'note'; label: string; term: string }[] = [
-  { kind: 'note', label: 'Notiz', term: TERMS.note },
-  { kind: 'todo', label: 'To-do-Liste', term: TERMS.todo },
-  { kind: 'kanban', label: 'Kanban-Board', term: TERMS.kanban },
-  { kind: 'eisenhower', label: 'Eisenhower', term: TERMS.eisenhower },
-];
-
-export function NewInTab({ onPick }: { onPick: (kind: NoteViewKind | 'note') => void }) {
-  const uid = useId();
-  return (
-    <div className="newin" role="group" aria-labelledby={`${uid}-h`} aria-describedby={`${uid}-d`}>
-      <p className="newin__head" id={`${uid}-h`}>
-        {NOTE_TEXT.create}
-      </p>
-      <span className="newin__row">
-        {CHOICES.map((c) => (
-          <button key={c.kind} type="button" className="newin__btn" title={explain(c.term)} onClick={() => onPick(c.kind)}>
-            <Icon name={KIND_ICON[c.kind]} size={16} />
-            {c.label}
-          </button>
-        ))}
-      </span>
-      <p className="newin__hint" id={`${uid}-d`}>
-        {NOTE_TEXT.createHint}
-      </p>
     </div>
   );
 }

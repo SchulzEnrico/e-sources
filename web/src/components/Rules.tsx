@@ -22,6 +22,7 @@ import { type RuleGroup, RULE_GROUPS, SWITCHES, SWITCH_GROUP, SWITCH_IDS, SWITCH
 import { RuleKit } from './RuleKit';
 import { RULE_SET_TEXT } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
+import { MoreLine } from './MoreLine';
 
 type Change = Partial<Record<TintKind, string | null>>;
 
@@ -344,7 +345,7 @@ export function Rules(p: Props) {
           }}
           options={RULE_GROUPS.map((g) => ({ id: g, name: RULE_SET_TEXT.groups[g], icon: GROUP_ICON[g], hint: RULE_SET_TEXT.groupHint[g] }))}
         />
-        <p className="rules__intro">{RULES_TEXT.intro}</p>
+        <MoreLine store="rulesIntro" className="rules__intro">{RULES_TEXT.intro}</MoreLine>
       </div>
       {undo && (
         <p className="rules__undo">

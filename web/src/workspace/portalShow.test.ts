@@ -67,3 +67,12 @@ describe('V160 Portale: zeigen statt anlegen', () => {
     expect(reducer(ws, { type: 'tabNote', id: pid, tab: tid, kind: 'note' })).toBe(ws);
   });
 });
+
+describe('V161: Name im leeren Tab', () => {
+  it('zeigt „Portal“ ohne laufende Zahl, eigene Namen bleiben', () => {
+    expect(W.pickName('Portal 102')).toBe('Portal');
+    expect(W.pickName('Portal 3')).toBe('Portal');
+    expect(W.pickName('Portal Kunde 7')).toBe('Portal Kunde 7');
+    expect(W.pickName('Recherche')).toBe('Recherche');
+  });
+});

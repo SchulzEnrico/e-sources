@@ -10906,11 +10906,14 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
   position: absolute; inset: 0; overflow: auto; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: safe center;
   gap: 8px; padding: 14px 12px 18px; text-align: center;
+  container-type: size; /* V161: Zeichen und Abstand richten sich nach der Portalgröße */
 }
 .esmark.esmark--flow {
   position: static; inset: auto; flex: none; display: block;
-  width: clamp(56px, min(30%, 22vh), 170px); aspect-ratio: 160.8 / 155.8;
+  /* V161 (Enrico): Zeichen größer, Leiste mit mehr Abstand weiter unten */
+  width: clamp(64px, min(46cqw, 36cqh), 300px); aspect-ratio: 160.8 / 155.8;
   background-size: contain; background-position: center; opacity: 0.32;
+  margin-bottom: clamp(4px, 6cqh, 56px);
 }
 .ppick > .esmark--flow ~ * { position: static; }
 .ppick__name { margin-top: 4px; }
@@ -10942,6 +10945,9 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .projlayer.pportal { padding: 0 12px 20px; }
 .projlayer.pportal .pportal__head { position: sticky; top: 0; z-index: 42; margin: 0 -12px 10px; padding-left: 14px; }
 .projlayer.pportal .pj.pportal__pj { padding-top: 0; }
+/* V161: alter Notiz-Tab mit Kopfzeile wie Sheet und Projekt */
+.pnote { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.pnote__body { position: relative; flex: 1; min-height: 0; }
 @media (forced-colors: active) { .ppick__bar, .pportal__head { border: 1px solid CanvasText; } }
 .ppick__msg { margin: 0; padding: 3px 10px; border-radius: 8px; font-size: 13px; color: var(--strong, var(--text)); background: rgba(var(--accent-rgb), 0.16); border: 1px solid rgba(var(--accent-rgb), 0.5); }
 .pportal__msg { font-size: 12px; padding: 2px 8px; border-radius: 8px; color: var(--strong, var(--text)); background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.5); }

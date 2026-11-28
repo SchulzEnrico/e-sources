@@ -150,6 +150,84 @@ export function TermPic({ pic, term }: Props) {
             {num('adjust', 72, 184)}
           </>
         )}
+        {pic.kind === 'stage' && (
+          <>
+            <rect className="tpic__part" x="4" y="4" width="228" height="192" rx="8" />
+            <rect className="tpic__part" x="10" y="10" width="216" height="16" rx="4" />
+            <rect className={c('launcher', 'tpic__part tpic__solid')} x="196" y="12" width="26" height="12" rx="6" />
+            <rect className="tpic__slot" x="10" y="32" width="52" height="158" rx="6" />
+            <rect className={c('mainStage', 'tpic__slot')} x="68" y="32" width="104" height="158" rx="6" />
+            <path className={c('mainStage', 'tpic__fill')} d="M104 32h32l12 14H92z" />
+            <rect className="tpic__part tpic__solid" x="74" y="46" width="92" height="138" rx="5" />
+            <line className="tpic__line" x1="84" y1="70" x2="156" y2="70" />
+            <line className="tpic__line" x1="84" y1="86" x2="146" y2="86" />
+            <line className="tpic__line" x1="84" y1="102" x2="152" y2="102" />
+            <rect className="tpic__slot" x="178" y="32" width="48" height="158" rx="6" />
+            <path className="tpic__arrow" d="M222 18h59v26" />
+            <path className="tpic__arrowhead" d="M276 44l5 8 5-8z" />
+            <rect className={c('browser', 'tpic__part tpic__solid')} x="248" y="54" width="66" height="108" rx="6" />
+            <rect className="tpic__part" x="252" y="58" width="26" height="9" rx="3" />
+            <line className="tpic__line" x1="248" y1="72" x2="314" y2="72" />
+            <rect className="tpic__fill" x="254" y="78" width="54" height="78" rx="3" />
+            {num('mainStage', 86, 60)}
+            {num('launcher', 184, 18)}
+            {num('browser', 281, 118)}
+          </>
+        )}
+        {pic.kind === 'sheets' && (
+          <>
+            <g>
+              <rect className={c('kanban')} x="8" y="24" width="96" height="140" rx="6" />
+              <rect className="tpic__slot" x="14" y="32" width="26" height="124" rx="3" />
+              <rect className="tpic__slot" x="44" y="32" width="26" height="124" rx="3" />
+              <rect className="tpic__slot" x="74" y="32" width="26" height="124" rx="3" />
+              <rect className="tpic__part tpic__solid" x="17" y="40" width="20" height="14" rx="2" />
+              <rect className="tpic__part tpic__solid" x="17" y="58" width="20" height="14" rx="2" />
+              <rect className="tpic__part tpic__solid" x="47" y="40" width="20" height="14" rx="2" />
+              <rect className="tpic__part tpic__solid" x="77" y="40" width="20" height="14" rx="2" />
+              {num('kanban', 56, 180)}
+            </g>
+            <g>
+              <rect className={c('todo')} x="112" y="24" width="96" height="140" rx="6" />
+              <rect className="tpic__part tpic__solid" x="120" y="40" width="10" height="10" rx="2" />
+              <line className="tpic__line" x1="138" y1="45" x2="196" y2="45" />
+              <rect className="tpic__part tpic__solid" x="120" y="62" width="10" height="10" rx="2" />
+              <line className="tpic__line" x1="138" y1="67" x2="186" y2="67" />
+              <rect className="tpic__part" x="120" y="84" width="10" height="10" rx="2" />
+              <line className="tpic__line" x1="138" y1="89" x2="198" y2="89" />
+              <rect className="tpic__part" x="120" y="106" width="10" height="10" rx="2" />
+              <line className="tpic__line" x1="138" y1="111" x2="180" y2="111" />
+              {num('todo', 160, 180)}
+            </g>
+            <g>
+              <rect className={c('eisenhower')} x="216" y="24" width="96" height="140" rx="6" />
+              <line className="tpic__line" x1="264" y1="32" x2="264" y2="156" />
+              <line className="tpic__line" x1="222" y1="94" x2="306" y2="94" />
+              <rect className="tpic__part tpic__solid" x="224" y="40" width="34" height="12" rx="2" />
+              <rect className="tpic__part tpic__solid" x="270" y="40" width="34" height="12" rx="2" />
+              <rect className="tpic__part tpic__solid" x="224" y="102" width="34" height="12" rx="2" />
+              {num('eisenhower', 264, 180)}
+            </g>
+          </>
+        )}
+        {pic.kind === 'spaces' && (
+          <>
+            <rect className={c('space')} x="4" y="4" width="312" height="192" rx="8" />
+            <rect className={c('case', 'tpic__fill')} x="20" y="30" width="200" height="156" rx="6" />
+            <rect className={c('layout', 'tpic__part tpic__solid')} x="34" y="60" width="80" height="60" rx="4" />
+            <rect className="tpic__slot" x="40" y="68" width="32" height="46" rx="3" />
+            <rect className="tpic__slot" x="76" y="68" width="32" height="46" rx="3" />
+            <rect className="tpic__part tpic__solid" x="126" y="60" width="80" height="60" rx="4" />
+            <rect className="tpic__slot" x="132" y="68" width="68" height="46" rx="3" />
+            <line className="tpic__line" x1="34" y1="140" x2="190" y2="140" />
+            <line className="tpic__line" x1="34" y1="156" x2="170" y2="156" />
+            <rect className="tpic__fill" x="232" y="30" width="76" height="156" rx="6" />
+            <rect className="tpic__part tpic__solid" x="242" y="60" width="56" height="60" rx="4" />
+            {num('space', 18, 16)}
+            {num('case', 34, 44)}
+            {num('layout', 48, 74)}
+          </>
+        )}
       </svg>
       <ol className="tpic__legend" aria-label={PIC_TEXT.legend}>
         {legend.map((l) => (

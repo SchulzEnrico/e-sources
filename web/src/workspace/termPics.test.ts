@@ -25,7 +25,7 @@ describe('F-157 (V175): Schema-Bilder und Beispiele zu Begriffen', () => {
   });
   it('B7: Abbildungsnummern in fester Reihenfolge', () => {
     expect(picNumber('chain')).toBe(1);
-    expect(PIC_ORDER.map(picNumber)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(PIC_ORDER.map(picNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
   it('B4: jedes Beispiel gehört zu einem Begriff im Glossar und steht dort am Eintrag', () => {
     const g = glossary();
@@ -33,13 +33,24 @@ describe('F-157 (V175): Schema-Bilder und Beispiele zu Begriffen', () => {
     for (const k of Object.keys(TERM_EXAMPLE)) expect(keys.has(k)).toBe(true);
     expect(g.find((e) => termKey(e.term) === 'stack')?.example).toContain('Stack');
   });
+  it('V176: Bilder 7–9 – Main Stage/Launcher, Sheets, Space/Case/Layout mit Namen aus TERMS', () => {
+    expect(picLegend(picFor('Main Stage')!).map((l) => l.name)).toEqual(['Main Stage', 'Launcher', 'Neuer Browser-Tab']);
+    expect(picLegend(picFor('Eisenhower-Matrix')!).map((l) => l.name)).toEqual(['Kanban-Board', 'To-do-Liste', 'Eisenhower-Matrix']);
+    expect(picLegend(picFor('Case')!).map((l) => l.name)).toEqual(['Space', 'Case', 'Layout']);
+    for (const t of ['Launcher', 'Kanban-Board', 'To-do-Liste', 'Space', 'Layout']) expect(picFor(t)).not.toBeNull();
+    expect(picAlt(picFor('Layout')!)).toContain('Hervorgehoben: Layout');
+  });
+  it('B4 (V176): jeder Begriff im Glossar hat ein Beispiel', () => {
+    const ohne = glossary().filter((e) => !e.example).map((e) => e.term);
+    expect(ohne).toEqual([]);
+  });
   it('B5: „Zeig es mir“ kennt das Ziel auf dem Desk', () => {
     expect(showMeSelector('Stack')).toBe('main .stack');
     expect(showMeSelector('Kartenvorlage')).toBeNull();
   });
   it('B3: Tour-Schritte zeigen das Bild; der Stack-Schritt bleibt ohne Stack, mittig mit Bild', () => {
     const all = tourSteps(() => true);
-    expect(all.filter((s) => s.pic).map((s) => s.id)).toEqual(['desk', 'portal', 'stack', 'view']);
+    expect(all.filter((s) => s.pic).map((s) => s.id)).toEqual(['desk', 'portal', 'stack', 'stage', 'view']);
     const none = tourSteps((sel) => !sel.includes('.stack'));
     const st = none.find((s) => s.id === 'stack');
     expect(st?.target).toBeUndefined();

@@ -317,9 +317,9 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 - **Hilfe (?):** zeigt alle Funktionen nach Gruppen (Begriffe, Ansicht, Anlegen, Bedienung) mit Tastenkürzeln und „Ausführen“. Das Suchfeld oben filtert; passende Fragen stehen darüber (Pfeiltasten, Enter springt zur Antwort).
 - **Glossar A–Z (ab V173):** Oben in der Hilfe stellt das Rad **„Zeigen“** von „Funktionen“ auf „Glossar A–Z“ um. Dann stehen alle Begriffe von E-Sources, der Notizen und der Projekte (nach IPMA ICB4) alphabetisch mit kurzer Erklärung da. Die **Buchstabenleiste** springt zum Anfangsbuchstaben (Tastatur: Tab bis zum Buchstaben, Enter); das Suchfeld sucht in Begriff und Erklärung, Treffer im Begriff zuerst. Hat ein Begriff einen ausführlichen Eintrag, führt **„In der Hilfe“** dorthin. Die Hilfe merkt sich auf diesem Gerät, welche Sicht du zuletzt hattest; aus der Suche heraus öffnet sie immer bei den Funktionen. „In der Hilfe“ gibt es ab V174 auch für Begriffe, deren ausführlicher Eintrag in einer anderen Gruppe steht (z. B. Dock, Adjust).
 - **Vom Tooltip ins Glossar (ab V174):** Erklärt ein Tooltip einen Begriff (z. B. am Namen des Desks: „Desk = …“), steht darunter **„? – im Glossar zeigen“**. Drückst du dann **?**, öffnet sich die Hilfe gleich im Glossar A–Z am Begriff, hervorgehoben und mit dem Fokus darauf. Das geht mit der Maus (zeigen, dann ?) und mit der Tastatur (mit Tab auf das Element, dann ?); Bildschirmleser lesen den Hinweis mit dem Tooltip vor.
-- **Beispiel, Bild und „Zeig es mir“ (ab V175):** Viele Begriffe haben unter der Erklärung eine Zeile **„Beispiel: …“** (z. B. Stack: „Mail und Kalender liegen als Stack im rechten Slot“). Für die Kernbegriffe – Desk, Slot, Stack, Portal, Tab, Source, Desk-/Notizen-/Projekt-Modus, Pad, Sheet, Dock, Cockpit, Library, View, Adjust – gibt es den Knopf **„Bild zeigen“**: Darunter klappt ein kleines Schema-Bild auf, das erklärte Teil leuchtet in deiner Akzentfarbe, Nummern im Bild stehen in der Legende darunter (Abbildungen siehe Kap. 13). Ist das Teil gerade auf deinem Desk zu sehen, gibt es zusätzlich **„Zeig es mir“**: Die Hilfe schließt sich, das echte Teil wird eingerahmt und daneben steht „Hier: …“. Esc, eine Taste oder ein Klick beendet das. Das gilt im Glossar A–Z und bei den Begriffen unter „Funktionen“ gleich.
+- **Beispiel, Bild und „Zeig es mir“ (ab V175):** Jeder Begriff im Glossar (ab V176 alle) hat unter der Erklärung eine Zeile **„Beispiel: …“** (z. B. Stack: „Mail und Kalender liegen als Stack im rechten Slot“). Für die Kernbegriffe – Desk, Slot, Stack, Portal, Tab, Source, Desk-/Notizen-/Projekt-Modus, Pad, Sheet, Dock, Cockpit, Library, View, Adjust, ab V176 auch Main Stage, Launcher, Kanban-Board, To-do-Liste, Eisenhower-Matrix, Space, Case und Layout – gibt es den Knopf **„Bild zeigen“**: Darunter klappt ein kleines Schema-Bild auf, das erklärte Teil leuchtet in deiner Akzentfarbe, Nummern im Bild stehen in der Legende darunter (Abbildungen siehe Kap. 13). Ist das Teil gerade auf deinem Desk zu sehen, gibt es zusätzlich **„Zeig es mir“**: Die Hilfe schließt sich, das echte Teil wird eingerahmt und daneben steht „Hier: …“. Esc, eine Taste oder ein Klick beendet das. Das gilt im Glossar A–Z und bei den Begriffen unter „Funktionen“ gleich.
 - **Suche:** Begriffe mit Bild tragen in der Trefferliste den Hinweis „mit Bild“; Enter öffnet die Hilfe am Begriff.
-- **Tour:** Die Schritte Desk, Portal, Stack und View zeigen dasselbe Schema-Bild. Hast du gerade keinen Stack, wird der Schritt „Stack“ nicht mehr übersprungen, sondern steht mittig mit Bild.
+- **Tour:** Die Schritte Desk, Portal, Stack, Main Stage (ab V176) und View zeigen dasselbe Schema-Bild. Hast du gerade keinen Stack, wird der Schritt „Stack“ nicht mehr übersprungen, sondern steht mittig mit Bild; ebenso „Main Stage“, wenn der Knopf „Stage“ gerade nicht zu sehen ist (er erscheint erst beim Überfahren des Portal-Kopfs).
 - Die übrigen Teile (Suche oben, Touren im Einzelnen) folgen.
 
 ## 11. Einstellungen, Sicherung und Abgleich
@@ -393,6 +393,18 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 
 **Abb. 6 – View und Adjust:** 1 View-Rad in der Kopfleiste · 2 Leiste „Adjust · Größe ändern“ – ein Portal wird breiter.
 
+![Abb. 7 – Main Stage und Launcher](bilder/abb-7-stage.svg)
+
+**Abb. 7 – Main Stage und Launcher (ab V176):** 1 Main Stage – der Slot, aus dem du arbeitest, mit dem Lichtkegel oben · 2 Launcher in der Kopfleiste · 3 neuer Browser-Tab: Sources, die sich nicht im Portal zeigen lassen, öffnet der Launcher dort.
+
+![Abb. 8 – Drei Arten von Sheets](bilder/abb-8-sheets.svg)
+
+**Abb. 8 – Drei Arten von Sheets (ab V176):** 1 Kanban-Board (Karten in Spalten) · 2 To-do-Liste (zum Abhaken) · 3 Eisenhower-Matrix (vier Felder nach wichtig und dringend).
+
+![Abb. 9 – Space, Case und Layout](bilder/abb-9-spaces.svg)
+
+**Abb. 9 – Space, Case und Layout (ab V176):** 1 Space – ein Lebensbereich, z. B. Firma · 2 Case – ein Fall in diesem Space, z. B. Kunde Müller · 3 Layout – eine gespeicherte Belegung eines Desks, die zum Case gehört.
+
 ## 14. Änderungsverzeichnis
 
 | Version | Datum | Abschnitt | Änderung |
@@ -453,6 +465,7 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 | V168 | 28.11.2026 | 2, 5, 7, 13 | ES-Zeichen nur in freier Fläche, nie hinter Inhalt (leere Sheets, Notizfläche, Desk, Projektliste); „An anderes Gerät senden …“ heißt jetzt „Auf anderes Gerät …“ und hat ein eigenes Zeichen rechts in der Kopfleiste; lange Meldungen am Ort bleiben ganz im Fenster |
 | V170 | 28.11.2026 | 2, 11 | Leerer Tab: ES-Zeichen erscheint wieder, sobald Platz ist (füllt die freie Höhe, statt unter 300 px Portalhöhe wegzufallen); „Auf anderes Gerät …“: „Nimmt mit“ nennt auch Einstellungen, „Weitergeben“ aus, wenn es vom Gewählten noch nichts gibt |
 | V175 | 28.11.2026 | 10, 13 | Bebilderte Erklärungen (F-157): „Beispiel: …“ je Begriff, „Bild zeigen“ mit Schema-Bild (16 Begriffe, 6 Bilder), „Zeig es mir“ rahmt das echte Teil ein; Tour-Schritte mit Bild; Suche „mit Bild“; Abbildungen 1–6 in Kap. 13. Glossar um Kategorie, Regel, WIP, Kartenvorlage u. a. ergänzt (112 Begriffe) |
+| V176 | 28.11.2026 | 10, 13 | F-157 weiter: „Beispiel: …“ jetzt bei allen 112 Begriffen; drei neue Bilder – Main Stage und Launcher, Drei Arten von Sheets, Space/Case/Layout (24 Begriffe mit Bild, Abbildungen 7–9); Tour-Schritt „Main Stage“ mit Bild, ohne sichtbaren Stage-Knopf mittig |
 | V174 | 28.11.2026 | 1, 10, 12, 13 | Tooltips mit Begriff führen mit „?“ ins Glossar; neue Begriffe im Glossar (Tab, View, Dock, Modi, Layout, Space, Case); „Adjust · Größe ändern“; Rad „Pad“ auf dem Smartphone sichtbar beschriftet |
 | V173 | 28.11.2026 | 1, 10, 13 | Glossar A–Z in der Hilfe (Rad „Zeigen“, Buchstabenleiste, Suche, „In der Hilfe“); Smartphone ohne „NewSlot“ in der Kopfleiste; leeres Kanban ohne durchscheinenden Rollbalken |
 | V172 | 28.11.2026 | 1 | Senkrecht aufgeklappte Leisten (Kopfleiste, Portal-Kopf) mit Worten neben jedem Symbol; Smartphone: ein Pad füllt den Desk, Rad „Pad“ statt View zum Wechseln |

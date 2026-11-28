@@ -6,16 +6,19 @@
  * bekommt, die Legende (B6: Nummern im Bild, Legende darunter als Text) und der Alternativtext (NF-03).
  */
 import { splitTerm, termKey } from './glossary';
-import { TERMS } from './terms';
+import { CASE_TEXT, DESK_LAYOUT_TEXT, TERMS } from './terms';
 
-export type PicKind = 'chain' | 'modes' | 'float' | 'cockpit' | 'library' | 'adjust';
+export type PicKind = 'chain' | 'modes' | 'float' | 'cockpit' | 'library' | 'adjust' | 'stage' | 'sheets' | 'spaces';
 export type PicPart =
   | 'desk' | 'slot' | 'stack' | 'portal' | 'tab' | 'source'
   | 'deskMode' | 'notesMode' | 'projectMode'
   | 'pad' | 'sheet' | 'dock'
   | 'cockpit' | 'radar'
   | 'star' | 'library'
-  | 'view' | 'adjust';
+  | 'view' | 'adjust'
+  | 'mainStage' | 'launcher' | 'browser'
+  | 'kanban' | 'todo' | 'eisenhower'
+  | 'space' | 'case' | 'layout';
 
 export const PIC_TEXT = {
   show: 'Bild zeigen',
@@ -35,6 +38,7 @@ export const PIC_TEXT = {
   /** Teile ohne eigenen Begriff in TERMS */
   radar: 'Radar',
   star: 'Stern',
+  browser: 'Neuer Browser-Tab',
   titles: {
     chain: 'Aufbau eines Desks',
     modes: 'Die drei Modi',
@@ -42,11 +46,14 @@ export const PIC_TEXT = {
     cockpit: 'Cockpit mit Radar',
     library: 'Source in der Library speichern',
     adjust: 'View und Adjust',
+    stage: 'Main Stage und Launcher',
+    sheets: 'Drei Arten von Sheets',
+    spaces: 'Space, Case und Layout',
   } as Record<PicKind, string>,
 };
 
 /** Reihenfolge der Bilder (für Abbildungsnummern im Handbuch, B7) */
-export const PIC_ORDER: PicKind[] = ['chain', 'modes', 'float', 'cockpit', 'library', 'adjust'];
+export const PIC_ORDER: PicKind[] = ['chain', 'modes', 'float', 'cockpit', 'library', 'adjust', 'stage', 'sheets', 'spaces'];
 
 /** Teile je Bild in Legenden-Reihenfolge (Nummer = Platz + 1) */
 export const PIC_PARTS: Record<PicKind, PicPart[]> = {
@@ -56,6 +63,10 @@ export const PIC_PARTS: Record<PicKind, PicPart[]> = {
   cockpit: ['cockpit', 'radar'],
   library: ['star', 'library'],
   adjust: ['view', 'adjust'],
+  // V176 (F-157 weiter): Bilder 7–9
+  stage: ['mainStage', 'launcher', 'browser'],
+  sheets: ['kanban', 'todo', 'eisenhower'],
+  spaces: ['space', 'case', 'layout'],
 };
 
 const name = (s: string) => (splitTerm(s)?.term ?? s).replace(/\s*\(.*\)\s*$/, '');
@@ -68,6 +79,10 @@ export function partName(p: PicPart): string {
     case 'projectMode': return name(TERMS.projectModeTerm);
     case 'radar': return PIC_TEXT.radar;
     case 'star': return PIC_TEXT.star;
+    case 'browser': return PIC_TEXT.browser;
+    case 'space': return name(CASE_TEXT.spaceTerm);
+    case 'case': return name(CASE_TEXT.caseTerm);
+    case 'layout': return name(DESK_LAYOUT_TEXT.term);
     default: return name(TERMS[p] as string);
   }
 }
@@ -96,6 +111,14 @@ const BY_KEY: Record<string, TermPic> = {
   library: { kind: 'library', hi: 'library' },
   view: { kind: 'adjust', hi: 'view' },
   adjust: { kind: 'adjust', hi: 'adjust' },
+  'main stage': { kind: 'stage', hi: 'mainStage' },
+  launcher: { kind: 'stage', hi: 'launcher' },
+  'kanban-board': { kind: 'sheets', hi: 'kanban' },
+  'to-do-liste': { kind: 'sheets', hi: 'todo' },
+  'eisenhower-matrix': { kind: 'sheets', hi: 'eisenhower' },
+  space: { kind: 'spaces', hi: 'space' },
+  case: { kind: 'spaces', hi: 'case' },
+  layout: { kind: 'spaces', hi: 'layout' },
 };
 
 export function picFor(term: string): TermPic | null {

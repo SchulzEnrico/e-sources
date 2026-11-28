@@ -8,6 +8,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { glossFor } from '../workspace/glossary';
+import { GLOSS_TIP } from '../workspace/terms';
 
 const DELAY = 300;
 const TIP_ID = 'es-tooltip';
@@ -117,6 +119,7 @@ export function Tooltips() {
   }, [tip]);
 
   if (!tip) return null;
+  const gloss = glossFor(tip.text);
   // Direkt an body, damit keine Kopfleiste (eigener Stapelkontext) darüber liegt.
   return createPortal(
     <div
@@ -124,9 +127,12 @@ export function Tooltips() {
       id={TIP_ID}
       role="tooltip"
       className={tip.below ? 'tooltip tooltip--below' : 'tooltip'}
+      data-gloss={gloss?.id}
       style={{ left: tip.x + shift, top: tip.y }}
     >
       {tip.text}
+      {/* V174 (F-208): Erklärt der Tooltip einen Begriff, führt „?“ zu ihm ins Glossar (App.tsx liest data-gloss) */}
+      {gloss && <span className="tooltip__gloss">{GLOSS_TIP.hint}</span>}
     </div>,
     tip.host,
   );

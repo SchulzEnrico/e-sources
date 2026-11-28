@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { glossary, glossFilter, glossLetters, letterOf, splitTerm, termKey } from './glossary';
+import { glossary, glossFor, glossFilter, glossLetters, letterOf, splitTerm, termKey } from './glossary';
 
 describe('Glossar (V173, F-208)', () => {
   it('teilt „Name = Erklärung“', () => {
@@ -30,5 +30,17 @@ describe('Glossar (V173, F-208)', () => {
     expect(r[0].term.toLowerCase()).toContain('kanban');
     expect(glossFilter(g, '')).toBe(g);
     expect(glossFilter(g, 'xyzqq')).toEqual([]);
+  });
+  it('V174: Tooltip → Begriff im Glossar, auch im Teil „… · …“', () => {
+    expect(glossFor('Stack = mehrere Portale übereinander')?.term).toBe('Stack');
+    expect(glossFor('2 × 2 · View = wie viele Slots der Desk zeigt')?.term).toBe('View');
+    expect(glossFor('Gleich verteilen (Alt/⌥+G)')).toBeNull();
+    expect(glossFor('Unbekannt = gibt es nicht')).toBeNull();
+  });
+  it('V174: Tab, View, Layout, Space und Case stehen im Glossar; Dock springt in die Hilfe', () => {
+    const g = glossary();
+    for (const t of ['tab', 'view', 'layout', 'space', 'case', 'notizen-modus', 'projekt-modus']) expect(g.some((e) => termKey(e.term) === t)).toBe(true);
+    expect(g.find((e) => termKey(e.term) === 'dock')?.help).toBe('dock');
+    expect(g.find((e) => termKey(e.term) === 'adjust')?.help).toBe('adjust');
   });
 });

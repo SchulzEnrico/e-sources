@@ -36,6 +36,8 @@ export const GLOSS_TEXT = {
 interface Props {
   /** Eintrag, an dem die Hilfe aufgeht (aus der Suche); sonst oben. */
   at: string | null;
+  /** V174 (F-208): Begriff im Glossar, an dem die Hilfe aufgeht (aus einem Tooltip mit „?“) */
+  gloss?: string | null;
   onClose: () => void;
   /** Funktion ausführen; schließt die Hilfe. */
   onRun: (e: HelpEntry) => void;
@@ -43,11 +45,11 @@ interface Props {
 
 const GROUPS: HelpEntry['group'][] = ['Begriffe', 'Ansicht', 'Anlegen', 'Bedienung'];
 
-export function Help({ at, onClose, onRun }: Props) {
+export function Help({ at, gloss: glossAt = null, onClose, onRun }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState('');
-  const [mode, setModeState] = useState<HelpMode>(() => (at ? 'all' : readMode()));
+  const [mode, setModeState] = useState<HelpMode>(() => (glossAt ? 'gloss' : at ? 'all' : readMode()));
   const setMode = (m: HelpMode) => {
     setModeState(m);
     try {
@@ -99,13 +101,17 @@ export function Help({ at, onClose, onRun }: Props) {
     const back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
     // An einem Eintrag öffnen: dorthin scrollen und ihn fokussieren, sonst ins Filterfeld.
-    const target = at ? d.querySelector<HTMLElement>(`#help-${CSS.escape(at)}`) : null;
+    const target = glossAt
+      ? d.querySelector<HTMLElement>(`#gloss-${CSS.escape(glossAt)}`)
+      : at
+        ? d.querySelector<HTMLElement>(`#help-${CSS.escape(at)}`)
+        : null;
     if (target) {
       target.scrollIntoView({ block: 'center' });
       target.focus();
     } else filterRef.current?.focus();
     return () => back?.focus?.();
-  }, [at]);
+  }, [at, glossAt]);
 
   const entry = (e: HelpEntry) => (
     <li key={e.id} id={`help-${e.id}`} tabIndex={-1} className={e.id === mark ? 'help__item is-at' : 'help__item'} aria-labelledby={`help-${e.id}-name`}>
@@ -246,7 +252,7 @@ export function Help({ at, onClose, onRun }: Props) {
                   {glossShown
                     .filter((e) => e.letter === l)
                     .map((e) => (
-                      <div key={e.id} className="gloss__item">
+                      <div key={e.id} id={`gloss-${e.id}`} tabIndex={-1} className={e.id === glossAt ? 'gloss__item is-at' : 'gloss__item'}>
                         <dt className="gloss__term">{e.term}</dt>
                         <dd className="gloss__text">
                           {e.text}

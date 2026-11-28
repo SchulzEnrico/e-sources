@@ -71,13 +71,15 @@ export const TERMS = {
   distributeDesks: 'Auf Fenster verteilen = jeden gesammelten Desk wieder in einem eigenen Browserfenster öffnen, z. B. für einen zweiten Monitor',
   newDesk: '+ NewDesk = neuen, leeren Desk anlegen; er öffnet sich in einem eigenen Browserfenster (blockiert der Browser das, erscheint er hier)',
   dashboard: 'Dashboard = alle Slots eines Desks auf einmal',
-  view: 'View schaltet um: Dashboard → 2 × 2 → 2 → Solo',
+  view: 'View = wie viele Slots der Desk zeigt; das Rad schaltet um: Dashboard → 2 × 2 → 2 → Solo',
   slot: 'Slot = ein Platz im Raster des Desks; darauf liegen ein oder mehrere Portale',
   pad: 'Pad = schwebendes Fenster über dem Desk für Notizen; es liegt über den Portalen, ohne sie zu verschieben, und lässt sich frei ziehen – schließen löscht nichts',
   sheet: 'Sheet = eine Sammlung von Notizen in einer Ordnung (Notizblock, To-do-Liste, Kanban-Board, Eisenhower-Matrix); im Pad ist jedes Sheet ein Reiter',
   notepad: 'Notizblock = einfaches Sheet: links die Liste der Notizen, rechts die geöffnete Notiz',
   stack: 'Stack = mehrere Portale übereinander auf einem Slot (höchstens 9); vorn liegt das sichtbare',
   portal: 'Portal = Rahmen mit Adresszeile und Tabs, der eine Source zeigt',
+  // V174 (F-208): fehlte im Glossar
+  tab: 'Tab = Reiter eines Portals; jeder Tab zeigt eine Source, ein Sheet oder ein Projekt – Tab schließen löscht nichts',
   source: 'Source = eine Webseite, die in einem Portal läuft',
   launcher: 'Launcher = schwebendes Menü für Sources, die sich nicht in einem Portal anzeigen lassen; ein Klick öffnet sie in einem neuen Browser-Tab oder Fenster',
   importBookmarks: 'Lesezeichen importieren = Lesezeichen aus Chrome, Safari, Firefox oder Edge in die Library übernehmen; im Browser vorher „Lesezeichen exportieren“ wählen (HTML-Datei), Ordner werden zu Kategorien',
@@ -89,9 +91,19 @@ export const TERMS = {
   cockpit: 'Cockpit = Überblick über alle Desks; das Radar darin zeigt die Anordnung der Slots',
   focus: 'Fokusanzeige = wie viel gerade offen ist; Grün heißt gut überschaubar',
   update: 'Neue Version = E-Sources wurde inzwischen verbessert; „Neu laden“ holt sie, deine Desks, Portale und Library bleiben erhalten',
-  adjust: 'Adjust = Größen der Portale per Tastatur oder Mausrad ändern (Alt/⌥+A)',
+  // V174: „Adjust“ erklärt sich nicht von selbst – deutscher Zusatz im Namen (Glossar, Leiste, Hilfe)
+  adjust: 'Adjust (Größe ändern) = Größen der Portale per Tastatur oder Mausrad ändern (Alt/⌥+A)',
+  dock: 'Dock = Leiste am rechten Rand des Desks für Pads, die immer griffbereit sein sollen',
+  deskModeTerm: 'Desk-Modus = Arbeitsweise mit Portalen und Slots; Pads schweben darüber',
+  notesModeTerm: 'Notizen-Modus = alle Pads eines Desks teilen sich den ganzen Desk, die Portale ruhen unsichtbar dahinter',
+  projectModeTerm: 'Projekt-Modus = Projektliste und Steckbrief füllen den Desk, Portale und Pads ruhen dahinter',
   jackpot: 'Slotmaschine = eine Runde, die doppelt geöffnete Sources findet – gleiche Adresse in mehreren Tabs oder Portalen, über alle Desks; geschlossen wird erst nach deiner Bestätigung',
   origin: 'Herkunft = wer eine Source angelegt hat, wann und woher (von Hand, Launcher, Lesezeichen-Import mit Datei und Ordner, Beispiele oder Import der Arbeitsfläche); steht im Bearbeiten-Dialog und lässt sich suchen, z. B. „Import 22.11.2026“',
+} as const;
+
+/** V174 (F-208): Tooltip mit Begriff → Sprung ins Glossar */
+export const GLOSS_TIP = {
+  hint: '? – im Glossar zeigen',
 } as const;
 
 /** F-161: Texte zu den Farben je Desk. */

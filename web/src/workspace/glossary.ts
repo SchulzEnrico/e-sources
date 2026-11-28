@@ -4,7 +4,7 @@
  * damit nichts doppelt gepflegt wird. Gleicher Begriff in beiden: der Hilfe-Eintrag gewinnt (hat Symbol und Sprungziel).
  */
 import { HELP } from './help';
-import { TERMS } from './terms';
+import { BTN_TEXT, CASE_TEXT, DESK_LAYOUT_TEXT, TERMS } from './terms';
 
 export interface GlossEntry {
   /** eindeutig; bei Hilfe-Einträgen deren Id (Sprung „help-…“), sonst „term-<Schlüssel>“ */
@@ -48,11 +48,45 @@ export function glossary(): GlossEntry[] {
     const key = termKey(t.term);
     if (!byKey.has(key)) byKey.set(key, { id: `term-${k}`, term: t.term, text: t.text, letter: letterOf(t.term) });
   }
+  // V174: Begriffe, die außerhalb von TERMS erklärt sind (eine Quelle bleibt die jeweilige Textgruppe)
+  for (const [k, v] of Object.entries(EXTRA)) {
+    const t = splitTerm(v);
+    if (!t) continue;
+    const key = termKey(t.term);
+    if (!byKey.has(key)) byKey.set(key, { id: `term-${k}`, term: t.term, text: t.text, letter: letterOf(t.term) });
+  }
   for (const e of HELP) {
     if (e.group !== 'Begriffe') continue;
     byKey.set(termKey(e.name), { id: e.id, term: e.name, text: e.text, letter: letterOf(e.name), help: e.id });
   }
+  // V174: gleichnamiger Hilfe-Eintrag in einer anderen Gruppe (z. B. Dock, Adjust) → „In der Hilfe“ springt dorthin
+  const helpByKey = new Map(HELP.map((e) => [termKey(e.name), e.id] as const));
+  for (const [key, e] of byKey) if (!e.help && helpByKey.has(key)) e.help = helpByKey.get(key);
   return [...byKey.values()].sort((a, b) => a.term.localeCompare(b.term, 'de', { sensitivity: 'base' }));
+}
+
+const EXTRA: Record<string, string> = {
+  layout: DESK_LAYOUT_TEXT.term,
+  space: CASE_TEXT.spaceTerm,
+  case: CASE_TEXT.caseTerm,
+  button: BTN_TEXT.term,
+};
+
+let cache: Map<string, GlossEntry> | null = null;
+
+/**
+ * V174 (F-208: „Tooltips verlinken dorthin“): Begriff zu einem Tooltip. Ein Tooltip erklärt einen Begriff, wenn er –
+ * ganz oder in einem seiner Teile „… · …“ – die Form „Name = Erklärung“ hat und der Name im Glossar steht.
+ */
+export function glossFor(tip: string): GlossEntry | null {
+  if (!tip || !tip.includes(' = ')) return null;
+  if (!cache) cache = new Map(glossary().map((e) => [termKey(e.term), e] as const));
+  for (const part of tip.split(' · ')) {
+    const t = splitTerm(part);
+    const e = t && cache.get(termKey(t.term));
+    if (e) return e;
+  }
+  return null;
 }
 
 /** Vorhandene Anfangsbuchstaben in Reihenfolge („#“ zuletzt). */

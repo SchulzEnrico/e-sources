@@ -440,7 +440,7 @@ function DeskApp(props: DeskProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [toggleOverview]);
   /** F-156: Hilfe offen (at = Eintrag, zu dem sie springt) oder zu (null). */
-  const [helpAt, setHelpAt] = useState<{ at: string | null } | null>(null);
+  const [helpAt, setHelpAt] = useState<{ at: string | null; gloss?: string | null } | null>(null);
   // F-221 (V102, FB4/FB5): Feedback „Schnell erfassen“ am Ort des Geschehens
   // V141 (F-106, K14 I4): Gedankenparkplatz
   const [parkOpen, setParkOpen] = useState(false);
@@ -548,7 +548,9 @@ function DeskApp(props: DeskProps) {
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
       if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        setHelpAt({ at: null });
+        // V174 (F-208): steht gerade ein Tooltip mit Begriff, geht das Glossar an diesem Begriff auf
+        const g = document.querySelector<HTMLElement>('#es-tooltip[data-gloss]')?.dataset.gloss ?? null;
+        setHelpAt({ at: null, gloss: g });
       }
     };
     window.addEventListener('keydown', onKey);
@@ -4239,6 +4241,9 @@ function DeskApp(props: DeskProps) {
         {/* V172: auf dem Telefon zeigt der Notizen-Modus immer ein Pad – statt View wechselt das Rad „Pad“ zwischen den Pads */}
         {phone && notesMode ? (
           allPads.length > 1 && (
+            // V174: Rad „Pad“ sichtbar beschriftet wie „Zeigen“ in der Hilfe (Begriffe sichtbar erklären)
+            <span className="tb-padbox">
+            <span className="tb-padname" aria-hidden="true">{PHONE_PAD_TEXT.label}</span>
             <ModeWheel
               className="tb-viewwheel tb-padwheel"
               label={PHONE_PAD_TEXT.label}
@@ -4254,6 +4259,7 @@ function DeskApp(props: DeskProps) {
                 return { id, name: padName(p), hint: PHONE_PAD_TEXT.hint(padName(p)) };
               })}
             />
+            </span>
           )
         ) : (
         <ModeWheel
@@ -5148,7 +5154,7 @@ function DeskApp(props: DeskProps) {
           focusReq={launcherFocus}
         />
       )}
-      {helpAt && <Help at={helpAt.at} onClose={() => setHelpAt(null)} onRun={runHelp} />}
+      {helpAt && <Help at={helpAt.at} gloss={helpAt.gloss} onClose={() => setHelpAt(null)} onRun={runHelp} />}
       <ParkingLot
         open={parkOpen}
         say={sayLive}
@@ -5270,8 +5276,8 @@ function DeskApp(props: DeskProps) {
       <Tooltips />
       {/* F-155: Größen-Modus – Hilfe und Ansage */}
       {sizeMode && (
-        <div className="sizebar" role="region" aria-label="Adjust">
-          <strong title={TERMS.adjust}>Adjust</strong>
+        <div className="sizebar" role="region" aria-label="Adjust – Größe ändern">
+          <strong title={TERMS.adjust}>Adjust · Größe ändern</strong>
           <span className="sizebar__keys">
             W A S D / Pfeile: Kante · Umschalt: andere Kante · Mausrad über Portal: Kante · Q / E (− / +) diagonal · G gleich verteilen · 1–9 = 10–90 % · 0 = 100 % · F maximieren · Tab nächstes · Leertaste/Esc fertig
           </span>

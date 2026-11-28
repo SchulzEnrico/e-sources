@@ -1,6 +1,6 @@
 # E-Sources – Benutzerhandbuch
 
-Stand: **V173** (28.11.2026) · Lastenheft F-227
+Stand: **V174** (28.11.2026) · Lastenheft F-227
 
 E-Sources ist eine Arbeitsfläche aus Fenstern (Desks, Slots, Panels) für Quellen, Notizen, Aufgaben und Projekte. Dieses Handbuch beschreibt, was man damit tun kann und wie. Es wird mit jeder Version fortgeschrieben.
 
@@ -33,7 +33,7 @@ E-Sources ist eine Arbeitsfläche aus Fenstern (Desks, Slots, Panels) für Quell
 
 - **Auf iPhone und iPad ausprobieren (ab V159):** Auf dem Mac im Ordner `e-sources/web` den Server mit `npm run dev -- --host` starten (läuft er schon, vorher mit Ctrl+C beenden). Im Terminal steht dann bei **„Network:“** die Adresse des Macs im WLAN, z. B. `http://192.168.178.126:2910/`. Diese Adresse auf iPhone oder iPad öffnen (gleiches WLAN); der Mac nutzt weiter `localhost:2910`. Jedes Gerät hat seinen eigenen Speicher: Es beginnt leer und behält, was du dort anlegst. Mit `?test=voll` hinter der Adresse wird nichts gespeichert.
 - **Touchgeräte: Ansicht steht fest (ab V171):** Auf iPad und iPhone lässt sich die Seite selbst nicht mehr verschieben, am Rand federn oder mit zwei Fingern bzw. Doppeltippen zoomen. Rollen und Wischen gehen dort, wo etwas rollt (Listen, Boards, Formulare, Kalender) oder eigene Gesten hat (Steuerknopf, Ziehen, Bild groß); Webseiten in Portalen bleiben frei.
-- **Smartphone (ab V171):** Am Entwicklungs-Server (Adresse mit `192.168.…:2910`) öffnet das Smartphone E-Sources wieder – nur die Demo im Netz zeigt weiter den Hinweis „nur am Computer“. Auf dem Smartphone gibt es vorerst **nur den Notizen-Modus**: kein Rad „Arbeitsweise“, kein Desk- und kein Projekt-Modus, und „Gleich verteilen“ (✥) fehlt dort. **Ein Pad füllt den Desk (ab V172):** Im Notizen-Modus auf dem Smartphone steht immer nur ein Pad auf dem ganzen Desk (vorher lagen zwei schmale Pads nebeneinander). Gibt es mehrere Pads, steht an der Stelle von „View“ das Rad **„Pad“**: Drehen, Wischen oder Tippen wechselt zum nächsten Pad; Bildschirmleser hören, welches Pad jetzt den Desk füllt. **Ab V173** fehlt auf dem Smartphone auch „NewSlot“ in der Kopfleiste – Slots gibt es nur im Desk-Modus.
+- **Smartphone (ab V171):** Am Entwicklungs-Server (Adresse mit `192.168.…:2910`) öffnet das Smartphone E-Sources wieder – nur die Demo im Netz zeigt weiter den Hinweis „nur am Computer“. Auf dem Smartphone gibt es vorerst **nur den Notizen-Modus**: kein Rad „Arbeitsweise“, kein Desk- und kein Projekt-Modus, und „Gleich verteilen“ (✥) fehlt dort. **Ein Pad füllt den Desk (ab V172):** Im Notizen-Modus auf dem Smartphone steht immer nur ein Pad auf dem ganzen Desk (vorher lagen zwei schmale Pads nebeneinander). Gibt es mehrere Pads, steht an der Stelle von „View“ das Rad **„Pad“**: Drehen, Wischen oder Tippen wechselt zum nächsten Pad; Bildschirmleser hören, welches Pad jetzt den Desk füllt. **Ab V173** fehlt auf dem Smartphone auch „NewSlot“ in der Kopfleiste – Slots gibt es nur im Desk-Modus. **Ab V174** steht links neben dem Rad das Wort **„Pad“**, auch wenn die Kopfleiste zugeklappt ist.
 - **ES-Zeichen in leeren Flächen (ab V159):** Leere Portale (Tab ohne Seite) und die leere Notizfläche zeigen dezent das ES-Zeichen – wie auf den Hintergrundbildern in `docs/Hintergrund`. In der Notizfläche liegt es in der freien Fläche (ab V168 nie hinter Text oder Bedienelementen, siehe unten); **im leeren Tab (ab V160) steht es frei oben, Name, Leiste und Knöpfe stehen immer darunter, nie darüber** (Kap. 2). Bei erzwungenen Farben (Windows-Kontrastmodus) entfällt es.
 - **Erklärtexte in einer Zeile (ab V159):** Die Erklärungen unter den Überschriften (z. B. Projektliste, Formulare, Risiken, Entscheidungen, Personen, Gantt-Phasen, Tastenhinweise bei Ressourcen und Netzplan; ab V161 auch die Summenzeile im Gantt und die Einführungen bei Cases und Regeln) stehen in **einer Zeile**. Passt der Text nicht, endet die Zeile mit „…“ und dem Knopf **„mehr“**; er klappt den ganzen Text auf, **„weniger“** wieder zu. Das Gerät merkt sich je Stelle, ob sie offen ist. Bildschirmleser lesen immer den ganzen Text.
 
@@ -315,7 +315,8 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 ## 10. Suche, Hilfe und Touren
 
 - **Hilfe (?):** zeigt alle Funktionen nach Gruppen (Begriffe, Ansicht, Anlegen, Bedienung) mit Tastenkürzeln und „Ausführen“. Das Suchfeld oben filtert; passende Fragen stehen darüber (Pfeiltasten, Enter springt zur Antwort).
-- **Glossar A–Z (ab V173):** Oben in der Hilfe stellt das Rad **„Zeigen“** von „Funktionen“ auf „Glossar A–Z“ um. Dann stehen alle Begriffe von E-Sources, der Notizen und der Projekte (nach IPMA ICB4) alphabetisch mit kurzer Erklärung da. Die **Buchstabenleiste** springt zum Anfangsbuchstaben (Tastatur: Tab bis zum Buchstaben, Enter); das Suchfeld sucht in Begriff und Erklärung, Treffer im Begriff zuerst. Hat ein Begriff einen ausführlichen Eintrag, führt **„In der Hilfe“** dorthin. Die Hilfe merkt sich auf diesem Gerät, welche Sicht du zuletzt hattest; aus der Suche heraus öffnet sie immer bei den Funktionen.
+- **Glossar A–Z (ab V173):** Oben in der Hilfe stellt das Rad **„Zeigen“** von „Funktionen“ auf „Glossar A–Z“ um. Dann stehen alle Begriffe von E-Sources, der Notizen und der Projekte (nach IPMA ICB4) alphabetisch mit kurzer Erklärung da. Die **Buchstabenleiste** springt zum Anfangsbuchstaben (Tastatur: Tab bis zum Buchstaben, Enter); das Suchfeld sucht in Begriff und Erklärung, Treffer im Begriff zuerst. Hat ein Begriff einen ausführlichen Eintrag, führt **„In der Hilfe“** dorthin. Die Hilfe merkt sich auf diesem Gerät, welche Sicht du zuletzt hattest; aus der Suche heraus öffnet sie immer bei den Funktionen. „In der Hilfe“ gibt es ab V174 auch für Begriffe, deren ausführlicher Eintrag in einer anderen Gruppe steht (z. B. Dock, Adjust).
+- **Vom Tooltip ins Glossar (ab V174):** Erklärt ein Tooltip einen Begriff (z. B. am Namen des Desks: „Desk = …“), steht darunter **„? – im Glossar zeigen“**. Drückst du dann **?**, öffnet sich die Hilfe gleich im Glossar A–Z am Begriff, hervorgehoben und mit dem Fokus darauf. Das geht mit der Maus (zeigen, dann ?) und mit der Tastatur (mit Tab auf das Element, dann ?); Bildschirmleser lesen den Hinweis mit dem Tooltip vor.
 - Die übrigen Teile (Suche oben, Touren) folgen.
 
 ## 11. Einstellungen, Sicherung und Abgleich
@@ -345,6 +346,10 @@ Stand: V169 · Rest *folgt*
 
 **Kästchen zum Abhaken (ab V133):** Alle Kästchen und der Erledigt-Kreis der Karten sind einheitlich aus **grauem Glas** mit hellem Häkchen; Leertaste hakt an oder ab, der Fokus zeigt einen Ring in der Akzentfarbe. Bei erzwungenen Farben (Kontrastmodus des Systems) erscheinen die Kästchen des Systems.
 
+**Begriff im Glossar (ab V174):** Steht der Tooltip eines Elements mit Begriff (Fokus mit Tab), öffnet **?** das Glossar genau an diesem Begriff.
+
+**Adjust · Größe ändern (Alt/⌥+A):** Die Leiste unten heißt ab V174 „Adjust · Größe ändern“, damit sich das Wort von selbst erklärt. W A S D oder Pfeile verschieben die Kante, Umschalt die andere, Tab wechselt den Slot, M oder F maximiert, Leertaste, Enter oder Esc beendet.
+
 **Gedankenparkplatz (ab V141):** **Alt/⌥+E** öffnet überall das kleine Feld für den Eingang; Enter legt ab, Umschalt+Enter neue Zeile, Esc schließt.
 
 **Eisenhower-Sheet und Inhalt (ab V153):** Im Eisenhower-Sheet stellt **Alt/⌥+↑/↓** im Feld um. In der Projekt-Ansicht **„Inhalt“** wandern ↑/↓, Pos1/Ende springen, Enter öffnet.
@@ -355,7 +360,7 @@ Stand: V169 · Rest *folgt*
 
 ## 13. Begriffe
 
-Alle Begriffe stehen von A bis Z im **Glossar** der Hilfe (? › Rad „Zeigen“ › „Glossar A–Z“, siehe Kap. 10). Quelle sind die Begriffs-Erklärungen der Anwendung selbst – so bleiben Glossar, Tooltips und Hilfe gleich.
+Alle Begriffe stehen von A bis Z im **Glossar** der Hilfe (? › Rad „Zeigen“ › „Glossar A–Z“, siehe Kap. 10). Quelle sind die Begriffs-Erklärungen der Anwendung selbst – so bleiben Glossar, Tooltips und Hilfe gleich. Ab V174 stehen auch **Tab**, **View**, **Dock**, **Desk-Modus**, **Notizen-Modus**, **Projekt-Modus**, **Layout**, **Space** und **Case** darin. Aus jedem Tooltip mit Begriff führt **?** direkt hin (Kap. 10).
 
 ## 14. Änderungsverzeichnis
 
@@ -416,6 +421,7 @@ Alle Begriffe stehen von A bis Z im **Glossar** der Hilfe (? › Rad „Zeigen�
 | V165 | 28.11.2026 | 9 | Meldungen aus dem Hintergrund am festen Ort in der Kopfleiste: Abgleich unter dem Abgleich-Zeichen, „Neue Version verfügbar“ unter der Hilfe „?“ (bzw. unter „weitere Elemente“) |
 | V168 | 28.11.2026 | 2, 5, 7, 13 | ES-Zeichen nur in freier Fläche, nie hinter Inhalt (leere Sheets, Notizfläche, Desk, Projektliste); „An anderes Gerät senden …“ heißt jetzt „Auf anderes Gerät …“ und hat ein eigenes Zeichen rechts in der Kopfleiste; lange Meldungen am Ort bleiben ganz im Fenster |
 | V170 | 28.11.2026 | 2, 11 | Leerer Tab: ES-Zeichen erscheint wieder, sobald Platz ist (füllt die freie Höhe, statt unter 300 px Portalhöhe wegzufallen); „Auf anderes Gerät …“: „Nimmt mit“ nennt auch Einstellungen, „Weitergeben“ aus, wenn es vom Gewählten noch nichts gibt |
+| V174 | 28.11.2026 | 1, 10, 12, 13 | Tooltips mit Begriff führen mit „?“ ins Glossar; neue Begriffe im Glossar (Tab, View, Dock, Modi, Layout, Space, Case); „Adjust · Größe ändern“; Rad „Pad“ auf dem Smartphone sichtbar beschriftet |
 | V173 | 28.11.2026 | 1, 10, 13 | Glossar A–Z in der Hilfe (Rad „Zeigen“, Buchstabenleiste, Suche, „In der Hilfe“); Smartphone ohne „NewSlot“ in der Kopfleiste; leeres Kanban ohne durchscheinenden Rollbalken |
 | V172 | 28.11.2026 | 1 | Senkrecht aufgeklappte Leisten (Kopfleiste, Portal-Kopf) mit Worten neben jedem Symbol; Smartphone: ein Pad füllt den Desk, Rad „Pad“ statt View zum Wechseln |
 | V171 | 28.11.2026 | 1, 2, 5 | Leeres Sheet im Pad: Leiste „Art · Vorlage · Vorhandenes“ (F-241); „weitere Elemente“ überall mit Menü-Symbol ☰ ▾, senkrecht aufgeklappter Pad-Kopf mit Worten; leerer Tab: „Notizen“ heißt „Sheets“; Touchgeräte: Ansicht steht fest; Smartphone am Entwicklungs-Server nur mit Notizen-Modus; Sheets im Portal: To-do-Zeilen, Karten und Kartenfenster im neutralen Grau; schmale Sheets mit einzeiliger, seitlich rollender Kopfzeile; Kalender als Liste der Tage, Zeitleiste und Kennzahlen ohne abgeschnittene Texte |

@@ -96,7 +96,7 @@ export interface SampleRefresh {
 /** Lesbare Namen für Projekt-Felder (Formulare/Steckbrief). */
 const LABEL: Record<string, string> = {
   'charter.logo': 'Logo', teamRoles: 'Teamrollen (Belbin)', messages: 'Nachrichtenquadrat', moderations: 'Moderationen', actions: 'Maßnahmenplan',
-  annexes: 'Anlagen', wpReports: 'AP-Statusbericht', lessons: 'Lessons Learned', phases: 'Phasen', roles: 'Organigramm', comms: 'Kommunikation',
+  annexes: 'Anlagen', abbrevs: 'Abkürzungen', wpReports: 'AP-Statusbericht', lessons: 'Lessons Learned', phases: 'Phasen', roles: 'Organigramm', comms: 'Kommunikation',
   stakeholders: 'Stakeholder', goals: 'Ziele', conflicts: 'Zielkonflikte', charter: 'Steckbrief', brief: 'Steckbrief-Texte', psp: 'PSP-Einstellungen',
   start: 'Starttermin', end: 'Endtermin', budget: 'Budget', priority: 'Priorität',
 };

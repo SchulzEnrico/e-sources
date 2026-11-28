@@ -616,7 +616,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'chapter',
       title: 'Kapitel',
       target: '.pjf .pjf__chapter',
-      text: 'Das Rad „Kapitel“ wählt das Formular in der Reihenfolge des GPM-Leitfadens: 2 Steckbrief, Ziele, Zielkonflikte, Auflagen · 3.1 Abnahmekriterien · 4 Stakeholder und Portfolios · 5 Chancen und Risiken · 6 Organisation (AKV), Kommunikationsplan, Dokumentation · 7 Phasen, Meilensteine, Meilenstein-Trendanalyse · 8 Arbeitspakete und ihre Beschreibung · 9 Prüfung am Lieferobjekt · 10 Ressourcen und Einsatz · 11 Kostenganglinie, Earned Value, Beschaffung · 12 Statusbericht · 13 Veränderung · 14 Abschluss und Lessons Learned. Maus darüber und scrollen oder klicken; mit der Tastatur Pfeile.',
+      text: 'Das Rad „Kapitel“ wählt das Formular in der Reihenfolge des GPM-Leitfadens: 2 Steckbrief, Ziele, Zielkonflikte, Auflagen · 3.1 Abnahmekriterien · 4 Stakeholder und Portfolios · 5 Chancen und Risiken · 6 Organisation (AKV), Kommunikationsplan, Dokumentation · 7 Phasen, Meilensteine, Meilenstein-Trendanalyse · 8 Arbeitspakete und ihre Beschreibung · 9 Prüfung am Lieferobjekt · 10 Ressourcen und Einsatz · 11 Kostenganglinie, Earned Value, Beschaffung · 12 Statusbericht · 13 Veränderung · 14 Abschluss und Lessons Learned · 15 Selbstreflexion · 16 Anlagen · 17.1 Abkürzungsverzeichnis/Glossar (eigene Abkürzungen; im Bericht verlinkt). Maus darüber und scrollen oder klicken; mit der Tastatur Pfeile.',
     },
     {
       id: 'computed',
@@ -741,6 +741,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'views',
       title: 'Ansicht',
       target: `${PJ} .pj__viewwheel`,
+      pic: 'PSP', // V177 (F-157): Abb. 10
       text: 'Das Rad wählt, was zum gewählten Projekt steht: Steckbrief, Formulare (Kapitel nach GPM), PSP (Projektstrukturplan), Gantt (Balkenplan), Netzplan, Ressourcen, Risiken, Änderungen, Entscheidungen (Nutzwertanalyse) und Meldungen. Maus darüber und scrollen oder klicken; mit der Tastatur Pfeile. Häufig Genutztes rückt nach vorn – ⋮ daneben heftet an oder blendet aus.',
     },
     // V117 (F-217): Basisplan, Netzplan, Ressourcen, Arbeitskalender, Projekt-Desk
@@ -748,12 +749,14 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'plan',
       title: 'Gantt und Basisplan',
       target: `${PJ} .pj__viewwheel`,
+      pic: 'Gantt', // V177 (F-157): Abb. 11
       text: 'Ansicht › „Gantt“ zeigt den Balkenplan mit Vorgängen, Meilensteinen und Abhängigkeiten. „Basisplan speichern“ friert den Plan als Soll ein; danach steht unter jedem Balken grau der Basisplan und die Abweichung in Tagen – wie in MS Project.',
     },
     {
       id: 'net',
       title: 'Netzplan',
       target: `${PJ} .pj__viewwheel`,
+      pic: 'Netzplan', // V177 (F-157): Abb. 12
       text: 'Ansicht › „Netzplan“ zeigt jeden Vorgang als Kasten mit frühestem und spätestem Start und Ende, Dauer und Puffer (P). Rot ist der kritische Pfad: Verzögert sich dort etwas, verschiebt sich das Projektende. Pfeile wandern zwischen den Kästen, Enter öffnet die Notiz.',
     },
     {

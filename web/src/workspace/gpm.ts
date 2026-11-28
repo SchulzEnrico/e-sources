@@ -6,6 +6,7 @@
  */
 import { LAYOUT_TEMPLATES_MAX, layoutOf, normHex, sanitizeLayout, type LayoutRules, type LayoutTemplate } from './layoutRules';
 import type {
+  AbbrevItem,
   ChangeItem,
   CommItem,
   DocItem,
@@ -307,6 +308,7 @@ export const parseMessage = (r: Record<string, unknown>) =>
   parseSimple<MessageItem>(r, 'topic', { topic: 'short', date: 'day', sender: 'short', receiver: 'short', message: 'long', reaction: 'long', sFact: 'long', rFact: 'long', sSelf: 'long', rSelf: 'long', sRel: 'long', rRel: 'long', sAppeal: 'long', rAppeal: 'long', result: 'long' });
 export const parseModeration = (r: Record<string, unknown>) => parseSimple<ModerationItem>(r, 'occasion', { occasion: 'short', date: 'day', technique: 'short', participants: 'short', goal: 'long', result: 'long' });
 export const parseAction = (r: Record<string, unknown>) => parseSimple<ActionItem>(r, 'title', { code: 'short', title: 'short', activity: 'long', owner: 'ref', assign: 'short', due: 'day', state: ACTION_STATES, note: 'long' });
+export const parseAbbrev = (r: Record<string, unknown>) => parseSimple<AbbrevItem>(r, 'code', { code: 'short', meaning: 'short' });
 export const parseAnnex = (r: Record<string, unknown>) => parseSimple<AnnexItem>(r, 'title', { code: 'short', title: 'short', form: 'ref', place: 'short', text: 'long' });
 /** D3: Versatz je Grafik und Kasten; höchstens 300 Kästen je Grafik, Werte begrenzt. */
 export function parseFigLayout(v: unknown): Project['figLayout'] {
@@ -347,7 +349,7 @@ export function parseCheckGpm(c: Record<string, unknown>): { due?: string; by?: 
 }
 
 /** Liest die GPM-Teile eines Projekts; Bezüge (Oberziel, Konfliktziele, Personen) werden bereinigt. */
-type GpmPart = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'figLayout' | 'figTone' | 'eisenMaps' | 'eisenSel' | 'eisenInit' | 'layout';
+type GpmPart = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'figLayout' | 'figTone' | 'eisenMaps' | 'eisenSel' | 'eisenInit' | 'layout';
 export function parseProjectGpm(r: Record<string, unknown>): Pick<Project, GpmPart> {
   const out: Pick<Project, GpmPart> = {};
   const charter = sanitizeCharter(r.charter);
@@ -396,6 +398,8 @@ export function parseProjectGpm(r: Record<string, unknown>): Pick<Project, GpmPa
   if (act) out.actions = act;
   const anx = list(r.annexes, parseAnnex);
   if (anx) out.annexes = anx;
+  const abk = list(r.abbrevs, parseAbbrev);
+  if (abk) out.abbrevs = abk;
   const fl = parseFigLayout(r.figLayout);
   if (fl) out.figLayout = fl;
   const ft = parseFigTone(r.figTone);
@@ -592,9 +596,9 @@ export function hoursOf(n: Note, person: string): number {
 // ---------------------------------------------------------------- Bearbeiten
 
 /** Listen am Projekt, die die Formulare bearbeiten. */
-export type GpmList = 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes';
+export type GpmList = 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs';
 type ItemOf<L extends GpmList> = NonNullable<Project[L]>[number];
-const PARSE: { [L in GpmList]: (r: Record<string, unknown>) => ItemOf<L> | undefined } = { goals: parseGoal, conflicts: parseConflict, stakeholders: parseStakeholder, phases: parsePhase, comms: parseComm, reports: parseReport, docs: parseDoc, checks: parseQCheck, lessons: parseLesson, changes: parseChange, rules: parseRule, wpReports: parseWpReport, teamRoles: parseTeamRole, messages: parseMessage, moderations: parseModeration, actions: parseAction, annexes: parseAnnex };
+const PARSE: { [L in GpmList]: (r: Record<string, unknown>) => ItemOf<L> | undefined } = { goals: parseGoal, conflicts: parseConflict, stakeholders: parseStakeholder, phases: parsePhase, comms: parseComm, reports: parseReport, docs: parseDoc, checks: parseQCheck, lessons: parseLesson, changes: parseChange, rules: parseRule, wpReports: parseWpReport, teamRoles: parseTeamRole, messages: parseMessage, moderations: parseModeration, actions: parseAction, annexes: parseAnnex, abbrevs: parseAbbrev };
 
 function withProject(ws: Workspace, pid: string, fn: (p: Project) => Project | null, now: number): Workspace {
   const list = ws.projects ?? [];

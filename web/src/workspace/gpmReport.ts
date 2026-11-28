@@ -20,6 +20,7 @@ import { BELBIN } from './gpm';
 import * as Fb from './feedback';
 import * as Dc from './decisions';
 import { embedMedia, logoId } from './fieldMedia';
+import { ABBREV_CSS, BACK_SCRIPT, withGlossary } from './abbrevs';
 import { FONT_CSS, REPORT_LAYOUT, layoutOf, printFooter, svgColorsOf, textOn } from './layoutRules';
 
 export const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -404,7 +405,8 @@ nav.toc { break-after: page; } nav.toc h2 { border: 0; font-size: 15pt; margin: 
 .toc__no { flex: none; min-width: 2.6em; } .toc__t { flex: 0 1 auto; } .toc__dots { flex: 1 1 1.5em; } .toc__pg { flex: none; min-width: 1.6em; text-align: right; }
 .toc__main > a { font-weight: bold; color: var(--toc-head, #a3141b); font-size: 10pt; margin-top: 2pt; } .toc__sub > a { font-size: 9pt; font-weight: 600; color: #333; } .toc__sub .toc__no { color: #6b6b6b; padding-left: 0; }
 .paged .toc__dots { border-bottom: 1.4px dotted currentColor; transform: translateY(-3pt); }
-${layoutCss(p)}</style>${o.paged ? pagedScript(o.paged) : ''}</head><body${o.paged ? ' class="paged"' : ''}>`);
+${ABBREV_CSS}
+${layoutCss(p)}</style>${BACK_SCRIPT}${o.paged ? pagedScript(o.paged) : ''}</head><body${o.paged ? ' class="paged"' : ''}>`);
   // V156: mit Paged.js steht der Knopf außerhalb der Seiten (wird nach dem Aufteilen eingefügt)
   if (!o.paged) out.push(`<div class="bar"><button type="button" onclick="window.print()">Drucken bzw. als PDF sichern</button></div>`);
   if (runLogo) out.push(`<div class="pagelogo"><img src="${esc(logoUrl!)}" alt=""></div>`);
@@ -422,7 +424,8 @@ ${layoutCss(p)}</style>${o.paged ? pagedScript(o.paged) : ''}</head><body${o.pag
   const annex = annexSheets(ws, p, o.pics);
   // V156 (F-232 P13, Doc „Seitenzahlen im Druck-Inhaltsverzeichnis“): Inhalt auf eigener Seite wie Seite 2 im Report
   out.push(tocHtml(tpl.id, tpl.forms, [...(p.annexes ?? []).filter((a) => a.form && tpl.forms.some((x) => x.id === a.form)).map((a) => ({ id: `a-${a.id}`, name: `${a.code ? `${a.code}: ` : ''}${a.title}` })), ...annex.toc]));
-  for (const f of tpl.forms) out.push(formSection(ws, p, f, o.inks, o.base));
+  // F-243 (V177): das Abkürzungsverzeichnis steht nach allen Anlagen (A2) – es wird erst am Ende aus dem fertigen Text gebaut
+  for (const f of tpl.forms) if (f.source !== 'abbrevs') out.push(formSection(ws, p, f, o.inks, o.base));
   // F-234 D7 (V137): Kapitel als Anlage einreihen (z. B. Zentraltabelle der Kosten)
   for (const a of p.annexes ?? []) {
     const f = a.form ? tpl.forms.find((x) => x.id === a.form) : undefined;
@@ -433,7 +436,10 @@ ${layoutCss(p)}</style>${o.paged ? pagedScript(o.paged) : ''}</head><body${o.pag
   out.push(annex.html);
   out.push(`</body></html>`);
   // V154 (F-232 P12): Verweise auf Medien in den Feldern als Bild bzw. Anlage-Zeile
-  return embedMedia(out.join('\n'), o.pics);
+  const html = embedMedia(out.join('\n'), o.pics);
+  // F-243 (V177): Abkürzungsverzeichnis anhängen und jede Abkürzung im Text dorthin verlinken (auch im PDF klickbar)
+  const gl = tpl.forms.find((f) => f.source === 'abbrevs');
+  return gl ? withGlossary(html, p, gl.chapter) : html;
 }
 /** V146 (F-232 P10): Version in der Fußzeile wie im Report („Version 1“) – aus 6.4 Dokumentation der Eintrag „Projektbericht“
  *  bzw. „Report“ (Titel oder Art), sonst die Version von E-Sources. */
@@ -742,6 +748,8 @@ export const GPM_CHAPTERS: Record<string, string> = {
   '14': 'Projektabschluss [4.5.5]',
   '15': 'Selbstreflexion, Kommunikation und Vielseitigkeit [4.4]',
   '16': 'Anlagen',
+  // F-243 (V177): Anhang wie Kapitel 18 im Report – 17.1 Abkürzungsverzeichnis/Glossar
+  '17': 'Anhang',
 };
 export interface TocEntry {
   /** Kapitel-Nummer mit Punkt („2.“, „2.1.“) oder leer */

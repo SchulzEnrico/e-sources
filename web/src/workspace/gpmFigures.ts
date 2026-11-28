@@ -17,6 +17,7 @@ import { titleOf, viewById } from './notes';
 import { matrixEntries, projectMatrix } from './sheets';
 import { qrInner } from './qr';
 import { projectLinkUrl } from './projectLink';
+import { ownMeanings } from './abbrevs';
 import type { PortfolioDot } from './gpmCalc';
 import { FONT_CSS, REPORT_LAYOUT, contrast, layoutOf, luminance, shade, textOn, type LayoutRules } from './layoutRules';
 
@@ -605,7 +606,8 @@ export function orgChartSvg(ws: Workspace, p: Project): string {
     parts.push(`<text x="${lx + 8}" y="${y}" font-size="9" fill="${LOOK.ink}">${t}</text><rect x="${lx + 128}" y="${y - 9}" width="54" height="12" rx="2" fill="${FILL[tone]}" stroke="${STROKE[tone]}"/>`);
   });
   // V145: Abkürzungen wie im Report (QMB, TL …) unter der Legende – nur, was im Organigramm vorkommt
-  const abbr = orgAbbrevs(roles.flatMap((r) => [r.name, who(r.person) ?? '', ext(r) ? '' : r.org ?? '']).filter(Boolean));
+  // F-243 (V177): dieselbe Liste wie Report und Tooltip – eigene Abkürzungen des Projekts gewinnen
+  const abbr = orgAbbrevs(roles.flatMap((r) => [r.name, who(r.person) ?? '', ext(r) ? '' : r.org ?? '']).filter(Boolean), ownMeanings(p));
   let ay = 30 + items.length * 18 + 2 * 18 + 28;
   if (abbr.length) {
     const lines = abbr.flatMap(([k, v]) => wrap(v, 26, 2).map((l, j) => [j ? '' : k, l] as const));
@@ -632,7 +634,7 @@ export const ORG_ABBR: Record<string, string> = {
   QMB: 'Beauftragte/r Qualitätsmanagement',
   TL: 'Teamleitung',
 };
-export function orgAbbrevs(texts: readonly string[]): [string, string][] {
+export function orgAbbrevs(texts: readonly string[], extra: ReadonlyMap<string, string> = new Map()): [string, string][] {
   const own = new Map<string, string>();
   for (const t of texts) for (const m of t.matchAll(/([A-ZÄÖÜa-zäöüß][\wäöüß\- ]{2,}?)\s*\(([A-ZÄÖÜ]{2,4})\)/g)) {
     const word = m[1].trim();
@@ -641,7 +643,7 @@ export function orgAbbrevs(texts: readonly string[]): [string, string][] {
   }
   const found = new Set<string>();
   for (const t of texts) for (const m of t.replace(/\([^)]*\)/g, (x) => ` ${x.slice(1, -1)} `).matchAll(/\b([A-ZÄÖÜ]{2,4})\b/g)) found.add(m[1]);
-  return [...found].filter((k) => own.has(k) || ORG_ABBR[k]).sort().map((k) => [k, own.get(k) ?? ORG_ABBR[k]]);
+  return [...found].filter((k) => extra.has(k) || own.has(k) || ORG_ABBR[k]).sort().map((k) => [k, extra.get(k) ?? own.get(k) ?? ORG_ABBR[k]]);
 }
 
 // ---------------------------------------------------------------- Zeitachse (Phasenplan, Balkenplan)

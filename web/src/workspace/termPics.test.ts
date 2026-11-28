@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { glossary, termKey } from './glossary';
 import { PIC_ORDER, PIC_PARTS, picAlt, picFor, picLegend, picNumber, showMeSelector } from './termPics';
 import { TERM_EXAMPLE } from './terms';
-import { tourSteps } from './tour';
+import { TOURS, tourSteps } from './tour';
 
 describe('F-157 (V175): Schema-Bilder und Beispiele zu Begriffen', () => {
   it('B2: Kernbegriffe haben ein Bild, das erklärte Teil ist hervorgehoben', () => {
@@ -25,7 +25,7 @@ describe('F-157 (V175): Schema-Bilder und Beispiele zu Begriffen', () => {
   });
   it('B7: Abbildungsnummern in fester Reihenfolge', () => {
     expect(picNumber('chain')).toBe(1);
-    expect(PIC_ORDER.map(picNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(PIC_ORDER.map(picNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
   it('B4: jedes Beispiel gehört zu einem Begriff im Glossar und steht dort am Eintrag', () => {
     const g = glossary();
@@ -47,6 +47,29 @@ describe('F-157 (V175): Schema-Bilder und Beispiele zu Begriffen', () => {
   it('B5: „Zeig es mir“ kennt das Ziel auf dem Desk', () => {
     expect(showMeSelector('Stack')).toBe('main .stack');
     expect(showMeSelector('Kartenvorlage')).toBeNull();
+  });
+  it('B2 (V177): Projekt-Begriffe PSP, Gantt, Netzplan mit Bild 10–12; Meilenstein aus PSP_TEXT', () => {
+    const want: [string, string, string][] = [['PSP', 'psp', 'psp'], ['PSP-Code', 'psp', 'pspCode'], ['Sammelvorgang', 'psp', 'summaryTask'], ['Vorgang', 'psp', 'projectTask'], ['Gantt', 'gantt', 'gantt'], ['Kritischer Pfad', 'gantt', 'criticalPath'], ['Netzplan', 'net', 'networkPlan'], ['Puffer', 'net', 'totalFloat']];
+    for (const [t, kind, hi] of want) {
+      const p = picFor(t);
+      expect(p).toEqual({ kind, hi });
+      expect(picLegend(p!).filter((l) => l.hi).length).toBe(1);
+      expect(glossary().some((g) => termKey(g.term) === termKey(t))).toBe(true);
+    }
+    expect(picLegend(picFor('Gantt')!).map((l) => l.name)).toEqual(['Gantt', 'Kritischer Pfad', 'Puffer', 'Meilenstein']);
+    expect(picNumber('net')).toBe(12);
+  });
+  it('B3 (V177): Projekt-Tour zeigt PSP, Gantt und Netzplan im Bild', () => {
+    const pj = tourSteps(() => true, TOURS.projects);
+    expect(pj.filter((s) => s.pic).map((s) => s.pic)).toEqual(['PSP', 'Gantt', 'Netzplan']);
+  });
+  it('B5 (V177): auch Sheets und Cockpit – jedes Ziel gehört zu einem Begriff mit Bild', () => {
+    expect(showMeSelector('Kanban-Board')).toBe('.pad .sheet--kanban');
+    expect(showMeSelector('To-do-Liste')).toBe('.pad .sheet--todo');
+    expect(showMeSelector('Eisenhower-Matrix')).toBe('.sheet--matrix');
+    expect(showMeSelector('Sheet')).toBe('.pad .pad__tab');
+    expect(showMeSelector('Cockpit')).toBe('#overview');
+    for (const t of ['Kanban-Board', 'To-do-Liste', 'Eisenhower-Matrix', 'Sheet', 'Cockpit']) expect(picFor(t)).not.toBeNull();
   });
   it('B3: Tour-Schritte zeigen das Bild; der Stack-Schritt bleibt ohne Stack, mittig mit Bild', () => {
     const all = tourSteps(() => true);

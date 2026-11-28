@@ -348,6 +348,20 @@ export function addSampleProject(ws: Workspace, now = Date.now()): Workspace {
     // V108 (Tab. 7): Instanzen – kein Lenkungsausschuss, Änderungen entscheidet der Auftraggeber
     comms: COMMS,
     lessons: LESSONS,
+    // F-243 (V177): projekteigene Abkürzungen aus 18.1 des Reports (die gängigen kommen aus der Grundliste)
+    abbrevs: [
+      { id: 'abk-ag2', code: 'AG', meaning: 'Auftraggeber' },
+      { id: 'abk-ag', code: 'AG', meaning: 'Arbeitgeber-Anteil' },
+      { id: 'abk-awt', code: 'AWT', meaning: 'Anwendungstechniker' },
+      { id: 'abk-bssf', code: 'BSSF', meaning: 'Bezirksschornsteinfeger' },
+      { id: 'abk-cg', code: 'CG', meaning: 'ColorGentlemen' },
+      { id: 'abk-fit', code: 'FIT', meaning: 'FIT GmbH' },
+      { id: 'abk-hm', code: 'HM', meaning: 'Hamburger Mobile GmbH' },
+      { id: 'abk-ltb', code: 'LtB', meaning: 'Leitung der Buchführung' },
+      { id: 'abk-lm', code: 'LM', meaning: 'Lackiermeister' },
+      { id: 'abk-nn', code: 'n.N', meaning: 'no Name' },
+      { id: 'abk-ubb', code: 'UBB', meaning: 'Unbedenklichkeitsbescheinigung' },
+    ],
     ...extras(),
     // V137 (Abb. 7): Hierarchie mit Stabsstelle QMB, fachlicher Weisung der PL und externen Dienstleistern unter der Abgrenzung
     roles: [

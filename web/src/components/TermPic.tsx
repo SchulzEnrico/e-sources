@@ -228,6 +228,73 @@ export function TermPic({ pic, term }: Props) {
             {num('layout', 48, 74)}
           </>
         )}
+        {pic.kind === 'psp' && (
+          <>
+            <rect className={c('psp')} x="4" y="4" width="312" height="192" rx="8" />
+            <rect className="tpic__part tpic__solid" x="120" y="16" width="80" height="24" rx="4" />
+            <path className="tpic__arrow" d="M160 40v12M70 52h180M70 52v10M250 52v10" />
+            <rect className={c('summaryTask', 'tpic__part tpic__solid')} x="30" y="62" width="80" height="24" rx="4" />
+            <rect className="tpic__part tpic__solid" x="210" y="62" width="80" height="24" rx="4" />
+            <path className="tpic__arrow" d="M40 86v52M40 108h10M40 138h10M220 86v52M220 108h10M220 138h10" />
+            <rect className={c('projectTask')} x="50" y="98" width="64" height="20" rx="3" />
+            <rect className="tpic__part" x="50" y="128" width="64" height="20" rx="3" />
+            <rect className="tpic__part" x="230" y="98" width="64" height="20" rx="3" />
+            <rect className="tpic__part" x="230" y="128" width="64" height="20" rx="3" />
+            <rect className="tpic__part tpic__solid" x="54" y="102" width="16" height="12" rx="2" />
+            <rect className={c('pspCode', 'tpic__part tpic__solid')} x="54" y="132" width="16" height="12" rx="2" />
+            <rect className="tpic__part tpic__solid" x="234" y="102" width="16" height="12" rx="2" />
+            <rect className="tpic__part tpic__solid" x="234" y="132" width="16" height="12" rx="2" />
+            <line className="tpic__line" x1="76" y1="108" x2="106" y2="108" />
+            <line className="tpic__line" x1="76" y1="138" x2="100" y2="138" />
+            <line className="tpic__line" x1="256" y1="108" x2="286" y2="108" />
+            <line className="tpic__line" x1="256" y1="138" x2="280" y2="138" />
+            {num('psp', 18, 16)}
+            {num('summaryTask', 22, 74)}
+            {num('projectTask', 124, 108)}
+            {num('pspCode', 124, 138)}
+          </>
+        )}
+        {pic.kind === 'gantt' && (
+          <>
+            <rect className={c('gantt')} x="4" y="4" width="312" height="192" rx="8" />
+            <line className="tpic__line" x1="12" y1="32" x2="308" y2="32" />
+            <path className="tpic__arrow" d="M92 12v176M150 26v6M210 26v6M270 26v6" />
+            <line className="tpic__line" x1="16" y1="46" x2="80" y2="46" />
+            <line className="tpic__line" x1="16" y1="72" x2="74" y2="72" />
+            <line className="tpic__line" x1="16" y1="98" x2="78" y2="98" />
+            <line className="tpic__line" x1="16" y1="124" x2="70" y2="124" />
+            <line className="tpic__line" x1="16" y1="150" x2="76" y2="150" />
+            <rect className={c('criticalPath', 'tpic__part tpic__solid')} x="100" y="40" width="60" height="12" rx="2" />
+            <rect className={c('criticalPath', 'tpic__part tpic__solid')} x="160" y="66" width="70" height="12" rx="2" />
+            <rect className="tpic__part tpic__solid" x="160" y="92" width="40" height="12" rx="2" />
+            <rect className={c('totalFloat', 'tpic__slot')} x="200" y="92" width="30" height="12" rx="2" />
+            <rect className={c('criticalPath', 'tpic__part tpic__solid')} x="230" y="118" width="50" height="12" rx="2" />
+            <path className={c('milestone', 'tpic__part tpic__solid')} d="M280 142l8 8-8 8-8-8z" />
+            <path className="tpic__arrow" d="M160 52v8M230 78v34M280 130v6" />
+            <path className="tpic__arrowhead" d="M156 60l4 6 4-6zM226 112l4 6 4-6zM276 136l4 6 4-6z" />
+            {num('gantt', 18, 16)}
+            {num('criticalPath', 182, 54)}
+            {num('totalFloat', 246, 98)}
+            {num('milestone', 302, 150)}
+          </>
+        )}
+        {pic.kind === 'net' && (
+          <>
+            <rect className={c('networkPlan')} x="4" y="4" width="312" height="192" rx="8" />
+            {([[12, 80, true], [92, 24, true], [92, 136, false], [172, 80, true], [252, 80, true]] as [number, number, boolean][]).map(([x, y, crit]) => (
+              <g key={`${x}-${y}`}>
+                <rect className={crit ? c('criticalPath', 'tpic__part tpic__solid') : 'tpic__part tpic__solid'} x={x} y={y} width="56" height="40" rx="3" />
+                <path className="tpic__part" d={`M${x} ${y + 13}h56M${x} ${y + 27}h56M${x + 19} ${y}v13M${x + 37} ${y}v13M${x + 19} ${y + 27}v13M${x + 37} ${y + 27}v13`} />
+              </g>
+            ))}
+            <rect className={c('totalFloat', 'tpic__part tpic__fill')} x="111" y="163" width="18" height="13" rx="1" />
+            <path className="tpic__arrow" d="M68 92H80V44H86M68 108H80V156H86M148 44H160V92H166M148 156H160V108H166M228 100H246" />
+            <path className="tpic__arrowhead" d="M86 40l6 4-6 4zM86 152l6 4-6 4zM166 88l6 4-6 4zM166 104l6 4-6 4zM246 96l6 4-6 4z" />
+            {num('networkPlan', 18, 16)}
+            {num('criticalPath', 120, 14)}
+            {num('totalFloat', 144, 186)}
+          </>
+        )}
       </svg>
       <ol className="tpic__legend" aria-label={PIC_TEXT.legend}>
         {legend.map((l) => (

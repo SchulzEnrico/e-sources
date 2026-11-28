@@ -227,7 +227,11 @@ describe('V156 F-232 P13 Inhaltsverzeichnis wie im Report', () => {
     expect(e.find((x) => x.name === 'Stakeholderanalyse')).toMatchObject({ no: '', main: false });
     const an = e.findIndex((x) => x.name === 'Anlagen');
     expect(e[an + 1]).toMatchObject({ href: '#an-fb', main: false });
-    expect(e.filter((x) => x.main).length).toBe(15);
+    // F-243 (V177): 17 Anhang › 17.1 Abkürzungsverzeichnis/Glossar steht ganz am Ende, nach den Anlagen
+    expect(e.filter((x) => x.main).length).toBe(16);
+    expect(e.at(-2)).toMatchObject({ no: '17.', name: 'Anhang', main: true });
+    expect(e.at(-1)).toMatchObject({ no: '17.1.', href: '#f-abbrevs', main: false });
+    expect(e.findIndex((x) => x.href === '#an-fb')).toBeLessThan(e.length - 2);
     // eigene Vorlage mit fremden Nummern: keine erfundenen Kapitelnamen
     const own = Rp.tocEntries('mine', [{ ...Fk.GPM_D.forms[0], id: 'x1', chapter: '7' }], []);
     expect(own).toEqual([{ no: '7.', name: 'Projektsteckbrief', href: '#f-x1', main: true }]);

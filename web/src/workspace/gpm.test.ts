@@ -18,6 +18,9 @@ import * as Cs from './charterSheet'
 import * as Ct from './contents';
 import * as Lv from './liveProject';
 
+/** F-243 (V177): Abkürzungen im Bericht sind verlinkt – für Textvergleiche die Links entfernen */
+const unlinked = (h: string) => h.replace(/<a class="abk" href="[^"]*">([^<]*)<\/a>/g, '$1');
+
 describe('F-226 Datenmodell (V109): Ziele, Stakeholder, Phasen, Risiken quantitativ, Einsätze', () => {
   const base = () => {
     const { ws, id } = Pj.addProject(W.defaultWorkspace(), 'Werkstatt')!;
@@ -141,7 +144,7 @@ describe('F-226 Baukasten (V109): Vorlage GPM Level D, Zellen, Zeilen, eigene Fe
   };
   const form = (id: string) => Fk.GPM_D.forms.find((f) => f.id === id)!;
   it('Vorlage: Kapitel in Leitfaden-Reihenfolge, jede Spalte im Feldkatalog, Stufe 1 und 2', () => {
-    expect(Fk.GPM_D.forms.map((f) => f.chapter)).toEqual(['2.1', '2.2', '2.2', '2.2', '2.3', '2.4', '3.1', '4', '4', '4', '5', '6.1', '6.2', '6.3', '6.4', '7', '7', '7', '7', '8', '8', '8.3', '9', '9', '10', '10', '10', '11', '11', '11', '12', '12.1', '13', '14', '14', '15.1', '15.2', '15.3', '15.4', '15.5', '16']);
+    expect(Fk.GPM_D.forms.map((f) => f.chapter)).toEqual(['2.1', '2.2', '2.2', '2.2', '2.3', '2.4', '3.1', '4', '4', '4', '5', '6.1', '6.2', '6.3', '6.4', '7', '7', '7', '7', '8', '8', '8.3', '9', '9', '10', '10', '10', '11', '11', '11', '12', '12.1', '13', '14', '14', '15.1', '15.2', '15.3', '15.4', '15.5', '16', '17.1']);
     const chapters = Fk.GPM_D.forms.map((f) => parseFloat(f.chapter));
     expect([...chapters].sort((a, b) => a - b)).toEqual(chapters);
     for (const f of Fk.GPM_D.forms) {
@@ -498,7 +501,7 @@ describe('F-226 Stufe 2 (V113): Abnahmekriterien, AKV, DKI, Arbeitspaket, Status
   it('Report: alle Formulare in Kapitelfolge, Kopf/Fuß, Texte maskiert', async () => {
     const R = await import('./gpmReport');
     const ws = Pj.editProject(sample(), pid, { name: 'Color <b>Gentlemen</b>' });
-    const html = R.reportHtml(ws, pid, { version: 'V113', day: '2027-03-15' });
+    const html = unlinked(R.reportHtml(ws, pid, { version: 'V113', day: '2027-03-15' }));
     expect(html).toContain('<!DOCTYPE html>');
     expect(html).toContain('Color &lt;b&gt;Gentlemen&lt;/b&gt;');
     let at = -1;
@@ -548,7 +551,7 @@ describe('F-226 Stufe 2 Rest (V114): Earned Value', () => {
     const svg = R.evSvg(d, R.PRINT_COLORS);
     expect(svg).toContain('<svg');
     expect(svg).toContain('PV Planwert');
-    expect(R.reportHtml(ws, pid, { version: 'V118', day })).toContain('Earned Value am');
+    expect(unlinked(R.reportHtml(ws, pid, { version: 'V118', day }))).toContain('Earned Value am');
   });
   it('Formular im Baukasten, ohne „+ Zeile“, im Report mit Summenzeile', async () => {
     const R = await import('./gpmReport');
@@ -557,7 +560,7 @@ describe('F-226 Stufe 2 Rest (V114): Earned Value', () => {
     expect(Fk.canAddRow(f)).toBe(false);
     const ws = sample();
     expect(Fk.rowsOf(ws, pid, f).length).toBeGreaterThan(0);
-    const html = R.reportHtml(ws, pid, { version: 'V114', day: '2027-03-15' });
+    const html = unlinked(R.reportHtml(ws, pid, { version: 'V114', day: '2027-03-15' }));
     expect(html).toContain('id="f-ev"');
     expect(html).toContain('Projekt (Stichtag');
   });
@@ -617,7 +620,7 @@ describe('F-226 Stufe 2 Rest (V115): MTA, Dokumentation, Prüfung, Abschluss, Le
     expect(row.trend).toBe('same');
     expect(Fk.canAddRow(form('mta'))).toBe(false);
     expect(R.mtaSvg(m, R.mtaNames(ws, pid), R.PRINT_COLORS)).toContain('<svg');
-    const html = R.reportHtml(ws, pid, { version: 'V115', day: '2027-03-01' });
+    const html = unlinked(R.reportHtml(ws, pid, { version: 'V115', day: '2027-03-01' }));
     for (const id of ['mta', 'docs', 'checks', 'close', 'lessons', 'changes', 'rules']) expect(html).toContain(`id="f-${id}"`);
   });
 });
@@ -718,7 +721,7 @@ describe('F-234 (V135): Grafik-Blätter wie im Report', () => {
     // leere Projekte: nichts zu zeichnen
     expect(F.figureSvg(W.defaultWorkspace(), 'x', 'psp')).toBe('');
     // Bericht enthält die Grafiken als Abbildung
-    const html = R.reportHtml(ws, pid, { day: '2026-12-01' });
+    const html = unlinked(R.reportHtml(ws, pid, { day: '2026-12-01' }));
     expect(html).toContain('Abbildung: Zielhierarchie');
     expect(html).toContain('Abbildung: Balkenplan mit kritischem Pfad');
   });
@@ -750,13 +753,14 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     const D = await import('./liveProjectData');
     const ids = D.LIVE_ITEMS.map((i) => i.f);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(207); // 210 im Lastenheft (V172 F-242), 3 ersetzt (⇢, V141 auch F-233) fallen weg
+    expect(ids.length).toBe(208); // 211 im Lastenheft (V177 F-243), 3 ersetzt (⇢, V141 auch F-233) fallen weg
     const st = (f: string) => D.LIVE_ITEMS.find((i) => i.f === f)?.state;
     for (const f of ['F-16', 'F-19', 'F-53', 'F-62', 'F-100', 'F-119', 'F-148', 'F-198', 'F-199']) expect(st(f)).toBe('open');
     for (const f of ['F-160', 'F-179', 'F-181', 'F-184']) expect(st(f)).toBe('done');
     expect(st('F-104')).toBe('part'); // V174: Kanban gebaut, Scrum später
     expect(st('F-38')).toBe('part'); // V174: Duplikate über F-170
     expect(st('F-157')).toBe('done'); // V175: bebilderte Erklärungen
+    expect(st('F-243')).toBe('done'); // V177: Abkürzungsverzeichnis/Glossar
   });
   it('L7 (V136): Basisplan nur mit dem ursprünglichen Umfang, Dazugekommenes als genehmigte Änderungen', async () => {
     const Lv = await import('./liveProject');
@@ -828,7 +832,7 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
     expect(Fk.cellValue(ws, pid, form('eisenhower'), 'cg-11', 'quadrant')).toBe('delegate');
     expect(F.figureSvg(ws, pid, 'square')).toContain('günstigere Lackieranlagen');
     expect(p.annexes?.length).toBe(5);
-    const html = R.reportHtml(ws, pid, { day: '2026-12-01' });
+    const html = unlinked(R.reportHtml(ws, pid, { day: '2026-12-01' }));
     expect(html).toContain('Anlage 5: Momentaufnahme Stakeholdermanagement');
     expect(html).toContain('Abbildung: AP-Statusbericht');
     // Eisenhower im Blatt ankreuzen = am Vorgang
@@ -997,7 +1001,7 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
     w2 = Fk.applyForm(w2, { op: 'eisen', pid, act: { kind: 'map', view: 'pm', on: true }, at: 7 });
     expect(Sh.projectMatrices(w2, pid).map((v) => v.id)).toEqual([`eis-${pid}`, 'mx2', 'pm']);
     expect(Sh.projectMatrix(w2, pid)!.id).toBe('pm');
-    const html = R.reportHtml(w2, pid, { day: '2026-12-01' });
+    const html = unlinked(R.reportHtml(w2, pid, { day: '2026-12-01' }));
     expect(html).toContain('Abbildung: Eisenhower-Matrix – Persönlich');
     expect(html).toContain('Abbildung: Eisenhower-Matrix – Meine Woche');
     // gespeichert und wieder gelesen: Person, Datum, abgebildete Matrizen
@@ -1100,7 +1104,7 @@ describe('V144 F-238 S6: Unterschriften in 8.3 und 12.1, Tinte im Bericht', () =
     expect(refs.has('sigW') && refs.has('sigR')).toBe(true);
     const rr = R.reportInkRefs(back, pid);
     expect(rr.includes('sigR') && rr.includes('sigW')).toBe(true);
-    const html = R.reportHtml(back, pid, { day: '2026-12-01', inks: new Map([['sigW', '<svg xmlns="http://www.w3.org/2000/svg"></svg>']]) });
+    const html = unlinked(R.reportHtml(back, pid, { day: '2026-12-01', inks: new Map([['sigW', '<svg xmlns="http://www.w3.org/2000/svg"></svg>']]) }));
     expect(html).toContain('class="sign__ink"');
     // V148: Freigabe wie Abb. 11 („Unterschrift AP-V“ rechts neben „Unterschrift PL“)
     expect(html).toContain('Unterschrift AP-V');
@@ -1142,7 +1146,7 @@ describe('V144: Statusbericht (12) als Blatt wie Abb. 15', () => {
     const inks = new Map([['sigS', '<svg xmlns="http://www.w3.org/2000/svg"></svg>']]);
     expect(F.figureSvg(back, pid, 'statusReport', { row: 'sr1', inks })).toContain('<image');
     expect(R.reportInkRefs(back, pid)).toContain('sigS');
-    expect(R.reportHtml(back, pid, { day: '2027-05-18', inks })).toContain('Abbildung: Statusbericht');
+    expect(unlinked(R.reportHtml(back, pid, { day: '2027-05-18', inks }))).toContain('Abbildung: Statusbericht');
     // AP-Statusbericht unverändert, mit Tinte im Fuß
     expect(F.figureSvg(back, pid, 'wpReport')).toContain('AP Statusbericht zum 17.05.2027');
   });
@@ -1251,7 +1255,7 @@ describe('V147: Projektsteckbrief im Bericht wie Abbildung 3', () => {
     const id = Sp.SAMPLE_PROJECT;
     const f = Fk.GPM_D.forms.find((x) => x.id === 'charter')!;
     ws = Fk.setCell(ws, id, f, id, 'businessCase', 'Großkunde sichert Auslastung');
-    const html = Rpt.reportHtml(ws, id, { day: '2021-01-15' });
+    const html = unlinked(Rpt.reportHtml(ws, id, { day: '2021-01-15' }));
     const sec = html.slice(html.indexOf('id="f-charter"'), html.indexOf('id="f-goals"'));
     const order = ['Projekttitel', 'Projektnummer', 'AG extern/Kunde', 'AG intern', 'Projektleiter/in', 'Projektart', 'Oberziel', 'Hauptziele/ Kurzbeschreibung', 'Angestrebter Nutzen', 'Termine', 'Fixierte Meilensteine', 'Gesamtdauer', 'Kapazitätsaufwand', 'Budget insgesamt', 'Kosten €', 'PM-Kosten', 'Risikorücklage €', 'Projektbeteiligte', 'Fachteam', 'Lenkungsausschuss', 'Externe Dienstleister', 'Weitere wichtige SH', 'Berichterstattung', 'Mögliche Störungen/Risiken', 'Besonderheiten', 'Freigabe', 'Ergänzungen nach ICB4'];
     const at = order.map((k) => sec.indexOf(k));
@@ -1292,7 +1296,7 @@ describe('V153: F-232 P14 – gerechnete Werte im Steckbrief', () => {
     expect(v.planHours).toBeGreaterThan(0);
     expect(v.riskCount).toBeGreaterThan(0);
     expect(v.riskSum).toBeGreaterThanOrEqual(v.riskCount);
-    const html = Rpt.reportHtml(ws, id, { day: '2021-01-15' });
+    const html = unlinked(Rpt.reportHtml(ws, id, { day: '2021-01-15' }));
     const sec = html.slice(html.indexOf('id="f-charter"'), html.indexOf('id="f-goals"'));
     expect(sec.includes('gerechnet aus PM-, Personal- und Sachkosten')).toBe(true);
     expect(sec.includes('Plan aus den Arbeitspaketen')).toBe(true);
@@ -1344,7 +1348,7 @@ describe('V148 F-232: Arbeitspaketbeschreibung wie Abb. 11, Statusberichte ohne 
     expect(v.preds.length).toBe(4);
     expect(v.staff.length).toBe(4);
     expect(V.staffLines(v)[0].endsWith('10 Ph')).toBe(true);
-    const html = R.reportHtml(ws, p.id, { day: '2026-12-01', base: 'https://x.test/' });
+    const html = unlinked(R.reportHtml(ws, p.id, { day: '2026-12-01', base: 'https://x.test/' }));
     const sec = html.slice(html.indexOf('id="f-wp"'), html.indexOf('</section>', html.indexOf('id="f-wp"')));
     expect(sec).toContain('class="kv wpsheet"');
     for (const k of ['AP Bezeichnung', 'Teilaufgabe', 'Dauer', 'Vorgänger/Voraussetzungen', 'Nachfolger', 'Personal', 'Sachmittel', 'Anlagen', 'Fortschrittsmessung', 'Arbeitsaufwand: ', 'Unterschrift PL', 'Unterschrift AP-V']) expect(sec).toContain(k);
@@ -1366,7 +1370,7 @@ describe('V148 F-232: Arbeitspaketbeschreibung wie Abb. 11, Statusberichte ohne 
     const S = await import('./sampleProject');
     const R = await import('./gpmReport');
     const ws = S.addSampleProject(W.defaultWorkspace(), 5);
-    const html = R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' });
+    const html = unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' }));
     const at = html.indexOf('id="f-wpReports"');
     const sec = html.slice(at, html.indexOf('</section>', at));
     expect(sec).toContain('<figure>');
@@ -1383,7 +1387,7 @@ describe('V149 F-232: Teamrollen und Nachrichtenquadrat im Bericht ohne doppelte
     const S = await import('./sampleProject');
     const R = await import('./gpmReport');
     const ws = S.addSampleProject(W.defaultWorkspace(), 5);
-    const html = R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' });
+    const html = unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' }));
     const part = (id: string) => { const at = html.indexOf(`id="f-${id}"`); const sec = html.slice(at, html.indexOf('</section>', at)); return sec.slice(sec.indexOf('</figure>')); };
     const tr = part('teamRoles');
     expect(tr).toContain('Datum der Bestimmung');
@@ -1404,11 +1408,11 @@ describe('V149 F-232 P9: Problemstellungen und Entscheidungsvorlagen als Anlage 
     const Fb = await import('./feedback');
     const Dc = await import('./decisions');
     let ws = S.addSampleProject(W.defaultWorkspace(), 5);
-    expect(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' }).includes('Anlage A')).toBe(false);
+    expect(unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' })).includes('Anlage A')).toBe(false);
     ws = Fb.addFeedback(ws, { kind: 'bug', title: 'Lackierkabine zu klein', project: S.SAMPLE_PROJECT, what: 'Kabine fasst keine Stoßstange' }, { id: 'fb1', now: new Date('2026-11-02T10:00:00Z') })!.ws;
     const names = { criterion: (n: number) => `Kriterium ${n}`, option: (n: number) => `Lösung ${n}` };
     ws = Dc.addDecision(ws, { title: 'Lackieranlage', projectId: S.SAMPLE_PROJECT, question: 'Welche Anlage?' }, { id: 'dc1', ids: ['c1', 'c2', 'c3', 'o1', 'o2'], names })!.ws;
-    const html = R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' });
+    const html = unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' }));
     expect(html).toContain('href="#an-fb"');
     expect(html).toContain('href="#an-dc"');
     const a = html.slice(html.indexOf('id="an-fb"'));
@@ -1432,11 +1436,11 @@ describe('V152: Bilder der Meldungen in Anlage A', () => {
     ws = Fb.editFeedback(ws, 'fb1', { pics: ['p1', 'p2', 'p3'] });
     expect(R.reportPicRefs(ws, S.SAMPLE_PROJECT)).toEqual(['p1', 'p2', 'p3', 'cg-logo']); // V158: Beispiel bringt das Logo „CG“ mit Hut mit
     const pics = new Map([['p1', 'data:image/jpeg;base64,AAAA'], ['p3', 'javascript:alert(1)']]);
-    const a = R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01', pics }).split('id="an-fb"')[1];
+    const a = unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01', pics })).split('id="an-fb"')[1];
     expect(a).toContain('<img src="data:image/jpeg;base64,AAAA" alt="Bild 1 zu „Kabine“">');
     expect(a).not.toContain('javascript:');
     expect(a).toContain('2 Bilder nur im Gerät gespeichert');
-    const none = R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' }).split('id="an-fb"')[1];
+    const none = unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' })).split('id="an-fb"')[1];
     expect(none).toContain('3 Bilder nur im Gerät gespeichert');
     expect(none).not.toContain('annex__pics">');
   });

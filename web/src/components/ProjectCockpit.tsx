@@ -33,6 +33,10 @@ import { ProjectFeedback } from './ProjectFeedback';
 import { ProjectSteer, STEER_EVENT, takeSteer } from './ProjectSteer';
 import { takeProjectLink } from '../workspace/projectLink';
 import { ProjectForms } from './ProjectForms';
+import { AbbrevTips } from './AbbrevTips';
+import { ABBREV_TEXT } from '../workspace/abbrevs';
+import * as Fk from '../workspace/formKit';
+import { newId } from '../workspace/workspace';
 import { ProjectCalendar } from './ProjectCalendar';
 import { useExchange, type ImportMsg } from './ProjectExchange';
 import { EXCHANGE_TEXT as XT } from '../workspace/terms';
@@ -63,6 +67,22 @@ export type ProjectView = 'toc' | 'brief' | 'forms' | 'psp' | 'gantt' | 'net' | 
 // V115 (Schritt 10): Netzplan nach dem Gantt
 export const VIEWS: ProjectView[] = ['toc', 'brief', 'forms', 'psp', 'gantt', 'net', 'kanban', 'res', 'risks', 'changes', 'decide', 'feedback', 'layout'];
 const VIEW_KEY = 'esource.projectView.v1';
+/**
+ * F-243 (V177, A4/A7): „?“ am Abkürzungs-Tooltip – ins Abkürzungsverzeichnis (Formulare › 17.1) springen; ein Kürzel
+ * ohne Bedeutung wird dort als neue Zeile aufgenommen. Gibt den Sprung für `ProjectForms` zurück.
+ */
+function abbrevJump(p: Project, code: string, known: boolean, dispatch: (a: Action) => void, by: string | undefined, from: string, goBack: () => void): { form: string; row?: string; at: number; note?: string; back: { label: string; go?: () => void } } {
+  // V177 (Enrico 22:00): Zurück an die Stelle – aus den Formularen zurück zum vorigen Formular, sonst zur vorigen Ansicht
+  const back = from === 'forms' ? { label: ABBREV_TEXT.backForm } : { label: ABBREV_TEXT.backTo((PSP_TEXT.views as Record<string, string>)[from] ?? from), go: goBack };
+  const form = Fk.GPM_D.forms.find((f) => f.id === 'abbrevs')!;
+  const own = (p.abbrevs ?? []).find((a) => a.code.trim() === code);
+  if (known || own) return { form: form.id, row: own?.id, at: Date.now(), back };
+  const id = newId();
+  const at = Date.now();
+  dispatch({ type: 'form', op: { op: 'add', pid: p.id, form, id, at, by, init: { code } } });
+  return { form: form.id, row: id, at, note: ABBREV_TEXT.added(code), back };
+}
+
 function loadView(): ProjectView {
   try {
     const v = localStorage.getItem(VIEW_KEY);
@@ -120,7 +140,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   // V107 (F-225 P8, R7): „Öffnen“ an der Karte einer Meldung zeigt das Risiko bzw. die Änderung
   const [steerFocus, setSteerFocus] = useState<string | undefined>(undefined);
   // V146 (F-232 P10): QR-Code bzw. Verweis eines Blatts (?projekt=…&blatt=…&zeile=…) – Projekt, Ansicht „Formulare“, Kapitel und Eintrag
-  const [jump, setJump] = useState<{ form?: string; row?: string; at: number } | undefined>(undefined);
+  const [jump, setJump] = useState<{ form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);
   // V153/V154 (F-232 P13): Eintrag aus „Inhalt“ bzw. der Seitenleiste neben dem Blatt öffnen
   const openToc = (x: ContentsEntry) => {
     if (x.kind === 'form') {
@@ -550,6 +570,15 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
             />
           )}
 
+          {/* F-243 (V177): Abkürzungen erklären sich am Ort (Tooltip, gepunktete Unterlinie), „?“ ins Abkürzungsverzeichnis */}
+          <AbbrevTips
+            p={shown}
+            onOpen={(code, known) => {
+              const from = view;
+              setJump(abbrevJump(shown, code, known, dispatch, ws.profile?.name || undefined, from, () => setView(from)));
+              setView('forms');
+            }}
+          />
           {view === 'toc' ? (
             <ProjectContents key={shown.id} ws={ws} p={shown} onOpen={openToc} />
           ) : view === 'risks' || view === 'changes' ? (
@@ -873,13 +902,30 @@ function LiveLockNote({ ws, chat, onCopy }: { ws: Workspace; chat: string; onCop
  * Anlegen bleiben im Projekt-Modus.
  */
 export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProject }: { ws: Workspace; p: Project; view: ProjectView; dispatch: (a: Action) => void; say: (t: string) => void; onView: (v: ProjectView) => void; onPickProject: (id: string) => void }) {
-  const [jump, setJump] = useState<{ form?: string; row?: string; at: number } | undefined>(undefined);
+  const [jump, setJump] = useState<{ form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);
   const openToc = (x: ContentsEntry) => {
     if (x.kind === 'form') {
       setJump({ form: x.id, at: Date.now() });
       onView('forms');
     } else if (x.view) onView(x.view as ProjectView);
   };
+  // F-243 (V177): Abkürzungs-Tooltips auch in der Projekt-Ansicht im Portal
+  const tips = (
+    <AbbrevTips
+      p={p}
+      onOpen={(code, known) => {
+        setJump(abbrevJump(p, code, known, dispatch, ws.profile?.name || undefined, view, () => onView(view)));
+        onView('forms');
+      }}
+    />
+  );
+  return (
+    <>
+      {tips}
+      {projectViewOf()}
+    </>
+  );
+  function projectViewOf() {
   switch (view) {
     case 'toc':
       return <ProjectContents key={p.id} ws={ws} p={p} onOpen={openToc} />;
@@ -906,5 +952,6 @@ export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProj
       return <ProjectPsp key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} onPickProject={onPickProject} />;
     default:
       return <ProjectSheet key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} />;
+  }
   }
 }

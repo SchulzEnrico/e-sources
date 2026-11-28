@@ -444,6 +444,11 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'state', label: 'Stand', kind: 'choice', options: opts(ACTION_STATES, ACTION_STATE_LABEL) },
     { key: 'note', label: 'Bemerkung', kind: 'long' },
   ],
+  // F-243 (V177): Abkürzungsverzeichnis/Glossar wie 18.1 im Report – Kürzel · Bedeutung
+  abbrevs: [
+    { key: 'code', label: 'Abkürzung', kind: 'text', gpm: true, help: 'So, wie sie im Text steht, z. B. AP oder QMB' },
+    { key: 'meaning', label: 'Bedeutung', kind: 'text', gpm: true, help: 'Ausgeschrieben, z. B. Arbeitspaket; zwei Bedeutungen mit ; trennen' },
+  ],
   annexes: [
     { key: 'code', label: 'Nr.', kind: 'text' },
     { key: 'title', label: 'Anlage', kind: 'text', gpm: true },
@@ -546,6 +551,8 @@ export const GPM_D: FormTemplate = {
     { id: 'moderations', chapter: '15.4', name: 'Moderationstechniken', source: 'moderations', layout: 'table', columns: cols('moderations'), stage: 2, icb: '4.4.8' },
     { id: 'actions', chapter: '15.5', name: 'Maßnahmenplan', source: 'actions', layout: 'table', columns: cols('actions'), stage: 2, icb: '4.4.8 · 4.5.10' },
     { id: 'annexes', chapter: '16', name: 'Anlagen', source: 'annexes', layout: 'table', columns: cols('annexes'), stage: 2 },
+    // F-243 (V177): Anhang wie im Report – steht im Bericht nach allen Anlagen
+    { id: 'abbrevs', chapter: '17.1', name: 'Abkürzungsverzeichnis/Glossar (alphabetische Reihenfolge)', source: 'abbrevs', layout: 'table', columns: cols('abbrevs'), stage: 1 },
   ],
 };
 
@@ -697,6 +704,7 @@ export function rowsOf(ws: Workspace, pid: string, form: FormDef): FormRow[] {
     case 'moderations':
     case 'actions':
     case 'annexes':
+    case 'abbrevs':
       return (p[form.source] ?? []).map((x) => ({ id: x.id }));
     case 'wpReports': {
       // nach Arbeitspaket (PSP-Reihenfolge), je Arbeitspaket der neueste zuerst
@@ -827,6 +835,7 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
     case 'moderations':
     case 'actions':
     case 'annexes':
+    case 'abbrevs':
       return ((p[form.source] ?? []) as unknown as Record<string, CellValue>[]).find((x) => x.id === rowId)?.[key];
     case 'wpReports': {
       const r = (p.wpReports ?? []).find((x) => x.id === rowId);
@@ -1031,6 +1040,7 @@ export function setCell(ws: Workspace, pid: string, form: FormDef, rowId: string
     case 'moderations':
     case 'actions':
     case 'annexes':
+    case 'abbrevs':
       return editItem(ws, pid, form.source, rowId, { [key]: val }, now);
     case 'eisenhower':
       if (key === 'important' || key === 'urgent') return updateNote(ws, rowId, { [key]: val === true }, act);
@@ -1056,7 +1066,7 @@ export function setCell(ws: Workspace, pid: string, form: FormDef, rowId: string
 
 // ---------------------------------------------------------------- Zeilen anlegen, löschen, verschieben
 
-const LIST: Partial<Record<FormSource, GpmList>> = { goals: 'goals', conflicts: 'conflicts', stakeholders: 'stakeholders', phases: 'phases', comms: 'comms', reports: 'reports', docs: 'docs', checks: 'checks', lessons: 'lessons', changes: 'changes', rules: 'rules', wpReports: 'wpReports', teamRoles: 'teamRoles', messages: 'messages', moderations: 'moderations', actions: 'actions', annexes: 'annexes' };
+const LIST: Partial<Record<FormSource, GpmList>> = { goals: 'goals', conflicts: 'conflicts', stakeholders: 'stakeholders', phases: 'phases', comms: 'comms', reports: 'reports', docs: 'docs', checks: 'checks', lessons: 'lessons', changes: 'changes', rules: 'rules', wpReports: 'wpReports', teamRoles: 'teamRoles', messages: 'messages', moderations: 'moderations', actions: 'actions', annexes: 'annexes', abbrevs: 'abbrevs' };
 /** V115: gerechnete Formulare ohne eigene Zeilen. */
 const COMPUTED: readonly FormSource[] = ['persons', 'costs', 'ev', 'mta'];
 /** Kann das Formular Zeilen anlegen? (Ressourcen entstehen über Einsätze; Einsätze brauchen Vorgang und Person.) */
@@ -1076,7 +1086,7 @@ export const canMoveRow = (form: FormDef): boolean => !!LIST[form.source] && for
 
 /** G4: Zeile anlegen; Einsatz braucht `init.task` und `init.person`, Zielkonflikt nimmt sonst die ersten zwei Ziele. */
 /** Vorgaben für eine neue Zeile (V140: `quad` = Feld eines neuen Eisenhower-Eintrags). */
-export type RowInit = { task?: string; person?: string; a?: string; b?: string; parent?: string; rkind?: 'staff' | 'external'; quad?: EisenQuadKey };
+export type RowInit = { code?: string; task?: string; person?: string; a?: string; b?: string; parent?: string; rkind?: 'staff' | 'external'; quad?: EisenQuadKey };
 export type EisenQuadKey = 'do' | 'plan' | 'delegate' | 'drop';
 
 export function addRow(ws: Workspace, pid: string, form: FormDef, act: Act & { id: string; at?: number; init?: RowInit }): { ws: Workspace; id: string } | null {
@@ -1208,6 +1218,10 @@ export function addRow(ws: Workspace, pid: string, form: FormDef, act: Act & { i
     }
     case 'actions': {
       const out = addItem(ws, pid, 'actions', { id: act.id, code: nextCode((p.actions ?? []).map((x) => x.code ?? ''), 'M-'), title: 'Neue Maßnahme', state: 'open' }, act.at, now);
+      return out === ws ? null : { ws: out, id: act.id };
+    }
+    case 'abbrevs': {
+      const out = addItem(ws, pid, 'abbrevs', { id: act.id, code: act.init?.code ?? 'ABK' }, act.at, now);
       return out === ws ? null : { ws: out, id: act.id };
     }
     case 'annexes': {

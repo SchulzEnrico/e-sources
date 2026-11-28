@@ -1004,6 +1004,8 @@ export interface Project {
   moderations?: ModerationItem[];
   actions?: ActionItem[];
   annexes?: AnnexItem[];
+  /** F-243 (V177, Doc „V177 – F-243 Abkürzungsverzeichnis/Glossar im Report“): eigene Abkürzungen des Projekts (Kürzel · Bedeutung); gewinnen vor der Grundliste. */
+  abbrevs?: AbbrevItem[];
   /** F-234 D3 (V137): von Hand verschobene Kästen je Grafik (Zielhierarchie, Organigramm) – Kasten-Id › Versatz in px. */
   figLayout?: Record<string, Record<string, { dx: number; dy: number }>>;
   /** V155 (F-236 B Schritt 3, G5): Farbe einzelner Kästen je Grafik, abweichend von der Layout-Vorlage – Kasten-Id › #rrggbb. */
@@ -1299,6 +1301,12 @@ export interface ActionItem {
   note?: string;
 }
 /** F-234 (V137, D7): Anlage – Datei bzw. Link oder ein Kapitel, das als Anlage eingereiht wird. */
+/** F-243 (V177): Abkürzung im Projekt – Kapitel 17.1 Abkürzungsverzeichnis/Glossar wie 18.1 im Report. */
+export interface AbbrevItem {
+  id: string;
+  code: string;
+  meaning?: string;
+}
 export interface AnnexItem {
   id: string;
   code?: string;
@@ -1647,7 +1655,7 @@ export interface FormFieldDef {
   required?: boolean;
 }
 /** F-226: Woher ein Formular seine Zeilen nimmt. */
-export type FormSource = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'risks' | 'phases' | 'milestones' | 'tasks' | 'uses' | 'persons' | 'procure' | 'roles' | 'accept' | 'comms' | 'reports' | 'wp' | 'costs' | 'ev' | 'mta' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'eisenhower' | 'messages' | 'moderations' | 'actions' | 'annexes';
+export type FormSource = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'risks' | 'phases' | 'milestones' | 'tasks' | 'uses' | 'persons' | 'procure' | 'roles' | 'accept' | 'comms' | 'reports' | 'wp' | 'costs' | 'ev' | 'mta' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'eisenhower' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs';
 /** F-226: Spalte bzw. Feld eines Formulars – eingebautes Feld (`key`) oder eigenes (`custom:<id>`). */
 export interface FormColumn {
   key: string;

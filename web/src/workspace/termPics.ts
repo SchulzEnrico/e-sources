@@ -6,9 +6,9 @@
  * bekommt, die Legende (B6: Nummern im Bild, Legende darunter als Text) und der Alternativtext (NF-03).
  */
 import { splitTerm, termKey } from './glossary';
-import { CASE_TEXT, DESK_LAYOUT_TEXT, TERMS } from './terms';
+import { CASE_TEXT, DESK_LAYOUT_TEXT, PSP_TEXT, TERMS } from './terms';
 
-export type PicKind = 'chain' | 'modes' | 'float' | 'cockpit' | 'library' | 'adjust' | 'stage' | 'sheets' | 'spaces';
+export type PicKind = 'chain' | 'modes' | 'float' | 'cockpit' | 'library' | 'adjust' | 'stage' | 'sheets' | 'spaces' | 'psp' | 'gantt' | 'net';
 export type PicPart =
   | 'desk' | 'slot' | 'stack' | 'portal' | 'tab' | 'source'
   | 'deskMode' | 'notesMode' | 'projectMode'
@@ -18,7 +18,10 @@ export type PicPart =
   | 'view' | 'adjust'
   | 'mainStage' | 'launcher' | 'browser'
   | 'kanban' | 'todo' | 'eisenhower'
-  | 'space' | 'case' | 'layout';
+  | 'space' | 'case' | 'layout'
+  | 'psp' | 'summaryTask' | 'projectTask' | 'pspCode'
+  | 'gantt' | 'criticalPath' | 'totalFloat' | 'milestone'
+  | 'networkPlan';
 
 export const PIC_TEXT = {
   show: 'Bild zeigen',
@@ -49,11 +52,14 @@ export const PIC_TEXT = {
     stage: 'Main Stage und Launcher',
     sheets: 'Drei Arten von Sheets',
     spaces: 'Space, Case und Layout',
+    psp: 'Projektstrukturplan (PSP)',
+    gantt: 'Gantt mit kritischem Pfad',
+    net: 'Netzplan mit Puffer',
   } as Record<PicKind, string>,
 };
 
 /** Reihenfolge der Bilder (für Abbildungsnummern im Handbuch, B7) */
-export const PIC_ORDER: PicKind[] = ['chain', 'modes', 'float', 'cockpit', 'library', 'adjust', 'stage', 'sheets', 'spaces'];
+export const PIC_ORDER: PicKind[] = ['chain', 'modes', 'float', 'cockpit', 'library', 'adjust', 'stage', 'sheets', 'spaces', 'psp', 'gantt', 'net'];
 
 /** Teile je Bild in Legenden-Reihenfolge (Nummer = Platz + 1) */
 export const PIC_PARTS: Record<PicKind, PicPart[]> = {
@@ -67,6 +73,10 @@ export const PIC_PARTS: Record<PicKind, PicPart[]> = {
   stage: ['mainStage', 'launcher', 'browser'],
   sheets: ['kanban', 'todo', 'eisenhower'],
   spaces: ['space', 'case', 'layout'],
+  // V177 (F-157 weiter, Enrico: „Ja, alle drei“): Bilder 10–12 zu den Projekt-Begriffen (ICB4)
+  psp: ['psp', 'summaryTask', 'projectTask', 'pspCode'],
+  gantt: ['gantt', 'criticalPath', 'totalFloat', 'milestone'],
+  net: ['networkPlan', 'criticalPath', 'totalFloat'],
 };
 
 const name = (s: string) => (splitTerm(s)?.term ?? s).replace(/\s*\(.*\)\s*$/, '');
@@ -83,6 +93,7 @@ export function partName(p: PicPart): string {
     case 'space': return name(CASE_TEXT.spaceTerm);
     case 'case': return name(CASE_TEXT.caseTerm);
     case 'layout': return name(DESK_LAYOUT_TEXT.term);
+    case 'milestone': return PSP_TEXT.milestone;
     default: return name(TERMS[p] as string);
   }
 }
@@ -119,6 +130,14 @@ const BY_KEY: Record<string, TermPic> = {
   space: { kind: 'spaces', hi: 'space' },
   case: { kind: 'spaces', hi: 'case' },
   layout: { kind: 'spaces', hi: 'layout' },
+  psp: { kind: 'psp', hi: 'psp' },
+  'psp-code': { kind: 'psp', hi: 'pspCode' },
+  sammelvorgang: { kind: 'psp', hi: 'summaryTask' },
+  vorgang: { kind: 'psp', hi: 'projectTask' },
+  gantt: { kind: 'gantt', hi: 'gantt' },
+  'kritischer pfad': { kind: 'gantt', hi: 'criticalPath' },
+  netzplan: { kind: 'net', hi: 'networkPlan' },
+  puffer: { kind: 'net', hi: 'totalFloat' },
 };
 
 export function picFor(term: string): TermPic | null {
@@ -164,6 +183,12 @@ const SHOW_ME: Record<string, string> = {
   'projekt-modus': '.toolbar .tb-mode',
   'main stage': 'main .win__stagebtn',
   launcher: '.toolbar .tb-launcher',
+  // V177 (F-157 B5 weiter): Sheets im Pad und das Cockpit – nur wenn gerade eines zu sehen ist
+  sheet: '.pad .pad__tab',
+  'kanban-board': '.pad .sheet--kanban',
+  'to-do-liste': '.pad .sheet--todo',
+  'eisenhower-matrix': '.sheet--matrix',
+  cockpit: '#overview',
 };
 
 export function showMeSelector(term: string): string | null {

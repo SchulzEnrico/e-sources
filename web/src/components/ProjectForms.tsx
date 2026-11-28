@@ -17,6 +17,7 @@ import type { FormDef, FormFieldType, Project, Workspace } from '../workspace/ty
 import * as Fk from '../workspace/formKit';
 import * as Ps from '../workspace/persons';
 import { newId } from '../workspace/workspace';
+import { ABBREV_TEXT } from '../workspace/abbrevs';
 import { FORMS_TEXT as T, INK_TEXT as T_INK, PSP_TEXT } from '../workspace/terms';
 import { InkSign } from './InkChips';
 import { INK_EVENT, getInk } from '../workspace/inkStore';
@@ -88,11 +89,27 @@ const parseNum = (v: string): number | '' | undefined => {
 const fmtNum = (v: Fk.CellValue, kind: Fk.FieldKind, digits?: number): string => (typeof v !== 'number' ? (v === undefined ? '' : String(v)) : Fk.fmtNumber(v, kind, digits));
 const dmy = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : d);
 
-export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onToc }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; inPad?: boolean; openView?: (v: 'psp' | 'gantt' | 'res') => void; jump?: { form?: string; row?: string; at: number }; onToc?: (x: ContentsEntry) => void }) {
+export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onToc }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; inPad?: boolean; openView?: (v: 'psp' | 'gantt' | 'res') => void; jump?: { form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } }; onToc?: (x: ContentsEntry) => void }) {
   const tpl = Fk.templateOf(ws, p);
   const [fid, setFidState] = useState(loadForm);
   const form = tpl.forms.find((f) => f.id === fid) ?? tpl.forms[0];
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
+  // V177: „↩ Zurück zu …“ nach dem Sprung ins Abkürzungsverzeichnis – steht, solange dieses Formular offen ist
+  const [back, setBack] = useState<{ label: string; form: string; go: () => void } | null>(null);
+  useEffect(() => {
+    if (!back) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      if (e.altKey && e.key === 'ArrowLeft' && !typing && back.form === fid) {
+        e.preventDefault();
+        setBack(null);
+        back.go();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [back, fid]);
   const [panel, setPanel] = useState(false);
   const [useTask, setUseTask] = useState('');
   const [usePerson, setUsePerson] = useState('');
@@ -211,8 +228,16 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   // V146 (F-232 P10): Verweis aus dem QR-Code – Kapitel und Eintrag (z. B. 8.3 mit dem Arbeitspaket) zeigen
   useEffect(() => {
     if (!jump) return;
+    // V177 (Enrico 22:00): Zurück an die Stelle – aus einem anderen Formular zurück zu diesem, sonst zur vorigen Ansicht
+    if (jump.back) {
+      const prev = fid;
+      setBack({ label: jump.back.label, form: jump.form ?? '', go: jump.back.go ?? (() => setFid(prev)) });
+    }
     if (jump.form && tpl.forms.some((f) => f.id === jump.form)) setFid(jump.form);
     if (jump.row) setRec(jump.row);
+    // F-243 (V177): aus dem Abkürzungs-Tooltip – Zeile ansteuern, Meldung hier am Formular (Meldungen am Ort)
+    if (jump.row && jump.form === 'abbrevs') window.setTimeout(() => focusRow(jump.row!), 80);
+    if (jump.note) tell(jump.note);
   }, [jump?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const recAt = recRow ? rows.indexOf(recRow) : -1;
   // V144 (F-238 S6): Unterschriften als Tinte im Bericht – Striche vorab aus dem Gerätespeicher laden (Bericht bleibt synchron, kein Pop-up-Blocker)
@@ -955,6 +980,22 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         {form.chapter} {form.name}
         {form.icb ? ` · ICB4 ${form.icb}` : ''} – {PSP_TEXT.viewHint.forms}. <span className="pjf__keys">{T.keysHint}</span>
       </MoreLine>
+      {back && back.form === form.id && (
+        <p className="pjf__back">
+          <button
+            type="button"
+            className="note__undo"
+            title={ABBREV_TEXT.backHint}
+            onClick={() => {
+              const b = back;
+              setBack(null);
+              b.go();
+            }}
+          >
+            {back.label}
+          </button>
+        </p>
+      )}
       {msg && (
         <p className="sheet__msg dc__msg" role="status">
           {msg.text}

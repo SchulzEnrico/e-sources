@@ -11230,6 +11230,11 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 
 /* V174 (F-208): Tooltip mit Begriff – Hinweis auf das Glossar; Ziel im Glossar hervorgehoben */
 .tooltip__gloss { display: block; margin-top: 4px; font-size: 11px; opacity: 0.75; }
+/* F-243 (V177): bekannte Abkürzungen in Projekt-Ansichten – feine gepunktete Unterlinie (CSS-Highlight, ohne Eingriff in den Text) */
+::highlight(es-abk) { text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: rgba(var(--accent-rgb), 0.85); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+@media (forced-colors: active) { ::highlight(es-abk) { text-decoration-color: LinkText; } }
+/* V177 (Enrico 22:00): „↩ Zurück zu …“ am Abkürzungsverzeichnis – am Ort, über der Tabelle */
+.pjf__back { margin: 4px 0 2px; }
 .gloss__item.is-at { background: rgba(var(--tint), 0.08); border-radius: 6px; padding-inline: 6px; }
 .gloss__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* V174: Rad „Pad“ auf dem Telefon mit sichtbarem Namen (wie „Zeigen“ in der Hilfe) */

@@ -56,7 +56,7 @@ interface Props {
   /** F-162: Rahmen- und Akzentfarbe (Portal → Slot → Desk). */
   tint?: ShownTint;
   /**
-   * F-207 (V97): Main Stage – nur gesetzt, wenn das Portal auf einem Slot im Desk-Modus liegt. `onToggle` setzt bzw. löst
+   * F-207 (V97): Main Stage – nur gesetzt, wenn das Portal auf einem Slot im Source Desk liegt. `onToggle` setzt bzw. löst
    * die Stage und gibt die Meldung am Ort samt „Rückgängig“ zurück.
    */
   stage?: {
@@ -1601,7 +1601,7 @@ export function PanelFrame(p: Props) {
             // V160 (Entscheidung V159 „Portale“, P3/P8): Sheet bzw. Board aus einem Pad – Aussehen wie im Pad
             <PortalSheet ws={p.ws} dispatch={p.dispatch} tabId={tab.id} viewId={tab.view} onBack={leaveShown} say={p.notify} />
           ) : !url && tab.project ? (
-            // V160 (P4/P5): Projekt mit Ansicht wie im Projekt-Modus
+            // V160 (P4/P5): Projekt mit Ansicht wie im Project Desk
             <PortalProject ws={p.ws} dispatch={p.dispatch} panelId={p.panel.id} tab={tab} onBack={leaveShown} say={p.notify} />
           ) : !url ? (
             // V160 (Option B, P1–P8): leerer Tab zeigt statt anzulegen – ES-Zeichen frei oben, Leiste wie die Kopfleiste darunter

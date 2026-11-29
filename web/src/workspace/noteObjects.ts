@@ -502,7 +502,7 @@ export function parsePadDesks(v: unknown, padIds: ReadonlySet<string>, deskIds: 
         ...(d.dock.folded === false ? { folded: false } : {}),
       };
     if (d.dockOff === true) pd.dockOff = true;
-    // V90 (F1): Baum der Pads im Notizen-Modus – nur bekannte Pads, jedes einmal
+    // V90 (F1): Baum der Pads im Note Desk – nur bekannte Pads, jedes einmal
     if (isNode(d.notes)) {
       const ids = leaves(d.notes);
       if (ids.length === new Set(ids).size) {

@@ -6,7 +6,7 @@ import { TOURS, tourSteps } from './tour';
 
 describe('F-157 (V175): Schema-Bilder und Beispiele zu Begriffen', () => {
   it('B2: Kernbegriffe haben ein Bild, das erklärte Teil ist hervorgehoben', () => {
-    for (const t of ['Desk', 'Slot', 'Stack', 'Portal', 'Tab', 'Source', 'Pad', 'Sheet', 'Dock', 'Cockpit', 'Library', 'View', 'Adjust (Größe ändern)', 'Notizen-Modus', 'Projekt-Modus', 'Desk-Modus']) {
+    for (const t of ['Desk', 'Slot', 'Stack', 'Portal', 'Tab', 'Source', 'Pad', 'Sheet', 'Dock', 'Cockpit', 'Library', 'View', 'Adjust (Größe ändern)', 'Note Desk', 'Project Desk', 'Source Desk']) {
       const p = picFor(t);
       expect(p).not.toBeNull();
       expect(PIC_PARTS[p!.kind]).toContain(p!.hi);

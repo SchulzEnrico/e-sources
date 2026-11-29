@@ -1,8 +1,8 @@
 /**
- * V75 (F-215, Entscheidung Enrico V72): Umschalter Desk Mode / Note Mode je Desk – in der Kopfzeile bei den
- * Layout-Ansichten, Beschriftung „Desk“ / „Notes“ mit Symbol. Note Mode: ein Pad füllt den Desk (Portale ruhen
+ * V75 (F-215, Entscheidung Enrico V72): Umschalter Source Desk / Note Desk je Desk – in der Kopfzeile bei den
+ * Layout-Ansichten, Beschriftung „Desk“ / „Notes“ mit Symbol. Note Desk: ein Pad füllt den Desk (Portale ruhen
  * unsichtbar dahinter); größere Bildschirme bekommen später das Board aus F-206. Auf dem Telefon (schmal) startet
- * jeder Desk von selbst im Note Mode, solange man dort nicht ausdrücklich „Desk“ gewählt hat.
+ * jeder Desk von selbst im Note Desk, solange man dort nicht ausdrücklich „Desk“ gewählt hat.
  * Gespeichert je Gerät (Browser) und Desk – nicht im Abgleich, weil Telefon und Rechner verschieden arbeiten.
  */
 /** V99 (F-206 Schritt 10): dritter Modus „Projekte“ – Projektliste und Steckbrief füllen den Desk. */

@@ -1,8 +1,8 @@
 /**
- * V117 (F-206 Schritt 10, Projekt-Desk, entschieden V116 – PD1–PD10):
+ * V117 (F-206 Schritt 10, Inside, entschieden V116 – PD1–PD10):
  * - `DeskProjectMenu`: ⋮ neben dem Desk-Namen – „An Projekt binden …“, Bindung lösen, „Neue Notizen zuordnen“ (PD4),
- *   „Alles zeigen“ (PD5), „Im Projekt-Modus zeigen“. Meldung am Ort mit Rückgängig.
- * - `DeskProjectBar`: Pflicht-Umschalter im Kopf des Projekt-Modus auf einem gebundenen Desk (PD3) mit
+ *   „Alles zeigen“ (PD5), „Im Project Desk zeigen“. Meldung am Ort mit Rückgängig.
+ * - `DeskProjectBar`: Pflicht-Umschalter im Kopf des Project Desks auf einem gebundenen Desk (PD3) mit
  *   „Zurück zu …“ und „An dieses Projekt binden“; Meldung am Ort.
  * - `ScopeNote`: „Nur „X“ · Alles zeigen“ in Suche, Library-Notizen und Fokus (PD5).
  * Logik in workspace/deskProject.ts.
@@ -19,6 +19,7 @@ import { noticeLater } from '../workspace/flash';
 import { Item, Menu, MenuHead, MenuPages } from './PanelFrame';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
+import { ProjectLogo } from './FieldMedia';
 
 type Msg = { text: string; undo?: () => void } | null;
 
@@ -92,11 +93,19 @@ export function DeskProjectMenu(p: { ws: Workspace; win: string; deskName: strin
     <span className="dpj">
       <Menu
         icon={
-          <span className={`dpj__btn${bound ? ' is-bound' : ''}`} aria-hidden="true" style={bound?.accent ? ({ '--dpj': bound.accent } as CSSProperties) : undefined}>
-            {bound ? <Icon name="project" size={12} /> : <Icon name="more" size={13} />}
-          </span>
+          <>
+            <span className={`dpj__btn${bound ? ' is-bound' : ''}`} aria-hidden="true" style={bound?.accent ? ({ '--dpj': bound.accent } as CSSProperties) : undefined}>
+              {bound ? <Icon name="project" size={12} /> : <Icon name="more" size={13} />}
+            </span>
+            {bound && (
+              <span className="dpj__inside" aria-hidden="true">
+                <ProjectLogo p={bound} size={16} />
+                <span className="dpj__name">{T.insideShort(bound.name)}</span>
+              </span>
+            )}
+          </>
         }
-        label={`${T.menu(p.deskName)}${bound ? ` – ${T.boundHead(bound.name)}` : ''} (${T.menuHint})`}
+        label={`${T.menu(p.deskName)}${bound ? ` – ${T.insideLong(bound.name)}` : ''} (${T.menuHint})`}
       >
         {(close) => (
           <MenuPages>
@@ -166,7 +175,7 @@ export function DeskProjectMenu(p: { ws: Workspace; win: string; deskName: strin
   );
 }
 
-/** PD3: Pflicht-Umschalter im Kopf des Projekt-Modus auf einem gebundenen Desk. */
+/** PD3: Pflicht-Umschalter im Kopf des Project Desks auf einem gebundenen Desk. */
 export function DeskProjectBar(p: { ws: Workspace; win: string; shown: string; onShow: (id: string) => void; dispatch: (a: Action) => void; say: (t: string) => void }) {
   const { ws, win } = p;
   const boundId = Dp.boundProject(ws, win);

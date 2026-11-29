@@ -102,7 +102,7 @@ export function Search(props: Props) {
   const scope = scopeProject(); // V117 (PD5): neue Begrenzung = neu suchen
   // V181 (S4): Notizen eines Projekts (Vorgänge, Register-Einträge) erscheinen nur einmal – unter „Projekte“
   const noteHits = useMemo(() => (props.onOpenNote ? searchNotes(ws, query).filter((h) => !(props.onOpenProject && h.kind === 'note' && h.note.project)) : []), [ws, query, props.onOpenNote, props.onOpenProject, scope]); // eslint-disable-line react-hooks/exhaustive-deps
-  // V181 (F-141/F-118, Doc „Projekte in der Suche“ S1–S9): Projekte und ihre Teile; auf dem Projekt-Desk nur das gezeigte (S6)
+  // V181 (F-141/F-118, Doc „Projekte in der Suche“ S1–S9): Projekte und ihre Teile; auf dem Inside nur das gezeigte (S6)
   const projectHits = useMemo(() => (props.onOpenProject ? searchProjects(ws, query, { scope }) : []), [ws, query, props.onOpenProject, scope]);
   const decisionHits = useMemo(() => (props.onOpenDecision ? searchDecisions(ws, query) : []), [ws, query, props.onOpenDecision]);
   const caseHits = useMemo(() => (props.onPickCase ? searchCases(ws, query) : []), [ws, query, props.onPickCase]);
@@ -137,7 +137,7 @@ export function Search(props: Props) {
   const items: Item[] = useMemo(
     () => [
       ...shownHits.map((r) => r.item),
-      // V181 (S6): auf dem Projekt-Desk – mit der Tastatur erreichbar – in allen Projekten suchen
+      // V181 (S6): auf dem Inside – mit der Tastatur erreichbar – in allen Projekten suchen
       ...(scope && query.trim() && (chip === 'all' || chip === 'projects' || chip === 'notes') ? [{ kind: 'wide' as const, hit: scope }] : []),
       // F-189: zuletzt immer „Im Web suchen“
       ...(props.onWebSearch && query.trim() ? [{ kind: 'web' as const, hit: query.trim() }] : []),
@@ -638,7 +638,7 @@ export function Search(props: Props) {
                 {SEARCH_TEXT.chips[c]} <span className="search__chip-n">{counts[c]}</span>
               </button>
             ))}
-            {/* V117 (Projekt-Desk, PD5): auf einem gebundenen Desk Notizen nur des gezeigten Projekts */}
+            {/* V117 (Inside, PD5): auf einem gebundenen Desk Notizen nur des gezeigten Projekts */}
             <ScopeNote ws={ws} className="search__scope" />
           </li>
           {found === 0 && (

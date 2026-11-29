@@ -4,7 +4,7 @@
  *   Rad „Zeigen“ (Seite · Notizen · Projekt), je nach Stellung Rad „Sheet“ bzw. „Projekt“ + „Ansicht“ und Knopf „Zeigen“,
  *   bei „Seite“ die Portal-Funktionen (Adresse, Library, Stapeln, Schließen). Anlegen gibt es hier nicht mehr (P7).
  * - `PortalSheet`: Tab zeigt ein vorhandenes Sheet bzw. Board – dieselben Bauteile wie im Pad (P3, P8).
- * - `PortalProject`: Tab zeigt ein Projekt mit Ansicht – dieselben Bauteile wie im Projekt-Modus (P4, P5).
+ * - `PortalProject`: Tab zeigt ein Projekt mit Ansicht – dieselben Bauteile wie im Project Desk (P4, P5).
  */
 import { type Dispatch, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
@@ -50,7 +50,7 @@ const save = (s: Saved) => {
   }
 };
 
-/** Wechsel in den Notizen- bzw. Projekt-Modus (App hört darauf). */
+/** Wechsel in den Notizen- bzw. Project Desk (App hört darauf). */
 export const DESK_MODE_EVENT = 'esource:deskmode';
 const toMode = (m: 'notes' | 'projects') => window.dispatchEvent(new CustomEvent(DESK_MODE_EVENT, { detail: m }));
 

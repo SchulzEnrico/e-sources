@@ -1325,7 +1325,7 @@ export function eisenGeo(ws: Workspace, pid: string, all = false, view?: string,
 /** Marken eines Felds: wichtig = oben, dringend = rechts. */
 export const eisenMarks = (q: EisenQuad) => ({ important: q === 'do' || q === 'plan', urgent: q === 'do' || q === 'delegate' });
 
-/** Abb. 17: vier Felder nach wichtig/dringend aus den offenen Vorgängen (Felder „wichtig“ und „dringend“ wie im Notizen-Modus). */
+/** Abb. 17: vier Felder nach wichtig/dringend aus den offenen Vorgängen (Felder „wichtig“ und „dringend“ wie im Note Desk). */
 export function eisenhowerSvg(ws: Workspace, pid: string, day: string, all = false, view?: string, done = false): string {
   const p = projectById(ws, pid);
   const v = eisenView(ws, pid, view);

@@ -1,8 +1,8 @@
 /**
  * F-210 Schritt 5 (V91): Notizen-Layouts – Entscheidungen Z1–Z4 (Claude Doc „F-210 V89 – Lageplan,
- * freie Anordnung im Notizen-Modus, Boards auf dem Desk (BL4)“).
+ * freie Anordnung im Note Desk, Boards auf dem Desk (BL4)“).
  *
- * Z1 Ein Notizen-Layout speichert die Anordnung der Pads im Notizen-Modus (Teilungsbaum aus
+ * Z1 Ein Notizen-Layout speichert die Anordnung der Pads im Note Desk (Teilungsbaum aus
  *    noteTree.ts) und welche Pads mit welchen Sheets darin liegen – wie ein Desk-Layout Portale mit
  *    Tabs. Beim Wechsel wandern die Pads des alten Layouts in den Vorrat, die des neuen erscheinen
  *    (nie gelöscht, F-50). Die Sheets selbst bleiben immer in der Library (`noteViews`).
@@ -109,7 +109,7 @@ export function adoptOldTree(ws: Workspace, keyOf: (desk: string) => string): Wo
 
 // ---------------------------------------------------------------- Pads heraus- und hineinnehmen
 
-/** Alle Pads des Desks heraus (auch die aus dem Dock – im Notizen-Modus zählen alle, V81 D12). */
+/** Alle Pads des Desks heraus (auch die aus dem Dock – im Note Desk zählen alle, V81 D12). */
 export function takeOutPads(ws: Workspace, desk: string): { rest: Workspace; content: NotesLayoutContent } {
   const pads = (ws.pads ?? []).filter((p) => p.desk === desk);
   const others = (ws.pads ?? []).filter((p) => p.desk !== desk);
@@ -271,7 +271,7 @@ export type NotesFrom = 'current' | 'empty' | BuiltinNotes;
 
 /**
  * Neues Notizen-Layout anlegen und gleich dorthin wechseln. `current` = Kopie der aktuellen Pads
- * (mit kopierten Sheets), `empty` = ohne Pads (der Notizen-Modus legt dann ein Pad an), sonst ein
+ * (mit kopierten Sheets), `empty` = ohne Pads (der Note Desk legt dann ein Pad an), sonst ein
  * mitgeliefertes. `key` = Einstellung, für die der Baum eines mitgelieferten Layouts gilt.
  * Gibt dieselbe Arbeitsfläche zurück, wenn NOTES_LAYOUT_MAX erreicht ist.
  */

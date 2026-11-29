@@ -7299,10 +7299,10 @@ h3.cases__name { font-size: 1.05em; }
 }
 
 /* V75 (F-215): Umschalter Desk | Notes in der Kopfzeile – zwei Knöpfe als Gruppe, der aktive eingedrückt */
-/* V83 (F-216): Desk | Notizen ist jetzt ein Umschalt-Rad (.mwheel.tb-mode), Gestaltung siehe unten bei .mwheel */
-/* Note Mode: Portale ruhen unsichtbar (nicht bedienbar, für Bildschirmleser weg), das Pad füllt den Desk */
+/* V83 (F-216): Note Desk · Project Desk · Source Desk ist jetzt ein Umschalt-Rad (.mwheel.tb-mode), Gestaltung siehe unten bei .mwheel */
+/* Note Desk: Portale ruhen unsichtbar (nicht bedienbar, für Bildschirmleser weg), das Pad füllt den Desk */
 .area.is-notes > :not(.padlayer) { visibility: hidden; }
-/* V127 (Enrico: „Warum sind die Ecken der Pads nicht mehr rund?“): Ecken bleiben auch im Notizen-Modus rund – seit V90 kachelt er mehrere Pads mit Abstand (V75 hatte die Ecken für ein einzelnes randloses Pad auf 0 gesetzt) */
+/* V127 (Enrico: „Warum sind die Ecken der Pads nicht mehr rund?“): Ecken bleiben auch im Note Desk rund – seit V90 kachelt er mehrere Pads mit Abstand (V75 hatte die Ecken für ein einzelnes randloses Pad auf 0 gesetzt) */
 
 /* V77 (F-215 Schritt 3): Sprachnotiz – Anzeige am Ort direkt über dem Steuerknopf, Glas wie „Zuletzt genutzt“ */
 .padvoice {
@@ -8286,10 +8286,10 @@ h3.cases__name { font-size: 1.05em; }
 @media (forced-colors: active) {
   .plan__hit, .planprev { border-color: Highlight; }
 }
-/* Der Rahmen bleibt auch im Notizen-Modus sichtbar (dort ruhen die Portale unsichtbar). */
+/* Der Rahmen bleibt auch im Note Desk sichtbar (dort ruhen die Portale unsichtbar). */
 .area.is-notes > .planprev { visibility: visible; }
 
-/* ---------------------------------------------------------------- V90 (F-210 Schritt 4): Notizen-Modus als Baum */
+/* ---------------------------------------------------------------- V90 (F-210 Schritt 4): Note Desk als Baum */
 /* Ziel beim Ziehen eines Pad-Kopfs (andocken/tauschen) und „Pad geschlossen · Rückgängig“ am alten Platz */
 .notedrop { position: absolute; z-index: 60; pointer-events: none; }
 .area.is-notes > .notedrop,
@@ -8641,7 +8641,7 @@ h3.cases__name { font-size: 1.05em; }
 :where(:root[data-theme='dark'], :root[data-theme='light']) .tab__close {
   border-radius: 999px;
 }
-/* V93 (Enrico: „Auch die im Desk Mode“): alle Knöpfe auf der Desk-Fläche (Portale, Stapel-Leiste, Hinweise am
+/* V93 (Enrico: „Auch die im Source Desk“): alle Knöpfe auf der Desk-Fläche (Portale, Stapel-Leiste, Hinweise am
    Portal, leere Slots, Teiler-Knöpfe) rund – außer Reitern, Stapel-Einträgen und Dock-Reitern (Listen-/Reiterform). */
 :where(:root[data-theme='dark'], :root[data-theme='light']) main button:not(.pad *, .tab, .stack__row, .dock__tab, [role='tab'], [role='option'], [role='menuitem']) {
   border-radius: 999px;
@@ -9113,8 +9113,8 @@ b.pc__week.is-warn { color: #e0a040; }
 .libnotes__meta { flex: none; font-size: 12px; color: var(--muted); }
 @media (forced-colors: active) { .libnotes__open:focus-visible { outline: 2px solid Highlight; } }
 
-/* V99 (F-206 Schritt 10): Projekt-Modus – Projektliste und Steckbrief füllen den Desk (Aufbau wie Cockpit „Personen“).
-   Portale ruhen unsichtbar dahinter (wie im Notizen-Modus), Pads schweben darüber wie im Desk-Modus. */
+/* V99 (F-206 Schritt 10): Project Desk – Projektliste und Steckbrief füllen den Desk (Aufbau wie Cockpit „Personen“).
+   Portale ruhen unsichtbar dahinter (wie im Note Desk), Pads schweben darüber wie im Source Desk. */
 .area.is-projects > :not(.projlayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad) { visibility: hidden; }
 /* V159 (Enrico 14:26 „beim Scrollen sieht man die Seite oben nochmal ein Stück“): kein Innenabstand oben im Rollbereich –
    sonst klebt die feste Projektzeile 12px unter dem Rand und darüber scheint das Blatt durch; der Abstand sitzt jetzt in .pj */
@@ -9148,7 +9148,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .pj__empty { padding: 24px 4px; }
 .people__proj.is-empty { opacity: 0.6; }
 
-/* ---------- V100: F-206 Schritt 10 – PSP im Projekt-Modus ---------- */
+/* ---------- V100: F-206 Schritt 10 – PSP im Project Desk ---------- */
 .pj.is-psp .pc__body { grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.5fr); }
 @media (max-width: 1000px) { .pj.is-psp .pc__body { grid-template-columns: 1fr; } }
 .pj__viewwheel { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 11px; }
@@ -9167,7 +9167,7 @@ span.pj__twist { cursor: default; }
 .pj__plan { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); }
 .pj__plan.is-manual { border-color: rgba(var(--accent-rgb), 0.7); color: rgb(var(--accent-rgb)); }
 
-/* ---------- V101: F-206 Schritt 10 – Gantt im Projekt-Modus ---------- */
+/* ---------- V101: F-206 Schritt 10 – Gantt im Project Desk ---------- */
 .pj.is-gantt .pc__body { grid-template-columns: minmax(180px, 0.3fr) minmax(0, 3fr); }
 @media (max-width: 1100px) { .pj.is-gantt .pc__body { grid-template-columns: 1fr; } }
 .pj__gantt { min-width: 0; }
@@ -9358,7 +9358,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .fbb__keys { margin: 0; font-size: 12px; color: var(--muted); }
 @media (forced-colors: active) { .fbb__card { border-left-width: 3px; forced-color-adjust: auto; } }
 
-/* ---------- F-222 (V104): Nutzwertanalyse „Entscheidungen“ im Projekt-Modus ---------- */
+/* ---------- F-222 (V104): Nutzwertanalyse „Entscheidungen“ im Project Desk ---------- */
 .dc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .dc__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dc__head { margin: 0; font-size: 14px; font-weight: 600; color: var(--strong); margin-right: auto; }
@@ -9495,7 +9495,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .fbc__become { flex-wrap: wrap; }
 @media (forced-colors: active) { .pjs__cell, .pjs__score, .pjs__scoreline { border: 1px solid CanvasText; } }
 
-/* F-226 (V109): Projekt-Modus › Formulare (Baukasten nach GPM) */
+/* F-226 (V109): Project Desk › Formulare (Baukasten nach GPM) */
 .pjf__open { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(80, 170, 110, 0.18); }
 .pjf__open.is-open { background: rgba(224, 176, 96, 0.28); }
 .pjf__keys { opacity: 0.75; }
@@ -9599,7 +9599,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .pjf__cell.is-dup input { outline: 1px dashed rgba(230, 110, 100, 0.95); outline-offset: 1px; }
 @media (forced-colors: active) { .pjf__cell.is-dup input { outline: 2px dotted CanvasText; } }
 
-/* V111 (Enrico: „Im Note Mode werden die Anfasser zum Verschieben nicht dargestellt“): Anfasser wie im Desk-Modus
+/* V111 (Enrico: „Im Note Desk werden die Anfasser zum Verschieben nicht dargestellt“): Anfasser wie im Source Desk
    (NF-08) – runder Knopf mit Pfeil in der Mitte jeder gemeinsamen Kante (je Kante einmal: rechts bzw. unten) und an der
    Ecke unten rechts; die Ecke zieht beide Kanten zugleich, also alle Pads, die an dieser Kreuzung liegen. Der Knopf
    liegt innen am Rand, weil das Pad seinen Inhalt abschneidet. */
@@ -9683,7 +9683,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 
 /* ---------------------------------------------------------------- V112 (Enrico: „Die Anfasser sind nicht gut
    positioniert … laufen über Elemente der Pads, z. B. den Multifunktionsbutton“ · „darf unter dem Multifunktionsbutton
-   liegen, nur nicht überlagern“ · „wird vom Pad darunter überlagert“): Im Notizen-Modus liegen die Knöpfe ↕︎ ↔︎ ⤡︎ als
+   liegen, nur nicht überlagern“ · „wird vom Pad darunter überlagert“): Im Note Desk liegen die Knöpfe ↕︎ ↔︎ ⤡︎ als
    eigene Ebene über allen Pads (App.tsx, `.notegrip`), mittig in der Lücke zwischen den Pads – sie verdecken keinen
    Inhalt und werden von keinem Pad verdeckt. Die unsichtbaren Greifstreifen an den Kanten bleiben im Pad. */
 .padlayer.is-notes .pad__grip.is-border::after { content: none !important; }
@@ -9730,7 +9730,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .pad__tabs.is-ovf-tight:not(.is-ovf-open) > .pad__tabwrap > .pad__tab { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .pad__tabs.is-ovf-tight:not(.is-ovf-open) .pad__tabname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pad__tabs.is-ovf-tight > .ovf__knob { flex: none; }
-/* V112 (Enrico: „Achte auf den Anfasser“ · „Im Desk Mode ist das perfekt“): gleicher runder Knopf wie die Anfasser der
+/* V112 (Enrico: „Achte auf den Anfasser“ · „Im Source Desk ist das perfekt“): gleicher runder Knopf wie die Anfasser der
    Portale (NF-08); ↕︎ sitzt 2 px tiefer in der Lücke, damit zum Fußknopf darüber immer Luft bleibt */
 .notegrip--s { margin-top: -6px; }
 
@@ -9820,12 +9820,17 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .rs__open { border: none; background: transparent; box-shadow: none; padding: 0; color: inherit; text-align: left; cursor: pointer; }
 .rs__open:hover { text-decoration: underline; }
 .rs__twist:focus-visible, .rs__open:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 1px; }
-/* V117 (F-206 Schritt 10): Projekt-Desk – ⋮ am Desk, Umschalter im Kopf, „Nur … · Alles zeigen“ */
+/* V117 (F-206 Schritt 10): Inside – ⋮ am Desk, Umschalter im Kopf, „Nur … · Alles zeigen“ */
 .dpj { position: relative; display: inline-flex; align-items: center; flex: none; }
 .dpj .menu > button { padding: 2px; }
 .dpj__btn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 6px; opacity: 0.6; }
 .dpj__btn.is-bound { opacity: 1; color: var(--dpj, rgb(var(--accent-rgb))); border: 1px solid currentColor; }
 .dpj:hover .dpj__btn, .dpj :focus-visible .dpj__btn { opacity: 1; }
+/* V188 (W21/W22): Inside – Logo und Projektname neben dem ⋮ des Desks */
+.dpj__inside { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; max-width: 22ch; font-size: 12px; white-space: nowrap; }
+.dpj__name { overflow: hidden; text-overflow: ellipsis; }
+.pjlogo { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; object-fit: contain; }
+.pjlogo--ini { background: rgb(var(--accent-rgb)); color: #fff; font-weight: 700; letter-spacing: 0.02em; }
 .dpj__msg {
   position: absolute; left: 0; top: calc(100% + 4px); z-index: 60; display: flex; gap: 8px; align-items: center;
   width: max-content; max-width: min(360px, 80vw); padding: 5px 10px; border-radius: 10px; font-size: 12px; line-height: 1.35;
@@ -9881,7 +9886,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .trx__meta { font-size: 12px; opacity: 0.7; }
 .trx__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* V120 (F-230 Schritt 5, F-231): Kanban im Projekt-Modus – gleiche Höhe wie Gantt und Ressourcen */
+/* V120 (F-230 Schritt 5, F-231): Kanban im Project Desk – gleiche Höhe wie Gantt und Ressourcen */
 .pkb__board { display: flex; flex-direction: column; height: 62vh; min-height: 320px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; overflow: hidden; }
 .pkb__board > * { flex: 1; min-height: 0; }
 
@@ -10218,7 +10223,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .cardwin__box .cardwin__x:active { box-shadow: inset 3px 4px 8px rgba(0, 0, 0, 0.45), inset -2px -2px 4px rgba(var(--hi), 0.1); }
 @media (forced-colors: active) { .cardwin__box .cardwin__x { box-shadow: none; border: 1px solid ButtonText; } }
 
-/* V132 (Enrico): Projekt-Modus – Steckbrief, PSP, Gantt … auf ganzer Breite unter der Projektliste statt daneben */
+/* V132 (Enrico): Project Desk – Steckbrief, PSP, Gantt … auf ganzer Breite unter der Projektliste statt daneben */
 .pj .pc__body,
 .pj.is-psp .pc__body,
 .pj.is-gantt .pc__body { grid-template-columns: minmax(0, 1fr); }
@@ -10809,7 +10814,7 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 /* V159 (Enrico 14:29): Kopfzeile „Projektliste“ bleibt oben stehen, die Projektzeile klebt darunter */
 .projlayer .pj > header.lc__head { position: sticky; top: 0; z-index: 41; background: linear-gradient(rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.18)), var(--panel, #1b1d22); } /* gleiche Farbe wie das Band, aber deckend */
 .projlayer .pj .pc__tablewrap { top: var(--pj-headh, 0px); overflow-x: auto; } /* V159: Projektliste rollt bei Enge in sich seitlich, nicht die ganze Fläche */
-/* V159: im Projekt-Modus unter der festen Projektzeile kleben (Höhe aus ProjectCockpit) */
+/* V159: im Project Desk unter der festen Projektzeile kleben (Höhe aus ProjectCockpit) */
 .projlayer .pj .tocrail { top: calc(var(--pj-sticky, 0px) + 8px); max-height: calc(100vh - 140px - var(--pj-sticky, 0px)); }
 .tocrail__toggle { display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 3px 8px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; writing-mode: horizontal-tb; }
 .tocrail:not(.is-open) .tocrail__toggle { writing-mode: vertical-rl; padding: 8px 3px; }
@@ -11026,7 +11031,7 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .pportal__head > .icon { flex: none; color: rgb(var(--accent-rgb)); }
 .pportal__name { font-weight: 700; min-width: 0; overflow-wrap: anywhere; flex: 1 1 8em; text-align: left; }
 .pportal__back { flex: none; }
-/* V160 (P4): Projekt im Tab – Fläche wie der Projekt-Modus, Kopfzeile klebt oben */
+/* V160 (P4): Projekt im Tab – Fläche wie der Project Desk, Kopfzeile klebt oben */
 .projlayer.pportal { padding: 0 12px 20px; }
 .projlayer.pportal .pportal__head { position: sticky; top: 0; z-index: 42; margin: 0 -12px 10px; padding-left: 14px; }
 .projlayer.pportal .pj.pportal__pj { padding-top: 0; }
@@ -11342,7 +11347,7 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .tour__pic .tpic { max-width: 100%; }
 .tour__pic .tpic__cap { display: none; } /* in der Tour steht der Titel schon darüber */
 
-/* V183 (F-141, Doc „V183 – Personen in der Projekt-Suche“, S8): Suchfeld im Projekt-Modus – zwischen Projektliste und Tour-Knopf, mit Lupe */
+/* V183 (F-141, Doc „V183 – Personen in der Projekt-Suche“, S8): Suchfeld im Project Desk – zwischen Projektliste und Tour-Knopf, mit Lupe */
 .pjq {
   flex: 1 1 220px;
   max-width: 340px;

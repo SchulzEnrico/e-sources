@@ -1,8 +1,8 @@
 /**
- * F-210 Schritt 4 (V90): Notizen-Modus als Baum – Entscheidungen F1–F5 (Claude Doc „F-210 V89 –
- * Lageplan, freie Anordnung im Notizen-Modus, Boards auf dem Desk (BL4)“).
+ * F-210 Schritt 4 (V90): Note Desk als Baum – Entscheidungen F1–F5 (Claude Doc „F-210 V89 –
+ * Lageplan, freie Anordnung im Note Desk, Boards auf dem Desk (BL4)“).
  *
- * F1 Pads liegen im Notizen-Modus lückenlos in einem Teilungsbaum wie Slots (Grenzen ziehen, Kopf
+ * F1 Pads liegen im Note Desk lückenlos in einem Teilungsbaum wie Slots (Grenzen ziehen, Kopf
  *    ziehen = andocken/tauschen, Alt + Pfeil = mit Nachbar tauschen, Alt + Umschalt + Pfeil = Grenze).
  * F2 Startbaum = das bisherige Raster (`noteTiles`).
  * F3 Neues Pad ohne Plan rechts neben das aktive Pad (zu klein → Hälfte des größten Pads).
@@ -105,7 +105,7 @@ export function swapToward(tree: T.Node, id: string, dir: PlanSide): { tree: T.N
 }
 
 /**
- * F1/F3 (Lageplan „Platz wählen …“ im Notizen-Modus): Pad `id` an eine Stelle legen.
+ * F1/F3 (Lageplan „Platz wählen …“ im Note Desk): Pad `id` an eine Stelle legen.
  * Seite einer Kachel = daneben andocken (halbiert sie), `null` = am Desk-Rand über die ganze
  * Fläche, Mitte = mit dieser Kachel tauschen.
  */

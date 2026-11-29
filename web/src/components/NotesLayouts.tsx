@@ -62,7 +62,7 @@ export interface NotesLayoutGroupProps {
   screenName: string;
   dispatch: (a: Action) => void;
   say: (t: string) => void;
-  /** Nach Wechseln/Anlegen: Desk in den Notizen-Modus schalten (falls nicht schon). */
+  /** Nach Wechseln/Anlegen: Desk in den Note Desk schalten (falls nicht schon). */
   onApplied: () => void;
 }
 

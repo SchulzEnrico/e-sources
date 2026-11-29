@@ -1,5 +1,5 @@
 /**
- * F-206 Schritt 10 (V99): Projekt-Modus – Projektliste und Steckbrief nach dem Vorbild der Projektübersicht in
+ * F-206 Schritt 10 (V99): Project Desk – Projektliste und Steckbrief nach dem Vorbild der Projektübersicht in
  * MS Project (Windows) und iTaskX (Mac) sowie des Projektsteckbriefs nach IPMA ICB4; Aufbau wie das Cockpit
  * „Personen“ (NF-08 „weitestgehend gleicher Aufbau“): links die Tabelle, rechts die Informationen der gewählten
  * Zeile. Werkzeuge gleich: „+ Projekt“ oben mit „ähnlich: …“, F2 umbenennen, Entf löschen mit Rückfrage und
@@ -94,11 +94,11 @@ function loadView(): ProjectView {
   }
 }
 
-/** F-225 (V105, P2): zuletzt gezeigtes Projekt – das Feedback-Fenster meldet im Projekt-Modus dorthin. */
+/** F-225 (V105, P2): zuletzt gezeigtes Projekt – das Feedback-Fenster meldet im Project Desk dorthin. */
 let lastShown: string | undefined;
 export const shownProjectId = (): string | undefined => lastShown;
 
-/** V117 (Projekt-Desk): Desk dieses Fensters – zuletzt gezeigtes Projekt (PD9), merken, „Eigener Desk“ (PD2). */
+/** V117 (Inside): Desk dieses Fensters – zuletzt gezeigtes Projekt (PD9), merken, „Eigener Desk“ (PD2). */
 export type ProjectDeskProps = { win: string; shown?: string; onShow: (id: string | undefined) => void; onOwn: (project: string, justMade?: string, sheet?: string, msg?: ImportMsg) => void };
 
 export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dispatch: (a: Action) => void; say: (t: string) => void; desk?: ProjectDeskProps }) {
@@ -136,7 +136,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   const [note, setNote] = useState('');
   const [undo, setUndo] = useState<{ text: string; u: Pj.ProjectUndo } | null>(null);
   const [view, setViewState] = useState<ProjectView>(loadView);
-  // V106 (F-225 Rest, F-217): Tour „Projekte“ startet einmal von selbst beim ersten Öffnen des Projekt-Modus
+  // V106 (F-225 Rest, F-217): Tour „Projekte“ startet einmal von selbst beim ersten Öffnen des Project Desks
   useEffect(() => {
     if (!tourAutoStart('projects')) return;
     const t = window.setTimeout(() => requestTour('projects', true), 700);
@@ -918,8 +918,8 @@ function LiveLockNote({ ws, chat, onCopy }: { ws: Workspace; chat: string; onCop
 
 /**
  * V160 (Entscheidung V159 „Portale“, Option B, P4/P5): Ansicht eines Projekts im Portal – dieselben Bauteile wie im
- * Projekt-Modus (Bearbeiten möglich, es sind dieselben Daten). Der Steckbrief zeigt das Blatt; Umbenennen, Löschen und
- * Anlegen bleiben im Projekt-Modus.
+ * Project Desk (Bearbeiten möglich, es sind dieselben Daten). Der Steckbrief zeigt das Blatt; Umbenennen, Löschen und
+ * Anlegen bleiben im Project Desk.
  */
 export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProject }: { ws: Workspace; p: Project; view: ProjectView; dispatch: (a: Action) => void; say: (t: string) => void; onView: (v: ProjectView) => void; onPickProject: (id: string) => void }) {
   const [jump, setJump] = useState<{ form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);

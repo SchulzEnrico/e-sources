@@ -48,7 +48,7 @@ const K = 'dialog.colors';
 /** F-202 Stufe 4: vorderes Portal auf dem Desk */
 const P = 'main section[data-panel-id]';
 /** V54: sichtbares Portal im Entwickler-Modus (F-200) */
-/** V106: Projekt-Modus */
+/** V106: Project Desk */
 const PJ = '.projlayer .pj';
 const V = 'main .tile:not(.is-back) section.win--dev';
 /** V59: Dialog „Abgleich zwischen Geräten“ (F-169 Stufe 2) */
@@ -66,13 +66,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', pic: 'Portal', text: t('portal') + ' Am Namen ziehen tauscht oder versetzt es.' },
     { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[aria-label="Adresse"]', text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
     // V160 (Entscheidung V159 „Portale“): nur wenn ein leerer Tab zu sehen ist
-    { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt: Das Rad „Zeigen“ wählt Seite, Sheets oder Projekt. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Projekt-Modus an.' },
+    { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt: Das Rad „Zeigen“ wählt Seite, Sheets oder Projekt. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Project Desk an.' },
     { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + ' Die Farbe des Plus zeigt, wie die Fokusanzeige danach stünde.' },
     { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', pic: 'Stack', picIfMissing: true, text: t('stack') + ' Mit ▲/▼ oder dem Mausrad blätterst du; ein Klick auf einen Namen holt dieses Portal nach vorn.' },
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', pic: 'Main Stage', picIfMissing: true, text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
     { id: 'newSlot', title: '+ NewSlot', target: '.tb-center .tb-add, .tb-center .tb-newslot', text: t('newSlot') },
     { id: 'notesTasks', title: 'Notizen & Aufgaben', target: '.toolbar .tb-nt', text: 'Notizen, To-do-Listen, Kanban-Boards und Eisenhower-Matrix – in Pads, die über dem Desk schweben oder im Dock liegen. Das Menü legt an, sucht und ordnet (Alt/⌥+N). Eigene kurze Tour unten im Menü.' },
-    { id: 'deskMode', title: 'Desk | Notizen', target: '.toolbar .tb-mode', text: '„Desk“ zeigt die Portale, „Notizen“ ordnet die Pads dieses Desks wie Slots als Arbeitsfläche. Das Rad gilt je Desk.' },
+    { id: 'deskMode', title: 'Note Desk · Project Desk · Source Desk', target: '.toolbar .tb-mode', text: '„Desk“ zeigt die Portale, „Notizen“ ordnet die Pads dieses Desks wie Slots als Arbeitsfläche. Das Rad gilt je Desk.' },
     { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', pic: 'View', text: t('view') },
     { id: 'search', title: 'Suchen', target: '.tb-center .search', text: t('search') },
     { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} Ein Klick öffnet das Cockpit (Strg/⌘+.) – dort gibt es eine eigene kurze Tour.` },
@@ -521,7 +521,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     },
     {
       id: 'mode',
-      title: 'Desk | Notizen',
+      title: 'Note Desk · Project Desk · Source Desk',
       target: '.toolbar .tb-mode',
       text: '„Notizen“ legt die Pads dieses Desks wie Slots nebeneinander – eine Arbeitsfläche nur für Notizen. „Desk“ bringt die Portale zurück.',
     },
@@ -724,12 +724,12 @@ export const TOURS: Record<TourId, TourStep[]> = {
       text: 'Über den Knopf „Tour“ bei den Entscheidungen, die Hilfe (?) oder die Suche („Tour Entscheidungen“) startest du diese Tour jederzeit wieder.',
     },
   ],
-  // V106 (F-225 Rest, F-217): Projekt-Modus – Liste, Ansichten, Steckbrief, Instanzen, Meldungen
+  // V106 (F-225 Rest, F-217): Project Desk – Liste, Ansichten, Steckbrief, Instanzen, Meldungen
   projects: [
     {
       id: 'intro',
       title: 'Projekte',
-      text: 'Der Projekt-Modus zeigt deine Projekte wie die Projektübersicht in MS Project bzw. iTaskX – aufgebaut nach IPMA ICB4. Diese Tour zeigt, wo du was findest. Mit → weiter, mit Esc beenden.',
+      text: 'Der Project Desk zeigt deine Projekte wie die Projektübersicht in MS Project bzw. iTaskX – aufgebaut nach IPMA ICB4. Diese Tour zeigt, wo du was findest. Mit → weiter, mit Esc beenden.',
     },
     {
       id: 'list',
@@ -751,7 +751,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       pic: 'PSP', // V177 (F-157): Abb. 10
       text: 'Das Rad wählt, was zum gewählten Projekt steht: Steckbrief, Formulare (Kapitel nach GPM), PSP (Projektstrukturplan), Gantt (Balkenplan), Netzplan, Ressourcen, Risiken, Änderungen, Entscheidungen (Nutzwertanalyse) und Meldungen. Maus darüber und scrollen oder klicken; mit der Tastatur Pfeile. Häufig Genutztes rückt nach vorn – ⋮ daneben heftet an oder blendet aus.',
     },
-    // V117 (F-217): Basisplan, Netzplan, Ressourcen, Arbeitskalender, Projekt-Desk
+    // V117 (F-217): Basisplan, Netzplan, Ressourcen, Arbeitskalender, Inside
     {
       id: 'plan',
       title: 'Gantt und Basisplan',
@@ -780,7 +780,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     },
     {
       id: 'desk',
-      title: 'Projekt-Desk',
+      title: 'Inside',
       target: `${PJ} .pj__owndesk`,
       text: '„Eigener Desk“ legt einen Desk nur für dieses Projekt an – oder ⋮ neben dem Desk-Namen › „An Projekt binden …“. Dann trägt der Desk Name und Farbe des Projekts, oben wechselt ein Umschalter das gezeigte Projekt (ohne umzubinden), neue Notizen bekommen das Projekt, und Suche, Library-Notizen und Fokus zeigen nur dieses – „Alles zeigen“ hebt das auf.',
     },
@@ -806,7 +806,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'report',
       title: 'Etwas melden',
       target: '.toolbar .tb-fb',
-      text: 'Ein Problem, ein Wunsch oder eine Frage zum Projekt? Knopf „Feedback“ oder Alt/⌥+F: Im Projekt-Modus zeigt das Rad „An“ schon das gewählte Projekt, das Rad „Instanz“ wählt, wer die Meldung bekommt.',
+      text: 'Ein Problem, ein Wunsch oder eine Frage zum Projekt? Knopf „Feedback“ oder Alt/⌥+F: Im Project Desk zeigt das Rad „An“ schon das gewählte Projekt, das Rad „Instanz“ wählt, wer die Meldung bekommt.',
     },
     {
       id: 'inbox',

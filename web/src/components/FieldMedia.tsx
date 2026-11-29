@@ -67,7 +67,7 @@ export function mediaDrop(onFiles: (f: File[]) => void) {
 }
 
 /** Datei aus dem Gerätespeicher als Objekt-URL (mit Art) */
-function useMediaUrl(id: string): { url: string | null | undefined; mime: string } {
+export function useMediaUrl(id: string): { url: string | null | undefined; mime: string } {
   const [st, setSt] = useState<{ url: string | null | undefined; mime: string }>({ url: undefined, mime: '' });
   useEffect(() => {
     let live = true;
@@ -292,6 +292,27 @@ export function PaperLogo({ p, dispatch, say }: { p: Project | undefined; dispat
           )}
         </span>
       )}
+    </span>
+  );
+}
+
+/** V188 (Doc V188, W22): Projektlogo klein – Logo aus dem Steckbrief, sonst Kreis mit Initialen in der Projektfarbe. */
+export function projectInitials(name: string): string {
+  const w = name.trim().split(/[\s\-_]+/).filter(Boolean);
+  const caps = name.replace(/[^A-ZÄÖÜ]/g, '');
+  if (w.length === 1 && caps.length >= 2) return caps.slice(0, 2);
+  return (w.slice(0, 2).map((x) => x[0]).join('') || '?').toUpperCase();
+}
+export function ProjectLogo({ p, size = 16 }: { p: Project | undefined; size?: number }) {
+  const id = Fm.logoId(p?.charter?.logo);
+  const { url } = useMediaUrl(id ?? '');
+  if (!p) return null;
+  const box = { width: size, height: size };
+  return url ? (
+    <img className="pjlogo" src={url} alt="" style={box} />
+  ) : (
+    <span className="pjlogo pjlogo--ini" aria-hidden="true" style={{ ...box, fontSize: Math.round(size * 0.45), ...(p.accent ? { background: p.accent } : {}) }}>
+      {projectInitials(p.name)}
     </span>
   );
 }

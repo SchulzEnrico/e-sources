@@ -557,7 +557,7 @@ export function applyWhenRules(prev: Workspace, next: Workspace, now = Date.now(
 
 // ---------- V140 (F-237): Eisenhower-Matrizen in 15.2 ----------
 
-/** Matrizen, die 15.2 des Projekts zeigt: dort angelegte und aus dem Notizen-Modus abgebildete (H6), in Sheet-Reihenfolge. */
+/** Matrizen, die 15.2 des Projekts zeigt: dort angelegte und aus dem Note Desk abgebildete (H6), in Sheet-Reihenfolge. */
 export function projectMatrices(ws: Workspace, pid: string): NoteView[] {
   const p = (ws.projects ?? []).find((x) => x.id === pid);
   const maps = new Set(p?.eisenMaps ?? []);

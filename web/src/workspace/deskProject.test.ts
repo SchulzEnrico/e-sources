@@ -17,7 +17,7 @@ const base = (): Workspace => {
 };
 const ids = (ws: Workspace) => (ws.projects ?? []).map((p) => p.id);
 
-describe('F-206 Schritt 10 Projekt-Desk (V117, PD1–PD10)', () => {
+describe('F-206 Schritt 10 Inside (V117, PD1–PD10)', () => {
   it('binden, umbinden, lösen; mehrere Desks je Projekt (PD1, PD7)', () => {
     let ws = base();
     const [a, b] = ids(ws);

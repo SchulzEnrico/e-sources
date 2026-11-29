@@ -27,7 +27,7 @@ export interface Tab {
   view?: string;
   /** V160 (Entscheidung V159 „Portale“, P4): Tab zeigt dieses Projekt (Id aus Workspace.projects) – nur Verweis. */
   project?: string;
-  /** V160: Ansicht des Projekts im Tab (wie im Projekt-Modus, z. B. 'brief', 'forms', 'gantt'). */
+  /** V160: Ansicht des Projekts im Tab (wie im Project Desk, z. B. 'brief', 'forms', 'gantt'). */
   projectView?: string;
 }
 
@@ -233,7 +233,7 @@ export interface Workspace {
   look: Look;
   /** F-161: eigene Farben je Zusatz-Desk (Schlüssel = Id aus windows); fehlt = folgt dem Main Desk. */
   deskLooks?: Record<string, Look>;
-  /** F-206 Schritt 10 Projekt-Desk (V117, PD1–PD10): Desk → gebundenes Projekt (Schlüssel = Desk-Id, '' = Main Desk); optional im Dateiformat 11. */
+  /** F-206 Schritt 10 Inside (V117, PD1–PD10): Desk → gebundenes Projekt (Schlüssel = Desk-Id, '' = Main Desk); optional im Dateiformat 11. */
   deskProjects?: Record<string, DeskBinding>;
   /** F-128: laufende Nummer für den Standardnamen neuer Areas („NewArea 1“ …). */
   nextArea: number;
@@ -274,7 +274,7 @@ export interface Workspace {
   clock?: ClockDay[];
   /** V187 (Z16): ab wann eine Abweichung Plan/Ist groß ist (Prozent und Stunden); fehlt = 20 % und 2 h. */
   devLimit?: { pct: number; h: number };
-  /** F-206 (v8): Note Mode, Board, Main Stage je Desk ('' = Main Desk). */
+  /** F-206 (v8): Note Desk, Board, Main Stage je Desk ('' = Main Desk). */
   deskNotes?: Record<string, DeskNotes>;
   /** F-206 (v8): gewählte Darstellungen des Projektfokus; fehlt = alle (Werk, V96 `focusViewsOf`). */
   focusViews?: FocusView[];
@@ -943,7 +943,7 @@ export interface Pad {
   active: string;
   /** Im Dock statt schwebend. */
   docked?: boolean;
-  /** V103 (Enrico): im Notizen-Modus geöffnet – Desk- und Projekt-Modus zeigen es nicht (der Notizen-Modus zeigt alle). */
+  /** V103 (Enrico): im Note Desk geöffnet – Desk- und Project Desk zeigen es nicht (der Note Desk zeigt alle). */
   notes?: true;
   /** Umstieg aus Notiz-Tabs: Portal, über dessen Slot das Pad zuerst liegt (bis ein Platz gesetzt ist). */
   from?: string;
@@ -966,7 +966,7 @@ export interface PadDesk {
   dock?: { edge: 'left' | 'right' | 'top' | 'bottom'; at: number; w?: number; folded?: boolean };
   /** Dock ganz weggeschaltet. */
   dockOff?: boolean;
-  /** F-210 Schritt 4 (V90, F1): Teilungsbaum der Pads im Notizen-Modus – seit V91 nur noch beim Laden
+  /** F-210 Schritt 4 (V90, F1): Teilungsbaum der Pads im Note Desk – seit V91 nur noch beim Laden
    *  gelesen und in das aktive Notizen-Layout übernommen (`adoptOldTree`). */
   notes?: Node;
 }
@@ -997,7 +997,7 @@ export interface Project {
   points?: number;
   /** V116 (Schritt 10, J9): Task-Limit je Person in diesem Projekt (offene Aufgaben); fehlt = keins. */
   taskLimit?: number;
-  /** V117 (Projekt-Desk, PD3): Farbe des Projekts (#rrggbb) – gebundene Desks nehmen sie als Akzentfarbe. */
+  /** V117 (Inside, PD3): Farbe des Projekts (#rrggbb) – gebundene Desks nehmen sie als Akzentfarbe. */
   accent?: string;
   sources?: SourceLink[];
   /** F-206 Schritt 10 (V100, K4/K5): ein Basisplan (Soll) zum Vergleich mit dem Ist. */
@@ -1048,7 +1048,7 @@ export interface Project {
   figLayout?: Record<string, Record<string, { dx: number; dy: number }>>;
   /** V155 (F-236 B Schritt 3, G5): Farbe einzelner Kästen je Grafik, abweichend von der Layout-Vorlage – Kasten-Id › #rrggbb. */
   figTone?: Record<string, Record<string, string>>;
-  /** V140 (F-237 H6): Eisenhower-Matrizen aus dem Notizen-Modus, die in 15.2 abgebildet sind (Ids von Sheets). */
+  /** V140 (F-237 H6): Eisenhower-Matrizen aus dem Note Desk, die in 15.2 abgebildet sind (Ids von Sheets). */
   eisenMaps?: string[];
   /** V140 (F-237): in 15.2 gewählte Matrix. */
   eisenSel?: string;
@@ -1421,7 +1421,7 @@ export interface Person {
 
 /** F-206 (V65): Note-Einstellungen eines Desks (Board, Main Stage). */
 export interface DeskNotes {
-  /** Note Mode: Desk ist ein Board. */
+  /** Note Desk: Desk ist ein Board. */
   noteMode?: boolean;
   /** F-210 Schritt 5 (V91, Z1–Z4): Notizen-Layouts – Pads mit Sheets und Baum je Bildschirm (wie deskLayouts). */
   board?: NotesLayouts;

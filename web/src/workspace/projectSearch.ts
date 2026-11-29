@@ -37,7 +37,7 @@ export const ABBREV_FORM = 'abbrevs';
 /** S8: abgeschlossene und abgebrochene Projekte zählen als „spät“ – ihre Treffer stehen unten. */
 export const endedProject = (p: Project): boolean => p.state === 'done' || p.state === 'stopped';
 
-/** Projekt und alle Unterprojekte (S6: Begrenzung auf das gezeigte Projekt eines Projekt-Desks). */
+/** Projekt und alle Unterprojekte (S6: Begrenzung auf das gezeigte Projekt eines Insides). */
 export function projectFamily(ws: Workspace, id: string): Project[] {
   const all = projectsOf(ws);
   const out: Project[] = [];
@@ -206,7 +206,7 @@ export function searchProjects(ws: Workspace, query: string, opts: { scope?: str
   const notes = notesOf(ws);
   const out: ProjectHit[] = [];
   const who = mark?.person.id;
-  // S3/S14: Personen ganz oben – eine Zeile je Person; auf dem Projekt-Desk (S6) nur Personen dieses Projekts
+  // S3/S14: Personen ganz oben – eine Zeile je Person; auf dem Inside (S6) nur Personen dieses Projekts
   const inProjects = personsIn(ws, ordered);
   if (!mark) {
     for (const pn of personsOf(ws)) {

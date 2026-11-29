@@ -22,7 +22,7 @@ import type { Workspace } from '../workspace/types';
 /** V97 (L1–L4): Rad „Sources · Notizen“ oben – an derselben Stelle wie in der Library eines Portals. */
 export function SourceCockpit(p: { ws: Workspace; dispatch: (a: Action) => void }) {
   const [mode, setMode] = useLibMode('cockpit');
-  // V117 (Projekt-Desk, PD5): auf einem gebundenen Desk ab Werk nur die Notizen des gezeigten Projekts
+  // V117 (Inside, PD5): auf einem gebundenen Desk ab Werk nur die Notizen des gezeigten Projekts
   const notes = allNotes(p.ws).filter((n) => inScope(n));
   return (
     <>

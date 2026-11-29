@@ -1,5 +1,5 @@
 /**
- * F-206 Schritt 10 (V116, J2): Ressourcen-Ansicht im Projekt-Modus – Vorbild MS Project „Ressource: Einsatz“ bzw.
+ * F-206 Schritt 10 (V116, J2): Ressourcen-Ansicht im Project Desk – Vorbild MS Project „Ressource: Einsatz“ bzw.
  * iTaskX „Ressourceneinsatz“ (ICB4 4.5.6). Je Ressource eine Zeile mit den geplanten Stunden je Woche, rot über der
  * Kapazität; ▸ klappt die Vorgänge darunter auf. Aufbau wie Gantt und Netzplan (NF-08): Kopf mit Schalter und
  * Zusammenfassung, darunter die Tabelle. Logik in workspace/resources.ts.

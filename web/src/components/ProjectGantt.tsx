@@ -1,5 +1,5 @@
 /**
- * F-206 Schritt 10 (V101): Gantt im Projekt-Modus – Vorbild Balkendiagramm (Gantt) in MS Project / iTaskX:
+ * F-206 Schritt 10 (V101): Gantt im Project Desk – Vorbild Balkendiagramm (Gantt) in MS Project / iTaskX:
  * links die Vorgänge als Tabelle (Nr., Code, Vorgang, Dauer, Anfang, Ende, Vorgänger), rechts die Zeitachse
  * mit Balken (Vorgang, Sammelvorgang, Meilenstein ◆, kritisch rot, manuell schraffiert), Pfeilen zwischen
  * den Balken, Stichtag und Heute-Linie. Darunter die Angaben des gewählten Vorgangs wie im PSP (NF-08).

@@ -58,7 +58,7 @@ export function FeedbackQuick(props: {
   /** Art beim Öffnen (z. B. aus „Fehler melden …“) */
   kind?: FeedbackKind;
   onSave: (v: { kind: FeedbackKind; title: string; project?: string; to?: string }) => string | null;
-  /** F-225 (V105, P2): Projekt beim Öffnen (Projekt-Modus: das offene Projekt); fehlt = an E-Sources */
+  /** F-225 (V105, P2): Projekt beim Öffnen (Project Desk: das offene Projekt); fehlt = an E-Sources */
   project?: string;
   onUndo: (id: string) => void;
   onEase: (id: string, n: number) => void;

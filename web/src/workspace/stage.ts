@@ -3,7 +3,7 @@
  * S1/M2: genau eine Main Stage je Desk ('' = Main Desk); eine neue löst die alte ab (Rückgängig am Ort).
  * M3/M6: fest im Layout (nicht verschieben, tauschen, schließen), Mindestgröße in px; „auf allen Desks“ ist Stufe 2.
  * M4: Pads liegen nie über der Stage – ein Platz, der sie überdeckt, rückt an den nächsten freien Rand daneben.
- * M9: nur im Desk-Modus (im Notizen-Modus gibt es keine Stage).
+ * M9: nur im Source Desk (im Note Desk gibt es keine Stage).
  */
 import type { DeskNotes, PadPlace, Workspace } from './types';
 import { type FRect, type Min, type Node, rects, setLeafSize } from './tree';

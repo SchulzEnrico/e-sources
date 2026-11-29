@@ -40,7 +40,7 @@ export function FocusCockpit({ ws, dispatch, onOpen, onPersons }: { ws: Workspac
   const [drafts, setDrafts] = useState(true);
   const [shift, setShift] = useState(0);
   const from = FL.addDays(FL.mondayOf(day), 7 * shift);
-  // V117 (Projekt-Desk, PD5): auf einem gebundenen Desk ab Werk nur das gezeigte Projekt
+  // V117 (Inside, PD5): auf einem gebundenen Desk ab Werk nur das gezeigte Projekt
   const project = scopeProject();
   const load = FL.loadOf(ws, p.id, { from, weeks: FL.FOCUS_WEEKS, drafts, project });
   const split = FL.teamSplit(ws, p.id, { from, weeks: FL.FOCUS_WEEKS, drafts, project });

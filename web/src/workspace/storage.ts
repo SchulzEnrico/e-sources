@@ -211,7 +211,7 @@ function parseDeskLayouts(v: unknown, winIds: Set<string>): Record<string, DeskL
   return Object.keys(out).length ? out : undefined;
 }
 
-/** F-206 v8: Note Mode, Board-Layouts und Main Stage je Desk ('' = Main Desk). */
+/** F-206 v8: Note Desk, Board-Layouts und Main Stage je Desk ('' = Main Desk). */
 /**
  * F-210 Schritt 5 (V91): Notizen-Layouts eines Desks – Namen, Bäume je Einstellung (jedes Pad
  * einmal), gespeicherte Pads mit bekannten Sheets. Ohne gültiges aktives Layout fällt alles weg.
@@ -378,7 +378,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const calendar = parseCalendar(data.calendar);
   // V122 (F-231 K4): gemeinsame Tag-Farben
   const tagColors = parseTagColors(data.tagColors);
-  // V117 (Projekt-Desk): Bindungen nur an vorhandene Desks und Projekte
+  // V117 (Inside): Bindungen nur an vorhandene Desks und Projekte
   const deskProjects = parseDeskProjects(data.deskProjects, winIds, new Set(projects.map((p) => p.id)));
   // F-222 (N11): Entscheidungen, Projekt-Bezug nur auf vorhandene Projekte
   const decisions = parseDecisions(data.decisions, new Set(projects.map((p) => p.id)));

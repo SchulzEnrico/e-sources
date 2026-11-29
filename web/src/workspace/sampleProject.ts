@@ -222,7 +222,7 @@ export const hasSampleProject = (ws: Workspace): boolean => (ws.projects ?? []).
 /** Beispielprojekt anlegen (nichts, wenn es schon da ist). */
 // ---------------------------------------------------------------- F-234 (V137): Kap. 12.1, 13–15 und Anlagen aus dem Report
 
-/** Abb. 17: Eisenhower-Matrix am Tag der Schlüsselübergabe – wichtig/dringend an den Arbeitspaketen (wie im Notizen-Modus). */
+/** Abb. 17: Eisenhower-Matrix am Tag der Schlüsselübergabe – wichtig/dringend an den Arbeitspaketen (wie im Note Desk). */
 const EISEN: Record<number, { important?: true; urgent?: true }> = {
   4: { important: true, urgent: true }, // Abgleich: Machbarkeit der Grobplanung mit Terminen
   10: { important: true, urgent: true }, // Schadensdokumentation, genaue Aufmaße der Halle

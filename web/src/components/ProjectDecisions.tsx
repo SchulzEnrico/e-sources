@@ -1,5 +1,5 @@
 /**
- * F-222 (V104, Doc V102 N1–N12): Nutzwertanalyse als Werkzeug im Projekt-Modus (Rad „Ansicht“ › „Entscheidungen“).
+ * F-222 (V104, Doc V102 N1–N12): Nutzwertanalyse als Werkzeug im Project Desk (Rad „Ansicht“ › „Entscheidungen“).
  * Aufbau wie die anderen Projekt-Ansichten (NF-08): oben die Liste der Entscheidungen mit „+ Entscheidung“ und
  * „Beispiel ansehen“, darunter die gewählte. Rad „Schritt“: Kriterien · Paarvergleich · Bewertung · Ergebnis (N9);
  * nur der aktuelle Schritt steht vorn, die Rangliste rechts ist immer sichtbar und rechnet live. Meldungen am Ort.

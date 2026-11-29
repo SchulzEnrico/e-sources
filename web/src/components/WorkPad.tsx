@@ -1,8 +1,8 @@
 /**
  * V110 (F-226 G2, F-222 E1-C): Pad im Vollbild für Formulare und Entscheidungen.
- * Dasselbe Bauteil wie im Projekt-Modus (ProjectForms, Decisions – NF-08), nur mit mehr Platz.
+ * Dasselbe Bauteil wie im Project Desk (ProjectForms, Decisions – NF-08), nur mit mehr Platz.
  * Kopf wie ein Pad: Reiter Formulare · Entscheidungen, Rad „Projekt“, Vollbild/Fenster, Schließen.
- * Öffnen über `openWorkPad` (Ereignis) – App zeigt das Pad über Desk bzw. Projekt-Modus.
+ * Öffnen über `openWorkPad` (Ereignis) – App zeigt das Pad über Desk bzw. Project Desk.
  */
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';

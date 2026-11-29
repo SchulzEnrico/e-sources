@@ -1,11 +1,11 @@
 /**
- * F-206 Schritt 10, Projekt-Desk (V117, entschieden V116 – Option B, PD1–PD10):
+ * F-206 Schritt 10, Inside (V117, entschieden V116 – Option B, PD1–PD10):
  * Ein Desk lässt sich an ein Projekt binden (PD1, PD7: mehrere Desks je Projekt, ein Desk höchstens ein Projekt).
  * Der Projekt-Umschalter im Kopf ist Pflicht (PD3) und wechselt das **gezeigte** Projekt, ohne umzubinden.
  * Der Desk öffnet immer das zuletzt gezeigte Projekt (je Gerät), beim ersten Mal und nach „Zurück zu …“ das
  * gebundene (PD9). Neue Notizen in Pads des Desks bekommen das gezeigte Projekt (PD4, je Desk abschaltbar);
  * Suche, Cockpit „Notizen“ und Fokus zeigen ab Werk nur das gezeigte Projekt (PD5, „Alles zeigen“ je Gerät).
- * Projekt entfernt → Desk bleibt und wird gelöst (PD6). Der Projekt-Desk ist die Einheit für Import/Export (PD10, F-230).
+ * Projekt entfernt → Desk bleibt und wird gelöst (PD6). Der Inside ist die Einheit für Import/Export (PD10, F-230).
  *
  * Gespeichert in `Workspace.deskProjects` (Schlüssel = Desk-Id, '' = Main Desk) – optional im Dateiformat 11,
  * wie `deskLooks`. Zuletzt gezeigt und „Alles zeigen“ liegen nur im Browser (je Gerät).

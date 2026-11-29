@@ -100,11 +100,11 @@ export interface PadProps {
   /** F-210 (V89): Seite „Platz wählen …“ im ⋮ – Lageplan für dieses Pad (fehlt = gesperrt). */
   plan?: (done: () => void, back: () => void) => ReactNode;
   /**
-   * F-210 Schritt 4 (V90, F1): im Notizen-Modus liegt das Pad lückenlos im Baum wie ein Slot –
+   * F-210 Schritt 4 (V90, F1): im Note Desk liegt das Pad lückenlos im Baum wie ein Slot –
    * Kopf ziehen = andocken/tauschen, Ränder = Grenze zum Nachbarn, Alt + Pfeil = mit Nachbar
    * tauschen, Alt + Umschalt + Pfeil = Grenze verschieben.
    */
-  /** V103 (Enrico): im Desk-/Projekt-Modus – Pad nur noch im Notizen-Modus zeigen */
+  /** V103 (Enrico): im Desk-/Project Desk – Pad nur noch im Note Desk zeigen */
   toNotes?: () => void;
   tile?: {
     /** Ränder, an denen eine Grenze liegt (am Desk-Rand nicht). */
@@ -470,7 +470,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   };
   // gezeigt wird immer mindestens 260 × 200 px und ganz im Desk (z. B. nach kleinerem Fenster)
   // F-207 (M4): ein alter Platz über der Main Stage rückt in der Anzeige daneben (beim Ziehen nicht – dort „hier nicht“)
-  // V113 (Enrico: Anfasser „nicht richtig positioniert“): Im Notizen-Modus (gekachelt) gilt die Kachel des Baums genau –
+  // V113 (Enrico: Anfasser „nicht richtig positioniert“): Im Note Desk (gekachelt) gilt die Kachel des Baums genau –
   // reicht der Platz nicht für die Mindestgröße, wird das Pad knapp (Überlauf F-228) statt über den Nachbarn zu rutschen;
   // so liegen Pads und die Anfasser in der Lücke immer an derselben Stelle
   const p = tile && !live ? place : live || !stage ? fit(live ?? place) : avoidStage(fit(place), stage);
@@ -534,7 +534,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') dock.onWidth(e.key === 'ArrowLeft' ? 1 : -1, e.repeat);
         return;
       }
-      // V90 (F1): im Notizen-Modus tauscht Alt + Pfeil mit dem Nachbarn, mit Umschalt wandert die Grenze
+      // V90 (F1): im Note Desk tauscht Alt + Pfeil mit dem Nachbarn, mit Umschalt wandert die Grenze
       if (tile) {
         const dir: PadSide = e.key === 'ArrowLeft' ? 'left' : e.key === 'ArrowRight' ? 'right' : e.key === 'ArrowUp' ? 'top' : 'bottom';
         if (e.shiftKey) tile.onEdge(dir);
@@ -1267,7 +1267,7 @@ export function NoteBlock(props: {
     const id = newId();
     freshNotes.add(id); // V75 (T5): neue Note – Tastatur darf sofort aufgehen
     dispatch({ type: 'padNote', id: padId, sheet: sheetId, note: id, by: ws.profile?.name || undefined, ...(knob ? { inbox: true } : {}) });
-    // F-206 Schritt 6 (V93, Q2 a): im Desk-Modus mit der Seite im aktiven Portal verknüpft – abwählbar über × am Chip
+    // F-206 Schritt 6 (V93, Q2 a): im Source Desk mit der Seite im aktiven Portal verknüpft – abwählbar über × am Chip
     const page = document.querySelector('.padlayer.is-notes') ? null : NS.activePage(ws);
     if (page) {
       dispatch({ type: 'noteLink', id, url: page.url, title: page.title, sid: newId(), by: ws.profile?.name || undefined });

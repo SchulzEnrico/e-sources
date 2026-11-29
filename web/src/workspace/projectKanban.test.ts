@@ -25,7 +25,7 @@ const setup = () => {
   return { ws, pid, a, b, c, g, u, x };
 };
 
-describe('V120 Kanban im Projekt-Modus (F-230 Schritt 5, F-231)', () => {
+describe('V120 Kanban im Project Desk (F-230 Schritt 5, F-231)', () => {
   it('legt ein Projekt-Kanban an und sortiert Vorgänge nach Zustand ein', () => {
     const s = setup();
     expect(Pk.projectBoards(s.ws, s.pid)).toEqual([]);

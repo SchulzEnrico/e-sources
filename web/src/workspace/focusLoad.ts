@@ -100,7 +100,7 @@ export interface LoadOpts {
   weeks: number;
   /** Entwürfe als „vorläufig“ zeigen (P: abschaltbar) */
   drafts?: boolean;
-  /** V117 (Projekt-Desk, PD5): nur Vorgänge dieses Projekts */
+  /** V117 (Inside, PD5): nur Vorgänge dieses Projekts */
   project?: string;
 }
 

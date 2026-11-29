@@ -1,5 +1,5 @@
 /**
- * V120 (F-230 Nächste Schritte 5, F-231): Kanban im Projekt-Modus – Rad „Ansicht“ › Kanban zeigt das Kanban-Sheet
+ * V120 (F-230 Nächste Schritte 5, F-231): Kanban im Project Desk – Rad „Ansicht“ › Kanban zeigt das Kanban-Sheet
  * des Projekts (wie ein Trello-Board), mit allem, was das Kanban im Pad kann. Gibt es keins, legt „Kanban-Board
  * anlegen“ eines an und sortiert die Vorgänge nach ihrem Zustand ein (Meldung mit Rückgängig am Ort). Hat das Projekt
  * mehrere, wählt das Rad „Board“. Aufbau wie Gantt, Netzplan, Ressourcen (NF-08). Logik in workspace/projectKanban.ts.

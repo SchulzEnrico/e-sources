@@ -1,6 +1,6 @@
 /**
  * F-230 (V119, Option C, Bauplan 5, F3): Austausch mit Trello über die JSON-Datei eines Boards
- * (Trello › Board-Menü › „Drucken, Exportieren und Teilen“ › „Als JSON exportieren“). Ein Projekt (Projekt-Desk, PD10) ↔︎ ein Board.
+ * (Trello › Board-Menü › „Drucken, Exportieren und Teilen“ › „Als JSON exportieren“). Ein Projekt (Inside, PD10) ↔︎ ein Board.
  *
  * Import (F4): neues Projekt mit Kanban-Sheet des Boards – Listen → Spalten (Zustand aus dem Namen), Karten → Vorgänge
  * (Name, Beschreibung, Fälligkeit → „fällig am“, Start → „nicht beginnen vor“, erledigt, archiviert), Checklisten → Checkliste

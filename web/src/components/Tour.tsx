@@ -14,7 +14,7 @@ const visible = (sel: string) => {
   const el = document.querySelector<HTMLElement>(sel);
   if (!el) return false;
   // V112 F-228 Stufe 2: im Überlauf versteckt zählt als sichtbar – die Tour klappt die Leiste für den Schritt auf.
-  // V181: aber nur, wenn die äußerste Leiste selbst zu sehen ist – im Projekt- oder Notizen-Modus liegen die Portale
+  // V181: aber nur, wenn die äußerste Leiste selbst zu sehen ist – im Projekt- oder Note Desk liegen die Portale
   // unsichtbar (visibility: hidden) im Desk; sonst klappte „Adresse“ eine versteckte Kopfleiste auf und rahmte nichts ein
   const bars = ovfBarsOf(el);
   return shown(bars.length ? bars[bars.length - 1] : el);

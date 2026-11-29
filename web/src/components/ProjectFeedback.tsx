@@ -1,5 +1,5 @@
 /**
- * F-225 (V105, Entscheidungs-Doc „F-225 V105 – Feedback in Projekten“, P1–P10): Projekt-Modus › Rad „Ansicht“ ›
+ * F-225 (V105, Entscheidungs-Doc „F-225 V105 – Feedback in Projekten“, P1–P10): Project Desk › Rad „Ansicht“ ›
  * „Meldungen“. Oben das Formular des Projekts (nur mit der Befugnis „Feedback bearbeiten“, P5): Felder an/aus und
  * Pflicht (P4). Darunter dasselbe Cockpit wie „Feedback“, nur mit den Meldungen dieses Projekts (P7) – gleicher
  * Aufbau: Anwender sehen „Meine Meldungen“ ohne Zustand, mit Befugnis das Board.

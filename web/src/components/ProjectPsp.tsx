@@ -1,5 +1,5 @@
 /**
- * F-206 Schritt 10 (V100): PSP (Projektstrukturplan) im Projekt-Modus – Vorbild Gliederung mit PSP-Code in
+ * F-206 Schritt 10 (V100): PSP (Projektstrukturplan) im Project Desk – Vorbild Gliederung mit PSP-Code in
  * MS Project / iTaskX und PSP nach IPMA ICB4; Aufbau wie Projektliste und Cockpit „Personen“ (NF-08):
  * Tabelle oben, Angaben der gewählten Zeile darunter, Meldungen am Ort. Tastatur (NF-03): Pfeile wählen,
  * ←/→ zu-/aufklappen, Alt+↑/↓ verschieben, Alt+Umschalt+→/← stufen, Enter öffnet die Notiz, F2 Dauer.

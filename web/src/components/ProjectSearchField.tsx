@@ -1,6 +1,6 @@
 /**
  * V183 (F-141, Doc „V183 – Personen in der Projekt-Suche“, Option C, S8–S12): eigenes, klar erkennbares Suchfeld im
- * Projekt-Modus – in der Kopfleiste zwischen Projektliste und Tour-Knopf. Sucht mit demselben Suchkern wie die zentrale
+ * Project Desk – in der Kopfleiste zwischen Projektliste und Tour-Knopf. Sucht mit demselben Suchkern wie die zentrale
  * Suche (`projectSearch.ts`), aber nur im gezeigten Projekt mit Unterprojekten (S10); ohne Projekt bzw. nach
  * „In allen Projekten suchen“ in allen Projekten – das Feld sagt dann „In allen Projekten suchen …“.
  * Bedienung wie die zentrale Suche (Leitsatz „weitestgehend gleicher Aufbau“, NF-03, ARIA-Muster Combobox):
@@ -48,7 +48,7 @@ export function ProjectSearchField({ ws, shown, say }: { ws: Workspace; shown: P
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
   const [chip, setChip] = useState<FieldChip>('all');
-  // S10: mit gezeigtem Projekt nur darin; „In allen Projekten suchen“ hebt das auf (wie S6 am Projekt-Desk)
+  // S10: mit gezeigtem Projekt nur darin; „In allen Projekten suchen“ hebt das auf (wie S6 am Inside)
   const [wide, setWide] = useState(false);
   const scope = shown && !wide ? shown.id : undefined;
   const marked = useMemo(() => personMark(ws, query), [ws, query]);

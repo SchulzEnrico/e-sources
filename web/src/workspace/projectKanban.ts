@@ -1,5 +1,5 @@
 /**
- * V120 (F-230 Nächste Schritte 5, F-231): Kanban im Projekt-Modus – Rad „Ansicht“ › Kanban zeigt das Kanban-Sheet
+ * V120 (F-230 Nächste Schritte 5, F-231): Kanban im Project Desk – Rad „Ansicht“ › Kanban zeigt das Kanban-Sheet
  * des Projekts (Besitzer = Projekt, wie nach einem Trello-Import). Gibt es noch keins, legt `makeProjectBoard` eines an
  * und legt die Vorgänge des Projekts als Karten in die Spalte, die zu ihrem Zustand passt (wie „Verschieben nach …“).
  * Karten, die neu auf einem Projekt-Kanban entstehen, gehören zum Projekt (`addTask` in sheets.ts).

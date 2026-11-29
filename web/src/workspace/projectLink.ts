@@ -52,7 +52,7 @@ export function appBase(): string {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
-// Wartender Verweis: App wechselt in den Projekt-Modus, das Cockpit holt ihn sich (wie R7 „Öffnen“ an Risiken)
+// Wartender Verweis: App wechselt in den Project Desk, das Cockpit holt ihn sich (wie R7 „Öffnen“ an Risiken)
 let pending: ProjectLink | null = null;
 export function holdProjectLink(l: ProjectLink): void {
   pending = l;

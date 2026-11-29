@@ -1,5 +1,5 @@
 /**
- * F-206 Schritt 10 (V115): Netzplan im Projekt-Modus – Vorbild Netzplandiagramm in MS Project / iTaskX und
+ * F-206 Schritt 10 (V115): Netzplan im Project Desk – Vorbild Netzplandiagramm in MS Project / iTaskX und
  * Vorgangsknoten-Netzplan nach DIN 69900 (ICB4 4.5.4). Je Vorgang ein Kasten: oben Nr. und Code, Name, darunter
  * FA | Dauer | FE und SA | Puffer | SE; kritische Vorgänge rot umrandet, Meilensteine mit ◆. Pfeile zu den
  * Nachfolgern. Aufbau wie Gantt (NF-08): Kopf mit „Kritischen Pfad zeigen“ und Zusammenfassung, unten die

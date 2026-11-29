@@ -956,7 +956,7 @@ describe('F-128 Area', () => {
 describe('F-60, F-61, F-69, F-130 Darstellung', () => {
   it('Standard: wie System mit Portfolio-Rot (F-161); Chakren-Farben und Windows-Blau stehen zur Wahl', () => {
     const ws = W.defaultWorkspace();
-    expect(ws.look).toEqual({ theme: 'system', accent: '#e4522c' });
+    expect(ws.look).toEqual({ theme: 'system', accent: '#c8ccd6' });
     expect(L.ACCENTS.map((a) => a.hex)).toContain('#64a970');
     expect(L.ACCENTS.map((a) => a.hex)).toContain('#0a246a');
     expect(L.THEMES.slice(0, 3).map((t) => t.id)).toEqual(['dark', 'light', 'system']);
@@ -2158,7 +2158,7 @@ describe('F-161 Farben je Desk', () => {
     expect(L.lookOf(ws, 'w2')).toEqual({ theme: 'light', accent: ws.look.accent });
     expect(ws.look.theme).toBe('system');
     ws = reducer(ws, { type: 'look', accent: '#66afe1' });
-    expect(L.lookOf(ws, 'w2').accent).toBe('#e4522c');
+    expect(L.lookOf(ws, 'w2').accent).toBe('#c8ccd6');
     expect(reducer(ws, { type: 'look', win: 'w2', theme: 'light' })).toBe(ws);
     ws = reducer(ws, { type: 'followMainLook', win: 'w2' });
     expect(L.hasOwnLook(ws, 'w2')).toBe(false);
@@ -2337,7 +2337,7 @@ describe('F-164 Regelübersicht', () => {
   it('listet Farbregeln, Seiten und eingebaute Regeln mit Klartext', () => {
     const rows = Ru.ruleList(base());
     expect(rows.map((r) => r.id)).toEqual(['tint:c-vi', 'site:youtube.com', 'ask', 'offer', 'invite', 'collect', 'pause']);
-    expect(rows[0].text).toContain('Herzchakra (Grün)');
+    expect(rows[0].text).toContain('4. Anahata');
     expect(rows[0].portals).toBe(1);
     expect(rows[1].text).toContain('„Video“');
     expect(rows.filter((r) => !r.on).map((r) => r.id)).toEqual(['offer']);
@@ -4926,7 +4926,7 @@ describe('V75 Steuerknopf über der Tastatur (F-215 A2)', () => {
 });
 
 describe('V75 Umschalter Desk | Notes', () => {
-  it('Telefon startet im Note Mode, ausdrückliche Wahl gewinnt', () => {
+  it('Telefon startet im Note Desk, ausdrückliche Wahl gewinnt', () => {
     expect(DM.modeOf({}, 'a', false)).toBe('notes'); // erster Start ohne gemerkten Modus: Notizen (V158/V159)
     expect(DM.DESK_MODE_ORDER).toEqual(['notes', 'projects', 'desk']);
     expect(DM.modeOf({}, 'a', true)).toBe('notes');
@@ -5460,7 +5460,7 @@ describe('F-206 Schritt 7: Menü G und genau eine Matrix (V87)', () => {
   });
 });
 
-describe('V87: Pads im Notizen-Modus verteilt', () => {
+describe('V87: Pads im Note Desk verteilt', () => {
   it('Raster aus √n Spalten, letzte Reihe breiter', () => {
     expect(Pd.noteTiles(0)).toEqual([]);
     expect(Pd.noteTiles(1)).toEqual([{ x: 0, y: 0, w: 1, h: 1 }]);
@@ -5659,7 +5659,7 @@ describe('F-210 Lageplan (V89)', () => {
   });
 });
 
-describe('F-210 Schritt 4 (V90): Notizen-Modus als Baum', () => {
+describe('F-210 Schritt 4 (V90): Note Desk als Baum', () => {
   const min = { w: 0.1, h: 0.1 };
   it('Startbaum wie das Raster (F2)', () => {
     expect(NT.gridTree([])).toBeNull();
@@ -6006,7 +6006,7 @@ describe('F-217 Touren prüfen (V98)', () => {
     expect(new Set(t.map((s) => s.id)).size).toBe(t.length);
     expect(Tour.TOUR_KEY.projects).toBe('esource.tour.projects.v1');
     const psp = (sel: string) => !sel.includes('pj__brief') && !sel.includes('pj__roles') && !sel.includes('pj__cal') && !sel.includes('pj__owndesk') && !sel.includes('pj__xchg');
-    // V117: Gantt/Basisplan, Netzplan, Ressourcen am Rad; Kalender und Projekt-Desk nur im Steckbrief
+    // V117: Gantt/Basisplan, Netzplan, Ressourcen am Rad; Kalender und Inside nur im Steckbrief
     expect(Tour.tourSteps(psp, t).map((s) => s.id)).toEqual(['intro', 'list', 'find', 'views', 'plan', 'net', 'res', 'report', 'inbox', 'steer', 'add', 'again']);
     expect(Tour.tourSteps(() => true, t).map((s) => s.id)).toContain('desk');
     expect(Tour.tourSteps(() => true, t).map((s) => s.id)).toContain('exchange');
@@ -6681,7 +6681,7 @@ describe('F-222 Entscheidungen (V103, N1–N12, Dateiformat 11)', () => {
 });
 
 describe('V103 Pads je Modus und Dock eingeklappt (Wunsch Enrico)', () => {
-  it('Pads aus dem Notizen-Modus fehlen im Desk; ins Dock = Desk; alle ins Dock lässt sie stehen', () => {
+  it('Pads aus dem Note Desk fehlen im Desk; ins Dock = Desk; alle ins Dock lässt sie stehen', () => {
     let ws = W.defaultWorkspace();
     const a = No.createView(ws, 'block', 'A', { id: 'sa' });
     ws = Pd.createPad(a.ws, '', ['sa'], { id: 'pa' }).ws;

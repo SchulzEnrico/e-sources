@@ -1,6 +1,6 @@
 /**
  * V183 (F-141, Doc „V183 – Personen in der Projekt-Suche“, Option C): Darstellung eines Projekt-Treffers – gemeinsam für
- * die zentrale Suche und das Projekt-Suchfeld im Projekt-Modus (Leitsatz „weitestgehend gleicher Aufbau“).
+ * die zentrale Suche und das Projekt-Suchfeld im Project Desk (Leitsatz „weitestgehend gleicher Aufbau“).
  * Liefert Titel, Beiwerk (für die Passung), Ansage und die sichtbare Zeile.
  */
 import type { ReactNode } from 'react';

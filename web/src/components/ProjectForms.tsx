@@ -1,5 +1,5 @@
 /**
- * F-226 (V109, G1–G4, Doc „F-226 V108 – Projektformulare nach GPM“): Projekt-Modus › Rad „Ansicht“ › „Formulare“.
+ * F-226 (V109, G1–G4, Doc „F-226 V108 – Projektformulare nach GPM“): Project Desk › Rad „Ansicht“ › „Formulare“.
  * Formular-Baukasten mit mitgelieferter Vorlage „GPM Level D“: Kapitel-Rad in Leitfaden-Reihenfolge, je Formular
  * eine Tabelle (Zeilen) oder Feldliste (Steckbrief). Eingabe = Ausgabe: jede Zelle schreibt direkt in das Objekt
  * dahinter (Projekt, Ziel, Stakeholder, Risiko, Vorgang, Person …). Eigene Felder, Spalten ein/aus, Vorlage
@@ -52,7 +52,7 @@ import { defaultViewName, deleteView } from '../workspace/notes';
 import { rolesOf } from '../workspace/projects';
 import { MoreLine } from './MoreLine';
 
-/** F-234 D2: Grafik-Blatt → bedienbare Ansicht im Projekt-Modus */
+/** F-234 D2: Grafik-Blatt → bedienbare Ansicht im Project Desk */
 const FIGURE_VIEW: Record<string, 'psp' | 'gantt' | 'res' | undefined> = { psp: 'psp', gantt: 'gantt', phasePlan: 'gantt', load: 'res' };
 
 /** V133 (F-232 P9): Formulare stehen auf einem hellen Blatt wie im Report – Grafiken daher in den Druckfarben */

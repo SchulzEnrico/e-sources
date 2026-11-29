@@ -39,7 +39,7 @@ describe('Glossar (V173, F-208)', () => {
   });
   it('V174: Tab, View, Layout, Space und Case stehen im Glossar; Dock springt in die Hilfe', () => {
     const g = glossary();
-    for (const t of ['tab', 'view', 'layout', 'space', 'case', 'notizen-modus', 'projekt-modus']) expect(g.some((e) => termKey(e.term) === t)).toBe(true);
+    for (const t of ['tab', 'view', 'layout', 'space', 'case', 'note desk', 'project desk', 'source desk', 'inside']) expect(g.some((e) => termKey(e.term) === t)).toBe(true);
     expect(g.find((e) => termKey(e.term) === 'dock')?.help).toBe('dock');
     expect(g.find((e) => termKey(e.term) === 'adjust')?.help).toBe('adjust');
   });

@@ -1,5 +1,5 @@
 /**
- * F-206 Schritt 10 (V98): Projekte – Logik für Projekt-Modus, Projektliste und Steckbrief.
+ * F-206 Schritt 10 (V98): Projekte – Logik für Project Desk, Projektliste und Steckbrief.
  * Vorbild: MS Project / iTaskX (Projektübersicht, Projektinfo) und IPMA ICB4 (Projektsteckbrief: Ziel,
  * Vorgehen, Organisation). Datenmodell `Project` besteht seit v8 (types.ts); Vorgang = Notiz mit `project`.
  * Reine Funktionen, Tests in workspace.test.ts („F-206 Schritt 10 Projekte“).

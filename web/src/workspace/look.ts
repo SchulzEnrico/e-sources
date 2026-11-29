@@ -37,18 +37,18 @@ export interface Look {
   accent: string;
 }
 
-/** Zur Wahl stehende Akzentfarben. Die Chakren-Farben stammen aus „Die 7 Chakren – Übersicht“. */
+/** Zur Wahl stehende Akzentfarben. Die Chakren-Farben stammen aus „Die 7 Chakren – Übersicht“; V188: mit ihren Originalnamen (Sanskrit). */
 /** theme: Design, zu dem die Farbe gehört (F-175/F-176) – ihr Kontrast dort ist geprüft. */
 export const ACCENTS: { name: string; hex: string; theme?: Shown }[] = [
   { name: 'Portfolio-Rot', hex: '#e4522c' },
   { name: 'Silber', hex: '#c8ccd6' },
-  { name: 'Wurzelchakra (Rot)', hex: '#d3514a' },
-  { name: 'Sakralchakra (Orange)', hex: '#e28a5b' },
-  { name: 'Solarplexus (Goldgelb)', hex: '#ecb85c' },
-  { name: 'Herzchakra (Grün)', hex: '#64a970' },
-  { name: 'Halschakra (Hellblau)', hex: '#66afe1' },
-  { name: 'Stirnchakra (Indigo)', hex: '#7f8fd0' },
-  { name: 'Kronenchakra (Violett)', hex: '#b064a6' },
+  { name: '1. Muladhara', hex: '#d3514a' },
+  { name: '2. Svadhisthana', hex: '#e28a5b' },
+  { name: '3. Manipura', hex: '#ecb85c' },
+  { name: '4. Anahata', hex: '#64a970' },
+  { name: '5. Vishuddha', hex: '#66afe1' },
+  { name: '6. Ajna', hex: '#7f8fd0' },
+  { name: '7. Sahasrara', hex: '#b064a6' },
   { name: 'Windows-2000-Blau', hex: '#0a246a', theme: 'win2000' },
   { name: 'XP-Blau', hex: '#0054e3', theme: 'winxp' },
   { name: 'Platinum-Indigo', hex: '#3e3e94', theme: 'macos9' },
@@ -66,7 +66,8 @@ export const ACCENTS: { name: string; hex: string; theme?: Shown }[] = [
 ];
 
 /** F-161: Neue Nutzer starten mit „wie das System“. */
-export const LOOK_DEFAULT: Look = { theme: 'system', accent: ACCENTS[0].hex };
+/** V188 (Enrico 10:40): Standard-Akzentfarbe ist Silber. */
+export const LOOK_DEFAULT: Look = { theme: 'system', accent: ACCENTS.find((a) => a.name === 'Silber')!.hex };
 
 /** Hintergrund je Modus (wie --bg im Stylesheet); daran misst sich der Kontrast. */
 export const BACKGROUND: Record<Shown, string> = { dark: '#0c0c0f', light: '#eceef2', win2000: '#d4d0c8', winxp: '#ece9d8', macos9: '#dddddd', aqua: '#ececec', beos: '#d8d8d8', next: '#aaaaaa', amiga: '#0055aa', aero: '#f0f0f0', ubuntu: '#f2f1f0', snowleopard: '#e8e8e8', system7: '#ffffff', atari: '#ffffff', terminal: '#000000' };
@@ -158,7 +159,7 @@ export function shownAccent(accent: string, shown: Shown): string {
 /** F-161: Farben eines Desks ('' = Main Desk). Ein Desk ohne eigene Farben folgt dem Main Desk. */
 export function lookOf(ws: Workspace, win: string): Look {
   const base = (win && ws.deskLooks?.[win]) || ws.look;
-  // V117 (Projekt-Desk, PD3): ein gebundener Desk nimmt die Farbe seines Projekts
+  // V117 (Inside, PD3): ein gebundener Desk nimmt die Farbe seines Projekts
   const pid = ws.deskProjects?.[win]?.project;
   const accent = pid ? ws.projects?.find((p) => p.id === pid)?.accent : undefined;
   return accent ? { ...base, accent } : base;

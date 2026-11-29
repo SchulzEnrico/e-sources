@@ -286,7 +286,7 @@ export type Action =
   | { type: 'baselineSet'; project: string; b?: ProjectBaseline }
   /* F-220 (V116): Umschalt-Rad anheften, belegen, automatisch ordnen; prefs fehlt = Werk */
   | { type: 'wheelPrefs'; wheel: string; prefs?: import('./types').WheelPrefs }
-  // V117 (Projekt-Desk, PD1–PD7)
+  // V117 (Inside, PD1–PD7)
   | { type: 'deskBind'; win: string; project?: string }
   | { type: 'deskAssign'; win: string; on: boolean }
   | { type: 'deskOwn'; win: string; project: string; std?: ReturnType<typeof DL.standardContent>; sheet?: string }
@@ -351,7 +351,7 @@ export type Action =
   // F-206 Schritt 3: Pads (Ids kommen vom Aufrufer, damit er weiß, was entsteht)
   | { type: 'padNew'; desk: string; id: string; sheet: string; place?: PadPlace }
   | { type: 'padPlace'; desk: string; id: string; place: PadPlace }
-  /** F-210 Schritt 4 (V90): Baum der Pads im Notizen-Modus setzen. */
+  /** F-210 Schritt 4 (V90): Baum der Pads im Note Desk setzen. */
   | { type: 'noteTree'; desk: string; tree: Node | null; key: string }
   /** F-210 Schritt 5 (V91, Z1–Z4): Notizen-Layouts je Desk. */
   | { type: 'notesSwitch'; desk: string; id: string }
@@ -371,7 +371,7 @@ export type Action =
   | { type: 'padRecent'; id: string; note?: string; sheet?: string }
   | { type: 'padAddSheet'; id: string; kind: NoteViewKind; sheet: string; tpl?: string }
   | { type: 'padMoveSheet'; id: string; sheet: string; to: number }
-  /** V162: Reiter herausziehen – als neues Pad (notes = im Notizen-Modus) bzw. in ein anderes Pad */
+  /** V162: Reiter herausziehen – als neues Pad (notes = im Note Desk) bzw. in ein anderes Pad */
   | { type: 'padTearOut'; desk: string; id: string; sheet: string; place?: PadPlace; notes?: boolean }
   | { type: 'padTakeSheet'; id: string; sheet: string }
   | { type: 'padCloseSheet'; id: string; sheet: string }

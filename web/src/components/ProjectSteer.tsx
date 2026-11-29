@@ -1,5 +1,5 @@
 /**
- * F-225 P8 (V107, Doc „F-225 V107 – „Wird zu …“ Risiko · Änderung (P8)“, R1–R10): Projekt-Modus › Rad „Ansicht“ ›
+ * F-225 P8 (V107, Doc „F-225 V107 – „Wird zu …“ Risiko · Änderung (P8)“, R1–R10): Project Desk › Rad „Ansicht“ ›
  * „Risiken“ bzw. „Änderungen“. Aufbau wie Projektliste/Cockpit „Personen“ (NF-08): oben „+ Risiko“ bzw.
  * „+ Änderung“, links die Tabelle, rechts die Angaben der gewählten Zeile. Inhalte nach IPMA ICB4 (Chancen und
  * Risiken, Änderungssteuerung); Risiken zusätzlich als Risikomatrix 5 × 5. Tastatur (NF-03): Pfeile/Pos1/Ende in
@@ -28,7 +28,7 @@ import { focusFound } from './focusFound';
 
 type Kind = Rk.SteerType;
 
-/** R7: Risiko bzw. Änderung im Projekt-Modus zeigen (aus der Karte einer Meldung) – App wechselt in den Modus, das Cockpit holt sich das Ziel. */
+/** R7: Risiko bzw. Änderung im Project Desk zeigen (aus der Karte einer Meldung) – App wechselt in den Modus, das Cockpit holt sich das Ziel. */
 export const STEER_EVENT = 'esource:steer';
 let pending: { project: string; note: string; kind: Kind } | null = null;
 export function openSteer(project: string, note: string, kind: Kind): void {

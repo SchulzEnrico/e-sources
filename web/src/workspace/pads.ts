@@ -245,11 +245,12 @@ export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts:
 }
 
 /** P3: Sheet öffnen – offen: dorthin; sonst Reiter im obersten Pad (bei 9 Sheets oder ohne Pad: neues Pad). */
-export function openSheetInPad(ws: Workspace, desk: string, sheetId: string, opts: { makeId?: () => string } = {}): OpenInPadResult {
+export function openSheetInPad(ws: Workspace, desk: string, sheetId: string, opts: { makeId?: () => string; own?: boolean } = {}): OpenInPadResult {
   if (!viewById(ws, sheetId)) return { result: 'missing', ws };
   const there = padWith(ws, sheetId);
   if (there) return { result: 'shown', ws: raisePad(showSheet(ws, there.id, sheetId), there.id), pad: there.id, sheet: sheetId };
-  const top = topPad(ws, desk);
+  // V191 (F-250, L1): im Task Desk bekommt jedes neu geöffnete Sheet eine eigene Kachel (eigenes Pad)
+  const top = opts.own ? undefined : topPad(ws, desk);
   if (top) {
     const r = addSheet(ws, top.id, sheetId);
     if (r.ok) return { result: 'opened', ws: raisePad(r.ws, top.id), pad: top.id, sheet: sheetId };

@@ -518,13 +518,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'dock',
       title: 'Dock',
       target: '.dock',
-      text: 'Die Leiste am rechten Rand für Pads, die immer griffbereit sein sollen. Die anderen Slots rücken dafür zusammen, die Main Stage bleibt gleich breit.',
+      text: 'Die Leiste am rechten Rand für Pads, die immer griffbereit sein sollen – oben deine eigenen, darunter die aus dem anderen Bereich (Task Desk bzw. Source/Project Desk). Die anderen Slots rücken dafür zusammen, die Main Stage bleibt gleich breit.',
     },
     {
       id: 'mode',
       title: 'Note Desk · Task Desk · Project Desk · Source Desk',
       target: '.toolbar .tb-mode',
-      text: '„Notes“ legt die Pads dieses Desks wie Slots nebeneinander – eine Arbeitsfläche nur für Notizen. „Tasks“ zeigt alle Aufgaben-Sheets, „Projects“ die Projekte, „Sources“ bringt die Portale zurück.',
+      text: '„Notes“ legt die Pads dieses Desks wie Slots nebeneinander – eine Arbeitsfläche nur für Notizen. „Tasks“ kachelt die Aufgaben-Pads unter der Leiste „Alle Aufgaben“ (mit eigenen Aufgaben-Layouts), „Projects“ die Projekte, „Sources“ bringt die Portale zurück.',
     },
     {
       id: 'portalNotes',

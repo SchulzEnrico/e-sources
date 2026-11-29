@@ -17,9 +17,9 @@
  * aktiven – so werden sie mit abgeglichen (Dateiformat 8). Vor V91 lag der Baum geräteeigen in
  * `padDesks[desk].notes`; `adoptOldTree` übernimmt ihn beim Laden.
  */
-import { NOTES_LAYOUT_TEXT } from './terms';
+import { NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT } from './terms';
 import * as T from './tree';
-import type { NoteViewKind, Pad, PadDesk, Workspace } from './types';
+import type { DeskNotes, NoteViewKind, Pad, PadDesk, Workspace } from './types';
 import { createView, defaultViewName, viewById, viewsOf } from './notes';
 import { newId } from './workspace';
 import { PAD_SHEETS_MAX } from './noteObjects';
@@ -41,6 +41,8 @@ export interface NotesLayout {
 export interface NotesLayouts {
   active: string;
   list: NotesLayout[];
+  /** V191 (F-250, Doc V190 L1–L6): `tasks` = Aufgaben-Layouts des Task Desks (`deskNotes[desk].tasks`). */
+  kind?: 'tasks';
 }
 
 /** Höchstzahl je Desk – wie Desk-Layouts. */
@@ -141,15 +143,16 @@ export function putInPads(ws: Workspace, desk: string, c: NotesLayoutContent, ta
 /** Freier Name „Notizen-Layout n“ bzw. „Name (Kopie)“. */
 export function freeNotesName(d: NotesLayouts, base?: string): string {
   const taken = new Set(d.list.map((l) => l.name));
+  const TX = d.kind === 'tasks' ? TASK_LAYOUT_TEXT : NOTES_LAYOUT_TEXT;
   if (base) {
     let name = base;
-    if (taken.has(name)) name = `${base} ${NOTES_LAYOUT_TEXT.copySuffix}`;
-    for (let i = 2; taken.has(name); i++) name = `${base} ${NOTES_LAYOUT_TEXT.copySuffix} ${i}`;
+    if (taken.has(name)) name = `${base} ${TX.copySuffix}`;
+    for (let i = 2; taken.has(name); i++) name = `${base} ${TX.copySuffix} ${i}`;
     return name;
   }
   let n = d.list.length + 1;
-  while (taken.has(`${NOTES_LAYOUT_TEXT.defaultName} ${n}`)) n++;
-  return `${NOTES_LAYOUT_TEXT.defaultName} ${n}`;
+  while (taken.has(`${TX.defaultName} ${n}`)) n++;
+  return `${TX.defaultName} ${n}`;
 }
 
 /** Zum Layout `id` wechseln; die aktuellen Pads gehen vorher in den Vorrat des aktiven Layouts. */
@@ -234,8 +237,11 @@ export function notesContentOf(ws: Workspace, desk: string, id: string): NotesLa
 
 // ---------------------------------------------------------------- Z4 mitgelieferte Layouts
 
-export type BuiltinNotes = 'focus' | 'day';
+export type BuiltinNotes = 'focus' | 'day' | 'week';
 export const BUILTIN_NOTES: readonly BuiltinNotes[] = ['focus', 'day'];
+/** V191 (L4): mitgelieferte Aufgaben-Layouts – „Fokus“ und „Wochenplanung“. */
+export const BUILTIN_TASKS: readonly BuiltinNotes[] = ['focus', 'week'];
+export const builtinsOf = (realm: LayoutRealm): readonly BuiltinNotes[] => (realm === 'tasks' ? BUILTIN_TASKS : BUILTIN_NOTES);
 
 /** Aufbau eines mitgelieferten Layouts: Sheets (Art) und Baum über deren Platz-Nummern. */
 interface BuiltinSpec {
@@ -251,6 +257,8 @@ export const BUILTIN_SPEC: Record<BuiltinNotes, BuiltinSpec> = {
   focus: { kinds: ['kanban', 'todo'], tree: ([k, t]) => row({ id: k }, { id: t }, 2 / 3) },
   // „Tagesplanung“: To-do links über die ganze Höhe, rechts Matrix oben und Notizblock unten
   day: { kinds: ['todo', 'eisenhower', 'block'], tree: ([t, m, b]) => row({ id: t }, col({ id: m }, { id: b }, 0.6), 0.4) },
+  // V191 (L4) „Wochenplanung“: To-do links schmal, Eisenhower-Matrix in der Mitte, Kanban rechts am breitesten
+  week: { kinds: ['todo', 'eisenhower', 'kanban'], tree: ([t, m, k]) => row({ id: t }, row({ id: m }, { id: k }, 0.45), 0.28) },
 };
 
 /** Pads (je ein neues, leeres Sheet) und Baum eines mitgelieferten Layouts. */
@@ -386,4 +394,63 @@ export function notesLayoutView(ws: Workspace, desk: string, id: string, key: st
     const v = viewById(ws, p.active) ?? viewById(ws, p.sheets[0]);
     return { id: pid, rect: rects.get(pid)!, name: v?.name ?? 'Pad', kind: v?.kind ?? 'block', sheets: Math.min(PAD_SHEETS_MAX, p.sheets.length) };
   });
+}
+
+// ---------------------------------------------------------------- V191 (F-250): Bereiche Note Desk und Task Desk
+
+/**
+ * Notizen-Layouts gehören zum Note Desk, Aufgaben-Layouts zum Task Desk (Doc V190 L1–L6). Beide nutzen dieselben
+ * Funktionen oben: `realmWs` legt für den Task Desk dessen Board (`deskNotes[desk].tasks`) nach vorn und schiebt
+ * die Pads des anderen Bereichs beiseite (Desk-Kennung mit Vorsatz), `inRealm` stellt danach alles zurück. So nimmt
+ * ein Wechsel im Task Desk nur die Aufgaben-Pads (`Pad.tasks`) mit, ein Wechsel im Note Desk lässt sie liegen.
+ */
+export type LayoutRealm = 'notes' | 'tasks';
+const HOLD = '\u0000hold:';
+const inRealmPad = (p: Pad, realm: LayoutRealm) => (realm === 'tasks' ? !!p.tasks : !p.tasks);
+
+/** Aufgaben-Layouts ohne Eintrag: genau eins („Aufgaben-Layout 1“) mit den heutigen Aufgaben-Pads. */
+const tasksDefault = (): NotesLayouts => ({ active: FIRST, list: [{ id: FIRST, name: `${TASK_LAYOUT_TEXT.defaultName} 1` }], kind: 'tasks' });
+
+function swapBoards(dn: DeskNotes, toTasks: boolean): DeskNotes {
+  const { board, tasks, ...rest } = dn;
+  const front = toTasks ? (tasks ?? tasksDefault()) : tasks;
+  return { ...rest, ...(front ? { board: front } : {}), ...(board ? { tasks: board } : {}) };
+}
+
+/** Arbeitsfläche, wie sie der Bereich sieht (nur zum Lesen oder für `inRealm`). */
+export function realmWs(ws: Workspace, desk: string, realm: LayoutRealm): Workspace {
+  let next = ws;
+  if (ws.pads?.some((p) => p.desk === desk && !inRealmPad(p, realm))) next = { ...next, pads: ws.pads.map((p) => (p.desk === desk && !inRealmPad(p, realm) ? { ...p, desk: HOLD + desk } : p)) };
+  if (realm === 'tasks') next = { ...next, deskNotes: { ...ws.deskNotes, [desk]: swapBoards(ws.deskNotes?.[desk] ?? {}, true) } };
+  return next;
+}
+
+function backFrom(ws: Workspace, desk: string, realm: LayoutRealm): Workspace {
+  let next = ws;
+  if (ws.pads?.length) {
+    next = {
+      ...next,
+      pads: ws.pads.map((p) => {
+        if (p.desk === HOLD + desk) return { ...p, desk };
+        if (realm === 'tasks' && p.desk === desk && !p.tasks) {
+          const { notes: _n, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+          return { ...rest, tasks: true as const };
+        }
+        return p;
+      }),
+    };
+  }
+  if (realm === 'tasks') {
+    const dn = swapBoards(next.deskNotes?.[desk] ?? {}, false);
+    const deskNotes = { ...next.deskNotes };
+    if (Object.keys(dn).length) deskNotes[desk] = dn;
+    else delete deskNotes[desk];
+    next = { ...next, deskNotes };
+  }
+  return next;
+}
+
+/** `fn` im Bereich ausführen (Notizen-Layouts bzw. Aufgaben-Layouts). */
+export function inRealm(ws: Workspace, desk: string, realm: LayoutRealm, fn: (w: Workspace) => Workspace): Workspace {
+  return backFrom(fn(realmWs(ws, desk, realm)), desk, realm);
 }

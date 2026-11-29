@@ -10,7 +10,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteViewKind, Workspace } from '../workspace/types';
 import * as NL from '../workspace/notesLayouts';
-import { DIALOG_TEXT, NOTES_LAYOUT_TEXT as NLT, TERMS } from '../workspace/terms';
+import { DIALOG_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { newId } from '../workspace/workspace';
 import { rects as treeRects } from '../workspace/tree';
@@ -51,7 +51,7 @@ function MiniPads({ tiles }: { tiles: NL.NotesTile[] }) {
   );
 }
 
-const padsLine = (tiles: NL.NotesTile[]) => tiles.map((t) => `${t.name} (${KIND_NAME[t.kind]}${t.sheets > 1 ? `, ${NLT.sheets(t.sheets)}` : ''})`).join(', ');
+const padsLine = (tiles: NL.NotesTile[]) => tiles.map((t) => `${t.name} (${KIND_NAME[t.kind]}${t.sheets > 1 ? `, ${NOTES_LAYOUT_TEXT.sheets(t.sheets)}` : ''})`).join(', ');
 
 export interface NotesLayoutGroupProps {
   ws: Workspace;
@@ -62,13 +62,20 @@ export interface NotesLayoutGroupProps {
   screenName: string;
   dispatch: (a: Action) => void;
   say: (t: string) => void;
-  /** Nach Wechseln/Anlegen: Desk in den Note Desk schalten (falls nicht schon). */
+  /** Nach Wechseln/Anlegen: Desk in den Note Desk (bzw. Task Desk) schalten (falls nicht schon). */
   onApplied: () => void;
+  /** V191 (F-250, L1/L4): `tasks` = Gruppe „Aufgaben-Layouts“ des Task Desks – gleicher Aufbau (NF-08). */
+  realm?: NL.LayoutRealm;
 }
 
-export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say, onApplied }: NotesLayoutGroupProps) {
+export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch: dispatch0, say, onApplied, realm = 'notes' }: NotesLayoutGroupProps) {
+  // V191: der Bereich sieht nur sein Board und seine Pads; jede Aktion trägt den Bereich mit
+  const ws = NL.realmWs(ws0, win, realm);
+  const NLT = realm === 'tasks' ? TASK_LAYOUT_TEXT : NOTES_LAYOUT_TEXT;
+  const P = realm === 'tasks' ? 'tl-' : 'nl-';
+  const dispatch = (a: Action) => dispatch0('desk' in a || a.type === 'notesRestore' ? ({ ...a, realm } as Action) : a);
   const d = NL.notesLayoutsOf(ws, win);
-  const ids = [...d.list.map((l) => l.id), ...NL.BUILTIN_NOTES.map(B)];
+  const ids = [...d.list.map((l) => l.id), ...NL.builtinsOf(realm).map(B)];
   const [sel, setSel] = useState(d.active);
   const selId = ids.includes(sel) ? sel : d.active;
   const builtin = builtinOf(selId);
@@ -147,7 +154,7 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
     say(`${text}. ${NLT.undoHint}`);
     setUndo({ text, u: r.deleted });
     setSel(NL.notesLayoutsOf(r.ws, win).active);
-    later(() => document.getElementById('nl-undo')?.focus());
+    later(() => document.getElementById(`${P}undo`)?.focus());
   };
   const startRename = () => (own ? (setEditing(true), setDraft(own.name), setError('')) : setError(NLT.builtInFixed));
 
@@ -177,7 +184,7 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
   };
 
   const nameLine = (
-    <span id="nl-name" className="lc__name">
+    <span id={`${P}name`} className="lc__name">
       {shownName}
       <span className="lc__muted"> · {builtin ? NLT.builtInBadge : selId === d.active ? NLT.active : NLT.pads(shownTiles.length)}</span>
       <span aria-hidden="true">:</span>
@@ -185,15 +192,15 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
   );
 
   return (
-    <section className="lc__group nl" aria-labelledby="nl-head">
+    <section className={`lc__group nl${realm === 'tasks' ? ' nl--tasks' : ''}`} aria-labelledby={`${P}head`}>
       <header className="lc__head lc__band">
         <Icon name="layouts" size={15} className="icon icon--inline" />
-        <h3 id="nl-head" className="lc__head-title" title={explain(TERMS.notesLayout)}>
+        <h3 id={`${P}head`} className="lc__head-title" title={explain(realm === 'tasks' ? TERMS.tasksLayout : TERMS.notesLayout)}>
           {NLT.head}
         </h3>
         <span className="lc__head-tools lc__muted">{NLT.screen(screenName)}</span>
       </header>
-      <MoreLine store="notesLayouts" className="help__text bt__intro">{TERMS.notesLayout.replace(' = ', ': ')}</MoreLine>
+      <MoreLine store={realm === 'tasks' ? 'tasksLayouts' : 'notesLayouts'} className="help__text bt__intro">{(realm === 'tasks' ? TERMS.tasksLayout : TERMS.notesLayout).replace(' = ', ': ')}</MoreLine>
 
       <ul className="lc__cards" aria-label={NLT.head}>
         {ids.map((id, i) => {
@@ -230,7 +237,7 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
           );
         })}
         <li>
-          <button type="button" id="nl-add" className="lc__card lc__card--add" aria-expanded={adding} disabled={full} title={full ? NLT.full(NL.NOTES_LAYOUT_MAX) : undefined} onClick={() => (setAdding(!adding), setFrom('current'), setError(''))}>
+          <button type="button" id={`${P}add`} className="lc__card lc__card--add" aria-expanded={adding} disabled={full} title={full ? NLT.full(NL.NOTES_LAYOUT_MAX) : undefined} onClick={() => (setAdding(!adding), setFrom('current'), setError(''))}>
             <Icon name="plus" size={14} className="icon icon--inline" /> {NLT.add}
           </button>
         </li>
@@ -246,7 +253,7 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
             e.preventDefault();
             e.stopPropagation();
             setAdding(false);
-            later(() => document.getElementById('nl-add')?.focus());
+            later(() => document.getElementById(`${P}add`)?.focus());
           }}
           onSubmit={(e) => (e.preventDefault(), create(from, name))}
         >
@@ -255,7 +262,7 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
             <select value={from} onChange={(e) => (setFrom(e.target.value as NL.NotesFrom), setError(''))}>
               <option value="current">{NLT.fromCurrent}</option>
               <option value="empty">{NLT.fromEmpty}</option>
-              {NL.BUILTIN_NOTES.map((b) => (
+              {NL.builtinsOf(realm).map((b) => (
                 <option key={b} value={b}>
                   {NLT.builtin[b]} ({NLT.builtInBadge})
                 </option>
@@ -273,7 +280,7 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
             />
           </label>
           <div className="layouts__tools">
-            <button type="button" className="help__run" onClick={() => (setAdding(false), later(() => document.getElementById('nl-add')?.focus()))}>
+            <button type="button" className="help__run" onClick={() => (setAdding(false), later(() => document.getElementById(`${P}add`)?.focus()))}>
               {DIALOG_TEXT.cancel}
             </button>
             <button type="submit" className="help__run lc__primary">
@@ -284,7 +291,7 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
       )}
 
       {/* Aktionen der gewählten Karte direkt darunter – wie bei Desk-Layouts und Board-Vorlagen */}
-      <div className="lc__actions" role="group" aria-labelledby="nl-name">
+      <div className="lc__actions" role="group" aria-labelledby={`${P}name`}>
         {editing && own ? (
           <form
             className="help__row lc__rename"
@@ -298,12 +305,12 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
               setEditing(false);
               setError('');
               if (fromCard.current) focusCard(own.id);
-              else later(() => document.getElementById('nl-rename')?.focus());
+              else later(() => document.getElementById(`${P}rename`)?.focus());
               fromCard.current = false;
             }}
           >
             <label className="layouts__label">
-              <span id="nl-name">{NLT.name}</span>
+              <span id={`${P}name`}>{NLT.name}</span>
               <input
                 autoFocus
                 value={draft}
@@ -316,11 +323,11 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
                   e.stopPropagation();
                   e.preventDefault();
                   setEditing(false);
-                  later(() => document.getElementById('nl-rename')?.focus());
+                  later(() => document.getElementById(`${P}rename`)?.focus());
                 }}
               />
             </label>
-            <button type="button" className="help__run" onClick={() => (setEditing(false), setError(''), later(() => document.getElementById('nl-rename')?.focus()))}>
+            <button type="button" className="help__run" onClick={() => (setEditing(false), setError(''), later(() => document.getElementById(`${P}rename`)?.focus()))}>
               {DIALOG_TEXT.cancel}
             </button>
             <button type="submit" className="help__run lc__primary">
@@ -328,13 +335,13 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
             </button>
           </form>
         ) : asking && own ? (
-          <div className="layouts__ask" role="group" aria-labelledby="nl-ask">
+          <div className="layouts__ask" role="group" aria-labelledby={`${P}ask`}>
             {nameLine}
-            <span id="nl-ask">{NLT.askRemove(own.name)}</span>
+            <span id={`${P}ask`}>{NLT.askRemove(own.name)}</span>
             <button type="button" className="help__run" autoFocus onClick={remove}>
               {NLT.remove}
             </button>
-            <button type="button" className="help__run" onClick={() => (setAsking(false), later(() => document.getElementById('nl-del')?.focus()))}>
+            <button type="button" className="help__run" onClick={() => (setAsking(false), later(() => document.getElementById(`${P}del`)?.focus()))}>
               {DIALOG_TEXT.cancel}
             </button>
           </div>
@@ -350,13 +357,13 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
                 <Icon name="layouts" size={13} className="icon icon--inline" /> {NLT.switchTo}
               </button>
             )}
-            <button type="button" id="nl-rename" className="help__run" aria-disabled={!own} title={own ? undefined : NLT.builtInFixed} onClick={startRename}>
+            <button type="button" id={`${P}rename`} className="help__run" aria-disabled={!own} title={own ? undefined : NLT.builtInFixed} onClick={startRename}>
               <Icon name="rename" size={13} className="icon icon--inline" /> {NLT.rename}
             </button>
             <button type="button" className="help__run" aria-disabled={!own || full} title={!own ? NLT.builtInFixed : full ? NLT.full(NL.NOTES_LAYOUT_MAX) : NLT.copyHint} onClick={copy}>
               <Icon name="copy" size={13} className="icon icon--inline" /> {NLT.copy}
             </button>
-            <button type="button" id="nl-del" className="help__run" aria-disabled={!own || d.list.length < 2} title={!own ? NLT.builtInFixed : d.list.length < 2 ? NLT.last : undefined} onClick={() => (!own ? setError(NLT.builtInFixed) : d.list.length < 2 ? setError(NLT.last) : setAsking(true))}>
+            <button type="button" id={`${P}del`} className="help__run" aria-disabled={!own || d.list.length < 2} title={!own ? NLT.builtInFixed : d.list.length < 2 ? NLT.last : undefined} onClick={() => (!own ? setError(NLT.builtInFixed) : d.list.length < 2 ? setError(NLT.last) : setAsking(true))}>
               <Icon name="remove" size={13} className="icon icon--inline" /> {NLT.remove}
             </button>
           </>
@@ -382,7 +389,7 @@ export function NotesLayoutGroup({ ws, win, screenKey, screenName, dispatch, say
           {undo.text}{' '}
           <button
             type="button"
-            id="nl-undo"
+            id={`${P}undo`}
             className="help__run"
             onClick={() => {
               dispatch({ type: 'notesRestore', deleted: undo.u });

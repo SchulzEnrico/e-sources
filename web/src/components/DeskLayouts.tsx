@@ -64,6 +64,8 @@ interface Props {
   onNewBoard?: (tpl: string) => void;
   /** V91 (F-210 Schritt 5): nach Wechsel/Anlegen eines Notizen-Layouts in den Note Desk; fehlt = ohne Notizen. */
   onNotesApplied?: () => void;
+  /** V191 (F-250, L1/L4): Aufgaben-Layouts – nach Wechseln/Anlegen in den Task Desk. */
+  onTasksApplied?: () => void;
 }
 
 /** Kleine Anordnung als Kästchen (nur Bild; Zahlen stehen daneben als Text). */
@@ -87,7 +89,7 @@ const deviceText = (s: ScreenSetup) => {
   return `${screenClass(s.cls).label}, ${s.orientation === 'landscape' ? LT.landscape : LT.portrait}${allowsTwoLines(s.cls) ? `, ${LT.lines(spec.lines)}` : ''}`;
 };
 
-export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, onNewBoard, onNotesApplied }: Props) {
+export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, onNewBoard, onNotesApplied, onTasksApplied }: Props) {
   const d = DL.layoutsOf(ws, win);
   /** F-187 Stufe 2: gewählte Einstellung; null = dieses Gerät. */
   const [dev, setDev] = useState<{ cls: ScreenClassId; orientation: Orientation; lines: Lines } | null>(null);
@@ -728,6 +730,19 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
           dispatch={dispatch}
           say={say}
           onApplied={onNotesApplied}
+        />
+      )}
+      {/* V191 (F-250, L1/L4): Aufgaben-Layouts des Task Desks gleich darunter – dieselben Werkzeuge an denselben Stellen */}
+      {onTasksApplied && (
+        <NotesLayoutGroup
+          realm="tasks"
+          ws={ws}
+          win={win}
+          screenKey={linesKey(setup.cls, setup.orientation)}
+          screenName={`${screenClass(setup.cls).label}, ${setup.orientation === 'landscape' ? LT.landscape : LT.portrait}${foreign ? '' : ` (${NOTES_LAYOUT_TEXT.thisScreen})`}`}
+          dispatch={dispatch}
+          say={say}
+          onApplied={onTasksApplied}
         />
       )}
       {/* V88 (BL1): Board-Vorlagen als eigene Gruppe unter den Desk-Layouts – dieselben Werkzeuge an denselben Stellen */}

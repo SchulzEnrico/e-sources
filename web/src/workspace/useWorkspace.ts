@@ -360,14 +360,14 @@ export type Action =
   | { type: 'padNew'; desk: string; id: string; sheet: string; place?: PadPlace }
   | { type: 'padPlace'; desk: string; id: string; place: PadPlace }
   /** F-210 Schritt 4 (V90): Baum der Pads im Note Desk setzen. */
-  | { type: 'noteTree'; desk: string; tree: Node | null; key: string }
-  /** F-210 Schritt 5 (V91, Z1–Z4): Notizen-Layouts je Desk. */
-  | { type: 'notesSwitch'; desk: string; id: string }
-  | { type: 'notesAdd'; desk: string; from: NL.NotesFrom; key: string; name?: string; id: string }
-  | { type: 'notesCopy'; desk: string; id: string }
-  | { type: 'notesRename'; desk: string; id: string; name: string }
-  | { type: 'notesDelete'; desk: string; id: string }
-  | { type: 'notesRestore'; deleted: NL.DeletedNotesLayout }
+  | { type: 'noteTree'; desk: string; tree: Node | null; key: string; realm?: NL.LayoutRealm }
+  /** F-210 Schritt 5 (V91, Z1–Z4): Notizen-Layouts je Desk; V191 (F-250): `realm: 'tasks'` = Aufgaben-Layouts des Task Desks. */
+  | { type: 'notesSwitch'; desk: string; id: string; realm?: NL.LayoutRealm }
+  | { type: 'notesAdd'; desk: string; from: NL.NotesFrom; key: string; name?: string; id: string; realm?: NL.LayoutRealm }
+  | { type: 'notesCopy'; desk: string; id: string; realm?: NL.LayoutRealm }
+  | { type: 'notesRename'; desk: string; id: string; name: string; realm?: NL.LayoutRealm }
+  | { type: 'notesDelete'; desk: string; id: string; realm?: NL.LayoutRealm }
+  | { type: 'notesRestore'; deleted: NL.DeletedNotesLayout; realm?: NL.LayoutRealm }
   | { type: 'padRaise'; id: string }
   /** F-206 Schritt 4 (V81): Dock – Pad hinein/heraus, alle, Breite/Lasche, ein/aus (geräteeigen außer `docked`). */
   | { type: 'padDock'; id: string; on: boolean }
@@ -485,8 +485,8 @@ export type Action =
   | { type: 'noteSave'; id: string; by?: string }
   | { type: 'noteDiscard'; id: string }
   | { type: 'noteUndoDiscard'; undo: No.DraftUndo; by?: string }
-  | { type: 'padOpen'; desk: string; ref: No.NoteRef; ids: string[] }
-  | { type: 'padCreate'; desk: string; kind: 'note' | NoteViewKind; ids: string[]; by?: string; tpl?: string }
+  | { type: 'padOpen'; desk: string; ref: No.NoteRef; ids: string[]; own?: boolean }
+  | { type: 'padCreate'; desk: string; kind: 'note' | NoteViewKind; ids: string[]; by?: string; tpl?: string; own?: boolean }
   // V88 (BL): Board-Vorlagen
   | { type: 'tplFromBoard'; view: string; name: string; id: string }
   | { type: 'tplAdd'; tpl: Omit<BoardTemplate, 'id'>; id: string }
@@ -502,7 +502,7 @@ const ensureAll = (w: Workspace): Workspace => In.ensureInbox(Fk.ensureMatrices(
  * F-206 Schritt 3: Note/Sheet in einem Pad öffnen bzw. neu anlegen und öffnen (P3). Aufrufer und
  * Reducer rechnen mit denselben Ids, damit die Oberfläche weiß, welches Pad und Sheet entsteht.
  */
-export function padOpenResult(ws: Workspace, a: { desk: string; ref?: No.NoteRef; create?: 'note' | NoteViewKind; ids: string[]; by?: string; tpl?: string }): Pd.OpenInPadResult & { id?: string } {
+export function padOpenResult(ws: Workspace, a: { desk: string; ref?: No.NoteRef; create?: 'note' | NoteViewKind; ids: string[]; by?: string; tpl?: string; own?: boolean }): Pd.OpenInPadResult & { id?: string } {
   const make = idSeq(a.ids);
   // V140 (F-237): mehrere Eisenhower-Matrizen erlaubt (vorher E3 „genau eine“)
   if (a.create) {
@@ -513,10 +513,10 @@ export function padOpenResult(ws: Workspace, a: { desk: string; ref?: No.NoteRef
         : a.create === 'kanban' && a.tpl
           ? BT.createBoard(ws, a.tpl, { id: make() })
           : No.createView(ws, a.create, No.defaultViewName(ws, a.create), { id: make() });
-    const r = a.create === 'note' ? Pd.openNoteInPad(made.ws, a.desk, made.id, { makeId: make }) : Pd.openSheetInPad(made.ws, a.desk, made.id, { makeId: make });
+    const r = a.create === 'note' ? Pd.openNoteInPad(made.ws, a.desk, made.id, { makeId: make }) : Pd.openSheetInPad(made.ws, a.desk, made.id, { makeId: make, own: a.own });
     return { ...r, id: made.id };
   }
-  return a.ref?.note ? Pd.openNoteInPad(ws, a.desk, a.ref.note, { makeId: make }) : Pd.openSheetInPad(ws, a.desk, a.ref?.view ?? '', { makeId: make });
+  return a.ref?.note ? Pd.openNoteInPad(ws, a.desk, a.ref.note, { makeId: make }) : Pd.openSheetInPad(ws, a.desk, a.ref?.view ?? '', { makeId: make, own: a.own });
 }
 
 /** Ids der Reihe nach ausgeben (danach zufällig) – Aufrufer und Reducer kommen so auf dieselben Ids. */
@@ -997,19 +997,19 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'padPlace':
       return Pd.setPlace(ws, a.desk, a.id, a.place);
     case 'noteTree':
-      return NT.setNoteTree(ws, a.desk, a.tree, a.key);
+      return a.realm === 'tasks' ? NL.inRealm(ws, a.desk, 'tasks', (w) => NT.setNoteTree(w, a.desk, a.tree, a.key)) : NT.setNoteTree(ws, a.desk, a.tree, a.key);
     case 'notesSwitch':
-      return NL.switchNotesLayout(ws, a.desk, a.id);
+      return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.switchNotesLayout(w, a.desk, a.id));
     case 'notesAdd':
-      return NL.addNotesLayout(ws, a.desk, a.from, { key: a.key, name: a.name, id: a.id });
+      return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.addNotesLayout(w, a.desk, a.from, { key: a.key, name: a.name, id: a.id }));
     case 'notesCopy':
-      return NL.copyNotesLayout(ws, a.desk, a.id);
+      return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.copyNotesLayout(w, a.desk, a.id));
     case 'notesRename':
-      return NL.renameNotesLayout(ws, a.desk, a.id, a.name);
+      return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.renameNotesLayout(w, a.desk, a.id, a.name));
     case 'notesDelete':
-      return NL.deleteNotesLayout(ws, a.desk, a.id).ws;
+      return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.deleteNotesLayout(w, a.desk, a.id).ws);
     case 'notesRestore':
-      return NL.restoreNotesLayout(ws, a.deleted);
+      return NL.inRealm(ws, a.deleted.desk, a.realm ?? 'notes', (w) => NL.restoreNotesLayout(w, a.deleted));
     case 'padRaise':
       return Pd.raisePad(ws, a.id);
     case 'padDock':
@@ -1080,9 +1080,9 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'inboxFromProject':
       return In.undoInboxToProject(ws, a.note, a.project, { by: a.by });
     case 'padOpen':
-      return padOpenResult(ws, { desk: a.desk, ref: a.ref, ids: a.ids }).ws;
+      return padOpenResult(ws, { desk: a.desk, ref: a.ref, ids: a.ids, own: a.own }).ws;
     case 'padCreate':
-      return padOpenResult(ws, { desk: a.desk, create: a.kind, ids: a.ids, by: a.by, tpl: a.tpl }).ws;
+      return padOpenResult(ws, { desk: a.desk, create: a.kind, ids: a.ids, by: a.by, tpl: a.tpl, own: a.own }).ws;
     case 'tplFromBoard': {
       const r = BT.templateFromBoard(ws, a.view, a.name, { id: a.id });
       return r.ok ? r.ws : ws;

@@ -18,6 +18,7 @@ import { OpacitySlider, Pad as PadView, type Edge as PadEdge, type PadSide } fro
 import * as NT from './workspace/noteTree';
 import * as St from './workspace/stage';
 import { activeNotesLayout } from './workspace/notesLayouts';
+import * as NL from './workspace/notesLayouts';
 import { type PadUndo } from './workspace/pads';
 import { PAD_SHEETS_MAX } from './workspace/noteObjects';
 import { type PlanPreview, SitePlan } from './components/SitePlan';
@@ -91,7 +92,7 @@ import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from '
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById } from './workspace/notes';
 import type { NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
-import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT } from './workspace/terms';
+import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
 import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
@@ -434,6 +435,7 @@ function DeskApp(props: DeskProps) {
   };
   /** V90 (Enrico): im Note Desk öffnet das Cockpit gleich in „Notizen“. */
   const notesModeRef = useRef(false);
+  const tasksModeRef = useRef(false);
   const toggleOverview = useCallback(() => {
     setOverviewTop((toolbarRef.current?.getBoundingClientRect().bottom ?? 60) + 6);
     setOverviewFocus(false);
@@ -1492,6 +1494,7 @@ function DeskApp(props: DeskProps) {
   const projectsMode = !phone && modeOf(deskModes, win, phone) === 'projects';
   // V189 (F-248, W17): Task Desk – alle Aufgaben-Sheets, Pads schweben wie im Project Desk darüber
   const tasksMode = !phone && modeOf(deskModes, win, phone) === 'tasks';
+  tasksModeRef.current = tasksMode;
   const deskModeNow: DeskMode = notesMode ? 'notes' : tasksMode ? 'tasks' : projectsMode ? 'projects' : 'desk';
   /** F-221 (FB4–FB6): Feedback öffnen – am Knopf/Menü `from`, Ort und Gerät automatisch, nichts aus Inhalten. */
   const openFeedback = (from?: Element | null, kind?: FeedbackKind) => {
@@ -1576,6 +1579,11 @@ function DeskApp(props: DeskProps) {
   }, []);
   // V81 (D12): im Note Desk gibt es kein Dock – dort zählen alle Pads, auch die aus dem Dock
   const allPads = padsOn(ws, win);
+  // V191 (F-250, Doc V190 L1–L6): Task Desk wie der Note Desk – die Aufgaben-Pads liegen gekachelt im eigenen
+  // Teilungsbaum (Aufgaben-Layouts, `deskNotes[desk].tasks`); Kanten ziehen, Rad „Ansicht“, „Gleich verteilen“ wie dort
+  const tileMode = notesMode || tasksMode;
+  const tilePads = notesMode ? allPads : tasksMode ? deskPads : [];
+  const tileRealm: NL.LayoutRealm = tasksMode ? 'tasks' : 'notes';
   useEffect(() => {
     if (notesMode && allPads.length === 0) dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() });
   }, [notesMode, allPads.length, win]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1614,16 +1622,16 @@ function DeskApp(props: DeskProps) {
     sayLive(on ? PAD_TEXT.fullNow(name) : PAD_TEXT.fullBack);
   };
   // V87 (Enrico): im Note Desk alle Pads verteilt im Raster, feste Reihenfolge (nicht nach „oben“)
-  const noteOrder = [...allPads].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const noteOrder = [...tilePads].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const padOrder = [...deskPads].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   // ---------------------------------------------------------------- F-210 Schritt 4 (V90): Note Desk als Baum (F1–F5)
   // Pads liegen lückenlos im Teilungsbaum wie Slots; seit V91 (Z2) liegt der Baum im aktiven Notizen-Layout je Bildschirm.
   const noteMin: T.Min = { w: Math.min(1, PAD_MIN.w / iw), h: Math.min(1, PAD_MIN.h / ih) };
   const noteKey = linesKey(setup.cls, setup.orientation);
-  const storedNotes = NT.noteTreeOf(ws, win, noteKey);
+  const storedNotes = NT.noteTreeOf(tasksMode ? NL.realmWs(ws, win, 'tasks') : ws, win, noteKey);
   // F3: ein neues Pad kommt rechts neben das zuletzt aktive Pad, das schon im Baum liegt
-  const noteNear = [...allPads].reverse().find((p) => storedNotes && T.hasLeaf(storedNotes, p.id))?.id;
+  const noteNear = [...tilePads].reverse().find((p) => storedNotes && T.hasLeaf(storedNotes, p.id))?.id;
   const noteSync = NT.syncNoteTree(storedNotes, noteOrder.map((p) => p.id), { near: noteNear, min: noteMin, aspect: deskAr });
   const [noteDraft, setNoteDraft] = useState<T.Node | null>(null);
   const noteTree = noteDraft ?? noteSync.tree;
@@ -1634,7 +1642,7 @@ function DeskApp(props: DeskProps) {
   // V112 (Enrico: „Wenn ich im Note Desk auf ein Pad klicke … wechseln dann die Fenster ihre Position“): Die View
   // beginnt bei dem Pad, das beim Umschalten oben war – ein Klick aktiviert danach nur noch und rotiert nichts
   const [viewStart, setViewStart] = useState<string | undefined>(undefined);
-  const setNotesView = (v: ViewKind) => (setViewStart(allPads.at(-1)?.id), setNotesView0(v));
+  const setNotesView = (v: ViewKind) => (setViewStart(tilePads.at(-1)?.id), setNotesView0(v));
   // V111 (Enrico: „im 2 × 2 Modus sind auch keine Anfasser da“): View-Stellungen sind ein eigener kleiner Baum mit
   // Kanten und Anfassern; Ziehen ändert nur diese Ansicht (bis zum Wechsel), die Anordnung im Dashboard bleibt
   const [viewOver, setViewOver] = useState<{ key: string; tree: T.Node } | null>(null);
@@ -1643,10 +1651,10 @@ function DeskApp(props: DeskProps) {
     // V172 (V75 D12 „das oberste Pad füllt den Desk“; Telefon 390 px zeigte zwei Pads à 195 px): auf dem Telefon immer
     // Solo mit dem obersten Pad – gewechselt wird über das Rad „Pad“ an der Stelle von View
     const nv: ViewKind = phone ? 1 : notesView;
-    if (!notesMode || nv === 'area' || !noteSync.tree) return null;
-    const order = T.readingOrder(noteSync.tree).filter((id) => allPads.some((x) => x.id === id));
+    if (!tileMode || nv === 'area' || !noteSync.tree) return null;
+    const order = T.readingOrder(noteSync.tree).filter((id) => tilePads.some((x) => x.id === id));
     if (!order.length) return null;
-    const top = !phone && viewStart && order.includes(viewStart) ? viewStart : allPads.at(-1)?.id;
+    const top = !phone && viewStart && order.includes(viewStart) ? viewStart : tilePads.at(-1)?.id;
     const start = Math.max(0, top ? order.indexOf(top) : 0);
     const ids = [...order.slice(start), ...order.slice(0, start)].slice(0, nv);
     const key = `${nv}:${ids.join(',')}`;
@@ -1668,11 +1676,11 @@ function DeskApp(props: DeskProps) {
     const p = allPads.find((x) => x.id === id);
     return (p && viewById(ws, p.active)?.name) || TERMS.pad.split(' =')[0];
   };
-  const noteAdd = notesMode && noteSync.added && iw > 0 ? T.leaves(noteSync.tree).join() : '';
+  const noteAdd = tileMode && noteSync.added && iw > 0 ? `${tileRealm}:${T.leaves(noteSync.tree).join()}` : '';
   useEffect(() => {
-    if (noteAdd) dispatch({ type: 'noteTree', desk: win, tree: noteSync.tree, key: noteKey });
+    if (noteAdd) dispatch({ type: 'noteTree', desk: win, tree: noteSync.tree, key: noteKey, realm: tileRealm });
   }, [noteAdd]); // eslint-disable-line react-hooks/exhaustive-deps
-  const saveNotes = (t: T.Node | null) => dispatch({ type: 'noteTree', desk: win, tree: t, key: noteKey });
+  const saveNotes = (t: T.Node | null) => dispatch({ type: 'noteTree', desk: win, tree: t, key: noteKey, realm: tileRealm });
   const focusPadHead = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .pad__tab.is-on`)?.focus(), 60);
   /** Ränder mit einer Grenze zum Nachbarn (am Desk-Rand gibt es nichts zu ziehen). */
   const noteGrips = (id: string): PadEdge[] => {
@@ -1800,7 +1808,7 @@ function DeskApp(props: DeskProps) {
   // F3/F1: Lageplan im Note Desk – Kacheln = Pads; neues Pad: Mitte = als Reiter; Pad versetzen: Mitte = tauschen
   const notesPlan = (title: string, kind: 'notes' | 'notesMove', self: string | null, onTake: (pick: PlanPick) => void) => (done: () => void, back: () => void) => {
     const tiles = NT.noteTilesOf(noteTree, noteName);
-    const first = self ? (tiles.find((x) => x.id !== self)?.id ?? null) : (allPads.at(-1)?.id ?? tiles[0]?.id ?? null);
+    const first = self ? (tiles.find((x) => x.id !== self)?.id ?? null) : (tilePads.at(-1)?.id ?? tiles[0]?.id ?? null);
     const share = (side: PlanSide) => T.sideShare(noteTree, side);
     const blocked = (pick: PlanPick): string | null => {
       if (self && pick.tile === self) return PLAN_TEXT.notesSelf;
@@ -1841,7 +1849,7 @@ function DeskApp(props: DeskProps) {
     if (pick.zone === 'full') return;
     const id = newId();
     dispatch({ type: 'padNew', desk: win, id, sheet: newId(), place: padHome() });
-    dispatch({ type: 'noteTree', desk: win, tree: NT.addInTree(noteTree, id, pick.tile, pick.zone), key: noteKey });
+    dispatch({ type: 'noteTree', desk: win, tree: NT.addInTree(noteTree, id, pick.tile, pick.zone), key: noteKey, realm: tileRealm });
     sayLive(`${PAD_TEXT.created} ${where}`);
     notifyAtPad(id, `${PAD_TEXT.created} ${where}`, '.nblock__new');
   };
@@ -1898,8 +1906,8 @@ function DeskApp(props: DeskProps) {
     if (drop.kind === 'free') {
       dispatch({ type: 'padTearOut', desk: win, id, sheet, place: drop.place });
     } else {
-      dispatch({ type: 'padTearOut', desk: win, id, sheet, place: padHome(), notes: true });
-      dispatch({ type: 'noteTree', desk: win, tree: NT.addInTree(noteTree, id, drop.target === T.AREA ? null : drop.target, drop.zone), key: noteKey });
+      dispatch({ type: 'padTearOut', desk: win, id, sheet, place: padHome(), notes: notesMode });
+      dispatch({ type: 'noteTree', desk: win, tree: NT.addInTree(noteTree, id, drop.target === T.AREA ? null : drop.target, drop.zone), key: noteKey, realm: tileRealm });
     }
     tearMsgAt(id, PAD_TEXT.tornOut(name));
   };
@@ -1910,7 +1918,7 @@ function DeskApp(props: DeskProps) {
     const under = document.elementsFromPoint(cx, cy).find((el) => el.closest('[data-pad-id]'))?.closest<HTMLElement>('[data-pad-id]');
     const overId = under?.dataset.padId;
     const rel = (r: DOMRect): CSSProperties => ({ left: r.left - box.left, top: r.top - box.top, width: r.width, height: r.height });
-    if (notesMode && !fullOn && noteTree) {
+    if (tileMode && !fullOn && noteTree) {
       const hit = noteHit(cx, cy, T.rects(noteTree));
       if (!hit) return { drop: null, rect: null, label: '' };
       if (hit.zone === 'center') {
@@ -1964,18 +1972,18 @@ function DeskApp(props: DeskProps) {
   /** Tastatur (Umschalt+Enter auf dem Reiter): eigenes Pad – Desk: versetzt neben das alte; Notizen: rechts daneben. */
   const tearKey = (from: PadT, sheet: string) => {
     if (from.sheets.length < 2) return notify(PAD_TEXT.tearOnly, undefined, false, undefined, document.querySelector(`[data-pad-id="${from.id}"] .pad__tab.is-on`));
-    if (notesMode && !fullOn && noteTree) return tearDo(from, sheet, { kind: 'side', target: from.id, zone: 'right' });
+    if (tileMode && !fullOn && noteTree) return tearDo(from, sheet, { kind: 'side', target: from.id, zone: 'right' });
     const old = placeOf(ws, win, from.id) ?? padHome(from);
     const dx = Math.min(0.04, 1 - old.x - old.w);
     tearDo(from, sheet, { kind: 'free', place: { ...old, x: Math.max(0, old.x + (dx > 0.01 ? dx : -0.04)), y: Math.min(1 - old.h, old.y + 0.04) } });
   };
   const padLayer =
     !notesOff && (notesMode ? allPads.length > 0 : !padsHidden && deskPads.length > 0) ? (
-      <div className={`padlayer${notesMode ? ' is-notes' : ''}`}>
-        {(fullOn ? (notesMode ? allPads : deskPads).filter((x) => x.id === fullOn) : notesMode ? (noteViewRects ? noteOrder.filter((x) => noteViewRects.has(x.id)) : noteOrder) : padOrder).map((p, i) => {
-          const z = notesMode ? i : deskPads.indexOf(p);
-          const place = fullOn ? FULL : notesMode ? (noteViewRects?.get(p.id) ?? noteRects.get(p.id) ?? FULL) : (placeOf(ws, win, p.id) ?? padHome(p));
-          const tiled = notesMode && !fullOn;
+      <div className={`padlayer${tileMode ? ' is-notes' : ''}${tasksMode ? ' is-tasks' : ''}`}>
+        {(fullOn ? (notesMode ? allPads : deskPads).filter((x) => x.id === fullOn) : tileMode ? (noteViewRects ? noteOrder.filter((x) => noteViewRects.has(x.id)) : noteOrder) : padOrder).map((p, i) => {
+          const z = tileMode ? i : deskPads.indexOf(p);
+          const place = fullOn ? FULL : tileMode ? (noteViewRects?.get(p.id) ?? noteRects.get(p.id) ?? FULL) : (placeOf(ws, win, p.id) ?? padHome(p));
+          const tiled = tileMode && !fullOn;
           return (
             <PadView
               stage={!tiled && !fullOn ? stageRect() : undefined}
@@ -1986,13 +1994,13 @@ function DeskApp(props: DeskProps) {
               desk={win}
               place={place}
               box={{ w: iw, h: ih, gap: GAP }}
-              top={fullOn ? true : notesMode ? p.id === allPads.at(-1)?.id : z === deskPads.length - 1}
+              top={fullOn ? true : tileMode ? p.id === tilePads.at(-1)?.id : z === deskPads.length - 1}
               full={{ on: fullOn === p.id, toggle: () => toggleFull(p.id, padName(p)) }}
               plan={
                 fullOn
                   ? undefined
-                  : notesMode
-                    ? allPads.length > 1
+                  : tileMode
+                    ? tilePads.length > 1
                       ? notesPlan(PLAN_TEXT.movePad(noteName(p.id)), 'notesMove', p.id, (pick) => moveNoteTo(p.id, pick))
                       : undefined
                     : padPlan(PLAN_TEXT.movePad(viewById(ws, p.active)?.name ?? 'Pad'), (pick) => movePadTo(p.id, pick))
@@ -2031,10 +2039,10 @@ function DeskApp(props: DeskProps) {
         {/* V112 (Enrico: Anfasser „laufen über Elemente der Pads“ · „wird vom Pad darunter überlagert“): die sichtbaren
             Knöpfe ↕︎ ↔︎ ⤡︎ liegen einmal über allen Pads mittig in der Lücke – unabhängig davon, welches Pad zuletzt
             gezeichnet wird; die Greifstreifen an den Kanten bleiben im Pad */}
-        {notesMode &&
+        {tileMode &&
           !fullOn &&
           (noteViewRects ? [...noteViewRects.entries()] : [...noteRects.entries()]).flatMap(([id, r]) => {
-            if (!allPads.some((x) => x.id === id)) return [];
+            if (!tilePads.some((x) => x.id === id)) return [];
             const gr = noteGrips(id);
             const R = r.x + r.w;
             const B = r.y + r.h;
@@ -2150,12 +2158,20 @@ function DeskApp(props: DeskProps) {
     window.clearTimeout(peekTimer.current);
     if (peek) endPeek();
   };
-  const dockBody = (front: PadT) => (
+  // V191 (F-250, Enrico 29.11. 11:56): zwei Docks rechts untereinander – oben die eigenen gedockten Pads, darunter die
+  // Pads des anderen Bereichs (im Task Desk die aus Source/Project Desk, dort die aus dem Task Desk)
+  const dockOwn = docked.filter((p) => p.docked);
+  const dockOther = docked.filter((p) => !p.docked);
+  const dockParts: { id: 'own' | 'other'; list: PadT[]; label: string }[] = [
+    { id: 'own' as const, list: dockOwn, label: DOCK_TEXT.partOwn },
+    { id: 'other' as const, list: dockOther, label: tasksMode ? DOCK_TEXT.partFromDesk : DOCK_TEXT.partFromTasks },
+  ].filter((x) => x.list.length > 0);
+  const dockBody = (front: PadT, list: PadT[] = docked, part = 'own', grip = true, share = 1) => (
     <>
-      <div className="dock__grip" aria-hidden="true" title={DOCK_TEXT.width} onPointerDown={dockGrip} />
-      {docked.length > 1 && (
+      {grip && <div className="dock__grip" aria-hidden="true" title={DOCK_TEXT.width} onPointerDown={dockGrip} />}
+      {list.length > 1 && (
         <div className="dock__pads" role="tablist" aria-label={DOCK_TEXT.pads}>
-          {docked.map((p, i) => {
+          {list.map((p, i) => {
             const on = p === front;
             return (
               <button
@@ -2168,12 +2184,12 @@ function DeskApp(props: DeskProps) {
                 title={DOCK_TEXT.tabTitle(padName(p))}
                 onClick={() => dispatch({ type: 'padRaise', id: p.id })}
                 onKeyDown={(e) => {
-                  const n = docked.length;
+                  const n = list.length;
                   const j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
                   if (j < 0 || e.altKey) return;
                   e.preventDefault();
-                  dispatch({ type: 'padRaise', id: docked[j].id });
-                  window.setTimeout(() => document.querySelector<HTMLElement>('.dock__padtab.is-on')?.focus(), 0);
+                  dispatch({ type: 'padRaise', id: list[j].id });
+                  window.setTimeout(() => document.querySelector<HTMLElement>(`.dock [data-part="${part}"] .dock__padtab.is-on, .dock__peek .dock__padtab.is-on`)?.focus(), 0);
                 }}
               >
                 <Icon name="pad" size={12} />
@@ -2190,7 +2206,7 @@ function DeskApp(props: DeskProps) {
         pad={front}
         desk={win}
         place={FULL}
-        box={{ w: dockWidth, h: area.height, gap: 0 }}
+        box={{ w: dockWidth, h: area.height * share, gap: 0 }}
         top
         z={1}
         picked={padPick}
@@ -2222,7 +2238,9 @@ function DeskApp(props: DeskProps) {
             <button type="button" className="dock__open" onClick={() => { endPeek(true); setFold(false); }} aria-label={DOCK_TEXT.unfold} title={DOCK_TEXT.unfoldTitle}>
               <Icon name="dockOpen" size={14} />
             </button>
-            {docked.map((p) => (
+            {dockParts.flatMap((part, k) => [
+              ...(k > 0 ? [<span key={`sep-${part.id}`} className="dock__sep" role="separator" aria-label={part.label} title={part.label} />] : []),
+              ...part.list.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -2238,7 +2256,8 @@ function DeskApp(props: DeskProps) {
               >
                 {padName(p).trim().charAt(0).toUpperCase() || '·'}
               </button>
-            ))}
+              )),
+            ])}
           </div>
             {peekOn && (
               <div
@@ -2255,8 +2274,15 @@ function DeskApp(props: DeskProps) {
               </div>
             )}
           </>
+        ) : dockParts.length > 1 ? (
+          dockParts.map((part, k) => (
+            <section key={part.id} className="dock__part" data-part={part.id} aria-label={part.label}>
+              <h3 className="dock__parthead">{part.label}</h3>
+              {dockBody(part.list.at(-1)!, part.list, part.id, k === 0, 0.5)}
+            </section>
+          ))
         ) : (
-          dockBody(dockFrontPad)
+          dockBody(dockFrontPad, docked, dockParts[0]?.id ?? 'own')
         )}
       </aside>
     ) : null;
@@ -2932,10 +2958,11 @@ function DeskApp(props: DeskProps) {
       return;
     }
     const ids = [newId(), newId()];
-    const r = padOpenResult(ws, { desk: win, ref, ids });
+    const own = tasksMode && !!ref.view;
+    const r = padOpenResult(ws, { desk: win, ref, ids, own });
     if (r.result === 'missing') return notify(NOTE_TEXT.missing);
     setPadsHidden(false);
-    dispatch({ type: 'padOpen', desk: win, ref, ids });
+    dispatch({ type: 'padOpen', desk: win, ref, ids, own });
     if (h.kind === 'note') {
       pickInPad(r.sheet, h.note.id);
       focusPadNote(r.pad);
@@ -3027,10 +3054,11 @@ function DeskApp(props: DeskProps) {
   const newNoteHere = (kind: 'note' | NoteViewKind, tpl?: string, focus = true) => {
     const ids = [newId(), newId(), newId()];
     const by = ws.profile?.name || undefined;
-    const r = padOpenResult(ws, { desk: win, create: kind, ids, by, tpl });
+    const own = tasksMode && kind !== 'note';
+    const r = padOpenResult(ws, { desk: win, create: kind, ids, by, tpl, own });
     if (r.result === 'missing') return;
     setPadsHidden(false);
-    dispatch({ type: 'padCreate', desk: win, kind, ids, by, ...(tpl ? { tpl } : {}) });
+    dispatch({ type: 'padCreate', desk: win, kind, ids, by, own, ...(tpl ? { tpl } : {}) });
     // V88 (BL2): Fokus auf den neuen Reiter
     if (!focus) return;
     if (kind === 'kanban' && r.sheet) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-sheet="${r.sheet}"]`)?.focus(), 0);
@@ -3304,7 +3332,7 @@ function DeskApp(props: DeskProps) {
     const evenly = () => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (notesMode) return evenNotes();
+      if (tileMode) return evenNotes();
       if (mode.kind !== 'area') setMode({ kind: 'area' });
       dispatch({ type: 'distribute', setup });
       const text = `Alle ${view.slots.length} Slots gleich verteilt.`;
@@ -3824,12 +3852,12 @@ function DeskApp(props: DeskProps) {
   };
 
   /** F-127: View weiterschalten – Dashboard → 2 × 2 → 2 → Solo → Dashboard (Knopf und Hilfe). */
-  const viewNow: ViewKind = notesMode ? notesView : mode.kind === 'max' ? 1 : mode.kind === 'split' ? mode.count : 'area';
+  const viewNow: ViewKind = tileMode ? notesView : mode.kind === 'max' ? 1 : mode.kind === 'split' ? mode.count : 'area';
   const cycleView = () => setView(VIEW_NEXT[viewNow]);
   /** V83 (F-216): View direkt wählen (Umschalt-Rad) */
   const setView = (next: ViewKind) => {
     if (next === viewNow) return;
-    if (notesMode) return setNotesView(next);
+    if (tileMode) return setNotesView(next);
     if (next === 'area') return setMode({ kind: 'area' });
     if (next === 1) {
       const id = (active && ws.panels.some((x) => x.id === active) ? active : null) ?? shownView.slots[0]?.front.id;
@@ -4470,8 +4498,8 @@ function DeskApp(props: DeskProps) {
             className="tb-view tb-distribute"
             // V171 (Enrico 19:58): auf dem Smartphone nicht nötig (ein Pad füllt den Desk)
             hidden={phone}
-            onClick={() => (notesMode ? evenNotes() : dispatch({ type: 'distribute', setup }))}
-            title={notesMode ? NOTES_TREE_TEXT.distribute : 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt'}
+            onClick={() => (tileMode ? evenNotes() : dispatch({ type: 'distribute', setup }))}
+            title={tileMode ? NOTES_TREE_TEXT.distribute : 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt'}
             aria-label="Gleich verteilen"
             aria-keyshortcuts="Alt+G"
           >
@@ -4760,16 +4788,16 @@ function DeskApp(props: DeskProps) {
                 onClick={() => {
                   close();
                   openLayouts();
-                  if (notesMode)
+                  if (tileMode)
                     window.setTimeout(() => {
-                      const g = document.querySelector<HTMLElement>('.lc__group.nl');
+                      const g = document.querySelector<HTMLElement>(tasksMode ? '.lc__group.nl--tasks' : '.lc__group.nl:not(.nl--tasks)');
                       g?.scrollIntoView({ block: 'start' });
                       g?.querySelector<HTMLElement>('.lc__card.is-sel')?.focus({ preventScroll: true });
                     }, 120);
                 }}
               >
-                {notesMode ? NOTES_LAYOUT_TEXT.menu : DESK_LAYOUT_TEXT.menu}
-                <span className="menu__hint"> {notesMode ? activeNotesLayout(ws, win ?? '').name : activeLayout(ws, win ?? '').name}</span>
+                {notesMode ? NOTES_LAYOUT_TEXT.menu : tasksMode ? TASK_LAYOUT_TEXT.menu : DESK_LAYOUT_TEXT.menu}
+                <span className="menu__hint"> {notesMode ? activeNotesLayout(ws, win ?? '').name : tasksMode ? activeNotesLayout(NL.realmWs(ws, win ?? '', 'tasks'), win ?? '').name : activeLayout(ws, win ?? '').name}</span>
               </Item>
               <Item icon="dashboard"
                 onClick={() => {
@@ -5495,6 +5523,7 @@ function DeskApp(props: DeskProps) {
           startRules={overviewRules}
           layoutOps={layoutOps}
           onNotesApplied={notesOff ? undefined : () => { if (!notesModeRef.current) setDeskMode('notes'); }}
+          onTasksApplied={phone ? undefined : () => { if (!tasksModeRef.current) setDeskMode('tasks'); }}
           startLayouts={overviewLayouts}
           startNotes={overviewNotes}
           startTasks={overviewTasks}
@@ -5577,10 +5606,12 @@ function DeskApp(props: DeskProps) {
           </button>
         </div>
       )}
+      {/* V191 (F-250, L2): „Alle Aufgaben“ schmal oben, darunter die Kacheln – die Übersicht steht im Cockpit „Aufgaben“ */}
+      {tasksMode && tilePads.length > 0 && <TaskDesk ws={ws} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} />}
       <div className="deskrow">
         <main className={`area${notesMode ? ' is-notes' : ''}${projectsMode ? ' is-projects' : ''}${tasksMode ? ' is-tasks' : ''}`} ref={areaRef}>
           {content}
-          {tasksMode && (
+          {tasksMode && tilePads.length === 0 && (
             <div className="tasklayer">
               <TaskDesk ws={ws} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} />
             </div>
@@ -5616,7 +5647,7 @@ function DeskApp(props: DeskProps) {
               <span className="planprev__label">{planPrev.label}</span>
             </div>
           )}
-          {notesMode && noteDrag?.target && noteDrag.zone && (
+          {tileMode && noteDrag?.target && noteDrag.zone && (
             <div className="notedrop" aria-hidden="true" style={noteDrag.target === T.AREA ? { inset: 0 } : px(noteRects.get(noteDrag.target) ?? FULL)}>
               <div className={`drop drop--${noteDrag.zone} ${noteDrag.target === T.AREA ? 'drop--dock' : zoneClass(noteDrag.zone)}`}>
                 <span>{dropLabel(noteDrag.target, noteDrag.zone)}</span>
@@ -5637,7 +5668,7 @@ function DeskApp(props: DeskProps) {
               {tearDrag.label && !(tearDrag.rect && tearDrag.drop) ? ` → ${tearDrag.label}` : ''}
             </div>
           )}
-          {notesMode && noteDrag && (
+          {tileMode && noteDrag && (
             <div className="ghost" aria-hidden="true" style={{ left: noteDrag.x + 12, top: noteDrag.y + 12 }}>
               {noteName(noteDrag.id)}
               {noteDrag.target && noteDrag.zone ? ` → ${ghostLabel(noteDrag.target, noteDrag.zone, noteName(noteDrag.target))}` : ''}

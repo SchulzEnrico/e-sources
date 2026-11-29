@@ -11581,3 +11581,18 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .pad.pad--notes input:not([type='checkbox']):not([type='radio']):not([type='range']), .pad.pad--notes textarea { background-color: var(--notes-field); }
 .dock__mono.is-notes { background: color-mix(in srgb, var(--neu-top) 70%, var(--text) 30%); color: var(--strong); }
 @media (forced-colors: active) { .pad.pad--notes > .pad__head { border-left: 4px solid CanvasText; } }
+
+/* V191 (F-250, Enrico 11:56): zwei Docks rechts untereinander – eigene Pads oben, die des anderen Bereichs darunter */
+.dock__part { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dock__part + .dock__part { margin-top: 6px; padding-top: 4px; border-top: 1px solid rgba(var(--tint), 0.22); }
+.dock__parthead { margin: 0 0 3px 6px; font-size: 11px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.dock__sep { width: 24px; height: 0; border-top: 1px solid rgba(var(--tint), 0.35); margin: 2px 0; }
+
+/* V191 (F-250, L2): Leiste „Alle Aufgaben“ schmal über den Kacheln des Task Desks */
+.tdk--strip { max-width: none; margin: 0; flex: none; flex-direction: row; align-items: center; gap: 10px; padding: 4px 10px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
+.tdk__striptitle { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--strong); white-space: nowrap; flex: none; }
+.tdk__striplist { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.tdk__striplist .tdk__duebtn { max-width: 16em; flex: none; }
+.tdk__stripnone { flex: 1; min-width: 0; font-size: 12px; }
+.tdk__stripnew { flex: none; flex-wrap: nowrap; }
+@media (max-width: 1100px) { .tdk__stripnew .tdk__newlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }

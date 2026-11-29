@@ -239,7 +239,7 @@ function parseNotesLayouts(v: unknown, sheetIds: ReadonlySet<string>, winIds: Se
     list.push(out);
   }
   if (!list.some((l) => l.id === v.active)) return undefined;
-  return { active: v.active, list };
+  return { active: v.active, list, ...(v.kind === 'tasks' ? { kind: 'tasks' as const } : {}) };
 }
 
 function parseDeskNotes(v: unknown, winIds: Set<string>, sheetIds: ReadonlySet<string>): Record<string, DeskNotes> | undefined {
@@ -251,6 +251,9 @@ function parseDeskNotes(v: unknown, winIds: Set<string>, sheetIds: ReadonlySet<s
     if (d.noteMode === true) dn.noteMode = true;
     const board = parseNotesLayouts(d.board, sheetIds, winIds);
     if (board) dn.board = board;
+    // V191 (F-250): Aufgaben-Layouts
+    const tasks = parseNotesLayouts(d.tasks, sheetIds, winIds);
+    if (tasks) dn.tasks = { ...tasks, kind: 'tasks' };
     const st = d.stage;
     if (isObj(st) && typeof st.area === 'string' && st.area) {
       dn.stage = {

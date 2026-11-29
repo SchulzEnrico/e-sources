@@ -28,6 +28,10 @@ export interface TaskDeskProps {
   /** im Cockpit: ohne eigenen Kopf (der Cockpit-Kopf trägt Name und Filter) */
   inCockpit?: boolean;
   query?: string;
+  /** V191 (F-250, L2): schmale Leiste „Alle Aufgaben“ über den Kacheln (Pads offen); die Übersicht der Sheets steht
+   *  dann im Cockpit „Aufgaben“ (`onOverview`, Alt/⌥+B). */
+  strip?: boolean;
+  onOverview?: () => void;
 }
 
 const ICON: Record<string, 'todo' | 'kanban' | 'matrix'> = { todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
@@ -60,6 +64,45 @@ export function TaskDesk(p: TaskDeskProps) {
     e.preventDefault();
     btns[Math.max(0, Math.min(btns.length - 1, to))].focus();
   };
+
+  if (p.strip) {
+    return (
+      <section className="tdk tdk--strip" aria-label={TX.all}>
+        <h2 className="tdk__striptitle" title={TX.headHint}>
+          <Icon name="todo" size={14} /> {TX.all}
+          {due.overdue.length > 0 && <span className="tdk__pill tdk__pill--late">{TX.overdue(due.overdue.length)}</span>}
+          {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
+        </h2>
+        {dueList.length === 0 ? (
+          <p className="tdk__none tdk__stripnone">{TX.noneDue}</p>
+        ) : (
+          <ul className="tdk__duelist tdk__striplist" aria-label={TX.all}>
+            {dueList.map((t) => (
+              <li key={t.note.id}>
+                <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={TX.dueLine(t.title, t.sheet.name, t.late, t.due)} title={TX.dueLine(t.title, t.sheet.name, t.late, t.due)}>
+                  <span className="tdk__duetitle">{t.title}</span>
+                  <span className="tdk__duewhere">{t.sheet.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="tdk__new tdk__stripnew" role="group" aria-label={TX.newGroup}>
+          {(['todo', 'kanban', 'eisenhower'] as NoteViewKind[]).map((k) => (
+            <button key={k} type="button" className="tdk__newbtn" onClick={() => p.onNew(k)} title={TX.newOne(TX.kind[k])} aria-label={TX.newOne(TX.kind[k])}>
+              <Icon name={ICON[k]} size={14} />
+              <span className="tdk__newlabel">{TX.kind[k]}</span>
+            </button>
+          ))}
+          {p.onOverview && (
+            <button type="button" className="tdk__newbtn" onClick={p.onOverview} title={TX.overviewHint}>
+              <Icon name="dashboard" size={14} /> {TX.overview} ({all.length})
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className={`tdk${p.inCockpit ? ' tdk--cockpit' : ''}${all.length === 0 ? ' is-empty' : ''}`} aria-label={TX.head}>

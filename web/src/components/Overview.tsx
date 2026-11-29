@@ -141,6 +141,8 @@ export interface OverviewProps {
   layoutOps?: LayoutOps;
   /** V91 (F-210 Schritt 5): nach Wechsel eines Notizen-Layouts in den Note Desk schalten. */
   onNotesApplied?: () => void;
+  /** V191 (F-250): Aufgaben-Layouts angewendet – in den Task Desk. */
+  onTasksApplied?: () => void;
   startLayouts?: boolean;
   /** F-206 Schritt 5 (V85, N8): Ansicht „Notizen“ – Pad zeigen, Pad auf einen Desk (N10), gleich so öffnen, Deckkraft. */
   onShowPad?: (id: string, sheet?: string) => void;
@@ -1121,6 +1123,7 @@ export function Overview(p: OverviewProps) {
             dispatch={p.dispatch}
             say={setSaid}
             onNotesApplied={canNotes ? p.onNotesApplied : undefined}
+            onTasksApplied={canNotes ? p.onTasksApplied : undefined}
             onNewBoard={
               canNotes
                 ? (tpl) => {

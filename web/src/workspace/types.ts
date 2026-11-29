@@ -1432,6 +1432,8 @@ export interface DeskNotes {
   noteMode?: boolean;
   /** F-210 Schritt 5 (V91, Z1–Z4): Notizen-Layouts – Pads mit Sheets und Baum je Bildschirm (wie deskLayouts). */
   board?: NotesLayouts;
+  /** V191 (F-250, Doc V190 L1–L6, Dateiformat 16): Aufgaben-Layouts des Task Desks – gleicher Aufbau wie `board`. */
+  tasks?: NotesLayouts;
   /** F-207 Main Stage: Slot (Area-Id) und Verhalten. */
   stage?: { area: string; fixed?: boolean; allDesks?: boolean; minW?: number; minH?: number };
 }

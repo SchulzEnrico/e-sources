@@ -10,6 +10,7 @@ export const TERMS = {
   todo: 'To-do-Liste = Notizen als abhakbare Liste in eigener Reihenfolge',
   kanban: 'Kanban-Board = Notizen als Karten in Spalten (z. B. Offen, In Arbeit, Erledigt); eine Karte wandert von links nach rechts',
   sitePlan: 'Lageplan = kleines Abbild des Desks wie das Radar im Cockpit; darin wählst du per Zeiger oder Pfeiltasten, wo ein neuer Slot oder ein Pad entsteht – Rand einer Kachel = daneben, Mitte = ganz, Streifen rundherum = Desk-Rand',
+  tasksLayout: 'Aufgaben-Layout = gespeicherte Anordnung des Task Desks: welche Aufgaben-Pads (To-do, Kanban, Eisenhower) mit welchen Sheets wo liegen, je Bildschirm-Einstellung – wie ein Notizen-Layout. Beim Wechsel kommen die Pads des alten Layouts in den Vorrat, nichts wird gelöscht',
   notesLayout: 'Notizen-Layout = gespeicherte Anordnung des Note Desks: welche Pads mit welchen Sheets wo liegen, je Bildschirm-Einstellung – wie ein Desk-Layout für Portale. Beim Wechsel kommen die Pads des alten Layouts in den Vorrat, nichts wird gelöscht; die Sheets bleiben in der Library',
   resources: 'Ressourcentabelle = alle Personen, Teams und Rollen mit Kapazität, Abwesenheit, Befugnissen und offenen Aufgaben – wie die Ressourcentabelle in MS Project bzw. iTaskX; rechts stehen die Ressourceninformationen der gewählten Zeile',
   capacity: 'Kapazität = Stunden je Woche, die eine Person für Aufgaben hat (Mo–Fr gleich verteilt); an Abwesenheitstagen 0',
@@ -1440,6 +1441,10 @@ export const TASKS_TEXT = {
   project: (name: string) => `Projekt ${name}`,
   star: 'mit Stern',
   kanbanMade: 'Neues Kanban-Board liegt im Pad über dem Task Desk – eine Vorlage wählst du im leeren Board über „Vorlage“.',
+  // V191 (F-250, L2): Leiste über den Kacheln
+  newOne: (kind: string) => `Neue ${kind} als Pad im Task Desk`,
+  overview: 'Übersicht',
+  overviewHint: 'Alle Aufgaben-Sheets im Cockpit „Aufgaben“ (Alt/⌥+B › Im Cockpit „Aufgaben“ …)',
 };
 
 /** F-210 (V89): Lageplan – Beschriftung der Zonen, Ansagen, Hinweise. */
@@ -1585,6 +1590,10 @@ export const PAD_TEXT = {
 
 /** F-206 Schritt 4 (V81): Dock – Leiste am rechten Rand mit einem Pad, einklappbar zur Lasche (D1–D12). */
 export const DOCK_TEXT = {
+  // V191 (F-250): zwei Docks untereinander
+  partOwn: 'Eigene Pads im Dock',
+  partFromTasks: 'Pads aus dem Task Desk',
+  partFromDesk: 'Pads aus Source und Project Desk',
   name: 'Dock',
   region: (pad: string) => `Dock: ${pad} – rechts`,
   pads: 'Pads im Dock',
@@ -2828,11 +2837,12 @@ export const NOTES_LAYOUT_TEXT = {
   head: 'Notizen-Layouts',
   defaultName: 'Notizen-Layout',
   copySuffix: '(Kopie)',
-  builtin: { focus: 'Fokus', day: 'Tagesplanung' } as Record<'focus' | 'day', string>,
+  builtin: { focus: 'Fokus', day: 'Tagesplanung', week: 'Wochenplanung' } as Record<'focus' | 'day' | 'week', string>,
   builtinHint: {
     focus: 'Ein Kanban-Board groß (zwei Drittel), daneben schmal eine To-do-Liste – je ein neues, leeres Sheet.',
     day: 'Links eine To-do-Liste, rechts oben die Eisenhower-Matrix und darunter ein Notizblock – je ein neues, leeres Sheet.',
-  } as Record<'focus' | 'day', string>,
+    week: 'Links schmal eine To-do-Liste, in der Mitte die Eisenhower-Matrix für deine persönlichen Aufgaben, rechts ein Kanban-Board – je ein neues, leeres Sheet.',
+  } as Record<'focus' | 'day' | 'week', string>,
   builtInBadge: 'mitgeliefert',
   builtInFixed: 'Mitgelieferte Notizen-Layouts lassen sich nicht umbenennen oder löschen. „Anlegen“ macht daraus ein eigenes.',
   active: 'aktiv',
@@ -2868,6 +2878,19 @@ export const NOTES_LAYOUT_TEXT = {
   screen: (s: string) => `Anordnung für: ${s}`,
   thisScreen: 'dieser Bildschirm',
   menu: 'Notizen-Layouts …',
+};
+
+/**
+ * V191 (F-250, Doc V190 L1–L6): Aufgaben-Layouts im Task Desk – dieselben Texte wie die Notizen-Layouts (NF-08
+ * „weitestgehend gleicher Aufbau“), nur mit „Aufgaben-Layout“ und den Aufgaben-Pads.
+ */
+const toTasks = (t: string) => t.replace(/Notizen-Layout/g, 'Aufgaben-Layout').replace(/Note Desk/g, 'Task Desk');
+const tasksText = <V,>(v: V): V =>
+  (typeof v === 'string' ? toTasks(v) : typeof v === 'function' ? (...a: unknown[]) => tasksText((v as (...x: unknown[]) => unknown)(...a)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tasksText(x)])) : v) as V;
+export const TASK_LAYOUT_TEXT: typeof NOTES_LAYOUT_TEXT = {
+  ...tasksText(NOTES_LAYOUT_TEXT),
+  fromEmpty: 'Leer (ohne Pads, die Übersicht der Sheets erscheint)',
+  builtInFixed: 'Mitgelieferte Aufgaben-Layouts lassen sich nicht umbenennen oder löschen. „Anlegen“ macht daraus ein eigenes.',
 };
 
 /** F-218 (V91): Schalter A1–A9 und Wenn-dann-Regeln W1–W4 im Bereich „Regeln“. */
@@ -5247,6 +5270,7 @@ export const TERM_EXAMPLE: Record<string, string> = {
   'neue version': 'oben erscheint „Neue Version“; du klickst „Neu laden“, und deine Desks stehen danach genau wie vorher da.',
   'notizblock': 'links die Notizen „Einkauf“, „Ideen“, „Telefonat Müller“ – rechts ist „Ideen“ geöffnet.',
   'notizen-layout': '„Wochenplanung“: links der Notizblock, rechts das Kanban – auf dem Monitor; auf dem Laptop beide übereinander.',
+  'aufgaben-layout': '„Wochenplanung“ im Task Desk: links schmal die To-do-Liste, in der Mitte die Eisenhower-Matrix, rechts das Kanban-Board – „Fokus“ zeigt nur Kanban groß und To-do schmal.',
   'planung': '„Druck“ steht auf automatisch und rückt mit, wenn sich „Gestaltung“ verschiebt; „Messe“ bleibt manuell auf dem 12.03.',
   'problemstellung': 'Anlass: der Knopf „Speichern“ fehlt auf dem iPhone; Relevanz: Notizen gehen verloren.',
   'profil': '„Enrico“ in Petrol – E-Sources begrüßt dich damit und zeigt, was zuletzt offen war.',

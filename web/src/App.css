@@ -4585,6 +4585,12 @@ button.is-off:hover,
 .rules .colors__row button.look__swatch { flex: 0 0 24px; width: 24px; height: 24px; min-height: 0; min-width: 0; aspect-ratio: 1; box-sizing: border-box; }
 .rules .colors__row .look__swatches { flex-wrap: wrap; }
 .rules__field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+/* V197: Timer-Regeln – je Feld eine Zeile, Auswahl so breit wie nötig (Text nie abgeschnitten) */
+.rules__field--line { display: flex; flex: 1 1 100%; }
+/* V197: „Ändern“ und „Löschen“ bleiben zusammen (brechen gemeinsam um, nie einzeln) */
+.rules__btns { display: inline-flex; gap: 6px; margin-left: auto; }
+.rules__field--line .colors__select { max-width: none; flex: 0 1 auto; min-width: 0; }
+.rules__edit > span:has(> .rules__field--line) { display: contents; }
 .rules__add { margin-top: 6px; }
 
 /* F-183: Symbole neben Namen – gleiche Farbe wie der Text (Kontrast wie Text, ≥ 3:1), nie allein */

@@ -185,14 +185,14 @@ export function Rules(p: Props) {
           )}
           <span className="grow" />
           {r.kind !== 'builtin' && (
-            <>
+            <span className="rules__btns">
               <button type="button" className="overview__tour" aria-expanded={editing} title={RULES_TEXT.editTitle(r.name)} aria-label={RULES_TEXT.editTitle(r.name)} onClick={() => (setEdit(editing ? null : r.id), setConfirm(null))}>
                 {editing ? RULES_TEXT.done : RULES_TEXT.edit}
               </button>
               <button type="button" className="overview__tour" title={RULES_TEXT.delTitle(r.name)} aria-label={RULES_TEXT.delTitle(r.name)} onClick={() => (setConfirm(r.id), setEdit(null), focusLater(`[data-rule="${CSS.escape(r.id)}"] .rules__no`))}>
                 {RULES_TEXT.del}
               </button>
-            </>
+            </span>
           )}
         </div>
         <p id={tid} className="rules__text">
@@ -236,7 +236,7 @@ export function Rules(p: Props) {
     const [lo, hi] = RULE_RANGE[r.kind];
     return (
       <>
-        <label className="rules__field" htmlFor={`${prefix}-n`}>
+        <label className="rules__field rules__field--line" htmlFor={`${prefix}-n`}>
           {RULES_TEXT.timerN[r.kind]}{' '}
           <input
             id={`${prefix}-n`}
@@ -255,7 +255,7 @@ export function Rules(p: Props) {
               : { value: r.n, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange({ n: e.target.value === '' ? NaN : Number(e.target.value) }) })}
           />
         </label>
-        <label className="rules__field">
+        <label className="rules__field rules__field--line">
           {RULES_TEXT.timerForLabel}{' '}
           <select className="colors__select" value={r.for ?? 'all'} onChange={(e) => onChange({ for: e.target.value === 'all' ? undefined : (e.target.value as 'focus' | 'team') })}>
             {(['all', 'focus', 'team'] as const).map((f) => (
@@ -352,7 +352,7 @@ export function Rules(p: Props) {
             )
           ) : (
             <div className="rules__edit" onKeyDown={(e) => escape(e, () => (setNewTimer(null), focusLater('.rules__add--timer')))}>
-              <label className="rules__field">
+              <label className="rules__field rules__field--line">
                 {RULES_TEXT.timerKind}{' '}
                 <select id="rules-new-tkind" className="colors__select" value={newTimer.kind} onChange={(e) => setNewTimer({ ...newTimer, kind: e.target.value as TimerRule['kind'], n: e.target.value === 'streak' ? '60' : '3' })}>
                   {(['streak', 'every'] as const).map((k) => (

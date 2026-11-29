@@ -120,6 +120,8 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
   // V196: Liste aller Timer
   const [list, setList] = useState(false);
   const listBtn = useRef<HTMLButtonElement>(null);
+  // V197: wer vor dem Öffnen der Liste den Fokus hatte (z. B. Alt/⌥+R im Cockpit) – bekommt ihn beim Schließen zurück
+  const listFrom = useRef<HTMLElement | null>(null);
   const listPop = useRef<HTMLDivElement>(null);
   const listId = useId();
   const [free, setFree] = useState({ name: '', min: '10' });
@@ -235,6 +237,12 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
     say({ text: TX.started(c.name, Math.round(c.length / FT.MIN)) });
     setNow(Date.now());
   };
+  // V197: freier Countdown – nach dem Start ist das Namensfeld wieder leer
+  const addFree = () => {
+    if (!TM.canAdd(state.t, state.more)) return say({ text: TX.full });
+    addCount(free.name.trim() || TX.free, Number(free.min) || 10);
+    setFree({ ...free, name: '' });
+  };
   const startTeam = () => {
     if (!team) return;
     if (!TM.canAdd(state.t, state.more)) return say({ text: TX.full });
@@ -297,8 +305,21 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
     if (open) window.setTimeout(() => pop.current?.querySelector<HTMLElement>('button, input')?.focus(), 0);
   }, [open]);
   useEffect(() => {
+    if (list) {
+      const a = document.activeElement as HTMLElement | null;
+      listFrom.current = a && a !== document.body && !a.closest('.tb-tl') ? a : null;
+    }
     if (list) window.setTimeout(() => listPop.current?.querySelector<HTMLElement>('.tb-tl__rows button, .tb-tl__add button')?.focus(), 0);
   }, [list]);
+  // V197: Fokus bleibt in der Liste, wenn ihr Inhalt wechselt (z. B. 5. Timer → Formular verschwindet)
+  useEffect(() => {
+    if (!list) return;
+    const box = listPop.current;
+    if (!box || box.contains(document.activeElement)) return;
+    const a = document.activeElement;
+    if (a && a !== document.body) return;
+    box.querySelector<HTMLElement>('.tb-tl__rows button, .tb-tl__add button, .tb-ft__x')?.focus();
+  }, [list, s.more.length, !!s.t, team === null]);
   const close = () => {
     setOpen(false);
     btn.current?.focus();
@@ -306,7 +327,9 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
   const closeList = () => {
     setList(false);
     setTeam(null);
-    (listBtn.current ?? btn.current)?.focus();
+    const back = listFrom.current;
+    listFrom.current = null;
+    (back && back.isConnected ? back : (listBtn.current ?? btn.current))?.focus();
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -359,7 +382,12 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
   const people = Ps.personList(ws);
   const me = Ps.meId(ws);
   const cards = (ws.notes ?? []).filter((n) => n.state !== 'done' && n.state !== 'archived').slice(-200).reverse();
-  const toggleHold = (m: TM.ExtraTimer) => swap(m.id, m.heldAt !== undefined ? FT.resume(m, Date.now()) : FT.hold(m, Date.now()));
+  // V197: Uhr sofort neu stellen – sonst springt die Restzeit nach „Weiter“ kurz um 1 s
+  const toggleHold = (m: TM.ExtraTimer) => {
+    const at = Date.now();
+    swap(m.id, m.heldAt !== undefined ? FT.resume(m, at) : FT.hold(m, at));
+    setNow(at);
+  };
   const endExtra = (m: TM.ExtraTimer) => {
     if (m.kind === 'team') {
       const step = TM.teamStop(m, Date.now());
@@ -450,7 +478,14 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
                 {cardTitle ? T.on(cardTitle) : T.freeOn}
               </p>
               <p className="tb-ft__row">
-                <button type="button" onClick={() => setStore({ ...state, t: t.heldAt !== undefined ? FT.resume(t, Date.now()) : FT.hold(t, Date.now()) })}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const at = Date.now();
+                    setStore({ ...state, t: t.heldAt !== undefined ? FT.resume(t, at) : FT.hold(t, at) });
+                    setNow(at);
+                  }}
+                >
                   <Icon name={t.heldAt !== undefined ? 'play' : 'pause'} size={12} /> {t.heldAt !== undefined ? T.resume : T.hold}
                 </button>
                 {t.phase === 'focus' ? (
@@ -521,7 +556,7 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
             ) : (
               <ul className="tb-tl__rows">
                 {t && (
-                  <li className={`tb-tl__row is-focus${t.heldAt !== undefined ? ' is-held' : ''}`}>
+                  <li className={`tb-tl__row is-focus${t.heldAt !== undefined ? ' is-held' : ''}`} aria-label={label}>
                     <span className="tb-tl__what">
                       <Icon name="focus" size={13} /> <strong>{TX.kinds.focus}</strong> · {phaseWord}
                       {cardTitle && <> · {T.on(cardTitle)}</>}
@@ -542,7 +577,7 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
                         <>
                           {' '}
                           · {FT.isLongPause(m, cfgOf('team')) ? T.phase.long : T.phase[m.phase]} ·{' '}
-                          {TX.teamWho(m.people.map((id) => (id === me ? TX.me : (Ps.personById(ws, id)?.name ?? '?'))).join(', '))}
+                          {TX.teamWho(m.people.map((id) => (id === me ? TX.you : (Ps.personById(ws, id)?.name ?? '?'))).join(', '))}
                           {m.note && <> · {T.on(titleOf(m.note))}</>}
                         </>
                       )}
@@ -598,19 +633,20 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
                   <p className="tb-ft__row tb-tl__free">
                     <label>
                       {TX.freeName}
-                      <input value={free.name} placeholder={TX.freeNamePh} maxLength={40} onChange={(e) => setFree({ ...free, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && addCount(free.name || TX.free, Number(free.min) || 10)} />
+                      <input value={free.name} placeholder={TX.freeNamePh} maxLength={40} onChange={(e) => setFree({ ...free, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && addFree()} />
                     </label>
                     <label>
                       {TX.freeMin}
-                      <input type="number" min={1} max={600} value={free.min} onChange={(e) => setFree({ ...free, min: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && addCount(free.name || TX.free, Number(free.min) || 10)} />
+                      <input type="number" min={1} max={600} value={free.min} onChange={(e) => setFree({ ...free, min: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && addFree()} />
                     </label>
-                    <button type="button" onClick={() => addCount(free.name || TX.free, Number(free.min) || 10)}>
+                    <button type="button" onClick={addFree}>
                       <Icon name="play" size={12} /> {TX.freeStart}
                     </button>
                   </p>
                 </fieldset>
-                {!s.more.some((m) => m.kind === 'team') &&
-                  (team === null ? (
+                {s.more.some((m) => m.kind === 'team') ? (
+                  <p className="tb-ft__hint">{TX.teamOne}</p>
+                ) : team === null ? (
                     <p className="tb-ft__row">
                       <button type="button" className="tb-tl__teambtn" title={TX.newTeamHint} onClick={() => (setTeam({ name: '', people: [], note: '' }), window.setTimeout(() => listPop.current?.querySelector<HTMLElement>('#tb-tl-team-name')?.focus(), 0))}>
                         <Icon name="catPeople" size={12} /> {TX.newTeam}
@@ -635,7 +671,7 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
                               disabled={x.id === me}
                               onChange={(e) => setTeam({ ...team, people: e.target.checked ? [...team.people, x.id] : team.people.filter((y) => y !== x.id) })}
                             />
-                            {x.id === me ? `${x.name} (${TX.me})` : x.name}
+                            {x.id === me && x.name.trim().toLowerCase() !== TX.me.toLowerCase() ? `${x.name} (${TX.me})` : x.name}
                           </label>
                         ))}
                       </div>
@@ -658,9 +694,8 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
                           {TX.cancel}
                         </button>
                       </p>
-                      <p className="tb-ft__hint">{TX.teamLocal}</p>
                     </fieldset>
-                  ))}
+                  )}
               </div>
             )}
             <label className="tb-ft__dim">

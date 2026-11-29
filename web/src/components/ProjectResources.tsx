@@ -4,7 +4,8 @@
  * Kapazität; ▸ klappt die Vorgänge darunter auf. Aufbau wie Gantt und Netzplan (NF-08): Kopf mit Schalter und
  * Zusammenfassung, darunter die Tabelle. Logik in workspace/resources.ts.
  */
-import { Fragment, useState } from 'react';
+import { type Dispatch, Fragment, useState } from 'react';
+import type { Action } from '../workspace/useWorkspace';
 import type { Project, Workspace } from '../workspace/types';
 import * as Rs from '../workspace/resources';
 import { hoursText, isoWeek } from '../workspace/focusLoad';
@@ -14,12 +15,15 @@ import { openNote } from './SourceChips';
 import { fmtDay } from './ProjectPsp';
 import { PersonBadge } from './PersonChips';
 import { MoreLine } from './MoreLine';
+import { ProjectTimesheet } from './TimeSheet';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** V117: Wochenzellen auf eine Nachkommastelle (genau steht im Tooltip). */
 const h = (x: number) => (x ? hoursText(Math.round(x * 10) / 10) : '');
 
-export function ProjectResources({ ws, p }: { ws: Workspace; p: Project }) {
+export function ProjectResources({ ws, p, dispatch }: { ws: Workspace; p: Project; dispatch?: Dispatch<Action> }) {
+  // V195 (Z5): Stundenzettel „nur dieses Projekt“ unter dem Ressourceneinsatz – Plan oben, Ist darunter
+  const sheet = dispatch ? <ProjectTimesheet ws={ws} project={p.id} dispatch={dispatch} /> : null;
   const u = Rs.resourceUse(ws, p.id);
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -37,6 +41,7 @@ export function ProjectResources({ ws, p }: { ws: Workspace; p: Project }) {
         <h4 id="rs-head" className="radar__detail-head">{R.head(p.name)}</h4>
         <p className="help__text">{R.empty}</p>
         {u.open > 0 && <p className="lc__muted">{R.open(hoursText(u.open))}</p>}
+        {sheet}
       </section>
     );
   }
@@ -118,6 +123,7 @@ export function ProjectResources({ ws, p }: { ws: Workspace; p: Project }) {
           </tbody>
         </table>
       </div>
+      {sheet}
     </section>
   );
 }

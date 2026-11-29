@@ -176,6 +176,22 @@ export function sheetOf(ws: Workspace, person: string, monday: string, o: { proj
   };
 }
 
+/**
+ * V195 (Z5, „nur dieses Projekt“): Wer hat auf Karten dieses Projekts gebucht? Das eigene Profil steht immer zuerst,
+ * danach alle anderen Personen mit Einträgen in Namensreihenfolge – für das Rad „Person“ im Projekt-Stundenzettel.
+ */
+export function sheetPersons(ws: Workspace, project: string): string[] {
+  const me = meOf(ws);
+  const seen = new Set<string>();
+  for (const n of ws.notes ?? []) {
+    if (n.project !== project) continue;
+    for (const e of logOf(n)) seen.add(entryPerson(ws, e));
+  }
+  seen.delete(me);
+  const name = (id: string) => (ws.persons ?? []).find((p) => p.id === id)?.name ?? id;
+  return [me, ...[...seen].sort((a, b) => name(a).localeCompare(name(b), 'de'))];
+}
+
 /** Z7: Stundenzettel als Tabelle (CSV mit Semikolon, wie die Tabellen-Dateien). */
 export function sheetCsv(ws: Workspace, s: Sheet): string {
   const name = (ws.persons ?? []).find((p) => p.id === s.person)?.name ?? 'Ich';

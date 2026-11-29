@@ -1658,10 +1658,13 @@ function DeskApp(props: DeskProps) {
     const nv: ViewKind = phone ? 1 : notesView;
     if (!tileMode || nv === 'area' || !noteSync.tree) return null;
     const order = T.readingOrder(noteSync.tree).filter((id) => tilePads.some((x) => x.id === id));
-    if (!order.length) return null;
+    // V195 (offen seit V192): Die Main Stage bleibt auch in 2 × 2, 2 und Solo sichtbar – sie steht immer zuerst
+    // (oben links bzw. links), Solo zeigt nur sie; die Pads rotieren wie bisher dahinter. Telefon wie bisher.
+    const pin = !!taskStage && !phone && T.hasLeaf(noteSync.tree, TS.STAGE_LEAF);
+    if (!order.length && !pin) return null;
     const top = !phone && viewStart && order.includes(viewStart) ? viewStart : tilePads.at(-1)?.id;
     const start = Math.max(0, top ? order.indexOf(top) : 0);
-    const ids = [...order.slice(start), ...order.slice(0, start)].slice(0, nv);
+    const ids = [...(pin ? [TS.STAGE_LEAF] : []), ...order.slice(start), ...order.slice(0, start)].slice(0, nv);
     const key = `${nv}:${ids.join(',')}`;
     if (viewDraft && viewOver?.key === key) return { key, tree: viewDraft };
     if (viewOver?.key === key) return viewOver;
@@ -4174,6 +4177,9 @@ function DeskApp(props: DeskProps) {
           const at = chosen.findIndex((x) => x.id === m.id);
           const visible = mode.kind === 'max' ? m.id === mode.id : mode.kind === 'split' ? at >= 0 : front;
           if (!visible && !isAwake(m.id, keepTabOf(m, m.activeTab, keptSrc))) return null;
+          // V195 (offen seit V192): Liegt das Portal auf der Main Stage, lädt es nur dort – die verdeckte Kopie im
+          // Source Desk entfällt, solange der Task Desk offen ist (zurück im Source Desk lädt es einmal neu)
+          if (tasksMode && taskStage?.kind === 'portal' && taskStage.id === m.id) return null;
           const style = mode.kind === 'max' ? MAX_STYLE : mode.kind === 'split' ? (at >= 0 ? cellStyle(at) : undefined) : s ? px(s.rect) : undefined;
           const onSlot = mode.kind === 'area' && front && s;
           const over = onSlot && drag?.target === s.id ? drag.zone : null;
@@ -5666,12 +5672,12 @@ function DeskApp(props: DeskProps) {
       <div className="deskrow">
         <main className={`area${notesMode ? ' is-notes' : ''}${projectsMode ? ' is-projects' : ''}${tasksMode ? ' is-tasks' : ''}`} ref={areaRef}>
           {/* V192 (F-250 L6): Main Stage vor dem verdeckten Source Desk – gleiche Portal-Id, Fokus findet zuerst diese */}
-          {taskStage && !fullOn && !noteViewRects && noteRects.get(TS.STAGE_LEAF) && (
+          {taskStage && !fullOn && (noteViewRects ?? noteRects).get(TS.STAGE_LEAF) && (
             <TaskStageView
               ws={ws}
               stage={taskStage}
               dispatch={dispatch}
-              style={stageBox(noteRects.get(TS.STAGE_LEAF)!)}
+              style={stageBox((noteViewRects ?? noteRects).get(TS.STAGE_LEAF)!)}
               portal={(id) => {
                 const meta = ws.panels.find((x) => x.id === id);
                 return meta ? frame(meta) : null;

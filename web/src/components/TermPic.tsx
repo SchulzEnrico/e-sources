@@ -52,30 +52,44 @@ export function TermPic({ pic, term }: Props) {
         )}
         {pic.kind === 'modes' && (
           <>
+            {/* V195: vier Desk-Ansichten in der Reihenfolge des Rads – Notes · Tasks · Projects · Sources */}
             <g>
-              <rect className={c('deskMode')} x="8" y="24" width="96" height="140" rx="6" />
-              <rect className="tpic__slot" x="14" y="32" width="40" height="124" rx="4" />
-              <rect className="tpic__slot" x="58" y="32" width="40" height="124" rx="4" />
-              <rect className="tpic__part tpic__solid" x="30" y="70" width="52" height="44" rx="4" />
-              {num('deskMode', 56, 180)}
+              <rect className={c('notesMode')} x="6" y="24" width="74" height="140" rx="6" />
+              <rect className="tpic__part tpic__solid" x="11" y="32" width="30" height="124" rx="4" />
+              <rect className="tpic__part tpic__solid" x="45" y="32" width="30" height="124" rx="4" />
+              {num('notesMode', 43, 180)}
             </g>
             <g>
-              <rect className={c('notesMode')} x="112" y="24" width="96" height="140" rx="6" />
-              <rect className="tpic__part tpic__solid" x="118" y="32" width="40" height="124" rx="4" />
-              <rect className="tpic__part tpic__solid" x="162" y="32" width="40" height="124" rx="4" />
-              {num('notesMode', 160, 180)}
+              <rect className={c('taskMode')} x="84" y="24" width="74" height="140" rx="6" />
+              <rect className="tpic__part" x="89" y="32" width="64" height="10" rx="3" />
+              <rect className="tpic__part tpic__solid" x="89" y="46" width="38" height="110" rx="4" />
+              <rect className="tpic__part" x="92" y="52" width="9" height="40" rx="2" />
+              <rect className="tpic__part" x="103" y="52" width="9" height="28" rx="2" />
+              <rect className="tpic__part" x="114" y="52" width="9" height="20" rx="2" />
+              <rect className="tpic__part tpic__solid" x="131" y="46" width="22" height="110" rx="4" />
+              <line className="tpic__line" x1="135" y1="58" x2="149" y2="58" />
+              <line className="tpic__line" x1="135" y1="70" x2="149" y2="70" />
+              <line className="tpic__line" x1="135" y1="82" x2="146" y2="82" />
+              {num('taskMode', 121, 180)}
             </g>
             <g>
-              <rect className={c('projectMode')} x="216" y="24" width="96" height="140" rx="6" />
-              <rect className="tpic__part" x="222" y="32" width="28" height="124" rx="4" />
-              <line className="tpic__line" x1="226" y1="44" x2="246" y2="44" />
-              <line className="tpic__line" x1="226" y1="56" x2="246" y2="56" />
-              <line className="tpic__line" x1="226" y1="68" x2="246" y2="68" />
-              <rect className="tpic__part tpic__solid" x="254" y="32" width="52" height="124" rx="4" />
-              <line className="tpic__line" x1="260" y1="48" x2="298" y2="48" />
-              <line className="tpic__line" x1="260" y1="60" x2="290" y2="60" />
-              <line className="tpic__line" x1="260" y1="72" x2="298" y2="72" />
-              {num('projectMode', 264, 180)}
+              <rect className={c('projectMode')} x="162" y="24" width="74" height="140" rx="6" />
+              <rect className="tpic__part" x="167" y="32" width="22" height="124" rx="4" />
+              <line className="tpic__line" x1="171" y1="44" x2="185" y2="44" />
+              <line className="tpic__line" x1="171" y1="56" x2="185" y2="56" />
+              <line className="tpic__line" x1="171" y1="68" x2="185" y2="68" />
+              <rect className="tpic__part tpic__solid" x="193" y="32" width="38" height="124" rx="4" />
+              <line className="tpic__line" x1="198" y1="48" x2="226" y2="48" />
+              <line className="tpic__line" x1="198" y1="60" x2="220" y2="60" />
+              <line className="tpic__line" x1="198" y1="72" x2="226" y2="72" />
+              {num('projectMode', 199, 180)}
+            </g>
+            <g>
+              <rect className={c('deskMode')} x="240" y="24" width="74" height="140" rx="6" />
+              <rect className="tpic__slot" x="245" y="32" width="30" height="124" rx="4" />
+              <rect className="tpic__slot" x="279" y="32" width="30" height="124" rx="4" />
+              <rect className="tpic__part tpic__solid" x="257" y="70" width="40" height="44" rx="4" />
+              {num('deskMode', 277, 180)}
             </g>
           </>
         )}

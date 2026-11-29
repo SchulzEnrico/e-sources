@@ -7,7 +7,7 @@
  * - `DevTable`: Auswertung Plan gegen Ist oben in Formular 14 „Lessons Learned“ (Z15–Z17).
  * Meldungen stehen immer am Ort des Geschehens.
  */
-import { type CSSProperties, type Dispatch, type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, StampKind, TimeEntry, Workspace } from '../workspace/types';
@@ -19,6 +19,8 @@ import { noticeLater } from '../workspace/flash';
 import { FOCUS_TIMER_TEXT, TIME_TEXT as T } from '../workspace/terms';
 import { shareOrDownload } from '../workspace/fileOut';
 import { Icon } from './Icon';
+import { ModeWheel } from './ModeWheel';
+import { ruleOn } from '../workspace/rules';
 
 type Say = { text: string; undo?: () => void; act?: { label: string; run: () => void } } | null;
 
@@ -197,23 +199,27 @@ export function EstimateBox({ ws, note, dispatch }: { ws: Workspace; note: Note;
 
 // ------------------------------------------------------------------ Stundenzettel
 
-export function Timesheet({ ws, person, dispatch, project }: { ws: Workspace; person: string; dispatch: Dispatch<Action>; project?: string }) {
+export function Timesheet({ ws, person, dispatch, project, who }: { ws: Workspace; person: string; dispatch: Dispatch<Action>; project?: string; who?: ReactNode }) {
   const [monday, setMonday] = useState(() => TS.mondayOf(TS.dayOf(Date.now())));
-  const s = TS.sheetOf(ws, person, monday, { project, now: Date.now() });
+  const s0 = TS.sheetOf(ws, person, monday, { project, now: Date.now() });
+  // V195 (Z5): im Projekt nur Karten dieses Projekts – Anwesenheit (Stechuhr) gehört zu keinem Projekt, darum ohne
+  const s = project ? { ...s0, present: s0.present.map(() => null), open: s0.open.map(() => null) } : s0;
+  const projName = project ? ((ws.projects ?? []).find((x) => x.id === project)?.name ?? '') : '';
   const head = useId();
   const title = (id: string) => (ws.notes ?? []).find((n) => n.id === id);
-  const fileName = `Stundenzettel_${nameOf(ws, person).replace(/\W+/g, '_')}_KW${TS.isoWeek(monday)}`;
+  const fileName = `Stundenzettel_${nameOf(ws, person).replace(/\W+/g, '_')}${project ? `_${projName.replace(/\W+/g, '_')}` : ''}_KW${TS.isoWeek(monday)}`;
   const toHtml = () => {
     const q = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const h = (m: number) => (m ? TS.hm(m) : '');
     const rows = s.rows.map((r) => `<tr><th>${q(r.title)}</th>${r.min.map((m) => `<td>${h(m)}</td>`).join('')}<td><b>${h(r.total)}</b></td></tr>`).join('');
-    return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${q(fileName)}</title><style>body{font:11pt system-ui,sans-serif;margin:16mm}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:right}th:first-child{text-align:left}thead th{background:#eee}</style></head><body><h1>${q(T.sheet)} ${q(nameOf(ws, person))}</h1><p>${q(T.week(TS.isoWeek(monday), fmtDay(s.days[0]), fmtDay(s.days[6])))}</p><table><thead><tr><th>${T.card}</th>${s.days.map((d) => `<th>${fmtDay(d)}</th>`).join('')}<th>${T.total}</th></tr></thead><tbody>${rows}<tr><th>${T.booked}</th>${s.dayTotals.map((m) => `<td><b>${h(m)}</b></td>`).join('')}<td><b>${h(s.total)}</b></td></tr></tbody></table></body></html>`;
+    return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${q(fileName)}</title><style>body{font:11pt system-ui,sans-serif;margin:16mm}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:right}th:first-child{text-align:left}thead th{background:#eee}</style></head><body><h1>${q(project ? T.projSheet(projName) : T.sheet)} · ${q(nameOf(ws, person))}</h1><p>${q(T.week(TS.isoWeek(monday), fmtDay(s.days[0]), fmtDay(s.days[6])))}</p><table><thead><tr><th>${T.card}</th>${s.days.map((d) => `<th>${fmtDay(d)}</th>`).join('')}<th>${T.total}</th></tr></thead><tbody>${rows}<tr><th>${T.booked}</th>${s.dayTotals.map((m) => `<td><b>${h(m)}</b></td>`).join('')}<td><b>${h(s.total)}</b></td></tr></tbody></table></body></html>`;
   };
   return (
     <section className="tsh" aria-labelledby={head}>
-      <h4 id={head} className="tsh__head" title={T.sheetTip}>
-        <Icon name="clock" size={14} /> {T.sheet}
+      <h4 id={head} className="tsh__head" title={project ? T.projSheetTip : T.sheetTip}>
+        <Icon name="clock" size={14} /> {project ? T.projSheet(projName) : T.sheet}
       </h4>
+      {who}
       <p className="tsh__row">
         <button type="button" className="help__run" aria-label={T.prev} title={T.prev} onClick={() => setMonday(TS.addDays(monday, -7))}>
           ‹
@@ -304,7 +310,7 @@ export function Timesheet({ ws, person, dispatch, project }: { ws: Workspace; pe
           </table>
         </div>
       ) : (
-        <p className="lc__muted">{T.empty}</p>
+        <p className="lc__muted">{project ? T.projEmpty(nameOf(ws, person)) : T.empty}</p>
       )}
       <p className="tsh__row">
         <button type="button" className="help__run" onClick={() => void shareOrDownload(new Blob(['﻿' + TS.sheetCsv(ws, s)], { type: 'text/csv' }), `${fileName}.csv`)}>
@@ -323,6 +329,20 @@ export function Timesheet({ ws, person, dispatch, project }: { ws: Workspace; pe
       </p>
     </section>
   );
+}
+
+/** V195 (Z5): Stundenzettel im Projekt-Cockpit (Ansicht „Ressourcen“) – Rad „Person“, nur Karten dieses Projekts. */
+export function ProjectTimesheet({ ws, project, dispatch }: { ws: Workspace; project: string; dispatch: Dispatch<Action> }) {
+  const persons = TS.sheetPersons(ws, project);
+  const [person, setPerson] = useState(persons[0]);
+  const shown = persons.includes(person) ? person : persons[0];
+  const who =
+    persons.length > 1 ? (
+      <p className="tsh__row">
+        <ModeWheel label={T.whoLabel} value={shown} options={persons.map((id) => ({ id, name: nameOf(ws, id) }))} onChange={setPerson} />
+      </p>
+    ) : null;
+  return <Timesheet key={`pts-${shown}`} ws={ws} person={shown} dispatch={dispatch} project={project} who={who} />;
 }
 
 // ------------------------------------------------------------------ Stechuhr
@@ -360,7 +380,8 @@ export function ClockButton({ ws, dispatch }: { ws: Workspace; dispatch: Dispatc
   const c = TS.clockDay(ws, me, today);
   const st = TS.clockState(c);
   const pr = c ? TS.presence(c, now) : { work: 0, pause: 0 };
-  const hint = TS.arbzgHint(c, now);
+  // V195 (Z21): Hinweis nach ArbZG § 4 als eingebaute Regel – im Cockpit › Regeln abschaltbar
+  const hint = ruleOn(ws, 'arbzg') ? TS.arbzgHint(c, now) : null;
   const [at, setAt] = useState<CSSProperties>({});
   useLayoutEffect(() => {
     if (!open && !msg) return;

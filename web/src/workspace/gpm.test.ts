@@ -759,7 +759,7 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     expect(ids.length).toBe(214); // 218 im Lastenheft (V188 F-248, F-249, V190 F-250), 3 ersetzt (⇢, V141 auch F-233) und F-04 gestrichen (✗, V185) fallen weg
     const st = (f: string) => D.LIVE_ITEMS.find((i) => i.f === f)?.state;
     for (const f of ['F-16', 'F-19', 'F-53', 'F-62', 'F-100', 'F-119', 'F-198', 'F-199']) expect(st(f)).toBe('open');
-    expect(st('F-148')).toBe('part'); // V189: D1 gebaut
+    expect(st('F-148')).toBe('done'); // V189: D1 gebaut, V194: D3 fertig
     for (const f of ['F-160', 'F-179', 'F-181', 'F-184']) expect(st(f)).toBe('done');
     expect(st('F-104')).toBe('part'); // V174: Kanban gebaut, Scrum später
     expect(st('F-38')).toBe('part'); // V174: Duplikate über F-170

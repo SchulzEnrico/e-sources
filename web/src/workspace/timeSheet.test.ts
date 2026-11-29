@@ -60,6 +60,16 @@ describe('V187: Stundenzettel (Z5, Z6, Z7, Z12)', () => {
     expect(s.rows[0].min[1]).toBe(60);
     expect(TS.sheetCsv(ws, s)).toContain('Karte;;0,00;1,00;');
   });
+  it('V195 (Z5): nur dieses Projekt – Personen mit Buchungen, eigenes Profil zuerst', () => {
+    let ws = withNote();
+    ws = { ...ws, notes: ws.notes!.map((n) => (n.id === 'k' ? { ...n, project: 'pr1' } : n)) };
+    ws = TS.applyLog(ws, 'k', { k: 'add', e: { day: '2026-11-24', min: 20, src: 'hand', person: 'p2' } }, NOW);
+    const me = TS.entryPerson(ws, { day: '', min: 1, src: 'hand' });
+    expect(TS.sheetPersons(ws, 'pr1')).toEqual([me, 'p2']);
+    expect(TS.sheetPersons(ws, 'anderes')).toEqual([me]);
+    expect(TS.sheetOf(ws, 'p2', '2026-11-23', { project: 'pr1' }).total).toBe(20);
+    expect(TS.sheetOf(ws, 'p2', '2026-11-23', { project: 'anderes' }).rows).toHaveLength(0);
+  });
   it('Z12: anwesend, gebucht, noch keiner Karte zugeordnet', () => {
     let ws = TS.applyLog(withNote(), 'k', { k: 'add', e: { day: '2026-11-24', min: 300, src: 'hand' } }, NOW);
     const me = TS.entryPerson(ws, { day: '', min: 1, src: 'hand' });

@@ -11,7 +11,7 @@ import { CASE_TEXT, DESK_LAYOUT_TEXT, PSP_TEXT, TERMS } from './terms';
 export type PicKind = 'chain' | 'modes' | 'float' | 'cockpit' | 'library' | 'adjust' | 'stage' | 'sheets' | 'spaces' | 'psp' | 'gantt' | 'net';
 export type PicPart =
   | 'desk' | 'slot' | 'stack' | 'portal' | 'tab' | 'source'
-  | 'deskMode' | 'notesMode' | 'projectMode'
+  | 'deskMode' | 'notesMode' | 'taskMode' | 'projectMode'
   | 'pad' | 'sheet' | 'dock'
   | 'cockpit' | 'radar'
   | 'star' | 'library'
@@ -44,7 +44,7 @@ export const PIC_TEXT = {
   browser: 'Neuer Browser-Tab',
   titles: {
     chain: 'Aufbau eines Desks',
-    modes: 'Die drei Modi',
+    modes: 'Die vier Desk-Ansichten',
     float: 'Pads und Dock über dem Desk',
     cockpit: 'Cockpit mit Radar',
     library: 'Source in der Library speichern',
@@ -64,7 +64,8 @@ export const PIC_ORDER: PicKind[] = ['chain', 'modes', 'float', 'cockpit', 'libr
 /** Teile je Bild in Legenden-Reihenfolge (Nummer = Platz + 1) */
 export const PIC_PARTS: Record<PicKind, PicPart[]> = {
   chain: ['desk', 'slot', 'stack', 'portal', 'tab', 'source'],
-  modes: ['deskMode', 'notesMode', 'projectMode'],
+  // V195: Task Desk ergänzt, Reihenfolge wie im Rad (Notes · Tasks · Projects · Sources)
+  modes: ['notesMode', 'taskMode', 'projectMode', 'deskMode'],
   float: ['desk', 'pad', 'sheet', 'dock'],
   cockpit: ['cockpit', 'radar'],
   library: ['star', 'library'],
@@ -86,6 +87,7 @@ export function partName(p: PicPart): string {
   switch (p) {
     case 'deskMode': return name(TERMS.deskModeTerm);
     case 'notesMode': return name(TERMS.notesModeTerm);
+    case 'taskMode': return name(TERMS.taskModeTerm);
     case 'projectMode': return name(TERMS.projectModeTerm);
     case 'radar': return PIC_TEXT.radar;
     case 'star': return PIC_TEXT.star;
@@ -114,6 +116,7 @@ const BY_KEY: Record<string, TermPic> = {
   source: { kind: 'chain', hi: 'source' },
   'source desk': { kind: 'modes', hi: 'deskMode' },
   'note desk': { kind: 'modes', hi: 'notesMode' },
+  'task desk': { kind: 'modes', hi: 'taskMode' },
   'project desk': { kind: 'modes', hi: 'projectMode' },
   pad: { kind: 'float', hi: 'pad' },
   sheet: { kind: 'float', hi: 'sheet' },

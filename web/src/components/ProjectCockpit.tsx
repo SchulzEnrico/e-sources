@@ -620,7 +620,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           ) : view === 'kanban' ? (
             <ProjectKanban key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} desk={desk?.win ?? ''} />
           ) : view === 'res' ? (
-            <ProjectResources key={shown.id} ws={ws} p={shown} />
+            <ProjectResources key={shown.id} ws={ws} p={shown} dispatch={dispatch} />
           ) : view === 'gantt' ? (
             <ProjectGantt key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} onPickProject={(id) => (setSel(id), setViewState('brief'), focusRow(id))} />
           ) : view === 'psp' ? (
@@ -970,7 +970,7 @@ export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProj
     case 'kanban':
       return <ProjectKanban key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} desk="" />;
     case 'res':
-      return <ProjectResources key={p.id} ws={ws} p={p} />;
+      return <ProjectResources key={p.id} ws={ws} p={p} dispatch={dispatch} />;
     case 'gantt':
       return <ProjectGantt key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} onPickProject={onPickProject} />;
     case 'psp':

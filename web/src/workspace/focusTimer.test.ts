@@ -80,6 +80,7 @@ describe('V186: Fokus-Timer', () => {
   });
   it('T9: Regel „Pause nach 90 Minuten“ – einmal je Strecke, abschaltbar', () => {
     expect(BUILTIN_RULES).toContain('pause');
+    expect(BUILTIN_RULES).toContain('arbzg');
     const ws = W.defaultWorkspace();
     expect(ruleOn(ws, 'pause')).toBe(true);
     expect(ruleList(ws).find((r) => r.id === 'pause')!.text).toMatch(/90 Minuten/);

@@ -36,6 +36,8 @@ export interface NotesLayout {
   trees?: Record<string, T.Node>;
   /** Nur bei nicht aktiven Layouts. */
   saved?: NotesLayoutContent;
+  /** V192 (F-250 L6): Main Stage im Task Desk – was sie zeigt (Blatt `@stage` im Baum). */
+  stage?: { kind: 'doc' | 'note' | 'portal'; id: string };
 }
 
 export interface NotesLayouts {
@@ -43,6 +45,19 @@ export interface NotesLayouts {
   list: NotesLayout[];
   /** V191 (F-250, Doc V190 L1–L6): `tasks` = Aufgaben-Layouts des Task Desks (`deskNotes[desk].tasks`). */
   kind?: 'tasks';
+}
+
+/** V192 (F-250 L6): Blatt der Main Stage im Baum des Task Desks (keine Pad-Id). */
+export const STAGE_LEAF = '@stage';
+
+/** V192: Main Stage des aktiven Layouts setzen bzw. lösen (`null`) – Board vorn (also in `inRealm`). */
+export function setLayoutStage(ws: Workspace, desk: string, stage: NotesLayout['stage'] | null): Workspace {
+  const d = notesLayoutsOf(ws, desk);
+  const act = d.list.find((l) => l.id === d.active) ?? d.list[0];
+  return withBoard(ws, desk, patchLayout({ ...d, active: act.id }, act.id, (l) => {
+    const { stage: _s, ...base } = l;
+    return stage ? { ...base, stage: { ...stage } } : base;
+  }));
 }
 
 /** Höchstzahl je Desk – wie Desk-Layouts. */
@@ -215,6 +230,7 @@ function cloneContent(ws: Workspace, c: NotesLayoutContent, trees: Record<string
     let out: T.Node | null = t;
     for (const leaf of T.leaves(t)) {
       if (!out) break;
+      if (leaf === STAGE_LEAF) continue; // V192: Main Stage bleibt in der Kopie
       const to = pid.get(leaf);
       out = to ? T.replaceLeaf(out, leaf, to) : T.removeLeaf(out, leaf);
     }
@@ -295,7 +311,7 @@ export function addNotesLayout(ws: Workspace, desk: string, from: NotesFrom, opt
     const act = activeNotesLayout(ws, desk);
     const c = cloneContent(next, takeOutPads(next, desk).content, act.trees, make);
     next = c.ws;
-    layout = { id, name: base || freeNotesName(d, act.name), saved: c.content, ...(c.trees ? { trees: c.trees } : {}) };
+    layout = { id, name: base || freeNotesName(d, act.name), saved: c.content, ...(c.trees ? { trees: c.trees } : {}), ...(act.stage ? { stage: { ...act.stage } } : {}) };
   } else if (from === 'empty') {
     layout = { id, name: base || freeNotesName(d), saved: { pads: [] } };
   } else {
@@ -316,7 +332,7 @@ export function copyNotesLayout(ws: Workspace, desk: string, id: string, opts: {
   const content = notesContentOf(ws, desk, id);
   if (!src || !content || d.list.length >= NOTES_LAYOUT_MAX) return ws;
   const c = cloneContent(ws, content, src.trees, make);
-  const copy: NotesLayout = { id: make(), name: freeNotesName(d, src.name), saved: c.content, ...(c.trees ? { trees: c.trees } : {}) };
+  const copy: NotesLayout = { id: make(), name: freeNotesName(d, src.name), saved: c.content, ...(c.trees ? { trees: c.trees } : {}), ...(src.stage ? { stage: { ...src.stage } } : {}) };
   const at = d.list.indexOf(src) + 1;
   return withBoard(c.ws, desk, { active: d.active, list: [...d.list.slice(0, at), copy, ...d.list.slice(at)] });
 }
@@ -375,6 +391,8 @@ export interface NotesTile {
   name: string;
   kind: NoteViewKind;
   sheets: number;
+  /** V192: Kachel der Main Stage (Task Desk) */
+  stage?: true;
 }
 
 /** Anordnung eines Layouts für diese Einstellung (ohne Baum: Raster wie F2). */
@@ -383,13 +401,14 @@ export function notesLayoutView(ws: Workspace, desk: string, id: string, key: st
   const c = notesContentOf(ws, desk, id);
   if (!l || !c) return [];
   const pads = c.pads.filter((p) => p.sheets.some((s) => viewById(ws, s)));
-  const ids = [...pads].map((p) => p.id).sort();
+  const ids = [...(l.stage ? [STAGE_LEAF] : []), ...[...pads].map((p) => p.id).sort()];
   const stored = l.trees?.[key] ?? Object.values(l.trees ?? {}).at(-1);
   let tree: T.Node | null = stored ?? null;
   for (const leaf of T.leaves(tree)) if (tree && !ids.includes(leaf)) tree = T.removeLeaf(tree, leaf);
   for (const pid of ids) if (!tree || !T.hasLeaf(tree, pid)) tree = tree ? T.addToLargest(tree, pid, 16 / 10) : { id: pid };
   const rects = T.rects(tree);
   return T.readingOrder(tree).map((pid) => {
+    if (pid === STAGE_LEAF) return { id: pid, rect: rects.get(pid)!, name: 'Main Stage', kind: 'block' as NoteViewKind, sheets: 0, stage: true as const };
     const p = pads.find((x) => x.id === pid)!;
     const v = viewById(ws, p.active) ?? viewById(ws, p.sheets[0]);
     return { id: pid, rect: rects.get(pid)!, name: v?.name ?? 'Pad', kind: v?.kind ?? 'block', sheets: Math.min(PAD_SHEETS_MAX, p.sheets.length) };

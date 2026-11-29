@@ -1,3 +1,4 @@
+import { TASK_STAGE_TEXT as STAGE_WORD } from '../workspace/terms';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import type { DocFile } from '../workspace/docs';
 import { sizeText } from '../workspace/docs';
@@ -625,7 +626,7 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
 }
 
 /** Dokument groß über dem Desk (modal, Esc schließt) – D1; ab D2 auch als Tab und als Reiter im Pad. */
-export function DocDialog({ doc, onClose, onRemove, dispatch, by }: { doc: DocFile; onClose: () => void; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string }) {
+export function DocDialog({ doc, onClose, onRemove, dispatch, by, onStage }: { doc: DocFile; onClose: () => void; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string; onStage?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -636,6 +637,12 @@ export function DocDialog({ doc, onClose, onRemove, dispatch, by }: { doc: DocFi
       <button type="button" className="docdlg__x" onClick={() => ref.current?.close()} title={DT.closeHint} aria-label={DT.close}>
         <Icon name="close" size={14} />
       </button>
+      {/* V192 (F-250 L6): im Task Desk direkt auf die Main Stage */}
+      {onStage && (
+        <button type="button" className="docdlg__stage" onClick={() => (ref.current?.close(), onStage())} title={STAGE_WORD.btnHint}>
+          <Icon name="spotlight" size={14} /> {STAGE_WORD.on}
+        </button>
+      )}
       <DocView doc={doc} onRemove={onRemove} dispatch={dispatch} by={by} />
     </dialog>
   );

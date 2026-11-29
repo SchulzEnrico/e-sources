@@ -524,7 +524,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'mode',
       title: 'Note Desk · Task Desk · Project Desk · Source Desk',
       target: '.toolbar .tb-mode',
-      text: '„Notes“ legt die Pads dieses Desks wie Slots nebeneinander – eine Arbeitsfläche nur für Notizen. „Tasks“ kachelt die Aufgaben-Pads unter der Leiste „Alle Aufgaben“ (mit eigenen Aufgaben-Layouts), „Projects“ die Projekte, „Sources“ bringt die Portale zurück.',
+      text: '„Notes“ legt die Pads dieses Desks wie Slots nebeneinander – eine Arbeitsfläche nur für Notizen. „Tasks“ kachelt die Aufgaben-Pads unter der Leiste „Alle Aufgaben“ (mit eigenen Aufgaben-Layouts und einer Main Stage für Dokument, Notiz oder Portal), „Projects“ die Projekte, „Sources“ bringt die Portale zurück.',
     },
     {
       id: 'portalNotes',

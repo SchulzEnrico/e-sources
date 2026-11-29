@@ -15,6 +15,9 @@ import * as In from '../workspace/inbox';
 import type { Action } from '../workspace/useWorkspace';
 import { StarMark } from './StarMark';
 import { Icon } from './Icon';
+import { ModeWheel } from './ModeWheel';
+import { DocsList } from './NoteDocs';
+import { NOTE_DOCS_TEXT as NDT } from '../workspace/terms';
 import * as Sh from '../workspace/sheets';
 import { padWith } from '../workspace/pads';
 import { padOpenResult } from '../workspace/useWorkspace';
@@ -59,6 +62,7 @@ const rowKey = (r: Row) => (r.kind === 'pad' ? `p:${r.pad.id}` : `s:${r.pad.id}:
 const lower = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function NotesCockpit(p: NotesCockpitProps) {
+  const [show, setShow] = useState<'pads' | 'docs'>('pads');
   const { ws } = p;
   // V90 (F-210 Schritt 4): Desks im Note Desk zeigen die Pads lückenlos wie auf dem Desk (Baum), ohne Dock
   const modes = loadModes();
@@ -507,7 +511,32 @@ export function NotesCockpit(p: NotesCockpitProps) {
   const head = q ? NC.hits(visiblePads.length, p.query.trim()) : selTile ? NC.head(selTile.dock ? `${deskTitle(selTile.desk)} · ${NC.dock}` : deskTitle(selTile.desk), padsOfTile(selTile).length) : '';
   const movingPad = moving ? (ws.pads ?? []).find((x) => x.id === moving) : undefined;
 
-  if (total === 0) return <p className="overview__empty">{NC.empty}</p>;
+  // V192 (F-148 D1-Reste, W13): Filter „Dokumente“ – Rad „Zeigen“ an derselben Stelle wie in Portalen
+  const showBar = (
+    <div className="ncp__show" role="group" aria-label={NDT.show}>
+      <span className="ncp__showlabel">{NDT.show}</span>
+      <ModeWheel label={NDT.showHint} value={show} onChange={(k) => setShow(k as 'pads' | 'docs')} options={(['pads', 'docs'] as const).map((k) => ({ id: k, name: NDT.kinds[k], hint: NDT.kindHint[k] }))} />
+    </div>
+  );
+  if (show === 'docs')
+    return (
+      <div className="radar ncp ncp--docs">
+        <div className="radar__maps">
+          <DocsList ws={ws} query={p.query} />
+        </div>
+        <div className="radar__side">{showBar}</div>
+      </div>
+    );
+  // ohne Pads: Hinweis, das Rad „Zeigen“ bleibt erreichbar (Dokumente gibt es auch ohne Pads)
+  if (total === 0)
+    return (
+      <div className="radar ncp">
+        <div className="radar__maps">
+          <p className="overview__empty">{NC.empty}</p>
+        </div>
+        <div className="radar__side">{showBar}</div>
+      </div>
+    );
   return (
     <div className="radar ncp">
       <p id="ncp-help" className="sr-only">
@@ -515,6 +544,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
       </p>
       <div className="radar__maps">{desks.map(map)}</div>
       <div className="radar__side">
+        {showBar}
         <section className="radar__detail" aria-label={head} aria-describedby="ncp-help">
           <h3 className="radar__detail-head">{head}</h3>
           {movingPad && (

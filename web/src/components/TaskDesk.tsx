@@ -3,7 +3,7 @@ import type { NoteView, NoteViewKind, Workspace } from '../workspace/types';
 import { dueTasks, taskSheets, type DueTask } from '../workspace/taskDesk';
 import { padWith, padTitle } from '../workspace/pads';
 import { dayOf } from '../workspace/notes';
-import { TASKS_TEXT as TX } from '../workspace/terms';
+import { TASKS_TEXT as TX, TASK_STAGE_TEXT as ST } from '../workspace/terms';
 import { fold } from '../workspace/searchRank';
 import { Icon } from './Icon';
 import { ProjectLogo } from './FieldMedia';
@@ -32,6 +32,8 @@ export interface TaskDeskProps {
    *  dann im Cockpit „Aufgaben“ (`onOverview`, Alt/⌥+B). */
   strip?: boolean;
   onOverview?: () => void;
+  /** V192 (F-250 L6): Knopf „Main Stage …“ – `name` = was gerade darauf liegt */
+  stage?: { name?: string; onOpen: (at: HTMLElement) => void };
 }
 
 const ICON: Record<string, 'todo' | 'kanban' | 'matrix'> = { todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
@@ -94,6 +96,19 @@ export function TaskDesk(p: TaskDeskProps) {
               <span className="tdk__newlabel">{TX.kind[k]}</span>
             </button>
           ))}
+          {p.stage && (
+            <button
+              type="button"
+              className={`tdk__newbtn tdk__stagebtn${p.stage.name ? ' is-on' : ''}`}
+              onClick={(e) => p.stage!.onOpen(e.currentTarget)}
+              title={p.stage.name ? ST.btnOn(p.stage.name) : ST.btnHint}
+              aria-label={p.stage.name ? ST.btnOn(p.stage.name) : `${ST.btn} ${ST.btnHint}`}
+              aria-haspopup="dialog"
+            >
+              <Icon name="spotlight" size={14} />
+              <span className="tdk__newlabel">{ST.btn}</span>
+            </button>
+          )}
           {p.onOverview && (
             <button type="button" className="tdk__newbtn" onClick={p.onOverview} title={TX.overviewHint}>
               <Icon name="dashboard" size={14} /> {TX.overview} ({all.length})
@@ -120,6 +135,11 @@ export function TaskDesk(p: TaskDeskProps) {
                 {k === 'kanban' ? ' …' : ''}
               </button>
             ))}
+            {p.stage && (
+              <button type="button" className="tdk__newbtn tdk__stagebtn" onClick={(e) => p.stage!.onOpen(e.currentTarget)} title={ST.btnHint} aria-haspopup="dialog">
+                <Icon name="spotlight" size={14} /> {ST.btn}
+              </button>
+            )}
           </div>
           <input className="tdk__filter" type="search" value={own} onChange={(e) => setOwn(e.target.value)} placeholder={TX.filter} aria-label={TX.filterLabel} />
         </div>

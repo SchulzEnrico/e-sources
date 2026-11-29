@@ -3,6 +3,7 @@
  * liegen in Workspace.notes. Geschrieben wird direkt formatiert (NoteEditor), gespeichert als Markdown.
  * Ansichten (To-do, Kanban, Eisenhower) zeigen hier vorerst nur einen Platzhalter.
  */
+import { NoteDocChips } from './NoteDocs';
 import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteState, Workspace } from '../workspace/types';
@@ -328,6 +329,8 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
           dispatch({ type: 'noteEdit', id: cur.id, patch: { attach: list }, by });
         }}
       />
+      {/* V192 (F-148 D1-Reste, W2/W8): Dokumente an der Notiz – anklickbar, anhängen, lösen, Ziehen */}
+      {raw && <NoteDocChips ws={ws} note={raw} dispatch={dispatch} by={by} />}
       {/* F-206 Schritt 8 (V94, P5/P8): Zuständig und Aufwand – Teil des Entwurfs (im Projektfokus „vorläufig“) */}
       <PeopleRow
         ws={ws}

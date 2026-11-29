@@ -241,3 +241,43 @@ export function adoptFiles(notes: Note[], docs: DocFile[], projectIds: Set<strin
   });
   return { notes: out, docs: clean };
 }
+
+// ---------------------------------------------------------------- V192 (F-148 D1-Reste, Doc V188 W2/W8/W13)
+
+/** Ziehen eines Dokuments (Cockpit „Notizen“ › Dokumente, Chips in der Notiz) – Wert = Dokument-Id. */
+export const DOC_DRAG = 'application/x-es-doc';
+/** Fenster-Ereignis „Dokument öffnen“ (Detail = Id) – App zeigt das Dokument-Fenster. */
+export const DOC_OPEN_EVENT = 'es-doc-open';
+
+/** Verweis an eine Notiz hängen (einmal je Dokument). */
+export function attachDocRef(n: Pick<Note, 'attach'>, d: Pick<DocFile, 'id' | 'name'>): NoteAttachment[] {
+  const list = n.attach ?? [];
+  return list.some((a) => a.kind === 'doc' && a.ref === d.id) ? list : [...list, { kind: 'doc', ref: d.id, name: d.name }];
+}
+
+/** Verweis lösen – das Dokument selbst bleibt. */
+export const detachDocRef = (n: Pick<Note, 'attach'>, id: string): NoteAttachment[] => (n.attach ?? []).filter((a) => !(a.kind === 'doc' && a.ref === id));
+
+/** Ist das Dokument fest am Vorgang (`task`) – dann löst nur „Ablegen bei …“, nicht der Verweis. */
+export const docBound = (d: DocFile, noteId: string): boolean => d.task === noteId;
+
+/** Dokumente, die noch nicht an der Notiz hängen (für „+ Dokument …“), neueste zuerst. */
+export function docsToAttach(ws: Workspace, n: Pick<Note, 'id' | 'attach'>, q = '', limit = 8): DocFile[] {
+  const have = new Set(docsOfNote(ws, n).map((d) => d.id));
+  const f = q.trim().toLowerCase();
+  return [...docsOf(ws)]
+    .filter((d) => !have.has(d.id) && (!f || d.name.toLowerCase().includes(f) || (d.tags ?? []).some((t) => t.toLowerCase().includes(f))))
+    .sort((a, b) => (b.saved ?? b.at).localeCompare(a.saved ?? a.at))
+    .slice(0, limit);
+}
+
+/** Notizen, an denen ein Dokument hängt (Verweis oder Vorgang). */
+export const notesWithDoc = (ws: Workspace, id: string): Note[] => (ws.notes ?? []).filter((n) => n.id === docById(ws, id)?.task || (n.attach ?? []).some((a) => a.kind === 'doc' && a.ref === id));
+
+/** Liste für das Cockpit „Notizen“ › Dokumente: Filter auf Name, Schlagworte, Art; neueste zuerst. */
+export function docsList(ws: Workspace, q = '', kindName: (k: DocKind) => string = (k) => k): DocFile[] {
+  const f = q.trim().toLowerCase();
+  return [...docsOf(ws)]
+    .filter((d) => !f || [d.name, ...(d.tags ?? []), kindName(d.kind)].some((x) => x.toLowerCase().includes(f)))
+    .sort((a, b) => (b.saved ?? b.at).localeCompare(a.saved ?? a.at));
+}

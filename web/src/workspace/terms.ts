@@ -1325,6 +1325,34 @@ export const NT_TEXT = {
 };
 
 /** V189 (F-148 D1, Doc V188 W2–W13, W27): Dokument ansehen. */
+/** V192 (F-148 D1-Reste, Doc V188 W2/W8/W13): Dokumente an Notizen und im Cockpit „Notizen“. */
+export const NOTE_DOCS_TEXT = {
+  group: 'Dokumente an dieser Notiz',
+  open: (name: string) => `„${name}“ öffnen`,
+  detach: (name: string) => `Verweis auf „${name}“ lösen – das Dokument bleibt`,
+  bound: 'hängt am Vorgang',
+  add: '+ Dokument …',
+  addHint: 'Ein abgelegtes Dokument an diese Notiz hängen – oder ein Dokument aus dem Cockpit „Notizen“ › Dokumente hierher ziehen',
+  find: 'Dokument suchen',
+  none: 'Kein passendes Dokument. Neue Dateien kommen über „Notizen & Dokumente“ › „Dokument ablegen …“ oder per Ziehen auf den Desk.',
+  attached: (name: string) => `„${name}“ hängt jetzt an der Notiz.`,
+  detached: (name: string) => `Verweis auf „${name}“ gelöst.`,
+  undo: 'Rückgängig',
+  drop: 'Hier ablegen: Dokument an diese Notiz hängen',
+  // Cockpit „Notizen“
+  show: 'Zeigen',
+  showHint: 'Was das Cockpit „Notizen“ zeigt – Scrollen, Klick oder Pfeiltasten',
+  kinds: { pads: 'Pads', docs: 'Dokumente' } as Record<'pads' | 'docs', string>,
+  kindHint: { pads: 'Desks mit Pads und Dock', docs: 'Alle abgelegten Dokumente – Enter öffnet, ziehen hängt sie an eine Notiz' } as Record<'pads' | 'docs', string>,
+  listHead: (n: number) => `Dokumente (${n})`,
+  listEmpty: 'Noch keine Dokumente. „Notizen & Dokumente“ › „Dokument ablegen …“ oder eine Datei auf den Desk ziehen.',
+  listNone: 'Kein Dokument passt zum Filter.',
+  cols: { name: 'Name', kind: 'Art', size: 'Größe', where: 'Hängt an', at: 'Abgelegt' },
+  where: (n: number) => (n === 0 ? '–' : n === 1 ? '1 Notiz' : `${n} Notizen`),
+  row: (name: string, kind: string, where: string) => `${name}, ${kind}, ${where}. Enter öffnet, ziehen hängt es an eine Notiz.`,
+  stage: 'Auf die Main Stage',
+};
+
 export const DOC_TEXT = {
   dialog: (name: string) => `Dokument „${name}“`,
   close: 'Schließen',
@@ -3530,6 +3558,33 @@ export const FOCUS_TEXT = {
 };
 
 /** F-207 Main Stage (V97, Schritt 9 Bau 2): Scheinwerfer im Portal-Kopf, ⋮ und Cockpit „Portale“ (Taste S). */
+/** V192 (F-250, Doc V190 L6): Main Stage im Task Desk – Dokument, Notiz oder Portal; die Kacheln ordnen sich darum. */
+export const TASK_STAGE_TEXT = {
+  word: 'Main Stage',
+  btn: 'Main Stage …',
+  on: 'Auf die Main Stage',
+  btnHint: 'Ein Dokument, eine Notiz oder ein Portal groß auf die Main Stage – die Aufgaben-Pads ordnen sich darum, das Aufgaben-Layout merkt es sich',
+  btnOn: (name: string) => `Main Stage: „${name}“ – Klick wählt einen anderen Inhalt`,
+  kind: { doc: 'Dokument', note: 'Notiz', portal: 'Portal' } as Record<'doc' | 'note' | 'portal', string>,
+  head: (kind: string, name: string) => `Main Stage · ${kind} „${name}“`,
+  region: (name: string) => `Main Stage: ${name}`,
+  change: 'Anderer Inhalt …',
+  off: 'Von der Main Stage nehmen',
+  keys: 'Alt/⌥+Pfeil tauscht mit der Nachbar-Kachel, Alt/⌥+Umschalt+Pfeil verschiebt die Kante',
+  pickTitle: 'Was soll auf die Main Stage?',
+  pickHint: 'Dokumente, Notizen und die Portale dieses Desks. Enter legt auf die Stage, Esc schließt.',
+  pickFind: 'Suchen',
+  pickNone: 'Nichts gefunden.',
+  pickEmpty: (kind: string) => `Keine ${kind}`,
+  group: { doc: 'Dokumente', note: 'Notizen', portal: 'Portale dieses Desks' } as Record<'doc' | 'note' | 'portal', string>,
+  set: (name: string) => `„${name}“ liegt jetzt auf der Main Stage.`,
+  replaced: (name: string, prev: string) => `„${name}“ liegt jetzt auf der Main Stage – „${prev}“ nicht mehr.`,
+  cleared: (name: string) => `„${name}“ liegt nicht mehr auf der Main Stage.`,
+  gone: 'Der Inhalt der Main Stage ist nicht mehr da (entfernt oder geschlossen).',
+  undo: 'Rückgängig',
+  tabs: (n: string) => `${n} Tab${n === '1' ? '' : 's'}`,
+};
+
 export const STAGE_TEXT = {
   word: 'Main Stage',
   undo: 'Rückgängig',

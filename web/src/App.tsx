@@ -19,6 +19,8 @@ import * as NT from './workspace/noteTree';
 import * as St from './workspace/stage';
 import { activeNotesLayout } from './workspace/notesLayouts';
 import * as NL from './workspace/notesLayouts';
+import * as TS from './workspace/taskStage';
+import { StagePick, TaskStageView } from './components/TaskStage';
 import { type PadUndo } from './workspace/pads';
 import { PAD_SHEETS_MAX } from './workspace/noteObjects';
 import { type PlanPreview, SitePlan } from './components/SitePlan';
@@ -92,7 +94,7 @@ import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from '
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById } from './workspace/notes';
 import type { NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
-import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT } from './workspace/terms';
+import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
 import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
@@ -1630,9 +1632,12 @@ function DeskApp(props: DeskProps) {
   const noteMin: T.Min = { w: Math.min(1, PAD_MIN.w / iw), h: Math.min(1, PAD_MIN.h / ih) };
   const noteKey = linesKey(setup.cls, setup.orientation);
   const storedNotes = NT.noteTreeOf(tasksMode ? NL.realmWs(ws, win, 'tasks') : ws, win, noteKey);
+  // V192 (F-250 L6): Main Stage im Task Desk – Blatt `@stage` im Baum, solange ihr Inhalt da ist
+  const taskStage0 = tasksMode ? TS.taskStageOf(ws, win) : undefined;
+  const taskStage = taskStage0 && TS.stageAlive(ws, win, taskStage0) ? taskStage0 : undefined;
   // F3: ein neues Pad kommt rechts neben das zuletzt aktive Pad, das schon im Baum liegt
   const noteNear = [...tilePads].reverse().find((p) => storedNotes && T.hasLeaf(storedNotes, p.id))?.id;
-  const noteSync = NT.syncNoteTree(storedNotes, noteOrder.map((p) => p.id), { near: noteNear, min: noteMin, aspect: deskAr });
+  const noteSync = NT.syncNoteTree(storedNotes, [...(taskStage ? [TS.STAGE_LEAF] : []), ...noteOrder.map((p) => p.id)], { near: noteNear, min: noteMin, aspect: deskAr, ...(taskStage ? { keep: TS.STAGE_LEAF } : {}) });
   const [noteDraft, setNoteDraft] = useState<T.Node | null>(null);
   const noteTree = noteDraft ?? noteSync.tree;
   const noteRects = T.rects(noteTree);
@@ -1673,6 +1678,7 @@ function DeskApp(props: DeskProps) {
   })();
   const noteViewRects: Map<string, T.FRect> | null = noteViewTree ? T.rects(noteViewTree.tree) : null;
   const noteName = (id: string) => {
+    if (id === TS.STAGE_LEAF) return TASK_STAGE_TEXT.word;
     const p = allPads.find((x) => x.id === id);
     return (p && viewById(ws, p.active)?.name) || TERMS.pad.split(' =')[0];
   };
@@ -1977,8 +1983,24 @@ function DeskApp(props: DeskProps) {
     const dx = Math.min(0.04, 1 - old.x - old.w);
     tearDo(from, sheet, { kind: 'free', place: { ...old, x: Math.max(0, old.x + (dx > 0.01 ? dx : -0.04)), y: Math.min(1 - old.h, old.y + 0.04) } });
   };
+  // ---------------------------------------------------------------- V192 (F-250 L6): Main Stage im Task Desk
+  const [stagePick, setStagePick] = useState<{ back: HTMLElement | null } | null>(null);
+  const stageBox = (r: T.FRect) => ({ left: GAP + r.x * iw, top: GAP + r.y * ih, width: Math.max(0, r.w * iw - GAP), height: Math.max(0, r.h * ih - GAP) });
+  /** Stage setzen bzw. lösen – Baum mit/ohne Blatt `@stage`, Meldung am Ort mit „Rückgängig“. */
+  const putOnStage = (st: TS.TaskStage | null, at?: HTMLElement | null) => {
+    const prev = taskStage ?? null;
+    if (prev && st && prev.kind === st.kind && prev.id === st.id) return;
+    const before = noteTree;
+    const tree = TS.withStageLeaf(noteTree, !!st);
+    dispatch({ type: 'taskStage', desk: win, stage: st, tree, key: noteKey });
+    const name = st ? TS.stageName(ws, st) : prev ? TS.stageName(ws, prev) : '';
+    const text = !st ? TASK_STAGE_TEXT.cleared(name) : prev ? TASK_STAGE_TEXT.replaced(name, TS.stageName(ws, prev)) : TASK_STAGE_TEXT.set(name);
+    const undo = () => dispatch({ type: 'taskStage', desk: win, stage: prev, tree: before, key: noteKey });
+    notify(text, 8000, false, [{ label: TASK_STAGE_TEXT.undo, run: undo }], at?.isConnected ? at : document.querySelector('.tdk--strip .tdk__stagebtn'));
+    sayLive(text);
+  };
   const padLayer =
-    !notesOff && (notesMode ? allPads.length > 0 : !padsHidden && deskPads.length > 0) ? (
+    !notesOff && (notesMode ? allPads.length > 0 : (!padsHidden && deskPads.length > 0) || !!taskStage) ? (
       <div className={`padlayer${tileMode ? ' is-notes' : ''}${tasksMode ? ' is-tasks' : ''}`}>
         {(fullOn ? (notesMode ? allPads : deskPads).filter((x) => x.id === fullOn) : tileMode ? (noteViewRects ? noteOrder.filter((x) => noteViewRects.has(x.id)) : noteOrder) : padOrder).map((p, i) => {
           const z = tileMode ? i : deskPads.indexOf(p);
@@ -2042,7 +2064,7 @@ function DeskApp(props: DeskProps) {
         {tileMode &&
           !fullOn &&
           (noteViewRects ? [...noteViewRects.entries()] : [...noteRects.entries()]).flatMap(([id, r]) => {
-            if (!tilePads.some((x) => x.id === id)) return [];
+            if (!tilePads.some((x) => x.id === id) && !(id === TS.STAGE_LEAF && taskStage)) return [];
             const gr = noteGrips(id);
             const R = r.x + r.w;
             const B = r.y + r.h;
@@ -2123,6 +2145,7 @@ function DeskApp(props: DeskProps) {
   // die Slots rücken dabei nicht. Weg mit der Maus → fährt wieder ein, außer der Fokus steht darin, ein Menü ist offen
   // oder es wird gezogen. Klick auf die Lasche bzw. ein Kürzel klappt wie bisher fest aus. Nur Maus/Stift, nicht Touch.
   const [peek, setPeek] = useState(false);
+  const [peekPart, setPeekPart] = useState<'own' | 'other'>('own');
   const peekRef = useRef<HTMLDivElement>(null);
   const peekTimer = useRef(0);
   const peekOn = peek && dockSt.folded && dockShown;
@@ -2234,31 +2257,49 @@ function DeskApp(props: DeskProps) {
       >
         {dockSt.folded ? (
           <>
-          <div className="dock__tab">
-            <button type="button" className="dock__open" onClick={() => { endPeek(true); setFold(false); }} aria-label={DOCK_TEXT.unfold} title={DOCK_TEXT.unfoldTitle}>
-              <Icon name="dockOpen" size={14} />
-            </button>
-            {dockParts.flatMap((part, k) => [
-              ...(k > 0 ? [<span key={`sep-${part.id}`} className="dock__sep" role="separator" aria-label={part.label} title={part.label} />] : []),
-              ...part.list.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`dock__mono${p === dockFrontPad ? ' is-on' : ''}${viewById(ws, p.active)?.kind === 'block' ? ' is-notes' : ''}`}
-                title={DOCK_TEXT.tabTitle(padName(p))}
-                aria-label={DOCK_TEXT.tabTitle(padName(p))}
-                onClick={() => {
-                  dispatch({ type: 'padRaise', id: p.id });
-                  window.clearTimeout(peekTimer.current);
-                  setPeek(false);
-                  setFold(false);
-                }}
+            {/* V192 (Enrico 13:08–13:10): zwei Docks bleiben auch eingeklappt zwei getrennte Laschen untereinander –
+                sie klappen gemeinsam, werden aber nie zu einer zusammengefasst; Überfahren zeigt nur das eigene Dock */}
+            {(dockParts.length ? dockParts : [{ id: 'own' as const, list: docked, label: DOCK_TEXT.partOwn }]).map((part) => (
+              <div
+                key={part.id}
+                className={`dock__tab sunken${dockParts.length > 1 ? ' dock__tab--part' : ''}`}
+                data-part={part.id}
+                role={dockParts.length > 1 ? 'group' : undefined}
+                aria-label={dockParts.length > 1 ? part.label : undefined}
+                title={dockParts.length > 1 ? part.label : undefined}
+                onPointerEnter={() => setPeekPart(part.id)}
               >
-                {padName(p).trim().charAt(0).toUpperCase() || '·'}
-              </button>
-              )),
-            ])}
-          </div>
+                <button
+                  type="button"
+                  className="dock__open"
+                  onClick={() => {
+                    endPeek(true);
+                    setFold(false);
+                  }}
+                  aria-label={dockParts.length > 1 ? `${DOCK_TEXT.unfold} – ${part.label}` : DOCK_TEXT.unfold}
+                  title={DOCK_TEXT.unfoldTitle}
+                >
+                  <Icon name="dockOpen" size={14} />
+                </button>
+                {part.list.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`dock__mono${p === part.list.at(-1) ? ' is-on' : ''}${viewById(ws, p.active)?.kind === 'block' ? ' is-notes' : ''}`}
+                    title={DOCK_TEXT.tabTitle(padName(p))}
+                    aria-label={DOCK_TEXT.tabTitle(padName(p))}
+                    onClick={() => {
+                      dispatch({ type: 'padRaise', id: p.id });
+                      window.clearTimeout(peekTimer.current);
+                      setPeek(false);
+                      setFold(false);
+                    }}
+                  >
+                    {padName(p).trim().charAt(0).toUpperCase() || '·'}
+                  </button>
+                ))}
+              </div>
+            ))}
             {peekOn && (
               <div
                 ref={peekRef}
@@ -2270,7 +2311,10 @@ function DeskApp(props: DeskProps) {
                   if (!e.currentTarget.contains(e.relatedTarget as Node | null)) endPeek();
                 }}
               >
-                {dockBody(dockFrontPad)}
+                {(() => {
+                  const part = dockParts.find((x) => x.id === peekPart) ?? dockParts[0];
+                  return part ? dockBody(part.list.at(-1)!, part.list, part.id) : dockBody(dockFrontPad);
+                })()}
               </div>
             )}
           </>
@@ -2981,6 +3025,15 @@ function DeskApp(props: DeskProps) {
   };
   // V189 (F-148 D1, W2/W3): Dokument öffnen – Datei vom Gerät in den Gerätespeicher, Verweis in Workspace.docs
   const [docOpen, setDocOpen] = useState<string | null>(null);
+  // V192 (F-148 D1-Reste): Dokument aus Notiz-Chips oder Cockpit „Notizen“ › Dokumente öffnen
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (typeof id === 'string' && id) setDocOpen(id);
+    };
+    window.addEventListener(Dc.DOC_OPEN_EVENT, on);
+    return () => window.removeEventListener(Dc.DOC_OPEN_EVENT, on);
+  }, []);
   const docInput = useRef<HTMLInputElement>(null);
   const docAnchor = useRef<Element | null>(null);
   // V190 (D2, W23): in Chrome/Edge mit Zugang zur Originaldatei öffnen („Ins Original speichern“ ohne erneute Wahl)
@@ -5607,14 +5660,50 @@ function DeskApp(props: DeskProps) {
         </div>
       )}
       {/* V191 (F-250, L2): „Alle Aufgaben“ schmal oben, darunter die Kacheln – die Übersicht steht im Cockpit „Aufgaben“ */}
-      {tasksMode && tilePads.length > 0 && <TaskDesk ws={ws} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} />}
+      {tasksMode && (tilePads.length > 0 || !!taskStage) && (
+        <TaskDesk ws={ws} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
+      )}
       <div className="deskrow">
         <main className={`area${notesMode ? ' is-notes' : ''}${projectsMode ? ' is-projects' : ''}${tasksMode ? ' is-tasks' : ''}`} ref={areaRef}>
+          {/* V192 (F-250 L6): Main Stage vor dem verdeckten Source Desk – gleiche Portal-Id, Fokus findet zuerst diese */}
+          {taskStage && !fullOn && !noteViewRects && noteRects.get(TS.STAGE_LEAF) && (
+            <TaskStageView
+              ws={ws}
+              stage={taskStage}
+              dispatch={dispatch}
+              style={stageBox(noteRects.get(TS.STAGE_LEAF)!)}
+              portal={(id) => {
+                const meta = ws.panels.find((x) => x.id === id);
+                return meta ? frame(meta) : null;
+              }}
+              onChange={(at) => setStagePick({ back: at })}
+              onOff={(at) => putOnStage(null, at)}
+              onSwap={(dir) => noteSwap(TS.STAGE_LEAF, dir)}
+              onEdge={(dir) => noteEdge(TS.STAGE_LEAF, dir)}
+            />
+          )}
           {content}
-          {tasksMode && tilePads.length === 0 && (
+          {tasksMode && tilePads.length === 0 && !taskStage && (
             <div className="tasklayer">
-              <TaskDesk ws={ws} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} />
+              <TaskDesk ws={ws} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
             </div>
+          )}
+          {stagePick && (
+            <StagePick
+              ws={ws}
+              desk={win}
+              current={taskStage}
+              onClose={() => {
+                const back = stagePick.back;
+                setStagePick(null);
+                window.setTimeout(() => back?.isConnected && back.focus(), 0);
+              }}
+              onPick={(c) => {
+                const back = stagePick.back;
+                setStagePick(null);
+                putOnStage({ kind: c.kind, id: c.id }, back);
+              }}
+            />
           )}
           {projectsMode && (
             <div className="projlayer">
@@ -5624,7 +5713,14 @@ function DeskApp(props: DeskProps) {
           {padLayer}
           {workPad && <WorkPad ws={ws} dispatch={dispatch} say={sayLive} at={workPad} onClose={() => setWorkPad(null)} />}
           {docOpen && Dc.docById(ws, docOpen) && (
-            <DocDialog doc={Dc.docById(ws, docOpen)!} onClose={() => setDocOpen(null)} onRemove={() => removeDoc(Dc.docById(ws, docOpen)!)} dispatch={dispatch} by={ws.profile?.name || undefined} />
+            <DocDialog
+              doc={Dc.docById(ws, docOpen)!}
+              onClose={() => setDocOpen(null)}
+              onRemove={() => removeDoc(Dc.docById(ws, docOpen)!)}
+              dispatch={dispatch}
+              by={ws.profile?.name || undefined}
+              onStage={tasksMode ? () => putOnStage({ kind: 'doc', id: docOpen }) : undefined}
+            />
           )}
           <input
             ref={docInput}

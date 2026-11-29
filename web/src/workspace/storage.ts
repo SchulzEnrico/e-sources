@@ -232,6 +232,9 @@ function parseNotesLayouts(v: unknown, sheetIds: ReadonlySet<string>, winIds: Se
       }
       if (Object.keys(trees).length) out.trees = trees;
     }
+    // V192 (F-250 L6): Main Stage im Task Desk
+    const st = l.stage;
+    if (isObj(st) && (st.kind === 'doc' || st.kind === 'note' || st.kind === 'portal') && typeof st.id === 'string' && st.id) out.stage = { kind: st.kind, id: st.id };
     if (l.id !== v.active) {
       const saved = isObj(l.saved) ? l.saved : {};
       out.saved = { pads: parsePads(saved.pads, sheetIds, winIds).map(({ desk: _d, ...p }) => p) };

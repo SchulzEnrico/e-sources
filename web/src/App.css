@@ -11450,7 +11450,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tsh__sub th { padding-top: 8px; font-weight: 600; }
 
 /* V189 (F-248, W15–W18): Task Desk – Leiste „Alle Aufgaben“ und Kacheln der Aufgaben-Sheets; Pads schweben darüber */
-.area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad) { visibility: hidden; }
+.area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.tstage):not(.tspick__veil):not(.notedrop) { visibility: hidden; }
 .tasklayer { position: absolute; inset: 0; z-index: 10; overflow: auto; padding: 12px 16px 24px; background: var(--panel); }
 .tdk { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .tdk__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -11596,3 +11596,113 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tdk__stripnone { flex: 1; min-width: 0; font-size: 12px; }
 .tdk__stripnew { flex: none; flex-wrap: nowrap; }
 @media (max-width: 1100px) { .tdk__stripnew .tdk__newlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+
+/* ---------------------------------------------------------------- V192 (F-250 L6): Main Stage im Task Desk */
+.tstage {
+  position: absolute;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.18), 0 16px 40px rgba(var(--lo), 0.6);
+}
+.tstage__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 6px 2px 10px;
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0.1)), rgba(var(--glass), 0.6);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.4);
+  color: var(--strong);
+}
+.tstage__head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tstage__word { font-weight: 600; white-space: nowrap; color: var(--accent); }
+.tstage__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tstage__kind { flex: 0 0 auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tstage__btn { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 2px 8px; white-space: nowrap; }
+.tstage__body { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.tstage__portal { position: absolute; inset: 0; display: flex; }
+.tstage__portal > * { flex: 1 1 auto; position: relative !important; inset: auto !important; width: 100% !important; height: 100% !important; }
+@container (max-width: 420px) { .tstage__btnlabel, .tstage__kind { display: none; } }
+.tstage { container-type: inline-size; }
+.tdk__stagebtn.is-on { color: var(--accent); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.6); }
+.tspick__veil { position: absolute; inset: 0; z-index: 60; display: grid; place-items: start center; padding-top: 8vh; background: rgba(var(--lo), 0.45); }
+.tspick {
+  width: min(680px, calc(100% - 24px));
+  max-height: min(78vh, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 20px 50px rgba(var(--lo), 0.7);
+  overflow: hidden;
+}
+.tspick__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tspick__title { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 16px; color: var(--strong); }
+.tspick__hint { margin: 0; color: var(--muted); font-size: 13px; }
+.tspick__find { width: 100%; }
+.tspick__groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; overflow: auto; min-height: 0; }
+.tspick__group { min-width: 0; }
+.tspick__gtitle { display: flex; align-items: center; gap: 5px; margin: 0 0 4px; font-size: 13px; color: var(--strong); }
+.tspick__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.tspick__opt { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 8px; text-align: left; min-height: 36px; }
+.tspick__opt.is-on { box-shadow: inset 3px 0 0 var(--accent); }
+.tspick__name { max-width: 100%; overflow-wrap: anywhere; }
+.tspick__sub { font-size: 12px; color: var(--muted); }
+.tspick__none { margin: 2px 0; color: var(--muted); font-size: 13px; }
+@media (pointer: coarse) { .tstage__btn, .tspick__opt { min-height: 44px; } }
+@media (forced-colors: active) { .tstage { border: 2px solid Highlight; } .tstage__head { border-bottom: 1px solid CanvasText; } }
+.nl__minipad.is-stage { background: rgba(var(--accent-rgb), 0.35); outline: 1px solid var(--accent); }
+
+/* ---------------------------------------------------------------- V192 (F-148 D1-Reste): Dokumente an Notizen, Cockpit „Notizen“ › Dokumente */
+.ndocs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; padding: 4px; border: 1px dashed transparent; border-radius: 8px; }
+.ndocs.is-over { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.08); }
+.ndocs__chip { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.ndocs__open { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 3px 9px; border: 0; border-radius: 0; background: transparent; }
+.ndocs__name { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+.ndocs__kind, .ndocs__bound { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ndocs__bound { align-self: center; padding: 0 9px 0 0; }
+.ndocs__x { display: inline-grid; place-items: center; padding: 0 7px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; }
+.ndocs__add { padding: 3px 10px; border-radius: 999px; }
+.ndocs__drop { font-size: 12px; color: var(--accent); }
+.ndocs__pick { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; }
+.ndocs__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ndocs__list button { width: 100%; display: flex; align-items: center; gap: 6px; text-align: left; padding: 4px 8px; }
+.ndocs__none { margin: 0; font-size: 12px; color: var(--muted); }
+.ndocs__msg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--strong); }
+.ncp__show { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.ncp__showlabel { font-size: 12px; color: var(--muted); }
+.ncp--docs .radar__maps { display: block; overflow: auto; container-type: inline-size; }
+.dlist { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.dlist__head { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; color: var(--strong); }
+.dlist__none { margin: 0; color: var(--muted); }
+.dlist__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; overflow: auto; }
+.dlist__row { display: flex; gap: 4px; }
+.dlist__open { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: 18px minmax(8em, 1fr) repeat(4, auto); align-items: center; gap: 10px; text-align: left; padding: 5px 9px; }
+.dlist__name { min-width: 0; overflow-wrap: anywhere; }
+.dlist__cell { font-size: 12px; color: var(--muted); white-space: nowrap; }
+@container (max-width: 560px) { .dlist__open { grid-template-columns: 18px 1fr auto; } .dlist__cell:nth-of-type(n+3) { display: none; } }
+@media (pointer: coarse) { .ndocs__open, .ndocs__x, .ndocs__add, .dlist__open { min-height: 44px; } }
+.docdlg__stage { display: inline-flex; align-items: center; gap: 5px; margin: 8px 48px 0 14px; align-self: flex-start; }
+
+/* V192 (Enrico 13:08–13:10): eingeklappt zwei getrennte Laschen untereinander, nie zusammengefasst */
+.dock__tab--part + .dock__tab--part { margin-top: 6px; }
+/* V192 (Enrico 13:11/13:12): Laschen im Farbdesign der Kopfzeilen – Glas mit leichtem Verlauf, das vorn liegende Pad
+   wie der Kopf des obersten Pads mit Akzent-Verlauf */
+/* Enrico 13:12/13:13: Hintergrund in der Farbe der aktiven Pad-Kopfzeile (.pad.is-top > .pad__head), Lasche im
+   Stil „sunken“ (Klasse .sunken); das vorn liegende Pad je Lasche mit Akzent-Rahmen */
+.dock__tab {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.12)), rgba(var(--glass), 0.6);
+}
+.dock__tab .dock__mono.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55); }
+.dock__tab .dock__mono.is-notes:not(.is-on) { background: color-mix(in srgb, var(--neu-top) 70%, var(--text) 30%); }
+@media (forced-colors: active) { .dock__tab { border: 1px solid CanvasText; } }

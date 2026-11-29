@@ -39,11 +39,11 @@ function MiniPads({ tiles }: { tiles: NL.NotesTile[] }) {
       {tiles.map((t) => (
         <span
           key={t.id}
-          className={`nl__minipad is-${t.kind}`}
+          className={`nl__minipad is-${t.stage ? 'stage' : t.kind}`}
           style={{ left: `${t.rect.x * 100}%`, top: `${t.rect.y * 100}%`, width: `${t.rect.w * 100}%`, height: `${t.rect.h * 100}%` }}
           title={t.name}
         >
-          <Icon name={KIND_ICON[t.kind]} size={10} />
+          <Icon name={t.stage ? 'spotlight' : KIND_ICON[t.kind]} size={10} />
         </span>
       ))}
       {!tiles.length && <span className="nl__minipad is-empty" style={{ left: 0, top: 0, width: '100%', height: '100%' }} />}
@@ -51,7 +51,7 @@ function MiniPads({ tiles }: { tiles: NL.NotesTile[] }) {
   );
 }
 
-const padsLine = (tiles: NL.NotesTile[]) => tiles.map((t) => `${t.name} (${KIND_NAME[t.kind]}${t.sheets > 1 ? `, ${NOTES_LAYOUT_TEXT.sheets(t.sheets)}` : ''})`).join(', ');
+const padsLine = (tiles: NL.NotesTile[]) => tiles.map((t) => (t.stage ? t.name : `${t.name} (${KIND_NAME[t.kind]}${t.sheets > 1 ? `, ${NOTES_LAYOUT_TEXT.sheets(t.sheets)}` : ''})`)).join(', ');
 
 export interface NotesLayoutGroupProps {
   ws: Workspace;
@@ -373,11 +373,13 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
         {shownTiles.length ? (
           shownTiles.map((t) => (
             <span key={t.id} className="bt__col">
-              <Icon name={KIND_ICON[t.kind]} size={11} className="icon icon--inline" /> {t.name}{' '}
-              <span className="lc__muted">
-                ({KIND_NAME[t.kind]}
-                {t.sheets > 1 ? `, ${NLT.sheets(t.sheets)}` : ''})
-              </span>
+              <Icon name={t.stage ? 'spotlight' : KIND_ICON[t.kind]} size={11} className="icon icon--inline" /> {t.name}{' '}
+              {!t.stage && (
+                <span className="lc__muted">
+                  ({KIND_NAME[t.kind]}
+                  {t.sheets > 1 ? `, ${NLT.sheets(t.sheets)}` : ''})
+                </span>
+              )}
             </span>
           ))
         ) : (

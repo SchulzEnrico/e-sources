@@ -34,6 +34,7 @@ import * as Pd from './pads';
 import * as ES from './emptySheet';
 import * as Sr from './stars';
 import * as NT from './noteTree';
+import * as TS from './taskStage';
 import * as NL from './notesLayouts';
 import * as RS from './ruleSet';
 import * as RK from './ruleKit';
@@ -361,6 +362,8 @@ export type Action =
   | { type: 'padPlace'; desk: string; id: string; place: PadPlace }
   /** F-210 Schritt 4 (V90): Baum der Pads im Note Desk setzen. */
   | { type: 'noteTree'; desk: string; tree: Node | null; key: string; realm?: NL.LayoutRealm }
+  /** V192 (F-250 L6): Main Stage im Task Desk setzen/lösen, samt Baum mit bzw. ohne Blatt `@stage` */
+  | { type: 'taskStage'; desk: string; stage: TS.TaskStage | null; tree?: Node | null; key?: string }
   /** F-210 Schritt 5 (V91, Z1–Z4): Notizen-Layouts je Desk; V191 (F-250): `realm: 'tasks'` = Aufgaben-Layouts des Task Desks. */
   | { type: 'notesSwitch'; desk: string; id: string; realm?: NL.LayoutRealm }
   | { type: 'notesAdd'; desk: string; from: NL.NotesFrom; key: string; name?: string; id: string; realm?: NL.LayoutRealm }
@@ -996,6 +999,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return LU.restoreLayout(ws, a.snap);
     case 'padPlace':
       return Pd.setPlace(ws, a.desk, a.id, a.place);
+    case 'taskStage': {
+      const next = TS.setTaskStage(ws, a.desk, a.stage).ws;
+      return a.key && a.tree !== undefined ? NL.inRealm(next, a.desk, 'tasks', (w) => NT.setNoteTree(w, a.desk, a.tree ?? null, a.key!)) : next;
+    }
     case 'noteTree':
       return a.realm === 'tasks' ? NL.inRealm(ws, a.desk, 'tasks', (w) => NT.setNoteTree(w, a.desk, a.tree, a.key)) : NT.setNoteTree(ws, a.desk, a.tree, a.key);
     case 'notesSwitch':

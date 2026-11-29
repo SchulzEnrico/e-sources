@@ -56,16 +56,28 @@ const fits = (t: T.Node, ids: readonly string[], min: T.Min) => {
  * F3: neues Pad rechts neben `near` (halbiert es); wird eines der beiden zu klein, bekommt es die
  * Hälfte des größten Pads (an dessen längerer Seite, wie neue Slots).
  */
-export function placeNew(tree: T.Node | null, id: string, opts: { near?: string; min: T.Min; aspect: number }): T.Node {
+export function placeNew(tree: T.Node | null, id: string, opts: { near?: string; min: T.Min; aspect: number; keep?: string }): T.Node {
   if (!tree) return { id };
   if (T.hasLeaf(tree, id)) return tree;
-  const near = opts.near && T.hasLeaf(tree, opts.near) ? opts.near : null;
+  const near = opts.near && opts.near !== opts.keep && T.hasLeaf(tree, opts.near) ? opts.near : null;
   if (near) {
     const t = T.insertAt(tree, near, id, 'right');
     if (fits(t, [near, id], opts.min)) return t;
   }
+  // V192 (F-250 L6): die Main Stage wird nie geteilt – neue Kacheln teilen sich den Platz daneben
+  const keep = opts.keep && T.hasLeaf(tree, opts.keep) ? opts.keep : null;
+  if (keep) {
+    const r = T.rects(tree);
+    const other = [...r.entries()].filter(([k]) => k !== keep).sort(([, a], [, b]) => b.w * b.h - a.w * a.h)[0];
+    if (!other) return T.insertAt(tree, keep, id, 'right', KEEP_REST);
+    const [target, x] = other;
+    return T.insertAt(tree, target, id, x.w * opts.aspect >= x.h ? 'right' : 'bottom');
+  }
   return T.addToLargest(tree, id, opts.aspect);
 }
+
+/** V192: Anteil der ersten Kachel neben einer Main Stage, die bisher allein lag. */
+const KEEP_REST = 0.4;
 
 /**
  * Anzeige-Baum: gespeicherter Baum ohne geschlossene Pads, fehlende Pads ergänzt (F3).
@@ -74,7 +86,7 @@ export function placeNew(tree: T.Node | null, id: string, opts: { near?: string;
 export function syncNoteTree(
   stored: T.Node | null | undefined,
   ids: readonly string[],
-  opts: { near?: string; min: T.Min; aspect: number },
+  opts: { near?: string; min: T.Min; aspect: number; keep?: string },
 ): { tree: T.Node | null; added: boolean } {
   if (!stored) return { tree: gridTree(ids), added: ids.length > 0 };
   let t = prune(stored, ids);

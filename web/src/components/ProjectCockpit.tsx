@@ -142,7 +142,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     return () => window.clearTimeout(t);
   }, []);
   // V107 (F-225 P8, R7): „Öffnen“ an der Karte einer Meldung zeigt das Risiko bzw. die Änderung
-  const [steerFocus, setSteerFocus] = useState<string | undefined>(undefined);
+  // V182: mit Zeitstempel – derselbe Eintrag zweimal hintereinander geöffnet setzt den Fokus erneut
+  const [steerFocus, setSteerFocus] = useState<{ note: string; at: number } | undefined>(undefined);
   // V146 (F-232 P10): QR-Code bzw. Verweis eines Blatts (?projekt=…&blatt=…&zeile=…) – Projekt, Ansicht „Formulare“, Kapitel und Eintrag
   const [jump, setJump] = useState<{ form?: string; row?: string; code?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);
   // V181 (Suche, S4): Vorgang im PSP hervorheben
@@ -174,7 +175,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
         if (l.view && VIEWS.includes(l.view as ProjectView)) {
           setViewState(l.view as ProjectView);
           if (l.view === 'psp' && l.note) setPspFocus({ note: l.note, at: Date.now() });
-          if ((l.view === 'risks' || l.view === 'changes') && l.note) setSteerFocus(l.note);
+          if ((l.view === 'risks' || l.view === 'changes') && l.note) setSteerFocus({ note: l.note, at: Date.now() });
         }
         tell(PROJECT_SEARCH_TEXT.opened(l.view ? (PSP_TEXT.views as Record<string, string>)[l.view] ?? l.view : PROJECT_SEARCH_TEXT.project, p.name));
         return;
@@ -183,7 +184,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
       if (!t) return;
       setSel(t.project);
       setViewState(t.kind === 'risk' ? 'risks' : 'changes');
-      setSteerFocus(t.note);
+      setSteerFocus({ note: t.note, at: Date.now() });
     };
     on();
     window.addEventListener(STEER_EVENT, on);
@@ -598,7 +599,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           {view === 'toc' ? (
             <ProjectContents key={shown.id} ws={ws} p={shown} onOpen={openToc} />
           ) : view === 'risks' || view === 'changes' ? (
-            <ProjectSteer key={`${shown.id}-${view}`} ws={ws} p={shown} kind={view === 'risks' ? 'risk' : 'change'} dispatch={dispatch} say={say} focus={steerFocus} />
+            <ProjectSteer key={`${shown.id}-${view}`} ws={ws} p={shown} kind={view === 'risks' ? 'risk' : 'change'} dispatch={dispatch} say={say} focus={steerFocus?.note} focusAt={steerFocus?.at} />
           ) : view === 'layout' ? (
             <ProjectLayout key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} />
           ) : view === 'forms' ? (

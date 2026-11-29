@@ -24,6 +24,7 @@ import { PrepareLine } from './ProjectDecisions';
 import * as Pr from '../workspace/prepare';
 import { DECISION_TEXT as DT } from '../workspace/terms';
 import { MoreLine } from './MoreLine';
+import { focusFound } from './focusFound';
 
 type Kind = Rk.SteerType;
 
@@ -57,7 +58,7 @@ const num = (v: string, signed = false): number | null | undefined => {
   return x;
 };
 
-export function ProjectSteer({ ws, p, kind, dispatch, say, focus }: { ws: Workspace; p: Project; kind: Kind; dispatch: (a: Action) => void; say: (t: string) => void; focus?: string }) {
+export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { ws: Workspace; p: Project; kind: Kind; dispatch: (a: Action) => void; say: (t: string) => void; focus?: string; focusAt?: number }) {
   const list = kind === 'risk' ? Rk.risksOf(ws, p.id) : Rk.changesOf(ws, p.id);
   const [sel, setSel] = useState<string | null>(focus ?? list[0]?.id ?? null);
   const shown = list.find((n) => n.id === sel) ?? list[0];
@@ -74,8 +75,8 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus }: { ws: Worksp
     if (!focus) return;
     setSel(focus);
     // V181 (Suche): Fokus auf die Zeile wie im PSP – Tastatur und Bildschirmleser landen am Eintrag
-    window.setTimeout(() => rows.current.get(focus)?.focus(), 0);
-  }, [focus]);
+    focusFound(() => rows.current.get(focus));
+  }, [focus, focusAt]);
 
   const setShape = (s: Shape) => {
     setShapeState(s);

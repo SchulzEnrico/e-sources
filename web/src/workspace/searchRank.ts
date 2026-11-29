@@ -4,10 +4,11 @@
  *
  * Art (`SearchKind`) = was der Treffer ist; Chip (`SearchChip`) = Filter oben in der Liste
  * (Alle · Portale · Projekte · Library · Notizen · Funktionen). Cases zählen zu „Portale“, Fragen und Begriffe zu
- * „Funktionen“; Projekt, Vorgang, Register-Eintrag, Formular und Abkürzung zu „Projekte“ (V181).
+ * „Funktionen“; Projekt, Vorgang, Register-Eintrag, Formular und Abkürzung zu „Projekte“ (V181), dazu Person, Formularzeile und
+ * „Alles von …“ (V183).
  */
 
-export type SearchKind = 'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question';
+export type SearchKind = 'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'person' | 'row' | 'allOf' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question';
 /** V181 (Doc „Projekte in der Suche“ S3): Chip „Projekte“ zwischen Portale und Library. */
 export type SearchChip = 'all' | 'portals' | 'projects' | 'library' | 'notes' | 'functions';
 
@@ -24,6 +25,9 @@ export function chipOf(kind: SearchKind): Exclude<SearchChip, 'all'> {
     case 'entry':
     case 'form':
     case 'abbrev':
+    case 'person':
+    case 'row':
+    case 'allOf':
       return 'projects';
     case 'source':
       return 'library';

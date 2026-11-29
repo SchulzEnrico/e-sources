@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V182", day: "2026-11-29" };
+export const LIVE_STAND = { chat: "V183", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Panels liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Arbeitsfläche und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -64,7 +64,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-138", "title": "Der Knopf „Neues Panel“ in der Stapel-Leiste nutzt dasselbe Plus-Symbol wie die Panel-Kopf", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-139", "title": "Griffe zum Ziehen von Kanten und Ecken der Panels deutlicher sichtbar", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-140", "title": "Panel-Kopfleiste", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
-  {"f": "F-141", "title": "Zentrale Suche (F-34) findet auch Panels (Name, Area, Sphere, Szenario), Szenarien und Vor", "state": "done", "group": "Schwebende Ablage", "chats": 6, "day": "2026-11-29", "base": false},
+  {"f": "F-141", "title": "Zentrale Suche (F-34) findet auch Panels (Name, Area, Sphere, Szenario), Szenarien und Vor", "state": "done", "group": "Schwebende Ablage", "chats": 7, "day": "2026-11-29", "base": false},
   {"f": "F-142", "title": "Schnelle Tooltips", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-143", "title": "Eigener Mauszeiger", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-144", "title": "Kategorien sortieren", "state": "done", "group": "Schwebende Ablage", "chats": 1, "day": "2026-11-22", "base": false},
@@ -155,6 +155,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-241", "title": "Leere Sheets im Pad", "state": "done", "group": "Synchronisierung", "chats": 1, "day": "2026-11-28", "base": false},
   {"f": "F-242", "title": "Worte neben den Symbolen in senkrecht aufgeklappten Leisten", "state": "done", "group": "Synchronisierung", "chats": 2, "day": "2026-11-28", "base": false},
   {"f": "F-243", "title": "Abkürzungsverzeichnis/Glossar im Report", "state": "done", "group": "Synchronisierung", "chats": 3, "day": "2026-11-28", "base": false},
+  {"f": "F-244", "title": "**ColorGentlemen als abgeschlossenes Projekt**", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-29", "base": false},
   {"f": "F-90", "title": "Fokus-Modus", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-91", "title": "Team-Timer", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-95", "title": "Eine kurze Einführung beim ersten Start zeigt Schritt für Schritt Panels, Sammlungen und A", "state": "done", "group": "Hilfe und Einstieg", "chats": 2, "day": "2026-11-20", "base": true},
@@ -259,5 +260,6 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 44, "day": "2026-11-28", "group": "Schwebende Ablage", "fs": ["F-157"], "title": "F-157 Bebilderte Erklärungen", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 8, "done": 1},
   {"no": 45, "day": "2026-11-28", "group": "Synchronisierung", "fs": ["F-240", "F-241", "F-242", "F-243"], "title": "Synchronisierung: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 4},
   {"no": 46, "day": "2026-11-28", "group": "Notizen und Ansichten", "fs": ["F-239"], "title": "F-239 Portale zeigen Notizen und Projekte – leerer Tab zeigt statt anzulegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
-  {"no": 47, "day": "2026-11-29", "group": "Schwebende Ablage", "fs": ["F-141"], "title": "F-141 Zentrale Suche (F-34) findet auch Panels (Name, Area, Sphere, Szenario), Szenarien u", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 12, "done": 1},
+  {"no": 47, "day": "2026-11-29", "group": "Schwebende Ablage", "fs": ["F-141"], "title": "F-141 Zentrale Suche (F-34) findet auch Panels (Name, Area, Sphere, Szenario), Szenarien u", "why": "Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.", "hours": 14, "done": 1},
+  {"no": 48, "day": "2026-11-29", "group": "Synchronisierung", "fs": ["F-244"], "title": "F-244 **ColorGentlemen als abgeschlossenes Projekt**", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 2, "done": 0},
 ];

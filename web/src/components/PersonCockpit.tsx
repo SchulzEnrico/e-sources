@@ -19,6 +19,7 @@ import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
 import { PersonBadge } from './PersonChips';
 import { MoreLine } from './MoreLine';
+import { focusFound } from './focusFound';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** 2026-12-21 → 21.12. */
@@ -29,10 +30,11 @@ const num = (v: string): number | undefined => {
   return v.trim() === '' || !Number.isFinite(x) || x < 0 ? undefined : Math.round(x * 100) / 100;
 };
 
-export function PersonCockpit({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Action) => void; say: (t: string) => void }) {
+export function PersonCockpit({ ws, dispatch, say, open, openAt }: { ws: Workspace; dispatch: (a: Action) => void; say: (t: string) => void; open?: string | null; openAt?: number }) {
   const day = dayOf();
   const list = Ps.personList(ws);
-  const [sel, setSel] = useState(list[0].id);
+  // V183 (Suche, S4): aus der Suche geöffnet → diese Person gewählt, Fokus auf ihrer Zeile (mittig, wie focusFound)
+  const [sel, setSel] = useState(open && list.some((p) => p.id === open) ? open : list[0].id);
   const shown = list.find((p) => p.id === sel) ?? list[0];
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
@@ -47,6 +49,11 @@ export function PersonCockpit({ ws, dispatch, say }: { ws: Workspace; dispatch: 
   const infoRef = useRef<HTMLElement>(null);
   const later = (f: () => void) => window.setTimeout(f, 0);
   const focusRow = (id: string) => later(() => rows.current.get(id)?.focus());
+  useEffect(() => {
+    if (!open || !list.some((p) => p.id === open)) return;
+    setSel(open);
+    focusFound(() => rows.current.get(open));
+  }, [open, openAt]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!note) return;
     const t = noticeLater(() => setNote(''));

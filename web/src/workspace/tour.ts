@@ -737,6 +737,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
       target: `${PJ} .pj__table`,
       text: 'Name (Unterprojekte eingerückt), Zustand, Termine, Fortschritt, Vorgänge, Aufwand, Meilensteine und Verzug. Pfeile wählen ein Projekt, F2 benennt um, Entf löscht – mit Rückgängig am Ort.',
     },
+    // V183 (Doc „V183 – Personen in der Projekt-Suche“, S8/S10; Enrico: „Muss auch in der Tour gut erklärt sein.“)
+    {
+      id: 'find',
+      title: 'Suche im Projekt',
+      target: `${PJ} .pjq__input`,
+      text: 'Dieses Feld sucht nur im gewählten Projekt (mit Unterprojekten) – Vorgänge, Register-Einträge, Dokumente und jede Zeile jedes Formulars: Rollen, Stakeholder, Ziele, Umfeld-Portfolio, Lessons Learned … Gibt es noch kein Projekt, sucht es in allen; am Ende der Liste schaltet „In allen Projekten suchen“ auf alle um. Das Feld sagt immer, wo es sucht. Enter öffnet genau dort, die Zeile mittig mit Fokus. Bei einer Person zeigt „Alles von …“ nur ihre Vorgänge, Risiken, Rollen und Stakeholder (Marke „@Name“, Rückschritt nimmt sie weg). Alt/⌥+S springt hinein; die Suche oben (Strg/⌘+K) findet dasselbe zusammen mit Portalen und Library.',
+    },
     {
       id: 'views',
       title: 'Ansicht',

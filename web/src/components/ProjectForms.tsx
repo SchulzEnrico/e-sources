@@ -8,6 +8,7 @@
  * Meldungen am Ort (F-214). Logik in workspace/formKit.ts und gpm.ts.
  */
 // V156 (F-232 P13): Paged.js für Seitenzahlen im Inhaltsverzeichnis – nur im Bericht-Fenster geladen
+import { focusFound } from './focusFound';
 import pagedUrl from '../../node_modules/pagedjs/dist/paged.polyfill.js?url';
 import { qrSvg } from '../workspace/qr';
 import { appBase, projectLinkUrl } from '../workspace/projectLink';
@@ -242,6 +243,13 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
     if (jump.row) setRec(jump.row);
     // F-243 (V177): aus dem Abkürzungs-Tooltip – Zeile ansteuern, Meldung hier am Formular (Meldungen am Ort)
     if (jump.row && jump.form === 'abbrevs') window.setTimeout(() => focusRow(jump.row!), 80);
+    // V183 (Suche, S6/S7): jede gefundene Formularzeile bekommt den Fokus, mittig im Blick (focusFound wie PSP/Register);
+    // bei Feldlisten je Zeile (record) das erste Feld des gewählten Eintrags
+    else if (jump.row) {
+      const id = jump.row;
+      const sel = `[data-row="${CSS.escape(id)}"]`;
+      focusFound(() => body.current?.querySelector<HTMLElement>(`${sel} input:not([type=checkbox]), ${sel} textarea, ${sel} select, ${sel} button, ${sel} [tabindex="0"]`) ?? body.current?.querySelector<HTMLElement>('.pf__record input:not([type=checkbox]), .pf__record textarea, .pf__record select'));
+    }
     // V179: Kürzel ohne eigene Zeile – Fokus auf seine Zeile in der Liste darunter (Bildschirmleser hören Kürzel und Bedeutung)
     setAbkCode(jump.form === 'abbrevs' && jump.code ? jump.code : '');
     if (jump.form === 'abbrevs' && jump.code) {

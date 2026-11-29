@@ -66,11 +66,11 @@ describe('V181: Projekte in der Suche', () => {
     ws = one.ws;
     expect(Ps.projectFamily(ws, 'pa').map((p) => p.id)).toEqual(['pa', 'pb']);
     const scoped = Ps.searchProjects(ws, 'Lack', { scope: 'pa' });
-    expect(new Set(scoped.map((h) => h.project.id))).toEqual(new Set(['pa', 'pb']));
+    expect(new Set(scoped.map((h) => h.project?.id))).toEqual(new Set(['pa', 'pb']));
     const all = Ps.searchProjects(ws, 'Lack');
-    const ended = all.filter((h) => h.project.id === 'pc');
+    const ended = all.filter((h) => h.project?.id === 'pc');
     expect(ended.length).toBeGreaterThan(0);
-    expect(all.indexOf(ended[0])).toBeGreaterThan(all.findIndex((h) => h.project.id === 'pa'));
+    expect(all.indexOf(ended[0])).toBeGreaterThan(all.findIndex((h) => h.project?.id === 'pa'));
     expect(ended.every(Ps.lateHit)).toBe(true);
     // in der Rangfolge: gleich passender, „später“ Treffer hinter dem anderen
     const ranked = rankHits(
@@ -81,5 +81,66 @@ describe('V181: Projekte in der Suche', () => {
       'lack',
     );
     expect(ranked[0].title).toBe('Alpha Lack');
+  });
+});
+
+// V183 (F-141, Doc „V183 – Personen in der Projekt-Suche“, Option C, S1–S14)
+describe('V183: alles im Projekt finden', () => {
+  it('Person (S3/S5): eine Zeile mit ihren Projekten, Ziel nur im Projekt-Suchfeld (S4), „Alles von …“ dahinter (S12)', () => {
+    const ws = cg();
+    const hits = Ps.searchProjects(ws, 'Meier');
+    const pn = hits.find((h) => h.kind === 'person');
+    if (pn?.kind !== 'person') throw new Error('keine Person');
+    expect(pn.person.name.includes('Meier')).toBe(true);
+    expect(pn.projects.map((p) => p.id)).toContain(SAMPLE_PROJECT);
+    expect(hits.indexOf(pn)).toBe(0);
+    expect(Ps.targetOf(ws, pn)).toBeNull();
+    expect(Ps.targetOf(ws, pn, SAMPLE_PROJECT)).toEqual({ project: SAMPLE_PROJECT, form: Ps.PERSONS_FORM, row: pn.person.id });
+    const all = hits.find((h) => h.kind === 'allOf');
+    expect(all).toMatchObject({ kind: 'allOf', person: { id: pn.person.id } });
+    expect(all && all.kind === 'allOf' && all.count).toBeGreaterThan(0);
+  });
+
+  it('Stakeholder und Rolle als Formularzeile (S6/S7): Ziel ist das Formular an der Zeile, Portfolio als „auch in“', () => {
+    const ws = cg();
+    const sh = Ps.searchProjects(ws, 'Schornsteinfeger').find((h) => h.kind === 'row' && h.source === 'stakeholders');
+    expect(sh).toMatchObject({ kind: 'row', form: 'stakeholders', rowId: 'cg-sx4' });
+    if (sh?.kind !== 'row') throw new Error('kein Stakeholder');
+    expect(sh.title).toContain('SH-EX 04');
+    expect(sh.also.join(' ')).toContain('Portfolio');
+    expect(Ps.targetOf(ws, sh)).toEqual({ project: SAMPLE_PROJECT, form: 'stakeholders', row: 'cg-sx4' });
+    const role = Ps.searchProjects(ws, 'Projektleitung').find((h) => h.kind === 'row' && h.source === 'roles');
+    expect(role).toMatchObject({ kind: 'row', form: 'roles', rowId: 'lead' });
+  });
+
+  it('Kurze Wörter nur am Wortanfang, längere auch mitten im Wort; höchstens ROWS_PER_PROJECT Zeilen je Projekt', () => {
+    expect(Ps.hasWordStart(['ag'], 'Hr. Meier (GF, AG)')).toBe(true);
+    expect(Ps.hasWordStart(['ag'], 'drei Tage')).toBe(false);
+    expect(Ps.hasWordStart(['schornstein'], 'Hr. Klar (Bezirksschornsteinfeger)')).toBe(true);
+    const ws = cg();
+    expect(Ps.searchProjects(ws, 'die').filter((h) => h.kind === 'row').length).toBeLessThanOrEqual(Ps.ROWS_PER_PROJECT);
+  });
+
+  it('Marke „@<Name>“ (S12): nur Elemente der Person; Rückschritt hinter der Marke nimmt sie weg', () => {
+    const ws = cg();
+    const pn = ws.persons!.find((p) => p.name.includes('Meier'))!;
+    const q = Ps.markOf(pn);
+    expect(Ps.personMark(ws, q)).toMatchObject({ person: { id: pn.id }, rest: '' });
+    expect(Ps.personMark(ws, 'Meier')).toBeNull();
+    const hits = Ps.searchProjects(ws, q);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.some((h) => h.kind === 'person' || h.kind === 'project' || h.kind === 'form')).toBe(false);
+    expect(hits.find((h) => h.kind === 'row' && h.rowId === 'cg-sh1')).toBeTruthy();
+    expect(Ps.dropMark(ws, q, q.length)).toBe('');
+    expect(Ps.dropMark(ws, `${q}Ziel`, 3)).toBeNull();
+    expect(Ps.dropMark(ws, 'Meier', 5)).toBeNull();
+  });
+
+  it('Zusatz einer Person (S13): offene Aufgaben und Abwesenheit', () => {
+    const ws = cg();
+    const lm = ws.persons!.find((p) => p.away?.length)!;
+    const st = Ps.personState(ws, lm, lm.away![0].from);
+    expect(st.awayTo).toBeTruthy();
+    expect(typeof st.open).toBe('number');
   });
 });

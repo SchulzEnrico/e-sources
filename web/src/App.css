@@ -11339,3 +11339,32 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .tour__pic { margin-top: 8px; }
 .tour__pic .tpic { max-width: 100%; }
 .tour__pic .tpic__cap { display: none; } /* in der Tour steht der Titel schon darüber */
+
+/* V183 (F-141, Doc „V183 – Personen in der Projekt-Suche“, S8): Suchfeld im Projekt-Modus – zwischen Projektliste und Tour-Knopf, mit Lupe */
+.pjq {
+  flex: 1 1 220px;
+  max-width: 340px;
+  min-width: 140px;
+  margin: 0 8px;
+  display: flex;
+  align-items: center;
+}
+.pjq__glass {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.pjq__input { padding-left: 26px; }
+.pjq__list { left: 0; right: auto; width: max(100%, 380px); }
+@media (max-width: 640px) {
+  .pjq { flex-basis: 100%; max-width: none; margin: 4px 0 0; order: 5; }
+  .pjq__list { width: 100%; }
+}
+/* V183: Formularzeilen und Personen haben oft lange Titel – umbrechen statt abschneiden („in Zellen immer alles lesbar“) */
+.search__hit--row .search__title,
+.search__hit--person .search__title,
+.search__hit--allOf .search__title,
+.search__hit--row .search__where { white-space: normal; overflow-wrap: anywhere; }

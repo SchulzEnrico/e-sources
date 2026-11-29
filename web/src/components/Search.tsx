@@ -10,7 +10,9 @@
  */
 import { ScopeNote } from './DeskProject';
 import { scopeProject, toggleShowAll } from '../workspace/deskProject';
-import { type ProjectHit, entryKindOf, lateHit, searchProjects } from '../workspace/projectSearch';
+import { type ProjectHit, dropMark, lateHit, markOf, personMark, searchProjects } from '../workspace/projectSearch';
+import { projectHitExtra, projectHitTitle, projectHitView } from './projectHitView';
+import { dayOf } from '../workspace/notes';
 import { PROJECT_SEARCH_TEXT } from '../workspace/terms';
 import { projectById } from '../workspace/projects';
 import { SiteIcon, useDisplay } from './SiteIcon';
@@ -59,51 +61,13 @@ interface Props {
   onOpenDecision?: (id: string) => void;
   /** V181 (F-141/F-118, S4/S5): Projekt-Treffer an seiner Stelle öffnen; asNote = Alt/⌥+Enter (Vorgang als Notiz). */
   onOpenProject?: (hit: ProjectHit, asNote: boolean) => void;
+  /** V183 (S4): Person im Cockpit „Personen“ öffnen (Zeile gewählt, Fokus darauf). */
+  onOpenPerson?: (id: string) => void;
 }
 
 /** Name eines offenen Tabs: Titel des Lesezeichens, sonst die Domain; ohne Doppelte. */
 function tabNames(ws: Workspace, h: PanelHit): string[] {
   return [...new Set(h.tabs.map((t) => bookmarkOf(ws, t.url, h.panel.id)?.title || tabLabel(t)))];
-}
-
-/** V181: Titel, Beiwerk (für die Passung) und Zusatz eines Projekt-Treffers. */
-function projectHitTitle(h: ProjectHit): string {
-  switch (h.kind) {
-    case 'project':
-      return h.project.name;
-    case 'task':
-    case 'entry':
-      return No.titleOf(h.note) || NOTE_TEXT.untitled;
-    case 'form':
-      return h.chapter ? `${h.chapter} ${h.name}` : h.name;
-    case 'abbrev':
-      return h.code;
-  }
-}
-function projectHitExtra(h: ProjectHit): string[] {
-  switch (h.kind) {
-    case 'project':
-      return [h.project.psp?.prefix ?? '', h.project.brief?.goal ?? ''];
-    case 'task':
-      return [h.code, h.project.name];
-    case 'abbrev':
-      return [h.meaning, h.project.name];
-    default:
-      return [h.project.name];
-  }
-}
-function projectHitCat(h: ProjectHit): string {
-  switch (h.kind) {
-    case 'project':
-      return h.project.state ? PROJECT_SEARCH_TEXT.state(h.project.state) : '';
-    case 'task':
-    case 'entry':
-      return h.note.state === 'archived' ? PROJECT_SEARCH_TEXT.archived : '';
-    case 'abbrev':
-      return h.meaning;
-    default:
-      return '';
-  }
 }
 
 type CaseHit = ReturnType<typeof searchCases>[number];
@@ -148,6 +112,7 @@ export function Search(props: Props) {
   const qFirst = asksQuestion(query);
   // V84 (F-206 N6): alle Arten in einer Liste, beste Passung oben; Chip filtert nach Art
   const [chip, setChip] = useState<SearchChip>('all');
+  const marked = useMemo(() => personMark(ws, query), [ws, query]);
   const ranked = useMemo(() => {
     const all: Ranked[] = [
       ...caseHits.map((hit) => ({ kind: 'case' as const, hit, sk: 'case' as const, title: hit.c.name, extra: [hit.space.name] })),
@@ -163,8 +128,10 @@ export function Search(props: Props) {
       ...qHits.map((hit) => ({ kind: 'question' as const, hit, sk: 'question' as const, title: hit.q, extra: [hit.entry.name, hit.entry.text] })),
       ...helpHits.map((hit) => ({ kind: 'help' as const, hit, sk: (hit.group === 'Begriffe' ? 'term' : 'function') as SearchKind, title: hit.name, extra: [hit.text] })),
     ];
-    return rankHits(all.map((x) => ({ ...x, kind: x.sk, item: x as Item })), query, qFirst).map((x) => ({ item: x.item, sk: x.sk }));
-  }, [caseHits, panelHits, projectHits, hits, noteHits, helpHits, qHits, qFirst, query, ws]);
+    // V183 (S12): mit der Marke „@<Name>“ nur die Elemente dieser Person
+    const pool = marked ? all.filter((x) => x.kind === 'project') : all;
+    return rankHits(pool.map((x) => ({ ...x, kind: x.sk, item: x as Item })), marked ? marked.rest : query, qFirst).map((x) => ({ item: x.item, sk: x.sk }));
+  }, [caseHits, panelHits, projectHits, hits, noteHits, helpHits, qHits, qFirst, query, ws, marked]);
   const counts = useMemo(() => chipCounts(ranked.map((r) => ({ kind: r.sk }))), [ranked]);
   const shownHits = useMemo(() => byChip(ranked.map((r) => ({ ...r, kind: r.sk })), chip), [ranked, chip]);
   const items: Item[] = useMemo(
@@ -252,10 +219,20 @@ export function Search(props: Props) {
       setOpen(true);
       return;
     }
+    // V183 (S12): „Alles von …“ setzt die Marke „@<Name>“ – die Liste bleibt offen und zeigt nur ihre Elemente
+    if (it.kind === 'project' && it.hit.kind === 'allOf') {
+      setQuery(markOf(it.hit.person));
+      setSel(0);
+      setOpen(true);
+      return;
+    }
     setOpen(false);
     setChip('all');
     input.current?.blur();
-    if (it.kind === 'web') {
+    if (it.kind === 'project' && it.hit.kind === 'person') {
+      setQuery('');
+      props.onOpenPerson?.(it.hit.person.id);
+    } else if (it.kind === 'web') {
       setQuery('');
       props.onWebSearch?.(it.hit);
     } else if (it.kind === 'case') {
@@ -296,6 +273,15 @@ export function Search(props: Props) {
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
+    // V183 (S12): Rückschritt direkt hinter der Marke „@<Name>“ nimmt sie ganz weg
+    if (e.key === 'Backspace' && e.currentTarget.selectionStart === e.currentTarget.selectionEnd) {
+      const next = dropMark(ws, query, e.currentTarget.selectionStart ?? -1);
+      if (next !== null) {
+        e.preventDefault();
+        setQuery(next);
+        return;
+      }
+    }
     const n = items.length;
     // V84 (N6): Strg/⌃+←/→ wechselt den Chip (ohne Strg bleiben ←/→ im Text)
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.ctrlKey && !e.altKey && !e.metaKey && query.trim()) {
@@ -358,7 +344,7 @@ export function Search(props: Props) {
 
   const status = !query.trim()
     ? ''
-    : `${chip === 'all' ? '' : `${SEARCH_TEXT.filter(SEARCH_TEXT.chips[chip])} `}${
+    : `${marked ? `${PROJECT_SEARCH_TEXT.mark(marked.person.name)}. ` : ''}${chip === 'all' ? '' : `${SEARCH_TEXT.filter(SEARCH_TEXT.chips[chip])} `}${
         found === 0
           ? `Nichts gefunden.${props.onWebSearch ? ' Enter sucht im Web.' : ''}`
           : `${SEARCH_TEXT.countLine(counts)} Beste Treffer oben. Pfeiltasten wählen, Enter öffnet${helpHits.length ? ', Umschalt+Enter zeigt die Hilfe' : ''}, Strg+Pfeil links/rechts filtert nach Art.`
@@ -576,32 +562,9 @@ export function Search(props: Props) {
         );
       }
       case 'project': {
-        const h = it.hit;
-        const P = PROJECT_SEARCH_TEXT;
-        const word = h.kind === 'entry' ? entryKindOf(h.note) : SEARCH_TEXT.kind[h.kind];
-        const title = projectHitTitle(h);
-        const where = P.inProject(h.project.name);
-        const cat = projectHitCat(h);
-        const opens = P.opens[h.kind === 'entry' ? (h.note.type === 'risk' || h.note.type === 'change' ? 'register' : 'form') : h.kind];
-        const icon = h.kind === 'project' ? 'project' : h.kind === 'task' ? 'psp' : h.kind === 'entry' ? 'list' : h.kind === 'form' ? 'table' : 'tag';
-        return opt(
-          `${word} ${title}${cat ? `, ${cat}` : ''}, ${where}. ${opens}.`,
-          <>
-            <span className="search__title">
-              <Icon name={icon} className="icon search__icon" />
-              {h.kind === 'task' && h.code && <span className="search__code">{h.code}</span>}
-              {title}
-              <span className="search__kind" aria-hidden="true">
-                {word}
-              </span>
-            </span>
-            <span className="search__where">
-              <span className="search__panel">{P.where(h.project.name)}</span>
-              {cat && <span className="search__cat">{cat}</span>}
-              {h.kind === 'task' && <span className="search__cat">{P.keys.task}</span>}
-            </span>
-          </>,
-        );
+        // V183: gemeinsame Darstellung mit dem Projekt-Suchfeld (projectHitView.tsx)
+        const v = projectHitView(ws, it.hit, { day: dayOf(Date.now()) });
+        return opt(v.label, v.body);
       }
       case 'wide':
         return opt(

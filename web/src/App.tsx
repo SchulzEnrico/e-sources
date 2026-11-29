@@ -585,6 +585,8 @@ function DeskApp(props: DeskProps) {
   const [overviewFeedback, setOverviewFeedback] = useState(false);
   /** V108 (F-222 E1/E6): Cockpit „Entscheidungen“ – '' = ohne bestimmte Entscheidung, sonst deren Id. */
   const [overviewDecision, setOverviewDecision] = useState<string | null>(null);
+  /** V183 (Suche, S4): Person, mit der das Cockpit „Personen“ aufgeht (nur beim Öffnen, danach wieder leer). */
+  const [overviewPerson, setOverviewPerson] = useState<{ id: string; at: number } | null>(null);
   /** V95 (Bau 5): Fokus-Zeile öffnet „Notizen“ › „Fokus“. */
   const [overviewFocus, setOverviewFocus] = useState(false);
   const [layoutUndo, setLayoutUndo] = useState<DeletedLayout | null>(null);
@@ -2330,6 +2332,21 @@ function DeskApp(props: DeskProps) {
     setOverview(false);
     window.setTimeout(() => setOverview(true), 0);
   }
+  /** V183 (Suche, S4): Cockpit „Personen“ mit dieser Person (Zeile gewählt, Fokus darauf). */
+  function openPersonCockpit(id: string) {
+    setOverviewRules(false);
+    setOverviewLayouts(false);
+    setOverviewNotes(false);
+    setOverviewFocus(false);
+    setOverviewFeedback(false);
+    setOverviewDecision(null);
+    setOverviewPerson({ id, at: Date.now() });
+    setOverviewTop((toolbarRef.current?.getBoundingClientRect().bottom ?? 60) + 6);
+    setOverview(false);
+    window.setTimeout(() => setOverview(true), 0);
+    // nur für dieses Öffnen – später geht das Cockpit wieder wie gewohnt auf
+    window.setTimeout(() => setOverviewPerson(null), 400);
+  }
   const openNotesCockpit = () => {
     setOverviewFeedback(false);
     setOverviewDecision(null);
@@ -2957,13 +2974,15 @@ function DeskApp(props: DeskProps) {
   const openProjectHit = (h: ProjectHit, asNote: boolean) => {
     const note = h.kind === 'task' || h.kind === 'entry' ? h.note : null;
     const t = targetOf(ws, h);
+    if (h.kind === 'person') return openPersonCockpit(h.person.id);
+    if (!t) return;
     if (note && (asNote || (!t.view && !t.form))) return openNoteHit({ kind: 'note', note, title: noteTitleOf(note), snippet: '' });
     if (h.kind === 'project') {
       const at = ws.panels.flatMap((pn) => pn.tabs.map((tab) => ({ pn, tab }))).find((x) => !x.tab.url && x.tab.project === h.project.id);
       if (at) return showPanel(at.pn.id, at.tab.id);
     }
     // gebundener Desk: das gefundene Projekt wird das gezeigte (wie „Öffnen“ am Projekt-Desk)
-    if (Dp.bindingOf(ws, win)) showProject(h.project.id);
+    if (Dp.bindingOf(ws, win)) showProject(t.project);
     holdProjectLink(t);
     window.dispatchEvent(new CustomEvent(STEER_EVENT));
   };
@@ -4332,7 +4351,7 @@ function DeskApp(props: DeskProps) {
           </button>
         )}
         {/* F-34: zentrales Suchfeld über alle Lesezeichen */}
-        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenProject={phone ? undefined : openProjectHit} />
+        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
         {/* F-40: Launcher für Sources, die sich nicht einbetten lassen */}
         {(() => {
           const n = launcherCount(ws);
@@ -5308,6 +5327,8 @@ function DeskApp(props: DeskProps) {
           startFeedback={overviewFeedback}
           startDecisions={overviewDecision !== null}
           openDecision={overviewDecision || null}
+          openPerson={overviewPerson?.id ?? null}
+          openPersonAt={overviewPerson?.at}
           startFocus={overviewFocus}
           onNotesNew={notesOff ? undefined : (kind) => (kind === 'pad' ? newPad(false) : kind === 'decision' ? newDecisionHere() : newNoteHere(kind, undefined, false))}
           onShowPad={notesOff ? undefined : showPad}

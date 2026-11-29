@@ -1838,7 +1838,7 @@ export const REMIND_TEXT = {
 export const SEARCH_TEXT = {
   chips: { all: 'Alle', portals: 'Portale', projects: 'Projekte', library: 'Library', notes: 'Notizen', functions: 'Funktionen' } as Record<'all' | 'portals' | 'projects' | 'library' | 'notes' | 'functions', string>,
   chipTitle: 'Nach Art filtern – Tastatur: Strg/⌃+← und → im Suchfeld',
-  kind: { case: 'Case', portal: 'Portal', project: 'Projekt', task: 'Vorgang', entry: 'Eintrag', form: 'Dokument', abbrev: 'Abkürzung', source: 'Source', note: 'Notiz', view: 'Ansicht', decision: 'Entscheidung', function: 'Funktion', term: 'Begriff', question: 'Frage' } as Record<'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question', string>,
+  kind: { case: 'Case', portal: 'Portal', project: 'Projekt', task: 'Vorgang', entry: 'Eintrag', form: 'Dokument', abbrev: 'Abkürzung', person: 'Person', row: 'Zeile', allOf: 'Alles von', source: 'Source', note: 'Notiz', view: 'Ansicht', decision: 'Entscheidung', function: 'Funktion', term: 'Begriff', question: 'Frage' } as Record<'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'person' | 'row' | 'allOf' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question', string>,
   filter: (chip: string) => `Filter ${chip}.`,
   placeholder: (chip: string) => `${chip} durchsuchen …`,
   noneIn: (chip: string, all: number) => `Nichts unter „${chip}“ – ${all === 1 ? '1 Treffer' : `${all} Treffer`} unter „Alle“ (Strg/⌃+←/→).`,
@@ -1858,13 +1858,45 @@ export const PROJECT_SEARCH_TEXT = {
     register: 'Enter zeigt den Eintrag im Register',
     form: 'Enter öffnet das Formular an dieser Zeile',
     abbrev: 'Enter öffnet 17.1 Abkürzungsverzeichnis an dieser Zeile',
-  } as Record<'project' | 'task' | 'register' | 'form' | 'abbrev', string>,
+    person: 'Enter öffnet die Person im Cockpit „Personen“',
+    personIn: 'Enter öffnet 10 Ressourcen an dieser Zeile',
+    allOf: 'Enter zeigt nur ihre Elemente – Rückschritt nimmt die Marke wieder weg',
+  } as Record<'project' | 'task' | 'register' | 'form' | 'abbrev' | 'person' | 'personIn' | 'allOf', string>,
+  /** V183 (Doc „V183 – Personen in der Projekt-Suche“, Option C): Personen, Formularzeilen, „Alles von …“ */
+  role: 'Rolle',
+  stakeholder: 'Stakeholder',
+  allOf: (name: string, n: number) => `Alles von „${name}“ zeigen (${n})`,
+  allOfWord: 'Alles von',
+  inProjects: (names: string[]) => (names.length ? `in ${names.map((n) => `„${n}“`).join(', ')}` : 'in keinem Projekt'),
+  also: (names: string[]) => `auch in ${names.join(', ')}`,
+  open: (n: number) => (n === 1 ? '1 offen' : `${n} offen`),
+  awayTo: (d: string) => `abwesend bis ${d}`,
+  awayFrom: (d: string) => `abwesend ab ${d}`,
+  mark: (name: string) => `Nur Elemente von „${name}“ – Rückschritt nimmt die Marke weg`,
+  markNone: (name: string) => `Nichts von „${name}“ gefunden.`,
   /** kurz, damit die Zeile im Treffer ganz lesbar bleibt (V181, Browser-Prüfung) */
   where: (name: string) => `in „${name}“`,
   keys: { task: '⌥↵ Notiz', other: '' } as Record<'task' | 'other', string>,
   wide: (name: string) => `In allen Projekten suchen – jetzt nur „${name}“`,
   opened: (what: string, name: string) => `${what} in „${name}“ geöffnet`,
   notFound: 'Diesen Eintrag gibt es im Projekt nicht mehr.',
+} as const;
+
+/** V183 (F-141, Doc „V183 – Personen in der Projekt-Suche“, S8–S12): Suchfeld im Projekt-Modus. */
+export const PROJECT_FIELD_TEXT = {
+  region: 'Suche im Projekt',
+  placeholder: (name: string) => `In „${name}“ suchen …`,
+  placeholderAll: 'In allen Projekten suchen …',
+  listLabel: 'Treffer im Projekt',
+  chips: { all: 'Alle', tasks: 'Vorgänge', register: 'Register', forms: 'Formulare', persons: 'Personen' } as Record<'all' | 'tasks' | 'register' | 'forms' | 'persons', string>,
+  chipTitle: 'Nach Art filtern – Tastatur: Strg/⌃+← und → im Suchfeld',
+  filter: (chip: string) => `Filter ${chip}.`,
+  count: (n: number, name: string | null) => `${n === 1 ? '1 Treffer' : `${n} Treffer`} ${name ? `in „${name}“` : 'in allen Projekten'}. Pfeiltasten wählen, Enter öffnet, Strg+Pfeil links/rechts filtert nach Art.`,
+  none: 'Nichts gefunden.',
+  wide: (name: string) => `In allen Projekten suchen – jetzt nur „${name}“`,
+  narrow: (name: string) => `Nur in „${name}“ suchen – jetzt alle Projekte`,
+  noTarget: 'Diese Person kommt in keinem Projekt vor – im Cockpit „Personen“ findest du sie.',
+  help: 'Sucht im gezeigten Projekt mit Unterprojekten: Vorgänge, Register-Einträge, jede Zeile jedes Formulars (z. B. Rollen, Stakeholder, Ziele, Umfeld-Portfolio), Dokumente, Abkürzungen und Personen. Am Ende der Liste „In allen Projekten suchen“. Alt+S springt ins Feld. Pfeiltasten wählen, Enter öffnet an der Zeile, Strg+Pfeil links/rechts filtert: Alle, Vorgänge, Register, Formulare, Personen. Bei einer Person zeigt „Alles von …“ nur ihre Elemente; Rückschritt nimmt die Marke wieder weg. Escape schließt.',
 } as const;
 
 /** F-206 Schritt 7 (V86): To-do, Kanban, Eisenhower – Texte. */

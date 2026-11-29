@@ -147,6 +147,9 @@ export interface OverviewProps {
   startFeedback?: boolean;
   /** V108 (F-222 E1/E6): Cockpit gleich in „Entscheidungen“, optional mit dieser Entscheidung offen. */
   startDecisions?: boolean;
+  /** V183 (Suche, S4): Cockpit „Personen“ mit dieser Person öffnen; `openPersonAt` = Zeitstempel (zweimal dieselbe). */
+  openPerson?: string | null;
+  openPersonAt?: number;
   openDecision?: string | null;
   /** V90 (Enrico): im Cockpit „Notizen“ neue Pads und Sheets anlegen (wie im Menü Notizen & Aufgaben). */
   onNotesNew?: (kind: 'pad' | 'todo' | 'kanban' | 'eisenhower' | 'decision') => void;
@@ -259,7 +262,7 @@ export function Overview(p: OverviewProps) {
   const canNotes = !!p.onShowPad && !!p.onPadToDesk && !!p.dispatch;
   const [notes, setNotes] = useState(!!p.startNotes && canNotes);
   /** V95 (F-206 Schritt 8, Bau 4): Ansicht „Personen“ – Ressourcentabelle. */
-  const [persons, setPersons] = useState(false);
+  const [persons, setPersons] = useState(!!p.openPerson && !!p.dispatch);
   /** F-221 Bau 4 (V103, FB8): Ansicht „Feedback“ – Board der Meldungen. */
   const [feedback, setFeedback] = useState(!!p.startFeedback && !!p.dispatch);
   /** V108 (F-222 E1): Ansicht „Entscheidungen“ – alle Nutzwertanalysen, frei und aus Projekten. */
@@ -1067,7 +1070,7 @@ export function Overview(p: OverviewProps) {
         ) : feedback && p.dispatch ? (
           <FeedbackCockpit ws={p.ws} dispatch={p.dispatch} say={setSaid} onTourAuto={p.onFeedbackTour ? () => p.onFeedbackTour!(true) : undefined} />
         ) : persons && p.dispatch ? (
-          <PersonCockpit ws={p.ws} dispatch={p.dispatch} say={setSaid} />
+          <PersonCockpit ws={p.ws} dispatch={p.dispatch} say={setSaid} open={p.openPerson} openAt={p.openPersonAt} />
         ) : notes && canNotes && focusView && !rules ? (
           <FocusCockpit ws={p.ws} dispatch={p.dispatch!} onOpen={p.onDismiss} onPersons={() => setMode('persons')} />
         ) : notes && canNotes && !rules ? (

@@ -6007,7 +6007,7 @@ describe('F-217 Touren prüfen (V98)', () => {
     expect(Tour.TOUR_KEY.projects).toBe('esource.tour.projects.v1');
     const psp = (sel: string) => !sel.includes('pj__brief') && !sel.includes('pj__roles') && !sel.includes('pj__cal') && !sel.includes('pj__owndesk') && !sel.includes('pj__xchg');
     // V117: Gantt/Basisplan, Netzplan, Ressourcen am Rad; Kalender und Projekt-Desk nur im Steckbrief
-    expect(Tour.tourSteps(psp, t).map((s) => s.id)).toEqual(['intro', 'list', 'views', 'plan', 'net', 'res', 'report', 'inbox', 'steer', 'add', 'again']);
+    expect(Tour.tourSteps(psp, t).map((s) => s.id)).toEqual(['intro', 'list', 'find', 'views', 'plan', 'net', 'res', 'report', 'inbox', 'steer', 'add', 'again']);
     expect(Tour.tourSteps(() => true, t).map((s) => s.id)).toContain('desk');
     expect(Tour.tourSteps(() => true, t).map((s) => s.id)).toContain('exchange');
     expect(Tour.tourSteps(() => true, t).map((s) => s.id)).toContain('roles');

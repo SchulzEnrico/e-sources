@@ -53,6 +53,7 @@ import { shownSamples, hasSample, sampleOf, type SampleKey } from '../workspace/
 import { ACCENTS } from '../workspace/look';
 import { DeskProjectBar } from './DeskProject';
 import { MoreLine } from './MoreLine';
+import { ProjectSearchField } from './ProjectSearchField';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** 2026-12-21 → 21.12.2026 */
@@ -329,6 +330,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
         <h3 id="pj-head" className="lc__head-title" title={explain(TERMS.projects)}>
           {T.head}
         </h3>
+        {/* V183 (Doc „V183 – Personen in der Projekt-Suche“, S8): Suchfeld zwischen Projektliste und Tour-Knopf */}
+        <ProjectSearchField ws={ws} shown={shown} say={tell} />
         <span className="lc__head-tools">
           <button type="button" className="help__run pj__tour" title={T.tourHint} aria-label={T.tourHint} onClick={() => requestTour('projects')}>
             <Icon name="tour" size={13} className="icon icon--inline" /> {T.tour}

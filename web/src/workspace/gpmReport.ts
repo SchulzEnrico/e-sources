@@ -396,6 +396,7 @@ table.kv th { width: 34%; } .empty { color: #777; font-style: italic; } .cover {
 .sign__ink { height: 34pt; width: auto; align-self: flex-start; } .sign__name { font: 16pt "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive; color: #1b2f8a; }
 table.wpsheet { border: 2px solid #111; break-inside: avoid; } table.kv.wpsheet th { width: auto; background: #d9d9d9; } table.wpsheet col.wpsheet__l { width: 17%; } table.wpsheet th.wpsheet__head { background: #8a8a8a; color: #fff; font-size: 18pt; vertical-align: middle; padding-left: 12pt; } table.wpsheet td.sheethead__qr { padding: 3pt; background: #fff; } table.wpsheet td.sheethead__qr svg { display: block; width: 74pt; height: 74pt; }
 table.charter > tbody > tr > th { width: 26%; } table.charter td.sub { padding: 0; } table.charter .grid { margin: 0; border: 0; } table.charter .grid th { background: #f6f6f6; font-weight: normal; } table.charter .grid.rows th { width: 34%; } td.is-strong { font-weight: bold; }
+.sheetqr { float: right; width: 92pt; margin: 0 0 4pt 10pt; display: flex; flex-direction: column; align-items: flex-end; gap: 1pt; color: #666; text-decoration: none; break-inside: avoid; } .sheetqr svg { display: block; width: 46pt; height: 46pt; } .sheetqr__url { font-size: 6pt; line-height: 1.2; text-align: right; overflow-wrap: anywhere; } .sheetqr--cover { float: none; margin: 14pt 0 0 auto; }
 .sign__who { font-size: 8.5pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } section.wide img.fig { max-height: 150mm; }
 .logo { float: right; max-height: 22mm; max-width: 50mm; } .pagelogo { position: running(pagelogo); text-align: right; } .pagelogo img { max-height: 13mm; max-width: 40mm; } figure.media { display: inline-block; margin: 3pt 6pt 3pt 0; vertical-align: top; } figure.media img { display: block; max-width: 100%; max-height: 7cm; border: 1px solid #bbb; } figure.media figcaption { font-size: 8pt; color: #555; } .media--file, .media--missing { display: inline-block; font-size: 8.5pt; color: #555; }
 @media screen { body:not(.paged) { max-width: 900px; margin: 24px auto; padding: 0 16px; } .bar { position: sticky; top: 0; background: #fff; padding: 8px 0; border-bottom: 1px solid #ddd; } }
@@ -420,7 +421,10 @@ ${layoutCss(p)}</style>${BACK_SCRIPT}${o.paged ? pagedScript(o.paged) : ''}</hea
   kv('Fortschritt Leistung', `${st.progWork} %`);
   kv('Arbeitspakete', `${st.done} erledigt · ${st.doing} laufend · ${st.open} offen`);
   kv('Vorlage', tpl.name);
-  out.push(`</tbody></table></div>`);
+  out.push(`</tbody></table>`);
+  // V201 (F-211): Deckblatt mit QR-Code zum Projekt in E-Sources
+  if (o.base) out.push(sheetQr(projectLinkUrl(o.base, { project: p.id }), `Projekt ${p.name}`).replace('class="sheetqr"', 'class="sheetqr sheetqr--cover"'));
+  out.push(`</div>`);
   const annex = annexSheets(ws, p, o.pics);
   // V156 (F-232 P13, Doc „Seitenzahlen im Druck-Inhaltsverzeichnis“): Inhalt auf eigener Seite wie Seite 2 im Report
   out.push(tocHtml(tpl.id, tpl.forms, [...(p.annexes ?? []).filter((a) => a.form && tpl.forms.some((x) => x.id === a.form)).map((a) => ({ id: `a-${a.id}`, name: `${a.code ? `${a.code}: ` : ''}${a.title}` })), ...annex.toc]));
@@ -642,7 +646,15 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
     }
   }
   out.push(`</section>`);
-  return out.join('');
+  // V201 (F-211): jedes Blatt des Berichts trägt einen QR-Code zu diesem Formular in E-Sources, die Adresse steht als Text
+  // darunter (Barrierefreiheit); Blätter mit eigenem QR-Code im Kopf (Arbeitspaket, wie Abb. 11) behalten nur diesen
+  const html = out.join('');
+  return base && !html.includes('sheethead__qr') ? html.replace('<h2>', `${sheetQr(projectLinkUrl(base, { project: p.id, form: f.id }), `${f.chapter} ${f.name}`)}<h2>`) : html;
+}
+
+/** V201 (F-211): kleiner QR-Code rechts oben am Blatt mit der Adresse als Text – nur Kennungen, nie Inhalte. */
+export function sheetQr(link: string, title: string): string {
+  return `<a class="sheetqr" href="${esc(link)}">${qrSvg(link, 52, `QR-Code: ${title} in E-Sources öffnen`)}<span class="sheetqr__url">${esc(link)}</span></a>`;
 }
 
 const DC_STATE: Record<string, string> = { draft: 'Entwurf', rated: 'bewertet', decided: 'entschieden' };

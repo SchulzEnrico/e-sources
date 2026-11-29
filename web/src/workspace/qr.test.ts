@@ -88,8 +88,18 @@ describe('V146 F-232 P10 QR-Code und Verweis', () => {
     const ap = F.figureSvg(ws, pid, 'wpReport', { base });
     expect(ap).toContain('<svg x="561" y="5" width="74" height="74"');
     expect(F.figureSvg(ws, pid, 'wpReport').includes('<svg x="561"')).toBe(false);
+    // V201 (F-211): jedes andere Blatt und das Deckblatt mit QR-Code und Adresse als Text
+    expect(html).toContain(`class="sheetqr sheetqr--cover" href="${base}?projekt=${pid}"`);
+    expect(html).toContain(`href="${base}?projekt=${pid}&amp;blatt=charter"`);
+    expect(html).toContain(`<span class="sheetqr__url">${base}?projekt=${pid}&amp;blatt=charter</span>`);
+    const forms = (html.match(/<section id="f-/g) ?? []).length;
+    expect((html.match(/class="sheetqr"/g) ?? []).length >= forms - 2).toBe(true);
+    // das Arbeitspaket-Blatt (8.3) behält nur den QR-Code im Kopf
+    const wp = html.slice(html.indexOf('<section id="f-wp"'), html.indexOf('</section>', html.indexOf('<section id="f-wp"')));
+    expect(wp.includes('class="sheetqr"')).toBe(false);
     // ohne Basis (z. B. Test, Bericht im eigenen Fenster) kein QR-Code
     expect(R.reportHtml(ws, pid, { version: 'V146', day: '2027-05-17' }).includes('<td class="sheethead__qr">')).toBe(false);
+    expect(R.reportHtml(ws, pid, { version: 'V146', day: '2027-05-17' }).includes('class="sheetqr')).toBe(false);
     // Version aus 6.4 Dokumentation („Projektbericht“), sonst E-Sources
     const p = ws.projects!.find((x) => x.id === pid)!;
     expect(R.docVersion({ ...p, docs: [{ id: 'd1', title: 'Projektbericht', version: 'V 2' }] })).toBe('2');

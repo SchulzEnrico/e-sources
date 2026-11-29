@@ -76,11 +76,20 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
 
   // Ziel ausmessen (auch bei Größenänderung)
   useLayoutEffect(() => {
+    // V201 (F-217): zugeklappten Bereich für diesen Schritt öffnen (danach wieder zu, wenn er zu war)
+    const fold = step.open ? document.querySelector<HTMLDetailsElement>(step.open) : null;
+    const folded = !!fold && !fold.open;
+    if (fold && folded) fold.open = true;
     const el = step.target ? document.querySelector<HTMLElement>(step.target) : null;
     // z. B. Stack: für diesen Schritt aufklappen, damit die Namen zu sehen sind
     if (el && step.expand) el.classList.add('is-open');
     // F-217 (V98): Ziel sichtbar halten, auch wenn es sonst nur bei Hover erscheint (z. B. Scheinwerfer der Main Stage)
     el?.classList.add('is-tour-target');
+    // V201 (F-217): erst ins Bild holen, dann aufklappen – eine aufgeklappte Überlauf-Leiste liegt fest (fixed) an ihrer
+    // Stelle und scrollt nicht mehr mit; lag sie außerhalb (z. B. „+ Zeile“ der Formulare weit oben), blieb die Karte unsichtbar
+    // (steckt das Ziel im Überlauf, hat es selbst keine Fläche – dann die äußerste Leiste ins Bild holen)
+    const outer = el ? ovfBarsOf(el) : [];
+    (!el || shown(el) || !outer.length ? el : outer[outer.length - 1])?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     // V112 F-228 Stufe 2: Ziel steckt im Überlauf → Leiste(n) für diesen Schritt aufklappen, danach wieder zu
     const opened = ovfReveal(el);
     // F-172: Ziel in einem scrollbaren Bereich (z. B. Cockpit auf schmalem Bildschirm) ins Bild holen
@@ -109,6 +118,7 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
       if (el && step.expand) el.classList.remove('is-open');
       el?.classList.remove('is-tour-target');
       if (opened) ovfConceal(el);
+      if (fold && folded) fold.open = false;
     };
   }, [step]);
 

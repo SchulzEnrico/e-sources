@@ -20,7 +20,7 @@ import { casesOf } from '../workspace/cases';
 import { DIALOG_TEXT, PROJECTS_TEXT as T, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { newCountOf } from '../workspace/feedback';
-import { requestTour, tourAutoStart } from '../workspace/tour';
+import { TOUR_EVENT, type TourId, requestTour, tourAutoStart } from '../workspace/tour';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { ArrangedWheel } from './ArrangedWheel';
@@ -143,6 +143,19 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     const t = window.setTimeout(() => requestTour('projects', true), 700);
     return () => window.clearTimeout(t);
   }, []);
+  // V201 (F-217): Tour „Projekte“ zeigt Kalender, Inside, Import/Export, Steckbrief und Instanzen – die stehen nur in der
+  // Ansicht „Steckbrief“; Tour „Formulare“ braucht die Formulare. Beim Start der Tour die passende Ansicht einstellen.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<TourId>).detail;
+      if (id === 'projects' && viewRef.current !== 'brief') setView('brief');
+      if (id === 'forms' && !document.querySelector('.pjf .pjf__chapter')) setView('forms');
+    };
+    window.addEventListener(TOUR_EVENT, on);
+    return () => window.removeEventListener(TOUR_EVENT, on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // V107 (F-225 P8, R7): „Öffnen“ an der Karte einer Meldung zeigt das Risiko bzw. die Änderung
   // V182: mit Zeitstempel – derselbe Eintrag zweimal hintereinander geöffnet setzt den Fokus erneut
   const [steerFocus, setSteerFocus] = useState<{ note: string; at: number } | undefined>(undefined);

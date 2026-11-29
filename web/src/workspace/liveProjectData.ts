@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V200", day: "2026-11-29" };
+export const LIVE_STAND = { chat: "V201", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -113,7 +113,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-52", "title": "Pro Gerät lässt sich ein Standard-Layout festlegen", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-187", "title": "Layouts im Cockpit", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-23", "base": false},
   {"f": "F-188", "title": "Cockpit auf Smartphones", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-23", "base": false},
-  {"f": "F-189", "title": "Web-Suche", "state": "part", "group": "Layouts", "chats": 2, "day": "2026-11-23", "base": false},
+  {"f": "F-189", "title": "Web-Suche", "state": "part", "group": "Layouts", "chats": 3, "day": "2026-11-23", "base": false},
   {"f": "F-190", "title": "Fehler", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-23", "base": false},
   {"f": "F-191", "title": "Bestätigen-Knopf in Einstellungen und beim Anlegen", "state": "done", "group": "Layouts", "chats": 3, "day": "2026-11-23", "base": false},
   {"f": "F-192", "title": "Mehr Zeichen für Kategorien", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-23", "base": false},
@@ -188,7 +188,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-208", "title": "Glossar", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-209", "title": "Import und Export für Trello & Co", "state": "part", "group": "Notizen und Ansichten", "chats": 5, "day": "2026-11-24", "base": false},
   {"f": "F-210", "title": "NewSlot mit Lageplan", "state": "part", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-24", "base": false},
-  {"f": "F-211", "title": "QR-Code auf PDF-Ausdrucken", "state": "part", "group": "Notizen und Ansichten", "chats": 1, "day": "2026-11-24", "base": false},
+  {"f": "F-211", "title": "QR-Code auf PDF-Ausdrucken", "state": "part", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-212", "title": "Transparenz für Pads und Dock", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-24", "base": false},
   {"f": "F-213", "title": "Speichern, Verwerfen, Schließen im Notizblock", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-214", "title": "Meldungen am Ort des Geschehens", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-24", "base": false},
@@ -229,13 +229,13 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 8, "day": "2026-11-22", "group": "Hilfe und Einstieg", "fs": ["F-156"], "title": "F-156 Hilfe in der Suche", "why": "Jede Funktion sollte sich selbst erklären, damit niemand ein Handbuch braucht, um anzufangen.", "hours": 2, "done": 1},
   {"no": 9, "day": "2026-11-22", "group": "Toolbox und Integrationen", "fs": ["F-105"], "title": "F-105 Lokaler und Cloud-Dateizugriff (erweitert F-17)", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 2, "done": 0},
   {"no": 10, "day": "2026-11-23", "group": "Desk und Raster", "fs": ["F-201", "F-202"], "title": "Desk und Raster: 2 neue Anforderungen", "why": "Beim täglichen Arbeiten mit vielen Portalen zeigte sich, was ein Desk noch braucht, damit sie den Rechner nicht ausbremst und den Fokus hält.", "hours": 10, "done": 2},
-  {"no": 11, "day": "2026-11-23", "group": "Layouts", "fs": ["F-187", "F-188", "F-189", "F-190", "F-191", "F-192", "F-193", "F-194", "F-195", "F-196", "F-197", "F-203", "F-204", "F-205", "F-200"], "title": "Layouts: 15 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 58, "done": 13},
+  {"no": 11, "day": "2026-11-23", "group": "Layouts", "fs": ["F-187", "F-188", "F-189", "F-190", "F-191", "F-192", "F-193", "F-194", "F-195", "F-196", "F-197", "F-203", "F-204", "F-205", "F-200"], "title": "Layouts: 15 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 60, "done": 13},
   {"no": 12, "day": "2026-11-23", "group": "Notizen und Ansichten", "fs": ["F-206"], "title": "F-206 Notizen und Ansichten", "why": "Zu jeder Quelle gehört ein Gedanke: Aus der Lesezeichen-Fläche (heute Source Desk) wurde ein Ort für Notizen, To-do, Kanban und Eisenhower direkt neben den Seiten.", "hours": 24, "done": 0},
   {"no": 13, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-207"], "title": "F-207 Main Stage – fester Arbeitsbereich", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 2, "done": 0},
   {"no": 14, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-208"], "title": "F-208 Glossar", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 15, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-209"], "title": "F-209 Import und Export für Trello & Co", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 0},
   {"no": 16, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-210"], "title": "F-210 NewSlot mit Lageplan", "why": "Neue Slots sollten dort entstehen, wo man sie braucht – mit Lageplan statt Suchen.", "hours": 6, "done": 0},
-  {"no": 17, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-211"], "title": "F-211 QR-Code auf PDF-Ausdrucken", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 2, "done": 0},
+  {"no": 17, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-211"], "title": "F-211 QR-Code auf PDF-Ausdrucken", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 0},
   {"no": 18, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-212"], "title": "F-212 Transparenz für Pads und Dock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
   {"no": 19, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-213"], "title": "F-213 Speichern, Verwerfen, Schließen im Notizblock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 20, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-214"], "title": "F-214 Meldungen am Ort des Geschehens", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},

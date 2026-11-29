@@ -16,6 +16,8 @@ export interface TourStep {
   target?: string;
   /** Ziel für die Dauer des Schritts aufklappen (Klasse is-open), z. B. den Stack mit Namen. */
   expand?: boolean;
+  /** V201 (F-217): zugeklappter Bereich (`<details>`), der für die Dauer des Schritts aufgeht – z. B. „Verwaltung“ im Steckbrief. */
+  open?: string;
   /** Teil des Ziels, um den der Rahmen liegt (nach dem Aufklappen), sonst das Ziel selbst. */
   ring?: string;
   /** V175 (F-157 B3): Begriff, dessen Schema-Bild der Schritt zeigt (`termPics.picFor`). */
@@ -34,7 +36,7 @@ export interface TourStep {
   keep?: boolean;
 }
 
-export type TourId = 'start' | 'cockpit' | 'design' | 'import' | 'colors' | 'send' | 'sources' | 'dev' | 'sync' | 'notes' | 'stage' | 'feedback' | 'projects' | 'forms' | 'decisions';
+export type TourId = 'start' | 'cockpit' | 'design' | 'import' | 'colors' | 'send' | 'sources' | 'dev' | 'sync' | 'notes' | 'stage' | 'feedback' | 'projects' | 'forms' | 'decisions' | 'web';
 
 const t = (id: string) => helpById(id)?.text ?? '';
 
@@ -759,12 +761,54 @@ export const TOURS: Record<TourId, TourStep[]> = {
       text: 'Über den Knopf „Tour“ bei den Entscheidungen, die Hilfe (?) oder die Suche („Tour Entscheidungen“) startest du diese Tour jederzeit wieder.',
     },
   ],
+  // V201 (F-189, „später Tour“): Im Web suchen – Suche oben, Adresszeile, Treffer herüberziehen, Tastaturweg, Suchmaschine
+  web: [
+    {
+      id: 'intro',
+      title: 'Im Web suchen',
+      text: 'Google und andere Suchmaschinen lassen sich nicht in ein Portal einbetten. E-Sources öffnet die Suche darum in einem eigenen Fenster rechts daneben – einen Treffer holst du dann herüber. Mit → weiter, mit Esc beenden.',
+    },
+    {
+      id: 'search',
+      title: 'Suche oben',
+      target: '.tb-center .search',
+      text: 'Tippe einen Suchbegriff ohne Adresse: Unter den Treffern aus Library, Notizen und Funktionen steht zuletzt „… im Web suchen“. Pfeiltasten wählen, Enter öffnet die Suchmaschine im Fenster rechts neben E-Sources.',
+    },
+    {
+      id: 'address',
+      title: 'Adresszeile eines Portals',
+      target: `${P} input[aria-label="Adresse"]`,
+      text: 'Dasselbe in der Adresszeile: Text statt Adresse zeigt „Öffnen: …“, passende Sources aus der Library und zuletzt „… im Web suchen“. Eine Adresse öffnet direkt in diesem Portal.',
+    },
+    {
+      id: 'drag',
+      title: 'Treffer herüberziehen',
+      target: P,
+      text: 'Zieh einen Treffer aus dem Suchfenster in E-Sources: auf ein leeres Portal = dort öffnen; auf ein Portal mit Seite erscheint „Hier öffnen | Als neuer Tab“; auf die Tab-Leiste = neuer Tab (bis 9 Tabs). Lesezeichen aus der Lesezeichenleiste des Browsers ziehst du genauso.',
+    },
+    {
+      id: 'keys',
+      title: 'Ohne Ziehen',
+      text: 'Per Tastatur oder auf dem iPad: im Suchfenster die Adresse kopieren und in die Adresszeile eines Portals einfügen (Enter öffnet). Noch schneller geht es mit dem Lesezeichen „An E-Sources senden“ – ein Klick schickt die offene Seite ins aktive Portal (Tour „An E-Sources senden“).',
+    },
+    {
+      id: 'engine',
+      title: 'Suchmaschine wählen',
+      target: '.toolbar button[aria-label="Einstellungen"]',
+      text: 'Welche Suchmaschine öffnet, stellst du im Zahnrad unter „Suchmaschine“ ein – Google, DuckDuckGo, Ecosia oder Bing.',
+    },
+    {
+      id: 'again',
+      title: 'Tour wieder starten',
+      text: 'Über die Hilfe (?) oder die Suche („Tour Web-Suche“) startest du diese Tour jederzeit wieder.',
+    },
+  ],
   // V106 (F-225 Rest, F-217): Project Desk – Liste, Ansichten, Steckbrief, Instanzen, Meldungen
   projects: [
     {
       id: 'intro',
       title: 'Projekte',
-      text: 'Der Project Desk zeigt deine Projekte wie die Projektübersicht in MS Project bzw. iTaskX – aufgebaut nach IPMA ICB4. Diese Tour zeigt, wo du was findest. Mit → weiter, mit Esc beenden.',
+      text: 'Der Project Desk zeigt deine Projekte wie die Projektübersicht in MS Project bzw. iTaskX – aufgebaut nach IPMA ICB4. Diese Tour zeigt, wo du was findest, und stellt dafür beim gewählten Projekt die Ansicht „Steckbrief“ ein. Mit → weiter, mit Esc beenden.',
     },
     {
       id: 'list',
@@ -811,6 +855,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'calendar',
       title: 'Arbeitskalender',
       target: `${PJ} .pj__cal`,
+      open: `${PJ} .pj__admin`,
       text: 'Im Steckbrief legst du die Feiertage nach Bundesland und eigene freie Tage fest. Das Rad „Kalender“ wählt: gemeinsam für alle Projekte oder ein eigener nur für dieses Projekt (wie in MS Project). Gantt, Netzplan, Ressourcen und Fokus rechnen nur mit Arbeitstagen.',
     },
     {
@@ -829,12 +874,14 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'brief',
       title: 'Steckbrief',
       target: `${PJ} .pj__brief`,
+      open: `${PJ} .pj__admin`,
       text: 'Ziel, Termine, Budget und Organisation des Projekts – wie der Projektsteckbrief nach IPMA ICB4. Darüber steht, welche Angaben noch fehlen.',
     },
     {
       id: 'roles',
       title: 'Instanzen',
       target: `${PJ} .pj__roles`,
+      open: `${PJ} .pj__admin`,
       text: 'Instanzen sind die Stellen, an die Meldungen zum Projekt gehen – ab Werk Projektleitung, Lenkungskreis und Auftraggeber. Du kannst sie umbenennen, bis zu 12 anlegen und je eine Person oder ein Team zuordnen.',
     },
     {
@@ -962,13 +1009,15 @@ export function tourSteps(has: (selector: string) => boolean, steps: TourStep[] 
   return steps.flatMap((s) => {
     if ((s.when && !has(s.when)) || (s.unless && has(s.unless))) return [];
     if (!s.target || has(s.target)) return [s];
+    // V201 (F-217): Ziel liegt in einem zugeklappten Bereich, der für den Schritt aufgeht
+    if (s.open && has(s.open)) return [s];
     // V175 (F-157): ohne Ziel mittig mit Bild, statt den Schritt zu überspringen
     return s.picIfMissing && s.pic ? [{ ...s, target: undefined, expand: false, ring: undefined }] : [];
   });
 }
 
 /** Speicherschlüssel je Tour; die Starttour behält ihren bisherigen Schlüssel. */
-export const TOUR_KEY: Record<TourId, string> = { start: 'esource.tour.v1', cockpit: 'esource.tour.cockpit.v1', design: 'esource.tour.design.v1', import: 'esource.tour.import.v1', colors: 'esource.tour.colors.v1', send: 'esource.tour.send.v1', sources: 'esource.tour.sources.v1', dev: 'esource.tour.dev.v1', sync: 'esource.tour.sync.v1', notes: 'esource.tour.notes.v1', stage: 'esource.tour.stage.v1', feedback: 'esource.tour.feedback.v1', projects: 'esource.tour.projects.v1', forms: 'esource.tour.forms.v1', decisions: 'esource.tour.decisions.v1' };
+export const TOUR_KEY: Record<TourId, string> = { start: 'esource.tour.v1', cockpit: 'esource.tour.cockpit.v1', design: 'esource.tour.design.v1', import: 'esource.tour.import.v1', colors: 'esource.tour.colors.v1', send: 'esource.tour.send.v1', sources: 'esource.tour.sources.v1', dev: 'esource.tour.dev.v1', sync: 'esource.tour.sync.v1', notes: 'esource.tour.notes.v1', stage: 'esource.tour.stage.v1', feedback: 'esource.tour.feedback.v1', projects: 'esource.tour.projects.v1', forms: 'esource.tour.forms.v1', decisions: 'esource.tour.decisions.v1', web: 'esource.tour.web.v1' };
 
 /** Wurde die Tour schon gezeigt (beendet oder übersprungen)? */
 export function tourSeen(id: TourId = 'start'): boolean {

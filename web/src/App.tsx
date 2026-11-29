@@ -944,14 +944,19 @@ function DeskApp(props: DeskProps) {
       if (id === 'projects') {
         const auto = tourRequestedAuto();
         setOverview(false);
-        window.setTimeout(() => setTour((x) => (auto && x ? x : 'projects'), auto), 0);
+        // V201 (F-217): der Project Desk stellt für die Tour die Ansicht „Steckbrief“ ein (Kalender, Inside, Import, Instanzen) – kurz warten
+        window.setTimeout(() => setTour((x) => (auto && x ? x : 'projects'), auto), 120);
         return;
       }
       // V110 (F-226): Tour „Formulare“ – wo die Formulare gerade offen sind (Project Desk oder Pad)
       if (id === 'forms') {
         const auto = tourRequestedAuto();
         setOverview(false);
-        window.setTimeout(() => setTour((x) => (auto && x ? x : 'forms')), 0);
+        // V201 (F-217): sind keine Formulare offen – im Project Desk stellt er die Ansicht „Formulare“ ein, sonst öffnen sie im Pad
+        const open = !!document.querySelector('.pjf .pjf__chapter');
+        const desk = !!document.querySelector('.projlayer .pj .pj__viewwheel');
+        if (!open && !desk) setWorkPad((w) => w ?? { tab: 'forms' });
+        window.setTimeout(() => setTour((x) => (auto && x ? x : 'forms')), open ? 0 : desk ? 160 : 400);
         return;
       }
       // V111 (F-222): Tour „Entscheidungen“ – wo sie gerade offen sind (Projekt, Cockpit oder Pad), sonst im Pad
@@ -963,7 +968,8 @@ function DeskApp(props: DeskProps) {
         return;
       }
       // F-217 (V98): auch „Notizen & Aufgaben“ und „Main Stage“
-      if (id !== 'sources' && id !== 'notes' && id !== 'stage') return;
+      // V201 (F-189): auch „Im Web suchen“
+      if (id !== 'sources' && id !== 'notes' && id !== 'stage' && id !== 'web') return;
       setOverview(false);
       window.setTimeout(() => setTour(id), 0);
     };
@@ -4047,9 +4053,10 @@ function DeskApp(props: DeskProps) {
       case 'tourDecisions':
         return requestTour('decisions');
       case 'tourForms':
-        setOverview(false);
-        if (!document.querySelector('.pjf__chapter')) setWorkPad({ tab: 'forms' });
-        return void window.setTimeout(() => setTour('forms'), 400);
+        // V201 (F-217): wie der Knopf „Tour“ – im Project Desk die Ansicht „Formulare“, sonst im Pad
+        return requestTour('forms');
+      case 'tourWeb':
+        return requestTour('web');
       case 'tourNotes':
       case 'tourStage':
         setOverview(false);

@@ -1691,6 +1691,28 @@ describe('F-172 Tour „Cockpit“', () => {
     expect(c.every((s) => s.text.trim().length > 20)).toBe(true);
     expect(Tour.tourSteps(() => false, c).map((s) => s.id)).toEqual(['cockpit']);
   });
+  it('V201 (F-217): Schritte in der zugeklappten „Verwaltung“ des Steckbriefs bleiben in der Tour „Projekte“', () => {
+    const pj = Tour.TOURS.projects;
+    const inAdmin = pj.filter((s) => s.open);
+    expect(inAdmin.map((s) => s.id)).toEqual(['calendar', 'brief', 'roles']);
+    // Ziel unsichtbar (zugeklappt), der Bereich aber da → Schritt bleibt
+    const ids = Tour.tourSteps((sel) => sel.endsWith('.pj__admin') || sel.endsWith('.pj__viewwheel'), pj).map((s) => s.id);
+    expect(['calendar', 'brief', 'roles'].every((id) => ids.includes(id))).toBe(true);
+    // ohne den Bereich (z. B. andere Ansicht) fallen sie weg
+    const none = Tour.tourSteps((sel) => sel.endsWith('.pj__viewwheel'), pj).map((s) => s.id);
+    expect(none.includes('calendar') || none.includes('roles')).toBe(false);
+  });
+  it('V201 (F-189): Tour „Im Web suchen“ mit eigenem Merker, in Hilfe und Suche', () => {
+    const w = Tour.TOURS.web;
+    expect(w[0].target).toBe(undefined);
+    expect(new Set(w.map((s) => s.id)).size).toBe(w.length);
+    expect(Tour.TOUR_KEY.web).toBe('esource.tour.web.v1');
+    expect(w.map((s) => s.id)).toEqual(['intro', 'search', 'address', 'drag', 'keys', 'engine', 'again']);
+    // ohne Portal (z. B. im Note Desk) bleiben Suche oben, Tastaturweg und Suchmaschine
+    expect(Tour.tourSteps((sel) => !sel.includes('section[data-panel-id]'), w).map((s) => s.id)).toEqual(['intro', 'search', 'keys', 'engine', 'again']);
+    expect(H.searchHelp('Tour Web-Suche')[0].id).toBe('tourWeb');
+    expect(H.helpById('webSearch')?.text).toContain('Tour „Im Web suchen“');
+  });
   it('Starttour unverändert erreichbar, eigene Merker je Tour', () => {
     expect(Tour.TOUR).toBe(Tour.TOURS.start);
     expect(Tour.TOUR_KEY.start).toBe('esource.tour.v1');
@@ -6032,8 +6054,8 @@ describe('F-217 Touren prüfen (V98)', () => {
     expect(t[0].target).toBe(undefined);
     expect(new Set(t.map((s) => s.id)).size).toBe(t.length);
     expect(Tour.TOUR_KEY.projects).toBe('esource.tour.projects.v1');
-    const psp = (sel: string) => !sel.includes('pj__brief') && !sel.includes('pj__roles') && !sel.includes('pj__cal') && !sel.includes('pj__owndesk') && !sel.includes('pj__xchg');
-    // V117: Gantt/Basisplan, Netzplan, Ressourcen am Rad; Kalender und Inside nur im Steckbrief
+    const psp = (sel: string) => !sel.includes('pj__brief') && !sel.includes('pj__roles') && !sel.includes('pj__cal') && !sel.includes('pj__owndesk') && !sel.includes('pj__xchg') && !sel.includes('pj__admin');
+    // V117: Gantt/Basisplan, Netzplan, Ressourcen am Rad; Kalender und Inside nur im Steckbrief (V201: Verwaltung zählt mit)
     expect(Tour.tourSteps(psp, t).map((s) => s.id)).toEqual(['intro', 'list', 'find', 'views', 'plan', 'net', 'res', 'report', 'inbox', 'steer', 'add', 'again']);
     expect(Tour.tourSteps(() => true, t).map((s) => s.id)).toContain('desk');
     expect(Tour.tourSteps(() => true, t).map((s) => s.id)).toContain('exchange');

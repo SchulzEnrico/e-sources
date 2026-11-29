@@ -2,14 +2,14 @@
 
 Stand: **V183** (29.11.2026) · Lastenheft F-227
 
-E-Sources ist eine Arbeitsfläche aus Fenstern (Desks, Slots, Panels) für Quellen, Notizen, Aufgaben und Projekte. Dieses Handbuch beschreibt, was man damit tun kann und wie. Es wird mit jeder Version fortgeschrieben.
+E-Sources ist ein Source Desk aus Fenstern (Desks, Slots, Portale) für Quellen, Notizen, Aufgaben und Projekte. Dieses Handbuch beschreibt, was man damit tun kann und wie. Es wird mit jeder Version fortgeschrieben.
 
 **Regel für die Pflege:** Claude schreibt und pflegt dieses Handbuch. Wer eine Funktion baut oder ändert, schreibt im selben Chat den passenden Abschnitt nach, setzt dort „Stand“ auf die Version und trägt die Änderung unten im Änderungsverzeichnis ein. Abschnitte mit „folgt“ sind noch nicht geschrieben.
 
 ## Inhalt
 
 1. Erste Schritte
-2. Desk, Slots und Panels
+2. Desk, Slots und Portale
 3. Sources und Library
 4. Cockpit
 5. Notizen und Aufgaben (Pads, To-do, Kanban, Eisenhower)
@@ -37,7 +37,7 @@ E-Sources ist eine Arbeitsfläche aus Fenstern (Desks, Slots, Panels) für Quell
 - **ES-Zeichen in leeren Flächen (ab V159):** Leere Portale (Tab ohne Seite) und die leere Notizfläche zeigen dezent das ES-Zeichen – wie auf den Hintergrundbildern in `docs/Hintergrund`. In der Notizfläche liegt es in der freien Fläche (ab V168 nie hinter Text oder Bedienelementen, siehe unten); **im leeren Tab (ab V160) steht es frei oben, Name, Leiste und Knöpfe stehen immer darunter, nie darüber** (Kap. 2). Bei erzwungenen Farben (Windows-Kontrastmodus) entfällt es.
 - **Erklärtexte in einer Zeile (ab V159):** Die Erklärungen unter den Überschriften (z. B. Projektliste, Formulare, Risiken, Entscheidungen, Personen, Gantt-Phasen, Tastenhinweise bei Ressourcen und Netzplan; ab V161 auch die Summenzeile im Gantt und die Einführungen bei Cases und Regeln) stehen in **einer Zeile**. Passt der Text nicht, endet die Zeile mit „…“ und dem Knopf **„mehr“**; er klappt den ganzen Text auf, **„weniger“** wieder zu. Das Gerät merkt sich je Stelle, ob sie offen ist. Bildschirmleser lesen immer den ganzen Text.
 
-## 2. Desk, Slots und Panels
+## 2. Desk, Slots und Portale
 
 *Stand V160 (Ausschnitt).*
 
@@ -128,7 +128,14 @@ Jede Änderung meldet sich direkt am Rad mit „Rückgängig“. Die Nutzung zä
 
 ## 6. Personen und Fokus
 
-*folgt*
+- **Fokus-Timer (ab V186, F-90/F-107):** Eine **Fokus-Phase** ist eine feste Zeit für eine Sache (Standard 25 Minuten), danach kommt eine Pause (5 Minuten, nach jeder 4. Phase 15 Minuten). Den Timer gibt es auch **ohne Projekt**:
+  - **Frei:** Knopf **„Fokus“** in der Kopfleiste oder **Alt/⌥+O** › „Fokus starten“. Es wird keine Zeit gebucht.
+  - **An einer Karte:** In einer Notiz, einem To-do oder einer Kanban-Karte auf **„Fokus“** klicken – oder Alt/⌥+O, während die Notiz den Fokus hat. Die Kopfleiste zeigt Restzeit und Kartenname, der Knopf in der Notiz „Im Fokus · 18:20“.
+  - **Zeit buchen:** Beim **Stopp**, bei **„Pause jetzt“** und am Ende der Phase landen die gelaufenen Minuten (ohne Anhalten, ohne Pausen; unter 1 Minute nichts) in **„Aufwand – Ist“** der Karte. Die Meldung steht unter dem Knopf, mit **„Rückgängig“**. Jede Buchung ist ein Eintrag (Tag, Minuten); „Ist“ ist ihre Summe. Ein Ist-Wert, der schon vorher da war, bleibt als Eintrag „von Hand“; änderst du „Ist“ von Hand, wird die Differenz ein Eintrag.
+  - **Im Projekt:** Gehört die Karte zu einem Projekt, zählen die Stunden dort mit – Fortschritt (aufwandsproportional), Ressourcen, Earned Value und Termintrend.
+  - **Im Timer** (Klick auf den Knopf): Anhalten/Weiter, „Pause jetzt“ bzw. „Pause überspringen“, Stopp, die Dauer (Fokus, Pause, lange Pause) und **„Rest abdunkeln“** – während der Fokus-Phase bleiben nur Stage, aktives Portal und das Pad, in dem du arbeitest, hell. Esc oder ein Klick daneben schließt.
+  - **Regel „Pause nach 90 Minuten“** (Cockpit › Regeln, ab Werk an): Überspringst du Pausen und bist 90 Minuten im Fokus, erinnert ein Hinweis unter dem Knopf an eine Pause. Gesperrt wird nichts.
+  - Ein Timer zur Zeit; er läuft auf diesem Gerät weiter, auch nach dem Neuladen (im Testmodus nicht).
 
 ## 7. Projekte
 
@@ -379,6 +386,8 @@ Stand: V169 · Rest *folgt*
 
 **Blätter (ab V154):** In der Leiste „Inhalt“ neben dem Blatt wandern ↑/↓, Pos1/Ende springen, Enter öffnet. In mehrzeiligen Feldern fügt **Strg/⌘+V** eine kopierte Datei als Medium ein. Im Layout-Generator übernimmt **Enter** eine getippte Farbe oder Größe, **Esc** verwirft sie; Schriftart und Raster stellst du am Rad ein (Pfeile, Scrollen oder Klick). Im Bearbeiten-Fenster eines Kastens erreicht **Tab** die Zeile „Farbe“ (Farbfeld, #rrggbb, „auf Regel zurücksetzen“).
 
+**Fokus-Timer (ab V186):** **Alt/⌥+O** startet in einer Notiz den Fokus auf diese Karte, sonst öffnet es den Timer; im Timer wandert Tab durch die Knöpfe, Esc schließt.
+
 **Handschrift (ab V143):** **Alt/⌥+W** öffnet überall die Schreibfläche. Die Leiste ist mit Tab erreichbar (Werkzeuge und Farben als Auswahl, Enter/Leertaste), **⌘/Strg+Z** nimmt den letzten Strich zurück, **⌘/Strg+Umschalt+Z** wiederholt, **Esc** bricht ab. Wer nicht zeichnen kann, schreibt ins Feld „Text dazu“; die Fläche wird mit diesem Text bzw. „Handschrift, n Striche“ vorgelesen.
 
 ## 13. Begriffe
@@ -505,6 +514,7 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 | V181 | 29.11.2026 | 10 | Projekte in der Suche (F-141): Chip „Projekte“ mit Projekt, Vorgang (PSP-Code, Enter → PSP, Alt/⌥+Enter → Notiz), Register-Eintrag, Dokument und Abkürzung; Projekt-Desk sucht nur im gezeigten Projekt, „In allen Projekten suchen“; Tour-Karte über aufgeklappten Leisten, Starttour im Projekt-Modus ohne unsichtbare Portal-Schritte |
 | V182 | 29.11.2026 | 10 | Sprung aus der Suche: gefundene Zeile im PSP und im Register mittig sichtbar; derselbe Eintrag zweimal hintereinander geöffnet bekommt wieder den Fokus; Projekt-Desk: Treffer aus anderem Projekt, „Zurück zu …“ |
 | V183 | 29.11.2026 | 10 | Suche findet Personen (Cockpit „Personen“), jede Formularzeile (Rollen, Stakeholder, Umfeld-Portfolio …) und „Alles von …“ mit Marke „@Name“; eigenes Suchfeld im Projekt-Modus (Alt/⌥+S); Fokus an jeder gefundenen Formularzeile |
+| V186 | 29.11.2026 | 1, 2, 6, 12 | Fokus-Timer (F-90/F-107): frei oder an einer Karte (Alt/⌥+O), bucht die Minuten in „Aufwand – Ist“ mit Rückgängig, zählt im Projekt mit; lange Pause nach 4 Phasen; Rest abdunkeln; Regel „Pause nach 90 Minuten“. Begriffe: Begrüßung zeigt „Sources“ statt „Lesezeichen“, „Stack-Leiste“, Desk-Erklärung ohne „Arbeitsfläche“; Kapitel 2 heißt „Desk, Slots und Portale“ |
 | V185 | 29.11.2026 | 5, 7 | W3 und Archivieren im Projekt: W3 archiviert keine Notizen aus Projekten mehr (auch nicht in laufenden; der V184-Schutz griff in der App nicht); von Hand Archiviertes bleibt in PSP, Gantt (Wort „archiviert“), Phasen, Fortschritt, Projektstatus, Registern und Formularen; Meldung am Ort beim Archivieren eines Projektvorgangs |
 | V184 | 29.11.2026 | 7, 10 | ColorGentlemen ist ein abgeschlossenes Projekt (F-244): Original-Termine 2020/21, Basisplan, alle Vorgänge erledigt mit Ist-Werten, jedes Formular gefüllt (AP-Beschreibungen, AP-Statusberichte, 15 Statusberichte mit MTA und Earned Value, Auflagen, Dokumente, Prüfungen, Beschaffung, Veränderung, Protokolle, Abschluss, Lessons Learned); alte Fassung wird einmal ersetzt; W3 archiviert nichts aus abgeschlossenen Projekten; Eisenhower zeigt dort auch Erledigtes |
 | V174 | 28.11.2026 | 1, 10, 12, 13 | Tooltips mit Begriff führen mit „?“ ins Glossar; neue Begriffe im Glossar (Tab, View, Dock, Modi, Layout, Space, Case); „Adjust · Größe ändern“; Rad „Pad“ auf dem Smartphone sichtbar beschriftet |

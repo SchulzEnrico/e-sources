@@ -11,8 +11,9 @@ import { ACCENTS } from './look';
 import { RULES_TEXT } from './terms';
 import type { Tint, Workspace } from './types';
 
-export type BuiltinRule = 'ask' | 'offer' | 'invite' | 'collect';
-export const BUILTIN_RULES: BuiltinRule[] = ['ask', 'offer', 'invite', 'collect'];
+export type BuiltinRule = 'ask' | 'offer' | 'invite' | 'collect' | 'pause';
+/** V186 (F-90, T9): `pause` = Hinweis nach 90 Minuten Fokus ohne Pause. */
+export const BUILTIN_RULES: BuiltinRule[] = ['ask', 'offer', 'invite', 'collect', 'pause'];
 
 export type RuleKind = 'tint' | 'site' | 'builtin';
 

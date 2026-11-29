@@ -34,6 +34,7 @@ import { cleanFieldDefs } from './cardFields';
 import { parseColColor } from './columnLook';
 import { cleanWatch } from './watch';
 import { cleanMirrors } from './mirrors';
+import * as FT from './focusTimer';
 
 /** Höchstens so viele Notizen je Ansicht (Unter-Notizen zählen nicht). */
 export const VIEW_MAX = 200;
@@ -198,7 +199,8 @@ export function updateNote(ws: Workspace, id: string, patch: NotePatch, act: Act
       if (v === undefined || (k !== 'title' && k !== 'text' && v === '')) delete (out as unknown as Record<string, unknown>)[k];
       else (out as unknown as Record<string, unknown>)[k] = v;
     }
-    return out;
+    // V186 (F-107, T8): Ist von Hand geändert → Differenz als Eintrag „von Hand“
+    return 'effort' in patch ? FT.handDiff(n, out, Date.now()) : out;
   });
 }
 

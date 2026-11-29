@@ -2336,7 +2336,7 @@ describe('F-164 Regelübersicht', () => {
 
   it('listet Farbregeln, Seiten und eingebaute Regeln mit Klartext', () => {
     const rows = Ru.ruleList(base());
-    expect(rows.map((r) => r.id)).toEqual(['tint:c-vi', 'site:youtube.com', 'ask', 'offer', 'invite', 'collect']);
+    expect(rows.map((r) => r.id)).toEqual(['tint:c-vi', 'site:youtube.com', 'ask', 'offer', 'invite', 'collect', 'pause']);
     expect(rows[0].text).toContain('Herzchakra (Grün)');
     expect(rows[0].portals).toBe(1);
     expect(rows[1].text).toContain('„Video“');

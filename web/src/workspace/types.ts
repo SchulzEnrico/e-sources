@@ -587,6 +587,13 @@ export interface NoteChange {
 }
 
 /** F-206 (V65): Plan- und Istwert (Aufwand in Stunden, Kosten in Euro). */
+/** F-107 (V186, T7): ein Zeiteintrag – Tag ('' = alter Ist-Wert ohne Tag), Minuten (von Hand auch negativ), Herkunft. */
+export interface TimeEntry {
+  day: string;
+  min: number;
+  src: 'timer' | 'hand';
+}
+
 export interface PlanActual {
   plan?: number;
   actual?: number;
@@ -768,6 +775,8 @@ export interface Note {
   assignee?: string;
   /** V65: Aufwand in Stunden (Punkte rechnet das Projekt um). */
   effort?: PlanActual;
+  /** F-107 (V186): Zeiteinträge (Fokus-Timer, von Hand); `effort.actual` = ihre Summe in Stunden. */
+  timeLog?: TimeEntry[];
   /** V65: Kosten in Euro. */
   cost?: PlanActual;
   /** V65: Meilenstein (Dauer 0). */

@@ -44,18 +44,18 @@ for line in src[start:].splitlines():
 # L7 (V136): Änderungen gegen den Basisplan – je Abschnitt und Tag eine Änderung, bei „Notizen und Ansichten“ je F-Punkt
 # (jeder ist ein eigener Baustein). Die Texte erzählen, wie aus einer kleinen Vision eine bessere Version von allem wurde.
 STORY = {
-    'Arbeitsfläche und Raster': 'Beim täglichen Arbeiten mit vielen Portalen zeigte sich, was eine Arbeitsfläche noch braucht, damit sie den Rechner nicht ausbremst und den Fokus hält.',
-    'Panels': 'Die Portale sollten sich verhalten wie vertraute Fenster – nur geordneter.',
-    'Tabs und Menü im Panel': 'Die Tab-Leiste wurde zum Mittelpunkt der Arbeit; was der Browser kann, sollte E-Sources mindestens genauso gut können.',
-    'Lesezeichen': 'Lesezeichen sollten nicht nur gespeichert, sondern wirklich geordnet werden.',
-    'Schwebende Ablage': 'Aus der kleinen schwebenden Ablage wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte die Arbeitsfläche persönlicher.',
+    'Desk und Raster': 'Beim täglichen Arbeiten mit vielen Portalen zeigte sich, was ein Desk noch braucht, damit sie den Rechner nicht ausbremst und den Fokus hält.',
+    'Portale': 'Die Portale sollten sich verhalten wie vertraute Fenster – nur geordneter.',
+    'Tabs und Menü im Portal': 'Die Tab-Leiste wurde zum Mittelpunkt der Arbeit; was der Browser kann, sollte E-Sources mindestens genauso gut können.',
+    'Library und Sources': 'Sources sollten nicht nur gespeichert, sondern wirklich geordnet werden.',
+    'Schwebender Launcher (bisher Ablage)': 'Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.',
     'Layouts': 'Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.',
     'Darstellung': 'Die Darstellung sollte sich jedem Menschen anpassen – nicht umgekehrt.',
     'Hilfe und Einstieg': 'Jede Funktion sollte sich selbst erklären, damit niemand ein Handbuch braucht, um anzufangen.',
-    'Werkzeugkasten und Integrationen': 'Die Arbeitsfläche öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.',
+    'Toolbox und Integrationen': 'Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.',
 }
 STORY_F = {
-    'F-206': 'Zu jeder Quelle gehört ein Gedanke: Aus der Lesezeichen-Fläche wurde ein Ort für Notizen, To-do, Kanban und Eisenhower direkt neben den Seiten.',
+    'F-206': 'Zu jeder Quelle gehört ein Gedanke: Aus der Lesezeichen-Fläche (heute Source Desk) wurde ein Ort für Notizen, To-do, Kanban und Eisenhower direkt neben den Seiten.',
     'F-210': 'Neue Slots sollten dort entstehen, wo man sie braucht – mit Lageplan statt Suchen.',
     'F-215': 'Die Notizen bekamen eine eigene Bedienung, die sich überall gleich anfühlt – bis aufs Smartphone.',
     'F-216': 'Damit jeder Umschalter gleich funktioniert, entstand das Umschalt-Rad – ein Bedienelement für alle Modi.',

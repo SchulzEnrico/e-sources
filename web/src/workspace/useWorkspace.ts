@@ -79,6 +79,7 @@ import * as Wt from './watch';
 import * as FL from './focusLoad';
 import * as St from './stage';
 import { type RuleUndo, deleteRule, restoreRule, setRuleOn, setSiteCategory } from './rules';
+import * as FT from './focusTimer';
 
 type S = { setup: ScreenSetup };
 
@@ -250,6 +251,9 @@ export type Action =
   /** F-206: im Tab eine neue Notiz bzw. Ansicht anlegen (Tab zeigt nur darauf). */
   | { type: 'tabNote'; id: string; tab: string; kind: 'note' | NoteViewKind; by?: string; noteId?: string }
   | { type: 'noteEdit'; id: string; patch: No.NotePatch; by?: string }
+  /** V186 (F-107): Fokus-Timer bucht Minuten auf eine Karte bzw. nimmt die Buchung zurück. */
+  | { type: 'focusBook'; id: string; min: number; now: number }
+  | { type: 'focusUnbook'; id: string; min: number }
   /** F-206 Schritt 8 (V94): Personen und Zuständig */
   | { type: 'personAdd'; name: string; kind?: Person['kind']; extra?: Partial<Person>; assignTo?: string; by?: string }
   | { type: 'personEdit'; id: string; patch: Partial<Omit<Person, 'id' | 'me'>> }
@@ -599,6 +603,10 @@ function step(ws: Workspace, a: Action): Workspace {
         panels: base.panels.map((p) => (p.id === a.id ? { ...p, tabs: p.tabs.map((x) => (x.id === a.tab ? { ...x, [key]: made.id } : x)) } : p)),
       };
     }
+    case 'focusBook':
+      return FT.book(ws, a.id, a.min, a.now);
+    case 'focusUnbook':
+      return FT.unbook(ws, a.id, a.min);
     case 'noteEdit': {
       const out = No.updateNote(ws, a.id, a.patch, { by: a.by });
       return a.patch.assignee === Ps.ME_ID ? Ps.ensureMe(out) : out;

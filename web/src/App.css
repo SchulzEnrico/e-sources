@@ -11370,3 +11370,31 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .search__hit--person .search__title,
 .search__hit--allOf .search__title,
 .search__hit--row .search__where { white-space: normal; overflow-wrap: anywhere; }
+
+/* V186 (F-90/F-107): Fokus-Timer in der Kopfleiste; Meldung am Ort unter dem Knopf; Rest abdunkeln (T4) */
+.tb-ft { position: relative; display: inline-flex; align-items: center; }
+.tb-ft__btn { display: inline-flex; align-items: center; gap: 5px; max-width: 260px; }
+.tb-ft__btn .icon { display: inline-block; flex: none; }
+.tb-ft__btn.is-focus { color: var(--accent); font-weight: 600; }
+.tb-ft__btn.is-held { opacity: .75; font-style: italic; }
+.tb-ft__clock { font-variant-numeric: tabular-nums; }
+.tb-ft__card { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: inherit; }
+.tb-ft__msg { position: fixed; z-index: 3000; box-sizing: border-box; padding: 6px 10px; border-radius: 6px; background: var(--panel, #fff); color: var(--text, #222); border: 1px solid var(--border, #ccc); box-shadow: 0 4px 14px rgba(0,0,0,.18); font-size: 12px; line-height: 1.4; white-space: normal; }
+.tb-ft__msg button { margin-left: 8px; }
+.tb-ft__pop { position: fixed; z-index: 3001; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; background: var(--panel, #fff); color: var(--text, #222); border: 1px solid var(--border, #ccc); box-shadow: 0 8px 24px rgba(0,0,0,.22); font-size: 13px; line-height: 1.4; text-align: left; white-space: normal; }
+.tb-ft__pop p { margin: 0 0 8px; }
+.tb-ft__head { display: flex; justify-content: space-between; align-items: center; }
+.tb-ft__row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-ft__row button { display: inline-flex; align-items: center; gap: 4px; }
+.tb-ft__hint { font-size: 12px; opacity: .8; }
+.tb-ft__cfg { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 6px 8px; border: 1px solid var(--border, #ccc); border-radius: 6px; }
+.tb-ft__cfg label { display: inline-flex; flex-direction: column; font-size: 12px; }
+.tb-ft__cfg input { width: 64px; }
+.tb-ft__dim { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; }
+.note__focus { display: inline-flex; align-items: center; gap: 4px; }
+.note__focus.is-on { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+html.es-focusing .win:not(.win--stage):not(.win--active) { filter: brightness(.55) saturate(.6); transition: filter .4s; }
+html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) saturate(.6); transition: filter .4s; }
+@media (prefers-reduced-motion: reduce) { html.es-focusing .win, html.es-focusing .pad { transition: none; } }
+@media (forced-colors: active) { html.es-focusing .win:not(.win--stage):not(.win--active), html.es-focusing .pad:not(:focus-within):not(:hover) { filter: none; opacity: .6; } }
+@media (max-width: 1100px) { .tb-ft__name, .tb-ft__card { display: none; } }

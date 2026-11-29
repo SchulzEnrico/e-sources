@@ -32,6 +32,7 @@ import { parseProjectForms } from './formKit';
 import { cleanCover } from './covers';
 import { cleanFieldValues, cleanVotes } from './cardFields';
 import { cleanWatch } from './watch';
+import { cleanLog } from './focusTimer';
 import { parseForeign } from './foreign';
 import { parseCalendar } from './calendar';
 
@@ -122,6 +123,9 @@ export function parseNoteExtras(v: Record<string, unknown>): Partial<Note> {
   if (typeof v.assignee === 'string' && v.assignee) out.assignee = v.assignee;
   const effort = parsePlanActual(v.effort);
   if (effort) out.effort = effort;
+  // V186 (F-107): Zeiteinträge des Fokus-Timers
+  const timeLog = cleanLog(v.timeLog);
+  if (timeLog) out.timeLog = timeLog;
   const cost = parsePlanActual(v.cost);
   if (cost) out.cost = cost;
   if (v.milestone === true) out.milestone = true;

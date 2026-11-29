@@ -24,6 +24,9 @@ import { PeopleRow } from './PersonChips';
 import { recentPlaces } from '../workspace/remind';
 import { Icon } from './Icon';
 import { PrepareLine } from './ProjectDecisions';
+import { FOCUS_TIMER_TEXT } from '../workspace/terms';
+import * as FT from '../workspace/focusTimer';
+import { openFocusTimer, startFocusOn, useFocusTimer } from './FocusTimer';
 
 /** Wählbare Zustände (archiviert nur von Hand, „in Prüfung“ kommt über die Board-Regel). */
 const STATES: NoteState[] = ['open', 'waiting', 'doing', 'review', 'done', 'archived'];
@@ -187,7 +190,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
 
   const meta = `${raw.unsaved ? DRAFT_TEXT.neverSaved : `${NOTE_TEXT.created(when(n.created))} · ${NOTE_TEXT.changed(when(n.changed))}`}${n.origin?.by ? ` · ${n.origin.by}` : ''}`;
   return (
-    <div className={`note${draft ? ' note--draft' : ''}`} role="region" aria-label={`Notiz: ${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`} onKeyDownCapture={onRootKey}>
+    <div className={`note${draft ? ' note--draft' : ''}`} data-note-id={n.id} role="region" aria-label={`Notiz: ${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`} onKeyDownCapture={onRootKey}>
       <div className="note__bar">
         <label className="note__opt">
           <span title={explain(TERMS.noteState)}>{NOTE_TEXT.state}</span>
@@ -242,6 +245,8 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
             <Icon name="recent" size={12} /> {DUE_TEXT.remindDay}
           </button>
         )}
+        {/* V186 (F-107, T2): Fokus-Timer auf dieser Notiz – die Zeit landet in „Aufwand – Ist“ */}
+        <FocusBtn noteId={n.id} />
         <PrepareLine ws={ws} from={{ kind: 'note', id: n.id }} title={title || NOTE_TEXT.untitled} project={n.project} dispatch={dispatch} say={() => undefined} compact />
         <button ref={delBtn} type="button" className="note__del" title={NOTE_TEXT.removeHint} aria-expanded={ask > 0} onClick={askDelete}>
           <Icon name="trash" size={14} /> {NOTE_TEXT.remove}
@@ -399,5 +404,27 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
         </div>
       )}
     </div>
+  );
+}
+
+/** V186 (F-107): Knopf „Fokus“ in der Notiz; läuft der Timer hier, zeigt er die Restzeit und öffnet den Timer. */
+function FocusBtn({ noteId }: { noteId: string }) {
+  const s = useFocusTimer();
+  const [, setTick] = useState(0);
+  const mine = s.t?.note === noteId;
+  useEffect(() => {
+    if (!mine) return;
+    const id = window.setInterval(() => setTick((x) => x + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [mine]);
+  const T = FOCUS_TIMER_TEXT;
+  return mine && s.t ? (
+    <button type="button" className="note__focus is-on" title={T.cardOnTip} aria-haspopup="dialog" onClick={() => openFocusTimer()}>
+      <Icon name={s.t.phase === 'pause' ? 'pause' : 'focus'} size={12} /> {T.cardOn(FT.clock(FT.remaining(s.t, Date.now())))}
+    </button>
+  ) : (
+    <button type="button" className="note__focus" title={T.cardTip} aria-keyshortcuts="Alt+O" onClick={() => startFocusOn(noteId)}>
+      <Icon name="focus" size={12} /> {T.cardBtn}
+    </button>
   );
 }

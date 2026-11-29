@@ -63,6 +63,14 @@ import { Help } from './components/Help';
 import { ShowMe } from './components/ShowMe';
 import { Tour } from './components/Tour';
 import { ProjectCockpit, shownProjectId } from './components/ProjectCockpit';
+import { TaskDesk } from './components/TaskDesk';
+import { DocDialog } from './components/DocView';
+import * as Dc from './workspace/docs';
+import { delDoc, putDoc } from './workspace/docStore';
+import { DOC_TEXT } from './workspace/terms';
+import { ProjectLogo } from './components/FieldMedia';
+import type { DueTask } from './workspace/taskDesk';
+import { TASKS_TEXT } from './workspace/terms';
 import { STEER_EVENT } from './components/ProjectSteer';
 import { holdProjectLink, parseProjectLink, withoutProjectLink } from './workspace/projectLink';
 import { type ProjectHit, targetOf } from './workspace/projectSearch';
@@ -79,10 +87,10 @@ import type { ScreenSetup } from './workspace/screen';
 import { ColorPicker } from './components/ColorPicker';
 import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById } from './workspace/notes';
-import type { NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
+import type { NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT } from './workspace/terms';
-import { type DeskMode, PHONE_MQ, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
+import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
 import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
@@ -429,6 +437,7 @@ function DeskApp(props: DeskProps) {
     setOverviewFocus(false);
     setOverviewFeedback(false);
     setOverviewDecision(null);
+    setOverviewTasks(false);
     setOverviewNotes(notesModeRef.current); // V85: Fokus-Knopf öffnet die Portale – V90: im Note Desk die Notizen
     setOverview((o) => !o);
   }, []);
@@ -583,6 +592,8 @@ function DeskApp(props: DeskProps) {
   const [overviewLayouts, setOverviewLayouts] = useState(false);
   /** V85 (F-206 Schritt 5, N8): Cockpit gleich in der Ansicht „Notizen“ öffnen („Im Cockpit ordnen …“). */
   const [overviewNotes, setOverviewNotes] = useState(false);
+  /** V189 (F-248, W17): Cockpit gleich in der Ansicht „Aufgaben“ öffnen. */
+  const [overviewTasks, setOverviewTasks] = useState(false);
   /** F-221 Bau 4 (V103): Cockpit gleich in „Feedback“ */
   const [overviewFeedback, setOverviewFeedback] = useState(false);
   /** V108 (F-222 E1/E6): Cockpit „Entscheidungen“ – '' = ohne bestimmte Entscheidung, sonst deren Id. */
@@ -1476,7 +1487,9 @@ function DeskApp(props: DeskProps) {
   notesModeRef.current = notesMode;
   // V99 (F-206 Schritt 10): Project Desk – Projektliste und Steckbrief füllen den Desk, Pads schweben wie im Source Desk
   const projectsMode = !phone && modeOf(deskModes, win, phone) === 'projects';
-  const deskModeNow: DeskMode = notesMode ? 'notes' : projectsMode ? 'projects' : 'desk';
+  // V189 (F-248, W17): Task Desk – alle Aufgaben-Sheets, Pads schweben wie im Project Desk darüber
+  const tasksMode = !phone && modeOf(deskModes, win, phone) === 'tasks';
+  const deskModeNow: DeskMode = notesMode ? 'notes' : tasksMode ? 'tasks' : projectsMode ? 'projects' : 'desk';
   /** F-221 (FB4–FB6): Feedback öffnen – am Knopf/Menü `from`, Ort und Gerät automatisch, nichts aus Inhalten. */
   const openFeedback = (from?: Element | null, kind?: FeedbackKind) => {
     const at = from ?? document.activeElement;
@@ -1501,12 +1514,12 @@ function DeskApp(props: DeskProps) {
     const next = withMode(deskModes, win, m);
     setDeskModes(next);
     saveModes(next);
-    const text = m === 'notes' ? DESK_MODE_TEXT.nowNotes : m === 'projects' ? DESK_MODE_TEXT.nowProjects : DESK_MODE_TEXT.nowDesk;
-    // am Rad „Note Desk · Project Desk · Source Desk | Projekte“ (Kopfleiste bzw. Menü), sonst am bedienten Element
+    const text = m === 'notes' ? DESK_MODE_TEXT.nowNotes : m === 'tasks' ? DESK_MODE_TEXT.nowTasks : m === 'projects' ? DESK_MODE_TEXT.nowProjects : DESK_MODE_TEXT.nowDesk;
+    // am Rad „Notes · Tasks · Projects · Sources“ (Kopfleiste bzw. Menü), sonst am bedienten Element
     const wheel = [...document.querySelectorAll<HTMLElement>('.tb-mode')].find((el) => el.offsetParent !== null);
     notify(text, undefined, false, undefined, wheel ?? (document.activeElement !== document.body ? document.activeElement : null));
     sayLive(text);
-    if (m === 'notes') setPadsHidden(false);
+    if (m === 'notes' || m === 'tasks') setPadsHidden(false);
   };
   // V160 (Entscheidung V159 „Portale“, P7): Knopf im leeren Tab „Note Desk öffnen“ bzw. „Project Desk öffnen“
   const setDeskModeRef = useRef(setDeskMode);
@@ -1514,7 +1527,7 @@ function DeskApp(props: DeskProps) {
   useEffect(() => {
     const on = (e: Event) => {
       const m = (e as CustomEvent<string>).detail;
-      if (m === 'notes' || m === 'projects') setDeskModeRef.current(m);
+      if (isDeskMode(m) && m !== 'desk') setDeskModeRef.current(m);
     };
     window.addEventListener('esource:deskmode', on);
     return () => window.removeEventListener('esource:deskmode', on);
@@ -2313,6 +2326,7 @@ function DeskApp(props: DeskProps) {
   function openFeedbackCockpit() {
     setOverviewRules(false);
     setOverviewLayouts(false);
+    setOverviewTasks(false);
     setOverviewNotes(false);
     setOverviewFocus(false);
     setOverviewFeedback(true);
@@ -2326,6 +2340,7 @@ function DeskApp(props: DeskProps) {
   function openDecisionCockpit(id?: string) {
     setOverviewRules(false);
     setOverviewLayouts(false);
+    setOverviewTasks(false);
     setOverviewNotes(false);
     setOverviewFocus(false);
     setOverviewFeedback(false);
@@ -2338,6 +2353,7 @@ function DeskApp(props: DeskProps) {
   function openPersonCockpit(id: string) {
     setOverviewRules(false);
     setOverviewLayouts(false);
+    setOverviewTasks(false);
     setOverviewNotes(false);
     setOverviewFocus(false);
     setOverviewFeedback(false);
@@ -2354,6 +2370,7 @@ function DeskApp(props: DeskProps) {
     setOverviewDecision(null);
     setOverviewRules(false);
     setOverviewLayouts(false);
+    setOverviewTasks(false);
     setOverviewNotes(true);
     setOverviewTop((toolbarRef.current?.getBoundingClientRect().bottom ?? 60) + 6);
     setOverview(true);
@@ -2919,6 +2936,65 @@ function DeskApp(props: DeskProps) {
     }
     sayLive(PAD_TEXT.opened(title));
   };
+  /** V189 (F-248): Task Desk – Sheet bzw. Karte im Pad zeigen (dasselbe Sheet, kein Duplikat), neues Aufgaben-Sheet. */
+  const openSheet = (view: NoteView) => openNoteHit({ kind: 'view', view });
+  const openTask = (t: DueTask) => openNoteHit({ kind: 'note', note: t.note, title: t.title, snippet: '' });
+  const newTaskSheet = (kind: NoteViewKind) => {
+    if (kind === 'kanban') return document.querySelector<HTMLButtonElement>('.tb-tk')?.click();
+    newNoteHere(kind);
+  };
+  // V189 (F-148 D1, W2/W3): Dokument öffnen – Datei vom Gerät in den Gerätespeicher, Verweis in Workspace.docs
+  const [docOpen, setDocOpen] = useState<string | null>(null);
+  const docInput = useRef<HTMLInputElement>(null);
+  const docAnchor = useRef<Element | null>(null);
+  const pickDocs = (from?: Element | null) => {
+    docAnchor.current = from ?? document.activeElement;
+    docInput.current?.click();
+  };
+  const takeDocs = async (files: File[]) => {
+    const at = docAnchor.current;
+    let last: string | null = null;
+    let n = 0;
+    for (const f of files) {
+      if (f.size > Dc.DOC_MAX_BYTES) {
+        notify(DOC_TEXT.tooBig(f.name, Dc.DOC_MAX_BYTES / 1024 / 1024), undefined, false, undefined, at);
+        continue;
+      }
+      const id = newId();
+      if (!(await putDoc({ id, blob: f, name: f.name, mime: f.type, at: Date.now() }))) {
+        notify(DOC_TEXT.noStore, undefined, false, undefined, at);
+        return;
+      }
+      const doc: Dc.DocFile = {
+        id,
+        name: f.name,
+        kind: Dc.docKindOf(f.name, f.type),
+        at: new Date().toISOString(),
+        size: f.size,
+        dev: deviceLabel(navigator.userAgent, navigator.maxTouchPoints > 1),
+        ...(f.type ? { mime: f.type } : {}),
+        ...(ws.profile?.name ? { by: ws.profile.name } : {}),
+        ...(Dc.hasMacros(f.name) ? { macro: true as const } : {}),
+      };
+      dispatch({ type: 'docAdd', doc });
+      last = id;
+      n++;
+    }
+    if (n) sayLive(DOC_TEXT.added(n));
+    if (last) setDocOpen(last);
+  };
+  const removeDoc = (doc: Dc.DocFile) => {
+    setDocOpen(null);
+    dispatch({ type: 'docRemove', id: doc.id });
+    // Inhalt erst nach der Frist für „Rückgängig“ löschen
+    const t = window.setTimeout(() => void delDoc(doc.id), 15000);
+    notify(DOC_TEXT.removed(doc.name), 12000, false, { label: DOC_TEXT.undo, run: () => (window.clearTimeout(t), dispatch({ type: 'docAdd', doc })) });
+  };
+  const openTasksCockpit = () => {
+    openNotesCockpit();
+    setOverviewNotes(false);
+    setOverviewTasks(true);
+  };
   /** V141 (K14): Eingang zeigen – wie ein Sheet aus der Suche. */
   const openInbox = () => {
     const v = viewById(ws, In.INBOX_ID);
@@ -3244,9 +3320,10 @@ function DeskApp(props: DeskProps) {
       e.stopImmediatePropagation();
       return openFeedback(document.querySelector('.tb-fb'));
     }
-    // V83 (F-206 Schritt 5, N11): Alt/⌥+N öffnet das Menü „Notizen & Aufgaben“
-    if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyN' && !e.repeat && !document.querySelector('[aria-modal="true"], dialog:modal')) {
-      const b = document.querySelector<HTMLButtonElement>('.tb-nt');
+    // V83 (F-206 Schritt 5, N11): Alt/⌥+N öffnet das Menü „Notizen & Dokumente“ (bis V188 „Notizen & Aufgaben“);
+    // V189 (F-248, W16): Alt/⌥+B das Menü „Aufgaben“ (im Überlauf „»“ der Knopf dort)
+    if (e.altKey && !e.metaKey && !e.ctrlKey && (e.code === 'KeyN' || e.code === 'KeyB') && !e.repeat && !document.querySelector('[aria-modal="true"], dialog:modal')) {
+      const b = document.querySelector<HTMLButtonElement>(e.code === 'KeyB' ? '.tb-tk' : '.tb-nt');
       if (b) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -4216,7 +4293,14 @@ function DeskApp(props: DeskProps) {
               <Menu icon={<span className="tb-switch" aria-hidden="true"><Icon name="switchDesk" /></span>} label={`Desk wechseln (Alt/⌥+K) – ${TERMS.switchDesk}`}>
                 {(close) => (
                   <>
-                    {windowList(ws).map((d) => {
+                    {/* V189 (F-249, W21/W22): Insides (an ein Projekt gebundene Desks) als eigene Gruppe mit Projektlogo */}
+                    {(() => {
+                      const pjOf = (id: string) => projectById(ws, Dp.boundProject(ws, id));
+                      const list = windowList(ws);
+                      const plain = list.filter((d) => !pjOf(d.id));
+                      const insides = list.filter((d) => !!pjOf(d.id));
+                      const row = (d: (typeof list)[number]) => {
+                      const pj = pjOf(d.id);
                       const here = d.id === win;
                       const elsewhere = !here && windows.open.has(d.id);
                       const n = panelsIn(ws.panels, d.id).length;
@@ -4233,13 +4317,23 @@ function DeskApp(props: DeskProps) {
                           {here ? '● ' : ''}
                           {/* F-161: Akzentfarbe des Desks; der Name bleibt das Merkmal (NF-03) */}
                           <span className="desk-swatch" aria-hidden="true" style={{ '--swatch': lookOf(ws, d.id).accent } as CSSProperties} />
+                          {pj && <ProjectLogo p={pj} size={16} />}
+                          {pj && <span className="sr-only">{DESK_PROJECT_TEXT.insideLong(pj.name)} – </span>}
                           {windowName(ws, d.id)} · {n === 1 ? '1 Portal' : `${n} Portale`}
                           {hasOwnLook(ws, d.id) ? DESK_LOOK_TEXT.ownShort : ''}
                           {` · ${deskFx(d.id).word}`}
                           {here ? ' · hier' : elsewhere ? ' · eigenes Fenster' : ' · gesammelt'}
                         </Item>
                       );
-                    })}
+                      };
+                      return (
+                        <>
+                          {plain.map(row)}
+                          {insides.length > 0 && <MenuHead>{DESK_PROJECT_TEXT.insides}</MenuHead>}
+                          {insides.map(row)}
+                        </>
+                      );
+                    })()}
                     <MenuHead>Fenster</MenuHead>
                     <Item
                       title={TERMS.collectDesks}
@@ -4366,7 +4460,7 @@ function DeskApp(props: DeskProps) {
           </button>
         )}
         {/* F-34: zentrales Suchfeld über alle Lesezeichen */}
-        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
+        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
         {/* F-40: Launcher für Sources, die sich nicht einbetten lassen */}
         {(() => {
           const n = launcherCount(ws);
@@ -4475,16 +4569,11 @@ function DeskApp(props: DeskProps) {
               <Item icon="newPad" hint={PAD_TEXT.menuNewHint} onClick={() => (!notesMode && switchOf(ws, 'newPad') === 'plan' ? go('place') : (close(), newPad()))}>
                 {PAD_TEXT.menuNew}
               </Item>
-              {/* V87 (G): Sheet-Arten mit ihrem Bau – als neuer Reiter im obersten Pad (bei 9 Sheets neues Pad); Matrix öffnet die vorhandene */}
-              <Item icon="todo" hint={NT_TEXT.newTodoHint} onClick={() => (close(), newNoteHere('todo'))}>
-                {NT_TEXT.newTodo}
+              {/* V189 (F-148 D1, W2): Dokument öffnen (Word, Excel, PDF, Bild, Text) */}
+              <Item icon="doc" hint={NT_TEXT.openDocHint} onClick={() => (close(), pickDocs(document.querySelector('.tb-nt')))}>
+                {NT_TEXT.openDoc}
               </Item>
-              <Item icon="kanban" hint={NT_TEXT.newKanbanHint} onClick={() => go('kanban')}>
-                {NT_TEXT.newKanban} …
-              </Item>
-              <Item icon="matrix" hint={NT_TEXT.matrixHint(!!theMatrix(ws))} onClick={() => (close(), newNoteHere('eisenhower'))}>
-                {NT_TEXT.matrix}
-              </Item>
+              {/* V87 (G): Sheet-Arten – V189 (F-248): To-do, Kanban und Eisenhower stehen im Knopf „Aufgaben“ */}
               <Item icon="sliders" hint={PAD_TEXT.addDecisionHint} onClick={() => (close(), newDecisionHere())}>
                 {PAD_TEXT.addDecision}
               </Item>
@@ -4530,6 +4619,46 @@ function DeskApp(props: DeskProps) {
               </Item>
               <Item icon="help" onClick={() => (close(), setHelpAt({ at: 'notesTasks' }))}>
                 {NT_TEXT.help}
+              </Item>
+            </>
+              )}
+            </MenuPages>
+          )}
+        </Menu>
+        )}
+        {/* V189 (F-248, Doc V188 W16–W18): Knopf „Aufgaben“ (Alt/⌥+B) neben „Notizen & Dokumente“ – To-do, Kanban,
+            Eisenhower als Reiter im obersten Pad, Task Desk, Cockpit „Aufgaben“; V88 (BL2): Kanban fragt „Leer · Vorlage …“ */}
+        {!notesOff && (
+        <Menu
+          className="tb-tk"
+          icon={<span className="tb-add tb-tasks"><Icon name="todo" size={15} className="icon tb-plus" /><span className="tb-label"> {TASKS_TEXT.name}</span></span>}
+          label={TASKS_TEXT.label}
+        >
+          {(close) => (
+            <MenuPages>
+              {(page, go) => page === 'kanban' ? (
+                <TemplatePick ws={ws} onBack={() => go('')} onPick={(tpl) => (close(), newNoteHere('kanban', tpl))} />
+              ) : (
+            <>
+              <Item icon="todo" hint={NT_TEXT.newTodoHint} onClick={() => (close(), newNoteHere('todo'))}>
+                {NT_TEXT.newTodo}
+              </Item>
+              <Item icon="kanban" hint={NT_TEXT.newKanbanHint} onClick={() => go('kanban')}>
+                {NT_TEXT.newKanban} …
+              </Item>
+              <Item icon="matrix" hint={NT_TEXT.matrixHint(!!theMatrix(ws))} onClick={() => (close(), newNoteHere('eisenhower'))}>
+                {NT_TEXT.matrix}
+              </Item>
+              {!phone && (
+                <Item icon="todo" hint={TASKS_TEXT.openHint} onClick={() => (close(), setDeskMode('tasks'))}>
+                  {TASKS_TEXT.open}
+                </Item>
+              )}
+              <Item icon="cockpit" hint={TASKS_TEXT.cockpitHint} onClick={() => (close(), openTasksCockpit())}>
+                {TASKS_TEXT.cockpit}
+              </Item>
+              <Item icon="help" onClick={() => (close(), setHelpAt({ at: 'tasks' }))}>
+                {TASKS_TEXT.help}
               </Item>
             </>
               )}
@@ -4977,6 +5106,7 @@ function DeskApp(props: DeskProps) {
               onOpen={() => {
                 setOverviewRules(false);
                 setOverviewLayouts(false);
+                setOverviewTasks(false);
                 setOverviewNotes(true);
                 setOverviewFocus(true);
                 setOverviewTop((toolbarRef.current?.getBoundingClientRect().bottom ?? 60) + 6);
@@ -5318,6 +5448,7 @@ function DeskApp(props: DeskProps) {
             setOverview(false);
             setOverviewRules(false);
             setOverviewLayouts(false);
+            setOverviewTasks(false);
             setOverviewNotes(false);
             setOverviewFocus(false);
             setOverviewFeedback(false);
@@ -5343,6 +5474,8 @@ function DeskApp(props: DeskProps) {
           onNotesApplied={notesOff ? undefined : () => { if (!notesModeRef.current) setDeskMode('notes'); }}
           startLayouts={overviewLayouts}
           startNotes={overviewNotes}
+          startTasks={overviewTasks}
+          tasks={notesOff ? undefined : { onOpen: openSheet, onOpenTask: openTask, onNew: (k) => newNoteHere(k, undefined, false) }}
           startFeedback={overviewFeedback}
           startDecisions={overviewDecision !== null}
           openDecision={overviewDecision || null}
@@ -5422,8 +5555,13 @@ function DeskApp(props: DeskProps) {
         </div>
       )}
       <div className="deskrow">
-        <main className={`area${notesMode ? ' is-notes' : ''}${projectsMode ? ' is-projects' : ''}`} ref={areaRef}>
+        <main className={`area${notesMode ? ' is-notes' : ''}${projectsMode ? ' is-projects' : ''}${tasksMode ? ' is-tasks' : ''}`} ref={areaRef}>
           {content}
+          {tasksMode && (
+            <div className="tasklayer">
+              <TaskDesk ws={ws} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} />
+            </div>
+          )}
           {projectsMode && (
             <div className="projlayer">
               <ProjectCockpit ws={ws} dispatch={dispatch} say={sayLive} desk={{ win, shown: deskShown, onShow: showProject, onOwn: addOwnDesk }} />
@@ -5431,6 +5569,21 @@ function DeskApp(props: DeskProps) {
           )}
           {padLayer}
           {workPad && <WorkPad ws={ws} dispatch={dispatch} say={sayLive} at={workPad} onClose={() => setWorkPad(null)} />}
+          {docOpen && Dc.docById(ws, docOpen) && (
+            <DocDialog doc={Dc.docById(ws, docOpen)!} onClose={() => setDocOpen(null)} onRemove={() => removeDoc(Dc.docById(ws, docOpen)!)} />
+          )}
+          <input
+            ref={docInput}
+            type="file"
+            multiple
+            hidden
+            accept=".docx,.docm,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.heic,.txt,.csv,.md,.json,.doc,.xls"
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = '';
+              if (files.length) void takeDocs(files);
+            }}
+          />
           {planPrev && (
             <div
               className="planprev"
@@ -5516,10 +5669,11 @@ function DeskApp(props: DeskProps) {
 const HINT_SHORT = 2000;
 
 
-/** V99 (F-206 Schritt 10): Rad „Arbeitsweise dieses Desks“ – seit V158 Notes · Projects · Sources (Kopfzeile und Menü gleich, NF-08) */
+/** V99 (F-206 Schritt 10): Rad „Arbeitsweise dieses Desks“ – seit V158 Notes · Projects · Sources, seit V189 mit Tasks (Kopfzeile und Menü gleich, NF-08) */
 // V158 (Enrico): Notes · Projects · Sources – meistgenutzt zuerst, Desk zuletzt
 const DESK_MODE_OPTIONS = [
   { id: 'notes', name: DESK_MODE_TEXT.notes, icon: 'note' as const, hint: DESK_MODE_TEXT.notesHint },
+  { id: 'tasks', name: DESK_MODE_TEXT.tasks, icon: 'todo' as const, hint: DESK_MODE_TEXT.tasksHint },
   { id: 'projects', name: DESK_MODE_TEXT.projects, icon: 'project' as const, hint: DESK_MODE_TEXT.projectsHint },
   { id: 'desk', name: DESK_MODE_TEXT.desk, icon: 'desk' as const, hint: DESK_MODE_TEXT.deskHint },
 ];

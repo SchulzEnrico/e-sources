@@ -1,3 +1,5 @@
+import { searchDocs, sizeText, type DocFile } from '../workspace/docs';
+import { DOC_TEXT } from '../workspace/terms';
 /**
  * F-34, F-141: zentrales Suchfeld in der Werkzeugleiste. Findet Panels und Lesezeichen; ein Treffer
  * öffnet das Lesezeichen in seinem Panel bzw. holt das Panel nach vorn.
@@ -59,6 +61,8 @@ interface Props {
   onOpenNote?: (hit: NoteHit) => void;
   /** V108 (F-222 E6): Entscheidung im Cockpit „Entscheidungen“ öffnen. */
   onOpenDecision?: (id: string) => void;
+  /** V189 (F-148 D1, W13): Dokument öffnen */
+  onOpenDoc?: (id: string) => void;
   /** V181 (F-141/F-118, S4/S5): Projekt-Treffer an seiner Stelle öffnen; asNote = Alt/⌥+Enter (Vorgang als Notiz). */
   onOpenProject?: (hit: ProjectHit, asNote: boolean) => void;
   /** V183 (S4): Person im Cockpit „Personen“ öffnen (Zeile gewählt, Fokus darauf). */
@@ -71,7 +75,7 @@ function tabNames(ws: Workspace, h: PanelHit): string[] {
 }
 
 type CaseHit = ReturnType<typeof searchCases>[number];
-type Item = { kind: 'project'; hit: ProjectHit } | { kind: 'wide'; hit: string } | { kind: 'case'; hit: CaseHit } | { kind: 'web'; hit: string } | { kind: 'panel'; hit: PanelHit } | { kind: 'bookmark'; hit: SearchHit } | { kind: 'help'; hit: HelpEntry } | { kind: 'question'; hit: QuestionHit } | { kind: 'note'; hit: NoteHit } | { kind: 'decision'; hit: Decision };
+type Item = { kind: 'project'; hit: ProjectHit } | { kind: 'wide'; hit: string } | { kind: 'case'; hit: CaseHit } | { kind: 'web'; hit: string } | { kind: 'panel'; hit: PanelHit } | { kind: 'bookmark'; hit: SearchHit } | { kind: 'help'; hit: HelpEntry } | { kind: 'question'; hit: QuestionHit } | { kind: 'note'; hit: NoteHit } | { kind: 'decision'; hit: Decision } | { kind: 'doc'; hit: DocFile };
 
 type Ranked = Item & { sk: SearchKind; title: string; extra: string[] };
 
@@ -105,6 +109,7 @@ export function Search(props: Props) {
   // V181 (F-141/F-118, Doc „Projekte in der Suche“ S1–S9): Projekte und ihre Teile; auf dem Inside nur das gezeigte (S6)
   const projectHits = useMemo(() => (props.onOpenProject ? searchProjects(ws, query, { scope }) : []), [ws, query, props.onOpenProject, scope]);
   const decisionHits = useMemo(() => (props.onOpenDecision ? searchDecisions(ws, query) : []), [ws, query, props.onOpenDecision]);
+  const docHits = useMemo(() => (props.onOpenDoc ? searchDocs(ws, query) : []), [ws, query, props.onOpenDoc]);
   const caseHits = useMemo(() => (props.onPickCase ? searchCases(ws, query) : []), [ws, query, props.onPickCase]);
   const helpHits = useMemo(() => searchHelp(query, 4), [query]);
   // F-186: Fragen als Vorschläge; beginnt die Eingabe mit „wie“, „warum“ …, stehen sie ganz oben
@@ -121,17 +126,18 @@ export function Search(props: Props) {
       ...hits.map((hit) => ({ kind: 'bookmark' as const, hit, sk: 'source' as const, title: hit.bookmark.title || hostOf(hit.bookmark.url), extra: [hit.bookmark.url, hit.category ?? ''] })),
       ...noteHits.map((hit) =>
         hit.kind === 'view'
-          ? { kind: 'note' as const, hit, sk: 'view' as const, title: hit.view.name, extra: [] }
+          ? { kind: 'note' as const, hit, sk: (hit.view.kind === 'block' ? 'view' : 'board') as SearchKind, title: hit.view.name, extra: [] }
           : { kind: 'note' as const, hit, sk: 'note' as const, title: hit.title || NOTE_TEXT.untitled, extra: [hit.snippet ?? ''] },
       ),
       ...decisionHits.map((hit) => ({ kind: 'decision' as const, hit, sk: 'decision' as const, title: hit.title, extra: [hit.question ?? ''] })),
+      ...docHits.map((hit) => ({ kind: 'doc' as const, hit, sk: 'doc' as const, title: hit.name, extra: hit.tags ?? [] })),
       ...qHits.map((hit) => ({ kind: 'question' as const, hit, sk: 'question' as const, title: hit.q, extra: [hit.entry.name, hit.entry.text] })),
       ...helpHits.map((hit) => ({ kind: 'help' as const, hit, sk: (hit.group === 'Begriffe' ? 'term' : 'function') as SearchKind, title: hit.name, extra: [hit.text] })),
     ];
     // V183 (S12): mit der Marke „@<Name>“ nur die Elemente dieser Person
     const pool = marked ? all.filter((x) => x.kind === 'project') : all;
     return rankHits(pool.map((x) => ({ ...x, kind: x.sk, item: x as Item })), marked ? marked.rest : query, qFirst).map((x) => ({ item: x.item, sk: x.sk }));
-  }, [caseHits, panelHits, projectHits, hits, noteHits, helpHits, qHits, qFirst, query, ws, marked]);
+  }, [caseHits, panelHits, projectHits, hits, noteHits, docHits, helpHits, qHits, qFirst, query, ws, marked]);
   const counts = useMemo(() => chipCounts(ranked.map((r) => ({ kind: r.sk }))), [ranked]);
   const shownHits = useMemo(() => byChip(ranked.map((r) => ({ ...r, kind: r.sk })), chip), [ranked, chip]);
   const items: Item[] = useMemo(
@@ -167,7 +173,7 @@ export function Search(props: Props) {
   useEffect(() => {
     const onFind = (e: Event) => {
       const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind;
-      setChip(kind === 'notes' ? 'notes' : kind === 'portals' ? 'portals' : kind === 'projects' ? 'projects' : kind === 'library' ? 'library' : kind === 'functions' ? 'functions' : 'all');
+      setChip(SEARCH_CHIPS.includes(kind as SearchChip) ? (kind as SearchChip) : 'all');
       setSel(0);
       setOpen(true);
       input.current?.focus();
@@ -249,6 +255,8 @@ export function Search(props: Props) {
     } else if (it.kind === 'decision') {
       setQuery('');
       props.onOpenDecision?.(it.hit.id);
+    } else if (it.kind === 'doc') {
+      props.onOpenDoc?.(it.hit.id);
     }
     // F-186: Frage → Antwort in der Hilfe zeigen
     else if (it.kind === 'question') {
@@ -472,6 +480,23 @@ export function Search(props: Props) {
           out ? `${h.bookmark.url}\nLässt sich nicht einbetten – öffnet außerhalb (Launcher). Strg/⌘+Enter: ${HOW_NAME[launchHow === 'tab' ? 'window' : 'tab']}` : h.bookmark.url,
         );
       }
+      case 'doc': {
+        const d = it.hit;
+        const kind = DOC_TEXT.kinds[d.kind] ?? '';
+        return opt(
+          DOC_TEXT.searchLabel(d.name, kind),
+          <>
+            <span className="search__title">
+              <Icon name="doc" className="icon search__icon" />
+              {d.name}
+              {kindTag('doc')}
+            </span>
+            <span className="search__where">
+              <span className="search__panel">{DOC_TEXT.searchWhere(kind, sizeText(d.size))}</span>
+            </span>
+          </>,
+        );
+      }
       case 'decision': {
         const d = it.hit;
         const where = DECISION_TEXT.searchWhere(ws.projects?.find((x) => x.id === d.projectId)?.name);
@@ -510,7 +535,7 @@ export function Search(props: Props) {
               <span className="search__title">
                 <Icon name={h.view.kind === 'eisenhower' ? 'matrix' : h.view.kind === 'block' ? 'note' : h.view.kind} className="icon search__icon" />
                 {h.view.name}
-                {kindTag('view')}
+                {kindTag(h.view.kind === 'block' ? 'view' : 'board')}
               </span>
               <span className="search__where">
                 <span className="search__panel">{where}</span>
@@ -613,7 +638,7 @@ export function Search(props: Props) {
         onKeyDown={onKeyDown}
       />
       <span id={`${uid}-help`} className="sr-only">
-        Sucht nach Cases, in Portalen (Name, Slot, Case), in Projekten (Projekt, Vorgang mit PSP-Code, Register-Eintrag, Formular, Abkürzung), in der Library (Titel, Adresse, Kategorie, Tags, Herkunft), in Notizen (Titel, Text, Tags) und in den Funktionen; passende Fragen erscheinen als Vorschläge. Die besten Treffer stehen oben, egal welcher Art; jeder Treffer nennt seine Art. Strg+Pfeil links/rechts filtert nach Art: Alle, Portale, Projekte, Library, Notizen, Funktionen. Pfeiltasten wählen, Enter öffnet oder führt aus, Umschalt+Enter zeigt die Hilfe, Alt+Enter öffnet einen Vorgang als Notiz, Escape schließt. Sources mit „neuer Tab“ oder „neues Fenster“ öffnen außerhalb von E-Sources; Strg/⌘+Enter nimmt die andere Art.
+        Sucht nach Cases, in Portalen (Name, Slot, Case), in Projekten (Projekt, Vorgang mit PSP-Code, Register-Eintrag, Formular, Abkürzung), in der Library (Titel, Adresse, Kategorie, Tags, Herkunft), in Notizen (Titel, Text, Tags), in Dokumenten (Name, Schlagworte), in Aufgaben-Sheets und in den Funktionen; passende Fragen erscheinen als Vorschläge. Die besten Treffer stehen oben, egal welcher Art; jeder Treffer nennt seine Art. Strg+Pfeil links/rechts filtert nach Art: Alle, Portale, Projekte, Library, Notizen, Dokumente, Aufgaben, Funktionen. Pfeiltasten wählen, Enter öffnet oder führt aus, Umschalt+Enter zeigt die Hilfe, Alt+Enter öffnet einen Vorgang als Notiz, Escape schließt. Sources mit „neuer Tab“ oder „neues Fenster“ öffnen außerhalb von E-Sources; Strg/⌘+Enter nimmt die andere Art.
       </span>
       {/* Ansage für Bildschirmleser, wie viele Treffer es gibt */}
       <span className="sr-only" role="status" aria-live="polite">

@@ -5,8 +5,9 @@
  * jeder Desk von selbst im Note Desk, solange man dort nicht ausdrücklich „Desk“ gewählt hat.
  * Gespeichert je Gerät (Browser) und Desk – nicht im Abgleich, weil Telefon und Rechner verschieden arbeiten.
  */
-/** V99 (F-206 Schritt 10): dritter Modus „Projekte“ – Projektliste und Steckbrief füllen den Desk. */
-export type DeskMode = 'desk' | 'notes' | 'projects';
+/** V99 (F-206 Schritt 10): dritter Modus „Projekte“ – Projektliste und Steckbrief füllen den Desk.
+ *  V189 (Doc V188, W15/W17/W20): vierter Modus „Task Desk“ (`tasks`) – alle Aufgaben-Sheets und die Leiste „Alle Aufgaben“. */
+export type DeskMode = 'desk' | 'notes' | 'tasks' | 'projects';
 export type DeskModes = Record<string, DeskMode>;
 
 const KEY = 'esource.deskMode.v1';
@@ -18,8 +19,10 @@ export function modeOf(modes: DeskModes, desk: string, _phone?: boolean): DeskMo
   return modes[desk] ?? 'notes';
 }
 
-/** V158: Reihenfolge im Rad „Arbeitsweise dieses Desks“ – Notizen, Projekte, zuletzt Desk (meistgenutzt zuerst). */
-export const DESK_MODE_ORDER: readonly DeskMode[] = ['notes', 'projects', 'desk'];
+/** V158: Reihenfolge im Rad „Arbeitsweise dieses Desks“ – meistgenutzt zuerst; V189 (W15): Notes · Tasks · Projects · Sources. */
+export const DESK_MODE_ORDER: readonly DeskMode[] = ['notes', 'tasks', 'projects', 'desk'];
+
+export const isDeskMode = (m: unknown): m is DeskMode => m === 'desk' || m === 'notes' || m === 'tasks' || m === 'projects';
 
 export function withMode(modes: DeskModes, desk: string, mode: DeskMode): DeskModes {
   return { ...modes, [desk]: mode };
@@ -30,7 +33,7 @@ export function parseModes(raw: string | null): DeskModes {
     const v = raw ? JSON.parse(raw) : null;
     if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
     const out: DeskModes = {};
-    for (const [k, m] of Object.entries(v)) if (m === 'desk' || m === 'notes' || m === 'projects') out[k] = m;
+    for (const [k, m] of Object.entries(v)) if (isDeskMode(m)) out[k] = m;
     return out;
   } catch {
     return {};

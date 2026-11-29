@@ -71,8 +71,9 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', pic: 'Stack', picIfMissing: true, text: t('stack') + ' Mit ▲/▼ oder dem Mausrad blätterst du; ein Klick auf einen Namen holt dieses Portal nach vorn.' },
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', pic: 'Main Stage', picIfMissing: true, text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
     { id: 'newSlot', title: '+ NewSlot', target: '.tb-center .tb-add, .tb-center .tb-newslot', text: t('newSlot') },
-    { id: 'notesTasks', title: 'Notizen & Aufgaben', target: '.toolbar .tb-nt', text: 'Notizen, To-do-Listen, Kanban-Boards und Eisenhower-Matrix – in Pads, die über dem Desk schweben oder im Dock liegen. Das Menü legt an, sucht und ordnet (Alt/⌥+N). Eigene kurze Tour unten im Menü.' },
-    { id: 'deskMode', title: 'Note Desk · Project Desk · Source Desk', target: '.toolbar .tb-mode', text: '„Desk“ zeigt die Portale, „Notizen“ ordnet die Pads dieses Desks wie Slots als Arbeitsfläche. Das Rad gilt je Desk.' },
+    { id: 'notesTasks', title: 'Notizen & Dokumente', target: '.toolbar .tb-nt', text: 'Notizen, Notizblöcke, Handschrift, Sprachnotizen und Dokumente (Word, Excel, PDF) – in Pads, die über dem Desk schweben oder im Dock liegen. Das Menü legt an, sucht und ordnet (Alt/⌥+N). Eigene kurze Tour unten im Menü.' },
+    { id: 'tasksBtn', title: 'Aufgaben', target: '.toolbar .tb-tk', text: 'To-do-Listen, Kanban-Boards und Eisenhower-Matrix anlegen, den Task Desk öffnen (alle Aufgaben-Sheets und „Alle Aufgaben“: überfällig, heute fällig) oder das Cockpit „Aufgaben“ (Alt/⌥+B).' },
+    { id: 'deskMode', title: 'Note Desk · Task Desk · Project Desk · Source Desk', target: '.toolbar .tb-mode', text: 'Vier Ansichten je Desk: „Notes“ ordnet die Pads wie Slots als Arbeitsfläche, „Tasks“ zeigt alle Aufgaben-Sheets mit „Alle Aufgaben“, „Projects“ Projektliste und Steckbrief, „Sources“ die Portale. Das Rad gilt je Desk.' },
     { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', pic: 'View', text: t('view') },
     { id: 'search', title: 'Suchen', target: '.tb-center .search', text: t('search') },
     { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} Ein Klick öffnet das Cockpit (Strg/⌘+.) – dort gibt es eine eigene kurze Tour.` },
@@ -457,18 +458,18 @@ export const TOURS: Record<TourId, TourStep[]> = {
       text: 'Diese Tour findest du jederzeit in der Hilfe (?) und in der Suche („Tour Sources“).',
     },
   ],
-  // F-217 (V98): Notizen & Aufgaben am Desk (F-206 Schritte 3–8); Schritte ohne Ziel (kein Pad offen …) entfallen
+  // F-217 (V98): Notizen & Aufgaben (seit V189 „Notizen & Dokumente“) am Desk (F-206 Schritte 3–8); Schritte ohne Ziel (kein Pad offen …) entfallen
   notes: [
     {
       id: 'intro',
-      title: 'Notizen & Aufgaben',
+      title: 'Notizen & Dokumente',
       text: 'Eine Notiz ist ein eigenes Ding: Du siehst sie im Notizblock, in einer To-do-Liste, auf einem Kanban-Board oder in der Eisenhower-Matrix – überall dieselbe Notiz. Diese Tour zeigt, wo du was findest. Mit → weiter, mit Esc beenden.',
     },
     {
       id: 'button',
       title: 'Der Knopf',
       target: '.toolbar .tb-nt',
-      text: 'Neues Pad, Platz wählen (Lageplan), Notiz suchen, das Rad „Pads“ (Verteilt · Im Dock · Ausgeblendet), Im Cockpit ordnen und die Deckkraft. Alt/⌥+N öffnet das Menü; die Zahl zeigt Pads, die gerade nicht zu sehen sind.',
+      text: 'Neues Pad, Platz wählen (Lageplan), Notiz suchen, Dokument öffnen, das Rad „Pads“ (Verteilt · Im Dock · Ausgeblendet), Im Cockpit ordnen und die Deckkraft. Alt/⌥+N öffnet das Menü; die Zahl zeigt Pads, die gerade nicht zu sehen sind. To-do, Kanban und Eisenhower legt der Knopf „Aufgaben“ daneben an (Alt/⌥+B).',
     },
     {
       id: 'pad',
@@ -521,9 +522,9 @@ export const TOURS: Record<TourId, TourStep[]> = {
     },
     {
       id: 'mode',
-      title: 'Note Desk · Project Desk · Source Desk',
+      title: 'Note Desk · Task Desk · Project Desk · Source Desk',
       target: '.toolbar .tb-mode',
-      text: '„Notizen“ legt die Pads dieses Desks wie Slots nebeneinander – eine Arbeitsfläche nur für Notizen. „Desk“ bringt die Portale zurück.',
+      text: '„Notes“ legt die Pads dieses Desks wie Slots nebeneinander – eine Arbeitsfläche nur für Notizen. „Tasks“ zeigt alle Aufgaben-Sheets, „Projects“ die Projekte, „Sources“ bringt die Portale zurück.',
     },
     {
       id: 'portalNotes',
@@ -545,7 +546,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'again',
       title: 'Tour wieder starten',
-      text: 'Diese Tour findest du im Menü „Notizen & Aufgaben“, in der Hilfe (?) und in der Suche („Tour Notizen“).',
+      text: 'Diese Tour findest du im Menü „Notizen & Dokumente“, in der Hilfe (?) und in der Suche („Tour Notizen“).',
     },
   ],
   // F-217 (V98): Main Stage (F-207 Stufe 1, F-206 Schritt 9)

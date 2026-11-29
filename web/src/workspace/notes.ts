@@ -841,7 +841,7 @@ function parseNote(v: unknown, catIds: Set<string>): Note | null {
   if (v.urgent === true) n.urgent = true;
   if (Array.isArray(v.attach)) {
     const attach = v.attach
-      .filter((a): a is Record<string, unknown> => isObj(a) && (a.kind === 'file' || a.kind === 'note' || a.kind === 'source' || a.kind === 'audio' || a.kind === 'ink') && typeof a.ref === 'string')
+      .filter((a): a is Record<string, unknown> => isObj(a) && (a.kind === 'file' || a.kind === 'doc' || a.kind === 'note' || a.kind === 'source' || a.kind === 'audio' || a.kind === 'ink') && typeof a.ref === 'string')
       .map((a) => ({
         kind: a.kind as NoteAttachment['kind'],
         ref: a.ref as string,

@@ -1,6 +1,9 @@
+import { TaskDesk } from './TaskDesk';
+import type { DueTask } from '../workspace/taskDesk';
+import { TASKS_TEXT } from '../workspace/terms';
 import { SourceCockpit } from './SourceCockpit';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import type { Slot, Workspace } from '../workspace/types';
+import type { NoteView, NoteViewKind, Slot, Workspace } from '../workspace/types';
 import { type Focus, type RadarWindow, arrangeText, focusText, pointsText, radarMatches, radarOf } from '../workspace/focus';
 import { ARROWS, DOCK_BAND, MAP_BAND_PX, arrangeStep, nearestSide, sameTree } from '../workspace/arrange';
 import * as T from '../workspace/tree';
@@ -143,6 +146,9 @@ export interface OverviewProps {
   onShowPad?: (id: string, sheet?: string) => void;
   onPadToDesk?: (id: string, desk: string) => void;
   startNotes?: boolean;
+  /** V189 (F-248, W17): Ansicht „Aufgaben“ – dieselbe Ansicht wie der Task Desk; `startTasks` = gleich so öffnen. */
+  tasks?: { onOpen: (v: NoteView) => void; onOpenTask: (t: DueTask) => void; onNew: (kind: NoteViewKind) => void };
+  startTasks?: boolean;
   /** F-221 Bau 4 (V103): gleich in der Ansicht „Feedback“ öffnen */
   startFeedback?: boolean;
   /** V108 (F-222 E1/E6): Cockpit gleich in „Entscheidungen“, optional mit dieser Entscheidung offen. */
@@ -269,20 +275,23 @@ export function Overview(p: OverviewProps) {
   const [decisions, setDecisions] = useState(!!p.startDecisions && !!p.dispatch);
   /** V95 (Bau 5): Seite „Fokus“ im Cockpit „Notizen“ (Rad Notizen · Fokus · Regeln). */
   const [focusView, setFocusView] = useState(!!p.startFocus && canNotes);
-  type Mode = 'portals' | 'notes' | 'persons' | 'layouts' | 'sources' | 'feedback' | 'decisions';
-  const mode: Mode = decisions ? 'decisions' : feedback ? 'feedback' : layouts ? 'layouts' : sources ? 'sources' : persons ? 'persons' : notes ? 'notes' : 'portals';
-  const modes: Mode[] = ['portals', ...(canNotes ? (['notes', 'persons'] as Mode[]) : []), ...(p.layoutOps ? (['layouts'] as Mode[]) : []), 'sources', ...(p.dispatch ? (['feedback', 'decisions'] as Mode[]) : [])];
+  /** V189 (F-248, W17): Ansicht „Aufgaben“ – alle Boards, Listen und Matrizen. */
+  const [tasks, setTasks] = useState(!!p.startTasks && !!p.tasks);
+  type Mode = 'portals' | 'notes' | 'tasks' | 'persons' | 'layouts' | 'sources' | 'feedback' | 'decisions';
+  const mode: Mode = decisions ? 'decisions' : feedback ? 'feedback' : layouts ? 'layouts' : sources ? 'sources' : persons ? 'persons' : tasks ? 'tasks' : notes ? 'notes' : 'portals';
+  const modes: Mode[] = ['portals', ...(canNotes ? (['notes'] as Mode[]) : []), ...(p.tasks ? (['tasks'] as Mode[]) : []), ...(canNotes ? (['persons'] as Mode[]) : []), ...(p.layoutOps ? (['layouts'] as Mode[]) : []), 'sources', ...(p.dispatch ? (['feedback', 'decisions'] as Mode[]) : [])];
   const setMode = (m: Mode) => {
     setLayouts(m === 'layouts');
     setSources(m === 'sources');
     setNotes(m === 'notes');
     setPersons(m === 'persons');
+    setTasks(m === 'tasks');
     setFeedback(m === 'feedback');
     setDecisions(m === 'decisions');
     setFocusView(false);
     setRules(false);
     setQuery('');
-    setSaid(m === 'layouts' ? DESK_LAYOUT_TEXT.modeOn : m === 'sources' ? DESK_LAYOUT_TEXT.modeSourcesOn : m === 'notes' ? NOTES_COCKPIT_TEXT.modeOn : m === 'persons' ? PERSONS_TEXT.modeOn : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.modeOn : m === 'decisions' ? DECISION_TEXT.modeOn : '');
+    setSaid(m === 'layouts' ? DESK_LAYOUT_TEXT.modeOn : m === 'sources' ? DESK_LAYOUT_TEXT.modeSourcesOn : m === 'notes' ? NOTES_COCKPIT_TEXT.modeOn : m === 'tasks' ? TASKS_TEXT.modeOn : m === 'persons' ? PERSONS_TEXT.modeOn : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.modeOn : m === 'decisions' ? DECISION_TEXT.modeOn : '');
   };
   /** Pfeil runter im Filterfeld → erste Zeile der Notizen-Liste. */
   const notesFirst = useRef<(() => void) | null>(null);
@@ -924,13 +933,13 @@ export function Overview(p: OverviewProps) {
               onChange={(m) => setMode(m as Mode)}
               options={modes.map((m) => ({
                 id: m,
-                name: m === 'decisions' ? DECISION_TEXT.mode : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.mode : m === 'layouts' ? DESK_LAYOUT_TEXT.modeLayouts : m === 'sources' ? DESK_LAYOUT_TEXT.modeSources : m === 'notes' ? NOTES_COCKPIT_TEXT.mode : m === 'persons' ? PERSONS_TEXT.mode : DESK_LAYOUT_TEXT.modePortals,
-                icon: m === 'decisions' ? 'sliders' : m === 'feedback' ? 'feedback' : m === 'layouts' ? 'layouts' : m === 'sources' ? 'source' : m === 'notes' ? 'notesTasks' : m === 'persons' ? 'catPeople' : 'radar',
+                name: m === 'decisions' ? DECISION_TEXT.mode : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.mode : m === 'layouts' ? DESK_LAYOUT_TEXT.modeLayouts : m === 'sources' ? DESK_LAYOUT_TEXT.modeSources : m === 'notes' ? NOTES_COCKPIT_TEXT.mode : m === 'tasks' ? TASKS_TEXT.mode : m === 'persons' ? PERSONS_TEXT.mode : DESK_LAYOUT_TEXT.modePortals,
+                icon: m === 'decisions' ? 'sliders' : m === 'feedback' ? 'feedback' : m === 'layouts' ? 'layouts' : m === 'sources' ? 'source' : m === 'notes' ? 'notesTasks' : m === 'tasks' ? 'todo' : m === 'persons' ? 'catPeople' : 'radar',
               }))}
             />
           )}
           {/* V90 (Enrico): neue Pads und Sheets direkt im Cockpit „Notizen“ – links gleich nach dem Rad (Enrico) */}
-          {notes && !rules && !focusView && p.onNotesNew && (
+          {(notes || tasks) && !rules && !focusView && p.onNotesNew && (
             <span className="overview__new" role="group" aria-label={NOTES_COCKPIT_TEXT.newGroup}>
               {(
                 [
@@ -940,7 +949,7 @@ export function Overview(p: OverviewProps) {
                   ['eisenhower', 'matrix', NT_TEXT.matrix, NT_TEXT.matrixHint(false)],
                   ['decision', 'sliders', PAD_TEXT.addDecision, PAD_TEXT.addDecisionHint],
                 ] as const
-              ).map(([kind, icon, name, hint]) => (
+              ).filter(([kind]) => !tasks || kind === 'todo' || kind === 'kanban' || kind === 'eisenhower').map(([kind, icon, name, hint]) => (
                 <button
                   key={kind}
                   type="button"
@@ -963,13 +972,14 @@ export function Overview(p: OverviewProps) {
             className="radar__filter"
             type="search"
             value={query}
-            placeholder={notes ? NOTES_COCKPIT_TEXT.filter : 'Filtern: Portal, Slot, Desk, Source …'}
-            aria-label={notes ? NOTES_COCKPIT_TEXT.filterLabel : 'Portale filtern'}
+            placeholder={tasks ? TASKS_TEXT.filter : notes ? NOTES_COCKPIT_TEXT.filter : 'Filtern: Portal, Slot, Desk, Source …'}
+            aria-label={tasks ? TASKS_TEXT.filterLabel : notes ? NOTES_COCKPIT_TEXT.filterLabel : 'Portale filtern'}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                if (notes) notesFirst.current?.();
+                if (tasks) document.querySelector<HTMLElement>('.tdk--cockpit .tdk__duebtn, .tdk--cockpit .tdk__card')?.focus();
+                else if (notes) notesFirst.current?.();
                 else toRow(order[0]);
               } else if (e.key === 'Escape' && query) {
                 e.preventDefault();
@@ -1071,6 +1081,15 @@ export function Overview(p: OverviewProps) {
           <FeedbackCockpit ws={p.ws} dispatch={p.dispatch} say={setSaid} onTourAuto={p.onFeedbackTour ? () => p.onFeedbackTour!(true) : undefined} />
         ) : persons && p.dispatch ? (
           <PersonCockpit ws={p.ws} dispatch={p.dispatch} say={setSaid} open={p.openPerson} openAt={p.openPersonAt} />
+        ) : tasks && p.tasks ? (
+          <TaskDesk
+            ws={p.ws}
+            inCockpit
+            query={query}
+            onOpen={(v) => (p.tasks!.onOpen(v), p.onDismiss())}
+            onOpenTask={(t) => (p.tasks!.onOpenTask(t), p.onDismiss())}
+            onNew={(k) => p.tasks!.onNew(k)}
+          />
         ) : notes && canNotes && focusView && !rules ? (
           <FocusCockpit ws={p.ws} dispatch={p.dispatch!} onOpen={p.onDismiss} onPersons={() => setMode('persons')} />
         ) : notes && canNotes && !rules ? (

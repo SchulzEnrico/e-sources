@@ -1,3 +1,4 @@
+import { ProjectLogo } from './FieldMedia';
 /**
  * F-206 Schritt 10 (V99): Project Desk – Projektliste und Steckbrief nach dem Vorbild der Projektübersicht in
  * MS Project (Windows) und iTaskX (Mac) sowie des Projektsteckbriefs nach IPMA ICB4; Aufbau wie das Cockpit
@@ -508,6 +509,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
                             onKeyDown={(e) => onRowKey(e, i)}
                           >
                             {r.depth > 0 && <span className="pj__branch" aria-hidden="true">└</span>}
+                            {/* V189 (F-249, W22): Projektlogo bzw. Initialen-Kreis vor dem Namen */}
+                            <ProjectLogo p={p} size={16} />
                             <span>{p.name}</span>
                             {p.priority !== undefined && p.priority <= 2 && <span className="pj__prio" title={`${T.priority}: ${T.priorityName(p.priority)}`}>P{p.priority}</span>}
                           </button>
@@ -538,6 +541,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
                                   }}
                                 >
                                   {x.depth > 0 && <span className="pj__branch" aria-hidden="true">└</span>}
+                                  <ProjectLogo p={x.project} size={16} />
                                   <span>{x.project.name}</span>
                                   <span className={`pj__state is-${x.project.state ?? 'idea'}`}>{T.state[x.project.state ?? 'idea']}</span>
                                 </button>
@@ -687,7 +691,8 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
   return (
     <section ref={boxRef} className="pc__info pj__info" aria-labelledby="pj-info-head">
       <h4 id="pj-info-head" className="radar__detail-head" title={explain(TERMS.projectBrief)}>
-        <Icon name="project" size={16} className="icon icon--inline" /> {T.info(p.name)}
+        {/* V189 (F-249, W22): Logo im Kopf des Steckbriefs statt des allgemeinen Projekt-Symbols */}
+        <ProjectLogo p={p} size={18} /> {T.info(p.name)}
       </h4>
       <div className="pc__tools">
         <button type="button" className="help__run" title="F2" onClick={onRename}>

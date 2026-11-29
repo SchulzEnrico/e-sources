@@ -81,6 +81,7 @@ import * as St from './stage';
 import { type RuleUndo, deleteRule, restoreRule, setRuleOn, setSiteCategory } from './rules';
 import * as FT from './focusTimer';
 import * as TSh from './timeSheet';
+import * as Dcs from './docs';
 
 type S = { setup: ScreenSetup };
 
@@ -258,6 +259,11 @@ export type Action =
   // V187 (Doc V187): Einträge, Stundenzettel, Stechuhr, Auswertung Plan gegen Ist, Erfahrungswert
   | { type: 'timeLog'; id: string; op: TSh.LogOp; now: number }
   | { type: 'clock'; op: TSh.ClockOp; now: number }
+  // V189 (F-248/F-148): Klasse Dokument – Verweis anlegen (optional an einer Notiz), umbenennen, an Projekt/Vorgang, entfernen
+  | { type: 'docAdd'; doc: Dcs.DocFile; attachTo?: string }
+  | { type: 'docRename'; id: string; name: string }
+  | { type: 'docPlace'; id: string; project?: string; task?: string }
+  | { type: 'docRemove'; id: string }
   | { type: 'devLimit'; v: { pct: number; h: number } | undefined }
   | { type: 'lessonFromDev'; pid: string; row: TSh.DevRow; id: string; now: number }
   | { type: 'adoptEstimate'; id: string; est: TSh.Estimate; factor: number; now: number }
@@ -618,6 +624,14 @@ function step(ws: Workspace, a: Action): Workspace {
       return TSh.applyLog(ws, a.id, a.op, a.now);
     case 'clock':
       return TSh.applyClock(ws, a.op, a.now);
+    case 'docAdd':
+      return Dcs.addDoc(ws, a.doc, a.attachTo);
+    case 'docRename':
+      return Dcs.renameDoc(ws, a.id, a.name);
+    case 'docPlace':
+      return Dcs.placeDoc(ws, a.id, { project: a.project, task: a.task });
+    case 'docRemove':
+      return Dcs.removeDoc(ws, a.id);
     case 'devLimit': {
       const out = { ...ws };
       if (a.v) out.devLimit = a.v;

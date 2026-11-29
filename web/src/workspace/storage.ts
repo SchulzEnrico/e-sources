@@ -1,3 +1,4 @@
+import { adoptFiles, parseDocs } from './docs';
 import { CATEGORY_ICONS } from './icons';
 import { parseFit, parseZoom } from './zoom';
 import { parseCalendar } from './calendar';
@@ -363,7 +364,11 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const projectMap = new Map(projects.map((p) => [p.id, p]));
   const personIds = new Set(persons.map((p) => p.id));
   // F-226 (V109): Phase nur im eigenen Projekt, Einsätze nur bekannte Personen
-  const notes = cleanRefs(moved.notes, new Set(projects.map((p) => p.id)), personIds).map((n) => cleanGpmRefs(n, projectMap, personIds));
+  const notes0 = cleanRefs(moved.notes, new Set(projects.map((p) => p.id)), personIds).map((n) => cleanGpmRefs(n, projectMap, personIds));
+  // V189 (F-248): Dokumente; alte Datei-Anhänge (`file`) werden zu Dokumenten mit Verweis `doc`
+  const adopted = adoptFiles(notes0, parseDocs(data.docs), new Set(projects.map((p) => p.id)));
+  const notes = adopted.notes;
+  const docs = adopted.docs;
   const pads = parsePads(data.pads, new Set(noteViews.map((v) => v.id)), winIds);
   const padDesks = parsePadDesks(data.padDesks, new Set(pads.map((p) => p.id)), winIds);
   const deskNotes = parseDeskNotes(data.deskNotes, winIds, new Set(noteViews.map((v) => v.id)));
@@ -392,6 +397,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ? { pct: Math.max(1, Math.min(500, Math.round((data.devLimit as { pct: number }).pct))), h: Math.max(0, Math.min(1000, (data.devLimit as { h: number }).h)) }
     : undefined;
   return {
+    ...(docs.length ? { docs } : {}),
     ...(clock ? { clock } : {}),
     ...(devLimit ? { devLimit } : {}),
     ...(layoutTemplates.length ? { layoutTemplates } : {}),

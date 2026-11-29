@@ -8,11 +8,12 @@
  * „Alles von …“ (V183).
  */
 
-export type SearchKind = 'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'person' | 'row' | 'allOf' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question';
-/** V181 (Doc „Projekte in der Suche“ S3): Chip „Projekte“ zwischen Portale und Library. */
-export type SearchChip = 'all' | 'portals' | 'projects' | 'library' | 'notes' | 'functions';
+export type SearchKind = 'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'person' | 'row' | 'allOf' | 'source' | 'note' | 'view' | 'doc' | 'board' | 'decision' | 'function' | 'term' | 'question';
+/** V181 (Doc „Projekte in der Suche“ S3): Chip „Projekte“ zwischen Portale und Library.
+ *  V189 (Doc V188, W13/F-248): Chips „Dokumente“ (Klasse Dokument) und „Aufgaben“ (To-do, Kanban, Eisenhower) nach „Notizen“. */
+export type SearchChip = 'all' | 'portals' | 'projects' | 'library' | 'notes' | 'docs' | 'tasks' | 'functions';
 
-export const SEARCH_CHIPS: SearchChip[] = ['all', 'portals', 'projects', 'library', 'notes', 'functions'];
+export const SEARCH_CHIPS: SearchChip[] = ['all', 'portals', 'projects', 'library', 'notes', 'docs', 'tasks', 'functions'];
 
 /** Chip, unter dem eine Art steht. */
 export function chipOf(kind: SearchKind): Exclude<SearchChip, 'all'> {
@@ -35,6 +36,10 @@ export function chipOf(kind: SearchKind): Exclude<SearchChip, 'all'> {
     case 'view':
     case 'decision':
       return 'notes';
+    case 'doc':
+      return 'docs';
+    case 'board':
+      return 'tasks';
     default:
       return 'functions';
   }
@@ -96,7 +101,7 @@ export function rankHits<T extends Rankable>(items: T[], query: string, asksQues
 
 /** Trefferzahl je Chip (Alle = alle). */
 export function chipCounts(items: { kind: SearchKind }[]): Record<SearchChip, number> {
-  const n: Record<SearchChip, number> = { all: items.length, portals: 0, projects: 0, library: 0, notes: 0, functions: 0 };
+  const n: Record<SearchChip, number> = { all: items.length, portals: 0, projects: 0, library: 0, notes: 0, docs: 0, tasks: 0, functions: 0 };
   for (const it of items) n[chipOf(it.kind)]++;
   return n;
 }

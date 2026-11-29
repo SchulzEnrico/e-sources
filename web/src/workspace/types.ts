@@ -1,3 +1,4 @@
+import type { DocFile } from './docs';
 import type { DeskLayouts } from './deskLayouts';
 import type { NotesLayouts } from './notesLayouts';
 import type { RuleSet } from './ruleSet';
@@ -262,6 +263,8 @@ export interface Workspace {
   notes?: Note[];
   /** F-206: Ansichten (Notizblock, To-do, Kanban, Eisenhower), die Notizen nur anordnen; fehlt = keine. */
   noteViews?: NoteView[];
+  /** V189 (F-248/F-148): Dokumente (Word, Excel, PDF, Bild, Text) – nur Verweise, Inhalt im Gerätespeicher (docs.ts). */
+  docs?: DocFile[];
   /** F-206 (v8): Pads je Desk; fehlt = keine. */
   pads?: Pad[];
   /** F-206 (v8): Pad-Plätze und Dock je Desk – geräteeigen (DEVICE_FIELDS). */
@@ -690,7 +693,9 @@ export interface NoteEvent {
 export interface NoteAttachment {
   /** V143 (F-238 Handschrift): `ink` = handschriftliche Notiz; die Striche liegen nur auf dem Gerät (IndexedDB
    *  `esource.ink`, Schlüssel `ref`), abgeglichen werden Verweis, Größe und umgewandelter Text. */
-  kind: 'file' | 'note' | 'source' | 'audio' | 'ink';
+  /** V189 (F-248): `doc` = Verweis auf ein Dokument (Id aus Workspace.docs); `file` nur noch beim Laden alter Stände
+   *  (wird dort zu `doc`, docs.ts `adoptFiles`). */
+  kind: 'file' | 'doc' | 'note' | 'source' | 'audio' | 'ink';
   /** Id der Notiz bzw. Source; bei Dateien und Ton eine Id im Gerätespeicher. */
   ref: string;
   name?: string;

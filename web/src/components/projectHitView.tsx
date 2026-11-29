@@ -1,3 +1,4 @@
+import { ProjectLogo } from './FieldMedia';
 /**
  * V183 (F-141, Doc „V183 – Personen in der Projekt-Suche“, Option C): Darstellung eines Projekt-Treffers – gemeinsam für
  * die zentrale Suche und das Projekt-Suchfeld im Project Desk (Leitsatz „weitestgehend gleicher Aufbau“).
@@ -105,7 +106,8 @@ export function projectHitView(ws: Workspace, h: ProjectHit, o: { day: string; i
   const body = (
     <>
       <span className="search__title">
-        <Icon name={ICON[h.kind]} className="icon search__icon" />
+        {/* V189 (F-249, W22): Projekt-Treffer mit Logo bzw. Initialen-Kreis */}
+        {h.kind === 'project' ? <ProjectLogo p={h.project} size={16} /> : <Icon name={ICON[h.kind]} className="icon search__icon" />}
         {h.kind === 'task' && h.code && <span className="search__code">{h.code}</span>}
         {h.kind === 'row' && h.chapter && <span className="search__code">{h.chapter}</span>}
         {title}

@@ -1,3 +1,5 @@
+import { ProjectLogo } from './FieldMedia';
+import { sheetProject } from '../workspace/taskDesk';
 /**
  * F-206 Schritt 3 (V67): Pad – schwebendes Fenster über dem Desk mit Sheets als Reitern.
  * Logik in workspace/pads.ts; hier nur Darstellung, Ziehen/Größe und Tastatur.
@@ -780,7 +782,12 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                   onTabKey(e, i);
                 }}
               >
-                <Icon name={In.isInbox(id) ? 'inbox' : KIND_ICON[v.kind]} size={13} />
+                {/* V189 (F-249, W22): Sheet eines Projekts trägt das Projektlogo */}
+                {(() => {
+                  const pid = sheetProject(v);
+                  const pj = pid ? (ws.projects ?? []).find((x) => x.id === pid) : undefined;
+                  return pj ? <ProjectLogo p={pj} size={13} /> : <Icon name={In.isInbox(id) ? 'inbox' : KIND_ICON[v.kind]} size={13} />;
+                })()}
                 <span className="pad__tabname">{v.name}</span>
                 {/* V141 (K14 I6): offene Einträge im Eingang am Reiter */}
                 {In.isInbox(id) && In.inboxCount(ws) > 0 && (

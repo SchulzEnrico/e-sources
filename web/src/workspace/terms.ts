@@ -104,6 +104,9 @@ export const TERMS = {
   deskModeTerm: 'Source Desk = Arbeitsweise mit Portalen und Slots; Pads schweben darüber',
   notesModeTerm: 'Note Desk = alle Pads eines Desks teilen sich den ganzen Desk, die Portale ruhen unsichtbar dahinter',
   projectModeTerm: 'Project Desk = Projektliste und Steckbrief füllen den Desk, Portale und Pads ruhen dahinter',
+  // V189 (F-248, Doc V188 W17/W20): Task Desk und Klasse Dokument
+  taskModeTerm: 'Task Desk = alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen mit der Leiste „Alle Aufgaben“ (überfällig, heute fällig); geöffnete Sheets schweben als Pad darüber',
+  docTerm: 'Dokument = eine Datei (Word, Excel, PDF, Bild, Text) im Bereich „Notizen & Dokumente“; sie bleibt im Gerätespeicher, abgeglichen wird nur ihr Verweis an Notiz, Vorgang oder Projekt',
   jackpot: 'Slotmaschine = eine Runde, die doppelt geöffnete Sources findet – gleiche Adresse in mehreren Tabs oder Portalen, über alle Desks; geschlossen wird erst nach deiner Bestätigung',
   origin: 'Herkunft = wer eine Source angelegt hat, wann und woher (von Hand, Launcher, Lesezeichen-Import mit Datei und Ordner, Beispiele oder Import der Arbeitsfläche); steht im Bearbeiten-Dialog und lässt sich suchen, z. B. „Import 22.11.2026“',
 } as const;
@@ -940,7 +943,7 @@ export const F6_TEXT = {
 /** F-206 Schritt 5 (V85, N8–N10): Cockpit-Ansicht „Notizen“ – weitestgehend wie „Portale“ (NF-08). */
 export const NOTES_COCKPIT_TEXT = {
   newGroup: 'Neu anlegen',
-  newKanbanHint: 'Leeres Kanban-Board als Reiter im obersten Pad – Vorlagen im Menü Notizen & Aufgaben',
+  newKanbanHint: 'Leeres Kanban-Board als Reiter im obersten Pad – Vorlagen im Menü Aufgaben',
   created: (what: string) => `${what}: angelegt – steht jetzt in der Liste.`,
   mode: 'Notizen',
   modeOn: 'Notizen: Jeder Desk zeigt seine Pads als Rahmen und das Dock als Streifen. Esc oder „Portale“ führt zurück.',
@@ -953,7 +956,7 @@ export const NOTES_COCKPIT_TEXT = {
   dockOff: 'Dock weggeschaltet',
   dockFolded: 'Dock eingeklappt',
   noPlace: 'Platz folgt beim ersten Zeigen',
-  empty: 'Noch keine Pads – lege mit „Notizen & Aufgaben › Neues Pad“ eins an.',
+  empty: 'Noch keine Pads – lege mit „Notizen & Dokumente › Neues Pad“ eins an.',
   emptyDesk: 'Keine Pads auf diesem Desk.',
   none: 'Kein Pad passt.',
   head: (desk: string, n: number) => `${desk} · ${n} ${n === 1 ? 'Pad' : 'Pads'}`,
@@ -1282,10 +1285,11 @@ export const DRAFT_TEXT = {
   listDraft: 'Entwurf',
 };
 
-/** V83 (F-206 Schritt 5): Knopf „Notizen & Aufgaben“ (im Code/in der Hilfe „Notes & Tasks“) – ersetzt NewPad */
+/** V83 (F-206 Schritt 5): Knopf „Notizen & Aufgaben“ (bis V188; im Code/in der Hilfe „Notes & Tasks“) – ersetzt NewPad.
+ *  V189 (F-248, W16): heißt „Notizen & Dokumente“; To-do, Kanban und Eisenhower stehen im neuen Knopf „Aufgaben“ (TASKS_TEXT). */
 export const NT_TEXT = {
-  name: 'Notizen & Aufgaben',
-  label: 'Notizen & Aufgaben (Alt/⌥+N): neues Pad, Notiz suchen, Pads verteilen, ins Dock oder ausblenden, Note Desk · Project Desk · Source Desk',
+  name: 'Notizen & Dokumente',
+  label: 'Notizen & Dokumente (Alt/⌥+N): neues Pad, Notiz suchen, Dokument öffnen, Pads verteilen, ins Dock oder ausblenden, Note Desk · Task Desk · Project Desk · Source Desk',
   find: 'Notiz suchen …',
   findHint: 'Öffnet die Suche oben für deine Notizen',
   pads: 'Pads',
@@ -1304,16 +1308,94 @@ export const NT_TEXT = {
   nowHidden: 'Pads ausgeblendet – über das Rad „Pads“ wieder zeigen.',
   cockpit: 'Im Cockpit ordnen …',
   cockpitHint: 'Öffnet das Cockpit in der Ansicht „Notizen“: Pads aller Desks im Radar, verschieben, ins Dock, schließen',
-  help: 'Hilfe zu Notizen & Aufgaben',
+  help: 'Hilfe zu Notizen & Dokumente',
   /** F-217 (V98) */
   tour: 'Tour',
-  tourHint: 'Kurze Einführung: Pads, Sheets, Quellen, Zuständig, Dock und Note Desk · Project Desk · Source Desk',
+  tourHint: 'Kurze Einführung: Pads, Sheets, Quellen, Zuständig, Dock und Note Desk · Task Desk · Project Desk · Source Desk',
   newTodo: 'Neue To-do-Liste',
   newTodoHint: 'Als neuer Reiter im obersten Pad – Aufgaben abhaken, sortieren, Erledigte einklappen',
   newKanban: 'Neues Kanban-Board',
   newKanbanHint: 'Als neuer Reiter im obersten Pad – Karten wandern durch Spalten wie bei Trello',
   matrix: 'Eisenhower-Matrix',
   matrixHint: (exists: boolean) => (exists ? 'Legt eine weitere Matrix an – deine persönliche sammelt weiter alles mit wichtig/dringend' : 'Legt deine Matrix an – nach wichtig und dringend ordnen'),
+  // V189 (W2): Dokument öffnen (Word, Excel, PDF, Bild, Text)
+  openDoc: 'Dokument öffnen …',
+  openDocHint: 'Word, Excel, PDF, Bild oder Text vom Gerät – bleibt im Gerätespeicher, nichts wird hochgeladen',
+};
+
+/** V189 (F-148 D1, Doc V188 W2–W13, W27): Dokument ansehen. */
+export const DOC_TEXT = {
+  dialog: (name: string) => `Dokument „${name}“`,
+  close: 'Schließen',
+  closeHint: 'Schließen (Esc)',
+  download: (kind: string) => (kind === 'word' ? 'In Word öffnen' : kind === 'excel' ? 'In Excel öffnen' : 'Original herunterladen'),
+  downloadHint: 'Lädt die Originaldatei herunter, damit dein System sie im passenden Programm öffnet',
+  remove: 'Dokument entfernen',
+  removeHint: 'Entfernt das Dokument aus E-Sources und vom Gerätespeicher – die Originaldatei auf deinem Rechner bleibt',
+  removed: (name: string) => `„${name}“ entfernt.`,
+  undo: 'Rückgängig',
+  loading: 'Dokument wird gelesen …',
+  missing: (dev?: string) => `Der Inhalt liegt nicht auf diesem Gerät${dev ? ` (sondern auf ${dev})` : ''} – öffne es dort oder lege die Datei hier noch einmal ab.`,
+  broken: (why: string) => `Das Dokument lässt sich nicht lesen: ${why}`,
+  old: 'Altes Format (DOC/XLS): bitte in Word bzw. Excel als DOCX/XLSX speichern – das kann E-Sources lesen.',
+  other: 'Diese Art von Datei zeigt E-Sources nicht an – „Original herunterladen“ öffnet sie im passenden Programm.',
+  macros: 'Enthält Makros – sie laufen in E-Sources nie und bleiben unverändert in der Datei.',
+  meta: (kind: string, size: string, at: string, dev?: string) => `${kind}${size ? ` · ${size}` : ''} · abgelegt ${at}${dev ? ` · liegt auf ${dev}` : ''}`,
+  kinds: { word: 'Word', excel: 'Excel', pdf: 'PDF', image: 'Bild', text: 'Text', old: 'altes Office-Format', other: 'Datei' } as Record<string, string>,
+  header: 'Kopfzeile',
+  footer: 'Fußzeile',
+  link: (href: string) => `Link nach ${href} – öffnet erst auf Klick in neuem Tab`,
+  image: 'Bild',
+  sheet: 'Blatt',
+  sheetHint: 'Blatt der Mappe wählen – Scrollen, Klick oder Pfeiltasten',
+  hiddenSheet: (name: string) => `${name} (ausgeblendet)`,
+  grid: (name: string) => `Tabelle „${name}“ – Pfeiltasten von Zelle zu Zelle, Pos1/Ende in der Zeile, Strg/⌘+Pos1 nach A1`,
+  cell: (a: string, v: string, f?: string) => `${a}: ${v || 'leer'}${f ? `, Formel =${f}` : ''}`,
+  formula: 'Inhalt der gewählten Zelle',
+  cut: (rows: number, cols: number) => `Gezeigt werden die ersten ${rows} Zeilen und ${cols} Spalten – „In Excel öffnen“ zeigt alles.`,
+  empty: 'Dieses Blatt ist leer.',
+  tooBig: (name: string, mb: number) => `„${name}“ ist größer als ${mb} MB – bitte kleiner speichern oder aufteilen.`,
+  noStore: 'Der Gerätespeicher des Browsers ist nicht verfügbar (z. B. privates Fenster) – das Dokument kann hier nicht abgelegt werden.',
+  added: (n: number) => (n === 1 ? 'Dokument abgelegt.' : `${n} Dokumente abgelegt.`),
+  pick: 'Dokument öffnen',
+  searchWhere: (kind: string, size: string) => `${kind}${size ? ` · ${size}` : ''}`,
+  searchLabel: (name: string, kind: string) => `Dokument ${name}, ${kind}. Öffnet das Dokument.`,
+};
+
+/** V189 (F-248, Doc V188 W16–W18): Knopf „Aufgaben“ und Task Desk. Kürzel Alt/⌥+B (Boards) statt W16 „Alt/⌥+T“ – T wechselt seit F-38 den Tab im Portal. */
+export const TASKS_TEXT = {
+  name: 'Aufgaben',
+  label: 'Aufgaben (Alt/⌥+B): neue To-do-Liste, Kanban-Board, Eisenhower-Matrix, Task Desk und Cockpit „Aufgaben“',
+  open: 'Task Desk öffnen',
+  openHint: 'Alle Aufgaben-Sheets dieses Desks und „Alle Aufgaben“ (überfällig, heute fällig)',
+  cockpit: 'Im Cockpit „Aufgaben“ …',
+  cockpitHint: 'Öffnet das Cockpit in der Ansicht „Aufgaben“: alle Boards, Listen und Matrizen',
+  help: 'Hilfe zu Aufgaben',
+  head: 'Task Desk',
+  headHint: 'Alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen – jedes Sheet bleibt auch im Note Desk, im Portal-Tab, im Projekt und in der Suche abrufbar.',
+  all: 'Alle Aufgaben',
+  overdue: (n: number) => `${n} überfällig`,
+  today: (n: number) => `${n} heute fällig`,
+  noneDue: 'Nichts überfällig, nichts heute fällig.',
+  dueLine: (title: string, sheet: string, late: boolean, due: string) => `${title} – ${late ? `überfällig seit ${due}` : 'heute fällig'} – in „${sheet}“`,
+  sheets: 'Aufgaben-Sheets',
+  newGroup: 'Neu',
+  kind: { todo: 'To-do-Liste', kanban: 'Kanban-Board', eisenhower: 'Eisenhower-Matrix' } as Record<string, string>,
+  counts: (open: number, done: number) => `${open} offen · ${done} erledigt`,
+  late: (n: number) => `${n} überfällig`,
+  dueToday: (n: number) => `${n} heute`,
+  openSheet: (name: string, kind: string, where: string) => `${name} (${kind}) öffnen – ${where}`,
+  inPad: (pad: string) => `liegt im Pad „${pad}“`,
+  toPad: 'kommt in ein Pad über dem Task Desk',
+  opened: (name: string) => `„${name}“ liegt jetzt im Pad über dem Task Desk.`,
+  empty: 'Noch keine Aufgaben-Sheets – lege oben eine To-do-Liste, ein Kanban-Board oder eine Eisenhower-Matrix an.',
+  filter: 'Filtern: Sheet, Projekt …',
+  filterLabel: 'Aufgaben-Sheets filtern',
+  none: 'Kein Aufgaben-Sheet passt.',
+  mode: 'Aufgaben',
+  modeOn: 'Aufgaben: alle Boards, Listen und Matrizen aller Desks. Esc oder „Portale“ führt zurück.',
+  project: (name: string) => `Projekt ${name}`,
+  star: 'mit Stern',
 };
 
 /** F-210 (V89): Lageplan – Beschriftung der Zonen, Ansagen, Hinweise. */
@@ -1396,7 +1478,7 @@ export const PAD_TEXT = {
   menuPlaceNotes: 'Im Note Desk ordnest du Pads direkt auf der Fläche',
   hide: 'Pads ausblenden',
   show: (n: number) => `Pads einblenden (${n})`,
-  hidden: (n: number) => `${n === 1 ? 'Ein Pad ist' : `${n} Pads sind`} ausgeblendet – Notizen & Aufgaben › Rad „Pads“.`,
+  hidden: (n: number) => `${n === 1 ? 'Ein Pad ist' : `${n} Pads sind`} ausgeblendet – Notizen & Dokumente › Rad „Pads“.`,
   shown: 'Pads sind wieder sichtbar.',
   created: 'Neues Pad mit Notizblock angelegt.',
   region: (sheet: string, where: string) => `Pad: ${sheet} – ${where}`,
@@ -1485,7 +1567,7 @@ export const DOCK_TEXT = {
   undocked: (pad: string) => `„${pad}“ schwebt wieder über dem Desk.`,
   allDocked: (n: number) => `${n === 1 ? 'Ein Pad liegt' : `${n} Pads liegen`} jetzt im Dock.`,
   allUndocked: 'Alle Pads schweben wieder über dem Desk.',
-  isOff: (n: number) => `Dock weggeschaltet – ${n === 1 ? 'ein Pad liegt' : `${n} Pads liegen`} darin. Notizen & Aufgaben › Rad „Pads“.`,
+  isOff: (n: number) => `Dock weggeschaltet – ${n === 1 ? 'ein Pad liegt' : `${n} Pads liegen`} darin. Notizen & Dokumente › Rad „Pads“.`,
   isOn: 'Dock ist wieder da.',
   folded: 'Dock eingeklappt.',
   unfolded: 'Dock ausgeklappt.',
@@ -1495,8 +1577,8 @@ export const DOCK_TEXT = {
 
 /** V75 (F-215): Umschalter Source Desk / Note Desk je Desk */
 export const DESK_MODE_TEXT = {
-  // V188 (Doc V188, W15/W19/W20): vier Ansichten eines Desks – Note Desk, Task Desk (folgt), Project Desk, Source Desk;
-  // auf dem Rad kurz (Notes · Projects · Sources), ausführlich im Tooltip
+  // V188 (Doc V188, W15/W19/W20): vier Ansichten eines Desks – Note Desk, Task Desk (V189), Project Desk, Source Desk;
+  // auf dem Rad kurz (Notes · Tasks · Projects · Sources), ausführlich im Tooltip
   group: 'Arbeitsweise dieses Desks',
   desk: 'Sources',
   notes: 'Notes',
@@ -1510,6 +1592,11 @@ export const DESK_MODE_TEXT = {
   projectsLong: 'Project Desk',
   projectsHint: 'Project Desk: Projektliste und Steckbrief füllen den Desk (wie die Projektübersicht in MS Project bzw. iTaskX) – Portale und Pads ruhen unsichtbar dahinter',
   nowProjects: 'Project Desk: Projektliste und Steckbrief.',
+  // V189 (W17/W20): Task Desk – alle Aufgaben-Sheets, oben „Alle Aufgaben“
+  tasks: 'Tasks',
+  tasksLong: 'Task Desk',
+  tasksHint: 'Task Desk: alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen auf einen Blick, oben „Alle Aufgaben“ (überfällig, heute fällig) – öffnen legt das Sheet in ein Pad darüber',
+  nowTasks: 'Task Desk: alle Aufgaben-Sheets und „Alle Aufgaben“.',
 };
 
 /** V83 (F-216): View als Umschalt-Rad – kurze Namen auf dem Rad, ausführlich im Tooltip */
@@ -1638,6 +1725,8 @@ export const DESK_PROJECT_TEXT = {
   // V188 (W21): Kurzform neben dem Logo, Langform in Tooltip und Vorlesen
   insideShort: (p: string) => `Inside – ${p}`,
   insideLong: (p: string) => `Projekt-Inside – ${p}`,
+  /** V189 (W21): Gruppe im Desk-Wechsler */
+  insides: 'Insides',
   boundHead: (p: string) => `Inside – ${p}`,
   bindTo: 'An Projekt binden …',
   rebind: 'An anderes Projekt binden …',
@@ -1854,14 +1943,14 @@ export const REMIND_TEXT = {
 
 /** V84 (F-206 Schritt 5, N6): Suche über alle Arten – Chips, Art-Kennung, Ansage. */
 export const SEARCH_TEXT = {
-  chips: { all: 'Alle', portals: 'Portale', projects: 'Projekte', library: 'Library', notes: 'Notizen', functions: 'Funktionen' } as Record<'all' | 'portals' | 'projects' | 'library' | 'notes' | 'functions', string>,
+  chips: { all: 'Alle', portals: 'Portale', projects: 'Projekte', library: 'Library', notes: 'Notizen', docs: 'Dokumente', tasks: 'Aufgaben', functions: 'Funktionen' } as Record<'all' | 'portals' | 'projects' | 'library' | 'notes' | 'docs' | 'tasks' | 'functions', string>,
   chipTitle: 'Nach Art filtern – Tastatur: Strg/⌃+← und → im Suchfeld',
-  kind: { case: 'Case', portal: 'Portal', project: 'Projekt', task: 'Vorgang', entry: 'Eintrag', form: 'Dokument', abbrev: 'Abkürzung', person: 'Person', row: 'Zeile', allOf: 'Alles von', source: 'Source', note: 'Notiz', view: 'Ansicht', decision: 'Entscheidung', function: 'Funktion', term: 'Begriff', question: 'Frage' } as Record<'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'person' | 'row' | 'allOf' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question', string>,
+  kind: { case: 'Case', portal: 'Portal', project: 'Projekt', task: 'Vorgang', entry: 'Eintrag', form: 'Dokument', abbrev: 'Abkürzung', person: 'Person', row: 'Zeile', allOf: 'Alles von', source: 'Source', note: 'Notiz', view: 'Ansicht', doc: 'Dokument', board: 'Aufgaben', decision: 'Entscheidung', function: 'Funktion', term: 'Begriff', question: 'Frage' } as Record<'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'person' | 'row' | 'allOf' | 'source' | 'note' | 'view' | 'doc' | 'board' | 'decision' | 'function' | 'term' | 'question', string>,
   filter: (chip: string) => `Filter ${chip}.`,
   placeholder: (chip: string) => `${chip} durchsuchen …`,
   noneIn: (chip: string, all: number) => `Nichts unter „${chip}“ – ${all === 1 ? '1 Treffer' : `${all} Treffer`} unter „Alle“ (Strg/⌃+←/→).`,
-  countLine: (n: { all: number; portals: number; projects: number; library: number; notes: number; functions: number }) =>
-    `${n.all === 1 ? '1 Treffer' : `${n.all} Treffer`}: ${n.portals} Portale, ${n.projects} in Projekten, ${n.library} in der Library, ${n.notes} ${n.notes === 1 ? 'Notiz' : 'Notizen'}, ${n.functions} ${n.functions === 1 ? 'Funktion' : 'Funktionen'}.`,
+  countLine: (n: { all: number; portals: number; projects: number; library: number; notes: number; docs: number; tasks: number; functions: number }) =>
+    `${n.all === 1 ? '1 Treffer' : `${n.all} Treffer`}: ${n.portals} Portale, ${n.projects} in Projekten, ${n.library} in der Library, ${n.notes} ${n.notes === 1 ? 'Notiz' : 'Notizen'}, ${n.docs} ${n.docs === 1 ? 'Dokument' : 'Dokumente'}, ${n.tasks} ${n.tasks === 1 ? 'Aufgaben-Sheet' : 'Aufgaben-Sheets'}, ${n.functions} ${n.functions === 1 ? 'Funktion' : 'Funktionen'}.`,
 } as const;
 
 /** V181 (F-141/F-118, Doc „Projekte in der Suche“): Projekt-Treffer in der Suche. */
@@ -2640,7 +2729,7 @@ export const BOARD_TPL_TEXT = {
   cardKeys: 'Pfeile wählen, F2 benennt um, Entf löscht (nur eigene)',
   add: 'Aus Board speichern',
   addHint: 'Nimmt die Spalten eines Kanban-Boards (Name, Bedeutung, WIP-Limit, Abnahme) – ohne Karten.',
-  noBoards: 'Noch kein Kanban-Board – zuerst eins anlegen (Notizen & Aufgaben › Neues Kanban-Board).',
+  noBoards: 'Noch kein Kanban-Board – zuerst eins anlegen (Aufgaben › Neues Kanban-Board).',
   fromBoard: 'Aus Board',
   currentBoard: 'aktuell',
   name: 'Name der Vorlage',
@@ -2668,7 +2757,7 @@ export const BOARD_TPL_TEXT = {
     empty: 'Die Vorlage hat keine Spalten.',
   } as Record<'json' | 'format' | 'newer' | 'empty', string>,
   copied: (name: string) => `Kopie „${name}“ angelegt.`,
-  saved: (name: string) => `Vorlage „${name}“ gespeichert – zu finden unter Notizen & Aufgaben › Neues Kanban-Board und im Cockpit „Layouts“.`,
+  saved: (name: string) => `Vorlage „${name}“ gespeichert – zu finden unter Aufgaben › Neues Kanban-Board und im Cockpit „Layouts“.`,
   saveAs: 'Als Vorlage speichern …',
   saveAsHint: 'Die Spalten dieses Boards (Name, Bedeutung, WIP-Limit, Abnahme) als Board-Vorlage merken – ohne Karten.',
   saveHint: (n: number) => `${n === 1 ? '1 Spalte' : `${n} Spalten`}, ohne Karten`,
@@ -3422,7 +3511,7 @@ export const LIB_TEXT = {
   newForPage: 'Neue Notiz zu dieser Seite',
   none: 'Nichts gefunden.',
   emptyPanel: 'Mit den Seiten dieses Portals ist noch keine Notiz verknüpft. In einer Notiz „+ Quelle“ wählen oder hier eine neue Notiz zu dieser Seite anlegen.',
-  emptyAll: 'Noch keine Notizen. Mit NewPad oder „Notizen & Aufgaben“ legst du die erste an.',
+  emptyAll: 'Noch keine Notizen. Mit NewPad oder „Notizen & Dokumente“ legst du die erste an.',
   listLabel: (n: number) => `${n} ${n === 1 ? 'Notiz' : 'Notizen'}`,
   found: (n: number) => `${n} ${n === 1 ? 'Notiz' : 'Notizen'} gefunden`,
   openHint: 'Öffnen im Pad (Enter)',
@@ -3518,7 +3607,7 @@ export const FEEDBACK_TEXT = {
   easeScale: '1 = umständlich · 5 = sehr einfach',
   easeNever: 'Nicht mehr fragen',
   easeThanks: 'Danke!',
-  modes: { desk: 'Source Desk', notes: 'Note Desk', projects: 'Project Desk' } as Record<string, string>,
+  modes: { desk: 'Source Desk', notes: 'Note Desk', tasks: 'Task Desk', projects: 'Project Desk' } as Record<string, string>,
   mainDesk: 'Main Desk',
 };
 
@@ -5039,6 +5128,8 @@ export const TERM_EXAMPLE: Record<string, string> = {
   'source desk': 'du arbeitest mit Mail, Kalender und Webseiten in Portalen; ein Pad schwebt darüber.',
   'note desk': 'zwei Pads – Notizblock und Kanban – teilen sich den ganzen Desk wie Slots.',
   'project desk': 'Projektliste links, rechts der Steckbrief deines Projekts „Umzug“.',
+  'task desk': 'oben „2 überfällig · 1 heute fällig“, darunter die Kacheln „Einkauf“ (To-do) und „Vertrieb“ (Kanban).',
+  dokument: 'das Angebot „Umzug.xlsx“ hängt am Vorgang „Umzugsfirma beauftragen“ und öffnet sich als Tabelle mit Blatt-Reitern.',
   layout: 'Layout „Recherche“ mit drei Portalen, Layout „Präsentation“ mit einem Portal im Solo.',
   space: 'Space „Firma“ für alles Berufliche, Space „Privat“ für zu Hause.',
   case: 'im Space „Firma“ der Case „Kunde Müller“ mit seinen Layouts.',

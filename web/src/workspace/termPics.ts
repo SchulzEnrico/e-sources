@@ -181,6 +181,7 @@ const SHOW_ME: Record<string, string> = {
   'source desk': '.toolbar .tb-mode',
   'note desk': '.toolbar .tb-mode',
   'project desk': '.toolbar .tb-mode',
+  'task desk': '.toolbar .tb-mode',
   'main stage': 'main .win__stagebtn',
   launcher: '.toolbar .tb-launcher',
   // V177 (F-157 B5 weiter): Sheets im Pad und das Cockpit – nur wenn gerade eines zu sehen ist

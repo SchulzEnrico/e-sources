@@ -677,7 +677,7 @@ describe('Speicher v5 und Datei-Version 2', () => {
     const r = X.readTransferFile(JSON.stringify(file));
     expect(r.ok).toBe(true);
     if (r.ok) expect(W.panelUrl(r.file.workspace.panels[0])).toBe('https://a.de');
-    expect(X.FILE_VERSION).toBe(14);
+    expect(X.FILE_VERSION).toBe(15);
   });
 
   it('Bereich und Szenario bleiben erhalten (F-116, vorbereitet)', () => {
@@ -4928,7 +4928,7 @@ describe('V75 Steuerknopf über der Tastatur (F-215 A2)', () => {
 describe('V75 Umschalter Desk | Notes', () => {
   it('Telefon startet im Note Desk, ausdrückliche Wahl gewinnt', () => {
     expect(DM.modeOf({}, 'a', false)).toBe('notes'); // erster Start ohne gemerkten Modus: Notizen (V158/V159)
-    expect(DM.DESK_MODE_ORDER).toEqual(['notes', 'projects', 'desk']);
+    expect(DM.DESK_MODE_ORDER).toEqual(['notes', 'tasks', 'projects', 'desk']);
     expect(DM.modeOf({}, 'a', true)).toBe('notes');
     expect(DM.modeOf({ a: 'desk' }, 'a', true)).toBe('desk');
     expect(DM.modeOf(DM.withMode({}, 'a', 'notes'), 'a', false)).toBe('notes');
@@ -5226,17 +5226,17 @@ describe('V84 Suche: Passung über alle Arten (F-206 N6)', () => {
   });
   it('zählt je Chip und filtert', () => {
     const items = [{ kind: 'case' as const }, { kind: 'portal' as const }, { kind: 'source' as const }, { kind: 'view' as const }, { kind: 'question' as const }, { kind: 'term' as const }];
-    expect(SR.chipCounts(items)).toEqual({ all: 6, portals: 2, projects: 0, library: 1, notes: 1, functions: 2 });
+    expect(SR.chipCounts(items)).toEqual({ all: 6, portals: 2, projects: 0, library: 1, notes: 1, docs: 0, tasks: 0, functions: 2 });
     expect(SR.byChip(items, 'notes')).toHaveLength(1);
     expect(SR.byChip(items, 'all')).toHaveLength(6);
   });
   it('Strg/⌃+Pfeil springt ringsum zum nächsten Chip mit Treffern', () => {
-    const c = { all: 3, portals: 0, projects: 0, library: 2, notes: 0, functions: 1 };
+    const c = { all: 3, portals: 0, projects: 0, library: 2, notes: 0, docs: 0, tasks: 0, functions: 1 };
     expect(SR.chipStep('all', 1, c)).toBe('library');
     expect(SR.chipStep('library', 1, c)).toBe('functions');
     expect(SR.chipStep('functions', 1, c)).toBe('all');
     expect(SR.chipStep('all', -1, c)).toBe('functions');
-    expect(SR.chipStep('all', 1, { all: 0, portals: 0, projects: 0, library: 0, notes: 0, functions: 0 })).toBe('all');
+    expect(SR.chipStep('all', 1, { all: 0, portals: 0, projects: 0, library: 0, notes: 0, docs: 0, tasks: 0, functions: 0 })).toBe('all');
   });
 });
 
@@ -6573,7 +6573,7 @@ describe('F-221 Feedback (V102, FB1–FB12)', () => {
     ws = Fb.setFeedbackState(ws, 'a', 'planned', { now });
     ws = { ...ws, feedbackPrefs: { askEase: false }, wheels: { cockpit: { pinned: ['kanban'], hidden: ['kanban', 'rules'], auto: false, order: ['kanban', 'todo'] } } };
     const file = X.toTransferFile(ws, 'Mac', now);
-    expect(file.version).toBe(14);
+    expect(file.version).toBe(15);
     const r = X.readTransferFile(JSON.stringify(file));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -6652,7 +6652,7 @@ describe('F-222 Entscheidungen (V103, N1–N12, Dateiformat 11)', () => {
     const d = { ...base(), pairs: { 'k1|k2': 2 as const }, links: [{ kind: 'note' as const, id: 'n1' }], marks: [{ at: now.toISOString(), text: 'angelegt' }] };
     const ws = { ...W.defaultWorkspace(), decisions: [d] };
     const file = X.toTransferFile(ws, 'Mac', now);
-    expect(file.version).toBe(14);
+    expect(file.version).toBe(15);
     const r = X.readTransferFile(JSON.stringify(file));
     expect(r.ok).toBe(true);
     if (!r.ok) return;

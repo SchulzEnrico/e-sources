@@ -1,0 +1,195 @@
+/**
+ * V189 (F-248/F-148, Doc „V188 – Word und Excel im Portal“, W2–W4, W8, W13): Klasse **Dokument**.
+ * Eigene Liste `Workspace.docs` neben den Notizen: Name, Art, Größe, Datum, Gerät, Projekt bzw. Vorgang, Schlagworte.
+ * Der Inhalt liegt nur im Gerätespeicher (IndexedDB `esource.docs`, Schlüssel = Id, `docStore.ts`); abgeglichen wird
+ * nur dieser Verweis (DSGVO Art. 5/25, F-81) – wie bei Ton und Handschrift. Notizen und Vorgänge verweisen darauf
+ * (Anhang `kind: 'doc'`, ersetzt das frühere `file`; alte `file`-Anhänge werden beim Laden zu Dokumenten).
+ * Reine Funktionen (mit Test).
+ */
+import type { Note, NoteAttachment, Workspace } from './types';
+
+/** Art eines Dokuments – bestimmt Symbol, Anzeige und Filter (W4, W13). */
+export type DocKind = 'word' | 'excel' | 'pdf' | 'image' | 'text' | 'old' | 'other';
+
+export interface DocFile {
+  id: string;
+  /** Dateiname mit Endung */
+  name: string;
+  kind: DocKind;
+  mime?: string;
+  /** Bytes */
+  size?: number;
+  /** abgelegt am (ISO 8601) */
+  at: string;
+  /** Gerät, auf dem der Inhalt liegt (z. B. „Mac · Chrome“) */
+  dev?: string;
+  /** Projekt bzw. Vorgang (Note-Id), an dem das Dokument hängt */
+  project?: string;
+  task?: string;
+  tags?: string[];
+  /** abgelegt von (Profilname) */
+  by?: string;
+  /** enthält Makros (DOCM/XLSM) – laufen nie (W9, W27) */
+  macro?: true;
+}
+
+/** W3: Grenze je Datei. */
+export const DOC_MAX_BYTES = 25 * 1024 * 1024;
+/** Höchstens so viele Dokumente. */
+export const DOCS_MAX = 2000;
+
+const EXT: Record<string, DocKind> = {
+  docx: 'word', docm: 'word', dotx: 'word', xlsx: 'excel', xlsm: 'excel', xltx: 'excel',
+  pdf: 'pdf', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', svg: 'image', heic: 'image',
+  txt: 'text', csv: 'text', md: 'text', json: 'text', doc: 'old', xls: 'old',
+};
+
+export const extOf = (name: string): string => (/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? '').toLowerCase();
+
+/** Art aus Endung, sonst aus dem MIME-Typ. */
+export function docKindOf(name: string, mime = ''): DocKind {
+  const e = EXT[extOf(name)];
+  if (e) return e;
+  if (mime.startsWith('image/')) return 'image';
+  if (mime === 'application/pdf') return 'pdf';
+  if (mime.startsWith('text/')) return 'text';
+  return 'other';
+}
+
+/** DOCM/XLSM tragen Makros (W27). */
+export const hasMacros = (name: string): boolean => ['docm', 'xlsm'].includes(extOf(name));
+
+export const docsOf = (ws: Workspace): DocFile[] => ws.docs ?? [];
+export const docById = (ws: Workspace, id: string): DocFile | undefined => docsOf(ws).find((d) => d.id === id);
+
+/** Dokumente an einer Notiz (Anhang `doc`) bzw. an einem Vorgang oder Projekt. */
+export function docsOfNote(ws: Workspace, n: Pick<Note, 'id' | 'attach'>): DocFile[] {
+  const refs = new Set((n.attach ?? []).filter((a) => a.kind === 'doc').map((a) => a.ref));
+  return docsOf(ws).filter((d) => refs.has(d.id) || d.task === n.id);
+}
+export const docsOfProject = (ws: Workspace, project: string): DocFile[] => docsOf(ws).filter((d) => d.project === project);
+
+/** Suche (W13): Name und Schlagworte; Wörter müssen alle vorkommen. */
+export function searchDocs(ws: Workspace, query: string): DocFile[] {
+  const fold = (x: string) => x.toLocaleLowerCase('de').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return docsOf(ws).filter((d) => {
+    const hay = fold([d.name, ...(d.tags ?? [])].join(' '));
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+/** Größe lesbar („12 KB“, „3,4 MB“). */
+export function sizeText(bytes?: number): string {
+  if (bytes === undefined) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+}
+
+// ---------- Ändern ----------
+
+export function addDoc(ws: Workspace, d: DocFile, attachTo?: string): Workspace {
+  if (docById(ws, d.id)) return ws;
+  const docs = [...docsOf(ws), d].slice(-DOCS_MAX);
+  const notes = attachTo
+    ? (ws.notes ?? []).map((n) => (n.id === attachTo && !(n.attach ?? []).some((a) => a.kind === 'doc' && a.ref === d.id) ? { ...n, attach: [...(n.attach ?? []), { kind: 'doc' as const, ref: d.id, name: d.name }] } : n))
+    : ws.notes;
+  return { ...ws, docs, ...(notes ? { notes } : {}) };
+}
+
+export function renameDoc(ws: Workspace, id: string, name: string): Workspace {
+  const nm = name.trim();
+  if (!nm || !docById(ws, id)) return ws;
+  return { ...ws, docs: docsOf(ws).map((d) => (d.id === id ? { ...d, name: nm } : d)) };
+}
+
+/** Entfernt das Dokument und alle Verweise darauf (der Inhalt im Gerätespeicher wird gesondert gelöscht). */
+export function removeDoc(ws: Workspace, id: string): Workspace {
+  if (!docById(ws, id)) return ws;
+  const docs = docsOf(ws).filter((d) => d.id !== id);
+  const notes = (ws.notes ?? []).map((n) => {
+    if (!(n.attach ?? []).some((a) => a.kind === 'doc' && a.ref === id)) return n;
+    const attach = (n.attach ?? []).filter((a) => !(a.kind === 'doc' && a.ref === id));
+    const { attach: _a, ...rest } = n;
+    return attach.length ? { ...n, attach } : (rest as Note);
+  });
+  const { docs: _d, ...without } = ws;
+  return { ...(docs.length ? { ...ws, docs } : (without as Workspace)), notes };
+}
+
+/** Bindet ein Dokument an ein Projekt bzw. einen Vorgang (`''` löst). */
+export function placeDoc(ws: Workspace, id: string, at: { project?: string; task?: string }): Workspace {
+  return {
+    ...ws,
+    docs: docsOf(ws).map((d) => {
+      if (d.id !== id) return d;
+      const { project: _p, task: _t, ...rest } = d;
+      return { ...rest, ...(at.project ? { project: at.project } : {}), ...(at.task ? { task: at.task } : {}) };
+    }),
+  };
+}
+
+// ---------- Lesen (Dateiformat 14, optional) ----------
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const KINDS = new Set<DocKind>(['word', 'excel', 'pdf', 'image', 'text', 'old', 'other']);
+
+export function parseDocs(raw: unknown): DocFile[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: DocFile[] = [];
+  for (const v of raw) {
+    if (!isObj(v) || typeof v.id !== 'string' || !v.id || seen.has(v.id) || typeof v.name !== 'string' || !v.name.trim()) continue;
+    seen.add(v.id);
+    const kind = KINDS.has(v.kind as DocKind) ? (v.kind as DocKind) : docKindOf(v.name, typeof v.mime === 'string' ? v.mime : '');
+    const tags = Array.isArray(v.tags) ? [...new Set(v.tags.filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.trim()))] : [];
+    out.push({
+      id: v.id,
+      name: v.name.trim(),
+      kind,
+      at: typeof v.at === 'string' ? v.at : new Date(0).toISOString(),
+      ...(typeof v.mime === 'string' && v.mime ? { mime: v.mime } : {}),
+      ...(typeof v.size === 'number' && Number.isFinite(v.size) && v.size >= 0 ? { size: Math.round(v.size) } : {}),
+      ...(typeof v.dev === 'string' && v.dev ? { dev: v.dev } : {}),
+      ...(typeof v.project === 'string' && v.project ? { project: v.project } : {}),
+      ...(typeof v.task === 'string' && v.task ? { task: v.task } : {}),
+      ...(tags.length ? { tags } : {}),
+      ...(typeof v.by === 'string' && v.by ? { by: v.by } : {}),
+      ...(v.macro === true || hasMacros(v.name) ? { macro: true as const } : {}),
+    });
+  }
+  return out.slice(-DOCS_MAX);
+}
+
+/**
+ * Umstieg `file` → `doc` (Doc V188, „Was global umgestellt werden muss“): Jeder alte Datei-Anhang wird ein Dokument
+ * (Id = alter Schlüssel im Gerätespeicher, Name = Anhang-Name) und der Anhang ein Verweis `doc`. Unbekannte Projekte
+ * bzw. Vorgänge an Dokumenten fallen weg.
+ */
+export function adoptFiles(notes: Note[], docs: DocFile[], projectIds: Set<string>): { notes: Note[]; docs: DocFile[] } {
+  const have = new Set(docs.map((d) => d.id));
+  const noteIds = new Set(notes.map((n) => n.id));
+  const added: DocFile[] = [];
+  const out = notes.map((n) => {
+    if (!(n.attach ?? []).some((a) => a.kind === 'file')) return n;
+    const attach: NoteAttachment[] = (n.attach ?? []).map((a) => {
+      if (a.kind !== 'file') return a;
+      const name = a.name?.trim() || 'Datei';
+      if (!have.has(a.ref)) {
+        have.add(a.ref);
+        added.push({ id: a.ref, name, kind: docKindOf(name), at: a.at ?? new Date(0).toISOString(), ...(a.dev ? { dev: a.dev } : {}), ...(n.project ? { project: n.project } : {}), ...(hasMacros(name) ? { macro: true as const } : {}) });
+      }
+      return { kind: 'doc' as const, ref: a.ref, name };
+    });
+    return { ...n, attach };
+  });
+  const clean = [...docs, ...added].map((d) => {
+    const bad = (d.project && !projectIds.has(d.project)) || (d.task && !noteIds.has(d.task));
+    if (!bad) return d;
+    const { project, task, ...rest } = d;
+    return { ...rest, ...(project && projectIds.has(project) ? { project } : {}), ...(task && noteIds.has(task) ? { task } : {}) };
+  });
+  return { notes: out, docs: clean };
+}

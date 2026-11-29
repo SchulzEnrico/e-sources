@@ -29,6 +29,7 @@ import { parseRuleSet } from './ruleSet';
 import { type NotesLayout, type NotesLayouts, adoptOldTree } from './notesLayouts';
 import { isNode, leaves as treeLeaves } from './tree';
 import { linesKey } from './screen';
+import { parseClock } from './timeSheet';
 
 /**
  * Stufe 1: Die Arbeitsfläche liegt nur im Browser (localStorage). Später kommt der Server dazu.
@@ -385,7 +386,14 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const formTemplates = parseFormTemplates(data.formTemplates);
   // V155 (F-236 G2): Layout-Vorlagen ohne Projekt
   const layoutTemplates = parseLayoutTemplates(data.layoutTemplates);
+  // V187 (S, Z16): Stechuhr und Grenze für große Abweichungen
+  const clock = parseClock(data.clock);
+  const devLimit = isObj(data.devLimit) && isNum((data.devLimit as Record<string, unknown>).pct) && isNum((data.devLimit as Record<string, unknown>).h)
+    ? { pct: Math.max(1, Math.min(500, Math.round((data.devLimit as { pct: number }).pct))), h: Math.max(0, Math.min(1000, (data.devLimit as { h: number }).h)) }
+    : undefined;
   return {
+    ...(clock ? { clock } : {}),
+    ...(devLimit ? { devLimit } : {}),
     ...(layoutTemplates.length ? { layoutTemplates } : {}),
     ...(decisions.length ? { decisions } : {}),
     ...(formTemplates.length ? { formTemplates } : {}),
@@ -513,7 +521,8 @@ export function storeImported(ws: Workspace): void {
 
 /** Felder, die nur zu diesem Gerät gehören und beim Abgleich (F-169) nicht übernommen werden. */
 /** F-206 v8: dazu Pad-Plätze und Dock je Desk (Datenmodell V65). */
-export const DEVICE_FIELDS = ['winSetup', 'padDesks'] as const;
+/** V187 (Z22): dazu die Stechuhr – jedes Gerät stempelt für sich, bis Konten kommen (F-81). */
+export const DEVICE_FIELDS = ['winSetup', 'padDesks', 'clock'] as const;
 
 /** Stand ohne geräteeigene Felder (für Vergleiche beim Abgleich). */
 export function sharedPart(ws: Workspace): string {

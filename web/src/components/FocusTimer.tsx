@@ -11,7 +11,10 @@ import type { Workspace } from '../workspace/types';
 import * as FT from '../workspace/focusTimer';
 import * as No from '../workspace/notes';
 import { ruleOn } from '../workspace/rules';
-import { FOCUS_TIMER_TEXT as T, NOTE_TEXT } from '../workspace/terms';
+import { FOCUS_TIMER_TEXT as T, NOTE_TEXT, TIME_TEXT as TT } from '../workspace/terms';
+import * as Ps from '../workspace/persons';
+import * as TSh from '../workspace/timeSheet';
+import { askStampIn } from './TimeSheet';
 import { PROBE } from '../workspace/probe';
 import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
@@ -67,6 +70,8 @@ export const openFocusTimer = () => openHandler?.();
 interface Msg {
   text: string;
   undo?: () => void;
+  /** V187 (Z11): zweiter Knopf, z. B. „Kommen“ stempeln */
+  act?: { label: string; run: () => void };
 }
 
 export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch<Action> }) {
@@ -88,7 +93,7 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
   const say = (m: Msg | null) => {
     window.clearTimeout(msgT.current);
     setMsg(m);
-    if (m) msgT.current = noticeLater(() => setMsg(null), m.undo ? 4 : 2);
+    if (m) msgT.current = noticeLater(() => setMsg(null), m.undo || m.act ? 4 : 2);
   };
   useEffect(() => () => window.clearTimeout(msgT.current), []);
 
@@ -115,6 +120,11 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
       dispatch({ type: 'focusBook', id: b, min, now: at });
       say({ text: `${T.booked(min, titleOf(b))} ${note ? T.replaced(titleOf(note)) : ''}`.trim(), undo: () => dispatch({ type: 'focusUnbook', id: b, min }) });
     } else if (note && prev) say({ text: T.replaced(titleOf(note)) });
+    // V187 (Z11): erster Fokus am Tag ohne Stempel → „Kommen“ am Ort anbieten
+    else if (askStampIn(wsRef.current, at)) {
+      const me = Ps.meId(wsRef.current);
+      say({ text: TT.askIn(TSh.timeOf(at)), act: { label: TT.stamp.in, run: () => (dispatch({ type: 'clock', op: { k: 'stamp', person: me, kind: 'in', at: TSh.timeOf(at) }, now: Date.now() }), say({ text: TT.stamped(TT.stamp.in, TSh.timeOf(at)) })) } });
+    }
     setStore({ ...state, t });
     setNow(at);
   };
@@ -235,6 +245,11 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
           {msg.undo && (
             <button type="button" onClick={msg.undo}>
               {T.undo}
+            </button>
+          )}
+          {msg.act && (
+            <button type="button" onClick={msg.act.run}>
+              {msg.act.label}
             </button>
           )}
         </span>,

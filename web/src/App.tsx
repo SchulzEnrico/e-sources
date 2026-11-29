@@ -108,6 +108,7 @@ import { ImportBookmarks } from './components/ImportBookmarks';
 import { SortHelp } from './components/SortHelp';
 import { Greeting } from './components/Greeting';
 import { FocusTimer, openFocusTimer, startFocusOn } from './components/FocusTimer';
+import { ClockButton, toggleClock } from './components/TimeSheet';
 import { UpdateNotice } from './components/UpdateNotice';
 import { useUpdateCheck } from './workspace/useUpdate';
 import { ProfileDialog } from './components/Profile';
@@ -3231,6 +3232,12 @@ function DeskApp(props: DeskProps) {
       const card = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-note-id]');
       return card?.dataset.noteId ? startFocusOn(card.dataset.noteId) : openFocusTimer();
     }
+    // V187 (S, Z10): Alt/⌥+U öffnet die Stechuhr
+    if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyU' && !e.repeat) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return toggleClock();
+    }
     // F-221 (FB4): Alt/⌥+F öffnet Feedback am Ort (auch über offenen Fenstern, nicht über Feedback selbst)
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF' && !e.repeat && !document.querySelector('dialog.fbq')) {
       e.preventDefault();
@@ -4553,6 +4560,8 @@ function DeskApp(props: DeskProps) {
         )}
         {/* V186 (F-90/F-107): Fokus-Timer – frei oder auf einer Karte (Alt/⌥+O) */}
         <FocusTimer ws={ws} dispatch={dispatch} />
+        {/* V187 (S): Stechuhr – Kommen, Pause, Gehen (Alt/⌥+U), nur auf diesem Gerät */}
+        <ClockButton ws={ws} dispatch={dispatch} />
         {/* F-221 (FB4): Feedback – Fehler melden, Wunsch hinterlassen; Zahl = neue Meldungen */}
         <button
           type="button"

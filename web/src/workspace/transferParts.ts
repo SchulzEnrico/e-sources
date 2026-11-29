@@ -20,7 +20,7 @@ export const PART_OF: Record<keyof Workspace, PartId | 'device'> = {
   formTemplates: 'projects', layoutTemplates: 'projects',
   rulesOff: 'settings', rulesOn: 'settings', ruleSet: 'settings', look: 'settings', focus: 'settings', profile: 'settings',
   pause: 'settings', pauseShown: 'settings', engine: 'settings', feedback: 'settings', feedbackPrefs: 'settings', wheels: 'settings',
-  winSetup: 'device', padDesks: 'device',
+  winSetup: 'device', padDesks: 'device', clock: 'device', devLimit: 'settings',
 };
 
 export type VariantId = 'all' | 'workspace' | 'projects' | 'library' | 'custom';

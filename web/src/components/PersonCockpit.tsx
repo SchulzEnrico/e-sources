@@ -20,6 +20,7 @@ import { Icon } from './Icon';
 import { PersonBadge } from './PersonChips';
 import { MoreLine } from './MoreLine';
 import { focusFound } from './focusFound';
+import { Timesheet } from './TimeSheet';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** 2026-12-21 → 21.12. */
@@ -306,6 +307,8 @@ export function PersonCockpit({ ws, dispatch, say, open, openAt }: { ws: Workspa
         </div>
 
         <ResourceInfo key={shown.id} ws={ws} p={shown} day={day} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} />
+        {/* V187 (Z5): Stundenzettel der gewählten Person */}
+        {shown.kind === 'person' && <Timesheet key={`ts-${shown.id}`} ws={ws} person={shown.id} dispatch={dispatch} />}
       </div>
     </section>
   );

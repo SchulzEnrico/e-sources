@@ -173,9 +173,9 @@ export function logOf(n: Pick<Note, 'timeLog' | 'effort'>): TimeEntry[] {
 export const sumHours = (log: readonly TimeEntry[]) => r2(log.reduce((s, e) => s + e.min, 0) / 60);
 
 /** Minuten auf eine Notiz buchen: Eintrag anhängen, Ist = Summe. Gibt null, wenn die Notiz fehlt oder min ≤ 0. */
-export function bookNote(n: Note, min: number, now: number, src: TimeEntry['src'] = 'timer'): Note | null {
+export function bookNote(n: Note, min: number, now: number, src: TimeEntry['src'] = 'timer', person?: string): Note | null {
   if (!(min > 0)) return null;
-  const log = [...logOf(n), { day: dayOf(now), min: Math.round(min), src }];
+  const log = [...logOf(n), { day: dayOf(now), min: Math.round(min), src, ...(person ? { person } : {}) }];
   return { ...n, timeLog: log, effort: { ...n.effort, actual: sumHours(log) } };
 }
 
@@ -234,7 +234,7 @@ export function cleanLog(v: unknown): TimeEntry[] | undefined {
     const min = typeof o.min === 'number' && Number.isFinite(o.min) ? Math.round(o.min) : 0;
     const src = o.src === 'hand' ? 'hand' : o.src === 'timer' ? 'timer' : null;
     if (day === null || !min || !src) continue;
-    out.push({ day, min, src });
+    out.push({ day, min, src, ...(typeof o.person === 'string' && o.person ? { person: o.person } : {}) });
   }
   return out.length ? out.slice(-500) : undefined;
 }

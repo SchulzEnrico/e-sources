@@ -80,6 +80,7 @@ import * as FL from './focusLoad';
 import * as St from './stage';
 import { type RuleUndo, deleteRule, restoreRule, setRuleOn, setSiteCategory } from './rules';
 import * as FT from './focusTimer';
+import * as TSh from './timeSheet';
 
 type S = { setup: ScreenSetup };
 
@@ -254,6 +255,12 @@ export type Action =
   /** V186 (F-107): Fokus-Timer bucht Minuten auf eine Karte bzw. nimmt die Buchung zurück. */
   | { type: 'focusBook'; id: string; min: number; now: number }
   | { type: 'focusUnbook'; id: string; min: number }
+  // V187 (Doc V187): Einträge, Stundenzettel, Stechuhr, Auswertung Plan gegen Ist, Erfahrungswert
+  | { type: 'timeLog'; id: string; op: TSh.LogOp; now: number }
+  | { type: 'clock'; op: TSh.ClockOp; now: number }
+  | { type: 'devLimit'; v: { pct: number; h: number } | undefined }
+  | { type: 'lessonFromDev'; pid: string; row: TSh.DevRow; id: string; now: number }
+  | { type: 'adoptEstimate'; id: string; est: TSh.Estimate; factor: number; now: number }
   /** F-206 Schritt 8 (V94): Personen und Zuständig */
   | { type: 'personAdd'; name: string; kind?: Person['kind']; extra?: Partial<Person>; assignTo?: string; by?: string }
   | { type: 'personEdit'; id: string; patch: Partial<Omit<Person, 'id' | 'me'>> }
@@ -607,6 +614,20 @@ function step(ws: Workspace, a: Action): Workspace {
       return FT.book(ws, a.id, a.min, a.now);
     case 'focusUnbook':
       return FT.unbook(ws, a.id, a.min);
+    case 'timeLog':
+      return TSh.applyLog(ws, a.id, a.op, a.now);
+    case 'clock':
+      return TSh.applyClock(ws, a.op, a.now);
+    case 'devLimit': {
+      const out = { ...ws };
+      if (a.v) out.devLimit = a.v;
+      else delete out.devLimit;
+      return out;
+    }
+    case 'lessonFromDev':
+      return Gp.addItem(ws, a.pid, 'lessons', TSh.lessonOf(ws, a.row, a.id), undefined, a.now);
+    case 'adoptEstimate':
+      return TSh.adoptEstimate(ws, a.id, a.est, a.factor, a.now);
     case 'noteEdit': {
       const out = No.updateNote(ws, a.id, a.patch, { by: a.by });
       return a.patch.assignee === Ps.ME_ID ? Ps.ensureMe(out) : out;

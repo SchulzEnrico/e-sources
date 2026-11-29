@@ -192,7 +192,7 @@ function parseDayMap(v: unknown): Record<string, string> | undefined {
 // ---------------------------------------------------------------- V115: Listen der Stufe 2 (Rest)
 
 /** Feldart für einfache Listen: Text kurz/lang, Tag, Ja/Nein, Id, Auswahl. */
-type SimpleKind = 'short' | 'long' | 'day' | 'bool' | 'ref' | readonly string[];
+type SimpleKind = 'short' | 'long' | 'day' | 'bool' | 'ref' | 'num' | readonly string[];
 function parseSimple<T>(r: Record<string, unknown>, need: string, spec: Record<string, SimpleKind>): T | undefined {
   const first = txt(r[need], 300);
   if (!first || !id(r.id)) return undefined;
@@ -206,6 +206,7 @@ function parseSimple<T>(r: Record<string, unknown>, need: string, spec: Record<s
       : kind === 'day' ? (isDay(v) ? v : undefined)
       : kind === 'bool' ? (v === true ? true : undefined)
       : kind === 'ref' ? id(v)
+      : kind === 'num' ? (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined)
       : pick(v, kind);
   }
   return tidy(out) as T;
@@ -220,7 +221,7 @@ export const RULE_SOURCES = ['law', 'norm', 'contract', 'internal', 'authority']
 export const RULE_STATES = ['open', 'met', 'na'] as const;
 export const parseDoc = (r: Record<string, unknown>) => parseSimple<DocItem>(r, 'title', { code: 'short', title: 'short', kind: 'short', owner: 'ref', version: 'short', date: 'day', state: DOC_STATES, place: 'short', dist: 'short' });
 export const parseQCheck = (r: Record<string, unknown>) => parseSimple<QualityCheck>(r, 'object', { object: 'short', task: 'short', criterion: 'long', method: CHECK_METHODS, date: 'day', by: 'ref', result: CHECK_RESULTS, defects: 'long', action: 'long', due: 'day' });
-export const parseLesson = (r: Record<string, unknown>) => parseSimple<Lesson>(r, 'topic', { topic: 'short', kind: LESSON_KINDS, phase: 'ref', what: 'long', cause: 'long', advice: 'long', owner: 'ref', shared: 'bool' });
+export const parseLesson = (r: Record<string, unknown>) => parseSimple<Lesson>(r, 'topic', { topic: 'short', kind: LESSON_KINDS, phase: 'ref', what: 'long', cause: 'long', advice: 'long', owner: 'ref', shared: 'bool', planH: 'num', actualH: 'num', note: 'ref' });
 export const parseChange = (r: Record<string, unknown>) => parseSimple<ChangeItem>(r, 'area', { area: 'short', today: 'long', target: 'long', affected: 'short', resistance: CHANGE_RESIST, measure: 'long', owner: 'ref', due: 'day', state: CHANGE_STATES });
 export const parseRule = (r: Record<string, unknown>) => parseSimple<RuleItem>(r, 'title', { code: 'short', title: 'short', source: RULE_SOURCES, authority: 'short', duty: 'long', proof: 'short', due: 'day', owner: 'ref', state: RULE_STATES });
 /** Abschluss: alles optional; leer = undefined. */

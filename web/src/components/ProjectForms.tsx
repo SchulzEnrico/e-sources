@@ -30,6 +30,7 @@ import { PaperLogo, mediaDrop, useFieldMedia } from './FieldMedia';
 import { inkSvg } from '../workspace/ink';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { DevTable } from './TimeSheet';
 import { noticeLater } from '../workspace/flash';
 import { SAMPLES } from '../workspace/samples';
 import { refreshSample } from '../workspace/sampleRefresh';
@@ -1152,6 +1153,8 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         </figure>
       )}
       {form.figure && form.layout !== 'record' && figureBlock()}
+      {/* V187 (Z15–Z17): Auswertung Plan gegen Ist oben in Formular 14 „Lessons Learned“ */}
+      {form.source === 'lessons' && <DevTable ws={ws} pid={p.id} dispatch={dispatch} />}
       <div ref={body} className="pjf__body">
         {form.layout === 'figure' ? null : form.layout === 'record' ? (
           !recRow ? (

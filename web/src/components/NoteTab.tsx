@@ -26,6 +26,7 @@ import { Icon } from './Icon';
 import { PrepareLine } from './ProjectDecisions';
 import { FOCUS_TIMER_TEXT } from '../workspace/terms';
 import * as FT from '../workspace/focusTimer';
+import { EstimateBox, TimeLogBox } from './TimeSheet';
 import { openFocusTimer, startFocusOn, useFocusTimer } from './FocusTimer';
 
 /** Wählbare Zustände (archiviert nur von Hand, „in Prüfung“ kommt über die Board-Regel). */
@@ -336,6 +337,9 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
         onCreate={(name) => dispatch({ type: 'personAdd', name })}
         after={<ProjectChip ws={ws} note={raw} dispatch={dispatch} />}
       />
+      {/* V187 (Z2, Z18): Zeiteinträge unter „Aufwand – Ist“ und Erfahrungswert aus abgeschlossenen Projekten */}
+      {(raw.timeLog?.length || raw.effort || raw.project) && <TimeLogBox ws={ws} note={raw} dispatch={dispatch} />}
+      {raw.project && <EstimateBox ws={ws} note={raw} dispatch={dispatch} />}
       {/* F-206 Schritt 6 (V93, Q1): Quellen der Notiz – wirken sofort, nicht Teil des Entwurfs */}
       <SourceChips ws={ws} note={raw} dispatch={dispatch} by={by} />
       <NoteEditor key={n.id} text={n.text} label={NOTE_TEXT.text} autoFocus={!n.text && !n.title && (freshNotes.delete(n.id) || !coarsePointer())} onChange={(text) => edit({ text })} />

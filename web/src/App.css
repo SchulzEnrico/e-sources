@@ -11398,3 +11398,48 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 @media (prefers-reduced-motion: reduce) { html.es-focusing .win, html.es-focusing .pad { transition: none; } }
 @media (forced-colors: active) { html.es-focusing .win:not(.win--stage):not(.win--active), html.es-focusing .pad:not(:focus-within):not(:hover) { filter: none; opacity: .6; } }
 @media (max-width: 1100px) { .tb-ft__name, .tb-ft__card { display: none; } }
+
+/* V187 (Doc V187): Zeiteinträge, Stundenzettel, Stechuhr, Auswertung Plan gegen Ist, Erfahrungswert */
+.tsh__log { margin: 0 0 6px; font-size: 12px; }
+.tsh__log > summary { cursor: pointer; color: var(--muted, #666); }
+.tsh__log--empty { margin: 0 0 6px; }
+.tsh__tbl { border-collapse: collapse; font-size: 12px; margin: 4px 0; }
+.tsh__tbl th, .tsh__tbl td { padding: 2px 6px; border-bottom: 1px solid var(--border, #ddd); text-align: left; vertical-align: middle; }
+.tsh__tbl thead th { font-weight: 600; color: var(--muted, #666); white-space: nowrap; }
+.tsh__tbl input[type='number'] { width: 5.5em; }
+.tsh__tbl select { max-width: 12em; }
+.tsh__x { min-width: 26px; min-height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+.tsh__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0; }
+.tsh__msg { margin: 4px 0; font-size: 12px; }
+.tsh__msg button { margin-left: 8px; }
+.tsh__est { margin: 0 0 6px; padding: 6px 8px; border-left: 3px solid var(--accent); background: var(--hover, rgba(0,0,0,.03)); font-size: 12px; }
+.tsh__est p { margin: 2px 0; }
+.tsh__est select { margin-left: 6px; max-width: 16em; }
+.tsh { margin: 12px 0; }
+.tsh__head { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; }
+.tsh__week { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tsh__scroll { overflow-x: auto; max-width: 100%; }
+.tsh__grid tbody th[scope='row'] { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsh__grid tfoot th[scope='row'] { white-space: normal; min-width: 9em; }
+.tsh__grid td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tsh__grid input[type='number'] { width: 4.5em; text-align: right; }
+.tsh__sum { font-weight: 600; }
+.tsh__grid .is-over { color: var(--danger, #c0392b); font-weight: 600; }
+.tsh__pop .tsh__big { min-width: 44px; min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; }
+.tsh__warn { margin: 6px 0; padding: 6px 8px; border-radius: 6px; background: rgba(230, 126, 34, .14); color: inherit; }
+.tsh__stamps { list-style: none; margin: 4px 0; padding: 0; }
+.tsh__stamps li { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.tsh__k { min-width: 5em; }
+.tsh__ed { font-size: 11px; color: var(--muted, #666); font-style: italic; }
+.tsh__hist { font-size: 12px; margin: 4px 0; }
+.tsh__hist ul { margin: 4px 0; padding-left: 18px; }
+.tb-clock .tb-ft__btn.is-in { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tb-clock .tb-ft__btn.is-pause { font-style: italic; }
+.tb-clock .tb-ft__btn.is-warn { color: var(--danger, #c0392b); }
+@media (pointer: coarse) { .tb-clock .tb-ft__btn { min-width: 44px; min-height: 44px; } .tsh__x { min-width: 44px; min-height: 44px; } }
+.tsh--dev { margin: 0 0 14px; }
+.tsh__dev td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tsh__dev td:nth-child(2) { text-align: left; white-space: normal; }
+.tsh__dev tr.is-big th, .tsh__dev tr.is-big td { background: rgba(230, 126, 34, .10); }
+.tsh__big-tag { font-size: 11px; margin-left: 4px; }
+.tsh__sub th { padding-top: 8px; font-weight: 600; }

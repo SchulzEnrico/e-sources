@@ -10,7 +10,7 @@
  * Ein unveränderter Kalender wird im Original zurückgeschrieben (`calSig`).
  * Reine Funktionen; Tests in mspdi.test.ts.
  */
-import type { ForeignBag, ForeignEl, Note, NoteLink, NoteRel, Person, Project, WorkCalendar, Workspace } from './types';
+import type { ForeignBag, ForeignEl, Note, NoteLink, NoteRel, Person, Project, TimeEntry, WorkCalendar, Workspace } from './types';
 import { ganttOf, type GanttRow } from './gantt';
 import { planCost, planHours } from './gpm';
 import { progressOf } from './gpmCalc';
@@ -19,6 +19,8 @@ import { addPerson, personById } from './persons';
 import { initialsOf } from './profile';
 import { addProject, projectById, projectsOf } from './projects';
 import { calendarFor, FREE_MAX, offBetween, withCalendar } from './calendar';
+import { logOf, sumHours } from './focusTimer';
+import { entryPerson } from './timeSheet';
 import { child, kids, local, parseXml, val, type XNode } from './xmlLite';
 
 export const MSPDI_NS = 'http://schemas.microsoft.com/project';
@@ -205,19 +207,32 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
     if (!n || t.row.node.summary) continue;
     const days = Math.max(1, t.row.days);
     const list: { person: string; hours?: number }[] = n.use?.length ? n.use : n.assignee ? [{ person: n.assignee, hours: planHours(ws, n) }] : [];
-    for (const u of list) {
+    // V187 (Z8): Einträge je Person; fremde Personen landen bei der ersten Zuordnung
+    const log = logOf(n);
+    const mine = (pid: string, first: boolean) => log.filter((e) => entryPerson(ws, e) === pid || (first && !list.some((x) => x.person === entryPerson(ws, e))));
+    for (const [ui, u] of list.entries()) {
       const r = resUid.get(u.person);
       if (!r) continue;
       const h = u.hours ?? 0;
       const units = h > 0 && !n.milestone ? Math.round((h / (days * hpd)) * 100) / 100 : 1;
+      const uid = aUid++;
+      const ents = mine(u.person, ui === 0);
+      const perDay = new Map<string, number>();
+      for (const e of ents) if (e.day) perDay.set(e.day, (perDay.get(e.day) ?? 0) + e.min);
       const own: El[] = [
-        ...el('UID', aUid++),
+        ...el('UID', uid),
         ...el('TaskUID', t.uid),
         ...el('ResourceUID', r),
+        ...(perDay.size ? el('ActualStart', `${[...perDay.keys()].sort()[0]}T${DAY_START}`, true) : []),
+        ...(ents.length ? el('ActualWork', ptHours(sumHours(ents))) : []),
         ...el('Units', units),
         ...(h ? el('Work', ptHours(h)) : []),
         ...el('Start', `${t.row.start}T${DAY_START}`),
         ...el('Finish', `${t.row.end}T${DAY_END}`),
+        // Z8: Tageswerte der Ist-Arbeit (TimephasedData Typ 2 = AssignmentActualWork)
+        ...[...perDay].sort(([a], [b]) => a.localeCompare(b)).filter(([, m]) => m > 0).map(([d, m]) =>
+          raw('TimephasedData', `<TimephasedData><Type>2</Type><UID>${uid}</UID><Start>${d}T${DAY_START}</Start><Finish>${d}T${DAY_END}</Finish><Unit>2</Unit><Value>${ptHours(m / 60)}</Value></TimephasedData>`),
+        ),
       ];
       asgXml.push(`<Assignment>${mergeEls(own, n.foreign?.assign?.[u.person], ASSIGN_ORDER)}</Assignment>`);
     }
@@ -268,6 +283,8 @@ function taskEls(ws: Workspace, p: Project, t: TaskOut, uidOf: Map<string, numbe
     const h = planHours(ws, n);
     if (h !== undefined) out.push(...el('Work', ptHours(h)));
     if (n.effort?.actual !== undefined) out.push(...el('ActualWork', ptHours(n.effort.actual)));
+    const firstDay = logOf(n).map((e) => e.day).filter(Boolean).sort()[0];
+    if (firstDay && !row.node.summary) out.push(...el('ActualStart', `${firstDay}T${DAY_START}`, true));
     const c = planCost(ws, n);
     if (c !== undefined) out.push(...el('Cost', money(c)));
     if (n.cost?.plan !== undefined && !n.use?.length) out.push(...el('FixedCost', money(n.cost.plan)));
@@ -352,6 +369,13 @@ export function mspdiNameClashes(ws: Workspace, xml: string): string[] {
 }
 
 /** Kinder, die E-Sources nicht selbst liest, roh mit Namen und Vorgänger-Namen. */
+/** V187 (Z8): Einträge aus Tageswerten; was ActualWork des Vorgangs darüber hinaus hat, bleibt „früher erfasst“. */
+function logInit(log: TimeEntry[], actH: number | undefined, effort: Note['effort']): Pick<Note, 'timeLog' | 'effort'> {
+  const sum = log.reduce((s, e) => s + e.min, 0);
+  const rest = actH !== undefined ? Math.round(actH * 60) - sum : 0;
+  const timeLog: TimeEntry[] = rest > 0 ? [{ day: '', min: rest, src: 'hand' }, ...log] : log;
+  return { timeLog, effort: { ...effort, actual: sumHours(timeLog) } };
+}
 const foreignOf = (node: XNode, own: Set<string>, skip?: (c: XNode) => boolean): ForeignEl[] => {
   const out: ForeignEl[] = [];
   let prev: string | undefined;
@@ -492,9 +516,18 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
     const asg = asgAll.filter((a) => val(a, 'TaskUID') === val(t, 'UID') && resByUid.has(val(a, 'ResourceUID')));
     const use = summary ? [] : asg.map((a) => ({ person: resByUid.get(val(a, 'ResourceUID'))!, ...(val(a, 'Work') ? { hours: Math.round(hoursOf(val(a, 'Work')) * 100) / 100 } : {}) }));
     const assign: Record<string, ForeignEl[]> = {};
+    // V187 (Z8): Tageswerte der Ist-Arbeit werden Einträge (von Hand, mit Person); ihre Summe ersetzt ActualWork der Zuordnung
+    const timeLog: TimeEntry[] = [];
     for (const a of asg) {
-      const fa = count(foreignOf(a, OWN_ASSIGN));
-      if (fa.length) assign[resByUid.get(val(a, 'ResourceUID'))!] = fa;
+      const person = resByUid.get(val(a, 'ResourceUID'))!;
+      const tp = kids(a, 'TimephasedData').filter((d) => val(d, 'Type') === '2');
+      for (const d of tp) {
+        const day = dayOf(val(d, 'Start'));
+        const min = Math.round(hoursOf(val(d, 'Value')) * 60);
+        if (day && min) timeLog.push({ day, min, src: 'hand', person });
+      }
+      const fa = count(foreignOf(a, OWN_ASSIGN, (c) => (local(c.name) === 'TimephasedData' && val(c, 'Type') === '2') || (tp.length > 0 && local(c.name) === 'ActualWork')));
+      if (fa.length) assign[person] = fa;
     }
     // Vorgängerverweise im Projekt liest E-Sources selbst – nur fremde (andere Projekte) mitführen
     const fm = count(foreignOf(t, OWN_TASK, (c) => (local(c.name) === 'Baseline' && val(c, 'Number') === '0') || (local(c.name) === 'PredecessorLink' && val(c, 'CrossProject') !== '1' && workUids.has(val(c, 'PredecessorUID')))));
@@ -513,6 +546,7 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
         ...(due ? { due } : {}),
         ...(dueTime ? { dueTime } : {}),
         ...(effort && Object.keys(effort).length ? { effort } : {}),
+        ...(timeLog.length && !summary ? logInit(timeLog, actH, effort) : {}),
         ...(cost && Object.keys(cost).length ? { cost } : {}),
         ...(use.length ? { use, assignee: use[0].person } : {}),
         ...(pc !== undefined && !summary ? { wp: { progress: Math.max(0, Math.min(100, pc)) }, ...(pc >= 100 ? { state: 'done' as const } : pc > 0 ? { state: 'doing' as const } : {}) } : {}),

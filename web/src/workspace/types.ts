@@ -270,6 +270,10 @@ export interface Workspace {
   projects?: Project[];
   /** F-206 (v8): Personen, Teams, Rollen; fehlt = keine. */
   persons?: Person[];
+  /** V187 (S): Stechuhr – Tage je Person; nur dieses Gerät (DEVICE_FIELDS). */
+  clock?: ClockDay[];
+  /** V187 (Z16): ab wann eine Abweichung Plan/Ist groß ist (Prozent und Stunden); fehlt = 20 % und 2 h. */
+  devLimit?: { pct: number; h: number };
   /** F-206 (v8): Note Mode, Board, Main Stage je Desk ('' = Main Desk). */
   deskNotes?: Record<string, DeskNotes>;
   /** F-206 (v8): gewählte Darstellungen des Projektfokus; fehlt = alle (Werk, V96 `focusViewsOf`). */
@@ -592,6 +596,31 @@ export interface TimeEntry {
   day: string;
   min: number;
   src: 'timer' | 'hand';
+  /** V187 (Z4): wer gebucht hat (Person-Id); fehlt = das eigene Profil. */
+  person?: string;
+}
+
+/** V187 (S, Z10): Stempel der Stechuhr – Kommen, Pause, Weiter, Gehen (Uhrzeit HH:MM). */
+export type StampKind = 'in' | 'pause' | 'back' | 'out';
+export interface Stamp {
+  k: StampKind;
+  t: string;
+  /** Z20: nachträglich gestempelt oder geändert. */
+  edited?: true;
+}
+/** Z20: Verlauf einer Änderung (from fehlt = nachgetragen, to fehlt = gelöscht). */
+export interface ClockEdit {
+  at: number;
+  k: StampKind;
+  from?: string;
+  to?: string;
+}
+/** V187 (S): ein Tag der Stechuhr einer Person (nur dieses Gerät, DEVICE_FIELDS). */
+export interface ClockDay {
+  person: string;
+  day: string;
+  stamps: Stamp[];
+  edits?: ClockEdit[];
 }
 
 export interface PlanActual {
@@ -1140,6 +1169,10 @@ export interface Lesson {
   /** Person-Id */
   owner?: string;
   shared?: boolean;
+  /** V187 (Z17): aus der Auswertung Plan gegen Ist – Stunden und Vorgang. */
+  planH?: number;
+  actualH?: number;
+  note?: string;
 }
 /** V115 (ICB4 4.5.13): Veränderung in der Organisation (Change und Transformation). */
 export interface ChangeItem {

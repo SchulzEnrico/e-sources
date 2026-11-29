@@ -94,7 +94,7 @@ import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from '
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById } from './workspace/notes';
 import type { NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
-import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT } from './workspace/terms';
+import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
 import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
@@ -1647,7 +1647,10 @@ function DeskApp(props: DeskProps) {
   // V112 (Enrico: „Wenn ich im Note Desk auf ein Pad klicke … wechseln dann die Fenster ihre Position“): Die View
   // beginnt bei dem Pad, das beim Umschalten oben war – ein Klick aktiviert danach nur noch und rotiert nichts
   const [viewStart, setViewStart] = useState<string | undefined>(undefined);
-  const setNotesView = (v: ViewKind) => (setViewStart(tilePads.at(-1)?.id), setNotesView0(v));
+  // V198 (offen seit V195 „Task Desk Solo mit Stage: Pads nur über einen View-Wechsel erreichbar“): in Solo wählt das
+  // Rad „Zeigt“, was den Desk füllt – Main Stage oder ein Pad; leer = wie bisher (Stage, sonst das oberste Pad)
+  const [soloPick, setSoloPick] = useState<string | undefined>(undefined);
+  const setNotesView = (v: ViewKind) => (setViewStart(tilePads.at(-1)?.id), setSoloPick(undefined), setNotesView0(v));
   // V111 (Enrico: „im 2 × 2 Modus sind auch keine Anfasser da“): View-Stellungen sind ein eigener kleiner Baum mit
   // Kanten und Anfassern; Ziehen ändert nur diese Ansicht (bis zum Wechsel), die Anordnung im Dashboard bleibt
   const [viewOver, setViewOver] = useState<{ key: string; tree: T.Node } | null>(null);
@@ -1664,7 +1667,8 @@ function DeskApp(props: DeskProps) {
     if (!order.length && !pin) return null;
     const top = !phone && viewStart && order.includes(viewStart) ? viewStart : tilePads.at(-1)?.id;
     const start = Math.max(0, top ? order.indexOf(top) : 0);
-    const ids = [...(pin ? [TS.STAGE_LEAF] : []), ...order.slice(start), ...order.slice(0, start)].slice(0, nv);
+    const solo = nv === 1 && !phone && soloPick && (order.includes(soloPick) || (pin && soloPick === TS.STAGE_LEAF)) ? soloPick : undefined;
+    const ids = solo ? [solo] : [...(pin ? [TS.STAGE_LEAF] : []), ...order.slice(start), ...order.slice(0, start)].slice(0, nv);
     const key = `${nv}:${ids.join(',')}`;
     if (viewDraft && viewOver?.key === key) return { key, tree: viewDraft };
     if (viewOver?.key === key) return viewOver;
@@ -1685,6 +1689,21 @@ function DeskApp(props: DeskProps) {
     const p = allPads.find((x) => x.id === id);
     return (p && viewById(ws, p.active)?.name) || TERMS.pad.split(' =')[0];
   };
+  // V198: Auswahl für das Rad „Zeigt“ (nur View Solo, nicht auf dem Telefon – dort gilt das Rad „Pad“)
+  const soloChoices: string[] =
+    tileMode && !phone && notesView === 1 && noteSync.tree
+      ? [...(taskStage && T.hasLeaf(noteSync.tree, TS.STAGE_LEAF) ? [TS.STAGE_LEAF] : []), ...T.readingOrder(noteSync.tree).filter((id) => tilePads.some((x) => x.id === id))]
+      : [];
+  const soloNow = (noteViewTree && T.leaves(noteViewTree.tree)[0]) ?? soloChoices[0] ?? '';
+  // V198: ein Pad, das in Solo nach vorn kommt (neu angelegt, aus Dock oder Cockpit geholt), füllt den Desk –
+  // vorher blieb es hinter der Main Stage unsichtbar
+  const soloTop = tilePads.at(-1)?.id;
+  const soloTopWas = useRef(soloTop);
+  useEffect(() => {
+    const was = soloTopWas.current;
+    soloTopWas.current = soloTop;
+    if (soloTop && was !== soloTop && notesView === 1 && soloChoices.includes(soloTop)) setSoloPick(soloTop);
+  }, [soloTop]); // eslint-disable-line react-hooks/exhaustive-deps
   const noteAdd = tileMode && noteSync.added && iw > 0 ? `${tileRealm}:${T.leaves(noteSync.tree).join()}` : '';
   useEffect(() => {
     if (noteAdd) dispatch({ type: 'noteTree', desk: win, tree: noteSync.tree, key: noteKey, realm: tileRealm });
@@ -4543,6 +4562,21 @@ function DeskApp(props: DeskProps) {
           onChange={(v) => setView(v === 'area' ? 'area' : (Number(v) as ViewKind))}
           options={(['area', 4, 2, 1] as ViewKind[]).map((k) => ({ id: String(k), name: VIEW_TEXT.short[String(k)], glyph: <ViewIcon view={k} />, hint: `${VIEW_NAME[k]}${k === 'area' ? ' (Esc)' : ''} · ${TERMS.view}` }))}
         />
+        )}
+        {soloChoices.length > 1 && (
+          <span className="tb-padbox">
+            <span className="tb-padname" aria-hidden="true">{SOLO_PICK_TEXT.label}</span>
+            <ModeWheel
+              className="tb-viewwheel tb-padwheel tb-solowheel"
+              label={SOLO_PICK_TEXT.wheel}
+              value={soloNow}
+              onChange={(id) => {
+                setSoloPick(id);
+                sayLive(SOLO_PICK_TEXT.now(noteName(id)));
+              }}
+              options={soloChoices.map((id) => ({ id, name: noteName(id), hint: SOLO_PICK_TEXT.hint(noteName(id)) }))}
+            />
+          </span>
         )}
         {/* V75 (F-215, Entscheidung Enrico V72): Umschalter Desk | Notes bei den Layout-Ansichten, je Desk;
             V83 (F-216): als Umschalt-Rad */}

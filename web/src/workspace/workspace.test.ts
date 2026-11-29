@@ -7093,3 +7093,35 @@ describe('V111 Linie ziehen (resizeAligned)', () => {
     expect([r2.get('a')!.w, r2.get('b')!.h, r2.get('c')!.h, r2.get('d')!.y].map((v) => Math.round(v * 100))).toEqual([40, 30, 70, 30]);
   });
 });
+
+describe('F-19 Automatisch neu laden (V198)', () => {
+  it('reloadStep geht aus → 1 → 5 … 60 und zurück bis aus', () => {
+    expect(W.reloadStep(undefined, 1)).toBe(1);
+    expect(W.reloadStep(1, 1)).toBe(5);
+    expect(W.reloadStep(60, 1)).toBe(60);
+    expect(W.reloadStep(5, -1)).toBe(1);
+    expect(W.reloadStep(1, -1)).toBe(0);
+    expect(W.reloadStep(0, -1)).toBe(0);
+    expect(W.reloadStep(7, 1)).toBe(15);
+    expect(W.reloadStep(7, -1)).toBe(5);
+  });
+  it('setPanelReload setzt und entfernt das Intervall', () => {
+    const ws = W.defaultWorkspace();
+    const id = ws.panels[0].id;
+    const on = W.setPanelReload(ws, id, 5);
+    expect(on.panels[0].reload).toBe(5);
+    expect('reload' in W.setPanelReload(on, id, 0).panels[0]).toBe(false);
+    expect('reload' in W.setPanelReload(ws, id, 7).panels[0]).toBe(false);
+  });
+});
+
+describe('F-19 Speicherung (V198)', () => {
+  it('parseWorkspace behält gültige Intervalle und verwirft andere', () => {
+    const ws = W.defaultWorkspace();
+    const raw = JSON.parse(JSON.stringify({ ...ws, panels: ws.panels.map((p, i) => ({ ...p, reload: [15, 7, 'x'][i] })) }));
+    const back = parseWorkspace(raw);
+    expect(back?.panels[0].reload).toBe(15);
+    expect(back?.panels[1].reload).toBe(undefined);
+    expect(back?.panels[2].reload).toBe(undefined);
+  });
+});

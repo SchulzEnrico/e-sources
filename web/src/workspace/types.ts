@@ -67,6 +67,8 @@ export interface PanelMeta {
   category?: string;
   /** F-06: Portal nie pausieren (z. B. Musik, Chat, laufender Upload); bleibt mit allen Tabs geladen. */
   keep?: boolean;
+  /** F-19 (V198): aktiven Tab alle n Minuten neu laden (Stufe aus RELOAD_STEPS); fehlt = aus. */
+  reload?: number;
   /** F-194: Zoom der Seiten in diesem Portal in Prozent (Stufe aus ZOOM_STEPS); fehlt = 100. */
   zoom?: number;
   /** F-194 Stufe 2: „Breite halten“ – so breit (px) sieht die Seite, der Zoom folgt der Slot-Breite; fehlt = aus. */

@@ -869,6 +869,23 @@ export function toggleRulerPanel(ws: Workspace, id: string): Workspace {
 }
 
 /** F-200: Entwickler-Modus für dieses Portal ein/aus. */
+/** F-19 (V198): Stufen für „Automatisch neu laden“ in Minuten; 0 = aus. */
+export const RELOAD_STEPS = [1, 5, 15, 30, 60];
+/** F-19: nächste Stufe (dir +1/−1), 0 = aus; unbekannte Werte rasten auf die nächste Stufe ein. */
+export function reloadStep(now: number | undefined, dir: 1 | -1): number {
+  const all = [0, ...RELOAD_STEPS];
+  const at = all.findIndex((x) => x >= (now ?? 0));
+  const i = at < 0 ? all.length - 1 : all[at] === (now ?? 0) ? at + dir : dir > 0 ? at : at - 1;
+  return all[Math.max(0, Math.min(all.length - 1, i))];
+}
+/** F-19: Intervall je Portal setzen; 0 oder fehlend = aus. */
+export function setPanelReload(ws: Workspace, id: string, min: number | undefined): Workspace {
+  return mapPanel(ws, id, (p) => {
+    const { reload: _r, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    return min && RELOAD_STEPS.includes(min) ? { ...rest, reload: min } : rest;
+  });
+}
+
 export function toggleDevPanel(ws: Workspace, id: string): Workspace {
   // Entscheidung Enrico (V52): Entwickler-Modus zeigt die Seite unverzerrt – Zoom 100 %, „Breite halten“ aus;
   // beides kommt beim Ausschalten zurück.

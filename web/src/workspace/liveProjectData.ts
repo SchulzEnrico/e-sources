@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V197", day: "2026-11-29" };
+export const LIVE_STAND = { chat: "V198", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -20,7 +20,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-15", "title": "Werkzeuge pro Portal, z", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-16", "title": "Screenshot je Portal", "state": "open", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-18", "title": "Gerätevorschau für Entwickler", "state": "part", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-19", "title": "Automatisch neu laden", "state": "open", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-19", "title": "Automatisch neu laden", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-20", "title": "Jedes Portal hat ein Menü mit seiner Sammlung", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-21", "title": "Eine Source aus dem Menü öffnet sich als Tab im Portal", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-22", "title": "Ein Klick auf einen Tab wechselt sofort zur Seite", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": true},

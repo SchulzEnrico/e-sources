@@ -21,7 +21,7 @@ import { parseProfile } from './profile';
 import { parseDevView } from './dev';
 import { parseActiveCase, parseCases, parseLayoutCases, parseSpaces } from './cases';
 import { type FocusRule, fixRule } from './focus';
-import { RULER_COLORS, RULER_DEFAULT, defaultWorkspace, isArrangement, newId } from './workspace';
+import { RELOAD_STEPS, RULER_COLORS, RULER_DEFAULT, defaultWorkspace, isArrangement, newId } from './workspace';
 import { demoWorkspace } from './demo';
 import { PROBE, probeWorkspace } from './probe';
 import { parseLayoutKey } from './screen';
@@ -112,6 +112,7 @@ export function parsePanel(v: unknown): PanelMeta | null {
   if (tint) panel.tint = tint;
   if (typeof v.category === 'string') panel.category = v.category;
   if (v.keep === true) panel.keep = true;
+  if (typeof v.reload === 'number' && RELOAD_STEPS.includes(v.reload)) panel.reload = v.reload;
   const zoom = parseZoom(v.zoom);
   if (zoom) panel.zoom = zoom;
   const fit = parseFit(v.fit);

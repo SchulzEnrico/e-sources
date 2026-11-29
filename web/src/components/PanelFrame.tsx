@@ -16,12 +16,12 @@ import type { Action } from '../workspace/useWorkspace';
 import type { MoveTarget } from '../workspace/move';
 import { bookmarkOf, collectionSize, searchAll } from '../workspace/bookmarks';
 import { BookmarkEditor, CollectionDrawer, CollectionIcon, draftFor } from './Bookmarks';
-import { FOCUS_WARN, NEW_AREA, TAB_MAX, rulerShown, activeTab, canGoBack, canGoForward, hostOf, isSelfUrl, loadColor, tabLabel } from '../workspace/workspace';
+import { FOCUS_WARN, NEW_AREA, TAB_MAX, reloadStep, rulerShown, activeTab, canGoBack, canGoForward, hostOf, isSelfUrl, loadColor, tabLabel } from '../workspace/workspace';
 import { StackBar, type StackProps, useSwipe } from './StackBar';
 import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
 import { PORTAL_SHOW_TEXT } from '../workspace/terms';
-import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT } from '../workspace/terms';
+import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT } from '../workspace/terms';
 import { looksLikeAddress } from '../workspace/websearch';
 import type { ShownTint } from '../workspace/tint';
 import { inkOn, rgbOf } from '../workspace/look';
@@ -611,6 +611,24 @@ export function PanelFrame(p: Props) {
     window.setTimeout(() => setSpin(false), 600);
   };
   useEffect(() => setAddress(url ?? ''), [url, tab.id]);
+  // F-19 (V198): aktiven Tab alle n Minuten neu laden – nicht, solange er schläft oder der Fokus in der Seite steht
+  // (sonst gingen Eingaben verloren); der Takt beginnt bei jedem Wechsel von Tab, Adresse oder Intervall neu
+  const reloadMin = p.panel.reload ?? 0;
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  useEffect(() => {
+    if (!reloadMin || !url || p.asleep) return;
+    const t = window.setInterval(() => {
+      const f = document.activeElement;
+      if (f instanceof HTMLIFrameElement && f.closest(`[data-panel-id="${p.panel.id}"]`)) return;
+      reloadRef.current();
+    }, reloadMin * 60_000);
+    return () => window.clearInterval(t);
+  }, [reloadMin, url, tab.id, p.asleep, p.panel.id]);
+  const setReloadMin = (min: number) => {
+    p.dispatch({ type: 'panelReload', id: p.panel.id, min });
+    p.notify(RELOAD_TEXT.said(p.panel.name, min));
+  };
   const [drawer, setDrawer] = useState<Drawer>(null);
   // F-203: Startet eine Tour (z. B. aus der Library), geht die Library zu – sonst verdeckt sie die Schritte
   useEffect(() => {
@@ -1230,6 +1248,22 @@ export function PanelFrame(p: Props) {
                       </button>
                     </li>
                   )}
+                  {url && (
+                    // F-19 (V198): Automatisch neu laden – wie Zoom: − Wert +, das Menü bleibt offen
+                    <li className="menu__zoom" role="group" aria-label={RELOAD_TEXT.group}>
+                      <Icon name="reload" className="icon menu__icon" />
+                      <span className="menu__zoom-label" aria-hidden="true">{RELOAD_TEXT.label}</span>
+                      <button type="button" role="menuitem" aria-label={RELOAD_TEXT.less} title={RELOAD_TEXT.less} disabled={!reloadMin} onClick={() => setReloadMin(reloadStep(reloadMin, -1))}>
+                        −
+                      </button>
+                      <button type="button" role="menuitem" className="menu__zoom-value" title={RELOAD_TEXT.valueTitle(reloadMin)} aria-label={`${RELOAD_TEXT.group}: ${RELOAD_TEXT.value(reloadMin)}. ${RELOAD_TEXT.valueTitle(reloadMin)}`} onClick={() => reloadMin && setReloadMin(0)}>
+                        {RELOAD_TEXT.value(reloadMin)}
+                      </button>
+                      <button type="button" role="menuitem" aria-label={RELOAD_TEXT.more} title={RELOAD_TEXT.more} disabled={reloadMin >= 60} onClick={() => setReloadMin(reloadStep(reloadMin, 1))}>
+                        +
+                      </button>
+                    </li>
+                  )}
                   {p.onKeep && (
                     <Item icon="pause" checked={!!p.panel.keep} title={PAUSE_TEXT.keepTitle} onClick={run(p.onKeep)}>
                       {PAUSE_TEXT.keepMenu}
@@ -1413,7 +1447,7 @@ export function PanelFrame(p: Props) {
               onDragOver={(e) => dragTab.current && e.preventDefault()}
               onDrop={(e) => dropTab(e, i)}
               onClick={() => p.onSelectTab(t.id)}
-              title={`${t.url ?? tabLabel(t, p.ws)}${isPaused(t) ? ` · ${PAUSE_TEXT.paused}` : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? ` · ${PAUSE_TEXT.tabKept}` : ''}`}
+              title={`${t.url ?? tabLabel(t, p.ws)}${isPaused(t) ? ` · ${PAUSE_TEXT.paused}` : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? ` · ${PAUSE_TEXT.tabKept}` : ''}${t.id === tab.id && reloadMin ? ` · ${RELOAD_TEXT.badge(reloadMin)}` : ''}`}
             >
               <span className="tab__label">{tabLabel(t, p.ws)}</span>
               {/* F-201/F-202: Pause-Zeichen vor dem × – Zustand auf einen Blick, Klick öffnet das Pause-Menü */}

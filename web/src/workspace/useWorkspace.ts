@@ -156,6 +156,7 @@ export type Action =
   | { type: 'rulerPanel'; id: string }
   /** F-200: Entwickler-Modus je Portal */
   | { type: 'devPanel'; id: string }
+  | { type: 'panelReload'; id: string; min?: number }
   | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number }
   /** F-06: Portale pausieren. */
   | { type: 'pause'; minutes: number }
@@ -1187,6 +1188,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return W.toggleRulerAll(ws);
     case 'rulerPanel':
       return W.toggleRulerPanel(ws, a.id);
+    case 'panelReload':
+      return W.setPanelReload(ws, a.id, a.min);
     case 'devPanel':
       return W.toggleDevPanel(ws, a.id);
     case 'devView':

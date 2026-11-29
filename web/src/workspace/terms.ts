@@ -782,6 +782,18 @@ export const DISPLAY_TEXT = {
 };
 
 /** F-194: Zoom je Portal */
+/** F-19 (V198): Portal automatisch neu laden – z. B. für Dashboards oder Monitoring. */
+export const RELOAD_TEXT = {
+  label: 'Neu laden',
+  group: 'Automatisch neu laden',
+  less: 'Kürzerer Abstand (weniger Minuten, zuletzt aus)',
+  more: 'Längerer Abstand (mehr Minuten)',
+  value: (min: number) => (min ? `${min} min` : 'aus'),
+  valueTitle: (min: number) => (min ? `Lädt die Seite in diesem Portal alle ${min} min neu – Klick schaltet aus` : 'Automatisch neu laden ist aus – + schaltet ein (1 min, 5, 15, 30, 60 min)'),
+  said: (name: string, min: number) => (min ? `„${name}“ lädt jetzt alle ${min} min neu.` : `„${name}“ lädt nicht mehr von selbst neu.`),
+  badge: (min: number) => `Lädt alle ${min} min neu`,
+};
+
 export const ZOOM_TEXT = {
   label: 'Zoom',
   btnLabel: (z: number, fit?: number) => `Zoom dieses Portals: ${z} %${fit ? `, Breite halten (${fit} px)` : ''}`,
@@ -1781,6 +1793,15 @@ export const VIEW_TEXT = {
 export const PHONE_PAD_TEXT = {
   label: 'Pad',
   hint: (name: string) => `${name} zeigen – auf dem Telefon füllt immer ein Pad den Desk`,
+  now: (name: string) => `${name} füllt jetzt den Desk.`,
+};
+
+/** V198 (offen seit V195): View „Solo“ im Note Desk und Task Desk – das Rad „Zeigt“ neben View wählt, was den Desk
+ *  füllt (Main Stage oder ein Pad); vorher waren die Pads hinter der Stage nur über einen View-Wechsel erreichbar. */
+export const SOLO_PICK_TEXT = {
+  label: 'Zeigt',
+  wheel: 'Was die View „Solo“ zeigt',
+  hint: (name: string) => `${name} füllt in Solo den Desk`,
   now: (name: string) => `${name} füllt jetzt den Desk.`,
 };
 

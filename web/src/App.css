@@ -9162,6 +9162,8 @@ b.pc__week.is-warn { color: #e0a040; }
 .pj__twist { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted, inherit); font-size: 11px; cursor: pointer; }
 span.pj__twist { cursor: default; }
 .pj__ms { color: rgb(var(--accent-rgb)); font-size: 10px; }
+/* V185: archivierter Vorgang bleibt im PSP/Gantt – sichtbares Wort statt Ausblenden */
+.pj__arch { margin-left: 6px; padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; font-size: 10px; opacity: 0.7; white-space: nowrap; flex-shrink: 0; }
 .pj__plan { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); }
 .pj__plan.is-manual { border-color: rgba(var(--accent-rgb), 0.7); color: rgb(var(--accent-rgb)); }
 

@@ -2,7 +2,7 @@
 """F-235 (V135): erzeugt web/src/workspace/liveProjectData.ts aus dem Lastenheft.
 
 Je Abschnitt (### …) unter „Funktionale Anforderungen“ eine Teilaufgabe, je F-Punkt (- **F-nnn** \\[Stand …\\] Titel …)
-ein Arbeitspaket. Stand: ✓/● = fertig, ◐ = halb, ○ = offen, ⇢ = ersetzt (weggelassen). Aufwand = Chats je F-Punkt
+ein Arbeitspaket. Stand: ✓/● = fertig, ◐ = halb, ○ = offen, ⇢ = ersetzt, ✗ = gestrichen (beide weggelassen). Aufwand = Chats je F-Punkt
 (gezählte V-Nummern im Vermerk, mindestens 1) × 2 h. Aufruf in jedem Chat vor der Übergabe:
     python3 tools/live_project.py <Chat, z. B. V135> <Datum JJJJ-MM-TT>
 """
@@ -29,7 +29,7 @@ for line in src[start:].splitlines():
     pre, fid, post, rest = m.groups()
     note = (pre if pre is not None else post) or ''
     mark = note.strip()[:1]
-    if mark == '⇢':
+    if mark in ('⇢', '✗'):  # V185: gestrichen (z. B. F-04) zählt wie ersetzt nicht mit
         continue
     state = 'done' if mark and mark in '✓●' else 'part' if mark == '◐' else 'open'
     title = re.split(r'\s\(\d{1,2}\.\d{1,2}\.\d{4}|\. |: ', rest, maxsplit=1)[0].strip(' –-')[:90]

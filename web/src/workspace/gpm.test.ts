@@ -756,7 +756,7 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     const D = await import('./liveProjectData');
     const ids = D.LIVE_ITEMS.map((i) => i.f);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(209); // 212 im Lastenheft (V183 F-244), 3 ersetzt (⇢, V141 auch F-233) fallen weg
+    expect(ids.length).toBe(209); // 213 im Lastenheft (V185 F-245), 3 ersetzt (⇢, V141 auch F-233) und F-04 gestrichen (✗, V185) fallen weg
     const st = (f: string) => D.LIVE_ITEMS.find((i) => i.f === f)?.state;
     for (const f of ['F-16', 'F-19', 'F-53', 'F-62', 'F-100', 'F-119', 'F-148', 'F-198', 'F-199']) expect(st(f)).toBe('open');
     for (const f of ['F-160', 'F-179', 'F-181', 'F-184']) expect(st(f)).toBe('done');
@@ -764,7 +764,8 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     expect(st('F-38')).toBe('part'); // V174: Duplikate über F-170
     expect(st('F-157')).toBe('done'); // V175: bebilderte Erklärungen
     expect(st('F-243')).toBe('done'); // V177: Abkürzungsverzeichnis/Glossar
-    expect(st('F-244')).toBe('open'); // V183: ColorGentlemen als abgeschlossenes Projekt – festgehalten, noch nicht gebaut
+    expect(st('F-244')).toBe('done'); // V184: ColorGentlemen als abgeschlossenes Projekt gebaut
+    expect(st('F-04')).toBeUndefined(); // V185: gestrichen (Smartphone nur Notizen und Projekt-Ansicht)
   });
   it('L7 (V136): Basisplan nur mit dem ursprünglichen Umfang, Dazugekommenes als genehmigte Änderungen', async () => {
     const Lv = await import('./liveProject');

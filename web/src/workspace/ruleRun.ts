@@ -433,6 +433,8 @@ function runActs(ws: Workspace, r: KitRule, acts: readonly Act[], subject: strin
 function runOn(ws: Workspace, r: KitRule, noteId: string, ev: RuleEvent | undefined, now: number, texts: string[], o: ActOpts = {}): Workspace {
   const n = No.noteById(ws, noteId);
   if (!n || n.template) return ws; // Kartenvorlagen (K1) bleiben unberührt
+  // V185 (Doc „W3 und laufende Projekte“, ICB4): W3 archiviert keine Notizen eines Projekts – sie sind seine Dokumentation
+  if (r.w === 'archiveOld' && n.project) return ws;
   if (!r.ifs.every((c) => holds(ws, r, c, n, ev, now))) return ws;
   return runActs(ws, r, r.then, noteId, ev, now, texts, ruleLabel(r), o);
 }

@@ -204,7 +204,7 @@ export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws:
                 const on = r.id === cur?.id;
                 const n = r.kind === 'task' ? noteById(ws, r.id) : undefined;
                 const dur = n ? Sc.durationInfo(n) : null;
-                const extra = [r.kind === 'project' ? T.subproject : '', r.summary ? T.summary : '', r.milestone ? T.milestone : '', r.done ? T.done : ''].filter(Boolean).join(', ');
+                const extra = [r.kind === 'project' ? T.subproject : '', r.summary ? T.summary : '', r.milestone ? T.milestone : '', r.archived ? T.archived : r.done ? T.done : ''].filter(Boolean).join(', ');
                 return (
                   <tr key={r.id} className={`${on ? 'is-sel' : ''}${r.done ? ' is-done' : ''}${r.summary ? ' is-sum' : ''}`} aria-level={r.depth + 1} aria-expanded={r.summary ? !closed.has(r.id) : undefined} aria-selected={on}>
                     <td className="pc__num pj__code">{r.code}</td>
@@ -231,6 +231,7 @@ export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws:
                           {r.kind === 'project' && <Icon name="project" size={12} className="icon icon--inline" />}
                           {r.milestone && <span className="pj__ms" aria-hidden="true">◆</span>}
                           <span>{r.title}</span>
+                          {r.archived && <span className="pj__arch" title={T.archivedHint}>{T.archived}</span>}
                         </button>
                       </span>
                     </th>

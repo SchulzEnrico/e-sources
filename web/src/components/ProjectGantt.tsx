@@ -342,7 +342,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
               const dur = n ? Sc.durationInfo(n) : null;
               const pt = Gt.predsText(gr.preds);
               const ph = n?.phase ? phaseName.get(n.phase) : undefined;
-              const extra = [ph ? G.phaseWord(ph) : '', r.kind === 'project' ? T.subproject : '', r.summary ? T.summary : '', r.milestone ? T.milestone : '', crit && gr.critical ? G.critical : '', gr.late ? G.lateShort : '', gr.manual ? T.manual : '', pt ? G.predsWord(pt) : '', r.done ? T.done : ''].filter(Boolean).join(', ');
+              const extra = [ph ? G.phaseWord(ph) : '', r.kind === 'project' ? T.subproject : '', r.summary ? T.summary : '', r.milestone ? T.milestone : '', crit && gr.critical ? G.critical : '', gr.late ? G.lateShort : '', gr.manual ? T.manual : '', pt ? G.predsWord(pt) : '', r.archived ? T.archived : r.done ? T.done : ''].filter(Boolean).join(', ');
               const dates = gr.planned ? G.dates(fmtDay(gr.start), fmtDay(gr.end), gr.days) : G.noDates;
               return (
                 <tr key={r.id} className={`${on ? 'is-sel' : ''}${r.done ? ' is-done' : ''}${r.summary ? ' is-sum' : ''}${crit && gr.critical ? ' is-crit' : ''}`} aria-level={r.depth + 1} aria-expanded={r.summary ? !closed.has(r.id) : undefined} aria-selected={on}>
@@ -371,6 +371,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
                         {r.kind === 'project' && <Icon name="project" size={12} className="icon icon--inline" />}
                         {r.milestone && <span className="pj__ms" aria-hidden="true">◆</span>}
                         <span>{r.title}</span>
+                        {r.archived && <span className="pj__arch" title={T.archivedHint}>{T.archived}</span>}
                       </button>
                     </span>
                   </th>

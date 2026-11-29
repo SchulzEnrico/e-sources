@@ -69,6 +69,11 @@ export const viewById = (ws: Workspace, id: string): NoteView | undefined => vie
 
 /** Erledigt im Sinne von Vorgängern und Fortschritt. */
 export const isFinished = (s: NoteState) => s === 'done' || s === 'archived';
+/**
+ * V185 (Doc „W3 und laufende Projekte“, ICB4): Zählt die Notiz mit? Archivierte Notizen eines Projekts bleiben
+ * Teil seiner Dokumentation (PSP, Phasen, Fortschritt, Register, Formulare); nur freie Notizen fallen heraus.
+ */
+export const countsIn = (n: Note) => n.state !== 'archived' || !!n.project;
 
 /** Lokales Datum JJJJ-MM-TT. */
 export function dayOf(now: number = Date.now()): string {
@@ -319,8 +324,8 @@ export function descendantsOf(ws: Workspace, id: string): Note[] {
 
 /** Fortschritt über die direkten Unter-Notizen. */
 export function progress(ws: Workspace, id: string): { done: number; total: number } {
-  const kids = childrenOf(ws, id).filter((c) => c.state !== 'archived');
-  return { done: kids.filter((c) => c.state === 'done').length, total: kids.length };
+  const kids = childrenOf(ws, id).filter(countsIn);
+  return { done: kids.filter((c) => isFinished(c.state)).length, total: kids.length };
 }
 
 /** Die nächsten offenen Unter-Notizen (für die Karte, schrittweise blasser). */

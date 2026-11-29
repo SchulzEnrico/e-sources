@@ -637,7 +637,7 @@ export function projectPersons(ws: Workspace, pid: string): string[] {
   const p = projectById(ws, pid);
   const ids: string[] = [];
   const add = (x: string | undefined) => x && !ids.includes(x) && personById(ws, x) && ids.push(x);
-  for (const n of notesOf(ws)) if (n.project === pid && n.state !== 'archived') {
+  for (const n of notesOf(ws)) if (n.project === pid) { // V185: Archiviertes zählt im Projekt mit
     add(n.assignee);
     for (const u of n.use ?? []) add(u.person);
   }
@@ -682,7 +682,7 @@ export function rowsOf(ws: Workspace, pid: string, form: FormDef): FormRow[] {
     case 'persons':
       return projectPersons(ws, pid).map((id) => ({ id, person: id }));
     case 'procure':
-      return notesOf(ws).filter((n) => n.project === pid && n.type === 'procurement' && n.state !== 'archived').map((n) => ({ id: n.id, note: n.id }));
+      return notesOf(ws).filter((n) => n.project === pid && n.type === 'procurement').map((n) => ({ id: n.id, note: n.id }));
     case 'roles':
       return rolesOf(p).map((r) => ({ id: r.id }));
     case 'accept': {

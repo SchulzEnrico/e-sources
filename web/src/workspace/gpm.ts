@@ -853,7 +853,7 @@ export function setPhase(ws: Workspace, noteId: string, phase: string | undefine
 }
 
 /** Vorgänge und Meilensteine einer Phase. */
-export const notesOfPhase = (ws: Workspace, pid: string, phase: string): Note[] => (ws.notes ?? []).filter((n) => n.project === pid && n.phase === phase && n.state !== 'archived');
+export const notesOfPhase = (ws: Workspace, pid: string, phase: string): Note[] => (ws.notes ?? []).filter((n) => n.project === pid && n.phase === phase); // V185: Archiviertes bleibt in der Phase
 
 /** F-226 (ICB4 4.5.2): Ziele nach Art (Leistung, Sozial, Nicht-Ziel). */
 export const goalsOf = (p: Project | undefined, kind?: GoalKind): ProjectGoal[] => (p?.goals ?? []).filter((g) => !kind || (g.kind ?? 'perf') === kind);

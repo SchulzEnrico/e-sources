@@ -1224,6 +1224,8 @@ export const NOTE_TEXT = {
   askKeepHint: 'Sie rutschen eine Ebene hoch.',
   archive: 'Lieber archivieren',
   archived: 'Notiz archiviert – sie bleibt in der Library.',
+  /** V185 (W7): Projektvorgang von Hand archiviert. */
+  archivedInProject: 'Notiz archiviert – sie bleibt im Projekt (PSP, Gantt, Formulare, Bericht) erhalten.',
   cancel: 'Abbrechen',
   state: 'Zustand',
   reason: 'Grund',
@@ -2535,6 +2537,8 @@ export const KANBAN_MORE_TEXT = {
   archive: 'Archivieren',
   archiveHint: 'Karte aus dem Board ins Archiv (Taste C) – „Wiederherstellen“ im Archiv holt sie zurück.',
   archivedCard: (t: string) => `„${t}“ archiviert – steht im Archiv`,
+  /** V185 (W7) */
+  archivedCardProject: (t: string) => `„${t}“ archiviert – steht im Archiv und bleibt im Projekt (PSP, Bericht) erhalten`,
   tpl: 'Als Kartenvorlage',
   tplHint: 'Kartenvorlage = Muster für neue Karten: „Karte aus Vorlage …“ im ⋮ einer Spalte legt eine Kopie an.',
   tplOn: (t: string) => `„${t}“ ist jetzt Kartenvorlage`,
@@ -2595,6 +2599,8 @@ export const MATRIX_TEXT = {
   delegateSet: (t: string, to: string) => `„${t}“ delegiert an ${to}`,
   archive: 'Archivieren',
   archived: (t: string) => `„${t}“ archiviert`,
+  /** V185 (W7) */
+  archivedProject: (t: string) => `„${t}“ archiviert – bleibt im Projekt (PSP, Bericht) erhalten`,
   notHere: 'Diese Notiz liegt hier, weil wichtig oder dringend gesetzt ist. Zum Entfernen in „ablegen“ und dann in den Mülleimer ziehen oder archivieren.',
   cardKeys: 'Enter öffnet, Leertaste nimmt auf (dann Pfeile zwischen den Feldern, Leertaste legt ab, Esc bricht ab), Pfeile wandern, Alt/⌥+↑/↓ stellt im Feld um (eigene Reihenfolge), Strg/⌘+Enter erledigt, F2 benennt um, V verschiebt in ein anderes Sheet, Entf nimmt aus der Matrix. Mit Maus ziehen, auf Touch lange drücken.',
   info: (n: number, u: number) => `${n === 1 ? '1 Karte' : `${n} Karten`}, davon ${u} noch nicht eingeordnet`,
@@ -2740,7 +2746,7 @@ export const RULE_SET_TEXT = {
   when: {
     doneChecks: { name: 'Erledigt hakt ab', text: 'Wenn eine Notiz erledigt wird – etwa eine Karte in eine Erledigt-Spalte kommt –, werden alle Kästchen ihrer Checkliste abgehakt.' },
     checksNext: { name: 'Checkliste fertig rückt weiter', text: 'Wenn alle Kästchen einer Karte abgehakt sind, rückt sie in die nächste Spalte (bei „Abnahme nötig“ nach „in Prüfung“).' },
-    archiveOld: { name: 'Altes Erledigtes archivieren', text: 'Notizen, die seit 30 Tagen erledigt sind, werden archiviert.' },
+    archiveOld: { name: 'Altes Erledigtes archivieren', text: 'Notizen, die seit 30 Tagen erledigt sind, werden archiviert. Vorgänge in Projekten bleiben erhalten.' },
     dueUrgent: { name: 'Fälliges wird dringend', text: 'Notizen, die morgen fällig oder überfällig sind, werden als „dringend“ markiert (Matrix, To-do oben).' },
   } as Record<'doneChecks' | 'checksNext' | 'archiveOld' | 'dueUrgent', { name: string; text: string }>,
   on: 'an',
@@ -2957,6 +2963,8 @@ export const PSP_TEXT = {
   subproject: 'Teilprojekt',
   summary: 'Sammelvorgang',
   done: 'erledigt',
+  archived: 'archiviert',
+  archivedHint: 'Archiviert – bleibt im Projekt (PSP, Gantt, Formulare, Bericht) erhalten',
   derived: 'gerechnet',
   durationFrom: { dates: 'aus „nicht vor“ bis „fällig“ gerechnet', default: 'ohne Eintrag: 1 Tag' } as Record<'dates' | 'default', string>,
   add: 'Vorgang',

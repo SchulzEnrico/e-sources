@@ -46,7 +46,7 @@ export const changeOpen = (c: NoteChange | undefined): boolean => !DECIDED.inclu
 
 // ---------- Lesen ----------
 
-const ofType = (ws: Workspace, project: string, t: SteerType) => notesOf(ws).filter((n) => n.project === project && n.type === t && n.state !== 'archived');
+const ofType = (ws: Workspace, project: string, t: SteerType) => notesOf(ws).filter((n) => n.project === project && n.type === t); // V185: Archiviertes bleibt im Register
 
 /** R3: Risiken eines Projekts – höchster Wert zuerst, nicht bewertete danach, geschlossene zuletzt; sonst nach Nummer. */
 export function risksOf(ws: Workspace, project: string): Note[] {

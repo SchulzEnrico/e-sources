@@ -286,8 +286,9 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     if (Mi.isMirror(ws, v, n.id)) return unmirrorHere(n, near);
     const before = ws;
     dispatch({ type: 'cardArchive', note: n.id, by });
-    notice({ text: KM_T.archivedCard(title(n)), undo: () => dispatch({ type: 'exchange', ws: before }) });
-    say(KM_T.archivedCard(title(n)));
+    const said = n.project ? KM_T.archivedCardProject(title(n)) : KM_T.archivedCard(title(n));
+    notice({ text: said, undo: () => dispatch({ type: 'exchange', ws: before }) });
+    say(said);
     focusCard(undefined, near);
   };
   /** V127 (K9): Spiegel hier entfernen (C bzw. Kartenfenster) – die Karte bleibt im Heimat-Board; Rückgängig am Ort. */

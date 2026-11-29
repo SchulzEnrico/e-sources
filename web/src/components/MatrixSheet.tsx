@@ -122,8 +122,9 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const archive = (n: Note) => {
     const prev = n.state;
     dispatch({ type: 'noteState', id: n.id, state: 'archived', by });
-    notice({ text: M.archived(title(n)), undo: () => dispatch({ type: 'noteState', id: n.id, state: prev, by }) });
-    say(M.archived(title(n)));
+    const said = n.project ? M.archivedProject(title(n)) : M.archived(title(n));
+    notice({ text: said, undo: () => dispatch({ type: 'noteState', id: n.id, state: prev, by }) });
+    say(said);
   };
 
   // ---------- Tastatur ----------

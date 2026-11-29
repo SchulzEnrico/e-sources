@@ -181,7 +181,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
   const archive = () => {
     setAsk(0);
     changeState('archived');
-    tell(draft ? DRAFT_TEXT.archivedDraft : NOTE_TEXT.archived, 5000);
+    tell(draft ? DRAFT_TEXT.archivedDraft : n.project ? NOTE_TEXT.archivedInProject : NOTE_TEXT.archived, 5000);
     delBtn.current?.focus();
   };
 

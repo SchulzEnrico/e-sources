@@ -8,7 +8,7 @@
 import type { Note, Project, ProgressMethod, Stakeholder, StatusReport, Workspace, WpReport } from './types';
 import { ganttOf, type Gantt } from './gantt';
 import { planCost, planHours, useTotals } from './gpm';
-import { notesOf } from './notes';
+import { countsIn, isFinished, notesOf } from './notes';
 import { projectById } from './projects';
 import { addDays, isWorkday, workdaysBetween } from './schedule';
 import { calendarFor, withCalendar } from './calendar';
@@ -45,8 +45,8 @@ export function progressOf(ws: Workspace, n: Note): number {
       // Teilschritte: Abnahmekriterien bzw. Unter-Vorgänge
       const checks = n.accept ?? [];
       if (checks.length) return round((checks.filter((c) => c.ok).length / checks.length) * 100);
-      const kids = notesOf(ws).filter((x) => x.parent === n.id && x.state !== 'archived');
-      return kids.length ? round((kids.filter((x) => x.state === 'done').length / kids.length) * 100) : started ? 50 : 0;
+      const kids = notesOf(ws).filter((x) => x.parent === n.id && countsIn(x));
+      return kids.length ? round((kids.filter((x) => isFinished(x.state)).length / kids.length) * 100) : started ? 50 : 0;
     }
     case 'estimate':
       return n.wp?.progress ?? 0;
@@ -113,7 +113,7 @@ function projectStatusCalc(ws: Workspace, pid: string, day: string, g: Gantt): P
     weight += w;
     earned += (c * prog) / 100;
     rest += Math.max(0, h - (h * prog) / 100);
-    if (n.state === 'done') done++;
+    if (isFinished(n.state)) done++;
     else if (prog > 0 || n.state === 'doing' || n.state === 'review') doing++;
     else open++;
   }
@@ -408,7 +408,7 @@ function mtaOfCalc(ws: Workspace, pid: string, day: string): Mta {
       ...(cur ? { now: cur } : {}),
       ...(first && cur ? { delta: signedDays(first, cur) } : {}),
       ...(prev && cur ? { trend: cur < prev ? 'earlier' : cur > prev ? 'later' : 'same' } : {}),
-      done: n.state === 'done',
+      done: isFinished(n.state),
     });
   }
   return { points, rows };
@@ -519,5 +519,5 @@ export const portfolioOf = (p: Project | undefined): PortfolioDot[] =>
 
 /** Kosten aus Einsätzen ohne Stundensatz (Hinweis in der Ganglinie). */
 export function missingRates(ws: Workspace, pid: string): number {
-  return notesOf(ws).filter((n) => n.project === pid && n.state !== 'archived' && (useTotals(ws, n)?.missingRate.length ?? 0) > 0).length;
+  return notesOf(ws).filter((n) => n.project === pid && (useTotals(ws, n)?.missingRate.length ?? 0) > 0).length;
 }

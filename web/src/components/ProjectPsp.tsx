@@ -121,8 +121,14 @@ export function usePspTree(ws: Workspace, p: Project, dispatch: (a: Action) => v
   return { tree, rows, closed, toggle, sel, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create, later };
 }
 
-export function ProjectPsp({ ws, p, dispatch, say, onPickProject }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; onPickProject: (id: string) => void }) {
+export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; onPickProject: (id: string) => void; focus?: { note: string; at: number } }) {
   const { rows, closed, toggle, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create: make } = usePspTree(ws, p, dispatch, say, onPickProject);
+  // V181 (Suche, S4): Vorgang aus der Suche – Zeile wählen und den Fokus daraufsetzen (Meldung am Ort: Fokusrahmen)
+  useEffect(() => {
+    if (!focus || !rows.some((r) => r.id === focus.note)) return;
+    setSel(focus.note);
+    focusRow(focus.note);
+  }, [focus?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [prefix, setPrefix] = useState(p.psp?.prefix ?? '');

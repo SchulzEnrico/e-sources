@@ -4,7 +4,17 @@
 
 export const LINK_PARAMS = { project: 'projekt', form: 'blatt', row: 'zeile' } as const;
 
-export type ProjectLink = { project: string; form?: string; row?: string };
+export type ProjectLink = {
+  project: string;
+  form?: string;
+  row?: string;
+  /** V181 (Suche, S5): Ansicht des Projekts; ohne Angabe bleibt die zuletzt genutzte. Nie Teil der Adresse. */
+  view?: string;
+  /** V181: Vorgang (PSP) bzw. Risiko/Änderung (Register) hervorheben. */
+  note?: string;
+  /** V181 (S9): Kürzel aus der Grundliste in 17.1 zeigen. */
+  code?: string;
+};
 
 const ID = /^[\w.:-]{1,80}$/;
 

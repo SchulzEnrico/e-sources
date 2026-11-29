@@ -39,15 +39,28 @@ export function contentsOf(ws: Workspace, p: Project): ContentsEntry[] {
   const dcs = decisionsOf(ws).filter((d) => d.projectId === p.id).length;
   out.push({ id: 'an-fb', kind: 'view', view: 'feedback', chapter: 'A', name: 'Problemstellungen (Meldungen)', count: fbs, missing: 0, group: 'annex' });
   out.push({ id: 'an-dc', kind: 'view', view: 'decide', chapter: 'B', name: 'Entscheidungsvorlagen', count: dcs, missing: 0, group: 'annex' });
-  const views: [ContentsView, string, number | undefined][] = [
-    ['risks', 'Risikoliste', risksOf(ws, p.id).length],
-    ['changes', 'Änderungsanträge', changesOf(ws, p.id).length],
-    ['psp', 'Projektstrukturplan (PSP)', undefined],
-    ['gantt', 'Balkenplan (Gantt)', undefined],
-    ['net', 'Netzplan', undefined],
-    // V154 (F-236 B): Layout-Vorlage – Regeln für alle Dokumente
-    ['layout', 'Layout-Vorlage', undefined],
-  ];
-  for (const [v, name, count] of views) out.push({ id: `v-${v}`, kind: 'view', view: v, chapter: '', name, count, missing: 0, group: 'views' });
+  const counts: Partial<Record<ContentsView, number>> = { risks: risksOf(ws, p.id).length, changes: changesOf(ws, p.id).length };
+  for (const [v, name] of CONTENTS_VIEWS) out.push({ id: `v-${v}`, kind: 'view', view: v, chapter: '', name, count: counts[v], missing: 0, group: 'views' });
   return out;
+}
+
+/** Ansichten mit eigenem Dokument (Ende des Inhalts). */
+export const CONTENTS_VIEWS: readonly (readonly [ContentsView, string])[] = [
+  ['risks', 'Risikoliste'],
+  ['changes', 'Änderungsanträge'],
+  ['psp', 'Projektstrukturplan (PSP)'],
+  ['gantt', 'Balkenplan (Gantt)'],
+  ['net', 'Netzplan'],
+  // V154 (F-236 B): Layout-Vorlage – Regeln für alle Dokumente
+  ['layout', 'Layout-Vorlage'],
+];
+
+/** V181 (F-141, Doc „Projekte in der Suche“ S2): nur Namen und Kapitel – ohne Zeilen zu zählen (für die Suche bei jedem Tastendruck). */
+export function contentsNames(ws: Workspace, p: Project): Pick<ContentsEntry, 'id' | 'kind' | 'chapter' | 'name' | 'view'>[] {
+  return [
+    ...Fk.templateOf(ws, p).forms.map((f) => ({ id: f.id, kind: 'form' as const, chapter: f.chapter, name: f.name })),
+    { id: 'an-fb', kind: 'view' as const, view: 'feedback' as const, chapter: 'A', name: 'Problemstellungen (Meldungen)' },
+    { id: 'an-dc', kind: 'view' as const, view: 'decide' as const, chapter: 'B', name: 'Entscheidungsvorlagen' },
+    ...CONTENTS_VIEWS.map(([v, name]) => ({ id: `v-${v}`, kind: 'view' as const, view: v, chapter: '', name })),
+  ];
 }

@@ -65,6 +65,7 @@ import { Tour } from './components/Tour';
 import { ProjectCockpit, shownProjectId } from './components/ProjectCockpit';
 import { STEER_EVENT } from './components/ProjectSteer';
 import { holdProjectLink, parseProjectLink, withoutProjectLink } from './workspace/projectLink';
+import { type ProjectHit, targetOf } from './workspace/projectSearch';
 import { DECISION_EVENT } from './components/ProjectDecisions';
 import { DECISION_TEXT, DESK_PROJECT_TEXT, EXCHANGE_TEXT, LAYOUT_UNDO_TEXT, OVERFLOW_TEXT } from './workspace/terms';
 import { useOverflow } from './components/Overflow';
@@ -2948,6 +2949,24 @@ function DeskApp(props: DeskProps) {
   };
 
   /** F-141: Panel aus der Suche nach vorn holen und aktiv machen. */
+  /**
+   * V181 (F-141/F-118, Doc „Projekte in der Suche“ S4/S5): Projekt-Treffer öffnen. Projekt schon in einem Portal-Tab
+   * offen → dorthin (wie Portale); sonst Projekt-Modus mit Ansicht, Formular/Zeile bzw. hervorgehobenem Vorgang.
+   * Alt/⌥+Enter öffnet Vorgang und Eintrag als Notiz im Pad.
+   */
+  const openProjectHit = (h: ProjectHit, asNote: boolean) => {
+    const note = h.kind === 'task' || h.kind === 'entry' ? h.note : null;
+    const t = targetOf(ws, h);
+    if (note && (asNote || (!t.view && !t.form))) return openNoteHit({ kind: 'note', note, title: noteTitleOf(note), snippet: '' });
+    if (h.kind === 'project') {
+      const at = ws.panels.flatMap((pn) => pn.tabs.map((tab) => ({ pn, tab }))).find((x) => !x.tab.url && x.tab.project === h.project.id);
+      if (at) return showPanel(at.pn.id, at.tab.id);
+    }
+    // gebundener Desk: das gefundene Projekt wird das gezeigte (wie „Öffnen“ am Projekt-Desk)
+    if (Dp.bindingOf(ws, win)) showProject(h.project.id);
+    holdProjectLink(t);
+    window.dispatchEvent(new CustomEvent(STEER_EVENT));
+  };
   const showPanel = (id: string, tabId?: string) => {
     // F-27: Liegt das Panel in einem anderen Fenster, holt jenes es nach vorn.
     const other = ws.panels.find((x) => x.id === id && (x.win ?? '') !== win);
@@ -4313,7 +4332,7 @@ function DeskApp(props: DeskProps) {
           </button>
         )}
         {/* F-34: zentrales Suchfeld über alle Lesezeichen */}
-        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} />
+        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenProject={phone ? undefined : openProjectHit} />
         {/* F-40: Launcher für Sources, die sich nicht einbetten lassen */}
         {(() => {
           const n = launcherCount(ws);

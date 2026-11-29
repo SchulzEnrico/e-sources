@@ -41,7 +41,7 @@ import { ProjectCalendar } from './ProjectCalendar';
 import { useExchange, type ImportMsg } from './ProjectExchange';
 import { EXCHANGE_TEXT as XT } from '../workspace/terms';
 import { foreignCount } from '../workspace/foreign';
-import { PROJECT_FEEDBACK_TEXT, PSP_TEXT } from '../workspace/terms';
+import { PROJECT_FEEDBACK_TEXT, PROJECT_SEARCH_TEXT, PSP_TEXT } from '../workspace/terms';
 import * as Ps from '../workspace/persons';
 import * as Dp from '../workspace/deskProject';
 import { DESK_PROJECT_TEXT as DPT } from '../workspace/terms';
@@ -103,6 +103,9 @@ export type ProjectDeskProps = { win: string; shown?: string; onShow: (id: strin
 export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dispatch: (a: Action) => void; say: (t: string) => void; desk?: ProjectDeskProps }) {
   const allRows = Pj.projectRows(ws);
   const allList = allRows.map((r) => r.project);
+  // V181: Sprünge (Suche, QR-Code) kommen über ein Ereignis – immer gegen den neuesten Stand prüfen
+  const wsRef = useRef(ws);
+  wsRef.current = ws;
   const [sel, setSelState] = useState<string | null>(desk?.shown ?? allList[0]?.id ?? null);
   // PD9: Wechsel über den Umschalter im Kopf (oder einen Sprung) kommt von außen
   useEffect(() => {
@@ -141,7 +144,9 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   // V107 (F-225 P8, R7): „Öffnen“ an der Karte einer Meldung zeigt das Risiko bzw. die Änderung
   const [steerFocus, setSteerFocus] = useState<string | undefined>(undefined);
   // V146 (F-232 P10): QR-Code bzw. Verweis eines Blatts (?projekt=…&blatt=…&zeile=…) – Projekt, Ansicht „Formulare“, Kapitel und Eintrag
-  const [jump, setJump] = useState<{ form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);
+  const [jump, setJump] = useState<{ form?: string; row?: string; code?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);
+  // V181 (Suche, S4): Vorgang im PSP hervorheben
+  const [pspFocus, setPspFocus] = useState<{ note: string; at: number } | undefined>(undefined);
   // V153/V154 (F-232 P13): Eintrag aus „Inhalt“ bzw. der Seitenleiste neben dem Blatt öffnen
   const openToc = (x: ContentsEntry) => {
     if (x.kind === 'form') {
@@ -153,15 +158,25 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     const on = () => {
       const l = takeProjectLink();
       if (l) {
-        const p = allList.find((x) => x.id === l.project);
+        const p = Pj.projectById(wsRef.current, l.project);
         if (!p) {
           tell(T.linkMissing);
           return;
         }
         setSel(p.id);
-        setViewState('forms');
-        setJump({ form: l.form, row: l.row, at: Date.now() });
-        tell(T.linkOpened(p.name));
+        // V181 (Suche, S5): ohne Formular die genannte Ansicht – ohne Angabe bleibt die zuletzt genutzte
+        if (l.form) {
+          setViewState('forms');
+          setJump({ form: l.form, row: l.row, ...(l.code ? { code: l.code } : {}), at: Date.now() });
+          tell(T.linkOpened(p.name));
+          return;
+        }
+        if (l.view && VIEWS.includes(l.view as ProjectView)) {
+          setViewState(l.view as ProjectView);
+          if (l.view === 'psp' && l.note) setPspFocus({ note: l.note, at: Date.now() });
+          if ((l.view === 'risks' || l.view === 'changes') && l.note) setSteerFocus(l.note);
+        }
+        tell(PROJECT_SEARCH_TEXT.opened(l.view ? (PSP_TEXT.views as Record<string, string>)[l.view] ?? l.view : PROJECT_SEARCH_TEXT.project, p.name));
         return;
       }
       const t = takeSteer();
@@ -601,7 +616,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           ) : view === 'gantt' ? (
             <ProjectGantt key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} onPickProject={(id) => (setSel(id), setViewState('brief'), focusRow(id))} />
           ) : view === 'psp' ? (
-            <ProjectPsp key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} onPickProject={(id) => (setSel(id), setViewState('brief'), focusRow(id))} />
+            <ProjectPsp key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} onPickProject={(id) => (setSel(id), setViewState('brief'), focusRow(id))} focus={pspFocus} />
           ) : (
           <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} />
           )}

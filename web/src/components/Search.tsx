@@ -9,7 +9,10 @@
  * Esc leert, ein zweites Esc verlässt das Feld · Tab verlässt das Feld und schließt die Liste.
  */
 import { ScopeNote } from './DeskProject';
-import { scopeProject } from '../workspace/deskProject';
+import { scopeProject, toggleShowAll } from '../workspace/deskProject';
+import { type ProjectHit, entryKindOf, lateHit, searchProjects } from '../workspace/projectSearch';
+import { PROJECT_SEARCH_TEXT } from '../workspace/terms';
+import { projectById } from '../workspace/projects';
 import { SiteIcon, useDisplay } from './SiteIcon';
 import { Fragment, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type PanelHit, type SearchHit, SEARCH_MAX, bookmarkOf, searchAll, searchPanels } from '../workspace/bookmarks';
@@ -54,6 +57,8 @@ interface Props {
   onOpenNote?: (hit: NoteHit) => void;
   /** V108 (F-222 E6): Entscheidung im Cockpit „Entscheidungen“ öffnen. */
   onOpenDecision?: (id: string) => void;
+  /** V181 (F-141/F-118, S4/S5): Projekt-Treffer an seiner Stelle öffnen; asNote = Alt/⌥+Enter (Vorgang als Notiz). */
+  onOpenProject?: (hit: ProjectHit, asNote: boolean) => void;
 }
 
 /** Name eines offenen Tabs: Titel des Lesezeichens, sonst die Domain; ohne Doppelte. */
@@ -61,8 +66,48 @@ function tabNames(ws: Workspace, h: PanelHit): string[] {
   return [...new Set(h.tabs.map((t) => bookmarkOf(ws, t.url, h.panel.id)?.title || tabLabel(t)))];
 }
 
+/** V181: Titel, Beiwerk (für die Passung) und Zusatz eines Projekt-Treffers. */
+function projectHitTitle(h: ProjectHit): string {
+  switch (h.kind) {
+    case 'project':
+      return h.project.name;
+    case 'task':
+    case 'entry':
+      return No.titleOf(h.note) || NOTE_TEXT.untitled;
+    case 'form':
+      return h.chapter ? `${h.chapter} ${h.name}` : h.name;
+    case 'abbrev':
+      return h.code;
+  }
+}
+function projectHitExtra(h: ProjectHit): string[] {
+  switch (h.kind) {
+    case 'project':
+      return [h.project.psp?.prefix ?? '', h.project.brief?.goal ?? ''];
+    case 'task':
+      return [h.code, h.project.name];
+    case 'abbrev':
+      return [h.meaning, h.project.name];
+    default:
+      return [h.project.name];
+  }
+}
+function projectHitCat(h: ProjectHit): string {
+  switch (h.kind) {
+    case 'project':
+      return h.project.state ? PROJECT_SEARCH_TEXT.state(h.project.state) : '';
+    case 'task':
+    case 'entry':
+      return h.note.state === 'archived' ? PROJECT_SEARCH_TEXT.archived : '';
+    case 'abbrev':
+      return h.meaning;
+    default:
+      return '';
+  }
+}
+
 type CaseHit = ReturnType<typeof searchCases>[number];
-type Item = { kind: 'case'; hit: CaseHit } | { kind: 'web'; hit: string } | { kind: 'panel'; hit: PanelHit } | { kind: 'bookmark'; hit: SearchHit } | { kind: 'help'; hit: HelpEntry } | { kind: 'question'; hit: QuestionHit } | { kind: 'note'; hit: NoteHit } | { kind: 'decision'; hit: Decision };
+type Item = { kind: 'project'; hit: ProjectHit } | { kind: 'wide'; hit: string } | { kind: 'case'; hit: CaseHit } | { kind: 'web'; hit: string } | { kind: 'panel'; hit: PanelHit } | { kind: 'bookmark'; hit: SearchHit } | { kind: 'help'; hit: HelpEntry } | { kind: 'question'; hit: QuestionHit } | { kind: 'note'; hit: NoteHit } | { kind: 'decision'; hit: Decision };
 
 type Ranked = Item & { sk: SearchKind; title: string; extra: string[] };
 
@@ -91,7 +136,10 @@ export function Search(props: Props) {
   }, [ws, query]);
   const panelHits = useMemo(() => searchPanels(ws, query), [ws, query]);
   const scope = scopeProject(); // V117 (PD5): neue Begrenzung = neu suchen
-  const noteHits = useMemo(() => (props.onOpenNote ? searchNotes(ws, query) : []), [ws, query, props.onOpenNote, scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  // V181 (S4): Notizen eines Projekts (Vorgänge, Register-Einträge) erscheinen nur einmal – unter „Projekte“
+  const noteHits = useMemo(() => (props.onOpenNote ? searchNotes(ws, query).filter((h) => !(props.onOpenProject && h.kind === 'note' && h.note.project)) : []), [ws, query, props.onOpenNote, props.onOpenProject, scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  // V181 (F-141/F-118, Doc „Projekte in der Suche“ S1–S9): Projekte und ihre Teile; auf dem Projekt-Desk nur das gezeigte (S6)
+  const projectHits = useMemo(() => (props.onOpenProject ? searchProjects(ws, query, { scope }) : []), [ws, query, props.onOpenProject, scope]);
   const decisionHits = useMemo(() => (props.onOpenDecision ? searchDecisions(ws, query) : []), [ws, query, props.onOpenDecision]);
   const caseHits = useMemo(() => (props.onPickCase ? searchCases(ws, query) : []), [ws, query, props.onPickCase]);
   const helpHits = useMemo(() => searchHelp(query, 4), [query]);
@@ -104,6 +152,7 @@ export function Search(props: Props) {
     const all: Ranked[] = [
       ...caseHits.map((hit) => ({ kind: 'case' as const, hit, sk: 'case' as const, title: hit.c.name, extra: [hit.space.name] })),
       ...panelHits.map((hit) => ({ kind: 'panel' as const, hit, sk: 'portal' as const, title: hit.panel.name, extra: [hit.area ?? '', hit.sphere ?? '', hit.scenario ?? '', ...tabNames(ws, hit)] })),
+      ...projectHits.map((hit) => ({ kind: 'project' as const, hit, sk: hit.kind as SearchKind, title: projectHitTitle(hit), extra: projectHitExtra(hit), late: lateHit(hit) })),
       ...hits.map((hit) => ({ kind: 'bookmark' as const, hit, sk: 'source' as const, title: hit.bookmark.title || hostOf(hit.bookmark.url), extra: [hit.bookmark.url, hit.category ?? ''] })),
       ...noteHits.map((hit) =>
         hit.kind === 'view'
@@ -115,16 +164,18 @@ export function Search(props: Props) {
       ...helpHits.map((hit) => ({ kind: 'help' as const, hit, sk: (hit.group === 'Begriffe' ? 'term' : 'function') as SearchKind, title: hit.name, extra: [hit.text] })),
     ];
     return rankHits(all.map((x) => ({ ...x, kind: x.sk, item: x as Item })), query, qFirst).map((x) => ({ item: x.item, sk: x.sk }));
-  }, [caseHits, panelHits, hits, noteHits, helpHits, qHits, qFirst, query, ws]);
+  }, [caseHits, panelHits, projectHits, hits, noteHits, helpHits, qHits, qFirst, query, ws]);
   const counts = useMemo(() => chipCounts(ranked.map((r) => ({ kind: r.sk }))), [ranked]);
   const shownHits = useMemo(() => byChip(ranked.map((r) => ({ ...r, kind: r.sk })), chip), [ranked, chip]);
   const items: Item[] = useMemo(
     () => [
       ...shownHits.map((r) => r.item),
+      // V181 (S6): auf dem Projekt-Desk – mit der Tastatur erreichbar – in allen Projekten suchen
+      ...(scope && query.trim() && (chip === 'all' || chip === 'projects' || chip === 'notes') ? [{ kind: 'wide' as const, hit: scope }] : []),
       // F-189: zuletzt immer „Im Web suchen“
       ...(props.onWebSearch && query.trim() ? [{ kind: 'web' as const, hit: query.trim() }] : []),
     ],
-    [shownHits, query, props.onWebSearch],
+    [shownHits, query, props.onWebSearch, scope, chip],
   );
   const kindAt = (i: number): SearchKind | 'web' => shownHits[i]?.sk ?? 'web';
   /** Treffer ohne „Im Web suchen“ (im gewählten Chip). */
@@ -149,7 +200,7 @@ export function Search(props: Props) {
   useEffect(() => {
     const onFind = (e: Event) => {
       const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind;
-      setChip(kind === 'notes' ? 'notes' : kind === 'portals' ? 'portals' : kind === 'library' ? 'library' : kind === 'functions' ? 'functions' : 'all');
+      setChip(kind === 'notes' ? 'notes' : kind === 'portals' ? 'portals' : kind === 'projects' ? 'projects' : kind === 'library' ? 'library' : kind === 'functions' ? 'functions' : 'all');
       setSel(0);
       setOpen(true);
       input.current?.focus();
@@ -192,8 +243,15 @@ export function Search(props: Props) {
     return () => window.removeEventListener('pointerdown', onDown);
   }, [open]);
 
-  const choose = (it: Item | undefined, help = false, swap = false) => {
+  const choose = (it: Item | undefined, help = false, swap = false, alt = false) => {
     if (!it) return;
+    // V181 (S6): Begrenzung aufheben – Liste bleibt offen, neu gesucht wird von selbst
+    if (it.kind === 'wide') {
+      toggleShowAll();
+      setSel(0);
+      setOpen(true);
+      return;
+    }
     setOpen(false);
     setChip('all');
     input.current?.blur();
@@ -203,6 +261,9 @@ export function Search(props: Props) {
     } else if (it.kind === 'case') {
       setQuery('');
       props.onPickCase?.(it.hit.c.id);
+    } else if (it.kind === 'project') {
+      setQuery('');
+      props.onOpenProject?.(it.hit, alt);
     } else if (it.kind === 'panel') onShowPanel(it.hit.panel.id, it.hit.tabs[0]?.id);
     else if (it.kind === 'bookmark') onOpen(it.hit, swap);
     else if (it.kind === 'note') {
@@ -277,7 +338,7 @@ export function Search(props: Props) {
       case 'Enter':
         if (show && items[cur]) {
           e.preventDefault();
-          choose(items[cur], e.shiftKey, e.ctrlKey || e.metaKey);
+          choose(items[cur], e.shiftKey, e.ctrlKey || e.metaKey, e.altKey);
         }
         break;
       case 'Escape':
@@ -316,7 +377,7 @@ export function Search(props: Props) {
       onMouseMove={() => i !== cur && setSel(i)}
       // Mausklick darf den Fokus nicht aus dem Feld nehmen.
       onMouseDown={(e) => e.preventDefault()}
-      onClick={(e) => choose(items[i], e.shiftKey, e.ctrlKey || e.metaKey)}
+      onClick={(e) => choose(items[i], e.shiftKey, e.ctrlKey || e.metaKey, e.altKey)}
     >
       {children}
     </li>
@@ -514,6 +575,42 @@ export function Search(props: Props) {
           h.text,
         );
       }
+      case 'project': {
+        const h = it.hit;
+        const P = PROJECT_SEARCH_TEXT;
+        const word = h.kind === 'entry' ? entryKindOf(h.note) : SEARCH_TEXT.kind[h.kind];
+        const title = projectHitTitle(h);
+        const where = P.inProject(h.project.name);
+        const cat = projectHitCat(h);
+        const opens = P.opens[h.kind === 'entry' ? (h.note.type === 'risk' || h.note.type === 'change' ? 'register' : 'form') : h.kind];
+        const icon = h.kind === 'project' ? 'project' : h.kind === 'task' ? 'psp' : h.kind === 'entry' ? 'list' : h.kind === 'form' ? 'table' : 'tag';
+        return opt(
+          `${word} ${title}${cat ? `, ${cat}` : ''}, ${where}. ${opens}.`,
+          <>
+            <span className="search__title">
+              <Icon name={icon} className="icon search__icon" />
+              {h.kind === 'task' && h.code && <span className="search__code">{h.code}</span>}
+              {title}
+              <span className="search__kind" aria-hidden="true">
+                {word}
+              </span>
+            </span>
+            <span className="search__where">
+              <span className="search__panel">{P.where(h.project.name)}</span>
+              {cat && <span className="search__cat">{cat}</span>}
+              {h.kind === 'task' && <span className="search__cat">{P.keys.task}</span>}
+            </span>
+          </>,
+        );
+      }
+      case 'wide':
+        return opt(
+          `${PROJECT_SEARCH_TEXT.wide((projectById(ws, it.hit)?.name ?? ''))}.`,
+          <span className="search__title">
+            <Icon name="project" className="icon search__icon" />
+            {PROJECT_SEARCH_TEXT.wide((projectById(ws, it.hit)?.name ?? ''))}
+          </span>,
+        );
       case 'web':
         return opt(
           `${WEB_TEXT.searchFor(it.hit, props.engineName ?? 'Google')}. Öffnet ein eigenes Fenster daneben.`,
@@ -534,8 +631,8 @@ export function Search(props: Props) {
         type="search"
         value={query}
         placeholder={chip === 'all' ? 'Suchen …' : SEARCH_TEXT.placeholder(SEARCH_TEXT.chips[chip])}
-        title="Portale, Library, Notizen und Funktionen durchsuchen (Strg/⌘+K oder /)"
-        aria-label="Portale, Library, Notizen und Funktionen durchsuchen"
+        title="Portale, Projekte, Library, Notizen und Funktionen durchsuchen (Strg/⌘+K oder /)"
+        aria-label="Portale, Projekte, Library, Notizen und Funktionen durchsuchen"
         aria-describedby={`${uid}-help`}
         role="combobox"
         aria-autocomplete="list"
@@ -553,7 +650,7 @@ export function Search(props: Props) {
         onKeyDown={onKeyDown}
       />
       <span id={`${uid}-help`} className="sr-only">
-        Sucht nach Cases, in Portalen (Name, Slot, Case), in der Library (Titel, Adresse, Kategorie, Tags, Herkunft), in Notizen (Titel, Text, Tags) und in den Funktionen; passende Fragen erscheinen als Vorschläge. Die besten Treffer stehen oben, egal welcher Art; jeder Treffer nennt seine Art. Strg+Pfeil links/rechts filtert nach Art: Alle, Portale, Library, Notizen, Funktionen. Pfeiltasten wählen, Enter öffnet oder führt aus, Umschalt+Enter zeigt die Hilfe, Escape schließt. Sources mit „neuer Tab“ oder „neues Fenster“ öffnen außerhalb von E-Sources; Strg/⌘+Enter nimmt die andere Art.
+        Sucht nach Cases, in Portalen (Name, Slot, Case), in Projekten (Projekt, Vorgang mit PSP-Code, Register-Eintrag, Formular, Abkürzung), in der Library (Titel, Adresse, Kategorie, Tags, Herkunft), in Notizen (Titel, Text, Tags) und in den Funktionen; passende Fragen erscheinen als Vorschläge. Die besten Treffer stehen oben, egal welcher Art; jeder Treffer nennt seine Art. Strg+Pfeil links/rechts filtert nach Art: Alle, Portale, Projekte, Library, Notizen, Funktionen. Pfeiltasten wählen, Enter öffnet oder führt aus, Umschalt+Enter zeigt die Hilfe, Alt+Enter öffnet einen Vorgang als Notiz, Escape schließt. Sources mit „neuer Tab“ oder „neues Fenster“ öffnen außerhalb von E-Sources; Strg/⌘+Enter nimmt die andere Art.
       </span>
       {/* Ansage für Bildschirmleser, wie viele Treffer es gibt */}
       <span className="sr-only" role="status" aria-live="polite">

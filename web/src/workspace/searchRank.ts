@@ -3,13 +3,15 @@
  * Reine Funktionen (mit Test): Passung je Treffer, Sortierung, Zählung je Chip, Wechsel des Chips per Tastatur.
  *
  * Art (`SearchKind`) = was der Treffer ist; Chip (`SearchChip`) = Filter oben in der Liste
- * (Alle · Portale · Library · Notizen · Funktionen). Cases zählen zu „Portale“, Fragen und Begriffe zu „Funktionen“.
+ * (Alle · Portale · Projekte · Library · Notizen · Funktionen). Cases zählen zu „Portale“, Fragen und Begriffe zu
+ * „Funktionen“; Projekt, Vorgang, Register-Eintrag, Formular und Abkürzung zu „Projekte“ (V181).
  */
 
-export type SearchKind = 'case' | 'portal' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question';
-export type SearchChip = 'all' | 'portals' | 'library' | 'notes' | 'functions';
+export type SearchKind = 'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question';
+/** V181 (Doc „Projekte in der Suche“ S3): Chip „Projekte“ zwischen Portale und Library. */
+export type SearchChip = 'all' | 'portals' | 'projects' | 'library' | 'notes' | 'functions';
 
-export const SEARCH_CHIPS: SearchChip[] = ['all', 'portals', 'library', 'notes', 'functions'];
+export const SEARCH_CHIPS: SearchChip[] = ['all', 'portals', 'projects', 'library', 'notes', 'functions'];
 
 /** Chip, unter dem eine Art steht. */
 export function chipOf(kind: SearchKind): Exclude<SearchChip, 'all'> {
@@ -17,6 +19,12 @@ export function chipOf(kind: SearchKind): Exclude<SearchChip, 'all'> {
     case 'case':
     case 'portal':
       return 'portals';
+    case 'project':
+    case 'task':
+    case 'entry':
+    case 'form':
+    case 'abbrev':
+      return 'projects';
     case 'source':
       return 'library';
     case 'note':
@@ -62,7 +70,11 @@ export function fitOf(query: string, title: string, extra: string[] = []): numbe
   return 5;
 }
 
-export type Rankable = { kind: SearchKind; title: string; extra?: string[] };
+/** `late` (V181, S8): abgeschlossenes Projekt bzw. archivierter Eintrag – steht hinter gleich gut passenden Treffern. */
+export type Rankable = { kind: SearchKind; title: string; extra?: string[]; late?: boolean };
+
+/** Abzug für „späte“ Treffer (V181, S8). */
+export const LATE_PENALTY = 40;
 
 /** Zuschlag, wenn die Eingabe eine Frage ist („wie …“): Fragen stehen dann vorn (F-186). */
 export const QUESTION_BONUS = 60;
@@ -73,14 +85,14 @@ export const QUESTION_BONUS = 60;
  */
 export function rankHits<T extends Rankable>(items: T[], query: string, asksQuestion = false): T[] {
   return items
-    .map((it, i) => ({ it, i, s: fitOf(query, it.title, it.extra) + (asksQuestion && it.kind === 'question' ? QUESTION_BONUS : 0) }))
+    .map((it, i) => ({ it, i, s: fitOf(query, it.title, it.extra) + (asksQuestion && it.kind === 'question' ? QUESTION_BONUS : 0) - (it.late ? LATE_PENALTY : 0) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.it);
 }
 
 /** Trefferzahl je Chip (Alle = alle). */
 export function chipCounts(items: { kind: SearchKind }[]): Record<SearchChip, number> {
-  const n: Record<SearchChip, number> = { all: items.length, portals: 0, library: 0, notes: 0, functions: 0 };
+  const n: Record<SearchChip, number> = { all: items.length, portals: 0, projects: 0, library: 0, notes: 0, functions: 0 };
   for (const it of items) n[chipOf(it.kind)]++;
   return n;
 }

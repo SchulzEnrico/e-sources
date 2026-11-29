@@ -5226,17 +5226,17 @@ describe('V84 Suche: Passung über alle Arten (F-206 N6)', () => {
   });
   it('zählt je Chip und filtert', () => {
     const items = [{ kind: 'case' as const }, { kind: 'portal' as const }, { kind: 'source' as const }, { kind: 'view' as const }, { kind: 'question' as const }, { kind: 'term' as const }];
-    expect(SR.chipCounts(items)).toEqual({ all: 6, portals: 2, library: 1, notes: 1, functions: 2 });
+    expect(SR.chipCounts(items)).toEqual({ all: 6, portals: 2, projects: 0, library: 1, notes: 1, functions: 2 });
     expect(SR.byChip(items, 'notes')).toHaveLength(1);
     expect(SR.byChip(items, 'all')).toHaveLength(6);
   });
   it('Strg/⌃+Pfeil springt ringsum zum nächsten Chip mit Treffern', () => {
-    const c = { all: 3, portals: 0, library: 2, notes: 0, functions: 1 };
+    const c = { all: 3, portals: 0, projects: 0, library: 2, notes: 0, functions: 1 };
     expect(SR.chipStep('all', 1, c)).toBe('library');
     expect(SR.chipStep('library', 1, c)).toBe('functions');
     expect(SR.chipStep('functions', 1, c)).toBe('all');
     expect(SR.chipStep('all', -1, c)).toBe('functions');
-    expect(SR.chipStep('all', 1, { all: 0, portals: 0, library: 0, notes: 0, functions: 0 })).toBe('all');
+    expect(SR.chipStep('all', 1, { all: 0, portals: 0, projects: 0, library: 0, notes: 0, functions: 0 })).toBe('all');
   });
 });
 

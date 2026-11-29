@@ -1836,14 +1836,35 @@ export const REMIND_TEXT = {
 
 /** V84 (F-206 Schritt 5, N6): Suche über alle Arten – Chips, Art-Kennung, Ansage. */
 export const SEARCH_TEXT = {
-  chips: { all: 'Alle', portals: 'Portale', library: 'Library', notes: 'Notizen', functions: 'Funktionen' } as Record<'all' | 'portals' | 'library' | 'notes' | 'functions', string>,
+  chips: { all: 'Alle', portals: 'Portale', projects: 'Projekte', library: 'Library', notes: 'Notizen', functions: 'Funktionen' } as Record<'all' | 'portals' | 'projects' | 'library' | 'notes' | 'functions', string>,
   chipTitle: 'Nach Art filtern – Tastatur: Strg/⌃+← und → im Suchfeld',
-  kind: { case: 'Case', portal: 'Portal', source: 'Source', note: 'Notiz', view: 'Ansicht', decision: 'Entscheidung', function: 'Funktion', term: 'Begriff', question: 'Frage' } as Record<'case' | 'portal' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question', string>,
+  kind: { case: 'Case', portal: 'Portal', project: 'Projekt', task: 'Vorgang', entry: 'Eintrag', form: 'Dokument', abbrev: 'Abkürzung', source: 'Source', note: 'Notiz', view: 'Ansicht', decision: 'Entscheidung', function: 'Funktion', term: 'Begriff', question: 'Frage' } as Record<'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'source' | 'note' | 'view' | 'decision' | 'function' | 'term' | 'question', string>,
   filter: (chip: string) => `Filter ${chip}.`,
   placeholder: (chip: string) => `${chip} durchsuchen …`,
   noneIn: (chip: string, all: number) => `Nichts unter „${chip}“ – ${all === 1 ? '1 Treffer' : `${all} Treffer`} unter „Alle“ (Strg/⌃+←/→).`,
-  countLine: (n: { all: number; portals: number; library: number; notes: number; functions: number }) =>
-    `${n.all === 1 ? '1 Treffer' : `${n.all} Treffer`}: ${n.portals} Portale, ${n.library} in der Library, ${n.notes} ${n.notes === 1 ? 'Notiz' : 'Notizen'}, ${n.functions} ${n.functions === 1 ? 'Funktion' : 'Funktionen'}.`,
+  countLine: (n: { all: number; portals: number; projects: number; library: number; notes: number; functions: number }) =>
+    `${n.all === 1 ? '1 Treffer' : `${n.all} Treffer`}: ${n.portals} Portale, ${n.projects} in Projekten, ${n.library} in der Library, ${n.notes} ${n.notes === 1 ? 'Notiz' : 'Notizen'}, ${n.functions} ${n.functions === 1 ? 'Funktion' : 'Funktionen'}.`,
+} as const;
+
+/** V181 (F-141/F-118, Doc „Projekte in der Suche“): Projekt-Treffer in der Suche. */
+export const PROJECT_SEARCH_TEXT = {
+  inProject: (name: string) => `in Projekt „${name}“`,
+  project: 'Projekt',
+  state: (s: 'idea' | 'planned' | 'running' | 'paused' | 'done' | 'stopped') => ({ idea: 'Idee', planned: 'geplant', running: 'läuft', paused: 'pausiert', done: 'abgeschlossen', stopped: 'abgebrochen' })[s],
+  archived: 'archiviert',
+  opens: {
+    project: 'Enter öffnet das Projekt',
+    task: 'Enter zeigt den Vorgang im PSP, Alt+Enter öffnet ihn als Notiz',
+    register: 'Enter zeigt den Eintrag im Register',
+    form: 'Enter öffnet das Formular an dieser Zeile',
+    abbrev: 'Enter öffnet 17.1 Abkürzungsverzeichnis an dieser Zeile',
+  } as Record<'project' | 'task' | 'register' | 'form' | 'abbrev', string>,
+  /** kurz, damit die Zeile im Treffer ganz lesbar bleibt (V181, Browser-Prüfung) */
+  where: (name: string) => `in „${name}“`,
+  keys: { task: '⌥↵ Notiz', other: '' } as Record<'task' | 'other', string>,
+  wide: (name: string) => `In allen Projekten suchen – jetzt nur „${name}“`,
+  opened: (what: string, name: string) => `${what} in „${name}“ geöffnet`,
+  notFound: 'Diesen Eintrag gibt es im Projekt nicht mehr.',
 } as const;
 
 /** F-206 Schritt 7 (V86): To-do, Kanban, Eisenhower – Texte. */

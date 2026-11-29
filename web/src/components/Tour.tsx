@@ -13,11 +13,18 @@ import { TermPic } from './TermPic';
 const visible = (sel: string) => {
   const el = document.querySelector<HTMLElement>(sel);
   if (!el) return false;
-  // V112 F-228 Stufe 2: im Überlauf versteckt zählt als sichtbar – die Tour klappt die Leiste für den Schritt auf
-  if (ovfBarsOf(el).length) return true;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0;
+  // V112 F-228 Stufe 2: im Überlauf versteckt zählt als sichtbar – die Tour klappt die Leiste für den Schritt auf.
+  // V181: aber nur, wenn die äußerste Leiste selbst zu sehen ist – im Projekt- oder Notizen-Modus liegen die Portale
+  // unsichtbar (visibility: hidden) im Desk; sonst klappte „Adresse“ eine versteckte Kopfleiste auf und rahmte nichts ein
+  const bars = ovfBarsOf(el);
+  return shown(bars.length ? bars[bars.length - 1] : el);
 };
+/** Hat Fläche und ist nicht per visibility/display versteckt (ältere Browser ohne checkVisibility: nur die Fläche). */
+export function shown(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  if (!(r.width > 0 && r.height > 0)) return false;
+  return el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : true;
+}
 
 interface Props {
   tour?: TourId;

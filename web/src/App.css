@@ -3567,7 +3567,9 @@ button.is-off:hover,
 }
 
 /* ---------- F-95 Tour – ruhig: neutrale Farben statt Akzentrot, gut lesbare Schrift (nach Test Enrico) */
-.tour { position: fixed; inset: 0; z-index: 90; }
+/* V181: über den schwebenden Leisten (.ovf-top 1190, Leiste 1200, Menüs 1250) – beim Schritt „Adresse“ klappte die
+   Portal-Kopfleiste schwebend auf, hob Desk und Portal auf 1190 und die Tour-Karte (vorher 90) lag unsichtbar darunter */
+.tour { position: fixed; inset: 0; z-index: 1300; }
 .tour__shade { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.35); }
 .tour__ring {
   position: fixed;
@@ -7733,6 +7735,9 @@ h3.cases__name { font-size: 1.05em; }
 .search__hit--case { --kind: #7cc4ff; }
 .search__hit--portal { --kind: #4f9dff; }
 .search__hit--source { --kind: #3fcf8e; }
+/* V181 (F-141/F-118): Projekt-Treffer – eigene Kante; PSP-Code vor dem Vorgang wie in der PSP-Spalte „Code“ */
+.search__hit--project, .search__hit--task, .search__hit--entry, .search__hit--form, .search__hit--abbrev { --kind: #ff8a5c; }
+.search__code { margin-right: 6px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.92em; }
 .search__hit--note, .search__hit--view, .search__hit--decision { --kind: #f2b84b; }
 .search__hit--function, .search__hit--term, .search__hit--question { --kind: #b48cff; }
 .search__hit--web { --kind: rgba(var(--tint), 0.35); }
@@ -7780,6 +7785,7 @@ h3.cases__name { font-size: 1.05em; }
 .search__chip.is-on .search__chip-n { color: inherit; }
 .search__chip:disabled { opacity: 0.45; cursor: default; }
 .search__chip--portals { box-shadow: inset 0 -2px 0 #4f9dff; }
+.search__chip--projects { box-shadow: inset 0 -2px 0 #ff8a5c; }
 .search__chip--library { box-shadow: inset 0 -2px 0 #3fcf8e; }
 .search__chip--notes { box-shadow: inset 0 -2px 0 #f2b84b; }
 .search__chip--functions { box-shadow: inset 0 -2px 0 #b48cff; }

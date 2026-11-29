@@ -71,7 +71,10 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus }: { ws: Worksp
   const base = `pjs-${kind}`;
 
   useEffect(() => {
-    if (focus) setSel(focus);
+    if (!focus) return;
+    setSel(focus);
+    // V181 (Suche): Fokus auf die Zeile wie im PSP – Tastatur und Bildschirmleser landen am Eintrag
+    window.setTimeout(() => rows.current.get(focus)?.focus(), 0);
   }, [focus]);
 
   const setShape = (s: Shape) => {

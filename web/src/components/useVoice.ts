@@ -233,7 +233,7 @@ export function useVoice() {
     };
     r.onerror = (e) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return;
-      if (e.error === 'not-allowed') return fail(VOICE_TEXT.denied);
+      if (e.error === 'not-allowed') return fail(window.isSecureContext === false ? VOICE_TEXT.insecure : VOICE_TEXT.denied);
       if (e.error === 'language-not-supported' || e.error === 'service-not-allowed') return fail(VOICE_TEXT.fallback);
       fail(VOICE_TEXT.failed);
     };
@@ -272,7 +272,7 @@ export function useVoice() {
       const ok = await startMic(true);
       if (id !== run.current) return false;
       if (!ok) {
-        fail(VOICE_TEXT.denied);
+        fail(window.isSecureContext === false ? VOICE_TEXT.insecure : VOICE_TEXT.denied);
         return false;
       }
       return true;

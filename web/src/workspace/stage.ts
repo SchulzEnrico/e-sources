@@ -4,8 +4,10 @@
  * M3/M6: fest im Layout (nicht verschieben, tauschen, schließen), Mindestgröße in px; „auf allen Desks“ ist Stufe 2.
  * M4: Pads liegen nie über der Stage – ein Platz, der sie überdeckt, rückt an den nächsten freien Rand daneben.
  * M9: nur im Source Desk (im Note Desk gibt es keine Stage).
+ * Stufe 2 (V202, Doc „V202 – Main Stage auf allen Desks“, Option C, M1–M13): eine Stage darf „auf allen Desks“ stehen –
+ * dort an derselben Seite mit demselben Anteil, die Slots des anderen Desks rücken in den Rest; dessen eigene Stage ruht.
  */
-import type { DeskNotes, PadPlace, Workspace } from './types';
+import type { DeskNotes, PadPlace, StageShare, Workspace } from './types';
 import { type FRect, type Min, type Node, rects, setLeafSize } from './tree';
 
 export type Stage = NonNullable<DeskNotes['stage']>;
@@ -33,17 +35,28 @@ export function setStage(ws: Workspace, desk: string, area: string | null): { ws
   if (!area) return { ws: withStage(ws, desk, undefined), undo: prev };
   if (prev?.area === area) return { ws, undo: prev };
   // neue Stage: „fest“ bleibt als Wahl des Anwenders, die Mindestgröße gehörte zum alten Slot
-  return { ws: withStage(ws, desk, { area, ...(prev?.fixed ? { fixed: true } : {}) }), undo: prev };
+  // V202: „auf allen Desks“ und „auch in Insides“ bleiben ebenso Wahl des Anwenders
+  const keep = { ...(prev?.fixed ? { fixed: true } : {}), ...(prev?.allDesks ? { allDesks: true } : {}), ...(prev?.insides === false ? { insides: false as const } : {}) };
+  return { ws: withStage(ws, desk, { area, ...keep }), undo: prev };
 }
 
 /** Rückgängig: alten Stand zurück (auch „keine Stage“). */
 export const restoreStage = (ws: Workspace, desk: string, undo: Stage | undefined): Workspace => withStage(ws, desk, undo);
 
-/** M3: Verhalten ändern (fest, Mindestgröße). `allDesks` bleibt bis Stufe 2 aus. */
-export function editStage(ws: Workspace, desk: string, patch: Partial<Pick<Stage, 'fixed' | 'minW' | 'minH'>>): Workspace {
+/** M3: Verhalten ändern (fest, Mindestgröße; V202: „auch in Insides“ M10, Anteil M2/M3). „Auf allen Desks“ → `setAllDesks`. */
+export function editStage(ws: Workspace, desk: string, patch: Partial<Pick<Stage, 'fixed' | 'minW' | 'minH' | 'share'>> & { insides?: boolean }): Workspace {
   const cur = stageOf(ws, desk);
   if (!cur) return ws;
   const next: Stage = { ...cur };
+  if ('insides' in patch) {
+    if (patch.insides === false) next.insides = false;
+    else delete next.insides;
+  }
+  if ('share' in patch) {
+    const sh = patch.share && cleanShare(patch.share);
+    if (sh) next.share = sh;
+    else delete next.share;
+  }
   if ('fixed' in patch) {
     if (patch.fixed) next.fixed = true;
     else delete next.fixed;
@@ -123,3 +136,107 @@ export function keepStageWidth(tree: Node | null, area: string, frac: number, mi
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
 const round = (p: PadPlace): PadPlace => ({ x: r4(p.x), y: r4(p.y), w: r4(p.w), h: r4(p.h) });
+
+// ---------- Stufe 2 (V202): Main Stage auf allen Desks ----------
+
+const SIDES: readonly StageShare['side'][] = ['left', 'right', 'top', 'bottom'];
+/** Anteil der Stage auf anderen Desks: nie ganz und nie verschwindend (Rest bleibt für die eigenen Slots). */
+export const SHARE_MIN = 0.15;
+export const SHARE_MAX = 0.85;
+const cleanShare = (s: StageShare): StageShare | undefined =>
+  SIDES.includes(s.side) && Number.isFinite(s.f) ? { side: s.side, f: r4(Math.min(SHARE_MAX, Math.max(SHARE_MIN, s.f))) } : undefined;
+
+/** M2: Seite und Anteil aus der Lage der Stage im Heimat-Desk – die Seite, an der sie ganz anliegt; sonst die nächste. */
+export function shareOf(r: FRect): StageShare {
+  const full = (a: number) => a >= 1 - 1e-3;
+  const at0 = (a: number) => a <= 1e-3;
+  let side: StageShare['side'];
+  if (full(r.h) && at0(r.x) && !full(r.w)) side = 'left';
+  else if (full(r.h) && full(r.x + r.w) && !full(r.w)) side = 'right';
+  else if (full(r.w) && at0(r.y)) side = 'top';
+  else if (full(r.w) && full(r.y + r.h)) side = 'bottom';
+  else if (r.w >= r.h) side = r.y + r.h / 2 < 0.5 ? 'top' : 'bottom';
+  else side = r.x + r.w / 2 < 0.5 ? 'left' : 'right';
+  const f = side === 'left' || side === 'right' ? r.w : r.h;
+  return cleanShare({ side, f }) ?? { side: 'left', f: 0.6 };
+}
+
+/** M6: die eine Stage „auf allen Desks“ (Heimat-Desk und Stage), falls es eine gibt. */
+export function globalStage(ws: Workspace): { home: string; stage: Stage } | undefined {
+  for (const [home, dn] of Object.entries(ws.deskNotes ?? {})) if (dn.stage?.allDesks) return { home, stage: dn.stage };
+  return undefined;
+}
+
+/**
+ * Stage eines anderen Desks, die auf diesem Desk zu Gast ist (M2/M10). `inside` = dieser Desk ist ein Inside
+ * (an ein Projekt gebunden). Im Heimat-Desk selbst: keine.
+ */
+export function guestStage(ws: Workspace, desk: string, inside: boolean): { home: string; stage: Stage } | undefined {
+  const g = globalStage(ws);
+  if (!g || g.home === desk) return undefined;
+  if (inside && g.stage.insides === false) return undefined;
+  return g;
+}
+
+/** M7: eigene Stage dieses Desks – ruht, solange eine Stage eines anderen Desks hier zu Gast ist. */
+export const ownStage = (ws: Workspace, desk: string, inside: boolean): Stage | undefined =>
+  guestStage(ws, desk, inside) ? undefined : stageOf(ws, desk);
+
+/** M7: ruht die eigene Stage dieses Desks gerade? */
+export const stageRests = (ws: Workspace, desk: string, inside: boolean): boolean => !!stageOf(ws, desk) && !!guestStage(ws, desk, inside);
+
+/** Rückgängig für „auf allen Desks“: alter Stand je betroffenem Desk. */
+export type AllDesksUndo = Record<string, Stage | undefined>;
+
+/**
+ * M6/M13: „Auf allen Desks“ ein- oder ausschalten. Eine andere Stage, die schon auf allen Desks stand, steht danach nur
+ * noch in ihrem Heimat-Desk. `share` = Seite und Anteil aus der heutigen Lage (M2).
+ */
+export function setAllDesks(ws: Workspace, desk: string, on: boolean, share?: StageShare): { ws: Workspace; undo: AllDesksUndo; replaced?: string } {
+  const cur = stageOf(ws, desk);
+  if (!cur) return { ws, undo: {} };
+  const undo: AllDesksUndo = { [desk]: cur };
+  let out = ws;
+  let replaced: string | undefined;
+  if (on) {
+    for (const [d, dn] of Object.entries(ws.deskNotes ?? {})) {
+      if (d === desk || !dn.stage?.allDesks) continue;
+      undo[d] = dn.stage;
+      replaced = d;
+      const { allDesks: _a, ...rest } = dn.stage;
+      out = withStage(out, d, rest);
+    }
+    const sh = share ? cleanShare(share) : cur.share;
+    out = withStage(out, desk, { ...cur, allDesks: true, ...(sh ? { share: sh } : {}) });
+  } else {
+    const { allDesks: _a, ...rest } = cur;
+    out = withStage(out, desk, rest);
+  }
+  return { ws: out, undo, replaced };
+}
+
+/** Rückgängig zu `setAllDesks`. */
+export function restoreAllDesks(ws: Workspace, undo: AllDesksUndo): Workspace {
+  let out = ws;
+  for (const [d, st] of Object.entries(undo)) out = withStage(out, d, st);
+  return out;
+}
+
+/**
+ * Vorderstes Portal der Stage im Heimat-Desk (für die Gast-Stage auf anderen Desks). `prefer` = Layout-Schlüssel des
+ * Heimat-Desks für die heutige Bildschirm-Einstellung; sonst jede Anordnung dieses Desks, die den Slot kennt.
+ */
+export function stageFrontId(ws: Workspace, home: string, area: string, prefer?: string): string | undefined {
+  const winOf = (k: string) => (k.includes('/') ? k.slice(0, k.indexOf('/')) : '');
+  const keys = [...(prefer ? [prefer] : []), ...Object.keys(ws.layouts)];
+  for (const k of keys) {
+    if (winOf(k) !== home) continue;
+    const a = ws.layouts[k]?.areas[area];
+    const id = a && (a.panels.includes(a.front) ? a.front : a.panels[0]);
+    if (id && ws.panels.some((p) => p.id === id && (p.win ?? '') === home)) return id;
+  }
+  return undefined;
+}
+
+/** M3: Anteil per Tastatur bzw. Ziehen ändern – in Grenzen. */
+export const nudgeShare = (s: StageShare, d: number): StageShare => cleanShare({ side: s.side, f: s.f + d }) ?? s;

@@ -7197,3 +7197,19 @@ describe('F-217 Touren im Browser geprüft (V200)', () => {
     for (const n of ['Portale', 'Notizen', 'Aufgaben', 'Personen', 'Layouts', 'Library', 'Feedback', 'Entscheidungen']) expect(modes.list!.some((l) => l.startsWith(n))).toBe(true);
   });
 });
+
+describe('V202: Tour-Schritt „Adresse“ nimmt das Portal oben links', () => {
+  it('oben links, breite Felder vor schmalen, unsichtbare zählen nicht', async () => {
+    const { pickTopLeft, TOURS } = await import('./tour');
+    const box = (top: number, left: number, width = 300, height = 24) => ({ top, left, width, height });
+    // erstes im DOM liegt rechts unten
+    expect(pickTopLeft([box(500, 600), box(40, 400), box(42, 10)])).toBe(2);
+    // oben links nur 40 px breit → das nächste breite
+    expect(pickTopLeft([box(40, 10, 40), box(40, 400), box(500, 10)])).toBe(1);
+    // nur schmale → trotzdem oben links
+    expect(pickTopLeft([box(500, 10, 40), box(40, 10, 40)])).toBe(1);
+    expect(pickTopLeft([box(0, 0, 0, 0)])).toBe(-1);
+    expect(TOURS.start.find((s) => s.id === 'address')?.topLeft).toBe(true);
+    expect(TOURS.web.find((s) => s.id === 'address')?.topLeft).toBe(true);
+  });
+});

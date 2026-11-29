@@ -33,8 +33,11 @@ const renderApp = (sent?: string) =>
 const GATE_MQ = '(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)';
 // V171 (Enrico 19:43): die Sperre gilt vorerst nur für die Demo im Netz (gebaute Fassung) – am Entwicklungs-Server
 // (localhost bzw. 192.168.… mit `npm run dev -- --host`) öffnet das Smartphone die App.
+// V202 (Enrico 20:45): Hinweis vorerst ganz aus – das Smartphone öffnet auch in der Demo im Netz die App (z. B. zum Testen
+// des Mikrofons, das nur unter https:// geht). Wieder zuschalten: PHONE_GATE auf true setzen. ?phone=1 zeigt den Hinweis weiter.
+const PHONE_GATE = false;
 const isPhone = () =>
-  new URLSearchParams(window.location.search).has('phone') || (!import.meta.env.DEV && typeof matchMedia === 'function' && matchMedia(GATE_MQ).matches);
+  new URLSearchParams(window.location.search).has('phone') || (PHONE_GATE && !import.meta.env.DEV && typeof matchMedia === 'function' && matchMedia(GATE_MQ).matches);
 const startApp = (sent?: string) => {
   if (isPhone())
     root.render(

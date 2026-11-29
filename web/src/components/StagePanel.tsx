@@ -1,7 +1,7 @@
 /**
  * F-207 Main Stage (V97, Schritt 9 Bau 3, M3/M6): „Main Stage …“ am Ort – öffnet beim Klick auf den Scheinwerfer
  * einer Stage direkt darunter. Fest im Layout (Umschalt-Rad Frei · Fest), Mindestgröße in px (Vorschlag aus der
- * heutigen Größe), „Auf allen Desks“ gesperrt mit Grund (Stufe 2), „Von der Main Stage nehmen“.
+ * heutigen Größe), „Auf allen Desks“ mit „Auch in Insides“ (Stufe 2, V202), „Von der Main Stage nehmen“.
  * Tastatur (NF-03): Fokus springt hinein, Tab wandert, Esc schließt und gibt den Fokus an den Scheinwerfer zurück.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -20,7 +20,10 @@ export interface StagePanelProps {
   minH?: number;
   /** Heutige Größe des Slots in px (Vorschlag für die Mindestgröße). */
   now: { w: number; h: number };
-  onEdit: (patch: { fixed?: boolean; minW?: number; minH?: number }) => void;
+  onEdit: (patch: { fixed?: boolean; minW?: number; minH?: number; insides?: boolean }) => void;
+  /** Stufe 2 (V202, M10/M13): „Auf allen Desks“ und „Auch in Insides“; `from` = Heimat-Desk, wenn die Stage hier zu Gast ist. */
+  all?: { on: boolean; insides: boolean; from?: string };
+  onAll?: (on: boolean) => void;
   onOff: () => void;
   /** back = Fokus zurück an den Scheinwerfer (Esc, Schließen). */
   onClose: (back: boolean) => void;
@@ -149,15 +152,43 @@ export function StagePanel(p: StagePanelProps) {
         </div>
       </fieldset>
       <div className="stagepop__row">
-        {/* M3: Stufe 2 – erreichbar, sagt beim Klick, warum es noch nicht geht (NF-03) */}
-        <button type="button" role="switch" aria-checked={false} aria-disabled="true" className="stagepop__all is-off" aria-describedby={allId} onClick={() => setSaid(`${T.allDesks}: ${T.allDesksLater}`)}>
-          <span className="stagepop__box" aria-hidden="true" />
+        {/* Stufe 2 (V202, M13): Schalter „Auf allen Desks“, darunter „Auch in Insides“ (M10) */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!p.all?.on}
+          className={`stagepop__all${p.all?.on ? ' is-on' : ' is-off'}`}
+          aria-describedby={allId}
+          onClick={() => {
+            const on = !p.all?.on;
+            p.onAll?.(on);
+            setSaid(on ? T.allOnSay : T.allOffSay);
+          }}
+        >
+          <span className="stagepop__box" aria-hidden="true">{p.all?.on ? '\u2713\uFE0E' : ''}</span>
           {T.allDesks}
         </button>
         <span className="stagepop__later" id={allId}>
-          {T.allDesksLater}
+          {p.all?.from ? T.allFrom(p.all.from) : T.allHint}
         </span>
       </div>
+      {p.all?.on && (
+        <div className="stagepop__row stagepop__row--sub">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={p.all.insides}
+            className={`stagepop__all${p.all.insides ? ' is-on' : ' is-off'}`}
+            onClick={() => {
+              p.onEdit({ insides: !p.all?.insides });
+              setSaid(!p.all?.insides ? T.insidesOn : T.insidesOff);
+            }}
+          >
+            <span className="stagepop__box" aria-hidden="true">{p.all.insides ? '\u2713\uFE0E' : ''}</span>
+            {T.insides}
+          </button>
+        </div>
+      )}
       <div className="stagepop__foot">
         {/* F-217 (V98): Tour „Main Stage“ */}
         <button type="button" title={T.tourHint} onClick={() => (commit(), p.onClose(false), requestTour('stage'))}>

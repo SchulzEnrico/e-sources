@@ -1,5 +1,5 @@
 import * as TMR from './timers';
-import type { TimerRule } from './types';
+import type { StageShare, TimerRule } from './types';
 import * as Lv from './liveProject';
 import { setFit, setZoom } from './zoom';
 import { type ColorsSnap, type DesignSnap, restoreColors, restoreDesign } from './reset';
@@ -285,7 +285,9 @@ export type Action =
   | { type: 'focusView'; view: FocusView; on: boolean }
   // F-207 (V96): Main Stage je Desk
   | { type: 'stageSet'; desk: string; area: string | null }
-  | { type: 'stageEdit'; desk: string; patch: Partial<Pick<St.Stage, 'fixed' | 'minW' | 'minH'>> }
+  | { type: 'stageEdit'; desk: string; patch: Partial<Pick<St.Stage, 'fixed' | 'minW' | 'minH' | 'share'>> & { insides?: boolean } }
+  | { type: 'stageAll'; desk: string; on: boolean; share?: StageShare }
+  | { type: 'stageAllRestore'; undo: St.AllDesksUndo }
   | { type: 'stageRestore'; desk: string; undo: St.Stage | undefined }
   | { type: 'personRemove'; id: string }
   /* F-206 Schritt 10 (V98): Projekte */
@@ -691,6 +693,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return St.editStage(ws, a.desk, a.patch);
     case 'stageRestore':
       return St.restoreStage(ws, a.desk, a.undo);
+    case 'stageAll':
+      return St.setAllDesks(ws, a.desk, a.on, a.share).ws;
+    case 'stageAllRestore':
+      return St.restoreAllDesks(ws, a.undo);
     case 'projectAdd':
       // V147 (V140 offen): von Hand angelegte Projekte brauchen keine Umstellung – Merker gleich setzen, sonst entstünde beim
       // nächsten Laden überraschend eine Eisenhower-Matrix; Matrizen legt der Anwender selbst an (F-237)

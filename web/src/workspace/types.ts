@@ -1445,6 +1445,13 @@ export interface Person {
   qual?: string;
 }
 
+/** F-207 Stufe 2 (V202, M2): Seite und Anteil der Stage im Heimat-Desk – so steht sie auf den anderen Desks. */
+export interface StageShare {
+  side: 'left' | 'right' | 'top' | 'bottom';
+  /** Anteil an Breite (links/rechts) bzw. Höhe (oben/unten), 0–1 */
+  f: number;
+}
+
 /** F-206 (V65): Note-Einstellungen eines Desks (Board, Main Stage). */
 export interface DeskNotes {
   /** Note Desk: Desk ist ein Board. */
@@ -1453,8 +1460,11 @@ export interface DeskNotes {
   board?: NotesLayouts;
   /** V191 (F-250, Doc V190 L1–L6, Dateiformat 16): Aufgaben-Layouts des Task Desks – gleicher Aufbau wie `board`. */
   tasks?: NotesLayouts;
-  /** F-207 Main Stage: Slot (Area-Id) und Verhalten. */
-  stage?: { area: string; fixed?: boolean; allDesks?: boolean; minW?: number; minH?: number };
+  /**
+   * F-207 Main Stage: Slot (Area-Id) und Verhalten. Stufe 2 (V202, Doc V202 M1–M13): `allDesks` = auch auf allen anderen
+   * Desks (höchstens eine), `insides: false` = nicht in Insides (M10, sonst an), `share` = Seite und Anteil im Heimat-Desk (M2).
+   */
+  stage?: { area: string; fixed?: boolean; allDesks?: boolean; insides?: false; share?: StageShare; minW?: number; minH?: number };
 }
 
 /** V65: Darstellungen des Projektfokus (kombinierbar). */

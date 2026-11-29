@@ -333,6 +333,64 @@ interface DeskProps {
   sent?: string;
 }
 
+/**
+ * F-207 Stufe 2 (V202, M3): Kante der Gast-Stage – Ziehen oder Pfeiltasten ändern den Anteil; er gilt auf allen Desks
+ * (auch im Heimat-Desk beim nächsten Öffnen). Als Trenner bedienbar (NF-03): Pfeile ±2 %, Umschalt ±10 %, Pos1/Ende.
+ */
+function GuestEdge(props: { side: 'left' | 'right' | 'top' | 'bottom'; f: number; onShare: (f: number, say: boolean) => void }) {
+  const lr = props.side === 'left' || props.side === 'right';
+  const grow = props.side === 'left' || props.side === 'top' ? 1 : -1;
+  const drag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const wrap = e.currentTarget.closest('.guestwrap')?.getBoundingClientRect();
+    if (!wrap) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    document.body.classList.add('gesture');
+    const at = (ev: PointerEvent) => {
+      const pos = lr ? (ev.clientX - wrap.left) / wrap.width : (ev.clientY - wrap.top) / wrap.height;
+      return grow > 0 ? pos : 1 - pos;
+    };
+    const move = (ev: PointerEvent) => props.onShare(at(ev), false);
+    const up = (ev: PointerEvent) => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      document.body.classList.remove('gesture');
+      props.onShare(at(ev), true);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+  };
+  return (
+    <div
+      className={`gueststage__edge gueststage__edge--${props.side}`}
+      role="separator"
+      tabIndex={0}
+      aria-orientation={lr ? 'vertical' : 'horizontal'}
+      aria-valuenow={Math.round(props.f * 100)}
+      aria-valuemin={15}
+      aria-valuemax={85}
+      aria-label={STAGE_TEXT.edge}
+      title={STAGE_TEXT.edge}
+      onPointerDown={drag}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 0.1 : 0.02;
+        const fwd = lr ? (props.side === 'left' ? 'ArrowRight' : 'ArrowLeft') : props.side === 'top' ? 'ArrowDown' : 'ArrowUp';
+        const back = lr ? (props.side === 'left' ? 'ArrowLeft' : 'ArrowRight') : props.side === 'top' ? 'ArrowUp' : 'ArrowDown';
+        let f: number | null = null;
+        if (e.key === fwd) f = props.f + step;
+        else if (e.key === back) f = props.f - step;
+        else if (e.key === 'Home') f = 0.15;
+        else if (e.key === 'End') f = 0.85;
+        if (f === null) return;
+        e.preventDefault();
+        props.onShare(f, true);
+      }}
+    />
+  );
+}
+
 function DeskApp(props: DeskProps) {
   const { ws, dispatch, win } = props;
   const mine = useMemo(() => panelsIn(ws.panels, win), [ws.panels, win]);
@@ -832,13 +890,33 @@ function DeskApp(props: DeskProps) {
     const next = St.dropStaleStage(ws, win, known);
     if (next !== ws) dispatch({ type: 'stageSet', desk: win, area: null });
   }, [view, ws.layouts, ws.deskNotes]); // eslint-disable-line react-hooks/exhaustive-deps
+  // F-207 Stufe 2 (V202, M2/M3): Im Heimat-Desk Seite und Anteil der Stage „auf allen Desks“ nachführen. Beim Öffnen
+  // des Desks gilt ein auf einem anderen Desk gezogener Anteil auch hier (ein Maß für alle Desks).
+  const shareSeen = useRef(false);
+  useEffect(() => {
+    const st = St.stageOf(ws, win);
+    if (!st?.allDesks || !view.tree) return;
+    const r = view.slots.find((x) => x.id === st.area)?.rect;
+    if (!r) return;
+    const own = St.shareOf(r);
+    const first = !shareSeen.current;
+    shareSeen.current = true;
+    const sh = st.share;
+    if (sh && first && sh.side === own.side && Math.abs(sh.f - own.f) > 0.01) {
+      const lr = sh.side === 'left' || sh.side === 'right';
+      const iwNow = Math.max(1, area.width - GAP), ihNow = Math.max(1, area.height - GAP);
+      const next = T.setLeafSize(view.tree, st.area, lr ? sh.f : null, lr ? null : sh.f, { w: Math.min(PORTAL_MIN_PX.w / iwNow, 0.5), h: Math.min(PORTAL_MIN_PX.h / ihNow, 0.5) });
+      if (next !== view.tree) return dispatch({ type: 'setLayout', setup, tree: next });
+    }
+    if (!sh || sh.side !== own.side || Math.abs(sh.f - own.f) > 0.005) dispatch({ type: 'stageEdit', desk: win, patch: { share: own } });
+  }, [view, ws.deskNotes]); // eslint-disable-line react-hooks/exhaustive-deps
   // F-128: Stapel ohne Namen (alte Stände, kleinerer Bildschirm) bekommen „NewArea n“.
   useEffect(() => dispatch({ type: 'ensureAreas', setup }), [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // F-207 (V97, M5): Breite des offenen Docks – die Main Stage behält dann ihre Breite in px, nur die anderen Slots rücken
   const [dockKeep, setDockKeep] = useState(0);
   const shownView = useMemo(() => {
     const base = draft ? draft : view.tree;
-    const st = dockKeep > 0 ? St.stageOf(ws, win) : undefined;
+    const st = dockKeep > 0 ? St.ownStage(ws, win, !!binding) : undefined;
     const iwNow = Math.max(1, area.width - GAP);
     const kept = st && base ? St.keepStageWidth(base, st.area, iwNow / (iwNow + dockKeep), { w: Math.min(PORTAL_MIN_PX.w / iwNow, 0.5), h: 0.01 }) : base;
     if (kept === view.tree || !view.arrangement || !kept) return view;
@@ -1216,7 +1294,7 @@ function DeskApp(props: DeskProps) {
    * schrumpft, gilt nicht; wächst sie (oder war sie schon kleiner, z. B. nach kleinerem Fenster), geht es.
    */
   const stageOk = (before: T.Node | null | undefined, after: T.Node | null | undefined): boolean => {
-    const st = notesMode ? undefined : St.stageOf(ws, win);
+    const st = notesMode ? undefined : St.ownStage(ws, win, !!binding);
     if (!st || (!st.minW && !st.minH) || !after) return true;
     const ra = T.rects(after).get(st.area);
     if (!ra) return true;
@@ -1303,7 +1381,7 @@ function DeskApp(props: DeskProps) {
    * Gilt für den Slot; einzelne Portale eines Stacks dürfen gehen, solange der Slot bleibt.
    */
   const fixedStage = (): string | null => {
-    const st = St.stageOf(ws, win);
+    const st = St.ownStage(ws, win, !!binding);
     return st?.fixed && !notesMode ? st.area : null;
   };
   const stageLockOf = (panelId: string): { slot: Slot; single: boolean } | null => {
@@ -1400,7 +1478,7 @@ function DeskApp(props: DeskProps) {
   const slotRectOf = (panelId: string | null) => (panelId ? shownView.slots.find((s) => s.panels.some((m) => m.id === panelId))?.rect : undefined);
   /** F-207 (V97, M4/M9): Lage der Main Stage auf dem Desk (Anteile) – nur im Source Desk. */
   const stageRect = (): T.FRect | undefined => {
-    const st = notesMode ? undefined : St.stageOf(ws, win);
+    const st = notesMode ? undefined : St.ownStage(ws, win, !!binding);
     return st ? shownView.slots.find((x) => x.id === st.area)?.rect : undefined;
   };
   /** M4: Pad-Platz neben die Stage rücken. */
@@ -1503,6 +1581,24 @@ function DeskApp(props: DeskProps) {
   const projectsMode = !phone && modeOf(deskModes, win, phone) === 'projects';
   // V189 (F-248, W17): Task Desk – alle Aufgaben-Sheets, Pads schweben wie im Project Desk darüber
   const tasksMode = !phone && modeOf(deskModes, win, phone) === 'tasks';
+  // F-207 Stufe 2 (V202, Doc V202 M2/M7/M9/M10/M11): Stage eines anderen Desks hier zu Gast – nur im Source Desk, nicht am Telefon
+  const guestRaw = !phone && !notesMode && !tasksMode && !projectsMode ? St.guestStage(ws, win, !!binding) : undefined;
+  const guestKey = (() => {
+    if (!guestRaw) return undefined;
+    const base = win && view.key.startsWith(`${win}/`) ? view.key.slice(win.length + 1) : view.key;
+    return guestRaw.home ? `${guestRaw.home}/${base}` : base;
+  })();
+  const guestMetaId = guestRaw ? St.stageFrontId(ws, guestRaw.home, guestRaw.stage.area, guestKey) : undefined;
+  const guestMeta = guestMetaId ? ws.panels.find((x) => x.id === guestMetaId) : undefined;
+  /** M9: Heimat-Desk in eigenem Fenster offen – hier keine Kopie, nur die Leiste */
+  const guestApart = !!guestRaw && !!guestMeta && windows.open.has(guestRaw.home);
+  /** M8: Solo/⤢ zeigt nur das gezeigte Portal */
+  const guest =
+    guestRaw && guestMeta && !guestApart && mode.kind !== 'max'
+      ? { home: guestRaw.home, stage: guestRaw.stage, meta: guestMeta, share: guestRaw.stage.share ?? { side: 'left' as const, f: 0.6 }, homeName: windowName(ws, guestRaw.home) }
+      : undefined;
+  /** M8: in 2 × 2 und 2 zählt die Gast-Stage als ein Platz */
+  const splitCount = (n: number) => (guest ? Math.max(1, n - 1) : n);
   tasksModeRef.current = tasksMode;
   const deskModeNow: DeskMode = notesMode ? 'notes' : tasksMode ? 'tasks' : projectsMode ? 'projects' : 'desk';
   /** F-221 (FB4–FB6): Feedback öffnen – am Knopf/Menü `from`, Ort und Gerät automatisch, nichts aus Inhalten. */
@@ -3318,6 +3414,7 @@ function DeskApp(props: DeskProps) {
     if (dest === win) return;
     const lock = stageLockOf(id);
     if (lock && (whole || lock.single)) return notify(STAGE_TEXT.lockedMove);
+    if (guest && ids.includes(guest.meta.id)) return notify(STAGE_TEXT.guestMove(guest.homeName));
     dispatch({ type: 'toWindow', ids, win: dest });
     const name = ws.panels.find((x) => x.id === id)?.name ?? '';
     const what = ids.length > 1 ? `${ids.length} Portale` : `„${name}“`;
@@ -3694,7 +3791,7 @@ function DeskApp(props: DeskProps) {
       : mode.kind === 'max'
         ? ws.panels.filter((x) => x.id === mode.id)
         : mode.kind === 'split'
-          ? splitSelection(view, active && areaOf(view, active), mode.count).map(shown).filter((m): m is PanelMeta => !!m)
+          ? splitSelection(view, active && areaOf(view, active), splitCount(mode.count)).map(shown).filter((m): m is PanelMeta => !!m)
           : shownView.slots.map((s) => s.front);
   // F-202: Sources mit „Nie pausieren“
   /** F-202: Einstellungen öffnen und auf „Verdecktes pausieren“ springen */
@@ -3715,9 +3812,27 @@ function DeskApp(props: DeskProps) {
    */
   const stageOf = (slot: Slot) => {
     const cur = St.stageOf(ws, win);
-    const on = cur?.area === slot.id;
+    // V202 (M7): ruht, solange eine Stage eines anderen Desks hier zu Gast ist
+    const rests = cur?.area === slot.id && St.stageRests(ws, win, !!binding);
+    const on = cur?.area === slot.id && !rests;
+    const g = rests ? St.globalStage(ws) : undefined;
+    const gName = g ? ws.panels.find((x) => x.id === St.stageFrontId(ws, g.home, g.stage.area))?.name ?? '' : '';
     return {
       on,
+      rests: rests ? gName : undefined,
+      allDesks: on
+        ? {
+            on: !!cur?.allDesks,
+            insides: cur?.insides !== false,
+            onSet: (all: boolean) => {
+              const name = slotName(slot);
+              const r = St.setAllDesks(ws, win, all, St.shareOf(slot.rect));
+              dispatch({ type: 'stageAll', desk: win, on: all, share: St.shareOf(slot.rect) });
+              const text = !all ? STAGE_TEXT.allCleared(name) : r.replaced !== undefined ? STAGE_TEXT.allReplaced(name, windowName(ws, r.replaced)) : STAGE_TEXT.allSet(name);
+              return { text, undo: () => dispatch({ type: 'stageAllRestore', undo: r.undo }) };
+            },
+          }
+        : undefined,
       fixed: on && !!cur?.fixed,
       minW: on ? cur?.minW : undefined,
       minH: on ? cur?.minH : undefined,
@@ -3735,6 +3850,34 @@ function DeskApp(props: DeskProps) {
     };
   };
 
+  /** V202 (M12/M13): Scheinwerfer und „Main Stage …“ der Gast-Stage – Änderungen gelten im Heimat-Desk. */
+  const guestStageProps = guest && {
+    on: true,
+    fixed: !!guest.stage.fixed,
+    minW: guest.stage.minW,
+    minH: guest.stage.minH,
+    from: guest.homeName,
+    onEdit: (patch: Partial<Pick<St.Stage, 'fixed' | 'minW' | 'minH'>> & { insides?: boolean }) => dispatch({ type: 'stageEdit', desk: guest.home, patch }),
+    onToggle: () => {
+      const r = St.setStage(ws, guest.home, null);
+      dispatch({ type: 'stageSet', desk: guest.home, area: null });
+      return { text: STAGE_TEXT.cleared(guest.meta.name), undo: () => dispatch({ type: 'stageRestore', desk: guest.home, undo: r.undo }) };
+    },
+    allDesks: {
+      on: true,
+      insides: guest.stage.insides !== false,
+      onSet: (all: boolean) => {
+        const r = St.setAllDesks(ws, guest.home, all);
+        dispatch({ type: 'stageAll', desk: guest.home, on: all });
+        return { text: all ? STAGE_TEXT.allSet(guest.meta.name) : STAGE_TEXT.allCleared(guest.meta.name), undo: () => dispatch({ type: 'stageAllRestore', undo: r.undo }) };
+      },
+    },
+  };
+  /** V202: Seiten der Stage „auf allen Desks“ liegen in der festen Ablage (kein Neuladen beim Desk-Wechsel). */
+  const keptStageId = (() => {
+    const g = St.globalStage(ws);
+    return g ? St.stageFrontId(ws, g.home, g.stage.area, g.home === win ? view.key : guestKey) : undefined;
+  })();
   const frame = (meta: PanelMeta, onArea?: { slotId: string; rect: T.FRect }) => {
     const slotOfMeta = shownView.slots.find((s) => s.panels.some((m) => m.id === meta.id));
     const inStack = !!slotOfMeta && slotOfMeta.panels.length > 1;
@@ -3752,7 +3895,8 @@ function DeskApp(props: DeskProps) {
           return c ? { name: c.name, color: c.tint?.frame ?? c.tint?.accent, icon: categoryIcon(c) } : undefined;
         })()}
         share={onArea && { w: onArea.rect.w, h: onArea.rect.h }}
-        stage={slotOfMeta && !notesMode ? stageOf(slotOfMeta) : undefined}
+        stage={slotOfMeta && !notesMode ? stageOf(slotOfMeta) : guest && meta.id === guest.meta.id ? guestStageProps || undefined : undefined}
+        keep={!!keptStageId && meta.id === keptStageId}
         stack={
           inStack && slotOfMeta
             ? {
@@ -4185,7 +4329,7 @@ function DeskApp(props: DeskProps) {
     // Wechsel geladen – ein iframe, das im DOM verschoben wird, lädt sonst neu.
     const chosen =
       mode.kind === 'split'
-        ? splitSelection(view, active && areaOf(view, active), mode.count)
+        ? splitSelection(view, active && areaOf(view, active), splitCount(mode.count))
             .map(shown)
             .filter((m): m is PanelMeta => !!m)
         : [];
@@ -5717,7 +5861,36 @@ function DeskApp(props: DeskProps) {
       {tasksMode && (tilePads.length > 0 || !!taskStage) && (
         <TaskDesk ws={ws} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
       )}
+      {/* V202 (M9): Heimat-Desk der Stage „auf allen Desks“ hat ein eigenes Fenster – hier nur die Leiste */}
+      {guestApart && guestRaw && guestMeta && (
+        <div className="guestbar" role="note" title={STAGE_TEXT.barHint}>
+          <Icon name="spotlight" size={14} />
+          <span>{STAGE_TEXT.bar(guestMeta.name, windowName(ws, guestRaw.home))}</span>
+          <button type="button" onClick={() => switchDesk(guestRaw.home)}>
+            {STAGE_TEXT.toHome}
+          </button>
+        </div>
+      )}
       <div className="deskrow">
+        {/* V202 (F-207 Stufe 2, Option C): Gast-Stage auf einem freigehaltenen Platz an derselben Seite wie im Heimat-Desk */}
+        <div
+          className={`guestwrap${guest ? ` guestwrap--${guest.share.side}` : ''}`}
+          style={guest ? ({ '--gf': guest.share.f, '--dockw': `${guest.share.side === 'left' || guest.share.side === 'right' ? dockKeep : 0}px` } as CSSProperties) : undefined}
+        >
+        {guest && (
+          <section className="gueststage" aria-label={STAGE_TEXT.region(guest.meta.name, guest.homeName)}>
+            <div className="tile gueststage__tile">{frame(guest.meta)}</div>
+            <GuestEdge
+              side={guest.share.side}
+              f={guest.share.f}
+              onShare={(f, say) => {
+                dispatch({ type: 'stageEdit', desk: guest.home, patch: { share: St.nudgeShare(guest.share, f - guest.share.f) } });
+                // Meldung am Ort: an der Kante
+                if (say) notify(STAGE_TEXT.edgeSay(Math.round(St.nudgeShare(guest.share, f - guest.share.f).f * 100)), undefined, false, undefined, document.querySelector<HTMLElement>('.gueststage__edge'));
+              }}
+            />
+          </section>
+        )}
         <main className={`area${notesMode ? ' is-notes' : ''}${projectsMode ? ' is-projects' : ''}${tasksMode ? ' is-tasks' : ''}`} ref={areaRef}>
           {/* V192 (F-250 L6): Main Stage vor dem verdeckten Source Desk – gleiche Portal-Id, Fokus findet zuerst diese */}
           {taskStage && !fullOn && (noteViewRects ?? noteRects).get(TS.STAGE_LEAF) && (
@@ -5833,6 +6006,7 @@ function DeskApp(props: DeskProps) {
             </div>
           )}
         </main>
+        </div>
         {dockEl}
       </div>
       {ask && (

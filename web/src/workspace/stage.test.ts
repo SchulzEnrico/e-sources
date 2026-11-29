@@ -54,3 +54,43 @@ describe('F-207 Main Stage (V96)', () => {
     expect(S.keepStageWidth(tree, 'x', 0.8, min)).toBe(tree);
   });
 });
+
+describe('F-207 Stufe 2 – Main Stage auf allen Desks (V202)', () => {
+  it('M2: Seite und Anteil aus der Lage im Heimat-Desk', () => {
+    expect(S.shareOf({ x: 0, y: 0, w: 0.6, h: 1 })).toEqual({ side: 'left', f: 0.6 });
+    expect(S.shareOf({ x: 0.7, y: 0, w: 0.3, h: 1 })).toEqual({ side: 'right', f: 0.3 });
+    expect(S.shareOf({ x: 0, y: 0, w: 1, h: 0.4 })).toEqual({ side: 'top', f: 0.4 });
+    expect(S.shareOf({ x: 0, y: 0.5, w: 1, h: 0.5 })).toEqual({ side: 'bottom', f: 0.5 });
+    // mitten im Desk: nächste Seite; Anteil nie unter 15 % / über 85 %
+    expect(S.shareOf({ x: 0.6, y: 0.1, w: 0.05, h: 0.5 })).toEqual({ side: 'right', f: 0.15 });
+  });
+  it('M6/M7/M10: eine Stage auf allen Desks, die eigene ruht, Insides abschaltbar, Rückgängig', () => {
+    let ws = S.setStage(defaultWorkspace(), '', 'a1').ws;
+    ws = S.setStage(ws, 'w2', 'b1').ws;
+    expect(S.guestStage(ws, 'w2', false)).toBeUndefined();
+    let r = S.setAllDesks(ws, '', true, { side: 'left', f: 0.6 });
+    ws = r.ws;
+    expect(S.globalStage(ws)?.home).toBe('');
+    expect(S.guestStage(ws, 'w2', false)?.stage.area).toBe('a1');
+    expect(S.guestStage(ws, '', false)).toBeUndefined();
+    expect(S.ownStage(ws, 'w2', false)).toBeUndefined();
+    expect(S.stageRests(ws, 'w2', false)).toBe(true);
+    expect(S.ownStage(ws, '', false)?.area).toBe('a1');
+    // M6: die Stage von w2 auf allen Desks löst die erste ab
+    r = S.setAllDesks(ws, 'w2', true);
+    expect(r.replaced).toBe('');
+    expect(S.globalStage(r.ws)?.home).toBe('w2');
+    expect(S.stageOf(r.ws, '')?.allDesks).toBeUndefined();
+    ws = S.restoreAllDesks(r.ws, r.undo);
+    expect(S.globalStage(ws)?.home).toBe('');
+    // M10: nicht in Insides
+    ws = S.editStage(ws, '', { insides: false });
+    expect(S.guestStage(ws, 'w2', true)).toBeUndefined();
+    expect(S.guestStage(ws, 'w2', false)?.home).toBe('');
+    // neue Stage im Heimat-Desk behält „auf allen Desks“
+    ws = S.setStage(ws, '', 'a2').ws;
+    expect(S.stageOf(ws, '')).toEqual({ area: 'a2', allDesks: true, insides: false });
+    ws = S.setAllDesks(ws, '', false).ws;
+    expect(S.globalStage(ws)).toBeUndefined();
+  });
+});

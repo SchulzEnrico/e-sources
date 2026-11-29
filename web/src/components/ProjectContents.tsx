@@ -63,10 +63,32 @@ const loadRail = (): boolean => {
  * Problemstellung, Entscheidungsvorlage) – dieselbe Liste wie die Ansicht „Inhalt“, das gezeigte Dokument ist
  * markiert. Auf/zu je Gerät gemerkt. ↑/↓, Pos1/Ende wandern, Enter/Klick öffnet.
  */
+/** Unter dieser Breite neben dem Blatt steht „Inhalt“ darüber statt daneben. */
+const NARROW_PX = 760;
+
 export function ContentsRail({ ws, p, current, onOpen }: { ws: Workspace; p: Project; current: string; onOpen: (e: ContentsEntry) => void }) {
   const [open, setOpenState] = useState(loadRail);
   const ref = useRef<HTMLOListElement>(null);
+  // V202 (Offen V201): schmal richtet sich nach der Breite neben dem Blatt, nicht nach dem Fenster (Pad, Portal, ≈ 690 px) –
+  // dann steht „Inhalt“ über dem Blatt, aufgeklappt ohne es zu verdecken, und klappt nach der Wahl eines Kapitels zu
+  const nav = useRef<HTMLElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  const [shut, setShut] = useState(false);
+  useEffect(() => {
+    const side = nav.current?.parentElement;
+    if (!side || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const n = side.clientWidth < NARROW_PX;
+      side.classList.toggle('is-narrow', n);
+      setNarrow(n);
+    });
+    ro.observe(side);
+    return () => (ro.disconnect(), side.classList.remove('is-narrow'));
+  }, []);
+  const shown = open && !(narrow && shut);
   const setOpen = (v: boolean) => {
+    setShut(false);
+    if (narrow) return setOpenState(v); // schmal: nur für jetzt, die Wahl für breite Blätter bleibt
     setOpenState(v);
     try {
       localStorage.setItem(RAIL_KEY, v ? '1' : '0');
@@ -96,13 +118,13 @@ export function ContentsRail({ ws, p, current, onOpen }: { ws: Workspace; p: Pro
   };
   const id = `tocrail-${p.id}`;
   return (
-    <nav className={`tocrail${open ? ' is-open' : ''}`} aria-label={T.rail}>
-      <button type="button" className="tocrail__toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} title={open ? T.railClose : T.railOpen}>
-        <span aria-hidden="true">{open ? '◂' : '▸'}</span> {T.railName}
+    <nav ref={nav} className={`tocrail${shown ? ' is-open' : ''}${narrow ? ' is-narrow' : ''}`} aria-label={T.rail}>
+      <button type="button" className="tocrail__toggle" aria-expanded={shown} aria-controls={id} onClick={() => setOpen(!shown)} title={shown ? T.railClose : T.railOpen}>
+        <span aria-hidden="true">{shown ? (narrow ? '\u25BE\uFE0E' : '◂') : '▸'}</span> {T.railName}
         {/* V159: zugeklappt steht das aktuelle Kapitel daneben (schmale Geräte) */}
-        {!open && here && <span className="tocrail__cur"> · {here.chapter} {here.name}</span>}
+        {!shown && here && <span className="tocrail__cur"> · {here.chapter} {here.name}</span>}
       </button>
-      {open && (
+      {shown && (
         <ol id={id} className="tocrail__list" ref={ref}>
           {list.map((x, i) => {
             const groupStart = i === 0 || list[i - 1].group !== x.group;
@@ -116,7 +138,14 @@ export function ContentsRail({ ws, p, current, onOpen }: { ws: Workspace; p: Pro
                   aria-current={here ? 'page' : undefined}
                   aria-label={`${x.chapter ? `${x.chapter} ` : ''}${x.name}${x.missing ? `, ${T.missing(x.missing)}` : ''}`}
                   title={`${x.chapter ? `${x.chapter} ` : ''}${x.name}`}
-                  onClick={() => onOpen(x)}
+                  onClick={() => {
+                    onOpen(x);
+                    // schmal: Liste zu, damit das Blatt frei ist; Fokus bleibt am Knopf „Inhalt“ (NF-03)
+                    if (narrow) {
+                      setShut(true);
+                      window.setTimeout(() => nav.current?.querySelector<HTMLElement>('.tocrail__toggle')?.focus({ preventScroll: true }), 0);
+                    }
+                  }}
                   onKeyDown={key}
                 >
                   <span className="tocrail__ch">{x.chapter}</span>

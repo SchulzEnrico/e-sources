@@ -267,6 +267,10 @@ function parseDeskNotes(v: unknown, winIds: Set<string>, sheetIds: ReadonlySet<s
         area: st.area,
         ...(st.fixed === true ? { fixed: true } : {}),
         ...(st.allDesks === true ? { allDesks: true } : {}),
+        ...(st.insides === false ? { insides: false as const } : {}),
+        ...(isObj(st.share) && ['left', 'right', 'top', 'bottom'].includes((st.share as { side?: string }).side ?? '') && isNum((st.share as { f?: number }).f) && (st.share as { f: number }).f > 0 && (st.share as { f: number }).f < 1
+          ? { share: { side: (st.share as { side: 'left' | 'right' | 'top' | 'bottom' }).side, f: (st.share as { f: number }).f } }
+          : {}),
         ...(isNum(st.minW) && (st.minW as number) > 0 ? { minW: st.minW as number } : {}),
         ...(isNum(st.minH) && (st.minH as number) > 0 ? { minH: st.minH as number } : {}),
       };

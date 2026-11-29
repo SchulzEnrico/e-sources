@@ -1,3 +1,4 @@
+import { KeptFrame } from './KeptFrame';
 import { useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
 import { DevBar } from './DevBar';
@@ -64,9 +65,17 @@ interface Props {
     fixed: boolean;
     minW?: number;
     minH?: number;
-    onEdit: (patch: { fixed?: boolean; minW?: number; minH?: number }) => void;
+    onEdit: (patch: { fixed?: boolean; minW?: number; minH?: number; insides?: boolean }) => void;
     onToggle: () => { text: string; undo: () => void };
+    /** Stufe 2 (V202, M13): „Auf allen Desks“ an/aus – gibt die Meldung am Ort samt „Rückgängig“ zurück. */
+    allDesks?: { on: boolean; insides: boolean; onSet: (on: boolean) => { text: string; undo: () => void } };
+    /** M12: Diese Stage ist zu Gast – Name des Heimat-Desks. */
+    from?: string;
+    /** M7: Die eigene Stage dieses Desks ruht – Name der Stage, die gerade auf allen Desks steht. */
+    rests?: string;
   };
+  /** F-207 Stufe 2 (V202): Seiten dieses Portals in der festen Ablage halten (Stage auf allen Desks). */
+  keep?: boolean;
   /** F-162: Dialog „Farben“ öffnen. */
   onColors?: () => void;
   /** F-158: Slot dieses Portals als Datei speichern. */
@@ -543,6 +552,14 @@ export function PanelFrame(p: Props) {
   const toggleStage = () => {
     if (!p.stage) return;
     const r = p.stage.onToggle();
+    window.clearTimeout(stageT.current);
+    setStageNote(r);
+    stageT.current = noticeLater(() => setStageNote(null), 2);
+  };
+  /** V202 (M13): „Auf allen Desks“ – Meldung am Ort mit „Rückgängig“. */
+  const allStage = (on: boolean) => {
+    if (!p.stage?.allDesks) return;
+    const r = p.stage.allDesks.onSet(on);
     window.clearTimeout(stageT.current);
     setStageNote(r);
     stageT.current = noticeLater(() => setStageNote(null), 2);
@@ -1140,17 +1157,19 @@ export function PanelFrame(p: Props) {
             <button
               type="button"
               ref={stageBtn}
-              className={p.stage.on ? 'win__stagebtn is-on' : 'win__stagebtn'}
+              className={['win__stagebtn', p.stage.on && 'is-on', p.stage.allDesks?.on && 'is-all', p.stage.rests && 'is-rest'].filter(Boolean).join(' ')}
               aria-pressed={p.stage.on}
               aria-expanded={p.stage.on ? stageOpen : undefined}
               aria-haspopup={p.stage.on ? 'dialog' : undefined}
-              onClick={() => (p.stage?.on ? setStageOpen((o) => !o) : toggleStage())}
-              title={`${p.stage.on ? STAGE_TEXT.btnMenu(stageName) : STAGE_TEXT.btnOn(stageName)}${p.stage.fixed ? ` · ${STAGE_TEXT.fixedHint}` : ''}\n${TERMS.mainStage}`}
-              aria-label={STAGE_TEXT.word}
+              onClick={() => (p.stage?.rests ? stageSay(STAGE_TEXT.rests(p.stage.rests)) : p.stage?.on ? setStageOpen((o) => !o) : toggleStage())}
+              title={`${p.stage.rests ? STAGE_TEXT.rests(p.stage.rests) : p.stage.on ? STAGE_TEXT.btnMenu(stageName) : STAGE_TEXT.btnOn(stageName)}${p.stage.fixed ? ` · ${STAGE_TEXT.fixedHint}` : ''}${p.stage.allDesks?.on ? ` · ${STAGE_TEXT.allOnHint(p.stage.from)}` : ''}\n${TERMS.mainStage}`}
+              aria-label={p.stage.rests ? STAGE_TEXT.restsWord : p.stage.allDesks?.on ? STAGE_TEXT.allWord(p.stage.from) : STAGE_TEXT.word}
             >
               <Icon name="spotlight" size={14} />
+              {/* M12: kleines Zusatzzeichen „alle Desks“ */}
+              {p.stage.allDesks?.on && <span className="win__stageall" aria-hidden="true">{'\u29C9\uFE0E'}</span>}
               {/* V160 (Enrico 14:53): Bezeichnung immer lesbar – auch bevor der Slot Stage ist */}
-              <span className="win__stageword">Stage</span>
+              <span className="win__stageword">{p.stage.rests ? STAGE_TEXT.restsShort : p.stage.from ? STAGE_TEXT.fromShort(p.stage.from) : 'Stage'}</span>
             </button>
           )}
           {/* F-163: Kategorie nie nur als Farbe – Name steht dabei; Klick öffnet „Farben“ (NF-03) */}
@@ -1202,6 +1221,12 @@ export function PanelFrame(p: Props) {
                     </Item>
                   )}
                   {p.stage?.on && <Item icon="spotlight" onClick={run(() => setStageOpen(true))}>{STAGE_TEXT.menu}</Item>}
+                  {/* V202 (M13): „Auf allen Desks“ auch im ⋮ */}
+                  {p.stage?.on && p.stage.allDesks && (
+                    <Item icon="spotlight" checked={p.stage.allDesks.on} title={TERMS.stageAllDesks} onClick={run(() => allStage(!p.stage?.allDesks?.on))}>
+                      {STAGE_TEXT.allDesks}
+                    </Item>
+                  )}
                   <Item icon="newTab" onClick={run(addTab)}>Neuer Tab</Item>
                   <Item icon="stackOn" onClick={run(p.onAddHere)}>Neues Portal auf „{p.panel.name}“ legen</Item>
                   {/* F-27, F-28: Panel oder ganze Area auf eine andere Area, auch in ein anderes Fenster */}
@@ -1330,6 +1355,8 @@ export function PanelFrame(p: Props) {
             minH={p.stage.minH}
             now={slotPx()}
             onEdit={p.stage.onEdit}
+            all={p.stage.allDesks && { on: p.stage.allDesks.on, insides: p.stage.allDesks.insides, from: p.stage.from }}
+            onAll={allStage}
             onOff={() => {
               setStageOpen(false);
               toggleStage();
@@ -1575,6 +1602,22 @@ export function PanelFrame(p: Props) {
           {/* F-06: Tabs im Hintergrund bleiben eine Weile geladen (wie im Browser) und pausieren dann; sichtbar ist nur der aktive. */}
           {p.panel.tabs.map((t) =>
             t.url && !isSelf(t.url) && !p.isBlocked(t.url) && (t.id === tab.id ? !p.asleep : !p.awake || p.awake(t.id)) ? (
+              // F-207 Stufe 2 (V202): Stage auf allen Desks – die Seite liegt in der festen Ablage und lädt beim Desk-Wechsel nicht neu
+              p.keep ? (
+                <KeptFrame
+                  key={t.id}
+                  id={`${p.panel.id}:${t.id}`}
+                  gen={reloads[t.id] ?? 0}
+                  onLoad={() => FH.loaded(frameKey(t))}
+                  hidden={t.id !== tab.id}
+                  style={frameStyle}
+                  src={t.url}
+                  title={`${p.panel.name} – ${tabLabel(t, p.ws)}`}
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="fullscreen; picture-in-picture; encrypted-media; clipboard-write"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
+                />
+              ) : (
               <iframe
                 key={`${t.id}#${t.url}#${reloads[t.id] ?? 0}`}
                 onLoad={() => FH.loaded(frameKey(t))}
@@ -1591,6 +1634,7 @@ export function PanelFrame(p: Props) {
                 // Ohne allow-top-navigation: Die Seite darf E-Source nicht wegnavigieren.
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
               />
+              )
             ) : null,
           )}
           {/* F-189: Link von außen über einer Seite – hier öffnen oder als neuer Tab */}

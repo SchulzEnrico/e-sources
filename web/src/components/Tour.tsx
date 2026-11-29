@@ -5,7 +5,14 @@
  * Bei „Bewegung reduzieren“ ohne Übergänge (CSS).
  */
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { TOURS, type TourId, type TourStep, setTourSeen, setToursAuto, tourSteps } from '../workspace/tour';
+import { TOURS, type TourId, type TourStep, pickTopLeft, setTourSeen, setToursAuto, tourSteps } from '../workspace/tour';
+
+/** V202: Ziel oben links unter mehreren Treffern (z. B. Adresszeile des Portals oben links, breite zuerst). */
+function topLeftOf(sel: string): HTMLElement | null {
+  const all = [...document.querySelectorAll<HTMLElement>(sel)];
+  const i = pickTopLeft(all.map((e) => e.getBoundingClientRect()));
+  return i >= 0 ? all[i] : (all[0] ?? null);
+}
 import { ovfBarsOf, ovfConceal, ovfReveal } from './Overflow';
 import { picFor } from '../workspace/termPics';
 import { TermPic } from './TermPic';
@@ -80,7 +87,7 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
     const fold = step.open ? document.querySelector<HTMLDetailsElement>(step.open) : null;
     const folded = !!fold && !fold.open;
     if (fold && folded) fold.open = true;
-    const el = step.target ? document.querySelector<HTMLElement>(step.target) : null;
+    const el = step.target ? (step.topLeft ? topLeftOf(step.target) : document.querySelector<HTMLElement>(step.target)) : null;
     // z. B. Stack: für diesen Schritt aufklappen, damit die Namen zu sehen sind
     if (el && step.expand) el.classList.add('is-open');
     // F-217 (V98): Ziel sichtbar halten, auch wenn es sonst nur bei Hover erscheint (z. B. Scheinwerfer der Main Stage)

@@ -10938,6 +10938,16 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
   .tocrail__cur { display: inline; }
   .tocrail__list { min-height: 0; }
 }
+/* V202 (Offen V201): schmal nach Breite des Blatts (Pad, Portal, schmales Fenster) – aufgeklappt nicht mehr klebend
+   über dem Blatt, sondern als Block oben, der mitrollt; zugeklappt klebt nur die eine Zeile mit dem Kapitel */
+.paper__side.is-narrow { grid-template-columns: minmax(0, 1fr); }
+.tocrail.is-narrow { z-index: 30; background: var(--panel, #1b1d22); padding: 4px 0; }
+.tocrail.is-narrow.is-open { position: relative; top: auto; width: auto; max-height: 40vh; box-shadow: none; }
+.projlayer .pj .tocrail.is-narrow.is-open { top: auto; max-height: 40vh; }
+.tocrail.is-narrow:not(.is-open) { box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.6); }
+.tocrail.is-narrow:not(.is-open) .tocrail__toggle { writing-mode: horizontal-tb; padding: 3px 8px; }
+.tocrail.is-narrow .tocrail__cur { display: inline; }
+@media (max-width: 900px) { .tocrail.is-open { position: relative; top: auto; } .projlayer .pj .tocrail.is-open { top: auto; } }
 @media print { .tocrail { display: none; } .paper__side { display: block; } }
 
 /* V154 (F-236 B): Generator-Blatt „Layout“ */
@@ -11879,3 +11889,38 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
    gleichauf und kam später, „Übernehmen“ war per Maus nicht klickbar (per Tastatur schon). Die Fläche selbst fängt keine Klicks. */
 .pad__body > .esfree { z-index: 2; }
 .rules__num { width: 76px; }
+
+/* ---------- F-207 Stufe 2 (V202, Doc V202 Option C): Main Stage auf allen Desks */
+.guestwrap { flex: 1; min-width: 0; min-height: 0; display: flex; position: relative; }
+.guestwrap > .area { min-width: 0; min-height: 0; }
+.guestwrap--right { flex-direction: row-reverse; }
+.guestwrap--top { flex-direction: column; }
+.guestwrap--bottom { flex-direction: column-reverse; }
+/* M2: gleicher Anteil wie im Heimat-Desk; links/rechts zählt die Breite ohne offenes Dock (wie M5) */
+.gueststage { position: relative; flex: 0 0 calc(var(--gf, 0.6) * (100% + var(--dockw, 0px))); min-width: 0; min-height: 0; }
+.guestwrap--top > .gueststage, .guestwrap--bottom > .gueststage { flex-basis: calc(var(--gf, 0.6) * 100%); }
+.gueststage__tile { inset: 8px 0 8px 8px; }
+.guestwrap--right .gueststage__tile { inset: 8px 8px 8px 0; }
+.guestwrap--top .gueststage__tile { inset: 8px 8px 0 8px; }
+.guestwrap--bottom .gueststage__tile { inset: 0 8px 8px 8px; }
+/* M3: Kante zum Ziehen (Trenner) an der Innenseite */
+.gueststage__edge { position: absolute; z-index: 6; background: transparent; touch-action: none; }
+.gueststage__edge--left { top: 8px; bottom: 8px; right: -6px; width: 8px; cursor: col-resize; }
+.gueststage__edge--right { top: 8px; bottom: 8px; left: -6px; width: 8px; cursor: col-resize; }
+.gueststage__edge--top { left: 8px; right: 8px; bottom: -6px; height: 8px; cursor: row-resize; }
+.gueststage__edge--bottom { left: 8px; right: 8px; top: -6px; height: 8px; cursor: row-resize; }
+.gueststage__edge:hover, .gueststage__edge:focus-visible { background: rgba(var(--accent-rgb), 0.35); border-radius: 4px; outline: none; }
+/* M9: Leiste, wenn der Heimat-Desk in eigenem Fenster offen ist */
+.guestbar { display: flex; align-items: center; gap: 8px; margin: 4px 8px 0; padding: 4px 10px; border-radius: 8px; font-size: 13px; background: rgba(var(--accent-rgb), 0.1); color: var(--text); }
+.guestbar > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* M12: Zusatzzeichen „alle Desks“ am Scheinwerfer; M7: ruhende Stage blass, aber lesbar */
+.win__bar button.win__stagebtn.is-rest { opacity: 1; filter: grayscale(1); }
+.win__stageall { font-size: 11px; line-height: 1; }
+.stagepop__all.is-on .stagepop__box { display: inline-flex; align-items: center; justify-content: center; font-size: 11px; background: rgba(var(--accent-rgb), 0.2); }
+.stagepop__row--sub { padding-left: 22px; }
+/* Feste Ablage für die Seiten der Stage auf allen Desks (KeptFrame) – liegt über ihrem Platzhalter */
+.keptframes { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+.keptframe { position: fixed; display: none; overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); }
+.keptframe > .win__frame { pointer-events: inherit; }
+.keptslot { position: absolute; inset: 0; }
+@media (forced-colors: active) { .gueststage__edge:focus-visible { outline: 2px solid Highlight; } }

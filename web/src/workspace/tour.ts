@@ -14,6 +14,8 @@ export interface TourStep {
   text: string;
   /** CSS-Selektor des Elements, auf das der Schritt zeigt; ohne = mittig. */
   target?: string;
+  /** V202 (Offen V201): bei mehreren Treffern das Ziel oben links nehmen – breite (ab PICK_MIN_W px) vor schmalen. */
+  topLeft?: boolean;
   /** Ziel für die Dauer des Schritts aufklappen (Klasse is-open), z. B. den Stack mit Namen. */
   expand?: boolean;
   /** V201 (F-217): zugeklappter Bereich (`<details>`), der für die Dauer des Schritts aufgeht – z. B. „Verwaltung“ im Steckbrief. */
@@ -66,7 +68,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     },
     { id: 'desk', title: 'Desk', target: '.toolbar .tb-win', pic: 'Desk', text: `${t('desk')} Klick auf den Namen benennt ihn um.` },
     { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', pic: 'Portal', text: t('portal') + ' Am Namen ziehen tauscht oder versetzt es.' },
-    { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[aria-label="Adresse"]', text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
+    { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[aria-label="Adresse"]', topLeft: true, text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
     // V160 (Entscheidung V159 „Portale“): nur wenn ein leerer Tab zu sehen ist
     { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt: Das Rad „Zeigen“ wählt Seite, Sheets oder Projekt. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Project Desk an.' },
     { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + ' Die Farbe des Plus zeigt, wie die Fokusanzeige danach stünde.' },
@@ -617,7 +619,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       list: [
         'Im Layout: Frei · Fest – fest heißt: nicht ziehen, nicht tauschen, nicht verschieben, nicht schließen',
         'Mindestgröße: kleiner lässt sich die Stage nicht ziehen („Heutige Größe nehmen“)',
-        'Auf allen Desks: kommt später',
+        'Auf allen Desks: die Stage steht auch auf den anderen Desks an derselben Stelle – die Seite lädt beim Wechsel nicht neu; darunter „Auch in Insides“',
         'Von der Main Stage nehmen',
       ],
     },
@@ -778,6 +780,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'address',
       title: 'Adresszeile eines Portals',
       target: `${P} input[aria-label="Adresse"]`,
+      topLeft: true,
       text: 'Dasselbe in der Adresszeile: Text statt Adresse zeigt „Öffnen: …“, passende Sources aus der Library und zuletzt „… im Web suchen“. Eine Adresse öffnet direkt in diesem Portal.',
     },
     {
@@ -1003,6 +1006,23 @@ export const TOURS: Record<TourId, TourStep[]> = {
 
 /** Starttour (F-95) – bleibt für bestehende Stellen erhalten. */
 export const TOUR = TOURS.start;
+
+/** V202: Mindestbreite, ab der ein Ziel als „breit genug zum Zeigen“ gilt (Adresszeile schmaler Portale ≈ 40 px). */
+export const PICK_MIN_W = 120;
+
+/**
+ * V202 (Offen V201, Schritt „Adresse“): aus mehreren sichtbaren Zielen das oben links wählen – zuerst unter den breiten
+ * (≥ PICK_MIN_W), sonst unter allen. Zeilen gelten als gleich hoch, wenn sie weniger als 24 px auseinanderliegen.
+ * Gibt den Index zurück oder -1, wenn keines sichtbar ist.
+ */
+export function pickTopLeft(boxes: readonly { top: number; left: number; width: number; height: number }[]): number {
+  const vis = boxes.map((b, i) => ({ ...b, i })).filter((b) => b.width > 0 && b.height > 0);
+  if (!vis.length) return -1;
+  const wide = vis.filter((b) => b.width >= PICK_MIN_W);
+  const pool = wide.length ? wide : vis;
+  pool.sort((a, b) => (Math.abs(a.top - b.top) < 24 ? a.left - b.left : a.top - b.top));
+  return pool[0].i;
+}
 
 /** Nur Schritte, deren Ziel es gerade gibt (Schritte ohne Ziel immer). */
 export function tourSteps(has: (selector: string) => boolean, steps: TourStep[] = TOUR): TourStep[] {

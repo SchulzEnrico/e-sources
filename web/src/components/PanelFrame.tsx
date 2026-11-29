@@ -1423,6 +1423,8 @@ export function PanelFrame(p: Props) {
           {p.panel.tabs.map((t, i) => (
             <div
               key={t.id}
+              // F-68 (V200): Equalizer auch für Tabs (F-21) – jeder Tab in der Ampelfarbe seiner Nummer, weich zum nächsten
+              style={{ '--eq': loadColor(i + 1), '--eq-next': loadColor(Math.min(i + 2, p.panel.tabs.length)) } as CSSProperties}
               role="tab"
               aria-selected={t.id === tab.id}
               // F-23: nur der sichtbare Tab liegt in der Tab-Reihenfolge; Pfeile wechseln (Muster „Tabs“ der WAI-ARIA)

@@ -957,7 +957,8 @@ function DeskApp(props: DeskProps) {
       // V111 (F-222): Tour „Entscheidungen“ – wo sie gerade offen sind (Projekt, Cockpit oder Pad), sonst im Pad
       if (id === 'decisions') {
         const auto = tourRequestedAuto();
-        if (!document.querySelector('.dc .dc__stepbar')) setWorkPad((w) => w ?? { tab: 'decisions' });
+        // V200 (F-217): im Cockpit „Entscheidungen“ läuft die Tour dort – kein Pad dahinter öffnen
+        if (!document.querySelector('.dc .dc__stepbar') && !document.querySelector('#overview.is-decisions .dc')) setWorkPad((w) => w ?? { tab: 'decisions' });
         window.setTimeout(() => setTour((x) => (auto && x ? x : 'decisions')), 400);
         return;
       }

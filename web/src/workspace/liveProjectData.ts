@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V199", day: "2026-11-29" };
+export const LIVE_STAND = { chat: "V200", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -137,7 +137,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-65", "title": "Gestaltung nach dem Portfolio „ESpecially“ (schulzenrico.github.io)", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-66", "title": "Platz geht vor", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-67", "title": "Rahmen", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-68", "title": "Equalizer-Verlauf", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-68", "title": "Equalizer-Verlauf", "state": "done", "group": "Darstellung", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-69", "title": "Farben zum Testen", "state": "done", "group": "Darstellung", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-122", "title": "Eigenes Symbol für E-Sources", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-21", "base": false},
   {"f": "F-70", "title": "Registrierung und Anmeldung mit E-Mail und Passwort.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -194,7 +194,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-214", "title": "Meldungen am Ort des Geschehens", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-24", "base": false},
   {"f": "F-215", "title": "Fußleiste mit Home-Knopf", "state": "part", "group": "Notizen und Ansichten", "chats": 14, "day": "2026-11-24", "base": false},
   {"f": "F-216", "title": "Umschalt-Rad", "state": "part", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
-  {"f": "F-217", "title": "Touren prüfen", "state": "part", "group": "Notizen und Ansichten", "chats": 1, "day": "2026-11-25", "base": false},
+  {"f": "F-217", "title": "Touren prüfen", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-218", "title": "Weitere Regeln im Cockpit „Regeln“", "state": "done", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
   {"f": "F-219", "title": "Desk-Oberfläche im Design der Notizen", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
   {"f": "F-220", "title": "Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
@@ -241,7 +241,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 20, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-214"], "title": "F-214 Meldungen am Ort des Geschehens", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
   {"no": 21, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-215"], "title": "F-215 Fußleiste mit Home-Knopf", "why": "Die Notizen bekamen eine eigene Bedienung, die sich überall gleich anfühlt – bis aufs Smartphone.", "hours": 28, "done": 0},
   {"no": 22, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-216"], "title": "F-216 Umschalt-Rad", "why": "Damit jeder Umschalter gleich funktioniert, entstand das Umschalt-Rad – ein Bedienelement für alle Modi.", "hours": 8, "done": 0},
-  {"no": 23, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-217"], "title": "F-217 Touren prüfen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 2, "done": 0},
+  {"no": 23, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-217"], "title": "F-217 Touren prüfen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 24, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-218"], "title": "F-218 Weitere Regeln im Cockpit „Regeln“", "why": "Wiederkehrende Handgriffe sollte die Anwendung selbst erledigen: Regeln im Cockpit.", "hours": 18, "done": 1},
   {"no": 25, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-219"], "title": "F-219 Desk-Oberfläche im Design der Notizen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
   {"no": 26, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-220"], "title": "F-220 Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},

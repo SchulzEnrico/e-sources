@@ -1398,6 +1398,26 @@ button.is-off:hover,
   cursor: var(--cur-hand);
   user-select: none;
 }
+/* F-68 (V200): Equalizer auch für Tabs (F-21) – Pegelkante unten je Tab in der Farbe seiner Nummer
+   (1 dunkelgrün … 5 neongrün, 6 gelb, 7 orange, 8–9 rot), von links weich zum nächsten Tab verlaufend.
+   Liegt über der Ampel-Linie der Leiste; der sichtbare Tab und Hover zeigen sie kräftiger. */
+.tab { position: relative; }
+.tab::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 0;
+  height: var(--load-line);
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--eq, transparent), var(--eq-next, var(--eq, transparent)));
+  opacity: 0.55;
+  pointer-events: none;
+}
+.tab:hover::after,
+.tab--on::after { opacity: 1; height: calc(var(--load-line) + 1px); }
+:root .win.win--dev .tab::after { display: none; }
+@media (forced-colors: active) { .tab::after { forced-color-adjust: none; opacity: 1; } }
 .tab:hover {
   color: var(--strong);
   background: rgba(var(--accent-rgb), 0.2);
@@ -2842,6 +2862,11 @@ button.is-off:hover,
   background: rgba(var(--accent-rgb), 0.14);
   box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), 0.9);
 }
+/* F-68 (V200): Equalizer im Cockpit – Portale eines Stacks mit Pegelkante links in der Farbe ihrer Stelle, weich verlaufend */
+.overview__row.is-eq {
+  background: linear-gradient(180deg, var(--eq, transparent), var(--eq-next, var(--eq, transparent))) left / 3px 100% no-repeat;
+}
+@media (forced-colors: active) { .overview__row.is-eq { forced-color-adjust: none; } }
 .overview__dot {
   width: 10px;
   height: 10px;

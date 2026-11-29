@@ -2,7 +2,7 @@ import { TaskDesk } from './TaskDesk';
 import type { DueTask } from '../workspace/taskDesk';
 import { TASKS_TEXT } from '../workspace/terms';
 import { SourceCockpit } from './SourceCockpit';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import type { NoteView, NoteViewKind, Slot, Workspace } from '../workspace/types';
 import { type Focus, type RadarWindow, arrangeText, focusText, pointsText, radarMatches, radarOf } from '../workspace/focus';
 import { ARROWS, DOCK_BAND, MAP_BAND_PX, arrangeStep, nearestSide, sameTree } from '../workspace/arrange';
@@ -10,6 +10,7 @@ import * as T from '../workspace/tree';
 import type { ScreenSetup } from '../workspace/screen';
 import { windowName } from '../workspace/windows';
 import { DEFAULT_MIN, NEW_AREA, loadColor, newId } from '../workspace/workspace';
+import { requestTour } from '../workspace/tour';
 import type { MoveTarget } from '../workspace/move';
 import { DECISION_TEXT, FEEDBACK_COCKPIT_TEXT, NOTES_COCKPIT_TEXT, PERSONS_TEXT, FOCUS_TEXT, NT_TEXT, PAD_TEXT, ARRANGE_TEXT, COCKPIT_TEXT, DESK_LAYOUT_TEXT, JACKPOT_TEXT, RULES_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, DIALOG_TEXT } from '../workspace/terms';
 import type { Shown } from '../workspace/look';
@@ -675,8 +676,11 @@ export function Overview(p: OverviewProps) {
         </li>
       );
     const stacked = a.panels.length > 1;
+    // F-68 (V200): Equalizer auch im Cockpit (F-28) – im Stack zeigt jede Zeile die Ampelfarbe ihrer Stelle, wie die Stack-Leiste
+    const at = a.panels.findIndex((y) => y.meta.id === id);
+    const eq = stacked && at >= 0 ? ({ '--eq': loadColor(at + 1), '--eq-next': loadColor(Math.min(at + 2, a.panels.length)) } as unknown as CSSProperties) : undefined;
     return (
-      <li key={id} className={`overview__row${isActive ? ' is-active' : ''}${x.front ? ' is-front' : ''}`}>
+      <li key={id} className={`overview__row${isActive ? ' is-active' : ''}${x.front ? ' is-front' : ''}${eq ? ' is-eq' : ''}`} style={eq}>
         <button
           ref={(el) => {
             if (el) rowBtns.current.set(id, el);
@@ -898,7 +902,8 @@ export function Overview(p: OverviewProps) {
         id="overview"
         ref={box}
         // F-217 (V98): Klasse je Ansicht – die Cockpit-Tour zeigt nur die Schritte der offenen Ansicht
-        className={`overview ${feedback ? 'is-feedback' : layouts ? 'is-layouts' : sources ? 'is-sources' : persons ? 'is-persons' : notes ? 'is-notes' : 'is-portals'}${rules ? ' is-rules' : notes && focusView ? ' is-focus' : ''}`}
+        // V200 (F-217): je Ansicht ihre eigene Klasse – vorher liefen „Aufgaben“ und „Entscheidungen“ als is-portals (Tour zeigte Portal-Schritte)
+        className={`overview is-${mode}${rules ? ' is-rules' : notes && focusView ? ' is-focus' : ''}`}
         role="dialog"
         aria-label="Cockpit: alle Portale auf einen Blick"
         aria-describedby="overview-help"
@@ -913,7 +918,8 @@ export function Overview(p: OverviewProps) {
           if (e.key === 'Escape') {
             e.stopPropagation();
             // F-187: Esc führt aus den Layout-Einstellungen erst zurück zu den Portalen.
-            if (layouts || sources || notes || persons) {
+            // V200 (NF-08): aus jeder Ansicht erst zurück zu „Portale“, auch aus Aufgaben, Feedback und Entscheidungen
+            if (mode !== 'portals') {
               setMode('portals');
               window.setTimeout(() => document.querySelector<HTMLElement>('.overview__mode')?.focus(), 0);
             } else dismiss();
@@ -1031,7 +1037,14 @@ export function Overview(p: OverviewProps) {
           {/* V132 (F-231 K10d, B8): Glocke „Neuigkeiten“ im Cockpit-Kopf */}
           <NewsBell ws={p.ws} say={setSaid} onOpen={() => p.onDismiss()} />
           {p.onTour && (
-            <button type="button" className="overview__tour overview__restart" onClick={feedback && p.onFeedbackTour ? () => p.onFeedbackTour!(false) : p.onTour} title={feedback && p.onFeedbackTour ? 'Kurze Einführung ins Feedback' : 'Kurze Einführung ins Cockpit'} aria-label={feedback && p.onFeedbackTour ? 'Tour „Feedback“ starten' : 'Tour durch das Cockpit starten'}>
+            <button
+              type="button"
+              className="overview__tour overview__restart"
+              // V200 (F-217): in „Feedback“ und „Entscheidungen“ startet „Tour“ die Tour dieser Ansicht
+              onClick={feedback && p.onFeedbackTour ? () => p.onFeedbackTour!(false) : decisions ? () => requestTour('decisions') : p.onTour}
+              title={feedback && p.onFeedbackTour ? 'Kurze Einführung ins Feedback' : decisions ? 'Kurze Einführung in die Entscheidungen' : 'Kurze Einführung ins Cockpit'}
+              aria-label={feedback && p.onFeedbackTour ? 'Tour „Feedback“ starten' : decisions ? 'Tour „Entscheidungen“ starten' : 'Tour durch das Cockpit starten'}
+            >
               <Icon name="tour" />
               <span className="c-label">Tour</span>
             </button>

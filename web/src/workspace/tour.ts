@@ -99,13 +99,16 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'modes',
       title: 'Was das Cockpit zeigt',
       target: `${C} .overview__mode`,
-      text: 'Das Rad schaltet um, was das Cockpit zeigt. Es dreht mit Scrollen, Klick oder Pfeiltasten. Jede Ansicht ist gleich aufgebaut: links das Bild, rechts die Liste mit den Werkzeugen. Die Tour zeigt, was gerade offen ist – für eine andere Ansicht dort einfach „Tour“ noch einmal wählen.',
+      text: 'Das Rad schaltet um, was das Cockpit zeigt. Es dreht mit Scrollen, Klick oder Pfeiltasten und ordnet sich nach Nutzung (⋮ bzw. Rechtsklick: anheften). Esc führt aus jeder Ansicht zurück zu „Portale“. Jede Ansicht ist gleich aufgebaut: links das Bild, rechts die Liste mit den Werkzeugen. Die Tour zeigt, was gerade offen ist – für eine andere Ansicht dort einfach „Tour“ noch einmal wählen.',
       list: [
         'Portale – Radar aller Desks mit ihren Slots und Portalen',
         'Notizen – Pads und Sheets je Desk, dazu Fokus und Regeln',
+        'Aufgaben – alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen, dazu „Alle Aufgaben“',
         'Personen – Ressourcentabelle: wer wie viel Zeit hat',
         'Layouts – gespeicherte Anordnungen des Desks mit ihren Cases',
-        'Library – deine gespeicherten Sources und alle Notizen',
+        'Library – deine gespeicherten Sources mit Gesamtübersicht und alle Notizen',
+        'Feedback – Meldungen, Wünsche und Fragen (eigene Tour)',
+        'Entscheidungen – alle Nutzwertanalysen (eigene Tour)',
       ],
     },
     // Ansicht „Portale“
@@ -119,7 +122,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'portals',
       title: 'Portale des Slots',
       target: `${C}.is-portals .radar__detail`,
-      text: 'Rechts stehen die Portale des gewählten Slots. Enter oder Klick zeigt das Portal – auch auf einem anderen Desk. F2 benennt um, Entf schließt, S macht den Slot zur Main Stage.',
+      text: 'Rechts stehen die Portale des gewählten Slots. Enter oder Klick zeigt das Portal – auch auf einem anderen Desk. F2 benennt um, Entf schließt, S macht den Slot zur Main Stage. In einem Stack zeigt eine farbige Kante links die Stelle jedes Portals wie ein Equalizer (grün → gelb → rot), der Punkt davor die Zahl seiner Tabs.',
     },
     {
       id: 'move',
@@ -197,11 +200,42 @@ export const TOURS: Record<TourId, TourStep[]> = {
       text: 'Hier stellst du die gewählte Person ein: Kapazität, Task-Limit, Kennfarbe, Mitglieder eines Teams, Befugnisse, Abwesenheiten im Ressourcenkalender und die Vertretung.',
     },
     // Ansicht „Library“ (V97: Library-Rad)
+    // V200 (F-217): Ansicht „Aufgaben“ (F-248) – vorher liefen hier die Portal-Schritte
+    {
+      id: 'tasksNew',
+      title: 'Neue Aufgaben-Sheets',
+      target: `${C}.is-tasks .overview__new`,
+      text: 'Legt hier direkt eine To-do-Liste, ein Kanban-Board oder eine Eisenhower-Matrix an. Das neue Sheet erscheint unten in der Liste und bleibt auch im Note Desk, im Task Desk, im Portal-Tab und in der Suche abrufbar.',
+    },
+    {
+      id: 'tasksFilter',
+      title: 'Filtern',
+      target: `${C}.is-tasks .radar__filter`,
+      text: 'Findet Sheets und Aufgaben über alle Desks. Pfeil runter springt zur ersten fälligen Aufgabe bzw. zum ersten Sheet.',
+    },
+    {
+      id: 'tasksDue',
+      title: 'Alle Aufgaben',
+      target: `${C}.is-tasks .tdk__due`,
+      text: 'Was überfällig oder heute fällig ist – aus allen To-do-Listen, Boards und Matrizen. Ein Klick öffnet die Aufgabe dort, wo sie steht.',
+    },
+    {
+      id: 'tasksSheets',
+      title: 'Aufgaben-Sheets',
+      target: `${C}.is-tasks .tdk__grid, ${C}.is-tasks .tdk__none`,
+      text: 'Alle Aufgaben-Sheets als Karten mit offenen und erledigten Einträgen; der Stern hält ein Sheet oben. Enter oder Klick öffnet es im Pad.',
+    },
     {
       id: 'library',
       title: 'Sources · Notizen',
       target: `${C}.is-sources .lib-wheel`,
       text: 'Dasselbe Rad wie in der Library jedes Portals: „Sources“ zeigt deine gespeicherten Sources nach Kategorie, „Notizen“ alle Notizen. Die Wahl bleibt auf diesem Gerät gemerkt.',
+    },
+    {
+      id: 'libraryMap',
+      title: 'Gesamtübersicht',
+      target: `${C}.is-sources .srcc__sum`,
+      text: 'Unter „Sources“ steht, wie viele Kategorien und Sources es gibt und wie viele gerade in einem Portal offen sind. Darunter springst du über das Inhaltsverzeichnis zu einer Kategorie, „Nur offene“ blendet den Rest aus, und „offen“ an einer Source zeigt ihr Portal – auch auf einem anderen Desk.',
     },
     {
       id: 'libraryList',

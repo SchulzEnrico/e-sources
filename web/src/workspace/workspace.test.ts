@@ -7152,3 +7152,26 @@ describe('F-19 Speicherung (V198)', () => {
     expect(back?.panels[2].reload).toBe(undefined);
   });
 });
+
+describe('F-217 Touren im Browser geprüft (V200)', () => {
+  const cockpitHas = (on: string[]) => (sel: string) =>
+    sel.split(',').some((part) => {
+      const nots = [...part.matchAll(/:not\(\.is-([a-z]+)\)/g)].map((m) => m[1]);
+      const pos = [...part.replace(/:not\([^)]*\)/g, '').matchAll(/\.is-([a-z]+)/g)].map((m) => m[1]);
+      return pos.every((c) => on.includes(c)) && nots.every((c) => !on.includes(c));
+    });
+  const ids = (on: string[]) => Tour.tourSteps(cockpitHas(on), Tour.TOURS.cockpit).map((s) => s.id);
+  it('Ansicht „Aufgaben“ hat eigene Schritte, keine Portal-Schritte', () => {
+    expect(ids(['tasks'])).toEqual(['cockpit', 'focus', 'modes', 'tasksNew', 'tasksFilter', 'tasksDue', 'tasksSheets', 'again']);
+    expect(ids(['portals'])).not.toContain('tasksNew');
+  });
+  it('Ansicht „Entscheidungen“ zeigt keine Portal-Schritte; Library mit Gesamtübersicht', () => {
+    expect(ids(['decisions'])).toEqual(['cockpit', 'focus', 'modes', 'again']);
+    expect(ids(['sources'])).toEqual(['cockpit', 'focus', 'modes', 'library', 'libraryMap', 'libraryList', 'again']);
+  });
+  it('„Was das Cockpit zeigt“ nennt alle acht Ansichten', () => {
+    const modes = Tour.TOURS.cockpit.find((s) => s.id === 'modes')!;
+    expect(modes.list?.length).toBe(8);
+    for (const n of ['Portale', 'Notizen', 'Aufgaben', 'Personen', 'Layouts', 'Library', 'Feedback', 'Entscheidungen']) expect(modes.list!.some((l) => l.startsWith(n))).toBe(true);
+  });
+});

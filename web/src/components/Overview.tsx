@@ -1112,7 +1112,7 @@ export function Overview(p: OverviewProps) {
             opacity={p.opacity}
           />
         ) : sources && p.dispatch ? (
-          <SourceCockpit ws={p.ws} dispatch={p.dispatch} />
+          <SourceCockpit ws={p.ws} dispatch={p.dispatch} onShow={p.onShow} />
         ) : layouts && p.layoutOps && p.dispatch ? (
           <LayoutCockpit
             ws={p.ws}

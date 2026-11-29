@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
+import { useRef, useState, type CSSProperties, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
+import { loadColor } from '../workspace/workspace';
 import type { PanelMeta } from '../workspace/types';
 import { type Fx, StackAddIcon } from './PanelFrame';
 import { Icon } from './Icon';
@@ -126,7 +127,8 @@ export function StackBar({ members, frontId, onSelect, onStep, onRemove, onAdd, 
                 />
               </div>
             ) : (
-            <div key={m.id} className="stack__row" role="presentation">
+            // F-68 (V199): Equalizer-Verlauf – jeder Eintrag in der Ampelfarbe seiner Nummer, weich zur nächsten verlaufend
+            <div key={m.id} className="stack__row" role="presentation" style={{ '--eq': loadColor(i + 1), '--eq-next': loadColor(Math.min(i + 2, members.length)) } as unknown as CSSProperties}>
             <button
               type="button"
               role="tab"

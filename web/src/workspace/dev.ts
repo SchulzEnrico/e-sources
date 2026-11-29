@@ -45,13 +45,14 @@ export type DevDevice = (typeof DEV_DEVICES)[number];
 export const devDeviceOf = (id?: string): DevDevice | undefined => DEV_DEVICES.find((d) => d.id === id);
 
 /** Gültige gespeicherte Einstellung? Unbekanntes fällt weg; leer = undefined. */
-export function parseDevView(v: unknown): { device?: string; turned?: boolean; scale?: number } | undefined {
+export function parseDevView(v: unknown): { device?: string; turned?: boolean; scale?: number; grid?: boolean } | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const o = v as Record<string, unknown>;
   const device = typeof o.device === 'string' && devDeviceOf(o.device) ? o.device : undefined;
   const turned = device && o.turned === true ? true : undefined;
   const scale = typeof o.scale === 'number' && o.scale !== 100 && (DEV_SCALES as readonly number[]).includes(o.scale) ? o.scale : undefined;
-  const out = { ...(device ? { device } : {}), ...(turned ? { turned } : {}), ...(scale ? { scale } : {}) };
+  const grid = o.grid === true ? true : undefined;
+  const out = { ...(device ? { device } : {}), ...(turned ? { turned } : {}), ...(scale ? { scale } : {}), ...(grid ? { grid } : {}) };
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -77,6 +78,28 @@ export function devFrame(v: { device?: string; turned?: boolean; scale?: number 
   const shown = { w: Math.round(dev.w * fit), h: Math.round(dev.h * fit) };
   const page = { w: Math.round(dev.w / z), h: Math.round(dev.h / z) };
   return { page, shown, scale: shown.w / page.w, device: true };
+}
+
+/**
+ * V199 (F-115): Rasterweite in Seiten-Pixeln – 8 px, bei starker Verkleinerung 16/32/64 px, damit die Linien
+ * auf dem Bildschirm mindestens 4 Punkte auseinanderliegen. Jede 8. Linie ist kräftiger (`major`).
+ */
+export function devGridStep(scale: number): { step: number; major: number; px: number } {
+  const s = scale > 0 && Number.isFinite(scale) ? scale : 1;
+  const step = [8, 16, 32, 64].find((n) => n * s >= 4) ?? 64;
+  return { step, major: step * 8, px: step * s };
+}
+
+/** V199 (F-115): Text für „Maße kopieren“ – Seite in CSS-Pixeln, Geräteklasse, gewähltes Gerät und Zoom-Test. */
+export function devMeasure(v: { device?: string; turned?: boolean; scale?: number } | undefined, page: { w: number; h: number }): string {
+  const d = devDeviceOf(v?.device);
+  const z = v?.scale ?? 100;
+  const parts = [`${page.w} × ${page.h} px`, breakpointOf(page.w)];
+  // Heißt das Gerät wie die Klasse (Smartphone), nicht doppelt nennen – nur die Lage
+  if (d) parts.push(d.name === parts[1] ? (v?.turned ? 'quer' : '') : `${d.name}${v?.turned ? ' quer' : ''}`);
+  if (parts[parts.length - 1] === '') parts.pop();
+  if (z !== 100) parts.push(`Zoom-Test ${z} %`);
+  return parts.join(' · ');
 }
 
 /**

@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V198", day: "2026-11-29" };
+export const LIVE_STAND = { chat: "V199", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -19,7 +19,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-14", "title": "Jedes Portal hat im Kopf eine Leiste wie ein Browser, in dieser Reihenfolge", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-15", "title": "Werkzeuge pro Portal, z", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-16", "title": "Screenshot je Portal", "state": "open", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-18", "title": "Gerätevorschau für Entwickler", "state": "part", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-18", "title": "Gerätevorschau für Entwickler", "state": "done", "group": "Portale", "chats": 4, "day": "2026-11-20", "base": true},
   {"f": "F-19", "title": "Automatisch neu laden", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-20", "title": "Jedes Portal hat ein Menü mit seiner Sammlung", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-21", "title": "Eine Source aus dem Menü öffnet sich als Tab im Portal", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": true},
@@ -32,13 +32,13 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-28", "title": "Cockpit (bisher Fokus-Radar, davor Master-Panel) (Name entschieden 22.11.2026; Idee vom 21", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-29", "title": "Fokusanzeige (bisher Gesamtfokus-Anzeige)", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-114", "title": "Hinweise am Portal", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": false},
-  {"f": "F-115", "title": "Gerätemenü wie in den Entwicklerwerkzeugen des Browsers", "state": "open", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": false},
+  {"f": "F-115", "title": "Gerätemenü wie in den Entwicklerwerkzeugen des Browsers", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-30", "title": "Eine Source hat Titel, URL, Kategorie, Tags, Position in der Kategorie und eine Notiz (opt", "state": "done", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-31", "title": "Sources anlegen, bearbeiten, löschen und per Ziehen sortieren.", "state": "done", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-32", "title": "Eine Source kann der Sammlung eines oder mehrerer Portale zugeordnet sein und steht dort f", "state": "done", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-33", "title": "Jede Source aus der Library lässt sich in jedem Portal öffnen.", "state": "done", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-34", "title": "Suche über Titel, URL, Kategorie und Tags", "state": "done", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-35", "title": "Gesamtübersicht aller Sources nach Kategorien (Nachfolger der Sitemap).", "state": "part", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-35", "title": "Gesamtübersicht aller Sources nach Kategorien (Nachfolger der Sitemap).", "state": "done", "group": "Library und Sources", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-36", "title": "Import aus dem Browser (HTML-Lesezeichen-Datei aus Chrome, Safari, Firefox) und Export", "state": "done", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-37", "title": "Die App merkt sich je Source, ob sie sich einbetten lässt", "state": "part", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-38", "title": "Pflege der Library", "state": "part", "group": "Library und Sources", "chats": 2, "day": "2026-11-20", "base": true},
@@ -127,7 +127,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-203", "title": "Touren sichtbar anbieten", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-23", "base": false},
   {"f": "F-204", "title": "Mehrfachauswahl mit allen gemeinsamen Einstellungen", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-23", "base": false},
   {"f": "F-205", "title": "Begrüßung wählbar", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-23", "base": false},
-  {"f": "F-200", "title": "Entwickler-Modus je Portal", "state": "part", "group": "Layouts", "chats": 4, "day": "2026-11-23", "base": false},
+  {"f": "F-200", "title": "Entwickler-Modus je Portal", "state": "part", "group": "Layouts", "chats": 5, "day": "2026-11-23", "base": false},
   {"f": "F-53", "title": "Cases gelten auch für ganze Desks", "state": "open", "group": "Layouts", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-60", "title": "Umschalten zwischen hellem und dunklem Modus, zusätzlich „wie System“.", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-61", "title": "Akzentfarbe und Schriftfarben frei wählbar", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -137,7 +137,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-65", "title": "Gestaltung nach dem Portfolio „ESpecially“ (schulzenrico.github.io)", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-66", "title": "Platz geht vor", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-67", "title": "Rahmen", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-68", "title": "Equalizer-Verlauf", "state": "part", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-68", "title": "Equalizer-Verlauf", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-69", "title": "Farben zum Testen", "state": "done", "group": "Darstellung", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-122", "title": "Eigenes Symbol für E-Sources", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-21", "base": false},
   {"f": "F-70", "title": "Registrierung und Anmeldung mit E-Mail und Passwort.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -219,7 +219,7 @@ export const LIVE_ITEMS: LiveItem[] = [
 ];
 export interface LiveChange { no: number; day: string; group: string; fs: string[]; title: string; why: string; hours: number; done: number }
 export const LIVE_CHANGES: LiveChange[] = [
-  {"no": 1, "day": "2026-11-20", "group": "Tabs und Menü im Portal", "fs": ["F-114", "F-115"], "title": "Tabs und Menü im Portal: 2 neue Anforderungen", "why": "Die Tab-Leiste wurde zum Mittelpunkt der Arbeit; was der Browser kann, sollte E-Sources mindestens genauso gut können.", "hours": 4, "done": 1},
+  {"no": 1, "day": "2026-11-20", "group": "Tabs und Menü im Portal", "fs": ["F-114", "F-115"], "title": "Tabs und Menü im Portal: 2 neue Anforderungen", "why": "Die Tab-Leiste wurde zum Mittelpunkt der Arbeit; was der Browser kann, sollte E-Sources mindestens genauso gut können.", "hours": 4, "done": 2},
   {"no": 2, "day": "2026-11-20", "group": "Layouts", "fs": ["F-198", "F-199"], "title": "Layouts: 2 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 4, "done": 0},
   {"no": 3, "day": "2026-11-20", "group": "Synchronisierung", "fs": ["F-120", "F-121"], "title": "Synchronisierung: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 2},
   {"no": 4, "day": "2026-11-20", "group": "Toolbox und Integrationen", "fs": ["F-100", "F-101", "F-102", "F-103", "F-104", "F-116", "F-117", "F-118", "F-119", "F-106", "F-107", "F-108", "F-109", "F-110", "F-111", "F-112", "F-113"], "title": "Toolbox und Integrationen: 17 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 46, "done": 3},
@@ -229,7 +229,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 8, "day": "2026-11-22", "group": "Hilfe und Einstieg", "fs": ["F-156"], "title": "F-156 Hilfe in der Suche", "why": "Jede Funktion sollte sich selbst erklären, damit niemand ein Handbuch braucht, um anzufangen.", "hours": 2, "done": 1},
   {"no": 9, "day": "2026-11-22", "group": "Toolbox und Integrationen", "fs": ["F-105"], "title": "F-105 Lokaler und Cloud-Dateizugriff (erweitert F-17)", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 2, "done": 0},
   {"no": 10, "day": "2026-11-23", "group": "Desk und Raster", "fs": ["F-201", "F-202"], "title": "Desk und Raster: 2 neue Anforderungen", "why": "Beim täglichen Arbeiten mit vielen Portalen zeigte sich, was ein Desk noch braucht, damit sie den Rechner nicht ausbremst und den Fokus hält.", "hours": 10, "done": 2},
-  {"no": 11, "day": "2026-11-23", "group": "Layouts", "fs": ["F-187", "F-188", "F-189", "F-190", "F-191", "F-192", "F-193", "F-194", "F-195", "F-196", "F-197", "F-203", "F-204", "F-205", "F-200"], "title": "Layouts: 15 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 56, "done": 13},
+  {"no": 11, "day": "2026-11-23", "group": "Layouts", "fs": ["F-187", "F-188", "F-189", "F-190", "F-191", "F-192", "F-193", "F-194", "F-195", "F-196", "F-197", "F-203", "F-204", "F-205", "F-200"], "title": "Layouts: 15 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 58, "done": 13},
   {"no": 12, "day": "2026-11-23", "group": "Notizen und Ansichten", "fs": ["F-206"], "title": "F-206 Notizen und Ansichten", "why": "Zu jeder Quelle gehört ein Gedanke: Aus der Lesezeichen-Fläche (heute Source Desk) wurde ein Ort für Notizen, To-do, Kanban und Eisenhower direkt neben den Seiten.", "hours": 24, "done": 0},
   {"no": 13, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-207"], "title": "F-207 Main Stage – fester Arbeitsbereich", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 2, "done": 0},
   {"no": 14, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-208"], "title": "F-208 Glossar", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},

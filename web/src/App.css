@@ -1052,6 +1052,39 @@ button.is-off:hover,
 .notice__box button {
   float: right;
 }
+/* F-68 (V199): Equalizer-Verlauf. Eingeklappt: schmale Pegelkante je Eintrag (Farbe seiner Nummer, 1 dunkelgrün …
+   5 neongrün, 6 gelb, 7 orange, 8–9 rot), weich zur nächsten verlaufend. Ausgeklappt: Einträge leicht in ihrer Farbe
+   getönt, der ganze Rahmen der Leiste leuchtet in der Ampelfarbe des Stacks (F-26). Text bleibt in Textfarbe. */
+.stack__row > .stack__item {
+  background:
+    linear-gradient(180deg, var(--eq, transparent), var(--eq-next, var(--eq, transparent))) left / 3px 100% no-repeat,
+    linear-gradient(145deg, var(--btn-a), var(--btn-b));
+}
+.stack:hover .stack__row > .stack__item,
+.stack:focus-within .stack__row > .stack__item,
+.stack.is-open .stack__row > .stack__item {
+  background:
+    linear-gradient(180deg, var(--eq, transparent), var(--eq-next, var(--eq, transparent))) left / 4px 100% no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--eq, transparent) 16%, transparent), color-mix(in srgb, var(--eq-next, var(--eq, transparent)) 16%, transparent)),
+    linear-gradient(145deg, var(--btn-a), var(--btn-b));
+}
+.stack:hover .stack__row > .stack__item--on,
+.stack:focus-within .stack__row > .stack__item--on,
+.stack.is-open .stack__row > .stack__item--on,
+.stack__row > .stack__item--on {
+  background:
+    linear-gradient(180deg, var(--eq, transparent), var(--eq-next, var(--eq, transparent))) left / 4px 100% no-repeat,
+    linear-gradient(145deg, var(--well-a), var(--well-b));
+}
+.stack:hover .stack__inner,
+.stack:focus-within .stack__inner,
+.stack.is-open .stack__inner {
+  box-shadow: -10px 0 22px rgba(var(--lo), 0.6), 0 0 0 2px var(--load-dim, var(--accent)), 0 0 14px color-mix(in srgb, var(--load, var(--accent)) 40%, transparent);
+}
+@media (forced-colors: active) {
+  .stack__row > .stack__item { forced-color-adjust: none; background: Canvas; color: CanvasText; border-left: 4px solid var(--eq, CanvasText); }
+}
+
 .stack__item--on {
   /* vorderes Panel: eingedrückt, Ampelfarbe als Lichtkante */
   color: var(--strong);
@@ -5263,6 +5296,17 @@ button.is-off:hover,
 /* F-202 Stufe 3: Modus „Sources“ im Cockpit */
 .srcc { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; min-height: 0; overflow-y: auto; }
 .srcc__intro { margin: 0; font-size: 13px; color: var(--muted); }
+/* F-35 (V199): Gesamtübersicht – Zusammenfassung, Inhaltsverzeichnis der Kategorien, „offen“ je Source */
+.srcc__sum { margin: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.srcc__index { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.srcc__only { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; margin-right: 6px; cursor: pointer; }
+.srcc__jump { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.srcc__cat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.srcc__group { scroll-margin-top: 8px; }
+.srcc__row { position: relative; }
+.srcc__open { flex: 0 0 auto; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(var(--accent-rgb), 0.7); background: rgba(var(--accent-rgb), 0.14); color: var(--strong); white-space: nowrap; }
+.srcc__open:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.28); }
+.toast.toast--at.srcc__note { position: absolute; left: auto; right: 4px; bottom: auto; top: calc(100% + 2px); z-index: 5; white-space: normal; max-width: 280px; }
 .overview .srcc__filter { align-self: flex-start; width: min(420px, 100%); max-width: none; }
 .srcc__groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 16px; }
 .srcc__cat { margin: 4px 0 2px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
@@ -5502,6 +5546,29 @@ button.is-off:hover,
   .devbar__field select { max-width: 17ch; }
 }
 /* Umriss des Geräts im Slot */
+/* V199 (F-115): Raster alle 8 Seiten-Pixel, jede 8. Linie kräftiger */
+.devgrid {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--devc, #3ee07a) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--devc, #3ee07a) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--devc, #3ee07a) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--devc, #3ee07a) 22%, transparent) 1px, transparent 1px);
+  background-size: var(--grid-major) var(--grid-major), var(--grid-major) var(--grid-major), var(--grid) var(--grid), var(--grid) var(--grid);
+}
+@media (forced-colors: active) {
+  .devgrid { forced-color-adjust: none; }
+}
+.devbar__note {
+  flex-basis: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--devc, currentColor);
+  background: var(--devc-fill, transparent);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
 .devscreen {
   position: absolute;
   pointer-events: none;

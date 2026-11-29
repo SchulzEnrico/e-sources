@@ -3,7 +3,7 @@ import { OVERFLOW_TEXT } from '../workspace/terms';
 import { DevBar } from './DevBar';
 import { askFeedback } from './FeedbackQuick';
 import { FEEDBACK_TEXT } from '../workspace/terms';
-import { devFrame, devSizeOf } from '../workspace/dev';
+import { devFrame, devGridStep, devSizeOf } from '../workspace/dev';
 import { flash, noticeLater } from '../workspace/flash';
 import { TOUR_EVENT } from '../workspace/tour';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
@@ -1365,6 +1365,7 @@ export function PanelFrame(p: Props) {
           <DevBar
             view={p.panel.devView}
             page={dv.page}
+            url={url && /^https?:/i.test(url) ? url : undefined}
             ruler={rulerShown(p.ws, p.panel)}
             onView={(change) => {
               p.dispatch({ type: 'devView', id: p.panel.id, ...change });
@@ -1663,6 +1664,17 @@ export function PanelFrame(p: Props) {
             />
           ) : null}
           {devBox && <div className="devscreen" style={devBox} aria-hidden="true" />}
+          {dv && p.panel.devView?.grid && (() => {
+            // V199 (F-115): Raster über der Seite – im Gerät genau über dem Gerät, sonst über dem ganzen Seitenbereich
+            const g = devGridStep(dv.scale);
+            return (
+              <div
+                className="devgrid"
+                aria-hidden="true"
+                style={{ ...(devBox ?? { left: 0, top: 0, right: 0, bottom: 0 }), '--grid': `${g.px}px`, '--grid-major': `${g.px * 8}px` } as unknown as CSSProperties}
+              />
+            );
+          })()}
           {rulerShown(p.ws, p.panel) && (
             <Ruler
               settings={p.ws.ruler}

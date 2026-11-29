@@ -1,9 +1,9 @@
-import { useEffect, useId, useState } from 'react';
-import { DEV_DEVICES, DEV_SCALES, breakpointOf, devSizeOf } from '../workspace/dev';
+import { useEffect, useId, useRef, useState } from 'react';
+import { DEV_DEVICES, DEV_SCALES, breakpointOf, devMeasure, devSizeOf } from '../workspace/dev';
 import type { DevView } from '../workspace/types';
 import { DEV_TEXT } from '../workspace/terms';
 import { offerTourOnce, requestTour } from '../workspace/tour';
-import { flash } from '../workspace/flash';
+import { flash, noticeLater } from '../workspace/flash';
 
 /**
  * F-200 Stufe 2: Leiste des Entwickler-Modus unter der Kopfzeile des Portals – Gerät, Drehen,
@@ -14,7 +14,9 @@ export function DevBar(props: {
   view: DevView | undefined;
   page: { w: number; h: number };
   ruler: boolean;
-  onView: (change: { device?: string | null; turned?: boolean; scale?: number }) => void;
+  /** V199: Adresse des aktiven Tabs (für „Eigener Tab“); leer = keine Seite. */
+  url?: string;
+  onView: (change: { device?: string | null; turned?: boolean; scale?: number; grid?: boolean }) => void;
   onRuler: () => void;
   onEnd: () => void;
 }) {
@@ -25,6 +27,30 @@ export function DevBar(props: {
   const size = devSizeOf(v);
   const wide = !!size && size.w > size.h;
   const [said, setSaid] = useState('');
+  // V199: Meldung am Ort (neben „Maße kopieren“ bzw. „Eigener Tab“), nicht unten am Rand
+  const [note, setNote] = useState('');
+  const noteT = useRef(0);
+  const tell = (text: string) => {
+    window.clearTimeout(noteT.current);
+    setNote(text);
+    noteT.current = noticeLater(() => setNote(''), 2);
+  };
+  useEffect(() => () => window.clearTimeout(noteT.current), []);
+  const copy = () => {
+    const text = devMeasure(v, props.page);
+    const done = () => tell(DEV_TEXT.copied(text));
+    try {
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => tell(DEV_TEXT.copyFailed));
+      else tell(DEV_TEXT.copyFailed);
+    } catch {
+      tell(DEV_TEXT.copyFailed);
+    }
+  };
+  const ownTab = () => {
+    if (!props.url) return;
+    window.open(props.url, '_blank', 'noopener,noreferrer');
+    tell(DEV_TEXT.ownTabSaid);
+  };
   // V54: Tour „Entwickler-Modus“ einmal anbieten, wenn die Leiste zum ersten Mal erscheint
   useEffect(() => {
     // Merker erst im Zeitgeber setzen – im StrictMode läuft der Effekt doppelt, der erste Zeitgeber wird gelöscht.
@@ -77,12 +103,24 @@ export function DevBar(props: {
         {said}
       </span>
       <span className="devbar__end">
+        <button type="button" onClick={copy} title={DEV_TEXT.copyTitle}>
+          {DEV_TEXT.copy}
+        </button>
+        <button type="button" aria-pressed={!!v.grid} onClick={() => props.onView({ grid: !v.grid })} title={DEV_TEXT.gridTitle}>
+          {DEV_TEXT.grid}
+        </button>
         <button type="button" aria-pressed={props.ruler} onClick={props.onRuler} title={DEV_TEXT.rulerTitle}>
           {DEV_TEXT.ruler}
+        </button>
+        <button type="button" onClick={ownTab} disabled={!props.url} title={props.url ? DEV_TEXT.ownTabTitle : DEV_TEXT.ownTabNone}>
+          {DEV_TEXT.ownTab}
         </button>
         <button type="button" onClick={props.onEnd} title={DEV_TEXT.endTitle}>
           {DEV_TEXT.end}
         </button>
+      </span>
+      <span className={note ? 'devbar__note' : 'sr-only'} role="status" aria-live="polite">
+        {note}
       </span>
     </div>
   );

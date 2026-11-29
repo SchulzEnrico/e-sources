@@ -891,6 +891,17 @@ export const DEV_TEXT = {
   rulerTitle: 'Lineal in diesem Portal zeigen oder ausblenden',
   end: 'Beenden',
   endTitle: 'Entwickler-Modus beenden – Zoom und Design wie vorher',
+  // V199 (F-18/F-115): Raster, Maße kopieren, eigener Tab
+  grid: 'Raster',
+  gridTitle: 'Raster alle 8 Pixel der Seite über das Portal legen (jede 8. Linie kräftiger, also alle 64 px) – zum Prüfen von Abständen und Ausrichtung. Bei starker Verkleinerung 16 oder 32 px.',
+  copy: 'Maße kopieren',
+  copyTitle: 'Größe der Seite, Geräteklasse, Gerät und Zoom-Test in die Zwischenablage kopieren – etwa für eine Nachricht an Claude oder ein Ticket',
+  copied: (text: string) => `Kopiert: ${text}`,
+  copyFailed: 'Kopieren ging nicht – der Browser erlaubt die Zwischenablage hier nicht.',
+  ownTab: 'Eigener Tab',
+  ownTabTitle: 'Diese Seite in einem eigenen Browser-Tab öffnen – dort lassen sich die Entwicklerwerkzeuge des Browsers frei andocken, ohne dass E-Sources schmaler wird',
+  ownTabNone: 'Eigener Tab geht erst, wenn das Portal eine Seite zeigt',
+  ownTabSaid: 'Seite in einem eigenen Browser-Tab geöffnet.',
   noZoom: (name: string) => `Im Entwickler-Modus zoomt „${name}“ nicht frei – nimm den Zoom-Test in der Leiste.`,
   // V54: Untersuchen mit den Werkzeugen des Browsers (F-200 e) und Tour
   inspect: 'Code einer Seite ansehen: Rechtsklick in die Seite im Portal › „Untersuchen“. Die Entwicklerwerkzeuge des Browsers zeigen dann Code und Elemente genau dieser Seite. Wichtig: Werkzeuge vorher in ein eigenes Fenster legen (in den Werkzeugen ⋮ › „Dock side“ › „Undock into separate window“, auf Deutsch „Andockposition“ › „In separates Fenster auslagern“). Angedockt wird E-Sources schmaler, ordnet die Slots neu, und das Portal rutscht womöglich nach hinten in einen Stack.',
@@ -5638,3 +5649,16 @@ export const TIME_TEXT = {
   estAdopt: 'Erfahrungswert übernehmen',
   estAdopted: (h: string) => `Plan-Aufwand auf ${h} gesetzt – Quelle steht im Text.`,
 } as const;
+
+/** F-35 (V199): Gesamtübersicht der Sources im Cockpit „Library“ (Nachfolger der Sitemap). */
+export const SOURCE_MAP_TEXT = {
+  summary: (cats: number, total: number, open: number) => `${cats} ${cats === 1 ? 'Kategorie' : 'Kategorien'} · ${total} ${total === 1 ? 'Source' : 'Sources'} · davon ${open} gerade offen`,
+  index: 'Kategorien',
+  jump: (name: string, n: number) => `Zu „${name}“ springen (${n})`,
+  openChip: (n: number) => (n === 1 ? 'offen' : `${n}× offen`),
+  openTitle: (where: string) => `Gerade offen in: ${where}. Klick zeigt das erste Portal.`,
+  openWhere: (name: string, desk: string, front: boolean) => `„${name}“ (${desk})${front ? '' : ', Tab im Hintergrund'}`,
+  shown: (name: string, desk: string) => `Portal „${name}“ im ${desk} gezeigt.`,
+  onlyOpen: 'Nur offene',
+  onlyOpenTitle: 'Nur Sources zeigen, die gerade in einem Portal offen sind',
+};

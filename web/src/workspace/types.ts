@@ -86,6 +86,8 @@ export interface DevView {
   device?: string;
   turned?: boolean;
   scale?: number;
+  /** V199 (F-115): Raster alle 8 Seiten-Pixel über der Seite. */
+  grid?: boolean;
 }
 
 /** F-116: Space – Lebensbereich mit Name und Farbe. */

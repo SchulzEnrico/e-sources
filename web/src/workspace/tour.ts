@@ -897,7 +897,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'turn', title: 'Drehen', target: `${V} .devbar__turn`, text: 'Wechselt zwischen Hoch- und Querformat des gewählten Geräts. Die Beschriftung zeigt die aktuelle Lage.' },
     { id: 'scale', title: 'Zoom-Test', target: `${V} .devbar__scales`, text: DEV_TEXT.scaleTitle },
     { id: 'size', title: 'Maße', target: `${V} .devbar__size`, text: 'So groß ist die Seite in CSS-Pixeln – danach richten sich ihre Media Queries. Dahinter die Geräteklasse (Smartphone, Tablet, Laptop …). Der Tooltip nennt auf Retina-Bildschirmen auch die Bildschirmpunkte, so groß wird ein Screenshot.' },
-    { id: 'end', title: 'Lineal und Beenden', target: `${V} .devbar__end`, text: '„Lineal“ legt Maßstäbe an den Rand der Seite. „Beenden“ schaltet den Entwickler-Modus aus – Zoom und Design kommen zurück.' },
+    { id: 'end', title: 'Werkzeuge und Beenden', target: `${V} .devbar__end`, text: '„Maße kopieren“ legt Größe, Geräteklasse, Gerät und Zoom-Test in die Zwischenablage. „Raster“ legt Linien alle 8 Pixel über die Seite (jede 8. kräftiger). „Lineal“ legt Maßstäbe an den Rand der Seite. „Eigener Tab“ öffnet die Seite in einem eigenen Browser-Tab – dort lassen sich die Entwicklerwerkzeuge frei andocken. „Beenden“ schaltet den Entwickler-Modus aus – Zoom und Design kommen zurück.' },
     { id: 'inspect', title: 'Code untersuchen', target: `${V} .win__body`, text: DEV_TEXT.inspect },
     {
       id: 'again',

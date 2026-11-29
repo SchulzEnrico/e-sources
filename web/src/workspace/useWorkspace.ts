@@ -157,7 +157,7 @@ export type Action =
   /** F-200: Entwickler-Modus je Portal */
   | { type: 'devPanel'; id: string }
   | { type: 'panelReload'; id: string; min?: number }
-  | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number }
+  | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number; grid?: boolean }
   /** F-06: Portale pausieren. */
   | { type: 'pause'; minutes: number }
   | { type: 'keepPanel'; id: string }
@@ -1193,7 +1193,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'devPanel':
       return W.toggleDevPanel(ws, a.id);
     case 'devView':
-      return W.setDevView(ws, a.id, { device: a.device, turned: a.turned, scale: a.scale });
+      return W.setDevView(ws, a.id, { device: a.device, turned: a.turned, scale: a.scale, grid: a.grid });
     case 'pause':
       return setPause(ws, a.minutes);
     case 'keepPanel':

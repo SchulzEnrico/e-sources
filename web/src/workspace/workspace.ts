@@ -901,7 +901,7 @@ export function toggleDevPanel(ws: Workspace, id: string): Workspace {
 }
 
 /** F-200 Stufe 2: Gerät, Drehen oder Zoom-Test der Entwickler-Leiste ändern (nur im Entwickler-Modus). */
-export function setDevView(ws: Workspace, id: string, change: { device?: string | null; turned?: boolean; scale?: number }): Workspace {
+export function setDevView(ws: Workspace, id: string, change: { device?: string | null; turned?: boolean; scale?: number; grid?: boolean }): Workspace {
   return mapPanel(ws, id, (p) => {
     if (!p.dev) return p;
     const cur = p.devView ?? {};
@@ -910,6 +910,7 @@ export function setDevView(ws: Workspace, id: string, change: { device?: string 
       // neues Gerät: in seiner üblichen Lage (Drehen nur, wenn ausdrücklich mitgegeben)
       turned: change.device !== undefined ? (change.turned ?? false) : (change.turned ?? cur.turned),
       scale: change.scale ?? cur.scale,
+      grid: change.grid ?? cur.grid,
     });
     const { devView: _old, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
     return next ? { ...rest, devView: next } : rest;

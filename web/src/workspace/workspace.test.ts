@@ -3325,6 +3325,33 @@ describe('F-200 Entwickler-Modus', () => {
   });
 });
 
+describe('F-18/F-115 Gerätevorschau-Rest (V199)', () => {
+  it('Raster: 8 px, bei starker Verkleinerung gröber; je Portal gespeichert', () => {
+    expect(Dv.devGridStep(1)).toEqual({ step: 8, major: 64, px: 8 });
+    expect(Dv.devGridStep(0.4).step).toBe(16);
+    expect(Dv.devGridStep(0.1).step).toBe(64);
+    let ws = W.defaultWorkspace();
+    const id = ws.panels[0].id;
+    expect(W.setDevView(ws, id, { grid: true }).panels[0].devView).toBeUndefined(); // nur im Entwickler-Modus
+    ws = W.toggleDevPanel(ws, id);
+    ws = W.setDevView(ws, id, { device: 'phone', grid: true });
+    expect(ws.panels[0].devView?.grid).toBe(true);
+    expect(parseWorkspace(JSON.parse(JSON.stringify(ws)))?.panels[0].devView?.grid).toBe(true);
+    ws = W.setDevView(ws, id, { scale: 200 });
+    expect(ws.panels[0].devView?.grid).toBe(true);
+    ws = W.setDevView(ws, id, { grid: false });
+    expect(ws.panels[0].devView?.grid).toBeUndefined();
+  });
+  it('Maße kopieren: Seite, Klasse, Gerät, Zoom-Test', () => {
+    expect(Dv.devMeasure(undefined, { w: 1200, h: 700 })).toBe('1200 × 700 px · Laptop');
+    const d = Dv.DEV_DEVICES[0];
+    const txt = Dv.devMeasure({ device: d.id, turned: true, scale: 200 }, { w: 422, h: 195 });
+    expect(txt).toBe('422 × 195 px · Smartphone · quer · Zoom-Test 200 %');
+    expect(Dv.devMeasure({ device: d.id }, { w: 390, h: 844 })).toBe('390 × 844 px · Smartphone');
+    expect(Dv.devMeasure({ device: 'tablet' }, { w: 768, h: 1024 })).toBe('768 × 1024 px · Tablet');
+  });
+});
+
 describe('F-200 Stufe 2 Werkbank', () => {
   it('Gerät eingepasst, Drehen tauscht, Zoom-Test teilt die Seitengröße', () => {
     // Smartphone 390 × 844 in einem Slot 600 × 600: ganz eingepasst (Höhe begrenzt)

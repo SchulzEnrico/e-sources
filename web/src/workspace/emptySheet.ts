@@ -6,7 +6,8 @@
  */
 import { createBoard } from './boardTemplates';
 import { createView, defaultViewName, deleteView, idsIn, VIEW_BASE, viewById } from './notes';
-import { addSheet, padById, padWith, sheetsByPad, showSheet } from './pads';
+import { addSheet, padById, padWith, sheetsByPad, sheetTitle, showSheet } from './pads';
+import { docById, docsList, docSheet, sheetDoc } from './docs';
 import type { NoteView, NoteViewKind, Workspace } from './types';
 
 /** L2: leer = keine Einträge (auch keine erledigten oder archivierten); Notizblock: keine Notizen. */
@@ -23,6 +24,14 @@ export function hasDefaultName(v: NoteView): boolean {
 /** L3: Sheets für das Rad „Vorhandenes“ – alle außer dem leeren selbst, nach Pad gruppiert, ohne Pad zuletzt. */
 export function takeChoices(ws: Workspace, emptyId: string): { view: NoteView; pad?: string }[] {
   return sheetsByPad(ws).filter((x) => x.view.id !== emptyId);
+}
+
+/** V193 (W8): Dokumente für das Rad „Vorhandenes“ – neueste zuerst, mit Pad, in dem der Reiter schon liegt. */
+export function takeDocChoices(ws: Workspace): { id: string; name: string; kind: string; pad?: string }[] {
+  return docsList(ws).map((d) => {
+    const pad = padWith(ws, docSheet(d.id));
+    return { id: docSheet(d.id), name: d.name, kind: d.kind, ...(pad ? { pad: sheetTitle(ws, pad.active) ?? '' } : {}) };
+  });
 }
 
 export type EmptyChoice = { kind: NoteViewKind; tpl?: string; id: string } | { take: string };
@@ -53,7 +62,9 @@ export function replaceEmpty(ws: Workspace, padId: string, emptyId: string, c: E
   let next = deleteView(out, emptyId)?.ws ?? out;
   let id: string;
   if ('take' in c) {
-    if (!viewById(next, c.take)) return { ok: false, reason: 'missing' };
+    // V193 (W8): auch ein Dokument (`doc:<Id>`) lässt sich als Reiter holen
+    const d = sheetDoc(c.take);
+    if (!(d ? docById(next, d) : viewById(next, c.take))) return { ok: false, reason: 'missing' };
     id = c.take;
   } else {
     const name = hasDefaultName(v) ? undefined : v.name;

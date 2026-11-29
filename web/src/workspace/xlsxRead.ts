@@ -7,6 +7,7 @@
 import { readZip, zipText, type ZipEntry } from './zipRead';
 import { find, findAll, kid, kids, parseXml, textOf } from './officeXml';
 import { parseRels } from './docxRead';
+import { shiftFormula } from './formula';
 
 export interface XCell {
   /** angezeigter Text */
@@ -18,6 +19,10 @@ export interface XCell {
   /** rechtsbündig (Zahl, Datum) */
   num?: true;
   err?: true;
+  /** V193 (D3): Zahlenformat der Zelle (fehlt = Allgemein) – fürs Anzeigen neu gerechneter Werte */
+  fmt?: string;
+  /** V193 (D3): Tochter einer gemeinsamen Formel – Formel aus der Ausgangszelle verschoben */
+  shared?: true;
 }
 export interface XMerge {
   r0: number;
@@ -44,6 +49,8 @@ export interface Workbook {
   wbPart?: string;
   text: string;
   macros: boolean;
+  /** V193 (D3): Datumssystem 1904 (Mac-Excel alt) */
+  d1904?: true;
 }
 
 // ---------- Adressen ----------
@@ -175,6 +182,8 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
       const x = parseXml(xml);
       for (const col of findAll(find(x, 'cols'), 'col')) for (let c = +col.a.min; c <= +col.a.max && c <= 500; c++) if (col.a.width) sheet.colW[c] = +col.a.width;
       let rowNo = 0;
+      // V193 (D3): gemeinsame Formeln – Ausgangszelle je Gruppe `si`
+      const sharedF = new Map<string, { f: string; r: number; c: number }>();
       for (const row of findAll(find(x, 'sheetData'), 'row')) {
         rowNo = row.a.r ? +row.a.r : rowNo + 1;
         let colNo = 0;
@@ -198,8 +207,15 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
             const n = Number(v);
             cell = Number.isFinite(n) ? { v: formatNumber(n, fmt, d1904), raw: n, num: true } : { v, raw: v };
           }
-          const formula = f ? textOf(f) : '';
-          if (formula) cell = { ...(cell ?? { v: '' }), f: formula };
+          let formula = f ? textOf(f) : '';
+          let isChild = false;
+          if (f && f.a.t === 'shared' && f.a.si !== undefined) {
+            const m = sharedF.get(f.a.si);
+            if (formula) sharedF.set(f.a.si, { f: formula, r: rowNo, c: colNo });
+            else if (m) (formula = shiftFormula(m.f, rowNo - m.r, colNo - m.c)), (isChild = true);
+          }
+          if (formula) cell = { ...(cell ?? { v: '' }), f: formula, ...(isChild ? { shared: true as const } : {}) };
+          if (cell && (cell.num || cell.f) && fmt !== 'General') cell.fmt = fmt;
           if (!cell) continue;
           sheet.cells[addr(rowNo, colNo)] = cell;
           sheet.rows = Math.max(sheet.rows, rowNo);
@@ -218,7 +234,7 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
     }
     sheets.push(sheet);
   }
-  return { sheets, wbPart: path, text: words.join('\n'), macros: [...z.keys()].some((k) => k.endsWith('vbaProject.bin')) || /macroEnabled/.test(ct) };
+  return { sheets, wbPart: path, ...(d1904 ? { d1904: true as const } : {}), text: words.join('\n'), macros: [...z.keys()].some((k) => k.endsWith('vbaProject.bin')) || /macroEnabled/.test(ct) };
 }
 
 /** Lautschrift (rPh) gehört nicht zum Text. */

@@ -16,6 +16,7 @@ import { readZip, unzipEntry, zipEntryOf, writeZip, type ZipEntry } from './zipR
 import { elems, escapeXml, find, findAll, kid, kids, parseXml, textOf, unescapeXml, type XNode } from './officeXml';
 import { docxMain } from './docxRead';
 import { parseAddr, xlsxMain } from './xlsxRead';
+import { type FVal, isErr, toFileFormula } from './formula';
 import { parseRels } from './docxRead';
 
 export class EditError extends Error {}
@@ -114,7 +115,7 @@ export async function saveDocx(bytes: ArrayBuffer | Uint8Array, edits: WordEdit[
 
 // ---------------------------------------------------------------- Excel
 
-export type CellValue = { k: 'empty' } | { k: 'num'; v: number } | { k: 'bool'; v: boolean } | { k: 'formula'; f: string } | { k: 'text'; t: string };
+export type CellValue = { k: 'empty' } | { k: 'num'; v: number } | { k: 'bool'; v: boolean } | { k: 'formula'; f: string; cached?: FVal } | { k: 'text'; t: string };
 
 /** Excel-Seriennummer eines Datums (1900-System). */
 export function dateSerial(y: number, m: number, d: number): number {
@@ -158,11 +159,43 @@ export function cellXml(a: string, style: string | undefined, v: CellValue): str
       return `<c r="${a}"${st}><v>${v.v}</v></c>`;
     case 'bool':
       return `<c r="${a}"${st} t="b"><v>${v.v ? 1 : 0}</v></c>`;
-    case 'formula':
-      return `<c r="${a}"${st}><f>${escapeXml(v.f)}</f></c>`;
+    case 'formula': {
+      // V193 (D3): mit dem selbst gerechneten Ergebnis – Vorschauen (Quick Look, Mail) zeigen sonst nichts
+      const [t, val] = cachedXml(v.cached);
+      return `<c r="${a}"${st}${t}><f>${escapeXml(v.f)}</f>${val}</c>`;
+    }
     case 'text':
       return `<c r="${a}"${st} t="inlineStr"><is><t xml:space="preserve">${escapeXml(v.t)}</t></is></c>`;
   }
+}
+
+/** V193 (D3): Ergebnis einer Formel als `t`-Angabe und `<v>` (leer: ohne Wert, Excel rechnet beim Öffnen). */
+function cachedXml(v: FVal | undefined): [string, string] {
+  if (v === undefined || v === null) return ['', ''];
+  if (isErr(v)) return [' t="e"', `<v>${escapeXml(v.err === '#ZIRKEL!' ? '#REF!' : v.err)}</v>`];
+  if (typeof v === 'number') return ['', `<v>${v}</v>`];
+  if (typeof v === 'boolean') return [' t="b"', `<v>${v ? 1 : 0}</v>`];
+  return [' t="str"', `<v>${escapeXml(v)}</v>`];
+}
+
+/**
+ * V193 (D3): Nur das gespeicherte Ergebnis einer Formelzelle ersetzen – Formel (auch gemeinsame), Stil und weitere
+ * Angaben bleiben. Zelle ohne Formel: unverändert.
+ */
+export function setCached(xml: string, a: string, v: FVal): string {
+  const at = parseAddr(a);
+  const sd = at ? find(parseXml(xml), 'sheetData') : undefined;
+  if (!at || !sd) return xml;
+  const row = rowsOf(sd).find((x) => x.r === at.r);
+  const cell = row ? cellsOf(row.node).find((x) => x.c === at.c) : undefined;
+  const f = cell ? kid(cell.node, 'f') : undefined;
+  if (!cell || !f || f.s === undefined || f.e === undefined || cell.node.s === undefined || cell.node.e === undefined) return xml;
+  const [t, val] = cachedXml(v);
+  const attrs = Object.entries(cell.node.a)
+    .filter(([k]) => k !== 't')
+    .map(([k, x]) => ` ${k}="${escapeXml(x)}"`)
+    .join('');
+  return xml.slice(0, cell.node.s) + `<c${attrs}${t}>${xml.slice(f.s, f.e)}${val}</c>` + xml.slice(cell.node.e);
 }
 
 /** Zeilen eines Blatts mit Nummer (auch ohne `r`). */
@@ -267,7 +300,7 @@ export interface SheetRename {
 }
 
 /** Excel speichern: Zellen und Blattnamen ändern; nur die betroffenen Blätter und workbook.xml werden neu gepackt. */
-export async function saveXlsx(bytes: ArrayBuffer | Uint8Array, cells: CellEdit[], renames: SheetRename[] = []): Promise<Uint8Array> {
+export async function saveXlsx(bytes: ArrayBuffer | Uint8Array, cells: CellEdit[], renames: SheetRename[] = [], values: Map<string, FVal> = new Map()): Promise<Uint8Array> {
   const z = readZip(bytes);
   const ct = (await textOfEntry(z, '[Content_Types].xml')) ?? '';
   const wbPath = xlsxMain(ct);
@@ -286,9 +319,24 @@ export async function saveXlsx(bytes: ArrayBuffer | Uint8Array, cells: CellEdit[
   };
   const changed = new Map<string, string>();
   const read = async (part: string) => changed.get(part) ?? (await textOfEntry(z, part)) ?? '';
+  const edited = new Set<string>();
   for (const c of cells) {
     const part = partOf(c.sheet);
-    changed.set(part, setCell(await read(part), c.a, parseInput(c.input)));
+    const key = `${c.sheet}!${c.a.toUpperCase()}`;
+    edited.add(key);
+    let v = parseInput(c.input);
+    // V193 (D3): deutsche Eingabe („=SUMME(A1;A2)“) in die Schreibweise der Datei, mit gerechnetem Ergebnis
+    if (v.k === 'formula') v = { k: 'formula', f: toFileFormula(v.f), cached: values.get(key) };
+    changed.set(part, setCell(await read(part), c.a, v));
+  }
+  // V193 (D3): neu gerechnete Ergebnisse der übrigen Formelzellen
+  for (const [key, v] of values) {
+    if (edited.has(key)) continue;
+    const [si, a] = key.split('!');
+    const part = partOf(+si);
+    const xml = await read(part);
+    const next = setCached(xml, a, v);
+    if (next !== xml) changed.set(part, next);
   }
   // Blattnamen (zuletzt, damit Formeln aus den Zellen mit umbenannt werden)
   const names = sheetNodes.map((n) => unescapeXml(n.a.name ?? ''));

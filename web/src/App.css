@@ -11706,3 +11706,24 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .dock__tab .dock__mono.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55); }
 .dock__tab .dock__mono.is-notes:not(.is-on) { background: color-mix(in srgb, var(--neu-top) 70%, var(--text) 30%); }
 @media (forced-colors: active) { .dock__tab { border: 1px solid CanvasText; } }
+
+/* V193 (F-148 D1, Doc V188 W8): Dokument im Tab und als Reiter im Pad */
+.pdoc__kind { flex: none; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.pdoc__body { overflow: auto; }
+.pad.pad--doc > .pad__body { overflow: auto; }
+.pad.pad--doc > .pad__body > .docv { min-height: 100%; }
+.pad__tab--doc .pad__tabname { font-style: normal; }
+/* Ablage-Ziel beim Ziehen eines Dokuments: gestrichelter Rahmen und Hinweis am Ort (Meldungen am Ort) */
+.pad.is-docover { outline: 2px dashed rgb(var(--accent-rgb)); outline-offset: -2px; }
+.pad.is-docover::after {
+  content: attr(data-docdrop);
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 70;
+  max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 10px;
+  background: rgba(var(--accent-rgb), 0.92); color: #fff; font-weight: 600; text-align: center; overflow-wrap: anywhere;
+  pointer-events: none;
+}
+@media (forced-colors: active) { .pad.is-docover { outline-color: Highlight; } .pad.is-docover::after { border: 1px solid CanvasText; } }
+/* V193 (F-148 D3): neu gerechnete Formelzellen gelb umrandet, „rechnet Excel“ gedämpft */
+.docx__grid td.is-calc { box-shadow: inset 0 0 0 2px rgba(216, 178, 58, 0.75); }
+.docx__grid td.is-later { color: var(--muted); font-style: italic; }
+@media (forced-colors: active) { .docx__grid td.is-calc { outline: 2px dotted CanvasText; outline-offset: -2px; } }

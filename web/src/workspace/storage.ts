@@ -1,4 +1,4 @@
-import { adoptFiles, parseDocs } from './docs';
+import { adoptFiles, docSheet, parseDocs } from './docs';
 import { CATEGORY_ICONS } from './icons';
 import { parseFit, parseZoom } from './zoom';
 import { parseCalendar } from './calendar';
@@ -74,6 +74,8 @@ function parseTab(v: unknown): Tab | null {
     tab.project = v.project;
     if (typeof v.projectView === 'string' && v.projectView) tab.projectView = v.projectView;
   }
+  // V193 (F-148 D1, W8): Dokument im Tab
+  else if (!tab.url && typeof v.doc === 'string' && v.doc) tab.doc = v.doc;
   return tab;
 }
 
@@ -375,9 +377,11 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const adopted = adoptFiles(notes0, parseDocs(data.docs), new Set(projects.map((p) => p.id)));
   const notes = adopted.notes;
   const docs = adopted.docs;
-  const pads = parsePads(data.pads, new Set(noteViews.map((v) => v.id)), winIds);
+  // V193 (W8): Dokument-Reiter `doc:<Id>` gelten wie Sheets (auch in gemerkten Layouts)
+  const tabIds = new Set([...noteViews.map((v) => v.id), ...docs.map((d) => docSheet(d.id))]);
+  const pads = parsePads(data.pads, tabIds, winIds);
   const padDesks = parsePadDesks(data.padDesks, new Set(pads.map((p) => p.id)), winIds);
-  const deskNotes = parseDeskNotes(data.deskNotes, winIds, new Set(noteViews.map((v) => v.id)));
+  const deskNotes = parseDeskNotes(data.deskNotes, winIds, tabIds);
   const focusViews = parseFocusViews(data.focusViews);
   // V88 (BL1): eigene Board-Vorlagen
   const boardTemplates = parseBoardTemplates(data.boardTemplates);

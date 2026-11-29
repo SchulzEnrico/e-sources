@@ -10,7 +10,8 @@ import type { NoteViewKind, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
 import * as ES from '../workspace/emptySheet';
 import { templatesOf } from '../workspace/boardTemplates';
-import { padById } from '../workspace/pads';
+import { padById, sheetTitle } from '../workspace/pads';
+import { DOC_TEXT } from '../workspace/terms';
 import { newId } from '../workspace/workspace';
 import { flash } from '../workspace/flash';
 import { EMPTY_PICK_TEXT as T } from '../workspace/terms';
@@ -38,6 +39,8 @@ export function EmptyPick(p: { ws: Workspace; dispatch: Dispatch<Action>; padId:
   const [hint, setHint] = useState('');
   if (!v || !padById(ws, p.padId)) return null;
   const choices = ES.takeChoices(ws, p.sheetId);
+  // V193 (F-148 D1, W8): Dokumente als Reiter holen – der Weg ohne Ziehen (Tastatur)
+  const docChoices = ES.takeDocChoices(ws);
   const tpls = templatesOf(ws);
 
   const run = (over: { kind?: string; tpl?: string; take?: string } = {}) => {
@@ -47,7 +50,7 @@ export function EmptyPick(p: { ws: Workspace; dispatch: Dispatch<Action>; padId:
     const choice: ES.EmptyChoice = tk ? { take: tk } : { kind: k, ...(k === 'kanban' && t ? { tpl: t } : {}), id: newId() };
     const r = ES.replaceEmpty(ws, p.padId, p.sheetId, choice);
     if (!r.ok) return setHint(r.reason === 'same' ? T.same : T.full);
-    const name = No.viewById(r.ws, r.id)?.name ?? '';
+    const name = sheetTitle(r.ws, r.id) ?? '';
     const text = tk ? T.taken(name) : T.changed(name);
     p.dispatch({ type: 'padEmptySwap', id: p.padId, sheet: p.sheetId, choice });
     p.say(text);
@@ -76,8 +79,8 @@ export function EmptyPick(p: { ws: Workspace; dispatch: Dispatch<Action>; padId:
     run({ kind: at('kind') ?? kind, tpl: at('tpl') ?? tpl, take: at('take') ?? take });
   };
 
-  const takeView = take ? No.viewById(ws, take) : undefined;
-  const what = takeView ? T.goTake(takeView.name) : T.goKind(No.VIEW_BASE[kind]);
+  const takeName = take ? sheetTitle(ws, take) : undefined;
+  const what = takeName ? T.goTake(takeName) : T.goKind(No.VIEW_BASE[kind]);
   return (
     <div className="epick">
       <div className="ppick__bar" role="group" aria-label={T.group} onKeyDownCapture={enter}>
@@ -89,13 +92,13 @@ export function EmptyPick(p: { ws: Workspace; dispatch: Dispatch<Action>; padId:
             <ModeWheel label={T.tplHint} value={tpl} onChange={(t) => (setTpl(t), setHint(''))} options={[{ id: '', name: T.tplEmpty, hint: T.tplHint }, ...tpls.map((t) => ({ id: t.id, name: t.name, hint: T.tplHint }))]} />
           </Wheel>
         )}
-        {choices.length > 0 && (
+        {choices.length + docChoices.length > 0 && (
           <Wheel label={T.take} w="take">
             <ModeWheel
               label={T.takeHint}
               value={take}
               onChange={(t) => (setTake(t), setHint(''))}
-              options={[{ id: '', name: T.takeNone, hint: T.takeNoneHint }, ...choices.map(({ view: x, pad }) => ({ id: x.id, name: x.name, hint: `${pad ? T.inPad(pad) : T.noPad} · ${No.VIEW_BASE[x.kind]} · ${No.countIn(ws, x)}` }))]}
+              options={[{ id: '', name: T.takeNone, hint: T.takeNoneHint }, ...choices.map(({ view: x, pad }) => ({ id: x.id, name: x.name, hint: `${pad ? T.inPad(pad) : T.noPad} · ${No.VIEW_BASE[x.kind]} · ${No.countIn(ws, x)}` })), ...docChoices.map((d) => ({ id: d.id, name: d.name, hint: `${T.docKind(DOC_TEXT.kinds[d.kind] ?? d.kind)} · ${d.pad ? T.inPad(d.pad) : T.noPad}` }))]}
             />
           </Wheel>
         )}

@@ -27,7 +27,7 @@ import type { ShownTint } from '../workspace/tint';
 import { inkOn, rgbOf } from '../workspace/look';
 import { Icon } from './Icon';
 import { StagePanel } from './StagePanel';
-import { PortalNote, PortalPick, PortalProject, PortalSheet, carryPortalMsg } from './PortalShow';
+import { PortalDoc, PortalNote, PortalPick, PortalProject, PortalSheet, carryPortalMsg } from './PortalShow';
 import { DRAG_NOTE, noteForPage, openNote, setDragUrl } from './SourceChips';
 import { newId } from '../workspace/workspace';
 import * as NS from '../workspace/noteSources';
@@ -634,7 +634,7 @@ export function PanelFrame(p: Props) {
   /** F-150: Ein Link wird gerade über das leere Panel gezogen. */
   const [linkOver, setLinkOver] = useState(false);
   const linkDrag = (e: DragEvent<HTMLDivElement>) =>
-    !url && !tab.note && !tab.view && !tab.project && !dragTab.current && [...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain');
+    !url && !tab.note && !tab.view && !tab.project && !tab.doc && !dragTab.current && [...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain');
   const linkDrop = (e: DragEvent<HTMLDivElement>) => {
     if (!linkDrag(e)) return;
     e.preventDefault();
@@ -1603,6 +1603,9 @@ export function PanelFrame(p: Props) {
           ) : !url && tab.project ? (
             // V160 (P4/P5): Projekt mit Ansicht wie im Project Desk
             <PortalProject ws={p.ws} dispatch={p.dispatch} panelId={p.panel.id} tab={tab} onBack={leaveShown} say={p.notify} />
+          ) : !url && tab.doc ? (
+            // V193 (F-148 D1, Doc V188 W8): Dokument im Tab wie im Dokument-Fenster
+            <PortalDoc ws={p.ws} dispatch={p.dispatch} tabId={tab.id} docId={tab.doc} onBack={leaveShown} />
           ) : !url ? (
             // V160 (Option B, P1–P8): leerer Tab zeigt statt anzulegen – ES-Zeichen frei oben, Leiste wie die Kopfleiste darunter
             <PortalPick

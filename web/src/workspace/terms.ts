@@ -1381,6 +1381,12 @@ export const DOC_TEXT = {
   grid: (name: string) => `Tabelle „${name}“ – Pfeiltasten von Zelle zu Zelle, Pos1/Ende in der Zeile, Strg/⌘+Pos1 nach A1`,
   cell: (a: string, v: string, f?: string) => `${a}: ${v || 'leer'}${f ? `, Formel =${f}` : ''}`,
   formula: 'Inhalt der gewählten Zelle',
+  // V193 (F-148 D3, W25): Formeln neu rechnen
+  calced: 'neu gerechnet',
+  calcNote: (n: number) => `${n} ${n === 1 ? 'Formel' : 'Formeln'} neu gerechnet (gelb umrandet). Gespeichert wird mit Ergebnis – Excel rechnet beim Öffnen noch einmal nach.`,
+  unknownFx: (n: number) => `${n} ${n === 1 ? 'eingegebene Formel nutzt' : 'eingegebene Formeln nutzen'} eine Funktion, die E-Sources nicht rechnet – Excel rechnet sie beim Öffnen.`,
+  inExcel: 'rechnet Excel',
+  fxHelp: 'Formeln deutsch wie in Excel: =SUMME(A1:A3), Trenner „;“, Dezimalkomma. E-Sources rechnet Grundrechenarten, %, Vergleiche, & sowie SUMME, MITTELWERT, MIN, MAX, ANZAHL, ANZAHL2, WENN, WENNFEHLER, UND, ODER, NICHT, ABS, RUNDEN, AUFRUNDEN, ABRUNDEN – andere Funktionen rechnet Excel beim Öffnen.',
   cut: (rows: number, cols: number) => `Gezeigt werden die ersten ${rows} Zeilen und ${cols} Spalten – „In Excel öffnen“ zeigt alles.`,
   empty: 'Dieses Blatt ist leer.',
   tooBig: (name: string, mb: number) => `„${name}“ ist größer als ${mb} MB – bitte kleiner speichern oder aufteilen.`,
@@ -1401,7 +1407,7 @@ export const DOC_TEXT = {
   discard: 'Verwerfen',
   discardHint: 'Alle ungespeicherten Änderungen verwerfen (Rückgängig am Ort)',
   discarded: (n: number) => `${n} ${n === 1 ? 'Änderung' : 'Änderungen'} verworfen.`,
-  saved: (n: number, excel: boolean) => `Gespeichert: ${n} ${n === 1 ? 'Änderung' : 'Änderungen'}. Der vorige Stand liegt unter „Fassungen“.${excel ? ' Excel rechnet Formeln beim nächsten Öffnen neu.' : ''} Für die Datei auf dem Rechner: „Ins Original speichern“ bzw. „Als Datei sichern …“.`,
+  saved: (n: number, excel: boolean) => `Gespeichert: ${n} ${n === 1 ? 'Änderung' : 'Änderungen'}. Der vorige Stand liegt unter „Fassungen“.${excel ? ' Formeln sind mit Ergebnis gespeichert; Excel rechnet beim nächsten Öffnen noch einmal nach.' : ''} Für die Datei auf dem Rechner: „Ins Original speichern“ bzw. „Als Datei sichern …“.`,
   savedAt: (when: string, who?: string) => `gespeichert ${when}${who ? ` von ${who}` : ''}`,
   saveFailed: (why: string) => `Nicht gespeichert: ${why}`,
   saveFirst: 'Erst „Speichern“ – dann geht der neue Stand ins Original.',
@@ -1582,6 +1588,15 @@ export const PAD_TEXT = {
   fullNow: (name: string) => `Vollbild: ${name}`,
   fullBack: 'Übersicht: alle Pads wieder an ihrem Platz',
   closeSheetTab: (name: string) => `Sheet „${name}“ schließen (Entf auf dem Reiter) – die Notizen bleiben in der Library`,
+  // V193 (F-148 D1, Doc V188 W8): Dokument als Reiter im Pad
+  docTab: (name: string, kind: string) => `Dokument „${name}“ (${kind}) – Pfeile wechseln, Umschalt + Pfeil verschiebt den Reiter, Entf schließt ihn`,
+  closeDocTab: (name: string) => `Reiter „${name}“ schließen (Entf auf dem Reiter) – das Dokument bleibt im Cockpit „Notizen“ › Dokumente`,
+  docClosed: (name: string) => `Reiter „${name}“ geschlossen – das Dokument bleibt erhalten`,
+  docDrop: 'Hier ablegen: Dokument als Reiter in dieses Pad',
+  docAdded: (name: string) => `„${name}“ liegt jetzt als Reiter in diesem Pad.`,
+  docMoved: (name: string) => `„${name}“ aus dem anderen Pad hierher geholt.`,
+  docThere: (name: string) => `„${name}“ liegt schon in diesem Pad.`,
+  docMissing: 'Dieses Dokument gibt es nicht mehr.',
   sheetClosed: (name: string) => `Sheet „${name}“ geschlossen – die Notizen bleiben in der Library`,
   closeSheetHint: 'Nimmt das Sheet aus dem Pad, die Notizen bleiben in der Library. Ein leeres Sheet wird verworfen.',
   closePad: 'Pad schließen',
@@ -5166,6 +5181,8 @@ export const CONTENTS_TEXT = {
  */
 /** F-241 (V171): leeres Sheet im Pad – Leiste unter dem ES-Zeichen (Entscheidungs-Doc „V171 – Leere Pads“, Option B). */
 export const EMPTY_PICK_TEXT = {
+  // V193 (F-148 D1, W8): Dokumente stehen mit im Rad „Vorhandenes“
+  docKind: (kind: string) => `Dokument (${kind})`,
   group: 'Leeres Sheet: Art wechseln oder Vorhandenes holen',
   kind: 'Art',
   kindHint: 'Art dieses leeren Sheets – drehen und „Übernehmen“ wandelt es um (Notizblock, To-do, Kanban, Eisenhower)',
@@ -5173,7 +5190,7 @@ export const EMPTY_PICK_TEXT = {
   tplHint: 'Vorlage für das Kanban-Board (Spalten wie beim Anlegen über „+ Sheet“)',
   tplEmpty: 'Leer',
   take: 'Vorhandenes',
-  takeHint: 'Ein vorhandenes Sheet hierher holen – es wandert aus seinem Pad her, das leere fällt weg',
+  takeHint: 'Ein vorhandenes Sheet oder Dokument hierher holen – es wandert aus seinem Pad her, das leere fällt weg',
   takeNone: '– nichts –',
   takeNoneHint: 'Kein vorhandenes Sheet holen – Art bzw. Vorlage gelten',
   inPad: (pad: string) => `liegt im Pad „${pad}“`,
@@ -5183,7 +5200,7 @@ export const EMPTY_PICK_TEXT = {
   goKind: (kind: string) => `Dieses leere Sheet in „${kind}“ umwandeln`,
   goTake: (name: string) => `„${name}“ hierher holen, das leere Sheet fällt weg`,
   same: 'Drehe ein Rad – dann übernimmt „Übernehmen“ die Wahl.',
-  more: 'Dieses Sheet ist noch leer. Du kannst es in eine andere Art umwandeln (bei Kanban mit Vorlage) oder ein vorhandenes Sheet hierher holen – es verlässt dann sein bisheriges Pad, und das leere fällt weg. Mit dem ersten Eintrag verschwindet diese Leiste.',
+  more: 'Dieses Sheet ist noch leer. Du kannst es in eine andere Art umwandeln (bei Kanban mit Vorlage) oder ein vorhandenes Sheet bzw. ein Dokument (Word, Excel, PDF …) hierher holen – es verlässt dann sein bisheriges Pad, und das leere fällt weg. Mit dem ersten Eintrag verschwindet diese Leiste.',
   changed: (name: string) => `Umgewandelt: „${name}“`,
   taken: (name: string) => `„${name}“ hierher geholt`,
   undone: 'Zurückgenommen',
@@ -5194,14 +5211,15 @@ export const EMPTY_PICK_TEXT = {
 export const PORTAL_SHOW_TEXT = {
   group: 'Was dieser Tab zeigt',
   show: 'Zeigen',
-  showHint: 'Was dieser Tab zeigt: eine Seite (Adresse), ein Sheet aus deinen Pads oder ein Projekt',
+  showHint: 'Was dieser Tab zeigt: eine Seite (Adresse), ein Sheet aus deinen Pads, ein Projekt oder ein Dokument',
   // V171 (F-241 L9, Enrico: alle „Nicht-Notizen“ sollen wählbar sein – sind sie; der Name sagt es jetzt): „Sheets“ statt „Notizen“
-  kinds: { page: 'Seite', notes: 'Sheets', project: 'Projekt' } as Record<'page' | 'notes' | 'project', string>,
+  kinds: { page: 'Seite', notes: 'Sheets', project: 'Projekt', doc: 'Dokument' } as Record<'page' | 'notes' | 'project' | 'doc', string>,
   kindHint: {
     page: 'Seite: Adresse eingeben, aus der Library wählen oder einen Link hineinziehen',
     notes: 'Sheets: ein vorhandenes Sheet jeder Art aus deinen Pads (Notizblock, To-do, Kanban, Eisenhower) – sieht aus wie im Pad',
     project: 'Projekt: ein Projekt mit einer Ansicht wie im Project Desk (Steckbrief, Formulare, Gantt …)',
-  } as Record<'page' | 'notes' | 'project', string>,
+    doc: 'Dokument: ein abgelegtes Word-, Excel-, PDF- oder Bild-Dokument – lesen und bearbeiten wie im Dokument-Fenster',
+  } as Record<'page' | 'notes' | 'project' | 'doc', string>,
   sheet: 'Sheet',
   sheetHint: 'Welches Sheet bzw. Board der Tab zeigt',
   project: 'Projekt',
@@ -5229,12 +5247,18 @@ export const PORTAL_SHOW_TEXT = {
   close: 'Portal schließen',
   closeHint: 'Dieses Portal schließen',
   other: 'Andere Auswahl',
-  otherHint: 'Diesen Tab wieder leeren und etwas anderes zeigen – Sheet bzw. Projekt bleiben erhalten',
+  otherHint: 'Diesen Tab wieder leeren und etwas anderes zeigen – Sheet, Projekt bzw. Dokument bleiben erhalten',
   inPad: (pad: string) => `liegt im Pad „${pad}“`,
   noPad: 'liegt in keinem Pad',
   shown: (what: string) => `Tab zeigt „${what}“.`,
   left: 'Tab ist wieder leer.',
   missingProject: 'Dieses Projekt gibt es nicht mehr.',
+  // V193 (F-148 D1, Doc V188 W8): Dokument im Tab
+  doc: 'Dokument',
+  docHint: 'Welches Dokument der Tab zeigt (neueste zuerst)',
+  noDocs: 'Noch keine Dokumente – Dateien ziehst du auf den Note Desk, eine Notiz oder einen Vorgang.',
+  docMore: 'Der Tab zeigt das Dokument wie im Dokument-Fenster – lesen, ändern und speichern wie dort. Entfernen geht nur im Dokument-Fenster bzw. im Cockpit „Notizen“.',
+  missingDoc: 'Dieses Dokument gibt es nicht mehr.',
 } as const;
 
 /**

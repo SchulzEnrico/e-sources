@@ -122,7 +122,8 @@ describe('V189: Excel lesen (W6, W11)', () => {
     ]);
     const s = wb.sheets[0];
     expect(s.cells.A2.v).toBe('Kisten');
-    expect(s.cells.B2).toEqual({ v: '1.250,00 €', raw: 1250, num: true });
+    expect(s.cells.B2).toMatchObject({ v: '1.250,00 €', raw: 1250, num: true });
+    expect(s.cells.B2.fmt).toBeTruthy(); // V193 (D3): Format bleibt fürs Neu-Rechnen
     expect(s.cells.B3.f).toBe('SUM(B2:B2)');
     expect(s.cells.B3.v).toBe('1.250,00 €');
     expect(s.cells.A3.v).toBe('Summe');

@@ -1216,9 +1216,9 @@ export function dropIfEmpty(ws: Workspace, noteId: string | undefined, exceptTab
  */
 export function leaveTab(ws: Workspace, panelId: string, tabId: string): Workspace {
   const t = ws.panels.find((p) => p.id === panelId)?.tabs.find((x) => x.id === tabId);
-  if (!t || t.url || (!t.note && !t.view && !t.project)) return ws;
+  if (!t || t.url || (!t.note && !t.view && !t.project && !t.doc)) return ws;
   const cleared = { ...ws, panels: ws.panels.map((p) => (p.id !== panelId ? p : { ...p, tabs: p.tabs.map((x) => (x.id === tabId ? { id: x.id } : x)) })) };
-  if (t.project) return cleared;
+  if (t.project || t.doc) return cleared;
   if (t.note) return dropIfEmpty(cleared, t.note);
   // V167 (Fehler, Entscheidung V159 „Portale zeigen nur“): Leeren löscht nie ein Sheet – auch kein leeres ohne Pad.
   // Vorher fiel z. B. die (leere) Eisenhower-Matrix eines Projekts weg, wenn ein Tab sie gezeigt hatte.
@@ -1229,14 +1229,32 @@ export function leaveTab(ws: Workspace, panelId: string, tabId: string): Workspa
  * V160 (Entscheidung V159 „Portale“, Option B, P2–P5): ein leerer Tab zeigt ein vorhandenes Sheet bzw. Board oder ein
  * Projekt mit Ansicht – nur Verweis, nichts wird angelegt. Unbekannte Ziele und Tabs mit Seite bleiben unverändert.
  */
-export function showInTab(ws: Workspace, panelId: string, tabId: string, what: { view: string } | { project: string; projectView?: string }): Workspace {
+export function showInTab(
+  ws: Workspace,
+  panelId: string,
+  tabId: string,
+  what: { view: string } | { project: string; projectView?: string } | { doc: string },
+): Workspace {
   const t = ws.panels.find((p) => p.id === panelId)?.tabs.find((x) => x.id === tabId);
   if (!t || t.url) return ws;
   if ('view' in what && !viewById(ws, what.view)) return ws;
   if ('project' in what && !(ws.projects ?? []).some((p) => p.id === what.project)) return ws;
-  const base = t.note || t.view || t.project ? leaveTab(ws, panelId, tabId) : ws;
-  const next: Tab = 'view' in what ? { id: tabId, view: what.view } : { id: tabId, project: what.project, ...(what.projectView ? { projectView: what.projectView } : {}) };
+  // V193 (F-148 D1, Doc V188 W8): Dokument im Tab – nur Verweis
+  if ('doc' in what && !(ws.docs ?? []).some((d) => d.id === what.doc)) return ws;
+  const base = t.note || t.view || t.project || t.doc ? leaveTab(ws, panelId, tabId) : ws;
+  const next: Tab =
+    'view' in what
+      ? { id: tabId, view: what.view }
+      : 'doc' in what
+        ? { id: tabId, doc: what.doc }
+        : { id: tabId, project: what.project, ...(what.projectView ? { projectView: what.projectView } : {}) };
   return { ...base, panels: base.panels.map((p) => (p.id !== panelId ? p : { ...p, tabs: p.tabs.map((x) => (x.id === tabId ? next : x)) })) };
+}
+
+/** V193 (W8): In welchem Tab ein Dokument schon steht (bevorzugt im genannten Portal). */
+export function tabWithDoc(ws: Workspace, docId: string, prefer?: string): { panel: string; tab: string } | null {
+  const all = ws.panels.flatMap((p) => p.tabs.filter((t) => !t.url && t.doc === docId).map((t) => ({ panel: p.id, tab: t.id })));
+  return all.find((x) => x.panel === prefer) ?? all[0] ?? null;
 }
 
 /** V160: Ansicht des Projekts in einem Projekt-Tab wechseln (gemerkt je Tab). */

@@ -148,8 +148,30 @@ export function removeDoc(ws: Workspace, id: string): Workspace {
     const { attach: _a, ...rest } = n;
     return attach.length ? { ...n, attach } : (rest as Note);
   });
+  // V193 (W8): Tabs und Pad-Reiter mit diesem Dokument werden wieder leer bzw. fallen weg
+  const panels = ws.panels.map((p) => (p.tabs.some((t) => t.doc === id) ? { ...p, tabs: p.tabs.map((t) => (t.doc === id ? { id: t.id } : t)) } : p));
+  const pads = ws.pads?.map((p) => dropPadDoc(p, id)).filter((p): p is NonNullable<typeof p> => !!p);
   const { docs: _d, ...without } = ws;
-  return { ...(docs.length ? { ...ws, docs } : (without as Workspace)), notes };
+  return { ...(docs.length ? { ...ws, docs } : (without as Workspace)), notes, panels, ...(pads ? { pads } : {}) };
+}
+
+/**
+ * V193 (F-148 D1, Doc V188 W8): Dokument als Reiter im Pad. Der Reiter steht als `doc:<Id>` in `Pad.sheets` – so gelten
+ * Reihenfolge, „aktiv“, Schließen, Verschieben und Rückgängig wie bei Sheets (Leitsatz „gleicher Aufbau“). Wie ein Sheet
+ * liegt ein Dokument höchstens in einem Pad; Schließen des Reiters löscht das Dokument nie.
+ */
+export const DOC_TAB = 'doc:';
+export const docSheet = (id: string): string => `${DOC_TAB}${id}`;
+export const sheetDoc = (s: string): string | undefined => (s.startsWith(DOC_TAB) && s.length > DOC_TAB.length ? s.slice(DOC_TAB.length) : undefined);
+
+/** Pad ohne den Reiter dieses Dokuments (aktiv springt auf den Nachbarn); `null`, wenn das Pad dann leer ist. */
+export function dropPadDoc<P extends { sheets: string[]; active: string }>(p: P, id: string): P | null {
+  const key = docSheet(id);
+  const i = p.sheets.indexOf(key);
+  if (i < 0) return p;
+  const sheets = p.sheets.filter((x) => x !== key);
+  if (!sheets.length) return null;
+  return { ...p, sheets, active: p.active === key ? sheets[Math.min(i, sheets.length - 1)] : p.active };
 }
 
 /** Bindet ein Dokument an ein Projekt bzw. einen Vorgang (`''` löst). */

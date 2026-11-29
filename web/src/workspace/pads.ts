@@ -10,6 +10,7 @@ import type { NoteView, Pad, PadDesk, PadPlace, Workspace } from './types';
 import { createView, deleteView, idsIn, noteById, placeNote, viewById, viewsOf } from './notes';
 import { PAD_SHEETS_MAX } from './noteObjects';
 import { newId } from './workspace';
+import { docById, sheetDoc } from './docs';
 
 /** Mindestgröße eines Pads in Pixeln (Doc: 260 × 200). */
 export const PAD_MIN = { w: 260, h: 200 } as const;
@@ -125,7 +126,9 @@ export type AddSheetResult = { ok: true; ws: Workspace } | { ok: false; reason: 
 /** Sheet als Reiter in ein Pad legen (aus einem anderen Pad wird es geholt – „Hierher holen“) und zeigen. */
 export function addSheet(ws: Workspace, padId: string, sheetId: string, index?: number): AddSheetResult {
   const p = padById(ws, padId);
-  if (!p || !viewById(ws, sheetId)) return { ok: false, reason: 'missing' };
+  // V193 (W8): auch ein Dokument-Reiter `doc:<Id>`
+  const doc = sheetDoc(sheetId);
+  if (!p || !(doc ? docById(ws, doc) : viewById(ws, sheetId))) return { ok: false, reason: 'missing' };
   if (p.sheets.includes(sheetId)) return { ok: true, ws: patchPad(ws, padId, (x) => ({ ...x, active: sheetId })) };
   if (p.sheets.length >= PAD_SHEETS_MAX) return { ok: false, reason: 'full' };
   const other = padWith(ws, sheetId);
@@ -539,7 +542,13 @@ export function restorePad(ws: Workspace, u: PadUndo): Workspace {
 }
 
 /** Name eines Pads für Listen und Ansagen: Name des sichtbaren Sheets. */
-export const padTitle = (ws: Workspace, p: Pad): string => viewById(ws, p.active)?.name ?? viewById(ws, p.sheets[0] ?? '')?.name ?? 'Pad';
+export const padTitle = (ws: Workspace, p: Pad): string => sheetTitle(ws, p.active) ?? sheetTitle(ws, p.sheets[0] ?? '') ?? 'Pad';
+
+/** V193 (W8): Name eines Reiters – Sheet oder Dokument (`doc:<Id>`). */
+export function sheetTitle(ws: Workspace, s: string): string | undefined {
+  const d = sheetDoc(s);
+  return d ? docById(ws, d)?.name : viewById(ws, s)?.name;
+}
 
 /**
  * V167 (Enrico: Rad „Sheet“ im Portal nach Pad gruppieren): alle Sheets in der Reihenfolge der Pads

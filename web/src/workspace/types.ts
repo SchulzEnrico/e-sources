@@ -30,6 +30,8 @@ export interface Tab {
   project?: string;
   /** V160: Ansicht des Projekts im Tab (wie im Project Desk, z. B. 'brief', 'forms', 'gantt'). */
   projectView?: string;
+  /** V193 (F-148 D1, Doc V188 W8): Tab zeigt dieses Dokument (Id aus Workspace.docs) – nur Verweis, Inhalt im Gerätespeicher. */
+  doc?: string;
 }
 
 /** Ein Panel – gilt für alle Bildschirmklassen. */

@@ -9,6 +9,8 @@ import { addr, mergeAt, readXlsx, type Workbook } from '../workspace/xlsxRead';
 import { saveDocx, saveXlsx, sheetNameProblem, type WordEdit } from '../workspace/docEdit';
 import type { Action } from '../workspace/useWorkspace';
 import { DOC_TEXT as DT } from '../workspace/terms';
+import { bookCalc, cellText, showValue } from '../workspace/bookCalc';
+import { MoreLine } from './MoreLine';
 import { canWriteOriginal, download, saveInApp, saveOriginal, versionBlob } from './docSave';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
@@ -120,6 +122,8 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
                 return { sheet: +si, a, input };
               }),
               Object.entries(pending.names).map(([si, name]) => ({ sheet: +si, name })),
+              // V193 (D3): Ergebnisse der neu gerechneten Formeln gehen mit
+              state.st === 'excel' && Object.keys(pending.cells).length ? bookCalc(state.wb, pending.cells, pending.names).changed : new Map(),
             );
       const r = await saveInApp(doc, out, by, dispatch);
       if (!r.ok) throw new Error(r.why);
@@ -438,7 +442,9 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
   useEffect(() => setSel({ r: 1, c: 1 }), [si]);
   const key = (r: number, c: number) => `${si}!${addr(r, c)}`;
   const cur = s?.cells[addr(sel.r, sel.c)];
-  const curText = pending.cells[key(sel.r, sel.c)] ?? (cur?.f ? `=${cur.f}` : (cur?.v ?? ''));
+  // V193 (D3): Formeln deutsch in der Formelzeile, Werte mit den Eingaben neu gerechnet
+  const curText = pending.cells[key(sel.r, sel.c)] ?? cellText(cur);
+  const calc = useMemo(() => (Object.keys(pending.cells).length ? bookCalc(wb, pending.cells, pending.names) : null), [wb, pending.cells, pending.names]);
   const nameOf = (i: number) => pending.names[i] ?? wb.sheets[i].name;
   const options = useMemo(() => wb.sheets.map((x, i) => ({ id: String(i), name: x.hidden ? DT.hiddenSheet(pending.names[i] ?? x.name) : (pending.names[i] ?? x.name), icon: 'table' as const, hint: DT.sheetHint })), [wb, pending.names]);
   const go = (r: number, c: number) => {
@@ -451,8 +457,7 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
   const setCell = (r: number, c: number, text: string) =>
     setPending((p) => {
       const cells = { ...p.cells };
-      const orig = s.cells[addr(r, c)];
-      const was = orig?.f ? `=${orig.f}` : (orig?.v ?? '');
+      const was = cellText(s.cells[addr(r, c)]);
       if (text === was) delete cells[key(r, c)];
       else cells[key(r, c)] = text;
       return { ...p, cells };
@@ -497,8 +502,7 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      const orig = s.cells[addr(sel.r, sel.c)];
-      setCell(sel.r, sel.c, orig?.f ? `=${orig.f}` : (orig?.v ?? ''));
+      setCell(sel.r, sel.c, cellText(s.cells[addr(sel.r, sel.c)]));
       go(sel.r, sel.c);
     }
   };
@@ -587,7 +591,11 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
                         const cell = s.cells[a];
                         const ed = pending.cells[key(r, c)];
                         const on = sel.r === r && sel.c === c;
-                        const shown = ed ?? cell?.v;
+                        const k = key(r, c);
+                        const val = calc?.values.get(k);
+                        const re = val !== undefined && ed === undefined && calc!.changed.has(k);
+                        const shown = val !== undefined ? showValue(val, cell, !!wb.d1904) : calc?.unknown.has(k) ? DT.inExcel : (ed ?? cell?.v);
+                        const isNum = val !== undefined ? typeof val === 'number' : !!cell?.num && ed === undefined;
                         return (
                           <td
                             key={a}
@@ -595,8 +603,9 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
                             tabIndex={on ? 0 : -1}
                             rowSpan={m.rowSpan}
                             colSpan={m.colSpan}
-                            className={`${cell?.num && ed === undefined ? 'is-num' : ''}${cell?.err ? ' is-err' : ''}${on ? ' is-sel' : ''}${ed !== undefined ? ' is-edit' : ''}`}
-                            aria-label={DT.cell(a, shown ?? '', ed === undefined ? cell?.f : undefined) + (ed !== undefined ? `, ${DT.changed}` : '')}
+                            className={`${isNum ? 'is-num' : ''}${(val !== undefined ? typeof val === 'object' && val !== null : cell?.err) ? ' is-err' : ''}${on ? ' is-sel' : ''}${ed !== undefined ? ' is-edit' : ''}${re ? ' is-calc' : ''}${calc?.unknown.has(k) ? ' is-later' : ''}`}
+                            title={re ? DT.calced : undefined}
+                            aria-label={DT.cell(a, shown ?? '', ed === undefined && cell?.f ? cellText(cell).slice(1) : ed?.startsWith('=') ? ed.slice(1) : undefined) + (ed !== undefined ? `, ${DT.changed}` : re ? `, ${DT.calced}` : '')}
                             onClick={() => go(r, c)}
                             onDoubleClick={() => (go(r, c), startEdit())}
                           >
@@ -618,6 +627,13 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
               <span className="docx__fxval">{curText}</span>
             )}
           </p>
+          {calc && calc.changed.size - Object.keys(pending.cells).filter((k) => calc.changed.has(k)).length > 0 && (
+            <p className="docv__note docx__calcnote" role="status">
+              {DT.calcNote(calc.changed.size - Object.keys(pending.cells).filter((k) => calc.changed.has(k)).length)}
+            </p>
+          )}
+          {calc && calc.unknown.size > 0 && <p className="docv__note">{DT.unknownFx(calc.unknown.size)}</p>}
+          {editing && <MoreLine store="docFx" className="docv__note">{DT.fxHelp}</MoreLine>}
           {(s.rows > rows || s.cols > cols) && <p className="docv__note">{DT.cut(rows, cols)}</p>}
         </>
       )}

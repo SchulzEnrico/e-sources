@@ -5,6 +5,8 @@
  *   bei „Seite“ die Portal-Funktionen (Adresse, Library, Stapeln, Schließen). Anlegen gibt es hier nicht mehr (P7).
  * - `PortalSheet`: Tab zeigt ein vorhandenes Sheet bzw. Board – dieselben Bauteile wie im Pad (P3, P8).
  * - `PortalProject`: Tab zeigt ein Projekt mit Ansicht – dieselben Bauteile wie im Project Desk (P4, P5).
+ * - V193 (F-148 D1, Doc V188 W8): `PortalDoc`: Tab zeigt ein Dokument – derselbe `DocView` wie im Dokument-Fenster;
+ *   im leeren Tab Rad „Zeigen“ › „Dokument“ mit Rad „Dokument“ an derselben Stelle wie „Sheet“ bzw. „Projekt“.
  */
 import { type Dispatch, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
@@ -26,14 +28,17 @@ import { KanbanSheet } from './KanbanSheet';
 import { MatrixSheet } from './MatrixSheet';
 import { ProjectViewBody, VIEWS, type ProjectView } from './ProjectCockpit';
 import type { IconName } from '../workspace/icons';
+import { docById, docsList, sizeText } from '../workspace/docs';
+import { DOC_TEXT } from '../workspace/terms';
+import { DocView } from './DocView';
 
-type Kind = 'page' | 'notes' | 'project';
-const KINDS: Kind[] = ['page', 'notes', 'project'];
+type Kind = 'page' | 'notes' | 'project' | 'doc';
+const KINDS: Kind[] = ['page', 'notes', 'project', 'doc'];
 const KIND_ICON: Record<NoteViewKind, IconName> = { block: 'note', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
 
 /** Letzte Wahl je Gerät (Rad „Zeigen“, Sheet, Projekt, Ansicht) – damit ein neuer leerer Tab gleich passend steht. */
 const KEY = 'esource.portalShow.v1';
-type Saved = { kind?: Kind; sheet?: string; project?: string; view?: string };
+type Saved = { kind?: Kind; sheet?: string; project?: string; view?: string; doc?: string };
 const load = (): Saved => {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -100,21 +105,28 @@ export function PortalPick(p: {
   const grouped = Pd.sheetsByPad(ws);
   const sheets = grouped.map((g) => g.view);
   const projects = projectsOf(ws);
+  const docs = docsList(ws, '', (k) => DOC_TEXT.kinds[k] ?? k);
   const [kind, setKindState] = useState<Kind>(saved.kind && KINDS.includes(saved.kind) ? saved.kind : 'page');
   const [sheet, setSheet] = useState(saved.sheet && sheets.some((v) => v.id === saved.sheet) ? saved.sheet : (sheets[0]?.id ?? ''));
   const [project, setProject] = useState(saved.project && projects.some((x) => x.id === saved.project) ? saved.project : (projects[0]?.id ?? ''));
   const [view, setView] = useState<ProjectView>(VIEWS.includes(saved.view as ProjectView) ? (saved.view as ProjectView) : 'brief');
-  const remember = (patch: Saved) => save({ kind, sheet, project, view, ...patch });
+  const [doc, setDoc] = useState(saved.doc && docs.some((d) => d.id === saved.doc) ? saved.doc : (docs[0]?.id ?? ''));
+  const remember = (patch: Saved) => save({ kind, sheet, project, view, doc, ...patch });
   const setKind = (k: Kind) => (setKindState(k), remember({ kind: k }));
   const sheetNow = sheets.find((v) => v.id === sheet) ?? sheets[0];
   const projectNow = projects.find((x) => x.id === project) ?? projects[0];
-  const [sheetNow0, projectNow0, view0] = [sheetNow, projectNow, view];
-  const go = (over: { sheet?: string; project?: string; view?: string } = {}) => {
+  const docNow = docs.find((d) => d.id === doc) ?? docs[0];
+  const [sheetNow0, projectNow0, view0, docNow0] = [sheetNow, projectNow, view, docNow];
+  const go = (over: { sheet?: string; project?: string; view?: string; doc?: string } = {}) => {
     const sheetNow = (over.sheet && sheets.find((v) => v.id === over.sheet)) || sheetNow0;
     const projectNow = (over.project && projects.find((x) => x.id === over.project)) || projectNow0;
     const view = (over.view && VIEWS.includes(over.view as ProjectView) ? over.view : view0) as ProjectView;
-    if (Object.keys(over).length) remember({ sheet: sheetNow?.id, project: projectNow?.id, view });
-    if (kind === 'notes' && sheetNow) {
+    const docNow = (over.doc && docs.find((d) => d.id === over.doc)) || docNow0;
+    if (Object.keys(over).length) remember({ sheet: sheetNow?.id, project: projectNow?.id, view, doc: docNow?.id });
+    if (kind === 'doc' && docNow) {
+      carryPortalMsg(p.tabId, T.shown(docNow.name));
+      p.dispatch({ type: 'tabShow', id: p.panelId, tab: p.tabId, doc: docNow.id });
+    } else if (kind === 'notes' && sheetNow) {
       carryPortalMsg(p.tabId, T.shown(sheetNow.name));
       p.dispatch({ type: 'tabShow', id: p.panelId, tab: p.tabId, view: sheetNow.id });
     } else if (kind === 'project' && projectNow) {
@@ -141,10 +153,10 @@ export function PortalPick(p: {
     if (kind === 'page') return;
     e.preventDefault();
     e.stopPropagation();
-    go(kind === 'notes' ? { sheet: at('sheet') } : { project: at('project'), view: at('view') });
+    go(kind === 'notes' ? { sheet: at('sheet') } : kind === 'doc' ? { doc: at('doc') } : { project: at('project'), view: at('view') });
   };
   const msg = useCarried(p.tabId);
-  const what = kind === 'notes' ? sheetNow?.name : kind === 'project' && projectNow ? `${projectNow.name} · ${PSP_TEXT.views[view]}` : '';
+  const what = kind === 'notes' ? sheetNow?.name : kind === 'doc' ? docNow?.name : kind === 'project' && projectNow ? `${projectNow.name} · ${PSP_TEXT.views[view]}` : '';
 
   return (
     <div className="ppick">
@@ -174,6 +186,16 @@ export function PortalPick(p: {
               <ModeWheel label={PSP_TEXT.viewLabel} value={view} onChange={(v) => (setView(v as ProjectView), remember({ view: v }))} options={VIEWS.map((v) => ({ id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
             </Wheel>
           </>
+        )}
+        {kind === 'doc' && docs.length > 0 && (
+          <Wheel label={T.doc} w="doc">
+            <ModeWheel
+              label={T.docHint}
+              value={docNow?.id ?? ''}
+              onChange={(id) => (setDoc(id), remember({ doc: id }))}
+              options={docs.map((d) => ({ id: d.id, name: d.name, hint: [DOC_TEXT.kinds[d.kind] ?? d.kind, sizeText(d.size)].filter(Boolean).join(' · ') }))}
+            />
+          </Wheel>
         )}
         {kind !== 'page' && what && (
           <button type="button" className="newin__btn ppick__go" onClick={() => go()} title={T.goHint(what)}>
@@ -230,6 +252,16 @@ export function PortalPick(p: {
           <button type="button" className="newin__btn" onClick={() => toMode('projects')} title={T.toProjectsHint}>
             <Icon name="project" size={16} />
             {T.toProjects}
+          </button>
+        </>
+      )}
+      {kind === 'doc' && (
+        <>
+          {!docs.length && <p className="win__hint">{T.noDocs}</p>}
+          <MoreLine store="portalDoc" className="win__hint ppick__more">{T.docMore}</MoreLine>
+          <button type="button" className="newin__btn" onClick={() => toMode('notes')} title={T.toNotesHint}>
+            <Icon name="note" size={16} />
+            {T.toNotes}
           </button>
         </>
       )}
@@ -336,6 +368,31 @@ export function PortalNote(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId
       <Head tab={p.tabId} icon="note" name={n ? No.titleOf(n) || NOTE_TEXT.untitled : NOTE_TEXT.untitled} onBack={p.onBack} />
       <div className="pnote__body">
         <NoteTab key={p.noteId} ws={p.ws} noteId={p.noteId} dispatch={p.dispatch} />
+      </div>
+    </div>
+  );
+}
+
+/** V193 (F-148 D1, Doc V188 W8): Dokument im Tab – dieselbe Kopfzeile mit „Andere Auswahl“, darunter `DocView`. */
+export function PortalDoc(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId: string; docId: string; onBack: () => void }) {
+  const d = docById(p.ws, p.docId);
+  if (!d)
+    return (
+      <div className="note note--view">
+        <p className="win__placeholder win__placeholder--small">{T.missingDoc}</p>
+        <button type="button" className="newin__btn pportal__back" onClick={p.onBack} title={T.otherHint}>
+          <Icon name="back" size={16} />
+          {T.other}
+        </button>
+      </div>
+    );
+  return (
+    <div className="pnote pdoc" data-doc-kind={d.kind}>
+      <Head tab={p.tabId} icon="doc" name={d.name} onBack={p.onBack}>
+        <span className="pdoc__kind">{DOC_TEXT.kinds[d.kind] ?? d.kind}</span>
+      </Head>
+      <div className="pnote__body pdoc__body">
+        <DocView key={d.id} doc={d} dispatch={p.dispatch} by={p.ws.profile?.name || undefined} />
       </div>
     </div>
   );

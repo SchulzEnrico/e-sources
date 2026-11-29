@@ -17,6 +17,7 @@
  * aktiven – so werden sie mit abgeglichen (Dateiformat 8). Vor V91 lag der Baum geräteeigen in
  * `padDesks[desk].notes`; `adoptOldTree` übernimmt ihn beim Laden.
  */
+import { docById, sheetDoc } from './docs';
 import { NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT } from './terms';
 import * as T from './tree';
 import type { DeskNotes, NoteViewKind, Pad, PadDesk, Workspace } from './types';
@@ -140,11 +141,17 @@ export function takeOutPads(ws: Workspace, desk: string): { rest: Workspace; con
  * einem anderen Pad liegen (auch in `taken`, den eben in den Vorrat gelegten Pads – dorthin hat der
  * Anwender das Sheet zuletzt geholt) oder gelöscht sind, fallen hier weg; ein Pad ohne Sheets entfällt.
  */
+/** V193 (W8): Reiter gibt es noch – Sheet oder Dokument (`doc:<Id>`). */
+const tabAlive = (ws: Workspace, s: string): boolean => {
+  const d = sheetDoc(s);
+  return d ? !!docById(ws, d) : !!viewById(ws, s);
+};
+
 export function putInPads(ws: Workspace, desk: string, c: NotesLayoutContent, taken: readonly string[] = []): Workspace {
   const used = new Set([...(ws.pads ?? []).flatMap((p) => p.sheets), ...taken]);
   const add: Pad[] = [];
   for (const p of c.pads) {
-    const sheets = p.sheets.filter((s) => !used.has(s) && viewById(ws, s));
+    const sheets = p.sheets.filter((s) => !used.has(s) && tabAlive(ws, s));
     if (!sheets.length) continue;
     for (const s of sheets) used.add(s);
     add.push({ ...p, desk, sheets, active: sheets.includes(p.active) ? p.active : sheets[0] });
@@ -400,7 +407,7 @@ export function notesLayoutView(ws: Workspace, desk: string, id: string, key: st
   const l = notesLayoutsOf(ws, desk).list.find((x) => x.id === id);
   const c = notesContentOf(ws, desk, id);
   if (!l || !c) return [];
-  const pads = c.pads.filter((p) => p.sheets.some((s) => viewById(ws, s)));
+  const pads = c.pads.filter((p) => p.sheets.some((s) => tabAlive(ws, s)));
   const ids = [...(l.stage ? [STAGE_LEAF] : []), ...[...pads].map((p) => p.id).sort()];
   const stored = l.trees?.[key] ?? Object.values(l.trees ?? {}).at(-1);
   let tree: T.Node | null = stored ?? null;

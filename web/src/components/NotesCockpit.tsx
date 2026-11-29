@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type Mutable
 import type { Pad, Workspace } from '../workspace/types';
 import type { RadarWindow } from '../workspace/focus';
 import { placeText } from '../workspace/focus';
-import { DOCK_TAB_W, dockOf, dockedOn, padTitle, padUndoOf, padsOn, placeOf as floatOf, sheetUndoOf } from '../workspace/pads';
+import { DOCK_TAB_W, dockOf, dockedOn, padTitle, padUndoOf, sheetTitle, padsOn, placeOf as floatOf, sheetUndoOf } from '../workspace/pads';
 import { loadModes, modeOf } from '../workspace/deskMode';
 import { noteTreeOf, syncNoteTree } from '../workspace/noteTree';
 import { rects as treeRects } from '../workspace/tree';
@@ -134,7 +134,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
   const selTile = tiles.find((t) => t.id === sel) ?? tiles[0];
   const q = lower(p.query.trim());
   const padsOfTile = (t: Tile | undefined): Pad[] => (!t ? [] : t.dock ? [...dockedOn(ws, t.desk)].reverse() : t.pad ? [t.pad] : []);
-  const sheetName = (id: string) => viewById(ws, id)?.name ?? '–';
+  const sheetName = (id: string) => sheetTitle(ws, id) ?? '–';
   const deskTitle = (id: string) => desks.find((d) => d.id === id)?.title ?? windowName(ws, id);
   const padMatches = (pad: Pad) => !q || [padTitle(ws, pad), deskTitle(pad.desk), ...pad.sheets.map(sheetName)].some((s) => lower(s).includes(q));
   const visiblePads = q ? (ws.pads ?? []).filter(padMatches) : padsOfTile(selTile);

@@ -50,7 +50,9 @@ import { recentIn, type RecentRef } from '../workspace/pads';
 import { Item, Menu, MenuPages } from './PanelFrame';
 import { ModeWheel } from './ModeWheel';
 import { useOverflow } from './Overflow';
-import { OVERFLOW_TEXT } from '../workspace/terms';
+import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
+import { DOC_DRAG, docById, docSheet, sheetDoc } from '../workspace/docs';
+import { DocView } from './DocView';
 import { openWorkPad } from './WorkPadOpen';
 import { DECISION_TEXT } from '../workspace/terms';
 import { SaveTemplateBar, TemplatePick } from './BoardTemplates';
@@ -139,6 +141,10 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   const minW = Math.min(1, PAD_MIN.w / box.w);
   const minH = Math.min(1, PAD_MIN.h / box.h);
   const sheet = No.viewById(ws, pad.active);
+  // V193 (F-148 D1, Doc V188 W8): Reiter mit Dokument (`doc:<Id>`)
+  const activeDoc = sheetDoc(pad.active);
+  const doc = activeDoc ? docById(ws, activeDoc) : undefined;
+  const [docOver, setDocOver] = useState(false);
   // V190 (Enrico 11:37): leer = keine Einträge; die persönliche Matrix zeigt auch eingesammelte Notizen (wichtig/dringend)
   const sheetEmpty = !!sheet && (sheet.kind === 'eisenhower' ? Sh.matrixEntries(ws, sheet, 'all').length === 0 : No.idsIn(sheet).length === 0);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -304,7 +310,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   // F-215 (V70): Zuletzt genutzt – Pad merkt sich geöffnete Sheets und Notes (gespeichert, je Pad)
   const [recentOpen, setRecentOpen] = useState(false);
   useEffect(() => {
-    if (pad.active) dispatch({ type: 'padRecent', id: pad.id, sheet: pad.active });
+    if (pad.active && !sheetDoc(pad.active)) dispatch({ type: 'padRecent', id: pad.id, sheet: pad.active });
   }, [pad.active]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (curNote) dispatch({ type: 'padRecent', id: pad.id, note: curNote });
@@ -655,7 +661,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   const closeSheet = (id = sheet?.id) => {
     if (!id) return;
     const i = pad.sheets.indexOf(id);
-    const name = No.viewById(ws, id)?.name ?? '';
+    const d = sheetDoc(id);
+    const name = (d ? docById(ws, d)?.name : No.viewById(ws, id)?.name) ?? '';
     dispatch({ type: 'padCloseSheet', id: pad.id, sheet: id });
     if (pad.sheets.length <= 1) {
       notify(PAD_TEXT.closed);
@@ -663,7 +670,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
       focusAway();
       return;
     }
-    say(PAD_TEXT.sheetClosed(name));
+    say(d ? PAD_TEXT.docClosed(name) : PAD_TEXT.sheetClosed(name));
     const next = pad.sheets.filter((x) => x !== id)[Math.max(0, i - 1)];
     if (next) window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${next}"]`)?.focus(), 0);
   };
@@ -696,14 +703,48 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${pad.id}"] .pad__tab.is-on`)?.focus(), 60);
   };
 
+  // V193 (W8): Dokument aus dem Cockpit, einer Notiz oder der Main Stage auf das Pad ziehen – wird ein Reiter
+  const isDocDrag = (e: React.DragEvent) => [...e.dataTransfer.types].includes(DOC_DRAG);
+  const docDrop = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!isDocDrag(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      if (!docOver) setDocOver(true);
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDocOver(false);
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (!isDocDrag(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDocOver(false);
+      putDoc(e.dataTransfer.getData(DOC_DRAG));
+    },
+  };
+  const putDoc = (id: string) => {
+    const d = docById(ws, id);
+    if (!d) return tellHere(PAD_TEXT.docMissing);
+    const key = docSheet(id);
+    if (pad.sheets.includes(key)) return (show(key, true), tellHere(PAD_TEXT.docThere(d.name)));
+    if (pad.sheets.length >= PAD_SHEETS_MAX) return tellHere(PAD_TEXT.full(PAD_SHEETS_MAX));
+    const other = padWith(ws, key);
+    dispatch({ type: 'padTakeSheet', id: pad.id, sheet: key });
+    tellHere(other ? PAD_TEXT.docMoved(d.name) : PAD_TEXT.docAdded(d.name));
+    window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${key}"]`)?.focus(), 0);
+  };
+
   return (
     <section
       ref={self}
-      className={`pad${dock ? ' pad--docked' : ''}${sheet?.kind === 'block' ? ' pad--notes' : ''}${top ? ' is-top' : ''}${live ? ' is-moving' : ''}${live && onStage(live) ? ' is-nohere' : ''}${curNote ? ' has-note' : ''}`}
+      className={`pad${dock ? ' pad--docked' : ''}${sheet?.kind === 'block' ? ' pad--notes' : ''}${top ? ' is-top' : ''}${live ? ' is-moving' : ''}${live && onStage(live) ? ' is-nohere' : ''}${curNote ? ' has-note' : ''}${doc ? ' pad--doc' : ''}${docOver ? ' is-docover' : ''}`}
+      data-docdrop={docOver ? PAD_TEXT.docDrop : undefined}
+      {...docDrop}
       data-nohere={live && onStage(live) ? STAGE_TEXT.padHere : undefined}
       style={style}
       role="region"
-      aria-label={dock ? DOCK_TEXT.region(sheet?.name ?? TERMS.pad.split(' =')[0]) : PAD_TEXT.region(sheet?.name ?? TERMS.pad.split(' =')[0], where)}
+      aria-label={dock ? DOCK_TEXT.region(sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0]) : PAD_TEXT.region(sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0], where)}
       data-pad-id={pad.id}
       onPointerDownCapture={raise}
       onFocusCapture={() => (raise(), setFocusIn(true))}
@@ -732,6 +773,44 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         <span data-ovf-keep="" className="pad__iconwrap"><Icon name={dock ? 'dock' : 'pad'} size={14} className="icon pad__icon" /></span>
         <div className={`pad__tabs${tabsOvf.cls}`} role="tablist" aria-label={PAD_TEXT.tabs} ref={tabsRef} data-ovf-min="" data-ovf-keep="" style={{ '--ovf-min': '12em' } as CSSProperties}>
           {pad.sheets.map((id, i) => {
+            const dId = sheetDoc(id);
+            if (dId) {
+              const d = docById(ws, dId);
+              if (!d) return null;
+              const on = id === pad.active;
+              const kind = DOCS_T.kinds[d.kind] ?? d.kind;
+              return (
+                <span key={id} className={`pad__tabwrap${on ? ' is-on' : ''}`} role="presentation">
+                  <button
+                    type="button"
+                    role="tab"
+                    data-sheet={id}
+                    id={`pad-${pad.id}-tab-${id}`}
+                    aria-selected={on}
+                    aria-controls={`pad-${pad.id}-panel`}
+                    aria-label={`${d.name}, ${kind}`}
+                    tabIndex={on ? 0 : -1}
+                    className={`pad__tab pad__tab--doc${on ? ' is-on' : ''}`}
+                    title={`${PAD_TEXT.docTab(d.name, kind)}${i < 9 ? ` (Strg/⌘+${i + 1})` : ''}`}
+                    onClick={() => show(id)}
+                    onPointerDown={(e) => {
+                      if (tear && e.button === 0 && e.pointerType !== 'touch') tear.onDrag(e, id);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Delete') return (e.preventDefault(), closeSheet(id));
+                      if (tear && e.key === 'Enter' && e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) return (e.preventDefault(), tear.onKey(id));
+                      onTabKey(e, i);
+                    }}
+                  >
+                    <Icon name="doc" size={13} />
+                    <span className="pad__tabname">{d.name}</span>
+                  </button>
+                  <button type="button" tabIndex={-1} className="pad__tabx" title={PAD_TEXT.closeDocTab(d.name)} aria-label={PAD_TEXT.closeDocTab(d.name)} onClick={() => closeSheet(id)}>
+                    <Icon name="close" size={10} />
+                  </button>
+                </span>
+              );
+            }
             const v = No.viewById(ws, id);
             if (!v) return null;
             const on = id === pad.active;
@@ -1037,7 +1116,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
       )}
       <div
         className={`pad__body${sheet && sheet.kind !== 'block' && sheetEmpty ? ' is-empty' : ''}`}
-        role="tabpanel" id={`pad-${pad.id}-panel`} aria-labelledby={sheet ? `pad-${pad.id}-tab-${sheet.id}` : titleId}>
+        role="tabpanel" id={`pad-${pad.id}-panel`} aria-labelledby={sheet ? `pad-${pad.id}-tab-${sheet.id}` : doc ? `pad-${pad.id}-tab-${pad.active}` : titleId}>
         {/* V168: ES-Zeichen nur in der freien Fläche des leeren Sheets */}
         {/* V171 (F-241): mit der Leiste „Art · Vorlage · Vorhandenes“ (Option B), nicht im Dock und nicht im Eingang */}
         {/* V190 (Enrico 11:37, global): ES-Zeichen groß in der Mitte, solange das Sheet keine Einträge hat – leere Felder
@@ -1048,7 +1127,11 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             <EmptyPick ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} say={say} />
           </FreeArea>
         )}
-        {!sheet ? (
+        {doc ? (
+          <DocView key={doc.id} doc={doc} dispatch={dispatch} by={ws.profile?.name || undefined} />
+        ) : activeDoc ? (
+          <p className="win__placeholder win__placeholder--small">{PAD_TEXT.docMissing}</p>
+        ) : !sheet ? (
           <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missingView}</p>
         ) : sheet.kind === 'block' ? (
           <NoteBlock ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} picked={picked[sheet.id]} onPick={(n) => onPick(sheet.id, n)} say={say} cmd={cmd} emptyPick={!dock} />

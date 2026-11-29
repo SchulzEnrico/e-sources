@@ -432,7 +432,10 @@ export const unsorted = (n: Pick<Note, 'important' | 'urgent'>) => n.important =
  * Inhalt der Matrix (E3): hineingelegte Notizen plus alle offenen Notizen mit gesetztem wichtig oder dringend.
  * `show` wie überall: offen bzw. alle.
  */
-export function matrixOf(ws: Workspace, v: NoteView, show: 'open' | 'all' = 'open'): { unsorted: Note[]; quads: Record<Quad, Note[]>; done: number } {
+export function matrixOf(ws: Workspace, v: NoteView, showAs: 'open' | 'all' = 'open'): { unsorted: Note[]; quads: Record<Quad, Note[]>; done: number } {
+  // V184 (F-244): Die Matrix eines abgeschlossenen Projekts zeigt ihre (erledigten) Einträge – sonst wäre 15.2 leer
+  const closed = v.owner?.kind === 'project' && (ws.projects ?? []).some((p) => p.id === v.owner?.id && p.state === 'done');
+  const show = closed ? 'all' : showAs;
   const own = new Set(No.idsIn(v));
   const seen = new Set<string>();
   const list: Note[] = [];

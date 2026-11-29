@@ -34,17 +34,17 @@ describe('F-206 Schritt 10 Arbeitskalender (V116, K7)', () => {
     expect(Cal.offBetween('2026-12-20', '2027-01-10').map((d) => d.day)).toEqual(['2026-12-25', '2027-01-01', '2027-01-04']);
     Cal.setCalendar(undefined);
   });
-  it('ColorGentlemen endet mit Feiertagen am 30.06.2027 wie im Report', () => {
+  it('ColorGentlemen endet mit Feiertagen am 30.06.2021 wie im Report', () => {
     const base = { ...W.defaultWorkspace(), notes: [] } as Workspace;
     const ws = Sp.addSampleProject(base, 5);
     Cal.setCalendar({ region: 'HH' });
     try {
       // V118: der Gantt rechnet mit dem Kalender des Arbeitsstands bzw. Projekts
-      expect(Gt.ganttOf({ ...ws, calendar: { region: 'HH' } }, Sp.SAMPLE_PROJECT, '2026-11-25').end).toBe('2027-06-30');
+      expect(Gt.ganttOf({ ...ws, calendar: { region: 'HH' } }, Sp.SAMPLE_PROJECT, '2020-11-25').end).toBe('2021-06-30');
     } finally {
       Cal.setCalendar(undefined);
     }
-    expect(Gt.ganttOf(ws, Sp.SAMPLE_PROJECT, '2026-11-25').end).toBe('2027-06-22');
+    expect(Gt.ganttOf(ws, Sp.SAMPLE_PROJECT, '2020-11-25').end).toBe('2021-06-22');
   });
   it('im Arbeitsstand: Bundesland, freie Tage, Datei liest es zurück', () => {
     let ws = Cal.setRegion(W.defaultWorkspace(), 'HH');

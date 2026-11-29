@@ -290,7 +290,8 @@ describe('F-226 Beispielprojekt ColorGentlemen in den Formularen (V109)', () => 
     expect(Fk.missingOf(ws, pid, form('stakeholders'))).toEqual([]);
   });
   it('Risiken: Summen wie im Report (28.000 € vor, 2.000 € nach Maßnahmen), W/A gerechnet wie V108', () => {
-    const sums = Gp.riskSums(Rk.risksOf(ws, pid));
+    // V184: Summen wie im Report im Planungsstand; im abgeschlossenen Beispiel zählen nur noch die eingetretenen
+    const sums = Gp.riskSums(Rk.risksOf(Sp.addSampleProject(W.defaultWorkspace(), 5, { open: true }), pid));
     expect([sums.before, sums.after, sums.measures]).toEqual([28000, 2000, 3500]);
     const lv = (id: string) => Gp.riskLevels(NLo.noteById(ws, id)!.risk, p.budget);
     expect([lv('cg-r1').p, lv('cg-r1').i, lv('cg-r2').p, lv('cg-r2').i, lv('cg-r3').p, lv('cg-r3').i]).toEqual([2, 2, 1, 5, 3, 2]);
@@ -301,7 +302,9 @@ describe('F-226 Beispielprojekt ColorGentlemen in den Formularen (V109)', () => 
     expect(NLo.noteById(ws, 'cg-33')!.results).toHaveLength(5);
     expect(NLo.noteById(ws, 'cg-33')!.text).not.toContain('**Ergebnisse:**');
     expect(Gp.notesOfPhase(ws, pid, 'cg-ph1').map((x) => x.id).sort()).toEqual(['cg-10', 'cg-32', 'cg-33']);
-    expect(Fk.rowsOf(ws, pid, form('uses'))).toHaveLength(4);
+    expect(Fk.rowsOf(ws, pid, form('uses')).filter((r) => r.note === 'cg-31')).toHaveLength(4);
+    // V184 (F-244): jedes Arbeitspaket mit Aufwand hat seinen Einsatz
+    expect(Fk.rowsOf(ws, pid, form('uses')).length).toBeGreaterThan(20);
   });
   it('Entfernen nimmt alles mit', () => {
     expect(Pj.projectById(Sp.removeSampleProject(ws), pid)).toBeUndefined();
@@ -387,7 +390,7 @@ describe('F-226 Feinschliff (V111): Person löschen, doppelte Codes', () => {
 });
 
 describe('F-226 Stufe 2 (V113): Abnahmekriterien, AKV, DKI, Arbeitspaket, Statusbericht, Ganglinie, Report', () => {
-  const sample = () => Sp.addSampleProject(W.defaultWorkspace(), 5);
+  const sample = () => Sp.addSampleProject(W.defaultWorkspace(), 5, { open: true });
   const pid = Sp.SAMPLE_PROJECT;
   const form = (id: string) => Fk.GPM_D.forms.find((f) => f.id === id)!;
   it('Abnahmekriterien: Zeilen aus den Meilensteinen, Angaben schreiben, anlegen, löschen mit Rückgängig', () => {
@@ -516,14 +519,14 @@ describe('F-226 Stufe 2 (V113): Abnahmekriterien, AKV, DKI, Arbeitspaket, Status
 
 describe('F-226 Stufe 2 Rest (V114): Earned Value', () => {
   const pid = Sp.SAMPLE_PROJECT;
-  const sample = (): Workspace => Sp.addSampleProject(W.defaultWorkspace(), 5);
+  const sample = (): Workspace => Sp.addSampleProject(W.defaultWorkspace(), 5, { open: true });
   it('vor dem Start: PV 0, EV 0; nach dem Ende: PV = BAC', async () => {
     const C = await import('./gpmCalc');
     const ws = sample();
-    const a = C.earnedValue(ws, pid, '2026-11-01');
+    const a = C.earnedValue(ws, pid, '2020-11-01');
     expect(a.rows.length).toBeGreaterThan(0);
     expect(a.total.pv).toBe(0);
-    const b = C.earnedValue(ws, pid, '2028-01-01');
+    const b = C.earnedValue(ws, pid, '2022-01-01');
     expect(b.total.pv).toBe(b.total.bac);
     expect(b.total.bac).toBeGreaterThan(0);
     for (const r of b.rows) expect(r.sv).toBe(Math.round((r.ev - r.pv) * 100) / 100);
@@ -568,7 +571,7 @@ describe('F-226 Stufe 2 Rest (V114): Earned Value', () => {
 
 describe('F-226 Stufe 2 Rest (V115): MTA, Dokumentation, Prüfung, Abschluss, Lessons Learned, Veränderung, Auflagen', () => {
   const pid = Sp.SAMPLE_PROJECT;
-  const sample = (): Workspace => Sp.addSampleProject(W.defaultWorkspace(), 5);
+  const sample = (): Workspace => Sp.addSampleProject(W.defaultWorkspace(), 5, { open: true });
   const form = (id: string) => Fk.GPM_D.forms.find((x) => x.id === id)!;
   it('Listen: Zeile anlegen mit Code, Zelle schreiben, löschen, laden', () => {
     let ws = sample();
@@ -630,7 +633,7 @@ describe('F-206 Schritt 10 (V115): Basisplan', () => {
   it('speichern hält Termine fest, Abweichung nach Verschieben, Rückgängig und Laden', async () => {
     const Bl = await import('./baseline');
     const C = await import('./gpmCalc');
-    let ws = Sp.addSampleProject(W.defaultWorkspace(), 5);
+    let ws = Sp.addSampleProject(W.defaultWorkspace(), 5, { open: true });
     const r = Bl.saveBaseline(ws, pid, '2026-11-26T09:00:00.000Z', 6)!;
     expect(r.prev).toBeUndefined();
     ws = r.ws;
@@ -821,19 +824,19 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
     const p = ws.projects!.find((x) => x.id === pid)!;
     // Abb. 15
     const ap = F.figureSvg(ws, pid, 'wpReport');
-    expect(ap).toContain('AP Statusbericht zum 17.05.2027');
+    expect(ap).toContain('AP Statusbericht zum 17.05.2021');
     expect(ap).toContain('18./19. KW');
     expect(ap).toContain('CG-1.6.4');
     expect(Fk.cellValue(ws, pid, form('wpReports'), 'cg-wr1', 'restHours')).toBe(97);
     expect(Fk.cellValue(ws, pid, form('wpReports'), 'cg-wr1', 'restCost')).toBe(3400);
     // Abb. 16–18
     expect(F.figureSvg(ws, pid, 'belbin')).toContain('Weichensteller');
-    const eis = F.figureSvg(ws, pid, 'eisenhower', { day: '2026-12-23' });
+    const eis = F.figureSvg(ws, pid, 'eisenhower', { day: '2020-12-23' });
     expect(eis).toContain('2 erledigen, 2 planen, 1 delegieren');
     expect(Fk.cellValue(ws, pid, form('eisenhower'), 'cg-11', 'quadrant')).toBe('delegate');
     expect(F.figureSvg(ws, pid, 'square')).toContain('günstigere Lackieranlagen');
     expect(p.annexes?.length).toBe(5);
-    const html = unlinked(R.reportHtml(ws, pid, { day: '2026-12-01' }));
+    const html = unlinked(R.reportHtml(ws, pid, { day: '2020-12-01' }));
     expect(html).toContain('Anlage 5: Momentaufnahme Stakeholdermanagement');
     expect(html).toContain('Abbildung: AP-Statusbericht');
     // Eisenhower im Blatt ankreuzen = am Vorgang
@@ -848,20 +851,20 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
   });
   it('AP-Statusbericht anlegen friert Plan, Soll und Ist am Stichtag ein', async () => {
     const S = await import('./sampleProject');
-    const ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5));
+    const ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5, { open: true }));
     const pid = S.SAMPLE_PROJECT;
-    const r = Fk.addRow(ws, pid, form('wpReports'), { id: 'x1', now: Date.parse('2027-05-17T10:00:00Z'), init: { task: 'cg-31' } })!;
+    const r = Fk.addRow(ws, pid, form('wpReports'), { id: 'x1', now: Date.parse('2021-05-17T10:00:00Z'), init: { task: 'cg-31' } })!;
     const rep = r.ws.projects!.find((x) => x.id === pid)!.wpReports!.find((x) => x.id === 'x1')!;
     expect(rep.wp).toBe('cg-31');
     expect(rep.sollHours).toBe(295);
     expect(rep.actHours).toBe(198);
     expect(rep.from).toBe(rep.sollStart);
-    expect(rep.to).toBe('2027-05-17');
+    expect(rep.to).toBe('2021-05-17');
   });
   it('V138: auch Phasenplan, Balkenplan, Eisenhower, Nachrichtenquadrat und Belbin sind am Ort bearbeitbar', async () => {
     const F = await import('./gpmFigures');
     const S = await import('./sampleProject');
-    const ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5));
+    const ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5, { open: true }));
     const pid = S.SAMPLE_PROJECT;
     const p = ws.projects!.find((x) => x.id === pid)!;
     const keys = (svg: string) => [...svg.matchAll(/data-edit="([^"]+)"/g)].map((m) => m[1]);
@@ -937,7 +940,7 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
   it('V139: Eisenhower zeigt „liegen lassen“, Feld unter dem Zeiger und Marken je Feld', async () => {
     const F = await import('./gpmFigures');
     const S = await import('./sampleProject');
-    const ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5));
+    const ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5, { open: true }));
     const svg = F.figureSvg(ws, S.SAMPLE_PROJECT, 'eisenhower');
     expect(svg).toMatch(/\d+ liegen lassen/);
     expect(svg).not.toContain(', 0 liegen lassen');
@@ -964,7 +967,7 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
     const pid = S.SAMPLE_PROJECT;
     const eis = form('eisenhower');
     // H8: einmalig eine Matrix mit den offenen Arbeitspaketen, danach nicht wieder
-    let ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5));
+    let ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5, { open: true }));
     const m0 = Sh.projectMatrix(ws, pid)!;
     expect(m0.id).toBe(`eis-${pid}`);
     expect(m0.ids.length).toBe(Fk.openWorkPackages(ws, pid).length);
@@ -1130,14 +1133,14 @@ describe('V144: Statusbericht (12) als Blatt wie Abb. 15', () => {
     const R = await import('./gpmReport');
     let ws = Fk.ensureMatrices(S.addSampleProject(W.defaultWorkspace(), 5));
     const pid = S.SAMPLE_PROJECT;
-    const r = Fk.addRow(ws, pid, form('reports'), { id: 'sr1', now: Date.parse('2027-05-17T10:00:00Z') })!;
+    const r = Fk.addRow(ws, pid, form('reports'), { id: 'sr1', now: Date.parse('2021-05-17T10:00:00Z') })!;
     ws = Fk.setCell(r.ws, pid, form('reports'), 'sr1', 'place', 'Hamburg');
     ws = Fk.setCell(ws, pid, form('reports'), 'sr1', 'done', 'Testlackierungen durchgeführt');
     expect(form('reports').figure).toBe('statusReport');
     const svg = F.figureSvg(ws, pid, 'statusReport', { row: 'sr1' });
-    expect(svg).toContain('Statusbericht zum 17.05.2027');
+    expect(svg).toContain('Statusbericht zum 17.05.2021');
     expect(svg).toContain('Fortschritt Leistung');
-    expect(svg).toContain('Hamburg, 17.05.2027');
+    expect(svg).toContain('Hamburg, 17.05.2021');
     expect(svg).toContain('Testlackierungen durchgeführt');
     expect(svg).not.toContain('<image');
     expect(F.kwOf('2026-12-01', '2027-05-17')).toBe('49. KW 2026 – 20. KW 2027');
@@ -1147,9 +1150,9 @@ describe('V144: Statusbericht (12) als Blatt wie Abb. 15', () => {
     const inks = new Map([['sigS', '<svg xmlns="http://www.w3.org/2000/svg"></svg>']]);
     expect(F.figureSvg(back, pid, 'statusReport', { row: 'sr1', inks })).toContain('<image');
     expect(R.reportInkRefs(back, pid)).toContain('sigS');
-    expect(unlinked(R.reportHtml(back, pid, { day: '2027-05-18', inks }))).toContain('Abbildung: Statusbericht');
+    expect(unlinked(R.reportHtml(back, pid, { day: '2021-05-18', inks }))).toContain('Abbildung: Statusbericht');
     // AP-Statusbericht unverändert, mit Tinte im Fuß
-    expect(F.figureSvg(back, pid, 'wpReport')).toContain('AP Statusbericht zum 17.05.2027');
+    expect(F.figureSvg(back, pid, 'wpReport')).toContain('AP Statusbericht zum 17.05.2021');
   });
 });
 
@@ -1210,7 +1213,7 @@ describe('V145 Balkenplan-Kopf wie MS Project', () => {
     const Fg = await import('./gpmFigures');
     const ws = Sp.addSampleProject(W.defaultWorkspace(), 5);
     const svg = Fg.ganttSheetSvg(ws, Sp.SAMPLE_PROJECT);
-    expect(svg).toContain('Q4 2026');
+    expect(svg).toContain('Q4 2020');
     expect(svg).toContain('KW 53');
     expect(/<(text|rect)[^>]* y="-/.test(svg)).toBe(false);
   });
@@ -1361,7 +1364,7 @@ describe('V148 F-232: Arbeitspaketbeschreibung wie Abb. 11, Statusberichte ohne 
   });
   it('Felder Sachmittel und Anlagen lassen sich setzen und bleiben beim Laden', async () => {
     const S = await import('./sampleProject');
-    let ws = S.addSampleProject(W.defaultWorkspace(), 5);
+    let ws = S.addSampleProject(W.defaultWorkspace(), 5, { open: true });
     ws = Fk.setCell(ws, S.SAMPLE_PROJECT, fm('wp'), 'cg-31', 'annex', 'Anlage 3');
     const back = parseWorkspace(JSON.parse(JSON.stringify(ws)))!;
     expect(back.notes!.find((n) => n.id === 'cg-31')!.wp?.annex).toBe('Anlage 3');
@@ -1370,8 +1373,8 @@ describe('V148 F-232: Arbeitspaketbeschreibung wie Abb. 11, Statusberichte ohne 
   it('12.1 zeigt das Blatt ohne zweite Feldliste; 14 mit Abnahme Auftraggeber und „Datum“ als Platzhalter', async () => {
     const S = await import('./sampleProject');
     const R = await import('./gpmReport');
-    const ws = S.addSampleProject(W.defaultWorkspace(), 5);
-    const html = unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' }));
+    const ws = S.addSampleProject(W.defaultWorkspace(), 5, { open: true });
+    const html = unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2020-12-01' }));
     const at = html.indexOf('id="f-wpReports"');
     const sec = html.slice(at, html.indexOf('</section>', at));
     expect(sec).toContain('<figure>');

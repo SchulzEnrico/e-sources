@@ -235,8 +235,11 @@ export function sweep(ws: Workspace, now = Date.now()): { ws: Workspace; archive
   let urgent = 0;
   const today = dayOf(now);
   const limit = shiftDay(today, URGENT_DAYS);
+  // V184 (F-244): Vorgänge eines abgeschlossenen Projekts bleiben „erledigt“ – sie sind seine Dokumentation
+  // (PSP, Formulare, Bericht); archiviert würden sie aus Phasen, Beschaffung und Fortschritt fallen.
+  const closed = new Set((ws.projects ?? []).filter((p) => p.state === 'done').map((p) => p.id));
   for (const n of notesOf(ws)) {
-    if (whenOn(ws, 'archiveOld')) {
+    if (whenOn(ws, 'archiveOld') && !(n.project && closed.has(n.project))) {
       const at = doneAt(n);
       if (at !== null && now - at >= ARCHIVE_DAYS * 864e5) {
         next = setState(next, n.id, 'archived', { by: ruleBy('archiveOld'), now });

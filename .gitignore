@@ -25,3 +25,6 @@ server/.mvn/wrapper/maven-wrapper.jar
 docs/Dashboards/
 docs/Arbeitspakete/
 docs/Feedback/
+
+# Projektreport ColorGentlemen (Vorlage für das Beispielprojekt, nur lokal)
+docs/Hintergrund/*.pdf

@@ -6342,7 +6342,7 @@ describe('F-206 Schritt 10 Beispielprojekt ColorGentlemen (V100)', () => {
     const n8 = ws.notes!.find((n) => n.id === 'cg-8')!;
     expect(n8.after).toEqual([{ id: 'cg-4', rel: 'EA' }, { id: 'cg-5', rel: 'EA' }, { id: 'cg-6', rel: 'EA' }, { id: 'cg-26', rel: 'AA' }]);
     expect(Sp.parsePreds('10EA+1 t')).toEqual([{ id: 'cg-10', rel: 'EA', lag: 1 }]);
-    expect(ws.notes!.find((n) => n.id === 'cg-32')).toMatchObject({ milestone: true, notBefore: '2026-12-01' });
+    expect(ws.notes!.find((n) => n.id === 'cg-32')).toMatchObject({ milestone: true, notBefore: '2020-12-01' });
     expect(Sp.addSampleProject(ws)).toBe(ws);
     const r = parseWorkspace(JSON.parse(JSON.stringify(ws)))!;
     expect(Pj.tasksOfProject(r, Sp.SAMPLE_PROJECT)).toHaveLength(39);
@@ -6357,11 +6357,11 @@ describe('F-206 Schritt 10 Beispielprojekt ColorGentlemen (V100)', () => {
     expect(Pj.roleOf(p, 'client')!.person).toBe('pn-cg-meier');
     expect(Pj.roleOf(p, 'steering')).toBeUndefined();
     const n = (id: string) => ws.notes!.find((x) => x.id === id)!;
-    expect(n('cg-31').effort).toEqual({ actual: 198 }); // V110: Plan aus den Einsätzen (295 Ph, siehe gpm.test)
-    expect(n('cg-31').cost).toEqual({ actual: 6920 });
+    expect(n('cg-31').effort).toEqual({ actual: 291 }); // V110: Plan aus den Einsätzen (295 Ph, siehe gpm.test); V184: Ist am Projektende
+    expect(n('cg-31').cost).toEqual({ actual: 10188 });
     expect(n('cg-37').accept!.map((c) => !!c.ok)).toEqual([true, true]);
-    expect(n('cg-38').accept![0].ok).toBeUndefined();
-    expect(ws.persons!.find((x) => x.id === 'pn-cg-lm')!.away).toEqual([{ from: '2026-12-01', to: '2027-02-25', why: 'noch nicht eingestellt (ab M3)' }]);
+    expect(n('cg-38').accept![0].ok).toBe(true); // V184 (F-244): im abgeschlossenen Beispiel alles abgenommen
+    expect(ws.persons!.find((x) => x.id === 'pn-cg-lm')!.away).toEqual([{ from: '2020-12-01', to: '2021-02-25', why: 'noch nicht eingestellt (ab M3)' }]);
     // V109 (F-226): Ziele stehen jetzt als Objekte, nicht mehr im Steckbrief-Text
     expect(p.goals!.find((g) => g.code === 'L2.2')!.text).toBe('Prozesse festgelegt');
     expect(n('cg-c1').change).toMatchObject({ state: 'approved', decider: 'client' });
@@ -6387,14 +6387,14 @@ describe('F-206 Schritt 10 Gantt (V101)', () => {
   });
   it('rechnet ColorGentlemen: kritischer Pfad wie im Report (Abb. 13), Ende ohne Feiertage 6 Tage früher', () => {
     const ws = Sp.addSampleProject(base(), 5);
-    const g = Gt.ganttOf(ws, Sp.SAMPLE_PROJECT, '2026-11-25');
-    expect(g.start).toBe('2026-12-01');
-    expect(g.end).toBe('2027-06-22');
+    const g = Gt.ganttOf(ws, Sp.SAMPLE_PROJECT, '2020-11-25');
+    expect(g.start).toBe('2020-12-01');
+    expect(g.end).toBe('2021-06-22');
     expect(g.critical).toEqual(['cg-32', 'cg-3', 'cg-10', 'cg-34', 'cg-11', 'cg-13', 'cg-24', 'cg-25', 'cg-26', 'cg-8', 'cg-40']);
-    expect(g.byId.get('cg-34')).toMatchObject({ start: '2026-12-31', critical: true });
-    expect(g.byId.get('cg-11')!.start).toBe('2027-01-01');
+    expect(g.byId.get('cg-34')).toMatchObject({ start: '2020-12-31', critical: true });
+    expect(g.byId.get('cg-11')!.start).toBe('2021-01-01');
     expect(g.byId.get('cg-7')).toMatchObject({ float: 8, critical: false });
-    expect(g.byId.get('cg-2')).toMatchObject({ start: '2026-12-01', end: '2027-06-22', critical: true });
+    expect(g.byId.get('cg-2')).toMatchObject({ start: '2020-12-01', end: '2021-06-22', critical: true });
     expect(g.late).toEqual([]);
     expect(g.loops).toEqual([]);
     expect(Gt.predsText(g.byId.get('cg-8')!.preds)).toBe('3; 4; 5; 25AA');

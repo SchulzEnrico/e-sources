@@ -3,8 +3,8 @@
  * (Zertifizierung IPMA ICB4 Level D, 11.11.2020) zum Testen von PSP, Gantt, Netzplan, Basisplan und Bericht.
  * Quelle: Steckbrief (Abb. 3), Meilensteine (Tab. 10), Vorgangsliste aus MS Project (Anlage 4: PSP-Code,
  * Dauer, Anfang, Ende, Vorgänger mit EA/AA/EE und Abstand), Zentraltabelle der Kostenplanung (Anlage 1:
- * Aufwand je Ressourcengruppe in Ph, Kosten). Termine um genau 6 Jahre verschoben (01.12.2020 → 01.12.2026,
- * gleiche Wochentage), damit das Projekt jetzt beginnt. Feste Ids mit „cg-“, damit es sich ganz entfernen lässt.
+ * Aufwand je Ressourcengruppe in Ph, Kosten). V184 (F-244): Termine original (01.12.2020–30.06.2021), das Projekt
+ * ist abgeschlossen (sampleClosed.ts). Feste Ids mit „cg-“, damit es sich ganz entfernen lässt.
  * V108 (Enrico: „Lege mein Projekt aus meinem Report einmal in Projekte an“): alles aus dem Report, was das
  * Datenmodell heute fassen kann – Steckbrief (Abb. 3), Ziele und Zielkonflikte (Tab. 1/2), Phasen (Tab. 9),
  * Ergebnisse der Meilensteine (Tab. 10), Abnahmekriterien (Tab. 3), Instanzen (Tab. 7), Personen mit Namen,
@@ -16,13 +16,15 @@ import type { Note, NoteLink, NoteRel, Person, Project, Workspace } from './type
 import { createNote, notesOf } from './notes';
 import { headText } from './sheets';
 import { ME_ID, ensureMe } from './persons';
+import { closeSample } from './sampleClosed';
 
 export const SAMPLE_PROJECT = 'pj-cg';
 export const NOTE_PREFIX = 'cg-';
 export const PERSON_PREFIX = 'pn-cg-';
 
-/** 2020/2021 → 2026/2027 (gleiche Wochentage). */
-const shift = (d: string) => `${Number(d.slice(0, 4)) + 6}${d.slice(4)}`;
+/** V184 (F-244, Enrico: Termine „original aus dem Report“): das Beispiel ist abgeschlossen und liegt wieder in
+ * 2020/2021. Bis V183 waren alle Termine um 6 Jahre verschoben (2026/2027, gleiche Wochentage). */
+const shift = (d: string) => d;
 
 type Res = 'PL' | 'PA' | 'LM' | 'GL' | 'LB';
 /** Ressourcengruppen (Tab. 11): Verfügbarkeit × 40 h; PL = „ich“. */
@@ -278,7 +280,8 @@ const extras = (): Pick<Project, 'wpReports' | 'teamRoles' | 'messages' | 'moder
   ],
 });
 
-export function addSampleProject(ws: Workspace, now = Date.now()): Workspace {
+/** V184: `open` (nur Tests) legt das Beispiel im Planungsstand an – geplant, ohne Ist-Werte und Abschluss. */
+export function addSampleProject(ws: Workspace, now = Date.now(), opts: { open?: boolean } = {}): Workspace {
   if (hasSampleProject(ws)) return ws;
   let next = ensureMe(ws);
   const persons: Person[] = [
@@ -442,7 +445,17 @@ export function addSampleProject(ws: Workspace, now = Date.now()): Workspace {
     { id: 'cg-c2', init: { title: 'Günstigere Lackieranlagen anschaffen', text: 'Aus dem Projektreport (Kap. 14, Gespräch am 27.01., Nachrichtenquadrat nach Schulz von Thun).\n\nVorgehen PL: Hr. Kabel bekommt alle technischen Anforderungen und Termine, die er für eine andere Lackieranlage braucht, mit Frist bis zum Ende der Detailplanung (M2). So kann er seinen Wunsch noch einbringen, Vorankommen und Projektziele bleiben gesichert.', type: 'change', change: { no: 2, why: 'Einhaltung der Kostenziele (Gebietsleitung), obwohl die Detailpläne für Termine und Sachmittel schon vom Auftraggeber unterschrieben sind.', perf: 'Gefahr, dass sich der Nutzen des Projekts nicht einstellt.', scope: 'Die Lackieranlagen sind ein zentrales Planungselement – etwa drei Viertel der Planung müssten neu erarbeitet werden.', by: personId('GL'), decider: 'client', state: 'review' } } },
   ];
   for (const x of steer) next = createNote(next, { ...x.init, project: SAMPLE_PROJECT }, { id: x.id, now }).ws;
-  return next;
+  // V184 (F-244): abgeschlossenes Projekt – Basisplan, Ist-Werte, Berichte und alle Formulare (sampleClosed.ts)
+  if (opts.open) return next;
+  return closeSample(next, {
+    pid: SAMPLE_PROJECT,
+    rows: ROWS,
+    noteId,
+    personId: (r) => personId(r as Res),
+    rate: (r) => (r === 'PL' ? PL_RATE : PEOPLE.find((x) => x.res === r)?.rate ?? 0),
+    me: ME_ID,
+    client: CLIENT,
+  }, now);
 }
 
 /** Beispielprojekt ganz entfernen: Projekt, seine Vorgänge („cg-…“) und die eigens angelegten Personen. */

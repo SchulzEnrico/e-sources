@@ -11,10 +11,10 @@ const tags = (xml: string, name: string) => [...xml.matchAll(new RegExp(`<${name
 describe('F-230 MSPDI-Export (V118)', () => {
   it('Kopf, Projektsammelzeile und ein Task je Gantt-Zeile mit Gliederung', () => {
     const ws = sample();
-    const xml = M.exportMspdi(ws, pid, { today: '2027-01-15' });
+    const xml = M.exportMspdi(ws, pid, { today: '2021-01-15' });
     expect(xml.startsWith('<?xml')).toBe(true);
     expect(xml).toContain(`<Project xmlns="${M.MSPDI_NS}">`);
-    const g = ganttOf(ws, pid, '2027-01-15');
+    const g = ganttOf(ws, pid, '2021-01-15');
     const tasks = tags(xml, 'Task');
     expect(tasks.length).toBe(g.rows.length + 1);
     expect(tasks[0]).toContain('<UID>0</UID>');
@@ -25,8 +25,8 @@ describe('F-230 MSPDI-Export (V118)', () => {
   });
   it('Vorgänger mit Art und Abstand, Dauer in Stunden, Termine aus dem Gantt', () => {
     const ws = sample();
-    const xml = M.exportMspdi(ws, pid, { today: '2027-01-15' });
-    const g = ganttOf(ws, pid, '2027-01-15');
+    const xml = M.exportMspdi(ws, pid, { today: '2021-01-15' });
+    const g = ganttOf(ws, pid, '2021-01-15');
     const withPred = g.rows.findIndex((r) => r.preds.length > 0);
     expect(withPred).toBeGreaterThanOrEqual(0);
     const r = g.rows[withPred];
@@ -43,12 +43,12 @@ describe('F-230 MSPDI-Export (V118)', () => {
   });
   it('Ressourcen, Zuordnungen und Kalender mit freien Tagen; Sonderzeichen maskiert', () => {
     let ws = sample();
-    ws = { ...ws, calendar: { region: 'HH', free: [{ day: '2027-02-15', name: 'Klausur <intern>' }] } };
-    const xml = M.exportMspdi(ws, pid, { today: '2027-01-15' });
+    ws = { ...ws, calendar: { region: 'HH', free: [{ day: '2021-02-15', name: 'Klausur <intern>' }] } };
+    const xml = M.exportMspdi(ws, pid, { today: '2021-01-15' });
     expect(tags(xml, 'Resource').length).toBeGreaterThan(0);
     expect(tags(xml, 'Assignment').length).toBeGreaterThan(0);
-    expect(xml).toContain('<FromDate>2027-02-15T00:00:00</FromDate>');
-    expect(xml).toContain('<FromDate>2026-12-25T00:00:00</FromDate>');
+    expect(xml).toContain('<FromDate>2021-02-15T00:00:00</FromDate>');
+    expect(xml).toContain('<FromDate>2020-12-25T00:00:00</FromDate>');
     expect(xml).not.toContain('<intern>');
     // jede Zuordnung zeigt auf vorhandene Task- und Resource-UIDs
     const taskUids = new Set(tags(xml, 'Task').map((t) => /<UID>(\d+)<\/UID>/.exec(t)![1]));

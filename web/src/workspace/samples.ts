@@ -53,3 +53,17 @@ export function dropRetiredSamples(ws: Workspace): Workspace {
   const views = (out.noteViews ?? []).filter((v) => !(v.owner?.kind === 'project' && v.owner.id === RETIRED_FP));
   return views.length === (out.noteViews ?? []).length ? out : { ...out, noteViews: views };
 }
+
+/**
+ * V184 (F-244, Doc „V184 – ColorGentlemen als abgeschlossenes Projekt“, F10, Enrico: „nimm du es raus“): Ein
+ * ColorGentlemen aus der Zeit vor V184 (geplant, Termine 2026/27) wird beim Laden einmal herausgenommen und als
+ * abgeschlossenes Projekt (Termine 2020/21) neu angelegt. Nur das Beispiel – nichts anderes ändert sich.
+ */
+export function isOldSample(ws: Workspace): boolean {
+  const p = (ws.projects ?? []).find((x) => x.id === Sp.SAMPLE_PROJECT);
+  return !!p && (p.state !== 'done' || (p.start ?? '') >= '2026');
+}
+export function upgradeSamples(ws: Workspace, now = Date.now()): Workspace {
+  if (!isOldSample(ws)) return ws;
+  return ensureMatrices(Sp.addSampleProject(toggleSample(ws, 'cg', false), now));
+}

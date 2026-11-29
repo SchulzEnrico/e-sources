@@ -1802,10 +1802,12 @@ export type EisenAct =
 /** Offene Arbeitspakete des Projekts (ohne Meilensteine und Sammelvorgänge) – Auswahl für „Arbeitspakete übernehmen …“. */
 export function openWorkPackages(ws: Workspace, pid: string, withSubs = false): { id: string; code?: string; title: string; project: string }[] {
   // V140 (H10): auf Wunsch mit den Arbeitspaketen der Teilprojekte (PSP-Code aus dem Gesamt-PSP)
+  // V184 (F-244): in einem abgeschlossenen Projekt zählen auch die erledigten (sonst bliebe 15.2 leer)
+  const closed = projectById(ws, pid)?.state === 'done';
   return pspRows(pspTree(ws, pid))
     .filter((t) => t.kind === 'task' && (withSubs || t.owner === pid))
     .filter((t) => !t.milestone && !t.summary)
-    .filter((t) => { const n = noteOf(ws, t.id); return !!n && n.state !== 'done' && n.state !== 'archived'; })
+    .filter((t) => { const n = noteOf(ws, t.id); return !!n && (closed || (n.state !== 'done' && n.state !== 'archived')); })
     .map((t) => ({ id: t.id, ...(t.code ? { code: t.code } : {}), title: t.title, project: t.owner }));
 }
 

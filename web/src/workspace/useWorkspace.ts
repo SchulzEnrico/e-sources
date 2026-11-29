@@ -471,7 +471,8 @@ export type Action =
   | { type: 'tplRestore'; undo: BT.TemplateUndo };
 
 /** V140 (F-237 H8) + V141 (K14 I2): beim Laden, Abgleich, Import – Matrizen und Eingang ergänzen. */
-const ensureAll = (w: Workspace): Workspace => In.ensureInbox(Fk.ensureMatrices(Sm.dropRetiredSamples(w)));
+// V184 (F-244): altes ColorGentlemen (geplant, 2026/27) einmal durch das abgeschlossene ersetzen
+const ensureAll = (w: Workspace): Workspace => In.ensureInbox(Fk.ensureMatrices(Sm.upgradeSamples(Sm.dropRetiredSamples(w))));
 
 /**
  * F-206 Schritt 3: Note/Sheet in einem Pad öffnen bzw. neu anlegen und öffnen (P3). Aufrufer und

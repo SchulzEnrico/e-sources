@@ -24,6 +24,8 @@ export interface StagePanelProps {
   /** Stufe 2 (V202, M10/M13): „Auf allen Desks“ und „Auch in Insides“; `from` = Heimat-Desk, wenn die Stage hier zu Gast ist. */
   all?: { on: boolean; insides: boolean; from?: string };
   onAll?: (on: boolean) => void;
+  /** M9 (V203): Gast-Stage samt Slot in diesen Desk holen (nur, wenn `all.from` gesetzt ist). */
+  onFetch?: () => void;
   onOff: () => void;
   /** back = Fokus zurück an den Scheinwerfer (Esc, Schließen). */
   onClose: (back: boolean) => void;
@@ -172,6 +174,14 @@ export function StagePanel(p: StagePanelProps) {
           {p.all?.from ? T.allFrom(p.all.from) : T.allHint}
         </span>
       </div>
+      {/* M9 (V203): zu Gast – „Hierher holen“ macht diesen Desk zum Heimat-Desk der Stage */}
+      {p.all?.from && p.onFetch && (
+        <div className="stagepop__row stagepop__row--sub">
+          <button type="button" className="stagepop__fetch" title={T.fetchHint(p.all.from)} onClick={() => (commit(), p.onFetch?.())}>
+            {T.fetch}
+          </button>
+        </div>
+      )}
       {p.all?.on && (
         <div className="stagepop__row stagepop__row--sub">
           <button

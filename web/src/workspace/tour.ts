@@ -619,7 +619,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       list: [
         'Im Layout: Frei · Fest – fest heißt: nicht ziehen, nicht tauschen, nicht verschieben, nicht schließen',
         'Mindestgröße: kleiner lässt sich die Stage nicht ziehen („Heutige Größe nehmen“)',
-        'Auf allen Desks: die Stage steht auch auf den anderen Desks an derselben Stelle – die Seite lädt beim Wechsel nicht neu; darunter „Auch in Insides“',
+        'Auf allen Desks: die Stage steht auch auf den anderen Desks an derselben Stelle – die Seite lädt beim Wechsel nicht neu; darunter „Auch in Insides“. In einem anderen Desk holt „Hierher holen“ sie samt Slot dorthin',
         'Von der Main Stage nehmen',
       ],
     },

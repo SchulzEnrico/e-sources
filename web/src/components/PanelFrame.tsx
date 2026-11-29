@@ -71,6 +71,8 @@ interface Props {
     allDesks?: { on: boolean; insides: boolean; onSet: (on: boolean) => { text: string; undo: () => void } };
     /** M12: Diese Stage ist zu Gast – Name des Heimat-Desks. */
     from?: string;
+    /** M9 (V203): Gast-Stage samt Slot hierher holen – `at` = Ort der Meldung. */
+    onFetch?: (at: Element | null) => void;
     /** M7: Die eigene Stage dieses Desks ruht – Name der Stage, die gerade auf allen Desks steht. */
     rests?: string;
   };
@@ -1357,6 +1359,7 @@ export function PanelFrame(p: Props) {
             onEdit={p.stage.onEdit}
             all={p.stage.allDesks && { on: p.stage.allDesks.on, insides: p.stage.allDesks.insides, from: p.stage.from }}
             onAll={allStage}
+            onFetch={p.stage.onFetch && (() => { const at = stageBtn.current; setStageOpen(false); p.stage?.onFetch?.(at); })}
             onOff={() => {
               setStageOpen(false);
               toggleStage();

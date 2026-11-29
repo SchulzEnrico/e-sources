@@ -5788,6 +5788,13 @@ describe('F-210 Schritt 5 (V91): Notizen-Layouts (Z1–Z4)', () => {
     const tree: T.Node = { dir: 'row', children: [{ id: 'p1' }, { id: 'p2' }], sizes: [0.7, 0.3] };
     return NT.setNoteTree(ws, '', tree, 'laptop:landscape');
   };
+  it('V203: putInPads legt jede Sheet-Id nur einmal in ein Pad (React-Warnung „same key“)', () => {
+    let ws = W.defaultWorkspace();
+    const make = (() => { let i = 0; return () => `z${++i}`; })();
+    ws = NLo.createView(ws, 'todo', 'Heute', { id: 'vt', makeId: make }).ws;
+    const out = NL.putInPads(ws, '', { pads: [{ id: 'q1', sheets: ['vt', 'vt'], active: 'vt' }] });
+    expect(out.pads?.find((p) => p.id === 'q1')?.sheets).toEqual(['vt']);
+  });
   it('ohne Eintrag ein Layout; Baum je Einstellung, sonst der zuletzt gespeicherte', () => {
     const ws = twoPads();
     const d = NL.notesLayoutsOf(ws, '');

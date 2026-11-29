@@ -81,6 +81,7 @@ import * as Gp from './gpm';
 import * as Wt from './watch';
 import * as FL from './focusLoad';
 import * as St from './stage';
+import * as SF from './stageFetch';
 import { type RuleUndo, deleteRule, restoreRule, setRuleOn, setSiteCategory } from './rules';
 import * as FT from './focusTimer';
 import * as TSh from './timeSheet';
@@ -288,6 +289,9 @@ export type Action =
   | { type: 'stageEdit'; desk: string; patch: Partial<Pick<St.Stage, 'fixed' | 'minW' | 'minH' | 'share'>> & { insides?: boolean } }
   | { type: 'stageAll'; desk: string; on: boolean; share?: StageShare }
   | { type: 'stageAllRestore'; undo: St.AllDesksUndo }
+  /** F-207 M9 (V203): Stage „auf allen Desks“ samt Slot in diesen Desk holen (`prefer` = Layout-Schlüssel des Heimat-Desks) */
+  | { type: 'stageFetch'; setup: ScreenSetup; prefer?: string }
+  | { type: 'stageFetchRestore'; undo: SF.StageFetchUndo }
   | { type: 'stageRestore'; desk: string; undo: St.Stage | undefined }
   | { type: 'personRemove'; id: string }
   /* F-206 Schritt 10 (V98): Projekte */
@@ -697,6 +701,12 @@ function step(ws: Workspace, a: Action): Workspace {
       return St.setAllDesks(ws, a.desk, a.on, a.share).ws;
     case 'stageAllRestore':
       return St.restoreAllDesks(ws, a.undo);
+    case 'stageFetch': {
+      const r = SF.fetchStage(ws, a.setup, a.prefer);
+      return r.ok ? r.ws : ws;
+    }
+    case 'stageFetchRestore':
+      return SF.restoreFetch(ws, a.undo);
     case 'projectAdd':
       // V147 (V140 offen): von Hand angelegte Projekte brauchen keine Umstellung – Merker gleich setzen, sonst entstünde beim
       // nächsten Laden überraschend eine Eisenhower-Matrix; Matrizen legt der Anwender selbst an (F-237)

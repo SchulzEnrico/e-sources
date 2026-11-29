@@ -151,9 +151,9 @@ export function putInPads(ws: Workspace, desk: string, c: NotesLayoutContent, ta
   const used = new Set([...(ws.pads ?? []).flatMap((p) => p.sheets), ...taken]);
   const add: Pad[] = [];
   for (const p of c.pads) {
-    const sheets = p.sheets.filter((s) => !used.has(s) && tabAlive(ws, s));
+    // V203 (React-Warnung „same key“ in Pad.tsx, Offen V192): auch innerhalb eines Pads jede Id nur einmal
+    const sheets = p.sheets.filter((s) => !used.has(s) && tabAlive(ws, s) && !!used.add(s));
     if (!sheets.length) continue;
-    for (const s of sheets) used.add(s);
     add.push({ ...p, desk, sheets, active: sheets.includes(p.active) ? p.active : sheets[0] });
   }
   const pads = [...(ws.pads ?? []), ...add];

@@ -35,11 +35,28 @@ function holderEl(): HTMLDivElement {
   return holder;
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+
+/**
+ * V203 (Tab-Brücke, Offen V202): Die Seite liegt in der Ablage am Ende von <body> – in der Tab-Reihenfolge stünde sie
+ * sonst zuletzt. Der Platzhalter ist fokussierbar und reicht den Fokus an die Seite weiter; Wächter vor und hinter der
+ * Seite geben Tab bzw. Umschalt+Tab an das nächste bzw. vorige Element neben dem Platzhalter im Desk weiter.
+ */
+function focusBeside(owner: HTMLElement | null, dir: 1 | -1) {
+  if (!owner) return;
+  const all = [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (e) => !e.closest('.keptframes') && (e === owner || (visible(e) && !e.closest('[inert]'))),
+  );
+  const i = all.indexOf(owner);
+  const next = dir === 1 ? all.slice(i + 1).find((e) => !owner.contains(e)) : all.slice(0, Math.max(0, i)).reverse()[0];
+  next?.focus({ preventScroll: false });
+}
+
 const visible = (el: HTMLElement): boolean => {
   if (!el.isConnected) return false;
   const f = (el as HTMLElement & { checkVisibility?: (o?: object) => boolean }).checkVisibility;
   if (f && !f.call(el, { visibilityProperty: true, opacityProperty: true })) return false;
-  // der Platzhalter selbst ist aria-hidden – nur seine Vorfahren zählen
+  // nur die Vorfahren des Platzhalters zählen
   if (el.hidden || el.parentElement?.closest('[hidden], [aria-hidden="true"], .is-back')) return false;
   const r = el.getBoundingClientRect();
   return r.width > 1 && r.height > 1;
@@ -122,7 +139,14 @@ export function KeptFrame(p: KeptFrameProps) {
       frame.allowFullscreen = true;
       if (p.sandbox) frame.setAttribute('sandbox', p.sandbox);
       frame.src = p.src;
-      box.appendChild(frame);
+      const edge = (dir: 1 | -1) => {
+        const e = document.createElement('span');
+        e.className = 'keptframe__edge';
+        e.tabIndex = 0;
+        e.addEventListener('focus', () => focusBeside(kept.get(p.id)?.owner ?? null, dir));
+        return e;
+      };
+      box.append(edge(-1), frame, edge(1));
       holderEl().appendChild(box);
       k = { box, frame, url: p.src, gen: p.gen, owner: null, drop: 0 };
       frame.addEventListener('load', () => kept.get(p.id)?.onLoad?.());
@@ -165,5 +189,19 @@ export function KeptFrame(p: KeptFrameProps) {
     kick();
   });
 
-  return <div ref={slot} className="keptslot" hidden={p.hidden} aria-hidden="true" />;
+  // Tab-Brücke: Fokus auf dem Platzhalter geht in die Seite (sie liegt in der Ablage genau darüber)
+  return (
+    <div
+      ref={slot}
+      className="keptslot"
+      hidden={p.hidden}
+      tabIndex={p.hidden ? -1 : 0}
+      role="group"
+      aria-label={p.title}
+      onFocus={(e) => {
+        if (e.target !== e.currentTarget) return;
+        kept.get(p.id)?.frame.focus();
+      }}
+    />
+  );
 }

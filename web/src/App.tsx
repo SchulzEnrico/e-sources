@@ -17,6 +17,7 @@ import { TemplatePick } from './components/BoardTemplates';
 import { OpacitySlider, Pad as PadView, type Edge as PadEdge, type PadSide } from './components/Pad';
 import * as NT from './workspace/noteTree';
 import * as St from './workspace/stage';
+import * as SF from './workspace/stageFetch';
 import { activeNotesLayout } from './workspace/notesLayouts';
 import * as NL from './workspace/notesLayouts';
 import * as TS from './workspace/taskStage';
@@ -1069,7 +1070,9 @@ function DeskApp(props: DeskProps) {
   useEffect(() => {
     const here = ws.panels.filter((p) => (p.win ?? '') === (win ?? ''));
     if (!askedCat.current) {
-      askedCat.current = new Map(here.map((p) => [p.id, domainOf(activeTab(p).url ?? '')]));
+      // V203 (M9 „Hierher holen“): alle Portale merken, nicht nur die hiesigen – ein Portal, das aus einem anderen Desk
+      // herüberkommt, ist nicht neu und fragt nicht nach der Kategorie (sonst überdeckt die Frage die Meldung am Ort)
+      askedCat.current = new Map(ws.panels.map((p) => [p.id, domainOf(activeTab(p).url ?? '')]));
       return;
     }
     for (const p of here) {
@@ -3850,6 +3853,21 @@ function DeskApp(props: DeskProps) {
     };
   };
 
+  /**
+   * F-207 M9 (V203): „Hierher holen“ – die Stage „auf allen Desks“ samt Slot aus ihrem Heimat-Desk in diesen Desk; hier
+   * steht sie dann auf allen Desks (an derselben Seite, mit demselben Anteil). Meldung am Ort mit „Rückgängig“.
+   */
+  const fetchGuestStage = (at: Element | null) => {
+    if (!guestRaw) return;
+    const home = windowName(ws, guestRaw.home);
+    const name = guestMeta?.name ?? '';
+    const r = SF.fetchStage(ws, setup, guestKey);
+    if (!r.ok) return notify(r.why === 'full' ? STAGE_TEXT.fetchFull : STAGE_TEXT.fetchNone, undefined, false, undefined, at);
+    dispatch({ type: 'stageFetch', setup, prefer: guestKey });
+    const prev = r.replaced !== undefined ? shownView.slots.find((x) => x.id === St.stageOf(ws, win)?.area) : undefined;
+    const text = prev ? STAGE_TEXT.fetchedReplaced(name, slotName(prev)) : STAGE_TEXT.fetched(name, home);
+    notify(text, 10000, false, { label: STAGE_TEXT.undo, run: () => { dispatch({ type: 'stageFetchRestore', undo: r.undo }); notify(STAGE_TEXT.fetchUndone(name, home)); } }, at);
+  };
   /** V202 (M12/M13): Scheinwerfer und „Main Stage …“ der Gast-Stage – Änderungen gelten im Heimat-Desk. */
   const guestStageProps = guest && {
     on: true,
@@ -3857,6 +3875,7 @@ function DeskApp(props: DeskProps) {
     minW: guest.stage.minW,
     minH: guest.stage.minH,
     from: guest.homeName,
+    onFetch: fetchGuestStage,
     onEdit: (patch: Partial<Pick<St.Stage, 'fixed' | 'minW' | 'minH'>> & { insides?: boolean }) => dispatch({ type: 'stageEdit', desk: guest.home, patch }),
     onToggle: () => {
       const r = St.setStage(ws, guest.home, null);
@@ -5868,6 +5887,9 @@ function DeskApp(props: DeskProps) {
           <span>{STAGE_TEXT.bar(guestMeta.name, windowName(ws, guestRaw.home))}</span>
           <button type="button" onClick={() => switchDesk(guestRaw.home)}>
             {STAGE_TEXT.toHome}
+          </button>
+          <button type="button" title={STAGE_TEXT.fetchHint(windowName(ws, guestRaw.home))} onClick={(e) => fetchGuestStage(e.currentTarget)}>
+            {STAGE_TEXT.fetch}
           </button>
         </div>
       )}

@@ -31,6 +31,39 @@ export interface DocFile {
   by?: string;
   /** enthält Makros (DOCM/XLSM) – laufen nie (W9, W27) */
   macro?: true;
+  /** V190 (D2, W24): zuletzt gespeichert (ISO 8601) und von wem */
+  saved?: string;
+  savedBy?: string;
+  /** V190 (D2, W24): frühere Fassungen, älteste zuerst, höchstens `DOC_VERSIONS`; Inhalt im Gerätespeicher unter `versionKey` */
+  ver?: DocVer[];
+}
+
+/** V190 (W24): eine frühere Fassung – Stand vor einer Speicherung. */
+export interface DocVer {
+  /** Zeitpunkt der Fassung (ISO 8601) = Schlüssel im Gerätespeicher */
+  at: string;
+  by?: string;
+  size?: number;
+}
+
+/** W24: die letzten 10 Fassungen bleiben. */
+export const DOC_VERSIONS = 10;
+/** Schlüssel einer Fassung im Gerätespeicher. */
+export const versionKey = (docId: string, at: string) => `${docId}~${at}`;
+
+/**
+ * V190 (D2, W24): Nach dem Speichern – der vorige Stand wird Fassung `prev`, neue Größe und Zeit; zu alte Fassungen
+ * fallen weg (`dropped`, ihr Inhalt wird im Gerätespeicher gelöscht).
+ */
+export function savedDoc(ws: Workspace, id: string, s: { size: number; at: string; by?: string; prev: DocVer }): { ws: Workspace; dropped: DocVer[] } {
+  const d = docById(ws, id);
+  if (!d) return { ws, dropped: [] };
+  const all = [...(d.ver ?? []).filter((v) => v.at !== s.prev.at), s.prev];
+  const dropped = all.slice(0, Math.max(0, all.length - DOC_VERSIONS));
+  const ver = all.slice(-DOC_VERSIONS);
+  const { savedBy: _b, ...rest } = d;
+  const next: DocFile = { ...rest, size: s.size, saved: s.at, ...(s.by ? { savedBy: s.by } : {}), ver };
+  return { ws: { ...ws, docs: docsOf(ws).map((x) => (x.id === id ? next : x)) }, dropped };
 }
 
 /** W3: Grenze je Datei. */
@@ -69,13 +102,13 @@ export function docsOfNote(ws: Workspace, n: Pick<Note, 'id' | 'attach'>): DocFi
 }
 export const docsOfProject = (ws: Workspace, project: string): DocFile[] => docsOf(ws).filter((d) => d.project === project);
 
-/** Suche (W13): Name und Schlagworte; Wörter müssen alle vorkommen. */
-export function searchDocs(ws: Workspace, query: string): DocFile[] {
+/** Suche (W13): Name und Schlagworte; V190 (W7) auch der Volltext (`text` liefert ihn je Dokument, nur auf diesem Gerät). Wörter müssen alle vorkommen. */
+export function searchDocs(ws: Workspace, query: string, text?: (id: string) => string | undefined): DocFile[] {
   const fold = (x: string) => x.toLocaleLowerCase('de').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return docsOf(ws).filter((d) => {
-    const hay = fold([d.name, ...(d.tags ?? [])].join(' '));
+    const hay = fold([d.name, ...(d.tags ?? []), text?.(d.id) ?? ''].join(' '));
     return words.every((w) => hay.includes(w));
   });
 }
@@ -158,9 +191,24 @@ export function parseDocs(raw: unknown): DocFile[] {
       ...(tags.length ? { tags } : {}),
       ...(typeof v.by === 'string' && v.by ? { by: v.by } : {}),
       ...(v.macro === true || hasMacros(v.name) ? { macro: true as const } : {}),
+      ...(typeof v.saved === 'string' && v.saved ? { saved: v.saved } : {}),
+      ...(typeof v.savedBy === 'string' && v.savedBy ? { savedBy: v.savedBy } : {}),
+      ...parseVer(v.ver),
     });
   }
   return out.slice(-DOCS_MAX);
+}
+
+function parseVer(raw: unknown): { ver?: DocVer[] } {
+  if (!Array.isArray(raw)) return {};
+  const seen = new Set<string>();
+  const ver: DocVer[] = [];
+  for (const v of raw) {
+    if (!isObj(v) || typeof v.at !== 'string' || !v.at || seen.has(v.at)) continue;
+    seen.add(v.at);
+    ver.push({ at: v.at, ...(typeof v.by === 'string' && v.by ? { by: v.by } : {}), ...(typeof v.size === 'number' && Number.isFinite(v.size) && v.size >= 0 ? { size: Math.round(v.size) } : {}) });
+  }
+  return ver.length ? { ver: ver.slice(-DOC_VERSIONS) } : {};
 }
 
 /**

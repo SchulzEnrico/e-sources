@@ -1,4 +1,5 @@
 import { searchDocs, sizeText, type DocFile } from '../workspace/docs';
+import { docText, docTextRev, onDocText, snippetOf } from '../workspace/docText';
 import { DOC_TEXT } from '../workspace/terms';
 /**
  * F-34, F-141: zentrales Suchfeld in der Werkzeugleiste. Findet Panels und Lesezeichen; ein Treffer
@@ -37,6 +38,7 @@ import * as No from '../workspace/notes';
 import { padShowing } from '../workspace/pads';
 import { DECISION_TEXT, NOTE_TEXT, PAD_TEXT, SEARCH_TEXT } from '../workspace/terms';
 import { type SearchChip, type SearchKind, SEARCH_CHIPS, byChip, chipCounts, chipStep, rankHits } from '../workspace/searchRank';
+import { isTaskSheet } from '../workspace/taskDesk';
 
 interface Props {
   ws: Workspace;
@@ -109,7 +111,10 @@ export function Search(props: Props) {
   // V181 (F-141/F-118, Doc „Projekte in der Suche“ S1–S9): Projekte und ihre Teile; auf dem Inside nur das gezeigte (S6)
   const projectHits = useMemo(() => (props.onOpenProject ? searchProjects(ws, query, { scope }) : []), [ws, query, props.onOpenProject, scope]);
   const decisionHits = useMemo(() => (props.onOpenDecision ? searchDecisions(ws, query) : []), [ws, query, props.onOpenDecision]);
-  const docHits = useMemo(() => (props.onOpenDoc ? searchDocs(ws, query) : []), [ws, query, props.onOpenDoc]);
+  // V190 (W7): Volltext aus Word, Excel und Text – auf diesem Gerät gelesen; neu suchen, sobald Texte da sind
+  const [textRev, setTextRev] = useState(docTextRev());
+  useEffect(() => onDocText(() => setTextRev(docTextRev())), []);
+  const docHits = useMemo(() => (props.onOpenDoc ? searchDocs(ws, query, docText) : []), [ws, query, props.onOpenDoc, textRev]); // eslint-disable-line react-hooks/exhaustive-deps
   const caseHits = useMemo(() => (props.onPickCase ? searchCases(ws, query) : []), [ws, query, props.onPickCase]);
   const helpHits = useMemo(() => searchHelp(query, 4), [query]);
   // F-186: Fragen als Vorschläge; beginnt die Eingabe mit „wie“, „warum“ …, stehen sie ganz oben
@@ -126,7 +131,7 @@ export function Search(props: Props) {
       ...hits.map((hit) => ({ kind: 'bookmark' as const, hit, sk: 'source' as const, title: hit.bookmark.title || hostOf(hit.bookmark.url), extra: [hit.bookmark.url, hit.category ?? ''] })),
       ...noteHits.map((hit) =>
         hit.kind === 'view'
-          ? { kind: 'note' as const, hit, sk: (hit.view.kind === 'block' ? 'view' : 'board') as SearchKind, title: hit.view.name, extra: [] }
+          ? { kind: 'note' as const, hit, sk: (isTaskSheet(hit.view) ? 'board' : 'view') as SearchKind, title: hit.view.name, extra: [] }
           : { kind: 'note' as const, hit, sk: 'note' as const, title: hit.title || NOTE_TEXT.untitled, extra: [hit.snippet ?? ''] },
       ),
       ...decisionHits.map((hit) => ({ kind: 'decision' as const, hit, sk: 'decision' as const, title: hit.title, extra: [hit.question ?? ''] })),
@@ -493,6 +498,7 @@ export function Search(props: Props) {
             </span>
             <span className="search__where">
               <span className="search__panel">{DOC_TEXT.searchWhere(kind, sizeText(d.size))}</span>
+              {snippetOf(docText(d.id) ?? '', query) && <span className="search__snip">{snippetOf(docText(d.id) ?? '', query)}</span>}
             </span>
           </>,
         );
@@ -535,7 +541,7 @@ export function Search(props: Props) {
               <span className="search__title">
                 <Icon name={h.view.kind === 'eisenhower' ? 'matrix' : h.view.kind === 'block' ? 'note' : h.view.kind} className="icon search__icon" />
                 {h.view.name}
-                {kindTag(h.view.kind === 'block' ? 'view' : 'board')}
+                {kindTag(isTaskSheet(h.view) ? 'board' : 'view')}
               </span>
               <span className="search__where">
                 <span className="search__panel">{where}</span>

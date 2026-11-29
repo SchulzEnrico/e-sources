@@ -7,6 +7,7 @@ import { TASKS_TEXT as TX } from '../workspace/terms';
 import { fold } from '../workspace/searchRank';
 import { Icon } from './Icon';
 import { ProjectLogo } from './FieldMedia';
+import { FreeMark } from './FreeMark';
 
 /**
  * V189 (F-248, Doc „V188 – Word und Excel im Portal“, W15–W18): Task Desk – Bereich „Aufgaben“.
@@ -61,7 +62,9 @@ export function TaskDesk(p: TaskDeskProps) {
   };
 
   return (
-    <section className={`tdk${p.inCockpit ? ' tdk--cockpit' : ''}`} aria-label={TX.head}>
+    <section className={`tdk${p.inCockpit ? ' tdk--cockpit' : ''}${all.length === 0 ? ' is-empty' : ''}`} aria-label={TX.head}>
+      {/* V190 (Enrico 11:37, global): ES-Zeichen, solange es kein Aufgaben-Sheet gibt */}
+      {all.length === 0 && <FreeMark />}
       {!p.inCockpit && (
         <div className="tdk__head">
           <h2 className="tdk__title" title={TX.headHint}>

@@ -334,9 +334,27 @@ export const DOCK_W = { min: 260, start: 360 } as const;
 export const DOCK_TAB_W = 40;
 
 /** Pads im Dock dieses Desks (Reihenfolge = Stapel, zuletzt = gezeigt). */
-export const dockedOn = (ws: Workspace, desk: string): Pad[] => padsOn(ws, desk).filter((p) => p.docked);
-/** V103 (Enrico): Pads für Desk- und Project Desk – ohne die aus dem Note Desk. */
-export const deskPadsOn = (ws: Workspace, desk: string): Pad[] => padsOn(ws, desk).filter((p) => !p.notes);
+/**
+ * V190 (Enrico 11:52: „Die Aufgaben-Pads aus Tasks bleiben alle in den anderen Bereichen bestehen. Die müssen da in einem
+ * Dock abgelegt werden“): mit `tasks` (true = Task Desk, false = Source/Project Desk) stehen die Pads des jeweils
+ * anderen Bereichs zusätzlich im Dock – ohne dass sie dafür verändert werden.
+ */
+export const dockedOn = (ws: Workspace, desk: string, tasks?: boolean): Pad[] => padsOn(ws, desk).filter((p) => p.docked || (tasks !== undefined && !p.notes && !!p.tasks !== tasks));
+/** V103 (Enrico): Pads für Desk- und Project Desk – ohne die aus dem Note Desk; V190: `tasks` = nur die des Task Desks bzw. nur die anderen. */
+export const deskPadsOn = (ws: Workspace, desk: string, tasks = false): Pad[] => padsOn(ws, desk).filter((p) => !p.notes && !!p.tasks === tasks);
+/** V190: Pads als „aus dem Task Desk“ markieren bzw. lösen (ins Dock gelegte gehören allen Bereichen). */
+export function setTasksOnly(ws: Workspace, ids: readonly string[], on: boolean): Workspace {
+  const set = new Set(ids);
+  let changed = false;
+  const pads = padsOf(ws).map((p) => {
+    if (!set.has(p.id) || !!p.tasks === on || (on && (p.docked || p.notes))) return p;
+    changed = true;
+    if (on) return { ...p, tasks: true as const };
+    const { tasks: _t, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    return rest;
+  });
+  return changed ? withPads(ws, pads) : ws;
+}
 /** V103: Pads als „aus dem Note Desk“ markieren bzw. in den Desk holen (ins Dock gelegte gehören immer zum Desk). */
 export function setNotesOnly(ws: Workspace, ids: readonly string[], on: boolean): Workspace {
   const set = new Set(ids);
@@ -413,9 +431,11 @@ export function setDockOff(ws: Workspace, desk: string, off: boolean): Workspace
  */
 export function dockPad(ws: Workspace, padId: string, on: boolean): Workspace {
   const p = padById(ws, padId);
+  // V190: ein Pad des anderen Bereichs steht nur im Dock – „heraus“ holt es in diesen Bereich (Markierung weg)
+  if (p && !on && !p.docked && p.tasks) return raisePad(patchPad(ws, padId, ({ tasks: _t, ...rest }) => rest), padId); // eslint-disable-line @typescript-eslint/no-unused-vars
   if (!p || !!p.docked === on) return ws;
   let next = patchPad(ws, padId, (x) => {
-    const { docked: _d, notes: _n, ...rest } = x; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const { docked: _d, notes: _n, tasks: _t, ...rest } = x; // eslint-disable-line @typescript-eslint/no-unused-vars
     // V103: ins Dock gelegt = gehört zum Desk
     return on ? { ...rest, docked: true } : x.notes ? { ...rest, notes: true } : rest;
   });

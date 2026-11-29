@@ -23,7 +23,7 @@ import { PAD_SHEETS_MAX } from './workspace/noteObjects';
 import { type PlanPreview, SitePlan } from './components/SitePlan';
 import { type PlanPick, type PlanSide, type PlanTile, pickName, pickRect } from './workspace/sitePlan';
 import { useF6 } from './components/useF6';
-import { DOCK_TAB_W, PAD_MIN, PAD_START, clampDockW, deskPadsOn, dockFront, dockOf, dockedOn, padsOn, padsShow, placeOf, zonePlace } from './workspace/pads';
+import { DOCK_TAB_W, PAD_MIN, PAD_START, clampDockW, deskPadsOn, dockOf, dockedOn, padsOn, padsShow, placeOf, zonePlace } from './workspace/pads';
 import {
   type Lines,
   type Orientation,
@@ -65,8 +65,10 @@ import { Tour } from './components/Tour';
 import { ProjectCockpit, shownProjectId } from './components/ProjectCockpit';
 import { TaskDesk } from './components/TaskDesk';
 import { DocDialog } from './components/DocView';
+import { openWithHandles } from './components/docSave';
 import * as Dc from './workspace/docs';
-import { delDoc, putDoc } from './workspace/docStore';
+import { delDoc, getDoc, putDoc } from './workspace/docStore';
+import { setDocText, textFrom } from './workspace/docText';
 import { DOC_TEXT } from './workspace/terms';
 import { ProjectLogo } from './components/FieldMedia';
 import type { DueTask } from './workspace/taskDesk';
@@ -1382,7 +1384,8 @@ function DeskApp(props: DeskProps) {
 
   /** Schwebende Pads dieses Desks (Reihenfolge = Stapel, zuletzt = oben). */
   // V103 (Enrico): Pads aus dem Note Desk bleiben dort – Desk- und Project Desk zeigen sie nicht
-  const deskPads = deskPadsOn(ws, win).filter((p) => !p.docked);
+  // V190 (Enrico 11:52): im Task Desk schweben nur seine Pads, die anderen liegen dort im Dock – und umgekehrt
+  const deskPads = deskPadsOn(ws, win, !phone && modeOf(deskModes, win, phone) === 'tasks').filter((p) => !p.docked);
   const slotRectOf = (panelId: string | null) => (panelId ? shownView.slots.find((s) => s.panels.some((m) => m.id === panelId))?.rect : undefined);
   /** F-207 (V97, M4/M9): Lage der Main Stage auf dem Desk (Anteile) – nur im Source Desk. */
   const stageRect = (): T.FRect | undefined => {
@@ -1595,8 +1598,11 @@ function DeskApp(props: DeskProps) {
       const touched = allPads.filter((p) => prev.pads.has(p.id) && (prev.pads.get(p.id) !== cur.get(p.id) || p.id === raised));
       const ids = [...fresh, ...touched].filter((p) => p.notes).map((p) => p.id);
       if (ids.length) dispatch({ type: 'padNotes', ids, on: false });
+      // V190 (Enrico 11:52): im Task Desk geöffnet = gehört dorthin, in Source/Project Desk geöffnet = wieder dorthin
+      const move = [...fresh, ...touched].filter((p) => !p.docked && (tasksMode ? !p.tasks : !!p.tasks)).map((p) => p.id);
+      if (move.length) dispatch({ type: 'padTasks', ids: move, on: tasksMode });
     }
-  }, [allPads, notesMode, win]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [allPads, notesMode, tasksMode, win]); // eslint-disable-line react-hooks/exhaustive-deps
   const FULL = { x: 0, y: 0, w: 1, h: 1 };
   // V87 (Enrico): Vollbild je Pad (in beiden Modi) – Knopf im Kopf des Pads, zurück zur Übersicht
   const [fullPad, setFullPad] = useState<string | null>(null);
@@ -2060,7 +2066,7 @@ function DeskApp(props: DeskProps) {
   // ---------------------------------------------------------------- F-206 Schritt 4 (V81): Dock
   // D1: Leiste am rechten Rand (D3), ein Pad sichtbar, Reiter je Pad, einklappbar zur Lasche.
   // D2: Das Dock steht neben der Desk-Fläche – Slots und schwebende Pads rücken in die Restfläche.
-  const dockedAll = dockedOn(ws, win);
+  const dockedAll = dockedOn(ws, win, notesMode ? undefined : tasksMode);
   const docked = notesOff || notesMode ? [] : dockedAll;
   const dockSt = dockOf(ws, win);
   // V103 (Enrico): Das Dock ist im Normalzustand eingeklappt – beim Start, beim Wechsel des Desks und des Modus
@@ -2069,7 +2075,7 @@ function DeskApp(props: DeskProps) {
   }, [win, deskModeNow]); // eslint-disable-line react-hooks/exhaustive-deps
   /** D8: Zahl am NewPad-Knopf – ausgeblendete Pads und Pads im weggeschalteten Dock. */
   const padsAway = (padsHidden ? deskPads.length : 0) + (dockSt.off ? dockedAll.length : 0);
-  const dockFrontPad = dockFront(ws, win);
+  const dockFrontPad = dockedAll.at(-1);
   const dockShown = docked.length > 0 && !dockSt.off;
   const [dockLive, setDockLive] = useState<number | null>(null);
   const dockWidth = clampDockW(dockLive ?? dockSt.w, area.vw);
@@ -2220,7 +2226,7 @@ function DeskApp(props: DeskProps) {
               <button
                 key={p.id}
                 type="button"
-                className={`dock__mono${p === dockFrontPad ? ' is-on' : ''}`}
+                className={`dock__mono${p === dockFrontPad ? ' is-on' : ''}${viewById(ws, p.active)?.kind === 'block' ? ' is-notes' : ''}`}
                 title={DOCK_TEXT.tabTitle(padName(p))}
                 aria-label={DOCK_TEXT.tabTitle(padName(p))}
                 onClick={() => {
@@ -2940,28 +2946,35 @@ function DeskApp(props: DeskProps) {
   const openSheet = (view: NoteView) => openNoteHit({ kind: 'view', view });
   const openTask = (t: DueTask) => openNoteHit({ kind: 'note', note: t.note, title: t.title, snippet: '' });
   const newTaskSheet = (kind: NoteViewKind) => {
-    if (kind === 'kanban') return document.querySelector<HTMLButtonElement>('.tb-tk')?.click();
+    // V190 (Enrico 11:44: „Kanban-Board geht nicht auf, wenn man ein Neues in Tasks aufmachen will“): vorher öffnete das
+    // einen Klick auf den Knopf „Aufgaben“ – der liegt im Task Desk oft im Überlauf „»“. Jetzt entsteht das leere Board
+    // direkt im Pad; eine Vorlage wählt man dort im leeren Sheet (Rad „Art“ › Kanban › „Vorlage“) oder über „Aufgaben“.
     newNoteHere(kind);
+    if (kind === 'kanban') sayLive(TASKS_TEXT.kanbanMade);
   };
   // V189 (F-148 D1, W2/W3): Dokument öffnen – Datei vom Gerät in den Gerätespeicher, Verweis in Workspace.docs
   const [docOpen, setDocOpen] = useState<string | null>(null);
   const docInput = useRef<HTMLInputElement>(null);
   const docAnchor = useRef<Element | null>(null);
+  // V190 (D2, W23): in Chrome/Edge mit Zugang zur Originaldatei öffnen („Ins Original speichern“ ohne erneute Wahl)
   const pickDocs = (from?: Element | null) => {
     docAnchor.current = from ?? document.activeElement;
-    docInput.current?.click();
+    void openWithHandles(['.docx', '.docm', '.xlsx', '.xlsm', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.txt', '.csv', '.md', '.json', '.doc', '.xls']).then((got) => {
+      if (got === null) return docInput.current?.click();
+      if (got.length) void takeDocs(got.map((g) => g.file), got.map((g) => g.handle));
+    });
   };
-  const takeDocs = async (files: File[]) => {
+  const takeDocs = async (files: File[], handles: unknown[] = []) => {
     const at = docAnchor.current;
     let last: string | null = null;
     let n = 0;
-    for (const f of files) {
+    for (const [fi, f] of files.entries()) {
       if (f.size > Dc.DOC_MAX_BYTES) {
         notify(DOC_TEXT.tooBig(f.name, Dc.DOC_MAX_BYTES / 1024 / 1024), undefined, false, undefined, at);
         continue;
       }
       const id = newId();
-      if (!(await putDoc({ id, blob: f, name: f.name, mime: f.type, at: Date.now() }))) {
+      if (!(await putDoc({ id, blob: f, name: f.name, mime: f.type, at: Date.now(), ...(handles[fi] ? { handle: handles[fi] } : {}) }))) {
         notify(DOC_TEXT.noStore, undefined, false, undefined, at);
         return;
       }
@@ -2983,6 +2996,16 @@ function DeskApp(props: DeskProps) {
     if (n) sayLive(DOC_TEXT.added(n));
     if (last) setDocOpen(last);
   };
+  // V190 (W7): Volltext der Dokumente für die Suche – einmal je Inhalt aus dem Gerätespeicher lesen (nur hier)
+  const docTextDone = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const d of Dc.docsOf(ws)) {
+      const stamp = `${d.saved ?? d.at}|${d.size ?? ''}`;
+      if (docTextDone.current.get(d.id) === stamp || !['word', 'excel', 'text'].includes(d.kind)) continue;
+      docTextDone.current.set(d.id, stamp);
+      void getDoc(d.id).then(async (st) => (st ? setDocText(d.id, await textFrom(d.kind, await st.blob.arrayBuffer())) : undefined));
+    }
+  }, [ws.docs]); // eslint-disable-line react-hooks/exhaustive-deps
   const removeDoc = (doc: Dc.DocFile) => {
     setDocOpen(null);
     dispatch({ type: 'docRemove', id: doc.id });
@@ -5570,7 +5593,7 @@ function DeskApp(props: DeskProps) {
           {padLayer}
           {workPad && <WorkPad ws={ws} dispatch={dispatch} say={sayLive} at={workPad} onClose={() => setWorkPad(null)} />}
           {docOpen && Dc.docById(ws, docOpen) && (
-            <DocDialog doc={Dc.docById(ws, docOpen)!} onClose={() => setDocOpen(null)} onRemove={() => removeDoc(Dc.docById(ws, docOpen)!)} />
+            <DocDialog doc={Dc.docById(ws, docOpen)!} onClose={() => setDocOpen(null)} onRemove={() => removeDoc(Dc.docById(ws, docOpen)!)} dispatch={dispatch} by={ws.profile?.name || undefined} />
           )}
           <input
             ref={docInput}

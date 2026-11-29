@@ -1,19 +1,26 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import type { DocFile } from '../workspace/docs';
 import { sizeText } from '../workspace/docs';
 import { getDoc } from '../workspace/docStore';
 import { readZip, unzipEntry } from '../workspace/zipRead';
-import { readDocx, type WBlock, type WordDoc, type WRun } from '../workspace/docxRead';
+import { readDocx, type WBlock, type WordDoc, type WPara, type WRun } from '../workspace/docxRead';
 import { addr, mergeAt, readXlsx, type Workbook } from '../workspace/xlsxRead';
+import { saveDocx, saveXlsx, sheetNameProblem, type WordEdit } from '../workspace/docEdit';
+import type { Action } from '../workspace/useWorkspace';
 import { DOC_TEXT as DT } from '../workspace/terms';
+import { canWriteOriginal, download, saveInApp, saveOriginal, versionBlob } from './docSave';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 
 /**
  * V189 (F-148 Stufe D1, Doc „V188 – Word und Excel im Portal“, W4–W11, W27): Dokument ansehen – Word als Blatt Papier
  * (F-232), Excel als Tabelle mit Blatt-Rad, fester Kopfzeile A, B, C und Zeilennummern, Formel der gewählten Zelle
- * unten; PDF, Bild und Text zeigt der Browser selbst. Nur lesen (D2 bringt Bearbeiten). Makros laufen nie, nichts
- * wird von außen nachgeladen; Links öffnen erst auf Klick (Adresse im Tooltip).
+ * unten; PDF, Bild und Text zeigt der Browser selbst. Makros laufen nie, nichts wird von außen nachgeladen; Links
+ * öffnen erst auf Klick (Adresse im Tooltip).
+ * V190 (D2, W23–W26): „Bearbeiten“ – in Word jeden Absatz (auch Überschrift, Listenpunkt, Tabellenzelle), in Excel
+ * Zellen (Wert, Text, Datum, Formel) und Blattnamen. „Speichern“ (Strg/⌘+S) legt den neuen Stand in E-Sources ab, der
+ * vorige wird Fassung (letzte 10, „Fassungen“). „Ins Original speichern“ (Chrome/Edge) bzw. „Als Datei sichern …“.
+ * Meldungen stehen in der Leiste des Dokuments (am Ort).
  */
 type Loaded =
   | { st: 'loading' }
@@ -26,9 +33,25 @@ type Loaded =
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp' };
 const MAX_ROWS = 1000;
 const MAX_COLS = 100;
+const dayTime = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-export function DocView({ doc, onRemove }: { doc: DocFile; onRemove?: () => void }) {
+/** Änderungen, die noch nicht gespeichert sind. */
+interface Pending {
+  word: Map<number, WordEdit>;
+  cells: Record<string, string>;
+  names: Record<number, string>;
+}
+const NONE: Pending = { word: new Map(), cells: {}, names: {} };
+const countOf = (p: Pending) => p.word.size + Object.keys(p.cells).length + Object.keys(p.names).length;
+
+export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string }) {
   const [state, setState] = useState<Loaded>({ st: 'loading' });
+  const [rev, setRev] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [pending, setPending] = useState<Pending>(NONE);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; alert?: boolean; undo?: () => void } | null>(null);
+  const [versions, setVersions] = useState(false);
   useEffect(() => {
     let alive = true;
     const urls: string[] = [];
@@ -70,18 +93,112 @@ export function DocView({ doc, onRemove }: { doc: DocFile; onRemove?: () => void
       alive = false;
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [doc.id, doc.kind]);
+  }, [doc.id, doc.kind, rev]);
 
   const url = 'url' in state ? state.url : undefined;
   const macros = doc.macro || (state.st === 'word' && state.doc.macros) || (state.st === 'excel' && state.wb.macros);
   const at = new Date(doc.at).toLocaleDateString('de-DE');
+  const editable = !!dispatch && (state.st === 'word' || state.st === 'excel');
+  const n = countOf(pending);
+  const say = (text: string, extra: { alert?: boolean; undo?: () => void } = {}) => setMsg({ text, ...extra });
+
+  const save = async () => {
+    if (!dispatch || busy || !n) return;
+    setBusy(true);
+    try {
+      const stored = await getDoc(doc.id);
+      if (!stored) throw new Error(DT.missing(doc.dev));
+      const bytes = new Uint8Array(await stored.blob.arrayBuffer());
+      const out =
+        doc.kind === 'word'
+          ? await saveDocx(bytes, [...pending.word.values()])
+          : await saveXlsx(
+              bytes,
+              Object.entries(pending.cells).map(([k, input]) => {
+                const [si, a] = k.split('!');
+                return { sheet: +si, a, input };
+              }),
+              Object.entries(pending.names).map(([si, name]) => ({ sheet: +si, name })),
+            );
+      const r = await saveInApp(doc, out, by, dispatch);
+      if (!r.ok) throw new Error(r.why);
+      setPending(NONE);
+      setRev((x) => x + 1);
+      say(DT.saved(n, doc.kind === 'excel'));
+    } catch (e) {
+      say(DT.saveFailed(e instanceof Error ? e.message : String(e)), { alert: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const discard = () => {
+    const was = pending;
+    setPending(NONE);
+    say(DT.discarded(countOf(was)), { undo: () => (setPending(was), setMsg(null)) });
+  };
+  const toOriginal = async () => {
+    if (n) return say(DT.saveFirst, { alert: true });
+    const r = await saveOriginal(doc);
+    if (r.how === 'original') say(DT.toOriginalDone(doc.name));
+    else if (r.how === 'download') say(DT.downloaded(doc.name));
+    else if (r.why) say(DT.saveFailed(r.why), { alert: true });
+  };
+  const restore = async (v: { at: string }) => {
+    if (!dispatch) return;
+    const blob = await versionBlob(doc, v.at);
+    if (!blob) return say(DT.versionGone, { alert: true });
+    const r = await saveInApp(doc, blob, by, dispatch);
+    if (!r.ok) return say(DT.saveFailed(r.why), { alert: true });
+    setPending(NONE);
+    setRev((x) => x + 1);
+    say(DT.restored(dayTime(v.at)));
+  };
+  const getVersion = async (v: { at: string }) => {
+    const blob = await versionBlob(doc, v.at);
+    if (!blob) return say(DT.versionGone, { alert: true });
+    const dot = doc.name.lastIndexOf('.');
+    download(blob, dot > 0 ? `${doc.name.slice(0, dot)} (Fassung ${v.at.slice(0, 10)})${doc.name.slice(dot)}` : doc.name);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's' && editing) {
+      e.preventDefault();
+      void save();
+    }
+  };
+  const ver = [...(doc.ver ?? [])].reverse();
+
   return (
-    <div className="docv">
+    <div className={`docv${editing ? ' is-editing' : ''}`} onKeyDown={onKey}>
       <div className="docv__bar">
         <Icon name="doc" size={16} />
         <span className="docv__name">{doc.name}</span>
-        <span className="docv__meta">{DT.meta(DT.kinds[doc.kind] ?? '', sizeText(doc.size), at, doc.dev)}</span>
+        <span className="docv__meta">{DT.meta(DT.kinds[doc.kind] ?? '', sizeText(doc.size), at, doc.dev)}{doc.saved ? ` · ${DT.savedAt(dayTime(doc.saved), doc.savedBy)}` : ''}</span>
         <span className="grow" />
+        {editable && (
+          <button type="button" className="help__run" aria-pressed={editing} title={DT.editHint(doc.kind)} onClick={() => (setEditing(!editing), say(editing ? DT.editOff : DT.editOn(doc.kind)))}>
+            <Icon name="pen" size={13} className="icon icon--inline" /> {DT.edit}
+          </button>
+        )}
+        {editable && editing && (
+          <>
+            <button type="button" className="help__run" disabled={!n || busy} title={DT.saveHint} onClick={() => void save()}>
+              <Icon name="check" size={13} className="icon icon--inline" /> {DT.save(n)}
+            </button>
+            <button type="button" className="help__run" disabled={!n || busy} title={DT.discardHint} onClick={discard}>
+              {DT.discard}
+            </button>
+          </>
+        )}
+        {editable && (
+          <button type="button" className="help__run" title={canWriteOriginal() ? DT.toOriginalHint : DT.asFileHint} onClick={() => void toOriginal()}>
+            <Icon name="download" size={13} className="icon icon--inline" /> {canWriteOriginal() ? DT.toOriginal : DT.asFile}
+          </button>
+        )}
+        {editable && (doc.ver?.length ?? 0) > 0 && (
+          <button type="button" className="help__run" aria-expanded={versions} title={DT.versionsHint} onClick={() => setVersions(!versions)}>
+            {DT.versions(doc.ver!.length)}
+          </button>
+        )}
         {url && (
           <a className="help__run docv__dl" href={url} download={doc.name} title={DT.downloadHint}>
             <Icon name="download" size={13} className="icon icon--inline" /> {DT.download(doc.kind)}
@@ -93,11 +210,40 @@ export function DocView({ doc, onRemove }: { doc: DocFile; onRemove?: () => void
           </button>
         )}
       </div>
+      {msg && (
+        <p className="docv__msg" role={msg.alert ? 'alert' : 'status'}>
+          {msg.text}
+          {msg.undo && (
+            <button type="button" className="note__undo" onClick={msg.undo}>
+              {DT.undo}
+            </button>
+          )}
+          <button type="button" className="sheet__msgx" aria-label={DT.close} onClick={() => setMsg(null)}>
+            <Icon name="close" size={11} />
+          </button>
+        </p>
+      )}
+      {versions && ver.length > 0 && (
+        <ul className="docv__vers" aria-label={DT.versionsList}>
+          {ver.map((v) => (
+            <li key={v.at}>
+              <span>{DT.versionLine(dayTime(v.at), v.by, sizeText(v.size))}</span>
+              <button type="button" className="help__run" title={DT.restoreHint} onClick={() => void restore(v)}>
+                {DT.restore}
+              </button>
+              <button type="button" className="help__run" title={DT.versionDlHint} onClick={() => void getVersion(v)}>
+                {DT.versionDl}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {macros && (
         <p className="docv__note" role="note">
           {DT.macros}
         </p>
       )}
+      {editing && <p className="docv__note">{doc.kind === 'excel' ? DT.editExcel : DT.editWord}</p>}
       <div className="docv__body">
         {state.st === 'loading' ? (
           <p className="docv__note" role="status">
@@ -112,9 +258,26 @@ export function DocView({ doc, onRemove }: { doc: DocFile; onRemove?: () => void
             {DT.broken(state.why)}
           </p>
         ) : state.st === 'word' ? (
-          <WordSheet d={state.doc} pics={state.pics} />
+          <WordSheet
+            d={state.doc}
+            pics={state.pics}
+            edit={
+              editing
+                ? {
+                    get: (p) => pending.word.get(p.src![0])?.text,
+                    set: (p, text) =>
+                      setPending((x) => {
+                        const word = new Map(x.word);
+                        if (text === p.ed) word.delete(p.src![0]);
+                        else word.set(p.src![0], { s: p.src![0], e: p.src![1], old: p.ed ?? '', text });
+                        return { ...x, word };
+                      }),
+                  }
+                : undefined
+            }
+          />
         ) : state.st === 'excel' ? (
-          <ExcelBook wb={state.wb} />
+          <ExcelBook wb={state.wb} editing={editing} pending={pending} setPending={setPending} say={say} />
         ) : doc.kind === 'pdf' ? (
           <iframe className="docv__frame" src={state.url} title={DT.dialog(doc.name)} />
         ) : doc.kind === 'image' ? (
@@ -130,6 +293,11 @@ export function DocView({ doc, onRemove }: { doc: DocFile; onRemove?: () => void
 }
 
 // ---------- Word ----------
+
+interface WordEditing {
+  get: (p: WPara) => string | undefined;
+  set: (p: WPara, text: string) => void;
+}
 
 function runs(rs: WRun[], pics: Record<string, string>): ReactNode[] {
   return rs.map((r, i) => {
@@ -149,7 +317,36 @@ function runs(rs: WRun[], pics: Record<string, string>): ReactNode[] {
   });
 }
 
-function blocks(bs: WBlock[], pics: Record<string, string>): ReactNode[] {
+/** Absatz im Bearbeiten: ein Eingabefeld mit dem Text (Format bleibt in der Datei); Enter springt weiter, Esc nimmt zurück. */
+function ParaInput({ p, edit, label }: { p: WPara; edit: WordEditing; label: string }) {
+  const value = edit.get(p) ?? p.ed ?? '';
+  const changed = edit.get(p) !== undefined;
+  const jump = (el: HTMLElement, dir: 1 | -1) => {
+    const all = Array.from(el.closest('.docw')?.querySelectorAll<HTMLTextAreaElement>('textarea.docw__ed') ?? []);
+    all[all.indexOf(el as HTMLTextAreaElement) + dir]?.focus();
+  };
+  return (
+    <textarea
+      className={`docw__ed${p.level ? ` docw__ed--h${Math.min(5, p.level + 1)}` : ''}${changed ? ' is-changed' : ''}`}
+      value={value}
+      rows={Math.max(1, Math.ceil(value.length / 90))}
+      aria-label={label}
+      spellCheck
+      onChange={(e) => edit.set(p, e.target.value.replace(/[\r\n]+/g, ' '))}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.altKey) (e.preventDefault(), jump(e.currentTarget, e.shiftKey ? -1 : 1));
+        else if (e.key === 'Escape' && changed) (e.preventDefault(), e.stopPropagation(), edit.set(p, p.ed ?? ''));
+      }}
+    />
+  );
+}
+
+function paraBody(p: WPara, pics: Record<string, string>, edit: WordEditing | undefined, label: string): ReactNode {
+  if (edit && p.src && !p.fixed) return <ParaInput p={p} edit={edit} label={label} />;
+  return p.runs.length ? runs(p.runs, pics) : ' ';
+}
+
+function blocks(bs: WBlock[], pics: Record<string, string>, edit?: WordEditing): ReactNode[] {
   const out: ReactNode[] = [];
   let i = 0;
   while (i < bs.length) {
@@ -163,7 +360,7 @@ function blocks(bs: WBlock[], pics: Record<string, string>): ReactNode[] {
         const p = bs[i] as typeof b;
         items.push(
           <li key={i} style={p.list!.depth ? { marginLeft: `${p.list!.depth * 1.5}em` } : undefined}>
-            {runs(p.runs, pics)}
+            {paraBody(p, pics, edit, DT.listItem)}
           </li>,
         );
         i++;
@@ -173,10 +370,10 @@ function blocks(bs: WBlock[], pics: Record<string, string>): ReactNode[] {
     }
     if (b.k === 'p') {
       const style = b.align ? { textAlign: b.align } : undefined;
-      const kids = b.runs.length ? runs(b.runs, pics) : ' ';
+      const kids = paraBody(b, pics, edit, b.level ? DT.heading(b.level) : DT.paragraph);
       const L = b.level ? Math.min(6, b.level + 1) : 0;
       out.push(
-        L === 2 ? <h2 key={i} style={style}>{kids}</h2> : L === 3 ? <h3 key={i} style={style}>{kids}</h3> : L === 4 ? <h4 key={i} style={style}>{kids}</h4> : L >= 5 ? <h5 key={i} style={style}>{kids}</h5> : <p key={i} style={style}>{kids}</p>,
+        L === 2 ? <h2 key={i} style={style}>{kids}</h2> : L === 3 ? <h3 key={i} style={style}>{kids}</h3> : L === 4 ? <h4 key={i} style={style}>{kids}</h4> : L >= 5 ? <h5 key={i} style={style}>{kids}</h5> : edit && b.src && !b.fixed ? <div key={i} className="docw__p" style={style}>{kids}</div> : <p key={i} style={style}>{kids}</p>,
       );
     } else {
       const head = b.rows.filter((r) => r.head);
@@ -187,13 +384,13 @@ function blocks(bs: WBlock[], pics: Record<string, string>): ReactNode[] {
             {head.length > 0 && (
               <thead>
                 {head.map((r, ri) => (
-                  <tr key={ri}>{r.cells.map((c, ci) => <th key={ci} scope="col">{blocks(c, pics)}</th>)}</tr>
+                  <tr key={ri}>{r.cells.map((c, ci) => <th key={ci} scope="col">{blocks(c, pics, edit)}</th>)}</tr>
                 ))}
               </thead>
             )}
             <tbody>
               {body.map((r, ri) => (
-                <tr key={ri}>{r.cells.map((c, ci) => <td key={ci}>{blocks(c, pics)}</td>)}</tr>
+                <tr key={ri}>{r.cells.map((c, ci) => <td key={ci}>{blocks(c, pics, edit)}</td>)}</tr>
               ))}
             </tbody>
           </table>
@@ -205,7 +402,7 @@ function blocks(bs: WBlock[], pics: Record<string, string>): ReactNode[] {
   return out;
 }
 
-function WordSheet({ d, pics }: { d: WordDoc; pics: Record<string, string> }) {
+function WordSheet({ d, pics, edit }: { d: WordDoc; pics: Record<string, string>; edit?: WordEditing }) {
   return (
     <article className="docw" tabIndex={0}>
       {d.header && (
@@ -213,7 +410,7 @@ function WordSheet({ d, pics }: { d: WordDoc; pics: Record<string, string> }) {
           {d.header}
         </p>
       )}
-      {blocks(d.blocks, pics)}
+      {blocks(d.blocks, pics, edit)}
       {d.footer && (
         <p className="docw__hf docw__hf--foot" aria-label={DT.footer}>
           {d.footer}
@@ -225,21 +422,48 @@ function WordSheet({ d, pics }: { d: WordDoc; pics: Record<string, string> }) {
 
 // ---------- Excel ----------
 
-function ExcelBook({ wb }: { wb: Workbook }) {
+function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; editing: boolean; pending: Pending; setPending: (f: (p: Pending) => Pending) => void; say: (t: string, x?: { alert?: boolean }) => void }) {
   const first = Math.max(0, wb.sheets.findIndex((s) => !s.hidden));
   const [si, setSi] = useState(first);
   const s = wb.sheets[si] ?? wb.sheets[0];
-  const rows = Math.min(s?.rows ?? 0, MAX_ROWS);
-  const cols = Math.min(s?.cols ?? 0, MAX_COLS);
   const [sel, setSel] = useState({ r: 1, c: 1 });
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameErr, setRenameErr] = useState('');
   const grid = useRef<HTMLTableElement>(null);
+  const fx = useRef<HTMLInputElement>(null);
+  // im Bearbeiten zwei Zeilen und Spalten Platz für Neues
+  const rows = Math.min(Math.max(s?.rows ?? 0, editing ? Math.max(sel.r, 1) + 2 : 0), MAX_ROWS);
+  const cols = Math.min(Math.max(s?.cols ?? 0, editing ? Math.max(sel.c, 1) + 2 : 0), MAX_COLS);
   useEffect(() => setSel({ r: 1, c: 1 }), [si]);
+  const key = (r: number, c: number) => `${si}!${addr(r, c)}`;
   const cur = s?.cells[addr(sel.r, sel.c)];
-  const options = useMemo(() => wb.sheets.map((x, i) => ({ id: String(i), name: x.hidden ? DT.hiddenSheet(x.name) : x.name, icon: 'table' as const, hint: DT.sheetHint })), [wb]);
+  const curText = pending.cells[key(sel.r, sel.c)] ?? (cur?.f ? `=${cur.f}` : (cur?.v ?? ''));
+  const nameOf = (i: number) => pending.names[i] ?? wb.sheets[i].name;
+  const options = useMemo(() => wb.sheets.map((x, i) => ({ id: String(i), name: x.hidden ? DT.hiddenSheet(pending.names[i] ?? x.name) : (pending.names[i] ?? x.name), icon: 'table' as const, hint: DT.sheetHint })), [wb, pending.names]);
   const go = (r: number, c: number) => {
-    const next = { r: Math.max(1, Math.min(rows || 1, r)), c: Math.max(1, Math.min(cols || 1, c)) };
+    const maxR = editing ? MAX_ROWS : rows || 1;
+    const maxC = editing ? MAX_COLS : cols || 1;
+    const next = { r: Math.max(1, Math.min(maxR, r)), c: Math.max(1, Math.min(maxC, c)) };
     setSel(next);
     requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-a="${addr(next.r, next.c)}"]`)?.focus());
+  };
+  const setCell = (r: number, c: number, text: string) =>
+    setPending((p) => {
+      const cells = { ...p.cells };
+      const orig = s.cells[addr(r, c)];
+      const was = orig?.f ? `=${orig.f}` : (orig?.v ?? '');
+      if (text === was) delete cells[key(r, c)];
+      else cells[key(r, c)] = text;
+      return { ...p, cells };
+    });
+  const startEdit = (ch?: string) => {
+    if (!editing) return;
+    requestAnimationFrame(() => {
+      const el = fx.current;
+      if (!el) return;
+      el.focus();
+      if (ch !== undefined) setCell(sel.r, sel.c, ch);
+    });
   };
   const onKey = (e: KeyboardEvent) => {
     const k = e.key;
@@ -254,16 +478,80 @@ function ExcelBook({ wb }: { wb: Workbook }) {
     } else if (k === 'End') {
       e.preventDefault();
       go(ctrl ? rows : sel.r, cols);
+    } else if (editing && (k === 'Enter' || k === 'F2')) {
+      e.preventDefault();
+      startEdit();
+    } else if (editing && (k === 'Delete' || k === 'Backspace')) {
+      e.preventDefault();
+      setCell(sel.r, sel.c, '');
+    } else if (editing && k.length === 1 && !ctrl && !e.altKey) {
+      e.preventDefault();
+      startEdit(k);
     }
+  };
+  const fxKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      go(sel.r + (e.key === 'Enter' ? (e.shiftKey ? -1 : 1) : 0), sel.c + (e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0));
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      const orig = s.cells[addr(sel.r, sel.c)];
+      setCell(sel.r, sel.c, orig?.f ? `=${orig.f}` : (orig?.v ?? ''));
+      go(sel.r, sel.c);
+    }
+  };
+  const applyRename = () => {
+    if (renaming === null) return;
+    const bad = sheetNameProblem(renaming, wb.sheets.map((_, i) => nameOf(i)).filter((_, i) => i !== si));
+    if (bad) return setRenameErr(bad);
+    setPending((p) => {
+      const names = { ...p.names };
+      if (renaming.trim() === wb.sheets[si].name) delete names[si];
+      else names[si] = renaming.trim();
+      return { ...p, names };
+    });
+    say(DT.renamed(renaming.trim()));
+    setRenaming(null);
+    setRenameErr('');
   };
   if (!s) return <p className="docv__note">{DT.empty}</p>;
   const colLetters = Array.from({ length: cols }, (_, i) => addr(1, i + 1).replace(/\d+$/, ''));
   return (
     <div className="docx">
-      {wb.sheets.length > 1 && (
+      {(wb.sheets.length > 1 || editing) && (
         <div className="docx__sheets">
           <span className="menu__wheel-cap" aria-hidden="true">{DT.sheet}</span>
-          <ModeWheel label={DT.sheet} value={String(si)} onChange={(id) => setSi(+id)} options={options} />
+          {wb.sheets.length > 1 ? <ModeWheel label={DT.sheet} value={String(si)} onChange={(id) => setSi(+id)} options={options} /> : <span className="docx__sheetname">{nameOf(si)}</span>}
+          {editing &&
+            (renaming === null ? (
+              <button type="button" className="help__run" title={DT.renameHint} onClick={() => (setRenaming(nameOf(si)), setRenameErr(''))}>
+                {DT.rename}
+              </button>
+            ) : (
+              <span className="docx__rename">
+                <input
+                  autoFocus
+                  value={renaming}
+                  maxLength={31}
+                  aria-label={DT.renameLabel}
+                  aria-invalid={!!renameErr}
+                  onChange={(e) => (setRenaming(e.target.value), setRenameErr(''))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') (e.preventDefault(), applyRename());
+                    else if (e.key === 'Escape') (e.preventDefault(), e.stopPropagation(), setRenaming(null));
+                  }}
+                />
+                <button type="button" className="help__run" onClick={applyRename}>
+                  {DT.renameOk}
+                </button>
+                {renameErr && (
+                  <span className="docx__err" role="alert">
+                    {renameErr}
+                  </span>
+                )}
+              </span>
+            ))}
         </div>
       )}
       {rows === 0 ? (
@@ -271,7 +559,7 @@ function ExcelBook({ wb }: { wb: Workbook }) {
       ) : (
         <>
           <div className="docx__wrap">
-            <table className="docx__grid" ref={grid} aria-label={DT.grid(s.name)} onKeyDown={onKey}>
+            <table className="docx__grid" ref={grid} aria-label={DT.grid(nameOf(si))} onKeyDown={onKey}>
               <thead>
                 <tr>
                   <th className="docx__corner" aria-hidden="true" />
@@ -296,7 +584,9 @@ function ExcelBook({ wb }: { wb: Workbook }) {
                         if (m.hidden) return null;
                         const a = addr(r, c);
                         const cell = s.cells[a];
+                        const ed = pending.cells[key(r, c)];
                         const on = sel.r === r && sel.c === c;
+                        const shown = ed ?? cell?.v;
                         return (
                           <td
                             key={a}
@@ -304,11 +594,12 @@ function ExcelBook({ wb }: { wb: Workbook }) {
                             tabIndex={on ? 0 : -1}
                             rowSpan={m.rowSpan}
                             colSpan={m.colSpan}
-                            className={`${cell?.num ? 'is-num' : ''}${cell?.err ? ' is-err' : ''}${on ? ' is-sel' : ''}`}
-                            aria-label={DT.cell(a, cell?.v ?? '', cell?.f)}
+                            className={`${cell?.num && ed === undefined ? 'is-num' : ''}${cell?.err ? ' is-err' : ''}${on ? ' is-sel' : ''}${ed !== undefined ? ' is-edit' : ''}`}
+                            aria-label={DT.cell(a, shown ?? '', ed === undefined ? cell?.f : undefined) + (ed !== undefined ? `, ${DT.changed}` : '')}
                             onClick={() => go(r, c)}
+                            onDoubleClick={() => (go(r, c), startEdit())}
                           >
-                            {cell?.v}
+                            {shown}
                           </td>
                         );
                       })}
@@ -318,9 +609,13 @@ function ExcelBook({ wb }: { wb: Workbook }) {
               </tbody>
             </table>
           </div>
-          <p className="docx__fx" aria-label={DT.formula} aria-live="polite">
+          <p className="docx__fx" aria-label={DT.formula} aria-live={editing ? undefined : 'polite'}>
             <span className="docx__fxaddr">{addr(sel.r, sel.c)}</span>
-            <span className="docx__fxval">{cur?.f ? `=${cur.f}` : (cur?.v ?? '')}</span>
+            {editing ? (
+              <input ref={fx} className="docx__fxin" value={curText} aria-label={DT.cellInput(addr(sel.r, sel.c))} title={DT.cellInputHint} onChange={(e) => setCell(sel.r, sel.c, e.target.value)} onKeyDown={fxKey} />
+            ) : (
+              <span className="docx__fxval">{curText}</span>
+            )}
           </p>
           {(s.rows > rows || s.cols > cols) && <p className="docv__note">{DT.cut(rows, cols)}</p>}
         </>
@@ -330,7 +625,7 @@ function ExcelBook({ wb }: { wb: Workbook }) {
 }
 
 /** Dokument groß über dem Desk (modal, Esc schließt) – D1; ab D2 auch als Tab und als Reiter im Pad. */
-export function DocDialog({ doc, onClose, onRemove }: { doc: DocFile; onClose: () => void; onRemove?: () => void }) {
+export function DocDialog({ doc, onClose, onRemove, dispatch, by }: { doc: DocFile; onClose: () => void; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -341,7 +636,7 @@ export function DocDialog({ doc, onClose, onRemove }: { doc: DocFile; onClose: (
       <button type="button" className="docdlg__x" onClick={() => ref.current?.close()} title={DT.closeHint} aria-label={DT.close}>
         <Icon name="close" size={14} />
       </button>
-      <DocView doc={doc} onRemove={onRemove} />
+      <DocView doc={doc} onRemove={onRemove} dispatch={dispatch} by={by} />
     </dialog>
   );
 }

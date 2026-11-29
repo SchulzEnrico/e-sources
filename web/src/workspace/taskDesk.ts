@@ -11,7 +11,8 @@ import { dayOf, idsIn, notesOf, titleOf, viewsOf } from './notes';
 /** Arten, die im Task Desk zu Hause sind (W17). Notizblock (`block`) gehört zum Note Desk. */
 export const TASK_KINDS: readonly NoteViewKind[] = ['todo', 'kanban', 'eisenhower'];
 
-export const isTaskSheet = (v: Pick<NoteView, 'kind'>): boolean => TASK_KINDS.includes(v.kind);
+/** V190 (Doc V190, E2): die Priorisierung der Projektaufgaben (Matrix mit Besitzer „Projekt“) gehört ins Projekt, nicht hierher. */
+export const isTaskSheet = (v: Pick<NoteView, 'kind' | 'owner'>): boolean => TASK_KINDS.includes(v.kind) && !(v.kind === 'eisenhower' && v.owner?.kind === 'project');
 
 /** Erledigt bzw. archiviert zählt nicht mehr als offen. */
 export const isOpenTask = (n: Pick<Note, 'state'>): boolean => n.state !== 'done' && n.state !== 'archived';

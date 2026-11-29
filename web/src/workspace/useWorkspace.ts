@@ -264,6 +264,8 @@ export type Action =
   | { type: 'docRename'; id: string; name: string }
   | { type: 'docPlace'; id: string; project?: string; task?: string }
   | { type: 'docRemove'; id: string }
+  /** V190 (D2, W24): gespeichert – voriger Stand wird Fassung */
+  | { type: 'docSaved'; id: string; size: number; at: string; by?: string; prev: Dcs.DocVer }
   | { type: 'devLimit'; v: { pct: number; h: number } | undefined }
   | { type: 'lessonFromDev'; pid: string; row: TSh.DevRow; id: string; now: number }
   | { type: 'adoptEstimate'; id: string; est: TSh.Estimate; factor: number; now: number }
@@ -370,6 +372,7 @@ export type Action =
   /** F-206 Schritt 4 (V81): Dock – Pad hinein/heraus, alle, Breite/Lasche, ein/aus (geräteeigen außer `docked`). */
   | { type: 'padDock'; id: string; on: boolean }
   | { type: 'padNotes'; ids: string[]; on: boolean }
+  | { type: 'padTasks'; ids: string[]; on: boolean }
   | { type: 'padDockAll'; desk: string; on: boolean }
   | { type: 'dockSet'; desk: string; w?: number; folded?: boolean }
   | { type: 'dockOff'; desk: string; off: boolean }
@@ -470,6 +473,10 @@ export type Action =
   | { type: 'cardTemplate'; note: string; on: boolean }
   | { type: 'cardFromTpl'; tpl: string; view: string; col: string; id: string; top?: boolean; by?: string }
   | { type: 'quadSet'; view: string; note: string; q: Sh.Quad; by?: string }
+  /** V190 (Doc V190, E4): Einträge aus To-do-Listen in eine persönliche Matrix */
+  | { type: 'matrixTake'; view: string; ids: string[] }
+  /** V190: Reihenfolge einer Matrix zurücklegen (Rückgängig) */
+  | { type: 'matrixIds'; view: string; ids: string[] }
   | { type: 'checkToTask'; note: string; index: number; view?: string; id: string; by?: string }
   | { type: 'reviewOk'; note: string; by?: string }
   | { type: 'taskRename'; note: string; title: string; by?: string }
@@ -632,6 +639,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return Dcs.placeDoc(ws, a.id, { project: a.project, task: a.task });
     case 'docRemove':
       return Dcs.removeDoc(ws, a.id);
+    case 'docSaved':
+      return Dcs.savedDoc(ws, a.id, a).ws;
     case 'devLimit': {
       const out = { ...ws };
       if (a.v) out.devLimit = a.v;
@@ -949,6 +958,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return { ...ws, noteViews: (ws.noteViews ?? []).map((v) => (v.id !== a.view ? v : a.show ? (({ noCovers: _n, ...r }) => (void _n, r))(v) : { ...v, noCovers: true as const })) };
     case 'cardFromTpl':
       return KM.cardFromTemplate(ws, a.tpl, a.view, a.col, { by: a.by, id: a.id, top: a.top })?.ws ?? ws;
+    case 'matrixTake':
+      return Sh.takeIntoMatrix(ws, a.view, a.ids);
+    case 'matrixIds':
+      return Sh.setMatrixIds(ws, a.view, a.ids);
     case 'quadSet':
       return Sh.setQuad(ws, a.view, a.note, a.q, { by: a.by });
     case 'checkToTask':
@@ -1005,6 +1018,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return Pd.dockAll(ws, a.desk, a.on);
     case 'padNotes':
       return Pd.setNotesOnly(ws, a.ids, a.on);
+    case 'padTasks':
+      return Pd.setTasksOnly(ws, a.ids, a.on);
     case 'dockSet':
       return Pd.setDock(ws, a.desk, { w: a.w, folded: a.folded });
     case 'dockOff':

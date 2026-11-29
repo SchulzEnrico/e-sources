@@ -18,6 +18,10 @@ export interface WPara {
   list?: { ordered: boolean; depth: number };
   align?: 'center' | 'right' | 'justify';
   runs: WRun[];
+  /** V190 (D2): Lage des Absatzes in document.xml und sein Text (nur `w:t`) zum Ändern; `fixed` = nicht änderbar (Bild, Textfeld, Objekt) */
+  src?: [number, number];
+  ed?: string;
+  fixed?: true;
 }
 export interface WTable {
   k: 'table';
@@ -154,9 +158,12 @@ function blocksOf(body: XNode | undefined, ctx: Ctx): WBlock[] {
       const depth = +(kid(np, 'w:ilvl')?.a['w:val'] ?? 0);
       const jc = kid(pr, 'w:jc')?.a['w:val'];
       const align = jc === 'center' ? 'center' : jc === 'right' || jc === 'end' ? 'right' : jc === 'both' ? 'justify' : undefined;
+      const fixed = ['w:drawing', 'w:pict', 'w:txbxContent', 'w:object'].some((n) => !!find(k, n));
       out.push({
         k: 'p',
         runs: runsOf(k, ctx),
+        ...(k.s !== undefined && k.e !== undefined ? { src: [k.s, k.e] as [number, number], ed: findAll(k, 'w:t').map(textOf).join('') } : {}),
+        ...(fixed ? { fixed: true as const } : {}),
         ...(level ? { level } : {}),
         ...(numId && numId !== '0' ? { list: { ordered: ctx.ordered(numId, depth), depth } } : {}),
         ...(align ? { align } : {}),
@@ -181,10 +188,15 @@ export function plainText(blocks: WBlock[]): string {
 }
 
 /** Liest ein DOCX aus seinem Paket. */
+/** Pfad des Hauptteils (document.xml) laut [Content_Types].xml. */
+export function docxMain(ct: string): string {
+  const main = /PartName="\/([^"]+)"[^>]*ContentType="application\/vnd\.ms-word\.document\.macroEnabled|PartName="\/([^"]+)"[^>]*ContentType="application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document\.main/.exec(ct);
+  return main?.[1] ?? main?.[2] ?? 'word/document.xml';
+}
+
 export async function readDocx(z: Map<string, ZipEntry>): Promise<WordDoc> {
   const ct = (await zipText(z, '[Content_Types].xml')) ?? '';
-  const main = /PartName="\/([^"]+)"[^>]*ContentType="application\/vnd\.ms-word\.document\.macroEnabled|PartName="\/([^"]+)"[^>]*ContentType="application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document\.main/.exec(ct);
-  const path = main?.[1] ?? main?.[2] ?? 'word/document.xml';
+  const path = docxMain(ct);
   const base = path.slice(0, path.lastIndexOf('/') + 1);
   const xml = await zipText(z, path);
   if (!xml) throw new Error('Kein Word-Dokument im Paket');

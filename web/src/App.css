@@ -11528,3 +11528,56 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 /* V189: das Dokument-Fenster liegt im Hauptbereich – die Ansichten, die dort alles andere ausblenden, lassen es stehen */
 .area > dialog.docdlg { visibility: visible !important; }
 .tdk .tdk__card { border-radius: 10px !important; }
+
+/* V190 (Enrico 11:37, global): ES-Zeichen groß in der Mitte jeder leeren Ansicht (keine Einträge) – hinter leeren
+   Feldern, Spalten und Leisten; mit dem ersten Eintrag verschwindet es (das Bauteil wird dann nicht mehr gezeigt). */
+.esmark.esmark--bg { inset: 0; background-position: center; }
+.esmark--bg ~ .esfree { z-index: 1; }
+.tdk.is-empty { position: relative; min-height: 320px; }
+
+/* V190 (F-148 D2): Bearbeiten, Meldung am Ort, Fassungen */
+.docv__msg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 14px 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); color: var(--strong); overflow-wrap: anywhere; }
+.docv__msg[role="alert"] { border-left: 3px solid #ff8a7f; }
+.docv__vers { list-style: none; margin: 6px 14px 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; gap: 4px; max-height: 30vh; overflow: auto; }
+.docv__vers li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.docv__vers li > span { flex: 1; min-width: 12em; overflow-wrap: anywhere; }
+.docw__ed { display: block; width: 100%; box-sizing: border-box; margin: 0 0 0.4em; padding: 2px 4px; border: 1px dashed #b9b9c3; border-radius: 3px; background: #fbfbfd; color: #1b1b1f; font: inherit; line-height: inherit; resize: vertical; field-sizing: content; min-height: 1.6em; overflow-wrap: anywhere; }
+.docw__ed:focus { outline: 2px solid #1a56b0; outline-offset: 1px; border-color: transparent; }
+.docw__ed.is-changed { background: #fff8d9; border-color: #d8b23a; }
+.docw__ed--h2 { font-size: 16pt; font-weight: 700; } .docw__ed--h3 { font-size: 13.5pt; font-weight: 700; } .docw__ed--h4 { font-size: 12pt; font-weight: 700; } .docw__ed--h5 { font-weight: 700; }
+.docw li .docw__ed, .docw__table .docw__ed { margin: 0; }
+.docx__grid td.is-edit { background: rgba(216, 178, 58, 0.22); }
+.docx__fxin { flex: 1; min-width: 0; font: inherit; background: transparent; color: inherit; border: 0; border-bottom: 1px solid var(--line); padding: 2px 4px; }
+.docx__fxin:focus { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; }
+.docx__sheets { flex-wrap: wrap; }
+.docx__rename { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.docx__rename input { font: inherit; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel); color: inherit; }
+.docx__err { color: #ff8a7f; font-size: 12px; }
+.docx__sheetname { font-weight: 600; }
+@media (forced-colors: active) { .docw__ed.is-changed, .docx__grid td.is-edit { outline: 2px dashed CanvasText; } }
+.search__snip { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* V190 (Enrico 11:56–12:03: Kategorie am Design erkennen; „Nicht den Akzent. Das, was aktuell grau ist, muss sehr
+   viel heller grau sein“; 12:01 umgedreht: Notizen hell, Aufgaben wie bisher; „achte auf das Gesamtkonzept des Designs
+   und die Accessibility“; Knopf und Hintergrund des Reglers mitnehmen): Ein Pad mit Notizblock vorn bekommt eigene
+   Flächenfarben, gemischt aus denen des Themas und 30 % Schriftfarbe – im dunklen Thema deutlich helleres Grau, in
+   hellen Themen etwas dunkler. Dafür werden `--neu-top`/`--neu-bottom` im Pad neu gesetzt, so ziehen alle Teile, die
+   darauf aufbauen (Fläche, Knopf, Ring, Regler, Kopf), von selbst mit. Gedämpfte Schrift wird kräftiger, Eingabefelder
+   bleiben dunkel (dunkles Thema: Schrift ≈ 7 : 1, gedämpfte Schrift ≈ 5 : 1). */
+.pad.pad--notes {
+  --notes-face: color-mix(in srgb, var(--neu-top) 70%, var(--text) 30%);
+  --notes-face2: color-mix(in srgb, var(--neu-bottom) 74%, var(--text) 26%);
+  --notes-field: color-mix(in srgb, var(--neu-bottom) 70%, transparent);
+  --muted: color-mix(in srgb, var(--muted) 40%, var(--strong) 60%);
+}
+.pad.pad--notes > * { --neu-top: var(--notes-face); --neu-bottom: var(--notes-face2); }
+/* V190 (Enrico 12:05: „Die Fußleiste sollte auch etwas dunkler sein – so als hätte das Pad bis zur Kopfzeile einen
+   Verlauf“): von oben hell nach unten dunkler; die Fußleiste endet im dunkelsten Ton */
+.pad.pad--notes::before { background: linear-gradient(180deg, var(--notes-face) 0%, var(--notes-face2) 70%, color-mix(in srgb, var(--notes-face2) 72%, rgb(var(--lo)) 28%) 100%); }
+.pad.pad--notes .padfoot { background: linear-gradient(to bottom, color-mix(in srgb, var(--notes-face2) 82%, rgb(var(--lo)) 18%), color-mix(in srgb, var(--notes-face2) 66%, rgb(var(--lo)) 34%)); }
+.pad.pad--notes > .pad__head { background-color: color-mix(in srgb, var(--notes-face) 85%, var(--strong) 15%); }
+.pad.pad--notes ::placeholder { color: var(--muted); opacity: 1; }
+.pad.pad--notes .nblock__find, .pad.pad--notes .todo__new,
+.pad.pad--notes input:not([type='checkbox']):not([type='radio']):not([type='range']), .pad.pad--notes textarea { background-color: var(--notes-field); }
+.dock__mono.is-notes { background: color-mix(in srgb, var(--neu-top) 70%, var(--text) 30%); color: var(--strong); }
+@media (forced-colors: active) { .pad.pad--notes > .pad__head { border-left: 4px solid CanvasText; } }

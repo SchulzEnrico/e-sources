@@ -17,6 +17,7 @@ import type { NoteViewKind, Pad as PadT, PadPlace, Workspace } from '../workspac
 import { DRAG_NOTE } from './SourceChips';
 import * as NS from '../workspace/noteSources';
 import * as No from '../workspace/notes';
+import * as Sh from '../workspace/sheets';
 import { PAD_MIN, type PadUndo, padUndoOf, padWith } from '../workspace/pads';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { noticeLater } from '../workspace/flash';
@@ -138,6 +139,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   const minW = Math.min(1, PAD_MIN.w / box.w);
   const minH = Math.min(1, PAD_MIN.h / box.h);
   const sheet = No.viewById(ws, pad.active);
+  // V190 (Enrico 11:37): leer = keine Einträge; die persönliche Matrix zeigt auch eingesammelte Notizen (wichtig/dringend)
+  const sheetEmpty = !!sheet && (sheet.kind === 'eisenhower' ? Sh.matrixEntries(ws, sheet, 'all').length === 0 : No.idsIn(sheet).length === 0);
   const tabsRef = useRef<HTMLDivElement>(null);
   // F-228 (V111): Überlauf – Kopf und Reiter werden bei Platzmangel knapp, „»“ zeigt die ganze Leiste schwebend
   const headRef = useRef<HTMLElement>(null);
@@ -696,7 +699,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   return (
     <section
       ref={self}
-      className={`pad${dock ? ' pad--docked' : ''}${top ? ' is-top' : ''}${live ? ' is-moving' : ''}${live && onStage(live) ? ' is-nohere' : ''}${curNote ? ' has-note' : ''}`}
+      className={`pad${dock ? ' pad--docked' : ''}${sheet?.kind === 'block' ? ' pad--notes' : ''}${top ? ' is-top' : ''}${live ? ' is-moving' : ''}${live && onStage(live) ? ' is-nohere' : ''}${curNote ? ' has-note' : ''}`}
       data-nohere={live && onStage(live) ? STAGE_TEXT.padHere : undefined}
       style={style}
       role="region"
@@ -1033,18 +1036,18 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         />
       )}
       <div
-        className={`pad__body${sheet && sheet.kind !== 'block' && No.idsIn(sheet).length === 0 ? ' is-empty' : ''}`}
+        className={`pad__body${sheet && sheet.kind !== 'block' && sheetEmpty ? ' is-empty' : ''}`}
         role="tabpanel" id={`pad-${pad.id}-panel`} aria-labelledby={sheet ? `pad-${pad.id}-tab-${sheet.id}` : titleId}>
         {/* V168: ES-Zeichen nur in der freien Fläche des leeren Sheets */}
         {/* V171 (F-241): mit der Leiste „Art · Vorlage · Vorhandenes“ (Option B), nicht im Dock und nicht im Eingang */}
-        {sheet && sheet.kind !== 'block' && No.idsIn(sheet).length === 0 &&
-          (dock || In.isInbox(sheet.id) ? (
-            <FreeMark key={sheet.id} />
-          ) : (
-            <FreeArea key={sheet.id}>
-              <EmptyPick ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} say={say} />
-            </FreeArea>
-          ))}
+        {/* V190 (Enrico 11:37, global): ES-Zeichen groß in der Mitte, solange das Sheet keine Einträge hat – leere Felder
+            oder Spalten zählen nicht; mit dem ersten Eintrag verschwindet es. Die Leiste „Art · Vorhandenes“ bleibt in der freien Fläche. */}
+        {sheet && sheetEmpty && sheet.kind !== 'block' && <FreeMark key={`m-${sheet.id}`} />}
+        {sheet && sheetEmpty && sheet.kind !== 'block' && !dock && !In.isInbox(sheet.id) && (
+          <FreeArea key={sheet.id} mark={false}>
+            <EmptyPick ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} say={say} />
+          </FreeArea>
+        )}
         {!sheet ? (
           <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missingView}</p>
         ) : sheet.kind === 'block' ? (
@@ -1422,15 +1425,14 @@ export function NoteBlock(props: {
           <>
             {/* V159: leere Notizfläche mit ES-Zeichen – ab V168 nur in der freien Fläche (FreeMark);
                 V171 (F-241 L6): Notizblock ganz ohne Notizen – Zeichen mit der Leiste „Art · Vorhandenes“ */}
+            {/* V190 (Enrico 11:37): Zeichen nur, solange der Notizblock keine Notizen hat */}
+            {!notes.length && <FreeMark />}
             {props.emptyPick && !notes.length && !In.isInbox(sheetId) ? (
-              <FreeArea>
+              <FreeArea mark={false}>
                 <EmptyPick ws={ws} dispatch={dispatch} padId={padId} sheetId={sheetId} say={props.say} />
               </FreeArea>
             ) : (
-              <>
-                <FreeMark />
-                <p className="nblock__pick">{PAD_TEXT.pick}</p>
-              </>
+              <p className="nblock__pick">{PAD_TEXT.pick}</p>
             )}
           </>
         )}

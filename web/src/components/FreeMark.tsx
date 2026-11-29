@@ -4,7 +4,7 @@
  * Boards), und legt das Zeichen mittig in den Rest darunter. Ist dort kein Platz (z. B. Eisenhower-Quadranten füllen
  * alles), erscheint es gar nicht. Ersetzt das feste Hintergrund-Zeichen aus V162 hinter leeren Sheets.
  */
-import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 const GAP = 16; // Abstand zum Inhalt und zum unteren Rand (Rollbalken)
 const MIN = 72; // kleiner als das wirkt das Zeichen wie ein Fleck – dann lieber keins
@@ -35,41 +35,14 @@ export function markBox(width: number, height: number, used: number): { top: num
   return size >= MIN ? { top, size } : null;
 }
 
+/**
+ * V190 (Enrico 11:37, global: „Das Hintergrund-Logo soll immer aufgeführt sein, wenn die Ansicht noch leer ist. Sobald
+ * sich etwas im Fenster befindet, soll das ES-Logo verschwinden“ – leer heißt: keine Einträge, leere Felder oder
+ * Spalten zählen nicht): Das Zeichen steht groß in der Mitte der leeren Ansicht, als Ebene hinter Feldern und Leisten.
+ * Wer es einsetzt, zeigt es nur, solange die Ansicht keine Einträge hat. Ersetzt das Messen der freien Fläche aus V168.
+ */
 export function FreeMark() {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [box, setBox] = useState<{ top: number; size: number } | null>(null);
-  useLayoutEffect(() => {
-    const me = ref.current;
-    const host = me?.parentElement;
-    if (!me || !host) return;
-    let raf = 0;
-    let last = '';
-    const measure = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const r = host.getBoundingClientRect();
-        const next = markBox(r.width, r.height, contentBottom(host, me));
-        const key = JSON.stringify(next);
-        if (key !== last) {
-          last = key;
-          setBox(next);
-        }
-      });
-    };
-    const ro = new ResizeObserver(measure);
-    ro.observe(host);
-    for (const c of Array.from(host.children)) if (c !== me) ro.observe(c);
-    const mo = new MutationObserver(measure);
-    mo.observe(host, { childList: true, subtree: true });
-    measure();
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      mo.disconnect();
-    };
-  }, []);
-  const style: CSSProperties | undefined = box ? { top: box.top, bottom: GAP, backgroundSize: `${box.size}px auto` } : undefined;
-  return <span ref={ref} className={box ? 'esmark esmark--free' : 'esmark esmark--free is-off'} style={style} aria-hidden="true" />;
+  return <span className="esmark esmark--bg" aria-hidden="true" />;
 }
 
 /**
@@ -104,7 +77,7 @@ export function FlowMark() {
  * FreeMark, wo der Inhalt endet, und füllt den Rest darunter: oben das Zeichen (FlowMark, nie hinter Inhalt), darunter
  * die Kinder (Leiste, Hinweis). Reicht der Rest nicht für die Leiste (`min`), bleibt die Fläche leer.
  */
-export function FreeArea({ children, min = 120 }: { children: React.ReactNode; min?: number }) {
+export function FreeArea({ children, min = 120, mark = true }: { children: React.ReactNode; min?: number; /** V190: Zeichen hier (false = es steht als FreeMark groß dahinter) */ mark?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -145,7 +118,7 @@ export function FreeArea({ children, min = 120 }: { children: React.ReactNode; m
     <div ref={ref} className={top === null ? 'esfree is-off' : 'esfree'} style={top === null ? undefined : { top, bottom: GAP }}>
       {top !== null && (
         <>
-          <FlowMark />
+          {mark && <FlowMark />}
           {children}
         </>
       )}

@@ -27,6 +27,8 @@ export interface XMerge {
 }
 export interface XSheet {
   name: string;
+  /** V190 (D2): Teil im Paket, z. B. „xl/worksheets/sheet1.xml“ */
+  part?: string;
   hidden?: true;
   /** Schlüssel „B4“ */
   cells: Record<string, XCell>;
@@ -38,6 +40,8 @@ export interface XSheet {
 }
 export interface Workbook {
   sheets: XSheet[];
+  /** V190 (D2): Pfad von workbook.xml */
+  wbPart?: string;
   text: string;
   macros: boolean;
 }
@@ -132,10 +136,15 @@ export function formatNumber(v: number, code: string, d1904 = false): string {
 
 // ---------- Lesen ----------
 
+/** Pfad von workbook.xml laut [Content_Types].xml. */
+export function xlsxMain(ct: string): string {
+  const main = /PartName="\/([^"]+)"[^>]*ContentType="application\/vnd\.(?:openxmlformats-officedocument\.spreadsheetml\.sheet\.main|ms-excel\.sheet\.macroEnabled\.main)/.exec(ct);
+  return main?.[1] ?? 'xl/workbook.xml';
+}
+
 export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
   const ct = (await zipText(z, '[Content_Types].xml')) ?? '';
-  const main = /PartName="\/([^"]+)"[^>]*ContentType="application\/vnd\.(?:openxmlformats-officedocument\.spreadsheetml\.sheet\.main|ms-excel\.sheet\.macroEnabled\.main)/.exec(ct);
-  const path = main?.[1] ?? 'xl/workbook.xml';
+  const path = xlsxMain(ct);
   const base = path.slice(0, path.lastIndexOf('/') + 1);
   const wbXml = await zipText(z, path);
   if (!wbXml) throw new Error('Keine Excel-Mappe im Paket');
@@ -161,7 +170,7 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
   for (const s of findAll(find(wb, 'sheets'), 'sheet')) {
     const rel = rels.get(s.a['r:id']);
     const xml = rel ? await zipText(z, rel.target) : undefined;
-    const sheet: XSheet = { name: s.a.name ?? `Blatt ${sheets.length + 1}`, ...(s.a.state && s.a.state !== 'visible' ? { hidden: true as const } : {}), cells: {}, rows: 0, cols: 0, merges: [], colW: {} };
+    const sheet: XSheet = { name: s.a.name ?? `Blatt ${sheets.length + 1}`, ...(rel ? { part: rel.target } : {}), ...(s.a.state && s.a.state !== 'visible' ? { hidden: true as const } : {}), cells: {}, rows: 0, cols: 0, merges: [], colW: {} };
     if (xml) {
       const x = parseXml(xml);
       for (const col of findAll(find(x, 'cols'), 'col')) for (let c = +col.a.min; c <= +col.a.max && c <= 500; c++) if (col.a.width) sheet.colW[c] = +col.a.width;
@@ -209,7 +218,7 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
     }
     sheets.push(sheet);
   }
-  return { sheets, text: words.join('\n'), macros: [...z.keys()].some((k) => k.endsWith('vbaProject.bin')) || /macroEnabled/.test(ct) };
+  return { sheets, wbPart: path, text: words.join('\n'), macros: [...z.keys()].some((k) => k.endsWith('vbaProject.bin')) || /macroEnabled/.test(ct) };
 }
 
 /** Lautschrift (rPh) gehört nicht zum Text. */

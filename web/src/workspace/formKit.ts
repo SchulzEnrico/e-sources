@@ -546,7 +546,7 @@ export const GPM_D: FormTemplate = {
     { id: 'lessons', chapter: '14', name: 'Lessons Learned', source: 'lessons', layout: 'table', columns: cols('lessons'), stage: 2, icb: '4.5.10' },
     // F-234 (V137, D6): Kapitelgruppe „Persönliche Kompetenzen“ (ICB4 4.4) wie Kap. 13–15 im Report, D7: Anlagen
     { id: 'teamRoles', chapter: '15.1', name: 'Teamrollen nach Belbin', source: 'teamRoles', layout: 'record', figure: 'belbin', columns: cols('teamRoles'), stage: 2, icb: '4.4.1' },
-    { id: 'eisenhower', chapter: '15.2', name: 'Eisenhower-Matrix', source: 'eisenhower', layout: 'table', figure: 'eisenhower', columns: cols('eisenhower'), stage: 2, icb: '4.4.1' },
+    { id: 'eisenhower', chapter: '15.2', name: 'Darstellung von Projektaufgaben in einer Eisenhower-Matrix', source: 'eisenhower', layout: 'table', figure: 'eisenhower', columns: cols('eisenhower'), stage: 2, icb: '4.4.1' },
     { id: 'messages', chapter: '15.3', name: 'Nachrichtenquadrat', source: 'messages', layout: 'record', figure: 'square', columns: cols('messages'), stage: 2, icb: '4.4.3' },
     { id: 'moderations', chapter: '15.4', name: 'Moderationstechniken', source: 'moderations', layout: 'table', columns: cols('moderations'), stage: 2, icb: '4.4.8' },
     { id: 'actions', chapter: '15.5', name: 'Maßnahmenplan', source: 'actions', layout: 'table', columns: cols('actions'), stage: 2, icb: '4.4.8 · 4.5.10' },
@@ -1862,12 +1862,42 @@ export function ensureMatrices(ws: Workspace, now = Date.now()): Workspace {
     if (!viewById(out, id) && !viewsOf(out).some((v) => v.kind === 'eisenhower' && Sh.matrixProject(v) === p.id)) {
       const wps = openWorkPackages(out, p.id);
       if (wps.length) {
-        out = applyEisen(out, p.id, { kind: 'new', id, name: `Eisenhower-Matrix ${p.name}`.slice(0, 80) }, now);
+        out = applyEisen(out, p.id, { kind: 'new', id, name: Sh.prioName(p.name) }, now);
         out = applyEisen(out, p.id, { kind: 'take', view: id, ids: wps.map((w) => w.id) }, now);
       }
     }
     // Merker ohne „geändert“-Zeit, damit der Abgleich das Laden nicht als Änderung zählt
     out = { ...out, projects: (out.projects ?? []).map((x) => (x.id === p.id ? { ...x, eisenInit: true as const } : x)) };
   }
-  return out;
+  return personalMatrices(out);
+}
+
+/**
+ * V190 (Doc „V190 – Eisenhower-Matrix nur für persönliche Aufgaben“, E2/E3/E5), beim Laden: Projekt-Matrizen mit dem
+ * alten Namen „Eisenhower-Matrix …“ heißen „Priorisierung der Projektaufgaben – …“; persönliche Matrizen verlieren
+ * Vorgänge eines Projekts (die Vorgänge bleiben im Projekt); abgebildete persönliche Matrizen (`eisenMaps`) entfallen.
+ * Ändert nichts, wenn schon alles passt.
+ */
+export function personalMatrices(ws: Workspace): Workspace {
+  const notes = new Map((ws.notes ?? []).map((n) => [n.id, n]));
+  const names = new Map((ws.projects ?? []).map((p) => [p.id, p.name]));
+  let changed = false;
+  const views = viewsOf(ws).map((v) => {
+    if (v.kind !== 'eisenhower') return v;
+    if (Sh.isProjectMatrix(v)) {
+      const pn = names.get(v.owner!.id);
+      if (pn && /^Eisenhower-Matrix\b/.test(v.name)) return (changed = true), { ...v, name: Sh.prioName(pn) };
+      return v;
+    }
+    const ids = v.ids.filter((id) => !notes.get(id)?.project);
+    return ids.length === v.ids.length ? v : ((changed = true), { ...v, ids });
+  });
+  const okSel = (id?: string) => !id || views.some((v) => v.id === id && Sh.isProjectMatrix(v));
+  const projects = (ws.projects ?? []).map((p) => {
+    if (!p.eisenMaps && okSel(p.eisenSel)) return p;
+    changed = true;
+    const { eisenMaps: _m, eisenSel, ...rest } = p;
+    return okSel(eisenSel) && eisenSel ? { ...rest, eisenSel } : rest;
+  });
+  return changed ? { ...ws, noteViews: views, projects } : ws;
 }

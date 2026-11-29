@@ -129,3 +129,24 @@ describe('V189: Such-Chips „Dokumente“ und „Aufgaben“ (W13)', () => {
     expect(SR.chipStep('notes', 1, n)).toBe('docs');
   });
 });
+
+describe('V190 (Enrico 11:52): Pads des Task Desks liegen in den anderen Bereichen im Dock', () => {
+  it('Markierung, Anzeige je Bereich, „heraus“ aus dem Dock', async () => {
+    const Pd = await import('./pads');
+    const pad = (id: string, extra = {}) => ({ id, desk: '', sheets: [`s-${id}`], active: `s-${id}`, ...extra });
+    let ws: Workspace = { ...W.defaultWorkspace(), pads: [pad('a'), pad('b'), pad('n', { notes: true }), pad('d', { docked: true })] };
+    ws = Pd.setTasksOnly(ws, ['b', 'n', 'd'], true);
+    expect(Pd.padsOf(ws).filter((p) => p.tasks).map((p) => p.id)).toEqual(['b']);
+    expect(Pd.deskPadsOn(ws, '').map((p) => p.id)).toEqual(['a', 'd']);
+    expect(Pd.deskPadsOn(ws, '', true).map((p) => p.id)).toEqual(['b']);
+    expect(Pd.dockedOn(ws, '', false).map((p) => p.id)).toEqual(['b', 'd']);
+    expect(Pd.dockedOn(ws, '', true).map((p) => p.id)).toEqual(['a', 'd']);
+    expect(Pd.dockedOn(ws, '').map((p) => p.id)).toEqual(['d']);
+    // „heraus“ im Source Desk: das Pad gehört danach dorthin
+    ws = Pd.dockPad(ws, 'b', false);
+    expect(Pd.padById(ws, 'b')!.tasks).toBe(undefined);
+    expect(Pd.padsOf(ws).at(-1)!.id).toBe('b');
+    ws = Pd.setTasksOnly(ws, ['a'], true);
+    expect(Pd.padById(ws, 'a')!.tasks).toBe(true);
+  });
+});

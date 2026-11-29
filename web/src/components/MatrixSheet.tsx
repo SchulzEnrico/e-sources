@@ -50,6 +50,30 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const suppress = useRef(false);
   const { notice, shown } = useNotice();
   const [moving, setMoving] = useState<string | null>(null);
+  // V190 (Doc V190, E4): „Aus To-do-Liste übernehmen …“ – nur in persönlichen Matrizen
+  const isPrio = Sh.isProjectMatrix(v);
+  const [takeOpen, setTakeOpen] = useState(false);
+  const [takeSel, setTakeSel] = useState<string[]>([]);
+  const takeRef = useRef<HTMLDivElement>(null);
+  const takeBtn = useRef<HTMLButtonElement>(null);
+  const cands = takeOpen ? Sh.todoCandidates(ws, sheetId) : [];
+  const candIds = cands.flatMap((g) => g.notes.map((n) => n.id));
+  const openTake = () => {
+    setTakeSel([]);
+    setTakeOpen(true);
+    window.setTimeout(() => takeRef.current?.querySelector<HTMLElement>('input, button')?.focus(), 0);
+  };
+  const closeTake = () => (setTakeOpen(false), window.setTimeout(() => takeBtn.current?.focus(), 0));
+  const applyTake = () => {
+    const was = v.ids;
+    const ids = takeSel.filter((x) => candIds.includes(x));
+    if (ids.length) {
+      dispatch({ type: 'matrixTake', view: sheetId, ids });
+      notice({ text: M.takeTodoDone(ids.length), undo: () => dispatch({ type: 'matrixIds', view: sheetId, ids: was }) });
+    }
+    say(M.takeTodoDone(ids.length));
+    closeTake();
+  };
 
   const m = Sh.matrixOf(ws, v, show);
   const pass = (n: Note) => n.id === lift?.id || (Sh.matchesFilter(No.shownNote(n), filter) && pk.pass(n));
@@ -438,7 +462,48 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const total = unsorted.length + ORDER.reduce((s, q) => s + quads[q].length, 0);
   return (
     <div ref={rootRef} className={`sheet sheet--matrix${lift?.mode === 'drag' ? ' is-dragging' : ''}`}>
-      <SheetHead id={sheetId} filter={filter} onFilter={setFilter} show={show} onShow={setShow} onDown={() => focusCard()} filterRef={filterRef} who={pk.who} onWho={pk.setWho} />
+      <SheetHead id={sheetId} filter={filter} onFilter={setFilter} show={show} onShow={setShow} onDown={() => focusCard()} filterRef={filterRef} who={pk.who} onWho={pk.setWho}>
+        {!isPrio && (
+          <button ref={takeBtn} type="button" className="help__run" aria-expanded={takeOpen} title={M.takeTodoHint} onClick={() => (takeOpen ? closeTake() : openTake())}>
+            <Icon name="todo" size={12} className="icon icon--inline" /> {M.takeTodo}
+          </button>
+        )}
+      </SheetHead>
+      {isPrio && <p className="matrix__who">{M.projectPrio}</p>}
+      {takeOpen && (
+        <div className="pjf__eisenpick sunken" role="dialog" aria-label={M.takeTodo} ref={takeRef} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), closeTake())}>
+          <p className="help__text">{M.takeTodoIntro}</p>
+          {cands.length ? (
+            cands.map((g) => (
+              <fieldset key={g.list.id} className="pjf__eisenlist">
+                <legend>{g.list.name}</legend>
+                {g.notes.map((n) => (
+                  <label key={n.id} className="pjf__check">
+                    <input type="checkbox" checked={takeSel.includes(n.id)} onChange={(e) => setTakeSel(e.target.checked ? [...takeSel, n.id] : takeSel.filter((y) => y !== n.id))} /> {title(n)}
+                  </label>
+                ))}
+              </fieldset>
+            ))
+          ) : (
+            <p className="lc__muted">{M.takeTodoNone}</p>
+          )}
+          <span className="pjf__figacts2">
+            {candIds.length > 1 && (
+              <button type="button" className="help__run" onClick={() => setTakeSel(takeSel.length === candIds.length ? [] : candIds)}>
+                {takeSel.length === candIds.length ? M.takeTodoNo : M.takeTodoAll}
+              </button>
+            )}
+            {candIds.length > 0 && (
+              <button type="button" className="help__run" onClick={applyTake}>
+                {M.takeTodoApply}
+              </button>
+            )}
+            <button type="button" className="help__run" onClick={closeTake}>
+              {M.takeTodoCancel}
+            </button>
+          </span>
+        </div>
+      )}
       <span id={`${sheetId}-mkeys`} className="sr-only">{M.cardKeys}</span>
       <span className="sr-only" role="status">{M.info(total, unsorted.length)}</span>
       {moving && (

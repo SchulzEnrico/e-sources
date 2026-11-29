@@ -441,11 +441,12 @@ export function matrixOf(ws: Workspace, v: NoteView, showAs: 'open' | 'all' = 'o
   const list: Note[] = [];
   for (const id of v.ids) {
     const n = No.noteById(ws, id);
-    if (n && !seen.has(n.id)) list.push(n), seen.add(n.id);
+    // V190 (E3): in einer persönlichen Matrix nie Vorgänge eines Projekts
+    if (n && !seen.has(n.id) && (!n.project || isProjectMatrix(v))) list.push(n), seen.add(n.id);
   }
   // V140 (F-237 H5): nur die persönliche Matrix sammelt alle Notizen mit wichtig/dringend ein, alle anderen zeigen ihre Einträge
   if (theMatrix(ws)?.id === v.id)
-    for (const n of No.notesOf(ws)) if (!seen.has(n.id) && !own.has(n.id) && (n.important || n.urgent) && !finished(n) && !n.unsaved) list.push(n), seen.add(n.id);
+    for (const n of No.notesOf(ws)) if (!seen.has(n.id) && !own.has(n.id) && !n.project && (n.important || n.urgent) && !finished(n) && !n.unsaved) list.push(n), seen.add(n.id);
   const out = { unsorted: [] as Note[], quads: { 1: [], 2: [], 3: [], 4: [] } as Record<Quad, Note[]>, done: 0 };
   for (const n of list) {
     if (finished(n)) {
@@ -473,6 +474,45 @@ export function setQuad(ws: Workspace, viewId: string, noteId: string, q: Quad, 
 
 /** Projekt einer Matrix (V140, F-237: Matrix in 15.2 angelegt). */
 export const matrixProject = (v: NoteView): string | undefined => (v.owner?.kind === 'project' ? v.owner.id : undefined);
+
+/**
+ * V190 (Doc „V190 – Eisenhower-Matrix nur für persönliche Aufgaben“, Option B, E1–E7): Eine Matrix mit Besitzer
+ * „Projekt“ ist die **Priorisierung der Projektaufgaben** aus 15.2 (Report 13.2) – sie gehört nur ins Projekt
+ * (Formular, Inside, Bericht), nicht in Task Desk, Cockpit „Aufgaben“ oder Such-Chip „Aufgaben“. Alle anderen
+ * Matrizen sind persönlich und enthalten nie Vorgänge eines Projekts.
+ */
+export const isProjectMatrix = (v: Pick<NoteView, 'kind' | 'owner'>): boolean => v.kind === 'eisenhower' && v.owner?.kind === 'project';
+/** E2: Name einer Projekt-Priorisierung. */
+export const prioName = (project: string): string => `Priorisierung der Projektaufgaben – ${project}`.slice(0, 80);
+
+/** E4: offene Einträge aus To-do-Listen, die noch nicht in der persönlichen Matrix liegen (ohne Projekt-Vorgänge). */
+export function todoCandidates(ws: Workspace, matrixId: string): { list: NoteView; notes: Note[] }[] {
+  const m = No.viewById(ws, matrixId);
+  if (!m || m.kind !== 'eisenhower' || isProjectMatrix(m)) return [];
+  const inside = new Set(m.ids);
+  const out: { list: NoteView; notes: Note[] }[] = [];
+  for (const list of No.viewsOf(ws).filter((v) => v.kind === 'todo')) {
+    const notes = No.idsIn(list)
+      .map((id) => No.noteById(ws, id))
+      .filter((n): n is Note => !!n && !n.project && !finished(n) && !n.unsaved && !inside.has(n.id));
+    if (notes.length) out.push({ list, notes });
+  }
+  return out;
+}
+
+/** E4: Einträge in eine persönliche Matrix legen – dieselben Notizen (kein Duplikat), Vorgänge eines Projekts nie. */
+export function takeIntoMatrix(ws: Workspace, matrixId: string, ids: string[]): Workspace {
+  const m = No.viewById(ws, matrixId);
+  if (!m || m.kind !== 'eisenhower' || isProjectMatrix(m)) return ws;
+  let out = ws;
+  for (const id of ids) {
+    const n = No.noteById(out, id);
+    if (!n || n.project) continue;
+    const r = No.placeNote(out, id, { view: matrixId });
+    if (r.ok) out = r.ws;
+  }
+  return out;
+}
 
 /**
  * Die persönliche Matrix (V140, F-237 H5; vorher E3 „genau eine“): die erste ohne Projekt und ohne andere Person.
@@ -557,13 +597,11 @@ export function applyWhenRules(prev: Workspace, next: Workspace, now = Date.now(
 
 // ---------- V140 (F-237): Eisenhower-Matrizen in 15.2 ----------
 
-/** Matrizen, die 15.2 des Projekts zeigt: dort angelegte und aus dem Note Desk abgebildete (H6), in Sheet-Reihenfolge. */
+/** Matrizen, die 15.2 des Projekts zeigt: dort angelegte (V190 E5: keine abgebildeten persönlichen mehr), in Sheet-Reihenfolge. */
 export function projectMatrices(ws: Workspace, pid: string): NoteView[] {
-  const p = (ws.projects ?? []).find((x) => x.id === pid);
-  const maps = new Set(p?.eisenMaps ?? []);
   // V140 (Enrico 14:22 „Teilprojekte nicht vergessen“, H10): auch die Matrizen der Teilprojekte (alle Ebenen)
   const subs = subProjectIds(ws, pid);
-  return matricesOf(ws).filter((v) => matrixProject(v) === pid || maps.has(v.id) || subs.has(matrixProject(v) ?? ''));
+  return matricesOf(ws).filter((v) => matrixProject(v) === pid || subs.has(matrixProject(v) ?? ''));
 }
 
 /** Ids aller Teilprojekte (alle Ebenen, ohne Kreise). */

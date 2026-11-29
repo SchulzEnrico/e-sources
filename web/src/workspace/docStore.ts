@@ -14,6 +14,8 @@ export interface StoredDoc {
   mime: string;
   /** abgelegt (ms seit 1970) */
   at: number;
+  /** V190 (D2, W23): Zugang zur Originaldatei (File System Access, Chrome/Edge) – nur auf diesem Gerät */
+  handle?: unknown;
 }
 
 let opening: Promise<IDBDatabase> | null = null;

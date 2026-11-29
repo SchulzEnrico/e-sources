@@ -9,6 +9,9 @@ export interface XNode {
   n: string;
   a: Record<string, string>;
   c: (XNode | string)[];
+  /** V190 (D2): Lage im Quelltext – `s` = Index von „<“, `e` = Index hinter dem Ende (Endmarke bzw. „/>“) */
+  s?: number;
+  e?: number;
 }
 
 const ENT: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
@@ -63,6 +66,8 @@ export function parseXml(src: string): XNode {
       // bis zum passenden Element zurück (verzeiht fehlende Endmarken)
       for (let k = stack.length - 1; k > 0; k--)
         if (stack[k].n === name) {
+          const end = e < 0 ? L : e + 1;
+          for (let j = k; j < stack.length; j++) stack[j].e = j === k ? end : lt;
           stack.length = k;
           break;
         }
@@ -83,7 +88,7 @@ export function parseXml(src: string): XNode {
       const inner = self ? body.slice(0, -1) : body;
       const sp = inner.search(/\s/);
       const name = sp < 0 ? inner : inner.slice(0, sp);
-      const node: XNode = { n: name, a: {}, c: [] };
+      const node: XNode = { n: name, a: {}, c: [], s: lt };
       if (sp >= 0) {
         ATTR.lastIndex = 0;
         let m: RegExpExecArray | null;
@@ -91,10 +96,12 @@ export function parseXml(src: string): XNode {
         while ((m = ATTR.exec(rest))) node.a[m[1]] = unescapeXml(m[3] ?? m[4] ?? '');
       }
       top.c.push(node);
-      if (!self) stack.push(node);
+      if (self) node.e = e + 1;
+      else stack.push(node);
       i = e + 1;
     }
   }
+  for (let k = 1; k < stack.length; k++) stack[k].e ??= L;
   return root;
 }
 

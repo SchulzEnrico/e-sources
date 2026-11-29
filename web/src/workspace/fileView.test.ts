@@ -81,9 +81,9 @@ describe('V189: Word lesen (W5, W9, W11)', () => {
   it('Überschriften über Formatvorlagen, Formate, Listen, Link, Bild nur aus dem Paket, Tabelle, Kopfzeile', async () => {
     const d = await Wd.readDocxBytes(await pack(sampleDocx()));
     const [h1, h2, p, li, ol, link, pic, tbl] = d.blocks as Wd.WBlock[];
-    expect(h1).toEqual({ k: 'p', level: 1, runs: [{ t: 'Angebot & Plan' }] });
+    expect(h1).toMatchObject({ k: 'p', level: 1, runs: [{ t: 'Angebot & Plan' }] });
     expect((h2 as Wd.WPara).level).toBe(2);
-    expect(p).toEqual({ k: 'p', align: 'center', runs: [{ t: 'Fett weiter', b: true }, { t: ' kursiv', i: true }, { br: true }, { t: 'neue Zeile' }] });
+    expect(p).toMatchObject({ k: 'p', align: 'center', runs: [{ t: 'Fett weiter', b: true }, { t: ' kursiv', i: true }, { br: true }, { t: 'neue Zeile' }] });
     expect((li as Wd.WPara).list).toEqual({ ordered: false, depth: 0 });
     expect((ol as Wd.WPara).list).toEqual({ ordered: true, depth: 0 });
     expect((link as Wd.WPara).runs).toEqual([{ t: 'Link', href: 'https://example.org/' }]);

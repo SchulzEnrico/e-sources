@@ -756,7 +756,7 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     const D = await import('./liveProjectData');
     const ids = D.LIVE_ITEMS.map((i) => i.f);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(213); // 217 im Lastenheft (V188 F-248, F-249), 3 ersetzt (⇢, V141 auch F-233) und F-04 gestrichen (✗, V185) fallen weg
+    expect(ids.length).toBe(214); // 218 im Lastenheft (V188 F-248, F-249, V190 F-250), 3 ersetzt (⇢, V141 auch F-233) und F-04 gestrichen (✗, V185) fallen weg
     const st = (f: string) => D.LIVE_ITEMS.find((i) => i.f === f)?.state;
     for (const f of ['F-16', 'F-19', 'F-53', 'F-62', 'F-100', 'F-119', 'F-198', 'F-199']) expect(st(f)).toBe('open');
     expect(st('F-148')).toBe('part'); // V189: D1 gebaut
@@ -1003,19 +1003,14 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
     expect(Sh.theMatrix(w2)!.id).toBe('pm');
     expect(Sh.matrixEntries(w2, No.viewById(w2, 'pm')!).some((e) => e.note.id === 'n9')).toBe(true);
     expect(Sh.matrixEntries(w2, No.viewById(w2, 'mx2')!).some((e) => e.note.id === 'n9')).toBe(false);
-    // H6: Matrix aus Notizen abbilden – steht im Rad und im Bericht, „nicht mehr abbilden“ nimmt sie heraus
-    w2 = Fk.applyForm(w2, { op: 'eisen', pid, act: { kind: 'map', view: 'pm', on: true }, at: 7 });
-    expect(Sh.projectMatrices(w2, pid).map((v) => v.id)).toEqual([`eis-${pid}`, 'mx2', 'pm']);
-    expect(Sh.projectMatrix(w2, pid)!.id).toBe('pm');
+    // V190 (Doc V190, E5): eine persönliche Matrix wird nicht mehr in 15.2 abgebildet – 15.2 zeigt nur Projekt-Priorisierungen
+    expect(Sh.projectMatrices(w2, pid).map((v) => v.id)).toEqual([`eis-${pid}`, 'mx2']);
     const html = unlinked(R.reportHtml(w2, pid, { day: '2026-12-01' }));
-    expect(html).toContain('Abbildung: Eisenhower-Matrix – Persönlich');
+    expect(html).not.toContain('Abbildung: Eisenhower-Matrix – Persönlich');
     expect(html).toContain('Abbildung: Eisenhower-Matrix – Meine Woche');
-    // gespeichert und wieder gelesen: Person, Datum, abgebildete Matrizen
+    // gespeichert und wieder gelesen: Person, Datum, Projekt
     const rd = parseWorkspace(JSON.parse(JSON.stringify(w2)))!;
     expect(No.viewById(rd, 'mx2')).toMatchObject({ person: 'Enrico', date: '2026-12-07', owner: { kind: 'project', id: pid } });
-    expect(rd.projects!.find((x) => x.id === pid)!.eisenMaps).toEqual(['pm']);
-    w2 = Fk.applyForm(w2, { op: 'eisen', pid, act: { kind: 'map', view: 'pm', on: false }, at: 8 });
-    expect(Sh.projectMatrices(w2, pid).map((v) => v.id)).toEqual([`eis-${pid}`, 'mx2']);
     expect(No.viewById(w2, 'pm')).toBeDefined();
     // Matrix löschen und zurückholen
     const d = No.deleteView(w2, 'mx2')!;
@@ -1328,10 +1323,14 @@ describe('V147: Eisenhower-Merker', () => {
   it('Live-Projekt behält beim Aktualisieren gewählte Matrizen; Matrix-Umstellung läuft nur einmal', () => {
     let ws = Lv.refreshLiveProject(W.defaultWorkspace(), 5);
     ws = Fk.ensureMatrices(ws, 6);
-    ws = Pj.editProject(ws, Lv.LIVE_PROJECT, { eisenMaps: ['eis-pj-es'], eisenSel: 'eis-pj-es' }, 7);
+    ws = Pj.editProject(ws, Lv.LIVE_PROJECT, { eisenSel: 'eis-pj-es' }, 7);
     ws = Lv.refreshLiveProject(ws, 8);
     const p = Pj.projectById(ws, Lv.LIVE_PROJECT)!;
-    expect([p.eisenMaps, p.eisenSel, p.eisenInit]).toEqual([['eis-pj-es'], 'eis-pj-es', true]);
+    expect([p.eisenSel, p.eisenInit]).toEqual(['eis-pj-es', true]);
+    // V190 (E5): abgebildete persönliche Matrizen entfallen beim Laden
+    const mapped = Fk.ensureMatrices(Pj.editProject(ws, Lv.LIVE_PROJECT, { eisenMaps: ['x'] }, 8), 9);
+    expect(Pj.projectById(mapped, Lv.LIVE_PROJECT)!.eisenMaps).toBe(undefined);
+    ws = Fk.ensureMatrices(ws, 9);
     // Projekt mit Merker (von Hand angelegt) bekommt beim Laden keine Matrix
     const made = Pj.addProject(ws, 'Neu', { eisenInit: true }, 9)!;
     expect(Fk.ensureMatrices(made.ws, 10)).toBe(made.ws);

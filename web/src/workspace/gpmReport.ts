@@ -604,7 +604,7 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
       const head = [v.name, v.person, v.date ? v.date.split('-').reverse().join('.') : ''].filter(Boolean).join(' · ');
       if (mats.length > 1) out.push(`<h3>${esc(head)}</h3>`);
       const svg = figureSvg(ws, p.id, 'eisenhower', { row: v.id });
-      if (svg) out.push(`<figure>${svg}<figcaption class="meta">Abbildung: ${esc(`${f.name} – ${v.name}`)}</figcaption></figure>`);
+      if (svg) out.push(`<figure>${svg}<figcaption class="meta">Abbildung: ${esc(`Eisenhower-Matrix – ${v.name}`)}</figcaption></figure>`);
       const list = Sh.matrixEntries(ws, v);
       if (!list.length) out.push(`<p class="empty">Keine offenen Einträge.</p>`);
       else {

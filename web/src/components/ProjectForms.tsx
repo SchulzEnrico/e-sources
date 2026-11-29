@@ -48,7 +48,7 @@ import { APP_VERSION } from '../workspace/feedback';
 import { PaperSizeWheel, ProjectSheet, paperZoom, usePaperSize } from './ProjectSheet';
 import { eisenGeo, eisenMarks, eisenQuadAt, envPortfolioSvg, figureSvg, loadDefault, loadPersons, shPortfolioSvg, type EisenQuad } from '../workspace/gpmFigures';
 import * as Sh from '../workspace/sheets';
-import { defaultViewName, deleteView } from '../workspace/notes';
+import { deleteView } from '../workspace/notes';
 import { rolesOf } from '../workspace/projects';
 import { MoreLine } from './MoreLine';
 
@@ -384,7 +384,11 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const newMatrix = () => {
     const id = newId();
-    const name = defaultViewName(ws, 'eisenhower');
+    // V190 (E2): Projekt-Matrix heißt „Priorisierung der Projektaufgaben – …“ (gibt es den Namen schon, mit Nummer)
+    const base = Sh.prioName(p.name);
+    const taken = new Set(Sh.matricesOf(ws).map((v) => v.name));
+    let name = base;
+    for (let k = 2; taken.has(name); k++) name = `${base} ${k}`.slice(0, 80);
     eisen({ kind: 'new', id, name, date: today() });
     tell(T.eisenNew(name), () => eisen({ kind: 'delete', view: id }));
     window.setTimeout(() => figRef.current?.querySelector<HTMLInputElement>('.pjf__eisenmeta input')?.focus(), 30);
@@ -699,15 +703,13 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             <button type="button" className="help__run" title={T.eisenNewHint} onClick={newMatrix}>
               <Icon name="plus" size={12} className="icon icon--inline" /> {T.eisenNewBtn}
             </button>
-            <button type="button" className="help__run" data-pick="map" aria-expanded={eisenPick === 'map'} title={T.eisenMapBtnHint} onClick={() => (eisenPick === 'map' ? closePick() : openPick('map'))}>
-              {T.eisenMapBtn}
-            </button>
+            {/* V190 (Doc V190, E5): keine persönliche Matrix mehr in 15.2 abbilden */}
             {mat && (
               <button type="button" className="help__run" data-pick="take" aria-expanded={eisenPick === 'take'} title={T.eisenTakeHint} onClick={() => (eisenPick === 'take' ? closePick() : openPick('take'))}>
                 {T.eisenTakeBtn}
               </button>
             )}
-            {mat && (matOwn || (p.eisenMaps ?? []).includes(mat.id)) && (
+            {mat && matOwn && (
               <button type="button" className="help__run" title={matOwn ? T.eisenDeleteHint : T.eisenUnmapHint} onClick={dropMatrix}>
                 {matOwn ? <><Icon name="trash" size={12} className="icon icon--inline" /> {T.eisenDeleteBtn}</> : T.eisenUnmapBtn}
               </button>

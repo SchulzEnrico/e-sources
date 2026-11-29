@@ -17,21 +17,25 @@ import { elems, escapeXml, find, findAll, kid, kids, parseXml, textOf, unescapeX
 import { docxMain } from './docxRead';
 import { parseAddr, xlsxMain } from './xlsxRead';
 import { type FVal, isErr, toFileFormula } from './formula';
-import { parseRels } from './docxRead';
+import { parseRels, resolvePath } from './docxRead';
+import * as F from './docFormat';
+import * as XE from './xlsxEdit';
 
 export class EditError extends Error {}
 
 // ---------------------------------------------------------------- Paket
 
 /** Neues Paket: Einträge in der alten Reihenfolge, geänderte Teile neu gepackt, `drop` entfällt, alles andere roh. */
-export async function repack(z: Map<string, ZipEntry>, changed: Map<string, string>, drop: Set<string> = new Set()): Promise<Uint8Array> {
+export async function repack(z: Map<string, ZipEntry>, changed: Map<string, string | Uint8Array>, drop: Set<string> = new Set()): Promise<Uint8Array> {
   const out: ZipEntry[] = [];
+  // V194 (D3): Bilder sind schon gepackt – sie gehen ungepackt (gespeichert) ins Paket
+  const entry = (name: string, data: string | Uint8Array) => zipEntryOf(name, data, typeof data === 'string');
   for (const e of z.values()) {
     if (drop.has(e.name)) continue;
     const next = changed.get(e.name);
-    out.push(next === undefined ? e : await zipEntryOf(e.name, next));
+    out.push(next === undefined ? e : await entry(e.name, next));
   }
-  for (const [name, text] of changed) if (!z.has(name)) out.push(await zipEntryOf(name, text));
+  for (const [name, data] of changed) if (!z.has(name)) out.push(await entry(name, data));
   return writeZip(out);
 }
 
@@ -43,7 +47,7 @@ const textOfEntry = async (z: Map<string, ZipEntry>, name: string): Promise<stri
 /** Ersetzt Stücke `[s, e)` eines Texts (beliebige Reihenfolge, ohne Überlappung). */
 export function splice(src: string, parts: { s: number; e: number; text: string }[]): string {
   let out = src;
-  for (const p of [...parts].sort((a, b) => b.s - a.s)) out = out.slice(0, p.s) + p.text + out.slice(p.e);
+  for (const p of [...parts].sort((a, b) => b.s - a.s || b.e - a.e)) out = out.slice(0, p.s) + p.text + out.slice(p.e);
   return out;
 }
 
@@ -56,6 +60,8 @@ export interface WordEdit {
   /** Text beim Lesen (`WPara.ed`) – Schutz, falls sich die Datei inzwischen geändert hat */
   old: string;
   text: string;
+  /** V194 (D3): Text und Format in der Reihenfolge der Eingabe (ersetzt dann `text`) */
+  steps?: F.ParaStep[];
 }
 
 /** Ändert den Text eines Absatzes (Quelltext von `<w:p …>` bis `</w:p>`); nur die `w:t` werden angefasst. */
@@ -98,19 +104,109 @@ export function editParagraph(src: string, text: string): string {
   return splice(src, parts.filter((x): x is { s: number; e: number; text: string } => !!x));
 }
 
-/** Word speichern: Absätze ändern, nur document.xml wird neu gepackt. */
-export async function saveDocx(bytes: ArrayBuffer | Uint8Array, edits: WordEdit[]): Promise<Uint8Array> {
+/** V194 (D3): neues Bild (Bytes, Endung, Größe in Bildpunkten, Dateiname als Alternativtext). */
+export interface NewPic {
+  bytes: Uint8Array;
+  ext: string;
+  w: number;
+  h: number;
+  name: string;
+}
+/** V194 (D3): neuer Absatz – Text oder Bild. */
+export type NewPara = { k: 'p'; text: string } | { k: 'img'; pic: NewPic };
+/** V194 (D3): Umbau – neue Absätze nach einem Absatz, gelöschte Absätze, ersetzte Bilder (`nth` im Absatz). */
+export interface WordExtra {
+  ins?: { s: number; e: number; paras: NewPara[] }[];
+  del?: { s: number; e: number; old: string }[];
+  pics?: { s: number; e: number; nth: number; pic: NewPic }[];
+}
+
+/**
+ * Word speichern: Absätze ändern (Text, ab V194 auch Format in Schritten), neue Absätze und Bilder, Absätze löschen,
+ * Bilder ersetzen. Neu gepackt werden nur document.xml und – bei Bildern – deren Verweise, [Content_Types].xml und die
+ * neuen Bilddateien. Die letzte Zeile einer Tabellenzelle, der letzte Absatz und ein Absatz mit Abschnittswechsel
+ * werden beim Löschen nur geleert (sonst wäre die Datei kaputt).
+ */
+export async function saveDocx(bytes: ArrayBuffer | Uint8Array, edits: WordEdit[], extra: WordExtra = {}): Promise<Uint8Array> {
   const z = readZip(bytes);
-  const path = docxMain((await textOfEntry(z, '[Content_Types].xml')) ?? '');
+  const ct = (await textOfEntry(z, '[Content_Types].xml')) ?? '';
+  const path = docxMain(ct);
   const xml = await textOfEntry(z, path);
   if (xml === undefined) throw new EditError('Kein Word-Dokument im Paket');
-  const parts = edits.map((ed) => {
-    const piece = xml.slice(ed.s, ed.e);
+  const base = path.slice(0, path.lastIndexOf('/') + 1);
+  const relsPath = `${base}_rels/${path.slice(base.length)}.rels`;
+  let relsXml = (await textOfEntry(z, relsPath)) ?? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+  let types = ct;
+  const changed = new Map<string, string | Uint8Array>();
+  let docPr = F.nextDocPrId(xml);
+  let picNo = 0;
+  /** Bild ins Paket: Datei, Verweis, Inhaltstyp – gibt die Verweis-Id. */
+  const addPic = (pic: NewPic): string => {
+    const ext = pic.ext.toLowerCase() === 'jpg' ? 'jpeg' : pic.ext.toLowerCase();
+    const mime = F.IMAGE_MIME[ext];
+    if (!mime) throw new EditError(`Bildformat „${pic.ext}“ geht nicht – PNG, JPG oder GIF nehmen.`);
+    let name = '';
+    do name = `media/es-bild-${++picNo}.${ext}`;
+    while (z.has(base + name) || changed.has(base + name));
+    changed.set(base + name, pic.bytes);
+    let rid = '';
+    let k = picNo;
+    do rid = `rIdES${k++}`;
+    while (relsXml.includes(`Id="${rid}"`));
+    relsXml = relsXml.replace(/<\/Relationships>\s*$/, `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${name}"/></Relationships>`);
+    if (!new RegExp(`<Default\\b[^>]*Extension="${ext}"`, 'i').test(types)) types = types.replace(/<Types\b[^>]*>/, (m) => `${m}<Default Extension="${ext}" ContentType="${mime}"/>`);
+    return rid;
+  };
+  const same = (piece: string, old: string) => {
     const p = elems(parseXml(piece))[0];
-    if (!p || p.n !== 'w:p' || findAll(p, 'w:t').map(textOf).join('') !== ed.old) throw new EditError('Die Datei hat sich inzwischen geändert – bitte neu öffnen.');
-    return { s: ed.s, e: ed.e, text: editParagraph(piece, ed.text) };
-  });
-  return repack(z, new Map([[path, splice(xml, parts)]]));
+    return !!p && p.n === 'w:p' && findAll(p, 'w:t').map(textOf).join('') === old;
+  };
+  const stale = () => new EditError('Die Datei hat sich inzwischen geändert – bitte neu öffnen.');
+  // Absätze, die beim Löschen nur geleert werden dürfen
+  const keep = new Set<number>();
+  const root = parseXml(xml);
+  for (const tc of findAll(root, 'w:tc')) {
+    const ps = kids(tc, 'w:p');
+    if (ps.length && ps.every((p) => (extra.del ?? []).some((d) => d.s === p.s))) keep.add(ps[ps.length - 1].s!);
+  }
+  const body = find(root, 'w:body');
+  const bodyPs = kids(body, 'w:p');
+  if (bodyPs.length) keep.add(bodyPs[bodyPs.length - 1].s!);
+  for (const p of findAll(root, 'w:p')) if (find(kid(p, 'w:pPr'), 'w:sectPr')) keep.add(p.s!);
+  const del = new Map((extra.del ?? []).map((d) => [d.s, d]));
+  const byStart = new Map<number, { s: number; e: number; edit?: WordEdit; pics: NonNullable<WordExtra['pics']> }>();
+  const slot = (s: number, e: number) => byStart.get(s) ?? (byStart.set(s, { s, e, pics: [] }), byStart.get(s)!);
+  for (const ed of edits) slot(ed.s, ed.e).edit = ed;
+  for (const pc of extra.pics ?? []) slot(pc.s, pc.e).pics.push(pc);
+  for (const d of del.values()) slot(d.s, d.e);
+  const parts: { s: number; e: number; text: string }[] = [];
+  for (const it of byStart.values()) {
+    let piece = xml.slice(it.s, it.e);
+    const d = del.get(it.s);
+    if (it.edit && !same(piece, it.edit.old)) throw stale();
+    if (d && !same(piece, d.old)) throw stale();
+    if (d && !keep.has(it.s)) {
+      parts.push({ s: it.s, e: it.e, text: '' });
+      continue;
+    }
+    if (d) piece = editParagraph(piece, '');
+    else if (it.edit?.steps?.length) for (const st of it.edit.steps) piece = 'text' in st ? editParagraph(piece, st.text) : F.formatRange(piece, st);
+    else if (it.edit) piece = editParagraph(piece, it.edit.text);
+    for (const pc of it.pics) piece = F.replaceImage(piece, pc.nth, addPic(pc.pic), pc.pic.w, pc.pic.h);
+    parts.push({ s: it.s, e: it.e, text: piece });
+  }
+  for (const ins of extra.ins ?? []) {
+    const anchor = xml.slice(ins.s, ins.e);
+    if (!/^<w:p\b/.test(anchor)) throw stale();
+    const text = ins.paras.map((np) => (np.k === 'p' ? F.newParagraph(anchor, np.text) : F.imageParagraph(addPic(np.pic), np.pic.w, np.pic.h, docPr++, np.pic.name))).join('');
+    parts.push({ s: ins.e, e: ins.e, text });
+  }
+  changed.set(path, splice(xml, parts));
+  if (picNo) {
+    changed.set(relsPath, relsXml);
+    if (types !== ct) changed.set('[Content_Types].xml', types);
+  }
+  return repack(z, changed);
 }
 
 // ---------------------------------------------------------------- Excel
@@ -298,9 +394,31 @@ export interface SheetRename {
   sheet: number;
   name: string;
 }
+/** V194 (D3): Format einer Zelle (fett, Zahlenformat). */
+export interface FmtEdit extends XE.CellFmt {
+  sheet: number;
+  a: string;
+}
+
+/** V194 (D3): Teil „styles.xml“ der Mappe – fehlt er, wird er mit Verweis und Inhaltstyp angelegt. */
+function stylesPart(relsXml: string | undefined, base: string): string | undefined {
+  for (const r of findAll(parseXml(relsXml ?? ''), 'Relationship')) if ((r.a.Type ?? '').endsWith('/styles')) return resolvePath(base, r.a.Target ?? '');
+  return undefined;
+}
+
+/** W25: Rechenkette weg (Excel baut sie beim Öffnen neu – sonst meldet es „Reparatur“, wenn Formeln wegfallen). */
+function dropCalcChain(rels: Map<string, { target: string }>, relsXml: string | undefined, relsPath: string, ct: string, changed: Map<string, string | Uint8Array>, drop: Set<string>) {
+  const chain = [...rels.entries()].find(([, r]) => r.target.endsWith('calcChain.xml'));
+  if (!chain) return;
+  drop.add(chain[1].target);
+  const rx = (changed.get(relsPath) as string | undefined) ?? relsXml;
+  if (rx) changed.set(relsPath, rx.replace(new RegExp(`<Relationship\\b[^>]*Id="${chain[0]}"[^>]*/>`), ''));
+  const t = (changed.get('[Content_Types].xml') as string | undefined) ?? ct;
+  changed.set('[Content_Types].xml', t.replace(/<Override\b[^>]*PartName="\/[^"]*calcChain\.xml"[^>]*\/>/, ''));
+}
 
 /** Excel speichern: Zellen und Blattnamen ändern; nur die betroffenen Blätter und workbook.xml werden neu gepackt. */
-export async function saveXlsx(bytes: ArrayBuffer | Uint8Array, cells: CellEdit[], renames: SheetRename[] = [], values: Map<string, FVal> = new Map()): Promise<Uint8Array> {
+export async function saveXlsx(bytes: ArrayBuffer | Uint8Array, cells: CellEdit[], renames: SheetRename[] = [], values: Map<string, FVal> = new Map(), fmts: FmtEdit[] = []): Promise<Uint8Array> {
   const z = readZip(bytes);
   const ct = (await textOfEntry(z, '[Content_Types].xml')) ?? '';
   const wbPath = xlsxMain(ct);
@@ -317,8 +435,8 @@ export async function saveXlsx(bytes: ArrayBuffer | Uint8Array, cells: CellEdit[
     if (!rel) throw new EditError(`Blatt ${i + 1} fehlt`);
     return rel.target;
   };
-  const changed = new Map<string, string>();
-  const read = async (part: string) => changed.get(part) ?? (await textOfEntry(z, part)) ?? '';
+  const changed = new Map<string, string | Uint8Array>();
+  const read = async (part: string) => (changed.get(part) as string | undefined) ?? (await textOfEntry(z, part)) ?? '';
   const edited = new Set<string>();
   for (const c of cells) {
     const part = partOf(c.sheet);
@@ -361,17 +479,75 @@ export async function saveXlsx(bytes: ArrayBuffer | Uint8Array, cells: CellEdit[
     const app = await read('docProps/app.xml');
     if (app.includes(`<vt:lpstr>${escapeXml(from)}</vt:lpstr>`)) changed.set('docProps/app.xml', app.split(`<vt:lpstr>${escapeXml(from)}</vt:lpstr>`).join(`<vt:lpstr>${escapeXml(to)}</vt:lpstr>`));
   }
+  // V194 (D3): Format (fett, Zahlenformat) – neuer Zellstil als Kopie des bisherigen
+  if (fmts.length) {
+    let stPath = stylesPart(relsXml, base);
+    let styles = stPath ? await read(stPath) : '';
+    if (!stPath || !styles) {
+      stPath = `${base}styles.xml`;
+      styles = XE.EMPTY_STYLES;
+      const rx = (changed.get(relsPath) as string | undefined) ?? relsXml ?? '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+      changed.set(relsPath, rx.replace(/<\/Relationships>\s*$/, '<Relationship Id="rIdESstyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'));
+      const t = (changed.get('[Content_Types].xml') as string | undefined) ?? ct;
+      changed.set('[Content_Types].xml', t.replace(/<\/Types>\s*$/, `<Override PartName="/${stPath}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`));
+    }
+    const memo = new Map<string, number>();
+    for (const f of fmts) {
+      if (f.b === undefined && f.nf === undefined) continue;
+      const part = partOf(f.sheet);
+      const xml = await read(part);
+      const r = XE.styleWith(styles, XE.cellStyleOf(xml, f.a), f, memo);
+      styles = r.xml;
+      changed.set(part, XE.setStyle(xml, f.a, r.xf));
+    }
+    changed.set(stPath, styles);
+  }
   const drop = new Set<string>();
   if (cells.length) {
     wb = markRecalc(wb);
-    // Rechenkette fällt weg – Excel baut sie beim Öffnen neu (sonst meldet es „Reparatur“, wenn Formeln wegfallen)
-    const chain = [...rels.entries()].find(([, r]) => r.target.endsWith('calcChain.xml'));
-    if (chain) {
-      drop.add(chain[1].target);
-      if (relsXml) changed.set(relsPath, relsXml.replace(new RegExp(`<Relationship\\b[^>]*Id="${chain[0]}"[^>]*/>`), ''));
-      changed.set('[Content_Types].xml', ct.replace(/<Override\b[^>]*PartName="\/[^"]*calcChain\.xml"[^>]*\/>/, ''));
-    }
+    dropCalcChain(rels, relsXml, relsPath, ct, changed, drop);
   }
   if (cells.length || renames.length) changed.set(wbPath, wb);
+  return repack(z, changed, drop);
+}
+
+/**
+ * V194 (D3): Zeilen bzw. Spalten einfügen (`n` > 0, vor `at`) oder löschen (`n` < 0, ab `at`) in Blatt `sheet` – wie in
+ * Excel. Zieht Formeln auf allen Blättern und Namen mit; Excel rechnet beim Öffnen neu. Blätter mit Tabellen,
+ * Diagrammen, Bildern, Notizen oder Pivot-Tabellen: Fehler mit Hinweis (in Excel umbauen).
+ */
+export async function shiftXlsx(bytes: ArrayBuffer | Uint8Array, sheet: number, axis: XE.Axis, at: number, n: number): Promise<Uint8Array> {
+  if (!n || at < 1) return bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const z = readZip(bytes);
+  const ct = (await textOfEntry(z, '[Content_Types].xml')) ?? '';
+  const wbPath = xlsxMain(ct);
+  const base = wbPath.slice(0, wbPath.lastIndexOf('/') + 1);
+  const relsPath = `${base}_rels/${wbPath.slice(base.length)}.rels`;
+  let wb = await textOfEntry(z, wbPath);
+  if (wb === undefined) throw new EditError('Keine Excel-Mappe im Paket');
+  const relsXml = await textOfEntry(z, relsPath);
+  const rels = parseRels(relsXml, base);
+  const sheetNodes = findAll(find(parseXml(wb), 'sheets'), 'sheet');
+  const parts = sheetNodes.map((s) => rels.get(s.a['r:id'])?.target);
+  const names = sheetNodes.map((s) => unescapeXml(s.a.name ?? ''));
+  const part = parts[sheet];
+  if (!part) throw new EditError(`Blatt ${sheet + 1} fehlt`);
+  const xml = (await textOfEntry(z, part)) ?? '';
+  const dir = part.slice(0, part.lastIndexOf('/') + 1);
+  const bad = XE.shiftBlocker(xml, (await textOfEntry(z, `${dir}_rels/${part.slice(dir.length)}.rels`)) ?? '');
+  if (bad) throw new EditError(bad);
+  const changed = new Map<string, string | Uint8Array>();
+  changed.set(part, XE.shiftSheetXml(xml, names[sheet], axis, at, n));
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (i === sheet || !p) continue;
+    const other = (await textOfEntry(z, p)) ?? '';
+    const next = XE.shiftOtherXml(other, names[i], names[sheet], axis, at, n);
+    if (next !== other) changed.set(p, next);
+  }
+  wb = markRecalc(XE.shiftOtherXml(wb, '', names[sheet], axis, at, n));
+  changed.set(wbPath, wb);
+  const drop = new Set<string>();
+  dropCalcChain(rels, relsXml, relsPath, ct, changed, drop);
   return repack(z, changed, drop);
 }

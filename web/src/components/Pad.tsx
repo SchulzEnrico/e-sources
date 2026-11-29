@@ -1123,7 +1123,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             oder Spalten zählen nicht; mit dem ersten Eintrag verschwindet es. Die Leiste „Art · Vorhandenes“ bleibt in der freien Fläche. */}
         {sheet && sheetEmpty && sheet.kind !== 'block' && <FreeMark key={`m-${sheet.id}`} />}
         {sheet && sheetEmpty && sheet.kind !== 'block' && !dock && !In.isInbox(sheet.id) && (
-          <FreeArea key={sheet.id} mark={false}>
+          // V194: eigener Schlüssel – `sheet.id` trägt schon das Sheet daneben (React-Warnung „same key“)
+          <FreeArea key={`a-${sheet.id}`} mark={false}>
             <EmptyPick ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} say={say} />
           </FreeArea>
         )}

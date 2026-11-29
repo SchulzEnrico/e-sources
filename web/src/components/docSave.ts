@@ -42,7 +42,8 @@ export async function openWithHandles(accept: string[]): Promise<{ file: File; h
   }
 }
 
-export type SaveResult = { ok: true; size: number } | { ok: false; why: string };
+/** `at` = Zeitpunkt der neuen Fassung des vorigen Stands (V194: für „Rückgängig“). */
+export type SaveResult = { ok: true; size: number; at: string } | { ok: false; why: string };
 
 /** Neuer Inhalt in E-Sources; der vorige Stand wird Fassung (W24). */
 export async function saveInApp(doc: Dc.DocFile, bytes: Uint8Array | Blob, by: string | undefined, dispatch: Dispatch<Action>): Promise<SaveResult> {
@@ -57,7 +58,7 @@ export async function saveInApp(doc: Dc.DocFile, bytes: Uint8Array | Blob, by: s
   const all = [...(doc.ver ?? []), prev];
   for (const old of all.slice(0, Math.max(0, all.length - Dc.DOC_VERSIONS))) void delDoc(Dc.versionKey(doc.id, old.at));
   dispatch({ type: 'docSaved', id: doc.id, size: blob.size, at, ...(by ? { by } : {}), prev });
-  return { ok: true, size: blob.size };
+  return { ok: true, size: blob.size, at };
 }
 
 /** Inhalt einer Fassung (W24). */

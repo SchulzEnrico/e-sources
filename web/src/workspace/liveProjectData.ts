@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V193", day: "2026-11-29" };
+export const LIVE_STAND = { chat: "V194", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -70,7 +70,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-145", "title": "Beispiel-Sources", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-146", "title": "Kopfleiste neu geordnet", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-147", "title": "Farbpipette / Colorpicker", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
-  {"f": "F-148", "title": "Word und Excel als Dokument", "state": "part", "group": "Schwebender Launcher (bisher Ablage)", "chats": 5, "day": "2026-11-29", "base": false},
+  {"f": "F-148", "title": "Word und Excel als Dokument", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 6, "day": "2026-11-29", "base": false},
   {"f": "F-149", "title": "Menü „Nur im neuen Tab“", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-150", "title": "Leerer Einstieg statt vorgeladener Seiten", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-151", "title": "Ziehen im Cockpit-Radar", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
@@ -265,7 +265,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 44, "day": "2026-11-28", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-157"], "title": "F-157 Bebilderte Erklärungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 8, "done": 1},
   {"no": 45, "day": "2026-11-28", "group": "Synchronisierung", "fs": ["F-240", "F-241", "F-242", "F-243"], "title": "Synchronisierung: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 4},
   {"no": 46, "day": "2026-11-28", "group": "Notizen und Ansichten", "fs": ["F-239"], "title": "F-239 Portale zeigen Notizen und Projekte – leerer Tab zeigt statt anzulegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
-  {"no": 47, "day": "2026-11-29", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-141", "F-148"], "title": "Schwebender Launcher (bisher Ablage): 2 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 24, "done": 1},
+  {"no": 47, "day": "2026-11-29", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-141", "F-148"], "title": "Schwebender Launcher (bisher Ablage): 2 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 26, "done": 2},
   {"no": 48, "day": "2026-11-29", "group": "Synchronisierung", "fs": ["F-244", "F-245"], "title": "Synchronisierung: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 2},
   {"no": 49, "day": "2026-11-29", "group": "Fokus und Timer", "fs": ["F-246", "F-247", "F-248", "F-249", "F-250"], "title": "Fokus und Timer: 5 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 20, "done": 5},
 ];

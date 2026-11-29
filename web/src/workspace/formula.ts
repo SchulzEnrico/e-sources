@@ -560,3 +560,69 @@ export function shiftFormula(file: string, dr: number, dc: number): string {
     return file;
   }
 }
+
+/**
+ * V194 (F-148 D3, W25): Zeilen bzw. Spalten einfügen (`n` > 0) oder löschen (`n` < 0) ab `at` (1-basiert) in Blatt
+ * `target` – Bezüge auf dieses Blatt in einer Formel (Datei-Schreibweise) wie in Excel nachziehen. `own` = Blatt, in dem
+ * die Formel steht (Bezüge ohne Blattnamen). Einfügen verschiebt auch feste Bezüge (`$`); ein Bereich, der die Stelle
+ * überspannt, wächst mit. Löschen: Bezug ganz im gelöschten Teil → `#REF!`, Bereiche schrumpfen. Ganze Spalten (`A:C`)
+ * ändern sich nur beim Spalten-Umbau.
+ */
+export function moveRefs(file: string, own: string, target: string, axis: 'row' | 'col', at: number, n: number): string {
+  if (!n) return file;
+  const same = (s: string | undefined) => (s ?? own).toLocaleLowerCase('de') === target.toLocaleLowerCase('de');
+  const colOf = (s: string) => {
+    let c = 0;
+    for (const ch of s.toUpperCase()) c = c * 26 + (ch.charCodeAt(0) - 64);
+    return c;
+  };
+  const name = (c: number) => {
+    let s = '';
+    for (let k = c; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(65 + ((k - 1) % 26)) + s;
+    return s;
+  };
+  const end = at - n - 1; // letzte gelöschte Stelle (bei n < 0)
+  /** neue Lage einer Stelle; `side` bei Bereichen: 0 Anfang, 1 Ende; null = gelöscht */
+  const move = (x: number, side: 0 | 1 | -1): number | null => {
+    if (n > 0) return x >= at ? x + n : x;
+    if (x < at) return x;
+    if (x > end) return x + n;
+    return side === 0 ? at : side === 1 ? at - 1 : null;
+  };
+  type P = { ca: string; col: string; ra: string; row?: string };
+  const parse = (a: string): P | null => {
+    const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)?$/.exec(a);
+    return m ? { ca: m[1], col: m[2], ra: m[3], ...(m[4] !== undefined ? { row: m[4] } : {}) } : null;
+  };
+  const coord = (p: P) => (axis === 'row' ? (p.row === undefined ? null : +p.row) : colOf(p.col));
+  const put = (p: P, v: number) => (axis === 'row' ? `${p.ca}${p.col}${p.ra}${v}` : `${p.ca}${name(v)}${p.row === undefined ? '' : `${p.ra}${p.row}`}`);
+  try {
+    return tokens(file, false)
+      .map((k) => {
+        if (k.t !== 'ref' || !same(k.sheet)) return k.src;
+        const bang = k.src.lastIndexOf('!');
+        const pre = bang >= 0 ? k.src.slice(0, bang + 1) : '';
+        const a = parse(k.a);
+        const b = k.b ? parse(k.b) : null;
+        if (!a || (k.b && !b)) return k.src;
+        const ca = coord(a);
+        if (!b) {
+          if (ca === null) return k.src;
+          const v = move(ca, -1);
+          return v === null ? '#REF!' : pre + put(a, v);
+        }
+        const cb = coord(b);
+        if (ca === null || cb === null) return k.src;
+        const lo = Math.min(ca, cb);
+        const hi = Math.max(ca, cb);
+        const nlo = move(lo, 0)!;
+        const nhi = move(hi, 1)!;
+        if (nhi < nlo) return '#REF!';
+        const [pa, pb] = ca <= cb ? [a, b] : [b, a];
+        return `${pre}${put(pa, nlo)}:${put(pb, nhi)}`;
+      })
+      .join('');
+  } catch {
+    return file;
+  }
+}

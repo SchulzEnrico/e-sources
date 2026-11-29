@@ -3,10 +3,12 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent
 import type { DocFile } from '../workspace/docs';
 import { sizeText } from '../workspace/docs';
 import { getDoc } from '../workspace/docStore';
-import { readZip, unzipEntry } from '../workspace/zipRead';
-import { readDocx, type WBlock, type WordDoc, type WPara, type WRun } from '../workspace/docxRead';
-import { addr, mergeAt, readXlsx, type Workbook } from '../workspace/xlsxRead';
-import { saveDocx, saveXlsx, sheetNameProblem, type WordEdit } from '../workspace/docEdit';
+import { readZip, unzipEntry, zipText } from '../workspace/zipRead';
+import { docxMain, readDocx, type WBlock, type WordDoc, type WPara, type WRun } from '../workspace/docxRead';
+import { addr, colName, formatNumber, mergeAt, readXlsx, type Workbook } from '../workspace/xlsxRead';
+import { editParagraph, parseInput, saveDocx, saveXlsx, sheetNameProblem, shiftXlsx, type NewPic, type WordEdit } from '../workspace/docEdit';
+import { formatRange, previewRuns, rangeHas, IMAGE_MIME, type RunProp } from '../workspace/docFormat';
+import { NUM_FORMATS, numFormatOf, type CellFmt } from '../workspace/xlsxEdit';
 import type { Action } from '../workspace/useWorkspace';
 import { DOC_TEXT as DT } from '../workspace/terms';
 import { bookCalc, cellText, showValue } from '../workspace/bookCalc';
@@ -29,7 +31,7 @@ type Loaded =
   | { st: 'loading' }
   | { st: 'missing' }
   | { st: 'error'; why: string }
-  | { st: 'word'; doc: WordDoc; pics: Record<string, string>; url: string }
+  | { st: 'word'; doc: WordDoc; pics: Record<string, string>; url: string; xml: string }
   | { st: 'excel'; wb: Workbook; url: string }
   | { st: 'plain'; url: string; text?: string };
 
@@ -38,14 +40,43 @@ const MAX_ROWS = 1000;
 const MAX_COLS = 100;
 const dayTime = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+/** V194 (D3): neuer Absatz im Bearbeiten – Text oder Bild (mit Vorschau-Adresse). */
+type NewView = { k: 'p'; text: string } | { k: 'img'; pic: NewPic; url: string };
 /** Änderungen, die noch nicht gespeichert sind. */
 interface Pending {
   word: Map<number, WordEdit>;
+  /** V194 (D3): neue Absätze nach dem Absatz mit diesem Anfang */
+  ins: Map<number, { e: number; paras: NewView[] }>;
+  /** V194 (D3): gelöschte Absätze */
+  del: Map<number, { e: number; old: string }>;
+  /** V194 (D3): ersetzte Bilder, Schlüssel „Absatzanfang:n“ */
+  pics: Map<string, { s: number; e: number; nth: number; pic: NewPic; url: string }>;
   cells: Record<string, string>;
   names: Record<number, string>;
+  /** V194 (D3): Format je Zelle „Blatt!A1“ */
+  fmt: Record<string, CellFmt>;
 }
-const NONE: Pending = { word: new Map(), cells: {}, names: {} };
-const countOf = (p: Pending) => p.word.size + Object.keys(p.cells).length + Object.keys(p.names).length;
+const NONE: Pending = { word: new Map(), ins: new Map(), del: new Map(), pics: new Map(), cells: {}, names: {}, fmt: {} };
+const countOf = (p: Pending) =>
+  p.word.size + [...p.ins.values()].reduce((n, x) => n + x.paras.length, 0) + p.del.size + p.pics.size + Object.keys(p.cells).length + Object.keys(p.names).length + Object.keys(p.fmt).length;
+/** V194 (D3): Absatz nach allen Schritten (Text, Format) – für Vorschau und Umschalten. */
+const pieceOf = (xml: string, p: WPara, ed?: WordEdit): string => {
+  let x = p.src ? xml.slice(p.src[0], p.src[1]) : '';
+  for (const st of ed?.steps ?? (ed ? [{ text: ed.text }] : [])) x = 'text' in st ? editParagraph(x, st.text) : formatRange(x, st);
+  return x;
+};
+const PROP_KEY: Record<string, RunProp> = { b: 'b', i: 'i', u: 'u' };
+/** V194 (D3): Bild aus einer Datei – Bytes, Endung, Größe. */
+async function picOf(file: File): Promise<NewPic & { url: string }> {
+  const ext = (/\.([a-z0-9]+)$/i.exec(file.name)?.[1] ?? file.type.split('/')[1] ?? '').toLowerCase();
+  if (!IMAGE_MIME[ext]) throw new Error(DT.picKind);
+  if (file.size > 10 * 1024 * 1024) throw new Error(DT.picBig);
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  return { bytes: new Uint8Array(await file.arrayBuffer()), ext, w: img.naturalWidth || 1, h: img.naturalHeight || 1, name: file.name, url };
+}
 
 export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string }) {
   const [state, setState] = useState<Loaded>({ st: 'loading' });
@@ -55,6 +86,10 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; alert?: boolean; undo?: () => void } | null>(null);
   const [versions, setVersions] = useState(false);
+  // V194 (D3): Stelle im Word-Bearbeiten und Bild-Auswahl
+  const [mark, setMarkState] = useState<Mark | null>(null);
+  const picIn = useRef<HTMLInputElement>(null);
+  const picFor = useRef<{ p: WPara; nth?: number; at: number } | null>(null);
   useEffect(() => {
     let alive = true;
     const urls: string[] = [];
@@ -73,13 +108,14 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
           const z = readZip(await stored.blob.arrayBuffer());
           if (doc.kind === 'word') {
             const d = await readDocx(z);
+            const xml = (await zipText(z, docxMain((await zipText(z, '[Content_Types].xml')) ?? ''))) ?? '';
             const pics: Record<string, string> = {};
             for (const p of d.images) {
               const e = z.get(p);
               const ext = p.split('.').pop()?.toLowerCase() ?? '';
               if (e && MIME[ext]) pics[p] = make(new Blob([(await unzipEntry(e)) as BlobPart], { type: MIME[ext] }));
             }
-            if (alive) setState({ st: 'word', doc: d, pics, url });
+            if (alive) setState({ st: 'word', doc: d, pics, url, xml });
           } else {
             const wb = await readXlsx(z);
             if (alive) setState({ st: 'excel', wb, url });
@@ -105,26 +141,35 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
   const n = countOf(pending);
   const say = (text: string, extra: { alert?: boolean; undo?: () => void } = {}) => setMsg({ text, ...extra });
 
+  /** Neuer Inhalt aus den ungespeicherten Änderungen (V194, D3: auch Format, Absätze, Bilder). */
+  const build = (bytes: Uint8Array): Promise<Uint8Array> =>
+    doc.kind === 'word'
+      ? saveDocx(bytes, [...pending.word.values()], {
+          ins: [...pending.ins.entries()].map(([s, x]) => ({ s, e: x.e, paras: x.paras.map((np) => (np.k === 'p' ? np : { k: 'img' as const, pic: np.pic })) })),
+          del: [...pending.del.entries()].map(([s, x]) => ({ s, e: x.e, old: x.old })),
+          pics: [...pending.pics.values()].map(({ s, e, nth, pic }) => ({ s, e, nth, pic })),
+        })
+      : saveXlsx(
+          bytes,
+          Object.entries(pending.cells).map(([k, input]) => {
+            const [si, a] = k.split('!');
+            return { sheet: +si, a, input };
+          }),
+          Object.entries(pending.names).map(([si, name]) => ({ sheet: +si, name })),
+          // V193 (D3): Ergebnisse der neu gerechneten Formeln gehen mit
+          state.st === 'excel' && Object.keys(pending.cells).length ? bookCalc(state.wb, pending.cells, pending.names).changed : new Map(),
+          Object.entries(pending.fmt).map(([k, f]) => {
+            const [si, a] = k.split('!');
+            return { sheet: +si, a, ...f };
+          }),
+        );
   const save = async () => {
     if (!dispatch || busy || !n) return;
     setBusy(true);
     try {
       const stored = await getDoc(doc.id);
       if (!stored) throw new Error(DT.missing(doc.dev));
-      const bytes = new Uint8Array(await stored.blob.arrayBuffer());
-      const out =
-        doc.kind === 'word'
-          ? await saveDocx(bytes, [...pending.word.values()])
-          : await saveXlsx(
-              bytes,
-              Object.entries(pending.cells).map(([k, input]) => {
-                const [si, a] = k.split('!');
-                return { sheet: +si, a, input };
-              }),
-              Object.entries(pending.names).map(([si, name]) => ({ sheet: +si, name })),
-              // V193 (D3): Ergebnisse der neu gerechneten Formeln gehen mit
-              state.st === 'excel' && Object.keys(pending.cells).length ? bookCalc(state.wb, pending.cells, pending.names).changed : new Map(),
-            );
+      const out = await build(new Uint8Array(await stored.blob.arrayBuffer()));
       const r = await saveInApp(doc, out, by, dispatch);
       if (!r.ok) throw new Error(r.why);
       setPending(NONE);
@@ -132,6 +177,34 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
       say(DT.saved(n, doc.kind === 'excel'));
     } catch (e) {
       say(DT.saveFailed(e instanceof Error ? e.message : String(e)), { alert: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  /**
+   * V194 (D3): Zeilen/Spalten einfügen bzw. löschen – geschieht sofort (mit allem Ungespeicherten) als neue Fassung,
+   * weil sich danach alle Adressen verschieben; „Rückgängig“ am Ort holt den Stand davor zurück.
+   */
+  const shift = async (sheet: number, axis: 'row' | 'col', at: number, k: number) => {
+    if (!dispatch || busy) return;
+    setBusy(true);
+    try {
+      const stored = await getDoc(doc.id);
+      if (!stored) throw new Error(DT.missing(doc.dev));
+      let bytes = new Uint8Array(await stored.blob.arrayBuffer());
+      const had = n;
+      if (had) bytes = await build(bytes);
+      const out = await shiftXlsx(bytes, sheet, axis, at, k);
+      const r = await saveInApp(doc, out, by, dispatch);
+      if (!r.ok) throw new Error(r.why);
+      setPending(NONE);
+      setRev((x) => x + 1);
+      const end = at + Math.abs(k) - 1;
+      const was = pending;
+      // Rückgängig: Stand davor zurück und die mitgespeicherten Änderungen wieder als ungespeichert
+      say(DT.shifted(axis === 'row' ? DT.rows(at, end) : DT.cols(colName(at), colName(end)), k > 0, had), { undo: () => (setMsg(null), void restore({ at: r.at }).then(() => setPending(was))) });
+    } catch (e) {
+      say(DT.shiftFailed(e instanceof Error ? e.message : String(e)), { alert: true });
     } finally {
       setBusy(false);
     }
@@ -171,6 +244,136 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
     }
   };
   const ver = [...(doc.ver ?? [])].reverse();
+
+  // V194 (D3): Word – Text, Format, Absätze und Bilder im Bearbeiten
+  const xml = state.st === 'word' ? state.xml : '';
+  const startOf = (p: WPara) => p.src![0];
+  const wordEdit: WordEditing | undefined =
+    editing && state.st === 'word'
+      ? {
+          pending,
+          text: (p) => pending.word.get(startOf(p))?.text ?? p.ed ?? '',
+          changed: (p) => pending.word.has(startOf(p)),
+          hasFmt: (p) => !!pending.word.get(startOf(p))?.steps?.some((st) => !('text' in st)),
+          piece: (p) => pieceOf(xml, p, pending.word.get(startOf(p))),
+          set: (p, text) =>
+            setPending((x) => {
+              const word = new Map(x.word);
+              const s0 = startOf(p);
+              const steps = [...(word.get(s0)?.steps ?? [])];
+              const last = steps[steps.length - 1];
+              if (last && 'text' in last) steps[steps.length - 1] = { text };
+              else steps.push({ text });
+              if (text === p.ed && steps.every((st) => 'text' in st)) word.delete(s0);
+              else word.set(s0, { s: s0, e: p.src![1], old: p.ed ?? '', text, steps });
+              return { ...x, word };
+            }),
+          reset: (p) =>
+            setPending((x) => {
+              const word = new Map(x.word);
+              word.delete(startOf(p));
+              return { ...x, word };
+            }),
+          mark,
+          setMark: (m) => setMarkState((o) => (o && o.p === m.p && o.from === m.from && o.to === m.to && o.pic === m.pic && o.ins === m.ins ? o : m)),
+          fmt: (p, from, to, prop) => {
+            const on = !rangeHas(pieceOf(xml, p, pending.word.get(startOf(p))), from, to, prop);
+            setPending((x) => {
+              const word = new Map(x.word);
+              const s0 = startOf(p);
+              const cur = word.get(s0);
+              const steps = [...(cur?.steps ?? []), { from, to, prop, on }];
+              word.set(s0, { s: s0, e: p.src![1], old: p.ed ?? '', text: cur?.text ?? p.ed ?? '', steps });
+              return { ...x, word };
+            });
+            say(DT.fmtDone(prop, on, from === to));
+          },
+          insertAfter: (p, at) => {
+            const s0 = startOf(p);
+            setPending((x) => {
+              const ins = new Map(x.ins);
+              const paras = [...(ins.get(s0)?.paras ?? [])];
+              paras.splice(at, 0, { k: 'p', text: '' });
+              ins.set(s0, { e: p.src![1], paras });
+              return { ...x, ins };
+            });
+            focusIns(`${s0}-${at}`);
+          },
+          setIns: (p, i, text) =>
+            setPending((x) => {
+              const ins = new Map(x.ins);
+              const cur = ins.get(startOf(p));
+              if (!cur) return x;
+              ins.set(startOf(p), { ...cur, paras: cur.paras.map((np, k) => (k === i && np.k === 'p' ? { k: 'p', text } : np)) });
+              return { ...x, ins };
+            }),
+          dropIns: (p, i) => {
+            const s0 = startOf(p);
+            setPending((x) => {
+              const ins = new Map(x.ins);
+              const cur = ins.get(s0);
+              if (!cur) return x;
+              const paras = cur.paras.filter((_, k) => k !== i);
+              if (paras.length) ins.set(s0, { ...cur, paras });
+              else ins.delete(s0);
+              return { ...x, ins };
+            });
+            setMarkState({ p, from: 0, to: 0, ...(i > 0 ? { ins: i - 1 } : {}) });
+            focusIns(`${s0}-${i - 1}`);
+            say(DT.paraGone);
+          },
+          remove: (p) => {
+            setPending((x) => {
+              const del = new Map(x.del);
+              del.set(startOf(p), { e: p.src![1], old: p.ed ?? '' });
+              return { ...x, del };
+            });
+            say(DT.paraRemoved, { undo: () => (setPending((x) => { const del = new Map(x.del); del.delete(startOf(p)); return { ...x, del }; }), setMsg(null)) });
+          },
+          restore: (p) =>
+            setPending((x) => {
+              const del = new Map(x.del);
+              del.delete(startOf(p));
+              return { ...x, del };
+            }),
+          pickPic: (p, nth) => {
+            picFor.current = { p, ...(nth !== undefined ? { nth } : {}), at: mark && mark.p === p && mark.ins !== undefined ? mark.ins + 1 : 0 };
+            picIn.current?.click();
+          },
+          picUrl: (p, nth) => pending.pics.get(`${startOf(p)}:${nth}`)?.url,
+        }
+      : undefined;
+  const onPicFile = async (files: FileList | null) => {
+    const file = files?.[0];
+    const t = picFor.current;
+    if (picIn.current) picIn.current.value = '';
+    if (!file || !t) return;
+    try {
+      const { url, ...pic } = await picOf(file);
+      const s0 = startOf(t.p);
+      if (t.nth !== undefined) {
+        const nth = t.nth;
+        setPending((x) => {
+          const pics = new Map(x.pics);
+          pics.set(`${s0}:${nth}`, { s: s0, e: t.p.src![1], nth, pic, url });
+          return { ...x, pics };
+        });
+        say(DT.picReplaced(file.name));
+      } else {
+        setPending((x) => {
+          const ins = new Map(x.ins);
+          const paras = [...(ins.get(s0)?.paras ?? [])];
+          paras.splice(t.at, 0, { k: 'img', pic, url });
+          ins.set(s0, { e: t.p.src![1], paras });
+          return { ...x, ins };
+        });
+        focusIns(`${s0}-${t.at}`);
+        say(DT.picAdded(file.name));
+      }
+    } catch (e) {
+      say(e instanceof Error ? e.message : String(e), { alert: true });
+    }
+  };
 
   return (
     <div className={`docv${editing ? ' is-editing' : ''}`} onKeyDown={onKey}>
@@ -263,26 +466,13 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
             {DT.broken(state.why)}
           </p>
         ) : state.st === 'word' ? (
-          <WordSheet
-            d={state.doc}
-            pics={state.pics}
-            edit={
-              editing
-                ? {
-                    get: (p) => pending.word.get(p.src![0])?.text,
-                    set: (p, text) =>
-                      setPending((x) => {
-                        const word = new Map(x.word);
-                        if (text === p.ed) word.delete(p.src![0]);
-                        else word.set(p.src![0], { s: p.src![0], e: p.src![1], old: p.ed ?? '', text });
-                        return { ...x, word };
-                      }),
-                  }
-                : undefined
-            }
-          />
+          <>
+            {wordEdit && <WordTools edit={wordEdit} />}
+            <WordSheet d={state.doc} pics={state.pics} edit={wordEdit} />
+            <input ref={picIn} type="file" accept="image/png,image/jpeg,image/gif" hidden tabIndex={-1} aria-hidden="true" onChange={(e) => void onPicFile(e.target.files)} />
+          </>
         ) : state.st === 'excel' ? (
-          <ExcelBook wb={state.wb} editing={editing} pending={pending} setPending={setPending} say={say} />
+          <ExcelBook wb={state.wb} editing={editing} pending={pending} setPending={setPending} say={say} onShift={dispatch ? (si, axis, at, k) => void shift(si, axis, at, k) : undefined} busy={busy} />
         ) : doc.kind === 'pdf' ? (
           <iframe className="docv__frame" src={state.url} title={DT.dialog(doc.name)} />
         ) : doc.kind === 'image' ? (
@@ -299,15 +489,45 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
 
 // ---------- Word ----------
 
+/** V194 (D3): Stelle im Bearbeiten – Absatz, markierter Bereich; `pic` = Bild Nr. n, `ins` = neuer Absatz Nr. n dahinter. */
+interface Mark {
+  p: WPara;
+  from: number;
+  to: number;
+  pic?: number;
+  ins?: number;
+}
 interface WordEditing {
-  get: (p: WPara) => string | undefined;
+  pending: Pending;
+  text: (p: WPara) => string;
+  changed: (p: WPara) => boolean;
+  hasFmt: (p: WPara) => boolean;
+  piece: (p: WPara) => string;
   set: (p: WPara, text: string) => void;
+  reset: (p: WPara) => void;
+  mark: Mark | null;
+  setMark: (m: Mark) => void;
+  fmt: (p: WPara, from: number, to: number, prop: RunProp) => void;
+  insertAfter: (p: WPara, at: number) => void;
+  setIns: (p: WPara, i: number, text: string) => void;
+  dropIns: (p: WPara, i: number) => void;
+  remove: (p: WPara) => void;
+  restore: (p: WPara) => void;
+  pickPic: (p: WPara, nth?: number) => void;
+  picUrl: (p: WPara, nth: number) => string | undefined;
 }
 
-function runs(rs: WRun[], pics: Record<string, string>): ReactNode[] {
+function runs(rs: WRun[], pics: Record<string, string>, pic?: (nth: number, img: ReactNode, alt: string) => ReactNode, over?: (nth: number) => string | undefined): ReactNode[] {
+  let nth = -1;
   return rs.map((r, i) => {
     if ('br' in r) return <br key={i} />;
-    if ('img' in r) return pics[r.img] ? <img key={i} className="docw__img" src={pics[r.img]} alt={r.alt ?? DT.image} /> : null;
+    if ('img' in r) {
+      nth++;
+      const src = over?.(nth) ?? pics[r.img];
+      if (!src) return null;
+      const img = <img key={i} className="docw__img" src={src} alt={r.alt ?? DT.image} />;
+      return pic ? <span key={i}>{pic(nth, img, r.alt ?? DT.image)}</span> : img;
+    }
     let n: ReactNode = r.t;
     if (r.b) n = <strong>{n}</strong>;
     if (r.i) n = <em>{n}</em>;
@@ -322,33 +542,158 @@ function runs(rs: WRun[], pics: Record<string, string>): ReactNode[] {
   });
 }
 
-/** Absatz im Bearbeiten: ein Eingabefeld mit dem Text (Format bleibt in der Datei); Enter springt weiter, Esc nimmt zurück. */
+const modKey = (e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && !e.altKey;
+/** Neues Feld fokussieren, sobald es gezeichnet ist (bis zu 10 Bilder lang versuchen). */
+const focusIns = (key: string, tries = 10) =>
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(`[data-ins="${key}"]`);
+    if (el) el.focus();
+    else if (tries > 0) focusIns(key, tries - 1);
+  });
+
+/** Text eines Absatzes mit Format – Vorschau unter dem Feld (das Feld selbst kann kein Format zeigen). */
+function FmtPreview({ piece, id }: { piece: string; id: string }) {
+  const pv = previewRuns(piece);
+  return (
+    <span className="docw__pv" id={id} aria-label={DT.preview(DT.fmtSummary(pv))}>
+      {pv.map((r, i) => {
+        let n: ReactNode = r.t;
+        if (r.b) n = <strong>{n}</strong>;
+        if (r.i) n = <em>{n}</em>;
+        if (r.u) n = <u>{n}</u>;
+        return <span key={i}>{n}</span>;
+      })}
+    </span>
+  );
+}
+
+/**
+ * Absatz im Bearbeiten: ein Eingabefeld mit dem Text; Enter springt weiter, Esc nimmt zurück. V194 (D3): Strg/⌘+B, I, U
+ * formatiert den markierten Text (ohne Markierung den ganzen Absatz), Strg/⌘+Enter legt einen Absatz dahinter an,
+ * Strg/⌘+Umschalt+Entf löscht den Absatz. Unter dem Feld steht die Vorschau mit Format.
+ */
 function ParaInput({ p, edit, label }: { p: WPara; edit: WordEditing; label: string }) {
-  const value = edit.get(p) ?? p.ed ?? '';
-  const changed = edit.get(p) !== undefined;
+  const s = p.src![0];
+  const value = edit.text(p);
+  const changed = edit.changed(p);
+  const focused = edit.mark?.p.src?.[0] === s && edit.mark.pic === undefined && edit.mark.ins === undefined;
+  const piece = changed || focused ? edit.piece(p) : '';
+  const showPv = !!piece && previewRuns(piece).some((r) => r.b || r.i || r.u) && (focused || edit.hasFmt(p));
+  const id = `docpv-${s}`;
   const jump = (el: HTMLElement, dir: 1 | -1) => {
     const all = Array.from(el.closest('.docw')?.querySelectorAll<HTMLTextAreaElement>('textarea.docw__ed') ?? []);
     all[all.indexOf(el as HTMLTextAreaElement) + dir]?.focus();
   };
+  const remember = (el: HTMLTextAreaElement) => edit.setMark({ p, from: el.selectionStart, to: el.selectionEnd });
   return (
-    <textarea
-      className={`docw__ed${p.level ? ` docw__ed--h${Math.min(5, p.level + 1)}` : ''}${changed ? ' is-changed' : ''}`}
-      value={value}
-      rows={Math.max(1, Math.ceil(value.length / 90))}
-      aria-label={label}
-      spellCheck
-      onChange={(e) => edit.set(p, e.target.value.replace(/[\r\n]+/g, ' '))}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.altKey) (e.preventDefault(), jump(e.currentTarget, e.shiftKey ? -1 : 1));
-        else if (e.key === 'Escape' && changed) (e.preventDefault(), e.stopPropagation(), edit.set(p, p.ed ?? ''));
-      }}
-    />
+    <>
+      <textarea
+        className={`docw__ed${p.level ? ` docw__ed--h${Math.min(5, p.level + 1)}` : ''}${changed ? ' is-changed' : ''}`}
+        value={value}
+        rows={Math.max(1, Math.ceil(value.length / 90))}
+        aria-label={label}
+        aria-describedby={showPv ? id : undefined}
+        aria-keyshortcuts="Control+B Control+I Control+U Control+Enter"
+        spellCheck
+        onChange={(e) => edit.set(p, e.target.value.replace(/[\r\n]+/g, ' '))}
+        onSelect={(e) => remember(e.currentTarget)}
+        onFocus={(e) => remember(e.currentTarget)}
+        onKeyDown={(e) => {
+          const el = e.currentTarget;
+          const prop = PROP_KEY[e.key.toLowerCase()];
+          if (modKey(e) && !e.shiftKey && prop) (e.preventDefault(), edit.fmt(p, el.selectionStart, el.selectionEnd, prop));
+          else if (modKey(e) && e.key === 'Enter') (e.preventDefault(), edit.insertAfter(p, 0));
+          else if (modKey(e) && e.shiftKey && (e.key === 'Backspace' || e.key === 'Delete')) (e.preventDefault(), edit.remove(p));
+          else if (e.key === 'Enter' && !e.altKey) (e.preventDefault(), jump(el, e.shiftKey ? -1 : 1));
+          else if (e.key === 'Escape' && changed) (e.preventDefault(), e.stopPropagation(), edit.reset(p));
+        }}
+      />
+      {showPv && <FmtPreview piece={piece} id={id} />}
+    </>
+  );
+}
+
+/** V194 (D3): neue Absätze (Text oder Bild) hinter einem Absatz. */
+function NewParas({ p, edit }: { p: WPara; edit: WordEditing }) {
+  const s = p.src![0];
+  const list = edit.pending.ins.get(s)?.paras ?? [];
+  return (
+    <>
+      {list.map((np, i) =>
+        np.k === 'p' ? (
+          <textarea
+            key={i}
+            data-ins={`${s}-${i}`}
+            className="docw__ed is-changed is-new"
+            value={np.text}
+            rows={Math.max(1, Math.ceil(np.text.length / 90))}
+            aria-label={DT.newPara}
+            placeholder={DT.newParaHint}
+            spellCheck
+            onFocus={() => edit.setMark({ p, from: 0, to: 0, ins: i })}
+            onChange={(e) => edit.setIns(p, i, e.target.value.replace(/[\r\n]+/g, ' '))}
+            onKeyDown={(e) => {
+              if (modKey(e) && e.key === 'Enter') (e.preventDefault(), edit.insertAfter(p, i + 1));
+              else if ((modKey(e) && e.shiftKey && (e.key === 'Backspace' || e.key === 'Delete')) || (e.key === 'Backspace' && !np.text)) (e.preventDefault(), edit.dropIns(p, i));
+              else if (modKey(e) && PROP_KEY[e.key.toLowerCase()]) e.preventDefault();
+              else if (e.key === 'Enter' && !e.altKey) {
+                e.preventDefault();
+                const all = Array.from(e.currentTarget.closest('.docw')?.querySelectorAll<HTMLTextAreaElement>('textarea.docw__ed') ?? []);
+                all[all.indexOf(e.currentTarget) + (e.shiftKey ? -1 : 1)]?.focus();
+              }
+            }}
+          />
+        ) : (
+          <span key={i} className="docw__newpic">
+            <img className="docw__img" src={np.url} alt={np.pic.name} />
+            <button type="button" className="help__run" data-ins={`${s}-${i}`} onFocus={() => edit.setMark({ p, from: 0, to: 0, ins: i })} onClick={() => edit.dropIns(p, i)}>
+              <Icon name="close" size={11} className="icon icon--inline" /> {DT.picDrop}
+            </button>
+          </span>
+        ),
+      )}
+    </>
   );
 }
 
 function paraBody(p: WPara, pics: Record<string, string>, edit: WordEditing | undefined, label: string): ReactNode {
-  if (edit && p.src && !p.fixed) return <ParaInput p={p} edit={edit} label={label} />;
-  return p.runs.length ? runs(p.runs, pics) : ' ';
+  if (!edit || !p.src) return p.runs.length ? runs(p.runs, pics) : ' ';
+  const s = p.src[0];
+  const extra = <NewParas p={p} edit={edit} />;
+  if (edit.pending.del.has(s))
+    return (
+      <>
+        <span className="docw__gone">
+          <s>{p.ed || DT.emptyPara}</s>{' '}
+          <button type="button" className="help__run" title={DT.paraBackHint} onClick={() => edit.restore(p)}>
+            {DT.paraBack}
+          </button>
+        </span>
+        {extra}
+      </>
+    );
+  if (p.fixed)
+    return (
+      <>
+        {runs(
+          p.runs,
+          pics,
+          (nth, img, alt) => (
+            <button type="button" className={`docw__picbtn${edit.picUrl(p, nth) ? ' is-changed' : ''}`} title={DT.picReplaceHint} aria-label={DT.picReplace(alt)} onFocus={() => edit.setMark({ p, from: 0, to: 0, pic: nth })} onClick={() => edit.pickPic(p, nth)}>
+              {img}
+            </button>
+          ),
+          (nth) => edit.picUrl(p, nth),
+        )}
+        {extra}
+      </>
+    );
+  return (
+    <>
+      <ParaInput p={p} edit={edit} label={label} />
+      {extra}
+    </>
+  );
 }
 
 function blocks(bs: WBlock[], pics: Record<string, string>, edit?: WordEditing): ReactNode[] {
@@ -378,7 +723,7 @@ function blocks(bs: WBlock[], pics: Record<string, string>, edit?: WordEditing):
       const kids = paraBody(b, pics, edit, b.level ? DT.heading(b.level) : DT.paragraph);
       const L = b.level ? Math.min(6, b.level + 1) : 0;
       out.push(
-        L === 2 ? <h2 key={i} style={style}>{kids}</h2> : L === 3 ? <h3 key={i} style={style}>{kids}</h3> : L === 4 ? <h4 key={i} style={style}>{kids}</h4> : L >= 5 ? <h5 key={i} style={style}>{kids}</h5> : edit && b.src && !b.fixed ? <div key={i} className="docw__p" style={style}>{kids}</div> : <p key={i} style={style}>{kids}</p>,
+        L === 2 ? <h2 key={i} style={style}>{kids}</h2> : L === 3 ? <h3 key={i} style={style}>{kids}</h3> : L === 4 ? <h4 key={i} style={style}>{kids}</h4> : L >= 5 ? <h5 key={i} style={style}>{kids}</h5> : edit && b.src ? <div key={i} className="docw__p" style={style}>{kids}</div> : <p key={i} style={style}>{kids}</p>,
       );
     } else {
       const head = b.rows.filter((r) => r.head);
@@ -425,13 +770,48 @@ function WordSheet({ d, pics, edit }: { d: WordDoc; pics: Record<string, string>
   );
 }
 
+/** V194 (D3): Leiste im Bearbeiten (Word) – Format, Absatz dahinter, Absatz löschen, Bild einfügen. */
+function WordTools({ edit }: { edit: WordEditing }) {
+  const m = edit.mark;
+  const text = !!m && m.pic === undefined && m.ins === undefined && !m.p.fixed && !edit.pending.del.has(m.p.src![0]);
+  const pressed = (k: RunProp) => (text ? rangeHas(edit.piece(m!.p), m!.from, m!.to, k) : false);
+  const keep = (e: { preventDefault(): void }) => e.preventDefault();
+  const where = !m ? DT.toolsNone : m.ins !== undefined ? DT.toolsNew : m.pic !== undefined ? DT.toolsPic : m.from !== m.to ? DT.toolsSel(m.to - m.from) : DT.toolsPara;
+  return (
+    <div className="docv__tools" role="toolbar" aria-label={DT.toolsWord}>
+      {(['b', 'i', 'u'] as RunProp[]).map((k) => (
+        <button key={k} type="button" className={`help__run docv__fmt docv__fmt--${k}`} aria-pressed={pressed(k)} disabled={!text} title={text ? DT.fmtHint(k) : DT.fmtOff} onMouseDown={keep} onClick={() => m && edit.fmt(m.p, m.from, m.to, k)}>
+          {DT.fmtName[k]}
+        </button>
+      ))}
+      <span className="docv__sep" aria-hidden="true" />
+      <button type="button" className="help__run" disabled={!m} title={DT.paraAddHint} onMouseDown={keep} onClick={() => m && edit.insertAfter(m.p, m.ins !== undefined ? m.ins + 1 : 0)}>
+        <Icon name="plus" size={12} className="icon icon--inline" /> {DT.paraAdd}
+      </button>
+      <button type="button" className="help__run" disabled={!m} title={DT.paraDelHint} onMouseDown={keep} onClick={() => m && (m.ins !== undefined ? edit.dropIns(m.p, m.ins) : edit.remove(m.p))}>
+        <Icon name="trash" size={12} className="icon icon--inline" /> {DT.paraDel}
+      </button>
+      <button type="button" className="help__run" disabled={!m} title={DT.picAddHint} onMouseDown={keep} onClick={() => m && edit.pickPic(m.p)}>
+        <Icon name="image" size={12} className="icon icon--inline" /> {DT.picAdd}
+      </button>
+      <span className="docv__where" aria-live="polite">
+        {where}
+      </span>
+    </div>
+  );
+}
+
 // ---------- Excel ----------
 
-function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; editing: boolean; pending: Pending; setPending: (f: (p: Pending) => Pending) => void; say: (t: string, x?: { alert?: boolean }) => void }) {
+type Shift = (sheet: number, axis: 'row' | 'col', at: number, n: number) => void;
+
+function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { wb: Workbook; editing: boolean; pending: Pending; setPending: (f: (p: Pending) => Pending) => void; say: (t: string, x?: { alert?: boolean }) => void; onShift?: Shift; busy?: boolean }) {
   const first = Math.max(0, wb.sheets.findIndex((s) => !s.hidden));
   const [si, setSi] = useState(first);
   const s = wb.sheets[si] ?? wb.sheets[0];
   const [sel, setSel] = useState({ r: 1, c: 1 });
+  // V194 (D3): Bereich – Umschalt+Pfeil bzw. Umschalt+Klick zieht ihn vom Anker auf
+  const [anchor, setAnchor] = useState<{ r: number; c: number } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameErr, setRenameErr] = useState('');
   const grid = useRef<HTMLTableElement>(null);
@@ -439,7 +819,13 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
   // im Bearbeiten zwei Zeilen und Spalten Platz für Neues
   const rows = Math.min(Math.max(s?.rows ?? 0, editing ? Math.max(sel.r, 1) + 2 : 0), MAX_ROWS);
   const cols = Math.min(Math.max(s?.cols ?? 0, editing ? Math.max(sel.c, 1) + 2 : 0), MAX_COLS);
-  useEffect(() => setSel({ r: 1, c: 1 }), [si]);
+  const lastSi = useRef(si);
+  useEffect(() => {
+    if (lastSi.current === si) return;
+    lastSi.current = si;
+    setSel({ r: 1, c: 1 });
+    setAnchor(null);
+  }, [si]);
   const key = (r: number, c: number) => `${si}!${addr(r, c)}`;
   const cur = s?.cells[addr(sel.r, sel.c)];
   // V193 (D3): Formeln deutsch in der Formelzeile, Werte mit den Eingaben neu gerechnet
@@ -447,10 +833,14 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
   const calc = useMemo(() => (Object.keys(pending.cells).length ? bookCalc(wb, pending.cells, pending.names) : null), [wb, pending.cells, pending.names]);
   const nameOf = (i: number) => pending.names[i] ?? wb.sheets[i].name;
   const options = useMemo(() => wb.sheets.map((x, i) => ({ id: String(i), name: x.hidden ? DT.hiddenSheet(pending.names[i] ?? x.name) : (pending.names[i] ?? x.name), icon: 'table' as const, hint: DT.sheetHint })), [wb, pending.names]);
-  const go = (r: number, c: number) => {
+  const box = anchor ? { r0: Math.min(anchor.r, sel.r), r1: Math.max(anchor.r, sel.r), c0: Math.min(anchor.c, sel.c), c1: Math.max(anchor.c, sel.c) } : { r0: sel.r, r1: sel.r, c0: sel.c, c1: sel.c };
+  const inBox = (r: number, c: number) => r >= box.r0 && r <= box.r1 && c >= box.c0 && c <= box.c1;
+  const boxText = box.r0 === box.r1 && box.c0 === box.c1 ? addr(sel.r, sel.c) : `${addr(box.r0, box.c0)}:${addr(box.r1, box.c1)}`;
+  const go = (r: number, c: number, extend = false) => {
     const maxR = editing ? MAX_ROWS : rows || 1;
     const maxC = editing ? MAX_COLS : cols || 1;
     const next = { r: Math.max(1, Math.min(maxR, r)), c: Math.max(1, Math.min(maxC, c)) };
+    setAnchor(extend ? (anchor ?? sel) : null);
     setSel(next);
     requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-a="${addr(next.r, next.c)}"]`)?.focus());
   };
@@ -462,6 +852,20 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
       else cells[key(r, c)] = text;
       return { ...p, cells };
     });
+  /** V194 (D3): Format für alle Zellen des Bereichs (höchstens 10.000). */
+  const fmtBox = (f: CellFmt) =>
+    setPending((p) => {
+      const fmt = { ...p.fmt };
+      for (let r = box.r0; r <= box.r1; r++) for (let c = box.c0; c <= box.c1 && Object.keys(fmt).length < 10000; c++) fmt[key(r, c)] = { ...fmt[key(r, c)], ...f };
+      return { ...p, fmt };
+    });
+  const boldNow = pending.fmt[key(sel.r, sel.c)]?.b ?? !!cur?.b;
+  const toggleBold = () => {
+    fmtBox({ b: !boldNow });
+    say(DT.boldSet(!boldNow, boxText));
+  };
+  const nfNow = pending.fmt[key(sel.r, sel.c)]?.nf ?? numFormatOf(cur?.fmt)?.id ?? 'custom';
+  const nfOptions = useMemo(() => [...(nfNow === 'custom' ? [{ id: 'custom', name: DT.nfCustom, hint: DT.nfCustomHint }] : []), ...NUM_FORMATS.map((f) => ({ id: f.id, name: f.name, hint: f.hint }))], [nfNow]);
   const startEdit = (ch?: string) => {
     if (!editing) return;
     requestAnimationFrame(() => {
@@ -477,19 +881,26 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
     const map: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], PageUp: [-20, 0], PageDown: [20, 0] };
     if (map[k]) {
       e.preventDefault();
-      go(sel.r + map[k][0], sel.c + map[k][1]);
+      go(sel.r + map[k][0], sel.c + map[k][1], e.shiftKey);
     } else if (k === 'Home') {
       e.preventDefault();
-      go(ctrl ? 1 : sel.r, 1);
+      go(ctrl ? 1 : sel.r, 1, e.shiftKey);
     } else if (k === 'End') {
       e.preventDefault();
-      go(ctrl ? rows : sel.r, cols);
+      go(ctrl ? rows : sel.r, cols, e.shiftKey);
+    } else if (editing && ctrl && !e.altKey && k.toLowerCase() === 'b') {
+      e.preventDefault();
+      toggleBold();
     } else if (editing && (k === 'Enter' || k === 'F2')) {
       e.preventDefault();
       startEdit();
     } else if (editing && (k === 'Delete' || k === 'Backspace')) {
       e.preventDefault();
       setCell(sel.r, sel.c, '');
+    } else if (k === 'Escape' && anchor) {
+      e.preventDefault();
+      e.stopPropagation();
+      setAnchor(null);
     } else if (editing && k.length === 1 && !ctrl && !e.altKey) {
       e.preventDefault();
       startEdit(k);
@@ -522,6 +933,8 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
   };
   if (!s) return <p className="docv__note">{DT.empty}</p>;
   const colLetters = Array.from({ length: cols }, (_, i) => addr(1, i + 1).replace(/\d+$/, ''));
+  const nr = box.r1 - box.r0 + 1;
+  const nc = box.c1 - box.c0 + 1;
   return (
     <div className="docx">
       {(wb.sheets.length > 1 || editing) && (
@@ -559,6 +972,39 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
             ))}
         </div>
       )}
+      {editing && (
+        // V194 (D3): Format und Umbau für die gewählte Zelle bzw. den Bereich
+        <div className="docv__tools" role="toolbar" aria-label={DT.toolsExcel(boxText)}>
+          <span className="docv__where">{boxText}</span>
+          <button type="button" className="help__run docv__fmt docv__fmt--b" aria-pressed={boldNow} title={DT.fmtHint('b')} onClick={toggleBold}>
+            {DT.fmtName.b}
+          </button>
+          <span className="menu__wheel-cap" aria-hidden="true">{DT.nf}</span>
+          <ModeWheel
+            label={DT.nfLabel(boxText)}
+            value={nfNow}
+            options={nfOptions}
+            onChange={(id) => {
+              if (id === 'custom') return;
+              fmtBox({ nf: id });
+              say(DT.nfSet(NUM_FORMATS.find((f) => f.id === id)?.name ?? id, boxText));
+            }}
+          />
+          <span className="docv__sep" aria-hidden="true" />
+          <button type="button" className="help__run" disabled={!onShift || busy} title={DT.rowAddHint} onClick={() => onShift?.(si, 'row', box.r0, nr)}>
+            <Icon name="plus" size={12} className="icon icon--inline" /> {DT.rowAdd(nr)}
+          </button>
+          <button type="button" className="help__run" disabled={!onShift || busy} title={DT.rowDelHint} onClick={() => onShift?.(si, 'row', box.r0, -nr)}>
+            <Icon name="trash" size={12} className="icon icon--inline" /> {DT.rowDel(nr)}
+          </button>
+          <button type="button" className="help__run" disabled={!onShift || busy} title={DT.colAddHint} onClick={() => onShift?.(si, 'col', box.c0, nc)}>
+            <Icon name="plus" size={12} className="icon icon--inline" /> {DT.colAdd(nc)}
+          </button>
+          <button type="button" className="help__run" disabled={!onShift || busy} title={DT.colDelHint} onClick={() => onShift?.(si, 'col', box.c0, -nc)}>
+            <Icon name="trash" size={12} className="icon icon--inline" /> {DT.colDel(nc)}
+          </button>
+        </div>
+      )}
       {rows === 0 ? (
         <p className="docv__note">{DT.empty}</p>
       ) : (
@@ -594,8 +1040,18 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
                         const k = key(r, c);
                         const val = calc?.values.get(k);
                         const re = val !== undefined && ed === undefined && calc!.changed.has(k);
-                        const shown = val !== undefined ? showValue(val, cell, !!wb.d1904) : calc?.unknown.has(k) ? DT.inExcel : (ed ?? cell?.v);
+                        const f = pending.fmt[k];
+                        let shown = val !== undefined ? showValue(val, cell, !!wb.d1904) : calc?.unknown.has(k) ? DT.inExcel : (ed ?? cell?.v);
+                        // V194 (D3): neues Zahlenformat gleich in der Anzeige
+                        const code = f?.nf ? NUM_FORMATS.find((x) => x.id === f.nf)?.code : undefined;
+                        if (code) {
+                          const typed = ed !== undefined ? parseInput(ed) : undefined;
+                          const num = typeof val === 'number' ? val : typed ? (typed.k === 'num' ? typed.v : undefined) : typeof cell?.raw === 'number' && !cell.f ? cell.raw : undefined;
+                          if (num !== undefined) shown = formatNumber(num, code, !!wb.d1904);
+                        }
+                        const bold = f?.b ?? !!cell?.b;
                         const isNum = val !== undefined ? typeof val === 'number' : !!cell?.num && ed === undefined;
+                        const inSel = editing && !on && anchor !== null && inBox(r, c);
                         return (
                           <td
                             key={a}
@@ -603,10 +1059,10 @@ function ExcelBook({ wb, editing, pending, setPending, say }: { wb: Workbook; ed
                             tabIndex={on ? 0 : -1}
                             rowSpan={m.rowSpan}
                             colSpan={m.colSpan}
-                            className={`${isNum ? 'is-num' : ''}${(val !== undefined ? typeof val === 'object' && val !== null : cell?.err) ? ' is-err' : ''}${on ? ' is-sel' : ''}${ed !== undefined ? ' is-edit' : ''}${re ? ' is-calc' : ''}${calc?.unknown.has(k) ? ' is-later' : ''}`}
+                            className={`${isNum ? 'is-num' : ''}${(val !== undefined ? typeof val === 'object' && val !== null : cell?.err) ? ' is-err' : ''}${on ? ' is-sel' : ''}${inSel ? ' is-range' : ''}${ed !== undefined ? ' is-edit' : ''}${f ? ' is-fmt' : ''}${re ? ' is-calc' : ''}${calc?.unknown.has(k) ? ' is-later' : ''}${bold ? ' is-bold' : ''}`}
                             title={re ? DT.calced : undefined}
-                            aria-label={DT.cell(a, shown ?? '', ed === undefined && cell?.f ? cellText(cell).slice(1) : ed?.startsWith('=') ? ed.slice(1) : undefined) + (ed !== undefined ? `, ${DT.changed}` : re ? `, ${DT.calced}` : '')}
-                            onClick={() => go(r, c)}
+                            aria-label={DT.cell(a, shown ?? '', ed === undefined && cell?.f ? cellText(cell).slice(1) : ed?.startsWith('=') ? ed.slice(1) : undefined) + (bold ? `, ${DT.fmtName.b.toLowerCase()}` : '') + (inSel ? `, ${DT.inRange}` : '') + (ed !== undefined || f ? `, ${DT.changed}` : re ? `, ${DT.calced}` : '')}
+                            onClick={(e) => go(r, c, e.shiftKey && editing)}
                             onDoubleClick={() => (go(r, c), startEdit())}
                           >
                             {shown}

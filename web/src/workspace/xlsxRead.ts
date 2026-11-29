@@ -23,6 +23,8 @@ export interface XCell {
   fmt?: string;
   /** V193 (D3): Tochter einer gemeinsamen Formel – Formel aus der Ausgangszelle verschoben */
   shared?: true;
+  /** V194 (D3): fett (Schrift des Zellstils) */
+  b?: true;
 }
 export interface XMerge {
   r0: number;
@@ -164,12 +166,19 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
   // Formate je Zellstil
   const stXml = await zipText(z, `${base}styles.xml`);
   const fmtOfStyle: string[] = [];
+  const boldOfStyle: boolean[] = [];
   if (stXml) {
     const st = parseXml(stXml);
+    // V194 (D3): fett aus der Schrift des Zellstils
+    const bold = kids(find(st, 'fonts'), 'font').map((f) => {
+      const b = kid(f, 'b');
+      return !!b && !['0', 'false'].includes(b.a.val ?? '');
+    });
     const custom = new Map(findAll(st, 'numFmt').map((f) => [+f.a.numFmtId, f.a.formatCode ?? 'General']));
     for (const xf of kids(find(st, 'cellXfs'), 'xf')) {
       const id = +(xf.a.numFmtId ?? 0);
       fmtOfStyle.push(custom.get(id) ?? BUILTIN[id] ?? 'General');
+      boldOfStyle.push(!!bold[+(xf.a.fontId ?? 0)]);
     }
   }
   const sheets: XSheet[] = [];
@@ -216,6 +225,7 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
           }
           if (formula) cell = { ...(cell ?? { v: '' }), f: formula, ...(isChild ? { shared: true as const } : {}) };
           if (cell && (cell.num || cell.f) && fmt !== 'General') cell.fmt = fmt;
+          if (cell && boldOfStyle[+(c.a.s ?? 0)]) cell.b = true;
           if (!cell) continue;
           sheet.cells[addr(rowNo, colNo)] = cell;
           sheet.rows = Math.max(sheet.rows, rowNo);

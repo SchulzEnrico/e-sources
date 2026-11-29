@@ -11396,6 +11396,31 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .tb-ft__cfg label { display: inline-flex; flex-direction: column; font-size: 12px; }
 .tb-ft__cfg input { width: 64px; }
 .tb-ft__dim { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; }
+/* V196 (F-90 Rest, F-91): „+n“ an der Uhr und Liste aller Timer am Ort */
+.tb-ft__more { min-width: 22px; padding: 0 5px; font-size: 11px; font-variant-numeric: tabular-nums; opacity: .7; }
+.tb-ft__more.is-on { opacity: 1; font-weight: 700; color: var(--accent); }
+.tb-tl { width: min(380px, calc(100vw - 16px)) !important; max-height: calc(100vh - 80px); overflow: auto; }
+.tb-tl .tb-ft__head { gap: 8px; }
+.tb-tl__count { margin-left: auto; font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums; }
+.tb-tl__rows { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.tb-tl__row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--border, #ccc); border-radius: 6px; }
+.tb-tl__row.is-focus { border-color: var(--accent); }
+.tb-tl__row.is-held { opacity: .8; font-style: italic; }
+.tb-tl__what { min-width: 0; overflow-wrap: break-word; }
+.tb-tl__what .icon { vertical-align: -2px; }
+.tb-tl__clock { font-variant-numeric: tabular-nums; font-weight: 700; }
+.tb-tl__btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-tl__btns button, .tb-tl .tb-ft__row button { display: inline-flex; align-items: center; gap: 4px; }
+.tb-tl__set { display: block; }
+.tb-tl__free label, .tb-tl__line { display: inline-flex; flex-direction: column; font-size: 12px; gap: 2px; }
+.tb-tl__free input:not([type=number]) { width: 130px; }
+.tb-tl__line { display: flex; margin: 0 0 6px; }
+.tb-tl__line select, .tb-tl__line input { max-width: 100%; }
+.tb-tl__people { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; font-size: 12px; }
+.tb-tl__people label { display: inline-flex; gap: 4px; align-items: center; }
+.tb-tl__lab { flex-basis: 100%; }
+@media (pointer: coarse) { .tb-ft__more, .tb-tl button, .tb-tl input, .tb-tl select { min-height: 44px; min-width: 44px; } }
+@media (forced-colors: active) { .tb-tl__row { border: 1px solid CanvasText; } .tb-ft__more.is-on { color: Highlight; } }
 .note__focus { display: inline-flex; align-items: center; gap: 4px; }
 .note__focus.is-on { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
 html.es-focusing .win:not(.win--stage):not(.win--active) { filter: brightness(.55) saturate(.6); transition: filter .4s; }
@@ -11710,6 +11735,9 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 /* V193 (F-148 D1, Doc V188 W8): Dokument im Tab und als Reiter im Pad */
 .pdoc__kind { flex: none; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .pdoc__body { overflow: auto; }
+/* V196: Dateinamen brechen nur an <wbr> (nach _ - . und vor der Endung); die Endung bleibt am Stück */
+.fname__ext { white-space: nowrap; }
+.pdoc .pportal__name, .docv__name { overflow-wrap: break-word; }
 .pad.pad--doc > .pad__body { overflow: auto; }
 .pad.pad--doc > .pad__body > .docv { min-height: 100%; }
 .pad__tab--doc .pad__tabname { font-style: normal; }
@@ -11752,3 +11780,4 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 /* V194: Leiste des leeren Sheets („Art · Vorhandenes · Übernehmen“) über dem Sheet – das To-do-Sheet liegt mit z-index 1
    gleichauf und kam später, „Übernehmen“ war per Maus nicht klickbar (per Tastatur schon). Die Fläche selbst fängt keine Klicks. */
 .pad__body > .esfree { z-index: 2; }
+.rules__num { width: 76px; }

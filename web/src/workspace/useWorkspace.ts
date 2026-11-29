@@ -1,3 +1,5 @@
+import * as TMR from './timers';
+import type { TimerRule } from './types';
 import * as Lv from './liveProject';
 import { setFit, setZoom } from './zoom';
 import { type ColorsSnap, type DesignSnap, restoreColors, restoreDesign } from './reset';
@@ -257,6 +259,12 @@ export type Action =
   /** V186 (F-107): Fokus-Timer bucht Minuten auf eine Karte bzw. nimmt die Buchung zurück. */
   | { type: 'focusBook'; id: string; min: number; now: number }
   | { type: 'focusUnbook'; id: string; min: number }
+  /** V196 (F-91, M10): gemeinsamer Timer bucht je Teilnehmer einen Eintrag mit Person. */
+  | { type: 'teamBook'; id: string; min: number; people: string[]; now: number }
+  | { type: 'teamUnbook'; id: string; min: number; people: string[] }
+  /** V196 (M7): eigene Timer-Regeln. */
+  | { type: 'timerRuleAdd'; rule: TimerRule }
+  | { type: 'timerRuleChange'; id: string; patch: Partial<Omit<TimerRule, 'id'>> }
   // V187 (Doc V187): Einträge, Stundenzettel, Stechuhr, Auswertung Plan gegen Ist, Erfahrungswert
   | { type: 'timeLog'; id: string; op: TSh.LogOp; now: number }
   | { type: 'clock'; op: TSh.ClockOp; now: number }
@@ -631,6 +639,14 @@ function step(ws: Workspace, a: Action): Workspace {
       return FT.book(ws, a.id, a.min, a.now);
     case 'focusUnbook':
       return FT.unbook(ws, a.id, a.min);
+    case 'teamBook':
+      return TMR.bookTeam(ws, a.id, a.min, a.people, a.now, Ps.meId(ws));
+    case 'teamUnbook':
+      return TMR.unbookTeam(ws, a.id, a.min, a.people, Ps.meId(ws));
+    case 'timerRuleAdd':
+      return TMR.addTimerRule(ws, a.rule);
+    case 'timerRuleChange':
+      return TMR.changeTimerRule(ws, a.id, a.patch);
     case 'timeLog':
       return TSh.applyLog(ws, a.id, a.op, a.now);
     case 'clock':

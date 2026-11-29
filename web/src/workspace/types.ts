@@ -226,6 +226,8 @@ export interface Workspace {
   rulesOff?: string[];
   /** F-164: eingeschaltete Regeln, die ab Werk aus sind (DEFAULT_OFF, z. B. offer). */
   rulesOn?: string[];
+  /** V196 (F-90 Rest, Doc V195 M7/M8, Dateiversion 16): eigene Timer-Regeln; ein/aus über rulesOff (`timer:<id>`). */
+  timerRules?: TimerRule[];
   /** F-218 (V91, v8): Schalter A1–A9 und eingeschaltete Wenn-dann-Regeln (nur Abweichungen vom Werk). */
   ruleSet?: RuleSet;
   /** F-125: Lineal (F-15). */
@@ -597,6 +599,17 @@ export interface NoteChange {
 
 /** F-206 (V65): Plan- und Istwert (Aufwand in Stunden, Kosten in Euro). */
 /** F-107 (V186, T7): ein Zeiteintrag – Tag ('' = alter Ist-Wert ohne Tag), Minuten (von Hand auch negativ), Herkunft. */
+/**
+ * V196 (F-90 Rest, Doc V195 M7): eigene Timer-Regel. `streak` = nach `n` Minuten Fokus ohne Pause ein Hinweis an der Uhr;
+ * `every` = nach jeder `n`-ten Fokus-Phase die lange Pause. `for` = nur Fokus-Timer bzw. nur gemeinsamer Timer (fehlt = beide).
+ */
+export interface TimerRule {
+  id: string;
+  kind: 'streak' | 'every';
+  n: number;
+  for?: 'focus' | 'team';
+}
+
 export interface TimeEntry {
   day: string;
   min: number;

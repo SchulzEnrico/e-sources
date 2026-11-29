@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V195", day: "2026-11-29" };
+export const LIVE_STAND = { chat: "V196", day: "2026-11-29" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -156,8 +156,8 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-243", "title": "Abkürzungsverzeichnis/Glossar im Report", "state": "done", "group": "Synchronisierung", "chats": 3, "day": "2026-11-28", "base": false},
   {"f": "F-244", "title": "**ColorGentlemen als abgeschlossenes Projekt**", "state": "done", "group": "Synchronisierung", "chats": 1, "day": "2026-11-29", "base": false},
   {"f": "F-245", "title": "W3 und laufende Projekte", "state": "done", "group": "Synchronisierung", "chats": 3, "day": "2026-11-29", "base": false},
-  {"f": "F-90", "title": "Fokus-Modus", "state": "part", "group": "Fokus und Timer", "chats": 3, "day": "2026-11-20", "base": true},
-  {"f": "F-91", "title": "Team-Timer", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-90", "title": "Fokus-Modus", "state": "done", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-20", "base": true},
+  {"f": "F-91", "title": "Team-Timer", "state": "part", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-246", "title": "Stechuhr (Wunsch Enrico)", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-29", "base": false},
   {"f": "F-247", "title": "Zeiten in Lessons Learned (Wunsch Enrico)", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-29", "base": false},
   {"f": "F-248", "title": "Bereiche und Klasse Dokument (Wunsch Enrico)", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-29", "base": false},

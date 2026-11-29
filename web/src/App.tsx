@@ -120,7 +120,7 @@ import { FocusRule as FocusRuleDialog } from './components/FocusRule';
 import { ImportBookmarks } from './components/ImportBookmarks';
 import { SortHelp } from './components/SortHelp';
 import { Greeting } from './components/Greeting';
-import { FocusTimer, openFocusTimer, startFocusOn } from './components/FocusTimer';
+import { FocusTimer, openFocusTimer, openTimerList, startFocusOn } from './components/FocusTimer';
 import { ClockButton, toggleClock } from './components/TimeSheet';
 import { UpdateNotice } from './components/UpdateNotice';
 import { useUpdateCheck } from './workspace/useUpdate';
@@ -3414,6 +3414,12 @@ function DeskApp(props: DeskProps) {
       e.stopImmediatePropagation();
       const card = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-note-id]');
       return card?.dataset.noteId ? startFocusOn(card.dataset.noteId) : openFocusTimer();
+    }
+    // V196 (F-90 Rest, Doc V195 M4): Alt/⌥+R öffnet die Liste aller Timer (Alt/⌥+Q ist in der Notiz „Quelle wählen“)
+    if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyR' && !e.repeat) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return openTimerList();
     }
     // V187 (S, Z10): Alt/⌥+U öffnet die Stechuhr
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyU' && !e.repeat) {

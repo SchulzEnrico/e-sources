@@ -30,7 +30,7 @@ import { ProjectViewBody, VIEWS, type ProjectView } from './ProjectCockpit';
 import type { IconName } from '../workspace/icons';
 import { docById, docsList, sizeText } from '../workspace/docs';
 import { DOC_TEXT } from '../workspace/terms';
-import { DocView } from './DocView';
+import { DocView, FileName } from './DocView';
 
 type Kind = 'page' | 'notes' | 'project' | 'doc';
 const KINDS: Kind[] = ['page', 'notes', 'project', 'doc'];
@@ -271,12 +271,12 @@ export function PortalPick(p: {
 }
 
 /** Kopfzeile über Sheet bzw. Projekt im Tab: Name, ggf. Rad „Ansicht“, „Andere Auswahl“. */
-function Head(p: { tab: string; icon: IconName; name: string; onBack: () => void; children?: React.ReactNode }) {
+function Head(p: { tab: string; icon: IconName; name: string; file?: boolean; onBack: () => void; children?: React.ReactNode }) {
   const msg = useCarried(p.tab);
   return (
     <div className="pportal__head">
       <Icon name={p.icon} size={16} />
-      <span className="pportal__name">{p.name}</span>
+      <span className="pportal__name" title={p.file ? p.name : undefined}>{p.file ? <FileName name={p.name} /> : p.name}</span>
       {msg && (
         <span className="pportal__msg" role="status">
           {msg}
@@ -388,11 +388,11 @@ export function PortalDoc(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId:
     );
   return (
     <div className="pnote pdoc" data-doc-kind={d.kind}>
-      <Head tab={p.tabId} icon="doc" name={d.name} onBack={p.onBack}>
+      <Head tab={p.tabId} icon="doc" name={d.name} file onBack={p.onBack}>
         <span className="pdoc__kind">{DOC_TEXT.kinds[d.kind] ?? d.kind}</span>
       </Head>
       <div className="pnote__body pdoc__body">
-        <DocView key={d.id} doc={d} dispatch={p.dispatch} by={p.ws.profile?.name || undefined} />
+        <DocView key={d.id} doc={d} dispatch={p.dispatch} by={p.ws.profile?.name || undefined} inTab />
       </div>
     </div>
   );

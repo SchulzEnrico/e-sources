@@ -7,10 +7,14 @@
  * A1–A9 (Name, Satz, Umschalt-Rad mit den Wahlen) und unter „Notizen“ der Block „Wenn … dann …“ (W1–W4, ein/aus wie
  * die eingebauten). A10 (Pausieren) bleibt im Zahnrad, hier nur ein Verweis.
  */
+import type React from 'react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { NO_CATEGORY } from '../workspace/bookmarks';
 import type { Shown } from '../workspace/look';
-import { type RuleRow, type RuleUndo, cleanDomain, deleteRule, ruleList, tintRuleId } from '../workspace/rules';
+import { type RuleRow, type RuleUndo, TIME_BUILTINS, cleanDomain, deleteRule, ruleList, tintRuleId } from '../workspace/rules';
+import { MAX_RULES, RULE_RANGE, timerRuleId } from '../workspace/timers';
+import type { TimerRule } from '../workspace/types';
+import { newId } from '../workspace/workspace';
 import { RULES_TEXT, TINT_TEXT } from '../workspace/terms';
 import type { TintKind } from '../workspace/tint';
 import type { Workspace } from '../workspace/types';
@@ -36,7 +40,7 @@ interface Props {
   group?: RuleGroup;
 }
 
-const GROUP_ICON = { portals: 'radar', notes: 'notesTasks', display: 'design' } as const;
+const GROUP_ICON = { portals: 'radar', notes: 'notesTasks', time: 'focus', display: 'design' } as const;
 
 /** Esc nur hier verbrauchen (sonst schließt das Cockpit). */
 const escape = (e: KeyboardEvent, run: () => void) => {
@@ -54,6 +58,8 @@ export function Rules(p: Props) {
   const [newTint, setNewTint] = useState<string | null>(null); // null = zu, '' = Auswahl offen, sonst Kategorie-Id
   const [newSite, setNewSite] = useState<{ domain: string; cat: string; bad?: boolean } | null>(null);
   const [grp, setGrp] = useState<RuleGroup>(p.group ?? 'portals');
+  // V196 (F-90 Rest, M7): neue eigene Timer-Regel
+  const [newTimer, setNewTimer] = useState<{ kind: TimerRule['kind']; n: string; for: 'all' | 'focus' | 'team' } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const focusLater = (sel: string) => window.setTimeout(() => box.current?.querySelector<HTMLElement>(sel)?.focus(), 0);
   useEffect(() => void focusLater('.rules__groups'), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,6 +95,7 @@ export function Rules(p: Props) {
   };
   const switchGroup = (g: RuleGroup) => {
     const ids = SWITCH_IDS.filter((id) => SWITCH_GROUP[id] === g);
+    if (!ids.length) return null;
     return (
       <section className="rules__group" aria-labelledby={`rules-h-sw-${g}`}>
         <h3 id={`rules-h-sw-${g}`} className="radar__detail-head">
@@ -205,6 +212,7 @@ export function Rules(p: Props) {
         {editing && (
           <div className="rules__edit" onKeyDown={(e) => escape(e, () => (setEdit(null), focusLater(`[data-rule="${CSS.escape(r.id)}"] input`)))}>
             {r.kind === 'tint' && r.category && tintRows(r.category, `rule-e${i}`, (change) => (p.dispatch({ type: 'tintCategory', id: r.category as string, change }), p.say(RULES_TEXT.changed(r.name))))}
+            {r.kind === 'timer' && r.timer && timerFields(r.timer, `rule-e${i}`, (patch) => (p.dispatch({ type: 'timerRuleChange', id: r.timer!.id, patch }), p.say(RULES_TEXT.changed(RULES_TEXT.timerName({ ...r.timer!, ...patch })))), true)}
             {r.kind === 'site' && (
               <label className="rules__field">
                 {RULES_TEXT.category}{' '}
@@ -223,6 +231,52 @@ export function Rules(p: Props) {
     );
   };
 
+  /** V196: Felder einer Timer-Regel (Zahl und „Gilt für“) – beim Ändern und beim Anlegen gleich aufgebaut. */
+  const timerFields = (r: { kind: TimerRule['kind']; n: number | string; for?: 'all' | 'focus' | 'team' }, prefix: string, onChange: (patch: { n?: number; for?: 'focus' | 'team' | undefined }) => void, late = false) => {
+    const [lo, hi] = RULE_RANGE[r.kind];
+    return (
+      <>
+        <label className="rules__field" htmlFor={`${prefix}-n`}>
+          {RULES_TEXT.timerN[r.kind]}{' '}
+          <input
+            id={`${prefix}-n`}
+            className="radar__filter rules__num"
+            type="number"
+            min={lo}
+            max={hi}
+            {...(late
+              ? {
+                  // beim Ändern erst beim Verlassen oder mit Enter übernehmen – sonst greift die Grenze schon beim Tippen
+                  key: String(r.n),
+                  defaultValue: r.n,
+                  onBlur: (e: React.FocusEvent<HTMLInputElement>) => e.target.value !== '' && Number(e.target.value) !== Number(r.n) && onChange({ n: Number(e.target.value) }),
+                  onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && e.currentTarget.blur(),
+                }
+              : { value: r.n, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange({ n: e.target.value === '' ? NaN : Number(e.target.value) }) })}
+          />
+        </label>
+        <label className="rules__field">
+          {RULES_TEXT.timerForLabel}{' '}
+          <select className="colors__select" value={r.for ?? 'all'} onChange={(e) => onChange({ for: e.target.value === 'all' ? undefined : (e.target.value as 'focus' | 'team') })}>
+            {(['all', 'focus', 'team'] as const).map((f) => (
+              <option key={f} value={f}>
+                {RULES_TEXT.timerFor[f]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </>
+    );
+  };
+  const addTimer = () => {
+    if (!newTimer) return;
+    const rule: TimerRule = { id: newId(), kind: newTimer.kind, n: Number(newTimer.n) || (newTimer.kind === 'streak' ? 60 : 3), ...(newTimer.for !== 'all' ? { for: newTimer.for } : {}) };
+    p.dispatch({ type: 'timerRuleAdd', rule });
+    p.say(RULES_TEXT.added(RULES_TEXT.timerName(rule)));
+    setNewTimer(null);
+    focusLater(`[data-rule="${CSS.escape(timerRuleId(rule.id))}"] input`);
+  };
+
   const addSite = () => {
     if (!newSite) return;
     const d = cleanDomain(newSite.domain);
@@ -233,14 +287,15 @@ export function Rules(p: Props) {
     focusLater(`[data-rule="${CSS.escape(`site:${d}`)}"] input`);
   };
 
-  const group = (kind: RuleRow['kind'], head: string, empty: string | null) => {
-    const list = rows.filter((r) => r.kind === kind);
+  const group = (kind: RuleRow['kind'], head: string, empty: string | null, only?: (r: RuleRow) => boolean) => {
+    const list = rows.filter((r) => r.kind === kind && (!only || only(r)));
     return (
       <section className="rules__group" aria-labelledby={`rules-h-${kind}`}>
         <h3 id={`rules-h-${kind}`} className="radar__detail-head">
           {head}
         </h3>
         {kind === 'builtin' && <p className="rules__note">{RULES_TEXT.builtinNote}</p>}
+        {kind === 'timer' && <p className="rules__note">{RULES_TEXT.timerNote}</p>}
         {list.length === 0 && empty && <p className="overview__empty">{empty}</p>}
         {list.length > 0 && <ul className="rules__list">{list.map(row)}</ul>}
         {kind === 'tint' &&
@@ -282,6 +337,38 @@ export function Rules(p: Props) {
                   }
                 })}
               <button type="button" className="overview__tour" onClick={() => (setNewTint(null), focusLater('.rules__add'))}>
+                {RULES_TEXT.cancel}
+              </button>
+            </div>
+          ))}
+        {kind === 'timer' &&
+          (newTimer === null ? (
+            (p.ws.timerRules?.length ?? 0) >= MAX_RULES ? (
+              <p className="overview__empty">{RULES_TEXT.timerFull}</p>
+            ) : (
+              <button type="button" className="overview__tour rules__add rules__add--timer" onClick={() => (setNewTimer({ kind: 'streak', n: '60', for: 'all' }), focusLater('#rules-new-tkind'))}>
+                {RULES_TEXT.newTimer}
+              </button>
+            )
+          ) : (
+            <div className="rules__edit" onKeyDown={(e) => escape(e, () => (setNewTimer(null), focusLater('.rules__add--timer')))}>
+              <label className="rules__field">
+                {RULES_TEXT.timerKind}{' '}
+                <select id="rules-new-tkind" className="colors__select" value={newTimer.kind} onChange={(e) => setNewTimer({ ...newTimer, kind: e.target.value as TimerRule['kind'], n: e.target.value === 'streak' ? '60' : '3' })}>
+                  {(['streak', 'every'] as const).map((k) => (
+                    <option key={k} value={k}>
+                      {RULES_TEXT.timerKinds[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && (e.preventDefault(), addTimer())}>
+                {timerFields(newTimer, 'rules-new-t', (patch) => setNewTimer({ ...newTimer, ...('n' in patch ? { n: Number.isNaN(patch.n) ? '' : String(patch.n) } : {}), ...('for' in patch ? { for: patch.for ?? 'all' } : {}) }))}
+              </span>
+              <button type="button" className="overview__tour" onClick={addTimer}>
+                {RULES_TEXT.add}
+              </button>
+              <button type="button" className="overview__tour" onClick={() => (setNewTimer(null), focusLater('.rules__add--timer'))}>
                 {RULES_TEXT.cancel}
               </button>
             </div>
@@ -359,7 +446,13 @@ export function Rules(p: Props) {
         <>
           {group('tint', RULES_TEXT.tintHead, RULES_TEXT.tintNone)}
           {group('site', RULES_TEXT.siteHead, RULES_TEXT.siteNone)}
-          {group('builtin', RULES_TEXT.builtinHead, null)}
+          {group('builtin', RULES_TEXT.builtinHead, null, (r) => !(TIME_BUILTINS as string[]).includes(r.id))}
+        </>
+      )}
+      {grp === 'time' && (
+        <>
+          {group('builtin', RULES_TEXT.timeBuiltinHead, null, (r) => (TIME_BUILTINS as string[]).includes(r.id))}
+          {group('timer', RULES_TEXT.timerHead, RULES_TEXT.timerNone)}
         </>
       )}
       {switchGroup(grp)}

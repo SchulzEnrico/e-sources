@@ -9,13 +9,16 @@
 import { NO_CATEGORY } from './bookmarks';
 import { ACCENTS } from './look';
 import { RULES_TEXT } from './terms';
-import type { Tint, Workspace } from './types';
+import type { Tint, TimerRule, Workspace } from './types';
+import { dropTimerRule, putTimerRule, timerRuleId } from './timers';
 
 export type BuiltinRule = 'ask' | 'offer' | 'invite' | 'collect' | 'pause' | 'arbzg';
 /** V186 (F-90, T9): `pause` = Hinweis nach 90 Minuten Fokus ohne Pause. V195 (Z21): `arbzg` = Pausenhinweis der Stechuhr. */
 export const BUILTIN_RULES: BuiltinRule[] = ['ask', 'offer', 'invite', 'collect', 'pause', 'arbzg'];
 
-export type RuleKind = 'tint' | 'site' | 'builtin';
+export type RuleKind = 'tint' | 'site' | 'builtin' | 'timer';
+/** V196: eingebaute Regeln, die zur Gruppe „Zeit“ gehören (dort neben den eigenen Timer-Regeln). */
+export const TIME_BUILTINS: BuiltinRule[] = ['pause', 'arbzg'];
 
 export interface RuleRow {
   /** tint:<Kategorie-Id>, site:<Domain> oder der Name der eingebauten Regel. */
@@ -31,6 +34,8 @@ export interface RuleRow {
   tint?: Tint;
   /** Wie viele Portale die Regel gerade betrifft (tint). */
   portals?: number;
+  /** V196: eigene Timer-Regel (kind 'timer'). */
+  timer?: TimerRule;
 }
 
 export const tintRuleId = (cat: string) => `tint:${cat}`;
@@ -79,6 +84,10 @@ export function ruleList(ws: Workspace): RuleRow[] {
     const name = cat === NO_CATEGORY ? null : (catName(ws, cat) ?? null);
     rows.push({ id, kind: 'site', name: domain, text: RULES_TEXT.siteText(domain, name), on: ruleOn(ws, id), category: cat });
   }
+  for (const r of ws.timerRules ?? []) {
+    const id = timerRuleId(r.id);
+    rows.push({ id, kind: 'timer', name: RULES_TEXT.timerName(r), text: RULES_TEXT.timerText(r), on: ruleOn(ws, id), timer: r });
+  }
   for (const b of BUILTIN_RULES) rows.push({ id: b, kind: 'builtin', name: RULES_TEXT.builtin[b].name, text: RULES_TEXT.builtin[b].text, on: ruleOn(ws, b) });
   return rows;
 }
@@ -103,6 +112,9 @@ export interface RuleUndo {
   tint?: Tint;
   site?: string;
   off: boolean;
+  /** V196: gelöschte Timer-Regel und ihre Stelle. */
+  timer?: TimerRule;
+  at?: number;
 }
 
 /** Regel löschen (eingebaute lassen sich nicht löschen); gibt den alten Stand mit. */
@@ -128,6 +140,11 @@ export function deleteRule(ws: Workspace, id: string): { ws: Workspace; undo: Ru
     const next: Workspace = Object.keys(siteCategory).length ? { ...rest, siteCategory } : rest;
     return { ws: setRuleOn(next, id, true), undo: { id, site: v, off } };
   }
+  if (id.startsWith('timer:')) {
+    const out = dropTimerRule(ws, id.slice(6));
+    if (!out.rule) return { ws, undo: null };
+    return { ws: setRuleOn(out.ws, id, true), undo: { id, off, timer: out.rule, at: out.at } };
+  }
   return { ws, undo: null };
 }
 
@@ -141,6 +158,8 @@ export function restoreRule(ws: Workspace, u: RuleUndo): Workspace {
   } else if (u.id.startsWith('site:') && u.site !== undefined) {
     next = setSiteCategory(ws, u.id.slice(5), u.site);
     if (next === ws && ws.siteCategory?.[u.id.slice(5)] !== u.site) return ws;
+  } else if (u.id.startsWith('timer:') && u.timer) {
+    next = putTimerRule(ws, u.timer, u.at ?? 0);
   } else return ws;
   return setRuleOn(next, u.id, !u.off);
 }

@@ -78,7 +78,33 @@ async function picOf(file: File): Promise<NewPic & { url: string }> {
   return { bytes: new Uint8Array(await file.arrayBuffer()), ext, w: img.naturalWidth || 1, h: img.naturalHeight || 1, name: file.name, url };
 }
 
-export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string }) {
+/** V196: Dateiname, der nur an sinnvollen Stellen umbricht – nach „_“, „-“, „.“ und Leerzeichen sowie vor der
+ *  Endung, nie mitten im Wort („V195_Test.do cx“ im schmalen Portal-Tab). Die Endung bleibt zusammen. */
+export function FileName({ name }: { name: string }) {
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  const parts = stem.match(/[^_\-. ]*[_\-. ]?/g)?.filter(Boolean) ?? [stem];
+  return (
+    <>
+      {parts.map((t, i) => (
+        <span key={i}>
+          {i > 0 && <wbr />}
+          {t}
+        </span>
+      ))}
+      {ext && (
+        <>
+          <wbr />
+          <span className="fname__ext">{ext}</span>
+        </>
+      )}
+    </>
+  );
+}
+
+/** `inTab` (V196): im Portal-Tab steht der Name schon im Tab-Kopf – hier nicht noch einmal. */
+export function DocView({ doc, onRemove, dispatch, by, inTab }: { doc: DocFile; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string; inTab?: boolean }) {
   const [state, setState] = useState<Loaded>({ st: 'loading' });
   const [rev, setRev] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -379,7 +405,11 @@ export function DocView({ doc, onRemove, dispatch, by }: { doc: DocFile; onRemov
     <div className={`docv${editing ? ' is-editing' : ''}`} onKeyDown={onKey}>
       <div className="docv__bar">
         <Icon name="doc" size={16} />
-        <span className="docv__name">{doc.name}</span>
+        {!inTab && (
+          <span className="docv__name">
+            <FileName name={doc.name} />
+          </span>
+        )}
         <span className="docv__meta">{DT.meta(DT.kinds[doc.kind] ?? '', sizeText(doc.size), at, doc.dev)}{doc.saved ? ` · ${DT.savedAt(dayTime(doc.saved), doc.savedBy)}` : ''}</span>
         <span className="grow" />
         {editable && (

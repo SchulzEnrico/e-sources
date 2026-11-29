@@ -49,8 +49,9 @@ export type SwitchValue<K extends SwitchId> = (typeof SWITCHES)[K][number];
 export const SWITCH_IDS = Object.keys(SWITCHES) as SwitchId[];
 
 /** Gruppe im Bereich „Regeln“ (RG5). */
-export type RuleGroup = 'portals' | 'notes' | 'display';
-export const RULE_GROUPS: readonly RuleGroup[] = ['portals', 'notes', 'display'];
+export type RuleGroup = 'portals' | 'notes' | 'time' | 'display';
+/** V196: Gruppe „Zeit“ (Timer-Regeln, Pausen, Stechuhr) zwischen Notizen und Anzeige. */
+export const RULE_GROUPS: readonly RuleGroup[] = ['portals', 'notes', 'time', 'display'];
 
 export const SWITCH_GROUP: Record<SwitchId, RuleGroup> = {
   notice: 'display',

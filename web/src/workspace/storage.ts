@@ -1,3 +1,4 @@
+import { cleanTimerRules } from './timers';
 import { adoptFiles, docSheet, parseDocs } from './docs';
 import { CATEGORY_ICONS } from './icons';
 import { parseFit, parseZoom } from './zoom';
@@ -309,9 +310,13 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   for (const p of panels as PanelMeta[]) if (p.category && !catIds.has(p.category)) delete p.category;
   const siteCategory: Record<string, string> = {};
   if (isObj(data.siteCategory)) for (const [k, v] of Object.entries(data.siteCategory)) if (typeof v === 'string' && (v === '' || catIds.has(v))) siteCategory[k] = v;
+  // V196 (F-90 Rest): eigene Timer-Regeln
+  const timerRules = cleanTimerRules(data.timerRules);
+  const timerIds = new Set(timerRules.map((r) => r.id));
   // F-164: ausgeschaltete Regeln – nur bekannte Arten, ohne Doppelte
+  // V196: bisher gingen „invite“, „pause“ und „arbzg“ beim Laden verloren (blieben nach Neuladen an) – jetzt alle eingebauten
   const rulesOff = Array.isArray(data.rulesOff)
-    ? [...new Set((data.rulesOff as unknown[]).filter((x): x is string => typeof x === 'string' && ((x.startsWith('tint:') && catIds.has(x.slice(5))) || /^site:./.test(x) || ['ask', 'collect'].includes(x))))]
+    ? [...new Set((data.rulesOff as unknown[]).filter((x): x is string => typeof x === 'string' && ((x.startsWith('tint:') && catIds.has(x.slice(5))) || /^site:./.test(x) || (x.startsWith('timer:') && timerIds.has(x.slice(6))) || ['ask', 'collect', 'invite', 'pause', 'arbzg'].includes(x))))]
     : [];
   const rulesOn = Array.isArray(data.rulesOn) ? [...new Set((data.rulesOn as unknown[]).filter((x): x is string => x === 'offer'))] : [];
   // F-51: Desks früh prüfen, damit Sammlungen von Portalen in gespeicherten Layouts erhalten bleiben
@@ -446,6 +451,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(Object.keys(siteCategory).length ? { siteCategory } : {}),
     ...(rulesOff.length ? { rulesOff } : {}),
     ...(rulesOn.length ? { rulesOn } : {}),
+    ...(timerRules.length ? { timerRules } : {}),
     ...(parseRuleSet(data.ruleSet) ? { ruleSet: parseRuleSet(data.ruleSet) } : {}),
     ruler: isObj(data.ruler)
       ? {

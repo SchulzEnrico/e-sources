@@ -44,6 +44,16 @@ export interface FocusTimer {
   streak: number;
   /** Hinweis „Pause“ für diese Strecke schon gezeigt. */
   told?: true;
+  /** V196 (eigene Regeln): höchste Schwelle in Minuten, für die der Hinweis in dieser Strecke schon kam. */
+  toldAt?: number;
+}
+
+/** V196: was Fokus-Timer und Countdowns gemeinsam haben – Beginn, Länge, Anhalten. */
+export interface Run {
+  start: number;
+  length: number;
+  heldAt?: number;
+  held: number;
 }
 
 const dayOf = (now: number) => {
@@ -64,12 +74,12 @@ export function cleanCfg(v: unknown): FocusCfg {
 }
 
 /** Gelaufene Zeit der Phase in ms (ohne Anhalten). */
-export function elapsed(t: FocusTimer, now: number): number {
+export function elapsed(t: Run, now: number): number {
   const stop = t.heldAt ?? now;
   return Math.max(0, Math.min(t.length, stop - t.start - t.held));
 }
 /** Restzeit in ms. */
-export const remaining = (t: FocusTimer, now: number) => Math.max(0, t.length - elapsed(t, now));
+export const remaining = (t: Run, now: number) => Math.max(0, t.length - elapsed(t, now));
 /** Restzeit als „mm:ss“ (über eine Stunde „h:mm:ss“). */
 export function clock(ms: number): string {
   const s = Math.ceil(ms / 1000);
@@ -94,16 +104,17 @@ export function startFocus(prev: FocusTimer | undefined, now: number, cfg: Focus
     // Pause übersprungen bzw. direkt neu gestartet: die Strecke läuft weiter
     streak: prev && prev.phase === 'focus' ? prev.streak + elapsed(prev, now) / MIN : 0,
     ...(prev?.told && prev.phase === 'focus' ? { told: true as const } : {}),
+    ...(prev?.toldAt && prev.phase === 'focus' ? { toldAt: prev.toldAt } : {}),
   };
 }
 
-export function hold(t: FocusTimer, now: number): FocusTimer {
+export function hold<T extends Run>(t: T, now: number): T {
   return t.heldAt !== undefined ? t : { ...t, heldAt: now };
 }
-export function resume(t: FocusTimer, now: number): FocusTimer {
+export function resume<T extends Run>(t: T, now: number): T {
   if (t.heldAt === undefined) return t;
   const { heldAt, ...rest } = t;
-  return { ...rest, held: t.held + (now - heldAt) };
+  return { ...rest, held: t.held + (now - heldAt) } as T;
 }
 
 /** Minuten, die eine Fokus-Phase bis jetzt gebracht hat (gerundet; unter MIN_BOOK = 0). Pausen bringen 0. */
@@ -118,6 +129,8 @@ export interface Step {
   t?: FocusTimer;
   book?: { note: string; min: number };
   event?: 'focusEnd' | 'pauseEnd' | 'stopped' | 'break';
+  /** V196: bei `break` die erreichte Schwelle in Minuten (für den Satz an der Uhr). */
+  breakMin?: number;
 }
 
 /** Stopp (T6): bucht die gelaufenen Minuten der Fokus-Phase, Timer aus. */
@@ -144,14 +157,27 @@ export function toPause(t: FocusTimer, now: number, cfg: FocusCfg = FOCUS_DEFAUL
   return { t: next, ...(t.note && min ? { book: { note: t.note, min } } : {}), event: 'focusEnd' };
 }
 
-/** Uhr-Schritt (jede Sekunde): Phasenende → Pause bzw. aus; Pausenregel (T9) einmal je Strecke. */
-export function tick(t: FocusTimer, now: number, cfg: FocusCfg = FOCUS_DEFAULT, breakRule = true): Step {
+/**
+ * Uhr-Schritt (jede Sekunde): Phasenende → Pause bzw. aus; Pausenregel (T9) einmal je Strecke.
+ * V196: `breakRule` darf eine Liste von Schwellen in Minuten sein (eingebaute 90 und eigene Regeln) – je Schwelle
+ * einmal je Strecke; `true` = nur 90, `false` = keine.
+ */
+export function tick(t: FocusTimer, now: number, cfg: FocusCfg = FOCUS_DEFAULT, breakRule: boolean | readonly number[] = true): Step {
   if (t.heldAt !== undefined) return { t };
   if (remaining(t, now) <= 0) {
     if (t.phase === 'focus') return toPause(t, now, cfg);
     return { event: 'pauseEnd' };
   }
-  if (breakRule && t.phase === 'focus' && !t.told && t.streak + elapsed(t, now) / MIN >= BREAK_AFTER) return { t: { ...t, told: true }, event: 'break' };
+  const marks = breakRule === true ? [BREAK_AFTER] : breakRule === false ? [] : breakRule;
+  if (t.phase === 'focus' && marks.length) {
+    const told = t.toldAt ?? (t.told ? BREAK_AFTER : 0);
+    const streak = t.streak + elapsed(t, now) / MIN;
+    const due = marks.filter((m) => m > told && m <= streak);
+    if (due.length) {
+      const top = Math.max(...due);
+      return { t: { ...t, told: true, toldAt: Math.max(top, told) }, event: 'break', breakMin: top };
+    }
+  }
   return { t };
 }
 
@@ -259,5 +285,6 @@ export function cleanTimer(v: unknown): FocusTimer | undefined {
     day: o.day,
     streak: num(o.streak) ?? 0,
     ...(o.told === true ? { told: true as const } : {}),
+    ...(num(o.toldAt) ? { toldAt: num(o.toldAt) as number } : {}),
   };
 }

@@ -92,6 +92,10 @@ export const TERMS = {
   cockpit: 'Cockpit = Überblick über alle Desks; das Radar darin zeigt die Anordnung der Slots',
   focus: 'Fokusanzeige = wie viel gerade offen ist; Grün heißt gut überschaubar',
   focusPhase: 'Fokus-Phase = feste Zeit für eine Sache (Standard 25 Minuten) mit Pause danach; an einer Karte gestartet, landet die Zeit in „Aufwand – Ist“',
+  // V196 (F-90 Rest, F-91, Doc V195): Timer-Arten
+  timer: 'Timer = Uhr, die eine Zeit abmisst – Fokus-Timer, Countdown oder gemeinsamer Timer; bis zu 5 laufen gleichzeitig',
+  countdown: 'Countdown = Zeit, die rückwärts abläuft und am Ende erinnert (z. B. Termin in 15 Minuten); bucht nichts',
+  teamTimer: 'Gemeinsamer Timer = dieselben Fokus- und Pausenphasen für mehrere Personen; an einer Karte bucht er je Teilnehmer',
   // V187 (Z14): Zeiteinträge, Stundenzettel, Stechuhr, Aktuelle Arbeit, Erfahrungswert
   timeEntry: 'Zeiteintrag = gebuchte Minuten an einem Tag auf einer Karte, mit Person – vom Fokus-Timer oder von Hand; „Aufwand – Ist“ ist ihre Summe',
   timesheet: 'Stundenzettel = gebuchte Zeit einer Person je Karte und Tag einer Woche (Mo–So), mit Summen',
@@ -402,6 +406,21 @@ export const RULES_TEXT = {
   added: (name: string) => `Regel „${name}“ angelegt.`,
   changed: (name: string) => `Regel „${name}“ geändert.`,
   off: 'aus',
+  // V196 (F-90 Rest, Doc V195 M7/M8): eigene Timer-Regeln in der Gruppe „Zeit“
+  timeBuiltinHead: 'Eingebaute Zeitregeln',
+  timerHead: 'Eigene Timer-Regeln',
+  timerNote: 'Gelten für dein Profil auf diesem Gerät. Fokus-Phase = feste Zeit für eine Sache (Fokus-Timer); gemeinsamer Timer = dieselben Phasen für mehrere Personen.',
+  timerNone: 'Noch keine eigene Timer-Regel. Lege eine an – z. B. „nach 60 Minuten Fokus ohne Pause erinnern“.',
+  timerName: (r: { kind: 'streak' | 'every'; n: number }) => (r.kind === 'streak' ? `Pause nach ${r.n} Minuten` : `Lange Pause nach ${r.n} Phasen`),
+  timerFor: { all: 'Fokus-Timer und gemeinsamer Timer', focus: 'nur Fokus-Timer', team: 'nur gemeinsamer Timer' } as Record<'all' | 'focus' | 'team', string>,
+  timerText: (r: { kind: 'streak' | 'every'; n: number; for?: 'focus' | 'team' }) =>
+    `${r.kind === 'streak' ? `Läuft ein Timer ${r.n} Minuten Fokus ohne Pause, erinnert ein Hinweis an der Uhr an eine Pause. Nichts wird gesperrt.` : `Nach jeder ${r.n}. Fokus-Phase kommt die lange Pause (statt nach der Einstellung des Timers).`} Gilt für: ${({ all: 'Fokus-Timer und gemeinsamer Timer', focus: 'nur Fokus-Timer', team: 'nur gemeinsamer Timer' } as const)[r.for ?? 'all']}.`,
+  newTimer: '+ Timer-Regel',
+  timerKind: 'Art',
+  timerKinds: { streak: 'Nach … Minuten Fokus ohne Pause → Hinweis', every: 'Nach jeder …-ten Phase → lange Pause' } as Record<'streak' | 'every', string>,
+  timerN: { streak: 'Minuten', every: 'Phasen' } as Record<'streak' | 'every', string>,
+  timerForLabel: 'Gilt für',
+  timerFull: 'Höchstens 20 eigene Timer-Regeln.',
 } as const;
 
 export const TINT_TEXT = {
@@ -2996,9 +3015,9 @@ export const TASK_LAYOUT_TEXT: typeof NOTES_LAYOUT_TEXT = {
 /** F-218 (V91): Schalter A1–A9 und Wenn-dann-Regeln W1–W4 im Bereich „Regeln“. */
 export const RULE_SET_TEXT = {
   by: 'Regel',
-  groups: { portals: 'Portale', notes: 'Notizen', display: 'Anzeige' } as Record<'portals' | 'notes' | 'display', string>,
+  groups: { portals: 'Portale', notes: 'Notizen', time: 'Zeit', display: 'Anzeige' } as Record<'portals' | 'notes' | 'time' | 'display', string>,
   groupLabel: 'Gruppe der Regeln',
-  groupHint: { portals: 'Farben, Seite → Kategorie, eingebaute Regeln und Sources', notes: 'Pads, Sheets, Kanban und Wenn-dann-Regeln', display: 'Meldungen und Erinnerungen' } as Record<'portals' | 'notes' | 'display', string>,
+  groupHint: { portals: 'Farben, Seite → Kategorie, eingebaute Regeln und Sources', notes: 'Pads, Sheets, Kanban und Wenn-dann-Regeln', time: 'Timer, Pausen und Stechuhr – eingebaute und eigene Timer-Regeln', display: 'Meldungen und Erinnerungen' } as Record<'portals' | 'notes' | 'time' | 'display', string>,
   groupSaid: (name: string) => `Regeln der Gruppe ${name}.`,
   switchNote: 'Ab Werk gilt die erste Wahl. Rad drehen, klicken oder Pfeiltasten.',
   notFactory: 'geändert',
@@ -3765,6 +3784,61 @@ export const FOCUS_TIMER_TEXT = {
   cardOn: (clock: string) => `Im Fokus · ${clock}`,
   cardOnTip: 'Der Fokus-Timer läuft auf dieser Notiz – Klick öffnet den Timer',
   srEnd: 'Fokus-Phase vorbei.',
+};
+
+/** V196 (F-90 Rest, F-91; Doc V195 M1–M11): mehrere Timer – Liste an der Uhr, Countdowns, gemeinsamer Timer. */
+export const TIMERS_TEXT = {
+  more: (n: number) => `+${n}`,
+  moreTip: (n: number) => `${n === 1 ? '1 weiterer Timer läuft' : `${n} weitere Timer laufen`} – Liste öffnen (Alt/⌥+R)`,
+  listTip: 'Alle Timer: Fokus-Timer, Countdowns und gemeinsamer Timer – Liste öffnen (Alt/⌥+R)',
+  list: 'Alle Timer',
+  intro: 'Bis zu 5 Timer gleichzeitig. Nur der Fokus-Timer bucht Zeit auf eine Karte und dunkelt ab; ein Countdown erinnert nur, ein gemeinsamer Timer gibt mehreren Personen dieselben Phasen.',
+  kinds: { focus: 'Fokus-Timer', count: 'Countdown', team: 'Gemeinsamer Timer' } as Record<'focus' | 'count' | 'team', string>,
+  none: 'Kein Timer läuft.',
+  full: 'Schon 5 Timer – erst einen beenden.',
+  newCount: 'Countdown',
+  newCountHint: 'Countdown = Zeit, die rückwärts abläuft und am Ende erinnert. Bucht nichts.',
+  presets: { meet: 'Termin', short: 'Kurze Pause', lunch: 'Mittag', egg: 'Ei' } as Record<'meet' | 'short' | 'lunch' | 'egg', string>,
+  presetTip: (name: string, min: number) => `Countdown „${name}“ über ${min} min starten`,
+  free: 'Frei',
+  freeName: 'Name',
+  freeNamePh: 'z. B. Anruf',
+  freeMin: 'Minuten',
+  freeStart: 'Starten',
+  started: (name: string, min: number) => `Countdown „${name}“ läuft – ${min} min.`,
+  warn: (name: string) => `„${name}“: noch 5 min.`,
+  done: (name: string) => `„${name}“ ist fertig.`,
+  ended: (name: string) => `„${name}“ beendet.`,
+  end: 'Beenden',
+  endTip: (name: string) => `„${name}“ beenden`,
+  hold: 'Anhalten',
+  resume: 'Weiter',
+  held: 'angehalten',
+  left: (clock: string) => `${clock} übrig`,
+  row: (kind: string, name: string, clock: string, held: boolean) => `${kind} ${name}: ${clock} übrig${held ? ', angehalten' : ''}`,
+  sound: 'Ton am Ende eines Countdowns',
+  soundHint: 'Kurzer Ton bei „Fertig“ – nur auf diesem Gerät, ab Werk aus.',
+  // Gemeinsamer Timer (F-91)
+  newTeam: 'Gemeinsamer Timer …',
+  newTeamHint: 'Gemeinsamer Timer = dieselben Fokus- und Pausenphasen für mehrere Personen. Läuft vorerst auf diesem Gerät – der Abgleich zwischen Geräten kommt mit den Konten (F-81).',
+  teamName: 'Name',
+  teamNamePh: 'z. B. Team-Sprint',
+  teamPeople: 'Teilnehmer (aus Cockpit „Personen“)',
+  teamNoPeople: 'Noch keine Personen – lege sie im Cockpit „Personen“ an. Du selbst bist immer dabei.',
+  teamCard: 'Auf Karte buchen (optional)',
+  teamCardNone: 'keine – bucht nichts',
+  teamStart: (m: number) => `Gemeinsam starten (${m} min)`,
+  teamOne: 'Schon ein gemeinsamer Timer läuft.',
+  teamStarted: (name: string, n: number) => `Gemeinsamer Timer „${name}“ läuft – ${n} Teilnehmer.`,
+  teamWho: (names: string) => `mit ${names}`,
+  teamBooked: (min: number, n: number, title: string) => `${min} min je Teilnehmer (${n}) auf „${title}“ gebucht.`,
+  teamNext: 'Pause vorbei – die nächste gemeinsame Fokus-Phase läuft.',
+  teamLocal: 'Läuft auf diesem Gerät; Abgleich mit Konten (F-81) folgt.',
+  me: 'ich',
+  cancel: 'Abbrechen',
+  close: 'Schließen',
+  rulesHint: 'Eigene Regeln für Pausen: Cockpit › Regeln › Zeit.',
+  breakAt: (min: number) => `Schon ${min} Minuten Fokus ohne Pause – Zeit für eine Pause? („Pause jetzt“)`,
 };
 
 export const FEEDBACK_TEXT = {
@@ -5380,6 +5454,10 @@ export const TERM_EXAMPLE: Record<string, string> = {
   'fokus-phase': 'In der Notiz „Angebot schreiben“ auf „Fokus“ – nach 25 Minuten steht in „Aufwand – Ist“ 0,42 h mehr, dann kommen 5 Minuten Pause.',
   'zeiteintrag': 'Am Dienstag 45 Minuten mit dem Fokus-Timer auf „Angebot schreiben“, am Mittwoch 30 Minuten von Hand nachgetragen – „Aufwand – Ist“ zeigt 1,25 h.',
   'stundenzettel': 'KW 48: Montag 3 h „Angebot schreiben“, Dienstag 2 h „Kundentermin vorbereiten“ – unten 5 h gebucht, rechts je Karte die Summe.',
+  // V196 (F-90 Rest, F-91)
+  'timer': 'Fokus-Timer auf „Angebot schreiben“, daneben ein Countdown „Termin“ über 15 Minuten – die Uhr zeigt den Fokus-Timer, „+1“ den Countdown.',
+  'countdown': 'Countdown „Ei“ über 7 Minuten – nach 7 Minuten steht an der Uhr „„Ei“ ist fertig.“',
+  'gemeinsamer timer': 'Gemeinsamer Timer „Team-Sprint“ mit Anna und Ben auf der Karte „Release vorbereiten“ – nach 25 Minuten bucht er für jeden 25 Minuten.',
   'stechuhr': 'Kommen 8:00, Pause 12:00–12:30, Gehen 16:30 – 8 h da, 6:30 h gebucht, also 1:30 h noch keiner Karte zugeordnet.',
   'aktuelle arbeit': 'In MS Project steht beim Vorgang „Lackieranlage installieren“ unter „Aktuelle Arbeit“ 32 h – so viel ist schon geleistet.',
   'erfahrungswert': 'Im alten Projekt brauchte „Lackiermeister einstellen“ 61 h statt 55 h – im neuen Projekt schlägt E-Sources 61 h vor, mit Faktor 1,2 also 73,2 h.',

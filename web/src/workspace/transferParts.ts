@@ -18,7 +18,7 @@ export const PART_OF: Record<keyof Workspace, PartId | 'device'> = {
   notes: 'notes', noteViews: 'notes', docs: 'notes', pads: 'notes', deskNotes: 'notes', boardTemplates: 'notes', tagColors: 'notes',
   projects: 'projects', persons: 'projects', decisions: 'projects', focusViews: 'projects', calendar: 'projects',
   formTemplates: 'projects', layoutTemplates: 'projects',
-  rulesOff: 'settings', rulesOn: 'settings', ruleSet: 'settings', look: 'settings', focus: 'settings', profile: 'settings',
+  rulesOff: 'settings', rulesOn: 'settings', timerRules: 'settings', ruleSet: 'settings', look: 'settings', focus: 'settings', profile: 'settings',
   pause: 'settings', pauseShown: 'settings', engine: 'settings', feedback: 'settings', feedbackPrefs: 'settings', wheels: 'settings',
   winSetup: 'device', padDesks: 'device', clock: 'device', devLimit: 'settings',
 };

@@ -176,6 +176,8 @@ export interface Bookmark {
   origin?: BookmarkOrigin;
   /** F-202: Tabs mit dieser Source pausieren nie. */
   keep?: boolean;
+  /** V208 (F-37 Rest): wo die Source aufgeht – fehlt = automatisch nach der Domain (F-43). */
+  open?: 'portal' | 'out';
 }
 
 /** F-185: Wie eine Source in die Library kam. */

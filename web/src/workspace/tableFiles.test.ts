@@ -95,3 +95,77 @@ describe('V148 CSV-Import: gleichnamige Personen mit Rückfrage', () => {
     expect(all.ok && all.persons).toBe(0);
   });
 });
+
+/** V208 (F-209): CSV-Exporte von Asana, Jira, Planner und Todoist. */
+describe('V208 F-209 weitere Dienste über CSV', () => {
+  const empty = (): Workspace => ({ ...W.defaultWorkspace(), notes: [] }) as Workspace;
+  const tasks = (ws: Workspace, pid: string) => (ws.notes ?? []).filter((n) => n.project === pid);
+  it('Asana: Abschnitte werden Sammelvorgänge, erledigt, Tags, Person', () => {
+    const csv = [
+      'Task ID,Created At,Completed At,Last Modified,Name,Section/Column,Assignee,Assignee Email,Start Date,Due Date,Tags,Notes',
+      '1,2026-11-01,2026-11-20,2026-11-20,Konzept schreiben,Planung,Anna Berg,a@b.de,2026-11-02,2026-11-10,"wichtig,doku",Erste Fassung',
+      '2,2026-11-01,,2026-11-21,Termine abstimmen,Planung,,,,2026-12-04,,',
+      '3,2026-11-02,,2026-11-22,Bühne bauen,Umsetzung,Ben Ohl,,,,,',
+    ].join('\n');
+    const r = Tf.importCsv(empty(), csv, { name: 'asana.csv', now: 5 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const all = tasks(r.ws, r.project);
+    expect(all.map((n) => n.title)).toEqual(['Planung', 'Konzept schreiben', 'Termine abstimmen', 'Umsetzung', 'Bühne bauen']);
+    const plan = all[0];
+    expect(all[1].parent).toBe(plan.id);
+    expect(all[1].state).toBe('done');
+    expect(all[1].tags).toEqual(['wichtig', 'doku']);
+    expect(all[1].text).toBe('Erste Fassung');
+    expect(all[2].due).toBe('2026-12-04');
+    expect(r.persons).toBe(2);
+    expect(Pj.projectById(r.ws, r.project)?.name).toBe('asana');
+  });
+  it('Jira: Summary, Status, mehrere Labels-Spalten', () => {
+    const csv = [
+      'Summary,Issue key,Issue Type,Status,Assignee,Labels,Labels,Description',
+      'Login reparieren,ES-1,Bug,In Progress,Cara Dee,web,dringend,Fehler beim Anmelden',
+      'Release vorbereiten,ES-2,Task,Done,,,,',
+      'Doku,ES-3,Task,To Do,,,,',
+    ].join('\n');
+    const r = Tf.importCsv(empty(), csv, { now: 5 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const all = tasks(r.ws, r.project);
+    expect(all.map((n) => n.state)).toEqual(['doing', 'done', 'open']);
+    expect(all[0].tags).toEqual(['web', 'dringend']);
+  });
+  it('Planner (deutsch und englisch): Bucket, Status als Text', () => {
+    const de = ['Aufgaben-ID;Aufgabenname;Bucketname;Status;Zugewiesen an;Startdatum;Fälligkeitsdatum;Bezeichnungen;Beschreibung', 'x1;Flyer drucken;Werbung;Abgeschlossen;Dana Ott;01.12.2026;03.12.2026;Druck;', 'x2;Stand buchen;Werbung;Nicht begonnen;;;;;'].join('\n');
+    const a = Tf.importCsv(empty(), de, { now: 5 });
+    expect(a.ok && tasks(a.ws, a.project).map((n) => `${n.title}:${n.state}`)).toEqual(['Werbung:open', 'Flyer drucken:done', 'Stand buchen:open']);
+    const en = ['Task ID,Task Name,Bucket Name,Progress,Assigned To,Due Date', 'y1,Plakat,Werbung,In progress,,12/4/2026'].join('\n');
+    const b = Tf.importCsv(empty(), en, { now: 5 });
+    expect(b.ok && tasks(b.ws, b.project).map((n) => `${n.title}:${n.state}:${n.due ?? ''}`)).toEqual(['Werbung:open:', 'Plakat:doing:2026-12-04']);
+  });
+  it('Todoist: nur Aufgaben, Abschnitte und Einrückung', () => {
+    const csv = [
+      'TYPE,CONTENT,DESCRIPTION,PRIORITY,INDENT,AUTHOR,RESPONSIBLE,DATE,DATE_LANG,TIMEZONE',
+      'task,Einkaufen,,4,1,Ich,,2026-12-02,de,Europe/Berlin',
+      'section,Projekt,,,,,,,,',
+      'task,Angebot schreiben,,1,1,Ich,,,de,',
+      'task,Preise prüfen,,1,2,Ich,,,de,',
+      'note,Nur ein Kommentar,,,,,,,,',
+    ].join('\n');
+    const r = Tf.importCsv(empty(), csv, { now: 5 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const all = tasks(r.ws, r.project);
+    expect(all.map((n) => n.title)).toEqual(['Einkaufen', 'Projekt', 'Angebot schreiben', 'Preise prüfen']);
+    expect(all[2].parent).toBe(all[1].id);
+    expect(all[3].parent).toBe(all[2].id);
+    expect(all[0].due).toBe('2026-12-02');
+    expect(r.skipped).toBe(1);
+  });
+  it('MS-Project-CSV bleibt wie bisher (keine Gruppen)', () => {
+    const ws = cg();
+    const csv = Tf.exportCsv(ws, Sp.SAMPLE_PROJECT, { today: day });
+    const r = Tf.importCsv(empty(), csv, { now: 5 });
+    expect(r.ok && r.tasks).toBe(ganttOf(ws, Sp.SAMPLE_PROJECT, day).rows.length);
+  });
+});

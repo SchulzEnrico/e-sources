@@ -3,8 +3,9 @@ import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { LibraryWheel, NoteLibrary, notesOfPanel, useLibMode } from './LibraryNotes';
 import { pageTitle, sourceForUrl } from '../workspace/noteSources';
-import { LIB_TEXT, LINK_CHECK_TEXT, SOURCE_SUGGEST_TEXT } from '../workspace/terms';
+import { LIB_TEXT, LINK_CHECK_TEXT, SOURCE_OPEN_TEXT, SOURCE_SUGGEST_TEXT } from '../workspace/terms';
 import { sourceSuggestions } from '../workspace/sourceSuggest';
+import { type SourceOpen, openHint, openOf } from '../workspace/sourceOpen';
 import { type CheckEvery, type CheckMemo, type LinkState, checkDue, checkLinks, linkSummary, linkTargets, memoAfter, memoKey, readMemo, writeMemo } from '../workspace/linkCheck';
 import { PROBE } from '../workspace/probe';
 import { SiteIcon, useDisplay } from './SiteIcon';
@@ -77,6 +78,8 @@ export function BookmarkEditor(props: {
   const [note, setNote] = useState(b.note ?? '');
   const [panels, setPanels] = useState<string[]>(b.panels);
   const [keep, setKeep] = useState(!!b.keep);
+  // V208 (F-37 Rest): wo die Source aufgeht
+  const [open, setOpen] = useState<SourceOpen>(openOf(b));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   useEffect(() => titleRef.current?.select(), []);
@@ -111,7 +114,7 @@ export function BookmarkEditor(props: {
     lastCategory = cat;
     // F-185: neue Sources von Hand (☆ oder Library); beim Ändern bleibt die Herkunft
     const origin = b.origin ?? (props.isNew ? originOf(ws, 'hand') : undefined);
-    props.dispatch({ type: 'saveBookmark', bookmark: { ...b, title, url, category: cat, tags: tags.split(','), note, panels, origin, keep } });
+    props.dispatch({ type: 'saveBookmark', bookmark: { ...b, title, url, category: cat, tags: tags.split(','), note, panels, origin, keep, open: open === 'auto' ? undefined : open } });
     props.onDone(props.isNew ? 'Source in der Library gespeichert.' : 'Source geändert.');
   };
 
@@ -263,6 +266,24 @@ export function BookmarkEditor(props: {
           <Icon name="keep" size={14} /> {PAUSE_TEXT.sourceKeep}
         </label>
         <p className="bm-hint" id="bm-keep-hint">{PAUSE_TEXT.sourceKeepHint}</p>
+        {/* V208 (F-37 Rest): Öffnen je Source – geht vor der Wahl je Domain */}
+        <div className="bm-open">
+          <span className="bm-open__label" aria-hidden="true">
+            {SOURCE_OPEN_TEXT.wheel}
+          </span>
+          <ModeWheel
+            id="bm-open"
+            label={`${SOURCE_OPEN_TEXT.wheel} – wo diese Source aufgeht`}
+            value={open}
+            onChange={(v) => setOpen(v as SourceOpen)}
+            options={[
+              { id: 'auto', name: SOURCE_OPEN_TEXT.nameAuto, icon: 'rules' },
+              { id: 'portal', name: SOURCE_OPEN_TEXT.namePortal, icon: 'portal' },
+              { id: 'out', name: SOURCE_OPEN_TEXT.nameOut, icon: 'external' },
+            ]}
+          />
+          <p className="bm-hint" id="bm-open-hint" aria-live="polite">{openHint(ws, url, open, SOURCE_OPEN_TEXT)}</p>
+        </div>
         {/* F-14, F-32: in der Sammlung eines oder mehrerer Panels ablegen */}
         <fieldset>
           <legend>In der Library von</legend>

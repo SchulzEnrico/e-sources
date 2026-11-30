@@ -73,7 +73,8 @@ import { openWithHandles } from './components/docSave';
 import * as Dc from './workspace/docs';
 import { delDoc, getDoc, putDoc } from './workspace/docStore';
 import { setDocText, textFrom } from './workspace/docText';
-import { DOC_TEXT } from './workspace/terms';
+import { DOC_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
+import { opensOutside, sourceAt } from './workspace/sourceOpen';
 import { ProjectLogo } from './components/FieldMedia';
 import type { DueTask } from './workspace/taskDesk';
 import { TASKS_TEXT } from './workspace/terms';
@@ -82,7 +83,7 @@ import { holdProjectLink, parseProjectLink, withoutProjectLink } from './workspa
 import { type ProjectHit, targetOf } from './workspace/projectSearch';
 import { DECISION_EVENT } from './components/ProjectDecisions';
 import { DECISION_TEXT, DESK_PROJECT_TEXT, EXCHANGE_TEXT, LAYOUT_UNDO_TEXT, OVERFLOW_TEXT } from './workspace/terms';
-import { useOverflow } from './components/Overflow';
+import { ovfReveal, useOverflow } from './components/Overflow';
 import { WORKPAD_EVENT, WorkPad, type WorkPadOpen } from './components/WorkPad';
 import { SlotMachine } from './components/SlotMachine';
 import { type Cleanup, type InviteWhy, type RedundantSlot, INVITE_KEY, INVITE_LATER, INVITE_PAUSE, dupCount, inviteWhy } from './workspace/jackpot';
@@ -2763,7 +2764,7 @@ function DeskApp(props: DeskProps) {
   /** Gesendete Seite ins aktive Portal (wie ein Treffer der Suche). */
   const takeSent = (url: string, panel?: string | null) => {
     const host = hostOf(url);
-    if (isBlocked(ws, url)) {
+    if (opensOutside(ws, url)) {
       const text = SEND_TEXT.blocked(host);
       notify(text);
       return sayLive(text);
@@ -2979,7 +2980,7 @@ function DeskApp(props: DeskProps) {
   /** Treffer im zugehörigen Panel öffnen; liegt das Panel im Stapel hinten, kommt es nach vorn. */
   const openHit = (h: SearchHit, swap = false) => {
     // F-149: Sources, die sich nicht einbetten lassen, gehen außerhalb auf
-    if (isBlocked(ws, h.bookmark.url)) return launch(h.bookmark.url, h.bookmark.title, swap ? (launcher.how === 'tab' ? 'window' : 'tab') : launcher.how);
+    if (opensOutside(ws, h.bookmark.url)) return launch(h.bookmark.url, h.bookmark.title, swap ? (launcher.how === 'tab' ? 'window' : 'tab') : launcher.how);
     const id = h.panel?.id ?? currentPanel();
     if (!id) return notify('Lege zuerst einen Slot an, dann lässt sich die Source öffnen.');
     const name = ws.panels.find((x) => x.id === id)?.name ?? '';
@@ -3002,7 +3003,7 @@ function DeskApp(props: DeskProps) {
    * ohne Stage im aktiven Portal.
    */
   const openSourceUrl = (url: string, title: string) => {
-    if (isBlocked(ws, url)) return launch(url, title, launcher.how);
+    if (opensOutside(ws, url)) return launch(url, title, launcher.how);
     const key = sameUrlKey(NS.urlWithoutSpot(url));
     for (const p of ws.panels)
       for (const t of p.tabs)
@@ -3798,11 +3799,19 @@ function DeskApp(props: DeskProps) {
           : shownView.slots.map((s) => s.front);
   // F-202: Sources mit „Nie pausieren“
   /** F-202: Einstellungen öffnen und auf „Verdecktes pausieren“ springen */
-  const openPauseSettings = () => {
+  const openPauseSettings = () => openGear(() => document.getElementById('set-pause')?.focus());
+  /**
+   * V208: Zahnrad „Einstellungen“ öffnen – steckt es in der eingeklappten Kopfleiste, klappt sie erst auf
+   * (sonst hat der Knopf keine Lage und das Menü bliebe unsichtbar). Danach optional `then`.
+   */
+  const openGear = (then?: () => void) => {
     const gear = document.querySelector<HTMLButtonElement>('button[aria-label="Einstellungen"]');
     if (!gear) return;
-    if (gear.getAttribute('aria-expanded') !== 'true') gear.click();
-    window.setTimeout(() => document.getElementById('set-pause')?.focus(), 80);
+    const wait = ovfReveal(gear) ? 160 : 0;
+    window.setTimeout(() => {
+      if (gear.getAttribute('aria-expanded') !== 'true') gear.click();
+      if (then) window.setTimeout(then, 80);
+    }, wait);
   };
   const keptSrc = useMemo(() => keptSources(ws), [ws.bookmarks]);
   const { isAwake, asleep, touch: usedNow, pauseNow } = usePause(shownView.slots.flatMap((s) => s.panels), pauseShown, pauseMinutes(ws), shownMinutes(ws), active, keptSrc);
@@ -4006,8 +4015,14 @@ function DeskApp(props: DeskProps) {
           sayLive(text);
         }}
         onMoveTab={(tab, to) => dispatch({ type: 'moveTab', id: meta.id, tab, to })}
-        isBlocked={(u) => isBlocked(ws, u)}
+        isBlocked={(u) => opensOutside(ws, u)}
         onEmbed={(url, ok) => {
+          // V208 (F-37 Rest): Hat die Source eine eigene Wahl, gilt die Änderung für diese Source
+          const own = sourceAt(ws, url);
+          if (own) {
+            dispatch({ type: 'saveBookmark', bookmark: { ...own, open: ok ? 'portal' : 'out' } });
+            return notify(SOURCE_OPEN_TEXT.changed(own.title || hostOf(url), ok));
+          }
           dispatch({ type: 'embed', url, ok });
           if (!ok) notify('Gemerkt: Diese Domain öffnet ab jetzt außerhalb. Gespeicherte Sources davon stehen im Launcher (Alt/⌥+L).');
         }}
@@ -4036,6 +4051,9 @@ function DeskApp(props: DeskProps) {
         moveTargets={(whole) => targetsFor(meta.id, whole)}
         onMove={(t, whole) => moveTo(meta.id, t, whole)}
         onOpenBookmark={(url) => {
+          // V208 (F-37 Rest): Source mit Wahl „Außerhalb“ geht ohne Umweg außerhalb auf
+          const own = sourceAt(ws, url);
+          if (own?.open === 'out') return launch(url, own.title || hostOf(url), launcher.how);
           // F-218 A9 (V92): schon in einem anderen Portal offen?
           if (!sameSourceOk(meta.id, url, () => (dispatch({ type: 'openBookmark', panel: meta.id, url }), rememberUrl(url)))) return;
           // F-21: als Tab öffnen; bei voller Tab-Leiste (F-26) nur Hinweis
@@ -4292,6 +4310,10 @@ function DeskApp(props: DeskProps) {
         return setSortOpen(true);
       case 'profile':
         return setProfileOpen(true);
+      case 'settings': {
+        // V208 (F-25 Rest): Einstellungen über die Suche (Befehlspalette) – das Menü setzt den Fokus selbst
+        return openGear();
+      }
       case 'reload':
         return window.location.reload();
       case 'tourDev': {

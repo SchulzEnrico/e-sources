@@ -152,20 +152,27 @@ export function parseCsv(text: string): string[][] {
 const COLS: Record<string, string[]> = {
   nr: ['nr.', 'nr', 'id', 'nummer'],
   code: ['psp-code', 'psp', 'wbs', 'psp code'],
-  name: ['name', 'vorgangsname', 'task name', 'titel', 'title', 'aufgabe', 'vorgang', 'card name'],
-  level: ['gliederungsebene', 'outline level', 'ebene', 'level'],
+  // V208 (F-209): auch Asana (Name), Jira (Summary), Planner (Task Name/Aufgabenname), Todoist (CONTENT)
+  name: ['name', 'vorgangsname', 'task name', 'titel', 'title', 'aufgabe', 'vorgang', 'card name', 'summary', 'zusammenfassung', 'aufgabenname', 'content'],
+  level: ['gliederungsebene', 'outline level', 'ebene', 'level', 'indent'],
   duration: ['dauer', 'duration'],
   start: ['anfang', 'start', 'beginn', 'start date', 'startdatum'],
   end: ['ende', 'finish', 'end', 'end date', 'enddatum'],
   preds: ['vorgänger', 'predecessors'],
-  res: ['ressourcennamen', 'resource names', 'ressourcen', 'zuständig', 'assigned to', 'members', 'mitglieder'],
+  res: ['ressourcennamen', 'resource names', 'ressourcen', 'zuständig', 'assigned to', 'members', 'mitglieder', 'assignee', 'zugewiesen an', 'bearbeiter', 'responsible', 'verantwortlich'],
   work: ['arbeit (h)', 'arbeit', 'work', 'aufwand'],
   cost: ['kosten (€)', 'kosten', 'cost'],
   pc: ['% abgeschlossen', '% complete', 'fortschritt', 'progress'],
   ms: ['meilenstein', 'milestone'],
-  due: ['fällig am', 'stichtag', 'deadline', 'due date', 'due', 'fällig'],
+  due: ['fällig am', 'stichtag', 'deadline', 'due date', 'due', 'fällig', 'fälligkeitsdatum', 'date'],
   notes: ['notizen', 'notes', 'beschreibung', 'description', 'card description'],
   id: ['e-sources-id'],
+  // V208 (F-209): Abschnitt/Bucket → Sammelvorgang, Status, erledigt am, Labels → Tags, Zeilenart (Todoist)
+  group: ['section/column', 'section', 'abschnitt', 'bucket name', 'bucketname', 'bucket', 'list name', 'liste', 'list'],
+  status: ['status', 'zustand'],
+  doneAt: ['completed at', 'completed date', 'abgeschlossen am', 'erledigt am', 'resolved'],
+  tags: ['tags', 'labels', 'bezeichnungen', 'etiketten', 'schlagworte'],
+  type: ['type'],
 };
 const yes = (s: string | undefined) => !!s && /^(ja|yes|true|wahr|1|x)$/i.test(s.trim());
 
@@ -197,6 +204,9 @@ interface TaskIn {
   milestone?: boolean;
   due?: string;
   nr?: number;
+  /** V208 (F-209): Zustand aus einer Status-Spalte (Jira, Planner …), wenn kein Fortschritt in % da ist */
+  state?: 'doing' | 'done';
+  tags?: string[];
 }
 
 /** Vorgänge anlegen: Gliederung, Dauer, „nicht vor“ für Vorgänge ohne Vorgänger, Personen (gleiche Namen = dieselbe Person, F5). */
@@ -264,6 +274,8 @@ function build(ws0: Workspace, name: string, tasks: TaskIn[], now: number, merge
         ...(!isSum && t.cost ? { cost: { plan: t.cost } } : {}),
         ...(use.length ? { use, assignee: use[0].person } : {}),
         ...(!isSum && t.pc !== undefined ? { wp: { progress: Math.max(0, Math.min(100, t.pc)) }, ...(t.pc >= 100 ? { state: 'done' as const } : t.pc > 0 ? { state: 'doing' as const } : {}) } : {}),
+        ...(!isSum && t.pc === undefined && t.state ? { state: t.state } : {}),
+        ...(t.tags?.length ? { tags: t.tags } : {}),
       },
       { now, via: 'import' },
     );
@@ -304,18 +316,39 @@ function csvTasks(text: string): { tasks: TaskIn[]; skipped: number } | { error:
   const ix = Object.fromEntries(Object.keys(COLS).map((k) => [k, at(k)])) as Record<string, number>;
   if (ix.name < 0) return { error: 'noName' };
   const get = (r: string[], k: string) => (ix[k] >= 0 ? (r[ix[k]] ?? '').trim() : '');
+  // V208 (F-209): Labels stehen bei Jira in mehreren gleichnamigen Spalten – alle einsammeln
+  const tagCols = head.map((h, i) => (COLS.tags.includes(h) ? i : -1)).filter((i) => i >= 0);
+  const tagsOf = (r: string[]) => [...new Set(tagCols.flatMap((i) => (r[i] ?? '').split(/[;,]/)).map((x) => x.trim()).filter(Boolean))].slice(0, 20);
+  // Abschnitte/Buckets werden Sammelvorgänge, wenn die Datei keine eigene Gliederung hat (Asana, Planner)
+  const byGroup = ix.group >= 0 && ix.level < 0 && ix.code < 0;
+  const todo = ix.type >= 0;
   let skipped = 0;
+  let section = false;
   const tasks: TaskIn[] = [];
+  const groups = new Map<string, TaskIn[]>();
+  const loose: TaskIn[] = [];
   for (const r of rows.slice(1)) {
     const title = get(r, 'name');
-    if (!title) {
+    const kind = todo ? fold(get(r, 'type')) : 'task';
+    if (!title || (todo && kind !== 'task' && kind !== 'section')) {
       skipped++;
       continue;
     }
+    // Todoist: Zeile „section“ = Abschnitt; Aufgaben darunter eine Ebene tiefer
+    if (todo && kind === 'section') {
+      section = true;
+      tasks.push({ title, level: 1 });
+      continue;
+    }
     const code = get(r, 'code');
-    const lvl = num(get(r, 'level')) ?? (code ? code.split('.').filter(Boolean).length - (/^[A-Za-z]/.test(code) ? 1 : 0) : 1);
+    const lvl = (num(get(r, 'level')) ?? (code ? code.split('.').filter(Boolean).length - (/^[A-Za-z]/.test(code) ? 1 : 0) : 1)) + (section ? 1 : 0);
     const dur = get(r, 'duration');
-    tasks.push({
+    // Planner (englisch) schreibt den Stand als Text in „Progress“ – dann wie Status lesen
+    const st = fold(get(r, 'status') || (num(get(r, 'pc')) === undefined ? get(r, 'pc') : ''));
+    const done = !!get(r, 'doneAt') || /^(done|erledigt|abgeschlossen|completed|closed|geschlossen|resolved|gelöst|fertig)$/.test(st);
+    const doing = !done && !/\b(nicht|not)\b/.test(st) && /(in progress|in bearbeitung|in arbeit|begonnen|doing|gestartet|in review|review)/.test(st);
+    const tags = tagsOf(r);
+    const t: TaskIn = {
       title,
       text: get(r, 'notes'),
       level: Math.max(1, Math.round(lvl)),
@@ -330,7 +363,22 @@ function csvTasks(text: string): { tasks: TaskIn[]; skipped: number } | { error:
       milestone: yes(get(r, 'ms')),
       due: parseDay(get(r, 'due')),
       ...(num(get(r, 'nr')) !== undefined ? { nr: num(get(r, 'nr')) } : {}),
-    });
+      ...(done ? { state: 'done' as const } : doing ? { state: 'doing' as const } : {}),
+      ...(tags.length ? { tags } : {}),
+    };
+    if (!byGroup) tasks.push(t);
+    else {
+      const g = get(r, 'group');
+      if (!g) loose.push(t);
+      else {
+        if (!groups.has(g)) groups.set(g, []);
+        groups.get(g)!.push({ ...t, level: 2 });
+      }
+    }
+  }
+  if (byGroup) {
+    tasks.push(...loose);
+    for (const [g, list] of groups) tasks.push({ title: g, level: 1 }, ...list);
   }
   return { tasks, skipped };
 }

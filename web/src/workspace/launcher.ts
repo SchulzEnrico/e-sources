@@ -9,7 +9,7 @@
  */
 import { type Group, groups } from './bookmarks';
 import type { Bookmark, Workspace } from './types';
-import { isBlocked } from './workspace';
+import { opensOutside } from './sourceOpen';
 
 /** Wie eine Source außerhalb von E-Sources aufgeht (F-123). */
 export type How = 'tab' | 'window';
@@ -34,7 +34,8 @@ export const HOW_NAME: Record<How, string> = { tab: 'neuer Tab', window: 'neues 
 export const HOW_IN: Record<How, string> = { tab: 'neuem Tab', window: 'neuem Fenster' };
 
 /** Gehört dieses Lesezeichen in den Launcher? */
-export const inLauncher = (ws: Workspace, b: Bookmark): boolean => isBlocked(ws, b.url);
+/** V208 (F-37 Rest): die eigene Wahl der Source geht vor der Domain. */
+export const inLauncher = (ws: Workspace, b: Bookmark): boolean => (b.open ? b.open === 'out' : opensOutside(ws, b.url));
 
 /** Wie viele Sources im Launcher stehen. */
 export const launcherCount = (ws: Workspace): number => ws.bookmarks.reduce((n, b) => n + (inLauncher(ws, b) ? 1 : 0), 0);

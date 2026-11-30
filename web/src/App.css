@@ -12015,3 +12015,8 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 @media (forced-colors: active) {
   .bm-reach__list li { border-left-color: CanvasText; }
 }
+
+/* V208 (F-37 Rest): Rad „Öffnen“ im Source-Editor mit Erklärung daneben */
+.bm-open { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0; }
+.bm-open .bm-hint { flex: 1 1 220px; margin: 0; }
+.bm-open__label { font-size: 12px; color: var(--muted); }

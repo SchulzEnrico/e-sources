@@ -458,7 +458,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'star',
       title: 'Stern in der Adresszeile',
       target: `${P} .win__star`,
-      text: 'Speichert die Source in der Library oder bearbeitet sie (gefüllter Stern = schon gespeichert): Titel, Kategorie, Tags, Notiz, „Nie pausieren“ und in welchen Portalen sie in der Library steht.',
+      text: 'Speichert die Source in der Library oder bearbeitet sie (gefüllter Stern = schon gespeichert): Titel, Kategorie, Tags, Notiz, „Nie pausieren“, das Rad „Öffnen“ (Automatisch · Im Portal · Außerhalb – nur für diese Source) und in welchen Portalen sie in der Library steht.',
     },
     {
       id: 'library',
@@ -482,7 +482,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'launcher',
       title: 'Seiten, die sich nicht einbetten lassen',
       target: '.toolbar button[aria-label^="Launcher"]',
-      text: 'Manche Seiten verbieten das Anzeigen in einem Portal. Solche Sources landen von selbst im Launcher und öffnen außerhalb – in neuem Tab oder neuem Fenster, das wählst du im Launcher (Strg/⌘+Klick nimmt das andere). Im Portal hilft „Trotzdem hier versuchen“.',
+      text: 'Manche Seiten verbieten das Anzeigen in einem Portal. Solche Sources landen von selbst im Launcher und öffnen außerhalb – in neuem Tab oder neuem Fenster, das wählst du im Launcher (Strg/⌘+Klick nimmt das andere). Im Portal hilft „Trotzdem hier versuchen“. Für eine einzelne Source stellst du es im Rad „Öffnen“ beim Bearbeiten ein – das geht vor der Domain.',
     },
     {
       id: 'settings',

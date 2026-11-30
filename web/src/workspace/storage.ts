@@ -176,6 +176,7 @@ function bookmarkList(v: unknown, panelIds: Set<string>, categoryIds: Set<string
     const origin = originFrom(b.origin);
     if (origin) item.origin = origin;
     if (b.keep === true) item.keep = true;
+    if (b.open === 'portal' || b.open === 'out') item.open = b.open;
     out.push(item);
   }
   return out;

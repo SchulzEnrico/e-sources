@@ -1895,7 +1895,7 @@ export const EXCHANGE_TEXT = {
   exportMspdiHint: 'Projekt als XML-Datei für MS Project, iTaskX und andere Planer speichern (MSPDI) – mit Vorgängen, Terminen, Vorgängern, Ressourcen, Basisplan, Kalender und allem, was beim Import mitgeführt wurde',
   import: 'Importieren …',
   importUndone: (p: string) => `Import zurückgenommen – Projekt „${p}“ und sein Desk sind wieder weg.`,
-  importHint: 'XML-Datei aus MS Project oder iTaskX (MSPDI), JSON-Datei eines Trello-Boards, Tabelle (CSV aus Excel) oder Kalender (.ics) als neues Projekt laden; was E-Sources nicht kennt, bleibt erhalten und geht beim Export zurück. .mpp vorher in MS Project als XML speichern',
+  importHint: 'XML-Datei aus MS Project oder iTaskX (MSPDI), JSON-Datei eines Trello-Boards, Tabelle (CSV aus Excel, Asana, Jira, Planner oder Todoist) oder Kalender (.ics) als neues Projekt laden; was E-Sources nicht kennt, bleibt erhalten und geht beim Export zurück. .mpp vorher in MS Project als XML speichern',
   exported: (f: string) => `„${f}“ gespeichert – in MS Project bzw. iTaskX öffnen (Datei › Öffnen, Typ XML).`,
   imported: (name: string, tasks: number, links: number, persons: number, merged: number, kept: number) =>
     `„${name}“ importiert: ${tasks} Vorgänge, ${links} Vorgänger, ${persons} neue Personen${merged ? `, ${merged} zusammengeführt` : ''}${kept ? ` · ${kept} weitere Angaben mitgeführt` : ''}.`,
@@ -5790,4 +5790,21 @@ export const SOURCE_MAP_TEXT = {
   shown: (name: string, desk: string) => `Portal „${name}“ im ${desk} gezeigt.`,
   onlyOpen: 'Nur offene',
   onlyOpenTitle: 'Nur Sources zeigen, die gerade in einem Portal offen sind',
+};
+
+/** V208 (F-37 Rest): wo eine Source aufgeht – Wahl je Source im Editor. */
+export const SOURCE_OPEN_TEXT = {
+  wheel: 'Öffnen',
+  nameAuto: 'Automatisch',
+  namePortal: 'Im Portal',
+  nameOut: 'Außerhalb',
+  autoIn: (host: string) => `Automatisch: ${host} lässt sich einbetten – die Source geht im Portal auf.`,
+  autoOut: (host: string) => `Automatisch: ${host} lässt sich nicht einbetten – die Source geht außerhalb auf (neuer Tab oder Fenster wie im Launcher) und steht im Launcher.`,
+  portal: (host: string, blocked: boolean) =>
+    blocked
+      ? `Im Portal, obwohl ${host} sonst gesperrt ist. Bleibt das Portal leer, wähle „Automatisch“ oder „Außerhalb“.`
+      : 'Die Source geht immer im Portal auf – andere Seiten derselben Domain bleiben bei „Automatisch“.',
+  changed: (title: string, inPortal: boolean) =>
+    inPortal ? `„${title}“ geht ab jetzt im Portal auf (Wahl bei der Source).` : `„${title}“ geht ab jetzt außerhalb auf und steht im Launcher (Wahl bei der Source).`,
+  out: 'Die Source geht immer außerhalb auf (neuer Tab oder Fenster wie im Launcher) und steht im Launcher – andere Seiten derselben Domain bleiben bei „Automatisch“.',
 };

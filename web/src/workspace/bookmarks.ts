@@ -108,6 +108,9 @@ export function saveBookmark(ws: Workspace, d: Bookmark): Workspace {
   if (origin) b.origin = origin;
   // F-202: „Nie pausieren“ bleibt, wenn der Aufrufer es nicht ausdrücklich setzt (true/false)
   if (d.keep ?? (i >= 0 ? ws.bookmarks[i].keep : false)) b.keep = true;
+  // V208 (F-37 Rest): Wahl „Öffnen“ – ein vorhandener Schlüssel `open` (auch undefined = automatisch) setzt sie, sonst bleibt sie
+  const open = 'open' in d ? d.open : i >= 0 ? ws.bookmarks[i].open : undefined;
+  if (open === 'portal' || open === 'out') b.open = open;
   if (i < 0) return { ...ws, bookmarks: [...ws.bookmarks, b] };
   const bookmarks = [...ws.bookmarks];
   if (bookmarks[i].category === category) bookmarks[i] = b;

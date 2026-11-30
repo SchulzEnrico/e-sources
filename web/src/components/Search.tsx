@@ -21,7 +21,8 @@ import { projectById } from '../workspace/projects';
 import { SiteIcon, useDisplay } from './SiteIcon';
 import { Fragment, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type PanelHit, type SearchHit, SEARCH_MAX, bookmarkOf, searchAll, searchPanels } from '../workspace/bookmarks';
-import { hostOf, isBlocked, tabLabel } from '../workspace/workspace';
+import { hostOf, tabLabel } from '../workspace/workspace';
+import { opensOutside } from '../workspace/sourceOpen';
 import { type How, HOW_IN, HOW_NAME } from '../workspace/launcher';
 import type { Decision, Workspace } from '../workspace/types';
 import { searchDecisions } from '../workspace/decisions';
@@ -98,7 +99,7 @@ export function Search(props: Props) {
   const hits = useMemo(() => {
     const seen = new Set<string>();
     return searchAll(ws, query).filter((h) => {
-      if (!isBlocked(ws, h.bookmark.url)) return true;
+      if (!opensOutside(ws, h.bookmark.url)) return true;
       if (seen.has(h.bookmark.id)) return false;
       seen.add(h.bookmark.id);
       return true;
@@ -463,7 +464,7 @@ export function Search(props: Props) {
       }
       case 'bookmark': {
         const h = it.hit;
-        const out = isBlocked(ws, h.bookmark.url);
+        const out = opensOutside(ws, h.bookmark.url);
         const where = out ? `↗︎ ${HOW_NAME[launchHow]}` : h.panel ? h.panel.name : `Library → ${activeName ?? 'aktives Portal'}`;
         const title = h.bookmark.title || hostOf(h.bookmark.url);
         const opens = out ? `${HOW_IN[launchHow]}, Strg/⌘+Enter: ${HOW_IN[launchHow === 'tab' ? 'window' : 'tab']}` : h.panel ? `Portal ${h.panel.name}` : (activeName ?? 'dem aktiven Portal');

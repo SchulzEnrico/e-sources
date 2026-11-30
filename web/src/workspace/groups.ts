@@ -62,13 +62,34 @@ export function addGroup(ws: Workspace, desk: string, name: string, newId: () =>
   return { ws: put(ws, desk, [...list, g]), id };
 }
 
-export function editGroup(ws: Workspace, desk: string, id: string, change: { name?: string; color?: string }): Workspace {
+export function editGroup(ws: Workspace, desk: string, id: string, change: { name?: string; color?: string; frame?: boolean }): Workspace {
   const list = groupsOf(ws, desk);
   const g = list.find((x) => x.id === id);
   if (!g) return ws;
   const name = change.name !== undefined && clean(change.name) ? freeName(list.filter((x) => x.id !== id).map((x) => x.name), clean(change.name)) : g.name;
   const color = change.color && HEX.test(change.color) ? change.color : g.color;
-  return put(ws, desk, list.map((x) => (x.id === id ? { ...x, name, ...(color ? { color } : {}) } : x)));
+  const frame = change.frame ?? !!g.frame;
+  return put(
+    ws,
+    desk,
+    list.map((x) => {
+      if (x.id !== id) return x;
+      const { frame: _f, ...rest } = x; // eslint-disable-line @typescript-eslint/no-unused-vars
+      return { ...rest, name, ...(color ? { color } : {}), ...(frame ? { frame: true } : {}) };
+    }),
+  );
+}
+
+/**
+ * V217 (F-63): Rahmenfarbe aus einer Gruppe. Gruppen mit „Rahmen“ färben ihre Portale; ist ein Portal in mehreren,
+ * gilt die hervorgehobene Gruppe, sonst die erste der Liste. Undefined = keine Gruppe färbt den Rahmen.
+ */
+export function groupFrameOf(ws: Workspace, desk: string, panel: string): { color: string; name: string } | undefined {
+  const mine = groupsOf(ws, desk).filter((g) => g.frame && g.color && g.panels.includes(panel));
+  if (!mine.length) return undefined;
+  const on = ws.groupOn?.[desk];
+  const g = mine.find((x) => x.id === on) ?? mine[0];
+  return { color: g.color as string, name: g.name };
 }
 
 export type RemovedGroup = { desk: string; group: PortalGroup; index: number; wasOn: boolean; cases: string[] };
@@ -185,7 +206,7 @@ export function parseDeskGroups(v: unknown, panelIds: ReadonlySet<string>, winId
       if (typeof o.id !== 'string' || seen.has(o.id) || typeof o.name !== 'string' || !clean(o.name)) continue;
       seen.add(o.id);
       const panels = Array.isArray(o.panels) ? [...new Set(o.panels.filter((p): p is string => typeof p === 'string' && panelIds.has(p)))] : [];
-      gs.push({ id: o.id, name: clean(o.name), ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), panels });
+      gs.push({ id: o.id, name: clean(o.name), ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(o.frame === true ? { frame: true } : {}), panels });
       if (gs.length >= GROUP_MAX) break;
     }
     if (gs.length) out[desk] = gs;

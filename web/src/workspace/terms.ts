@@ -443,7 +443,7 @@ export const RULES_TEXT = {
 export const TINT_TEXT = {
   title: 'Farben',
   menu: 'Farben …',
-  intro: 'Jedes Portal und jeder Slot kann eine eigene Rahmenfarbe (farbige Linie um das Portal) und Akzentfarbe (Leuchten, Portalname und Hervorhebungen im Portal) haben. Was du nicht wählst, kommt vom Slot, dann von der Kategorie des Portals (Farbregel) und dann vom Desk.',
+  intro: 'Jedes Portal und jeder Slot kann eine eigene Rahmenfarbe (farbige Linie um das Portal) und Akzentfarbe (Leuchten, Portalname und Hervorhebungen im Portal) haben. Was du nicht wählst, kommt vom Slot, dann von der Kategorie des Portals (Farbregel) und dann vom Desk. Den Rahmen kann auch eine Portal-Gruppe geben („Farbe als: Rahmen“) – sie geht vor Slot und Kategorie.',
   portal: (name: string) => `Dieses Portal: ${name}`,
   slot: (name: string) => `Dieser Slot: ${name}`,
   slotNote: 'Gilt für alle Portale auf diesem Slot, die keine eigene Farbe haben.',
@@ -451,6 +451,8 @@ export const TINT_TEXT = {
   frame: 'Rahmen',
   accent: 'Akzent',
   likeSlot: 'Wie Slot',
+  /** V217 (F-63): Rahmen kommt aus einer Gruppe. */
+  likeGroup: (g: string) => `Wie Gruppe „${g}“`,
   likeDesk: 'Wie Desk',
   noFrame: 'Ohne',
   own: 'Eigene Farbe',
@@ -527,6 +529,15 @@ export const GROUP_TEXT = {
   restored: (g: string) => `Gruppe „${g}“ ist wieder da.`,
   count: (n: number) => (n === 1 ? '1 Portal' : `${n} Portale`),
   newEmpty: '+ Neue Gruppe',
+  // V217 (F-63): Gruppenfarbe als Streifen oder voller Rahmen
+  showAs: 'Farbe als',
+  showAsLabel: (g: string) => `Farbe der Gruppe „${g}“ zeigen als`,
+  shows: { stripe: 'Streifen', frame: 'Rahmen' } as Record<'stripe' | 'frame', string>,
+  showsHints: {
+    stripe: 'Streifen: nur ein Farbstreifen im Kopf der Portale',
+    frame: 'Rahmen: die Portale der Gruppe bekommen die Gruppenfarbe als vollen Rahmen – eine eigene Rahmenfarbe des Portals geht vor, die des Slots tritt dahinter zurück',
+  } as Record<'stripe' | 'frame', string>,
+  showsSet: (g: string, frame: boolean) => (frame ? `„${g}“ färbt jetzt den Rahmen seiner Portale.` : `„${g}“ zeigt seine Farbe wieder nur als Streifen.`),
   // Case (G7)
   caseField: 'Gruppe hervorheben',
   caseHint: 'Beim Wählen dieses Cases wird die Gruppe auf dem Desk hervorgehoben, wenn es sie dort gibt',

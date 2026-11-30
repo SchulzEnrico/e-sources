@@ -165,6 +165,8 @@ export function inkRefs(ws: Workspace): Set<string> {
     // V144: Unterschriften im AP-Statusbericht (12.1)
     for (const w of p.wpReports ?? []) for (const r of [w.inkOwner, w.inkPl]) if (r) out.add(r);
     for (const w of p.reports ?? []) if (w.inkPl) out.add(w.inkPl);
+    // V217 (F-104): Sprint-Bericht (12.2) und Retrospektive (12.3)
+    for (const s of p.sprints ?? []) for (const r of [s.inkPo, s.inkSm]) if (r) out.add(r);
   }
   return out;
 }

@@ -3979,7 +3979,7 @@ function DeskApp(props: DeskProps) {
       <PanelFrame
         panel={meta}
         fx={fx}
-        tint={shownTint(meta, slotOfMeta ? slotTint(ws, slotOfMeta) : undefined, categoryTint(ws, meta))}
+        tint={shownTint(meta, slotOfMeta ? slotTint(ws, slotOfMeta) : undefined, categoryTint(ws, meta), Grp.groupFrameOf(ws, meta.win ?? '', meta.id)?.color)}
         onColors={() => setColorsFor(meta.id)}
         onExportSlot={() => (slotOfMeta ? exportSlot(slotOfMeta.panels.map((x) => x.id), slotOfMeta.front.id) : exportSlot([meta.id], meta.id))}
         onCategory={() => (setColorsCat(true), setColorsFor(meta.id))}
@@ -5664,6 +5664,7 @@ function DeskApp(props: DeskProps) {
               slotName={slotName}
               portal={meta.tint}
               slot={slotTint(ws, slot)}
+              groupFrame={Grp.groupFrameOf(ws, meta.win ?? '', meta.id)}
               shown={shownTheme}
               categories={ws.categories}
               category={meta.category}

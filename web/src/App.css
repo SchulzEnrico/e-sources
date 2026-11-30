@@ -12036,6 +12036,8 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .pgroups__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pgroups__name { min-width: 10em; flex: 1 1 10em; max-width: 22em; }
 .pgroups__count { min-width: 5.5em; }
+/* V217 (F-63): Rad „Farbe als“ Streifen | Rahmen je Gruppe */
+.pgroups__show { display: inline-flex; align-items: center; gap: 6px; }
 .pgroups__mode { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 /* V211 (NF-08): im Zahnrad wie die Nachbarn – Beschriftung links, Rad rechts */
 .menu__wheel > .pgroups__mode { display: contents; }

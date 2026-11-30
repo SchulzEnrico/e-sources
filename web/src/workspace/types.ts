@@ -110,6 +110,8 @@ export interface Case extends Named {
 /** V209 (F-64, Doc V209 Option B): benannte Gruppe von Portalen eines Desks; ein Portal darf in mehreren sein. */
 export interface PortalGroup extends Named {
   color?: string;
+  /** V217 (F-63): Gruppenfarbe auch als voller Rahmen der Portale (fehlt = nur Streifen am Kopf). */
+  frame?: boolean;
   /** Portal-Ids in Reihenfolge des Hinzufügens. */
   panels: string[];
 }
@@ -1047,6 +1049,9 @@ export interface Sprint {
   review?: string;
   /** S9 (V214): Sprint-Retrospektive – was lief gut, was verbessern, Maßnahmen. */
   retro?: { good?: string; improve?: string; actions?: string };
+  /** V217 (F-104, wie 12/12.1): Unterschrift als Tinte – Product Owner im Sprint-Bericht (12.2), Scrum Master in der Retrospektive (12.3). */
+  inkPo?: string;
+  inkSm?: string;
 }
 
 export interface Project {

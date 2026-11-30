@@ -440,6 +440,26 @@ export function velocity(p: Project | undefined, span = VELOCITY_SPAN): { rows: 
 // ---------------------------------------------------------------- geprüftes Laden
 
 /** Sprints aus gespeicherten Daten: nur gültige Einträge, Ids eindeutig, höchstens ein laufender Sprint. */
+/** V217 (F-104): Wer unterschreibt welches Sprint-Blatt – 12.2 Product Owner, 12.3 Scrum Master. */
+export const SPRINT_SIGN = { sprintReport: { key: 'inkPo', role: 'po', label: 'Unterschrift Product Owner' }, retro: { key: 'inkSm', role: 'sm', label: 'Unterschrift Scrum Master' } } as const;
+export type SprintInkKey = 'inkPo' | 'inkSm';
+
+/** V217 (F-104): Tinte der Unterschrift setzen (null = entfernen). Auch bei abgeschlossenen Sprints erlaubt. */
+export function setSprintInk(ws: Workspace, pid: string, sid: string, key: SprintInkKey, ref: string | null, now = Date.now()): Workspace {
+  if (key !== 'inkPo' && key !== 'inkSm') return ws;
+  const list = sprintsOf(projectById(ws, pid));
+  const i = list.findIndex((x) => x.id === sid);
+  if (i < 0) return ws;
+  const v = typeof ref === 'string' && ref ? ref.slice(0, 120) : undefined;
+  if (list[i][key] === v) return ws;
+  const s: Sprint = { ...list[i] };
+  if (v) s[key] = v;
+  else delete s[key];
+  const next = [...list];
+  next[i] = s;
+  return setSprints(ws, pid, next, now);
+}
+
 export function parseSprints(v: unknown): Sprint[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out: Sprint[] = [];
@@ -463,6 +483,7 @@ export function parseSprints(v: unknown): Sprint[] | undefined {
       for (const k of ['good', 'improve', 'actions'] as const) if (typeof r.retro[k] === 'string' && cleanLong(r.retro[k] as string)) rt[k] = cleanLong(r.retro[k] as string);
       if (Object.keys(rt).length) s.retro = rt;
     }
+    for (const k of ['inkPo', 'inkSm'] as const) if (typeof r[k] === 'string' && r[k]) s[k] = (r[k] as string).slice(0, 120);
     out.push(s);
   }
   return out.length ? out : undefined;

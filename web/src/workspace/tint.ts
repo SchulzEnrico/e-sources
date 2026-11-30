@@ -1,5 +1,6 @@
 /**
  * F-162: Rahmen- und Akzentfarbe je Slot und Portal. Jede Farbe erbt für sich: Portal → Slot → Kategorie (F-163) → Desk.
+ * V217 (F-63): Der Rahmen kann zusätzlich aus einer Portal-Gruppe kommen: Portal → Gruppe → Slot → Kategorie → Desk.
  * Rahmen ohne Wahl = gewohnter Rand des Designs; Akzent ohne Wahl = Akzentfarbe des Desks (F-161).
  * Die Slot-Farbe hängt am Namen des Slots (Workspace.areaNames, F-128), damit sie in jeder
  * Bildschirm-Einstellung gilt – wie der Name.
@@ -77,7 +78,7 @@ export function slotTint(ws: Workspace, slot: Slot): Tint | undefined {
 }
 
 /** Woher eine Farbe kommt – für Anzeige und Ansage. */
-export type TintFrom = 'portal' | 'slot' | 'category' | 'desk';
+export type TintFrom = 'portal' | 'group' | 'slot' | 'category' | 'desk';
 
 export interface ShownTint {
   /** Rahmenfarbe; fehlt = Rand des Designs. */
@@ -88,10 +89,18 @@ export interface ShownTint {
   accentFrom: TintFrom;
 }
 
-/** Tatsächliche Farben eines Portals: Portal → Slot → Kategorie (F-163) → Desk. */
-export function shownTint(panel: PanelMeta, slot: Tint | undefined, category?: Tint): ShownTint {
+/** Tatsächliche Farben eines Portals: Portal → (Rahmen: Gruppe, F-63) → Slot → Kategorie (F-163) → Desk. */
+export function shownTint(panel: PanelMeta, slot: Tint | undefined, category?: Tint, groupFrame?: string): ShownTint {
   const pick = (k: TintKind): [string | undefined, TintFrom] =>
-    panel.tint?.[k] ? [panel.tint[k], 'portal'] : slot?.[k] ? [slot[k], 'slot'] : category?.[k] ? [category[k], 'category'] : [undefined, 'desk'];
+    panel.tint?.[k]
+      ? [panel.tint[k], 'portal']
+      : k === 'frame' && groupFrame
+        ? [groupFrame, 'group']
+        : slot?.[k]
+          ? [slot[k], 'slot']
+          : category?.[k]
+            ? [category[k], 'category']
+            : [undefined, 'desk'];
   const [frame, frameFrom] = pick('frame');
   const [accent, accentFrom] = pick('accent');
   return { frame, frameFrom, accent, accentFrom };

@@ -166,7 +166,7 @@ export type Action =
   | { type: 'pause'; minutes: number }
   /** V209 (F-64): Portal-Gruppen je Desk */
   | { type: 'groupAdd'; desk: string; id: string; name: string; panels?: string[] }
-  | { type: 'groupEdit'; desk: string; id: string; name?: string; color?: string }
+  | { type: 'groupEdit'; desk: string; id: string; name?: string; color?: string; frame?: boolean }
   | { type: 'groupRemove'; desk: string; id: string }
   | { type: 'groupRestore'; removed: G.RemovedGroup }
   | { type: 'groupMember'; desk: string; id: string; panel: string; on?: boolean }
@@ -1335,7 +1335,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'groupAdd':
       return G.addGroup(ws, a.desk, a.name, () => a.id, { panels: a.panels }).ws;
     case 'groupEdit':
-      return G.editGroup(ws, a.desk, a.id, { name: a.name, color: a.color });
+      return G.editGroup(ws, a.desk, a.id, { name: a.name, color: a.color, frame: a.frame });
     case 'groupRemove':
       return G.removeGroup(ws, a.desk, a.id).ws;
     case 'groupRestore':

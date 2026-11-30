@@ -17,6 +17,7 @@ import * as Sh from './sheets';
 import { charterView, CHARTER_EXTRAS } from './charterSheet';
 import { staffLines, wpView } from './wpSheet';
 import { BELBIN } from './gpm';
+import { SPRINT_SIGN } from './sprints';
 import * as Fb from './feedback';
 import * as Dc from './decisions';
 import { embedMedia, logoId } from './fieldMedia';
@@ -310,6 +311,15 @@ export function reportSigns(ws: Workspace, p: Project, f: FormDef, rowId?: strin
       { label: 'Unterschrift Projektleitung', name: leadName(ws, p), date: r.date, ref: r.inkPl },
     ];
   }
+  // V217 (F-104): Sprint-Bericht – Product Owner, Retrospektive – Scrum Master (Name aus der Rolle, Datum = Abschluss bzw. Ende)
+  if (f.source === 'sprints' && rowId) {
+    const s = (p.sprints ?? []).find((x) => x.id === rowId);
+    const g = SPRINT_SIGN[f.id as keyof typeof SPRINT_SIGN];
+    if (!s || !g) return [];
+    const name = personById(ws, rolesOf(p).find((x) => x.id === g.role)?.person)?.name;
+    const date = s.closed ? new Date(s.closed.at).toISOString().slice(0, 10) : s.end;
+    return [{ label: g.label, name, date, ref: s[g.key] }];
+  }
   // V148: Projektabschluss – Abnahme durch den Auftraggeber und Projektleitung (wie die Freigabe im Steckbrief)
   if (f.source === 'close') {
     const c = p.close ?? {};
@@ -328,7 +338,7 @@ export function reportInkRefs(ws: Workspace, pid: string): string[] {
   const add = (l: ReportSign[]) => l.forEach((g) => g.ref && out.add(g.ref));
   for (const f of Fk.templateOf(ws, p).forms) {
     if (f.source === 'charter') add(reportSigns(ws, p, f));
-    else if (f.source === 'wp' || f.source === 'wpReports' || f.source === 'reports') for (const r of Fk.rowsOf(ws, pid, f)) add(reportSigns(ws, p, f, r.id));
+    else if (f.source === 'wp' || f.source === 'wpReports' || f.source === 'reports' || f.source === 'sprints') for (const r of Fk.rowsOf(ws, pid, f)) add(reportSigns(ws, p, f, r.id));
   }
   return [...out];
 }

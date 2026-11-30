@@ -27,7 +27,7 @@ import { editPerson, personById } from './persons';
 import { pspRows, pspTree } from './psp';
 import * as Sh from './sheets';
 import { normHex } from './layoutRules';
-import { reportSprints, scrumOn, setSprintText, sprintById, sprintSum, sprintText, editSprint, SPRINT_TEXT_KEYS, type SprintTextKey } from './sprints';
+import { reportSprints, scrumOn, setSprintInk, setSprintText, sprintById, sprintSum, sprintText, editSprint, SPRINT_TEXT_KEYS, type SprintTextKey } from './sprints';
 import { createView, deleteView, placeNote, removeFromView, restoreView, viewById, viewsOf, type ViewUndo } from './notes';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -947,6 +947,7 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
       if (key === 'done') return s.closed ? s.closed.done : sum.done;
       if (key === 'carried') return s.closed?.carried;
       if (key === 'stories') return `${sum.doneCount} von ${sum.count}`;
+      if (key === 'inkPo' || key === 'inkSm') return s[key];
       return undefined;
     }
     case 'costs': {
@@ -1000,7 +1001,10 @@ const setOpt = <T extends object>(o: T, k: string, v: unknown): T => {
 
 /** V144 (F-238 S6): Unterschrift als Tinte in 8.3 Arbeitspaketbeschreibung, 12 Statusbericht bzw. 12.1 AP-Statusbericht – kein Formularfeld,
  *  sondern der Schlüssel im Tintenspeicher des Geräts (wie charter.inkAg/inkPl). `null` entfernt. */
-export function setSignInk(ws: Workspace, pid: string, form: FormDef, rowId: string, key: 'inkPl' | 'inkOwner', ref: string | null, now = Date.now()): Workspace {
+export function setSignInk(ws: Workspace, pid: string, form: FormDef, rowId: string, key: 'inkPl' | 'inkOwner' | 'inkPo' | 'inkSm', ref: string | null, now = Date.now()): Workspace {
+  // V217 (F-104): Sprint-Bericht (12.2) und Retrospektive (12.3)
+  if (form.source === 'sprints') return key === 'inkPo' || key === 'inkSm' ? setSprintInk(ws, pid, rowId, key, ref, now) : ws;
+  if (key === 'inkPo' || key === 'inkSm') return ws;
   if (form.source === 'wp') return patchNote(ws, rowId, (n) => setOpt(n, 'wp', parseWp(setOpt(n.wp ?? {}, key, ref)) ?? null), now);
   if (form.source === 'wpReports') return editItem(ws, pid, 'wpReports', rowId, { [key]: ref }, now);
   if (form.source === 'reports' && key === 'inkPl') return editItem(ws, pid, 'reports', rowId, { inkPl: ref }, now);
@@ -1724,7 +1728,7 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
 
 /** Alle Änderungen der Formulare als eine Action (`{ type: 'form', op }` in useWorkspace). */
 export type FormOp =
-  | { op: 'ink'; pid: string; form: FormDef; row: string; key: 'inkPl' | 'inkOwner'; ref: string | null; at: number }
+  | { op: 'ink'; pid: string; form: FormDef; row: string; key: 'inkPl' | 'inkOwner' | 'inkPo' | 'inkSm'; ref: string | null; at: number }
   | { op: 'cell'; pid: string; form: FormDef; row: string; key: string; value: CellValue; at: number; by?: string }
   | { op: 'add'; pid: string; form: FormDef; id: string; at: number; by?: string; init?: RowInit }
   | { op: 'eisen'; pid: string; act: EisenAct; at: number }

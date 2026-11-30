@@ -1,6 +1,6 @@
 /**
  * V209 (F-64, Doc V209 G3/G5): Gruppen eines Desks verwalten – im Cockpit „Layouts“ und über „Gruppen verwalten …“
- * im ⋮ eines Portals. Name (Enter übernimmt), Farbe, Anzahl Portale, ✕︎ mit Rückgängig am Ort, „+ Neue Gruppe“;
+ * im ⋮ eines Portals. Name (Enter übernimmt), Farbe, Anzahl Portale, Rad „Farbe als“ Streifen | Rahmen (V217, F-63), ✕︎ mit Rückgängig am Ort, „+ Neue Gruppe“;
  * dazu das Rad „Zurücktreten“ (blasser · pausiert · aus). Alles mit der Tastatur bedienbar, Meldungen am Ort.
  */
 import { useState } from 'react';
@@ -96,6 +96,20 @@ export function GroupManager({ ws, win, dispatch, say }: { ws: Workspace; win: s
                   }}
                 />
                 <span className="lc__muted pgroups__count">{T.count(g.panels.length)}</span>
+                <span className="pgroups__show" title={T.showsHints[g.frame ? 'frame' : 'stripe']}>
+                  <span className="menu__wheel-cap" aria-hidden="true">{T.showAs}</span>
+                  <ModeWheel
+                    label={T.showAsLabel(g.name)}
+                    wrap={false}
+                    value={g.frame ? 'frame' : 'stripe'}
+                    onChange={(v) => {
+                      const on = v === 'frame';
+                      dispatch({ type: 'groupEdit', desk: win, id: g.id, frame: on });
+                      tell(g.id, T.showsSet(g.name, on));
+                    }}
+                    options={(['stripe', 'frame'] as const).map((k) => ({ id: k, name: T.shows[k], hint: T.showsHints[k] }))}
+                  />
+                </span>
                 <button
                   type="button"
                   className="note__x"

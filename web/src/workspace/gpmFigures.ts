@@ -1277,7 +1277,7 @@ function burnPart(ws: Workspace, pid: string, sid: string, W: number, y0: number
 
 /** S9 (V214, Doc V211): Sprint-Bericht als Blatt im Aussehen des Statusberichts (Abb. 15) – Kopf mit Sprint und Kalenderwochen,
  *  Projekt, Ziel, Termine, Zusage/erledigt/offen, Stories, Burndown, Ergebnis des Reviews, Unterschrift Product Owner. */
-export function sprintReportSvg(ws: Workspace, p: Project, rowId: string | undefined, base?: string, today = new Date().toISOString().slice(0, 10)): string {
+export function sprintReportSvg(ws: Workspace, p: Project, rowId: string | undefined, base?: string, today = new Date().toISOString().slice(0, 10), inks?: InkMap): string {
   const s = sprintById(p, rowId);
   if (!s) return '';
   const sum = sprintSum(ws, p.id, s.id);
@@ -1300,12 +1300,12 @@ export function sprintReportSvg(ws: Workspace, p: Project, rowId: string | undef
   });
   k.long('Ergebnis des Sprint Reviews:', s.review, 56);
   const day = s.closed ? new Date(s.closed.at).toISOString().slice(0, 10) : s.end ?? today;
-  k.foot(undefined, day, { label: 'Unterschrift Product Owner' });
+  k.foot(undefined, day, { label: 'Unterschrift Product Owner', ref: s.inkPo, inks });
   return k.done(`Sprint-Bericht ${s.name} (${sprintStateWord(s.state)}): ${nf(done, '')} von ${nf(committed, '')} Story Points erledigt, ${burnText}`);
 }
 
 /** S9 (V214, Doc V211): Sprint-Retrospektive als Blatt – Kopf, Projekt und Sprint, „Was lief gut“, „Was verbessern“, Maßnahmen als Liste. */
-export function retroSvg(ws: Workspace, p: Project, rowId: string | undefined, base?: string): string {
+export function retroSvg(ws: Workspace, p: Project, rowId: string | undefined, base?: string, inks?: InkMap): string {
   const s = sprintById(p, rowId);
   if (!s) return '';
   const k = reportKit(640, [0, 112, 300, 452, 640]);
@@ -1319,7 +1319,7 @@ export function retroSvg(ws: Workspace, p: Project, rowId: string | undefined, b
   const acts = (r.actions ?? '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => (/^[-•–*]\s/.test(x) ? `• ${x.replace(/^[-•–*]\s+/, '')}` : `• ${x}`));
   k.long('Maßnahmen für den nächsten Sprint:', acts.join('\n'), 56);
   const day = s.closed ? new Date(s.closed.at).toISOString().slice(0, 10) : s.end ?? '';
-  k.foot(undefined, day, { label: 'Scrum Master' });
+  k.foot(undefined, day, { label: 'Unterschrift Scrum Master', ref: s.inkSm, inks });
   const cnt = acts.length;
   return k.done(`Sprint-Retrospektive ${s.name}: ${cnt ? `${cnt} Maßnahme${cnt === 1 ? '' : 'n'}` : 'noch keine Maßnahmen'}`);
 }
@@ -1624,9 +1624,9 @@ function figureSvgRaw(ws: Workspace, pid: string, kind: FigureKind | undefined, 
     case 'square':
       return squareSvg(p, o.row);
     case 'sprintReport':
-      return sprintReportSvg(ws, p, o.row, o.base, o.day);
+      return sprintReportSvg(ws, p, o.row, o.base, o.day, o.inks);
     case 'retro':
-      return retroSvg(ws, p, o.row, o.base);
+      return retroSvg(ws, p, o.row, o.base, o.inks);
   }
   return '';
 }

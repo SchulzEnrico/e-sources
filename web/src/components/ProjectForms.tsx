@@ -52,6 +52,7 @@ import { eisenGeo, eisenMarks, eisenQuadAt, envPortfolioSvg, figureSvg, loadDefa
 import * as Sh from '../workspace/sheets';
 import { deleteView } from '../workspace/notes';
 import { rolesOf } from '../workspace/projects';
+import * as Sp from '../workspace/sprints';
 import { MoreLine } from './MoreLine';
 
 /** F-234 D2: Grafik-Blatt → bedienbare Ansicht im Project Desk */
@@ -775,12 +776,21 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
     const known = Rp.reportSigns(ws, p, form, rowId);
     const owner = form.source === 'wp' ? Ps.personById(ws, String(Fk.cellValue(ws, p.id, form, rowId, 'assignee') ?? ''))?.name : known.find((g) => g.label.endsWith('AP-Verantwortlich'))?.name;
     const lead = known.find((g) => g.label.endsWith('Projektleitung'))?.name ?? Rp.leadName(ws, p);
-    const all = [
+    const all: { ink: 'inkOwner' | 'inkPl' | 'inkPo' | 'inkSm'; date?: string; label: string; name?: string }[] = [
       { ink: 'inkOwner', date: 'releaseOwner', label: T.signOwner, name: owner },
       { ink: 'inkPl', date: 'releasePl', label: T.signPl, name: lead },
-    ] as const;
+    ];
     // Statusbericht (12): nur die Projektleitung unterschreibt (wie Abb. 15)
-    const signs = form.source === 'reports' ? all.filter((g) => g.ink === 'inkPl') : all;
+    // V217 (F-104): Sprint-Bericht (12.2) – Product Owner, Retrospektive (12.3) – Scrum Master
+    const sprintSign = form.source === 'sprints' ? known[0] : undefined;
+    const signs =
+      form.source === 'sprints'
+        ? sprintSign
+          ? [{ ink: Sp.SPRINT_SIGN[form.id as keyof typeof Sp.SPRINT_SIGN].key, label: sprintSign.label, name: sprintSign.name }]
+          : []
+        : form.source === 'reports'
+          ? all.filter((g) => g.ink === 'inkPl')
+          : all;
     return (
       <tr className="paper__release">
         <th scope="row">{T.release}</th>
@@ -789,7 +799,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             {signs.map((g) => {
               const ref = Fk.cellValue(ws, p.id, form, rowId, g.ink);
               const inkRef = typeof ref === 'string' && ref ? ref : undefined;
-              const dc = byKey.get(g.date);
+              const dc = g.date ? byKey.get(g.date) : undefined;
               const put = (v: string | null) => run({ op: 'ink', pid: p.id, form, row: rowId, key: g.ink, ref: v, at: Date.now() });
               return (
                 <div key={g.ink} className={`paper__sign${inkRef ? ' has-ink' : ''}`}>
@@ -911,7 +921,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             </td>
           </tr>
         ))}
-        {(form.source === 'wpReports' || form.source === 'reports') && releaseRow(rowId, list, 1)}
+        {(form.source === 'wpReports' || form.source === 'reports' || (form.source === 'sprints' && form.id in Sp.SPRINT_SIGN)) && releaseRow(rowId, list, 1)}
       </tbody>
     </table>
   );

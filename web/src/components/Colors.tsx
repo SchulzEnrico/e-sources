@@ -23,6 +23,8 @@ interface Props {
   slotName: string;
   portal?: Tint;
   slot?: Tint;
+  /** V217 (F-63): Gruppe, die den Rahmen dieses Portals färbt (geht vor Slot und Kategorie). */
+  groupFrame?: { name: string; color: string };
   /** Gezeigtes Design – für den Kontrasthinweis der Akzentfarbe. */
   shown: Shown;
   onPortal: (change: Change) => void;
@@ -172,7 +174,7 @@ export function Colors(props: Props) {
           <h3 id="colors-portal" className="help__group">
             {TINT_TEXT.portal(props.portalName)}
           </h3>
-          <Row id="colors-pf" label={TINT_TEXT.frame} kind="frame" value={props.portal?.frame} inherit={TINT_TEXT.likeSlot} shown={props.shown} onChange={(v) => props.onPortal({ frame: v })} />
+          <Row id="colors-pf" label={TINT_TEXT.frame} kind="frame" value={props.portal?.frame} inherit={props.groupFrame ? TINT_TEXT.likeGroup(props.groupFrame.name) : TINT_TEXT.likeSlot} shown={props.shown} onChange={(v) => props.onPortal({ frame: v })} />
           <Row id="colors-pa" label={TINT_TEXT.accent} kind="accent" value={props.portal?.accent} inherit={TINT_TEXT.likeSlot} shown={props.shown} onChange={(v) => props.onPortal({ accent: v })} />
         </section>
         <section className="design__group" aria-labelledby="colors-slot" aria-describedby="colors-slot-note">

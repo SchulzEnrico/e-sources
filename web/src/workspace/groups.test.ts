@@ -5,6 +5,7 @@ import * as T from './tree';
 import { TOURS } from './tour';
 import * as Cs from './cases';
 import { DEVICE_FIELDS, parseWorkspace } from './storage';
+import { shownTint } from './tint';
 
 let n = 0;
 const nid = () => `g${++n}`;
@@ -110,5 +111,32 @@ describe('V209 F-64 Portal-Gruppen', () => {
     expect(g.target?.split(',')[0].trim()).toBe('.toolbar .tb-groupbox');
     expect(g.text).toContain('füllt die Gruppe den Desk');
   });
-});
 
+  it('V217 F-63: Gruppenfarbe als voller Rahmen – Vorrang Portal → Gruppe → Slot → Kategorie, gespeichert und geladen', () => {
+    let ws = base();
+    const [a, b] = ws.panels.map((p) => p.id);
+    const g1 = G.addGroup(ws, '', 'Eins', nid, { panels: [a], color: '#112233' });
+    const g2 = G.addGroup(g1.ws, '', 'Zwei', nid, { panels: [a, b], color: '#445566' });
+    ws = g2.ws;
+    expect(G.groupFrameOf(ws, '', a)).toBeUndefined();
+    ws = G.editGroup(ws, '', g2.id!, { frame: true });
+    expect(G.groupFrameOf(ws, '', a)).toEqual({ color: '#445566', name: 'Zwei' });
+    ws = G.editGroup(ws, '', g1.id!, { frame: true });
+    expect(G.groupFrameOf(ws, '', a)?.name).toBe('Eins');
+    expect(G.groupFrameOf(G.setGroupOn(ws, '', g2.id!), '', a)?.name).toBe('Zwei');
+    expect(G.groupFrameOf(ws, '', b)?.name).toBe('Zwei');
+    // Name ändern lässt „Rahmen“ stehen; ausschalten entfernt das Feld
+    expect(G.groupById(G.editGroup(ws, '', g1.id!, { name: 'Neu' }), '', g1.id!)?.frame).toBe(true);
+    expect('frame' in G.groupById(G.editGroup(ws, '', g1.id!, { frame: false }), '', g1.id!)!).toBe(false);
+    const p = ws.panels[0];
+    const t = shownTint(p, { frame: '#aaaaaa', accent: '#bbbbbb' }, { frame: '#cccccc' }, '#112233');
+    expect([t.frame, t.frameFrom, t.accent, t.accentFrom]).toEqual(['#112233', 'group', '#bbbbbb', 'slot']);
+    expect(shownTint({ ...p, tint: { frame: '#dddddd' } }, undefined, undefined, '#112233').frameFrom).toBe('portal');
+    expect(shownTint(p, undefined, { frame: '#cccccc' }).frameFrom).toBe('category');
+    const back = parseWorkspace(JSON.parse(JSON.stringify(ws)))!;
+    expect(back.deskGroups?.['']?.map((x) => !!x.frame)).toEqual([true, true]);
+    const raw = JSON.parse(JSON.stringify(ws));
+    raw.deskGroups[''][0].frame = 'ja';
+    expect('frame' in parseWorkspace(raw)!.deskGroups![''][0]).toBe(false);
+  });
+});

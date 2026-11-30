@@ -12,6 +12,8 @@ import * as Gf from './gpmFigures';
 import * as Pk from './projectKanban';
 import * as SP from './sheetPrefs';
 import { boundProject, bindDesk } from './deskProject';
+import { inkRefs } from './ink';
+import * as Rp from './gpmReport';
 
 const NOON = Date.UTC(2026, 10, 30, 12); // Mo 30.11.2026
 const day = (d: number) => NOON + d * 86400000;
@@ -340,6 +342,36 @@ describe('F-104 Scrum (V214) – Sprint-Bericht und Retrospektive (S9)', () => {
     expect(ret).toContain('• Pairing');
     expect(ret).toContain('2 Maßnahmen');
     expect(Gf.figureSvg(ws, s.pid, 'retro', { row: 'gibtsnicht' })).toBe('');
+  });
+
+  it('V217: Unterschrift als Tinte – 12.2 Product Owner, 12.3 Scrum Master; Blatt, Bericht, Laden, Aufräumschutz', () => {
+    const s = run();
+    const p = Pj.projectById(s.ws, s.pid)!;
+    const forms = Fk.templateOf(s.ws, p).forms;
+    const rep = forms.find((f) => f.id === 'sprintReport')!;
+    const ret = forms.find((f) => f.id === 'retro')!;
+    let ws = Fk.setSignInk(s.ws, s.pid, rep, 'sp1', 'inkPo', 'tinte-po', NOON);
+    ws = Fk.setSignInk(ws, s.pid, ret, 'sp1', 'inkSm', 'tinte-sm', NOON);
+    expect(Fk.setSignInk(ws, s.pid, rep, 'sp1', 'inkPl', 'falsch', NOON)).toBe(ws);
+    const sp = Sp.sprintById(Pj.projectById(ws, s.pid), 'sp1')!;
+    expect([sp.inkPo, sp.inkSm]).toEqual(['tinte-po', 'tinte-sm']);
+    expect(Fk.cellValue(ws, s.pid, rep, 'sp1', 'inkPo')).toBe('tinte-po');
+    // Blatt zeigt die Tinte über der Linie
+    const inks = new Map([['tinte-po', '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L9 9"/></svg>']]);
+    const svg = Gf.figureSvg(ws, s.pid, 'sprintReport', { row: 'sp1', day: '2026-12-02', inks });
+    expect(svg).toContain('<image');
+    expect(Gf.figureSvg(ws, s.pid, 'retro', { row: 'sp1', inks })).toContain('Unterschrift Scrum Master');
+    // Bericht lädt die Tinten vorab; Aufräumen lässt sie stehen
+    const pp = Pj.projectById(ws, s.pid)!;
+    expect(Rp.reportSigns(ws, pp, rep, 'sp1')[0]).toMatchObject({ label: 'Unterschrift Product Owner', ref: 'tinte-po' });
+    expect(Rp.reportSigns(ws, pp, ret, 'sp1')[0]).toMatchObject({ label: 'Unterschrift Scrum Master', ref: 'tinte-sm' });
+    expect(Rp.reportInkRefs(ws, s.pid).sort()).toEqual(['tinte-po', 'tinte-sm']);
+    expect([...inkRefs(ws)].filter((r) => r.startsWith('tinte'))).toEqual(['tinte-po', 'tinte-sm']);
+    // geprüft laden; entfernen löscht das Feld
+    const back = Sp.sprintById(Pj.projectById(parseWorkspace(JSON.parse(JSON.stringify(ws)))!, s.pid), 'sp1')!;
+    expect([back.inkPo, back.inkSm]).toEqual(['tinte-po', 'tinte-sm']);
+    const off = Sp.sprintById(Pj.projectById(Fk.setSignInk(ws, s.pid, rep, 'sp1', 'inkPo', null, NOON), s.pid), 'sp1')!;
+    expect('inkPo' in off).toBe(false);
   });
 });
 

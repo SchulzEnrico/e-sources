@@ -1179,6 +1179,42 @@ export interface ForeignBag {
   /** MSPDI: Kalender beim Import, wie E-Sources ihn verstanden hat (JSON) – unverändert = Originalkalender zurückschreiben */
   calSig?: string;
   from?: { kind: 'mspdi' | 'trello'; name?: string; at: string; app?: string };
+  /** V222 (F-230 D): E-Sources-Id, aus der die Karte bzw. Zeile beim Export entstand (Trello `eSources.id`, CSV „E-Sources-Id“) */
+  esid?: string;
+  /** V222 (F-230 D): MS Project/iTaskX – feste UID und Originalwerte, die E-Sources nur gerundet versteht */
+  ms?: MsOrig;
+  /** V222 (F-230 D, AB7): Stand beim letzten Export je Format – Grundlage für „wer hat was geändert“ beim Wiedereinlesen */
+  sent?: Partial<Record<SyncKind, SentFacts>>;
+}
+/** V222 (F-230 D): Dateiformate mit Abgleich. */
+export type SyncKind = 'mspdi' | 'trello' | 'csv';
+/** V222 (F-230 D): Originalwerte aus MS Project/iTaskX – zurückgeschrieben, solange der gerundete Wert in E-Sources gleich ist. */
+export interface MsOrig {
+  /** UID des Vorgangs bzw. der Ressource in der Datei */
+  uid?: number;
+  /** [Dauer in ganzen Arbeitstagen, Duration roh] – z. B. [1, 'PT4H0M0S'] */
+  dur?: [number, string];
+  /** je UID des Vorgängers: [Abstand in Tagen, LinkLag roh, LagFormat roh] */
+  lag?: Record<string, [number, string, string]>;
+  /** [ConstraintType, ConstraintDate roh] für Arten, die E-Sources nicht selbst kennt (1, 2, 3, 5, 6, 7) */
+  cons?: [string, string];
+  /** je Person-Id: UID der Zuordnung */
+  asg?: Record<string, number>;
+}
+/** V222 (F-230 D, AB7): verglichene Werte eines Vorgangs; Vorgänger und Personen als sortierte Texte. */
+export interface SentFacts {
+  name?: string;
+  text?: string;
+  dur?: number;
+  ms?: boolean;
+  nb?: string;
+  due?: string;
+  pc?: number;
+  done?: boolean;
+  work?: number;
+  cost?: number;
+  preds?: string;
+  people?: string;
 }
 export interface ForeignEl {
   /** Elementname, z. B. „ExtendedAttribute“ */

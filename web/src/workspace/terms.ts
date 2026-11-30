@@ -71,6 +71,7 @@ export const TERMS = {
   workCalendar: 'Arbeitskalender = welche Tage Arbeitstage sind: Mo–Fr ohne Feiertage des Bundeslands und ohne eigene freie Tage; gilt für alle Projekte',
   projectDesk: 'Inside = ein Desk, der an ein Projekt gebunden ist: im Kopf des Project Desks ein Umschalter für das gezeigte Projekt, neue Notizen bekommen das Projekt, Suche, Library-Notizen und Fokus zeigen ab Werk nur dieses Projekt; „Eigener Desk“ legt so einen Desk an, ⋮ neben dem Desk-Namen bindet und löst',
   projectExchange: 'Import/Export ohne Verlust = Projekt als MSPDI-XML zu MS Project, iTaskX und anderen Planern bzw. als JSON-Datei eines Trello-Boards und zurück; was E-Sources nicht kennt, wird mitgeführt und geht beim Export unverändert zurück',
+  projectResync: 'Abgleich = eine Datei aus MS Project, iTaskX, Trello oder Excel wieder in ihr Projekt einlesen; eine Vorschau zeigt neu, geändert, Konflikte und Fehlendes, je Zeile mit Haken – nichts wird gelöscht',
   taskLimitProject: 'Task-Limit je Projekt = höchstens so viele offene Aufgaben je Person in einem Projekt; beim Zuweisen fragt E-Sources nach, sperrt aber nicht',
   summaryTask: 'Sammelvorgang = Vorgang mit Unter-Vorgängen; sein Aufwand ist die Summe darunter',
   projectDerived: 'gerechnet = nicht im Steckbrief eingetragen, sondern aus den Vorgängen genommen (frühestes „nicht beginnen vor“ bzw. spätestes „fällig am“)',
@@ -2095,6 +2096,54 @@ export const EXCHANGE_TEXT = {
     full: 'Es gibt schon zu viele Projekte.',
   } as Record<string, string>,
   kept: (n: number, app: string) => `${n} Angaben aus ${app} mitgeführt – unverändert, gehen beim Export zurück`,
+};
+
+/** V222 (F-230 Option D, Doc „Abgleich“ AB1–AB12): Datei in ein vorhandenes Projekt einlesen – mit Vorschau am Ort. */
+export const RESYNC_TEXT = {
+  whereHead: 'Wohin mit der Datei?',
+  whereInto: 'In dieses Projekt einlesen',
+  whereIntoHint: 'Abgleich: Änderungen aus der Datei kommen in dieses Projekt – vorher siehst du jede Änderung und entscheidest',
+  whereNew: 'Als neues Projekt',
+  whereNewHint: 'Wie bisher: die Datei wird ein eigenes, neues Projekt mit eigenem Desk',
+  whereFrom: (p: string) => `Die Datei stammt von „${p}“ – vorgewählt ist der Abgleich.`,
+  whereOther: (p: string) => `In der Datei steht kein Vorgang mit einer Kennung aus „${p}“ – vorgewählt ist ein neues Projekt. Ein Abgleich fände Vorgänge nur über den Namen.`,
+  app: { mspdi: 'MS Project/iTaskX', trello: 'Trello', csv: 'der Tabelle (CSV)' } as Record<string, string>,
+  head: (f: string) => `Abgleich mit „${f}“`,
+  counts: (c: { new: number; changed: number; conflict: number; gone: number; same: number; mineOnly: number }) =>
+    [
+      `${c.new} neu`,
+      `${c.changed} geändert`,
+      `${c.conflict} ${c.conflict === 1 ? 'Konflikt' : 'Konflikte'}`,
+      `${c.gone} in der Datei gelöscht`,
+      `${c.same} unverändert`,
+      ...(c.mineOnly ? [`${c.mineOnly} nur in E-Sources geändert (bleiben)`] : []),
+    ].join(' · '),
+  group: { conflict: 'Konflikte – in beiden geändert', changed: 'In der Datei geändert', new: 'Neu in der Datei', gone: 'In der Datei nicht mehr da' } as Record<string, string>,
+  groupHint: {
+    conflict: 'Je Feld wählst du mit dem Rad, welcher Wert gilt – vorgewählt ist E-Sources, nichts geht ohne deine Wahl verloren.',
+    changed: 'Nur in der Datei geändert – Haken = übernehmen.',
+    new: 'Haken = als Vorgang in dieses Projekt übernehmen.',
+    gone: 'Wird nie gelöscht. Haken = ins Archiv legen.',
+  } as Record<string, string>,
+  take: (t: string) => `„${t}“ übernehmen`,
+  archive: (t: string) => `„${t}“ ins Archiv`,
+  byName: 'über den Namen gefunden – bitte prüfen',
+  field: { name: 'Name', text: 'Notiz', dur: 'Dauer (Arbeitstage)', ms: 'Meilenstein', nb: 'Anfang nicht vor', due: 'Fällig', pc: 'Fortschritt (%)', done: 'Erledigt', work: 'Aufwand (h)', cost: 'Kosten (€)', preds: 'Vorgänger', people: 'Zuständig' } as Record<string, string>,
+  mine: 'E-Sources',
+  file: 'Datei',
+  sideLabel: (f: string, t: string) => `${f} von „${t}“: welcher Wert gilt?`,
+  yes: 'ja',
+  no: 'nein',
+  empty: '—',
+  go: 'Übernehmen',
+  cancel: 'Abbrechen',
+  hint: 'Tab wechselt zwischen Haken und Rädern, Esc bricht ab. „Übernehmen“ lässt sich als Ganzes rückgängig machen.',
+  nothing: (f: string, mineOnly: number) => `„${f}“ ist auf dem Stand von E-Sources – nichts zu übernehmen${mineOnly ? `; ${mineOnly} Vorgänge sind nur in E-Sources geändert und bleiben so` : ''}.`,
+  done: (r: { changed: number; added: number; archived: number; conflicts: number }) =>
+    `Abgeglichen: ${r.changed} geändert, ${r.added} neu, ${r.archived} ins Archiv${r.conflicts ? `, ${r.conflicts} ${r.conflicts === 1 ? 'Konfliktfeld' : 'Konfliktfelder'} entschieden` : ''}.`,
+  log: (app: string, f: string) => `Abgleich mit ${app} (${f})`,
+  cancelled: 'Abgleich abgebrochen – nichts geändert.',
+  error: (e: string) => `Abgleich nicht möglich: ${EXCHANGE_TEXT.error[e] ?? e}`,
 };
 
 export const TRELLO_EXTRAS_TEXT = {
@@ -5748,6 +5797,8 @@ export const PORTAL_SHOW_TEXT = {
  * Glossar-Begriffs. Erscheint im Glossar und in der Hilfe als Zeile „Beispiel: …“ – auch bei Begriffen ohne Bild.
  */
 export const TERM_EXAMPLE: Record<string, string> = {
+  // V222 (F-230 D)
+  abgleich: 'In MS Project hat jemand „Projektstart“ verschoben – beim Einlesen zeigt die Vorschau genau diese Änderung, du setzt den Haken und übernimmst.',
   // F-104 Scrum (V212)
   sprint: '„Sprint 3“ läuft vom 14. bis 25. Dezember und soll die Anmeldeseite fertig machen.',
   'product backlog': 'ganz oben „Login mit Passkey“, darunter „Rechnung als PDF“ – noch ohne Sprint.',

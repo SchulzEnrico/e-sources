@@ -728,7 +728,7 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
         <button type="button" className="help__run pj__xchg" title={XT.exportHint} onClick={() => xc.exportProject(p.id)}>
           <Icon name="download" size={13} className="icon icon--inline" /> {XT.export}
         </button>
-        <button type="button" className="help__run" title={XT.importHint} onClick={xc.pickImport}>
+        <button type="button" className="help__run" title={XT.importHint} onClick={() => xc.pickImport(p.id)}>
           <Icon name="upload" size={13} className="icon icon--inline" /> {XT.import}
         </button>
       </div>

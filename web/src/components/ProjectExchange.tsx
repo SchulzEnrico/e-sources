@@ -5,6 +5,9 @@
  * Trello-JSON selbst. Import legt immer ein neues Projekt an (F4); gibt es Personen schon, fragt E-Sources am Ort, ob
  * zusammengeführt wird (F5). .mpp-Dateien: Hinweis „In MS Project als XML speichern“ (F8).
  * Meldungen am Ort mit Rückgängig (#perfekte Fokussierung), alles mit der Tastatur bedienbar.
+ * V222 (F-230 Option D, Doc „Abgleich“): Import aus Steckbrief bzw. Desk fragt „In dieses Projekt · Neues Projekt“
+ * (vorgewählt nach Herkunft der Datei) und zeigt vor dem Abgleich eine Vorschau mit Haken und Konflikt-Rad (`SyncPreview`).
+ * Export nach MS Project, Trello und CSV merkt sich UIDs und den gesendeten Stand (`markExported`).
  */
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Action } from '../workspace/useWorkspace';
@@ -15,7 +18,10 @@ import * as Tf from '../workspace/tableFiles';
 import { APP_VERSION } from '../workspace/feedback';
 import { projectById } from '../workspace/projects';
 import { EXCHANGE_TEXT as T } from '../workspace/terms';
-import { MIRROR_TEXT } from '../workspace/terms';
+import { MIRROR_TEXT, RESYNC_TEXT as ST } from '../workspace/terms';
+import * as Rs from '../workspace/resync';
+import type { SyncKind } from '../workspace/types';
+import { SyncPreview, type SyncState } from './SyncPreview';
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -35,6 +41,8 @@ const fileName = (s: string, kind: Kind) => `${s.replace(/[\\/:*?"<>|]+/g, ' ').
 export type ImportMsg = { text: string; undo: () => void };
 
 type Ask = { kind: Kind; text: string; name: string; clashes: string[]; merge: Set<string> };
+/** V222: Rückfrage „In dieses Projekt · Neues Projekt“ */
+type Where = { kind: SyncKind; text: string; name: string; pid: string; into: boolean };
 
 /**
  * Export/Import mit Rückfrage am Ort. `tell(text, undo?)` zeigt die Meldung dort, wo bedient wurde;
@@ -45,6 +53,10 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
   const [ask, setAsk] = useState<Ask | null>(null);
   /** Formatwahl beim Export (Projekt-Id) */
   const [pick, setPick] = useState<string | null>(null);
+  /** V222: Projekt, aus dem „Importieren …“ kam (Steckbrief bzw. Desk) */
+  const into = useRef<string | undefined>(undefined);
+  const [where, setWhere] = useState<Where | null>(null);
+  const [sync, setSync] = useState<SyncState | null>(null);
 
   const exportAs = (pid: string, kind: Kind) => {
     setPick(null);
@@ -52,12 +64,25 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     if (!p) return;
     const gen = `E-Sources ${APP_VERSION}`;
     const name = fileName(p.name, kind);
-    if (kind === 'trello') download(name, Tr.exportTrello(ws, pid, { generator: gen }), 'application/json');
-    else if (kind === 'csv') download(name, Tf.exportCsv(ws, pid), 'text/csv;charset=utf-8');
+    // V222 (F-230 D, AB7): UIDs und gesendeten Stand merken – Grundlage für den Abgleich beim Wiedereinlesen
+    const mark = (k: SyncKind, text: string, stamps?: Mx.MspdiStamps) => dispatch({ type: 'exchange', ws: Rs.markExported(ws, pid, k, text, stamps) });
+    if (kind === 'trello') {
+      const json = Tr.exportTrello(ws, pid, { generator: gen });
+      download(name, json, 'application/json');
+      mark('trello', json);
+    } else if (kind === 'csv') {
+      const csv = Tf.exportCsv(ws, pid);
+      download(name, csv, 'text/csv;charset=utf-8');
+      mark('csv', csv);
+    }
     else if (kind === 'ics') download(name, Tf.exportIcs(ws, pid, { generator: gen }), 'text/calendar;charset=utf-8');
     else if (kind === 'asana') download(name, Tf.exportAsanaCsv(ws, pid), 'text/csv;charset=utf-8');
     else if (kind === 'jira') download(name, Tf.exportJiraCsv(ws, pid), 'text/csv;charset=utf-8');
-    else download(name, Mx.exportMspdi(ws, pid, { generator: gen }), 'application/xml');
+    else {
+      const e = Mx.exportMspdiStamped(ws, pid, { generator: gen });
+      download(name, e.xml, 'application/xml');
+      mark('mspdi', e.xml, e.stamps);
+    }
     // V216 (F-104): beim XML-Export sagen, in welchen Feldern Sprint und Story Points stehen
     const sf = kind === 'mspdi' ? Mx.mspdiScrumFields(ws, pid) : null;
     const scrumSaid = sf && (sf.sprint || sf.points) ? ` ${T.exportedScrum(sf.sprint && Mx.fieldLabel(sf.sprint.field), sf.points && Mx.fieldLabel(sf.points.field))}` : '';
@@ -74,7 +99,7 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     if (a.kind === 'csv' || a.kind === 'ics') {
       const r = a.kind === 'csv' ? Tf.importCsv(ws, a.text, { name: a.name, merge }) : Tf.importIcs(ws, a.text, { name: a.name });
       if (!r.ok) return tell(T.error[r.error]);
-      dispatch({ type: 'exchange', ws: r.ws });
+      dispatch({ type: 'exchange', ws: a.kind === 'csv' ? Rs.markImported(r.ws, r.project, 'csv', a.text) : r.ws });
       const pj = projectById(r.ws, r.project)!;
       const said = T.importedTable(pj.name, r.tasks, r.links, r.persons, a.kind) + (r.skipped ? ` ${T.skipped(r.skipped)}` : '') + (r.sprints || r.stories ? ` ${T.scrumIn(r.sprints ?? 0, r.stories ?? 0)}` : '');
       const undo = () => dispatch({ type: 'exchange', ws: before });
@@ -85,7 +110,7 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     if (a.kind === 'trello') {
       const r = Tr.importTrello(ws, a.text, { merge, name: a.name });
       if (!r.ok) return tell(T.error[r.error] + (r.detail ? ` (${r.detail})` : ''));
-      dispatch({ type: 'exchange', ws: r.ws });
+      dispatch({ type: 'exchange', ws: Rs.markImported(r.ws, r.project, 'trello', a.text) });
       const pj = projectById(r.ws, r.project)!;
       const over = r.notes.find((n) => n.startsWith('listsOver:'));
       const said = T.importedTrello(pj.name, r.cards, r.lists, r.checklists, r.persons, r.merged.length, r.kept) + (over ? ` ${T.listsOver(Number(over.split(':')[1]))}` : '') + mirrorSaid(r.notes);
@@ -97,7 +122,8 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     }
     const r = Mx.importMspdi(ws, a.text, { merge, name: a.name });
     if (!r.ok) return tell(T.error[r.error] + (r.detail ? ` (${r.detail})` : ''));
-    dispatch({ type: 'exchange', ws: r.ws });
+    // V222 (F-230 D): Stand der Datei merken – Grundlage für späteres Wiedereinlesen
+    dispatch({ type: 'exchange', ws: Rs.markImported(r.ws, r.project, 'mspdi', a.text) });
     const pj = projectById(r.ws, r.project)!;
     const tooMany = r.notes.find((n) => n.startsWith('calTooMany:'));
     const said = T.imported(pj.name, r.tasks, r.links, r.persons, r.merged.length, r.kept) + (tooMany ? ` ${T.calTooMany(Number(tooMany.split(':')[1]))}` : '') + (r.sprints || r.stories ? ` ${T.scrumIn(r.sprints, r.stories)}` : '');
@@ -111,10 +137,30 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     const text = await f.text();
     const kind: Kind = Tf.isIcs(text) || /\.ics$/i.test(f.name) ? 'ics' : /\.(csv|tsv|txt)$/i.test(f.name) ? 'csv' : /\.json$/i.test(f.name) || Tr.isTrello(text) ? 'trello' : 'mspdi';
     if (kind === 'ics') return run({ kind, text, name: f.name }, []);
+    // V222 (AB3): aus einem Projekt heraus → erst fragen, wohin; vorgewählt nach Herkunft der Datei
+    const pid = into.current;
+    if (pid && projectById(ws, pid) ) return setWhere({ kind, text, name: f.name, pid, into: Rs.fromProject(ws, pid, kind, text) });
+    newImport(kind, text, f.name);
+  };
+  const newImport = (kind: Kind, text: string, name: string) => {
     // V148: auch CSV fragt bei gleichnamigen Personen nach (wie XML/Trello, F5)
     const clashes = kind === 'csv' ? Tf.csvNameClashes(ws, text) : kind === 'trello' ? Tr.trelloNameClashes(ws, text) : Mx.mspdiNameClashes(ws, text);
-    if (clashes.length) return setAsk({ kind, text, name: f.name, clashes, merge: new Set(clashes) });
-    run({ kind, text, name: f.name }, []);
+    if (clashes.length) return setAsk({ kind, text, name, clashes, merge: new Set(clashes) });
+    run({ kind, text, name }, []);
+  };
+  const startSync = (w: Where) => {
+    setWhere(null);
+    const plan = Rs.planResync(ws, w.pid, w.kind, w.text);
+    if (!plan.ok) return tell(ST.error(plan.error));
+    if (!plan.items.length) return tell(ST.nothing(w.name, plan.mineOnly));
+    setSync({ plan, name: w.name, pick: {}, side: {} });
+  };
+  const finishSync = (st: SyncState) => {
+    setSync(null);
+    const before = ws;
+    const r = Rs.applyResync(st.plan, { pick: st.pick, side: st.side, detail: ST.log(ST.app[st.plan.kind], st.name) }, ws);
+    dispatch({ type: 'exchange', ws: r.ws });
+    tell(ST.done(r), () => dispatch({ type: 'exchange', ws: before }));
   };
   const esc = (close: () => void) => (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -124,6 +170,7 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
   };
 
   const from = pick ? projectById(ws, pick)?.foreign?.from?.kind : undefined;
+  const whereName = where ? (projectById(ws, where.pid)?.name ?? '') : '';
   const node: ReactNode = (
     <>
       <input
@@ -168,6 +215,26 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
           </span>
         </div>
       )}
+      {where && (
+        <div className="pjx__ask" role="group" aria-label={ST.whereHead} onKeyDown={esc(() => (setWhere(null), tell(T.cancelled)))}>
+          <p className="fbq__label">{ST.whereHead}</p>
+          <span className="pjx__btns pjx__btns--col">
+            <button type="button" className={`help__run${where.into ? ' lc__primary' : ''}`} autoFocus={where.into} title={ST.whereIntoHint} onClick={() => startSync(where)}>
+              {ST.whereInto}
+            </button>
+            <button type="button" className={`help__run${!where.into ? ' lc__primary' : ''}`} autoFocus={!where.into} title={ST.whereNewHint} onClick={() => (setWhere(null), newImport(where.kind, where.text, where.name))}>
+              {ST.whereNew}
+            </button>
+          </span>
+          <p className="lc__muted">{where.into ? ST.whereFrom(whereName) : ST.whereOther(whereName)}</p>
+          <span className="pjx__btns">
+            <button type="button" className="help__run" onClick={() => (setWhere(null), tell(T.cancelled))}>
+              {T.askCancel}
+            </button>
+          </span>
+        </div>
+      )}
+      {sync && <SyncPreview ws={ws} state={sync} onChange={setSync} onGo={finishSync} onCancel={() => (setSync(null), tell(ST.cancelled))} />}
       {ask && (
         <div className="pjx__ask" role="group" aria-label={T.askHead} onKeyDown={esc(() => (setAsk(null), tell(T.cancelled)))}>
           <p className="fbq__label">{T.askHead}</p>
@@ -203,7 +270,13 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
       )}
     </>
   );
-  return { exportProject, pickImport: () => (setPick(null), input.current?.click()), node };
+  /** `pid` = Projekt, aus dem importiert wird (V222: dann Rückfrage „In dieses Projekt · Neues Projekt“) */
+  const pickImport = (pid?: string) => {
+    setPick(null);
+    into.current = typeof pid === 'string' ? pid : undefined;
+    input.current?.click();
+  };
+  return { exportProject, pickImport, node };
 }
 
 /** V127 (F-231 K9): Spiegelkarten in der Import-Meldung nennen. */

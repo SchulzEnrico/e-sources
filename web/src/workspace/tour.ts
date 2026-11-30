@@ -880,7 +880,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'exchange',
       title: 'Import und Export',
       target: `${PJ} .pj__xchg`,
-      text: '„Exportieren …“ fragt nach dem Format und speichert das Projekt als XML für MS Project oder iTaskX bzw. als JSON-Datei eines Trello-Boards; „Importieren …“ lädt so eine Datei als neues Projekt mit eigenem Desk (Trello-Listen werden ein Kanban-Sheet). Was E-Sources nicht kennt, bleibt erhalten und geht beim nächsten Export zurück – nichts geht verloren.',
+      text: '„Exportieren …“ fragt nach dem Format und speichert das Projekt als XML für MS Project oder iTaskX bzw. als JSON-Datei eines Trello-Boards; „Importieren …“ lädt so eine Datei als neues Projekt mit eigenem Desk (Trello-Listen werden ein Kanban-Sheet) – oder liest sie wieder in dieses Projekt ein: Eine Vorschau zeigt Neues, Geändertes und Konflikte, du entscheidest je Zeile. Was E-Sources nicht kennt, bleibt erhalten und geht beim nächsten Export zurück – nichts geht verloren.',
     },
     {
       id: 'brief',

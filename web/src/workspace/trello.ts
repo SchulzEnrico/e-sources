@@ -319,7 +319,8 @@ export function importTrello(ws: Workspace, text: string, o: { merge?: string[];
   const ownNotes = own ? arr(own.notes) : [];
   const created: { id: string; src: Partial<Note> }[] = [];
   for (const src of ownNotes as Partial<Note>[]) {
-    const r = createNote(ws, { ...cleanOwn(src), project: pid }, { now });
+    // V222 (F-230 D): Id der Notiz in E-Sources als Kennung für den Abgleich
+    const r = createNote(ws, { ...cleanOwn(src), project: pid, ...(typeof src.id === 'string' && src.id.length <= 80 ? { foreign: { esid: src.id } } : {}) }, { now });
     ws = r.ws;
     if (src.id) idMap.set(src.id, r.id);
     created.push({ id: r.id, src });
@@ -409,7 +410,9 @@ export function importTrello(ws: Workspace, text: string, o: { merge?: string[];
     // V122 (K7): roh unter `cmx` (ab V122 je Kommentar ein Spur-Eintrag mit `ref`); `comments` = ältere Importe ohne Spur
     if (cm?.length) rest.cmx = cm;
     kept += (cm?.length ?? 0) + arr(c.attachments).length;
-    const bag: ForeignBag | undefined = Object.keys(rest).length && sizeOf(rest) <= FOREIGN_TEXT_MAX ? { trello: rest } : undefined;
+    const bag0: ForeignBag | undefined = Object.keys(rest).length && sizeOf(rest) <= FOREIGN_TEXT_MAX ? { trello: rest } : undefined;
+    // V222 (F-230 D): E-Sources-Id der Karte (Abschnitt `eSources`) – Kennung für den Abgleich
+    const bag: ForeignBag | undefined = co && typeof co.id === 'string' && co.id.length <= 80 ? { ...bag0, esid: co.id } : bag0;
     if (!bag && Object.keys(rest).length) notes.push(`cardTooBig:${fullName.slice(0, 40)}`);
 
     const r = createNote(

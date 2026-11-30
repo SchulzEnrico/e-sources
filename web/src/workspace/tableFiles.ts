@@ -289,6 +289,8 @@ const baseName = (file: string | undefined, fallback: string) => (file ?? '').re
 
 interface TaskIn {
   title: string;
+  /** V222 (F-230 D): Spalte „E-Sources-Id“ der eigenen Ausgabe – Kennung für den Abgleich */
+  esid?: string;
   text?: string;
   level: number;
   duration?: number;
@@ -377,6 +379,7 @@ function build(ws0: Workspace, name: string, tasks: TaskIn[], now: number, merge
         ...(!isSum && t.pc !== undefined ? { wp: { progress: Math.max(0, Math.min(100, t.pc)) }, ...(t.pc >= 100 ? { state: 'done' as const } : t.pc > 0 ? { state: 'doing' as const } : {}) } : {}),
         ...(!isSum && t.pc === undefined && t.state ? { state: t.state } : {}),
         ...(t.tags?.length ? { tags: t.tags } : {}),
+        ...(t.esid ? { foreign: { esid: t.esid } } : {}),
       },
       { now, via: 'import' },
     );
@@ -488,6 +491,7 @@ function csvTasks(text: string): { tasks: TaskIn[]; skipped: number } | { error:
     const t: TaskIn = {
       title,
       text: get(r, 'notes'),
+      ...(get(r, 'id') && get(r, 'id')!.length <= 80 ? { esid: get(r, 'id') } : {}),
       level: Math.max(1, Math.round(lvl)),
       ...(dur ? { duration: Math.round((num(dur) ?? 0) * (/woch|wk|week/i.test(dur) ? 5 : /std|hr|hour|\bh\b/i.test(dur) ? 1 / 8 : 1)) } : {}),
       start: parseDay(get(r, 'start')),

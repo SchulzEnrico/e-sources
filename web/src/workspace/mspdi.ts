@@ -10,7 +10,7 @@
  * Ein unveränderter Kalender wird im Original zurückgeschrieben (`calSig`).
  * Reine Funktionen; Tests in mspdi.test.ts.
  */
-import type { ForeignBag, ForeignEl, Note, NoteLink, NoteRel, Person, Project, TimeEntry, WorkCalendar, Workspace } from './types';
+import type { ForeignBag, ForeignEl, MsOrig, Note, NoteLink, NoteRel, Person, Project, TimeEntry, WorkCalendar, Workspace } from './types';
 import { ganttOf, type GanttRow } from './gantt';
 import { planCost, planHours } from './gpm';
 import { progressOf } from './gpmCalc';
@@ -47,6 +47,8 @@ const OWN_PROJECT = new Set(['Name', 'Title', 'Company', 'StartDate', 'FinishDat
 const OWN_TASK = new Set(['UID', 'ID', 'Name', 'OutlineNumber', 'OutlineLevel', 'Summary', 'Milestone', 'Start', 'Finish', 'Duration', 'Work', 'ActualWork', 'Cost', 'FixedCost', 'ActualCost', 'PercentComplete', 'Manual', 'ManualStart', 'ManualFinish', 'ManualDuration', 'ConstraintType', 'ConstraintDate', 'Deadline', 'Notes', 'Critical']);
 const OWN_RESOURCE = new Set(['UID', 'ID', 'Name', 'MaxUnits', 'StandardRate']);
 const OWN_ASSIGN = new Set(['UID', 'TaskUID', 'ResourceUID', 'Units', 'Work', 'Start', 'Finish']);
+/** V222 (F-230 D): Einschränkungen, die E-Sources nicht selbst abbildet (1 so spät wie möglich, 2 muss anfangen am, 3 muss enden am, 5 Anfang nicht später als, 6 Ende nicht früher als, 7 Ende nicht später als) */
+const CONS_KEEP = new Set(['1', '2', '3', '5', '6', '7']);
 
 // ---------------------------------------------------------------- Bausteine
 
@@ -176,6 +178,8 @@ export interface MspdiOptions {
 
 interface TaskOut {
   uid: number;
+  /** Zeilennummer (MS Project „ID“) */
+  nr: number;
   row: GanttRow;
   note?: Note;
   level: number;
@@ -187,11 +191,34 @@ export const calSigOf = (c: WorkCalendar | undefined): string => JSON.stringify(
 
 /** Projekt `pid` als MSPDI-XML; '' wenn es das Projekt nicht gibt. */
 export function exportMspdi(ws: Workspace, pid: string, o: MspdiOptions = {}): string {
-  if (!projectById(ws, pid)) return '';
-  return withCalendar(calendarFor(ws, pid), () => exportCalc(ws, pid, o));
+  return exportMspdiStamped(ws, pid, o).xml;
 }
 
-function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
+/** V222 (F-230 D): vergebene UIDs je Vorgang, Person und Zuordnung – `markExported` merkt sie am Arbeitsstand. */
+export interface MspdiStamps {
+  tasks: Map<string, number>;
+  persons: Map<string, number>;
+  /** Schlüssel `<Notiz-Id>\u0000<Person-Id>` */
+  asg: Map<string, number>;
+}
+
+/** V222 (F-230 D): Export samt vergebener UIDs. */
+export function exportMspdiStamped(ws: Workspace, pid: string, o: MspdiOptions = {}): { xml: string; stamps: MspdiStamps } {
+  const stamps: MspdiStamps = { tasks: new Map(), persons: new Map(), asg: new Map() };
+  if (!projectById(ws, pid)) return { xml: '', stamps };
+  const xml = withCalendar(calendarFor(ws, pid), () => exportCalc(ws, pid, o, stamps));
+  return { xml, stamps };
+}
+
+/** V222 (F-230 D): feste GUID aus einer E-Sources-Id (FNV-1a, 128 Bit) – gleiche Id, gleiche GUID. */
+export function guidOf(id: string): string {
+  const h = [0x811c9dc5, 0x01000193, 0x9e3779b9, 0x85ebca6b];
+  for (let i = 0; i < id.length; i++) for (let k = 0; k < 4; k++) h[k] = Math.imul(h[k] ^ (id.charCodeAt(i) + k * 131), 0x01000193 + k * 2) >>> 0;
+  const hex = h.map((v) => v.toString(16).padStart(8, '0')).join('').toUpperCase();
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+function exportCalc(ws: Workspace, pid: string, o: MspdiOptions, stamps: MspdiStamps): string {
   const p = projectById(ws, pid)!;
   const g = ganttOf(ws, pid, o.today);
   const notes = new Map(notesOf(ws).map((n) => [n.id, n]));
@@ -244,14 +271,22 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
 
   const tasks: TaskOut[] = [];
   const counters: number[] = [];
+  // V222 (F-230 D): UID bleibt über Export und Import gleich; neue Vorgänge bekommen die nächste freie
+  const usedT = new Set<number>();
+  const keepUid = g.rows.map((row) => {
+    const u = row.node.kind === 'task' ? notes.get(row.id)?.foreign?.ms?.uid : undefined;
+    return u && u > 0 && !usedT.has(u) ? (usedT.add(u), u) : 0;
+  });
+  let nextT = Math.max(0, ...usedT) + 1;
   g.rows.forEach((row, i) => {
     const level = row.node.depth + 1;
     counters.length = level;
     counters[level - 1] = (counters[level - 1] ?? 0) + 1;
     for (let k = 0; k < level - 1; k++) counters[k] = counters[k] ?? 1;
-    tasks.push({ uid: i + 1, row, note: row.node.kind === 'task' ? notes.get(row.id) : undefined, level, outline: counters.join('.') });
+    tasks.push({ uid: keepUid[i] || nextT++, nr: i + 1, row, note: row.node.kind === 'task' ? notes.get(row.id) : undefined, level, outline: counters.join('.') });
   });
   const uidOf = new Map(tasks.map((t) => [t.row.id, t.uid]));
+  for (const t of tasks) if (t.note) stamps.tasks.set(t.note.id, t.uid);
 
   const resIds: string[] = [];
   const addRes = (id: string | undefined) => id && personById(ws, id) && !resIds.includes(id) && resIds.push(id);
@@ -260,7 +295,14 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
     if (t.note.use?.length) t.note.use.forEach((u) => addRes(u.person));
     else addRes(t.note.assignee);
   }
-  const resUid = new Map(resIds.map((id, i) => [id, i + 1]));
+  const usedR = new Set<number>();
+  const keepR = resIds.map((id) => {
+    const u = personById(ws, id)?.foreign?.ms?.uid;
+    return u && u > 0 && !usedR.has(u) ? (usedR.add(u), u) : 0;
+  });
+  let nextR = Math.max(0, ...usedR) + 1;
+  const resUid = new Map(resIds.map((id, i) => [id, keepR[i] || nextR++]));
+  for (const [id, u] of resUid) stamps.persons.set(id, u);
 
   const start = p.start ?? g.start;
   const finish = g.end || p.end || start;
@@ -293,7 +335,7 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
     const units = r.capacity ? Math.round((r.capacity / (hpd * 5)) * 100) / 100 : 1;
     const own: El[] = [
       ...el('UID', resUid.get(id)!),
-      ...el('ID', resUid.get(id)!),
+      ...el('ID', resIds.indexOf(id) + 1),
       ...el('Name', r.name),
       ...el('Type', 1, true),
       ...el('IsNull', false, true),
@@ -307,7 +349,10 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
 
   // Assignments
   const asgXml: string[] = [];
-  let aUid = 1;
+  const usedA = new Set<number>();
+  for (const t of tasks) for (const u of Object.values(t.note?.foreign?.ms?.asg ?? {})) if (u > 0) usedA.add(u);
+  let aUid = Math.max(0, ...usedA) + 1;
+  const takenA = new Set<number>();
   for (const t of tasks) {
     const n = t.note;
     if (!n || t.row.node.summary) continue;
@@ -321,7 +366,10 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
       if (!r) continue;
       const h = u.hours ?? 0;
       const units = h > 0 && !n.milestone ? Math.round((h / (days * hpd)) * 100) / 100 : 1;
-      const uid = aUid++;
+      const want = n.foreign?.ms?.asg?.[u.person];
+      const uid = want && !takenA.has(want) ? want : aUid++;
+      takenA.add(uid);
+      stamps.asg.set(`${n.id}\u0000${u.person}`, uid);
       const ents = mine(u.person, ui === 0);
       const perDay = new Map<string, number>();
       for (const e of ents) if (e.day) perDay.set(e.day, (perDay.get(e.day) ?? 0) + e.min);
@@ -377,14 +425,19 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
 function taskEls(ws: Workspace, p: Project, t: TaskOut, uidOf: Map<string, number>, anchor: string, hpd: number): El[] {
   const { row, note: n } = t;
   const isMs = !!row.node.milestone;
-  const out: El[] = [...el('UID', t.uid), ...el('ID', t.uid), ...el('Name', row.node.title), ...el('Type', 0, true), ...el('IsNull', false, true)];
+  const out: El[] = [...el('UID', t.uid), ...el('ID', t.nr), ...el('Name', row.node.title), ...el('Type', 0, true), ...el('IsNull', false, true)];
+  // V222 (F-230 D): Vorgänge aus E-Sources bekommen eine feste GUID aus ihrer Id – so findet der Abgleich sie wieder
+  if (n && !n.foreign?.mspdi?.some((e) => e.n === 'GUID')) out.push(...el('GUID', guidOf(n.id)));
+  const mo = n?.foreign?.ms;
   out.push(...el('WBS', row.node.code, true), ...el('OutlineNumber', t.outline), ...el('OutlineLevel', t.level));
   out.push(...el('Summary', row.node.summary || row.node.kind === 'project'), ...el('Milestone', isMs));
   if (row.planned) {
     // Meilenstein nach einem Vorgänger liegt am Ende von dessen letztem Tag (17 Uhr), sonst am Morgen
     const msAt = isMs && row.preds.length ? `${row.end}T${DAY_END}` : `${row.start}T${DAY_START}`;
     out.push(...el('Start', isMs ? msAt : `${row.start}T${DAY_START}`), ...el('Finish', isMs ? msAt : `${row.end}T${DAY_END}`));
-    out.push(...el('Duration', ptHours(isMs ? 0 : row.days * hpd)), ...el('DurationFormat', 7, true));
+    // V222: Dauer unter einem Tag u. Ä. im Original, solange die Tage in E-Sources gleich sind
+    const durRaw = !isMs && mo?.dur && mo.dur[0] === row.days ? mo.dur[1] : undefined;
+    out.push(...el('Duration', durRaw ?? ptHours(isMs ? 0 : row.days * hpd)), ...el('DurationFormat', 7, true));
   }
   if (n) {
     const h = planHours(ws, n);
@@ -397,9 +450,13 @@ function taskEls(ws: Workspace, p: Project, t: TaskOut, uidOf: Map<string, numbe
     if (n.cost?.plan !== undefined && !n.use?.length) out.push(...el('FixedCost', money(n.cost.plan)));
     if (n.cost?.actual !== undefined) out.push(...el('ActualCost', money(n.cost.actual)));
     if (!row.node.summary) out.push(...el('PercentComplete', progressOf(ws, n)));
-    if (row.manual) out.push(...el('Manual', true), ...el('ManualStart', `${row.start}T${DAY_START}`), ...el('ManualFinish', `${row.end}T${DAY_END}`), ...el('ManualDuration', ptHours(row.days * hpd)));
+    const cons = mo?.cons;
+    if (row.manual) out.push(...el('Manual', true), ...el('ManualStart', `${row.start}T${DAY_START}`), ...el('ManualFinish', `${row.end}T${DAY_END}`), ...el('ManualDuration', mo?.dur && mo.dur[0] === row.days ? mo.dur[1] : ptHours(row.days * hpd)));
+    // V222: „Muss anfangen am“ zurück, solange das Datum gleich ist; andere unbekannte Einschränkungen, solange kein „nicht vor“ gesetzt ist
+    else if (cons && cons[0] === '2' && n.notBefore && cons[1].slice(0, 10) === n.notBefore) out.push(...el('ConstraintType', 2), ...el('ConstraintDate', cons[1]));
     // „nicht vor“ = Anfang nicht früher als (MS Project: ConstraintType 4)
     else if (n.notBefore && n.notBefore > anchor) out.push(...el('ConstraintType', 4), ...el('ConstraintDate', `${n.notBefore}T${DAY_START}`));
+    else if (cons && cons[0] !== '2') out.push(...el('ConstraintType', Number(cons[0])), ...el('ConstraintDate', cons[1]));
     // V121 (F-231 K5): Uhrzeit an „fällig“ reist als Uhrzeit der Deadline
     if (n.due) out.push(...el('Deadline', `${n.due}T${n.dueTime ? `${n.dueTime}:00` : DAY_END}`));
     const text = n.text?.trim();
@@ -411,7 +468,10 @@ function taskEls(ws: Workspace, p: Project, t: TaskOut, uidOf: Map<string, numbe
   for (const pr of row.preds) {
     const from = uidOf.get(pr.id);
     if (!from) continue;
-    out.push(raw('PredecessorLink', `<PredecessorLink><PredecessorUID>${from}</PredecessorUID><Type>${REL_TO_MSPDI[pr.rel]}</Type><CrossProject>0</CrossProject><LinkLag>${Math.round(pr.lag * hpd * 600)}</LinkLag><LagFormat>7</LagFormat></PredecessorLink>`));
+    // V222: Abstand im Original (Stunden, Prozent, fortlaufend), solange die Tage gleich sind
+    const ml = mo?.lag?.[String(from)];
+    const [lag, fmt] = ml && ml[0] === (pr.lag ?? 0) ? [ml[1], ml[2]] : [String(Math.round(pr.lag * hpd * 600)), '7'];
+    out.push(raw('PredecessorLink', `<PredecessorLink><PredecessorUID>${from}</PredecessorUID><Type>${REL_TO_MSPDI[pr.rel]}</Type><CrossProject>0</CrossProject><LinkLag>${lag}</LinkLag><LagFormat>${fmt}</LagFormat></PredecessorLink>`));
   }
   const b = row.node.kind === 'task' ? p.baseline?.tasks[row.id] : undefined;
   if (b && (b.start || b.end)) {
@@ -586,7 +646,9 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
     const rate = Number(val(r, 'StandardRate'));
     const extra: Partial<Person> = { ...(units > 0 ? { capacity: Math.round(units * hpd * 5 * 10) / 10 } : {}), ...(rate > 0 ? { rate } : {}) };
     const fr = count(foreignOf(r, OWN_RESOURCE));
-    if (fr.length) extra.foreign = { mspdi: fr };
+    // V222 (F-230 D): UID der Ressource bleibt
+    const rUid = Number(val(r, 'UID'));
+    extra.foreign = { ...(fr.length ? { mspdi: fr } : {}), ...(rUid > 0 ? { ms: { uid: rUid } } : {}) };
     let nm = rName;
     if (exists) {
       let k = 1;
@@ -650,7 +712,19 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
     }
     // Vorgängerverweise im Projekt liest E-Sources selbst – nur fremde (andere Projekte) mitführen
     const fm = count(foreignOf(t, OWN_TASK, (c) => (local(c.name) === 'Baseline' && val(c, 'Number') === '0') || (local(c.name) === 'PredecessorLink' && val(c, 'CrossProject') !== '1' && workUids.has(val(c, 'PredecessorUID'))) || scrumAttr(c)));
-    const fb: ForeignBag | undefined = fm.length || Object.keys(assign).length ? { ...(fm.length ? { mspdi: fm } : {}), ...(Object.keys(assign).length ? { assign } : {}) } : undefined;
+    // V222 (F-230 D): UID, Dauer unter einem Tag, unbekannte Einschränkungen und UIDs der Zuordnungen bleiben
+    const ms: MsOrig = {};
+    const tUid = Number(val(t, 'UID'));
+    if (tUid > 0) ms.uid = tUid;
+    if (!isMs && !summary && val(t, 'Duration') && Math.round(hoursOf(val(t, 'Duration')) * 60) !== dur * mpd) ms.dur = [dur, val(t, 'Duration')];
+    if (!manual && CONS_KEEP.has(String(ct))) ms.cons = [String(ct), val(t, 'ConstraintDate')];
+    const asgUid: Record<string, number> = {};
+    for (const a of asg) if (Number(val(a, 'UID')) > 0) asgUid[resByUid.get(val(a, 'ResourceUID'))!] = Number(val(a, 'UID'));
+    if (Object.keys(asgUid).length && !summary) ms.asg = asgUid;
+    const fb: ForeignBag | undefined =
+      fm.length || Object.keys(assign).length || Object.keys(ms).length
+        ? { ...(fm.length ? { mspdi: fm } : {}), ...(Object.keys(assign).length ? { assign } : {}), ...(Object.keys(ms).length ? { ms } : {}) }
+        : undefined;
     const effort = !summary && (workH !== undefined || actH !== undefined) ? { ...(workH !== undefined && !use.length ? { plan: Math.round(workH * 100) / 100 } : {}), ...(actH !== undefined ? { actual: Math.round(actH * 100) / 100 } : {}) } : undefined;
     const cost = !summary && (fixed > 0 || act !== undefined) ? { ...(fixed > 0 ? { plan: fixed } : {}), ...(act !== undefined ? { actual: act } : {}) } : undefined;
     const r = createNote(
@@ -696,6 +770,7 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
   // Vorgänger erst jetzt (sie können auf spätere Vorgänge zeigen)
   let links = 0;
   const after = new Map<string, NoteLink[]>();
+  const lagOf = new Map<string, NonNullable<MsOrig['lag']>>();
   for (const t of work) {
     const id = idByUid.get(val(t, 'UID'));
     if (!id) continue;
@@ -704,6 +779,14 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
       if (!from || from === id || val(l, 'CrossProject') === '1') continue;
       const type = Number(val(l, 'Type') || 1);
       const lagDays = Math.round(Number(val(l, 'LinkLag') || 0) / 10 / mpd);
+      // V222 (F-230 D): Abstand in Stunden u. Ä. – Original merken, solange der gerundete Abstand gleich bleibt
+      const rawLag = val(l, 'LinkLag') || '0';
+      const fmt = val(l, 'LagFormat') || '7';
+      if (Number(rawLag) !== lagDays * mpd * 10 || (fmt !== '7' && Number(rawLag) !== 0)) {
+        const m = lagOf.get(id) ?? {};
+        m[val(l, 'PredecessorUID')] = [lagDays, rawLag, fmt];
+        lagOf.set(id, m);
+      }
       const list = after.get(id) ?? [];
       list.push({ id: from, rel: MSPDI_TO_REL[type] ?? 'EA', ...(lagDays ? { lag: lagDays } : {}) });
       after.set(id, list);
@@ -728,7 +811,8 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
   ws = {
     ...ws,
     notes: (ws.notes ?? []).map((n) => {
-      const a = after.has(n.id) ? { ...n, after: after.get(n.id)! } : n;
+      const a0 = after.has(n.id) ? { ...n, after: after.get(n.id)! } : n;
+      const a = lagOf.has(n.id) ? { ...a0, foreign: { ...a0.foreign, ms: { ...a0.foreign?.ms, lag: lagOf.get(n.id)! } } } : a0;
       const sc = scrumOf.get(n.id);
       return sc ? { ...a, ...sc } : a;
     }),

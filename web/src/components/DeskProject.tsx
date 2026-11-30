@@ -129,7 +129,7 @@ export function DeskProjectMenu(p: { ws: Workspace; win: string; deskName: strin
                   <Item icon="project" hint={T.bindHint} disabled={!list.length} title={list.length ? undefined : T.none} onClick={() => go('pick')}>
                     {bound ? T.rebind : T.bindTo}
                   </Item>
-                  <Item icon="upload" hint={XT.importHint} onClick={() => (close(), xc.pickImport())}>
+                  <Item icon="upload" hint={XT.importHint} onClick={() => (close(), xc.pickImport(bound?.id))}>
                     {XT.import}
                   </Item>
                   {bound && (

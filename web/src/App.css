@@ -12164,3 +12164,55 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 
 /* V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – an = Pad ist Main Stage (wie der Scheinwerfer im Portal-Kopf) */
 .pad__stage.is-on { color: var(--name-accent, var(--accent, currentColor)); box-shadow: inset 0 0 0 1px currentColor; }
+
+/* ---------- F-104 Scrum (V212): Ansicht „Backlog“ im Project Desk – Sprints oben, Product Backlog unten (wie Jira) ---------- */
+.sb__terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; margin: 0; font-size: 12px; }
+.sb__terms div { display: flex; flex-direction: column; }
+.sb__terms dt { font-weight: 600; color: var(--strong); }
+.sb__terms dd { margin: 0; color: var(--muted); }
+.sb__sprint { border: 1px solid var(--line); border-radius: var(--radius, 10px); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--panel); }
+.sb__sprint.is-active { border-color: rgba(var(--accent-rgb), 0.7); box-shadow: inset 3px 0 0 var(--accent); }
+.sb__sprint.is-drop { outline: 2px dashed var(--accent); outline-offset: 2px; background: rgba(var(--accent-rgb), 0.08); }
+.sb__backlog { border-style: dashed; }
+.sb__shead { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+.sb__name { margin: 0; font-size: 14px; font-weight: 600; color: var(--strong); }
+.sb__fold { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; border-radius: 6px; }
+.sb__fold:focus-visible, .sb__open:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sb__chev { transition: transform 0.15s; }
+.sb__chev.is-folded { transform: rotate(-90deg); }
+.sb__state { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.sb__state.is-active { color: var(--strong); border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
+.sb__sum { font-size: 12px; font-variant-numeric: tabular-nums; }
+.sb__acts { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.sb__acts .help__run, .sb__off .help__run { opacity: 1; margin-top: 0; }
+.sb__go { font-weight: 600; }
+.sb__goal { margin: 0; font-size: 13px; }
+.sb__edit { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
+.sb__edit label { display: flex; flex-direction: column; gap: 3px; }
+.sb__goalin { flex: 1 1 260px; }
+.sb__close { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 6px 8px; border-radius: 8px; background: rgba(var(--accent-rgb), 0.08); }
+.sb__ask { margin: 0; font-weight: 600; }
+.sb__choice { display: inline-flex; gap: 12px; flex-wrap: wrap; }
+.sb__choice label { display: inline-flex; align-items: center; gap: 4px; }
+.sb__table { width: 100%; }
+.sb__table th[scope='row'] { font-weight: 400; text-align: left; }
+.sb__table tr[draggable='true'] { cursor: grab; }
+.sb__table tr.is-closed .sb__open { text-decoration: line-through; opacity: 0.7; }
+.sb__open { font: inherit; color: inherit; background: none; border: 0; padding: 2px 0; text-align: left; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; }
+.sb__open:hover { text-decoration: underline; }
+.sb__rank { min-width: 1.6em; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sb__pts { width: 5.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.sb__hours { display: block; font-size: 11px; }
+.sb__pick { max-width: 14em; }
+.sb__empty { margin: 0; }
+.sb__vel { margin: 0; font-size: 13px; font-weight: 600; }
+.sb__closed summary { cursor: pointer; font-size: 13px; }
+.sb__closed ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.sb__off { display: flex; flex-direction: column; gap: 8px; }
+.sb__off p { margin: 0; }
+.sb__offacts { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .sb__chev { transition: none; } }
+@media (forced-colors: active) {
+  .sb__sprint.is-active, .sb__state.is-active { border-color: Highlight; }
+  .sb__sprint.is-drop { outline-color: Highlight; }
+}

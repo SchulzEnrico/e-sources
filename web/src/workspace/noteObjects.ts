@@ -27,6 +27,7 @@ import { type Node, isNode, leaves, removeLeaf } from './tree';
 import { parseFeedbackForm } from './feedback';
 import { parseChange, parseRisk } from './risks';
 import { roleLoops } from './projects';
+import { cleanBacklog, parseNoteScrum, parseProjectScrum } from './sprints';
 import { parseCheckGpm, parsePersonGpm, parseProcure, parseProjectGpm, parseResults, parseRoleAkv, parseUses, parseWp } from './gpm';
 import { parseProjectForms } from './formKit';
 import { cleanCover } from './covers';
@@ -129,6 +130,8 @@ export function parseNoteExtras(v: Record<string, unknown>): Partial<Note> {
   const cost = parsePlanActual(v.cost);
   if (cost) out.cost = cost;
   if (v.milestone === true) out.milestone = true;
+  // F-104 Scrum (V212): Sprint (Bezug prüft cleanSprintRef) und Story Points
+  Object.assign(out, parseNoteScrum(v));
   // F-226 (V109): Phase, Einsätze, Ergebnisse, Beschaffung (Phase prüft cleanGpmRefs)
   if (typeof v.phase === 'string' && v.phase) out.phase = v.phase;
   const use = parseUses(v.use);
@@ -258,6 +261,8 @@ export function parseProjects(v: unknown, scopeIds: ReadonlySet<string>): Projec
     if (r.calendar && typeof r.calendar === 'object') p.calendar = parseCalendar(r.calendar) ?? {};
     const foreign = parseForeign(r.foreign);
     if (foreign) p.foreign = foreign;
+    // F-104 Scrum (V212): Sprints, Sprint-Länge, Backlog-Reihenfolge
+    Object.assign(p, parseProjectScrum(r));
     out.push(p);
   }
   const byId = new Map(out.map((p) => [p.id, p]));
@@ -327,7 +332,8 @@ export function parseOrder(v: unknown): Record<string, string[]> | undefined {
  */
 export function cleanProjectRefs(projects: Project[], noteIds: ReadonlySet<string>): Project[] {
   const projectIds = new Set(projects.map((p) => p.id));
-  return projects.map((p) => {
+  return projects.map((p0) => {
+    const p = cleanBacklog(p0, noteIds);
     if (!p.order) return p;
     const seen = new Set<string>();
     const order: Record<string, string[]> = {};

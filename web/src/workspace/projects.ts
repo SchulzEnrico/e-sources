@@ -180,8 +180,10 @@ export function setNoteProject(ws: Workspace, noteId: string, project: string | 
   if (project && !projectById(ws, project)) return ws;
   const notes = notesOf(ws).map((n) => {
     if (n.id !== noteId) return n;
-    if (project) return { ...n, project };
-    const { project: _p, ...rest } = n; // eslint-disable-line @typescript-eslint/no-unused-vars
+    // F-104 (V212): ein Sprint gehört zum Projekt – beim Wechsel fällt er weg
+    const keep: Note = n.project === project || !n.sprint ? n : (({ sprint: _s, ...r }) => r)(n); // eslint-disable-line @typescript-eslint/no-unused-vars
+    if (project) return { ...keep, project };
+    const { project: _p, ...rest } = keep; // eslint-disable-line @typescript-eslint/no-unused-vars
     return rest;
   });
   return { ...ws, notes };

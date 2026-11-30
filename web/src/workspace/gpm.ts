@@ -4,6 +4,7 @@
  * mit Stundensatz, Beschaffung. Reine Funktionen; die Formulare (formKit.ts) lesen und schreiben nur hier.
  * Alle Felder sind optional, Dateiformat 11 bleibt. Tests in workspace.test.ts („F-226“).
  */
+import { cleanSprintRef } from './sprints';
 import { LAYOUT_TEMPLATES_MAX, layoutOf, normHex, sanitizeLayout, type LayoutRules, type LayoutTemplate } from './layoutRules';
 import type {
   AbbrevItem,
@@ -481,6 +482,8 @@ export function cleanGpmRefs(n: Note, projects: ReadonlyMap<string, Project>, pe
     out = { ...out };
     delete out.phase;
   }
+  // F-104 Scrum (V212): Sprint nur, wenn er zum Projekt der Notiz gehört
+  out = cleanSprintRef(out, projects);
   if (n.use?.some((u) => !persons.has(u.person))) {
     const use = n.use.filter((u) => persons.has(u.person));
     out = { ...out, use };

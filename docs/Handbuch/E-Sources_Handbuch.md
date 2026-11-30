@@ -328,6 +328,19 @@ Jede Änderung meldet sich direkt am Rad mit „Rückgängig“. Die Nutzung zä
 
 
 **Auswertung Plan gegen Ist und Erfahrungswerte (ab V187):** Im Formular **14 „Lessons Learned“** steht oben die **Auswertung Plan gegen Ist** – je Vorgang mit Phase, Plan, Ist und Abweichung (h und %), darunter die Summen je Phase, je Art und gesamt (ICB4 4.5.10, wie die Schlussbeurteilung). Abweichungen ab **±20 % und mindestens 2 h** sind als „groß“ markiert; die Grenzen stehen direkt darüber zum Ändern. **„Als Lesson übernehmen“** legt eine Erfahrung (Art „Verbesserung“) mit Plan, Ist und Abweichung an – Ursache und Empfehlung ergänzt du. In einem neuen Projekt zeigt die Notiz eines Vorgangs unter dem Aufwand den **Erfahrungswert** eines ähnlichen Vorgangs aus einem abgeschlossenen Projekt (gleiche Art und gleiches Wort im Namen oder gleiche Phase) mit Quelle; ein **Faktor** passt ihn an Umfang und Komplexität an, **„Erfahrungswert übernehmen“** setzt den Plan-Aufwand und schreibt Quelle und Faktor in den Text.
+### Scrum: Backlog und Sprints (ab V212, F-104)
+
+Im Project Desk zeigt das Rad **„Ansicht“ › Backlog** das Projekt wie **Jira Scrum**: oben die **Sprints** (der laufende zuerst, dann die geplanten), unten das **Product Backlog** mit allen offenen Stories ohne Sprint. Eine **Story** ist ein Vorgang des Projekts – keine neue Kartenart; Sammelvorgänge mit Unter-Vorgängen zählen nicht.
+
+- **Freischalten:** Sprints gibt es, wenn im Steckbrief das **Vorgehensmodell „agil“ oder „hybrid“** steht (ICB4). Bei „klassisch“ zeigt die Ansicht zwei Knöpfe **„Vorgehen: agil“** und **„Vorgehen: hybrid“** (hybrid = Balkenplan und Sprints zugleich wie in MS Project).
+- **Sprint anlegen:** Knopf oben; Name „Sprint n“, Beginn nach dem letzten Sprint (sonst heute), Ende nach der **Sprint-Länge** (Rad 1–4 Wochen, Standard 2) und dem Arbeitskalender des Projekts. **Bearbeiten** ändert Name, Sprint-Ziel, Beginn und Ende (Ende vor Beginn wird nicht übernommen).
+- **Stories einplanen:** Zeile in einen Sprint oder zurück ins Backlog **ziehen**; ohne Maus in der Zeile unter **„Sprint“** wählen. **Alt/⌥+Pfeil hoch/runter** am Titel ordnet das Product Backlog (oben = wichtig). Der Titel öffnet die Story im Kartenfenster.
+- **Story Points:** Zahl in der Zeile (Vorschläge 1, 2, 3, 5, 8, 13, 21, jede Zahl erlaubt, leer = ohne Schätzung). Kennt das Projekt „1 Punkt = n Stunden“, steht die Umrechnung darunter. Jeder Sprint zeigt Stories, Summe der Points, erledigte Points und wie viele noch ohne Schätzung sind.
+- **Sprint starten:** merkt die Summe der Points als **Zusage**. Es läuft immer nur ein Sprint – sonst sagt die Meldung am Sprint, welcher erst abzuschließen ist.
+- **Sprint abschließen:** fragt am Sprint, wohin offene Stories gehen – **in den nächsten Sprint** (fehlt einer, wird er angelegt) oder **zurück ins Product Backlog**. Erledigte Stories bleiben im abgeschlossenen Sprint. Abschließen und Löschen haben **„Rückgängig“** in der Meldung.
+- **Velocity und Rückblick:** Unter dem Backlog stehen die **Velocity** (Schnitt der erledigten Points der letzten 6 Sprints) und aufklappbar die **abgeschlossenen Sprints** mit Zusage und Ergebnis.
+- **Folgt:** Burndown in „Kennzahlen“, Board mit dem laufenden Sprint, Sprint-Bericht und Retrospektive als Formular-Blätter, Scrum-Termine, Rollen, Sprint in Jira-CSV und MSPDI (Doc V211, S6–S11).
+
 ## 7.2 Inside
 
 *Stand V188.* Ein Desk lässt sich an ein Projekt binden – dann gehört er zu diesem Projekt (wie eine eigene Projektdatei in MS Project bzw. iTaskX oder ein Board in Trello). So ein Desk heißt **Inside** (Mehrzahl „Insides“, bis V187 „Projekt-Desk“). Neben dem ⋮ am Desk-Namen stehen dann das **Logo** des Projekts aus dem Steckbrief – ohne Logo ein Kreis mit den Initialen in der Projektfarbe, z. B. „CG“ – und **„Inside – ColorGentlemen“**; vorgelesen und im Tooltip heißt er „Projekt-Inside – ColorGentlemen“.
@@ -462,6 +475,8 @@ Stand: V169 · Rest *folgt*
 **Stechuhr (ab V187):** **Alt/⌥+U** öffnet und schließt die Stechuhr; im Fenster steht der Fokus auf dem nächsten Stempel (Enter stempelt), Esc schließt.
 
 **Handschrift (ab V143):** **Alt/⌥+W** öffnet überall die Schreibfläche. Die Leiste ist mit Tab erreichbar (Werkzeuge und Farben als Auswahl, Enter/Leertaste), **⌘/Strg+Z** nimmt den letzten Strich zurück, **⌘/Strg+Umschalt+Z** wiederholt, **Esc** bricht ab. Wer nicht zeichnen kann, schreibt ins Feld „Text dazu“; die Fläche wird mit diesem Text bzw. „Handschrift, n Striche“ vorgelesen.
+
+**Backlog (ab V212):** Am Titel einer Story im Product Backlog ordnet **Alt/⌥+Pfeil hoch/runter**; Tab erreicht Points und Sprint-Auswahl jeder Zeile, Enter im Points-Feld übernimmt.
 
 ## 13. Begriffe
 
@@ -624,4 +639,5 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 | V209 | 30.11.2026 | 2, 7.3, 12 | Export für Asana und Jira (CSV: Abschnitte bzw. Epic/Task/Sub-task, Status, Labels); Import baut die Gliederung aus Eltern-Verweisen (Jira „Parent id“, Asana „Parent task“); Portal-Gruppen (F-64): „Zu Gruppe …“, Rad „Gruppe“, Alt/⌥+Umschalt+G, Rad „Zurücktreten“, Verwaltung im Cockpit „Layouts“, Case hebt Gruppe hervor |
 | V210 | 30.11.2026 | 2, 5, 12 | Entwickler-Modus: Untersuchen-Slot neben der Seite (Elemente, Stile mit Box-Modell und Kontrast, Quelltext, Konsole; „Element wählen“; Alt/⌥+Umschalt+I; Umleitung `/vorschau/<Port>/` für eigene lokale Seiten), Geräte WQHD, 4K, Ultrawide (F-200 Stufe 2); Pad als Main Stage (Scheinwerfer im Pad-Kopf); „Zeigt …“ fest vor dem View-Rad |
 | V211 | 30.11.2026 | 2, 10, 11 | Portal-Gruppen: bei „Zurücktreten: Aus“ füllt die Gruppe den Desk, „Alle“ bringt den Aufbau zurück; Tour-Schritt „Gruppen“ in der Einführung; „Zurücktreten“ über die Suche (Einstellungen) und im Zahnrad gleich ausgerichtet wie die Nachbarn |
+| V212 | 30.11.2026 | 7, 12 | Scrum (F-104, Doc V211 „io“): Ansicht „Backlog“ im Project Desk – Sprints anlegen, starten, abschließen (offene Stories in den nächsten Sprint oder ins Backlog, mit Rückgängig), Story Points, Product Backlog ordnen, Velocity; Vorgehen agil/hybrid aus der Ansicht; neue Begriffe Sprint, Product Backlog, Sprint Backlog, Story, Story Points, Burndown, Velocity |
 | V196 | 29.11.2026 | 5, 6, 12 | Mehrere Timer (bis 5): Countdowns mit Vorschlägen, gemeinsamer Timer mit Teilnehmern und Buchung je Person, Liste „Alle Timer“ (Alt/⌥+R); eigene Timer-Regeln im Cockpit › Regeln › Zeit; Dokument im schmalen Portal-Tab: Name nur noch im Tab-Kopf, Umbruch nur an sinnvollen Stellen; ausgeschaltete eingebaute Regeln (Pause nach 90 Minuten, ArbZG, Zur Runde einladen) bleiben nach dem Neuladen aus |

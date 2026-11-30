@@ -54,6 +54,7 @@ import { shownSamples, hasSample, sampleOf, type SampleKey } from '../workspace/
 import { ACCENTS } from '../workspace/look';
 import { DeskProjectBar } from './DeskProject';
 import { MoreLine } from './MoreLine';
+import { ProjectBacklog } from './ProjectBacklog';
 import { ProjectSearchField } from './ProjectSearchField';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
@@ -62,12 +63,13 @@ const dmy = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice
 const euro = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits: 2 })} €`;
 
 /** V100 (J2): Ansicht rechts neben der Projektliste – je Gerät gemerkt; weitere (Gantt …) folgen. */
-export type ProjectView = 'toc' | 'brief' | 'forms' | 'psp' | 'gantt' | 'net' | 'kanban' | 'res' | 'risks' | 'changes' | 'decide' | 'feedback' | 'layout';
+export type ProjectView = 'toc' | 'brief' | 'forms' | 'psp' | 'gantt' | 'net' | 'kanban' | 'backlog' | 'res' | 'risks' | 'changes' | 'decide' | 'feedback' | 'layout';
 // V120 (F-230 Schritt 5, F-231): Kanban nach dem Netzplan – Ausführung nach der Planung
 // V107 (F-225 P8, R1/R3): Risiken und Änderungen nach dem Gantt – Steuerung nach dem Plan
 // V109 (F-226, G2): „Formulare“ direkt nach dem Steckbrief – Kapitel nach GPM-Leitfaden
 // V115 (Schritt 10): Netzplan nach dem Gantt
-export const VIEWS: ProjectView[] = ['toc', 'brief', 'forms', 'psp', 'gantt', 'net', 'kanban', 'res', 'risks', 'changes', 'decide', 'feedback', 'layout'];
+// V212 (F-104 Scrum): „Backlog“ direkt nach Kanban – Ausführung agil neben Kanban
+export const VIEWS: ProjectView[] = ['toc', 'brief', 'forms', 'psp', 'gantt', 'net', 'kanban', 'backlog', 'res', 'risks', 'changes', 'decide', 'feedback', 'layout'];
 const VIEW_KEY = 'esource.projectView.v1';
 /**
  * F-243 (V177, A4/A7): „?“ am Abkürzungs-Tooltip – ins Abkürzungsverzeichnis (Formulare › 17.1) springen; ein Kürzel
@@ -632,6 +634,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
             <ProjectNetwork key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} />
           ) : view === 'kanban' ? (
             <ProjectKanban key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} desk={desk?.win ?? ''} />
+          ) : view === 'backlog' ? (
+            <ProjectBacklog key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} />
           ) : view === 'res' ? (
             <ProjectResources key={shown.id} ws={ws} p={shown} dispatch={dispatch} />
           ) : view === 'gantt' ? (
@@ -982,6 +986,8 @@ export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProj
       return <ProjectNetwork key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} />;
     case 'kanban':
       return <ProjectKanban key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} desk="" />;
+    case 'backlog':
+      return <ProjectBacklog key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} />;
     case 'res':
       return <ProjectResources key={p.id} ws={ws} p={p} dispatch={dispatch} />;
     case 'gantt':

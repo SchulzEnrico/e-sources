@@ -858,6 +858,10 @@ export interface Note {
   cost?: PlanActual;
   /** V65: Meilenstein (Dauer 0). */
   milestone?: boolean;
+  /** F-104 Scrum (V212, S3): Sprint (Id aus Project.sprints); fehlt = Product Backlog. */
+  sprint?: string;
+  /** F-104 (S4): Story Points (Fibonacci-Vorschläge, freie Zahl erlaubt). */
+  storyPoints?: number;
   /** F-226 (G8): Phase (Id aus Project.phases). */
   phase?: string;
   /** F-226 (G7): Einsatz mehrerer Ressourcen mit Plan-Stunden; Kosten aus dem Stundensatz, Hand-Eingabe geht vor. */
@@ -1022,6 +1026,25 @@ export interface PadDesk {
 }
 
 /** F-206 (V65, M5): Projekt in einem Scope, mit Teilprojekten. */
+/**
+ * F-104 Scrum (V212, Doc V211 „Scrum (F-104)“, Option B): Sprint als Zeitkasten des Projekts – wie Jira
+ * (geplant → läuft → abgeschlossen), Begriffe nach ICB4 (Iteration im agilen Vorgehensmodell).
+ */
+export interface Sprint {
+  id: string;
+  name: string;
+  /** Sprint-Ziel. */
+  goal?: string;
+  /** JJJJ-MM-TT */
+  start?: string;
+  end?: string;
+  state: 'planned' | 'active' | 'closed';
+  /** Zusage beim Start: Summe der Story Points im Sprint. */
+  committed?: number;
+  /** Beim Abschluss: Zeitpunkt, erledigte Points, Vorgänge, die weitergingen (für Velocity und Sprint-Bericht). */
+  closed?: { at: number; done: number; carried: number };
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -1106,6 +1129,12 @@ export interface Project {
   eisenInit?: true;
   /** V118 (F-230 F6): eigener Arbeitskalender des Projekts (auch leer = ohne Feiertage); fehlt = der gemeinsame. */
   calendar?: WorkCalendar;
+  /** F-104 Scrum (V212, Doc V211 S2/S5): Sprints des Projekts (nur bei Vorgehensmodell „agil“ oder „hybrid“ angeboten). */
+  sprints?: Sprint[];
+  /** F-104 (S5): Sprint-Länge in Wochen (1–4); fehlt = 2. */
+  sprintWeeks?: number;
+  /** F-104 (S7): Reihenfolge im Product Backlog (Ids von Vorgängen); fehlende hängt die Ansicht hinten an. */
+  backlog?: string[];
   /** V118 (F-230 Option C): was eine importierte Datei trägt, E-Sources aber nicht kennt – geht beim Export unverändert zurück. */
   foreign?: ForeignBag;
   /** F-235 (V136): nur am Live-Projekt – Stand (Chat), aus dem es erzeugt wurde. */

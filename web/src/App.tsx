@@ -2641,6 +2641,12 @@ function DeskApp(props: DeskProps) {
   const groupWoken = (id: string) => groupWake.group === (groupNow?.id ?? '') && groupWake.ids.includes(id);
   const recedes = (id: string) => !!groupNow && !groupNow.panels.includes(id) && !groupWoken(id);
   const groupSleeps = (meta: PanelMeta) => groupMode !== 'dim' && recedes(meta.id) && !meta.keep;
+  /** V211 (F-64 Rest): „Aus“ – die Gruppe füllt den Desk; Slots ohne sichtbares Portal fallen nur in der Anzeige weg. */
+  const groupFill = useMemo(() => {
+    if (!groupNow || groupMode !== 'hide' || mode.kind !== 'area') return null;
+    const f = Grp.fillTree(tree, shownView.slots.map((s) => ({ id: s.id, panels: s.panels.map((m) => m.id) })), (id) => !recedes(id));
+    return f && { gone: f.gone, rects: T.rects(f.tree), tree: f.tree };
+  }, [groupNow, groupMode, mode.kind, tree, shownView.slots, groupWake]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickGroup = (id: string | null) => {
     const g = Grp.groupById(ws, here, id ?? undefined);
     dispatch({ type: 'groupOn', desk: here, id: g ? g.id : null });
@@ -3781,7 +3787,7 @@ function DeskApp(props: DeskProps) {
       say(tabSaid(meta, next));
       return focusTab(cur);
     }
-    const order = T.readingOrder(shownView.tree);
+    const order = T.readingOrder(groupFill?.tree ?? shownView.tree);
     const slots = order.map((sid) => shownView.slots.find((s) => s.id === sid)).filter((s): s is Slot => !!s);
     if (slots.length < 2) return say(PORTAL_ALONE);
     const here = slots.find((s) => s.panels.some((x) => x.id === cur)) ?? null;
@@ -4488,13 +4494,16 @@ function DeskApp(props: DeskProps) {
           const meta = s ? shown(s.id) : null;
           const front = !!s && meta?.id === m.id;
           const at = chosen.findIndex((x) => x.id === m.id);
-          const visible = mode.kind === 'max' ? m.id === mode.id : mode.kind === 'split' ? at >= 0 : front;
+          const gone = !!s && !!groupFill?.gone.has(s.id);
+          const fillRect = s && !gone ? groupFill?.rects.get(s.id) : undefined;
+          const visible = mode.kind === 'max' ? m.id === mode.id : mode.kind === 'split' ? at >= 0 : front && !gone;
           if (!visible && !isAwake(m.id, keepTabOf(m, m.activeTab, keptSrc))) return null;
           // V195 (offen seit V192): Liegt das Portal auf der Main Stage, lädt es nur dort – die verdeckte Kopie im
           // Source Desk entfällt, solange der Task Desk offen ist (zurück im Source Desk lädt es einmal neu)
           if (tasksMode && taskStage?.kind === 'portal' && taskStage.id === m.id) return null;
-          const style = mode.kind === 'max' ? MAX_STYLE : mode.kind === 'split' ? (at >= 0 ? cellStyle(at) : undefined) : s ? px(s.rect) : undefined;
-          const onSlot = mode.kind === 'area' && front && s;
+          const style = mode.kind === 'max' ? MAX_STYLE : mode.kind === 'split' ? (at >= 0 ? cellStyle(at) : undefined) : s ? px(fillRect ?? s.rect) : undefined;
+          // V211: solange die Gruppe den Desk füllt, keine Griffe und Ablagen – der gespeicherte Aufbau bleibt unberührt
+          const onSlot = mode.kind === 'area' && front && !groupFill && s;
           const over = onSlot && drag?.target === s.id ? drag.zone : null;
           return (
             <div
@@ -4503,7 +4512,7 @@ function DeskApp(props: DeskProps) {
               style={style}
               aria-hidden={visible ? undefined : true}
             >
-              {frame(m, mode.kind === 'area' && s ? { slotId: s.id, rect: s.rect } : undefined)}
+              {frame(m, mode.kind === 'area' && s ? { slotId: s.id, rect: fillRect ?? s.rect } : undefined)}
               {onSlot && (
                 <>
                   {grips(s.id)}

@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V210", day: "2026-11-30" };
+export const LIVE_STAND = { chat: "V211", day: "2026-11-30" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -133,7 +133,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-61", "title": "Akzentfarbe und Schriftfarben frei wählbar", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-62", "title": "Die Darstellung wird im Konto gespeichert und gilt auf allen Geräten", "state": "open", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-63", "title": "Farbe und Akzentfarbe lassen sich zusätzlich für jedes Portal einzeln oder für eine Portal", "state": "open", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-64", "title": "Portale lassen sich zu Gruppen zusammenfassen", "state": "part", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-64", "title": "Portale lassen sich zu Gruppen zusammenfassen", "state": "done", "group": "Darstellung", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-65", "title": "Gestaltung nach dem Portfolio „ESpecially“ (schulzenrico.github.io)", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-66", "title": "Platz geht vor", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-67", "title": "Rahmen", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},

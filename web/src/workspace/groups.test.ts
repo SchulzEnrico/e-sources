@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as W from './workspace';
 import * as G from './groups';
+import * as T from './tree';
+import { TOURS } from './tour';
 import * as Cs from './cases';
 import { DEVICE_FIELDS, parseWorkspace } from './storage';
 
@@ -84,4 +86,29 @@ describe('V209 F-64 Portal-Gruppen', () => {
     expect(back.groupMode).toBe('pause');
     expect(DEVICE_FIELDS).toContain('groupOn');
   });
+  it('V211 F-64 Rest: „Aus“ – die Gruppe füllt den Desk, der Baum bleibt sonst gleich', () => {
+    const tree = { dir: 'row' as const, children: [{ id: 's1' }, { dir: 'col' as const, children: [{ id: 's2' }, { id: 's3' }], sizes: [0.5, 0.5] }], sizes: [0.4, 0.6] };
+    const slots = [
+      { id: 's1', panels: ['a'] },
+      { id: 's2', panels: ['b', 'x'] },
+      { id: 's3', panels: ['c'] },
+    ];
+    const r = G.fillTree(tree, slots, (p) => p === 'a' || p === 'x');
+    expect(r && [...r.gone]).toEqual(['s3']);
+    const rects = T.rects(r!.tree);
+    expect(rects.get('s2')).toEqual({ x: 0.4, y: 0, w: 0.6, h: 1 });
+    expect(rects.get('s1')!.w).toBeCloseTo(0.4);
+    expect(G.fillTree(tree, slots, () => true)).toBeNull();
+    expect(G.fillTree(tree, slots, () => false)).toBeNull();
+    expect(G.fillTree(null, slots, () => true)).toBeNull();
+    expect(tree.children.length).toBe(2);
+  });
+  it('V211 F-64 Rest: Tour-Schritt „Gruppen“ nach „View“, zeigt aufs Rad oder sonst aufs Portal', () => {
+    const ids = TOURS.start.map((s) => s.id);
+    expect(ids.indexOf('groups')).toBe(ids.indexOf('view') + 1);
+    const g = TOURS.start.find((s) => s.id === 'groups')!;
+    expect(g.target?.split(',')[0].trim()).toBe('.toolbar .tb-groupbox');
+    expect(g.text).toContain('füllt die Gruppe den Desk');
+  });
 });
+

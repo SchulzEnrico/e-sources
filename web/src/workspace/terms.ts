@@ -488,7 +488,7 @@ export const GROUP_TEXT = {
   pickHint: (g: string, n: number) => `„${g}“ hervorheben (${n === 1 ? '1 Portal' : `${n} Portale`}); die übrigen treten zurück · Alt/⌥+Umschalt+G reihum`,
   on: (g: string, mode: string) => `Gruppe „${g}“ hervorgehoben – die übrigen Portale ${mode}.`,
   off: 'Alle Portale wieder gleich.',
-  modeSaid: { dim: 'treten blasser zurück', pause: 'treten zurück und pausieren', hide: 'sind ausgeblendet' } as Record<'dim' | 'pause' | 'hide', string>,
+  modeSaid: { dim: 'treten blasser zurück', pause: 'treten zurück und pausieren', hide: 'sind ausgeblendet, die Gruppe füllt den Desk' } as Record<'dim' | 'pause' | 'hide', string>,
   recede: (g: string) => `tritt zurück – Gruppe „${g}“ ist hervorgehoben`,
   hidden: 'Ausgeblendet',
   hiddenWhy: (g: string) => `Gruppe „${g}“ ist hervorgehoben.`,
@@ -500,7 +500,7 @@ export const GROUP_TEXT = {
   modeWheel: 'Zurücktreten',
   modeHint: 'Was Portale außerhalb der hervorgehobenen Gruppe tun',
   modes: { dim: 'Blasser', pause: 'Pausiert', hide: 'Aus' } as Record<'dim' | 'pause' | 'hide', string>,
-  modeHints: { dim: 'Blasser: Portale außerhalb der Gruppe werden blass, laufen aber weiter', pause: 'Blasser und pausiert: wie verdeckte Portale – sie laden erst wieder, wenn du sie brauchst', hide: 'Ausgeblendet: nur die Gruppe ist zu sehen; der Platz der anderen bleibt frei' } as Record<'dim' | 'pause' | 'hide', string>,
+  modeHints: { dim: 'Blasser: Portale außerhalb der Gruppe werden blass, laufen aber weiter', pause: 'Blasser und pausiert: wie verdeckte Portale – sie laden erst wieder, wenn du sie brauchst', hide: 'Aus: nur die Gruppe ist zu sehen und füllt den Desk; dein Aufbau bleibt gespeichert und kommt mit „Alle“ zurück' } as Record<'dim' | 'pause' | 'hide', string>,
   modeSet: (m: string) => `Zurücktreten: ${m}.`,
   // Verwaltung (G3)
   manageHead: 'Gruppen dieses Desks',

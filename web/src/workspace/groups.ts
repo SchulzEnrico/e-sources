@@ -8,6 +8,7 @@
 import type { GroupMode, PortalGroup, Workspace } from './types';
 import { CASE_COLORS, casesOf } from './cases';
 import { panelsIn } from './workspace';
+import * as T from './tree';
 
 export type { PortalGroup, GroupMode } from './types';
 
@@ -146,6 +147,20 @@ export function setGroupMode(ws: Workspace, mode: GroupMode): Workspace {
 /** G7: Gruppe, die ein Case hervorhebt (null = keine). */
 export function setCaseGroup(ws: Workspace, caseId: string, group: string | null): Workspace {
   return { ...ws, scenarios: ws.scenarios.map((c) => (c.id !== caseId ? c : group ? { ...c, group } : dropGroup(c))) };
+}
+
+/**
+ * V211 (F-64 Rest): Bei „Aus“ füllt die hervorgehobene Gruppe den Desk. Slots, in denen kein Portal sichtbar bleibt,
+ * fallen aus dem Baum; ihr Platz geht an die Nachbarn (wie beim Schließen). Nur fürs Zeigen – der gespeicherte
+ * Baum bleibt unverändert. Null, wenn nichts wegfällt oder alles wegfiele.
+ */
+export function fillTree(tree: T.Node | null, slots: readonly { id: string; panels: readonly string[] }[], shows: (panel: string) => boolean): { tree: T.Node; gone: Set<string> } | null {
+  if (!tree) return null;
+  const gone = new Set(slots.filter((s) => s.panels.length && !s.panels.some(shows)).map((s) => s.id));
+  if (!gone.size) return null;
+  let next: T.Node | null = tree;
+  for (const id of gone) next = next && T.removeLeaf(next, id);
+  return next ? { tree: next, gone } : null;
 }
 
 /** Beim Wählen eines Cases: hat er eine Gruppe dieses Desks, wird sie hervorgehoben; sonst bleibt alles, wie es ist. */

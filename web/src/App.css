@@ -12037,6 +12037,8 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .pgroups__name { min-width: 10em; flex: 1 1 10em; max-width: 22em; }
 .pgroups__count { min-width: 5.5em; }
 .pgroups__mode { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+/* V211 (NF-08): im Zahnrad wie die Nachbarn – Beschriftung links, Rad rechts */
+.menu__wheel > .pgroups__mode { display: contents; }
 @media (prefers-reduced-motion: reduce) { .win--recede-dim > *, .win--recede-pause > * { transition: none; } }
 
 /* ---------- V210 (F-200 Untersuchen, Doc V210): Untersuchen-Slot rechts neben der Seite, im Terminal-Look des Portals */

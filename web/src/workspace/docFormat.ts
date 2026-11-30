@@ -10,6 +10,39 @@
 import { elems, escapeXml, find, findAll, kid, kids, parseXml, textOf, type XNode } from './officeXml';
 
 export type RunProp = 'b' | 'i' | 'u';
+/** Reihenfolge der Kinder von `w:pPr` laut Schema. */
+const PPR_ORDER = ['w:pStyle', 'w:keepNext', 'w:keepLines', 'w:pageBreakBefore', 'w:framePr', 'w:widowControl', 'w:numPr', 'w:suppressLineNumbers', 'w:pBdr', 'w:shd', 'w:tabs', 'w:suppressAutoHyphens', 'w:kinsoku', 'w:wordWrap', 'w:overflowPunct', 'w:topLinePunct', 'w:autoSpaceDE', 'w:autoSpaceDN', 'w:bidi', 'w:adjustRightInd', 'w:snapToGrid', 'w:spacing', 'w:ind', 'w:contextualSpacing', 'w:mirrorIndents', 'w:suppressOverlap', 'w:jc', 'w:textDirection', 'w:textAlignment', 'w:textboxTightWrap', 'w:outlineLvl', 'w:divId', 'w:cnfStyle', 'w:rPr', 'w:sectPr', 'w:pPrChange'];
+
+/**
+ * V204: Absatzformat setzen. `styleId` = Formatvorlage (`null` = keine, also „Standard“; `undefined` = bleibt),
+ * `align` = Ausrichtung (`left` nimmt `w:jc` weg). Alles andere in `w:pPr` bleibt, die Schema-Reihenfolge wird gehalten.
+ */
+export function paraFormat(src: string, f: { styleId?: string | null; align?: ParaAlign }): string {
+  const p = elems(parseXml(src))[0];
+  if (!p || p.n !== 'w:p') return src;
+  if (/^<w:p\b[^>]*\/>$/.test(src)) src = `${src.replace(/\s*\/>$/, '>')}</w:p>`;
+  const old = kid(elems(parseXml(src))[0], 'w:pPr');
+  let pPr = old && old.s !== undefined ? src.slice(old.s, old.e) : '<w:pPr></w:pPr>';
+  if (pPr.endsWith('/>')) pPr = pPr.replace(/\s*\/>$/, '></w:pPr>');
+  const put = (name: string, xml: string | null) => {
+    const node = elems(parseXml(pPr))[0];
+    const hit = kid(node, name);
+    if (hit && hit.s !== undefined) pPr = pPr.slice(0, hit.s) + pPr.slice(hit.e);
+    if (xml === null) return;
+    const after = PPR_ORDER.slice(PPR_ORDER.indexOf(name) + 1);
+    const next = elems(elems(parseXml(pPr))[0]).find((k) => after.includes(k.n));
+    const at = next && next.s !== undefined ? next.s : pPr.lastIndexOf('</w:pPr>');
+    pPr = pPr.slice(0, at) + xml + pPr.slice(at);
+  };
+  if (f.styleId !== undefined) put('w:pStyle', f.styleId === null ? null : `<w:pStyle w:val="${escapeXml(f.styleId)}"/>`);
+  if (f.align !== undefined) put('w:jc', f.align === 'left' ? null : `<w:jc w:val="${f.align === 'justify' ? 'both' : f.align}"/>`);
+  const empty = /^<w:pPr\b[^>]*>\s*<\/w:pPr>$/.test(pPr);
+  if (old && old.s !== undefined) return src.slice(0, old.s) + (empty ? '' : pPr) + src.slice(old.e);
+  if (empty) return src;
+  const o = /^<w:p\b[^>]*>/.exec(src)![0];
+  return o + pPr + src.slice(o.length);
+}
+
 /** Format für den Bereich `[from, to)` des Absatztexts (nur `w:t`, wie `WPara.ed`) an- bzw. ausschalten. */
 export interface FmtOp {
   from: number;
@@ -17,8 +50,15 @@ export interface FmtOp {
   prop: RunProp;
   on: boolean;
 }
-/** Schritt am Absatz: neuer Text oder Format – in der Reihenfolge, in der sie entstanden sind. */
-export type ParaStep = { text: string } | FmtOp;
+/** V204: Absatzformat – Überschrift (0 = Standard, 1–3) und waagerechte Ausrichtung. */
+export interface ParaFmt {
+  level?: number;
+  align?: ParaAlign;
+}
+export type ParaAlign = 'left' | 'center' | 'right' | 'justify';
+export const PARA_ALIGNS: ParaAlign[] = ['left', 'center', 'right', 'justify'];
+/** Schritt am Absatz: neuer Text, Format oder (V204) Absatzformat – in der Reihenfolge, in der sie entstanden sind. */
+export type ParaStep = { text: string } | FmtOp | { para: ParaFmt };
 
 const EL: Record<RunProp, string> = { b: 'w:b', i: 'w:i', u: 'w:u' };
 /** Reihenfolge der Kinder von `w:rPr` laut Schema (Word ist streng). */

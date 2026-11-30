@@ -144,7 +144,7 @@ describe('F-226 Baukasten (V109): Vorlage GPM Level D, Zellen, Zeilen, eigene Fe
   };
   const form = (id: string) => Fk.GPM_D.forms.find((f) => f.id === id)!;
   it('Vorlage: Kapitel in Leitfaden-Reihenfolge, jede Spalte im Feldkatalog, Stufe 1 und 2', () => {
-    expect(Fk.GPM_D.forms.map((f) => f.chapter)).toEqual(['2.1', '2.2', '2.2', '2.2', '2.3', '2.4', '3.1', '4', '4', '4', '5', '6.1', '6.2', '6.3', '6.4', '7', '7', '7', '7', '8', '8', '8.3', '9', '9', '10', '10', '10', '11', '11', '11', '12', '12.1', '13', '14', '14', '15.1', '15.2', '15.3', '15.4', '15.5', '16', '17.1']);
+    expect(Fk.GPM_D.forms.map((f) => f.chapter)).toEqual(['0', '2.1', '2.2', '2.2', '2.2', '2.3', '2.4', '3.1', '4', '4', '4', '5', '6.1', '6.2', '6.3', '6.4', '7', '7', '7', '7', '8', '8', '8.3', '9', '9', '10', '10', '10', '11', '11', '11', '12', '12.1', '13', '14', '14', '15.1', '15.2', '15.3', '15.4', '15.5', '16', '17.1']);
     const chapters = Fk.GPM_D.forms.map((f) => parseFloat(f.chapter));
     expect([...chapters].sort((a, b) => a - b)).toEqual(chapters);
     for (const f of Fk.GPM_D.forms) {
@@ -508,7 +508,8 @@ describe('F-226 Stufe 2 (V113): Abnahmekriterien, AKV, DKI, Arbeitspaket, Status
     expect(html).toContain('<!DOCTYPE html>');
     expect(html).toContain('Color &lt;b&gt;Gentlemen&lt;/b&gt;');
     let at = -1;
-    for (const f of Fk.GPM_D.forms) {
+    // V204: das Deckblatt ist das Titelblatt, kein Kapitel
+    for (const f of Fk.GPM_D.forms.filter((x) => x.id !== 'cover')) {
       const i = html.indexOf(`id="f-${f.id}"`);
       expect(i).toBeGreaterThan(at);
       at = i;
@@ -1314,7 +1315,9 @@ describe('V153: F-232 P13 – Inhalt des Projekts', () => {
     const list = Ct.contentsOf(ws, p);
     const forms = list.filter((x) => x.group === 'forms');
     expect(forms.map((x) => x.id)).toEqual(Fk.templateOf(ws, p).forms.map((f) => f.id));
-    expect(forms[0]).toMatchObject({ id: 'charter', chapter: '2.1' });
+    // V204: zuerst das Deckblatt, dann 2.1
+    expect(forms[0]).toMatchObject({ id: 'cover', chapter: '0', name: 'Deckblatt' });
+    expect(forms[1]).toMatchObject({ id: 'charter', chapter: '2.1' });
     expect(list.findIndex((x) => x.group === 'annex')).toBeGreaterThan(forms.length - 1);
     expect(list.find((x) => x.id === 'v-risks')!.count).toBe(Rk.risksOf(ws, p.id).length);
     expect(forms.find((x) => x.id === 'goals')!.count).toBeGreaterThan(0);
@@ -1450,5 +1453,28 @@ describe('V152: Bilder der Meldungen in Anlage A', () => {
     const none = unlinked(R.reportHtml(ws, S.SAMPLE_PROJECT, { day: '2026-12-01' })).split('id="an-fb"')[1];
     expect(none).toContain('3 Bilder nur im Gerät gespeichert');
     expect(none).not.toContain('annex__pics">');
+  });
+});
+
+/** V204 (Enrico 30.11., 07:41): bearbeitbares Deckblatt wie Seite 1 im Report. */
+describe('V204 Deckblatt', () => {
+  it('eigenes Formular vor 2.1; Steckbrief ohne Deckblatt-Felder; Bericht mit Titel, Untertitel, Verfasser, Grundlage, Datum', async () => {
+    const R = await import('./gpmReport');
+    const cover = Fk.GPM_D.forms[0];
+    expect(cover).toMatchObject({ id: 'cover', name: 'Deckblatt', source: 'charter', layout: 'fields' });
+    expect(cover.columns.map((c) => c.key)).toEqual(Fk.COVER_KEYS);
+    const charter = Fk.GPM_D.forms[1].columns.map((c) => c.key);
+    expect(charter.includes('author') || charter.includes('coverSub')).toBe(false);
+    const ws0 = Sp.addSampleProject(W.defaultWorkspace(), 5);
+    const pid = Sp.SAMPLE_PROJECT;
+    expect(Fk.cellValue(ws0, pid, cover, pid, 'coverSub')).toBe('Errichtung und Inbetriebnahme einer neuen Betriebsstätte');
+    const ws = Fk.setCell(ws0, pid, cover, pid, 'author', 'Erika Muster');
+    const html = R.reportHtml(ws, pid, { day: '2027-03-15' });
+    expect(html).toContain('class="cover cover--own"');
+    expect(html).toContain('<p class="cover__sub">Errichtung und Inbetriebnahme einer neuen Betriebsstätte</p>');
+    expect(html).toContain('<th scope="row">Verfasser:</th><td>Erika Muster</td>');
+    expect(html).toContain('<td>11.11.2020</td>');
+    expect(html).not.toContain('id="f-cover"');
+    expect(R.tocEntries(Fk.GPM_D_ID, Fk.GPM_D.forms, []).some((e) => e.href === '#f-cover')).toBe(false);
   });
 });

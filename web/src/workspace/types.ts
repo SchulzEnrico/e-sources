@@ -1616,6 +1616,12 @@ export interface ProjectCharter {
   logo?: string;
   /** Projektnummer, z. B. Z20-0173 */
   no?: string;
+  /** V204: Deckblatt – Untertitel, Titelbild (Feld mit Medien-Verweis), Verfasser, Grundlage („Report erstellt gemäß“), Vorgelegt am */
+  coverSub?: string;
+  coverPic?: string;
+  author?: string;
+  basis?: string;
+  submitted?: string;
   /** Projektart, z. B. Organisationsprojekt */
   kind?: string;
   client?: string;

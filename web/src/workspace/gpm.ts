@@ -74,7 +74,7 @@ export const USE_MAX = 20;
 
 // ---------------------------------------------------------------- Lesen (Speicher)
 
-const CHARTER_TEXT = ['no', 'kind', 'client', 'clientAddress', 'benefit', 'benefitMeasure', 'businessCase', 'reporting', 'special', 'success', 'tailoring', 'main', 'team', 'steering', 'vendors', 'others', 'signAg', 'signPl', 'inkAg', 'inkPl'] as const;
+const CHARTER_TEXT = ['no', 'kind', 'client', 'clientAddress', 'benefit', 'benefitMeasure', 'businessCase', 'reporting', 'special', 'success', 'tailoring', 'main', 'team', 'steering', 'vendors', 'others', 'signAg', 'signPl', 'inkAg', 'inkPl', 'coverSub', 'coverPic', 'author', 'basis'] as const;
 const CHARTER_MONEY = ['ownEffort', 'extEffort', 'costPm', 'costStaff', 'costMaterial', 'reserve'] as const;
 
 export function sanitizeCharter(v: unknown): ProjectCharter | undefined {
@@ -87,6 +87,7 @@ export function sanitizeCharter(v: unknown): ProjectCharter | undefined {
   out.complexity = int(v.complexity, 1, 5);
   if (isDay(v.releasePl)) out.releasePl = v.releasePl;
   if (isDay(v.releaseAg)) out.releaseAg = v.releaseAg;
+  if (isDay(v.submitted)) out.submitted = v.submitted; // V204: Deckblatt „Vorgelegt am“
   // V154 (F-232 P12): Logo der Kopfzeile (nur der Verweis)
   if (typeof v.logo === 'string' && /^es-img:[A-Za-z0-9_-]{1,64}$/.test(v.logo)) out.logo = v.logo;
   // V132 (F-232 P6): fixierte Meilensteine

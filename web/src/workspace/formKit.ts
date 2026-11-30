@@ -127,6 +127,12 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'success', label: 'Erfolgskriterien', kind: 'long', help: 'ICB4 4.5.1: Woran man nach dem Projekt den Erfolg erkennt' },
     { key: 'approach', label: 'Vorgehen', kind: 'long' },
     { key: 'org', label: 'Projektorganisation', kind: 'long' },
+    // V204 (Enrico 30.11., 07:41): Deckblatt des Reports – Titel (Projekttitel), Untertitel, Titelbild, Verfasser, Grundlage, Datum
+    { key: 'coverSub', label: 'Untertitel', kind: 'text', help: 'Zeile unter dem Titel, z. B. „Errichtung und Inbetriebnahme einer neuen Betriebsstätte“' },
+    { key: 'coverPic', label: 'Titelbild', kind: 'long', help: 'Großes Bild in der Mitte des Deckblatts – über „Bild einfügen …“ am Feld' },
+    { key: 'author', label: 'Verfasser', kind: 'text' },
+    { key: 'basis', label: 'Report erstellt gemäß', kind: 'text', help: 'Grundlage des Reports, z. B. „Dok.-Nr. Z01D_Leitfaden Rev. 09, vom 04.02.2020“' },
+    { key: 'submitted', label: 'Vorgelegt am', kind: 'date' },
   ],
   goals: [
     { key: 'code', label: 'Code', kind: 'text', gpm: true },
@@ -500,13 +506,18 @@ export const fieldSpec = (src: FormSource, key: string): FieldSpec | undefined =
 
 const cols = (src: FormSource, keys?: string[]): FormColumn[] => (keys ?? FIELDS[src].map((f) => f.key)).map((key) => ({ key }));
 export const GPM_D_ID = 'gpm-d';
+/** V204: Felder des Deckblatts (stehen im Steckbrief-Speicher, aber nicht im Formular 2.1). */
+export const COVER_KEYS = ['name', 'coverSub', 'coverPic', 'author', 'basis', 'submitted'];
+const CHARTER_KEYS = FIELDS.charter.map((f) => f.key).filter((k) => k === 'name' || !COVER_KEYS.includes(k));
 const FIGURES: NonNullable<FormDef['figure']>[] = ['goalTree', 'org', 'phasePlan', 'psp', 'gantt', 'load', 'wpReport', 'statusReport', 'belbin', 'eisenhower', 'square'];
 /** G3: nach GPM-Leitfaden Z01D Rev. 09, Kapitel wie im Report; dazu ICB4-Ergänzungen der Stufe 1 (G11). */
 export const GPM_D: FormTemplate = {
   id: GPM_D_ID,
   name: 'GPM Level D',
   forms: [
-    { id: 'charter', chapter: '2.1', name: 'Projektsteckbrief', source: 'charter', layout: 'fields', columns: cols('charter'), stage: 1, icb: '4.5.1 · 4.3.1' },
+    // V204: Deckblatt wie Seite 1 im Report (Logo, Titel, Untertitel, Titelbild, Verfasser, Grundlage, Vorgelegt am)
+    { id: 'cover', chapter: '0', name: 'Deckblatt', source: 'charter', layout: 'fields', columns: cols('charter', COVER_KEYS), stage: 1 },
+    { id: 'charter', chapter: '2.1', name: 'Projektsteckbrief', source: 'charter', layout: 'fields', columns: cols('charter', CHARTER_KEYS), stage: 1, icb: '4.5.1 · 4.3.1' },
     { id: 'goals', chapter: '2.2', name: 'Projektziele', source: 'goals', layout: 'table', columns: cols('goals'), filter: 'perf,social', stage: 1, icb: '4.5.2' },
     { id: 'nongoals', chapter: '2.2', name: 'Nicht-Ziele', source: 'goals', layout: 'table', columns: cols('goals', ['code', 'text', 'consequence']), filter: 'non', stage: 1, icb: '4.5.2 · 4.5.3' },
     // F-234 (V135): Grafiken aus den vorhandenen Daten als eigene Kapitel-Blätter wie im Report (nur zum Lesen, Daten in den Formularen daneben)
@@ -557,7 +568,7 @@ export const GPM_D: FormTemplate = {
 };
 
 // D7: Auswahl „Kapitel als Anlage“ = Formulare der Vorlage (ohne die Anlagen selbst)
-(FIELDS.annexes.find((f) => f.key === 'form') as { options?: { v: string; label: string }[] }).options = GPM_D.forms.filter((f) => f.id !== 'annexes').map((f) => ({ v: f.id, label: `${f.chapter} ${f.name}` }));
+(FIELDS.annexes.find((f) => f.key === 'form') as { options?: { v: string; label: string }[] }).options = GPM_D.forms.filter((f) => f.id !== 'annexes' && f.id !== 'cover').map((f) => ({ v: f.id, label: `${f.chapter} ${f.name}` }));
 
 export const templatesOf = (ws: Workspace): FormTemplate[] => [GPM_D, ...(ws.formTemplates ?? [])];
 export const templateOf = (ws: Workspace, p: Project | undefined): FormTemplate => templatesOf(ws).find((t) => t.id === p?.forms?.template) ?? GPM_D;

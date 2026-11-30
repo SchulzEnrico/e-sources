@@ -5,7 +5,7 @@
  * Reine Funktionen; die Anzeige steht in `components/DocView.tsx`.
  */
 import { readZip, zipText, type ZipEntry } from './zipRead';
-import { find, findAll, kid, kids, parseXml, textOf } from './officeXml';
+import { find, findAll, kid, kids, parseXml, textOf, type XNode } from './officeXml';
 import { parseRels } from './docxRead';
 import { shiftFormula } from './formula';
 
@@ -25,6 +25,11 @@ export interface XCell {
   shared?: true;
   /** V194 (D3): fett (Schrift des Zellstils) */
   b?: true;
+  /** V204: kursiv, unterstrichen, waagerechte Ausrichtung, Füllfarbe `RRGGBB` */
+  i?: true;
+  u?: true;
+  al?: 'left' | 'center' | 'right';
+  fill?: string;
 }
 export interface XMerge {
   r0: number;
@@ -143,6 +148,14 @@ export function formatNumber(v: number, code: string, d1904 = false): string {
   return out;
 }
 
+export /** V204: Füllfarbe einer `<fill>` als `RRGGBB` (nur einfarbige Füllung mit RGB), sonst undefined. */
+function fillColorOf(fill: XNode | undefined): string | undefined {
+  const pf = kid(fill, 'patternFill');
+  if (!pf || pf.a.patternType !== 'solid') return undefined;
+  const rgb = kid(pf, 'fgColor')?.a.rgb;
+  return rgb && /^[0-9A-Fa-f]{6,8}$/.test(rgb) ? rgb.slice(-6).toUpperCase() : undefined;
+}
+
 // ---------- Lesen ----------
 
 /** Pfad von workbook.xml laut [Content_Types].xml. */
@@ -167,6 +180,8 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
   const stXml = await zipText(z, `${base}styles.xml`);
   const fmtOfStyle: string[] = [];
   const boldOfStyle: boolean[] = [];
+  /** V204: weitere Darstellung je Zellstil */
+  const lookOfStyle: Pick<XCell, 'i' | 'u' | 'al' | 'fill'>[] = [];
   if (stXml) {
     const st = parseXml(stXml);
     // V194 (D3): fett aus der Schrift des Zellstils
@@ -174,11 +189,20 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
       const b = kid(f, 'b');
       return !!b && !['0', 'false'].includes(b.a.val ?? '');
     });
+    const fontLook = kids(find(st, 'fonts'), 'font').map((f) => {
+      const i = kid(f, 'i');
+      const u = kid(f, 'u');
+      return { ...(i && !['0', 'false'].includes(i.a.val ?? '') ? { i: true as const } : {}), ...(u && u.a.val !== 'none' ? { u: true as const } : {}) };
+    });
+    const fills = kids(find(st, 'fills'), 'fill').map(fillColorOf);
     const custom = new Map(findAll(st, 'numFmt').map((f) => [+f.a.numFmtId, f.a.formatCode ?? 'General']));
     for (const xf of kids(find(st, 'cellXfs'), 'xf')) {
       const id = +(xf.a.numFmtId ?? 0);
       fmtOfStyle.push(custom.get(id) ?? BUILTIN[id] ?? 'General');
       boldOfStyle.push(!!bold[+(xf.a.fontId ?? 0)]);
+      const h = kid(xf, 'alignment')?.a.horizontal;
+      const fill = fills[+(xf.a.fillId ?? 0)];
+      lookOfStyle.push({ ...fontLook[+(xf.a.fontId ?? 0)], ...(h === 'left' || h === 'center' || h === 'right' ? { al: h } : {}), ...(fill ? { fill } : {}) });
     }
   }
   const sheets: XSheet[] = [];
@@ -226,6 +250,10 @@ export async function readXlsx(z: Map<string, ZipEntry>): Promise<Workbook> {
           if (formula) cell = { ...(cell ?? { v: '' }), f: formula, ...(isChild ? { shared: true as const } : {}) };
           if (cell && (cell.num || cell.f) && fmt !== 'General') cell.fmt = fmt;
           if (cell && boldOfStyle[+(c.a.s ?? 0)]) cell.b = true;
+          const look = lookOfStyle[+(c.a.s ?? 0)];
+          // V204: leere Zelle mit Füllfarbe bleibt sichtbar
+          if (!cell && look?.fill) cell = { v: '' };
+          if (cell && look) Object.assign(cell, look);
           if (!cell) continue;
           sheet.cells[addr(rowNo, colNo)] = cell;
           sheet.rows = Math.max(sheet.rows, rowNo);

@@ -173,3 +173,53 @@ describe('V194: Excel Zeilen und Spalten (D3)', () => {
     expect(XE.shiftBlocker('<worksheet><sheetData/></worksheet>')).toBeNull();
   });
 });
+
+/** V204 (F-148 D3 erweitert): kursiv, unterstrichen, Ausrichtung, Füllfarbe. */
+describe('V204: Excel Zellformat', () => {
+  it('kursiv und unterstrichen in Schema-Reihenfolge, zusammen eine neue Schrift', () => {
+    const r = XE.styleWith(STYLES, 0, { b: true, i: true, u: true });
+    const fonts = r.xml.slice(r.xml.indexOf('<fonts'), r.xml.indexOf('</fonts>'));
+    expect(fonts).toContain('<font><b/><i/><u/><sz val="11"/><name val="Calibri"/></font>');
+    expect(fonts).toContain('count="2"');
+    // ausschalten nimmt nur das eine weg
+    const s2 = XE.styleWith(r.xml, r.xf, { i: false });
+    expect(s2.xml).toContain('<font><b/><u/><sz val="11"/><name val="Calibri"/></font>');
+  });
+
+  it('Ausrichtung: neu, ändern, zurück auf Standard; andere Angaben in <alignment> bleiben', () => {
+    const a = XE.styleWith(STYLES, 0, { al: 'right' });
+    expect(a.xml).toContain('<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="right"/></xf>');
+    const b = XE.styleWith(STYLES, 1, { al: 'left' });
+    expect(b.xml).toContain('<alignment horizontal="left"/>');
+    const c = XE.styleWith(STYLES, 1, { al: 'general' });
+    const last = c.xml.slice(c.xml.lastIndexOf('<xf '), c.xml.indexOf('</cellXfs>'));
+    expect(last).not.toContain('alignment horizontal');
+    const withWrap = STYLES.replace('<alignment horizontal="center"/>', '<alignment horizontal="center" wrapText="1"/>');
+    const d = XE.styleWith(withWrap, 1, { al: 'general' });
+    expect(d.xml).toContain('<alignment wrapText="1"/>');
+    expect(() => XE.styleWith(STYLES, 0, { al: 'oben' as XE.CellAlign })).toThrow();
+  });
+
+  it('Füllfarbe: neue einfarbige Füllung einmal, „keine“ setzt fillId 0', () => {
+    const a = XE.styleWith(STYLES, 0, { fill: 'FFF2CC' });
+    expect(a.xml).toContain('<fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill>');
+    expect(a.xml).toMatch(/<xf [^>]*fillId="1"[^>]*applyFill="1"/);
+    const b = XE.styleWith(a.xml, 0, { fill: 'FFF2CC', b: true });
+    expect(b.xml.split('FFFFF2CC').length - 1).toBe(1);
+    const c = XE.styleWith(b.xml, b.xf, { fill: 'none' });
+    expect(c.xml.slice(c.xml.lastIndexOf('<xf '))).toContain('fillId="0"');
+    expect(() => XE.styleWith(STYLES, 0, { fill: 'gelb' })).toThrow();
+  });
+
+  it('speichern und neu lesen: kursiv, unterstrichen, zentriert, gelb – auch an leerer Zelle', async () => {
+    const out = await E.saveXlsx(await xlsx(), [], [], new Map(), [
+      { sheet: 0, a: 'B1', i: true, u: true, al: 'center', fill: 'FFF2CC' },
+      { sheet: 0, a: 'E7', fill: 'DDEBF7' },
+    ]);
+    const c = (await Xl.readXlsxBytes(out)).sheets[0].cells;
+    expect(c.B1).toMatchObject({ v: '1', i: true, u: true, al: 'center', fill: 'FFF2CC' });
+    expect(c.E7).toMatchObject({ v: '', fill: 'DDEBF7' });
+    expect(c.A1.al).toBe('center'); // Stil 1 der Datei
+    expect(XE.FILL_COLORS[0].id).toBe('none');
+  });
+});

@@ -309,6 +309,11 @@ export function addSampleProject(ws: Workspace, now = Date.now(), opts: { open?:
     charter: {
       // V158: Logo „CG“ mit Hut wie im Report (mitgebracht, siehe samplePics.ts)
       logo: 'es-img:cg-logo',
+      // V204: Deckblatt wie Seite 1 im Report
+      coverSub: 'Errichtung und Inbetriebnahme einer neuen Betriebsstätte',
+      author: 'Enrico Schulz',
+      basis: 'Dok.-Nr. Z01D_Leitfaden Rev. 09, vom 04.02.2020',
+      submitted: '2020-11-11',
       no: 'CG-1',
       kind: 'Organisations- und Investitionsprojekt',
       client: 'FIT GmbH, vertreten durch GF Hr. Meier',

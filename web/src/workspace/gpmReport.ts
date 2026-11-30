@@ -398,7 +398,10 @@ table.wpsheet { border: 2px solid #111; break-inside: avoid; } table.kv.wpsheet 
 table.charter > tbody > tr > th { width: 26%; } table.charter td.sub { padding: 0; } table.charter .grid { margin: 0; border: 0; } table.charter .grid th { background: #f6f6f6; font-weight: normal; } table.charter .grid.rows th { width: 34%; } td.is-strong { font-weight: bold; }
 .sheetqr { float: right; width: 92pt; margin: 0 0 4pt 10pt; display: flex; flex-direction: column; align-items: flex-end; gap: 1pt; color: #666; text-decoration: none; break-inside: avoid; } .sheetqr svg { display: block; width: 46pt; height: 46pt; } .sheetqr__url { font-size: 6pt; line-height: 1.2; text-align: right; overflow-wrap: anywhere; } .sheetqr--cover { float: none; margin: 14pt 0 0 auto; }
 .sign__who { font-size: 8.5pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } section.wide img.fig { max-height: 150mm; }
-.logo { float: right; max-height: 22mm; max-width: 50mm; } .pagelogo { position: running(pagelogo); text-align: right; } .pagelogo img { max-height: 13mm; max-width: 40mm; } figure.media { display: inline-block; margin: 3pt 6pt 3pt 0; vertical-align: top; } figure.media img { display: block; max-width: 100%; max-height: 7cm; border: 1px solid #bbb; } figure.media figcaption { font-size: 8pt; color: #555; } .media--file, .media--missing { display: inline-block; font-size: 8.5pt; color: #555; }
+.logo { float: right; max-height: 22mm; max-width: 50mm; }
+.cover--own { display: flex; flex-direction: column; min-height: 240mm; } .cover__logo { display: block; margin: 0 auto 4pt; max-height: 34mm; max-width: 150mm; } .cover__title { text-align: center; font-size: 26pt; margin: 2pt 0; } .cover__sub { text-align: center; font-size: 14pt; margin: 0 0 6pt; padding-top: 4pt; border-top: 2px solid #5a130c; color: #333; }
+.cover__pic { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-wrap; } .cover__pic figure.media img { max-height: 140mm; max-width: 150mm; border: 0; } .cover__pic figure.media figcaption { display: none; }
+table.cover__kv { width: auto; border: 0; margin: 10pt 0 0; font-size: 9.5pt; } table.cover__kv th, table.cover__kv td { border: 0; background: none; padding: 1.5pt 18pt 1.5pt 0; font-weight: bold; } .pagelogo { position: running(pagelogo); text-align: right; } .pagelogo img { max-height: 13mm; max-width: 40mm; } figure.media { display: inline-block; margin: 3pt 6pt 3pt 0; vertical-align: top; } figure.media img { display: block; max-width: 100%; max-height: 7cm; border: 1px solid #bbb; } figure.media figcaption { font-size: 8pt; color: #555; } .media--file, .media--missing { display: inline-block; font-size: 8.5pt; color: #555; }
 @media screen { body:not(.paged) { max-width: 900px; margin: 24px auto; padding: 0 16px; } .bar { position: sticky; top: 0; background: #fff; padding: 8px 0; border-bottom: 1px solid #ddd; } }
 @media print { .bar { display: none; } }
 nav.toc { break-after: page; } nav.toc h2 { border: 0; font-size: 15pt; margin: 0 0 8pt; color: #1b1b1b; }
@@ -411,6 +414,20 @@ ${layoutCss(p)}</style>${BACK_SCRIPT}${o.paged ? pagedScript(o.paged) : ''}</hea
   // V156: mit Paged.js steht der Knopf außerhalb der Seiten (wird nach dem Aufteilen eingefügt)
   if (!o.paged) out.push(`<div class="bar"><button type="button" onclick="window.print()">Drucken bzw. als PDF sichern</button></div>`);
   if (runLogo) out.push(`<div class="pagelogo"><img src="${esc(logoUrl!)}" alt=""></div>`);
+  // V204: Deckblatt aus dem Formular „Deckblatt“ wie Seite 1 im Report – sonst wie bisher mit Kennzahlen
+  const ch = p.charter ?? {};
+  const own = !!(ch.coverSub || ch.coverPic || ch.author || ch.basis || ch.submitted);
+  if (own) {
+    out.push(`<div class="cover cover--own">${logoOk ? `<img class="cover__logo" src="${esc(logoUrl!)}" alt="Logo">` : ''}<h1 class="cover__title">${esc(p.name)}</h1>${ch.coverSub ? `<p class="cover__sub">${esc(ch.coverSub)}</p>` : ''}`);
+    out.push(`<div class="cover__pic">${ch.coverPic ? esc(ch.coverPic) : ''}</div><table class="cover__kv"><tbody>`);
+    const row = (k: string, v?: string) => v && out.push(`<tr><th scope="row">${esc(k)}:</th><td>${esc(v)}</td></tr>`);
+    row('Verfasser', ch.author);
+    row('Report erstellt gemäß', ch.basis);
+    row('Vorgelegt am', ch.submitted ? dmy(ch.submitted) : '');
+    out.push(`</tbody></table>`);
+    if (o.base) out.push(sheetQr(projectLinkUrl(o.base, { project: p.id }), `Projekt ${p.name}`).replace('class="sheetqr"', 'class="sheetqr sheetqr--cover"'));
+    out.push(`</div>`);
+  } else {
   out.push(`<div class="cover">${logoOk ? `<img class="logo" src="${esc(logoUrl!)}" alt="Logo">` : ''}<h1>Projektbericht ${esc(p.name)}</h1><p class="meta">${esc([no ? `Projektnummer ${no}` : '', p.charter?.client ? `Auftraggeber ${p.charter.client}` : '', `Stand ${dmy(o.day)}`].filter(Boolean).join(' · '))}</p>`);
   out.push(`<table class="kv"><tbody>`);
   const kv = (k: string, v: string) => v && out.push(`<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`);
@@ -425,11 +442,12 @@ ${layoutCss(p)}</style>${BACK_SCRIPT}${o.paged ? pagedScript(o.paged) : ''}</hea
   // V201 (F-211): Deckblatt mit QR-Code zum Projekt in E-Sources
   if (o.base) out.push(sheetQr(projectLinkUrl(o.base, { project: p.id }), `Projekt ${p.name}`).replace('class="sheetqr"', 'class="sheetqr sheetqr--cover"'));
   out.push(`</div>`);
+  }
   const annex = annexSheets(ws, p, o.pics);
   // V156 (F-232 P13, Doc „Seitenzahlen im Druck-Inhaltsverzeichnis“): Inhalt auf eigener Seite wie Seite 2 im Report
-  out.push(tocHtml(tpl.id, tpl.forms, [...(p.annexes ?? []).filter((a) => a.form && tpl.forms.some((x) => x.id === a.form)).map((a) => ({ id: `a-${a.id}`, name: `${a.code ? `${a.code}: ` : ''}${a.title}` })), ...annex.toc]));
+  out.push(tocHtml(tpl.id, tpl.forms.filter((f) => f.id !== 'cover'), [...(p.annexes ?? []).filter((a) => a.form && tpl.forms.some((x) => x.id === a.form)).map((a) => ({ id: `a-${a.id}`, name: `${a.code ? `${a.code}: ` : ''}${a.title}` })), ...annex.toc]));
   // F-243 (V177): das Abkürzungsverzeichnis steht nach allen Anlagen (A2) – es wird erst am Ende aus dem fertigen Text gebaut
-  for (const f of tpl.forms) if (f.source !== 'abbrevs') out.push(formSection(ws, p, f, o.inks, o.base));
+  for (const f of tpl.forms) if (f.source !== 'abbrevs' && f.id !== 'cover') out.push(formSection(ws, p, f, o.inks, o.base));
   // F-234 D7 (V137): Kapitel als Anlage einreihen (z. B. Zentraltabelle der Kosten)
   for (const a of p.annexes ?? []) {
     const f = a.form ? tpl.forms.find((x) => x.id === a.form) : undefined;
@@ -780,7 +798,9 @@ export interface TocEntry {
  * V156: Einträge des Inhaltsverzeichnisses – je Hauptkapitel eine Zeile (Name aus GPM_CHAPTERS, sonst nur die
  * Nummer weglassen), darunter die Formulare mit Unternummer; Anlagen am Ende unter „Anlagen“.
  */
-export function tocEntries(tplId: string, forms: readonly FormDef[], annexes: readonly { id: string; name: string }[]): TocEntry[] {
+export function tocEntries(tplId: string, allForms: readonly FormDef[], annexes: readonly { id: string; name: string }[]): TocEntry[] {
+  // V204: das Deckblatt steht nicht im Inhaltsverzeichnis
+  const forms = allForms.filter((f) => f.id !== 'cover');
   const gpm = new Map(Fk.GPM_D.forms.map((f) => [f.id, f.chapter.split('.')[0]]));
   const out: TocEntry[] = [];
   let cur = '';

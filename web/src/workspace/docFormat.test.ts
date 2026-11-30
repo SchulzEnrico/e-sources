@@ -132,3 +132,63 @@ describe('V194: Word Bilder (D3)', () => {
     await fails(E.saveDocx(bytes, [], { ins: [{ s: first.src![0], e: first.src![1], paras: [{ k: 'img', pic: { bytes: png, ext: 'webp', w: 1, h: 1, name: 'x' } }] }] }), 'PNG, JPG oder GIF');
   });
 });
+
+/** V204 (F-148 D3 erweitert): Absatzformat – Überschrift und Ausrichtung. */
+describe('V204: Word Absatzformat', () => {
+  it('paraFormat: pStyle zuerst, jc vor rPr, links nimmt jc weg, leeres pPr fällt weg', () => {
+    const src = '<w:p><w:pPr><w:spacing w:after="0"/><w:rPr><w:b/></w:rPr></w:pPr><w:r><w:t>X</w:t></w:r></w:p>';
+    const a = F.paraFormat(src, { styleId: 'berschrift1', align: 'justify' });
+    expect(a).toBe('<w:p><w:pPr><w:pStyle w:val="berschrift1"/><w:spacing w:after="0"/><w:jc w:val="both"/><w:rPr><w:b/></w:rPr></w:pPr><w:r><w:t>X</w:t></w:r></w:p>');
+    const b = F.paraFormat(a, { styleId: null, align: 'left' });
+    expect(b).toBe(src);
+    const c = F.paraFormat('<w:p><w:r><w:t>Y</w:t></w:r></w:p>', { align: 'right' });
+    expect(c).toBe('<w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:t>Y</w:t></w:r></w:p>');
+    expect(F.paraFormat('<w:p><w:pPr><w:jc w:val="right"/></w:pPr></w:p>', { align: 'left' })).toBe('<w:p></w:p>');
+    expect(F.paraFormat('<w:p/>', { styleId: 'Heading2' })).toBe('<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr></w:p>');
+  });
+
+  it('speichern: Überschrift aus der Vorlage der Datei; fehlt sie, wird „heading n“ angelegt; Ausrichtung', async () => {
+    const files = (styles?: string) =>
+      pack({
+        '[Content_Types].xml': '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+        'word/document.xml': `<w:document ${W_NS}><w:body><w:p><w:r><w:t>Titel</w:t></w:r></w:p><w:p><w:r><w:t>Text</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`,
+        'word/_rels/document.xml.rels': '<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+        ...(styles ? { 'word/styles.xml': styles } : {}),
+      });
+    const de = `<w:styles ${W_NS}><w:style w:type="paragraph" w:styleId="Standard"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="berschrift1"><w:name w:val="heading 1"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style></w:styles>`;
+    const run = async (bytes: Uint8Array, level: number) => {
+      const [p, q] = (await blocks(bytes)) as Wd.WPara[];
+      return E.saveDocx(bytes, [
+        { s: p.src![0], e: p.src![1], old: p.ed!, text: p.ed!, steps: [{ para: { level } }] },
+        { s: q.src![0], e: q.src![1], old: q.ed!, text: q.ed!, steps: [{ para: { align: 'center' } }] },
+      ]);
+    };
+    const out = await run(await files(de), 1);
+    expect(await Z.zipText(Z.readZip(out), 'word/document.xml')).toContain('<w:pStyle w:val="berschrift1"/>');
+    const [h, t] = (await blocks(out)) as Wd.WPara[];
+    expect([h.level, t.align]).toEqual([1, 'center']);
+    // Stufe 2 fehlt in der Datei → wird angelegt und gelesen
+    const out2 = await run(await files(de), 2);
+    const st = (await Z.zipText(Z.readZip(out2), 'word/styles.xml'))!;
+    expect(st).toContain('w:styleId="Heading2"><w:name w:val="heading 2"/>');
+    expect(((await blocks(out2))[0] as Wd.WPara).level).toBe(2);
+    // zurück auf Standard
+    const out3 = await run(out, 0);
+    expect(((await blocks(out3))[0] as Wd.WPara).level).toBeUndefined();
+  });
+});
+
+describe('V204: Word ohne styles.xml', () => {
+  it('Überschrift legt styles.xml mit Verweis und Inhaltstyp an', async () => {
+    const bytes = await pack({
+      '[Content_Types].xml': '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+      'word/document.xml': `<w:document ${W_NS}><w:body><w:p><w:r><w:t>Titel</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`,
+    });
+    const p = (await blocks(bytes))[0] as Wd.WPara;
+    const out = await E.saveDocx(bytes, [{ s: p.src![0], e: p.src![1], old: p.ed!, text: p.ed!, steps: [{ para: { level: 1 } }] }]);
+    const z = Z.readZip(out);
+    expect(await Z.zipText(z, 'word/_rels/document.xml.rels')).toContain('Target="styles.xml"');
+    expect(await Z.zipText(z, '[Content_Types].xml')).toContain('PartName="/word/styles.xml"');
+    expect(((await blocks(out))[0] as Wd.WPara).level).toBe(1);
+  });
+});

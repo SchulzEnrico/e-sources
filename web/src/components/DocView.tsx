@@ -7,11 +7,14 @@ import { readZip, unzipEntry, zipText } from '../workspace/zipRead';
 import { docxMain, readDocx, type WBlock, type WordDoc, type WPara, type WRun } from '../workspace/docxRead';
 import { addr, colName, formatNumber, mergeAt, readXlsx, type Workbook } from '../workspace/xlsxRead';
 import { editParagraph, parseInput, saveDocx, saveXlsx, sheetNameProblem, shiftXlsx, type NewPic, type WordEdit } from '../workspace/docEdit';
-import { formatRange, previewRuns, rangeHas, IMAGE_MIME, type RunProp } from '../workspace/docFormat';
-import { NUM_FORMATS, numFormatOf, type CellFmt } from '../workspace/xlsxEdit';
+import { formatRange, previewRuns, rangeHas, IMAGE_MIME, PARA_ALIGNS, type ParaAlign, type ParaFmt, type RunProp } from '../workspace/docFormat';
+import { CELL_ALIGNS, FILL_COLORS, NUM_FORMATS, numFormatOf, type CellAlign, type CellFmt } from '../workspace/xlsxEdit';
 import type { Action } from '../workspace/useWorkspace';
 import { DOC_TEXT as DT } from '../workspace/terms';
 import { bookCalc, cellText, showValue } from '../workspace/bookCalc';
+import { isDateFormula, toFileFormula } from '../workspace/formula';
+// V204: weitere Excel-Funktionen (Formula.js) anmelden
+import '../workspace/excelExtra';
 import { MoreLine } from './MoreLine';
 import { canWriteOriginal, download, saveInApp, saveOriginal, versionBlob } from './docSave';
 import { ModeWheel } from './ModeWheel';
@@ -62,8 +65,26 @@ const countOf = (p: Pending) =>
 /** V194 (D3): Absatz nach allen Schritten (Text, Format) – für Vorschau und Umschalten. */
 const pieceOf = (xml: string, p: WPara, ed?: WordEdit): string => {
   let x = p.src ? xml.slice(p.src[0], p.src[1]) : '';
-  for (const st of ed?.steps ?? (ed ? [{ text: ed.text }] : [])) x = 'text' in st ? editParagraph(x, st.text) : formatRange(x, st);
+  for (const st of ed?.steps ?? (ed ? [{ text: ed.text }] : [])) x = 'text' in st ? editParagraph(x, st.text) : 'para' in st ? x : formatRange(x, st);
   return x;
+};
+/** V204: Absatz mit dem noch nicht gespeicherten Absatzformat (Überschrift, Ausrichtung) – für Anzeige und Werkzeuge. */
+const lookOf = (p: WPara, ed?: WordEdit): WPara => {
+  let q = p;
+  for (const st of ed?.steps ?? []) {
+    if (!('para' in st)) continue;
+    const { level, align } = st.para;
+    q = { ...q };
+    if (level !== undefined) {
+      if (level) q.level = level;
+      else delete q.level;
+    }
+    if (align !== undefined) {
+      if (align === 'left') delete q.align;
+      else q.align = align;
+    }
+  }
+  return q;
 };
 const PROP_KEY: Record<string, RunProp> = { b: 'b', i: 'i', u: 'u' };
 /** V194 (D3): Bild aus einer Datei – Bytes, Endung, Größe. */
@@ -300,6 +321,18 @@ export function DocView({ doc, onRemove, dispatch, by, inTab }: { doc: DocFile; 
               word.delete(startOf(p));
               return { ...x, word };
             }),
+          look: (p) => lookOf(p, pending.word.get(startOf(p))),
+          para: (p, f) => {
+            setPending((x) => {
+              const word = new Map(x.word);
+              const s0 = startOf(p);
+              const cur = word.get(s0);
+              const steps = [...(cur?.steps ?? []), { para: f }];
+              word.set(s0, { s: s0, e: p.src![1], old: p.ed ?? '', text: cur?.text ?? p.ed ?? '', steps });
+              return { ...x, word };
+            });
+            say(f.level !== undefined ? DT.levelSet(f.level) : DT.paraAlignSet(DT.paraAlignName[f.align ?? 'left']));
+          },
           mark,
           setMark: (m) => setMarkState((o) => (o && o.p === m.p && o.from === m.from && o.to === m.to && o.pic === m.pic && o.ins === m.ins ? o : m)),
           fmt: (p, from, to, prop) => {
@@ -538,6 +571,9 @@ interface WordEditing {
   mark: Mark | null;
   setMark: (m: Mark) => void;
   fmt: (p: WPara, from: number, to: number, prop: RunProp) => void;
+  /** V204: Absatz mit ungespeichertem Absatzformat; Absatzformat setzen */
+  look: (p: WPara) => WPara;
+  para: (p: WPara, f: ParaFmt) => void;
   insertAfter: (p: WPara, at: number) => void;
   setIns: (p: WPara, i: number, text: string) => void;
   dropIns: (p: WPara, i: number) => void;
@@ -619,6 +655,7 @@ function ParaInput({ p, edit, label }: { p: WPara; edit: WordEditing; label: str
     <>
       <textarea
         className={`docw__ed${p.level ? ` docw__ed--h${Math.min(5, p.level + 1)}` : ''}${changed ? ' is-changed' : ''}`}
+        style={p.align ? { textAlign: p.align } : undefined}
         value={value}
         rows={Math.max(1, Math.ceil(value.length / 90))}
         aria-label={label}
@@ -730,7 +767,7 @@ function blocks(bs: WBlock[], pics: Record<string, string>, edit?: WordEditing):
   const out: ReactNode[] = [];
   let i = 0;
   while (i < bs.length) {
-    const b = bs[i];
+    let b = bs[i];
     if (b.k === 'p' && b.list) {
       // aufeinanderfolgende Listenpunkte gleicher Art und Tiefe zu einer Liste
       const items: ReactNode[] = [];
@@ -749,6 +786,7 @@ function blocks(bs: WBlock[], pics: Record<string, string>, edit?: WordEditing):
       continue;
     }
     if (b.k === 'p') {
+      if (edit && b.src) b = edit.look(b);
       const style = b.align ? { textAlign: b.align } : undefined;
       const kids = paraBody(b, pics, edit, b.level ? DT.heading(b.level) : DT.paragraph);
       const L = b.level ? Math.min(6, b.level + 1) : 0;
@@ -806,6 +844,9 @@ function WordTools({ edit }: { edit: WordEditing }) {
   const text = !!m && m.pic === undefined && m.ins === undefined && !m.p.fixed && !edit.pending.del.has(m.p.src![0]);
   const pressed = (k: RunProp) => (text ? rangeHas(edit.piece(m!.p), m!.from, m!.to, k) : false);
   const keep = (e: { preventDefault(): void }) => e.preventDefault();
+  const lk = text ? edit.look(m!.p) : undefined;
+  const levelOptions = [...(lk?.level && lk.level > 3 ? [{ id: 'hx', name: DT.heading(lk.level), hint: DT.levelDeep }] : []), ...[0, 1, 2, 3].map((l) => ({ id: `h${l}`, name: l ? DT.heading(l) : DT.levelNone, hint: l ? DT.levelHint(l) : DT.levelNoneHint }))];
+  const alignOptions = PARA_ALIGNS.map((a) => ({ id: a, name: DT.paraAlignName[a], hint: DT.paraAlignHint }));
   const where = !m ? DT.toolsNone : m.ins !== undefined ? DT.toolsNew : m.pic !== undefined ? DT.toolsPic : m.from !== m.to ? DT.toolsSel(m.to - m.from) : DT.toolsPara;
   return (
     <div className="docv__tools" role="toolbar" aria-label={DT.toolsWord}>
@@ -814,6 +855,11 @@ function WordTools({ edit }: { edit: WordEditing }) {
           {DT.fmtName[k]}
         </button>
       ))}
+      {/* V204: Absatzformat – Überschrift und Ausrichtung des Absatzes */}
+      <span className="menu__wheel-cap" aria-hidden="true">{DT.levelCap}</span>
+      <ModeWheel label={DT.levelLabel} value={lk?.level ? (lk.level <= 3 ? `h${lk.level}` : 'hx') : 'h0'} options={levelOptions} onChange={(id) => text && id !== 'hx' && edit.para(m!.p, { level: +id.slice(1) })} />
+      <span className="menu__wheel-cap" aria-hidden="true">{DT.paraAlignCap}</span>
+      <ModeWheel label={DT.paraAlignLabel} value={lk?.align ?? 'left'} options={alignOptions} onChange={(id) => text && edit.para(m!.p, { align: id as ParaAlign })} />
       <span className="docv__sep" aria-hidden="true" />
       <button type="button" className="help__run" disabled={!m} title={DT.paraAddHint} onMouseDown={keep} onClick={() => m && edit.insertAfter(m.p, m.ins !== undefined ? m.ins + 1 : 0)}>
         <Icon name="plus" size={12} className="icon icon--inline" /> {DT.paraAdd}
@@ -874,13 +920,29 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
     setSel(next);
     requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-a="${addr(next.r, next.c)}"]`)?.focus());
   };
+  // V204: Datumsformel in einer Zelle „Standard“ bekommt das Format Datum (wie Excel) – nur solange es automatisch ist
+  const autoDate = useRef(new Set<string>());
   const setCell = (r: number, c: number, text: string) =>
     setPending((p) => {
       const cells = { ...p.cells };
+      const k = key(r, c);
       const was = cellText(s.cells[addr(r, c)]);
-      if (text === was) delete cells[key(r, c)];
-      else cells[key(r, c)] = text;
-      return { ...p, cells };
+      if (text === was) delete cells[k];
+      else cells[k] = text;
+      let fmt = p.fmt;
+      const general = (numFormatOf(s.cells[addr(r, c)]?.fmt)?.id ?? 'custom') === 'general';
+      const dated = text.startsWith('=') && isDateFormula(toFileFormula(text.slice(1)));
+      if (dated && general && !p.fmt[k]?.nf) {
+        fmt = { ...p.fmt, [k]: { ...p.fmt[k], nf: 'date' } };
+        autoDate.current.add(k);
+      } else if (!dated && autoDate.current.has(k)) {
+        autoDate.current.delete(k);
+        const { nf: _nf, ...rest } = p.fmt[k] ?? {};
+        fmt = { ...p.fmt };
+        if (Object.keys(rest).length) fmt[k] = rest;
+        else delete fmt[k];
+      }
+      return { ...p, cells, fmt };
     });
   /** V194 (D3): Format für alle Zellen des Bereichs (höchstens 10.000). */
   const fmtBox = (f: CellFmt) =>
@@ -894,6 +956,21 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
     fmtBox({ b: !boldNow });
     say(DT.boldSet(!boldNow, boxText));
   };
+  // V204: kursiv, unterstrichen, Ausrichtung, Füllfarbe
+  const italicNow = pending.fmt[key(sel.r, sel.c)]?.i ?? !!cur?.i;
+  const underNow = pending.fmt[key(sel.r, sel.c)]?.u ?? !!cur?.u;
+  const toggleFont = (p: 'i' | 'u') => {
+    const next = !(p === 'i' ? italicNow : underNow);
+    fmtBox({ [p]: next });
+    say(DT.fontSet(p, next, boxText));
+  };
+  const alNow: CellAlign = pending.fmt[key(sel.r, sel.c)]?.al ?? cur?.al ?? 'general';
+  const fillNow = pending.fmt[key(sel.r, sel.c)]?.fill ?? cur?.fill ?? 'none';
+  const alOptions = useMemo(() => CELL_ALIGNS.map((id) => ({ id, name: DT.alName[id], hint: DT.alHint[id] })), []);
+  const fillOptions = useMemo(
+    () => [...(FILL_COLORS.some((f) => f.id === fillNow) ? [] : [{ id: fillNow, name: DT.fillCustom(fillNow), hint: DT.fillCustomHint }]), ...FILL_COLORS.map((f) => ({ id: f.id, name: f.name, hint: DT.fillHint }))],
+    [fillNow],
+  );
   const nfNow = pending.fmt[key(sel.r, sel.c)]?.nf ?? numFormatOf(cur?.fmt)?.id ?? 'custom';
   const nfOptions = useMemo(() => [...(nfNow === 'custom' ? [{ id: 'custom', name: DT.nfCustom, hint: DT.nfCustomHint }] : []), ...NUM_FORMATS.map((f) => ({ id: f.id, name: f.name, hint: f.hint }))], [nfNow]);
   const startEdit = (ch?: string) => {
@@ -921,6 +998,9 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
     } else if (editing && ctrl && !e.altKey && k.toLowerCase() === 'b') {
       e.preventDefault();
       toggleBold();
+    } else if (editing && ctrl && !e.altKey && (k.toLowerCase() === 'i' || k.toLowerCase() === 'u')) {
+      e.preventDefault();
+      toggleFont(k.toLowerCase() as 'i' | 'u');
     } else if (editing && (k === 'Enter' || k === 'F2')) {
       e.preventDefault();
       startEdit();
@@ -1009,6 +1089,34 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
           <button type="button" className="help__run docv__fmt docv__fmt--b" aria-pressed={boldNow} title={DT.fmtHint('b')} onClick={toggleBold}>
             {DT.fmtName.b}
           </button>
+          <button type="button" className="help__run docv__fmt docv__fmt--i" aria-pressed={italicNow} title={DT.fmtHint('i')} onClick={() => toggleFont('i')}>
+            {DT.fmtName.i}
+          </button>
+          <button type="button" className="help__run docv__fmt docv__fmt--u" aria-pressed={underNow} title={DT.fmtHint('u')} onClick={() => toggleFont('u')}>
+            {DT.fmtName.u}
+          </button>
+          <span className="menu__wheel-cap" aria-hidden="true">{DT.al}</span>
+          <ModeWheel
+            label={DT.alLabel(boxText)}
+            value={alNow}
+            options={alOptions}
+            onChange={(id) => {
+              fmtBox({ al: id as CellAlign });
+              say(DT.alSet(DT.alName[id as CellAlign], boxText));
+            }}
+          />
+          <span className="menu__wheel-cap" aria-hidden="true">{DT.fill}</span>
+          <span className="docx__swatch" aria-hidden="true" style={fillNow === 'none' ? undefined : { background: `#${fillNow}` }} />
+          <ModeWheel
+            label={DT.fillLabel(boxText)}
+            value={fillNow}
+            options={fillOptions}
+            onChange={(id) => {
+              if (!FILL_COLORS.some((f) => f.id === id)) return;
+              fmtBox({ fill: id });
+              say(DT.fillSet(FILL_COLORS.find((f) => f.id === id)!.name, boxText));
+            }}
+          />
           <span className="menu__wheel-cap" aria-hidden="true">{DT.nf}</span>
           <ModeWheel
             label={DT.nfLabel(boxText)}
@@ -1080,6 +1188,12 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
                           if (num !== undefined) shown = formatNumber(num, code, !!wb.d1904);
                         }
                         const bold = f?.b ?? !!cell?.b;
+                        // V204: kursiv, unterstrichen, Ausrichtung, Füllfarbe
+                        const ital = f?.i ?? !!cell?.i;
+                        const under = f?.u ?? !!cell?.u;
+                        const al = f?.al ?? cell?.al;
+                        const fill = f?.fill ?? cell?.fill;
+                        const look = { ...(al && al !== 'general' ? { textAlign: al } : {}), ...(fill && fill !== 'none' ? { background: `#${fill}`, color: '#111' } : {}) } as const;
                         const isNum = val !== undefined ? typeof val === 'number' : !!cell?.num && ed === undefined;
                         const inSel = editing && !on && anchor !== null && inBox(r, c);
                         return (
@@ -1089,9 +1203,10 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
                             tabIndex={on ? 0 : -1}
                             rowSpan={m.rowSpan}
                             colSpan={m.colSpan}
-                            className={`${isNum ? 'is-num' : ''}${(val !== undefined ? typeof val === 'object' && val !== null : cell?.err) ? ' is-err' : ''}${on ? ' is-sel' : ''}${inSel ? ' is-range' : ''}${ed !== undefined ? ' is-edit' : ''}${f ? ' is-fmt' : ''}${re ? ' is-calc' : ''}${calc?.unknown.has(k) ? ' is-later' : ''}${bold ? ' is-bold' : ''}`}
+                            className={`${isNum ? 'is-num' : ''}${(val !== undefined ? typeof val === 'object' && val !== null : cell?.err) ? ' is-err' : ''}${on ? ' is-sel' : ''}${inSel ? ' is-range' : ''}${ed !== undefined ? ' is-edit' : ''}${f ? ' is-fmt' : ''}${re ? ' is-calc' : ''}${calc?.unknown.has(k) ? ' is-later' : ''}${bold ? ' is-bold' : ''}${ital ? ' is-italic' : ''}${under ? ' is-under' : ''}${fill && fill !== 'none' ? ' is-filled' : ''}`}
+                            style={Object.keys(look).length ? look : undefined}
                             title={re ? DT.calced : undefined}
-                            aria-label={DT.cell(a, shown ?? '', ed === undefined && cell?.f ? cellText(cell).slice(1) : ed?.startsWith('=') ? ed.slice(1) : undefined) + (bold ? `, ${DT.fmtName.b.toLowerCase()}` : '') + (inSel ? `, ${DT.inRange}` : '') + (ed !== undefined || f ? `, ${DT.changed}` : re ? `, ${DT.calced}` : '')}
+                            aria-label={DT.cell(a, shown ?? '', ed === undefined && cell?.f ? cellText(cell).slice(1) : ed?.startsWith('=') ? ed.slice(1) : undefined) + (bold ? `, ${DT.fmtName.b.toLowerCase()}` : '') + (ital ? `, ${DT.fmtName.i.toLowerCase()}` : '') + (under ? `, ${DT.fmtName.u.toLowerCase()}` : '') + (fill && fill !== 'none' ? `, ${DT.fillSaid(FILL_COLORS.find((x) => x.id === fill)?.name ?? DT.fillCustom(fill))}` : '') + (inSel ? `, ${DT.inRange}` : '') + (ed !== undefined || f ? `, ${DT.changed}` : re ? `, ${DT.calced}` : '')}
                             onClick={(e) => go(r, c, e.shiftKey && editing)}
                             onDoubleClick={() => (go(r, c), startEdit())}
                           >

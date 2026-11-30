@@ -10,6 +10,7 @@ function make(v, neg) {
   const ck = (ok, m) => { if (ok === neg) throw new Error((neg ? 'not ' : '') + m + ': ' + show(v)); };
   return {
     toBe: (e) => ck(Object.is(v, e), 'toBe ' + show(e)),
+    toBeCloseTo: (e, d = 2) => ck(typeof v === 'number' && Math.abs(v - e) < 10 ** -d / 2, 'toBeCloseTo ' + show(e)),
     toEqual: (e) => ck(eq(v, e), 'toEqual ' + show(e)),
     toStrictEqual: (e) => ck(eq(v, e), 'toStrictEqual ' + show(e)),
     toMatchObject: (e) => ck(match(v, e), 'toMatchObject ' + show(e)),

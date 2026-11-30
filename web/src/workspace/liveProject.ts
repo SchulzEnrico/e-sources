@@ -44,6 +44,12 @@ function liveProject(now: number, old?: Project): Project {
     },
     charter: {
       ...(old?.charter ?? {}),
+      // V204 (Enrico 30.11., 07:41): ganzes E-Sources-Logo in Kopfzeile und Deckblatt der Formulare
+      logo: 'es-img:es-logo',
+      // V204: Deckblatt (eigene Änderungen bleiben)
+      coverSub: old?.charter?.coverSub ?? 'Arbeitsfläche für Lesezeichen, Notizen und Projekte nach IPMA ICB4',
+      author: old?.charter?.author ?? 'Enrico Schulz',
+      basis: old?.charter?.basis ?? 'Lastenheft E-Sources (F-Punkte) und IPMA ICB4',
       no: 'ES-1',
       kind: 'Entwicklungsprojekt (Eigenprojekt, Portfolio)',
       client: 'Enrico Schulz',

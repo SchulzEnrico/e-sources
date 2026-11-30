@@ -233,7 +233,7 @@ describe('V156 F-232 P13 Inhaltsverzeichnis wie im Report', () => {
     expect(e.at(-1)).toMatchObject({ no: '17.1.', href: '#f-abbrevs', main: false });
     expect(e.findIndex((x) => x.href === '#an-fb')).toBeLessThan(e.length - 2);
     // eigene Vorlage mit fremden Nummern: keine erfundenen Kapitelnamen
-    const own = Rp.tocEntries('mine', [{ ...Fk.GPM_D.forms[0], id: 'x1', chapter: '7' }], []);
+    const own = Rp.tocEntries('mine', [{ ...Fk.GPM_D.forms[1], id: 'x1', chapter: '7' }], []);
     expect(own).toEqual([{ no: '7.', name: 'Projektsteckbrief', href: '#f-x1', main: true }]);
     const made = addProject(W.defaultWorkspace(), 'Toc')!;
     const plain = Rp.reportHtml(made.ws, made.id, { day: '2026-11-28' });

@@ -1,6 +1,6 @@
 /**
  * V193 (F-148 D3, W25): Excel-Mappe mit den noch nicht gespeicherten Eingaben neu rechnen.
- * - Formeln, die hier gerechnet werden können (`canCalc`), rechnen neu; andere (z. B. SVERWEIS) behalten ihr in der
+ * - Formeln, die hier gerechnet werden können (`canCalc`), rechnen neu; andere (z. B. PROGNOSE) behalten ihr in der
  *   Datei gespeichertes Ergebnis – Excel rechnet sie beim Öffnen (W25, `fullCalcOnLoad`).
  * - `changed`: alles, was beim Speichern als Ergebnis in die Datei geht (geänderte Formelzellen und Formeln, deren
  *   Ergebnis sich durch die Eingaben ändert).
@@ -72,7 +72,7 @@ export function bookCalc(wb: Workbook, pending: Record<string, string>, names: R
     }
     return out;
   };
-  const all = recalc(sheetNames, cellsOf);
+  const all = recalc(sheetNames, cellsOf, { fmt: (v, code) => formatNumber(v, code, wb.d1904) });
   const values = new Map<string, FVal>();
   const changed = new Map<string, FVal>();
   for (const [k, v] of all) {

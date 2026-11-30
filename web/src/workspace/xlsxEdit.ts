@@ -11,7 +11,7 @@
  */
 import { escapeXml, find, findAll, kid, kids, parseXml, textOf, unescapeXml, type XNode } from './officeXml';
 import { moveRefs, shiftFormula } from './formula';
-import { addr, parseAddr } from './xlsxRead';
+import { addr, fillColorOf, parseAddr } from './xlsxRead';
 
 export class SheetEditError extends Error {}
 
@@ -51,9 +51,29 @@ export function numFormatOf(code: string | undefined): NumFormat | null {
 export interface CellFmt {
   /** fett an/aus; fehlt = bleibt */
   b?: boolean;
+  /** V204: kursiv an/aus */
+  i?: boolean;
+  /** V204: unterstrichen an/aus */
+  u?: boolean;
   /** Zahlenformat (`NUM_FORMATS[].id`); fehlt = bleibt */
   nf?: string;
+  /** V204: waagerechte Ausrichtung (`general` = wie Excel: Zahlen rechts, Text links) */
+  al?: CellAlign;
+  /** V204: Füllfarbe `RRGGBB` (Großbuchstaben) oder `none` */
+  fill?: string;
 }
+export type CellAlign = 'general' | 'left' | 'center' | 'right';
+export const CELL_ALIGNS: CellAlign[] = ['general', 'left', 'center', 'right'];
+/** V204: Füllfarben zur Auswahl – hell genug, dass schwarze Schrift lesbar bleibt (Kontrast ≥ 7 : 1). */
+export const FILL_COLORS: { id: string; name: string }[] = [
+  { id: 'none', name: 'Keine Füllung' },
+  { id: 'FFF2CC', name: 'Gelb' },
+  { id: 'E2EFDA', name: 'Grün' },
+  { id: 'DDEBF7', name: 'Blau' },
+  { id: 'FCE4D6', name: 'Orange' },
+  { id: 'F8CBAD', name: 'Rot' },
+  { id: 'EDEDED', name: 'Grau' },
+];
 
 /** Leere Stil-Datei, falls eine Mappe keine hat. */
 export const EMPTY_STYLES =
@@ -94,7 +114,7 @@ const withAttr = (tag: string, name: string, value: string) => {
  * (gleiche Kombination = gleicher Stil). Gibt die neue styles.xml und die Nummer des Stils.
  */
 export function styleWith(styles: string, base: number, f: CellFmt, memo: Map<string, number> = new Map()): { xml: string; xf: number } {
-  const key = `${base}|${f.b ?? ''}|${f.nf ?? ''}`;
+  const key = `${base}|${f.b ?? ''}|${f.i ?? ''}|${f.u ?? ''}|${f.nf ?? ''}|${f.al ?? ''}|${f.fill ?? ''}`;
   const hit = memo.get(key);
   if (hit !== undefined) return { xml: styles, xf: hit };
   let xml = styles;
@@ -102,18 +122,56 @@ export function styleWith(styles: string, base: number, f: CellFmt, memo: Map<st
   const xfs = kids(find(st, 'cellXfs'), 'xf');
   const x = xfs[base] ?? xfs[0];
   let tag = x && x.s !== undefined && x.e !== undefined ? xml.slice(x.s, x.e) : '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>';
-  if (f.b !== undefined) {
+  {
+    // V194 fett, V204 auch kursiv und unterstrichen – eine neue Schrift für alle Änderungen zusammen
     const fonts = kids(find(st, 'fonts'), 'font');
     const font = fonts[+(x?.a.fontId ?? 0)] ?? fonts[0];
-    if (on(kid(font, 'b')) !== f.b) {
+    const want = { b: f.b, i: f.i, u: f.u };
+    const has = { b: on(kid(font, 'b')), i: on(kid(font, 'i')), u: !!kid(font, 'u') && kid(font, 'u')!.a.val !== 'none' };
+    const change = (['b', 'i', 'u'] as const).filter((p) => want[p] !== undefined && want[p] !== has[p]);
+    if (change.length) {
       let src = font && font.s !== undefined && font.e !== undefined ? xml.slice(font.s, font.e) : '<font/>';
-      src = src.replace(/<b\b[^>]*\/>|<b\b[^>]*>\s*<\/b>/g, '');
       if (src.endsWith('/>')) src = src.replace(/\s*\/>$/, '></font>');
-      if (f.b) src = src.replace(/^<font\b[^>]*>/, (m) => `${m}<b/>`);
+      for (const p of change) {
+        src = src.replace(new RegExp(`<${p}\\b[^>]*\\/>|<${p}\\b[^>]*>\\s*<\\/${p}>`, 'g'), '');
+        if (!want[p]) continue;
+        // Reihenfolge laut Schema: b, i, strike …, u, vertAlign, sz, color, name …
+        if (p === 'b') src = src.replace(/^<font\b[^>]*>/, (m) => `${m}<b/>`);
+        else if (p === 'i') src = /<b\b[^>]*\/>/.test(src) ? src.replace(/<b\b[^>]*\/>/, (m) => `${m}<i/>`) : src.replace(/^<font\b[^>]*>/, (m) => `${m}<i/>`);
+        else {
+          const at = src.search(/<(vertAlign|sz|color|name|family|charset|scheme)\b/);
+          src = at >= 0 ? `${src.slice(0, at)}<u/>${src.slice(at)}` : src.replace(/<\/font>$/, '<u/></font>');
+        }
+      }
       const r = append(xml, 'fonts', 'font', src);
       xml = r.xml;
       tag = withAttr(withAttr(tag, 'fontId', String(r.index)), 'applyFont', '1');
     }
+  }
+  if (f.fill !== undefined) {
+    if (f.fill === 'none') tag = withAttr(tag, 'fillId', '0');
+    else {
+      if (!/^[0-9A-F]{6}$/.test(f.fill)) throw new SheetEditError(`Füllfarbe „${f.fill}“ ungültig`);
+      const fills = kids(find(parseXml(xml), 'fills'), 'fill');
+      let id = fills.findIndex((fl) => fillColorOf(fl) === f.fill && !kid(kid(fl, 'patternFill'), 'bgColor')?.a.rgb);
+      if (id < 0) {
+        if (!find(parseXml(xml), 'fills')) xml = xml.replace(/(<\/fonts>|<fonts\b[^>]*\/>)/, `$1<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>`);
+        const r = append(xml, 'fills', 'fill', `<fill><patternFill patternType="solid"><fgColor rgb="FF${f.fill}"/><bgColor indexed="64"/></patternFill></fill>`);
+        (xml = r.xml), (id = r.index);
+      }
+      tag = withAttr(withAttr(tag, 'fillId', String(id)), 'applyFill', '1');
+    }
+  }
+  if (f.al !== undefined) {
+    if (!CELL_ALIGNS.includes(f.al)) throw new SheetEditError(`Ausrichtung „${f.al}“ unbekannt`);
+    if (tag.endsWith('/>')) tag = tag.replace(/\s*\/>$/, '></xf>');
+    const al = /<alignment\b[^>]*?\/?>(?:\s*<\/alignment>)?/.exec(tag);
+    if (al) {
+      let a2 = al[0].replace(/\shorizontal="[^"]*"/, '');
+      if (f.al !== 'general') a2 = a2.replace(/^<alignment\b/, `<alignment horizontal="${f.al}"`);
+      tag = tag.replace(al[0], /^<alignment\s*\/?>(\s*<\/alignment>)?$/.test(a2) ? '' : a2);
+    } else if (f.al !== 'general') tag = tag.replace(/^<xf\b[^>]*>/, (m) => `${m}<alignment horizontal="${f.al}"/>`);
+    tag = withAttr(tag.replace(/<xf\b([^>]*)><\/xf>$/, '<xf$1/>'), 'applyAlignment', '1');
   }
   if (f.nf !== undefined) {
     const nf = NUM_FORMATS.find((n) => n.id === f.nf);

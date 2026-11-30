@@ -66,7 +66,7 @@ export function resolvePath(base: string, t: string): string {
 }
 
 /** Formatvorlage → Überschriftsebene (über Name „heading n“/„Überschrift n“/„Title“ oder Gliederungsebene). */
-function headingLevels(stylesXml: string | undefined): Map<string, number> {
+export function headingLevels(stylesXml: string | undefined): Map<string, number> {
   const out = new Map<string, number>();
   if (!stylesXml) return out;
   for (const s of findAll(parseXml(stylesXml), 'w:style')) {

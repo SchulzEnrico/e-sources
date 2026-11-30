@@ -19,7 +19,7 @@ describe('V193 Mappe neu rechnen', () => {
           A1: { v: '2', raw: 2, num: true },
           A2: { v: '3', raw: 3, num: true },
           A3: { v: '5,00 €', raw: 5, num: true, f: 'SUM(A1:A2)', fmt: '#,##0.00 "€"' },
-          B1: { v: '42', raw: 42, num: true, f: 'VLOOKUP(A1,C:D,2,0)' },
+          B1: { v: '42', raw: 42, num: true, f: 'FORECAST(A1,C:C,D:D)' },
           B2: { v: '43', raw: 43, num: true, f: 'B1+1' },
         },
       },
@@ -49,7 +49,7 @@ describe('V193 Mappe neu rechnen', () => {
   });
 
   it('Deutsch getippte Formel rechnet; unbekannte getippte Formel wird gemerkt', () => {
-    const r = bookCalc(wb(), { '0!C1': '=MITTELWERT(A1:A2)*2', '0!C2': '=SVERWEIS(A1;D:E;2;0)', '0!C3': '=WENN(A3>4;"ja";"nein")' });
+    const r = bookCalc(wb(), { '0!C1': '=MITTELWERT(A1:A2)*2', '0!C2': '=PROGNOSE(A1;D:D;E:E)', '0!C3': '=WENN(A3>4;"ja";"nein")' });
     expect(r.values.get('0!C1')).toBe(5);
     expect(r.values.get('0!C3')).toBe('ja');
     expect(r.changed.get('0!C1')).toBe(5);

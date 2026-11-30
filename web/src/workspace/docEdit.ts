@@ -14,7 +14,7 @@
  */
 import { readZip, unzipEntry, zipEntryOf, writeZip, type ZipEntry } from './zipRead';
 import { elems, escapeXml, find, findAll, kid, kids, parseXml, textOf, unescapeXml, type XNode } from './officeXml';
-import { docxMain } from './docxRead';
+import { docxMain, headingLevels } from './docxRead';
 import { parseAddr, xlsxMain } from './xlsxRead';
 import { type FVal, isErr, toFileFormula } from './formula';
 import { parseRels, resolvePath } from './docxRead';
@@ -157,6 +157,37 @@ export async function saveDocx(bytes: ArrayBuffer | Uint8Array, edits: WordEdit[
     if (!new RegExp(`<Default\\b[^>]*Extension="${ext}"`, 'i').test(types)) types = types.replace(/<Types\b[^>]*>/, (m) => `${m}<Default Extension="${ext}" ContentType="${mime}"/>`);
     return rid;
   };
+  // V204: Formatvorlage „Überschrift n“ der Datei – fehlt sie, wird sie in styles.xml angelegt (Word übersetzt den Namen)
+  let stylesPath: string | null | undefined;
+  let relsChanged = false;
+  let stylesXml = '';
+  const headingStyle = async (level: number): Promise<string | null> => {
+    if (!level) return null;
+    if (stylesPath === undefined) {
+      const rel = findAll(parseXml(relsXml), 'Relationship').find((r) => (r.a.Type ?? '').endsWith('/styles'));
+      stylesPath = rel ? resolvePath(base, rel.a.Target ?? '') : null;
+      stylesXml = stylesPath ? ((await textOfEntry(z, stylesPath)) ?? '') : '';
+      if (!stylesPath || !stylesXml) {
+        // keine Formatvorlagen im Paket: styles.xml mit Verweis und Inhaltstyp anlegen
+        stylesPath = `${base}styles.xml`;
+        stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>';
+        if (!rel) {
+          relsXml = relsXml.replace(/<\/Relationships>\s*$/, '<Relationship Id="rIdESstyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+          relsChanged = true;
+        }
+        if (!types.includes(`PartName="/${stylesPath}"`)) types = types.replace(/<\/Types>\s*$/, `<Override PartName="/${stylesPath}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+        changed.set(stylesPath, stylesXml);
+      }
+    }
+    for (const [id, l] of headingLevels(stylesXml)) if (l === level && !/^(title|titel)$/i.test(id)) return id;
+    const id = `Heading${level}`;
+    if (stylesXml.includes('</w:styles>')) {
+      const sz = [32, 26, 24][level - 1] ?? 24;
+      stylesXml = stylesXml.replace(/<\/w:styles>\s*$/, `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="heading ${level}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="60"/><w:outlineLvl w:val="${level - 1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${sz}"/></w:rPr></w:style></w:styles>`);
+      changed.set(stylesPath!, stylesXml);
+    }
+    return id;
+  };
   const same = (piece: string, old: string) => {
     const p = elems(parseXml(piece))[0];
     return !!p && p.n === 'w:p' && findAll(p, 'w:t').map(textOf).join('') === old;
@@ -190,7 +221,9 @@ export async function saveDocx(bytes: ArrayBuffer | Uint8Array, edits: WordEdit[
       continue;
     }
     if (d) piece = editParagraph(piece, '');
-    else if (it.edit?.steps?.length) for (const st of it.edit.steps) piece = 'text' in st ? editParagraph(piece, st.text) : F.formatRange(piece, st);
+    else if (it.edit?.steps?.length)
+      for (const st of it.edit.steps)
+        piece = 'text' in st ? editParagraph(piece, st.text) : 'para' in st ? F.paraFormat(piece, { ...(st.para.level !== undefined ? { styleId: await headingStyle(st.para.level) } : {}), ...(st.para.align ? { align: st.para.align } : {}) }) : F.formatRange(piece, st);
     else if (it.edit) piece = editParagraph(piece, it.edit.text);
     for (const pc of it.pics) piece = F.replaceImage(piece, pc.nth, addPic(pc.pic), pc.pic.w, pc.pic.h);
     parts.push({ s: it.s, e: it.e, text: piece });
@@ -202,10 +235,8 @@ export async function saveDocx(bytes: ArrayBuffer | Uint8Array, edits: WordEdit[
     parts.push({ s: ins.e, e: ins.e, text });
   }
   changed.set(path, splice(xml, parts));
-  if (picNo) {
-    changed.set(relsPath, relsXml);
-    if (types !== ct) changed.set('[Content_Types].xml', types);
-  }
+  if (picNo || relsChanged) changed.set(relsPath, relsXml);
+  if (types !== ct) changed.set('[Content_Types].xml', types);
   return repack(z, changed);
 }
 
@@ -493,7 +524,7 @@ export async function saveXlsx(bytes: ArrayBuffer | Uint8Array, cells: CellEdit[
     }
     const memo = new Map<string, number>();
     for (const f of fmts) {
-      if (f.b === undefined && f.nf === undefined) continue;
+      if (f.b === undefined && f.i === undefined && f.u === undefined && f.nf === undefined && f.al === undefined && f.fill === undefined) continue;
       const part = partOf(f.sheet);
       const xml = await read(part);
       const r = XE.styleWith(styles, XE.cellStyleOf(xml, f.a), f, memo);

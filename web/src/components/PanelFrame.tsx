@@ -968,7 +968,7 @@ export function PanelFrame(p: Props) {
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={sugShown}
-              aria-controls={sugId}
+              aria-controls={sugShown ? sugId : undefined}
               aria-activedescendant={sugShown ? `${sugId}-${sugSel}` : undefined}
             />
             {/* F-189: Vorschläge – Adresse, Sources aus der Library, zuletzt die Web-Suche */}

@@ -632,7 +632,7 @@ export function Search(props: Props) {
         aria-autocomplete="list"
         aria-haspopup="listbox"
         aria-expanded={show}
-        aria-controls={listId}
+        aria-controls={show ? listId : undefined}
         aria-activedescendant={show && items[cur] ? optId(cur) : undefined}
         autoComplete="off"
         spellCheck={false}

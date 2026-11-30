@@ -10377,7 +10377,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .paper__in:hover { border-color: #ccc; }
 .paper__in:focus { outline: none; border-color: var(--paper-red); background: #fff8f0; box-shadow: 0 0 0 2px rgba(163, 20, 27, 0.18); }
 .paper__in.is-bad { border-color: #d00; background: #fff0f0; }
-.paper__in::placeholder { color: #aaa; font-weight: 400; }
+.paper__in::placeholder { color: #767676; font-weight: 400; }
 .paper input[type="date"].paper__in { color-scheme: light; width: auto; max-width: 100%; text-align: center; }
 .paper__unit { display: inline-flex; align-items: center; gap: 4px; width: 100%; }
 .paper__unit .paper__in { flex: 1; min-width: 0; }
@@ -10387,9 +10387,9 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .paper__center .paper__in { text-align: center; font-size: 1.15em; }
 .paper__miles { margin: 0; padding: 0; list-style: none; }
 .paper__pick { margin-top: 4px; font-weight: 400; color: #444; text-align: left; }
-.paper__pick summary { cursor: pointer; font-size: 0.85em; color: #777; }
+.paper__pick summary { cursor: pointer; font-size: 0.85em; color: #595959; } /* V205: Kontrast ≥ 4,5 : 1 auf Weiß */
 .paper__pick fieldset { border: 1px solid #ccc; border-radius: 4px; margin: 4px 0 0; display: grid; gap: 2px; }
-.paper__muted { color: #999; font-weight: 400; }
+.paper__muted { color: #6b6b6b; font-weight: 400; }
 .paper__ro { display: block; padding: 1px 3px; }
 .paper__msg { display: block; font-size: 0.85em; color: #2d7a3a; font-weight: 600; padding: 2px 3px; }
 .paper__release > th { font-size: 1.4em !important; text-align: center !important; vertical-align: middle !important; background: #fff !important; }
@@ -10397,7 +10397,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .paper__sign { display: grid; gap: 2px; padding: 4px 8px 6px; }
 .paper__sign + .paper__sign { border-left: 1px solid #999; }
 .paper__sign > .paper__unit .paper__in { font-family: "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive; font-size: 1.6em; color: #1b2f8a; font-weight: 400; }
-.paper__signline { border-top: 1px solid #999; text-align: right; font-size: 0.78em; color: #888; font-weight: 700; padding-top: 1px; }
+.paper__signline { border-top: 1px solid #999; text-align: right; font-size: 0.78em; color: #5f5f5f; font-weight: 700; /* V205: vorher #888 (3,5 : 1) */ padding-top: 1px; }
 .paper__caption { margin: 10px 0 0; font-size: 0.8em; font-weight: 700; }
 @media (forced-colors: active), (prefers-contrast: more) { .paper { --paper-red: #000; --paper-label: #fff; box-shadow: none; border: 1px solid; } }
 @media (max-width: 700px) { .paper__table, .paper__table > tbody, .paper__table > tbody > tr, .paper__table > tbody > tr > th, .paper__table > tbody > tr > td { display: block; width: auto; } }
@@ -10661,6 +10661,8 @@ input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
    die Feld-Farben der Retro-Designs (z. B. Amiga blau, Terminal schwarz) gelten nicht auf dem Blatt. */
 :root .paper :is(input:not([type='checkbox']), textarea, select) { background-color: transparent; color: var(--paper-ink, #1b1b1b); -webkit-text-fill-color: currentColor; text-shadow: none; font-family: inherit; box-shadow: none; }
 :root .paper :is(input:not([type='checkbox']), textarea, select):focus { background-color: #fff8f0; }
+/* V205 (Accessibility): Fokusring der Blatt-Felder – die Regel davor nahm mit box-shadow: none auch den Ring weg */
+:root .paper :is(input:not([type='checkbox']), textarea, select):focus-visible, :root .paper .paper__in:focus { box-shadow: 0 0 0 2px rgba(163, 20, 27, 0.55); border-color: var(--paper-red, #a3141b); }
 :root .paper * { font-family: inherit; letter-spacing: normal; }
 /* V135: Netzplan-Zoom */
 .nw__sizer { position: relative; overflow: hidden; }
@@ -10707,7 +10709,7 @@ input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
 
 /* V139 (F-232 P9 Rest): Problemstellung und Entscheidungsvorlage als Blatt */
 .paper__section > th { background: #fff !important; color: var(--paper-red); font-size: 1em !important; text-align: left; border-left-color: transparent !important; border-right-color: transparent !important; padding-top: 10px !important; }
-.paper__req { color: #999; font-weight: 700; }
+.paper__req { color: #6b6b6b; font-weight: 700; }
 .paper__req.is-open { color: var(--paper-red, #a3141b); }
 .paper__gaps { font-size: 0.9em; color: #e0a400; }
 .paper__calc { color: #666; font-style: italic; }
@@ -10730,7 +10732,7 @@ td > .paper__calc, .paper__sub > .paper__calc, .paper__ro + .paper__calc { displ
 .paper__cellin { text-align: center; min-width: 3.2em; }
 .paper__matrix th[scope="row"] { text-align: left; }
 .paper__matrix tbody tr + tr > * { border-top: 1px solid #999; }
-.paper__matrix tr.is-out > * { color: #999; }
+.paper__matrix tr.is-out > * { color: #767676; }
 .paper select.paper__in { color-scheme: light; width: auto; max-width: 100%; }
 @media (forced-colors: active) { .paper__calc, .paper__req.is-open, .paper__gaps { color: CanvasText; } }
 
@@ -10902,6 +10904,35 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 .paper__logoTools button { display: inline-flex; align-items: center; gap: 3px; font-size: 0.6em; font-weight: 400; padding: 1px 5px; border: 1px solid #ccc; border-radius: 3px; background: #fff; color: #555; cursor: pointer; }
 .paper__logo > .paper__msg { position: absolute; top: 100%; right: 0; white-space: nowrap; font-size: 0.6em; font-weight: 400; z-index: 2; }
 @media (forced-colors: active) { .fmedia__add, .paper__logoTools { opacity: 1; } }
+/* V205 (F-232): Deckblatt wie Seite 1 im Report – Logo, Titel in Serifenschrift, weinrote Linie, Untertitel, Titelbild in der Mitte, Angaben unten links */
+.paper--cover { display: flex; flex-direction: column; }
+.cover__logoBox { display: flex; justify-content: center; min-height: calc(18px * var(--paper-zoom, 1)); }
+.cover__logoBox .paper__logo img { max-height: calc(34mm * var(--paper-zoom, 1)); max-width: calc(150mm * var(--paper-zoom, 1)); }
+.cover__logoBox:hover .paper__logoTools, .cover__logoBox:focus-within .paper__logoTools { opacity: 1; }
+.cover__logoBox .paper__logoTools button { font-size: 0.85em; }
+.cover__title { border-bottom: calc(5px * var(--paper-zoom, 1)) solid #5a130c; padding-bottom: 2px; }
+:root .paper .cover__title .paper__in { text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: 3em; font-weight: 700; line-height: 1.15; letter-spacing: 0.01em; }
+.cover__sub { margin-top: 2px; }
+.cover__title .paper__unit, .cover__sub .paper__unit { display: flex; }
+.paper .cover__title .paper__unit .paper__in, .paper .cover__sub .paper__unit .paper__in { field-sizing: fixed; width: 100%; }
+:root .paper .cover__sub .paper__in { text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: 1.45em; color: #333; }
+.cover__title > .paper__msg, .cover__sub > .paper__msg { display: block; text-align: center; }
+.cover__pic { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin: calc(8mm * var(--paper-zoom, 1)) 0; min-height: calc(130mm * var(--paper-zoom, 1)); border: 1px dashed transparent; border-radius: 4px; }
+.cover__pic:not(.has-pic) { border-color: #bbb; }
+.cover__pic img { display: block; max-width: 100%; max-height: calc(150mm * var(--paper-zoom, 1)); object-fit: contain; }
+.cover__picEmpty { color: #6b6b6b; }
+.cover__picTools { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.cover__pic.has-pic .cover__picTools { position: absolute; right: 6px; bottom: 6px; opacity: 0; transition: opacity 0.15s; }
+.cover__pic.has-pic:hover .cover__picTools, .cover__pic:focus-within .cover__picTools { opacity: 1; }
+.cover__picTools button { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 0.9em; padding: 2px 8px; border: 1px solid #bbb; border-radius: 3px; background: #fff; color: #333; cursor: pointer; }
+.cover__picTools button:hover { border-color: var(--paper-red); }
+.cover__picTools button:focus-visible { outline: 2px solid var(--paper-red, #a3141b); outline-offset: 1px; }
+.cover__picTools > .paper__msg { background: #fff; padding: 1px 4px; border-radius: 3px; }
+table.cover__kv { margin-top: auto; border-collapse: collapse; font-size: 0.92em; align-self: flex-start; }
+table.cover__kv th { text-align: left; font-weight: 700; white-space: nowrap; padding: 2px calc(18px * var(--paper-zoom, 1)) 2px 0; vertical-align: baseline; }
+table.cover__kv td { padding: 2px 0; min-width: calc(60mm * var(--paper-zoom, 1)); }
+table.cover__kv .paper__in { font-weight: 700; }
+@media (forced-colors: active) { .cover__pic.has-pic .cover__picTools { opacity: 1; } .cover__title { border-bottom-color: CanvasText; } }
 @media print { .fmedia__add, .fmedia__x, .paper__logoTools { display: none; } }
 
 /* V154 (F-232 P13): Inhalts-Seitenleiste neben jedem Blatt */

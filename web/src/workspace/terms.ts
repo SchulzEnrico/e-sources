@@ -5256,6 +5256,27 @@ export const PAPER_TEXT = {
   complexity: (n: number) => `${n} – ${['einfach', 'eher einfach', 'mittel', 'eher komplex', 'sehr komplex'][n - 1]}`,
 };
 
+/** V205 (F-232): Deckblatt am Bildschirm wie Seite 1 im Report (components/CoverSheet.tsx). */
+export const COVER_SHEET_TEXT = {
+  title: (p: string) => `Deckblatt ${p} – Blatt wie Seite 1 im Report`,
+  barHint: 'Direkt in die Felder schreiben – gespeichert wird beim Verlassen des Felds. Das Titelbild auch per Ziehen oder Einfügen (Strg/⌘+V) auf die Fläche.',
+  note: 'Das Deckblatt ist Seite 1 des Berichts: Titel und Logo kommen aus dem Projekt, alles andere schreibst du hier. Es steht nicht im Inhaltsverzeichnis.',
+  titleLabel: 'Titel (Projektname)',
+  logoBox: 'Logo des Projekts',
+  pic: 'Titelbild',
+  picArea: 'Fläche für das Titelbild – Bild hierher ziehen oder einfügen',
+  picAdd: 'Bild einfügen …',
+  picChange: 'Bild ändern …',
+  picRemove: 'Titelbild entfernen',
+  picHint: 'Großes Bild in der Mitte des Deckblatts (PNG, JPG, SVG). Die Datei bleibt auf diesem Gerät.',
+  picEmpty: 'Noch kein Titelbild',
+  picSaved: 'Titelbild gespeichert.',
+  picGone: 'Titelbild entfernt.',
+  picOnlyImg: 'Als Titelbild gehen nur Bilder (PNG, JPG, SVG).',
+  picAlt: (p: string) => `Titelbild ${p}`,
+  infos: 'Angaben zum Report',
+};
+
 /** V132 (F-231 K10d, B8): Beobachten und Neuigkeiten (watch.ts, NewsBell.tsx). */
 export const WATCH_TEXT = {
   watch: 'Beobachten',

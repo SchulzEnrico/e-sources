@@ -46,6 +46,8 @@ import { PROJECTS_TEXT as T_PJ } from '../workspace/terms';
 import { costCurve, earnedValue, evCurve, mtaOf, portfolioOf } from '../workspace/gpmCalc';
 import { APP_VERSION } from '../workspace/feedback';
 import { PaperSizeWheel, ProjectSheet, paperZoom, usePaperSize } from './ProjectSheet';
+import { CoverSheet } from './CoverSheet';
+import { COVER_SHEET_TEXT } from '../workspace/terms';
 import { eisenGeo, eisenMarks, eisenQuadAt, envPortfolioSvg, figureSvg, loadDefault, loadPersons, shPortfolioSvg, type EisenQuad } from '../workspace/gpmFigures';
 import * as Sh from '../workspace/sheets';
 import { deleteView } from '../workspace/notes';
@@ -341,7 +343,9 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   // V133 (F-232 P9): Blatt wie im Report – breite Tabellen (mehr als 7 Spalten) im Querformat wie die Seiten „wide“ im Bericht
   const [size, setSize] = usePaperSize(say);
   const wide = Fk.isWideForm(form, cols.length);
-  const isCharter = form.source === 'charter' && form.layout === 'fields';
+  // V205: Formular „0 Deckblatt“ hat eigene Felder (COVER_KEYS) und ein eigenes Blatt wie Seite 1 im Report
+  const isCover = form.id === 'cover';
+  const isCharter = !isCover && form.source === 'charter' && form.layout === 'fields';
   // V137 (Enrico 12:59 „Alle Ansichten … müssen auch in ihrer Ansicht bearbeitbar sein“): Kästen der Grafik am Ort bearbeiten und verschieben (D3)
   const [figEdit, setFigEdit] = useState<{ key: string; x: number; y: number; base?: string } | null>(null);
   const figRef = useRef<HTMLElement>(null);
@@ -982,7 +986,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             <Icon name="plus" size={13} className="icon icon--inline" /> {T.addRow}
           </button>
         )}
-        {form.layout !== 'figure' && <button type="button" className="help__run pjf__fieldsbtn" aria-expanded={panel} aria-controls={`${base}-fields`} title={T.fieldsHint} onClick={() => setPanel(!panel)}>
+        {form.layout !== 'figure' && <button type="button" className="help__run pjf__fieldsbtn" aria-expanded={panel} aria-controls={panel ? `${base}-fields` : undefined} title={T.fieldsHint} onClick={() => setPanel(!panel)}>
           {T.fields}
         </button>}
         <span className={`pjf__open${openCount ? ' is-open' : ''}`} title={T.openHint}>
@@ -1084,7 +1088,12 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
       {!inPad && <ContentsRail ws={ws} p={p} current={form.id} onOpen={(x) => (x.kind === 'form' ? setFid(x.id) : onToc?.(x))} />}
       <div className="paper__main">
       {pagerNav(true)}
-      {isCharter ? (
+      {isCover ? (
+        <>
+          <p className="help__text pjf__sheetnote">{COVER_SHEET_TEXT.note}</p>
+          <CoverSheet p={p} dispatch={dispatch} say={say} />
+        </>
+      ) : isCharter ? (
         <>
           <p className="help__text pjf__sheetnote">{T.sheetCharter}</p>
           <ProjectSheet ws={ws} p={p} dispatch={dispatch} say={say} />

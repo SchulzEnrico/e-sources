@@ -196,7 +196,7 @@ export function ProjectSearchField({ ws, shown, say }: { ws: Workspace; shown: P
         aria-autocomplete="list"
         aria-haspopup="listbox"
         aria-expanded={show}
-        aria-controls={listId}
+        aria-controls={show ? listId : undefined}
         aria-activedescendant={show && items[cur] ? optId(cur) : undefined}
         autoComplete="off"
         spellCheck={false}

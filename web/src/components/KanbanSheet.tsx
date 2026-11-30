@@ -51,7 +51,7 @@ import * as Wt from '../workspace/watch';
 import { WATCH_TEXT as WT } from '../workspace/terms';
 import { BTN_TEXT, SCRUM_TEXT as ST } from '../workspace/terms';
 import * as Pk from '../workspace/projectKanban';
-import { SprintLine } from './SprintLine';
+import { SprintLine, SprintPull } from './SprintLine';
 import { SprintStats } from './SprintCharts';
 
 export const COL_STATE_ICON: Record<ColState, IconName> = { open: 'todo', doing: 'play', review: 'show', done: 'check' };
@@ -1092,6 +1092,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
           extra={<span className="lc__muted">{`${ST.insideFrom(inside.p.name)} · ${ST.insideCount(Pk.sprintCards(ws, sheetId, inside.run.id))}`}</span>}
         />
       )}
+      {inside && sprintPick && <SprintPull ws={ws} dispatch={dispatch} sheetId={sheetId} p={inside.p} run={inside.run} by={by} say={say} />}
       {filterOpen && (
         <FilterPanel
           ws={ws}

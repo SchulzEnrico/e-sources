@@ -38,8 +38,8 @@ describe('F-104 Scrum (V214) – S10 Scrum-Termine', () => {
     expect(daily.every((e) => e.min === 15 && e.start === '09:30')).toBe(true);
     const last = ev.slice(-2);
     expect(last).toEqual([
-      { id: 'sp1:review:2026-12-11', sprint: 'sp1', sprintName: 'Sprint 1', kind: 'review', day: '2026-12-11', start: '13:00', min: 120 },
-      { id: 'sp1:retro:2026-12-11', sprint: 'sp1', sprintName: 'Sprint 1', kind: 'retro', day: '2026-12-11', start: '15:00', min: 90 },
+      { id: 'sp1:review:2026-12-11', key: 'review:2026-12-11', sprint: 'sp1', sprintName: 'Sprint 1', kind: 'review', day: '2026-12-11', start: '13:00', min: 120 },
+      { id: 'sp1:retro:2026-12-11', key: 'retro:2026-12-11', sprint: 'sp1', sprintName: 'Sprint 1', kind: 'retro', day: '2026-12-11', start: '15:00', min: 90 },
     ]);
     // nächster Termin je Art
     const nx = Se.nextOfSprint(ws, pid, Sp.sprintById(Pj.projectById(ws, pid), 'sp1')!, '2026-12-03');
@@ -86,5 +86,49 @@ describe('F-104 Scrum (V214) – S10 Scrum-Termine', () => {
     // Import: nur Scrum-Termine → keine Vorgänge
     const r = importIcs(W.defaultWorkspace(), ics, { now: NOON });
     expect(r.ok).toBe(false);
+  });
+
+  it('V218: einzelne Termine verschieben, entfallen lassen, zurücksetzen – Retrospektive folgt dem Review, iCal mit gleicher UID', () => {
+    const { ws, pid } = setup();
+    // Daily am 03.12. auf 11:00
+    let w = Se.moveScrumEvent(ws, pid, 'sp1', 'daily:2026-12-03', { start: '11:00' }, NOON);
+    let d = Se.scrumEvents(w, pid).find((e) => e.key === 'daily:2026-12-03')!;
+    expect(d).toMatchObject({ day: '2026-12-03', start: '11:00', plan: { day: '2026-12-03', start: '09:30' }, id: 'sp1:daily:2026-12-03' });
+    // anderer Tag im Sprint; außerhalb oder ungültig bleibt alles
+    w = Se.moveScrumEvent(w, pid, 'sp1', 'daily:2026-12-03', { day: '2026-12-05' }, NOON);
+    expect(Se.scrumEvents(w, pid).find((e) => e.key === 'daily:2026-12-03')!.day).toBe('2026-12-05');
+    expect(Se.moveScrumEvent(w, pid, 'sp1', 'daily:2026-12-03', { day: '2026-12-20' }, NOON)).toBe(w);
+    expect(Se.moveScrumEvent(w, pid, 'sp1', 'daily:2026-12-03', { start: '9:5' }, NOON)).toBe(w);
+    expect(Se.moveScrumEvent(w, pid, 'sp1', 'daily:2026-12-06', { start: '10:00' }, NOON)).toBe(w); // Sonntag – kein Termin
+    // Daily am 04.12. entfällt: fehlt, mit withOff dabei, im iCal als abgesagt mit gleicher UID
+    w = Se.moveScrumEvent(w, pid, 'sp1', 'daily:2026-12-04', { off: true }, NOON);
+    expect(Se.scrumEvents(w, pid).some((e) => e.key === 'daily:2026-12-04')).toBe(false);
+    expect(Se.scrumEvents(w, pid, { withOff: true }).find((e) => e.key === 'daily:2026-12-04')!.off).toBe(true);
+    const ics = exportIcs(w, pid, { now: NOON, today: '2026-11-30' });
+    expect(ics).toContain('UID:sp1-daily-2026-12-04@e-sources');
+    expect((ics.match(/STATUS:CANCELLED/g) ?? []).length).toBe(1);
+    expect(ics).toContain('DTSTART:20261205T110000');
+    // Review verschoben → Retrospektive direkt danach
+    w = Se.moveScrumEvent(w, pid, 'sp1', 'review:2026-12-11', { day: '2026-12-10', start: '10:00' }, NOON);
+    const ev = Se.scrumEvents(w, pid);
+    expect(ev.find((e) => e.kind === 'review')).toMatchObject({ day: '2026-12-10', start: '10:00' });
+    expect(ev.find((e) => e.kind === 'retro')).toMatchObject({ day: '2026-12-10', start: '12:00', plan: { day: '2026-12-11', start: '15:00' } });
+    // geprüft laden
+    const ld = parseWorkspace(JSON.parse(JSON.stringify(w)))!;
+    expect(Sp.sprintById(Pj.projectById(ld, pid), 'sp1')!.meets).toEqual({
+      'daily:2026-12-03': { day: '2026-12-05', start: '11:00' },
+      'daily:2026-12-04': { off: true },
+      'review:2026-12-11': { day: '2026-12-10', start: '10:00' },
+    });
+    expect(Sp.parseSprintMeets({ 'x:2026-12-01': { off: true }, 'daily:2026-12-02': { start: '25:00' }, 'retro:2026-12-11': { off: true, day: 'morgen' } })).toEqual({ 'retro:2026-12-11': { off: true } });
+    // zurück auf den Plan: Ausnahme verschwindet; null setzt zurück
+    w = Se.moveScrumEvent(w, pid, 'sp1', 'daily:2026-12-04', { off: false }, NOON);
+    w = Se.moveScrumEvent(w, pid, 'sp1', 'daily:2026-12-03', { day: '2026-12-03', start: '09:30' }, NOON);
+    w = Se.moveScrumEvent(w, pid, 'sp1', 'review:2026-12-11', null, NOON);
+    expect('meets' in Sp.sprintById(Pj.projectById(w, pid), 'sp1')!).toBe(false);
+    // abgeschlossener Sprint: nichts mehr ändern
+    let c = (Sp.startSprint(ws, pid, 'sp1', { now: NOON, today: '2026-11-30' }) as { ws: Workspace }).ws;
+    c = Sp.closeSprint(c, pid, 'sp1', 'backlog', { now: NOON, today: '2026-12-11' })!.ws;
+    expect(Se.moveScrumEvent(c, pid, 'sp1', 'daily:2026-12-03', { off: true }, NOON)).toBe(c);
   });
 });

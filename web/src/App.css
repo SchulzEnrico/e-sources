@@ -12192,6 +12192,22 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 /* S10 (V214): Scrum-Termine je Sprint und Uhrzeiten */
 .sb__meet { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; }
 .sb__meet strong { font-weight: 600; }
+/* V218 (F-104): Termine einzeln ändern */
+.sb__meetbtn { background: none; border: 0; padding: 1px 3px; margin: 0 -3px; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; text-align: left; }
+.sb__meetbtn:hover { background: color-mix(in srgb, var(--accent, #4a7) 14%, transparent); }
+.sb__meetbtn:focus-visible { outline: 2px solid var(--accent, #4a7); outline-offset: 1px; }
+.sb__meetbtn[aria-expanded='true'] { background: color-mix(in srgb, var(--accent, #4a7) 22%, transparent); }
+.sb__meetbtn.is-off strong, .sb__meetbtn.is-off { text-decoration: line-through; text-decoration-thickness: 1px; }
+.sb__meetmark { color: var(--muted, #666); font-style: italic; text-decoration: none; display: inline-block; }
+.sb__meetall { text-decoration: underline; text-underline-offset: 2px; }
+.sb__meetlist { list-style: none; margin: 4px 0 6px; padding: 6px 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(17em, 1fr)); gap: 2px 14px; font-size: 12.5px; border: 1px solid var(--line, #ccc); border-radius: 8px; max-height: 14em; overflow: auto; }
+.sb__meetlist li.is-past { opacity: 0.6; }
+.sb__meetedit { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; margin: 4px 0 8px; padding: 8px 10px; border: 1px solid var(--accent, #4a7); border-radius: 8px; }
+.sb__meetedit label { display: flex; flex-direction: column; gap: 2px; }
+.sb__meetedit .sb__meetoff { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 4px; }
+.sb__meethead { flex-basis: 100%; margin: 0; font-size: 12.5px; font-weight: 600; }
+.sb__meetedit input[type='time'] { min-width: 7.5em; }
+.sb__meetedit > .sheet__msg { flex-basis: 100%; margin: 0; }
 .sb__rep { display: inline-flex; gap: 6px; margin-left: 6px; }
 .sb__rep .help__run { opacity: 1; margin-top: 0; }
 .sb__times { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 4px 0 8px; padding: 8px 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; }
@@ -12254,6 +12270,15 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .pkb__sprint strong { font-weight: 600; }
 /* V215 (S12): Sprint-Zeile im persönlichen Kanban-Sheet (Inside) */
 .sheet--kanban > .pkb__sprint { padding: 2px 8px 4px; }
+/* V218 (F-104): Sprint-Stories hierher holen */
+.sheet--kanban > .spull { padding: 0 8px 4px; font-size: 12.5px; }
+.spull .help__run { opacity: 1; }
+.spull__box { margin: 4px 0; padding: 8px 10px; border: 1px solid var(--accent, #4a7); border-radius: 8px; max-width: 46em; }
+.spull__head { margin: 0 0 4px; font-weight: 600; }
+.spull__acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.spull__list { list-style: none; margin: 0; padding: 0; max-height: 14em; overflow: auto; }
+.spull__list label { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; }
+.spull .sheet__msg { margin: 4px 0 0; }
 @media (forced-colors: active) {
   .sbc__actual, .sbc__bar--committed { stroke: Highlight; }
   .sbc__dot, .sbc__bar--done { fill: Highlight; }

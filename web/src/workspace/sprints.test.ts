@@ -439,6 +439,36 @@ describe('F-104 Scrum (V215) – S12 persönliche Kanban-Sheets mit Inside', () 
     const cl = Pj.editProject(ws, s.pid, { charter: { model: 'classic' } }, NOON);
     expect(Pk.insideSprint(cl, '', 'mine')).toBeUndefined();
   });
+  it('V218: „Sprint-Stories hierher holen …“ – fehlende Stories, Spiegel bei Heimat-Board, sonst passende Spalte, Rückgängig', () => {
+    const s = setup();
+    const r = Sp.addSprint(s.get(), s.pid, { makeId: ids, now: NOON, today: '2026-11-30' })!;
+    let ws = r.ws;
+    for (const id of [s.a, s.b, s.c]) ws = Sp.applyScrum(ws, { op: 'assign', note: id, sid: r.id }, NOON);
+    ws = No.setState(ws, s.c, 'done', { now: NOON });
+    ws = board(ws, [s.a]);
+    // b liegt schon auf einem anderen Kanban (Heimat) → kommt als Spiegel; c ohne Board → Spalte nach Zustand
+    ws = No.createView(ws, 'kanban', 'Team', { id: 'team' }).ws;
+    ws = (No.placeNote(ws, s.b, { view: 'team' }) as { ws: Workspace }).ws;
+    const miss = Pk.sprintStoriesMissing(ws, 'mine', s.pid, r.id).map((n) => n.id);
+    expect(miss).toEqual([s.b, s.c]);
+    const colState = (c: { name: string }) => (/erledigt|fertig|done/i.test(c.name) ? 'done' : 'open');
+    const got = Pk.pullSprintStories(ws, 'mine', miss, { now: NOON, colState });
+    expect(got.mirrored).toEqual([s.b]);
+    expect(got.placed).toEqual([s.c]);
+    const v = No.viewById(got.ws, 'mine')!;
+    expect(v.mirrors).toEqual([s.b]);
+    const colOfC = v.cols!.find((c) => c.ids.includes(s.c))!;
+    if (v.cols!.some((c) => colState(c) === 'done')) expect(colState(colOfC)).toBe('done');
+    expect(No.noteById(got.ws, s.c)!.state).toBe('done'); // Zustand bleibt
+    expect(Pk.sprintStoriesMissing(got.ws, 'mine', s.pid, r.id)).toEqual([]);
+    // noch einmal holen ändert nichts
+    expect(Pk.pullSprintStories(got.ws, 'mine', miss, { now: NOON, colState }).placed).toEqual([]);
+    // Rückgängig: nur dieses Board, Heimat „team“ bleibt
+    const back = Pk.unpullSprintStories(got.ws, 'mine', [...got.mirrored, ...got.placed], { now: NOON });
+    expect(No.idsIn(No.viewById(back, 'mine')!)).toEqual([s.a]);
+    expect('mirrors' in No.viewById(back, 'mine')!).toBe(false);
+    expect(No.idsIn(No.viewById(back, 'team')!)).toContain(s.b);
+  });
   it('merkt die Wahl „Zeigt: Sprint“ je Sheet (nur true wird gespeichert)', () => {
     expect(SP.parseSheetPrefs({ a: { sprint: true }, b: { sprint: 'ja' } })).toEqual({ a: { sprint: true } });
   });

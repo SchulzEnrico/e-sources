@@ -4,6 +4,7 @@
  * Product Backlog; Stories ziehen oder per Auswahl „Sprint“ zuordnen, Reihenfolge im Backlog mit Alt+Pfeil hoch/runter.
  * Sprint starten und abschließen (S6: offene Stories in den nächsten Sprint oder zurück ins Backlog) mit Meldung am
  * Ort und Rückgängig. Begriffe (Sprint, Product Backlog, Story Points) stehen sichtbar erklärt dabei.
+ * V218: Scrum-Termine einzeln verschieben oder entfallen lassen („Alle Termine …“, Klick auf einen Termin).
  */
 import { type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
@@ -38,6 +39,10 @@ export function ProjectBacklog({ ws, p, dispatch, say, onForm }: { ws: Workspace
   const [dropAt, setDropAt] = useState<string>();
   const [at, setAt] = useState('');
   const [timesOpen, setTimesOpen] = useState(false);
+  /** V218: Termin, der gerade geändert wird, und Sprint mit aufgeklappter Terminliste */
+  const [meetEdit, setMeetEdit] = useState<{ sid: string; key: string }>();
+  const [meetAll, setMeetAll] = useState<string>();
+  const meetRefs = useRef(new Map<string, HTMLButtonElement>());
   const { notice, shown } = useNotice();
   const base = `sb-${p.id}`;
   const fib = `${base}-fib`;
@@ -97,25 +102,137 @@ export function ProjectBacklog({ ws, p, dispatch, say, onForm }: { ws: Workspace
         <button type="button" className="help__run" title={T.retroHint} onClick={() => onForm('retro', s.id)}>{T.retro}</button>
       </>
     ) : null;
-  /** S10 (V214): nächste Scrum-Termine des Sprints (ab heute) */
+  /** S10 (V214): nächste Scrum-Termine des Sprints (ab heute); V218: jeder Termin lässt sich einzeln ändern */
+  const meetWhen = (e: Se.ScrumEvent, short = false) => T.at(short && e.kind === 'daily' && e.day === today ? '' : fmtDay(e.day), e.start, T.dur(e.min)).trim();
+  const meetBtn = (s: Sprint, e: Se.ScrumEvent, short: boolean) => {
+    const state = e.off ? T.meetCancelled : e.plan ? T.meetMoved : '';
+    const id = `${s.id}:${e.key}`;
+    return (
+      <button
+        type="button"
+        className={`sb__meetbtn${e.off ? ' is-off' : ''}${e.plan ? ' is-moved' : ''}`}
+        ref={(el) => (el ? meetRefs.current.set(id, el) : meetRefs.current.delete(id))}
+        aria-expanded={meetEdit?.sid === s.id && meetEdit.key === e.key}
+        aria-controls={`${base}-${s.id}-meetedit`}
+        aria-label={T.meetEditAria(T.meetingLong[e.kind].split(' – ')[0], meetWhen(e), state)}
+        title={T.meetEditHint(T.meetingLong[e.kind])}
+        onClick={() => setMeetEdit(meetEdit?.sid === s.id && meetEdit.key === e.key ? undefined : { sid: s.id, key: e.key })}
+      >
+        <strong>{T.meetingName[e.kind]}</strong> {meetWhen(e, short)}
+        {state && (
+          <>
+            {' '}
+            <span className="sb__meetmark">· {state}</span>
+          </>
+        )}
+      </button>
+    );
+  };
   const meetLine = (s: Sprint) => {
     if (s.state === 'closed') return null;
     const nx = Se.nextOfSprint(ws, p.id, s, today);
     const kinds = (['planning', 'daily', 'review', 'retro'] as const).filter((k) => nx[k]);
-    if (!kinds.length) return null;
+    const all = Se.sprintEvents(ws, p.id, s, { withOff: true });
+    if (!all.length) return null;
     return (
       <p className="sb__meet">
         <span className="lc__muted" title={T.meetingsHint}>{T.meetings}: </span>
-        {kinds.map((k, i) => {
-          const e = nx[k]!;
-          return (
-            <span key={k} title={T.meetingLong[k]}>
-              {i > 0 && <span aria-hidden="true"> · </span>}
-              <strong>{T.meetingName[k]}</strong> {T.at(k === 'daily' && e.day === today ? '' : fmtDay(e.day), e.start, T.dur(e.min)).trim()}
-            </span>
-          );
-        })}
+        {kinds.map((k, i) => (
+          <span key={k}>
+            {i > 0 && <span aria-hidden="true"> · </span>}
+            {meetBtn(s, nx[k]!, true)}
+          </span>
+        ))}
+        {kinds.length > 0 && <span aria-hidden="true"> · </span>}
+        <button type="button" className="sb__meetbtn sb__meetall" aria-expanded={meetAll === s.id} aria-controls={`${base}-${s.id}-meets`} title={T.meetAllHint} onClick={() => setMeetAll(meetAll === s.id ? undefined : s.id)}>
+          {T.meetAll(all.length)}
+        </button>
       </p>
+    );
+  };
+  /** V218: alle Termine des Sprints, auch verschobene und entfallene */
+  const meetList = (s: Sprint) =>
+    s.state !== 'closed' && meetAll === s.id ? (
+      <ul className="sb__meetlist" id={`${base}-${s.id}-meets`} aria-label={T.meetAllAria(s.name)}>
+        {Se.sprintEvents(ws, p.id, s, { withOff: true }).map((e) => (
+          <li key={e.key} className={e.day < today ? 'is-past' : ''}>{meetBtn(s, e, false)}</li>
+        ))}
+      </ul>
+    ) : null;
+  /** V218: Termin einzeln ändern – Tag (im Sprint), Uhrzeit, entfällt, wie geplant; Meldung am Ort mit Rückgängig */
+  const meetEditor = (s: Sprint) => {
+    if (s.state === 'closed' || meetEdit?.sid !== s.id) return null;
+    const e = Se.sprintEvents(ws, p.id, s, { withOff: true }).find((x) => x.key === meetEdit.key);
+    if (!e) return null;
+    const plan = e.plan ?? { day: e.day, start: e.start };
+    const prev = s.meets?.[e.key];
+    const back = { day: prev?.day ?? plan.day, start: prev?.start ?? plan.start, off: !!prev?.off };
+    const name = T.meetingLong[e.kind].split(' – ')[0];
+    const where = `meet:${s.id}`;
+    const put = (patch: { day?: string; start?: string; off?: boolean } | null, text: string) => {
+      dispatch({ type: 'scrumMeet', pid: p.id, sid: s.id, key: e.key, patch });
+      tell(where, text, () => dispatch({ type: 'scrumMeet', pid: p.id, sid: s.id, key: e.key, patch: prev || e.plan ? back : null }));
+    };
+    const close = () => {
+      const id = `${s.id}:${e.key}`;
+      setMeetEdit(undefined);
+      window.setTimeout(() => meetRefs.current.get(id)?.focus(), 0);
+    };
+    return (
+      <div
+        className="sb__meetedit"
+        id={`${base}-${s.id}-meetedit`}
+        role="group"
+        aria-label={T.meetEditHead(name, fmtDay(plan.day))}
+        onKeyDown={(ev) => ev.key === 'Escape' && (ev.preventDefault(), ev.stopPropagation(), close())}
+      >
+        <p className="sb__meethead">{T.meetEditHead(name, `${fmtDay(plan.day)} ${plan.start}`)}</p>
+        <label>
+          <span className="fbq__label">{T.meetDay}</span>
+          <input
+            type="date"
+            min={s.start}
+            max={s.end}
+            value={e.day}
+            disabled={!!e.off}
+            onChange={(ev) => {
+              const v = ev.target.value;
+              if (!v || v === e.day) return;
+              if ((s.start && v < s.start) || (s.end && v > s.end)) return tell(where, T.meetOutside(fmtDay(s.start ?? v), fmtDay(s.end ?? v)));
+              put({ day: v, start: e.start }, T.meetSet(name, `${fmtDay(v)} ${e.start}`) + (Se.isSprintWorkday(ws, p.id, v) ? '' : ` ${T.meetNoWorkday}`));
+            }}
+          />
+        </label>
+        <label>
+          <span className="fbq__label">{T.meetTime}</span>
+          <input
+            key={`${e.key}:${e.start}`}
+            type="time"
+            step={300}
+            defaultValue={e.start}
+            disabled={!!e.off}
+            onBlur={(ev) => {
+              const v = ev.currentTarget.value;
+              if (!v || v === e.start) return;
+              put({ day: e.day, start: v }, T.meetSet(name, `${fmtDay(e.day)} ${v}`));
+            }}
+            onKeyDown={(ev) => ev.key === 'Enter' && ev.currentTarget.blur()}
+          />
+        </label>
+        <label className="sb__meetoff" title={T.meetOffHint}>
+          <input type="checkbox" checked={!!e.off} onChange={(ev) => put({ off: ev.target.checked }, ev.target.checked ? T.meetOffSet(name, fmtDay(e.day)) : T.meetOnSet(name, fmtDay(e.day)))} />
+          <span>{T.meetOff}</span>
+        </label>
+        {(prev || e.plan) && (
+          <button type="button" className="help__run" title={T.meetResetHint} onClick={() => put(null, T.meetBack(name))}>
+            {T.meetReset(`${fmtDay(plan.day)} ${plan.start}`)}
+          </button>
+        )}
+        <button type="button" className="fbq__save" onClick={close}>
+          {T.meetDone}
+        </button>
+        {msgAt(where)}
+      </div>
     );
   };
 
@@ -272,6 +389,8 @@ export function ProjectBacklog({ ws, p, dispatch, say, onForm }: { ws: Workspace
           </p>
         )}
         {meetLine(s)}
+        {meetList(s)}
+        {meetEditor(s)}
         {editing === s.id && (
           <form className="sb__edit" aria-label={`${T.edit}: ${s.name}`} onSubmit={(e) => (e.preventDefault(), setEditing(undefined))} onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), setEditing(undefined))}>
             <label>

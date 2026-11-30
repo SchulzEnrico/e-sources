@@ -52,7 +52,7 @@ export function mirrorTargets(ws: Workspace, from: string, noteId: string): Note
 export type MirrorResult = { ok: true; ws: Workspace } | { ok: false; reason: 'missing' | 'full' | 'already' | 'noHome' };
 
 /** Spalte für einen neuen Spiegel: erste Spalte, deren Bedeutung zum Zustand passt, sonst die erste. */
-function colFor(v: NoteView, state: string, guess: (c: NoteColumn) => string): NoteColumn | undefined {
+export function colFor(v: NoteView, state: string, guess: (c: NoteColumn) => string): NoteColumn | undefined {
   const cols = v.cols ?? [];
   const want = state === 'done' || state === 'archived' ? 'done' : state === 'review' ? 'review' : state === 'doing' ? 'doing' : 'open';
   return cols.find((c) => guess(c) === want) ?? (want === 'review' ? cols.find((c) => guess(c) === 'done') : undefined) ?? cols[0];

@@ -1052,6 +1052,17 @@ export interface Sprint {
   /** V217 (F-104, wie 12/12.1): Unterschrift als Tinte – Product Owner im Sprint-Bericht (12.2), Scrum Master in der Retrospektive (12.3). */
   inkPo?: string;
   inkSm?: string;
+  /** V218 (F-104): einzeln verschobene oder entfallene Scrum-Termine – Schlüssel „Art:geplanter Tag“ (wie Ausnahmen einer Serie in Outlook/MS Project). */
+  meets?: Record<string, SprintMeet>;
+}
+
+/** V218 (F-104): Ausnahme eines Scrum-Termins – anderer Tag und/oder andere Uhrzeit, oder entfällt. */
+export interface SprintMeet {
+  /** JJJJ-MM-TT */
+  day?: string;
+  /** HH:MM */
+  start?: string;
+  off?: true;
 }
 
 export interface Project {

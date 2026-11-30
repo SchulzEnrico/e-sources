@@ -57,6 +57,7 @@ import * as KM from './kanbanMore';
 import * as Mi from './mirrors';
 import * as CL from './columnLook';
 import * as Sh from './sheets';
+import * as Pk from './projectKanban';
 import * as Ps from './persons';
 import * as Sp from './sprints';
 import * as Se from './scrumEvents';
@@ -357,6 +358,7 @@ export type Action =
   /** F-104 Scrum (V212): Sprints, Backlog, Story Points (sprints.ts) */
   | { type: 'scrum'; op: Sp.ScrumOp }
   | { type: 'scrumTime'; pid: string; key: Se.ScrumTimeKey; value: string }
+  | { type: 'scrumMeet'; pid: string; sid: string; key: string; patch: { day?: string; start?: string; off?: boolean } | null }
   | { type: 'changeEdit'; id: string; patch: Rk.ChangePatch }
   | { type: 'changeDecide'; id: string; state: import('./types').ChangeState; text?: string; who?: string; at: number }
   | { type: 'steerTask'; id: string; task: string; at: number; by?: string }
@@ -464,6 +466,8 @@ export type Action =
   /** V127 (F-231 K9): Spiegelkarten – anlegen, entfernen, Heimat wechseln. */
   | { type: 'cardMirror'; note: string; to: string; col?: string; by?: string }
   | { type: 'cardUnmirror'; view: string; note: string; by?: string }
+  | { type: 'sprintPull'; sheet: string; ids: string[]; by?: string }
+  | { type: 'sprintUnpull'; sheet: string; ids: string[]; by?: string }
   | { type: 'cardMakeHome'; view: string; note: string }
   | { type: 'cardRestore'; view: string; note: string; by?: string }
   /* V122 (F-231 K4): Tags mit Farbe – gemeinsame Liste, je Board ausblendbar */
@@ -732,6 +736,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return Sp.applyScrum(ws, a.op);
     case 'scrumTime':
       return Se.setScrumTime(ws, a.pid, a.key, a.value);
+    case 'scrumMeet':
+      return Se.moveScrumEvent(ws, a.pid, a.sid, a.key, a.patch);
     case 'projectRemove':
       return Pj.removeProject(ws, a.id)?.ws ?? ws;
     case 'projectRestore':
@@ -945,6 +951,10 @@ function step(ws: Workspace, a: Action): Workspace {
     }
     case 'cardUnmirror':
       return Mi.unmirror(ws, a.view, a.note, { by: a.by });
+    case 'sprintPull':
+      return Pk.pullSprintStories(ws, a.sheet, a.ids, { by: a.by, colState: Sh.colStateOf }).ws;
+    case 'sprintUnpull':
+      return Pk.unpullSprintStories(ws, a.sheet, a.ids, { by: a.by });
     case 'cardMakeHome':
       return Mi.makeHome(ws, a.view, a.note);
     case 'cardRestore':

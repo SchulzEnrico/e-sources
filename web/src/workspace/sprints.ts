@@ -12,7 +12,7 @@
  *
  * Alles hier ist rein; Tests in sprints.test.ts.
  */
-import type { Note, Project, ProjectRole, Sprint, Workspace } from './types';
+import type { Note, Project, ProjectRole, Sprint, SprintMeet, Workspace } from './types';
 import { dayOf, isFinished, notesOf } from './notes';
 import { editProject, projectById, rolesOf, ROLES_MAX, tasksOfProject } from './projects';
 import { addDays, isWorkday, workdayFrom } from './schedule';
@@ -48,7 +48,7 @@ export function cleanPoints(v: unknown): number | undefined {
 /** S4: Story Points in Stunden – nur, wenn das Projekt „1 Punkt = n Stunden“ kennt. */
 export const pointsToHours = (p: Project | undefined, pts: number | undefined): number | undefined => (p?.points && isNum(pts) ? pts * p.points : undefined);
 
-function setSprints(ws: Workspace, pid: string, sprints: Sprint[], now: number): Workspace {
+export function setSprints(ws: Workspace, pid: string, sprints: Sprint[], now: number): Workspace {
   return editProject(ws, pid, { sprints: sprints.length ? sprints : undefined }, now);
 }
 
@@ -460,6 +460,25 @@ export function setSprintInk(ws: Workspace, pid: string, sid: string, key: Sprin
   return setSprints(ws, pid, next, now);
 }
 
+const MEET_KEY = /^(planning|daily|review|retro):\d{4}-\d{2}-\d{2}$/;
+const MEET_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** V218 (F-104): gespeicherte Ausnahmen der Scrum-Termine prüfen (höchstens 400). */
+export function parseSprintMeets(v: unknown): Sprint['meets'] | undefined {
+  if (!isObj(v)) return undefined;
+  const out: NonNullable<Sprint['meets']> = {};
+  for (const [k, r] of Object.entries(v)) {
+    if (Object.keys(out).length >= 400) break;
+    if (!MEET_KEY.test(k) || !isObj(r)) continue;
+    const m: SprintMeet = {};
+    if (r.off === true) m.off = true;
+    if (isDay(r.day)) m.day = r.day;
+    if (typeof r.start === 'string' && MEET_TIME.test(r.start)) m.start = r.start;
+    if (Object.keys(m).length) out[k] = m;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function parseSprints(v: unknown): Sprint[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out: Sprint[] = [];
@@ -484,6 +503,8 @@ export function parseSprints(v: unknown): Sprint[] | undefined {
       if (Object.keys(rt).length) s.retro = rt;
     }
     for (const k of ['inkPo', 'inkSm'] as const) if (typeof r[k] === 'string' && r[k]) s[k] = (r[k] as string).slice(0, 120);
+    const meets = parseSprintMeets(r.meets);
+    if (meets) s.meets = meets;
     out.push(s);
   }
   return out.length ? out : undefined;

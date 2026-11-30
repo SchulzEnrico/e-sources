@@ -5,13 +5,15 @@
  * von Start („nicht beginnen vor“) bis „fällig“. Ziehen verschiebt den Balken, an den Enden ziehen ändert Start bzw.
  * „fällig“; mit der Tastatur Alt+Pfeile. Karten ohne Datum stehen unten und lassen sich auf die Zeitachse ziehen.
  * Nach ICB4 dazu: Vorgänger als Pfeile, im Projekt-Board der kritische Pfad aus dem Projekt-Gantt (rot).
- * Maßstab wie im Projekt-Gantt (Tage | Wochen | Monate) – „weitestgehend gleicher Aufbau“. Rückgängig am Ort.
+ * Maßstab wie im Projekt-Gantt (Tage | Wochen | Monate | Ganzes Board) – „weitestgehend gleicher Aufbau“. Rückgängig am Ort.
+ * V221 (F-251): „Ganzes Board“ füllt die freie Breite neben den Kartennamen (`ganttFit.ts`, wie „Ganzes Projekt“ im Gantt).
  * Logik in workspace/kanbanTimeline.ts.
  */
-import { type DragEvent, type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type DragEvent, type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Note } from '../workspace/types';
 import * as No from '../workspace/notes';
 import * as TL from '../workspace/kanbanTimeline';
+import { FIT_MAX, fitDayWidth, fitLook } from '../workspace/ganttFit';
 import { isoDay, isoWeek, shiftDay } from '../workspace/kanbanViews';
 import { dueKind } from '../workspace/kanbanMore';
 import { loadSheetPref, saveSheetPref } from '../workspace/sheetPrefs';
@@ -52,14 +54,31 @@ export function KanbanTimeline(p: KViewProps & { sheetId: string }) {
   const none = notes.filter((n) => !TL.barOf(n));
   const groups = TL.groupsOf(ws, v, dated, group, { noOne: T.noOne, noTag: T.noTag });
   const crit = useMemo(() => TL.criticalOf(ws, v), [ws, v]);
-  const range = TL.rangeOf(dated.map((n) => TL.barOf(n)!), today, scale);
-  const dw = TL.TL_DAY_W[scale];
-  const width = Math.round(range.days * dw);
+  const range0 = TL.rangeOf(dated.map((n) => TL.barOf(n)!), today, scale);
+  // V221 (F-251): „Ganzes Board“ – freie Breite neben den Kartennamen messen; wächst mit dem Fenster
+  const fit = scale === 'fit';
+  const [avail, setAvail] = useState(0);
+  useLayoutEffect(() => {
+    const el = scroll.current;
+    if (!fit || !el) return;
+    const measure = () => {
+      const a = Math.max(0, el.clientWidth - LAB - 4); // 4 px Luft, sonst 1–2 px Scrollleiste
+      setAvail((o) => (Math.abs(o - a) >= 1 ? a : o));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit, notes.length > 0]);
+  const range = fit ? TL.fillRange(range0, avail, FIT_MAX) : range0;
+  const dw = fit ? fitDayWidth(avail, range.days) : TL.TL_DAY_W[scale as TL.TlLook];
+  const look: TL.TlLook = fit ? fitLook(dw) : (scale as TL.TlLook);
+  const width = Math.floor(range.days * dw);
   const ix = (d: string) => TL.daysBetween(range.from, d);
-  const ticks = TL.ticksOf(range.from, range.to, scale, isoWeek);
-  const months = scale === 'month' ? [] : TL.monthsOf(range.from, range.to);
+  const ticks = TL.ticksOf(range.from, range.to, look, isoWeek);
+  const months = look === 'month' ? [] : TL.monthsOf(range.from, range.to);
   const wd0 = (new Date(`${range.from}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const weekend = scale === 'day' ? `repeating-linear-gradient(90deg, transparent 0 ${5 * dw}px, rgba(var(--tint), 0.07) ${5 * dw}px ${7 * dw}px)` : undefined;
+  const weekend = look === 'day' ? `repeating-linear-gradient(90deg, transparent 0 ${5 * dw}px, rgba(var(--tint), 0.07) ${5 * dw}px ${7 * dw}px)` : undefined;
   const bgPos = `${-wd0 * dw}px 0`;
 
   // Zeilen: je Gruppe eine Kopfzeile, dann ihre Karten; erste Zeile je Karte für die Pfeile
@@ -74,6 +93,8 @@ export function KanbanTimeline(p: KViewProps & { sheetId: string }) {
     if (el) el.scrollTo({ left: Math.max(0, ix(today) * dw - (el.clientWidth - LAB) / 3), behavior: smooth ? 'smooth' : 'auto' });
   };
   useEffect(() => goToday(false), [scale]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Bei „Ganzes Board“ passt alles ins Bild – nach dem Messen an den Anfang
+  useEffect(() => { if (fit) scroll.current?.scrollTo({ left: 0 }); }, [fit, avail]);
 
   const by = ws.profile?.name || undefined;
   const apply = (n: Note, patch: TL.TlEdit, text: string) => {
@@ -225,7 +246,7 @@ export function KanbanTimeline(p: KViewProps & { sheetId: string }) {
                 <span key={k} className="ktl__month" style={{ left: m.at * dw, width: m.days * dw }}>{m.days * dw >= fitW(m.label, 7, 10) ? m.label : ''}</span>
               ))}
               {ticks.map((tk) => (
-                <span key={tk.day} className={`ktl__tick is-${scale}${tk.day === today ? ' is-today' : ''}`} style={{ left: tk.at * dw, ...(scale === 'day' ? { width: dw } : {}) }}>{tk.label}</span>
+                <span key={tk.day} className={`ktl__tick is-${look}${tk.day === today ? ' is-today' : ''}`} style={{ left: tk.at * dw, ...(look === 'day' ? { width: dw } : {}) }}>{tk.label}</span>
               ))}
             </div>
           </div>

@@ -2927,8 +2927,13 @@ export const KVIEW_TEXT = {
 export const TL_TEXT = {
   scale: 'Maßstab',
   scaleLabel: 'Maßstab der Zeitleiste',
-  scales: { day: 'Tage', week: 'Wochen', month: 'Monate' } as Record<'day' | 'week' | 'month', string>,
-  scaleHint: { day: 'Jeder Tag einzeln, Wochenenden grau', week: 'Kalenderwochen', month: 'Monate – das ganze Board auf einen Blick' } as Record<'day' | 'week' | 'month', string>,
+  scales: { day: 'Tage', week: 'Wochen', month: 'Monate', fit: 'Ganzes Board' } as Record<'day' | 'week' | 'month' | 'fit', string>,
+  scaleHint: {
+    day: 'Jeder Tag einzeln, Wochenenden grau',
+    week: 'Kalenderwochen',
+    month: 'Monate – das ganze Board auf einen Blick',
+    fit: 'Die Zeitachse füllt die freie Breite neben den Kartennamen und wächst mit dem Fenster – alle Karten ohne seitliches Scrollen; gut auf großen Monitoren',
+  } as Record<'day' | 'week' | 'month' | 'fit', string>,
   group: 'Gruppen',
   groupLabel: 'Karten gruppieren nach',
   groups: { col: 'Spalte', who: 'Person', tag: 'Tag' } as Record<'col' | 'who' | 'tag', string>,

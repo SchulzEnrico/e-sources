@@ -65,6 +65,19 @@ describe('V123 F-231 K13 Zeitleiste', () => {
     expect(TL.ticksOf('2026-11-30', '2026-12-14', 'week', isoWeek).map((t) => t.label)).toEqual(['KW 49', 'KW 50', 'KW 51']);
     expect(TL.monthsOf('2026-11-29', '2026-12-02').map((x) => [x.at, x.days])).toEqual([[0, 2], [2, 2]]);
   });
+  it('V221 F-251: „Ganzes Board“ – knapper Rand, mindestens 2 Wochen, kein Sprung auf Montag', () => {
+    const bars = [{ start: '2026-12-02', end: '2026-12-20', from: 'both' as const }];
+    const f = TL.rangeOf(bars, '2026-12-03', 'fit');
+    expect(f.from).toBe('2026-11-29');
+    expect(f.to).toBe('2026-12-23');
+    expect(f.days).toBe(25);
+    expect(TL.rangeOf([], '2026-12-03', 'fit').days).toBe(14);
+    expect(TL.TL_SCALES).toContain('fit');
+    // breiter Monitor: 25 Tage auf 4000 px wären 160 px je Tag – der Zeitraum wächst auf 100 Tage zu je 40 px
+    const g = TL.fillRange(f, 4000, 40);
+    expect([g.from, g.days, g.to]).toEqual(['2026-11-29', 100, '2027-03-08']);
+    expect(TL.fillRange(f, 800, 40)).toBe(f);
+  });
   it('verschieben, Ende und Anfang ziehen (nie über das andere Ende), auf einen Tag legen', () => {
     const s = setup();
     const ws = s.ws();

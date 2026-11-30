@@ -16,7 +16,7 @@ export interface SheetPref {
   /** V122 (F-231 K13): Ansicht des Kanbans. */
   kview?: KView;
   /** V123 (F-231 K13): Zeitleiste – Maßstab und Gruppen. */
-  tlScale?: 'day' | 'week' | 'month';
+  tlScale?: 'day' | 'week' | 'month' | 'fit';
   tlGroup?: 'col' | 'who' | 'tag';
   /** V126 (F-231 K11): eingeklappte Spalten (Ids) – persönlich wie bei Trello, nur auf diesem Gerät. */
   folded?: string[];
@@ -41,7 +41,7 @@ export function parseSheetPrefs(raw: unknown): Record<string, SheetPref> {
     const f = parseCardFilter(p.filter);
     if (f) pref.filter = f;
     if (typeof p.kview === 'string' && (KVIEWS as readonly string[]).includes(p.kview)) pref.kview = p.kview as KView;
-    if (p.tlScale === 'day' || p.tlScale === 'week' || p.tlScale === 'month') pref.tlScale = p.tlScale;
+    if (p.tlScale === 'day' || p.tlScale === 'week' || p.tlScale === 'month' || p.tlScale === 'fit') pref.tlScale = p.tlScale;
     if (p.tlGroup === 'col' || p.tlGroup === 'who' || p.tlGroup === 'tag') pref.tlGroup = p.tlGroup;
     if (Array.isArray(p.folded)) {
       const f = [...new Set((p.folded as unknown[]).filter((x): x is string => typeof x === 'string' && !!x))].slice(0, 20);

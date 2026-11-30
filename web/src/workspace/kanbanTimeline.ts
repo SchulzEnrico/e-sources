@@ -14,12 +14,15 @@ import { colorOf, fold } from './tags';
 import { ganttOf } from './gantt';
 import { shiftDay } from './kanbanViews';
 
-export type TlScale = 'day' | 'week' | 'month';
-export const TL_SCALES: readonly TlScale[] = ['day', 'week', 'month'];
+/** V221 (F-251): `fit` = „Ganzes Board“ – die Zeitachse füllt die freie Breite (wie „Ganzes Projekt“ im Gantt, `ganttFit.ts`). */
+export type TlScale = 'day' | 'week' | 'month' | 'fit';
+/** Feste Maßstäbe; „Ganzes Board“ sieht je nach Tagesbreite wie einer davon aus. */
+export type TlLook = Exclude<TlScale, 'fit'>;
+export const TL_SCALES: readonly TlScale[] = ['day', 'week', 'month', 'fit'];
 export type TlGroup = 'col' | 'who' | 'tag';
 export const TL_GROUPS: readonly TlGroup[] = ['col', 'who', 'tag'];
-/** Breite eines Tages in Pixeln je Maßstab. */
-export const TL_DAY_W: Record<TlScale, number> = { day: 28, week: 10, month: 3.4 };
+/** Breite eines Tages in Pixeln je festem Maßstab (bei „Ganzes Board“ aus der freien Breite, `fitDayWidth`). */
+export const TL_DAY_W: Record<TlLook, number> = { day: 28, week: 10, month: 3.4 };
 
 const DAY = 86400000;
 const num = (iso: string) => {
@@ -87,7 +90,8 @@ export function groupsOf(ws: Workspace, v: NoteView, notes: readonly Note[], by:
   return [...map.values()].sort((a, b) => (a.key === '' ? 1 : b.key === '' ? -1 : a.name.localeCompare(b.name, 'de')));
 }
 
-/** Sichtbarer Zeitraum: alle Balken und heute, mit Rand; mindestens 4 Wochen (Tag), 12 Wochen (Woche), 6 Monate (Monat). */
+/** Sichtbarer Zeitraum: alle Balken und heute, mit Rand; mindestens 4 Wochen (Tag), 12 Wochen (Woche), 6 Monate (Monat).
+ *  „Ganzes Board“: knapper Rand (3 Tage) und mindestens 2 Wochen – die Breite kommt aus dem Fenster, nicht aus der Mindestlänge. */
 export function rangeOf(bars: readonly TlBar[], today: string, scale: TlScale): { from: string; to: string; days: number } {
   let lo = today;
   let hi = today;
@@ -95,14 +99,22 @@ export function rangeOf(bars: readonly TlBar[], today: string, scale: TlScale): 
     if (b.start < lo) lo = b.start;
     if (b.end > hi) hi = b.end;
   }
-  const pad = scale === 'day' ? 3 : scale === 'week' ? 7 : 14;
-  const min = scale === 'day' ? 28 : scale === 'week' ? 84 : 183;
+  const pad = scale === 'day' || scale === 'fit' ? 3 : scale === 'week' ? 7 : 14;
+  const min = scale === 'fit' ? 14 : scale === 'day' ? 28 : scale === 'week' ? 84 : 183;
   let from = shiftDay(lo, -pad);
-  if (scale !== 'day') from = shiftDay(from, -((new Date(`${from}T00:00:00Z`).getUTCDay() + 6) % 7)); // ab Montag
+  if (scale === 'week' || scale === 'month') from = shiftDay(from, -((new Date(`${from}T00:00:00Z`).getUTCDay() + 6) % 7)); // ab Montag
   if (scale === 'month') from = `${from.slice(0, 8)}01`;
   let to = shiftDay(hi, pad);
   if (daysBetween(from, to) + 1 < min) to = shiftDay(from, min - 1);
   return { from, to, days: daysBetween(from, to) + 1 };
+}
+
+/** V221 (F-251): „Ganzes Board“ auf breiten Monitoren – reicht die Breite für mehr als `maxDayW` px je Tag, wird der
+ *  Zeitraum nach rechts verlängert, bis die Zeitachse die freie Breite füllt (statt rechts leer zu bleiben). */
+export function fillRange(r: { from: string; to: string; days: number }, avail: number, maxDayW: number): { from: string; to: string; days: number } {
+  if (!(avail > 0) || !(maxDayW > 0) || avail / r.days <= maxDayW) return r;
+  const days = Math.floor(avail / maxDayW);
+  return { from: r.from, to: shiftDay(r.from, days - 1), days };
 }
 
 export interface TlTick {
@@ -113,7 +125,7 @@ export interface TlTick {
 }
 
 /** Striche der Zeitachse: Tag = jeder Tag, Woche = jeder Montag (KW), Monat = jeder Monatserste. */
-export function ticksOf(from: string, to: string, scale: TlScale, kw: (iso: string) => number): TlTick[] {
+export function ticksOf(from: string, to: string, scale: TlLook, kw: (iso: string) => number): TlTick[] {
   const out: TlTick[] = [];
   for (let d = from, i = 0; d <= to; d = shiftDay(d, 1), i++) {
     const wd = (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;

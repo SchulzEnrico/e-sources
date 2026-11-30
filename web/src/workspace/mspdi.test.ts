@@ -3,6 +3,8 @@ import * as W from './workspace';
 import * as Sp from './sampleProject';
 import * as M from './mspdi';
 import { ganttOf } from './gantt';
+import * as Sx from './sprints';
+import { notesOf } from './notes';
 
 const pid = Sp.SAMPLE_PROJECT;
 const sample = () => Sp.addSampleProject(W.defaultWorkspace(), 5);
@@ -178,5 +180,118 @@ describe('F-230 MSPDI-Import und Rundlauf (V118)', () => {
     const out2 = M.exportMspdi(ws2, r.project, { today: '2026-11-26' });
     expect(out2).not.toContain('<Name>Firma</Name>');
     expect(out2).toContain('<FromDate>2027-01-08T00:00:00</FromDate>');
+  });
+});
+
+describe('F-104 MSPDI-Sprint (V216, Doc V215 Option B)', () => {
+  const NOW = Date.UTC(2026, 10, 30, 12);
+  /** Beispielprojekt mit einem Sprint, zwei Stories darin (5 und 3 Points) und einer Story mit Points im Backlog */
+  const scrumSample = () => {
+    let ws = sample();
+    const ids = notesOf(ws).filter((n) => n.project === pid && !notesOf(ws).some((c) => c.parent === n.id)).map((n) => n.id);
+    const made = Sx.addSprint(ws, pid, { name: 'Sprint 1 & Co', makeId: () => 'sp-1', now: NOW, today: '2026-11-30' })!;
+    ws = Sx.setNoteSprint(made.ws, ids[0], 'sp-1', NOW);
+    ws = Sx.setNoteSprint(ws, ids[1], 'sp-1', NOW);
+    ws = Sx.setStoryPoints(ws, ids[0], 5, NOW);
+    ws = Sx.setStoryPoints(ws, ids[1], 3, NOW);
+    ws = Sx.setStoryPoints(ws, ids[2], 2.5, NOW);
+    return { ws, ids };
+  };
+
+  it('ohne Scrum-Daten keine Felder und keine Definitionen (M3)', () => {
+    const ws = sample();
+    expect(M.mspdiScrumFields(ws, pid)).toBeNull();
+    expect(M.exportMspdi(ws, pid, { today: '2021-01-15' })).not.toContain('<ExtendedAttributes>');
+  });
+
+  it('Export: Text30 „Sprint“ und Zahl20 „Story Points“ mit Definition im Kopf und Wert je Vorgang (M2)', () => {
+    const { ws } = scrumSample();
+    const f = M.mspdiScrumFields(ws, pid)!;
+    expect(f.sprint).toMatchObject({ id: 188744016, field: 'Text30', alias: 'Sprint', add: true });
+    expect(f.points).toMatchObject({ id: 188743996, field: 'Number20', alias: 'Story Points', add: true });
+    expect(M.fieldLabel(f.points!.field)).toBe('Zahl20');
+    const xml = M.exportMspdi(ws, pid, { today: '2021-01-15' });
+    expect(xml).toContain('<ExtendedAttributes><ExtendedAttribute><FieldID>188744016</FieldID><FieldName>Text30</FieldName><Alias>Sprint</Alias></ExtendedAttribute><ExtendedAttribute><FieldID>188743996</FieldID><FieldName>Number20</FieldName><Alias>Story Points</Alias></ExtendedAttribute></ExtendedAttributes>');
+    // Definitionen stehen im Projektkopf vor den Kalendern (Schema-Reihenfolge)
+    expect(xml.indexOf('<ExtendedAttributes>')).toBeLessThan(xml.indexOf('<Calendars>'));
+    const vals = (id: number) => [...xml.matchAll(new RegExp(`<ExtendedAttribute><FieldID>${id}</FieldID><Value>([^<]*)</Value>`, 'g'))].map((m) => m[1]);
+    expect(vals(188744016)).toEqual(['Sprint 1 &amp; Co', 'Sprint 1 &amp; Co']);
+    expect(vals(188743996).sort()).toEqual(['2.5', '3', '5']);
+  });
+
+  it('belegte Felder der Originaldatei bleiben unberührt; vorhandenes Feld „Sprint“ wird weiterbenutzt', () => {
+    let ws = scrumSample().ws;
+    const busy = `<ExtendedAttributes><ExtendedAttribute><FieldID>188744016</FieldID><FieldName>Text30</FieldName><Alias>Gewerk</Alias></ExtendedAttribute><ExtendedAttribute><FieldID>188743996</FieldID><FieldName>Number20</FieldName><Alias>Risiko</Alias></ExtendedAttribute></ExtendedAttributes>`;
+    const withDefs = (x: string) => ({ ...ws, projects: ws.projects!.map((p) => (p.id === pid ? { ...p, foreign: { mspdi: [{ n: 'ExtendedAttributes', x }] } } : p)) });
+    ws = withDefs(busy);
+    const f = M.mspdiScrumFields(ws, pid)!;
+    expect(f.sprint!.field).toBe('Text29');
+    expect(f.points!.field).toBe('Number19');
+    const xml = M.exportMspdi(ws, pid, { today: '2021-01-15' });
+    // die fremden Definitionen bleiben, unsere kommen dazu – nur ein Block
+    expect(xml.match(/<ExtendedAttributes>/g)!.length).toBe(1);
+    expect(xml).toContain('<Alias>Gewerk</Alias>');
+    expect(xml).toContain('<FieldID>188744015</FieldID><FieldName>Text29</FieldName><Alias>Sprint</Alias>');
+    // Datei hat schon „sprint“ (klein) auf Text7 → wird benutzt, keine neue Definition
+    ws = withDefs(`<ExtendedAttributes><ExtendedAttribute><FieldID>188743747</FieldID><FieldName>Text7</FieldName><Alias>sprint</Alias></ExtendedAttribute></ExtendedAttributes>`);
+    const g = M.mspdiScrumFields(ws, pid)!;
+    expect(g.sprint).toMatchObject({ id: 188743747, field: 'Text7', add: false });
+    expect(M.exportMspdi(ws, pid, { today: '2021-01-15' }).match(/<Alias>sprint<\/Alias>/gi)!.length).toBe(1);
+  });
+
+  it('Import: Felder am Namen erkannt, Sprints geplant in Reihenfolge, Points gesetzt, Projekt hybrid (M4/M5)', () => {
+    const FILE = `<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns="http://schemas.microsoft.com/project"><Title>Agil</Title>
+<ExtendedAttributes><ExtendedAttribute><FieldID>188743740</FieldID><FieldName>Text4</FieldName><Alias>SPRINT</Alias></ExtendedAttribute><ExtendedAttribute><FieldID>188743769</FieldID><FieldName>Number3</FieldName><Alias>Story point estimate</Alias></ExtendedAttribute><ExtendedAttribute><FieldID>188743731</FieldID><FieldName>Text1</FieldName><Alias>Gewerk</Alias></ExtendedAttribute></ExtendedAttributes>
+<Tasks><Task><UID>0</UID><ID>0</ID><Name>Agil</Name><OutlineLevel>0</OutlineLevel><Summary>1</Summary></Task>
+<Task><UID>1</UID><ID>1</ID><Name>A</Name><OutlineLevel>1</OutlineLevel><Duration>PT8H0M0S</Duration><ExtendedAttribute><FieldID>188743740</FieldID><Value>Sprint 2</Value></ExtendedAttribute><ExtendedAttribute><FieldID>188743769</FieldID><Value>8</Value></ExtendedAttribute><ExtendedAttribute><FieldID>188743731</FieldID><Value>Maler</Value></ExtendedAttribute></Task>
+<Task><UID>2</UID><ID>2</ID><Name>B</Name><OutlineLevel>1</OutlineLevel><Duration>PT8H0M0S</Duration><ExtendedAttribute><FieldID>188743740</FieldID><Value> sprint 2 </Value></ExtendedAttribute></Task>
+<Task><UID>3</UID><ID>3</ID><Name>C</Name><OutlineLevel>1</OutlineLevel><Duration>PT8H0M0S</Duration><ExtendedAttribute><FieldID>188743740</FieldID><Value>Sprint 3</Value></ExtendedAttribute><ExtendedAttribute><FieldID>188743769</FieldID><Value>1,5</Value></ExtendedAttribute></Task>
+<Task><UID>4</UID><ID>4</ID><Name>D</Name><OutlineLevel>1</OutlineLevel><Duration>PT8H0M0S</Duration><ExtendedAttribute><FieldID>188743769</FieldID><Value>-4</Value></ExtendedAttribute></Task>
+</Tasks></Project>`;
+    const r = M.importMspdi(W.defaultWorkspace(), FILE, { now: NOW });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.sprints).toBe(2);
+    expect(r.stories).toBe(2);
+    const p = r.ws.projects!.find((x) => x.id === r.project)!;
+    expect(p.sprints!.map((s) => [s.name, s.state])).toEqual([['Sprint 2', 'planned'], ['Sprint 3', 'planned']]);
+    expect(p.charter?.model).toBe('hybrid');
+    const by = (t: string) => notesOf(r.ws).find((n) => n.project === r.project && n.title === t)!;
+    expect(by('A').sprint).toBe(p.sprints![0].id);
+    expect(by('B').sprint).toBe(p.sprints![0].id);
+    expect(by('A').storyPoints).toBe(8);
+    expect(by('C').storyPoints).toBe(1.5);
+    expect(by('D').storyPoints).toBeUndefined();
+    // Werte unserer Felder gehören E-Sources; fremde Felder werden weiter mitgeführt
+    const fa = by('A').foreign!.mspdi!.filter((e) => e.n === 'ExtendedAttribute');
+    expect(fa.length).toBe(1);
+    expect(fa[0].x).toContain('Maler');
+    // erneuter Export: dieselben Felder, keine doppelten Definitionen oder Werte
+    const xml = M.exportMspdi(r.ws, r.project, { today: '2027-01-04' });
+    expect(xml.match(/<Alias>SPRINT<\/Alias>/g)!.length).toBe(1);
+    expect(xml).not.toContain('<Alias>Sprint</Alias>');
+    expect(xml.match(/<FieldID>188743740<\/FieldID><Value>Sprint 2<\/Value>/g)!.length).toBe(2);
+    expect(xml).toContain('<FieldID>188743769</FieldID><Value>1.5</Value>');
+    expect(xml).toContain('<FieldID>188743731</FieldID><Value>Maler</Value>');
+  });
+
+  it('Rundlauf E-Sources → MS Project → E-Sources: Sprint-Namen, Zuordnung und Points bleiben', () => {
+    const { ws, ids } = scrumSample();
+    const titles = new Map(ganttOf(ws, pid, '2021-01-15').rows.map((r) => [r.id, r.node.title]));
+    const xml = M.exportMspdi(ws, pid, { today: '2021-01-15' });
+    const r = M.importMspdi(W.defaultWorkspace(), xml, { now: NOW });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.sprints).toBe(1);
+    expect(r.stories).toBe(3);
+    const p = r.ws.projects!.find((x) => x.id === r.project)!;
+    expect(p.sprints![0].name).toBe('Sprint 1 & Co');
+    const by = (t: string) => notesOf(r.ws).find((n) => n.project === r.project && n.title === t)!;
+    expect(by(titles.get(ids[0])!)).toMatchObject({ sprint: p.sprints![0].id, storyPoints: 5 });
+    expect(by(titles.get(ids[2])!).storyPoints).toBe(2.5);
+    expect(by(titles.get(ids[2])!).sprint).toBeUndefined();
+    // und zurück: wieder Text30/Zahl20, die Definitionen nur einmal
+    const again = M.exportMspdi(r.ws, r.project, { today: '2021-01-15' });
+    expect(again.match(/<Alias>Sprint<\/Alias>/g)!.length).toBe(1);
+    expect(again.match(/<Alias>Story Points<\/Alias>/g)!.length).toBe(1);
   });
 });

@@ -2026,13 +2026,18 @@ export const WHEEL_ORDER_TEXT = {
 export const EXCHANGE_TEXT = {
   export: 'Exportieren …',
   exportHint: 'Projekt als Datei speichern – für MS Project/iTaskX (XML), Trello (JSON), Excel (CSV) oder Kalender (iCal); das Format wählst du gleich danach am Ort',
-  exportMspdiHint: 'Projekt als XML-Datei für MS Project, iTaskX und andere Planer speichern (MSPDI) – mit Vorgängen, Terminen, Vorgängern, Ressourcen, Basisplan, Kalender und allem, was beim Import mitgeführt wurde',
+  exportMspdiHint: 'Projekt als XML-Datei für MS Project, iTaskX und andere Planer speichern (MSPDI) – mit Vorgängen, Terminen, Vorgängern, Ressourcen, Basisplan, Kalender, Sprint und Story Points (eigene Felder) und allem, was beim Import mitgeführt wurde',
   import: 'Importieren …',
   importUndone: (p: string) => `Import zurückgenommen – Projekt „${p}“ und sein Desk sind wieder weg.`,
   importHint: 'XML-Datei aus MS Project oder iTaskX (MSPDI), JSON-Datei eines Trello-Boards, Tabelle (CSV aus Excel, Asana, Jira, Planner oder Todoist) oder Kalender (.ics) als neues Projekt laden; was E-Sources nicht kennt, bleibt erhalten und geht beim Export zurück. .mpp vorher in MS Project als XML speichern',
   exported: (f: string) => `„${f}“ gespeichert – in MS Project bzw. iTaskX öffnen (Datei › Öffnen, Typ XML).`,
   imported: (name: string, tasks: number, links: number, persons: number, merged: number, kept: number) =>
     `„${name}“ importiert: ${tasks} Vorgänge, ${links} Vorgänger, ${persons} neue Personen${merged ? `, ${merged} zusammengeführt` : ''}${kept ? ` · ${kept} weitere Angaben mitgeführt` : ''}.`,
+  // V216 (F-104, Doc V215): Sprint und Story Points in benutzerdefinierten Feldern
+  scrumIn: (sprints: number, stories: number) =>
+    `Scrum: ${sprints === 1 ? '1 Sprint' : `${sprints} Sprints`} (geplant)${stories ? `, ${stories === 1 ? '1 Story' : `${stories} Stories`} mit Story Points` : ''} übernommen – das Projekt arbeitet jetzt hybrid (Ansicht › Backlog).`,
+  exportedScrum: (sprint: string | undefined, points: string | undefined) =>
+    `Sprint und Story Points stehen in ${[sprint && `„${sprint}“ (Sprint)`, points && `„${points}“ (Story Points)`].filter(Boolean).join(' und ')} – in MS Project als Spalte einblenden bzw. nach „Sprint“ gruppieren.`,
   calTooMany: (n: number) => `Der Kalender hat ${n} freie Tage – E-Sources rechnet mit den ersten 120, der Originalkalender bleibt für den Export erhalten.`,
   mpp: '.mpp kann E-Sources nicht lesen – bitte in MS Project „Speichern unter …“ › „XML-Format (*.xml)“ wählen und die XML-Datei laden.',
   exportTrelloHint: 'Projekt als Trello-Board (JSON-Datei) speichern – Spalten als Listen, Vorgänge als Karten mit Checklisten, Tags als Labels, Personen als Mitglieder; was Trello nicht kennt (Vorgänger, Dauer, Aufwand, Gliederung), steht im eigenen Abschnitt und kommt beim Import zurück',

@@ -274,7 +274,7 @@ const COLS: Record<string, string[]> = {
 };
 const yes = (s: string | undefined) => !!s && /^(ja|yes|true|wahr|1|x)$/i.test(s.trim());
 
-export type TableImport = { ok: true; ws: Workspace; project: string; tasks: number; links: number; persons: number; skipped: number };
+export type TableImport = { ok: true; ws: Workspace; project: string; tasks: number; links: number; persons: number; skipped: number; /** V216: Sprints und Stories mit Points (Jira) */ sprints?: number; stories?: number };
 export type TableResult = TableImport | { ok: false; error: 'empty' | 'noName' | 'full' | 'ics' };
 
 function newProjectName(ws: Workspace, base: string): string {
@@ -430,7 +430,7 @@ function build(ws0: Workspace, name: string, tasks: TaskIn[], now: number, merge
         : p,
     ),
   };
-  return { ok: true, ws, project: pid, tasks: ids.length, links, persons: (ws.persons ?? []).length - before, skipped: 0 };
+  return { ok: true, ws, project: pid, tasks: ids.length, links, persons: (ws.persons ?? []).length - before, skipped: 0, sprints: sprints.length, stories: [...scrumOf.values()].filter((v) => v.storyPoints !== undefined).length };
 }
 
 /** V213: höchstens so viele Sprints aus einer Datei */

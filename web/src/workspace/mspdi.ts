@@ -22,6 +22,8 @@ import { calendarFor, FREE_MAX, offBetween, withCalendar } from './calendar';
 import { logOf, sumHours } from './focusTimer';
 import { entryPerson } from './timeSheet';
 import { child, kids, local, parseXml, val, type XNode } from './xmlLite';
+import { cleanPoints, sprintsOf } from './sprints';
+import { newId } from './workspace';
 
 export const MSPDI_NS = 'http://schemas.microsoft.com/project';
 const DAY_START = '08:00:00';
@@ -91,6 +93,78 @@ export function mergeEls(own: El[], foreign: ForeignEl[] | undefined, order: str
     .join('');
 }
 
+// ---------------------------------------------------------------- V216 (F-104, Doc V215): Sprint und Story Points
+
+/**
+ * Feldkennungen (FieldID) der Vorgangsfelder in MSPDI: Vorgang = 0x0B400000 + Index. Gesucht wird „ab Text30 abwärts“
+ * bzw. „ab Zahl20 abwärts“ (Doc V215 M2) – die hinteren Felder sind in der Praxis am seltensten belegt.
+ */
+export const TEXT_FIELDS: readonly (readonly [string, number])[] = [
+  ...Array.from({ length: 20 }, (_, i) => [`Text${30 - i}`, 188744016 - i] as const), // Text30 … Text11
+  ...([[10, 188743750], [9, 188743749], [8, 188743748], [7, 188743747], [6, 188743746], [5, 188743743], [4, 188743740], [3, 188743737], [2, 188743734], [1, 188743731]] as const).map(([k, id]) => [`Text${k}`, id] as const),
+];
+export const NUMBER_FIELDS: readonly (readonly [string, number])[] = [
+  ...Array.from({ length: 15 }, (_, i) => [`Number${20 - i}`, 188743996 - i] as const), // Number20 … Number6
+  ...Array.from({ length: 5 }, (_, i) => [`Number${5 - i}`, 188743771 - i] as const), // Number5 … Number1
+];
+/** M4: Erkennung am Feldnamen (Alias), Groß-/Kleinschreibung egal – wie beim Jira-Import */
+const SPRINT_ALIAS = new Set(['sprint']);
+const POINTS_ALIAS = new Set(['story points', 'story point estimate', 'story-points', 'storypoints']);
+/** höchstens so viele Sprints aus einer Datei (wie Jira) */
+const SPRINTS_IN = 200;
+
+export interface ScrumField {
+  id: number;
+  /** interner Feldname, z. B. „Text30“ */
+  field: string;
+  alias: string;
+  /** Definition fehlt in der Datei und wird beim Export ergänzt */
+  add: boolean;
+}
+/** Feldname wie in der deutschen Oberfläche von MS Project („Zahl20“ statt „Number20“). */
+export const fieldLabel = (f: string): string => f.replace(/^Number/, 'Zahl');
+
+const fieldIdOf = (xml: string): string => /<(?:\w+:)?FieldID>\s*(\d+)\s*</.exec(xml)?.[1] ?? '';
+const defsOf = (xml: string | undefined): { id: string; field: string; alias: string }[] => {
+  if (!xml) return [];
+  try {
+    return kids(parseXml(xml), 'ExtendedAttribute').map((d) => ({ id: val(d, 'FieldID'), field: val(d, 'FieldName'), alias: val(d, 'Alias') }));
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * M2/M3: Welche Felder Sprint und Story Points beim Export bekommen – nur, wenn das Projekt Scrum-Daten hat.
+ * Gibt es in der Originaldatei schon ein Feld mit dem Namen „Sprint“ bzw. „Story Points“, wird es weiterbenutzt;
+ * sonst das erste freie (belegte Felder aus der Datei bleiben unberührt). `null` = keine Scrum-Daten.
+ */
+export function mspdiScrumFields(ws: Workspace, pid: string): { sprint?: ScrumField; points?: ScrumField } | null {
+  const p = projectById(ws, pid);
+  if (!p) return null;
+  const notes = notesOf(ws).filter((n) => n.project === pid);
+  const hasSprints = sprintsOf(p).length > 0;
+  const hasPoints = notes.some((n) => n.storyPoints !== undefined);
+  if (!hasSprints && !hasPoints) return null;
+  const defs = defsOf(p.foreign?.mspdi?.find((e) => e.n === 'ExtendedAttributes')?.x);
+  const used = new Set(defs.map((d) => d.id));
+  const scan = (els: ForeignEl[] | undefined) => els?.forEach((e) => e.n === 'ExtendedAttribute' && used.add(fieldIdOf(e.x)));
+  scan(p.foreign?.summary);
+  notes.forEach((n) => scan(n.foreign?.mspdi));
+  const pick = (aliases: Set<string>, list: typeof TEXT_FIELDS, alias: string): ScrumField | undefined => {
+    const have = defs.find((d) => aliases.has(fold(d.alias)) && d.id);
+    if (have) return { id: Number(have.id), field: have.field || list.find(([, id]) => String(id) === have.id)?.[0] || alias, alias: have.alias, add: false };
+    const free = list.find(([, id]) => !used.has(String(id)));
+    if (!free) return undefined;
+    used.add(String(free[1]));
+    return { id: free[1], field: free[0], alias, add: true };
+  };
+  // beide Felder zusammen (wie die Spalten beim Jira-Export)
+  const sprint = pick(SPRINT_ALIAS, TEXT_FIELDS, 'Sprint');
+  const points = pick(POINTS_ALIAS, NUMBER_FIELDS, 'Story Points');
+  return { ...(sprint ? { sprint } : {}), ...(points ? { points } : {}) };
+}
+
 // ---------------------------------------------------------------- Export
 
 export interface MspdiOptions {
@@ -136,6 +210,38 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
   const fx = (els: ForeignEl[] | undefined) => (origCal ? els : els?.filter((e) => e.n !== 'CalendarUID'));
   const pfx = origCal ? pf?.mspdi : pf?.mspdi?.filter((e) => e.n !== 'Calendars');
 
+  // V216 (F-104, Doc V215 B): Sprint und Story Points als benutzerdefinierte Felder
+  const sf = mspdiScrumFields(ws, pid);
+  const sprintName = new Map(sprintsOf(p).map((s) => [s.id, s.name]));
+  const ownIds = new Set([sf?.sprint?.id, sf?.points?.id].filter((v): v is number => v !== undefined).map(String));
+  const scrumEls = (n: Note | undefined): El[] => {
+    if (!n || !sf) return [];
+    const out: El[] = [];
+    const name = n.sprint ? sprintName.get(n.sprint) : undefined;
+    if (sf.sprint && name) out.push(raw('ExtendedAttribute', `<ExtendedAttribute><FieldID>${sf.sprint.id}</FieldID><Value>${x(name)}</Value></ExtendedAttribute>`));
+    if (sf.points && n.storyPoints !== undefined) out.push(raw('ExtendedAttribute', `<ExtendedAttribute><FieldID>${sf.points.id}</FieldID><Value>${n.storyPoints}</Value></ExtendedAttribute>`));
+    return out;
+  };
+  /** Werte unserer Felder schreibt E-Sources selbst – mitgeführte gleiche Felder nicht doppelt */
+  const fxT = (els: ForeignEl[] | undefined) => fx(els)?.filter((e) => !(e.n === 'ExtendedAttribute' && ownIds.has(fieldIdOf(e.x))));
+  const newDefs = [sf?.sprint, sf?.points]
+    .filter((f): f is ScrumField => !!f?.add)
+    .map((f) => `<ExtendedAttribute><FieldID>${f.id}</FieldID><FieldName>${f.field}</FieldName><Alias>${x(f.alias)}</Alias></ExtendedAttribute>`)
+    .join('');
+  const oldDefs = pf?.mspdi?.find((e) => e.n === 'ExtendedAttributes')?.x;
+  const defsEl: El[] = !newDefs
+    ? []
+    : [
+        raw(
+          'ExtendedAttributes',
+          !oldDefs
+            ? `<ExtendedAttributes>${newDefs}</ExtendedAttributes>`
+            : /<\/(?:\w+:)?ExtendedAttributes>\s*$/.test(oldDefs)
+              ? oldDefs.replace(/(<\/(?:\w+:)?ExtendedAttributes>)\s*$/, `${newDefs}$1`)
+              : oldDefs.replace(/\/>\s*$/, `>${newDefs}</ExtendedAttributes>`),
+        ),
+      ];
+
   const tasks: TaskOut[] = [];
   const counters: number[] = [];
   g.rows.forEach((row, i) => {
@@ -179,7 +285,7 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
     sum.push(raw('Baseline', `<Baseline><Number>0</Number>${p.baseline.start ? `<Start>${p.baseline.start}T${DAY_START}</Start>` : ''}${p.baseline.end ? `<Finish>${p.baseline.end}T${DAY_END}</Finish>` : ''}${p.baseline.budget !== undefined ? `<Cost>${money(p.baseline.budget)}</Cost>` : ''}</Baseline>`));
   }
   taskXml.push(`<Task>${mergeEls(sum, fx(pf?.summary), TASK_ORDER)}</Task>`);
-  for (const t of tasks) taskXml.push(`<Task>${mergeEls(taskEls(ws, p, t, uidOf, anchor, hpd), fx(t.note?.foreign?.mspdi), TASK_ORDER)}</Task>`);
+  for (const t of tasks) taskXml.push(`<Task>${mergeEls([...taskEls(ws, p, t, uidOf, anchor, hpd), ...scrumEls(t.note)], fxT(t.note?.foreign?.mspdi), TASK_ORDER)}</Task>`);
 
   // Resources
   const resXml = resIds.map((id) => {
@@ -258,13 +364,14 @@ function exportCalc(ws: Workspace, pid: string, o: MspdiOptions): string {
     ...el('DurationFormat', 7, true),
     ...el('WorkFormat', 2, true),
     ...el('NewTasksAreManual', false, true),
+    ...defsEl,
     raw('Calendars', origCal ? origCal.x : calendarXml(calUid, start, finish)),
     raw('Tasks', `<Tasks>${taskXml.join('')}</Tasks>`),
     raw('Resources', `<Resources>${resXml.join('')}</Resources>`),
     raw('Assignments', `<Assignments>${asgXml.join('')}</Assignments>`),
   ];
   const head = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', ...(o.generator ? [`<!-- ${x(o.generator)} -->`] : [])];
-  return `${head.join('\n')}\n<Project xmlns="${MSPDI_NS}">${mergeEls(projEls, pfx, PROJECT_ORDER)}</Project>\n`;
+  return `${head.join('\n')}\n<Project xmlns="${MSPDI_NS}">${mergeEls(projEls, defsEl.length ? pfx?.filter((e) => e.n !== 'ExtendedAttributes') : pfx, PROJECT_ORDER)}</Project>\n`;
 }
 
 function taskEls(ws: Workspace, p: Project, t: TaskOut, uidOf: Map<string, number>, anchor: string, hpd: number): El[] {
@@ -349,6 +456,9 @@ export interface MspdiImport {
   kept: number;
   /** Hinweise, z. B. `calTooMany:140` (mehr freie Tage, als E-Sources fasst – der Originalkalender bleibt trotzdem erhalten) */
   notes: string[];
+  /** V216 (F-104): angelegte Sprints und Stories mit Story Points (Felder „Sprint“/„Story Points“) */
+  sprints: number;
+  stories: number;
 }
 export type MspdiResult = MspdiImport | { ok: false; error: 'xml' | 'notMspdi' | 'empty' | 'full'; detail?: string };
 
@@ -450,6 +560,15 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
   }
   const sumBase = sumX ? kids(sumX, 'Baseline').find((b) => val(b, 'Number') === '0') : undefined;
 
+  // V216 (F-104, Doc V215 M4): Felder „Sprint“ und „Story Points“ am Namen (Alias) erkennen
+  const defs = kids(child(root, 'ExtendedAttributes'), 'ExtendedAttribute');
+  const fieldFor = (aliases: Set<string>) => defs.find((d) => aliases.has(fold(val(d, 'Alias'))) && val(d, 'FieldID'));
+  const sprintField = fieldFor(SPRINT_ALIAS) ? val(fieldFor(SPRINT_ALIAS)!, 'FieldID') : '';
+  const pointsField = fieldFor(POINTS_ALIAS) ? val(fieldFor(POINTS_ALIAS)!, 'FieldID') : '';
+  const scrumAttr = (c: XNode) => local(c.name) === 'ExtendedAttribute' && !!val(c, 'FieldID') && (val(c, 'FieldID') === sprintField || val(c, 'FieldID') === pointsField);
+  const attrOf = (t: XNode, id: string) => (id ? val(kids(t, 'ExtendedAttribute').find((a) => val(a, 'FieldID') === id) ?? t, 'Value') : '').trim();
+  const scrumIn: { id: string; sprint?: string; points?: number }[] = [];
+
   // Personen (Ressourcen): zusammenführen nach Wunsch (F5), sonst „(Import)“
   const mergeSet = new Set((o.merge ?? []).map(fold));
   const resByUid = new Map<string, string>();
@@ -530,7 +649,7 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
       if (fa.length) assign[person] = fa;
     }
     // Vorgängerverweise im Projekt liest E-Sources selbst – nur fremde (andere Projekte) mitführen
-    const fm = count(foreignOf(t, OWN_TASK, (c) => (local(c.name) === 'Baseline' && val(c, 'Number') === '0') || (local(c.name) === 'PredecessorLink' && val(c, 'CrossProject') !== '1' && workUids.has(val(c, 'PredecessorUID')))));
+    const fm = count(foreignOf(t, OWN_TASK, (c) => (local(c.name) === 'Baseline' && val(c, 'Number') === '0') || (local(c.name) === 'PredecessorLink' && val(c, 'CrossProject') !== '1' && workUids.has(val(c, 'PredecessorUID'))) || scrumAttr(c)));
     const fb: ForeignBag | undefined = fm.length || Object.keys(assign).length ? { ...(fm.length ? { mspdi: fm } : {}), ...(Object.keys(assign).length ? { assign } : {}) } : undefined;
     const effort = !summary && (workH !== undefined || actH !== undefined) ? { ...(workH !== undefined && !use.length ? { plan: Math.round(workH * 100) / 100 } : {}), ...(actH !== undefined ? { actual: Math.round(actH * 100) / 100 } : {}) } : undefined;
     const cost = !summary && (fixed > 0 || act !== undefined) ? { ...(fixed > 0 ? { plan: fixed } : {}), ...(act !== undefined ? { actual: act } : {}) } : undefined;
@@ -556,6 +675,9 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
     );
     ws = r.ws;
     idByUid.set(val(t, 'UID'), r.id);
+    const spName = attrOf(t, sprintField).slice(0, 60);
+    const pts = pointsField && attrOf(t, pointsField) ? cleanPoints(Number(attrOf(t, pointsField).replace(',', '.'))) : undefined;
+    if (spName || pts !== undefined) scrumIn.push({ id: r.id, ...(spName ? { sprint: spName } : {}), ...(pts !== undefined ? { points: pts } : {}) });
     stack[level - 1] = r.id;
     (order[parent ?? ''] ??= []).push(r.id);
     const b0 = kids(t, 'Baseline').find((b) => val(b, 'Number') === '0');
@@ -589,16 +711,35 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
     }
   }
   const goal = sumX ? child(sumX, 'Notes')?.text.trim() : '';
+  // M5: wie Jira – Sprints nach Namen anlegen (Reihenfolge des ersten Auftretens, „geplant“), Points setzen, Projekt hybrid
+  const sprintIds = new Map<string, { id: string; name: string }>();
+  const scrumOf = new Map<string, Partial<Pick<Note, 'sprint' | 'storyPoints'>>>();
+  for (const e of scrumIn) {
+    let sid: string | undefined;
+    if (e.sprint) {
+      const k = fold(e.sprint);
+      if (!sprintIds.has(k) && sprintIds.size < SPRINTS_IN) sprintIds.set(k, { id: newId(), name: e.sprint });
+      sid = sprintIds.get(k)?.id;
+    }
+    scrumOf.set(e.id, { ...(sid ? { sprint: sid } : {}), ...(e.points !== undefined ? { storyPoints: e.points } : {}) });
+  }
+  const sprints = [...sprintIds.values()].map((v) => ({ id: v.id, name: v.name, state: 'planned' as const }));
+  const scrum = scrumOf.size > 0;
   ws = {
     ...ws,
-    notes: (ws.notes ?? []).map((n) => (after.has(n.id) ? { ...n, after: after.get(n.id)! } : n)),
+    notes: (ws.notes ?? []).map((n) => {
+      const a = after.has(n.id) ? { ...n, after: after.get(n.id)! } : n;
+      const sc = scrumOf.get(n.id);
+      return sc ? { ...a, ...sc } : a;
+    }),
     projects: (ws.projects ?? []).map((p) =>
       p.id === pid
         ? {
             ...p,
             calendar,
             order,
-            ...(company ? { charter: { ...p.charter, client: company } } : {}),
+            ...(company || scrum ? { charter: { ...p.charter, ...(company ? { client: company } : {}), ...(scrum ? { model: p.charter?.model ?? ('hybrid' as const) } : {}) } } : {}),
+            ...(sprints.length ? { sprints } : {}),
             ...(Object.keys(baseline.tasks).length || baseline.start ? { baseline } : {}),
             ...(goal ? { brief: { goal } } : {}),
             foreign: pForeign,
@@ -606,7 +747,7 @@ export function importMspdi(ws: Workspace, xml: string, o: { merge?: string[]; n
         : p,
     ),
   };
-  return { ok: true, ws, project: pid, tasks: work.length, persons: personsAdded, merged: mergedNames, links, kept, notes };
+  return { ok: true, ws, project: pid, tasks: work.length, persons: personsAdded, merged: mergedNames, links, kept, notes, sprints: sprints.length, stories: [...scrumOf.values()].filter((v) => v.storyPoints !== undefined).length };
 }
 
 /** Freie Werktage eines MSPDI-Kalenders: Ausnahmen alt (WeekDay DayType 0) und neu (Exceptions), nur Mo–Fr. */

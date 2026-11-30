@@ -58,7 +58,10 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     else if (kind === 'asana') download(name, Tf.exportAsanaCsv(ws, pid), 'text/csv;charset=utf-8');
     else if (kind === 'jira') download(name, Tf.exportJiraCsv(ws, pid), 'text/csv;charset=utf-8');
     else download(name, Mx.exportMspdi(ws, pid, { generator: gen }), 'application/xml');
-    tell(kind === 'asana' ? T.exportedAsana(name) : kind === 'jira' ? T.exportedJira(name) : kind === 'trello' ? T.exportedTrello(name) : kind === 'csv' ? T.exportedCsv(name) : kind === 'ics' ? T.exportedIcs(name) : T.exported(name));
+    // V216 (F-104): beim XML-Export sagen, in welchen Feldern Sprint und Story Points stehen
+    const sf = kind === 'mspdi' ? Mx.mspdiScrumFields(ws, pid) : null;
+    const scrumSaid = sf && (sf.sprint || sf.points) ? ` ${T.exportedScrum(sf.sprint && Mx.fieldLabel(sf.sprint.field), sf.points && Mx.fieldLabel(sf.points.field))}` : '';
+    tell(kind === 'asana' ? T.exportedAsana(name) : kind === 'jira' ? T.exportedJira(name) : kind === 'trello' ? T.exportedTrello(name) : kind === 'csv' ? T.exportedCsv(name) : kind === 'ics' ? T.exportedIcs(name) : T.exported(name) + scrumSaid);
   };
   const exportProject = (pid: string) => {
     setAsk(null);
@@ -73,7 +76,7 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
       if (!r.ok) return tell(T.error[r.error]);
       dispatch({ type: 'exchange', ws: r.ws });
       const pj = projectById(r.ws, r.project)!;
-      const said = T.importedTable(pj.name, r.tasks, r.links, r.persons, a.kind) + (r.skipped ? ` ${T.skipped(r.skipped)}` : '');
+      const said = T.importedTable(pj.name, r.tasks, r.links, r.persons, a.kind) + (r.skipped ? ` ${T.skipped(r.skipped)}` : '') + (r.sprints || r.stories ? ` ${T.scrumIn(r.sprints ?? 0, r.stories ?? 0)}` : '');
       const undo = () => dispatch({ type: 'exchange', ws: before });
       tell(said, undo);
       onImported?.(r.project, pj.name, undefined, { text: said, undo });
@@ -97,7 +100,7 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     dispatch({ type: 'exchange', ws: r.ws });
     const pj = projectById(r.ws, r.project)!;
     const tooMany = r.notes.find((n) => n.startsWith('calTooMany:'));
-    const said = T.imported(pj.name, r.tasks, r.links, r.persons, r.merged.length, r.kept) + (tooMany ? ` ${T.calTooMany(Number(tooMany.split(':')[1]))}` : '');
+    const said = T.imported(pj.name, r.tasks, r.links, r.persons, r.merged.length, r.kept) + (tooMany ? ` ${T.calTooMany(Number(tooMany.split(':')[1]))}` : '') + (r.sprints || r.stories ? ` ${T.scrumIn(r.sprints, r.stories)}` : '');
     const undo = () => dispatch({ type: 'exchange', ws: before });
     tell(said, undo);
     onImported?.(r.project, pj.name, undefined, { text: said, undo });

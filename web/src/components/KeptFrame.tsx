@@ -117,6 +117,9 @@ export function dropKeptFrames() {
 /** Anzahl der gehaltenen Seiten (für Tests/Prüfung im Browser). */
 export const keptCount = () => kept.size;
 
+/** V210 (F-200 Untersuchen): das iframe einer festen Seite (Schlüssel wie `id` des Platzhalters). */
+export const keptFrameOf = (id: string): HTMLIFrameElement | null => kept.get(id)?.box.querySelector('iframe') ?? null;
+
 export function KeptFrame(p: KeptFrameProps) {
   const slot = useRef<HTMLDivElement>(null);
 

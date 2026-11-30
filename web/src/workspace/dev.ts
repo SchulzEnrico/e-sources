@@ -2,6 +2,7 @@
  * F-200 Stufe 1: Entwickler-Modus – echte Größe der Seite in CSS-Pixeln und die passende Geräteklasse.
  * Media Queries der Seite richten sich nach dieser Größe, nicht nach dem Slot auf dem Bildschirm.
  */
+import { INSPECT_W, type InspectView, clampInspectW, isInspectView } from './inspect';
 
 /** Gängige Breakpoints (Breite in CSS-Pixeln, ab der die Klasse gilt). */
 export const DEV_BREAKPOINTS = [
@@ -35,6 +36,10 @@ export const DEV_DEVICES = [
   { id: 'laptop', name: 'Laptop', w: 1280, h: 800 },
   { id: 'desktop', name: 'Desktop', w: 1440, h: 900 },
   { id: 'fullhd', name: 'Full HD', w: 1920, h: 1080 },
+  // V210 (Enrico arbeitet jetzt auch an 27" und 49"): große Bildschirme
+  { id: 'wqhd', name: 'WQHD (27")', w: 2560, h: 1440 },
+  { id: 'uhd', name: '4K UHD', w: 3840, h: 2160 },
+  { id: 'ultrawide', name: 'Ultrawide (49")', w: 5120, h: 1440 },
 ] as const;
 
 /** Zoom-Test wie Browser-Zoom (WCAG 1.4.4 Text vergrößern, 1.4.10 Reflow). */
@@ -45,14 +50,18 @@ export type DevDevice = (typeof DEV_DEVICES)[number];
 export const devDeviceOf = (id?: string): DevDevice | undefined => DEV_DEVICES.find((d) => d.id === id);
 
 /** Gültige gespeicherte Einstellung? Unbekanntes fällt weg; leer = undefined. */
-export function parseDevView(v: unknown): { device?: string; turned?: boolean; scale?: number; grid?: boolean } | undefined {
+export function parseDevView(v: unknown): { device?: string; turned?: boolean; scale?: number; grid?: boolean; inspect?: InspectView; inspectW?: number } | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const o = v as Record<string, unknown>;
   const device = typeof o.device === 'string' && devDeviceOf(o.device) ? o.device : undefined;
   const turned = device && o.turned === true ? true : undefined;
   const scale = typeof o.scale === 'number' && o.scale !== 100 && (DEV_SCALES as readonly number[]).includes(o.scale) ? o.scale : undefined;
   const grid = o.grid === true ? true : undefined;
-  const out = { ...(device ? { device } : {}), ...(turned ? { turned } : {}), ...(scale ? { scale } : {}), ...(grid ? { grid } : {}) };
+  // V210: Untersuchen-Slot (Ansicht und Breite); Breite nur, wenn sie vom Start abweicht
+  const inspect = isInspectView(o.inspect) ? o.inspect : undefined;
+  const w = typeof o.inspectW === 'number' ? clampInspectW(o.inspectW) : undefined;
+  const inspectW = w !== undefined && w !== INSPECT_W.start ? w : undefined;
+  const out = { ...(device ? { device } : {}), ...(turned ? { turned } : {}), ...(scale ? { scale } : {}), ...(grid ? { grid } : {}), ...(inspect ? { inspect } : {}), ...(inspectW ? { inspectW } : {}) };
   return Object.keys(out).length ? out : undefined;
 }
 

@@ -16,7 +16,7 @@ import { type Profile, setProfile } from './profile';
 import * as Win from './windows';
 import * as Mv from './move';
 import type { Min, Node, Zone } from './tree';
-import type { Arrangement, Bookmark, NoteAttachment, Workspace } from './types';
+import type { Arrangement, Bookmark, DevView, NoteAttachment, Workspace } from './types';
 import * as B from './bookmarks';
 import * as W from './workspace';
 import * as C from './closed';
@@ -159,7 +159,7 @@ export type Action =
   /** F-200: Entwickler-Modus je Portal */
   | { type: 'devPanel'; id: string }
   | { type: 'panelReload'; id: string; min?: number }
-  | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number; grid?: boolean }
+  | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number; grid?: boolean; inspect?: DevView['inspect'] | null; inspectW?: number }
   /** F-06: Portale pausieren. */
   | { type: 'pause'; minutes: number }
   /** V209 (F-64): Portal-Gruppen je Desk */
@@ -1219,7 +1219,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'devPanel':
       return W.toggleDevPanel(ws, a.id);
     case 'devView':
-      return W.setDevView(ws, a.id, { device: a.device, turned: a.turned, scale: a.scale, grid: a.grid });
+      return W.setDevView(ws, a.id, { device: a.device, turned: a.turned, scale: a.scale, grid: a.grid, inspect: a.inspect, inspectW: a.inspectW });
     case 'pause':
       return setPause(ws, a.minutes);
     case 'keepPanel':

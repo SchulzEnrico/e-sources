@@ -20,7 +20,7 @@ import {
 } from './screen';
 import { LOOK_DEFAULT } from './look';
 import * as T from './tree';
-import type { Arrangement, PanelMeta, Area, RulerSettings, Slot, Tab, Workspace } from './types';
+import type { Arrangement, DevView, PanelMeta, Area, RulerSettings, Slot, Tab, Workspace } from './types';
 
 /** Mindestgröße, wenn die Oberfläche keine eigene angibt (Anteil der Fläche). */
 export const DEFAULT_MIN: T.Min = { w: 0.08, h: 0.12 };
@@ -901,7 +901,7 @@ export function toggleDevPanel(ws: Workspace, id: string): Workspace {
 }
 
 /** F-200 Stufe 2: Gerät, Drehen oder Zoom-Test der Entwickler-Leiste ändern (nur im Entwickler-Modus). */
-export function setDevView(ws: Workspace, id: string, change: { device?: string | null; turned?: boolean; scale?: number; grid?: boolean }): Workspace {
+export function setDevView(ws: Workspace, id: string, change: { device?: string | null; turned?: boolean; scale?: number; grid?: boolean; inspect?: DevView['inspect'] | null; inspectW?: number }): Workspace {
   return mapPanel(ws, id, (p) => {
     if (!p.dev) return p;
     const cur = p.devView ?? {};
@@ -911,6 +911,9 @@ export function setDevView(ws: Workspace, id: string, change: { device?: string 
       turned: change.device !== undefined ? (change.turned ?? false) : (change.turned ?? cur.turned),
       scale: change.scale ?? cur.scale,
       grid: change.grid ?? cur.grid,
+      // V210: null schließt den Untersuchen-Slot
+      inspect: change.inspect === null ? undefined : (change.inspect ?? cur.inspect),
+      inspectW: change.inspectW ?? cur.inspectW,
     });
     const { devView: _old, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
     return next ? { ...rest, devView: next } : rest;

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { DEV_DEVICES, DEV_SCALES, breakpointOf, devMeasure, devSizeOf } from '../workspace/dev';
 import type { DevView } from '../workspace/types';
-import { DEV_TEXT } from '../workspace/terms';
+import { DEV_TEXT, INSPECT_TEXT } from '../workspace/terms';
 import { offerTourOnce, requestTour } from '../workspace/tour';
 import { flash, noticeLater } from '../workspace/flash';
 
@@ -18,6 +18,9 @@ export function DevBar(props: {
   url?: string;
   onView: (change: { device?: string | null; turned?: boolean; scale?: number; grid?: boolean }) => void;
   onRuler: () => void;
+  /** V210 (F-200 Untersuchen): Slot offen? und umschalten */
+  inspect?: boolean;
+  onInspect?: () => void;
   onEnd: () => void;
 }) {
   const v = props.view ?? {};
@@ -112,6 +115,11 @@ export function DevBar(props: {
         <button type="button" aria-pressed={props.ruler} onClick={props.onRuler} title={DEV_TEXT.rulerTitle}>
           {DEV_TEXT.ruler}
         </button>
+        {props.onInspect && (
+          <button type="button" className="devbar__inspect" aria-pressed={!!props.inspect} onClick={props.onInspect} title={INSPECT_TEXT.btnTitle} aria-keyshortcuts="Alt+Shift+I">
+            {INSPECT_TEXT.btn}
+          </button>
+        )}
         <button type="button" onClick={ownTab} disabled={!props.url} title={props.url ? DEV_TEXT.ownTabTitle : DEV_TEXT.ownTabNone}>
           {DEV_TEXT.ownTab}
         </button>

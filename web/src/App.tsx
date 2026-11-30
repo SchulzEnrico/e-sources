@@ -100,7 +100,7 @@ import type { NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
-import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
+import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
 import { browserOf, currentUa, modKey } from './workspace/browser';
@@ -1803,6 +1803,8 @@ function DeskApp(props: DeskProps) {
     tileMode && !phone && notesView === 1 && noteSync.tree
       ? [...(taskStage && T.hasLeaf(noteSync.tree, TS.STAGE_LEAF) ? [TS.STAGE_LEAF] : []), ...T.readingOrder(noteSync.tree).filter((id) => tilePads.some((x) => x.id === id))]
       : [];
+  // V210 (Enrico 30.11.): Platz für „Zeigt“ immer frei halten, wenn Solo mehr als eines zeigen könnte – sonst verspringt die Leiste
+  const soloSpace = tileMode && !phone && tilePads.length + (taskStage ? 1 : 0) > 1;
   const soloNow = (noteViewTree && T.leaves(noteViewTree.tree)[0]) ?? soloChoices[0] ?? '';
   // V198: ein Pad, das in Solo nach vorn kommt (neu angelegt, aus Dock oder Cockpit geholt), füllt den Desk –
   // vorher blieb es hinter der Main Stage unsichtbar
@@ -1937,6 +1939,25 @@ function DeskApp(props: DeskProps) {
     if (r) sayLive(NOTES_TREE_TEXT.sized(Math.round(r.w * iw), Math.round(r.h * ih)));
   };
   /** F1: „Gleich verteilen“ – im Note Desk für die Pads (gleicher Knopf, gleiche Taste wie bei Slots, NF-08). */
+  // V210 (Enrico 30.11.): Pad als Main Stage – Scheinwerfer im Pad-Kopf; zurück holt die Anordnung von vorher
+  const padStageBack = useRef(new Map<string, T.Node | null>());
+  const togglePadStage = (id: string, name: string, at: HTMLElement | null) => {
+    if (tilePads.length < 2) return sayLive(PAD_STAGE_TEXT.alone);
+    const on = !NT.isPadStage(noteTree, id);
+    if (on) {
+      padStageBack.current.set(id, noteTree);
+      saveNotes(NT.padOnStage(noteTree, id));
+    } else {
+      const back = padStageBack.current.get(id);
+      padStageBack.current.delete(id);
+      // die alte Anordnung nur, wenn noch dieselben Pads drin sind – sonst gleich verteilen
+      const same = back && tilePads.every((x) => T.hasLeaf(back, x.id)) && T.leaves(back).length === T.leaves(noteTree ?? back).length;
+      if (same) saveNotes(back);
+      else evenNotes();
+    }
+    sayLive(PAD_STAGE_TEXT.said(name, on));
+    window.setTimeout(() => (at?.isConnected ? at : document.querySelector<HTMLElement>(`[data-pad-id="${CSS.escape(id)}"] .pad__stage`))?.focus(), 60);
+  };
   const evenNotes = () => {
     if (!noteTree || T.isLeaf(noteTree)) return notify(NOTES_TREE_TEXT.evenOne);
     saveNotes(NT.equalNotes(noteTree));
@@ -2149,6 +2170,7 @@ function DeskApp(props: DeskProps) {
               box={{ w: iw, h: ih, gap: GAP }}
               top={fullOn ? true : tileMode ? p.id === tilePads.at(-1)?.id : z === deskPads.length - 1}
               full={{ on: fullOn === p.id, toggle: () => toggleFull(p.id, padName(p)) }}
+              stageBtn={tiled && !phone ? { on: NT.isPadStage(noteTree, p.id), toggle: (at) => togglePadStage(p.id, padName(p), at) } : undefined}
               plan={
                 fullOn
                   ? undefined
@@ -3548,6 +3570,18 @@ function DeskApp(props: DeskProps) {
       return;
     }
     if (e.altKey && !e.metaKey && e.code === 'KeyG' && !e.repeat) return evenly();
+    // V210 (F-200 Untersuchen, Doc V210 U9): Alt/⌥+Umschalt+I – Untersuchen-Slot am aktiven Portal im Entwickler-Modus
+    if (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyI' && !e.repeat) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const id = currentPanel();
+      const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
+      if (!pm?.dev) return notify(INSPECT_TEXT.needDev);
+      const on = !pm.devView?.inspect;
+      dispatch({ type: 'devView', id: pm.id, inspect: on ? 'elements' : null });
+      if (!on) sayLive(INSPECT_TEXT.closed(pm.name));
+      return;
+    }
     // V141 (F-106, K14 I4): Alt/⌥+E öffnet überall den Gedankenparkplatz (vorher frei)
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyE' && !e.repeat) {
       e.preventDefault();
@@ -4378,6 +4412,14 @@ function DeskApp(props: DeskProps) {
         if (!pm.dev) dispatch({ type: 'devPanel', id: pm.id });
         return window.setTimeout(() => setTour('dev'), pm.dev ? 0 : 250);
       }
+      case 'devInspect': {
+        // V210 (F-200 Untersuchen): am aktiven Portal; ist der Entwickler-Modus aus, wird er mit eingeschaltet
+        const id = currentPanel();
+        const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
+        if (!pm) return notify(INSPECT_TEXT.needDev);
+        if (!pm.dev) dispatch({ type: 'devPanel', id: pm.id });
+        return window.setTimeout(() => dispatch({ type: 'devView', id: pm.id, inspect: 'elements' }), pm.dev ? 0 : 50);
+      }
       case 'devMode': {
         const id = currentPanel();
         const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
@@ -4776,6 +4818,30 @@ function DeskApp(props: DeskProps) {
             </button>
           </>
         )}
+        {/* V210 (Enrico 30.11.): Rad „Zeigt“ hängt links am View-Rad, ohne Platz in der Leiste zu nehmen – sonst verspringt die zentrierte Gruppe beim Wechsel auf Solo */}
+        <span className="tb-viewgroup">
+        {/* Platz immer frei halten, sobald Solo etwas zu wählen hätte – unsichtbar, solange nicht Solo */}
+        {soloSpace && soloChoices.length <= 1 && (
+          <span className="tb-padbox tb-solobox tb-solobox--space" aria-hidden="true">
+            <span className="tb-padname">{SOLO_PICK_TEXT.label}</span>
+            <span className="tb-solospace" />
+          </span>
+        )}
+        {soloChoices.length > 1 && (
+          <span className="tb-padbox tb-solobox">
+            <span className="tb-padname" aria-hidden="true">{SOLO_PICK_TEXT.label}</span>
+            <ModeWheel
+              className="tb-viewwheel tb-padwheel tb-solowheel"
+              label={SOLO_PICK_TEXT.wheel}
+              value={soloNow}
+              onChange={(id) => {
+                setSoloPick(id);
+                sayLive(SOLO_PICK_TEXT.now(noteName(id)));
+              }}
+              options={soloChoices.map((id) => ({ id, name: noteName(id), hint: SOLO_PICK_TEXT.hint(noteName(id)) }))}
+            />
+          </span>
+        )}
         {/* F-127: Knopf „Ansicht“ – Arbeitsfläche → 2 × 2 → 2 → 1; V83 (F-216): als Umschalt-Rad (Anschlag) */}
         {/* V172: auf dem Telefon zeigt der Note Desk immer ein Pad – statt View wechselt das Rad „Pad“ zwischen den Pads */}
         {phone && notesMode ? (
@@ -4809,21 +4875,7 @@ function DeskApp(props: DeskProps) {
           options={(['area', 4, 2, 1] as ViewKind[]).map((k) => ({ id: String(k), name: VIEW_TEXT.short[String(k)], glyph: <ViewIcon view={k} />, hint: `${VIEW_NAME[k]}${k === 'area' ? ' (Esc)' : ''} · ${TERMS.view}` }))}
         />
         )}
-        {soloChoices.length > 1 && (
-          <span className="tb-padbox">
-            <span className="tb-padname" aria-hidden="true">{SOLO_PICK_TEXT.label}</span>
-            <ModeWheel
-              className="tb-viewwheel tb-padwheel tb-solowheel"
-              label={SOLO_PICK_TEXT.wheel}
-              value={soloNow}
-              onChange={(id) => {
-                setSoloPick(id);
-                sayLive(SOLO_PICK_TEXT.now(noteName(id)));
-              }}
-              options={soloChoices.map((id) => ({ id, name: noteName(id), hint: SOLO_PICK_TEXT.hint(noteName(id)) }))}
-            />
-          </span>
-        )}
+        </span>
         {/* V209 (F-64 G4): Rad „Gruppe“ – nur im Source Desk und nur, wenn dieser Desk Gruppen mit Portalen hat */}
         {!tileMode && !projectsMode && Grp.groupsOf(ws, here).some((g) => g.panels.length) && (
           <span className="tb-padbox tb-groupbox">

@@ -136,3 +136,22 @@ export function addInTree(tree: T.Node | null, id: string, target: string | null
 
 /** F1: „Gleich verteilen“ – alle Pads gleich groß (Anteile je Teilung gleich). */
 export const equalNotes = (tree: T.Node): T.Node => T.equalize(tree);
+
+// ---------------------------------------------------------------- V210 (Enrico 30.11.): Pad als Main Stage
+
+/** So viel Breite bekommt ein Pad auf der Main Stage (wie die Main Stage im Task Desk). */
+export const PAD_STAGE_SHARE = 0.6;
+
+/** Liegt das Pad als Main Stage im Baum – links, groß, die übrigen Pads rechts daneben? */
+export function isPadStage(tree: T.Node | null, id: string): boolean {
+  if (!tree || !('children' in tree) || tree.dir !== 'row' || tree.children.length !== 2) return false;
+  const first = tree.children[0];
+  return 'id' in first && first.id === id && (tree.sizes?.[0] ?? 0.5) >= PAD_STAGE_SHARE - 0.05;
+}
+
+/** Pad auf die Main Stage: aus dem Baum lösen und links mit 60 % einsetzen; die anderen Pads bleiben, wie sie liegen, rechts. */
+export function padOnStage(tree: T.Node | null, id: string): T.Node {
+  const rest = tree && T.hasLeaf(tree, id) ? T.removeLeaf(tree, id) : tree;
+  if (!rest) return { id };
+  return { dir: 'row', children: [{ id }, rest], sizes: [PAD_STAGE_SHARE, 1 - PAD_STAGE_SHARE] };
+}

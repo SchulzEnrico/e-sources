@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V209", day: "2026-11-30" };
+export const LIVE_STAND = { chat: "V210", day: "2026-11-30" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -127,7 +127,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-203", "title": "Touren sichtbar anbieten", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-23", "base": false},
   {"f": "F-204", "title": "Mehrfachauswahl mit allen gemeinsamen Einstellungen", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-23", "base": false},
   {"f": "F-205", "title": "Begrüßung wählbar", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-23", "base": false},
-  {"f": "F-200", "title": "Entwickler-Modus je Portal", "state": "part", "group": "Layouts", "chats": 5, "day": "2026-11-23", "base": false},
+  {"f": "F-200", "title": "Entwickler-Modus je Portal", "state": "done", "group": "Layouts", "chats": 8, "day": "2026-11-23", "base": false},
   {"f": "F-53", "title": "Cases gelten auch für ganze Desks", "state": "open", "group": "Layouts", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-60", "title": "Umschalten zwischen hellem und dunklem Modus, zusätzlich „wie System“.", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-61", "title": "Akzentfarbe und Schriftfarben frei wählbar", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -229,7 +229,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 8, "day": "2026-11-22", "group": "Hilfe und Einstieg", "fs": ["F-156"], "title": "F-156 Hilfe in der Suche", "why": "Jede Funktion sollte sich selbst erklären, damit niemand ein Handbuch braucht, um anzufangen.", "hours": 2, "done": 1},
   {"no": 9, "day": "2026-11-22", "group": "Toolbox und Integrationen", "fs": ["F-105"], "title": "F-105 Lokaler und Cloud-Dateizugriff (erweitert F-17)", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 2, "done": 0},
   {"no": 10, "day": "2026-11-23", "group": "Desk und Raster", "fs": ["F-201", "F-202"], "title": "Desk und Raster: 2 neue Anforderungen", "why": "Beim täglichen Arbeiten mit vielen Portalen zeigte sich, was ein Desk noch braucht, damit sie den Rechner nicht ausbremst und den Fokus hält.", "hours": 10, "done": 2},
-  {"no": 11, "day": "2026-11-23", "group": "Layouts", "fs": ["F-187", "F-188", "F-189", "F-190", "F-191", "F-192", "F-193", "F-194", "F-195", "F-196", "F-197", "F-203", "F-204", "F-205", "F-200"], "title": "Layouts: 15 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 60, "done": 13},
+  {"no": 11, "day": "2026-11-23", "group": "Layouts", "fs": ["F-187", "F-188", "F-189", "F-190", "F-191", "F-192", "F-193", "F-194", "F-195", "F-196", "F-197", "F-203", "F-204", "F-205", "F-200"], "title": "Layouts: 15 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 66, "done": 14},
   {"no": 12, "day": "2026-11-23", "group": "Notizen und Ansichten", "fs": ["F-206"], "title": "F-206 Notizen und Ansichten", "why": "Zu jeder Quelle gehört ein Gedanke: Aus der Lesezeichen-Fläche (heute Source Desk) wurde ein Ort für Notizen, To-do, Kanban und Eisenhower direkt neben den Seiten.", "hours": 24, "done": 0},
   {"no": 13, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-207"], "title": "F-207 Main Stage – fester Arbeitsbereich", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 14, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-208"], "title": "F-208 Glossar", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},

@@ -963,6 +963,74 @@ export const DEV_TEXT = {
   btnLabel: (name: string) => `Entwickler-Modus für „${name}“ einschalten`,
 };
 
+/** V210 (F-200 Untersuchen, Doc V210 Option B): Untersuchen-Slot neben der Seite. */
+export const INSPECT_TEXT = {
+  btn: 'Untersuchen',
+  btnTitle: 'Untersuchen-Slot rechts neben der Seite öffnen oder schließen: Elemente, Stile, Quelltext und Konsole – nur lesend (Alt/⌥+Umschalt+I)',
+  slot: (name: string) => `Untersuchen – ${name}`,
+  wheel: 'Ansicht im Untersuchen-Slot',
+  views: { elements: 'Elemente', styles: 'Stile', source: 'Quelltext', console: 'Konsole' } as Record<string, string>,
+  viewHints: {
+    elements: 'Baum der Seite: Tag, Kennung (#) und Klassen (.) – Pfeiltasten klappen auf und zu',
+    styles: 'Box-Modell und berechnete Stile des gewählten Elements, mit Kontrast nach WCAG',
+    source: 'HTML der Seite im aktuellen Stand, mit Zeilennummern und Suche',
+    console: 'Meldungen, Warnungen und Fehler der Seite ab dem Öffnen des Slots',
+  } as Record<string, string>,
+  close: 'Schließen',
+  closeTitle: 'Untersuchen-Slot schließen (Esc) – der Fokus geht zurück an die Entwickler-Leiste',
+  edge: 'Breite des Untersuchen-Slots',
+  edgeTitle: 'Kante ziehen oder mit Pfeil links/rechts die Breite ändern',
+  readOnly: 'Nur lesen – die Seite wird nicht verändert.',
+  pick: 'Element wählen',
+  pickTitle: 'Zeige auf ein Element der Seite und klicke es an (Esc bricht ab)',
+  pickOn: 'Zeige auf ein Element der Seite und klicke – Esc bricht ab.',
+  picked: (label: string) => `Gewählt: ${label}`,
+  tree: 'Elemente der Seite',
+  search: 'Suchen',
+  searchTree: 'Element suchen (Tag, #Kennung, .Klasse)',
+  noHits: 'Kein Treffer.',
+  hits: (n: number) => (n === 1 ? '1 Treffer' : `${n} Treffer`),
+  noneChosen: 'Noch kein Element gewählt – im Bereich „Elemente“ eines wählen oder „Element wählen“ und in die Seite klicken.',
+  box: 'Box-Modell',
+  margin: 'Außenabstand',
+  border: 'Rahmen',
+  padding: 'Innenabstand',
+  content: 'Inhalt',
+  styles: 'Berechnete Stile',
+  contrast: 'Kontrast',
+  contrastText: (ratio: number, grade: string, large: boolean) =>
+    `${String(ratio).replace('.', ',')} : 1 – ${grade}${large ? ' (große Schrift)' : ''}`,
+  contrastTitle: 'Kontrast zwischen Schriftfarbe und Hintergrund nach WCAG: normale Schrift braucht 4,5 : 1 (AA) bzw. 7 : 1 (AAA), große Schrift 3 : 1 bzw. 4,5 : 1.',
+  fg: 'Schrift',
+  bg: 'Hintergrund',
+  source: 'Quelltext',
+  sourceNote: 'HTML im aktuellen Stand der Seite (auch was Skripte nachgeladen haben).',
+  searchSource: 'Im Quelltext suchen',
+  copy: 'Kopieren',
+  copied: 'Quelltext kopiert.',
+  copyFailed: 'Kopieren ging nicht – der Browser erlaubt die Zwischenablage hier nicht.',
+  cut: (n: number) => `Gekürzt auf die ersten ${n.toLocaleString('de-DE')} Zeilen.`,
+  console: 'Konsole',
+  consoleEmpty: 'Noch keine Meldungen seit dem Öffnen des Slots.',
+  clear: 'Leeren',
+  counts: (e: number, w: number) => `${e} ${e === 1 ? 'Fehler' : 'Fehler'} · ${w} ${w === 1 ? 'Warnung' : 'Warnungen'}`,
+  newError: (n: number) => (n === 1 ? 'Neuer Fehler in der Konsole.' : `${n} neue Fehler in der Konsole.`),
+  levels: { log: 'Meldung', info: 'Info', warn: 'Warnung', error: 'Fehler' } as Record<string, string>,
+  // Seiten, in die E-Sources nicht hineinsehen darf (U7)
+  blockedHead: 'Diese Seite lässt sich hier nicht untersuchen.',
+  blockedWhy: 'Sie kommt von einem anderen Ursprung als E-Sources. Der Browser erlaubt dann keinen Blick hinein (Same-Origin-Regel) – das geht erst mit der Browser-Erweiterung oder der Desktop-App.',
+  blockedOwn: 'Für fremde Seiten: „Eigener Tab“ öffnen und dort die Entwicklerwerkzeuge des Browsers nehmen.',
+  previewWhy: 'Das ist eine eigene Seite auf deinem Rechner. Über die Umleitung von E-Sources lädt sie vom selben Ursprung und lässt sich hier untersuchen.',
+  preview: 'Über Umleitung laden',
+  previewTitle: (to: string) => `Seite im aktiven Tab unter ${to} laden (nur beim Entwickeln mit npm run dev)`,
+  noPage: 'Das Portal zeigt gerade keine Seite.',
+  loading: 'Seite lädt noch …',
+  opened: (name: string) => `Untersuchen-Slot für „${name}“ offen.`,
+  closed: (name: string) => `Untersuchen-Slot für „${name}“ geschlossen.`,
+  needDev: 'Untersuchen gibt es im Entwickler-Modus – erst ein Portal anklicken und den Entwickler-Modus einschalten.',
+  help: 'Untersuchen (Alt/⌥+Umschalt+I oder Knopf „Untersuchen“ in der Entwickler-Leiste) öffnet rechts neben der Seite einen Slot mit vier Ansichten im Rad: Elemente (Baum der Seite, „Element wählen“ zeigt Rahmen und Maße in der Seite), Stile (Box-Modell, berechnete Stile, Kontrast nach WCAG), Quelltext (mit Suche und Kopieren) und Konsole (Meldungen und Fehler ab dem Öffnen). Nur lesend. Das geht bei Seiten vom selben Ursprung wie E-Sources – online z. B. alles unter schulzenrico.github.io; beim Entwickeln lädt „Über Umleitung laden“ eigene Seiten von localhost (z. B. localhost:4000) über /vorschau/4000/. Fremde Seiten untersuchst du im eigenen Browser-Tab.',
+};
+
 /** F-116 (V54): Spaces und Cases – Begriffe sichtbar erklärt. */
 export const CASE_TEXT = {
   spaceTerm: 'Space = ein Lebensbereich, z. B. Privat, Firma oder Schule.',
@@ -3794,6 +3862,15 @@ export const TASK_STAGE_TEXT = {
   gone: 'Der Inhalt der Main Stage ist nicht mehr da (entfernt oder geschlossen).',
   undo: 'Rückgängig',
   tabs: (n: string) => `${n} Tab${n === '1' ? '' : 's'}`,
+};
+
+/** V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – das Pad wird Main Stage im Note Desk bzw. Task Desk. */
+export const PAD_STAGE_TEXT = {
+  on: (name: string) => `„${name}“ auf die Main Stage – das Pad rückt groß nach links, die anderen Pads liegen rechts daneben`,
+  off: (name: string) => `„${name}“ von der Main Stage nehmen – die Pads liegen wieder wie vorher`,
+  label: (name: string, on: boolean) => (on ? `„${name}“ ist Main Stage – zurücknehmen` : `„${name}“ auf die Main Stage`),
+  said: (name: string, on: boolean) => (on ? `„${name}“ ist jetzt Main Stage.` : `„${name}“ ist nicht mehr Main Stage.`),
+  alone: 'Main Stage lohnt erst ab zwei Pads – dieses Pad füllt den Desk schon allein.',
 };
 
 export const STAGE_TEXT = {

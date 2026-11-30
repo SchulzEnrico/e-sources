@@ -88,6 +88,10 @@ export interface DevView {
   scale?: number;
   /** V199 (F-115): Raster alle 8 Seiten-Pixel über der Seite. */
   grid?: boolean;
+  /** V210 (F-200 Untersuchen, Doc V210): Untersuchen-Slot offen mit dieser Ansicht; fehlt = zu. */
+  inspect?: 'elements' | 'styles' | 'source' | 'console';
+  /** V210: Breite des Untersuchen-Slots als Anteil am Portal (0,25–0,7); fehlt = 0,4. */
+  inspectW?: number;
 }
 
 /** F-116: Space – Lebensbereich mit Name und Farbe. */

@@ -1,7 +1,9 @@
-import { KeptFrame } from './KeptFrame';
+import { KeptFrame, keptFrameOf } from './KeptFrame';
 import { useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
 import { DevBar } from './DevBar';
+import { Inspector } from './Inspector';
+import { clampInspectW } from '../workspace/inspect';
 import { askFeedback } from './FeedbackQuick';
 import { FEEDBACK_TEXT } from '../workspace/terms';
 import { devFrame, devGridStep, devSizeOf } from '../workspace/dev';
@@ -1464,6 +1466,10 @@ export function PanelFrame(p: Props) {
               p.onSetSize(Math.min(1, (next.w * fit + dx) / d.width), Math.min(1, (next.h * fit + dy) / d.height));
             }}
             onRuler={() => p.dispatch({ type: 'rulerPanel', id: p.panel.id })}
+            inspect={!!p.panel.devView?.inspect}
+            onInspect={() => {
+              p.dispatch({ type: 'devView', id: p.panel.id, inspect: p.panel.devView?.inspect ? null : 'elements' });
+            }}
             onEnd={() => {
               p.dispatch({ type: 'devPanel', id: p.panel.id });
               flash({ text: DEV_TEXT.switched(p.panel.name, false) });
@@ -1843,6 +1849,25 @@ export function PanelFrame(p: Props) {
           )}
         </div>
         </div>
+        {/* V210 (F-200 Untersuchen, Doc V210): Untersuchen-Slot rechts neben der Seite – nur im Entwickler-Modus */}
+        {p.panel.dev && p.panel.devView?.inspect && (
+          <Inspector
+            name={p.panel.name}
+            view={p.panel.devView.inspect}
+            width={clampInspectW(p.panel.devView.inspectW)}
+            url={url || undefined}
+            pageKey={`${tab.id}#${url}#${reloads[tab.id] ?? 0}#${p.asleep ? 1 : 0}`}
+            frame={() => (p.keep ? keptFrameOf(`${p.panel.id}:${tab.id}`) : body.current?.querySelector<HTMLIFrameElement>('iframe.win__frame:not([hidden])')) ?? null}
+            onView={(v) => p.dispatch({ type: 'devView', id: p.panel.id, inspect: v })}
+            onWidth={(w) => p.dispatch({ type: 'devView', id: p.panel.id, inspectW: w })}
+            onClose={(back) => {
+              p.dispatch({ type: 'devView', id: p.panel.id, inspect: null });
+              if (back) window.setTimeout(() => body.current?.closest('section')?.querySelector<HTMLElement>('.devbar__inspect')?.focus(), 0);
+            }}
+            onOwnTab={url && /^https?:/i.test(url) ? () => window.open(url, '_blank', 'noopener,noreferrer') : undefined}
+            onPreview={(to) => p.onNavigate(`${location.origin}${to}`)}
+          />
+        )}
         {p.stack && <StackBar {...p.stack} />}
         </div>
     </section>

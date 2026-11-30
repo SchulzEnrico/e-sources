@@ -6,7 +6,7 @@ import { sheetProject } from '../workspace/taskDesk';
  * Entscheidungen: Claude Doc „Pads mit Notizblock und Lageplan“ (P1–P9).
  */
 import { askFeedback } from './FeedbackQuick';
-import { INBOX_TEXT, FEEDBACK_TEXT, KIT_TEXT } from '../workspace/terms';
+import { INBOX_TEXT, FEEDBACK_TEXT, KIT_TEXT, PAD_STAGE_TEXT } from '../workspace/terms';
 import * as In from '../workspace/inbox';
 import { type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useKeyboard } from './useKeyboard';
@@ -102,6 +102,8 @@ export interface PadProps {
   dock?: { onWidth: (dx: number, repeat: boolean) => void; onFold: () => void };
   /** V87 (Enrico): Vollbild – Pad füllt den Desk bzw. zurück zur Übersicht (alle Pads). */
   full?: { on: boolean; toggle: () => void };
+  /** V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – Pad als Main Stage (nur gekachelt im Note Desk / Task Desk). */
+  stageBtn?: { on: boolean; toggle: (at: HTMLElement | null) => void };
   /** F-210 (V89): Seite „Platz wählen …“ im ⋮ – Lageplan für dieses Pad (fehlt = gesperrt). */
   plan?: (done: () => void, back: () => void) => ReactNode;
   /**
@@ -129,7 +131,7 @@ export interface PadProps {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, plan, tile, onClosed, stage, toNotes, tear }: PadProps) {
+export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, stageBtn, plan, tile, onClosed, stage, toNotes, tear }: PadProps) {
   const [live, setLive] = useState<PadPlace | null>(null);
   const [renaming, setRenaming] = useState(false);
   /** V88 (BL3): „Als Vorlage speichern …“ – Leiste unter dem Kopf */
@@ -1077,6 +1079,18 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             </MenuPages>
           )}
         </Menu>
+        {stageBtn && (
+          <button
+            type="button"
+            className={`pad__close pad__stage${stageBtn.on ? ' is-on' : ''}`}
+            aria-pressed={stageBtn.on}
+            onClick={(e) => stageBtn.toggle(e.currentTarget)}
+            title={`${stageBtn.on ? PAD_STAGE_TEXT.off((sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0])) : PAD_STAGE_TEXT.on((sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0]))}\n${TERMS.mainStage}`}
+            aria-label={PAD_STAGE_TEXT.label((sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0]), stageBtn.on)}
+          >
+            <Icon name="spotlight" size={14} />
+          </button>
+        )}
         {full && (
           <button
             type="button"

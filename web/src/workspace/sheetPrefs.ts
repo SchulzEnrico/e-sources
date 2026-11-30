@@ -20,6 +20,8 @@ export interface SheetPref {
   tlGroup?: 'col' | 'who' | 'tag';
   /** V126 (F-231 K11): eingeklappte Spalten (Ids) – persönlich wie bei Trello, nur auf diesem Gerät. */
   folded?: string[];
+  /** V215 (F-104 S12): persönliches Kanban auf gebundenem Desk – Rad „Zeigt“ auf den laufenden Sprint des Projekts. */
+  sprint?: boolean;
 }
 
 /** V122 (F-231 K13, T6): Ansichten desselben Kanban-Sheets über das Rad „Ansicht“. */
@@ -45,6 +47,7 @@ export function parseSheetPrefs(raw: unknown): Record<string, SheetPref> {
       const f = [...new Set((p.folded as unknown[]).filter((x): x is string => typeof x === 'string' && !!x))].slice(0, 20);
       if (f.length) pref.folded = f;
     }
+    if (p.sprint === true) pref.sprint = true;
     if (Object.keys(pref).length) out[id] = pref;
   }
   return out;

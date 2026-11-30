@@ -12250,6 +12250,8 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .sbc__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px; margin-bottom: 8px; }
 .pkb__sprint { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin: 0; font-size: 13px; }
 .pkb__sprint strong { font-weight: 600; }
+/* V215 (S12): Sprint-Zeile im persönlichen Kanban-Sheet (Inside) */
+.sheet--kanban > .pkb__sprint { padding: 2px 8px 4px; }
 @media (forced-colors: active) {
   .sbc__actual, .sbc__bar--committed { stroke: Highlight; }
   .sbc__dot, .sbc__bar--done { fill: Highlight; }

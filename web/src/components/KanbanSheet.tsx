@@ -49,7 +49,10 @@ import { RuleKit } from './RuleKit';
 import { ButtonBar, CardButtons } from './CardButtons';
 import * as Wt from '../workspace/watch';
 import { WATCH_TEXT as WT } from '../workspace/terms';
-import { BTN_TEXT } from '../workspace/terms';
+import { BTN_TEXT, SCRUM_TEXT as ST } from '../workspace/terms';
+import * as Pk from '../workspace/projectKanban';
+import { SprintLine } from './SprintLine';
+import { SprintStats } from './SprintCharts';
 
 export const COL_STATE_ICON: Record<ColState, IconName> = { open: 'todo', doing: 'play', review: 'show', done: 'check' };
 const COL_STATES: ColState[] = ['open', 'doing', 'review', 'done'];
@@ -70,6 +73,9 @@ export function focusColLater(sheet: string, col: string) {
 /**
  * V213 (F-104): `only` – zusätzlicher Filter von außen (Projekt-Board zeigt den laufenden Sprint), gilt in jeder
  * Ansicht wie Suche und Kartenfilter; `stats` – Zusatz oben in „Kennzahlen“ (Burndown/Velocity).
+ * V215 (F-104 S12, Doc V211): persönliches Sheet auf einem an ein Projekt gebundenen Desk (Inside) – Rad „Zeigt“
+ * (Alle Karten · Sprint: <Name>) filtert auf den laufenden Sprint des Projekts, Zeile darunter, „Kennzahlen“ mit
+ * Burndown/Velocity; Wahl je Sheet und Gerät gemerkt (`SheetPref.sprint`).
  */
 export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; desk: string; sheetId: string; say: (t: string) => void; cmd?: SheetCmd | null; only?: (n: Note) => boolean; stats?: ReactNode }) {
   const { ws, dispatch, sheetId, say } = props;
@@ -98,6 +104,12 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const filterRef = useRef<HTMLInputElement>(null);
   const suppress = useRef(false);
   const { notice, shown } = useNotice();
+  // V215 (F-104 S12, Doc V211): persönliches Sheet auf einem gebundenen Desk (Inside) – Sprints des Projekts gelten
+  const inside = props.only ? undefined : Pk.insideSprint(ws, props.desk, sheetId);
+  const [sprintPick, setSprintPickRaw] = useState(() => loadSheetPref(sheetId).sprint === true);
+  const setSprintPick = (on: boolean) => (setSprintPickRaw(on), saveSheetPref(sheetId, { sprint: on || undefined }));
+  const only = props.only ?? (inside && sprintPick ? (n: Note) => n.sprint === inside.run.id : undefined);
+  const stats = props.stats ?? (inside && <SprintStats ws={ws} p={inside.p} />);
   const [moving, setMoving] = useState<string | null>(null);
   // V121 (F-231 K1, K3): Kopieren-Leiste, Archiv, „oben anlegen“
   const [copying, setCopying] = useState<string | null>(null);
@@ -138,7 +150,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const colNote = useNotice();
   const [colNoteAt, setColNoteAt] = useState('');
   /** Karte sichtbar nach Suche, „Nur meine“ und Kartenfilter (gilt in jeder Ansicht gleich). */
-  const passes = (n: Note) => (!props.only || props.only(n)) && Sh.matchesFilter(No.shownNote(n), filter) && pk.pass(n) && CF.passes(ws, n, cf);
+  const passes = (n: Note) => (!only || only(n)) && Sh.matchesFilter(No.shownNote(n), filter) && pk.pass(n) && CF.passes(ws, n, cf);
   useEffect(() => {
     const open = (e: Event) => (e as CustomEvent<string>).detail === sheetId && setArchOpen(true);
     const tags = (e: Event) => (e as CustomEvent<string>).detail === sheetId && setTagsOpen(true);
@@ -637,7 +649,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   // V213: mit `only` (Sprint) zählt die Spalte nur die gezeigten Karten; WIP-Grenzen zählen weiter das ganze Board
   const counted = (id: string) => {
     const n = No.noteById(ws, id);
-    return !!n && n.state !== 'archived' && (!props.only || props.only(n));
+    return !!n && n.state !== 'archived' && (!only || only(n));
   };
   const liveOf = (c: NoteColumn) => c.ids.filter(counted).length;
   const colSay = (c: NoteColumn, text: string, undo?: () => void) => {
@@ -1058,7 +1070,28 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
         >
           <Icon name="button" size={12} className="icon icon--inline" /> {BTN_TEXT.boardBtn(RK.buttonsFor(RK.buttonsOf(ws), sheetId, 'board').length)}
         </button>
+        {inside && (
+          <ModeWheel
+            id={`${sheetId}-sprint`}
+            className="sheet__wheel"
+            label={ST.boardShow}
+            options={[
+              { id: 'all', name: ST.boardAllCards, hint: ST.boardAllCardsHint },
+              { id: 'sprint', name: ST.boardSprint(inside.run.name), hint: ST.boardSprintHint },
+            ]}
+            value={sprintPick ? 'sprint' : 'all'}
+            onChange={(x) => (setSprintPick(x === 'sprint'), say(`${ST.boardShow}: ${x === 'sprint' ? ST.boardSprint(inside.run.name) : ST.boardAllCards}`))}
+          />
+        )}
       </SheetHead>
+      {inside && sprintPick && (
+        <SprintLine
+          ws={ws}
+          p={inside.p}
+          run={inside.run}
+          extra={<span className="lc__muted">{`${ST.insideFrom(inside.p.name)} · ${ST.insideCount(Pk.sprintCards(ws, sheetId, inside.run.id))}`}</span>}
+        />
+      )}
       {filterOpen && (
         <FilterPanel
           ws={ws}
@@ -1175,7 +1208,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
           if (kview === 'stats')
             return (
               <>
-              {props.stats}
+              {stats}
               <KanbanStats
                 {...vp}
                 onBoard={() => (setKview('board'), say(KVIEW_TEXT.board))}

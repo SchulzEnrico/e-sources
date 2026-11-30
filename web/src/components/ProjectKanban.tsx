@@ -6,6 +6,7 @@
  * V213 (F-104, Doc V211 Option B): Bei agilem/hybridem Vorgehen mit laufendem Sprint zeigt das Board zuerst nur dessen
  * Stories (wie das Sprint-Board in Jira) – Rad „Zeigt“: Sprint | Alle Vorgänge; darüber Ziel, Termine und Fortschritt.
  * „Kennzahlen“ zeigt dann oben Burndown und Velocity (SprintCharts.tsx).
+ * V215: Zeile aus SprintLine.tsx (gemeinsam mit persönlichen Sheets auf gebundenen Desks); ohne Board steht sie schon da.
  */
 import { useState } from 'react';
 import type { Project, Workspace } from '../workspace/types';
@@ -20,7 +21,7 @@ import { KanbanSheet } from './KanbanSheet';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 import { SprintStats } from './SprintCharts';
-import { fmtDay } from './ProjectPsp';
+import { SprintLine } from './SprintLine';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 
@@ -62,17 +63,8 @@ export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p
   );
 
   function sprintLine(s: NonNullable<typeof run>) {
-    const tasks = Sp.sprintTasks(ws, p.id, s.id);
-    const sum = Sp.sumOf(tasks);
-    const open = tasks.filter((n) => n.state !== 'done' && n.state !== 'archived').length;
-    const off = tasks.filter((n) => n.state !== 'archived' && !flowsOf(ws, n.id).some((v) => v.id === board!.id)).length;
-    return (
-      <p className="pkb__sprint" title={explain(TERMS.sprint ?? '')}>
-        <strong>{ST.boardHead(s.name, s.goal, s.start ? fmtDay(s.start) : '…', s.end ? fmtDay(s.end) : '…')}</strong>
-        <span>{ST.boardSum(sum.done, sum.points, open)}</span>
-        {off > 0 && <span className="lc__muted">{ST.boardNotOnBoard(off)}</span>}
-      </p>
-    );
+    const off = board ? Sp.sprintTasks(ws, p.id, s.id).filter((n) => n.state !== 'archived' && !flowsOf(ws, n.id).some((v) => v.id === board.id)).length : 0;
+    return <SprintLine ws={ws} p={p} run={s} extra={off > 0 && <span className="lc__muted">{ST.boardNotOnBoard(off)}</span>} />;
   }
   if (!board) {
     const c = Pk.boardCandidates(ws, p.id);
@@ -81,7 +73,9 @@ export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p
         <h4 id="pkb-head" className="radar__detail-head" title={explain(TERMS.kanban)}>
           <Icon name="kanban" size={16} className="icon icon--inline" /> {T.head(p.name)}
         </h4>
-        <p className="help__text">{T.empty}</p>
+        {/* V215 (Idee V213): laufender Sprint schon vor dem ersten Board */}
+        {run && sprintLine(run)}
+        <p className="help__text">{run ? ST.emptyRun : T.empty}</p>
         <p className="pc__row">
           <button type="button" className="help__run lc__primary" onClick={make} title={T.makeHint}>
             {T.make(c.cards.length)}

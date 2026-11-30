@@ -6090,6 +6090,13 @@ export const SCRUM_TEXT = {
   boardAllHint: 'Alle Karten des Boards, auch Product Backlog',
   boardHead: (n: string, goal: string | undefined, a: string, b: string) => `${n}${goal ? ` – Ziel: ${goal}` : ''} · ${a} – ${b}`,
   boardSum: (done: number, pts: number, open: number) => `${done} von ${pts} Points erledigt · ${open === 1 ? '1 Story offen' : `${open} Stories offen`}`,
+  /** V215 (S12): persönliches Kanban auf einem gebundenen Desk (Inside). */
+  boardAllCards: 'Alle Karten',
+  boardAllCardsHint: 'Alle Karten dieses Boards, auch persönliche ohne Projekt',
+  insideFrom: (p: string) => `Desk gehört zu „${p}“ – es gelten dessen Sprints`,
+  insideCount: (k: number) => (k === 1 ? '1 Karte dieses Boards ist im Sprint' : `${k} Karten dieses Boards sind im Sprint`),
+  /** V215 (Idee V213): Projekt ohne Board, aber mit laufendem Sprint. */
+  emptyRun: 'Der Sprint läuft schon – lege ein Board an, um seine Stories als Karten zu sehen.',
   boardNotOnBoard: (k: number) => (k === 1 ? '1 Story des Sprints liegt auf keinem Board.' : `${k} Stories des Sprints liegen auf keinem Board.`),
   open: 'Story öffnen',
   dropHere: (n: string) => `Hier ablegen: ${n}`,

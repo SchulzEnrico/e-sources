@@ -9,6 +9,9 @@ import * as Ct from './contents';
 import { searchProjects } from './projectSearch';
 import * as Fk from './formKit';
 import * as Gf from './gpmFigures';
+import * as Pk from './projectKanban';
+import * as SP from './sheetPrefs';
+import { boundProject, bindDesk } from './deskProject';
 
 const NOON = Date.UTC(2026, 10, 30, 12); // Mo 30.11.2026
 const day = (d: number) => NOON + d * 86400000;
@@ -371,5 +374,40 @@ describe('F-104 Scrum (V214) – S11 Rollen', () => {
     const ret = Gf.figureSvg(ws, s.pid, 'retro', { row: 'sp1' });
     expect(ret).toContain('Scrum Master');
     expect(ret).toContain('Product Owner');
+  });
+});
+
+describe('F-104 Scrum (V215) – S12 persönliche Kanban-Sheets mit Inside', () => {
+  const board = (ws: Workspace, ids: string[]) => {
+    const r = No.createView(ws, 'kanban', 'Mein Board', { id: 'mine' });
+    const v = No.viewById(r.ws, 'mine')!;
+    const cols = v.cols?.length ? v.cols.map((c, i) => (i === 0 ? { ...c, ids } : c)) : [{ id: 'c1', name: 'Offen', ids }];
+    return { ...r.ws, noteViews: (r.ws.noteViews ?? []).map((x) => (x.id === 'mine' ? { ...x, cols } : x)) } as Workspace;
+  };
+  it('gilt nur auf gebundenem Desk mit laufendem Sprint, nie für Projekt-Boards', () => {
+    const s = setup();
+    const r = Sp.addSprint(s.get(), s.pid, { makeId: ids, now: NOON, today: '2026-11-30' })!;
+    let ws = Sp.applyScrum(r.ws, { op: 'assign', note: s.a, sid: r.id }, NOON);
+    ws = board(ws, [s.a, s.b]);
+    expect(Pk.insideSprint(ws, '', 'mine')).toBeUndefined(); // Desk nicht gebunden
+    ws = bindDesk(ws, '', s.pid);
+    expect(boundProject(ws, '')).toBe(s.pid);
+    expect(Pk.insideSprint(ws, '', 'mine')).toBeUndefined(); // Sprint noch geplant
+    const st = Sp.startSprint(ws, s.pid, r.id, { now: NOON, today: '2026-11-30' });
+    ws = 'ws' in st ? st.ws : ws;
+    const hit = Pk.insideSprint(ws, '', 'mine')!;
+    expect(hit.p.id).toBe(s.pid);
+    expect(hit.run.id).toBe(r.id);
+    expect(Pk.sprintCards(ws, 'mine', r.id)).toBe(1);
+    expect(Pk.insideSprint(ws, 'anderer', 'mine')).toBeUndefined();
+    // Projekt-Board: regelt das ProjectKanban selbst
+    const pb = Pk.makeProjectBoard(ws, s.pid, { id: 'pb' })!;
+    expect(Pk.insideSprint(pb.ws, '', 'pb')).toBeUndefined();
+    // klassisch: keine Sprints
+    const cl = Pj.editProject(ws, s.pid, { charter: { model: 'classic' } }, NOON);
+    expect(Pk.insideSprint(cl, '', 'mine')).toBeUndefined();
+  });
+  it('merkt die Wahl „Zeigt: Sprint“ je Sheet (nur true wird gespeichert)', () => {
+    expect(SP.parseSheetPrefs({ a: { sprint: true }, b: { sprint: 'ja' } })).toEqual({ a: { sprint: true } });
   });
 });

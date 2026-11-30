@@ -5,8 +5,10 @@
  * Karten, die neu auf einem Projekt-Kanban entstehen, gehören zum Projekt (`addTask` in sheets.ts).
  * Alles hier ist rein.
  */
-import type { Note, NoteView, Workspace } from './types';
-import { createView, notesOf, viewsOf } from './notes';
+import type { Note, NoteView, Project, Sprint, Workspace } from './types';
+import { createView, noteById, notesOf, viewById, viewsOf } from './notes';
+import { boundProject } from './deskProject';
+import { activeSprint, scrumOn } from './sprints';
 import { flowsOf, moveToSheet } from './sheets';
 import { projectById } from './projects';
 import { cardsOf } from './trello';
@@ -45,3 +47,28 @@ export function makeProjectBoard(ws: Workspace, pid: string, opts: { id?: string
   }
   return { ws: next, id: made.id, cards: placed, elsewhere: elsewhere.length };
 }
+
+/**
+ * V215 (F-104 S12, Doc V211): Persönliche Kanban-Sheets haben keine eigenen Sprints. Liegt das Sheet auf einem an ein
+ * Projekt gebundenen Desk (Inside), gelten die Sprints dieses Projekts: Ergebnis = Projekt und laufender Sprint, sonst
+ * `undefined` (Projekt-Boards regeln das selbst, klassisches Vorgehen und kein laufender Sprint zeigen nichts).
+ */
+export function insideSprint(ws: Workspace, desk: string, sheetId: string): { p: Project; run: Sprint } | undefined {
+  const v = viewById(ws, sheetId);
+  if (!v || v.kind !== 'kanban' || v.owner?.kind === 'project') return undefined;
+  const pid = boundProject(ws, desk);
+  const p = pid ? projectById(ws, pid) : undefined;
+  if (!p || !scrumOn(p)) return undefined;
+  const run = activeSprint(p);
+  return run ? { p, run } : undefined;
+}
+
+/** V215: Karten eines Sheets, die zum Sprint gehören (für „n von m Karten im Sprint“). */
+export const sprintCards = (ws: Workspace, sheetId: string, sprintId: string): number => {
+  const v = viewById(ws, sheetId);
+  if (!v) return 0;
+  return (v.cols ?? []).flatMap((c) => c.ids).filter((id) => {
+    const n = noteById(ws, id);
+    return !!n && n.sprint === sprintId && n.state !== 'archived';
+  }).length;
+};

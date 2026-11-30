@@ -1430,7 +1430,7 @@ export const DOC_TEXT = {
   calcNote: (n: number) => `${n} ${n === 1 ? 'Formel' : 'Formeln'} neu gerechnet (gelb umrandet). Gespeichert wird mit Ergebnis – Excel rechnet beim Öffnen noch einmal nach.`,
   unknownFx: (n: number) => `${n} ${n === 1 ? 'eingegebene Formel nutzt' : 'eingegebene Formeln nutzen'} eine Funktion, die E-Sources nicht rechnet – Excel rechnet sie beim Öffnen.`,
   inExcel: 'rechnet Excel',
-  fxHelp: 'Formeln deutsch wie in Excel: =SUMME(A1:A3), Trenner „;“, Dezimalkomma. E-Sources rechnet Grundrechenarten, %, Vergleiche, & sowie SUMME, MITTELWERT, MIN, MAX, ANZAHL, ANZAHL2, WENN, WENNFEHLER, UND, ODER, NICHT, ABS, RUNDEN, AUFRUNDEN, ABRUNDEN – andere Funktionen rechnet Excel beim Öffnen.',
+  fxHelp: 'Formeln deutsch wie in Excel: =SUMME(A1:A3), Trenner „;“, Dezimalkomma. E-Sources rechnet Grundrechenarten, %, Vergleiche, & und über 400 Funktionen – u. a. SVERWEIS, XVERWEIS, WENNS, SUMMEWENNS, MAXWENNS, TEXTVERKETTEN, TEXT, HEUTE, NETTOARBEITSTAGE. FILTER, SORTIEREN, EINDEUTIG und unbekannte Funktionen behalten ihr Ergebnis – Excel rechnet sie beim Öffnen.',
   cut: (rows: number, cols: number) => `Gezeigt werden die ersten ${rows} Zeilen und ${cols} Spalten – „In Excel öffnen“ zeigt alles.`,
   empty: 'Dieses Blatt ist leer.',
   tooBig: (name: string, mb: number) => `„${name}“ ist größer als ${mb} MB – bitte kleiner speichern oder aufteilen.`,
@@ -3818,6 +3818,24 @@ export const STAGE_TEXT = {
 };
 
 /** F-206 Schritt 9 Bau 5 (V97, L1–L4): Library-Rad „Sources · Notizen“ in Portal-Library und Cockpit „Library“. */
+/** V206 (F-38): Erreichbarkeit der Sources prüfen (Library). */
+export const LINK_CHECK_TEXT = {
+  button: 'Erreichbarkeit prüfen',
+  again: 'Erneut prüfen',
+  stop: 'Prüfung abbrechen',
+  hint: 'Ruft jede gezeigte Source einmal auf – ohne Anmeldedaten, höchstens 4 gleichzeitig, 8 Sekunden je Adresse. Der Browser erfährt nur, ob eine Seite überhaupt antwortet: Eine gelöschte Unterseite (Fehler 404) auf einem laufenden Server zählt als erreichbar.',
+  running: (d: number, t: number) => `Prüfe ${d} von ${t} …`,
+  result: (ok: number, down: number, skip: number) =>
+    `${ok} erreichbar, ${down} nicht erreichbar${skip ? `, ${skip} nicht geprüft (keine Web-Adresse oder abgebrochen)` : ''}.`,
+  none: 'Keine Web-Adressen zum Prüfen.',
+  allOk: 'Alle geprüften Sources antworten.',
+  downHead: 'Nicht erreichbar – Adresse prüfen oder Source entfernen:',
+  downTip: 'Antwortet nicht: Name unbekannt, Server aus, Zertifikat ungültig oder Zeit abgelaufen',
+  open: 'Öffnen',
+  edit: 'Bearbeiten',
+  close: 'Ergebnis schließen',
+};
+
 export const LIB_TEXT = {
   wheel: 'Library zeigt',
   sources: 'Sources',

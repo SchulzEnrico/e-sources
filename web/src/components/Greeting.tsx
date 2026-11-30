@@ -163,7 +163,7 @@ export function Greeting({ profile, greeting, last, onContinue, recent, onPortal
               Weitermachen
             </button>
           )}
-          <button type="button" aria-expanded={!!open} aria-controls={listId} title={G.moreTitle} onClick={() => setOpen(open ? null : recent())}>
+          <button type="button" aria-expanded={!!open} aria-controls={open ? listId : undefined} title={G.moreTitle} onClick={() => setOpen(open ? null : recent())}>
             {open ? G.less : G.more}
           </button>
           {onNever && (

@@ -119,7 +119,7 @@ export function ContentsRail({ ws, p, current, onOpen }: { ws: Workspace; p: Pro
   const id = `tocrail-${p.id}`;
   return (
     <nav ref={nav} className={`tocrail${shown ? ' is-open' : ''}${narrow ? ' is-narrow' : ''}`} aria-label={T.rail}>
-      <button type="button" className="tocrail__toggle" aria-expanded={shown} aria-controls={id} onClick={() => setOpen(!shown)} title={shown ? T.railClose : T.railOpen}>
+      <button type="button" className="tocrail__toggle" aria-expanded={shown} aria-controls={shown ? id : undefined} onClick={() => setOpen(!shown)} title={shown ? T.railClose : T.railOpen}>
         <span aria-hidden="true">{shown ? (narrow ? '\u25BE\uFE0E' : '◂') : '▸'}</span> {T.railName}
         {/* V159: zugeklappt steht das aktuelle Kapitel daneben (schmale Geräte) */}
         {!shown && here && <span className="tocrail__cur"> · {here.chapter} {here.name}</span>}

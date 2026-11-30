@@ -67,7 +67,7 @@ function TermExtras({ id, term, example, open, onToggle, onShowMe }: { id: strin
       {(pic || canShow) && (
         <div className="gloss__acts">
           {pic && (
-            <button type="button" className="gloss__more" aria-expanded={open} aria-controls={`${id}-pic`} title={PIC_TEXT.showHint(term)} onClick={onToggle}>
+            <button type="button" className="gloss__more" aria-expanded={open} aria-controls={open ? `${id}-pic` : undefined} title={PIC_TEXT.showHint(term)} onClick={onToggle}>
               {open ? PIC_TEXT.hide : PIC_TEXT.show}
             </button>
           )}

@@ -225,3 +225,80 @@ describe('V204 Zeit, Kalenderwoche, WAHL und Funktions-Bibliothek', () => {
     }
   });
 });
+
+/** V206 (F-148): Funktionen mit `_xlfn.` lesen, deutsch zeigen, mit Präfix zurückschreiben und rechnen. */
+describe('V206 neuere Excel-Funktionen (_xlfn.)', () => {
+  const v = (n: number | string | boolean | null) => ({ v: n });
+  const calc = (cells: Record<string, FCell>, f: string) => F.recalc(['T'], () => ({ ...cells, Z99: { f } })).get('0!Z99');
+  const t = {
+    A1: v('Nr'), B1: v('Name'), C1: v('Preis'), D1: v('Gruppe'),
+    A2: v(10), B2: v('Apfel'), C2: v(1.5), D2: v('Obst'),
+    A3: v(20), B3: v('Birne'), C3: v(2), D3: v('Obst'),
+    A4: v(30), B4: v('Möhre'), C4: v(0.8), D4: v('Gemüse'),
+  };
+
+  it('Präfix fällt in der Anzeige weg und kommt beim Speichern zurück', () => {
+    expect(F.toDeFormula('_xlfn.IFS(A1>10,"groß",TRUE,"klein")')).toBe('WENNS(A1>10;"groß";WAHR;"klein")');
+    expect(F.toDeFormula('_xlfn.XLOOKUP(B1,A:A,C:C,"–")')).toBe('XVERWEIS(B1;A:A;C:C;"–")');
+    expect(F.toDeFormula('_xlfn._xlws.FILTER(A2:C9,C2:C9>1)')).toBe('FILTER(A2:C9;C2:C9>1)');
+    expect(F.toDeFormula('_xlfn.TEXTJOIN(", ",TRUE,B2:B4)&_xlfn.STDEV.S(C2:C4)')).toBe('TEXTVERKETTEN(", ";WAHR;B2:B4)&STABW.S(C2:C4)');
+    expect(F.toFileFormula('XVERWEIS(B1;A:A;C:C)')).toBe('_xlfn.XLOOKUP(B1,A:A,C:C)');
+    expect(F.toFileFormula('maxwenns(C2:C4;D2:D4;"Obst")+WENNNV(A1;0)')).toBe('_xlfn.MAXIFS(C2:C4,D2:D4,"Obst")+_xlfn.IFNA(A1,0)');
+    expect(F.toFileFormula('SORTIEREN(EINDEUTIG(A2:A9))')).toBe('_xlfn._xlws.SORT(_xlfn.UNIQUE(A2:A9))');
+    for (const de of ['WENNS(A1>1;1;WAHR;2)', 'ERSTERWERT(A1;1;"eins";"anders")', 'FILTER(A2:C9;C2:C9>1;"keine")', 'STABW.N(A:A)+TAGE(B1;A1)'])
+      expect(F.toDeFormula(F.toFileFormula(de))).toBe(de);
+  });
+  it('unbekanntes Präfix und Namen ohne Klammer bleiben erhalten', () => {
+    expect(F.toDeFormula('_xlfn.GIBTSNEU(A1)')).toBe('_xlfn.GIBTSNEU(A1)');
+    expect(F.toFileFormula('_xlfn.GIBTSNEU(A1)')).toBe('_xlfn.GIBTSNEU(A1)');
+    expect(F.toDeFormula('SUM(Umsatz)*0.19')).toBe('SUMME(Umsatz)*0,19');
+    expect(F.toDeFormula('_xlfn.LET(_xlpm.x,A1*2,_xlpm.x+1)')).toBe('LET(_xlpm.x;A1*2;_xlpm.x+1)');
+    expect(F.canCalc('SUM(Umsatz)')).toBe(false);
+    expect(F.shiftFormula('_xlfn.XLOOKUP(B2,A:A,C:C)', 1, 0)).toBe('_xlfn.XLOOKUP(B3,A:A,C:C)');
+  });
+  it('FILTER, SORTIEREN, EINDEUTIG, LET werden nicht gerechnet (Ergebnis aus der Datei bleibt)', () => {
+    for (const f of ['_xlfn._xlws.FILTER(A2:A4,C2:C4>1)', '_xlfn._xlws.SORT(A2:A4)', '_xlfn.UNIQUE(D2:D4)', '_xlfn.SEQUENCE(3)', '_xlfn.LET(_xlpm.x,1,_xlpm.x)'])
+      expect(F.canCalc(f)).toBe(false);
+    expect(F.canCalc('_xlfn.IFS(A1>1,1,TRUE,2)')).toBe(true);
+    expect(F.canCalc('_xlfn.XLOOKUP(1,A:A,B:B)')).toBe(true);
+  });
+  it('WENNS, ERSTERWERT, WENNNV', () => {
+    expect(calc(t, '_xlfn.IFS(A3>25,"groß",A3>15,"mittel",TRUE,"klein")')).toBe('mittel');
+    expect(calc(t, '_xlfn.IFS(A2>99,"x")')).toEqual({ err: '#N/A' });
+    expect(calc(t, '_xlfn.IFS(A2>1)')).toEqual({ err: '#VALUE!' });
+    expect(calc(t, '_xlfn.SWITCH(B3,"apfel",1,"birne",2,0)')).toBe(2);
+    expect(calc(t, '_xlfn.SWITCH(A4,10,"a",20,"b")')).toEqual({ err: '#N/A' });
+    expect(calc(t, '_xlfn.SWITCH(A4,10,"a","sonst")')).toBe('sonst');
+    expect(calc(t, '_xlfn.IFNA(VLOOKUP(99,A2:C4,2,0),"fehlt")')).toBe('fehlt');
+    expect(calc(t, '_xlfn.IFNA(1/0,"fehlt")')).toEqual({ err: '#DIV/0!' });
+  });
+  it('XVERWEIS und XVERGLEICH', () => {
+    expect(calc(t, '_xlfn.XLOOKUP("birne",B2:B4,C2:C4)')).toBe(2);
+    expect(calc(t, '_xlfn.XLOOKUP("Kiwi",B2:B4,C2:C4)')).toEqual({ err: '#N/A' });
+    expect(calc(t, '_xlfn.XLOOKUP("Kiwi",B2:B4,C2:C4,"–")')).toBe('–');
+    expect(calc(t, '_xlfn.XLOOKUP("B*",B2:B4,A2:A4)')).toEqual({ err: '#N/A' }); // genau: * ist ein Zeichen
+    expect(calc(t, '_xlfn.XLOOKUP("B*",B2:B4,A2:A4,,2)')).toBe(20);
+    expect(calc(t, '_xlfn.XLOOKUP(25,A2:A4,B2:B4,,-1)')).toBe('Birne'); // nächstkleiner
+    expect(calc(t, '_xlfn.XLOOKUP(25,A2:A4,B2:B4,,1)')).toBe('Möhre'); // nächstgrößer
+    expect(calc(t, '_xlfn.XLOOKUP("Obst",D2:D4,B2:B4,,0,-1)')).toBe('Birne'); // vom Ende
+    expect(calc(t, '_xlfn.XLOOKUP("Preis",A1:D1,A3:D3)')).toBe(2); // waagerecht
+    expect(calc(t, '_xlfn.XLOOKUP(20,A2:A4,B2:C4)')).toBe('Birne'); // erste Spalte des Ergebnisses
+    expect(calc(t, '_xlfn.XLOOKUP(20,A2:A4,B2:B3)')).toEqual({ err: '#VALUE!' });
+    expect(calc(t, '_xlfn.XMATCH("Möhre",B1:B4)')).toBe(4);
+    expect(calc(t, '_xlfn.XMATCH(15,A2:A4,1)')).toBe(2);
+    expect(calc(t, '_xlfn.XMATCH(5,A2:A4,-1)')).toEqual({ err: '#N/A' });
+  });
+  it('TEXTVERKETTEN, TEXTKETTE, MAXWENNS, MINWENNS, TAGE, ISOKALENDERWOCHE', () => {
+    expect(calc(t, '_xlfn.TEXTJOIN(", ",TRUE,B2:B4,"",E1)')).toBe('Apfel, Birne, Möhre');
+    expect(calc(t, '_xlfn.TEXTJOIN("-",FALSE,A2:A3,"")')).toBe('10-20-');
+    expect(calc(t, '_xlfn.CONCAT(B2:B3,"!",C2)')).toBe('ApfelBirne!1,5');
+    expect(calc(t, '_xlfn.MAXIFS(C2:C4,D2:D4,"Obst")')).toBe(2);
+    expect(calc(t, '_xlfn.MINIFS(C2:C4,D2:D4,"Obst",A2:A4,">10")')).toBe(2);
+    expect(calc(t, '_xlfn.MAXIFS(C2:C4,D2:D4,"Fleisch")')).toBe(0);
+    expect(calc(t, '_xlfn.MINIFS(C2:C4,D2:D3,"Obst")')).toEqual({ err: '#VALUE!' });
+    expect(calc({}, '_xlfn.DAYS(DATE(2026,12,4),DATE(2026,11,30))')).toBe(4);
+    expect(calc({}, '_xlfn.ISOWEEKNUM(DATE(2026,11,30))')).toBe(49);
+    expect(calc({}, '_xlfn.ISOWEEKNUM(DATE(2027,1,1))')).toBe(53);
+    expect(calc({}, '_xlfn.ISOWEEKNUM(DATE(2026,1,1))')).toBe(1);
+  });
+});

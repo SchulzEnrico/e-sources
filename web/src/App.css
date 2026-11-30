@@ -8597,6 +8597,25 @@ h3.cases__name { font-size: 1.05em; }
 @media (forced-colors: active) {
   .mwheel__dial, .nedit__hbtn .nedit__hwheel .rpick__wheelwrap { border-color: CanvasText; }
 }
+/* V206 (Accessibility, WCAG 2.4.7/2.4.11): Tastaturfokus deutlicher als Hover – Hover glüht nur, der Fokus bekommt
+   zusätzlich einen Ring in der Akzentfarbe mit Abstand (Hintergrundfarbe) und eine feine Kante in Schriftfarbe darum;
+   so bleibt er auch bei hellen Akzenten (Silber im hellen Modus) und auf jedem Thema sichtbar. Gleich für das
+   Überschrift-Rad im Pad (NF-08). */
+.mwheel:focus-visible .mwheel__dial,
+.nedit__hbtn .nedit__hwheel .rpick__wheelwrap:has(:focus-visible) {
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 3px var(--bg),
+    0 0 0 5px rgb(var(--accent-rgb)),
+    0 0 0 6px var(--text),
+    0 0 14px 4px rgba(var(--accent-rgb), 0.5),
+    0 4px 6px -2px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+@media (forced-colors: active) {
+  .mwheel:focus-visible .mwheel__dial,
+  .nedit__hbtn .nedit__hwheel .rpick__wheelwrap:has(:focus-visible) { outline: 3px solid Highlight; outline-offset: 2px; }
+}
 
 /* V93 (Enrico): Smartphone-Hinweis statt der App – siehe components/MobileGate.tsx */
 .mgate {
@@ -11962,3 +11981,22 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .keptslot:focus { outline: none; }
 .keptframe__edge { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (forced-colors: active) { .gueststage__edge:focus-visible { outline: 2px solid Highlight; } }
+
+/* V206 (F-38): Erreichbarkeit prüfen – Knopf unter der Library-Leiste, Ergebnis direkt darunter (Meldung am Ort) */
+.bm-reach { display: grid; gap: 6px; margin: 0 0 8px; }
+.bm-reach__btn { justify-self: start; }
+.bm-reach__box { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: rgba(var(--accent-rgb), 0.06); }
+.bm-reach__box p { margin: 0; }
+.bm-reach__run { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.bm-reach__run progress { flex: 1; max-width: 160px; height: 6px; accent-color: rgb(var(--accent-rgb)); }
+.bm-reach__sum { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; color: var(--text); }
+.bm-reach__x { flex: none; padding: 0 6px; line-height: 1.4; }
+.bm-reach__head { margin-top: 6px !important; color: var(--strong, var(--text)); font-weight: 600; }
+.bm-reach__list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.bm-reach__list li { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 6px; align-items: center; padding: 4px 6px; border-left: 3px solid #d9534f; border-radius: 4px; background: rgba(0, 0, 0, 0.15); }
+.bm-reach__name { font-weight: 600; overflow-wrap: anywhere; }
+.bm-reach__url { grid-column: 1; grid-row: 2; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.bm-reach__list li button { grid-row: 1 / span 2; padding: 2px 8px; }
+@media (forced-colors: active) {
+  .bm-reach__list li { border-left-color: CanvasText; }
+}

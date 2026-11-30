@@ -3,7 +3,8 @@ import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { LibraryWheel, NoteLibrary, notesOfPanel, useLibMode } from './LibraryNotes';
 import { pageTitle, sourceForUrl } from '../workspace/noteSources';
-import { LIB_TEXT } from '../workspace/terms';
+import { LIB_TEXT, LINK_CHECK_TEXT } from '../workspace/terms';
+import { type LinkState, checkLinks, linkSummary, linkTargets } from '../workspace/linkCheck';
 import { SiteIcon, useDisplay } from './SiteIcon';
 import { categoryIcon } from '../workspace/icons';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -333,6 +334,8 @@ export function CollectionDrawer(props: {
           </button>
         )}
       </div>
+      {/* V206 (F-38): Erreichbarkeit der gezeigten Sources – Ergebnis direkt unter der Leiste (Meldung am Ort) */}
+      {total > 0 && <LinkCheck items={list.flatMap((g) => g.items)} onOpen={props.onOpen} onEdit={props.onEdit} />}
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
@@ -694,7 +697,7 @@ export function PickBar(props: { ws: Workspace; shownIds: string[]; picked: Set<
             <button type="button" onClick={() => keep(false)}>
               <Icon name="pause" className="icon icon--inline" /> {PAUSE_TEXT.unkeepSelected}
             </button>
-            <button type="button" aria-expanded={more} aria-controls={moreId} onClick={() => setMore(!more)}>
+            <button type="button" aria-expanded={more} aria-controls={more ? moreId : undefined} onClick={() => setMore(!more)}>
               {more ? BULK_TEXT.less : BULK_TEXT.more}
             </button>
             <span className="drawer__grow" />
@@ -818,5 +821,92 @@ export function KeepBadge() {
       <Icon name="keep" size={12} className="icon bm-keep-icon" />
       <span className="sr-only">({PAUSE_TEXT.keptBadge})</span>
     </span>
+  );
+}
+
+/** V206 (F-38): Knopf „Erreichbarkeit prüfen“ mit Fortschritt und Liste der nicht erreichbaren Sources am Ort. */
+export function LinkCheck(props: { items: readonly Bookmark[]; onOpen: (url: string) => void; onEdit: (b: Bookmark) => void }) {
+  const T = LINK_CHECK_TEXT;
+  const [prog, setProg] = useState<{ d: number; t: number } | null>(null);
+  const [res, setRes] = useState<Map<string, LinkState> | null>(null);
+  const ctl = useRef<AbortController | null>(null);
+  const boxId = useId();
+  useEffect(() => () => ctl.current?.abort(), []);
+  const run = async () => {
+    ctl.current?.abort();
+    const c = new AbortController();
+    ctl.current = c;
+    setRes(null);
+    const urls = props.items.map((b) => b.url);
+    const r = await checkLinks(urls, { signal: c.signal, onProgress: (d, t) => setProg({ d, t }) });
+    if (ctl.current !== c) return;
+    ctl.current = null;
+    setProg(null);
+    setRes(r);
+  };
+  const stop = () => {
+    ctl.current?.abort();
+    ctl.current = null;
+    setProg(null);
+  };
+  const busy = !!prog;
+  const down = res ? props.items.filter((b) => res.get(b.url.trim()) === 'down') : [];
+  const sum = res && linkSummary(res);
+  const nothing = res && linkTargets(props.items.map((b) => b.url)).length === 0;
+  return (
+    <div className="bm-reach">
+      <button
+        type="button"
+        className="bm-reach__btn"
+        title={T.hint}
+        aria-describedby={`${boxId}-h`}
+        aria-controls={res || busy ? boxId : undefined}
+        aria-expanded={res || busy ? true : undefined}
+        onClick={busy ? stop : run}
+      >
+        <Icon name="search" className="icon icon--inline" /> {busy ? T.stop : res ? T.again : T.button}
+      </button>
+      <span id={`${boxId}-h`} className="sr-only">
+        {T.hint}
+      </span>
+      {(busy || res) && (
+        <div id={boxId} className="bm-reach__box" role="status" aria-live="polite">
+          {busy && prog && (
+            <p className="bm-reach__run">
+              <progress max={Math.max(1, prog.t)} value={prog.d} aria-hidden="true" /> {T.running(prog.d, prog.t)}
+            </p>
+          )}
+          {!busy && sum && (
+            <>
+              <p className="bm-reach__sum">
+                {nothing ? T.none : `${T.result(sum.ok, sum.down, sum.skip)}${sum.down === 0 && sum.ok > 0 ? ` ${T.allOk}` : ''}`}
+                <button type="button" className="bm-reach__x" aria-label={T.close} title={T.close} onClick={() => setRes(null)}>
+                  ✕︎
+                </button>
+              </p>
+              {down.length > 0 && (
+                <>
+                  <p className="bm-reach__head">{T.downHead}</p>
+                  <ul className="bm-reach__list">
+                    {down.map((b) => (
+                      <li key={b.id} title={T.downTip}>
+                        <span className="bm-reach__name">{b.title || hostOf(b.url)}</span>
+                        <span className="bm-reach__url">{b.url}</span>
+                        <button type="button" onClick={() => props.onOpen(b.url)}>
+                          {T.open}
+                        </button>
+                        <button type="button" onClick={() => props.onEdit(b)}>
+                          {T.edit}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

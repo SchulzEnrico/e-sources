@@ -287,7 +287,7 @@ export function ModeWheel(props: {
             </span>
           ))}
         </span>
-        <div ref={box} className="mwheel__win" onScroll={onScroll}>
+        <div ref={box} className="mwheel__win" tabIndex={-1} onScroll={onScroll}>
           <div className="mwheel__spacer" />
           {list.map((o, i) => (
             <span key={i} className={`mwheel__item${i === at ? ' is-on' : ''}${o.id ? '' : ' is-mid'}`}>

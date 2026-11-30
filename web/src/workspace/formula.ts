@@ -60,7 +60,32 @@ const FN: Record<string, string> = {
   TAGE360: 'DAYS360', BRTEILJAHRE: 'YEARFRAC', SUMMEX2PY2: 'SUMX2PY2', SUMMEX2MY2: 'SUMX2MY2', SUMMEXMY2: 'SUMXMY2', HÄUFIGKEIT: 'FREQUENCY',
   SCHIEFE: 'SKEW', KURT: 'KURT', TEILERGEBNIS: 'SUBTOTAL', VERWEIS: 'LOOKUP', SUMQUADABW: 'DEVSQ', QUOTIENT: 'QUOTIENT', STANDARDISIERUNG: 'STANDARDIZE',
     BINOMVERT: 'BINOMDIST', NORMVERT: 'NORMDIST', STANDNORMVERT: 'NORMSDIST', NORMINV: 'NORMINV', KONFIDENZ: 'CONFIDENCE',
+  // V206: neuere Funktionen – in der Datei mit Präfix `_xlfn.` (FILTER/SORTIEREN zusätzlich `_xlws.`), siehe XLFN
+  WENNS: 'IFS', ERSTERWERT: 'SWITCH', XVERWEIS: 'XLOOKUP', XVERGLEICH: 'XMATCH', TEXTVERKETTEN: 'TEXTJOIN', TEXTKETTE: 'CONCAT',
+  MAXWENNS: 'MAXIFS', MINWENNS: 'MINIFS', WENNNV: 'IFNA', XODER: 'XOR', TAGE: 'DAYS', ISOKALENDERWOCHE: 'ISOWEEKNUM',
+  'STABW.S': 'STDEV.S', 'STABW.N': 'STDEV.P', 'VAR.S': 'VAR.S', 'VAR.P': 'VAR.P', 'RANG.GLEICH': 'RANK.EQ', 'RANG.MITTELW': 'RANK.AVG',
+  'QUANTIL.INKL': 'PERCENTILE.INC', 'QUANTIL.EXKL': 'PERCENTILE.EXC', 'QUARTILE.INKL': 'QUARTILE.INC', 'QUARTILE.EXKL': 'QUARTILE.EXC',
+  'MODUS.EINF': 'MODE.SNGL', 'NORM.VERT': 'NORM.DIST', 'NORM.INV': 'NORM.INV', 'NORM.S.VERT': 'NORM.S.DIST', 'KONFIDENZ.NORM': 'CONFIDENCE.NORM',
+  'OBERGRENZE.MATHEMATIK': 'CEILING.MATH', 'UNTERGRENZE.MATHEMATIK': 'FLOOR.MATH',
+  // V206: Matrix-Funktionen (Ergebnis über mehrere Zellen) – nur übersetzt, das Ergebnis aus der Datei bleibt (NO_CALC)
+  FILTER: 'FILTER', SORTIEREN: 'SORT', SORTIERENNACH: 'SORTBY', EINDEUTIG: 'UNIQUE', SEQUENZ: 'SEQUENCE', ZUFALLSMATRIX: 'RANDARRAY',
+  VSTAPELN: 'VSTACK', HSTAPELN: 'HSTACK', TEXTTEILEN: 'TEXTSPLIT', TEXTVOR: 'TEXTBEFORE', TEXTNACH: 'TEXTAFTER', LET: 'LET', LAMBDA: 'LAMBDA',
 };
+/**
+ * V206: Funktionen, die Excel in der Datei mit `_xlfn.` schreibt (seit Excel 2010 neu) – ohne Präfix zeigt Excel #NAME?.
+ * FILTER und SORT tragen zusätzlich `_xlws.`.
+ */
+const XLFN = new Set([
+  'IFS', 'SWITCH', 'XLOOKUP', 'XMATCH', 'TEXTJOIN', 'CONCAT', 'MAXIFS', 'MINIFS', 'IFNA', 'XOR', 'DAYS', 'ISOWEEKNUM', 'STDEV.S',
+  'STDEV.P', 'VAR.S', 'VAR.P', 'RANK.EQ', 'RANK.AVG', 'PERCENTILE.INC', 'PERCENTILE.EXC', 'QUARTILE.INC', 'QUARTILE.EXC', 'MODE.SNGL',
+  'NORM.DIST', 'NORM.INV', 'NORM.S.DIST', 'CONFIDENCE.NORM', 'CEILING.MATH', 'FLOOR.MATH', 'FILTER', 'SORT', 'SORTBY', 'UNIQUE',
+  'SEQUENCE', 'RANDARRAY', 'VSTACK', 'HSTACK', 'TEXTSPLIT', 'TEXTBEFORE', 'TEXTAFTER', 'LET', 'LAMBDA',
+]);
+const XLWS = new Set(['FILTER', 'SORT']);
+/** V206: Präfix für die Datei (`XLOOKUP` → `_xlfn.XLOOKUP`, `FILTER` → `_xlfn._xlws.FILTER`). */
+const filePrefix = (name: string): string => (XLFN.has(name) ? `_xlfn.${XLWS.has(name) ? '_xlws.' : ''}` : '');
+/** V206: Ergebnis über mehrere Zellen – hier nie gerechnet, das gespeicherte Ergebnis bleibt (Excel rechnet beim Öffnen). */
+const NO_CALC = new Set(['FILTER', 'SORT', 'SORTBY', 'UNIQUE', 'SEQUENCE', 'RANDARRAY', 'VSTACK', 'HSTACK', 'TEXTSPLIT', 'LET', 'LAMBDA']);
 /** V204: Funktionen, deren Ergebnis ein Datum ist – eine Zelle im Format „Standard“ zeigt es als Datum. */
 export const DATE_FUNCTIONS = ['TODAY', 'NOW', 'DATE', 'EDATE', 'EOMONTH', 'WORKDAY'];
 const FN_DE: Record<string, string> = Object.fromEntries(Object.entries(FN).map(([de, en]) => [en, de]));
@@ -71,6 +96,8 @@ const OWN = new Set([
   'SUMPRODUCT', 'PRODUCT', 'INT', 'MOD', 'POWER', 'SQRT', 'MEDIAN', 'LARGE', 'SMALL', 'CONCATENATE', 'LEFT', 'RIGHT', 'MID', 'LEN',
   'UPPER', 'LOWER', 'TRIM', 'SUBSTITUTE', 'TEXT', 'ISBLANK', 'ISNUMBER', 'ISTEXT', 'ISERROR', 'TODAY', 'NOW', 'DATE', 'YEAR', 'MONTH',
   'DAY', 'WEEKDAY', 'EDATE', 'EOMONTH', 'NETWORKDAYS', 'WORKDAY', 'ROWS', 'COLUMNS', 'HOUR', 'MINUTE', 'SECOND', 'TIME', 'WEEKNUM', 'NA', 'ISNA', 'CHOOSE',
+  // V206
+  'IFS', 'SWITCH', 'XLOOKUP', 'XMATCH', 'TEXTJOIN', 'CONCAT', 'MAXIFS', 'MINIFS', 'IFNA', 'DAYS', 'ISOWEEKNUM',
 ]);
 /** V204: weitere Funktionen aus einer Bibliothek (Dateiname → Funktion); Argumente: Zahl, Text, WAHR/FALSCH, null, Bereich als Zeilen. */
 export type ExtraFn = (...args: unknown[]) => unknown;
@@ -80,7 +107,7 @@ export function registerFunctions(fns: Record<string, ExtraFn>): void {
   EXTRA = { ...fns };
 }
 /** Wird diese Funktion gerechnet (selbst oder über die Bibliothek)? */
-export const knownFunction = (name: string): boolean => OWN.has(name) || typeof EXTRA[name] === 'function';
+export const knownFunction = (name: string): boolean => !NO_CALC.has(name) && (OWN.has(name) || typeof EXTRA[name] === 'function');
 /** Funktionen, die selbst gerechnet werden (Dateinamen). */
 export const KNOWN_FUNCTIONS = [...OWN];
 
@@ -92,7 +119,8 @@ type Tok =
   | { t: 'bool'; v: boolean; src: string }
   | { t: 'err'; v: string; src: string }
   | { t: 'ref'; sheet?: string; a: string; b?: string; src: string }
-  | { t: 'fn'; v: string; src: string }
+  | { t: 'fn'; v: string; src: string; pre: string }
+  | { t: 'name'; src: string }
   | { t: 'op'; v: string; src: string }
   | { t: '('; src: string }
   | { t: ')'; src: string }
@@ -114,9 +142,12 @@ function tokens(f: string, de: boolean): Tok[] {
       String.raw`(?<str>"(?:[^"]|"")*")`,
       String.raw`(?<err>#(?:DIV\/0!|VALUE!|WERT!|NAME\?|REF!|BEZUG!|NUM!|ZAHL!|N\/A|NV|NULL!|ZIRKEL!))`,
       String.raw`(?<ref>(?:${SHEET})?(?:${CELL}(?::${CELL})?|${COL}:${COL}))(?![\w(])`,
-      String.raw`(?<fn>[A-Za-zÄÖÜäöü][A-Za-z0-9.ÄÖÜäöüß]*)(?=\s*\()`,
+      // V206: neuere Funktionen tragen in der Datei `_xlfn.` (und `_xlws.`)
+      String.raw`(?<fn>(?:_xlfn\.)?(?:_xlws\.)?[A-Za-zÄÖÜäöü][A-Za-z0-9.ÄÖÜäöüß]*)(?=\s*\()`,
       de ? String.raw`(?<num>\d+(?:,\d+)?(?:[eE][-+]?\d+)?|,\d+)` : String.raw`(?<num>\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|\.\d+)`,
       String.raw`(?<bool>(?:TRUE|FALSE|WAHR|FALSCH)\b)`,
+      // V206: Name ohne Klammer (benannter Bereich, Parameter `_xlpm.x` in LET/LAMBDA) – bleibt, wie er ist
+      String.raw`(?<name>[A-Za-z_\\ÄÖÜäöü][\w.ÄÖÜäöüß]*)`,
       String.raw`(?<op><>|<=|>=|[-+*/^&=<>%])`,
       String.raw`(?<open>\()`,
       String.raw`(?<close>\))`,
@@ -139,7 +170,10 @@ function tokens(f: string, de: boolean): Tok[] {
       const sheet = bang >= 0 ? src.slice(0, bang) : undefined;
       const [a, b] = src.slice(bang + 1).split(':');
       out.push({ t: 'ref', ...(sheet ? { sheet: sheet.startsWith("'") ? sheet.slice(1, -1).replace(/''/g, "'") : sheet } : {}), a, ...(b ? { b } : {}), src });
-    } else if (g.fn) out.push({ t: 'fn', v: src.toUpperCase(), src });
+    } else if (g.fn) {
+      const pre = /^(?:_xlfn\.)?(?:_xlws\.)?/i.exec(src)![0];
+      out.push({ t: 'fn', v: src.slice(pre.length).toUpperCase(), src, pre });
+    } else if (g.name) out.push({ t: 'name', src });
     else if (g.num) out.push({ t: 'num', v: Number(de ? src.replace(',', '.') : src), src });
     else if (g.bool) out.push({ t: 'bool', v: /^(true|wahr)$/i.test(src), src });
     else if (g.op) out.push({ t: 'op', v: src, src });
@@ -159,7 +193,10 @@ export function toFileFormula(de: string): string {
   try {
     return tokens(de, true)
       .map((k) => {
-        if (k.t === 'fn') return FN[k.v] ?? k.v;
+        if (k.t === 'fn') {
+          const en = FN[k.v] ?? k.v;
+          return (filePrefix(en) || k.pre) + en;
+        }
         if (k.t === 'num') return numFile(k.src);
         if (k.t === 'bool') return k.v ? 'TRUE' : 'FALSE';
         if (k.t === 'err') return k.v;
@@ -177,7 +214,8 @@ export function toDeFormula(file: string): string {
   try {
     return tokens(file, false)
       .map((k) => {
-        if (k.t === 'fn') return FN_DE[k.v] ?? k.v;
+        // V206: Präfix fällt bei bekannten Namen weg; unbekannte behalten es, damit es beim Speichern nicht verloren geht
+        if (k.t === 'fn') return FN_DE[k.v] ?? (XLFN.has(k.v) ? k.v : k.pre + k.v);
         if (k.t === 'num') return numDe(k.src);
         if (k.t === 'bool') return k.v ? 'WAHR' : 'FALSCH';
         if (k.t === 'err') return errDe(k.v);
@@ -196,6 +234,7 @@ type Node =
   | { k: 'lit'; v: FVal }
   | { k: 'ref'; sheet?: string; a: string; b?: string }
   | { k: 'fn'; name: string; args: Node[] }
+  | { k: 'name'; v: string }
   | { k: 'un'; op: string; x: Node }
   | { k: 'pct'; x: Node }
   | { k: 'bin'; op: string; l: Node; r: Node };
@@ -214,6 +253,7 @@ export function parseFormula(file: string): Node {
     if (t.t === 'num' || t.t === 'str' || t.t === 'bool') return { k: 'lit', v: t.v };
     if (t.t === 'err') return { k: 'lit', v: E(t.v) };
     if (t.t === 'ref') return { k: 'ref', ...(t.sheet ? { sheet: t.sheet } : {}), a: t.a, ...(t.b ? { b: t.b } : {}) };
+    if (t.t === 'name') return { k: 'name', v: t.src };
     if (t.t === 'op' && (t.v === '-' || t.v === '+')) return { k: 'un', op: t.v, x: unary() };
     if (t.t === '(') {
       const x = expr(0);
@@ -422,6 +462,9 @@ function evalNode(n: Node, book: FBook, here: number): FVal | Cells {
     }
     case 'fn':
       return callFn(n.name, n.args, book, here);
+    case 'name':
+      // V206: benannte Bereiche kennt der Rechner nicht – `canCalc` lässt solche Formeln aus
+      return E(ERR.name);
   }
 }
 
@@ -624,6 +667,37 @@ export function textFormatCode(code: string): string {
     else out += ch;
   }
   return out;
+}
+
+/** V206: gleich ohne Platzhalter (XVERWEIS genau, ERSTERWERT) – Text ohne Groß/klein. */
+function plainEq(x: FVal, v: FVal): boolean {
+  if (typeof x === 'string' && typeof v === 'string') return x.localeCompare(v, 'de', { sensitivity: 'base' }) === 0;
+  if (typeof x === 'number' && typeof v === 'number') return Math.abs(x - v) < 1e-12;
+  if (x === null || x === '') return v === null || v === '';
+  return x === v;
+}
+
+/**
+ * V206: Suche wie XVERWEIS/XVERGLEICH. `mode` 0 genau, −1 genau oder nächstkleiner, 1 genau oder nächstgrößer,
+ * 2 Platzhalter (* ? ~). Liste muss nicht sortiert sein; `back` sucht vom Ende. Binärsuche (±2) wie ±1.
+ */
+function xFind(list: FVal[], x: FVal, mode: 0 | -1 | 1 | 2, back: boolean): number {
+  const order = back ? list.map((_, i) => list.length - 1 - i) : list.map((_, i) => i);
+  if (mode === 2) {
+    const re = typeof x === 'string' ? wildRe(x) : null;
+    return order.find((i) => (re ? typeof list[i] === 'string' && re.test(list[i] as string) : plainEq(x, list[i]))) ?? -1;
+  }
+  const hit = order.find((i) => plainEq(x, list[i]));
+  if (hit !== undefined || mode === 0) return hit ?? -1;
+  let best = -1;
+  for (const i of order) {
+    const v = list[i];
+    if (!sameKind(v, x)) continue;
+    const c = compare(v, x);
+    if (mode === -1 ? c >= 0 : c <= 0) continue;
+    if (best < 0 || (mode === -1 ? compare(v, list[best]) > 0 : compare(v, list[best]) < 0)) best = i;
+  }
+  return best;
 }
 
 function moreFn(name: string, args: Node[], book: FBook, here: number): FVal {
@@ -991,6 +1065,122 @@ function moreFn(name: string, args: Node[], book: FBook, here: number): FVal {
       const doy = Math.round((Date.UTC(t.y, t.m - 1, t.d) - Date.UTC(t.y, 0, 1)) / DAY);
       return Math.floor((doy + ((jan1 - start + 7) % 7)) / 7) + 1;
     }
+    // ----- V206: neuere Funktionen (`_xlfn.`)
+    case 'IFS': {
+      if (args.length < 2 || args.length % 2) return E(ERR.value);
+      for (let i = 0; i < args.length; i += 2) {
+        const c = toBool(arg(i));
+        if (isErr(c)) return c;
+        if (c) return arg(i + 1);
+      }
+      return E(ERR.na);
+    }
+    case 'SWITCH': {
+      if (args.length < 3) return E(ERR.value);
+      const x = arg(0);
+      if (isErr(x)) return x;
+      const pairs = args.length - 1 - ((args.length - 1) % 2);
+      for (let i = 1; i < pairs; i += 2) {
+        const v = arg(i);
+        if (isErr(v)) return v;
+        if (plainEq(x, v)) return arg(i + 1);
+      }
+      return (args.length - 1) % 2 ? arg(args.length - 1) : E(ERR.na);
+    }
+    case 'IFNA': {
+      if (!need(2)) return E(ERR.value);
+      const v = arg(0);
+      return isErr(v) && v.err === ERR.na ? arg(1) : v;
+    }
+    case 'XLOOKUP':
+    case 'XMATCH': {
+      const look = name === 'XLOOKUP';
+      if (!(look ? need(3, 6) : need(2, 4))) return E(ERR.value);
+      const x = arg(0);
+      if (isErr(x)) return x;
+      const keys = asRange(raw(1));
+      const h = keys.range.length / keys.w;
+      if (keys.w !== 1 && h !== 1) return E(ERR.value);
+      const mi = look ? 4 : 2;
+      const mode = args.length > mi && arg(mi) !== null ? num(mi) : 0;
+      const dir = args.length > mi + 1 && arg(mi + 1) !== null ? num(mi + 1) : 1;
+      if (isErr(mode)) return mode;
+      if (isErr(dir)) return dir;
+      if (![0, -1, 1, 2].includes(mode) || ![1, -1, 2, -2].includes(dir)) return E(ERR.value);
+      const i = xFind(keys.range, x, mode as 0 | -1 | 1 | 2, dir < 0);
+      if (!look) return i < 0 ? E(ERR.na) : i + 1;
+      const ret = asRange(raw(2));
+      const vertical = keys.w === 1 && keys.range.length > 1;
+      const rh = ret.range.length / ret.w;
+      if ((vertical ? rh : ret.w) !== keys.range.length) return E(ERR.value);
+      if (i < 0) return args.length > 3 && arg(3) !== null ? arg(3) : E(ERR.na);
+      // mehrere Spalten/Zeilen als Ergebnis: Excel füllt Nachbarzellen – hier die erste (die Formelzelle)
+      return vertical ? ret.range[i * ret.w] : ret.range[i];
+    }
+    case 'TEXTJOIN':
+    case 'CONCAT': {
+      const join = name === 'TEXTJOIN';
+      if (join ? args.length < 3 : !args.length) return E(ERR.value);
+      let skip = false;
+      let seps: string[] = [''];
+      if (join) {
+        const d = asRange(raw(0)).range.map((v) => toText(v));
+        const bad = d.find(isErr);
+        if (bad) return bad;
+        seps = d as string[];
+        const b = toBool(arg(1));
+        if (isErr(b)) return b;
+        skip = b;
+      }
+      const parts: string[] = [];
+      for (let i = join ? 2 : 0; i < args.length; i++)
+        for (const v of asRange(raw(i)).range) {
+          const t = toText(v);
+          if (isErr(t)) return t;
+          if (skip && t === '') continue;
+          parts.push(t);
+        }
+      let out = parts[0] ?? '';
+      for (let i = 1; i < parts.length; i++) out += (seps[(i - 1) % seps.length] ?? '') + parts[i];
+      return out.length > 32_767 ? E(ERR.value) : out;
+    }
+    case 'MAXIFS':
+    case 'MINIFS': {
+      if (args.length < 3 || (args.length - 1) % 2) return E(ERR.value);
+      const vals = asRange(raw(0)).range;
+      const pairs: { r: FVal[]; ok: (v: FVal) => boolean }[] = [];
+      for (let i = 1; i < args.length; i += 2) pairs.push({ r: asRange(raw(i)).range, ok: critTest(arg(i + 1)) });
+      if (pairs.some((p) => p.r.length !== vals.length)) return E(ERR.value);
+      let best: number | null = null;
+      for (let i = 0; i < vals.length; i++) {
+        if (!pairs.every((p) => p.ok(p.r[i]))) continue;
+        const v = vals[i];
+        if (isErr(v)) return v;
+        if (typeof v !== 'number') continue;
+        if (best === null || (name === 'MAXIFS' ? v > best : v < best)) best = v;
+      }
+      return best ?? 0;
+    }
+    case 'DAYS': {
+      if (!need(2)) return E(ERR.value);
+      const a = num(0);
+      const b = num(1);
+      if (isErr(a)) return a;
+      if (isErr(b)) return b;
+      return Math.floor(a) - Math.floor(b);
+    }
+    case 'ISOWEEKNUM': {
+      if (!need(1)) return E(ERR.value);
+      const x = num(0);
+      if (isErr(x)) return x;
+      if (x < 0) return E(ERR.num);
+      // ISO: Woche mit dem Donnerstag dieser Woche
+      const n = Math.floor(x);
+      const wd = (ymdOf(n).wd + 6) % 7; // Mo = 0
+      const thu = n - wd + 3;
+      const y = ymdOf(thu).y;
+      return Math.floor((thu - serialOf(y, 1, 1)) / 7) + 1;
+    }
     case 'NA':
       return need(0) ? E(ERR.na) : E(ERR.value);
     case 'ISNA': {
@@ -1072,7 +1262,7 @@ export function isDateFormula(file: string): boolean {
 export function canCalc(file: string): boolean {
   try {
     const walk = (n: Node): boolean =>
-      n.k === 'fn' ? knownFunction(n.name) && n.args.every(walk) : n.k === 'bin' ? walk(n.l) && walk(n.r) : n.k === 'un' || n.k === 'pct' ? walk(n.x) : true;
+      n.k === 'fn' ? knownFunction(n.name) && n.args.every(walk) : n.k === 'bin' ? walk(n.l) && walk(n.r) : n.k === 'un' || n.k === 'pct' ? walk(n.x) : n.k !== 'name';
     return walk(parseFormula(file));
   } catch {
     return false;

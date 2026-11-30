@@ -3819,6 +3819,26 @@ export const STAGE_TEXT = {
 
 /** F-206 Schritt 9 Bau 5 (V97, L1–L4): Library-Rad „Sources · Notizen“ in Portal-Library und Cockpit „Library“. */
 /** V206 (F-38): Erreichbarkeit der Sources prüfen (Library). */
+/** V207 (F-38 Rest): Vorschläge im Source-Editor – Titel, Symbol, Kategorie, gleiche Adresse. */
+export const SOURCE_SUGGEST_TEXT = {
+  group: 'Vorschläge für diese Source',
+  symbol: (host: string) => `Symbol: Zeichen der Seite ${host}`,
+  symbolOff: (host: string) => `Symbol: Anfangsbuchstabe von ${host} (Symbole der Webseiten sind in der Anzeige aus)`,
+  symbolHint: 'Das Symbol kommt von der Seite selbst (Favicon); lädt es nicht, steht der Anfangsbuchstabe.',
+  title: (t: string) => `Titel: „${t}“`,
+  category: (n: string) => `Kategorie: „${n}“`,
+  isNew: 'wird neu angelegt',
+  from: { source: 'wie diese Adresse schon einsortiert ist', site: 'deine Wahl für diese Seite', library: 'wie andere Sources dieser Seite', known: 'bekannte Seite' } as Record<'source' | 'site' | 'library' | 'known', string>,
+  take: 'Übernehmen',
+  takeTitle: (t: string) => `Titel „${t}“ übernehmen`,
+  takeCategory: (n: string) => `Kategorie „${n}“ übernehmen`,
+  takeAll: 'Alle übernehmen',
+  taken: (what: string) => `${what} übernommen.`,
+  same: (t: string) => `Diese Adresse steht schon in der Library: „${t}“.`,
+  sameEdit: 'Diese bearbeiten',
+  sameHint: 'Speichern legt eine zweite Source mit derselben Adresse an.',
+};
+
 export const LINK_CHECK_TEXT = {
   button: 'Erreichbarkeit prüfen',
   again: 'Erneut prüfen',
@@ -3834,6 +3854,13 @@ export const LINK_CHECK_TEXT = {
   open: 'Öffnen',
   edit: 'Bearbeiten',
   close: 'Ergebnis schließen',
+  autoWheel: 'Von selbst prüfen',
+  autoOff: 'Aus',
+  autoWeek: 'Wöchentlich',
+  autoMonth: 'Monatlich',
+  autoHint: 'Von selbst prüfen = beim Öffnen der Library alle Sources prüfen, wenn die letzte Prüfung eine Woche bzw. einen Monat her ist. Gemerkt für diesen Browser.',
+  autoRan: 'Von selbst geprüft.',
+  last: (date: string, total: number, down: number) => `Zuletzt geprüft am ${date}: ${total} ${total === 1 ? 'Adresse' : 'Adressen'}, ${down} nicht erreichbar.`,
 };
 
 export const LIB_TEXT = {

@@ -1770,6 +1770,7 @@ export function PanelFrame(p: Props) {
                 // Aus der Sammlung heraus bearbeitet: zurück dorthin.
                 setDrawer(drawer.back ? { kind: 'collection' } : null);
               }}
+              onEditOther={(o) => setDrawer({ kind: 'edit', bookmark: o, isNew: false, back: drawer.back })}
             />
           )}
           {/* F-114: Hinweis am Portal statt Dialog über der ganzen Fläche */}

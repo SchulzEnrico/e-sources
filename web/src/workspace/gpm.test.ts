@@ -765,7 +765,7 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     expect(st('F-148')).toBe('done'); // V189: D1 gebaut, V194: D3 fertig
     for (const f of ['F-160', 'F-179', 'F-181', 'F-184']) expect(st(f)).toBe('done');
     expect(st('F-104')).toBe('part'); // V174: Kanban gebaut, Scrum später
-    expect(st('F-38')).toBe('part'); // V174: Duplikate über F-170
+    expect(st('F-38')).toBe('done'); // V207: Vorschläge beim Speichern, Erreichbarkeit von selbst
     expect(st('F-157')).toBe('done'); // V175: bebilderte Erklärungen
     expect(st('F-243')).toBe('done'); // V177: Abkürzungsverzeichnis/Glossar
     expect(st('F-244')).toBe('done'); // V184: ColorGentlemen als abgeschlossenes Projekt gebaut

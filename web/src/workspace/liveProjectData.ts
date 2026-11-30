@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V206", day: "2026-11-30" };
+export const LIVE_STAND = { chat: "V207", day: "2026-11-30" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -41,7 +41,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-35", "title": "Gesamtübersicht aller Sources nach Kategorien (Nachfolger der Sitemap).", "state": "done", "group": "Library und Sources", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-36", "title": "Import aus dem Browser (HTML-Lesezeichen-Datei aus Chrome, Safari, Firefox) und Export", "state": "done", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-37", "title": "Die App merkt sich je Source, ob sie sich einbetten lässt", "state": "part", "group": "Library und Sources", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-38", "title": "Pflege der Library", "state": "part", "group": "Library und Sources", "chats": 3, "day": "2026-11-20", "base": true},
+  {"f": "F-38", "title": "Pflege der Library", "state": "done", "group": "Library und Sources", "chats": 3, "day": "2026-11-20", "base": true},
   {"f": "F-40", "title": "Ein schwebendes Menü ohne Webseiten-Anzeige für Sources, die sich nicht einbetten lassen", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-41", "title": "Der Launcher (bisher Ablage) liegt über dem Raster, lässt sich frei verschieben und zu ein", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-42", "title": "Sources darin anlegen, nach Kategorien ordnen und sortieren", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-20", "base": true},

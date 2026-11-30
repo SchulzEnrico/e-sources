@@ -3,8 +3,10 @@ import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { LibraryWheel, NoteLibrary, notesOfPanel, useLibMode } from './LibraryNotes';
 import { pageTitle, sourceForUrl } from '../workspace/noteSources';
-import { LIB_TEXT, LINK_CHECK_TEXT } from '../workspace/terms';
-import { type LinkState, checkLinks, linkSummary, linkTargets } from '../workspace/linkCheck';
+import { LIB_TEXT, LINK_CHECK_TEXT, SOURCE_SUGGEST_TEXT } from '../workspace/terms';
+import { sourceSuggestions } from '../workspace/sourceSuggest';
+import { type CheckEvery, type CheckMemo, type LinkState, checkDue, checkLinks, linkSummary, linkTargets, memoAfter, memoKey, readMemo, writeMemo } from '../workspace/linkCheck';
+import { PROBE } from '../workspace/probe';
 import { SiteIcon, useDisplay } from './SiteIcon';
 import { categoryIcon } from '../workspace/icons';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -63,6 +65,8 @@ export function BookmarkEditor(props: {
   isNew: boolean;
   dispatch: (a: Action) => void;
   onDone: (text?: string) => void;
+  /** V207: andere Source mit derselben Adresse öffnen */
+  onEditOther?: (b: Bookmark) => void;
 }) {
   const { ws, bookmark: b } = props;
   const [title, setTitle] = useState(b.title);
@@ -76,6 +80,25 @@ export function BookmarkEditor(props: {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   useEffect(() => titleRef.current?.select(), []);
+  // V207 (F-38 Rest): Vorschläge für Titel, Symbol und Kategorie, gleiche Adresse – am Ort unter der Adresse
+  const display = useDisplay();
+  const sug = sourceSuggestions(ws, { id: b.id, title, url, category: category === NEW && newCat.trim() ? '__eigen__' : category === NEW ? NO_CATEGORY : category });
+  const [said, setSaid] = useState('');
+  const catRef = useRef<HTMLSelectElement>(null);
+  // Der Knopf verschwindet nach dem Übernehmen – Fokus ins übernommene Feld, damit er nicht verloren geht (NF-03)
+  const takeTitle = (t: string) => {
+    setTitle(t);
+    titleRef.current?.focus();
+  };
+  const takeCategory = (c: NonNullable<typeof sug.category>) => {
+    if (c.id !== undefined) {
+      setCategory(c.id);
+      catRef.current?.focus();
+    } else {
+      setCategory(NEW);
+      setNewCat(c.name);
+    }
+  };
 
   const save = () => {
     if (!url.trim()) return;
@@ -141,6 +164,67 @@ export function BookmarkEditor(props: {
           Adresse
           <input value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} required />
         </label>
+        {(sug.symbol || sug.title || sug.category || sug.same) && (
+          <div className="bm-sug" role="group" aria-label={SOURCE_SUGGEST_TEXT.group}>
+            {sug.same && (
+              <p className="bm-sug__same">
+                <span>
+                  {SOURCE_SUGGEST_TEXT.same(sug.same.title || hostOf(sug.same.url))} {props.isNew && SOURCE_SUGGEST_TEXT.sameHint}
+                </span>
+                {props.onEditOther && (
+                  <button type="button" onClick={() => sug.same && props.onEditOther?.(sug.same)}>
+                    {SOURCE_SUGGEST_TEXT.sameEdit}
+                  </button>
+                )}
+              </p>
+            )}
+            {sug.symbol && (
+              <p className="bm-sug__row" title={SOURCE_SUGGEST_TEXT.symbolHint}>
+                <SiteIcon url={url} size={18} on={display.favicons} />
+                <span>{display.favicons ? SOURCE_SUGGEST_TEXT.symbol(sug.symbol) : SOURCE_SUGGEST_TEXT.symbolOff(sug.symbol)}</span>
+              </p>
+            )}
+            {sug.title && (
+              <p className="bm-sug__row">
+                <span>{SOURCE_SUGGEST_TEXT.title(sug.title)}</span>
+                <button type="button" aria-label={SOURCE_SUGGEST_TEXT.takeTitle(sug.title)} onClick={() => (takeTitle(sug.title!), setSaid(SOURCE_SUGGEST_TEXT.taken('Titel')))}>
+                  {SOURCE_SUGGEST_TEXT.take}
+                </button>
+              </p>
+            )}
+            {sug.category && (
+              <p className="bm-sug__row">
+                <span>
+                  {SOURCE_SUGGEST_TEXT.category(sug.category.name)}{' '}
+                  <small>
+                    ({sug.category.id === undefined ? `${SOURCE_SUGGEST_TEXT.isNew}, ` : ''}
+                    {SOURCE_SUGGEST_TEXT.from[sug.category.from]})
+                  </small>
+                </span>
+                <button type="button" aria-label={SOURCE_SUGGEST_TEXT.takeCategory(sug.category.name)} onClick={() => (takeCategory(sug.category!), setSaid(SOURCE_SUGGEST_TEXT.taken('Kategorie')))}>
+                  {SOURCE_SUGGEST_TEXT.take}
+                </button>
+              </p>
+            )}
+            {sug.title && sug.category && (
+              <p className="bm-sug__row bm-sug__all">
+                <button
+                  type="button"
+                  onClick={() => {
+                    takeTitle(sug.title!);
+                    takeCategory(sug.category!);
+                    setSaid(SOURCE_SUGGEST_TEXT.taken('Titel und Kategorie'));
+                  }}
+                >
+                  {SOURCE_SUGGEST_TEXT.takeAll}
+                </button>
+              </p>
+            )}
+          </div>
+        )}
+        <p className="sr-only" role="status" aria-live="polite">
+          {said}
+        </p>
         {/* F-185: ruhige Zeile direkt unter der Adresse (sonst unter langer Portal-Liste versteckt), wer die Source wann und woher angelegt hat */}
         {!props.isNew && (
           <p className="bm-origin" title={TERMS.origin}>
@@ -149,7 +233,7 @@ export function BookmarkEditor(props: {
         )}
         <label>
           Kategorie
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <select ref={catRef} value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value={NO_CATEGORY}>Ohne Kategorie</option>
             {ws.categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -335,7 +419,7 @@ export function CollectionDrawer(props: {
         )}
       </div>
       {/* V206 (F-38): Erreichbarkeit der gezeigten Sources – Ergebnis direkt unter der Leiste (Meldung am Ort) */}
-      {total > 0 && <LinkCheck items={list.flatMap((g) => g.items)} onOpen={props.onOpen} onEdit={props.onEdit} />}
+      {total > 0 && <LinkCheck items={list.flatMap((g) => g.items)} all={ws.bookmarks} onOpen={props.onOpen} onEdit={props.onEdit} />}
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
@@ -825,24 +909,47 @@ export function KeepBadge() {
 }
 
 /** V206 (F-38): Knopf „Erreichbarkeit prüfen“ mit Fortschritt und Liste der nicht erreichbaren Sources am Ort. */
-export function LinkCheck(props: { items: readonly Bookmark[]; onOpen: (url: string) => void; onEdit: (b: Bookmark) => void }) {
+export function LinkCheck(props: { items: readonly Bookmark[]; all?: readonly Bookmark[]; onOpen: (url: string) => void; onEdit: (b: Bookmark) => void }) {
   const T = LINK_CHECK_TEXT;
   const [prog, setProg] = useState<{ d: number; t: number } | null>(null);
   const [res, setRes] = useState<Map<string, LinkState> | null>(null);
+  // V207 (F-38 Rest): regelmäßig von selbst – Einstellung und letzte Prüfung für diesen Browser
+  const key = memoKey(PROBE);
+  const [memo, setMemo] = useState<CheckMemo>(() => readMemo(key));
+  const [auto, setAuto] = useState(false);
+  const [hideLast, setHideLast] = useState(false);
   const ctl = useRef<AbortController | null>(null);
   const boxId = useId();
   useEffect(() => () => ctl.current?.abort(), []);
-  const run = async () => {
+  const all = props.all ?? props.items;
+  const run = async (items: readonly Bookmark[] = props.items, byItself = false) => {
     ctl.current?.abort();
     const c = new AbortController();
     ctl.current = c;
     setRes(null);
-    const urls = props.items.map((b) => b.url);
+    setAuto(byItself);
+    const urls = items.map((b) => b.url);
     const r = await checkLinks(urls, { signal: c.signal, onProgress: (d, t) => setProg({ d, t }) });
     if (ctl.current !== c) return;
     ctl.current = null;
     setProg(null);
     setRes(r);
+    // Gemerkt wird nur eine Prüfung der ganzen Library (sonst stünde ein Ausschnitt als „zuletzt geprüft“ da)
+    if (linkTargets(urls).length === linkTargets(all.map((b) => b.url)).length) {
+      const m = memoAfter(readMemo(key), r);
+      writeMemo(key, m);
+      setMemo(m);
+    }
+  };
+  // fällig → beim Öffnen der Library einmal von selbst prüfen (alle Sources)
+  useEffect(() => {
+    if (checkDue(memo) && linkTargets(all.map((b) => b.url)).length) void run(all, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const setEvery = (every: CheckEvery) => {
+    const m = { ...readMemo(key), every };
+    writeMemo(key, m);
+    setMemo(m);
   };
   const stop = () => {
     ctl.current?.abort();
@@ -850,7 +957,9 @@ export function LinkCheck(props: { items: readonly Bookmark[]; onOpen: (url: str
     setProg(null);
   };
   const busy = !!prog;
-  const down = res ? props.items.filter((b) => res.get(b.url.trim()) === 'down') : [];
+  const lastDown = !res && !busy && memo.at && !hideLast ? all.filter((b) => memo.down.includes(b.url.trim())) : [];
+  const showLast = !res && !busy && !!memo.at && !hideLast;
+  const down = res ? (auto ? all : props.items).filter((b) => res.get(b.url.trim()) === 'down') : lastDown;
   const sum = res && linkSummary(res);
   const nothing = res && linkTargets(props.items.map((b) => b.url)).length === 0;
   return (
@@ -862,28 +971,56 @@ export function LinkCheck(props: { items: readonly Bookmark[]; onOpen: (url: str
         aria-describedby={`${boxId}-h`}
         aria-controls={res || busy ? boxId : undefined}
         aria-expanded={res || busy ? true : undefined}
-        onClick={busy ? stop : run}
+        onClick={busy ? stop : () => void run()}
       >
         <Icon name="search" className="icon icon--inline" /> {busy ? T.stop : res ? T.again : T.button}
       </button>
+      <span className="bm-reach__auto" title={T.autoHint}>
+        <span className="bm-reach__autolabel" aria-hidden="true">
+          {T.autoWheel}
+        </span>
+        <ModeWheel
+          label={`${T.autoWheel} – ${T.autoHint}`}
+          value={memo.every}
+          onChange={(v) => setEvery(v as CheckEvery)}
+          options={[
+            { id: 'off', name: T.autoOff },
+            { id: 'week', name: T.autoWeek },
+            { id: 'month', name: T.autoMonth },
+          ]}
+        />
+      </span>
       <span id={`${boxId}-h`} className="sr-only">
         {T.hint}
       </span>
-      {(busy || res) && (
+      {(busy || res || showLast) && (
         <div id={boxId} className="bm-reach__box" role="status" aria-live="polite">
           {busy && prog && (
             <p className="bm-reach__run">
               <progress max={Math.max(1, prog.t)} value={prog.d} aria-hidden="true" /> {T.running(prog.d, prog.t)}
             </p>
           )}
+          {showLast && memo.at && (
+            <p className="bm-reach__sum">
+              {T.last(new Date(memo.at).toLocaleDateString('de-DE'), memo.total ?? 0, lastDown.length)}
+              <button type="button" className="bm-reach__x" aria-label={T.close} title={T.close} onClick={() => setHideLast(true)}>
+                ✕︎
+              </button>
+            </p>
+          )}
           {!busy && sum && (
             <>
               <p className="bm-reach__sum">
+                {auto && `${T.autoRan} `}
                 {nothing ? T.none : `${T.result(sum.ok, sum.down, sum.skip)}${sum.down === 0 && sum.ok > 0 ? ` ${T.allOk}` : ''}`}
-                <button type="button" className="bm-reach__x" aria-label={T.close} title={T.close} onClick={() => setRes(null)}>
+                <button type="button" className="bm-reach__x" aria-label={T.close} title={T.close} onClick={() => (setRes(null), setHideLast(true))}>
                   ✕︎
                 </button>
               </p>
+            </>
+          )}
+          {!busy && (sum || showLast) && (
+            <>
               {down.length > 0 && (
                 <>
                   <p className="bm-reach__head">{T.downHead}</p>

@@ -87,3 +87,35 @@ export function sortAll(ws: Workspace, makeId: () => string): Workspace {
   for (const g of sortGroups(ws)) if (g.suggestion) next = sortInto(next, g.items.map((b) => b.id), g.suggestion, makeId);
   return next;
 }
+
+/** V223 (Enrico 23:11: „Es wäre schöner, wenn er beim Tippen Vorschläge der Kategorien macht“): Vorschläge fürs Feld. */
+export interface CategoryHint {
+  name: string;
+  /** steht schon in der Library (sonst bekannte Kategorie oder in einer anderen Gruppe eingetippt) */
+  mine: boolean;
+}
+export const HINTS_MAX = 8;
+/**
+ * Kategorien, die zum Getippten passen: eigene der Library zuerst, dann die bekannten (Video, Entwicklung …), dann in
+ * anderen Gruppen eingetippte. Wortanfang vor Treffer mitten im Wort; Groß-/Kleinschreibung egal; ohne Eingabe alle.
+ */
+export function categoryHints(ws: Workspace, typed: string, extra: readonly string[] = []): CategoryHint[] {
+  const seen = new Set<string>();
+  const pool: CategoryHint[] = [];
+  const add = (name: string, mine: boolean) => {
+    const n = name.trim();
+    const k = n.toLowerCase();
+    if (!n || seen.has(k)) return;
+    seen.add(k);
+    pool.push({ name: n, mine });
+  };
+  for (const c of ws.categories) add(c.name, true);
+  for (const k of Object.keys(KNOWN)) add(k, false);
+  for (const e of extra) add(e, false);
+  const q = typed.trim().toLowerCase();
+  if (!q) return pool.slice(0, HINTS_MAX);
+  const words = (n: string) => n.toLowerCase().split(/[\s&/-]+/);
+  const start = pool.filter((h) => h.name.toLowerCase().startsWith(q) || words(h.name).some((w) => w.startsWith(q)));
+  const inner = pool.filter((h) => !start.includes(h) && h.name.toLowerCase().includes(q));
+  return [...start, ...inner].slice(0, HINTS_MAX);
+}

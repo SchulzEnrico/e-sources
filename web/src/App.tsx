@@ -128,6 +128,7 @@ import { SortHelp } from './components/SortHelp';
 import { Greeting } from './components/Greeting';
 import { FocusTimer, openFocusTimer, openTimerList, startFocusOn } from './components/FocusTimer';
 import { ClockButton, toggleClock } from './components/TimeSheet';
+import { DeskClock, openDeskClock } from './components/DeskClock';
 import { UpdateNotice } from './components/UpdateNotice';
 import { useUpdateCheck } from './workspace/useUpdate';
 import { ProfileDialog } from './components/Profile';
@@ -3676,6 +3677,12 @@ function DeskApp(props: DeskProps) {
       e.stopImmediatePropagation();
       return toggleClock();
     }
+    // V223 (Doc „Uhr mit Klapp-Anzeige“, U11): Alt/⌥+D öffnet das Blatt der Uhr (Timer · Kalender)
+    if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyD' && !e.repeat) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return openDeskClock();
+    }
     // F-221 (FB4): Alt/⌥+F öffnet Feedback am Ort (auch über offenen Fenstern, nicht über Feedback selbst)
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF' && !e.repeat && !document.querySelector('dialog.fbq')) {
       e.preventDefault();
@@ -4991,6 +4998,16 @@ function DeskApp(props: DeskProps) {
             {BackIcon}
           </button>
         )}
+        {/* V223 (U1): Uhr auf der Mittelachse – rückt selbst unter die Mitte der Leiste, soweit Platz ist */}
+        <DeskClock
+          ws={ws}
+          dispatch={dispatch}
+          onOpenNote={(n) => openNoteHit({ kind: 'note', note: n, title: noteTitleOf(n) || NOTE_TEXT.untitled, snippet: '' })}
+          onOpenProject={(pid) => {
+            const project = ws.projects?.find((x) => x.id === pid);
+            if (project && !phone) openProjectHit({ kind: 'project', project }, false);
+          }}
+        />
         {/* F-34: zentrales Suchfeld über alle Lesezeichen */}
         <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
         {/* F-40: Launcher für Sources, die sich nicht einbetten lassen */}

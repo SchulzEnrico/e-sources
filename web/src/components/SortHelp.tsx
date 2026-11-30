@@ -6,7 +6,7 @@
  */
 import { Icon } from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { sortGroups } from '../workspace/sortHelp';
+import { categoryHints, sortGroups } from '../workspace/sortHelp';
 import { TERMS } from '../workspace/terms';
 import type { Workspace } from '../workspace/types';
 
@@ -29,6 +29,15 @@ export function SortHelp({ ws, onSort, onSortAll, onClose }: Props) {
   const withSuggestion = all.filter((g) => g.suggestion);
   const suggested = withSuggestion.reduce((n, g) => n + g.items.length, 0);
   const listId = 'sorthelp-cats';
+  // V223: eigene Vorschlagsliste beim Tippen (Combobox nach ARIA), statt der kaum sichtbaren datalist
+  const [hintFor, setHintFor] = useState<string | null>(null);
+  const [hintAt, setHintAt] = useState(-1);
+  const [hintBox, setHintBox] = useState<{ top: number; left: number; width: number } | null>(null);
+  const place = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setHintBox({ top: r.bottom + 2, left: r.left, width: r.width });
+  };
+  const typedElsewhere = (domain: string) => Object.entries(draft).filter(([d]) => d !== domain).map(([, v]) => v);
 
   useEffect(() => {
     const d = dlg.current;
@@ -111,14 +120,13 @@ export function SortHelp({ ws, onSort, onSortAll, onClose }: Props) {
               {sources(left)} ohne Kategorie in {groups.length} {groups.length === 1 ? 'Gruppe' : 'Gruppen'}
               {skipped.size ? ` (${skipped.size} übersprungen)` : ''}.
             </p>
-            <datalist id={listId}>
-              {ws.categories.map((c) => (
-                <option key={c.id} value={c.name} />
-              ))}
-            </datalist>
-            <ul className="sorthelp__list">
+            <ul className="sorthelp__list" onScroll={() => setHintFor(null)}>
               {groups.map((g, i) => {
                 const inputId = `sorthelp-${i}`;
+                const value = draft[g.domain] ?? g.suggestion ?? '';
+                const typed = hintFor === g.domain && draft[g.domain] !== undefined ? value : '';
+                const hints = hintFor === g.domain ? categoryHints(ws, typed, typedElsewhere(g.domain)) : [];
+                const open = hints.length > 0;
                 return (
                   <li key={g.domain} className="sorthelp__group">
                     <div className="sorthelp__head">
@@ -128,21 +136,80 @@ export function SortHelp({ ws, onSort, onSortAll, onClose }: Props) {
                       <span className="sorthelp__titles">{g.items.slice(0, 3).map((b) => b.title).join(' · ')}{g.items.length > 3 ? ' …' : ''}</span>
                     </div>
                     <div className="sorthelp__row">
-                      <input
-                        id={inputId}
-                        className="sorthelp__input"
-                        list={listId}
-                        placeholder="Kategorie wählen oder neu eintippen"
-                        value={draft[g.domain] ?? g.suggestion ?? ''}
-                        aria-description={g.suggestion ? `Vorschlag ${g.learned ? 'aus deiner Library' : 'für bekannte Seiten'}: ${g.suggestion}. Enter sortiert ein.` : 'Enter sortiert ein.'}
-                        onChange={(e) => setDraft((d) => ({ ...d, [g.domain]: e.target.value }))}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            sortGroup(i);
-                          }
-                        }}
-                      />
+                      <span className="sorthelp__combo">
+                        <input
+                          id={inputId}
+                          className="sorthelp__input"
+                          role="combobox"
+                          aria-autocomplete="list"
+                          aria-expanded={open}
+                          aria-controls={open ? `${listId}-${i}` : undefined}
+                          aria-activedescendant={open && hintAt >= 0 ? `${listId}-${i}-${hintAt}` : undefined}
+                          autoComplete="off"
+                          placeholder="Kategorie wählen oder neu eintippen"
+                          value={value}
+                          aria-description={`${g.suggestion ? `Vorschlag ${g.learned ? 'aus deiner Library' : 'für bekannte Seiten'}: ${g.suggestion}. ` : ''}Beim Tippen erscheinen passende Kategorien; Pfeil runter öffnet die Liste, Enter übernimmt bzw. sortiert ein.`}
+                          onChange={(e) => {
+                            setDraft((d) => ({ ...d, [g.domain]: e.target.value }));
+                            setHintFor(g.domain);
+                            place(e.currentTarget);
+                            setHintAt(-1);
+                          }}
+                          onBlur={() => setHintFor((h) => (h === g.domain ? null : h))}
+                          onKeyDown={(e) => {
+                            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              if (!open) {
+                                setHintFor(g.domain);
+                            place(e.currentTarget);
+                                setHintAt(e.key === 'ArrowDown' ? 0 : hints.length - 1);
+                                return;
+                              }
+                              const n = hints.length;
+                              if (n) setHintAt((a) => (e.key === 'ArrowDown' ? (a + 1) % n : (a - 1 + n) % n));
+                              return;
+                            }
+                            if (e.key === 'Escape' && open) {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setHintFor(null);
+                              return;
+                            }
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (open && hintAt >= 0 && hints[hintAt]) {
+                                setDraft((d) => ({ ...d, [g.domain]: hints[hintAt].name }));
+                                setHintFor(null);
+                                setSaid(`${hints[hintAt].name} gewählt – Enter sortiert ein.`);
+                                return;
+                              }
+                              setHintFor(null);
+                              sortGroup(i);
+                            }
+                          }}
+                        />
+                        {open && (
+                          <ul id={`${listId}-${i}`} className="sorthelp__hints" style={hintBox ?? undefined} role="listbox" aria-label={`Kategorien für ${g.domain}`}>
+                            {hints.map((h, k) => (
+                              <li
+                                key={h.name}
+                                id={`${listId}-${i}-${k}`}
+                                role="option"
+                                aria-selected={k === hintAt}
+                                className={k === hintAt ? 'is-on' : undefined}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  setDraft((d) => ({ ...d, [g.domain]: h.name }));
+                                  setHintFor(null);
+                                }}
+                              >
+                                {h.name}
+                                <span className="sorthelp__hintwhy">{h.mine ? 'in deiner Library' : 'Vorschlag'}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </span>
                       <button type="button" onClick={() => sortGroup(i)}>
                         Einsortieren
                       </button>

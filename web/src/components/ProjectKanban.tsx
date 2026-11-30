@@ -3,17 +3,24 @@
  * des Projekts (wie ein Trello-Board), mit allem, was das Kanban im Pad kann. Gibt es keins, legt „Kanban-Board
  * anlegen“ eines an und sortiert die Vorgänge nach ihrem Zustand ein (Meldung mit Rückgängig am Ort). Hat das Projekt
  * mehrere, wählt das Rad „Board“. Aufbau wie Gantt, Netzplan, Ressourcen (NF-08). Logik in workspace/projectKanban.ts.
+ * V213 (F-104, Doc V211 Option B): Bei agilem/hybridem Vorgehen mit laufendem Sprint zeigt das Board zuerst nur dessen
+ * Stories (wie das Sprint-Board in Jira) – Rad „Zeigt“: Sprint | Alle Vorgänge; darüber Ziel, Termine und Fortschritt.
+ * „Kennzahlen“ zeigt dann oben Burndown und Velocity (SprintCharts.tsx).
  */
 import { useState } from 'react';
 import type { Project, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import * as Pk from '../workspace/projectKanban';
-import { PROJECT_KANBAN_TEXT as T, TERMS } from '../workspace/terms';
+import * as Sp from '../workspace/sprints';
+import { flowsOf } from '../workspace/sheets';
+import { PROJECT_KANBAN_TEXT as T, SCRUM_TEXT as ST, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { newId } from '../workspace/workspace';
 import { KanbanSheet } from './KanbanSheet';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { SprintStats } from './SprintCharts';
+import { fmtDay } from './ProjectPsp';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 
@@ -27,6 +34,10 @@ export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p
     noticeLater(() => setMsg(null), undo ? 3 : 2);
   };
   const board = boards.find((b) => b.id === pick) ?? boards[0];
+  // V213: laufender Sprint
+  const run = Sp.scrumOn(p) ? Sp.activeSprint(p) : undefined;
+  const [showAll, setShowAll] = useState(false);
+  const onlySprint = !!run && !showAll;
   const make = () => {
     const before = ws;
     const id = newId();
@@ -50,6 +61,19 @@ export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p
     </p>
   );
 
+  function sprintLine(s: NonNullable<typeof run>) {
+    const tasks = Sp.sprintTasks(ws, p.id, s.id);
+    const sum = Sp.sumOf(tasks);
+    const open = tasks.filter((n) => n.state !== 'done' && n.state !== 'archived').length;
+    const off = tasks.filter((n) => n.state !== 'archived' && !flowsOf(ws, n.id).some((v) => v.id === board!.id)).length;
+    return (
+      <p className="pkb__sprint" title={explain(TERMS.sprint ?? '')}>
+        <strong>{ST.boardHead(s.name, s.goal, s.start ? fmtDay(s.start) : '…', s.end ? fmtDay(s.end) : '…')}</strong>
+        <span>{ST.boardSum(sum.done, sum.points, open)}</span>
+        {off > 0 && <span className="lc__muted">{ST.boardNotOnBoard(off)}</span>}
+      </p>
+    );
+  }
   if (!board) {
     const c = Pk.boardCandidates(ws, p.id);
     return (
@@ -78,9 +102,32 @@ export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p
           <ModeWheel label={T.which} value={board.id} onChange={(v) => setPick(v)} options={boards.map((b) => ({ id: b.id, name: b.name, hint: T.whichHint }))} />
         </div>
       )}
+      {run && (
+        <div className="pc__row pj__psp-set">
+          <ModeWheel
+            label={ST.boardShow}
+            value={onlySprint ? 'sprint' : 'all'}
+            onChange={(v) => (setShowAll(v === 'all'), say(`${ST.boardShow}: ${v === 'all' ? ST.boardAll : ST.boardSprint(run.name)}`))}
+            options={[
+              { id: 'sprint', name: ST.boardSprint(run.name), hint: ST.boardSprintHint },
+              { id: 'all', name: ST.boardAll, hint: ST.boardAllHint },
+            ]}
+          />
+        </div>
+      )}
+      {run && onlySprint && sprintLine(run)}
       {line}
       <div className="pkb__board">
-        <KanbanSheet key={board.id} ws={ws} dispatch={dispatch} desk={desk} sheetId={board.id} say={say} />
+        <KanbanSheet
+          key={board.id}
+          ws={ws}
+          dispatch={dispatch}
+          desk={desk}
+          sheetId={board.id}
+          say={say}
+          only={onlySprint ? (n) => n.sprint === run!.id : undefined}
+          stats={<SprintStats ws={ws} p={p} />}
+        />
       </div>
     </section>
   );

@@ -17,6 +17,7 @@ import { MoreLine } from './MoreLine';
 import { Icon } from './Icon';
 import { CardWindow, NoticeLine, useNotice } from './SheetViews';
 import { fmtDay } from './ProjectPsp';
+import { SprintStats } from './SprintCharts';
 
 const DRAG = 'application/x-esource-story';
 const BACKLOG = '';
@@ -28,7 +29,6 @@ export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Pro
   const open = [...sprints.filter((s) => s.state === 'active'), ...sprints.filter((s) => s.state === 'planned')];
   const done = sprints.filter((s) => s.state === 'closed');
   const backlog = Sp.backlogTasks(ws, p.id);
-  const vel = Sp.velocity(p);
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<string>();
   const [closing, setClosing] = useState<{ id: string; to: 'next' | 'backlog' }>();
@@ -359,7 +359,7 @@ export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Pro
             {msgAt(BACKLOG_AT)}
             {backlog.length ? table(backlog, BACKLOG_AT, true) : <p className="lc__muted sb__empty">{T.backlogEmpty}</p>}
           </section>
-          <p className="sb__vel">{T.velocity(vel.average, vel.rows.length)}</p>
+          <SprintStats ws={ws} p={p} />
           {done.length > 0 && (
             <details className="sb__closed">
               <summary>{T.closedHead(done.length)}</summary>

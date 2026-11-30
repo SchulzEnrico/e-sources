@@ -327,7 +327,9 @@ export function burndown(ws: Workspace, pid: string, sid: string, today = dayOf(
   const s = sprintById(projectById(ws, pid), sid);
   if (!s?.start || !s.end) return null;
   const tasks = sprintTasks(ws, pid, sid);
-  const total = sumOf(tasks).points;
+  // V213: abgeschlossen = Umfang der Zusage (weitergegebene Stories zählen als nicht erledigt, wie in Jira)
+  const closed = s.state === 'closed' && s.closed;
+  const total = closed && s.committed !== undefined ? Math.max(s.committed, sumOf(tasks).done) : sumOf(tasks).points;
   const days = withCalendar(calendarFor(ws, pid), () => {
     const out: string[] = [];
     for (let d = s.start!; d <= s.end! && out.length < 400; d = addDays(d, 1)) if (isWorkday(d)) out.push(d);
@@ -336,7 +338,8 @@ export function burndown(ws: Workspace, pid: string, sid: string, today = dayOf(
   if (!days.length) return { total, points: [] };
   const fin = tasks.map((n) => ({ d: finishedDay(n), pts: n.storyPoints ?? 0 })).filter((x) => x.d);
   const r1 = (v: number) => Math.round(v * 10) / 10;
-  const last = s.state === 'closed' ? s.end : today;
+  // abgeschlossen: Ist bis zum Abschlusstag (höchstens bis zum Ende)
+  const last = closed ? (dayOf(s.closed!.at) < s.end ? dayOf(s.closed!.at) : s.end) : today;
   return {
     total,
     points: days.map((day, i) => {

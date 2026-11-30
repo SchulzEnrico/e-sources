@@ -833,7 +833,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       title: 'Ansicht',
       target: `${PJ} .pj__viewwheel`,
       pic: 'PSP', // V177 (F-157): Abb. 10
-      text: 'Das Rad wählt, was zum gewählten Projekt steht: Steckbrief, Formulare (Kapitel nach GPM), PSP (Projektstrukturplan), Gantt (Balkenplan), Netzplan, Ressourcen, Risiken, Änderungen, Entscheidungen (Nutzwertanalyse) und Meldungen. Maus darüber und scrollen oder klicken; mit der Tastatur Pfeile. Häufig Genutztes rückt nach vorn – ⋮ daneben heftet an oder blendet aus.',
+      text: 'Das Rad wählt, was zum gewählten Projekt steht: Steckbrief, Formulare (Kapitel nach GPM), PSP (Projektstrukturplan), Gantt (Balkenplan), Netzplan, Ressourcen, Kanban, Backlog (Scrum), Risiken, Änderungen, Entscheidungen (Nutzwertanalyse) und Meldungen. Maus darüber und scrollen oder klicken; mit der Tastatur Pfeile. Häufig Genutztes rückt nach vorn – ⋮ daneben heftet an oder blendet aus.',
     },
     // V117 (F-217): Basisplan, Netzplan, Ressourcen, Arbeitskalender, Inside
     {
@@ -855,6 +855,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
       title: 'Ressourcen',
       target: `${PJ} .pj__viewwheel`,
       text: 'Ansicht › „Ressourcen“ zeigt je Person die geplanten Stunden je Woche gegen ihre Kapazität – rot heißt überlastet. ▸ klappt die Vorgänge auf, „Vorgänge zeigen“ alle auf einmal; ein Klick öffnet die Notiz.',
+    },
+    // V213 (F-104): Scrum
+    {
+      id: 'scrum',
+      title: 'Scrum: Backlog und Sprints',
+      target: `${PJ} .pj__viewwheel`,
+      text: 'Ansicht › „Backlog“ plant wie Jira Scrum (bei Vorgehen „agil“ oder „hybrid“): oben die Sprints – Zeitkästen von 1 bis 4 Wochen –, unten das Product Backlog mit allen offenen Stories ohne Sprint. Stories ziehst du in einen Sprint, Story Points schätzen den Umfang. „Sprint starten“ merkt die Zusage, „Sprint abschließen“ fragt, wohin Offenes geht. Darunter Burndown (Rest-Points je Tag) und Velocity (erledigte Points je Sprint). Läuft ein Sprint, zeigt „Kanban“ zuerst nur seine Stories.',
     },
     {
       id: 'calendar',

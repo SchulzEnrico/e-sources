@@ -18,6 +18,8 @@ import { createNote, notesOf } from './notes';
 import { addPerson, personById } from './persons';
 import { addProject, projectById, projectsOf } from './projects';
 import { addDays, workdaysBetween } from './schedule';
+import { cleanPoints, sprintsOf } from './sprints';
+import { newId } from './workspace';
 
 const fold = (s: string) => s.trim().toLocaleLowerCase('de');
 const dmy = (d: string | undefined) => (d ? d.split('-').reverse().join('.') : '');
@@ -168,13 +170,18 @@ export function exportAsanaCsv(ws: Workspace, pid: string, o: { today?: string; 
  * Jira-CSV für den CSV-Import von Jira (Komma, Datum JJJJ-MM-TT – im Import als Datumsformat „yyyy-MM-dd“ angeben):
  * oberste Sammelvorgänge = Epic, Ebene 2 = Task, tiefer = Sub-task am Task darüber („Parent Id“ zeigt auf „Issue Id“).
  * Status To Do / In Progress / Done, Labels ohne Leerzeichen in gleichnamigen Spalten, Meilensteine mit Label „Meilenstein“.
+ * V213 (F-104, Doc V211): hat das Projekt Sprints oder Story Points, kommen „Sprint“ (Name) und „Story Points“ dazu –
+ * die Felder heißen in Jira Scrum so und lassen sich im CSV-Import direkt zuordnen.
  */
 export function exportJiraCsv(ws: Workspace, pid: string, o: { today?: string; bom?: boolean } = {}): string {
   if (!projectById(ws, pid)) return '';
   const rows = withAncestors(ws, pid, o.today);
   const labelsOf = (x: (typeof rows)[number]) => [...new Set([...(x.n?.tags ?? []), ...(x.r.node.milestone ? ['Meilenstein'] : [])].map((t) => t.trim().replace(/\s+/g, '_')).filter(Boolean))];
   const most = Math.max(1, ...rows.map((x) => labelsOf(x).length));
-  const lines: (string | number)[][] = [['Issue Id', 'Parent Id', 'Issue Type', 'Summary', 'Description', 'Assignee', 'Status', 'Start date', 'Due date', ...Array<string>(most).fill('Labels')]];
+  const p = projectById(ws, pid)!;
+  const sprintName = new Map(sprintsOf(p).map((sp) => [sp.id, sp.name]));
+  const scrum = sprintName.size > 0 || rows.some((x) => x.n?.storyPoints !== undefined);
+  const lines: (string | number)[][] = [['Issue Id', 'Parent Id', 'Issue Type', 'Summary', 'Description', 'Assignee', 'Status', 'Start date', 'Due date', ...(scrum ? ['Sprint', 'Story Points'] : []), ...Array<string>(most).fill('Labels')]];
   for (const x of rows) {
     const { r, up, n, sum } = x;
     const d = r.node.depth;
@@ -193,6 +200,7 @@ export function exportJiraCsv(ws: Workspace, pid: string, o: { today?: string; b
       st,
       r.planned && !r.node.milestone ? r.start : '',
       n?.due ?? (r.planned ? r.end : ''),
+      ...(scrum ? [(n?.sprint && sprintName.get(n.sprint)) || '', n?.storyPoints ?? ''] : []),
       ...Array.from({ length: most }, (_, i) => labels[i] ?? ''),
     ]);
   }
@@ -259,6 +267,9 @@ const COLS: Record<string, string[]> = {
   // V209 (F-209): Hierarchie über Verweise – Jira „Issue Id“/„Parent Id“, Asana „Parent task“ (Name der Eltern-Aufgabe)
   key: ['issue id', 'issue key', 'task id', 'vorgangs-id', 'schlüssel'],
   parent: ['parent id', 'parent', 'parent task', 'übergeordnet', 'übergeordnete aufgabe'],
+  // V213 (F-104): Scrum-Felder aus Jira („Story point estimate“ heißt das Feld in neueren Jira-Projekten)
+  sprint: ['sprint'],
+  points: ['story points', 'story point estimate', 'story-points', 'punkte'],
 };
 const yes = (s: string | undefined) => !!s && /^(ja|yes|true|wahr|1|x)$/i.test(s.trim());
 
@@ -293,6 +304,9 @@ interface TaskIn {
   /** V208 (F-209): Zustand aus einer Status-Spalte (Jira, Planner …), wenn kein Fortschritt in % da ist */
   state?: 'doing' | 'done';
   tags?: string[];
+  /** V213: Sprint-Name und Story Points (Jira) */
+  sprint?: string;
+  points?: number;
 }
 
 /** Vorgänge anlegen: Gliederung, Dauer, „nicht vor“ für Vorgänge ohne Vorgänger, Personen (gleiche Namen = dieselbe Person, F5). */
@@ -384,13 +398,44 @@ function build(ws0: Workspace, name: string, tasks: TaskIn[], now: number, merge
     }
     if (list.length) after.set(ids[i], list);
   });
+  // V213 (F-104): Sprints nach Namen anlegen (Reihenfolge des ersten Auftretens, Zustand „geplant“), Points setzen;
+  // dann ist das Projekt hybrid (Balkenplan und Sprints), damit die Ansicht „Backlog“ gleich zeigt, was kam
+  const sprintIds = new Map<string, string>();
+  const scrumOf = new Map<string, { sprint?: string; storyPoints?: number }>();
+  tasks.forEach((t, i) => {
+    if (!t.sprint && t.points === undefined) return;
+    let sid: string | undefined;
+    if (t.sprint) {
+      const k = fold(t.sprint);
+      if (!sprintIds.has(k) && sprintIds.size < SPRINTS_IN) sprintIds.set(k, newId());
+      sid = sprintIds.get(k);
+    }
+    scrumOf.set(ids[i], { ...(sid ? { sprint: sid } : {}), ...(t.points !== undefined ? { storyPoints: t.points } : {}) });
+  });
+  const sprintNames = new Map<string, string>();
+  tasks.forEach((t) => t.sprint && !sprintNames.has(fold(t.sprint)) && sprintNames.set(fold(t.sprint), t.sprint.trim().slice(0, 60)));
+  const sprints = [...sprintIds].map(([k, id]) => ({ id, name: sprintNames.get(k) ?? k, state: 'planned' as const }));
+  const scrum = scrumOf.size > 0;
   ws = {
     ...ws,
-    notes: (ws.notes ?? []).map((n) => (after.has(n.id) ? { ...n, after: after.get(n.id)! } : n)),
-    projects: (ws.projects ?? []).map((p): Project => (p.id === pid ? { ...p, order, ...(pStart ? { start: pStart } : {}) } : p)),
+    notes: (ws.notes ?? []).map((n) => {
+      const sc = scrumOf.get(n.id);
+      const a = after.has(n.id) ? { ...n, after: after.get(n.id)! } : n;
+      return sc ? { ...a, ...sc } : a;
+    }),
+    projects: (ws.projects ?? []).map((p): Project =>
+      p.id === pid
+        ? { ...p, order, ...(pStart ? { start: pStart } : {}), ...(sprints.length ? { sprints } : {}), ...(scrum ? { charter: { ...p.charter, model: p.charter?.model ?? 'hybrid' } } : {}) }
+        : p,
+    ),
   };
   return { ok: true, ws, project: pid, tasks: ids.length, links, persons: (ws.persons ?? []).length - before, skipped: 0 };
 }
+
+/** V213: höchstens so viele Sprints aus einer Datei */
+const SPRINTS_IN = 200;
+/** Jira schreibt mehrere Sprints einer Story (weitergegeben) als „Sprint 1, Sprint 2“ bzw. in gleichnamige Spalten – der letzte zählt. */
+const lastSprint = (v: string) => (v.split(/[,;]/).map((x) => x.trim()).filter(Boolean).pop() ?? '').slice(0, 60);
 
 /** CSV als neues Projekt (F4). Ohne Spalte „Name“ geht es nicht. */
 /** Zeilen einer CSV-Datei als Vorgänge (ohne anzulegen). */
@@ -456,6 +501,8 @@ function csvTasks(text: string): { tasks: TaskIn[]; skipped: number } | { error:
       ...(num(get(r, 'nr')) !== undefined ? { nr: num(get(r, 'nr')) } : {}),
       ...(done ? { state: 'done' as const } : doing ? { state: 'doing' as const } : {}),
       ...(tags.length ? { tags } : {}),
+      ...(get(r, 'sprint') ? { sprint: lastSprint(get(r, 'sprint')) } : {}),
+      ...(cleanPoints(num(get(r, 'points'))) !== undefined ? { points: cleanPoints(num(get(r, 'points'))) } : {}),
     };
     if (byParent) items.push({ t, group: byGroup ? get(r, 'group') : '', keys: keyCols.map((i) => fold(r[i] ?? '')).filter(Boolean), pref: get(r, 'parent') });
     else if (!byGroup) tasks.push(t);

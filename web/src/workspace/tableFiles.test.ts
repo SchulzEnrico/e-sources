@@ -5,6 +5,8 @@ import * as Sp from './sampleProject';
 import * as Tf from './tableFiles';
 import * as Pj from './projects';
 import { ganttOf } from './gantt';
+import * as No from './notes';
+import * as Sc from './sprints';
 
 const cg = (): Workspace => Sp.addSampleProject({ ...W.defaultWorkspace(), notes: [] } as Workspace, 5);
 const day = '2026-11-27';
@@ -224,5 +226,49 @@ describe('V209 F-209 Export für Asana und Jira, Eltern-Verweise beim Import', (
     const csv = ['Issue id,Parent id,Summary', '1,2,A', '2,1,B'].join('\n');
     const r = Tf.importCsv(empty(), csv, { now: 5 });
     expect(r.ok && r.tasks).toBe(2);
+  });
+});
+
+describe('V213 (F-104): Jira-CSV mit Sprint und Story Points', () => {
+  const empty = (): Workspace => ({ ...W.defaultWorkspace(), notes: [] }) as Workspace;
+  const tasks = (ws: Workspace, pid: string) => (ws.notes ?? []).filter((n) => n.project === pid);
+  it('Export schreibt „Sprint“ und „Story Points“ nur bei Scrum-Daten; Import legt Sprints an und setzt Points', () => {
+    const pr = Pj.addProject(empty(), 'Scrum', {}, 1)!;
+    let ws = Pj.editProject(pr.ws, pr.id, { charter: { model: 'agile' } }, 1);
+    const plain = Tf.exportJiraCsv(ws, pr.id, { today: '2026-11-30' });
+    expect(plain.split('\r\n')[0].includes('Sprint')).toBe(false);
+    const a = No.createNote(ws, { title: 'Login', project: pr.id }, { now: 1 });
+    const b = No.createNote(a.ws, { title: 'Formular', project: pr.id }, { now: 1 });
+    const s = Sc.addSprint(b.ws, pr.id, { makeId: () => 'sx', today: '2026-11-30' })!;
+    ws = Sc.setStoryPoints(Sc.setNoteSprint(s.ws, a.id, 'sx'), a.id, 5);
+    ws = Sc.setStoryPoints(ws, b.id, 3);
+    const csv = Tf.exportJiraCsv(ws, pr.id, { today: '2026-11-30' });
+    const lines = Tf.parseCsv(csv);
+    const head = lines[0];
+    expect(head.slice(9, 11)).toEqual(['Sprint', 'Story Points']);
+    const row = (t: string) => lines.find((l) => l[3] === t)!;
+    expect(row('Login').slice(9, 11)).toEqual(['Sprint 1', '5']);
+    expect(row('Formular').slice(9, 11)).toEqual(['', '3']);
+    const back = Tf.importCsv(empty(), csv, { now: 5 });
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    const p = Pj.projectById(back.ws, back.project)!;
+    expect(p.sprints?.map((x) => [x.name, x.state])).toEqual([['Sprint 1', 'planned']]);
+    expect(p.charter?.model).toBe('hybrid');
+    const by = (t: string) => tasks(back.ws, back.project).find((n) => n.title === t)!;
+    expect([by('Login').sprint, by('Login').storyPoints]).toEqual([p.sprints![0].id, 5]);
+    expect([by('Formular').sprint, by('Formular').storyPoints]).toEqual([undefined, 3]);
+  });
+  it('Jira „Story point estimate“ und mehrere Sprints einer Story (der letzte zählt)', () => {
+    const csv = ['Summary,Sprint,Story point estimate', 'A,"Sprint 1, Sprint 2",8', 'B,Sprint 2,x', 'C,,'].join('\n');
+    const r = Tf.importCsv(empty(), csv, { now: 5 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const p = Pj.projectById(r.ws, r.project)!;
+    expect(p.sprints?.map((x) => x.name)).toEqual(['Sprint 2']);
+    const by = (t: string) => tasks(r.ws, r.project).find((n) => n.title === t)!;
+    expect(by('A').storyPoints).toBe(8);
+    expect(by('B').storyPoints).toBeUndefined();
+    expect(by('C').sprint).toBeUndefined();
   });
 });

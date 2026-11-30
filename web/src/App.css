@@ -12216,3 +12216,37 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
   .sb__sprint.is-active, .sb__state.is-active { border-color: Highlight; }
   .sb__sprint.is-drop { outline-color: Highlight; }
 }
+
+/* V213 (F-104 S8): Burndown und Velocity als Grafik (SprintCharts.tsx) */
+.sbc { margin: 0; padding: 6px 8px 8px; border-radius: 8px; background: rgba(var(--tint), 0.04); border: 1px solid rgba(var(--tint), 0.12); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sbc__svg { width: 100%; max-width: 760px; height: auto; display: block; overflow: hidden; }
+.sbc__grid { stroke: rgba(var(--tint), 0.14); stroke-width: 1; }
+.sbc__tick { fill: var(--muted); font-size: 11px; }
+.sbc__val { fill: var(--text); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sbc__ideal { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.sbc__actual { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.sbc__dot { fill: var(--accent); }
+.sbc__bar--committed { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.sbc__bar--done { fill: var(--accent); }
+.sbc__avg { stroke: var(--text); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.7; }
+.sbc__legend { margin: 0; font-size: 12px; display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; }
+.sbc__key { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid var(--accent); margin-left: 8px; }
+.sbc__key:first-child { margin-left: 0; }
+.sbc__key--ideal { border-top: 1.5px dashed var(--muted); }
+.sbc__key--committed { width: 10px; height: 10px; border: 1.5px solid var(--muted); }
+.sbc__key--done { width: 10px; height: 10px; border: 0; background: var(--accent); }
+.sbc__key--avg { border-top: 1px dotted var(--text); }
+.sbc__none { margin: 0; font-size: 13px; }
+.sbc__table summary { cursor: pointer; font-size: 12px; }
+.sbc__table table { margin-top: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sbc__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.pkb__sprint { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin: 0; font-size: 13px; }
+.pkb__sprint strong { font-weight: 600; }
+@media (forced-colors: active) {
+  .sbc__actual, .sbc__bar--committed { stroke: Highlight; }
+  .sbc__dot, .sbc__bar--done { fill: Highlight; }
+  .sbc__ideal, .sbc__grid, .sbc__avg { stroke: CanvasText; }
+  .sbc__tick, .sbc__val { fill: CanvasText; }
+  .sbc__key { border-color: CanvasText; }
+  .sbc__key--done { background: Highlight; }
+}

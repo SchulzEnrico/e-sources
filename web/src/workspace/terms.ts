@@ -5962,6 +5962,8 @@ export const SOURCE_OPEN_TEXT = {
 };
 
 /** F-104 Scrum (V212, Doc V211 „Scrum (F-104)“, Option B): Ansicht „Backlog“ im Project Desk. */
+/** V213: Zahl mit deutschem Komma (Burndown) */
+const de = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 export const SCRUM_TEXT = {
   head: (p: string) => `Backlog: ${p}`,
   off: 'Sprints gibt es bei agilem oder hybridem Vorgehen (Steckbrief › Vorgehensmodell). Dieses Projekt ist noch klassisch geplant.',
@@ -6024,7 +6026,35 @@ export const SCRUM_TEXT = {
   keys: 'Ziehen: Story in einen Sprint oder ins Backlog · Alt+Pfeil hoch/runter: Reihenfolge im Product Backlog · Titel öffnet die Story',
   closedHead: (n: number) => `Abgeschlossene Sprints (${n})`,
   closedLine: (committed: number, done: number) => `Zusage ${committed} · erledigt ${done} Points`,
-  velocity: (avg: number, n: number) => (n ? `Velocity: Ø ${avg} Points aus ${n === 1 ? '1 Sprint' : `${n} Sprints`}` : 'Velocity: noch kein Sprint abgeschlossen'),
+  velocity: (avg: number, n: number) => (n ? `Velocity: Ø ${de(avg)} Points aus ${n === 1 ? '1 Sprint' : `${n} Sprints`}` : 'Velocity: noch kein Sprint abgeschlossen'),
+  // V213 (S8): Burndown und Velocity als Grafik
+  burnHead: (n: string) => `Burndown: ${n}`,
+  burnIdeal: 'Ideal',
+  burnActual: 'Ist (Rest-Points)',
+  burnTotal: (pts: number) => `Umfang ${de(pts)} Points`,
+  burnNoDates: 'Für den Burndown braucht der Sprint Beginn und Ende (Bearbeiten).',
+  burnNoPoints: 'Noch keine Story Points im Sprint – der Burndown zeigt Rest-Points.',
+  burnAria: (n: string, total: number, rest: number | undefined, day: string | undefined, ideal: number | undefined) =>
+    `Burndown von „${n}“: Umfang ${de(total)} Points${rest !== undefined && day ? `, am ${day} noch ${de(rest)} Points offen (ideal ${de(ideal ?? 0)})` : ', noch kein Arbeitstag vergangen'}.`,
+  asTable: 'Werte als Tabelle',
+  colDay: 'Tag',
+  colSprintName: 'Sprint',
+  velHead: 'Velocity',
+  velCommitted: 'Zugesagt',
+  velDone: 'Erledigt',
+  velAvg: (avg: number) => `Ø ${de(avg)}`,
+  velRow: (n: string, c: number, d: number) => `${n}: zugesagt ${c}, erledigt ${d}`,
+  velAria: (avg: number, n: number, rows: string) => `Velocity aus ${n === 1 ? '1 Sprint' : `${n} Sprints`}, Durchschnitt ${de(avg)} Points. ${rows}.`,
+  statsHead: 'Scrum-Kennzahlen',
+  // V213: Board zeigt den laufenden Sprint
+  boardShow: 'Zeigt',
+  boardSprint: (n: string) => `Sprint: ${n}`,
+  boardAll: 'Alle Vorgänge',
+  boardSprintHint: 'Nur die Stories des laufenden Sprints (wie das Sprint-Board in Jira)',
+  boardAllHint: 'Alle Karten des Boards, auch Product Backlog',
+  boardHead: (n: string, goal: string | undefined, a: string, b: string) => `${n}${goal ? ` – Ziel: ${goal}` : ''} · ${a} – ${b}`,
+  boardSum: (done: number, pts: number, open: number) => `${done} von ${pts} Points erledigt · ${open === 1 ? '1 Story offen' : `${open} Stories offen`}`,
+  boardNotOnBoard: (k: number) => (k === 1 ? '1 Story des Sprints liegt auf keinem Board.' : `${k} Stories des Sprints liegen auf keinem Board.`),
   open: 'Story öffnen',
   dropHere: (n: string) => `Hier ablegen: ${n}`,
 };

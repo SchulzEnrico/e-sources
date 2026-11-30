@@ -6,7 +6,7 @@
  * (Hover/Fokus) und den nächsten drei offenen Unter-Notizen. Ziehen mit Maus bzw. lange drücken auf Touch; Tastatur:
  * Leertaste nimmt auf, Pfeile bewegen, Leertaste/Enter legt ab, Esc bricht ab. WIP-Limit fragt, sperrt nicht (K3).
  */
-import { type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { ColState, Note, NoteColumn, Workspace } from '../workspace/types';
 import type { IconName } from '../workspace/icons';
@@ -67,7 +67,11 @@ export function focusColLater(sheet: string, col: string) {
   window.setTimeout(() => window.dispatchEvent(new CustomEvent('esource:kanbancol')), 450);
 }
 
-export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; desk: string; sheetId: string; say: (t: string) => void; cmd?: SheetCmd | null }) {
+/**
+ * V213 (F-104): `only` – zusätzlicher Filter von außen (Projekt-Board zeigt den laufenden Sprint), gilt in jeder
+ * Ansicht wie Suche und Kartenfilter; `stats` – Zusatz oben in „Kennzahlen“ (Burndown/Velocity).
+ */
+export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; desk: string; sheetId: string; say: (t: string) => void; cmd?: SheetCmd | null; only?: (n: Note) => boolean; stats?: ReactNode }) {
   const { ws, dispatch, sheetId, say } = props;
   useFoldTick(ws);
   const v = No.viewById(ws, sheetId)!;
@@ -134,7 +138,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const colNote = useNotice();
   const [colNoteAt, setColNoteAt] = useState('');
   /** Karte sichtbar nach Suche, „Nur meine“ und Kartenfilter (gilt in jeder Ansicht gleich). */
-  const passes = (n: Note) => Sh.matchesFilter(No.shownNote(n), filter) && pk.pass(n) && CF.passes(ws, n, cf);
+  const passes = (n: Note) => (!props.only || props.only(n)) && Sh.matchesFilter(No.shownNote(n), filter) && pk.pass(n) && CF.passes(ws, n, cf);
   useEffect(() => {
     const open = (e: Event) => (e as CustomEvent<string>).detail === sheetId && setArchOpen(true);
     const tags = (e: Event) => (e as CustomEvent<string>).detail === sheetId && setTagsOpen(true);
@@ -630,7 +634,12 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
 
   const full = cols.length >= No.COLUMN_MAX;
   // ---------- V126 (K11): Farbe und Einklappen ----------
-  const liveOf = (c: NoteColumn) => c.ids.filter((id) => No.noteById(ws, id)?.state !== 'archived').length;
+  // V213: mit `only` (Sprint) zählt die Spalte nur die gezeigten Karten; WIP-Grenzen zählen weiter das ganze Board
+  const counted = (id: string) => {
+    const n = No.noteById(ws, id);
+    return !!n && n.state !== 'archived' && (!props.only || props.only(n));
+  };
+  const liveOf = (c: NoteColumn) => c.ids.filter(counted).length;
   const colSay = (c: NoteColumn, text: string, undo?: () => void) => {
     setColNoteAt(c.id);
     colNote.notice({ text, ...(undo ? { undo } : {}) });
@@ -879,7 +888,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     const visible = notes.filter((n) => !(hideDone && finished(n) && n.id !== lift?.id && foldsDone(ws, n)));
     const doneHere = notes.filter((n) => finished(n) && n.id !== lift?.id && foldsDone(ws, n)).length;
     const over = Sh.overWip(c, 0, ws);
-    const live = c.ids.filter((id) => No.noteById(ws, id)?.state !== 'archived').length;
+    const live = liveOf(c);
     const addBox = () => (
           <div className="todo__new kcol__new">
             <Icon name="plus" size={14} />
@@ -1165,11 +1174,14 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
           if (kview === 'timeline') return <KanbanTimeline {...vp} sheetId={sheetId} />;
           if (kview === 'stats')
             return (
+              <>
+              {props.stats}
               <KanbanStats
                 {...vp}
                 onBoard={() => (setKview('board'), say(KVIEW_TEXT.board))}
                 onFilter={(f, what) => (setCf(f), setKview('board'), say(STATS_TEXT.shown(what)))}
               />
+              </>
             );
           return <KanbanCalendar {...vp} sheetId={sheetId} />;
         })()}

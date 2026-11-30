@@ -5,6 +5,8 @@ import * as No from './notes';
 import * as W from './workspace';
 import * as Sp from './sprints';
 import { parseWorkspace } from './storage';
+import * as Ct from './contents';
+import { searchProjects } from './projectSearch';
 
 const NOON = Date.UTC(2026, 10, 30, 12); // Mo 30.11.2026
 const day = (d: number) => NOON + d * 86400000;
@@ -164,6 +166,22 @@ describe('F-104 Scrum (V212) – Sprints im Projekt', () => {
     const v = Sp.velocity(Pj.projectById(c.ws, s.pid));
     expect(v.rows).toEqual([{ id: r1.id, name: 'Sprint 1', committed: 10, done: 6 }]);
     expect(v.average).toBe(6);
+    // V213: abgeschlossen = Umfang der Zusage; B ist weitergegeben und zählt als nicht erledigt
+    const bc = Sp.burndown(c.ws, s.pid, r1.id, '2026-12-20')!;
+    expect(bc.total).toBe(10);
+    expect(bc.points[9].actual).toBe(4);
+  });
+
+  it('S8 (V213): früh abgeschlossen – Ist endet am Abschlusstag', () => {
+    const s = setup();
+    const r1 = Sp.addSprint(s.get(), s.pid, { makeId: ids, today: '2026-11-30' })!;
+    let ws = Sp.setStoryPoints(Sp.setNoteSprint(r1.ws, s.a, r1.id), s.a, 5);
+    ws = (Sp.startSprint(ws, s.pid, r1.id, { now: NOON, today: '2026-11-30' }) as { ws: Workspace }).ws;
+    const c = Sp.closeSprint(ws, s.pid, r1.id, 'next', { now: day(2), today: '2026-12-02', makeId: ids })!;
+    const b = Sp.burndown(c.ws, s.pid, r1.id, '2026-12-09')!;
+    expect(b.total).toBe(5);
+    expect(b.points[2]).toMatchObject({ day: '2026-12-02', actual: 5 });
+    expect(b.points[3].actual).toBeUndefined();
   });
 
   it('Sprint löschen bringt Stories ins Backlog, Rückgängig ordnet sie wieder zu; Projektwechsel löst den Sprint', () => {
@@ -219,5 +237,20 @@ describe('F-104 Scrum (V212) – Aktion applyScrum', () => {
     ws = Sp.applyScrum(ws, { op: 'close', pid: s.pid, sid: 'x1', to: 'next', today: '2026-12-11', nextId: 'x2' }, day(11));
     expect(No.noteById(ws, s.a)!.sprint).toBe('x2');
     expect(Sp.sprintById(Pj.projectById(ws, s.pid), 'x2')!.name).toBe('Sprint 2');
+  });
+});
+
+describe('F-104 Scrum (V213) – Inhalt und Suche', () => {
+  it('„Product Backlog und Sprints“ steht nur bei agil/hybrid im Inhalt und in der Projekt-Suche', () => {
+    const k = setup('classic');
+    const pk = Pj.projectById(k.get(), k.pid)!;
+    expect(Ct.contentsNames(k.get(), pk).some((c) => c.view === 'backlog')).toBe(false);
+    const a = setup('agile');
+    let ws = Sp.applyScrum(a.get(), { op: 'add', pid: a.pid, id: 'y1', today: '2026-11-30' }, NOON);
+    const pa = Pj.projectById(ws, a.pid)!;
+    const e = Ct.contentsOf(ws, pa).find((c) => c.view === 'backlog')!;
+    expect(e).toMatchObject({ id: 'v-backlog', name: 'Product Backlog und Sprints', count: 1, group: 'views' });
+    const hits = searchProjects(ws, 'Backlog', { scope: a.pid });
+    expect(hits.some((h) => h.kind === 'form' && h.view === 'backlog')).toBe(true);
   });
 });

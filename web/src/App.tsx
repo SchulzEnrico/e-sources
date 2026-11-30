@@ -465,6 +465,8 @@ function DeskApp(props: DeskProps) {
     const st = document.documentElement.style;
     st.setProperty('--content-max', v.content);
     st.setProperty('--pad-max', v.pad);
+    st.setProperty('--note-max', v.note);
+    st.setProperty('--table-max', v.table);
   }, [contentWidth]);
   // andere Fenster desselben Geräts ziehen mit
   useEffect(() => {

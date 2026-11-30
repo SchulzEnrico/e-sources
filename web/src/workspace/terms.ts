@@ -3287,11 +3287,11 @@ export const WIDTH_TEXT = {
   wheel: 'Inhaltsbreite',
   names: { auto: 'Automatisch', read: 'Lesebreite', full: 'Ganze Breite' } as Record<'auto' | 'read' | 'full', string>,
   hints: {
-    auto: 'Bis 2560 px Bildschirmbreite 1600 px, darüber wächst der Inhalt mit dem Fenster (auf 49" etwa 3200 px)',
+    auto: 'Bis 2560 px Bildschirmbreite 1600 px, darüber wächst der Inhalt mit dem Fenster (auf 49" etwa 3200 px); Notizen und Tabellen bleiben lesbar schmal',
     read: 'Immer höchstens 1600 px (Pads 1800 px), mittig – angenehm zum Lesen',
-    full: 'Nutzt die ganze Fensterbreite – gut für Gantt, Kanban und PSP auf großen Monitoren',
+    full: 'Nutzt die ganze Fensterbreite – auch Notizen und Tabellen; gut für Gantt, Kanban und Netzplan auf großen Monitoren',
   } as Record<'auto' | 'read' | 'full', string>,
-  note: 'Gilt für Task Desk, Projekt-Ansicht und Pads in allen Fenstern dieses Geräts; die Slots im Main Desk nutzen immer die ganze Breite.',
+  note: 'Gilt für Task Desk, Projekt-Ansicht und Pads in allen Fenstern dieses Geräts; die Slots im Main Desk nutzen immer die ganze Breite. Notizen und To-do-Listen stehen mittig in einer Lesespalte, Tabellen strecken sich höchstens auf 1600 px – außer bei „Ganze Breite“.',
   now: (name: string) => `Inhaltsbreite: ${name}.`,
 };
 
@@ -3621,8 +3621,13 @@ export const GANTT_TEXT = {
   colFloat: 'Puffer',
   scale: 'Zeitachse',
   scaleLabel: 'Maßstab der Zeitachse',
-  scales: { day: 'Tage', week: 'Wochen', month: 'Monate' } as Record<'day' | 'week' | 'month', string>,
-  scaleHint: { day: 'Jeder Tag einzeln, Wochenenden grau', week: 'Kalenderwochen', month: 'Monate – das ganze Projekt auf einen Blick' } as Record<'day' | 'week' | 'month', string>,
+  scales: { day: 'Tage', week: 'Wochen', month: 'Monate', fit: 'Ganzes Projekt' } as Record<'day' | 'week' | 'month' | 'fit', string>,
+  scaleHint: {
+    day: 'Jeder Tag einzeln, Wochenenden grau',
+    week: 'Kalenderwochen',
+    month: 'Monate – das ganze Projekt auf einen Blick',
+    fit: 'Die Zeitachse füllt die freie Breite neben der Tabelle und wächst mit dem Fenster – wie „Zoom › Gesamtes Projekt“ in MS Project; gut auf großen Monitoren',
+  } as Record<'day' | 'week' | 'month' | 'fit', string>,
   showCritical: 'Kritischen Pfad zeigen',
   summary: (start: string, end: string, days: number) => `Projekt: ${start} – ${end} · ${days === 1 ? '1 Arbeitstag' : `${days} Arbeitstage`}`,
   criticalCount: (n: number) => (n === 1 ? '1 kritischer Vorgang' : `${n} kritische Vorgänge`),

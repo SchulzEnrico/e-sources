@@ -20,11 +20,13 @@ import { ModeWheel } from './ModeWheel';
 import { openNote } from './SourceChips';
 import { TaskInfo, fmtDay, usePspTree } from './ProjectPsp';
 import { MoreLine } from './MoreLine';
+import { fitDayWidth, fitLook } from '../workspace/ganttFit';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
-type Scale = 'day' | 'week' | 'month';
-const SCALES: Scale[] = ['day', 'week', 'month'];
-const DAY_W: Record<Scale, number> = { day: 22, week: 7, month: 2.6 };
+/** V220 (F-251): „fit“ = Ganzes Projekt – die Zeitachse füllt die freie Breite (workspace/ganttFit.ts) */
+type Scale = 'day' | 'week' | 'month' | 'fit';
+const SCALES: Scale[] = ['day', 'week', 'month', 'fit'];
+const DAY_W: Record<Exclude<Scale, 'fit'>, number> = { day: 22, week: 7, month: 2.6 };
 const ROW = 28;
 const HEAD = 40;
 const LANE = 18;
@@ -175,6 +177,24 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
   };
   const barRefs = useRef(new Map<string, HTMLDivElement>());
   const boxRef = useRef<HTMLDivElement>(null);
+  // V220 (F-251): freie Breite neben der Tabelle für „Ganzes Projekt“ – wächst mit dem Fenster und mit dem Trenner der Namensspalte
+  const [avail, setAvail] = useState(0);
+  const fit = prefs.scale === 'fit';
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!fit || !box) return;
+    const measure = () => {
+      const tw = (box.querySelector('.gt__table') as HTMLElement | null)?.offsetWidth ?? 0;
+      const a = Math.max(0, box.clientWidth - tw - 4); // 4 px Luft: Rahmen und Rundung, sonst 1–2 px Scrollleiste
+      setAvail((o) => (Math.abs(o - a) >= 1 ? a : o));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    const table = box.querySelector('.gt__table');
+    if (table) ro.observe(table);
+    return () => ro.disconnect();
+  }, [fit, rows.length > 0, prefs.nameW]);
   // Balken des gewählten Vorgangs waagerecht ins Bild holen – die feste Tabelle links verdeckt sonst den Anfang
   useEffect(() => {
     const box = boxRef.current;
@@ -203,8 +223,10 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
   const last = [g.end, ...dues, ...pd, ...bd].filter(Boolean).sort().reverse()[0] ?? first;
   const from = Sc.addDays(first, -(((new Date(dayMs(first)).getUTCDay() + 6) % 7) + 7));
   const to = Sc.addDays(last, 14);
-  const w = DAY_W[prefs.scale];
   const span = calDays(from, to) + 1;
+  const w = fit ? fitDayWidth(avail, span) : DAY_W[prefs.scale as Exclude<Scale, 'fit'>];
+  /** wie die Zeitachse beschriftet wird – bei „Ganzes Projekt“ nach der entstehenden Tagesbreite */
+  const look = fit ? fitLook(w) : (prefs.scale as Exclude<Scale, 'fit'>);
   const width = Math.round(span * w);
   const x = (d: string) => calDays(from, d) * w;
   const crit = prefs.crit;
@@ -215,12 +237,13 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
     const a = Math.max(0, x(d));
     const b = Math.min(width, x(next));
     const m = Number(d.slice(5, 7)) - 1;
-    months.push({ left: a, width: b - a, label: prefs.scale === 'month' ? `${MONTHS[m]} ${d.slice(2, 4)}` : `${MONTHS[m]} ${d.slice(0, 4)}` });
+    months.push({ left: a, width: b - a, label: look === 'month' ? `${MONTHS[m]} ${d.slice(2, 4)}` : `${MONTHS[m]} ${d.slice(0, 4)}` });
     d = next;
   }
   const ticks: { left: number; label: string; width: number }[] = [];
-  if (prefs.scale === 'day') for (let i = 0; i < span; i++) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: w, label: String(Number(d.slice(8))) }); }
-  else for (let i = 0; i < span; i += 7) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: 7 * w, label: prefs.scale === 'week' ? `KW ${isoWeek(d)}` : '' }); }
+  if (look === 'day') for (let i = 0; i < span; i++) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: w, label: String(Number(d.slice(8))) }); }
+  // V220: letzter Abschnitt endet mit der Achse (ragte sonst bis zu 6 Tage über den Rand und erzeugte eine Scrollleiste)
+  else for (let i = 0; i < span; i += 7) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: Math.min(7 * w, width - i * w), label: look === 'week' ? `KW ${isoWeek(d)}` : '' }); }
   const today = todayText();
 
   const vis = new Map(rows.map((r, i) => [r.id, i]));
@@ -403,7 +426,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
                 <span key={k} style={{ left: m.left, width: m.width }}>{m.width > 30 ? m.label : ''}</span>
               ))}
             </div>
-            <div className={`gt__ticks is-${prefs.scale}`}>
+            <div className={`gt__ticks is-${look}`}>
               {ticks.map((t, k) => (
                 <span key={k} style={{ left: t.left, width: t.width }}>{t.label}</span>
               ))}
@@ -418,12 +441,12 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
               </div>
             )}
           </div>
-          <div className={`gt__body is-${prefs.scale}`} style={{ height: rows.length * ROW, ['--gt-day' as string]: `${w}px` }}>
+          <div className={`gt__body is-${look}`} style={{ height: rows.length * ROW, ['--gt-day' as string]: `${w}px` }}>
             {rows.map((r, i) => (
               <div key={r.id} className={`gt__band${r.id === cur?.id ? ' is-sel' : ''}`} style={{ top: i * ROW }} onClick={() => setSel(r.id)} />
             ))}
             {/* V116 (K7): Feiertage und freie Tage des Arbeitskalenders wie Wochenenden hinterlegt */}
-            {prefs.scale !== 'month' && withCalendar(calendarFor(ws, p.id), () => offBetween(from, to)).map((o) => <div key={o.day} className="gt__off" style={{ left: x(o.day), width: w }} title={`${fmtDay(o.day)}: ${o.name}`} />)}
+            {look !== 'month' && withCalendar(calendarFor(ws, p.id), () => offBetween(from, to)).map((o) => <div key={o.day} className="gt__off" style={{ left: x(o.day), width: w }} title={`${fmtDay(o.day)}: ${o.name}`} />)}
             {today >= from && today <= to && <div className="gt__today" style={{ left: x(today) + w / 2 }} title={G.today} />}
             <svg className="gt__arrows" width={width} height={rows.length * ROW}>
               <defs>

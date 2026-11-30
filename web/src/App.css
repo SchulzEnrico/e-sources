@@ -1253,9 +1253,10 @@ button.is-off:hover,
   right: 0;
   top: 100%;
   z-index: 60;
-  width: max(100%, 340px);
+  /* V220 (F-251): auf großen Monitoren breiter und höher (5120 × 1440: 600 × 648 px); bis 2560 px Breite bzw. 1020 px Höhe wie bisher */
+  width: max(100%, 340px, min(600px, 12vw));
   max-width: calc(100vw - 20px);
-  max-height: min(60vh, 460px);
+  max-height: min(60vh, max(460px, 45vh));
   overflow-y: auto;
   list-style: none;
   margin: 4px 0 0;
@@ -3574,7 +3575,8 @@ button.is-off:hover,
 /* Hilfe-Dialog – ruhig und übersichtlich: neutrale Farben, klare Gruppen, Einträge als zweispaltige Liste (nach Test Enrico) */
 .help {
   width: min(760px, calc(100vw - 24px));
-  max-height: min(84vh, 820px);
+  /* V220 (F-251): auf hohen Bildschirmen (27"/49" mit 1440 px) bis 70 % der Höhe statt fest 820 px – bis 1170 px Höhe wie bisher */
+  max-height: min(84vh, max(820px, 70vh));
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -6148,7 +6150,8 @@ h3.cases__name { font-size: 1.05em; }
 /* Notizblock: Liste links, geöffnete Note rechts; schmal nur eins von beiden */
 .nblock {
   display: grid;
-  grid-template-columns: minmax(150px, 34%) 1fr;
+  /* V220 (F-251): Liste höchstens 30 em – auf 49" nahm sie sonst 864 px (ein Drittel des Pads) */
+  grid-template-columns: minmax(150px, min(34%, 30em)) 1fr;
   height: 100%;
   min-height: 0;
 }
@@ -9031,7 +9034,7 @@ h3.cases__name { font-size: 1.05em; }
 .pc__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 12px 16px; align-items: start; }
 @media (max-width: 1000px) { .pc__body { grid-template-columns: 1fr; } }
 .pc__tablewrap { min-width: 0; overflow-x: auto; }
-.pc__table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.pc__table { width: 100%; max-width: var(--table-max, none); border-collapse: separate; border-spacing: 0; font-size: 12px; } /* V220 (F-251): nicht über --table-max strecken */
 .pc__table th, .pc__table td { padding: 5px 8px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .pc__table thead th { position: sticky; top: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, inherit); background: rgba(var(--tint, 255, 255, 255), 0.04); }
 .pc__table tbody tr:hover { background: rgba(var(--accent-rgb), 0.06); }
@@ -11039,7 +11042,7 @@ table.cover__kv .paper__in { font-weight: 700; }
 .lay__check { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .lay__preview { position: sticky; top: 8px; display: grid; gap: 6px; }
 .lay__preview h4 { margin: 0; }
-.lay__paper { min-height: 0; width: 100%; }
+.lay__paper { min-height: 0; width: 100%; max-width: 1200px; } /* V220 (F-251): auf 49" wurde die Vorschau 2771 px breit – das Blatt war nur noch oben zu sehen; bis 27" unverändert */
 .lay__svg svg { display: block; width: 100%; height: auto; }
 .lay__fig { background: #fff; border-radius: 4px; padding: 6px; max-height: 420px; overflow: auto; }
 .lay__rule input:focus-visible, .lay__rule button:focus-visible, .lay__bar :is(input, select, button):focus-visible { outline: 2px solid var(--accent, #4c8dff); outline-offset: 1px; }
@@ -12173,6 +12176,10 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tb-solobox .tb-solowheel, .tb-solospace { width: 11.5em; max-width: 11.5em; }
 .tb-solospace { display: inline-block; height: 1px; }
 .tb-solobox--space { visibility: hidden; }
+/* V220 (F-251): Lesespalte für fließenden Text – Notiz und To-do-Liste mittig in --note-max (Automatisch 70 em, Lesebreite 56 em, Ganze Breite ohne Grenze);
+   em statt px, damit die Spalte mit der Schriftgröße wächst. Boards (Kanban, Matrix), Gantt und Blätter bleiben bei --content-max/--pad-max. */
+.nblock__main > .note { width: 100%; max-width: var(--note-max, none); margin-inline: auto; }
+.sheet--todo > :is(.sheet__head, .todo__new, .todo__list, .todo__done, .sheet__msg, .nblock__empty, .sheet__move) { width: 100%; max-width: var(--note-max, none); margin-inline: auto; box-sizing: border-box; }
 
 /* V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – an = Pad ist Main Stage (wie der Scheinwerfer im Portal-Kopf) */
 .pad__stage.is-on { color: var(--name-accent, var(--accent, currentColor)); box-shadow: inset 0 0 0 1px currentColor; }

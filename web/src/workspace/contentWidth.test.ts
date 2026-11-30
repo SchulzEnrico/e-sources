@@ -22,8 +22,14 @@ describe('Inhaltsbreite (V219)', () => {
     expect(contentMax('full', 5120)).toBe(Infinity);
   });
   it('CSS-Variablen passen zu den Werten', () => {
-    expect(contentVars('read')).toEqual({ content: '1600px', pad: '1800px' });
-    expect(contentVars('full')).toEqual({ content: 'none', pad: 'none' });
+    expect(contentVars('read')).toEqual({ content: '1600px', pad: '1800px', note: '56em', table: '1600px' });
+    expect(contentVars('full')).toEqual({ content: 'none', pad: 'none', note: 'none', table: 'none' });
     expect(contentVars('auto').content).toBe('max(1600px, 62.5vw)');
+  });
+  it('Lesespalte für Text (V220): in em, damit sie mit der Schrift wächst', () => {
+    expect(contentVars('auto').note).toBe('70em');
+    expect(contentVars('read').note).toBe('56em');
+    expect(contentVars('full').note).toBe('none');
+    expect(contentVars('auto').table).toBe('1600px');
   });
 });

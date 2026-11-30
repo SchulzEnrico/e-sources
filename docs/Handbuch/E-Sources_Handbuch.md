@@ -242,6 +242,7 @@ Jede Änderung meldet sich direkt am Rad mit „Rückgängig“. Die Nutzung zä
 - **Kopfzeile und Projektzeile bleiben stehen (ab V159):** Beim Scrollen bleiben die Kopfzeile **„Projektliste“** (mit Tour, Live-Projekt, + Projekt) und darunter die Zeile des gewählten Projekts oben stehen, lückenlos. Die Erklärzeile darunter scrollt weg. Die Inhaltsleiste der Formulare klebt unter beiden. Wandert der Tastaturfokus nach unten, landet das Feld unter den festen Zeilen, nicht dahinter. In schmalen Fenstern rollt die Projektliste in sich seitlich.
 
 - **Gantt: Breite der Spalte „Name“ (ab V162):** Am rechten Rand des Spaltenkopfs **„Name“** sitzt ein Trenner (wie in MS Project). Ziehen macht die Namensspalte schmaler oder breiter, damit in schmalen Fenstern mehr Platz für die Balken bleibt; der ganze Name steht dann im Tooltip. Mit der Tastatur: Tab auf den Trenner, **Pfeil links/rechts** (20 px, mit Umschalt 80 px), **Pos1** oder Doppelklick = wieder automatisch. Das Gerät merkt sich die Breite. Ab V163 beginnt jeder Schritt bei der Breite, die du gerade siehst (vorher sprang der erste Schritt um gut 100 px).
+- **Gantt: Maßstab „Ganzes Projekt“ (ab V220, für große Monitore):** Das Rad **„Zeitachse“** hat neben Tage · Wochen · Monate die Stellung **„Ganzes Projekt“** – wie **Zoom › Gesamtes Projekt** in MS Project. Die Zeitachse füllt dann genau die freie Breite neben der Tabelle, ohne seitliches Scrollen, und wächst mit dem Fenster und mit dem Trenner der Namensspalte. Beschriftung und Schattierung der freien Tage richten sich nach der entstehenden Tagesbreite: bei wenig Platz Monate, auf 34" (3440 px) und 49" (5120 px) Kalenderwochen, bei sehr viel Platz einzelne Tage. Die Wahl merkt sich das Gerät wie die anderen Maßstäbe. Ab V220 endet außerdem der letzte Wochenabschnitt mit der Zeitachse (vorher ragte „KW …“ über den Rand und erzeugte eine Scrollleiste).
 - **Leere Projektliste (ab V162)** mit ES-Zeichen im Hintergrund.
 
 ### 7.1 Formulare (GPM Level D)
@@ -449,7 +450,7 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 
 ## 11. Einstellungen, Sicherung und Abgleich
 
-Stand: V219 · Rest *folgt*
+Stand: V220 · Rest *folgt*
 
 - **Inhaltsbreite (ab V219, für große Monitore):** **Design anpassen** › Rad **„Inhaltsbreite“** – gilt für alle Fenster dieses Geräts, nicht je Desk:
 
@@ -457,7 +458,16 @@ Stand: V219 · Rest *folgt*
   | --- | --- |
   | **Automatisch** (Vorgabe) | bis 2560 px Bildschirmbreite (27") 1600 px wie bisher, darüber wächst der Inhalt mit dem Fenster: 3440 px → 2150 px, 5120 px (49") → 3200 px |
   | **Lesebreite** | immer höchstens 1600 px (Pads 1800 px), mittig |
-  | **Ganze Breite** | das ganze Fenster – gut für Gantt, Kanban und PSP |
+  | **Ganze Breite** | das ganze Fenster – gut für Gantt, Kanban und Netzplan |
+
+  **Lesbar bleibt, was man liest (ab V220):** Breite Bereiche wie Gantt, Netzplan und Boards nutzen die Inhaltsbreite; Text und Tabellen haben eigene Grenzen, damit Zeilen nicht über den halben Bildschirm laufen:
+
+  | | Automatisch | Lesebreite | Ganze Breite |
+  | --- | --- | --- | --- |
+  | **Notiz und To-do-Liste** (Lesespalte, mittig) | 70 Zeichenbreiten (bei normaler Schrift etwa 980 px) | 56 Zeichenbreiten (etwa 780 px) | ohne Grenze |
+  | **Tabellen** (Projektliste, PSP, Risiken, Änderungen …) | höchstens 1600 px | höchstens 1600 px | ohne Grenze |
+
+  Die Lesespalte wächst mit der Schriftgröße mit. Eine Tabelle, deren Spalten mehr Platz brauchen (z. B. Ressourcen), wird trotzdem breiter – sie wird nur nicht mehr künstlich gestreckt. Die **Notizliste** links im Notizblock ist höchstens 30 Zeichenbreiten breit (vorher ein Drittel des Pads, auf 49" 864 px). Auf hohen Bildschirmen (1440 px) werden **Dialoge** wie Hilfe bis 70 % der Höhe hoch statt fest 820 px, die **Trefferliste der Suche** wird auf großen Monitoren bis 600 px breit, und die **Vorschau in „Layout“** bleibt höchstens 1200 px breit, damit das ganze Blatt zu sehen ist. Bis 27" (2560 × 1440) ändert sich dabei kaum etwas – nur die To-do-Liste im Pad steht schmaler und mittig.
 
   Die Slots im Main Desk nutzen immer die ganze Breite. Das **Cockpit** bleibt bis 2560 px über die ganze Breite und steht darüber mittig (49": 3200 px). **„Zurücksetzen“** unten im Dialog holt auch die Breite zurück. Andere offene Fenster auf demselben Gerät ziehen sofort mit. Suche: „Breite“, „großer Monitor“, „Ultrawide“.
 - **Auf anderes Gerät … (ab V168, vorher „An anderes Gerät senden …“ nur im Zahnrad):** Zeichen **rechts in der Kopfleiste** neben „Design anpassen“ (Rechner mit Pfeil zum Telefon), auch im Zahnrad. Bringt deinen Stand als **Datei** auf ein anderes Gerät. In **Safari** öffnet sich das Teilen-Menü (AirDrop, Nachrichten, Mail …). Browser ohne Teilen-Menü – z. B. **Chrome am Mac** – speichern die Datei im **Download-Ordner**; von dort schickst du sie selbst weiter. Es wird dabei nichts an andere verschickt. Automatisch und ohne Datei geht es mit „Abgleich zwischen Geräten …“ (GitHub-Konto nötig).
@@ -674,3 +684,4 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 | V217 | 30.11.2026 | 2, 7 | Portal-Gruppen (F-63): Rad „Farbe als“ Streifen · Rahmen je Gruppe – Gruppenfarbe als voller Rahmen der Portale (Portal → Gruppe → Slot → Kategorie → Desk), Dialog „Farben“ zeigt „Wie Gruppe …“. Scrum (F-104): Unterschrift als Tinte im Sprint-Bericht (Product Owner) und in der Retrospektive (Scrum Master), auch im Bericht/PDF. |
 | V218 | 30.11.2026 | 7 | Scrum (F-104): einzelne Termine verschieben, auf eine andere Uhrzeit legen oder entfallen lassen („Alle Termine …“, Klick auf einen Termin, „Wie geplant“), iCal mit gleicher Kennung und „abgesagt“. Persönliches Board: „Sprint-Stories hierher holen …“ (Spiegelkarte, wenn die Story schon auf einem Board liegt). |
 | V219 | 30.11.2026 | 2, 11 | Kopfleiste verspringt nicht mehr beim Wechsel der Arbeitsweise (Rad „Zeigt“ hängt außen am View-Rad); neues Rad „Inhaltsbreite“ (Automatisch · Lesebreite · Ganze Breite) in „Design anpassen“ für 27"- und 49"-Monitore (F-251) |
+| V220 | 30.11.2026 | 7, 11 | Große Monitore (F-251) Teil 2: Lesespalte für Notizen und To-do-Listen, Tabellen höchstens 1600 px (außer „Ganze Breite“), Notizliste höchstens 30 Zeichenbreiten, Dialoge auf hohen Bildschirmen höher, breitere Trefferliste der Suche, Layout-Vorschau höchstens 1200 px; Gantt mit Maßstab „Ganzes Projekt“ (Zeitachse füllt die freie Breite, wie „Zoom › Gesamtes Projekt“ in MS Project), letzter Wochenabschnitt ragt nicht mehr über den Rand |

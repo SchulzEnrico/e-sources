@@ -15,6 +15,7 @@ import type { Action } from '../workspace/useWorkspace';
 import { DialogFoot } from './DialogFoot';
 import { Icon } from './Icon';
 import { MoreLine } from './MoreLine';
+import { backdropClose } from '../workspace/backdrop';
 
 const colorName = (c?: string) => {
   const i = c ? Cs.CASE_COLORS.indexOf(c as (typeof Cs.CASE_COLORS)[number]) : -1;
@@ -219,7 +220,7 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="cases-title">

@@ -252,6 +252,11 @@ export interface Workspace {
   categories: Category[];
   /** F-163: gemerkte Wahl je Domain (ohne „www.“) → Kategorie-Id oder '' (ohne); Vorschlag beim nächsten Portal. */
   siteCategory?: Record<string, string>;
+  /**
+   * V224 (Doc V224 SN4): eigene Namen für die eingebauten Vorschläge der Sortierhilfe (Schlüssel = eingebauter Name wie
+   * „Entwicklung“) → eigener Name, '' = diese Kategorie nie vorschlagen; fehlt = eingebaute Namen.
+   */
+  sortRename?: Record<string, string>;
   /** F-164: Ids ausgeschalteter Regeln (tint:<Kategorie>, site:<Domain>, ask, offer, collect); fehlt = alle an. */
   rulesOff?: string[];
   /** F-164: eingeschaltete Regeln, die ab Werk aus sind (DEFAULT_OFF, z. B. offer). */

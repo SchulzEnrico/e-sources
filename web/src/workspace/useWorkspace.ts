@@ -27,7 +27,7 @@ import type { FocusRule } from './focus';
 import { followMainLook, type Look, setDeskLook } from './look';
 import { clearDeskTints, restoreTints, setPanelTint, setSlotTint, type TintKind, type TintSnapshot } from './tint';
 import { type ImportPlan, applyImport } from './browserBookmarks';
-import { sortAll, sortInto } from './sortHelp';
+import { setSortRename, sortAll, sortInto } from './sortHelp';
 import { setCategoryIcon, setCategoryTint, setPanelCategory, setPanelNewCategory } from './category';
 import * as Cs from './cases';
 import * as NS from './noteSources';
@@ -111,6 +111,8 @@ export type Action =
   /** F-180: Sortierhilfe – Sources in eine Kategorie (per Name, wird bei Bedarf angelegt) bzw. alle Vorschläge. */
   | { type: 'sortInto'; ids: string[]; name: string }
   | { type: 'sortAll' }
+  /** V224: eigener Name für eine eingebaute Vorschlags-Kategorie (undefined = eingebauter, '' = nie vorschlagen) */
+  | { type: 'sortRename'; builtin: string; name: string | undefined }
   | { type: 'setUrl'; id: string; url: string }
   | { type: 'history'; id: string; step: number }
   | { type: 'home'; id: string }
@@ -1227,6 +1229,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return sortInto(ws, a.ids, a.name, W.newId);
     case 'sortAll':
       return sortAll(ws, W.newId);
+    case 'sortRename':
+      return setSortRename(ws, a.builtin, a.name);
     case 'addSamples':
       return B.addSamples(ws, W.newId).ws;
     case 'rulerAll':

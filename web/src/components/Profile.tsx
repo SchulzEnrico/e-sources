@@ -13,6 +13,7 @@ import { CUSTOM_MAX, INTERNATIONAL, POOL_ALL, QUOTES, REGIONAL, WELCOME_DEFAULT,
 import { flash } from '../workspace/flash';
 import { DialogFoot } from './DialogFoot';
 import { sameSnap } from '../workspace/reset';
+import { backdropClose } from '../workspace/backdrop';
 
 interface Props {
   profile: Profile;
@@ -72,7 +73,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
         e.preventDefault();
         finish();
       }}
-      onClick={(e) => e.target === dlg.current && finish()}
+      {...backdropClose(finish)}
     >
       <header className="help__head">
         <h2 id="profile-title">Profil</h2>

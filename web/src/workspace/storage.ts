@@ -33,6 +33,7 @@ import { type NotesLayout, type NotesLayouts, adoptOldTree } from './notesLayout
 import { isNode, leaves as treeLeaves } from './tree';
 import { linesKey } from './screen';
 import { parseClock } from './timeSheet';
+import { cleanSortRename } from './sortHelp';
 
 /**
  * Stufe 1: Die Arbeitsfläche liegt nur im Browser (localStorage). Später kommt der Server dazu.
@@ -317,6 +318,8 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   for (const p of panels as PanelMeta[]) if (p.category && !catIds.has(p.category)) delete p.category;
   const siteCategory: Record<string, string> = {};
   if (isObj(data.siteCategory)) for (const [k, v] of Object.entries(data.siteCategory)) if (typeof v === 'string' && (v === '' || catIds.has(v))) siteCategory[k] = v;
+  // V224: eigene Namen der eingebauten Vorschläge der Sortierhilfe
+  const sortRename = cleanSortRename(data.sortRename);
   // V196 (F-90 Rest): eigene Timer-Regeln
   const timerRules = cleanTimerRules(data.timerRules);
   const timerIds = new Set(timerRules.map((r) => r.id));
@@ -461,6 +464,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     bookmarks,
     categories,
     ...(Object.keys(siteCategory).length ? { siteCategory } : {}),
+    ...(sortRename ? { sortRename } : {}),
     ...(rulesOff.length ? { rulesOff } : {}),
     ...(rulesOn.length ? { rulesOn } : {}),
     ...(timerRules.length ? { timerRules } : {}),

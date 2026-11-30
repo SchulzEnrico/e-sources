@@ -4998,7 +4998,9 @@ function DeskApp(props: DeskProps) {
             {BackIcon}
           </button>
         )}
-        {/* V223 (U1): Uhr auf der Mittelachse – rückt selbst unter die Mitte der Leiste, soweit Platz ist */}
+        {/* F-34: zentrales Suchfeld über alle Lesezeichen */}
+        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
+        {/* V223 (U1), V224 (Enrico: „Das Suchfeld muss links neben die Uhr“): Uhr rechts neben der Suche, auf der Mittelachse – rückt selbst unter die Mitte der Leiste, soweit Platz ist */}
         <DeskClock
           ws={ws}
           dispatch={dispatch}
@@ -5008,8 +5010,6 @@ function DeskApp(props: DeskProps) {
             if (project && !phone) openProjectHit({ kind: 'project', project }, false);
           }}
         />
-        {/* F-34: zentrales Suchfeld über alle Lesezeichen */}
-        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
         {/* F-40: Launcher für Sources, die sich nicht einbetten lassen */}
         {(() => {
           const n = launcherCount(ws);
@@ -5873,6 +5873,7 @@ function DeskApp(props: DeskProps) {
           ws={ws}
           onSort={(ids, name) => dispatch({ type: 'sortInto', ids, name })}
           onSortAll={() => dispatch({ type: 'sortAll' })}
+          dispatch={dispatch}
           onClose={() => setSortOpen(false)}
         />
       )}

@@ -6,7 +6,7 @@
  * die Wahl wird je Domain gemerkt und ist beim nächsten Mal der Vorschlag.
  */
 import { NO_CATEGORY, addCategory, categoryByName, sameUrl } from './bookmarks';
-import { domainOf, knownCategory } from './sortHelp';
+import { domainOf, knownSuggestion } from './sortHelp';
 import { type TintKind, mergeTint, sameTint } from './tint';
 import type { Category, PanelMeta, Tint, Workspace } from './types';
 
@@ -43,7 +43,7 @@ export function suggestCategory(ws: Workspace, url: string | undefined): Categor
   for (const b of ws.bookmarks) if (exists(ws, b.category) && domainOf(b.url) === domain) count.set(b.category, (count.get(b.category) ?? 0) + 1);
   const best = [...count].sort((a, b) => b[1] - a[1])[0];
   if (best) return { id: best[0], name: name(best[0]), from: 'library' };
-  const known = knownCategory(domain);
+  const known = knownSuggestion(ws, domain);
   if (known) {
     const c = categoryByName(ws, known);
     return c ? { id: c.id, name: c.name, from: 'known' } : { name: known, from: 'known' };

@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type BrowserBookmark, type ImportHow, type ImportPlan, importLabel, planImport } from '../workspace/browserBookmarks';
 import { TERMS } from '../workspace/terms';
 import type { Workspace } from '../workspace/types';
+import { backdropClose } from '../workspace/backdrop';
 
 interface Props {
   ws: Workspace;
@@ -64,7 +65,7 @@ export function ImportBookmarks({ ws, fileName, list, onImport, onClose, onTour,
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="import-title">Lesezeichen importieren</h2>

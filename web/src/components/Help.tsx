@@ -11,6 +11,7 @@ import { exampleFor, glossary, glossFilter, glossLetters } from '../workspace/gl
 import { findShown, PIC_TEXT, picFor, showMeSelector } from '../workspace/termPics';
 import { TermPic } from './TermPic';
 import { ModeWheel } from './ModeWheel';
+import { backdropClose } from '../workspace/backdrop';
 
 /** V173 (F-208): zuletzt gewählte Sicht der Hilfe, je Gerät */
 const MODE_KEY = 'esource.helpMode.v1';
@@ -204,7 +205,7 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
         onClose();
       }}
       // Klick auf den abgedunkelten Rand schließt
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="help-title">{mode === 'gloss' ? 'Hilfe – Glossar A–Z' : 'Hilfe – Funktionen und Begriffe'}</h2>

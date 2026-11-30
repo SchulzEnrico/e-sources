@@ -3,8 +3,10 @@
  * einen Vorschlag, damit eine Entscheidung viele Sources auf einmal einsortiert:
  * 1. Stehen andere Sources derselben Domain schon in einer Kategorie, gilt diese (lernt aus der Library).
  * 2. Sonst ein Vorschlag für bekannte Seiten (youtube.com → Video …).
+ * V224 (Doc V224, Option B): Vor allem anderen gilt deine Zuordnung „Seite → Kategorie“ (dieselbe wie in den Regeln,
+ * F-163/F-164); jedes Einsortieren merkt sie sich. Die eingebauten Namen lassen sich umbenennen oder abschalten.
  */
-import { addCategory, categoryByName } from './bookmarks';
+import { addCategory, categoryByName, NO_CATEGORY } from './bookmarks';
 import type { Bookmark, Workspace } from './types';
 import { hostOf } from './workspace';
 
@@ -23,6 +25,64 @@ const KNOWN: Record<string, string[]> = {
   'KI-Werkzeuge': ['claude.ai', 'chatgpt.com', 'chat.openai.com', 'gemini.google.com', 'perplexity.ai'],
 };
 
+/** V224: die eingebauten Vorschlags-Kategorien in fester Reihenfolge. */
+export const KNOWN_NAMES: readonly string[] = Object.keys(KNOWN);
+/** V224: Seiten einer eingebauten Kategorie (für die Liste „Eingebaute Vorschläge“). */
+export const knownSites = (name: string): readonly string[] => KNOWN[name] ?? [];
+
+/** V224: Name, unter dem eine eingebaute Kategorie vorgeschlagen wird; null = nie vorschlagen. */
+export function knownName(ws: Workspace, builtin: string): string | null {
+  const own = ws.sortRename?.[builtin];
+  if (own === undefined) return builtin;
+  return own.trim() || null;
+}
+
+/** V224: eigener Name für eine eingebaute Kategorie setzen; undefined = wieder der eingebaute, '' = nie vorschlagen. */
+export function setSortRename(ws: Workspace, builtin: string, name: string | undefined): Workspace {
+  if (!(builtin in KNOWN)) return ws;
+  const v = name === undefined ? undefined : name.trim();
+  const cur = ws.sortRename?.[builtin];
+  if (cur === v || (v !== undefined && v === builtin && cur === undefined)) return ws;
+  const { [builtin]: _old, ...others } = ws.sortRename ?? {};
+  const next = v === undefined || v === builtin ? others : { ...others, [builtin]: v };
+  const { sortRename: _s, ...rest } = ws;
+  return Object.keys(next).length ? { ...rest, sortRename: next } : rest;
+}
+
+/** V224: gespeicherte Umbenennungen prüfen (nur bekannte Schlüssel, nur Texte, höchstens 60 Zeichen). */
+export function cleanSortRename(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (k in KNOWN && typeof v === 'string') out[k] = v.trim().slice(0, 60);
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** V224: Vorschlag aus der eingebauten Liste unter deinem Namen; null = keiner oder abgeschaltet. */
+export const knownSuggestion = (ws: Workspace, domain: string): string | null => {
+  const k = knownCategory(domain);
+  return k ? knownName(ws, k) : null;
+};
+
+/**
+ * V224 (SN5): deine Zuordnung „Seite → Kategorie“ für eine Domain – auch für Unterseiten (github.com gilt für
+ * gist.github.com), die genauere geht vor; ausgeschaltete Regeln zählen nicht. Gibt den Kategorie-Namen,
+ * '' = „ohne Kategorie“ gewählt, undefined = keine Zuordnung.
+ */
+export function siteRuleName(ws: Workspace, domain: string): string | undefined {
+  const map = ws.siteCategory;
+  if (!map) return undefined;
+  const keys = Object.keys(map)
+    .filter((k) => (domain === k || domain.endsWith(`.${k}`)) && !ws.rulesOff?.includes(`site:${k}`))
+    .sort((a, b) => b.length - a.length);
+  for (const k of keys) {
+    const id = map[k];
+    if (id === NO_CATEGORY) return '';
+    const c = ws.categories.find((x) => x.id === id);
+    if (c) return c.name;
+  }
+  return undefined;
+}
+
 /** Domain ohne „www.“, klein. */
 export const domainOf = (url: string) => (hostOf(url) || url).toLowerCase().replace(/^www\./, '');
 
@@ -39,6 +99,8 @@ export interface SortGroup {
   suggestion: string | null;
   /** true = Vorschlag stammt aus der eigenen Library (andere Sources dieser Domain). */
   learned: boolean;
+  /** V224: Herkunft – deine Zuordnung, deine Library oder die eingebaute Liste (unter deinem Namen). */
+  from: 'site' | 'library' | 'known' | null;
 }
 
 const isLoose = (ws: Workspace, b: Bookmark) => !ws.categories.some((c) => c.id === b.category);
@@ -61,7 +123,14 @@ export function sortGroups(ws: Workspace): SortGroup[] {
     for (const b of ws.bookmarks) if (!isLoose(ws, b) && domainOf(b.url) === domain) count.set(b.category, (count.get(b.category) ?? 0) + 1);
     const best = [...count].sort((a, b) => b[1] - a[1])[0];
     const learned = best ? ws.categories.find((c) => c.id === best[0])?.name ?? null : null;
-    out.push({ domain, items, suggestion: learned ?? knownCategory(domain), learned: !!learned });
+    // V224: deine Zuordnung zuerst ('' = bewusst „ohne Kategorie“ → kein Vorschlag), dann Library, dann eingebaut
+    const site = siteRuleName(ws, domain);
+    if (site !== undefined) {
+      out.push({ domain, items, suggestion: site || null, learned: false, from: site ? 'site' : null });
+      continue;
+    }
+    const known = learned ? null : knownSuggestion(ws, domain);
+    out.push({ domain, items, suggestion: learned ?? known, learned: !!learned, from: learned ? 'library' : known ? 'known' : null });
   }
   return out.sort((a, b) => Number(!a.suggestion) - Number(!b.suggestion) || b.items.length - a.items.length || a.domain.localeCompare(b.domain));
 }
@@ -78,6 +147,13 @@ export function sortInto(ws: Workspace, ids: string[], name: string, makeId: () 
   const set = new Set(ids);
   const moved = next.bookmarks.filter((b) => set.has(b.id)).map((b) => ({ ...b, category: cat }));
   next = { ...next, bookmarks: [...next.bookmarks.filter((b) => !set.has(b.id)), ...moved] };
+  // V224 (SN2): merken – Seite → Kategorie; beim nächsten Import schlägt die Sortierhilfe das vor
+  const domains = new Set(moved.map((b) => domainOf(b.url)).filter((d) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) || d === 'localhost'));
+  if (domains.size) {
+    const siteCategory = { ...next.siteCategory };
+    for (const d of domains) siteCategory[d] = cat;
+    next = { ...next, siteCategory };
+  }
   return next;
 }
 
@@ -110,7 +186,10 @@ export function categoryHints(ws: Workspace, typed: string, extra: readonly stri
     pool.push({ name: n, mine });
   };
   for (const c of ws.categories) add(c.name, true);
-  for (const k of Object.keys(KNOWN)) add(k, false);
+  for (const k of KNOWN_NAMES) {
+    const n = knownName(ws, k);
+    if (n) add(n, false);
+  }
   for (const e of extra) add(e, false);
   const q = typed.trim().toLowerCase();
   if (!q) return pool.slice(0, HINTS_MAX);

@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 import { SYNC_TEXT as S } from '../workspace/terms';
 import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, gistAvailable, loadGist, saveGist } from '../workspace/gist';
 import { gistOff, gistState, syncNow, useGistState } from '../workspace/useGistSync';
+import { backdropClose } from '../workspace/backdrop';
 
 const fmt = (ms: number) => new Date(ms).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -72,7 +73,7 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="sync-title">{S.title}</h2>

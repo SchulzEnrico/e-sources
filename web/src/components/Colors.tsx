@@ -15,6 +15,7 @@ import { CATEGORY_ICONS, categoryIcon } from '../workspace/icons';
 import { Icon } from './Icon';
 import { DialogFoot } from './DialogFoot';
 import { type ColorsSnap, colorsChanged } from '../workspace/reset';
+import { backdropClose } from '../workspace/backdrop';
 
 type Change = Partial<Record<TintKind, string | null>>;
 
@@ -138,7 +139,7 @@ export function Colors(props: Props) {
         e.preventDefault();
         props.onClose();
       }}
-      onClick={(e) => e.target === dlg.current && props.onClose()}
+      {...backdropClose(props.onClose)}
     >
       <header className="help__head">
         <h2 id="colors-title">{TINT_TEXT.title}</h2>

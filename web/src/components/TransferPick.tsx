@@ -9,6 +9,7 @@ import { ModeWheel } from './ModeWheel';
 import { TRANSFER_PICK_TEXT as T } from '../workspace/terms';
 import { PARTS, type PartId, type Selection, VARIANTS, type VariantId, isAll, selectionCounts, variantOf } from '../workspace/transferParts';
 import type { Workspace } from '../workspace/types';
+import { backdropClose } from '../workspace/backdrop';
 
 export function TransferPick({ ws, kind, anchor, onClose, onGo }: { ws: Workspace; kind: 'send' | 'save'; anchor?: Element | null; onClose: () => void; onGo: (sel: Selection) => void }) {
   const dlg = useRef<HTMLDialogElement>(null);
@@ -78,7 +79,7 @@ export function TransferPick({ ws, kind, anchor, onClose, onGo }: { ws: Workspac
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="todevice-title">{title}</h2>

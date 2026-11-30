@@ -10,6 +10,7 @@ import { DIALOG_TEXT, TERMS } from '../workspace/terms';
 import { DialogFoot } from './DialogFoot';
 import { sameSnap } from '../workspace/reset';
 import { loadColor } from '../workspace/workspace';
+import { backdropClose } from '../workspace/backdrop';
 
 interface Props {
   rule: Rule;
@@ -72,7 +73,7 @@ export function FocusRule({ rule, points, onChange, onClose }: Props) {
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="focusrule-title">Fokusanzeige anpassen</h2>

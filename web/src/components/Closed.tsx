@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import { agoText, closedLabel } from '../workspace/closed';
 import type { Closed as Entry } from '../workspace/types';
 import { hostOf } from '../workspace/workspace';
+import { backdropClose } from '../workspace/backdrop';
 
 interface Props {
   entries: Entry[];
@@ -42,7 +43,7 @@ export function Closed({ entries, onRestore, onClose }: Props) {
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="closed-title">Zuletzt geschlossen</h2>

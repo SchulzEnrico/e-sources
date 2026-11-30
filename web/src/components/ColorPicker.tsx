@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { PICKER_TEXT as P } from '../workspace/terms';
 import { colorName, loadColors, normalizeHex, pushColor, rgbText, saveColors } from '../workspace/picker';
+import { backdropClose } from '../workspace/backdrop';
 
 interface EyeDropperLike {
   open: () => Promise<{ sRGBHex: string }>;
@@ -107,7 +108,7 @@ export function ColorPicker({ onClose }: { onClose: () => void }) {
         e.preventDefault();
         if (!picking) onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="picker-title">

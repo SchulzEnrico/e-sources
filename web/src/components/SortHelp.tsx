@@ -7,19 +7,24 @@
 import { Icon } from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { categoryHints, sortGroups } from '../workspace/sortHelp';
-import { TERMS } from '../workspace/terms';
+import { SORT_OWN_TEXT, TERMS } from '../workspace/terms';
+import { SortOwn } from './SortOwn';
+import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
+import { backdropClose } from '../workspace/backdrop';
 
 interface Props {
   ws: Workspace;
   onSort: (ids: string[], name: string) => void;
   onSortAll: () => void;
   onClose: () => void;
+  /** V224: für „Meine Vorschläge“ (Zuordnungen, eingebaute Namen) */
+  dispatch: (a: Action) => void;
 }
 
 const sources = (k: number) => `${k} ${k === 1 ? 'Source' : 'Sources'}`;
 
-export function SortHelp({ ws, onSort, onSortAll, onClose }: Props) {
+export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -37,6 +42,13 @@ export function SortHelp({ ws, onSort, onSortAll, onClose }: Props) {
     const r = el.getBoundingClientRect();
     setHintBox({ top: r.bottom + 2, left: r.left, width: r.width });
   };
+  // V224: Fenstergröße geändert → Liste schließen, sonst bliebe sie an der alten Stelle stehen; Tippen oder ↓ öffnet sie neu
+  useEffect(() => {
+    if (!hintFor) return;
+    const shut = () => setHintFor(null);
+    window.addEventListener('resize', shut);
+    return () => window.removeEventListener('resize', shut);
+  }, [hintFor]);
   const typedElsewhere = (domain: string) => Object.entries(draft).filter(([d]) => d !== domain).map(([, v]) => v);
 
   useEffect(() => {
@@ -84,7 +96,7 @@ export function SortHelp({ ws, onSort, onSortAll, onClose }: Props) {
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="sorthelp-title">Sortierhilfe</h2>
@@ -217,13 +229,14 @@ export function SortHelp({ ws, onSort, onSortAll, onClose }: Props) {
                         Überspringen
                       </button>
                     </div>
-                    {g.suggestion && <span className="sorthelp__why">{g.learned ? 'Vorschlag aus deiner Library' : 'Vorschlag für bekannte Seiten'}</span>}
+                    {g.suggestion && <span className="sorthelp__why">{g.from === 'site' ? SORT_OWN_TEXT.whySite : g.from === 'library' ? SORT_OWN_TEXT.whyLibrary : SORT_OWN_TEXT.whyKnown}</span>}
                   </li>
                 );
               })}
             </ul>
           </>
         )}
+        <SortOwn ws={ws} dispatch={dispatch} say={setSaid} />
         <div className="focusrule__foot">
           <button type="button" className="sorthelp__done" onClick={onClose}>
             Fertig

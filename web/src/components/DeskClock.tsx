@@ -26,18 +26,21 @@ const KEY = 'es-desk-clock-v1';
 type Tab = 'timer' | 'cal';
 interface Prefs {
   sec: boolean;
-  date: boolean;
+  /** V224 (Enrico: „Ein direkt angezeigtes Datum mit Tag wäre auch gut“): Wochentag und Datum neben der Uhr; neuer Schlüssel `day`, Standard an */
+  day: boolean;
+  /** V224 (Enrico 23:53 „Wochentag und Datum sollten getrennt auswählbar sein“): Datum getrennt vom Wochentag, Standard an */
+  dat: boolean;
   tab: Tab;
   view: DC.CalView;
   kinds: DC.CalKind[];
 }
 function load(): Prefs {
-  const base: Prefs = { sec: false, date: false, tab: 'cal', view: 'month', kinds: [...DC.CAL_KINDS] };
+  const base: Prefs = { sec: false, day: true, dat: true, tab: 'cal', view: 'month', kinds: [...DC.CAL_KINDS] };
   if (PROBE) return base;
   try {
     const r = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Record<string, unknown> | null;
     if (!r) return base;
-    return { sec: r.sec === true, date: r.date === true, tab: r.tab === 'timer' ? 'timer' : 'cal', view: DC.parseCalView(r.view), kinds: [...DC.parseKinds(r.kinds)] };
+    return { sec: r.sec === true, day: r.day !== false, dat: r.dat !== false, tab: r.tab === 'timer' ? 'timer' : 'cal', view: DC.parseCalView(r.view), kinds: [...DC.parseKinds(r.kinds)] };
   } catch {
     return base;
   }
@@ -57,11 +60,26 @@ export const openDeskClock = () => openHandler?.();
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayLong = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+/**
+ * V224 (Enrico 23:43 „Ein direkt angezeigtes Datum mit Tag wäre auch gut“, 23:47 „geht das auch als flip? und mit jahr?“):
+ * Wochentag als Klapptafel in Uhrzeit-Größe, Datum „30.11.26“ in normaler Schrift, links vor der Uhrzeit; klappt um Mitternacht.
+ */
+function DateFlaps({ d, day, dat }: { d: Date; day: boolean; dat: boolean }) {
+  // 23:49: „Wochentag genauso groß wie die Uhrzeit und als Flip beibehalten, Datum als normale Schrift“
+  const wd = d.toLocaleDateString('de-DE', { weekday: 'short' }).replace(/\.$/, '');
+  const date = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  return (
+    <span className="tb-clock__date">
+      {day && <Flap ch={wd} cls="flip--w" />}
+      {dat && <span className={day ? 'tb-clock__day' : 'tb-clock__day tb-clock__day--solo'}>{date}</span>}
+    </span>
+  );
+}
 const monthName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /** Eine Klapptafel: neue Ziffer steht, die alte klappt als obere Hälfte herunter (U3). */
-function Flap({ ch }: { ch: string }) {
+function Flap({ ch, cls }: { ch: string; cls?: string }) {
   const prev = useRef(ch);
   const [old, setOld] = useState<string | null>(null);
   useEffect(() => {
@@ -71,7 +89,7 @@ function Flap({ ch }: { ch: string }) {
     }
   }, [ch]);
   return (
-    <span className="flip">
+    <span className={cls ? `flip ${cls}` : 'flip'}>
       <span className="flip__face">{ch}</span>
       {old !== null && (
         <span key={`${old}>${ch}`} className="flip__fold" onAnimationEnd={() => setOld(null)}>
@@ -127,8 +145,30 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
       if (!center) return;
       const shown = [...center.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.offsetParent !== null && el.getBoundingClientRect().width > 0);
       let m = Number(b.dataset.m || 0);
+      // V224 (Enrico 23:56 „jetzt alles links dichter an die Zeitanzeige“): Der Rand steht nicht mehr an der Uhr, sondern
+      // vor dem ersten (bzw. hinter dem letzten) Element der mittleren Gruppe – Suche & Co. bleiben dicht an der Uhr,
+      // die ganze Gruppe wandert zur Mitte.
+      const place = (v: number) => {
+        const first = shown[0] ?? b;
+        const last = shown[shown.length - 1] ?? b;
+        for (const el of center.querySelectorAll<HTMLElement>('[data-clkm]')) {
+          el.style.marginLeft = '';
+          el.style.marginRight = '';
+          delete el.dataset.clkm;
+        }
+        b.style.marginLeft = '';
+        b.style.marginRight = '';
+        // nach links: Rand rechts an der Uhr (der Überlauf-Knopf am Ende hat margin-left: auto und würde ihn schlucken)
+        void last;
+        const el = v > 0 ? first : b;
+        if (v > 0) el.style.marginLeft = `${v}px`;
+        else if (v < 0) el.style.marginRight = `${-v}px`;
+        if (v) el.dataset.clkm = '1';
+      };
+      place(m);
       for (let i = 0; i < 3; i++) {
-        const r = b.getBoundingClientRect();
+        // V224: die Ziffern stehen auf der Mitte, Wochentag und Datum hängen links davor
+        const r = (b.querySelector<HTMLElement>('.tb-clock__faces') ?? b).getBoundingClientRect();
         const t = bar.getBoundingClientRect();
         const c = center.getBoundingClientRect();
         // belegt = Breiten aller sichtbaren Elemente + Abstände + eigener Rand (der Überlauf-Knopf schiebt sich mit margin-left: auto ans Ende)
@@ -140,8 +180,7 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
         const next = Math.round(Math.max(-free, Math.min(free, m + 2 * delta)));
         if (next === m) break;
         m = next;
-        b.style.marginLeft = m > 0 ? `${m}px` : '';
-        b.style.marginRight = m < 0 ? `${-m}px` : '';
+        place(m);
       }
       b.dataset.m = String(m);
       setDx(m);
@@ -149,6 +188,7 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(bar);
+    ro.observe(b); // V224: Breite ändert sich, wenn Datum oder Sekunden erscheinen (Rand zählt nicht mit – keine Schleife)
     const center = b.parentElement;
     if (center) ro.observe(center);
     const mo = center ? new MutationObserver(measure) : null;
@@ -159,7 +199,7 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
       mo?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [prefs.sec, prefs.date]);
+  }, [prefs.sec, prefs.day, prefs.dat]);
 
   const toggle = () => {
     if (open) return close();
@@ -240,8 +280,12 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
         aria-controls={open ? sheetId : undefined}
         aria-keyshortcuts="Alt+D"
       >
+        {(prefs.day || prefs.dat) && (
+          <span className="tb-clock__datewrap" aria-hidden="true">
+            <DateFlaps d={d} day={prefs.day} dat={prefs.dat} />
+          </span>
+        )}
         <span className="tb-clock__faces" aria-hidden="true">
-          <span className="tb-clock__date">{prefs.date ? d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) : null}</span>
           <Flap ch={hh[0]} />
           <Flap ch={hh[1]} />
           <span className="tb-clock__colon">:</span>
@@ -250,7 +294,9 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
           {prefs.sec && (
             <span className="tb-clock__sec">
               <span className="tb-clock__colon">:</span>
-              {ss}
+              {/* V224 (Enrico 23:53 „wenn ich Sekunden dazuschalte, sind die nicht als Flip“) */}
+              <Flap ch={ss[0]} />
+              <Flap ch={ss[1]} />
             </span>
           )}
         </span>
@@ -343,7 +389,10 @@ function ClockSheet(props: {
           <input type="checkbox" checked={prefs.sec} onChange={(e) => setPrefs({ sec: e.target.checked })} /> {T.showSec}
         </label>
         <label>
-          <input type="checkbox" checked={prefs.date} onChange={(e) => setPrefs({ date: e.target.checked })} /> {T.showDate}
+          <input type="checkbox" checked={prefs.day} onChange={(e) => setPrefs({ day: e.target.checked })} /> {T.showDay}
+        </label>
+        <label>
+          <input type="checkbox" checked={prefs.dat} onChange={(e) => setPrefs({ dat: e.target.checked })} /> {T.showDat}
         </label>
       </fieldset>
     </div>

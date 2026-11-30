@@ -16,6 +16,7 @@ import { windowName } from '../workspace/windows';
 import { sameUrlKey } from '../workspace/bookmarks';
 import { Icon } from './Icon';
 import { SiteIcon, useDisplay } from './SiteIcon';
+import { backdropClose } from '../workspace/backdrop';
 
 interface Props {
   ws: Workspace;
@@ -149,7 +150,7 @@ export function SlotMachine({ ws, here, slots, onCleanup, onMerge, onClose }: Pr
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="jackpot-title">

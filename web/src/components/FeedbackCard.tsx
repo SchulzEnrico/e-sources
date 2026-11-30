@@ -27,6 +27,7 @@ const NONE = '__none';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 import { placeText } from './FeedbackQuick';
+import { backdropClose } from '../workspace/backdrop';
 
 type Field = Fb.FeedbackText;
 
@@ -405,7 +406,7 @@ export function FeedbackCard(props: {
         e.preventDefault();
         finish();
       }}
-      onClick={(e) => e.target === dlg.current && finish()}
+      {...backdropClose(finish)}
       onPaste={onPaste}
       // Esc schließt nur die Karte, nicht auch das Cockpit dahinter
       onKeyDown={(e) => e.key === 'Escape' && e.stopPropagation()}

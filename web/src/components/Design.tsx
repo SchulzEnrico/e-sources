@@ -13,6 +13,7 @@ import { ACCENTS, type Look, THEMES } from '../workspace/look';
 import { helpById } from '../workspace/help';
 import { DESIGN_TEXT, DESK_LOOK_TEXT, TINT_TEXT, WIDTH_TEXT } from '../workspace/terms';
 import { CONTENT_WIDTHS, type ContentWidth } from '../workspace/contentWidth';
+import { backdropClose } from '../workspace/backdrop';
 
 interface Props {
   look: Look;
@@ -77,7 +78,7 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="design-title">

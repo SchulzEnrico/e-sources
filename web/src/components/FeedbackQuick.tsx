@@ -15,6 +15,7 @@ import { personById } from '../workspace/persons';
 
 const APP = 'app';
 import { Icon } from './Icon';
+import { backdropClose } from '../workspace/backdrop';
 
 export type Anchor = { top: number; left: number; bottom: number; right: number };
 
@@ -146,9 +147,7 @@ export function FeedbackQuick(props: {
       aria-describedby={saved ? undefined : 'fbq-intro'}
       onClose={props.onClose}
       onKeyDown={onKey}
-      onClick={(e) => {
-        if (e.target === dlg.current) props.onClose(); // Klick daneben (Hintergrund)
-      }}
+      {...backdropClose(props.onClose)}
     >
       <header className="fbq__head">
         <Icon name="feedback" size={16} />

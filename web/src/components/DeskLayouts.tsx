@@ -28,6 +28,7 @@ import * as Cs from '../workspace/cases';
 import { CASE_TEXT as CT } from '../workspace/terms';
 import { CasePicker, CasesDialog, Dot, LayoutCases } from './Cases';
 import type { Action } from '../workspace/useWorkspace';
+import { backdropClose } from '../workspace/backdrop';
 
 /** Bedienung der Layouts, die App bereitstellt (Hinweise, Rückgängig, Gerätemerker). */
 export interface LayoutOps {
@@ -814,7 +815,7 @@ export function StandardLayout({ ws, win, desk, setup, ops, say, onClose }: { ws
         if (askReset) return setAskReset(false);
         onClose();
       }}
-      onClick={(e) => e.target === dlg.current && onClose()}
+      {...backdropClose(onClose)}
     >
       <header className="help__head">
         <h2 id="std-title">

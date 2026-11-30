@@ -14,7 +14,7 @@ export const PART_OF: Record<keyof Workspace, PartId | 'device'> = {
   panels: 'desks', layouts: 'desks', preferred: 'desks', lines: 'desks', nextNumber: 'desks', spheres: 'desks',
   scenarios: 'desks', layoutCases: 'desks', activeCase: 'desks', embed: 'desks', ruler: 'desks', areaNames: 'desks',
   deskLooks: 'desks', deskProjects: 'desks', nextArea: 'desks', windows: 'desks', closed: 'desks', deskLayouts: 'desks',
-  bookmarks: 'library', categories: 'library', siteCategory: 'library',
+  bookmarks: 'library', categories: 'library', siteCategory: 'library', sortRename: 'library',
   notes: 'notes', noteViews: 'notes', docs: 'notes', pads: 'notes', deskNotes: 'notes', boardTemplates: 'notes', tagColors: 'notes',
   projects: 'projects', persons: 'projects', decisions: 'projects', focusViews: 'projects', calendar: 'projects',
   formTemplates: 'projects', layoutTemplates: 'projects',

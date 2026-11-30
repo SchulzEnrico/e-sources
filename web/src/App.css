@@ -2786,6 +2786,9 @@ button.is-off:hover,
   position: fixed;
   left: 8px;
   right: 8px;
+  /* V219 (F-251, 49"-Monitor): bis 2560 px wie bisher über die ganze Breite, darüber mittig in der Inhaltsbreite (bei „Ganze Breite“ ist der Wert ungültig → ganze Breite) */
+  margin-inline: auto;
+  max-width: max(2544px, var(--content-max, 100%));
   z-index: 71;
   max-height: 72vh;
   overflow: auto;
@@ -9250,7 +9253,7 @@ b.pc__week.is-warn { color: #e0a040; }
 /* V159 (Enrico 14:26 „beim Scrollen sieht man die Seite oben nochmal ein Stück“): kein Innenabstand oben im Rollbereich –
    sonst klebt die feste Projektzeile 12px unter dem Rand und darüber scheint das Blatt durch; der Abstand sitzt jetzt in .pj */
 .projlayer { position: absolute; inset: 0; z-index: 10; overflow: auto; padding: 0 16px 24px; background: var(--panel); }
-.projlayer .pj { max-width: 1600px; margin: 0 auto; padding-top: 12px; }
+.projlayer .pj { max-width: var(--content-max, 1600px); margin: 0 auto; padding-top: 12px; }
 .projlayer .help__run { opacity: 1; }
 .pj .pc__body { grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); }
 @media (max-width: 1100px) { .pj .pc__body { grid-template-columns: 1fr; } }
@@ -9675,7 +9678,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .workpad__wheel { flex: none; margin: 0 6px; }
 .workpad__body { overflow: auto; padding: 10px 16px 24px; }
 .workpad__body .help__run { opacity: 1; }
-.workpad__body > .dc { max-width: 1800px; margin: 0 auto; }
+.workpad__body > .dc { max-width: var(--pad-max, 1800px); margin: 0 auto; }
 /* V110 (F-226 G8): Phasenbalken im Gantt – dritte Zeile im Kopf und zarte Fläche über den Zeilen */
 .gt__head.has-phases .gt__months, .gt__head.has-phases .gt__ticks { height: 20px; }
 .gt__phases { position: relative; height: calc(var(--gt-lanes) * var(--gt-lane) + 4px); border-top: 1px solid var(--line); }
@@ -11649,7 +11652,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 /* V189 (F-248, W15–W18): Task Desk – Leiste „Alle Aufgaben“ und Kacheln der Aufgaben-Sheets; Pads schweben darüber */
 .area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.tstage):not(.tspick__veil):not(.notedrop) { visibility: hidden; }
 .tasklayer { position: absolute; inset: 0; z-index: 10; overflow: auto; padding: 12px 16px 24px; background: var(--panel); }
-.tdk { max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.tdk { max-width: var(--content-max, 1600px); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .tdk__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .tdk__title { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 16px; color: var(--strong); }
 .tdk__new { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -12159,7 +12162,14 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 
 /* V210 (Enrico 30.11.): „Zeigt …“ vor dem View-Rad mit fester Breite; der Platz ist im Note/Task Desk immer
    reserviert (unsichtbar, solange nicht Solo) – so verspringt nichts und nichts liegt übereinander. */
-.tb-viewgroup { display: inline-flex; align-items: center; gap: 6px; }
+.tb-viewgroup { display: inline-flex; align-items: center; gap: 6px; position: relative; }
+/* V219 (Enrico 30.11.: „Wenn man durch die Desks schaltet, verspringen die Elemente“): Rad „Zeigt“ hängt links außen am View-Rad und nimmt keinen Platz in der Leiste – die zentrierte Gruppe bleibt in jeder Arbeitsweise an derselben Stelle */
+.tb-viewgroup > .tb-solobox { position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%); }
+/* knappe Leiste (nicht mehr zentriert) oder kein Platz links außen (App.tsx `soloFlow`): das sichtbare Rad „Zeigt“ (Solo) läuft im Fluss mit, damit es nicht über „NewDesk“ liegt; der unsichtbare Platzhalter bleibt außen */
+.is-ovf-tight .tb-viewgroup > .tb-solobox:not(.tb-solobox--space),
+.tb-viewgroup--flow > .tb-solobox:not(.tb-solobox--space) { position: static; transform: none; }
+/* V219: Inhaltsbreite (Task Desk, Projekt-Ansicht, Pads) über --content-max/--pad-max am Wurzelelement – App.tsx, workspace/contentWidth.ts */
+.design__widthnote { margin: 6px 0 0; font-size: 12px; color: var(--muted); max-width: 46ch; }
 .tb-solobox .tb-solowheel, .tb-solospace { width: 11.5em; max-width: 11.5em; }
 .tb-solospace { display: inline-block; height: 1px; }
 .tb-solobox--space { visibility: hidden; }

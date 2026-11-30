@@ -3281,6 +3281,20 @@ export const DESIGN_TEXT = {
   retroHead: 'Alte Systeme',
 };
 
+/** V219 (Enrico 30.11.2026, 27"- und 49"-Monitor): Inhaltsbreite je Gerät im Dialog „Design anpassen“. */
+export const WIDTH_TEXT = {
+  head: 'Inhaltsbreite',
+  wheel: 'Inhaltsbreite',
+  names: { auto: 'Automatisch', read: 'Lesebreite', full: 'Ganze Breite' } as Record<'auto' | 'read' | 'full', string>,
+  hints: {
+    auto: 'Bis 2560 px Bildschirmbreite 1600 px, darüber wächst der Inhalt mit dem Fenster (auf 49" etwa 3200 px)',
+    read: 'Immer höchstens 1600 px (Pads 1800 px), mittig – angenehm zum Lesen',
+    full: 'Nutzt die ganze Fensterbreite – gut für Gantt, Kanban und PSP auf großen Monitoren',
+  } as Record<'auto' | 'read' | 'full', string>,
+  note: 'Gilt für Task Desk, Projekt-Ansicht und Pads in allen Fenstern dieses Geräts; die Slots im Main Desk nutzen immer die ganze Breite.',
+  now: (name: string) => `Inhaltsbreite: ${name}.`,
+};
+
 /** F-206 Schritt 8 (V94): Personen, Zuständig, Aufwand (P1–P19). */
 export const PERSON_TEXT = {
   row: 'Zuständig und Aufwand',

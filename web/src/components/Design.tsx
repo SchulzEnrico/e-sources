@@ -11,7 +11,8 @@ import { DialogFoot } from './DialogFoot';
 import { type DesignSnap, designChanged } from '../workspace/reset';
 import { ACCENTS, type Look, THEMES } from '../workspace/look';
 import { helpById } from '../workspace/help';
-import { DESIGN_TEXT, DESK_LOOK_TEXT, TINT_TEXT } from '../workspace/terms';
+import { DESIGN_TEXT, DESK_LOOK_TEXT, TINT_TEXT, WIDTH_TEXT } from '../workspace/terms';
+import { CONTENT_WIDTHS, type ContentWidth } from '../workspace/contentWidth';
 
 interface Props {
   look: Look;
@@ -36,6 +37,9 @@ interface Props {
   onRestore: (snap: DesignSnap) => void;
   onClose: () => void;
   onTour: () => void;
+  /** V219: Inhaltsbreite dieses Geräts (Task Desk, Projekt-Ansicht, Pads). */
+  width: ContentWidth;
+  onWidth: (w: ContentWidth) => void;
   /** Tour, die im Dialog laufen soll (wird hineingereicht, damit sie über dem Dialog liegt). */
   children?: ReactNode;
 }
@@ -44,12 +48,13 @@ interface Props {
 /** V92 (Enrico): Rad = moderne Darstellungen, darunter die alten Systeme einzeln. */
 const MODERN = THEMES.filter((t) => t.group === 'Modern');
 const RETRO = THEMES.filter((t) => t.group === 'Retro');
-export function Design({ look, warning, onLook, desk, main, own, onFollowMain, tinted, onResetTints, now, onRestore, onClose, onTour, children }: Props) {
+export function Design({ look, warning, onLook, desk, main, own, onFollowMain, tinted, onResetTints, now, onRestore, onClose, onTour, width, onWidth, children }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
   const first = useRef<HTMLDivElement>(null); // V83: Rad „Darstellung“ (erstes Bedienelement)
   // F-191: Stand beim Öffnen – „Zurücksetzen“ nur, wenn sich seitdem etwas geändert hat
   const [start] = useState(now);
-  const changed = designChanged(start, now);
+  const [startWidth] = useState(width);
+  const changed = designChanged(start, now) || width !== startWidth;
 
   useEffect(() => {
     const d = dlg.current;
@@ -158,6 +163,23 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
             </p>
           )}
         </section>
+        {/* V219 (Enrico: 27"- und 49"-Monitor): Inhaltsbreite als Umschalt-Rad wie Darstellung und Akzentfarbe */}
+        <section className="design__group design__width" aria-labelledby="design-width">
+          <h3 id="design-width" className="help__group">
+            {WIDTH_TEXT.head}
+          </h3>
+          <span className="design__wheel">
+            <ModeWheel
+              label={WIDTH_TEXT.wheel}
+              value={width}
+              onChange={(id) => onWidth(id as ContentWidth)}
+              options={CONTENT_WIDTHS.map((w) => ({ id: w, name: WIDTH_TEXT.names[w], hint: WIDTH_TEXT.hints[w] }))}
+            />
+          </span>
+          <p className="design__widthnote" id="design-widthnote">
+            {WIDTH_TEXT.note}
+          </p>
+        </section>
         {/* F-162: Farben aller Slots und Portale dieses Desks zurücksetzen */}
         <section className="design__group design__tints" aria-labelledby="design-tints">
           <h3 id="design-tints" className="help__group">
@@ -180,6 +202,7 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
         changed={changed}
         onReset={() => {
           onRestore(start);
+          if (width !== startWidth) onWidth(startWidth);
           dlg.current?.querySelector<HTMLButtonElement>('.dialog-foot__done')?.focus();
         }}
         onDone={onClose}

@@ -91,6 +91,8 @@ import { SlotMachine } from './components/SlotMachine';
 import { type Cleanup, type InviteWhy, type RedundantSlot, INVITE_KEY, INVITE_LATER, INVITE_PAUSE, dupCount, inviteWhy } from './workspace/jackpot';
 import { TOUR_EVENT, type TourId, requestTour, setToursAuto, tourAutoStart, tourRequestedAuto, toursAuto } from './workspace/tour';
 import { Design } from './components/Design';
+import { CONTENT_WIDTH_DEFAULT, CONTENT_WIDTH_KEY, contentVars, parseContentWidth, type ContentWidth } from './workspace/contentWidth';
+import { WIDTH_TEXT } from './workspace/terms';
 import { type HelpEntry, browserExportLine } from './workspace/help';
 import type { ScreenSetup } from './workspace/screen';
 import { ColorPicker } from './components/ColorPicker';
@@ -440,6 +442,37 @@ function DeskApp(props: DeskProps) {
   }, []);
   // F-161: jedes Fenster zeigt die Farben seines Desks; ein Desk ohne eigene folgt dem Main Desk
   const look = lookOf(ws, win);
+  // V219 (Enrico 30.11.: 27"- und 49"-Monitor): Inhaltsbreite je Gerät – im Testmodus nur bis zum Neuladen
+  const [contentWidth, setContentWidthState] = useState<ContentWidth>(() => {
+    try {
+      return parseContentWidth(localStorage.getItem(CONTENT_WIDTH_KEY));
+    } catch {
+      return CONTENT_WIDTH_DEFAULT;
+    }
+  });
+  const setContentWidth = (w: ContentWidth) => {
+    setContentWidthState(w);
+    if (!PROBE) {
+      try {
+        localStorage.setItem(CONTENT_WIDTH_KEY, w);
+      } catch {
+        /* nur bis zum Neuladen */
+      }
+    }
+  };
+  useEffect(() => {
+    const v = contentVars(contentWidth);
+    const st = document.documentElement.style;
+    st.setProperty('--content-max', v.content);
+    st.setProperty('--pad-max', v.pad);
+  }, [contentWidth]);
+  // andere Fenster desselben Geräts ziehen mit
+  useEffect(() => {
+    if (PROBE) return;
+    const on = (e: StorageEvent) => e.key === CONTENT_WIDTH_KEY && setContentWidthState(parseContentWidth(e.newValue));
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, []);
   const shownTheme = resolveTheme(look.theme, systemDark);
   useEffect(() => {
     const root = document.documentElement;
@@ -1806,6 +1839,28 @@ function DeskApp(props: DeskProps) {
   // V210 (Enrico 30.11.): Platz für „Zeigt“ immer frei halten, wenn Solo mehr als eines zeigen könnte – sonst verspringt die Leiste
   const soloSpace = tileMode && !phone && tilePads.length + (taskStage ? 1 : 0) > 1;
   const soloNow = (noteViewTree && T.leaves(noteViewTree.tree)[0]) ?? soloChoices[0] ?? '';
+  // V219 (Enrico 30.11.: „Wenn man durch die Desks schaltet, verspringen die Elemente“): Das Rad „Zeigt“ hängt außen links
+  // am View-Rad und nimmt keinen Platz in der Leiste. Nur wenn es dort an die Desk-Knöpfe links stößt, läuft es im Fluss mit;
+  // geprüft wird nach dem Zeichnen und nach jeder Größenänderung des Fensters neu
+  const viewGroupRef = useRef<HTMLSpanElement>(null);
+  const [soloFlow, setSoloFlow] = useState(false);
+  useEffect(() => {
+    const reset = () => setSoloFlow(false);
+    window.addEventListener('resize', reset);
+    return () => window.removeEventListener('resize', reset);
+  }, []);
+  useLayoutEffect(() => {
+    if (soloFlow) return;
+    const id = requestAnimationFrame(() => {
+      const group = viewGroupRef.current;
+      const box = group?.querySelector<HTMLElement>(':scope > .tb-solobox:not(.tb-solobox--space)');
+      const brand = group?.closest('.toolbar, header')?.querySelector<HTMLElement>('.brand');
+      if (!box || !brand || getComputedStyle(box).position !== 'absolute') return;
+      const right = Math.max(0, ...Array.from(brand.children, (c) => c.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.right));
+      if (box.getBoundingClientRect().left < right + 8) setSoloFlow(true);
+    });
+    return () => cancelAnimationFrame(id);
+  });
   // V198: ein Pad, das in Solo nach vorn kommt (neu angelegt, aus Dock oder Cockpit geholt), füllt den Desk –
   // vorher blieb es hinter der Main Stage unsichtbar
   const soloTop = tilePads.at(-1)?.id;
@@ -4828,7 +4883,7 @@ function DeskApp(props: DeskProps) {
           </>
         )}
         {/* V210 (Enrico 30.11.): Rad „Zeigt“ hängt links am View-Rad, ohne Platz in der Leiste zu nehmen – sonst verspringt die zentrierte Gruppe beim Wechsel auf Solo */}
-        <span className="tb-viewgroup">
+        <span className={`tb-viewgroup${soloFlow ? ' tb-viewgroup--flow' : ''}`} ref={viewGroupRef}>
         {/* Platz immer frei halten, sobald Solo etwas zu wählen hätte – unsichtbar, solange nicht Solo */}
         {soloSpace && soloChoices.length <= 1 && (
           <span className="tb-padbox tb-solobox tb-solobox--space" aria-hidden="true">
@@ -5622,7 +5677,7 @@ function DeskApp(props: DeskProps) {
         />
       )}
       {design && (
-        <Design look={look} warning={lookWarning} desk={winLabel} main={!win} own={hasOwnLook(ws, win)} onLook={(change) => {
+        <Design width={contentWidth} onWidth={(w) => { setContentWidth(w); sayLive(WIDTH_TEXT.now(WIDTH_TEXT.names[w])); }} look={look} warning={lookWarning} desk={winLabel} main={!win} own={hasOwnLook(ws, win)} onLook={(change) => {
             // F-178: passende Akzentfarbe mitnehmen, wenn die bisherige im neuen Design schlecht lesbar wäre
             const next = pickLook(look, change, systemDark);
             const first = !!win && !hasOwnLook(ws, win);

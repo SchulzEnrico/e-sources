@@ -266,7 +266,7 @@ export const HELP_ICON: Record<string, IconName> = {
   tour: 'tour', tourCockpit: 'tour', tourDesign: 'tour', tourColors: 'tour', tourImport: 'tour', tourSend: 'tour', tourSources: 'tour', tourNotes: 'tour', tourStage: 'tour', tourWeb: 'tour', tourFeedback: 'tour', tourProjects: 'tour', tourForms: 'tour', projectForms: 'list', abbrevs: 'tag', fieldMedia: 'image', whereWas: 'recent', layoutTemplate: 'colors', tourDev: 'tour', tourSync: 'tour', toursAuto: 'toggle', help: 'help', compact: 'dashboard', favicons: 'source', jackpot: 'jackpot',
   newSlot: 'newSlot', newDesk: 'newDesk', newPortal: 'portal', newTab: 'tab',
   switchDesk: 'switchDesk', collectDesks: 'collect', distributeDesks: 'spread',
-  design: 'design', colorRules: 'category', rules: 'rules', colors: 'colors',
+  design: 'design', contentWidth: 'ruler', colorRules: 'category', rules: 'rules', colors: 'colors',
   adjust: 'adjust', focusRule: 'sliders', restore: 'restore', closed: 'closed', layouts: 'layouts', cases: 'layouts', limits: 'maximize',
   nextTab: 'next', nextPortal: 'next', distribute: 'distribute', swap: 'swap', rename: 'rename', stackDelete: 'remove', ruler: 'ruler', colorPicker: 'pipette', pause: 'pause', zoom: 'zoom', autoReload: 'reload', sourceMap: 'source', stackEq: 'stack', webSearch: 'search', sendTo: 'send',
   importBookmarks: 'import', sortHelp: 'sort', exportBookmarks: 'export', profile: 'profile', reload: 'reload', exportDesks: 'send', loadDesks: 'import', syncDesks: 'sync', saveSlot: 'transfer', loadSlot: 'import',

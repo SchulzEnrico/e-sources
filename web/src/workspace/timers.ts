@@ -14,6 +14,8 @@
 import * as FT from './focusTimer';
 import type { Note, TimerRule, Workspace } from './types';
 
+/** S10 (V214): Countdown von außen starten (z. B. „Daily starten“ im Backlog) – detail { name, min }. */
+export const TIMER_COUNT_EVENT = 'es-timer-count';
 export const MAX_TIMERS = 5;
 /** M6: so viele Minuten vor dem Ende kommt „Noch 5 min“ (nur bei Countdowns, die länger laufen). */
 export const WARN_MIN = 5;

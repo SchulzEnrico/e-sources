@@ -56,7 +56,8 @@ describe('F-244 (V184): ColorGentlemen ist abgeschlossen', () => {
     expect(p.lessons!.length).toBe(6);
   });
   it('jedes Formular des Katalogs hat Einträge', () => {
-    const empty = Fk.GPM_D.forms.filter((f) => !Fk.rowsOf(ws, pid, f).length).map((f) => `${f.chapter} ${f.id}`);
+    // V214: Sprint-Formulare (12.2/12.3) gibt es nur bei agil/hybrid – das Beispiel ist klassisch
+    const empty = Fk.templateOf(ws, ws.projects!.find((x) => x.id === pid)).forms.filter((f) => !Fk.rowsOf(ws, pid, f).length).map((f) => `${f.chapter} ${f.id}`);
     expect(empty).toEqual([]);
   });
   it('W3 archiviert die erledigten Vorgänge eines abgeschlossenen Projekts nicht', () => {

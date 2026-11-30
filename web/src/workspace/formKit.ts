@@ -27,6 +27,7 @@ import { editPerson, personById } from './persons';
 import { pspRows, pspTree } from './psp';
 import * as Sh from './sheets';
 import { normHex } from './layoutRules';
+import { reportSprints, scrumOn, setSprintText, sprintById, sprintSum, sprintText, editSprint, SPRINT_TEXT_KEYS, type SprintTextKey } from './sprints';
 import { createView, deleteView, placeNote, removeFromView, restoreView, viewById, viewsOf, type ViewUndo } from './notes';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -484,6 +485,22 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'owner', label: 'Eingebracht von', kind: 'person' },
     { key: 'shared', label: 'weitergegeben', kind: 'bool', help: 'In die Wissensdatenbank bzw. an andere Projekte gegeben' },
   ],
+  // S9 (V214, Doc V211): Sprint-Bericht und Retrospektive – eine Zeile je laufendem bzw. abgeschlossenem Sprint
+  sprints: [
+    { key: 'name', label: 'Sprint', kind: 'text', gpm: true },
+    { key: 'goal', label: 'Sprint-Ziel', kind: 'long', gpm: true, help: 'Was der Sprint erreichen soll (Sprint Planning)' },
+    { key: 'start', label: 'Beginn', kind: 'date', gpm: true },
+    { key: 'end', label: 'Ende', kind: 'date', gpm: true },
+    { key: 'state', label: 'Stand', kind: 'choice', readonly: true, options: [{ v: 'active', label: 'läuft' }, { v: 'closed', label: 'abgeschlossen' }, { v: 'planned', label: 'geplant' }] },
+    { key: 'committed', label: 'Zusage (Story Points)', kind: 'number', readonly: true, help: 'Summe der Story Points beim Start des Sprints' },
+    { key: 'done', label: 'Erledigt (Story Points)', kind: 'number', readonly: true, help: 'Beim Abschluss erledigte Story Points; im laufenden Sprint bis heute' },
+    { key: 'stories', label: 'Stories erledigt', kind: 'text', readonly: true },
+    { key: 'carried', label: 'Weitergegeben (Stories)', kind: 'number', readonly: true, help: 'Offene Stories, die beim Abschluss in den nächsten Sprint oder ins Backlog gingen' },
+    { key: 'review', label: 'Ergebnis des Sprint Reviews', kind: 'long', gpm: true, help: 'Was gezeigt wurde, Rückmeldungen der Stakeholder, Änderungen am Product Backlog' },
+    { key: 'good', label: 'Was lief gut', kind: 'long', gpm: true },
+    { key: 'improve', label: 'Was verbessern', kind: 'long', gpm: true },
+    { key: 'actions', label: 'Maßnahmen', kind: 'long', gpm: true, help: 'Konkrete Verbesserungen für den nächsten Sprint, eine Zeile je Maßnahme' },
+  ],
   costs: [
     { key: 'month', label: 'Monat', kind: 'text', readonly: true },
     { key: 'cost', label: 'Plan-Kosten (€)', kind: 'money', readonly: true },
@@ -509,7 +526,7 @@ export const GPM_D_ID = 'gpm-d';
 /** V204: Felder des Deckblatts (stehen im Steckbrief-Speicher, aber nicht im Formular 2.1). */
 export const COVER_KEYS = ['name', 'coverSub', 'coverPic', 'author', 'basis', 'submitted'];
 const CHARTER_KEYS = FIELDS.charter.map((f) => f.key).filter((k) => k === 'name' || !COVER_KEYS.includes(k));
-const FIGURES: NonNullable<FormDef['figure']>[] = ['goalTree', 'org', 'phasePlan', 'psp', 'gantt', 'load', 'wpReport', 'statusReport', 'belbin', 'eisenhower', 'square'];
+const FIGURES: NonNullable<FormDef['figure']>[] = ['goalTree', 'org', 'phasePlan', 'psp', 'gantt', 'load', 'wpReport', 'statusReport', 'belbin', 'eisenhower', 'square', 'sprintReport', 'retro'];
 /** G3: nach GPM-Leitfaden Z01D Rev. 09, Kapitel wie im Report; dazu ICB4-Ergänzungen der Stufe 1 (G11). */
 export const GPM_D: FormTemplate = {
   id: GPM_D_ID,
@@ -552,6 +569,9 @@ export const GPM_D: FormTemplate = {
     { id: 'reports', chapter: '12', name: 'Statusbericht', source: 'reports', layout: 'record', figure: 'statusReport', columns: cols('reports'), stage: 2, icb: '4.5.10' },
     // F-234 (V137, D5): AP-Statusbericht wie Abb. 15 – Blatt oben, Felder darunter
     { id: 'wpReports', chapter: '12.1', name: 'AP-Statusbericht', source: 'wpReports', layout: 'record', figure: 'wpReport', columns: cols('wpReports'), stage: 2, icb: '4.5.10' },
+    // S9 (V214, Doc V211): bei agilem/hybridem Vorgehen nach den Statusberichten – Blatt oben, Felder darunter
+    { id: 'sprintReport', chapter: '12.2', name: 'Sprint-Bericht', source: 'sprints', layout: 'record', figure: 'sprintReport', columns: cols('sprints', ['name', 'goal', 'start', 'end', 'state', 'committed', 'done', 'stories', 'carried', 'review']), stage: 2, icb: '4.5.10 · 4.5.4' },
+    { id: 'retro', chapter: '12.3', name: 'Sprint-Retrospektive', source: 'sprints', layout: 'record', figure: 'retro', columns: cols('sprints', ['name', 'good', 'improve', 'actions']), stage: 2, icb: '4.5.10 · 4.4.8' },
     { id: 'changes', chapter: '13', name: 'Veränderung', source: 'changes', layout: 'table', columns: cols('changes'), stage: 2, icb: '4.5.13' },
     { id: 'close', chapter: '14', name: 'Projektabschluss', source: 'close', layout: 'fields', columns: cols('close'), stage: 2, icb: '4.5.10' },
     { id: 'lessons', chapter: '14', name: 'Lessons Learned', source: 'lessons', layout: 'table', columns: cols('lessons'), stage: 2, icb: '4.5.10' },
@@ -571,7 +591,18 @@ export const GPM_D: FormTemplate = {
 (FIELDS.annexes.find((f) => f.key === 'form') as { options?: { v: string; label: string }[] }).options = GPM_D.forms.filter((f) => f.id !== 'annexes' && f.id !== 'cover').map((f) => ({ v: f.id, label: `${f.chapter} ${f.name}` }));
 
 export const templatesOf = (ws: Workspace): FormTemplate[] => [GPM_D, ...(ws.formTemplates ?? [])];
-export const templateOf = (ws: Workspace, p: Project | undefined): FormTemplate => templatesOf(ws).find((t) => t.id === p?.forms?.template) ?? GPM_D;
+/** S9 (V214): Formulare über Sprints gibt es nur bei agilem/hybridem Vorgehen (S2) – sonst fehlen sie in Liste, Bericht und Suche. */
+const SCRUM_LESS = new WeakMap<FormTemplate, FormTemplate>();
+function withoutScrum(t: FormTemplate): FormTemplate {
+  if (!t.forms.some((f) => f.source === 'sprints')) return t;
+  let out = SCRUM_LESS.get(t);
+  if (!out) SCRUM_LESS.set(t, (out = { ...t, forms: t.forms.filter((f) => f.source !== 'sprints') }));
+  return out;
+}
+export const templateOf = (ws: Workspace, p: Project | undefined): FormTemplate => {
+  const t = templatesOf(ws).find((x) => x.id === p?.forms?.template) ?? GPM_D;
+  return scrumOn(p) ? t : withoutScrum(t);
+};
 
 /** Spalte im Formular, aufgelöst: eingebautes oder eigenes Feld. */
 export interface FormCol {
@@ -737,6 +768,8 @@ export function rowsOf(ws: Workspace, pid: string, form: FormDef): FormRow[] {
       return [...(p.reports ?? [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).map((x) => ({ id: x.id }));
     case 'wp':
       return taskRows(ws, pid).filter((n) => !n.milestone).map((n) => ({ id: n.id, note: n.id, depth: n.depth }));
+    case 'sprints':
+      return reportSprints(p).map((s) => ({ id: s.id }));
     case 'costs':
       return costCurve(ws, pid).months.map((m) => ({ id: m.month }));
     case 'ev':
@@ -905,6 +938,17 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
       const r = earnedValue(ws, pid, evDay()).rows.find((x) => x.id === rowId);
       return r ? (r as unknown as Record<string, CellValue>)[key] : undefined;
     }
+    case 'sprints': {
+      const s = sprintById(p, rowId);
+      if (!s) return undefined;
+      if (key === 'name' || key === 'goal' || key === 'start' || key === 'end' || key === 'state' || key === 'committed') return s[key];
+      if (SPRINT_TEXT_KEYS.includes(key as SprintTextKey)) return sprintText(s, key as SprintTextKey);
+      const sum = sprintSum(ws, pid, s.id);
+      if (key === 'done') return s.closed ? s.closed.done : sum.done;
+      if (key === 'carried') return s.closed?.carried;
+      if (key === 'stories') return `${sum.doneCount} von ${sum.count}`;
+      return undefined;
+    }
     case 'costs': {
       const m = costCurve(ws, pid).months.find((x) => x.month === rowId);
       if (!m) return undefined;
@@ -1070,6 +1114,10 @@ export function setCell(ws: Workspace, pid: string, form: FormDef, rowId: string
       if (key === 'hours') return patchNote(ws, rowId, (n) => setOpt(n, 'effort', setOpt(n.effort ?? {}, 'plan', val)), now);
       if (key === 'cost') return patchNote(ws, rowId, (n) => setOpt(n, 'cost', setOpt(n.cost ?? {}, 'plan', val)), now);
       return patchNote(ws, rowId, (n) => setOpt(n, 'wp', parseWp(setOpt(n.wp ?? {}, key, val)) ?? null), now);
+    case 'sprints':
+      if (SPRINT_TEXT_KEYS.includes(key as SprintTextKey)) return setSprintText(ws, pid, rowId, key as SprintTextKey, typeof val === 'string' ? val : '', now);
+      if (key === 'name' || key === 'goal' || key === 'start' || key === 'end') return editSprint(ws, pid, rowId, { [key]: typeof val === 'string' ? val : '' }, now);
+      return ws;
     default:
       return ws;
   }
@@ -1079,7 +1127,8 @@ export function setCell(ws: Workspace, pid: string, form: FormDef, rowId: string
 
 const LIST: Partial<Record<FormSource, GpmList>> = { goals: 'goals', conflicts: 'conflicts', stakeholders: 'stakeholders', phases: 'phases', comms: 'comms', reports: 'reports', docs: 'docs', checks: 'checks', lessons: 'lessons', changes: 'changes', rules: 'rules', wpReports: 'wpReports', teamRoles: 'teamRoles', messages: 'messages', moderations: 'moderations', actions: 'actions', annexes: 'annexes', abbrevs: 'abbrevs' };
 /** V115: gerechnete Formulare ohne eigene Zeilen. */
-const COMPUTED: readonly FormSource[] = ['persons', 'costs', 'ev', 'mta'];
+/** S9 (V214): Sprints entstehen in der Ansicht „Backlog“ – im Formular weder anlegen noch löschen. */
+const COMPUTED: readonly FormSource[] = ['persons', 'costs', 'ev', 'mta', 'sprints'];
 /** Kann das Formular Zeilen anlegen? (Ressourcen entstehen über Einsätze; Einsätze brauchen Vorgang und Person.) */
 
 /** V133 (F-232 P9): breite Tabellen (mehr als 7 Spalten) stehen im Querformat – im Bericht (Seite „wide“) und auf dem Blatt. */

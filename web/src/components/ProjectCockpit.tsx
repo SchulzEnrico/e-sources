@@ -42,7 +42,7 @@ import { ProjectCalendar } from './ProjectCalendar';
 import { useExchange, type ImportMsg } from './ProjectExchange';
 import { EXCHANGE_TEXT as XT } from '../workspace/terms';
 import { foreignCount } from '../workspace/foreign';
-import { PROJECT_FEEDBACK_TEXT, PROJECT_SEARCH_TEXT, PSP_TEXT } from '../workspace/terms';
+import { PROJECT_FEEDBACK_TEXT, PROJECT_SEARCH_TEXT, PSP_TEXT, SCRUM_TEXT } from '../workspace/terms';
 import * as Ps from '../workspace/persons';
 import * as Dp from '../workspace/deskProject';
 import { DESK_PROJECT_TEXT as DPT } from '../workspace/terms';
@@ -635,7 +635,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           ) : view === 'kanban' ? (
             <ProjectKanban key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} desk={desk?.win ?? ''} />
           ) : view === 'backlog' ? (
-            <ProjectBacklog key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} />
+            <ProjectBacklog key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} onForm={(form, row) => (setJump({ form, row, at: Date.now(), back: { label: SCRUM_TEXT.back, go: () => setView('backlog') } }), setView('forms'))} />
           ) : view === 'res' ? (
             <ProjectResources key={shown.id} ws={ws} p={shown} dispatch={dispatch} />
           ) : view === 'gantt' ? (
@@ -987,7 +987,7 @@ export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProj
     case 'kanban':
       return <ProjectKanban key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} desk="" />;
     case 'backlog':
-      return <ProjectBacklog key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} />;
+      return <ProjectBacklog key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} onForm={(form, row) => (setJump({ form, row, at: Date.now(), back: { label: SCRUM_TEXT.back, go: () => onView('backlog') } }), onView('forms'))} />;
     case 'res':
       return <ProjectResources key={p.id} ws={ws} p={p} dispatch={dispatch} />;
     case 'gantt':

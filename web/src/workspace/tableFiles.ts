@@ -18,7 +18,8 @@ import { createNote, notesOf } from './notes';
 import { addPerson, personById } from './persons';
 import { addProject, projectById, projectsOf } from './projects';
 import { addDays, workdaysBetween } from './schedule';
-import { cleanPoints, sprintsOf } from './sprints';
+import { cleanPoints, scrumOn, sprintsOf } from './sprints';
+import { scrumIcsEvents } from './scrumEvents';
 import { newId } from './workspace';
 
 const fold = (s: string) => s.trim().toLocaleLowerCase('de');
@@ -592,7 +593,7 @@ function fold75(line: string): string {
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
 /** Projekt als Kalender: ein ganztägiger Termin je Vorgang (Sammelvorgänge nur mit `withSummary`). */
-export function exportIcs(ws: Workspace, pid: string, o: { today?: string; now?: number; generator?: string; withSummary?: boolean } = {}): string {
+export function exportIcs(ws: Workspace, pid: string, o: { today?: string; now?: number; generator?: string; withSummary?: boolean; withScrum?: boolean } = {}): string {
   const p = projectById(ws, pid);
   if (!p) return '';
   const g = ganttOf(ws, pid, o.today);
@@ -618,6 +619,8 @@ export function exportIcs(ws: Workspace, pid: string, o: { today?: string; now?:
       'END:VEVENT',
     );
   }
+  // S10 (V214): Scrum-Termine (Planning, Daily, Review, Retrospektive) bei agilem/hybridem Vorgehen
+  if (scrumOn(p) && o.withScrum !== false) L.push(...scrumIcsEvents(ws, pid, now, icsEsc));
   L.push('END:VCALENDAR');
   return `${L.map(fold75).join('\r\n')}\r\n`;
 }
@@ -639,6 +642,11 @@ export function importIcs(ws: Workspace, text: string, o: { name?: string; now?:
     const val = l.slice(i + 1);
     if (key === 'BEGIN' && /VEVENT|VTODO/i.test(val)) cur = {};
     else if (key === 'END' && /VEVENT|VTODO/i.test(val) && cur) {
+      // S10 (V214): eigene Scrum-Termine sind keine Vorgänge
+      if (cur['X-E-SOURCES-SCRUM'] === '1') {
+        cur = null;
+        continue;
+      }
       const start = parseIcsDay(cur.DTSTART);
       const allDay = /^\d{8}$/.test((cur.DTSTART ?? '').trim());
       let end = parseIcsDay(cur.DTEND ?? cur.DUE);

@@ -12,9 +12,9 @@
  *
  * Alles hier ist rein; Tests in sprints.test.ts.
  */
-import type { Note, Project, Sprint, Workspace } from './types';
+import type { Note, Project, ProjectRole, Sprint, Workspace } from './types';
 import { dayOf, isFinished, notesOf } from './notes';
-import { editProject, projectById, tasksOfProject } from './projects';
+import { editProject, projectById, rolesOf, ROLES_MAX, tasksOfProject } from './projects';
 import { addDays, isWorkday, workdayFrom } from './schedule';
 import { calendarFor, withCalendar } from './calendar';
 
@@ -109,6 +109,74 @@ export function editSprint(ws: Workspace, pid: string, sid: string, patch: Parti
   const next = [...list];
   next[i] = s;
   return setSprints(ws, pid, next, now);
+}
+
+/** S11 (V214, Doc V211): Scrum-Rollen als Instanzen der Projektorganisation (Scrum Guide 2020) – feste Ids. */
+export const SCRUM_ROLES: readonly ProjectRole[] = [
+  { id: 'po', name: 'Product Owner', parent: 'lead', tasks: 'Product Backlog pflegen und ordnen, Stories und Sprint-Ziel mit dem Team formulieren, Stakeholder einbinden', powers: 'Entscheidet über Reihenfolge im Product Backlog und Abnahme der Stories', duty: 'Wert des Produkts' },
+  { id: 'sm', name: 'Scrum Master', parent: 'lead', kind: 'staff', link: 'tech', tasks: 'Scrum einführen, Scrum-Termine ermöglichen und moderieren, Hindernisse beseitigen', powers: 'Leitet die Scrum-Termine, darf Hindernisse eskalieren', duty: 'Wirksamkeit des Scrum-Teams' },
+  { id: 'dev', name: 'Entwicklungsteam', parent: 'po', tasks: 'Sprint planen, Stories umsetzen, täglich im Daily Scrum abstimmen', powers: 'Entscheidet selbst, wie die Arbeit im Sprint erledigt wird', duty: 'Fertiges Inkrement nach der Definition of Done' },
+];
+export const SCRUM_ROLE_IDS = SCRUM_ROLES.map((r) => r.id);
+/** Welche Scrum-Rollen fehlen im Projekt? */
+export const missingScrumRoles = (p: Project | undefined): ProjectRole[] => {
+  const have = new Set(rolesOf(p).map((r) => r.id));
+  return SCRUM_ROLES.filter((r) => !have.has(r.id));
+};
+/** S11: fehlende Scrum-Rollen anlegen (Übergeordnete nur, wenn vorhanden; vorhandene bleiben, wie sie sind). */
+export function addScrumRoles(ws: Workspace, pid: string, now = Date.now()): Workspace {
+  const p = projectById(ws, pid);
+  const miss = missingScrumRoles(p);
+  if (!p || !miss.length) return ws;
+  const roles = rolesOf(p);
+  for (const r of miss) {
+    if (roles.length >= ROLES_MAX) break;
+    const up = r.parent && roles.some((x) => x.id === r.parent) ? r.parent : undefined;
+    const { parent: _p, ...rest } = r; // eslint-disable-line @typescript-eslint/no-unused-vars
+    roles.push({ ...rest, ...(up ? { parent: up } : {}) });
+  }
+  return editProject(ws, pid, { roles }, now);
+}
+
+/** S9 (V214): Texte für Sprint-Bericht und Retrospektive. */
+export const SPRINT_TEXT_KEYS = ['review', 'good', 'improve', 'actions'] as const;
+export type SprintTextKey = (typeof SPRINT_TEXT_KEYS)[number];
+export const SPRINT_TEXT_MAX = 4000;
+const cleanLong = (v: string) => v.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, SPRINT_TEXT_MAX);
+
+/** Text eines Sprints für Bericht/Retro lesen. */
+export function sprintText(s: Sprint | undefined, key: SprintTextKey): string | undefined {
+  if (!s) return undefined;
+  return key === 'review' ? s.review : s.retro?.[key];
+}
+
+/** S9 (V214): Ergebnis des Reviews bzw. Retro-Feld setzen (leer = entfernen). Auch bei abgeschlossenen Sprints erlaubt. */
+export function setSprintText(ws: Workspace, pid: string, sid: string, key: SprintTextKey, v: string, now = Date.now()): Workspace {
+  const list = sprintsOf(projectById(ws, pid));
+  const i = list.findIndex((x) => x.id === sid);
+  if (i < 0 || !SPRINT_TEXT_KEYS.includes(key)) return ws;
+  const t = cleanLong(v);
+  const s: Sprint = { ...list[i] };
+  if (key === 'review') {
+    if (t) s.review = t;
+    else delete s.review;
+  } else {
+    const r = { ...(s.retro ?? {}) };
+    if (t) r[key] = t;
+    else delete r[key];
+    if (Object.keys(r).length) s.retro = r;
+    else delete s.retro;
+  }
+  if (sprintText(list[i], key) === (t || undefined)) return ws;
+  const next = [...list];
+  next[i] = s;
+  return setSprints(ws, pid, next, now);
+}
+
+/** S9 (V214): Sprints für Sprint-Bericht und Retrospektive – laufender und abgeschlossene, neueste zuerst. */
+export function reportSprints(p: Project | undefined): Sprint[] {
+  const rank = (s: Sprint) => (s.state === 'active' ? Infinity : s.closed?.at ?? 0);
+  return sprintsOf(p).filter((s) => s.state !== 'planned').sort((a, b) => rank(b) - rank(a));
 }
 
 /** S5: Sprint-Länge des Projekts (1–4 Wochen). */
@@ -388,6 +456,13 @@ export function parseSprints(v: unknown): Sprint[] | undefined {
     if (s.state === 'closed' && isObj(r.closed) && isNum(r.closed.at)) {
       s.closed = { at: r.closed.at, done: cleanPoints(r.closed.done) ?? 0, carried: isNum(r.closed.carried) && r.closed.carried >= 0 ? Math.floor(r.closed.carried) : 0 };
     }
+    // S9 (V214): Review und Retrospektive
+    if (typeof r.review === 'string' && cleanLong(r.review)) s.review = cleanLong(r.review);
+    if (isObj(r.retro)) {
+      const rt: NonNullable<Sprint['retro']> = {};
+      for (const k of ['good', 'improve', 'actions'] as const) if (typeof r.retro[k] === 'string' && cleanLong(r.retro[k] as string)) rt[k] = cleanLong(r.retro[k] as string);
+      if (Object.keys(rt).length) s.retro = rt;
+    }
     out.push(s);
   }
   return out.length ? out : undefined;
@@ -438,9 +513,11 @@ export function cleanBacklog(p: Project, noteIds: ReadonlySet<string>): Project 
 /** Eine Scrum-Änderung (Ids und Tag kommen aus der Oberfläche, damit alles rein und wiederholbar bleibt). */
 export type ScrumOp =
   | { op: 'model'; pid: string; model: 'agile' | 'hybrid' }
+  | { op: 'roles'; pid: string }
   | { op: 'add'; pid: string; id: string; today: string; name?: string; goal?: string }
   | { op: 'edit'; pid: string; sid: string; patch: Partial<Pick<Sprint, 'name' | 'goal' | 'start' | 'end'>> }
   | { op: 'weeks'; pid: string; weeks: number }
+  | { op: 'text'; pid: string; sid: string; key: SprintTextKey; value: string }
   | { op: 'remove'; pid: string; sid: string }
   | { op: 'restore'; undo: SprintUndo }
   | { op: 'assign'; note: string; sid?: string }
@@ -453,15 +530,20 @@ export type ScrumOp =
 export function applyScrum(ws: Workspace, o: ScrumOp, now = Date.now()): Workspace {
   switch (o.op) {
     case 'model': {
+      // S11 (V214): mit dem Vorgehen kommen Product Owner, Scrum Master und Entwicklungsteam in die Rollenliste
       const p = projectById(ws, o.pid);
-      return p ? editProject(ws, o.pid, { charter: { ...p.charter, model: o.model } }, now) : ws;
+      return p ? addScrumRoles(editProject(ws, o.pid, { charter: { ...p.charter, model: o.model } }, now), o.pid, now) : ws;
     }
+    case 'roles':
+      return addScrumRoles(ws, o.pid, now);
     case 'add':
       return addSprint(ws, o.pid, { name: o.name, goal: o.goal, makeId: () => o.id, now, today: o.today })?.ws ?? ws;
     case 'edit':
       return editSprint(ws, o.pid, o.sid, o.patch, now);
     case 'weeks':
       return setSprintWeeks(ws, o.pid, o.weeks, now);
+    case 'text':
+      return setSprintText(ws, o.pid, o.sid, o.key, o.value, now);
     case 'remove':
       return removeSprint(ws, o.pid, o.sid, now)?.ws ?? ws;
     case 'restore':

@@ -59,6 +59,7 @@ import * as CL from './columnLook';
 import * as Sh from './sheets';
 import * as Ps from './persons';
 import * as Sp from './sprints';
+import * as Se from './scrumEvents';
 import * as Pj from './projects';
 import * as Psp from './psp';
 import * as Sc from './schedule';
@@ -355,6 +356,7 @@ export type Action =
   | { type: 'form'; op: Fk.FormOp }
   /** F-104 Scrum (V212): Sprints, Backlog, Story Points (sprints.ts) */
   | { type: 'scrum'; op: Sp.ScrumOp }
+  | { type: 'scrumTime'; pid: string; key: Se.ScrumTimeKey; value: string }
   | { type: 'changeEdit'; id: string; patch: Rk.ChangePatch }
   | { type: 'changeDecide'; id: string; state: import('./types').ChangeState; text?: string; who?: string; at: number }
   | { type: 'steerTask'; id: string; task: string; at: number; by?: string }
@@ -728,6 +730,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return Pj.editProject(ws, a.id, a.patch);
     case 'scrum':
       return Sp.applyScrum(ws, a.op);
+    case 'scrumTime':
+      return Se.setScrumTime(ws, a.pid, a.key, a.value);
     case 'projectRemove':
       return Pj.removeProject(ws, a.id)?.ws ?? ws;
     case 'projectRestore':

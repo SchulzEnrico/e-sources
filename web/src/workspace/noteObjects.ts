@@ -28,6 +28,7 @@ import { parseFeedbackForm } from './feedback';
 import { parseChange, parseRisk } from './risks';
 import { roleLoops } from './projects';
 import { cleanBacklog, parseNoteScrum, parseProjectScrum } from './sprints';
+import { parseScrumAt } from './scrumEvents';
 import { parseCheckGpm, parsePersonGpm, parseProcure, parseProjectGpm, parseResults, parseRoleAkv, parseUses, parseWp } from './gpm';
 import { parseProjectForms } from './formKit';
 import { cleanCover } from './covers';
@@ -263,6 +264,9 @@ export function parseProjects(v: unknown, scopeIds: ReadonlySet<string>): Projec
     if (foreign) p.foreign = foreign;
     // F-104 Scrum (V212): Sprints, Sprint-Länge, Backlog-Reihenfolge
     Object.assign(p, parseProjectScrum(r));
+    // S10 (V214): Uhrzeiten der Scrum-Termine
+    const at = parseScrumAt(r.scrumAt);
+    if (at) p.scrumAt = at;
     out.push(p);
   }
   const byId = new Map(out.map((p) => [p.id, p]));

@@ -237,6 +237,17 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
     say({ text: TX.started(c.name, Math.round(c.length / FT.MIN)) });
     setNow(Date.now());
   };
+  // S10 (V214): „Daily starten (15 min)“ aus der Ansicht „Backlog“ – Countdown mit Namen
+  const addCountRef = useRef(addCount);
+  addCountRef.current = addCount;
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ name?: string; min?: number }>).detail;
+      if (d && typeof d.min === 'number') addCountRef.current(String(d.name ?? ''), d.min);
+    };
+    window.addEventListener(TM.TIMER_COUNT_EVENT, on);
+    return () => window.removeEventListener(TM.TIMER_COUNT_EVENT, on);
+  }, []);
   // V197: freier Countdown – nach dem Start ist das Namensfeld wieder leer
   const addFree = () => {
     if (!TM.canAdd(state.t, state.more)) return say({ text: TX.full });

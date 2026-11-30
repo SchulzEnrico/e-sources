@@ -17,6 +17,7 @@ import { titleOf, viewById } from './notes';
 import { matrixEntries, projectMatrix } from './sheets';
 import { qrInner } from './qr';
 import { projectLinkUrl } from './projectLink';
+import { burndown, sprintById, sprintSum } from './sprints';
 import { ownMeanings } from './abbrevs';
 import type { PortfolioDot } from './gpmCalc';
 import { FONT_CSS, REPORT_LAYOUT, contrast, layoutOf, luminance, shade, textOn, type LayoutRules } from './layoutRules';
@@ -1144,7 +1145,12 @@ function reportKit(W: number, X: number[]) {
     parts.push(`<rect x="1" y="1" width="${W - 2}" height="${y - 1}" fill="none" stroke="#111" stroke-width="2.4"/>`);
     return svgWrap(W, y + 1, label, parts.join(''));
   };
-  return { head, pair, status, block, long, foot, done };
+  /** S9 (V214): freier Bereich über die ganze Breite (z. B. Burndown im Sprint-Bericht) */
+  const raw = (h: number, draw: (y0: number) => string) => {
+    parts.push(cellBg(0, y, W, h, false), draw(y));
+    y += h;
+  };
+  return { head, pair, status, block, long, foot, done, raw };
 }
 /** Berichtszeitraum als Kalenderwochen: „19. KW“, „18./19. KW“, „10.–20. KW“, über den Jahreswechsel mit Jahr. */
 export function kwOf(from?: string, to?: string): string {
@@ -1215,6 +1221,107 @@ export function statusReportSvg(ws: Workspace, p: Project, rowId: string | undef
   if (r.note) k.long('Bemerkung:', r.note, 36);
   k.foot(r.place, r.date, { label: 'Unterschrift PL', ref: r.inkPl, inks });
   return k.done(`Statusbericht ${p.name} zum ${dmy(r.date)}: Ampel ${lightWord(r.light)}, ${nf(prog, ' %')} Leistung erledigt`);
+}
+
+// ---------------------------------------------------------------- S9 (V214): Sprint-Bericht und Sprint-Retrospektive
+
+/** S11 (V214): Person einer Rolle (Scrum-Rollen po/sm) */
+const roleName = (ws: Workspace, p: Project, id: string) => personById(ws, rolesOf(p).find((x) => x.id === id)?.person)?.name ?? '';
+const sprintStateWord = (st: string) => (st === 'active' ? 'läuft' : st === 'closed' ? 'abgeschlossen' : 'geplant');
+const sprintSpan = (a?: string, b?: string) => [dOf(a), dOf(b)].filter(Boolean).join(' – ');
+/** Kurzes Datum für Achsen: „30.11.“ */
+const dmShort = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
+
+/** Burndown als Teil des Blatts: Ideal gestrichelt, Ist durchgezogen mit Punkten, Zahlen nie über den Rand. */
+function burnPart(ws: Workspace, pid: string, sid: string, W: number, y0: number, today: string): { svg: string; text: string } {
+  const b = burndown(ws, pid, sid, today);
+  const parts: string[] = [`<text x="5" y="${y0 + 16}" font-size="10" font-weight="bold" fill="${LOOK.ink}">Burndown (Story Points)</text>`];
+  if (!b || !b.points.length || b.total <= 0) {
+    parts.push(`<text x="5" y="${y0 + 36}" font-size="10" fill="${LOOK.muted}">${esc(!b ? 'Ohne Beginn und Ende kein Burndown.' : 'Keine geschätzten Stories – kein Burndown.')}</text>`);
+    return { svg: parts.join(''), text: 'ohne Burndown' };
+  }
+  const L = 46;
+  const R = W - 24;
+  const T = y0 + 30;
+  const B = y0 + 150;
+  const n = b.points.length;
+  const xOf = (i: number) => L + ((R - L) * i) / Math.max(1, n);
+  const yOf = (v: number) => B - ((B - T) * v) / b.total;
+  const fmt = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  parts.push(`<line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="#555"/><line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="#555"/>`);
+  parts.push(`<text x="${L - 4}" y="${T + 4}" text-anchor="end" font-size="8.5" fill="${LOOK.muted}">${fmt(b.total)}</text><text x="${L - 4}" y="${B + 3}" text-anchor="end" font-size="8.5" fill="${LOOK.muted}">0</text>`);
+  // Tagesbeschriftung: höchstens 8, erster und letzter Tag immer
+  const step = Math.max(1, Math.ceil(n / 8));
+  b.points.forEach((pt, i) => {
+    if (i % step && i !== n - 1) return;
+    const x = xOf(i + 1);
+    parts.push(`<text x="${Math.min(R, x).toFixed(1)}" y="${B + 13}" text-anchor="${i === n - 1 ? 'end' : 'middle'}" font-size="8" fill="${LOOK.muted}">${dmShort(pt.day)}</text>`);
+  });
+  const ideal = [`${L},${yOf(b.total).toFixed(1)}`, ...b.points.map((pt, i) => `${xOf(i + 1).toFixed(1)},${yOf(pt.ideal).toFixed(1)}`)].join(' ');
+  parts.push(`<polyline points="${ideal}" fill="none" stroke="${gy('#8a8a8a')}" stroke-width="1.5" stroke-dasharray="5 4"/>`);
+  const act = b.points.map((pt, i) => (pt.actual === undefined ? null : { x: xOf(i + 1), y: yOf(pt.actual), v: pt.actual })).filter((x): x is { x: number; y: number; v: number } => !!x);
+  if (act.length) {
+    parts.push(`<polyline points="${[`${L},${yOf(b.total).toFixed(1)}`, ...act.map((a) => `${a.x.toFixed(1)},${a.y.toFixed(1)}`)].join(' ')}" fill="none" stroke="${RED_TXT}" stroke-width="2.2"/>`);
+    act.forEach((a) => parts.push(`<circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="2.6" fill="${RED_TXT}"/>`));
+    const last = act[act.length - 1];
+    // Zahl neben dem letzten Punkt – links davon, wenn rechts kein Platz ist
+    const right = last.x + 34 < W - 4;
+    parts.push(`<text x="${(right ? last.x + 6 : last.x - 6).toFixed(1)}" y="${Math.max(T + 8, last.y - 6).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}" font-size="9" font-weight="bold" fill="${RED_TXT}">${fmt(last.v)}</text>`);
+  }
+  // Legende mit Strichart (Farbe trägt nie allein)
+  parts.push(`<line x1="${W - 230}" y1="${y0 + 13}" x2="${W - 204}" y2="${y0 + 13}" stroke="${gy('#8a8a8a')}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - 200}" y="${y0 + 16}" font-size="8.5" fill="${LOOK.ink}">ideal</text>`);
+  parts.push(`<line x1="${W - 150}" y1="${y0 + 13}" x2="${W - 124}" y2="${y0 + 13}" stroke="${RED_TXT}" stroke-width="2.2"/><text x="${W - 120}" y="${y0 + 16}" font-size="8.5" fill="${LOOK.ink}">tatsächlich offen</text>`);
+  const lastV = act.length ? act[act.length - 1].v : b.total;
+  return { svg: parts.join(''), text: `Burndown von ${fmt(b.total)} auf ${fmt(lastV)} Story Points` };
+}
+
+/** S9 (V214, Doc V211): Sprint-Bericht als Blatt im Aussehen des Statusberichts (Abb. 15) – Kopf mit Sprint und Kalenderwochen,
+ *  Projekt, Ziel, Termine, Zusage/erledigt/offen, Stories, Burndown, Ergebnis des Reviews, Unterschrift Product Owner. */
+export function sprintReportSvg(ws: Workspace, p: Project, rowId: string | undefined, base?: string, today = new Date().toISOString().slice(0, 10)): string {
+  const s = sprintById(p, rowId);
+  if (!s) return '';
+  const sum = sprintSum(ws, p.id, s.id);
+  const done = s.closed ? s.closed.done : sum.done;
+  const committed = s.committed ?? sum.points;
+  const k = reportKit(640, [0, 112, 300, 452, 640]);
+  k.head(`Sprint-Bericht ${s.name}`, kwOf(s.start, s.end), base ? projectLinkUrl(base, { project: p.id, form: 'sprintReport', row: s.id }) : undefined);
+  k.pair('Projektname', [p.name, (p.brief?.goal ?? '').split('\n')[0]].filter(Boolean).join(' - '), 'Projekt.Nr.', p.charter?.no ?? '');
+  k.pair('Sprint', s.name, 'Stand', `${sprintStateWord(s.state)}${s.closed ? ` am ${dmy(new Date(s.closed.at).toISOString().slice(0, 10))}` : ''}`);
+  k.pair('Zeitraum', sprintSpan(s.start, s.end), 'Product Owner', roleName(ws, p, 'po'));
+  k.long('Sprint-Ziel:', s.goal, 40);
+  const open = Math.max(0, Math.round((committed - done) * 10) / 10);
+  k.block('Story Points', [['Zusage:', nf(committed, '')]], [['Erledigt:', nf(done, '')]], [['Offen:', nf(open, '')]]);
+  k.block('Stories', [['im Sprint:', String(sum.count)]], [['erledigt:', String(sum.doneCount)]], [[s.closed ? 'weitergegeben:' : 'ohne Schätzung:', String(s.closed ? s.closed.carried : sum.unestimated)]]);
+  let burnText = '';
+  k.raw(172, (y0) => {
+    const b = burnPart(ws, p.id, s.id, 640, y0, today);
+    burnText = b.text;
+    return b.svg;
+  });
+  k.long('Ergebnis des Sprint Reviews:', s.review, 56);
+  const day = s.closed ? new Date(s.closed.at).toISOString().slice(0, 10) : s.end ?? today;
+  k.foot(undefined, day, { label: 'Unterschrift Product Owner' });
+  return k.done(`Sprint-Bericht ${s.name} (${sprintStateWord(s.state)}): ${nf(done, '')} von ${nf(committed, '')} Story Points erledigt, ${burnText}`);
+}
+
+/** S9 (V214, Doc V211): Sprint-Retrospektive als Blatt – Kopf, Projekt und Sprint, „Was lief gut“, „Was verbessern“, Maßnahmen als Liste. */
+export function retroSvg(ws: Workspace, p: Project, rowId: string | undefined, base?: string): string {
+  const s = sprintById(p, rowId);
+  if (!s) return '';
+  const k = reportKit(640, [0, 112, 300, 452, 640]);
+  k.head(`Sprint-Retrospektive ${s.name}`, kwOf(s.start, s.end), base ? projectLinkUrl(base, { project: p.id, form: 'retro', row: s.id }) : undefined);
+  k.pair('Projektname', [p.name, (p.brief?.goal ?? '').split('\n')[0]].filter(Boolean).join(' - '), 'Projekt.Nr.', p.charter?.no ?? '');
+  k.pair('Sprint', s.name, 'Zeitraum', sprintSpan(s.start, s.end));
+  k.pair('Scrum Master', roleName(ws, p, 'sm'), 'Product Owner', roleName(ws, p, 'po'));
+  const r = s.retro ?? {};
+  k.long('Was lief gut:', r.good, 70);
+  k.long('Was verbessern:', r.improve, 70);
+  const acts = (r.actions ?? '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => (/^[-•–*]\s/.test(x) ? `• ${x.replace(/^[-•–*]\s+/, '')}` : `• ${x}`));
+  k.long('Maßnahmen für den nächsten Sprint:', acts.join('\n'), 56);
+  const day = s.closed ? new Date(s.closed.at).toISOString().slice(0, 10) : s.end ?? '';
+  k.foot(undefined, day, { label: 'Scrum Master' });
+  const cnt = acts.length;
+  return k.done(`Sprint-Retrospektive ${s.name}: ${cnt ? `${cnt} Maßnahme${cnt === 1 ? '' : 'n'}` : 'noch keine Maßnahmen'}`);
 }
 
 // ---------------------------------------------------------------- F-234 (V137): Teamrollen nach Belbin wie Abb. 16
@@ -1484,7 +1591,7 @@ export function squareSvg(p: Project, rowId: string | undefined): string {
 }
 
 /** Kennung der Grafik eines Formulars (FormDef.figure). */
-export type FigureKind = 'goalTree' | 'org' | 'phasePlan' | 'psp' | 'gantt' | 'load' | 'wpReport' | 'statusReport' | 'belbin' | 'eisenhower' | 'square';
+export type FigureKind = 'goalTree' | 'org' | 'phasePlan' | 'psp' | 'gantt' | 'load' | 'wpReport' | 'statusReport' | 'belbin' | 'eisenhower' | 'square' | 'sprintReport' | 'retro';
 /** Grafik eines Formulars mit Layout `figure` (leer, wenn noch nichts zu zeichnen ist). */
 export function figureSvg(ws: Workspace, pid: string, kind: FigureKind | undefined, o: { person?: string; row?: string; day?: string; all?: boolean; done?: boolean; inks?: InkMap; base?: string } = {}): string {
   return withLook(projectById(ws, pid), () => figureSvgRaw(ws, pid, kind, o));
@@ -1516,6 +1623,10 @@ function figureSvgRaw(ws: Workspace, pid: string, kind: FigureKind | undefined, 
       return eisenhowerSvg(ws, pid, o.day ?? new Date().toISOString().slice(0, 10), o.all, o.row, o.done);
     case 'square':
       return squareSvg(p, o.row);
+    case 'sprintReport':
+      return sprintReportSvg(ws, p, o.row, o.base, o.day);
+    case 'retro':
+      return retroSvg(ws, p, o.row, o.base);
   }
   return '';
 }

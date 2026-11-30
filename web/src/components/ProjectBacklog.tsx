@@ -18,11 +18,13 @@ import { Icon } from './Icon';
 import { CardWindow, NoticeLine, useNotice } from './SheetViews';
 import { fmtDay } from './ProjectPsp';
 import { SprintStats } from './SprintCharts';
+import * as Se from '../workspace/scrumEvents';
+import { TIMER_COUNT_EVENT } from '../workspace/timers';
 
 const DRAG = 'application/x-esource-story';
 const BACKLOG = '';
 
-export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void }) {
+export function ProjectBacklog({ ws, p, dispatch, say, onForm }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; onForm?: (form: 'sprintReport' | 'retro', row: string) => void }) {
   const on = Sp.scrumOn(p);
   const today = dayOf();
   const sprints = Sp.sprintsOf(p);
@@ -35,6 +37,7 @@ export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Pro
   const [card, setCard] = useState<string>();
   const [dropAt, setDropAt] = useState<string>();
   const [at, setAt] = useState('');
+  const [timesOpen, setTimesOpen] = useState(false);
   const { notice, shown } = useNotice();
   const base = `sb-${p.id}`;
   const fib = `${base}-fib`;
@@ -85,6 +88,36 @@ export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Pro
       assign(n, sid, where);
     },
   });
+
+  /** S9 (V214): Sprung zu Sprint-Bericht bzw. Retrospektive (Formulare 12.2/12.3) */
+  const reportBtns = (s: Sprint) =>
+    onForm ? (
+      <>
+        <button type="button" className="help__run" title={T.reportHint} onClick={() => onForm('sprintReport', s.id)}>{T.report}</button>
+        <button type="button" className="help__run" title={T.retroHint} onClick={() => onForm('retro', s.id)}>{T.retro}</button>
+      </>
+    ) : null;
+  /** S10 (V214): nächste Scrum-Termine des Sprints (ab heute) */
+  const meetLine = (s: Sprint) => {
+    if (s.state === 'closed') return null;
+    const nx = Se.nextOfSprint(ws, p.id, s, today);
+    const kinds = (['planning', 'daily', 'review', 'retro'] as const).filter((k) => nx[k]);
+    if (!kinds.length) return null;
+    return (
+      <p className="sb__meet">
+        <span className="lc__muted" title={T.meetingsHint}>{T.meetings}: </span>
+        {kinds.map((k, i) => {
+          const e = nx[k]!;
+          return (
+            <span key={k} title={T.meetingLong[k]}>
+              {i > 0 && <span aria-hidden="true"> · </span>}
+              <strong>{T.meetingName[k]}</strong> {T.at(k === 'daily' && e.day === today ? '' : fmtDay(e.day), e.start, T.dur(e.min)).trim()}
+            </span>
+          );
+        })}
+      </p>
+    );
+  };
 
   const table = (list: Note[], where: string, ranked: boolean) => (
     <table className="pc__table sb__table" aria-label={where === BACKLOG_AT ? T.backlog : sprintName(where)}>
@@ -201,6 +234,20 @@ export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Pro
                 {T.close}
               </button>
             )}
+            {s.state === 'active' && (
+              <button
+                type="button"
+                className="help__run"
+                title={T.dailyHint}
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent(TIMER_COUNT_EVENT, { detail: { name: T.dailyName(s.name), min: 15 } }));
+                  tell(s.id, T.dailyStarted);
+                }}
+              >
+                <Icon name="clock" size={13} className="icon icon--inline" /> {T.daily}
+              </button>
+            )}
+            {s.state === 'active' && reportBtns(s)}
             <button type="button" className="help__run" aria-expanded={editing === s.id} onClick={() => setEditing(editing === s.id ? undefined : s.id)}>
               {editing === s.id ? T.editDone : T.edit}
             </button>
@@ -224,6 +271,7 @@ export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Pro
             {s.goal}
           </p>
         )}
+        {meetLine(s)}
         {editing === s.id && (
           <form className="sb__edit" aria-label={`${T.edit}: ${s.name}`} onSubmit={(e) => (e.preventDefault(), setEditing(undefined))} onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), setEditing(undefined))}>
             <label>
@@ -312,9 +360,48 @@ export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Pro
               <span aria-hidden="true">{T.weeks}</span>
               <ModeWheel label={T.weeks} value={String(Sp.weeksOf(p))} onChange={(v) => (scrum({ op: 'weeks', pid: p.id, weeks: Number(v) }), say(`${T.weeks}: ${T.weeksName(Number(v))}`))} options={[1, 2, 3, 4].map((n) => ({ id: String(n), name: T.weeksName(n), hint: T.weeksHint }))} />
             </span>
+            {Sp.missingScrumRoles(p).length > 0 && (
+              <button
+                type="button"
+                className="help__run"
+                title={T.rolesHint(Sp.missingScrumRoles(p).map((r) => r.name).join(', '))}
+                onClick={() => {
+                  const n = Sp.missingScrumRoles(p).length;
+                  scrum({ op: 'roles', pid: p.id });
+                  tell('top', T.rolesAdded(n));
+                }}
+              >
+                <Icon name="groups" size={13} className="icon icon--inline" /> {T.roles}
+              </button>
+            )}
+            <button type="button" className="help__run" aria-expanded={timesOpen} aria-controls={`${base}-times`} title={T.timesHint} onClick={() => setTimesOpen(!timesOpen)}>
+              <Icon name="clock" size={13} className="icon icon--inline" /> {T.times}
+            </button>
           </>
         )}
       </header>
+      {on && timesOpen && (
+        <div id={`${base}-times`} className="sb__times" role="group" aria-label={T.timesHint}>
+          {Se.SCRUM_TIME_KEYS.map((k) => (
+            <label key={`${k}:${Se.timeOf(p, k)}`}>
+              <span className="fbq__label">{T.timeLabel[k]}</span>
+              <input
+                type="time"
+                step={300}
+                defaultValue={Se.timeOf(p, k)}
+                onBlur={(e) => {
+                  const v = e.currentTarget.value;
+                  if (!v || v === Se.timeOf(p, k)) return;
+                  dispatch({ type: 'scrumTime', pid: p.id, key: k, value: v });
+                  tell('times', T.timeSet(T.timeLabel[k], v));
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              />
+            </label>
+          ))}
+          {msgAt('times')}
+        </div>
+      )}
       <MoreLine store="scrum-backlog" className="help__text dc__why">{PSP_TEXT.viewHint.backlog}</MoreLine>
       {!on ? (
         <div className="sb__off">
@@ -368,6 +455,7 @@ export function ProjectBacklog({ ws, p, dispatch, say }: { ws: Workspace; p: Pro
                   <li key={s.id}>
                     <strong>{s.name}</strong> <span className="lc__muted">{T.dates(s.start && fmtDay(s.start), s.end && fmtDay(s.end))}</span> · {T.closedLine(s.committed ?? 0, s.closed?.done ?? 0)}
                     {s.goal && <span className="lc__muted"> · {s.goal}</span>}
+                    {onForm && <span className="sb__rep"> {reportBtns(s)}</span>}
                   </li>
                 ))}
               </ul>

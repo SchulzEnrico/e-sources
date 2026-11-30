@@ -144,7 +144,7 @@ describe('F-226 Baukasten (V109): Vorlage GPM Level D, Zellen, Zeilen, eigene Fe
   };
   const form = (id: string) => Fk.GPM_D.forms.find((f) => f.id === id)!;
   it('Vorlage: Kapitel in Leitfaden-Reihenfolge, jede Spalte im Feldkatalog, Stufe 1 und 2', () => {
-    expect(Fk.GPM_D.forms.map((f) => f.chapter)).toEqual(['0', '2.1', '2.2', '2.2', '2.2', '2.3', '2.4', '3.1', '4', '4', '4', '5', '6.1', '6.2', '6.3', '6.4', '7', '7', '7', '7', '8', '8', '8.3', '9', '9', '10', '10', '10', '11', '11', '11', '12', '12.1', '13', '14', '14', '15.1', '15.2', '15.3', '15.4', '15.5', '16', '17.1']);
+    expect(Fk.GPM_D.forms.map((f) => f.chapter)).toEqual(['0', '2.1', '2.2', '2.2', '2.2', '2.3', '2.4', '3.1', '4', '4', '4', '5', '6.1', '6.2', '6.3', '6.4', '7', '7', '7', '7', '8', '8', '8.3', '9', '9', '10', '10', '10', '11', '11', '11', '12', '12.1', '12.2', '12.3', '13', '14', '14', '15.1', '15.2', '15.3', '15.4', '15.5', '16', '17.1']);
     const chapters = Fk.GPM_D.forms.map((f) => parseFloat(f.chapter));
     expect([...chapters].sort((a, b) => a - b)).toEqual(chapters);
     for (const f of Fk.GPM_D.forms) {
@@ -509,7 +509,8 @@ describe('F-226 Stufe 2 (V113): Abnahmekriterien, AKV, DKI, Arbeitspaket, Status
     expect(html).toContain('Color &lt;b&gt;Gentlemen&lt;/b&gt;');
     let at = -1;
     // V204: das Deckblatt ist das Titelblatt, kein Kapitel
-    for (const f of Fk.GPM_D.forms.filter((x) => x.id !== 'cover')) {
+    // V214: Sprint-Formulare nur bei agil/hybrid – ColorGentlemen ist klassisch
+    for (const f of Fk.templateOf(ws, Pj.projectById(ws, pid)).forms.filter((x) => x.id !== 'cover')) {
       const i = html.indexOf(`id="f-${f.id}"`);
       expect(i).toBeGreaterThan(at);
       at = i;

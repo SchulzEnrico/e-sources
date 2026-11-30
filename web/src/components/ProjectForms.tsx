@@ -1196,6 +1196,8 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
                           ? `${Rp.displayValue(ws, p, { key: 'date', label: '', kind: 'date' }, Fk.cellValue(ws, p.id, form, r.id, 'date'))}`
                           : form.source === 'wpReports'
                           ? `${String(Fk.cellValue(ws, p.id, form, r.id, 'task') ?? '')} – ${Rp.displayValue(ws, p, { key: 'date', label: '', kind: 'date' }, Fk.cellValue(ws, p.id, form, r.id, 'date'))}`
+                          : form.source === 'sprints'
+                          ? `${String(Fk.cellValue(ws, p.id, form, r.id, 'name') ?? '')}${Fk.cellValue(ws, p.id, form, r.id, 'state') === 'active' ? ' (läuft)' : ''}`
                           : form.source === 'teamRoles'
                           ? `${Ps.personById(ws, String(Fk.cellValue(ws, p.id, form, r.id, 'person') ?? ''))?.name ?? `${i + 1}`}`
                           : `${'  '.repeat(r.depth ?? 0)}${String(Fk.cellValue(ws, p.id, form, r.id, 'code') ?? '')} ${rowLabel(r.id, i)}`}
@@ -1207,9 +1209,11 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
                   <Icon name="chevronDown" size={12} />
                 </button>
                 <span className="lc__muted">{T.recordOf(recAt + 1, rows.length)}</span>
+{form.source !== 'sprints' && (
                 <button type="button" className="remind__x" aria-label={`${T.remove}: ${rowLabel(recRow.id, recAt)}`} title={T.remove} onClick={() => remove(recRow.id, recAt)}>
                   <Icon name="trash" size={12} />
                 </button>
+                )}
               </div>
               {form.source === 'reports' && <p className="help__text">{T.reportFrozen}</p>}
               {form.figure && figureBlock()}

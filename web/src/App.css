@@ -12187,6 +12187,14 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .sb__acts .help__run, .sb__off .help__run { opacity: 1; margin-top: 0; }
 .sb__go { font-weight: 600; }
 .sb__goal { margin: 0; font-size: 13px; }
+/* S10 (V214): Scrum-Termine je Sprint und Uhrzeiten */
+.sb__meet { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; }
+.sb__meet strong { font-weight: 600; }
+.sb__rep { display: inline-flex; gap: 6px; margin-left: 6px; }
+.sb__rep .help__run { opacity: 1; margin-top: 0; }
+.sb__times { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 4px 0 8px; padding: 8px 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; }
+.sb__times label { display: flex; flex-direction: column; gap: 2px; }
+.sb__times input[type='time'] { min-width: 7.5em; }
 .sb__edit { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
 .sb__edit label { display: flex; flex-direction: column; gap: 3px; }
 .sb__goalin { flex: 1 1 260px; }

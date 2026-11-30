@@ -480,7 +480,7 @@ const cssText = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').rep
 /** Datumsfelder, die in der Freigabe-Zeile unter der Unterschrift stehen (nicht doppelt als eigene Zeile). */
 const SIGN_DATES = new Set(['charter:releaseAg', 'charter:releasePl', 'wp:releasePl', 'wp:releaseOwner', 'close:acceptedBy', 'close:acceptedOn']);
 /** V148: Blätter, die alle Felder des Eintrags schon zeigen (Abb. 15) – darunter keine zweite Feldliste, nur eigene Felder. */
-const SHEET_HAS_ALL = new Set(['wpReport', 'statusReport']);
+const SHEET_HAS_ALL = new Set(['wpReport', 'statusReport', 'sprintReport', 'retro']);
 /** V149: Blätter, die einen Teil der Felder zeigen (Belbin: Person und Punkte; Nachrichtenquadrat: Anlass als Überschrift,
  *  Nachricht, Reaktion und die acht Seiten) – darunter stehen nur die übrigen Felder. */
 const SHEET_SHOWS: Record<string, ReadonlySet<string>> = {
@@ -598,6 +598,7 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
     for (const r of shown) {
       const title =
         f.source === 'wpReports' ? `${val(r.id, cols.find((c) => c.key === 'task')!)} – ${val(r.id, cols.find((c) => c.key === 'date')!)}`
+        : f.source === 'sprints' ? val(r.id, cols.find((c) => c.key === 'name') ?? cols[0])
         : f.source === 'teamRoles' ? val(r.id, cols.find((c) => c.key === 'person') ?? cols[0])
         : f.source === 'messages' ? val(r.id, cols.find((c) => c.key === 'topic') ?? cols[0])
         : [val(r.id, cols.find((c) => c.key === 'code') ?? cols[0]), val(r.id, cols.find((c) => c.key === 'title') ?? cols[0])].filter(Boolean).join(' ');

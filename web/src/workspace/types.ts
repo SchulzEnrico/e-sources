@@ -1043,6 +1043,10 @@ export interface Sprint {
   committed?: number;
   /** Beim Abschluss: Zeitpunkt, erledigte Points, Vorgänge, die weitergingen (für Velocity und Sprint-Bericht). */
   closed?: { at: number; done: number; carried: number };
+  /** S9 (V214): Ergebnis des Sprint Reviews – steht im Sprint-Bericht. */
+  review?: string;
+  /** S9 (V214): Sprint-Retrospektive – was lief gut, was verbessern, Maßnahmen. */
+  retro?: { good?: string; improve?: string; actions?: string };
 }
 
 export interface Project {
@@ -1056,6 +1060,8 @@ export interface Project {
   parent?: string;
   /** PSP: Präfix der Codes und Gliederungsart. */
   psp?: { prefix?: string; style?: 'num' | 'alpha' | 'mixed' };
+  /** S10 (V214): Uhrzeiten der Scrum-Termine (HH:MM) – Planning, Daily, Review (Retrospektive folgt dem Review). */
+  scrumAt?: { planning?: string; daily?: string; review?: string };
   /** Steckbrief. */
   brief?: { goal?: string; approach?: string; org?: string };
   /** JJJJ-MM-TT */
@@ -1794,7 +1800,7 @@ export interface FormFieldDef {
   required?: boolean;
 }
 /** F-226: Woher ein Formular seine Zeilen nimmt. */
-export type FormSource = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'risks' | 'phases' | 'milestones' | 'tasks' | 'uses' | 'persons' | 'procure' | 'roles' | 'accept' | 'comms' | 'reports' | 'wp' | 'costs' | 'ev' | 'mta' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'eisenhower' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs';
+export type FormSource = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'risks' | 'phases' | 'milestones' | 'tasks' | 'uses' | 'persons' | 'procure' | 'roles' | 'accept' | 'comms' | 'reports' | 'wp' | 'costs' | 'ev' | 'mta' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'eisenhower' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'sprints';
 /** F-226: Spalte bzw. Feld eines Formulars – eingebautes Feld (`key`) oder eigenes (`custom:<id>`). */
 export interface FormColumn {
   key: string;
@@ -1811,7 +1817,7 @@ export interface FormDef {
   /** Tabelle (Zeilen) oder Feldliste (ein Objekt); V113: `record` = Feldliste je Zeile (Auswahl-Rad), `chart` = Ganglinie, `portfolio` = Grafik */
   layout: 'table' | 'fields' | 'record' | 'chart' | 'portfolio' | 'figure';
   /** F-234 (V135): Grafik eines Kapitel-Blatts mit Layout `figure` (gpmFigures.ts) */
-  figure?: 'goalTree' | 'org' | 'phasePlan' | 'psp' | 'gantt' | 'load' | 'wpReport' | 'statusReport' | 'belbin' | 'eisenhower' | 'square';
+  figure?: 'goalTree' | 'org' | 'phasePlan' | 'psp' | 'gantt' | 'load' | 'wpReport' | 'statusReport' | 'belbin' | 'eisenhower' | 'square' | 'sprintReport' | 'retro';
   columns: FormColumn[];
   /** Zeilen-Filter, z. B. Ziel-Art `non` */
   filter?: string;

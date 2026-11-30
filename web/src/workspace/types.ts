@@ -99,7 +99,19 @@ export interface Space extends Named {
 export interface Case extends Named {
   color?: string;
   space: string;
+  /** V209 (F-64, Doc V209 G7): Portal-Gruppe, die beim Wählen dieses Cases hervorgehoben wird (Id aus deskGroups). */
+  group?: string;
 }
+
+/** V209 (F-64, Doc V209 Option B): benannte Gruppe von Portalen eines Desks; ein Portal darf in mehreren sein. */
+export interface PortalGroup extends Named {
+  color?: string;
+  /** Portal-Ids in Reihenfolge des Hinzufügens. */
+  panels: string[];
+}
+
+/** V209 (F-64, G5): Was Portale außerhalb der hervorgehobenen Gruppe tun – blasser, blasser und pausiert, ausgeblendet. */
+export type GroupMode = 'dim' | 'pause' | 'hide';
 
 /** F-162: Rahmen- und Akzentfarbe (#rrggbb); was fehlt, erbt. */
 export interface Tint {
@@ -217,6 +229,12 @@ export interface Workspace {
   layoutCases?: Record<string, string[]>;
   /** F-116: gewählter Case je Desk. */
   activeCase?: Record<string, string>;
+  /** V209 (F-64): Portal-Gruppen je Desk (Schlüssel = Desk-Id, '' = Main Desk); fehlt = keine. */
+  deskGroups?: Record<string, PortalGroup[]>;
+  /** V209 (F-64, G8): hervorgehobene Gruppe je Desk – geräteeigen (DEVICE_FIELDS). */
+  groupOn?: Record<string, string>;
+  /** V209 (F-64, G5): fehlt = 'dim' (blasser). */
+  groupMode?: GroupMode;
   /**
    * F-43: eigene Wahl je Domain, ob sie sich einbetten lässt (true) oder gesperrt ist (false).
    * Geht vor der eingebauten Liste bekannter Sperr-Seiten.

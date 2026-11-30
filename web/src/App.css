@@ -12020,3 +12020,21 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .bm-open { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0; }
 .bm-open .bm-hint { flex: 1 1 220px; margin: 0; }
 .bm-open__label { font-size: 12px; color: var(--muted); }
+
+/* V209 (F-64): Portal-Gruppen – Farbstreifen im Portal-Kopf, Zurücktreten, Ausgeblendet, Rad „Gruppe“, Verwaltung */
+.win__groups { display: inline-flex; gap: 2px; margin-left: 6px; align-self: center; flex: none; }
+.win__group { display: inline-block; width: 4px; height: 12px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.win--recede-dim > :not(.win__bar),
+.win--recede-pause > :not(.win__bar) { opacity: 0.35; filter: grayscale(0.85); transition: opacity 0.2s, filter 0.2s; }
+/* Kopf bleibt voll lesbar (Kontrast 4,5 : 1), nur der Inhalt tritt zurück; mit Fokus darin wieder ganz da */
+.win--recede:focus-within > * { opacity: 1; filter: none; }
+.win__hidden { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 12px; color: var(--muted); }
+.win__hidden-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.tb-groupdot { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.pgroups { margin-top: 10px; }
+.pgroups__list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.pgroups__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pgroups__name { min-width: 10em; flex: 1 1 10em; max-width: 22em; }
+.pgroups__count { min-width: 5.5em; }
+.pgroups__mode { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .win--recede-dim > *, .win--recede-pause > * { transition: none; } }

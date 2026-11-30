@@ -22,6 +22,7 @@ import { StackBar, type StackProps, useSwipe } from './StackBar';
 import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
 import { PORTAL_SHOW_TEXT } from '../workspace/terms';
+import { GROUP_TEXT } from '../workspace/terms';
 import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT } from '../workspace/terms';
 import { looksLikeAddress } from '../workspace/websearch';
 import type { ShownTint } from '../workspace/tint';
@@ -46,8 +47,23 @@ export const SIZE_PRESETS: { label: string; w: number; h: number }[] = [
   { label: '⅓ Breite, ½ Höhe', w: 1 / 3, h: 1 / 2 },
 ];
 
+/** V209 (F-64): Portal-Gruppen am Portal – Kennzeichen, Menü „Zu Gruppe …“, Zurücktreten. */
+export interface PanelGroups {
+  list: { id: string; name: string; color?: string; member: boolean }[];
+  full: boolean;
+  onToggle: (id: string) => void;
+  onNew: () => void;
+  onManage: () => void;
+  /** Gesetzt, wenn das Portal gerade zurücktritt: Name der hervorgehobenen Gruppe und Art. */
+  recede?: { group: string; mode: 'dim' | 'pause' | 'hide' };
+  onShowThis: () => void;
+  onShowAll: () => void;
+}
+
 interface Props {
   panel: PanelMeta;
+  /** V209 (F-64) */
+  groups?: PanelGroups;
   /** Größe als Anteil der Arbeitsfläche (zur Anzeige). */
   share?: { w: number; h: number };
   /** Gesetzt, wenn das Panel im Stapel liegt (F-08). */
@@ -809,6 +825,7 @@ export function PanelFrame(p: Props) {
     !p.panel.dev && p.tint?.accent && 'win--tinted',
     p.panel.dev && 'win--dev',
     p.stage?.on && 'win--stage',
+    p.groups?.recede && `win--recede win--recede-${p.groups.recede.mode}`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -816,6 +833,7 @@ export function PanelFrame(p: Props) {
   return (
     <section
       className={noteOver ? `${cls} win--noteover` : cls}
+      aria-description={p.groups?.recede ? GROUP_TEXT.recede(p.groups.recede.group) : undefined}
       onDragOver={(e) => {
         if (!url || !e.dataTransfer.types.includes(DRAG_NOTE)) return;
         e.preventDefault();
@@ -1119,6 +1137,14 @@ export function PanelFrame(p: Props) {
             ) : (
               <span className="win__name">{p.panel.name}</span>
             )}
+            {/* V209 (F-64 G6): ein Farbstreifen je Gruppe, Namen im Tooltip */}
+            {!!p.groups?.list.some((g) => g.member) && (
+              <span className="win__groups" title={GROUP_TEXT.marks(p.groups.list.filter((g) => g.member).map((g) => g.name))} aria-label={GROUP_TEXT.marks(p.groups.list.filter((g) => g.member).map((g) => g.name))} role="img">
+                {p.groups.list.filter((g) => g.member).map((g) => (
+                  <span key={g.id} className="win__group" style={{ background: g.color }} />
+                ))}
+              </span>
+            )}
           </div>
           {/* F-206 Schritt 6 (V93, Q4): Notizen zu dieser Seite – Symbol + Zahl ab 1, Liste am Ort */}
           {url &&
@@ -1198,7 +1224,23 @@ export function PanelFrame(p: Props) {
               return (
                 <MenuPages>
                   {(page, go) =>
-                    page ? (
+                    page === 'groups' && p.groups ? (
+                      // V209 (F-64 G3): Gruppen dieses Portals – Häkchen je Gruppe, neue Gruppe, Verwaltung
+                      <>
+                        <Item icon="back" onClick={() => go('')}>Zurück</Item>
+                        <MenuHead>{GROUP_TEXT.head(p.panel.name)}</MenuHead>
+                        {!p.groups.list.length && <li className="menu__note" role="none">{GROUP_TEXT.none}</li>}
+                        {p.groups.list.map((g) => (
+                          <Item key={g.id} icon="groups" checked={g.member} onClick={() => p.groups?.onToggle(g.id)}>
+                            {g.name}
+                          </Item>
+                        ))}
+                        <Item icon="plus" disabled={p.groups.full} title={p.groups.full ? GROUP_TEXT.full(9) : undefined} onClick={run(p.groups.onNew)}>
+                          {GROUP_TEXT.add}
+                        </Item>
+                        {!!p.groups.list.length && <Item icon="settings" onClick={run(p.groups.onManage)}>{GROUP_TEXT.manage}</Item>}
+                      </>
+                    ) : page ? (
                       // F-28: zweite Seite „Verschieben nach …“
                       <>
                         <Item icon="back" onClick={() => go('')}>Zurück</Item>
@@ -1251,6 +1293,12 @@ export function PanelFrame(p: Props) {
                     })()}
                   {/* F-158: ganzen Slot als Datei */}
                   {p.onExportSlot && <Item icon="transfer" title={SLOT_FILE_TEXT.saveTitle} onClick={run(p.onExportSlot)}>{SLOT_FILE_TEXT.save}</Item>}
+                  {/* V209 (F-64): Gruppen */}
+                  {p.groups && (
+                    <Item icon="groups" hint={GROUP_TEXT.menuHint} onClick={() => go('groups')}>
+                      {GROUP_TEXT.menu}
+                    </Item>
+                  )}
                   <li className="menu__sep" role="separator" />
                   {/* F-200: Entwickler-Modus je Portal */}
                   <Item icon="dev" checked={!!p.panel.dev} hint={DEV_TEXT.menuHint} onClick={run(() => p.dispatch({ type: 'devPanel', id: p.panel.id }))}>
@@ -1647,7 +1695,18 @@ export function PanelFrame(p: Props) {
               {p.onOpenNewTab && padZone('tab', WEB_TEXT.newTab)}
             </div>
           )}
-          {isSelf(url) ? (
+          {p.groups?.recede?.mode === 'hide' ? (
+            // V209 (F-64 G5): ausgeblendet, weil eine andere Gruppe hervorgehoben ist – Lage bleibt, Inhalt ruht
+            <div className="win__hidden" role="group" aria-label={GROUP_TEXT.hidden}>
+              <Icon name="groups" size={24} />
+              <span className="win__paused-title">{GROUP_TEXT.hidden}</span>
+              <span className="win__paused-host">{GROUP_TEXT.hiddenWhy(p.groups.recede.group)}</span>
+              <span className="win__hidden-btns">
+                <button type="button" className="help__run" onClick={p.groups.onShowThis}>{GROUP_TEXT.showThis}</button>
+                <button type="button" className="help__run" onClick={p.groups.onShowAll}>{GROUP_TEXT.showAll}</button>
+              </span>
+            </div>
+          ) : isSelf(url) ? (
             <p className="win__placeholder win__placeholder--small">In einer eingebetteten E-Source lädt sich E-Source nicht noch einmal.</p>
           ) : url && p.isBlocked(url) ? (
             // F-43: Ersatzanzeige statt leerer grauer Fläche

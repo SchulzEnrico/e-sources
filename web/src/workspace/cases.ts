@@ -48,7 +48,7 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     const o = c as Record<string, unknown>;
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
     if (typeof o.space !== 'string' || !spaces.some((s) => s.id === o.space)) continue;
-    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}) });
+    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}) });
   }
   return out.slice(0, CASE_MAX);
 }

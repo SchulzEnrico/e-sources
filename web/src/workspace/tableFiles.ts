@@ -116,6 +116,89 @@ export function exportCsv(ws: Workspace, pid: string, o: { today?: string; bom?:
   return `${o.bom === false ? '' : '\uFEFF'}${lines.join('\r\n')}\r\n`;
 }
 
+// ---------- V209 (F-209): CSV für Asana und Jira ----------
+
+/** Zeilen mit Vorfahren (Gantt-Reihenfolge ist Tiefe zuerst). */
+function withAncestors(ws: Workspace, pid: string, today?: string) {
+  const g = ganttOf(ws, pid, today);
+  const notes = new Map(notesOf(ws).map((n) => [n.id, n]));
+  const stack: GanttRow[] = [];
+  return g.rows.map((r) => {
+    stack.length = r.node.depth;
+    const up = [...stack];
+    stack[r.node.depth] = r;
+    return { r, up, n: r.node.kind === 'task' ? notes.get(r.id) : undefined, sum: r.node.summary || r.node.kind === 'project' };
+  });
+}
+const enc = (lines: (string | number)[][], bom: boolean) => `${bom ? '\uFEFF' : ''}${lines.map((l) => l.map((v) => cell(v, ',')).join(',')).join('\r\n')}\r\n`;
+
+export const ASANA_HEAD = ['Task ID', 'Name', 'Section/Column', 'Parent task', 'Assignee', 'Start Date', 'Due Date', 'Completed At', 'Tags', 'Notes'];
+
+/**
+ * Asana-CSV (Komma, Datum JJJJ-MM-TT, Spalten wie Asanas eigener Export): oberste Sammelvorgänge werden Abschnitte,
+ * tiefere Sammelvorgänge Eltern-Aufgaben („Parent task“), Meilensteine bekommen den Tag „Meilenstein“.
+ * Fällig = „fällig am“, sonst geplantes Ende. Vorgänger, Aufwand und Kosten gehen nicht mit.
+ */
+export function exportAsanaCsv(ws: Workspace, pid: string, o: { today?: string; bom?: boolean } = {}): string {
+  if (!projectById(ws, pid)) return '';
+  const lines: (string | number)[][] = [ASANA_HEAD];
+  for (const { r, up, n, sum } of withAncestors(ws, pid, o.today)) {
+    if (sum && r.node.depth === 0) continue;
+    const section = up[0] && (up[0].node.summary || up[0].node.kind === 'project') ? up[0].node.title : '';
+    const parent = up.length > 1 ? up[up.length - 1].node.title : '';
+    const tags = [...(n?.tags ?? []), ...(r.node.milestone ? ['Meilenstein'] : [])];
+    const done = n?.state === 'done' || n?.state === 'archived';
+    lines.push([
+      r.nr,
+      r.node.title,
+      section,
+      parent,
+      namesOf(ws, n).split(';')[0] ?? '',
+      r.planned && !r.node.milestone ? r.start : '',
+      n?.due ?? (r.planned ? r.end : ''),
+      done ? (r.planned ? r.end : o.today ?? new Date().toISOString().slice(0, 10)) : '',
+      tags.join(','),
+      n?.text ?? '',
+    ]);
+  }
+  return enc(lines, o.bom ?? false);
+}
+
+/**
+ * Jira-CSV für den CSV-Import von Jira (Komma, Datum JJJJ-MM-TT – im Import als Datumsformat „yyyy-MM-dd“ angeben):
+ * oberste Sammelvorgänge = Epic, Ebene 2 = Task, tiefer = Sub-task am Task darüber („Parent Id“ zeigt auf „Issue Id“).
+ * Status To Do / In Progress / Done, Labels ohne Leerzeichen in gleichnamigen Spalten, Meilensteine mit Label „Meilenstein“.
+ */
+export function exportJiraCsv(ws: Workspace, pid: string, o: { today?: string; bom?: boolean } = {}): string {
+  if (!projectById(ws, pid)) return '';
+  const rows = withAncestors(ws, pid, o.today);
+  const labelsOf = (x: (typeof rows)[number]) => [...new Set([...(x.n?.tags ?? []), ...(x.r.node.milestone ? ['Meilenstein'] : [])].map((t) => t.trim().replace(/\s+/g, '_')).filter(Boolean))];
+  const most = Math.max(1, ...rows.map((x) => labelsOf(x).length));
+  const lines: (string | number)[][] = [['Issue Id', 'Parent Id', 'Issue Type', 'Summary', 'Description', 'Assignee', 'Status', 'Start date', 'Due date', ...Array<string>(most).fill('Labels')]];
+  for (const x of rows) {
+    const { r, up, n, sum } = x;
+    const d = r.node.depth;
+    const type = d === 0 ? (sum ? 'Epic' : 'Task') : d === 1 ? 'Task' : 'Sub-task';
+    // Sub-tasks hängen am Task der Ebene 2 (Jira kennt keine tieferen Ebenen), Tasks am Epic darüber
+    const parent = d === 0 ? undefined : d === 1 ? up[0] : up[1];
+    const st = n?.state === 'done' || n?.state === 'archived' ? 'Done' : n?.state === 'doing' || n?.state === 'review' ? 'In Progress' : 'To Do';
+    const labels = labelsOf(x);
+    lines.push([
+      r.nr,
+      parent ? parent.nr : '',
+      type,
+      r.node.title,
+      n?.text ?? '',
+      namesOf(ws, n).split(';')[0] ?? '',
+      st,
+      r.planned && !r.node.milestone ? r.start : '',
+      n?.due ?? (r.planned ? r.end : ''),
+      ...Array.from({ length: most }, (_, i) => labels[i] ?? ''),
+    ]);
+  }
+  return enc(lines, o.bom ?? false);
+}
+
 // ---------- CSV lesen ----------
 
 /** CSV in Zeilen und Zellen (Anführungszeichen, Zeilenumbrüche in Zellen); Trenner wird aus der Kopfzeile erkannt. */
@@ -173,6 +256,9 @@ const COLS: Record<string, string[]> = {
   doneAt: ['completed at', 'completed date', 'abgeschlossen am', 'erledigt am', 'resolved'],
   tags: ['tags', 'labels', 'bezeichnungen', 'etiketten', 'schlagworte'],
   type: ['type'],
+  // V209 (F-209): Hierarchie über Verweise – Jira „Issue Id“/„Parent Id“, Asana „Parent task“ (Name der Eltern-Aufgabe)
+  key: ['issue id', 'issue key', 'task id', 'vorgangs-id', 'schlüssel'],
+  parent: ['parent id', 'parent', 'parent task', 'übergeordnet', 'übergeordnete aufgabe'],
 };
 const yes = (s: string | undefined) => !!s && /^(ja|yes|true|wahr|1|x)$/i.test(s.trim());
 
@@ -187,7 +273,7 @@ function newProjectName(ws: Workspace, base: string): string {
   while (taken.has(fold(cand))) cand = `${base} (Import ${++k})`;
   return cand;
 }
-const baseName = (file: string | undefined, fallback: string) => (file ?? '').replace(/\.(csv|tsv|txt|ics|ical)$/i, '').trim() || fallback;
+const baseName = (file: string | undefined, fallback: string) => (file ?? '').replace(/(\.(asana|jira))?\.(csv|tsv|txt|ics|ical)$/i, '').trim() || fallback;
 
 interface TaskIn {
   title: string;
@@ -322,11 +408,16 @@ function csvTasks(text: string): { tasks: TaskIn[]; skipped: number } | { error:
   // Abschnitte/Buckets werden Sammelvorgänge, wenn die Datei keine eigene Gliederung hat (Asana, Planner)
   const byGroup = ix.group >= 0 && ix.level < 0 && ix.code < 0;
   const todo = ix.type >= 0;
+  // V209: Eltern-Verweise (Jira, Asana) bauen die Gliederung, wenn die Datei keine eigene hat
+  const byParent = ix.parent >= 0 && ix.level < 0 && ix.code < 0 && !todo;
   let skipped = 0;
   let section = false;
   const tasks: TaskIn[] = [];
   const groups = new Map<string, TaskIn[]>();
   const loose: TaskIn[] = [];
+  const items: { t: TaskIn; group: string; keys: string[]; pref: string }[] = [];
+  // Jira hat „Issue key“ (ES-1) und „Issue id“ (10001) – der Eltern-Verweis kann auf beide zeigen
+  const keyCols = head.map((h, i) => (COLS.key.includes(h) ? i : -1)).filter((i) => i >= 0);
   for (const r of rows.slice(1)) {
     const title = get(r, 'name');
     const kind = todo ? fold(get(r, 'type')) : 'task';
@@ -366,7 +457,8 @@ function csvTasks(text: string): { tasks: TaskIn[]; skipped: number } | { error:
       ...(done ? { state: 'done' as const } : doing ? { state: 'doing' as const } : {}),
       ...(tags.length ? { tags } : {}),
     };
-    if (!byGroup) tasks.push(t);
+    if (byParent) items.push({ t, group: byGroup ? get(r, 'group') : '', keys: keyCols.map((i) => fold(r[i] ?? '')).filter(Boolean), pref: get(r, 'parent') });
+    else if (!byGroup) tasks.push(t);
     else {
       const g = get(r, 'group');
       if (!g) loose.push(t);
@@ -376,7 +468,40 @@ function csvTasks(text: string): { tasks: TaskIn[]; skipped: number } | { error:
       }
     }
   }
-  if (byGroup) {
+  if (byParent) {
+    // Eltern zuerst über die Kennung, sonst über den Namen (nächste Zeile davor mit diesem Namen); Kreise werden Wurzeln
+    const byKey = new Map(items.flatMap((x, i) => x.keys.map((k) => [k, i] as const)));
+    const up = items.map((x, i) => {
+      if (!x.pref) return -1;
+      const k = byKey.get(fold(x.pref));
+      if (k !== undefined && k !== i) return k;
+      for (let j = i - 1; j >= 0; j--) if (fold(items[j].t.title) === fold(x.pref)) return j;
+      const j = items.findIndex((y, m) => m !== i && fold(y.t.title) === fold(x.pref));
+      return j;
+    });
+    for (let i = 0; i < up.length; i++) {
+      const seen = new Set([i]);
+      for (let k = up[i]; k >= 0; k = up[k]) {
+        if (seen.has(k)) {
+          up[i] = -1;
+          break;
+        }
+        seen.add(k);
+      }
+    }
+    const kids = new Map<number, number[]>();
+    up.forEach((u, i) => u >= 0 && (kids.get(u) ?? kids.set(u, []).get(u)!).push(i));
+    const tree = (i: number, lvl: number): TaskIn[] => [{ ...items[i].t, level: lvl }, ...(kids.get(i) ?? []).flatMap((c) => tree(c, lvl + 1))];
+    const roots = items.map((_, i) => i).filter((i) => up[i] < 0);
+    const grp = new Map<string, number[]>();
+    for (const i of roots) {
+      const g = items[i].group;
+      if (!g) tasks.push(...tree(i, 1));
+      else (grp.get(g) ?? grp.set(g, []).get(g)!).push(i);
+    }
+    for (const [g, list] of grp) tasks.push({ title: g, level: 1 }, ...list.flatMap((i) => tree(i, 2)));
+  }
+  if (byGroup && !byParent) {
     tasks.push(...loose);
     for (const [g, list] of groups) tasks.push({ title: g, level: 1 }, ...list);
   }

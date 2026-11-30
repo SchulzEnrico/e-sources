@@ -17,6 +17,8 @@ import { TemplatePick } from './components/BoardTemplates';
 import { OpacitySlider, Pad as PadView, type Edge as PadEdge, type PadSide } from './components/Pad';
 import * as NT from './workspace/noteTree';
 import * as St from './workspace/stage';
+import * as Grp from './workspace/groups';
+import { GroupMode } from './components/PortalGroups';
 import * as SF from './workspace/stageFetch';
 import { activeNotesLayout } from './workspace/notesLayouts';
 import * as NL from './workspace/notesLayouts';
@@ -98,7 +100,7 @@ import type { NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
-import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
+import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
 import { browserOf, currentUa, modKey } from './workspace/browser';
@@ -2610,6 +2612,21 @@ function DeskApp(props: DeskProps) {
     setOverview(true);
   };
   const here = win ?? '';
+  // V209 (F-64): Portal-Gruppen – hervorgehobene Gruppe, zurücktretende Portale; „Doch zeigen“ weckt einzelne bis zum nächsten Wechsel
+  const groupNow = Grp.activeGroupOf(ws, here);
+  const groupMode = Grp.groupModeOf(ws);
+  const [groupWake, setGroupWake] = useState<{ group: string; ids: string[] }>({ group: '', ids: [] });
+  const groupWoken = (id: string) => groupWake.group === (groupNow?.id ?? '') && groupWake.ids.includes(id);
+  const recedes = (id: string) => !!groupNow && !groupNow.panels.includes(id) && !groupWoken(id);
+  const groupSleeps = (meta: PanelMeta) => groupMode !== 'dim' && recedes(meta.id) && !meta.keep;
+  const pickGroup = (id: string | null) => {
+    const g = Grp.groupById(ws, here, id ?? undefined);
+    dispatch({ type: 'groupOn', desk: here, id: g ? g.id : null });
+    setGroupWake({ group: '', ids: [] });
+    const text = g ? GROUP_TEXT.on(g.name, GROUP_TEXT.modeSaid[groupMode]) : GROUP_TEXT.off;
+    sayLive(text);
+    return text;
+  };
   /** F-116: Case aus der Suche wählen – ein Layout = wechseln, mehrere = Layout-Modus des Cockpits zeigt das Angebot. */
   const pickCaseHere = (caseId: string) => {
     const res = pickCase(ws, here, caseId);
@@ -3522,6 +3539,14 @@ function DeskApp(props: DeskProps) {
       if (sizeMode) setSizeSaid(text);
       else notify(text);
     };
+    // V209 (F-64 G4): Alt/⌥+Umschalt+G – Gruppen reihum (Alle → Gruppe 1 → …)
+    if (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyG' && !e.repeat) {
+      if (!Grp.groupsOf(ws, here).some((g) => g.panels.length)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      notify(pickGroup(Grp.cycleGroup(ws, here, 1)));
+      return;
+    }
     if (e.altKey && !e.metaKey && e.code === 'KeyG' && !e.repeat) return evenly();
     // V141 (F-106, K14 I4): Alt/⌥+E öffnet überall den Gedankenparkplatz (vorher frei)
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyE' && !e.repeat) {
@@ -3963,8 +3988,29 @@ function DeskApp(props: DeskProps) {
           usedNow(meta.id, true);
           dispatch({ type: 'selectTab', id: meta.id, tab });
         }}
-        awake={(tab) => tabAwake(meta, tab)}
-        asleep={asleep(meta.id)}
+        awake={(tab) => (groupSleeps(meta) ? keepTabOf(meta, tab, keptSrc) : tabAwake(meta, tab))}
+        asleep={asleep(meta.id) || groupSleeps(meta)}
+        groups={{
+          list: Grp.groupsOf(ws, here).map((g) => ({ id: g.id, name: g.name, color: g.color, member: g.panels.includes(meta.id) })),
+          full: Grp.groupsOf(ws, here).length >= Grp.GROUP_MAX,
+          onToggle: (gid) => {
+            const g = Grp.groupById(ws, here, gid);
+            if (!g) return;
+            const was = g.panels.includes(meta.id);
+            dispatch({ type: 'groupMember', desk: here, id: gid, panel: meta.id, on: !was });
+            sayLive(was ? GROUP_TEXT.removedFrom(meta.name, g.name) : GROUP_TEXT.added(meta.name, g.name));
+          },
+          onNew: () => {
+            const name = GROUP_TEXT.defaultName(Grp.groupsOf(ws, here).length + 1);
+            dispatch({ type: 'groupAdd', desk: here, id: newId(), name, panels: [meta.id] });
+            notify(GROUP_TEXT.created(name));
+            sayLive(GROUP_TEXT.created(name));
+          },
+          onManage: openLayouts,
+          recede: recedes(meta.id) && groupNow ? { group: groupNow.name, mode: groupMode } : undefined,
+          onShowThis: () => setGroupWake((w) => ({ group: groupNow?.id ?? '', ids: [...(w.group === (groupNow?.id ?? '') ? w.ids : []), meta.id] })),
+          onShowAll: () => notify(pickGroup(null)),
+        }}
         keptBySource={(u) => keptBySource(keptSrc, u)}
         sourceOf={(u) => {
           const b = bookmarkOf(ws, u, meta.id);
@@ -3979,7 +4025,9 @@ function DeskApp(props: DeskProps) {
         }}
         onPauseSettings={openPauseSettings}
         onUse={(wake) => {
-          if (wake && asleep(meta.id)) sayLive(PAUSE_TEXT.woke(meta.name));
+          // V209 (F-64): ruht ein Portal nur wegen der Gruppe, weckt ein Klick es bis zum nächsten Gruppenwechsel
+          if (wake && groupSleeps(meta)) setGroupWake((w) => ({ group: groupNow?.id ?? '', ids: [...(w.group === (groupNow?.id ?? '') ? w.ids : []), meta.id] }));
+          if (wake && (asleep(meta.id) || groupSleeps(meta))) sayLive(PAUSE_TEXT.woke(meta.name));
           usedNow(meta.id, wake);
         }}
         onPauseNow={() => {
@@ -4313,6 +4361,11 @@ function DeskApp(props: DeskProps) {
       case 'settings': {
         // V208 (F-25 Rest): Einstellungen über die Suche (Befehlspalette) – das Menü setzt den Fokus selbst
         return openGear();
+      }
+      case 'groupNext': {
+        // V209 (F-64 G4): über die Suche die nächste Gruppe hervorheben; ohne Gruppen ein Hinweis, wo man sie anlegt
+        if (!Grp.groupsOf(ws, here).some((g) => g.panels.length)) return notify(GROUP_TEXT.noGroups);
+        return notify(pickGroup(Grp.cycleGroup(ws, here, 1)));
       }
       case 'reload':
         return window.location.reload();
@@ -4768,6 +4821,24 @@ function DeskApp(props: DeskProps) {
                 sayLive(SOLO_PICK_TEXT.now(noteName(id)));
               }}
               options={soloChoices.map((id) => ({ id, name: noteName(id), hint: SOLO_PICK_TEXT.hint(noteName(id)) }))}
+            />
+          </span>
+        )}
+        {/* V209 (F-64 G4): Rad „Gruppe“ – nur im Source Desk und nur, wenn dieser Desk Gruppen mit Portalen hat */}
+        {!tileMode && !projectsMode && Grp.groupsOf(ws, here).some((g) => g.panels.length) && (
+          <span className="tb-padbox tb-groupbox">
+            <span className="tb-padname" aria-hidden="true">{GROUP_TEXT.wheel}</span>
+            <ModeWheel
+              className="tb-viewwheel tb-padwheel tb-groupwheel"
+              label={GROUP_TEXT.wheelLabel}
+              value={groupNow?.id ?? ''}
+              onChange={(id) => notify(pickGroup(id || null))}
+              options={[
+                { id: '', name: GROUP_TEXT.all, hint: GROUP_TEXT.allHint },
+                ...Grp.groupsOf(ws, here)
+                  .filter((g) => g.panels.length)
+                  .map((g) => ({ id: g.id, name: g.name, hint: GROUP_TEXT.pickHint(g.name, g.panels.length), glyph: <span className="tb-groupdot" style={{ background: g.color }} aria-hidden="true" /> })),
+              ]}
             />
           </span>
         )}
@@ -5275,6 +5346,10 @@ function DeskApp(props: DeskProps) {
                   }}
                   options={SHOWN_CHOICES.map((m) => ({ id: String(m), name: PAUSE_TEXT.shownChoice(m), hint: PAUSE_TEXT.shownHint }))}
                 />
+              </li>
+              {/* V209 (F-64 G5): Was Portale außerhalb der hervorgehobenen Gruppe tun */}
+              <li role="none" className="menu__wheel" title={GROUP_TEXT.modeHint}>
+                <GroupMode ws={ws} dispatch={dispatch} say={sayLive} />
               </li>
               {/* V84 (F-216, U6): Ausrichtung und Reihen als Umschalt-Räder */}
               <li role="none" className="menu__wheel">

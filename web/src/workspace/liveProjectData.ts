@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V208", day: "2026-11-30" };
+export const LIVE_STAND = { chat: "V209", day: "2026-11-30" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -133,7 +133,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-61", "title": "Akzentfarbe und Schriftfarben frei wählbar", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-62", "title": "Die Darstellung wird im Konto gespeichert und gilt auf allen Geräten", "state": "open", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-63", "title": "Farbe und Akzentfarbe lassen sich zusätzlich für jedes Portal einzeln oder für eine Portal", "state": "open", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-64", "title": "Portale lassen sich zu Gruppen zusammenfassen", "state": "open", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-64", "title": "Portale lassen sich zu Gruppen zusammenfassen", "state": "part", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-65", "title": "Gestaltung nach dem Portfolio „ESpecially“ (schulzenrico.github.io)", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-66", "title": "Platz geht vor", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-67", "title": "Rahmen", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -186,7 +186,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-206", "title": "Notizen und Ansichten", "state": "part", "group": "Notizen und Ansichten", "chats": 12, "day": "2026-11-23", "base": false},
   {"f": "F-207", "title": "Main Stage – fester Arbeitsbereich", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-24", "base": false},
   {"f": "F-208", "title": "Glossar", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
-  {"f": "F-209", "title": "Import und Export für Trello & Co", "state": "part", "group": "Notizen und Ansichten", "chats": 6, "day": "2026-11-24", "base": false},
+  {"f": "F-209", "title": "Import und Export für Trello & Co", "state": "part", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-24", "base": false},
   {"f": "F-210", "title": "NewSlot mit Lageplan", "state": "part", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-24", "base": false},
   {"f": "F-211", "title": "QR-Code auf PDF-Ausdrucken", "state": "part", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-212", "title": "Transparenz für Pads und Dock", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-24", "base": false},
@@ -202,7 +202,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-222", "title": "Nutzwertanalyse als Werkzeug", "state": "done", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
   {"f": "F-223", "title": "Pads je Modus und Dock eingeklappt", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-224", "title": "Rechte für „Bearbeitung“ im Feedback", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-25", "base": false},
-  {"f": "F-225", "title": "Feedback in Projekten", "state": "part", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-25", "base": false},
+  {"f": "F-225", "title": "Feedback in Projekten", "state": "part", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
   {"f": "F-226", "title": "Lücken aus dem Projektreport ColorGentlemen", "state": "part", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-26", "base": false},
   {"f": "F-228", "title": "Überlauf-Menü für Kopf- und Fußleisten", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-26", "base": false},
   {"f": "F-229", "title": "Notizen-Modus und Rückgängig", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-26", "base": false},
@@ -233,7 +233,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 12, "day": "2026-11-23", "group": "Notizen und Ansichten", "fs": ["F-206"], "title": "F-206 Notizen und Ansichten", "why": "Zu jeder Quelle gehört ein Gedanke: Aus der Lesezeichen-Fläche (heute Source Desk) wurde ein Ort für Notizen, To-do, Kanban und Eisenhower direkt neben den Seiten.", "hours": 24, "done": 0},
   {"no": 13, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-207"], "title": "F-207 Main Stage – fester Arbeitsbereich", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 14, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-208"], "title": "F-208 Glossar", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
-  {"no": 15, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-209"], "title": "F-209 Import und Export für Trello & Co", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 0},
+  {"no": 15, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-209"], "title": "F-209 Import und Export für Trello & Co", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 14, "done": 0},
   {"no": 16, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-210"], "title": "F-210 NewSlot mit Lageplan", "why": "Neue Slots sollten dort entstehen, wo man sie braucht – mit Lageplan statt Suchen.", "hours": 6, "done": 0},
   {"no": 17, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-211"], "title": "F-211 QR-Code auf PDF-Ausdrucken", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 0},
   {"no": 18, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-212"], "title": "F-212 Transparenz für Pads und Dock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
@@ -249,7 +249,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 28, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-222"], "title": "F-222 Nutzwertanalyse als Werkzeug", "why": "Entscheidungen sollten nachvollziehbar werden – mit der Nutzwertanalyse aus dem Projektmanagement.", "hours": 18, "done": 1},
   {"no": 29, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-223"], "title": "F-223 Pads je Modus und Dock eingeklappt", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 30, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-224"], "title": "F-224 Rechte für „Bearbeitung“ im Feedback", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
-  {"no": 31, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-225"], "title": "F-225 Feedback in Projekten", "why": "Aus Rückmeldungen wurden Projektmeldungen: Risiken und Änderungsanträge nach ICB4.", "hours": 6, "done": 0},
+  {"no": 31, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-225"], "title": "F-225 Feedback in Projekten", "why": "Aus Rückmeldungen wurden Projektmeldungen: Risiken und Änderungsanträge nach ICB4.", "hours": 8, "done": 0},
   {"no": 32, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-226"], "title": "F-226 Lücken aus dem Projektreport ColorGentlemen", "why": "Der entscheidende Schritt: Aus Notizen und Aufgaben wurde ein Projekt-Modus nach IPMA ICB4 – gemessen am eigenen Projektreport ColorGentlemen. Aus einer kleinen Vision wurde eine bessere Version von allem: Lesezeichen, Notizen, Kanban und Projektmanagement an einem Ort.", "hours": 14, "done": 0},
   {"no": 33, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 34, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-229"], "title": "F-229 Notizen-Modus und Rückgängig", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},

@@ -8,6 +8,7 @@
  * gleich daneben die Werkzeuge für Slots und den gewählten Slot.
  * Tastatur (NF-03): Pfeile zwischen Karten bzw. Slots, Enter wählt, Esc bricht Tauschen ab.
  */
+import { GroupManager } from './PortalGroups';
 import { type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { BoardTemplateGroup } from './BoardTemplates';
 import { NotesLayoutGroup } from './NotesLayouts';
@@ -526,6 +527,8 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
             {error}
           </p>
         )}
+        {/* V209 (F-64 G3): Portal-Gruppen dieses Desks – nur im Source Desk mit Portalen sinnvoll */}
+        <GroupManager ws={ws} win={win} dispatch={dispatch} say={say} />
       </section>
 
       {/* V56: darunter die Vorschau – Gerät steht direkt darüber, Slot-Aktionen gleich daneben */}

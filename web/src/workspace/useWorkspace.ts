@@ -1,4 +1,5 @@
 import * as TMR from './timers';
+import * as G from './groups';
 import type { StageShare, TimerRule } from './types';
 import * as Lv from './liveProject';
 import { setFit, setZoom } from './zoom';
@@ -161,6 +162,15 @@ export type Action =
   | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number; grid?: boolean }
   /** F-06: Portale pausieren. */
   | { type: 'pause'; minutes: number }
+  /** V209 (F-64): Portal-Gruppen je Desk */
+  | { type: 'groupAdd'; desk: string; id: string; name: string; panels?: string[] }
+  | { type: 'groupEdit'; desk: string; id: string; name?: string; color?: string }
+  | { type: 'groupRemove'; desk: string; id: string }
+  | { type: 'groupRestore'; removed: G.RemovedGroup }
+  | { type: 'groupMember'; desk: string; id: string; panel: string; on?: boolean }
+  | { type: 'groupOn'; desk: string; id: string | null }
+  | { type: 'groupMode'; mode: G.GroupMode }
+  | { type: 'caseGroup'; caseId: string; group: string | null }
   | { type: 'keepPanel'; id: string }
   | { type: 'pauseShown'; minutes: number }
   | { type: 'keepTab'; id: string; tab: string }
@@ -1311,7 +1321,24 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'layoutCase':
       return Cs.setLayoutCase(ws, a.win, a.layout, a.caseId, a.on);
     case 'casePick':
-      return Cs.pickCase(ws, a.win, a.caseId).ws;
+      // V209 (F-64 G7): hat der Case eine Gruppe dieses Desks, wird sie gleich hervorgehoben
+      return G.applyCaseGroup(Cs.pickCase(ws, a.win, a.caseId).ws, a.win, a.caseId);
+    case 'groupAdd':
+      return G.addGroup(ws, a.desk, a.name, () => a.id, { panels: a.panels }).ws;
+    case 'groupEdit':
+      return G.editGroup(ws, a.desk, a.id, { name: a.name, color: a.color });
+    case 'groupRemove':
+      return G.removeGroup(ws, a.desk, a.id).ws;
+    case 'groupRestore':
+      return G.restoreGroup(ws, a.removed);
+    case 'groupMember':
+      return G.setMember(ws, a.desk, a.id, a.panel, a.on);
+    case 'groupOn':
+      return G.setGroupOn(ws, a.desk, a.id);
+    case 'groupMode':
+      return G.setGroupMode(ws, a.mode);
+    case 'caseGroup':
+      return G.setCaseGroup(ws, a.caseId, a.group);
     case 'layoutAdd':
       return DL.addLayout(ws, a.win, a.setup, a.from, a.name);
     case 'layoutCopy':

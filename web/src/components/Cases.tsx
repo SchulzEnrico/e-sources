@@ -9,7 +9,7 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import * as Cs from '../workspace/cases';
 import type { DeskLayout } from '../workspace/deskLayouts';
 import { newId } from '../workspace/workspace';
-import { CASE_TEXT as CT, DIALOG_TEXT } from '../workspace/terms';
+import { CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
 import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { DialogFoot } from './DialogFoot';
@@ -170,6 +170,11 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
   const [back] = useState(() => document.activeElement as HTMLElement | null);
   const spaces = Cs.spacesOf(ws);
   const cases = Cs.casesOf(ws);
+  // V209 (F-64 G7): Gruppen aller Desks (mit Desk-Namen, sobald es mehrere Desks mit Gruppen gibt)
+  const groupDesks = Object.keys(ws.deskGroups ?? {});
+  const groupChoices = groupDesks.flatMap((d) =>
+    (ws.deskGroups?.[d] ?? []).map((g) => ({ id: g.id, label: groupDesks.length > 1 ? `${g.name} (${d ? (ws.windows.find((w) => w.id === d)?.name ?? d) : 'Main Desk'})` : g.name })),
+  );
   const changed = JSON.stringify(start) !== JSON.stringify(Cs.snapCases(ws));
   const focusLater = (sel: string) => window.setTimeout(() => dlg.current?.querySelector<HTMLElement>(sel)?.focus(), 0);
 
@@ -281,6 +286,28 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
                               {spaces.map((x) => (
                                 <option key={x.id} value={x.id}>
                                   {x.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        {/* V209 (F-64 G7): Gruppe, die dieser Case hervorhebt */}
+                        {groupChoices.length > 0 && (
+                          <label className="cases__move" title={GROUP_TEXT.caseHint}>
+                            <span className="sr-only">{`${GROUP_TEXT.caseField}: ${c.name}`}</span>
+                            <select
+                              value={c.group ?? ''}
+                              aria-label={`${GROUP_TEXT.caseField}: ${c.name}`}
+                              onChange={(e) => {
+                                const g = groupChoices.find((x) => x.id === e.target.value);
+                                dispatch({ type: 'caseGroup', caseId: c.id, group: g ? g.id : null });
+                                say(`${GROUP_TEXT.caseField}: ${g ? g.label : GROUP_TEXT.caseNone}.`);
+                              }}
+                            >
+                              <option value="">{`${GROUP_TEXT.caseField}: ${GROUP_TEXT.caseNone}`}</option>
+                              {groupChoices.map((g) => (
+                                <option key={g.id} value={g.id}>
+                                  {g.label}
                                 </option>
                               ))}
                             </select>

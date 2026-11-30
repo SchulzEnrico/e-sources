@@ -27,8 +27,8 @@ function download(name: string, text: string, type: string) {
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-type Kind = 'mspdi' | 'trello' | 'csv' | 'ics';
-const EXT: Record<Kind, string> = { mspdi: '.xml', trello: '.trello.json', csv: '.csv', ics: '.ics' };
+type Kind = 'mspdi' | 'trello' | 'csv' | 'ics' | 'asana' | 'jira';
+const EXT: Record<Kind, string> = { mspdi: '.xml', trello: '.trello.json', csv: '.csv', ics: '.ics', asana: '.asana.csv', jira: '.jira.csv' };
 const fileName = (s: string, kind: Kind) => `${s.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Projekt'}${EXT[kind]}`;
 
 /** V120 (F-230 Schritt 3): Meldung eines Imports mit Rückgängig (stellt den Stand vor dem Import her – Projekt und Desk weg). */
@@ -55,8 +55,10 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     if (kind === 'trello') download(name, Tr.exportTrello(ws, pid, { generator: gen }), 'application/json');
     else if (kind === 'csv') download(name, Tf.exportCsv(ws, pid), 'text/csv;charset=utf-8');
     else if (kind === 'ics') download(name, Tf.exportIcs(ws, pid, { generator: gen }), 'text/calendar;charset=utf-8');
+    else if (kind === 'asana') download(name, Tf.exportAsanaCsv(ws, pid), 'text/csv;charset=utf-8');
+    else if (kind === 'jira') download(name, Tf.exportJiraCsv(ws, pid), 'text/csv;charset=utf-8');
     else download(name, Mx.exportMspdi(ws, pid, { generator: gen }), 'application/xml');
-    tell(kind === 'trello' ? T.exportedTrello(name) : kind === 'csv' ? T.exportedCsv(name) : kind === 'ics' ? T.exportedIcs(name) : T.exported(name));
+    tell(kind === 'asana' ? T.exportedAsana(name) : kind === 'jira' ? T.exportedJira(name) : kind === 'trello' ? T.exportedTrello(name) : kind === 'csv' ? T.exportedCsv(name) : kind === 'ics' ? T.exportedIcs(name) : T.exported(name));
   };
   const exportProject = (pid: string) => {
     setAsk(null);
@@ -147,6 +149,12 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
             </button>
             <button type="button" className="help__run" title={T.exportIcsHint} onClick={() => exportAs(pick, 'ics')}>
               {T.pickIcs}
+            </button>
+            <button type="button" className="help__run" title={T.exportAsanaHint} onClick={() => exportAs(pick, 'asana')}>
+              {T.pickAsana}
+            </button>
+            <button type="button" className="help__run" title={T.exportJiraHint} onClick={() => exportAs(pick, 'jira')}>
+              {T.pickJira}
             </button>
           </span>
           <p className="lc__muted">{T.pickHint}</p>

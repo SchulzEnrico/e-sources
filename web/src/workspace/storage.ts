@@ -1,3 +1,4 @@
+import { parseDeskGroups, parseGroupMode, parseGroupOn } from './groups';
 import { cleanTimerRules } from './timers';
 import { adoptFiles, docSheet, parseDocs } from './docs';
 import { CATEGORY_ICONS } from './icons';
@@ -391,6 +392,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   // V193 (W8): Dokument-Reiter `doc:<Id>` gelten wie Sheets (auch in gemerkten Layouts)
   const tabIds = new Set([...noteViews.map((v) => v.id), ...docs.map((d) => docSheet(d.id))]);
   const pads = parsePads(data.pads, tabIds, winIds);
+  const deskGroups = parseDeskGroups(data.deskGroups, new Set((panels as PanelMeta[]).map((p) => p.id)), winIds);
   const padDesks = parsePadDesks(data.padDesks, new Set(pads.map((p) => p.id)), winIds);
   const deskNotes = parseDeskNotes(data.deskNotes, winIds, tabIds);
   const focusViews = parseFocusViews(data.focusViews);
@@ -451,6 +453,10 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     scenarios,
     ...(layoutCases ? { layoutCases } : {}),
     ...(activeCase ? { activeCase } : {}),
+    // V209 (F-64): Portal-Gruppen je Desk, hervorgehobene Gruppe (geräteeigen), Art des Zurücktretens
+    ...(deskGroups ? { deskGroups } : {}),
+    ...(parseGroupOn(data.groupOn, deskGroups) ? { groupOn: parseGroupOn(data.groupOn, deskGroups) } : {}),
+    ...(parseGroupMode(data.groupMode) ? { groupMode: parseGroupMode(data.groupMode) } : {}),
     embed,
     bookmarks,
     categories,
@@ -550,7 +556,8 @@ export function storeImported(ws: Workspace): void {
 /** Felder, die nur zu diesem Gerät gehören und beim Abgleich (F-169) nicht übernommen werden. */
 /** F-206 v8: dazu Pad-Plätze und Dock je Desk (Datenmodell V65). */
 /** V187 (Z22): dazu die Stechuhr – jedes Gerät stempelt für sich, bis Konten kommen (F-81). */
-export const DEVICE_FIELDS = ['winSetup', 'padDesks', 'clock'] as const;
+/** V209 (F-64 G8): dazu die hervorgehobene Portal-Gruppe je Desk. */
+export const DEVICE_FIELDS = ['winSetup', 'padDesks', 'clock', 'groupOn'] as const;
 
 /** Stand ohne geräteeigene Felder (für Vergleiche beim Abgleich). */
 export function sharedPart(ws: Workspace): string {

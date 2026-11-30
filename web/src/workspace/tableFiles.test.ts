@@ -169,3 +169,60 @@ describe('V208 F-209 weitere Dienste über CSV', () => {
     expect(r.ok && r.tasks).toBe(ganttOf(ws, Sp.SAMPLE_PROJECT, day).rows.length);
   });
 });
+
+describe('V209 F-209 Export für Asana und Jira, Eltern-Verweise beim Import', () => {
+  const empty = (): Workspace => ({ ...W.defaultWorkspace(), notes: [] }) as Workspace;
+  const tasks = (ws: Workspace, pid: string) => (ws.notes ?? []).filter((n) => n.project === pid);
+  it('Asana: Kopf, Abschnitte statt oberster Sammelvorgänge, Rundlauf', () => {
+    const ws = cg();
+    const csv = Tf.exportAsanaCsv(ws, Sp.SAMPLE_PROJECT, { today: day });
+    const rows = Tf.parseCsv(csv);
+    expect(rows[0]).toEqual(Tf.ASANA_HEAD);
+    const g = ganttOf(ws, Sp.SAMPLE_PROJECT, day);
+    const top = g.rows.filter((r) => r.node.depth === 0 && r.node.summary).length;
+    expect(rows.length - 1).toBe(g.rows.length - top);
+    expect(rows.slice(1).every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r[6]))).toBe(true);
+    const back = Tf.importCsv(empty(), csv, { now: 5 });
+    expect(back.ok && back.tasks).toBe(g.rows.length);
+  });
+  it('Jira: Epic/Task/Sub-task mit Parent Id, Status, Labels ohne Leerzeichen', () => {
+    const ws = cg();
+    const csv = Tf.exportJiraCsv(ws, Sp.SAMPLE_PROJECT, { today: day });
+    const rows = Tf.parseCsv(csv);
+    expect(rows[0].slice(0, 9)).toEqual(['Issue Id', 'Parent Id', 'Issue Type', 'Summary', 'Description', 'Assignee', 'Status', 'Start date', 'Due date']);
+    const ids = new Set(rows.slice(1).map((r) => r[0]));
+    for (const r of rows.slice(1)) {
+      if (r[1]) expect(ids.has(r[1])).toBe(true);
+      expect(['Epic', 'Task', 'Sub-task']).toContain(r[2]);
+      expect(['To Do', 'In Progress', 'Done']).toContain(r[6]);
+      for (const l of r.slice(9)) expect(/\s/.test(l)).toBe(false);
+    }
+    const g = ganttOf(ws, Sp.SAMPLE_PROJECT, day);
+    const back = Tf.importCsv(empty(), csv, { now: 5 });
+    expect(back.ok && back.tasks).toBe(g.rows.length);
+  });
+  it('Import: Jira „Parent id“ und Asana „Parent task“ bauen die Gliederung', () => {
+    const jira = ['Issue key,Issue id,Parent id,Summary,Issue Type', 'ES-1,100,,Release,Epic', 'ES-2,101,100,Login,Story', 'ES-3,102,101,Formular,Sub-task', 'ES-4,103,,Einzeln,Task'].join('\n');
+    const a = Tf.importCsv(empty(), jira, { now: 5 });
+    expect(a.ok).toBe(true);
+    if (!a.ok) return;
+    const all = tasks(a.ws, a.project);
+    const by = (t: string) => all.find((n) => n.title === t)!;
+    expect(all.map((n) => n.title)).toEqual(['Release', 'Login', 'Formular', 'Einzeln']);
+    expect(by('Login').parent).toBe(by('Release').id);
+    expect(by('Formular').parent).toBe(by('Login').id);
+    expect(by('Einzeln').parent).toBeUndefined();
+    const asana = ['Task ID,Name,Section/Column,Parent task', '1,Website,Planung,', '2,Texte,,Website', '3,Bilder,,Website', '4,Druck,Umsetzung,'].join('\n');
+    const b = Tf.importCsv(empty(), asana, { now: 5 });
+    expect(b.ok && tasks(b.ws, b.project).map((n) => n.title)).toEqual(['Planung', 'Website', 'Texte', 'Bilder', 'Umsetzung', 'Druck']);
+    if (!b.ok) return;
+    const bl = tasks(b.ws, b.project);
+    expect(bl[2].parent).toBe(bl[1].id);
+    expect(bl[1].parent).toBe(bl[0].id);
+  });
+  it('Import: Eltern-Verweise im Kreis werden Wurzeln', () => {
+    const csv = ['Issue id,Parent id,Summary', '1,2,A', '2,1,B'].join('\n');
+    const r = Tf.importCsv(empty(), csv, { now: 5 });
+    expect(r.ok && r.tasks).toBe(2);
+  });
+});

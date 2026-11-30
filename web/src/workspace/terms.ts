@@ -60,6 +60,7 @@ export const TERMS = {
   summaryTask: 'Sammelvorgang = Vorgang mit Unter-Vorgängen; sein Aufwand ist die Summe darunter',
   projectDerived: 'gerechnet = nicht im Steckbrief eingetragen, sondern aus den Vorgängen genommen (frühestes „nicht beginnen vor“ bzw. spätestes „fällig am“)',
   rights: 'Befugnisse = was eine Person darf (nach IPMA ICB4: Aufgaben, Kompetenzen, Verantwortung): freigeben, Ausgaben freigeben, entscheiden, abnehmen',
+  portalGroup: 'Gruppe (Portal-Gruppe) = benannte Auswahl von Portalen eines Desks, z. B. „Recherche“; ein Portal darf in mehreren sein. Hebst du eine Gruppe hervor, treten die übrigen Portale zurück (blasser, pausiert oder ausgeblendet)',
   mainStage: 'Main Stage (kurz Stage) = der Slot, auf den du schaust und aus dem du arbeitest; Pads und Dock liegen nie darüber. Eine Stage je Desk – Symbol Scheinwerfer, Lichtkegel oben am Portal',
   stageAllDesks: 'Auf allen Desks = die Main Stage steht auch auf den anderen Desks an derselben Stelle und in derselben Größe; die Seite lädt beim Wechsel nicht neu. Höchstens eine Stage steht so; die eigene Stage des anderen Desks ruht so lange. „Hierher holen“ holt sie samt Slot in den Desk, in dem du gerade bist',
   focusLoad: 'Projektfokus = Auslastung je Woche: geplanter Aufwand offener Aufgaben gegen die Kapazität – wie die Auslastungsgrafik in MS Project bzw. iTaskX; ab 80 % gelb, über 100 % rot',
@@ -467,6 +468,56 @@ export const ARRANGE_TEXT = {
 } as const;
 
 /** F-06: Portale pausieren. */
+/** V209 (F-64, Doc V209): Portal-Gruppen */
+export const GROUP_TEXT = {
+  menu: 'Zu Gruppe …',
+  menuHint: 'Portal in eine oder mehrere Gruppen aufnehmen – eine Gruppe lässt sich hervorheben, die übrigen Portale treten zurück',
+  head: (portal: string) => `Gruppen für „${portal}“`,
+  none: 'Noch keine Gruppe auf diesem Desk.',
+  add: '+ Neue Gruppe mit diesem Portal',
+  full: (n: number) => `Höchstens ${n} Gruppen je Desk.`,
+  defaultName: (n: number) => `Gruppe ${n}`,
+  manage: 'Gruppen verwalten …',
+  added: (portal: string, group: string) => `„${portal}“ gehört jetzt zu „${group}“.`,
+  removedFrom: (portal: string, group: string) => `„${portal}“ ist nicht mehr in „${group}“.`,
+  created: (group: string) => `Gruppe „${group}“ angelegt – Name und Farbe unter „Gruppen verwalten …“ ändern.`,
+  wheel: 'Gruppe',
+  wheelLabel: 'Gruppe hervorheben',
+  all: 'Alle',
+  allHint: 'Alle Portale gleich zeigen',
+  pickHint: (g: string, n: number) => `„${g}“ hervorheben (${n === 1 ? '1 Portal' : `${n} Portale`}); die übrigen treten zurück · Alt/⌥+Umschalt+G reihum`,
+  on: (g: string, mode: string) => `Gruppe „${g}“ hervorgehoben – die übrigen Portale ${mode}.`,
+  off: 'Alle Portale wieder gleich.',
+  modeSaid: { dim: 'treten blasser zurück', pause: 'treten zurück und pausieren', hide: 'sind ausgeblendet' } as Record<'dim' | 'pause' | 'hide', string>,
+  recede: (g: string) => `tritt zurück – Gruppe „${g}“ ist hervorgehoben`,
+  hidden: 'Ausgeblendet',
+  hiddenWhy: (g: string) => `Gruppe „${g}“ ist hervorgehoben.`,
+  showThis: 'Doch zeigen',
+  showAll: 'Alle zeigen',
+  marks: (names: string[]) => `Gruppen: ${names.join(', ')}`,
+  noGroups: 'Keine Gruppen auf diesem Desk – im Portal ⋮ › „Zu Gruppe …“ anlegen.',
+  // Einstellungen (G5)
+  modeWheel: 'Zurücktreten',
+  modeHint: 'Was Portale außerhalb der hervorgehobenen Gruppe tun',
+  modes: { dim: 'Blasser', pause: 'Pausiert', hide: 'Aus' } as Record<'dim' | 'pause' | 'hide', string>,
+  modeHints: { dim: 'Blasser: Portale außerhalb der Gruppe werden blass, laufen aber weiter', pause: 'Blasser und pausiert: wie verdeckte Portale – sie laden erst wieder, wenn du sie brauchst', hide: 'Ausgeblendet: nur die Gruppe ist zu sehen; der Platz der anderen bleibt frei' } as Record<'dim' | 'pause' | 'hide', string>,
+  modeSet: (m: string) => `Zurücktreten: ${m}.`,
+  // Verwaltung (G3)
+  manageHead: 'Gruppen dieses Desks',
+  manageHint: 'Name ändern: ins Feld schreiben, Enter. Farbe: Farbfeld. ✕︎ löscht – Rückgängig steht gleich daneben.',
+  name: (g: string) => `Name der Gruppe „${g}“`,
+  color: (g: string) => `Farbe der Gruppe „${g}“`,
+  remove: (g: string) => `Gruppe „${g}“ löschen`,
+  removed: (g: string) => `Gruppe „${g}“ gelöscht.`,
+  restored: (g: string) => `Gruppe „${g}“ ist wieder da.`,
+  count: (n: number) => (n === 1 ? '1 Portal' : `${n} Portale`),
+  newEmpty: '+ Neue Gruppe',
+  // Case (G7)
+  caseField: 'Gruppe hervorheben',
+  caseHint: 'Beim Wählen dieses Cases wird die Gruppe auf dem Desk hervorgehoben, wenn es sie dort gibt',
+  caseNone: 'keine',
+};
+
 export const PAUSE_TEXT = {
   setting: 'Verdecktes pausieren',
   settingHint: 'Tabs im Hintergrund und Portale hinten im Stack werden nach dieser Zeit entladen und laden beim Anklicken neu. Das spart Arbeitsspeicher und Akku.',
@@ -1914,6 +1965,13 @@ export const EXCHANGE_TEXT = {
   importedTable: (name: string, tasks: number, links: number, persons: number, kind: 'csv' | 'ics') =>
     `„${name}“ aus ${kind === 'csv' ? 'der Tabelle' : 'dem Kalender'} importiert: ${tasks} Vorgänge${links ? `, ${links} Vorgänger` : ''}${persons ? `, ${persons} neue Personen (gleiche Namen = dieselbe Person)` : ''}.`,
   skipped: (n: number) => `${n === 1 ? '1 Zeile' : `${n} Zeilen`} ohne Namen bzw. Datum übersprungen.`,
+  // V209 (F-209): Asana und Jira
+  pickAsana: 'Asana (CSV)',
+  pickJira: 'Jira (CSV)',
+  exportAsanaHint: 'Für den CSV-Import von Asana speichern – oberste Sammelvorgänge werden Abschnitte, tiefere Ebenen Eltern-Aufgaben; Name, zuständig, Start, fällig, erledigt, Tags und Beschreibung. Vorgänger, Aufwand und Kosten gehen nicht mit',
+  exportJiraHint: 'Für den CSV-Import von Jira speichern – oberste Sammelvorgänge als Epic, darunter Task und Sub-task (Parent Id), Status, zuständig, Start, fällig, Labels und Beschreibung. Vorgänger, Aufwand und Kosten gehen nicht mit',
+  exportedAsana: (f: string) => `„${f}“ gespeichert – in Asana über „Importieren › CSV“ laden und die Spalten zuordnen. Vorgänger, Aufwand und Kosten fehlen dort.`,
+  exportedJira: (f: string) => `„${f}“ gespeichert – in Jira über den CSV-Import laden, Datumsformat „yyyy-MM-dd“ angeben, „Issue Id“ und „Parent Id“ zuordnen. Vorgänger, Aufwand und Kosten fehlen dort.`,
   pickHead: 'Exportieren für …',
   pickMspdi: 'MS Project / iTaskX (XML)',
   pickTrello: 'Trello (JSON)',
@@ -5574,6 +5632,7 @@ export const TERM_EXAMPLE: Record<string, string> = {
   pad: 'ein Pad mit deiner Einkaufsliste schwebt über dem Desk, die Portale darunter bleiben, wo sie sind.',
   sheet: 'ein Pad mit den Reitern „Notizblock“, „To-do-Liste“ und „Kanban-Board“ – jeder Reiter ist ein Sheet.',
   notiz: '„Angebot bis Freitag an Herrn Meyer schicken“ im Notizblock.',
+  'gruppe': 'die Gruppe „Recherche“ mit Wikipedia und zwei Fachseiten – hebst du sie hervor, werden Mail und Kalender blass.',
   'main stage': 'der große Slot in der Mitte mit deinem Mail-Portal, aus dem du gerade arbeitest.',
   'source desk': 'du arbeitest mit Mail, Kalender und Webseiten in Portalen; ein Pad schwebt darüber.',
   'note desk': 'zwei Pads – Notizblock und Kanban – teilen sich den ganzen Desk wie Slots.',

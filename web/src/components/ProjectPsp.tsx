@@ -5,7 +5,7 @@
  * ←/→ zu-/aufklappen, Alt+↑/↓ verschieben, Alt+Umschalt+→/← stufen, Enter öffnet die Notiz, F2 Dauer.
  * Logik in workspace/psp.ts und workspace/schedule.ts (K1, K2, K6).
  */
-import { isCopyKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { isCopyKey, isMoveKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
 import { PROJECT_SPLIT_TEXT } from '../workspace/terms';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
@@ -95,6 +95,8 @@ export function usePspTree(ws: Workspace, p: Project, dispatch: (a: Action) => v
     if (extraKey?.(e, r.id)) return;
     // V249 (F-260 ZP10): Alt/⌥+Umschalt+C übernimmt den Vorgang samt Zweig in das Projekt der anderen Seite
     if (bridge && isCopyKey(e) && r.kind === 'task') return e.preventDefault(), bridge.send({ kind: 'tasks', ids: [r.id], from: p.id });
+    // V250 (ZP2): Alt/⌥+Umschalt+V verschiebt – erst nach Nachfrage am Ort
+    if (bridge && isMoveKey(e) && r.kind === 'task') return e.preventDefault(), bridge.send({ kind: 'move', ids: [r.id], from: p.id });
     const alt = e.altKey;
     if (alt && e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) return e.preventDefault(), shift(r.id, e.key === 'ArrowLeft');
     if (alt && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return e.preventDefault(), move(r.id, e.key === 'ArrowUp' ? -1 : 1);
@@ -128,7 +130,7 @@ export function usePspTree(ws: Workspace, p: Project, dispatch: (a: Action) => v
   const bridge = useCopyBridge();
   const dragRow = (r: { id: string; kind: string }) =>
     r.kind !== 'task' ? {} : bridge ? { draggable: true, 'data-copy-row': r.id, onDragStart: (e: React.DragEvent) => startCopyDrag(e, { kind: 'tasks', ids: [r.id], from: p.id }) } : { 'data-copy-row': r.id };
-  const copyKeys = bridge ? `\n${PROJECT_SPLIT_TEXT.copyKey}` : '';
+  const copyKeys = bridge ? `\n${PROJECT_SPLIT_TEXT.copyKey}\n${PROJECT_SPLIT_TEXT.moveKey}` : '';
   return { tree, rows, closed, toggle, sel, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create, later, rowEl, dragRow, copyKeys };
 }
 

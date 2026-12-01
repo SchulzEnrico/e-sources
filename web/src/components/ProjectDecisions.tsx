@@ -15,6 +15,8 @@ import * as Ps from '../workspace/persons';
 import { newId } from '../workspace/workspace';
 import { DECISION_TEXT as T } from '../workspace/terms';
 import { Icon } from './Icon';
+import { startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { PROJECT_SPLIT_TEXT as T_CP } from '../workspace/terms';
 import { useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
 import { WorkPadButton, openWorkPad } from './WorkPadOpen';
@@ -69,6 +71,7 @@ type Scope = 'all' | 'free' | string;
 /** V108 (E1): Entscheidungen mit oder ohne Projekt; ohne `p` mit Rad „Zeigen“ (Cockpit-Modus „Entscheidungen“). */
 export function Decisions({ ws, p, dispatch, say, open, scope: scope0, inPad, onToc }: { ws: Workspace; p?: Project; dispatch: (a: Action) => void; say: (t: string) => void; open?: string | null; scope?: string; inPad?: boolean; onToc?: (x: ContentsEntry) => void }) {
   const projects = ws.projects ?? [];
+  const bridge = useCopyBridge();
   // V112 F-228 Stufe 2: Kopf mit Überlauf – Überschrift und Rad „Zeigen“ bleiben
   const topRef = useRef<HTMLElement>(null);
   const topOvf = useOverflow(topRef, { label: OVERFLOW_TEXT.viewHead, keep: '.dc__head, .dc__scope' });
@@ -168,6 +171,12 @@ export function Decisions({ ws, p, dispatch, say, open, scope: scope0, inPad, on
                 {!p && shownScope === 'all' && <span className="dc__itemwhere">{projectName(x.projectId) ?? T.scopeFree}</span>}
                 <span className={`dc__state is-${x.state}`} title={T.stateHints[x.state]}>{T.states[x.state]}</span>
               </button>
+              {/* V250 (F-260 Schritt 3): Entscheidung in das Projekt der anderen Seite – als Entwurf ohne Bewertungen */}
+              {bridge && p && x.projectId === p.id && (
+                <button type="button" className="remind__x dc__copy" draggable aria-label={`${T_CP.decisionCopy(bridge.target.name)}: ${x.title}`} title={T_CP.decisionCopy(bridge.target.name)} onClick={() => bridge.send({ kind: 'decision', ids: [x.id], from: p.id })} onDragStart={(e) => startCopyDrag(e, { kind: 'decision', ids: [x.id], from: p.id })}>
+                  {'⇄\uFE0E'}
+                </button>
+              )}
             </li>
           ))}
         </ul>

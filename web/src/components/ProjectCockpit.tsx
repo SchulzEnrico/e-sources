@@ -58,8 +58,8 @@ import { DeskProjectBar } from './DeskProject';
 import { MoreLine } from './MoreLine';
 import { ProjectBacklog } from './ProjectBacklog';
 import { ProjectSearchField } from './ProjectSearchField';
-import { CopyCtx, type CopyAnchor, type CopyBridge, type CopyPayload, isCopyDrag, readCopyDrag } from './ProjectCopyBridge';
-import { copyTasks as copyTasksDry } from '../workspace/projectCopy';
+import { CopyCtx, type CopyAnchor, type CopyBridge, type CopyPayload, isCopyDrag, readCopyDrag, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { copyLocked, copyUndoOf, runCopy, type CopyInfo, type CopyUndo } from '../workspace/projectCopyRun';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** 2026-12-21 → 21.12.2026 */
@@ -406,29 +406,49 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     if (quiet !== true) tell(PROJECT_SPLIT_TEXT.swapped(second.name, a.name));
   };
   // V249 (F-260 Schritt 3): Übernehmen zwischen den Seiten – Meldung mit Rückgängig an der Seite, auf der gehandelt wurde
-  const [copyNote, setCopyNote] = useState<{ pane: 1 | 2; text: string; undo?: string[] } | null>(null);
+  // V250: eine Meldung für alle Arten – mit allgemeinem Rückgängig (CopyUndo) bzw. Nachfrage beim Verschieben (ask)
+  type CopyNote = { pane: 1 | 2; text: string; undo?: CopyUndo; ask?: () => void };
+  const [copyNote, setCopyNote] = useState<CopyNote | null>(null);
   const copyTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
-  const showCopy = (n: { pane: 1 | 2; text: string; undo?: string[] }) => {
+  const showCopy = (n: CopyNote) => {
     window.clearTimeout(copyTimer.current);
     setCopyNote(n);
     say(n.text);
-    copyTimer.current = window.setTimeout(() => setCopyNote(null), n.undo ? 15000 : 6000);
+    // Nachfrage bleibt stehen, bis man antwortet; Rückgängig 15 s, sonst 6 s
+    if (!n.ask) copyTimer.current = window.setTimeout(() => setCopyNote(null), n.undo ? 15000 : 6000);
+    if (n.ask || n.undo) window.setTimeout(() => document.querySelector<HTMLElement>(`.pj2__copynote[data-pane="${n.pane}"] button`)?.focus(), 60);
   };
-  const doCopy = (pl: CopyPayload, to: Project, anchor: CopyAnchor | undefined, pane: 1 | 2) => {
+  const copyText = (i: CopyInfo, to: string, replace?: boolean): string => {
     const S = PROJECT_SPLIT_TEXT;
-    if (to.state === 'done' || to.state === 'stopped') return showCopy({ pane, text: S.copyLocked(to.name) });
+    switch (i.kind) {
+      case 'tasks': return S.copied(i.count, i.total, to, i.dropped);
+      case 'move': return S.moved(i.count, to, i.dropped);
+      case 'rows': return S.copiedRows(i.count, i.form ?? '', to, i.dropped, !!i.formAdded);
+      case 'form': return i.set !== undefined ? S.copiedBrief(to, i.set, i.appended ?? 0, i.kept ?? 0) : S.copiedForm(i.form ?? '', to, !!replace);
+      case 'brief': return S.copiedBrief(to, i.set ?? 0, i.appended ?? 0, i.kept ?? 0);
+      case 'decision': return S.copiedDecision(i.count, to);
+    }
+  };
+  const doCopy = (pl: CopyPayload, to: Project, anchor: CopyAnchor | undefined, pane: 1 | 2, sure = false) => {
+    const S = PROJECT_SPLIT_TEXT;
+    if (copyLocked(to)) return showCopy({ pane, text: S.copyLocked(to.name) });
     if (to.id === LIVE_PROJECT && liveLocked()) return showCopy({ pane, text: S.copyLive(to.name) });
+    // Verschieben nur mit Nachfrage (ZP2) – Antwort am Ort
+    if (pl.kind === 'move' && !sure) {
+      if (pl.from === to.id) return showCopy({ pane, text: S.copyNone });
+      return showCopy({ pane, text: S.moveAsk(pl.ids.length, to.name), ask: () => doCopy(pl, to, anchor, pane, true) });
+    }
     const by = ws.profile?.name || undefined;
     const at = Date.now();
-    const r = pl.from === to.id ? null : copyTasksDry(ws, pl.ids, to.id, { ...anchor, now: at, by });
+    const r = runCopy(ws, pl, to.id, { ...anchor, now: at, by });
     if (!r) return showCopy({ pane, text: S.copyNone });
-    dispatch({ type: 'projectCopyTasks', ids: pl.ids, target: to.id, after: anchor?.after, under: anchor?.under, made: r.ids, at, by });
-    showCopy({ pane, text: S.copied(r.top.length, r.ids.length, to.name, r.dropped), undo: r.ids });
+    dispatch({ type: 'projectCopyRun', payload: pl, target: to.id, after: anchor?.after, under: anchor?.under, made: r.made, at, by });
+    showCopy({ pane, text: copyText(r.info, to.name, pl.kind === 'form' && pl.mode === 'replace'), undo: copyUndoOf(ws, r.ws) });
   };
   const bridgeOf = (self: Project, other: Project, pane: 1 | 2): CopyBridge => ({
     self: self.id,
-    target: { id: other.id, name: other.name, locked: other.state === 'done' || other.state === 'stopped' },
+    target: { id: other.id, name: other.name, locked: copyLocked(other) },
     send: (pl, a) => doCopy(pl, other, a, pane),
     receive: (pl, a) => doCopy(pl, self, a, pane),
   });
@@ -448,8 +468,10 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           },
           onDrop: (e: React.DragEvent) => {
             setDropOn(0);
-            const pl = readCopyDrag(e);
-            if (!pl) return;
+            const got = readCopyDrag(e);
+            if (!got) return;
+            // V250 (ZP2): mit Umschalt abgelegte Vorgänge werden verschoben (nach Nachfrage), sonst kopiert
+            const pl: CopyPayload = got.kind === 'tasks' && e.shiftKey ? { ...got, kind: 'move' } : got;
             e.preventDefault();
             if (pl.from === b.self) return;
             const row = (e.target as Element).closest?.('[data-copy-row]')?.getAttribute('data-copy-row') ?? undefined;
@@ -459,10 +481,20 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
       : {};
   const copyNoteView = (pane: 1 | 2) =>
     copyNote?.pane === pane ? (
-      <span className="paper__msg pj2__msg pj2__copynote" role="status">
+      <span className="paper__msg pj2__msg pj2__copynote" role="status" data-pane={pane}>
         {copyNote.text}
+        {copyNote.ask && (
+          <>
+            <button type="button" className="help__run" onClick={() => (setCopyNote(null), copyNote.ask!())}>
+              {PROJECT_SPLIT_TEXT.moveYes}
+            </button>
+            <button type="button" className="help__run" onClick={() => showCopy({ pane, text: PROJECT_SPLIT_TEXT.moveNot })}>
+              {PROJECT_SPLIT_TEXT.moveNo}
+            </button>
+          </>
+        )}
         {copyNote.undo && (
-          <button type="button" className="help__run" onClick={() => (dispatch({ type: 'projectCopyUndo', ids: copyNote.undo! }), showCopy({ pane, text: PROJECT_SPLIT_TEXT.undone }))}>
+          <button type="button" className="help__run" onClick={() => (dispatch({ type: 'projectCopyRevert', undo: copyNote.undo! }), showCopy({ pane, text: PROJECT_SPLIT_TEXT.undone }))}>
             {PROJECT_SPLIT_TEXT.undo}
           </button>
         )}
@@ -608,9 +640,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
               ✕ oben links, Rad „Projekt“, Rad „Ansicht“, eigene Suchleiste, ⇄; die Projektzeile entfällt, damit die Bereiche über den Ansichten gleich hoch sind */}
           {second && (
             <header className="pj2__head">
-              <button type="button" className="pj2__x fmedia__x" aria-label={PROJECT_SPLIT_TEXT.close1} title={PROJECT_SPLIT_TEXT.close1} onClick={() => (swapPanes(true), setSplit({ mode: 'one' }), tell(PROJECT_SPLIT_TEXT.closed1(second.name)))}>
-                ✕
-              </button>
+              {/* V250 (Enrico 21:56): das Hauptprojekt (erste Seite) hat kein ✕ – schließen lässt sich nur die Vergleichsseite */}
               <span className="layouts__label pj__wheel">
                 <span aria-hidden="true">{PROJECT_SPLIT_TEXT.project}</span>
                 <ModeWheel label={T.namePickLabel} value={shown.id} options={list.map((x) => ({ id: x.id, name: x.name }))} onChange={(id) => (setSel(id), tell(T.namePicked(list.find((x) => x.id === id)?.name ?? '')))} />
@@ -913,6 +943,7 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
     xTimer.current = noticeLater(() => setXMsg(null), undo ? 3 : 2);
   };
   const xc = useExchange(ws, dispatch, xTell, onImported);
+  const copyBridge = useCopyBridge();
   const kept = foreignCount(p.foreign) + Pj.tasksOfProject(ws, p.id).reduce((n, t) => n + foreignCount(t.foreign), 0);
   const edit = (patch: Patch, text: string = T.saved) => {
     dispatch({ type: 'projectEdit', id: p.id, patch });
@@ -952,6 +983,12 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
           </button>
         )}
         {Dp.desksOf(ws, p.id).length > 0 && <span className="lc__muted pj__desks">{DPT.ownList(Dp.desksOf(ws, p.id).length)}</span>}
+        {/* V250 (F-260 Schritt 3): Steckbrief in das Projekt der anderen Seite – leere Felder füllen, lange Texte anhängen */}
+        {copyBridge && (
+          <button type="button" className="help__run" draggable title={PROJECT_SPLIT_TEXT.briefCopy(copyBridge.target.name)} onClick={() => copyBridge.send({ kind: 'brief', from: p.id })} onDragStart={(e) => startCopyDrag(e, { kind: 'brief', from: p.id })}>
+            {'⇄\uFE0E'} {PROJECT_SPLIT_TEXT.briefBtn}
+          </button>
+        )}
         <button type="button" className="help__run pj__xchg" title={XT.exportHint} onClick={() => xc.exportProject(p.id)}>
           <Icon name="download" size={13} className="icon icon--inline" /> {XT.export}
         </button>
@@ -1306,8 +1343,9 @@ export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, o
   return (
     <section className={`pj2${active ? ' is-active' : ''}`} aria-label={S.region(project.name)} onFocusCapture={onActivate} onPointerDownCapture={onActivate}>
       <header className="pj2__head">
-        <button type="button" className="pj2__x fmedia__x" aria-label={S.close} title={S.close} onClick={onClose}>
-          ✕
+        {/* V250 (Enrico 22:00): ✕ ganz links und im selben Stil wie das ✕ der Pads und Slots (F-259) */}
+        <button type="button" className="pj2__x" aria-label={S.close} title={S.close} onClick={onClose}>
+          <Icon name="close" size={13} />
         </button>
         <span className="layouts__label pj__wheel">
           <span aria-hidden="true">{S.project}</span>

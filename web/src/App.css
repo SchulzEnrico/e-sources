@@ -13104,3 +13104,67 @@ body.is-explaining .tooltip { display: none !important; }
 .pc__split .pj2__body.is-drop::before { content: attr(data-drop-hint); position: sticky; top: 0; display: block; z-index: 6; padding: 4px 10px; font-weight: 600; background: var(--panel, #1b1d22); border-bottom: 2px dashed rgb(var(--accent-rgb, 192, 57, 43)); }
 .pc__split .pj2__body.is-drop [data-copy-row]:hover { box-shadow: inset 0 -2px 0 rgb(var(--accent-rgb, 192, 57, 43)); }
 .pj2__copynote .help__run { margin-left: 8px; }
+
+/* V250 (F-260 Schritt 3): Übernehmen aus Formularen – je Zeile (Markieren, ⇄ zum Klicken oder Ziehen), Auswahl-Leiste, ganzes Formular */
+.paper--form .pjf__table.is-fixed td.pjf__acts .pjf__pick { display: block; margin: 0 auto 2px; width: 14px; height: 14px; }
+.pjf__copyrow { cursor: grab; }
+.pjf__copyrow:active { cursor: grabbing; }
+.pjf__copyform { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pjf__copyform > span { color: var(--muted); font-size: 12px; }
+.pjf__picked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; padding: 4px 8px; border: 1px solid var(--accent); border-radius: 8px; font-size: 13px; }
+
+/* V250 (Enrico 22:00 „Das andere X muss wie überall nach ganz links … an das Design anpassen“): ✕ der zweiten Seite
+   ganz links im Kopf und im Clay-Stil wie das ✕ der Pads und Slots (F-259) – in hell und dunkel aus denselben Variablen */
+.pj2__head .pj2__x {
+  order: -1;
+  flex: none;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 29px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 7px;
+  color: var(--text);
+  cursor: pointer;
+  background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2)));
+  box-shadow: inset 2px 2px 4px rgba(var(--hi), 0.2), inset -3px -3px 6px rgba(var(--lo), 0.5), 3px 4px 9px rgba(0, 0, 0, 0.4);
+  transition: box-shadow 0.18s ease, scale 0.18s ease;
+}
+.pj2__head .pj2__x .icon { width: 13px; height: 13px; }
+.pj2__head .pj2__x:hover {
+  background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 45%, rgba(var(--hi), 0.2)), color-mix(in srgb, rgb(var(--accent-rgb)) 26%, rgba(var(--lo), 0.2)));
+  color: #fff;
+  scale: 1.06;
+  box-shadow: inset 2px 2px 4px rgba(var(--hi), 0.28), inset -3px -3px 6px rgba(var(--lo), 0.45), 0 0 0 1px rgba(var(--accent-rgb), 0.8), 0 0 10px rgba(var(--accent-rgb), 0.45), 3px 4px 9px rgba(0, 0, 0, 0.4);
+}
+.pj2__head .pj2__x:active { scale: 0.97; box-shadow: inset 3px 4px 8px rgba(0, 0, 0, 0.45), inset -2px -2px 4px rgba(var(--hi), 0.1); }
+.pj2__head .pj2__x:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
+@media (forced-colors: active) { .pj2__head .pj2__x { box-shadow: none; border: 1px solid ButtonText; } }
+@media (prefers-reduced-motion: reduce) { .pj2__head .pj2__x { transition: none; } .pj2__head .pj2__x:hover { scale: none; } }
+/* V250 (Enrico 22:02 „gleiche Aufteilung wie im Hauptprojekt“): Suchfeld auf beiden Seiten gleich breit statt „Rest füllen“ –
+   so stehen Projekt, Ansicht, Suche und ⇄ auf beiden Seiten in denselben Abständen; das ✕ der zweiten Seite steht davor */
+.pc__split .pj2__head .pjq { flex: 1 1 180px; max-width: 300px; min-width: 140px; }
+/* V250 (Enrico 22:04 „warum ist der X-Button eckig?“): rund wie alle Schließen-Knöpfe seit V93 (Pads 28 px, Slots 24 px) */
+.pj2__head .pj2__x { width: 28px; height: 28px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; }
+:root[data-theme='dark'] .pj2__head .pj2__x:not(:hover) {
+  background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--hi), 0.06)), color-mix(in srgb, rgb(var(--accent-rgb)) 3%, rgba(var(--lo), 0.35)));
+  box-shadow: inset 1px 1px 2px rgba(var(--hi), 0.12), inset -2px -2px 4px rgba(var(--lo), 0.55), 2px 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* V250 (Enrico 22:05/22:06 „Projekt und Ansicht nicht mittig über den Buttons“, „nicht auf einer Ebene“) – allgemeine Regel
+   für jedes beschriftete Rad (Beschriftung über dem Rad, .pj__wheel):
+   1. die Beschriftung steht mittig über dem Rad;
+   2. in einer Zeile mit anderen Knöpfen steht das Rad auf derselben Linie wie diese (Zeile unten bündig) –
+      die Beschriftung ragt darüber hinaus, statt die Gruppe aus Beschriftung und Rad mittig zu setzen. */
+.pj__wheel { justify-items: center; }
+.pj__wheel > span[aria-hidden='true'] { text-align: center; }
+:is(div, span, header, nav, section):has(> .pj__wheel) { align-items: flex-end; }
+/* 3. trägt das Rad sein ⋮ (Reihenfolge der Einträge, 18 px + 2 px Abstand), steht die Beschriftung über dem Rad selbst, nicht über Rad + ⋮;
+   4. alle Beschriftungen über Rädern gleich groß (vorher „Ansicht“ 11 px, „Projekt“ 13 px) */
+.pj__wheel:has(> .menu > .awheel__more) > span[aria-hidden='true'] { padding-right: 20px; }
+.pj__viewwheel > span[aria-hidden='true'] { font-size: 13px; }
+/* 5. Beschriftungen aller Räder einer Zeile auf derselben Höhe (gleicher Abstand zum Rad wie bei den übrigen) */
+.pj__wheel.pj__viewwheel { gap: 2px; line-height: normal; }

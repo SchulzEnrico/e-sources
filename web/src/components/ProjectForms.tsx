@@ -37,7 +37,9 @@ import { DevTable } from './TimeSheet';
 import { noticeLater } from '../workspace/flash';
 import { SAMPLES } from '../workspace/samples';
 import { refreshSample } from '../workspace/sampleRefresh';
-import { SAMPLE_REFRESH_TEXT as T_SR } from '../workspace/terms';
+import { SAMPLE_REFRESH_TEXT as T_SR, PROJECT_SPLIT_TEXT as T_CP } from '../workspace/terms';
+import { isCopyKey, isMoveKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { canCopyRows, NOTE_SOURCES } from '../workspace/projectCopyForms';
 import { useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
 import { WorkPadButton } from './WorkPadOpen';
@@ -166,6 +168,10 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
     window.setTimeout(() => document.querySelector<HTMLElement>('.sheet__msg .note__undo')?.focus(), 60);
   };
   const run = (op: Fk.FormOp | Ol.OutlineAction) => dispatch({ type: 'form', op });
+  // V250 (F-260 Schritt 3): mit zweiter Seite – Zeilen, Auswahl und ganze Formulare in das Projekt der anderen Seite übernehmen
+  const bridge = useCopyBridge();
+  const [picked, setPicked] = useState<string[]>([]);
+  useEffect(() => setPicked([]), [form.id, p.id, !!bridge]);
 
   useEffect(() => (setMsg(null), setAbkMsg(null)), [form.id, p.id]);
   // V159 (Enrico 14:24 „Die Meldung bleibt zu lange stehen“): Meldungen im Formular schließen nach der eingestellten
@@ -238,7 +244,20 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
     say(T.moved);
     focusRow(rowId);
   };
+  const rowCopy = !!bridge && canCopyRows(form);
+  /** markierte Zeilen, wenn die Zeile dazugehört – sonst nur diese Zeile */
+  const rowsFor = (rowId: string) => (picked.includes(rowId) && picked.length > 1 ? picked : [rowId]);
+  const sendRows = (rowId?: string) => {
+    if (!bridge) return;
+    const ids = rowId ? rowsFor(rowId) : picked;
+    if (!ids.length) return;
+    bridge.send({ kind: 'rows', form: form.id, ids, from: p.id });
+    setPicked([]);
+  };
+  const formCopy = !!bridge && form.layout !== 'figure' && (canCopyRows(form) || form.source === 'charter' || form.source === 'texts');
   const rowKey = (e: KeyboardEvent, rowId: string) => {
+    if (bridge && rowCopy && isCopyKey(e)) return e.preventDefault(), sendRows(rowId);
+    if (bridge && rowCopy && isMoveKey(e) && NOTE_SOURCES.includes(form.source)) return e.preventDefault(), bridge.send({ kind: 'move', ids: rowsFor(rowId), from: p.id });
     if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !Fk.canMoveRow(form)) return;
     e.preventDefault();
     move(rowId, e.key === 'ArrowUp' ? -1 : 1);
@@ -1023,6 +1042,20 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         {form.layout !== 'figure' && <button type="button" className="help__run pjf__fieldsbtn" aria-expanded={panel} aria-controls={panel ? `${base}-fields` : undefined} title={T.fieldsHint} onClick={(e) => (setPanel(!panel), setOutline(false), concealBar(e.currentTarget, `${base}-fields`, !panel))}>
           {T.fields}
         </button>}
+        {/* V250: ganzes Formular bzw. Kapiteltext in das Projekt der anderen Seite – anhängen oder ersetzen (Steckbrief: nur anhängen) */}
+        {formCopy && bridge && (
+          <span className="pjf__copyform" role="group" aria-label={T_CP.formCopyLabel(bridge.target.name)}>
+            <span aria-hidden="true" title={T_CP.formCopyLabel(bridge.target.name)}>{'⇄\uFE0E'} {T_CP.formCopy}:</span>
+            <button type="button" className="help__run" title={`${T_CP.formCopyLabel(bridge.target.name)} – ${T_CP.formAppendHint}`} onClick={() => bridge.send({ kind: 'form', form: form.id, mode: 'append', from: p.id })}>
+              {T_CP.formAppend}
+            </button>
+            {form.source !== 'charter' && (
+              <button type="button" className="help__run" title={`${T_CP.formCopyLabel(bridge.target.name)} – ${T_CP.formReplaceHint}`} onClick={() => bridge.send({ kind: 'form', form: form.id, mode: 'replace', from: p.id })}>
+                {T_CP.formReplace}
+              </button>
+            )}
+          </span>
+        )}
         <span className={`pjf__open${openCount ? ' is-open' : ''}`} title={T.openHint}>
           {openCount ? T.open(openCount) : T.allSet}
         </span>
@@ -1214,6 +1247,18 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
       {form.figure && form.layout !== 'record' && figureBlock()}
       {/* V187 (Z15–Z17): Auswertung Plan gegen Ist oben in Formular 14 „Lessons Learned“ */}
       {form.source === 'lessons' && <DevTable ws={ws} pid={p.id} dispatch={dispatch} />}
+      {/* V250: Mehrfachauswahl – Leiste direkt über der Tabelle (Meldung am Ort) */}
+      {bridge && picked.length > 0 && (
+        <div className="pjf__picked" role="group" aria-label={T_CP.pickCount(picked.length)}>
+          <span>{T_CP.pickCount(picked.length)}</span>
+          <button type="button" className="help__run" onClick={() => sendRows()}>
+            {'⇄\uFE0E'} {T_CP.pickCopy(picked.length, bridge.target.name)}
+          </button>
+          <button type="button" className="help__run" onClick={() => setPicked([])}>
+            {T_CP.pickClear}
+          </button>
+        </div>
+      )}
       <div ref={body} className="pjf__body">
         {form.layout === 'figure' ? null : form.layout === 'record' ? (
           !recRow ? (
@@ -1327,6 +1372,14 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
                         </td>
                       ))}
                       <td className="pjf__acts">
+                        {rowCopy && bridge && (
+                          <>
+                            <input type="checkbox" className="pjf__pick" checked={picked.includes(r.id)} aria-label={`${T_CP.rowPick}: ${lbl}`} title={T_CP.rowPick} onChange={(e) => setPicked((x) => (e.target.checked ? [...x, r.id] : x.filter((y) => y !== r.id)))} />
+                            <button type="button" className="remind__x pjf__copyrow" draggable aria-label={`${T_CP.rowCopy(bridge.target.name)}: ${lbl}`} title={`${T_CP.rowCopy(bridge.target.name)}${NOTE_SOURCES.includes(form.source) ? `\n${T_CP.moveKey}` : ''}`} onClick={() => sendRows(r.id)} onDragStart={(e) => startCopyDrag(e, { kind: 'rows', form: form.id, ids: rowsFor(r.id), from: p.id })}>
+                              {'⇄\uFE0E'}
+                            </button>
+                          </>
+                        )}
                         {Fk.canMoveRow(form) && (
                           <>
                             <button type="button" className="remind__x" aria-label={`${T.up}: ${lbl}`} title={T.up} disabled={i === 0} onClick={() => move(r.id, -1)}>

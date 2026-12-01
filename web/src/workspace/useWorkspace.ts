@@ -92,6 +92,7 @@ import * as FT from './focusTimer';
 import * as TSh from './timeSheet';
 import * as Dcs from './docs';
 import * as PCopy from './projectCopy';
+import * as PRun from './projectCopyRun';
 
 type S = { setup: ScreenSetup };
 
@@ -318,6 +319,9 @@ export type Action =
   | { type: 'projectCopyTasks'; ids: string[]; target: string; after?: string; under?: string; made: string[]; at: number; by?: string }
   /** V249: Kopien wieder herausnehmen */
   | { type: 'projectCopyUndo'; ids: string[] }
+  // V250 (F-260 Schritt 3): eine Aktion für alles Übernehmen (Formularzeilen, Formulare, Steckbrief, Entscheidung, Verschieben …)
+  | { type: 'projectCopyRun'; payload: PRun.CopyPayload; target: string; after?: string; under?: string; made: string[]; at: number; by?: string }
+  | { type: 'projectCopyRevert'; undo: PRun.CopyUndo }
   | { type: 'projectRemove'; id: string }
   | { type: 'projectRestore'; undo: Pj.ProjectUndo }
   | { type: 'noteProject'; id: string; project?: string }
@@ -745,6 +749,13 @@ function step(ws: Workspace, a: Action): Workspace {
     }
     case 'projectCopyUndo':
       return PCopy.undoCopy(ws, a.ids);
+    case 'projectCopyRun': {
+      let k = 0;
+      const r = PRun.runCopy(ws, a.payload, a.target, { after: a.after, under: a.under, now: a.at, by: a.by, makeId: () => a.made[k++] ?? W.newId() });
+      return r ? r.ws : ws;
+    }
+    case 'projectCopyRevert':
+      return PRun.revertCopy(ws, a.undo);
     case 'projectEdit':
       return Pj.editProject(ws, a.id, a.patch);
     case 'scrum':

@@ -21,7 +21,7 @@ import type {
 } from './types';
 
 /** App-Stand für die Meldung (FB6) – bei jedem Chat mitzählen. */
-export const APP_VERSION = 'V239';
+export const APP_VERSION = 'V240';
 export const FEEDBACK_MAX = 2000;
 export const TITLE_MAX = 200;
 export const TEXT_MAX = 8000;
@@ -454,7 +454,7 @@ export const missingCustom = (f: Feedback, raw: FeedbackFormRaw | undefined): Fe
   customOf(raw).filter((c) => c.required && (f.extra?.[c.id] === undefined || (c.type === 'bool' ? false : f.extra?.[c.id] === '')));
 
 /** Name einer Art im Projekt – umbenannt oder wie ab Werk. */
-export const kindName = (raw: FeedbackFormRaw | undefined, k: FeedbackKind): string => raw?.kinds?.[k] || FILE_LABELS.kind[k];
+export const kindName = (raw: FeedbackFormRaw | undefined, k: FeedbackKind, names: Record<FeedbackKind, string> = FILE_LABELS.kind): string => raw?.kinds?.[k] || names[k];
 /** Art im Projekt umbenennen; leer oder wie ab Werk = zurück auf Werk. */
 export function renameKind(raw: FeedbackFormRaw | undefined, k: FeedbackKind, name: string): FeedbackFormRaw | undefined {
   const n = cleanName(name, 30);

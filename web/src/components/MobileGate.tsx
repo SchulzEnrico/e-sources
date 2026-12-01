@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import '../App.css';
+import { MOBILE_TEXT } from '../workspace/terms';
 
 /**
  * V93 (Wunsch Enrico: „Sperr mal weitestgehend die Mobilansicht für Smartphones und mach da einen schönen Verweis
@@ -8,17 +9,7 @@ import '../App.css';
  * (Enrico V93: „ohne Trotzdem öffnen“).
  */
 
-export const MOBILE_TEXT = {
-  title: 'E‑Sources ist für den Computer gebaut',
-  lead: 'Auf dem Smartphone funktioniert E‑Sources derzeit nicht sinnvoll.',
-  why: 'Desks, Slots, Portale und Pads brauchen einen großen Bildschirm, eine Maus und eine Tastatur. Auf dem kleinen Bildschirm lässt sich das nicht vernünftig bedienen.',
-  how: 'Öffne E‑Sources bitte am Computer oder Laptop, im Browser deiner Wahl. Am besten ab etwa 1280 Pixel Breite.',
-  share: 'Adresse teilen',
-  copy: 'Adresse kopieren',
-  copied: 'Adresse kopiert – füge sie am Computer in die Adresszeile ein.',
-  shared: 'Geteilt.',
-  failed: 'Kopieren ging nicht – die Adresse steht oben in der Adresszeile.',
-};
+export { MOBILE_TEXT };
 
 type Nav = Navigator & { share?: (d: { title?: string; url?: string }) => Promise<void> };
 

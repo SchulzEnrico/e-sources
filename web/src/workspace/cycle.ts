@@ -4,6 +4,7 @@
  */
 import type { PanelMeta } from './types';
 import { tabLabel } from './workspace';
+import { FIXED_TEXT } from './terms';
 
 export type Dir = 1 | -1;
 
@@ -25,12 +26,12 @@ export function nextTabOf(p: PanelMeta, dir: Dir): string | null {
 export function tabSaid(p: PanelMeta, tabId: string): string {
   const i = p.tabs.findIndex((t) => t.id === tabId);
   if (i < 0) return '';
-  return `Tab ${i + 1} von ${p.tabs.length} in „${p.name}“: ${tabLabel(p.tabs[i])}`;
+  return FIXED_TEXT.tabOf(i + 1, p.tabs.length, p.name, tabLabel(p.tabs[i]));
 }
 
 /** Ansage, wenn es nichts zu wechseln gibt. */
 export function tabAlone(p: PanelMeta): string {
-  return `„${p.name}“ hat nur einen Tab. Das Plus neben den Tabs öffnet einen weiteren.`;
+  return FIXED_TEXT.tabAlone(p.name);
 }
 
 /**

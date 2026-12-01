@@ -116,6 +116,7 @@ import { clearDeskTints, deskTintCount, shownTint, slotTint } from './workspace/
 import { categoryOf, categoryPortals, categoryTint, suggestCategory } from './workspace/category';
 import { ruleOn, tintRuleId } from './workspace/rules';
 import { domainOf } from './workspace/sortHelp';
+import { FIXED_TEXT } from './workspace/terms';
 
 import { Colors } from './components/Colors';
 import { Closed as ClosedDialog } from './components/Closed';
@@ -161,6 +162,7 @@ import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
 import { KIT_TEXT, RADAR_TEXT, DESK_NAME_TEXT } from './workspace/terms';
+import { APP_TEXT } from './workspace/terms';
 import { sweepClips } from './workspace/audioStore';
 import { sweepPics } from './workspace/imageStore';
 import { audioRefs, imageRefs } from './workspace/notes';
@@ -235,23 +237,12 @@ interface Drag {
 }
 
 /** F-153: Benennung wie im Fokus-Radar – Mitte = tauschen, Rand = an dieser Position einsetzen. */
-const ZONE_LABEL: Record<T.Zone, string> = {
-  center: 'Tauschen',
-  left: 'An dieser Position einsetzen',
-  right: 'An dieser Position einsetzen',
-  top: 'An dieser Position einsetzen',
-  bottom: 'An dieser Position einsetzen',
-};
-const AREA_LABEL: Record<T.Side, string> = {
-  left: 'Am Rand einsetzen – links, ganze Höhe',
-  right: 'Am Rand einsetzen – rechts, ganze Höhe',
-  top: 'Am Rand einsetzen – oben, ganze Breite',
-  bottom: 'Am Rand einsetzen – unten, ganze Breite',
-};
-const SIDE_AT: Record<T.Side, string> = { left: 'links an', right: 'rechts an', top: 'oben an', bottom: 'unten an' };
+const ZONE_LABEL: Record<T.Zone, string> = APP_TEXT.zone;
+const AREA_LABEL: Record<T.Side, string> = APP_TEXT.area;
+const SIDE_AT: Record<T.Side, string> = APP_TEXT.sideAt;
 /** Hinweis am Zeiger, z. B. „links an „Recherche“ einsetzen“. */
 const ghostLabel = (target: string, zone: T.Zone, name: string) =>
-  target === T.AREA ? AREA_LABEL[zone as T.Side] ?? '' : zone === 'center' ? `mit „${name}“ tauschen` : `${SIDE_AT[zone]} „${name}“ einsetzen`;
+  target === T.AREA ? AREA_LABEL[zone as T.Side] ?? '' : zone === 'center' ? APP_TEXT.ghostSwap(name) : APP_TEXT.ghostSide(SIDE_AT[zone], name);
 /** Hervorhebung wie im Fokus-Radar: einsetzen gestreift in der Akzentfarbe, ablegen blau, tauschen schlicht. */
 const zoneClass = (zone: T.Zone) => (zone === 'center' ? 'drop--swap' : 'drop--dock');
 const dropLabel = (target: string, zone: T.Zone) => (target === T.AREA && zone !== 'center' ? AREA_LABEL[zone] : ZONE_LABEL[zone]);
@@ -263,10 +254,10 @@ const CORNERS: { c: Corner; x: 'left' | 'right'; y: 'top' | 'bottom' }[] = [
 ];
 
 /** F-160: Ansagen rund um gesammelte Desks. */
-const DESK_KEYS = 'Wechseln mit ⇄ oder Alt/⌥+K.';
-const DESK_NONE_HERE = 'Kein weiterer Desk hier gesammelt. Desks mit eigenem Fenster erreichst du über ⇄.';
-const DESK_ALONE = 'Es gibt nur diesen Desk. + NewDesk legt einen weiteren an.';
-const POPUP_BLOCKED = 'Der Browser hat den Desk blockiert – bitte Pop-ups für E-Sources erlauben. Bis dahin ist er gesammelt: ⇄ oder Alt/⌥+K zeigt ihn hier, im Cockpit holt „Eigenes Fenster“ ihn erneut.';
+const DESK_KEYS = APP_TEXT.deskKeys;
+const DESK_NONE_HERE = APP_TEXT.deskNoneHere;
+const DESK_ALONE = APP_TEXT.deskAlone;
+const POPUP_BLOCKED = APP_TEXT.popupBlocked;
 
 /**
  * F-27: Name des Zusatzfensters in der Kopfleiste. Klick (oder Doppelklick, Enter, F2) öffnet ein
@@ -494,7 +485,7 @@ function DeskApp(props: DeskProps) {
   const lookWarning = (() => {
     const w = contrastWarning(look.accent, shownTheme);
     // F-178: im Terminal sagen, dass ersatzweise Terminal-Grün leuchtet
-    return w && shownTheme === 'terminal' ? `${w} Deshalb leuchtet die Schrift gerade in Terminal-Grün.` : w;
+    return w && shownTheme === 'terminal' ? APP_TEXT.terminalGreen(w) : w;
   })();
   const [active, setActive] = useState<string | null>(mine[0]?.id ?? null);
   /** F-206 Schritt 3: Pads aus-/einblenden (nur in diesem Fenster) und geöffnete Note je Notizblock. */
@@ -655,7 +646,7 @@ function DeskApp(props: DeskProps) {
     const on = !autoTours;
     setToursAuto(on);
     setAutoTours(on);
-    notify(on ? 'Touren starten beim ersten Mal wieder von selbst.' : 'Touren starten nicht mehr von selbst – über Hilfe, Suche oder Einstellungen jederzeit.');
+    notify(on ? APP_TEXT.toursOn : APP_TEXT.toursOff);
   };
   /** F-172: Cockpit-Tour von Hand – Cockpit erst öffnen, dann (nach dem Aufbau) die Tour. */
   const startCockpitTour = () => {
@@ -812,7 +803,7 @@ function DeskApp(props: DeskProps) {
   // ?test=voll&version=alt tut so, als liefe eine ältere Version.
   const update = useUpdateCheck(PROBE && new URLSearchParams(window.location.search).get('version') === 'alt' ? 'alt' : __BUILD_ID__, window.self === window.top);
   useEffect(() => {
-    if (update.found) sayLive('Neue Version von E-Sources verfügbar. „Neu laden“ steht im Hinweis unter der Hilfe.');
+    if (update.found) sayLive(APP_TEXT.update);
   }, [update.found]);
   /** F-40 bis F-42, F-149: Launcher – Lage, offen/eingeklappt und Wahl Tab/Fenster je Desk. */
   const [launcher, setLauncherState] = useState<LauncherState>(() => loadLauncher(win ?? ''));
@@ -1182,7 +1173,7 @@ function DeskApp(props: DeskProps) {
 
   // F-36: Lesezeichen aus Chrome, Safari, Firefox, Edge (HTML-Datei) übernehmen und die Library so ausgeben.
   const exportBookmarks = async () => {
-    if (!ws.bookmarks.length) return notify('Die Library ist noch leer – es gibt nichts zu exportieren.');
+    if (!ws.bookmarks.length) return notify(APP_TEXT.libEmpty);
     // F-197: „Öffnen in“ mit Symbol gleich mit in die Datei – wer die Library im Browser importiert, hat es dabei
     const icon = await sendIconPng();
     const blob = new Blob([bookmarkFileOf(ws, new Date(), { href: sendCode, title: BOOKMARK_NAME, icon })], { type: 'text/html' });
@@ -1204,11 +1195,11 @@ function DeskApp(props: DeskProps) {
     if (!chosen) return;
     const html = await chosen.text();
     if (!looksLikeBookmarkFile(html)) {
-      setNotice(`„${chosen.name}“ ist keine Lesezeichen-Datei. Im Browser die Lesezeichen als HTML-Datei speichern (${browserExportLine()}) und diese Datei hier wählen. Die Tour „Import“ (Suche oder Hilfe) zeigt es Schritt für Schritt.`);
+      setNotice(APP_TEXT.notBookmarks(chosen.name, browserExportLine()));
       return;
     }
     const list = parseBookmarkFile(html);
-    if (!list.length) return setNotice(`In „${chosen.name}“ stehen keine Lesezeichen.`);
+    if (!list.length) return setNotice(APP_TEXT.noBookmarks(chosen.name));
     setBmImport({ name: chosen.name, list });
   };
   /**
@@ -1235,9 +1226,9 @@ function DeskApp(props: DeskProps) {
   const addPanel = (area?: string) => {
     // Hinweise nennen das Panel, auf das gestapelt wird – sein Name zeigt, wofür der Nutzer die Area verwendet.
     const frontId = area ? viewOf(ws, setup).arrangement?.areas[area]?.front : undefined;
-    const target = frontId ? `„${ws.panels.find((x) => x.id === frontId)?.name ?? ''}“` : 'diesem Stack';
+    const target = frontId ? `„${ws.panels.find((x) => x.id === frontId)?.name ?? ''}“` : APP_TEXT.thisStack;
     if (stackFull(ws, setup, area)) {
-      const text = `Auf ${target} liegen schon ${STACK_MAX} Portale – mehr gehen nicht. Schließe ein Portal oder lege es woanders an.`;
+      const text = APP_TEXT.stackFull(target, STACK_MAX);
       // F-114: am vorderen Portal des Stacks; ohne bekanntes Portal bleibt es beim Dialog
       return frontId ? setHint({ id: frontId, text }) : setNotice(text);
     }
@@ -1253,7 +1244,7 @@ function DeskApp(props: DeskProps) {
       // F-114: am neuen Portal, das jetzt vorn auf dem Stack liegt
       setHint({
         id: added.id,
-        text: `Jetzt liegen ${FOCUS_WARN} Portale auf ${target}. Ab hier nehmen Fokus und Übersicht ab – lieber Portale schließen oder anders verteilen.`,
+        text: APP_TEXT.stackWarn(FOCUS_WARN, target),
       });
     }
   };
@@ -1506,9 +1497,9 @@ function DeskApp(props: DeskProps) {
         const d = last;
         if (!d?.target || !d.stack) return;
         const name = ws.panels.find((x) => x.id === id)?.name ?? '';
-        if (!d.stack.ok) return notify(`Auf „${d.stack.label}“ liegen schon ${STACK_MAX} Portale. Schließe dort eines oder wähle einen anderen Slot.`);
+        if (!d.stack.ok) return notify(APP_TEXT.stackFullDrop(d.stack.label, STACK_MAX));
         dispatch({ type: 'move', ids: [id], from: setup, win, area: d.target });
-        notify(`„${name}“ liegt jetzt auf „${d.stack.label}“.`);
+        notify(APP_TEXT.stackMoved(name, d.stack.label));
       },
     );
   };
@@ -2618,7 +2609,7 @@ function DeskApp(props: DeskProps) {
   /** Tour „Farben“ von Hand: Dialog für das aktive Portal öffnen (auch aus der Design-Tour heraus). */
   const startColorsTour = () => {
     const id = colorsFor ?? currentPanel();
-    if (!id) return notify('Für die Tour „Farben“ braucht es ein offenes Portal – lege zuerst eines an.');
+    if (!id) return notify(APP_TEXT.colorsTourNeedsPortal);
     setDesign(false);
     setColorsCat(false);
     setColorsFor(id);
@@ -2850,13 +2841,13 @@ function DeskApp(props: DeskProps) {
     const here = (p.win ?? '') === (win ?? '');
     const target = here ? setup : (setupOfWindow(ws, p.win ?? '') ?? setup);
     dispatch({ type: 'remove', id, setup: target });
-    if (here && p.tabs.some((t) => t.url)) notify(`Portal „${p.name}“ geschlossen.`, HINT_SHORT, true);
+    if (here && p.tabs.some((t) => t.url)) notify(APP_TEXT.portalClosed(p.name), HINT_SHORT, true);
   };
   /** Tab schließen; mit Seite wird er gemerkt. */
   const closeTabOf = (id: string, tabId: string) => {
     const t = ws.panels.find((x) => x.id === id)?.tabs.find((x) => x.id === tabId);
     dispatch({ type: 'closeTab', id, tab: tabId });
-    if (t?.url) notify(`Tab ${tabLabel(t)} geschlossen.`, HINT_SHORT, true);
+    if (t?.url) notify(APP_TEXT.tabClosed(tabLabel(t)), HINT_SHORT, true);
   };
   /** F-170: Slotmaschine offen? */
   const [jackpot, setJackpot] = useState(false);
@@ -3124,14 +3115,14 @@ function DeskApp(props: DeskProps) {
     // F-149: Sources, die sich nicht einbetten lassen, gehen außerhalb auf
     if (opensOutside(ws, h.bookmark.url)) return launch(h.bookmark.url, h.bookmark.title, swap ? (launcher.how === 'tab' ? 'window' : 'tab') : launcher.how);
     const id = h.panel?.id ?? currentPanel();
-    if (!id) return notify('Lege zuerst einen Slot an, dann lässt sich die Source öffnen.');
+    if (!id) return notify(APP_TEXT.slotFirstSource);
     const name = ws.panels.find((x) => x.id === id)?.name ?? '';
     if (!sameSourceOk(id, h.bookmark.url, () => openHitIn(id, h.bookmark.url, name))) return;
     openHitIn(id, h.bookmark.url, name);
   };
   const openHitIn = (id: string, url: string, name: string) => {
     if (openBookmark(ws, id, url).result === 'full')
-      return notify(`Im Portal „${name}“ sind schon ${TAB_MAX} Tabs offen. Schließe dort einen Tab.`);
+      return notify(APP_TEXT.tabsFull(name, TAB_MAX));
     dispatch({ type: 'stackFront', setup, id });
     dispatch({ type: 'openBookmark', panel: id, url });
     rememberUrl(url);
@@ -3156,7 +3147,7 @@ function DeskApp(props: DeskProps) {
         }
     const st = notesMode ? undefined : St.stageOf(ws, win);
     const id = (st && shownView.slots.find((x) => x.id === st.area)?.front.id) || currentPanel();
-    if (!id) return notify('Lege zuerst einen Slot an, dann lässt sich die Quelle öffnen.');
+    if (!id) return notify(APP_TEXT.slotFirstQuelle);
     openHitIn(id, url, ws.panels.find((x) => x.id === id)?.name ?? '');
   };
   const openSourceRef = useRef(openSourceUrl);
@@ -3226,10 +3217,10 @@ function DeskApp(props: DeskProps) {
   const greetWhere = greetOn ? Ww.whereWas(ws, Date.now()) : undefined;
   const whereSaid = (w: Ww.WhereWas | undefined) => (w ? GREET_TEXT.say(w.card ? `${w.card.kind === 'doing' ? GREET_TEXT.doing : GREET_TEXT.lastCard} ${w.card.title || GREET_TEXT.untitled}.` : '', w.thoughts.length + w.more) : '');
   useEffect(() => {
-    if (greetOn) sayLive(`${greetText}${/[.!?…]$/.test(greetText) ? '' : '.'}${greetLast ? ` Zuletzt offen: ${greetLast.name}. Weitermachen steht in der Begrüßung oben rechts.` : ''} ${whereSaid(greetWhere)}`.trim());
+    if (greetOn) sayLive(`${greetText}${/[.!?…]$/.test(greetText) ? '' : '.'}${greetLast ? APP_TEXT.lastOpen(greetLast.name) : ''} ${whereSaid(greetWhere)}`.trim());
   }, []);
   useEffect(() => {
-    if (greetBack) sayLive(`${GREET_TEXT.back} ${GREET_TEXT.backSub(greetBack)}${greetLast ? ` Zuletzt offen: ${greetLast.name}.` : ''} ${whereSaid(Ww.whereWas(ws, Date.now()))}`.trim());
+    if (greetBack) sayLive(`${GREET_TEXT.back} ${GREET_TEXT.backSub(greetBack)}${greetLast ? APP_TEXT.lastOpenShort(greetLast.name) : ''} ${whereSaid(Ww.whereWas(ws, Date.now()))}`.trim());
   }, [greetBack]); // eslint-disable-line react-hooks/exhaustive-deps
   const closeGreeting = useCallback(() => (greetClosed(), setGreetOn(false), setGreetBack(0)), []);
   const continueLast = () => {
@@ -3239,7 +3230,7 @@ function DeskApp(props: DeskProps) {
   /** Portal dieses Desks nach vorn holen, ansagen und den Fokus in seine Adresszeile setzen. */
   const focusPortal = (id: string) => {
     showPanel(id);
-    sayLive(`${ws.panels.find((x) => x.id === id)?.name ?? 'Portal'} ist aktiv.`);
+    sayLive(APP_TEXT.active(ws.panels.find((x) => x.id === id)?.name ?? APP_TEXT.portal));
     // Fokus ins Portal (Adresszeile), damit die Tastatur dort weitermacht
     window.setTimeout(() => document.querySelector<HTMLElement>(`main section[data-panel-id="${id}"] input[data-address]`)?.focus(), 60);
   };
@@ -3518,19 +3509,19 @@ function DeskApp(props: DeskProps) {
   /** F-160: alle Desks in dieses Fenster holen – die anderen Fenster geben ihren Desk ab. */
   const collectHere = () => {
     const others = [...windows.open].filter((w) => w !== win).length;
-    if (others === 0) return notify(`Alle Desks sind schon hier gesammelt. ${DESK_KEYS}`);
+    if (others === 0) return notify(APP_TEXT.allHere(DESK_KEYS));
     quietUntil.current = Date.now() + 4000;
     windows.collect();
-    notify(`${others === 1 ? '1 Desk' : `${others} Desks`} hier gesammelt. ${DESK_KEYS}`);
+    notify(APP_TEXT.gathered(others, DESK_KEYS));
   };
   /** F-160: jeden gesammelten Desk wieder in einem eigenen Browserfenster öffnen (direkt aus dem Klick). */
   const distributeDesks = () => {
     const list = collectedDesks(ws, win, windows.open);
-    if (list.length === 0) return notify(ws.windows.length ? 'Alle Desks haben schon ein eigenes Fenster.' : DESK_ALONE);
+    if (list.length === 0) return notify(ws.windows.length ? APP_TEXT.allOwn : DESK_ALONE);
     const blocked = list.filter((d) => !openAppWindow(d.id));
-    if (blocked.length === 0) return notify(`${list.length === 1 ? '1 Desk' : `${list.length} Desks`} auf eigene Fenster verteilt.`);
+    if (blocked.length === 0) return notify(APP_TEXT.spread(list.length));
     const opened = list.length - blocked.length;
-    notify(`${opened > 0 ? `${opened} von ${list.length} Desks geöffnet. ` : ''}Der Browser hat ${blocked.map((d) => `„${d.name}“`).join(', ')} blockiert – bitte Pop-ups für E-Sources erlauben und noch einmal verteilen.`, 8000);
+    notify(APP_TEXT.spreadBlocked(opened, list.length, blocked.map((d) => d.name)), 8000);
   };
   /**
    * F-160: Automatisch sammeln – schließt ein Desk-Fenster, wartet sein Desk im Main Desk. Das
@@ -3551,7 +3542,7 @@ function DeskApp(props: DeskProps) {
       if (Date.now() < quietUntil.current || !ruleOn(wsRef.current, 'collect')) return;
       const names = gone.filter((w) => !openRef.current.has(w) && wsRef.current.windows.some((d) => d.id === w)).map((w) => `„${windowName(wsRef.current, w)}“`);
       if (names.length === 0) return;
-      notify(`${names.join(', ')} ${names.length === 1 ? 'ist' : 'sind'} jetzt im ${MAIN_NAME} gesammelt. ${DESK_KEYS}`);
+      notify(APP_TEXT.backToMain(names, MAIN_NAME, DESK_KEYS));
     }, 2000);
     return () => window.clearTimeout(t);
   }, [windows.open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -3576,9 +3567,9 @@ function DeskApp(props: DeskProps) {
     if (guest && ids.includes(guest.meta.id)) return notify(STAGE_TEXT.guestMove(guest.homeName));
     dispatch({ type: 'toWindow', ids, win: dest });
     const name = ws.panels.find((x) => x.id === id)?.name ?? '';
-    const what = ids.length > 1 ? `${ids.length} Portale` : `„${name}“`;
-    if (!openAppWindow(dest)) return notify(`${what} verschoben. ${POPUP_BLOCKED}`);
-    notify(`${what} ${dest ? 'auf dem anderen Desk' : 'auf dem Main Desk'}.`);
+    const what = ids.length > 1 ? APP_TEXT.portals(ids.length) : APP_TEXT.quoted(name);
+    if (!openAppWindow(dest)) return notify(APP_TEXT.movedBlocked(what, POPUP_BLOCKED));
+    notify(APP_TEXT.movedTo(what, !!dest));
   };
 
   /** F-28: Einstellung, in der ein Panel gerade liegt (eigenes Fenster: diese, sonst die zuletzt gesehene). */
@@ -3611,12 +3602,12 @@ function DeskApp(props: DeskProps) {
     if (lock && (whole || lock.single)) return notify(STAGE_TEXT.lockedMove);
     dispatch({ type: 'move', ids, from, win: t.win, area: t.area });
     const name = ws.panels.find((x) => x.id === id)?.name ?? '';
-    const what = ids.length > 1 ? `${ids.length} Portale` : `„${name}“`;
-    const where = t.area === NEW_AREA ? 'auf eigenem Slot' : t.area ? `auf „${t.label}“` : '';
-    if (t.win === win) return notify(`${what} jetzt ${where}.`);
-    const there = `${where ? `${where} ` : ''}im ${windowName(ws, t.win)}`;
-    if (!openAppWindow(t.win)) return notify(`${what} jetzt ${there}. ${POPUP_BLOCKED}`);
-    notify(`${what} jetzt ${there}.`);
+    const what = ids.length > 1 ? APP_TEXT.portals(ids.length) : APP_TEXT.quoted(name);
+    const where = t.area === NEW_AREA ? APP_TEXT.ownSlot : t.area ? APP_TEXT.onSlot(t.label) : '';
+    if (t.win === win) return notify(APP_TEXT.nowAt(what, where));
+    const there = APP_TEXT.inDesk(where, windowName(ws, t.win));
+    if (!openAppWindow(t.win)) return notify(APP_TEXT.nowAtBlocked(what, there, POPUP_BLOCKED));
+    notify(APP_TEXT.nowAt(what, there));
   };
 
   /**
@@ -3658,7 +3649,7 @@ function DeskApp(props: DeskProps) {
     if (!target || !slot) return notify(TOPBAR_TEXT.slotFirst);
     setActive(target);
     setSizeMode(true);
-    setSizeSaid(`Adjust für „${slotName(slot)}“ (${placeText(slot.rect)}). Pfeile oder W A S D verschieben die Kante, Umschalt die andere, Mausrad über einem Portal ebenso. Leertaste, Enter oder Esc beendet.`);
+    setSizeSaid(APP_TEXT.adjustStart(slotName(slot), placeText(slot.rect)));
   };
   sizeKeyRef.current = (e: KeyboardEvent) => {
     // F-155: Alt+G (Mac ⌥G) bzw. G im Größen-Modus = alle Areas gleich verteilen.
@@ -3779,7 +3770,7 @@ function DeskApp(props: DeskProps) {
       done();
       const isMax = mode.kind === 'max';
       setMode(isMax ? { kind: 'area' } : { kind: 'max', id: slot.front.id });
-      setSizeSaid(isMax ? `„${name}“ wieder auf dem Dashboard.` : `„${name}“ maximiert. M holt das Dashboard zurück.`);
+      setSizeSaid(isMax ? APP_TEXT.backOnDash(name) : APP_TEXT.maximized(name));
       return;
     }
     if (e.key === 'Tab') {
@@ -3790,7 +3781,7 @@ function DeskApp(props: DeskProps) {
       if (!next) return;
       setActive(next.front.id);
       if (mode.kind === 'max') setMode({ kind: 'max', id: next.front.id });
-      setSizeSaid(`Jetzt „${slotName(next)}“: ${placeText(next.rect)}.`);
+      setSizeSaid(APP_TEXT.nowSlot(slotName(next), placeText(next.rect)));
       return;
     }
     const cmd = sizeCmdOf(e);
@@ -3803,9 +3794,9 @@ function DeskApp(props: DeskProps) {
       setSizeSaid(
         cmd.kind === 'edge' && !edgeFor(view.tree, slot.id, cmd.dir, cmd.other)
           ? cmd.other
-            ? `„${name}“ hat ${horiz ? 'links und rechts' : 'oben und unten'} nur eine bewegliche Kante – ohne Umschalt verschieben.`
-            : `„${name}“ reicht schon über die ganze ${horiz ? 'Breite' : 'Höhe'} – dort gibt es keine Kante.`
-          : `„${name}“ lässt sich so nicht weiter ändern – ein Nachbar ist schon am kleinsten oder die Fläche zu Ende.`,
+            ? APP_TEXT.oneEdge(name, horiz)
+            : APP_TEXT.noEdge(name, horiz)
+          : APP_TEXT.stuck(name),
       );
       return;
     }
@@ -3876,7 +3867,7 @@ function DeskApp(props: DeskProps) {
       if (e.repeat) return;
       if (launcher.open && document.activeElement?.closest('.launcher, .launcher-min')) {
         setLauncher({ open: false });
-        sayLive('Launcher geschlossen.');
+        sayLive(APP_TEXT.launcherClosed);
         return window.setTimeout(() => document.querySelector<HTMLElement>('.tb-launcher')?.focus());
       }
       return showLauncher();
@@ -3893,7 +3884,7 @@ function DeskApp(props: DeskProps) {
         document.querySelector<HTMLElement>(`[data-panel-id="${id}"] [role="tab"][aria-selected="true"]`)?.focus({ preventScroll: true }),
       );
     const cur = currentPanel();
-    if (!cur) return say('Lege zuerst einen Slot an.');
+    if (!cur) return say(APP_TEXT.slotFirst);
     if (e.code === 'KeyT') {
       const meta = ws.panels.find((x) => x.id === cur);
       if (!meta) return;
@@ -4206,7 +4197,7 @@ function DeskApp(props: DeskProps) {
         engineName={engineOf(ws).name}
         linkDrag={linkDrag}
         onOpenNewTab={(url) => {
-          if (meta.tabs.length >= TAB_MAX) return notify(`Höchstens ${TAB_MAX} Tabs je Portal – lege den Link lieber in ein anderes Portal.`);
+          if (meta.tabs.length >= TAB_MAX) return notify(APP_TEXT.tabsMax(TAB_MAX));
           dispatch({ type: 'addTab', id: meta.id, url });
           setActive(meta.id);
           sayLive(WEB_TEXT.openedNewTab(hostOf(url)));
@@ -4229,7 +4220,7 @@ function DeskApp(props: DeskProps) {
             return notify(SOURCE_OPEN_TEXT.changed(own.title || hostOf(url), ok));
           }
           dispatch({ type: 'embed', url, ok });
-          if (!ok) notify('Gemerkt: Diese Domain öffnet ab jetzt außerhalb. Gespeicherte Sources davon stehen im Launcher (Alt/⌥+L).');
+          if (!ok) notify(APP_TEXT.outsideNoted);
         }}
         onImportBookmarks={importBookmarks}
         onToLauncher={(tabId, url) => {
@@ -4238,7 +4229,7 @@ function DeskApp(props: DeskProps) {
           if (!known) dispatch({ type: 'saveBookmark', bookmark: { id: newId(), title: '', url, category: NO_CATEGORY, tags: [], panels: [], origin: originOf(ws, 'launcher') } });
           closeTabOf(meta.id, tabId);
           setLauncher({ open: true, min: false });
-          sayLive(`${known?.title ?? hostOf(url)} liegt jetzt im Launcher. Tab geschlossen, Alt/⌥+Z holt ihn zurück.`);
+          sayLive(APP_TEXT.inLauncher(known?.title ?? hostOf(url)));
         }}
         onAddHere={() => (slotOfMeta ? addPanel(slotOfMeta.id) : addPanel())}
         hint={hint?.id === meta.id ? hint.text : undefined}
@@ -4246,7 +4237,7 @@ function DeskApp(props: DeskProps) {
         onHintDone={() => setHint(null)}
         onSetHome={() => {
           dispatch({ type: 'setHome', id: meta.id });
-          notify('Aktuelle Source ist jetzt die Start-Source dieses Portals.');
+          notify(APP_TEXT.startSource);
         }}
         notify={notify}
         ws={ws}
@@ -4263,13 +4254,13 @@ function DeskApp(props: DeskProps) {
           if (!sameSourceOk(meta.id, url, () => (dispatch({ type: 'openBookmark', panel: meta.id, url }), rememberUrl(url)))) return;
           // F-21: als Tab öffnen; bei voller Tab-Leiste (F-26) nur Hinweis
           if (openBookmark(ws, meta.id, url).result === 'full')
-            return notify(`Schon ${TAB_MAX} Tabs offen. Schließe einen Tab oder öffne die Source in einem anderen Portal.`);
+            return notify(APP_TEXT.tabsFullOther(TAB_MAX));
           dispatch({ type: 'openBookmark', panel: meta.id, url });
           rememberUrl(url);
         }}
         onClose={() => closePortal(meta.id)}
         onStartSwap={() => {
-          if (mine.length < 2) return notify('Zum Tauschen braucht es mindestens zwei Portale.');
+          if (mine.length < 2) return notify(APP_TEXT.swapNeedsTwo);
           if (stageLockOf(meta.id)) return notify(STAGE_TEXT.lockedSwap);
           setSwapFrom(swapFrom === meta.id ? null : meta.id);
         }}
@@ -4306,20 +4297,20 @@ function DeskApp(props: DeskProps) {
     (['left', 'right'] as const).forEach((side) => {
       if (can[side])
         out.push(
-          <div key={side} className={`grip grip--${side}`} title="Ziehen: Breite ändern" onPointerDown={(e) => startResize(e, id, side, undefined, 'ew-resize')} />,
+          <div key={side} className={`grip grip--${side}`} title={APP_TEXT.gripW} onPointerDown={(e) => startResize(e, id, side, undefined, 'ew-resize')} />,
         );
     });
     (['top', 'bottom'] as const).forEach((side) => {
       if (can[side])
         out.push(
-          <div key={side} className={`grip grip--${side}`} title="Ziehen: Höhe ändern" onPointerDown={(e) => startResize(e, id, undefined, side, 'ns-resize')} />,
+          <div key={side} className={`grip grip--${side}`} title={APP_TEXT.gripH} onPointerDown={(e) => startResize(e, id, undefined, side, 'ns-resize')} />,
         );
     });
     for (const k of CORNERS) {
       if (!can[k.x] || !can[k.y]) continue;
       const cursor = k.c === 'tl' || k.c === 'br' ? 'nwse-resize' : 'nesw-resize';
       out.push(
-        <div key={k.c} className={`grip grip--${k.c}`} title="Ziehen: Breite und Höhe ändern" onPointerDown={(e) => startResize(e, id, k.x, k.y, cursor)} />,
+        <div key={k.c} className={`grip grip--${k.c}`} title={APP_TEXT.gripWH} onPointerDown={(e) => startResize(e, id, k.x, k.y, cursor)} />,
       );
     }
     return out;
@@ -4347,7 +4338,7 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'addDesk', win: dest, std: standardContent(ws, display.standard, setup) });
     // F-160: Blockiert der Browser das Fenster, erscheint der neue Desk hier (der alte bleibt gesammelt).
     if (!openAppWindow(dest)) return props.onSwitch(dest, `„${name}“ angelegt und hier gezeigt – der Browser hat das neue Fenster blockiert. ${DESK_KEYS}`);
-    notify(`„${name}“ angelegt und in neuem Browserfenster geöffnet.`);
+    notify(APP_TEXT.newWindow(name));
   };
   /** V117 (PD2): „Eigener Desk“ – neuer Desk nur für ein Projekt, in eigenem Fenster, gleich im Project Desk. */
   const addOwnDesk = (pid: string, justMade?: string, sheet?: string, msg?: ImportMsg) => {
@@ -4390,15 +4381,15 @@ function DeskApp(props: DeskProps) {
         return setOverview(true);
       case 'view':
         cycleView();
-        return notify(`View: ${VIEW_NAME[VIEW_NEXT[viewNow]]}.`);
+        return notify(APP_TEXT.viewNow(VIEW_NAME[VIEW_NEXT[viewNow]]));
       case 'adjust':
         return startSizeMode();
       case 'distribute':
         dispatch({ type: 'distribute', setup });
-        return notify(`Alle ${view.slots.length} Slots gleich verteilt.`);
+        return notify(APP_TEXT.evened(view.slots.length));
       case 'maximize': {
         const id = currentPanel() ?? shownView.slots[0]?.front.id;
-        if (!id) return notify('Kein Portal zum Maximieren offen.');
+        if (!id) return notify(APP_TEXT.noMax);
         return setMode({ kind: 'max', id });
       }
       case 'newSlot':
@@ -4479,7 +4470,7 @@ function DeskApp(props: DeskProps) {
       case 'saveSlot': {
         const id = currentPanel();
         const slot = id ? view.slots.find((x) => x.panels.some((m) => m.id === id)) : view.slots[0];
-        if (!slot) return notify('Auf diesem Desk ist noch kein Slot.');
+        if (!slot) return notify(APP_TEXT.noSlot);
         return exportSlot(slot.panels.map((m) => m.id), slot.front.id);
       }
       case 'loadSlot':
@@ -4531,7 +4522,7 @@ function DeskApp(props: DeskProps) {
         setOverview(false);
         const id = currentPanel();
         const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
-        if (!pm) return notify('Erst ein Portal anklicken, dann die Tour „Entwickler-Modus“ starten.');
+        if (!pm) return notify(APP_TEXT.devTourFirst);
         if (!pm.dev) dispatch({ type: 'devPanel', id: pm.id });
         return window.setTimeout(() => setTour('dev'), pm.dev ? 0 : 250);
       }
@@ -4546,7 +4537,7 @@ function DeskApp(props: DeskProps) {
       case 'devMode': {
         const id = currentPanel();
         const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
-        if (!pm) return notify('Erst ein Portal anklicken, dann den Entwickler-Modus einschalten.');
+        if (!pm) return notify(APP_TEXT.devFirst);
         dispatch({ type: 'devPanel', id: pm.id });
         return notify(DEV_TEXT.switched(pm.name, !pm.dev));
       }
@@ -4638,12 +4629,12 @@ function DeskApp(props: DeskProps) {
                     <div
                       className={`sizepad${meta?.id === active ? ' is-active' : ''}`}
                       aria-hidden="true"
-                      title="Scrollen: Kante verschieben · Klick: dieses Portal wählen"
+                      title={APP_TEXT.edgeHint}
                       onWheel={(e) => onSizeWheel(e, s)}
                       onPointerDown={(e) => {
                         e.preventDefault();
                         if (meta) setActive(meta.id);
-                        setSizeSaid(`Jetzt „${slotName(s)}“: ${placeText(s.rect)}.`);
+                        setSizeSaid(APP_TEXT.nowSlot(slotName(s), placeText(s.rect)));
                       }}
                     />
                   )}
@@ -4793,14 +4784,14 @@ function DeskApp(props: DeskProps) {
     }
     if (
       needsConfirm(loadSyncMeta(), file.savedAt) &&
-      !window.confirm(`Der Stand auf diesem Gerät ist neuer als die Datei (${file.device}, ${when}). Trotzdem ersetzen?`)
+      !window.confirm(APP_TEXT.newerHere(file.device, when))
     )
       return;
     storeImported(file.workspace);
     dispatch({ type: 'replace', ws: file.workspace });
     setActive(file.workspace.panels[0]?.id ?? null);
     setMode({ kind: 'area' });
-    notify(`Stand übernommen (${file.device}, ${when}).`);
+    notify(APP_TEXT.taken(file.device, when));
   };
 
 
@@ -4846,7 +4837,7 @@ function DeskApp(props: DeskProps) {
             <button
               type="button"
               disabled={mine.length === 0}
-              title={`Alle Portale von ${winLabel} zurück auf den ${MAIN_NAME}`}
+              title={APP_TEXT.allBack(winLabel, MAIN_NAME)}
               onClick={() => {
                 const go = (dissolve: boolean) => {
                   dispatch({ type: 'returnAll', win, dissolve });
@@ -5968,7 +5959,7 @@ function DeskApp(props: DeskProps) {
             const cats = plan.newCategories.length;
             const loose = plan.fresh.filter((b) => !b.category).length;
             // F-180: viele Sources ohne Kategorie → gleich die Sortierhilfe anbieten
-            const text = `${plan.fresh.length} Sources in die Library übernommen${cats ? `, ${cats} ${cats === 1 ? 'Kategorie' : 'Kategorien'} neu` : ''}.${loose >= 5 ? ` Die Sortierhilfe bündelt die ${loose} ohne Kategorie.` : ''}`;
+            const text = APP_TEXT.imported(plan.fresh.length, cats, loose);
             notify(text);
             sayLive(text);
             if (loose >= 5) window.setTimeout(() => setSortOpen(true), 0);
@@ -6074,7 +6065,7 @@ function DeskApp(props: DeskProps) {
             const blocked = isBlocked(ws, normalizeUrl(url));
             if (!blocked) dispatch({ type: 'embed', url: normalizeUrl(url), ok: false });
             const host = hostOf(normalizeUrl(url));
-            sayLive(`${title.trim() || host} angelegt${blocked ? '' : `; ${host} öffnet ab jetzt außerhalb`}.`);
+            sayLive(APP_TEXT.createdOutside(title.trim() || host, host, blocked));
           }}
           say={sayLive}
           focusReq={launcherFocus}
@@ -6221,15 +6212,15 @@ function DeskApp(props: DeskProps) {
       <Tooltips />
       {/* F-155: Größen-Modus – Hilfe und Ansage */}
       {sizeMode && (
-        <div className="sizebar" role="region" aria-label="Adjust – Größe ändern">
-          <strong title={TERMS.adjust}>Adjust · Größe ändern</strong>
+        <div className="sizebar" role="region" aria-label={APP_TEXT.sizeRegion}>
+          <strong title={TERMS.adjust}>{APP_TEXT.sizeTitle}</strong>
           <span className="sizebar__keys">
-            W A S D / Pfeile: Kante · Umschalt: andere Kante · Mausrad über Portal: Kante · Q / E (− / +) diagonal · G gleich verteilen · 1–9 = 10–90 % · 0 = 100 % · F maximieren · Tab nächstes · Leertaste/Esc fertig
+            {APP_TEXT.sizeKeys}
           </span>
           <span className="sizebar__said" role="status">
             {sizeSaid}
           </span>
-          <button type="button" onClick={() => setSizeMode(false)} aria-label="Adjust beenden" title="Fertig (Enter/Esc)">
+          <button type="button" onClick={() => setSizeMode(false)} aria-label={APP_TEXT.sizeEnd} title={APP_TEXT.sizeDone}>
             <Icon name="close" size={14} />
           </button>
         </div>
@@ -6259,9 +6250,9 @@ function DeskApp(props: DeskProps) {
                 setFlash(null);
                 restore();
               }}
-              title="Wiederherstellen (Alt/⌥+Z)"
+              title={APP_TEXT.restore}
             >
-              Wiederherstellen
+              {FIXED_TEXT.restore}
             </button>
           )}
           {flashAction?.text === flash &&
@@ -6278,7 +6269,7 @@ function DeskApp(props: DeskProps) {
                 {a.label}
               </button>
             ))}
-          <button type="button" onClick={() => setFlash(null)} aria-label="Hinweis schließen" title="Schließen">
+          <button type="button" onClick={() => setFlash(null)} aria-label={APP_TEXT.hintClose} title={APP_TEXT.close}>
             <Icon name="close" size={14} />
           </button>
         </div>
@@ -6459,7 +6450,7 @@ function DeskApp(props: DeskProps) {
           <div className="notice__box" onClick={(e) => e.stopPropagation()}>
             <p>{notice}</p>
             <button type="button" autoFocus onClick={() => setNotice(null)}>
-              Verstanden
+              {FIXED_TEXT.understood}
             </button>
           </div>
         </div>
@@ -6551,15 +6542,15 @@ function Parked(props: { name: string; onBack: () => void }) {
   return (
     <main className="parked" aria-labelledby="parked-title">
       <h1 id="parked-title" ref={ref} tabIndex={-1}>
-        „{props.name}“ ist jetzt gesammelt
+        {APP_TEXT.parked(props.name)}
       </h1>
       <p>{TERMS.parked}</p>
       <div className="parked__actions">
-        <button type="button" onClick={() => window.close()} title="Schließt dieses Browserfenster (geht nicht in jedem Browser – dann einfach selbst schließen)">
-          Fenster schließen
+        <button type="button" onClick={() => window.close()} title={APP_TEXT.closeWindowHint}>
+          {APP_TEXT.closeWindow}
         </button>
         <button type="button" onClick={props.onBack}>
-          Hier wieder zeigen
+          {APP_TEXT.showHere}
         </button>
       </div>
     </main>

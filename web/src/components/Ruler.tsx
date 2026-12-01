@@ -4,6 +4,7 @@ import type { RulerSettings } from '../workspace/types';
 import { RULER_COLORS } from '../workspace/workspace';
 import { rulerSteps } from '../workspace/dev';
 import { RULER_TEXT } from '../workspace/terms';
+import { FIXED_TEXT } from '../workspace/terms';
 
 /** Symbol Lineal: schräg gestelltes Lineal mit Strichen (wie im alten Projekt). */
 export const RulerIcon = (
@@ -94,13 +95,13 @@ export function Ruler(props: {
           style={{ background: stroke }}
           onClick={() => props.onStyle({ color: color + 1 })}
           onWheel={(e) => props.onStyle({ color: color + (e.deltaY > 0 ? 1 : -1) })}
-          title="Strichfarbe wechseln (Klick oder Mausrad)"
-          aria-label="Strichfarbe wechseln"
+          title={FIXED_TEXT.rulerColorHint}
+          aria-label={FIXED_TEXT.rulerColor}
         />
-        <button type="button" className={labels ? 'on' : ''} onClick={() => props.onStyle({ labels: !labels })} title="Zahlen ein/aus" aria-label="Zahlen ein- oder ausblenden" aria-pressed={labels}>
+        <button type="button" className={labels ? 'on' : ''} onClick={() => props.onStyle({ labels: !labels })} title={FIXED_TEXT.rulerNumsHint} aria-label={FIXED_TEXT.rulerNums} aria-pressed={labels}>
           123
         </button>
-        <button type="button" onClick={props.onClose} title="Lineal in diesem Portal ausblenden" aria-label="Lineal ausblenden">
+        <button type="button" onClick={props.onClose} title={FIXED_TEXT.rulerHideHint} aria-label={FIXED_TEXT.rulerHide}>
           <Icon name="close" size={14} />
         </button>
       </div>

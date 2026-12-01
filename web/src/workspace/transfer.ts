@@ -1,6 +1,7 @@
 import { parseWorkspace, type SyncMeta } from './storage';
 import type { Workspace } from './types';
 import { PARTS, type PartId, type Selection, isAll, partialWorkspace } from './transferParts';
+import { FIXED_TEXT } from './terms';
 
 /**
  * F-121: Abgleich zwischen Geräten per JSON-Datei, bis der Server (F-81) kommt.
@@ -66,9 +67,9 @@ export function readTransferFile(text: string, now = new Date()): ReadResult {
   try {
     data = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'Die Datei ist kein gültiges JSON.' };
+    return { ok: false, error: FIXED_TEXT.noJson };
   }
-  if (!data || typeof data !== 'object') return { ok: false, error: 'Die Datei enthält keinen E-Sources-Stand.' };
+  if (!data || typeof data !== 'object') return { ok: false, error: FIXED_TEXT.noState };
   const d = data as Record<string, unknown>;
   if (d.format !== FILE_FORMAT) return { ok: false, error: 'Das ist keine Sicherungsdatei von E-Sources.' };
   if (typeof d.version !== 'number' || d.version > FILE_VERSION)
@@ -76,13 +77,13 @@ export function readTransferFile(text: string, now = new Date()): ReadResult {
   const savedAt = typeof d.savedAt === 'string' && !Number.isNaN(Date.parse(d.savedAt)) ? d.savedAt : null;
   if (!savedAt) return { ok: false, error: 'In der Datei fehlt der Speicherzeitpunkt.' };
   const ws = parseWorkspace(d.workspace);
-  if (!ws) return { ok: false, error: 'Der Stand in der Datei ist beschädigt.' };
-  const device = typeof d.device === 'string' ? d.device : 'unbekanntes Gerät';
+  if (!ws) return { ok: false, error: FIXED_TEXT.broken };
+  const device = typeof d.device === 'string' ? d.device : FIXED_TEXT.unknownDevice;
   // F-185: Sources ohne Herkunft kommen „aus Import der Arbeitsfläche“ (vom Gerät der Datei)
   const at = new Date(now).toISOString();
   ws.bookmarks = ws.bookmarks.map((b) => (b.origin ? b : { ...b, origin: { via: 'workspace', at, from: device } }));
   const parts = Array.isArray(d.parts) ? PARTS.filter((p) => (d.parts as unknown[]).includes(p)) : undefined;
-  if (parts && !parts.length) return { ok: false, error: 'In der Datei ist nichts ausgewählt.' };
+  if (parts && !parts.length) return { ok: false, error: FIXED_TEXT.nothingChosen };
   return { ok: true, file: { format: FILE_FORMAT, version: d.version, savedAt, device, workspace: ws, ...(parts ? { parts } : {}) } };
 }
 

@@ -12,6 +12,7 @@ import { noticeLater } from '../workspace/flash';
 import { newId } from '../workspace/workspace';
 import { Icon } from './Icon';
 import { SiteIcon, useDisplay } from './SiteIcon';
+import { FIXED_TEXT } from '../workspace/terms';
 
 const T = NS.SOURCE_LINK_TEXT;
 
@@ -81,7 +82,7 @@ export function SourceChips({ ws, note, dispatch, by }: Props) {
     window.clearTimeout(goneT.current);
     dispatch({ type: 'noteRelink', id: note.id, index: gone.index, link: gone.link, by });
     setGone(null);
-    setSay('Rückgängig');
+    setSay(FIXED_TEXT.undone);
   };
   const onChipKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const move = (to: number) => {
@@ -165,7 +166,7 @@ export function SourceChips({ ws, note, dispatch, by }: Props) {
                 ref={(el) => void (chipRefs.current[i] = el)}
                 type="button"
                 className="srcs__chip"
-                title={v.gone ? `${T.gone}: ${v.link.url}` : `${v.title}${v.spot ? ` · ${v.spot}` : ''}\n${v.open}\nF2: ${T.spot} · Entf: lösen`}
+                title={v.gone ? `${T.gone}: ${v.link.url}` : `${v.title}${v.spot ? ` · ${v.spot}` : ''}\n${v.open}\n${FIXED_TEXT.chipKeys(T.spot)}`}
                 aria-label={v.gone ? `${T.gone}: ${v.title}` : T.chip(v.title, v.spot)}
                 onClick={() => openSource({ url: v.open, title: v.title })}
                 onKeyDown={(e) => onChipKey(e, i)}
@@ -185,7 +186,7 @@ export function SourceChips({ ws, note, dispatch, by }: Props) {
                 <button type="button" className="srcs__mini srcs__icon" aria-label={`${T.spot} – ${v.title}`} title={`${T.spot} (F2): ${T.spotHint}`} onClick={() => setEdit(i)}>
                   <Icon name="rename" size={12} />
                 </button>
-                <button type="button" className="srcs__mini srcs__icon" aria-label={`Verbindung lösen – ${v.title}`} title="Verbindung lösen (Entf) – die Source bleibt in der Library" onClick={() => unlink(i)}>
+                <button type="button" className="srcs__mini srcs__icon" aria-label={FIXED_TEXT.unlinkLabel(v.title)} title={FIXED_TEXT.unlinkTitle} onClick={() => unlink(i)}>
                   <Icon name="close" size={12} />
                 </button>
               </>
@@ -298,7 +299,7 @@ function SourcePicker({ ws, note, onClose, onPick }: { ws: Workspace; note: Note
         <SiteIcon url={c.url} size={14} on={display.favicons} />
         <span className="srcpick__title">{c.title}</span>
         {c.where && <span className="srcpick__where">{c.where}</span>}
-        {on && <span className="srcpick__where">· verknüpft</span>}
+        {on && <span className="srcpick__where">{FIXED_TEXT.linked}</span>}
       </li>
     );
   };
@@ -311,7 +312,7 @@ function SourcePicker({ ws, note, onClose, onPick }: { ws: Workspace; note: Note
         aria-controls={`${lid}-list`}
         aria-activedescendant={cur ? `${lid}-${Math.min(at, all.length - 1)}` : undefined}
         aria-label={`${T.pick}. ${T.pickHint}`}
-        placeholder="Quelle suchen oder Adresse eingeben …"
+        placeholder={FIXED_TEXT.sourceSearch}
         value={q}
         autoFocus
         onChange={(e) => setQ(e.target.value)}

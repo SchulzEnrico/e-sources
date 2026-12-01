@@ -163,7 +163,7 @@ export function FeedbackQuick(props: {
             <span className="fbq__label" id="fbq-kind">{T.kindLabel}</span>
             <ModeWheel
               label={T.kindLabel}
-              options={FEEDBACK_KINDS.map((k) => ({ id: k, name: toProject ? kindName(toProject.feedbackForm, k) : T.kinds[k], hint: T.kindHints[k] }))}
+              options={FEEDBACK_KINDS.map((k) => ({ id: k, name: toProject ? kindName(toProject.feedbackForm, k, T.kinds) : T.kinds[k], hint: T.kindHints[k] }))}
               value={kind}
               onChange={(id) => setKind(id as FeedbackKind)}
             />

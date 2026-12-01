@@ -7,6 +7,7 @@
  */
 import { splitTerm, termKey } from './glossary';
 import { CASE_TEXT, DESK_LAYOUT_TEXT, PSP_TEXT, TERMS } from './terms';
+import { PIC_TEXT as T_PIC } from './terms';
 
 export type PicKind = 'chain' | 'modes' | 'float' | 'cockpit' | 'library' | 'adjust' | 'stage' | 'sheets' | 'spaces' | 'psp' | 'gantt' | 'net';
 export type PicPart =
@@ -23,40 +24,7 @@ export type PicPart =
   | 'gantt' | 'criticalPath' | 'totalFloat' | 'milestone'
   | 'networkPlan';
 
-export const PIC_TEXT = {
-  show: 'Bild zeigen',
-  hide: 'Bild ausblenden',
-  showHint: (t: string) => `Schema-Bild zu „${t}“ zeigen – das erklärte Teil ist hervorgehoben`,
-  here: 'hier erklärt',
-  legend: 'Legende',
-  fig: (n: number, title: string) => `Abb. ${n} – ${title}`,
-  alt: (title: string, names: string[], hi: string) => `Schema „${title}“ mit ${names.join(', ')}. Hervorgehoben: ${hi}.`,
-  example: 'Beispiel:',
-  showMe: 'Zeig es mir',
-  showMeHint: (t: string) => `„${t}“ auf deinem Desk einrahmen (schließt die Hilfe; Esc oder Klick beendet)`,
-  showMeAt: (t: string) => `Hier: ${t}`,
-  showMeEnd: 'Esc oder Klick beendet',
-  showMeSay: (t: string) => `${t} ist eingerahmt. Esc beendet.`,
-  withPic: 'mit Bild',
-  /** Teile ohne eigenen Begriff in TERMS */
-  radar: 'Radar',
-  star: 'Stern',
-  browser: 'Neuer Browser-Tab',
-  titles: {
-    chain: 'Aufbau eines Desks',
-    modes: 'Die vier Desk-Ansichten',
-    float: 'Pads und Dock über dem Desk',
-    cockpit: 'Cockpit mit Radar',
-    library: 'Source in der Library speichern',
-    adjust: 'View und Adjust',
-    stage: 'Main Stage und Launcher',
-    sheets: 'Drei Arten von Sheets',
-    spaces: 'Space, Case und Layout',
-    psp: 'Projektstrukturplan (PSP)',
-    gantt: 'Gantt mit kritischem Pfad',
-    net: 'Netzplan mit Puffer',
-  } as Record<PicKind, string>,
-};
+export const PIC_TEXT = T_PIC as Omit<typeof T_PIC, 'titles'> & { titles: Record<PicKind, string> };
 
 /** Reihenfolge der Bilder (für Abbildungsnummern im Handbuch, B7) */
 export const PIC_ORDER: PicKind[] = ['chain', 'modes', 'float', 'cockpit', 'library', 'adjust', 'stage', 'sheets', 'spaces', 'psp', 'gantt', 'net'];

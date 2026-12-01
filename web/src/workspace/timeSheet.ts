@@ -12,6 +12,7 @@ import type { ClockDay, Lesson, Note, Stamp, StampKind, TimeEntry, Workspace } f
 import { logOf, sumHours } from './focusTimer';
 import { planHours } from './gpm';
 import { entryKindOf } from './projectSearch';
+import { ARBZG_TEXT, STAMP_LABEL as T_STAMP } from './terms';
 
 const ME = 'pn-ich'; // = persons.ME_ID (kein Import, sonst Kreis über notes)
 const meOf = (ws: Workspace): string => (ws.persons ?? []).find((p) => p.me)?.id ?? ME;
@@ -213,7 +214,7 @@ export function sheetCsv(ws: Workspace, s: Sheet): string {
 
 // ------------------------------------------------------------------ Stechuhr (Z10, Z11, Z20, Z21, Z22)
 
-export const STAMP_LABEL: Record<StampKind, string> = { in: 'Kommen', pause: 'Pause', back: 'Weiter', out: 'Gehen' };
+export const STAMP_LABEL: Record<StampKind, string> = T_STAMP;
 export type ClockState = 'out' | 'in' | 'pause';
 
 export const clockDay = (ws: Workspace, person: string, day: string): ClockDay | undefined =>
@@ -260,10 +261,7 @@ export function arbzgHint(c: ClockDay | undefined, now?: number): '6h' | '9h' | 
   if (work > 6 * 60 && pause < 30) return '6h';
   return null;
 }
-export const ARBZG_TEXT = {
-  '6h': 'Mehr als 6 Stunden gearbeitet – nach dem Arbeitszeitgesetz (§ 4) stehen dir mindestens 30 Minuten Pause zu.',
-  '9h': 'Mehr als 9 Stunden gearbeitet – nach dem Arbeitszeitgesetz (§ 4) stehen dir mindestens 45 Minuten Pause zu.',
-} as const;
+export { ARBZG_TEXT };
 
 export type ClockOp =
   | { k: 'stamp'; person: string; kind: StampKind; at?: string; day?: string }

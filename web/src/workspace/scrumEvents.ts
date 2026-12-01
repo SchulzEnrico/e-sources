@@ -11,6 +11,7 @@ import { editProject, projectById } from './projects';
 import { addDays, isWorkday } from './schedule';
 import { calendarFor, withCalendar } from './calendar';
 import { setSprints, sprintsOf } from './sprints';
+import { SHEET_NAME_TEXT } from './terms';
 
 export type ScrumEventKind = 'planning' | 'daily' | 'review' | 'retro';
 export type ScrumTimeKey = 'planning' | 'daily' | 'review';
@@ -205,7 +206,7 @@ export function parseScrumAt(v: unknown): Project['scrumAt'] | undefined {
 // ---------------------------------------------------------------- iCal
 
 /** Kalendername der Termine (SUMMARY) – deutsch wie im Glossar. */
-export const SCRUM_EVENT_NAME: Record<ScrumEventKind, string> = { planning: 'Sprint Planning', daily: 'Daily Scrum', review: 'Sprint Review', retro: 'Sprint-Retrospektive' };
+export const SCRUM_EVENT_NAME: Record<ScrumEventKind, string> = SHEET_NAME_TEXT.scrumEvent;
 
 /** VEVENT-Zeilen (ohne Falten) für die Termine; Uhrzeit als örtliche Zeit (ohne Zone), gekennzeichnet mit X-E-SOURCES-SCRUM. */
 export function scrumIcsEvents(ws: Workspace, pid: string, stamp: string, esc: (s: string) => string): string[] {

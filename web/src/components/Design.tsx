@@ -15,6 +15,7 @@ import { DESIGN_TEXT, DESK_LOOK_TEXT, LANG_TEXT, LOOK_TEXT, TINT_TEXT, WIDTH_TEX
 import { UI_LANGS, type UiLang, setUiLang, uiLang } from '../workspace/lang';
 import { CONTENT_WIDTHS, type ContentWidth } from '../workspace/contentWidth';
 import { backdropClose } from '../workspace/backdrop';
+import { FIXED_TEXT } from '../workspace/terms';
 
 interface Props {
   look: Look;
@@ -89,7 +90,7 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
           {LOOK_TEXT.title} <span className="design__desk">· {DESK_LOOK_TEXT.scope(desk)}</span>
         </h2>
         <button type="button" className="design__tour" onClick={onTour} title={LOOK_TEXT.tourTitle} aria-label={LOOK_TEXT.tour}>
-          Tour
+          {FIXED_TEXT.tour}
         </button>
         <button type="button" className="help__x" onClick={onClose} title={LOOK_TEXT.closeTitle} aria-label={LOOK_TEXT.close}>
           <Icon name="close" size={14} />

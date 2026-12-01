@@ -15,6 +15,7 @@ import { isOffDay } from './calendar';
 import { notesOf, isFinished, shownNote, hasDraft } from './notes';
 import { capacityOn, personById, personList } from './persons';
 import { hoursFor, involves } from './gpm';
+import { FIXED_TEXT } from './terms';
 
 export const URGENT_WEIGHT = 1.5;
 export const WARN_AT = 0.8;
@@ -189,11 +190,11 @@ export const hoursText = (h: number): string => `${String(round(h)).replace('.',
 
 /** P13: Fokus-Zeile „Diese Woche 32 von 40 h · 3 dringend · +2 ohne Aufwand“. */
 export function focusLine(ws: Workspace, w: WeekLoad): string {
-  const parts = [`Diese Woche ${hoursText(w.hours).replace(' h', '')} von ${hoursText(w.capacity)}`];
+  const parts = [FIXED_TEXT.weekOf(hoursText(w.hours).replace(' h', ''), hoursText(w.capacity))];
   const urgent = w.notes.filter((id) => notesOf(ws).find((n) => n.id === id)?.urgent).length;
-  if (urgent) parts.push(`${urgent} dringend`);
-  if (w.noEffort) parts.push(`+${w.noEffort} ohne Aufwand`);
-  if (w.draft) parts.push(`${hoursText(w.draft)} vorläufig`);
+  if (urgent) parts.push(FIXED_TEXT.urgent(urgent));
+  if (w.noEffort) parts.push(FIXED_TEXT.noEffort(w.noEffort));
+  if (w.draft) parts.push(FIXED_TEXT.draft(hoursText(w.draft)));
   return parts.join(' · ');
 }
 

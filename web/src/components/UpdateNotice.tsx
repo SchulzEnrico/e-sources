@@ -9,6 +9,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { barSpot, clearOf, placeBelow } from '../workspace/flash';
 import { TERMS } from '../workspace/terms';
+import { FIXED_TEXT } from '../workspace/terms';
 
 interface Props {
   onReload: () => void;
@@ -68,11 +69,11 @@ export function UpdateNotice({ onReload, onLater }: Props) {
         {detail.charAt(0).toUpperCase() + detail.slice(1)}.
       </p>
       <div className="update__actions">
-        <button type="button" className="update__go" onClick={onReload} aria-label="E-Sources neu laden">
-          Neu laden
+        <button type="button" className="update__go" onClick={onReload} aria-label={FIXED_TEXT.reloadLabel}>
+          {FIXED_TEXT.reload}
         </button>
-        <button type="button" onClick={onLater} title="Hinweis ausblenden (Esc); erscheint wieder bei einer noch neueren Version">
-          Später
+        <button type="button" onClick={onLater} title={FIXED_TEXT.laterHint}>
+          {FIXED_TEXT.later}
         </button>
       </div>
     </section>

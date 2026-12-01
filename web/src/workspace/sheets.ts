@@ -12,6 +12,7 @@ import * as CFd from './cardFields';
 import * as Mi from './mirrors';
 import { starFirst } from './stars';
 import { MATRIX_TEXT } from './terms';
+import { SHEET_NAME_TEXT } from './terms';
 
 // ---------- Kanban: Spalte ↔︎ Zustand (K2) ----------
 
@@ -25,7 +26,7 @@ export function colStateOf(c: Pick<NoteColumn, 'name' | 'state'>): ColState {
   return 'open';
 }
 
-export const COL_STATE_NAME: Record<ColState, string> = { open: 'offen', doing: 'in Arbeit', review: 'in Prüfung', done: 'erledigt' };
+export const COL_STATE_NAME: Record<ColState, string> = SHEET_NAME_TEXT.colState;
 
 /** Zustand, den eine Karte in dieser Spalte bekommt (Abnahme macht aus „erledigt“ „in Prüfung“ – setState). */
 const stateFor = (c: ColState): NoteState => c;
@@ -159,7 +160,7 @@ export function syncBoards(ws: Workspace, noteId: string): Workspace {
 
 export type ColSort = 'due' | 'important' | 'title' | 'votes' | `f:${string}`;
 export const COL_SORTS: readonly ColSort[] = ['due', 'important', 'title'];
-export const COL_SORT_NAME: Record<'due' | 'important' | 'title' | 'votes', string> = { due: 'Fälligkeit', important: 'Wichtigkeit', title: 'Titel (A–Z)', votes: 'Stimmen (meiste zuerst)' };
+export const COL_SORT_NAME: Record<'due' | 'important' | 'title' | 'votes', string> = SHEET_NAME_TEXT.colSort;
 
 /** Spalte einmal sortieren (wie Trello „Liste sortieren nach …“): ändert die Reihenfolge der Karten dauerhaft. */
 export function sortCol(ws: Workspace, viewId: string, colId: string, by: ColSort): Workspace {
@@ -251,7 +252,7 @@ export function renameTask(ws: Workspace, noteId: string, title: string, act: No
 
 export type TodoOrder = 'own' | 'due' | 'important';
 export const TODO_ORDERS: readonly TodoOrder[] = ['own', 'due', 'important'];
-export const TODO_ORDER_NAME: Record<TodoOrder, string> = { own: 'Eigene', due: 'Fällig', important: 'Wichtig' };
+export const TODO_ORDER_NAME: Record<TodoOrder, string> = SHEET_NAME_TEXT.todoOrder;
 
 export interface Row {
   note: Note;

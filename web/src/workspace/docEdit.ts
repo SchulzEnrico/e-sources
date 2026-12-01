@@ -20,6 +20,7 @@ import { type FVal, isErr, toFileFormula } from './formula';
 import { parseRels, resolvePath } from './docxRead';
 import * as F from './docFormat';
 import * as XE from './xlsxEdit';
+import { FIXED_TEXT } from './terms';
 
 export class EditError extends Error {}
 
@@ -192,7 +193,7 @@ export async function saveDocx(bytes: ArrayBuffer | Uint8Array, edits: WordEdit[
     const p = elems(parseXml(piece))[0];
     return !!p && p.n === 'w:p' && findAll(p, 'w:t').map(textOf).join('') === old;
   };
-  const stale = () => new EditError('Die Datei hat sich inzwischen geändert – bitte neu öffnen.');
+  const stale = () => new EditError(FIXED_TEXT.fileChanged);
   // Absätze, die beim Löschen nur geleert werden dürfen
   const keep = new Set<number>();
   const root = parseXml(xml);
@@ -342,7 +343,7 @@ function cellsOf(row: XNode): { node: XNode; c: number }[] {
 /** Setzt eine Zelle im Quelltext eines Tabellenblatts. Ausgangspunkt einer geteilten oder Matrix-Formel: Fehler. */
 export function setCell(xml: string, a: string, v: CellValue): string {
   const at = parseAddr(a);
-  if (!at) throw new EditError(`Adresse „${a}“ ungültig`);
+  if (!at) throw new EditError(FIXED_TEXT.badAddress(a));
   const A = a.toUpperCase().replace(/\$/g, '');
   const sd = find(parseXml(xml), 'sheetData');
   if (!sd || sd.s === undefined || sd.e === undefined) throw new EditError('Blatt ohne Daten');
@@ -353,7 +354,7 @@ export function setCell(xml: string, a: string, v: CellValue): string {
     const cell = cells.find((x) => x.c === at.c);
     if (cell) {
       const f = kid(cell.node, 'f');
-      if (f && (f.a.t === 'array' || (f.a.t === 'shared' && f.a.ref))) throw new EditError(`${A} ist Ausgangspunkt einer gemeinsamen Formel – bitte in Excel ändern.`);
+      if (f && (f.a.t === 'array' || (f.a.t === 'shared' && f.a.ref))) throw new EditError(FIXED_TEXT.sharedFormula(A));
       return xml.slice(0, cell.node.s!) + cellXml(A, cell.node.a.s, v) + xml.slice(cell.node.e!);
     }
     if (v.k === 'empty') return xml;
@@ -394,9 +395,9 @@ export function markRecalc(wbXml: string): string {
 /** Erlaubter Blattname (Excel: 1–31 Zeichen, nicht : \ / ? * [ ], nicht mit ' am Rand). */
 export function sheetNameProblem(name: string, others: string[]): string | null {
   const n = name.trim();
-  if (!n) return 'Der Name darf nicht leer sein.';
-  if (n.length > 31) return 'Höchstens 31 Zeichen.';
-  if (/[:\\/?*[\]]/.test(n)) return 'Nicht erlaubt sind : \\ / ? * [ ].';
+  if (!n) return FIXED_TEXT.sheetEmpty;
+  if (n.length > 31) return FIXED_TEXT.sheetLong;
+  if (/[:\\/?*[\]]/.test(n)) return FIXED_TEXT.sheetChars;
   if (/^'|'$/.test(n)) return 'Kein Apostroph am Anfang oder Ende.';
   if (others.some((o) => o.toLocaleLowerCase('de') === n.toLocaleLowerCase('de'))) return 'Diesen Namen hat schon ein anderes Blatt.';
   return null;

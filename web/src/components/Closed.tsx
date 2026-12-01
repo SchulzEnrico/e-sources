@@ -9,6 +9,7 @@ import { agoText, closedLabel } from '../workspace/closed';
 import type { Closed as Entry } from '../workspace/types';
 import { hostOf } from '../workspace/workspace';
 import { backdropClose } from '../workspace/backdrop';
+import { FIXED_TEXT } from '../workspace/terms';
 
 interface Props {
   entries: Entry[];
@@ -46,8 +47,8 @@ export function Closed({ entries, onRestore, onClose }: Props) {
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="closed-title">Zuletzt geschlossen</h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label="Zuletzt geschlossen schließen">
+        <h2 id="closed-title">{FIXED_TEXT.closedTitle}</h2>
+        <button type="button" className="help__x" onClick={onClose} title={FIXED_TEXT.closeEsc} aria-label={FIXED_TEXT.closeWhat(FIXED_TEXT.closedTitle)}>
           <Icon name="close" size={14} />
         </button>
       </header>
@@ -64,7 +65,7 @@ export function Closed({ entries, onRestore, onClose }: Props) {
                 <div className="help__row">
                   <h4 className="help__name">{closedLabel(c)}</h4>
                   <button type="button" className="help__run closed__btn" onClick={() => onRestore(c.id)} aria-label={`${closedLabel(c)} wiederherstellen`}>
-                    Wiederherstellen
+                    {FIXED_TEXT.restore}
                   </button>
                 </div>
                 <p className="help__text">

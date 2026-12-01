@@ -10,6 +10,7 @@ import * as I from '../workspace/inspect';
 import { INSPECT_TEXT as T } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { ModeWheel } from './ModeWheel';
+import { FIXED_TEXT } from '../workspace/terms';
 
 type Frame = HTMLIFrameElement | null;
 
@@ -369,7 +370,7 @@ export function Inspector(props: {
             )}
             {props.onOwnTab && (
               <button type="button" onClick={props.onOwnTab}>
-                Eigener Tab
+                {FIXED_TEXT.ownTab}
               </button>
             )}
           </p>

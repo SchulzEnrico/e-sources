@@ -21,6 +21,7 @@ import * as Pr from '../workspace/prepare';
 import { getPic, putPic, shrinkImage } from '../workspace/imageStore';
 import { newId } from '../workspace/workspace';
 import { DECISION_TEXT as DT, FEEDBACK_CARD_TEXT as C, FEEDBACK_TEXT as T, PROJECT_FEEDBACK_TEXT as PF, STEER_TEXT as ST } from '../workspace/terms';
+import { FEEDBACK_LABEL_TEXT } from '../workspace/terms';
 
 /** F-225 (V106): „keine Auswahl“ im Rad eines eigenen Auswahl-Felds */
 const NONE = '__none';
@@ -248,9 +249,9 @@ export function FeedbackCard(props: {
   const proj = f.project ? Pj.projectById(ws, f.project) : undefined;
   const form = proj ? Fb.formOf(proj.feedbackForm) : undefined;
   const role = proj ? Pj.roleOf(proj, f.to) : undefined;
-  const kn = (k: FeedbackKind) => (proj ? Fb.kindName(proj.feedbackForm, k) : T.kinds[k]);
+  const kn = (k: FeedbackKind) => (proj ? Fb.kindName(proj.feedbackForm, k, T.kinds) : T.kinds[k]);
   const missing = Fb.missingOf(f, form);
-  const label = (k: Field | 'severity') => Fb.FILE_LABELS.field[k];
+  const label = (k: Field | 'severity') => FEEDBACK_LABEL_TEXT.field[k];
   const jump = (k: Field | 'severity') => {
     if (k !== 'severity' && !SHOWN[f.kind].includes(k)) setAll(true);
     window.setTimeout(() => document.getElementById(fieldId(id, k))?.focus(), 0);

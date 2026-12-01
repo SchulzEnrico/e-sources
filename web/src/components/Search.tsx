@@ -1,6 +1,7 @@
 import { searchDocs, sizeText, type DocFile } from '../workspace/docs';
 import { docText, docTextRev, onDocText, snippetOf } from '../workspace/docText';
 import { DOC_TEXT } from '../workspace/terms';
+import { FIXED_TEXT } from '../workspace/terms';
 /**
  * F-34, F-141: zentrales Suchfeld in der Werkzeugleiste. Findet Panels und Lesezeichen; ein Treffer
  * öffnet das Lesezeichen in seinem Panel bzw. holt das Panel nach vorn.
@@ -702,7 +703,7 @@ export function Search(props: Props) {
         {show ? status : ''}
       </span>
       {show && (
-        <ul className="search__list" id={listId} role="listbox" aria-label="Suchtreffer" ref={list}>
+        <ul className="search__list" id={listId} role="listbox" aria-label={FIXED_TEXT.searchHits} ref={list}>
           {/* V84 (N6): Chip-Zeile – Filter nach Art mit Trefferzahl; Tastatur Strg/⌃+←/→ im Feld (Ansage über role=status),
               darum hier nur für die Maus (Fokus bleibt im Feld) */}
           <li className="search__chips" role="presentation" aria-hidden="true">

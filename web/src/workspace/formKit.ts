@@ -27,6 +27,7 @@ import { editPerson, personById } from './persons';
 import { pspRows, pspTree } from './psp';
 import * as Sh from './sheets';
 import { normHex } from './layoutRules';
+import { FORM_WORDS } from './terms';
 import { reportSprints, scrumOn, setSprintInk, setSprintText, sprintById, sprintSum, sprintText, editSprint, SPRINT_TEXT_KEYS, type SprintTextKey } from './sprints';
 import { createView, deleteView, placeNote, removeFromView, restoreView, viewById, viewsOf, type ViewUndo } from './notes';
 
@@ -521,6 +522,14 @@ export const fmtNumber = (v: number, kind: FieldKind, digits?: number, loc = 'de
 /** Stichtag für Earned Value: heute. */
 export const evDay = (): string => new Date().toISOString().slice(0, 10);
 export const fieldSpec = (src: FormSource, key: string): FieldSpec | undefined => FIELDS[src].find((f) => f.key === key);
+/** V240 (NF-04 4b): Feld mit Beschriftung, Hilfe und Auswahl in der Sprache der Oberfläche (nicht für den Bericht). */
+export const shownField = (src: FormSource, key: string): FieldSpec | undefined => {
+  const f = fieldSpec(src, key);
+  const w = FORM_WORDS.tr;
+  return f && { ...f, label: w(f.label), ...(f.help ? { help: w(f.help) } : {}), ...(f.options ? { options: f.options.map((o) => ({ ...o, label: w(o.label) })) } : {}) };
+};
+/** V240 (NF-04 4b): Formular- oder Vorlagenname in der Sprache der Oberfläche (eigene Namen bleiben). */
+export const shownName = (name: string): string => FORM_WORDS.tr(name);
 
 // ---------------------------------------------------------------- Vorlage „GPM Level D“
 
@@ -879,7 +888,9 @@ const customCol = (f: FormFieldDef, own: boolean): FormCol => ({
 });
 
 /** Spalten eines Formulars im Projekt: Vorlage ohne ausgeblendete, dann eigene Felder der Vorlage und des Projekts. */
-export function columnsOf(p: Project | undefined, form: FormDef, withHidden = false): FormCol[] {
+/** V240 (NF-04 4b): `de` = deutsche Beschriftungen wie in der Vorlage (ICB4-Bericht); sonst in der Sprache der Oberfläche. */
+export function columnsOf(p: Project | undefined, form: FormDef, withHidden = false, de = false): FormCol[] {
+  const w = de ? (x: string) => x : FORM_WORDS.tr;
   const hidden = new Set(p?.forms?.hidden?.[form.id] ?? []);
   const out: FormCol[] = [];
   for (const c of form.columns) {
@@ -891,7 +902,7 @@ export function columnsOf(p: Project | undefined, form: FormDef, withHidden = fa
     }
     const s = fieldSpec(form.source, c.key);
     if (!s) continue;
-    out.push({ key: s.key, label: c.label ?? s.label, kind: s.kind, ...(s.options ? { options: s.options } : {}), ...(s.readonly ? { readonly: true } : {}), ...((c.required ?? s.gpm) ? { required: true } : {}), ...(s.help ? { help: s.help } : {}), ...(s.digits !== undefined ? { digits: s.digits } : {}) });
+    out.push({ key: s.key, label: w(c.label ?? s.label), kind: s.kind, ...(s.options ? { options: de ? s.options : s.options.map((o) => ({ ...o, label: w(o.label) })) } : {}), ...(s.readonly ? { readonly: true } : {}), ...((c.required ?? s.gpm) ? { required: true } : {}), ...(s.help ? { help: w(s.help) } : {}), ...(s.digits !== undefined ? { digits: s.digits } : {}) });
   }
   for (const f of form.fields ?? []) if (!form.columns.some((c) => c.key === `custom:${f.id}`) && (withHidden || !hidden.has(`custom:${f.id}`))) out.push(customCol(f, false));
   for (const f of p?.forms?.extra?.[form.id] ?? []) if (withHidden || !hidden.has(`custom:${f.id}`)) out.push(customCol(f, true));

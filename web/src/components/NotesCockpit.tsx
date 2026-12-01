@@ -25,6 +25,7 @@ import { newId } from '../workspace/workspace';
 import { COL_STATE_ICON, focusColLater } from './KanbanSheet';
 import { OpacitySlider } from './Pad';
 import { tagHex } from '../workspace/tags';
+import { FIXED_TEXT } from '../workspace/terms';
 
 /**
  * F-206 Schritt 5 (V85, N8–N10): Cockpit-Ansicht „Notizen“ – weitestgehend wie „Portale“ (NF-08).
@@ -651,7 +652,7 @@ function DeskPicker(props: { title: string; desks: { id: string; title: string; 
     <div ref={box} className="overview__pick" role="group" aria-label={props.title} onKeyDown={onKey}>
       <div className="overview__pick-head">
         <strong>{props.title}</strong>
-        <button type="button" className="overview__x" onClick={props.onCancel} title="Abbrechen (Esc)" aria-label="Verschieben abbrechen">
+        <button type="button" className="overview__x" onClick={props.onCancel} title={FIXED_TEXT.cancelEsc} aria-label={FIXED_TEXT.cancelMove}>
           <Icon name="close" size={14} />
         </button>
       </div>

@@ -10,6 +10,7 @@ import { originOf, saveBookmark, sameUrlKey } from './bookmarks';
 import { addEvent, noteById, notesOf } from './notes';
 import type { Act } from './notes';
 import type { Bookmark, Note, SourceLink, SourceSpot, Workspace } from './types';
+import { SOURCE_LINK_TEXT } from './terms';
 
 // ---------------------------------------------------------------- Stelle
 
@@ -297,29 +298,5 @@ export function reviveSource(ws: Workspace, link: SourceLink, now = new Date()):
   return saveBookmark(ws, { id: link.id, title: link.title, url: link.url, category: '', tags: [], panels: [], origin: originOf(ws, 'note', {}, now) });
 }
 
-export const SOURCE_LINK_TEXT = {
-  row: 'Quellen',
-  add: '+ Quelle',
-  addTitle: 'Mit Quelle verknüpfen … (Alt/⌥+Q) – Quelle = eine Seite aus der Library oder einem Portal; die Verbindung steht an der Notiz',
-  gone: 'Quelle gelöscht',
-  revive: 'Wieder anlegen',
-  removed: (t: string) => `Quelle „${t}“ entfernt`,
-  spot: 'Stelle',
-  spotHint: 'z. B. 1:35 (Zeit), S. 12 (Seite) oder ein Abschnitt',
-  spotNone: 'ohne Stelle',
-  chip: (t: string, spot: string) => `Quelle: ${t}${spot ? `, Stelle ${spot}` : ''}. Enter öffnet, F2 Stelle, Entf löst die Verbindung`,
-  listLabel: 'Quellen dieser Notiz',
-  notes: (n: number) => (n === 1 ? '1 Notiz' : `${n} Notizen`),
-  notesTitle: (n: number) => `${n === 1 ? '1 Notiz' : `${n} Notizen`} zu dieser Seite – Klick zeigt die Liste`,
-  newForPage: '+ Neue Notiz zu dieser Seite',
-  linkThis: 'Mit dieser Seite verknüpfen',
-  autoLinked: (t: string) => `Mit „${t}“ verknüpft`,
-  clip: (n: number) => `${n} ${n === 1 ? 'Quelle' : 'Quellen'}`,
-  pick: 'Quelle wählen',
-  drop: 'Loslassen = als Quelle verknüpfen',
-  dropNote: 'Loslassen = Notiz mit dieser Seite verknüpfen',
-  pickHint: 'Offene Seiten oben, darunter die Library. Tippen filtert, Pfeile wählen, Enter verknüpft, Esc schließt.',
-  openPages: 'Offen in Portalen',
-  library: 'Library',
-  none: 'Nichts gefunden.',
-};
+/** V240 (NF-04 4b): Texte stehen in terms.ts. */
+export { SOURCE_LINK_TEXT };

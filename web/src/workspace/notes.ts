@@ -35,6 +35,7 @@ import { parseColColor } from './columnLook';
 import { cleanWatch } from './watch';
 import { cleanMirrors } from './mirrors';
 import * as FT from './focusTimer';
+import { SHEET_NAME_TEXT } from './terms';
 
 /** Höchstens so viele Notizen je Ansicht (Unter-Notizen zählen nicht). */
 export const VIEW_MAX = 200;
@@ -461,7 +462,9 @@ export function createView(ws: Workspace, kind: NoteViewKind, name: string, opts
   return { ws: withViews(ws, [...viewsOf(ws), v]), id };
 }
 
-export const VIEW_BASE: Record<NoteViewKind, string> = { block: 'Notizblock', todo: 'To-do-Liste', kanban: 'Kanban-Board', eisenhower: 'Eisenhower-Matrix' };
+/** V240 (NF-04 4b): Anzeige in der gewählten Sprache (terms.ts); VIEW_BASE_DE erkennt ältere deutsche Standardnamen. */
+export const VIEW_BASE: Record<NoteViewKind, string> = SHEET_NAME_TEXT.viewBase;
+export const VIEW_BASE_DE: Record<NoteViewKind, string> = { block: 'Notizblock', todo: 'To-do-Liste', kanban: 'Kanban-Board', eisenhower: 'Eisenhower-Matrix' };
 
 /** „To-do-Liste“, „To-do-Liste 2“ … */
 export function defaultViewName(ws: Workspace, kind: NoteViewKind): string {

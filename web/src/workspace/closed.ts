@@ -5,6 +5,7 @@
 import type { ScreenSetup } from './screen';
 import type { Closed, PanelMeta, Workspace } from './types';
 import { TAB_MAX, addPanel, newId, removePanel, tabLabel, viewOf, areaOf } from './workspace';
+import { FIXED_TEXT } from './terms';
 
 export const CLOSED_MAX = 10;
 
@@ -85,18 +86,18 @@ export function restoreClosed(ws: Workspace, setup: ScreenSetup, entryId?: strin
 
 /** Kurzer Name eines Eintrags für Liste und Ansage. */
 export function closedLabel(c: Closed): string {
-  if (c.kind === 'tab') return `Tab ${tabLabel(c.tab)} aus „${c.panelName}“`;
+  if (c.kind === 'tab') return FIXED_TEXT.closedTab(tabLabel(c.tab), c.panelName);
   const n = c.panel.tabs.length;
-  return `Portal „${c.panel.name}“${n > 1 ? ` mit ${n} Tabs` : ''}`;
+  return FIXED_TEXT.closedPortal(c.panel.name, n);
 }
 
 /** Ansage nach dem Wiederherstellen bzw. wenn es nicht geht. */
 export function restoredSaid(r: RestoreResult): string {
-  if (r.result === 'none') return 'Nichts zum Wiederherstellen – auf diesem Desk wurde noch nichts geschlossen.';
+  if (r.result === 'none') return FIXED_TEXT.nothingClosed;
   const label = r.entry ? closedLabel(r.entry) : '';
   if (r.result === 'full')
-    return r.entry?.kind === 'tab' ? `${label} lässt sich nicht zurückholen: Das Portal hat schon ${TAB_MAX} Tabs.` : `${label} lässt sich nicht zurückholen: Kein Platz auf diesem Desk. Schließe vorher ein Portal.`;
-  return `${label} wiederhergestellt.`;
+    return r.entry?.kind === 'tab' ? FIXED_TEXT.fullTab(label, TAB_MAX) : FIXED_TEXT.fullDesk(label);
+  return FIXED_TEXT.restored(label);
 }
 
 /** Wie lange her, grob: „gerade eben“, „vor 5 Min.“, „vor 2 Std.“, sonst Datum. */

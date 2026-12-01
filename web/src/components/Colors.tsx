@@ -16,6 +16,7 @@ import { Icon } from './Icon';
 import { DialogFoot } from './DialogFoot';
 import { type ColorsSnap, colorsChanged } from '../workspace/reset';
 import { backdropClose } from '../workspace/backdrop';
+import { FIXED_TEXT } from '../workspace/terms';
 
 type Change = Partial<Record<TintKind, string | null>>;
 
@@ -159,11 +160,11 @@ export function Colors(props: Props) {
           </button>
         )}
         {props.onTour && (
-          <button type="button" className="design__tour" onClick={props.onTour} title="Kurze Einführung in diesen Dialog" aria-label="Tour „Farben“ starten">
-            Tour
+          <button type="button" className="design__tour" onClick={props.onTour} title={FIXED_TEXT.tourHint} aria-label={FIXED_TEXT.colorsTour}>
+            {FIXED_TEXT.tour}
           </button>
         )}
-        <button type="button" className="help__x" onClick={props.onClose} title="Schließen (Esc)" aria-label={`${TINT_TEXT.title} schließen`}>
+        <button type="button" className="help__x" onClick={props.onClose} title={FIXED_TEXT.closeEsc} aria-label={FIXED_TEXT.closeWhat(TINT_TEXT.title)}>
           <Icon name="close" size={14} />
         </button>
       </header>

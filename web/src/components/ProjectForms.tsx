@@ -194,7 +194,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
       /* ohne Speicher: bis zum Neuladen */
     }
     const f = tpl.forms.find((x) => x.id === id);
-    if (f) say(`${T.chapter} ${f.chapter} ${f.name}`);
+    if (f) say(`${T.chapter} ${f.chapter} ${Fk.shownName(f.name)}`);
   };
 
   const cols = Fk.columnsOf(p, form);
@@ -902,10 +902,10 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             {form.source === 'wp' && appBase() ? (
               <>
                 <td className="pjf__sheetqr" dangerouslySetInnerHTML={{ __html: qrSvg(projectLinkUrl(appBase(), { project: p.id, form: form.id, row: rowId }), 74, T.qrLabel) }} />
-                <th colSpan={3} scope="col" className="pjf__sheethead">{form.name}</th>
+                <th colSpan={3} scope="col" className="pjf__sheethead">{Fk.shownName(form.name)}</th>
               </>
             ) : (
-              <th colSpan={4} scope="col" className="pjf__sheethead">{form.name}</th>
+              <th colSpan={4} scope="col" className="pjf__sheethead">{Fk.shownName(form.name)}</th>
             )}
           </tr>
         </thead>
@@ -964,13 +964,13 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         const first = n > 0 && i > 0 ? tpl.forms[0] : undefined;
         const last = n > 0 && i < n - 1 ? tpl.forms[n - 1] : undefined;
         const btn = (to: typeof prev, cls: string, label: string, d: string) => (
-          <button type="button" className={`pjf__pgbtn ${cls}`} disabled={!to} aria-label={to ? `${label}: ${to.chapter} ${to.name}` : label} title={to ? `${label}: ${to.chapter} ${to.name}` : label} onClick={() => to && go(to.id)}>
+          <button type="button" className={`pjf__pgbtn ${cls}`} disabled={!to} aria-label={to ? `${label}: ${to.chapter} ${Fk.shownName(to.name)}` : label} title={to ? `${label}: ${to.chapter} ${Fk.shownName(to.name)}` : label} onClick={() => to && go(to.id)}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
           </button>
         );
         return (
           <nav className={`pjf__pager${top ? ' is-top' : ''}`} aria-label={top ? T.pagerTop : T.pager}>
-            {top && <p className="pjf__pgname">{form.name}</p>}
+            {top && <p className="pjf__pgname">{Fk.shownName(form.name)}</p>}
             <div className="pjf__pgrow">
               {btn(first, 'is-first', T.pageFirst, 'M8 3 3 8l5 5M13 3 8 8l5 5')}
               {btn(prev, 'is-prev', T.pagePrev, 'M10 3 5 8l5 5')}
@@ -981,7 +981,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
               {btn(next, 'is-next', T.pageNext, 'M6 3l5 5-5 5')}
               {btn(last, 'is-last', T.pageLast, 'M3 3l5 5-5 5M8 3l5 5-5 5')}
             </div>
-            {!top && <p className="pjf__pgname">{form.name}</p>}
+            {!top && <p className="pjf__pgname">{Fk.shownName(form.name)}</p>}
           </nav>
         );
   };
@@ -996,7 +996,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             value={form.id}
             onChange={setFid}
             wrap
-            options={tpl.forms.map((f) => ({ id: f.id, name: `${f.chapter} ${f.name}`, hint: [f.icb ? `ICB4 ${f.icb}` : '', f.stage ? `Stufe ${f.stage}` : ''].filter(Boolean).join(' · ') }))}
+            options={tpl.forms.map((f) => ({ id: f.id, name: `${f.chapter} ${Fk.shownName(f.name)}`, hint: [f.icb ? `ICB4 ${f.icb}` : '', f.stage ? `Stufe ${f.stage}` : ''].filter(Boolean).join(' · ') }))}
           />
         </span>
         <h4 id={`${base}-head`} className="dc__head">{T.head(p.name)}</h4>
@@ -1007,7 +1007,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
               label={T.template}
               value={tpl.id}
               onChange={(id) => (run({ op: 'template', pid: p.id, template: id, at: Date.now() }), tell(T.templateSet(templates.find((t) => t.id === id)?.name ?? '')))}
-              options={templates.map((t) => ({ id: t.id, name: t.name, hint: T.templateHint }))}
+              options={templates.map((t) => ({ id: t.id, name: Fk.shownName(t.name), hint: T.templateHint }))}
             />
           </span>
         )}
@@ -1041,7 +1041,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         </button>
       </header>
       <MoreLine store="forms" className="help__text dc__why">
-        {form.chapter} {form.name}
+        {form.chapter} {Fk.shownName(form.name)}
         {form.icb ? ` · ICB4 ${form.icb}` : ''} – {PSP_TEXT.viewHint.forms}. <span className="pjf__keys">{T.keysHint}</span>
       </MoreLine>
       {back && back.form === form.id && (
@@ -1139,12 +1139,12 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
           <PaperSizeWheel size={size} setSize={setSize} />
           <span className="lc__muted">{wide ? T.sheetWide : T.sheetHint}</span>
         </div>
-        <article className={`paper paper--form${wide ? ' is-wide' : ''}`} style={paperZoom(size, p)} aria-label={T.sheetTitle(`${form.chapter} ${form.name}`, p.name)}>
+        <article className={`paper paper--form${wide ? ' is-wide' : ''}`} style={paperZoom(size, p)} aria-label={T.sheetTitle(`${form.chapter} ${Fk.shownName(form.name)}`, p.name)}>
           <header className="paper__head">
-            <span className="paper__chapter">{form.name}{form.icb ? ` [${form.icb}]` : ''}</span>
+            <span className="paper__chapter">{Fk.shownName(form.name)}{form.icb ? ` [${form.icb}]` : ''}</span>
             <span className="paper__project"><PaperLogo p={p} dispatch={dispatch} say={say} />{p.name}</span>
           </header>
-          <h2 className="paper__h">{form.chapter} {form.name}</h2>
+          <h2 className="paper__h">{form.chapter} {Fk.shownName(form.name)}</h2>
           {/* F-253 (V226): Untertitel im Wortlaut des Leitfadens */}
           {form.sub && <p className="paper__sub">{form.sub}</p>}
           {/* F-253 Schritt 3 (V227): Gedankenstütze über einem Textkapitel – nur am Bildschirm, nicht im Bericht */}
@@ -1153,7 +1153,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
               <b className="pjf__guide-h">{OUTLINE_TEXT.guide}</b>
               <ul>
                 {form.guide.map((g) => (
-                  <li key={g}>{g}</li>
+                  <li key={g}>{Fk.shownName(g)}</li>
                 ))}
               </ul>
             </aside>
@@ -1401,7 +1401,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
           />
         )}
       </div>
-          <p className="paper__caption">{T.sheetCaption(form.name)}</p>
+          <p className="paper__caption">{T.sheetCaption(Fk.shownName(form.name))}</p>
         </article>
       </div>
       )}
@@ -1514,13 +1514,13 @@ function FigEditor({ edit, fig, ws, p, tpl, run, tell, say, by, onOpen, onClose 
       ref={box}
       className="pjf__figedit sunken"
       role="dialog"
-      aria-label={T.figEditTitle(name || form.name)}
+      aria-label={T.figEditTitle(name || Fk.shownName(form.name))}
       style={{ left: edit.x, top: edit.y }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') (e.preventDefault(), e.stopPropagation(), onClose(true));
       }}
     >
-      <p className="fbq__label">{T.figEditTitle(`${form.chapter} ${form.name}`)}</p>
+      <p className="fbq__label">{T.figEditTitle(`${form.chapter} ${Fk.shownName(form.name)}`)}</p>
       {/* V148 (offen seit V138): im schreibgeschützten Live-Projekt der Hinweis am Ort, nicht erst nach dem Abweisen */}
       {p.id === LIVE_PROJECT && liveLocked() && (
         <p className="pj__readonly" role="note">

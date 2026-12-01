@@ -9,35 +9,13 @@
  * Grafiken, Links und Unterschriftsfeldern; im Druck ohne Farbe und Unterstrich (A6).
  */
 import type { AbbrevItem, Project } from './types';
+import { ABBREV_TEXT } from './terms';
 
-export const ABBREV_TEXT = {
-  chapter: 'Anhang',
+/** V240 (NF-04 4b): Texte der Oberfläche stehen in terms.ts; Titel und Leertext gehören zum Bericht und bleiben deutsch. */
+export { ABBREV_TEXT };
+const ABBREV_REPORT = {
   title: 'Abkürzungsverzeichnis/Glossar (alphabetische Reihenfolge)',
   empty: 'Im Bericht kommen keine bekannten Abkürzungen vor. Eigene trägst du im Formular 17.1 ein.',
-  /** Tooltip in der Anwendung (A7) */
-  tip: (code: string, meaning: string) => `${code} – ${meaning}`,
-  tipHint: '? – im Abkürzungsverzeichnis zeigen',
-  unknown: (code: string) => `${code} – noch ohne Bedeutung`,
-  unknownHint: '? – ins Abkürzungsverzeichnis aufnehmen',
-  added: (code: string) => `„${code}“ steht jetzt im Abkürzungsverzeichnis – Bedeutung eintragen`,
-  sayTip: (code: string, meaning: string) => `Abkürzung ${code}: ${meaning}`,
-  /** V177 (Enrico 22:00): Zurück an die Stelle, von der „?“ ins Abkürzungsverzeichnis sprang */
-  backTo: (where: string) => `↩︎ Zurück zu ${where}`,
-  backForm: '↩︎ Zurück zum vorigen Formular',
-  backHint: 'Zurück zur Ansicht, aus der du ins Abkürzungsverzeichnis gesprungen bist (Alt/⌥+←)',
-  /** V178 (offen aus V177): auf Touch zeigt ein Tippen aufs Kürzel den Tooltip mit Knopf (dort gibt es kein „?“) */
-  touchShow: 'Im Abkürzungsverzeichnis zeigen',
-  touchAdd: 'Als Abkürzung aufnehmen',
-  /** V179 (Browser-Prüfung F-243): „?“ an einem Kürzel der Grundliste landete in 17.1, ohne dass es dort stand –
-   *  das Formular zeigt jetzt unter den eigenen Zeilen, was der Bericht von selbst dazunimmt */
-  derived: 'Im Bericht kommen von selbst dazu',
-  derivedHint: 'Aus der Grundliste oder im Text erklärt (z. B. „Projektbüro (PB)“) – sie stehen im Bericht, weil sie dort vorkommen. „Anpassen“ übernimmt eine Zeile als eigene; eigene gewinnen.',
-  derivedNone: 'Im Bericht kommen noch keine Abkürzungen aus der Grundliste vor.',
-  notInReport: 'kommt im Bericht noch nicht vor',
-  adapt: 'Anpassen',
-  adaptLabel: (code: string) => `„${code}“ als eigene Zeile übernehmen und anpassen`,
-  adapted: (code: string) => `„${code}“ steht jetzt als eigene Zeile in der Tabelle – Bedeutung anpassen`,
-  sayFound: (code: string, meaning: string) => `${code} – ${meaning}, im Abkürzungsverzeichnis`,
 };
 
 /** A10: Grundliste – gängige Kürzel aus ICB4, GPM-Leitfaden und den Reports; jederzeit erweiterbar. */
@@ -233,8 +211,8 @@ export function glossaryRowsOf(html: string, p: Pick<Project, 'abbrevs'>): Gloss
 export function glossaryHtml(chapter: string, rows: readonly GlossRow[]): string {
   const body = rows.length
     ? `<ul class="abklist">${rows.map((r) => `<li id="${abbrevAnchor(r.code)}"><span class="abklist__k">${esc(r.code)}</span> – <span class="abklist__v">${esc(r.meaning || '…')}</span></li>`).join('')}</ul>`
-    : `<p class="note">${esc(ABBREV_TEXT.empty)}</p>`;
-  return `<section id="f-abbrevs" data-noabk=""><h2>${esc(`${chapter} ${ABBREV_TEXT.title}`)}</h2>${body}</section>`;
+    : `<p class="note">${esc(ABBREV_REPORT.empty)}</p>`;
+  return `<section id="f-abbrevs" data-noabk=""><h2>${esc(`${chapter} ${ABBREV_REPORT.title}`)}</h2>${body}</section>`;
 }
 
 /** CSS für Bericht: Links ohne Farbe und Unterstrich (A6), Liste wie im Report eingerückt. */

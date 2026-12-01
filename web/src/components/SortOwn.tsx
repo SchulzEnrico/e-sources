@@ -11,6 +11,7 @@ import { KNOWN_NAMES, knownSites } from '../workspace/sortHelp';
 import { SORT_OWN_TEXT as T } from '../workspace/terms';
 import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
+import { FIXED_TEXT } from '../workspace/terms';
 
 interface Props {
   ws: Workspace;
@@ -95,7 +96,7 @@ export function SortOwn({ ws, dispatch, say }: Props) {
                 </span>
                 <select
                   className="colors__select"
-                  aria-label={`${T.category} für ${domain}`}
+                  aria-label={FIXED_TEXT.categoryFor(T.category, domain)}
                   value={ws.categories.some((c) => c.id === cat) ? cat : NO_CATEGORY}
                   onChange={(e) => (dispatch({ type: 'siteCategory', domain, category: e.target.value }), tell(T.changed(domain, catName(e.target.value))))}
                 >

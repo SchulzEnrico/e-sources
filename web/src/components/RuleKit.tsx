@@ -22,6 +22,7 @@ import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { Icon } from './Icon';
 import { NoticeLine, useNotice } from './SheetViews';
+import { FIXED_TEXT } from '../workspace/terms';
 
 interface Props {
   ws: Workspace;
@@ -464,8 +465,8 @@ function RuleEditor<D extends Draft>(p: { ws: Workspace; rule: D; isNew: boolean
           </select>
           {num()}
           {arg('unit', x.b, (v) => put({ ...x, b: v }), `${what}: ${T.unit[x.b ?? 'd']}`, false)}
-          {arg('rel', x.a, (v) => put({ ...x, a: v }), `${what}: vor oder nach`, false)}
-          <span className="rkit__word">„fällig“</span>
+          {arg('rel', x.a, (v) => put({ ...x, a: v }), FIXED_TEXT.beforeAfter(what), false)}
+          <span className="rkit__word">{FIXED_TEXT.dueWord}</span>
         </>
       );
     return (
@@ -533,7 +534,7 @@ function RuleEditor<D extends Draft>(p: { ws: Workspace; rule: D; isNew: boolean
       ) : (
         <div className="rkit__line rkit__step">
           <span className="rkit__word" title={T.termWhen}>{T.when}</span>
-          {part(r.when, RK.TRIG_KINDS, RK.TRIGS, T.trig, (x) => set({ when: x }), 'Auslöser')}
+          {part(r.when, RK.TRIG_KINDS, RK.TRIGS, T.trig, (x) => set({ when: x }), FIXED_TEXT.trigger)}
         </div>
       )}
       {!p.button && RK.isTimed(r.when.k) && (
@@ -544,8 +545,8 @@ function RuleEditor<D extends Draft>(p: { ws: Workspace; rule: D; isNew: boolean
       {!p.button && r.ifs.map((c, i) => (
         <div key={`if${i}`} className="rkit__line rkit__step">
           <span className="rkit__word" title={T.termIf}>{T.if}</span>
-          {part(c, RK.COND_KINDS, RK.CONDS, T.cond, (x) => putIf(i, x), `Bedingung ${i + 1}`, true)}
-          <button type="button" className="note__undo" aria-label={T.removePart(`Bedingung ${i + 1}`)} title={T.removePart(`Bedingung ${i + 1}`)} onClick={() => set({ ifs: r.ifs.filter((_, j) => j !== i) })}>
+          {part(c, RK.COND_KINDS, RK.CONDS, T.cond, (x) => putIf(i, x), FIXED_TEXT.condition(i + 1), true)}
+          <button type="button" className="note__undo" aria-label={T.removePart(FIXED_TEXT.condition(i + 1))} title={T.removePart(FIXED_TEXT.condition(i + 1))} onClick={() => set({ ifs: r.ifs.filter((_, j) => j !== i) })}>
             <Icon name="close" size={11} />
           </button>
         </div>
@@ -558,14 +559,14 @@ function RuleEditor<D extends Draft>(p: { ws: Workspace; rule: D; isNew: boolean
       {r.then.map((a, i) => (
         <div key={`then${i}`} className="rkit__line rkit__step">
           <span className="rkit__word" title={T.termThen}>{i === 0 ? (p.button ? `${i + 1}.` : T.then) : p.button ? `${i + 1}.` : '·'}</span>
-          {part(a, RK.ACT_KINDS, RK.ACTS, T.act, (x) => putThen(i, x), `Aktion ${i + 1}`)}
+          {part(a, RK.ACT_KINDS, RK.ACTS, T.act, (x) => putThen(i, x), FIXED_TEXT.action(i + 1))}
           <button type="button" className="note__undo" disabled={i === 0} aria-label={`${T.partUp} (${i + 1})`} title={T.partUp} onClick={() => swap(i, i - 1)}>
             <Icon name="chevronUp" size={11} />
           </button>
           <button type="button" className="note__undo" disabled={i === r.then.length - 1} aria-label={`${T.partDown} (${i + 1})`} title={T.partDown} onClick={() => swap(i, i + 1)}>
             <Icon name="chevronDown" size={11} />
           </button>
-          <button type="button" className="note__undo" aria-label={T.removePart(`Aktion ${i + 1}`)} title={T.removePart(`Aktion ${i + 1}`)} onClick={() => set({ then: r.then.filter((_, j) => j !== i) })}>
+          <button type="button" className="note__undo" aria-label={T.removePart(FIXED_TEXT.action(i + 1))} title={T.removePart(FIXED_TEXT.action(i + 1))} onClick={() => set({ then: r.then.filter((_, j) => j !== i) })}>
             <Icon name="close" size={11} />
           </button>
         </div>

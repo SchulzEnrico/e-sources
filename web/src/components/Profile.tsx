@@ -14,6 +14,7 @@ import { flash } from '../workspace/flash';
 import { DialogFoot } from './DialogFoot';
 import { sameSnap } from '../workspace/reset';
 import { backdropClose } from '../workspace/backdrop';
+import { FIXED_TEXT } from '../workspace/terms';
 
 interface Props {
   profile: Profile;
@@ -97,7 +98,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
               value={name}
               maxLength={NAME_MAX}
               autoComplete="given-name"
-              placeholder="z. B. Enrico"
+              placeholder={FIXED_TEXT.nameEg}
               onChange={(e) => {
                 setName(e.target.value);
                 onChange({ name: e.target.value });
@@ -245,7 +246,7 @@ function WelcomePick({ draft, setDraft, name, pending, onApply }: { draft: Welco
       {draft.mode === 'custom' && (
         <label className="welcome__field">
           <span>{W.custom}</span>
-          <input type="text" value={draft.custom} maxLength={CUSTOM_MAX} placeholder="Ahoi, {Name}!" aria-describedby="welcome-custom-hint" onChange={(e) => set({ custom: e.target.value })} />
+          <input type="text" value={draft.custom} maxLength={CUSTOM_MAX} placeholder={FIXED_TEXT.greetEg} aria-describedby="welcome-custom-hint" onChange={(e) => set({ custom: e.target.value })} />
           <span id="welcome-custom-hint" className="welcome__hint">
             {W.customHint}
           </span>

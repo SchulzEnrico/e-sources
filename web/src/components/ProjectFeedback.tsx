@@ -19,6 +19,7 @@ import { FeedbackCockpit } from './FeedbackCockpit';
 import { FeedbackPaper, ShapeWheel, useShape } from './PaperDocs';
 import type { ContentsEntry } from '../workspace/contents';
 import { DOC_SHEET_TEXT as DS } from '../workspace/terms';
+import { FEEDBACK_LABEL_TEXT } from '../workspace/terms';
 
 type Key = Fb.FeedbackText | 'severity';
 const KEYS: readonly Key[] = [...Fb.FEEDBACK_TEXTS, 'severity'];
@@ -31,7 +32,7 @@ export function ProjectFeedback({ ws, p, dispatch, say, onToc }: { ws: Workspace
     const next = Fb.toggleForm(p.feedbackForm, k, what);
     dispatch({ type: 'projectEdit', id: p.id, patch: { feedbackForm: next } });
     const f = Fb.formOf(next);
-    const text = what === 'off' ? T.offSaid(Fb.FILE_LABELS.field[k], !f.off.includes(k as Fb.FeedbackText)) : T.reqSaid(Fb.FILE_LABELS.field[k], f.required.includes(k));
+    const text = what === 'off' ? T.offSaid(FEEDBACK_LABEL_TEXT.field[k], !f.off.includes(k as Fb.FeedbackText)) : T.reqSaid(FEEDBACK_LABEL_TEXT.field[k], f.required.includes(k));
     setMsg(text);
     say(text);
   };
@@ -62,12 +63,12 @@ export function ProjectFeedback({ ws, p, dispatch, say, onToc }: { ws: Workspace
                 const fixed = k === 'what' || k === 'severity';
                 return (
                   <tr key={k}>
-                    <th scope="row">{Fb.FILE_LABELS.field[k]}</th>
+                    <th scope="row">{FEEDBACK_LABEL_TEXT.field[k]}</th>
                     <td>
-                      <input type="checkbox" checked={on} disabled={fixed} aria-label={T.onLabel(Fb.FILE_LABELS.field[k])} title={fixed ? T.fixed : undefined} onChange={() => toggle(k, 'off')} />
+                      <input type="checkbox" checked={on} disabled={fixed} aria-label={T.onLabel(FEEDBACK_LABEL_TEXT.field[k])} title={fixed ? T.fixed : undefined} onChange={() => toggle(k, 'off')} />
                     </td>
                     <td>
-                      <input type="checkbox" checked={form.required.includes(k)} disabled={!on} aria-label={T.reqLabel(Fb.FILE_LABELS.field[k])} onChange={() => toggle(k, 'required')} />
+                      <input type="checkbox" checked={form.required.includes(k)} disabled={!on} aria-label={T.reqLabel(FEEDBACK_LABEL_TEXT.field[k])} onChange={() => toggle(k, 'required')} />
                     </td>
                   </tr>
                 );

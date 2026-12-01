@@ -2,6 +2,8 @@
  * F-147: Farbpipette. Farben werden als HEX gemerkt (klein, #rrggbb); zuletzt aufgenommene stehen
  * in einer kurzen Liste (nur in diesem Browser, nicht im Abgleich – Werkzeug, kein Stand).
  */
+
+import { FIXED_TEXT } from './terms';
 export const PICKER_KEY = 'esource.colors.v1';
 export const PICKER_MAX = 12;
 
@@ -67,20 +69,10 @@ export function colorName(hex: string): string {
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
   const d = max - min;
-  if (d < 0.08) return l < 0.12 ? 'Schwarz' : l > 0.92 ? 'Weiß' : l < 0.4 ? 'dunkles Grau' : l > 0.7 ? 'helles Grau' : 'Grau';
+  if (d < 0.08) return l < 0.12 ? FIXED_TEXT.black : l > 0.92 ? FIXED_TEXT.white : l < 0.4 ? FIXED_TEXT.darkGrey : l > 0.7 ? FIXED_TEXT.lightGrey : FIXED_TEXT.grey;
   let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   h = (h * 60 + 360) % 360;
-  const names: [number, string][] = [
-    [15, 'Rot'],
-    [45, 'Orange'],
-    [70, 'Gelb'],
-    [160, 'Grün'],
-    [200, 'Türkis'],
-    [255, 'Blau'],
-    [290, 'Violett'],
-    [335, 'Pink'],
-    [360, 'Rot'],
-  ];
-  const name = names.find(([edge]) => h < edge)?.[1] ?? 'Rot';
-  return l < 0.3 ? `dunkles ${name}` : l > 0.75 ? `helles ${name}` : name;
+  const names: [number, string][] = [15, 45, 70, 160, 200, 255, 290, 335, 360].map((edge, i) => [edge, FIXED_TEXT.hues[i]]);
+  const name = names.find(([edge]) => h < edge)?.[1] ?? FIXED_TEXT.hues[0];
+  return l < 0.3 ? FIXED_TEXT.dark(name) : l > 0.75 ? FIXED_TEXT.light(name) : name;
 }

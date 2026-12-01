@@ -5,7 +5,7 @@
  * ein geholtes Sheet wandert aus seinem Pad her (L4). „Rückgängig“ stellt Sheets und Pads wie vorher.
  */
 import { createBoard } from './boardTemplates';
-import { createView, defaultViewName, deleteView, idsIn, VIEW_BASE, viewById } from './notes';
+import { createView, defaultViewName, deleteView, idsIn, VIEW_BASE, VIEW_BASE_DE, viewById } from './notes';
 import { addSheet, padById, padWith, sheetsByPad, sheetTitle, showSheet } from './pads';
 import { docById, docsList, docSheet, sheetDoc } from './docs';
 import type { NoteView, NoteViewKind, Workspace } from './types';
@@ -17,8 +17,8 @@ export function isEmptyView(v: NoteView | undefined): boolean {
 
 /** Trägt das Sheet noch seinen Standardnamen („To-do-Liste“, „Kanban-Board 2“ …)? Dann passt sich der Name an (L3). */
 export function hasDefaultName(v: NoteView): boolean {
-  const base = VIEW_BASE[v.kind];
-  return v.name === base || new RegExp(`^${base.replace(/[-]/g, '\\-')} \\d+$`).test(v.name);
+  // V240 (NF-04 4b): auch der deutsche Standardname zählt, wenn E-Sources auf Englisch läuft
+  return [VIEW_BASE[v.kind], VIEW_BASE_DE[v.kind]].some((base) => v.name === base || new RegExp(`^${base.replace(/[-]/g, '\\-')} \\d+$`).test(v.name));
 }
 
 /** L3: Sheets für das Rad „Vorhandenes“ – alle außer dem leeren selbst, nach Pad gruppiert, ohne Pad zuletzt. */

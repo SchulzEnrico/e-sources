@@ -7226,6 +7226,348 @@ export const EXPLAIN_TEXT = {
   } as Record<string, ExplainText>,
 };
 
+/** V240 (NF-04 4b): vorher in noteSources.ts. */
+export const SOURCE_LINK_TEXT = {
+  row: 'Quellen',
+  add: '+ Quelle',
+  addTitle: 'Mit Quelle verknüpfen … (Alt/⌥+Q) – Quelle = eine Seite aus der Library oder einem Portal; die Verbindung steht an der Notiz',
+  gone: 'Quelle gelöscht',
+  revive: 'Wieder anlegen',
+  removed: (t: string) => `Quelle „${t}“ entfernt`,
+  spot: 'Stelle',
+  spotHint: 'z. B. 1:35 (Zeit), S. 12 (Seite) oder ein Abschnitt',
+  spotNone: 'ohne Stelle',
+  chip: (t: string, spot: string) => `Quelle: ${t}${spot ? `, Stelle ${spot}` : ''}. Enter öffnet, F2 Stelle, Entf löst die Verbindung`,
+  listLabel: 'Quellen dieser Notiz',
+  notes: (n: number) => (n === 1 ? '1 Notiz' : `${n} Notizen`),
+  notesTitle: (n: number) => `${n === 1 ? '1 Notiz' : `${n} Notizen`} zu dieser Seite – Klick zeigt die Liste`,
+  newForPage: '+ Neue Notiz zu dieser Seite',
+  linkThis: 'Mit dieser Seite verknüpfen',
+  autoLinked: (t: string) => `Mit „${t}“ verknüpft`,
+  clip: (n: number) => `${n} ${n === 1 ? 'Quelle' : 'Quellen'}`,
+  pick: 'Quelle wählen',
+  drop: 'Loslassen = als Quelle verknüpfen',
+  dropNote: 'Loslassen = Notiz mit dieser Seite verknüpfen',
+  pickHint: 'Offene Seiten oben, darunter die Library. Tippen filtert, Pfeile wählen, Enter verknüpft, Esc schließt.',
+  openPages: 'Offen in Portalen',
+  library: 'Library',
+  none: 'Nichts gefunden.',
+};
+
+/** V240 (NF-04 4b): vorher in MobileGate.tsx. */
+export const MOBILE_TEXT = {
+  title: 'E‑Sources ist für den Computer gebaut',
+  lead: 'Auf dem Smartphone funktioniert E‑Sources derzeit nicht sinnvoll.',
+  why: 'Desks, Slots, Portale und Pads brauchen einen großen Bildschirm, eine Maus und eine Tastatur. Auf dem kleinen Bildschirm lässt sich das nicht vernünftig bedienen.',
+  how: 'Öffne E‑Sources bitte am Computer oder Laptop, im Browser deiner Wahl. Am besten ab etwa 1280 Pixel Breite.',
+  share: 'Adresse teilen',
+  copy: 'Adresse kopieren',
+  copied: 'Adresse kopiert – füge sie am Computer in die Adresszeile ein.',
+  shared: 'Geteilt.',
+  failed: 'Kopieren ging nicht – die Adresse steht oben in der Adresszeile.',
+};
+
+/** V240 (NF-04 4b): vorher in timeSheet.ts. */
+export const ARBZG_TEXT = {
+  '6h': 'Mehr als 6 Stunden gearbeitet – nach dem Arbeitszeitgesetz (§ 4) stehen dir mindestens 30 Minuten Pause zu.',
+  '9h': 'Mehr als 9 Stunden gearbeitet – nach dem Arbeitszeitgesetz (§ 4) stehen dir mindestens 45 Minuten Pause zu.',
+};
+
+export const STAMP_LABEL = { in: 'Kommen', pause: 'Pause', back: 'Weiter', out: 'Gehen' } as Record<'in' | 'pause' | 'back' | 'out', string>;
+
+/** V240 (NF-04 4b): vorher in termPics.ts. */
+export const PIC_TEXT = {
+  show: 'Bild zeigen',
+  hide: 'Bild ausblenden',
+  showHint: (t: string) => `Schema-Bild zu „${t}“ zeigen – das erklärte Teil ist hervorgehoben`,
+  here: 'hier erklärt',
+  legend: 'Legende',
+  fig: (n: number, title: string) => `Abb. ${n} – ${title}`,
+  alt: (title: string, names: string[], hi: string) => `Schema „${title}“ mit ${names.join(', ')}. Hervorgehoben: ${hi}.`,
+  example: 'Beispiel:',
+  showMe: 'Zeig es mir',
+  showMeHint: (t: string) => `„${t}“ auf deinem Desk einrahmen (schließt die Hilfe; Esc oder Klick beendet)`,
+  showMeAt: (t: string) => `Hier: ${t}`,
+  showMeEnd: 'Esc oder Klick beendet',
+  showMeSay: (t: string) => `${t} ist eingerahmt. Esc beendet.`,
+  withPic: 'mit Bild',
+  /** Teile ohne eigenen Begriff in TERMS */
+  radar: 'Radar',
+  star: 'Stern',
+  browser: 'Neuer Browser-Tab',
+  titles: {
+    chain: 'Aufbau eines Desks',
+    modes: 'Die vier Desk-Ansichten',
+    float: 'Pads und Dock über dem Desk',
+    cockpit: 'Cockpit mit Radar',
+    library: 'Source in der Library speichern',
+    adjust: 'View und Adjust',
+    stage: 'Main Stage und Launcher',
+    sheets: 'Drei Arten von Sheets',
+    spaces: 'Space, Case und Layout',
+    psp: 'Projektstrukturplan (PSP)',
+    gantt: 'Gantt mit kritischem Pfad',
+    net: 'Netzplan mit Puffer',
+  } as Record<string, string>,
+};
+
+/** V240 (NF-04 4b): Namen aus sheets.ts, notes.ts und scrumEvents.ts. */
+export const SHEET_NAME_TEXT = {
+  colState: { open: 'offen', doing: 'in Arbeit', review: 'in Prüfung', done: 'erledigt' } as Record<'open' | 'doing' | 'review' | 'done', string>,
+  colSort: { due: 'Fälligkeit', important: 'Wichtigkeit', title: 'Titel (A–Z)', votes: 'Stimmen (meiste zuerst)' } as Record<'due' | 'important' | 'title' | 'votes', string>,
+  todoOrder: { own: 'Eigene', due: 'Fällig', important: 'Wichtig' } as Record<'own' | 'due' | 'important', string>,
+  viewBase: { block: 'Notizblock', todo: 'To-do-Liste', kanban: 'Kanban-Board', eisenhower: 'Eisenhower-Matrix' } as Record<'block' | 'todo' | 'kanban' | 'eisenhower', string>,
+  scrumEvent: { planning: 'Sprint Planning', daily: 'Daily Scrum', review: 'Sprint Review', retro: 'Sprint-Retrospektive' } as Record<'planning' | 'daily' | 'review' | 'retro', string>,
+};
+
+/** V240 (NF-04 4b): Art-Wort eines Register-Eintrags (vorher projectSearch.ts). */
+export const ENTRY_KIND_TEXT = {
+  kind: {
+    requirement: 'Anforderung',
+    risk: 'Risiko',
+    stakeholder: 'Stakeholder',
+    procurement: 'Beschaffung',
+    change: 'Änderung',
+    minutes: 'Protokoll',
+  } as Record<'requirement' | 'risk' | 'stakeholder' | 'procurement' | 'change' | 'minutes', string>,
+  chance: 'Chance',
+  task: 'Vorgang',
+};
+
+/** V240 (NF-04 4b): Abkürzungen in der Oberfläche (vorher abbrevs.ts; Titel und Leertext des Berichts bleiben dort). */
+export const ABBREV_TEXT = {
+  chapter: 'Anhang',
+  /** Tooltip in der Anwendung (A7) */
+  tip: (code: string, meaning: string) => `${code} – ${meaning}`,
+  tipHint: '? – im Abkürzungsverzeichnis zeigen',
+  unknown: (code: string) => `${code} – noch ohne Bedeutung`,
+  unknownHint: '? – ins Abkürzungsverzeichnis aufnehmen',
+  added: (code: string) => `„${code}“ steht jetzt im Abkürzungsverzeichnis – Bedeutung eintragen`,
+  sayTip: (code: string, meaning: string) => `Abkürzung ${code}: ${meaning}`,
+  /** V177 (Enrico 22:00): Zurück an die Stelle, von der „?“ ins Abkürzungsverzeichnis sprang */
+  backTo: (where: string) => `↩︎ Zurück zu ${where}`,
+  backForm: '↩︎ Zurück zum vorigen Formular',
+  backHint: 'Zurück zur Ansicht, aus der du ins Abkürzungsverzeichnis gesprungen bist (Alt/⌥+←)',
+  /** V178 (offen aus V177): auf Touch zeigt ein Tippen aufs Kürzel den Tooltip mit Knopf (dort gibt es kein „?“) */
+  touchShow: 'Im Abkürzungsverzeichnis zeigen',
+  touchAdd: 'Als Abkürzung aufnehmen',
+  /** V179 (Browser-Prüfung F-243): „?“ an einem Kürzel der Grundliste landete in 17.1, ohne dass es dort stand –
+   *  das Formular zeigt jetzt unter den eigenen Zeilen, was der Bericht von selbst dazunimmt */
+  derived: 'Im Bericht kommen von selbst dazu',
+  derivedHint: 'Aus der Grundliste oder im Text erklärt (z. B. „Projektbüro (PB)“) – sie stehen im Bericht, weil sie dort vorkommen. „Anpassen“ übernimmt eine Zeile als eigene; eigene gewinnen.',
+  derivedNone: 'Im Bericht kommen noch keine Abkürzungen aus der Grundliste vor.',
+  notInReport: 'kommt im Bericht noch nicht vor',
+  adapt: 'Anpassen',
+  adaptLabel: (code: string) => `„${code}“ als eigene Zeile übernehmen und anpassen`,
+  adapted: (code: string) => `„${code}“ steht jetzt als eigene Zeile in der Tabelle – Bedeutung anpassen`,
+  sayFound: (code: string, meaning: string) => `${code} – ${meaning}, im Abkürzungsverzeichnis`,
+};
+
+/** V240 (NF-04 4b): Beschriftungen der Rückmeldungen für die Oberfläche – gleicher Wortlaut wie FILE_LABELS in feedback.ts (Datei und Bericht bleiben deutsch). */
+export const FEEDBACK_LABEL_TEXT = {
+  kind: { bug: 'Fehler', wish: 'Wunsch', question: 'Frage', praise: 'Lob' } as Record<'bug' | 'wish' | 'question' | 'praise', string>,
+  state: { new: 'Neu', seen: 'Gesichtet', planned: 'Geplant', done: 'Erledigt', dropped: 'Verworfen' } as Record<'new' | 'seen' | 'planned' | 'done' | 'dropped', string>,
+  severity: { minor: 'stört kaum', hinders: 'behindert', blocks: 'blockiert' } as Record<'minor' | 'hinders' | 'blocks', string>,
+  field: {
+    what: 'Was passiert bzw. fehlt',
+    steps: 'Schritte zum Nachstellen',
+    expected: 'Erwartet',
+    actual: 'Tatsächlich',
+    affected: 'Betroffen',
+    workaround: 'Umgehung',
+    goals: 'Ziele',
+    nonGoals: 'Nicht-Ziele',
+    impact: 'Folgen',
+    guess: 'Vermutung',
+    open: 'Noch offen',
+    decision: 'Entscheidung',
+    severity: 'Schweregrad',
+  },
+  yes: 'Ja',
+  no: 'Nein',
+};
+
+/** V240 (NF-04 4b): feste Texte aus App.tsx – Meldungen, Ansagen, Tooltips (Wortlaut unverändert). */
+export const APP_TEXT = {
+  zone: { center: 'Tauschen', left: 'An dieser Position einsetzen', right: 'An dieser Position einsetzen', top: 'An dieser Position einsetzen', bottom: 'An dieser Position einsetzen' } as Record<'center' | 'left' | 'right' | 'top' | 'bottom', string>,
+  area: { left: 'Am Rand einsetzen – links, ganze Höhe', right: 'Am Rand einsetzen – rechts, ganze Höhe', top: 'Am Rand einsetzen – oben, ganze Breite', bottom: 'Am Rand einsetzen – unten, ganze Breite' } as Record<'left' | 'right' | 'top' | 'bottom', string>,
+  sideAt: { left: 'links an', right: 'rechts an', top: 'oben an', bottom: 'unten an' } as Record<'left' | 'right' | 'top' | 'bottom', string>,
+  ghostSwap: (name: string) => `mit „${name}“ tauschen`,
+  ghostSide: (side: string, name: string) => `${side} „${name}“ einsetzen`,
+  deskKeys: 'Wechseln mit ⇄ oder Alt/⌥+K.',
+  deskNoneHere: 'Kein weiterer Desk hier gesammelt. Desks mit eigenem Fenster erreichst du über ⇄.',
+  deskAlone: 'Es gibt nur diesen Desk. + NewDesk legt einen weiteren an.',
+  popupBlocked: 'Der Browser hat den Desk blockiert – bitte Pop-ups für E-Sources erlauben. Bis dahin ist er gesammelt: ⇄ oder Alt/⌥+K zeigt ihn hier, im Cockpit holt „Eigenes Fenster“ ihn erneut.',
+  terminalGreen: (w: string) => `${w} Deshalb leuchtet die Schrift gerade in Terminal-Grün.`,
+  toursOn: 'Touren starten beim ersten Mal wieder von selbst.',
+  toursOff: 'Touren starten nicht mehr von selbst – über Hilfe, Suche oder Einstellungen jederzeit.',
+  update: 'Neue Version von E-Sources verfügbar. „Neu laden“ steht im Hinweis unter der Hilfe.',
+  libEmpty: 'Die Library ist noch leer – es gibt nichts zu exportieren.',
+  notBookmarks: (file: string, how: string) => `„${file}“ ist keine Lesezeichen-Datei. Im Browser die Lesezeichen als HTML-Datei speichern (${how}) und diese Datei hier wählen. Die Tour „Import“ (Suche oder Hilfe) zeigt es Schritt für Schritt.`,
+  noBookmarks: (file: string) => `In „${file}“ stehen keine Lesezeichen.`,
+  thisStack: 'diesem Stack',
+  stackFull: (target: string, max: number) => `Auf ${target} liegen schon ${max} Portale – mehr gehen nicht. Schließe ein Portal oder lege es woanders an.`,
+  stackWarn: (n: number, target: string) => `Jetzt liegen ${n} Portale auf ${target}. Ab hier nehmen Fokus und Übersicht ab – lieber Portale schließen oder anders verteilen.`,
+  stackFullDrop: (label: string, max: number) => `Auf „${label}“ liegen schon ${max} Portale. Schließe dort eines oder wähle einen anderen Slot.`,
+  stackMoved: (name: string, label: string) => `„${name}“ liegt jetzt auf „${label}“.`,
+  colorsTourNeedsPortal: 'Für die Tour „Farben“ braucht es ein offenes Portal – lege zuerst eines an.',
+  portalClosed: (name: string) => `Portal „${name}“ geschlossen.`,
+  tabClosed: (tab: string) => `Tab ${tab} geschlossen.`,
+  slotFirstSource: 'Lege zuerst einen Slot an, dann lässt sich die Source öffnen.',
+  slotFirstQuelle: 'Lege zuerst einen Slot an, dann lässt sich die Quelle öffnen.',
+  slotFirst: 'Lege zuerst einen Slot an.',
+  tabsFull: (name: string, max: number) => `Im Portal „${name}“ sind schon ${max} Tabs offen. Schließe dort einen Tab.`,
+  lastOpen: (name: string) => ` Zuletzt offen: ${name}. Weitermachen steht in der Begrüßung oben rechts.`,
+  lastOpenShort: (name: string) => ` Zuletzt offen: ${name}.`,
+  portal: 'Portal',
+  active: (name: string) => `${name} ist aktiv.`,
+  allHere: (keys: string) => `Alle Desks sind schon hier gesammelt. ${keys}`,
+  gathered: (n: number, keys: string) => `${n === 1 ? '1 Desk' : `${n} Desks`} hier gesammelt. ${keys}`,
+  allOwn: 'Alle Desks haben schon ein eigenes Fenster.',
+  spread: (n: number) => `${n === 1 ? '1 Desk' : `${n} Desks`} auf eigene Fenster verteilt.`,
+  spreadBlocked: (opened: number, total: number, names: string[]) => `${opened > 0 ? `${opened} von ${total} Desks geöffnet. ` : ''}Der Browser hat ${names.map((d) => `„${d}“`).join(', ')} blockiert – bitte Pop-ups für E-Sources erlauben und noch einmal verteilen.`,
+  backToMain: (names: string[], main: string, keys: string) => `${names.join(', ')} ${names.length === 1 ? 'ist' : 'sind'} jetzt im ${main} gesammelt. ${keys}`,
+  portals: (n: number) => `${n} Portale`,
+  quoted: (name: string) => `„${name}“`,
+  movedBlocked: (what: string, blocked: string) => `${what} verschoben. ${blocked}`,
+  movedTo: (what: string, other: boolean) => `${what} ${other ? 'auf dem anderen Desk' : 'auf dem Main Desk'}.`,
+  ownSlot: 'auf eigenem Slot',
+  onSlot: (label: string) => `auf „${label}“`,
+  inDesk: (where: string, desk: string) => `${where ? `${where} ` : ''}im ${desk}`,
+  nowAt: (what: string, where: string) => `${what} jetzt ${where}.`,
+  nowAtBlocked: (what: string, where: string, blocked: string) => `${what} jetzt ${where}. ${blocked}`,
+  adjustStart: (name: string, place: string) => `Adjust für „${name}“ (${place}). Pfeile oder W A S D verschieben die Kante, Umschalt die andere, Mausrad über einem Portal ebenso. Leertaste, Enter oder Esc beendet.`,
+  backOnDash: (name: string) => `„${name}“ wieder auf dem Dashboard.`,
+  maximized: (name: string) => `„${name}“ maximiert. M holt das Dashboard zurück.`,
+  nowSlot: (name: string, place: string) => `Jetzt „${name}“: ${place}.`,
+  oneEdge: (name: string, horiz: boolean) => `„${name}“ hat ${horiz ? 'links und rechts' : 'oben und unten'} nur eine bewegliche Kante – ohne Umschalt verschieben.`,
+  noEdge: (name: string, horiz: boolean) => `„${name}“ reicht schon über die ganze ${horiz ? 'Breite' : 'Höhe'} – dort gibt es keine Kante.`,
+  stuck: (name: string) => `„${name}“ lässt sich so nicht weiter ändern – ein Nachbar ist schon am kleinsten oder die Fläche zu Ende.`,
+  launcherClosed: 'Launcher geschlossen.',
+  tabsMax: (max: number) => `Höchstens ${max} Tabs je Portal – lege den Link lieber in ein anderes Portal.`,
+  outsideNoted: 'Gemerkt: Diese Domain öffnet ab jetzt außerhalb. Gespeicherte Sources davon stehen im Launcher (Alt/⌥+L).',
+  inLauncher: (name: string) => `${name} liegt jetzt im Launcher. Tab geschlossen, Alt/⌥+Z holt ihn zurück.`,
+  startSource: 'Aktuelle Source ist jetzt die Start-Source dieses Portals.',
+  tabsFullOther: (max: number) => `Schon ${max} Tabs offen. Schließe einen Tab oder öffne die Source in einem anderen Portal.`,
+  swapNeedsTwo: 'Zum Tauschen braucht es mindestens zwei Portale.',
+  gripW: 'Ziehen: Breite ändern',
+  gripH: 'Ziehen: Höhe ändern',
+  gripWH: 'Ziehen: Breite und Höhe ändern',
+  newWindow: (name: string) => `„${name}“ angelegt und in neuem Browserfenster geöffnet.`,
+  viewNow: (name: string) => `View: ${name}.`,
+  evened: (n: number) => `Alle ${n} Slots gleich verteilt.`,
+  noMax: 'Kein Portal zum Maximieren offen.',
+  noSlot: 'Auf diesem Desk ist noch kein Slot.',
+  devTourFirst: 'Erst ein Portal anklicken, dann die Tour „Entwickler-Modus“ starten.',
+  devFirst: 'Erst ein Portal anklicken, dann den Entwickler-Modus einschalten.',
+  edgeHint: 'Scrollen: Kante verschieben · Klick: dieses Portal wählen',
+  newerHere: (device: string, when: string) => `Der Stand auf diesem Gerät ist neuer als die Datei (${device}, ${when}). Trotzdem ersetzen?`,
+  taken: (device: string, when: string) => `Stand übernommen (${device}, ${when}).`,
+  allBack: (desk: string, main: string) => `Alle Portale von ${desk} zurück auf den ${main}`,
+  imported: (n: number, cats: number, loose: number) => `${n} Sources in die Library übernommen${cats ? `, ${cats} ${cats === 1 ? 'Kategorie' : 'Kategorien'} neu` : ''}.${loose >= 5 ? ` Die Sortierhilfe bündelt die ${loose} ohne Kategorie.` : ''}`,
+  createdOutside: (title: string, host: string, blocked: boolean) => `${title} angelegt${blocked ? '' : `; ${host} öffnet ab jetzt außerhalb`}.`,
+  sizeRegion: 'Adjust – Größe ändern',
+  sizeTitle: 'Adjust · Größe ändern',
+  sizeKeys: 'W A S D / Pfeile: Kante · Umschalt: andere Kante · Mausrad über Portal: Kante · Q / E (− / +) diagonal · G gleich verteilen · 1–9 = 10–90 % · 0 = 100 % · F maximieren · Tab nächstes · Leertaste/Esc fertig',
+  sizeEnd: 'Adjust beenden',
+  sizeDone: 'Fertig (Enter/Esc)',
+  restore: 'Wiederherstellen (Alt/⌥+Z)',
+  hintClose: 'Hinweis schließen',
+  close: 'Schließen',
+  closeWindowHint: 'Schließt dieses Browserfenster (geht nicht in jedem Browser – dann einfach selbst schließen)',
+  closeWindow: 'Fenster schließen',
+  showHere: 'Hier wieder zeigen',
+  parked: (name: string) => `„${name}“ ist jetzt gesammelt`,
+};
+
+/** V240 (NF-04 4b): feste Texte aus einzelnen Komponenten und Modulen (Wortlaut unverändert). */
+export const FIXED_TEXT = {
+  // SourceChips
+  undone: 'Rückgängig',
+  chipKeys: (spot: string) => `F2: ${spot} · Entf: lösen`,
+  unlinkLabel: (t: string) => `Verbindung lösen – ${t}`,
+  unlinkTitle: 'Verbindung lösen (Entf) – die Source bleibt in der Library',
+  linked: '· verknüpft',
+  // RuleKit
+  beforeAfter: (what: string) => `${what}: vor oder nach`,
+  dueWord: '„fällig“',
+  trigger: 'Auslöser',
+  condition: (n: number) => `Bedingung ${n}`,
+  action: (n: number) => `Aktion ${n}`,
+  // Colors, Closed
+  tourHint: 'Kurze Einführung in diesen Dialog',
+  colorsTour: 'Tour „Farben“ starten',
+  closeEsc: 'Schließen (Esc)',
+  closeWhat: (what: string) => `${what} schließen`,
+  closedTitle: 'Zuletzt geschlossen',
+  // SortOwn
+  categoryFor: (cat: string, domain: string) => `${cat} für ${domain}`,
+  // closed.ts
+  closedTab: (tab: string, panel: string) => `Tab ${tab} aus „${panel}“`,
+  closedPortal: (name: string, n: number) => `Portal „${name}“${n > 1 ? ` mit ${n} Tabs` : ''}`,
+  nothingClosed: 'Nichts zum Wiederherstellen – auf diesem Desk wurde noch nichts geschlossen.',
+  fullTab: (label: string, max: number) => `${label} lässt sich nicht zurückholen: Das Portal hat schon ${max} Tabs.`,
+  fullDesk: (label: string) => `${label} lässt sich nicht zurückholen: Kein Platz auf diesem Desk. Schließe vorher ein Portal.`,
+  restored: (label: string) => `${label} wiederhergestellt.`,
+  // cycle.ts
+  tabOf: (i: number, n: number, name: string, tab: string) => `Tab ${i} von ${n} in „${name}“: ${tab}`,
+  tabAlone: (name: string) => `„${name}“ hat nur einen Tab. Das Plus neben den Tabs öffnet einen weiteren.`,
+  // focusLoad.ts
+  weekOf: (h: string, cap: string) => `Diese Woche ${h} von ${cap}`,
+  urgent: (n: number) => `${n} dringend`,
+  noEffort: (n: number) => `+${n} ohne Aufwand`,
+  draft: (h: string) => `${h} vorläufig`,
+  // picker.ts – Farbnamen für Ansagen
+  black: 'Schwarz',
+  white: 'Weiß',
+  darkGrey: 'dunkles Grau',
+  lightGrey: 'helles Grau',
+  grey: 'Grau',
+  hues: ['Rot', 'Orange', 'Gelb', 'Grün', 'Türkis', 'Blau', 'Violett', 'Pink', 'Rot'],
+  dark: (c: string) => `dunkles ${c}`,
+  light: (c: string) => `helles ${c}`,
+  // docEdit.ts
+  fileChanged: 'Die Datei hat sich inzwischen geändert – bitte neu öffnen.',
+  badAddress: (a: string) => `Adresse „${a}“ ungültig`,
+  sharedFormula: (a: string) => `${a} ist Ausgangspunkt einer gemeinsamen Formel – bitte in Excel ändern.`,
+  sheetEmpty: 'Der Name darf nicht leer sein.',
+  sheetLong: 'Höchstens 31 Zeichen.',
+  sheetChars: 'Nicht erlaubt sind : \\ / ? * [ ].',
+  // transfer.ts
+  noJson: 'Die Datei ist kein gültiges JSON.',
+  noState: 'Die Datei enthält keinen E-Sources-Stand.',
+  broken: 'Der Stand in der Datei ist beschädigt.',
+  unknownDevice: 'unbekanntes Gerät',
+  nothingChosen: 'In der Datei ist nichts ausgewählt.',
+  // V240: Texte ohne Umlaut aus Komponenten
+  rulerColorHint: 'Strichfarbe wechseln (Klick oder Mausrad)',
+  rulerColor: 'Strichfarbe wechseln',
+  rulerNumsHint: 'Zahlen ein/aus',
+  rulerNums: 'Zahlen ein- oder ausblenden',
+  rulerHideHint: 'Lineal in diesem Portal ausblenden',
+  rulerHide: 'Lineal ausblenden',
+  cancelEsc: 'Abbrechen (Esc)',
+  cancelMove: 'Verschieben abbrechen',
+  searchHits: 'Suchtreffer',
+  nameEg: 'z. B. Enrico',
+  greetEg: 'Ahoi, {Name}!',
+  sourceSearch: 'Quelle suchen oder Adresse eingeben …',
+  reloadLabel: 'E-Sources neu laden',
+  reload: 'Neu laden',
+  laterHint: 'Hinweis ausblenden (Esc); erscheint wieder bei einer noch neueren Version',
+  later: 'Später',
+  tour: 'Tour',
+  ownTab: 'Eigener Tab',
+  restore: 'Wiederherstellen',
+  understood: 'Verstanden',
+};
+
+/** V240 (NF-04 4b): Formular-Beschriftungen aus formKit.ts – deutsch unverändert, englisch über das Wörterbuch in formWords.en.ts.
+ *  Nur für die Oberfläche; der ICB4-Bericht liest die deutschen Texte direkt. */
+export const FORM_WORDS = {
+  tr: (s: string): string => s,
+};
+
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
 // Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
 import * as SELF from './terms';

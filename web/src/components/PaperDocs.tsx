@@ -24,6 +24,7 @@ import { FEEDBACK_CARD_TEXT as C } from '../workspace/terms';
 import { Icon } from './Icon';
 import { DECISION_TEXT as DT } from '../workspace/terms';
 import { newId } from '../workspace/workspace';
+import { FEEDBACK_LABEL_TEXT } from '../workspace/terms';
 
 const de = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 const dmy = (iso?: string) => {
@@ -166,7 +167,7 @@ function FeedbackSheet({ f, p, ws, dispatch, say }: { f: Feedback; p: Project; w
         <select className="paper__in" aria-label={r.label} value={f.severity ?? ''} onChange={(e) => edit({ severity: (e.target.value || undefined) as FeedbackSeverity | undefined }, 'severity', r.label)}>
           <option value="">{T.sevNone}</option>
           {Fb.FEEDBACK_SEVERITIES.map((s) => (
-            <option key={s} value={s}>{Fb.FILE_LABELS.severity[s]}</option>
+            <option key={s} value={s}>{FEEDBACK_LABEL_TEXT.severity[s]}</option>
           ))}
         </select>
       );
@@ -230,14 +231,14 @@ function FeedbackSheet({ f, p, ws, dispatch, say }: { f: Feedback; p: Project; w
             <Row label={T.kind} msg={m('kind')}>
               <select className="paper__in" aria-label={T.kind} value={f.kind} onChange={(e) => edit({ kind: e.target.value as FeedbackKind }, 'kind', T.kind)}>
                 {Fb.FEEDBACK_KINDS.map((k) => (
-                  <option key={k} value={k}>{Fb.kindName(raw, k)}</option>
+                  <option key={k} value={k}>{Fb.kindName(raw, k, FEEDBACK_LABEL_TEXT.kind)}</option>
                 ))}
               </select>
             </Row>
             <Row label={T.at} msg={null}><span className="paper__ro">{dmy(f.at)}</span></Row>
             <Row label={T.to} msg={null}><span className="paper__ro">{role?.name ?? '–'}</span></Row>
             <Row label={T.state} msg={null}>
-              <span className="paper__ro paper__calc" title={T.stateHint}>{Fb.FILE_LABELS.state[f.state]}{f.fixedIn ? ` · ${f.fixedIn}` : ''}</span>
+              <span className="paper__ro paper__calc" title={T.stateHint}>{FEEDBACK_LABEL_TEXT.state[f.state]}{f.fixedIn ? ` · ${f.fixedIn}` : ''}</span>
             </Row>
             {place && <Row label={T.place} msg={null}><span className="paper__ro">{place}</span></Row>}
             {secs.map((s) => [

@@ -33,7 +33,7 @@ export function FeedbackCockpit(props: { ws: Workspace; dispatch: Dispatch<Actio
   const { ws, dispatch, say } = props;
   // F-225 (V106, P4): im Projekt heißen die Arten so, wie das Formular des Projekts sie nennt
   const formRaw = props.project ? ws.projects?.find((x) => x.id === props.project)?.feedbackForm : undefined;
-  const kn = (k: Feedback['kind']) => (formRaw ? Fb.kindName(formRaw, k) : T.kinds[k]);
+  const kn = (k: Feedback['kind']) => (formRaw ? Fb.kindName(formRaw, k, T.kinds) : T.kinds[k]);
   const [kind, setKind] = useState<string>(ALL);
   const [sev, setSev] = useState<string>(ALL);
   const [q, setQ] = useState('');

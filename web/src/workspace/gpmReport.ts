@@ -584,7 +584,7 @@ export function wpSheetHtml(ws: Workspace, p: Project, f: FormDef, cols: Fk.Form
 }
 
 function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<string, string>, base?: string): string {
-  const cols = Fk.columnsOf(p, f);
+  const cols = Fk.columnsOf(p, f, false, true); // V240: Bericht bleibt deutsch
   const rows = Fk.rowsOf(ws, p.id, f);
   const wide = Fk.isWideForm(f, cols.length);
   // F-253 (V226): Untertitel unter der Überschrift

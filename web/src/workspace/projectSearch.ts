@@ -14,6 +14,7 @@ import { contentsNames, type ContentsView } from './contents';
 import { ABBREV_BASE, ownAbbrevs } from './abbrevs';
 import * as Fk from './formKit';
 import { fold } from './searchRank';
+import { ENTRY_KIND_TEXT } from './terms';
 
 export type ProjectHit =
   | { kind: 'project'; project: Project }
@@ -316,12 +317,5 @@ export function formOfNote(ws: Workspace, p: Project, noteId: string): { form: s
 }
 
 /** Art-Wort eines Register-Eintrags (S2). */
-export const ENTRY_KIND: Record<NoteType, string> = {
-  requirement: 'Anforderung',
-  risk: 'Risiko',
-  stakeholder: 'Stakeholder',
-  procurement: 'Beschaffung',
-  change: 'Änderung',
-  minutes: 'Protokoll',
-};
-export const entryKindOf = (n: Pick<Note, 'type' | 'risk'>): string => (n.type === 'risk' && n.risk?.chance ? 'Chance' : n.type ? ENTRY_KIND[n.type] : 'Vorgang');
+export const ENTRY_KIND: Record<NoteType, string> = ENTRY_KIND_TEXT.kind;
+export const entryKindOf = (n: Pick<Note, 'type' | 'risk'>): string => (n.type === 'risk' && n.risk?.chance ? ENTRY_KIND_TEXT.chance : n.type ? ENTRY_KIND[n.type] : ENTRY_KIND_TEXT.task);

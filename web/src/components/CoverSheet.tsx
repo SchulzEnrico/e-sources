@@ -97,7 +97,7 @@ export function CoverSheet({ p, dispatch, say }: { p: Project; dispatch: (a: Act
         )}
       </span>
     ) : null;
-  const label = (k: string) => Fk.fieldSpec('charter', k)?.label ?? k;
+  const label = (k: string) => Fk.shownField('charter', k)?.label ?? k;
   const charter = (key: keyof ProjectCharter) => (v: string | number | null) => {
     dispatch({ type: 'charterEdit', id: p.id, patch: { [key]: v } });
     tell(key, S.saved(label(key)));

@@ -12685,7 +12685,7 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 2px;
+  border-radius: inherit; /* V240: Naht so rund wie die Lasche */
   pointer-events: none;
   border: 1.8px solid transparent;
   background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 2px) border-box;
@@ -12727,6 +12727,9 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
 /* Übergänge der Lasche bewusst stark gewählt: die allgemeine Regel für Knöpfe (:root:where(…) :is(.toolbar button …,
    .win > .win__bar button …)) ist sonst stärker und hat den Schwung schon in V228 verschluckt */
 :root .toolbar .search-tab button.search-tab__tag.search-tab__tag {
+  /* V240 (Enrico 16:56–17:06): Ende der Lasche leicht rund – 2px zu eckig, 5px zu rund, „genau dazwischen“ = 3.5px;
+     die allgemeine Knopf-Regel der Leiste (999px, Pille) war stärker */
+  border-radius: 3.5px;
   transition: transform 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.04s, filter 0.2s;
   transition: transform 0.9s linear(0, 0.088, 0.302, 0.567, 0.824, 1.033, 1.173, 1.243, 1.251, 1.214, 1.154, 1.085, 1.024, 0.977, 0.948, 0.936, 0.939, 0.951, 0.967, 0.984, 0.999, 1.009, 1.015, 1.016, 1.015, 1.011, 1.007, 1.003, 1) 0.04s, filter 0.2s;
 }

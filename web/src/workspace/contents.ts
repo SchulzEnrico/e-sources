@@ -34,7 +34,7 @@ export function contentsOf(ws: Workspace, p: Project): ContentsEntry[] {
   const out: ContentsEntry[] = tpl.forms.map((f) => {
     const rows = f.layout === 'table' || f.layout === 'record' ? Fk.rowsOf(ws, p.id, f).length : undefined;
     const missing = Fk.missingOf(ws, p.id, f).reduce((s, m) => s + m.keys.length, 0);
-    return { id: f.id, kind: 'form', chapter: f.chapter, name: f.name, count: rows, missing, group: 'forms', icb: f.icb };
+    return { id: f.id, kind: 'form', chapter: f.chapter, name: Fk.shownName(f.name), count: rows, missing, group: 'forms', icb: f.icb };
   });
   const fbs = feedbackOf(ws).filter((f) => f.project === p.id).length;
   const dcs = decisionsOf(ws).filter((d) => d.projectId === p.id).length;
@@ -65,7 +65,7 @@ export const viewsFor = (p: Project): readonly (readonly [ContentsView, string])
 /** V181 (F-141, Doc „Projekte in der Suche“ S2): nur Namen und Kapitel – ohne Zeilen zu zählen (für die Suche bei jedem Tastendruck). */
 export function contentsNames(ws: Workspace, p: Project): Pick<ContentsEntry, 'id' | 'kind' | 'chapter' | 'name' | 'view'>[] {
   return [
-    ...Fk.templateOf(ws, p).forms.map((f) => ({ id: f.id, kind: 'form' as const, chapter: f.chapter, name: f.name })),
+    ...Fk.templateOf(ws, p).forms.map((f) => ({ id: f.id, kind: 'form' as const, chapter: f.chapter, name: Fk.shownName(f.name) })),
     { id: 'an-fb', kind: 'view' as const, view: 'feedback' as const, chapter: 'A', name: 'Problemstellungen (Meldungen)' },
     { id: 'an-dc', kind: 'view' as const, view: 'decide' as const, chapter: 'B', name: 'Entscheidungsvorlagen' },
     ...viewsFor(p).map(([v, name]) => ({ id: `v-${v}`, kind: 'view' as const, view: v, chapter: '', name })),

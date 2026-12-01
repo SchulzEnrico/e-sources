@@ -382,7 +382,7 @@ export function ProjectSheet({ ws, p, dispatch, say }: { ws: Workspace; p: Proje
  *  zuklappbar unter dem Blatt (wie „Verwaltung“ darüber), im Bericht als Abschnitt unter dem Steckbrief. */
 function CharterExtras({ p, dispatch, tell, m, style }: { p: Project; dispatch: (a: Action) => void; tell: (at: string, text: string) => void; m: (at: string) => React.ReactNode; style: CSSProperties }) {
   const c: ProjectCharter = p.charter ?? {};
-  const spec = (k: string) => Fk.fieldSpec('charter', k)!;
+  const spec = (k: string) => Fk.shownField('charter', k)!;
   const save = (k: keyof ProjectCharter) => (v: string | number | null) => {
     dispatch({ type: 'charterEdit', id: p.id, patch: { [k]: v } });
     tell(k, S.saved(spec(k).label));
@@ -406,7 +406,7 @@ function CharterExtras({ p, dispatch, tell, m, style }: { p: Project; dispatch: 
           <select value={c.model ?? ''} onChange={(e) => save('model')(e.target.value || null)}>
             <option value="">{S.empty}</option>
             {(Object.keys(Fk.MODEL_LABEL) as (keyof typeof Fk.MODEL_LABEL)[]).map((k) => (
-              <option key={k} value={k}>{Fk.MODEL_LABEL[k]}</option>
+              <option key={k} value={k}>{Fk.shownName(Fk.MODEL_LABEL[k])}</option>
             ))}
           </select>
           {m('model')}

@@ -117,7 +117,7 @@ export function KanbanTable(p: Common) {
             return (
               <tr key={n.id} className={No.isFinished(n.state) ? 'is-done' : undefined}>
                 <th scope="row">
-                  <button type="button" className="ktab__open" data-row={n.id} title={`${t} – Enter öffnet die Karte`} onClick={() => p.onOpen(n.id)}>
+                  <button type="button" className="ktab__open" data-row={n.id} title={T.openRow(t)} onClick={() => p.onOpen(n.id)}>
                     {t}
                   </button>
                   {/* V127 (K9): Spiegel auch in der Tabelle kennzeichnen */}

@@ -11,6 +11,7 @@ import * as RS from './ruleSet';
 import * as CFd from './cardFields';
 import * as Mi from './mirrors';
 import { starFirst } from './stars';
+import { MATRIX_TEXT } from './terms';
 
 // ---------- Kanban: Spalte ↔︎ Zustand (K2) ----------
 
@@ -411,13 +412,9 @@ export function checklistToTask(ws: Workspace, noteId: string, index: number, vi
 
 /** Felder: 1 erledigen · 2 planen · 3 delegieren · 4 ablegen (V87: Lage wie im Original, siehe QUAD_CELL). */
 export type Quad = 1 | 2 | 3 | 4;
-export const QUAD_NAME: Record<Quad, string> = { 1: 'erledigen', 2: 'planen', 3: 'delegieren', 4: 'ablegen' };
-export const QUAD_HINT: Record<Quad, string> = {
-  1: 'wichtig und dringend – selbst und sofort erledigen',
-  2: 'wichtig, nicht dringend – Termin setzen und planen',
-  3: 'dringend, nicht wichtig – an jemand anderen geben',
-  4: 'weder wichtig noch dringend – Vorentscheidung zum Löschen; endgültig erst im Mülleimer',
-};
+/** V239 (NF-04): Namen und Hinweise der Felder stehen in terms.ts (MATRIX_TEXT). */
+export const QUAD_NAME: Record<Quad, string> = MATRIX_TEXT.quadName;
+export const QUAD_HINT: Record<Quad, string> = MATRIX_TEXT.quadHint;
 /**
  * Lage im Raster: [Zeile, Spalte] – wie im Original (V87, Enrico): oben wichtig, links dringend.
  * Oben links erledigen, oben rechts planen, unten links delegieren, unten rechts ablegen (mit Mülleimer).

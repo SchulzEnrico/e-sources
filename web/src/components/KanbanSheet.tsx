@@ -554,7 +554,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
               data-card={n.id}
               className="kcard__main"
               aria-describedby={`${sheetId}-cardkeys`}
-              aria-roledescription={lifted ? 'aufgenommene Karte' : 'Karte'}
+              aria-roledescription={lifted ? K.cardRoleLifted : K.cardRole}
               title={`${SHEET_TEXT.open(t)} – ${K.cardKeys}`}
               onClick={() => !suppress.current && !liftRef.current && setCard(n.id)}
               onKeyDown={(e) => cardKey(e, n, c)}

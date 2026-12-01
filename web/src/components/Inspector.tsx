@@ -452,7 +452,7 @@ export function Inspector(props: {
               <p className={`insp__contrast insp__contrast--${grade === 'zu gering' ? 'bad' : 'ok'}`} title={T.contrastTitle}>
                 <span className="insp__swatch" style={{ color: I.rgbText(style.fg), background: I.rgbText(style.bg) }} aria-hidden="true">Aa</span>
                 <span>
-                  {T.contrastText(style.ratio, grade ?? '', style.large)}
+                  {T.contrastText(style.ratio, grade ? T.gradeName[grade] : '', style.large)}
                   <br />
                   <span className="insp__muted">{T.fg} {I.rgbText(style.fg)} · {T.bg} {I.rgbText(style.bg)}{style.hasText ? '' : ' · ohne eigenen Text'}</span>
                 </span>

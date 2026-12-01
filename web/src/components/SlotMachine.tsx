@@ -156,7 +156,7 @@ export function SlotMachine({ ws, here, slots, onCleanup, onMerge, onClose }: Pr
         <h2 id="jackpot-title">
           <Icon name="jackpot" size={16} className="icon jackpot__icon" /> {JACKPOT_TEXT.title}
         </h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label={`${JACKPOT_TEXT.title} schließen`}>
+        <button type="button" className="help__x" onClick={onClose} title={JACKPOT_TEXT.closeEsc} aria-label={JACKPOT_TEXT.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </header>

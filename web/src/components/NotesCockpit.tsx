@@ -344,10 +344,10 @@ export function NotesCockpit(p: NotesCockpitProps) {
             <span className="overview__tabs">{pad.sheets.length}</span>
             <span className="overview__back">{pad.docked && (q || other) ? NC.dock : ''}</span>
           </button>
-          {tool('swap', NC.move, `„${title}“ ${NC.move}`, () => setMoving(pad.id))}
-          {other && tool('import', NC.fetch, `„${title}“ ${NC.fetch}`, () => fetch(pad))}
-          {tool(pad.docked ? 'spread' : 'dock', pad.docked ? NC.dockOut : NC.dockIn, `„${title}“: ${pad.docked ? NC.dockOut : NC.dockIn}`, () => dock(pad))}
-          {tool('close', NC.closePad, `Pad „${title}“ schließen`, () => closePad(pad), ' overview__tool--x')}
+          {tool('swap', NC.move, NC.toolOf(title, NC.move), () => setMoving(pad.id))}
+          {other && tool('import', NC.fetch, NC.toolOf(title, NC.fetch), () => fetch(pad))}
+          {tool(pad.docked ? 'spread' : 'dock', pad.docked ? NC.dockOut : NC.dockIn, NC.dockOf(title, pad.docked ? NC.dockOut : NC.dockIn), () => dock(pad))}
+          {tool('close', NC.closePad, NC.closePadOf(title), () => closePad(pad), ' overview__tool--x')}
         </li>
       );
     }
@@ -374,8 +374,8 @@ export function NotesCockpit(p: NotesCockpitProps) {
           <span className="overview__tabs" />
           <span className="overview__back">{front && pad.sheets.length > 1 ? NC.front : ''}</span>
         </button>
-        {tool('rename', NC.rename, `„${name}“ umbenennen`, () => startRename(pad, r.sheet))}
-        {tool('close', NC.closeSheet, `Sheet „${name}“ schließen`, () => closeSheet(pad, r.sheet), ' overview__tool--x')}
+        {tool('rename', NC.rename, NC.renameOf(name), () => startRename(pad, r.sheet))}
+        {tool('close', NC.closeSheet, NC.closeSheetOf(name), () => closeSheet(pad, r.sheet), ' overview__tool--x')}
       </li>
     );
     // V87 (BC1–BC3): Abbild des gewählten Sheets direkt darunter – Kanban als Mini-Board, To-do als Fortschritt

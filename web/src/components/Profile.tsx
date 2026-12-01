@@ -77,7 +77,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
     >
       <header className="help__head">
         <h2 id="profile-title">Profil</h2>
-        <button type="button" className="help__x" onClick={finish} title="Schließen (Esc)" aria-label="Profil schließen">
+        <button type="button" className="help__x" onClick={finish} title={W.closeEsc} aria-label={W.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </header>

@@ -152,7 +152,7 @@ export function FeedbackQuick(props: {
       <header className="fbq__head">
         <Icon name="feedback" size={16} />
         <h2 id="fbq-head">{T.head}</h2>
-        <button type="button" className="help__x" onClick={props.onClose} title="Schließen (Esc)" aria-label={T.close}>
+        <button type="button" className="help__x" onClick={props.onClose} title={T.closeEsc} aria-label={T.close}>
           ×
         </button>
       </header>

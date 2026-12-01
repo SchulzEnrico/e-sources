@@ -104,7 +104,7 @@ export function StagePick(p: { ws: Workspace; desk: string; current?: TaskStage;
           <h2 id="tspick-title" className="tspick__title">
             <Icon name="spotlight" size={16} /> {TX.pickTitle}
           </h2>
-          <button type="button" className="tstage__btn" onClick={p.onClose} aria-label="Schließen" title="Schließen (Esc)">
+          <button type="button" className="tstage__btn" onClick={p.onClose} aria-label={TX.close} title={TX.closeEsc}>
             <Icon name="close" size={14} />
           </button>
         </div>

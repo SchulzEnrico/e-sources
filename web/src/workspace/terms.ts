@@ -720,6 +720,9 @@ export const WELCOME_TEXT = {
   pending: 'Noch nicht übernommen – „Übernehmen“ oder „Fertig“ speichert die Wahl.',
   local: 'Dein Profil bleibt nur hier in diesem Browser gespeichert – kein Konto, nichts geht an einen Server.',
   invite: 'Leg dir ein Profil an – Name und Begrüßung –, dann begrüßt dich E-Sources persönlich. Gespeichert wird nur lokal in diesem Browser.',
+  /** V239: Schließen-Knopf (vorher fest in der Komponente). */
+  closeEsc: 'Schließen (Esc)',
+  closeLabel: 'Profil schließen',
 };
 
 export const GREET_TEXT = {
@@ -857,6 +860,9 @@ export const JACKPOT_TEXT = {
   },
   later: 'Später',
   laterSaid: 'Gut – die Einladung kommt frühestens in 4 Stunden wieder. Abschalten: Cockpit › Regeln › „Zur Runde einladen“.',
+  /** V239: Schließen-Knopf (vorher fest in der Komponente). */
+  closeEsc: 'Schließen (Esc)',
+  closeLabel: 'Slotmaschine schließen',
 } as const;
 
 /** F-185: Herkunft einer Source in Worten (ORIGIN_TEXT[via]). */
@@ -1050,6 +1056,8 @@ export const INSPECT_TEXT = {
   contrast: 'Kontrast',
   contrastText: (ratio: number, grade: string, large: boolean) =>
     `${String(ratio).replace('.', ',')} : 1 – ${grade}${large ? ' (große Schrift)' : ''}`,
+  /** V239: Anzeige der Kontraststufe – der Wert aus inspect.ts bleibt die Kennung. */
+  gradeName: { AAA: 'AAA', AA: 'AA', 'zu gering': 'zu gering' } as Record<'AAA' | 'AA' | 'zu gering', string>,
   contrastTitle: 'Kontrast zwischen Schriftfarbe und Hintergrund nach WCAG: normale Schrift braucht 4,5 : 1 (AA) bzw. 7 : 1 (AAA), große Schrift 3 : 1 bzw. 4,5 : 1.',
   fg: 'Schrift',
   bg: 'Hintergrund',
@@ -1216,6 +1224,12 @@ export const NOTES_COCKPIT_TEXT = {
   openN: (n: number) => `${n} offen`,
   unsortedN: (n: number) => `${n} nicht eingeordnet`,
   doneN: (n: number) => `${n} erledigt`,
+  /** V239: Beschriftungen der Werkzeuge je Pad bzw. Sheet (vorher fest in NotesCockpit.tsx). */
+  toolOf: (t: string, what: string) => `„${t}“ ${what}`,
+  dockOf: (t: string, what: string) => `„${t}“: ${what}`,
+  closePadOf: (t: string) => `Pad „${t}“ schließen`,
+  closeSheetOf: (t: string) => `Sheet „${t}“ schließen`,
+  renameOf: (t: string) => `„${t}“ umbenennen`,
 } as const;
 
 export const COCKPIT_TEXT = {
@@ -1375,6 +1389,8 @@ export const TRANSFER_PICK_TEXT = {
     `Ergänzt aus ${device}: ${added} neu, ${replaced} ersetzt. Alles andere ist geblieben.`,
   undo: 'Rückgängig',
   undone: 'Rückgängig gemacht – der Stand vor dem Laden ist zurück.',
+  /** V239: Tooltip am Schließen-Knopf (vorher fest in der Komponente). */
+  closeEsc: 'Schließen (Esc)',
 };
 
 /** F-147: Farbpipette. */
@@ -2496,6 +2512,8 @@ export const REMIND_TEXT = {
   clearWhere: 'Ort entfernen',
   today: 'Heute',
   tomorrow: 'Morgen',
+  /** V239: Tag und Datum im Erinnerungs-Chip („Do 27.11.“, Jahr nur, wenn anders). */
+  dayDate: (wd: string, d: number, m: number, year: string) => `${wd} ${d}.${m}.${year}`,
   days: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
   set: (t: string) => `Erinnerung: ${t}`,
   setPlace: (t: string) => `Ort: ${t}`,
@@ -2768,6 +2786,9 @@ export const SHEET_TEXT = {
 
 /** F-206 Schritt 7 (V87): Kanban-Board – an Trello und unserer UX/UI ausgerichtet (K1–K5, L2). */
 export const KANBAN_TEXT = {
+  /** V239: Rollenbeschreibung der Karte für Screenreader. */
+  cardRole: 'Karte',
+  cardRoleLifted: 'aufgenommene Karte',
   board: (name: string) => `${name} – Kanban-Board`,
   col: (name: string) => `Spalte „${name}“`,
   colRename: 'Spalte umbenennen',
@@ -3146,6 +3167,8 @@ export const KVIEW_TEXT = {
   noDate: (n: number) => `Ohne Datum (${n})`,
   noDateHint: 'Karten ohne „fällig“ – auf einen Tag ziehen setzt das Datum; hierher ziehen entfernt es.',
   more: (n: number) => `+ ${n} weitere`,
+  /** V239: Tooltip am Kartennamen der Tabelle. */
+  openRow: (t: string) => `${t} – Enter öffnet die Karte`,
 };
 
 /** V123 (F-231 K13): Zeitleiste am Kanban (Gantt als Ansicht). */
@@ -3183,6 +3206,8 @@ export const TL_TEXT = {
   placed: (t: string, d: string) => `„${t}“ ist jetzt fällig am ${d}`,
   empty: 'Keine Karten – Filter, Suche oder „Nur meine“ blenden vielleicht etwas aus.',
   emptyGroup: 'keine Karten',
+  /** V239: Tooltip am Kartennamen der Zeitleiste. */
+  openName: (t: string) => `${t} – öffnet die Karte`,
 };
 
 /** V123 (F-231 K13): Kennzahlen am Kanban (Board-Dashboard). */
@@ -3292,6 +3317,14 @@ export const KANBAN_MORE_TEXT = {
 /** F-206 Schritt 7 (V87): Eisenhower-Matrix nach Enricos Report (Abb. 17) mit Mülleimer in „ablegen“ (E1–E4). */
 export const MATRIX_TEXT = {
   matrix: (name: string) => `${name} – Eisenhower-Matrix`,
+  /** V239: Felder 1 erledigen · 2 planen · 3 delegieren · 4 ablegen (vorher fest in sheets.ts). */
+  quadName: { 1: 'erledigen', 2: 'planen', 3: 'delegieren', 4: 'ablegen' } as Record<1 | 2 | 3 | 4, string>,
+  quadHint: {
+    1: 'wichtig und dringend – selbst und sofort erledigen',
+    2: 'wichtig, nicht dringend – Termin setzen und planen',
+    3: 'dringend, nicht wichtig – an jemand anderen geben',
+    4: 'weder wichtig noch dringend – Vorentscheidung zum Löschen; endgültig erst im Mülleimer',
+  } as Record<1 | 2 | 3 | 4, string>,
   who: (person?: string, day?: string) => [person ? `Für ${person}` : '', day ? `Einschätzung vom ${day}` : ''].filter(Boolean).join(' · '),
   unsorted: 'Noch nicht eingeordnet',
   unsortedHint: 'Wichtig und dringend wurden hier noch nie gesetzt. Karte in ein Feld ziehen oder mit Leertaste aufnehmen und mit Pfeilen hineinlegen.',
@@ -4166,6 +4199,9 @@ export const TASK_STAGE_TEXT = {
   gone: 'Der Inhalt der Main Stage ist nicht mehr da (entfernt oder geschlossen).',
   undo: 'Rückgängig',
   tabs: (n: string) => `${n} Tab${n === '1' ? '' : 's'}`,
+  /** V239: Schließen-Knopf (vorher fest in TaskStage.tsx). */
+  close: 'Schließen',
+  closeEsc: 'Schließen (Esc)',
 };
 
 /** V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – das Pad wird Main Stage im Note Desk bzw. Task Desk. */
@@ -4731,6 +4767,8 @@ export const FEEDBACK_TEXT = {
   easeThanks: 'Danke!',
   modes: { desk: 'Source Desk', notes: 'Note Desk', tasks: 'Task Desk', projects: 'Project Desk' } as Record<string, string>,
   mainDesk: 'Main Desk',
+  /** V239: Tooltip am Schließen-Knopf (vorher fest in der Komponente). */
+  closeEsc: 'Schließen (Esc)',
 };
 
 /** F-221 Bau 4 (V103, FB8/FB10): Cockpit „Feedback“ – Board wie Kanban. */

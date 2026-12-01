@@ -41,7 +41,7 @@ export function remindLabel(iso: string, now: Date = new Date()): string {
   if (sameDay(d, now)) return `${REMIND_TEXT.today}, ${time}`;
   if (sameDay(d, tomorrow)) return `${REMIND_TEXT.tomorrow}, ${time}`;
   const year = d.getFullYear() !== now.getFullYear() ? String(d.getFullYear()) : '';
-  return `${REMIND_TEXT.days[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.${year}, ${time}`;
+  return `${REMIND_TEXT.dayDate(REMIND_TEXT.days[d.getDay()], d.getDate(), d.getMonth() + 1, year)}, ${time}`;
 }
 
 /** ISO ↔︎ Wert eines Felds `datetime-local` (Ortszeit, „JJJJ-MM-TTTHH:MM“) */

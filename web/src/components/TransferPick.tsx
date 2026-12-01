@@ -83,7 +83,7 @@ export function TransferPick({ ws, kind, anchor, onClose, onGo }: { ws: Workspac
     >
       <header className="help__head">
         <h2 id="todevice-title">{title}</h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label={T.close}>
+        <button type="button" className="help__x" onClick={onClose} title={T.closeEsc} aria-label={T.close}>
           <Icon name="close" size={14} />
         </button>
       </header>

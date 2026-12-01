@@ -264,7 +264,7 @@ export function KanbanTimeline(p: KViewProps & { sheetId: string }) {
               ) : (
                 <div key={`c-${l.g.key}-${l.n.id}`} className={`ktl__row${cur === l.n.id ? ' is-cur' : ''}`} style={{ top: i * ROW }}>
                   <div className="ktl__lab">
-                    <button type="button" tabIndex={-1} className="ktl__name" title={`${titleOf(l.n)} – öffnet die Karte`} onClick={() => p.onOpen(l.n.id)}>
+                    <button type="button" tabIndex={-1} className="ktl__name" title={T.openName(titleOf(l.n))} onClick={() => p.onOpen(l.n.id)}>
                       {titleOf(l.n)}
                     </button>
                   </div>

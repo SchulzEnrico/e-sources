@@ -8,6 +8,7 @@
  * V130 (K10b): Abschnitt „Knöpfe“ darunter – gleiche Liste, gleicher Satz-Editor (ohne Auslöser und Bedingungen,
  * dafür Art „Karten-/Board-Knopf“ und „Wirkt auf“), gleiche Meldungen am Ort (NF-08).
  */
+import { uiLocale } from '../workspace/lang';
 import { type Dispatch, type KeyboardEvent, useId, useRef, useState } from 'react';
 import * as No from '../workspace/notes';
 import * as Ps from '../workspace/persons';
@@ -35,7 +36,7 @@ const nextText = (r: RK.KitRule) => {
   const o = RT.nextOccurrence(r.when, Date.now());
   if (!o) return null;
   const d = new Date(o.at);
-  const when = `${d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}${r.when.b ? `, ${r.when.b} Uhr` : ''}`;
+  const when = `${d.toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}${r.when.b ? `, ${r.when.b} Uhr` : ''}`;
   return <span className="rkit__next"> {T.next(when)}</span>;
 };
 const newId = () => `rk-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

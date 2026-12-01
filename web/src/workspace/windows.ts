@@ -1,4 +1,5 @@
 import { rescueEmptyDesks } from './deskLayouts';
+import { DESK_NAME_TEXT } from './terms';
 import type { Named, PanelMeta, Workspace } from './types';
 
 /**
@@ -36,7 +37,7 @@ export function windowName(ws: Workspace, win: string): string {
   const pid = ws.deskProjects?.[win]?.project;
   const pj = pid ? ws.projects?.find((p) => p.id === pid) : undefined;
   if (pj) return pj.name;
-  return ws.windows.find((w) => w.id === win)?.name ?? 'Leerer Desk';
+  return ws.windows.find((w) => w.id === win)?.name ?? DESK_NAME_TEXT.empty;
 }
 
 /**
@@ -148,6 +149,5 @@ export function stepDesk(ring: Named[], here: string, dir: 1 | -1): Named | null
 
 /** F-160: Ansage nach dem Wechsel, z. B. „Desk 2 · 2 von 3 hier · 4 Portale“. */
 export function deskSaid(name: string, index: number, total: number, portals: number): string {
-  const n = portals === 1 ? '1 Portal' : `${portals} Portale`;
-  return total > 1 ? `${name} · ${index + 1} von ${total} hier · ${n}` : `${name} · ${n}`;
+  return DESK_NAME_TEXT.said(name, index, total, portals);
 }

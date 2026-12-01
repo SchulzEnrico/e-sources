@@ -8773,18 +8773,18 @@ h3.cases__name { font-size: 1.05em; }
    2) Alle Knöpfe in Kopfleiste, Pad-Kopf und Portal-Kopf bekommen dieselbe greifbare Form: gewölbt (Licht oben links,
    helle Oberkante, dunkle Unterkante, Schlagschatten), Hover = Akzentring + Leuchten, gedrückt = sinkt ein (1 px tiefer,
    Schatten innen). NF-08: überall derselbe Knopf. */
-:root .toolbar button:is([aria-label='Einstellungen'], [aria-label^='Desk wechseln'], .tb-design, .tb-help, .tb-distribute, .tb-launcher) {
+:root .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher) {
   --knob: 30px;
 }
 :root .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))) {
   --knob: 24px;
 }
-:root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button[aria-label^='Vollbild']) {
+:root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) {
   --knob: 28px;
 }
-:root .toolbar button:is([aria-label='Einstellungen'], [aria-label^='Desk wechseln'], .tb-design, .tb-help, .tb-distribute, .tb-launcher),
+:root .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
 :root .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))),
-:root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button[aria-label^='Vollbild']) {
+:root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) {
   width: var(--knob);
   height: var(--knob);
   min-width: 0;
@@ -8794,9 +8794,9 @@ h3.cases__name { font-size: 1.05em; }
   place-items: center;
   flex: none;
 }
-:root:where([data-theme='dark'], [data-theme='light']) .toolbar button:is([aria-label='Einstellungen'], [aria-label^='Desk wechseln'], .tb-design, .tb-help, .tb-distribute, .tb-launcher),
+:root:where([data-theme='dark'], [data-theme='light']) .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
 :root:where([data-theme='dark'], [data-theme='light']) .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))),
-:root:where([data-theme='dark'], [data-theme='light']) .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button[aria-label^='Vollbild']) {
+:root:where([data-theme='dark'], [data-theme='light']) .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) {
   border-radius: 50%;
 }
 
@@ -8874,16 +8874,16 @@ h3.cases__name { font-size: 1.05em; }
    Neu laden/Startseite sind jetzt SVG statt Schriftzeichen. Neumorph: Knopf aus demselben Material wie die Fläche,
    geformt nur durch Licht oben links und Schatten unten rechts (kein schwarzer Ring); gedrückt = in die Fläche
    eingesenkt; Hover = Symbol in Akzentfarbe hell, feiner Akzentring. */
-:root .toolbar button:is([aria-label='Einstellungen'], [aria-label^='Desk wechseln'], .tb-design, .tb-help, .tb-distribute, .tb-launcher),
+:root .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
 :root .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))),
-:root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button[aria-label^='Vollbild']) {
+:root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) {
   line-height: 1;
   font-size: calc(var(--knob) * 0.52);
   font-weight: 700;
 }
-:root .toolbar button:is([aria-label='Einstellungen'], [aria-label^='Desk wechseln'], .tb-design, .tb-help, .tb-distribute, .tb-launcher) svg,
+:root .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher) svg,
 :root .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))) svg,
-:root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button[aria-label^='Vollbild']) svg {
+:root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) svg {
   display: block;
   width: calc(var(--knob) * 0.56);
   height: calc(var(--knob) * 0.56);

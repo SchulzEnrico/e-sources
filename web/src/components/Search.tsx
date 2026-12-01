@@ -16,7 +16,7 @@ import { scopeProject, toggleShowAll } from '../workspace/deskProject';
 import { type ProjectHit, dropMark, lateHit, markOf, personMark, searchProjects } from '../workspace/projectSearch';
 import { projectHitExtra, projectHitTitle, projectHitView } from './projectHitView';
 import { dayOf } from '../workspace/notes';
-import { PROJECT_SEARCH_TEXT } from '../workspace/terms';
+import { PROJECT_SEARCH_TEXT, SEARCH_ROW_TEXT } from '../workspace/terms';
 import { projectById } from '../workspace/projects';
 import { SiteIcon, useDisplay } from './SiteIcon';
 import { Fragment, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -397,8 +397,8 @@ export function Search(props: Props) {
     ? ''
     : `${marked ? `${PROJECT_SEARCH_TEXT.mark(marked.person.name)}. ` : ''}${chip === 'all' ? '' : `${SEARCH_TEXT.filter(SEARCH_TEXT.chips[chip])} `}${
         found === 0
-          ? `Nichts gefunden.${props.onWebSearch ? ' Enter sucht im Web.' : ''}`
-          : `${SEARCH_TEXT.countLine(counts)} Beste Treffer oben. Pfeiltasten wählen, Enter öffnet${helpHits.length ? ', Umschalt+Enter zeigt die Hilfe' : ''}, Strg+Pfeil links/rechts filtert nach Art.`
+          ? `${SEARCH_ROW_TEXT.none}${props.onWebSearch ? SEARCH_ROW_TEXT.noneWeb : ''}`
+          : `${SEARCH_TEXT.countLine(counts)}${SEARCH_ROW_TEXT.best(helpHits.length > 0)}`
       }`;
 
   const option = (i: number, label: string, children: ReactNode, title?: string, k: SearchKind | 'web' = 'web') => (
@@ -471,7 +471,7 @@ export function Search(props: Props) {
         const h = it.hit;
         const names = tabNames(ws, h);
         return opt(
-          `Portal ${h.panel.name}${h.tabs.length ? `, geöffnet: ${names.join(', ')}` : ''}${h.area ? `, Slot ${h.area}` : ''}${h.scenario ? `, Case ${h.scenario}` : ''}`,
+          SEARCH_ROW_TEXT.portalSay(h.panel.name, h.tabs.length ? names : [], h.area ?? '', h.scenario ?? ''),
           <>
             <span className="search__title">
               <Icon name="portal" className="icon search__icon" />
@@ -493,7 +493,7 @@ export function Search(props: Props) {
                 </span>
               ))}
               <span className="search__host">
-                {h.panel.tabs.length} {h.panel.tabs.length === 1 ? 'Tab' : 'Tabs'}
+                {SEARCH_ROW_TEXT.tabs(h.panel.tabs.length)}
               </span>
             </span>
           </>,
@@ -502,11 +502,11 @@ export function Search(props: Props) {
       case 'bookmark': {
         const h = it.hit;
         const out = opensOutside(ws, h.bookmark.url);
-        const where = out ? `↗︎ ${HOW_NAME[launchHow]}` : h.panel ? h.panel.name : `Library → ${activeName ?? 'aktives Portal'}`;
+        const where = out ? `↗︎ ${HOW_NAME[launchHow]}` : h.panel ? h.panel.name : SEARCH_ROW_TEXT.libraryTo(activeName ?? null);
         const title = h.bookmark.title || hostOf(h.bookmark.url);
-        const opens = out ? `${HOW_IN[launchHow]}, Strg/⌘+Enter: ${HOW_IN[launchHow === 'tab' ? 'window' : 'tab']}` : h.panel ? `Portal ${h.panel.name}` : (activeName ?? 'dem aktiven Portal');
+        const opens = out ? `${HOW_IN[launchHow]}, ${SEARCH_ROW_TEXT.ctrlEnter(HOW_IN[launchHow === 'tab' ? 'window' : 'tab'])}` : h.panel ? SEARCH_ROW_TEXT.inPortal(h.panel.name) : (activeName ?? SEARCH_ROW_TEXT.activePortal);
         return opt(
-          `Source ${title}, öffnet in ${opens}${h.category ? `, Kategorie ${h.category}` : ''}`,
+          SEARCH_ROW_TEXT.sourceSay(title, opens, h.category ?? ''),
           <>
             <span className="search__title">
               <Icon name={out ? 'launcher' : 'source'} className="icon search__icon" />
@@ -520,7 +520,7 @@ export function Search(props: Props) {
               <span className="search__host">{hostOf(h.bookmark.url)}</span>
             </span>
           </>,
-          out ? `${h.bookmark.url}\nLässt sich nicht einbetten – öffnet außerhalb (Launcher). Strg/⌘+Enter: ${HOW_NAME[launchHow === 'tab' ? 'window' : 'tab']}` : h.bookmark.url,
+          out ? `${h.bookmark.url}\n${SEARCH_ROW_TEXT.noEmbed(HOW_NAME[launchHow === 'tab' ? 'window' : 'tab'])}` : h.bookmark.url,
         );
       }
       case 'doc': {
@@ -607,11 +607,11 @@ export function Search(props: Props) {
       }
       case 'help': {
         const h = it.hit;
-        const does = h.run ? 'Enter führt aus, Umschalt+Enter zeigt die Hilfe' : 'Enter zeigt die Hilfe';
+        const does = SEARCH_ROW_TEXT.helpDoes(!!h.run);
         // V175 (F-157 B3): in der Suche nur der Hinweis „mit Bild“ – das Bild selbst steht in der Hilfe
         const withPic = h.group === 'Begriffe' && !!picFor(h.name);
         return opt(
-          `${h.group === 'Begriffe' ? 'Begriff' : 'Funktion'} ${h.name}${h.keys ? `, Kürzel ${h.keys}` : ''}${withPic ? `, ${PIC_TEXT.withPic}` : ''}: ${h.text} ${does}.`,
+          `${h.group === 'Begriffe' ? SEARCH_ROW_TEXT.term : SEARCH_ROW_TEXT.function} ${h.name}${h.keys ? SEARCH_ROW_TEXT.keys(h.keys) : ''}${withPic ? `, ${PIC_TEXT.withPic}` : ''}: ${h.text} ${does}.`,
           <>
             <span className="search__title">
               <Icon name={helpIcon(h.id)} className="icon search__icon" />
@@ -623,7 +623,7 @@ export function Search(props: Props) {
               <span className="search__help-text">{h.text}</span>
               <span className="search__cat">
                 {withPic && `${PIC_TEXT.withPic} · `}
-                {h.run ? '↵ ausführen · ⇧↵ Hilfe' : '↵ Hilfe'}
+                {SEARCH_ROW_TEXT.helpKeys(!!h.run)}
               </span>
             </span>
           </>,
@@ -645,11 +645,11 @@ export function Search(props: Props) {
         );
       case 'web':
         return opt(
-          `${WEB_TEXT.searchFor(it.hit, props.engineName ?? 'Google')}. Öffnet ein eigenes Fenster daneben.`,
+          `${WEB_TEXT.searchFor(it.hit, props.engineName ?? 'Google')}. ${SEARCH_ROW_TEXT.webSay}`,
           <span className="search__title">
             <Icon name="search" className="icon search__icon" />
             {WEB_TEXT.searchFor(it.hit, props.engineName ?? 'Google')}
-            <span className="search__cat"> ↗︎ eigenes Fenster</span>
+            <span className="search__cat">{SEARCH_ROW_TEXT.ownWindow}</span>
           </span>,
         );
     }
@@ -675,9 +675,9 @@ export function Search(props: Props) {
         className="search__input"
         type="search"
         value={query}
-        placeholder={chip === 'all' ? 'Suchen …' : SEARCH_TEXT.placeholder(SEARCH_TEXT.chips[chip])}
-        title="Portale, Projekte, Library, Notizen und Funktionen durchsuchen (Strg/⌘+K oder /)"
-        aria-label="Portale, Projekte, Library, Notizen und Funktionen durchsuchen"
+        placeholder={chip === 'all' ? SEARCH_ROW_TEXT.placeholder : SEARCH_TEXT.placeholder(SEARCH_TEXT.chips[chip])}
+        title={SEARCH_ROW_TEXT.title}
+        aria-label={SEARCH_ROW_TEXT.label}
         aria-describedby={`${uid}-help`}
         role="combobox"
         aria-autocomplete="list"
@@ -695,7 +695,7 @@ export function Search(props: Props) {
         onKeyDown={onKeyDown}
       />
       <span id={`${uid}-help`} className="sr-only">
-        Sucht nach Cases, in Portalen (Name, Slot, Case), in Projekten (Projekt, Vorgang mit PSP-Code, Register-Eintrag, Formular, Abkürzung), in der Library (Titel, Adresse, Kategorie, Tags, Herkunft), in Notizen (Titel, Text, Tags), in Dokumenten (Name, Schlagworte), in Aufgaben-Sheets und in den Funktionen; passende Fragen erscheinen als Vorschläge. Die besten Treffer stehen oben, egal welcher Art; jeder Treffer nennt seine Art. Strg+Pfeil links/rechts filtert nach Art: Alle, Portale, Projekte, Library, Notizen, Dokumente, Aufgaben, Funktionen. Pfeiltasten wählen, Enter öffnet oder führt aus, Umschalt+Enter zeigt die Hilfe, Alt+Enter öffnet einen Vorgang als Notiz, Escape schließt. Sources mit „neuer Tab“ oder „neues Fenster“ öffnen außerhalb von E-Sources; Strg/⌘+Enter nimmt die andere Art.
+        {SEARCH_ROW_TEXT.help}
       </span>
       {/* Ansage für Bildschirmleser, wie viele Treffer es gibt */}
       <span className="sr-only" role="status" aria-live="polite">
@@ -725,7 +725,7 @@ export function Search(props: Props) {
           </li>
           {found === 0 && (
             <li className="search__empty" role="presentation">
-              {chip === 'all' || counts.all === 0 ? 'Nichts gefunden.' : SEARCH_TEXT.noneIn(SEARCH_TEXT.chips[chip], counts.all)}
+              {chip === 'all' || counts.all === 0 ? SEARCH_ROW_TEXT.none : SEARCH_TEXT.noneIn(SEARCH_TEXT.chips[chip], counts.all)}
             </li>
           )}
           {items.map((it, i) => (

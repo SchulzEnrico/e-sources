@@ -1227,6 +1227,96 @@ export const COCKPIT_TEXT = {
   pickedSlotTitle: 'Diesen Slot hast du im Radar gewählt. Der aktive Slot (mit dem Portal im Fokus) ist im Radar markiert.',
 };
 
+/** V237 (NF-04): Cockpit-Radar – Kopf, Karte, Slot-Liste, Verschieben-Liste und Ansagen (vorher feste Texte in Overview.tsx). */
+export const RADAR_TEXT = {
+  name: 'Cockpit',
+  dialog: 'Cockpit: alle Portale auf einen Blick',
+  filter: 'Portale filtern',
+  collect: 'Hier sammeln',
+  distribute: 'Verteilen',
+  tour: 'Tour',
+  tourFeedbackTitle: 'Kurze Einführung ins Feedback',
+  tourDecisionsTitle: 'Kurze Einführung in die Entscheidungen',
+  tourTitle: 'Kurze Einführung ins Cockpit',
+  tourFeedback: 'Tour „Feedback“ starten',
+  tourDecisions: 'Tour „Entscheidungen“ starten',
+  tourCockpit: 'Tour durch das Cockpit starten',
+  closeTitle: 'Cockpit schließen (Esc)',
+  close: 'Cockpit schließen',
+  help: 'Radar: Jeder Desk zeigt seine Slots an ihrer Stelle auf dem Bildschirm. Pfeiltasten wandern zwischen den Slots, Enter öffnet die Portal-Liste. In der Liste wählen Pfeil hoch und runter ein Portal, Pfeil links geht zurück zum Radar. Enter zeigt das Portal, auch auf einem anderen Desk. V verschiebt das Portal, Umschalt und V den ganzen Slot. H holt ein Portal von einem anderen Desk hierher. Entf schließt es, F2 benennt es um. S setzt den Slot auf die Main Stage seines Desks oder nimmt ihn wieder herunter. Auf einem Slot setzt Alt mit Pfeil ihn in diese Richtung an eine neue Position, Alt, Umschalt und Pfeil macht ihn breiter, schmaler, höher oder flacher; der Desk folgt sofort. Mit der Maus lässt sich eine Portal-Zeile auf einen Slot im Radar ziehen, auf das Feld „Eigener neuer Slot“ über einem Desk, und eine Slot-Kachel auf eine andere: in die Mitte = im Portal ablegen, an den Rand = an dieser Position einsetzen. Die Kante zwischen zwei Slots ändert beim Ziehen die Größe. Das Filterfeld zeigt Treffer von allen Desks. Escape schließt das Cockpit.',
+  empty: 'Noch keine Portale – lege oben mit „+ NewSlot“ eine an.',
+  noMatch: 'Kein Portal passt.',
+  portals: (n: number) => `${n} ${n === 1 ? 'Portal' : 'Portale'}`,
+  tabs: (n: number) => `${n} ${n === 1 ? 'Tab' : 'Tabs'}`,
+  hits: (n: number, q: string) => `${n} Treffer für „${q}“`,
+  /** Ziel in der Verschieben-Liste */
+  toWin: (win: string) => `Ins ${win}`,
+  newSlot: (noRoom: boolean) => `Eigener neuer Slot${noRoom ? ' – kein Platz' : ''}`,
+  into: (label: string, count: number, full: boolean) => `In „${label}“ ablegen${count > 1 ? ` (${count})` : ''}${full ? ' – Stack voll' : ''}`,
+  pickCancelTitle: 'Abbrechen (Esc)',
+  pickCancel: 'Verschieben abbrechen',
+  pickNone: 'Gerade ist kein Slot frei – nur ein neuer Desk.',
+  sameDesk: 'Gleicher Desk',
+  newDesk: 'Neuer Desk',
+  moveTitle: (name: string, whole: boolean) => (whole ? `Ganzen Slot von „${name}“ verschieben nach …` : `„${name}“ verschieben nach …`),
+  movedNew: (name: string, whole: boolean) => `${whole ? 'Slot' : `„${name}“`} auf einen neuen Desk verschoben.`,
+  moved: (name: string, whole: boolean, target: string) => `${whole ? 'Slot' : `„${name}“`} verschoben: ${target}.`,
+  /** Zeile in der Portal-Liste */
+  renameLabel: 'Neuer Portalname',
+  emptyTab: 'leerer Tab',
+  front: 'vorn',
+  rowSay: (front: boolean, active: boolean) => `${front ? ', vorn' : ''}${active ? ', aktiv' : ''}`,
+  moveToolTitle: 'Verschieben (V, ganzer Slot: Umschalt+V)',
+  moveTool: (name: string) => `„${name}“ verschieben`,
+  fetchToolTitle: 'Hierher holen (H)',
+  fetchTool: (name: string) => `„${name}“ auf diesen Desk holen`,
+  renameToolTitle: 'Umbenennen (F2)',
+  renameTool: (name: string) => `„${name}“ umbenennen`,
+  closeToolTitle: 'Portal schließen (Entf)',
+  closeTool: (name: string) => `„${name}“ schließen`,
+  fetchedName: (name: string) => `Portal „${name}“ auf diesen Desk geholt.`,
+  closed: (name: string) => `Portal „${name}“ geschlossen.`,
+  /** Karte je Desk */
+  thisDesk: 'Dieser Desk',
+  thisDeskOf: (title: string) => `Dieser Desk · ${title}`,
+  ownWindow: 'eigenes Fenster',
+  collected: 'gesammelt',
+  showHere: 'Hier zeigen',
+  toFront: 'Nach vorn holen',
+  openOwn: 'Eigenes Fenster',
+  fetchAll: 'Alle hierher holen',
+  fetchAllMain: 'Alle auf den Main Desk holen',
+  newSlotField: (desk: string) => `＋ Eigener neuer Slot${desk ? ` in ${desk}` : ''}`,
+  dropEdgeLabel: 'Am Rand einsetzen',
+  tileTitle: 'Ziehen: Mitte = im Portal ablegen, Rand = an dieser Position einsetzen · Alt+Pfeil einsetzen, Alt+Umschalt+Pfeil Größe',
+  tileSay: (front: string, active: boolean) => `${front ? `, vorn ${front}` : ''}${active ? ', enthält das aktive Portal' : ''}`,
+  dropHere: 'An dieser Position einsetzen',
+  stackFull: 'Stack voll',
+  dropIn: 'Im Portal ablegen',
+  edgeTitle: 'Ziehen: Größe ändern',
+  slotGhost: (name: string) => `Slot „${name}“`,
+  noFreeSlot: (desk: string) => `Kein freier Slot in ${desk}.`,
+  stackFullSay: 'Dieser Stack ist voll (9 Portale).',
+  unknownTree: (desk: string) => `Die Anordnung von ${desk} ist noch unbekannt – der Desk war noch nicht offen.`,
+  /** Portale holen (App.tsx) */
+  fetchFull: (slots: number, max: number) => `Hier ist kein Platz mehr (${slots} Slots × ${max} Portale).`,
+  fetched: (n: number) => `${n === 1 ? 'Portal' : `${n} Portale`} auf diesen Desk geholt.`,
+  fetchedNone: (full: string) => `Nichts geholt. ${full}`,
+  fetchedSome: (n: number, of: number, full: string) => `${n} von ${of} Portale geholt. ${full} Die übrigen bleiben, wo sie sind.`,
+};
+
+/** V237 (NF-04): Desk-Namen und leere Desk-Ansicht (vorher feste Texte in windows.ts und App.tsx). */
+export const DESK_NAME_TEXT = {
+  empty: 'Leerer Desk',
+  said: (name: string, index: number, total: number, portals: number) => {
+    const n = portals === 1 ? '1 Portal' : `${portals} Portale`;
+    return total > 1 ? `${name} · ${index + 1} von ${total} hier · ${n}` : `${name} · ${n}`;
+  },
+  noPortals: 'Keine Portale geöffnet.',
+  newSlotTitle: (fx: string) => `Neuen Slot anlegen – ${fx}`,
+  closeDesk: 'Desk schließen',
+};
+
 /** F-169 Stufe 1: Desks an ein anderes Gerät senden (Teilen-Menü des Systems), als Datei speichern, aus Datei laden. */
 export const TRANSFER_TEXT = {
   send: 'Auf anderes Gerät …',
@@ -2448,6 +2538,36 @@ export const SEARCH_TEXT = {
   countLine: (n: { all: number; portals: number; projects: number; library: number; notes: number; docs: number; tasks: number; functions: number }) =>
     `${n.all === 1 ? '1 Treffer' : `${n.all} Treffer`}: ${n.portals} Portale, ${n.projects} in Projekten, ${n.library} in der Library, ${n.notes} ${n.notes === 1 ? 'Notiz' : 'Notizen'}, ${n.docs} ${n.docs === 1 ? 'Dokument' : 'Dokumente'}, ${n.tasks} ${n.tasks === 1 ? 'Aufgaben-Sheet' : 'Aufgaben-Sheets'}, ${n.functions} ${n.functions === 1 ? 'Funktion' : 'Funktionen'}.`,
 } as const;
+
+/** V237 (NF-04): feste Texte der Suche – Treffer-Zeilen, Ansage, Hilfe (vorher in Search.tsx). */
+export const SEARCH_ROW_TEXT = {
+  placeholder: 'Suchen …',
+  title: 'Portale, Projekte, Library, Notizen und Funktionen durchsuchen (Strg/⌘+K oder /)',
+  label: 'Portale, Projekte, Library, Notizen und Funktionen durchsuchen',
+  none: 'Nichts gefunden.',
+  noneWeb: ' Enter sucht im Web.',
+  best: (help: boolean) => ` Beste Treffer oben. Pfeiltasten wählen, Enter öffnet${help ? ', Umschalt+Enter zeigt die Hilfe' : ''}, Strg+Pfeil links/rechts filtert nach Art.`,
+  help: 'Sucht nach Cases, in Portalen (Name, Slot, Case), in Projekten (Projekt, Vorgang mit PSP-Code, Register-Eintrag, Formular, Abkürzung), in der Library (Titel, Adresse, Kategorie, Tags, Herkunft), in Notizen (Titel, Text, Tags), in Dokumenten (Name, Schlagworte), in Aufgaben-Sheets und in den Funktionen; passende Fragen erscheinen als Vorschläge. Die besten Treffer stehen oben, egal welcher Art; jeder Treffer nennt seine Art. Strg+Pfeil links/rechts filtert nach Art: Alle, Portale, Projekte, Library, Notizen, Dokumente, Aufgaben, Funktionen. Pfeiltasten wählen, Enter öffnet oder führt aus, Umschalt+Enter zeigt die Hilfe, Alt+Enter öffnet einen Vorgang als Notiz, Escape schließt. Sources mit „neuer Tab“ oder „neues Fenster“ öffnen außerhalb von E-Sources; Strg/⌘+Enter nimmt die andere Art.',
+  /** Portal-Treffer */
+  portalSay: (name: string, tabs: string[], area: string, scenario: string) => `Portal ${name}${tabs.length ? `, geöffnet: ${tabs.join(', ')}` : ''}${area ? `, Slot ${area}` : ''}${scenario ? `, Case ${scenario}` : ''}`,
+  tabs: (n: number) => `${n} ${n === 1 ? 'Tab' : 'Tabs'}`,
+  /** Source-Treffer */
+  libraryTo: (active: string | null) => `Library → ${active ?? 'aktives Portal'}`,
+  ctrlEnter: (other: string) => `Strg/⌘+Enter: ${other}`,
+  inPortal: (name: string) => `Portal ${name}`,
+  activePortal: 'dem aktiven Portal',
+  sourceSay: (title: string, opens: string, category: string) => `Source ${title}, öffnet in ${opens}${category ? `, Kategorie ${category}` : ''}`,
+  noEmbed: (other: string) => `Lässt sich nicht einbetten – öffnet außerhalb (Launcher). Strg/⌘+Enter: ${other}`,
+  /** Funktions- und Begriffs-Treffer */
+  helpDoes: (run: boolean) => (run ? 'Enter führt aus, Umschalt+Enter zeigt die Hilfe' : 'Enter zeigt die Hilfe'),
+  term: 'Begriff',
+  function: 'Funktion',
+  keys: (k: string) => `, Kürzel ${k}`,
+  helpKeys: (run: boolean) => (run ? '↵ ausführen · ⇧↵ Hilfe' : '↵ Hilfe'),
+  /** Web-Treffer */
+  webSay: 'Öffnet ein eigenes Fenster daneben.',
+  ownWindow: ' ↗︎ eigenes Fenster',
+};
 
 /** V181 (F-141/F-118, Doc „Projekte in der Suche“): Projekt-Treffer in der Suche. */
 export const PROJECT_SEARCH_TEXT = {
@@ -5653,9 +5773,9 @@ export const KIT_TEXT = {
     })[k] ?? k,
   /** Meldung am Ort nach einem Lauf. */
   ran: (names: string[], cards: number, cut: boolean, made = 0, late = 0) => {
-    const short = (xs: string[]) => xs.map((x) => x.replace(/^Regel /, '')).join(', ');
-    // V130 (K10b): ein Knopf vorn, dann die Regeln, die er ausgelöst hat
-    const who = names[0]?.startsWith('Knopf') && names.length > 1
+    const short = (xs: string[]) => xs.map((x) => x.replace(/^(Regel|Rule) /, '')).join(', ');
+    // V130 (K10b): ein Knopf vorn, dann die Regeln, die er ausgelöst hat (V237: Spur kann deutsch oder englisch sein)
+    const who = /^(Knopf|Button)\b/.test(names[0] ?? '') && names.length > 1
       ? `${names[0]} (+ ${names.length === 2 ? 'Regel' : `${names.length - 1} Regeln`} ${short(names.slice(1))})`
       : names.length === 1 ? names[0] : `${names.length} Regeln (${short(names)})`;
     // V131 (K10c): wiederkehrende Karten zuerst („2 wiederkehrende Karten angelegt (1 nachgeholt)“)
@@ -5670,6 +5790,9 @@ export const KIT_TEXT = {
   close: 'Schließen',
   undo: 'Rückgängig',
   count: (on: number, all: number) => `${on} von ${all} an`,
+  /** V237 (NF-04): Kennung in der Spur (ruleKit.ts) – „Regel W1 · Name“, „Knopf · Name“. */
+  ruleWord: 'Regel',
+  buttonWord: 'Knopf',
 };
 
 /** V130 (F-231 K10b): Karten- und Board-Knöpfe wie Trello Butler (B7). */

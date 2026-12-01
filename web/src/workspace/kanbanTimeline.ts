@@ -7,6 +7,7 @@
  * Projekt gehört, der kritische Pfad aus dem Projekt-Gantt (gantt.ts). Ziehen und Tastatur ändern Start und „fällig“
  * (Uhrzeit bleibt). Alles hier ist rein.
  */
+import { uiLocale } from './lang';
 import type { Note, NoteView, Workspace } from './types';
 import * as No from './notes';
 import { assigneeOf, personById } from './persons';
@@ -131,7 +132,7 @@ export function ticksOf(from: string, to: string, scale: TlLook, kw: (iso: strin
     const wd = (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
     if (scale === 'day') out.push({ day: d, at: i, label: String(Number(d.slice(8, 10))) });
     else if (scale === 'week' && wd === 0) out.push({ day: d, at: i, label: `KW ${kw(d)}` });
-    else if (scale === 'month' && d.endsWith('-01')) out.push({ day: d, at: i, label: new Date(`${d}T00:00:00Z`).toLocaleDateString('de-DE', { month: 'short', year: '2-digit', timeZone: 'UTC' }) });
+    else if (scale === 'month' && d.endsWith('-01')) out.push({ day: d, at: i, label: new Date(`${d}T00:00:00Z`).toLocaleDateString(uiLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' }) });
   }
   return out;
 }
@@ -145,7 +146,7 @@ export function monthsOf(from: string, to: string): { label: string; at: number;
     if (last && last.label === m) last.days++;
     else out.push({ label: m, at: i, days: 1 });
   }
-  return out.map((x) => ({ ...x, label: new Date(`${x.label}-01T00:00:00Z`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }));
+  return out.map((x) => ({ ...x, label: new Date(`${x.label}-01T00:00:00Z`).toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }) }));
 }
 
 export type TlEdit = Pick<Note, 'notBefore' | 'due'>;

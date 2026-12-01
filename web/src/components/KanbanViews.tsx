@@ -6,6 +6,7 @@
  * „fällig“ direkt. Der Kalender zeigt Monat oder Woche; Ziehen auf einen anderen Tag – oder Alt+Pfeile – ändert „fällig“
  * (die Uhrzeit bleibt), Rückgängig am Ort. Logik in workspace/kanbanViews.ts.
  */
+import { uiLocale } from '../workspace/lang';
 import { type Dispatch, type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
@@ -184,7 +185,7 @@ export function KanbanCalendar(p: Common & { sheetId: string }) {
   const month = anchor.slice(0, 7);
   const title =
     span === 'month'
-      ? new Date(`${anchor.slice(0, 8)}01T00:00:00Z`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      ? new Date(`${anchor.slice(0, 8)}01T00:00:00Z`).toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })
       : T.weekTitle(KV.isoWeek(anchor), dmy(days[0]), dmy(days[6]));
   const step = (dir: -1 | 1) => setAnchor(span === 'month' ? KV.shiftMonth(anchor, dir) : KV.shiftDay(anchor, 7 * dir));
   const focusChip = (id: string) => window.setTimeout(() => box.current?.querySelector<HTMLElement>(`[data-chip="${id}"]`)?.focus(), 0);
@@ -283,7 +284,7 @@ export function KanbanCalendar(p: Common & { sheetId: string }) {
         {days.map((d) => {
           const list = byDay.get(d) ?? [];
           const full = open.has(d) ? list : list.slice(0, MAX);
-          const label = T.dayLabel(new Date(`${d}T00:00:00Z`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), list.length);
+          const label = T.dayLabel(new Date(`${d}T00:00:00Z`).toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), list.length);
           return (
             <section
               key={d}

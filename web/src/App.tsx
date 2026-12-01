@@ -1,4 +1,5 @@
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
+import { uiLocale } from './workspace/lang';
 import { FreeMark } from './components/FreeMark';
 import { refreshSample } from './workspace/sampleRefresh';
 import { liveLocked, liveStale } from './workspace/liveProject';
@@ -159,7 +160,7 @@ import { EXPLAIN_TEXT, FEEDBACK_TEXT, FOCUS_SHOW_TEXT, LOOK_TEXT, MENU_TEXT, NEW
 import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
-import { KIT_TEXT } from './workspace/terms';
+import { KIT_TEXT, RADAR_TEXT, DESK_NAME_TEXT } from './workspace/terms';
 import { sweepClips } from './workspace/audioStore';
 import { sweepPics } from './workspace/imageStore';
 import { audioRefs, imageRefs } from './workspace/notes';
@@ -855,7 +856,7 @@ function DeskApp(props: DeskProps) {
     run?.();
     window.setTimeout(() => {
       const back = askBack.current;
-      (back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button[aria-label^="Neuen Slot anlegen"], .tb-newwheel') ?? document.querySelector<HTMLElement>('button.tb-gear')))?.focus();
+      (back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button.tb-newslot, .tb-newwheel') ?? document.querySelector<HTMLElement>('button.tb-gear')))?.focus();
     });
   };
   /** F-52: auf die empfohlene Zahl Slots zurück, mit Rückgängig. */
@@ -3625,13 +3626,8 @@ function DeskApp(props: DeskProps) {
   const fetchHere = (ids: string[]): string => {
     const { moved } = fetchPanels(ws, ids, setup);
     if (moved > 0) dispatch({ type: 'fetch', ids, setup });
-    const full = `Hier ist kein Platz mehr (${view.spec.capacity} Slots × ${STACK_MAX} Portale).`;
-    const text =
-      moved === ids.length
-        ? `${moved === 1 ? 'Portal' : `${moved} Portale`} auf diesen Desk geholt.`
-        : moved === 0
-          ? `Nichts geholt. ${full}`
-          : `${moved} von ${ids.length} Portale geholt. ${full} Die übrigen bleiben, wo sie sind.`;
+    const full = RADAR_TEXT.fetchFull(view.spec.capacity, STACK_MAX);
+    const text = moved === ids.length ? RADAR_TEXT.fetched(moved) : moved === 0 ? RADAR_TEXT.fetchedNone(full) : RADAR_TEXT.fetchedSome(moved, ids.length, full);
     notify(text);
     return text;
   };
@@ -4564,7 +4560,7 @@ function DeskApp(props: DeskProps) {
     content = (
       <div className="empty">
         <FreeMark />
-        <p>{win ? DESK_GONE_TEXT.empty : 'Keine Portale geöffnet.'}</p>
+        <p>{win ? DESK_GONE_TEXT.empty : DESK_NAME_TEXT.noPortals}</p>
         {win && (
           <button type="button" title={DESK_GONE_TEXT.toMainTitle} onClick={() => props.onSwitch('', DESK_GONE_TEXT.here)}>
             {DESK_GONE_TEXT.toMain}
@@ -4572,16 +4568,16 @@ function DeskApp(props: DeskProps) {
         )}
         <button
           type="button"
-          className="fx"
+          className="fx tb-newslot"
           style={{ '--fx': fx.panel.color } as CSSProperties}
-          title={`Neuen Slot anlegen – ${fx.panel.text}`}
+          title={DESK_NAME_TEXT.newSlotTitle(fx.panel.text)}
           onClick={() => newSlot('right')}
         >
           <Icon name="newSlot" size={15} className="icon tb-plus" /><span className="tb-label"> NewSlot</span>
         </button>
         {win && (
           <button type="button" onClick={() => window.close()}>
-            Desk schließen
+            {DESK_NAME_TEXT.closeDesk}
           </button>
         )}
       </div>
@@ -4785,7 +4781,7 @@ function DeskApp(props: DeskProps) {
       return;
     }
     const { file } = result;
-    const when = new Date(file.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+    const when = new Date(file.savedAt).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
     // F-240 (W5): Teil-Datei ergänzt – gleiche Id gewinnt die Datei, „Rückgängig“ holt den Stand davor zurück
     if (file.parts) {
       const before = ws;
@@ -4948,7 +4944,7 @@ function DeskApp(props: DeskProps) {
         {/* V227 (Enrico 09:16/09:19): Desk wechseln in der Mitte, rechts neben dem View-Rad (links davon springt es, wenn „Zeigt“ erscheint). F-160: Desk wechseln – zeigt einen anderen Desk in diesem Browserfenster; dazu Sammeln und Verteilen */}
         {ws.windows.length > 0 && (
           <span className="tb-desk-switch">
-            <Menu icon={<span className="tb-switch" aria-hidden="true"><Icon name="switchDesk" /></span>} label={TOPBAR_TEXT.switchDesk(TERMS.switchDesk)}>
+            <Menu className="tb-switchdesk" icon={<span className="tb-switch" aria-hidden="true"><Icon name="switchDesk" /></span>} label={TOPBAR_TEXT.switchDesk(TERMS.switchDesk)}>
               {(close) => (
                 <>
                   {/* V189 (F-249, W21/W22): Insides (an ein Projekt gebundene Desks) als eigene Gruppe mit Projektlogo */}

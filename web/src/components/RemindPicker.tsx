@@ -7,6 +7,7 @@
  * Übernehmen. Reihenfolge (Wunsch Enrico): Uhrzeit oben, Kalender darunter.
  * Esc schließt (fängt das Menü „Wann?“ ab). Begriffe stehen sichtbar daneben („Stunde“, „Minute“).
  */
+import { uiLocale } from '../workspace/lang';
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { REMIND_TEXT as RT } from '../workspace/terms';
 import { remindLabel } from '../workspace/remind';
@@ -201,7 +202,7 @@ export function RemindPicker(props: {
   };
 
   const days = monthDays(month);
-  const monthName = month.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const monthName = month.toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
   const showsVal = val.getMonth() === month.getMonth() && val.getFullYear() === month.getFullYear();
 
   return (
@@ -249,7 +250,7 @@ export function RemindPicker(props: {
                       tabIndex={focusable ? 0 : -1}
                       aria-selected={on}
                       aria-current={sameDay(d, today) ? 'date' : undefined}
-                      aria-label={d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}
+                      aria-label={d.toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
                       className={`rpick__day${on ? ' is-on' : ''}${outside ? ' is-out' : ''}${past ? ' is-past' : ''}${sameDay(d, today) ? ' is-today' : ''}`}
                       onClick={() => set(withDay(d))}
                     >

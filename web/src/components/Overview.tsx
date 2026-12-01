@@ -12,7 +12,7 @@ import { windowName } from '../workspace/windows';
 import { DEFAULT_MIN, NEW_AREA, loadColor, newId } from '../workspace/workspace';
 import { requestTour } from '../workspace/tour';
 import type { MoveTarget } from '../workspace/move';
-import { DECISION_TEXT, FEEDBACK_COCKPIT_TEXT, NOTES_COCKPIT_TEXT, PERSONS_TEXT, FOCUS_TEXT, NT_TEXT, PAD_TEXT, ARRANGE_TEXT, COCKPIT_TEXT, DESK_LAYOUT_TEXT, JACKPOT_TEXT, RULES_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, DIALOG_TEXT } from '../workspace/terms';
+import { DECISION_TEXT, FEEDBACK_COCKPIT_TEXT, NOTES_COCKPIT_TEXT, PERSONS_TEXT, FOCUS_TEXT, NT_TEXT, PAD_TEXT, ARRANGE_TEXT, COCKPIT_TEXT, DESK_LAYOUT_TEXT, JACKPOT_TEXT, RULES_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, DIALOG_TEXT, RADAR_TEXT } from '../workspace/terms';
 import type { Shown } from '../workspace/look';
 import { type Action, padOpenResult } from '../workspace/useWorkspace';
 import { Rules } from './Rules';
@@ -169,9 +169,9 @@ type Dock = { win: string; leaf: string; target: string; zone: T.Side; label: st
 
 /** F-28: Text eines Ziels, z. B. „Auf „Recherche“ (3)“ oder „Eigene neue Area – kein Platz“. */
 export function targetText(t: MoveTarget, winName: string): string {
-  if (!t.area) return `Ins ${winName}`;
-  if (t.area === NEW_AREA) return `Eigener neuer Slot${t.disabled ? ' – kein Platz' : ''}`;
-  return `In „${t.label}“ ablegen${t.count > 1 ? ` (${t.count})` : ''}${t.disabled ? ' – Stack voll' : ''}`;
+  if (!t.area) return RADAR_TEXT.toWin(winName);
+  if (t.area === NEW_AREA) return RADAR_TEXT.newSlot(!!t.disabled);
+  return RADAR_TEXT.into(t.label, t.count, !!t.disabled);
 }
 
 /**
@@ -207,15 +207,15 @@ function MovePicker(props: { title: string; targets: MoveTarget[]; here: string;
     <div ref={box} className="overview__pick" role="group" aria-label={props.title} onKeyDown={onKey}>
       <div className="overview__pick-head">
         <strong>{props.title}</strong>
-        <button type="button" className="overview__x" onClick={props.onCancel} title="Abbrechen (Esc)" aria-label="Verschieben abbrechen">
+        <button type="button" className="overview__x" onClick={props.onCancel} title={RADAR_TEXT.pickCancelTitle} aria-label={RADAR_TEXT.pickCancel}>
           <Icon name="close" size={14} />
         </button>
       </div>
-      {usable.length === 0 && <p className="overview__empty">Gerade ist kein Slot frei – nur ein neuer Desk.</p>}
+      {usable.length === 0 && <p className="overview__empty">{RADAR_TEXT.pickNone}</p>}
       {wins.map((w) => {
         const items = props.targets.filter((t) => t.win === w);
         if (items.length === 0) return null;
-        const name = w === props.here ? 'Gleicher Desk' : props.winName(w);
+        const name = w === props.here ? RADAR_TEXT.sameDesk : props.winName(w);
         return (
           <ul key={w || 'main'} className="overview__pick-list" aria-label={name}>
             <li className="overview__pick-win" aria-hidden="true">
@@ -231,10 +231,10 @@ function MovePicker(props: { title: string; targets: MoveTarget[]; here: string;
           </ul>
         );
       })}
-      <ul className="overview__pick-list" aria-label="Neuer Desk">
+      <ul className="overview__pick-list" aria-label={RADAR_TEXT.newDesk}>
         <li>
           <button type="button" className="overview__target" onClick={props.onNewWindow}>
-            ⧉ Neuer Desk
+            ⧉ {RADAR_TEXT.newDesk}
           </button>
         </li>
       </ul>
@@ -355,7 +355,7 @@ export function Overview(p: OverviewProps) {
   };
   const fetch = (id: string, name: string) => {
     const text = p.onFetch(id);
-    setSaid(text.startsWith('Portal ') ? `Portal „${name}“ auf diesen Desk geholt.` : text);
+    setSaid(text === RADAR_TEXT.fetched(1) ? RADAR_TEXT.fetchedName(name) : text);
   };
   // F-207 (V97, M1): Taste S setzt den Slot auf die Main Stage seines Desks bzw. nimmt ihn herunter – Meldung am Ort
   const [stageNote, setStageNote] = useState<null | { text: string; undo: () => void }>(null);
@@ -380,7 +380,7 @@ export function Overview(p: OverviewProps) {
     const i = order.indexOf(id);
     const next = order[i + 1] ?? order[i - 1] ?? null;
     p.onClose(id);
-    setSaid(`Portal „${name}“ geschlossen.`);
+    setSaid(RADAR_TEXT.closed(name));
     if (next) toRow(next);
     else toTile(sel ?? undefined);
   };
@@ -457,7 +457,7 @@ export function Overview(p: OverviewProps) {
       if (!d?.target) return;
       const winName = windowName(p.ws, d.target.win);
       if (d.target.disabled) {
-        setSaid(d.target.area === NEW_AREA ? `Kein freier Slot in ${winName}.` : 'Dieser Stack ist voll (9 Portale).');
+        setSaid(d.target.area === NEW_AREA ? RADAR_TEXT.noFreeSlot(winName) : RADAR_TEXT.stackFullSay);
         return;
       }
       // Die Ansage kommt von der Anwendung („… jetzt auf …“), hier nicht doppelt.
@@ -508,7 +508,7 @@ export function Overview(p: OverviewProps) {
     const leaf = leafOf(t);
     const tree = t.w.tree;
     if (!leaf || !tree) {
-      setSaid(`Die Anordnung von ${t.w.title} ist noch unbekannt – der Desk war noch nicht offen.`);
+      setSaid(RADAR_TEXT.unknownTree(t.w.title));
       return;
     }
     const min = t.w.here ? p.min : DEFAULT_MIN;
@@ -643,7 +643,7 @@ export function Overview(p: OverviewProps) {
     const id = x.meta.id;
     const a = t.a;
     const isActive = id === p.activeId;
-    const tabs = `${x.tabs} ${x.tabs === 1 ? 'Tab' : 'Tabs'}`;
+    const tabs = RADAR_TEXT.tabs(x.tabs);
     const where = q ? `${a.title}${a.other ? ` · ${t.w.title}` : ''}` : x.host || '–';
     if (editing === id)
       return (
@@ -653,7 +653,7 @@ export function Overview(p: OverviewProps) {
             title={DIALOG_TEXT.renameHint}
             value={draft}
             autoFocus
-            aria-label="Neuer Portalname"
+            aria-label={RADAR_TEXT.renameLabel}
             onFocus={(e) => e.target.select()}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
@@ -688,7 +688,7 @@ export function Overview(p: OverviewProps) {
           className="overview__go"
           tabIndex={id === focusId ? 0 : -1}
           aria-current={isActive ? 'true' : undefined}
-          aria-label={`${x.meta.name}, ${x.host || 'leerer Tab'}, ${tabs}${stacked && x.front ? ', vorn' : ''}${isActive ? ', aktiv' : ''}${q || a.other ? `, ${a.title}${a.other ? `, ${t.w.title}` : ''}` : ''}`}
+          aria-label={`${x.meta.name}, ${x.host || RADAR_TEXT.emptyTab}, ${tabs}${RADAR_TEXT.rowSay(!!(stacked && x.front), isActive)}${q || a.other ? `, ${a.title}${a.other ? `, ${t.w.title}` : ''}` : ''}`}
           title={x.host || undefined}
           onFocus={() => setCur(id)}
           onKeyDown={(e) => onRowKey(e, id, x.meta.name, a.other)}
@@ -703,13 +703,13 @@ export function Overview(p: OverviewProps) {
           <span className="overview__name">{x.meta.name}</span>
           <span className="overview__host">{where}</span>
           <span className="overview__tabs">{x.tabs}</span>
-          <span className="overview__back">{stacked && x.front ? 'vorn' : ''}</span>
+          <span className="overview__back">{stacked && x.front ? RADAR_TEXT.front : ''}</span>
         </button>
-        <button type="button" className="overview__tool" tabIndex={-1} title="Verschieben (V, ganzer Slot: Umschalt+V)" aria-label={`„${x.meta.name}“ verschieben`} onClick={(e) => setMoving({ id, whole: e.shiftKey })}>
+        <button type="button" className="overview__tool" tabIndex={-1} title={RADAR_TEXT.moveToolTitle} aria-label={RADAR_TEXT.moveTool(x.meta.name)} onClick={(e) => setMoving({ id, whole: e.shiftKey })}>
           <Icon name="swap" size={14} />
         </button>
         {a.other && (
-          <button type="button" className="overview__tool" tabIndex={-1} title="Hierher holen (H)" aria-label={`„${x.meta.name}“ auf diesen Desk holen`} onClick={() => fetch(id, x.meta.name)}>
+          <button type="button" className="overview__tool" tabIndex={-1} title={RADAR_TEXT.fetchToolTitle} aria-label={RADAR_TEXT.fetchTool(x.meta.name)} onClick={() => fetch(id, x.meta.name)}>
             <Icon name="import" size={14} />
           </button>
         )}
@@ -717,8 +717,8 @@ export function Overview(p: OverviewProps) {
           type="button"
           className="overview__tool"
           tabIndex={-1}
-          title="Umbenennen (F2)"
-          aria-label={`„${x.meta.name}“ umbenennen`}
+          title={RADAR_TEXT.renameToolTitle}
+          aria-label={RADAR_TEXT.renameTool(x.meta.name)}
           onClick={() => {
             setDraft(x.meta.name);
             setEditing(id);
@@ -726,7 +726,7 @@ export function Overview(p: OverviewProps) {
         >
           <Icon name="rename" size={14} />
         </button>
-        <button type="button" className="overview__tool overview__tool--x" tabIndex={-1} title="Portal schließen (Entf)" aria-label={`„${x.meta.name}“ schließen`} onClick={() => close(id, x.meta.name)}>
+        <button type="button" className="overview__tool overview__tool--x" tabIndex={-1} title={RADAR_TEXT.closeToolTitle} aria-label={RADAR_TEXT.closeTool(x.meta.name)} onClick={() => close(id, x.meta.name)}>
           <Icon name="close" size={14} />
         </button>
       </li>
@@ -734,17 +734,17 @@ export function Overview(p: OverviewProps) {
   };
 
   const map = (w: RadarWindow) => (
-    <section key={w.win || 'main'} className={w.here ? 'radar__win' : 'radar__win is-other'} aria-label={`${w.here ? 'Dieser Desk' : w.title}${w.here ? '' : w.open ? ', eigenes Fenster' : ', gesammelt'}`}>
+    <section key={w.win || 'main'} className={w.here ? 'radar__win' : 'radar__win is-other'} aria-label={`${w.here ? RADAR_TEXT.thisDesk : w.title}${w.here ? '' : `, ${w.open ? RADAR_TEXT.ownWindow : RADAR_TEXT.collected}`}`}>
       <div className="radar__win-head">
         <strong>
           <Icon name="desk" className="icon radar__win-icon" />
-          {w.here ? `Dieser Desk · ${w.title}` : w.title}
+          {w.here ? RADAR_TEXT.thisDeskOf(w.title) : w.title}
         </strong>
-        <span className="muted">{((n) => `${n} ${n === 1 ? 'Portal' : 'Portale'}`)(w.areas.reduce((n, a) => n + a.panels.length, 0))}</span>
+        <span className="muted">{RADAR_TEXT.portals(w.areas.reduce((n, a) => n + a.panels.length, 0))}</span>
         {/* F-27: Zustand nicht nur als Farbe, sondern als Wort */}
         {!w.here && (
           <span className={w.open ? 'overview__state is-open' : 'overview__state'} title={w.open ? undefined : TERMS.collected}>
-            {w.open ? 'eigenes Fenster' : 'gesammelt'}
+            {w.open ? RADAR_TEXT.ownWindow : RADAR_TEXT.collected}
           </span>
         )}
         {!w.here && (
@@ -752,11 +752,11 @@ export function Overview(p: OverviewProps) {
             {/* F-160: gesammelter Desk – hier zeigen oder wieder in eigenem Fenster öffnen */}
             {!w.open && p.onShowDesk && (
               <button type="button" onClick={() => p.onShowDesk?.(w.win)}>
-                Hier zeigen
+                {RADAR_TEXT.showHere}
               </button>
             )}
             <button type="button" onClick={() => p.onOpenWindow(w.win)}>
-              {w.open ? 'Nach vorn holen' : 'Eigenes Fenster'}
+              {w.open ? RADAR_TEXT.toFront : RADAR_TEXT.openOwn}
             </button>
             <button
               type="button"
@@ -764,19 +764,19 @@ export function Overview(p: OverviewProps) {
                 setSaid(p.onFetchAll(w.win));
               }}
             >
-              {p.win ? 'Alle hierher holen' : 'Alle auf den Main Desk holen'}
+              {p.win ? RADAR_TEXT.fetchAll : RADAR_TEXT.fetchAllMain}
             </button>
           </>
         )}
       </div>
       {drag && (
         <div className={drag.over === `new:${w.win}` ? `radar__new is-drop${drag.target?.disabled ? ' is-no' : ''}` : 'radar__new'} data-win={w.win} aria-hidden="true">
-          ＋ Eigener neuer Slot{w.here ? '' : ` in ${w.title}`}
+          {RADAR_TEXT.newSlotField(w.here ? '' : w.title)}
         </div>
       )}
       <div
         className={drag?.dock && drag.dock.target === T.AREA && drag.dock.win === w.win ? `radar__map is-dock is-dock-${drag.dock.zone}` : 'radar__map'}
-        data-droplabel="Am Rand einsetzen"
+        data-droplabel={RADAR_TEXT.dropEdgeLabel}
         data-win={w.win}
         style={{ ['--ar' as string]: w.aspect }}
       >
@@ -816,11 +816,11 @@ export function Overview(p: OverviewProps) {
               data-win={w.win}
               data-area={realArea}
               data-title={a.title}
-              title={realArea ? `${a.stage ? `${STAGE_TEXT.word} · ` : ''}Ziehen: Mitte = im Portal ablegen, Rand = an dieser Position einsetzen · Alt+Pfeil einsetzen, Alt+Umschalt+Pfeil Größe · ${STAGE_TEXT.cockpitKey}` : undefined}
+              title={realArea ? `${a.stage ? `${STAGE_TEXT.word} · ` : ''}${RADAR_TEXT.tileTitle} · ${STAGE_TEXT.cockpitKey}` : undefined}
               style={{ left: `calc(${r.x * 100}% + 2px)`, top: `calc(${r.y * 100}% + 2px)`, width: `calc(${r.w * 100}% - 4px)`, height: `calc(${r.h * 100}% - 4px)` }}
               tabIndex={on ? 0 : -1}
               aria-pressed={on}
-              aria-label={`${a.title}, ${n} ${n === 1 ? 'Portal' : 'Portale'}${n > 1 && front ? `, vorn ${front.meta.name}` : ''}${hasActive ? ', enthält das aktive Portal' : ''}${a.stage ? STAGE_TEXT.tileSay : ''}`}
+              aria-label={`${a.title}, ${RADAR_TEXT.portals(n)}${RADAR_TEXT.tileSay(n > 1 && front ? front.meta.name : '', hasActive)}${a.stage ? STAGE_TEXT.tileSay : ''}`}
               onFocus={() => setSel(a.id)}
               onPointerDown={(e) => front && n > 0 && startDrag(e, front.meta.id, true, a.title, a.id, realArea || null, w.win)}
               onClick={() => {
@@ -834,7 +834,7 @@ export function Overview(p: OverviewProps) {
               {/* F-153: Was beim Loslassen passiert – in Worten, nicht nur als Farbe */}
               {(over || dockHere) && (
                 <span className="radar__droplabel" aria-hidden="true">
-                  {dockHere ? 'An dieser Position einsetzen' : drag?.target?.disabled ? 'Stack voll' : 'Im Portal ablegen'}
+                  {dockHere ? RADAR_TEXT.dropHere : drag?.target?.disabled ? RADAR_TEXT.stackFull : RADAR_TEXT.dropIn}
                 </span>
               )}
               {a.stage && (
@@ -874,7 +874,7 @@ export function Overview(p: OverviewProps) {
                     className={`radar__edge radar__edge--${side === 'right' ? 'v' : 'h'}${sizing === key ? ' is-on' : ''}`}
                     style={style}
                     aria-hidden="true"
-                    title="Ziehen: Größe ändern"
+                    title={RADAR_TEXT.edgeTitle}
                     onPointerDown={(e) => startResize(e, w, leaf, a.title, side, key)}
                   />
                 );
@@ -885,9 +885,9 @@ export function Overview(p: OverviewProps) {
   );
 
   const detailHead = q
-    ? `${rows.length} ${rows.length === 1 ? 'Treffer' : 'Treffer'} für „${q}“`
+    ? RADAR_TEXT.hits(rows.length, q)
     : selTile
-      ? `${selTile.w.here ? '' : `${selTile.w.title} · `}${selTile.a.title} · ${selTile.a.panels.length} ${selTile.a.panels.length === 1 ? 'Portal' : 'Portale'}`
+      ? `${selTile.w.here ? '' : `${selTile.w.title} · `}${selTile.a.title} · ${RADAR_TEXT.portals(selTile.a.panels.length)}`
       : '';
   /** V54 (Wunsch Enrico): sagen, welcher Slot rechts steht – der aktive (mit dem Portal im Fokus) oder ein gewählter. */
   const selIsActive = !!selTile && selTile.a.panels.some((x) => x.meta.id === p.activeId);
@@ -903,7 +903,7 @@ export function Overview(p: OverviewProps) {
         // V200 (F-217): je Ansicht ihre eigene Klasse – vorher liefen „Aufgaben“ und „Entscheidungen“ als is-portals (Tour zeigte Portal-Schritte)
         className={`overview is-${mode}${rules ? ' is-rules' : notes && focusView ? ' is-focus' : ''}`}
         role="dialog"
-        aria-label="Cockpit: alle Portale auf einen Blick"
+        aria-label={RADAR_TEXT.dialog}
         aria-describedby="overview-help"
         style={{ top: p.top }}
         onBlur={(e) => {
@@ -925,7 +925,7 @@ export function Overview(p: OverviewProps) {
         }}
       >
         <div className={`overview__head${headOvf.cls}`} ref={headRef}>
-          <strong className="overview__name" title={TERMS.cockpit}>Cockpit</strong>
+          <strong className="overview__name" title={TERMS.cockpit}>{RADAR_TEXT.name}</strong>
           {/* V83 (Enrico): Rad ganz links, direkt nach „Cockpit“ – verspringt nicht und zeigt, welche Ansicht offen ist */}
           {/* F-187/F-202: Umschalter Portale | Layouts | Sources (Pfeiltasten wechseln) */}
           {p.dispatch && (
@@ -979,7 +979,7 @@ export function Overview(p: OverviewProps) {
             type="search"
             value={query}
             placeholder={tasks ? TASKS_TEXT.filter : notes ? NOTES_COCKPIT_TEXT.filter : 'Filtern: Portal, Slot, Desk, Source …'}
-            aria-label={tasks ? TASKS_TEXT.filterLabel : notes ? NOTES_COCKPIT_TEXT.filterLabel : 'Portale filtern'}
+            aria-label={tasks ? TASKS_TEXT.filterLabel : notes ? NOTES_COCKPIT_TEXT.filterLabel : RADAR_TEXT.filter}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
@@ -998,13 +998,13 @@ export function Overview(p: OverviewProps) {
           {p.ws.windows.length > 0 && p.onCollect && (
             <button type="button" className="overview__tour" onClick={p.onCollect} title={TERMS.collectDesks}>
               <Icon name="collect" />
-              <span className="c-label">Hier sammeln</span>
+              <span className="c-label">{RADAR_TEXT.collect}</span>
             </button>
           )}
           {p.ws.windows.length > 0 && p.onDistribute && (
             <button type="button" className="overview__tour" onClick={p.onDistribute} title={TERMS.distributeDesks}>
               <Icon name="spread" />
-              <span className="c-label">Verteilen</span>
+              <span className="c-label">{RADAR_TEXT.distribute}</span>
             </button>
           )}
           {/* F-170: Hebel der Slotmaschine – klein, nur Symbol (Name im Tooltip und aria-label) */}
@@ -1040,15 +1040,15 @@ export function Overview(p: OverviewProps) {
               className="overview__tour overview__restart"
               // V200 (F-217): in „Feedback“ und „Entscheidungen“ startet „Tour“ die Tour dieser Ansicht
               onClick={feedback && p.onFeedbackTour ? () => p.onFeedbackTour!(false) : decisions ? () => requestTour('decisions') : p.onTour}
-              title={feedback && p.onFeedbackTour ? 'Kurze Einführung ins Feedback' : decisions ? 'Kurze Einführung in die Entscheidungen' : 'Kurze Einführung ins Cockpit'}
-              aria-label={feedback && p.onFeedbackTour ? 'Tour „Feedback“ starten' : decisions ? 'Tour „Entscheidungen“ starten' : 'Tour durch das Cockpit starten'}
+              title={feedback && p.onFeedbackTour ? RADAR_TEXT.tourFeedbackTitle : decisions ? RADAR_TEXT.tourDecisionsTitle : RADAR_TEXT.tourTitle}
+              aria-label={feedback && p.onFeedbackTour ? RADAR_TEXT.tourFeedback : decisions ? RADAR_TEXT.tourDecisions : RADAR_TEXT.tourCockpit}
             >
               <Icon name="tour" />
-              <span className="c-label">Tour</span>
+              <span className="c-label">{RADAR_TEXT.tour}</span>
             </button>
           )}
           {headOvf.knob}
-          <button type="button" className="overview__x" onClick={dismiss} title="Cockpit schließen (Esc)" aria-label="Cockpit schließen">
+          <button type="button" className="overview__x" onClick={dismiss} title={RADAR_TEXT.closeTitle} aria-label={RADAR_TEXT.close}>
             <Icon name="close" size={14} />
           </button>
         </div>
@@ -1057,13 +1057,13 @@ export function Overview(p: OverviewProps) {
           {focusText(p.focus)} · {p.info}
         </p>
         <p id="overview-help" className="sr-only">
-          Radar: Jeder Desk zeigt seine Slots an ihrer Stelle auf dem Bildschirm. Pfeiltasten wandern zwischen den Slots, Enter öffnet die Portal-Liste. In der Liste wählen Pfeil hoch und runter ein Portal, Pfeil links geht zurück zum Radar. Enter zeigt das Portal, auch auf einem anderen Desk. V verschiebt das Portal, Umschalt und V den ganzen Slot. H holt ein Portal von einem anderen Desk hierher. Entf schließt es, F2 benennt es um. S setzt den Slot auf die Main Stage seines Desks oder nimmt ihn wieder herunter. Auf einem Slot setzt Alt mit Pfeil ihn in diese Richtung an eine neue Position, Alt, Umschalt und Pfeil macht ihn breiter, schmaler, höher oder flacher; der Desk folgt sofort. Mit der Maus lässt sich eine Portal-Zeile auf einen Slot im Radar ziehen, auf das Feld „Eigener neuer Slot“ über einem Desk, und eine Slot-Kachel auf eine andere: in die Mitte = im Portal ablegen, an den Rand = an dieser Position einsetzen. Die Kante zwischen zwei Slots ändert beim Ziehen die Größe. Das Filterfeld zeigt Treffer von allen Desks. Escape schließt das Cockpit.
+          {RADAR_TEXT.help}
         </p>
         {moving &&
           (() => {
             const m = p.ws.panels.find((x) => x.id === moving.id);
             if (!m) return null;
-            const title = moving.whole ? `Ganzen Slot von „${m.name}“ verschieben nach …` : `„${m.name}“ verschieben nach …`;
+            const title = RADAR_TEXT.moveTitle(m.name, moving.whole);
             return (
               <MovePicker
                 title={title}
@@ -1076,12 +1076,12 @@ export function Overview(p: OverviewProps) {
                 }}
                 onNewWindow={() => {
                   p.onNewWindow(moving.id, moving.whole);
-                  setSaid(`${moving.whole ? 'Slot' : `„${m.name}“`} auf einen neuen Desk verschoben.`);
+                  setSaid(RADAR_TEXT.movedNew(m.name, moving.whole));
                   setMoving(null);
                 }}
                 onPick={(t) => {
                   p.onMove(moving.id, t, moving.whole);
-                  setSaid(`${moving.whole ? 'Slot' : `„${m.name}“`} verschoben: ${targetText(t, windowName(p.ws, t.win))}${t.area && t.win !== (m.win ?? '') ? `, ${windowName(p.ws, t.win)}` : ''}.`);
+                  setSaid(RADAR_TEXT.moved(m.name, moving.whole, `${targetText(t, windowName(p.ws, t.win))}${t.area && t.win !== (m.win ?? '') ? `, ${windowName(p.ws, t.win)}` : ''}`));
                   setMoving(null);
                   toRow(moving.id);
                 }}
@@ -1153,7 +1153,7 @@ export function Overview(p: OverviewProps) {
         ) : rules && p.dispatch ? (
           <Rules ws={p.ws} shown={p.shown ?? 'dark'} dispatch={p.dispatch} say={setSaid} group={notes ? 'notes' : 'portals'} />
         ) : tiles.length === 0 ? (
-          <p className="overview__empty">Noch keine Portale – lege oben mit „+ NewSlot“ eine an.</p>
+          <p className="overview__empty">{RADAR_TEXT.empty}</p>
         ) : (
           <div className="radar">
             <div className="radar__maps">{wins.map(map)}</div>
@@ -1186,7 +1186,7 @@ export function Overview(p: OverviewProps) {
               )}
               <section className="radar__detail" aria-label={detailKind ? `${detailKind} (${selIsActive ? COCKPIT_TEXT.activeSlotWhy : COCKPIT_TEXT.pickedSlotWhy}): ${detailHead}` : detailHead}>
                 <h3 className="radar__detail-head">{detailHead}</h3>
-                {rows.length === 0 ? <p className="overview__empty">Kein Portal passt.</p> : <ul className="overview__list">{rows.map(row)}</ul>}
+                {rows.length === 0 ? <p className="overview__empty">{RADAR_TEXT.noMatch}</p> : <ul className="overview__list">{rows.map(row)}</ul>}
                 {/* F-158: gewählten Slot als Datei speichern, Slot-Datei laden */}
                 {!q && selTile && (p.onExportSlot || p.onImportSlot) && (
                   <div className="radar__slotfile" role="group" aria-label={SLOT_FILE_TEXT.group}>
@@ -1218,7 +1218,7 @@ export function Overview(p: OverviewProps) {
         )}
         {drag && (
           <div className="ghost radar__ghost" style={{ left: drag.x + 14, top: drag.y + 14 }} aria-hidden="true">
-            {drag.whole ? `Slot „${drag.name}“` : drag.name}
+            {drag.whole ? RADAR_TEXT.slotGhost(drag.name) : drag.name}
             {dropText(drag)}
           </div>
         )}

@@ -14,6 +14,7 @@
  * einer Spalte dieses Namens. Alles hier ist rein.
  */
 import type { Workspace } from './types';
+import { KIT_TEXT } from './terms';
 
 /** Grenzen (Doc: bis 5 Bedingungen, bis 10 Aktionen je Regel). */
 export const IF_MAX = 5;
@@ -187,7 +188,7 @@ export function kitOf(ws: Workspace): KitRule[] {
 /** Kennung in Liste und Spur: W1–W4 bzw. R1, R2 … */
 export const ruleTag = (r: Pick<KitRule, 'w' | 'no'>) => (r.w ? BUILT_NO[r.w] : `R${r.no}`);
 /** Für die Spur (RG7): „Regel R3 · Name“. */
-export const ruleLabel = (r: Pick<KitRule, 'w' | 'no' | 'name'>) => `Regel ${ruleTag(r)} · ${r.name}`;
+export const ruleLabel = (r: Pick<KitRule, 'w' | 'no' | 'name'>) => `${KIT_TEXT.ruleWord} ${ruleTag(r)} · ${r.name}`;
 
 /** Weicht eine mitgelieferte Regel vom Werk ab (außer Ein/Aus)? */
 export function changedBuiltIn(r: KitRule): boolean {
@@ -409,7 +410,7 @@ export const buttonsOf = (ws: Workspace): KitButton[] => ws.ruleSet?.buttons ?? 
 export const buttonsFor = (list: readonly KitButton[], board?: string, kind?: ButtonKind) =>
   list.filter((b) => (!kind || b.kind === kind) && (!board || !b.board || b.board === board));
 /** Für die Spur (RG7): „Knopf · Name“. */
-export const buttonLabel = (b: Pick<KitButton, 'name'>) => `Knopf · ${b.name}`;
+export const buttonLabel = (b: Pick<KitButton, 'name'>) => `${KIT_TEXT.buttonWord} · ${b.name}`;
 
 export function withButtons(ws: Workspace, buttons: KitButton[]): Workspace {
   const { buttons: _b, ...rest } = ws.ruleSet ?? {};

@@ -7,6 +7,7 @@
  * - `DevTable`: Auswertung Plan gegen Ist oben in Formular 14 „Lessons Learned“ (Z15–Z17).
  * Meldungen stehen immer am Ort des Geschehens.
  */
+import { uiLocale } from '../workspace/lang';
 import { type CSSProperties, type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Action } from '../workspace/useWorkspace';
@@ -240,7 +241,7 @@ export function Timesheet({ ws, person, dispatch, project, who }: { ws: Workspac
                 <th scope="col">{T.card}</th>
                 {s.days.map((d) => (
                   <th scope="col" key={d}>
-                    {new Date(`${d}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'short' })} {fmtDay(d)}
+                    {new Date(`${d}T12:00:00`).toLocaleDateString(uiLocale(), { weekday: 'short' })} {fmtDay(d)}
                   </th>
                 ))}
                 <th scope="col">{T.total}</th>

@@ -7,6 +7,7 @@
  * - Kalender K2 (U7–U9): Monat oder Woche, KW, Punkte je Art, Filter-Chips, Tagesliste, „+ Aufgabe“ / „+ Erinnerung“.
  * Einstellungen nur auf diesem Gerät (`es-desk-clock-v1`), im Testmodus nirgends. Meldungen am Ort, im Blatt.
  */
+import { uiLocale } from '../workspace/lang';
 import { type CSSProperties, type Dispatch, type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Action } from '../workspace/useWorkspace';
@@ -64,15 +65,15 @@ let openHandler: (() => void) | null = null;
 export const openDeskClock = () => openHandler?.();
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const dayLong = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+const dayLong = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 /**
  * V224 (Enrico 23:43 „Ein direkt angezeigtes Datum mit Tag wäre auch gut“, 23:47 „geht das auch als flip? und mit jahr?“):
  * Wochentag als Klapptafel in Uhrzeit-Größe, Datum „30.11.26“ in normaler Schrift, links vor der Uhrzeit; klappt um Mitternacht.
  */
 function DateFlaps({ d, day, dat }: { d: Date; day: boolean; dat: boolean }) {
   // 23:49: „Wochentag genauso groß wie die Uhrzeit und als Flip beibehalten, Datum als normale Schrift“
-  const wd = d.toLocaleDateString('de-DE', { weekday: 'short' }).replace(/\.$/, '');
-  const date = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  const wd = d.toLocaleDateString(uiLocale(), { weekday: 'short' }).replace(/\.$/, '');
+  const date = d.toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: '2-digit' });
   return (
     <span className="tb-clock__date">
       {day && <Flap ch={wd} cls="flip--w" />}
@@ -80,7 +81,7 @@ function DateFlaps({ d, day, dat }: { d: Date; day: boolean; dat: boolean }) {
     </span>
   );
 }
-const monthName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+const monthName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /** Eine Klapptafel: neue Ziffer steht, die alte klappt als obere Hälfte herunter (U3). */

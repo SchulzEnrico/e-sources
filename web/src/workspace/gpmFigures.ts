@@ -380,7 +380,38 @@ export function pspSheetSvg(ws: Workspace, pid: string): string {
   const chars = 18;
   const lines = (n: PspNode, c = chars) => [...wrap(n.title, c, 3), n.code];
   // Meilensteine gehören in den Phasen- und Balkenplan, nicht in den PSP (wie Abb. 10 im Report)
-  const columns: TreeColumn[] = tree.filter((t) => !t.milestone).map((top) => {
+  const columns = pspColumns(pid, tree, lines, chars);
+  return pspDraw(p, columns);
+}
+
+/** F-266 (V246): PSP im Bericht auf Seiten – höchstens `perPage` Spalten je Seite, lange Spalten als „Forts.“ in Teilen zu `maxItems`. */
+export function pspSheetPages(ws: Workspace, pid: string, o: { perPage?: number; maxItems?: number } = {}): string[] {
+  const p = projectById(ws, pid);
+  const tree = pspTree(ws, pid);
+  if (!p || !tree.length) return [];
+  return withLook(p, () => {
+    OFF = {}; // von Hand verschobene Kästen gelten für das ganze Bild, nicht für Teile
+    TONE = p.figTone?.psp ?? {};
+    const chars = 18;
+    const lines = (n: PspNode, c = chars) => [...wrap(n.title, c, 3), n.code];
+    const per = o.perPage ?? 5;
+    const max = o.maxItems ?? 16;
+    const parts: TreeColumn[] = [];
+    for (const c of pspColumns(pid, tree, lines, chars)) {
+      if (c.items.length <= max) { parts.push(c); continue; }
+      for (let i = 0; i < c.items.length; i += max) {
+        const head = i ? { ...c.head, lines: [...c.head.lines.slice(0, -1), `${c.head.lines[c.head.lines.length - 1]} (Forts.)`] } : c.head;
+        parts.push({ head, items: c.items.slice(i, i + max) });
+      }
+    }
+    const pages: string[] = [];
+    for (let i = 0; i < parts.length; i += per) pages.push(pspDraw(p, parts.slice(i, i + per)));
+    return pages;
+  });
+}
+
+function pspColumns(pid: string, tree: PspNode[], lines: (n: PspNode, c?: number) => string[], chars: number): TreeColumn[] {
+  return tree.filter((t) => !t.milestone).map((top) => {
     const items: TreeColumn['items'] = [];
     const walk = (n: PspNode, depth: number) => {
       for (const k of n.children.filter((c) => !c.milestone)) {
@@ -391,6 +422,9 @@ export function pspSheetSvg(ws: Workspace, pid: string): string {
     walk(top, 0);
     return { head: { lines: lines(top), tone: top.summary ? 'wine' : 'gray', bold: true, title: `${top.code} ${top.title}`, ...(top.kind === 'task' && top.owner === pid ? { edit: `tasks:${top.id}` } : {}) }, items };
   });
+}
+
+function pspDraw(p: Project, columns: TreeColumn[]): string {
   const no = p.charter?.no ?? '';
   const sub = p.brief?.goal ?? '';
   return columnTreeSvg({ lines: [p.name], tone: 'root', title: p.name, edit: `charter:${p.id}` }, columns, {
@@ -840,21 +874,24 @@ export function phasePlanSvg(ws: Workspace, pid: string, g: Gantt = ganttOf(ws, 
 }
 
 /** Vernetzter Balkenplan mit kritischem Pfad (Abb. 13): links Nr., Code, Vorgang, Dauer; rechts Balken je Monat, Pfeile der Abhängigkeiten. */
-export function ganttSheetSvg(ws: Workspace, pid: string, g: Gantt = ganttOf(ws, pid)): string {
+/** F-266 (V246): Balkenplan im Bericht – schmaler gezeichnet (größere Schrift auf A4) und in Seiten zu `count` Zeilen. */
+export interface GanttPart { width?: number; colName?: number; from?: number; count?: number }
+export function ganttSheetSvg(ws: Workspace, pid: string, g: Gantt = ganttOf(ws, pid), o: GanttPart = {}): string {
   const p = projectById(ws, pid);
-  const rows = g.rows.filter((r) => r.planned);
+  const all = g.rows.filter((r) => r.planned);
+  const rows = o.count ? all.slice(o.from ?? 0, (o.from ?? 0) + o.count) : all;
   if (!p || !rows.length || !g.start) return '';
   const rowH = 15;
   const colNr = 22;
   const colCode = 52;
-  const colName = 190;
+  const colName = o.colName ?? 190;
   const colDur = 34;
   // V142 (Report Abb. 13): Spalten wie MS Project – Anfang, Ende, Vorgänger
   const colStart = 50;
   const colEnd = 50;
   const colPred = 62;
   const left = colNr + colCode + colName + colDur + colStart + colEnd + colPred;
-  const width = 1240;
+  const width = o.width ?? 1240;
   const preds = new Map<string, string[]>();
   for (const ar of g.arrows) {
     const f = g.byId.get(ar.from);
@@ -919,7 +956,7 @@ export function ganttSheetSvg(ws: Workspace, pid: string, g: Gantt = ganttOf(ws,
   parts.push(`<rect x="${left + 120}" y="${ly - 8}" width="14" height="8" fill="${NET_BAR}"/><text x="${left + 138}" y="${ly}" font-size="8.5" fill="${LOOK.ink}">Vorgang mit Puffer</text>`);
   parts.push(`${diamond(left + 236, ly - 4, 4.5, LOOK.ink)}<text x="${left + 246}" y="${ly}" font-size="8.5" fill="${LOOK.ink}">Meilenstein</text>`);
   parts.push(`<text x="${left + 320}" y="${ly}" font-size="8.5" fill="${LOOK.muted}">T = Arbeitstage · ${g.critical.length} kritische Vorgänge</text>`);
-  return svgWrap(width, ly + 10, `Vernetzter Balkenplan ${p.name}: ${rows.length} Vorgänge, ${g.critical.length} kritisch, ${dmy(g.start)} bis ${dmy(g.end)}`, parts.join(''));
+  return svgWrap(width, ly + 10, `Vernetzter Balkenplan ${p.name}: ${o.count ? `Vorgänge ${(o.from ?? 0) + 1} bis ${(o.from ?? 0) + rows.length} von ${all.length}` : `${rows.length} Vorgänge`}, ${g.critical.length} kritisch, ${dmy(g.start)} bis ${dmy(g.end)}`, parts.join(''));
 }
 
 // ---------------------------------------------------------------- Auslastungsdiagramm (Abb. 14)

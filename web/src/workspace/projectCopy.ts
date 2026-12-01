@@ -81,6 +81,9 @@ function branchOf(ws: Workspace, id: string, seen = new Set<string>()): Note[] {
   return [n, ...childrenOf(ws, id).flatMap((c) => branchOf(ws, c.id, seen))];
 }
 
+/** V246: Ids der gewählten Zweige in der Reihenfolge, in der `copyTasks` neue Ids vergibt (für Verschieben). */
+export const branchIds = (ws: Workspace, ids: readonly string[]): string[] => topOf(ws, ids).flatMap((t) => branchOf(ws, t)).map((n) => n.id);
+
 /** Eine Notiz als Kopie nach ZP4. */
 function cloneNote(n: Note, id: string, from: { project: string; name: string }, now: number, by?: string): Note {
   const c = JSON.parse(JSON.stringify(n)) as Note;

@@ -352,7 +352,7 @@ export function parseCheckGpm(c: Record<string, unknown>): { due?: string; by?: 
 }
 
 /** Liest die GPM-Teile eines Projekts; Bezüge (Oberziel, Konfliktziele, Personen) werden bereinigt. */
-type GpmPart = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'texts' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'figLayout' | 'figTone' | 'eisenMaps' | 'eisenSel' | 'eisenInit' | 'layout';
+type GpmPart = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'texts' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'figLayout' | 'figTone' | 'eisenMaps' | 'eisenSel' | 'eisenInit' | 'layout' | 'copied';
 export function parseProjectGpm(r: Record<string, unknown>): Pick<Project, GpmPart> {
   const out: Pick<Project, GpmPart> = {};
   const charter = sanitizeCharter(r.charter);
@@ -416,7 +416,25 @@ export function parseProjectGpm(r: Record<string, unknown>): Pick<Project, GpmPa
   }
   if (typeof r.eisenSel === 'string' && r.eisenSel) out.eisenSel = r.eisenSel;
   if (r.eisenInit === true) out.eisenInit = true;
+  // F-260 (V246): Herkunft kopierter Formularzeilen
+  const cp = parseCopied(r.copied);
+  if (cp) out.copied = cp;
   return out;
+}
+
+/** F-260 (V246): Herkunftsvermerke prüfen – höchstens 2000, nur vollständige Einträge. */
+export function parseCopied(v: unknown): Project['copied'] {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const out: NonNullable<Project['copied']> = {};
+  let n = 0;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (n >= 2000) break;
+    const c = x as Record<string, unknown> | null;
+    if (!k || !c || typeof c !== 'object' || typeof c.project !== 'string' || typeof c.name !== 'string' || typeof c.at !== 'number' || !Number.isFinite(c.at)) continue;
+    out[k] = { project: c.project, name: c.name.slice(0, 200), at: c.at, ...(typeof c.note === 'string' && c.note ? { note: c.note } : {}) };
+    n++;
+  }
+  return n ? out : undefined;
 }
 
 function breakGoalLoops(goals: ProjectGoal[]): void {
@@ -604,8 +622,11 @@ export function hoursOf(n: Note, person: string): number {
 
 /** Listen am Projekt, die die Formulare bearbeiten. */
 export type GpmList = 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs';
-type ItemOf<L extends GpmList> = NonNullable<Project[L]>[number];
+export type ItemOf<L extends GpmList> = NonNullable<Project[L]>[number];
 const PARSE: { [L in GpmList]: (r: Record<string, unknown>) => ItemOf<L> | undefined } = { goals: parseGoal, conflicts: parseConflict, stakeholders: parseStakeholder, phases: parsePhase, comms: parseComm, reports: parseReport, docs: parseDoc, checks: parseQCheck, lessons: parseLesson, changes: parseChange, rules: parseRule, wpReports: parseWpReport, teamRoles: parseTeamRole, messages: parseMessage, moderations: parseModeration, actions: parseAction, annexes: parseAnnex, abbrevs: parseAbbrev };
+
+/** F-260 (V246): Eintrag einer Liste prüfen wie beim Laden (für Kopien aus anderen Projekten). */
+export const parseItem = <L extends GpmList>(l: L, r: Record<string, unknown>): ItemOf<L> | undefined => PARSE[l](r) as ItemOf<L> | undefined;
 
 function withProject(ws: Workspace, pid: string, fn: (p: Project) => Project | null, now: number): Workspace {
   const list = ws.projects ?? [];

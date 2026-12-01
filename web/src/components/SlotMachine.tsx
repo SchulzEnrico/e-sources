@@ -115,7 +115,7 @@ export function SlotMachine({ ws, here, slots, onCleanup, onMerge, onClose }: Pr
   const { favicons } = useDisplay();
   const cell = (url: string, k: string | number, cls = 'slot__cell') => (
     <span key={k} className={cls}>
-      {url ? <SiteIcon url={url} size={30} on={favicons} /> : <span className="slot__seven">7</span>}
+      {url ? <SiteIcon url={url} size={30} on={favicons} eager /> : <span className="slot__seven">7</span>}
       <span className="slot__host">{url ? reelLabel(url) : '–'}</span>
     </span>
   );

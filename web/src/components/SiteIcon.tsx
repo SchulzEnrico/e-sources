@@ -5,7 +5,7 @@ import { standardRef } from '../workspace/device';
  * Anfangsbuchstabe der Domain. Immer aria-hidden: Titel und Adresse stehen daneben (NF-03).
  */
 import { type CSSProperties, useEffect, useState } from 'react';
-import { DISPLAY_EVENT, compactOn, faviconUrl, faviconsOn, siteHue, siteLetter, padOpacity, dockOpacity, knobOpacity, knobX, voiceOn } from '../workspace/display';
+import { DISPLAY_EVENT, compactOn, faviconUrls, faviconsOn, siteHue, siteLetter, padOpacity, dockOpacity, knobOpacity, knobX, voiceOn } from '../workspace/display';
 
 /** Seiten, deren Symbol nicht lud – nicht bei jedem Zeichnen neu versuchen. */
 const failed = new Set<string>();
@@ -27,25 +27,32 @@ export function useDisplay() {
   return state;
 }
 
-export function SiteIcon({ url, size = 16, on }: { url: string; size?: number; on: boolean }) {
-  const src = on ? faviconUrl(url) : null;
-  const [bad, setBad] = useState(() => !!src && failed.has(src));
-  useEffect(() => setBad(!!src && failed.has(src)), [src]);
-  if (src && !bad) {
+export function SiteIcon({ url, size = 16, on, eager = false }: { url: string; size?: number; on: boolean; eager?: boolean }) {
+  // F-263: Ersatz-Adressen der Reihe nach; was schon einmal nicht lud, wird übersprungen
+  const list = on ? faviconUrls(url) : [];
+  const key = list.join(' ');
+  const firstOk = () => list.findIndex((u) => !failed.has(u));
+  const [at, setAt] = useState(() => ({ key, step: firstOk() }));
+  const step = at.key === key ? at.step : firstOk();
+  const setStep = (n: number) => setAt({ key, step: n });
+  const src = step >= 0 ? list[step] : undefined;
+  if (src) {
     return (
       <img
+        key={src}
         className="site-icon"
         src={src}
         width={size}
         height={size}
         alt=""
         aria-hidden="true"
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         referrerPolicy="no-referrer"
         onError={() => {
           failed.add(src);
-          setBad(true);
+          const next = list.findIndex((u, i) => i > step && !failed.has(u));
+          setStep(next);
         }}
       />
     );

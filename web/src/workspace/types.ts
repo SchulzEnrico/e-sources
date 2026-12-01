@@ -1170,6 +1170,8 @@ export interface Project {
   calendar?: WorkCalendar;
   /** F-104 Scrum (V212, Doc V211 S2/S5): Sprints des Projekts (nur bei Vorgehensmodell „agil“ oder „hybrid“ angeboten). */
   sprints?: Sprint[];
+  /** F-260 (V246, ZP2): Herkunftsvermerk kopierter Formularzeilen – Zeilen-Id › Herkunft (Vorgänge tragen ihn an der Notiz). */
+  copied?: Record<string, CopiedFrom>;
   /** F-104 (S5): Sprint-Länge in Wochen (1–4); fehlt = 2. */
   sprintWeeks?: number;
   /** F-104 (S7): Reihenfolge im Product Backlog (Ids von Vorgängen); fehlende hängt die Ansicht hinten an. */

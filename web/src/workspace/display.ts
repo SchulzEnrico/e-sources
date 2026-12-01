@@ -112,6 +112,31 @@ export function faviconUrl(url: string): string | null {
   }
 }
 
+/**
+ * F-263 (V246): Ersatz-Adressen für das Seitensymbol, der Reihe nach – weiter direkt von der Seite, ohne
+ * fremden Dienst. Viele Seiten (z. B. ChatGPT, Gmail, Notion) legen unter /favicon.ico nichts ab; dann
+ * versucht SiteIcon das Apple-Symbol und bei Unterseiten (mail.google.com) das Symbol der Hauptdomain.
+ */
+export function faviconUrls(url: string): string[] {
+  const first = faviconUrl(url);
+  if (!first) return [];
+  const u = new URL(url);
+  const out = [first, `${u.protocol}//${u.host}/apple-touch-icon.png`];
+  const host = u.hostname.toLowerCase();
+  if (/^[\d.]+$/.test(host) || host.includes(':') || !host.includes('.')) return out;
+  const parts = host.split('.');
+  // zweistufige Endungen wie co.uk, com.au: drei Teile behalten
+  const keep = parts.length > 2 && parts[parts.length - 1].length === 2 && /^(co|com|org|net|gov|ac|or|ne)$/.test(parts[parts.length - 2]) ? 3 : 2;
+  const root = parts.slice(-keep).join('.');
+  if (parts.length > keep && host !== `www.${root}`) {
+    // nur Hauptdomains, die selbst eine Seite sind – github.io u. ä. sind Sammeldomains ohne eigenes Symbol
+    if (!/^(github\.io|gitlab\.io|netlify\.app|vercel\.app|pages\.dev|web\.app|firebaseapp\.com|herokuapp\.com|blogspot\.com|wordpress\.com)$/.test(root)) {
+      out.push(`${u.protocol}//www.${root}/favicon.ico`);
+    }
+  }
+  return out;
+}
+
 /** Anfangsbuchstabe der Domain (groß), Ersatz ohne Seitensymbol. */
 export function siteLetter(url: string): string {
   const d = domain(url);

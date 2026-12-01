@@ -2499,6 +2499,15 @@ describe('F-183 Stufe 2', () => {
     expect(Dis.faviconUrl('http://localhost:2910/x')).toBe('http://localhost:2910/favicon.ico');
     expect(Dis.faviconUrl('mailto:a@b.de')).toBeNull();
     expect(Dis.faviconUrl('kein Link')).toBeNull();
+    // F-263 (V246): Ersatz-Adressen der Reihe nach
+    expect(Dis.faviconUrls('https://mail.google.com/mail/u/0/')).toEqual(['https://mail.google.com/favicon.ico', 'https://mail.google.com/apple-touch-icon.png', 'https://www.google.com/favicon.ico']);
+    expect(Dis.faviconUrls('https://www.spiegel.de/x')).toEqual(['https://www.spiegel.de/favicon.ico', 'https://www.spiegel.de/apple-touch-icon.png']);
+    expect(Dis.faviconUrls('https://chatgpt.com/c/1')).toEqual(['https://chatgpt.com/favicon.ico', 'https://chatgpt.com/apple-touch-icon.png']);
+    expect(Dis.faviconUrls('https://news.bbc.co.uk/a')[2]).toBe('https://www.bbc.co.uk/favicon.ico');
+    expect(Dis.faviconUrls('https://schulzenrico.github.io/')).toHaveLength(2);
+    expect(Dis.faviconUrls('http://localhost:2910/x')).toHaveLength(2);
+    expect(Dis.faviconUrls('http://192.168.178.126:2910/')).toHaveLength(2);
+    expect(Dis.faviconUrls('mailto:a@b.de')).toEqual([]);
     expect(Dis.siteLetter('https://www.youtube.com/')).toBe('Y');
     expect(Dis.siteLetter('https://überall.de/')).toBe('Ü');
     expect(Dis.siteHue('https://a.de')).toBe(Dis.siteHue('https://www.a.de/x'));

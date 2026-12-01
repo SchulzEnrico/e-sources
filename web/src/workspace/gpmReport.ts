@@ -12,7 +12,8 @@ import * as Fk from './formKit';
 import { costCurve, earnedValue, evCurve, mtaOf, portfolioOf, projectStatus, type CostCurve, type EvCurve, type Mta } from './gpmCalc';
 import { personById } from './persons';
 import { projectById, rolesOf } from './projects';
-import { envPortfolioSvg, figureSvg, shPortfolioSvg } from './gpmFigures';
+import { envPortfolioSvg, figureSvg, ganttSheetSvg, pspSheetPages, shPortfolioSvg, withLook } from './gpmFigures';
+import { ganttOf } from './gantt';
 import * as Sh from './sheets';
 import { charterView, CHARTER_EXTRAS } from './charterSheet';
 import { staffLines, wpView } from './wpSheet';
@@ -398,16 +399,18 @@ h3 { font-size: 11pt; margin: 10pt 0 4pt; break-after: avoid; }
 .calc { display: block; color: #666; font-style: italic; font-weight: normal; font-size: 8.5pt; } .over { color: #d00000; }
 table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; table-layout: fixed; } th, td { border: 1px solid #bbb; padding: 3pt 4pt; vertical-align: top; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; hyphens: auto; }
 @page wide { size: A4 landscape; margin: 18mm 14mm 16mm; }
-section.wide { page: wide; } #an-fb, #an-dc { break-before: page; } .annex__item { break-before: page; break-inside: avoid; } h2 + .annex__item { break-before: auto; } tr.annex__sec th { background: #d9d9d9; } .annex__pics { display: flex; flex-wrap: wrap; gap: 6px; } .annex__pics figure { margin: 0; break-inside: avoid; } .annex__pics img { display: block; max-width: 100%; max-height: 8cm; border: 1px solid #bbb; } .annex__pics figcaption { font-size: 8pt; color: #555; } section.wide table { font-size: 8pt; }
+figure.figpart { break-inside: avoid; } figure.figpart + figure.figpart { break-before: page; }
+${o.paged ? 'section.wide table { font-size: 7.5pt; } section.wide th, section.wide td { padding: 2pt 2.5pt; }' : 'section.wide { page: wide; }'} #an-fb, #an-dc { break-before: page; } .annex__item { break-before: page; break-inside: avoid; } h2 + .annex__item { break-before: auto; } tr.annex__sec th { background: #d9d9d9; } .annex__pics { display: flex; flex-wrap: wrap; gap: 6px; } .annex__pics figure { margin: 0; break-inside: avoid; } .annex__pics img { display: block; max-width: 100%; max-height: 8cm; border: 1px solid #bbb; } .annex__pics figcaption { font-size: 8pt; color: #555; } ${o.paged ? '' : 'section.wide table { font-size: 8pt; }'}
+/* F-266 (V246): Paged.js kennt nur ein Seitenformat – breite Formulare bleiben dort hochkant (sonst rechts abgeschnitten) */
 th { background: #eee; } thead { display: table-header-group; } tr { break-inside: avoid; }
 table.kv th { width: 34%; } .empty { color: #777; font-style: italic; } .cover { break-after: page; } section { break-inside: auto; }
 .sum td { font-weight: bold; }
 .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12pt; } .sign { display: flex; flex-direction: column; justify-content: flex-end; min-height: 40pt; }
 .sign__ink { height: 34pt; width: auto; align-self: flex-start; } .sign__name { font: 16pt "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive; color: #1b2f8a; }
 table.wpsheet { border: 2px solid #111; break-inside: avoid; } table.kv.wpsheet th { width: auto; background: #d9d9d9; } table.wpsheet col.wpsheet__l { width: 17%; } table.wpsheet th.wpsheet__head { background: #8a8a8a; color: #fff; font-size: 18pt; vertical-align: middle; padding-left: 12pt; } table.wpsheet td.sheethead__qr { padding: 3pt; background: #fff; } table.wpsheet td.sheethead__qr svg { display: block; width: 74pt; height: 74pt; }
-table.charter > tbody > tr > th { width: 26%; } table.charter td.sub { padding: 0; } table.charter .grid { margin: 0; border: 0; } table.charter .grid th { background: #f6f6f6; font-weight: normal; } table.charter .grid.rows th { width: 34%; } td.is-strong { font-weight: bold; }
+table.charter > tbody > tr > th { width: 26%; } .charterbox { break-inside: avoid; } .charterbox table { font-size: 8.5pt; line-height: 1.25; margin-bottom: 2pt; } .charterbox th, .charterbox td { padding: 1.5pt 3pt; } .charterbox .grid th, .charterbox .grid td { padding: 1pt 3pt; } .charterbox .calc { font-size: 7.5pt; } .charterbox .sign { min-height: 30pt; } .charterbox .sign__ink { height: 24pt; } .charterbox .meta { margin: 0 0 6pt; } table.charter td.sub { padding: 0; } table.charter .grid { margin: 0; border: 0; } table.charter .grid th { background: #f6f6f6; font-weight: normal; } table.charter .grid.rows th { width: 34%; } td.is-strong { font-weight: bold; }
 .sheetqr { float: right; width: 92pt; margin: 0 0 4pt 10pt; display: flex; flex-direction: column; align-items: flex-end; gap: 1pt; color: #666; text-decoration: none; break-inside: avoid; } .sheetqr svg { display: block; width: 46pt; height: 46pt; } .sheetqr__url { font-size: 6pt; line-height: 1.2; text-align: right; overflow-wrap: anywhere; } .sheetqr--cover { float: none; margin: 14pt 0 0 auto; }
-.sign__who { font-size: 8.5pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } section.wide img.fig { max-height: 150mm; }
+.sign__who { font-size: 8.5pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } ${o.paged ? '' : 'section.wide img.fig { max-height: 150mm; }'} section figure.figpart img.fig { max-height: 228mm; }
 .logo { float: right; max-height: 22mm; max-width: 50mm; }
 .cover--own { display: flex; flex-direction: column; min-height: 240mm; } .cover__logo { display: block; margin: 0 auto 4pt; max-height: 34mm; max-width: 150mm; } .cover__title { text-align: center; font-size: 26pt; margin: 2pt 0; } .cover__sub { text-align: center; font-size: 14pt; margin: 0 0 6pt; padding-top: 4pt; border-top: 2px solid #5a130c; color: #333; }
 .cover__pic { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-wrap; } .cover__pic figure.media img { max-height: 140mm; max-width: 150mm; border: 0; } .cover__pic figure.media figcaption { display: none; }
@@ -509,7 +512,8 @@ export function charterHtml(ws: Workspace, p: Project, f: FormDef, cols: Fk.Form
   const row = (k: string, val: string, strong = false) => `<tr><th scope="row">${esc(k)}</th><td${strong ? ' class="is-strong"' : ''}>${val}</td></tr>`;
   const sub = (k: string, inner: string) => `<tr class="block"><th scope="row">${esc(k)}</th><td class="sub">${inner}</td></tr>`;
   const pairs = (list: [string, string][]) => `<table class="grid rows"><tbody>${list.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td class="is-strong">${b}</td></tr>`).join('')}</tbody></table>`;
-  const out: string[] = ['<table class="kv charter"><tbody>'];
+  // F-266 (V246): das Blatt steht zusammen auf einer Seite (kompakter Satz, siehe CSS .charterbox)
+  const out: string[] = ['<div class="charterbox"><table class="kv charter"><tbody>'];
   out.push(row('Projekttitel', txt(p.name), true));
   out.push(row('Projektnummer', txt(c.no), true));
   out.push(row('AG extern/Kunde', v.clientIn ? 'n/v' : txt(v.client) || 'n/v'));
@@ -535,7 +539,7 @@ export function charterHtml(ws: Workspace, p: Project, f: FormDef, cols: Fk.Form
   // eigene Felder der Vorlage bzw. des Projekts – vor der Freigabe wie eine weitere Zeile des Blatts
   for (const x of cols) if (x.custom) out.push(row(x.label, esc(displayValue(ws, p, x, Fk.cellValue(ws, p.id, f, p.id, x.key)))));
   out.push(signRowHtml(reportSigns(ws, p, f), inks));
-  out.push('</tbody></table><p class="meta">Abbildung: Formular: Projektsteckbrief</p>');
+  out.push('</tbody></table><p class="meta">Abbildung: Formular: Projektsteckbrief</p></div>');
   // Ergänzungen nach ICB4 (nicht auf dem Blatt des Reports) – nur ausgefüllte Felder
   const extras = CHARTER_EXTRAS.filter((k) => shown.has(k)).map((k) => cols.find((x) => x.key === k)!).map((x) => [x.label, displayValue(ws, p, x, Fk.cellValue(ws, p.id, f, p.id, x.key))] as const).filter(([, val]) => val);
   if (extras.length) out.push(`<h3>Ergänzungen nach ICB4 <span class="icb">4.3.1 · 4.5.1</span></h3><table class="kv"><tbody>${extras.map(([k, val]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(val)}</td></tr>`).join('')}</tbody></table>`);
@@ -583,6 +587,40 @@ export function wpSheetHtml(ws: Workspace, p: Project, f: FormDef, cols: Fk.Form
   return out.join('');
 }
 
+/** F-266 (V246): Balkenplan in Seiten zu 50 Zeilen, 680 px breit gezeichnet (rund 6 pt Schrift auf A4 hochkant). */
+const GANTT_ROWS = 50;
+function ganttPages(ws: Workspace, p: Project): string[] {
+  return withLook(p, () => {
+    const g = ganttOf(ws, p.id);
+    const n = g.rows.filter((r) => r.planned).length;
+    const out: string[] = [];
+    for (let from = 0; from < n; from += GANTT_ROWS) out.push(ganttSheetSvg(ws, p.id, g, { width: 680, colName: 160, from, count: GANTT_ROWS }));
+    return out.filter(Boolean);
+  });
+}
+
+/**
+ * F-266 (V246): Spaltenbreiten einer Tabelle nach Inhalt – lange Texte bekommen mehr Platz, kurze Spalten nur so viel,
+ * wie ihr längstes Wort (bzw. ihre Überschrift) braucht. Vorher waren alle Spalten gleich breit (`table-layout: fixed`).
+ */
+export function colWidths(head: readonly string[], rows: readonly (readonly string[])[]): number[] {
+  const w = head.map((h, i) => {
+    const cells = rows.map((r) => r[i] ?? '');
+    const avg = cells.length ? cells.reduce((s, c) => s + Math.min(c.length, 160), 0) / cells.length : 0;
+    const word = Math.max(...[h, ...cells].map((c) => Math.max(0, ...c.split(/[\s/–-]+/).map((x) => x.length))));
+    return Math.max(4, Math.min(14, word) * 0.9, Math.min(48, Math.sqrt(avg) * 4.2));
+  });
+  const sum = w.reduce((a, b) => a + b, 0) || 1;
+  return w.map((x) => Math.round((x / sum) * 1000) / 10);
+}
+const colgroup = (head: readonly string[], rows: readonly (readonly string[])[]): string => `<colgroup>${colWidths(head, rows).map((x) => `<col style="width:${x}%">`).join('')}</colgroup>`;
+/** Tabelle mit Kopf und Spaltenbreiten nach Inhalt */
+// Breiten an jeder Zelle: Paged.js übernimmt beim Seitenumbruch weder colgroup noch Kopf – sonst bestimmt die erste Zeile der Folgeseite die Spalten
+const tableOf = (head: readonly string[], rows: readonly (readonly string[])[], extra = ''): string => {
+  const w = colWidths(head, rows);
+  return `<table>${colgroup(head, rows)}<thead><tr>${head.map((h, i) => `<th scope="col" style="width:${w[i]}%">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td style="width:${w[i]}%">${esc(c)}</td>`).join('')}</tr>`).join('')}${extra}</tbody></table>`;
+};
+
 function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<string, string>, base?: string): string {
   const cols = Fk.columnsOf(p, f, false, true); // V240: Bericht bleibt deutsch
   const rows = Fk.rowsOf(ws, p.id, f);
@@ -592,8 +630,13 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
   const val = (rowId: string, c: Fk.FormCol) => displayValue(ws, p, c, Fk.cellValue(ws, p.id, f, rowId, c.key));
   if (f.layout === 'figure') {
     // F-234: Grafik-Blatt (Zielhierarchie, Organigramm, Phasenplan, PSP, Balkenplan, Auslastung)
-    const svg = figureSvg(ws, p.id, f.figure);
-    out.push(svg ? `<figure>${svg}<figcaption class="meta">Abbildung: ${esc(f.name)}</figcaption></figure>` : `<p class="empty">Noch nichts zu zeichnen.</p>`);
+    // F-266 (V246): Balkenplan und PSP auf mehrere Seiten, damit die Schrift auf A4 lesbar bleibt
+    const parts = f.figure === 'gantt' ? ganttPages(ws, p) : f.figure === 'psp' ? pspSheetPages(ws, p.id, { perPage: 5, maxItems: 13 }) : [];
+    if (parts.length > 1) parts.forEach((svg, i) => out.push(`<figure class="figpart">${svg}<figcaption class="meta">Abbildung: ${esc(`${f.name} (Teil ${i + 1} von ${parts.length})`)}</figcaption></figure>`));
+    else {
+      const svg = parts[0] ?? figureSvg(ws, p.id, f.figure);
+      out.push(svg ? `<figure>${svg}<figcaption class="meta">Abbildung: ${esc(f.name)}</figcaption></figure>` : `<p class="empty">Noch nichts zu zeichnen.</p>`);
+    }
   } else if (f.layout === 'fields' && f.source === 'charter') {
     // V147 (F-232): Projektsteckbrief wie Abbildung 3 im Report – Blöcke Termine, Kapazität, Kosten, Projektbeteiligte, Freigabe
     out.push(charterHtml(ws, p, f, cols, inks));
@@ -648,9 +691,7 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
       else {
         const one = { ...p, eisenSel: v.id };
         const w2 = { ...ws, projects: (ws.projects ?? []).map((x) => (x.id === p.id ? one : x)) };
-        out.push(`<table><thead><tr>${cols.map((c) => `<th scope="col">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>`);
-        for (const { note } of list) out.push(`<tr>${cols.map((c) => `<td>${esc(displayValue(w2, one, c, Fk.cellValue(w2, p.id, f, note.id, c.key)))}</td>`).join('')}</tr>`);
-        out.push(`</tbody></table>`);
+        out.push(tableOf(cols.map((c) => c.label), list.map(({ note }) => cols.map((c) => displayValue(w2, one, c, Fk.cellValue(w2, p.id, f, note.id, c.key))))));
       }
     }
   } else {
@@ -664,19 +705,19 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
     }
     if (!rows.length) out.push(`<p class="empty">Keine Einträge.</p>`);
     else {
-      out.push(`<table><thead><tr>${cols.map((c) => `<th scope="col">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>`);
-      for (const r of rows) out.push(`<tr>${cols.map((c) => `<td>${esc(val(r.id, c))}</td>`).join('')}</tr>`);
+      const cells = rows.map((r) => cols.map((c) => val(r.id, c)));
+      const tail: string[] = [];
       if (f.source === 'ev') {
         const t = earnedValue(ws, p.id, Fk.evDay()).total;
         const sum: Record<string, string> = { title: `Projekt (Stichtag ${Fk.evDay().split('-').reverse().join('.')})`, bac: eur(t.bac), pv: eur(t.pv), ev: eur(t.ev), ac: eur(t.ac), sv: eur(t.sv), cv: eur(t.cv), spi: t.spi !== undefined ? Fk.fmtNumber(t.spi, 'number', 2) : '–', cpi: t.cpi !== undefined ? Fk.fmtNumber(t.cpi, 'number', 2) : '–', eac: eur(t.eac) };
-        out.push(`<tr class="sum">${cols.map((x) => `<td>${esc(sum[x.key] ?? '')}</td>`).join('')}</tr>`);
+        tail.push(`<tr class="sum">${cols.map((x) => `<td>${esc(sum[x.key] ?? '')}</td>`).join('')}</tr>`);
       }
       if (f.source === 'costs') {
         const c = costCurve(ws, p.id);
         const sum: Record<string, string> = { month: 'Summe', cost: eur(c.total), hours: `${c.hours.toLocaleString('de-DE')}` };
-        out.push(`<tr class="sum">${cols.map((x) => `<td>${esc(sum[x.key] ?? '')}</td>`).join('')}</tr>`);
+        tail.push(`<tr class="sum">${cols.map((x) => `<td>${esc(sum[x.key] ?? '')}</td>`).join('')}</tr>`);
       }
-      out.push(`</tbody></table>`);
+      out.push(tableOf(cols.map((c) => c.label), cells, tail.join('')));
     }
   }
   out.push(`</section>`);

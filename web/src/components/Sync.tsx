@@ -26,7 +26,7 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
     const back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
     d.querySelector<HTMLElement>('input, .sync__main')?.focus();
-    return () => (back?.isConnected && back !== document.body ? back : document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]'))?.focus?.();
+    return () => (back?.isConnected && back !== document.body ? back : document.querySelector<HTMLElement>('button.tb-gear'))?.focus?.();
   }, []);
 
   const connect = async () => {

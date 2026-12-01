@@ -1,4 +1,5 @@
 /** F-03: Bildschirmklassen. Sie bestimmen, wie viele Panels gleichzeitig sichtbar sind. */
+import { SCREEN_TEXT } from './terms';
 export type ScreenClassId = 'phone' | 'small' | 'laptop' | 'monitor' | 'ultrawide' | 'superwide' | 'vision';
 export type Orientation = 'landscape' | 'portrait';
 export type Lines = 1 | 2;
@@ -15,13 +16,13 @@ export interface ScreenClass {
 }
 
 export const SCREEN_CLASSES: ScreenClass[] = [
-  { id: 'phone', label: 'Smartphone', capacity: 1, minLongSide: 0, aspect: 2.1 },
-  { id: 'small', label: 'Tablet / kleiner Laptop', capacity: 2, minLongSide: 700, aspect: 1.5 },
-  { id: 'laptop', label: 'Großer Laptop', capacity: 4, minLongSide: 1600, aspect: 1.6 },
-  { id: 'monitor', label: 'Monitor', capacity: 6, minLongSide: 2200, aspect: 1.78 },
-  { id: 'ultrawide', label: 'Ultrawide (z. B. 34 Zoll)', capacity: 8, minLongSide: 3200, aspect: 2.4 },
-  { id: 'superwide', label: 'Super-Ultrawide (z. B. 49 Zoll)', capacity: 10, minLongSide: 4600, aspect: 3.6 },
-  { id: 'vision', label: 'Apple Vision', capacity: 16, minLongSide: null, aspect: 1.78 },
+  { id: 'phone', label: SCREEN_TEXT.names.phone, capacity: 1, minLongSide: 0, aspect: 2.1 },
+  { id: 'small', label: SCREEN_TEXT.names.small, capacity: 2, minLongSide: 700, aspect: 1.5 },
+  { id: 'laptop', label: SCREEN_TEXT.names.laptop, capacity: 4, minLongSide: 1600, aspect: 1.6 },
+  { id: 'monitor', label: SCREEN_TEXT.names.monitor, capacity: 6, minLongSide: 2200, aspect: 1.78 },
+  { id: 'ultrawide', label: SCREEN_TEXT.names.ultrawide, capacity: 8, minLongSide: 3200, aspect: 2.4 },
+  { id: 'superwide', label: SCREEN_TEXT.names.superwide, capacity: 10, minLongSide: 4600, aspect: 3.6 },
+  { id: 'vision', label: SCREEN_TEXT.names.vision, capacity: 16, minLongSide: null, aspect: 1.78 },
 ];
 
 /** Kürzere Seite unter diesem Wert = Smartphone. */

@@ -6,6 +6,10 @@ import SendPage from './components/SendPage';
 import { sentUrl, withoutSent } from './workspace/send';
 import { windowTarget } from './workspace/useWindows';
 import { setLiveLock } from './workspace/liveProject';
+import { uiLocale } from './workspace/lang';
+
+// NF-04 (Doc V231): Sprache der Seite für Bildschirmleser und Silbentrennung (de-DE bzw. en-GB)
+document.documentElement.lang = uiLocale();
 
 // F-235 (V136): in der Online-Demo (gebaute Fassung) ist das Live-Projekt E-Sources nur zum Ansehen
 // (zum Prüfen beim Entwickeln: ?demo in der Adresse)

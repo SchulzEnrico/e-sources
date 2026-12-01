@@ -12170,6 +12170,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tb-viewgroup--flow > .tb-solobox:not(.tb-solobox--space) { position: static; transform: none; }
 /* V219: Inhaltsbreite (Task Desk, Projekt-Ansicht, Pads) über --content-max/--pad-max am Wurzelelement – App.tsx, workspace/contentWidth.ts */
 .design__widthnote { margin: 6px 0 0; font-size: 12px; color: var(--muted); max-width: 46ch; }
+.design__langgo { margin: 6px 0 0; }
 .tb-solobox .tb-solowheel, .tb-solospace { width: 11.5em; max-width: 11.5em; }
 .tb-solospace { display: inline-block; height: 1px; }
 .tb-solobox--space { visibility: hidden; }

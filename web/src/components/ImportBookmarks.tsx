@@ -49,7 +49,7 @@ export function ImportBookmarks({ ws, fileName, list, onImport, onClose, onTour,
     const back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
     d.querySelector<HTMLElement>('input:checked, .import__go')?.focus();
-    return () => (back?.isConnected ? back : document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]'))?.focus?.();
+    return () => (back?.isConnected ? back : document.querySelector<HTMLElement>('button.tb-gear'))?.focus?.();
   }, []);
 
   const options = HOW.filter((o) => (o.key === 'top' ? deep : true));

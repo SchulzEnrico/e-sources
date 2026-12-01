@@ -153,7 +153,7 @@ import { setCalendar } from './workspace/calendar';
 import { APP_VERSION, askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from './workspace/feedback';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
-import { FEEDBACK_TEXT, NEW_TEXT, SETTINGS_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
+import { FEEDBACK_TEXT, LOOK_TEXT, MENU_TEXT, NEW_TEXT, SETTINGS_TEXT, TOPBAR_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
 import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
@@ -853,7 +853,7 @@ function DeskApp(props: DeskProps) {
     run?.();
     window.setTimeout(() => {
       const back = askBack.current;
-      (back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button[aria-label^="Neuen Slot anlegen"], .tb-newwheel') ?? document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]')))?.focus();
+      (back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button[aria-label^="Neuen Slot anlegen"], .tb-newwheel') ?? document.querySelector<HTMLElement>('button.tb-gear')))?.focus();
     });
   };
   /** F-52: auf die empfohlene Zahl Slots zurück, mit Rückgängig. */
@@ -3644,7 +3644,7 @@ function DeskApp(props: DeskProps) {
   const startSizeMode = (id?: string) => {
     const target = id ?? currentPanel();
     const slot = slotOfPanel(target);
-    if (!target || !slot) return notify('Lege zuerst einen Slot an.');
+    if (!target || !slot) return notify(TOPBAR_TEXT.slotFirst);
     setActive(target);
     setSizeMode(true);
     setSizeSaid(`Adjust für „${slotName(slot)}“ (${placeText(slot.rect)}). Pfeile oder W A S D verschieben die Kante, Umschalt die andere, Mausrad über einem Portal ebenso. Leertaste, Enter oder Esc beendet.`);
@@ -3970,7 +3970,7 @@ function DeskApp(props: DeskProps) {
    * (sonst hat der Knopf keine Lage und das Menü bliebe unsichtbar). Danach optional `then`.
    */
   const openGear = (then?: () => void) => {
-    const gear = document.querySelector<HTMLButtonElement>('button[aria-label="Einstellungen"]');
+    const gear = document.querySelector<HTMLButtonElement>('button.tb-gear');
     if (!gear) return;
     const wait = ovfReveal(gear) ? 160 : 0;
     window.setTimeout(() => {
@@ -4385,7 +4385,7 @@ function DeskApp(props: DeskProps) {
         return setMode({ kind: 'max', id });
       }
       case 'newSlot':
-        if (!canAddArea(ws, setup)) return notify(`Der Bildschirm ist voll (${view.slots.length}/${view.spec.max ?? view.spec.capacity} Slots). Weitere Portale legst du über das Plus in der Kopfleiste eines Portals auf seinen Slot.`, 5000);
+        if (!canAddArea(ws, setup)) return notify(TOPBAR_TEXT.screenFull(view.slots.length, view.spec.max ?? view.spec.capacity), 5000);
         return newSlot('right');
       case 'newDesk':
         return addNewDesk();
@@ -4668,7 +4668,7 @@ function DeskApp(props: DeskProps) {
   /** Panels hinter dem jeweils sichtbaren, auf allen Areas zusammen. */
   const stacked = view.slots.reduce((n, s) => n + s.panels.length - 1, 0);
   const canTwoLines = allowsTwoLines(cls);
-  const lineWord = orientation === 'landscape' ? ['einzeilig', 'zweizeilig'] : ['einspaltig', 'zweispaltig'];
+  const lineWord = MENU_TEXT.lineWords[orientation === 'landscape' ? 'landscape' : 'portrait'];
 
   // F-121: Arbeitsfläche als JSON-Datei zwischen Geräten weitergeben.
   const device = () => deviceLabel(navigator.userAgent, navigator.maxTouchPoints > 1);
@@ -4690,7 +4690,7 @@ function DeskApp(props: DeskProps) {
   };
   /** F-240 (V169): erst die Auswahl, was mitgeht – am Zeichen „Auf anderes Gerät …“ bzw. am Zahnrad. */
   const [transferPick, setTransferPick] = useState<{ kind: 'send' | 'save'; anchor: Element | null } | null>(null);
-  const gearBtn = () => document.querySelector('button[aria-label="Einstellungen"]');
+  const gearBtn = () => document.querySelector('button.tb-gear');
   const exportWorkspace = () => setTransferPick({ kind: 'save', anchor: gearBtn() });
   const sendWorkspace = () => setTransferPick({ kind: 'send', anchor: document.querySelector('.tb-todevice') ?? gearBtn() });
   const saveWithSel = (sel: Selection) => {
@@ -4855,14 +4855,14 @@ function DeskApp(props: DeskProps) {
             // V171 (Enrico 19:58): auf dem Smartphone nicht nötig (ein Pad füllt den Desk)
             hidden={phone}
             onClick={() => (tileMode ? evenNotes() : dispatch({ type: 'distribute', setup }))}
-            title={tileMode ? NOTES_TREE_TEXT.distribute : 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt'}
-            aria-label="Gleich verteilen"
+            title={tileMode ? NOTES_TREE_TEXT.distribute : TOPBAR_TEXT.distributeTitle}
+            aria-label={TOPBAR_TEXT.distribute}
             aria-keyshortcuts="Alt+G"
           >
             {DistributeIcon}
           </button>
         ) : (
-          <button type="button" className="tb-view tb-home" onClick={() => setMode({ kind: 'area' })} title={`Zurück zum Dashboard (Esc) · ${TERMS.dashboard}`} aria-label="Zum Dashboard" aria-keyshortcuts="Escape">
+          <button type="button" className="tb-view tb-home" onClick={() => setMode({ kind: 'area' })} title={TOPBAR_TEXT.homeTitle(TERMS.dashboard)} aria-label={TOPBAR_TEXT.home} aria-keyshortcuts="Escape">
             {BackIcon}
           </button>
         )}
@@ -4927,7 +4927,7 @@ function DeskApp(props: DeskProps) {
         {/* V227 (Enrico 09:16/09:19): Desk wechseln in der Mitte, rechts neben dem View-Rad (links davon springt es, wenn „Zeigt“ erscheint). F-160: Desk wechseln – zeigt einen anderen Desk in diesem Browserfenster; dazu Sammeln und Verteilen */}
         {ws.windows.length > 0 && (
           <span className="tb-desk-switch">
-            <Menu icon={<span className="tb-switch" aria-hidden="true"><Icon name="switchDesk" /></span>} label={`Desk wechseln (Alt/⌥+K) – ${TERMS.switchDesk}`}>
+            <Menu icon={<span className="tb-switch" aria-hidden="true"><Icon name="switchDesk" /></span>} label={TOPBAR_TEXT.switchDesk(TERMS.switchDesk)}>
               {(close) => (
                 <>
                   {/* V189 (F-249, W21/W22): Insides (an ein Projekt gebundene Desks) als eigene Gruppe mit Projektlogo */}
@@ -4945,7 +4945,7 @@ function DeskApp(props: DeskProps) {
                       <Item
                         key={d.id || 'main'}
                         disabled={here}
-                        title={elsewhere ? 'Springt zu seinem Fenster' : here ? undefined : TERMS.collected}
+                        title={elsewhere ? TOPBAR_TEXT.jumpWindow : here ? undefined : TERMS.collected}
                         onClick={() => {
                           close();
                           switchDesk(d.id);
@@ -4956,10 +4956,10 @@ function DeskApp(props: DeskProps) {
                         <span className="desk-swatch" aria-hidden="true" style={{ '--swatch': lookOf(ws, d.id).accent } as CSSProperties} />
                         {pj && <ProjectLogo p={pj} size={16} />}
                         {pj && <span className="sr-only">{DESK_PROJECT_TEXT.insideLong(pj.name)} – </span>}
-                        {windowName(ws, d.id)} · {n === 1 ? '1 Portal' : `${n} Portale`}
+                        {windowName(ws, d.id)} · {TOPBAR_TEXT.portals(n)}
                         {hasOwnLook(ws, d.id) ? DESK_LOOK_TEXT.ownShort : ''}
                         {` · ${deskFx(d.id).word}`}
-                        {here ? ' · hier' : elsewhere ? ' · eigenes Fenster' : ' · gesammelt'}
+                        {here ? TOPBAR_TEXT.here : elsewhere ? TOPBAR_TEXT.ownWindow : TOPBAR_TEXT.collected}
                       </Item>
                     );
                     };
@@ -4971,7 +4971,7 @@ function DeskApp(props: DeskProps) {
                       </>
                     );
                   })()}
-                  <MenuHead>Fenster</MenuHead>
+                  <MenuHead>{TOPBAR_TEXT.windows}</MenuHead>
                   <Item
                     title={TERMS.collectDesks}
                     onClick={() => {
@@ -4979,7 +4979,7 @@ function DeskApp(props: DeskProps) {
                       collectHere();
                     }}
                   >
-                    Desks hier sammeln
+                    {TOPBAR_TEXT.collectHere}
                   </Item>
                   <Item
                     title={TERMS.distributeDesks}
@@ -4988,7 +4988,7 @@ function DeskApp(props: DeskProps) {
                       distributeDesks();
                     }}
                   >
-                    Auf Fenster verteilen
+                    {TOPBAR_TEXT.distributeDesks}
                   </Item>
                 </>
               )}
@@ -5127,8 +5127,8 @@ function DeskApp(props: DeskProps) {
               {back('slot')}
               {canAddArea(ws, setup) ? (
                 <>
-                  <Item icon="newSlot" hint={fx.panel.text} onClick={() => (newSlot('right'), close())}>Neue Spalte rechts</Item>
-                  <Item icon="newSlot" hint={fx.panel.text} onClick={() => (newSlot('bottom'), close())}>Neue Zeile unten</Item>
+                  <Item icon="newSlot" hint={fx.panel.text} onClick={() => (newSlot('right'), close())}>{TOPBAR_TEXT.newColumn}</Item>
+                  <Item icon="newSlot" hint={fx.panel.text} onClick={() => (newSlot('bottom'), close())}>{TOPBAR_TEXT.newRow}</Item>
                   {/* F-210 (V89): Lageplan – neben jedem Slot und an allen vier Desk-Rändern */}
                   <Item icon="slot" hint={PLAN_TEXT.menuSlotHint} onClick={() => go('slot-place')}>
                     {PLAN_TEXT.menuSlot}
@@ -5136,7 +5136,7 @@ function DeskApp(props: DeskProps) {
                 </>
               ) : (
                 // NF-03: bleibt erreichbar und sagt beim Klick, warum kein Slot mehr dazukommt
-                <Item icon="slot" hint={N.fullHint} onClick={() => (close(), notify(`Der Bildschirm ist voll (${view.slots.length}/${view.spec.max ?? view.spec.capacity} Slots). Weitere Portale legst du über das Plus in der Kopfleiste eines Portals auf seinen Slot.`, 5000))}>
+                <Item icon="slot" hint={N.fullHint} onClick={() => (close(), notify(TOPBAR_TEXT.screenFull(view.slots.length, view.spec.max ?? view.spec.capacity), 5000))}>
                   {N.full(view.slots.length, view.spec.max ?? view.spec.capacity)}
                 </Item>
               )}
@@ -5180,7 +5180,7 @@ function DeskApp(props: DeskProps) {
                   return (
             <>
               {back('portal')}
-              <Item icon="portal" hint={slot ? `${N.newPortalHint} – „${slotName(slot)}“` : N.newPortalHint} onClick={() => (close(), slot ? addPanel(slot.id) : notify('Lege zuerst einen Slot an.'))}>
+              <Item icon="portal" hint={slot ? `${N.newPortalHint} – „${slotName(slot)}“` : N.newPortalHint} onClick={() => (close(), slot ? addPanel(slot.id) : notify(TOPBAR_TEXT.slotFirst))}>
                 {N.newPortal}
               </Item>
               {foot('portal', 'newPortal')}
@@ -5303,8 +5303,8 @@ function DeskApp(props: DeskProps) {
               type="button"
               className={launcher.open ? 'on tb-launcher' : 'tb-launcher'}
               onClick={() => (launcher.open && !launcher.min ? setLauncher({ open: false }) : showLauncher())}
-              title={`Launcher (Alt/⌥+L): ${n} ${n === 1 ? 'Source' : 'Sources'} · ${TERMS.launcher}`}
-              aria-label={`Launcher, ${n} ${n === 1 ? 'Source' : 'Sources'}`}
+              title={TOPBAR_TEXT.launcherTitle(n, TERMS.launcher)}
+              aria-label={TOPBAR_TEXT.launcherLabel(n)}
               aria-pressed={launcher.open}
               aria-keyshortcuts="Alt+L"
             >
@@ -5315,7 +5315,7 @@ function DeskApp(props: DeskProps) {
         })()}
         {/* F-52: über der Empfehlung – ein Klick zurück auf die empfohlene Zahl */}
         {view.slots.length > rec && (
-          <button type="button" className="tb-fit" onClick={fitBack} title={DESK_LAYOUT_TEXT.fitTitle(rec)} aria-label={`${DESK_LAYOUT_TEXT.fit(rec)} – ${view.slots.length} von ${rec} empfohlenen Slots`}>
+          <button type="button" className="tb-fit" onClick={fitBack} title={DESK_LAYOUT_TEXT.fitTitle(rec)} aria-label={`${DESK_LAYOUT_TEXT.fit(rec)} – ${TOPBAR_TEXT.fitOf(view.slots.length, rec)}`}>
             <Icon name="restore" size={15} className="icon tb-plus" />
             <span className="tb-label"> {DESK_LAYOUT_TEXT.fit(rec)}</span>
           </button>
@@ -5326,8 +5326,8 @@ function DeskApp(props: DeskProps) {
         <ClockButton ws={ws} dispatch={dispatch} />
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importWorkspace(e.currentTarget)} />
         <input ref={slotImportRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => void importSlotFile(e.currentTarget)} />
-        <input ref={bookmarkFileRef} type="file" accept="text/html,.html,.htm" hidden aria-label="Lesezeichen-Datei wählen" onChange={(e) => void chooseBookmarkFile(e.currentTarget)} />
-        {swapFrom && <span className="hint">Ziel-Portal anklicken · Esc bricht ab</span>}
+        <input ref={bookmarkFileRef} type="file" accept="text/html,.html,.htm" hidden aria-label={TOPBAR_TEXT.bookmarkFile} onChange={(e) => void chooseBookmarkFile(e.currentTarget)} />
+        {swapFrom && <span className="hint">{TOPBAR_TEXT.swapHint}</span>}
         {tbOvf.knob}
         </div>
         {/* V227 (Enrico 08:53/09:04): Fokusanzeige steht neben der Uhr, die Woche im Blatt der Uhr; „Design anpassen“ und
@@ -5340,8 +5340,8 @@ function DeskApp(props: DeskProps) {
               type="button"
               className={`tb-sync is-${gist.status}`}
               onClick={() => setSyncOpen(true)}
-              title={`${SYNC_TEXT.badge[gist.status]}${gist.status === 'error' && gist.error ? ` – ${gist.error}` : ''} (Klick: Einzelheiten)`}
-              aria-label={`${SYNC_TEXT.badge[gist.status]} – Einzelheiten`}
+              title={`${SYNC_TEXT.badge[gist.status]}${gist.status === 'error' && gist.error ? ` – ${gist.error}` : ''}${TOPBAR_TEXT.syncClick}`}
+              aria-label={`${SYNC_TEXT.badge[gist.status]}${TOPBAR_TEXT.syncDetails}`}
               aria-haspopup="dialog"
             >
               <Icon name="sync" size={15} />
@@ -5351,7 +5351,7 @@ function DeskApp(props: DeskProps) {
         {/* F-254 (V226, Doc V226, Enrico 08:16/08:18/08:24): Hilfe (?) und Feedback stehen jetzt oben im Zahnrad; das Zahnrad ist
             eine Startseite mit acht Kategorien – jede eine eigene Menüseite mit „‹ Zurück“ (← und Esc), am Ende „Hilfe zu …“.
             Taste ? und Alt/⌥+F bleiben; die Zahl neuer Feedback-Meldungen steht am Zahnrad. */}
-        <Menu className="tb-gear" icon={<>{GearIcon}{fbNewCount(ws) > 0 && <span className="tb-fb__n" aria-hidden="true">{fbNewCount(ws)}</span>}</>} label="Einstellungen">
+        <Menu className="tb-gear" icon={<>{GearIcon}{fbNewCount(ws) > 0 && <span className="tb-fb__n" aria-hidden="true">{fbNewCount(ws)}</span>}</>} label={SETTINGS_TEXT.label}>
           {(close) => (
             <MenuPages>
               {(page, go) => {
@@ -5381,7 +5381,7 @@ function DeskApp(props: DeskProps) {
                   setDesign(true);
                 }}
               >
-                Design anpassen …
+                {MENU_TEXT.design}
               </Item>
               {/* F-29 Rest */}
               <Item icon="sliders"
@@ -5390,7 +5390,7 @@ function DeskApp(props: DeskProps) {
                   setRuleOpen(true);
                 }}
               >
-                Fokusanzeige anpassen …
+                {MENU_TEXT.focusRule}
               </Item>
               {/* F-183 Stufe 2: Anzeige der Symbole */}
               <Item checked={display.compact} onClick={switchCompact}>
@@ -5424,66 +5424,66 @@ function DeskApp(props: DeskProps) {
               <Item icon="dashboard"
                 onClick={() => {
                   dispatch({ type: 'savePreferred', setup });
-                  notify('Wunsch-Anordnung für diese Bildschirm-Einstellung gespeichert.');
+                  notify(MENU_TEXT.savedPreferred);
                   close();
                 }}
               >
-                Als Wunsch-Anordnung merken
+                {MENU_TEXT.savePreferred}
               </Item>
               <Item icon="restore"
                 onClick={() => {
                   dispatch({ type: 'resetLayout', setup });
                   setMode({ kind: 'area' });
-                  notify(hasPreferred ? 'Wunsch-Anordnung wiederhergestellt.' : 'Standard-Anordnung wiederhergestellt.');
+                  notify(hasPreferred ? MENU_TEXT.restoredPreferred : MENU_TEXT.restoredStandard);
                   close();
                 }}
               >
-                {hasPreferred ? 'Auf Wunsch-Anordnung zurücksetzen' : 'Anordnung zurücksetzen'}
+                {hasPreferred ? MENU_TEXT.resetPreferred : MENU_TEXT.reset}
               </Item>
               {hasPreferred && (
                 <Item icon="remove"
                   onClick={() => {
                     dispatch({ type: 'clearPreferred', setup });
-                    notify('Wunsch-Anordnung gelöscht; Zurücksetzen nutzt wieder die Standard-Anordnung.');
+                    notify(MENU_TEXT.clearedPreferred);
                     close();
                   }}
                 >
-                  Wunsch-Anordnung löschen
+                  {MENU_TEXT.clearPreferred}
                 </Item>
               )}
               {/* V84 (F-216, NF-08): Bildschirm als Umschalt-Rad wie das Gerät in der Layouts-Vorschau (Anschlag, der Größe nach) */}
               <li role="none" className="menu__wheel">
-                <span className="menu__wheel-cap" aria-hidden="true">Bildschirm</span>
+                <span className="menu__wheel-cap" aria-hidden="true">{MENU_TEXT.screen}</span>
                 <ModeWheel
-                  label="Bildschirm"
+                  label={MENU_TEXT.screen}
                   wrap={false}
                   value={clsOverride}
                   onChange={(v) => setClsOverride(v as ScreenClassId | 'auto')}
                   options={[
-                    { id: 'auto', name: `Automatisch (${screenClass(detected.cls).label})` },
-                    ...SCREEN_CLASSES.map((c) => ({ id: c.id, name: c.label, hint: `${c.capacity} sichtbar` })),
+                    { id: 'auto', name: MENU_TEXT.auto(screenClass(detected.cls).label) },
+                    ...SCREEN_CLASSES.map((c) => ({ id: c.id, name: c.label, hint: MENU_TEXT.visible(c.capacity) })),
                   ]}
                 />
               </li>
               {/* V84 (F-216, U6): Ausrichtung und Reihen als Umschalt-Räder */}
               <li role="none" className="menu__wheel">
-                <span className="menu__wheel-cap" aria-hidden="true">Ausrichtung</span>
+                <span className="menu__wheel-cap" aria-hidden="true">{MENU_TEXT.orientation}</span>
                 <ModeWheel
-                  label="Ausrichtung"
+                  label={MENU_TEXT.orientation}
                   value={oriOverride}
                   onChange={(v) => setOriOverride(v as Orientation | 'auto')}
                   options={[
-                    { id: 'auto', name: `Automatisch (${detected.orientation === 'landscape' ? 'quer' : 'hoch'})` },
-                    { id: 'landscape', name: 'Querformat' },
-                    { id: 'portrait', name: 'Hochformat' },
+                    { id: 'auto', name: MENU_TEXT.auto(detected.orientation === 'landscape' ? MENU_TEXT.landscapeShort : MENU_TEXT.portraitShort) },
+                    { id: 'landscape', name: MENU_TEXT.landscape },
+                    { id: 'portrait', name: MENU_TEXT.portrait },
                   ]}
                 />
               </li>
               {canTwoLines && (
                 <li role="none" className="menu__wheel">
-                  <span className="menu__wheel-cap" aria-hidden="true">Reihen</span>
+                  <span className="menu__wheel-cap" aria-hidden="true">{MENU_TEXT.lines}</span>
                   <ModeWheel
-                    label="Reihen"
+                    label={MENU_TEXT.lines}
                     value={String(setup.lines)}
                     onChange={(v) => dispatch({ type: 'setLines', cls, orientation, lines: Number(v) as Lines })}
                     options={([1, 2] as Lines[]).map((n) => ({ id: String(n), name: lineWord[n - 1] }))}
@@ -5538,7 +5538,7 @@ function DeskApp(props: DeskProps) {
                   setClosedOpen(true);
                 }}
               >
-                Zuletzt geschlossen …
+                {MENU_TEXT.closed}
               </Item>
               {foot('portals', 'pause')}
             </>
@@ -5553,7 +5553,7 @@ function DeskApp(props: DeskProps) {
                   close();
                 }}
               >
-                {ws.ruler.on ? 'Lineal in allen Portalen ausblenden' : 'Lineal in allen Portalen zeigen'}
+                {ws.ruler.on ? MENU_TEXT.rulerHide : MENU_TEXT.rulerShow}
               </Item>
               {/* F-147: Farbpipette – Werkzeug wie das Lineal */}
               <Item icon="pipette" title={PICKER_TEXT.menuTitle}
@@ -5622,7 +5622,7 @@ function DeskApp(props: DeskProps) {
                   <button type="button" title={SEND_TEXT.guideHint} aria-description={SEND_TEXT.guideHint} onClick={() => {
                       close();
                       // Fokus nach der Tour zurück aufs Zahnrad (NF-03)
-                      document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]')?.focus();
+                      document.querySelector<HTMLElement>('button.tb-gear')?.focus();
                       startSendTour();
                     }}>
                     {SEND_TEXT.guide}
@@ -5639,7 +5639,7 @@ function DeskApp(props: DeskProps) {
                   close();
                 }}
               >
-                Lesezeichen importieren …
+                {MENU_TEXT.importBookmarks}
               </Item>
               <Item icon="export"
                 onClick={() => {
@@ -5647,7 +5647,7 @@ function DeskApp(props: DeskProps) {
                   close();
                 }}
               >
-                Library exportieren
+                {MENU_TEXT.exportLibrary}
               </Item>
               {/* F-180 */}
               <Item icon="sort"
@@ -5656,7 +5656,7 @@ function DeskApp(props: DeskProps) {
                   setSortOpen(true);
                 }}
               >
-                Sortierhilfe …
+                {MENU_TEXT.sortHelp}
               </Item>
               {foot('web', 'webSearch')}
             </>
@@ -5719,18 +5719,18 @@ function DeskApp(props: DeskProps) {
                   setProfileOpen(true);
                 }}
               >
-                Profil …
+                {MENU_TEXT.profile}
               </Item>
               {/* F-145: Beispiel-Lesezeichen zum Ausprobieren */}
               <Item icon="source"
                 onClick={() => {
                   const n = addSamples(ws, newId).added;
                   if (n) dispatch({ type: 'addSamples' });
-                  notify(n ? `${n} Beispiel-Sources in 5 Kategorien angelegt – zu finden in der Library unter „Alle“.` : 'Die Beispiel-Sources sind schon alle da.');
+                  notify(n ? MENU_TEXT.samplesAdded(n) : MENU_TEXT.samplesAll);
                   close();
                 }}
               >
-                Beispiel-Sources anlegen
+                {MENU_TEXT.samples}
               </Item>
               {/* V100 (F-206 Schritt 10): Beispielprojekt aus Enricos Projektreport zum Testen von PSP, Gantt & Co. */}
               {/* V134 (F-233): je Beispielprojekt ein Eintrag */}
@@ -5741,7 +5741,7 @@ function DeskApp(props: DeskProps) {
                   <Item key={sm.key} icon="project"
                     onClick={() => {
                       dispatch({ type: 'sampleProject', on: !has, key: sm.key });
-                      notify(!has ? st.added : st.removed, undefined, false, undefined, document.querySelector('button[aria-label="Einstellungen"]'));
+                      notify(!has ? st.added : st.removed, undefined, false, undefined, document.querySelector('button.tb-gear'));
                       close();
                     }}
                   >
@@ -5755,7 +5755,7 @@ function DeskApp(props: DeskProps) {
                   onClick={() => {
                     const at = Date.now();
                     const r = refreshSample(ws, sm.key, at);
-                    const gear = document.querySelector('button[aria-label="Einstellungen"]');
+                    const gear = document.querySelector('button.tb-gear');
                     if (!r.undo) notify(SAMPLE_REFRESH_TEXT.nothing(sm.name), undefined, false, undefined, gear);
                     else {
                       const u = r.undo;
@@ -5781,11 +5781,11 @@ function DeskApp(props: DeskProps) {
                   setTour('start');
                 }}
               >
-                Tour starten
+                {MENU_TEXT.tourStart}
               </Item>
               {/* F-173: Touren beim ersten Mal von selbst starten – ein/aus */}
               <Item checked={autoTours} onClick={switchAutoTours}>
-                Touren automatisch zeigen
+                {MENU_TEXT.toursAuto}
               </Item>
               {foot('tours', 'toursAuto')}
             </>
@@ -5822,8 +5822,8 @@ function DeskApp(props: DeskProps) {
         <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
       </header>
       {PROBE && (
-        <a className="probe" href={window.location.pathname} title="Testbelegung verlassen (zurück zu deinen eigenen Desks)">
-          Test: {PROBE_KIND} · nichts wird gespeichert
+        <a className="probe" href={window.location.pathname} title={TOPBAR_TEXT.probeTitle}>
+          {TOPBAR_TEXT.probe(PROBE_KIND ?? '')}
         </a>
       )}
       {tour && tour !== 'design' && tour !== 'colors' && tour !== 'sync' && !(tour === 'import' && bmImport) && (
@@ -5845,7 +5845,7 @@ function DeskApp(props: DeskProps) {
             const first = !!win && !hasOwnLook(ws, win);
             dispatch({ type: 'look', win, ...next });
             // F-161: Der erste Klick auf einem Zusatz-Desk gibt ihm eigene Farben – das ansagen
-            const msgs = [first ? DESK_LOOK_TEXT.nowOwn(winLabel) : '', next.accent && !change.accent ? `Akzentfarbe an „${THEMES.find((t) => t.id === change.theme)?.label}“ angepasst, damit alles lesbar bleibt.` : ''].filter(Boolean);
+            const msgs = [first ? DESK_LOOK_TEXT.nowOwn(winLabel) : '', next.accent && !change.accent ? LOOK_TEXT.accentFixed(THEMES.find((t) => t.id === change.theme)?.label ?? '') : ''].filter(Boolean);
             if (msgs.length) notify(msgs.join(' '));
           }} tinted={deskTintCount(ws, win)} onResetTints={() => {
             const { before } = clearDeskTints(ws, win);

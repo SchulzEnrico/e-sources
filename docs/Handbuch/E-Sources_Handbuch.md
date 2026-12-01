@@ -499,7 +499,7 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 
 ## 11. Einstellungen, Sicherung und Abgleich
 
-Stand: V227 · Rest *folgt*
+Stand: V232 · Rest *folgt*
 
 - **Das Zahnrad „Einstellungen“ (ab V226, F-254):** Rechts in der Kopfleiste (in schmaler Leiste unter „n weitere“). Ein Klick öffnet eine kurze **Startseite**:
 
@@ -531,6 +531,8 @@ Stand: V227 · Rest *folgt*
   | **Automatisch** (Vorgabe) | bis 2560 px Bildschirmbreite (27") 1600 px wie bisher, darüber wächst der Inhalt mit dem Fenster: 3440 px → 2150 px, 5120 px (49") → 3200 px |
   | **Lesebreite** | immer höchstens 1600 px (Pads 1800 px), mittig |
   | **Ganze Breite** | das ganze Fenster – gut für Gantt, Kanban und Netzplan |
+
+- **Sprache – Deutsch oder English (ab V232, NF-04):** **Design anpassen** › Rad **„Sprache“** unter „Inhaltsbreite“. Das Rad wählt nur vor; darunter erscheint am Ort der Knopf **„English übernehmen und neu laden“** (bzw. „Switch to Deutsch and reload“). Erst er lädt E-Sources in der neuen Sprache neu. „Zurücksetzen“ im Dialog nimmt die Vorwahl wieder weg. Die Sprache gilt **je Gerät**; beim allerersten Start nimmt E-Sources die Sprache des Geräts (Englisch, wenn das Gerät Englisch an erster Stelle meldet, sonst Deutsch). **Deine eigenen Inhalte** – Notizen, Projekte, Namen – werden nie übersetzt. Englisch ist britisches Englisch (24-Stunden-Uhr, Tag vor Monat). **Stand V232 englisch:** Dialog „Design anpassen“, Zahnrad mit allen Kategorien und Einträgen, Kopfleiste (Gleich verteilen, Desk wechseln, Uhr, Rad „New“, Launcher, Suche), Namen der Bildschirme, Darstellungen und Akzentfarben, Ansage der Umschalt-Räder. Was noch nicht übersetzt ist, erscheint deutsch – es folgt schrittweise (Desks, Pads und Notizen, Project Desk, dann Hilfe, Touren und Glossar). Handbuch und ICB4-Report-Blätter bleiben vorerst deutsch.
 
   **Lesbar bleibt, was man liest (ab V220):** Breite Bereiche wie Gantt, Netzplan und Boards nutzen die Inhaltsbreite; Text und Tabellen haben eigene Grenzen, damit Zeilen nicht über den halben Bildschirm laufen:
 
@@ -769,3 +771,4 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 | V228 | 01.12.2026 | 2, 7.1, 10 | Suche als Feld zum Herausziehen: steckt in der Kopfleiste, rote Lasche „PULL TO SEARCH“ mittig darunter (wie ein „Remove before flight“-Anhänger, Ende nach unten rechts); Ziehen, Klick, Maus darüber, Tab + Enter oder Strg/⌘+K holt das Feld heraus, Esc schiebt es zurück. Uhr dadurch bei jeder Breite genau mittig. Im Rad „New“ entfallen „… suchen“ und „Im Cockpit …“. Fenster „Gliederung“: Vorlage als Datei sichern und einlesen (F-253 Schritt 4). Leeres Sheet: ES-Zeichen und Leiste „Art · Vorhandenes“ stehen unter der Mitte des Pads |
 | V229 | 01.12.2026 | 7.1, 10 | Lasche der Suche: Loch hochkant, Ring läuft senkrecht hindurch; eingezogen hängt die Lasche gerade nach unten, beim Herausziehen schwingt sie wie ein Pendel leicht schräg aus. Fenster „Gliederung“: Gliederung aus einem Dokument einlesen (PDF, Word, Markdown – Vorschlag prüfen, Blätter zuordnen, als neue Vorlage anlegen). Vier mitgelieferte Methoden-Vorlagen: Scrum, Kanban, Hybrid, Phasenorientiert. Gedankenstützen einer kopierten ICB-Vorlage bleiben beim Laden erhalten. „Gliederung“ und „Felder“ aus der aufgeklappten Kopfzeile der Formulare: die Leiste klappt zu, der Fokus geht ins Fenster |
 | V230 | 01.12.2026 | 5, 10 | Kanban: Spalten wachsen auf breiten Bildschirmen mit (bis 360 px auf dem 49"), schmale Portale bleiben schmal. Touren: Ein hervorgehobener Link lässt sich anklicken (öffnet in neuem Tab, Tour bleibt offen); Tour „Abgleich einrichten“ mit Knöpfen „GitHub-Konto anlegen ↗︎“ und „Schlüssel-Seite öffnen ↗︎“ – vorher beendete der Klick auf die Schlüssel-Seite nur die Tour |
+| V232 | 01.12.2026 | 11 | Neue Einstellung „Sprache“ (Deutsch · English) in „Design anpassen“, je Gerät, Wechsel lädt neu (NF-04). Englisch schon: Dialog „Design anpassen“, Zahnrad, Kopfleiste, Bildschirm-, Darstellungs- und Farbnamen; der Rest erscheint vorerst deutsch |

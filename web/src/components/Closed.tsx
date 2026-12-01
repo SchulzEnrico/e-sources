@@ -25,7 +25,7 @@ export function Closed({ entries, onRestore, onClose }: Props) {
     if (!d.open) d.showModal();
     (d.querySelector<HTMLElement>('.closed__btn') ?? d.querySelector<HTMLElement>('.help__x'))?.focus();
     // Auslöser im Menü ist danach weg → zurück aufs Zahnrad
-    return () => (back?.isConnected ? back : document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]'))?.focus?.();
+    return () => (back?.isConnected ? back : document.querySelector<HTMLElement>('button.tb-gear'))?.focus?.();
   }, []);
 
   const detail = (c: Entry) => {

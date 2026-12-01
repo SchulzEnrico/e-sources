@@ -57,7 +57,7 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
     const back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
     d.querySelector<HTMLElement>('.sorthelp__all, .sorthelp__input')?.focus();
-    return () => (back?.isConnected ? back : document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]'))?.focus?.();
+    return () => (back?.isConnected ? back : document.querySelector<HTMLElement>('button.tb-gear'))?.focus?.();
   }, []);
 
   /** Nach einer Entscheidung: Fokus auf die Gruppe, die an diese Stelle rückt. */

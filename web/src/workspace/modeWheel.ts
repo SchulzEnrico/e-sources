@@ -4,6 +4,7 @@
  * rechts, Name in der Mitte). Hier: Scroll-/Wischweg → Rasten, Anschlag bzw. ringsum, Verzögerung bis zum Umschalten,
  * Text für Bildschirmleser. Bedienung siehe `components/ModeWheel.tsx`.
  */
+import { WHEEL_TEXT } from './terms';
 
 /** Weg in px für eine Raste beim Scrollen (Mausrad: ein Ruck ≈ 100 px = eine Raste; Trackpad sammelt). */
 export const NOTCH_PX = 40;
@@ -80,7 +81,7 @@ export function keyTurn(key: string, pos: number, count: number, wrap: boolean):
 
 /** Bildschirmleser: „Notizen, 2 von 2“. */
 export function valueText(name: string, pos: number, count: number): string {
-  return `${name}, ${pos + 1} von ${count}`;
+  return WHEEL_TEXT.pos(name, pos + 1, count);
 }
 
 /** Nachbarn für die Anzeige (U4: halb sichtbar beim Hover/Drehen); am Anschlag fehlt der Nachbar. */

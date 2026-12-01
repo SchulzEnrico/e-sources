@@ -2001,6 +2001,8 @@ export const WHEEL_TEXT = {
   role: 'Umschalt-Rad',
   hint: 'Drehen: Scrollen oder Wischen hoch/runter · Klick: nächster · Umschalt+Klick: voriger · Pfeiltasten, Pos1/Ende',
   between: (name: string, a: string, b: string) => `${name}, zwischen ${a} und ${b}`,
+  /** NF-04 (V232): Bildschirmleser „Notizen, 2 von 2“ (vorher fest in modeWheel.ts) */
+  pos: (name: string, i: number, n: number) => `${name}, ${i} von ${n}`,
 };
 
 /** F-220 (V116, R1–R7): Umschalt-Räder nach Nutzung ordnen, anheften und belegen */
@@ -3345,6 +3347,23 @@ export const RULE_SET_TEXT = {
 /** V92: Dialog „Design anpassen“ – alte Systeme einzeln unter dem Rad. */
 export const DESIGN_TEXT = {
   retroHead: 'Alte Systeme',
+  /** NF-04: vorher fest in Design.tsx */
+  theme: 'Darstellung',
+  accent: 'Akzentfarbe',
+  own: 'Eigene Farbe',
+};
+/** NF-04 (Doc V231): Sprachwahl im Dialog „Design anpassen“ (EN2). */
+export const LANG_TEXT = {
+  head: 'Sprache',
+  wheel: 'Sprache',
+  names: { de: 'Deutsch', en: 'English' } as Record<'de' | 'en', string>,
+  hints: {
+    de: 'Deutsch – Oberfläche, Hilfe und Touren auf Deutsch',
+    en: 'English – Oberfläche, Hilfe und Touren auf Englisch; eigene Notizen, Projekte und Namen bleiben, wie sie sind',
+  } as Record<'de' | 'en', string>,
+  note: 'Gilt für dieses Gerät. Beim Wechsel lädt E-Sources neu; nichts Gespeichertes geht verloren oder wird übersetzt. Handbuch und ICB4-Report-Blätter sind vorerst deutsch.',
+  reload: 'E-Sources lädt in der gewählten Sprache neu …',
+  apply: (name: string) => `${name} übernehmen und neu laden`,
 };
 
 /** V219 (Enrico 30.11.2026, 27"- und 49"-Monitor): Inhaltsbreite je Gerät im Dialog „Design anpassen“. */
@@ -6499,3 +6518,119 @@ export const OUTLINE_TEXT = {
   propAll: 'Alle',
   close: 'Schließen',
 } as const;
+
+
+/** NF-04 Schritt 2 (V232): feste Texte der Kopfleiste (vorher in App.tsx) – Wortlaut unverändert. */
+export const TOPBAR_TEXT = {
+  distribute: 'Gleich verteilen',
+  distributeTitle: 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt',
+  home: 'Zum Dashboard',
+  homeTitle: (term: string) => `Zurück zum Dashboard (Esc) · ${term}`,
+  switchDesk: (term: string) => `Desk wechseln (Alt/⌥+K) – ${term}`,
+  jumpWindow: 'Springt zu seinem Fenster',
+  portals: (n: number) => (n === 1 ? '1 Portal' : `${n} Portale`),
+  here: ' · hier',
+  ownWindow: ' · eigenes Fenster',
+  collected: ' · gesammelt',
+  windows: 'Fenster',
+  collectHere: 'Desks hier sammeln',
+  distributeDesks: 'Auf Fenster verteilen',
+  newColumn: 'Neue Spalte rechts',
+  newRow: 'Neue Zeile unten',
+  screenFull: (n: number, max: number) => `Der Bildschirm ist voll (${n}/${max} Slots). Weitere Portale legst du über das Plus in der Kopfleiste eines Portals auf seinen Slot.`,
+  slotFirst: 'Lege zuerst einen Slot an.',
+  launcherTitle: (n: number, term: string) => `Launcher (Alt/⌥+L): ${n} ${n === 1 ? 'Source' : 'Sources'} · ${term}`,
+  launcherLabel: (n: number) => `Launcher, ${n} ${n === 1 ? 'Source' : 'Sources'}`,
+  fitOf: (n: number, rec: number) => `${n} von ${rec} empfohlenen Slots`,
+  bookmarkFile: 'Lesezeichen-Datei wählen',
+  swapHint: 'Ziel-Portal anklicken · Esc bricht ab',
+  syncClick: ' (Klick: Einzelheiten)',
+  syncDetails: ' – Einzelheiten',
+  probeTitle: 'Testbelegung verlassen (zurück zu deinen eigenen Desks)',
+  probe: (kind: string) => `Test: ${kind} · nichts wird gespeichert`,
+};
+
+/** NF-04 Schritt 2 (V232): Namen der Bildschirmklassen (vorher fest in screen.ts) – Wortlaut unverändert. */
+export const SCREEN_TEXT = {
+  names: {
+    phone: 'Smartphone',
+    small: 'Tablet / kleiner Laptop',
+    laptop: 'Großer Laptop',
+    monitor: 'Monitor',
+    ultrawide: 'Ultrawide (z. B. 34 Zoll)',
+    superwide: 'Super-Ultrawide (z. B. 49 Zoll)',
+    vision: 'Apple Vision',
+  },
+};
+
+/** NF-04 Schritt 2 (V232): Namen in „Design anpassen“ (vorher fest in look.ts und Design.tsx) – Wortlaut unverändert. */
+export const LOOK_TEXT = {
+  title: 'Design anpassen',
+  close: 'Design anpassen schließen',
+  closeTitle: 'Schließen (Esc)',
+  tour: 'Tour „Design“ starten',
+  tourTitle: 'Kurze Einführung in diesen Dialog',
+  themes: { dark: 'Dunkel', light: 'Hell', system: 'Wie System' },
+  accents: {
+    red: 'Portfolio-Rot',
+    silver: 'Silber',
+    win2000: 'Windows-2000-Blau',
+    winxp: 'XP-Blau',
+    macos9: 'Platinum-Indigo',
+    aqua: 'Aqua-Blau',
+    aero: 'Aero-Blau',
+    snowleopard: 'Snow-Leopard-Blau',
+    next: 'NeXT-Schwarz',
+    beos: 'BeOS-Blau',
+    amiga: 'Amiga-Orange',
+    atari: 'Atari-Grün',
+    ubuntu: 'Ubuntu-Orange',
+    system7: 'System-7-Schwarz',
+    terminal: 'Terminal-Grün',
+    amber: 'Terminal-Bernstein',
+  },
+  accentFixed: (theme: string) => `Akzentfarbe an „${theme}“ angepasst, damit alles lesbar bleibt.`,
+};
+
+/** NF-04 Schritt 2 (V232): Einträge auf den Seiten des Zahnrads (vorher fest in App.tsx) – Wortlaut unverändert. */
+export const MENU_TEXT = {
+  design: 'Design anpassen …',
+  focusRule: 'Fokusanzeige anpassen …',
+  savePreferred: 'Als Wunsch-Anordnung merken',
+  savedPreferred: 'Wunsch-Anordnung für diese Bildschirm-Einstellung gespeichert.',
+  restoredPreferred: 'Wunsch-Anordnung wiederhergestellt.',
+  restoredStandard: 'Standard-Anordnung wiederhergestellt.',
+  resetPreferred: 'Auf Wunsch-Anordnung zurücksetzen',
+  reset: 'Anordnung zurücksetzen',
+  clearPreferred: 'Wunsch-Anordnung löschen',
+  clearedPreferred: 'Wunsch-Anordnung gelöscht; Zurücksetzen nutzt wieder die Standard-Anordnung.',
+  screen: 'Bildschirm',
+  auto: (what: string) => `Automatisch (${what})`,
+  visible: (n: number) => `${n} sichtbar`,
+  orientation: 'Ausrichtung',
+  landscapeShort: 'quer',
+  portraitShort: 'hoch',
+  landscape: 'Querformat',
+  portrait: 'Hochformat',
+  lines: 'Reihen',
+  lineWords: { landscape: ['einzeilig', 'zweizeilig'], portrait: ['einspaltig', 'zweispaltig'] },
+  closed: 'Zuletzt geschlossen …',
+  rulerHide: 'Lineal in allen Portalen ausblenden',
+  rulerShow: 'Lineal in allen Portalen zeigen',
+  importBookmarks: 'Lesezeichen importieren …',
+  exportLibrary: 'Library exportieren',
+  sortHelp: 'Sortierhilfe …',
+  profile: 'Profil …',
+  samples: 'Beispiel-Sources anlegen',
+  samplesAdded: (n: number) => `${n} Beispiel-Sources in 5 Kategorien angelegt – zu finden in der Library unter „Alle“.`,
+  samplesAll: 'Die Beispiel-Sources sind schon alle da.',
+  tourStart: 'Tour starten',
+  toursAuto: 'Touren automatisch zeigen',
+};
+
+// NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
+// Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
+import * as SELF from './terms';
+import { EN } from './terms.en';
+import { isEnglish, overlay } from './lang';
+if (isEnglish()) overlay(SELF as unknown as Record<string, unknown>, EN as unknown as Record<string, unknown>);

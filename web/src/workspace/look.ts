@@ -4,6 +4,7 @@
  * Die Akzentfarbe färbt alles Hervorgehobene (Panelnamen, Zurück/Vor, Knöpfe, aktiver Rahmen).
  */
 import type { Workspace } from './types';
+import { LOOK_TEXT } from './terms';
 
 export type Theme = 'dark' | 'light' | 'system' | 'win2000' | 'winxp' | 'macos9' | 'aqua' | 'beos' | 'next' | 'amiga' | 'aero' | 'ubuntu' | 'snowleopard' | 'system7' | 'atari' | 'terminal';
 /** Tatsächlich gezeigtes Design. */
@@ -13,9 +14,9 @@ export type Shown = Exclude<Theme, 'system'>;
 export type ThemeGroup = 'Modern' | 'Retro';
 
 export const THEMES: { id: Theme; label: string; group: ThemeGroup }[] = [
-  { id: 'dark', label: 'Dunkel', group: 'Modern' },
-  { id: 'light', label: 'Hell', group: 'Modern' },
-  { id: 'system', label: 'Wie System', group: 'Modern' },
+  { id: 'dark', label: LOOK_TEXT.themes.dark, group: 'Modern' },
+  { id: 'light', label: LOOK_TEXT.themes.light, group: 'Modern' },
+  { id: 'system', label: LOOK_TEXT.themes.system, group: 'Modern' },
   { id: 'win2000', label: 'Windows 2000', group: 'Retro' },
   { id: 'winxp', label: 'Windows XP', group: 'Retro' },
   { id: 'aero', label: 'Windows 7 Aero', group: 'Retro' },
@@ -40,8 +41,8 @@ export interface Look {
 /** Zur Wahl stehende Akzentfarben. Die Chakren-Farben stammen aus „Die 7 Chakren – Übersicht“; V188: mit ihren Originalnamen (Sanskrit). */
 /** theme: Design, zu dem die Farbe gehört (F-175/F-176) – ihr Kontrast dort ist geprüft. */
 export const ACCENTS: { name: string; hex: string; theme?: Shown }[] = [
-  { name: 'Portfolio-Rot', hex: '#e4522c' },
-  { name: 'Silber', hex: '#c8ccd6' },
+  { name: LOOK_TEXT.accents.red, hex: '#e4522c' },
+  { name: LOOK_TEXT.accents.silver, hex: '#c8ccd6' },
   { name: '1. Muladhara', hex: '#d3514a' },
   { name: '2. Svadhisthana', hex: '#e28a5b' },
   { name: '3. Manipura', hex: '#ecb85c' },
@@ -49,25 +50,25 @@ export const ACCENTS: { name: string; hex: string; theme?: Shown }[] = [
   { name: '5. Vishuddha', hex: '#66afe1' },
   { name: '6. Ajna', hex: '#7f8fd0' },
   { name: '7. Sahasrara', hex: '#b064a6' },
-  { name: 'Windows-2000-Blau', hex: '#0a246a', theme: 'win2000' },
-  { name: 'XP-Blau', hex: '#0054e3', theme: 'winxp' },
-  { name: 'Platinum-Indigo', hex: '#3e3e94', theme: 'macos9' },
-  { name: 'Aqua-Blau', hex: '#1a5fd0', theme: 'aqua' },
-  { name: 'Aero-Blau', hex: '#1c5fa8', theme: 'aero' },
-  { name: 'Snow-Leopard-Blau', hex: '#2a5bb0', theme: 'snowleopard' },
-  { name: 'NeXT-Schwarz', hex: '#1a1a1a', theme: 'next' },
-  { name: 'BeOS-Blau', hex: '#24507f', theme: 'beos' },
-  { name: 'Amiga-Orange', hex: '#ffc27a', theme: 'amiga' },
-  { name: 'Atari-Grün', hex: '#006b00', theme: 'atari' },
-  { name: 'Ubuntu-Orange', hex: '#b8400f', theme: 'ubuntu' },
-  { name: 'System-7-Schwarz', hex: '#000000', theme: 'system7' },
-  { name: 'Terminal-Grün', hex: '#33ff66', theme: 'terminal' },
-  { name: 'Terminal-Bernstein', hex: '#ffb000' },
+  { name: LOOK_TEXT.accents.win2000, hex: '#0a246a', theme: 'win2000' },
+  { name: LOOK_TEXT.accents.winxp, hex: '#0054e3', theme: 'winxp' },
+  { name: LOOK_TEXT.accents.macos9, hex: '#3e3e94', theme: 'macos9' },
+  { name: LOOK_TEXT.accents.aqua, hex: '#1a5fd0', theme: 'aqua' },
+  { name: LOOK_TEXT.accents.aero, hex: '#1c5fa8', theme: 'aero' },
+  { name: LOOK_TEXT.accents.snowleopard, hex: '#2a5bb0', theme: 'snowleopard' },
+  { name: LOOK_TEXT.accents.next, hex: '#1a1a1a', theme: 'next' },
+  { name: LOOK_TEXT.accents.beos, hex: '#24507f', theme: 'beos' },
+  { name: LOOK_TEXT.accents.amiga, hex: '#ffc27a', theme: 'amiga' },
+  { name: LOOK_TEXT.accents.atari, hex: '#006b00', theme: 'atari' },
+  { name: LOOK_TEXT.accents.ubuntu, hex: '#b8400f', theme: 'ubuntu' },
+  { name: LOOK_TEXT.accents.system7, hex: '#000000', theme: 'system7' },
+  { name: LOOK_TEXT.accents.terminal, hex: '#33ff66', theme: 'terminal' },
+  { name: LOOK_TEXT.accents.amber, hex: '#ffb000' },
 ];
 
 /** F-161: Neue Nutzer starten mit „wie das System“. */
 /** V188 (Enrico 10:40): Standard-Akzentfarbe ist Silber. */
-export const LOOK_DEFAULT: Look = { theme: 'system', accent: ACCENTS.find((a) => a.name === 'Silber')!.hex };
+export const LOOK_DEFAULT: Look = { theme: 'system', accent: ACCENTS.find((a) => a.name === LOOK_TEXT.accents.silver)!.hex };
 
 /** Hintergrund je Modus (wie --bg im Stylesheet); daran misst sich der Kontrast. */
 export const BACKGROUND: Record<Shown, string> = { dark: '#0c0c0f', light: '#eceef2', win2000: '#d4d0c8', winxp: '#ece9d8', macos9: '#dddddd', aqua: '#ececec', beos: '#d8d8d8', next: '#aaaaaa', amiga: '#0055aa', aero: '#f0f0f0', ubuntu: '#f2f1f0', snowleopard: '#e8e8e8', system7: '#ffffff', atari: '#ffffff', terminal: '#000000' };

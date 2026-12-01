@@ -11,7 +11,8 @@ import { DialogFoot } from './DialogFoot';
 import { type DesignSnap, designChanged } from '../workspace/reset';
 import { ACCENTS, type Look, THEMES } from '../workspace/look';
 import { helpById } from '../workspace/help';
-import { DESIGN_TEXT, DESK_LOOK_TEXT, TINT_TEXT, WIDTH_TEXT } from '../workspace/terms';
+import { DESIGN_TEXT, DESK_LOOK_TEXT, LANG_TEXT, LOOK_TEXT, TINT_TEXT, WIDTH_TEXT } from '../workspace/terms';
+import { UI_LANGS, type UiLang, setUiLang, uiLang } from '../workspace/lang';
 import { CONTENT_WIDTHS, type ContentWidth } from '../workspace/contentWidth';
 import { backdropClose } from '../workspace/backdrop';
 
@@ -55,7 +56,10 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
   // F-191: Stand beim Öffnen – „Zurücksetzen“ nur, wenn sich seitdem etwas geändert hat
   const [start] = useState(now);
   const [startWidth] = useState(width);
-  const changed = designChanged(start, now) || width !== startWidth;
+  // NF-04: vorgewählte Sprache (gilt erst nach „Übernehmen und neu laden“)
+  const [langPick, setLangPick] = useState<UiLang>(uiLang);
+  const [langGoing, setLangGoing] = useState(false);
+  const changed = designChanged(start, now) || width !== startWidth || langPick !== uiLang();
 
   useEffect(() => {
     const d = dlg.current;
@@ -82,12 +86,12 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
     >
       <header className="help__head">
         <h2 id="design-title">
-          Design anpassen <span className="design__desk">· {DESK_LOOK_TEXT.scope(desk)}</span>
+          {LOOK_TEXT.title} <span className="design__desk">· {DESK_LOOK_TEXT.scope(desk)}</span>
         </h2>
-        <button type="button" className="design__tour" onClick={onTour} title="Kurze Einführung in diesen Dialog" aria-label="Tour „Design“ starten">
+        <button type="button" className="design__tour" onClick={onTour} title={LOOK_TEXT.tourTitle} aria-label={LOOK_TEXT.tour}>
           Tour
         </button>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label="Design anpassen schließen">
+        <button type="button" className="help__x" onClick={onClose} title={LOOK_TEXT.closeTitle} aria-label={LOOK_TEXT.close}>
           <Icon name="close" size={14} />
         </button>
       </header>
@@ -112,13 +116,13 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
       <div className="help__body">
         <section className="design__group design__theme" aria-labelledby="design-theme">
           <h3 id="design-theme" className="help__group">
-            Darstellung
+            {DESIGN_TEXT.theme}
           </h3>
           {/* V92 (Enrico): Rad nur noch Dunkel · Hell · Wie System; die alten Systeme stehen darunter einzeln.
               Ist ein altes System gewählt, steht das Rad zwischen den Rasten auf dessen Namen. */}
           <div ref={first} className="design__wheel">
             <ModeWheel
-              label="Darstellung"
+              label={DESIGN_TEXT.theme}
               value={MODERN.some((t) => t.id === look.theme) ? look.theme : '-'}
               between={MODERN.some((t) => t.id === look.theme) ? undefined : { name: THEMES.find((t) => t.id === look.theme)?.label ?? '', after: MODERN.length - 1 }}
               onChange={(id) => onLook({ theme: id as Look['theme'] })}
@@ -141,21 +145,21 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
         </section>
         <section className="design__group design__accent" aria-labelledby="design-accent">
           <h3 id="design-accent" className="help__group">
-            Akzentfarbe
+            {DESIGN_TEXT.accent}
           </h3>
           {/* V83 (F-216, U6): Akzentfarbe als Umschalt-Rad, ringsum – Farbpunkt + Name; „Eigene Farbe“ daneben */}
           <span className="design__wheel">
             <ModeWheel
-              label="Akzentfarbe"
+              label={DESIGN_TEXT.accent}
               value={ACCENTS.some((a) => a.hex === look.accent) ? look.accent : '-'}
-              between={ACCENTS.some((a) => a.hex === look.accent) ? undefined : { name: 'Eigene Farbe', after: 0 }}
+              between={ACCENTS.some((a) => a.hex === look.accent) ? undefined : { name: DESIGN_TEXT.own, after: 0 }}
               wrap
               onChange={(hex) => onLook({ accent: hex })}
               options={ACCENTS.map((a) => ({ id: a.hex, name: a.name, glyph: <span className="mwheel__dot" style={{ '--swatch': a.hex } as CSSProperties} /> }))}
             />
           </span>
           <label className="look__custom">
-            Eigene Farbe
+            {DESIGN_TEXT.own}
             <input type="color" value={look.accent} onChange={(e) => onLook({ accent: e.target.value })} />
           </label>
           {warning && (
@@ -181,6 +185,29 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
             {WIDTH_TEXT.note}
           </p>
         </section>
+        {/* NF-04 (Doc V231, EN2): Sprache je Gerät. Das Rad wählt nur vor – ein Wechsel lädt neu, darum erst
+            „Übernehmen und neu laden“ (kein Neuladen durch versehentliches Scrollen über dem Rad). */}
+        <section className="design__group design__lang" aria-labelledby="design-lang">
+          <h3 id="design-lang" className="help__group">
+            {LANG_TEXT.head}
+          </h3>
+          <span className="design__wheel">
+            <ModeWheel
+              label={LANG_TEXT.wheel}
+              value={langPick}
+              onChange={(id) => setLangPick(id as UiLang)}
+              options={UI_LANGS.map((l) => ({ id: l, name: LANG_TEXT.names[l], hint: LANG_TEXT.hints[l] }))}
+            />
+          </span>
+          {langPick !== uiLang() && (
+            <p className="design__langgo" role="status">
+              <button type="button" className="design__follow" onClick={() => { setLangGoing(true); setUiLang(langPick); }} disabled={langGoing}>
+                {langGoing ? LANG_TEXT.reload : LANG_TEXT.apply(LANG_TEXT.names[langPick])}
+              </button>
+            </p>
+          )}
+          <p className="design__widthnote">{LANG_TEXT.note}</p>
+        </section>
         {/* F-162: Farben aller Slots und Portale dieses Desks zurücksetzen */}
         <section className="design__group design__tints" aria-labelledby="design-tints">
           <h3 id="design-tints" className="help__group">
@@ -204,6 +231,7 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
         onReset={() => {
           onRestore(start);
           if (width !== startWidth) onWidth(startWidth);
+          setLangPick(uiLang());
           dlg.current?.querySelector<HTMLButtonElement>('.dialog-foot__done')?.focus();
         }}
         onDone={onClose}

@@ -496,7 +496,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'settings',
       title: 'Einstellungen',
-      target: 'button[aria-label="Einstellungen"]',
+      target: 'button.tb-gear',
       text: 'Im Zahnrad stellst du ein, nach wie viel Zeit Unbenutztes pausiert, und ob vor jeder Source das Symbol ihrer Webseite steht (sonst der Anfangsbuchstabe).',
     },
     {
@@ -812,7 +812,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'engine',
       title: 'Suchmaschine wählen',
-      target: '.toolbar button[aria-label="Einstellungen"]',
+      target: '.toolbar button.tb-gear',
       text: 'Welche Suchmaschine öffnet, stellst du im Zahnrad unter „Suchmaschine“ ein – Google, DuckDuckGo, Ecosia oder Bing.',
     },
     {

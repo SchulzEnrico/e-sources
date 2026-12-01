@@ -59,7 +59,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
     const back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
     d.querySelector<HTMLInputElement>('input')?.focus();
-    return () => (back?.isConnected ? back : document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]'))?.focus?.();
+    return () => (back?.isConnected ? back : document.querySelector<HTMLElement>('button.tb-gear'))?.focus?.();
   }, []);
 
   return (

@@ -36,6 +36,11 @@ export interface TourStep {
   action?: string;
   /** F-197: Aktion lässt die Tour offen (z. B. „Datei laden“, „Adresse kopieren“), statt sie zu beenden. */
   keep?: boolean;
+  /**
+   * V230 (Offen V224, Enrico: Link „Schlüssel-Seite“ öffnete nicht): Selektor eines Links im Ziel. Der Knopf `action`
+   * öffnet ihn (neuer Tab), die Tour bleibt offen – so geht es auch mit der Tastatur; der Fokus bleibt auf „Weiter“.
+   */
+  link?: string;
 }
 
 export type TourId = 'start' | 'cockpit' | 'design' | 'import' | 'colors' | 'send' | 'sources' | 'dev' | 'sync' | 'notes' | 'stage' | 'feedback' | 'projects' | 'forms' | 'decisions' | 'web';
@@ -1010,8 +1015,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
   // V59: Abgleich einrichten (F-169 f) – läuft im Dialog; vor dem Verbinden die drei Schritte, danach Zustand und Knöpfe
   sync: [
     { id: 'intro', title: 'Abgleich einrichten', text: ST.intro },
-    { id: 'account', title: '1. GitHub-Konto', target: `${Y} .sync__steps > li:nth-child(1)`, text: ST.account },
-    { id: 'token', title: '2. Schlüssel anlegen', target: `${Y} .sync__steps > li:nth-child(2)`, text: ST.token },
+    { id: 'account', title: '1. GitHub-Konto', target: `${Y} .sync__steps > li:nth-child(1)`, text: ST.account, action: ST.accountLink, link: `${Y} .sync__steps > li:nth-child(1) a[href]` },
+    { id: 'token', title: '2. Schlüssel anlegen', target: `${Y} .sync__steps > li:nth-child(2)`, text: ST.token, action: ST.tokenLink, link: `${Y} .sync__steps > li:nth-child(2) a[href]` },
     { id: 'paste', title: '3. Einfügen und verbinden', target: `${Y} .sync__form`, text: ST.paste },
     { id: 'privacy', title: 'Datenschutz', target: `${Y} .sync__privacy`, text: ST.privacy },
     { id: 'manual', title: 'Ohne GitHub', target: `${Y} .sync__manual`, text: ST.manual },
@@ -1043,6 +1048,15 @@ export function pickTopLeft(boxes: readonly { top: number; left: number; width: 
 }
 
 /** Nur Schritte, deren Ziel es gerade gibt (Schritte ohne Ziel immer). */
+/**
+ * V230 (Offen V224): Liegt ein Klick auf den Schatten der Tour innerhalb des Rahmens um das Ziel? Dann reicht die Tour
+ * einen Link darunter durch, statt sich zu beenden. `pad` ist der Abstand des Rahmens zum Ziel; der Rand zählt als innen.
+ */
+export function insideRing(r: { left: number; top: number; width: number; height: number } | null, x: number, y: number, pad = 4): boolean {
+  if (!r) return false;
+  return x >= r.left - pad && x <= r.left + r.width + pad && y >= r.top - pad && y <= r.top + r.height + pad;
+}
+
 export function tourSteps(has: (selector: string) => boolean, steps: TourStep[] = TOUR): TourStep[] {
   return steps.flatMap((s) => {
     if ((s.when && !has(s.when)) || (s.unless && has(s.unless))) return [];

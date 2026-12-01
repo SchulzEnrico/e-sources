@@ -1680,6 +1680,30 @@ describe('F-169 (f) Tour „Abgleich einrichten“ (V59)', () => {
     const after = Tour.tourSteps((sel) => sel.includes('sync__state') || sel.includes('sync__btns'), y).map((s) => s.id);
     expect(after).toEqual(['intro', 'state', 'buttons', 'devices', 'again']);
   });
+  it('V230 (Offen V224): Konto- und Schlüssel-Schritt öffnen ihren Link per Knopf, der Link liegt im Ziel', () => {
+    const y = Tour.TOURS.sync;
+    const withLink = y.filter((s) => s.link);
+    expect(withLink.map((s) => s.id)).toEqual(['account', 'token']);
+    for (const s of withLink) {
+      expect((s.link ?? '').startsWith(`${s.target} `)).toBe(true);
+      expect(s.link).toContain('a[href]');
+      expect(s.action).toMatch(/↗\uFE0E$/);
+      expect(s.keep).toBe(undefined);
+    }
+    expect(y.find((s) => s.id === 'token')?.action).toBe('Schlüssel-Seite öffnen ↗\uFE0E');
+    expect(y.find((s) => s.id === 'token')?.text).toContain('Tour bleibt offen');
+  });
+  it('V230: Klick im Rahmen um das Ziel wird erkannt (Rand zählt als innen), außerhalb nicht', () => {
+    const r = { left: 100, top: 50, width: 200, height: 40 };
+    expect(Tour.insideRing(r, 150, 70)).toBe(true);
+    expect(Tour.insideRing(r, 96, 46)).toBe(true);
+    expect(Tour.insideRing(r, 304, 94)).toBe(true);
+    expect(Tour.insideRing(r, 95, 70)).toBe(false);
+    expect(Tour.insideRing(r, 150, 95)).toBe(false);
+    expect(Tour.insideRing(r, 150, 70, 0)).toBe(true);
+    expect(Tour.insideRing(r, 98, 70, 0)).toBe(false);
+    expect(Tour.insideRing(null, 150, 70)).toBe(false);
+  });
 });
 
 describe('F-172 Tour „Cockpit“', () => {

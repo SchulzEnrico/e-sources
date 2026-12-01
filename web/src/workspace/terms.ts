@@ -1360,8 +1360,10 @@ export const SYNC_TEXT = {
   tourLabel: 'Tour „Abgleich einrichten“ starten',
   tour: {
     intro: 'Mit dem Abgleich haben alle deine Geräte denselben Stand – ohne Dateien hin- und herzuschicken. Du brauchst dafür ein kostenloses GitHub-Konto und richtest jedes Gerät einmal ein, das dauert etwa zwei Minuten. Mit → weiter, mit Esc beenden.',
-    account: 'GitHub ist ein bekannter Dienst für Entwickler; E-Sources nutzt dort nur eine kleine, geheime Ablage (ein Gist). Hast du schon ein Konto, melde dich einfach an. Sonst registrierst du dich hier kostenlos.',
-    token: 'Der Schlüssel (Token) erlaubt E-Sources, dein Gist zu lesen und zu schreiben – sonst nichts. Der Link öffnet die fertig ausgefüllte Seite. Dort die Laufzeit wählen (am bequemsten „No expiration“), unten auf „Generate token“ klicken und den Schlüssel kopieren. GitHub zeigt ihn nur einmal.',
+    account: 'GitHub ist ein bekannter Dienst für Entwickler; E-Sources nutzt dort nur eine kleine, geheime Ablage (ein Gist). Hast du schon ein Konto, melde dich einfach an. Sonst registrierst du dich hier kostenlos – über den Link im Dialog oder den Knopf „GitHub-Konto anlegen“ hier unten (neuer Tab, die Tour bleibt offen).',
+    accountLink: 'GitHub-Konto anlegen ↗︎',
+    tokenLink: 'Schlüssel-Seite öffnen ↗︎',
+    token: 'Der Schlüssel (Token) erlaubt E-Sources, dein Gist zu lesen und zu schreiben – sonst nichts. Der Link im Dialog oder der Knopf „Schlüssel-Seite öffnen“ hier unten öffnet die fertig ausgefüllte Seite in einem neuen Tab – die Tour bleibt offen. Dort die Laufzeit wählen (am bequemsten „No expiration“), unten auf „Generate token“ klicken und den Schlüssel kopieren. GitHub zeigt ihn nur einmal.',
     paste: 'Schlüssel hier einfügen und auf „Verbinden“ klicken. E-Sources prüft ihn und legt beim ersten Gerät das Gist an; jedes weitere Gerät findet es von selbst und übernimmt den Stand.',
     privacy: 'Der Schlüssel bleibt nur auf diesem Gerät. Das Gist ist geheim, aber nicht verschlüsselt – wer den Link kennt, kann es lesen. Gib den Link darum nicht weiter.',
     manual: 'Kein GitHub? Dann gleichst du von Hand ab: „Auf anderes Gerät …“ schickt alles als Datei (z. B. per AirDrop), auf dem anderen Gerät lädst du sie mit Zahnrad › „Aus Datei laden …“.',

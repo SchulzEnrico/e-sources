@@ -4,8 +4,8 @@
  * (Titel und Text werden angesagt), → / ← blättern, Esc beendet; danach geht der Fokus zurück.
  * Bei „Bewegung reduzieren“ ohne Übergänge (CSS).
  */
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { TOURS, type TourId, type TourStep, pickTopLeft, setTourSeen, setToursAuto, tourSteps } from '../workspace/tour';
+import { type CSSProperties, type MouseEvent as ReactMouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { TOURS, type TourId, type TourStep, insideRing, pickTopLeft, setTourSeen, setToursAuto, tourSteps } from '../workspace/tour';
 
 /** V202: Ziel oben links unter mehreren Treffern (z. B. Adresszeile des Portals oben links, breite zuerst). */
 function topLeftOf(sel: string): HTMLElement | null {
@@ -60,6 +60,8 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
   const [i, setI] = useState(0);
   const step = steps[Math.min(i, steps.length - 1)];
   const [rect, setRect] = useState<DOMRect | null>(null);
+  /** Abstand des Rahmens zum Ziel (px) */
+  const pad = 4;
   const card = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<CSSProperties>({});
@@ -150,10 +152,32 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
   }, [rect, step]);
 
   // Fokus auf den Aktionsknopf, sonst auf „Weiter“
-  useEffect(() => (action.current ?? next.current)?.focus(), [step]);
+  // V230: Link-Knöpfe öffnen nur auf Wunsch einen neuen Tab – darum bleibt der Fokus dort auf „Weiter“
+  useEffect(() => (step.link ? next.current : (action.current ?? next.current))?.focus(), [step]);
   const act = () => {
+    // V230 (Offen V224): Link im Ziel öffnen (neuer Tab, im selben Klick – sonst blockt der Browser); Tour bleibt offen
+    if (step.link) {
+      document.querySelector<HTMLAnchorElement>(step.link)?.click();
+      return;
+    }
     if (!step.keep) end();
     onAction?.(step.id);
+  };
+  // V230 (Offen V224, Enrico: Link „Schlüssel-Seite“ öffnete nicht): Der Schatten lag über dem hervorgehobenen Link und
+  // beendete nur die Tour. Jetzt reicht er einen Klick im Rahmen an einen Link darunter durch; sonst beendet er die Tour.
+  const shadeClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (insideRing(rect, e.clientX, e.clientY, pad)) {
+      const shade = e.currentTarget;
+      shade.style.pointerEvents = 'none';
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      shade.style.pointerEvents = '';
+      const a = under?.closest<HTMLAnchorElement>('a[href]');
+      if (a) {
+        a.click();
+        return;
+      }
+    }
+    end();
   };
 
   // → / ← blättern, Esc beendet (Erfassungsphase, damit andere Kürzel nicht mitlaufen)
@@ -180,10 +204,9 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
   }, [i, steps.length, noMore]);
 
   const last = i >= steps.length - 1;
-  const pad = 4;
   return (
     <div className="tour">
-      <div className="tour__shade" aria-hidden="true" onClick={end} />
+      <div className="tour__shade" aria-hidden="true" onClick={shadeClick} />
       {rect && (
         <div
           className="tour__ring"
@@ -238,7 +261,7 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
               ← Zurück
             </button>
           )}
-          {step.action && onAction && (
+          {step.action && (onAction || step.link) && (
             <button ref={action} type="button" className="tour__action" onClick={act}>
               {step.action}
             </button>

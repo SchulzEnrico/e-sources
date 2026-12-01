@@ -10,7 +10,7 @@
 import type { NoteView, Project, ProjectRole, Workspace } from './types';
 import { ganttOf, phaseBars, predText, type Gantt } from './gantt';
 import { pspRows, pspTree, type PspNode } from './psp';
-import { resourceUse, type ResRow } from './resources';
+import { resourceUse, type ResRow, type ResTask } from './resources';
 import { personById } from './persons';
 import { projectById, rolesOf } from './projects';
 import { titleOf, viewById } from './notes';
@@ -567,7 +567,8 @@ export function orgChartSvg(ws: Workspace, p: Project): string {
     bottom = Math.max(bottom, place(r, x, 26, seen));
     x += widthOf(r) + GX * 2;
   }
-  let width = Math.max(x, 560);
+  // V247 (F-266): Mindestbreite nur so groß wie nötig – sonst wird ein kleines Organigramm im Bericht winzig
+  let width = Math.max(x, 380);
   // Externe: unter der Abgrenzung, je Firma eine Spalte
   const exts = roles.filter(ext);
   const groups: ProjectRole[][] = [];
@@ -990,6 +991,31 @@ export function weeksToMonths(weeks: readonly string[]): { months: string[]; of:
   return { months, of };
 }
 
+/**
+ * V247 (F-266): mehr als 12 Arbeitspakete – nach Teilaufgabe (erste Ebene im PSP, Code bis zum zweiten Teil) zusammen,
+ * höchstens 12 Stapel: die 11 größten und „übrige“. Sonst bliebe eine Legende mit hunderten Kürzeln.
+ */
+export const LOAD_MAX = 12;
+export function loadGroups(ws: Workspace, pid: string, tasks: readonly ResTask[]): ResTask[] {
+  if (tasks.length <= LOAD_MAX) return [...tasks];
+  const nodes = ganttOf(ws, pid).rows.map((r) => r.node);
+  const by = new Map<string, ResTask>();
+  for (const t of tasks) {
+    const parts = (t.code || '').split('.');
+    const key = parts.length > 2 ? parts.slice(0, 2).join('.') : t.code || t.id;
+    const g = by.get(key) ?? { id: `grp-${key}`, code: key, title: nodes.find((n) => n.code === key)?.title ?? '', hours: t.hours.map(() => 0), total: 0 };
+    t.hours.forEach((v, i) => (g.hours[i] += v));
+    g.total += t.total;
+    by.set(key, g);
+  }
+  const all = [...by.values()].sort((a, b) => b.total - a.total);
+  if (all.length <= LOAD_MAX) return all.sort((a, b) => a.code.localeCompare(b.code, 'de', { numeric: true }));
+  const keep = all.slice(0, LOAD_MAX - 1).sort((a, b) => a.code.localeCompare(b.code, 'de', { numeric: true }));
+  const rest = all.slice(LOAD_MAX - 1);
+  const other: ResTask = { id: 'grp-rest', code: 'übrige', title: `${rest.length} Teilaufgaben`, hours: rest[0].hours.map((_, i) => rest.reduce((s, x) => s + x.hours[i], 0)), total: rest.reduce((s, x) => s + x.total, 0) };
+  return [...keep, other];
+}
+
 /** Auslastungsdiagramm einer Ressource (Abb. 14): Menge Ph je Monat als gestapelte Säulen je Arbeitspaket (Kürzel in der
  *  Säule), Vorrat rot gestrichelt, Bedarf als dicke schwarze Stufenlinie, graue Fläche mit weißem Raster, unten
  *  Monatsnamen und Pfeil „Projektmonat“ (V142 wie im Report; vorher je Woche). */
@@ -997,7 +1023,7 @@ export function loadSvg(ws: Workspace, pid: string, person: string): string {
   const use = resourceUse(ws, pid);
   const row: ResRow | undefined = use.rows.find((r) => r.person.id === person);
   if (!row || !use.weeks.length || row.total <= 0) return '';
-  const tasks = row.tasks.filter((t) => t.total > 0);
+  const tasks = loadGroups(ws, pid, row.tasks.filter((t) => t.total > 0));
   const { months, of } = weeksToMonths(use.weeks);
   const n = months.length;
   const sumBy = (vals: readonly number[]) => {
@@ -1052,7 +1078,15 @@ export function loadSvg(ws: Workspace, pid: string, person: string): string {
   // Legende: Linien und nur die Kürzel, die nicht in ihre Säule passten
   let lx = pad.l;
   let ly = ay + 32;
-  const items: [string, string, boolean][] = [[LOOK.red, 'Vorrat (Kapazität)', true], ['#000', 'Bedarf (Summe)', true], ...[...unlabeled].filter((k) => !labeled.has(k)).map((k): [string, string, boolean] => [LOAD_TONES[k % LOAD_TONES.length], tasks[k].code || tasks[k].title, false])];
+  const grouped = tasks.some((t) => t.id.startsWith('grp-'));
+  const short = (t: string) => (t.length > 34 ? `${t.slice(0, 33)}…` : t);
+  const items: [string, string, boolean][] = [
+    [LOOK.red, 'Vorrat (Kapazität)', true],
+    ['#000', 'Bedarf (Summe)', true],
+    ...(grouped
+      ? tasks.map((t, k): [string, string, boolean] => [LOAD_TONES[k % LOAD_TONES.length], short(`${t.code} ${t.title}`.trim()), false])
+      : [...unlabeled].filter((k) => !labeled.has(k)).map((k): [string, string, boolean] => [LOAD_TONES[k % LOAD_TONES.length], tasks[k].code || tasks[k].title, false])),
+  ];
   for (const [c, t, line] of items) {
     const w = 18 + t.length * 5.2;
     if (lx + w > width - 10) (lx = pad.l), (ly += 13);

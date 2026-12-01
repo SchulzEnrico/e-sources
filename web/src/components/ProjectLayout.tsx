@@ -6,7 +6,7 @@
  */
 import { uiLocale } from '../workspace/lang';
 import { FIXED_TEXT } from '../workspace/terms';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Project, Workspace } from '../workspace/types';
 import * as L from '../workspace/layoutRules';
@@ -17,8 +17,9 @@ import { useFieldMsg } from './PaperDocs';
 import { paperZoom } from './ProjectSheet';
 import { ModeWheel } from './ModeWheel';
 import * as Fk from '../workspace/formKit';
+import { leadName } from '../workspace/gpmReport';
 
-type RuleKey = Exclude<keyof L.LayoutRules, 'name'>;
+type RuleKey = Exclude<keyof L.LayoutRules, 'name' | 'printBands'>;
 /** V155 (G3 Rest): Gruppen mit Farben, Schriften, Größen, Schaltern */
 const GROUPS: [keyof typeof T.groups, RuleKey[]][] = [
   ['boxes', ['primary', 'accent', 'soft', 'neutral', 'external', 'gradient', 'radius', 'shadow']],
@@ -26,7 +27,8 @@ const GROUPS: [keyof typeof T.groups, RuleKey[]][] = [
   ['text', ['ink', 'muted', 'font', 'headFont', 'textSize', 'headSize']],
   ['tables', ['label', 'tableHead', 'tableGrid', 'tableSize']],
   ['curves', ['bar', 'ok']],
-  ['print', ['printLogo', 'printNo', 'printPage']],
+  // V247 (F-265): Projektnummer und Seite stecken jetzt in den sechs Feldern (BandsRule)
+  ['print', ['printLogo', 'printCover']],
 ];
 const isColor = (k: RuleKey): k is L.LayoutColor => (L.LAYOUT_COLORS as readonly string[]).includes(k);
 const isSize = (k: RuleKey): k is L.LayoutSize => (L.LAYOUT_SIZES as readonly string[]).includes(k);
@@ -154,6 +156,103 @@ function ColorRule({ k, value, differs, warn, onSet, onReset, msg }: { k: L.Layo
   );
 }
 
+/**
+ * V247 (F-265): Kopf- und Fußzeile – sechs Felder (änderbar, leerbar), Platzhalter-Knöpfe an der Schreibmarke,
+ * Vorschau einer Seite. Speichert alle sechs Felder; die alten Schalter Projektnummer/Seite gehen darin auf.
+ */
+function BandsRule({ p, l, vals, onSave, m }: { p: Project; l: L.LayoutRules; vals: Partial<Record<L.PrintToken, string>>; onSave: (b: L.PrintBands, at: string, said: string, before: Project['layout']) => void; m: (at: string) => React.ReactNode }) {
+  const B = T.bands;
+  const bands = L.bandsOf(l);
+  const isDefault = L.PRINT_BANDS.every((k) => bands[k] === L.DEFAULT_BANDS[k]);
+  const last = useRef<{ k: L.PrintBand; el: HTMLInputElement } | null>(null);
+  const label = (k: L.PrintBand) => B.field(k[0] === 't' ? B.rowTop : B.rowBottom, B.cols[k[1] as 'l' | 'c' | 'r']);
+  const save = (k: L.PrintBand, v: string, said: string) => {
+    if (v === bands[k]) return;
+    onSave({ ...bands, [k]: v.slice(0, L.BAND_MAX) }, `band-${k}`, said, p.layout);
+  };
+  const insert = (t: L.PrintToken) => {
+    const cur = last.current;
+    if (!cur) return;
+    const { el, k } = cur;
+    const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
+    // direkt an Text angehängt: Trennzeichen „ · “ davor (wie in der Vorgabe)
+    const pre = a > 0 && !/[\s·|–,/-]$/.test(el.value.slice(0, a)) ? ' · ' : '';
+    const ins = `${pre}{${t}}`;
+    const v = `${el.value.slice(0, a)}${ins}${el.value.slice(b)}`;
+    el.value = v;
+    save(k, v, B.saved(label(k)));
+    window.setTimeout(() => (el.focus(), el.setSelectionRange(a + ins.length, a + ins.length)), 0);
+  };
+  const show = (k: L.PrintBand) => {
+    const parts = L.fillBand(bands[k], vals, l.printLogo && !!p.charter?.logo);
+    return parts.length ? L.bandText(parts, 2, 12) : '';
+  };
+  return (
+    <div className="lay__bands">
+      <h5 className="lay__bandsHead">{B.head}</h5>
+      <p className="lc__muted">{B.lead}</p>
+      {(['t', 'b'] as const).map((row) => (
+        <div key={row} className="lay__bandRow" role="group" aria-label={row === 't' ? B.rowTop : B.rowBottom}>
+          {(['l', 'c', 'r'] as const).map((col) => {
+            const k = `${row}${col}` as L.PrintBand;
+            const id = `lay-band-${k}`;
+            return (
+              <div key={k} className={`lay__band${bands[k] !== L.DEFAULT_BANDS[k] ? ' is-differs' : ''}`}>
+                <label htmlFor={id} className="lay__name">
+                  {label(k)}
+                  <Differs on={bands[k] !== L.DEFAULT_BANDS[k]} />
+                </label>
+                <span className="lay__bandIn">
+                  <input
+                    id={id}
+                    key={`${k}-${bands[k]}`}
+                    defaultValue={bands[k]}
+                    maxLength={L.BAND_MAX}
+                    spellCheck={false}
+                    placeholder={B.empty}
+                    onFocus={(e) => (last.current = { k, el: e.currentTarget })}
+                    onBlur={(e) => save(k, e.target.value, B.saved(label(k)))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur();
+                      else if (e.key === 'Escape' && e.currentTarget.value !== bands[k]) (e.stopPropagation(), (e.currentTarget.value = bands[k]));
+                    }}
+                  />
+                  <button type="button" className="fmedia__x lay__bandX" disabled={!bands[k]} aria-label={B.clear(label(k))} title={B.clear(label(k))} onClick={() => save(k, '', B.cleared(label(k)))}>
+                    ✕
+                  </button>
+                </span>
+                {m(`band-${k}`)}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+      <div className="lay__tokens" role="group" aria-label={B.tokens}>
+        <span className="fbq__label" title={B.tokensHint}>{B.tokens}</span>
+        {L.PRINT_TOKENS.map((t) => (
+          <button key={t} type="button" className="lay__token" title={B.tokenHint[t]} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(t)}>
+            {`{${t}}`}
+          </button>
+        ))}
+      </div>
+      <span className="lay__field">
+        <button type="button" disabled={isDefault} title={B.resetHint} onClick={() => onSave({ ...L.DEFAULT_BANDS }, 'band-reset', B.resetDone, p.layout)}>
+          {B.reset}
+        </button>
+        {m('band-reset')}
+      </span>
+      <figure className="lay__bandPage" aria-label={B.preview}>
+        <figcaption className="lc__muted">{B.previewHint}</figcaption>
+        <div className="lay__bandSheet">
+          <div className="lay__bandLine lay__bandLine--top">{(['tl', 'tc', 'tr'] as const).map((k) => <span key={k}>{show(k)}</span>)}</div>
+          <div className="lay__bandBody" aria-hidden="true" />
+          <div className="lay__bandLine">{(['bl', 'bc', 'br'] as const).map((k) => <span key={k}>{show(k)}</span>)}</div>
+        </div>
+      </figure>
+    </div>
+  );
+}
+
 /** Musterkästen und Kurve in den Farben der Regeln (nur Vorschau, aria-hidden – alles steht links in den Regeln) */
 function sampleSvg(l: L.LayoutRules): string {
   const box = (x: number, fill: string, text: string, label: string) => {
@@ -187,6 +286,7 @@ export function ProjectLayout({ ws, p, dispatch, say }: { ws: Workspace; p: Proj
   const own = Fk.figToneCount(p);
   const saved = ws.layoutTemplates ?? [];
   const previewProject = { ...p, layout: p.layout };
+  const bandVals = { Projektnummer: p.charter?.no ?? '', Projekt: p.name, Auftraggeber: p.charter?.client ?? '', Projektleitung: leadName(ws, p) ?? '', Vorlage: Fk.templateOf(ws, p).name, Stand: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), Version: '1' };
   return (
     <div className="lay">
       <p className="lc__muted">{T.lead}</p>
@@ -305,6 +405,19 @@ export function ProjectLayout({ ws, p, dispatch, say }: { ws: Workspace; p: Proj
                 );
               })}
               {g === 'text' && <p className="lc__muted">{T.sizeNote}</p>}
+              {g === 'print' && (
+                <BandsRule
+                  p={p}
+                  l={l}
+                  vals={bandVals}
+                  m={m}
+                  onSave={(b, at, said, before) => {
+                    // alte Schalter Projektnummer/Seite gehen in den Feldern auf (sonst rechnet bandsOf sie erneut um)
+                    dispatch({ type: 'layoutEdit', id: p.id, patch: { printBands: b, printNo: null, printPage: null } });
+                    tell(at, said, restoreAll(before));
+                  }}
+                />
+              )}
             </fieldset>
           ))}
           {/* V157: auch nach dem Löschen der letzten Vorlage bleibt der Abschnitt stehen, solange die Meldung mit „Rückgängig“ steht */}

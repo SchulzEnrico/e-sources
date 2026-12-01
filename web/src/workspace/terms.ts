@@ -5909,7 +5909,7 @@ export const LAYOUT_TEXT = {
   resetDone: 'Alle Regeln auf die Vorgabe zurückgesetzt.',
   undo: 'Rückgängig',
   groups: { boxes: 'Kästen (MUSS · SOLL · KANN · neutral)', lines: 'Linien und Hervorhebung', text: 'Schrift', tables: 'Tabellen', curves: 'Kurven (Ganglinie, MTA)', print: 'Kopf- und Fußzeile im Druck' } as Record<'boxes' | 'lines' | 'text' | 'tables' | 'curves' | 'print', string>,
-  rules: { primary: 'Primär (MUSS, Linien)', accent: 'Akzent (SOLL, Meilensteine)', soft: 'KANN', neutral: 'Neutral (graue Kästen)', critical: 'Kritischer Pfad, Überschreitung', line: 'Kanten und Rahmen', grid: 'Raster', head: 'Kopfzeile und Hervorhebung', ink: 'Text', muted: 'Nebentext', label: 'Hintergrund der Bezeichnungen', bar: 'Balken', ok: 'Im Plan, Budget', tableHead: 'Kopf der Tabellen', external: 'Extern (Firmen im Organigramm)', font: 'Schriftart Text', headFont: 'Schriftart Überschriften', textSize: 'Größe Text', headSize: 'Größe Überschriften', tableSize: 'Größe Tabellen', radius: 'Ecken der Kästen', shadow: 'Schatten unter den Kästen', tableGrid: 'Raster der Tabellen', printLogo: 'Logo auf Deckblatt und Blättern', printNo: 'Projektnummer in der Fußzeile', printPage: '„Seite x von y“ in der Fußzeile' } as Record<string, string>,
+  rules: { primary: 'Primär (MUSS, Linien)', accent: 'Akzent (SOLL, Meilensteine)', soft: 'KANN', neutral: 'Neutral (graue Kästen)', critical: 'Kritischer Pfad, Überschreitung', line: 'Kanten und Rahmen', grid: 'Raster', head: 'Kopfzeile und Hervorhebung', ink: 'Text', muted: 'Nebentext', label: 'Hintergrund der Bezeichnungen', bar: 'Balken', ok: 'Im Plan, Budget', tableHead: 'Kopf der Tabellen', external: 'Extern (Firmen im Organigramm)', font: 'Schriftart Text', headFont: 'Schriftart Überschriften', textSize: 'Größe Text', headSize: 'Größe Überschriften', tableSize: 'Größe Tabellen', radius: 'Ecken der Kästen', shadow: 'Schatten unter den Kästen', tableGrid: 'Raster der Tabellen', printLogo: 'Logo auf Deckblatt und Blättern', printNo: 'Projektnummer in der Fußzeile', printPage: '„Seite x von y“ in der Fußzeile', printCover: 'Kopf- und Fußzeile auch auf dem Deckblatt' } as Record<string, string>,
   fonts: { sans: 'Open Sans', serif: 'Georgia (mit Serifen)', system: 'Systemschrift' } as Record<string, string>,
   fontsHint: { sans: 'Wie im Report – klare Schrift ohne Serifen', serif: 'Klassisch, wie die Überschriften in den Grafiken', system: 'Schrift des Geräts (Mac: SF, Windows: Segoe UI)' } as Record<string, string>,
   grids: { full: 'alle Linien', rows: 'nur waagerecht', none: 'ohne Linien' } as Record<string, string>,
@@ -5918,6 +5918,27 @@ export const LAYOUT_TEXT = {
   sizeHint: (lo: number, hi: number, u: string) => `${lo} bis ${hi} ${u}`,
   sizeNote: 'Größen gelten für Blätter und Bericht; die Grafiken behalten ihre Schriftgrößen, damit kein Text über einen Kastenrand läuft.',
   printHint: 'Gilt für den Bericht (Drucken bzw. als PDF sichern) und den Druck der Blätter.',
+  /** V247 (F-265): sechs Felder der Kopf- und Fußzeile */
+  bands: {
+    head: 'Kopf- und Fußzeile des Berichts',
+    lead: 'Sechs Felder – jedes lässt sich ändern oder leeren (leer = nichts gedruckt). Platzhalter in geschweiften Klammern werden beim Erzeugen ersetzt; ist ein Wert leer, fällt er samt „ · “ davor weg.',
+    rowTop: 'Kopfzeile',
+    rowBottom: 'Fußzeile',
+    cols: { l: 'links', c: 'Mitte', r: 'rechts' } as Record<'l' | 'c' | 'r', string>,
+    field: (row: string, col: string) => `${row} ${col}`,
+    tokens: 'Platzhalter einfügen',
+    tokensHint: 'Fügt den Platzhalter im zuletzt gewählten Feld an der Schreibmarke ein',
+    tokenHint: { Projektnummer: 'Projektnummer aus dem Steckbrief', Projekt: 'Name des Projekts', Auftraggeber: 'Auftraggeber aus dem Steckbrief', Projektleitung: 'Projektleitung aus dem Organigramm', Vorlage: 'Name der Projektvorlage', Stand: 'Datum des Berichts', Version: 'Dokumentversion', Seite: 'Aktuelle Seite', Seiten: 'Seitenzahl gesamt', Logo: 'Logo aus dem Steckbrief (das Feld zeigt dann nur das Logo)' } as Record<string, string>,
+    clear: (f: string) => `${f} leeren`,
+    cleared: (f: string) => `${f} geleert.`,
+    saved: (f: string) => `${f} gespeichert.`,
+    reset: '↺ Vorgabe',
+    resetHint: 'Alle sechs Felder auf die Vorgabe (wie bis V246)',
+    resetDone: 'Kopf- und Fußzeile auf die Vorgabe zurückgesetzt.',
+    preview: 'Vorschau Seite 2',
+    previewHint: 'So erscheinen Kopf- und Fußzeile im Bericht (Beispiel: Seite 2 von 12).',
+    empty: '(leer)',
+  },
   own: (n: number) => (n === 1 ? '1 Kasten hat eine eigene Farbe (im Bearbeiten-Fenster der Grafik gesetzt).' : `${n} Kästen haben eine eigene Farbe (im Bearbeiten-Fenster der Grafik gesetzt).`),
   ownNone: 'Kein Kasten weicht ab – alle Grafiken folgen den Regeln. Eine eigene Farbe je Kasten setzt du im Bearbeiten-Fenster der Grafik (Klick auf den Kasten › „Farbe“).',
   ownHead: 'Abweichungen je Kasten',
@@ -8078,6 +8099,34 @@ export const WELCOME_DESC_TEXT = {
   } as Record<string, string>,
   /** Zeitfenster [von, bis) als Text, z. B. „11–14 Uhr“ */
   hours: (from: number, to: number) => `${from}–${to} Uhr`,
+};
+
+/** V247 (F-260 Schritt 2): zweite Seite im Project Desk – zwei Projekte nebeneinander oder übereinander. */
+export const PROJECT_SPLIT_TEXT = {
+  wheel: 'Seiten',
+  wheelLabel: 'Seiten im Project Desk',
+  modes: { one: '1 Seite', side: '2 nebeneinander', stack: '2 übereinander' } as Record<string, string>,
+  modesHint: {
+    one: 'Ein Projekt wie bisher',
+    side: 'Zwei Projekte nebeneinander – z. B. ein altes Projekt als Vorlage neben dem neuen (unter 1280 px Breite übereinander)',
+    stack: 'Zwei Projekte übereinander – gut für breite Ansichten wie Gantt',
+  } as Record<string, string>,
+  region: (name: string) => `Zweite Seite: ${name}`,
+  project: 'Projekt',
+  projectLabel: 'Projekt der zweiten Seite',
+  picked: (name: string) => `Zweite Seite: ${name}`,
+  swap: '⇄',
+  swapHint: 'Seiten tauschen – das Projekt der zweiten Seite kommt nach links bzw. oben',
+  swapped: (a: string, b: string) => `Getauscht: links ${a}, rechts ${b}.`,
+  close: 'Zweite Seite schließen',
+  closed: 'Zweite Seite geschlossen.',
+  outside: 'außerhalb des Projekt-Filters',
+  outsideHint: 'Der Projekt-Filter des Desks gilt für die erste Seite; die zweite Seite zeigt dieses Projekt trotzdem',
+  locked: 'abgeschlossen – nur zum Ansehen und Übernehmen gedacht',
+  same: 'Beide Seiten zeigen dasselbe Projekt – rechts ein anderes wählen',
+  edge: 'Breite der Seiten',
+  edgeHint: 'Ziehen oder Pfeiltasten: Breite der ersten Seite ändern',
+  noOther: 'Es gibt nur ein Projekt – lege ein zweites an oder hole das Beispielprojekt.',
 };
 
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.

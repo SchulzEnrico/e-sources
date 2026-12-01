@@ -43,7 +43,7 @@ import { ProjectCalendar } from './ProjectCalendar';
 import { useExchange, type ImportMsg } from './ProjectExchange';
 import { EXCHANGE_TEXT as XT } from '../workspace/terms';
 import { foreignCount } from '../workspace/foreign';
-import { PROJECT_FEEDBACK_TEXT, PROJECT_SEARCH_TEXT, PSP_TEXT, SCRUM_TEXT } from '../workspace/terms';
+import { PROJECT_FEEDBACK_TEXT, PROJECT_FIELD_TEXT, PROJECT_SEARCH_TEXT, PROJECT_SPLIT_TEXT, PSP_TEXT, SCRUM_TEXT } from '../workspace/terms';
 import * as Ps from '../workspace/persons';
 import * as Dp from '../workspace/deskProject';
 import { DESK_PROJECT_TEXT as DPT } from '../workspace/terms';
@@ -141,6 +141,15 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   const [note, setNote] = useState('');
   const [undo, setUndo] = useState<{ text: string; u: Pj.ProjectUndo } | null>(null);
   const [view, setViewState] = useState<ProjectView>(loadView);
+  // V247 (F-260 Schritt 2): zweite Seite – Art, Projekt, Ansicht, Breite; aktive Seite für Alt/⌥+S
+  const [split, setSplitState] = useState(loadSplit);
+  const [pane, setPane] = useState<1 | 2>(1);
+  const setSplit = (patch: Partial<ReturnType<typeof loadSplit>>) =>
+    setSplitState((s0) => {
+      const n = { ...s0, ...patch };
+      saveSplit(n);
+      return n;
+    });
   // V106 (F-225 Rest, F-217): Tour „Projekte“ startet einmal von selbst beim ersten Öffnen des Project Desks
   useEffect(() => {
     if (!tourAutoStart('projects')) return;
@@ -342,19 +351,54 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     focusRow(list[j].id);
   };
 
+  const second = split.mode === 'one' || !shown ? undefined : allList.find((p) => p.id === split.project && p.id !== shown.id) ?? allList.find((p) => p.id !== shown.id);
+  const swapPanes = () => {
+    if (!second || !shown) return;
+    const a = shown, v = view;
+    setSel(second.id);
+    setView(split.view);
+    setSplit({ project: a.id, view: v });
+    tell(PROJECT_SPLIT_TEXT.swapped(second.name, a.name));
+  };
+  const edgeKey = (e: React.KeyboardEvent) => {
+    const d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -5 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 5 : 0;
+    if (!d) return;
+    e.preventDefault();
+    setSplit({ width: Math.max(25, Math.min(75, split.width + d)) });
+  };
+  const edgeDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.parentElement?.getBoundingClientRect();
+    if (!box) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      const w = ((ev.clientX - box.left) / box.width) * 100;
+      setSplit({ width: Math.round(Math.max(25, Math.min(75, w))) });
+    };
+    const up = () => (window.removeEventListener('pointermove', move), window.removeEventListener('pointerup', up));
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
   const dateCell = (d: string | undefined, derived: boolean) =>
     !d ? <span className="lc__muted">{T.none}</span> : derived ? <span className="pj__derived" title={T.derivedHint}>{dmy(d)}<span className="sr-only"> ({T.derived})</span></span> : dmy(d);
 
   return (
-    <section className={`lc__group pc pj${view === 'psp' ? ' is-psp' : view === 'gantt' || view === 'net' || view === 'res' || view === 'forms' || view === 'decide' || view === 'feedback' || view === 'risks' || view === 'changes' ? ' is-gantt' : ''}`} aria-labelledby="pj-head">
+    <section className={`lc__group pc pj${view === 'psp' ? ' is-psp' : view === 'gantt' || view === 'net' || view === 'res' || view === 'forms' || view === 'decide' || view === 'feedback' || view === 'risks' || view === 'changes' ? ' is-gantt' : ''}`} aria-labelledby="pj-head" onFocusCapture={(e) => !(e.target as Element).closest?.('.pj2') && setPane(1)} onPointerDownCapture={(e) => !(e.target as Element).closest?.('.pj2') && setPane(1)}>
       <header className="lc__head lc__band">
         <Icon name="project" size={15} className="icon icon--inline" />
         <h3 id="pj-head" className="lc__head-title" title={explain(TERMS.projects)}>
           {T.head}
         </h3>
         {/* V183 (Doc „V183 – Personen in der Projekt-Suche“, S8): Suchfeld zwischen Projektliste und Tour-Knopf */}
-        <ProjectSearchField ws={ws} shown={shown} say={tell} />
+        <ProjectSearchField ws={ws} shown={shown} say={tell} hotkey={!second || pane === 1} />
         <span className="lc__head-tools">
+          {/* V247 (F-260 ZP1): Rad „Seiten“ – 1 Seite · 2 nebeneinander · 2 übereinander */}
+          {allList.length > 1 && (
+            <span className="layouts__label pj__wheel pj__splitwheel">
+              <span aria-hidden="true">{PROJECT_SPLIT_TEXT.wheel}</span>
+              <ModeWheel label={PROJECT_SPLIT_TEXT.wheelLabel} value={split.mode} onChange={(m) => (setSplit({ mode: m as ProjectSplit }), tell(`${PROJECT_SPLIT_TEXT.wheel}: ${PROJECT_SPLIT_TEXT.modes[m]}`))} options={(['one', 'side', 'stack'] as const).map((m) => ({ id: m, name: PROJECT_SPLIT_TEXT.modes[m], hint: PROJECT_SPLIT_TEXT.modesHint[m] }))} />
+            </span>
+          )}
           <button type="button" className="help__run pj__tour" title={T.tourHint} aria-label={T.tourHint} onClick={() => requestTour('projects')}>
             <Icon name="tour" size={13} className="icon icon--inline" /> {T.tour}
           </button>
@@ -449,6 +493,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           {undo && <UndoLine undo={undo} dispatch={dispatch} say={say} onBack={(id) => (setSel(id), setUndo(null), focusRow(id))} />}
         </div>
       ) : (
+        <div className={`pc__split pc__split--${second ? split.mode : 'one'}`} style={second ? ({ '--pj-first': `${split.width}%` } as CSSProperties) : undefined}>
         <div className="pc__body">
           <div className="pc__tablewrap" ref={stickyRef}>
             <table className="pc__table pj__table" aria-labelledby="pj-head" aria-describedby="pj-keys">
@@ -658,6 +703,27 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           ) : (
           <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} />
           )}
+        </div>
+        {second && shown && (
+          <>
+            {split.mode === 'side' && <div className="pc__edge" role="separator" tabIndex={0} aria-orientation="vertical" aria-label={PROJECT_SPLIT_TEXT.edge} aria-valuemin={25} aria-valuemax={75} aria-valuenow={split.width} title={PROJECT_SPLIT_TEXT.edgeHint} onKeyDown={edgeKey} onPointerDown={edgeDrag} />}
+            <ProjectSecondPane
+              ws={ws}
+              dispatch={dispatch}
+              say={say}
+              project={second}
+              view={split.view}
+              firstId={shown.id}
+              outside={!!boundId && !under(second.id)}
+              active={pane === 2}
+              onActivate={() => setPane(2)}
+              onProject={(id) => setSplit({ project: id })}
+              onView={(v) => setSplit({ view: v })}
+              onSwap={swapPanes}
+              onClose={() => (setSplit({ mode: 'one' }), tell(PROJECT_SPLIT_TEXT.closed))}
+            />
+          </>
+        )}
         </div>
       )}
     </section>
@@ -956,8 +1022,12 @@ function LiveLockNote({ ws, chat, onCopy }: { ws: Workspace; chat: string; onCop
  * Project Desk (Bearbeiten möglich, es sind dieselben Daten). Der Steckbrief zeigt das Blatt; Umbenennen, Löschen und
  * Anlegen bleiben im Project Desk.
  */
-export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProject }: { ws: Workspace; p: Project; view: ProjectView; dispatch: (a: Action) => void; say: (t: string) => void; onView: (v: ProjectView) => void; onPickProject: (id: string) => void }) {
+export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProject, link }: { ws: Workspace; p: Project; view: ProjectView; dispatch: (a: Action) => void; say: (t: string) => void; onView: (v: ProjectView) => void; onPickProject: (id: string) => void; link?: { form?: string; row?: string; at: number } }) {
   const [jump, setJump] = useState<{ form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);
+  // V247 (F-260 ZP6): Treffer der Suchleiste der zweiten Seite springen an Formular und Zeile
+  useEffect(() => {
+    if (link?.form) setJump({ form: link.form, row: link.row, at: link.at });
+  }, [link?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const openToc = (x: ContentsEntry) => {
     if (x.kind === 'form') {
       setJump({ form: x.id, at: Date.now() });
@@ -1011,4 +1081,97 @@ export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProj
       return <ProjectSheet key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} />;
   }
   }
+}
+
+/** V247 (F-260 Schritt 2, ZP1/ZP5/ZP6/ZP9): Art der Seiten im Project Desk und die zweite Seite. */
+export type ProjectSplit = 'one' | 'side' | 'stack';
+const SPLIT_KEY = 'es.projectSplit';
+export function loadSplit(): { mode: ProjectSplit; project?: string; view: ProjectView; width: number } {
+  try {
+    const v = JSON.parse(localStorage.getItem(SPLIT_KEY) ?? '{}') as Record<string, unknown>;
+    const mode = (['one', 'side', 'stack'] as const).includes(v.mode as ProjectSplit) ? (v.mode as ProjectSplit) : 'one';
+    const view = VIEWS.includes(v.view as ProjectView) ? (v.view as ProjectView) : 'brief';
+    const width = typeof v.width === 'number' && v.width >= 25 && v.width <= 75 ? v.width : 50;
+    return { mode, project: typeof v.project === 'string' ? v.project : undefined, view, width };
+  } catch {
+    return { mode: 'one', view: 'brief', width: 50 };
+  }
+}
+export function saveSplit(s: { mode: ProjectSplit; project?: string; view: ProjectView; width: number }): void {
+  try {
+    localStorage.setItem(SPLIT_KEY, JSON.stringify(s));
+  } catch {
+    /* ohne Speicher: nur bis zum Neuladen */
+  }
+}
+
+/** Zweite Seite: eigenes Projekt-Rad, eigenes Rad „Ansicht“, eigene Suchleiste, ⇄ tauschen, ✕ schließen (oben links). */
+export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, outside, active, onActivate, onProject, onView, onSwap, onClose }: {
+  ws: Workspace;
+  dispatch: (a: Action) => void;
+  say: (t: string) => void;
+  project: Project;
+  view: ProjectView;
+  firstId?: string;
+  outside: boolean;
+  active: boolean;
+  onActivate: () => void;
+  onProject: (id: string) => void;
+  onView: (v: ProjectView) => void;
+  onSwap: () => void;
+  onClose: () => void;
+}) {
+  const S = PROJECT_SPLIT_TEXT;
+  const all = Pj.projectRows(ws).map((r) => r.project);
+  const [link, setLink] = useState<{ form?: string; row?: string; at: number } | undefined>(undefined);
+  const closed = project.state === 'done' || project.state === 'stopped';
+  // Meldungen der zweiten Seite stehen an ihr (#perfekte Fokussierung), nicht links
+  const [msg, setMsg] = useState('');
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const here = (t: string) => {
+    window.clearTimeout(timer.current);
+    setMsg(t);
+    say(t);
+    timer.current = noticeLater(() => setMsg(''));
+  };
+  return (
+    <section className={`pj2${active ? ' is-active' : ''}`} aria-label={S.region(project.name)} onFocusCapture={onActivate} onPointerDownCapture={onActivate}>
+      <header className="pj2__head">
+        <button type="button" className="pj2__x fmedia__x" aria-label={S.close} title={S.close} onClick={onClose}>
+          ✕
+        </button>
+        <span className="layouts__label pj__wheel">
+          <span aria-hidden="true">{S.project}</span>
+          <ModeWheel label={S.projectLabel} value={project.id} options={all.map((x) => ({ id: x.id, name: x.name }))} onChange={(id) => (onProject(id), here(S.picked(all.find((x) => x.id === id)?.name ?? '')))} />
+        </span>
+        <span className="layouts__label pj__wheel pj__viewwheel">
+          <span aria-hidden="true">{PSP_TEXT.view}</span>
+          <ModeWheel label={`${PSP_TEXT.viewLabel} (2)`} value={view} onChange={(v) => (onView(v as ProjectView), here(`${PSP_TEXT.view}: ${PSP_TEXT.views[v as ProjectView]}`))} options={VIEWS.map((v) => ({ id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
+        </span>
+        <ProjectSearchField
+          ws={ws}
+          shown={project}
+          say={here}
+          hotkey={active}
+          label={`${PROJECT_FIELD_TEXT.region} (2)`}
+          onOpen={(t) => {
+            if (t.project !== project.id) onProject(t.project);
+            if (t.form) (onView('forms'), setLink({ form: t.form, row: t.row, at: Date.now() }));
+            else if (t.view && VIEWS.includes(t.view as ProjectView)) onView(t.view as ProjectView);
+          }}
+        />
+        <button type="button" className="help__run pj2__swap" title={S.swapHint} aria-label={S.swapHint} onClick={onSwap}>
+          {S.swap}
+        </button>
+        {outside && <span className="pj2__note" title={S.outsideHint}>{S.outside}</span>}
+        {closed && <span className="pj2__note">🔒︎ {S.locked}</span>}
+        {project.id === firstId && <span className="pj2__note" role="status">{S.same}</span>}
+        {msg && <span className="paper__msg pj2__msg" role="status">{msg}</span>}
+      </header>
+      <div className="pj2__body">
+        <ProjectViewBody key={project.id} ws={ws} p={project} view={view} dispatch={dispatch} say={say} onView={onView} onPickProject={onProject} link={link} />
+      </div>
+    </section>
+  );
 }

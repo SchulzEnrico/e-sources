@@ -23,7 +23,7 @@ import * as Fb from './feedback';
 import * as Dc from './decisions';
 import { embedMedia, logoId } from './fieldMedia';
 import { ABBREV_CSS, BACK_SCRIPT, type GlossRow, glossaryRowsOf, withGlossary } from './abbrevs';
-import { FONT_CSS, REPORT_LAYOUT, layoutOf, printFooter, svgColorsOf, textOn } from './layoutRules';
+import { FONT_CSS, PRINT_BANDS, REPORT_LAYOUT, bandsOf, fillBand, layoutOf, svgColorsOf, textOn, type PrintBands, type PrintToken } from './layoutRules';
 
 export const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const dmy = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : d);
@@ -370,6 +370,25 @@ export function reportPicRefs(ws: Workspace, pid: string): string[] {
   return [...new Set(out)];
 }
 
+const BAND_BOX: Record<keyof PrintBands, string> = { tl: 'top-left', tc: 'top-center', tr: 'top-right', bl: 'bottom-left', bc: 'bottom-center', br: 'bottom-right' };
+/**
+ * V247 (F-265): @page-Regeln aus den sechs Feldern – Texte, Seitenzähler, Logo (laufendes Element, nur mit Paged.js).
+ * Ein Feld mit {Logo} zeigt nur das Logo; ohne Logo den übrigen Text. Deckblatt (erste Seite) ohne Kopf/Fuß, außer `cover`.
+ */
+export function bandsCss(b: PrintBands, vals: Partial<Record<PrintToken, string>>, logo: boolean, cover: boolean): string {
+  const boxes = PRINT_BANDS.map((k) => {
+    const parts = fillBand(b[k], vals, logo);
+    const top = k[0] === 't';
+    const font = `font: 9pt sans-serif; color: ${top ? '#555' : '#888'};`;
+    if (parts.some((x) => 'logo' in x)) return `@${BAND_BOX[k]} { content: element(pagelogo); vertical-align: ${top ? 'bottom' : 'top'}; text-align: ${k[1] === 'l' ? 'left' : k[1] === 'c' ? 'center' : 'right'}; }`;
+    if (!parts.length) return '';
+    const content = parts.map((x) => ('text' in x ? `"${cssText(x.text)}"` : 'counter' in x ? `counter(${x.counter})` : '')).join(' ');
+    return `@${BAND_BOX[k]} { content: ${content}; ${font} }`;
+  }).filter(Boolean);
+  const first = cover ? '' : `\n@page :first { ${PRINT_BANDS.map((k) => `@${BAND_BOX[k]} { content: none; }`).join(' ')} }`;
+  return `@page { size: A4; margin: 22mm 16mm 20mm;\n  ${boxes.join('\n  ')} }${first}`;
+}
+
 export function reportHtml(ws: Workspace, pid: string, o: { version?: string; day: string; inks?: ReadonlyMap<string, string>; base?: string; pics?: ReadonlyMap<string, string>; paged?: string; noGloss?: boolean }): string {
   const p = projectById(ws, pid);
   if (!p) return '';
@@ -377,21 +396,18 @@ export function reportHtml(ws: Workspace, pid: string, o: { version?: string; da
   const no = p.charter?.no ?? '';
   const head = [no, p.name].filter(Boolean).join(' · ');
   const st = projectStatus(ws, pid, o.day);
-  // V155 (F-236 G3 Rest): Fußzeile nach der Layout-Vorlage (Projektnummer, Seite)
-  const foot = printFooter(layoutOf(p), { no, name: p.name, stand: `Stand ${dmy(o.day)}` });
   const logo = logoId(p.charter?.logo);
   const logoUrl = logo ? o.pics?.get(logo) : undefined;
   const logoOk = !!logoUrl && layoutOf(p).printLogo && /^data:image\//.test(logoUrl);
   // V158: Logo oben rechts auf jeder Seite wie im Report (laufendes Element – nur mit Paged.js, sonst nur auf dem Deckblatt)
   const runLogo = logoOk && !!o.paged;
+  // V247 (F-265): Kopf- und Fußzeile aus sechs Feldern mit Platzhaltern (Layout-Vorlage › Druck), leer = nichts
+  const lay = layoutOf(p);
+  const vals = { Projektnummer: no, Projekt: p.name, Auftraggeber: p.charter?.client ?? '', Projektleitung: leadName(ws, p) ?? '', Vorlage: tpl.name, Stand: dmy(o.day), Version: String(docVersion(p) ?? o.version ?? '1') };
+  const pageCss = bandsCss(bandsOf(lay), vals, runLogo, lay.printCover);
   const out: string[] = [];
   out.push(`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc(`Projektbericht ${head}`)}</title><style>
-@page { size: A4; margin: 22mm 16mm 20mm;
-  @top-left { content: "${cssText(head)}"; font: 9pt sans-serif; color: #555; }
-  ${runLogo ? `@top-center { content: "${cssText(tpl.name)}"; font: 9pt sans-serif; color: #555; } @top-right { content: element(pagelogo); vertical-align: bottom; }` : `@top-right { content: "${cssText(tpl.name)}"; font: 9pt sans-serif; color: #555; }`}
-  @bottom-left { content: "${cssText(foot.left)}"; font: 9pt sans-serif; color: #888; }
-  @bottom-center { content: "${cssText(`Version ${docVersion(p) ?? o.version ?? '1'}`)}"; font: 9pt sans-serif; color: #888; }
-  ${foot.page ? '@bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 9pt sans-serif; color: #888; }' : ''} }
+${pageCss}
 body { font: 10.5pt/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1b1b; margin: 0; }
 h1 { font-size: 20pt; margin: 0 0 4pt; } h2 { font-size: 13pt; margin: 18pt 0 6pt; border-bottom: 1px solid #999; padding-bottom: 2pt; break-after: avoid; }
 h3 { font-size: 11pt; margin: 10pt 0 4pt; break-after: avoid; }
@@ -399,7 +415,7 @@ h3 { font-size: 11pt; margin: 10pt 0 4pt; break-after: avoid; }
 .calc { display: block; color: #666; font-style: italic; font-weight: normal; font-size: 8.5pt; } .over { color: #d00000; }
 table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; table-layout: fixed; } th, td { border: 1px solid #bbb; padding: 3pt 4pt; vertical-align: top; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; hyphens: auto; }
 @page wide { size: A4 landscape; margin: 18mm 14mm 16mm; }
-figure.figpart { break-inside: avoid; } figure.figpart + figure.figpart { break-before: page; }
+figure.figpart { break-inside: avoid; } .pg-break { break-before: page; } #f-charter { break-before: page; } #f-charter + section { break-before: page; } .keep { break-inside: avoid; } figure.figpart + figure.figpart { break-before: page; }
 ${o.paged ? 'section.wide table { font-size: 7.5pt; } section.wide th, section.wide td { padding: 2pt 2.5pt; }' : 'section.wide { page: wide; }'} #an-fb, #an-dc { break-before: page; } .annex__item { break-before: page; break-inside: avoid; } h2 + .annex__item { break-before: auto; } tr.annex__sec th { background: #d9d9d9; } .annex__pics { display: flex; flex-wrap: wrap; gap: 6px; } .annex__pics figure { margin: 0; break-inside: avoid; } .annex__pics img { display: block; max-width: 100%; max-height: 8cm; border: 1px solid #bbb; } .annex__pics figcaption { font-size: 8pt; color: #555; } ${o.paged ? '' : 'section.wide table { font-size: 8pt; }'}
 /* F-266 (V246): Paged.js kennt nur ein Seitenformat – breite Formulare bleiben dort hochkant (sonst rechts abgeschnitten) */
 th { background: #eee; } thead { display: table-header-group; } tr { break-inside: avoid; }
@@ -410,7 +426,7 @@ table.kv th { width: 34%; } .empty { color: #777; font-style: italic; } .cover {
 table.wpsheet { border: 2px solid #111; break-inside: avoid; } table.kv.wpsheet th { width: auto; background: #d9d9d9; } table.wpsheet col.wpsheet__l { width: 17%; } table.wpsheet th.wpsheet__head { background: #8a8a8a; color: #fff; font-size: 18pt; vertical-align: middle; padding-left: 12pt; } table.wpsheet td.sheethead__qr { padding: 3pt; background: #fff; } table.wpsheet td.sheethead__qr svg { display: block; width: 74pt; height: 74pt; }
 table.charter > tbody > tr > th { width: 26%; } .charterbox { break-inside: avoid; } .charterbox table { font-size: 8.5pt; line-height: 1.25; margin-bottom: 2pt; } .charterbox th, .charterbox td { padding: 1.5pt 3pt; } .charterbox .grid th, .charterbox .grid td { padding: 1pt 3pt; } .charterbox .calc { font-size: 7.5pt; } .charterbox .sign { min-height: 30pt; } .charterbox .sign__ink { height: 24pt; } .charterbox .meta { margin: 0 0 6pt; } table.charter td.sub { padding: 0; } table.charter .grid { margin: 0; border: 0; } table.charter .grid th { background: #f6f6f6; font-weight: normal; } table.charter .grid.rows th { width: 34%; } td.is-strong { font-weight: bold; }
 .sheetqr { float: right; width: 92pt; margin: 0 0 4pt 10pt; display: flex; flex-direction: column; align-items: flex-end; gap: 1pt; color: #666; text-decoration: none; break-inside: avoid; } .sheetqr svg { display: block; width: 46pt; height: 46pt; } .sheetqr__url { font-size: 6pt; line-height: 1.2; text-align: right; overflow-wrap: anywhere; } .sheetqr--cover { float: none; margin: 14pt 0 0 auto; }
-.sign__who { font-size: 8.5pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } ${o.paged ? '' : 'section.wide img.fig { max-height: 150mm; }'} section figure.figpart img.fig { max-height: 228mm; }
+.sign__who { font-size: 8.5pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } ${o.paged ? '' : 'section.wide img.fig { max-height: 150mm; }'} section figure.figpart img.fig { max-height: 215mm; }
 .logo { float: right; max-height: 22mm; max-width: 50mm; }
 .cover--own { display: flex; flex-direction: column; min-height: 240mm; } .cover__logo { display: block; margin: 0 auto 4pt; max-height: 34mm; max-width: 150mm; } .cover__title { text-align: center; font-size: 26pt; margin: 2pt 0; } .cover__sub { text-align: center; font-size: 14pt; margin: 0 0 6pt; padding-top: 4pt; border-top: 2px solid #5a130c; color: #333; }
 .cover__pic { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-wrap; } .cover__pic figure.media img { max-height: 140mm; max-width: 150mm; border: 0; } .cover__pic figure.media figcaption { display: none; }
@@ -542,7 +558,8 @@ export function charterHtml(ws: Workspace, p: Project, f: FormDef, cols: Fk.Form
   out.push('</tbody></table><p class="meta">Abbildung: Formular: Projektsteckbrief</p></div>');
   // Ergänzungen nach ICB4 (nicht auf dem Blatt des Reports) – nur ausgefüllte Felder
   const extras = CHARTER_EXTRAS.filter((k) => shown.has(k)).map((k) => cols.find((x) => x.key === k)!).map((x) => [x.label, displayValue(ws, p, x, Fk.cellValue(ws, p.id, f, p.id, x.key))] as const).filter(([, val]) => val);
-  if (extras.length) out.push(`<h3>Ergänzungen nach ICB4 <span class="icb">4.3.1 · 4.5.1</span></h3><table class="kv"><tbody>${extras.map(([k, val]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(val)}</td></tr>`).join('')}</tbody></table>`);
+  // V247 (Enrico 19:56): Ergänzungen als ein Block – auf der Seite des Steckbriefs, wenn sie passen, sonst ganz auf der nächsten
+  if (extras.length) out.push(`<div class="keep charter__extras"><h3>Ergänzungen nach ICB4 <span class="icb">4.3.1 · 4.5.1</span></h3><table class="kv"><tbody>${extras.map(([k, val]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(val)}</td></tr>`).join('')}</tbody></table></div>`);
   return out.join('');
 }
 
@@ -890,12 +907,45 @@ function tocHtml(tplId: string, forms: readonly FormDef[], annexes: readonly { i
   const li = (e: TocEntry) => `<li class="${e.main ? 'toc__main' : 'toc__sub'}"><a href="${esc(e.href)}"><span class="toc__no">${esc(e.no)}</span><span class="toc__t">${esc(e.name)}</span><span class="toc__dots" aria-hidden="true"></span><span class="toc__pg" href="${esc(e.href)}"></span></a></li>`;
   return `<nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">Inhalt</h2><ol>${tocEntries(tplId, forms, annexes).map(li).join('')}</ol></nav>`;
 }
+/**
+ * V247 (F-266, Enrico 19:56): Seiten-Vorlauf vor Paged.js – misst den Bericht auf Seitenbreite (178 mm) und setzt
+ * `pg-break` (Seitenumbruch davor), wo ein Abschnitt, der auf eine Seite passt, sonst geteilt würde. Längere Abschnitte
+ * fließen; darin bleiben Überschriften bei ihrem Inhalt und Blöcke (`.keep`, Abbildungen, Steckbrief-Blatt) ganz.
+ * Wartet vorher, bis die Grafiken (Bilder) ihre Höhe haben.
+ */
+export const KEEP_SCRIPT = `function esKeep(){
+var imgs=[].slice.call(document.images);
+return Promise.all(imgs.map(function(i){return i.decode?i.decode().catch(function(){}):0;})).then(function(){
+var mm=96/25.4,H=(297-22-20)*mm*0.99,FIT=H*0.95,b=document.body,w=b.style.width;b.style.width=((210-32)*mm)+'px';
+var fr=document.createElement('style');fr.textContent='section,nav,div.keep,div.charterbox,div.annex__item{display:flow-root}';document.head.append(fr);
+var cs=function(e){return getComputedStyle(e);};
+var hOf=function(e){var c=cs(e);return e.getBoundingClientRect().height+parseFloat(c.marginTop)+parseFloat(c.marginBottom);};
+var forced=function(e){var c=cs(e);return c.breakBefore==='page'||c.pageBreakBefore==='always'||e.classList.contains('annex__item');};
+var after=function(e){var c=cs(e);return c.breakAfter==='page'||c.pageBreakAfter==='always';};
+var y=0,hold=false;
+var skip=function(e){var c=cs(e);return /^(SCRIPT|STYLE)$/.test(e.tagName)||e.classList.contains('bar')||e.classList.contains('pagelogo')||c.display==='none'||c.position==='fixed'||c.position==='absolute'||c.float!=='none';};
+var brk=function(e){if(y<=0)return;var t=e;for(;;){var p=t.previousElementSibling;while(p&&skip(p))p=p.previousElementSibling;if(p||!t.parentElement||t.parentElement===b)break;t=t.parentElement;}t.classList.add('pg-break');y=0;};
+var walk=function(list){for(var i=0;i<list.length;i++){var e=list[i];if(skip(e))continue;if(e.classList.contains('cover')){y=0;hold=false;continue;}
+if(forced(e)){y=0;hold=false;}var h=hOf(e);
+if(/^H[2-4]$/.test(e.tagName)){var j=i+1;while(list[j]&&skip(list[j]))j++;var n=list[j],nh=n?hOf(n):0,whole=n&&nh<=H;if(!hold&&y>0&&y+h+(whole?nh:Math.min(nh,90))>FIT)brk(e);y+=h;hold=whole;continue;}
+if(h<=H){if(!hold&&y>0&&y+h>FIT)brk(e);hold=false;y+=h;if(y>H)y=y%H;}
+else{hold=false;if(e.tagName==='SECTION'||e.tagName==='NAV'||e.tagName==='DIV')walk([].slice.call(e.children));else y=(y+h)%H;}
+if(after(e))y=0;}};
+walk([].slice.call(b.children));
+fr.remove();b.style.width=w;});}
+/* nach dem Aufteilen: Seiten ohne Inhalt entfernen (Paged.js setzt bei zwei Umbrüchen am Seitenende eine leere Seite) */
+function esDropBlank(){var ps=[].slice.call(document.querySelectorAll('.pagedjs_page'));var gone=0;ps.forEach(function(p){var c=p.querySelector('.pagedjs_page_content');var real=c&&[].slice.call(c.querySelectorAll('img,svg,table,figure')).some(function(x){return !x.closest('.pagelogo');});if(c&&!c.innerText.trim()&&!real){p.remove();gone++;}});
+if(gone){var left=[].slice.call(document.querySelectorAll('.pagedjs_page'));left.forEach(function(p,i){p.dataset.pageNumber=String(i+1);});var root=document.querySelector('.pagedjs_pages');if(root)root.style.setProperty('--pagedjs-page-count',String(left.length));}
+return gone;}
+`;
+
 /** V156: Paged.js teilt den Bericht vor dem Druck in Seiten und rechnet die Seitenzahlen im Inhalt (target-counter) */
 function pagedScript(src: string): string {
   // Nach dem Aufteilen: Seitenzahlen aus der Seite, auf der das Kapitel steht (target-counter rechnet Paged.js 0.4 hier
   // nicht zuverlässig), Bildschirm-Ansicht als graue Fläche mit weißen Seiten (Paged.js verwirft @media screen) und
   // der Knopf „Drucken“ über den Seiten. Alles erst danach eingefügt, damit es nicht mit aufgeteilt wird.
   const after = `function(){
+esDropBlank();
 var pg=function(el){var p=el&&el.closest('.pagedjs_page');return p?(p.dataset.pageNumber||''):'';};
 document.querySelectorAll('.toc__pg').forEach(function(s){var id=(s.getAttribute('href')||'').slice(1);s.textContent=pg(id&&document.getElementById(id));});
 var st=document.createElement('style');st.textContent='@media screen{html{background:#8a8a8a;color-scheme:light}.pagedjs_pages{padding:56px 0 24px}.pagedjs_page{background:#fff;margin:0 auto 18px;box-shadow:0 1px 6px rgba(0,0,0,.45)}.bar--paged{position:fixed;top:0;left:0;right:0;z-index:9;text-align:center;padding:8px;background:#fff;border-bottom:1px solid #ccc}}@media print{.bar--paged{display:none}}';document.head.append(st);
@@ -903,7 +953,7 @@ var b=document.createElement('div');b.className='bar bar--paged';b.innerHTML='<b
 document.documentElement.dataset.paged='fertig';}`;
   // Vorher: Grafiken als Bild (ein Block) – sonst versucht Paged.js, den SVG-Text zu teilen, und bricht ab
   const before = `function(){document.querySelectorAll('figure > svg').forEach(function(s){if(!s.getAttribute('xmlns'))s.setAttribute('xmlns','http://www.w3.org/2000/svg');var vb=(s.getAttribute('viewBox')||'').split(/\\s+/);if(vb.length===4){s.setAttribute('width',vb[2]);s.setAttribute('height',vb[3]);}var i=document.createElement('img');i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s));i.alt=(s.querySelector('title')||{}).textContent||'Abbildung';i.className='fig';s.replaceWith(i);});}`;
-  return `<script>window.PagedConfig={auto:true,before:${before},after:${after}};</script><script src="${esc(src)}"></script>`;
+  return `<script>${KEEP_SCRIPT}window.PagedConfig={auto:true,before:function(){(${before})();return esKeep();},after:${after}};</script><script src="${esc(src)}"></script>`;
 }
 function layoutCss(p: Project): string {
   if (!p.layout) return '';

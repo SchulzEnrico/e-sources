@@ -12,7 +12,7 @@ import { Fragment, type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, u
 import type { Project, Workspace } from '../workspace/types';
 import { type ProjectHit, dropMark, markOf, personMark, searchProjects, targetOf } from '../workspace/projectSearch';
 import { type SearchKind, rankHits } from '../workspace/searchRank';
-import { holdProjectLink } from '../workspace/projectLink';
+import { holdProjectLink, type ProjectLink } from '../workspace/projectLink';
 import { dayOf } from '../workspace/notes';
 import { PROJECT_FIELD_TEXT as T, PROJECT_SEARCH_TEXT } from '../workspace/terms';
 import { projectHitExtra, projectHitTitle, projectHitView } from './projectHitView';
@@ -38,7 +38,8 @@ export function fieldChipOf(h: ProjectHit): Exclude<FieldChip, 'all'> {
 
 type Item = { kind: 'hit'; hit: ProjectHit } | { kind: 'scope' };
 
-export function ProjectSearchField({ ws, shown, say }: { ws: Workspace; shown: Project | undefined; say: (t: string) => void }) {
+/** V247 (F-260 ZP6): je Seite eine eigene Suchleiste – `onOpen` öffnet Treffer in der eigenen Seite, `hotkey` (Vorgabe an) schaltet Alt/⌥+S für die aktive Seite. */
+export function ProjectSearchField({ ws, shown, say, onOpen, hotkey = true, label }: { ws: Workspace; shown: Project | undefined; say: (t: string) => void; onOpen?: (t: ProjectLink) => void; hotkey?: boolean; label?: string }) {
   const uid = useId().replace(/:/g, '');
   const listId = `${uid}-list`;
   const optId = (i: number) => `${uid}-opt-${i}`;
@@ -77,6 +78,7 @@ export function ProjectSearchField({ ws, shown, say }: { ws: Workspace; shown: P
   }, [query]);
   // S9: Alt/⌥+S springt ins Feld (Alt/⌥+K ist schon „Desk wechseln“; über e.code, weil ⌥S auf dem Mac ein Sonderzeichen tippt)
   useEffect(() => {
+    if (!hotkey) return;
     const on = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyS') return;
       e.preventDefault();
@@ -86,7 +88,7 @@ export function ProjectSearchField({ ws, shown, say }: { ws: Workspace; shown: P
     };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
-  }, []);
+  }, [hotkey]);
   useEffect(() => {
     if (!show) return;
     list.current?.querySelector<HTMLElement>(`#${CSS.escape(optId(cur))}`)?.scrollIntoView({ block: 'nearest' });
@@ -117,6 +119,7 @@ export function ProjectSearchField({ ws, shown, say }: { ws: Workspace; shown: P
     setOpen(false);
     setQuery('');
     input.current?.blur(); // wie die zentrale Suche: der Fokus geht an die gefundene Zeile
+    if (onOpen) return onOpen(t);
     holdProjectLink(t);
     window.dispatchEvent(new CustomEvent(STEER_EVENT));
   };
@@ -180,7 +183,7 @@ export function ProjectSearchField({ ws, shown, say }: { ws: Workspace; shown: P
     : `${marked ? `${PROJECT_SEARCH_TEXT.mark(marked.person.name)}. ` : ''}${chip === 'all' ? '' : `${T.filter(T.chips[chip])} `}${shownHits.length ? T.count(shownHits.length, scope && shown ? shown.name : null) : marked ? PROJECT_SEARCH_TEXT.markNone(marked.person.name) : T.none}`;
 
   return (
-    <div className="search pjq" role="search" aria-label={T.region}>
+    <div className="search pjq" role="search" aria-label={label ?? T.region}>
       <Icon name="search" size={13} className="icon pjq__glass" />
       <input
         ref={input}

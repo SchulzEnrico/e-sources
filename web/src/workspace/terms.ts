@@ -1479,8 +1479,9 @@ export const DRAFT_TEXT = {
 /** V83 (F-206 Schritt 5): Knopf „Notizen & Aufgaben“ (bis V188; im Code/in der Hilfe „Notes & Tasks“) – ersetzt NewPad.
  *  V189 (F-248, W16): heißt „Notizen & Dokumente“; To-do, Kanban und Eisenhower stehen im neuen Knopf „Aufgaben“ (TASKS_TEXT). */
 export const NT_TEXT = {
-  name: 'Notizen & Dokumente',
-  label: 'Notizen & Dokumente (Alt/⌥+N): neues Pad, Notiz suchen, Dokument öffnen, Pads verteilen, ins Dock oder ausblenden, Note Desk · Task Desk · Project Desk · Source Desk',
+  // V225 (Enrico 08:16): heißt „NewDoc“ – wie NewDesk und NewSlot
+  name: 'NewDoc',
+  label: 'NewDoc – Notizen und Dokumente (Alt/⌥+N): neues Pad, Notiz suchen, Dokument öffnen, Pads verteilen, ins Dock oder ausblenden, Note Desk · Task Desk · Project Desk · Source Desk',
   find: 'Notiz suchen …',
   findHint: 'Öffnet die Suche oben für deine Notizen',
   pads: 'Pads',
@@ -1715,8 +1716,9 @@ export const DOC_TEXT = {
 
 /** V189 (F-248, Doc V188 W16–W18): Knopf „Aufgaben“ und Task Desk. Kürzel Alt/⌥+B (Boards) statt W16 „Alt/⌥+T“ – T wechselt seit F-38 den Tab im Portal. */
 export const TASKS_TEXT = {
-  name: 'Aufgaben',
-  label: 'Aufgaben (Alt/⌥+B): neue To-do-Liste, Kanban-Board, Eisenhower-Matrix, Task Desk und Cockpit „Aufgaben“',
+  // V225 (Enrico 08:16): heißt „NewTask“
+  name: 'NewTask',
+  label: 'NewTask – Aufgaben (Alt/⌥+B): neue To-do-Liste, Kanban-Board, Eisenhower-Matrix, Task Desk und Cockpit „Aufgaben“',
   open: 'Task Desk öffnen',
   openHint: 'Alle Aufgaben-Sheets dieses Desks und „Alle Aufgaben“ (überfällig, heute fällig)',
   cockpit: 'Im Cockpit „Aufgaben“ …',
@@ -6231,12 +6233,19 @@ export const SCRUM_TEXT = {
 /** V223 (Doc „Uhr mit Klapp-Anzeige, Timer und Kalender“, U1–U11): Uhr auf der Mittelachse der Kopfleiste. */
 export const CLOCK_TEXT = {
   word: 'Uhr',
-  label: (time: string, day: string, run?: string) => `Uhr, ${time}, ${day}${run ? ` – läuft: ${run}` : ''} – Timer und Kalender öffnen`,
+  label: (time: string, day: string, run?: string) => `Uhr, ${time}, ${day}${run ? ` – läuft: ${run}` : ''} – Timer, Stechuhr und Kalender öffnen`,
   runFocus: 'Fokus-Timer',
   runPause: 'Pause',
   sheetTitle: 'Uhr',
-  wheel: 'Timer oder Kalender',
-  tabTimer: 'Timer',
+  wheel: 'Timer und Stechuhr oder Kalender',
+  tabTimer: 'Timer & Stechuhr',
+  // V225 (Enrico 08:13 „Der Fokus Timer und die Stechuhr sind noch nicht in die Uhr integriert“)
+  focusHead: 'Fokus-Timer',
+  focusStart: 'Fokus starten',
+  focusStarted: 'Fokus-Timer läuft.',
+  clockHead: 'Stechuhr',
+  clockLine: (state: string, work: string) => `${state} · heute ${work}`,
+  clockOpen: 'Stechuhr …',
   tabCal: 'Kalender',
   close: 'Schließen',
   showLegend: 'An der Uhr zeigen',

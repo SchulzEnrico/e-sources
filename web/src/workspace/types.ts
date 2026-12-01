@@ -1884,12 +1884,20 @@ export interface FormDef {
   icb?: string;
   /** eigene Felder, die zur Vorlage gehören (aus „Als Vorlage speichern“) */
   fields?: FormFieldDef[];
+  /** F-253 (V225): Untertitel im Wortlaut des Leitfadens, z. B. „Darstellung von operationalisierten Zielen …“ */
+  sub?: string;
+  /** F-253: Einrückung in der Gliederung – 0 Kapitel (Standard), 1 Unterkapitel, 2 Unter-Unterkapitel */
+  depth?: 1 | 2;
+  /** F-253: ausgeblendet – fehlt in Kapitel-Rad, Inhalt, Bericht und Suche; Inhalte bleiben gespeichert */
+  off?: true;
 }
 /** F-226 (G3/G4): Vorlage – Reihe von Formularen. */
 export interface FormTemplate {
   id: string;
   name: string;
   forms: FormDef[];
+  /** F-253 (V225): Kapitelnummern zählt E-Sources nach Reihenfolge und Einrückung (sonst gilt `chapter` je Blatt) */
+  auto?: true;
 }
 /** F-226 (G4): Formulare eines Projekts – Vorlage, Änderungen daran und Werte eigener Felder. */
 export interface ProjectForms {

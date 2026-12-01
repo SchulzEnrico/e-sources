@@ -363,7 +363,7 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
     if (!open && !msg && !list) return;
     const place = () => {
       const b = btn.current?.getBoundingClientRect();
-      const r = b && b.width > 0 ? b : (document.querySelector('.toolbar .ovf__knob, .toolbar')?.getBoundingClientRect() ?? null);
+      const r = b && b.width > 0 ? b : ((document.querySelector('.toolbar button.tb-clock') ?? document.querySelector('.toolbar .ovf__knob, .toolbar'))?.getBoundingClientRect() ?? null);
       if (!r) return;
       const w = Math.min(320, window.innerWidth - 16);
       const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
@@ -412,7 +412,7 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
   };
 
   return (
-    <span className="tb-ft" data-ovf-keep={t || s.more.length ? '' : undefined}>
+    <span className="tb-ft tb-ft--inclock">
       <button
         ref={btn}
         type="button"

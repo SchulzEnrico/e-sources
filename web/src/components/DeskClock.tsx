@@ -18,7 +18,12 @@ import { isoDay, isoWeek, shiftDay, shiftMonth } from '../workspace/kanbanViews'
 import { CLOCK_TEXT as T } from '../workspace/terms';
 import { PROBE } from '../workspace/probe';
 import { noticeLater } from '../workspace/flash';
-import { openFocusTimer, openTimerList, useFocusTimer } from './FocusTimer';
+import { openFocusTimer, openTimerList, startFocusOn, useFocusTimer } from './FocusTimer';
+import { toggleClock } from './TimeSheet';
+import * as TS from '../workspace/timeSheet';
+import * as Ps from '../workspace/persons';
+import { TIME_TEXT } from '../workspace/terms';
+import type { StampKind } from '../workspace/types';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 
@@ -165,21 +170,39 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
         else if (v < 0) el.style.marginRight = `${-v}px`;
         if (v) el.dataset.clkm = '1';
       };
-      place(m);
-      for (let i = 0; i < 3; i++) {
-        // V224: die Ziffern stehen auf der Mitte, Wochentag und Datum hängen links davor
+      // V225 (Fehler Uhr-Mitte): immer bei 0 beginnen (sonst hängt das Ergebnis vom vorigen Rand ab, der die Suche
+      // stauchen kann) und messen, wie stark der Rand wirkt: In der mittig ausgerichteten Gruppe halb, steht am Ende der
+      // Überlauf-Knopf mit margin-left: auto, ganz – oder gar nicht (dann frisst der auto-Rand ihn).
+      m = 0;
+      place(0);
+      const facesX = () => {
         const r = (b.querySelector<HTMLElement>('.tb-clock__faces') ?? b).getBoundingClientRect();
-        const t = bar.getBoundingClientRect();
-        const c = center.getBoundingClientRect();
-        // belegt = Breiten aller sichtbaren Elemente + Abstände + eigener Rand (der Überlauf-Knopf schiebt sich mit margin-left: auto ans Ende)
-        const gap = parseFloat(getComputedStyle(center).columnGap) || 0;
-        const used = shown.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) + gap * Math.max(0, shown.length - 1);
-        const free = Math.max(0, c.width - used - 8);
-        const delta = t.left + t.width / 2 - (r.left + r.width / 2);
-        if (Math.abs(delta) < 1) break;
-        const next = Math.round(Math.max(-free, Math.min(free, m + 2 * delta)));
+        return r.left + r.width / 2;
+      };
+      const t = bar.getBoundingClientRect();
+      const target = t.left + t.width / 2;
+      const c = center.getBoundingClientRect();
+      // frei = Breite der Mitte – Breiten aller sichtbaren Elemente – Abstände (ohne Rand gemessen)
+      const gap = parseFloat(getComputedStyle(center).columnGap) || 0;
+      const used = shown.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) + gap * Math.max(0, shown.length - 1);
+      const free = Math.max(0, c.width - used - 8);
+      let x = facesX();
+      let best = { m: 0, d: Math.abs(target - x) };
+      let gain = 0.5;
+      for (let i = 0; i < 6 && best.d >= 1; i++) {
+        const next = Math.round(Math.max(-free, Math.min(free, m + (target - x) / gain)));
         if (next === m) break;
+        place(next);
+        const nx = facesX();
+        const g = (nx - x) / (next - m);
         m = next;
+        x = nx;
+        if (Math.abs(target - x) < best.d) best = { m, d: Math.abs(target - x) };
+        if (g < 0.1) break; // Rand wirkt in diese Richtung nicht
+        gain = g;
+      }
+      if (best.m !== m) {
+        m = best.m;
         place(m);
       }
       b.dataset.m = String(m);
@@ -190,8 +213,21 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
     ro.observe(bar);
     ro.observe(b); // V224: Breite ändert sich, wenn Datum oder Sekunden erscheinen (Rand zählt nicht mit – keine Schleife)
     const center = b.parentElement;
+    // V225 (Fehler Uhr-Mitte): Die Kopfleiste blendet Elemente per Klasse ein und aus („10 weitere“) – das ändert weder
+    // die Breite der Mitte noch ihre Kinderliste. Darum jedes Element der Gruppe beobachten: Ein- und Ausblenden ändert
+    // seine Größe, der Ausgleichsrand nicht (Rand zählt nicht zur Größe – keine Schleife).
+    const watchKids = () => {
+      if (!center) return;
+      for (const el of center.children) ro.observe(el);
+    };
     if (center) ro.observe(center);
-    const mo = center ? new MutationObserver(measure) : null;
+    watchKids();
+    const mo = center
+      ? new MutationObserver(() => {
+          watchKids();
+          measure();
+        })
+      : null;
     mo?.observe(center!, { childList: true, subtree: false });
     window.addEventListener('resize', measure);
     return () => {
@@ -382,7 +418,7 @@ function ClockSheet(props: {
           <Icon name="close" size={14} />
         </button>
       </div>
-      {prefs.tab === 'timer' ? <TimerPart timers={props.timers} now={now} onClose={props.onClose} /> : <CalendarPart ws={ws} dispatch={props.dispatch} prefs={prefs} setPrefs={setPrefs} now={now} onOpenNote={props.onOpenNote} onOpenProject={props.onOpenProject} />}
+      {prefs.tab === 'timer' ? <TimerPart ws={ws} dispatch={props.dispatch} timers={props.timers} now={now} onClose={props.onClose} /> : <CalendarPart ws={ws} dispatch={props.dispatch} prefs={prefs} setPrefs={setPrefs} now={now} onOpenNote={props.onOpenNote} onOpenProject={props.onOpenProject} />}
       <fieldset className="clk-sheet__show">
         <legend>{T.showLegend}</legend>
         <label>
@@ -400,39 +436,99 @@ function ClockSheet(props: {
 }
 
 /** U6: zweiter Zugang zu den Timern – Überblick hier, Bedienung wie gewohnt am Fokus-Timer. */
-function TimerPart({ timers, now, onClose }: { timers: ReturnType<typeof useFocusTimer>; now: number; onClose: () => void }) {
+function TimerPart({ ws, dispatch, timers, now, onClose }: { ws: Workspace; dispatch: Dispatch<Action>; timers: ReturnType<typeof useFocusTimer>; now: number; onClose: () => void }) {
   const rows: { name: string; rest: string; held: boolean }[] = [];
   if (timers.t) rows.push({ name: timers.t.phase === 'pause' ? T.runPause : T.runFocus, rest: FT.clock(FT.remaining(timers.t, now)), held: !!timers.t.heldAt });
   for (const m of timers.more) rows.push({ name: m.name, rest: FT.clock(FT.remaining(m, now)), held: !!m.heldAt });
+  // V225: Meldung am Ort (Stempel, Start) – direkt unter dem Knopf, der sie ausgelöst hat
+  const [said, setSaid] = useState<{ at: 'focus' | 'clock'; text: string } | null>(null);
+  useEffect(() => {
+    if (!said) return;
+    const id = window.setTimeout(() => setSaid(null), 4000);
+    return () => window.clearTimeout(id);
+  }, [said]);
   const go = (fn: () => void) => {
     onClose();
     window.setTimeout(fn, 0);
   };
+  // V225 (Enrico 08:13): Stechuhr im Uhr-Blatt – Zustand, heutige Zeit und Stempel wie im Stechuhr-Fenster (Alt/⌥+U)
+  const me = Ps.meId(ws);
+  const day = TS.clockDay(ws, me, TS.dayOf(now));
+  const st = TS.clockState(day);
+  const pr = day ? TS.presence(day, now) : { work: 0, pause: 0 };
+  const kinds: StampKind[] = st === 'out' ? ['in'] : st === 'pause' ? ['back', 'out'] : ['pause', 'out'];
+  const stamp = (kind: StampKind) => {
+    const t = Date.now();
+    dispatch({ type: 'clock', op: { k: 'stamp', person: me, kind }, now: t });
+    setSaid({ at: 'clock', text: TIME_TEXT.stamped(TIME_TEXT.stamp[kind], TS.timeOf(t)) });
+  };
   return (
     <div className="clk-timers">
-      {rows.length ? (
-        <ul className="clk-timers__list" aria-label={T.timersRunning(rows.length)}>
-          {rows.map((r, i) => (
-            <li key={i}>
-              <span className="clk-timers__name">{r.name}</span>
-              <span className="clk-timers__rest">
-                {r.rest}
-                {r.held ? ` · ${T.held}` : ''}
-              </span>
-            </li>
+      <section className="clk-part" aria-labelledby="clk-focus-h">
+        <h3 id="clk-focus-h" className="clk-part__head">
+          <Icon name="focus" size={14} /> {T.focusHead}
+        </h3>
+        {rows.length ? (
+          <ul className="clk-timers__list" aria-label={T.timersRunning(rows.length)}>
+            {rows.map((r, i) => (
+              <li key={i}>
+                <span className="clk-timers__name">{r.name}</span>
+                <span className="clk-timers__rest">
+                  {r.rest}
+                  {r.held ? ` · ${T.held}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="clk-empty">{T.noTimers}</p>
+        )}
+        <div className="clk-timers__acts">
+          {!timers.t && (
+            <button
+              type="button"
+              onClick={() => {
+                startFocusOn();
+                setSaid({ at: 'focus', text: T.focusStarted });
+              }}
+            >
+              {T.focusStart}
+            </button>
+          )}
+          <button type="button" onClick={() => go(openFocusTimer)}>
+            {T.focusTimer}
+          </button>
+          <button type="button" onClick={() => go(openTimerList)}>
+            <Icon name="clock" size={14} /> {T.allTimers}
+          </button>
+        </div>
+        {said?.at === 'focus' && (
+          <p className="clk-said" role="status">
+            {said.text}
+          </p>
+        )}
+      </section>
+      <section className="clk-part" aria-labelledby="clk-stamp-h">
+        <h3 id="clk-stamp-h" className="clk-part__head">
+          <Icon name="clock" size={14} /> {T.clockHead}
+          <span className={`clk-part__state is-${st}`}>{T.clockLine(TIME_TEXT.clockState[st], TS.hm(pr.work))}</span>
+        </h3>
+        <div className="clk-timers__acts">
+          {kinds.map((k) => (
+            <button key={k} type="button" onClick={() => stamp(k)}>
+              {TIME_TEXT.stamp[k]}
+            </button>
           ))}
-        </ul>
-      ) : (
-        <p className="clk-empty">{T.noTimers}</p>
-      )}
-      <div className="clk-timers__acts">
-        <button type="button" onClick={() => go(openFocusTimer)}>
-          <Icon name="focus" size={14} /> {T.focusTimer}
-        </button>
-        <button type="button" onClick={() => go(openTimerList)}>
-          <Icon name="clock" size={14} /> {T.allTimers}
-        </button>
-      </div>
+          <button type="button" onClick={() => go(toggleClock)} aria-keyshortcuts="Alt+U">
+            {T.clockOpen}
+          </button>
+        </div>
+        {said?.at === 'clock' && (
+          <p className="clk-said" role="status">
+            {said.text}
+          </p>
+        )}
+      </section>
     </div>
   );
 }

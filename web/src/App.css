@@ -11567,6 +11567,8 @@ table.cover__kv .paper__in { font-weight: 700; }
 
 /* V186 (F-90/F-107): Fokus-Timer in der Kopfleiste; Meldung am Ort unter dem Knopf; Rest abdunkeln (T4) */
 .tb-ft { position: relative; display: inline-flex; align-items: center; }
+/* V225 (Enrico 08:15 „Die Buttons in der Kopfleiste können dann weg“): Fokus-Timer und Stechuhr stecken im Uhr-Blatt; ihre Fenster (Alt/⌥+O, Alt/⌥+U) öffnen unter der Uhr */
+.toolbar .tb-ft--inclock > button { display: none; }
 .tb-ft__btn { display: inline-flex; align-items: center; gap: 5px; max-width: 260px; }
 .tb-ft__btn .icon { display: inline-block; flex: none; }
 .tb-ft__btn.is-focus { color: var(--accent); font-weight: 600; }
@@ -12418,6 +12420,13 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .clk-timers__rest { font-variant-numeric: tabular-nums; }
 .clk-timers__acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .clk-timers__acts button { display: inline-flex; align-items: center; gap: 5px; }
+/* V225: Fokus-Timer und Stechuhr als zwei Teile im Uhr-Blatt, Meldung am Ort */
+.clk-part + .clk-part { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(var(--accent-rgb), 0.18); }
+.clk-part__head { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12px; font-weight: 600; text-transform: none; }
+.clk-part__state { margin-left: auto; font-weight: 400; color: var(--muted, #8a8a92); font-variant-numeric: tabular-nums; }
+.clk-part__state.is-in { color: var(--ok, #3bb273); }
+.clk-part__state.is-pause { color: var(--warn, #d9a441); }
+.clk-said { margin: 6px 0 0; font-size: 12px; color: var(--muted, #8a8a92); }
 .clk-cal__bar { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .clk-cal__bar > button { min-width: 26px; }
 .clk-cal__month { flex: 1 1 auto; font-weight: 600; text-align: center; white-space: nowrap; }

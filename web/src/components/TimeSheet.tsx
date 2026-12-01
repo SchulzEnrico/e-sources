@@ -387,7 +387,7 @@ export function ClockButton({ ws, dispatch }: { ws: Workspace; dispatch: Dispatc
     if (!open && !msg) return;
     const place = () => {
       const b = btn.current?.getBoundingClientRect();
-      const r = b && b.width > 0 ? b : (document.querySelector('.toolbar .ovf__knob, .toolbar')?.getBoundingClientRect() ?? null);
+      const r = b && b.width > 0 ? b : ((document.querySelector('.toolbar button.tb-clock') ?? document.querySelector('.toolbar .ovf__knob, .toolbar'))?.getBoundingClientRect() ?? null);
       if (!r) return;
       const w = Math.min(340, window.innerWidth - 16);
       setAt({ top: r.bottom + 6, left: Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)), width: w });
@@ -408,7 +408,7 @@ export function ClockButton({ ws, dispatch }: { ws: Workspace; dispatch: Dispatc
   const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), close());
   const label = T.clockSay(T.clockState[st], TS.hm(pr.work));
   return (
-    <span className="tb-ft tb-clock" data-ovf-keep={st !== 'out' ? '' : undefined}>
+    <span className="tb-ft tb-clock tb-ft--inclock">
       <button
         ref={btn}
         type="button"

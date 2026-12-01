@@ -599,8 +599,39 @@ function withoutScrum(t: FormTemplate): FormTemplate {
   if (!out) SCRUM_LESS.set(t, (out = { ...t, forms: t.forms.filter((f) => f.source !== 'sprints') }));
   return out;
 }
+/** F-253 (V225): Kapitelnummern der Gliederung – eigene Nummern je Blatt oder automatisch nach Reihenfolge und Einrückung
+ *  (ausgeblendete Blätter zählen nicht mit, das Deckblatt behält seine Nummer). */
+export function outlineNumbers(t: FormTemplate): Map<string, string> {
+  const out = new Map<string, string>();
+  const c = [0, 0, 0];
+  for (const f of t.forms) {
+    if (f.off) continue;
+    if (!t.auto || f.id === 'cover') {
+      out.set(f.id, f.chapter);
+      continue;
+    }
+    const d = f.depth ?? 0;
+    c[d]++;
+    for (let i = d + 1; i < c.length; i++) c[i] = 0;
+    // eingerückt ohne Kapitel davor: die fehlende Ebene zählt als 1
+    for (let i = 0; i < d; i++) if (!c[i]) c[i] = 1;
+    out.set(f.id, c.slice(0, d + 1).join('.'));
+  }
+  return out;
+}
+/** F-253: Vorlage, wie Kapitel-Rad, Inhalt, Bericht und Suche sie sehen – ohne ausgeblendete Blätter, mit den Nummern der Gliederung. */
+const RESOLVED = new WeakMap<FormTemplate, FormTemplate>();
+export function resolvedTemplate(t: FormTemplate): FormTemplate {
+  if (!t.auto && !t.forms.some((f) => f.off)) return t;
+  let out = RESOLVED.get(t);
+  if (!out) {
+    const nums = outlineNumbers(t);
+    RESOLVED.set(t, (out = { ...t, forms: t.forms.filter((f) => !f.off).map((f) => ({ ...f, chapter: nums.get(f.id) ?? f.chapter })) }));
+  }
+  return out;
+}
 export const templateOf = (ws: Workspace, p: Project | undefined): FormTemplate => {
-  const t = templatesOf(ws).find((x) => x.id === p?.forms?.template) ?? GPM_D;
+  const t = resolvedTemplate(templatesOf(ws).find((x) => x.id === p?.forms?.template) ?? GPM_D);
   return scrumOn(p) ? t : withoutScrum(t);
 };
 
@@ -1710,6 +1741,9 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
         ...(typeof f.stage === 'number' ? { stage: f.stage } : {}),
         ...(typeof f.icb === 'string' && f.icb ? { icb: f.icb.slice(0, 40) } : {}),
         ...(fields ? { fields } : {}),
+        ...(typeof f.sub === 'string' && f.sub.trim() ? { sub: f.sub.trim().slice(0, 160) } : {}),
+        ...(f.depth === 1 || f.depth === 2 ? { depth: f.depth } : {}),
+        ...(f.off === true ? { off: true as const } : {}),
       });
     }
     // V145: Kopien von GPM_D aus der Zeit vor einem neuen Blatt (z. B. Statusbericht V144) bekommen die Figur der Standardvorlage
@@ -1718,7 +1752,7 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
       const std = GPM_D.forms.find((x) => x.id === f.id && x.source === f.source && x.layout === f.layout && x.figure);
       if (std) f.figure = std.figure;
     }
-    if (forms.length) out.push({ id: t.id, name: t.name.trim().slice(0, 60), forms });
+    if (forms.length) out.push({ id: t.id, name: t.name.trim().slice(0, 60), forms, ...(t.auto === true ? { auto: true as const } : {}) });
     if (out.length >= TEMPLATES_MAX) break;
   }
   return out;

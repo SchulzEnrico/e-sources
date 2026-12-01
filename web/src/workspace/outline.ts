@@ -1,0 +1,121 @@
+/**
+ * F-253 (V225, Doc V225 „ICB4-Blätter gegen den Report“, entschieden 08:06): Gliederung einer Vorlage frei anpassen –
+ * Reihenfolge, Einrückung, Nummer, Titel, Untertitel, Ausblenden, automatische Nummern. Inhalte hängen an der
+ * Blatt-Kennung, nicht an der Nummer: Umsortieren ändert keine Daten. Die mitgelieferte Vorlage bleibt unverändert;
+ * zum Anpassen entsteht eine Kopie (`copyTemplate`).
+ */
+import type { FormDef, FormTemplate, Workspace } from './types';
+import { GPM_D_ID, TEMPLATES_MAX, outlineNumbers, templatesOf } from './formKit';
+
+export type OutlineOp =
+  | { kind: 'move'; form: string; by: number }
+  | { kind: 'indent'; form: string; by: 1 | -1 }
+  | { kind: 'off'; form: string; off: boolean }
+  | { kind: 'text'; form: string; name?: string; sub?: string; chapter?: string }
+  | { kind: 'auto'; on: boolean }
+  | { kind: 'rename'; name: string };
+
+/** Mitgelieferte Vorlagen lassen sich nicht ändern, nur kopieren. */
+export const isBuiltIn = (tid: string): boolean => tid === GPM_D_ID;
+
+/** Vorlage kopieren (ohne Projekt) – Name eindeutig, höchstens TEMPLATES_MAX eigene. */
+export function copyTemplate(ws: Workspace, fromId: string, name: string, tid: string): Workspace | null {
+  const src = templatesOf(ws).find((t) => t.id === fromId);
+  const n = name.trim().slice(0, 60);
+  if (!src || !n || !tid || (ws.formTemplates?.length ?? 0) >= TEMPLATES_MAX) return null;
+  if (templatesOf(ws).some((t) => t.id === tid || t.name.toLowerCase() === n.toLowerCase())) return null;
+  const copy: FormTemplate = { ...(JSON.parse(JSON.stringify(src)) as FormTemplate), id: tid, name: n };
+  return { ...ws, formTemplates: [...(ws.formTemplates ?? []), copy] };
+}
+
+/** Freier Name für eine Kopie: „Name (Kopie)“, „Name (Kopie 2)“ … */
+export function copyName(ws: Workspace, base: string): string {
+  const taken = new Set(templatesOf(ws).map((t) => t.name.toLowerCase()));
+  const root = `${base.slice(0, 50)} (Kopie`;
+  for (let i = 1; i < 100; i++) {
+    const n = i === 1 ? `${root})` : `${root} ${i})`;
+    if (!taken.has(n.toLowerCase())) return n;
+  }
+  return `${root} ${Date.now() % 1000})`;
+}
+
+const clean = (v: string | undefined, max: number): string | undefined => (v === undefined ? undefined : v.replace(/\s+/g, ' ').trim().slice(0, max));
+
+/** Eine Änderung an der Gliederung; `null`, wenn nichts zu tun ist oder die Vorlage mitgeliefert ist. */
+export function editOutline(ws: Workspace, tid: string, op: OutlineOp): Workspace | null {
+  if (isBuiltIn(tid)) return null;
+  const list = ws.formTemplates ?? [];
+  const at = list.findIndex((t) => t.id === tid);
+  if (at < 0) return null;
+  const t = list[at];
+  const next = apply(t, op);
+  if (!next || next === t) return null;
+  const formTemplates = list.slice();
+  formTemplates[at] = next;
+  return { ...ws, formTemplates };
+}
+
+function apply(t: FormTemplate, op: OutlineOp): FormTemplate | null {
+  if (op.kind === 'rename') {
+    const n = clean(op.name, 60);
+    return n && n !== t.name ? { ...t, name: n } : null;
+  }
+  if (op.kind === 'auto') {
+    if (!!t.auto === op.on) return null;
+    if (op.on) return { ...t, auto: true };
+    // aus: die gezählten Nummern bleiben als eigene stehen – nichts springt
+    const nums = outlineNumbers(t);
+    const { auto: _a, ...rest } = t;
+    void _a;
+    return { ...rest, forms: t.forms.map((f) => (nums.has(f.id) ? { ...f, chapter: nums.get(f.id)! } : f)) };
+  }
+  const i = t.forms.findIndex((f) => f.id === op.form);
+  if (i < 0) return null;
+  const f = t.forms[i];
+  const put = (g: FormDef): FormTemplate => {
+    const forms = t.forms.slice();
+    forms[i] = g;
+    return { ...t, forms };
+  };
+  if (op.kind === 'move') {
+    // Deckblatt bleibt vorn; nichts rückt vor das Deckblatt
+    const first = t.forms[0]?.id === 'cover' ? 1 : 0;
+    if (f.id === 'cover') return null;
+    const to = Math.max(first, Math.min(t.forms.length - 1, i + Math.trunc(op.by)));
+    if (to === i) return null;
+    const forms = t.forms.slice();
+    forms.splice(i, 1);
+    forms.splice(to, 0, f);
+    return { ...t, forms };
+  }
+  if (op.kind === 'indent') {
+    if (f.id === 'cover') return null;
+    const d = (f.depth ?? 0) + op.by;
+    // höchstens eine Ebene tiefer als das sichtbare Blatt davor
+    const prev = t.forms.slice(0, i).reverse().find((x) => !x.off && x.id !== 'cover');
+    const max = prev ? Math.min(2, (prev.depth ?? 0) + 1) : 0;
+    const nd = Math.max(0, Math.min(max, d));
+    if (nd === (f.depth ?? 0)) return null;
+    const { depth: _d, ...rest } = f;
+    void _d;
+    return put(nd ? { ...rest, depth: nd as 1 | 2 } : rest);
+  }
+  if (op.kind === 'off') {
+    if (!!f.off === op.off) return null;
+    const { off: _o, ...rest } = f;
+    void _o;
+    return put(op.off ? { ...rest, off: true } : rest);
+  }
+  // text
+  const name = clean(op.name, 80);
+  const sub = clean(op.sub, 160);
+  const chapter = clean(op.chapter, 12);
+  const g: FormDef = { ...f };
+  if (name !== undefined && name) g.name = name;
+  if (chapter !== undefined) g.chapter = chapter;
+  if (sub !== undefined) {
+    if (sub) g.sub = sub;
+    else delete g.sub;
+  }
+  return g.name === f.name && g.chapter === f.chapter && g.sub === f.sub ? null : put(g);
+}

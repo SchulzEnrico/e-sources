@@ -534,11 +534,11 @@ export function Inspector(props: {
         onKeyDown={edgeKey}
       />
       <div className="insp__head">
-        <strong className="insp__title" title={props.url}>{T.slot(props.name)}</strong>
-        <ModeWheel label={T.wheel} options={options} value={props.view} onChange={(id) => I.isInspectView(id) && props.onView(id)} className="insp__wheel" />
         <button type="button" className="insp__close" onClick={() => props.onClose(true)} title={T.closeTitle} aria-label={T.closeTitle}>
           ✕︎
         </button>
+        <strong className="insp__title" title={props.url}>{T.slot(props.name)}</strong>
+        <ModeWheel label={T.wheel} options={options} value={props.view} onChange={(id) => I.isInspectView(id) && props.onView(id)} className="insp__wheel" />
       </div>
       <p className="insp__hint">{T.viewHints[props.view]}</p>
       <div className="insp__body">{body()}</div>

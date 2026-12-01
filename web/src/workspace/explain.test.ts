@@ -69,3 +69,37 @@ describe('Erklär-Katalog V243: Kanban-Board und Profil', () => {
     expect(steps[2].target).toBe('.welcome__preview');
   });
 });
+
+// V244: Katalog weiter – Sheets, To-do-Liste, Eisenhower-Matrix, Kartenfenster, Notiz
+describe('Erklär-Katalog V244: Sheets, To-do, Matrix, Kartenfenster, Notiz', () => {
+  const ids = (re: RegExp) => EXPLAIN.filter((e) => re.test(e.id));
+  it('Anzahl je Bereich; jeder Eintrag hat eine Hilfe', () => {
+    expect([ids(/^sh[A-Z]/).length, ids(/^td[A-Z]/).length, ids(/^mx[A-Z]/).length, ids(/^cw[A-Z]/).length, ids(/^nt[A-Z]/).length]).toEqual([3, 8, 12, 10, 23]);
+    for (const e of ids(/^(sh|td|mx|cw|nt)[A-Z]/)) expect([e.id, !!e.help]).toEqual([e.id, true]);
+  });
+  it('Matrix-Karten gewinnen nicht das Kanban: Kanban-Karte schließt .mcard aus', () => {
+    expect(EXPLAIN.find((e) => e.id === 'kbCard')!.sel).toBe('.kcard:not(.mcard)');
+    expect(EXPLAIN.find((e) => e.id === 'mxCard')!.sel).toBe('.mcard');
+    expect(['mxDue', 'mxDelegate', 'mxArchive'].map((id) => EXPLAIN.find((e) => e.id === id)!.sel)).toEqual(['.mcard__act--due', '.mcard__act--delegate', '.mcard__act--archive']);
+  });
+  it('Räder im Sheet-Kopf über das Ende der Id unterschieden; Filter wirkt auf das Sheet', () => {
+    expect(['shWho', 'shShow', 'tdOrder'].map((id) => EXPLAIN.find((e) => e.id === id)!.sel)).toEqual(['.sheet__wheel[id$="-who"]', '.sheet__wheel[id$="-show"]', '.sheet__wheel[id$="-order"]']);
+    const steps = explainSteps(EXPLAIN.find((e) => e.id === 'shFind')!);
+    expect(steps.map((s) => s.id)).toEqual(['what', 'does', 'affects0', 'more']);
+    expect(steps[1].text).toContain('Esc');
+  });
+  it('Notiz-Leiste: jedes Feld hat eine eigene Klasse', () => {
+    expect(['ntState', 'ntImp', 'ntUrg', 'ntStart', 'ntDue', 'ntTime'].map((id) => EXPLAIN.find((e) => e.id === id)!.sel)).toEqual(['.note__opt--state', '.note__opt--imp', '.note__opt--urg', '.note__opt--start', '.note__opt--due', '.note__opt--time']);
+  });
+});
+
+// V244: Dialog „Design anpassen“ und Fußleiste
+describe('Erklär-Katalog V244: Design-Dialog', () => {
+  it('13 Einträge im Design-Dialog, 2 in der Fußleiste; Tour „Design“ verlinkt', () => {
+    expect(EXPLAIN.filter((e) => /^dg[A-Z]/.test(e.id))).toHaveLength(13);
+    expect(EXPLAIN.filter((e) => /^dlg[A-Z]/.test(e.id))).toHaveLength(2);
+    expect(EXPLAIN.find((e) => e.id === 'dgTour')!.tour).toBe('design');
+    const steps = explainSteps(EXPLAIN.find((e) => e.id === 'dgWidth')!);
+    expect(steps[2].target).toBe('main');
+  });
+});

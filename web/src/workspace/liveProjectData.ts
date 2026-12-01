@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V243", day: "2026-12-01" };
+export const LIVE_STAND = { chat: "V244", day: "2026-12-01" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -171,6 +171,8 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-256", "title": "Erklär-Modus für Touren", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-257", "title": "Leerer Tab", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-258", "title": "Neues Dokument anlegen", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
+  {"f": "F-259", "title": "Schließen-X oben links in allen Fenstern", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
+  {"f": "F-260", "title": "Zwei Projekte nebeneinander im Project Desk", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-95", "title": "Eine kurze Einführung beim ersten Start zeigt Schritt für Schritt Portale, Sammlungen und ", "state": "done", "group": "Hilfe und Einstieg", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-156", "title": "Hilfe in der Suche", "state": "done", "group": "Hilfe und Einstieg", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-100", "title": "Toolbox (bisher Werkzeugkasten)", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
@@ -277,5 +279,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 48, "day": "2026-11-29", "group": "Synchronisierung", "fs": ["F-244", "F-245"], "title": "Synchronisierung: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 2},
   {"no": 49, "day": "2026-11-29", "group": "Fokus und Timer", "fs": ["F-246", "F-247", "F-248", "F-249", "F-250"], "title": "Fokus und Timer: 5 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 22, "done": 5},
   {"no": 50, "day": "2026-11-30", "group": "Fokus und Timer", "fs": ["F-251", "F-252"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 2},
-  {"no": 51, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254", "F-255", "F-256", "F-257", "F-258"], "title": "Fokus und Timer: 6 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 22, "done": 5},
+  {"no": 51, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254", "F-255", "F-256", "F-257", "F-258", "F-259", "F-260"], "title": "Fokus und Timer: 8 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 26, "done": 6},
 ];

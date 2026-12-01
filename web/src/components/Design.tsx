@@ -86,14 +86,14 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
       {...backdropClose(onClose)}
     >
       <header className="help__head">
+        <button type="button" className="help__x" onClick={onClose} title={LOOK_TEXT.closeTitle} aria-label={LOOK_TEXT.close}>
+          <Icon name="close" size={14} />
+        </button>
         <h2 id="design-title">
           {LOOK_TEXT.title} <span className="design__desk">· {DESK_LOOK_TEXT.scope(desk)}</span>
         </h2>
         <button type="button" className="design__tour" onClick={onTour} title={LOOK_TEXT.tourTitle} aria-label={LOOK_TEXT.tour}>
           {FIXED_TEXT.tour}
-        </button>
-        <button type="button" className="help__x" onClick={onClose} title={LOOK_TEXT.closeTitle} aria-label={LOOK_TEXT.close}>
-          <Icon name="close" size={14} />
         </button>
       </header>
       <p id="design-intro" className="help__intro">

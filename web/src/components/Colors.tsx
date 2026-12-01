@@ -143,6 +143,9 @@ export function Colors(props: Props) {
       {...backdropClose(props.onClose)}
     >
       <header className="help__head">
+        <button type="button" className="help__x" onClick={props.onClose} title={FIXED_TEXT.closeEsc} aria-label={FIXED_TEXT.closeWhat(TINT_TEXT.title)}>
+          <Icon name="close" size={14} />
+        </button>
         <h2 id="colors-title">{TINT_TEXT.title}</h2>
         {/* F-162: beides auf einmal zurück auf die Farben des Desks */}
         {(props.portal || props.slot) && (
@@ -164,9 +167,6 @@ export function Colors(props: Props) {
             {FIXED_TEXT.tour}
           </button>
         )}
-        <button type="button" className="help__x" onClick={props.onClose} title={FIXED_TEXT.closeEsc} aria-label={FIXED_TEXT.closeWhat(TINT_TEXT.title)}>
-          <Icon name="close" size={14} />
-        </button>
       </header>
       <p id="colors-intro" className="help__intro">
         {TINT_TEXT.short}

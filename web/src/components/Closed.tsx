@@ -47,10 +47,10 @@ export function Closed({ entries, onRestore, onClose }: Props) {
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="closed-title">{FIXED_TEXT.closedTitle}</h2>
         <button type="button" className="help__x" onClick={onClose} title={FIXED_TEXT.closeEsc} aria-label={FIXED_TEXT.closeWhat(FIXED_TEXT.closedTitle)}>
           <Icon name="close" size={14} />
         </button>
+        <h2 id="closed-title">{FIXED_TEXT.closedTitle}</h2>
       </header>
       <p className="help__intro">
         Die letzten 10 geschlossenen Portale und Tabs dieses Desks, neueste oben. Das Neueste holt auch <kbd>Alt/⌥+Z</kbd> zurück.

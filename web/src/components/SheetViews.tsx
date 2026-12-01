@@ -264,14 +264,14 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
     <div className="cardwin" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
       <section ref={box} className="cardwin__box" role="dialog" aria-modal="true" aria-label={`${SHEET_TEXT.card}: ${t}`} onKeyDown={key}>
         <header className="cardwin__head">
+          <button type="button" className="cardwin__x" onClick={props.onClose} title={SHEET_TEXT.cardClose} aria-label={SHEET_TEXT.cardClose}>
+            <Icon name="close" size={14} />
+          </button>
           <span className="cardwin__where">
             <Icon name="todo" size={13} /> {SHEET_TEXT.inPlace(props.where)}
           </span>
           {/* V121 (F-231 K1): Karten-Aktionen des Boards (Kopieren, Archivieren, Kartenvorlage) */}
           {props.acts && <span className="cardwin__acts">{props.acts}</span>}
-          <button type="button" className="cardwin__x" onClick={props.onClose} title={SHEET_TEXT.cardClose} aria-label={SHEET_TEXT.cardClose}>
-            <Icon name="close" size={14} />
-          </button>
         </header>
         {/* V127 (F-231 K9): Abschnitte des Boards vor den Karteninhalten (Spiegel) */}
         {props.extra}

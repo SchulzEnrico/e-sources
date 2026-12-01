@@ -411,6 +411,9 @@ function ClockSheet(props: {
   return (
     <div ref={props.refEl} id={props.id} className="clk-sheet" role="dialog" aria-labelledby={headId} style={props.style} onKeyDown={onKey}>
       <div className="clk-sheet__head">
+        <button type="button" className="clk-sheet__x" onClick={props.onClose} aria-label={T.close} title={`${T.close} (Esc)`}>
+          <Icon name="close" size={14} />
+        </button>
         <h2 id={headId} className="clk-sheet__title">
           {T.sheetTitle}
         </h2>
@@ -425,9 +428,6 @@ function ClockSheet(props: {
           value={prefs.tab}
           onChange={(v) => setPrefs({ tab: v === 'timer' ? 'timer' : 'cal' })}
         />
-        <button type="button" className="clk-sheet__x" onClick={props.onClose} aria-label={T.close} title={`${T.close} (Esc)`}>
-          <Icon name="close" size={14} />
-        </button>
       </div>
       {/* V227 (Enrico 01.12. 08:53): Fokus-Zeile der Woche steht jetzt in der Uhr */}
       {props.week && (

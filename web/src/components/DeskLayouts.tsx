@@ -818,12 +818,12 @@ export function StandardLayout({ ws, win, desk, setup, ops, say, onClose }: { ws
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="std-title">
-          <Icon name="star" size={16} className="icon icon--inline" /> {LT.standardTitle}
-        </h2>
         <button type="button" className="help__x" onClick={onClose} title={DIALOG_TEXT.closeEsc} aria-label={DIALOG_TEXT.closeOf(LT.standardTitle)}>
           <Icon name="close" size={14} />
         </button>
+        <h2 id="std-title">
+          <Icon name="star" size={16} className="icon icon--inline" /> {LT.standardTitle}
+        </h2>
       </header>
       <p className="help__intro" id="std-intro">
         {LT.standardTerm}.

@@ -206,10 +206,10 @@ function MovePicker(props: { title: string; targets: MoveTarget[]; here: string;
   return (
     <div ref={box} className="overview__pick" role="group" aria-label={props.title} onKeyDown={onKey}>
       <div className="overview__pick-head">
-        <strong>{props.title}</strong>
         <button type="button" className="overview__x" onClick={props.onCancel} title={RADAR_TEXT.pickCancelTitle} aria-label={RADAR_TEXT.pickCancel}>
           <Icon name="close" size={14} />
         </button>
+        <strong>{props.title}</strong>
       </div>
       {usable.length === 0 && <p className="overview__empty">{RADAR_TEXT.pickNone}</p>}
       {wins.map((w) => {

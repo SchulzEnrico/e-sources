@@ -196,7 +196,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
   return (
     <div className={`note${draft ? ' note--draft' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey}>
       <div className="note__bar">
-        <label className="note__opt">
+        <label className="note__opt note__opt--state">
           <span title={explain(TERMS.noteState)}>{NOTE_TEXT.state}</span>
           {lock.length > 0 && (
             <span title={SHEET_TEXT.locked(lock.map((b) => b.name).join('“, „'))}>
@@ -212,7 +212,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
           </select>
         </label>
         {n.state === 'waiting' && (
-          <label className="note__opt">
+          <label className="note__opt note__opt--reason">
             {NOTE_TEXT.reason}
             <input
               type="text"
@@ -221,25 +221,25 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
             />
           </label>
         )}
-        <label className="note__opt">
+        <label className="note__opt note__opt--imp">
           <input type="checkbox" checked={!!n.important} onChange={(e) => edit({ important: e.target.checked || undefined })} />
           {NOTE_TEXT.important}
         </label>
-        <label className="note__opt">
+        <label className="note__opt note__opt--urg">
           <input type="checkbox" checked={!!n.urgent} onChange={(e) => edit({ urgent: e.target.checked || undefined })} />
           {NOTE_TEXT.urgent}
         </label>
-        <label className="note__opt">
+        <label className="note__opt note__opt--start">
           {NOTE_TEXT.notBefore}
           <input type="date" value={n.notBefore ?? ''} onChange={(e) => edit({ notBefore: e.target.value || undefined })} />
         </label>
-        <label className="note__opt">
+        <label className="note__opt note__opt--due">
           {NOTE_TEXT.due}
           <input type="date" value={n.due ?? ''} onChange={(e) => edit({ due: e.target.value || undefined, ...(e.target.value ? {} : { dueTime: undefined }) })} />
         </label>
         {/* V121 (F-231 K5): Uhrzeit wahlweise; Vorschlag „Erinnern 1 Tag vorher“ am Ort */}
         {n.due && (
-          <label className="note__opt" title={DUE_TEXT.timeHint}>
+          <label className="note__opt note__opt--time" title={DUE_TEXT.timeHint}>
             {DUE_TEXT.time}
             <input type="time" value={n.dueTime ?? ''} onChange={(e) => edit({ dueTime: e.target.value || undefined })} />
           </label>
@@ -404,10 +404,10 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
           <button type="button" className="note__save" disabled={!dirty} onClick={save} title={DRAFT_TEXT.saveHint}>
             <Icon name="check" size={14} /> {DRAFT_TEXT.save}
           </button>
-          <button type="button" disabled={!dirty} onClick={() => discard()} title={raw.unsaved ? DRAFT_TEXT.discardNewHint : DRAFT_TEXT.discardHint}>
+          <button type="button" className="note__discard" disabled={!dirty} onClick={() => discard()} title={raw.unsaved ? DRAFT_TEXT.discardNewHint : DRAFT_TEXT.discardHint}>
             <Icon name="back" size={14} /> {DRAFT_TEXT.discard}
           </button>
-          <button ref={closeBtn} type="button" onClick={close} title={DRAFT_TEXT.closeHint}>
+          <button ref={closeBtn} type="button" className="note__back" onClick={close} title={DRAFT_TEXT.closeHint}>
             <Icon name="close" size={14} /> {DRAFT_TEXT.close}
           </button>
         </div>

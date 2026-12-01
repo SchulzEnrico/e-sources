@@ -1640,7 +1640,7 @@ button.is-off:hover,
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 6px 14px;
+  padding: 8px 14px 6px 8px;
   border-bottom: 1px solid var(--line);
 }
 .drawer__head h3 {
@@ -3149,7 +3149,7 @@ button.is-off:hover,
   display: flex;
   align-items: center;
   gap: 8px;
-  justify-content: space-between;
+  justify-content: flex-start;
   margin-bottom: 4px;
 }
 .overview__pick-list {
@@ -6057,7 +6057,7 @@ h3.cases__name { font-size: 1.05em; }
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 4px 3px 8px;
+  padding: 3px 8px 3px 4px;
   cursor: move;
   touch-action: none;
   background: linear-gradient(180deg, rgba(var(--tint), 0.08), rgba(var(--tint), 0.015) 60%), rgba(var(--glass), 0.6);
@@ -8019,10 +8019,10 @@ h3.cases__name { font-size: 1.05em; }
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(var(--hi), 0.12);
   border: 1px solid rgba(var(--tint), 0.16);
 }
-.cardwin__head { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-bottom: 1px solid rgba(var(--tint), 0.1); }
+.cardwin__head { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-bottom: 1px solid rgba(var(--tint), 0.1); }
 .cardwin__where { font-size: 12px; opacity: 0.75; display: inline-flex; align-items: center; gap: 5px; }
 .cardwin__where .icon, .cardwin__x .icon { display: inline-block; }
-.cardwin__x { margin-left: auto; width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; }
+.cardwin__x { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; }
 .cardwin__check { padding: 6px 12px 8px; border-bottom: 1px solid rgba(var(--tint), 0.1); font-size: 13px; }
 /* V121 (F-231 K2): mehrere Checklisten mit Balken */
 .ccl + .ccl { margin-top: 8px; }
@@ -11686,7 +11686,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 /* V189 (F-148 D1): Dokument ansehen – Word als Blatt Papier, Excel als Tabelle mit fester Kopfzeile; Texte brechen um */
 .docdlg { width: min(1200px, 96vw); height: min(92vh, 1100px); max-width: none; max-height: none; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; }
 .docdlg::backdrop { background: rgba(0, 0, 0, 0.45); }
-.docdlg__x { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.docdlg__x { position: absolute; top: 8px; left: 8px; z-index: 2; }
 .docv { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .docv__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 48px 10px 14px; border-bottom: 1px solid var(--line); }
 .docv__name { font-weight: 700; color: var(--strong); overflow-wrap: anywhere; min-width: 0; }
@@ -11892,7 +11892,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .dlist__cell { font-size: 12px; color: var(--muted); white-space: nowrap; }
 @container (max-width: 560px) { .dlist__open { grid-template-columns: 18px 1fr auto; } .dlist__cell:nth-of-type(n+3) { display: none; } }
 @media (pointer: coarse) { .ndocs__open, .ndocs__x, .ndocs__add, .dlist__open { min-height: 44px; } }
-.docdlg__stage { display: inline-flex; align-items: center; gap: 5px; margin: 8px 48px 0 14px; align-self: flex-start; }
+.docdlg__stage { display: inline-flex; align-items: center; gap: 5px; margin: 8px 14px 0 48px; align-self: flex-start; }
 
 /* V192 (Enrico 13:08–13:10): eingeklappt zwei getrennte Laschen untereinander, nie zusammengefasst */
 .dock__tab--part + .dock__tab--part { margin-top: 6px; }

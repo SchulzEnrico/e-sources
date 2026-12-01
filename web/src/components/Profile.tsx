@@ -77,10 +77,10 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
       {...backdropClose(finish)}
     >
       <header className="help__head">
-        <h2 id="profile-title">{FIXED_TEXT.profileTitle}</h2>
         <button type="button" className="help__x" onClick={finish} title={W.closeEsc} aria-label={W.closeLabel}>
           <Icon name="close" size={14} />
         </button>
+        <h2 id="profile-title">{FIXED_TEXT.profileTitle}</h2>
       </header>
       <div className="help__body profile__body">
         <p id="profile-intro" className="profile__intro">

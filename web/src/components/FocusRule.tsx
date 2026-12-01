@@ -76,10 +76,10 @@ export function FocusRule({ rule, points, onChange, onClose }: Props) {
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="focusrule-title">{FS.title}</h2>
         <button type="button" className="help__x" onClick={onClose} title={FS.closeTitle} aria-label={FS.closeLabel}>
           <Icon name="close" size={14} />
         </button>
+        <h2 id="focusrule-title">{FS.title}</h2>
       </header>
       <p className="help__intro" id="focusrule-intro">
         {FS.intro(TERMS.focus)}

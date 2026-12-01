@@ -773,6 +773,12 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
           }
         }}
       >
+        {/* V244 (Enrico): Schließen-X oben links wie in den Slots – im Dock bleibt rechts „Einklappen“ */}
+        {!dock && (
+          <button type="button" data-ovf-keep="" className="pad__close" onClick={closePad} title={`${PAD_TEXT.closePad} (Esc im Kopf) – ${PAD_TEXT.closePadHint}`} aria-label={PAD_TEXT.closePad}>
+            <Icon name="close" size={14} />
+          </button>
+        )}
         <span data-ovf-keep="" className="pad__iconwrap"><Icon name={dock ? 'dock' : 'pad'} size={14} className="icon pad__icon" /></span>
         <div className={`pad__tabs${tabsOvf.cls}`} role="tablist" aria-label={PAD_TEXT.tabs} ref={tabsRef} data-ovf-min="" data-ovf-keep="" style={{ '--ovf-min': '12em' } as CSSProperties}>
           {pad.sheets.map((id, i) => {
@@ -1107,13 +1113,9 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         {/* V131 (Enrico: „der Schalter verspringt, weil neben dem X der Maximieren-Knopf auftaucht“): „»“ steht direkt
             vor ✕ – rechts von ihm ist aufgeklappt wie zugeklappt nur ✕, so bleibt er unter dem Zeiger */}
         {headOvf.knob}
-        {dock ? (
+        {dock && (
           <button type="button" data-ovf-keep="" className="pad__close" onClick={dock.onFold} title={DOCK_TEXT.foldTitle} aria-label={DOCK_TEXT.fold}>
             <Icon name="dockFold" size={14} />
-          </button>
-        ) : (
-          <button type="button" data-ovf-keep="" className="pad__close" onClick={closePad} title={`${PAD_TEXT.closePad} (Esc im Kopf) – ${PAD_TEXT.closePadHint}`} aria-label={PAD_TEXT.closePad}>
-            <Icon name="close" size={14} />
           </button>
         )}
       </header>

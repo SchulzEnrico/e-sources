@@ -199,10 +199,10 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="help-title">{mode === 'gloss' ? HELP_TEXT.titleGloss : HELP_TEXT.title}</h2>
         <button type="button" className="help__x" onClick={onClose} title={HELP_TEXT.close} aria-label={HELP_TEXT.closeLabel}>
           <Icon name="close" size={14} />
         </button>
+        <h2 id="help-title">{mode === 'gloss' ? HELP_TEXT.titleGloss : HELP_TEXT.title}</h2>
       </header>
       {/* V180 (Hilfe auf 390 px): bis 600 px Breite nur eine Zeile, „mehr“ klappt auf; breiter immer ganz */}
       <div className={introOpen ? 'help__introbox is-open' : 'help__introbox'}>

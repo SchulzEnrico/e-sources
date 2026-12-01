@@ -651,10 +651,10 @@ function DeskPicker(props: { title: string; desks: { id: string; title: string; 
   return (
     <div ref={box} className="overview__pick" role="group" aria-label={props.title} onKeyDown={onKey}>
       <div className="overview__pick-head">
-        <strong>{props.title}</strong>
         <button type="button" className="overview__x" onClick={props.onCancel} title={FIXED_TEXT.cancelEsc} aria-label={FIXED_TEXT.cancelMove}>
           <Icon name="close" size={14} />
         </button>
+        <strong>{props.title}</strong>
       </div>
       {usable.length === 0 && <p className="overview__empty">{FIXED_TEXT.noOtherDesk}</p>}
       <ul className="overview__pick-list">

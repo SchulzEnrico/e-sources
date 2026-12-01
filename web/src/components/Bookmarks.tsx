@@ -41,10 +41,10 @@ function Drawer(props: { title: string; onClose: () => void; children: ReactNode
     // Zeiger-Ereignisse bleiben in der Leiste, damit Wischen am Panel (Stapel) nicht auslöst.
     <aside className="drawer" onPointerDown={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
       <header className="drawer__head">
-        <h3>{props.title}</h3>
         <button type="button" className="drawer__x" onClick={props.onClose} title={LIB_TEXT.closeHint} aria-label={LIB_TEXT.close}>
           <Icon name="close" size={14} />
         </button>
+        <h3>{props.title}</h3>
       </header>
       <div className="drawer__body">{props.children}</div>
       {props.footer && <footer className="drawer__foot">{props.footer}</footer>}

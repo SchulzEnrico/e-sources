@@ -111,12 +111,12 @@ export function ColorPicker({ onClose }: { onClose: () => void }) {
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="picker-title">
-          <Icon name="pipette" className="icon icon--inline" /> {P.title}
-        </h2>
         <button type="button" className="help__x" onClick={onClose} title={P.closeTitle} aria-label={P.closeLabel}>
           <Icon name="close" size={14} />
         </button>
+        <h2 id="picker-title">
+          <Icon name="pipette" className="icon icon--inline" /> {P.title}
+        </h2>
       </header>
       <p className="help__intro" id="picker-intro">
         {can ? P.intro : P.noPipette}

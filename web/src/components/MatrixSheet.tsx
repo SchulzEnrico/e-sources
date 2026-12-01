@@ -376,7 +376,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             onBlur={() => setTool(null)}
           />
         ) : (
-          <button type="button" className="mcard__act" title={M.dueHint} onClick={() => setTool({ id: n.id, kind: 'due' })}>
+          <button type="button" className="mcard__act mcard__act--due" title={M.dueHint} onClick={() => setTool({ id: n.id, kind: 'due' })}>
             <Icon name="recent" size={11} /> {M.due}
           </button>
         ))}
@@ -402,12 +402,12 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             onClose={() => (setTool(null), focusCard(n.id))}
           />
         ) : (
-          <button type="button" className="mcard__act" onClick={() => setTool({ id: n.id, kind: 'delegate' })}>
+          <button type="button" className="mcard__act mcard__act--delegate" onClick={() => setTool({ id: n.id, kind: 'delegate' })}>
             <Icon name="send" size={11} /> {M.delegate}
           </button>
         ))}
         {q === 4 && !fin && (
-          <button type="button" className="mcard__act" onClick={() => archive(n)}>
+          <button type="button" className="mcard__act mcard__act--archive" onClick={() => archive(n)}>
             <Icon name="closed" size={11} /> {M.archive}
           </button>
         )}
@@ -464,7 +464,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     <div ref={rootRef} className={`sheet sheet--matrix${lift?.mode === 'drag' ? ' is-dragging' : ''}`}>
       <SheetHead id={sheetId} filter={filter} onFilter={setFilter} show={show} onShow={setShow} onDown={() => focusCard()} filterRef={filterRef} who={pk.who} onWho={pk.setWho}>
         {!isPrio && (
-          <button ref={takeBtn} type="button" className="help__run" aria-expanded={takeOpen} title={M.takeTodoHint} onClick={() => (takeOpen ? closeTake() : openTake())}>
+          <button ref={takeBtn} type="button" className="help__run matrix__take" aria-expanded={takeOpen} title={M.takeTodoHint} onClick={() => (takeOpen ? closeTake() : openTake())}>
             <Icon name="todo" size={12} className="icon icon--inline" /> {M.takeTodo}
           </button>
         )}

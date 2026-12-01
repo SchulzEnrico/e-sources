@@ -223,12 +223,12 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="cases-title">
-          <Icon name="layouts" size={16} className="icon icon--inline" /> {CT.title}
-        </h2>
         <button type="button" className="help__x" onClick={onClose} title={DIALOG_TEXT.closeEsc} aria-label={DIALOG_TEXT.closeOf(CT.title)}>
           <Icon name="close" size={14} />
         </button>
+        <h2 id="cases-title">
+          <Icon name="layouts" size={16} className="icon icon--inline" /> {CT.title}
+        </h2>
       </header>
       <div className="help__intro" id="cases-intro">
         {/* V161: Einführung einzeilig mit „mehr“ */}

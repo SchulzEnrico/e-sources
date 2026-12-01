@@ -77,15 +77,15 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
       {...backdropClose(onClose)}
     >
       <header className="help__head">
+        <button type="button" className="help__x" onClick={onClose} title={S.closeTitle} aria-label={S.closeLabel}>
+          <Icon name="close" size={14} />
+        </button>
         <h2 id="sync-title">{S.title}</h2>
         {onTour && (
           <button type="button" className="design__tour" onClick={onTour} title={S.tourTitle} aria-label={S.tourLabel}>
             {S.tourBtn}
           </button>
         )}
-        <button type="button" className="help__x" onClick={onClose} title={S.closeTitle} aria-label={S.closeLabel}>
-          <Icon name="close" size={14} />
-        </button>
       </header>
       <div className="help__body sync__body">
         <p id="sync-intro">{S.intro}</p>

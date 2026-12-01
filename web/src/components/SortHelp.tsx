@@ -99,10 +99,10 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="sorthelp-title">{T.head}</h2>
         <button type="button" className="help__x" onClick={onClose} title={T.closeTitle} aria-label={T.closeLabel}>
           <Icon name="close" size={14} />
         </button>
+        <h2 id="sorthelp-title">{T.head}</h2>
       </header>
       <p className="help__intro" id="sorthelp-intro">
         {TERMS.sortHelp}.

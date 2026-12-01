@@ -62,12 +62,12 @@ export function ImportBookmarks({ ws, fileName, list, onImport, onClose, onTour,
       {...backdropClose(onClose)}
     >
       <header className="help__head">
+        <button type="button" className="help__x" onClick={onClose} title={T.closeTitle} aria-label={T.closeLabel}>
+          <Icon name="close" size={14} />
+        </button>
         <h2 id="import-title">{T.head}</h2>
         <button type="button" className="design__tour" onClick={onTour} title={T.tourTitle} aria-label={T.tourLabel}>
           {T.tour}
-        </button>
-        <button type="button" className="help__x" onClick={onClose} title={T.closeTitle} aria-label={T.closeLabel}>
-          <Icon name="close" size={14} />
         </button>
       </header>
       <div className="help__body import__body">

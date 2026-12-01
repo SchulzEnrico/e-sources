@@ -414,12 +414,12 @@ export function FeedbackCard(props: {
       onKeyDown={(e) => e.key === 'Escape' && e.stopPropagation()}
     >
       <header className="cardwin__head">
-        <span className="cardwin__where">
-          <Icon name="feedback" size={13} /> {C.head} · {kn(f.kind)}{proj ? ` · ${proj.name}${role ? ` › ${role.name}` : ''}` : ''}{triage ? ` · ${C.states[f.state]}` : ''}
-        </span>
         <button type="button" className="cardwin__x" onClick={finish} title={C.close} aria-label={C.close}>
           <Icon name="close" size={14} />
         </button>
+        <span className="cardwin__where">
+          <Icon name="feedback" size={13} /> {C.head} · {kn(f.kind)}{proj ? ` · ${proj.name}${role ? ` › ${role.name}` : ''}` : ''}{triage ? ` · ${C.states[f.state]}` : ''}
+        </span>
       </header>
       <div className="fbc__body">
         <p id={`fbc-${id}-intro`} className="fbq__intro">{C.intro}</p>

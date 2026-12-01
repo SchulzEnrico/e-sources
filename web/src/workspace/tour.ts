@@ -73,7 +73,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     },
     { id: 'desk', title: 'Desk', target: '.toolbar .tb-win', pic: 'Desk', text: `${t('desk')} Klick auf den Namen benennt ihn um.` },
     { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', pic: 'Portal', text: t('portal') + ' Am Namen ziehen tauscht oder versetzt es.' },
-    { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[aria-label="Adresse"]', topLeft: true, text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
+    { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[data-address]', topLeft: true, text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
     // V160 (Entscheidung V159 „Portale“): nur wenn ein leerer Tab zu sehen ist
     { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt – in einem festen Kasten, in dem beim Drehen nichts verrutscht: Das Rad „Zeigen“ wählt Seite, Sheets, Projekt oder Dokument. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Project Desk an.' },
     { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + ' Die Farbe des Plus zeigt, wie die Fokusanzeige danach stünde.' },
@@ -486,13 +486,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'colors',
       title: 'Kategorie und Farben',
-      target: `${P} button[aria-label="Portal-Optionen"]`,
+      target: `${P} .win__options > button`,
       text: `Unter ⋮ › „${TINT_TEXT.menu}“ ordnest du das Portal einer Kategorie zu. ${CATEGORY_TEXT.intro} Farbe und Zeichen der Kategorie erscheinen am Portal, in der Library und in der Suche.`,
     },
     {
       id: 'launcher',
       title: 'Seiten, die sich nicht einbetten lassen',
-      target: '.toolbar button[aria-label^="Launcher"]',
+      target: '.toolbar .tb-launcher',
       text: 'Manche Seiten verbieten das Anzeigen in einem Portal. Solche Sources landen von selbst im Launcher und öffnen außerhalb – in neuem Tab oder neuem Fenster, das wählst du im Launcher (Strg/⌘+Klick nimmt das andere). Im Portal hilft „Trotzdem hier versuchen“. Für eine einzelne Source stellst du es im Rad „Öffnen“ beim Bearbeiten ein – das geht vor der Domain.',
     },
     {
@@ -620,7 +620,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'menu',
       title: 'Im Menü ⋮',
-      target: `${P} button[aria-label="Portal-Optionen"]`,
+      target: `${P} .win__options > button`,
       text: '„Auf die Main Stage“ schaltet um – auch ohne Maus und auf Touch-Geräten. „Main Stage …“ öffnet die Einstellungen.',
     },
     {
@@ -796,7 +796,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'address',
       title: 'Adresszeile eines Portals',
-      target: `${P} input[aria-label="Adresse"]`,
+      target: `${P} input[data-address]`,
       topLeft: true,
       text: 'Dasselbe in der Adresszeile: Text statt Adresse zeigt „Öffnen: …“, passende Sources aus der Library und zuletzt „… im Web suchen“. Eine Adresse öffnet direkt in diesem Portal.',
     },

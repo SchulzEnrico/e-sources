@@ -25,6 +25,7 @@ import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
 import { PORTAL_SHOW_TEXT } from '../workspace/terms';
 import { GROUP_TEXT } from '../workspace/terms';
+import { PORTAL_HEAD_TEXT as H } from '../workspace/terms';
 import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT } from '../workspace/terms';
 import { looksLikeAddress } from '../workspace/websearch';
 import type { ShownTint } from '../workspace/tint';
@@ -39,14 +40,14 @@ import { titleOf as noteTitleOf } from '../workspace/notes';
 import type { IconName } from '../workspace/icons';
 
 /** Voreingestellte Größen (F-12) als Anteil von Breite und Höhe der Arbeitsfläche. */
-export const SIZE_PRESETS: { label: string; w: number; h: number }[] = [
-  { label: '¼ Breite', w: 1 / 4, h: 1 },
-  { label: '⅓ Breite', w: 1 / 3, h: 1 },
-  { label: '½ Breite', w: 1 / 2, h: 1 },
-  { label: '⅔ Breite', w: 2 / 3, h: 1 },
-  { label: 'Volle Breite', w: 1, h: 1 },
-  { label: '½ Breite, ½ Höhe', w: 1 / 2, h: 1 / 2 },
-  { label: '⅓ Breite, ½ Höhe', w: 1 / 3, h: 1 / 2 },
+export const SIZE_PRESETS: { key: keyof typeof H.sizes; w: number; h: number }[] = [
+  { key: 'w4', w: 1 / 4, h: 1 },
+  { key: 'w3', w: 1 / 3, h: 1 },
+  { key: 'w2', w: 1 / 2, h: 1 },
+  { key: 'w23', w: 2 / 3, h: 1 },
+  { key: 'full', w: 1, h: 1 },
+  { key: 'w2h2', w: 1 / 2, h: 1 / 2 },
+  { key: 'w3h2', w: 1 / 3, h: 1 / 2 },
 ];
 
 /** V209 (F-64): Portal-Gruppen am Portal – Kennzeichen, Menü „Zu Gruppe …“, Zurücktreten. */
@@ -203,8 +204,6 @@ type Drawer = null | { kind: 'collection' } | { kind: 'edit'; bookmark: Bookmark
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 
 /** F-135: Warum Zurück/Vor gesperrt sind – der Verlauf fremder Seiten im Panel ist nicht lesbar. */
-const NAV_HINT = 'Noch kein Schritt zum Blättern in diesem Tab.';
-const NAV_OTHER = 'Zurück und Vor gehen zuerst in dem Portal, in dem du zuletzt die Source gewechselt hast – dort zuerst blättern.';
 
 /** Symbol für die Größen-Voreinstellungen: Rahmen der Fläche mit einem Panel darin und Pfeil zur Ecke. */
 const SizeIcon = (
@@ -490,9 +489,9 @@ export function MenuPages(props: { children: (page: string, go: (page: string) =
 function MoveList(props: { targets: MoveTarget[]; here: string; windowName: (win: string) => string; onPick: (t: MoveTarget) => void; onNewWindow: () => void }) {
   const wins = [...new Set(props.targets.map((t) => t.win))].sort((a, b) => (a === props.here ? -1 : b === props.here ? 1 : 0));
   const label = (t: MoveTarget) => {
-    if (!t.area) return `Ins ${props.windowName(t.win)}`;
-    if (t.area === NEW_AREA) return `Eigener neuer Slot${t.disabled ? ' – kein Platz' : ''}`;
-    return `In „${t.label}“ ablegen${t.count > 1 ? ` (${t.count})` : ''}${t.disabled ? ' – Stack voll' : ''}`;
+    if (!t.area) return H.toDesk(props.windowName(t.win));
+    if (t.area === NEW_AREA) return `${H.ownSlot}${t.disabled ? H.noRoom : ''}`;
+    return `${H.dropIn(t.label, t.count)}${t.disabled ? H.stackFull : ''}`;
   };
   return (
     <>
@@ -502,8 +501,8 @@ function MoveList(props: { targets: MoveTarget[]; here: string; windowName: (win
         if (items.length === 0) return null;
         return (
           <li key={w || 'main'} role="none">
-            <ul role="group" aria-label={w === props.here ? 'Dieser Desk' : props.windowName(w)} className="menu__group">
-              <MenuHead>{w === props.here ? 'Dieser Desk' : props.windowName(w)}</MenuHead>
+            <ul role="group" aria-label={w === props.here ? H.thisDesk : props.windowName(w)} className="menu__group">
+              <MenuHead>{w === props.here ? H.thisDesk : props.windowName(w)}</MenuHead>
               {items.map((t) => (
                 <Item key={`${t.win}/${t.area}`} icon={!t.area ? 'desk' : t.area === NEW_AREA ? 'slot' : 'stack'} disabled={t.disabled} onClick={() => props.onPick(t)}>
                   {label(t)}
@@ -514,7 +513,7 @@ function MoveList(props: { targets: MoveTarget[]; here: string; windowName: (win
         );
       })}
       <li className="menu__sep" role="separator" />
-      <Item icon="newDesk" onClick={props.onNewWindow}>Neuer Desk</Item>
+      <Item icon="newDesk" onClick={props.onNewWindow}>{H.newDesk}</Item>
     </>
   );
 }
@@ -640,12 +639,12 @@ export function PanelFrame(p: Props) {
   const goBack = () => {
     if (FH.canBack(curKey)) FH.back(curKey);
     else if (canGoBack(p.panel)) p.onHistory(-1);
-    else p.notify(FH.hasSteps(curKey) ? NAV_OTHER : NAV_HINT);
+    else p.notify(FH.hasSteps(curKey) ? H.navOther : H.navHint);
   };
   const goForward = () => {
     if (FH.canForward(curKey)) FH.forward(curKey);
     else if (canGoForward(p.panel)) p.onHistory(1);
-    else p.notify(FH.hasSteps(curKey) ? NAV_OTHER : NAV_HINT);
+    else p.notify(FH.hasSteps(curKey) ? H.navOther : H.navHint);
   };
   // F-135: kurze Drehung als Rückmeldung beim Neuladen
   const [spin, setSpin] = useState(false);
@@ -703,7 +702,7 @@ export function PanelFrame(p: Props) {
     setLinkOver(false);
     const link = linkFromDrop(e.dataTransfer);
     if (link) p.onNavigate(link);
-    else p.notify('Das ist kein Link – bitte eine Adresse hineinziehen.');
+    else p.notify(H.notLink);
   };
   const inputRef = useRef<HTMLInputElement>(null);
   // F-189: Vorschläge unter der Adresszeile
@@ -751,7 +750,7 @@ export function PanelFrame(p: Props) {
         e.stopPropagation();
         setPadOver(null);
         const link = linkFromDrop(e.dataTransfer);
-        if (!link) return p.notify('Das ist kein Link – bitte eine Adresse hineinziehen.');
+        if (!link) return p.notify(H.notLink);
         if (zone === 'here') p.onNavigate(link);
         else p.onOpenNewTab?.(link);
       }}
@@ -773,9 +772,9 @@ export function PanelFrame(p: Props) {
 
   /** Neuer Tab mit Ampel-Regel (F-26): Hinweis bei 5, Grenze bei 9. */
   const addTab = () => {
-    if (tabCount >= TAB_MAX) return p.onHint(`Mehr als ${TAB_MAX} Tabs gehen nicht. Lege lieber ein neues Portal an.`);
+    if (tabCount >= TAB_MAX) return p.onHint(H.tabMaxSay(TAB_MAX));
     p.onAddTab();
-    if (tabCount + 1 === FOCUS_WARN) p.onHint(`Jetzt sind ${FOCUS_WARN} Tabs offen. Ab hier nehmen Fokus und Übersicht ab.`);
+    if (tabCount + 1 === FOCUS_WARN) p.onHint(H.focusWarn(FOCUS_WARN));
   };
   const dropTab = (e: DragEvent, to: number) => {
     e.preventDefault();
@@ -817,9 +816,9 @@ export function PanelFrame(p: Props) {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      p.notify('Adresse kopiert.');
+      p.notify(H.copied);
     } catch {
-      p.notify('Kopieren nicht möglich – der Browser hat den Zugriff verweigert.');
+      p.notify(H.copyFailed);
     }
   };
 
@@ -890,8 +889,8 @@ export function PanelFrame(p: Props) {
             className={closeLocked ? 'win__close is-off' : 'win__close'}
             aria-disabled={closeLocked || undefined}
             onClick={() => (closeLocked ? stageSay(STAGE_TEXT.lockedClose) : p.onClose())}
-            title={closeLocked ? STAGE_TEXT.lockedClose : 'Portal schließen'}
-            aria-label="Portal schließen"
+            title={closeLocked ? STAGE_TEXT.lockedClose : H.close}
+            aria-label={H.close}
           >
             <Icon name="close" size={14} />
           </button>
@@ -902,8 +901,8 @@ export function PanelFrame(p: Props) {
               className={backOk ? undefined : 'is-off'}
               aria-disabled={!backOk}
               onClick={goBack}
-              title={backOk ? 'Zurück' : 'Zurück – noch kein Schritt in diesem Tab'}
-              aria-label="Zurück"
+              title={backOk ? H.back : H.backNone}
+              aria-label={H.back}
             >
               <Icon name="arrowLeft" size={14} />
             </button>
@@ -912,8 +911,8 @@ export function PanelFrame(p: Props) {
               className={fwdOk ? undefined : 'is-off'}
               aria-disabled={!fwdOk}
               onClick={goForward}
-              title={fwdOk ? 'Vor' : 'Vor – noch kein Schritt zurück gemacht'}
-              aria-label="Vor"
+              title={fwdOk ? H.fwd : H.fwdNone}
+              aria-label={H.fwd}
             >
               <Icon name="arrowRight" size={14} />
             </button>
@@ -922,11 +921,11 @@ export function PanelFrame(p: Props) {
               className={!url ? 'is-off' : spin ? 'is-spin' : undefined}
               aria-disabled={!url}
               onClick={() => {
-                if (!url) return p.notify('Dieser Tab ist leer – es gibt nichts neu zu laden.');
+                if (!url) return p.notify(H.reloadEmpty);
                 reload();
               }}
-              title="Neu laden"
-              aria-label="Neu laden"
+              title={H.reload}
+              aria-label={H.reload}
             >
               <span className="win__spin" aria-hidden="true"><Icon name="reload" size={14} /></span>
             </button>
@@ -935,13 +934,13 @@ export function PanelFrame(p: Props) {
               className={p.panel.home ? undefined : 'is-off'}
               aria-disabled={!p.panel.home}
               onClick={() => {
-                if (!p.panel.home) return p.notify('Noch keine Startseite. Im Menü ⋮ „Als Startseite festlegen“ wählen.');
+                if (!p.panel.home) return p.notify(H.homeNoneSay);
                 // Schon auf der Startseite: frisch laden, damit sie wieder oben beginnt.
                 if (url === p.panel.home) reload();
                 else p.onHome();
               }}
-              title={p.panel.home ? `Startseite: ${p.panel.home}` : 'Noch keine Startseite'}
-              aria-label="Startseite"
+              title={p.panel.home ? H.homeTitle(p.panel.home) : H.homeNone}
+              aria-label={H.home}
             >
               <Icon name="home" size={14} />
             </button>
@@ -951,8 +950,8 @@ export function PanelFrame(p: Props) {
             type="button"
             className={drawer?.kind === 'collection' ? 'win__coll win__coll--on' : 'win__coll'}
             onClick={() => setDrawer(drawer?.kind === 'collection' ? null : { kind: 'collection' })}
-            title={`Library dieses Portals (${ownCount} ${ownCount === 1 ? 'Source' : 'Sources'}) · ${TERMS.library}`}
-            aria-label="Library dieses Portals öffnen"
+            title={H.libTitle(ownCount, TERMS.library)}
+            aria-label={H.libLabel}
             aria-expanded={drawer?.kind === 'collection'}
           >
             {CollectionIcon}
@@ -989,8 +988,9 @@ export function PanelFrame(p: Props) {
                   setSugSel((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n);
                 }
               }}
-              placeholder="Adresse oder Suchwort, z. B. wikipedia.org"
-              aria-label="Adresse"
+              placeholder={H.addressHint}
+              aria-label={H.address}
+              data-address=""
               spellCheck={false}
               role="combobox"
               aria-autocomplete="list"
@@ -1017,7 +1017,7 @@ export function PanelFrame(p: Props) {
                     <Icon name={it.kind === 'bm' ? 'source' : it.kind === 'web' ? 'search' : 'portal'} size={13} />
                     <span className="addrsug__title">{it.label}</span>
                     {it.kind === 'bm' && <span className="addrsug__where">{hostOf(it.url)}</span>}
-                    {it.kind === 'web' && <span className="addrsug__where">↗︎ eigenes Fenster</span>}
+                    {it.kind === 'web' && <span className="addrsug__where">{H.ownWindow}</span>}
                   </li>
                 ))}
               </ul>
@@ -1028,8 +1028,8 @@ export function PanelFrame(p: Props) {
                 type="button"
                 className={saved ? 'win__star win__star--on' : 'win__star'}
                 onClick={() => editCurrent()}
-                title={saved ? 'Source bearbeiten' : 'Source in der Library speichern'}
-                aria-label={saved ? 'Source bearbeiten' : 'Source in der Library speichern'}
+                title={saved ? H.sourceEdit : H.sourceSave}
+                aria-label={saved ? H.sourceEdit : H.sourceSave}
               >
                 <Icon name={saved ? 'starOn' : 'star'} size={14} />
               </button>
@@ -1070,23 +1070,23 @@ export function PanelFrame(p: Props) {
             type="button"
             className="win__max"
             onClick={p.onToggleMaximize}
-            title={p.maximized ? 'Verkleinern (Esc)' : 'Maximieren'}
-            aria-label={p.maximized ? 'Verkleinern' : 'Maximieren'}
+            title={p.maximized ? H.minimizeEsc : H.maximize}
+            aria-label={p.maximized ? H.minimize : H.maximize}
           >
             <Icon name={p.maximized ? 'minimize' : 'maximize'} size={14} />
           </button>
           {!p.maximized && (
-            <Menu icon={SizeIcon} label="Größe wählen (Voreinstellungen)">
+            <Menu icon={SizeIcon} label={H.sizeMenu}>
               {(close) => [
                 ...SIZE_PRESETS.map((s) => (
                   <Item
-                    key={s.label}
+                    key={s.key}
                     onClick={() => {
                       p.onSetSize(s.w, s.h);
                       close();
                     }}
                   >
-                    {s.label}
+                    {H.sizes[s.key]}
                   </Item>
                 )),
                 p.onSizeKeys && (
@@ -1097,7 +1097,7 @@ export function PanelFrame(p: Props) {
                       p.onSizeKeys?.();
                     }}
                   >
-                    Per Tastatur und Mausrad … (Alt/⌥+A)
+                    {H.sizeKeys}
                   </Item>
                 ),
               ]}
@@ -1111,8 +1111,8 @@ export function PanelFrame(p: Props) {
             }}
             onDoubleClick={() => startEdit('panel')}
             title={
-              (areaName ? `Slot „${areaName}“ · Portal „${p.panel.name}“ · ` : `Portal „${p.panel.name}“ · `) +
-              (p.onDragStart ? 'Ziehen: Mitte eines Portals = tauschen, Rand = an dieser Position einsetzen · Doppelklick zum Umbenennen' : 'Doppelklick zum Umbenennen')
+              (areaName ? H.titleSlot(areaName, p.panel.name) : H.titlePortal(p.panel.name)) +
+              (p.onDragStart ? H.titleDrag : H.titleRename)
             }
           >
             {editing ? (
@@ -1127,7 +1127,7 @@ export function PanelFrame(p: Props) {
                   if (e.key === 'Enter') commit();
                   if (e.key === 'Escape') setEditing(null);
                 }}
-                aria-label={editing === 'area' ? 'Name des Slots' : 'Portalname'}
+                aria-label={editing === 'area' ? H.nameSlot : H.namePortal}
               />
             ) : areaName ? (
               // F-128: im Stapel groß die Area, klein darunter das aktive Panel
@@ -1177,7 +1177,7 @@ export function PanelFrame(p: Props) {
                       <MenuHead>{NS.SOURCE_LINK_TEXT.notes(linked.length)}</MenuHead>
                       {linked.slice(0, 12).map((n) => (
                         <Item key={n.id} icon="note" onClick={() => (close(), openNote(n.id))}>
-                          {noteTitleOf(n) || 'Ohne Titel'}
+                          {noteTitleOf(n) || H.untitled}
                         </Item>
                       ))}
                       <li className="menu__sep" role="separator" />
@@ -1224,7 +1224,7 @@ export function PanelFrame(p: Props) {
             </button>
           )}
           {/* Panel-Optionen (F-20); Sammlung, Verhalten und Szenarien kommen später dazu. */}
-          <Menu icon={<Icon name="more" size={16} />} label="Portal-Optionen">
+          <Menu icon={<Icon name="more" size={16} />} label={H.options} wrapClass="win__options">
             {(close) => {
               const run = (f: () => void) => () => {
                 f();
@@ -1236,7 +1236,7 @@ export function PanelFrame(p: Props) {
                     page === 'groups' && p.groups ? (
                       // V209 (F-64 G3): Gruppen dieses Portals – Häkchen je Gruppe, neue Gruppe, Verwaltung
                       <>
-                        <Item icon="back" onClick={() => go('')}>Zurück</Item>
+                        <Item icon="back" onClick={() => go('')}>{H.back}</Item>
                         <MenuHead>{GROUP_TEXT.head(p.panel.name)}</MenuHead>
                         {!p.groups.list.length && <li className="menu__note" role="none">{GROUP_TEXT.none}</li>}
                         {p.groups.list.map((g) => (
@@ -1252,8 +1252,8 @@ export function PanelFrame(p: Props) {
                     ) : page ? (
                       // F-28: zweite Seite „Verschieben nach …“
                       <>
-                        <Item icon="back" onClick={() => go('')}>Zurück</Item>
-                        <MenuHead>{page === 'area' ? `Ganzen Slot „${areaName || p.panel.name}“ verschieben` : `„${p.panel.name}“ verschieben`}</MenuHead>
+                        <Item icon="back" onClick={() => go('')}>{H.back}</Item>
+                        <MenuHead>{page === 'area' ? H.moveHeadSlot(areaName || p.panel.name) : H.moveHead(p.panel.name)}</MenuHead>
                         <MoveList
                           targets={p.moveTargets(page === 'area')}
                           here={p.panel.win ?? ''}
@@ -1265,7 +1265,7 @@ export function PanelFrame(p: Props) {
                     ) : (
                 <>
                   <Item icon="library" onClick={run(() => setDrawer({ kind: 'collection' }))}>Library ({ownCount})</Item>
-                  {url && <Item icon={saved ? 'starOn' : 'star'} onClick={run(() => editCurrent())}>{saved ? 'Source bearbeiten' : 'Source in der Library speichern'}</Item>}
+                  {url && <Item icon={saved ? 'starOn' : 'star'} onClick={run(() => editCurrent())}>{saved ? H.sourceEdit : H.sourceSave}</Item>}
                   <li className="menu__sep" role="separator" />
                   {/* F-207 (V97, M1): Schalter im ⋮ – auch für Touch, wo der Scheinwerfer erst bei Fokus erscheint */}
                   {p.stage && (
@@ -1280,12 +1280,12 @@ export function PanelFrame(p: Props) {
                       {STAGE_TEXT.allDesks}
                     </Item>
                   )}
-                  <Item icon="newTab" onClick={run(addTab)}>Neuer Tab</Item>
+                  <Item icon="newTab" onClick={run(addTab)}>{H.newTab}</Item>
                   <Item icon="stackOn" onClick={run(p.onAddHere)}>Neues Portal auf „{p.panel.name}“ legen</Item>
                   {/* F-27, F-28: Panel oder ganze Area auf eine andere Area, auch in ein anderes Fenster */}
                   <li className="menu__sep" role="separator" />
-                  <Item icon="move" onClick={() => go('panel')}>Portal verschieben …</Item>
-                  {p.stack && <Item icon="move" onClick={() => go('area')}>Ganzen Slot verschieben …</Item>}
+                  <Item icon="move" onClick={() => go('panel')}>{H.movePortal}</Item>
+                  {p.stack && <Item icon="move" onClick={() => go('area')}>{H.moveSlot}</Item>}
                   {p.stack &&
                     (() => {
                       const own = p.moveTargets(false).find((t) => t.win === (p.panel.win ?? '') && t.area === NEW_AREA);
@@ -1293,10 +1293,10 @@ export function PanelFrame(p: Props) {
                         <Item
                           icon="detach"
                           disabled={!own || own.disabled}
-                          title={!own || own.disabled ? 'Auf dem Bildschirm ist kein Slot mehr frei.' : undefined}
+                          title={!own || own.disabled ? H.noFreeSlot : undefined}
                           onClick={run(() => own && p.onMove(own, false))}
                         >
-                          Aus dem Stack lösen{!own || own.disabled ? ' – kein Platz' : ''}
+                          {H.detach}{!own || own.disabled ? H.noRoom : ''}
                         </Item>
                       );
                     })()}
@@ -1314,7 +1314,7 @@ export function PanelFrame(p: Props) {
                     {DEV_TEXT.on}
                   </Item>
                   <Item icon="ruler" onClick={run(() => p.dispatch({ type: 'rulerPanel', id: p.panel.id }))}>
-                    {rulerShown(p.ws, p.panel) ? 'Lineal in diesem Portal ausblenden' : 'Lineal in diesem Portal zeigen'}
+                    {rulerShown(p.ws, p.panel) ? H.rulerHide : H.rulerShow}
                   </Item>
                   {p.onZoom && (
                     // F-194: Zoom – Menü bleibt offen, damit man mehrmals klicken kann
@@ -1363,23 +1363,23 @@ export function PanelFrame(p: Props) {
                       {PAUSE_TEXT.pauseNow}
                     </Item>
                   )}
-                  <Item icon="rename" onClick={run(() => startEdit('panel'))}>Portal umbenennen</Item>
+                  <Item icon="rename" onClick={run(() => startEdit('panel'))}>{H.renamePortal}</Item>
                   {p.onColors && <Item icon="colors" onClick={run(p.onColors)}>{TINT_TEXT.menu}</Item>}
-                  {p.stack && <Item icon="rename" onClick={run(() => startEdit('area'))}>Slot umbenennen</Item>}
-                  {!p.maximized && <Item icon="swap" onClick={run(p.onStartSwap)}>Mit anderem Portal tauschen</Item>}
-                  {!p.maximized && <Item icon="restore" onClick={run(p.onReset)}>Portal zurücksetzen</Item>}
-                  <Item icon={p.maximized ? 'minimize' : 'maximize'} onClick={run(p.onToggleMaximize)}>{p.maximized ? 'Verkleinern (Esc)' : 'Maximieren'}</Item>
+                  {p.stack && <Item icon="rename" onClick={run(() => startEdit('area'))}>{H.renameSlot}</Item>}
+                  {!p.maximized && <Item icon="swap" onClick={run(p.onStartSwap)}>{H.swap}</Item>}
+                  {!p.maximized && <Item icon="restore" onClick={run(p.onReset)}>{H.reset}</Item>}
+                  <Item icon={p.maximized ? 'minimize' : 'maximize'} onClick={run(p.onToggleMaximize)}>{p.maximized ? H.minimizeEsc : H.maximize}</Item>
                   {url && (
                     <>
                       <li className="menu__sep" role="separator" />
-                      <Item icon="home" onClick={run(p.onSetHome)}>Als Startseite festlegen</Item>
-                      <Item icon="copy" onClick={run(() => void copyUrl())}>Adresse kopieren</Item>
-                      <Item icon="external" onClick={run(() => openOutside(url, 'tab'))}>In neuem Tab öffnen</Item>
-                      <Item icon="newWindow" onClick={run(() => openOutside(url, 'window'))}>In neuem Browserfenster öffnen</Item>
+                      <Item icon="home" onClick={run(p.onSetHome)}>{H.setHome}</Item>
+                      <Item icon="copy" onClick={run(() => void copyUrl())}>{H.copyUrl}</Item>
+                      <Item icon="external" onClick={run(() => openOutside(url, 'tab'))}>{H.openTab}</Item>
+                      <Item icon="newWindow" onClick={run(() => openOutside(url, 'window'))}>{H.openWindow}</Item>
                       {p.isBlocked(url) ? (
-                        <Item icon="show" onClick={run(() => p.onEmbed(url, true))}>{hostOf(url)} doch hier anzeigen</Item>
+                        <Item icon="show" onClick={run(() => p.onEmbed(url, true))}>{H.showHere(hostOf(url))}</Item>
                       ) : (
-                        <Item icon="blocked" onClick={run(() => p.onEmbed(url, false))}>Source lädt nicht – {hostOf(url)} als gesperrt merken</Item>
+                        <Item icon="blocked" onClick={run(() => p.onEmbed(url, false))}>{H.blockHost(hostOf(url))}</Item>
                       )}
                     </>
                   )}
@@ -1398,8 +1398,8 @@ export function PanelFrame(p: Props) {
             type="button"
             className="win__stack-add"
             onClick={p.onAddHere}
-            title={`Neues Portal auf „${p.panel.name}“ legen (stapeln)${p.fx ? ` – ${p.fx.panel.text}` : ''}`}
-            aria-label={`Neues Portal auf „${p.panel.name}“ legen${p.fx ? `, ${p.fx.panel.text}` : ''}`}
+            title={`${H.stackTitle(p.panel.name)}${p.fx ? ` – ${p.fx.panel.text}` : ''}`}
+            aria-label={`${H.stackLabel(p.panel.name)}${p.fx ? `, ${p.fx.panel.text}` : ''}`}
           >
             <StackAddIcon color={p.fx?.panel.color} />
           </button>
@@ -1488,7 +1488,7 @@ export function PanelFrame(p: Props) {
           ref={tabsRef}
           className={['tabs', p.stack && 'tabs--stacked', tabsOver && 'tabs--drop'].filter(Boolean).join(' ') + tabsOvf.cls}
           role="tablist"
-          aria-label="Tabs"
+          aria-label={H.tabs}
           style={{ '--tabload': loadColor(tabCount) } as CSSProperties}
           title={tabsOver ? WEB_TEXT.tabbar : undefined}
           // F-189: Link von außen auf die Tab-Leiste = neuer Tab
@@ -1600,8 +1600,8 @@ export function PanelFrame(p: Props) {
               <button
                 type="button"
                 className="tab__close"
-                aria-label={`${tabLabel(t, p.ws)} schließen`}
-                title="Tab schließen"
+                aria-label={H.tabClose(tabLabel(t, p.ws))}
+                title={H.tabCloseTitle}
                 onClick={(e) => {
                   e.stopPropagation();
                   p.onCloseTab(t.id);
@@ -1618,8 +1618,8 @@ export function PanelFrame(p: Props) {
             className="tabs__add"
             onClick={addTab}
             disabled={tabCount >= TAB_MAX}
-            title={tabCount >= TAB_MAX ? `Höchstens ${TAB_MAX} Tabs je Portal` : `Neuer Tab${p.fx ? ` – ${p.fx.tab.text}` : ''}`}
-            aria-label={`Neuer Tab${p.fx && tabCount < TAB_MAX ? `, ${p.fx.tab.text}` : ''}`}
+            title={tabCount >= TAB_MAX ? H.tabMax(TAB_MAX) : `${H.newTab}${p.fx ? ` – ${p.fx.tab.text}` : ''}`}
+            aria-label={`${H.newTab}${p.fx && tabCount < TAB_MAX ? `, ${p.fx.tab.text}` : ''}`}
             style={p.fx && tabCount < TAB_MAX ? { color: p.fx.tab.color } : undefined}
             onDragOver={(e) => dragTab.current && e.preventDefault()}
             onDrop={(e) => dropTab(e, tabCount - 1)}
@@ -1720,27 +1720,27 @@ export function PanelFrame(p: Props) {
               </span>
             </div>
           ) : isSelf(url) ? (
-            <p className="win__placeholder win__placeholder--small">In einer eingebetteten E-Source lädt sich E-Source nicht noch einmal.</p>
+            <p className="win__placeholder win__placeholder--small">{H.self}</p>
           ) : url && p.isBlocked(url) ? (
             // F-43: Ersatzanzeige statt leerer grauer Fläche
             <div className="fallback">
-              <p className="fallback__title">{hostOf(url)} lässt sich hier nicht anzeigen</p>
-              <p className="fallback__text">Diese Source erlaubt nicht, in andere Seiten eingebettet zu werden. In der Desktop-App wird das später möglich.</p>
+              <p className="fallback__title">{H.blockedHead(hostOf(url))}</p>
+              <p className="fallback__text">{H.blockedText}</p>
               {/* F-123: Tab oder eigenes Fenster */}
               <span className="fallback__choice">
                 <button type="button" className="fallback__open" onClick={() => openOutside(url, 'tab')}>
-                  ↗︎ In neuem Tab
+                  {H.inTab}
                 </button>
                 <button type="button" className="fallback__open" onClick={() => openOutside(url, 'window')}>
-                  ⧉ In neuem Browserfenster
+                  {H.inWindow}
                 </button>
               </span>
               {/* F-43 Rest: hier liegt sie nur im Weg – ab in den Launcher (Alt/⌥+Z holt den Tab zurück) */}
-              <button type="button" className="fallback__open fallback__launch" onClick={() => p.onToLauncher(tab.id, url)} title={`Source im Launcher ablegen und diesen Tab schließen · ${TERMS.launcher}`}>
-                {LauncherIcon} In den Launcher verschieben
+              <button type="button" className="fallback__open fallback__launch" onClick={() => p.onToLauncher(tab.id, url)} title={H.toLauncherTitle(TERMS.launcher)}>
+                {LauncherIcon} {H.toLauncher}
               </button>
               <button type="button" className="fallback__try" onClick={() => p.onEmbed(url, true)}>
-                Trotzdem hier versuchen
+                {H.tryHere}
               </button>
             </div>
           ) : url && p.asleep ? (
@@ -1771,12 +1771,12 @@ export function PanelFrame(p: Props) {
               panelName={p.panel.name}
               tabId={tab.id}
               linkOver={linkOver}
-              meta={p.share ? `${pct(p.share.w)} breit × ${pct(p.share.h)} hoch${p.stack ? ` · ${p.stack.members.length} Portale im Stack` : ''}` : undefined}
+              meta={p.share ? `${H.share(pct(p.share.w), pct(p.share.h))}${p.stack ? H.shareStack(p.stack.members.length) : ''}` : undefined}
               closeLocked={closeLocked}
               onAddress={() => {
                 const el = document.querySelector<HTMLInputElement>(`main section[data-panel-id="${p.panel.id}"] .win__address input`);
                 if (el && el.offsetParent !== null) el.focus();
-                else p.notify('Die Adresszeile steckt im Überlauf der Kopfzeile (»).');
+                else p.notify(H.addressHidden);
               }}
               onLibrary={() => setDrawer({ kind: 'collection' })}
               onStack={p.onAddHere}
@@ -1850,7 +1850,7 @@ export function PanelFrame(p: Props) {
             <div className="win__alert" role="alert" onMouseDown={(e) => e.stopPropagation()}>
               <p>{p.hint}</p>
               <button type="button" ref={hintBtn} onClick={hintDone} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), hintDone())}>
-                Verstanden
+                {H.gotIt}
               </button>
             </div>
           )}

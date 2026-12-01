@@ -165,8 +165,6 @@ export interface OverviewProps {
   opacity?: { pads: number; dock: number; setPads: (v: number) => void; setDock: (v: number) => void };
 }
 
-const SIDE_AT = ARRANGE_TEXT.sideAt;
-const SIDE_EDGE = ARRANGE_TEXT.sideEdge;
 type Dock = { win: string; leaf: string; target: string; zone: T.Side; label: string };
 
 /** F-28: Text eines Ziels, z. B. „Auf „Recherche“ (3)“ oder „Eigene neue Area – kein Platz“. */
@@ -470,12 +468,12 @@ export function Overview(p: OverviewProps) {
     window.addEventListener('pointerup', up);
   };
   const dropText = (d: NonNullable<typeof drag>) => {
-    if (d.dock) return d.dock.target === T.AREA ? ` → am ${SIDE_EDGE[d.dock.zone]} Rand einsetzen` : ` → ${SIDE_AT[d.dock.zone]} „${d.dock.label}“ einsetzen`;
+    if (d.dock) return d.dock.target === T.AREA ? ARRANGE_TEXT.dropEdge(d.dock.zone) : ARRANGE_TEXT.dropAt(d.dock.zone, d.dock.label);
     if (!d.target) return '';
-    if (d.target.disabled) return d.target.area === NEW_AREA ? ' → kein Platz für einen neuen Slot' : ' → Stack voll';
-    if (d.target.area === NEW_AREA) return ' → eigener neuer Slot';
-    if (!d.target.area) return ` → ins ${windowName(p.ws, d.target.win)}`;
-    return ` → in „${d.target.label}“ ablegen`;
+    if (d.target.disabled) return d.target.area === NEW_AREA ? ARRANGE_TEXT.dropNoRoom : ARRANGE_TEXT.dropStackFull;
+    if (d.target.area === NEW_AREA) return ARRANGE_TEXT.dropNewSlot;
+    if (!d.target.area) return ARRANGE_TEXT.dropWin(windowName(p.ws, d.target.win));
+    return ARRANGE_TEXT.dropIn(d.target.label);
   };
 
   /** Nächste Kachel in einer Richtung – über alle Fenster, die untereinander stehen. */

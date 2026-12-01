@@ -226,7 +226,7 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
         <h2 id="cases-title">
           <Icon name="layouts" size={16} className="icon icon--inline" /> {CT.title}
         </h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label={`${CT.title} schließen`}>
+        <button type="button" className="help__x" onClick={onClose} title={DIALOG_TEXT.closeEsc} aria-label={DIALOG_TEXT.closeOf(CT.title)}>
           <Icon name="close" size={14} />
         </button>
       </header>
@@ -258,7 +258,7 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
         {spaces.map((s) => {
           const mine = Cs.casesIn(ws, s.id);
           return (
-            <section key={s.id} className="cases__space" data-space={s.id} aria-label={`Space ${s.name}`}>
+            <section key={s.id} className="cases__space" data-space={s.id} aria-label={CT.spaceLabel(s.name)}>
               <NameRow id={s.id} name={s.name} color={s.color} heading onRename={(name) => { dispatch({ type: 'spaceEdit', id: s.id, name }); say(CT.renamed(name.trim())); }}>
                 <ColorSelect value={s.color} label={CT.colorOf(s.name)} onPick={(c) => { dispatch({ type: 'spaceEdit', id: s.id, color: c }); say(CT.recolored(s.name, colorName(c ?? undefined))); }} />
                 <RemoveButton name={s.name} ask={CT.askSpace(s.name, mine.length)} onRemove={() => removed(s.name, { type: 'spaceDelete', id: s.id })} />
@@ -266,7 +266,7 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
               {mine.length === 0 ? (
                 <p className="help__text cases__none">{CT.noCases}</p>
               ) : (
-                <ul className="cases__list" aria-label={`Cases in ${s.name}`}>
+                <ul className="cases__list" aria-label={CT.casesIn(s.name)}>
                   {mine.map((c) => (
                     <li key={c.id}>
                       <NameRow id={c.id} name={c.name} color={c.color} onRename={(name) => { dispatch({ type: 'caseEdit', id: c.id, name }); say(CT.renamed(name.trim())); }}>

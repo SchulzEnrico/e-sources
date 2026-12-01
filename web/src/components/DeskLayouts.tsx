@@ -821,7 +821,7 @@ export function StandardLayout({ ws, win, desk, setup, ops, say, onClose }: { ws
         <h2 id="std-title">
           <Icon name="star" size={16} className="icon icon--inline" /> {LT.standardTitle}
         </h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label={`${LT.standardTitle} schließen`}>
+        <button type="button" className="help__x" onClick={onClose} title={DIALOG_TEXT.closeEsc} aria-label={DIALOG_TEXT.closeOf(LT.standardTitle)}>
           <Icon name="close" size={14} />
         </button>
       </header>

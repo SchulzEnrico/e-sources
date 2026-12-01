@@ -12,7 +12,7 @@
 import { type CSSProperties, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type How, type LauncherState, type Sort, HOW_IN, HOW_NAME, clampPos, launcherCount, launcherGroups } from '../workspace/launcher';
 import { NO_CATEGORY } from '../workspace/bookmarks';
-import { DIALOG_TEXT, TERMS } from '../workspace/terms';
+import { DIALOG_TEXT, LAUNCHER_TEXT as L, TERMS } from '../workspace/terms';
 import type { Bookmark, Workspace } from '../workspace/types';
 import { hostOf } from '../workspace/workspace';
 import { Icon } from './Icon';
@@ -102,14 +102,14 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
       const t = e.target as Element | null;
       if (!t || box.current?.contains(t) || t.closest('.tb-launcher, dialog, .toast')) return;
       onState({ open: false });
-      say('Launcher geschlossen.');
+      say(L.closed);
     };
     // Klicks in ein iframe erreichen das Dokument nicht – dort verliert nur das Fenster den Fokus.
     const blur = () =>
       window.setTimeout(() => {
         if (document.activeElement?.tagName === 'IFRAME') {
           onState({ open: false });
-          say('Launcher geschlossen.');
+          say(L.closed);
         }
       }, 0);
     document.addEventListener('pointerdown', outside, true);
@@ -148,7 +148,7 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
   /** Zurück an den Knopf in der Kopfleiste (Doppelklick auf den Kopf, Pos1 auf dem Griff). */
   const toButton = () => {
     onState({ x: -1, y: -1 });
-    say('Launcher wieder am Knopf in der Kopfleiste.');
+    say(L.atButton);
   };
   const gripKeys = (e: ReactKeyboardEvent) => {
     if (e.key === 'Home') {
@@ -163,12 +163,12 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
     const r = here();
     const p = clampPos(r.x + d[0], r.y + d[1], r.w, r.h, window.innerWidth, window.innerHeight);
     onState(p);
-    say(`Launcher verschoben: ${p.x} Pixel von links, ${p.y} von oben.`);
+    say(L.moved(p.x, p.y));
   };
 
   const collapse = () => {
     onState({ min: true });
-    say(`Launcher eingeklappt. ${count} ${count === 1 ? 'Source' : 'Sources'}. Enter klappt ihn wieder auf.`);
+    say(L.collapsed(count));
     window.setTimeout(() => box.current?.focus());
   };
   const expand = () => {
@@ -177,7 +177,7 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
   };
   const close = () => {
     onState({ open: false });
-    say('Launcher geschlossen.');
+    say(L.closed);
     window.setTimeout(() => document.querySelector<HTMLElement>('.tb-launcher')?.focus());
   };
 
@@ -214,7 +214,7 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
 
   const submit = () => {
     if (!url.trim()) {
-      say('Bitte eine Adresse eingeben.');
+      say(L.needUrl);
       urlRef.current?.focus();
       return;
     }
@@ -243,8 +243,8 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
           } else gripKeys(e);
         }}
         aria-expanded={false}
-        aria-label={`Launcher aufklappen, ${count} ${count === 1 ? 'Source' : 'Sources'}. Pfeiltasten verschieben.`}
-        title={`Launcher aufklappen (${count}) · ${TERMS.launcher}`}
+        aria-label={L.expandLabel(count)}
+        title={L.expandTitle(count, TERMS.launcher)}
       >
         {LauncherIcon}
         <span className="launcher-min__n">{count}</span>
@@ -265,21 +265,21 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
       onPointerDown={(e) => e.stopPropagation()}
     >
       <header className="launcher__head" onDoubleClick={(e) => !(e.target as HTMLElement).closest('button:not(.launcher__grip), input, select') && toButton()} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
-        <button type="button" className="launcher__grip" onKeyDown={gripKeys} aria-label="Launcher verschieben: Pfeiltasten, mit Umschalt in großen Schritten; Pos1 = zurück an den Knopf" title="Ziehen oder Pfeiltasten: Launcher verschieben · Doppelklick auf den Kopf oder Pos1: zurück an den Knopf">
+        <button type="button" className="launcher__grip" onKeyDown={gripKeys} aria-label={L.gripLabel} title={L.gripTitle}>
           ⠿
         </button>
         <h2 id={`${uid}-t`} className="launcher__title">
-          Launcher <span className="launcher__count">{count}</span>
+          {L.title} <span className="launcher__count">{count}</span>
         </h2>
-        <button type="button" className="launcher__btn" onClick={collapse} aria-label="Launcher zu einem Symbol einklappen" title="Einklappen">
+        <button type="button" className="launcher__btn" onClick={collapse} aria-label={L.collapseLabel} title={L.collapseTitle}>
           –
         </button>
-        <button type="button" className="launcher__btn" onClick={close} aria-label="Launcher schließen" title="Schließen (Esc · Alt/⌥+L)">
+        <button type="button" className="launcher__btn" onClick={close} aria-label={L.closeLabel} title={L.closeTitle}>
           <Icon name="close" size={14} />
         </button>
       </header>
       <p id={`${uid}-d`} className="launcher__intro">
-        Sources, die sich nicht in einem Portal anzeigen lassen. Ein Klick öffnet sie außerhalb von E-Sources; mit Strg/⌘ auf die andere Art.
+        {L.intro}
       </p>
       <div className="launcher__bar">
         <input
@@ -288,40 +288,40 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filtern …"
-          aria-label="Launcher filtern: Titel, Adresse, Kategorie, Tags. Pfeil nach unten geht zu den Sources."
+          placeholder={L.filter}
+          aria-label={L.filterLabel}
           spellCheck={false}
           autoComplete="off"
         />
         <div className="launcher__opts">
           <fieldset className="launcher__how">
-            <legend className="sr-only">Öffnen in</legend>
+            <legend className="sr-only">{L.openIn}</legend>
             {(['tab', 'window'] as How[]).map((h) => (
               <label key={h} className={state.how === h ? 'is-on' : undefined}>
                 <input type="radio" name={`${uid}-how`} checked={state.how === h} onChange={() => onState({ how: h })} />
-                {h === 'tab' ? '↗︎ Tab' : '⧉ Fenster'}
+                {h === 'tab' ? L.tab : L.window}
               </label>
             ))}
           </fieldset>
-          <select className="launcher__sort" value={state.sort} onChange={(e) => onState({ sort: e.target.value as Sort })} aria-label="Reihenfolge in den Kategorien">
-            <option value="library">wie Library</option>
-            <option value="az">A–Z</option>
+          <select className="launcher__sort" value={state.sort} onChange={(e) => onState({ sort: e.target.value as Sort })} aria-label={L.sortLabel}>
+            <option value="library">{L.sortLibrary}</option>
+            <option value="az">{L.sortAz}</option>
           </select>
         </div>
       </div>
       <span className="sr-only" role="status" aria-live="polite">
-        {query ? (shown ? `${shown} ${shown === 1 ? 'Source' : 'Sources'} gefunden.` : 'Nichts gefunden.') : ''}
+        {query ? (shown ? L.found(shown) : L.none) : ''}
       </span>
       <div className="launcher__body">
         {count === 0 ? (
           <p className="launcher__empty">
-            Noch leer. Hierher kommen von selbst alle Sources der Library, deren Seite sich nicht einbetten lässt (z. B. github.com oder claude.ai). Du kannst auch unten eine anlegen.
+            {L.empty}
           </p>
         ) : shown === 0 ? (
-          <p className="launcher__empty">Nichts gefunden.</p>
+          <p className="launcher__empty">{L.none}</p>
         ) : (
           list.map((g) => {
-            const name = g.category?.name ?? 'Ohne Kategorie';
+            const name = g.category?.name ?? L.noCategory;
             const hid = `${uid}-g-${g.category?.id ?? 'none'}`;
             return (
               <section key={hid} className="launcher__group" aria-labelledby={hid}>
@@ -335,8 +335,8 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
                         type="button"
                         className="launcher__item"
                         onClick={(e) => open(b, e.ctrlKey || e.metaKey)}
-                        aria-label={`${b.title}, ${hostOf(b.url)}, öffnet in ${HOW_IN[state.how]}`}
-                        title={`${b.url}\nKlick: ${HOW_NAME[state.how]} · Strg/⌘+Klick: ${HOW_NAME[other(state.how)]}`}
+                        aria-label={L.itemLabel(b.title, hostOf(b.url), HOW_IN[state.how])}
+                        title={L.itemTitle(b.url, HOW_NAME[state.how], HOW_NAME[other(state.how)])}
                       >
                         <span className="launcher__name">{b.title}</span>
                         <span className="launcher__host">{hostOf(b.url)}</span>
@@ -367,10 +367,10 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
               submit();
             }}
           >
-            <input ref={urlRef} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Adresse, z. B. github.com" aria-label="Adresse der Source" spellCheck={false} autoFocus />
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titel (sonst die Domain)" aria-label="Titel" />
-            <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Kategorie">
-              <option value={NO_CATEGORY}>Ohne Kategorie</option>
+            <input ref={urlRef} value={url} onChange={(e) => setUrl(e.target.value)} placeholder={L.urlHint} aria-label={L.urlLabel} spellCheck={false} autoFocus />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L.titleHint} aria-label={L.titleLabel} />
+            <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label={L.category}>
+              <option value={NO_CATEGORY}>{L.noCategory}</option>
               {ws.categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -379,17 +379,17 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
             </select>
             <span className="launcher__formbtns">
               <button type="button" className="launcher__quiet" onClick={() => setAdding(false)}>
-                Abbrechen
+                {L.cancel}
               </button>
               <button type="submit" className="launcher__primary">
-                Anlegen
+                {L.create}
               </button>
             </span>
-            <p className="launcher__note">Die Source landet in der Library; ihre Domain öffnet ab dann immer außerhalb.</p>
+            <p className="launcher__note">{L.note}</p>
           </form>
         ) : (
           <button type="button" className="launcher__add" onClick={() => setAdding(true)}>
-            + Source anlegen
+            {L.add}
           </button>
         )}
       </footer>

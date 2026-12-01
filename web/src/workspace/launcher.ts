@@ -10,6 +10,7 @@
 import { type Group, groups } from './bookmarks';
 import type { Bookmark, Workspace } from './types';
 import { opensOutside } from './sourceOpen';
+import { LAUNCHER_TEXT } from './terms';
 
 /** Wie eine Source außerhalb von E-Sources aufgeht (F-123). */
 export type How = 'tab' | 'window';
@@ -29,9 +30,9 @@ export interface LauncherState {
 
 export const LAUNCHER_DEFAULT: LauncherState = { open: false, min: false, x: -1, y: -1, how: 'tab', sort: 'library' };
 
-export const HOW_NAME: Record<How, string> = { tab: 'neuer Tab', window: 'neues Fenster' };
+export const HOW_NAME: Record<How, string> = LAUNCHER_TEXT.howName;
 /** „öffnet in …“ */
-export const HOW_IN: Record<How, string> = { tab: 'neuem Tab', window: 'neuem Fenster' };
+export const HOW_IN: Record<How, string> = LAUNCHER_TEXT.howIn;
 
 /** Gehört dieses Lesezeichen in den Launcher? */
 /** V208 (F-37 Rest): die eigene Wahl der Source geht vor der Domain. */

@@ -10,7 +10,7 @@ import { KeepToggle, PickBar, togglePicked } from './Bookmarks';
 import { categoryIcon } from '../workspace/icons';
 import { groups } from '../workspace/bookmarks';
 import { hostOf } from '../workspace/workspace';
-import { DESK_LAYOUT_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_MAP_TEXT } from '../workspace/terms';
+import { CATEGORY_TEXT, DESK_LAYOUT_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_MAP_TEXT } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
@@ -81,7 +81,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
         </label>
         {list.length > 1 &&
           list.map((g) => {
-            const name = g.category?.name ?? 'Ohne Kategorie';
+            const name = g.category?.name ?? CATEGORY_TEXT.none;
             const key = g.category?.id ?? 'none';
             return (
               <button
@@ -103,7 +103,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
       {list.length === 0 && <p className="overview__empty">{DESK_LAYOUT_TEXT.sourcesNone}</p>}
       <div className="srcc__groups" ref={groupsRef}>
         {list.map((g) => {
-          const name = g.category?.name ?? 'Ohne Kategorie';
+          const name = g.category?.name ?? CATEGORY_TEXT.none;
           return (
             <section key={g.category?.id ?? 'none'} data-cat={g.category?.id ?? 'none'} className="srcc__group" aria-label={`${name}, ${g.items.length}`}>
               <h4 className="srcc__cat" tabIndex={-1}>

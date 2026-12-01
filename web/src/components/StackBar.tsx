@@ -3,7 +3,7 @@ import { loadColor } from '../workspace/workspace';
 import type { PanelMeta } from '../workspace/types';
 import { type Fx, StackAddIcon } from './PanelFrame';
 import { Icon } from './Icon';
-import { PAUSE_TEXT, TERMS, DIALOG_TEXT, OVERFLOW_TEXT } from '../workspace/terms';
+import { PAUSE_TEXT, TERMS, DIALOG_TEXT, OVERFLOW_TEXT, STACK_BAR_TEXT as SB } from '../workspace/terms';
 
 /** F-08: Stapel-Leiste rechts am Panel – Klick wählt, Mausrad und Pfeile blättern. */
 export interface StackProps {
@@ -88,7 +88,7 @@ export function StackBar({ members, frontId, onSelect, onStep, onRemove, onAdd, 
       onWheel={onWheel}
       role="tablist"
       aria-orientation="vertical"
-      aria-label="Stack"
+      aria-label={SB.label}
       aria-description={long ? OVERFLOW_TEXT.stackLong : undefined}
       title={TERMS.stack}
       onPointerEnter={(e) => e.pointerType === 'mouse' && float()}
@@ -98,12 +98,12 @@ export function StackBar({ members, frontId, onSelect, onStep, onRemove, onAdd, 
     >
       <div className="stack__inner" ref={innerRef}>
         <span className="stack__label" aria-hidden="true">
-          Stack · {members.length} Portale
+          {SB.head(members.length)}
         </span>
-        <button type="button" className="stack__step" onClick={() => onStep(-1)} title="Vorheriges Portal im Stack" aria-label="Vorheriges">
+        <button type="button" className="stack__step" onClick={() => onStep(-1)} title={SB.prevTitle} aria-label={SB.prev}>
           ▲
         </button>
-        <span className="stack__count" title={`Stack: ${members.length} Portale übereinander auf diesem Slot – ▲/▼ oder Mausrad blättert`}>
+        <span className="stack__count" title={SB.count(members.length)}>
           {index + 1}/{members.length}
         </span>
         <div className="stack__list">
@@ -123,7 +123,7 @@ export function StackBar({ members, frontId, onSelect, onStep, onRemove, onAdd, 
                     if (e.key === 'Enter') commit();
                     if (e.key === 'Escape') setEditing(null);
                   }}
-                  aria-label="Portalname"
+                  aria-label={SB.name}
                 />
               </div>
             ) : (
@@ -143,7 +143,7 @@ export function StackBar({ members, frontId, onSelect, onStep, onRemove, onAdd, 
                 setDraft(m.name);
                 setEditing(m.id);
               }}
-              title={`${m.name}${paused?.(m) ? ` · ${PAUSE_TEXT.paused}` : ''} · Doppelklick oder F2: umbenennen · Entf: schließen${onDragStart ? ' · Ziehen: in einem anderen Portal ablegen' : ''}`}
+              title={`${m.name}${paused?.(m) ? ` · ${PAUSE_TEXT.paused}` : ''}${SB.itemKeys}${onDragStart ? SB.itemDrag : ''}`}
               aria-keyshortcuts="F2 Delete"
               // NF-03: Das × ist mit der Maus erreichbar; per Tastatur schließt Entf, F2 benennt um.
               onKeyDown={(e) => {
@@ -166,7 +166,7 @@ export function StackBar({ members, frontId, onSelect, onStep, onRemove, onAdd, 
               className="stack__close"
               tabIndex={-1}
               aria-hidden="true"
-              title={`„${m.name}“ schließen`}
+              title={SB.close(m.name)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onRemove(m.id)}
             >
@@ -176,7 +176,7 @@ export function StackBar({ members, frontId, onSelect, onStep, onRemove, onAdd, 
             ),
           )}
         </div>
-        <button type="button" className="stack__step" onClick={() => onStep(1)} title="Nächstes Portal im Stack" aria-label="Nächstes">
+        <button type="button" className="stack__step" onClick={() => onStep(1)} title={SB.nextTitle} aria-label={SB.next}>
           ▼
         </button>
         {onAdd && (
@@ -184,8 +184,8 @@ export function StackBar({ members, frontId, onSelect, onStep, onRemove, onAdd, 
             type="button"
             className="stack__step stack__add"
             onClick={onAdd}
-            title={`Neues Portal auf „${members[index]?.name ?? ''}“ legen${addFx ? ` – ${addFx.text}` : ''}`}
-            aria-label={`Neues Portal auf diesen Stack legen${addFx ? `, ${addFx.text}` : ''}`}
+            title={`${SB.addTitle(members[index]?.name ?? '')}${addFx ? ` – ${addFx.text}` : ''}`}
+            aria-label={`${SB.addLabel}${addFx ? `, ${addFx.text}` : ''}`}
           >
             <StackAddIcon color={addFx?.color} />
           </button>

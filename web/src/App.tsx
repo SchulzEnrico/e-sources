@@ -76,7 +76,7 @@ import * as Dc from './workspace/docs';
 import { DOCX_MIME, XLSX_MIME, blankDocx, blankXlsx, freeName } from './workspace/blankDoc';
 import { delDoc, getDoc, putDoc } from './workspace/docStore';
 import { setDocText, textFrom } from './workspace/docText';
-import { DOC_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
+import { DOC_TEXT, LAUNCHER_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
 import { opensOutside, sourceAt } from './workspace/sourceOpen';
 import { ProjectLogo } from './components/FieldMedia';
 import type { DueTask } from './workspace/taskDesk';
@@ -831,7 +831,7 @@ function DeskApp(props: DeskProps) {
   const launch = (url: string, title: string, how: How) => {
     openOutside(url, how);
     if (how !== launcher.how) setLauncher({ how });
-    sayLive(`${title} öffnet in ${HOW_IN[how]}.`);
+    sayLive(LAUNCHER_TEXT.opensSay(title, HOW_IN[how]));
   };
   const cycleKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
@@ -3240,7 +3240,7 @@ function DeskApp(props: DeskProps) {
     showPanel(id);
     sayLive(`${ws.panels.find((x) => x.id === id)?.name ?? 'Portal'} ist aktiv.`);
     // Fokus ins Portal (Adresszeile), damit die Tastatur dort weitermacht
-    window.setTimeout(() => document.querySelector<HTMLElement>(`main section[data-panel-id="${id}"] input[aria-label="Adresse"]`)?.focus(), 60);
+    window.setTimeout(() => document.querySelector<HTMLElement>(`main section[data-panel-id="${id}"] input[data-address]`)?.focus(), 60);
   };
   /** F-193: Portal aus „Zuletzt benutzt“ – hier, im offenen Fenster seines Desks oder Desk hierher holen. */
   const openRecentPortal = (target: string, id: string) => {
@@ -5950,7 +5950,7 @@ function DeskApp(props: DeskProps) {
                 setColorsFor(null);
                 setColorsCat(false);
                 // NF-03: Das Menü ist schon zu – Fokus zurück auf ⋮ dieses Portals
-                window.setTimeout(() => document.querySelector<HTMLElement>(`[data-panel-id="${meta.id}"] [aria-label="Portal-Optionen"]`)?.focus(), 0);
+                window.setTimeout(() => document.querySelector<HTMLElement>(`[data-panel-id="${meta.id}"] .win__options > button`)?.focus(), 0);
               }}
               onTour={startColorsTour}
             >

@@ -10,6 +10,8 @@ import type { Project, Workspace } from '../workspace/types';
 import * as Rs from '../workspace/resources';
 import { hoursText, isoWeek } from '../workspace/focusLoad';
 import { RES_TEXT as R, TERMS } from '../workspace/terms';
+import { isCopyKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { PROJECT_SPLIT_TEXT as CP } from '../workspace/terms';
 import { Icon } from './Icon';
 import { openNote } from './SourceChips';
 import { fmtDay } from './ProjectPsp';
@@ -25,6 +27,8 @@ export function ProjectResources({ ws, p, dispatch }: { ws: Workspace; p: Projec
   // V195 (Z5): Stundenzettel „nur dieses Projekt“ unter dem Ressourceneinsatz – Plan oben, Ist darunter
   const sheet = dispatch ? <ProjectTimesheet ws={ws} project={p.id} dispatch={dispatch} /> : null;
   const u = Rs.resourceUse(ws, p.id);
+  // V251 (F-260 ZP3): Einsatz einer Person auch im Projekt der anderen Seite – ⇄ je Zeile, ziehen, Alt/⌥+Umschalt+C
+  const bridge = useCopyBridge();
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const shown = (id: string) => all || open.has(id);
@@ -86,6 +90,20 @@ export function ProjectResources({ ws, p, dispatch }: { ws: Workspace; p: Projec
                     </button>
                     <PersonBadge person={r.person} /> {r.person.name}
                     {r.over > 0 && <span className="pj__late"> · {R.overTag}</span>}
+                    {bridge && r.person.id && (
+                      <button
+                        type="button"
+                        className="remind__x pjf__copyrow rs__copy"
+                        draggable
+                        aria-label={CP.staffCopy(r.person.name, bridge.target.name)}
+                        title={CP.staffCopy(r.person.name, bridge.target.name)}
+                        onClick={() => bridge.send({ kind: 'staff', ids: [r.person.id], from: p.id })}
+                        onKeyDown={(e) => isCopyKey(e) && (e.preventDefault(), bridge.send({ kind: 'staff', ids: [r.person.id], from: p.id }))}
+                        onDragStart={(e) => startCopyDrag(e, { kind: 'staff', ids: [r.person.id], from: p.id })}
+                      >
+                        {'⇄\uFE0E'}
+                      </button>
+                    )}
                   </th>
                   <td className="rs__num">{hoursText(r.total)}</td>
                   {r.hours.map((x, i) => {

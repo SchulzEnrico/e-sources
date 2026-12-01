@@ -9,7 +9,9 @@ import { ProjectLogo } from './FieldMedia';
  * Logik in workspace/projects.ts (V98).
  */
 import { FreeMark } from './FreeMark';
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { compareTasks } from '../workspace/projectCopy';
+import { titleOf as noteTitle } from '../workspace/notes';
 import { ProjectContents } from './ProjectContents';
 import { ProjectLayout } from './ProjectLayout';
 import type { ContentsEntry } from '../workspace/contents';
@@ -58,8 +60,9 @@ import { DeskProjectBar } from './DeskProject';
 import { MoreLine } from './MoreLine';
 import { ProjectBacklog } from './ProjectBacklog';
 import { ProjectSearchField } from './ProjectSearchField';
-import { CopyCtx, type CopyAnchor, type CopyBridge, type CopyPayload, isCopyDrag, readCopyDrag, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { CompareCtx, type CompareView, CopyCtx, type CopyAnchor, type CopyBridge, type CopyPayload, isCopyDrag, readCopyDrag, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
 import { copyLocked, copyUndoOf, runCopy, type CopyInfo, type CopyUndo } from '../workspace/projectCopyRun';
+import { DOC_DRAG } from '../workspace/docs';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** 2026-12-21 → 21.12.2026 */
@@ -243,6 +246,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   const fresh = shown ? newCountOf(ws, shown.id) : 0;
   const setView = (v: ProjectView) => {
     setViewState(v);
+    // V251 (Schritt 4): gekoppelt – die zweite Seite folgt
+    if (linked) setSplit({ view: v });
     try {
       localStorage.setItem(VIEW_KEY, v);
     } catch {
@@ -428,6 +433,11 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
       case 'form': return i.set !== undefined ? S.copiedBrief(to, i.set, i.appended ?? 0, i.kept ?? 0) : S.copiedForm(i.form ?? '', to, !!replace);
       case 'brief': return S.copiedBrief(to, i.set ?? 0, i.appended ?? 0, i.kept ?? 0);
       case 'decision': return S.copiedDecision(i.count, to);
+      case 'board': return S.copiedBoard(to, !!i.made, i.count, i.matched ?? 0, i.cards ?? 0, i.dropped);
+      case 'setup': return S.copiedSetup(i.part ?? 'layout', to);
+      case 'staff': return S.copiedStaff(to, i.count, i.roles ?? 0, i.missing ?? 0);
+      case 'doc': return S.copiedDoc(i.count, to, i.dropped);
+      case 'project': return S.fromDone(i.name ?? '', to, i.skipped ?? 0, i.dropped);
     }
   };
   const doCopy = (pl: CopyPayload, to: Project, anchor: CopyAnchor | undefined, pane: 1 | 2, sure = false) => {
@@ -442,7 +452,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     const by = ws.profile?.name || undefined;
     const at = Date.now();
     const r = runCopy(ws, pl, to.id, { ...anchor, now: at, by });
-    if (!r) return showCopy({ pane, text: S.copyNone });
+    if (!r && pl.kind === 'doc' && !anchor?.after) return showCopy({ pane, text: S.docNeedsRow(to.name) });
+    if (!r) return showCopy({ pane, text: S.noneOf[pl.kind as keyof typeof S.noneOf]?.(to.name) ?? S.copyNone });
     dispatch({ type: 'projectCopyRun', payload: pl, target: to.id, after: anchor?.after, under: anchor?.under, made: r.made, at, by });
     showCopy({ pane, text: copyText(r.info, to.name, pl.kind === 'form' && pl.mode === 'replace'), undo: copyUndoOf(ws, r.ws) });
   };
@@ -453,12 +464,54 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     receive: (pl, a) => doCopy(pl, self, a, pane),
   });
   const [dropOn, setDropOn] = useState<1 | 2 | 0>(0);
+  // V251 (F-260 Schritt 4, ZP7): Vergleich – je Seite, was gleich, anders oder nur hier ist (Schlüssel: Titel)
+  const cmpMode = second && split.cmp && split.cmp !== 'off' ? split.cmp : undefined;
+  const cmpRes = useMemo(() => (cmpMode && shown && second ? compareTasks(ws, shown.id, second.id) : null), [cmpMode, ws, shown?.id, second?.id]);
+  const titleOfId = (id: string) => { const n = ws.notes?.find((x) => x.id === id); return n ? noteTitle(n) : ''; };
+  const cmpFor = (side: 1 | 2): CompareView | null =>
+    cmpRes && cmpMode && shown && second
+      ? {
+          mode: cmpMode,
+          other: side === 1 ? second.name : shown.name,
+          otherId: side === 1 ? second.id : shown.id,
+          tasks: side === 1 ? cmpRes.a : cmpRes.b,
+          onlyHere: new Set(side === 1 ? cmpRes.onlyA : cmpRes.onlyB),
+          onlyThere: side === 1 ? cmpRes.onlyB : cmpRes.onlyA,
+        }
+      : null;
+  const onlyLine = (c: CompareView | null) =>
+    c && c.mode === 'diff' && c.onlyThere.length > 0 ? (
+      <p className="lc__muted pj2__only" role="note">
+        {PROJECT_SPLIT_TEXT.cmpOnlyThere(c.onlyThere.length, c.other, c.onlyThere.slice(0, 6).map(titleOfId).join(' · ') + (c.onlyThere.length > 6 ? ' …' : ''))}
+      </p>
+    ) : null;
+  // Koppeln: gleiche Ansicht, Gleichlauf beim Scrollen (anteilig, damit verschieden lange Seiten zusammen oben und unten sind)
+  const linked = !!second && !!split.link;
+  useEffect(() => {
+    if (!linked) return;
+    const box = splitRef.current;
+    const bodies = box ? [...box.querySelectorAll<HTMLElement>('.pj2__body')] : [];
+    if (bodies.length !== 2) return;
+    let busy = false;
+    const sync = (from: HTMLElement, to: HTMLElement) => () => {
+      if (busy) return;
+      busy = true;
+      const f = from.scrollHeight - from.clientHeight;
+      to.scrollTop = f > 0 ? (from.scrollTop / f) * (to.scrollHeight - to.clientHeight) : 0;
+      requestAnimationFrame(() => (busy = false));
+    };
+    const a = sync(bodies[0], bodies[1]);
+    const b = sync(bodies[1], bodies[0]);
+    bodies[0].addEventListener('scroll', a, { passive: true });
+    bodies[1].addEventListener('scroll', b, { passive: true });
+    return () => (bodies[0].removeEventListener('scroll', a), bodies[1].removeEventListener('scroll', b));
+  });
   /** Ablegen auf einer Seite: Ziel-Zeile (data-copy-row) = dahinter, sonst am Ende */
   const dropProps = (b: CopyBridge | null, pane: 1 | 2) =>
     b
       ? {
           onDragOver: (e: React.DragEvent) => {
-            if (!isCopyDrag(e)) return;
+            if (!isCopyDrag(e) && !e.dataTransfer.types.includes(DOC_DRAG)) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = 'copy';
             if (dropOn !== pane) setDropOn(pane);
@@ -468,7 +521,9 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           },
           onDrop: (e: React.DragEvent) => {
             setDropOn(0);
-            const got = readCopyDrag(e);
+            // V251: Dokumente (aus Kartenfenster oder Pad) werden am Vorgang verknüpft
+            const doc = e.dataTransfer.types.includes(DOC_DRAG) ? e.dataTransfer.getData(DOC_DRAG) : '';
+            const got: CopyPayload | null = readCopyDrag(e) ?? (doc ? { kind: 'doc', ids: [doc], from: '' } : null);
             if (!got) return;
             // V250 (ZP2): mit Umschalt abgelegte Vorgänge werden verschoben (nach Nachfrage), sonst kopiert
             const pl: CopyPayload = got.kind === 'tasks' && e.shiftKey ? { ...got, kind: 'move' } : got;
@@ -539,6 +594,17 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
               <span aria-hidden="true">{PROJECT_SPLIT_TEXT.wheel}</span>
               <ModeWheel label={PROJECT_SPLIT_TEXT.wheelLabel} value={split.mode} onChange={(m) => (setSplit({ mode: m as ProjectSplit }), tell(`${PROJECT_SPLIT_TEXT.wheel}: ${PROJECT_SPLIT_TEXT.modes[m]}`))} options={(['one', 'side', 'stack'] as const).map((m) => ({ id: m, name: PROJECT_SPLIT_TEXT.modes[m], hint: PROJECT_SPLIT_TEXT.modesHint[m] }))} />
             </span>
+          )}
+          {second && (
+            <span className="layouts__label pj__wheel pj__cmpwheel">
+              <span aria-hidden="true">{PROJECT_SPLIT_TEXT.cmpWheel}</span>
+              <ModeWheel label={PROJECT_SPLIT_TEXT.cmpLabel} value={split.cmp ?? 'off'} onChange={(m) => (setSplit({ cmp: m as CompareMode }), tell(`${PROJECT_SPLIT_TEXT.cmpWheel}: ${PROJECT_SPLIT_TEXT.cmpModes[m as CompareMode]}`))} options={(['off', 'same', 'diff'] as const).map((m) => ({ id: m, name: PROJECT_SPLIT_TEXT.cmpModes[m], hint: PROJECT_SPLIT_TEXT.cmpModesHint[m] }))} />
+            </span>
+          )}
+          {second && (
+            <button type="button" className={`help__run pj__link${linked ? ' is-on' : ''}`} aria-pressed={linked} title={PROJECT_SPLIT_TEXT.linkHint} onClick={() => (linked ? (setSplit({ link: false }), tell(PROJECT_SPLIT_TEXT.unlinked)) : (setSplit({ link: true, view }), tell(PROJECT_SPLIT_TEXT.linked)))}>
+              {'⛓\uFE0E'} {linked ? PROJECT_SPLIT_TEXT.linkOn : PROJECT_SPLIT_TEXT.link}
+            </button>
           )}
           <button type="button" className="help__run pj__tour" title={T.tourHint} aria-label={T.tourHint} onClick={() => requestTour('projects')}>
             <Icon name="tour" size={13} className="icon icon--inline" /> {T.tour}
@@ -660,6 +726,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           )}
           {/* V249: Inhalt der ersten Seite scrollt wie die zweite für sich; mit einer Seite bleibt die Hülle unsichtbar (display: contents) */}
           <CopyCtx.Provider value={second ? bridgeOf(shown, second, 1) : null}>
+          <CompareCtx.Provider value={cmpFor(1)}>
+          {onlyLine(cmpFor(1))}
           <div className={second ? `pj2__body${dropOn === 1 ? ' is-drop' : ''}` : 'pc__bodyin'} {...dropProps(second ? bridgeOf(shown, second, 1) : null, 1)} data-drop-hint={second ? PROJECT_SPLIT_TEXT.dropHint(shown.name) : undefined}>
           <div className="pc__tablewrap" ref={stickyRef} hidden={!!second}>
             <table className="pc__table pj__table" aria-labelledby="pj-head" aria-describedby="pj-keys">
@@ -873,9 +941,14 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           ) : view === 'psp' ? (
             <ProjectPsp key={shown.id} ws={ws} p={shown} dispatch={dispatch} say={say} onPickProject={(id) => (setSel(id), setViewState('brief'), focusRow(id))} focus={pspFocus} />
           ) : (
-          <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} />
+          <>
+          {/* V251: mit einer Seite steht die Meldung „Neues Projekt aus …“ direkt über dem Steckbrief */}
+          {!second && copyNote?.pane === 1 && <p className="pj__fromMsg">{copyNoteView(1)}</p>}
+          <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} onMade={(pid, text, undo) => (setSel(pid), focusRow(pid), showCopy({ pane: 1, text, undo }))} />
+          </>
           )}
           </div>
+          </CompareCtx.Provider>
           </CopyCtx.Provider>
         </div>
         {second && shown && (
@@ -892,13 +965,15 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
               active={pane === 2}
               onActivate={() => setPane(2)}
               onProject={(id) => setSplit({ project: id })}
-              onView={(v) => setSplit({ view: v })}
+              onView={(v) => (setSplit({ view: v }), linked && setViewState(v))}
               onSwap={swapPanes}
               onClose={() => (setSplit({ mode: 'one' }), tell(PROJECT_SPLIT_TEXT.closed))}
               bridge={bridgeOf(second, shown, 2)}
               dropProps={dropProps(bridgeOf(second, shown, 2), 2)}
               dropping={dropOn === 2}
               copyNote={copyNoteView(2)}
+              compare={cmpFor(2)}
+              onlyLine={onlyLine(cmpFor(2))}
             />
           </>
         )}
@@ -931,7 +1006,7 @@ function UndoLine({ undo, dispatch, say, onBack }: { undo: { text: string; u: Pj
 type Patch = Partial<Omit<Project, 'id' | 'created' | 'changed'>>;
 
 /** Steckbrief der gewählten Zeile (MS Project: „Projektinfo“, ICB4: Projektsteckbrief). */
-function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, onOwnDesk, onImported }: { ws: Workspace; p: Project; row: Pj.ProjectRow; dispatch: (a: Action) => void; say: (t: string) => void; boxRef: React.RefObject<HTMLElement>; onRename: () => void; onRemove: () => void; onOwnDesk?: () => void; onImported?: (pid: string, name: string, sheet?: string, msg?: ImportMsg) => void }) {
+function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, onOwnDesk, onImported, onMade }: { ws: Workspace; p: Project; row: Pj.ProjectRow; dispatch: (a: Action) => void; say: (t: string) => void; boxRef: React.RefObject<HTMLElement>; onRename: () => void; onRemove: () => void; onOwnDesk?: () => void; onImported?: (pid: string, name: string, sheet?: string, msg?: ImportMsg) => void; onMade?: (pid: string, text: string, undo: CopyUndo) => void }) {
   // V118 (F-230, F10): Export/Import am Ort, Meldung unter den Knöpfen mit Rückgängig
   const [xMsg, setXMsg] = useState<{ text: string; undo?: () => void } | null>(null);
   const xTimer = useRef(0);
@@ -944,6 +1019,30 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
   };
   const xc = useExchange(ws, dispatch, xTell, onImported);
   const copyBridge = useCopyBridge();
+  // V251 (F-260 ZP3): „Neues Projekt aus „Quelle“ …“ – Name und Start am Ort, Meldung mit Rückgängig unter den Knöpfen
+  const ST = PROJECT_SPLIT_TEXT;
+  const [fromForm, setFromForm] = useState<{ name: string; start: string } | null>(null);
+  const fromRef = useRef<HTMLInputElement>(null);
+  const fromBtn = useRef<HTMLButtonElement>(null);
+  const openFrom = () => {
+    setFromForm({ name: ST.fromNameOf(p.name), start: new Date().toISOString().slice(0, 10) });
+    window.setTimeout(() => fromRef.current?.select(), 30);
+  };
+  const closeFrom = () => (setFromForm(null), window.setTimeout(() => fromBtn.current?.focus(), 30));
+  const makeFrom = () => {
+    if (!fromForm) return;
+    const name = fromForm.name.trim();
+    if (!name) return (xTell(ST.fromNoName), fromRef.current?.focus());
+    const pl: CopyPayload = { kind: 'project', from: p.id, name, ...(fromForm.start ? { start: fromForm.start } : {}) };
+    const at = Date.now();
+    const by = ws.profile?.name || undefined;
+    const r = runCopy(ws, pl, '', { now: at, by });
+    if (!r?.info.project) return;
+    dispatch({ type: 'projectCopyRun', payload: pl, target: '', made: r.made, at, by });
+    setFromForm(null);
+    // Meldung mit Rückgängig im Kopf der Seite (der Steckbrief wechselt gleich auf das neue Projekt)
+    onMade?.(r.info.project, ST.fromDone(name, p.name, r.info.skipped ?? 0, r.info.dropped), copyUndoOf(ws, r.ws));
+  };
   const kept = foreignCount(p.foreign) + Pj.tasksOfProject(ws, p.id).reduce((n, t) => n + foreignCount(t.foreign), 0);
   const edit = (patch: Patch, text: string = T.saved) => {
     dispatch({ type: 'projectEdit', id: p.id, patch });
@@ -989,6 +1088,9 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
             {'⇄\uFE0E'} {PROJECT_SPLIT_TEXT.briefBtn}
           </button>
         )}
+        <button type="button" ref={fromBtn} className="help__run pj__fromBtn" title={ST.fromHint(p.name)} aria-expanded={!!fromForm} onClick={() => (fromForm ? closeFrom() : openFrom())}>
+          {'⧉\uFE0E'} {ST.fromBtn}
+        </button>
         <button type="button" className="help__run pj__xchg" title={XT.exportHint} onClick={() => xc.exportProject(p.id)}>
           <Icon name="download" size={13} className="icon icon--inline" /> {XT.export}
         </button>
@@ -997,6 +1099,27 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
         </button>
       </div>
       {xc.node}
+      {fromForm && (
+        <form
+          className="pc__row pj__from"
+          aria-label={ST.fromHead(p.name)}
+          onSubmit={(e) => (e.preventDefault(), makeFrom())}
+          onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), closeFrom())}
+        >
+          <b className="pj__fromHead">{ST.fromHead(p.name)}</b>
+          <label className="pj__fromField">
+            {ST.fromName}
+            <input ref={fromRef} type="text" value={fromForm.name} maxLength={200} onChange={(e) => setFromForm({ ...fromForm, name: e.target.value })} />
+          </label>
+          <label className="pj__fromField">
+            {ST.fromStart}
+            <input type="date" value={fromForm.start} onChange={(e) => setFromForm({ ...fromForm, start: e.target.value })} />
+          </label>
+          <button type="submit" className="help__run lc__primary">{ST.fromMake}</button>
+          <button type="button" className="help__run" onClick={closeFrom}>{ST.fromCancel}</button>
+          <span className="lc__muted pj__fromHint">{ST.fromHint(p.name)}</span>
+        </form>
+      )}
       {xMsg && (
         <p className="layouts__undo" role="status">
           {xMsg.text}
@@ -1271,18 +1394,21 @@ export function ProjectViewBody({ ws, p, view, dispatch, say, onView, onPickProj
 /** V247 (F-260 Schritt 2, ZP1/ZP5/ZP6/ZP9): Art der Seiten im Project Desk und die zweite Seite. */
 export type ProjectSplit = 'one' | 'side' | 'stack';
 const SPLIT_KEY = 'es.projectSplit';
-export function loadSplit(): { mode: ProjectSplit; project?: string; view: ProjectView; width: number } {
+export type CompareMode = 'off' | 'same' | 'diff';
+export function loadSplit(): { mode: ProjectSplit; project?: string; view: ProjectView; width: number; cmp?: CompareMode; link?: boolean } {
   try {
     const v = JSON.parse(localStorage.getItem(SPLIT_KEY) ?? '{}') as Record<string, unknown>;
     const mode = (['one', 'side', 'stack'] as const).includes(v.mode as ProjectSplit) ? (v.mode as ProjectSplit) : 'one';
     const view = VIEWS.includes(v.view as ProjectView) ? (v.view as ProjectView) : 'brief';
     const width = typeof v.width === 'number' && v.width >= 25 && v.width <= 75 ? v.width : 50;
-    return { mode, project: typeof v.project === 'string' ? v.project : undefined, view, width };
+    // V251 (Schritt 4): Vergleich und Kopplung je Gerät
+    const cmp = (['same', 'diff'] as const).includes(v.cmp as 'same') ? (v.cmp as CompareMode) : undefined;
+    return { mode, project: typeof v.project === 'string' ? v.project : undefined, view, width, ...(cmp ? { cmp } : {}), ...(v.link === true ? { link: true } : {}) };
   } catch {
     return { mode: 'one', view: 'brief', width: 50 };
   }
 }
-export function saveSplit(s: { mode: ProjectSplit; project?: string; view: ProjectView; width: number }): void {
+export function saveSplit(s: ReturnType<typeof loadSplit>): void {
   try {
     localStorage.setItem(SPLIT_KEY, JSON.stringify(s));
   } catch {
@@ -1307,7 +1433,7 @@ export function splitHeight(el: HTMLElement, box: HTMLElement | null): number {
 }
 
 /** Zweite Seite: eigenes Projekt-Rad, eigenes Rad „Ansicht“, eigene Suchleiste, ⇄ tauschen, ✕ schließen (oben links). */
-export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, outside, active, onActivate, onProject, onView, onSwap, onClose, bridge = null, dropProps = {}, dropping = false, copyNote = null }: {
+export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, outside, active, onActivate, onProject, onView, onSwap, onClose, bridge = null, dropProps = {}, dropping = false, copyNote = null, compare = null, onlyLine = null }: {
   ws: Workspace;
   dispatch: (a: Action) => void;
   say: (t: string) => void;
@@ -1325,6 +1451,8 @@ export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, o
   dropProps?: React.HTMLAttributes<HTMLDivElement>;
   dropping?: boolean;
   copyNote?: React.ReactNode;
+  compare?: CompareView | null;
+  onlyLine?: React.ReactNode;
 }) {
   const S = PROJECT_SPLIT_TEXT;
   const all = Pj.projectRows(ws).map((r) => r.project);
@@ -1378,9 +1506,12 @@ export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, o
         {msg && !copyNote && <span className="paper__msg pj2__msg" role="status">{msg}</span>}
         {copyNote}
       </header>
+      {onlyLine}
       <div className={`pj2__body${dropping ? ' is-drop' : ''}`} {...dropProps} data-drop-hint={S.dropHint(project.name)}>
         <CopyCtx.Provider value={bridge}>
-          <ProjectViewBody key={project.id} ws={ws} p={project} view={view} dispatch={dispatch} say={say} onView={onView} onPickProject={onProject} link={link} />
+          <CompareCtx.Provider value={compare}>
+            <ProjectViewBody key={project.id} ws={ws} p={project} view={view} dispatch={dispatch} say={say} onView={onView} onPickProject={onProject} link={link} />
+          </CompareCtx.Provider>
         </CopyCtx.Provider>
       </div>
     </section>

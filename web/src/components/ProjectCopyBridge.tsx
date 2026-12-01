@@ -53,3 +53,42 @@ export function readCopyDrag(e: DragEvent): CopyPayload | null {
 
 /** Während des Ziehens: ist es ein E-Sources-Inhalt? (getData ist beim Ziehen gesperrt, nur die Typen sind lesbar) */
 export const isCopyDrag = (e: DragEvent): boolean => [...e.dataTransfer.types].includes(COPY_MIME);
+
+// ---------------------------------------------------------------- V251 (F-260 Schritt 4, ZP7): Vergleichen
+
+/** Was eine Seite über den Vergleich mit der anderen weiß (null = Vergleich aus oder nur eine Seite). */
+export interface CompareView {
+  mode: 'same' | 'diff';
+  /** Name und Id des anderen Projekts */
+  other: string;
+  otherId: string;
+  /** Vorgänge dieser Seite mit Gegenstück */
+  tasks: Map<string, { mark: 'same' | 'diff'; diff: Record<string, string> }>;
+  /** Vorgänge nur auf dieser Seite */
+  onlyHere: Set<string>;
+  /** Anzahl Vorgänge nur auf der anderen Seite */
+  onlyThere: string[];
+}
+
+export const CompareCtx = createContext<CompareView | null>(null);
+export const useCompare = () => useContext(CompareCtx);
+
+/**
+ * Merkmale einer Zeile für den Vergleich – eine Regel für PSP, Gantt und Formulare: `data-cmp` (CSS zeigt „=“, „≠“ bzw.
+ * blass), Tooltip und Beschreibung für Bildschirmleser mit den Werten der anderen Seite.
+ */
+export function cmpAttrs(
+  mode: 'same' | 'diff' | undefined,
+  e: { mark: 'same' | 'diff'; diff: Record<string, string> } | undefined,
+  onlyHere: boolean,
+  text: { same: string; diff: (list: string) => string; only: string },
+  label: (field: string) => string,
+): Record<string, string> {
+  if (!mode) return {};
+  if (e && e.mark === mode) {
+    const d = mode === 'diff' ? text.diff(Object.entries(e.diff).map(([f, v]) => `${label(f)}: ${v || '–'}`).join(' · ')) : text.same;
+    return { 'data-cmp': mode, title: d, 'aria-description': d };
+  }
+  if (mode === 'diff' && onlyHere) return { 'data-cmp': 'only', title: text.only, 'aria-description': text.only };
+  return {};
+}

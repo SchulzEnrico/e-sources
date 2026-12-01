@@ -38,8 +38,8 @@ import { noticeLater } from '../workspace/flash';
 import { SAMPLES } from '../workspace/samples';
 import { refreshSample } from '../workspace/sampleRefresh';
 import { SAMPLE_REFRESH_TEXT as T_SR, PROJECT_SPLIT_TEXT as T_CP } from '../workspace/terms';
-import { isCopyKey, isMoveKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
-import { canCopyRows, NOTE_SOURCES } from '../workspace/projectCopyForms';
+import { cmpAttrs, isCopyKey, isMoveKey, startCopyDrag, useCompare, useCopyBridge } from './ProjectCopyBridge';
+import { canCopyRows, compareRows, LIST_OF, NOTE_SOURCES } from '../workspace/projectCopyForms';
 import { useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
 import { WorkPadButton } from './WorkPadOpen';
@@ -172,6 +172,17 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   const bridge = useCopyBridge();
   const [picked, setPicked] = useState<string[]>([]);
   useEffect(() => setPicked([]), [form.id, p.id, !!bridge]);
+  // V251 (Schritt 4, ZP7): Vergleich je Zeile – Vorgangs-Formulare über die Vorgänge, Listen über compareRows (gleiche Regel wie PSP/Gantt)
+  const cmp = useCompare();
+  const rowCmp = useMemo(() => (cmp && LIST_OF[form.source] ? compareRows(ws, p.id, cmp.otherId, form) : null), [cmp?.otherId, ws, p.id, form]);
+  const noteForm = NOTE_SOURCES.includes(form.source);
+  const cmpRow = (id: string, label: (f: string) => string): Record<string, string> => {
+    if (!cmp) return {};
+    const text = { same: T_CP.cmpSame(cmp.other), diff: T_CP.cmpDiff(cmp.other), only: T_CP.cmpOnly(p.name) };
+    if (noteForm) return cmpAttrs(cmp.mode, cmp.tasks.get(id), cmp.onlyHere.has(id), text, (f) => T_CP.cmpFields[f] ?? f);
+    return rowCmp ? cmpAttrs(cmp.mode, rowCmp.a.get(id), rowCmp.onlyA.includes(id), text, label) : {};
+  };
+  const cmpThere = cmp?.mode === 'diff' ? (noteForm ? 0 : rowCmp?.onlyB.length ?? 0) : 0;
 
   useEffect(() => (setMsg(null), setAbkMsg(null)), [form.id, p.id]);
   // V159 (Enrico 14:24 „Die Meldung bleibt zu lange stehen“): Meldungen im Formular schließen nach der eingestellten
@@ -1342,6 +1353,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
               const textW = (x: number) => `max(${textPx(x)}px, calc((100% - ${fixedPx}px) * ${(x / restSum).toFixed(4)}))`;
               return (
             <table className="pc__table pjf__table is-fixed" aria-labelledby={`${base}-head`} style={{ minWidth: `${minPx}px` }}>
+              {cmpThere > 0 && cmp && <caption className="lc__muted pj2__only">{T_CP.cmpRowsThere(cmpThere, cmp.other)}</caption>}
               {/* V134 (Enrico 11:25 „muss in der Breite zur Seite passen … bei allen anderen auch“): feste Aufteilung nach Spaltenart, Summe = Blattbreite */}
               <colgroup>
                 {/* V158: Zahlen- und Code-Spalten mindestens so breit wie ihr längster Wert – man kann immer alles lesen */}
@@ -1365,7 +1377,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
                 {rows.map((r, i) => {
                   const lbl = rowLabel(r.id, i);
                   return (
-                    <tr key={r.id} data-row={r.id} onKeyDown={(e) => rowKey(e, r.id)}>
+                    <tr key={r.id} data-row={r.id} onKeyDown={(e) => rowKey(e, r.id)} {...cmpRow(r.id, (f) => cols.find((c) => c.key === f)?.label ?? f)}>
                       {cols.map((c, j) => (
                         <td key={c.key} className={`pjf__cell is-${c.kind}${miss.has(`${r.id}|${c.key}`) ? ' is-miss' : ''}${c.key === 'code' && dupRows.has(r.id) ? ' is-dup' : ''}`} title={c.key === 'code' && dupRows.has(r.id) ? T.dupCell(String(Fk.cellValue(ws, p.id, form, r.id, 'code') ?? '')) : undefined} style={j === cols.indexOf(labelCol!) && r.depth ? { paddingLeft: `${8 + r.depth * 14}px` } : undefined}>
                           <Cell ws={ws} p={p} form={form} rowId={r.id} col={c} miss={miss.has(`${r.id}|${c.key}`)} label={`${c.label} – ${lbl}`} onSet={setValue} />

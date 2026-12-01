@@ -13,6 +13,8 @@ import * as L from '../workspace/layoutRules';
 import { figureSvg } from '../workspace/gpmFigures';
 import { projectsOf } from '../workspace/projects';
 import { LAYOUT_TEXT as T } from '../workspace/terms';
+import { isCopyKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { PROJECT_SPLIT_TEXT as CP } from '../workspace/terms';
 import { useFieldMsg } from './PaperDocs';
 import { paperZoom } from './ProjectSheet';
 import { ModeWheel } from './ModeWheel';
@@ -273,6 +275,7 @@ ${bars}<polyline points="31,128 65,112 99,104 133,86 167,82 201,72" fill="none" 
 }
 
 export function ProjectLayout({ ws, p, dispatch, say }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void }) {
+  const bridge = useCopyBridge();
   const l = L.layoutOf(p);
   const warns = L.contrastWarnings(l);
   const { tell, m } = useFieldMsg(say);
@@ -368,6 +371,21 @@ export function ProjectLayout({ ws, p, dispatch, say }: { ws: Workspace; p: Proj
           </button>
           {m('save')}
         </span>
+        {/* V251 (F-260 ZP3): Layout „Wie in …“ für das Projekt der anderen Seite */}
+        {bridge && (
+          <span className="lay__field">
+            <button
+              type="button"
+              draggable
+              title={CP.setupCopy.layout(bridge.target.name)}
+              onClick={() => bridge.send({ kind: 'setup', part: 'layout', from: p.id })}
+              onKeyDown={(e) => isCopyKey(e) && (e.preventDefault(), bridge.send({ kind: 'setup', part: 'layout', from: p.id }))}
+              onDragStart={(e) => startCopyDrag(e, { kind: 'setup', part: 'layout', from: p.id })}
+            >
+              {'⇄\uFE0E'} {CP.setupBtn.layout}
+            </button>
+          </span>
+        )}
         <span className="lay__field">
           <button
             type="button"

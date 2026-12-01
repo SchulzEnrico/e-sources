@@ -11,7 +11,9 @@ import { projectById, projectsOf } from './projects';
 import { decisionsOf } from './decisions';
 import { rowsOf, templateOf } from './formKit';
 import { copyTasks } from './projectCopy';
-import { appendBrief, copyDecision, copyForm, copyRows, moveTasks, type FormMode } from './projectCopyForms';
+import { appendBrief, copyDecision, copyForm, copyRows, moveTasks, projectFrom, type FormMode } from './projectCopyForms';
+import { copyBoard, copySetup, copyStaff, linkDocs, shiftProject, type SetupPart } from './projectCopyMore';
+import { viewsOf } from './notes';
 import { newId } from './workspace';
 
 /** Was übernommen wird. `from` = Quellprojekt. */
@@ -21,9 +23,15 @@ export type CopyPayload =
   | { kind: 'rows'; form: string; ids: string[]; from: string }
   | { kind: 'form'; form: string; mode: FormMode; from: string }
   | { kind: 'brief'; from: string }
-  | { kind: 'decision'; ids: string[]; from: string };
+  | { kind: 'decision'; ids: string[]; from: string }
+  // V251 (Schritt 3 Rest)
+  | { kind: 'board'; from: string }
+  | { kind: 'setup'; part: SetupPart; from: string }
+  | { kind: 'staff'; ids: string[]; from: string }
+  | { kind: 'doc'; ids: string[]; from: string }
+  | { kind: 'project'; from: string; name: string; start?: string };
 
-export const COPY_KINDS: readonly CopyPayload['kind'][] = ['tasks', 'move', 'rows', 'form', 'brief', 'decision'];
+export const COPY_KINDS: readonly CopyPayload['kind'][] = ['tasks', 'move', 'rows', 'form', 'brief', 'decision', 'board', 'setup', 'staff', 'doc', 'project'];
 
 /** Gültiger Inhalt (beim Ablegen aus dem Ziehen gelesen)? */
 export function isCopyPayload(p: unknown): p is CopyPayload {
@@ -31,7 +39,9 @@ export function isCopyPayload(p: unknown): p is CopyPayload {
   if (!x || typeof x !== 'object' || typeof x.from !== 'string' || !COPY_KINDS.includes(x.kind as CopyPayload['kind'])) return false;
   const ids = Array.isArray(x.ids) && (x.ids as unknown[]).every((i) => typeof i === 'string');
   switch (x.kind) {
-    case 'tasks': case 'move': case 'decision': return ids;
+    case 'tasks': case 'move': case 'decision': case 'staff': case 'doc': return ids;
+    case 'setup': return x.part === 'layout' || x.part === 'calendar';
+    case 'project': return typeof x.name === 'string' && (x.start === undefined || typeof x.start === 'string');
     case 'rows': return ids && typeof x.form === 'string';
     case 'form': return typeof x.form === 'string' && (x.mode === 'replace' || x.mode === 'append');
     default: return true;
@@ -63,6 +73,19 @@ export interface CopyInfo {
   kept?: number;
   /** Name des Formulars */
   form?: string;
+  /** V251: Kanban-Board im Ziel neu angelegt; Spalten neu/angeglichen; einsortierte Karten */
+  made?: boolean;
+  matched?: number;
+  cards?: number;
+  /** V251: Layout oder Kalender */
+  part?: SetupPart;
+  /** V251: Einsatz – Rollen übernommen, Vorgänge ohne Gegenstück */
+  roles?: number;
+  missing?: number;
+  /** V251: neues Projekt (Id, Name), Unterprojekte nicht mitgenommen */
+  project?: string;
+  name?: string;
+  skipped?: number;
 }
 
 export interface CopyRun {
@@ -82,9 +105,6 @@ export const copyLocked = (p: Pick<Project, 'state'>): boolean => p.state === 'd
  * Übernimmt `p` in Projekt `target`. `null`, wenn nichts zu übernehmen ist (gleiche Seite, leer, gesperrt).
  */
 export function runCopy(ws: Workspace, p: CopyPayload, target: string, opts: CopyRunOpts = {}): CopyRun | null {
-  const T = projectById(ws, target);
-  const S = projectById(ws, p.from);
-  if (!T || !S || p.from === target || copyLocked(T)) return null;
   const made: string[] = [];
   const base = opts.makeId ?? newId;
   const make = () => {
@@ -93,6 +113,22 @@ export function runCopy(ws: Workspace, p: CopyPayload, target: string, opts: Cop
     return id;
   };
   const now = opts.now ?? Date.now();
+  // „Neues Projekt aus „Quelle“ …“ braucht kein Ziel – es entsteht
+  if (p.kind === 'project') {
+    const r = projectFrom(ws, p.from, p.name, { now, by: opts.by, makeId: make });
+    if (!r) return null;
+    const out = p.start ? shiftProject(r.ws, r.id, p.start) : r.ws;
+    return { ws: out, made, info: { kind: p.kind, count: 1, total: 1, dropped: r.dropped, skipped: r.skipped, project: r.id, name: p.name.trim() } };
+  }
+  const T = projectById(ws, target);
+  const S = projectById(ws, p.from);
+  if (!T || copyLocked(T)) return null;
+  // Dokument: nur verknüpfen – kann von überall kommen (Kartenfenster, Pad), braucht nur einen Vorgang des Ziels
+  if (p.kind === 'doc') {
+    const r = linkDocs(ws, p.ids, target, opts.after ?? opts.under, now);
+    return r && { ws: r.ws, made, info: { kind: p.kind, count: r.linked, total: r.linked, dropped: r.had } };
+  }
+  if (!S || p.from === target) return null;
   const hasForm = (w: Workspace, q: Project, id: string) => templateOf(w, q).forms.some((f) => f.id === id);
   switch (p.kind) {
     case 'tasks': {
@@ -133,6 +169,18 @@ export function runCopy(ws: Workspace, p: CopyPayload, target: string, opts: Cop
       }
       return n ? { ws: out, made, info: { kind: p.kind, count: n, total: n, dropped: p.ids.length - n } } : null;
     }
+    case 'board': {
+      const r = copyBoard(ws, p.from, target, { makeId: make, by: opts.by, now });
+      return r && { ws: r.ws, made, info: { kind: p.kind, count: r.added, total: r.added + r.matched, dropped: r.dropped, made: r.made, matched: r.matched, cards: r.cards } };
+    }
+    case 'setup': {
+      const r = copySetup(ws, p.from, target, p.part, now);
+      return r && { ws: r, made, info: { kind: p.kind, count: 1, total: 1, dropped: 0, part: p.part } };
+    }
+    case 'staff': {
+      const r = copyStaff(ws, p.from, target, p.ids, now);
+      return r && { ws: r.ws, made, info: { kind: p.kind, count: r.tasks, total: r.tasks, dropped: r.missing, roles: r.roles, missing: r.missing } };
+    }
   }
 }
 
@@ -147,6 +195,9 @@ export interface CopyUndo {
   noteBefore: Note[];
   /** Projektfelder vorher (nur die geänderten; `undefined` = Feld gab es nicht) */
   fields: { id: string; keys: Record<string, unknown> }[];
+  /** V251: neue Sheets (Kanban-Board) und Sheets vorher (geändert) */
+  views?: string[];
+  viewBefore?: import('./types').NoteView[];
 }
 
 /** Unterschied zwischen vorher und nachher – genau das nimmt `revertCopy` zurück. */
@@ -175,7 +226,15 @@ export function copyUndoOf(before: Workspace, after: Workspace): CopyUndo {
     }
     fields.push({ id: p.id, keys });
   }
-  return { notes, decisions, projects, noteBefore, fields };
+  const bv = new Map(viewsOf(before).map((v) => [v.id, v]));
+  const views: string[] = [];
+  const viewBefore: import('./types').NoteView[] = [];
+  for (const v of viewsOf(after)) {
+    const o = bv.get(v.id);
+    if (!o) views.push(v.id);
+    else if (o !== v) viewBefore.push(o);
+  }
+  return { notes, decisions, projects, noteBefore, fields, ...(views.length ? { views } : {}), ...(viewBefore.length ? { viewBefore } : {}) };
 }
 
 /** Übernahme zurücknehmen: neue Einträge heraus, geänderte Notizen und Projektfelder wie vorher. */
@@ -214,6 +273,11 @@ export function revertCopy(ws: Workspace, u: CopyUndo): Workspace {
       return next;
     });
   const out: Workspace = { ...ws, notes, projects };
+  if (u.views?.length || u.viewBefore?.length) {
+    const goneV = new Set(u.views ?? []);
+    const backV = new Map((u.viewBefore ?? []).map((v) => [v.id, v]));
+    out.noteViews = viewsOf(ws).filter((v) => !goneV.has(v.id)).map((v) => backV.get(v.id) ?? v);
+  }
   if (ws.decisions) out.decisions = decisionsOf(ws).filter((d: Decision) => !goneD.has(d.id));
   return out;
 }

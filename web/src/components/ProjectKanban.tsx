@@ -15,6 +15,8 @@ import * as Pk from '../workspace/projectKanban';
 import * as Sp from '../workspace/sprints';
 import { flowsOf } from '../workspace/sheets';
 import { PROJECT_KANBAN_TEXT as T, SCRUM_TEXT as ST, TERMS } from '../workspace/terms';
+import { isCopyKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { PROJECT_SPLIT_TEXT as CP } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { newId } from '../workspace/workspace';
 import { KanbanSheet } from './KanbanSheet';
@@ -27,6 +29,8 @@ const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 
 export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; desk: string }) {
   const boards = Pk.projectBoards(ws, p.id);
+  // V251 (F-260 ZP3): Kanban-Aufbau (Spalten, Farben, Regeln, eigene Felder – keine Karten) in das Projekt der anderen Seite
+  const bridge = useCopyBridge();
   const [pick, setPick] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
   const tell = (text: string, undo?: () => void) => {
@@ -91,6 +95,21 @@ export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p
       <h4 id="pkb-head" className="radar__detail-head" title={explain(TERMS.kanban)}>
         <Icon name="kanban" size={16} className="icon icon--inline" /> {T.head(p.name)}
       </h4>
+      {bridge && (
+        <div className="pc__row pj__psp-set">
+          <button
+            type="button"
+            className="help__run"
+            draggable
+            title={CP.boardCopy(bridge.target.name)}
+            onClick={() => bridge.send({ kind: 'board', from: p.id })}
+            onKeyDown={(e) => isCopyKey(e) && (e.preventDefault(), bridge.send({ kind: 'board', from: p.id }))}
+            onDragStart={(e) => startCopyDrag(e, { kind: 'board', from: p.id })}
+          >
+            {'⇄\uFE0E'} {CP.boardBtn}
+          </button>
+        </div>
+      )}
       {boards.length > 1 && (
         <div className="pc__row pj__psp-set">
           <ModeWheel label={T.which} value={board.id} onChange={(v) => setPick(v)} options={boards.map((b) => ({ id: b.id, name: b.name, hint: T.whichHint }))} />

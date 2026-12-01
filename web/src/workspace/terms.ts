@@ -8169,6 +8169,59 @@ export const PROJECT_SPLIT_TEXT = {
   briefCopy: (to: string) => `Steckbrief in „${to}“ übernehmen – leere Felder füllen, lange Texte anhängen`,
   decisionCopy: (to: string) => `In „${to}“ übernehmen – als Entwurf ohne Bewertungen`,
   moveKey: 'Alt/⌥+Umschalt+V oder mit gedrückter Umschalttaste ablegen: in das Projekt der anderen Seite verschieben (mit Nachfrage)',
+  // V251 (F-260 Schritt 3 Rest): Kanban-Aufbau, Layout, Kalender, Einsatz, Dokument, neues Projekt
+  boardBtn: 'Kanban-Aufbau übernehmen',
+  boardCopy: (to: string) => `Spalten, Farben, WIP-Limits, „Abnahme nötig“ und eigene Felder dieses Boards in „${to}“ übernehmen – Karten nicht (Alt/⌥+Umschalt+C, oder ziehen)`,
+  copiedBoard: (to: string, made: boolean, added: number, matched: number, cards: number, dropped: number) =>
+    made
+      ? `Kanban-Board in „${to}“ angelegt – ${added} Spalten wie hier, ${cards === 1 ? '1 Vorgang' : `${cards} Vorgänge`} von „${to}“ nach Zustand einsortiert.`
+      : `Kanban-Aufbau nach „${to}“ übernommen: ${matched} Spalten angeglichen, ${added} neu (leer); Karten bleiben, wo sie sind${dropped ? `; ${dropped} Spalten passten nicht mehr (höchstens 20)` : ''}.`,
+  setupBtn: { layout: 'Layout übernehmen', calendar: 'Kalender übernehmen' } as Record<'layout' | 'calendar', string>,
+  setupCopy: { layout: (to: string) => `Layout-Vorlage dieses Projekts auch für „${to}“ verwenden („Wie in …“)`, calendar: (to: string) => `Arbeitskalender dieses Projekts (Region, freie Tage) auch für „${to}“ verwenden („Wie in …“)` } as Record<'layout' | 'calendar', (to: string) => string>,
+  copiedSetup: (part: 'layout' | 'calendar', to: string) => `${part === 'layout' ? 'Layout' : 'Arbeitskalender'} von „${to}“ ist jetzt wie hier.`,
+  staffCopy: (who: string, to: string) => `${who} auch in „${to}“ einsetzen – an den gleichnamigen Vorgängen mit den Plan-Stunden von hier, dazu freie gleiche Rollen; Ist-Stunden nicht (ziehen oder Alt/⌥+Umschalt+C)`,
+  copiedStaff: (to: string, tasks: number, roles: number, missing: number) =>
+    `In „${to}“ eingesetzt: ${tasks === 1 ? '1 Vorgang' : `${tasks} Vorgänge`}${roles ? `, ${roles === 1 ? '1 Rolle' : `${roles} Rollen`}` : ''}${missing ? `; ${missing === 1 ? '1 Vorgang hat' : `${missing} Vorgänge haben`} dort kein gleichnamiges Gegenstück` : ''}.`,
+  copiedDoc: (n: number, to: string, had: number) => `${n === 1 ? '1 Dokument' : `${n} Dokumente`} in „${to}“ verknüpft – dasselbe Dokument, keine Kopie${had ? `; ${had} hing schon dort` : ''}.`,
+  // V251 (F-260 Schritt 4, ZP7): Vergleichen
+  cmpWheel: 'Vergleich',
+  cmpLabel: 'Vergleich der beiden Seiten',
+  cmpModes: { off: 'Aus', same: 'Gleiches', diff: 'Unterschiede' } as Record<'off' | 'same' | 'diff', string>,
+  cmpModesHint: {
+    off: 'Keine Markierungen',
+    same: 'Markiert mit „=“, was es auf beiden Seiten gleich gibt (gleicher Titel, gleiche Werte)',
+    diff: 'Markiert mit „≠“, was es auf beiden Seiten mit anderen Werten gibt (Tooltip: Werte der anderen Seite), und blass, was es nur auf einer Seite gibt',
+  } as Record<'off' | 'same' | 'diff', string>,
+  cmpSame: (other: string) => `= gleich in „${other}“`,
+  cmpDiff: (other: string) => (list: string) => `≠ in „${other}“ anders – ${list}`,
+  cmpOnly: (self: string) => `nur in „${self}“`,
+  cmpOnlyThere: (n: number, other: string, titles: string) => `${n === 1 ? '1 Vorgang' : `${n} Vorgänge`} nur in „${other}“: ${titles}`,
+  cmpRowsThere: (n: number, other: string) => `${n === 1 ? '1 Zeile' : `${n} Zeilen`} dieses Formulars nur in „${other}“`,
+  cmpFields: { duration: 'Dauer (Tage)', effort: 'Aufwand (h)', cost: 'Kosten (€)', milestone: 'Meilenstein', text: 'Beschreibung' } as Record<string, string>,
+  link: 'Koppeln',
+  linkOn: 'Gekoppelt',
+  linkHint: 'Beide Seiten zeigen dieselbe Ansicht und scrollen gleich – zum Vergleichen; noch einmal drücken löst die Kopplung',
+  linked: 'Seiten gekoppelt: gleiche Ansicht, gleiches Scrollen.',
+  unlinked: 'Kopplung gelöst.',
+  // V251: „nichts zu übernehmen“ je Art – sagt, warum
+  noneOf: {
+    staff: (to: string) => `Nichts zu übernehmen: In „${to}“ ist diese Ressource an allen gleichnamigen Vorgängen schon eingesetzt – oder es gibt dort keine gleichnamigen Vorgänge und keine freie gleiche Rolle.`,
+    setup: (to: string) => `Nichts zu übernehmen: „${to}“ ist darin schon wie hier.`,
+    board: (_to: string) => `Nichts zu übernehmen: Dieses Projekt hat noch kein Kanban-Board mit Spalten.`,
+    doc: (to: string) => `Nichts zu übernehmen: Das Dokument hängt an diesem Vorgang von „${to}“ schon.`,
+    decision: (_to: string) => `Nichts zu übernehmen: Die Entscheidung gehört nicht zu diesem Projekt.`,
+  } as Partial<Record<'staff' | 'setup' | 'board' | 'doc' | 'decision', (to: string) => string>>,
+  docNeedsRow: (to: string) => `Dokumente auf einen Vorgang von „${to}“ ziehen – sie werden dort verknüpft.`,
+  fromBtn: 'Neues Projekt aus …',
+  fromHint: (src: string) => `Neues Projekt mit dem Aufbau von „${src}“ anlegen: Steckbrief, Formulare, Vorgänge, Risiken und Beschaffung – ohne Ist-Werte, Berichte, Basisplan, Sprints und Abschluss; Termine relativ zum neuen Start`,
+  fromHead: (src: string) => `Neues Projekt aus „${src}“`,
+  fromName: 'Name',
+  fromNameOf: (src: string) => `${src} – neu`,
+  fromStart: 'Start',
+  fromMake: 'Anlegen',
+  fromCancel: 'Abbrechen',
+  fromNoName: 'Bitte einen Namen eingeben.',
+  fromDone: (name: string, src: string, skipped: number, dropped: number) => `„${name}“ aus „${src}“ angelegt – geplant, ohne Ist-Werte${skipped ? `; ${skipped === 1 ? '1 Unterprojekt' : `${skipped} Unterprojekte`} nicht mitgenommen` : ''}${dropped ? `; ${dropped} Vorgänger weggelassen` : ''}.`,
 };
 
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.

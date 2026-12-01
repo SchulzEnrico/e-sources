@@ -8,6 +8,8 @@ import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
 import * as Cal from '../workspace/calendar';
 import { PROJECTS_TEXT as T } from '../workspace/terms';
+import { isCopyKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { PROJECT_SPLIT_TEXT as CP } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
@@ -15,6 +17,8 @@ import { fmtDay } from './ProjectPsp';
 
 export function ProjectCalendar({ ws, pid, dispatch }: { ws: Workspace; pid: string; dispatch: (a: Action) => void }) {
   const own = Cal.hasOwnCalendar(ws, pid);
+  // V251 (F-260 ZP3): Arbeitskalender „Wie in …“ für das Projekt der anderen Seite
+  const bridge = useCopyBridge();
   const cal = Cal.calendarFor(ws, pid);
   const [day, setDay] = useState('');
   const [name, setName] = useState('');
@@ -45,6 +49,19 @@ export function ProjectCalendar({ ws, pid, dispatch }: { ws: Workspace; pid: str
   return (
     <fieldset className="pc__set pj__cal" title={T.calHint}>
       <legend>{own ? T.calHeadOwn : T.calHead}</legend>
+      {bridge && (
+        <button
+          type="button"
+          className="help__run pj__calCopy"
+          draggable
+          title={CP.setupCopy.calendar(bridge.target.name)}
+          onClick={() => bridge.send({ kind: 'setup', part: 'calendar', from: pid })}
+          onKeyDown={(e) => isCopyKey(e) && (e.preventDefault(), bridge.send({ kind: 'setup', part: 'calendar', from: pid }))}
+          onDragStart={(e) => startCopyDrag(e, { kind: 'setup', part: 'calendar', from: pid })}
+        >
+          {'⇄\uFE0E'} {CP.setupBtn.calendar}
+        </button>
+      )}
       <span className="layouts__label pj__wheel" title={T.calWhichHint}>
         <span aria-hidden="true">{T.calWhich}</span>
         <ModeWheel

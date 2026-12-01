@@ -941,6 +941,25 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       target: `${PJ} .pj__viewwheel`,
       text: 'Unter Ansicht › „Risiken“ und „Änderungen“ steuerst du das Projekt nach IPMA ICB4: Risiken mit Bewertung (W × A) und Risikomatrix, Änderungsanträge mit Auswirkung auf Termin, Kosten, Leistung und Umfang. Sie zählen nicht als Vorgänge. Aus einer Meldung wird eins mit „Wird zu …“ in ihrer Karte.',
     },
+    // V252 (F-260 Schritt 5): zwei Projekte nebeneinander – Seiten, Übernehmen, Vergleichen, Koppeln
+    {
+      id: 'split',
+      title: 'Zwei Projekte nebeneinander',
+      target: `${PJ} .pj__splitwheel, ${PJ} .pj__splitbtn`,
+      text: '„⧉ Vergleichen & Kopieren“ bzw. das Rad „Seiten“ öffnet ein zweites Projekt neben dem gewählten – nebeneinander oder übereinander. Jede Seite hat eigenes Rad „Projekt“, eigenes Rad „Ansicht“ und eigene Suchleiste; ⇄ tauscht die Seiten, ✕ schließt die zweite. Das aktuelle Projekt ist hell, die Vergleichsgrundlage dunkel.',
+    },
+    {
+      id: 'copy',
+      title: 'Übernehmen',
+      target: `${PJ} .pj__splitwheel, ${PJ} .pj__splitbtn`,
+      text: 'Vorgänge, Formularzeilen, ganze Formulare, Steckbrief-Felder, Entscheidungen, Kanban-Aufbau, Layout, Kalender, Einsatz und Dokumente ziehst du auf die andere Seite – oder Alt/⌥+Umschalt+C. Mit Umschalt bzw. Alt/⌥+Umschalt+V wird verschoben (mit Nachfrage). Kopien sind geplant, ohne Ist-Werte; „Rückgängig“ steht am Ort. „⧉ Neues Projekt aus …“ im Steckbrief legt ein Projekt mit dem ganzen Aufbau an, Termine und Phasen ab dem neuen Start.',
+    },
+    {
+      id: 'compare',
+      title: 'Vergleichen und Koppeln',
+      target: `${PJ} .pj__cmpwheel, ${PJ} .pj__splitwheel, ${PJ} .pj__splitbtn`,
+      text: 'Das Rad „Vergleich“ markiert „=“ gleich, „≠“ anders (Tooltip mit den Werten der anderen Seite) und blass „◌ nur in …“ – im PSP und Gantt genau an der Stelle, an der der Vorgang drüben steht; ebenso in Formularen, Kanban, Risiken, Änderungen und Entscheidungen. „Koppeln“ zeigt beide Seiten in derselben Ansicht und scrollt sie gleich, der Gantt mit gleicher Zeitachse ab Projektstart.',
+    },
     {
       id: 'add',
       title: 'Neues Projekt',

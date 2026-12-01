@@ -182,6 +182,14 @@ export const EXPLAIN: ExplainEntry[] = [
   // Fußleiste in Dialogen mit Sofort-Vorschau (V244)
   { id: 'dlgReset', sel: '.dialog-foot__reset', help: 'design' },
   { id: 'dlgDone', sel: '.dialog-foot__done', help: 'design' },
+  // V252 (F-260 Schritt 5): zwei Projekte im Project Desk – Seiten, Vergleich, Koppeln, Übernehmen
+  { id: 'pjSplitOpen', sel: '.pj__splitbtn', help: 'projectSplit', tour: 'projects' },
+  { id: 'pjSplit', sel: '.pj__splitwheel', affects: ['.pj2'], help: 'projectSplit', tour: 'projects' },
+  { id: 'pjCompare', sel: '.pj__cmpwheel', affects: ['.pj2__body'], help: 'projectSplit', tour: 'projects' },
+  { id: 'pjLink', sel: '.pj__link', affects: ['.pj2__body'], help: 'projectSplit', tour: 'projects' },
+  { id: 'pjSwap', sel: '.pj2__swap', help: 'projectSplit' },
+  { id: 'pjGhost', sel: 'tr.pj2__ghost', help: 'projectSplit' },
+  { id: 'pjAxis', sel: '.pj2__axis', help: 'projectSplit' },
 ];
 
 export const textOf = (id: string): ExplainText | undefined => T.items[id];

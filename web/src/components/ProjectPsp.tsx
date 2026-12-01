@@ -11,6 +11,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Project, Workspace } from '../workspace/types';
 import * as Psp from '../workspace/psp';
+import { ghostSlots, withGhosts } from '../workspace/projectCompare';
 import * as Sc from '../workspace/schedule';
 import { hoursText } from '../workspace/focusLoad';
 import { focusFound } from './focusFound';
@@ -135,11 +136,20 @@ export function usePspTree(ws: Workspace, p: Project, dispatch: (a: Action) => v
   const dragRow = (r: { id: string; kind: string }) =>
     r.kind !== 'task' ? {} : bridge ? { draggable: true, 'data-copy-row': r.id, onDragStart: (e: React.DragEvent) => startCopyDrag(e, { kind: 'tasks', ids: [r.id], from: p.id }), ...cmpRow(r.id) } : { 'data-copy-row': r.id, ...cmpRow(r.id) };
   const copyKeys = bridge ? `\n${PROJECT_SPLIT_TEXT.copyKey}\n${PROJECT_SPLIT_TEXT.moveKey}` : '';
-  return { tree, rows, closed, toggle, sel, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create, later, rowEl, dragRow, copyKeys };
+  // V252 (Schritt 4 Rest): Vorgänge nur auf der anderen Seite als blasse Leerzeile dort, wo sie drüben stehen (eine Regel für PSP und Gantt)
+  const ghostCmp = cmp?.mode === 'diff' && cmp.onlyThere.length ? cmp : null;
+  const items = ghostCmp
+    ? withGhosts(rows, ghostSlots(rows, Psp.pspRows(Psp.pspTree(ws, ghostCmp.otherId)), ghostCmp.twin, new Set(ghostCmp.onlyThere), closed))
+    : rows.map((row, i) => ({ row, i }));
+  const ghostText = (id: string) => {
+    const n = noteById(ws, id);
+    return PROJECT_SPLIT_TEXT.cmpGhost(n ? titleOf(n) : '', ghostCmp?.other ?? '');
+  };
+  return { tree, rows, items, ghostText, closed, toggle, sel, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create, later, rowEl, dragRow, copyKeys };
 }
 
 export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; onPickProject: (id: string) => void; focus?: { note: string; at: number } }) {
-  const { rows, closed, toggle, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create: make, rowEl, dragRow, copyKeys } = usePspTree(ws, p, dispatch, say, onPickProject);
+  const { rows, items, ghostText, closed, toggle, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create: make, rowEl, dragRow, copyKeys } = usePspTree(ws, p, dispatch, say, onPickProject);
   // V181 (Suche, S4): Vorgang aus der Suche – Zeile wählen und den Fokus daraufsetzen (Meldung am Ort: Fokusrahmen)
   useEffect(() => {
     if (!focus || !rows.some((r) => r.id === focus.note)) return;
@@ -215,7 +225,9 @@ export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws:
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => {
+              {items.map((it) => {
+                if ('ghost' in it) return <GhostRow key={`g-${it.ghost.id}`} depth={it.ghost.depth} text={ghostText(it.ghost.id)} lead={1} />;
+                const { row: r, i } = it;
                 const on = r.id === cur?.id;
                 const n = r.kind === 'task' ? noteById(ws, r.id) : undefined;
                 const dur = n ? Sc.durationInfo(n) : null;
@@ -270,6 +282,24 @@ export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws:
 }
 
 /** Angaben des gewählten Vorgangs (MS Project: „Informationen zum Vorgang“). */
+/**
+ * V252 (F-260 Schritt 4, ZP7): blasse Leerzeile „Titel – nur in „Projekt““ an der Stelle, an der der Vorgang auf der anderen
+ * Seite steht. Nicht wählbar (Pfeiltasten springen darüber), für Bildschirmleser als Zeile mit Text lesbar.
+ */
+export function GhostRow({ depth, text, lead }: { depth: number; text: string; lead: number }) {
+  return (
+    <tr className="pj2__ghost" data-cmp="ghost" aria-level={depth + 1} title={text}>
+      {Array.from({ length: lead }, (_, k) => <td key={k} />)}
+      <th scope="row" colSpan={20}>
+        <span className="pj__psp-name" style={{ paddingLeft: `${depth * 16}px` }}>
+          <span className="pj__twist" aria-hidden="true" />
+          <span className="pj2__ghosttext">{text}</span>
+        </span>
+      </th>
+    </tr>
+  );
+}
+
 export function TaskInfo({ ws, projectId, node, dispatch, tell, durRef, predRef, onPickProject }: { ws: Workspace; projectId: string; node: Psp.PspNode; dispatch: (a: Action) => void; tell: (t: string) => void; durRef: React.RefObject<HTMLInputElement>; predRef?: React.RefObject<HTMLInputElement>; onPickProject: (id: string) => void }) {
   const n = node.kind === 'task' ? noteById(ws, node.id) : undefined;
   const info = n ? Sc.durationInfo(n) : null;

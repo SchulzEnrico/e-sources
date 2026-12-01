@@ -3,6 +3,7 @@
 // Die Seiten selbst (ProjectCockpit) stellen die Brücke bereit; ohne zweite Seite gibt es keine Brücke (null).
 import { createContext, useContext, type DragEvent } from 'react';
 import { isCopyPayload, type CopyPayload } from '../workspace/projectCopyRun';
+import { PROJECT_SPLIT_TEXT as SPLIT } from '../workspace/terms';
 
 export type { CopyPayload };
 
@@ -61,13 +62,17 @@ export interface CompareView {
   mode: 'same' | 'diff';
   /** Name und Id des anderen Projekts */
   other: string;
+  /** V252: Name des Projekts dieser Seite (für „nur in …“) */
+  self: string;
   otherId: string;
   /** Vorgänge dieser Seite mit Gegenstück */
   tasks: Map<string, { mark: 'same' | 'diff'; diff: Record<string, string> }>;
   /** Vorgänge nur auf dieser Seite */
   onlyHere: Set<string>;
-  /** Anzahl Vorgänge nur auf der anderen Seite */
+  /** Vorgänge nur auf der anderen Seite (Ids drüben) */
   onlyThere: string[];
+  /** V252: Gegenstücke – Id drüben → Id hier (für die Leerzeilen an der passenden Stelle) */
+  twin: Map<string, string>;
 }
 
 export const CompareCtx = createContext<CompareView | null>(null);
@@ -83,12 +88,49 @@ export function cmpAttrs(
   onlyHere: boolean,
   text: { same: string; diff: (list: string) => string; only: string },
   label: (field: string) => string,
+  /** V252: Wert lesbar machen (z. B. Zustand „open“ → „offen“); fehlt = wie gespeichert */
+  show: (field: string, value: string) => string = (_f, v) => v,
 ): Record<string, string> {
   if (!mode) return {};
   if (e && e.mark === mode) {
-    const d = mode === 'diff' ? text.diff(Object.entries(e.diff).map(([f, v]) => `${label(f)}: ${v || '–'}`).join(' · ')) : text.same;
+    const d = mode === 'diff' ? text.diff(Object.entries(e.diff).map(([f, v]) => `${label(f)}: ${(v && show(f, v)) || '–'}`).join(' · ')) : text.same;
     return { 'data-cmp': mode, title: d, 'aria-description': d };
   }
   if (mode === 'diff' && onlyHere) return { 'data-cmp': 'only', title: text.only, 'aria-description': text.only };
   return {};
+}
+
+// ---------------------------------------------------------------- V252 (F-260 ZP7): gekoppelte Zeitachse im Gantt
+
+/** Gemeinsame Zeitachse beider Seiten: Tage vor und nach dem Projektstart und Tagesbreite (lead 0 = noch nichts gemeldet). */
+export interface AxisLink {
+  lead: number;
+  tail: number;
+  w: number;
+  /** jede Seite meldet ihre eigenen Werte (null = Gantt nicht mehr sichtbar) */
+  report: (key: string, v: { lead: number; tail: number; w: number } | null) => void;
+}
+export const AxisCtx = createContext<AxisLink | null>(null);
+
+/** Größere Spanne und kleinere Tagesbreite aller gemeldeten Seiten – damit beide Achsen gleich sind. */
+export function joinAxes(all: readonly { lead: number; tail: number; w: number }[]): { lead: number; tail: number; w: number } {
+  if (!all.length) return { lead: 0, tail: 0, w: 0 };
+  return { lead: Math.max(...all.map((a) => a.lead)), tail: Math.max(...all.map((a) => a.tail)), w: Math.min(...all.map((a) => a.w)) };
+}
+
+/**
+ * V252 (F-260 Schritt 4 Rest): Vergleich für eine Liste (Risiken, Änderungen, Entscheidungen, Karten) – dieselbe Regel wie in
+ * PSP, Gantt und Formularen. `res` = Ergebnis von `compareBy` aus Sicht dieser Seite (a = hier).
+ */
+export function cmpList(
+  cmp: CompareView | null,
+  res: { a: Map<string, { mark: 'same' | 'diff'; diff: Record<string, string> }>; onlyA: string[]; onlyB: string[] } | null,
+  self: string,
+  label: (field: string) => string,
+  show?: (field: string, value: string) => string,
+): { attrs: (id: string) => Record<string, string>; there: number } {
+  if (!cmp || !res) return { attrs: () => ({}), there: 0 };
+  const text = { same: SPLIT.cmpSame(cmp.other), diff: SPLIT.cmpDiff(cmp.other), only: SPLIT.cmpOnly(self) };
+  const only = new Set(res.onlyA);
+  return { attrs: (id) => cmpAttrs(cmp.mode, res.a.get(id), only.has(id), text, label, show), there: cmp.mode === 'diff' ? res.onlyB.length : 0 };
 }

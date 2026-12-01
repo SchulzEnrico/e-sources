@@ -9,7 +9,7 @@ import { ProjectLogo } from './FieldMedia';
  * Logik in workspace/projects.ts (V98).
  */
 import { FreeMark } from './FreeMark';
-import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compareTasks } from '../workspace/projectCopy';
 import { titleOf as noteTitle } from '../workspace/notes';
 import { ProjectContents } from './ProjectContents';
@@ -60,7 +60,7 @@ import { DeskProjectBar } from './DeskProject';
 import { MoreLine } from './MoreLine';
 import { ProjectBacklog } from './ProjectBacklog';
 import { ProjectSearchField } from './ProjectSearchField';
-import { CompareCtx, type CompareView, CopyCtx, type CopyAnchor, type CopyBridge, type CopyPayload, isCopyDrag, readCopyDrag, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { AxisCtx, type AxisLink, joinAxes, CompareCtx, type CompareView, CopyCtx, type CopyAnchor, type CopyBridge, type CopyPayload, isCopyDrag, readCopyDrag, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
 import { copyLocked, copyUndoOf, runCopy, type CopyInfo, type CopyUndo } from '../workspace/projectCopyRun';
 import { DOC_DRAG } from '../workspace/docs';
 
@@ -70,6 +70,8 @@ const dmy = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice
 const euro = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits: 2 })} €`;
 
 /** V100 (J2): Ansicht rechts neben der Projektliste – je Gerät gemerkt; weitere (Gantt …) folgen. */
+/** V252: Ansichten, die „nur in …“ selbst zeigen (keine Sammelzeile über der Seite) */
+const OWN_COMPARE: readonly string[] = ['psp', 'gantt', 'risks', 'changes', 'decide'];
 export type ProjectView = 'toc' | 'brief' | 'forms' | 'psp' | 'gantt' | 'net' | 'kanban' | 'backlog' | 'res' | 'risks' | 'changes' | 'decide' | 'feedback' | 'layout';
 // V120 (F-230 Schritt 5, F-231): Kanban nach dem Netzplan – Ausführung nach der Planung
 // V107 (F-225 P8, R1/R3): Risiken und Änderungen nach dem Gantt – Steuerung nach dem Plan
@@ -473,20 +475,40 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
       ? {
           mode: cmpMode,
           other: side === 1 ? second.name : shown.name,
+          self: side === 1 ? shown.name : second.name,
           otherId: side === 1 ? second.id : shown.id,
           tasks: side === 1 ? cmpRes.a : cmpRes.b,
           onlyHere: new Set(side === 1 ? cmpRes.onlyA : cmpRes.onlyB),
           onlyThere: side === 1 ? cmpRes.onlyB : cmpRes.onlyA,
+          twin: new Map([...(side === 1 ? cmpRes.b : cmpRes.a)].map(([id, e]) => [id, e.other])),
         }
       : null;
-  const onlyLine = (c: CompareView | null) =>
-    c && c.mode === 'diff' && c.onlyThere.length > 0 ? (
+  // V252: PSP und Gantt zeigen „nur in …“ als blasse Leerzeile an der passenden Stelle; Risiken, Änderungen und Entscheidungen
+  // vergleichen ihre eigenen Einträge (Zeile über der Tabelle) – die Sammelzeile für Vorgänge nur in den übrigen Ansichten
+  const onlyLine = (c: CompareView | null, v: ProjectView) =>
+    c && c.mode === 'diff' && c.onlyThere.length > 0 && !OWN_COMPARE.includes(v) ? (
       <p className="lc__muted pj2__only" role="note">
         {PROJECT_SPLIT_TEXT.cmpOnlyThere(c.onlyThere.length, c.other, c.onlyThere.slice(0, 6).map(titleOfId).join(' · ') + (c.onlyThere.length > 6 ? ' …' : ''))}
       </p>
     ) : null;
   // Koppeln: gleiche Ansicht, Gleichlauf beim Scrollen (anteilig, damit verschieden lange Seiten zusammen oben und unten sind)
   const linked = !!second && !!split.link;
+  // V252 (ZP7): gekoppelt – Gantt beider Seiten mit gleicher Zeitachse ab Projektstart (jede Seite meldet ihre Spanne)
+  const [axes, setAxes] = useState<Record<string, { lead: number; tail: number; w: number }>>({});
+  const reportAxis = useCallback((key: string, v: { lead: number; tail: number; w: number } | null) =>
+    setAxes((o) => {
+      const cur = o[key];
+      if (v ? cur && cur.lead === v.lead && cur.tail === v.tail && Math.abs(cur.w - v.w) < 0.01 : !cur) return o;
+      const n = { ...o };
+      if (v) n[key] = v;
+      else delete n[key];
+      return n;
+    }), []);
+  const axisJoin = joinAxes(Object.values(axes));
+  const axisLink = useMemo<AxisLink | null>(
+    () => (linked ? { ...(Object.keys(axes).length >= 2 ? axisJoin : { lead: 0, tail: 0, w: 0 }), report: reportAxis } : null),
+    [linked, axisJoin.lead, axisJoin.tail, axisJoin.w, Object.keys(axes).length, reportAxis], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   useEffect(() => {
     if (!linked) return;
     const box = splitRef.current;
@@ -504,7 +526,23 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     const b = sync(bodies[1], bodies[0]);
     bodies[0].addEventListener('scroll', a, { passive: true });
     bodies[1].addEventListener('scroll', b, { passive: true });
-    return () => (bodies[0].removeEventListener('scroll', a), bodies[1].removeEventListener('scroll', b));
+    // V252: Gantt waagerecht gleich – gleiche Zeitachse, also gleicher Abstand vom Anfang
+    const gts = bodies.map((x) => x.querySelector<HTMLElement>('.gt'));
+    let side = false;
+    const across = (from: HTMLElement, to: HTMLElement) => () => {
+      if (side) return;
+      side = true;
+      to.scrollLeft = from.scrollLeft;
+      requestAnimationFrame(() => (side = false));
+    };
+    const ga = gts[0] && gts[1] ? across(gts[0], gts[1]) : null;
+    const gb = gts[0] && gts[1] ? across(gts[1], gts[0]) : null;
+    if (ga && gb) (gts[0]!.addEventListener('scroll', ga, { passive: true }), gts[1]!.addEventListener('scroll', gb, { passive: true }));
+    return () => {
+      bodies[0].removeEventListener('scroll', a);
+      bodies[1].removeEventListener('scroll', b);
+      if (ga && gb) (gts[0]!.removeEventListener('scroll', ga), gts[1]!.removeEventListener('scroll', gb));
+    };
   });
   /** Ablegen auf einer Seite: Ziel-Zeile (data-copy-row) = dahinter, sonst am Ende */
   const dropProps = (b: CopyBridge | null, pane: 1 | 2) =>
@@ -727,7 +765,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           {/* V249: Inhalt der ersten Seite scrollt wie die zweite für sich; mit einer Seite bleibt die Hülle unsichtbar (display: contents) */}
           <CopyCtx.Provider value={second ? bridgeOf(shown, second, 1) : null}>
           <CompareCtx.Provider value={cmpFor(1)}>
-          {onlyLine(cmpFor(1))}
+          <AxisCtx.Provider value={axisLink}>
+          {onlyLine(cmpFor(1), view)}
           <div className={second ? `pj2__body${dropOn === 1 ? ' is-drop' : ''}` : 'pc__bodyin'} {...dropProps(second ? bridgeOf(shown, second, 1) : null, 1)} data-drop-hint={second ? PROJECT_SPLIT_TEXT.dropHint(shown.name) : undefined}>
           <div className="pc__tablewrap" ref={stickyRef} hidden={!!second}>
             <table className="pc__table pj__table" aria-labelledby="pj-head" aria-describedby="pj-keys">
@@ -948,12 +987,14 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           </>
           )}
           </div>
+          </AxisCtx.Provider>
           </CompareCtx.Provider>
           </CopyCtx.Provider>
         </div>
         {second && shown && (
           <>
             {split.mode === 'side' && <div className="pc__edge" role="separator" tabIndex={0} aria-orientation="vertical" aria-label={PROJECT_SPLIT_TEXT.edge} aria-valuemin={25} aria-valuemax={75} aria-valuenow={split.width} title={PROJECT_SPLIT_TEXT.edgeHint} onKeyDown={edgeKey} onPointerDown={edgeDrag} />}
+            <AxisCtx.Provider value={axisLink}>
             <ProjectSecondPane
               ws={ws}
               dispatch={dispatch}
@@ -973,8 +1014,9 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
               dropping={dropOn === 2}
               copyNote={copyNoteView(2)}
               compare={cmpFor(2)}
-              onlyLine={onlyLine(cmpFor(2))}
+              onlyLine={onlyLine(cmpFor(2), split.view)}
             />
+            </AxisCtx.Provider>
           </>
         )}
         </div>

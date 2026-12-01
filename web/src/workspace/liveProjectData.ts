@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V251", day: "2026-12-01" };
+export const LIVE_STAND = { chat: "V252", day: "2026-12-01" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -172,7 +172,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-257", "title": "Leerer Tab", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-258", "title": "Neues Dokument anlegen", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-259", "title": "Schließen-X oben links in allen Fenstern", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
-  {"f": "F-260", "title": "Zwei Projekte nebeneinander im Project Desk", "state": "part", "group": "Fokus und Timer", "chats": 7, "day": "2026-12-01", "base": false},
+  {"f": "F-260", "title": "Zwei Projekte nebeneinander im Project Desk", "state": "part", "group": "Fokus und Timer", "chats": 8, "day": "2026-12-01", "base": false},
   {"f": "F-261", "title": "Note Desk heißt **Notes & Docs** und enthält als Basis nur Notizen und Dokumente", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-262", "title": "Kopfzeile bündig oben", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-263", "title": "Slotmaschine", "state": "done", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-01", "base": false},
@@ -285,6 +285,6 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 48, "day": "2026-11-29", "group": "Synchronisierung", "fs": ["F-244", "F-245"], "title": "Synchronisierung: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 2},
   {"no": 49, "day": "2026-11-29", "group": "Fokus und Timer", "fs": ["F-246", "F-247", "F-248", "F-249", "F-250"], "title": "Fokus und Timer: 5 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 22, "done": 5},
   {"no": 50, "day": "2026-11-30", "group": "Fokus und Timer", "fs": ["F-251", "F-252"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 2},
-  {"no": 51, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254", "F-255", "F-256", "F-257", "F-258", "F-259", "F-260", "F-261", "F-262", "F-263", "F-265", "F-266", "F-264"], "title": "Fokus und Timer: 14 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 60, "done": 12},
+  {"no": 51, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254", "F-255", "F-256", "F-257", "F-258", "F-259", "F-260", "F-261", "F-262", "F-263", "F-265", "F-266", "F-264"], "title": "Fokus und Timer: 14 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 62, "done": 12},
   {"no": 52, "day": "2026-12-01", "group": "Toolbox und Integrationen", "fs": ["F-116"], "title": "F-116 Drei Ebenen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 16, "done": 0},
 ];

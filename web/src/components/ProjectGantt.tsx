@@ -6,7 +6,7 @@
  * Tastatur wie PSP, dazu Alt/⌥+V springt zu den Vorgängern. Zeitachse ist nur Bild (aria-hidden) – alles
  * steht auch in der Tabelle. Logik in workspace/gantt.ts.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { calendarFor, offBetween, withCalendar } from '../workspace/calendar';
 import type { Action } from '../workspace/useWorkspace';
 import type { Project, ProjectBaseline, Workspace } from '../workspace/types';
@@ -18,7 +18,9 @@ import { GANTT_TEXT as G, PSP_TEXT as T, TERMS } from '../workspace/terms';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { openNote } from './SourceChips';
-import { TaskInfo, fmtDay, usePspTree } from './ProjectPsp';
+import { GhostRow, TaskInfo, fmtDay, usePspTree } from './ProjectPsp';
+import { AxisCtx } from './ProjectCopyBridge';
+import { PROJECT_SPLIT_TEXT } from '../workspace/terms';
 import { MoreLine } from './MoreLine';
 import { fitDayWidth, fitLook } from '../workspace/ganttFit';
 
@@ -71,7 +73,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
     }
     return false;
   });
-  const { rows, closed, toggle, setSel, cur, note, tell, durRef, onKey, rowRef, dragRow, copyKeys } = nav;
+  const { rows, items, ghostText, closed, toggle, setSel, cur, note, tell, durRef, onKey, rowRef, dragRow, copyKeys } = nav;
   const g = Gt.ganttOf(ws, p.id);
   const phases = Gt.phaseBars(ws, p.id, g);
   const phaseName = new Map((p.phases ?? []).map((x) => [x.id, x.name]));
@@ -205,6 +207,31 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
     if (a - 24 < box.scrollLeft + tw || b + 24 > box.scrollLeft + box.clientWidth) box.scrollLeft = Math.max(0, a - tw - 24);
   }, [cur?.id, prefs.scale]);
 
+  // Zeitachse: ab Montag vor dem Anfang bis gut eine Woche nach dem Ende (Stichtage eingeschlossen)
+  const dues = g.rows.map((r) => r.due).filter((d): d is string => Sc.isDay(d));
+  const pd = phases.flatMap((x) => [x.start, x.end]);
+  const bd = showBase ? [p.baseline!.start, p.baseline!.end].filter((d): d is string => !!d) : [];
+  const first = [g.start, ...dues, ...pd, ...bd].filter(Boolean).sort()[0] ?? todayText();
+  const last = [g.end, ...dues, ...pd, ...bd].filter(Boolean).sort().reverse()[0] ?? first;
+  const natFrom = Sc.addDays(first, -(((new Date(dayMs(first)).getUTCDay() + 6) % 7) + 7));
+  const natTo = Sc.addDays(last, 14);
+  // V252 (F-260 ZP7): gekoppelt – beide Seiten mit gleicher Zeitachse ab Projektstart: Tag 1 jedes Projekts an derselben
+  // Stelle, gleich viele Tage davor und danach (das Größere beider Seiten), gleiche Tagesbreite (bei „Ganzes Projekt“ die kleinere)
+  const linkAxis = useContext(AxisCtx);
+  const start = Sc.isDay(p.start ?? '') ? p.start! : g.start || first;
+  const myLead = Math.max(7, calDays(first < start ? first : start, start) + 7);
+  const myTail = Math.max(14, calDays(start, last > start ? last : start) + 14);
+  const myW = fit ? fitDayWidth(avail, myLead + myTail + 1) : DAY_W[prefs.scale as Exclude<Scale, 'fit'>];
+  useEffect(() => {
+    if (!linkAxis || !rows.length) return;
+    linkAxis.report(p.id, { lead: myLead, tail: myTail, w: myW });
+    return () => linkAxis.report(p.id, null);
+  }, [!!linkAxis, p.id, myLead, myTail, myW, rows.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const axis = linkAxis && linkAxis.lead > 0 ? linkAxis : null;
+  const lead = axis ? axis.lead : myLead;
+  const tail = axis ? axis.tail : myTail;
+  const w = axis ? (fit ? Math.min(axis.w, myW) : myW) : fit ? fitDayWidth(avail, calDays(natFrom, natTo) + 1) : myW;
+
   if (!rows.length) {
     return (
       <section className="pc__info pj__info pj__gantt" aria-labelledby="gt-head">
@@ -214,16 +241,9 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
     );
   }
 
-  // Zeitachse: ab Montag vor dem Anfang bis gut eine Woche nach dem Ende (Stichtage eingeschlossen)
-  const dues = g.rows.map((r) => r.due).filter((d): d is string => Sc.isDay(d));
-  const pd = phases.flatMap((x) => [x.start, x.end]);
-  const bd = showBase ? [p.baseline!.start, p.baseline!.end].filter((d): d is string => !!d) : [];
-  const first = [g.start, ...dues, ...pd, ...bd].filter(Boolean).sort()[0] ?? todayText();
-  const last = [g.end, ...dues, ...pd, ...bd].filter(Boolean).sort().reverse()[0] ?? first;
-  const from = Sc.addDays(first, -(((new Date(dayMs(first)).getUTCDay() + 6) % 7) + 7));
-  const to = Sc.addDays(last, 14);
+  const from = axis ? Sc.addDays(start, -lead) : natFrom;
+  const to = axis ? Sc.addDays(start, tail) : natTo;
   const span = calDays(from, to) + 1;
-  const w = fit ? fitDayWidth(avail, span) : DAY_W[prefs.scale as Exclude<Scale, 'fit'>];
   /** wie die Zeitachse beschriftet wird – bei „Ganzes Projekt“ nach der entstehenden Tagesbreite */
   const look = fit ? fitLook(w) : (prefs.scale as Exclude<Scale, 'fit'>);
   const width = Math.round(span * w);
@@ -242,10 +262,13 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
   const ticks: { left: number; label: string; width: number }[] = [];
   if (look === 'day') for (let i = 0; i < span; i++) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: w, label: String(Number(d.slice(8))) }); }
   // V220: letzter Abschnitt endet mit der Achse (ragte sonst bis zu 6 Tage über den Rand und erzeugte eine Scrollleiste)
+  // V252: gekoppelt Projektwochen ab Projektstart (W1 = erste Woche), damit beide Seiten gleich beschriftet sind
+  else if (axis) for (let i = lead % 7; i < span; i += 7) { const n = (i - lead) / 7; ticks.push({ left: i * w, width: Math.min(7 * w, width - i * w), label: look === 'week' ? G.projWeek(n >= 0 ? n + 1 : n) : '' }); }
   else for (let i = 0; i < span; i += 7) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: Math.min(7 * w, width - i * w), label: look === 'week' ? G.weekTick(isoWeek(d)) : '' }); }
   const today = todayText();
 
-  const vis = new Map(rows.map((r, i) => [r.id, i]));
+  // V252: Platz je Zeile samt blasser Leerzeilen „nur in …“ (Tabelle und Diagramm bleiben auf gleicher Höhe)
+  const vis = new Map(items.flatMap((it, k): [string, number][] => ('row' in it ? [[it.row.id, k]] : [])));
   const ends = (id: string) => {
     const r = g.byId.get(id)!;
     const ms = r.node.milestone && !r.node.summary;
@@ -317,6 +340,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
           {g.late.length > 0 && <> · <span className="pj__late">{G.lateCount(g.late.length)}</span></>}
           {hasBase && <> · {G.baseLine(fmtDay(p.baseline!.at.slice(0, 10)), cmp.end, cmp.cost, cmp.removed.length)}</>}
         </MoreLine>
+        {axis && <p className="lc__muted pj2__axis" role="note">{PROJECT_SPLIT_TEXT.axisNote(fmtDay(start))}</p>}
       </div>
       {phases.length > 0 && (
         <MoreLine store="ganttPhases" className="lc__keys gt__phaselist">
@@ -357,7 +381,9 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => {
+            {items.map((it) => {
+              if ('ghost' in it) return <GhostRow key={`g-${it.ghost.id}`} depth={it.ghost.depth} text={ghostText(it.ghost.id)} lead={2} />;
+              const { row: r, i } = it;
               const gr = g.byId.get(r.id)!;
               const on = r.id === cur?.id;
               const n = r.kind === 'task' ? noteById(ws, r.id) : undefined;
@@ -440,24 +466,28 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
               </div>
             )}
           </div>
-          <div className={`gt__body is-${look}`} style={{ height: rows.length * ROW, ['--gt-day' as string]: `${w}px` }}>
-            {rows.map((r, i) => (
-              <div key={r.id} className={`gt__band${r.id === cur?.id ? ' is-sel' : ''}`} style={{ top: i * ROW }} onClick={() => setSel(r.id)} />
-            ))}
+          <div className={`gt__body is-${look}`} style={{ height: items.length * ROW, ['--gt-day' as string]: `${w}px` }}>
+            {items.map((it, k) =>
+              'ghost' in it ? (
+                <div key={`g-${it.ghost.id}`} className="gt__band is-ghost" style={{ top: k * ROW }} title={ghostText(it.ghost.id)} />
+              ) : (
+                <div key={it.row.id} className={`gt__band${it.row.id === cur?.id ? ' is-sel' : ''}`} style={{ top: k * ROW }} onClick={() => setSel(it.row.id)} />
+              ),
+            )}
             {/* V116 (K7): Feiertage und freie Tage des Arbeitskalenders wie Wochenenden hinterlegt */}
             {look !== 'month' && withCalendar(calendarFor(ws, p.id), () => offBetween(from, to)).map((o) => <div key={o.day} className="gt__off" style={{ left: x(o.day), width: w }} title={`${fmtDay(o.day)}: ${o.name}`} />)}
             {today >= from && today <= to && <div className="gt__today" style={{ left: x(today) + w / 2 }} title={G.today} />}
-            <svg className="gt__arrows" width={width} height={rows.length * ROW}>
+            <svg className="gt__arrows" width={width} height={items.length * ROW}>
               <defs>
                 <marker id="gt-arr" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" /></marker>
                 <marker id="gt-arr-c" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" className="is-crit" /></marker>
               </defs>
               {arrows}
             </svg>
-            {rows.map((r, i) => {
+            {rows.map((r) => {
               const gr = g.byId.get(r.id)!;
               if (!gr.planned) return null;
-              const top = i * ROW;
+              const top = (vis.get(r.id) ?? 0) * ROW;
               const left = x(gr.start);
               const right = x(gr.end) + w;
               const ref = (el: HTMLDivElement | null) => (el ? barRefs.current.set(r.id, el) : barRefs.current.delete(r.id));

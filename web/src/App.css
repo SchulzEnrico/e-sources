@@ -9300,6 +9300,11 @@ span.pj__twist { cursor: default; }
 .pj__gantt .gt__table thead th { position: sticky; top: 0; z-index: 4; background: var(--panel, #1b1d22); vertical-align: bottom; }
 .gt__table tbody tr { height: var(--gt-row); }
 .gt__table td, .gt__table th { white-space: nowrap; padding-top: 0; padding-bottom: 0; }
+/* V252: Tabellenzeile genau so hoch wie die Zeile im Diagramm (--gt-row) – vorher setzte .pc__table th[scope='row'] oben und
+   unten 2 px, die Zeilen wurden 29,5 statt 28 px hoch und die Balken liefen je Zeile 1,5 px gegen die Tabelle weg */
+.gt__table tbody th[scope='row'] { padding-top: 0; padding-bottom: 0; }
+.gt__table tbody tr > * { height: var(--gt-row); box-sizing: border-box; line-height: 1; }
+.gt__table .pj__psp-name { display: flex; align-items: center; }
 /* V159 (Zellen immer lesbar): Name so breit wie der längste Vorgang – erst ab 45 % der Fensterbreite gekürzt (Titel zeigt alles) */
 .gt__name { max-width: 45vw; overflow: hidden; text-overflow: ellipsis; display: inline-flex; gap: 4px; align-items: center; }
 .gt__name > span:last-child { overflow: hidden; text-overflow: ellipsis; }
@@ -13187,4 +13192,22 @@ tr[data-cmp="only"] > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 12
 tr[data-cmp="only"] > :first-child::before { content: '◌'; font-weight: 400; }
 tr[data-cmp="only"] > * { font-style: italic; }
 .pj2__only { margin: 4px 0 6px; font-size: 12.5px; caption-side: top; text-align: left; }
+/* V252 (F-260 Schritt 4 Rest): blasse Leerzeile „nur in …“ an der Stelle, an der der Vorgang auf der anderen Seite steht –
+   gestrichelt, kursiv, nicht wählbar; Text in voller Lesbarkeit (nur die Fläche ist blass) */
+tr.pj2__ghost > * { border-top: 1px dashed rgba(127, 127, 127, 0.55); border-bottom: 1px dashed rgba(127, 127, 127, 0.55); background: transparent; font-weight: 400; }
+tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6); }
+.pj2__ghosttext { font-style: italic; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt__band.is-ghost { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(127, 127, 127, 0.12) 6px 8px); border-top: 1px dashed rgba(127, 127, 127, 0.4); border-bottom: 1px dashed rgba(127, 127, 127, 0.4); pointer-events: auto; cursor: default; }
+/* V252: Vergleich auch an Karten und Listen ohne Tabelle (Kanban, Entscheidungen, Risiko-Matrix) – dieselben Zeichen wie in
+   Tabellen, Rahmen statt Leiste (Karten haben eigene Schatten) */
+[data-cmp]:not(tr) { position: relative; }
+[data-cmp="same"]:not(tr) { outline: 2px solid #3a9a5b; outline-offset: -1px; }
+[data-cmp="diff"]:not(tr) { outline: 2px solid #d08a1e; outline-offset: -1px; }
+[data-cmp="only"]:not(tr) { outline: 2px dashed rgba(127, 127, 127, 0.7); outline-offset: -1px; font-style: italic; }
+[data-cmp]:not(tr)::after { position: absolute; top: 2px; right: 6px; font-weight: 700; font-size: 12px; pointer-events: none; }
+[data-cmp="same"]:not(tr)::after { content: '='; }
+[data-cmp="diff"]:not(tr)::after { content: '≠'; }
+[data-cmp="only"]:not(tr)::after { content: '◌'; font-weight: 400; }
+.pjs__dot[data-cmp]::after { top: -7px; right: -5px; font-size: 11px; }
+.dc__item[data-cmp]::after { position: static; order: -1; margin-right: 2px; }
 .pj__link.is-on { outline: 2px solid currentColor; outline-offset: 1px; }

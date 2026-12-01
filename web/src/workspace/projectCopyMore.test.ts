@@ -126,4 +126,15 @@ describe('F-260 Schritt 3 Rest: Kanban, Layout, Einsatz, Dokument, neues Projekt
     expect(back.projects!.length).toBe(ws.projects!.length);
     expect(back.notes!.length).toBe(ws.notes!.length);
   });
+
+  it('V252: Neues Projekt aus … verschiebt auch Phasen (und verbliebene Stichtage) um den Abstand der Starttermine', () => {
+    const { ws, alt } = setup();
+    const w0 = patch({ ...ws, notes: ws.notes!.map((n) => (n.id === 't2' ? { ...n, due: '2026-12-10' } : n)) }, alt, { phases: [{ id: 'ph1', name: 'Konzept', start: '2026-11-30', end: '2026-12-11' }] } as Partial<Project>);
+    const r = Pr.runCopy(w0, { kind: 'project', name: 'Kopie', start: '2027-01-04', from: alt }, '', { now: 5, makeId: ids() })!;
+    const np = r.ws.projects!.find((p) => p.name === 'Kopie')!;
+    expect(np.start).toBe('2027-01-04');
+    expect(np.phases![0]).toMatchObject({ start: '2027-01-04', end: '2027-01-15' });
+    // Stichtage fallen beim Kopieren als feste Termine weg (ZP4) – verschoben wird, was übrig bleibt
+    expect(r.ws.notes!.filter((n) => n.project === np.id).every((n) => !n.due || n.due >= '2027-01-04')).toBe(true);
+  });
 });

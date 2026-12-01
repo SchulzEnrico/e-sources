@@ -221,5 +221,11 @@ export function shiftProject(ws: Workspace, id: string, start: string): Workspac
   const day = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
   const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
   const end = p.start && p.end ? iso(day(p.end) + day(start) - day(p.start)) : p.end;
-  return { ...ws, projects: projectsOf(ws).map((x) => (x.id === id ? { ...x, start, ...(end ? { end } : {}) } : x)) };
+  // V252: alle festen Termine des Plans ziehen mit – Phasen (Anfang/Ende) und Stichtage der Vorgänge; sonst stehen sie im neuen
+  // Projekt auf den alten Daten (Gantt und gekoppelte Zeitachse reichten Jahre zurück)
+  const off = p.start ? day(start) - day(p.start) : 0;
+  const mv = (d: string | undefined) => (off && d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? iso(day(d) + off) : d);
+  const phases = p.phases?.map((ph) => ({ ...ph, ...(ph.start ? { start: mv(ph.start) } : {}), ...(ph.end ? { end: mv(ph.end) } : {}) }));
+  const notes = off ? notesOf(ws).map((n) => (n.project === id && n.due ? { ...n, due: mv(n.due) } : n)) : ws.notes;
+  return { ...ws, notes, projects: projectsOf(ws).map((x) => (x.id === id ? { ...x, start, ...(end ? { end } : {}), ...(phases ? { phases } : {}) } : x)) };
 }

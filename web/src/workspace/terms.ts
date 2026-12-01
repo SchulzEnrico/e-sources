@@ -3881,6 +3881,8 @@ export const GANTT_TEXT = {
   /** V238 (NF-04): Monatsnamen und Wochen-Teilstriche der Zeitachse (vorher fest in ProjectGantt.tsx). */
   months: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
   weekTick: (n: number) => `KW ${n}`,
+  /** V252 (F-260): gekoppelte Zeitachse – Projektwoche ab Projektstart */
+  projWeek: (n: number) => `W${n < 0 ? '−' + -n : n}`,
   head: (name: string) => `Gantt: ${name}`,
   // V115 (Schritt 10, K4): Basisplan
   baseSave: 'Basisplan speichern',
@@ -7341,6 +7343,13 @@ export const EXPLAIN_TEXT = {
     dgTints: { name: 'Farben der Slots', what: 'Der Abschnitt zu den Farben von Slots und Portalen dieses Desks.', does: 'Zählt, wie viele Slots und Portale eine eigene Farbe haben; „Alle zurücksetzen“ nimmt sie zurück.' },
     dlgReset: { name: 'Zurücksetzen', what: 'Der Knopf links unten in Dialogen mit Sofort-Vorschau.', does: 'Nimmt alle Änderungen seit dem Öffnen des Dialogs zurück; ausgegraut, solange nichts geändert ist.' },
     dlgDone: { name: 'Fertig', what: 'Der Hauptknopf rechts unten im Dialog.', does: 'Schließt den Dialog; alle Änderungen gelten schon. Esc und × tun dasselbe.', keys: 'Esc' },
+    pjSplitOpen: { name: 'Vergleichen & Kopieren', what: 'Der Knopf „⧉ Vergleichen & Kopieren“ in der Projektzeile.', does: 'Öffnet ein zweites Projekt neben dem gewählten – zum Vergleichen und zum Übernehmen von Inhalten. Das Rad „Seiten“ stellt danach nebeneinander oder übereinander ein.' },
+    pjSplit: { name: 'Seiten', what: 'Das Rad „Seiten“ oben im Project Desk: 1 Seite · 2 nebeneinander · 2 übereinander.', does: 'Zeigt ein oder zwei Projekte. Jede Seite hat eigenes Rad „Projekt“, eigenes Rad „Ansicht“ und eigene Suchleiste; unter 1280 px Breite stehen die Seiten übereinander.', affects: ['Die zweite Seite erscheint oder verschwindet; die Kante zwischen den Seiten lässt sich ziehen.'] },
+    pjCompare: { name: 'Vergleich', what: 'Das Rad „Vergleich“ neben „Seiten“: Aus · Gleiches · Unterschiede.', does: '„Gleiches“ markiert mit „=“, was es auf beiden Seiten gleich gibt; „Unterschiede“ markiert mit „≠“, was anders ist (Tooltip: Werte der anderen Seite), und zeigt blass, was es nur auf einer Seite gibt. Gleiches erkennt E-Sources am Titel.', affects: ['PSP, Gantt, Formulare, Kanban, Risiken, Änderungen und Entscheidungen zeigen die Zeichen; PSP und Gantt zeigen fehlende Vorgänge als blasse Leerzeile an der passenden Stelle.'] },
+    pjLink: { name: 'Koppeln', what: 'Der Knopf „Koppeln“ neben dem Rad „Vergleich“.', does: 'Beide Seiten zeigen dieselbe Ansicht und scrollen gleich; im Gantt mit gleicher Zeitachse ab Projektstart (W1 = erste Projektwoche). Noch einmal drücken löst die Kopplung.', affects: ['Wechselt eine Seite die Ansicht oder scrollt, folgt die andere.'] },
+    pjSwap: { name: 'Seiten tauschen', what: 'Der Knopf ⇄ ganz rechts im Kopf jeder Seite.', does: 'Tauscht die Projekte beider Seiten samt Ansicht – das Projekt der zweiten Seite wird zum aktuellen (hell).' },
+    pjGhost: { name: 'Nur in …', what: 'Eine blasse, gestrichelte Zeile „◌ … nur in …“ im PSP oder Gantt.', does: 'Steht für einen Vorgang, den es nur im Projekt der anderen Seite gibt – genau an der Stelle, an der er dort steht. Sie lässt sich nicht wählen; übernehmen geht auf der anderen Seite per Ziehen oder Alt/⌥+Umschalt+C.' },
+    pjAxis: { name: 'Gekoppelte Zeitachse', what: 'Der Hinweis „Gekoppelt: gleiche Zeitachse ab Projektstart“ über dem Gantt.', does: 'Beide Gantt-Diagramme beginnen am Projektstart an derselben Stelle und haben dieselbe Tagesbreite; die Zeitachse zählt Projektwochen W1, W2 … So stehen beide Projekte Tag für Tag nebeneinander, auch wenn sie in verschiedenen Jahren liefen.' },
     winTitle: { name: 'Portalname', what: 'Der Name des Portals bzw. Slots.', does: 'Ziehen verschiebt das Portal, Doppelklick benennt um.' },
     winClose: { name: 'Portal schließen', what: 'Das × links im Portal-Kopf.', does: 'Schließt das Portal; der Slot bleibt. Auf der Main Stage ist es gesperrt, solange sie fest steht.' },
     winNav: { name: 'Zurück, Vor, Neu laden, Startseite', what: 'Die Knöpfe zum Blättern im Portal.', does: 'Wie im Browser: einen Schritt zurück oder vor, die Seite neu laden, zur Startseite des Portals.' },
@@ -8196,11 +8205,24 @@ export const PROJECT_SPLIT_TEXT = {
   cmpDiff: (other: string) => (list: string) => `≠ in „${other}“ anders – ${list}`,
   cmpOnly: (self: string) => `nur in „${self}“`,
   cmpOnlyThere: (n: number, other: string, titles: string) => `${n === 1 ? '1 Vorgang' : `${n} Vorgänge`} nur in „${other}“: ${titles}`,
+  // V252 (Schritt 4 Rest): blasse Leerzeile an der passenden Stelle, Listen in Risiken, Änderungen, Entscheidungen
+  cmpGhost: (title: string, other: string) => `◌ ${title} – nur in „${other}“`,
+  cmpListThere: (n: number, other: string, what: [string, string]) => `${n} ${n === 1 ? what[0] : what[1]} nur in „${other}“`,
+  cmpWhat: { risk: ['Risiko', 'Risiken'], change: ['Änderungsantrag', 'Änderungsanträge'], decision: ['Entscheidung', 'Entscheidungen'], card: ['Karte', 'Karten'] } as Record<'risk' | 'change' | 'decision' | 'card', [string, string]>,
   cmpRowsThere: (n: number, other: string) => `${n === 1 ? '1 Zeile' : `${n} Zeilen`} dieses Formulars nur in „${other}“`,
   cmpFields: { duration: 'Dauer (Tage)', effort: 'Aufwand (h)', cost: 'Kosten (€)', milestone: 'Meilenstein', text: 'Beschreibung' } as Record<string, string>,
+  /** V252: Felder in Risiken, Änderungen, Entscheidungen für den Tooltip „≠“ */
+  cmpListFields: {
+    text: 'Beschreibung', cause: 'Ursache', event: 'Ereignis', effect: 'Auswirkung', p: 'Wahrscheinlichkeit (1–5)', i: 'Auswirkung (1–5)', ew: 'Eintrittswahrscheinlichkeit (%)',
+    impact: 'Tragweite (€)', strategy: 'Strategie', measure: 'Maßnahme', owner: 'Risikoeigner', state: 'Zustand', chance: 'Chance', measures: 'Maßnahmen',
+    why: 'Begründung', days: 'Termin (Arbeitstage)', cost: 'Kosten (€)', perf: 'Leistung', scope: 'Umfang', by: 'beantragt von',
+    question: 'Frage', criteria: 'Kriterien', options: 'Optionen', column: 'Spalte', duration: 'Dauer (Tage)', effort: 'Aufwand (h)', milestone: 'Meilenstein',
+  } as Record<string, string>,
+  cmpYes: 'ja',
   link: 'Koppeln',
   linkOn: 'Gekoppelt',
-  linkHint: 'Beide Seiten zeigen dieselbe Ansicht und scrollen gleich – zum Vergleichen; noch einmal drücken löst die Kopplung',
+  axisNote: (start: string) => `Gekoppelt: gleiche Zeitachse ab Projektstart (W1 beginnt am ${start}) – Balken beider Seiten stehen auf demselben Projekttag.`,
+  linkHint: 'Beide Seiten zeigen dieselbe Ansicht und scrollen gleich, der Gantt mit gleicher Zeitachse ab Projektstart – zum Vergleichen; noch einmal drücken löst die Kopplung',
   linked: 'Seiten gekoppelt: gleiche Ansicht, gleiches Scrollen.',
   unlinked: 'Kopplung gelöst.',
   // V251: „nichts zu übernehmen“ je Art – sagt, warum

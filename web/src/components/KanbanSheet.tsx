@@ -49,7 +49,8 @@ import { RuleKit } from './RuleKit';
 import { ButtonBar, CardButtons } from './CardButtons';
 import * as Wt from '../workspace/watch';
 import { WATCH_TEXT as WT } from '../workspace/terms';
-import { BTN_TEXT, SCRUM_TEXT as ST } from '../workspace/terms';
+import { BTN_TEXT, SCRUM_TEXT as ST, PROJECT_SPLIT_TEXT as SPLIT } from '../workspace/terms';
+import { cmpAttrs, useCompare } from './ProjectCopyBridge';
 import * as Pk from '../workspace/projectKanban';
 import { SprintLine, SprintPull } from './SprintLine';
 import { SprintStats } from './SprintCharts';
@@ -504,6 +505,10 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   };
 
   // ---------- Darstellung ----------
+  // V252 (F-260 Schritt 4 Rest): im Project Desk mit zweiter Seite und Rad „Vergleich“ – Karten wie Vorgänge im PSP (eine Regel)
+  const cmp = useCompare();
+  const cmpCard = (id: string): Record<string, string> =>
+    cmp ? cmpAttrs(cmp.mode, cmp.tasks.get(id), cmp.onlyHere.has(id), { same: SPLIT.cmpSame(cmp.other), diff: SPLIT.cmpDiff(cmp.other), only: SPLIT.cmpOnly(cmp.self) }, (f) => SPLIT.cmpFields[f] ?? f) : {};
   const cardView = (n: Note, c: NoteColumn, dim: boolean) => {
     const t = title(n);
     const fin = finished(n) || n.state === 'review';
@@ -512,7 +517,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     const colState = Sh.colStateOf(c);
     const needsOk = n.state === 'review' && (colState === 'done' || colState === 'review');
     return (
-      <li key={n.id} data-cardli={n.id} className={`kcard${fin ? ' is-done' : ''}${dim ? ' is-dim' : ''}${lifted ? ' is-lifted' : ''}${pk.mark(n)}`}>
+      <li key={n.id} data-cardli={n.id} className={`kcard${fin ? ' is-done' : ''}${dim ? ' is-dim' : ''}${lifted ? ' is-lifted' : ''}${pk.mark(n)}`} {...cmpCard(n.id)}>
         <CoverBack c={Cv.coverShown(v, n)} />
         {pk.picker(n, () => focusCard(n.id))}
         <div className="kcard__top">

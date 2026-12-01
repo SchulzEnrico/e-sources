@@ -7,7 +7,7 @@
  * V108 (Doc F-222 V108, E1/E3): dasselbe Bauteil auch ohne Projekt – Cockpit-Modus „Entscheidungen“ mit Rad
  * „Zeigen“ Alle · Frei · je Projekt; „Entscheiden für“ in Projekt-Entscheidungen nur mit Befugnis „Entscheiden“.
  */
-import React, { type CSSProperties, useEffect, useRef, useState } from 'react';
+import React, { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Decision, Project, Workspace } from '../workspace/types';
 import * as Dc from '../workspace/decisions';
@@ -15,7 +15,8 @@ import * as Ps from '../workspace/persons';
 import { newId } from '../workspace/workspace';
 import { DECISION_TEXT as T } from '../workspace/terms';
 import { Icon } from './Icon';
-import { startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { cmpList, startCopyDrag, useCompare, useCopyBridge } from './ProjectCopyBridge';
+import { compareDecisions } from '../workspace/projectCompare';
 import { PROJECT_SPLIT_TEXT as T_CP } from '../workspace/terms';
 import { useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
@@ -88,6 +89,10 @@ export function Decisions({ ws, p, dispatch, say, open, scope: scope0, inPad, on
   const projectName = (id?: string) => (id ? projects.find((x) => x.id === id)?.name : undefined);
   const [sel, setSel] = useState<string | null>(open ?? list[0]?.id ?? null);
   const d = list.find((x) => x.id === sel) ?? list[0];
+  // V252 (F-260 Schritt 4 Rest): Vergleich mit der anderen Seite – gleiche Regel wie in PSP, Gantt, Formularen
+  const cmp = useCompare();
+  const cmpRes = useMemo(() => (cmp && p ? compareDecisions(ws, p.id, cmp.otherId) : null), [cmp?.otherId, ws, p?.id]);
+  const cmpItem = cmpList(cmp, cmpRes, p?.name ?? '', (f) => T_CP.cmpListFields[f] ?? f, (f, v) => (f === 'state' ? T.states[v] ?? v : v));
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -162,11 +167,12 @@ export function Decisions({ ws, p, dispatch, say, open, scope: scope0, inPad, on
           <button type="submit" className="fbq__save" disabled={!name.trim()}>{T.addOk}</button>
         </form>
       )}
+      {cmpItem.there > 0 && cmp && <p className="lc__muted pj2__only" role="note">{T_CP.cmpListThere(cmpItem.there, cmp.other, T_CP.cmpWhat.decision)}</p>}
       {list.length > 0 ? (
         <ul className="dc__list" aria-label={T.listLabel}>
           {list.map((x) => (
             <li key={x.id}>
-              <button type="button" className={`dc__item${x.id === d?.id ? ' is-on' : ''}`} aria-pressed={x.id === d?.id} onClick={() => (setSel(x.id), setMsg(null))}>
+              <button type="button" className={`dc__item${x.id === d?.id ? ' is-on' : ''}`} aria-pressed={x.id === d?.id} onClick={() => (setSel(x.id), setMsg(null))} {...cmpItem.attrs(x.id)}>
                 <span className="dc__itemtitle">{x.title}</span>
                 {!p && shownScope === 'all' && <span className="dc__itemwhere">{projectName(x.projectId) ?? T.scopeFree}</span>}
                 <span className={`dc__state is-${x.state}`} title={T.stateHints[x.state]}>{T.states[x.state]}</span>

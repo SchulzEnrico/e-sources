@@ -6,7 +6,7 @@
  * der Tabelle, Enter in die Angaben; Matrix als Raster mit Pfeilen. Meldungen am Ort (F-214).
  * Logik in workspace/risks.ts.
  */
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { ChangeState, Note, Project, RiskLevel, RiskMeasure, RiskState, RiskStrategy, Workspace } from '../workspace/types';
 import * as Rk from '../workspace/risks';
@@ -16,7 +16,9 @@ import * as Gp from '../workspace/gpm';
 import { noteById, titleOf } from '../workspace/notes';
 import { feedbackById } from '../workspace/feedback';
 import { newId } from '../workspace/workspace';
-import { STEER_TEXT as T, PSP_TEXT } from '../workspace/terms';
+import { STEER_TEXT as T, PSP_TEXT, PROJECT_SPLIT_TEXT as T_CP } from '../workspace/terms';
+import { cmpList, useCompare } from './ProjectCopyBridge';
+import { compareSteer } from '../workspace/projectCompare';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 import { openNote } from './SourceChips';
@@ -70,6 +72,13 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
   const tell = (text: string, undo?: () => void) => (setMsg({ text, ...(undo ? { undo } : {}) }), say(text));
   const by = ws.profile?.name || undefined;
   const base = `pjs-${kind}`;
+  // V252 (F-260 Schritt 4 Rest): mit zweiter Seite und Rad „Vergleich“ – „=“, „≠“ (Werte der anderen Seite), blass „nur in …“
+  const cmp = useCompare();
+  const cmpRes = useMemo(() => (cmp ? compareSteer(ws, p.id, cmp.otherId, kind) : null), [cmp?.otherId, ws, p.id, kind]);
+  const cmpRow = cmpList(cmp, cmpRes, p.name, (f) => T_CP.cmpListFields[f] ?? f, (f, v) =>
+    f === 'strategy' ? T.strategies[v as keyof typeof T.strategies] ?? v
+    : f === 'state' ? (kind === 'risk' ? T.riskStates[v as keyof typeof T.riskStates] : T.changeStates[v as keyof typeof T.changeStates]) ?? v
+    : f === 'chance' ? T_CP.cmpYes : v);
 
   useEffect(() => {
     if (!focus) return;
@@ -158,9 +167,10 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
         <div className="pjs__body">
           <div className="pjs__left">
             {kind === 'risk' && shape === 'matrix' ? (
-              <RiskMatrix ws={ws} p={p} sel={shown?.id} onPick={(id) => setSel(id)} />
+              <RiskMatrix ws={ws} p={p} sel={shown?.id} onPick={(id) => setSel(id)} cmpOf={cmpRow.attrs} />
             ) : (
               <table className="pc__table pjs__table" aria-labelledby={`${base}-head`}>
+                {cmpRow.there > 0 && cmp && <caption className="lc__muted pj2__only">{T_CP.cmpListThere(cmpRow.there, cmp.other, T_CP.cmpWhat[kind])}</caption>}
                 <thead>
                   {kind === 'risk' ? (
                     <tr>
@@ -209,7 +219,7 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
                       const sc = Rk.riskScore(r);
                       const tone = Rk.riskTone(sc);
                       return (
-                        <tr key={n.id} className={`${on ? 'is-sel' : ''}${Rk.riskOpen(r) ? '' : ' is-closed'}`}>
+                        <tr key={n.id} className={`${on ? 'is-sel' : ''}${Rk.riskOpen(r) ? '' : ' is-closed'}`} {...cmpRow.attrs(n.id)}>
                           <td className="pjs__code">{code}</td>
                           <th scope="row">{btn}</th>
                           <td className="pjs__num">{r.p ?? T.levelNone}</td>
@@ -225,7 +235,7 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
                     }
                     const c = n.change!;
                     return (
-                      <tr key={n.id} className={`${on ? 'is-sel' : ''}${Rk.changeOpen(c) ? '' : ' is-closed'}`}>
+                      <tr key={n.id} className={`${on ? 'is-sel' : ''}${Rk.changeOpen(c) ? '' : ' is-closed'}`} {...cmpRow.attrs(n.id)}>
                         <td className="pjs__code">{code}</td>
                         <th scope="row">{btn}</th>
                         <td className="pjs__num">{c.days !== undefined ? T.daysText(c.days) : ''}</td>
@@ -257,7 +267,7 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
 }
 
 /** R3: Risikomatrix 5 × 5 – Zeilen W 5…1, Spalten A 1…5; Zelle mit Nummern; Pfeile wandern (Raster). */
-function RiskMatrix({ ws, p, sel, onPick }: { ws: Workspace; p: Project; sel?: string; onPick: (id: string) => void }) {
+function RiskMatrix({ ws, p, sel, onPick, cmpOf }: { ws: Workspace; p: Project; sel?: string; onPick: (id: string) => void; cmpOf?: (id: string) => Record<string, string> }) {
   const m = Rk.riskMatrix(ws, p.id);
   const unrated = Rk.unratedRisks(ws, p.id);
   const grid = useRef<HTMLTableElement>(null);
@@ -297,8 +307,9 @@ function RiskMatrix({ ws, p, sel, onPick }: { ws: Workspace; p: Project; sel?: s
                     >
                       {cell.ids.map((id) => {
                         const n = noteById(ws, id)!;
+                        const c = cmpOf?.(id) ?? {};
                         return (
-                          <button key={id} type="button" tabIndex={-1} className={`pjs__dot${id === sel ? ' is-on' : ''}`} title={titleOf(n)} aria-pressed={id === sel} onClick={() => onPick(id)}>
+                          <button key={id} type="button" tabIndex={-1} className={`pjs__dot${id === sel ? ' is-on' : ''}`} {...c} title={c.title ? `${titleOf(n)} – ${c.title}` : titleOf(n)} aria-pressed={id === sel} onClick={() => onPick(id)}>
                             {Rk.steerCode(ws, n)}
                           </button>
                         );

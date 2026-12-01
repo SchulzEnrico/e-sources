@@ -7,7 +7,7 @@
 import { Icon } from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { categoryHints, sortGroups } from '../workspace/sortHelp';
-import { SORT_OWN_TEXT, TERMS } from '../workspace/terms';
+import { SORT_HELP_TEXT as T, SORT_OWN_TEXT, TERMS } from '../workspace/terms';
 import { SortOwn } from './SortOwn';
 import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
@@ -22,7 +22,7 @@ interface Props {
   dispatch: (a: Action) => void;
 }
 
-const sources = (k: number) => `${k} ${k === 1 ? 'Source' : 'Sources'}`;
+const sources = (k: number) => T.sources(k);
 
 export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
@@ -71,15 +71,15 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
   const sortGroup = (i: number) => {
     const g = groups[i];
     const name = (draft[g.domain] ?? g.suggestion ?? '').trim();
-    if (!name) return setSaid(`Für ${g.domain} bitte eine Kategorie wählen oder eintippen.`);
+    if (!name) return setSaid(T.pickFirst(g.domain));
     onSort(g.items.map((b) => b.id), name);
-    setSaid(`${sources(g.items.length)} von ${g.domain} → ${name}.`);
+    setSaid(T.sorted(sources(g.items.length), g.domain, name));
     focusAt(i);
   };
   const skip = (i: number) => {
     const g = groups[i];
     setSkipped((s) => new Set(s).add(g.domain));
-    setSaid(`${g.domain} übersprungen.`);
+    setSaid(T.skipped(g.domain));
     focusAt(i);
   };
 
@@ -99,8 +99,8 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="sorthelp-title">Sortierhilfe</h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label="Sortierhilfe schließen">
+        <h2 id="sorthelp-title">{T.head}</h2>
+        <button type="button" className="help__x" onClick={onClose} title={T.closeTitle} aria-label={T.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </header>
@@ -112,7 +112,7 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
           {said}
         </p>
         {all.length === 0 ? (
-          <p className="sorthelp__empty">Alles einsortiert – jede Source hat eine Kategorie.</p>
+          <p className="sorthelp__empty">{T.allDone}</p>
         ) : (
           <>
             {withSuggestion.length > 0 && (
@@ -121,16 +121,15 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
                 className="sorthelp__all"
                 onClick={() => {
                   onSortAll();
-                  setSaid(`${sources(suggested)} nach Vorschlag einsortiert.`);
+                  setSaid(T.bySuggestion(sources(suggested)));
                   focusAt(0);
                 }}
               >
-                Alle Vorschläge übernehmen ({sources(suggested)})
+                {T.takeAll(sources(suggested))}
               </button>
             )}
             <p className="sorthelp__left">
-              {sources(left)} ohne Kategorie in {groups.length} {groups.length === 1 ? 'Gruppe' : 'Gruppen'}
-              {skipped.size ? ` (${skipped.size} übersprungen)` : ''}.
+              {T.left(sources(left), groups.length, skipped.size)}
             </p>
             <ul className="sorthelp__list" onScroll={() => setHintFor(null)}>
               {groups.map((g, i) => {
@@ -158,9 +157,9 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
                           aria-controls={open ? `${listId}-${i}` : undefined}
                           aria-activedescendant={open && hintAt >= 0 ? `${listId}-${i}-${hintAt}` : undefined}
                           autoComplete="off"
-                          placeholder="Kategorie wählen oder neu eintippen"
+                          placeholder={T.placeholder}
                           value={value}
-                          aria-description={`${g.suggestion ? `Vorschlag ${g.learned ? 'aus deiner Library' : 'für bekannte Seiten'}: ${g.suggestion}. ` : ''}Beim Tippen erscheinen passende Kategorien; Pfeil runter öffnet die Liste, Enter übernimmt bzw. sortiert ein.`}
+                          aria-description={T.describe(g.suggestion, !!g.learned)}
                           onChange={(e) => {
                             setDraft((d) => ({ ...d, [g.domain]: e.target.value }));
                             setHintFor(g.domain);
@@ -192,7 +191,7 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
                               if (open && hintAt >= 0 && hints[hintAt]) {
                                 setDraft((d) => ({ ...d, [g.domain]: hints[hintAt].name }));
                                 setHintFor(null);
-                                setSaid(`${hints[hintAt].name} gewählt – Enter sortiert ein.`);
+                                setSaid(T.picked(hints[hintAt].name));
                                 return;
                               }
                               setHintFor(null);
@@ -201,7 +200,7 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
                           }}
                         />
                         {open && (
-                          <ul id={`${listId}-${i}`} className="sorthelp__hints" style={hintBox ?? undefined} role="listbox" aria-label={`Kategorien für ${g.domain}`}>
+                          <ul id={`${listId}-${i}`} className="sorthelp__hints" style={hintBox ?? undefined} role="listbox" aria-label={T.hintsLabel(g.domain)}>
                             {hints.map((h, k) => (
                               <li
                                 key={h.name}
@@ -216,17 +215,17 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
                                 }}
                               >
                                 {h.name}
-                                <span className="sorthelp__hintwhy">{h.mine ? 'in deiner Library' : 'Vorschlag'}</span>
+                                <span className="sorthelp__hintwhy">{h.mine ? T.mine : T.suggestion}</span>
                               </li>
                             ))}
                           </ul>
                         )}
                       </span>
                       <button type="button" onClick={() => sortGroup(i)}>
-                        Einsortieren
+                        {T.sort}
                       </button>
-                      <button type="button" className="sorthelp__skip" onClick={() => skip(i)} aria-label={`${g.domain} überspringen`}>
-                        Überspringen
+                      <button type="button" className="sorthelp__skip" onClick={() => skip(i)} aria-label={T.skipLabel(g.domain)}>
+                        {T.skip}
                       </button>
                     </div>
                     {g.suggestion && <span className="sorthelp__why">{g.from === 'site' ? SORT_OWN_TEXT.whySite : g.from === 'library' ? SORT_OWN_TEXT.whyLibrary : SORT_OWN_TEXT.whyKnown}</span>}
@@ -239,7 +238,7 @@ export function SortHelp({ ws, onSort, onSortAll, onClose, dispatch }: Props) {
         <SortOwn ws={ws} dispatch={dispatch} say={setSaid} />
         <div className="focusrule__foot">
           <button type="button" className="sorthelp__done" onClick={onClose}>
-            Fertig
+            {T.done}
           </button>
         </div>
       </div>

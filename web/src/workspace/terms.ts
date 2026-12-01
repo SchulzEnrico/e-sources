@@ -859,6 +859,9 @@ export const ORIGIN_TEXT = {
   workspace: 'aus Import der Arbeitsfläche',
   note: 'aus einer Notiz verknüpft',
   unknown: 'Herkunft unbekannt (angelegt vor dieser Angabe)',
+  // V235 (NF-04): Kopf und Ordner der Herkunftszeile (bookmarks.ts originText)
+  head: (by?: string, when?: string) => `Angelegt${by ? ` von ${by}` : ''}${when ? ` am ${when}` : ''}`,
+  folder: (name: string) => `, Ordner ${name}`,
 } as const;
 
 /** F-183 Stufe 2: Anzeige der Symbole (gilt für diesen Browser, alle Desks). */
@@ -1530,6 +1533,15 @@ export const NT_TEXT = {
   // V189 (W2): Dokument öffnen (Word, Excel, PDF, Bild, Text)
   openDoc: 'Dokument öffnen …',
   openDocHint: 'Word, Excel, PDF, Bild oder Text vom Gerät – bleibt im Gerätespeicher, nichts wird hochgeladen',
+  // F-258 (V235): leeres Dokument anlegen
+  newText: 'Neues Text-Dokument',
+  newTextHint: 'Leeres Word-Dokument (.docx) – öffnet gleich zum Schreiben; speichern in E-Sources oder als Datei',
+  newSheet: 'Neue Tabelle',
+  newSheetHint: 'Leere Excel-Tabelle (.xlsx) – öffnet gleich zum Ausfüllen; Formeln mit =, speichern in E-Sources oder als Datei',
+  textName: 'Neues Dokument',
+  sheetName: 'Neue Tabelle',
+  sheetTab: 'Tabelle1',
+  created: (name: string) => `„${name}“ angelegt – du kannst gleich schreiben.`,
 };
 
 /** V189 (F-148 D1, Doc V188 W2–W13, W27): Dokument ansehen. */
@@ -4169,6 +4181,119 @@ export const LIB_TEXT = {
   found: (n: number) => `${n} ${n === 1 ? 'Notiz' : 'Notizen'} gefunden`,
   openHint: 'Öffnen im Pad (Enter)',
   untitled: 'Ohne Titel',
+  // V235 (NF-04): feste Texte aus Bookmarks.tsx (Library-Liste)
+  scopeLabel: 'Anzeigen',
+  scopePortal: (n: number) => `Dieses Portal (${n})`,
+  scopeAll: (n: number) => `Alle (${n})`,
+  search: 'Suchen: Titel, Adresse, Kategorie, #Tag',
+  searchLabel: 'Library durchsuchen',
+  editThis: 'Diese Source bearbeiten',
+  saveThis: 'Diese Source speichern',
+  emptyPortal: 'Diesem Portal ist noch keine Source zugeordnet. Unter „Alle“ steht die ganze Library.',
+  emptyLibrary: 'Die Library ist noch leer. Mit dem Stern in der Adresszeile speicherst du die aktuelle Source.',
+  importBrowser: 'Lesezeichen aus dem Browser importieren …',
+  newCategory: 'Neue Kategorie',
+  categoryCreated: (name: string) => `Kategorie „${name}“`,
+  moveCategoryHint: 'Ziehen oder ↑/↓: Kategorie verschieben',
+  moveCategory: (name: string, pos: number, count: number) => `Kategorie ${name} verschieben, Position ${pos} von ${count}. Pfeiltaste hoch oder runter`,
+  movedCategory: (name: string, pos: number, count: number) => `Kategorie ${name} jetzt an Position ${pos} von ${count}.`,
+  renameCategory: 'Kategorie umbenennen',
+  deleteCategory: 'Kategorie löschen',
+  deleteCategoryHint: 'Sources bleiben erhalten (Ohne Kategorie)',
+  deleteCategorySure: 'Löschen?',
+  portalOut: 'Aus der Library dieses Portals nehmen',
+  portalIn: 'In die Library dieses Portals aufnehmen',
+  portalOutLabel: 'Aus diesem Portal nehmen',
+  portalInLabel: 'In dieses Portal aufnehmen',
+  emptyCategory: 'Leer – Sources hierher ziehen',
+  edit: 'Bearbeiten',
+  close: 'Schließen',
+  closeHint: 'Schließen (Esc)',
+};
+
+/** V235 (NF-04): Dialog „Lesezeichen importieren“ (ImportBookmarks.tsx), deutscher Wortlaut unverändert. */
+export const IMPORT_BM_TEXT = {
+  head: 'Lesezeichen importieren',
+  tour: 'Tour',
+  tourTitle: 'Kurze Einführung in den Import',
+  tourLabel: 'Tour „Import“ starten',
+  closeTitle: 'Abbrechen (Esc)',
+  closeLabel: 'Lesezeichen importieren abbrechen',
+  how: {
+    full: { label: 'Ordner wie im Browser', hint: 'Unterordner werden eigene Kategorien, z. B. „Doku › React“.' },
+    top: { label: 'Nur oberste Ordnerebene', hint: 'Unterordner gehen in ihrem obersten Ordner auf – weniger Kategorien.' },
+    one: { label: 'Alles in eine Kategorie', hint: '' },
+  },
+  bookmarks: (k: number) => `${k} Lesezeichen`,
+  fresh: (k: number) => (k ? `${k} ${k === 1 ? 'Source ist' : 'Sources sind'} neu` : 'Nichts davon ist neu'),
+  known: (k: number) => (k ? `, ${k} ${k === 1 ? 'ist' : 'sind'} schon in der Library oder doppelt` : ''),
+  unusable: (k: number) => (k ? `, ${k} ${k === 1 ? 'Adresse lässt' : 'Adressen lassen'} sich nicht in einem Portal öffnen (z. B. javascript:) und ${k === 1 ? 'bleibt' : 'bleiben'} weg` : ''),
+  legend: 'Kategorien aus den Ordnern',
+  oneLabel: (label: string, name: string) => `${label} „${name}“`,
+  noFolders: 'Ohne Kategorie – danach Sortierhilfe',
+  noFoldersHint: 'Die Datei hat keine Ordner. Die Sortierhilfe bündelt die Sources nach Domain und schlägt Kategorien vor. ',
+  cats: (k: number) => (k ? `${k} ${k === 1 ? 'neue Kategorie' : 'neue Kategorien'}.` : 'Keine neue Kategorie.'),
+  loose: (k: number) =>
+    `${k} ${k === 1 ? 'Source liegt' : 'Sources liegen'} in keinem Ordner und ${k === 1 ? 'kommt' : 'kommen'} unter „Ohne Kategorie“. Die Suche findet sie sofort.${k >= 5 ? ' Danach öffnet sich die Sortierhilfe: sie bündelt nach Domain und schlägt Kategorien vor.' : ' Einsortieren geht später mit der Sortierhilfe (Einstellungen).'}`,
+  allSorted: 'Jede Source bekommt eine Kategorie.',
+  noPortals: 'Portalen wird nichts zugeordnet; in der Library steht alles unter „Alle“.',
+  cancel: 'Abbrechen',
+  take: (k: number) => (k ? `${k} ${k === 1 ? 'Source' : 'Sources'} übernehmen` : 'Nichts zu übernehmen'),
+};
+
+/** V235 (NF-04): Dialog „Sortierhilfe“ (SortHelp.tsx), deutscher Wortlaut unverändert. */
+export const SORT_HELP_TEXT = {
+  head: 'Sortierhilfe',
+  closeTitle: 'Schließen (Esc)',
+  closeLabel: 'Sortierhilfe schließen',
+  sources: (k: number) => `${k} ${k === 1 ? 'Source' : 'Sources'}`,
+  pickFirst: (domain: string) => `Für ${domain} bitte eine Kategorie wählen oder eintippen.`,
+  sorted: (what: string, domain: string, name: string) => `${what} von ${domain} → ${name}.`,
+  skipped: (domain: string) => `${domain} übersprungen.`,
+  allDone: 'Alles einsortiert – jede Source hat eine Kategorie.',
+  bySuggestion: (what: string) => `${what} nach Vorschlag einsortiert.`,
+  takeAll: (what: string) => `Alle Vorschläge übernehmen (${what})`,
+  left: (what: string, groups: number, skipped: number) => `${what} ohne Kategorie in ${groups} ${groups === 1 ? 'Gruppe' : 'Gruppen'}${skipped ? ` (${skipped} übersprungen)` : ''}.`,
+  placeholder: 'Kategorie wählen oder neu eintippen',
+  describe: (suggestion: string | null | undefined, learned: boolean) =>
+    `${suggestion ? `Vorschlag ${learned ? 'aus deiner Library' : 'für bekannte Seiten'}: ${suggestion}. ` : ''}Beim Tippen erscheinen passende Kategorien; Pfeil runter öffnet die Liste, Enter übernimmt bzw. sortiert ein.`,
+  picked: (name: string) => `${name} gewählt – Enter sortiert ein.`,
+  hintsLabel: (domain: string) => `Kategorien für ${domain}`,
+  mine: 'in deiner Library',
+  suggestion: 'Vorschlag',
+  sort: 'Einsortieren',
+  skip: 'Überspringen',
+  skipLabel: (domain: string) => `${domain} überspringen`,
+  done: 'Fertig',
+};
+
+/** V235 (NF-04): Formular „Source speichern/bearbeiten“ in der Library (Bookmarks.tsx). */
+export const SOURCE_FORM_TEXT = {
+  headNew: 'Source in der Library speichern',
+  headEdit: 'Source bearbeiten',
+  saved: 'Source in der Library gespeichert.',
+  changed: 'Source geändert.',
+  deleted: 'Source aus der Library gelöscht.',
+  deleteSure: 'Wirklich löschen',
+  delete: 'Löschen',
+  cancel: 'Abbrechen',
+  save: 'Speichern',
+  title: 'Titel',
+  address: 'Adresse',
+  category: 'Kategorie',
+  titleAndCategory: 'Titel und Kategorie',
+  noCategory: 'Ohne Kategorie',
+  newCategory: '＋ Neue Kategorie …',
+  newCategoryName: 'Name der neuen Kategorie',
+  newCategoryPlaceholder: 'z. B. Doku, Jobs, Projekt XY',
+  tags: 'Tags',
+  tagsNote: '(mit Komma getrennt)',
+  tagsPlaceholder: 'z. B. react, lernen',
+  note: 'Notiz',
+  optional: '(optional)',
+  openLabel: (wheel: string) => `${wheel} – wo diese Source aufgeht`,
+  inLibraryOf: 'In der Library von',
+  noPortal: 'Ohne Portal steht sie nur in der ganzen Library.',
 };
 
 /** F-221 (V102): Feedback – Schnell erfassen, Ausarbeiten, Board. */
@@ -5844,7 +5969,7 @@ export const PORTAL_SHOW_TEXT = {
   // V193 (F-148 D1, Doc V188 W8): Dokument im Tab
   doc: 'Dokument',
   docHint: 'Welches Dokument der Tab zeigt (neueste zuerst)',
-  noDocs: 'Noch keine Dokumente – Dateien ziehst du auf den Note Desk, eine Notiz oder einen Vorgang.',
+  noDocs: 'Noch keine Dokumente – Dateien ziehst du auf den Note Desk, eine Notiz oder einen Vorgang, oder du legst eins mit New › Doc an.',
   docMore: 'Der Tab zeigt das Dokument wie im Dokument-Fenster – lesen, ändern und speichern wie dort. Entfernen geht nur im Dokument-Fenster bzw. im Cockpit „Notizen“.',
   missingDoc: 'Dieses Dokument gibt es nicht mehr.',
 } as const;

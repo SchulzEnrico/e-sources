@@ -73,6 +73,7 @@ import { TaskDesk } from './components/TaskDesk';
 import { DocDialog } from './components/DocView';
 import { openWithHandles } from './components/docSave';
 import * as Dc from './workspace/docs';
+import { DOCX_MIME, XLSX_MIME, blankDocx, blankXlsx, freeName } from './workspace/blankDoc';
 import { delDoc, getDoc, putDoc } from './workspace/docStore';
 import { setDocText, textFrom } from './workspace/docText';
 import { DOC_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
@@ -3344,6 +3345,19 @@ function DeskApp(props: DeskProps) {
     }
     if (n) sayLive(DOC_TEXT.added(n));
     if (last) setDocOpen(last);
+    return last;
+  };
+  // F-258 (V235): leeres Text-Dokument bzw. leere Tabelle anlegen und gleich zum Bearbeiten öffnen
+  const [docFresh, setDocFresh] = useState<string | null>(null);
+  const newBlankDoc = async (kind: 'word' | 'excel', from?: Element | null) => {
+    docAnchor.current = from ?? document.activeElement;
+    const taken = (ws.docs ?? []).map((d) => d.name);
+    const name = kind === 'word' ? freeName(NT_TEXT.textName, 'docx', taken) : freeName(NT_TEXT.sheetName, 'xlsx', taken);
+    const bytes = kind === 'word' ? await blankDocx() : await blankXlsx(NT_TEXT.sheetTab);
+    const id = await takeDocs([new File([bytes as BlobPart], name, { type: kind === 'word' ? DOCX_MIME : XLSX_MIME })]);
+    if (!id) return;
+    setDocFresh(id);
+    sayLive(NT_TEXT.created(name));
   };
   // V190 (W7): Volltext der Dokumente für die Suche – einmal je Inhalt aus dem Gerätespeicher lesen (nur hier)
   const docTextDone = useRef(new Map<string, string>());
@@ -5227,6 +5241,13 @@ function DeskApp(props: DeskProps) {
               <Item icon="doc" hint={NT_TEXT.openDocHint} onClick={() => (close(), pickDocs(document.querySelector('.tb-newmenu')))}>
                 {NT_TEXT.openDoc}
               </Item>
+              {/* F-258 (V235): leeres Dokument – öffnet gleich im Bearbeiten */}
+              <Item icon="catEditor" hint={NT_TEXT.newTextHint} onClick={() => (close(), void newBlankDoc('word', document.querySelector('.tb-newmenu')))}>
+                {NT_TEXT.newText}
+              </Item>
+              <Item icon="table" hint={NT_TEXT.newSheetHint} onClick={() => (close(), void newBlankDoc('excel', document.querySelector('.tb-newmenu')))}>
+                {NT_TEXT.newSheet}
+              </Item>
               {foot('doc', 'docs')}
             </>
                 );
@@ -6354,7 +6375,8 @@ function DeskApp(props: DeskProps) {
           {docOpen && Dc.docById(ws, docOpen) && (
             <DocDialog
               doc={Dc.docById(ws, docOpen)!}
-              onClose={() => setDocOpen(null)}
+              startEditing={docFresh === docOpen}
+              onClose={() => (setDocOpen(null), setDocFresh(null))}
               onRemove={() => removeDoc(Dc.docById(ws, docOpen)!)}
               dispatch={dispatch}
               by={ws.profile?.name || undefined}

@@ -6,7 +6,7 @@
 import { Icon } from './Icon';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type BrowserBookmark, type ImportHow, type ImportPlan, importLabel, planImport } from '../workspace/browserBookmarks';
-import { TERMS } from '../workspace/terms';
+import { IMPORT_BM_TEXT as T, TERMS } from '../workspace/terms';
 import type { Workspace } from '../workspace/types';
 import { backdropClose } from '../workspace/backdrop';
 
@@ -22,13 +22,7 @@ interface Props {
   children?: ReactNode;
 }
 
-const HOW: { key: ImportHow; label: string; hint: string }[] = [
-  { key: 'full', label: 'Ordner wie im Browser', hint: 'Unterordner werden eigene Kategorien, z. B. „Doku › React“.' },
-  { key: 'top', label: 'Nur oberste Ordnerebene', hint: 'Unterordner gehen in ihrem obersten Ordner auf – weniger Kategorien.' },
-  { key: 'one', label: 'Alles in eine Kategorie', hint: '' },
-];
-
-const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+const HOW: { key: ImportHow; label: string; hint: string }[] = (['full', 'top', 'one'] as const).map((key) => ({ key, ...T.how[key] }));
 
 export function ImportBookmarks({ ws, fileName, list, onImport, onClose, onTour, children }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
@@ -68,24 +62,24 @@ export function ImportBookmarks({ ws, fileName, list, onImport, onClose, onTour,
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="import-title">Lesezeichen importieren</h2>
-        <button type="button" className="design__tour" onClick={onTour} title="Kurze Einführung in den Import" aria-label="Tour „Import“ starten">
-          Tour
+        <h2 id="import-title">{T.head}</h2>
+        <button type="button" className="design__tour" onClick={onTour} title={T.tourTitle} aria-label={T.tourLabel}>
+          {T.tour}
         </button>
-        <button type="button" className="help__x" onClick={onClose} title="Abbrechen (Esc)" aria-label="Lesezeichen importieren abbrechen">
+        <button type="button" className="help__x" onClick={onClose} title={T.closeTitle} aria-label={T.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </header>
       <div className="help__body import__body">
         <p id="import-sum" className="import__sum">
-          <strong>{fileName}</strong>: {n(list.length, 'Lesezeichen', 'Lesezeichen')}.{' '}
-          {plans.full.fresh.length ? `${n(plans.full.fresh.length, 'Source ist', 'Sources sind')} neu` : 'Nichts davon ist neu'}
-          {plans.full.known ? `, ${n(plans.full.known, 'ist', 'sind')} schon in der Library oder doppelt` : ''}
-          {plans.full.unusable ? `, ${n(plans.full.unusable, 'Adresse lässt', 'Adressen lassen')} sich nicht in einem Portal öffnen (z. B. javascript:) und ${plans.full.unusable === 1 ? 'bleibt' : 'bleiben'} weg` : ''}.
+          <strong>{fileName}</strong>: {T.bookmarks(list.length)}.{' '}
+          {T.fresh(plans.full.fresh.length)}
+          {T.known(plans.full.known)}
+          {T.unusable(plans.full.unusable)}.
         </p>
         {plans.full.fresh.length > 0 && (
           <fieldset className="import__how">
-            <legend>Kategorien aus den Ordnern</legend>
+            <legend>{T.legend}</legend>
             {options.map((o) => {
               const p = plans[o.key];
               const cats = p.newCategories.length;
@@ -94,11 +88,11 @@ export function ImportBookmarks({ ws, fileName, list, onImport, onClose, onTour,
                   <input type="radio" name="import-how" value={o.key} checked={how === o.key} onChange={() => setHow(o.key)} />
                   <span>
                     <span className="import__opt-name">
-                      {o.key === 'one' ? `${o.label} „${label}“` : o.key === 'full' && !folders ? 'Ohne Kategorie – danach Sortierhilfe' : o.label}
+                      {o.key === 'one' ? T.oneLabel(o.label, label) : o.key === 'full' && !folders ? T.noFolders : o.label}
                     </span>
                     <span className="import__opt-hint">
-                      {o.key === 'full' && !folders ? 'Die Datei hat keine Ordner. Die Sortierhilfe bündelt die Sources nach Domain und schlägt Kategorien vor. ' : o.hint ? `${o.hint} ` : ''}
-                      {cats ? `${n(cats, 'neue Kategorie', 'neue Kategorien')}.` : 'Keine neue Kategorie.'}
+                      {o.key === 'full' && !folders ? T.noFoldersHint : o.hint ? `${o.hint} ` : ''}
+                      {T.cats(cats)}
                     </span>
                   </span>
                 </label>
@@ -108,19 +102,17 @@ export function ImportBookmarks({ ws, fileName, list, onImport, onClose, onTour,
         )}
         {plans.full.fresh.length > 0 && (
           <p className="import__note" aria-live="polite">
-            {loose
-              ? `${n(loose, 'Source liegt', 'Sources liegen')} in keinem Ordner und ${loose === 1 ? 'kommt' : 'kommen'} unter „Ohne Kategorie“. Die Suche findet sie sofort.${loose >= 5 ? ' Danach öffnet sich die Sortierhilfe: sie bündelt nach Domain und schlägt Kategorien vor.' : ' Einsortieren geht später mit der Sortierhilfe (Einstellungen).'}`
-              : 'Jede Source bekommt eine Kategorie.'}{' '}
-            Portalen wird nichts zugeordnet; in der Library steht alles unter „Alle“.
+            {loose ? T.loose(loose) : T.allSorted}{' '}
+            {T.noPortals}
           </p>
         )}
         <p className="import__term">{TERMS.library}.</p>
         <div className="focusrule__foot">
           <button type="button" onClick={onClose}>
-            Abbrechen
+            {T.cancel}
           </button>
           <button type="button" className="import__go" disabled={!plan.fresh.length} onClick={() => onImport(plan)}>
-            {plan.fresh.length ? `${n(plan.fresh.length, 'Source', 'Sources')} übernehmen` : 'Nichts zu übernehmen'}
+            {T.take(plan.fresh.length)}
           </button>
         </div>
       </div>

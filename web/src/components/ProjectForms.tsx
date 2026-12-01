@@ -1064,7 +1064,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         </p>
       )}
       {panel && <FieldsPanel id={`${base}-fields`} ws={ws} p={p} form={form} run={run} tell={tell} onClose={() => setPanel(false)} />}
-      {outline && <OutlinePanel id={`${base}-outline`} ws={ws} p={p} run={run} tell={tell} onClose={() => (setOutline(false), window.setTimeout(() => { const b = sectionRef.current?.querySelector<HTMLElement>('.pjf__outlinebtn'); (b && b.offsetParent ? b : sectionRef.current?.querySelector<HTMLElement>('.dc__top [aria-label^="Kopf der Ansicht"]') ?? b)?.focus(); }, 0))} />}
+      {outline && <OutlinePanel id={`${base}-outline`} ws={ws} p={p} run={run} tell={tell} onClose={() => (setOutline(false), window.setTimeout(() => { const b = sectionRef.current?.querySelector<HTMLElement>('.pjf__outlinebtn'); (b && b.offsetParent ? b : sectionRef.current?.querySelector<HTMLElement>(`.dc__top [aria-label^="${OVERFLOW_TEXT.viewHead}"]`) ?? b)?.focus(); }, 0))} />}
       {form.source === 'uses' && (
         <form className="dc__new" aria-label={T.addRowHint} onSubmit={(e) => (e.preventDefault(), useTask && usePerson && add({ task: useTask, person: usePerson }))}>
           <label>

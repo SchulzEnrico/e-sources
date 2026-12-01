@@ -412,11 +412,11 @@ export function originWhen(o: BookmarkOrigin): string {
 export function originText(o: BookmarkOrigin | undefined): string {
   if (!o) return ORIGIN_TEXT.unknown;
   const when = originWhen(o);
-  const head = `Angelegt${o.by ? ` von ${o.by}` : ''}${when ? ` am ${when}` : ''}`;
-  let how: string = ORIGIN_TEXT[o.via] ?? '';
+  const head = ORIGIN_TEXT.head(o.by, when);
+  let how: string = (ORIGIN_TEXT as Record<string, unknown>)[o.via] as string ?? '';
   if (o.via === 'import' && o.from) how += ` „${o.from}“`;
   if (o.via === 'workspace' && o.from) how += ` (${o.from})`;
-  if (o.folder) how += `, Ordner ${o.folder}`;
+  if (o.folder) how += ORIGIN_TEXT.folder(o.folder);
   return how ? `${head} · ${how}` : head;
 }
 

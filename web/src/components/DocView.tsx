@@ -125,10 +125,11 @@ export function FileName({ name }: { name: string }) {
 }
 
 /** `inTab` (V196): im Portal-Tab steht der Name schon im Tab-Kopf – hier nicht noch einmal. */
-export function DocView({ doc, onRemove, dispatch, by, inTab }: { doc: DocFile; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string; inTab?: boolean }) {
+/** `startEditing` (F-258, V235): ein eben angelegtes leeres Dokument öffnet gleich im Bearbeiten. */
+export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { doc: DocFile; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string; inTab?: boolean; startEditing?: boolean }) {
   const [state, setState] = useState<Loaded>({ st: 'loading' });
   const [rev, setRev] = useState(0);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(!!startEditing && !!dispatch);
   const [pending, setPending] = useState<Pending>(NONE);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; alert?: boolean; undo?: () => void } | null>(null);
@@ -434,8 +435,17 @@ export function DocView({ doc, onRemove, dispatch, by, inTab }: { doc: DocFile; 
     }
   };
 
+  // F-258 (V235): neues leeres Dokument – Fokus gleich in den ersten Absatz bzw. auf Zelle A1
+  const box = useRef<HTMLDivElement>(null);
+  const loaded = state.st === 'word' || state.st === 'excel';
+  useEffect(() => {
+    if (!startEditing || !loaded) return;
+    const t = window.setTimeout(() => box.current?.querySelector<HTMLElement>('.docw textarea, .docx__grid [tabindex="0"]')?.focus(), 50);
+    return () => window.clearTimeout(t);
+  }, [startEditing, loaded]);
+
   return (
-    <div className={`docv${editing ? ' is-editing' : ''}`} onKeyDown={onKey}>
+    <div ref={box} className={`docv${editing ? ' is-editing' : ''}`} onKeyDown={onKey}>
       <div className="docv__bar">
         <Icon name="doc" size={16} />
         {!inTab && (
@@ -893,8 +903,9 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
   const grid = useRef<HTMLTableElement>(null);
   const fx = useRef<HTMLInputElement>(null);
   // im Bearbeiten zwei Zeilen und Spalten Platz für Neues
-  const rows = Math.min(Math.max(s?.rows ?? 0, editing ? Math.max(sel.r, 1) + 2 : 0), MAX_ROWS);
-  const cols = Math.min(Math.max(s?.cols ?? 0, editing ? Math.max(sel.c, 1) + 2 : 0), MAX_COLS);
+  // F-258 (V235): beim Bearbeiten mindestens ein Raster wie in Excel (20 Zeilen, Spalten A–H) – auch für eine leere Tabelle
+  const rows = Math.min(Math.max(s?.rows ?? 0, editing ? Math.max(sel.r + 2, 20) : 0), MAX_ROWS);
+  const cols = Math.min(Math.max(s?.cols ?? 0, editing ? Math.max(sel.c + 2, 8) : 0), MAX_COLS);
   const lastSi = useRef(si);
   useEffect(() => {
     if (lastSi.current === si) return;
@@ -1243,7 +1254,7 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
 }
 
 /** Dokument groß über dem Desk (modal, Esc schließt) – D1; ab D2 auch als Tab und als Reiter im Pad. */
-export function DocDialog({ doc, onClose, onRemove, dispatch, by, onStage }: { doc: DocFile; onClose: () => void; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string; onStage?: () => void }) {
+export function DocDialog({ doc, onClose, onRemove, dispatch, by, onStage, startEditing }: { doc: DocFile; onClose: () => void; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string; onStage?: () => void; startEditing?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -1260,7 +1271,7 @@ export function DocDialog({ doc, onClose, onRemove, dispatch, by, onStage }: { d
           <Icon name="spotlight" size={14} /> {STAGE_WORD.on}
         </button>
       )}
-      <DocView doc={doc} onRemove={onRemove} dispatch={dispatch} by={by} />
+      <DocView doc={doc} onRemove={onRemove} dispatch={dispatch} by={by} startEditing={startEditing} />
     </dialog>
   );
 }

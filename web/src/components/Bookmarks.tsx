@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { LibraryWheel, NoteLibrary, notesOfPanel, useLibMode } from './LibraryNotes';
 import { pageTitle, sourceForUrl } from '../workspace/noteSources';
-import { LIB_TEXT, LINK_CHECK_TEXT, SOURCE_OPEN_TEXT, SOURCE_SUGGEST_TEXT } from '../workspace/terms';
+import { LIB_TEXT, LINK_CHECK_TEXT, SOURCE_FORM_TEXT, SOURCE_OPEN_TEXT, SOURCE_SUGGEST_TEXT } from '../workspace/terms';
 import { sourceSuggestions } from '../workspace/sourceSuggest';
 import { type SourceOpen, openHint, openOf } from '../workspace/sourceOpen';
 import { type CheckEvery, type CheckMemo, type LinkState, checkDue, checkLinks, linkSummary, linkTargets, memoAfter, memoKey, readMemo, writeMemo } from '../workspace/linkCheck';
@@ -42,7 +42,7 @@ function Drawer(props: { title: string; onClose: () => void; children: ReactNode
     <aside className="drawer" onPointerDown={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
       <header className="drawer__head">
         <h3>{props.title}</h3>
-        <button type="button" className="drawer__x" onClick={props.onClose} title="Schließen (Esc)" aria-label="Schließen">
+        <button type="button" className="drawer__x" onClick={props.onClose} title={LIB_TEXT.closeHint} aria-label={LIB_TEXT.close}>
           <Icon name="close" size={14} />
         </button>
       </header>
@@ -115,12 +115,12 @@ export function BookmarkEditor(props: {
     // F-185: neue Sources von Hand (☆ oder Library); beim Ändern bleibt die Herkunft
     const origin = b.origin ?? (props.isNew ? originOf(ws, 'hand') : undefined);
     props.dispatch({ type: 'saveBookmark', bookmark: { ...b, title, url, category: cat, tags: tags.split(','), note, panels, origin, keep, open: open === 'auto' ? undefined : open } });
-    props.onDone(props.isNew ? 'Source in der Library gespeichert.' : 'Source geändert.');
+    props.onDone(props.isNew ? SOURCE_FORM_TEXT.saved : SOURCE_FORM_TEXT.changed);
   };
 
   return (
     <Drawer
-      title={props.isNew ? 'Source in der Library speichern' : 'Source bearbeiten'}
+      title={props.isNew ? SOURCE_FORM_TEXT.headNew : SOURCE_FORM_TEXT.headEdit}
       onClose={() => props.onDone()}
       footer={
         <>
@@ -131,22 +131,22 @@ export function BookmarkEditor(props: {
                 className="drawer__danger"
                 onClick={() => {
                   props.dispatch({ type: 'deleteBookmark', id: b.id });
-                  props.onDone('Source aus der Library gelöscht.');
+                  props.onDone(SOURCE_FORM_TEXT.deleted);
                 }}
               >
-                Wirklich löschen
+                {SOURCE_FORM_TEXT.deleteSure}
               </button>
             ) : (
               <button type="button" className="drawer__quiet" onClick={() => setConfirmDelete(true)}>
-                Löschen
+                {SOURCE_FORM_TEXT.delete}
               </button>
             ))}
           <span className="drawer__grow" />
           <button type="button" onClick={() => props.onDone()}>
-            Abbrechen
+            {SOURCE_FORM_TEXT.cancel}
           </button>
           <button type="submit" form={`bm-${b.id}`} className="drawer__primary" disabled={!url.trim()}>
-            Speichern
+            {SOURCE_FORM_TEXT.save}
           </button>
         </>
       }
@@ -160,11 +160,11 @@ export function BookmarkEditor(props: {
         }}
       >
         <label>
-          Titel
-          <input ref={titleRef} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={hostOf(url) || 'Titel'} />
+          {SOURCE_FORM_TEXT.title}
+          <input ref={titleRef} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={hostOf(url) || SOURCE_FORM_TEXT.title} />
         </label>
         <label>
-          Adresse
+          {SOURCE_FORM_TEXT.address}
           <input value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} required />
         </label>
         {(sug.symbol || sug.title || sug.category || sug.same) && (
@@ -190,7 +190,7 @@ export function BookmarkEditor(props: {
             {sug.title && (
               <p className="bm-sug__row">
                 <span>{SOURCE_SUGGEST_TEXT.title(sug.title)}</span>
-                <button type="button" aria-label={SOURCE_SUGGEST_TEXT.takeTitle(sug.title)} onClick={() => (takeTitle(sug.title!), setSaid(SOURCE_SUGGEST_TEXT.taken('Titel')))}>
+                <button type="button" aria-label={SOURCE_SUGGEST_TEXT.takeTitle(sug.title)} onClick={() => (takeTitle(sug.title!), setSaid(SOURCE_SUGGEST_TEXT.taken(SOURCE_FORM_TEXT.title)))}>
                   {SOURCE_SUGGEST_TEXT.take}
                 </button>
               </p>
@@ -204,7 +204,7 @@ export function BookmarkEditor(props: {
                     {SOURCE_SUGGEST_TEXT.from[sug.category.from]})
                   </small>
                 </span>
-                <button type="button" aria-label={SOURCE_SUGGEST_TEXT.takeCategory(sug.category.name)} onClick={() => (takeCategory(sug.category!), setSaid(SOURCE_SUGGEST_TEXT.taken('Kategorie')))}>
+                <button type="button" aria-label={SOURCE_SUGGEST_TEXT.takeCategory(sug.category.name)} onClick={() => (takeCategory(sug.category!), setSaid(SOURCE_SUGGEST_TEXT.taken(SOURCE_FORM_TEXT.category)))}>
                   {SOURCE_SUGGEST_TEXT.take}
                 </button>
               </p>
@@ -216,7 +216,7 @@ export function BookmarkEditor(props: {
                   onClick={() => {
                     takeTitle(sug.title!);
                     takeCategory(sug.category!);
-                    setSaid(SOURCE_SUGGEST_TEXT.taken('Titel und Kategorie'));
+                    setSaid(SOURCE_SUGGEST_TEXT.taken(SOURCE_FORM_TEXT.titleAndCategory));
                   }}
                 >
                   {SOURCE_SUGGEST_TEXT.takeAll}
@@ -235,29 +235,29 @@ export function BookmarkEditor(props: {
           </p>
         )}
         <label>
-          Kategorie
+          {SOURCE_FORM_TEXT.category}
           <select ref={catRef} value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value={NO_CATEGORY}>Ohne Kategorie</option>
+            <option value={NO_CATEGORY}>{SOURCE_FORM_TEXT.noCategory}</option>
             {ws.categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-            <option value={NEW}>＋ Neue Kategorie …</option>
+            <option value={NEW}>{SOURCE_FORM_TEXT.newCategory}</option>
           </select>
         </label>
         {category === NEW && (
           <label>
-            Name der neuen Kategorie
-            <input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="z. B. Doku, Jobs, Projekt XY" autoFocus />
+            {SOURCE_FORM_TEXT.newCategoryName}
+            <input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder={SOURCE_FORM_TEXT.newCategoryPlaceholder} autoFocus />
           </label>
         )}
         <label>
-          Tags <small>(mit Komma getrennt)</small>
-          <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="z. B. react, lernen" />
+          {SOURCE_FORM_TEXT.tags} <small>{SOURCE_FORM_TEXT.tagsNote}</small>
+          <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder={SOURCE_FORM_TEXT.tagsPlaceholder} />
         </label>
         <label>
-          Notiz <small>(optional)</small>
+          {SOURCE_FORM_TEXT.note} <small>{SOURCE_FORM_TEXT.optional}</small>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
         </label>
         {/* F-202: Tabs mit dieser Source pausieren nie */}
@@ -273,7 +273,7 @@ export function BookmarkEditor(props: {
           </span>
           <ModeWheel
             id="bm-open"
-            label={`${SOURCE_OPEN_TEXT.wheel} – wo diese Source aufgeht`}
+            label={SOURCE_FORM_TEXT.openLabel(SOURCE_OPEN_TEXT.wheel)}
             value={open}
             onChange={(v) => setOpen(v as SourceOpen)}
             options={[
@@ -286,7 +286,7 @@ export function BookmarkEditor(props: {
         </div>
         {/* F-14, F-32: in der Sammlung eines oder mehrerer Panels ablegen */}
         <fieldset>
-          <legend>In der Library von</legend>
+          <legend>{SOURCE_FORM_TEXT.inLibraryOf}</legend>
           {ws.panels.map((p) => (
             <label key={p.id} className="bm-check">
               <input
@@ -297,7 +297,7 @@ export function BookmarkEditor(props: {
               {p.name}
             </label>
           ))}
-          {panels.length === 0 && <p className="bm-hint">Ohne Portal steht sie nur in der ganzen Library.</p>}
+          {panels.length === 0 && <p className="bm-hint">{SOURCE_FORM_TEXT.noPortal}</p>}
         </fieldset>
       </form>
     </Drawer>
@@ -341,7 +341,7 @@ export function CollectionDrawer(props: {
     const target = Math.max(0, Math.min(catCount - 1, to));
     const name = ws.categories.find((c) => c.id === id)?.name ?? '';
     props.dispatch({ type: 'moveCategory', id, to: target });
-    setAnnounce(`Kategorie ${name} jetzt an Position ${target + 1} von ${catCount}.`);
+    setAnnounce(LIB_TEXT.movedCategory(name, target + 1, catCount));
   };
   const list = groups(ws, scope === 'panel' ? panelId : null, query);
   const display = useDisplay();
@@ -379,7 +379,7 @@ export function CollectionDrawer(props: {
             e.preventDefault();
             if (!newCat.trim()) return;
             props.dispatch({ type: 'addCategory', id: newId(), name: newCat });
-            setCatSaid(DIALOG_TEXT.created(`Kategorie „${newCat.trim()}“`));
+            setCatSaid(DIALOG_TEXT.created(LIB_TEXT.categoryCreated(newCat.trim())));
             setNewCat('');
             setScope('all');
           }}
@@ -395,8 +395,8 @@ export function CollectionDrawer(props: {
                 setNewCat('');
               }
             }}
-            placeholder="Neue Kategorie"
-            aria-label="Neue Kategorie"
+            placeholder={LIB_TEXT.newCategory}
+            aria-label={LIB_TEXT.newCategory}
             title={DIALOG_TEXT.createHint}
           />
           {/* F-191 (a): sichtbarer Abschluss „Anlegen“ / „Abbrechen“ (Enter / Esc) */}
@@ -424,18 +424,18 @@ export function CollectionDrawer(props: {
         {/* V84 (F-216, U6): Dieses Portal | Alle als Umschalt-Rad („Panel“ heißt seit F-183 „Portal“) */}
         <ModeWheel
           className="bm-scope"
-          label="Anzeigen"
+          label={LIB_TEXT.scopeLabel}
           value={scope}
           onChange={(v) => setScope(v as typeof scope)}
           options={[
-            { id: 'panel', name: `Dieses Portal (${own})`, icon: 'portal' },
-            { id: 'all', name: `Alle (${ws.bookmarks.length})`, icon: 'source' },
+            { id: 'panel', name: LIB_TEXT.scopePortal(own), icon: 'portal' },
+            { id: 'all', name: LIB_TEXT.scopeAll(ws.bookmarks.length), icon: 'source' },
           ]}
         />
-        <input className="bm-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen: Titel, Adresse, Kategorie, #Tag" aria-label="Library durchsuchen" />
+        <input className="bm-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={LIB_TEXT.search} aria-label={LIB_TEXT.searchLabel} />
         {props.onSaveCurrent && (
           <button type="button" className="bm-save-current" onClick={props.onSaveCurrent}>
-            <Icon name={props.saved ? 'starOn' : 'star'} className="icon icon--inline" /> {props.saved ? 'Diese Source bearbeiten' : 'Diese Source speichern'}
+            <Icon name={props.saved ? 'starOn' : 'star'} className="icon icon--inline" /> {props.saved ? LIB_TEXT.editThis : LIB_TEXT.saveThis}
           </button>
         )}
       </div>
@@ -447,13 +447,13 @@ export function CollectionDrawer(props: {
       {total > 0 && <PickBar ws={ws} shownIds={shownIds} picked={picked} setPicked={setPicked} dispatch={props.dispatch} />}
       {total === 0 && list.length === 0 && (
         <p className="bm-hint">
-          {query ? 'Nichts gefunden.' : scope === 'panel' ? 'Diesem Portal ist noch keine Source zugeordnet. Unter „Alle“ steht die ganze Library.' : 'Die Library ist noch leer. Mit dem Stern in der Adresszeile speicherst du die aktuelle Source.'}
+          {query ? LIB_TEXT.none : scope === 'panel' ? LIB_TEXT.emptyPortal : LIB_TEXT.emptyLibrary}
         </p>
       )}
       {/* F-36: eine leere Library lässt sich mit den eigenen Lesezeichen füllen */}
       {!query && ws.bookmarks.length === 0 && props.onImport && (
         <button type="button" className="bm-import" onClick={props.onImport} title={TERMS.importBookmarks}>
-          Lesezeichen aus dem Browser importieren …
+          {LIB_TEXT.importBrowser}
         </button>
       )}
       {list.map((g) => {
@@ -515,8 +515,8 @@ export function CollectionDrawer(props: {
                 <button
                   type="button"
                   className="bm-icon bm-cat__grip"
-                  title="Ziehen oder ↑/↓: Kategorie verschieben"
-                  aria-label={`Kategorie ${g.category.name} verschieben, Position ${ws.categories.findIndex((c) => c.id === catId) + 1} von ${catCount}. Pfeiltaste hoch oder runter`}
+                  title={LIB_TEXT.moveCategoryHint}
+                  aria-label={LIB_TEXT.moveCategory(g.category.name, ws.categories.findIndex((c) => c.id === catId) + 1, catCount)}
                   onKeyDown={(e) => {
                     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
                     e.preventDefault();
@@ -542,7 +542,7 @@ export function CollectionDrawer(props: {
                       setEditCat(null);
                     }
                   }}
-                  aria-label="Kategorie umbenennen"
+                  aria-label={LIB_TEXT.renameCategory}
                 />
               ) : (
                 <span className="bm-cat__name" onDoubleClick={() => g.category && (setEditCat(catId), setCatDraft(g.category.name))}>
@@ -553,24 +553,24 @@ export function CollectionDrawer(props: {
               <span className="bm-cat__count">{g.items.length}</span>
               {g.category && (
                 <>
-                  <button type="button" className="bm-icon" title="Kategorie umbenennen" aria-label="Kategorie umbenennen" onClick={() => (setEditCat(catId), setCatDraft(g.category!.name))}>
+                  <button type="button" className="bm-icon" title={LIB_TEXT.renameCategory} aria-label={LIB_TEXT.renameCategory} onClick={() => (setEditCat(catId), setCatDraft(g.category!.name))}>
                     ✎
                   </button>
                   {deleteCat === catId ? (
                     <button
                       type="button"
                       className="bm-icon bm-icon--danger"
-                      title="Sources bleiben erhalten (Ohne Kategorie)"
+                      title={LIB_TEXT.deleteCategoryHint}
                       onClick={() => {
                         props.dispatch({ type: 'deleteCategory', id: catId });
                         setDeleteCat(null);
                       }}
                       onBlur={() => setDeleteCat(null)}
                     >
-                      Löschen?
+                      {LIB_TEXT.deleteCategorySure}
                     </button>
                   ) : (
-                    <button type="button" className="bm-icon" title="Kategorie löschen" aria-label="Kategorie löschen" onClick={() => setDeleteCat(catId)}>
+                    <button type="button" className="bm-icon" title={LIB_TEXT.deleteCategory} aria-label={LIB_TEXT.deleteCategory} onClick={() => setDeleteCat(catId)}>
                       <Icon name="close" size={14} />
                     </button>
                   )}
@@ -624,19 +624,19 @@ export function CollectionDrawer(props: {
                       type="button"
                       className={mine ? 'bm-icon bm-pin bm-pin--on' : 'bm-icon bm-pin'}
                       onClick={() => props.dispatch({ type: 'toggleBookmarkPanel', id: b.id, panel: panelId })}
-                      title={mine ? 'Aus der Library dieses Portals nehmen' : 'In die Library dieses Portals aufnehmen'}
-                      aria-label={mine ? 'Aus diesem Portal nehmen' : 'In dieses Portal aufnehmen'}
+                      title={mine ? LIB_TEXT.portalOut : LIB_TEXT.portalIn}
+                      aria-label={mine ? LIB_TEXT.portalOutLabel : LIB_TEXT.portalInLabel}
                       aria-pressed={mine}
                     >
                       <Icon name={mine ? 'starOn' : 'star'} size={14} />
                     </button>
-                    <button type="button" className="bm-icon" onClick={() => props.onEdit(b)} title="Bearbeiten" aria-label="Bearbeiten">
+                    <button type="button" className="bm-icon" onClick={() => props.onEdit(b)} title={LIB_TEXT.edit} aria-label={LIB_TEXT.edit}>
                       ✎
                     </button>
                   </li>
                 );
               })}
-              {g.items.length === 0 && <li className="bm-empty">Leer – Sources hierher ziehen</li>}
+              {g.items.length === 0 && <li className="bm-empty">{LIB_TEXT.emptyCategory}</li>}
             </ul>
           </section>
         );

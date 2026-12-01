@@ -8,6 +8,7 @@
  * selbst; Zeichen tippt der Browser. Nach jeder Eingabe wird das DOM gelesen – fremde Strukturen
  * (vom Browser eingefügte div/span) werden dabei bereinigt. Nie innerHTML, nur eigene Elemente.
  */
+import { FIXED_TEXT } from '../workspace/terms';
 import { type FormEvent, type KeyboardEvent as RKeyboardEvent, type MouseEvent as RMouseEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as ND from '../workspace/noteDoc';
 import { getPic, putPic, shrinkImage } from '../workspace/imageStore';
@@ -335,10 +336,10 @@ export type NoteTpl = 'tpl-note' | 'tpl-todo' | 'tpl-list' | 'tpl-remind';
 // V75 (Wunsch Enrico): das Rad trägt die Beschriftung – „Überschrift H1“ … „Überschrift H6“
 const H_LABELS = [1, 2, 3, 4, 5, 6].map((n) => `${NOTE_TEXT.toolHeading} H${n}`);
 const TOOLS: { id: Tool; icon: IconName; label: string; keys?: string }[] = [
-  { id: 'task', icon: 'task', label: NOTE_TEXT.toolTask, keys: 'Strg/⌘+Enter' },
+  { id: 'task', icon: 'task', label: NOTE_TEXT.toolTask, keys: FIXED_TEXT.keyTask },
   { id: 'li', icon: 'list', label: NOTE_TEXT.toolList },
   { id: 'h', icon: 'heading', label: NOTE_TEXT.toolHeading },
-  { id: 'bold', icon: 'bold', label: NOTE_TEXT.toolBold, keys: 'Strg/⌘+B' },
+  { id: 'bold', icon: 'bold', label: NOTE_TEXT.toolBold, keys: FIXED_TEXT.keyBold },
 ];
 
 interface Props {

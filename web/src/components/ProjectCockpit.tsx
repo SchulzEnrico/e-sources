@@ -1,3 +1,4 @@
+import { FIXED_TEXT } from '../workspace/terms';
 import { ProjectLogo } from './FieldMedia';
 /**
  * F-206 Schritt 10 (V99): Project Desk – Projektliste und Steckbrief nach dem Vorbild der Projektübersicht in
@@ -478,7 +479,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
                           <span className="pj__namewheel" onClick={(e) => e.stopPropagation()}>
                             {list.length > 1 && (
                               <span className="layouts__label pj__wheel">
-                                <span aria-hidden="true">Projekt</span>
+                                <span aria-hidden="true">{FIXED_TEXT.projectWheel}</span>
                                 <ModeWheel label={T.namePickLabel} value={p.id} options={list.map((x) => ({ id: x.id, name: x.name }))} onChange={(id) => (setSel(id), setPicking(false), say(T.namePicked(list.find((x) => x.id === id)?.name ?? '')))} />
                               </span>
                             )}

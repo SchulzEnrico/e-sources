@@ -778,6 +778,8 @@ export const GREET_TEXT = {
 };
 
 export const SEND_TEXT = {
+  /** V242 (NF-04): Name des Lesezeichens in der Lesezeichenleiste (BOOKMARK_NAME). */
+  bookmarkName: 'Öffnen in',
   bookmark: 'An E-Sources senden',
   bookmarkLabel: 'An E-Sources senden – in die Lesezeichenleiste ziehen',
   setting: 'Lesezeichen „An E-Sources senden“',
@@ -7482,6 +7484,46 @@ export const APP_TEXT = {
 
 /** V240 (NF-04 4b): feste Texte aus einzelnen Komponenten und Modulen (Wortlaut unverändert). */
 export const FIXED_TEXT = {
+  /** V242 (NF-04): Rundgang – letzte feste Texte in Komponenten. */
+  closedNone: 'Auf diesem Desk wurde noch nichts geschlossen.',
+  noOtherDesk: 'Es gibt keinen anderen Desk.',
+  profileTitle: 'Profil',
+  profileName: 'Name',
+  profileColor: 'Kennfarbe',
+  projectWheel: 'Projekt',
+  calcStartEnd: 'gerechnet aus Start und Ende',
+  must: 'MUSS',
+  should: 'SOLL',
+  offDot: ' · aus',
+  offParen: ' (aus)',
+  noteRegion: (title: string) => `Notiz: ${title}`,
+  noOwnText: ' · ohne eigenen Text',
+  ofFive: (n: number) => `${n} von 5`,
+  untitled: 'Ohne Titel',
+  createdSay: (name: string) => `${name} – angelegt`,
+  dropInPortal: 'Im Portal ablegen',
+  stackFull: (n: number) => `Stack voll (${n})`,
+  atClock: (t: string) => `, ${t} Uhr`,
+  posTopBottom: 'oben oder unten',
+  value: 'Wert',
+  viewNames: {
+    area: 'Dashboard (alle Slots)',
+    4: '2 × 2 (4 Portale)',
+    2: '2 (2 Portale nebeneinander)',
+    1: 'Solo (aktives Portal allein)',
+  } as Record<string, string>,
+  slotNew: 'Neuer Slot angelegt.',
+  slotNewSide: (side: string) => `Neuer Slot ${side} angelegt.`,
+  slotsEven: (n: number) => `Alle ${n} Slots gleich verteilt.`,
+  deskBlocked: (name: string, keys: string) => `„${name}“ angelegt und hier gezeigt – der Browser hat das neue Fenster blockiert. ${keys}`,
+  tabKey: (n: number) => ` (Strg/⌘+${n})`,
+  padTabMove: ' – Pfeile wechseln, Umschalt + Pfeil verschiebt den Reiter',
+  padTabTear: ' · ziehen: in ein anderes Pad oder als neues Pad ablegen (Umschalt+Enter: eigenes Pad)',
+  backlogRank: ' · Alt+Pfeil hoch/runter: Reihenfolge',
+  keyTask: 'Strg/⌘+Enter',
+  keyBold: 'Strg/⌘+B',
+  inkUndoKey: ' (⌘/Strg+Z)',
+  inkRedoKey: ' (⌘/Strg+Umschalt+Z)',
   // SourceChips
   undone: 'Rückgängig',
   chipKeys: (spot: string) => `F2: ${spot} · Entf: lösen`,
@@ -7736,6 +7778,114 @@ export const BROWSER_TEXT = {
 /** V241 (NF-04 Schritt 5): Glossar-Schlüssel – englische Begriffsnamen führen auf den deutschen Schlüssel (Beispiele, Schema-Bilder, „Zeig es mir“). */
 export const GLOSS_KEY = {
   canon: (k: string): string => k,
+};
+
+/** V242 (NF-04): Namen der Etiketten-Farben (tags.ts, Id = Trello-Farbe) und der Kennfarben (profile.ts) – nur Anzeige. */
+export const COLOR_NAME_TEXT = {
+  tag: {
+    green: 'Grün',
+    yellow: 'Gelb',
+    orange: 'Orange',
+    red: 'Rot',
+    purple: 'Lila',
+    blue: 'Blau',
+    sky: 'Himmelblau',
+    lime: 'Hellgrün',
+    pink: 'Pink',
+    black: 'Schwarz',
+  } as Record<string, string>,
+  shade: { light: ' hell', dark: ' dunkel' },
+  profile: ['Blau', 'Petrol', 'Grün', 'Olivgrün', 'Orange', 'Rot', 'Beere', 'Violett'],
+};
+
+/**
+ * V242 (NF-04): Spalten eines neuen Kanban-Boards und mitgelieferte Board-Vorlagen (boardTemplates.ts). Neue Boards
+ * entstehen in der Sprache der Oberfläche; vorhandene Spalten sind Daten und bleiben, wie sie sind.
+ */
+export const BOARD_START_TEXT = {
+  start: ['Offen', 'In Arbeit', 'Erledigt'],
+  names: { simple: 'Einfach', review: 'Mit Prüfung', sales: 'Vertrieb', jobs: 'Bewerbungen' },
+  cols: {
+    open: 'Offen',
+    doing: 'In Arbeit',
+    review: 'In Prüfung',
+    done: 'Erledigt',
+    lead: 'Lead',
+    contact: 'Kontakt',
+    quote: 'Angebot',
+    closing: 'Abschluss',
+    found: 'Gefunden',
+    applied: 'Beworben',
+    interview: 'Gespräch',
+    closed: 'Abgeschlossen',
+  },
+};
+
+/**
+ * V242 (NF-04): angezeigte Namen der eingebauten Kategorie-Vorschläge (sortHelp.ts). Die Schlüssel sind gespeicherte
+ * Kennungen (Umbenennungen, Regeln) und bleiben deutsch; vorgeschlagen wird der Name in der Sprache der Oberfläche.
+ */
+export const SORT_KNOWN_TEXT: Record<string, string> = {
+  Video: 'Video',
+  Musik: 'Musik',
+  Entwicklung: 'Entwicklung',
+  Jobs: 'Jobs',
+  Netzwerk: 'Netzwerk',
+  Nachrichten: 'Nachrichten',
+  Einkaufen: 'Einkaufen',
+  Wissen: 'Wissen',
+  Reisen: 'Reisen',
+  'Mail & Kalender': 'Mail & Kalender',
+  'KI-Werkzeuge': 'KI-Werkzeuge',
+};
+
+/** V242 (NF-04): letzte feste Texte in Modulen außerhalb der Wortliste – Meldungen, Ansagen und Namen für Neues. */
+export const REST_TEXT = {
+  slotNoJson: 'Die Datei ist kein gültiges JSON.',
+  slotNone: 'Die Datei enthält keinen Slot.',
+  slotIsDesks: 'Das ist eine Datei mit allen Desks, kein einzelner Slot. Laden über Einstellungen (Zahnrad) › „Aus Datei laden …“.',
+  slotNotOurs: 'Das ist keine Slot-Datei von E-Sources.',
+  newerFile: 'Die Datei stammt aus einer neueren E-Sources-Version. Bitte E-Sources neu laden.',
+  slotNoPortal: 'In der Datei ist kein Portal.',
+  backupNotOurs: 'Das ist keine Sicherungsdatei von E-Sources.',
+  backupNoTime: 'In der Datei fehlt der Speicherzeitpunkt.',
+  portalTabs: (n: number, tab: string) => `, ${n} Tabs, sichtbar ${tab}`,
+  portalSaid: (i: number, count: number, name: string, tabs: string) => `Portal ${i} von ${count}: „${name}“${tabs}`,
+  portalStack: (n: number) => `, Stack mit ${n} Portalen`,
+  portalAlone: 'Auf diesem Desk ist nur ein Portal sichtbar.',
+  agoNow: 'gerade eben',
+  agoMin: (n: number) => `vor ${n} Min.`,
+  agoHours: (n: number) => `vor ${n} Std.`,
+  allPortals: 'Alle Portale',
+  contrastWeak: (ratio: number, where: string) => `Schwacher Kontrast (${ratio.toFixed(1).replace('.', ',')} : 1) – Schrift in dieser Farbe ist ${where} schwer lesbar.`,
+  contrastWhere: {
+    dark: 'im dunklen Modus',
+    light: 'im hellen Modus',
+    other: (design: string) => `im ${design.replace(/ /g, '-')}-Design`,
+  },
+  experience: (plan: string, title: string, project: string, actual: string, factor: string) =>
+    `Erfahrungswert: ${plan} aus „${title}“ (${project}, Ist ${actual}${factor ? `, Faktor ${factor}` : ''}).`,
+  noPhase: 'ohne Phase',
+  total: 'Gesamt',
+  untitled: 'Ohne Titel',
+  freeDay: 'Freier Tag',
+  thisPage: 'diese Seite',
+  and: 'und',
+  ruleDueUrgent: 'Fälliges wird dringend',
+  picFormat: (ext: string) => `Bildformat „${ext}“ geht nicht – PNG, JPG oder GIF nehmen.`,
+  sheetApostrophe: 'Kein Apostroph am Anfang oder Ende.',
+  sheetTaken: 'Diesen Namen hat schon ein anderes Blatt.',
+  newNote: 'Neue Notiz',
+  note: 'Notiz',
+  view: 'Ansicht',
+  project: 'Projekt',
+  column: 'Spalte',
+  columnNo: (n: number) => `Spalte ${n}`,
+  template: 'Vorlage',
+  importedTemplate: 'Eingelesene Vorlage',
+  task: 'Aufgabe',
+  prioName: (project: string) => `Priorisierung der Projektaufgaben – ${project}`,
+  group: 'Gruppe',
 };
 
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.

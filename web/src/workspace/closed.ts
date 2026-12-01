@@ -2,6 +2,8 @@
  * F-24: Zuletzt geschlossene Portale und Tabs wiederherstellen. Je Desk die letzten
  * CLOSED_MAX Einträge, neueste zuerst; bleibt beim Neuladen erhalten (Workspace.closed).
  */
+import { REST_TEXT as R } from './terms';
+import { uiLocale } from './lang';
 import type { ScreenSetup } from './screen';
 import type { Closed, PanelMeta, Workspace } from './types';
 import { TAB_MAX, addPanel, newId, removePanel, tabLabel, viewOf, areaOf } from './workspace';
@@ -103,8 +105,8 @@ export function restoredSaid(r: RestoreResult): string {
 /** Wie lange her, grob: „gerade eben“, „vor 5 Min.“, „vor 2 Std.“, sonst Datum. */
 export function agoText(at: number, now = Date.now()): string {
   const min = Math.round((now - at) / 60000);
-  if (min < 1) return 'gerade eben';
-  if (min < 60) return `vor ${min} Min.`;
-  if (min < 60 * 24) return `vor ${Math.round(min / 60)} Std.`;
-  return new Date(at).toLocaleDateString('de-DE');
+  if (min < 1) return R.agoNow;
+  if (min < 60) return R.agoMin(min);
+  if (min < 60 * 24) return R.agoHours(Math.round(min / 60));
+  return new Date(at).toLocaleDateString(uiLocale());
 }

@@ -1,3 +1,4 @@
+import { REST_TEXT as R } from './terms';
 import type { PanelMeta, Slot, Workspace } from './types';
 import { areaLabel, hostOf, panelUrl, panelsIn, viewOf } from './workspace';
 import { windowList } from './windows';
@@ -243,7 +244,7 @@ export function radarOf(ws: Workspace, slots: Slot[], setup: ScreenSetup, open: 
           rect: sl.rect,
           ...(st?.area === sl.id ? { stage: { fixed: !!st.fixed } } : {}),
         }))
-      : [{ id: `win:${w.id}`, win: w.id, other: true, open: isOpen, title: 'Alle Portale', panels: panels.map((p) => rowOf(p, true)), rect: null }];
+      : [{ id: `win:${w.id}`, win: w.id, other: true, open: isOpen, title: R.allPortals, panels: panels.map((p) => rowOf(p, true)), rect: null }];
     out.push({ win: w.id, title: w.name, here, open: isOpen, aspect: s ? specOf(s).aspect : 1.6, tree: v?.tree ?? null, areas });
   }
   return out.sort((a, b) => Number(b.here) - Number(a.here));

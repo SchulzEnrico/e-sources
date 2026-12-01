@@ -8,6 +8,7 @@
  *   übernehmen; Erfahrungswert aus abgeschlossenen Projekten für ähnliche Vorgänge (Analogie-Schätzung), mit Faktor.
  * Ist-Aufwand (`effort.actual`) bleibt immer die Summe der Einträge (wie V186).
  */
+import { REST_TEXT as R } from './terms';
 import type { ClockDay, Lesson, Note, Stamp, StampKind, TimeEntry, Workspace } from './types';
 import { logOf, sumHours } from './focusTimer';
 import { planHours } from './gpm';
@@ -142,7 +143,7 @@ export interface Sheet {
   open: (number | null)[];
 }
 
-export const titleOf = (n: Note) => n.title || n.text.split('\n')[0]?.replace(/^[#\s*-]+/, '').slice(0, 80) || 'Ohne Titel';
+export const titleOf = (n: Note) => n.title || n.text.split('\n')[0]?.replace(/^[#\s*-]+/, '').slice(0, 80) || R.untitled;
 
 /** Stundenzettel einer Person für die Woche ab `monday`; `project` = nur dieses Projekt (Projekt-Cockpit). */
 export function sheetOf(ws: Workspace, person: string, monday: string, o: { project?: string; now?: number } = {}): Sheet {
@@ -398,7 +399,7 @@ export function deviations(ws: Workspace, pid: string): { rows: DevRow[]; phases
     for (const r of rows) m.set(key(r), [...(m.get(key(r)) ?? []), r]);
     return [...m].map(([k, l]) => sum(k, l));
   };
-  return { rows, phases: group((r) => r.phase ?? 'ohne Phase'), kinds: group((r) => r.kind), total: sum('Gesamt', rows) };
+  return { rows, phases: group((r) => r.phase ?? R.noPhase), kinds: group((r) => r.kind), total: sum(R.total, rows) };
 }
 
 /** Z17: Inhalt einer übernommenen Lesson. */
@@ -475,7 +476,7 @@ export function estimatesFor(ws: Workspace, id: string): Estimate[] {
 export function adoptEstimate(ws: Workspace, id: string, est: Estimate, factor: number, now: number): Workspace {
   const f = Number.isFinite(factor) && factor > 0 ? Math.round(factor * 100) / 100 : 1;
   const plan = r2(est.actual * f);
-  const line = `Erfahrungswert: ${fmtH(plan)} aus „${est.title}“ (${est.projectName}, Ist ${fmtH(est.actual)}${f !== 1 ? `, Faktor ${String(f).replace('.', ',')}` : ''}).`;
+  const line = R.experience(fmtH(plan), est.title, est.projectName, fmtH(est.actual), f !== 1 ? String(f).replace('.', ',') : '');
   return {
     ...ws,
     notes: (ws.notes ?? []).map((n) =>

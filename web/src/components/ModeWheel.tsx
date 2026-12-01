@@ -179,7 +179,8 @@ export function ModeWheel(props: {
 
   const click = (e: MouseEvent<HTMLDivElement>) => {
     if (dragged.current) return void (dragged.current = false);
-    if (props.onPress) return props.onPress(opt(at).id);
+    // V242 (Beobachtung V235): das Ziel der Drehung zählt, nicht die noch nachlaufende Stellung – wie data-at
+    if (props.onPress) return props.onPress(opt(aim.current ?? at).id);
     step(e.shiftKey);
   };
   /** Klick bzw. Enter/Leertaste. V111: Pendel – am Anschlag kehrt die Richtung um, bis das andere Ende erreicht ist. */
@@ -197,7 +198,7 @@ export function ModeWheel(props: {
       return props.onAltStep(e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1);
     }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'Enter' || e.key === ' ') return void (e.preventDefault(), props.onPress ? props.onPress(opt(at).id) : step(e.shiftKey));
+    if (e.key === 'Enter' || e.key === ' ') return void (e.preventDefault(), props.onPress ? props.onPress(opt(aim.current ?? at).id) : step(e.shiftKey));
     const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'Home';
     // V138: während das Rad noch dreht, vom Ziel aus weiterzählen (Kapitel-Rad verlor Tastendrücke)
     const from = aim.current ?? at;

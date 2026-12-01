@@ -9,6 +9,7 @@
 import { addCategory, categoryByName, NO_CATEGORY } from './bookmarks';
 import type { Bookmark, Workspace } from './types';
 import { hostOf } from './workspace';
+import { SORT_KNOWN_TEXT } from './terms';
 
 /** Bekannte Domains → Kategorie. Schlüssel ohne „www.“; Subdomains zählen mit (de.wikipedia.org). */
 const KNOWN: Record<string, string[]> = {
@@ -30,10 +31,13 @@ export const KNOWN_NAMES: readonly string[] = Object.keys(KNOWN);
 /** V224: Seiten einer eingebauten Kategorie (für die Liste „Eingebaute Vorschläge“). */
 export const knownSites = (name: string): readonly string[] => KNOWN[name] ?? [];
 
+/** V242 (NF-04): angezeigter Name einer eingebauten Kategorie in der Sprache der Oberfläche (Schlüssel bleibt deutsch). */
+export const knownLabel = (builtin: string): string => SORT_KNOWN_TEXT[builtin] ?? builtin;
+
 /** V224: Name, unter dem eine eingebaute Kategorie vorgeschlagen wird; null = nie vorschlagen. */
 export function knownName(ws: Workspace, builtin: string): string | null {
   const own = ws.sortRename?.[builtin];
-  if (own === undefined) return builtin;
+  if (own === undefined) return knownLabel(builtin);
   return own.trim() || null;
 }
 
@@ -42,9 +46,10 @@ export function setSortRename(ws: Workspace, builtin: string, name: string | und
   if (!(builtin in KNOWN)) return ws;
   const v = name === undefined ? undefined : name.trim();
   const cur = ws.sortRename?.[builtin];
-  if (cur === v || (v !== undefined && v === builtin && cur === undefined)) return ws;
+  const same = (x: string | undefined) => x === builtin || x === knownLabel(builtin);
+  if (cur === v || (v !== undefined && same(v) && cur === undefined)) return ws;
   const { [builtin]: _old, ...others } = ws.sortRename ?? {};
-  const next = v === undefined || v === builtin ? others : { ...others, [builtin]: v };
+  const next = v === undefined || same(v) ? others : { ...others, [builtin]: v };
   const { sortRename: _s, ...rest } = ws;
   return Object.keys(next).length ? { ...rest, sortRename: next } : rest;
 }

@@ -198,3 +198,30 @@ describe('Touren englisch (NF-04 Schritt 5, V241)', () => {
     expect(TOURS.start.map((s) => s.title)).toEqual(TOURS_DE.start.map((s) => s.title));
   });
 });
+
+describe('Rest von NF-04 (V242)', () => {
+  const E = EN as unknown as Record<string, Bag>;
+  const D = DE as unknown as Record<string, Bag>;
+  it('neue Gruppen lückenlos und ohne Umlaute im Englischen', () => {
+    for (const g of ['COLOR_NAME_TEXT', 'BOARD_START_TEXT', 'SORT_KNOWN_TEXT', 'REST_TEXT']) {
+      expect(missingTexts(D[g], E[g])).toEqual([]);
+      expect(strayTexts(D[g], E[g])).toEqual([]);
+    }
+    const flat = JSON.stringify([E.COLOR_NAME_TEXT, E.BOARD_START_TEXT, E.SORT_KNOWN_TEXT]);
+    expect(/[äöüÄÖÜß]/.test(flat)).toBe(false);
+  });
+  it('Farben, Board-Spalten und Vorschlags-Namen: gleiche Anzahl, Kennungen bleiben deutsch', () => {
+    const c = E.COLOR_NAME_TEXT;
+    expect((c.profile as string[]).length).toBe((D.COLOR_NAME_TEXT.profile as string[]).length);
+    expect(Object.keys(c.tag as Bag)).toEqual(Object.keys(D.COLOR_NAME_TEXT.tag as Bag));
+    expect((E.BOARD_START_TEXT.start as string[]).length).toBe(3);
+    expect(Object.keys(E.SORT_KNOWN_TEXT)).toEqual(Object.keys(D.SORT_KNOWN_TEXT));
+  });
+  it('englische Fehlertexte, Ansagen und Kontrast mit Punkt statt Komma', () => {
+    const R = E.REST_TEXT as Record<string, (...a: unknown[]) => string>;
+    expect(R.contrastWeak(3.24, 'in dark mode')).toBe('Weak contrast (3.2 : 1) – text in this colour is hard to read in dark mode.');
+    expect((DE.REST_TEXT.contrastWeak as (r: number, w: string) => string)(3.24, 'im dunklen Modus')).toBe('Schwacher Kontrast (3,2 : 1) – Schrift in dieser Farbe ist im dunklen Modus schwer lesbar.');
+    expect(DE.REST_TEXT.contrastWhere.other('Windows 2000')).toBe('im Windows-2000-Design');
+    expect(R.portalSaid(2, 4, 'Mail', ', 3 tabs, visible Inbox')).toBe('Portal 2 of 4: “Mail”, 3 tabs, visible Inbox');
+  });
+});

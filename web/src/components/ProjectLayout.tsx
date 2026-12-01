@@ -4,6 +4,8 @@
  * Abweichende Regeln sind markiert, jede lässt sich einzeln auf die Vorgabe zurücksetzen; Kontrast wird geprüft und
  * am Ort gewarnt (G7, nie stillschweigend geändert). Übernehmen von einem anderen Projekt (G2) mit Rückgängig.
  */
+import { uiLocale } from '../workspace/lang';
+import { FIXED_TEXT } from '../workspace/terms';
 import { useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Project, Workspace } from '../workspace/types';
@@ -144,7 +146,7 @@ function ColorRule({ k, value, differs, warn, onSet, onReset, msg }: { k: L.Layo
       {bad && <span id={`${id}-bad`} className="lay__warn" role="status">{T.bad}</span>}
       {warn && !bad && (
         <span id={`${id}-warn`} className="lay__warn" role="status">
-          ⚠︎ {T.warn(warn.ratio.toLocaleString('de-DE'), warn.need.toLocaleString('de-DE'), T.warnOn(warn.on === 'paper' ? 'paper' : T.rules[warn.on]))}
+          ⚠︎ {T.warn(warn.ratio.toLocaleString(uiLocale()), warn.need.toLocaleString(uiLocale()), T.warnOn(warn.on === 'paper' ? 'paper' : T.rules[warn.on]))}
         </span>
       )}
       {msg}
@@ -372,7 +374,7 @@ export function ProjectLayout({ ws, p, dispatch, say }: { ws: Workspace; p: Proj
                 </tr>
                 <tr>
                   <th scope="row">{T.rules.muted}</th>
-                  <td><span className="paper__calc">gerechnet aus Start und Ende</span></td>
+                  <td><span className="paper__calc">{FIXED_TEXT.calcStartEnd}</span></td>
                 </tr>
               </tbody>
             </table>
@@ -385,8 +387,8 @@ export function ProjectLayout({ ws, p, dispatch, say }: { ws: Workspace; p: Proj
                 </tr>
               </thead>
               <tbody>
-                <tr><td>L1</td><td>{T.sample.goal1}</td><td>MUSS</td></tr>
-                <tr><td>L2</td><td>{T.sample.goal2}</td><td>SOLL</td></tr>
+                <tr><td>L1</td><td>{T.sample.goal1}</td><td>{FIXED_TEXT.must}</td></tr>
+                <tr><td>L2</td><td>{T.sample.goal2}</td><td>{FIXED_TEXT.should}</td></tr>
               </tbody>
             </table>
             <div className="lay__svg" dangerouslySetInnerHTML={{ __html: sampleSvg(l) }} />

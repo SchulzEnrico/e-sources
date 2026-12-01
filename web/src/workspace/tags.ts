@@ -8,22 +8,23 @@
  */
 import type { Note, NoteView, Workspace } from './types';
 import * as No from './notes';
+import { COLOR_NAME_TEXT } from './terms';
 
 /** Tag-Farben (Id = Trello-Farbe). Reihenfolge = Reihenfolge im Farbwähler. */
 export const TAG_COLORS: readonly { id: string; name: string; hex: string }[] = [
-  { id: 'green', name: 'Grün', hex: '#4fa06a' },
-  { id: 'yellow', name: 'Gelb', hex: '#d9b443' },
-  { id: 'orange', name: 'Orange', hex: '#e2884f' },
-  { id: 'red', name: 'Rot', hex: '#d3514a' },
-  { id: 'purple', name: 'Lila', hex: '#9a63b8' },
-  { id: 'blue', name: 'Blau', hex: '#4f7fd0' },
-  { id: 'sky', name: 'Himmelblau', hex: '#53aee0' },
-  { id: 'lime', name: 'Hellgrün', hex: '#93be4c' },
-  { id: 'pink', name: 'Pink', hex: '#d86aa8' },
-  { id: 'black', name: 'Schwarz', hex: '#5b5f6b' },
+  { id: 'green', name: COLOR_NAME_TEXT.tag.green, hex: '#4fa06a' },
+  { id: 'yellow', name: COLOR_NAME_TEXT.tag.yellow, hex: '#d9b443' },
+  { id: 'orange', name: COLOR_NAME_TEXT.tag.orange, hex: '#e2884f' },
+  { id: 'red', name: COLOR_NAME_TEXT.tag.red, hex: '#d3514a' },
+  { id: 'purple', name: COLOR_NAME_TEXT.tag.purple, hex: '#9a63b8' },
+  { id: 'blue', name: COLOR_NAME_TEXT.tag.blue, hex: '#4f7fd0' },
+  { id: 'sky', name: COLOR_NAME_TEXT.tag.sky, hex: '#53aee0' },
+  { id: 'lime', name: COLOR_NAME_TEXT.tag.lime, hex: '#93be4c' },
+  { id: 'pink', name: COLOR_NAME_TEXT.tag.pink, hex: '#d86aa8' },
+  { id: 'black', name: COLOR_NAME_TEXT.tag.black, hex: '#5b5f6b' },
 ];
 export const TAG_SHADES = ['', '_light', '_dark'] as const;
-const SHADE_NAME: Record<string, string> = { '': '', _light: ' hell', _dark: ' dunkel' };
+const SHADE_NAME: Record<string, string> = { '': '', _light: COLOR_NAME_TEXT.shade.light, _dark: COLOR_NAME_TEXT.shade.dark };
 
 /** Gültige Farb-Id (Grundfarbe plus Stufe)? */
 export const isTagColor = (c: unknown): c is string => typeof c === 'string' && TAG_COLORS.some((t) => c === t.id || c === `${t.id}_light` || c === `${t.id}_dark`);

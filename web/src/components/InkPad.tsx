@@ -7,6 +7,7 @@
  * Fläche ist `role="img"` mit Textalternative (Text dazu bzw. „Handschrift, n Striche“). Wer nicht zeichnen kann,
  * schreibt ins Feld „Text dazu“ (dort kritzelt das iPad auch selbst um).
  */
+import { FIXED_TEXT } from '../workspace/terms';
 import { type PointerEvent as RPointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { INK_TEXT as T } from '../workspace/terms';
 import { INK_COLORS, INK_WIDTH, MARKER_COLOR, type InkPoint, type InkStroke, type InkTool, inkAlt, inkCount, roundStroke } from '../workspace/ink';
@@ -211,10 +212,10 @@ export function InkPad(p: InkPadProps) {
           ))}
         </span>
         <span className="ink__group">
-          <button type="button" className="ink__btn" title={`${T.undo} (⌘/Strg+Z)`} aria-label={T.undo} disabled={!strokes.length && !cleared} onClick={undo}>
+          <button type="button" className="ink__btn" title={`${T.undo}${FIXED_TEXT.inkUndoKey}`} aria-label={T.undo} disabled={!strokes.length && !cleared} onClick={undo}>
             <Icon name="undo" size={15} />
           </button>
-          <button type="button" className="ink__btn" title={`${T.redo} (⌘/Strg+Umschalt+Z)`} aria-label={T.redo} disabled={!redo.length} onClick={again}>
+          <button type="button" className="ink__btn" title={`${T.redo}${FIXED_TEXT.inkRedoKey}`} aria-label={T.redo} disabled={!redo.length} onClick={again}>
             <Icon name="redo" size={15} />
           </button>
           <button type="button" className="ink__btn" title={T.clear} aria-label={T.clear} disabled={!strokes.length} onClick={clear}>

@@ -7,7 +7,7 @@
 import { useId, useRef, useState } from 'react';
 import { NO_CATEGORY } from '../workspace/bookmarks';
 import { cleanDomain, deleteRule, type RuleUndo } from '../workspace/rules';
-import { KNOWN_NAMES, knownSites } from '../workspace/sortHelp';
+import { KNOWN_NAMES, knownLabel, knownSites } from '../workspace/sortHelp';
 import { SORT_OWN_TEXT as T } from '../workspace/terms';
 import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
@@ -92,7 +92,7 @@ export function SortOwn({ ws, dispatch, say }: Props) {
               <li key={domain} className="sortown__row" data-site={domain}>
                 <span className="sortown__site">
                   {domain}
-                  {ws.rulesOff?.includes(`site:${domain}`) ? ' (aus)' : ''}
+                  {ws.rulesOff?.includes(`site:${domain}`) ? FIXED_TEXT.offParen : ''}
                 </span>
                 <select
                   className="colors__select"
@@ -149,6 +149,7 @@ export function SortOwn({ ws, dispatch, say }: Props) {
           {KNOWN_NAMES.map((k) => {
             const own = ws.sortRename?.[k];
             const off = own === '';
+            const label = knownLabel(k);
             return (
               <li key={k} className={off ? 'sortown__row is-off' : 'sortown__row'}>
                 <label className="sortown__on">
@@ -157,24 +158,24 @@ export function SortOwn({ ws, dispatch, say }: Props) {
                     checked={!off}
                     onChange={(e) => {
                       dispatch({ type: 'sortRename', builtin: k, name: e.target.checked ? undefined : '' });
-                      tell(e.target.checked ? T.builtinBack(k) : T.builtinOff(k));
+                      tell(e.target.checked ? T.builtinBack(label) : T.builtinOff(label));
                     }}
                   />{' '}
-                  <span className="sortown__site">{k}</span>
+                  <span className="sortown__site">{label}</span>
                 </label>
                 <input
                   key={`${k}-${own ?? ''}`}
                   className="sortown__name"
-                  aria-label={T.builtinName(k)}
+                  aria-label={T.builtinName(label)}
                   aria-describedby={`${id}-k-${k.replace(/\W/g, '')}`}
-                  placeholder={k}
+                  placeholder={label}
                   defaultValue={own ?? ''}
                   disabled={off}
                   onBlur={(e) => {
                     const v = e.target.value.trim();
                     if (v === (own ?? '')) return;
                     dispatch({ type: 'sortRename', builtin: k, name: v || undefined });
-                    tell(v && v !== k ? T.builtinSet(k, v) : T.builtinReset(k));
+                    tell(v && v !== k && v !== label ? T.builtinSet(label, v) : T.builtinReset(label));
                   }}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur(), e.currentTarget.focus())}
                 />

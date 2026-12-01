@@ -77,7 +77,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
       {...backdropClose(finish)}
     >
       <header className="help__head">
-        <h2 id="profile-title">Profil</h2>
+        <h2 id="profile-title">{FIXED_TEXT.profileTitle}</h2>
         <button type="button" className="help__x" onClick={finish} title={W.closeEsc} aria-label={W.closeLabel}>
           <Icon name="close" size={14} />
         </button>
@@ -92,7 +92,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
         <div className="profile__who">
           <Avatar profile={{ ...profile, name }} size={48} />
           <label className="profile__name">
-            <span>Name</span>
+            <span>{FIXED_TEXT.profileName}</span>
             <input
               type="text"
               value={name}
@@ -107,7 +107,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
           </label>
         </div>
         <fieldset className="profile__colors">
-          <legend>Kennfarbe</legend>
+          <legend>{FIXED_TEXT.profileColor}</legend>
           {PROFILE_COLORS.map((c, i) => (
             <label key={c.hex} className="profile__color" title={c.name}>
               <input type="radio" name="profile-color" checked={profile.color === i} onChange={() => onChange({ color: i })} aria-label={c.name} />

@@ -1,3 +1,4 @@
+import { REST_TEXT as R } from './terms';
 import { SLOTS_MAX } from './screen';
 import { parseDevView } from './dev';
 /**
@@ -482,10 +483,10 @@ export function moveTab(ws: Workspace, id: string, tabId: string, to: number): W
 export function tabLabel(t: Tab, ws?: Workspace): string {
   if (!t.url && t.note) {
     const n = ws?.notes?.find((x) => x.id === t.note);
-    return n ? noteTitle(n) || 'Neue Notiz' : 'Notiz';
+    return n ? noteTitle(n) || R.newNote : R.note;
   }
-  if (!t.url && t.view) return ws?.noteViews?.find((x) => x.id === t.view)?.name ?? 'Ansicht';
-  if (!t.url && t.project) return ws?.projects?.find((x) => x.id === t.project)?.name ?? 'Projekt';
+  if (!t.url && t.view) return ws?.noteViews?.find((x) => x.id === t.view)?.name ?? R.view;
+  if (!t.url && t.project) return ws?.projects?.find((x) => x.id === t.project)?.name ?? R.project;
   if (!t.url && t.doc) return ws?.docs?.find((x) => x.id === t.doc)?.name ?? 'Dokument';
   if (!t.url) return 'Neuer Tab';
   try {

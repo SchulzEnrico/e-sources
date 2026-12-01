@@ -13,6 +13,7 @@
  * (MS Project: 17:00), sonst den Tag, an dem er beginnt (8:00).
  */
 import { calendarFor, withCalendar } from './calendar';
+import { isEnglish } from './lang';
 import type { Note, NoteLink, NoteRel, Workspace } from './types';
 import { addLink, noteById, notesOf, removeLink, type Act } from './notes';
 import { projectById } from './projects';
@@ -92,12 +93,18 @@ interface Calc {
 
 const EMPTY: Gantt = { rows: [], byId: new Map(), arrows: [], start: '', end: '', anchor: '', critical: [], late: [], loops: [] };
 
-/** Vorgänger in MS-Project-Schreibweise: „3“, „5AA“, „10EA+1“, „7EE-2“ (EA ohne Abstand bleibt kurz). */
-export function predText(p: Pick<GanttPred, 'nr' | 'rel' | 'lag'>): string {
+/** V242 (NF-04): Kürzel der Beziehung im englischen MS Project (nur Anzeige; die Eingabe versteht beide). */
+export const REL_SHORT_EN: Record<NoteRel, string> = { EA: 'FS', AA: 'SS', EE: 'FF', AE: 'SF' };
+/**
+ * Vorgänger in MS-Project-Schreibweise: „3“, „5AA“, „10EA+1“, „7EE-2“ (EA ohne Abstand bleibt kurz);
+ * auf English „5SS“, „10FS+1“, „7FF-2“ (V242).
+ */
+export function predText(p: Pick<GanttPred, 'nr' | 'rel' | 'lag'>, en = isEnglish()): string {
   const lag = p.lag ? (p.lag > 0 ? `+${p.lag}` : String(p.lag)) : '';
-  return `${p.nr}${p.rel === 'EA' && !lag ? '' : p.rel}${lag}`;
+  return `${p.nr}${p.rel === 'EA' && !lag ? '' : en ? REL_SHORT_EN[p.rel] : p.rel}${lag}`;
 }
-export const predsText = (ps: readonly GanttPred[]) => ps.filter((p) => p.nr > 0).map(predText).join('; ');
+export const predsText = (ps: readonly GanttPred[], en = isEnglish()) =>
+  ps.filter((p) => p.nr > 0).map((p) => predText(p, en)).join('; ');
 
 /** Heute als JJJJ-MM-TT (Ortszeit). */
 const todayText = () => {

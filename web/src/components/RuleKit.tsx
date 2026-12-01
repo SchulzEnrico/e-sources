@@ -37,7 +37,7 @@ const nextText = (r: RK.KitRule) => {
   const o = RT.nextOccurrence(r.when, Date.now());
   if (!o) return null;
   const d = new Date(o.at);
-  const when = `${d.toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}${r.when.b ? `, ${r.when.b} Uhr` : ''}`;
+  const when = `${d.toLocaleDateString(uiLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}${r.when.b ? FIXED_TEXT.atClock(r.when.b) : ''}`;
   return <span className="rkit__next"> {T.next(when)}</span>;
 };
 const newId = () => `rk-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -106,7 +106,7 @@ export function RuleKit(p: Props) {
               }}
             />
             <strong>{r.name}</strong>
-            {!r.on && <span className="rules__off"> · aus</span>}
+            {!r.on && <span className="rules__off">{FIXED_TEXT.offDot}</span>}
           </label>
           <span className="rules__no-tag" title={r.w ? T.builtInHint : undefined}>{tag}</span>
           {r.w && <span className="rkit__badge" title={T.builtInHint}>{T.builtIn}{changed ? ` · ${T.changed}` : ''}</span>}
@@ -476,7 +476,7 @@ function RuleEditor<D extends Draft>(p: { ws: Workspace; rule: D; isNew: boolean
         </select>
         {s.a && arg(s.a, x.a, (v) => put({ ...x, a: v }), `${what}: ${labels[x.k]}`, !!s.opt, cond)}
         {s.n && num()}
-        {s.b && arg(s.b, x.b, (v) => put({ ...x, b: v }), `${what}: ${labels[x.k]} – ${s.b === 'pos' ? 'oben oder unten' : s.b === 'time' ? T.timeLabel : s.b === 'col' ? T.tplCol : 'Wert'}`, s.b === 'col', cond)}
+        {s.b && arg(s.b, x.b, (v) => put({ ...x, b: v }), `${what}: ${labels[x.k]} – ${s.b === 'pos' ? FIXED_TEXT.posTopBottom : s.b === 'time' ? T.timeLabel : s.b === 'col' ? T.tplCol : FIXED_TEXT.value}`, s.b === 'col', cond)}
         {s.not && (
           <label className="rkit__not" title={T.notHint}>
             <input type="checkbox" checked={!!x.not} onChange={() => put(x.not ? (({ not: _n, ...o }) => o as RK.Part<K>)(x) : { ...x, not: true })} /> {T.not}

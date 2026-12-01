@@ -4,6 +4,7 @@
  * Blatt-Kennung, nicht an der Nummer: Umsortieren ändert keine Daten. Die mitgelieferte Vorlage bleibt unverändert;
  * zum Anpassen entsteht eine Kopie (`copyTemplate`).
  */
+import { REST_TEXT as R } from './terms';
 import type { FormDef, FormTemplate, Workspace } from './types';
 import { BUILT_IN_IDS, TEMPLATES_MAX, outlineNumbers, parseFormTemplates, setTemplate, templatesOf } from './formKit';
 
@@ -178,7 +179,7 @@ export const templateFileName = (t: FormTemplate): string => `Vorlage – ${t.na
 /** Freier Name für eine eingelesene Vorlage: gleicher Name, sonst „Name (2)“, „Name (3)“ … */
 export function importName(ws: Workspace, base: string): string {
   const taken = new Set(templatesOf(ws).map((t) => t.name.toLowerCase()));
-  const b = base.trim().slice(0, 54) || 'Eingelesene Vorlage';
+  const b = base.trim().slice(0, 54) || R.importedTemplate;
   if (!taken.has(b.toLowerCase())) return b;
   for (let i = 2; i < 100; i++) if (!taken.has(`${b} (${i})`.toLowerCase())) return `${b} (${i})`;
   return `${b} (${Date.now() % 1000})`;

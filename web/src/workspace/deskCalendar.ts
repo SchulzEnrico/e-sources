@@ -7,6 +7,7 @@
  * Reine Logik: `calendarItems` liefert die Einträge je Tag (JJJJ-MM-TT) für einen Zeitraum, gefiltert nach Art.
  * Das Raster (Monat/Woche, KW) kommt aus kanbanViews.ts – derselbe Aufbau wie die Kalender-Ansicht am Board.
  */
+import { REST_TEXT as R } from './terms';
 import type { Note, NoteRemind, Workspace } from './types';
 import * as Cal from './calendar';
 import { shownNote } from './notes';
@@ -45,7 +46,7 @@ export const parseCalView = (v: unknown): CalView => (v === 'week' ? 'week' : 'm
 /** Tage des Rasters: ganze Wochen des Monats bzw. die sieben Tage der Woche. */
 export const gridDays = (view: CalView, anchor: string): string[] => (view === 'week' ? weekDays(anchor) : monthDays(anchor));
 
-const titleOf = (n: Note) => n.title || n.text.split('\n')[0]?.replace(/^[#\s*-]+/, '').slice(0, 80) || 'Ohne Titel';
+const titleOf = (n: Note) => n.title || n.text.split('\n')[0]?.replace(/^[#\s*-]+/, '').slice(0, 80) || R.untitled;
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const REPEAT_MAX = 400;
 
@@ -108,7 +109,7 @@ export function calendarItems(ws: Workspace, from: string, to: string, o: { kind
   if (on('holiday')) {
     const c = ws.calendar;
     if (c?.region) for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) for (const h of Cal.holidays(y, c.region)) put({ kind: 'holiday', day: h.day, title: h.name });
-    for (const f of c?.free ?? []) put({ kind: 'holiday', day: f.day, title: f.name || 'Freier Tag', free: true });
+    for (const f of c?.free ?? []) put({ kind: 'holiday', day: f.day, title: f.name || R.freeDay, free: true });
   }
   if (on('clock')) {
     const me = (ws.persons ?? []).find((p) => p.me)?.id ?? 'me';

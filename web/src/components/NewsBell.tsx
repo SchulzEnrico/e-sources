@@ -3,6 +3,7 @@
  * Änderungen anderer an beobachteten Karten, Spalten und Boards gebracht hat, und @-Erwähnungen. Liste am Ort unter
  * der Glocke (Pfeile, Enter öffnet die Karte, Entf entfernt, Esc schließt); Neuigkeiten liegen nur auf diesem Gerät.
  */
+import { uiLocale } from '../workspace/lang';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { Workspace } from '../workspace/types';
 import * as Wt from '../workspace/watch';
@@ -14,7 +15,7 @@ const when = (at: number) => {
   if (!at) return '';
   const d = new Date(at);
   const same = d.toDateString() === new Date().toDateString();
-  return same ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  return same ? d.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit' });
 };
 
 export function NewsBell({ ws, say, onOpen }: { ws: Workspace; say: (t: string) => void; onOpen?: () => void }) {

@@ -625,7 +625,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             {people.length > 1 && (
               <span className="layouts__label pj__wheel pjf__figwho">
                 <span aria-hidden="true">{T.figWho}</span>
-                <ModeWheel label={T.figWho} value={who} onChange={(id) => (setLoadWho(id), say(people.find((x) => x.id === id)?.name ?? ''))} options={people.map((x) => ({ id: x.id, name: x.name, hint: `${x.total.toLocaleString('de-DE')} h` }))} />
+                <ModeWheel label={T.figWho} value={who} onChange={(id) => (setLoadWho(id), say(people.find((x) => x.id === id)?.name ?? ''))} options={people.map((x) => ({ id: x.id, name: x.name, hint: `${x.total.toLocaleString(uiLocale())} h` }))} />
               </span>
             )}
             {quadDrag && (

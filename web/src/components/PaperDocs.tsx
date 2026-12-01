@@ -5,6 +5,7 @@
  * gerechnete Werte (Gewichtssumme, Nutzwert, Rang, Empfehlung) stehen blass mit Hinweis. Rad „Darstellung“ an
  * derselben Stelle in beiden Ansichten (NF-08), je Gerät gemerkt.
  */
+import { uiLocale } from '../workspace/lang';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Decision, Feedback, FeedbackKind, FeedbackSeverity, Project, Workspace } from '../workspace/types';
@@ -26,11 +27,11 @@ import { DECISION_TEXT as DT } from '../workspace/terms';
 import { newId } from '../workspace/workspace';
 import { FEEDBACK_LABEL_TEXT } from '../workspace/terms';
 
-const de = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const de = (n: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: 1 });
 const dmy = (iso?: string) => {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
 
 /** Rad „Darstellung“ – Wahl je Gerät gemerkt (eigener Schlüssel je Ansicht). */

@@ -1,4 +1,5 @@
 import { ProjectLogo } from './FieldMedia';
+import { FIXED_TEXT } from '../workspace/terms';
 import { sheetProject } from '../workspace/taskDesk';
 /**
  * F-206 Schritt 3 (V67): Pad – schwebendes Fenster über dem Desk mit Sheets als Reitern.
@@ -793,7 +794,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                     aria-label={`${d.name}, ${kind}`}
                     tabIndex={on ? 0 : -1}
                     className={`pad__tab pad__tab--doc${on ? ' is-on' : ''}`}
-                    title={`${PAD_TEXT.docTab(d.name, kind)}${i < 9 ? ` (Strg/⌘+${i + 1})` : ''}`}
+                    title={`${PAD_TEXT.docTab(d.name, kind)}${i < 9 ? FIXED_TEXT.tabKey(i + 1) : ''}`}
                     onClick={() => show(id)}
                     onPointerDown={(e) => {
                       if (tear && e.button === 0 && e.pointerType !== 'touch') tear.onDrag(e, id);
@@ -853,7 +854,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                 aria-controls={`pad-${pad.id}-panel`}
                 tabIndex={on ? 0 : -1}
                 className={`pad__tab${on ? ' is-on' : ''}`}
-                title={`${In.isInbox(id) ? INBOX_TEXT.tabTitle(In.inboxCount(ws)) + ' ' : ''}${v.name}${i < 9 ? ` (Strg/⌘+${i + 1})` : ''} – Pfeile wechseln, Umschalt + Pfeil verschiebt den Reiter${tear ? ' · ziehen: in ein anderes Pad oder als neues Pad ablegen (Umschalt+Enter: eigenes Pad)' : ''}`}
+                title={`${In.isInbox(id) ? INBOX_TEXT.tabTitle(In.inboxCount(ws)) + ' ' : ''}${v.name}${i < 9 ? FIXED_TEXT.tabKey(i + 1) : ''}${FIXED_TEXT.padTabMove}${tear ? FIXED_TEXT.padTabTear : ''}`}
                 onClick={() => show(id)}
                 onDoubleClick={() => setRenaming(true)}
                 onPointerDown={(e) => {

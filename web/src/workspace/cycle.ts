@@ -2,6 +2,7 @@
  * F-23: Tabs und Portale per Tastatur weiterschalten – mit Ansage für Screenreader.
  * Kürzel: Alt/⌥+T bzw. Alt/⌥+P, mit Umschalt rückwärts.
  */
+import { REST_TEXT as R } from './terms';
 import type { PanelMeta } from './types';
 import { tabLabel } from './workspace';
 import { FIXED_TEXT } from './terms';
@@ -40,8 +41,8 @@ export function tabAlone(p: PanelMeta): string {
  */
 export function portalSaid(p: PanelMeta, index: number, count: number, stack = 1): string {
   const tab = p.tabs.find((t) => t.id === p.activeTab) ?? p.tabs[0];
-  const tabs = p.tabs.length > 1 ? `, ${p.tabs.length} Tabs, sichtbar ${tabLabel(tab)}` : `, ${tabLabel(tab)}`;
-  return `Portal ${index + 1} von ${count}: „${p.name}“${tabs}${stack > 1 ? `, Stack mit ${stack} Portalen` : ''}`;
+  const tabs = p.tabs.length > 1 ? R.portalTabs(p.tabs.length, tabLabel(tab)) : `, ${tabLabel(tab)}`;
+  return R.portalSaid(index + 1, count, p.name, tabs) + (stack > 1 ? R.portalStack(stack) : '');
 }
 
-export const PORTAL_ALONE = 'Auf diesem Desk ist nur ein Portal sichtbar.';
+export const PORTAL_ALONE = R.portalAlone;

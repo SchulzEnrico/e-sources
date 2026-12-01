@@ -6,11 +6,13 @@
  * Datei-Sicherung). Entscheidungen: Claude Doc „F-206 V87 – Kanban im Cockpit und Board-Layouts“.
  * Reine Funktionen.
  */
+import { REST_TEXT as R } from './terms';
 import type { BoardTemplate, ColState, TemplateColumn, Workspace } from './types';
 import * as No from './notes';
 import { colStateOf } from './sheets';
 import { newId } from './workspace';
 import { parseColColor } from './columnLook';
+import { BOARD_START_TEXT } from './terms';
 
 /** Höchstens so viele eigene Vorlagen. */
 export const TEMPLATE_MAX = 40;
@@ -19,47 +21,52 @@ export const TEMPLATE_NAME_MAX = 40;
 const STATES: readonly ColState[] = ['open', 'doing', 'review', 'done'];
 
 /** Mitgelieferte Vorlagen (BL2) – feste Ids mit Vorsilbe „tpl-“. */
-export const BUILTIN_TEMPLATES: readonly BoardTemplate[] = [
-  {
-    id: 'tpl-simple',
-    name: 'Einfach',
-    cols: [
-      { name: 'Offen', state: 'open' },
-      { name: 'In Arbeit', state: 'doing' },
-      { name: 'Erledigt', state: 'done' },
-    ],
-  },
-  {
-    id: 'tpl-review',
-    name: 'Mit Prüfung',
-    cols: [
-      { name: 'Offen', state: 'open' },
-      { name: 'In Arbeit', state: 'doing' },
-      { name: 'In Prüfung', state: 'review' },
-      { name: 'Erledigt', state: 'done' },
-    ],
-  },
-  {
-    id: 'tpl-sales',
-    name: 'Vertrieb',
-    cols: [
-      { name: 'Lead', state: 'open' },
-      { name: 'Kontakt', state: 'doing' },
-      { name: 'Angebot', state: 'doing' },
-      { name: 'Abschluss', state: 'done' },
-    ],
-  },
-  {
-    id: 'tpl-jobs',
-    name: 'Bewerbungen',
-    cols: [
-      { name: 'Gefunden', state: 'open' },
-      { name: 'Beworben', state: 'doing' },
-      { name: 'Gespräch', state: 'doing' },
-      { name: 'Abgeschlossen', state: 'done' },
-    ],
-  },
-];
+export const BUILTIN_TEMPLATES: readonly BoardTemplate[] = (() => {
+  // V242 (NF-04): Namen und Spalten in der Sprache der Oberfläche
+  const N = BOARD_START_TEXT.names;
+  const C = BOARD_START_TEXT.cols;
+  return [
+    {
+      id: 'tpl-simple',
+      name: N.simple,
+      cols: [
+        { name: C.open, state: 'open' },
+        { name: C.doing, state: 'doing' },
+        { name: C.done, state: 'done' },
+      ],
+    },
+    {
+      id: 'tpl-review',
+      name: N.review,
+      cols: [
+        { name: C.open, state: 'open' },
+        { name: C.doing, state: 'doing' },
+        { name: C.review, state: 'review' },
+        { name: C.done, state: 'done' },
+      ],
+    },
+    {
+      id: 'tpl-sales',
+      name: N.sales,
+      cols: [
+        { name: C.lead, state: 'open' },
+        { name: C.contact, state: 'doing' },
+        { name: C.quote, state: 'doing' },
+        { name: C.closing, state: 'done' },
+      ],
+    },
+    {
+      id: 'tpl-jobs',
+      name: N.jobs,
+      cols: [
+        { name: C.found, state: 'open' },
+        { name: C.applied, state: 'doing' },
+        { name: C.interview, state: 'doing' },
+        { name: C.closed, state: 'done' },
+      ],
+    },
+  ];
+})();
 
 export const isBuiltIn = (id: string): boolean => BUILTIN_TEMPLATES.some((t) => t.id === id);
 export const ownTemplates = (ws: Workspace): BoardTemplate[] => ws.boardTemplates ?? [];
@@ -83,7 +90,7 @@ export function templateNameTaken(ws: Workspace, name: string, except?: string):
 
 /** „Vertrieb“, „Vertrieb 2“ … – freier Name auf Basis von `base`. */
 export function freeTemplateName(ws: Workspace, base: string): string {
-  const b = clip(base) || 'Vorlage';
+  const b = clip(base) || R.template;
   if (!templateNameTaken(ws, b)) return b;
   let i = 2;
   while (templateNameTaken(ws, `${b} ${i}`)) i++;
@@ -198,7 +205,7 @@ function cleanCols(v: unknown): TemplateColumn[] {
     .filter(isObj)
     .slice(0, No.COLUMN_MAX)
     .map((c) => {
-      const name = typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 60) : 'Spalte';
+      const name = typeof c.name === 'string' && c.name.trim() ? c.name.trim().slice(0, 60) : R.column;
       const state = STATES.includes(c.state as ColState) ? (c.state as ColState) : colStateOf({ name });
       const wip = typeof c.wip === 'number' && Number.isFinite(c.wip) && c.wip >= 1 ? Math.floor(c.wip) : undefined;
       const color = parseColColor(c.color);
@@ -269,6 +276,6 @@ export function readTemplateFile(text: string): TemplateRead {
   const t = d.template;
   const cols = cleanCols(t.cols);
   if (!cols.length) return { ok: false, error: 'empty' };
-  const name = typeof t.name === 'string' && clip(t.name) ? clip(t.name) : 'Vorlage';
+  const name = typeof t.name === 'string' && clip(t.name) ? clip(t.name) : R.template;
   return { ok: true, template: { name, cols, ...(t.review === true ? { review: true } : {}) } };
 }

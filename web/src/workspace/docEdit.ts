@@ -12,6 +12,7 @@
  * nächsten Öffnen neu (W25: Kennzeichen `fullCalcOnLoad`, die Rechenkette `calcChain.xml` fällt weg – Excel baut sie neu).
  * Reine Funktionen (mit Test).
  */
+import { REST_TEXT as R } from './terms';
 import { readZip, unzipEntry, zipEntryOf, writeZip, type ZipEntry } from './zipRead';
 import { elems, escapeXml, find, findAll, kid, kids, parseXml, textOf, unescapeXml, type XNode } from './officeXml';
 import { docxMain, headingLevels } from './docxRead';
@@ -145,7 +146,7 @@ export async function saveDocx(bytes: ArrayBuffer | Uint8Array, edits: WordEdit[
   const addPic = (pic: NewPic): string => {
     const ext = pic.ext.toLowerCase() === 'jpg' ? 'jpeg' : pic.ext.toLowerCase();
     const mime = F.IMAGE_MIME[ext];
-    if (!mime) throw new EditError(`Bildformat „${pic.ext}“ geht nicht – PNG, JPG oder GIF nehmen.`);
+    if (!mime) throw new EditError(R.picFormat(pic.ext));
     let name = '';
     do name = `media/es-bild-${++picNo}.${ext}`;
     while (z.has(base + name) || changed.has(base + name));
@@ -398,8 +399,8 @@ export function sheetNameProblem(name: string, others: string[]): string | null 
   if (!n) return FIXED_TEXT.sheetEmpty;
   if (n.length > 31) return FIXED_TEXT.sheetLong;
   if (/[:\\/?*[\]]/.test(n)) return FIXED_TEXT.sheetChars;
-  if (/^'|'$/.test(n)) return 'Kein Apostroph am Anfang oder Ende.';
-  if (others.some((o) => o.toLocaleLowerCase('de') === n.toLocaleLowerCase('de'))) return 'Diesen Namen hat schon ein anderes Blatt.';
+  if (/^'|'$/.test(n)) return R.sheetApostrophe;
+  if (others.some((o) => o.toLocaleLowerCase('de') === n.toLocaleLowerCase('de'))) return R.sheetTaken;
   return null;
 }
 

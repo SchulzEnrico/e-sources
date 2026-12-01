@@ -3,6 +3,7 @@
  * Ausbaustufe 4). Das Profil liegt in der Arbeitsfläche (kommt mit in „Desks exportieren“); welches
  * Portal zuletzt offen war, merkt sich jeder Desk nur im Browser. Im Testmodus wird nichts gespeichert.
  */
+import { COLOR_NAME_TEXT } from './terms';
 import type { Workspace } from './types';
 import { type Welcome, isDefaultWelcome, parseWelcome, standardGreeting } from './welcome';
 
@@ -19,14 +20,14 @@ export interface Profile {
 
 /** Kennfarben – kräftig genug für weiße Initialen (Kontrast ≥ 4,5:1). */
 export const PROFILE_COLORS: { name: string; hex: string }[] = [
-  { name: 'Blau', hex: '#1d5fd1' },
-  { name: 'Petrol', hex: '#0b6e75' },
-  { name: 'Grün', hex: '#237a3b' },
-  { name: 'Olivgrün', hex: '#5d6b12' },
-  { name: 'Orange', hex: '#b34a00' },
-  { name: 'Rot', hex: '#c22a2a' },
-  { name: 'Beere', hex: '#a3245f' },
-  { name: 'Violett', hex: '#6b3fc4' },
+  { name: COLOR_NAME_TEXT.profile[0], hex: '#1d5fd1' },
+  { name: COLOR_NAME_TEXT.profile[1], hex: '#0b6e75' },
+  { name: COLOR_NAME_TEXT.profile[2], hex: '#237a3b' },
+  { name: COLOR_NAME_TEXT.profile[3], hex: '#5d6b12' },
+  { name: COLOR_NAME_TEXT.profile[4], hex: '#b34a00' },
+  { name: COLOR_NAME_TEXT.profile[5], hex: '#c22a2a' },
+  { name: COLOR_NAME_TEXT.profile[6], hex: '#a3245f' },
+  { name: COLOR_NAME_TEXT.profile[7], hex: '#6b3fc4' },
 ];
 
 export const PROFILE_DEFAULT: Profile = { name: '', color: 0, greet: true };

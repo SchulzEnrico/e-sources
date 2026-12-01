@@ -4,6 +4,7 @@
  * Sie zeigt ein Dokument, eine Notiz oder ein Portal dieses Desks; die Kacheln ordnen sich darum. Das aktive
  * Aufgaben-Layout merkt sich, was auf der Stage liegt (`NotesLayout.stage`), der Baum merkt sich, wo sie liegt.
  */
+import { REST_TEXT as R } from './terms';
 import * as T from './tree';
 import type { Note, Workspace } from './types';
 import { STAGE_LEAF, inRealm, setLayoutStage } from './notesLayouts';
@@ -34,7 +35,7 @@ export function stageAlive(ws: Workspace, desk: string, st: TaskStage | undefine
 
 const noteTitle = (ws: Workspace, id: string): string => {
   const n = noteById(ws, id);
-  return (n && (n.title || n.text.split('\n')[0]?.replace(/^[#\s*-]+/, '').slice(0, 80))) || 'Ohne Titel';
+  return (n && (n.title || n.text.split('\n')[0]?.replace(/^[#\s*-]+/, '').slice(0, 80))) || R.untitled;
 };
 
 /** Name des Inhalts für Kopf, Meldungen und Bildschirmleser. */

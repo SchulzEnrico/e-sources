@@ -5,6 +5,7 @@
  * je nach `groupMode` blasser, blasser und pausiert oder ausgeblendet. Die Wahl gilt je Gerät (`groupOn` in
  * DEVICE_FIELDS), die Gruppen selbst werden abgeglichen. Ein Case kann eine Gruppe beim Wählen hervorheben (G7).
  */
+import { REST_TEXT as R } from './terms';
 import type { GroupMode, PortalGroup, Workspace } from './types';
 import { CASE_COLORS, casesOf } from './cases';
 import { panelsIn } from './workspace';
@@ -58,7 +59,7 @@ export function addGroup(ws: Workspace, desk: string, name: string, newId: () =>
   const used = list.map((g) => g.color);
   const color = o.color && HEX.test(o.color) ? o.color : (CASE_COLORS.find((c) => !used.includes(c)) ?? CASE_COLORS[list.length % CASE_COLORS.length]);
   const here = new Set(panelsIn(ws.panels, desk).map((p) => p.id));
-  const g: PortalGroup = { id, name: freeName(list.map((x) => x.name), clean(name) || 'Gruppe'), color, panels: [...new Set((o.panels ?? []).filter((p) => here.has(p)))] };
+  const g: PortalGroup = { id, name: freeName(list.map((x) => x.name), clean(name) || R.group), color, panels: [...new Set((o.panels ?? []).filter((p) => here.has(p)))] };
   return { ws: put(ws, desk, [...list, g]), id };
 }
 

@@ -57,7 +57,7 @@ export function Closed({ entries, onRestore, onClose }: Props) {
       </p>
       <div className="help__body">
         {entries.length === 0 ? (
-          <p className="help__text">Auf diesem Desk wurde noch nichts geschlossen.</p>
+          <p className="help__text">{FIXED_TEXT.closedNone}</p>
         ) : (
           <ul className="help__list">
             {entries.map((c) => (

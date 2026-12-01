@@ -5,6 +5,7 @@
  * - `DocsList`: Liste aller Dokumente im Cockpit „Notizen“ (Filter „Dokumente“) – Enter öffnet, Ziehen hängt an.
  * Öffnen läuft über das Fenster-Ereignis `DOC_OPEN_EVENT` (App zeigt das Dokument-Fenster).
  */
+import { uiLocale } from '../workspace/lang';
 import { type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
 import type { Dispatch } from 'react';
 import type { Action } from '../workspace/useWorkspace';
@@ -181,7 +182,7 @@ export function DocsList({ ws, query, onStage }: { ws: Workspace; query: string;
                   <span className="dlist__cell" title={TX.cols.where}>
                     {where}
                   </span>
-                  <span className="dlist__cell">{new Date(d.saved ?? d.at).toLocaleDateString('de-DE')}</span>
+                  <span className="dlist__cell">{new Date(d.saved ?? d.at).toLocaleDateString(uiLocale())}</span>
                 </button>
                 {onStage && (
                   <button type="button" className="dlist__stage" onClick={() => onStage(d)} title={TX.stage} aria-label={`${TX.stage}: ${d.name}`}>

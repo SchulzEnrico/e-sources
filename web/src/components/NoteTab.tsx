@@ -3,6 +3,8 @@
  * liegen in Workspace.notes. Geschrieben wird direkt formatiert (NoteEditor), gespeichert als Markdown.
  * Ansichten (To-do, Kanban, Eisenhower) zeigen hier vorerst nur einen Platzhalter.
  */
+import { uiLocale } from '../workspace/lang';
+import { FIXED_TEXT } from '../workspace/terms';
 import { NoteDocChips } from './NoteDocs';
 import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
@@ -34,7 +36,7 @@ import { openFocusTimer, startFocusOn, useFocusTimer } from './FocusTimer';
 const STATES: NoteState[] = ['open', 'waiting', 'doing', 'review', 'done', 'archived'];
 
 const when = (ms: number) =>
-  new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  new Date(ms).toLocaleString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const dayDe = (d: string) => d.split('-').reverse().join('.');
 
 /** Erklärung eines Begriffs ohne „Wort = “ vorn. */
@@ -192,7 +194,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
 
   const meta = `${raw.unsaved ? DRAFT_TEXT.neverSaved : `${NOTE_TEXT.created(when(n.created))} · ${NOTE_TEXT.changed(when(n.changed))}`}${n.origin?.by ? ` · ${n.origin.by}` : ''}`;
   return (
-    <div className={`note${draft ? ' note--draft' : ''}`} data-note-id={n.id} role="region" aria-label={`Notiz: ${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`} onKeyDownCapture={onRootKey}>
+    <div className={`note${draft ? ' note--draft' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey}>
       <div className="note__bar">
         <label className="note__opt">
           <span title={explain(TERMS.noteState)}>{NOTE_TEXT.state}</span>

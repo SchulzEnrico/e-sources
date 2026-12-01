@@ -5,6 +5,7 @@
  * UX/UI ausgerichtet. S1: Notiz öffnet als Kartenfenster mittig über dem Sheet; S3: gleiche Kopfzeile
  * (Filter + Rad „Offen · Alle“); F: gleiche Tasten wie Cockpit „Notizen“ (NF-08); Meldungen am Ort (2 s).
  */
+import { FIXED_TEXT } from '../workspace/terms';
 import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
@@ -378,7 +379,7 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
   const add = () => {
     if (!draft.trim()) return;
     dispatch({ type: 'sheetAdd', view: sheetId, title: draft, note: newId(), by });
-    say(`${draft.trim()} – angelegt`);
+    say(FIXED_TEXT.createdSay(draft.trim()));
     setDraft('');
   };
   const toBoard = (board: string) => {

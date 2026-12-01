@@ -455,7 +455,7 @@ export function Inspector(props: {
                 <span>
                   {T.contrastText(style.ratio, grade ? T.gradeName[grade] : '', style.large)}
                   <br />
-                  <span className="insp__muted">{T.fg} {I.rgbText(style.fg)} · {T.bg} {I.rgbText(style.bg)}{style.hasText ? '' : ' · ohne eigenen Text'}</span>
+                  <span className="insp__muted">{T.fg} {I.rgbText(style.fg)} · {T.bg} {I.rgbText(style.bg)}{style.hasText ? '' : FIXED_TEXT.noOwnText}</span>
                 </span>
               </p>
             </>

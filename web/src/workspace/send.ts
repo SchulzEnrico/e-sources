@@ -2,6 +2,7 @@ import type { Workspace } from './types';
 import type { ScreenSetup } from './screen';
 import { addArea } from './workspace';
 import { openBookmark } from './bookmarks';
+import { SEND_TEXT } from './terms';
 /**
  * F-189 Stufe 2: „An E-Sources senden“. Ein Lesezeichen (Bookmarklet) in der Lesezeichenleiste des
  * Browsers öffnet E-Sources mit `?open=<Adresse der gerade offenen Seite>`. Diese kurzlebige Instanz
@@ -104,7 +105,7 @@ export function sendBase(href: string, test: string | null): string {
  * Weiterreichen selbst schließt. Seiten, die keine Fenster zulassen, bekommen E-Sources im selben Tab.
  */
 /** Name des Lesezeichens in der Lesezeichenleiste (eigene Favicons gibt es für solche Lesezeichen nicht). */
-export const BOOKMARK_NAME = 'Öffnen in';
+export const BOOKMARK_NAME = SEND_TEXT.bookmarkName;
 
 export function bookmarklet(base: string): string {
   const sep = base.includes('?') ? '&' : '?';

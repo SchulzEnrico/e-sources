@@ -6,6 +6,7 @@
  * Wurzelordner der Browser (Lesezeichenleiste, Weitere Lesezeichen …) fallen dabei weg.
  * Bewusst ohne DOMParser, damit es auch in den Tests läuft.
  */
+import { uiLocale } from './lang';
 import { NO_CATEGORY, addCategory, categoryByName, originOf, parseTags, sameUrl, saveBookmark } from './bookmarks';
 import type { Bookmark, Workspace } from './types';
 
@@ -105,7 +106,7 @@ export function categoryFor(path: string[], how: ImportHow, label: string): stri
 }
 
 /** Standardname für „alles in eine Kategorie“. */
-export const importLabel = (now = new Date()) => `Import ${now.toLocaleDateString('de-DE')}`;
+export const importLabel = (now = new Date()) => `Import ${now.toLocaleDateString(uiLocale())}`;
 
 export interface ImportPlan {
   /** Neu zu übernehmen (ohne Doppelte und ohne schon vorhandene), mit Kategorie-Namen. */

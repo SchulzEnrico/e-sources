@@ -6521,6 +6521,10 @@ describe('F-206 Schritt 10 Gantt (V101)', () => {
     ws = r.ws;
     expect(ws.notes!.find((n) => n.id === 'c')!.after).toEqual([{ id: 'a', rel: 'EA' }, { id: 'b', rel: 'AA', lag: -1 }]);
     expect(Gt.predText({ nr: 7, rel: 'EA', lag: 1 })).toBe('7EA+1');
+    // V242 (NF-04): auf English FS/SS/FF/SF, EA ohne Abstand bleibt kurz
+    expect(Gt.predText({ nr: 7, rel: 'EA', lag: 1 }, true)).toBe('7FS+1');
+    expect(Gt.predText({ nr: 3, rel: 'EA', lag: 0 }, true)).toBe('3');
+    expect(Gt.predsText([{ nr: 5, rel: 'AA', lag: 0 }, { nr: 6, rel: 'EE', lag: -2 }, { nr: 8, rel: 'AE', lag: 0 }] as never, true)).toBe('5SS; 6FF-2; 8SF');
     expect(Gt.setPreds(ws, pj, 'a', [{ id: 'c', rel: 'EA', lag: 0 }])).toMatchObject({ ok: false, reason: 'circle' });
     expect(Gt.setPreds(ws, pj, 'k', [{ id: 'c', rel: 'EA', lag: 0 }])).toMatchObject({ ok: false, reason: 'family' });
     const cleared = Gt.setPreds(ws, pj, 'c', []);

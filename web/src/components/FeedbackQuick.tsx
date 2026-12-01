@@ -5,6 +5,7 @@
  * „gespeichert“ mit Rückgängig und – abschaltbar – „War das Melden einfach?“ 1–5.
  * Native <dialog> (Fokus bleibt drin, Esc schließt, NF-03); vollständig per Tastatur bedienbar.
  */
+import { FIXED_TEXT } from '../workspace/terms';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace, Workspace } from '../workspace/types';
 import { FEEDBACK_KINDS, kindName, similarFeedback } from '../workspace/feedback';
@@ -276,7 +277,7 @@ export function FeedbackQuick(props: {
                       <button
                         key={n}
                         type="button"
-                        aria-label={`${n} von 5`}
+                        aria-label={FIXED_TEXT.ofFive(n)}
                         onClick={() => {
                           props.onEase(saved.id, n);
                           setEased(true);

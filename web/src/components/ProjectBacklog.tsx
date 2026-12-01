@@ -6,6 +6,7 @@
  * Ort und Rückgängig. Begriffe (Sprint, Product Backlog, Story Points) stehen sichtbar erklärt dabei.
  * V218: Scrum-Termine einzeln verschieben oder entfallen lassen („Alle Termine …“, Klick auf einen Termin).
  */
+import { FIXED_TEXT } from '../workspace/terms';
 import { type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, Project, Sprint, Workspace } from '../workspace/types';
@@ -256,7 +257,7 @@ export function ProjectBacklog({ ws, p, dispatch, say, onForm }: { ws: Workspace
                   type="button"
                   className="sb__open"
                   ref={(el) => (el ? refs.current.set(n.id, el) : refs.current.delete(n.id))}
-                  title={ranked ? `${T.open} · Alt+Pfeil hoch/runter: Reihenfolge` : T.open}
+                  title={ranked ? `${T.open}${FIXED_TEXT.backlogRank}` : T.open}
                   onClick={() => setCard(n.id)}
                   onKeyDown={ranked ? (e) => onRankKey(e, n, i) : undefined}
                 >

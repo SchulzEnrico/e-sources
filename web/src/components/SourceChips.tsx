@@ -382,7 +382,7 @@ export function SourceNotes({ ws, id, url, title }: { ws: Workspace; id: string;
           {notes.slice(0, 12).map((n) => (
             <li key={n.id}>
               <button type="button" onClick={() => (setOpen(false), openNote(n.id))}>
-                <Icon name="note" size={12} /> {n.title.trim() || n.text.split('\n')[0].replace(/^#+\s*/, '').trim() || 'Ohne Titel'}
+                <Icon name="note" size={12} /> {n.title.trim() || n.text.split('\n')[0].replace(/^#+\s*/, '').trim() || FIXED_TEXT.untitled}
               </button>
             </li>
           ))}

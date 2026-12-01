@@ -3,6 +3,7 @@
  * Schlüssel mit Recht „gist“, Verbinden), danach Zustand, „Jetzt abgleichen“ und „Trennen“.
  * Native <dialog> wie Profil und Hilfe (NF-03): Fokus aufs erste Feld, Esc schließt, Zustand als role=status.
  */
+import { uiLocale } from '../workspace/lang';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { SYNC_TEXT as S } from '../workspace/terms';
@@ -10,7 +11,7 @@ import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, g
 import { gistOff, gistState, syncNow, useGistState } from '../workspace/useGistSync';
 import { backdropClose } from '../workspace/backdrop';
 
-const fmt = (ms: number) => new Date(ms).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+const fmt = (ms: number) => new Date(ms).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
 
 export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose: () => void; onSend: () => void; say: (text: string) => void; onTour?: () => void; children?: ReactNode }) {
   const dlg = useRef<HTMLDialogElement>(null);

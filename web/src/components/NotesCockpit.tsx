@@ -656,7 +656,7 @@ function DeskPicker(props: { title: string; desks: { id: string; title: string; 
           <Icon name="close" size={14} />
         </button>
       </div>
-      {usable.length === 0 && <p className="overview__empty">Es gibt keinen anderen Desk.</p>}
+      {usable.length === 0 && <p className="overview__empty">{FIXED_TEXT.noOtherDesk}</p>}
       <ul className="overview__pick-list">
         {props.desks.map((d) => (
           <li key={d.id || 'main'}>

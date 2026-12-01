@@ -4,6 +4,7 @@
  * Source eine eigene Wahl tragen: „Automatisch“ (wie die Domain), „Im Portal“ oder „Außerhalb“ (neuer Tab bzw.
  * neues Fenster wie im Launcher). Die eigene Wahl geht vor der Domain.
  */
+import { REST_TEXT as R } from './terms';
 import { sameUrlKey } from './bookmarks';
 import type { Bookmark, Workspace } from './types';
 import { hostOf, isBlocked } from './workspace';
@@ -48,7 +49,7 @@ export function openHint(ws: Workspace, url: string, o: SourceOpen, T: {
   portal: (host: string, blocked: boolean) => string;
   out: string;
 }): string {
-  const host = hostOf(url) || 'diese Seite';
+  const host = hostOf(url) || R.thisPage;
   const blocked = autoOutside(ws, url);
   if (o === 'portal') return T.portal(host, blocked);
   if (o === 'out') return T.out;

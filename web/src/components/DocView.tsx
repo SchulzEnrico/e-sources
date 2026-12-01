@@ -1,3 +1,4 @@
+import { uiLocale } from '../workspace/lang';
 import { TASK_STAGE_TEXT as STAGE_WORD } from '../workspace/terms';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import type { DocFile } from '../workspace/docs';
@@ -41,7 +42,7 @@ type Loaded =
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp' };
 const MAX_ROWS = 1000;
 const MAX_COLS = 100;
-const dayTime = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const dayTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** V194 (D3): neuer Absatz im Bearbeiten – Text oder Bild (mit Vorschau-Adresse). */
 type NewView = { k: 'p'; text: string } | { k: 'img'; pic: NewPic; url: string };
@@ -184,7 +185,7 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
 
   const url = 'url' in state ? state.url : undefined;
   const macros = doc.macro || (state.st === 'word' && state.doc.macros) || (state.st === 'excel' && state.wb.macros);
-  const at = new Date(doc.at).toLocaleDateString('de-DE');
+  const at = new Date(doc.at).toLocaleDateString(uiLocale());
   const editable = !!dispatch && (state.st === 'word' || state.st === 'excel');
   const n = countOf(pending);
   const say = (text: string, extra: { alert?: boolean; undo?: () => void } = {}) => setMsg({ text, ...extra });

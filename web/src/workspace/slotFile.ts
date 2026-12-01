@@ -6,6 +6,7 @@
  * die gibt es auf dem anderen Gerät meist nicht. Kategorien der Portale reisen mit Namen, Farben
  * und Zeichen mit und werden beim Laden über den Namen zugeordnet (fehlt eine, wird sie angelegt).
  */
+import { REST_TEXT as R } from './terms';
 import { CATEGORY_ICONS } from './icons';
 import { parsePanel } from './storage';
 import { parseTint, setSlotTint } from './tint';
@@ -115,17 +116,17 @@ export function readSlotFile(text: string): SlotRead {
   try {
     data = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'Die Datei ist kein gültiges JSON.' };
+    return { ok: false, error: R.slotNoJson };
   }
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'Die Datei enthält keinen Slot.' };
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: R.slotNone };
   const d = data as Record<string, unknown>;
   if (d.format === 'e-sources-arbeitsflaeche')
-    return { ok: false, desks: true, error: 'Das ist eine Datei mit allen Desks, kein einzelner Slot. Laden über Einstellungen (Zahnrad) › „Aus Datei laden …“.' };
-  if (d.format !== SLOT_FORMAT) return { ok: false, error: 'Das ist keine Slot-Datei von E-Sources.' };
+    return { ok: false, desks: true, error: R.slotIsDesks };
+  if (d.format !== SLOT_FORMAT) return { ok: false, error: R.slotNotOurs };
   if (typeof d.version !== 'number' || d.version > SLOT_VERSION)
-    return { ok: false, error: 'Die Datei stammt aus einer neueren E-Sources-Version. Bitte E-Sources neu laden.' };
+    return { ok: false, error: R.newerFile };
   const raw = Array.isArray(d.panels) ? d.panels.map(parsePanel).filter((p): p is PanelMeta => !!p) : [];
-  if (raw.length === 0) return { ok: false, error: 'In der Datei ist kein Portal.' };
+  if (raw.length === 0) return { ok: false, error: R.slotNoPortal };
   const panels = raw.slice(0, STACK_MAX).map((p) => {
     const tabs = p.tabs.slice(0, TAB_MAX);
     return portable({ ...p, tabs, activeTab: tabs.some((t) => t.id === p.activeTab) ? p.activeTab : tabs[0].id });

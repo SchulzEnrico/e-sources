@@ -1,3 +1,4 @@
+import { REST_TEXT as R } from './terms';
 import { parseWorkspace, type SyncMeta } from './storage';
 import type { Workspace } from './types';
 import { PARTS, type PartId, type Selection, isAll, partialWorkspace } from './transferParts';
@@ -71,11 +72,11 @@ export function readTransferFile(text: string, now = new Date()): ReadResult {
   }
   if (!data || typeof data !== 'object') return { ok: false, error: FIXED_TEXT.noState };
   const d = data as Record<string, unknown>;
-  if (d.format !== FILE_FORMAT) return { ok: false, error: 'Das ist keine Sicherungsdatei von E-Sources.' };
+  if (d.format !== FILE_FORMAT) return { ok: false, error: R.backupNotOurs };
   if (typeof d.version !== 'number' || d.version > FILE_VERSION)
-    return { ok: false, newer: true, error: 'Die Datei stammt aus einer neueren E-Sources-Version. Bitte E-Sources neu laden.' };
+    return { ok: false, newer: true, error: R.newerFile };
   const savedAt = typeof d.savedAt === 'string' && !Number.isNaN(Date.parse(d.savedAt)) ? d.savedAt : null;
-  if (!savedAt) return { ok: false, error: 'In der Datei fehlt der Speicherzeitpunkt.' };
+  if (!savedAt) return { ok: false, error: R.backupNoTime };
   const ws = parseWorkspace(d.workspace);
   if (!ws) return { ok: false, error: FIXED_TEXT.broken };
   const device = typeof d.device === 'string' ? d.device : FIXED_TEXT.unknownDevice;

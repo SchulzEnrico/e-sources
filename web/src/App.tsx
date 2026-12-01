@@ -203,12 +203,7 @@ const SETTINGS_ICON: Record<SettingsPage, IconName> = { look: 'design', layout: 
 /** F-127: Ansichten des Knopfs „Ansicht“, in der Reihenfolge des Weiterschaltens (wie Hineinzoomen). */
 type ViewKind = 'area' | 4 | 2 | 1;
 const VIEW_NEXT: Record<ViewKind, ViewKind> = { area: 4, 4: 2, 2: 1, 1: 'area' };
-const VIEW_NAME: Record<ViewKind, string> = {
-  area: 'Dashboard (alle Slots)',
-  4: '2 × 2 (4 Portale)',
-  2: '2 (2 Portale nebeneinander)',
-  1: 'Solo (aktives Portal allein)',
-};
+const VIEW_NAME = FIXED_TEXT.viewNames as Record<ViewKind, string>; // V242 (NF-04)
 
 /**
  * F-127: Symbol des Knopfs „Ansicht“ – zeigt die aktuelle Ansicht: freie Arbeitsfläche
@@ -1168,7 +1163,7 @@ function DeskApp(props: DeskProps) {
       });
     }
     dispatch({ type: 'addArea', setup, side, near });
-    offerColors(near ? 'Neuer Slot angelegt.' : side === 'right' ? 'Neuer Slot rechts angelegt.' : side === 'bottom' ? 'Neuer Slot unten angelegt.' : `Neuer Slot ${PLAN_TEXT.side[side]} angelegt.`);
+    offerColors(near ? FIXED_TEXT.slotNew : FIXED_TEXT.slotNewSide(PLAN_TEXT.side[side]));
   };
 
   // F-36: Lesezeichen aus Chrome, Safari, Firefox, Edge (HTML-Datei) übernehmen und die Library so ausgeben.
@@ -3659,7 +3654,7 @@ function DeskApp(props: DeskProps) {
       if (tileMode) return evenNotes();
       if (mode.kind !== 'area') setMode({ kind: 'area' });
       dispatch({ type: 'distribute', setup });
-      const text = `Alle ${view.slots.length} Slots gleich verteilt.`;
+      const text = FIXED_TEXT.slotsEven(view.slots.length);
       if (sizeMode) setSizeSaid(text);
       else notify(text);
     };
@@ -4337,7 +4332,7 @@ function DeskApp(props: DeskProps) {
     // F-52: neuer Desk startet mit dem Standard-Layout dieses Geräts
     dispatch({ type: 'addDesk', win: dest, std: standardContent(ws, display.standard, setup) });
     // F-160: Blockiert der Browser das Fenster, erscheint der neue Desk hier (der alte bleibt gesammelt).
-    if (!openAppWindow(dest)) return props.onSwitch(dest, `„${name}“ angelegt und hier gezeigt – der Browser hat das neue Fenster blockiert. ${DESK_KEYS}`);
+    if (!openAppWindow(dest)) return props.onSwitch(dest, FIXED_TEXT.deskBlocked(name, DESK_KEYS));
     notify(APP_TEXT.newWindow(name));
   };
   /** V117 (PD2): „Eigener Desk“ – neuer Desk nur für ein Projekt, in eigenem Fenster, gleich im Project Desk. */
@@ -4640,7 +4635,7 @@ function DeskApp(props: DeskProps) {
                   )}
                   {over && (
                     <div className={`drop drop--${over} ${drag?.stack ? (drag.stack.ok ? 'drop--in' : 'drop--no') : zoneClass(over)}`}>
-                      <span>{drag?.stack ? (drag.stack.ok ? 'Im Portal ablegen' : `Stack voll (${STACK_MAX})`) : ZONE_LABEL[over]}</span>
+                      <span>{drag?.stack ? (drag.stack.ok ? FIXED_TEXT.dropInPortal : FIXED_TEXT.stackFull(STACK_MAX)) : ZONE_LABEL[over]}</span>
                     </div>
                   )}
                 </>

@@ -3,6 +3,7 @@
  * Mac OS 9/Aqua (nur nachempfunden, ohne Logos und Originalgrafiken), dazu eine Akzentfarbe.
  * Die Akzentfarbe färbt alles Hervorgehobene (Panelnamen, Zurück/Vor, Knöpfe, aktiver Rahmen).
  */
+import { REST_TEXT as R } from './terms';
 import type { Workspace } from './types';
 import { LOOK_TEXT } from './terms';
 
@@ -74,7 +75,9 @@ export const LOOK_DEFAULT: Look = { theme: 'system', accent: ACCENTS.find((a) =>
 export const BACKGROUND: Record<Shown, string> = { dark: '#0c0c0f', light: '#eceef2', win2000: '#d4d0c8', winxp: '#ece9d8', macos9: '#dddddd', aqua: '#ececec', beos: '#d8d8d8', next: '#aaaaaa', amiga: '#0055aa', aero: '#f0f0f0', ubuntu: '#f2f1f0', snowleopard: '#e8e8e8', system7: '#ffffff', atari: '#ffffff', terminal: '#000000' };
 
 /** Wo die Schrift steht – für den Kontrasthinweis. */
-const WHERE: Record<Shown, string> = { dark: 'im dunklen Modus', light: 'im hellen Modus', win2000: 'im Windows-2000-Design', winxp: 'im Windows-XP-Design', macos9: 'im Mac-OS-9-Design', aqua: 'im Aqua-Design', beos: 'im BeOS-Design', next: 'im NeXTSTEP-Design', amiga: 'im Amiga-Design', aero: 'im Aero-Design', ubuntu: 'im Ubuntu-Design', snowleopard: 'im Snow-Leopard-Design', system7: 'im System-7-Design', atari: 'im Atari-Design', terminal: 'im Terminal-Design' };
+const DESIGN_NAME: Record<Exclude<Shown, 'dark' | 'light'>, string> = { win2000: 'Windows 2000', winxp: 'Windows XP', macos9: 'Mac OS 9', aqua: 'Aqua', beos: 'BeOS', next: 'NeXTSTEP', amiga: 'Amiga', aero: 'Aero', ubuntu: 'Ubuntu', snowleopard: 'Snow Leopard', system7: 'System 7', atari: 'Atari', terminal: 'Terminal' };
+/** V242 (NF-04): „im dunklen Modus“, „im Windows-2000-Design“ … bzw. englisch „in dark mode“, „in the Windows 2000 design“. */
+const WHERE = { dark: R.contrastWhere.dark, light: R.contrastWhere.light, ...Object.fromEntries(Object.entries(DESIGN_NAME).map(([k, v]) => [k, R.contrastWhere.other(v)])) } as Record<Shown, string>;
 
 /** Kontrast, ab dem Schrift gut lesbar ist (WCAG AA für normale Schrift). */
 export const CONTRAST_MIN = 4.5;
@@ -118,7 +121,7 @@ export function contrastWarning(accent: string, shown: Shown): string | null {
   // im Terminal zählt die aufgehellte Farbe, die tatsächlich leuchtet
   const r = contrast(shown === 'terminal' ? phosphor(accent) : accent, BACKGROUND[shown]);
   return r < CONTRAST_MIN
-    ? `Schwacher Kontrast (${r.toFixed(1).replace('.', ',')} : 1) – Schrift in dieser Farbe ist ${WHERE[shown]} schwer lesbar.`
+    ? R.contrastWeak(r, WHERE[shown])
     : null;
 }
 

@@ -6,6 +6,7 @@
  * Felder speichern beim Verlassen (und beim Schließen), „Gespeichert.“ steht am Feld (F-214).
  * Native <dialog> (Fokus bleibt drin, NF-03), vollständig per Tastatur bedienbar.
  */
+import { uiLocale } from '../workspace/lang';
 import { type ClipboardEvent, type Dispatch, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Feedback, FeedbackFieldDef, FeedbackKind, FeedbackSeverity, FeedbackState, Workspace } from '../workspace/types';
@@ -75,7 +76,7 @@ const SEV_IDS = ['none', 'minor', 'hinders', 'blocks'] as const;
 const fieldId = (id: string, k: string) => `fbc-${id}-${k}`;
 const when = (iso: string) => {
   const d = new Date(iso);
-  return `${d.toLocaleDateString('de-DE')} ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString(uiLocale())} ${d.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' })}`;
 };
 /** Spur: „new → dropped: Grund“ in Klartext */
 const stateLine = (t: string) => t.replace(/\b(new|seen|planned|done|dropped)\b/g, (s) => C.states[s] ?? s);

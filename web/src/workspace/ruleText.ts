@@ -3,6 +3,7 @@
  * „fertig“ nicht hat, dann den Tag „fertig“ setzen und mich zuständig machen.“ Für Liste, Vorschau im Editor und
  * Bildschirmleser. Rein.
  */
+import { REST_TEXT as R } from './terms';
 import * as No from './notes';
 import * as Ps from './persons';
 import { type KitButton, type KitRule, type Part, type TrigKind, isSchedule } from './ruleKit';
@@ -21,7 +22,7 @@ export const actText = (ws: Workspace, p: Part<string>) => T.actSay(p.k, p.a?.tr
 const actsText = (ws: Workspace, acts: readonly Part<string>[]) => acts.map((x, i) => `${i && acts[i - 1].k === 'fromTpl' && x.k !== 'fromTpl' ? `${T.newCard} ` : ''}${actText(ws, x)}`);
 
 /** Aufzählung „a, b und c“. */
-const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} und ${xs[xs.length - 1]}`);
+const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} ${R.and} ${xs[xs.length - 1]}`);
 
 export function sentenceOf(ws: Workspace, r: Pick<KitRule, 'when' | 'ifs' | 'then'>): string {
   const ifs = r.ifs.map((c) => condText(ws, c));

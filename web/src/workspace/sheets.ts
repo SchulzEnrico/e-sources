@@ -4,6 +4,7 @@
  * Entscheidungen im Claude Doc „F-206 V86 – To-do, Kanban, Eisenhower (Schritt 7)“ (an Trello und
  * unserer UX/UI ausgerichtet). Alles reine Funktionen: Workspace rein, neuer Workspace raus.
  */
+import { REST_TEXT as R } from './terms';
 import type { ColState, Note, NoteColumn, NoteState, NoteView, Workspace } from './types';
 import * as No from './notes';
 import * as ND from './noteDoc';
@@ -386,7 +387,7 @@ export function checklistToTask(ws: Workspace, noteId: string, index: number, vi
   const at = blocks.findIndex((b) => b.k === 'task' && ++k === index);
   if (at < 0) return null;
   const item = blocks[at];
-  const title = ND.plainOf(ND.parseInline(item.text)).trim() || 'Aufgabe';
+  const title = ND.plainOf(ND.parseInline(item.text)).trim() || R.task;
   let next = No.updateNote(ws, noteId, { text: ND.serializeDoc(blocks.filter((_, i) => i !== at)) }, act);
   const c = No.createNote(next, { title: '', text: headText(title), state: item.done ? 'done' : 'open' }, act);
   next = c.ws;
@@ -481,7 +482,7 @@ export const matrixProject = (v: NoteView): string | undefined => (v.owner?.kind
  */
 export const isProjectMatrix = (v: Pick<NoteView, 'kind' | 'owner'>): boolean => v.kind === 'eisenhower' && v.owner?.kind === 'project';
 /** E2: Name einer Projekt-Priorisierung. */
-export const prioName = (project: string): string => `Priorisierung der Projektaufgaben – ${project}`.slice(0, 80);
+export const prioName = (project: string): string => R.prioName(project).slice(0, 80);
 
 /** E4: offene Einträge aus To-do-Listen, die noch nicht in der persönlichen Matrix liegen (ohne Projekt-Vorgänge). */
 export function todoCandidates(ws: Workspace, matrixId: string): { list: NoteView; notes: Note[] }[] {

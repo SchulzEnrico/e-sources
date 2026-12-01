@@ -13,6 +13,7 @@
  * wie bei Trello Butler mit ihrem Namen in der Regel – so gilt eine Regel für „alle Kanbans“ in jedem Board mit
  * einer Spalte dieses Namens. Alles hier ist rein.
  */
+import { REST_TEXT as R } from './terms';
 import type { Workspace } from './types';
 import { KIT_TEXT } from './terms';
 
@@ -174,7 +175,7 @@ export function builtIn(w: BuiltIn, on = false): KitRule {
     case 'archiveOld':
       return { ...base, name: 'Altes Erledigtes archivieren', when: { k: 'check' }, ifs: [{ k: 'doneSince', n: 30 }], then: [{ k: 'archive' }] };
     case 'dueUrgent':
-      return { ...base, name: 'Fälliges wird dringend', when: { k: 'check' }, ifs: [{ k: 'dueIn', n: 1 }, { k: 'state', a: 'open' }, { k: 'urgent', not: true }], then: [{ k: 'urgentSet' }] };
+      return { ...base, name: R.ruleDueUrgent, when: { k: 'check' }, ifs: [{ k: 'dueIn', n: 1 }, { k: 'state', a: 'open' }, { k: 'urgent', not: true }], then: [{ k: 'urgentSet' }] };
   }
 }
 

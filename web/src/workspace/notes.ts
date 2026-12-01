@@ -6,6 +6,7 @@
  * (Workspace.noteViews); eine Notiz kann in mehreren Ansichten zugleich liegen, ohne Kopie.
  * Alles hier sind reine Funktionen: Workspace rein, neuer Workspace raus.
  */
+import { REST_TEXT as R } from './terms';
 import { inScope, newNoteProject } from './deskProject';
 import type {
   Note,
@@ -35,7 +36,7 @@ import { parseColColor } from './columnLook';
 import { cleanWatch } from './watch';
 import { cleanMirrors } from './mirrors';
 import * as FT from './focusTimer';
-import { SHEET_NAME_TEXT } from './terms';
+import { BOARD_START_TEXT, SHEET_NAME_TEXT } from './terms';
 
 /** Höchstens so viele Notizen je Ansicht (Unter-Notizen zählen nicht). */
 export const VIEW_MAX = 200;
@@ -53,7 +54,7 @@ export const TITLE_MAX = 80;
 export const NOTE_STATES: readonly NoteState[] = ['open', 'waiting', 'doing', 'review', 'done', 'archived'];
 export const VIEW_KINDS: readonly NoteViewKind[] = ['block', 'todo', 'kanban', 'eisenhower'];
 /** Spalten eines neuen Kanban-Boards. */
-export const KANBAN_START = ['Offen', 'In Arbeit', 'Erledigt'] as const;
+export const KANBAN_START: readonly string[] = BOARD_START_TEXT.start; // V242 (NF-04): in der Sprache der Oberfläche
 /** V86 (K2): Bedeutung der Start-Spalten. */
 export const KANBAN_STATES: readonly ColState[] = ['open', 'doing', 'done'];
 const COL_STATES: readonly ColState[] = ['open', 'doing', 'review', 'done'];
@@ -600,7 +601,7 @@ export function addColumn(ws: Workspace, viewId: string, name: string, opts: { i
   const cols = v.cols ?? [];
   if (cols.length >= COLUMN_MAX) return { ok: false, reason: 'full' };
   const id = (opts.makeId ?? newId)();
-  const col: NoteColumn = { id, name: name.trim() || `Spalte ${cols.length + 1}`, ids: [] };
+  const col: NoteColumn = { id, name: name.trim() || R.columnNo(cols.length + 1), ids: [] };
   const i = opts.index === undefined ? cols.length : Math.max(0, Math.min(cols.length, opts.index));
   return { ok: true, id, ws: patchView(ws, viewId, (x) => ({ ...x, cols: [...cols.slice(0, i), col, ...cols.slice(i)] })) };
 }
@@ -944,7 +945,7 @@ export function parseNoteViews(v: unknown, noteIds: Set<string>, catIds: Set<str
           const wip = parseWip(c.wip);
           const color = parseColColor(c.color);
           const watch = cleanWatch(c.watch); // V132 (K10d)
-          return { id: c.id as string, name: typeof c.name === 'string' && c.name.trim() ? c.name : 'Spalte', ids: clean(c.ids, used), ...(wip ? { wip } : {}), ...(COL_STATES.includes(c.state as ColState) ? { state: c.state as ColState } : {}), ...(color ? { color } : {}), ...(watch ? { watch } : {}) };
+          return { id: c.id as string, name: typeof c.name === 'string' && c.name.trim() ? c.name : R.column, ids: clean(c.ids, used), ...(wip ? { wip } : {}), ...(COL_STATES.includes(c.state as ColState) ? { state: c.state as ColState } : {}), ...(color ? { color } : {}), ...(watch ? { watch } : {}) };
         });
       view.cols = cols.length ? cols : [{ id: `${raw.id}-1`, name: KANBAN_START[0], ids: [] }];
       // V121 (K3): archivierte Spalten
@@ -955,7 +956,7 @@ export function parseNoteViews(v: unknown, noteIds: Set<string>, catIds: Set<str
           const wip = parseWip(c.wip);
           return {
             id: c.id as string,
-            name: typeof c.name === 'string' && c.name.trim() ? c.name : 'Spalte',
+            name: typeof c.name === 'string' && c.name.trim() ? c.name : R.column,
             ids: clean(c.ids, used),
             ...(wip ? { wip } : {}),
             ...(COL_STATES.includes(c.state as ColState) ? { state: c.state as ColState } : {}),

@@ -7,6 +7,7 @@
  * (role="img") und darunter die Werte als Tabelle zum Aufklappen – für Bildschirmleser und zum Nachlesen.
  * Texte bleiben innerhalb der Zeichenfläche (Leitlinie „Texte in Grafiken nie über Feldränder“). Rechnung in sprints.ts.
  */
+import { uiLocale } from '../workspace/lang';
 import type { Project, Workspace } from '../workspace/types';
 import * as Sp from '../workspace/sprints';
 import { SCRUM_TEXT as T } from '../workspace/terms';
@@ -17,7 +18,7 @@ const W = 560;
 const H = 200;
 const PAD = { l: 34, r: 12, t: 14, b: 30 };
 const short = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
-const num = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const num = (v: number) => v.toLocaleString(uiLocale(), { maximumFractionDigits: 1 });
 /** höchstens so viele Tagesbeschriftungen, damit nichts übereinander steht */
 const MAX_LABELS = 8;
 

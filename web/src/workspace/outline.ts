@@ -5,7 +5,7 @@
  * zum Anpassen entsteht eine Kopie (`copyTemplate`).
  */
 import type { FormDef, FormTemplate, Workspace } from './types';
-import { GPM_D_ID, TEMPLATES_MAX, outlineNumbers, templatesOf } from './formKit';
+import { GPM_D_ID, TEMPLATES_MAX, outlineNumbers, setTemplate, templatesOf } from './formKit';
 
 export type OutlineOp =
   | { kind: 'move'; form: string; by: number }
@@ -119,3 +119,36 @@ function apply(t: FormTemplate, op: OutlineOp): FormTemplate | null {
   }
   return g.name === f.name && g.chapter === f.chapter && g.sub === f.sub ? null : put(g);
 }
+
+/** F-253 Schritt 2 (V226): Aktionen des Fensters „Gliederung“ – über `{ type: 'form' }` im Reducer. */
+export type OutlineAction =
+  | { op: 'outline'; tid: string; edit: OutlineOp }
+  | { op: 'copyTemplate'; pid: string; from: string; name: string; id: string; at: number }
+  | { op: 'outlineUndo'; template: FormTemplate; pid?: string; prevTemplate?: string; at: number };
+
+export const isOutlineAction = (o: { op: string }): o is OutlineAction => o.op === 'outline' || o.op === 'copyTemplate' || o.op === 'outlineUndo';
+
+export function applyOutline(ws: Workspace, o: OutlineAction): Workspace {
+  if (o.op === 'outline') return editOutline(ws, o.tid, o.edit) ?? ws;
+  if (o.op === 'copyTemplate') {
+    // Kopie anlegen und das Projekt gleich darauf umstellen – so wirkt jede weitere Änderung sofort auf dem Blatt
+    const next = copyTemplate(ws, o.from, o.name, o.id);
+    return next ? setTemplate(next, o.pid, o.id, o.at) : ws;
+  }
+  // Rückgängig: Vorlage wie vorher (fehlt sie, war es die Kopie – dann weg damit und das Projekt zurück)
+  const list = ws.formTemplates ?? [];
+  const at = list.findIndex((t) => t.id === o.template.id);
+  if (o.prevTemplate !== undefined && o.pid) {
+    const rest = list.filter((t) => t.id !== o.template.id);
+    const back = { ...ws, formTemplates: rest.length ? rest : undefined };
+    if (!rest.length) delete back.formTemplates;
+    return setTemplate(back, o.pid, o.prevTemplate, o.at);
+  }
+  if (at < 0) return ws;
+  const formTemplates = list.slice();
+  formTemplates[at] = JSON.parse(JSON.stringify(o.template)) as FormTemplate;
+  return { ...ws, formTemplates };
+}
+
+/** Format eines Blatts in Worten (Spalte „Format“ im Fenster „Gliederung“). */
+export const formatOf = (f: FormDef): 'table' | 'fields' | 'record' | 'chart' | 'portfolio' | 'figure' => f.layout;

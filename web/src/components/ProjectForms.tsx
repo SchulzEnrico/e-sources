@@ -16,6 +16,9 @@ import { Fragment, type KeyboardEvent, type ReactNode, type TextareaHTMLAttribut
 import type { Action } from '../workspace/useWorkspace';
 import type { FormDef, FormFieldType, Project, Workspace } from '../workspace/types';
 import * as Fk from '../workspace/formKit';
+import * as Ol from '../workspace/outline';
+import { OutlinePanel } from './OutlinePanel';
+import { OUTLINE_TEXT } from '../workspace/terms';
 import * as Ps from '../workspace/persons';
 import { newId } from '../workspace/workspace';
 import { ABBREV_TEXT, abbrevMap, ownAbbrevs } from '../workspace/abbrevs';
@@ -116,6 +119,8 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
     return () => window.removeEventListener('keydown', onKey);
   }, [back, fid]);
   const [panel, setPanel] = useState(false);
+  // F-253 Schritt 2 (V226): Fenster „Gliederung“
+  const [outline, setOutline] = useState(false);
   const [useTask, setUseTask] = useState('');
   const [usePerson, setUsePerson] = useState('');
   // V113: Einzelansicht (Arbeitspaket, Statusbericht) – gewählte Zeile; Ziel für neue Abnahmekriterien
@@ -145,7 +150,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
     tell(T_SR.done(sampleHere.name, r.added), () => dispatch({ type: 'sampleRefreshUndo', undo: u }));
     window.setTimeout(() => document.querySelector<HTMLElement>('.sheet__msg .note__undo')?.focus(), 60);
   };
-  const run = (op: Fk.FormOp) => dispatch({ type: 'form', op });
+  const run = (op: Fk.FormOp | Ol.OutlineAction) => dispatch({ type: 'form', op });
 
   useEffect(() => (setMsg(null), setAbkMsg(null)), [form.id, p.id]);
   // V159 (Enrico 14:24 „Die Meldung bleibt zu lange stehen“): Meldungen im Formular schließen nach der eingestellten
@@ -991,12 +996,16 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             />
           </span>
         )}
+        {/* F-253 Schritt 2 (V226): Gliederung der Vorlage – neben dem Vorlagen-Wechsel */}
+        <button type="button" className="help__run pjf__outlinebtn" aria-expanded={outline} aria-controls={outline ? `${base}-outline` : undefined} title={OUTLINE_TEXT.buttonHint} onClick={() => (setOutline(!outline), setPanel(false))}>
+          {OUTLINE_TEXT.button}
+        </button>
         {Fk.canAddRow(form) && form.source !== 'uses' && form.source !== 'accept' && form.source !== 'wpReports' && (
           <button type="button" className="help__run pjf__addrow" title={T.addRowHint} onClick={() => add()}>
             <Icon name="plus" size={13} className="icon icon--inline" /> {T.addRow}
           </button>
         )}
-        {form.layout !== 'figure' && <button type="button" className="help__run pjf__fieldsbtn" aria-expanded={panel} aria-controls={panel ? `${base}-fields` : undefined} title={T.fieldsHint} onClick={() => setPanel(!panel)}>
+        {form.layout !== 'figure' && <button type="button" className="help__run pjf__fieldsbtn" aria-expanded={panel} aria-controls={panel ? `${base}-fields` : undefined} title={T.fieldsHint} onClick={() => (setPanel(!panel), setOutline(false))}>
           {T.fields}
         </button>}
         <span className={`pjf__open${openCount ? ' is-open' : ''}`} title={T.openHint}>
@@ -1043,6 +1052,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         </p>
       )}
       {panel && <FieldsPanel id={`${base}-fields`} ws={ws} p={p} form={form} run={run} tell={tell} onClose={() => setPanel(false)} />}
+      {outline && <OutlinePanel id={`${base}-outline`} ws={ws} p={p} run={run} tell={tell} onClose={() => (setOutline(false), window.setTimeout(() => { const b = sectionRef.current?.querySelector<HTMLElement>('.pjf__outlinebtn'); (b && b.offsetParent ? b : sectionRef.current?.querySelector<HTMLElement>('.dc__top [aria-label^="Kopf der Ansicht"]') ?? b)?.focus(); }, 0))} />}
       {form.source === 'uses' && (
         <form className="dc__new" aria-label={T.addRowHint} onSubmit={(e) => (e.preventDefault(), useTask && usePerson && add({ task: useTask, person: usePerson }))}>
           <label>
@@ -1120,6 +1130,8 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             <span className="paper__project"><PaperLogo p={p} dispatch={dispatch} say={say} />{p.name}</span>
           </header>
           <h2 className="paper__h">{form.chapter} {form.name}</h2>
+          {/* F-253 (V226): Untertitel im Wortlaut des Leitfadens */}
+          {form.sub && <p className="paper__sub">{form.sub}</p>}
       {form.layout === 'chart' && curve && (
         <figure className="pjf__figure">
           {curve.months.length ? (
@@ -1758,7 +1770,7 @@ function Cell({ ws, p, form, rowId, col, miss, label, onSet }: { ws: Workspace; 
 const FIELD_TYPES: FormFieldType[] = ['text', 'number', 'date', 'choice', 'bool', 'person'];
 
 /** „Felder“: Spalten zeigen/ausblenden, eigene Felder anlegen/löschen, Vorlage speichern bzw. löschen. */
-function FieldsPanel({ id, ws, p, form, run, tell, onClose }: { id: string; ws: Workspace; p: Project; form: FormDef; run: (o: Fk.FormOp) => void; tell: (t: string, undo?: () => void) => void; onClose: () => void }) {
+function FieldsPanel({ id, ws, p, form, run, tell, onClose }: { id: string; ws: Workspace; p: Project; form: FormDef; run: (o: Fk.FormOp | Ol.OutlineAction) => void; tell: (t: string, undo?: () => void) => void; onClose: () => void }) {
   const all = Fk.columnsOf(p, form, true);
   const hidden = new Set(p.forms?.hidden?.[form.id] ?? []);
   const own = p.forms?.extra?.[form.id] ?? [];

@@ -42,6 +42,8 @@ export const TERMS = {
   taskManual: 'Planung = wer die Termine eines Vorgangs setzt: automatisch rechnet E-Sources sie aus den Vorgängern, manuell bleiben deine eigenen Termine stehen (wie in MS Project)',
   severity: 'Schweregrad = wie stark eine gemeldete Sache die Arbeit stört: stört kaum, behindert oder blockiert',
   problem: 'Problemstellung = die Beschreibung einer Meldung nach festen Fragen: Anlass & Kontext, Lösungsansatz, Relevanz, Hypothesen und Vermerke zur Weiterverarbeitung',
+  // F-253 Schritt 2 (V226)
+  outline: 'Gliederung = Reihenfolge, Nummern, Titel und Untertitel der Kapitel-Blätter einer Vorlage. Die Inhalte hängen am Blatt, nicht an der Nummer: Umsortieren und Ausblenden ändern keine Daten.',
   feedback: 'Feedback = Rückmeldung an die Entwicklung von E-Sources: ein Fehler, ein Wunsch, eine Frage oder Lob. Wird in der App gesammelt (Cockpit „Feedback“) und lässt sich als Datei weitergeben',
   gantt: 'Gantt = Balkenplan wie in MS Project bzw. iTaskX: links die Vorgänge als Tabelle, rechts jeder Vorgang als Balken auf der Zeitachse; Pfeile zeigen, was auf was folgt',
   kanbanTimeline: 'Zeitleiste = jede Karte als Balken von „nicht beginnen vor“ (Start) bis „fällig“ auf einer Zeitachse, wie Trello „Zeitleiste“ – ein kleiner Gantt für das Board',
@@ -5799,6 +5801,8 @@ export const PORTAL_SHOW_TEXT = {
  * Glossar-Begriffs. Erscheint im Glossar und in der Hilfe als Zeile „Beispiel: …“ – auch bei Begriffen ohne Bild.
  */
 export const TERM_EXAMPLE: Record<string, string> = {
+  // F-253 Schritt 2 (V226)
+  gliederung: 'In der Kopie von „GPM Level D“ rückst du „Nicht-Ziele“ unter „Projektziele“ ein – mit „Nummern: Automatisch“ heißt es dann 2.1, und die eingetragenen Nicht-Ziele bleiben, wo sie waren.',
   // V222 (F-230 D)
   abgleich: 'In MS Project hat jemand „Projektstart“ verschoben – beim Einlesen zeigt die Vorschau genau diese Änderung, du setzt den Haken und übernimmst.',
   // F-104 Scrum (V212)
@@ -6329,3 +6333,73 @@ export const SORT_OWN_TEXT = {
   whyLibrary: 'Vorschlag aus deiner Library',
   whyKnown: 'Vorschlag für bekannte Seiten',
 };
+
+/** F-254 (V226, Doc V226 „Einstellungen nach Kategorien“, entschieden 08:24 „io“): Zahnrad als Startseite mit
+ *  Hilfe und Feedback oben und acht Kategorien darunter; jede Kategorie eine eigene Menüseite mit „‹ Zurück“. */
+export const SETTINGS_TEXT = {
+  label: 'Einstellungen',
+  labelNew: (n: number) => `Einstellungen – ${n} neue Feedback-Meldung${n === 1 ? '' : 'en'}`,
+  help: 'Hilfe',
+  helpHint: 'Alle Funktionen und Begriffe mit Tastenkürzeln · Taste ?',
+  feedback: 'Feedback …',
+  feedbackNew: (n: number) => `Feedback … (${n} neu)`,
+  feedbackHint: 'Fehler melden, Wunsch oder Frage hinterlassen – das Fenster öffnet sich hier · Alt/⌥+F',
+  feedbackAll: 'Alle Meldungen im Cockpit',
+  feedbackAllHint: 'Cockpit am Rad „Feedback“ – alle deine Meldungen als Board',
+  more: '›︎',
+  back: (name: string) => `‹︎ Zurück · ${name}`,
+  backHint: 'Zurück zur Übersicht der Einstellungen · ← oder Esc',
+  helpOn: (name: string) => `Hilfe zu „${name}“`,
+  pages: {
+    look: { name: 'Darstellung', hint: 'Design, Fokusanzeige, Symbole' },
+    layout: { name: 'Anordnung & Bildschirm', hint: 'Layouts, Wunsch-Anordnung, Bildschirm, Ausrichtung, Reihen' },
+    portals: { name: 'Portale & Leistung', hint: 'Pausieren, Gruppe hervorheben, zuletzt geschlossen' },
+    tools: { name: 'Werkzeuge', hint: 'Lineal, Farbpipette' },
+    web: { name: 'Web & Lesezeichen', hint: 'Suchmaschine, „An E-Sources senden“, Import, Sortierhilfe' },
+    data: { name: 'Daten & Geräte', hint: 'Auf anderes Gerät, sichern, laden, Abgleich' },
+    profile: { name: 'Profil & Beispiele', hint: 'Profil, Beispiel-Sources, Beispielprojekte' },
+    tours: { name: 'Touren', hint: 'Tour starten, Touren automatisch zeigen' },
+  },
+} as const;
+export type SettingsPage = keyof typeof SETTINGS_TEXT.pages;
+
+/** F-253 Schritt 2 (V226, Doc V225 R3/R4): Fenster „Gliederung“ einer Formular-Vorlage. */
+export const OUTLINE_TEXT = {
+  button: 'Gliederung',
+  buttonHint: 'Reihenfolge, Nummern, Titel und Untertitel der Kapitel dieser Vorlage anpassen, Kapitel ein- und ausblenden',
+  head: (name: string) => `Gliederung – ${name}`,
+  term: TERMS.outline,
+  builtIn: (name: string) => `„${name}“ wird mitgeliefert und bleibt unverändert. Zum Anpassen legst du eine Kopie an – dieses Projekt nutzt sie dann gleich.`,
+  copy: 'Kopie anlegen und anpassen',
+  copied: (name: string) => `Kopie „${name}“ angelegt – dieses Projekt nutzt sie jetzt.`,
+  copyFull: 'Höchstens 20 eigene Vorlagen – lösche zuerst eine unter „Felder“.',
+  name: 'Name der Vorlage',
+  renamed: (name: string) => `Vorlage heißt jetzt „${name}“.`,
+  numbers: 'Nummern',
+  numbersAuto: 'Automatisch',
+  numbersOwn: 'Eigene',
+  numbersHint: 'Automatisch: E-Sources zählt nach Reihenfolge und Einrückung (1, 1.1, 1.1.1). Eigene: jede Nummer steht so da, wie du sie einträgst.',
+  numbersNowAuto: 'Nummern zählen jetzt automatisch.',
+  numbersNowOwn: 'Nummern sind jetzt eigene – die bisherigen bleiben stehen.',
+  colNo: 'Nr.',
+  colTitle: 'Titel',
+  colSub: 'Untertitel',
+  colIcb: 'ICB-Bezug',
+  colFormat: 'Format',
+  colShown: 'im Bericht',
+  subPlaceholder: 'z. B. im Wortlaut des Leitfadens',
+  icbHint: 'Kompetenzelement der ICB 4.0, auf das sich das Blatt bezieht',
+  formats: { table: 'Tabelle', fields: 'Felder', record: 'Feldliste je Zeile', chart: 'Diagramm', portfolio: 'Grafik', figure: 'Grafik' } as Record<string, string>,
+  up: 'Nach oben', down: 'Nach unten', indent: 'Einrücken', outdent: 'Ausrücken',
+  keysHint: 'Ziehen oder Alt/⌥+Pfeil hoch/runter verschiebt, Alt/⌥+Pfeil rechts/links rückt ein und aus. Das Deckblatt bleibt vorn.',
+  rowLabel: (no: string, name: string) => `${no} ${name}`.trim(),
+  moved: (name: string) => `„${name}“ verschoben.`,
+  indented: (name: string, depth: number) => (depth ? `„${name}“ ist jetzt Unterkapitel (Ebene ${depth + 1}).` : `„${name}“ ist jetzt Kapitel.`),
+  hidden: (name: string) => `„${name}“ ausgeblendet – fehlt in Kapitel-Rad, Inhalt, Bericht und Suche; die Inhalte bleiben.`,
+  shown: (name: string) => `„${name}“ wieder im Bericht.`,
+  changed: (name: string) => `„${name}“ geändert.`,
+  undo: 'Rückgängig',
+  undone: 'Rückgängig gemacht.',
+  cover: 'Deckblatt',
+  close: 'Schließen',
+} as const;

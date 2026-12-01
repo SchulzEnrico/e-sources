@@ -77,6 +77,7 @@ const prepareTexts = (n: PrepareNames): Pr.PrepareTexts => ({
   changeOptions: n.changeOptions,
 });
 import * as Rk from './risks';
+import * as Ol from './outline';
 import * as Fk from './formKit';
 import * as In from './inbox';
 import * as Sm from './samples';
@@ -356,7 +357,7 @@ export type Action =
   | { type: 'steerAdd'; project: string; kind: Rk.SteerType; id: string; title: string; text?: string; at: number; by?: string }
   | { type: 'riskEdit'; id: string; patch: Rk.RiskPatch }
   /** F-226 (V109): Formular-Baukasten – Zellen, Zeilen, eigene Felder, Vorlagen */
-  | { type: 'form'; op: Fk.FormOp }
+  | { type: 'form'; op: Fk.FormOp | Ol.OutlineAction }
   /** F-104 Scrum (V212): Sprints, Backlog, Story Points (sprints.ts) */
   | { type: 'scrum'; op: Sp.ScrumOp }
   | { type: 'scrumTime'; pid: string; key: Se.ScrumTimeKey; value: string }
@@ -820,7 +821,8 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'riskEdit':
       return Rk.editRisk(ws, a.id, a.patch);
     case 'form':
-      return Fk.applyForm(ws, a.op);
+      // F-253 Schritt 2 (V226): Gliederung einer Vorlage (outline.ts)
+      return Ol.isOutlineAction(a.op) ? Ol.applyOutline(ws, a.op) : Fk.applyForm(ws, a.op);
     case 'changeEdit':
       return Rk.editChange(ws, a.id, a.patch);
     case 'changeDecide':

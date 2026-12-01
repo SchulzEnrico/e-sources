@@ -394,7 +394,7 @@ export function reportHtml(ws: Workspace, pid: string, o: { version?: string; da
 body { font: 10.5pt/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1b1b; margin: 0; }
 h1 { font-size: 20pt; margin: 0 0 4pt; } h2 { font-size: 13pt; margin: 18pt 0 6pt; border-bottom: 1px solid #999; padding-bottom: 2pt; break-after: avoid; }
 h3 { font-size: 11pt; margin: 10pt 0 4pt; break-after: avoid; }
-.meta { color: #555; margin: 0 0 12pt; } .icb { color: #666; font-weight: normal; font-size: 9pt; }
+.meta { color: #555; margin: 0 0 12pt; } .icb { color: #666; font-weight: normal; font-size: 9pt; } .sub { color: #555; font-style: italic; margin: -4pt 0 10pt; }
 .calc { display: block; color: #666; font-style: italic; font-weight: normal; font-size: 8.5pt; } .over { color: #d00000; }
 table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; table-layout: fixed; } th, td { border: 1px solid #bbb; padding: 3pt 4pt; vertical-align: top; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; hyphens: auto; }
 @page wide { size: A4 landscape; margin: 18mm 14mm 16mm; }
@@ -587,7 +587,8 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
   const cols = Fk.columnsOf(p, f);
   const rows = Fk.rowsOf(ws, p.id, f);
   const wide = Fk.isWideForm(f, cols.length);
-  const out: string[] = [`<section id="f-${esc(f.id)}"${wide ? ' class="wide"' : ''}><h2>${esc(`${f.chapter} ${f.name}`)}${f.icb ? ` <span class="icb">ICB4 ${esc(f.icb)}</span>` : ''}</h2>`];
+  // F-253 (V226): Untertitel unter der Überschrift
+  const out: string[] = [`<section id="f-${esc(f.id)}"${wide ? ' class="wide"' : ''}><h2>${esc(`${f.chapter} ${f.name}`)}${f.icb ? ` <span class="icb">ICB4 ${esc(f.icb)}</span>` : ''}</h2>${f.sub ? `<p class="sub">${esc(f.sub)}</p>` : ''}`];
   const val = (rowId: string, c: Fk.FormCol) => displayValue(ws, p, c, Fk.cellValue(ws, p.id, f, rowId, c.key));
   if (f.layout === 'figure') {
     // F-234: Grafik-Blatt (Zielhierarchie, Organigramm, Phasenplan, PSP, Balkenplan, Auslastung)
@@ -868,7 +869,7 @@ function layoutCss(p: Project): string {
   if (l.head !== D.head) css.push(`td.is-strong, .over, .toc__main > a { color: ${l.head}; }`);
   if (l.label !== D.label) css.push(`th, table.kv th, table.charter .grid th { background: ${l.label}; }`);
   if (l.line !== D.line) css.push(`th, td { border-color: ${l.line}; } h2 { border-bottom-color: ${l.line}; }`);
-  if (l.muted !== D.muted) css.push(`.calc, .meta, .icb { color: ${l.muted}; }`);
+  if (l.muted !== D.muted) css.push(`.calc, .meta, .icb, .sub { color: ${l.muted}; }`);
   // V155 (G3 Rest): Schrift und Größen, Tabellen (Kopf, Raster)
   if (l.font !== D.font) css.push(`body { font-family: ${FONT_CSS[l.font]}; }`);
   if (l.textSize !== D.textSize) css.push(`body { font-size: ${(10.5 * l.textSize) / 100}pt; }`);

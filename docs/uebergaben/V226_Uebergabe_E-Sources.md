@@ -1,0 +1,50 @@
+# Übergabe V226 → V227 E-Sources
+
+Stand: 01.12.2026 · Chat V226 · Nächster Chat: **V227 E-Sources**
+
+## Startanweisung für den neuen Chat
+
+> Das ist Chat **V227 E-Sources**. Lies diese Übergabedatei, dann im Lastenheft **„Gebaut V226“**, **F-253**, **F-254**, **F-232**, **F-116** und die Leitlinien wie in `V192_Uebergabe_E-Sources.md` (Docs-Liste wie in `V222_Uebergabe_E-Sources.md`, dazu Doc V223, V224, V225 und **neu Doc V226** unten). **Zuerst Doc V218 „Feierabend-Schalter und Case-Vorlagen“ auf Antwort/Kommentare prüfen** (Doc-Slug `bc9452f3-ae2d-485b-bafc-d40a9a19b39d`; Fragen-Tabelle im Reiter `7d863bfe-be86` – `export` Format `markdown`, Spalte „Antwort Enrico“; „io“ = alle Vorschläge übernehmen); dann alle anderen Docs nur auf neue Kommentare (Abfrage je Doc: `container {kind: project, id: <Doc-Slug>}`, `object: "utterance"`, ohne `payload`; alle bisherigen Einträge sind vom 28./29.11.; Kennungen: `grep -ohE "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|artifact/[A-Za-z0-9]{20,24}" V189_* V190_* V192_* V195_* V202_* V209_* V210_* V211_* V212_* V215_* V216_* V218_* V222_* V223_* V224_* V225_* V226_* | sed 's#artifact/##' | sort -u` – Doc V226 ist der Slug `83c603bc-406a-4e31-885e-d01874487882`). **Stehen in Enricos Startnachricht Platzhalter, gleich mit `AskUserQuestion` abfragen.** **Erstes Paket V227:** Neue Wünsche von Enrico gehen vor. Dann **F-253 Schritt 3: mitgelieferte Vorlagen** „ICB 4.0 – Projektmanagement“ (28 Kompetenzelemente 4.3.1–4.3.5, 4.4.1–4.4.10, 4.5.1–4.5.13; Zuordnung der Blätter über ihren ICB-Bezug wie Tabelle im Doc V225; Elemente ohne Blatt als **Textkapitel** – dafür braucht es ein Textblatt, `layout: 'text'` o. ä., mit Kompetenzindikatoren als Gedankenstütze) und „GPM Level D – Report 2020 (Z01D Rev. 09)“ (Nummern Befund 1 im Doc V225; Ergänzungen 9.3, 12.5, 12.6, 12.7, 15.2; 12.1 AP-Statusbericht, 12.4 Projekt-Statusbericht). Beide wie `GPM_D` mitgeliefert und nicht änderbar (`isBuiltIn` in `outline.ts` auf alle drei erweitern, `templatesOf`), mit `sub` und `depth`. Ziel Schritte 1–3 bis **Do 03.12.**, Termin Fr 04.12., Testphase ab 07.12. **Dazu: PDF zu Doc V225 aus dem aktuellen Doc erneuern** (Doc-Slug `7d061b6d-6182-4a14-ba6a-4486ff58aebd`, Reiter `2b56e2a4-51f6`; `export` markdown → Text in `$HOME/pdf/v225.md` schreiben → `pandoc` → .docx → `soffice --headless --convert-to pdf` → `docs/Arbeitspakete/F-232_V225_ICB4_Blaetter_gegen_Report.pdf` überschreiben; in V226 aus Platzgründen nicht mehr geschafft). F-116 erst nach dem 04.12. Funktion vor Design. Enricos Daten nicht verändern: nur `?test=voll` (http://localhost:2910/?test=voll, Ansicht zuerst 1440 × 900), nicht auf „Bericht“ klicken, keine localStorage-Schlüssel setzen. **Bevor unter `web/src` gespeichert wird, Enrico fragen, ob er gerade in seiner App arbeitet** (Vite lädt sonst neu). Vor der Übergabe `python3 tools/live_project.py V<n> <JJJJ-MM-TT>` (**nie mit `--help`**). Handbuch mitführen, Dashboards wie V127, am Ende Begrüßungstext + Projektstand; Summary, Description, Begrüßungstext vollständig im Chat. **Antworten an Enrico immer auf Deutsch – auch die Beschreibungen der Werkzeug-Aufrufe; „wir bauen“.** Bei Terminal-/Technik-Anleitungen immer nur den nächsten Schritt nennen und nachfragen. Neue Zeichen im Code immer mit U+FE0E. `xmlLite.ts` gehört MS Project – der Office-Leser heißt `officeXml.ts`. Gesamtkonzept des Designs und Accessibility immer mitdenken. iCloud-Ablage und Desktop-App erst nach dem 04.12.; F-207 als Doc nach dem 04.12. Enrico arbeitet zusätzlich an einem 27"- und einem 49"-Monitor.
+
+**Ordner/Test:** wie V192 (`$HOME/vt2` nach `V157_Uebergabe_E-Sources.md` Z. 11–17; VM ist nach jedem Chat leer – erst `ls $HOME/vt2` prüfen, sonst neu anlegen). Tests im Vordergrund (`timeout 175 bash $HOME/vt2/run.sh > $HOME/vt2/all.txt`, `timeout_ms: 180000`; Summe: `awk '/grün/{g+=$1; r+=$3} END{print g" grün, "r" rot"}' $HOME/vt2/all.txt`). Tests V226: **1206** grün (**82** `*.test.ts`). `npx tsc --noEmit -p .` sauber. F-Punkte in `gpm.test.ts`: **218** (V226 mit F-254). Dateien nur direkt auf dem Rechner ändern (python/sed über `device_bash`). Eingebauter Browser: Zahnrad steckt bei 1440 px unter „weitere“ (Knopf „Kopfleiste: n weitere Elemente“); in der Ansicht „Formulare“ steckt „Gliederung“ unter „Kopf der Ansicht: n weitere“. Das Ansicht-Rad dreht man mit `ArrowUp` und wartet je Schritt, bis sich `aria-valuetext` ändert. Titel in „Gliederung“ sind Eingabefelder – Zeilen über `.ol__row[data-ol="<Blatt-Id>"]` wählen.
+
+**Docs:** K14–V225 ohne neue Kommentare (geprüft 01.12. ~08:22); Doc V218 weiter **ohne Antwort**. **Neu Doc V226 „E-Sources – Einstellungen nach Kategorien, Hilfe und Feedback (V226)“** https://claude.ai/artifact/HGmrGh4QbS2b35V5tDkeqP (Doc-Slug `83c603bc-406a-4e31-885e-d01874487882`, Reiter `38de05ee-ca5a`, Body `4b5614ef-f186`) – **entschieden 08:24 „io“** (E1–E10 wie Vorschlag, Spalte gefüllt), gebaut als F-254. PDF `docs/Arbeitspakete/F-254_V226_Einstellungen_Kategorien.pdf`. In `docs/Arbeitspakete` liegen **67** Entscheidungs-PDFs. Offen aus V224: Doc V224 Nachtrag SN6.
+
+## Was in V226 gebaut wurde
+
+1. **F-254 Einstellungen nach Kategorien** (Enrico 08:16/08:18, entschieden 08:24): Zahnrad als Startseite – oben Hilfe (Taste ?), Feedback … (Alt/⌥+F), Alle Meldungen im Cockpit; darunter acht Kategorien als eigene Menüseiten mit „‹ Zurück“ (← und Esc) und „Hilfe zu …“: Darstellung · Anordnung & Bildschirm · Portale & Leistung · Werkzeuge · Web & Lesezeichen · Daten & Geräte · Profil & Beispiele · Touren. Knöpfe „?“ und „Feedback“ aus der Kopfleiste entfernt, Zahl neuer Meldungen am Zahnrad, Fuß mit Version. Zurück mit ←/Esc gilt auch für „Kanban …“ in NewTask. Touren, Update-Hinweis, Hilfe, Handbuch nachgezogen; Test `settings.test.ts`.
+2. **F-253 Schritt 2 – Fenster „Gliederung“** (`OutlinePanel.tsx`): Knopf neben dem Rad „Vorlage“; Zeilen mit Nummer, Titel, Untertitel, ICB-Bezug, Format, „im Bericht“; ziehen, Alt+Pfeile, Knöpfe ↑ ↓ ‹ ›; Rad „Nummern“ Automatisch · Eigene; „Kopie anlegen und anpassen“ für „GPM Level D“; Meldungen mit Rückgängig am Ort. Aktionen `outline`, `copyTemplate`, `outlineUndo` (`outline.ts`, Reducer). Untertitel auf dem Blatt und im Bericht. Fehler behoben: Lücke in automatischen Nummern bei ausgeschaltetem Scrum.
+3. Hilfe „Gliederung einer Vorlage“, Glossar „Gliederung“ mit Beispiel, Tour „Formulare“ Schritt „Gliederung“, Handbuch 7.1/9/10/11 und Änderungsverzeichnis V226; Lastenheft F-254, F-253-Stand, „Gebaut V226“; `APP_VERSION = 'V226'`; Live-Projekt V226 (222 F-Punkte, 174 fertig, 18 teilweise, 26 offen).
+
+## Offen
+
+- **F-253 Schritt 3** (Vorlagen ICB 4.0 und Report 2020) – erstes Paket V227, Ziel Do 03.12.; danach Schritte 4–6.
+- **PDF zu Doc V225 erneuern** (siehe Startanweisung).
+- **Neue Frage an Enrico (Uhr bei 1440/1920 px):** Gemessen nach F-254 unverändert (1440 px: Ziffern 142 px rechts der Mitte, 1920 px: 123 px; ab 2560 px genau mittig). Grund: Links in der Leiste steht mehr als rechts. Die Suche 240 → 180 px brächte nur rund 30 px. Möglichkeiten zum Vorschlagen: bei knappem Platz weitere Knöpfe links (z. B. View-Rad, Arbeitsweise) früher unter „weitere“ schieben, oder auf kleinen Bildschirmen die Uhr bewusst rechts der Suche lassen. Als kurzes Doc oder Frage vorlegen.
+- Kleinigkeit: Nach „Schließen“ im Fenster „Gliederung“ springt der Fokus auf „Kopf der Ansicht: n weitere“, wenn der Knopf dort steckt (geprüft); auf großen Bildschirmen zurück auf „Gliederung“.
+- Abgleich-Fenster: Link „Schlüssel-Seite“ prüfen; Vorschläge an Enrico: Englisch NF-04, Kanban-Ansichten bei 5120 px.
+- Aus V224: Doc V224 Nachtrag SN6; F-252 VoiceOver ab 07.12.; F-230 echte Dateien, F-251, F-116, F-189, F-200, F-209, F-207, iCloud-Ablage, Desktop-App.
+
+## Prüfliste für Enrico (zusätzlich zu V77–V225, ab 07.12.)
+
+- **Zahnrad:** Startseite mit Hilfe, Feedback …, Alle Meldungen im Cockpit und acht Kategorien; jede Kategorie öffnen, „‹ Zurück“, ← und Esc (Fokus wieder auf der Kategorie), Esc auf der Startseite schließt; „Hilfe zu …“ unten auf jeder Seite. Zahl am Zahnrad bei neuen Feedback-Meldungen. Taste ? und Alt/⌥+F wie bisher; Feedback-Fenster erscheint unter dem Zahnrad. Kopfleiste ohne „?“ und „Feedback“. VoiceOver: Startseite und Unterseiten ansagen lassen.
+- **Gliederung:** Project Desk › Formulare › „Gliederung“ – „Kopie anlegen und anpassen“, Zeile ziehen und mit Alt+Pfeilen verschieben/einrücken, Untertitel eintragen (steht auf dem Blatt und im Bericht), Haken „im Bericht“ aus (Kapitel-Rad zählt eins weniger), Rückgängig, Rad „Nummern“ Automatisch/Eigene; 27" und 49": Fenster breit genug, Zeilen lesbar.
+
+## Commit-Text V226 (e-sources)
+
+**Summary:** `V226: Einstellungen nach Kategorien mit Hilfe und Feedback im Zahnrad, F-253 Gliederung – Fenster`
+
+**Description:**
+```
+- F-254 (Enrico 08:16/08:18, entschieden 08:24 „io“): Zahnrad als Startseite – oben Hilfe (?), Feedback … (Alt/⌥+F) und „Alle Meldungen im Cockpit“, darunter acht Kategorien als eigene Seiten mit „‹ Zurück“ (← und Esc) und „Hilfe zu …“
+- Knöpfe „?“ und „Feedback“ aus der Kopfleiste entfernt, Zahl neuer Meldungen am Zahnrad; Touren, Update-Hinweis, Hilfe und Handbuch nachgezogen
+- Menüseiten allgemein: ← und Esc führen eine Seite zurück (auch „Kanban …“ in NewTask)
+- Entscheidungs-Doc V226 „Einstellungen nach Kategorien, Hilfe und Feedback“; PDF in docs/Arbeitspakete
+- F-253 Schritt 2: Fenster „Gliederung“ neben dem Rad „Vorlage“ – verschieben (ziehen, Alt+Pfeile), ein- und ausrücken, Titel und Untertitel, im Bericht ein/aus, Nummern automatisch oder eigene, „Kopie anlegen und anpassen“, Rückgängig am Ort
+- Untertitel auf dem Blatt und im Bericht; Fehler behoben: Lücke in automatischen Nummern bei ausgeschaltetem Scrum
+- Hilfe, Glossar „Gliederung“, Tour „Formulare“, Handbuch 7.1/9/10/11; Lastenheft F-254, „Gebaut V226“
+- Tests 1206 (82 Dateien), APP_VERSION V226, Live-Projekt V226, Übergabe V226
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Thf8Q6Ds3LByTj6RWYYjt4
+```

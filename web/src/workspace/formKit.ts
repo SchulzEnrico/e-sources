@@ -631,8 +631,9 @@ export function resolvedTemplate(t: FormTemplate): FormTemplate {
   return out;
 }
 export const templateOf = (ws: Workspace, p: Project | undefined): FormTemplate => {
-  const t = resolvedTemplate(templatesOf(ws).find((x) => x.id === p?.forms?.template) ?? GPM_D);
-  return scrumOn(p) ? t : withoutScrum(t);
+  // V226: Scrum-Blätter erst weglassen, dann zählen – sonst entsteht bei automatischen Nummern eine Lücke (31 → 34)
+  const raw = templatesOf(ws).find((x) => x.id === p?.forms?.template) ?? GPM_D;
+  return resolvedTemplate(scrumOn(p) ? raw : withoutScrum(raw));
 };
 
 /** Spalte im Formular, aufgelöst: eingebautes oder eigenes Feld. */

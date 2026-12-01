@@ -109,7 +109,7 @@ import { browserOf, currentUa, modKey } from './workspace/browser';
 import { useSendReceiver } from './workspace/useSend';
 import { setCompact, setDockOpacity, setFavicons, setPadOpacity } from './workspace/display';
 import { useDisplay } from './components/SiteIcon';
-import { categoryIcon } from './workspace/icons';
+import { categoryIcon, type IconName } from './workspace/icons';
 import { clearDeskTints, deskTintCount, shownTint, slotTint } from './workspace/tint';
 import { categoryOf, categoryPortals, categoryTint, suggestCategory } from './workspace/category';
 import { ruleOn, tintRuleId } from './workspace/rules';
@@ -150,10 +150,10 @@ import * as Ww from './workspace/whereWas';
 import { FeedbackCard } from './components/FeedbackCard';
 import { setWheelSource } from './components/wheelPrefs';
 import { setCalendar } from './workspace/calendar';
-import { askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from './workspace/feedback';
+import { APP_VERSION, askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from './workspace/feedback';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
-import { FEEDBACK_TEXT } from './workspace/terms';
+import { FEEDBACK_TEXT, SETTINGS_TEXT, type SettingsPage } from './workspace/terms';
 import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
@@ -189,6 +189,9 @@ const AREA_BAND_PX = 22;
 const DistributeIcon = <Icon name="distribute" />;
 const BackIcon = <Icon name="back" />;
 const GearIcon = <Icon name="settings" size={18} />;
+/** F-254 (V226): Kategorien des Zahnrads in dieser Reihenfolge, je mit Symbol */
+const SETTINGS_PAGES: readonly SettingsPage[] = ['look', 'layout', 'portals', 'tools', 'web', 'data', 'profile', 'tours'];
+const SETTINGS_ICON: Record<SettingsPage, IconName> = { look: 'design', layout: 'layouts', portals: 'pause', tools: 'ruler', web: 'search', data: 'transfer', profile: 'profile', tours: 'tour' };
 
 /** F-127: Ansichten des Knopfs „Ansicht“, in der Reihenfolge des Weiterschaltens (wie Hineinzoomen). */
 type ViewKind = 'area' | 4 | 2 | 1;
@@ -3687,7 +3690,7 @@ function DeskApp(props: DeskProps) {
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF' && !e.repeat && !document.querySelector('dialog.fbq')) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      return openFeedback(document.querySelector('.tb-fb'));
+      return openFeedback(document.querySelector('.tb-gear'));
     }
     // V83 (F-206 Schritt 5, N11): Alt/⌥+N öffnet das Menü „Notizen & Dokumente“ (bis V188 „Notizen & Aufgaben“);
     // V189 (F-248, W16): Alt/⌥+B das Menü „Aufgaben“ (im Überlauf „»“ der Knopf dort)
@@ -4325,7 +4328,7 @@ function DeskApp(props: DeskProps) {
       case 'help':
         return setHelpAt({ at: null });
       case 'feedback':
-        return openFeedback(document.querySelector('.tb-fb'));
+        return openFeedback(document.querySelector('.tb-gear'));
       case 'feedbackCockpit':
         return openFeedbackCockpit();
       case 'cockpit':
@@ -5240,47 +5243,63 @@ function DeskApp(props: DeskProps) {
         <FocusTimer ws={ws} dispatch={dispatch} />
         {/* V187 (S): Stechuhr – Kommen, Pause, Gehen (Alt/⌥+U), nur auf diesem Gerät */}
         <ClockButton ws={ws} dispatch={dispatch} />
-        {/* F-221 (FB4): Feedback – Fehler melden, Wunsch hinterlassen; Zahl = neue Meldungen */}
-        <button
-          type="button"
-          className="tb-fb"
-          onClick={(e) => openFeedback(e.currentTarget)}
-          title={FEEDBACK_TEXT.buttonTip(fbNewCount(ws))}
-          aria-label={`${FEEDBACK_TEXT.button}${fbNewCount(ws) ? `, ${fbNewCount(ws)} neu` : ''}`}
-          aria-haspopup="dialog"
-          aria-keyshortcuts="Alt+F"
-        >
-          <Icon name="feedback" size={15} />
-          <span className="tb-fb__name">{FEEDBACK_TEXT.button}</span>
-          {fbNewCount(ws) > 0 && <span className="tb-fb__n" aria-hidden="true">{fbNewCount(ws)}</span>}
-        </button>
-        {/* F-156: Hilfe – alle Funktionen und Begriffe mit Kürzeln */}
-        <button type="button" className="tb-help" onClick={() => setHelpAt({ at: null })} title="Hilfe: alle Funktionen und Begriffe mit Tastenkürzeln (?)" aria-label="Hilfe" aria-haspopup="dialog">
-          ?
-        </button>
-        {/* F-66: Selten Gebrauchtes im Menü, damit die Kopfleiste schlank bleibt */}
-        <Menu icon={GearIcon} label="Einstellungen">
+        {/* F-254 (V226, Doc V226, Enrico 08:16/08:18/08:24): Hilfe (?) und Feedback stehen jetzt oben im Zahnrad; das Zahnrad ist
+            eine Startseite mit acht Kategorien – jede eine eigene Menüseite mit „‹ Zurück“ (← und Esc), am Ende „Hilfe zu …“.
+            Taste ? und Alt/⌥+F bleiben; die Zahl neuer Feedback-Meldungen steht am Zahnrad. */}
+        <Menu className="tb-gear" icon={<>{GearIcon}{fbNewCount(ws) > 0 && <span className="tb-fb__n" aria-hidden="true">{fbNewCount(ws)}</span>}</>} label="Einstellungen">
           {(close) => (
-            <>
-              {/* F-125, F-146: Lineal für alle Panels (vorher eigener Knopf in der Kopfleiste) */}
-              <Item icon="ruler"
-                onClick={() => {
-                  dispatch({ type: 'rulerAll' });
-                  close();
-                }}
-              >
-                {ws.ruler.on ? 'Lineal in allen Portalen ausblenden' : 'Lineal in allen Portalen zeigen'}
-              </Item>
-              {/* F-147: Farbpipette – Werkzeug wie das Lineal */}
-              <Item icon="pipette" title={PICKER_TEXT.menuTitle}
-                onClick={() => {
-                  close();
-                  setPickerOpen(true);
-                }}
-              >
-                {PICKER_TEXT.menu}
-              </Item>
+            <MenuPages>
+              {(page, go) => {
+                const S = SETTINGS_TEXT;
+                // Zurück: die Kategorie, aus der man kam, bekommt wieder den Fokus (NF-03)
+                const back = (pg: SettingsPage) => (
+                  <Item icon="back" back hint={S.backHint} onClick={() => {
+                    go('');
+                    window.setTimeout(() => [...document.querySelectorAll<HTMLElement>('.menu__list [role="menuitem"]')].find((b) => b.textContent?.startsWith(S.pages[pg].name))?.focus(), 0);
+                  }}>
+                    {S.back(S.pages[pg].name)}
+                  </Item>
+                );
+                const foot = (pg: SettingsPage, at: string) => (
+                  <>
               <li className="menu__sep" role="separator" />
+                    <Item icon="help" onClick={() => (close(), setHelpAt({ at }))}>{S.helpOn(S.pages[pg].name)}</Item>
+                  </>
+                );
+                if (page === 'look') return (
+            <>
+              {back('look')}
+              {/* F-174: Darstellung und Akzentfarbe im eigenen Dialog (vorher lose hier) */}
+              <Item icon="design"
+                onClick={() => {
+                  close();
+                  setDesign(true);
+                }}
+              >
+                Design anpassen …
+              </Item>
+              {/* F-29 Rest */}
+              <Item icon="sliders"
+                onClick={() => {
+                  close();
+                  setRuleOpen(true);
+                }}
+              >
+                Fokusanzeige anpassen …
+              </Item>
+              {/* F-183 Stufe 2: Anzeige der Symbole */}
+              <Item checked={display.compact} onClick={switchCompact}>
+                {DISPLAY_TEXT.compact}
+              </Item>
+              <Item checked={display.favicons} onClick={switchFavicons}>
+                {DISPLAY_TEXT.favicons}
+              </Item>
+              {foot('look', 'compact')}
+            </>
+                );
+                if (page === 'layout') return (
+            <>
+              {back('layout')}
               {/* F-51: Layouts dieses Desks; V91 (F-210 Schritt 5, Z3): im Note Desk die Notizen-Layouts */}
               <Item icon="layouts"
                 onClick={() => {
@@ -5327,54 +5346,6 @@ function DeskApp(props: DeskProps) {
                   Wunsch-Anordnung löschen
                 </Item>
               )}
-              {/* F-145: Beispiel-Lesezeichen zum Ausprobieren */}
-              <Item icon="source"
-                onClick={() => {
-                  const n = addSamples(ws, newId).added;
-                  if (n) dispatch({ type: 'addSamples' });
-                  notify(n ? `${n} Beispiel-Sources in 5 Kategorien angelegt – zu finden in der Library unter „Alle“.` : 'Die Beispiel-Sources sind schon alle da.');
-                  close();
-                }}
-              >
-                Beispiel-Sources anlegen
-              </Item>
-              {/* V100 (F-206 Schritt 10): Beispielprojekt aus Enricos Projektreport zum Testen von PSP, Gantt & Co. */}
-              {/* V134 (F-233): je Beispielprojekt ein Eintrag */}
-              {SAMPLES.filter((sm) => shownSamples(import.meta.env.DEV).includes(sm) || hasSample(ws, sm.key)).map((sm) => {
-                const st = sampleText(sm);
-                const has = hasSample(ws, sm.key);
-                return (
-                  <Item key={sm.key} icon="project"
-                    onClick={() => {
-                      dispatch({ type: 'sampleProject', on: !has, key: sm.key });
-                      notify(!has ? st.added : st.removed, undefined, false, undefined, document.querySelector('button[aria-label="Einstellungen"]'));
-                      close();
-                    }}
-                  >
-                    {has ? st.remove : st.add}
-                  </Item>
-                );
-              })}
-              {/* V159: Beispiel auffrischen – ergänzt, was seit der Anlage neu ins Beispiel kam (Teamrollen, Logo …) */}
-              {SAMPLES.filter((sm) => hasSample(ws, sm.key)).map((sm) => (
-                <Item key={`${sm.key}-refresh`} icon="restore" title={SAMPLE_REFRESH_TEXT.hint(sm.name)}
-                  onClick={() => {
-                    const at = Date.now();
-                    const r = refreshSample(ws, sm.key, at);
-                    const gear = document.querySelector('button[aria-label="Einstellungen"]');
-                    if (!r.undo) notify(SAMPLE_REFRESH_TEXT.nothing(sm.name), undefined, false, undefined, gear);
-                    else {
-                      const u = r.undo;
-                      dispatch({ type: 'sampleRefresh', key: sm.key, at });
-                      notify(SAMPLE_REFRESH_TEXT.done(sm.name, r.added), 12000, false, { label: SAMPLE_REFRESH_TEXT.undo, run: () => { dispatch({ type: 'sampleRefreshUndo', undo: u }); notify(SAMPLE_REFRESH_TEXT.undone(sm.name), undefined, false, undefined, gear); } }, gear);
-                    }
-                    close();
-                  }}
-                >
-                  {SAMPLE_REFRESH_TEXT.menu(sm.name)}
-                </Item>
-              ))}
-              <li className="menu__sep" role="separator" />
               {/* V84 (F-216, NF-08): Bildschirm als Umschalt-Rad wie das Gerät in der Layouts-Vorschau (Anschlag, der Größe nach) */}
               <li role="none" className="menu__wheel">
                 <span className="menu__wheel-cap" aria-hidden="true">Bildschirm</span>
@@ -5389,6 +5360,111 @@ function DeskApp(props: DeskProps) {
                   ]}
                 />
               </li>
+              {/* V84 (F-216, U6): Ausrichtung und Reihen als Umschalt-Räder */}
+              <li role="none" className="menu__wheel">
+                <span className="menu__wheel-cap" aria-hidden="true">Ausrichtung</span>
+                <ModeWheel
+                  label="Ausrichtung"
+                  value={oriOverride}
+                  onChange={(v) => setOriOverride(v as Orientation | 'auto')}
+                  options={[
+                    { id: 'auto', name: `Automatisch (${detected.orientation === 'landscape' ? 'quer' : 'hoch'})` },
+                    { id: 'landscape', name: 'Querformat' },
+                    { id: 'portrait', name: 'Hochformat' },
+                  ]}
+                />
+              </li>
+              {canTwoLines && (
+                <li role="none" className="menu__wheel">
+                  <span className="menu__wheel-cap" aria-hidden="true">Reihen</span>
+                  <ModeWheel
+                    label="Reihen"
+                    value={String(setup.lines)}
+                    onChange={(v) => dispatch({ type: 'setLines', cls, orientation, lines: Number(v) as Lines })}
+                    options={([1, 2] as Lines[]).map((n) => ({ id: String(n), name: lineWord[n - 1] }))}
+                  />
+                </li>
+              )}
+              {foot('layout', 'layouts')}
+            </>
+                );
+                if (page === 'portals') return (
+            <>
+              {back('portals')}
+              {/* F-06: Verdecktes pausieren – V84 (F-216, U6): als Umschalt-Rad (Anschlag) */}
+              <li role="none" className="menu__wheel" title={PAUSE_TEXT.settingHint}>
+                <span className="menu__wheel-cap" aria-hidden="true">{PAUSE_TEXT.setting}</span>
+                <ModeWheel
+                  id="set-pause"
+                  label={PAUSE_TEXT.setting}
+                  wrap={false}
+                  value={String(pauseMinutes(ws))}
+                  onChange={(v) => {
+                    const min = Number(v);
+                    dispatch({ type: 'pause', minutes: min });
+                    sayLive(PAUSE_TEXT.changed(min));
+                  }}
+                  options={PAUSE_CHOICES.map((m) => ({ id: String(m), name: PAUSE_TEXT.choice(m), hint: PAUSE_TEXT.settingHint }))}
+                />
+              </li>
+              {/* F-06 Stufe 2: Sichtbares pausieren – V84 (F-216, U6): als Umschalt-Rad */}
+              <li role="none" className="menu__wheel" title={PAUSE_TEXT.shownHint}>
+                <span className="menu__wheel-cap" aria-hidden="true">{PAUSE_TEXT.shownSetting}</span>
+                <ModeWheel
+                  label={PAUSE_TEXT.shownSetting}
+                  wrap={false}
+                  value={String(shownMinutes(ws))}
+                  onChange={(v) => {
+                    const min = Number(v);
+                    dispatch({ type: 'pauseShown', minutes: min });
+                    sayLive(PAUSE_TEXT.shownChanged(min));
+                  }}
+                  options={SHOWN_CHOICES.map((m) => ({ id: String(m), name: PAUSE_TEXT.shownChoice(m), hint: PAUSE_TEXT.shownHint }))}
+                />
+              </li>
+              {/* V209 (F-64 G5): Was Portale außerhalb der hervorgehobenen Gruppe tun */}
+              <li role="none" className="menu__wheel" title={GROUP_TEXT.modeHint}>
+                <GroupMode ws={ws} dispatch={dispatch} say={sayLive} />
+              </li>
+              {/* F-24 */}
+              <Item icon="closed"
+                onClick={() => {
+                  close();
+                  setClosedOpen(true);
+                }}
+              >
+                Zuletzt geschlossen …
+              </Item>
+              {foot('portals', 'pause')}
+            </>
+                );
+                if (page === 'tools') return (
+            <>
+              {back('tools')}
+              {/* F-125, F-146: Lineal für alle Panels (vorher eigener Knopf in der Kopfleiste) */}
+              <Item icon="ruler"
+                onClick={() => {
+                  dispatch({ type: 'rulerAll' });
+                  close();
+                }}
+              >
+                {ws.ruler.on ? 'Lineal in allen Portalen ausblenden' : 'Lineal in allen Portalen zeigen'}
+              </Item>
+              {/* F-147: Farbpipette – Werkzeug wie das Lineal */}
+              <Item icon="pipette" title={PICKER_TEXT.menuTitle}
+                onClick={() => {
+                  close();
+                  setPickerOpen(true);
+                }}
+              >
+                {PICKER_TEXT.menu}
+              </Item>
+              {foot('tools', 'colorPicker')}
+            </>
+                );
+                if (page === 'web') return (
+            <>
+              {back('web')}
               {/* F-189: Suchmaschine für „Im Web suchen“ */}
               <li className="menu__field">
                 <label title={WEB_TEXT.engineHint}>
@@ -5451,77 +5527,38 @@ function DeskApp(props: DeskProps) {
                   {SEND_TEXT.dragHint}
                 </span>
               </li>
-              {/* F-06: Verdecktes pausieren – V84 (F-216, U6): als Umschalt-Rad (Anschlag) */}
-              <li role="none" className="menu__wheel" title={PAUSE_TEXT.settingHint}>
-                <span className="menu__wheel-cap" aria-hidden="true">{PAUSE_TEXT.setting}</span>
-                <ModeWheel
-                  id="set-pause"
-                  label={PAUSE_TEXT.setting}
-                  wrap={false}
-                  value={String(pauseMinutes(ws))}
-                  onChange={(v) => {
-                    const min = Number(v);
-                    dispatch({ type: 'pause', minutes: min });
-                    sayLive(PAUSE_TEXT.changed(min));
-                  }}
-                  options={PAUSE_CHOICES.map((m) => ({ id: String(m), name: PAUSE_TEXT.choice(m), hint: PAUSE_TEXT.settingHint }))}
-                />
-              </li>
-              {/* F-06 Stufe 2: Sichtbares pausieren – V84 (F-216, U6): als Umschalt-Rad */}
-              <li role="none" className="menu__wheel" title={PAUSE_TEXT.shownHint}>
-                <span className="menu__wheel-cap" aria-hidden="true">{PAUSE_TEXT.shownSetting}</span>
-                <ModeWheel
-                  label={PAUSE_TEXT.shownSetting}
-                  wrap={false}
-                  value={String(shownMinutes(ws))}
-                  onChange={(v) => {
-                    const min = Number(v);
-                    dispatch({ type: 'pauseShown', minutes: min });
-                    sayLive(PAUSE_TEXT.shownChanged(min));
-                  }}
-                  options={SHOWN_CHOICES.map((m) => ({ id: String(m), name: PAUSE_TEXT.shownChoice(m), hint: PAUSE_TEXT.shownHint }))}
-                />
-              </li>
-              {/* V209 (F-64 G5): Was Portale außerhalb der hervorgehobenen Gruppe tun */}
-              <li role="none" className="menu__wheel" title={GROUP_TEXT.modeHint}>
-                <GroupMode ws={ws} dispatch={dispatch} say={sayLive} />
-              </li>
-              {/* V84 (F-216, U6): Ausrichtung und Reihen als Umschalt-Räder */}
-              <li role="none" className="menu__wheel">
-                <span className="menu__wheel-cap" aria-hidden="true">Ausrichtung</span>
-                <ModeWheel
-                  label="Ausrichtung"
-                  value={oriOverride}
-                  onChange={(v) => setOriOverride(v as Orientation | 'auto')}
-                  options={[
-                    { id: 'auto', name: `Automatisch (${detected.orientation === 'landscape' ? 'quer' : 'hoch'})` },
-                    { id: 'landscape', name: 'Querformat' },
-                    { id: 'portrait', name: 'Hochformat' },
-                  ]}
-                />
-              </li>
-              {canTwoLines && (
-                <li role="none" className="menu__wheel">
-                  <span className="menu__wheel-cap" aria-hidden="true">Reihen</span>
-                  <ModeWheel
-                    label="Reihen"
-                    value={String(setup.lines)}
-                    onChange={(v) => dispatch({ type: 'setLines', cls, orientation, lines: Number(v) as Lines })}
-                    options={([1, 2] as Lines[]).map((n) => ({ id: String(n), name: lineWord[n - 1] }))}
-                  />
-                </li>
-              )}
-              <li className="menu__sep" role="separator" />
-              {/* F-174: Darstellung und Akzentfarbe im eigenen Dialog (vorher lose hier) */}
-              <Item icon="design"
+              {/* F-36 */}
+              <Item icon="import"
                 onClick={() => {
+                  importBookmarks();
                   close();
-                  setDesign(true);
                 }}
               >
-                Design anpassen …
+                Lesezeichen importieren …
               </Item>
-              <li className="menu__sep" role="separator" />
+              <Item icon="export"
+                onClick={() => {
+                  exportBookmarks();
+                  close();
+                }}
+              >
+                Library exportieren
+              </Item>
+              {/* F-180 */}
+              <Item icon="sort"
+                onClick={() => {
+                  close();
+                  setSortOpen(true);
+                }}
+              >
+                Sortierhilfe …
+              </Item>
+              {foot('web', 'webSearch')}
+            </>
+                );
+                if (page === 'data') return (
+            <>
+              {back('data')}
               {/* F-169 Stufe 1: Desks auf ein anderes Gerät bringen */}
               <Item icon="send" title={TRANSFER_TEXT.sendTitle}
                 onClick={() => {
@@ -5564,32 +5601,12 @@ function DeskApp(props: DeskProps) {
               >
                 {SYNC_TEXT.menu}
               </Item>
-              {/* F-36 */}
-              <Item icon="import"
-                onClick={() => {
-                  importBookmarks();
-                  close();
-                }}
-              >
-                Lesezeichen importieren …
-              </Item>
-              <Item icon="export"
-                onClick={() => {
-                  exportBookmarks();
-                  close();
-                }}
-              >
-                Library exportieren
-              </Item>
-              {/* F-180 */}
-              <Item icon="sort"
-                onClick={() => {
-                  close();
-                  setSortOpen(true);
-                }}
-              >
-                Sortierhilfe …
-              </Item>
+              {foot('data', 'exportDesks')}
+            </>
+                );
+                if (page === 'profile') return (
+            <>
+              {back('profile')}
               {/* F-179 */}
               <Item icon="profile"
                 onClick={() => {
@@ -5599,24 +5616,59 @@ function DeskApp(props: DeskProps) {
               >
                 Profil …
               </Item>
-              {/* F-29 Rest */}
-              <Item icon="sliders"
+              {/* F-145: Beispiel-Lesezeichen zum Ausprobieren */}
+              <Item icon="source"
                 onClick={() => {
+                  const n = addSamples(ws, newId).added;
+                  if (n) dispatch({ type: 'addSamples' });
+                  notify(n ? `${n} Beispiel-Sources in 5 Kategorien angelegt – zu finden in der Library unter „Alle“.` : 'Die Beispiel-Sources sind schon alle da.');
                   close();
-                  setRuleOpen(true);
                 }}
               >
-                Fokusanzeige anpassen …
+                Beispiel-Sources anlegen
               </Item>
-              {/* F-24 */}
-              <Item icon="closed"
-                onClick={() => {
-                  close();
-                  setClosedOpen(true);
-                }}
-              >
-                Zuletzt geschlossen …
-              </Item>
+              {/* V100 (F-206 Schritt 10): Beispielprojekt aus Enricos Projektreport zum Testen von PSP, Gantt & Co. */}
+              {/* V134 (F-233): je Beispielprojekt ein Eintrag */}
+              {SAMPLES.filter((sm) => shownSamples(import.meta.env.DEV).includes(sm) || hasSample(ws, sm.key)).map((sm) => {
+                const st = sampleText(sm);
+                const has = hasSample(ws, sm.key);
+                return (
+                  <Item key={sm.key} icon="project"
+                    onClick={() => {
+                      dispatch({ type: 'sampleProject', on: !has, key: sm.key });
+                      notify(!has ? st.added : st.removed, undefined, false, undefined, document.querySelector('button[aria-label="Einstellungen"]'));
+                      close();
+                    }}
+                  >
+                    {has ? st.remove : st.add}
+                  </Item>
+                );
+              })}
+              {/* V159: Beispiel auffrischen – ergänzt, was seit der Anlage neu ins Beispiel kam (Teamrollen, Logo …) */}
+              {SAMPLES.filter((sm) => hasSample(ws, sm.key)).map((sm) => (
+                <Item key={`${sm.key}-refresh`} icon="restore" title={SAMPLE_REFRESH_TEXT.hint(sm.name)}
+                  onClick={() => {
+                    const at = Date.now();
+                    const r = refreshSample(ws, sm.key, at);
+                    const gear = document.querySelector('button[aria-label="Einstellungen"]');
+                    if (!r.undo) notify(SAMPLE_REFRESH_TEXT.nothing(sm.name), undefined, false, undefined, gear);
+                    else {
+                      const u = r.undo;
+                      dispatch({ type: 'sampleRefresh', key: sm.key, at });
+                      notify(SAMPLE_REFRESH_TEXT.done(sm.name, r.added), 12000, false, { label: SAMPLE_REFRESH_TEXT.undo, run: () => { dispatch({ type: 'sampleRefreshUndo', undo: u }); notify(SAMPLE_REFRESH_TEXT.undone(sm.name), undefined, false, undefined, gear); } }, gear);
+                    }
+                    close();
+                  }}
+                >
+                  {SAMPLE_REFRESH_TEXT.menu(sm.name)}
+                </Item>
+              ))}
+              {foot('profile', 'profile')}
+            </>
+                );
+                if (page === 'tours') return (
+            <>
+              {back('tours')}
               {/* F-95: Tour jederzeit wieder starten */}
               <Item icon="tour"
                 onClick={() => {
@@ -5630,17 +5682,33 @@ function DeskApp(props: DeskProps) {
               <Item checked={autoTours} onClick={switchAutoTours}>
                 Touren automatisch zeigen
               </Item>
-              {/* F-183 Stufe 2: Anzeige der Symbole */}
-              <Item checked={display.compact} onClick={switchCompact}>
-                {DISPLAY_TEXT.compact}
-              </Item>
-              <Item checked={display.favicons} onClick={switchFavicons}>
-                {DISPLAY_TEXT.favicons}
-              </Item>
-              {/* F-132 Urheberrechtsvermerk */}
-              <li className="menu__sep" role="separator" />
-              <li className="menu__copy">©︎ 2026 Enrico Schulz</li>
+              {foot('tours', 'toursAuto')}
             </>
+                );
+                const fbN = fbNewCount(ws);
+                return (
+            <>
+              <Item icon="help" hint={S.helpHint} onClick={() => (close(), setHelpAt({ at: null }))}>{S.help}</Item>
+              <Item icon="feedback" hint={S.feedbackHint} onClick={() => {
+                  close();
+                  openFeedback(document.querySelector('.tb-gear'));
+                }}>
+                {fbN ? S.feedbackNew(fbN) : S.feedback}
+              </Item>
+              <Item icon="feedback" hint={S.feedbackAllHint} onClick={() => (close(), openFeedbackCockpit())}>{S.feedbackAll}</Item>
+              <li className="menu__sep" role="separator" />
+              {SETTINGS_PAGES.map((pg) => (
+                <Item key={pg} icon={SETTINGS_ICON[pg]} hint={S.pages[pg].hint} onClick={() => go(pg)}>
+                  {S.pages[pg].name}
+                  <span className="menu__more" aria-hidden="true">{S.more}</span>
+                </Item>
+              ))}
+              <li className="menu__sep" role="separator" />
+              <li className="menu__copy">©︎ 2026 Enrico Schulz · {APP_VERSION}</li>
+            </>
+                );
+              }}
+            </MenuPages>
           )}
         </Menu>
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importWorkspace(e.currentTarget)} />

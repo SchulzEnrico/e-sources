@@ -86,8 +86,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'search', title: 'Suchen', target: '.tb-center .search', text: t('search') },
     { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} Ein Klick öffnet das Cockpit (Strg/⌘+.) – dort gibt es eine eigene kurze Tour.` },
     { id: 'design', title: 'Design', target: '.toolbar .tb-design:not(.tb-todevice)', text: `${t('design')} Der Knopf öffnet „Design anpassen“ – mit eigener kurzer Tour.` },
-    { id: 'feedback', title: 'Feedback', target: '.toolbar .tb-fb', text: 'Fehler gefunden, Wunsch oder Frage? „Feedback“ (Alt/⌥+F) öffnet ein kleines Fenster genau hier – Titel und Art genügen, Ort und Gerät kommen automatisch mit. Alle deine Meldungen stehen im Cockpit am Rad „Feedback“ – mit eigener kurzer Tour.' },
-    { id: 'help', title: 'Hilfe', target: '.toolbar .tb-help', text: 'Alle Funktionen und Tastenkürzel findest du hier oder mit der Taste ?. Dort kannst du auch diese Tour wieder starten.' },
+    { id: 'feedback', title: 'Feedback', target: '.toolbar .tb-gear', text: 'Fehler gefunden, Wunsch oder Frage? Im Zahnrad steht ganz oben „Feedback …“ (oder Alt/⌥+F) – ein kleines Fenster öffnet sich genau hier; Titel und Art genügen, Ort und Gerät kommen automatisch mit. Die Zahl am Zahnrad zählt neue Meldungen. Alle deine Meldungen stehen im Cockpit am Rad „Feedback“ – mit eigener kurzer Tour.' },
+    { id: 'help', title: 'Hilfe und Einstellungen', target: '.toolbar .tb-gear', text: 'Im Zahnrad stehen oben die Hilfe (alle Funktionen und Tastenkürzel, auch mit der Taste ?) und Feedback, darunter die Einstellungen nach Kategorien – Darstellung, Anordnung & Bildschirm, Portale & Leistung, Werkzeuge, Web & Lesezeichen, Daten & Geräte, Profil & Beispiele, Touren. Unter „Touren“ startest du diese Tour wieder.' },
   ],
   // F-217 (V98): je Ansicht des Cockpit-Rads (NF-08) – gleicher Anfang, dann nur die Schritte der offenen Ansicht
   // (Klasse is-portals, is-notes, is-focus, is-persons, is-layouts, is-sources am #overview), gleiches Ende
@@ -692,6 +692,12 @@ export const TOURS: Record<TourId, TourStep[]> = {
       text: '„Felder“ blendet Spalten aus (GPM-Pflichtfelder bleiben), legt eigene Felder an (Text, Zahl, Datum, Auswahl, Ja/Nein, Person; auch als Pflicht) und speichert alle Formulare des Projekts als eigene Vorlage für andere Projekte.',
     },
     {
+      id: 'outline',
+      title: 'Gliederung',
+      target: '.pjf .pjf__outlinebtn',
+      text: '„Gliederung“ zeigt alle Blätter der Vorlage wie ein Inhaltsverzeichnis: verschieben (ziehen oder Alt/⌥+Pfeil), ein- und ausrücken, Titel und Untertitel ändern, Blätter aus dem Bericht nehmen, Nummern automatisch zählen lassen. Die mitgelieferte Vorlage kopierst du dafür zuerst – die Inhalte bleiben immer an ihrem Blatt.',
+    },
+    {
       id: 'report',
       title: 'Bericht',
       target: '.pjf .pjf__report',
@@ -901,8 +907,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'report',
       title: 'Etwas melden',
-      target: '.toolbar .tb-fb',
-      text: 'Ein Problem, ein Wunsch oder eine Frage zum Projekt? Knopf „Feedback“ oder Alt/⌥+F: Im Project Desk zeigt das Rad „An“ schon das gewählte Projekt, das Rad „Instanz“ wählt, wer die Meldung bekommt.',
+      target: '.toolbar .tb-gear',
+      text: 'Ein Problem, ein Wunsch oder eine Frage zum Projekt? Zahnrad › „Feedback …“ oder Alt/⌥+F: Im Project Desk zeigt das Rad „An“ schon das gewählte Projekt, das Rad „Instanz“ wählt, wer die Meldung bekommt.',
     },
     {
       id: 'inbox',

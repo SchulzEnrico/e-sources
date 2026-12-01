@@ -356,6 +356,13 @@ export function Menu(props: {
       }
       return;
     }
+    // F-254 (V226): Auf einer Menüseite mit „Zurück“ führen Esc und ← eine Seite zurück, erst auf der ersten Seite schließt Esc
+    const back = list.current?.querySelector<HTMLElement>('[data-back]');
+    if (back && (e.key === 'Escape' || (e.key === 'ArrowLeft' && (e.target as HTMLElement).getAttribute('role')?.startsWith('menuitem')))) {
+      e.preventDefault();
+      e.stopPropagation();
+      return back.click();
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -422,14 +429,14 @@ export function Menu(props: {
   );
 }
 
-export function Item(props: { onClick: () => void; children: ReactNode; disabled?: boolean; title?: string; checked?: boolean; icon?: IconName; hint?: string }) {
+export function Item(props: { onClick: () => void; children: ReactNode; disabled?: boolean; title?: string; checked?: boolean; icon?: IconName; hint?: string; /** F-254 (V226): „Zurück“ einer Menüseite – ← und Esc lösen ihn aus */ back?: boolean }) {
   // checked gesetzt = Schalter (menuitemcheckbox), Häkchen sichtbar und angesagt
   const check = props.checked !== undefined;
   // V49: hint = kurze sichtbare Erklärung unter dem Eintrag, als Beschreibung angesagt (NF-03)
   const hintId = useId();
   return (
     <li>
-      <button type="button" className={props.hint ? `has-hint${check ? ' is-check' : ''}${props.icon ? ' is-icon' : ''}` : undefined} role={check ? 'menuitemcheckbox' : 'menuitem'} aria-checked={check ? props.checked : undefined} aria-describedby={props.hint ? hintId : undefined} onClick={props.onClick} disabled={props.disabled} title={props.title}>
+      <button type="button" className={props.hint ? `has-hint${check ? ' is-check' : ''}${props.icon ? ' is-icon' : ''}` : undefined} role={check ? 'menuitemcheckbox' : 'menuitem'} aria-checked={check ? props.checked : undefined} aria-describedby={props.hint ? hintId : undefined} onClick={props.onClick} disabled={props.disabled} title={props.title} data-back={props.back ? '' : undefined} aria-keyshortcuts={props.back ? 'ArrowLeft Escape' : undefined}>
         {check && (
           <span className="menu__check" aria-hidden="true">
             {props.checked ? '✓' : ''}

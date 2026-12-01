@@ -81,3 +81,39 @@ describe('F-253 (V225): Gliederung anpassen', () => {
     expect(t.forms.find((f) => f.id === 'rules')!.off).toBe(true);
   });
 });
+
+describe('F-253 Schritt 2 (V226): Aktionen des Fensters „Gliederung“', () => {
+  const base = () => W.defaultWorkspace();
+  it('copyTemplate legt die Kopie an und stellt das Projekt um; outlineUndo nimmt beides zurück', () => {
+    let ws = Sp.addSampleProject(base(), 5);
+    const pid = ws.projects![0].id;
+    ws = Ol.applyOutline(ws, { op: 'copyTemplate', pid, from: Fk.GPM_D_ID, name: 'Meine', id: 'k1', at: 1 });
+    expect(ws.formTemplates?.[0]?.name).toBe('Meine');
+    expect(ws.projects![0].forms?.template).toBe('k1');
+    ws = Ol.applyOutline(ws, { op: 'outlineUndo', template: ws.formTemplates![0], pid, prevTemplate: Fk.GPM_D_ID, at: 2 });
+    expect(ws.formTemplates ?? []).toHaveLength(0);
+    expect(ws.projects![0].forms?.template ?? Fk.GPM_D_ID).toBe(Fk.GPM_D_ID);
+  });
+  it('outline ändert, outlineUndo stellt die Vorlage wieder her', () => {
+    let ws = Sp.addSampleProject(base(), 5);
+    const pid = ws.projects![0].id;
+    ws = Ol.applyOutline(ws, { op: 'copyTemplate', pid, from: Fk.GPM_D_ID, name: 'Meine', id: 'k1', at: 1 });
+    const before = JSON.parse(JSON.stringify(ws.formTemplates![0]));
+    ws = Ol.applyOutline(ws, { op: 'outline', tid: 'k1', edit: { kind: 'off', form: 'goals', off: true } });
+    expect(Fk.templateOf(ws, ws.projects![0]).forms.some((f) => f.id === 'goals')).toBe(false);
+    ws = Ol.applyOutline(ws, { op: 'outlineUndo', template: before, at: 3 });
+    expect(Fk.templateOf(ws, ws.projects![0]).forms.some((f) => f.id === 'goals')).toBe(true);
+  });
+  it('automatische Nummern ohne Lücke, wenn Scrum aus ist', () => {
+    let ws = Sp.addSampleProject(base(), 5);
+    const pid = ws.projects![0].id;
+    ws = Ol.applyOutline(ws, { op: 'copyTemplate', pid, from: Fk.GPM_D_ID, name: 'Meine', id: 'k1', at: 1 });
+    ws = Ol.applyOutline(ws, { op: 'outline', tid: 'k1', edit: { kind: 'auto', on: true } });
+    const nos = Fk.templateOf(ws, ws.projects![0]).forms.filter((f) => f.id !== 'cover').map((f) => Number(f.chapter));
+    nos.forEach((n, i) => expect(n).toBe(i + 1));
+  });
+  it('mitgelieferte Vorlage bleibt unverändert', () => {
+    const ws = base();
+    expect(Ol.applyOutline(ws, { op: 'outline', tid: Fk.GPM_D_ID, edit: { kind: 'auto', on: true } })).toBe(ws);
+  });
+});

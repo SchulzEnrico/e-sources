@@ -27,7 +27,7 @@ export const colLine = (t: Pick<BoardTemplate, 'cols'>) => t.cols.map((c) => c.n
 export function TemplatePick({ ws, onPick, onBack }: { ws: Workspace; onPick: (tpl: string | undefined) => void; onBack: () => void }) {
   return (
     <>
-      <Item icon="back" onClick={onBack}>{BTT.back}</Item>
+      <Item icon="back" back onClick={onBack}>{BTT.back}</Item>
       <Item icon="kanban" hint={BTT.emptyHint} onClick={() => onPick(undefined)}>{BTT.empty}</Item>
       <li role="none">
         <ul role="group" aria-label={BTT.fromTemplate} className="menu__group">

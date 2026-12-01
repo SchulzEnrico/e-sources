@@ -24,7 +24,7 @@ export function UpdateNotice({ onReload, onLater }: Props) {
     let greet: Element | null = null;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
     const place = () => {
-      const help = barSpot('.tb-help');
+      const help = barSpot('.tb-gear');
       const w = ref.current?.offsetWidth ?? 340;
       const h = ref.current?.offsetHeight ?? 150;
       const at = placeBelow(help ? help.getBoundingClientRect() : null, w, innerWidth, innerHeight);

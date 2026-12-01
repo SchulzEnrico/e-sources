@@ -96,3 +96,30 @@ describe('F-206 Schritt 10 Inside (V117, PD1–PD10)', () => {
     expect(gone.deskProjects).toBeUndefined();
   });
 });
+
+// V234 (F-255, Doc „Knopf „Projekt …“ (Inside)“, PJ1–PJ6): Filter-Chip statt „Projekt …“, Begriff „Inside“ fällt weg
+describe('F-255 Projekt-Filter (V234)', () => {
+  it('Chip-Texte: „Alle Projekte“ / „Nur <Name>“, nirgends mehr „Inside“', async () => {
+    const { DESK_PROJECT_TEXT: T } = await import('./terms');
+    expect(T.allShort).toBe('Alle Projekte');
+    expect(T.onlyShort('Alpha')).toBe('Nur Alpha');
+    expect(T.head).toBe('Projekt-Filter');
+    const words = Object.values(T).map((v) => (typeof v === 'function' ? (v as (...a: string[]) => string)('X', 'Y') : String(v)));
+    expect(words.filter((w) => /Inside/.test(w))).toEqual([]);
+  });
+  it('Englisch ebenso ohne „Inside“', async () => {
+    const { EN } = await import('./terms.en');
+    const T = (EN as unknown as { DESK_PROJECT_TEXT: Record<string, unknown> }).DESK_PROJECT_TEXT;
+    const words = Object.values(T).map((v) => (typeof v === 'function' ? (v as (...a: string[]) => string)('X', 'Y') : String(v)));
+    expect(words.filter((w) => /Inside/.test(w))).toEqual([]);
+    expect((T.onlyShort as (p: string) => string)('Alpha')).toBe('Only Alpha');
+  });
+  it('Tour „Projekte“: Schritt „Projekt-Filter“ und „Projekt importieren“ an der Projektliste', async () => {
+    const { TOURS } = await import('./tour');
+    const steps = TOURS.projects;
+    expect(steps.find((s) => s.id === 'desk')?.title).toBe('Projekt-Filter');
+    expect(steps.find((s) => s.id === 'desk')?.text).toContain('Alle Projekte');
+    expect(steps.find((s) => s.id === 'pjimport')?.target).toContain('.pj__import');
+    expect(steps.map((s) => `${s.title} ${s.text}`).join(' ')).not.toContain('Inside');
+  });
+});

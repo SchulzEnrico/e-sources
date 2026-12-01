@@ -758,7 +758,7 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     const D = await import('./liveProjectData');
     const ids = D.LIVE_ITEMS.map((i) => i.f);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(218); // 222 im Lastenheft (V188 F-248, F-249, V190 F-250, V219 F-251, V223 F-252, V225 F-253, V226 F-254), 3 ersetzt (⇢, V141 auch F-233) und F-04 gestrichen (✗, V185) fallen weg
+    expect(ids.length).toBe(221); // 225 im Lastenheft (V188 F-248, F-249, V190 F-250, V219 F-251, V223 F-252, V225 F-253, V226 F-254, V234 F-255, F-256, F-257), 3 ersetzt (⇢, V141 auch F-233) und F-04 gestrichen (✗, V185) fallen weg
     const st = (f: string) => D.LIVE_ITEMS.find((i) => i.f === f)?.state;
     expect(st('F-19')).toBe('done'); // V198: Automatisch neu laden
     for (const f of ['F-18', 'F-35', 'F-68', 'F-115']) expect(st(f)).toBe('done'); // V199: Gerätevorschau, Gesamtübersicht, Equalizer

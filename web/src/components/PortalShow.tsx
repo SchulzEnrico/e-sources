@@ -85,6 +85,16 @@ function Wheel({ label, w, children }: { label: string; w?: string; children: Re
   );
 }
 
+/** V234 (F-257, ZT2): Platz ohne passende Wahl – ausgegraut mit „–“, damit nichts verrutscht. */
+function Empty({ label, hint }: { label: string; hint: string }) {
+  return (
+    <span className="layouts__label pj__wheel ppick__wheel ppick__wheel--empty" title={hint}>
+      <span aria-hidden="true">{label}</span>
+      <span className="ppick__none" aria-label={`${label}: ${hint}`}>–</span>
+    </span>
+  );
+}
+
 export function PortalPick(p: {
   ws: Workspace;
   dispatch: Dispatch<Action>;
@@ -163,108 +173,112 @@ export function PortalPick(p: {
       {/* P1 Zusatz Enrico: das ES-Zeichen steht frei – Leiste, Texte und Knöpfe immer darunter */}
       <FlowMark />
       <p className="win__placeholder ppick__name">{pickName(p.panelName)}</p>
-      <div className="ppick__bar" role="group" aria-label={T.group} onKeyDownCapture={enter}>
+      {/* V234 (F-257, Doc „V234 – Leerer Tab: Rad „Zeigen“ ohne Springen“, Option A, ZT1–ZT5): fester Kasten – immer
+          Zeigen · Auswahl · Ansicht · Knopf „Zeigen“ an derselben Stelle; was nicht passt, steht ausgegraut mit „–“ da (ZT2).
+          Beim Drehen wechseln nur die Inhalte, nichts verrutscht unter der Maus (Enrico 14:12). */}
+      <div className="ppick__bar ppick__bar--fixed" role="group" aria-label={T.group} onKeyDownCapture={enter}>
         <Wheel label={T.show} w="kind">
           <ModeWheel label={T.showHint} value={kind} onChange={(k) => setKind(k as Kind)} options={KINDS.map((k) => ({ id: k, name: T.kinds[k], hint: T.kindHint[k] }))} />
         </Wheel>
-        {kind === 'notes' && sheets.length > 0 && (
-          <Wheel label={T.sheet} w="sheet">
-            <ModeWheel
-              label={T.sheetHint}
-              value={sheetNow?.id ?? ''}
-              onChange={(id) => (setSheet(id), remember({ sheet: id }))}
-              options={grouped.map(({ view: v, pad }) => ({ id: v.id, name: v.name, hint: `${pad ? T.inPad(pad) : T.noPad} · ${No.VIEW_BASE[v.kind]} · ${No.countIn(ws, v)}` }))}
-            />
-          </Wheel>
-        )}
-        {kind === 'project' && projects.length > 0 && (
-          <>
+        <span className="ppick__slot ppick__slot--pick">
+          {kind === 'notes' && sheets.length > 0 ? (
+            <Wheel label={T.sheet} w="sheet">
+              <ModeWheel
+                label={T.sheetHint}
+                value={sheetNow?.id ?? ''}
+                onChange={(id) => (setSheet(id), remember({ sheet: id }))}
+                options={grouped.map(({ view: v, pad }) => ({ id: v.id, name: v.name, hint: `${pad ? T.inPad(pad) : T.noPad} · ${No.VIEW_BASE[v.kind]} · ${No.countIn(ws, v)}` }))}
+              />
+            </Wheel>
+          ) : kind === 'project' && projects.length > 0 ? (
             <Wheel label={T.project} w="project">
               <ModeWheel label={T.projectHint} value={projectNow?.id ?? ''} onChange={(id) => (setProject(id), remember({ project: id }))} options={projects.map((x) => ({ id: x.id, name: x.name, hint: x.name }))} />
             </Wheel>
+          ) : kind === 'doc' && docs.length > 0 ? (
+            <Wheel label={T.doc} w="doc">
+              <ModeWheel
+                label={T.docHint}
+                value={docNow?.id ?? ''}
+                onChange={(id) => (setDoc(id), remember({ doc: id }))}
+                options={docs.map((d) => ({ id: d.id, name: d.name, hint: [DOC_TEXT.kinds[d.kind] ?? d.kind, sizeText(d.size)].filter(Boolean).join(' · ') }))}
+              />
+            </Wheel>
+          ) : (
+            <Empty label={T.pickLabel[kind]} hint={kind === 'page' ? T.pickPageHint : T.pickNone} />
+          )}
+        </span>
+        <span className="ppick__slot ppick__slot--view">
+          {kind === 'project' && projects.length > 0 ? (
             <Wheel label={T.view} w="view">
               <ModeWheel label={PSP_TEXT.viewLabel} value={view} onChange={(v) => (setView(v as ProjectView), remember({ view: v }))} options={VIEWS.map((v) => ({ id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
             </Wheel>
-          </>
-        )}
-        {kind === 'doc' && docs.length > 0 && (
-          <Wheel label={T.doc} w="doc">
-            <ModeWheel
-              label={T.docHint}
-              value={docNow?.id ?? ''}
-              onChange={(id) => (setDoc(id), remember({ doc: id }))}
-              options={docs.map((d) => ({ id: d.id, name: d.name, hint: [DOC_TEXT.kinds[d.kind] ?? d.kind, sizeText(d.size)].filter(Boolean).join(' · ') }))}
-            />
-          </Wheel>
-        )}
-        {kind !== 'page' && what && (
-          <button type="button" className="newin__btn ppick__go" onClick={() => go()} title={T.goHint(what)}>
-            <Icon name="check" size={16} />
-            {T.go}
-          </button>
-        )}
+          ) : (
+            <Empty label={T.view} hint={T.viewNone} />
+          )}
+        </span>
+        <button
+          type="button"
+          className={`newin__btn ppick__go${kind !== 'page' && what ? '' : ' is-off'}`}
+          aria-disabled={kind !== 'page' && what ? undefined : true}
+          onClick={() => kind !== 'page' && what && go()}
+          title={kind !== 'page' && what ? T.goHint(what) : kind === 'page' ? T.goPage : T.pickNone}
+        >
+          <Icon name="check" size={16} />
+          {T.go}
+        </button>
       </div>
       {msg && (
         <p className="ppick__msg" role="status">
           {msg}
         </p>
       )}
-
-      {kind === 'page' && (
-        <>
-          <p className="win__hint">{p.linkOver ? T.drop : T.pageHint}</p>
-          {/* P6: Portal-Funktionen als Knöpfe */}
-          <span className="newin__row ppick__acts">
-            <button type="button" className="newin__btn" onClick={p.onAddress} title={T.addressHint}>
-              <Icon name="search" size={16} />
-              {T.address}
+      {/* ZT4: immer genau eine Hinweiszeile (+ „mehr“) – gleiche Höhe für jede Stellung */}
+      <div className="ppick__hint" key={`h-${kind}`}>
+        {kind === 'page' ? (
+          <p className="win__hint ppick__one">{p.linkOver ? T.drop : T.pageHint}</p>
+        ) : (
+          <MoreLine store={kind === 'notes' ? 'portalNew' : kind === 'project' ? 'portalNewProject' : 'portalDoc'} className="win__hint ppick__more">
+            {`${kind === 'notes' && !sheets.length ? `${T.noSheets} ` : kind === 'project' && !projects.length ? `${T.noProjects} ` : kind === 'doc' && !docs.length ? `${T.noDocs} ` : ''}${kind === 'notes' ? T.newInPadMore : kind === 'project' ? T.newProjectMore : T.docMore}`}
+          </MoreLine>
+        )}
+      </div>
+      {/* ZT3: Knopfreihe mit festen Plätzen – links der Weg je Stellung, rechts immer Stapeln · Portal schließen */}
+      <span className="newin__row ppick__acts ppick__acts--fixed">
+        <span className="ppick__left" key={`l-${kind}`}>
+          {kind === 'page' ? (
+            <>
+              <button type="button" className="newin__btn" onClick={p.onAddress} title={T.addressHint}>
+                <Icon name="search" size={16} />
+                {T.address}
+              </button>
+              <button type="button" className="newin__btn" onClick={p.onLibrary} title={T.libraryHint}>
+                <Icon name="library" size={16} />
+                {T.library}
+              </button>
+            </>
+          ) : kind === 'project' ? (
+            <button type="button" className="newin__btn" onClick={() => toMode('projects')} title={T.toProjectsHint}>
+              <Icon name="project" size={16} />
+              {T.toProjects}
             </button>
-            <button type="button" className="newin__btn" onClick={p.onLibrary} title={T.libraryHint}>
-              <Icon name="library" size={16} />
-              {T.library}
+          ) : (
+            <button type="button" className="newin__btn" onClick={() => toMode('notes')} title={T.toNotesHint}>
+              <Icon name="note" size={16} />
+              {T.toNotes}
             </button>
-            <button type="button" className="newin__btn" onClick={p.onStack} title={T.stackHint(p.panelName)}>
-              <Icon name="stackOn" size={16} />
-              {T.stack}
-            </button>
-            <button type="button" className={p.closeLocked ? 'newin__btn is-off' : 'newin__btn'} aria-disabled={p.closeLocked || undefined} onClick={p.onClose} title={T.closeHint}>
-              <Icon name="close" size={16} />
-              {T.close}
-            </button>
-          </span>
-        </>
-      )}
-      {kind === 'notes' && (
-        <>
-          {!sheets.length && <p className="win__hint">{T.noSheets}</p>}
-          {/* P7: Neues entsteht im Pad */}
-          <MoreLine store="portalNew" className="win__hint ppick__more">{T.newInPadMore}</MoreLine>
-          <button type="button" className="newin__btn" onClick={() => toMode('notes')} title={T.toNotesHint}>
-            <Icon name="note" size={16} />
-            {T.toNotes}
+          )}
+        </span>
+        <span className="ppick__right">
+          <button type="button" className="newin__btn" onClick={p.onStack} title={T.stackHint(p.panelName)}>
+            <Icon name="stackOn" size={16} />
+            {T.stack}
           </button>
-        </>
-      )}
-      {kind === 'project' && (
-        <>
-          {!projects.length && <p className="win__hint">{T.noProjects}</p>}
-          <MoreLine store="portalNewProject" className="win__hint ppick__more">{T.newProjectMore}</MoreLine>
-          <button type="button" className="newin__btn" onClick={() => toMode('projects')} title={T.toProjectsHint}>
-            <Icon name="project" size={16} />
-            {T.toProjects}
+          <button type="button" className={p.closeLocked ? 'newin__btn is-off' : 'newin__btn'} aria-disabled={p.closeLocked || undefined} onClick={p.onClose} title={T.closeHint}>
+            <Icon name="close" size={16} />
+            {T.close}
           </button>
-        </>
-      )}
-      {kind === 'doc' && (
-        <>
-          {!docs.length && <p className="win__hint">{T.noDocs}</p>}
-          <MoreLine store="portalDoc" className="win__hint ppick__more">{T.docMore}</MoreLine>
-          <button type="button" className="newin__btn" onClick={() => toMode('notes')} title={T.toNotesHint}>
-            <Icon name="note" size={16} />
-            {T.toNotes}
-          </button>
-        </>
-      )}
+        </span>
+      </span>
       {p.meta && <p className="win__meta">{p.meta}</p>}
     </div>
   );

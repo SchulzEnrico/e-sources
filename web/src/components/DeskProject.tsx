@@ -16,7 +16,7 @@ import * as Dp from '../workspace/deskProject';
 import { projectById, projectsOf } from '../workspace/projects';
 import { DESK_PROJECT_TEXT as T } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
-import { Item, Menu, MenuHead, MenuPages } from './PanelFrame';
+import { Item, Menu, MenuHead } from './PanelFrame';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { ProjectLogo } from './FieldMedia';
@@ -37,7 +37,7 @@ function takeCarried(win: string): ImportMsg | null {
 }
 
 /** Meldung am Ort (Regel Enrico V113: „#perfekte Fokussierung“), verschwindet von selbst. */
-function useMsg(): [Msg, (text: string, undo?: () => void) => void, () => void] {
+export function useMsg(): [Msg, (text: string, undo?: () => void) => void, () => void] {
   const [msg, setMsg] = useState<Msg>(null);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -49,7 +49,7 @@ function useMsg(): [Msg, (text: string, undo?: () => void) => void, () => void] 
   return [msg, say, () => setMsg(null)];
 }
 
-function MsgLine({ msg, onUndo }: { msg: Msg; onUndo: () => void }) {
+export function MsgLine({ msg, onUndo }: { msg: Msg; onUndo: () => void }) {
   if (!msg) return null;
   return (
     <span className="dpj__msg" role="status">
@@ -89,87 +89,73 @@ export function DeskProjectMenu(p: { ws: Workspace; win: string; deskName: strin
     dispatch({ type: 'deskBind', win, project: pid });
     tell(T.bound(projectById(ws, pid)?.name ?? ''), () => dispatch({ type: 'deskBind', win, project: before }));
   };
+  const unbind = () => {
+    if (!bound) return;
+    dispatch({ type: 'deskBind', win });
+    tell(T.unbound(bound.name), () => dispatch({ type: 'deskBind', win, project: bound.id }));
+  };
+  // V234 (F-255, Doc „Knopf „Projekt …“ (Inside)“, Option B, PJ1–PJ6): Filter-Chip statt „Projekt …“ – ungebunden
+  // „Alle Projekte ▾“, gebunden „Nur <Name> ▾“ mit × daneben; Klick öffnet gleich die Liste der Projekte. „Importieren …“
+  // steht jetzt in der Projektliste neben „+ Projekt“; der Begriff „Inside“ fällt weg.
   return (
-    <span className="dpj">
+    <span className={`dpj${bound ? ' is-bound' : ''}`} style={bound?.accent ? ({ '--dpj': bound.accent } as CSSProperties) : undefined}>
       <Menu
+        className="dpj__chip"
         icon={
           <>
-            <span className={`dpj__btn${bound ? ' is-bound' : ''}`} aria-hidden="true" style={bound?.accent ? ({ '--dpj': bound.accent } as CSSProperties) : undefined}>
-              {bound ? <Icon name="project" size={12} /> : <Icon name="project" size={13} />}
-            </span>
-            {!bound && <span className="dpj__word" aria-hidden="true">{T.bindShort}</span>}
-            {bound && (
-              <span className="dpj__inside" aria-hidden="true">
-                <ProjectLogo p={bound} size={16} />
-                <span className="dpj__name">{T.insideShort(bound.name)}</span>
-              </span>
-            )}
+            {bound ? <ProjectLogo p={bound} size={16} /> : <Icon name="filter" size={13} />}
+            <span className="dpj__name" aria-hidden="true">{bound ? T.onlyShort(bound.name) : T.allShort}</span>
+            <Icon name="chevronDown" size={11} className="icon dpj__caret" />
           </>
         }
-        label={`${T.menu(p.deskName)}${bound ? ` – ${T.insideLong(bound.name)}` : ''} (${T.menuHint})`}
+        label={`${T.menu(p.deskName)}: ${bound ? T.onlyShort(bound.name) : T.allShort} (${T.menuHint})`}
       >
         {(close) => (
-          <MenuPages>
-            {(page, go) =>
-              page === 'pick' ? (
-                <>
-                  <MenuHead>{T.pickHead}</MenuHead>
-                  {list.length === 0 && <li className="menu__note">{T.none}</li>}
-                  {list.map((x) => (
-                    <Item key={x.id} checked={x.id === bound?.id} onClick={() => (close(), x.id !== bound?.id && bind(x.id))}>
-                      {x.name}
-                      {x.state === 'done' || x.state === 'stopped' ? ` · ${T.closed}` : ''}
-                    </Item>
-                  ))}
-                  <li className="menu__sep" role="separator" />
-                  <Item onClick={() => go('')}>{T.back}</Item>
-                </>
-              ) : (
-                <>
-                  <MenuHead>{bound ? T.boundHead(bound.name) : T.head}</MenuHead>
-                  <Item icon="project" hint={T.bindHint} disabled={!list.length} title={list.length ? undefined : T.none} onClick={() => go('pick')}>
-                    {bound ? T.rebind : T.bindTo}
-                  </Item>
-                  <Item icon="upload" hint={XT.importHint} onClick={() => (close(), xc.pickImport(bound?.id))}>
-                    {XT.import}
-                  </Item>
-                  {bound && (
-                    <>
-                      <Item icon="project" onClick={() => (close(), p.onOpen())}>
-                        {T.open}
-                      </Item>
-                      <Item checked={b!.assign !== false} hint={T.assignHint} onClick={() => {
-                        const on = b!.assign === false;
-                        dispatch({ type: 'deskAssign', win, on });
-                        tell(on ? T.assignOn : T.assignOff, () => dispatch({ type: 'deskAssign', win, on: !on }));
-                      }}>
-                        {T.assign}
-                      </Item>
-                      <Item checked={scope.all} hint={T.showAllHint} onClick={() => {
-                        const all = Dp.toggleShowAll();
-                        tell(all ? T.allOn : T.allOff(bound.name), () => Dp.toggleShowAll());
-                      }}>
-                        {T.showAll}
-                      </Item>
-                      <li className="menu__sep" role="separator" />
-                      <Item icon="download" hint={XT.exportHint} onClick={() => (close(), xc.exportProject(bound.id))}>
-                        {XT.export}
-                      </Item>
-                      <Item icon="close" hint={T.unbindHint} onClick={() => {
-                        close();
-                        dispatch({ type: 'deskBind', win });
-                        tell(T.unbound(bound.name), () => dispatch({ type: 'deskBind', win, project: bound.id }));
-                      }}>
-                        {T.unbind(bound.name)}
-                      </Item>
-                    </>
-                  )}
-                </>
-              )
-            }
-          </MenuPages>
+          <>
+            <MenuHead>{T.head}</MenuHead>
+            <li className="menu__note dpj__note">{T.headNote}</li>
+            <Item checked={!bound} hint={T.allHint} onClick={() => (close(), unbind())}>
+              {T.allItem}
+            </Item>
+            {list.length === 0 && <li className="menu__note">{T.none}</li>}
+            {list.map((x) => (
+              <Item key={x.id} checked={x.id === bound?.id} onClick={() => (close(), x.id !== bound?.id && bind(x.id))}>
+                {T.onlyShort(x.name)}
+                {x.state === 'done' || x.state === 'stopped' ? ` · ${T.closed}` : ''}
+              </Item>
+            ))}
+            {bound && (
+              <>
+                <li className="menu__sep" role="separator" />
+                <Item icon="project" onClick={() => (close(), p.onOpen())}>
+                  {T.open}
+                </Item>
+                <Item checked={b!.assign !== false} hint={T.assignHint} onClick={() => {
+                  const on = b!.assign === false;
+                  dispatch({ type: 'deskAssign', win, on });
+                  tell(on ? T.assignOn : T.assignOff, () => dispatch({ type: 'deskAssign', win, on: !on }));
+                }}>
+                  {T.assign}
+                </Item>
+                <Item checked={scope.all} hint={T.showAllHint} onClick={() => {
+                  const all = Dp.toggleShowAll();
+                  tell(all ? T.allOn : T.allOff(bound.name), () => Dp.toggleShowAll());
+                }}>
+                  {T.showAll}
+                </Item>
+                <Item icon="download" hint={XT.exportHint} onClick={() => (close(), xc.exportProject(bound.id))}>
+                  {XT.export}
+                </Item>
+              </>
+            )}
+          </>
         )}
       </Menu>
+      {bound && (
+        <button type="button" className="dpj__x" aria-label={T.unbind(bound.name)} title={`${T.unbind(bound.name)} – ${T.unbindHint}`} onClick={unbind}>
+          <Icon name="close" size={11} />
+        </button>
+      )}
       <MsgLine msg={msg} onUndo={undo} />
       {xc.node}
     </span>
@@ -202,25 +188,32 @@ export function DeskProjectBar(p: { ws: Workspace; win: string; shown: string; o
           }))}
         />
       </span>
-      {closed(bound.state) && <span className="dpj__state">{T.closed}</span>}
-      {shown && shown.id !== bound.id && (
-        <>
-          <button type="button" className="help__run" title={T.backToHint} onClick={() => (p.onShow(bound.id), p.say(T.backTo(bound.name)))}>
-            {T.backTo(bound.name)}
-          </button>
-          <button
-            type="button"
-            className="help__run"
-            title={T.bindHereHint(shown.name, bound.name)}
-            onClick={() => {
-              p.dispatch({ type: 'deskBind', win, project: shown.id });
-              tell(T.bound(shown.name), () => p.dispatch({ type: 'deskBind', win, project: bound.id }));
-            }}
-          >
-            {T.bindHere}
-          </button>
-        </>
-      )}
+      {/* V234 (F-257 ZT5, Enrico 14:12 „verspringt“): feste Plätze – Zustand und beide Knöpfe stehen immer da, ausgegraut,
+          solange das gezeigte Projekt das gefilterte ist; beim Drehen verrutscht nichts */}
+      <span className={`dpj__state${closed(bound.state) ? '' : ' is-hidden'}`} aria-hidden={closed(bound.state) ? undefined : true}>{T.closed}</span>
+      {(() => {
+        const other = !!shown && shown.id !== bound.id;
+        return (
+          <>
+            <button type="button" className={`help__run${other ? '' : ' is-off'}`} aria-disabled={other ? undefined : true} title={other ? T.backToHint : T.sameHint(bound.name)} onClick={() => other && (p.onShow(bound.id), p.say(T.backTo(bound.name)))}>
+              {T.backTo(bound.name)}
+            </button>
+            <button
+              type="button"
+              className={`help__run${other ? '' : ' is-off'}`}
+              aria-disabled={other ? undefined : true}
+              title={other ? T.bindHereHint(shown!.name, bound.name) : T.sameHint(bound.name)}
+              onClick={() => {
+                if (!other) return;
+                p.dispatch({ type: 'deskBind', win, project: shown!.id });
+                tell(T.bound(shown!.name), () => p.dispatch({ type: 'deskBind', win, project: bound.id }));
+              }}
+            >
+              {T.bindHere}
+            </button>
+          </>
+        );
+      })()}
       <MsgLine
         msg={msg}
         onUndo={() => {

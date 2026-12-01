@@ -46,6 +46,7 @@ import { PROJECT_FEEDBACK_TEXT, PROJECT_SEARCH_TEXT, PSP_TEXT, SCRUM_TEXT } from
 import * as Ps from '../workspace/persons';
 import * as Dp from '../workspace/deskProject';
 import { DESK_PROJECT_TEXT as DPT } from '../workspace/terms';
+import { MsgLine, useMsg } from './DeskProject';
 import { sampleText, PAPER_TEXT } from '../workspace/terms';
 import { ProjectSheet } from './ProjectSheet';
 import { LIVE_PROJECT, hasLiveProject, liveBlockedAt, liveCopyId, liveCounts, liveLocked } from '../workspace/liveProject';
@@ -265,6 +266,10 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     };
   });
   const tell = (t: string) => (setNote(t), say(t));
+  // V234 (F-255, PJ4): „Importieren …“ steht jetzt hier neben „+ Projekt“ (vorher im Desk-Menü „Projekt …“) – Meldung am Knopf,
+  // das neue Projekt wird gezeigt und bekommt wie bisher einen eigenen Desk (Meldung samt Rückgängig geht mit)
+  const [hMsg, hShow, hClear] = useMsg();
+  const hx = useExchange(ws, dispatch, (t, u) => (hShow(t, u), say(t)), (pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m)));
   const full = allList.length >= Pj.PROJECTS_MAX;
   const similar = newName.trim() ? Pj.similarProjects(ws, newName) : [];
 
@@ -370,6 +375,13 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
               <Icon name="project" size={13} className="icon icon--inline" /> {hasLiveProject(ws) ? T.liveUpdate : T.liveAdd}
             </button>
           )}
+          <span className="dpj pj__import">
+            <button type="button" className="help__run" title={XT.importHint} onClick={() => hx.pickImport(undefined)}>
+              <Icon name="upload" size={13} className="icon icon--inline" /> {XT.import}
+            </button>
+            <MsgLine msg={hMsg} onUndo={() => (hMsg?.undo?.(), hClear(), say(DPT.undone))} />
+            {hx.node}
+          </span>
           <button type="button" id="pj-add" className="help__run" aria-expanded={adding} disabled={full} title={full ? T.full(Pj.PROJECTS_MAX) : T.addHint} onClick={() => (adding ? setAdding(false) : openAdd())}>
             <Icon name="plus" size={13} className="icon icon--inline" /> {T.add}
           </button>

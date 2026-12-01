@@ -48,15 +48,19 @@ interface Props {
   skip?: string[];
   /** Beim Beenden als gesehen merken (Grundeinstellung); nein für einen Vorlauf, auf den noch ein Teil folgt. */
   markSeen?: boolean;
+  /** V234 (F-256): eigene Schritte statt `TOURS[tour]` – die Mini-Tour des Erklär-Modus (nie als gesehen gemerkt). */
+  steps?: TourStep[];
 }
 
-export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onAction, skip, markSeen = true }: Props) {
+export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onAction, skip, markSeen: markSeenProp = true, steps: own }: Props) {
+  const markSeen = own ? false : markSeenProp;
   // Ziele einmal beim Start prüfen, damit die Zählung „3 von 9“ stabil bleibt.
   const steps = useMemo<TourStep[]>(() => {
-    const all = tourSteps(visible, TOURS[tour]).filter((s) => !skip?.includes(s.id));
-    return all.length ? all : TOURS[tour].slice(0, 1);
+    const src = own ?? TOURS[tour];
+    const all = tourSteps(visible, src).filter((s) => !skip?.includes(s.id));
+    return all.length ? all : src.slice(0, 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tour]);
+  }, [tour, own]);
   const [i, setI] = useState(0);
   const step = steps[Math.min(i, steps.length - 1)];
   const [rect, setRect] = useState<DOMRect | null>(null);

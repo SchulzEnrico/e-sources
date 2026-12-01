@@ -75,7 +75,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', pic: 'Portal', text: t('portal') + ' Am Namen ziehen tauscht oder versetzt es.' },
     { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[aria-label="Adresse"]', topLeft: true, text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
     // V160 (Entscheidung V159 „Portale“): nur wenn ein leerer Tab zu sehen ist
-    { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt: Das Rad „Zeigen“ wählt Seite, Sheets oder Projekt. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Project Desk an.' },
+    { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt – in einem festen Kasten, in dem beim Drehen nichts verrutscht: Das Rad „Zeigen“ wählt Seite, Sheets, Projekt oder Dokument. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Project Desk an.' },
     { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + ' Die Farbe des Plus zeigt, wie die Fokusanzeige danach stünde.' },
     { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', pic: 'Stack', picIfMissing: true, text: t('stack') + ' Mit ▲/▼ oder dem Mausrad blätterst du; ein Klick auf einen Namen holt dieses Portal nach vorn.' },
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', pic: 'Main Stage', picIfMissing: true, text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
@@ -93,6 +93,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'design', title: 'Design', target: '.toolbar .tb-gear', text: `${t('design')} „Design anpassen …“ steht im Zahnrad unter „Darstellung“ – mit eigener kurzer Tour.` },
     { id: 'feedback', title: 'Feedback', target: '.toolbar .tb-gear', text: 'Fehler gefunden, Wunsch oder Frage? Im Zahnrad steht ganz oben „Feedback …“ (oder Alt/⌥+F) – ein kleines Fenster öffnet sich genau hier; Titel und Art genügen, Ort und Gerät kommen automatisch mit. Die Zahl am Zahnrad zählt neue Meldungen. Alle deine Meldungen stehen im Cockpit am Rad „Feedback“ – mit eigener kurzer Tour.' },
     { id: 'help', title: 'Hilfe und Einstellungen', target: '.toolbar .tb-gear', text: 'Im Zahnrad stehen oben die Hilfe (alle Funktionen und Tastenkürzel, auch mit der Taste ?) und Feedback, darunter die Einstellungen nach Kategorien – Darstellung, Anordnung & Bildschirm, Portale & Leistung, Werkzeuge, Web & Lesezeichen, Daten & Geräte, Profil & Beispiele, Touren. Unter „Touren“ startest du diese Tour wieder.' },
+    // V234 (F-256, Enrico 14:23 „In die erste Tour … muss das auch direkt mit aufgenommen werden, dass es diese Erklärfunktion auf diese Weise gibt und wo er sie findet“)
+    { id: 'explain', title: 'Erklären durch Anklicken', target: '.toolbar .tb-gear', text: 'Du willst wissen, was ein Knopf, ein Rad oder ein Feld macht? Zahnrad › Touren › „Erklären durch Anklicken“ – oder Alt/⌥+? (Taste ß/?). Dann löst ein Klick nichts aus, sondern startet eine kurze Tour: was es ist, was es tut und worauf es wirkt – mit Zeigen auf die betroffenen Stellen. Mit der Tastatur: Tab wandert, Enter erklärt. Esc beendet den Erklär-Modus.', action: 'Jetzt ausprobieren' },
   ],
   // F-217 (V98): je Ansicht des Cockpit-Rads (NF-08) – gleicher Anfang, dann nur die Schritte der offenen Ansicht
   // (Klasse is-portals, is-notes, is-focus, is-persons, is-layouts, is-sources am #overview), gleiches Ende
@@ -628,7 +630,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       list: [
         'Im Layout: Frei · Fest – fest heißt: nicht ziehen, nicht tauschen, nicht verschieben, nicht schließen',
         'Mindestgröße: kleiner lässt sich die Stage nicht ziehen („Heutige Größe nehmen“)',
-        'Auf allen Desks: die Stage steht auch auf den anderen Desks an derselben Stelle – die Seite lädt beim Wechsel nicht neu; darunter „Auch in Insides“. In einem anderen Desk holt „Hierher holen“ sie samt Slot dorthin',
+        'Auf allen Desks: die Stage steht auch auf den anderen Desks an derselben Stelle – die Seite lädt beim Wechsel nicht neu; darunter „Auch auf Desks mit Projekt-Filter“. In einem anderen Desk holt „Hierher holen“ sie samt Slot dorthin',
         'Von der Main Stage nehmen',
       ],
     },
@@ -885,15 +887,23 @@ export const TOURS: Record<TourId, TourStep[]> = {
     },
     {
       id: 'desk',
-      title: 'Inside',
+      // V234 (F-255, Enrico 13:57 „Denke daran die Tour dahingehend auch korrekt anzupassen“): Projekt-Filter statt Inside
+      title: 'Projekt-Filter',
       target: `${PJ} .pj__owndesk`,
-      text: '„Eigener Desk“ legt einen Desk nur für dieses Projekt an – oder ⋮ neben dem Desk-Namen › „An Projekt binden …“. Dann trägt der Desk Name und Farbe des Projekts, oben wechselt ein Umschalter das gezeigte Projekt (ohne umzubinden), neue Notizen bekommen das Projekt, und Suche, Library-Notizen und Fokus zeigen nur dieses – „Alles zeigen“ hebt das auf.',
+      text: 'Ein Desk kann nur ein Projekt zeigen: „Eigener Desk“ legt einen Desk nur für dieses Projekt an – oder der Chip „Alle Projekte ▾“ neben dem Desk-Namen oben links wählt eins. Dann steht dort „Nur <Projekt>“, der Desk trägt Name und Farbe des Projekts, oben wechselt ein Umschalter das gezeigte Projekt (ohne den Filter zu ändern), neue Notizen bekommen das Projekt, und Suche, Library-Notizen und Fokus zeigen nur dieses. × am Chip hebt den Filter auf, „Alles zeigen“ im Chip-Menü lockert ihn nur für Suche, Notizen und Fokus.',
     },
     {
       id: 'exchange',
       title: 'Import und Export',
       target: `${PJ} .pj__xchg`,
-      text: '„Exportieren …“ fragt nach dem Format und speichert das Projekt als XML für MS Project oder iTaskX bzw. als JSON-Datei eines Trello-Boards; „Importieren …“ lädt so eine Datei als neues Projekt mit eigenem Desk (Trello-Listen werden ein Kanban-Sheet) – oder liest sie wieder in dieses Projekt ein: Eine Vorschau zeigt Neues, Geändertes und Konflikte, du entscheidest je Zeile. Was E-Sources nicht kennt, bleibt erhalten und geht beim nächsten Export zurück – nichts geht verloren.',
+      text: '„Exportieren …“ fragt nach dem Format und speichert das Projekt als XML für MS Project oder iTaskX bzw. als JSON-Datei eines Trello-Boards; „Importieren …“ hier liest so eine Datei wieder in dieses Projekt ein: Eine Vorschau zeigt Neues, Geändertes und Konflikte, du entscheidest je Zeile. Was E-Sources nicht kennt, bleibt erhalten und geht beim nächsten Export zurück – nichts geht verloren.',
+    },
+    // V234 (F-255, PJ4): „Importieren …“ als neues Projekt steht oben in der Projektliste neben „+ Projekt“
+    {
+      id: 'pjimport',
+      title: 'Projekt importieren',
+      target: `${PJ} .pj__import`,
+      text: '„Importieren …“ neben „+ Projekt“ lädt eine Datei als neues Projekt mit eigenem Desk: XML aus MS Project oder iTaskX, JSON eines Trello-Boards (Listen werden ein Kanban-Sheet), Tabelle (CSV aus Excel, Asana, Jira, Planner, Todoist) oder Kalender (.ics). Die Meldung mit „Rückgängig“ steht danach am neuen Desk.',
     },
     {
       id: 'brief',

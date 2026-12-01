@@ -129,6 +129,7 @@ import { Greeting } from './components/Greeting';
 import { FocusTimer, openFocusTimer, openTimerList, startFocusOn } from './components/FocusTimer';
 import { ClockButton, toggleClock } from './components/TimeSheet';
 import { DeskClock, openDeskClock } from './components/DeskClock';
+import { ExplainMode, toggleExplain } from './components/ExplainMode';
 import { UpdateNotice } from './components/UpdateNotice';
 import { useUpdateCheck } from './workspace/useUpdate';
 import { ProfileDialog } from './components/Profile';
@@ -153,7 +154,7 @@ import { setCalendar } from './workspace/calendar';
 import { APP_VERSION, askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from './workspace/feedback';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
-import { FEEDBACK_TEXT, FOCUS_SHOW_TEXT, LOOK_TEXT, MENU_TEXT, NEW_TEXT, SETTINGS_TEXT, TOPBAR_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
+import { EXPLAIN_TEXT, FEEDBACK_TEXT, FOCUS_SHOW_TEXT, LOOK_TEXT, MENU_TEXT, NEW_TEXT, SETTINGS_TEXT, TOPBAR_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
 import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
@@ -3713,6 +3714,12 @@ function DeskApp(props: DeskProps) {
       e.stopImmediatePropagation();
       return toggleClock();
     }
+    // V234 (F-256, EM3): Alt/⌥+? (Taste ß/? bzw. /) schaltet den Erklär-Modus
+    if (e.altKey && !e.metaKey && !e.ctrlKey && (e.code === 'Minus' || e.code === 'Slash') && !e.repeat) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return toggleExplain();
+    }
     // V223 (Doc „Uhr mit Klapp-Anzeige“, U11): Alt/⌥+D öffnet das Blatt der Uhr (Timer · Kalender)
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyD' && !e.repeat) {
       e.preventDefault();
@@ -5787,6 +5794,10 @@ function DeskApp(props: DeskProps) {
               <Item checked={autoTours} onClick={switchAutoTours}>
                 {MENU_TEXT.toursAuto}
               </Item>
+              {/* V234 (F-256, EM3): Erklär-Modus – anklicken und erklären lassen */}
+              <Item icon="help" hint={EXPLAIN_TEXT.menuHint} onClick={() => (close(), window.setTimeout(() => toggleExplain(true), 0))}>
+                {EXPLAIN_TEXT.menu}
+              </Item>
               {foot('tours', 'toursAuto')}
             </>
                 );
@@ -5826,6 +5837,8 @@ function DeskApp(props: DeskProps) {
           {TOPBAR_TEXT.probe(PROBE_KIND ?? '')}
         </a>
       )}
+      {/* V234 (F-256): Erklär-Modus – Streifen, Rahmen mit Namensschild, Mini-Tour */}
+      <ExplainMode onHelp={(id) => setHelpAt({ at: id })} say={sayLive} />
       {tour && tour !== 'design' && tour !== 'colors' && tour !== 'sync' && !(tour === 'import' && bmImport) && (
         <Tour
           key={tour}
@@ -5834,7 +5847,7 @@ function DeskApp(props: DeskProps) {
           onClose={() => setTour(null)}
           onAutoOff={() => setAutoTours(false)}
           // F-181: Teil 1 der Import-Tour – „Datei wählen …“ öffnet die Dateiauswahl; gesehen erst nach dem Dialog-Teil
-          onAction={tour === 'import' ? (id) => (id === 'sendToo' ? startSendTour() : bookmarkFileRef.current?.click()) : tour === 'send' ? sendTourAction : undefined}
+          onAction={tour === 'import' ? (id) => (id === 'sendToo' ? startSendTour() : bookmarkFileRef.current?.click()) : tour === 'send' ? sendTourAction : tour === 'start' ? (id) => id === 'explain' && window.setTimeout(() => toggleExplain(true), 0) : undefined}
           markSeen={tour !== 'import'}
         />
       )}

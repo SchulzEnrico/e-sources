@@ -10321,7 +10321,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 /* V131 (Enrico: „Und Buttons“ · „die keine Scrollräder sind, müssen auch in Grau neumorph gehalten sein“): alle Knöpfe
    in offener Notiz und Kartenfenster wie „Neue Notiz“ – heller Chip, erhaben (Licht oben links, Schatten unten rechts),
    gedrückt eingesenkt; Umschalt-Räder (.mwheel) und Farbfelder bleiben, wie sie sind */
-:is(.pad .nblock__main > .note, .cardwin__box) button:not(.cardwin__x, .ovf__knob, .mwheel button, .mwheel) {
+:is(.pad .nblock__main > .note, .cardwin__box) button:not(.cardwin__x, .ovf__knob, .mwheel button, .mwheel, .nedit__hbtn) {
   background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2)));
   border: none;
   border-radius: 10px;
@@ -10331,11 +10331,11 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
     3px 4px 9px rgba(0, 0, 0, 0.38);
   transition: box-shadow 0.15s ease, background 0.2s ease;
 }
-:is(.pad .nblock__main > .note, .cardwin__box) button:not(.cardwin__x, .ovf__knob, .mwheel button, .mwheel):hover:not(:disabled) {
+:is(.pad .nblock__main > .note, .cardwin__box) button:not(.cardwin__x, .ovf__knob, .mwheel button, .mwheel, .nedit__hbtn):hover:not(:disabled) {
   filter: none;
   background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 20%, rgba(var(--hi), 0.16)), color-mix(in srgb, rgb(var(--accent-rgb)) 9%, rgba(var(--lo), 0.18)));
 }
-:is(.pad .nblock__main > .note, .cardwin__box) button:not(.cardwin__x, .ovf__knob, .mwheel button, .mwheel):is(:active, [aria-pressed='true']) {
+:is(.pad .nblock__main > .note, .cardwin__box) button:not(.cardwin__x, .ovf__knob, .mwheel button, .mwheel, .nedit__hbtn):is(:active, [aria-pressed='true']) {
   box-shadow: inset 3px 4px 8px rgba(0, 0, 0, 0.45), inset -2px -2px 4px rgba(var(--hi), 0.1);
 }
 :is(.pad .nblock__main > .note, .cardwin__box) .remind__chip { background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2))); }
@@ -12312,13 +12312,19 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 4px;
+  /* V234 (Enrico 01.12. 13:36 „Die Zifferblätter sollten nicht über Rahmen des Uhrenabschnitts hinausragen“, 13:38
+     „harmonischerer Abstand zum Rahmen“, 13:39 „mehr Abstand“): ringsum gleich viel Luft (5 px), Ecken parallel zu den Tafel-Ecken (s. u.) */
+  padding: 5px;
   border: 0;
   background: transparent;
   color: var(--text);
   cursor: var(--cur-hand, pointer);
   font-variant-numeric: tabular-nums;
 }
+/* V234: Rahmen läuft parallel zu den Tafeln – Eckradius = Tafelradius 5 px + 1 px Ring + 5 px Luft; schlägt die runde
+   Pillenform der Kopfleisten-Knöpfe (doppelte Klasse = stärker als die Regel mit .win__bar) */
+:root .toolbar .tb-center button.tb-clock, :root .toolbar button.tb-clock.tb-clock { border-radius: 11px; }
+/* 13:44: Hintergrund kommt jetzt aus dem gemeinsamen Knopf-Aufbau am Dateiende (dunkler Verlauf statt flachem Schwarz) */
 .tb-clock__faces { display: inline-flex; align-items: center; gap: 2px; }
 .tb-clock__word { display: none; }
 .flip {
@@ -12336,7 +12342,8 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
     linear-gradient(180deg, #2a2c2f 0%, #141518 49%, #000 50%, #08090a 100%) padding-box,
     linear-gradient(180deg, #8a9098 0%, #3b3f45 22%, #08090a 50%, #26292d 72%, #6c727a 100%) border-box;
   border: 1.5px solid transparent;
-  box-shadow: 0 0 0 1px #000, 0 3px 5px -2px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  /* V234 (Enrico 13:39 „einen hellen Schatten hinter die Zifferblätter“, 13:43 „mehr Neumorph-Stil“): Licht oben links, Schatten unten rechts */
+  box-shadow: 0 0 0 1px #000, 0 3px 5px -2px rgba(0, 0, 0, 0.75), -1.5px -1.5px 3px rgba(255, 255, 255, 0.11), 1.5px 1.5px 3px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 /* Mittelfuge */
 .flip::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0, 0, 0, 0.85); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); pointer-events: none; }
@@ -12380,6 +12387,8 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
   .flip { width: auto; height: auto; background: none; border: 0; box-shadow: none; font-size: 20px; line-height: 1; color: var(--text); perspective: none; }
   .flip::after, .flip__fold { display: none; }
   .tb-clock__colon { font-size: 20px; }
+  .tb-clock { padding: 2px 6px; }
+  :root .toolbar .tb-center button.tb-clock, :root .toolbar button.tb-clock.tb-clock { border-radius: 999px; }
 }
 /* senkrecht aufgeklappte Leiste (F-242): Wort neben der Uhr */
 .tb-center.is-ovf-open .tb-clock__word, .tb-ovf__menu .tb-clock__word { display: inline; }
@@ -12783,3 +12792,228 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
   .oli__row { grid-template-columns: 18px 56px 1fr auto; }
   .oli__sheet { grid-column: 2 / -1; }
 }
+
+/* V234 (Enrico 01.12. 13:42–13:46: Knöpfe „schwarz“, „hellen Schatten als Hinterlegung“, „mehr Neumorph-Stil“, „Stilaufbau
+   der Fensterknöpfe“, „an die Farbe vom Hintergrund der Kopfleiste anpassen“, „mach sie richtig neumorph“):
+   Echtes Neumorph – der Knopf hat genau die Farbe der Leiste (keine eigene Fläche, kein Rand), seine Form entsteht nur aus
+   zwei weichen Außenschatten: Licht oben links, Schatten unten rechts. Überfahren: etwas mehr Höhe, Symbol in Akzentfarbe.
+   Gedrückt/offen: dieselben Schatten nach innen – der Knopf sinkt in die Leiste. Tastaturfokus bleibt der Akzentring.
+   Uhr: als Mulde in Leistenfarbe (13:47/13:48). Räder behalten den Glasknopf. Klappmenüs bleiben, wie sie sind. */
+:root[data-theme] .toolbar.toolbar.toolbar button:not(.tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']) {
+  /* 13:47 „bei den Buttons fehlt mir die gewölbte Optik“: konvexe Fläche – Licht oben links, Dunkel unten rechts, darunter
+     scheint die Leistenfarbe durch; dazu eine Glanzkuppe */
+  background:
+    radial-gradient(90% 80% at 30% 22%, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 65%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.32) 100%);
+  color: #eef1f4;
+  filter: none;
+  border: 0;
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.07),
+    4px 4px 9px rgba(0, 0, 0, 0.7);
+}
+:root[data-theme] .toolbar.toolbar.toolbar button:not(.tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):hover:not(:disabled) {
+  /* 13:48 „der Hovereffekt der Buttons ist nicht stark genug“: hebt sich 1 px, hellere Kuppe mit Akzentschimmer,
+     Akzentring mit Leuchten, größere Neumorph-Schatten */
+  color: color-mix(in srgb, rgb(var(--accent-rgb)) 55%, #ffffff);
+  translate: 0 -1px;
+  background:
+    radial-gradient(90% 80% at 30% 22%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 65%),
+    linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 22%, transparent) 0%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.28) 100%);
+  filter: none;
+  box-shadow:
+    -5px -5px 11px rgba(255, 255, 255, 0.1),
+    6px 6px 13px rgba(0, 0, 0, 0.85),
+    0 0 0 1.5px rgba(var(--accent-rgb), 0.9),
+    0 0 14px rgba(var(--accent-rgb), 0.5);
+}
+:root[data-theme] .toolbar.toolbar.toolbar button:not(.tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):is(:active, [aria-expanded='true']):not(:disabled) {
+  translate: none;
+  /* gedrückt: Wölbung kehrt sich um (konkav) */
+  background: linear-gradient(145deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 55%, rgba(255, 255, 255, 0.05) 100%);
+  box-shadow:
+    inset -3px -3px 6px rgba(255, 255, 255, 0.07),
+    inset 3px 3px 7px rgba(0, 0, 0, 0.75);
+}
+:root[data-theme] .toolbar.toolbar.toolbar button:not(.tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):disabled { box-shadow: -2px -2px 5px rgba(255, 255, 255, 0.04), 2px 2px 5px rgba(0, 0, 0, 0.45); }
+/* 13:48 „das sunken an die Farbe der Kopfleiste anpassen“: Mulde in Leistenfarbe (statt Schwarz, 13:40) – nur ein Hauch
+   Dunkel oben links, damit sie hohl wirkt */
+:root[data-theme] .toolbar.toolbar.toolbar button.tb-clock,
+:root[data-theme] .toolbar.toolbar.toolbar button.tb-clock:hover:not(:disabled),
+:root[data-theme] .toolbar.toolbar.toolbar button.tb-clock:is(:active, [aria-expanded='true']):not(:disabled) {
+  background: linear-gradient(145deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 60%);
+}
+/* 13:47 „Mach den Hintergrund des Uhrenabschnitts sunken“: die Uhr liegt vertieft in der Leiste – Schatten nach innen
+   (dunkel oben links, Licht unten rechts); überfahren etwas tiefer, offen am tiefsten */
+:root[data-theme] .toolbar.toolbar.toolbar button.tb-clock {
+  box-shadow: inset 3px 3px 7px rgba(0, 0, 0, 0.9), inset -3px -3px 6px rgba(255, 255, 255, 0.08), -1px -1px 0 rgba(255, 255, 255, 0.04);
+}
+:root[data-theme] .toolbar.toolbar.toolbar button.tb-clock:hover:not(:disabled) {
+  box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.95), inset -3px -3px 7px rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(var(--accent-rgb), 0.5);
+}
+:root[data-theme] .toolbar.toolbar.toolbar button.tb-clock:is(:active, [aria-expanded='true']):not(:disabled) {
+  box-shadow: inset 5px 5px 10px rgba(0, 0, 0, 1), inset -3px -3px 7px rgba(255, 255, 255, 0.08);
+}
+/* Hell: Licht stärker, Schatten weicher – sonst verschwindet die Form auf heller Leiste */
+:root[data-theme='light'] .toolbar.toolbar.toolbar button:not(.tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']) {
+  color: var(--text);
+  box-shadow: -4px -4px 8px rgba(255, 255, 255, 0.9), 4px 4px 9px rgba(60, 64, 80, 0.25);
+}
+/* V234 (F-255, PJ6): Projekt-Filter-Chip am Desk-Namen – Neumorph-Pille wie die übrigen Knöpfe, Aufschrift „Alle Projekte ▾“ bzw.
+   Logo + „Nur <Name> ▾“; gebunden mit Rand in der Projekt- bzw. Akzentfarbe; × daneben hebt den Filter auf */
+.dpj__chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.dpj__chip .dpj__name { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+.dpj__caret { opacity: 0.7; }
+.dpj__note { max-width: 32ch; white-space: normal; }
+.dpj__x { display: inline-flex; align-items: center; justify-content: center; margin-left: 4px; }
+:root[data-theme] .toolbar.toolbar.toolbar .dpj .menu > button.dpj__chip { padding: 4px 11px 4px 9px; border-radius: 999px; }
+:root[data-theme] .toolbar.toolbar.toolbar .dpj button.dpj__x { width: 22px; height: 22px; min-width: 0; padding: 0; border-radius: 50%; }
+:root[data-theme] .toolbar.toolbar.toolbar .dpj.is-bound button.dpj__chip.dpj__chip,
+:root[data-theme] .toolbar.toolbar.toolbar .dpj.is-bound button.dpj__chip.dpj__chip:hover:not(:disabled) {
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.07),
+    4px 4px 9px rgba(0, 0, 0, 0.7),
+    0 0 0 1.5px var(--dpj, rgb(var(--accent-rgb)));
+}
+@media (max-width: 1100px) { .dpj__chip .dpj__name { max-width: 12ch; } }
+:root[data-theme] .toolbar.toolbar.toolbar .mwheel {
+  filter: drop-shadow(-2px -2px 3px rgba(255, 255, 255, 0.09)) drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.6));
+}
+@media (forced-colors: active) {
+  :root[data-theme] .toolbar.toolbar.toolbar :is(button, .mwheel) { filter: none; box-shadow: none; }
+}
+
+/* V234 (F-256, Doc „V234 – F-256 Erklär-Modus“): Streifen oben, Rahmen und Namensschild am Element unter Maus/Fokus.
+   Der Modus fängt Klicks ab – darum zeigt der Mauszeiger überall „Hilfe“. */
+body.is-explaining, body.is-explaining * { cursor: help !important; }
+.explain__strip {
+  /* V234 (Enrico 14:24 „Bring diese Meldung in die Mitte des Bildschirms und gestalte sie rot“) */
+  position: fixed; z-index: 9000; top: 50%; left: 50%; translate: -50% -50%; display: flex; align-items: center; gap: 12px;
+  max-width: min(900px, calc(100vw - 16px)); padding: 8px 8px 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  color: #fff; background: rgba(200, 40, 40, 0.28); /* 14:24 „transparenter“, 14:26 „da ist nichts transparent“: deutlich durchsichtig, ohne Weichzeichner */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 0 1.5px rgba(255, 110, 100, 0.9), 0 0 24px rgba(214, 58, 58, 0.35);
+}
+.explain__strip, .explain__strip * { cursor: auto !important; }
+.explain__strip .explain__end { cursor: pointer !important; flex: none; padding: 3px 12px; font-size: 12px; }
+.explain__ring {
+  position: fixed; z-index: 8990; pointer-events: none; border-radius: 10px;
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb)), 0 0 0 5px rgba(var(--accent-rgb), 0.25), 0 0 18px rgba(var(--accent-rgb), 0.45);
+  transition: left 0.08s ease, top 0.08s ease, width 0.08s ease, height 0.08s ease;
+}
+.explain__tag {
+  position: fixed; z-index: 8995; pointer-events: none; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  color: #fff; background: rgb(var(--accent-rgb)); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) { .explain__ring { transition: none; } }
+@media (forced-colors: active) {
+  .explain__strip { background: Canvas; color: CanvasText; border: 2px solid Highlight; }
+  .explain__ring { outline: 3px solid Highlight; box-shadow: none; }
+  .explain__tag { background: Highlight; color: HighlightText; }
+}
+
+/* V234 (Enrico 14:13 „der Überschriften-Scrollbutton sieht nicht wie die anderen aus“): Rad „Überschrift“ im Pad wie die
+   Räder der Kopfleiste – kein grauer Knopf mehr drumherum (doppelter Rahmen), Glas 22 px hoch statt 28 px (NF-08) */
+.pad .nedit__tools button.nedit__hbtn, .cardwin__box button.nedit__hbtn, button.nedit__hbtn {
+  padding: 2px 1px;
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+:is(.pad .nedit__tools, .cardwin__box) button.nedit__hbtn:is(:hover, :focus-visible, :active), button.nedit__hbtn:is(:hover, :focus-visible) { background: transparent; box-shadow: none; filter: none; scale: none; translate: none; }
+.nedit__hbtn .nedit__hwheel, .nedit__hbtn .nedit__hwheel .rpick__wheelwrap, .nedit__hbtn .nedit__hwheel .rpick__wheel { height: 22px; min-height: 0; }
+.nedit__hbtn .nedit__hwheel .rpick__val { line-height: 18px; font-size: 13px; }
+
+/* V234 (F-257, Doc „V234 – Leerer Tab: Rad „Zeigen“ ohne Springen“, Option A, ZT1–ZT5): fester Kasten im leeren Tab.
+   Vier feste Spalten (Zeigen · Auswahl · Ansicht · Knopf), Räder füllen ihre Spalte, Text darin wird gekürzt – nichts
+   ändert Breite oder Lage beim Drehen. Leere Plätze grau mit „–“. Eine Hinweiszeile, Knopfreihe mit festen Plätzen. */
+.ppick__bar.ppick__bar--fixed {
+  display: grid; grid-template-columns: 7.5em 14em 10em auto; align-items: end; justify-content: center; gap: 8px 12px;
+  flex-wrap: nowrap;
+}
+.ppick__bar--fixed .ppick__slot { display: flex; justify-content: center; min-width: 0; }
+.ppick__bar--fixed .ppick__wheel { display: grid; justify-items: center; gap: 2px; width: 100%; min-width: 0; }
+.ppick__bar--fixed .mwheel { width: 100%; min-width: 0; box-sizing: border-box; }
+.ppick__bar--fixed .mwheel__dial { width: 100%; box-sizing: border-box; justify-content: center; overflow: hidden; }
+.ppick__bar--fixed .mwheel__item { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppick__none {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 22px; box-sizing: border-box;
+  border-radius: 999px; border: 1px dashed rgba(var(--tint), 0.28); color: var(--muted); opacity: 0.7; font-size: 13px;
+}
+.ppick__wheel--empty > span:first-child { color: var(--muted); }
+.ppick__go.is-off { opacity: 0.4; cursor: not-allowed; }
+.ppick__hint { width: 100%; max-width: min(64ch, 100%); min-height: 1.6em; display: flex; justify-content: center; }
+.ppick__one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ppick__acts.ppick__acts--fixed { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 680px; margin-top: 2px; }
+.ppick__left { display: flex; justify-content: flex-end; gap: 8px; }
+.ppick__right { display: flex; justify-content: flex-start; gap: 8px; }
+.ppick__hint, .ppick__left { animation: ppick-fade 0.12s ease; }
+@keyframes ppick-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ppick__hint, .ppick__left { animation: none; } }
+@container (max-width: 560px) {
+  .ppick__bar.ppick__bar--fixed { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ppick__acts.ppick__acts--fixed { grid-template-columns: 1fr; }
+  .ppick__left, .ppick__right { justify-content: center; flex-wrap: wrap; }
+}
+.explain__say { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* V234 (Enrico 14:27 „Die regulären Tooltips verdecken die Erklärung“): im Erklär-Modus schweigen alle Tooltips */
+body.is-explaining .tooltip { display: none !important; }
+/* V234 (F-257 ZT5): Projekt-Umschalter im Project Desk mit festen Plätzen */
+.dpj__bar .mwheel { width: 14em; box-sizing: border-box; }
+.dpj__bar .mwheel__dial { width: 100%; box-sizing: border-box; justify-content: center; overflow: hidden; }
+.dpj__bar .mwheel__item { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dpj__state.is-hidden { visibility: hidden; }
+.dpj__bar .help__run.is-off { opacity: 0.4; cursor: not-allowed; }
+
+/* V234 (Enrico 14:32 „Der Fortschrittsbalken des Timers muss edler sein – wie die Glasknöpfe, nur sehr schmal“):
+   schmale Glasröhre unten in der Uhr-Mulde – schwarzes Glas mit feinem Chromrand, Füllung als glänzendes Glas in der
+   Akzentfarbe (heller Glanz oben, dunkler unten), Pause in mattem Grau */
+.toolbar .tb-clock .tb-clock__run {
+  left: 12px; right: 12px; bottom: -1px; height: 4px; border-radius: 999px; overflow: hidden;
+  background: linear-gradient(180deg, #000 0%, #16171a 60%, #26282c 100%);
+  box-shadow: 0 0 0 1px #000, 0 0 0 1.6px rgba(150, 156, 164, 0.55), inset 0 1px 1px rgba(0, 0, 0, 0.9);
+}
+.toolbar .tb-clock .tb-clock__run::before {
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(90deg, color-mix(in srgb, rgb(var(--accent-rgb)) 70%, #000), rgb(var(--accent-rgb)));
+  box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.55);
+  transition: width 0.6s ease;
+}
+.toolbar .tb-clock.tb-clock--pause .tb-clock__run::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(90deg, #4a4e54, #8a9098);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) { .toolbar .tb-clock .tb-clock__run::before { transition: none; } }
+@media (forced-colors: active) { .toolbar .tb-clock .tb-clock__run { border: 1px solid CanvasText; } .toolbar .tb-clock .tb-clock__run::before { background: Highlight; } }
+
+/* V234 (Enrico 14:35 „kann der Fortschrittsbalken aussehen, als wäre er flüssiges Quecksilber?“): Füllung als
+   Quecksilbersäule – Silber mit runder Kuppe vorn, Spiegelung wie ein Zylinder (heller Streif oben, dunkel unten),
+   ein Lichtreflex wandert langsam darüber, die Kuppe „atmet“ leicht. Pause: mattes, ruhiges Silber. */
+.toolbar .tb-clock .tb-clock__run::before {
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg,
+      #5b6068 0%, #f4f6f8 22%, #ffffff 30%, #b9bec5 48%, #7b8189 62%, #4a4e55 82%, #9aa0a8 100%);
+  box-shadow: 0 0 4px rgba(220, 228, 236, 0.45), inset -2px 0 2px rgba(255, 255, 255, 0.6);
+}
+.toolbar .tb-clock .tb-clock__run::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: calc(var(--clk-run, 0) * 100%);
+  border-radius: 999px; pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, transparent 38%, rgba(255, 255, 255, 0.85) 48%, transparent 58%, transparent 100%);
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  animation: hg-shine 3.2s ease-in-out infinite, hg-breathe 2.4s ease-in-out infinite;
+  transition: width 0.6s ease;
+}
+@keyframes hg-shine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+@keyframes hg-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.82); } }
+.toolbar .tb-clock.tb-clock--pause .tb-clock__run::before {
+  background: linear-gradient(180deg, #4a4e54 0%, #b4b9bf 28%, #8d9298 50%, #55595f 80%, #7d8288 100%);
+  box-shadow: none;
+}
+.toolbar .tb-clock.tb-clock--pause .tb-clock__run::after { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .toolbar .tb-clock .tb-clock__run::after { animation: none; opacity: 0; } }

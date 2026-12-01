@@ -3033,6 +3033,10 @@ button.is-off:hover,
      V157 (Prüfrunde): rechts nie schmaler als der Inhalt (Fokusanzeige „Diese Woche … von 40 h“, Design, Equalizer) –
      sonst lief die rechte Seite bei 1400 px über „?“ und Feedback; die Mitte gibt nach (Überlauf „weitere Elemente“) */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, 2.6fr) minmax(max-content, 1fr);
+  /* V227 (Enrico 01.12. 08:53 „dann vernünftig aufteilen“): Die Mitte nimmt allen Platz zwischen Desk-Name und rechter
+     Spalte; die Uhr rückt selbst unter die Mitte der ganzen Leiste (DeskClock) – vorher endete die Mitte links fest bei
+     einem Viertel der Breite, und Suche & Co. schoben die Uhr bei 1440/1920 px 142/123 px nach rechts. */
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
 }
 /* Mitte füllt ihre Spalte, die Knöpfe stehen darin mittig (die Spalte misst nicht am eigenen Inhalt, sonst bliebe der Überlauf hängen) */
 .toolbar > .tb-center { justify-self: stretch; justify-content: center; }
@@ -12539,3 +12543,20 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
 }
 @media (forced-colors: active) { .ol__row:focus-visible { outline-color: Highlight; } }
 .pjf__panel.ol { display: block; }
+
+/* V227 (Enrico 08:53/08:59): Fokus-Zeile der Woche im Blatt der Uhr, im Ton der Auslastung */
+.clk-week.is-warn { color: #e0a040; }
+.clk-week.is-over { color: #ff8a7f; font-weight: 600; }
+
+/* F-253 Schritt 3 (V227): Gedankenstütze über einem Textkapitel (ICB-Elemente ohne eigenes Blatt) – nur am Bildschirm */
+.pjf__guide { margin: 6px 0 10px; padding: 8px 12px; border-left: 3px solid rgba(var(--accent-rgb), 0.6); background: rgba(var(--tint), 0.04); border-radius: 4px; font-size: 13px; }
+.pjf__guide-h { display: block; font-size: 12px; opacity: 0.8; margin-bottom: 2px; }
+.pjf__guide ul { margin: 0; padding-left: 18px; }
+@media print { .pjf__guide { display: none; } }
+@media (forced-colors: active) { .pjf__guide { border-left-color: Highlight; } }
+/* V227 (Enrico 09:16): Desk wechseln steht in der Mitte – als eigenes Kästchen, damit die Uhr-Mitte (DeskClock) es mitzählt
+   und der Ausgleichsrand davor sitzt statt zwischen ⇄ und View */
+.tb-center > .tb-desk-switch { display: inline-flex; align-items: center; }
+/* V227 (Enrico 09:19): Knopf am Desk-Namen mit Aufschrift „Projekt …“ (Desk an ein Projekt binden – Inside) */
+.dpj__word { margin-left: 4px; font-size: 12px; white-space: nowrap; }
+@media (max-width: 1100px) { .dpj__word { display: none; } }

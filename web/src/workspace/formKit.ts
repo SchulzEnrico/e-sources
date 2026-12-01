@@ -17,7 +17,7 @@ import type {
   ProjectForms,
   Workspace,
 } from './types';
-import { addItem, editCharter, editItem, goalsOf, moveItem, nextCode, parseWp, planCost, planHours, removeItem, riskLevels, riskValue, riskValueAfter, setPhase, setUse, undoRemoveItem, useCost, type GpmList, type GpmUndo, ACTION_STATES, BELBIN, COMM_STRATEGIES, CHANGE_RESIST, CHANGE_STATES, CHECK_METHODS, CHECK_RESULTS, DOC_STATES, editClose, LESSON_KINDS, RULE_SOURCES, RULE_STATES, GOAL_KINDS, GOAL_LEVELS, MODELS, PROCURE_STATES, PROGRESS_METHODS, REPORT_LIGHTS, STAKE_STRATEGIES } from './gpm';
+import { addItem, editCharter, editItem, goalsOf, moveItem, nextCode, parseWp, planCost, planHours, removeItem, riskLevels, riskValue, riskValueAfter, setPhase, setUse, undoRemoveItem, useCost, type GpmList, type GpmUndo, ACTION_STATES, BELBIN, COMM_STRATEGIES, CHANGE_RESIST, CHANGE_STATES, CHECK_METHODS, CHECK_RESULTS, DOC_STATES, editClose, editText, LESSON_KINDS, RULE_SOURCES, RULE_STATES, GOAL_KINDS, GOAL_LEVELS, MODELS, PROCURE_STATES, PROGRESS_METHODS, REPORT_LIGHTS, STAKE_STRATEGIES } from './gpm';
 import { costCurve, earnedValue, mtaOf, newReport, newWpReport, progressOf } from './gpmCalc';
 import { ganttOf } from './gantt';
 import { type Act, createNote, deleteNote, notesOf, type NoteUndo, restoreNotes, titleOf, updateNote } from './notes';
@@ -463,6 +463,8 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'place', label: 'Datei bzw. Link', kind: 'text', help: 'Ablageort, Dateiname oder Adresse' },
     { key: 'text', label: 'Beschreibung', kind: 'long' },
   ],
+  // F-253 Schritt 3 (V227): Textkapitel – ein Text je Blatt (gespeichert unter der Blatt-Id)
+  texts: [{ key: 'text', label: 'Text', kind: 'long', help: 'Freier Text dieses Kapitels – die Gedankenstütze darüber nennt, worauf es ankommt' }],
   close: [
     { key: 'date', label: 'Abschlussdatum', kind: 'date', gpm: true },
     { key: 'result', label: 'Ergebnis', kind: 'long', gpm: true, help: 'Was erreicht und übergeben wurde' },
@@ -587,10 +589,114 @@ export const GPM_D: FormTemplate = {
   ],
 };
 
+// ---------------------------------------------------------------- F-253 Schritt 3 (V227): mitgelieferte Vorlagen
+
+export const ICB4_ID = 'icb4';
+export const REPORT_2020_ID = 'gpm-d-2020';
+/** Vorlagen, die E-Sources mitliefert – nicht änderbar, nur „Kopie anlegen und anpassen“. */
+export const BUILT_IN_IDS: readonly string[] = [GPM_D_ID, ICB4_ID, REPORT_2020_ID];
+const sheet = (id: string): FormDef => {
+  const f = GPM_D.forms.find((x) => x.id === id);
+  if (!f) throw new Error(`Blatt ${id} fehlt in GPM_D`);
+  return f;
+};
+/** Textkapitel für ein ICB-Element ohne eigenes Blatt – Gedankenstütze in eigenen Worten (keine Texte der ICB). */
+const textSheet = (code: string, sub: string, guide: string[]): FormDef => ({
+  id: `icb-${code.replace(/\./g, '-')}`, chapter: code, name: sub, source: 'texts', layout: 'fields', columns: [{ key: 'text' }], stage: 2, icb: code, guide,
+});
+/** Blatt mit Kapitel = ICB-Element und dem Elementnamen als Untertitel */
+const at = (id: string, code: string, sub: string): FormDef => ({ ...sheet(id), chapter: code, sub, icb: code });
+/** ICB 4.0 der GPM (Doc V225 R1): gegliedert nach den 28 Kompetenzelementen – Kontext 4.3, persönlich-sozial 4.4, Praxis 4.5.
+ *  Elemente mit Blatt tragen die Blätter (Zuordnung über ihren ICB-Bezug, Tabelle Doc V225), die übrigen sind Textkapitel. */
+export const ICB4: FormTemplate = {
+  id: ICB4_ID,
+  name: 'ICB 4.0 – Projektmanagement',
+  forms: [
+    sheet('cover'),
+    textSheet('4.3.1', 'Strategie', ['Wie hängt das Projekt mit Vision, Mission und Strategie der Organisation zusammen?', 'Welcher Nutzen wird erwartet, und woran misst man ihn?', 'Wie wird der Beitrag zur Strategie während des Projekts überprüft?']),
+    textSheet('4.3.2', 'Governance, Strukturen und Prozesse', ['In welche Organisation, welches Programm oder Portfolio ist das Projekt eingebettet?', 'Welche Entscheidungswege, Gremien und Freigaben gelten?', 'Welche Unterstützungsfunktionen (z. B. PMO, Einkauf, IT) werden genutzt?']),
+    at('rules', '4.3.3', 'Compliance, Standards und Regularien'),
+    textSheet('4.3.4', 'Macht und Interessen', ['Wer hat formell und informell Einfluss auf das Projekt?', 'Welche persönlichen und Gruppeninteressen spielen hinein?', 'Wie wird mit Macht und Interessen umgegangen (Bezug Stakeholder 4.5.12)?']),
+    textSheet('4.3.5', 'Kultur und Werte', ['Welche Werte und Normen prägen Organisation und Umfeld?', 'Welche kulturellen Unterschiede gibt es im Team oder bei Partnern?', 'Wie berücksichtigt das Projekt sie?']),
+    at('teamRoles', '4.4.1', 'Selbstreflexion und Selbstmanagement'),
+    at('eisenhower', '4.4.1', 'Selbstreflexion und Selbstmanagement'),
+    textSheet('4.4.2', 'Persönliche Integrität und Verlässlichkeit', ['Welche eigenen Werte leiten Entscheidungen im Projekt?', 'Wie werden Zusagen eingehalten und Verantwortung übernommen?', 'Wo wurde Konsistenz im Handeln sichtbar?']),
+    at('messages', '4.4.3', 'Persönliche Kommunikation'),
+    textSheet('4.4.4', 'Beziehungen und Engagement', ['Wie werden Beziehungen und Netzwerke aufgebaut und gepflegt?', 'Wie zeigt sich Empathie und Vertrauen?', 'Wie werden andere für Ziele gewonnen und begeistert?']),
+    textSheet('4.4.5', 'Führung', ['Welche Richtung und Orientierung gibt die Projektleitung?', 'Wie werden Führungsstil und Situation aufeinander abgestimmt?', 'Wie werden Entscheidungen getroffen und vertreten?']),
+    textSheet('4.4.6', 'Teamarbeit', ['Wie wurde das Team ausgewählt und aufgebaut?', 'Wie fördert das Projekt Zusammenarbeit und Lernen?', 'Wie werden Aufgaben übertragen und Ergebnisse gemeinsam verantwortet?']),
+    textSheet('4.4.7', 'Konflikte und Krisen', ['Welche Konflikte oder Krisen sind aufgetreten oder zu erwarten?', 'Wie wurden sie erkannt, bewertet und bearbeitet?', 'Was wurde daraus gelernt?']),
+    at('moderations', '4.4.8', 'Vielseitigkeit'),
+    at('actions', '4.4.8', 'Vielseitigkeit'),
+    at('retro', '4.4.8', 'Vielseitigkeit'),
+    textSheet('4.4.9', 'Verhandlungen', ['Welche Verhandlungen waren nötig (z. B. Ressourcen, Verträge, Umfang)?', 'Welche Interessen und Alternativen gab es auf beiden Seiten?', 'Welches Ergebnis wurde erreicht und wie dauerhaft ist es?']),
+    textSheet('4.4.10', 'Ergebnisorientierung', ['Wie bleibt der Blick auf den Nutzen und das Ergebnis gerichtet?', 'Wie werden Hindernisse beseitigt und Prioritäten gesetzt?', 'Woran zeigt sich, dass Ergebnisse geliefert wurden?']),
+    at('charter', '4.5.1', 'Projektdesign'),
+    at('goals', '4.5.2', 'Anforderungen und Ziele'),
+    at('nongoals', '4.5.2', 'Anforderungen und Ziele'),
+    at('goalTree', '4.5.2', 'Anforderungen und Ziele'),
+    at('conflicts', '4.5.2', 'Anforderungen und Ziele'),
+    at('pspChart', '4.5.3', 'Leistungsumfang und Lieferobjekte'),
+    at('tasks', '4.5.3', 'Leistungsumfang und Lieferobjekte'),
+    at('wp', '4.5.3', 'Leistungsumfang und Lieferobjekte'),
+    at('phasePlan', '4.5.4', 'Ablauf und Termine'),
+    at('phases', '4.5.4', 'Ablauf und Termine'),
+    at('milestones', '4.5.4', 'Ablauf und Termine'),
+    at('mta', '4.5.4', 'Ablauf und Termine'),
+    at('ganttChart', '4.5.4', 'Ablauf und Termine'),
+    at('sprintReport', '4.5.4', 'Ablauf und Termine'),
+    at('org', '4.5.5', 'Organisation, Information und Dokumentation'),
+    at('roles', '4.5.5', 'Organisation, Information und Dokumentation'),
+    at('comms', '4.5.5', 'Organisation, Information und Dokumentation'),
+    at('docs', '4.5.5', 'Organisation, Information und Dokumentation'),
+    at('accept', '4.5.6', 'Qualität'),
+    at('checks', '4.5.6', 'Qualität'),
+    at('costs', '4.5.7', 'Kosten und Finanzierung'),
+    at('ev', '4.5.7', 'Kosten und Finanzierung'),
+    at('persons', '4.5.8', 'Ressourcen'),
+    at('uses', '4.5.8', 'Ressourcen'),
+    at('load', '4.5.8', 'Ressourcen'),
+    at('procure', '4.5.9', 'Beschaffung'),
+    at('reports', '4.5.10', 'Planung und Steuerung'),
+    at('wpReports', '4.5.10', 'Planung und Steuerung'),
+    at('close', '4.5.10', 'Planung und Steuerung'),
+    at('lessons', '4.5.10', 'Planung und Steuerung'),
+    at('risks', '4.5.11', 'Chancen und Risiken'),
+    at('stakeholders', '4.5.12', 'Stakeholder'),
+    at('envPortfolio', '4.5.12', 'Stakeholder'),
+    at('shPortfolio', '4.5.12', 'Stakeholder'),
+    at('changes', '4.5.13', 'Change und Transformation'),
+    { ...sheet('annexes'), chapter: '5' },
+    { ...sheet('abbrevs'), chapter: '6.1' },
+  ],
+};
+/** Dein Report 2020 nach Z01D Rev. 09 (Doc V225 R2, Befund 1): Nummern wie im Report, unsere Ergänzungen als Unterkapitel
+ *  (9.3 Prüfung am Lieferobjekt, 12.5 Veränderung, 12.6 Abschluss, 12.7 Lessons Learned, 15.2 Maßnahmenplan). */
+const R2020: Record<string, { chapter: string; depth?: 1 }> = {
+  ganttChart: { chapter: '9.2', depth: 1 }, checks: { chapter: '9.3', depth: 1 },
+  wpReports: { chapter: '12.1', depth: 1 }, sprintReport: { chapter: '12.2', depth: 1 }, retro: { chapter: '12.3', depth: 1 }, reports: { chapter: '12.4', depth: 1 },
+  changes: { chapter: '12.5', depth: 1 }, close: { chapter: '12.6', depth: 1 }, lessons: { chapter: '12.7', depth: 1 },
+  teamRoles: { chapter: '13.1', depth: 1 }, eisenhower: { chapter: '13.2', depth: 1 }, messages: { chapter: '14.1', depth: 1 },
+  moderations: { chapter: '15.1', depth: 1 }, actions: { chapter: '15.2', depth: 1 }, annexes: { chapter: '17' }, abbrevs: { chapter: '18.1', depth: 1 },
+};
+const R2020_ORDER = ['wpReports', 'sprintReport', 'retro', 'reports', 'changes', 'close', 'lessons'];
+export const REPORT_2020: FormTemplate = {
+  id: REPORT_2020_ID,
+  name: 'GPM Level D – Report 2020 (Z01D Rev. 09)',
+  forms: (() => {
+    const all = GPM_D.forms.map((f) => (R2020[f.id] ? { ...f, ...R2020[f.id] } : f));
+    // Kapitel 12: AP-Statusbericht, Sprint, Projekt-Statusbericht, dann Veränderung, Abschluss, Lessons Learned
+    const twelve = R2020_ORDER.map((id) => all.find((f) => f.id === id)!);
+    const rest = all.filter((f) => !R2020_ORDER.includes(f.id));
+    const before = rest.findIndex((f) => f.id === 'teamRoles');
+    return [...rest.slice(0, before), ...twelve, ...rest.slice(before)];
+  })(),
+};
+
 // D7: Auswahl „Kapitel als Anlage“ = Formulare der Vorlage (ohne die Anlagen selbst)
 (FIELDS.annexes.find((f) => f.key === 'form') as { options?: { v: string; label: string }[] }).options = GPM_D.forms.filter((f) => f.id !== 'annexes' && f.id !== 'cover').map((f) => ({ v: f.id, label: `${f.chapter} ${f.name}` }));
 
-export const templatesOf = (ws: Workspace): FormTemplate[] => [GPM_D, ...(ws.formTemplates ?? [])];
+export const templatesOf = (ws: Workspace): FormTemplate[] => [GPM_D, REPORT_2020, ICB4, ...(ws.formTemplates ?? [])];
 /** S9 (V214): Formulare über Sprints gibt es nur bei agilem/hybridem Vorgehen (S2) – sonst fehlen sie in Liste, Bericht und Suche. */
 const SCRUM_LESS = new WeakMap<FormTemplate, FormTemplate>();
 function withoutScrum(t: FormTemplate): FormTemplate {
@@ -793,6 +899,7 @@ export function rowsOf(ws: Workspace, pid: string, form: FormDef): FormRow[] {
       return v ? Sh.matrixEntries(ws, v).map(({ note }) => ({ id: note.id, note: note.id })) : [];
     }
     case 'close':
+    case 'texts':
       return [{ id: pid }];
     case 'mta':
       return mtaOf(ws, pid, evDay()).rows.map((r) => ({ id: r.id, note: r.id }));
@@ -937,6 +1044,8 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
     }
     case 'close':
       return key === 'archived' ? !!p.close?.archived : (p.close as Record<string, CellValue> | undefined)?.[key];
+    case 'texts':
+      return key === 'text' ? p.texts?.[form.id] : undefined;
     case 'mta': {
       if (key === 'code') return taskRows(ws, pid).find((t) => t.id === rowId)?.code;
       if (key === 'title') { const n = noteOf(ws, rowId); return n ? titleOf(n) : undefined; }
@@ -1139,6 +1248,8 @@ export function setCell(ws: Workspace, pid: string, form: FormDef, rowId: string
       return ws;
     case 'close':
       return editClose(ws, pid, { [key]: val }, now);
+    case 'texts':
+      return key === 'text' ? editText(ws, pid, form.id, val, now) : ws;
     case 'wp':
       if (key === 'title') return typeof val === 'string' ? updateNote(ws, rowId, { title: val }, act) : ws;
       if (key === 'assignee') return updateNote(ws, rowId, { assignee: (val as string | null) ?? undefined }, act);
@@ -1721,7 +1832,7 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
   if (!Array.isArray(v)) return [];
   const out: FormTemplate[] = [];
   for (const t of v) {
-    if (!isObj(t) || typeof t.id !== 'string' || !t.id || t.id === GPM_D_ID || typeof t.name !== 'string' || !t.name.trim() || !Array.isArray(t.forms) || out.some((x) => x.id === t.id)) continue;
+    if (!isObj(t) || typeof t.id !== 'string' || !t.id || BUILT_IN_IDS.includes(t.id) || typeof t.name !== 'string' || !t.name.trim() || !Array.isArray(t.forms) || out.some((x) => x.id === t.id)) continue;
     const forms: FormDef[] = [];
     for (const f of t.forms) {
       if (!isObj(f) || typeof f.id !== 'string' || !f.id || !SOURCES.includes(f.source as FormSource) || !Array.isArray(f.columns) || forms.some((x) => x.id === f.id)) continue;

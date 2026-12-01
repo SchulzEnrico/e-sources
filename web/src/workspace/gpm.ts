@@ -352,7 +352,7 @@ export function parseCheckGpm(c: Record<string, unknown>): { due?: string; by?: 
 }
 
 /** Liest die GPM-Teile eines Projekts; Bezüge (Oberziel, Konfliktziele, Personen) werden bereinigt. */
-type GpmPart = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'figLayout' | 'figTone' | 'eisenMaps' | 'eisenSel' | 'eisenInit' | 'layout';
+type GpmPart = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'phases' | 'comms' | 'reports' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'texts' | 'wpReports' | 'teamRoles' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'figLayout' | 'figTone' | 'eisenMaps' | 'eisenSel' | 'eisenInit' | 'layout';
 export function parseProjectGpm(r: Record<string, unknown>): Pick<Project, GpmPart> {
   const out: Pick<Project, GpmPart> = {};
   const charter = sanitizeCharter(r.charter);
@@ -389,6 +389,8 @@ export function parseProjectGpm(r: Record<string, unknown>): Pick<Project, GpmPa
   if (rules) out.rules = rules;
   const close = sanitizeClose(r.close);
   if (close) out.close = close;
+  const texts = sanitizeTexts(r.texts);
+  if (texts) out.texts = texts;
   const wpr = list(r.wpReports, parseWpReport);
   if (wpr) out.wpReports = wpr;
   const tr = list(r.teamRoles, parseTeamRole);
@@ -802,6 +804,33 @@ export function editClose(ws: Workspace, pid: string, patch: Record<string, unkn
       const q = { ...p };
       if (close) q.close = close;
       else delete q.close;
+      return q;
+    },
+    now,
+  );
+}
+
+/** F-253 Schritt 3 (V227): Texte der Textkapitel – Blatt-Id › Text; leer = undefined. */
+export function sanitizeTexts(v: unknown): Record<string, string> | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, x] of Object.entries(v)) {
+    if (!/^[\w-]{1,60}$/.test(k)) continue;
+    const t = txt(x, 20000);
+    if (t) out[k] = t;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+/** Text eines Textkapitels setzen (leer löscht). */
+export function editText(ws: Workspace, pid: string, formId: string, text: unknown, now = Date.now()): Workspace {
+  return withProject(
+    ws,
+    pid,
+    (p) => {
+      const texts = sanitizeTexts({ ...p.texts, [formId]: typeof text === 'string' ? text : '' });
+      const q = { ...p };
+      if (texts) q.texts = texts;
+      else delete q.texts;
       return q;
     },
     now,

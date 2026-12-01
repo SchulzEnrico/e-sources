@@ -269,6 +269,16 @@ export function FocusCockpit({ ws, dispatch, onOpen, onPersons }: { ws: Workspac
  * Auslastung (ruhig · gelb · rot, immer mit Zahl). Nur sichtbar, wenn mir offene Aufgaben gehören.
  * Schmale Kopfleiste: nur „32 / 40 h“. Klick öffnet das Cockpit „Notizen“ auf der Seite „Fokus“.
  */
+/** V227 (Enrico 01.12. 08:53): Fokus-Zeile für die Uhr – null, wenn sie nichts zu zeigen hat (wie FocusLine). */
+export function focusWeekOf(ws: Workspace): { line: string; h: string; cap: string; tone: 'calm' | 'warn' | 'over'; toneText: string } | null {
+  const me = Ps.meId(ws);
+  if (!FL.showsView(ws, 'line') || !Ps.openCount(ws, me)) return null;
+  const w = FL.loadOf(ws, me, { from: dayOf(), weeks: 1, drafts: true }).weeks[0];
+  if (!w) return null;
+  const tone = FL.toneOf(w);
+  return { line: FL.focusLine(ws, w), h: FL.hoursText(w.hours).replace(' h', ''), cap: FL.hoursText(w.capacity), tone, toneText: T.tone[tone] };
+}
+
 export function FocusLine({ ws, onOpen }: { ws: Workspace; onOpen: () => void }) {
   const me = Ps.meId(ws);
   if (!FL.showsView(ws, 'line') || !Ps.openCount(ws, me)) return null;

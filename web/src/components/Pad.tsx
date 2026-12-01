@@ -676,8 +676,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     const next = pad.sheets.filter((x) => x !== id)[Math.max(0, i - 1)];
     if (next) window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${next}"]`)?.focus(), 0);
   };
-  /** Fokus nach dem Schließen auf NewPad (sonst fiele er auf body). */
-  const focusAway = () => window.setTimeout(() => document.querySelector<HTMLElement>('.tb-newpad')?.closest('button')?.focus(), 0);
+  /** Fokus nach dem Schließen auf das Rad „New“ (V227; vorher NewPad) – sonst fiele er auf body. */
+  const focusAway = () => window.setTimeout(() => document.querySelector<HTMLElement>('.tb-newwheel')?.focus(), 0);
   const closePad = () => {
     const undo = onClosed ? padUndoOf(ws, pad.id) : null;
     dispatch({ type: 'padClose', id: pad.id });

@@ -5,7 +5,7 @@ import { liveLocked, liveStale } from './workspace/liveProject';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ZOOM_DEFAULT, fitFor, fitStart, frameWidth, nearestStep, shownZoom, zoomOf, zoomStep } from './workspace/zoom';
 import * as NS from './workspace/noteSources';
-import { FocusLine } from './components/FocusCockpit';
+import { focusWeekOf } from './components/FocusCockpit';
 import { NOTE_FOR_PAGE_EVENT, OPEN_NOTE_EVENT, OPEN_SOURCE_EVENT, type OpenSourceDetail } from './components/SourceChips';
 import './App.css';
 import { usePause } from './workspace/usePause';
@@ -153,7 +153,7 @@ import { setCalendar } from './workspace/calendar';
 import { APP_VERSION, askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from './workspace/feedback';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
-import { FEEDBACK_TEXT, SETTINGS_TEXT, type SettingsPage } from './workspace/terms';
+import { FEEDBACK_TEXT, NEW_TEXT, SETTINGS_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
 import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
@@ -191,6 +191,8 @@ const BackIcon = <Icon name="back" />;
 const GearIcon = <Icon name="settings" size={18} />;
 /** F-254 (V226): Kategorien des Zahnrads in dieser Reihenfolge, je mit Symbol */
 const SETTINGS_PAGES: readonly SettingsPage[] = ['look', 'layout', 'portals', 'tools', 'web', 'data', 'profile', 'tours'];
+/** V227: Seiten des Rads „New“ je mit Symbol */
+const NEW_ICON: Record<NewPage, IconName> = { desk: 'newDesk', slot: 'newSlot', pad: 'newPad', portal: 'portal', note: 'note', doc: 'doc', task: 'todo', project: 'project', source: 'external' };
 const SETTINGS_ICON: Record<SettingsPage, IconName> = { look: 'design', layout: 'layouts', portals: 'pause', tools: 'ruler', web: 'search', data: 'transfer', profile: 'profile', tours: 'tour' };
 
 /** F-127: Ansichten des Knopfs „Ansicht“, in der Reihenfolge des Weiterschaltens (wie Hineinzoomen). */
@@ -851,7 +853,7 @@ function DeskApp(props: DeskProps) {
     run?.();
     window.setTimeout(() => {
       const back = askBack.current;
-      (back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button[aria-label^="Neuen Slot anlegen"], .tb-newslot') ?? document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]')))?.focus();
+      (back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button[aria-label^="Neuen Slot anlegen"], .tb-newwheel') ?? document.querySelector<HTMLElement>('button[aria-label="Einstellungen"]')))?.focus();
     });
   };
   /** F-52: auf die empfohlene Zahl Slots zurück, mit Rückgängig. */
@@ -2319,6 +2321,31 @@ function DeskApp(props: DeskProps) {
   }, [win, deskModeNow]); // eslint-disable-line react-hooks/exhaustive-deps
   /** D8: Zahl am NewPad-Knopf – ausgeblendete Pads und Pads im weggeschalteten Dock. */
   const padsAway = (padsHidden ? deskPads.length : 0) + (dockSt.off ? dockedAll.length : 0);
+  // V227 (Enrico 01.12.): Rad „New“ – gewählte Stellung, Startseite beim Öffnen und Zugriff für Alt/⌥+N und Alt/⌥+B
+  const [newPickUi, setNewPickUi] = useState<NewPage>('slot');
+  const [newPickContent, setNewPickContent] = useState<NewPage>('note');
+  const [newStart, setNewStart] = useState<NewPage>('slot');
+  const newCtl = useRef<{ toggle: () => void; open: boolean } | null>(null);
+  // V227 (Enrico 09:03): Rad 1 = Bedienelemente, Rad 2 = Inhalte
+  const newUi: NewPage[] = phone ? (notesOff ? [] : ['pad']) : ['desk', 'slot', ...(notesOff ? [] : ['pad' as const]), 'portal'];
+  const newContent: NewPage[] = [...(notesOff ? [] : ['note' as const, 'doc' as const, 'task' as const]), ...(phone ? [] : ['project' as const, 'source' as const])];
+  /** Öffnet „New“ auf einer Seite – steckt das Rad unter „weitere“, klappt die Leiste erst auf. */
+  const openNew = (pg: NewPage) => {
+    const ctl = newCtl.current;
+    if (!ctl) return false;
+    const box = document.querySelector<HTMLElement>('.tb-newmenu');
+    const hidden = !!box && !box.getBoundingClientRect().width;
+    if (hidden) ovfReveal(box);
+    if (newUi.includes(pg)) setNewPickUi(pg);
+    else setNewPickContent(pg);
+    setNewStart(pg);
+    // schon offen: schließen und auf der gewünschten Seite neu öffnen
+    if (ctl.open) ctl.toggle();
+    window.setTimeout(() => newCtl.current?.toggle(), hidden || ctl.open ? 80 : 0);
+    return true;
+  };
+  const openNewRef = useRef(openNew);
+  openNewRef.current = openNew;
   const dockFrontPad = dockedAll.at(-1);
   const dockShown = docked.length > 0 && !dockSt.off;
   const [dockLive, setDockLive] = useState<number | null>(null);
@@ -2655,6 +2682,16 @@ function DeskApp(props: DeskProps) {
     // nur für dieses Öffnen – später geht das Cockpit wieder wie gewohnt auf
     window.setTimeout(() => setOverviewPerson(null), 400);
   }
+  /** V95 (P13) / V227: Cockpit „Notizen“ › „Fokus“ – vorher Klick auf die Fokus-Zeile, jetzt aus der Uhr */
+  const openFocusCockpit = () => {
+    setOverviewRules(false);
+    setOverviewLayouts(false);
+    setOverviewTasks(false);
+    setOverviewNotes(true);
+    setOverviewFocus(true);
+    setOverviewTop((toolbarRef.current?.getBoundingClientRect().bottom ?? 60) + 6);
+    setOverview(true);
+  };
   const openNotesCockpit = () => {
     setOverviewFeedback(false);
     setOverviewDecision(null);
@@ -3373,7 +3410,7 @@ function DeskApp(props: DeskProps) {
 
   // F-228 (V111): Überlauf der Kopfleiste – die Mitte wird knapp (Suche bleibt), „»“ zeigt sie schwebend ganz
   const tbCenterRef = useRef<HTMLDivElement>(null);
-  const tbOvf = useOverflow(tbCenterRef, { label: OVERFLOW_TEXT.toolbar, keep: '.search', fill: true });
+  const tbOvf = useOverflow(tbCenterRef, { label: OVERFLOW_TEXT.toolbar, keep: '.search, .tb-clock, .focus-meter, .tb-mode', fill: true });
 
   /** V111 (Enrico): „Entscheidung“ neben den Sheets – freie Entscheidung anlegen, im Pad im Vollbild öffnen (E1-C). */
   const newDecisionHere = () => {
@@ -3692,14 +3729,14 @@ function DeskApp(props: DeskProps) {
       e.stopImmediatePropagation();
       return openFeedback(document.querySelector('.tb-gear'));
     }
-    // V83 (F-206 Schritt 5, N11): Alt/⌥+N öffnet das Menü „Notizen & Dokumente“ (bis V188 „Notizen & Aufgaben“);
+    // V83 (F-206 Schritt 5, N11): Alt/⌥+N öffnete das Menü „Notizen & Dokumente“ (bis V188 „Notizen & Aufgaben“);
     // V189 (F-248, W16): Alt/⌥+B das Menü „Aufgaben“ (im Überlauf „»“ der Knopf dort)
     if (e.altKey && !e.metaKey && !e.ctrlKey && (e.code === 'KeyN' || e.code === 'KeyB') && !e.repeat && !document.querySelector('[aria-modal="true"], dialog:modal')) {
-      const b = document.querySelector<HTMLButtonElement>(e.code === 'KeyB' ? '.tb-tk' : '.tb-nt');
-      if (b) {
+      // V227: beide öffnen das Rad „New“ – Alt/⌥+N auf der Seite „Note“, Alt/⌥+B auf „Task“
+      if (newCtl.current) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (b.getAttribute('aria-expanded') !== 'true') b.click();
+        openNewRef.current(e.code === 'KeyB' ? 'task' : 'note');
         return;
       }
     }
@@ -4786,88 +4823,7 @@ function DeskApp(props: DeskProps) {
               if (!projectsMode && !phone) setDeskMode('projects');
             }}
           />
-          {/* F-160: Desk wechseln – zeigt einen anderen Desk in diesem Browserfenster; dazu Sammeln und Verteilen */}
-          {ws.windows.length > 0 && (
-            <span className="tb-desk-switch">
-              <Menu icon={<span className="tb-switch" aria-hidden="true"><Icon name="switchDesk" /></span>} label={`Desk wechseln (Alt/⌥+K) – ${TERMS.switchDesk}`}>
-                {(close) => (
-                  <>
-                    {/* V189 (F-249, W21/W22): Insides (an ein Projekt gebundene Desks) als eigene Gruppe mit Projektlogo */}
-                    {(() => {
-                      const pjOf = (id: string) => projectById(ws, Dp.boundProject(ws, id));
-                      const list = windowList(ws);
-                      const plain = list.filter((d) => !pjOf(d.id));
-                      const insides = list.filter((d) => !!pjOf(d.id));
-                      const row = (d: (typeof list)[number]) => {
-                      const pj = pjOf(d.id);
-                      const here = d.id === win;
-                      const elsewhere = !here && windows.open.has(d.id);
-                      const n = panelsIn(ws.panels, d.id).length;
-                      return (
-                        <Item
-                          key={d.id || 'main'}
-                          disabled={here}
-                          title={elsewhere ? 'Springt zu seinem Fenster' : here ? undefined : TERMS.collected}
-                          onClick={() => {
-                            close();
-                            switchDesk(d.id);
-                          }}
-                        >
-                          {here ? '● ' : ''}
-                          {/* F-161: Akzentfarbe des Desks; der Name bleibt das Merkmal (NF-03) */}
-                          <span className="desk-swatch" aria-hidden="true" style={{ '--swatch': lookOf(ws, d.id).accent } as CSSProperties} />
-                          {pj && <ProjectLogo p={pj} size={16} />}
-                          {pj && <span className="sr-only">{DESK_PROJECT_TEXT.insideLong(pj.name)} – </span>}
-                          {windowName(ws, d.id)} · {n === 1 ? '1 Portal' : `${n} Portale`}
-                          {hasOwnLook(ws, d.id) ? DESK_LOOK_TEXT.ownShort : ''}
-                          {` · ${deskFx(d.id).word}`}
-                          {here ? ' · hier' : elsewhere ? ' · eigenes Fenster' : ' · gesammelt'}
-                        </Item>
-                      );
-                      };
-                      return (
-                        <>
-                          {plain.map(row)}
-                          {insides.length > 0 && <MenuHead>{DESK_PROJECT_TEXT.insides}</MenuHead>}
-                          {insides.map(row)}
-                        </>
-                      );
-                    })()}
-                    <MenuHead>Fenster</MenuHead>
-                    <Item
-                      title={TERMS.collectDesks}
-                      onClick={() => {
-                        close();
-                        collectHere();
-                      }}
-                    >
-                      Desks hier sammeln
-                    </Item>
-                    <Item
-                      title={TERMS.distributeDesks}
-                      onClick={() => {
-                        close();
-                        distributeDesks();
-                      }}
-                    >
-                      Auf Fenster verteilen
-                    </Item>
-                  </>
-                )}
-              </Menu>
-            </span>
-          )}
-          {/* F-165: leeren Desk anlegen und in eigenem Browserfenster öffnen */}
-          <button
-            type="button"
-            className="tb-newdesk fx"
-            style={{ '--fx': fx.panel.color } as CSSProperties}
-            title={`${TERMS.newDesk} – ${fx.panel.text}`}
-            aria-label={`+ NewDesk, ${fx.panel.text}`}
-            onClick={addNewDesk}
-          >
-            <Icon name="newDesk" size={15} className="icon tb-plus" /><span className="tb-label"> NewDesk</span>
-          </button>
+          {/* V227 (Enrico 09:03): „+ NewDesk“ steht jetzt im Rad „New“ › Desk */}
         </div>
         {/* F-146: Logo links, Bedienelemente mittig, Gesamtfokus ganz rechts */}
         <div ref={tbCenterRef} className={`tb-center${tbOvf.cls}`} style={{ '--fx-slot': fx.panel.color } as CSSProperties}>
@@ -4893,6 +4849,26 @@ function DeskApp(props: DeskProps) {
               ⇤<span className="tb-label"> Alles ins {MAIN_NAME}</span>
             </button>
           </>
+        )}
+        {/* V227 (Enrico 09:19): links neben dem View-Rad. „Zum Dashboard“ nimmt außerhalb des Dashboards den Platz von „Gleich verteilen“ ein (dort ohnehin gesperrt) –
+            so verschiebt sich beim Durchschalten nichts und der View-Knopf bleibt unter Finger und Maus */}
+        {onArea ? (
+          <button
+            type="button"
+            className="tb-view tb-distribute"
+            // V171 (Enrico 19:58): auf dem Smartphone nicht nötig (ein Pad füllt den Desk)
+            hidden={phone}
+            onClick={() => (tileMode ? evenNotes() : dispatch({ type: 'distribute', setup }))}
+            title={tileMode ? NOTES_TREE_TEXT.distribute : 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt'}
+            aria-label="Gleich verteilen"
+            aria-keyshortcuts="Alt+G"
+          >
+            {DistributeIcon}
+          </button>
+        ) : (
+          <button type="button" className="tb-view tb-home" onClick={() => setMode({ kind: 'area' })} title={`Zurück zum Dashboard (Esc) · ${TERMS.dashboard}`} aria-label="Zum Dashboard" aria-keyshortcuts="Escape">
+            {BackIcon}
+          </button>
         )}
         {/* V210 (Enrico 30.11.): Rad „Zeigt“ hängt links am View-Rad, ohne Platz in der Leiste zu nehmen – sonst verspringt die zentrierte Gruppe beim Wechsel auf Solo */}
         <span className={`tb-viewgroup${soloFlow ? ' tb-viewgroup--flow' : ''}`} ref={viewGroupRef}>
@@ -4952,6 +4928,77 @@ function DeskApp(props: DeskProps) {
         />
         )}
         </span>
+        {/* V227 (Enrico 09:16/09:19): Desk wechseln in der Mitte, rechts neben dem View-Rad (links davon springt es, wenn „Zeigt“ erscheint). F-160: Desk wechseln – zeigt einen anderen Desk in diesem Browserfenster; dazu Sammeln und Verteilen */}
+        {ws.windows.length > 0 && (
+          <span className="tb-desk-switch">
+            <Menu icon={<span className="tb-switch" aria-hidden="true"><Icon name="switchDesk" /></span>} label={`Desk wechseln (Alt/⌥+K) – ${TERMS.switchDesk}`}>
+              {(close) => (
+                <>
+                  {/* V189 (F-249, W21/W22): Insides (an ein Projekt gebundene Desks) als eigene Gruppe mit Projektlogo */}
+                  {(() => {
+                    const pjOf = (id: string) => projectById(ws, Dp.boundProject(ws, id));
+                    const list = windowList(ws);
+                    const plain = list.filter((d) => !pjOf(d.id));
+                    const insides = list.filter((d) => !!pjOf(d.id));
+                    const row = (d: (typeof list)[number]) => {
+                    const pj = pjOf(d.id);
+                    const here = d.id === win;
+                    const elsewhere = !here && windows.open.has(d.id);
+                    const n = panelsIn(ws.panels, d.id).length;
+                    return (
+                      <Item
+                        key={d.id || 'main'}
+                        disabled={here}
+                        title={elsewhere ? 'Springt zu seinem Fenster' : here ? undefined : TERMS.collected}
+                        onClick={() => {
+                          close();
+                          switchDesk(d.id);
+                        }}
+                      >
+                        {here ? '● ' : ''}
+                        {/* F-161: Akzentfarbe des Desks; der Name bleibt das Merkmal (NF-03) */}
+                        <span className="desk-swatch" aria-hidden="true" style={{ '--swatch': lookOf(ws, d.id).accent } as CSSProperties} />
+                        {pj && <ProjectLogo p={pj} size={16} />}
+                        {pj && <span className="sr-only">{DESK_PROJECT_TEXT.insideLong(pj.name)} – </span>}
+                        {windowName(ws, d.id)} · {n === 1 ? '1 Portal' : `${n} Portale`}
+                        {hasOwnLook(ws, d.id) ? DESK_LOOK_TEXT.ownShort : ''}
+                        {` · ${deskFx(d.id).word}`}
+                        {here ? ' · hier' : elsewhere ? ' · eigenes Fenster' : ' · gesammelt'}
+                      </Item>
+                    );
+                    };
+                    return (
+                      <>
+                        {plain.map(row)}
+                        {insides.length > 0 && <MenuHead>{DESK_PROJECT_TEXT.insides}</MenuHead>}
+                        {insides.map(row)}
+                      </>
+                    );
+                  })()}
+                  <MenuHead>Fenster</MenuHead>
+                  <Item
+                    title={TERMS.collectDesks}
+                    onClick={() => {
+                      close();
+                      collectHere();
+                    }}
+                  >
+                    Desks hier sammeln
+                  </Item>
+                  <Item
+                    title={TERMS.distributeDesks}
+                    onClick={() => {
+                      close();
+                      distributeDesks();
+                    }}
+                  >
+                    Auf Fenster verteilen
+                  </Item>
+                </>
+              )}
+            </Menu>
+          </span>
+        )}
         {/* V209 (F-64 G4): Rad „Gruppe“ – nur im Source Desk und nur, wenn dieser Desk Gruppen mit Portalen hat */}
         {!tileMode && !projectsMode && Grp.groupsOf(ws, here).some((g) => g.panels.length) && (
           <span className="tb-padbox tb-groupbox">
@@ -4970,7 +5017,8 @@ function DeskApp(props: DeskProps) {
             />
           </span>
         )}
-        {/* V75 (F-215, Entscheidung Enrico V72): Umschalter Desk | Notes bei den Layout-Ansichten, je Desk;
+        {/* V227 (Enrico 09:06 „Es fehlt jetzt aber der Umschalter“): wieder an seinem Platz links neben der Suche, nie unter „weitere“.
+            V75 (F-215, Entscheidung Enrico V72): Umschalter Desk | Notes bei den Layout-Ansichten, je Desk;
             V83 (F-216): als Umschalt-Rad */}
         {!phone && (
         <ModeWheel
@@ -4981,63 +5029,98 @@ function DeskApp(props: DeskProps) {
           options={DESK_MODE_OPTIONS}
         />
         )}
-        {/* „Zum Dashboard“ nimmt außerhalb des Dashboards den Platz von „Gleich verteilen“ ein (dort ohnehin gesperrt) –
-            so verschiebt sich beim Durchschalten nichts und der View-Knopf bleibt unter Finger und Maus */}
-        {onArea ? (
-          <button
-            type="button"
-            className="tb-view tb-distribute"
-            // V171 (Enrico 19:58): auf dem Smartphone nicht nötig (ein Pad füllt den Desk)
-            hidden={phone}
-            onClick={() => (tileMode ? evenNotes() : dispatch({ type: 'distribute', setup }))}
-            title={tileMode ? NOTES_TREE_TEXT.distribute : 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt'}
-            aria-label="Gleich verteilen"
-            aria-keyshortcuts="Alt+G"
-          >
-            {DistributeIcon}
-          </button>
-        ) : (
-          <button type="button" className="tb-view tb-home" onClick={() => setMode({ kind: 'area' })} title={`Zurück zum Dashboard (Esc) · ${TERMS.dashboard}`} aria-label="Zum Dashboard" aria-keyshortcuts="Escape">
-            {BackIcon}
-          </button>
-        )}
-        {/* F-34: zentrales Suchfeld über alle Lesezeichen */}
-        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
         {/* V223 (U1), V224 (Enrico: „Das Suchfeld muss links neben die Uhr“): Uhr rechts neben der Suche, auf der Mittelachse – rückt selbst unter die Mitte der Leiste, soweit Platz ist */}
         <DeskClock
           ws={ws}
           dispatch={dispatch}
+          week={notesOff ? null : focusWeekOf(ws)}
+          onOpenWeek={openFocusCockpit}
           onOpenNote={(n) => openNoteHit({ kind: 'note', note: n, title: noteTitleOf(n) || NOTE_TEXT.untitled, snippet: '' })}
           onOpenProject={(pid) => {
             const project = ws.projects?.find((x) => x.id === pid);
             if (project && !phone) openProjectHit({ kind: 'project', project }, false);
           }}
         />
-        {/* F-40: Launcher für Sources, die sich nicht einbetten lassen */}
-        {(() => {
-          const n = launcherCount(ws);
-          return (
-            <button
-              type="button"
-              className={launcher.open ? 'on tb-launcher' : 'tb-launcher'}
-              onClick={() => (launcher.open && !launcher.min ? setLauncher({ open: false }) : showLauncher())}
-              title={`Launcher (Alt/⌥+L): ${n} ${n === 1 ? 'Source' : 'Sources'} · ${TERMS.launcher}`}
-              aria-label={`Launcher, ${n} ${n === 1 ? 'Source' : 'Sources'}`}
-              aria-pressed={launcher.open}
-              aria-keyshortcuts="Alt+L"
-            >
-              {LauncherIcon}
-              {n > 0 && <span className="tb-launcher__n">{n}</span>}
-            </button>
-          );
-        })()}
-        {/* F-134: „+ Area“ – neue Spalte rechts oder Zeile unten; Panels kommen über die Areas dazu.
-            V173: auf dem Telefon gilt nur der Note Desk – dort gibt es keine Slots, also kein NewSlot */}
-        {phone ? null : canAddArea(ws, setup) ? (
-          <Menu icon={<span className="tb-add fx" style={{ '--fx': fx.panel.color } as CSSProperties}><Icon name="newSlot" size={15} className="icon tb-plus" /><span className="tb-label"> NewSlot</span></span>} label={`Neuen Slot anlegen – ${TERMS.slot} – ${fx.panel.text}`}>
-            {(close) => (
-              <MenuPages>
-                {(page, go) => page === 'place' ? (
+        {/* F-29 Gesamtfokus; Klick klappt das Fokus-Radar (F-28) aus – V227 (Enrico 01.12. 08:53): rechts neben der Uhr */}
+        <FocusMeter focus={focus} open={overview} onToggle={toggleOverview} btnRef={meterRef} />
+        {/* V227 (Enrico 01.12.): „New“ statt NewSlot · NewDoc · NewTask · NewDesk – zwei Räder hinter der Aufschrift (09:03):
+            erst die Bedienelemente der Anwendung (Desk · Slot · Pad · Portal), dahinter die Inhalte (Note · Doc · Task · Project ·
+            Source). Drehen wählt, Klick bzw. Enter öffnet die Menüseite dazu. Jede Seite wie im Zahnrad (F-254): „‹ Zurück“ zur
+            Übersicht (← und Esc), Einträge, „… suchen“, „Hilfe zu …“. Den Desk wechselt nur das Rad „Arbeitsweise“ (09:01: nichts doppelt).
+            V173: auf dem Telefon gibt es keine Slots, Portale, Desks und keinen Project Desk. */}
+        {newUi.length + newContent.length > 0 && (
+        <Menu
+          className="tb-new"
+          wrapClass="tb-newmenu"
+          icon={null}
+          label={NEW_TEXT.label}
+          control={(toggle, open) => {
+            newCtl.current = { toggle, open };
+            const inbox = notesOff ? 0 : In.inboxCount(ws);
+            const away = notesOff ? 0 : padsAway;
+            const wheel = (cls: string, label: string, list: NewPage[], value: NewPage, set: (v: NewPage) => void) => (
+              <ModeWheel
+                className={`tb-viewwheel tb-padwheel tb-newwheel ${cls}`}
+                label={label}
+                value={list.includes(value) ? value : list[0]}
+                onChange={(id) => set(id as NewPage)}
+                options={list.map((pg) => ({ id: pg, name: NEW_TEXT.pages[pg].name, icon: NEW_ICON[pg], hint: `${NEW_TEXT.pages[pg].hint}${NEW_TEXT.pages[pg].key ? ` · ${NEW_TEXT.pages[pg].key}` : ''}` }))}
+                onPress={(id) => {
+                  set(id as NewPage);
+                  setNewStart(id as NewPage);
+                  toggle();
+                }}
+              />
+            );
+            return (
+              <span className="tb-padbox tb-newbox">
+                <span className="tb-padname" aria-hidden="true">{NEW_TEXT.cap}</span>
+                {newUi.length > 0 && wheel('tb-newwheel--ui', `${NEW_TEXT.wheelUi}${away ? ` – ${NEW_TEXT.badgeAway(away)}` : ''}`, newUi, newPickUi, setNewPickUi)}
+                {away > 0 && <span className="tb-newpad__n" aria-hidden="true" title={NEW_TEXT.badgeAway(away)}>{away}</span>}
+                {newContent.length > 0 && wheel('tb-newwheel--content', `${NEW_TEXT.wheelContent}${inbox ? ` – ${NEW_TEXT.badgeInbox(inbox)}` : ''}`, newContent, newPickContent, setNewPickContent)}
+                {inbox > 0 && <span className="tb-newpad__n tb-inbox__n" aria-hidden="true" title={INBOX_TEXT.countHint}>{inbox}</span>}
+              </span>
+            );
+          }}
+        >
+          {(close) => (
+            <MenuPages start={newStart}>
+              {(page, go) => {
+                const N = NEW_TEXT;
+                // Zurück: die Seite, aus der man kam, bekommt in der Übersicht wieder den Fokus (NF-03, wie im Zahnrad)
+                const back = (pg: NewPage) => (
+                  <Item icon="back" back hint={N.backHint} onClick={() => {
+                    go('');
+                    window.setTimeout(() => [...document.querySelectorAll<HTMLElement>('.menu__list [role="menuitem"]')].find((b) => b.textContent?.startsWith(N.pages[pg].name))?.focus(), 0);
+                  }}>
+                    {N.back(N.pages[pg].name)}
+                  </Item>
+                );
+                const find = (label: string, chip: string, kind: string) => (
+                  <Item icon="search" hint={N.findHint(chip)} onClick={() => (close(), window.setTimeout(() => {
+                    window.dispatchEvent(new CustomEvent('esource:find', { detail: { kind } }));
+                    document.querySelector<HTMLElement>('.toolbar [role="combobox"]')?.focus();
+                  }, 0))}>
+                    {label}
+                  </Item>
+                );
+                const foot = (pg: NewPage, at: string) => (
+                  <>
+              <li className="menu__sep" role="separator" />
+                    <Item icon="help" onClick={() => (close(), setHelpAt({ at }))}>{N.helpOn(N.pages[pg].name)}</Item>
+                  </>
+                );
+                if (page === 'desk') return (
+            <>
+              {back('desk')}
+              {/* F-165: leeren Desk anlegen und in eigenem Browserfenster öffnen (bis V226 Knopf „+ NewDesk“ links) */}
+              <Item icon="newDesk" hint={`${TERMS.newDesk.split(' = ')[1]} · ${fx.panel.text}`} onClick={() => (close(), addNewDesk())}>
+                {N.newDesk}
+              </Item>
+              {foot('desk', 'newDesk')}
+            </>
+                );
+                if (page === 'slot-place') return (
                   <SitePlan
                     title={PLAN_TEXT.pickSlot}
                     kind="slot"
@@ -5047,93 +5130,40 @@ function DeskApp(props: DeskProps) {
                     blocked={slotBlocked}
                     edgeFrac={slotShare}
                     onPreview={setPlanPrev}
-                    onBack={() => go('')}
+                    onBack={() => go('slot')}
                     onPick={(p) => (close(), newSlotAt(p))}
                   />
-                ) : (
-              <>
-                <Item
-                  onClick={() => {
-                    newSlot('right');
-                    close();
-                  }}
-                >
-                  Neue Spalte rechts
-                </Item>
-                <Item
-                  onClick={() => {
-                    newSlot('bottom');
-                    close();
-                  }}
-                >
-                  Neue Zeile unten
-                </Item>
-                {/* F-210 (V89): Lageplan – neben jedem Slot und an allen vier Desk-Rändern */}
-                <Item icon="slot" hint={PLAN_TEXT.menuSlotHint} onClick={() => go('place')}>
-                  {PLAN_TEXT.menuSlot}
-                </Item>
-              </>
-                )}
-              </MenuPages>
-            )}
-          </Menu>
-        ) : (
-          // NF-03: bleibt erreichbar und sagt beim Klick, warum keine Area mehr dazukommt
-          <button
-            type="button"
-            className="is-off tb-newslot fx"
-            style={{ '--fx': fx.panel.color } as CSSProperties}
-            aria-disabled="true"
-            title={`Bildschirm voll – weitere Portale über das Plus eines Portals anlegen (${fx.panel.text})`}
-            onClick={() => notify(`Der Bildschirm ist voll (${view.slots.length}/${view.spec.max ?? view.spec.capacity} Slots). Weitere Portale legst du über das Plus in der Kopfleiste eines Portals auf seinen Slot.`, 5000)}
-          >
-            <Icon name="newSlot" size={15} className="icon tb-plus" /><span className="tb-label"> NewSlot</span>
-          </button>
-        )}
-        {/* F-206 Schritt 3 (P6): NewPad neben NewSlot – „Behandeln wie Slot“;
-            V83 (Schritt 5, N1–N4): Knopf „Notizen & Aufgaben“ an der Stelle von NewPad, Menü mit Rad „Pads“ */}
-        {/* V76 (Enrico): Notizen auf dem Telefon vorerst ausgeblendet – erst alle Funktionen, die Mobilansicht später */}
-        {!notesOff && (
-        <Menu
-          className="tb-nt"
-          icon={<span className="tb-add tb-newpad"><Icon name="notesTasks" size={15} className="icon tb-plus" /><span className="tb-label"> {NT_TEXT.name}</span>{padsAway > 0 && <span className="tb-newpad__n" aria-hidden="true">{padsAway}</span>}{In.inboxCount(ws) > 0 && <span className="tb-newpad__n tb-inbox__n" aria-hidden="true" title={INBOX_TEXT.countHint}>{In.inboxCount(ws)}</span>}</span>}
-          label={`${NT_TEXT.label}${In.inboxCount(ws) ? ` – ${INBOX_TEXT.count(In.inboxCount(ws))}` : ''} – ${TERMS.pad}${padsHidden && deskPads.length ? ` – ${PAD_TEXT.hidden(deskPads.length)}` : ''}${dockSt.off && dockedAll.length ? ` – ${DOCK_TEXT.isOff(dockedAll.length)}` : ''}`}
-        >
-          {(close) => (
-            // V88 (BL2): „Neues Kanban-Board“ fragt „Leer · Vorlage …“
-            <MenuPages>
-              {(page, go) => page === 'kanban' ? (
-                <TemplatePick ws={ws} onBack={() => go('')} onPick={(tpl) => (close(), newNoteHere('kanban', tpl))} />
-              ) : page === 'place' ? (
-                notesMode ? notesPlan(PLAN_TEXT.pickPad, 'notes', null, newNoteAt)(close, () => go('')) : padPlan(PLAN_TEXT.pickPad, newPadAt)(close, () => go(''))
-              ) : (
+                );
+                if (page === 'slot') return (
             <>
-              {/* V141 (K14): Eingang zeigen und Gedankenparkplatz */}
-              <Item icon="inbox" hint={INBOX_TEXT.tabTitle(In.inboxCount(ws))} onClick={() => (close(), openInbox())}>
-                {INBOX_TEXT.tab(In.inboxCount(ws))}
-              </Item>
-              <Item icon="inbox" hint={INBOX_TEXT.parkHint} onClick={() => (close(), setParkOpen(true))}>
-                {INBOX_TEXT.park} (Alt/⌥+E)
-              </Item>
-              <Item icon="pen" hint={INK_TEXT.openHint} onClick={() => (close(), openInk())}>
-                {INK_TEXT.open} ({INK_TEXT.openKey})
-              </Item>
-              <Item icon="newPad" hint={PAD_TEXT.menuNewHint} onClick={() => (!notesMode && switchOf(ws, 'newPad') === 'plan' ? go('place') : (close(), newPad()))}>
+              {back('slot')}
+              {canAddArea(ws, setup) ? (
+                <>
+                  <Item icon="newSlot" hint={fx.panel.text} onClick={() => (newSlot('right'), close())}>Neue Spalte rechts</Item>
+                  <Item icon="newSlot" hint={fx.panel.text} onClick={() => (newSlot('bottom'), close())}>Neue Zeile unten</Item>
+                  {/* F-210 (V89): Lageplan – neben jedem Slot und an allen vier Desk-Rändern */}
+                  <Item icon="slot" hint={PLAN_TEXT.menuSlotHint} onClick={() => go('slot-place')}>
+                    {PLAN_TEXT.menuSlot}
+                  </Item>
+                </>
+              ) : (
+                // NF-03: bleibt erreichbar und sagt beim Klick, warum kein Slot mehr dazukommt
+                <Item icon="slot" hint={N.fullHint} onClick={() => (close(), notify(`Der Bildschirm ist voll (${view.slots.length}/${view.spec.max ?? view.spec.capacity} Slots). Weitere Portale legst du über das Plus in der Kopfleiste eines Portals auf seinen Slot.`, 5000))}>
+                  {N.full(view.slots.length, view.spec.max ?? view.spec.capacity)}
+                </Item>
+              )}
+              {foot('slot', 'newSlot')}
+            </>
+                );
+                if (page === 'pad-place') return notesMode ? notesPlan(PLAN_TEXT.pickPad, 'notes', null, newNoteAt)(close, () => go('pad')) : padPlan(PLAN_TEXT.pickPad, newPadAt)(close, () => go('pad'));
+                if (page === 'pad') return (
+            <>
+              {back('pad')}
+              <Item icon="newPad" hint={PAD_TEXT.menuNewHint} onClick={() => (!notesMode && switchOf(ws, 'newPad') === 'plan' ? go('pad-place') : (close(), newPad()))}>
                 {PAD_TEXT.menuNew}
               </Item>
-              {/* V189 (F-148 D1, W2): Dokument öffnen (Word, Excel, PDF, Bild, Text) */}
-              <Item icon="doc" hint={NT_TEXT.openDocHint} onClick={() => (close(), pickDocs(document.querySelector('.tb-nt')))}>
-                {NT_TEXT.openDoc}
-              </Item>
-              {/* V87 (G): Sheet-Arten – V189 (F-248): To-do, Kanban und Eisenhower stehen im Knopf „Aufgaben“ */}
-              <Item icon="sliders" hint={PAD_TEXT.addDecisionHint} onClick={() => (close(), newDecisionHere())}>
-                {PAD_TEXT.addDecision}
-              </Item>
-              <Item icon="slot" hint={notesMode ? PLAN_TEXT.menuNotesHint : PLAN_TEXT.menuPadHint} onClick={() => go('place')}>
+              <Item icon="slot" hint={notesMode ? PLAN_TEXT.menuNotesHint : PLAN_TEXT.menuPadHint} onClick={() => go('pad-place')}>
                 {PAD_TEXT.menuPlace}
-              </Item>
-              <Item icon="search" hint={NT_TEXT.findHint} onClick={() => (close(), window.setTimeout(findNotes, 0))}>
-                {NT_TEXT.find}
               </Item>
               <li role="none" className="menu__wheel">
                 <span className="menu__wheel-cap" aria-hidden="true">{NT_TEXT.pads}</span>
@@ -5151,73 +5181,169 @@ function DeskApp(props: DeskProps) {
                   ]}
                 />
               </li>
-              <li role="none" className="menu__wheel">
-                <span className="menu__wheel-cap" aria-hidden="true">{DESK_MODE_TEXT.group}</span>
-                <ModeWheel
-                  label={DESK_MODE_TEXT.group}
-                  value={deskModeNow}
-                  onChange={(m) => setDeskMode(m as DeskMode)}
-                  options={DESK_MODE_OPTIONS}
-                />
-              </li>
               <Item icon="cockpit" hint={NT_TEXT.cockpitHint} onClick={() => (close(), openNotesCockpit())}>
                 {NT_TEXT.cockpit}
               </Item>
               <OpacitySlider label={PAD_TEXT.opacityPads} hint={PAD_TEXT.opacityHint} value={display.padOpacity} onChange={setPadOpacity} />
               <OpacitySlider label={PAD_TEXT.opacityDock} hint={PAD_TEXT.opacityDockHint} value={display.dockOpacity} onChange={setDockOpacity} />
+              {foot('pad', 'notesTasks')}
+            </>
+                );
+                if (page === 'portal') {
+                  const cur = currentPanel();
+                  const slot = cur ? view.slots.find((sl) => sl.panels.some((x) => x.id === cur)) : undefined;
+                  return (
+            <>
+              {back('portal')}
+              <Item icon="portal" hint={slot ? `${N.newPortalHint} – „${slotName(slot)}“` : N.newPortalHint} onClick={() => (close(), slot ? addPanel(slot.id) : notify('Lege zuerst einen Slot an.'))}>
+                {N.newPortal}
+              </Item>
+              {find(N.findPortal, 'Portale', 'portals')}
+              {foot('portal', 'newPortal')}
+            </>
+                  );
+                }
+                if (page === 'note') return (
+            <>
+              {back('note')}
+              <Item icon="note" hint={N.newNoteHint} onClick={() => (close(), newNoteHere('note'))}>
+                {N.newNote}
+              </Item>
+              {/* V141 (K14): Eingang zeigen und Gedankenparkplatz */}
+              <Item icon="inbox" hint={INBOX_TEXT.tabTitle(In.inboxCount(ws))} onClick={() => (close(), openInbox())}>
+                {INBOX_TEXT.tab(In.inboxCount(ws))}
+              </Item>
+              <Item icon="inbox" hint={INBOX_TEXT.parkHint} onClick={() => (close(), setParkOpen(true))}>
+                {INBOX_TEXT.park} (Alt/⌥+E)
+              </Item>
+              <Item icon="pen" hint={INK_TEXT.openHint} onClick={() => (close(), openInk())}>
+                {INK_TEXT.open} ({INK_TEXT.openKey})
+              </Item>
+              <Item icon="sliders" hint={PAD_TEXT.addDecisionHint} onClick={() => (close(), newDecisionHere())}>
+                {PAD_TEXT.addDecision}
+              </Item>
+              <Item icon="search" hint={NT_TEXT.findHint} onClick={() => (close(), window.setTimeout(findNotes, 0))}>
+                {NT_TEXT.find}
+              </Item>
               {/* F-217 (V98): Tour „Notizen & Aufgaben“ */}
               <Item icon="tour" hint={NT_TEXT.tourHint} onClick={() => (close(), setOverview(false), window.setTimeout(() => setTour('notes'), 0))}>
                 {NT_TEXT.tour}
               </Item>
-              <Item icon="help" onClick={() => (close(), setHelpAt({ at: 'notesTasks' }))}>
-                {NT_TEXT.help}
-              </Item>
+              {foot('note', 'notesTasks')}
             </>
-              )}
-            </MenuPages>
-          )}
-        </Menu>
-        )}
-        {/* V189 (F-248, Doc V188 W16–W18): Knopf „Aufgaben“ (Alt/⌥+B) neben „Notizen & Dokumente“ – To-do, Kanban,
-            Eisenhower als Reiter im obersten Pad, Task Desk, Cockpit „Aufgaben“; V88 (BL2): Kanban fragt „Leer · Vorlage …“ */}
-        {!notesOff && (
-        <Menu
-          className="tb-tk"
-          icon={<span className="tb-add tb-tasks"><Icon name="todo" size={15} className="icon tb-plus" /><span className="tb-label"> {TASKS_TEXT.name}</span></span>}
-          label={TASKS_TEXT.label}
-        >
-          {(close) => (
-            <MenuPages>
-              {(page, go) => page === 'kanban' ? (
-                <TemplatePick ws={ws} onBack={() => go('')} onPick={(tpl) => (close(), newNoteHere('kanban', tpl))} />
-              ) : (
+                );
+                if (page === 'doc') return (
             <>
+              {back('doc')}
+              {/* V189 (F-148 D1, W2): Dokument öffnen (Word, Excel, PDF, Bild, Text) */}
+              <Item icon="doc" hint={NT_TEXT.openDocHint} onClick={() => (close(), pickDocs(document.querySelector('.tb-newmenu')))}>
+                {NT_TEXT.openDoc}
+              </Item>
+              {find(N.findDoc, 'Dokumente', 'docs')}
+              {foot('doc', 'docs')}
+            </>
+                );
+                if (page === 'task-kanban') return <TemplatePick ws={ws} onBack={() => go('task')} onPick={(tpl) => (close(), newNoteHere('kanban', tpl))} />;
+                if (page === 'task') return (
+            <>
+              {back('task')}
               <Item icon="todo" hint={NT_TEXT.newTodoHint} onClick={() => (close(), newNoteHere('todo'))}>
                 {NT_TEXT.newTodo}
               </Item>
-              <Item icon="kanban" hint={NT_TEXT.newKanbanHint} onClick={() => go('kanban')}>
+              {/* V88 (BL2): „Neues Kanban-Board“ fragt „Leer · Vorlage …“ */}
+              <Item icon="kanban" hint={NT_TEXT.newKanbanHint} onClick={() => go('task-kanban')}>
                 {NT_TEXT.newKanban} …
               </Item>
               <Item icon="matrix" hint={NT_TEXT.matrixHint(!!theMatrix(ws))} onClick={() => (close(), newNoteHere('eisenhower'))}>
                 {NT_TEXT.matrix}
               </Item>
-              {!phone && (
-                <Item icon="todo" hint={TASKS_TEXT.openHint} onClick={() => (close(), setDeskMode('tasks'))}>
-                  {TASKS_TEXT.open}
-                </Item>
-              )}
               <Item icon="cockpit" hint={TASKS_TEXT.cockpitHint} onClick={() => (close(), openTasksCockpit())}>
                 {TASKS_TEXT.cockpit}
               </Item>
-              <Item icon="help" onClick={() => (close(), setHelpAt({ at: 'tasks' }))}>
-                {TASKS_TEXT.help}
-              </Item>
+              {find(N.findTask, 'Aufgaben', 'tasks')}
+              {foot('task', 'tasks')}
             </>
-              )}
+                );
+                if (page === 'project') return (
+            <>
+              {back('project')}
+              <Item icon="project" hint={N.newProjectHint} onClick={() => {
+                close();
+                setOverview(false);
+                const was = projectsMode;
+                if (!was) setDeskMode('projects');
+                window.setTimeout(() => document.querySelector<HTMLElement>('#pj-add')?.click(), was ? 0 : 400);
+              }}>
+                {N.newProject}
+              </Item>
+              {find(N.findProject, 'Projekte', 'projects')}
+              <Item icon="tour" hint={N.tourProjectsHint} onClick={() => (close(), openProjectsTour())}>
+                {N.tourProjects}
+              </Item>
+              {foot('project', 'projects')}
+            </>
+                );
+                if (page === 'source') return (
+            <>
+              {back('source')}
+              <Item icon="external" hint={N.openPageHint} onClick={() => (close(), window.setTimeout(() => {
+                window.dispatchEvent(new CustomEvent('esource:find', { detail: { kind: 'all' } }));
+                document.querySelector<HTMLElement>('.toolbar [role="combobox"]')?.focus();
+              }, 0))}>
+                {N.openPage}
+              </Item>
+              <Item icon="download" hint={N.importBmHint} onClick={() => (close(), importBookmarks())}>
+                {N.importBm}
+              </Item>
+              {find(N.findSource, 'Library', 'library')}
+              {foot('source', 'source')}
+            </>
+                );
+                // Übersicht: beide Gruppen mit ›, wie die Startseite des Zahnrads
+                const group = (head: string, list: NewPage[]) => list.length > 0 && (
+                  <li role="none">
+                    <ul role="group" aria-label={head} className="menu__group">
+                      <MenuHead>{head}</MenuHead>
+                      {list.map((pg) => (
+                        <Item key={pg} icon={NEW_ICON[pg]} hint={`${N.pages[pg].hint}${N.pages[pg].key ? ` · ${N.pages[pg].key}` : ''}`} onClick={() => go(pg)}>
+                          {N.pages[pg].name}
+                          <span className="menu__more" aria-hidden="true">{N.more}</span>
+                        </Item>
+                      ))}
+                    </ul>
+                  </li>
+                );
+                return (
+            <>
+              {group(N.groupUi, newUi)}
+              {group(N.groupContent, newContent)}
+            </>
+                );
+              }}
             </MenuPages>
           )}
         </Menu>
         )}
+        {/* F-40: Launcher für Sources, die sich nicht einbetten lassen – V227 (Enrico 08:59): hinter „New“ und „Arbeitsweise“ */}
+        {(() => {
+          const n = launcherCount(ws);
+          return (
+            <button
+              type="button"
+              className={launcher.open ? 'on tb-launcher' : 'tb-launcher'}
+              onClick={() => (launcher.open && !launcher.min ? setLauncher({ open: false }) : showLauncher())}
+              title={`Launcher (Alt/⌥+L): ${n} ${n === 1 ? 'Source' : 'Sources'} · ${TERMS.launcher}`}
+              aria-label={`Launcher, ${n} ${n === 1 ? 'Source' : 'Sources'}`}
+              aria-pressed={launcher.open}
+              aria-keyshortcuts="Alt+L"
+            >
+              {LauncherIcon}
+              {n > 0 && <span className="tb-launcher__n">{n}</span>}
+            </button>
+          );
+        })()}
+        {/* F-34: zentrales Suchfeld über alle Lesezeichen – V227 (Enrico 09:15, versuchsweise): rechts neben dem Launcher */}
+        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
         {/* F-52: über der Empfehlung – ein Klick zurück auf die empfohlene Zahl */}
         {view.slots.length > rec && (
           <button type="button" className="tb-fit" onClick={fitBack} title={DESK_LAYOUT_TEXT.fitTitle(rec)} aria-label={`${DESK_LAYOUT_TEXT.fit(rec)} – ${view.slots.length} von ${rec} empfohlenen Slots`}>
@@ -5225,24 +5351,34 @@ function DeskApp(props: DeskProps) {
             <span className="tb-label"> {DESK_LAYOUT_TEXT.fit(rec)}</span>
           </button>
         )}
-        {/* F-169 Stufe 2: ruhiges Zeichen für den Abgleich (nur wenn eingerichtet) */}
-        {gist.status !== 'off' && (
-          <button
-            type="button"
-            className={`tb-sync is-${gist.status}`}
-            onClick={() => setSyncOpen(true)}
-            title={`${SYNC_TEXT.badge[gist.status]}${gist.status === 'error' && gist.error ? ` – ${gist.error}` : ''} (Klick: Einzelheiten)`}
-            aria-label={`${SYNC_TEXT.badge[gist.status]} – Einzelheiten`}
-            aria-haspopup="dialog"
-          >
-            <Icon name="sync" size={15} />
-            {gist.status === 'error' && <span className="tb-sync__dot" aria-hidden="true">!</span>}
-          </button>
-        )}
         {/* V186 (F-90/F-107): Fokus-Timer – frei oder auf einer Karte (Alt/⌥+O) */}
         <FocusTimer ws={ws} dispatch={dispatch} />
         {/* V187 (S): Stechuhr – Kommen, Pause, Gehen (Alt/⌥+U), nur auf diesem Gerät */}
         <ClockButton ws={ws} dispatch={dispatch} />
+        <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importWorkspace(e.currentTarget)} />
+        <input ref={slotImportRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => void importSlotFile(e.currentTarget)} />
+        <input ref={bookmarkFileRef} type="file" accept="text/html,.html,.htm" hidden aria-label="Lesezeichen-Datei wählen" onChange={(e) => void chooseBookmarkFile(e.currentTarget)} />
+        {swapFrom && <span className="hint">Ziel-Portal anklicken · Esc bricht ab</span>}
+        {tbOvf.knob}
+        </div>
+        {/* V227 (Enrico 08:53/09:04): Fokusanzeige steht neben der Uhr, die Woche im Blatt der Uhr; „Design anpassen“ und
+            „Auf anderes Gerät …“ nur noch im Zahnrad (Darstellung bzw. Daten & Geräte). Rechts: Abgleich und Zahnrad. */}
+        <div className="tb-end">
+          {/* V227 (Enrico 09:04 „ganz rechts kann dann der Synchronisieren-Button/Anzeige hin und der Einstellung-Button“) */}
+          {/* F-169 Stufe 2: ruhiges Zeichen für den Abgleich (nur wenn eingerichtet) */}
+          {gist.status !== 'off' && (
+            <button
+              type="button"
+              className={`tb-sync is-${gist.status}`}
+              onClick={() => setSyncOpen(true)}
+              title={`${SYNC_TEXT.badge[gist.status]}${gist.status === 'error' && gist.error ? ` – ${gist.error}` : ''} (Klick: Einzelheiten)`}
+              aria-label={`${SYNC_TEXT.badge[gist.status]} – Einzelheiten`}
+              aria-haspopup="dialog"
+            >
+              <Icon name="sync" size={15} />
+              {gist.status === 'error' && <span className="tb-sync__dot" aria-hidden="true">!</span>}
+            </button>
+          )}
         {/* F-254 (V226, Doc V226, Enrico 08:16/08:18/08:24): Hilfe (?) und Feedback stehen jetzt oben im Zahnrad; das Zahnrad ist
             eine Startseite mit acht Kategorien – jede eine eigene Menüseite mit „‹ Zurück“ (← und Esc), am Ende „Hilfe zu …“.
             Taste ? und Alt/⌥+F bleiben; die Zahl neuer Feedback-Meldungen steht am Zahnrad. */}
@@ -5711,39 +5847,6 @@ function DeskApp(props: DeskProps) {
             </MenuPages>
           )}
         </Menu>
-        <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importWorkspace(e.currentTarget)} />
-        <input ref={slotImportRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => void importSlotFile(e.currentTarget)} />
-        <input ref={bookmarkFileRef} type="file" accept="text/html,.html,.htm" hidden aria-label="Lesezeichen-Datei wählen" onChange={(e) => void chooseBookmarkFile(e.currentTarget)} />
-        {swapFrom && <span className="hint">Ziel-Portal anklicken · Esc bricht ab</span>}
-        {tbOvf.knob}
-        </div>
-        {/* F-29 Gesamtfokus; Klick klappt das Fokus-Radar (F-28, bisher Master-Panel) aus */}
-        {/* F-177: Fokusanzeige und Knopf „Design“ teilen sich die rechte Spalte der Kopfleiste */}
-        <div className="tb-end">
-          {/* V95 (F-206 Schritt 8, P13): Fokus-Zeile – Auslastung diese Woche; Klick öffnet Cockpit „Notizen“ › „Fokus“ */}
-          {!notesOff && (
-            <FocusLine
-              ws={ws}
-              onOpen={() => {
-                setOverviewRules(false);
-                setOverviewLayouts(false);
-                setOverviewTasks(false);
-                setOverviewNotes(true);
-                setOverviewFocus(true);
-                setOverviewTop((toolbarRef.current?.getBoundingClientRect().bottom ?? 60) + 6);
-                setOverview(true);
-              }}
-            />
-          )}
-          <FocusMeter focus={focus} open={overview} onToggle={toggleOverview} btnRef={meterRef} />
-          {/* V168 (Enrico 18:06: global statt im Portal, Name „Auf anderes Gerät …“): ganzen Stand als Datei weitergeben;
-              rechte Spalte, damit es nie unter „weitere“ verschwindet */}
-          <button type="button" className="tb-design tb-todevice" onClick={() => sendWorkspace()} title={TRANSFER_TEXT.barTitle} aria-label={TRANSFER_TEXT.send}>
-            <Icon name="toDevice" size={16} />
-          </button>
-          <button type="button" className="tb-design" onClick={() => setDesign(true)} aria-haspopup="dialog" aria-label="Design anpassen" title="Design anpassen – Darstellung und Akzentfarbe">
-            <Icon name="design" size={18} />
-          </button>
         </div>
       </header>
       {PROBE && (

@@ -74,9 +74,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + ' Die Farbe des Plus zeigt, wie die Fokusanzeige danach stünde.' },
     { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', pic: 'Stack', picIfMissing: true, text: t('stack') + ' Mit ▲/▼ oder dem Mausrad blätterst du; ein Klick auf einen Namen holt dieses Portal nach vorn.' },
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', pic: 'Main Stage', picIfMissing: true, text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
-    { id: 'newSlot', title: '+ NewSlot', target: '.tb-center .tb-add, .tb-center .tb-newslot', text: t('newSlot') },
-    { id: 'notesTasks', title: 'NewDoc – Notizen und Dokumente', target: '.toolbar .tb-nt', text: 'Notizen, Notizblöcke, Handschrift, Sprachnotizen und Dokumente (Word, Excel, PDF) – in Pads, die über dem Desk schweben oder im Dock liegen. Das Menü legt an, sucht und ordnet (Alt/⌥+N). Eigene kurze Tour unten im Menü.' },
-    { id: 'tasksBtn', title: 'Aufgaben', target: '.toolbar .tb-tk', text: 'To-do-Listen, Kanban-Boards und Eisenhower-Matrix (für persönliche Aufgaben, auch aus To-do-Listen) anlegen, den Task Desk öffnen (alle Aufgaben-Sheets und „Alle Aufgaben“: überfällig, heute fällig) oder das Cockpit „Aufgaben“ (Alt/⌥+B).' },
+    // V227 (Enrico 01.12.): ein Rad „New“ statt NewSlot · NewDoc · NewTask
+    { id: 'newWheel', title: 'New', target: '.toolbar .tb-newmenu', text: 'Hinter „New“ stehen zwei Räder: das erste für Bedienelemente (Desk · Slot · Pad · Portal), das zweite für Inhalte (Note · Doc · Task · Project · Source). Drehen (Scrollen, Wischen, Pfeile) wählt, ein Klick oder Enter öffnet die Seite dazu; „‹ Zurück“ (← oder Esc) zeigt alle. Alt/⌥+N öffnet „Note“, Alt/⌥+B „Task“.' },
     { id: 'deskMode', title: 'Note Desk · Task Desk · Project Desk · Source Desk', target: '.toolbar .tb-mode', text: 'Vier Ansichten je Desk: „Notes“ ordnet die Pads wie Slots als Arbeitsfläche, „Tasks“ zeigt alle Aufgaben-Sheets mit „Alle Aufgaben“, „Projects“ Projektliste und Steckbrief, „Sources“ die Portale. Das Rad gilt je Desk.' },
     { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', pic: 'View', text: t('view') },
     // V211 (F-64 Rest): Gruppen – zeigt auf das Rad „Gruppe“, solange es noch keine gibt auf das erste Portal
@@ -85,7 +84,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'clock', title: 'Uhr, Timer und Kalender', target: '.tb-center .tb-clock', text: t('deskClock') },
     { id: 'search', title: 'Suchen', target: '.tb-center .search', text: t('search') },
     { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} Ein Klick öffnet das Cockpit (Strg/⌘+.) – dort gibt es eine eigene kurze Tour.` },
-    { id: 'design', title: 'Design', target: '.toolbar .tb-design:not(.tb-todevice)', text: `${t('design')} Der Knopf öffnet „Design anpassen“ – mit eigener kurzer Tour.` },
+    // V227 (Enrico 01.12.): „Design anpassen“ nur noch im Zahnrad › Darstellung
+    { id: 'design', title: 'Design', target: '.toolbar .tb-gear', text: `${t('design')} „Design anpassen …“ steht im Zahnrad unter „Darstellung“ – mit eigener kurzer Tour.` },
     { id: 'feedback', title: 'Feedback', target: '.toolbar .tb-gear', text: 'Fehler gefunden, Wunsch oder Frage? Im Zahnrad steht ganz oben „Feedback …“ (oder Alt/⌥+F) – ein kleines Fenster öffnet sich genau hier; Titel und Art genügen, Ort und Gerät kommen automatisch mit. Die Zahl am Zahnrad zählt neue Meldungen. Alle deine Meldungen stehen im Cockpit am Rad „Feedback“ – mit eigener kurzer Tour.' },
     { id: 'help', title: 'Hilfe und Einstellungen', target: '.toolbar .tb-gear', text: 'Im Zahnrad stehen oben die Hilfe (alle Funktionen und Tastenkürzel, auch mit der Taste ?) und Feedback, darunter die Einstellungen nach Kategorien – Darstellung, Anordnung & Bildschirm, Portale & Leistung, Werkzeuge, Web & Lesezeichen, Daten & Geräte, Profil & Beispiele, Touren. Unter „Touren“ startest du diese Tour wieder.' },
   ],
@@ -510,8 +510,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'button',
       title: 'Der Knopf',
-      target: '.toolbar .tb-nt',
-      text: 'Neues Pad, Platz wählen (Lageplan), Notiz suchen, Dokument öffnen, das Rad „Pads“ (Verteilt · Im Dock · Ausgeblendet), Im Cockpit ordnen und die Deckkraft. Alt/⌥+N öffnet das Menü; die Zahl zeigt Pads, die gerade nicht zu sehen sind. To-do, Kanban und Eisenhower legt der Knopf „Aufgaben“ daneben an (Alt/⌥+B).',
+      target: '.toolbar .tb-newmenu',
+      text: 'Hinter „New“: Im ersten Rad „Pad“ – neues Pad, Platz wählen (Lageplan), Rad „Pads“ (Verteilt · Im Dock · Ausgeblendet), Im Cockpit ordnen, Deckkraft. Im zweiten „Note“ – neue Notiz, Eingang, Gedankenparkplatz, Handschrift, Notiz suchen (Alt/⌥+N), „Doc“ öffnet Word, Excel, PDF, „Task“ legt To-do, Kanban und Eisenhower an (Alt/⌥+B). Die Zahl am ersten Rad zeigt Pads, die gerade nicht zu sehen sind.',
     },
     {
       id: 'pad',
@@ -577,8 +577,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'focusLine',
       title: 'Fokus-Zeile',
-      target: '.toolbar .focusline',
-      text: 'Wie viel Arbeit diese Woche auf dir liegt, gegen deine Zeit, z. B. „32 / 40 h“ – ruhig, gelb ab 80 %, rot über 100 %. Ein Klick öffnet den Fokus im Cockpit.',
+      target: '.toolbar .tb-clock',
+      text: 'Ein Klick auf die Uhr (Alt/⌥+D) zeigt oben, wie viel Arbeit diese Woche auf dir liegt, gegen deine Zeit, z. B. „Diese Woche 32 von 40 h“ – ruhig, gelb ab 80 %, rot über 100 %. „Fokus im Cockpit …“ öffnet den Fokus im Cockpit.',
     },
     {
       id: 'cockpit',
@@ -588,7 +588,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'again',
       title: 'Tour wieder starten',
-      text: 'Diese Tour findest du im Menü „Notizen & Dokumente“, in der Hilfe (?) und in der Suche („Tour Notizen“).',
+      text: 'Diese Tour findest du im Rad „New“ auf der Seite „Note“, in der Hilfe (?) und in der Suche („Tour Notizen“).',
     },
   ],
   // F-217 (V98): Main Stage (F-207 Stufe 1, F-206 Schritt 9)

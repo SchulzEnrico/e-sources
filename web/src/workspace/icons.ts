@@ -265,7 +265,7 @@ export const HELP_ICON: Record<string, IconName> = {
   dashboard: 'dashboard', focus: 'focus', collected: 'collect', origin: 'origin',
   cockpit: 'cockpit', view: 'view', maximize: 'maximize', search: 'search', projectSearch: 'project',
   tour: 'tour', tourCockpit: 'tour', tourDesign: 'tour', tourColors: 'tour', tourImport: 'tour', tourSend: 'tour', tourSources: 'tour', tourNotes: 'tour', tourStage: 'tour', tourWeb: 'tour', tourFeedback: 'tour', tourProjects: 'tour', tourForms: 'tour', projectForms: 'list', abbrevs: 'tag', fieldMedia: 'image', whereWas: 'recent', layoutTemplate: 'colors', tourDev: 'tour', tourSync: 'tour', toursAuto: 'toggle', help: 'help', compact: 'dashboard', favicons: 'source', jackpot: 'jackpot',
-  newSlot: 'newSlot', newDesk: 'newDesk', newPortal: 'portal', newTab: 'tab',
+  newSlot: 'newSlot', newMenu: 'newSlot', newDesk: 'newDesk', newPortal: 'portal', newTab: 'tab',
   switchDesk: 'switchDesk', collectDesks: 'collect', distributeDesks: 'spread',
   design: 'design', contentWidth: 'ruler', colorRules: 'category', rules: 'rules', colors: 'colors',
   adjust: 'adjust', focusRule: 'sliders', restore: 'restore', closed: 'closed', layouts: 'layouts', cases: 'layouts', limits: 'maximize',

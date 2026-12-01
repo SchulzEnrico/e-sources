@@ -5,7 +5,7 @@
  * zum Anpassen entsteht eine Kopie (`copyTemplate`).
  */
 import type { FormDef, FormTemplate, Workspace } from './types';
-import { GPM_D_ID, TEMPLATES_MAX, outlineNumbers, setTemplate, templatesOf } from './formKit';
+import { BUILT_IN_IDS, TEMPLATES_MAX, outlineNumbers, setTemplate, templatesOf } from './formKit';
 
 export type OutlineOp =
   | { kind: 'move'; form: string; by: number }
@@ -16,7 +16,8 @@ export type OutlineOp =
   | { kind: 'rename'; name: string };
 
 /** Mitgelieferte Vorlagen lassen sich nicht ändern, nur kopieren. */
-export const isBuiltIn = (tid: string): boolean => tid === GPM_D_ID;
+/** F-253 Schritt 3 (V227): alle drei mitgelieferten Vorlagen – GPM Level D, Report 2020, ICB 4.0 */
+export const isBuiltIn = (tid: string): boolean => BUILT_IN_IDS.includes(tid);
 
 /** Vorlage kopieren (ohne Projekt) – Name eindeutig, höchstens TEMPLATES_MAX eigene. */
 export function copyTemplate(ws: Workspace, fromId: string, name: string, tid: string): Workspace | null {

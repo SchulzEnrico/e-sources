@@ -112,7 +112,9 @@ function runOf(s: ReturnType<typeof useFocusTimer>, now: number): { p: number; p
   return next ? { p: Math.min(1, FT.elapsed(next, now) / Math.max(1, next.length)), pause: next.kind === 'team' && next.phase === 'pause', name: next.name } : null;
 }
 
-export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Workspace; dispatch: Dispatch<Action>; onOpenNote: (n: Note) => void; onOpenProject: (pid: string) => void }) {
+/** V227: Fokus-Zeile der Woche im Blatt der Uhr (vorher eigener Knopf rechts in der Kopfleiste; Enrico 08:59: erst sichtbar, wenn die Uhr offen ist) */
+export type ClockWeek = { line: string; h: string; cap: string; tone: 'calm' | 'warn' | 'over'; toneText: string };
+export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject, week, onOpenWeek }: { ws: Workspace; dispatch: Dispatch<Action>; onOpenNote: (n: Note) => void; onOpenProject: (pid: string) => void; week?: ClockWeek | null; onOpenWeek?: () => void }) {
   const [prefs, setPrefsState] = useState<Prefs>(load);
   const setPrefs = (patch: Partial<Prefs>) =>
     setPrefsState((p) => {
@@ -163,9 +165,12 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
         }
         b.style.marginLeft = '';
         b.style.marginRight = '';
-        // nach links: Rand rechts an der Uhr (der Überlauf-Knopf am Ende hat margin-left: auto und würde ihn schlucken)
+        // V227 (Enrico 09:14 „Bring die alle weiter zusammen … dass nichts verspringt“): nach links hängt der Rand hinter dem
+        // letzten Element vor dem Überlauf-Knopf (der hat margin-left: auto) – nicht mehr an der Uhr, sonst klaffte eine
+        // Lücke zwischen Uhr und Fokusanzeige. Wirkt er dort nicht, misst die Schleife das und nimmt weniger.
+        const tail = [...shown].reverse().find((el) => !el.classList.contains('ovf__knob') && el !== b) ?? b;
         void last;
-        const el = v > 0 ? first : b;
+        const el = v > 0 ? first : tail;
         if (v > 0) el.style.marginLeft = `${v}px`;
         else if (v < 0) el.style.marginRight = `${-v}px`;
         if (v) el.dataset.clkm = '1';
@@ -284,6 +289,7 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
   const ss = pad(d.getSeconds());
   const today = isoDay(now);
   const run = runOf(timers, now);
+  // V227 (Enrico 08:59 „Die Wochenanzeige erst sichtbar, wenn die Uhr geöffnet ist“): Woche nur im Blatt
   const label = T.label(`${hh}:${mm}`, dayLong(today), run?.name);
 
   // Lage des Blatts: mittig unter der Uhr, im Fenster gehalten
@@ -360,6 +366,8 @@ export function DeskClock({ ws, dispatch, onOpenNote, onOpenProject }: { ws: Wor
               close(false);
               onOpenProject(p);
             }}
+            week={week ?? null}
+            onOpenWeek={onOpenWeek}
           />,
           document.body,
         )}
@@ -380,6 +388,8 @@ function ClockSheet(props: {
   onClose: () => void;
   onOpenNote: (n: Note) => void;
   onOpenProject: (pid: string) => void;
+  week: ClockWeek | null;
+  onOpenWeek?: () => void;
 }) {
   const { prefs, setPrefs, now, ws } = props;
   const headId = useId();
@@ -418,6 +428,22 @@ function ClockSheet(props: {
           <Icon name="close" size={14} />
         </button>
       </div>
+      {/* V227 (Enrico 01.12. 08:53): Fokus-Zeile der Woche steht jetzt in der Uhr */}
+      {props.week && (
+        <section className="clk-part" aria-labelledby="clk-week-h">
+          <h3 id="clk-week-h" className="clk-part__head">
+            <Icon name="focus" size={14} /> {T.weekHead}
+            <span className={`clk-part__state clk-week is-${props.week.tone}`}>{props.week.line}</span>
+          </h3>
+          {props.onOpenWeek && (
+            <div className="clk-timers__acts">
+              <button type="button" title={T.weekOpenHint} onClick={() => (props.onClose(), window.setTimeout(props.onOpenWeek!, 0))}>
+                {T.weekOpen}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
       {prefs.tab === 'timer' ? <TimerPart ws={ws} dispatch={props.dispatch} timers={props.timers} now={now} onClose={props.onClose} /> : <CalendarPart ws={ws} dispatch={props.dispatch} prefs={prefs} setPrefs={setPrefs} now={now} onOpenNote={props.onOpenNote} onOpenProject={props.onOpenProject} />}
       <fieldset className="clk-sheet__show">
         <legend>{T.showLegend}</legend>

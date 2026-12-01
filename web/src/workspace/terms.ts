@@ -2161,6 +2161,8 @@ export const TRELLO_EXTRAS_TEXT = {
 };
 
 export const DESK_PROJECT_TEXT = {
+  // V227 (Enrico 09:19 „Der Button ist irgendwie nicht selbsterklärend“): sichtbare Aufschrift statt nur ⋮
+  bindShort: 'Projekt …',
   menu: (desk: string) => `Desk „${desk}“: Inside`,
   menuHint: 'Desk an ein Projekt binden, lösen, „Alles zeigen“',
   head: 'Inside',
@@ -6241,6 +6243,10 @@ export const CLOCK_TEXT = {
   runFocus: 'Fokus-Timer',
   runPause: 'Pause',
   sheetTitle: 'Uhr',
+  // V227 (Enrico 01.12. 08:53 „Diese Woche 0 von … kann in die Uhr“, 08:59 „erst sichtbar, wenn die Uhr geöffnet ist“): Fokus-Zeile im Blatt der Uhr
+  weekHead: 'Diese Woche',
+  weekOpen: 'Fokus im Cockpit …',
+  weekOpenHint: 'Cockpit „Notizen“ › „Fokus“: Auslastung je Woche, Fokus-Ring und Aufgaben',
   wheel: 'Timer und Stechuhr oder Kalender',
   tabTimer: 'Timer & Stechuhr',
   // V225 (Enrico 08:13 „Der Fokus Timer und die Stechuhr sind noch nicht in die Uhr integriert“)
@@ -6363,8 +6369,64 @@ export const SETTINGS_TEXT = {
 } as const;
 export type SettingsPage = keyof typeof SETTINGS_TEXT.pages;
 
+/** V227 (Enrico 01.12. zur Uhr-Frage: „Mache aus NewSlot-Doc-Task einen Scroll Button. Schreib New und dann in den
+ *  Scrollbutton Slot, Note, Doc, Task …“): ein Rad „New“ statt drei Knöpfen – drehen wählt, Klick öffnet die Menüseite;
+ *  jede Seite wie im Zahnrad: „‹ Zurück“ zur Übersicht, Einträge, „… suchen“, „Hilfe zu …“. */
+export const NEW_TEXT = {
+  cap: 'New',
+  // V227 (Enrico 09:03): zwei Räder – erst die Bedienelemente der Anwendung, dahinter die Inhalte
+  wheelUi: 'New – Bedienelement: Desk, Slot, Pad oder Portal. Drehen wählt, Klick oder Enter öffnet',
+  wheelContent: 'New – Inhalt: Note, Doc, Task, Project oder Source. Drehen wählt, Klick oder Enter öffnet',
+  label: 'New – neu anlegen: Bedienelemente (Desk, Slot, Pad, Portal) und Inhalte (Note, Doc, Task, Project, Source)',
+  groupUi: 'Bedienelemente',
+  groupContent: 'Inhalte',
+  more: '›︎',
+  back: (name: string) => `‹︎ Zurück · ${name}`,
+  backHint: 'Zurück zur Übersicht „New“ · ← oder Esc',
+  helpOn: (name: string) => `Hilfe zu „${name}“`,
+  pages: {
+    desk: { name: 'Desk', hint: 'Neuer, leerer Desk in eigenem Browserfenster', key: '' },
+    slot: { name: 'Slot', hint: 'Neue Spalte rechts, Zeile unten oder Platz auf dem Lageplan', key: '' },
+    pad: { name: 'Pad', hint: 'Neues Pad, Platz wählen, Pads verteilen, ins Dock oder ausblenden', key: '' },
+    portal: { name: 'Portal', hint: 'Neues Portal auf dem aktiven Slot (Stack)', key: '' },
+    note: { name: 'Note', hint: 'Notiz, Eingang, Gedankenparkplatz, Handschrift, Entscheidung', key: 'Alt/⌥+N' },
+    doc: { name: 'Doc', hint: 'Word, Excel, PDF, Bild oder Text vom Gerät öffnen', key: '' },
+    task: { name: 'Task', hint: 'To-do-Liste, Kanban-Board, Eisenhower-Matrix', key: 'Alt/⌥+B' },
+    project: { name: 'Project', hint: 'Neues Projekt im Project Desk', key: '' },
+    source: { name: 'Source', hint: 'Seite öffnen, Lesezeichen importieren, Source suchen', key: '' },
+  },
+  /** Zahl am Rad: offene Einträge im Eingang bzw. Pads, die gerade nicht zu sehen sind */
+  badgeInbox: (n: number) => `${n} offen im Eingang`,
+  badgeAway: (n: number) => `${n} ${n === 1 ? 'Pad' : 'Pads'} gerade nicht zu sehen`,
+  full: (n: number, max: number) => `Bildschirm voll (${n}/${max} Slots)`,
+  fullHint: 'Weitere Portale legst du über das Plus in der Kopfleiste eines Portals auf seinen Slot',
+  newDesk: 'Neuer Desk',
+  newPortal: 'Neues Portal auf dem aktiven Slot',
+  newPortalHint: 'Legt ein Portal auf den Slot, in dem du gerade arbeitest – es entsteht ein Stack',
+  newNote: 'Neue Notiz',
+  newNoteHint: 'Neue Notiz im obersten Pad dieses Desks',
+  openPage: 'Seite öffnen …',
+  openPageHint: 'Adresse oder Suchbegriff oben eingeben – Enter öffnet die Seite in einem Portal',
+  importBm: 'Lesezeichen importieren …',
+  importBmHint: 'HTML-Datei aus Chrome, Safari, Firefox oder Edge in die Library übernehmen',
+  findPortal: 'Portal suchen …',
+  findSource: 'Source suchen …',
+  findDoc: 'Dokument suchen …',
+  findTask: 'Aufgabe suchen …',
+  findProject: 'Projekt suchen …',
+  findHint: (chip: string) => `Öffnet die Suche oben mit dem Chip „${chip}“`,
+  newProject: 'Neues Projekt …',
+  newProjectHint: 'Wechselt in den Project Desk und öffnet „+ Projekt“ – auf Wunsch als Unterprojekt',
+  tourProjects: 'Tour „Projekte“',
+  tourProjectsHint: 'Wechselt in den Project Desk und zeigt Liste, Ansichten, Instanzen und Meldungen',
+} as const;
+export type NewPage = keyof typeof NEW_TEXT.pages;
+
 /** F-253 Schritt 2 (V226, Doc V225 R3/R4): Fenster „Gliederung“ einer Formular-Vorlage. */
 export const OUTLINE_TEXT = {
+  // F-253 Schritt 3 (V227): Textkapitel mit Gedankenstütze (z. B. ICB-Elemente ohne eigenes Blatt)
+  guide: 'Gedankenstütze',
+  guideHint: 'Worauf es in diesem Kapitel ankommt – in eigenen Worten, steht nicht im Bericht',
   button: 'Gliederung',
   buttonHint: 'Reihenfolge, Nummern, Titel und Untertitel der Kapitel dieser Vorlage anpassen, Kapitel ein- und ausblenden',
   head: (name: string) => `Gliederung – ${name}`,

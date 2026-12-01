@@ -95,8 +95,9 @@ export function DeskProjectMenu(p: { ws: Workspace; win: string; deskName: strin
         icon={
           <>
             <span className={`dpj__btn${bound ? ' is-bound' : ''}`} aria-hidden="true" style={bound?.accent ? ({ '--dpj': bound.accent } as CSSProperties) : undefined}>
-              {bound ? <Icon name="project" size={12} /> : <Icon name="more" size={13} />}
+              {bound ? <Icon name="project" size={12} /> : <Icon name="project" size={13} />}
             </span>
+            {!bound && <span className="dpj__word" aria-hidden="true">{T.bindShort}</span>}
             {bound && (
               <span className="dpj__inside" aria-hidden="true">
                 <ProjectLogo p={bound} size={16} />

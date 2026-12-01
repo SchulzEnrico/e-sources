@@ -1135,6 +1135,8 @@ export interface Project {
   changes?: ChangeItem[];
   rules?: RuleItem[];
   close?: ProjectClose;
+  /** F-253 Schritt 3 (V227): Text je Textkapitel (Blatt-Id › Text), z. B. ICB-Elemente ohne eigenes Blatt */
+  texts?: Record<string, string>;
   /** F-234 (V137): AP-Statusberichte (D5), Teamrollen nach Belbin, Nachrichtenquadrat, Moderation, Maßnahmenplan, Anlagen (D6/D7). */
   wpReports?: WpReport[];
   teamRoles?: TeamRole[];
@@ -1857,7 +1859,7 @@ export interface FormFieldDef {
   required?: boolean;
 }
 /** F-226: Woher ein Formular seine Zeilen nimmt. */
-export type FormSource = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'risks' | 'phases' | 'milestones' | 'tasks' | 'uses' | 'persons' | 'procure' | 'roles' | 'accept' | 'comms' | 'reports' | 'wp' | 'costs' | 'ev' | 'mta' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'eisenhower' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'sprints';
+export type FormSource = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'risks' | 'phases' | 'milestones' | 'tasks' | 'uses' | 'persons' | 'procure' | 'roles' | 'accept' | 'comms' | 'reports' | 'wp' | 'costs' | 'ev' | 'mta' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'eisenhower' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'sprints' | 'texts';
 /** F-226: Spalte bzw. Feld eines Formulars – eingebautes Feld (`key`) oder eigenes (`custom:<id>`). */
 export interface FormColumn {
   key: string;
@@ -1890,6 +1892,8 @@ export interface FormDef {
   depth?: 1 | 2;
   /** F-253: ausgeblendet – fehlt in Kapitel-Rad, Inhalt, Bericht und Suche; Inhalte bleiben gespeichert */
   off?: true;
+  /** F-253 Schritt 3 (V227): Gedankenstütze über einem Textkapitel (Quelle `texts`), z. B. Kompetenzindikatoren der ICB 4.0 in eigenen Worten */
+  guide?: string[];
 }
 /** F-226 (G3/G4): Vorlage – Reihe von Formularen. */
 export interface FormTemplate {

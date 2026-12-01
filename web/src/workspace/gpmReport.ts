@@ -597,6 +597,10 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
   } else if (f.layout === 'fields' && f.source === 'charter') {
     // V147 (F-232): Projektsteckbrief wie Abbildung 3 im Report – Blöcke Termine, Kapazität, Kosten, Projektbeteiligte, Freigabe
     out.push(charterHtml(ws, p, f, cols, inks));
+  } else if (f.source === 'texts') {
+    // F-253 Schritt 3 (V227): Textkapitel als Fließtext (Absätze), ohne Gedankenstütze
+    const t = p.texts?.[f.id]?.trim();
+    out.push(t ? t.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('') : `<p class="empty">Noch kein Text.</p>`);
   } else if (f.layout === 'fields') {
     const r = rows[0]?.id ?? p.id;
     const sign = signRowHtml(reportSigns(ws, p, f), inks);

@@ -40,6 +40,15 @@ E-Sources ist ein Source Desk aus Fenstern (Desks, Slots, Portale) für Quellen,
 
 ## 2. Desk, Slots und Portale
 
+**Die Kopfleiste (ab V227):** Links Logo, Desk-Name und ⋮. In der Mitte – dicht beisammen, die Uhr genau in der Mitte des Bildschirms (ab etwa 1600 px; bei 1440 px knapp daneben): **Desk wechseln (⇄)** · **View** · **Arbeitsweise** (Note · Task · Project · Source Desk) · Verteilen bzw. Zurück · **Uhr** · **Fokusanzeige** · **New** · Launcher · **Suche**. Rechts die Abgleich-Anzeige (wenn eingerichtet) und das **Zahnrad**. „+ NewDesk“, „NewSlot“, „NewDoc“, „NewTask“, „Design“ und „Auf anderes Gerät“ haben keine eigenen Knöpfe mehr.
+
+**New – Neues anlegen (ab V227):** Hinter der Aufschrift „New“ stehen zwei Räder. Das **erste** ist für die Bedienelemente: **Desk · Slot · Pad · Portal**. Das **zweite** für die Inhalte: **Note · Doc · Task · Project · Source**. Drehen (Scrollen über dem Rad, Wischen, Pfeil hoch/runter) wählt, **Klick oder Enter** öffnet die Seite dazu:
+- *Desk:* neuer, leerer Desk in eigenem Fenster. *Slot:* neue Spalte rechts, Zeile unten, Platz auf dem Lageplan. *Pad:* neues Pad, Platz wählen, Rad „Pads“, Im Cockpit ordnen, Deckkraft. *Portal:* neues Portal auf dem aktiven Slot, Portal suchen.
+- *Note:* neue Notiz, Eingang, Gedankenparkplatz, Handschrift, Entscheidung, Notiz suchen, Tour. *Doc:* Dokument öffnen, Dokument suchen. *Task:* To-do-Liste, Kanban-Board, Eisenhower-Matrix, Cockpit „Aufgaben“, Aufgabe suchen. *Project:* neues Projekt, Projekt suchen, Tour. *Source:* Seite öffnen, Lesezeichen importieren, Source suchen.
+- Jede Seite beginnt mit „‹ Zurück“ – **←** oder **Esc** zeigt die Übersicht mit beiden Gruppen – und endet mit „Hilfe zu …“. **Alt/⌥+N** öffnet „Note“, **Alt/⌥+B** „Task“. Den Desk (Note/Task/Project/Source Desk) wechselst du nur mit dem Rad „Arbeitsweise“.
+
+**Uhr und Woche (ab V227):** Ein Klick auf die Uhr (Alt/⌥+D) zeigt oben „Diese Woche“ mit deiner Auslastung (z. B. „32 von 40 h · 3 dringend“, ruhig/gelb/rot) und „Fokus im Cockpit …“ – die Fokus-Zeile steht nicht mehr als eigener Knopf in der Leiste.
+
 *Stand V160 (Ausschnitt).*
 
 - **Anordnung rückgängig:** Hast du ein Portal, einen Slot oder ein Pad versehentlich verschoben, getauscht, angedockt oder in der Größe geändert, holt **Strg/⌘ + Z** die vorige Anordnung zurück – auch nach „Gleich verteilen“ und im Note Desk. Bis zu 30 Schritte, nur die Anordnung (Notizen, Tabs und Sources bleiben). In Eingabefeldern macht Strg/⌘ + Z wie gewohnt das Tippen rückgängig. Alt/⌥ + Z holt weiterhin das zuletzt Geschlossene zurück.
@@ -481,7 +490,7 @@ Die Rangliste steht in jedem Schritt rechts und rechnet sofort mit. „Beispiel 
 
 ## 11. Einstellungen, Sicherung und Abgleich
 
-Stand: V226 · Rest *folgt*
+Stand: V227 · Rest *folgt*
 
 - **Das Zahnrad „Einstellungen“ (ab V226, F-254):** Rechts in der Kopfleiste (in schmaler Leiste unter „n weitere“). Ein Klick öffnet eine kurze **Startseite**:
 
@@ -504,7 +513,7 @@ Stand: V226 · Rest *folgt*
   | **Profil & Beispiele** | Profil …, Beispiel-Sources, Beispielprojekte an/aus, Beispiel auffrischen |
   | **Touren** | Tour starten, Touren automatisch zeigen |
 
-  **Jede Seite ist gleich aufgebaut:** oben **„‹ Zurück · <Kategorie>“**, dann die Einträge, unten **„Hilfe zu …“** (öffnet die Hilfe an der passenden Stelle). **Tastatur:** Pfeil hoch/runter wählt, Enter öffnet; auf einer Kategorie-Seite führen **←** und **Esc** zurück zur Startseite, der Fokus steht dann wieder auf der Kategorie, aus der du kamst; Esc auf der Startseite schließt das Menü. Dasselbe „Zurück“ mit ← und Esc gilt ab V226 auch für „Kanban …“ im Menü NewTask. „Design anpassen“ und „Auf anderes Gerät“ bleiben zusätzlich als eigene Zeichen rechts in der Kopfleiste. Ganz unten stehen Urheberrecht und Version.
+  **Jede Seite ist gleich aufgebaut:** oben **„‹ Zurück · <Kategorie>“**, dann die Einträge, unten **„Hilfe zu …“** (öffnet die Hilfe an der passenden Stelle). **Tastatur:** Pfeil hoch/runter wählt, Enter öffnet; auf einer Kategorie-Seite führen **←** und **Esc** zurück zur Startseite, der Fokus steht dann wieder auf der Kategorie, aus der du kamst; Esc auf der Startseite schließt das Menü. Dasselbe „Zurück“ mit ← und Esc gilt ab V226 auch für „Kanban …“ im Menü NewTask. „Design anpassen“ (Darstellung) und „Auf anderes Gerät …“ (Daten & Geräte) stehen ab V227 nur noch hier, nicht mehr als eigene Zeichen in der Kopfleiste. Ganz unten stehen Urheberrecht und Version.
 
 - **Inhaltsbreite (ab V219, für große Monitore):** **Design anpassen** › Rad **„Inhaltsbreite“** – gilt für alle Fenster dieses Geräts, nicht je Desk:
 
@@ -747,3 +756,4 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 | V224 | 30.11.2026 | 3, 6 | Fenster (Sortierhilfe und 15 weitere) schließen nur bei Klick neben das Fenster – nicht mehr beim Klick auf Innenrand oder Bildlaufleiste. Sortierhilfe: Vorschlagsliste schließt bei Änderung der Fenstergröße; Hilfe-Text um „Vorschläge beim Tippen“ ergänzt. Sortierhilfe: „Meine Vorschläge“ – Zuordnungen Seite → Kategorie (gelernt beim Einsortieren, gehen vor) und eigene Namen für die eingebauten Vorschläge (Doc V224). Uhr in der Kopfleiste größer (Klapptafeln 23 px statt 17 px, schlicht 20 px statt 15 px), Wochentag als Klapptafel und Datum in Terminal-Schrift davor, „Mo 30.11.26“ (ab 1600 px, Standard an) |
 | V225 | 01.12.2026 | 6 | Uhr in der Kopfleiste steht auf großen Bildschirmen (ab 2560 px) wieder genau unter der Mitte und misst sich neu, wenn Knöpfe unter „weitere“ wandern. Fokus-Timer und Stechuhr ins Uhr-Blatt integriert (Rad „Timer & Stechuhr“), ihre Knöpfe in der Kopfleiste entfallen. Knöpfe umbenannt: „Notizen & Dokumente“ heißt jetzt **NewDoc**, „Aufgaben“ heißt **NewTask**. Vorlagen für Projekt-Blätter: Grundlage für frei anpassbare Gliederung (Nummern, Reihenfolge, Einrückung, Ausblenden) – das Fenster „Gliederung“ folgt (F-253) |
 | V226 | 01.12.2026 | 7.1, 9, 10, 11, 12 | Gliederung einer Formular-Vorlage (F-253 Schritt 2): Fenster „Gliederung“ – verschieben, ein- und ausrücken, Titel und Untertitel, ausblenden, Nummern automatisch oder eigene, „Kopie anlegen und anpassen“; Untertitel auf Blatt und im Bericht. Zahnrad „Einstellungen“ neu nach Kategorien (F-254): Startseite mit Hilfe, Feedback und „Alle Meldungen im Cockpit“ oben, darunter acht Kategorien als eigene Seiten mit „‹ Zurück“ (← und Esc) und „Hilfe zu …“; die Knöpfe „?“ und „Feedback“ in der Kopfleiste entfallen (Taste ? und Alt/⌥+F bleiben, die Zahl neuer Meldungen steht am Zahnrad) |
+| V227 | 01.12.2026 | 2, 7.1, 11 | Kopfleiste neu aufgeteilt: Rad „New“ mit zwei Rädern (Bedienelemente Desk · Slot · Pad · Portal, Inhalte Note · Doc · Task · Project · Source) statt NewDesk, NewSlot, NewDoc, NewTask; Desk wechseln, Fokusanzeige und Suche in der Mitte, Uhr genau mittig; Woche im Blatt der Uhr; Design und „Auf anderes Gerät“ nur im Zahnrad; Abgleich und Zahnrad ganz rechts. Formulare (F-253 Schritt 3): mitgelieferte Vorlagen „ICB 4.0 – Projektmanagement“ (28 Kompetenzelemente, Textkapitel mit Gedankenstütze für Elemente ohne Blatt) und „GPM Level D – Report 2020 (Z01D Rev. 09)“ |

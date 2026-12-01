@@ -6,6 +6,7 @@ import * as T from './tree';
 import type { FRect } from './tree';
 import { setupOfWindow } from './move';
 import { stageOf } from './stage';
+import { FOCUS_SHOW_TEXT as FS } from './terms';
 
 // ---------------------------------------------------------------- F-29 Gesamtfokus
 
@@ -60,7 +61,7 @@ export function setFocusRule(ws: Workspace, r: Partial<FocusRule> | null): Works
 
 /** Bereiche als Satz, z. B. „grün bis 9 Punkte, gelb bis 13, orange bis 16, darüber rot; weiterer Tab 0,5“. */
 export function ruleText(r: FocusRule): string {
-  return `grün bis ${r.greenMax} Punkte, gelb bis ${r.yellowMax}, orange bis ${r.orangeMax}, darüber rot; ein Portal zählt 1, jeder weitere Tab ${pointsText(r.tabWeight)}`;
+  return FS.rule(r.greenMax, r.yellowMax, r.orangeMax, pointsText(r.tabWeight));
 }
 
 export type FocusColor = 'aus' | 'grün' | 'gelb' | 'orange' | 'rot';
@@ -116,7 +117,7 @@ export function effectOf(ws: Workspace, panels: number, tabs = 0, rule: FocusRul
   const points = focusOf(ws, rule).points + panels + tabs * rule.tabWeight;
   const level = focusLevel(points, rule);
   const color = colorOfLevel(level);
-  return { points, level, color, text: `danach Fokus ${color} (${pointsText(points)} Punkte)` };
+  return { points, level, color, text: FS.effect(colorWord(color), pointsText(points)) };
 }
 
 /** F-167: Fokus eines einzelnen Desks – gleiche Regel, nur seine Portale und Tabs. */
@@ -125,13 +126,15 @@ export function deskFocusOf(ws: Workspace, win: string, rule: FocusRule = ruleOf
 }
 
 /** Punktzahl lesbar, mit Komma statt Punkt (z. B. „7,5“). */
-export const pointsText = (n: number) => String(n).replace('.', ',');
+export const pointsText = (n: number) => String(n).replace('.', FS.decimal);
+
+/** V233 (NF-04): Farbe der Fokusanzeige als Wort der gewählten Sprache – der Wert selbst bleibt deutsch (Daten). */
+export const colorWord = (c: FocusColor): string => FS.color[c] ?? c;
 
 /** Satz für Bildschirmleser und Tooltip. */
 export function focusText(f: Focus): string {
-  if (f.panels === 0) return 'Fokusanzeige: nichts offen';
-  const tabs = f.extraTabs ? `, ${f.extraTabs} weitere ${f.extraTabs === 1 ? 'Tab' : 'Tabs'}` : '';
-  return `Fokusanzeige: ${f.color}, ${pointsText(f.points)} Punkte (${f.panels} ${f.panels === 1 ? 'Portal' : 'Portale'}${tabs})`;
+  if (f.panels === 0) return FS.none;
+  return FS.status(colorWord(f.color), pointsText(f.points), f.panels, f.extraTabs);
 }
 
 // ---------------------------------------------------------------- F-28 Fokus-Radar (bisher Master-Panel)

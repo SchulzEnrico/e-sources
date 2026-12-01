@@ -28,7 +28,7 @@ import { FocusCockpit } from './FocusCockpit';
 import { NewsBell } from './NewsBell';
 import { Icon } from './Icon';
 import { useOverflow } from './Overflow';
-import { OVERFLOW_TEXT } from '../workspace/terms';
+import { FOCUS_SHOW_TEXT, OVERFLOW_TEXT } from '../workspace/terms';
 import * as St from '../workspace/stage';
 import { noticeLater } from '../workspace/flash';
 
@@ -56,8 +56,8 @@ export function FocusMeter(props: { focus: Focus; open: boolean; onToggle: () =>
         aria-expanded={open}
         aria-controls={open ? 'overview' : undefined}
         aria-haspopup="dialog"
-        aria-label={`${text}. Cockpit ${open ? 'schließen' : 'öffnen'}`}
-        title={`${text} · Klick: Cockpit – alle Desks und Portale auf einen Blick (Strg/⌘+.)`}
+        aria-label={FOCUS_SHOW_TEXT.meterLabel(text, open)}
+        title={FOCUS_SHOW_TEXT.meterTitle(text)}
       >
         <Icon name="cockpit" className="focus-meter__icon" />
         <span className="focus-meter__bars" aria-hidden="true">

@@ -5,6 +5,7 @@
  * Grüße mit Tageszeit fallen außerhalb ihrer Zeit auf den Standard zurück. Nur Spruchtext – kein Logo,
  * keine Stimme der Vorlage (Marken).
  */
+import { GREET_TEXT } from './terms';
 
 /** Stunden [von, bis) – z. B. [11, 14] = 11:00 bis 13:59. */
 export type Hours = [number, number];
@@ -153,7 +154,8 @@ export function fillName(text: string, name: string): string {
 
 /** Gruß je Tageszeit (Standard): Morgen 5–9, Tag 9–17, Abend 17–23 Uhr, nachts „Hallo“. */
 export function standardGreeting(hour: number, name = ''): string {
-  const g = hour >= 5 && hour < 9 ? 'Guten Morgen' : hour >= 9 && hour < 17 ? 'Guten Tag' : hour >= 17 && hour < 23 ? 'Guten Abend' : 'Hallo';
+  const H = GREET_TEXT.hello;
+  const g = hour >= 5 && hour < 9 ? H.morning : hour >= 9 && hour < 17 ? H.day : hour >= 17 && hour < 23 ? H.evening : H.night;
   const n = name.replace(/\s+/g, ' ').trim();
   return n ? `${g}, ${n}` : g;
 }

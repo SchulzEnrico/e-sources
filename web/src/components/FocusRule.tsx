@@ -5,8 +5,8 @@
  */
 import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
-import { FOCUS_MAX, FOCUS_RULE, TAB_WEIGHTS, type FocusRule as Rule, fixRule, focusLevel, colorOfLevel, pointsText, ruleText } from '../workspace/focus';
-import { DIALOG_TEXT, TERMS } from '../workspace/terms';
+import { FOCUS_MAX, FOCUS_RULE, TAB_WEIGHTS, type FocusRule as Rule, fixRule, focusLevel, colorOfLevel, colorWord, pointsText, ruleText } from '../workspace/focus';
+import { DIALOG_TEXT, FOCUS_SHOW_TEXT as FS, TERMS } from '../workspace/terms';
 import { DialogFoot } from './DialogFoot';
 import { sameSnap } from '../workspace/reset';
 import { loadColor } from '../workspace/workspace';
@@ -21,10 +21,10 @@ interface Props {
 }
 
 type Edge = 'greenMax' | 'yellowMax' | 'orangeMax';
-const EDGES: { key: Edge; label: string; level: number }[] = [
-  { key: 'greenMax', label: 'Grün bis', level: 4 },
-  { key: 'yellowMax', label: 'Gelb bis', level: 6 },
-  { key: 'orangeMax', label: 'Orange bis', level: 7 },
+const EDGES: { key: Edge; level: number }[] = [
+  { key: 'greenMax', level: 4 },
+  { key: 'yellowMax', level: 6 },
+  { key: 'orangeMax', level: 7 },
 ];
 
 export function FocusRule({ rule, points, onChange, onClose }: Props) {
@@ -46,20 +46,20 @@ export function FocusRule({ rule, points, onChange, onClose }: Props) {
   useEffect(() => setDraft({ greenMax: String(rule.greenMax), yellowMax: String(rule.yellowMax), orangeMax: String(rule.orangeMax) }), [rule.greenMax, rule.yellowMax, rule.orangeMax]);
 
   const level = focusLevel(points, rule);
-  const now = `Jetzt: ${pointsText(points)} Punkte – ${colorOfLevel(level)}.`;
+  const now = FS.now(pointsText(points), colorWord(colorOfLevel(level)));
 
   const apply = (key: Edge) => {
     const n = Number(draft[key].replace(',', '.'));
     if (!Number.isFinite(n) || draft[key].trim() === '') {
       setDraft((d) => ({ ...d, [key]: String(rule[key]) }));
-      return setSaid('Bitte eine Zahl eingeben – der alte Wert gilt weiter.');
+      return setSaid(FS.numberBad);
     }
     if (Math.round(n) === rule[key]) return;
     const next = fixRule({ ...rule, [key]: n });
     onChange({ [key]: n });
     const moved = EDGES.filter((e) => (e.key === key ? next[e.key] !== Math.round(n) : next[e.key] !== rule[e.key]));
     setDraft({ greenMax: String(next.greenMax), yellowMax: String(next.yellowMax), orangeMax: String(next.orangeMax) });
-    setSaid(`Neu: ${ruleText(next)}.${moved.length ? ` ${moved.map((e) => e.label.replace(' bis', '')).join(' und ')} angepasst, damit jede Grenze über der vorigen liegt.` : ''}`);
+    setSaid(FS.newSaid(ruleText(next), moved.map((e) => FS.edgeName[e.key])));
   };
 
   return (
@@ -76,19 +76,19 @@ export function FocusRule({ rule, points, onChange, onClose }: Props) {
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="focusrule-title">Fokusanzeige anpassen</h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label="Fokusanzeige anpassen schließen">
+        <h2 id="focusrule-title">{FS.title}</h2>
+        <button type="button" className="help__x" onClick={onClose} title={FS.closeTitle} aria-label={FS.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </header>
       <p className="help__intro" id="focusrule-intro">
-        {TERMS.focus}. Jedes Portal zählt 1 Punkt, jeder weitere Tab so viel wie unten gewählt. Die Grenzen gelten für alle Desks und für den Fokus je Desk.
+        {FS.intro(TERMS.focus)}
       </p>
       <div className="help__body focusrule__body">
         {EDGES.map((e) => (
           <label key={e.key} className="focusrule__row">
             <span className="focusrule__dot" style={{ background: loadColor(e.level) }} aria-hidden="true" />
-            <span className="focusrule__label">{e.label}</span>
+            <span className="focusrule__label">{FS.edge[e.key]}</span>
             <input
               type="number"
               inputMode="numeric"
@@ -100,21 +100,21 @@ export function FocusRule({ rule, points, onChange, onClose }: Props) {
               onBlur={() => apply(e.key)}
               onKeyDown={(ev) => ev.key === 'Enter' && apply(e.key)}
             />
-            <span>Punkte</span>
+            <span>{FS.points}</span>
           </label>
         ))}
         <p className="focusrule__row">
           <span className="focusrule__dot" style={{ background: loadColor(9) }} aria-hidden="true" />
-          <span className="focusrule__label">Rot</span>
-          <span>darüber</span>
+          <span className="focusrule__label">{FS.red}</span>
+          <span>{FS.above}</span>
         </p>
         <label className="focusrule__row">
           <span className="focusrule__dot" aria-hidden="true" />
-          <span className="focusrule__label">Weiterer Tab zählt</span>
+          <span className="focusrule__label">{FS.tab}</span>
           <select value={rule.tabWeight} onChange={(ev) => onChange({ tabWeight: Number(ev.target.value) })}>
             {TAB_WEIGHTS.map((w) => (
               <option key={w} value={w}>
-                {w === 0 ? '0 (Tabs zählen nicht)' : `${pointsText(w)} Punkte`}
+                {w === 0 ? FS.tabZero : FS.tabPoints(pointsText(w))}
               </option>
             ))}
           </select>
@@ -127,10 +127,10 @@ export function FocusRule({ rule, points, onChange, onClose }: Props) {
             type="button"
             onClick={() => {
               onChange(null);
-              setSaid(`Voreinstellung: ${ruleText(FOCUS_RULE)}.`);
+              setSaid(FS.presetSaid(ruleText(FOCUS_RULE)));
             }}
           >
-            Voreinstellung
+            {FS.preset}
           </button>
         </p>
       </div>

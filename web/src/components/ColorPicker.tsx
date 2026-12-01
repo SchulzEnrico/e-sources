@@ -114,7 +114,7 @@ export function ColorPicker({ onClose }: { onClose: () => void }) {
         <h2 id="picker-title">
           <Icon name="pipette" className="icon icon--inline" /> {P.title}
         </h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label={`${P.title} schließen`}>
+        <button type="button" className="help__x" onClick={onClose} title={P.closeTitle} aria-label={P.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </header>

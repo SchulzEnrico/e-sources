@@ -48,8 +48,11 @@ describe('Sprache (NF-04, Doc V231)', () => {
       }
     }
   });
+  it('jede englische Gruppe ist ein Objekt – Exporte auf oberster Ebene lassen sich nicht überlegen (V233: weiße Seite)', () => {
+    for (const [g, v] of Object.entries(EN as unknown as Bag)) expect([g, typeof v === 'object' && v !== null]).toEqual([g, true]);
+  });
   it('fertig übersetzte Gruppen haben keine Lücken', () => {
-    const done = ['LANG_TEXT', 'DESIGN_TEXT', 'DIALOG_TEXT', 'WIDTH_TEXT', 'TINT_TEXT', 'DESK_LOOK_TEXT', 'GROUP_TEXT', 'TOPBAR_TEXT', 'MENU_TEXT', 'SETTINGS_TEXT', 'WHEEL_TEXT', 'DISPLAY_TEXT', 'SCREEN_TEXT', 'LOOK_TEXT'];
+    const done = ['LANG_TEXT', 'DESIGN_TEXT', 'DIALOG_TEXT', 'WIDTH_TEXT', 'TINT_TEXT', 'DESK_LOOK_TEXT', 'GROUP_TEXT', 'TOPBAR_TEXT', 'MENU_TEXT', 'SETTINGS_TEXT', 'WHEEL_TEXT', 'DISPLAY_TEXT', 'SCREEN_TEXT', 'LOOK_TEXT', 'FOCUS_SHOW_TEXT', 'DESK_PROJECT_TEXT', 'GREET_TEXT', 'PICKER_TEXT', 'SYNC_TEXT', 'PLAN_TEXT', 'NT_TEXT', 'INBOX_TEXT', 'NEW_TEXT', 'CLOCK_TEXT', 'SAMPLE_REFRESH_TEXT', 'PAD_TEXT', 'NOTE_TEXT', 'DOCK_TEXT', 'PAD_STAGE_TEXT'];
     const de = DE as unknown as Bag;
     const en = EN as unknown as Bag;
     for (const g of done) expect([g, missingTexts(de[g] as Bag, en[g] as Bag)]).toEqual([g, []]);
@@ -64,6 +67,17 @@ describe('Sprache (NF-04, Doc V231)', () => {
     expect(en.TOPBAR_TEXT.portals(1)).toBe('1 portal');
     expect(en.TOPBAR_TEXT.launcherLabel(3)).toBe('Launcher, 3 sources');
     expect(en.MENU_TEXT.lineWords.portrait).toEqual(['one column', 'two columns']);
+  });
+  it('Rest Schritt 2 (V233): Fokusanzeige, Begrüßung, Rad „New“ – gleiche Werte, deutscher Wortlaut unverändert', () => {
+    const en = EN as unknown as { FOCUS_SHOW_TEXT: typeof DE.FOCUS_SHOW_TEXT; GREET_TEXT: typeof DE.GREET_TEXT; INBOX_TEXT: typeof DE.INBOX_TEXT; TERMS: typeof DE.TERMS };
+    expect(en.FOCUS_SHOW_TEXT.status('green', '3.5', 1, 5)).toBe('Focus meter: green, 3.5 points (1 portal, 5 more tabs)');
+    expect(DE.FOCUS_SHOW_TEXT.status('grün', '3,5', 1, 5)).toBe('Fokusanzeige: grün, 3,5 Punkte (1 Portal, 5 weitere Tabs)');
+    expect(Object.keys(en.FOCUS_SHOW_TEXT.color)).toEqual(Object.keys(DE.FOCUS_SHOW_TEXT.color));
+    expect(en.INBOX_TEXT.tab(2)).toBe('Inbox (2)');
+    expect(DE.GREET_TEXT.hello.morning).toBe('Guten Morgen');
+    // Code teilt diese Begriffe an „ = “ bzw. „ =“ – die Form muss auf Englisch gleich bleiben
+    expect(en.TERMS.newDesk.split(' = ')[1]).toBeTruthy();
+    expect(en.TERMS.pad.split(' =')[0]).toBe('Pad');
   });
 });
 type Fn = (...a: unknown[]) => unknown;

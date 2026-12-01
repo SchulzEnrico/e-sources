@@ -82,7 +82,7 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
             {S.tourBtn}
           </button>
         )}
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label="Abgleich schließen">
+        <button type="button" className="help__x" onClick={onClose} title={S.closeTitle} aria-label={S.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </header>

@@ -714,6 +714,15 @@ export const WELCOME_TEXT = {
 };
 
 export const GREET_TEXT = {
+  // V233 (NF-04 Schritt 2): vorher fest in Greeting.tsx und welcome.ts
+  hello: { morning: 'Guten Morgen', day: 'Guten Tag', evening: 'Guten Abend', night: 'Hallo' },
+  lastOpen: 'Zuletzt offen:',
+  nice: 'Schön, dass du da bist.',
+  resume: 'Weitermachen',
+  profile: 'Profil …',
+  profileNew: 'Profil anlegen …',
+  closeTitle: 'Begrüßung schließen (Esc)',
+  closeLabel: 'Begrüßung schließen',
   more: 'Mehr …',
   moreTitle: 'Zuletzt benutzte Desks, Slots, Portale und Lesezeichen zeigen und hier öffnen',
   less: 'Weniger',
@@ -1265,6 +1274,8 @@ export const TRANSFER_PICK_TEXT = {
 
 /** F-147: Farbpipette. */
 export const PICKER_TEXT = {
+  closeTitle: 'Schließen (Esc)',
+  closeLabel: 'Farbpipette schließen',
   menu: 'Farbpipette …',
   menuTitle: 'Nimmt eine Farbe von irgendeiner Stelle des Bildschirms auf – auch aus Seiten in Portalen – und kopiert sie als HEX oder RGB.',
   title: 'Farbpipette',
@@ -1311,6 +1322,8 @@ export const SLOT_FILE_TEXT = {
 
 /** F-169 Stufe 2: Abgleich zwischen Geräten über ein geheimes GitHub Gist. */
 export const SYNC_TEXT = {
+  closeTitle: 'Schließen (Esc)',
+  closeLabel: 'Abgleich schließen',
   menu: 'Abgleich zwischen Geräten …',
   menuTitle: 'Hält alle deine Geräte automatisch auf demselben Stand – über dein kostenloses GitHub-Konto. Ohne GitHub: „Auf anderes Gerät …“.',
   title: 'Abgleich zwischen Geräten',
@@ -3511,7 +3524,9 @@ export const PERSONS_TEXT = {
 /** F-206 Schritt 10 (V99): Project Desk – Projektliste und Steckbrief, aufgebaut wie Cockpit „Personen“ (NF-08). */
 /** V100: Beispielprojekt aus Enricos Projektreport (⚙︎). */
 /** V134 (F-233): Texte je Beispielprojekt (ColorGentlemen; Logistik-Center V141 entfernt). */
-export const sampleText = (s: { name: string; tasks: number; roles: number; source: string }) => ({
+// V233 (NF-04): Funktionen auf oberster Ebene lassen sich nicht überlegen – darum liegt der Text in einem Objekt
+export const sampleText = (s: { name: string; tasks: number; roles: number; source: string }) => SAMPLE_PROJECT_TEXT.of(s);
+export const SAMPLE_PROJECT_TEXT = { of: (s: { name: string; tasks: number; roles: number; source: string }) => ({
   add: `Beispielprojekt „${s.name}“ anlegen`,
   remove: `Beispielprojekt „${s.name}“ entfernen`,
   added: `Beispielprojekt „${s.name}“ angelegt (${s.tasks} Vorgänge, ${s.roles} Rollen) – zu sehen im Project Desk. Entfernen wieder hier im ⚙︎.`,
@@ -3519,7 +3534,7 @@ export const sampleText = (s: { name: string; tasks: number; roles: number; sour
   short: `Beispiel „${s.name}“`,
   hint: `Beispielprojekt „${s.name}“ aus dem ${s.source} anlegen – mit Steckbrief, Formularen, PSP, Gantt, Rollen, Meilensteinen und Vorgängern zum Ausprobieren; entfernen über ⚙︎`,
   addedHere: `Beispielprojekt „${s.name}“ angelegt (${s.tasks} Vorgänge, ${s.roles} Rollen) und gewählt. Entfernen über ⚙︎.`,
-});
+}) };
 /** V159: Erklärtexte in einer Zeile, Rest per „mehr“ (MoreLine). */
 export const MORE_TEXT = { more: 'mehr', less: 'weniger', moreHint: 'Ganzen Text zeigen (merkt sich dieses Gerät)', lessHint: 'Wieder auf eine Zeile kürzen' };
 /** V159: Beispiel auffrischen – ergänzt, was seit der Anlage ins Beispiel kam; Enricos Änderungen bleiben. */
@@ -6522,6 +6537,10 @@ export const OUTLINE_TEXT = {
 
 /** NF-04 Schritt 2 (V232): feste Texte der Kopfleiste (vorher in App.tsx) – Wortlaut unverändert. */
 export const TOPBAR_TEXT = {
+  // V233 (NF-04 Schritt 2): Knopf „Dieser Desk“ in der Kopfleiste
+  deskTitle: (name: string, term: string, fx?: string) => `Dieser Desk: ${name} · ${term}${fx ? ` · ${fx}` : ''} · Klick oder F2 zum Umbenennen`,
+  deskLabel: (name: string) => `Dieser Desk: ${name}. Umbenennen`,
+  deskInput: 'Name dieses Desks',
   distribute: 'Gleich verteilen',
   distributeTitle: 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt',
   home: 'Zum Dashboard',
@@ -6626,6 +6645,38 @@ export const MENU_TEXT = {
   samplesAll: 'Die Beispiel-Sources sind schon alle da.',
   tourStart: 'Tour starten',
   toursAuto: 'Touren automatisch zeigen',
+};
+
+/** V233 (NF-04 Schritt 2): Fokusanzeige in der Kopfleiste und Dialog „Fokusanzeige anpassen“ (vorher fest in focus.ts, Overview.tsx, FocusRule.tsx). Die Farbwerte selbst ('grün' …) sind Daten und bleiben – hier stehen nur die Wörter dafür. */
+export const FOCUS_SHOW_TEXT = {
+  color: { aus: 'aus', grün: 'grün', gelb: 'gelb', orange: 'orange', rot: 'rot' } as Record<string, string>,
+  decimal: ',',
+  rule: (green: number, yellow: number, orange: number, tab: string) =>
+    `grün bis ${green} Punkte, gelb bis ${yellow}, orange bis ${orange}, darüber rot; ein Portal zählt 1, jeder weitere Tab ${tab}`,
+  effect: (color: string, points: string) => `danach Fokus ${color} (${points} Punkte)`,
+  none: 'Fokusanzeige: nichts offen',
+  desk: (color: string, points: string, panels: number) => `Fokus dieses Desks: ${color}, ${points} Punkte (${panels === 1 ? '1 Portal' : `${panels} Portale`})`,
+  status: (color: string, points: string, panels: number, extra: number) =>
+    `Fokusanzeige: ${color}, ${points} Punkte (${panels} ${panels === 1 ? 'Portal' : 'Portale'}${extra ? `, ${extra} weitere ${extra === 1 ? 'Tab' : 'Tabs'}` : ''})`,
+  meterLabel: (text: string, open: boolean) => `${text}. Cockpit ${open ? 'schließen' : 'öffnen'}`,
+  meterTitle: (text: string) => `${text} · Klick: Cockpit – alle Desks und Portale auf einen Blick (Strg/⌘+.)`,
+  title: 'Fokusanzeige anpassen',
+  closeTitle: 'Schließen (Esc)',
+  closeLabel: 'Fokusanzeige anpassen schließen',
+  intro: (term: string) => `${term}. Jedes Portal zählt 1 Punkt, jeder weitere Tab so viel wie unten gewählt. Die Grenzen gelten für alle Desks und für den Fokus je Desk.`,
+  edge: { greenMax: 'Grün bis', yellowMax: 'Gelb bis', orangeMax: 'Orange bis' } as Record<'greenMax' | 'yellowMax' | 'orangeMax', string>,
+  edgeName: { greenMax: 'Grün', yellowMax: 'Gelb', orangeMax: 'Orange' } as Record<'greenMax' | 'yellowMax' | 'orangeMax', string>,
+  points: 'Punkte',
+  red: 'Rot',
+  above: 'darüber',
+  tab: 'Weiterer Tab zählt',
+  tabZero: '0 (Tabs zählen nicht)',
+  tabPoints: (p: string) => `${p} Punkte`,
+  now: (p: string, color: string) => `Jetzt: ${p} Punkte – ${color}.`,
+  preset: 'Voreinstellung',
+  presetSaid: (rule: string) => `Voreinstellung: ${rule}.`,
+  newSaid: (rule: string, moved: string[]) => `Neu: ${rule}.${moved.length ? ` ${moved.join(' und ')} angepasst, damit jede Grenze über der vorigen liegt.` : ''}`,
+  numberBad: 'Bitte eine Zahl eingeben – der alte Wert gilt weiter.',
 };
 
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.

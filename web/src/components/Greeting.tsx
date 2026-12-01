@@ -117,11 +117,11 @@ export function Greeting({ profile, greeting, last, onContinue, recent, onPortal
         {back ? <p className="greeting__invite">{G.backSub(back)}</p> : null}
         {last ? (
           <p className="greeting__last">
-            Zuletzt offen: <strong>{last.name}</strong>
+            {G.lastOpen} <strong>{last.name}</strong>
             {last.source && <span className="greeting__src"> – {last.source}</span>}
           </p>
         ) : (
-          <p className="greeting__last">Schön, dass du da bist.</p>
+          <p className="greeting__last">{G.nice}</p>
         )}
         {/* V156 (F-109): laufende Karte und offene Gedanken – Klick öffnet sie im Pad */}
         {hasWhere && (
@@ -160,7 +160,7 @@ export function Greeting({ profile, greeting, last, onContinue, recent, onPortal
         <div className="greeting__actions">
           {last && (
             <button type="button" className="greeting__go" onClick={onContinue}>
-              Weitermachen
+              {G.resume}
             </button>
           )}
           <button type="button" aria-expanded={!!open} aria-controls={open ? listId : undefined} title={G.moreTitle} onClick={() => setOpen(open ? null : recent())}>
@@ -175,9 +175,9 @@ export function Greeting({ profile, greeting, last, onContinue, recent, onPortal
       </div>
       <div className="greeting__corner">
         <button type="button" className="greeting__profile" onClick={onProfile}>
-          {profile.name ? 'Profil …' : 'Profil anlegen …'}
+          {profile.name ? G.profile : G.profileNew}
         </button>
-        <button type="button" className="greeting__x" onClick={onClose} title="Begrüßung schließen (Esc)" aria-label="Begrüßung schließen">
+        <button type="button" className="greeting__x" onClick={onClose} title={G.closeTitle} aria-label={G.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </div>

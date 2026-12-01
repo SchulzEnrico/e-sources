@@ -55,7 +55,7 @@ import { type How, type LauncherState, HOW_IN, launcherCount, loadLauncher, open
 import { Search } from './components/Search';
 import { Tooltips } from './components/Tooltip';
 import { FocusMeter, Overview } from './components/Overview';
-import { arrangeText, deskFocusOf, effectOf, focusOf, placeText, radarOf, ruleOf } from './workspace/focus';
+import { arrangeText, colorWord, deskFocusOf, effectOf, focusOf, placeText, pointsText, radarOf, ruleOf } from './workspace/focus';
 import { snapColors, snapDesign } from './workspace/reset';
 import { loadRecent, newestSources, recentLists, recentSources, saveRecent, touch } from './workspace/recent';
 import { edgeFor, sizeCmdOf, sizeStep } from './workspace/sizing';
@@ -153,7 +153,7 @@ import { setCalendar } from './workspace/calendar';
 import { APP_VERSION, askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from './workspace/feedback';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
-import { FEEDBACK_TEXT, LOOK_TEXT, MENU_TEXT, NEW_TEXT, SETTINGS_TEXT, TOPBAR_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
+import { FEEDBACK_TEXT, FOCUS_SHOW_TEXT, LOOK_TEXT, MENU_TEXT, NEW_TEXT, SETTINGS_TEXT, TOPBAR_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
 import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
@@ -285,7 +285,7 @@ function WindowName(props: { name: string; fx?: { color?: string; text: string }
         value={draft}
         maxLength={40}
         autoFocus
-        aria-label="Name dieses Desks"
+        aria-label={TOPBAR_TEXT.deskInput}
         onFocus={(e) => e.target.select()}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => done(true)}
@@ -308,8 +308,8 @@ function WindowName(props: { name: string; fx?: { color?: string; text: string }
       type="button"
       className="tb-win fx-desk"
       style={{ '--fx': props.fx?.color } as CSSProperties}
-      title={`Dieser Desk: ${props.name} · ${TERMS.desk}${props.fx ? ` · ${props.fx.text}` : ''} · Klick oder F2 zum Umbenennen`}
-      aria-label={`Dieser Desk: ${props.name}. Umbenennen`}
+      title={TOPBAR_TEXT.deskTitle(props.name, TERMS.desk, props.fx?.text)}
+      aria-label={TOPBAR_TEXT.deskLabel(props.name)}
       onClick={() => setDraft(props.name)}
       onKeyDown={(e) => {
         if (e.key === 'F2') {
@@ -535,8 +535,8 @@ function DeskApp(props: DeskProps) {
   }, [ws]);
   const deskFx = (id: string) => {
     const f = deskFocusOf(ws, id);
-    const n = f.panels === 1 ? '1 Portal' : `${f.panels} Portale`;
-    return { color: f.level ? loadColor(f.level) : undefined, text: `Fokus dieses Desks: ${f.color}, ${String(f.points).replace('.', ',')} Punkte (${n})`, word: f.color };
+    const word = colorWord(f.color);
+    return { color: f.level ? loadColor(f.level) : undefined, text: FOCUS_SHOW_TEXT.desk(word, pointsText(f.points), f.panels), word };
   };
   /** V90 (Enrico): im Note Desk öffnet das Cockpit gleich in „Notizen“. */
   const notesModeRef = useRef(false);

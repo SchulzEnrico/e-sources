@@ -131,6 +131,11 @@ export function parseNoteExtras(v: Record<string, unknown>): Partial<Note> {
   const cost = parsePlanActual(v.cost);
   if (cost) out.cost = cost;
   if (v.milestone === true) out.milestone = true;
+  // F-260 (V245): Herkunft einer Kopie aus einem anderen Projekt
+  const cf = v.copiedFrom as Record<string, unknown> | undefined;
+  if (cf && typeof cf === 'object' && typeof cf.project === 'string' && cf.project && typeof cf.name === 'string' && typeof cf.at === 'number' && Number.isFinite(cf.at)) {
+    out.copiedFrom = { project: cf.project, name: cf.name.slice(0, 200), at: cf.at, ...(typeof cf.note === 'string' && cf.note ? { note: cf.note } : {}) };
+  }
   // F-104 Scrum (V212): Sprint (Bezug prüft cleanSprintRef) und Story Points
   Object.assign(out, parseNoteScrum(v));
   // F-226 (V109): Phase, Einsätze, Ergebnisse, Beschaffung (Phase prüft cleanGpmRefs)
@@ -513,7 +518,7 @@ export function parsePadDesks(v: unknown, padIds: ReadonlySet<string>, deskIds: 
         ...(d.dock.folded === false ? { folded: false } : {}),
       };
     if (d.dockOff === true) pd.dockOff = true;
-    // V90 (F1): Baum der Pads im Note Desk – nur bekannte Pads, jedes einmal
+    // V90 (F1): Baum der Pads im Notes & Docs Desk – nur bekannte Pads, jedes einmal
     if (isNode(d.notes)) {
       const ids = leaves(d.notes);
       if (ids.length === new Set(ids).size) {

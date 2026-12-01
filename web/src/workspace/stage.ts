@@ -3,7 +3,7 @@
  * S1/M2: genau eine Main Stage je Desk ('' = Main Desk); eine neue löst die alte ab (Rückgängig am Ort).
  * M3/M6: fest im Layout (nicht verschieben, tauschen, schließen), Mindestgröße in px; „auf allen Desks“ ist Stufe 2.
  * M4: Pads liegen nie über der Stage – ein Platz, der sie überdeckt, rückt an den nächsten freien Rand daneben.
- * M9: nur im Source Desk (im Note Desk gibt es keine Stage).
+ * M9: nur im Source Desk (im Notes & Docs Desk gibt es keine Stage).
  * Stufe 2 (V202, Doc „V202 – Main Stage auf allen Desks“, Option C, M1–M13): eine Stage darf „auf allen Desks“ stehen –
  * dort an derselben Seite mit demselben Anteil, die Slots des anderen Desks rücken in den Rest; dessen eigene Stage ruht.
  */

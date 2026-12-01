@@ -62,7 +62,7 @@ export interface NotesLayoutGroupProps {
   screenName: string;
   dispatch: (a: Action) => void;
   say: (t: string) => void;
-  /** Nach Wechseln/Anlegen: Desk in den Note Desk (bzw. Task Desk) schalten (falls nicht schon). */
+  /** Nach Wechseln/Anlegen: Desk in den Notes & Docs Desk (bzw. Task Desk) schalten (falls nicht schon). */
   onApplied: () => void;
   /** V191 (F-250, L1/L4): `tasks` = Gruppe „Aufgaben-Layouts“ des Task Desks – gleicher Aufbau (NF-08). */
   realm?: NL.LayoutRealm;

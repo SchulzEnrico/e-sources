@@ -395,7 +395,7 @@ export type Action =
   // F-206 Schritt 3: Pads (Ids kommen vom Aufrufer, damit er weiß, was entsteht)
   | { type: 'padNew'; desk: string; id: string; sheet: string; place?: PadPlace }
   | { type: 'padPlace'; desk: string; id: string; place: PadPlace }
-  /** F-210 Schritt 4 (V90): Baum der Pads im Note Desk setzen. */
+  /** F-210 Schritt 4 (V90): Baum der Pads im Notes & Docs Desk setzen. */
   | { type: 'noteTree'; desk: string; tree: Node | null; key: string; realm?: NL.LayoutRealm }
   /** V192 (F-250 L6): Main Stage im Task Desk setzen/lösen, samt Baum mit bzw. ohne Blatt `@stage` */
   | { type: 'taskStage'; desk: string; stage: TS.TaskStage | null; tree?: Node | null; key?: string }
@@ -418,7 +418,7 @@ export type Action =
   | { type: 'padRecent'; id: string; note?: string; sheet?: string }
   | { type: 'padAddSheet'; id: string; kind: NoteViewKind; sheet: string; tpl?: string }
   | { type: 'padMoveSheet'; id: string; sheet: string; to: number }
-  /** V162: Reiter herausziehen – als neues Pad (notes = im Note Desk) bzw. in ein anderes Pad */
+  /** V162: Reiter herausziehen – als neues Pad (notes = im Notes & Docs Desk) bzw. in ein anderes Pad */
   | { type: 'padTearOut'; desk: string; id: string; sheet: string; place?: PadPlace; notes?: boolean }
   | { type: 'padTakeSheet'; id: string; sheet: string }
   | { type: 'padCloseSheet'; id: string; sheet: string }

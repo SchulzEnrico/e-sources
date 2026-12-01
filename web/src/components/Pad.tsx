@@ -103,16 +103,16 @@ export interface PadProps {
   dock?: { onWidth: (dx: number, repeat: boolean) => void; onFold: () => void };
   /** V87 (Enrico): Vollbild – Pad füllt den Desk bzw. zurück zur Übersicht (alle Pads). */
   full?: { on: boolean; toggle: () => void };
-  /** V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – Pad als Main Stage (nur gekachelt im Note Desk / Task Desk). */
+  /** V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – Pad als Main Stage (nur gekachelt im Notes & Docs Desk / Task Desk). */
   stageBtn?: { on: boolean; toggle: (at: HTMLElement | null) => void };
   /** F-210 (V89): Seite „Platz wählen …“ im ⋮ – Lageplan für dieses Pad (fehlt = gesperrt). */
   plan?: (done: () => void, back: () => void) => ReactNode;
   /**
-   * F-210 Schritt 4 (V90, F1): im Note Desk liegt das Pad lückenlos im Baum wie ein Slot –
+   * F-210 Schritt 4 (V90, F1): im Notes & Docs Desk liegt das Pad lückenlos im Baum wie ein Slot –
    * Kopf ziehen = andocken/tauschen, Ränder = Grenze zum Nachbarn, Alt + Pfeil = mit Nachbar
    * tauschen, Alt + Umschalt + Pfeil = Grenze verschieben.
    */
-  /** V103 (Enrico): im Desk-/Project Desk – Pad nur noch im Note Desk zeigen */
+  /** V103 (Enrico): im Desk-/Project Desk – Pad nur noch im Notes & Docs Desk zeigen */
   toNotes?: () => void;
   tile?: {
     /** Ränder, an denen eine Grenze liegt (am Desk-Rand nicht). */
@@ -484,7 +484,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   };
   // gezeigt wird immer mindestens 260 × 200 px und ganz im Desk (z. B. nach kleinerem Fenster)
   // F-207 (M4): ein alter Platz über der Main Stage rückt in der Anzeige daneben (beim Ziehen nicht – dort „hier nicht“)
-  // V113 (Enrico: Anfasser „nicht richtig positioniert“): Im Note Desk (gekachelt) gilt die Kachel des Baums genau –
+  // V113 (Enrico: Anfasser „nicht richtig positioniert“): Im Notes & Docs Desk (gekachelt) gilt die Kachel des Baums genau –
   // reicht der Platz nicht für die Mindestgröße, wird das Pad knapp (Überlauf F-228) statt über den Nachbarn zu rutschen;
   // so liegen Pads und die Anfasser in der Lücke immer an derselben Stelle
   const p = tile && !live ? place : live || !stage ? fit(live ?? place) : avoidStage(fit(place), stage);
@@ -548,7 +548,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') dock.onWidth(e.key === 'ArrowLeft' ? 1 : -1, e.repeat);
         return;
       }
-      // V90 (F1): im Note Desk tauscht Alt + Pfeil mit dem Nachbarn, mit Umschalt wandert die Grenze
+      // V90 (F1): im Notes & Docs Desk tauscht Alt + Pfeil mit dem Nachbarn, mit Umschalt wandert die Grenze
       if (tile) {
         const dir: PadSide = e.key === 'ArrowLeft' ? 'left' : e.key === 'ArrowRight' ? 'right' : e.key === 'ArrowUp' ? 'top' : 'bottom';
         if (e.shiftKey) tile.onEdge(dir);

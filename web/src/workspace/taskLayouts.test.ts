@@ -16,7 +16,7 @@ describe('V191 Aufgaben-Layouts (F-250)', () => {
   let n = 0;
   const make = () => `t${++n}`;
   const KEY = 'laptop:landscape';
-  /** Ein Notizblock-Pad (Note Desk) und zwei Aufgaben-Pads (Task Desk). */
+  /** Ein Notizblock-Pad (Notes & Docs Desk) und zwei Aufgaben-Pads (Task Desk). */
   const base = (): Workspace => {
     let ws = W.defaultWorkspace();
     ws = NLo.createView(ws, 'block', 'Ideen', { id: 'vb', makeId: make }).ws;
@@ -30,7 +30,7 @@ describe('V191 Aufgaben-Layouts (F-250)', () => {
     return NL.inRealm(ws, '', 'tasks', (w) => NT.setNoteTree(w, '', tree, KEY));
   };
 
-  it('L1: eigener Baum im Task Desk, der Note Desk bleibt unberührt', () => {
+  it('L1: eigener Baum im Task Desk, der Notes & Docs Desk bleibt unberührt', () => {
     const ws = base();
     expect(ws.deskNotes?.['']?.tasks?.kind).toBe('tasks');
     expect(NL.noteTreeFor(NL.realmWs(ws, '', 'tasks'), '', KEY)).toMatchObject({ sizes: [0.6, 0.4] });

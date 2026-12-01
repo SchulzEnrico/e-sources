@@ -412,9 +412,9 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
   ],
   eisenhower: [
     { key: 'code', label: 'PSP-Code', kind: 'text', readonly: true },
-    { key: 'title', label: 'Aufgabe', kind: 'text', help: 'Eintrag der Matrix – eigene Aufgabe oder übernommenes Arbeitspaket (dieselbe Notiz wie im Note Desk)' },
-    { key: 'important', label: 'wichtig', kind: 'bool', help: 'Wie im Note Desk: trägt zu den Zielen bei' },
-    { key: 'urgent', label: 'dringend', kind: 'bool', help: 'Wie im Note Desk: hat einen nahen Termin' },
+    { key: 'title', label: 'Aufgabe', kind: 'text', help: 'Eintrag der Matrix – eigene Aufgabe oder übernommenes Arbeitspaket (dieselbe Notiz wie im Notes & Docs Desk)' },
+    { key: 'important', label: 'wichtig', kind: 'bool', help: 'Wie im Notes & Docs Desk: trägt zu den Zielen bei' },
+    { key: 'urgent', label: 'dringend', kind: 'bool', help: 'Wie im Notes & Docs Desk: hat einen nahen Termin' },
     { key: 'quadrant', label: 'Quadrant', kind: 'choice', readonly: true, options: opts(['do', 'plan', 'delegate', 'drop'] as const, EISENHOWER_LABEL) },
   ],
   messages: [
@@ -2124,7 +2124,7 @@ export function applyForm(ws: Workspace, o: FormOp): Workspace {
 
 // ---------------------------------------------------------------- V140 (F-237): Eisenhower-Matrizen in 15.2
 
-/** Aktionen an den Matrizen von 15.2 (eine Matrix = ein Eisenhower-Sheet wie im Note Desk). */
+/** Aktionen an den Matrizen von 15.2 (eine Matrix = ein Eisenhower-Sheet wie im Notes & Docs Desk). */
 export type EisenAct =
   | { kind: 'new'; id: string; name: string; person?: string; date?: string }
   | { kind: 'select'; view: string }

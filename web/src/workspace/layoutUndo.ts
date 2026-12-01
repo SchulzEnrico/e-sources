@@ -1,7 +1,7 @@
 /**
  * V111 (Enrico: „Auch fehlt ein Tastenkürzel Commando zurück, wenn man ein Pad oder Panel versehentlich verschoben hat“):
  * Rückgängig für Anordnungen – Portale/Slots (Kante ziehen, tauschen, andocken, gleich verteilen, Größe), Pads auf dem
- * Desk (Platz und Größe) und der Note Desk (Baum der Pads). Vor jeder solchen Aktion merkt sich E-Sources die
+ * Desk (Platz und Größe) und der Notes & Docs Desk (Baum der Pads). Vor jeder solchen Aktion merkt sich E-Sources die
  * betroffenen Teile des Arbeitsbereichs; Strg/⌘+Z stellt den letzten Stand wieder her (bis zu UNDO_MAX Schritte).
  * Nur Anordnung – Inhalte (Notizen, Tabs, Sources) fasst das nicht an.
  */
@@ -14,7 +14,7 @@ export const LAYOUT_ACTIONS: ReadonlySet<string> = new Set(['setLayout', 'swap',
 export interface LayoutSnap {
   layouts: Workspace['layouts'];
   padDesks: Workspace['padDesks'];
-  /** je Desk nur die Anordnung des Note Desks (board) */
+  /** je Desk nur die Anordnung des Notes & Docs Desks (board) */
   boards: Record<string, unknown>;
 }
 

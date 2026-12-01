@@ -1732,7 +1732,7 @@ describe('F-172 Tour „Cockpit“', () => {
     expect(new Set(w.map((s) => s.id)).size).toBe(w.length);
     expect(Tour.TOUR_KEY.web).toBe('esource.tour.web.v1');
     expect(w.map((s) => s.id)).toEqual(['intro', 'search', 'address', 'drag', 'keys', 'engine', 'again']);
-    // ohne Portal (z. B. im Note Desk) bleiben Suche oben, Tastaturweg und Suchmaschine
+    // ohne Portal (z. B. im Notes & Docs Desk) bleiben Suche oben, Tastaturweg und Suchmaschine
     expect(Tour.tourSteps((sel) => !sel.includes('section[data-panel-id]'), w).map((s) => s.id)).toEqual(['intro', 'search', 'keys', 'engine', 'again']);
     expect(H.searchHelp('Tour Web-Suche')[0].id).toBe('tourWeb');
     expect(H.helpById('webSearch')?.text).toContain('Tour „Im Web suchen“');
@@ -4999,7 +4999,7 @@ describe('V75 Steuerknopf über der Tastatur (F-215 A2)', () => {
 });
 
 describe('V75 Umschalter Desk | Notes', () => {
-  it('Telefon startet im Note Desk, ausdrückliche Wahl gewinnt', () => {
+  it('Telefon startet im Notes & Docs Desk, ausdrückliche Wahl gewinnt', () => {
     expect(DM.modeOf({}, 'a', false)).toBe('notes'); // erster Start ohne gemerkten Modus: Notizen (V158/V159)
     expect(DM.DESK_MODE_ORDER).toEqual(['notes', 'tasks', 'projects', 'desk']);
     expect(DM.modeOf({}, 'a', true)).toBe('notes');
@@ -5533,7 +5533,7 @@ describe('F-206 Schritt 7: Menü G und genau eine Matrix (V87)', () => {
   });
 });
 
-describe('V87: Pads im Note Desk verteilt', () => {
+describe('V87: Pads im Notes & Docs Desk verteilt', () => {
   it('Raster aus √n Spalten, letzte Reihe breiter', () => {
     expect(Pd.noteTiles(0)).toEqual([]);
     expect(Pd.noteTiles(1)).toEqual([{ x: 0, y: 0, w: 1, h: 1 }]);
@@ -5732,7 +5732,7 @@ describe('F-210 Lageplan (V89)', () => {
   });
 });
 
-describe('F-210 Schritt 4 (V90): Note Desk als Baum', () => {
+describe('F-210 Schritt 4 (V90): Notes & Docs Desk als Baum', () => {
   const min = { w: 0.1, h: 0.1 };
   it('Startbaum wie das Raster (F2)', () => {
     expect(NT.gridTree([])).toBeNull();
@@ -6765,7 +6765,7 @@ describe('F-222 Entscheidungen (V103, N1–N12, Dateiformat 11)', () => {
 });
 
 describe('V103 Pads je Modus und Dock eingeklappt (Wunsch Enrico)', () => {
-  it('Pads aus dem Note Desk fehlen im Desk; ins Dock = Desk; alle ins Dock lässt sie stehen', () => {
+  it('Pads aus dem Notes & Docs Desk fehlen im Desk; ins Dock = Desk; alle ins Dock lässt sie stehen', () => {
     let ws = W.defaultWorkspace();
     const a = No.createView(ws, 'block', 'A', { id: 'sa' });
     ws = Pd.createPad(a.ws, '', ['sa'], { id: 'pa' }).ws;

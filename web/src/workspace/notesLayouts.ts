@@ -1,8 +1,8 @@
 /**
  * F-210 Schritt 5 (V91): Notizen-Layouts – Entscheidungen Z1–Z4 (Claude Doc „F-210 V89 – Lageplan,
- * freie Anordnung im Note Desk, Boards auf dem Desk (BL4)“).
+ * freie Anordnung im Notes & Docs Desk, Boards auf dem Desk (BL4)“).
  *
- * Z1 Ein Notizen-Layout speichert die Anordnung der Pads im Note Desk (Teilungsbaum aus
+ * Z1 Ein Notizen-Layout speichert die Anordnung der Pads im Notes & Docs Desk (Teilungsbaum aus
  *    noteTree.ts) und welche Pads mit welchen Sheets darin liegen – wie ein Desk-Layout Portale mit
  *    Tabs. Beim Wechsel wandern die Pads des alten Layouts in den Vorrat, die des neuen erscheinen
  *    (nie gelöscht, F-50). Die Sheets selbst bleiben immer in der Library (`noteViews`).
@@ -127,7 +127,7 @@ export function adoptOldTree(ws: Workspace, keyOf: (desk: string) => string): Wo
 
 // ---------------------------------------------------------------- Pads heraus- und hineinnehmen
 
-/** Alle Pads des Desks heraus (auch die aus dem Dock – im Note Desk zählen alle, V81 D12). */
+/** Alle Pads des Desks heraus (auch die aus dem Dock – im Notes & Docs Desk zählen alle, V81 D12). */
 export function takeOutPads(ws: Workspace, desk: string): { rest: Workspace; content: NotesLayoutContent } {
   const pads = (ws.pads ?? []).filter((p) => p.desk === desk);
   const others = (ws.pads ?? []).filter((p) => p.desk !== desk);
@@ -302,7 +302,7 @@ export type NotesFrom = 'current' | 'empty' | BuiltinNotes;
 
 /**
  * Neues Notizen-Layout anlegen und gleich dorthin wechseln. `current` = Kopie der aktuellen Pads
- * (mit kopierten Sheets), `empty` = ohne Pads (der Note Desk legt dann ein Pad an), sonst ein
+ * (mit kopierten Sheets), `empty` = ohne Pads (der Notes & Docs Desk legt dann ein Pad an), sonst ein
  * mitgeliefertes. `key` = Einstellung, für die der Baum eines mitgelieferten Layouts gilt.
  * Gibt dieselbe Arbeitsfläche zurück, wenn NOTES_LAYOUT_MAX erreicht ist.
  */
@@ -422,13 +422,13 @@ export function notesLayoutView(ws: Workspace, desk: string, id: string, key: st
   });
 }
 
-// ---------------------------------------------------------------- V191 (F-250): Bereiche Note Desk und Task Desk
+// ---------------------------------------------------------------- V191 (F-250): Bereiche Notes & Docs Desk und Task Desk
 
 /**
- * Notizen-Layouts gehören zum Note Desk, Aufgaben-Layouts zum Task Desk (Doc V190 L1–L6). Beide nutzen dieselben
+ * Notizen-Layouts gehören zum Notes & Docs Desk, Aufgaben-Layouts zum Task Desk (Doc V190 L1–L6). Beide nutzen dieselben
  * Funktionen oben: `realmWs` legt für den Task Desk dessen Board (`deskNotes[desk].tasks`) nach vorn und schiebt
  * die Pads des anderen Bereichs beiseite (Desk-Kennung mit Vorsatz), `inRealm` stellt danach alles zurück. So nimmt
- * ein Wechsel im Task Desk nur die Aufgaben-Pads (`Pad.tasks`) mit, ein Wechsel im Note Desk lässt sie liegen.
+ * ein Wechsel im Task Desk nur die Aufgaben-Pads (`Pad.tasks`) mit, ein Wechsel im Notes & Docs Desk lässt sie liegen.
  */
 export type LayoutRealm = 'notes' | 'tasks';
 const HOLD = '\u0000hold:';

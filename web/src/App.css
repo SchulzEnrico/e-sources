@@ -165,9 +165,10 @@ input:focus-visible {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  margin: 8px 8px 0;
+  /* V245 (F-262, Enrico 19:08/19:09): bündig oben am Bildschirmrand, oben ohne Rundung, unten rund */
+  margin: 0 8px;
   padding: 7px 12px;
-  border-radius: 16px;
+  border-radius: 0 0 16px 16px;
   background: linear-gradient(180deg, rgba(var(--tint), 0.1), rgba(var(--tint), 0.02) 40%), rgba(var(--glass), 0.55);
   backdrop-filter: blur(8px) saturate(140%);
   -webkit-backdrop-filter: blur(8px) saturate(140%);
@@ -3934,7 +3935,7 @@ button.is-off:hover,
 :root[data-theme='aero'] button:active:not(:disabled), :root[data-theme='aero'] button.on { background: linear-gradient(180deg, #e5f4fc 0%, #c4e5f6 49%, #98d1ef 50%, #b6e0f5 100%); border-color: #2c628b; }
 :root[data-theme='aero'] button:disabled { opacity: 0.55; }
 :root[data-theme='aero'] input, :root[data-theme='aero'] select, :root[data-theme='aero'] textarea { color: #000; background: #fff; border: 1px solid #abadb3; border-radius: 2px; box-shadow: none; }
-:root[data-theme='aero'] .toolbar { background: rgba(185, 215, 245, .7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 7px; box-shadow: 0 0 0 1px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.7); }
+:root[data-theme='aero'] .toolbar { background: rgba(185, 215, 245, .7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 0 0 7px 7px; box-shadow: 0 0 0 1px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.7); }
 :root[data-theme='aero'] .win { background: rgba(225, 238, 250, .82); border-radius: 7px; box-shadow: 0 0 0 1px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.6), 0 6px 18px rgba(0,0,0,.35); }
 :root[data-theme='aero'] .win--active { box-shadow: 0 0 0 1px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.7), 0 10px 26px rgba(0,0,0,.5); }
 :root[data-theme='aero'] .win::before { display: none; }
@@ -4037,7 +4038,7 @@ button.is-off:hover,
 :root[data-theme='snowleopard'] button:active:not(:disabled), :root[data-theme='snowleopard'] button.on { background: linear-gradient(180deg, #bcbcbc, #d9d9d9); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); }
 :root[data-theme='snowleopard'] button:disabled { opacity: 0.55; }
 :root[data-theme='snowleopard'] input, :root[data-theme='snowleopard'] select, :root[data-theme='snowleopard'] textarea { color: #000; background: #fff; border: 1px solid #8a8a8a; border-radius: 3px; box-shadow: inset 0 1px 2px rgba(0,0,0,.2); }
-:root[data-theme='snowleopard'] .toolbar { background: linear-gradient(180deg, #c9c9c9, #959595); border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5), 0 4px 12px rgba(0,0,0,.35); }
+:root[data-theme='snowleopard'] .toolbar { background: linear-gradient(180deg, #c9c9c9, #959595); border-radius: 0 0 6px 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5), 0 4px 12px rgba(0,0,0,.35); }
 :root[data-theme='snowleopard'] .win { background: #e8e8e8; border-radius: 6px 6px 3px 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.35); }
 :root[data-theme='snowleopard'] .win--active { box-shadow: 0 0 0 1px rgba(0,0,0,.55), 0 12px 30px rgba(0,0,0,.55); }
 :root[data-theme='snowleopard'] .win::before { display: none; }
@@ -4788,6 +4789,8 @@ button.is-off:hover,
 .slot__reel::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 28%, transparent 72%, rgba(0, 0, 0, 0.55)); }
 .slot__strip, .slot__still { display: flex; flex-direction: column; }
+.slot__skip { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 12px; cursor: pointer; }
+.slot__skip input { accent-color: rgb(var(--accent-rgb)); }
 .slot__cell { height: 50px; flex: none; display: grid; place-items: center; align-content: center; gap: 2px; color: #1b1b1b; }
 .slot__cell .site-icon, .slot__cell img, .slot__cell > span:first-child { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
 .slot__host { max-width: 100%; padding: 0 4px; font: 700 10px/1.1 system-ui, sans-serif; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -7398,10 +7401,10 @@ h3.cases__name { font-size: 1.05em; }
 }
 
 /* V75 (F-215): Umschalter Desk | Notes in der Kopfzeile – zwei Knöpfe als Gruppe, der aktive eingedrückt */
-/* V83 (F-216): Note Desk · Project Desk · Source Desk ist jetzt ein Umschalt-Rad (.mwheel.tb-mode), Gestaltung siehe unten bei .mwheel */
-/* Note Desk: Portale ruhen unsichtbar (nicht bedienbar, für Bildschirmleser weg), das Pad füllt den Desk */
+/* V83 (F-216): Notes & Docs Desk · Project Desk · Source Desk ist jetzt ein Umschalt-Rad (.mwheel.tb-mode), Gestaltung siehe unten bei .mwheel */
+/* Notes & Docs Desk: Portale ruhen unsichtbar (nicht bedienbar, für Bildschirmleser weg), das Pad füllt den Desk */
 .area.is-notes > :not(.padlayer) { visibility: hidden; }
-/* V127 (Enrico: „Warum sind die Ecken der Pads nicht mehr rund?“): Ecken bleiben auch im Note Desk rund – seit V90 kachelt er mehrere Pads mit Abstand (V75 hatte die Ecken für ein einzelnes randloses Pad auf 0 gesetzt) */
+/* V127 (Enrico: „Warum sind die Ecken der Pads nicht mehr rund?“): Ecken bleiben auch im Notes & Docs Desk rund – seit V90 kachelt er mehrere Pads mit Abstand (V75 hatte die Ecken für ein einzelnes randloses Pad auf 0 gesetzt) */
 
 /* V77 (F-215 Schritt 3): Sprachnotiz – Anzeige am Ort direkt über dem Steuerknopf, Glas wie „Zuletzt genutzt“ */
 .padvoice {
@@ -8387,10 +8390,10 @@ h3.cases__name { font-size: 1.05em; }
 @media (forced-colors: active) {
   .plan__hit, .planprev { border-color: Highlight; }
 }
-/* Der Rahmen bleibt auch im Note Desk sichtbar (dort ruhen die Portale unsichtbar). */
+/* Der Rahmen bleibt auch im Notes & Docs Desk sichtbar (dort ruhen die Portale unsichtbar). */
 .area.is-notes > .planprev { visibility: visible; }
 
-/* ---------------------------------------------------------------- V90 (F-210 Schritt 4): Note Desk als Baum */
+/* ---------------------------------------------------------------- V90 (F-210 Schritt 4): Notes & Docs Desk als Baum */
 /* Ziel beim Ziehen eines Pad-Kopfs (andocken/tauschen) und „Pad geschlossen · Rückgängig“ am alten Platz */
 .notedrop { position: absolute; z-index: 60; pointer-events: none; }
 .area.is-notes > .notedrop,
@@ -9234,7 +9237,7 @@ b.pc__week.is-warn { color: #e0a040; }
 @media (forced-colors: active) { .libnotes__open:focus-visible { outline: 2px solid Highlight; } }
 
 /* V99 (F-206 Schritt 10): Project Desk – Projektliste und Steckbrief füllen den Desk (Aufbau wie Cockpit „Personen“).
-   Portale ruhen unsichtbar dahinter (wie im Note Desk), Pads schweben darüber wie im Source Desk. */
+   Portale ruhen unsichtbar dahinter (wie im Notes & Docs Desk), Pads schweben darüber wie im Source Desk. */
 .area.is-projects > :not(.projlayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad) { visibility: hidden; }
 /* V159 (Enrico 14:26 „beim Scrollen sieht man die Seite oben nochmal ein Stück“): kein Innenabstand oben im Rollbereich –
    sonst klebt die feste Projektzeile 12px unter dem Rand und darüber scheint das Blatt durch; der Abstand sitzt jetzt in .pj */
@@ -9719,7 +9722,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .pjf__cell.is-dup input { outline: 1px dashed rgba(230, 110, 100, 0.95); outline-offset: 1px; }
 @media (forced-colors: active) { .pjf__cell.is-dup input { outline: 2px dotted CanvasText; } }
 
-/* V111 (Enrico: „Im Note Desk werden die Anfasser zum Verschieben nicht dargestellt“): Anfasser wie im Source Desk
+/* V111 (Enrico: „Im Notes & Docs Desk werden die Anfasser zum Verschieben nicht dargestellt“): Anfasser wie im Source Desk
    (NF-08) – runder Knopf mit Pfeil in der Mitte jeder gemeinsamen Kante (je Kante einmal: rechts bzw. unten) und an der
    Ecke unten rechts; die Ecke zieht beide Kanten zugleich, also alle Pads, die an dieser Kreuzung liegen. Der Knopf
    liegt innen am Rand, weil das Pad seinen Inhalt abschneidet. */
@@ -9803,7 +9806,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 
 /* ---------------------------------------------------------------- V112 (Enrico: „Die Anfasser sind nicht gut
    positioniert … laufen über Elemente der Pads, z. B. den Multifunktionsbutton“ · „darf unter dem Multifunktionsbutton
-   liegen, nur nicht überlagern“ · „wird vom Pad darunter überlagert“): Im Note Desk liegen die Knöpfe ↕︎ ↔︎ ⤡︎ als
+   liegen, nur nicht überlagern“ · „wird vom Pad darunter überlagert“): Im Notes & Docs Desk liegen die Knöpfe ↕︎ ↔︎ ⤡︎ als
    eigene Ebene über allen Pads (App.tsx, `.notegrip`), mittig in der Lücke zwischen den Pads – sie verdecken keinen
    Inhalt und werden von keinem Pad verdeckt. Die unsichtbaren Greifstreifen an den Kanten bleiben im Pad. */
 .padlayer.is-notes .pad__grip.is-border::after { content: none !important; }

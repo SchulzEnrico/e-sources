@@ -26,7 +26,7 @@ export const TERMS = {
   scrumMaster: 'Scrum Master = Rolle, die Scrum einführt, die Termine moderiert und Hindernisse beseitigt',
   sitePlan: 'Lageplan = kleines Abbild des Desks wie das Radar im Cockpit; darin wählst du per Zeiger oder Pfeiltasten, wo ein neuer Slot oder ein Pad entsteht – Rand einer Kachel = daneben, Mitte = ganz, Streifen rundherum = Desk-Rand',
   tasksLayout: 'Aufgaben-Layout = gespeicherte Anordnung des Task Desks: welche Aufgaben-Pads (To-do, Kanban, Eisenhower) mit welchen Sheets wo liegen, je Bildschirm-Einstellung – wie ein Notizen-Layout. Beim Wechsel kommen die Pads des alten Layouts in den Vorrat, nichts wird gelöscht',
-  notesLayout: 'Notizen-Layout = gespeicherte Anordnung des Note Desks: welche Pads mit welchen Sheets wo liegen, je Bildschirm-Einstellung – wie ein Desk-Layout für Portale. Beim Wechsel kommen die Pads des alten Layouts in den Vorrat, nichts wird gelöscht; die Sheets bleiben in der Library',
+  notesLayout: 'Notizen-Layout = gespeicherte Anordnung des Notes & Docs Desks: welche Pads mit welchen Sheets wo liegen, je Bildschirm-Einstellung – wie ein Desk-Layout für Portale. Beim Wechsel kommen die Pads des alten Layouts in den Vorrat, nichts wird gelöscht; die Sheets bleiben in der Library',
   resources: 'Ressourcentabelle = alle Personen, Teams und Rollen mit Kapazität, Abwesenheit, Befugnissen und offenen Aufgaben – wie die Ressourcentabelle in MS Project bzw. iTaskX; rechts stehen die Ressourceninformationen der gewählten Zeile',
   capacity: 'Kapazität = Stunden je Woche, die eine Person für Aufgaben hat (Mo–Fr gleich verteilt); an Abwesenheitstagen 0',
   absence: 'Abwesenheit = Zeitraum im Ressourcenkalender (Urlaub, Krankheit, Schulung …) – die Kapazität ist dann 0, eine Vertretung übernimmt „Nur meine“',
@@ -127,7 +127,7 @@ export const TERMS = {
   adjust: 'Adjust (Größe ändern) = Größen der Portale per Tastatur oder Mausrad ändern (Alt/⌥+A)',
   dock: 'Dock = Leiste am rechten Rand des Desks für Pads, die immer griffbereit sein sollen',
   deskModeTerm: 'Source Desk = Arbeitsweise mit Portalen und Slots; Pads schweben darüber',
-  notesModeTerm: 'Note Desk = alle Pads eines Desks teilen sich den ganzen Desk, die Portale ruhen unsichtbar dahinter',
+  notesModeTerm: 'Notes & Docs Desk = alle Pads eines Desks teilen sich den ganzen Desk, die Portale ruhen unsichtbar dahinter',
   projectModeTerm: 'Project Desk = Projektliste und Steckbrief füllen den Desk, Portale und Pads ruhen dahinter',
   // V189 (F-248, Doc V188 W17/W20): Task Desk und Klasse Dokument
   taskModeTerm: 'Task Desk = alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen mit der Leiste „Alle Aufgaben“ (überfällig, heute fällig); geöffnete Sheets schweben als Pad darüber',
@@ -828,6 +828,9 @@ export const SEND_TEXT = {
 
 export const JACKPOT_TEXT = {
   title: 'Slotmaschine',
+  // V245 (F-264)
+  skipAnim: 'Animation überspringen',
+  skipAnimHint: 'Animation überspringen: Die Walzen stehen sofort, das Ergebnis erscheint ohne Drehen (gilt auf diesem Gerät)',
   open: 'Slotmaschine',
   openTitle: 'Slotmaschine: doppelt geöffnete Sources finden (Alt/⌥+J)',
   lever: 'Hebel ziehen',
@@ -1623,7 +1626,7 @@ export const DRAFT_TEXT = {
 export const NT_TEXT = {
   // V225 (Enrico 08:16): heißt „NewDoc“ – wie NewDesk und NewSlot
   name: 'NewDoc',
-  label: 'NewDoc – Notizen und Dokumente (Alt/⌥+N): neues Pad, Notiz suchen, Dokument öffnen, Pads verteilen, ins Dock oder ausblenden, Note Desk · Task Desk · Project Desk · Source Desk',
+  label: 'NewDoc – Notizen und Dokumente (Alt/⌥+N): neues Pad, Notiz suchen, Dokument öffnen, Pads verteilen, ins Dock oder ausblenden, Notes & Docs Desk · Task Desk · Project Desk · Source Desk',
   find: 'Notiz suchen …',
   findHint: 'Öffnet die Suche oben für deine Notizen',
   pads: 'Pads',
@@ -1636,7 +1639,7 @@ export const NT_TEXT = {
   mixed: 'Gemischt',
   none: 'Keine Pads',
   noPads: 'Noch keine Pads auf diesem Desk – „Neues Pad“ legt eins an.',
-  padsNotes: 'Im Note Desk füllt ein Pad den Desk – kein Dock.',
+  padsNotes: 'Im Notes & Docs Desk füllt ein Pad den Desk – kein Dock.',
   nowSpread: 'Pads verteilt über dem Desk.',
   nowDock: 'Alle Pads liegen im Dock.',
   nowHidden: 'Pads ausgeblendet – über das Rad „Pads“ wieder zeigen.',
@@ -1645,7 +1648,7 @@ export const NT_TEXT = {
   help: 'Hilfe zu Notizen & Dokumente',
   /** F-217 (V98) */
   tour: 'Tour',
-  tourHint: 'Kurze Einführung: Pads, Sheets, Quellen, Zuständig, Dock und Note Desk · Task Desk · Project Desk · Source Desk',
+  tourHint: 'Kurze Einführung: Pads, Sheets, Quellen, Zuständig, Dock und Notes & Docs Desk · Task Desk · Project Desk · Source Desk',
   newTodo: 'Neue To-do-Liste',
   newTodoHint: 'Als neuer Reiter im obersten Pad – Aufgaben abhaken, sortieren, Erledigte einklappen',
   newKanban: 'Neues Kanban-Board',
@@ -1876,7 +1879,7 @@ export const TASKS_TEXT = {
   cockpitHint: 'Öffnet das Cockpit in der Ansicht „Aufgaben“: alle Boards, Listen und Matrizen',
   help: 'Hilfe zu Aufgaben',
   head: 'Task Desk',
-  headHint: 'Alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen – jedes Sheet bleibt auch im Note Desk, im Portal-Tab, im Projekt und in der Suche abrufbar.',
+  headHint: 'Alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen – jedes Sheet bleibt auch im Notes & Docs Desk, im Portal-Tab, im Projekt und in der Suche abrufbar.',
   all: 'Alle Aufgaben',
   overdue: (n: number) => `${n} überfällig`,
   today: (n: number) => `${n} heute fällig`,
@@ -1945,7 +1948,7 @@ export const PLAN_TEXT = {
   placed: (what: string) => `Platz: ${what}`,
 } as const;
 
-/** F-210 Schritt 4 (V90): Note Desk als Baum – Ansagen und Meldungen. */
+/** F-210 Schritt 4 (V90): Notes & Docs Desk als Baum – Ansagen und Meldungen. */
 export const NOTES_TREE_TEXT = {
   swapped: (a: string, b: string) => `„${a}“ und „${b}“ haben getauscht.`,
   noNeighbour: 'In dieser Richtung liegt kein Pad.',
@@ -1975,16 +1978,16 @@ export const PAD_TEXT = {
   tornOut: (sheet: string) => `„${sheet}“ ist jetzt ein eigenes Pad.`,
   movedInto: (sheet: string, pad: string) => `„${sheet}“ liegt jetzt in „${pad}“.`,
   tearOnly: 'Das ist der einzige Reiter – zum Versetzen das Pad am Kopf ziehen.',
-  toNotes: 'Nur im Note Desk zeigen',
-  toNotesHint: 'Das Pad verschwindet aus Desk und Projekten und bleibt im Note Desk offen – nichts wird geschlossen.',
-  toNotesDone: (name: string) => `„${name}“ ist jetzt nur im Note Desk zu sehen.`,
+  toNotes: 'Nur im Notes & Docs Desk zeigen',
+  toNotesHint: 'Das Pad verschwindet aus Desk und Projekten und bleibt im Notes & Docs Desk offen – nichts wird geschlossen.',
+  toNotesDone: (name: string) => `„${name}“ ist jetzt nur im Notes & Docs Desk zu sehen.`,
   newPad: 'NewPad',
   newPadLabel: 'Neues Pad anlegen',
   menuNew: 'Neues Pad',
   menuNewHint: 'Mit leerem Notizblock über der rechten Hälfte des aktiven Slots',
   menuPlace: 'Platz wählen …',
   menuPlaceHint: 'Auf dem Lageplan wählen, wo das neue Pad liegt',
-  menuPlaceNotes: 'Im Note Desk ordnest du Pads direkt auf der Fläche',
+  menuPlaceNotes: 'Im Notes & Docs Desk ordnest du Pads direkt auf der Fläche',
   hide: 'Pads ausblenden',
   show: (n: number) => `Pads einblenden (${n})`,
   hidden: (n: number) => `${n === 1 ? 'Ein Pad ist' : `${n} Pads sind`} ausgeblendet – Notizen & Dokumente › Rad „Pads“.`,
@@ -2094,22 +2097,22 @@ export const DOCK_TEXT = {
   folded: 'Dock eingeklappt.',
   unfolded: 'Dock ausgeklappt.',
   noKnob: 'Im Dock gibt es den Steuerknopf nicht – Neues über „Neue Notiz“ im Notizblock.',
-  notesMode: 'Im Note Desk gibt es kein Dock – die Pads teilen sich den Desk.',
+  notesMode: 'Im Notes & Docs Desk gibt es kein Dock – die Pads teilen sich den Desk.',
 };
 
-/** V75 (F-215): Umschalter Source Desk / Note Desk je Desk */
+/** V75 (F-215): Umschalter Source Desk / Notes & Docs Desk je Desk */
 export const DESK_MODE_TEXT = {
-  // V188 (Doc V188, W15/W19/W20): vier Ansichten eines Desks – Note Desk, Task Desk (V189), Project Desk, Source Desk;
+  // V188 (Doc V188, W15/W19/W20): vier Ansichten eines Desks – Notes & Docs Desk, Task Desk (V189), Project Desk, Source Desk;
   // auf dem Rad kurz (Notes · Tasks · Projects · Sources), ausführlich im Tooltip
   group: 'Arbeitsweise dieses Desks',
   desk: 'Sources',
-  notes: 'Notes',
+  notes: 'Notes & Docs',
   deskLong: 'Source Desk',
-  notesLong: 'Note Desk',
+  notesLong: 'Notes & Docs Desk',
   deskHint: 'Source Desk: Portale mit deinen Sources in Slots wie gewohnt, Pads schweben darüber',
-  notesHint: 'Note Desk: alle Pads des Desks liegen verteilt über dem ganzen Desk (eins allein füllt ihn) – die Portale ruhen unsichtbar dahinter. Beim ersten Start auf einem Gerät beginnt E-Sources so, danach in der zuletzt gewählten Ansicht.',
+  notesHint: 'Notes & Docs Desk: Notizen und Dokumente in Pads, verteilt über den ganzen Desk (eins allein füllt ihn); Aufgaben-Pads bleiben im Task Desk – die Portale ruhen unsichtbar dahinter. Beim ersten Start auf einem Gerät beginnt E-Sources so, danach in der zuletzt gewählten Ansicht.',
   nowDesk: 'Source Desk: Portale und Slots.',
-  nowNotes: 'Note Desk: die Pads teilen sich den Desk.',
+  nowNotes: 'Notes & Docs Desk: die Pads teilen sich den Desk.',
   projects: 'Projects',
   projectsLong: 'Project Desk',
   projectsHint: 'Project Desk: Projektliste und Steckbrief füllen den Desk (wie die Projektübersicht in MS Project bzw. iTaskX) – Portale und Pads ruhen unsichtbar dahinter',
@@ -2127,14 +2130,14 @@ export const VIEW_TEXT = {
   short: { area: 'Dashboard', '4': '2 × 2', '2': '2', '1': 'Solo' } as Record<string, string>,
 };
 
-/** V172: Telefon im Note Desk – ein Pad füllt den Desk, das Rad „Pad“ (an der Stelle von View) wechselt zwischen den Pads. */
+/** V172: Telefon im Notes & Docs Desk – ein Pad füllt den Desk, das Rad „Pad“ (an der Stelle von View) wechselt zwischen den Pads. */
 export const PHONE_PAD_TEXT = {
   label: 'Pad',
   hint: (name: string) => `${name} zeigen – auf dem Telefon füllt immer ein Pad den Desk`,
   now: (name: string) => `${name} füllt jetzt den Desk.`,
 };
 
-/** V198 (offen seit V195): View „Solo“ im Note Desk und Task Desk – das Rad „Zeigt“ neben View wählt, was den Desk
+/** V198 (offen seit V195): View „Solo“ im Notes & Docs Desk und Task Desk – das Rad „Zeigt“ neben View wählt, was den Desk
  *  füllt (Main Stage oder ein Pad); vorher waren die Pads hinter der Stage nur über einen View-Wechsel erreichbar. */
 export const SOLO_PICK_TEXT = {
   label: 'Zeigt',
@@ -3489,7 +3492,7 @@ export const NOTES_LAYOUT_TEXT = {
  * V191 (F-250, Doc V190 L1–L6): Aufgaben-Layouts im Task Desk – dieselben Texte wie die Notizen-Layouts (NF-08
  * „weitestgehend gleicher Aufbau“), nur mit „Aufgaben-Layout“ und den Aufgaben-Pads.
  */
-const toTasks = (t: string) => t.replace(/Notizen-Layout/g, 'Aufgaben-Layout').replace(/Note Desk/g, 'Task Desk');
+const toTasks = (t: string) => t.replace(/Notizen-Layout/g, 'Aufgaben-Layout').replace(/Notes & Docs Desk/g, 'Task Desk');
 const tasksText = <V,>(v: V): V =>
   (typeof v === 'string' ? toTasks(v) : typeof v === 'function' ? (...a: unknown[]) => tasksText((v as (...x: unknown[]) => unknown)(...a)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tasksText(x)])) : v) as V;
 export const TASK_LAYOUT_TEXT: typeof NOTES_LAYOUT_TEXT = {
@@ -4208,7 +4211,7 @@ export const TASK_STAGE_TEXT = {
   closeEsc: 'Schließen (Esc)',
 };
 
-/** V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – das Pad wird Main Stage im Note Desk bzw. Task Desk. */
+/** V210 (Enrico 30.11.): Scheinwerfer im Pad-Kopf – das Pad wird Main Stage im Notes & Docs Desk bzw. Task Desk. */
 export const PAD_STAGE_TEXT = {
   on: (name: string) => `„${name}“ auf die Main Stage – das Pad rückt groß nach links, die anderen Pads liegen rechts daneben`,
   off: (name: string) => `„${name}“ von der Main Stage nehmen – die Pads liegen wieder wie vorher`,
@@ -4443,7 +4446,7 @@ export const STAGE_TEXT = {
   padHere: 'hier nicht',
   cockpitKey: 'S: Main Stage',
   tileSay: ', Main Stage',
-  /** M9: im Note Desk gibt es keine Stage */
+  /** M9: im Notes & Docs Desk gibt es keine Stage */
   notesMode: 'Die Main Stage gibt es nur im Source Desk.',
 };
 
@@ -4769,7 +4772,7 @@ export const FEEDBACK_TEXT = {
   easeScale: '1 = umständlich · 5 = sehr einfach',
   easeNever: 'Nicht mehr fragen',
   easeThanks: 'Danke!',
-  modes: { desk: 'Source Desk', notes: 'Note Desk', tasks: 'Task Desk', projects: 'Project Desk' } as Record<string, string>,
+  modes: { desk: 'Source Desk', notes: 'Notes & Docs Desk', tasks: 'Task Desk', projects: 'Project Desk' } as Record<string, string>,
   mainDesk: 'Main Desk',
   /** V239: Tooltip am Schließen-Knopf (vorher fest in der Komponente). */
   closeEsc: 'Schließen (Esc)',
@@ -5474,14 +5477,14 @@ export const FORMS_TEXT = {
   eisenGroup: 'Priorisierungen der Projektaufgaben dieses Projekts',
   eisenWhich: 'Priorisierung',
   eisenOwnHint: 'in diesem Projekt angelegt',
-  eisenMapHint: 'aus dem Note Desk abgebildet',
+  eisenMapHint: 'aus dem Notes & Docs Desk abgebildet',
   eisenNewBtn: 'Priorisierung',
   eisenNewHint: 'Neue Priorisierung der Projektaufgaben (Eisenhower-Matrix) für dieses Projekt – mit Name, Person und Datum; gehört nur zum Projekt',
   eisenNew: (name: string) => `„${name}“ angelegt – Doppelklick oder Enter in ein Feld legt einen Eintrag an.`,
   eisenMapBtn: 'Matrix aus Notizen abbilden …',
-  eisenMapBtnHint: 'Jede Eisenhower-Matrix aus dem Note Desk (auch deine persönliche) hier zeigen – sie bleibt dieselbe Matrix wie im Pad',
-  eisenMapIntro: 'Diese Matrizen gibt es im Note Desk. Angekreuzte stehen hier im Rad „Matrix“ und im Projektbericht – es bleibt dieselbe Matrix wie im Pad.',
-  eisenMapNone: 'Im Note Desk gibt es noch keine Eisenhower-Matrix – im Pad mit „+“ › „Eisenhower-Matrix“ anlegen.',
+  eisenMapBtnHint: 'Jede Eisenhower-Matrix aus dem Notes & Docs Desk (auch deine persönliche) hier zeigen – sie bleibt dieselbe Matrix wie im Pad',
+  eisenMapIntro: 'Diese Matrizen gibt es im Notes & Docs Desk. Angekreuzte stehen hier im Rad „Matrix“ und im Projektbericht – es bleibt dieselbe Matrix wie im Pad.',
+  eisenMapNone: 'Im Notes & Docs Desk gibt es noch keine Eisenhower-Matrix – im Pad mit „+“ › „Eisenhower-Matrix“ anlegen.',
   eisenMapped: (on: number, off: number) => (on || off ? `${on ? `${on} abgebildet` : ''}${on && off ? ', ' : ''}${off ? `${off} nicht mehr abgebildet` : ''}.` : 'Nichts geändert.'),
   eisenTakeBtn: 'Arbeitspakete übernehmen …',
   eisenTakeHint: 'Offene Arbeitspakete aus dem PSP in diese Matrix legen – sie bleiben dieselben Notizen',
@@ -5496,8 +5499,8 @@ export const FORMS_TEXT = {
   eisenDeleteHint: 'Priorisierung löschen – die Arbeitspakete und Einträge bleiben im Projekt',
   eisenDeleted: (name: string) => `„${name}“ gelöscht.`,
   eisenUnmapBtn: 'Nicht mehr abbilden',
-  eisenUnmapHint: 'Matrix hier nicht mehr zeigen – im Note Desk bleibt sie',
-  eisenUnmapped: (name: string) => `„${name}“ hier nicht mehr abgebildet – im Note Desk bleibt sie.`,
+  eisenUnmapHint: 'Matrix hier nicht mehr zeigen – im Notes & Docs Desk bleibt sie',
+  eisenUnmapped: (name: string) => `„${name}“ hier nicht mehr abgebildet – im Notes & Docs Desk bleibt sie.`,
   eisenAdded: (q: string) => `Neuer Eintrag unter „${q}“ – Titel jetzt eintragen.`,
   eisenRemoved: (t: string) => `„${t}“ aus der Matrix genommen.`,
   eisenNone: 'Noch keine Priorisierung der Projektaufgaben – „+ Priorisierung“ legt eine an. Persönliche Eisenhower-Matrizen stehen im Task Desk.',
@@ -5509,7 +5512,7 @@ export const FORMS_TEXT = {
   eisenDate: 'Datum',
   eisenDateHint: 'Datum der Einschätzung – steht oben in der Grafik wie in Abb. 17',
   eisenPersonal: 'deine persönliche Matrix (sammelt alles mit wichtig/dringend)',
-  eisenNotes: 'Note Desk',
+  eisenNotes: 'Notes & Docs Desk',
   eisenOfProject: (name: string) => `aus Projekt ${name}`,
   eisenOfSub: (name: string) => `aus Teilprojekt ${name}`,
   figAddTask: 'Arbeitspaket anlegen',
@@ -5568,7 +5571,7 @@ export const WORKPAD_TEXT = {
   closed: 'Pad geschlossen.',
 };
 
-/** V111: Strg/⌘+Z für Anordnungen (Portale, Pads, Note Desk). */
+/** V111: Strg/⌘+Z für Anordnungen (Portale, Pads, Notes & Docs Desk). */
 export const LAYOUT_UNDO_TEXT = {
   done: 'Anordnung rückgängig gemacht (Strg/⌘+Z).',
   none: 'Keine Anordnung mehr zum Rückgängigmachen.',
@@ -6284,8 +6287,8 @@ export const PORTAL_SHOW_TEXT = {
   newInPad: 'Neues legst du im Pad an.',
   newInPadMore: 'Neues legst du im Pad an. Der Tab zeigt nur, was es schon gibt – dieselben Daten wie im Pad bzw. im Project Desk, bearbeiten geht auch hier.',
   newProjectMore: 'Neue Projekte legst du im Project Desk an. Der Tab zeigt nur, was es schon gibt – dieselben Daten wie im Project Desk, bearbeiten geht auch hier.',
-  toNotes: 'Note Desk öffnen',
-  toNotesHint: 'Wechselt in den Note Desk – dort legst du neue Notizen, To-dos und Boards an',
+  toNotes: 'Notes & Docs Desk öffnen',
+  toNotesHint: 'Wechselt in den Notes & Docs Desk – dort legst du neue Notizen, To-dos und Boards an',
   toProjects: 'Project Desk öffnen',
   toProjectsHint: 'Wechselt in den Project Desk – dort legst du neue Projekte an',
   pageHint: 'Link in die Adresszeile eingeben oder hier hineinziehen',
@@ -6308,7 +6311,7 @@ export const PORTAL_SHOW_TEXT = {
   // V193 (F-148 D1, Doc V188 W8): Dokument im Tab
   doc: 'Dokument',
   docHint: 'Welches Dokument der Tab zeigt (neueste zuerst)',
-  noDocs: 'Noch keine Dokumente – Dateien ziehst du auf den Note Desk, eine Notiz oder einen Vorgang, oder du legst eins mit New › Doc an.',
+  noDocs: 'Noch keine Dokumente – Dateien ziehst du auf den Notes & Docs Desk, eine Notiz oder einen Vorgang, oder du legst eins mit New › Doc an.',
   docMore: 'Der Tab zeigt das Dokument wie im Dokument-Fenster – lesen, ändern und speichern wie dort. Entfernen geht nur im Dokument-Fenster bzw. im Cockpit „Notizen“.',
   missingDoc: 'Dieses Dokument gibt es nicht mehr.',
 } as const;
@@ -6355,7 +6358,7 @@ export const TERM_EXAMPLE: Record<string, string> = {
   'gruppe': 'die Gruppe „Recherche“ mit Wikipedia und zwei Fachseiten – hebst du sie hervor, werden Mail und Kalender blass.',
   'main stage': 'der große Slot in der Mitte mit deinem Mail-Portal, aus dem du gerade arbeitest.',
   'source desk': 'du arbeitest mit Mail, Kalender und Webseiten in Portalen; ein Pad schwebt darüber.',
-  'note desk': 'zwei Pads – Notizblock und Kanban – teilen sich den ganzen Desk wie Slots.',
+  'notes & docs desk': 'zwei Pads – Notizblock und Dokument – teilen sich den ganzen Desk wie Slots.',
   'project desk': 'Projektliste links, rechts der Steckbrief deines Projekts „Umzug“.',
   'task desk': 'oben „2 überfällig · 1 heute fällig“, darunter die Kacheln „Einkauf“ (To-do) und „Vertrieb“ (Kanban).',
   dokument: 'das Angebot „Umzug.xlsx“ hängt am Vorgang „Umzugsfirma beauftragen“ und öffnet sich als Tabelle mit Blatt-Reitern.',
@@ -7184,7 +7187,7 @@ export const EXPLAIN_TEXT = {
     deskName: { name: 'Desk-Name', what: 'Der Name des Desks, auf dem du gerade arbeitest. Ein Desk ist ein eigener Arbeitsplatz mit Slots, Portalen und Pads – z. B. einer je Projekt oder Monitor.', does: 'Zeigt, wo du bist. Ein Desk mit Projekt-Filter trägt den Namen seines Projekts; ein Zusatz-Desk lässt sich hier umbenennen.' },
     projectFilter: { name: 'Projekt-Filter', what: 'Der Chip neben dem Desk-Namen: „Alle Projekte“ oder „Nur <Projekt>“.', does: 'Ein Klick zeigt die Projekte. Wählst du eins, zeigt dieser Desk nur noch dieses Projekt: neue Notizen bekommen es von selbst, Suche, Library-Notizen und Fokus zeigen nur dieses. „Alle Projekte – kein Filter“ hebt das auf.', affects: ['Die Suche sucht dann nur im gewählten Projekt („In allen Projekten suchen“ am Ende hebt das auf).', 'Die Fokusanzeige zählt dann nur die Vorgänge dieses Projekts.'] },
     projectFilterClear: { name: 'Projekt-Filter aufheben', what: 'Das × neben „Nur <Projekt>“.', does: 'Hebt den Projekt-Filter auf: Der Desk bleibt, wie er ist, zeigt aber wieder alle Projekte. Die Meldung am Chip hat „Rückgängig“.' },
-    distribute: { name: 'Gleich verteilen', what: 'Der Knopf mit den vier Pfeilen.', does: 'Macht alle Portale (im Note Desk alle Pads) gleich groß – die Anordnung bleibt. Strg/⌘+Z holt die vorige Größe zurück.', keys: 'Alt/⌥+G', affects: ['Alle Slots bzw. Pads auf diesem Desk bekommen dieselbe Größe.'] },
+    distribute: { name: 'Gleich verteilen', what: 'Der Knopf mit den vier Pfeilen.', does: 'Macht alle Portale (im Notes & Docs Desk alle Pads) gleich groß – die Anordnung bleibt. Strg/⌘+Z holt die vorige Größe zurück.', keys: 'Alt/⌥+G', affects: ['Alle Slots bzw. Pads auf diesem Desk bekommen dieselbe Größe.'] },
     viewWheel: { name: 'View', what: 'Das Umschalt-Rad für die Anordnung der Portale.', does: 'Schaltet weiter: Dashboard → 2 × 2 → 2 → Solo. Scrollen über dem Rad oder Klick dreht es. Esc führt zurück zum Dashboard.', affects: ['Die Slots auf dem Desk ordnen sich neu an – Inhalte bleiben.'] },
     switchDesk: { name: 'Desk wechseln', what: 'Der Knopf mit den zwei Pfeilen.', does: 'Zeigt einen anderen Desk in diesem Browserfenster; ist er schon in einem eigenen Fenster offen, springt E-Sources dorthin. Mit Umschalt geht es zum vorigen Desk.', keys: 'Alt/⌥+K' },
     deskMode: { name: 'Arbeitsweise dieses Desks', what: 'Das Rad „Notes · Tasks · Projects · Sources“.', does: 'Wählt, womit der ganze Desk gefüllt ist: Notes = alle Pads, Tasks = alle Aufgaben-Sheets mit „Alle Aufgaben“, Projects = Projektliste und Steckbrief, Sources = Portale in Slots. Was nicht gewählt ist, ruht unsichtbar dahinter.', affects: ['Die ganze Fläche des Desks wechselt die Ansicht.'] },
@@ -7204,7 +7207,7 @@ export const EXPLAIN_TEXT = {
     pjAdd: { name: '+ Projekt', what: 'Der Knopf zum Anlegen.', does: 'Öffnet darunter ein Feld für den Namen; auf Wunsch wird es ein Unterprojekt. Ähnliche Namen zeigt E-Sources schon beim Tippen.' },
     pjSwitch: { name: 'Projekt auf diesem Desk', what: 'Das Rad „Projekt“ auf einem Desk mit Projekt-Filter.', does: 'Wechselt das gezeigte Projekt, ohne den Filter zu ändern. „Zurück zu …“ zeigt wieder das gefilterte Projekt, „An dieses Projekt binden“ setzt den Filter auf das gezeigte.' },
     pjView: { name: 'Ansicht des Projekts', what: 'Das Rad an der Projektzeile.', does: 'Wählt, was zum Projekt steht: Steckbrief, Formulare, PSP, Gantt, Netzplan, Ressourcen, Kanban, Backlog, Risiken, Änderungen, Entscheidungen, Meldungen u. a. Häufig Genutztes rückt nach vorn.', affects: ['Der Bereich unter der Projektliste zeigt die gewählte Ansicht.'] },
-    tabKind: { name: 'Zeigen', what: 'Das Rad „Zeigen“ in einem leeren Tab: Seite · Sheets · Projekt · Dokument.', does: 'Wählt, was dieser Tab zeigen soll. Der Kasten bleibt dabei, wie er ist – nur die Inhalte daneben und darunter wechseln. Angelegt wird hier nichts, der Tab zeigt nur, was es schon gibt.', affects: ['Daneben steht die passende Auswahl – welches Sheet, Projekt oder Dokument.', 'Darunter links der Weg dorthin (Adresse und Library bzw. Note Desk oder Project Desk öffnen); rechts stehen immer „Stapeln“ und „Portal schließen“.'] },
+    tabKind: { name: 'Zeigen', what: 'Das Rad „Zeigen“ in einem leeren Tab: Seite · Sheets · Projekt · Dokument.', does: 'Wählt, was dieser Tab zeigen soll. Der Kasten bleibt dabei, wie er ist – nur die Inhalte daneben und darunter wechseln. Angelegt wird hier nichts, der Tab zeigt nur, was es schon gibt.', affects: ['Daneben steht die passende Auswahl – welches Sheet, Projekt oder Dokument.', 'Darunter links der Weg dorthin (Adresse und Library bzw. Notes & Docs Desk oder Project Desk öffnen); rechts stehen immer „Stapeln“ und „Portal schließen“.'] },
     tabPick: { name: 'Auswahl', what: 'Der mittlere Platz im Kasten: Sheet, Projekt oder Dokument – je nach „Zeigen“.', does: 'Drehen wählt, was der Tab zeigt. Steht hier „–“, gibt es nichts zu wählen: bei „Seite“ nimmst du die Adresszeile oder die Library, sonst legst du erst etwas im Pad bzw. Project Desk an.' },
     tabView: { name: 'Ansicht', what: 'Der rechte Platz im Kasten.', does: 'Bei „Projekt“ wählt er die Ansicht – Steckbrief, Gantt, PSP, Kanban … Bei allen anderen Stellungen steht hier „–“.' },
     tabGo: { name: 'Zeigen (Knopf)', what: 'Der Knopf rechts im Kasten.', does: 'Zeigt das Gewählte in diesem Tab. Ausgegraut, solange nichts gewählt werden kann – z. B. bei „Seite“.', keys: 'Enter auf einem Rad' },

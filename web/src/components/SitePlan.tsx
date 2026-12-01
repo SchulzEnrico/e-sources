@@ -1,6 +1,6 @@
 /**
  * F-210 (V89): Lageplan als Menü-Seite – derselbe Baustein für „Platz wählen …“ (neues Pad,
- * Pad an anderen Platz), NewSlot und den Note Desk (NF-08). Der Plan zeigt die Kacheln wie das
+ * Pad an anderen Platz), NewSlot und den Notes & Docs Desk (NF-08). Der Plan zeigt die Kacheln wie das
  * Radar im Cockpit; die gewählte Lage erscheint zusätzlich als Rahmen auf dem echten Desk (L1).
  *
  * Bedienung: Zeiger über den Plan = Zone wählen, Klick = übernehmen. Tastatur (P7): Pfeile = Kachel,

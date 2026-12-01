@@ -8,7 +8,7 @@
 import type { Note, NoteView, NoteViewKind, Workspace } from './types';
 import { dayOf, idsIn, notesOf, titleOf, viewsOf } from './notes';
 
-/** Arten, die im Task Desk zu Hause sind (W17). Notizblock (`block`) gehört zum Note Desk. */
+/** Arten, die im Task Desk zu Hause sind (W17). Notizblock (`block`) gehört zum Notes & Docs Desk. */
 export const TASK_KINDS: readonly NoteViewKind[] = ['todo', 'kanban', 'eisenhower'];
 
 /** V190 (Doc V190, E2): die Priorisierung der Projektaufgaben (Matrix mit Besitzer „Projekt“) gehört ins Projekt, nicht hierher. */

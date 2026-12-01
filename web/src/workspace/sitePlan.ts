@@ -1,6 +1,6 @@
 /**
  * F-210 (V89): Lageplan – ein Baustein für „Platz wählen …“ (neues Pad, Pad an anderen Platz),
- * NewSlot und den Note Desk. Entschieden in V66 (P1, Weg C) und V89 (L1–L6, F1–F5):
+ * NewSlot und den Notes & Docs Desk. Entschieden in V66 (P1, Weg C) und V89 (L1–L6, F1–F5):
  * Jede Kachel (Slot bzw. Pad) hat fünf Zonen – Ränder oben/unten/links/rechts und die Mitte (ganz);
  * ein schmaler Streifen rund um den Plan ist der Desk-Rand.
  *
@@ -12,7 +12,7 @@ import { PLAN_TEXT } from './terms';
 export type PlanSide = 'top' | 'bottom' | 'left' | 'right';
 export type PlanZone = PlanSide | 'full';
 /** Wozu der Plan gerade dient – bestimmt nur Beschriftung und Vorschau. */
-/** `notes` = neues Pad im Note Desk (Mitte = als Reiter), `notesMove` = Pad dort versetzen (Mitte = tauschen). */
+/** `notes` = neues Pad im Notes & Docs Desk (Mitte = als Reiter), `notesMove` = Pad dort versetzen (Mitte = tauschen). */
 export type PlanKind = 'pad' | 'slot' | 'notes' | 'notesMove';
 
 export interface PlanTile {

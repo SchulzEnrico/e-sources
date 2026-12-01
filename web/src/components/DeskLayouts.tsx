@@ -64,7 +64,7 @@ interface Props {
   say: (text: string) => void;
   /** V88 (BL): neues Kanban-Board aus einer Vorlage anlegen und zeigen; fehlt = ohne Notizen. */
   onNewBoard?: (tpl: string) => void;
-  /** V91 (F-210 Schritt 5): nach Wechsel/Anlegen eines Notizen-Layouts in den Note Desk; fehlt = ohne Notizen. */
+  /** V91 (F-210 Schritt 5): nach Wechsel/Anlegen eines Notizen-Layouts in den Notes & Docs Desk; fehlt = ohne Notizen. */
   onNotesApplied?: () => void;
   /** V191 (F-250, L1/L4): Aufgaben-Layouts – nach Wechseln/Anlegen in den Task Desk. */
   onTasksApplied?: () => void;

@@ -219,7 +219,7 @@ function parseDeskLayouts(v: unknown, winIds: Set<string>): Record<string, DeskL
   return Object.keys(out).length ? out : undefined;
 }
 
-/** F-206 v8: Note Desk, Board-Layouts und Main Stage je Desk ('' = Main Desk). */
+/** F-206 v8: Notes & Docs Desk, Board-Layouts und Main Stage je Desk ('' = Main Desk). */
 /**
  * F-210 Schritt 5 (V91): Notizen-Layouts eines Desks – Namen, Bäume je Einstellung (jedes Pad
  * einmal), gespeicherte Pads mit bekannten Sheets. Ohne gültiges aktives Layout fällt alles weg.

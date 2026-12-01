@@ -65,7 +65,7 @@ const lower = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerC
 export function NotesCockpit(p: NotesCockpitProps) {
   const [show, setShow] = useState<'pads' | 'docs'>('pads');
   const { ws } = p;
-  // V90 (F-210 Schritt 4): Desks im Note Desk zeigen die Pads lückenlos wie auf dem Desk (Baum), ohne Dock
+  // V90 (F-210 Schritt 4): Desks im Notes & Docs Desk zeigen die Pads lückenlos wie auf dem Desk (Baum), ohne Dock
   const modes = loadModes();
   const notesOn = (desk: string) => modeOf(modes, desk) === 'notes';
   const treeOf = (desk: string) => {

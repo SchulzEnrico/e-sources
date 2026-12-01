@@ -85,7 +85,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', pic: 'Main Stage', picIfMissing: true, text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
     // V227 (Enrico 01.12.): ein Rad „New“ statt NewSlot · NewDoc · NewTask
     { id: 'newWheel', title: 'New', target: '.toolbar .tb-newmenu', text: 'Hinter „New“ stehen zwei Räder: das erste für Bedienelemente (Desk · Slot · Pad · Portal), das zweite für Inhalte (Note · Doc · Task · Project · Source). Drehen (Scrollen, Wischen, Pfeile) wählt, ein Klick oder Enter öffnet die Seite dazu; „‹ Zurück“ (← oder Esc) zeigt alle. Alt/⌥+N öffnet „Note“, Alt/⌥+B „Task“.' },
-    { id: 'deskMode', title: 'Note Desk · Task Desk · Project Desk · Source Desk', target: '.toolbar .tb-mode', text: 'Vier Ansichten je Desk: „Notes“ ordnet die Pads wie Slots als Arbeitsfläche, „Tasks“ zeigt alle Aufgaben-Sheets mit „Alle Aufgaben“, „Projects“ Projektliste und Steckbrief, „Sources“ die Portale. Das Rad gilt je Desk.' },
+    { id: 'deskMode', title: 'Notes & Docs Desk · Task Desk · Project Desk · Source Desk', target: '.toolbar .tb-mode', text: 'Vier Ansichten je Desk: „Notes“ ordnet die Pads wie Slots als Arbeitsfläche, „Tasks“ zeigt alle Aufgaben-Sheets mit „Alle Aufgaben“, „Projects“ Projektliste und Steckbrief, „Sources“ die Portale. Das Rad gilt je Desk.' },
     { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', pic: 'View', text: t('view') },
     // V211 (F-64 Rest): Gruppen – zeigt auf das Rad „Gruppe“, solange es noch keine gibt auf das erste Portal
     { id: 'groups', title: 'Gruppen', target: '.toolbar .tb-groupbox, main section[data-panel-id]', text: 'Portale lassen sich zu Gruppen bündeln (z. B. „Recherche“): im Portal ⋮ › „Zu Gruppe …“. Sobald es Gruppen gibt, steht oben das Rad „Gruppe“ – es hebt eine Gruppe hervor, die übrigen Portale treten zurück (Alt/⌥+Umschalt+G reihum). Wie, stellst du im Zahnrad unter „Zurücktreten“ ein: Blasser, Pausiert oder Aus – bei „Aus“ füllt die Gruppe den Desk, mit „Alle“ kommt dein Aufbau zurück.' },
@@ -224,7 +224,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'tasksNew',
       title: 'Neue Aufgaben-Sheets',
       target: `${C}.is-tasks .overview__new`,
-      text: 'Legt hier direkt eine To-do-Liste, ein Kanban-Board oder eine Eisenhower-Matrix an. Das neue Sheet erscheint unten in der Liste und bleibt auch im Note Desk, im Task Desk, im Portal-Tab und in der Suche abrufbar.',
+      text: 'Legt hier direkt eine To-do-Liste, ein Kanban-Board oder eine Eisenhower-Matrix an. Das neue Sheet erscheint unten in der Liste und bleibt auch im Notes & Docs Desk, im Task Desk, im Portal-Tab und in der Suche abrufbar.',
     },
     {
       id: 'tasksFilter',
@@ -575,7 +575,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
     },
     {
       id: 'mode',
-      title: 'Note Desk · Task Desk · Project Desk · Source Desk',
+      title: 'Notes & Docs Desk · Task Desk · Project Desk · Source Desk',
       target: '.toolbar .tb-mode',
       text: '„Notes“ legt die Pads dieses Desks wie Slots nebeneinander – eine Arbeitsfläche nur für Notizen. „Tasks“ kachelt die Aufgaben-Pads unter der Leiste „Alle Aufgaben“ (mit eigenen Aufgaben-Layouts und einer Main Stage für Dokument, Notiz oder Portal), „Projects“ die Projekte, „Sources“ bringt die Portale zurück.',
     },

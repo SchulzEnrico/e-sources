@@ -187,7 +187,7 @@ describe('Touren englisch (NF-04 Schritt 5, V241)', () => {
     expect(Object.keys(TOUR_EN).filter((k) => !ids.has(k))).toEqual([]);
   });
   it('jeder deutsche Schritt-Titel hat eine Übersetzung (außer Namen, die gleich bleiben)', () => {
-    const same = new Set(['Desk', 'Portal', 'Stack', 'View', 'Design', 'Feedback', 'Main Stage', 'Main Stage …', 'New', 'Radar', 'Layouts', 'Launcher', 'Pad', 'Sheets', 'Dock', 'Note Desk · Task Desk · Project Desk · Source Desk']);
+    const same = new Set(['Desk', 'Portal', 'Stack', 'View', 'Design', 'Feedback', 'Main Stage', 'Main Stage …', 'New', 'Radar', 'Layouts', 'Launcher', 'Pad', 'Sheets', 'Dock', 'Notes & Docs Desk · Task Desk · Project Desk · Source Desk']);
     const miss: string[] = [];
     for (const [k, st] of Object.entries(TOURS_DE))
       for (const s of st) if (!same.has(s.title) && !/^[0-9]/.test(s.title) && !TOUR_EN[`${k}.${s.id}`]?.title && k !== 'send') miss.push(`${k}.${s.id}`);

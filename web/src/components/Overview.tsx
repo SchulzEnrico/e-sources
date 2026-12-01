@@ -140,7 +140,7 @@ export interface OverviewProps {
   startFocus?: boolean;
   /** F-187: Modus „Layouts“ – Bedienung der Layouts und gleich in diesem Modus öffnen. */
   layoutOps?: LayoutOps;
-  /** V91 (F-210 Schritt 5): nach Wechsel eines Notizen-Layouts in den Note Desk schalten. */
+  /** V91 (F-210 Schritt 5): nach Wechsel eines Notizen-Layouts in den Notes & Docs Desk schalten. */
   onNotesApplied?: () => void;
   /** V191 (F-250): Aufgaben-Layouts angewendet – in den Task Desk. */
   onTasksApplied?: () => void;

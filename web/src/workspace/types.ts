@@ -316,7 +316,7 @@ export interface Workspace {
   clock?: ClockDay[];
   /** V187 (Z16): ab wann eine Abweichung Plan/Ist groß ist (Prozent und Stunden); fehlt = 20 % und 2 h. */
   devLimit?: { pct: number; h: number };
-  /** F-206 (v8): Note Desk, Board, Main Stage je Desk ('' = Main Desk). */
+  /** F-206 (v8): Notes & Docs Desk, Board, Main Stage je Desk ('' = Main Desk). */
   deskNotes?: Record<string, DeskNotes>;
   /** F-206 (v8): gewählte Darstellungen des Projektfokus; fehlt = alle (Werk, V96 `focusViewsOf`). */
   focusViews?: FocusView[];
@@ -792,6 +792,14 @@ export interface CardFieldDef {
 export type CardFieldValue = string | number | true;
 
 /** F-206: Wie eine Notiz entstand (wie BookmarkOrigin). */
+/** F-260 (V245, ZP2): Herkunftsvermerk einer Kopie aus einem anderen Projekt. */
+export interface CopiedFrom {
+  project: string;
+  name: string;
+  at: number;
+  note?: string;
+}
+
 export interface NoteOrigin {
   via: 'hand' | 'quick' | 'voice' | 'ink' | 'slot' | 'import';
   /** Zeitpunkt (ISO 8601). */
@@ -902,6 +910,8 @@ export interface Note {
   unsaved?: boolean;
   /** V118 (F-230 Option C): mitgeführte Fremddaten aus einem Import (unbekannte Task-Elemente, Zuordnungen). */
   foreign?: ForeignBag;
+  /** F-260 (V245, ZP2): Kopie aus einem anderen Projekt – Herkunft (Projekt-Id, Name zur Zeit der Kopie, Zeitpunkt, Original-Notiz). */
+  copiedFrom?: CopiedFrom;
   created: number;
   changed: number;
 }
@@ -1002,7 +1012,7 @@ export interface Pad {
   active: string;
   /** Im Dock statt schwebend. */
   docked?: boolean;
-  /** V103 (Enrico): im Note Desk geöffnet – Desk- und Project Desk zeigen es nicht (der Note Desk zeigt alle). */
+  /** V103 (Enrico): im Notes & Docs Desk geöffnet – Desk- und Project Desk zeigen es nicht (der Notes & Docs Desk zeigt alle). */
   notes?: true;
   /** V190 (Enrico 11:52): im Task Desk geöffnet – Source und Project Desk zeigen es nur im Dock. */
   tasks?: true;
@@ -1027,7 +1037,7 @@ export interface PadDesk {
   dock?: { edge: 'left' | 'right' | 'top' | 'bottom'; at: number; w?: number; folded?: boolean };
   /** Dock ganz weggeschaltet. */
   dockOff?: boolean;
-  /** F-210 Schritt 4 (V90, F1): Teilungsbaum der Pads im Note Desk – seit V91 nur noch beim Laden
+  /** F-210 Schritt 4 (V90, F1): Teilungsbaum der Pads im Notes & Docs Desk – seit V91 nur noch beim Laden
    *  gelesen und in das aktive Notizen-Layout übernommen (`adoptOldTree`). */
   notes?: Node;
 }
@@ -1150,7 +1160,7 @@ export interface Project {
   figLayout?: Record<string, Record<string, { dx: number; dy: number }>>;
   /** V155 (F-236 B Schritt 3, G5): Farbe einzelner Kästen je Grafik, abweichend von der Layout-Vorlage – Kasten-Id › #rrggbb. */
   figTone?: Record<string, Record<string, string>>;
-  /** V140 (F-237 H6): Eisenhower-Matrizen aus dem Note Desk, die in 15.2 abgebildet sind (Ids von Sheets). */
+  /** V140 (F-237 H6): Eisenhower-Matrizen aus dem Notes & Docs Desk, die in 15.2 abgebildet sind (Ids von Sheets). */
   eisenMaps?: string[];
   /** V140 (F-237): in 15.2 gewählte Matrix. */
   eisenSel?: string;
@@ -1572,7 +1582,7 @@ export interface StageShare {
 
 /** F-206 (V65): Note-Einstellungen eines Desks (Board, Main Stage). */
 export interface DeskNotes {
-  /** Note Desk: Desk ist ein Board. */
+  /** Notes & Docs Desk: Desk ist ein Board. */
   noteMode?: boolean;
   /** F-210 Schritt 5 (V91, Z1–Z4): Notizen-Layouts – Pads mit Sheets und Baum je Bildschirm (wie deskLayouts). */
   board?: NotesLayouts;

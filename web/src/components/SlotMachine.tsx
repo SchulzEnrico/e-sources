@@ -34,11 +34,21 @@ type Phase = 'ready' | 'spin' | 'done';
 const STOPS = [700, 1050, 1400];
 const SHORT = 3;
 const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+// V245 (F-264, Enrico 19:13): Kästchen „Animation überspringen“ – je Gerät gemerkt
+const SKIP_KEY = 'esource.jackpotSkip.v1';
+const skipSaved = (): boolean => {
+  try {
+    return localStorage.getItem(SKIP_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 export function SlotMachine({ ws, here, slots, onCleanup, onMerge, onClose }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
   const lever = useRef<HTMLButtonElement>(null);
   const [phase, setPhase] = useState<Phase>('ready');
+  const [noAnim, setNoAnim] = useState(skipSaved);
   // Ergebnis wird beim Ziehen festgehalten, damit es sich während der Anzeige nicht verschiebt
   const [groups, setGroups] = useState<DupGroup[]>([]);
   const [skip, setSkip] = useState<Set<string>>(new Set());
@@ -92,7 +102,7 @@ export function SlotMachine({ ws, here, slots, onCleanup, onMerge, onClose }: Pr
       setPhase('done');
       setSaid(result);
     };
-    if (still()) return finish();
+    if (still() || noAnim) return finish();
     setPhase('spin');
     setStopped(0);
     setSaid(JACKPOT_TEXT.spinning);
@@ -205,6 +215,23 @@ export function SlotMachine({ ws, here, slots, onCleanup, onMerge, onClose }: Pr
               <Icon name="jackpot" size={16} />
               {pulled ? JACKPOT_TEXT.again : JACKPOT_TEXT.lever}
             </button>
+            <label className="slot__skip" title={JACKPOT_TEXT.skipAnimHint}>
+              <input
+                type="checkbox"
+                checked={noAnim}
+                onChange={(e) => {
+                  const on = e.currentTarget.checked;
+                  setNoAnim(on);
+                  try {
+                    if (on) localStorage.setItem(SKIP_KEY, '1');
+                    else localStorage.removeItem(SKIP_KEY);
+                  } catch {
+                    /* ohne Speicher nur für jetzt */
+                  }
+                }}
+              />
+              {JACKPOT_TEXT.skipAnim}
+            </label>
           </div>
           {win && (
             <span className="slot__coins" aria-hidden="true">

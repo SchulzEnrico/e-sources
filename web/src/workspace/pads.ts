@@ -96,7 +96,7 @@ export function createPad(ws: Workspace, desk: string, sheets: string[], opts: {
 
 /**
  * V162 (Enrico 15:43): Reiter herausziehen – das Sheet verlässt sein Pad und wird ein eigenes Pad (oben, an `place`;
- * im Note Desk `notes`). Ein Pad mit nur diesem Reiter bleibt, wie es ist – dann versetzt man das Pad selbst.
+ * im Notes & Docs Desk `notes`). Ein Pad mit nur diesem Reiter bleibt, wie es ist – dann versetzt man das Pad selbst.
  */
 export function tearOut(ws: Workspace, desk: string, sheetId: string, opts: { id: string; place?: PadPlace; notes?: boolean }): Workspace {
   const from = padWith(ws, sheetId);
@@ -344,7 +344,7 @@ export const DOCK_TAB_W = 40;
  * anderen Bereichs zusätzlich im Dock – ohne dass sie dafür verändert werden.
  */
 export const dockedOn = (ws: Workspace, desk: string, tasks?: boolean): Pad[] => padsOn(ws, desk).filter((p) => p.docked || (tasks !== undefined && !p.notes && !!p.tasks !== tasks));
-/** V103 (Enrico): Pads für Desk- und Project Desk – ohne die aus dem Note Desk; V190: `tasks` = nur die des Task Desks bzw. nur die anderen. */
+/** V103 (Enrico): Pads für Desk- und Project Desk – ohne die aus dem Notes & Docs Desk; V190: `tasks` = nur die des Task Desks bzw. nur die anderen. */
 export const deskPadsOn = (ws: Workspace, desk: string, tasks = false): Pad[] => padsOn(ws, desk).filter((p) => !p.notes && !!p.tasks === tasks);
 /** V190: Pads als „aus dem Task Desk“ markieren bzw. lösen (ins Dock gelegte gehören allen Bereichen). */
 export function setTasksOnly(ws: Workspace, ids: readonly string[], on: boolean): Workspace {
@@ -359,7 +359,7 @@ export function setTasksOnly(ws: Workspace, ids: readonly string[], on: boolean)
   });
   return changed ? withPads(ws, pads) : ws;
 }
-/** V103: Pads als „aus dem Note Desk“ markieren bzw. in den Desk holen (ins Dock gelegte gehören immer zum Desk). */
+/** V103: Pads als „aus dem Notes & Docs Desk“ markieren bzw. in den Desk holen (ins Dock gelegte gehören immer zum Desk). */
 export function setNotesOnly(ws: Workspace, ids: readonly string[], on: boolean): Workspace {
   const set = new Set(ids);
   let changed = false;
@@ -451,7 +451,7 @@ export function dockPad(ws: Workspace, padId: string, on: boolean): Workspace {
 
 /** D5/D6: alle Pads eines Desks ins Dock bzw. alle verteilen. Ins Dock: das bisher oberste bleibt vorn. */
 export function dockAll(ws: Workspace, desk: string, on: boolean): Workspace {
-  // V103: Pads aus dem Note Desk bleiben dort
+  // V103: Pads aus dem Notes & Docs Desk bleiben dort
   const list = padsOn(ws, desk).filter((p) => !!p.docked !== on && !p.notes);
   if (!list.length) return ws;
   const ids = new Set(list.map((p) => p.id));
@@ -598,7 +598,7 @@ export function restoreSheet(ws: Workspace, u: SheetUndo): Workspace {
 }
 
 /**
- * V87 (Enrico): Im Note Desk liegen alle Pads des Desks verteilt im Raster (wie „Gleich verteilen“ bei Slots)
+ * V87 (Enrico): Im Notes & Docs Desk liegen alle Pads des Desks verteilt im Raster (wie „Gleich verteilen“ bei Slots)
  * statt nur das oberste als Vollbild. Spalten = ⌈√n⌉, Reihen = ⌈n / Spalten⌉; die letzte Reihe wird breiter.
  * Freie Anordnung kommt mit dem Lageplan (F-210).
  */

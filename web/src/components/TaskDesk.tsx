@@ -13,7 +13,7 @@ import { FreeMark } from './FreeMark';
  * V189 (F-248, Doc „V188 – Word und Excel im Portal“, W15–W18): Task Desk – Bereich „Aufgaben“.
  * Oben die Leiste „Alle Aufgaben“ (überfällig, heute fällig) über alle Boards und Listen, darunter alle Aufgaben-Sheets
  * als Kacheln mit Zahlen und Projektlogo (W22). Öffnen legt das Sheet in ein Pad über dem Task Desk – liegt es schon in
- * einem Pad (auch im Note Desk), wird dasselbe Sheet gezeigt, kein Duplikat (W18).
+ * einem Pad (auch im Notes & Docs Desk), wird dasselbe Sheet gezeigt, kein Duplikat (W18).
  * Dieselbe Ansicht steht im Cockpit „Aufgaben“ (NF-08 „weitestgehend gleicher Aufbau“).
  * Tastatur: Tab erreicht Neu-Knöpfe, Filter, Leiste und Kacheln; in den Kacheln wandern Pfeile, Pos1/Ende springen.
  */

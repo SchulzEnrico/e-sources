@@ -485,7 +485,7 @@ function DeskApp(props: DeskProps) {
   const [active, setActive] = useState<string | null>(mine[0]?.id ?? null);
   /** F-206 Schritt 3: Pads aus-/einblenden (nur in diesem Fenster) und geöffnete Note je Notizblock. */
   const [padsHidden, setPadsHidden] = useState(false);
-  // V75 (F-215): Source Desk / Note Desk je Desk (je Gerät); Telefon = schmal → startet im Note Desk
+  // V75 (F-215): Source Desk / Notes & Docs Desk je Desk (je Gerät); Telefon = schmal → startet im Notes & Docs Desk
   // V159: Start je Desk im zuletzt auf diesem Gerät gewählten Modus (erster Start: Notizen)
   const [deskModes, setDeskModes] = useState(() => startModes(!win));
   // V76 (Enrico: Querformat auf dem Telefon): Telefon = schmal oder im Querformat niedrig mit Touch – sonst sprang
@@ -527,7 +527,7 @@ function DeskApp(props: DeskProps) {
     const word = colorWord(f.color);
     return { color: f.level ? loadColor(f.level) : undefined, text: FOCUS_SHOW_TEXT.desk(word, pointsText(f.points), f.panels), word };
   };
-  /** V90 (Enrico): im Note Desk öffnet das Cockpit gleich in „Notizen“. */
+  /** V90 (Enrico): im Notes & Docs Desk öffnet das Cockpit gleich in „Notizen“. */
   const notesModeRef = useRef(false);
   const tasksModeRef = useRef(false);
   const toggleOverview = useCallback(() => {
@@ -536,7 +536,7 @@ function DeskApp(props: DeskProps) {
     setOverviewFeedback(false);
     setOverviewDecision(null);
     setOverviewTasks(false);
-    setOverviewNotes(notesModeRef.current); // V85: Fokus-Knopf öffnet die Portale – V90: im Note Desk die Notizen
+    setOverviewNotes(notesModeRef.current); // V85: Fokus-Knopf öffnet die Portale – V90: im Notes & Docs Desk die Notizen
     setOverview((o) => !o);
   }, []);
   // F-28: Strg/⌘+. klappt die Übersicht auf und zu.
@@ -1508,7 +1508,7 @@ function DeskApp(props: DeskProps) {
   // ---------------------------------------------------------------- F-206 Schritt 3: Pads
 
   /** Schwebende Pads dieses Desks (Reihenfolge = Stapel, zuletzt = oben). */
-  // V103 (Enrico): Pads aus dem Note Desk bleiben dort – Desk- und Project Desk zeigen sie nicht
+  // V103 (Enrico): Pads aus dem Notes & Docs Desk bleiben dort – Desk- und Project Desk zeigen sie nicht
   // V190 (Enrico 11:52): im Task Desk schweben nur seine Pads, die anderen liegen dort im Dock – und umgekehrt
   const deskPads = deskPadsOn(ws, win, !phone && modeOf(deskModes, win, phone) === 'tasks').filter((p) => !p.docked);
   const slotRectOf = (panelId: string | null) => (panelId ? shownView.slots.find((s) => s.panels.some((m) => m.id === panelId))?.rect : undefined);
@@ -1605,11 +1605,11 @@ function DeskApp(props: DeskProps) {
     }
     newSlot(pick.zone, pick.tile ?? undefined);
   };
-  // V75 (F-215): Note Desk – das oberste Pad füllt den Desk; fehlt eins, legt E-Sources es an
+  // V75 (F-215): Notes & Docs Desk – das oberste Pad füllt den Desk; fehlt eins, legt E-Sources es an
   // V76 (Enrico: „Schalte die Notizen in der Mobilansicht vorerst weg“): auf dem Telefon keine Pads, kein NewPad
   // und kein Umschalter – erst alle Funktionen, die Mobilansicht der Notizen kommt später
-  // V171 (Enrico 19:45: „Auf dem Smartphone sollte vorerst nur der Note Desk verfügbar sein“): auf dem Telefon gibt es
-  // die Notizen wieder (ersetzt V76), aber nur den Note Desk – kein Desk- und kein Project Desk, kein Umschalt-Rad
+  // V171 (Enrico 19:45: „Auf dem Smartphone sollte vorerst nur der Notes & Docs Desk verfügbar sein“): auf dem Telefon gibt es
+  // die Notizen wieder (ersetzt V76), aber nur den Notes & Docs Desk – kein Desk- und kein Project Desk, kein Umschalt-Rad
   const notesOff = false;
   const notesMode = phone || modeOf(deskModes, win, phone) === 'notes';
   notesModeRef.current = notesMode;
@@ -1668,7 +1668,7 @@ function DeskApp(props: DeskProps) {
     sayLive(text);
     if (m === 'notes' || m === 'tasks') setPadsHidden(false);
   };
-  // V160 (Entscheidung V159 „Portale“, P7): Knopf im leeren Tab „Note Desk öffnen“ bzw. „Project Desk öffnen“
+  // V160 (Entscheidung V159 „Portale“, P7): Knopf im leeren Tab „Notes & Docs Desk öffnen“ bzw. „Project Desk öffnen“
   const setDeskModeRef = useRef(setDeskMode);
   setDeskModeRef.current = setDeskMode;
   useEffect(() => {
@@ -1718,17 +1718,20 @@ function DeskApp(props: DeskProps) {
     holdProjectLink(l);
     window.dispatchEvent(new CustomEvent(STEER_EVENT));
   }, []);
-  // V81 (D12): im Note Desk gibt es kein Dock – dort zählen alle Pads, auch die aus dem Dock
+  // V81 (D12): im Notes & Docs Desk gibt es kein Dock – dort zählen alle Pads, auch die aus dem Dock
   const allPads = padsOn(ws, win);
-  // V191 (F-250, Doc V190 L1–L6): Task Desk wie der Note Desk – die Aufgaben-Pads liegen gekachelt im eigenen
+  // V245 (F-261, Enrico 19:05): der Notes & Docs Desk („Notes & Docs“) zeigt nur seine eigenen Pads – Aufgaben-Pads des
+  // Task Desks (`tasks`) erscheinen dort nicht mehr an gleicher Stelle
+  const notePads = allPads.filter((p) => !p.tasks);
+  // V191 (F-250, Doc V190 L1–L6): Task Desk wie der Notes & Docs Desk – die Aufgaben-Pads liegen gekachelt im eigenen
   // Teilungsbaum (Aufgaben-Layouts, `deskNotes[desk].tasks`); Kanten ziehen, Rad „Ansicht“, „Gleich verteilen“ wie dort
   const tileMode = notesMode || tasksMode;
-  const tilePads = notesMode ? allPads : tasksMode ? deskPads : [];
+  const tilePads = notesMode ? notePads : tasksMode ? deskPads : [];
   const tileRealm: NL.LayoutRealm = tasksMode ? 'tasks' : 'notes';
   useEffect(() => {
-    if (notesMode && allPads.length === 0) dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() });
-  }, [notesMode, allPads.length, win]); // eslint-disable-line react-hooks/exhaustive-deps
-  // V103 (Enrico): Pads gehören zu dem Modus, in dem sie geöffnet wurden. Neu im Note Desk = nur dort;
+    if (notesMode && notePads.length === 0) dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() });
+  }, [notesMode, notePads.length, win]); // eslint-disable-line react-hooks/exhaustive-deps
+  // V103 (Enrico): Pads gehören zu dem Modus, in dem sie geöffnet wurden. Neu im Notes & Docs Desk = nur dort;
   // im Desk- oder Project Desk neu geöffnet bzw. ein Sheet darin geöffnet = gehört (wieder) zum Desk.
   const padSnap = useRef<{ win: string; pads: Map<string, string>; top?: string } | null>(null);
   useEffect(() => {
@@ -1755,18 +1758,18 @@ function DeskApp(props: DeskProps) {
   const FULL = { x: 0, y: 0, w: 1, h: 1 };
   // V87 (Enrico): Vollbild je Pad (in beiden Modi) – Knopf im Kopf des Pads, zurück zur Übersicht
   const [fullPad, setFullPad] = useState<string | null>(null);
-  const fullOn = fullPad && (notesMode ? allPads : deskPads).some((x) => x.id === fullPad) ? fullPad : null;
+  const fullOn = fullPad && (notesMode ? notePads : deskPads).some((x) => x.id === fullPad) ? fullPad : null;
   const toggleFull = (id: string, name: string) => {
     const on = fullOn !== id;
     setFullPad(on ? id : null);
     if (on) dispatch({ type: 'padRaise', id });
     sayLive(on ? PAD_TEXT.fullNow(name) : PAD_TEXT.fullBack);
   };
-  // V87 (Enrico): im Note Desk alle Pads verteilt im Raster, feste Reihenfolge (nicht nach „oben“)
+  // V87 (Enrico): im Notes & Docs Desk alle Pads verteilt im Raster, feste Reihenfolge (nicht nach „oben“)
   const noteOrder = [...tilePads].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const padOrder = [...deskPads].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-  // ---------------------------------------------------------------- F-210 Schritt 4 (V90): Note Desk als Baum (F1–F5)
+  // ---------------------------------------------------------------- F-210 Schritt 4 (V90): Notes & Docs Desk als Baum (F1–F5)
   // Pads liegen lückenlos im Teilungsbaum wie Slots; seit V91 (Z2) liegt der Baum im aktiven Notizen-Layout je Bildschirm.
   const noteMin: T.Min = { w: Math.min(1, PAD_MIN.w / iw), h: Math.min(1, PAD_MIN.h / ih) };
   const noteKey = linesKey(setup.cls, setup.orientation);
@@ -1780,10 +1783,10 @@ function DeskApp(props: DeskProps) {
   const [noteDraft, setNoteDraft] = useState<T.Node | null>(null);
   const noteTree = noteDraft ?? noteSync.tree;
   const noteRects = T.rects(noteTree);
-  // V111 (Enrico: „der View Button geht dort auch nicht“): View im Note Desk – Dashboard (alle Pads im Baum),
+  // V111 (Enrico: „der View Button geht dort auch nicht“): View im Notes & Docs Desk – Dashboard (alle Pads im Baum),
   // 2 × 2, 2 oder Solo, jeweils ab dem obersten (zuletzt benutzten) Pad in Lesereihenfolge; der Baum bleibt unverändert
   const [notesView, setNotesView0] = useState<ViewKind>('area');
-  // V112 (Enrico: „Wenn ich im Note Desk auf ein Pad klicke … wechseln dann die Fenster ihre Position“): Die View
+  // V112 (Enrico: „Wenn ich im Notes & Docs Desk auf ein Pad klicke … wechseln dann die Fenster ihre Position“): Die View
   // beginnt bei dem Pad, das beim Umschalten oben war – ein Klick aktiviert danach nur noch und rotiert nichts
   const [viewStart, setViewStart] = useState<string | undefined>(undefined);
   // V198 (offen seit V195 „Task Desk Solo mit Stage: Pads nur über einen View-Wechsel erreichbar“): in Solo wählt das
@@ -1990,7 +1993,7 @@ function DeskApp(props: DeskProps) {
     const r = T.rects(t).get(id);
     if (r) sayLive(NOTES_TREE_TEXT.sized(Math.round(r.w * iw), Math.round(r.h * ih)));
   };
-  /** F1: „Gleich verteilen“ – im Note Desk für die Pads (gleicher Knopf, gleiche Taste wie bei Slots, NF-08). */
+  /** F1: „Gleich verteilen“ – im Notes & Docs Desk für die Pads (gleicher Knopf, gleiche Taste wie bei Slots, NF-08). */
   // V210 (Enrico 30.11.): Pad als Main Stage – Scheinwerfer im Pad-Kopf; zurück holt die Anordnung von vorher
   const padStageBack = useRef(new Map<string, T.Node | null>());
   const togglePadStage = (id: string, name: string, at: HTMLElement | null) => {
@@ -2015,7 +2018,7 @@ function DeskApp(props: DeskProps) {
     saveNotes(NT.equalNotes(noteTree));
     notify(NOTES_TREE_TEXT.even(T.leaves(noteTree).length));
   };
-  // F3/F1: Lageplan im Note Desk – Kacheln = Pads; neues Pad: Mitte = als Reiter; Pad versetzen: Mitte = tauschen
+  // F3/F1: Lageplan im Notes & Docs Desk – Kacheln = Pads; neues Pad: Mitte = als Reiter; Pad versetzen: Mitte = tauschen
   const notesPlan = (title: string, kind: 'notes' | 'notesMove', self: string | null, onTake: (pick: PlanPick) => void) => (done: () => void, back: () => void) => {
     const tiles = NT.noteTilesOf(noteTree, noteName);
     const first = self ? (tiles.find((x) => x.id !== self)?.id ?? null) : (tilePads.at(-1)?.id ?? tiles[0]?.id ?? null);
@@ -2088,9 +2091,9 @@ function DeskApp(props: DeskProps) {
   };
   // V162 (Enrico 15:43: „Man kann einen Tab nicht an die Position eines neuen Pads ziehen und es somit aus dem bisherigen
   // Pad auslagern“ – „natürlich auch im Source Desk“): Reiter ziehen wie im Browser. Über einem anderen Pad = als Reiter
-  // dorthin; im Note Desk am Rand eines Pads bzw. der Fläche = neues Pad an dieser Seite; im Source Desk auf freier
+  // dorthin; im Notes & Docs Desk am Rand eines Pads bzw. der Fläche = neues Pad an dieser Seite; im Source Desk auf freier
   // Fläche = neues Pad an dieser Stelle (in der Größe des alten). Einziger Reiter: im Source Desk wandert das Pad,
-  // im Note Desk Hinweis auf den Kopf. Vorschau als Fläche wie beim Andocken, Meldung danach am neuen Ort.
+  // im Notes & Docs Desk Hinweis auf den Kopf. Vorschau als Fläche wie beim Andocken, Meldung danach am neuen Ort.
   type TearDrop = { kind: 'into'; pad: string } | { kind: 'side'; target: string; zone: T.Side } | { kind: 'free'; place: PadPlace } | { kind: 'move'; place: PadPlace };
   const [tearDrag, setTearDrag] = useState<{ sheet: string; name: string; x: number; y: number; drop: TearDrop | null; rect: CSSProperties | null; label: string } | null>(null);
   // V163: Meldung am Ort – unter dem Reiter im Ziel-Pad (erst nach dem Zeichnen vorhanden)
@@ -2204,9 +2207,9 @@ function DeskApp(props: DeskProps) {
     sayLive(text);
   };
   const padLayer =
-    !notesOff && (notesMode ? allPads.length > 0 : (!padsHidden && deskPads.length > 0) || !!taskStage) ? (
+    !notesOff && (notesMode ? notePads.length > 0 : (!padsHidden && deskPads.length > 0) || !!taskStage) ? (
       <div className={`padlayer${tileMode ? ' is-notes' : ''}${tasksMode ? ' is-tasks' : ''}`}>
-        {(fullOn ? (notesMode ? allPads : deskPads).filter((x) => x.id === fullOn) : tileMode ? (noteViewRects ? noteOrder.filter((x) => noteViewRects.has(x.id)) : noteOrder) : padOrder).map((p, i) => {
+        {(fullOn ? (notesMode ? notePads : deskPads).filter((x) => x.id === fullOn) : tileMode ? (noteViewRects ? noteOrder.filter((x) => noteViewRects.has(x.id)) : noteOrder) : padOrder).map((p, i) => {
           const z = tileMode ? i : deskPads.indexOf(p);
           const place = fullOn ? FULL : tileMode ? (noteViewRects?.get(p.id) ?? noteRects.get(p.id) ?? FULL) : (placeOf(ws, win, p.id) ?? padHome(p));
           const tiled = tileMode && !fullOn;
@@ -3392,7 +3395,7 @@ function DeskApp(props: DeskProps) {
   };
 
   // V111 (Enrico: „Tastenkürzel zurück, wenn man ein Pad oder Panel versehentlich verschoben hat“): Strg/⌘+Z außerhalb
-  // von Eingabefeldern macht die letzte Anordnung rückgängig (Portale, Pads, Note Desk); Felder behalten ihr eigenes
+  // von Eingabefeldern macht die letzte Anordnung rückgängig (Portale, Pads, Notes & Docs Desk); Felder behalten ihr eigenes
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== 'KeyZ' || e.repeat) return;
@@ -4894,24 +4897,24 @@ function DeskApp(props: DeskProps) {
           </span>
         )}
         {/* F-127: Knopf „Ansicht“ – Arbeitsfläche → 2 × 2 → 2 → 1; V83 (F-216): als Umschalt-Rad (Anschlag) */}
-        {/* V172: auf dem Telefon zeigt der Note Desk immer ein Pad – statt View wechselt das Rad „Pad“ zwischen den Pads */}
+        {/* V172: auf dem Telefon zeigt der Notes & Docs Desk immer ein Pad – statt View wechselt das Rad „Pad“ zwischen den Pads */}
         {phone && notesMode ? (
-          allPads.length > 1 && (
+          notePads.length > 1 && (
             // V174: Rad „Pad“ sichtbar beschriftet wie „Zeigen“ in der Hilfe (Begriffe sichtbar erklären)
             <span className="tb-padbox">
             <span className="tb-padname" aria-hidden="true">{PHONE_PAD_TEXT.label}</span>
             <ModeWheel
               className="tb-viewwheel tb-padwheel"
               label={PHONE_PAD_TEXT.label}
-              value={allPads.at(-1)?.id ?? ''}
+              value={notePads.at(-1)?.id ?? ''}
               onChange={(id) => {
-                const p = allPads.find((x) => x.id === id);
+                const p = notePads.find((x) => x.id === id);
                 if (!p) return;
                 dispatch({ type: 'padRaise', id });
                 sayLive(PHONE_PAD_TEXT.now(padName(p)));
               }}
-              options={(noteSync.tree ? T.readingOrder(noteSync.tree).filter((id) => allPads.some((x) => x.id === id)) : noteOrder.map((x) => x.id)).map((id) => {
-                const p = allPads.find((x) => x.id === id)!;
+              options={(noteSync.tree ? T.readingOrder(noteSync.tree).filter((id) => notePads.some((x) => x.id === id)) : noteOrder.map((x) => x.id)).map((id) => {
+                const p = notePads.find((x) => x.id === id)!;
                 return { id, name: padName(p), hint: PHONE_PAD_TEXT.hint(padName(p)) };
               })}
             />
@@ -5415,7 +5418,7 @@ function DeskApp(props: DeskProps) {
                 if (page === 'layout') return (
             <>
               {back('layout')}
-              {/* F-51: Layouts dieses Desks; V91 (F-210 Schritt 5, Z3): im Note Desk die Notizen-Layouts */}
+              {/* F-51: Layouts dieses Desks; V91 (F-210 Schritt 5, Z3): im Notes & Docs Desk die Notizen-Layouts */}
               <Item icon="layouts"
                 onClick={() => {
                   close();

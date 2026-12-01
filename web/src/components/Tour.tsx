@@ -16,6 +16,7 @@ function topLeftOf(sel: string): HTMLElement | null {
 import { ovfBarsOf, ovfConceal, ovfReveal } from './Overflow';
 import { picFor } from '../workspace/termPics';
 import { TermPic } from './TermPic';
+import { TOUR_TEXT } from '../workspace/terms';
 
 const visible = (sel: string) => {
   const el = document.querySelector<HTMLElement>(sel);
@@ -229,7 +230,7 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
         aria-describedby="tour-text"
       >
         <p className="tour__count">
-          Schritt {i + 1} von {steps.length}
+          {TOUR_TEXT.step(i + 1, steps.length)}
         </p>
         <h2 id="tour-title" className="tour__title">
           {step.title}
@@ -253,16 +254,16 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
         {auto && (
           <label className="tour__nomore">
             <input type="checkbox" checked={noMore} onChange={(e) => setNoMore(e.target.checked)} />
-            Nicht mehr automatisch anzeigen
+            {TOUR_TEXT.noAuto}
           </label>
         )}
         <div className="tour__nav">
           <button type="button" onClick={end} className="tour__skip">
-            {last ? 'Schließen' : 'Tour beenden'}
+            {last ? TOUR_TEXT.close : TOUR_TEXT.end}
           </button>
           {i > 0 && (
-            <button type="button" onClick={() => setI(i - 1)} aria-label="Zurück (Pfeil links)">
-              ← Zurück
+            <button type="button" onClick={() => setI(i - 1)} aria-label={TOUR_TEXT.backLabel}>
+              {TOUR_TEXT.back}
             </button>
           )}
           {step.action && (onAction || step.link) && (
@@ -270,8 +271,8 @@ export function Tour({ tour = 'start', auto = false, onClose, onAutoOff, onActio
               {step.action}
             </button>
           )}
-          <button ref={next} type="button" className="tour__next" onClick={() => (last ? end() : setI(i + 1))} aria-label={last ? 'Fertig' : 'Weiter (Pfeil rechts)'}>
-            {last ? 'Fertig' : 'Weiter →'}
+          <button ref={next} type="button" className="tour__next" onClick={() => (last ? end() : setI(i + 1))} aria-label={last ? TOUR_TEXT.done : TOUR_TEXT.nextLabel}>
+            {last ? TOUR_TEXT.done : TOUR_TEXT.next}
           </button>
         </div>
       </div>

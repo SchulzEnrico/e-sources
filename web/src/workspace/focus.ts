@@ -6,7 +6,7 @@ import * as T from './tree';
 import type { FRect } from './tree';
 import { setupOfWindow } from './move';
 import { stageOf } from './stage';
-import { FOCUS_SHOW_TEXT as FS } from './terms';
+import { FOCUS_SHOW_TEXT as FS, PLACE_TEXT } from './terms';
 
 // ---------------------------------------------------------------- F-29 Gesamtfokus
 
@@ -275,22 +275,17 @@ export function radarResize(tree: T.Node, leaf: string, axis: 'w' | 'h', grow: b
 
 /** F-153: Lage einer Area in Worten, z. B. „rechts oben“, „Mitte“, „links, ganze Höhe“. */
 export function placeText(r: FRect): string {
-  const third = (from: number, size: number, words: [string, string, string]) => {
-    if (size > 0.9) return '';
+  // Drittel der Fläche: 0/1/2 = links/Mitte/rechts bzw. oben/Mitte/unten, -1 = über (fast) die ganze Breite/Höhe
+  const third = (from: number, size: number) => {
+    if (size > 0.9) return -1;
     const c = from + size / 2;
-    return c < 1 / 3 ? words[0] : c > 2 / 3 ? words[2] : words[1];
+    return c < 1 / 3 ? 0 : c > 2 / 3 ? 2 : 1;
   };
-  const h = third(r.x, r.w, ['links', 'Mitte', 'rechts']);
-  const v = third(r.y, r.h, ['oben', 'Mitte', 'unten']);
-  if (!h && !v) return 'ganze Fläche';
-  if (!h) return `${v}, ganze Breite`;
-  if (!v) return `${h}, ganze Höhe`;
-  if (h === 'Mitte' && v === 'Mitte') return 'Mitte';
-  return h === 'Mitte' ? `Mitte ${v}` : v === 'Mitte' ? `${h} Mitte` : `${h} ${v}`;
+  return PLACE_TEXT.place(third(r.x, r.w), third(r.y, r.h));
 }
 
-/** F-153: Ansage nach dem Anordnen, z. B. „„Recherche“ liegt jetzt rechts oben, 33 % breit, 50 % hoch.“ */
+/** Ansage nach dem Anordnen: Lage und Größe eines Slots in Worten (Wortlaut in PLACE_TEXT, terms.ts). */
 export function arrangeText(name: string, r: FRect): string {
-  const size = [r.w <= 0.9 && `${Math.round(r.w * 100)} % breit`, r.h <= 0.9 && `${Math.round(r.h * 100)} % hoch`].filter(Boolean).join(', ');
-  return `„${name}“ liegt jetzt ${placeText(r)}${size ? `, ${size}` : ''}.`;
+  const size = [r.w <= 0.9 && PLACE_TEXT.wide(Math.round(r.w * 100)), r.h <= 0.9 && PLACE_TEXT.high(Math.round(r.h * 100))].filter(Boolean).join(', ');
+  return PLACE_TEXT.arranged(name, placeText(r), size);
 }

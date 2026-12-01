@@ -6,6 +6,8 @@
  */
 import type * as DE from './terms';
 import { trForm } from './formWords.en';
+import { GLOSS_KEY_EN, trHelp } from './helpWords.en';
+import { trTour } from './tourWords.en';
 
 // `as const`-Gruppen tragen den deutschen Wortlaut als Typ – hier zählt nur „Text“ bzw. dieselben Parameter.
 type Widen<R> = R extends string ? string : R;
@@ -7085,6 +7087,155 @@ export const EN: EnglishTerms = {
   },
   FORM_WORDS: {
     tr: (s) => trForm(s),
+  },
+  HELP_TEXT: {
+    groups: { Begriffe: 'Terms', Ansicht: 'View', Anlegen: 'Create', Bedienung: 'Operation' },
+    title: 'Help – functions and terms',
+    titleGloss: 'Help – glossary A–Z',
+    close: 'Close (Esc)',
+    closeLabel: 'Close help',
+    introLead: 'Structure:',
+    introShows: 'a portal shows a',
+    introSearch: 'The search at the top also finds everything here (Ctrl/⌘+K or /). Open help:',
+    more: 'more',
+    less: 'less',
+    filter: 'Search the help …',
+    filterLabel: 'Search the help',
+    filterGloss: 'Search the glossary …',
+    filterGlossLabel: 'Search the glossary',
+    arrows: '(arrow keys select)',
+    entries: (n) => n1(n, 'entry', 'entries'),
+    nothing: 'Nothing found.',
+    run: 'Run',
+    runLabel: (name) => `Run ${name}`,
+    keysLabel: (keys) => `Shortcut: ${keys}`,
+  },
+  GLOSS_TEXT: {
+    wheel: 'Show',
+    all: 'Functions',
+    allHint: 'all functions and terms by group, with shortcuts and “Run”',
+    gloss: 'Glossary A–Z',
+    glossHint: 'all terms from A to Z with a short explanation',
+    letters: 'Initial letters',
+    jump: (l, n) => `Jump to ${l === '#' ? 'symbols and numbers' : qe(l)} (${n1(n, 'term', 'terms')})`,
+    count: (n) => n1(n, 'term', 'terms'),
+    inHelp: 'In the help',
+    inHelpHint: (t) => `Show ${qe(t)} in the help under “Terms”`,
+  },
+  QUESTION_TEXT: {
+    head: 'Questions',
+    headHelp: 'Matching questions',
+    option: (h) => `Question: ${h.q} Answer: ${h.entry.text} Enter shows the answer in the help.`,
+    hint: '↵ Answer',
+    count: (n) => n1(n, 'question', 'questions'),
+  },
+  HELP_WORDS: {
+    tr: (e) => trHelp(e),
+  },
+  TOUR_TEXT: {
+    more: {
+      desk: 'A click on the name renames it.',
+      portal: ' Dragging by the name swaps or moves it.',
+      cockpit: 'This short tour shows you what you see and can do in the open view – → to continue, Esc to end.',
+      layouts: 'A click on a card only displays the layout; only “Switch” rebuilds the desk. “New layout” creates one – empty or as a copy.',
+      importAgain: 'Start again: button “Tour” in the import dialog, help (?) or search (“Tour Import”).',
+      designIntro: 'This short tour shows you the settings – → to continue, Esc to end.',
+      colorsIntro: 'This short tour shows you what you set here – → to continue, Esc to end.',
+      sourcesColors: (menu, intro) => `Under ⋮ › ${qe(menu)} you assign the portal to a category. ${intro} The category’s colour and sign appear at the portal, in the library and in the search.`,
+      stackAdd: ' The colour of the plus shows what the focus meter would be afterwards.',
+      stack: ' With ▲/▼ or the mouse wheel you page through; a click on a name brings this portal to the front.',
+      focusStart: 'A click opens the cockpit (Ctrl/⌘+.) – there is a short tour of its own there.',
+      design: '“Customise design …” is in the gear under “Appearance” – with a short tour of its own.',
+      focusCockpit: 'Green means: easy to keep track of, yellow: it is getting full, red: too much at once.',
+      cases: (manage, assign, pick) => `You create both via ${qe(manage)}; ${qe(assign)} assigns this layout. If there are cases, you can choose one at the top under ${qe(pick)} – also via the search.`,
+      preview: (thisDevice) => `If this device is not shown there, the picture has an orange dotted outline; ${qe(thisDevice)} brings it back.`,
+      slot: 'The colour belongs to the slot’s name – it stays even when you swap portals.',
+      category: 'Here you assign the portal to a category or create one with “New category …”.',
+      pauseList: (keepTab, keepPanel) => [keepTab + ' – only this tab', 'Never pause source – wherever this page is open', keepPanel + ' – all tabs of this portal', 'Pause now and set the time'],
+      device: ' The slot grows to the device’s aspect ratio.',
+      inspect: 'Other sites: right-click in the page › “Inspect” (move the tools into a window of their own) or “Own tab”.',
+    },
+    send: {
+      introTitle: 'Set up “Open in”',
+      intro: (browser) => `A bookmark in your browser’s bar sends any open page to E-Sources with one click – with our icon. You set this up once, in about a minute.${browser ? ` The steps match ${browser}.` : ''} → to continue, Esc to end.`,
+      fileTitle: '1. Load the file',
+      file: 'Load the file “E-Sources-senden.html”. It contains the bookmark with icon and lands in the folder “Downloads”. Then “Next” to the next step.',
+      fileAction: 'Load file',
+      managerTitle: '2. Open the bookmark manager',
+      manager: 'Open your browser’s bookmark management:',
+      copyAddress: 'Copy address',
+      importTitle: '3. Import the file',
+      import: 'Import the file there:',
+      barTitle: '4. Drag into the bar',
+      bar: 'Then drag the bookmark into the bar:',
+      tryTitle: 'Try it out',
+      try: 'Open any web page in the browser and click “Open in” in the bar. A small window shows which portal the page goes into and sends by itself after 10 seconds. Start again: Settings (gear) › “Guide”, help or search (“Set up Open in”).',
+    },
+    step: (i, n) => `Step ${i} of ${n}`,
+    noAuto: 'Do not show automatically any more',
+    close: 'Close',
+    end: 'End tour',
+    back: '← Back',
+    backLabel: 'Back (left arrow)',
+    done: 'Done',
+    next: 'Next →',
+    nextLabel: 'Next (right arrow)',
+  },
+  TOUR_WORDS: {
+    tr: (tour, s) => trTour(tour, s),
+  },
+  PLACE_TEXT: {
+    place: (h, v) => {
+      const H = ['left', 'centre', 'right'];
+      const V = ['top', 'middle', 'bottom'];
+      if (h < 0 && v < 0) return 'whole area';
+      if (h < 0) return `${V[v]}, full width`;
+      if (v < 0) return `${H[h]}, full height`;
+      if (h === 1 && v === 1) return 'centre';
+      return h === 1 ? `${V[v]} centre` : v === 1 ? `middle ${H[h]}` : `${V[v]} ${H[h]}`;
+    },
+    wide: (p) => `${p}% wide`,
+    high: (p) => `${p}% high`,
+    arranged: (name, place, size) => `Position of ${qe(name)}: ${place}${size ? `, ${size}` : ''}.`,
+  },
+  BROWSER_TEXT: {
+    exportHow: {
+      Chrome: 'Menu ⋮ › Bookmarks and lists › Bookmark manager › top right ⋮ › Export bookmarks',
+      Edge: 'Menu … › Favourites › … › Export favourites',
+      Firefox: 'Menu › Bookmarks › Manage bookmarks › Import and Backup › Export Bookmarks to HTML',
+      Safari: 'Menu File › Export › Bookmarks',
+    },
+    send: (mod) => {
+      const m = mod === 'Strg' ? 'Ctrl' : mod;
+      const show = `${m}+Shift+B`;
+      return {
+        Chrome: {
+          manager: 'Open a new tab and enter chrome://bookmarks in the address bar (Enter). Or: menu ⋮ › Bookmarks and lists › Bookmark manager.',
+          address: 'chrome://bookmarks',
+          import: 'In the bookmark manager click ⋮ at the top right – the dots in the manager’s bar, not the ones at the very top of the window – › “Import bookmarks” › in the folder “Downloads” the file “E-Sources-senden.html” › “Open”.',
+          bar: `On the left of the bookmark manager there is now a folder “Imported” with “Open in” and our icon. Drag “Open in” on the left onto “Bookmarks bar”. If the bar is not visible at the top: ${show} shows it.`,
+        },
+        Edge: {
+          manager: 'Open a new tab and enter edge://favorites in the address bar (Enter).',
+          address: 'edge://favorites',
+          import: 'At the top right click … › “Import favourites” › under “Import from” choose “Favourites or bookmarks HTML file” › in the folder “Downloads” the file “E-Sources-senden.html” › “Open”.',
+          bar: `The imported favourites are in a folder of their own. Drag “Open in” from there onto “Favourites bar”. If the bar is not visible: ${show} shows it.`,
+        },
+        Firefox: {
+          manager: `Press ${m}+Shift+O – this opens the Library with your bookmarks.`,
+          import: '“Import and Backup” › “Import Bookmarks from HTML …” › in the folder “Downloads” the file “E-Sources-senden.html” › “Open”.',
+          bar: `“Open in” is now in the “Bookmarks Menu”. In the Library drag it onto “Bookmarks Toolbar”. If the bar is not visible: ${show} shows it.`,
+        },
+        Safari: {
+          manager: 'Safari needs no manager of its own for this – continue with the next step.',
+          import: 'Menu “File” › “Import From” › “Bookmarks HTML File …” › in the folder “Downloads” the file “E-Sources-senden.html” › “Import”.',
+          bar: `Safari creates a folder “Imported …” (visible in the sidebar under Bookmarks, ${m}+Ctrl+1). Drag “Open in” from there into the Favourites bar (${show} shows it). Safari only shows the name in the bar, no icon.`,
+        },
+      };
+    },
+  },
+  GLOSS_KEY: {
+    canon: (k) => GLOSS_KEY_EN[k] ?? k,
   },
   /** V236 (NF-04): Main Stage. */
   STAGE_TEXT: {

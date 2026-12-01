@@ -10,6 +10,7 @@ import {
   CATEGORY_TEXT,
   DECISION_TEXT,
   DESK_LAYOUT_TEXT,
+  GLOSS_KEY,
   KANBAN_MORE_TEXT,
   KANBAN_TEXT,
   KIT_TEXT,
@@ -50,7 +51,8 @@ const upFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('de') + s.slic
 
 /** Vergleichsschlüssel: klein, ohne Anführungszeichen und Klammerzusatz („Alter einer Karte (Work Item Age)“). */
 export function termKey(t: string): string {
-  return t.toLocaleLowerCase('de').replace(/[„“"‚‘']/g, '').replace(/\s*\(.*\)\s*$/, '').trim();
+  // V241 (NF-04): auf Englisch führt GLOSS_KEY.canon den Namen auf den deutschen Schlüssel zurück
+  return GLOSS_KEY.canon(t.toLocaleLowerCase('de').replace(/[„“"‚‘']/g, '').replace(/\s*\(.*\)\s*$/, '').trim());
 }
 
 export function letterOf(term: string): string {

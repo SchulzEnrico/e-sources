@@ -6,7 +6,7 @@
  */
 import { BROWSER_EXPORT, browserSend, helpById } from './help';
 import { type BrowserName, browserOf, currentUa, modKey } from './browser';
-import { CASE_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, DEV_TEXT, PAUSE_TEXT, SYNC_TEXT, TINT_TEXT, INSPECT_TEXT } from './terms';
+import { CASE_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, DEV_TEXT, PAUSE_TEXT, SYNC_TEXT, TINT_TEXT, INSPECT_TEXT, TOUR_TEXT, TOUR_WORDS } from './terms';
 
 export interface TourStep {
   id: string;
@@ -63,21 +63,25 @@ const V = 'main .tile:not(.is-back) section.win--dev';
 /** V59: Dialog „Abgleich zwischen Geräten“ (F-169 Stufe 2) */
 const Y = 'dialog.sync';
 const ST = SYNC_TEXT.tour;
+/** V241 (NF-04): Tour „Öffnen in einrichten“ */
+const ST2 = TOUR_TEXT.send;
+/** V241 (NF-04): Zusätze an Texten aus Hilfe und terms.ts */
+const TM = TOUR_TEXT.more;
 
-export const TOURS: Record<TourId, TourStep[]> = {
+const TOURS_RAW: Record<TourId, TourStep[]> = {
   start: [
     {
       id: 'welcome',
       title: 'Willkommen bei E-Sources',
       text: 'Dein Source Desk fürs Web: mehrere Webseiten nebeneinander, ohne den Überblick zu verlieren. Die Tour dauert eine Minute – mit → weiter, mit Esc beenden.',
     },
-    { id: 'desk', title: 'Desk', target: '.toolbar .tb-win', pic: 'Desk', text: `${t('desk')} Klick auf den Namen benennt ihn um.` },
-    { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', pic: 'Portal', text: t('portal') + ' Am Namen ziehen tauscht oder versetzt es.' },
+    { id: 'desk', title: 'Desk', target: '.toolbar .tb-win', pic: 'Desk', text: `${t('desk')} ${TM.desk}` },
+    { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', pic: 'Portal', text: t('portal') + TM.portal },
     { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[data-address]', topLeft: true, text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
     // V160 (Entscheidung V159 „Portale“): nur wenn ein leerer Tab zu sehen ist
     { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt – in einem festen Kasten, in dem beim Drehen nichts verrutscht: Das Rad „Zeigen“ wählt Seite, Sheets, Projekt oder Dokument. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Project Desk an.' },
-    { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + ' Die Farbe des Plus zeigt, wie die Fokusanzeige danach stünde.' },
-    { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', pic: 'Stack', picIfMissing: true, text: t('stack') + ' Mit ▲/▼ oder dem Mausrad blätterst du; ein Klick auf einen Namen holt dieses Portal nach vorn.' },
+    { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + TM.stackAdd },
+    { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', pic: 'Stack', picIfMissing: true, text: t('stack') + TM.stack },
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', pic: 'Main Stage', picIfMissing: true, text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
     // V227 (Enrico 01.12.): ein Rad „New“ statt NewSlot · NewDoc · NewTask
     { id: 'newWheel', title: 'New', target: '.toolbar .tb-newmenu', text: 'Hinter „New“ stehen zwei Räder: das erste für Bedienelemente (Desk · Slot · Pad · Portal), das zweite für Inhalte (Note · Doc · Task · Project · Source). Drehen (Scrollen, Wischen, Pfeile) wählt, ein Klick oder Enter öffnet die Seite dazu; „‹ Zurück“ (← oder Esc) zeigt alle. Alt/⌥+N öffnet „Note“, Alt/⌥+B „Task“.' },
@@ -88,9 +92,9 @@ export const TOURS: Record<TourId, TourStep[]> = {
     // V224 (Rest F-252): Uhr mit Datum, Blatt „Timer · Kalender“
     { id: 'clock', title: 'Uhr, Timer und Kalender', target: '.tb-center .tb-clock', text: t('deskClock') },
     { id: 'search', title: 'Suchen', target: '.toolbar .search-tab', text: t('search') },
-    { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} Ein Klick öffnet das Cockpit (Strg/⌘+.) – dort gibt es eine eigene kurze Tour.` },
+    { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} ${TM.focusStart}` },
     // V227 (Enrico 01.12.): „Design anpassen“ nur noch im Zahnrad › Darstellung
-    { id: 'design', title: 'Design', target: '.toolbar .tb-gear', text: `${t('design')} „Design anpassen …“ steht im Zahnrad unter „Darstellung“ – mit eigener kurzer Tour.` },
+    { id: 'design', title: 'Design', target: '.toolbar .tb-gear', text: `${t('design')} ${TM.design}` },
     { id: 'feedback', title: 'Feedback', target: '.toolbar .tb-gear', text: 'Fehler gefunden, Wunsch oder Frage? Im Zahnrad steht ganz oben „Feedback …“ (oder Alt/⌥+F) – ein kleines Fenster öffnet sich genau hier; Titel und Art genügen, Ort und Gerät kommen automatisch mit. Die Zahl am Zahnrad zählt neue Meldungen. Alle deine Meldungen stehen im Cockpit am Rad „Feedback“ – mit eigener kurzer Tour.' },
     { id: 'help', title: 'Hilfe und Einstellungen', target: '.toolbar .tb-gear', text: 'Im Zahnrad stehen oben die Hilfe (alle Funktionen und Tastenkürzel, auch mit der Taste ?) und Feedback, darunter die Einstellungen nach Kategorien – Darstellung, Anordnung & Bildschirm, Portale & Leistung, Werkzeuge, Web & Lesezeichen, Daten & Geräte, Profil & Beispiele, Touren. Unter „Touren“ startest du diese Tour wieder.' },
     // V234 (F-256, Enrico 14:23 „In die erste Tour … muss das auch direkt mit aufgenommen werden, dass es diese Erklärfunktion auf diese Weise gibt und wo er sie findet“)
@@ -102,13 +106,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'cockpit',
       title: 'Das Cockpit',
-      text: `${t('cockpit')} Diese kurze Tour zeigt dir, was du in der offenen Ansicht siehst und tun kannst – mit → weiter, mit Esc beenden.`,
+      text: `${t('cockpit')} ${TM.cockpit}`,
     },
     {
       id: 'focus',
       title: 'Fokusanzeige',
       target: `${C} .overview__info`,
-      text: `${t('focus')} Grün heißt: gut überschaubar, Gelb: es wird voll, Rot: zu viel auf einmal.`,
+      text: `${t('focus')} ${TM.focusCockpit}`,
     },
     {
       id: 'modes',
@@ -263,7 +267,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'layouts',
       title: 'Layouts',
       target: `${C}.is-layouts .lc__cards`,
-      text: `${DESK_LAYOUT_TEXT.term}. Ein Klick auf eine Karte zeigt das Layout nur an; erst „Wechseln“ baut den Desk um. „Neues Layout“ legt eins an – leer oder als Kopie.`,
+      text: `${DESK_LAYOUT_TEXT.term}. ${TM.layouts}`,
     },
     {
       id: 'layoutActions',
@@ -275,13 +279,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'cases',
       title: 'Spaces und Cases',
       target: `${C}.is-layouts .lc__cases--inline`,
-      text: `${CASE_TEXT.spaceTerm} ${CASE_TEXT.caseTerm} Über „${CASE_TEXT.manage}“ legst du beides an; „${CASE_TEXT.assign}“ ordnet dieses Layout zu. Gibt es Cases, kannst du oben unter „${CASE_TEXT.pick}“ einen wählen – auch über die Suche.`,
+      text: `${CASE_TEXT.spaceTerm} ${CASE_TEXT.caseTerm} ${TM.cases(CASE_TEXT.manage, CASE_TEXT.assign, CASE_TEXT.pick)}`,
     },
     {
       id: 'preview',
       title: 'Vorschau für ein Gerät',
       target: `${C}.is-layouts .lc__prevhead`,
-      text: `${DESK_LAYOUT_TEXT.deviceTerm}. Steht dort nicht dieses Gerät, ist das Bild orange gepunktet umrandet; „${DESK_LAYOUT_TEXT.thisDevice}“ holt es zurück.`,
+      text: `${DESK_LAYOUT_TEXT.deviceTerm}. ${TM.preview(DESK_LAYOUT_TEXT.thisDevice)}`,
     },
     {
       id: 'slots',
@@ -335,7 +339,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'sort',
       title: 'Danach: Sortierhilfe',
       when: I,
-      text: `${t('sortHelp')} Wieder starten: Knopf „Tour“ im Import-Dialog, Hilfe (?) oder Suche („Tour Import“).`,
+      text: `${t('sortHelp')} ${TM.importAgain}`,
     },
     {
       id: 'sendToo',
@@ -351,7 +355,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'design',
       title: 'Design anpassen',
-      text: `${t('design')} Diese kurze Tour zeigt dir die Einstellungen – mit → weiter, mit Esc beenden.`,
+      text: `${t('design')} ${TM.designIntro}`,
     },
     {
       id: 'theme',
@@ -401,7 +405,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'intro',
       title: 'Farben eines Portals',
-      text: `${TINT_TEXT.short} Diese kurze Tour zeigt dir, was du hier einstellst – mit → weiter, mit Esc beenden.`,
+      text: `${TINT_TEXT.short} ${TM.colorsIntro}`,
     },
     {
       id: 'portal',
@@ -413,13 +417,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'slot',
       title: 'Dieser Slot',
       target: `${K} section[aria-labelledby="colors-slot"]`,
-      text: `${TINT_TEXT.slotNote} Die Farbe hängt am Namen des Slots – sie bleibt, auch wenn du Portale tauschst.`,
+      text: `${TINT_TEXT.slotNote} ${TM.slot}`,
     },
     {
       id: 'category',
       title: 'Kategorie',
       target: `${K} #colors-cat`,
-      text: `${CATEGORY_TEXT.intro} Hier ordnest du das Portal einer Kategorie zu oder legst mit „Neue Kategorie …“ eine an.`,
+      text: `${CATEGORY_TEXT.intro} ${TM.category}`,
     },
     {
       id: 'catColors',
@@ -463,7 +467,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       title: 'Pause-Zeichen am Tab',
       target: `${P} .tab__pause`,
       text: 'Steht hinten am Tab vor dem ×. Schlicht = pausiert nach der eingestellten Zeit, hervorgehoben = gerade pausiert, rot durchgestrichen = pausiert nie. Ein Klick öffnet ein kleines Menü:',
-      list: [PAUSE_TEXT.keepTabMenu + ' – nur dieser Tab', 'Source nie pausieren – überall, wo diese Seite offen ist', PAUSE_TEXT.keepPanelMenu + ' – alle Tabs dieses Portals', 'Jetzt pausieren und die Zeit einstellen'],
+      list: TM.pauseList(PAUSE_TEXT.keepTabMenu, PAUSE_TEXT.keepPanelMenu),
     },
     {
       id: 'star',
@@ -487,7 +491,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
       id: 'colors',
       title: 'Kategorie und Farben',
       target: `${P} .win__options > button`,
-      text: `Unter ⋮ › „${TINT_TEXT.menu}“ ordnest du das Portal einer Kategorie zu. ${CATEGORY_TEXT.intro} Farbe und Zeichen der Kategorie erscheinen am Portal, in der Library und in der Suche.`,
+      text: TM.sourcesColors(TINT_TEXT.menu, CATEGORY_TEXT.intro),
     },
     {
       id: 'launcher',
@@ -1009,13 +1013,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
       target: V,
       text: 'Dieses Portal ist jetzt eine Werkbank für Entwickler und Designer: Terminal-Look und eine eigene Leiste unter der Kopfzeile. Mit → weiter, mit Esc beenden.',
     },
-    { id: 'device', title: 'Gerät', target: `${V} .devbar__field`, text: DEV_TEXT.deviceTitle + ' Der Slot wächst dabei auf das Seitenverhältnis des Geräts.' },
+    { id: 'device', title: 'Gerät', target: `${V} .devbar__field`, text: DEV_TEXT.deviceTitle + TM.device },
     { id: 'turn', title: 'Drehen', target: `${V} .devbar__turn`, text: 'Wechselt zwischen Hoch- und Querformat des gewählten Geräts. Die Beschriftung zeigt die aktuelle Lage.' },
     { id: 'scale', title: 'Zoom-Test', target: `${V} .devbar__scales`, text: DEV_TEXT.scaleTitle },
     { id: 'size', title: 'Maße', target: `${V} .devbar__size`, text: 'So groß ist die Seite in CSS-Pixeln – danach richten sich ihre Media Queries. Dahinter die Geräteklasse (Smartphone, Tablet, Laptop …). Der Tooltip nennt auf Retina-Bildschirmen auch die Bildschirmpunkte, so groß wird ein Screenshot.' },
     { id: 'end', title: 'Werkzeuge und Beenden', target: `${V} .devbar__end`, text: '„Maße kopieren“ legt Größe, Geräteklasse, Gerät und Zoom-Test in die Zwischenablage. „Raster“ legt Linien alle 8 Pixel über die Seite (jede 8. kräftiger). „Lineal“ legt Maßstäbe an den Rand der Seite. „Eigener Tab“ öffnet die Seite in einem eigenen Browser-Tab – dort lassen sich die Entwicklerwerkzeuge frei andocken. „Beenden“ schaltet den Entwickler-Modus aus – Zoom und Design kommen zurück.' },
     // V210 (F-200 Untersuchen, Doc V210): eigener Untersuchen-Slot; fremde Seiten weiter über die Browser-Werkzeuge
-    { id: 'inspect', title: 'Untersuchen', target: `${V} .devbar__inspect`, text: `${INSPECT_TEXT.help} Fremde Seiten: Rechtsklick in die Seite › „Untersuchen“ (Werkzeuge in ein eigenes Fenster legen) oder „Eigener Tab“.` },
+    { id: 'inspect', title: 'Untersuchen', target: `${V} .devbar__inspect`, text: `${INSPECT_TEXT.help} ${TM.inspect}` },
     {
       id: 'again',
       title: 'Tour wieder starten',
@@ -1036,6 +1040,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'again', title: 'Tour wieder starten', text: ST.again },
   ],
 };
+
+/** V241 (NF-04 Schritt 5): Schritte über das Tour-Wörterbuch (TOUR_WORDS.tr, englisch in tourWords.en.ts); deutsch unverändert. */
+export const TOURS = Object.fromEntries(
+  (Object.entries(TOURS_RAW) as [TourId, TourStep[]][]).map(([id, steps]) => [id, steps.map((st) => TOUR_WORDS.tr(id, st))]),
+) as Record<TourId, TourStep[]>;
+/** Rohfassung (deutsch) für den Test des Wörterbuchs. */
+export const TOURS_DE = TOURS_RAW;
 
 /** Starttour (F-95) – bleibt für bestehende Stellen erhalten. */
 export const TOUR = TOURS.start;
@@ -1133,40 +1144,40 @@ export function sendTour(browser: BrowserName | null, mod: string): TourStep[] {
   return [
     {
       id: 'intro',
-      title: '„Öffnen in“ einrichten',
-      text: `Ein Lesezeichen in der Leiste deines Browsers schickt jede offene Seite mit einem Klick an E-Sources – mit unserem Symbol. Das richtest du einmal ein, in etwa einer Minute.${browser ? ` Die Schritte passen zu ${browser}.` : ''} Mit → weiter, mit Esc beenden.`,
+      title: ST2.introTitle,
+      text: ST2.intro(browser),
     },
     {
       id: 'file',
-      title: '1. Datei laden',
-      text: 'Lade die Datei „E-Sources-senden.html“. Sie enthält das Lesezeichen mit Symbol und landet im Ordner „Downloads“. Danach mit „Weiter“ zum nächsten Schritt.',
-      action: 'Datei laden',
+      title: ST2.fileTitle,
+      text: ST2.file,
+      action: ST2.fileAction,
       keep: true,
     },
     {
       id: 'manager',
-      title: '2. Lesezeichen-Manager öffnen',
-      text: b ? b.manager : 'Öffne die Lesezeichen-Verwaltung deines Browsers:',
+      title: ST2.managerTitle,
+      text: b ? b.manager : ST2.manager,
       list: b ? undefined : each('manager'),
-      action: b?.address ? 'Adresse kopieren' : undefined,
+      action: b?.address ? ST2.copyAddress : undefined,
       keep: true,
     },
     {
       id: 'import',
-      title: '3. Datei importieren',
-      text: b ? b.import : 'Dort die Datei importieren:',
+      title: ST2.importTitle,
+      text: b ? b.import : ST2.import,
       list: b ? undefined : each('import'),
     },
     {
       id: 'bar',
-      title: '4. In die Leiste ziehen',
-      text: b ? b.bar : 'Danach das Lesezeichen in die Leiste ziehen:',
+      title: ST2.barTitle,
+      text: b ? b.bar : ST2.bar,
       list: b ? undefined : each('bar'),
     },
     {
       id: 'try',
-      title: 'Ausprobieren',
-      text: 'Öffne irgendeine Webseite im Browser und klick in der Leiste auf „Öffnen in“. Ein kleines Fenster zeigt, in welches Portal die Seite kommt, und sendet nach 10 Sekunden von selbst. Wieder starten: Einstellungen (Zahnrad) › „Anleitung“, Hilfe oder Suche („Öffnen in einrichten“).',
+      title: ST2.tryTitle,
+      text: ST2.try,
     },
   ];
 }

@@ -5,6 +5,7 @@
  */
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { HELP, type HelpEntry, QUESTION_TEXT, searchHelp, searchQuestions } from '../workspace/help';
+import { GLOSS_TEXT, HELP_TEXT } from '../workspace/terms';
 import { Icon } from './Icon';
 import { helpIcon } from '../workspace/icons';
 import { exampleFor, glossary, glossFilter, glossLetters } from '../workspace/glossary';
@@ -23,18 +24,8 @@ const readMode = (): HelpMode => {
     return 'all';
   }
 };
-export const GLOSS_TEXT = {
-  wheel: 'Zeigen',
-  all: 'Funktionen',
-  allHint: 'alle Funktionen und Begriffe nach Gruppen, mit Tastenkürzeln und „Ausführen“',
-  gloss: 'Glossar A–Z',
-  glossHint: 'alle Begriffe von A bis Z mit kurzer Erklärung',
-  letters: 'Anfangsbuchstaben',
-  jump: (l: string, n: number) => `Zu ${l === '#' ? 'Zeichen und Zahlen' : `„${l}“`} springen (${n} ${n === 1 ? 'Begriff' : 'Begriffe'})`,
-  count: (n: number) => `${n} ${n === 1 ? 'Begriff' : 'Begriffe'}`,
-  inHelp: 'In der Hilfe',
-  inHelpHint: (t: string) => `„${t}“ in der Hilfe unter „Begriffe“ zeigen`,
-};
+/** seit V241 in terms.ts (NF-04) */
+export { GLOSS_TEXT } from '../workspace/terms';
 
 interface Props {
   /** Eintrag, an dem die Hilfe aufgeht (aus der Suche); sonst oben. */
@@ -175,13 +166,13 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
           {e.name}
         </h4>
         {e.keys && (
-          <kbd className="help__kbd" aria-label={`Kürzel: ${e.keys}`}>
+          <kbd className="help__kbd" aria-label={HELP_TEXT.keysLabel(e.keys)}>
             {e.keys}
           </kbd>
         )}
         {e.run && e.run !== 'help' && (
-          <button type="button" className="help__run" onClick={() => onRun(e)} aria-label={`${e.name} ausführen`}>
-            Ausführen
+          <button type="button" className="help__run" onClick={() => onRun(e)} aria-label={HELP_TEXT.runLabel(e.name)}>
+            {HELP_TEXT.run}
           </button>
         )}
       </div>
@@ -208,18 +199,18 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
       {...backdropClose(onClose)}
     >
       <header className="help__head">
-        <h2 id="help-title">{mode === 'gloss' ? 'Hilfe – Glossar A–Z' : 'Hilfe – Funktionen und Begriffe'}</h2>
-        <button type="button" className="help__x" onClick={onClose} title="Schließen (Esc)" aria-label="Hilfe schließen">
+        <h2 id="help-title">{mode === 'gloss' ? HELP_TEXT.titleGloss : HELP_TEXT.title}</h2>
+        <button type="button" className="help__x" onClick={onClose} title={HELP_TEXT.close} aria-label={HELP_TEXT.closeLabel}>
           <Icon name="close" size={14} />
         </button>
       </header>
       {/* V180 (Hilfe auf 390 px): bis 600 px Breite nur eine Zeile, „mehr“ klappt auf; breiter immer ganz */}
       <div className={introOpen ? 'help__introbox is-open' : 'help__introbox'}>
         <p className="help__intro" id="help-intro">
-          Aufbau: <b>Desk</b> → <b>Slot</b> → <b>Stack</b> → <b>Portal</b> → <b>Tab</b>; ein Portal zeigt eine <b>Source</b>. Alles hier findet auch die Suche oben (Strg/⌘+K oder /). Hilfe öffnen: <kbd>?</kbd>
+          {HELP_TEXT.introLead} <b>Desk</b> → <b>Slot</b> → <b>Stack</b> → <b>Portal</b> → <b>Tab</b>; {HELP_TEXT.introShows} <b>Source</b>. {HELP_TEXT.introSearch} <kbd>?</kbd>
         </p>
         <button type="button" className="help__introbtn" aria-expanded={introOpen} aria-controls="help-intro" onClick={() => setIntroOpen((o) => !o)}>
-          {introOpen ? 'weniger' : 'mehr'}
+          {introOpen ? HELP_TEXT.less : HELP_TEXT.more}
         </button>
       </div>
       {/* V173 (F-208): Umschalt-Rad wie überall (F-216) – Funktionen nach Gruppen oder Glossar A–Z */}
@@ -241,8 +232,8 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
         className="help__filter"
         type="search"
         value={filter}
-        placeholder={mode === 'gloss' ? 'Im Glossar suchen …' : 'In der Hilfe suchen …'}
-        aria-label={mode === 'gloss' ? 'Im Glossar suchen' : 'In der Hilfe suchen'}
+        placeholder={mode === 'gloss' ? HELP_TEXT.filterGloss : HELP_TEXT.filter}
+        aria-label={mode === 'gloss' ? HELP_TEXT.filterGlossLabel : HELP_TEXT.filterLabel}
         aria-controls={questions.length ? 'help-questions' : 'help-list'}
         role="combobox"
         aria-autocomplete="list"
@@ -256,7 +247,7 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
         onKeyDown={onFilterKey}
       />
       <span className="sr-only" role="status" aria-live="polite">
-        {mode === 'gloss' ? (filter.trim() ? GLOSS_TEXT.count(glossShown.length) : '') : filter.trim() ? `${questions.length ? `${QUESTION_TEXT.count(questions.length)} (Pfeiltasten wählen), ` : ''}${shown.length} ${shown.length === 1 ? 'Eintrag' : 'Einträge'}` : ''}
+        {mode === 'gloss' ? (filter.trim() ? GLOSS_TEXT.count(glossShown.length) : '') : filter.trim() ? `${questions.length ? `${QUESTION_TEXT.count(questions.length)} ${HELP_TEXT.arrows}, ` : ''}${HELP_TEXT.entries(shown.length)}` : ''}
       </span>
       {questions.length > 0 && (
         <div className="help__qs">
@@ -307,7 +298,7 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
             })}
           </nav>
           <div className="help__body help__gloss" id="help-list">
-            {glossShown.length === 0 && <p className="help__text">Nichts gefunden.</p>}
+            {glossShown.length === 0 && <p className="help__text">{HELP_TEXT.nothing}</p>}
             {letters.map((l) => (
               <section key={l} aria-labelledby={`gloss-l-${l}`}>
                 <h3 id={`gloss-l-${l}`} className="help__group" tabIndex={-1}>
@@ -337,14 +328,14 @@ export function Help({ at, gloss: glossAt = null, onClose, onRun, onShowMe }: Pr
         </>
       ) : (
       <div className="help__body" id="help-list">
-        {shown.length === 0 && <p className="help__text">Nichts gefunden.</p>}
+        {shown.length === 0 && <p className="help__text">{HELP_TEXT.nothing}</p>}
         {filter.trim() ? (
           <ul className="help__list">{shown.map(entry)}</ul>
         ) : (
           GROUPS.map((g) => (
             <section key={g} aria-labelledby={`help-g-${g}`}>
               <h3 id={`help-g-${g}`} className="help__group">
-                {g}
+                {HELP_TEXT.groups[g] ?? g}
               </h3>
               <ul className="help__list">{shown.filter((e) => e.group === g).map(entry)}</ul>
             </section>

@@ -7568,6 +7568,176 @@ export const FORM_WORDS = {
   tr: (s: string): string => s,
 };
 
+/** V241 (NF-04 Schritt 5): Hilfe-Dialog (Help.tsx) – Gruppen, Kopf, Filter, Ansagen. Gruppen-Kennungen bleiben deutsch (Daten). */
+export const HELP_TEXT = {
+  groups: { Begriffe: 'Begriffe', Ansicht: 'Ansicht', Anlegen: 'Anlegen', Bedienung: 'Bedienung' } as Record<string, string>,
+  title: 'Hilfe – Funktionen und Begriffe',
+  titleGloss: 'Hilfe – Glossar A–Z',
+  close: 'Schließen (Esc)',
+  closeLabel: 'Hilfe schließen',
+  introLead: 'Aufbau:',
+  introShows: 'ein Portal zeigt eine',
+  introSearch: 'Alles hier findet auch die Suche oben (Strg/⌘+K oder /). Hilfe öffnen:',
+  more: 'mehr',
+  less: 'weniger',
+  filter: 'In der Hilfe suchen …',
+  filterLabel: 'In der Hilfe suchen',
+  filterGloss: 'Im Glossar suchen …',
+  filterGlossLabel: 'Im Glossar suchen',
+  arrows: '(Pfeiltasten wählen)',
+  entries: (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`,
+  nothing: 'Nichts gefunden.',
+  run: 'Ausführen',
+  runLabel: (name: string) => `${name} ausführen`,
+  keysLabel: (keys: string) => `Kürzel: ${keys}`,
+};
+
+/** V173 (F-208), seit V241 hier: Umschalt-Rad und Glossar A–Z der Hilfe. */
+export const GLOSS_TEXT = {
+  wheel: 'Zeigen',
+  all: 'Funktionen',
+  allHint: 'alle Funktionen und Begriffe nach Gruppen, mit Tastenkürzeln und „Ausführen“',
+  gloss: 'Glossar A–Z',
+  glossHint: 'alle Begriffe von A bis Z mit kurzer Erklärung',
+  letters: 'Anfangsbuchstaben',
+  jump: (l: string, n: number) => `Zu ${l === '#' ? 'Zeichen und Zahlen' : `„${l}“`} springen (${n} ${n === 1 ? 'Begriff' : 'Begriffe'})`,
+  count: (n: number) => `${n} ${n === 1 ? 'Begriff' : 'Begriffe'}`,
+  inHelp: 'In der Hilfe',
+  inHelpHint: (t: string) => `„${t}“ in der Hilfe unter „Begriffe“ zeigen`,
+};
+
+/** F-186, seit V241 hier: Texte rund um die Fragen-Vorschläge (eine Stelle für Hilfe und Suche). */
+export const QUESTION_TEXT = {
+  head: 'Fragen',
+  headHelp: 'Passende Fragen',
+  /** Ansage für eine Frage in der Liste. */
+  option: (h: { q: string; entry: { text: string } }) => `Frage: ${h.q} Antwort: ${h.entry.text} Enter zeigt die Antwort in der Hilfe.`,
+  hint: '↵ Antwort',
+  count: (n: number) => `${n} ${n === 1 ? 'Frage' : 'Fragen'}`,
+};
+
+/** V241 (NF-04 Schritt 5): Einträge der Hilfe – deutsch unverändert, englisch über helpWords.en.ts (Schlüssel = Id). */
+export const HELP_WORDS = {
+  tr: <E extends { id: string; name: string; text: string; more?: string; keys?: string; words?: string[]; questions?: string[] }>(e: E): E => e,
+};
+
+/** V241 (NF-04 Schritt 5): Tour-Fenster (Tour.tsx). */
+export const TOUR_TEXT = {
+  step: (i: number, n: number) => `Schritt ${i} von ${n}`,
+  noAuto: 'Nicht mehr automatisch anzeigen',
+  close: 'Schließen',
+  end: 'Tour beenden',
+  back: '← Zurück',
+  backLabel: 'Zurück (Pfeil links)',
+  done: 'Fertig',
+  next: 'Weiter →',
+  nextLabel: 'Weiter (Pfeil rechts)',
+  /** Zusätze an Schritt-Texten, die aus der Hilfe oder anderen Gruppen kommen (tour.ts, TM). */
+  more: {
+    desk: 'Klick auf den Namen benennt ihn um.',
+    portal: ' Am Namen ziehen tauscht oder versetzt es.',
+    cockpit: 'Diese kurze Tour zeigt dir, was du in der offenen Ansicht siehst und tun kannst – mit → weiter, mit Esc beenden.',
+    layouts: 'Ein Klick auf eine Karte zeigt das Layout nur an; erst „Wechseln“ baut den Desk um. „Neues Layout“ legt eins an – leer oder als Kopie.',
+    importAgain: 'Wieder starten: Knopf „Tour“ im Import-Dialog, Hilfe (?) oder Suche („Tour Import“).',
+    designIntro: 'Diese kurze Tour zeigt dir die Einstellungen – mit → weiter, mit Esc beenden.',
+    colorsIntro: 'Diese kurze Tour zeigt dir, was du hier einstellst – mit → weiter, mit Esc beenden.',
+    sourcesColors: (menu: string, intro: string) => `Unter ⋮ › „${menu}“ ordnest du das Portal einer Kategorie zu. ${intro} Farbe und Zeichen der Kategorie erscheinen am Portal, in der Library und in der Suche.`,
+    stackAdd: ' Die Farbe des Plus zeigt, wie die Fokusanzeige danach stünde.',
+    stack: ' Mit ▲/▼ oder dem Mausrad blätterst du; ein Klick auf einen Namen holt dieses Portal nach vorn.',
+    focusStart: 'Ein Klick öffnet das Cockpit (Strg/⌘+.) – dort gibt es eine eigene kurze Tour.',
+    design: '„Design anpassen …“ steht im Zahnrad unter „Darstellung“ – mit eigener kurzer Tour.',
+    focusCockpit: 'Grün heißt: gut überschaubar, Gelb: es wird voll, Rot: zu viel auf einmal.',
+    cases: (manage: string, assign: string, pick: string) => `Über „${manage}“ legst du beides an; „${assign}“ ordnet dieses Layout zu. Gibt es Cases, kannst du oben unter „${pick}“ einen wählen – auch über die Suche.`,
+    preview: (thisDevice: string) => `Steht dort nicht dieses Gerät, ist das Bild orange gepunktet umrandet; „${thisDevice}“ holt es zurück.`,
+    slot: 'Die Farbe hängt am Namen des Slots – sie bleibt, auch wenn du Portale tauschst.',
+    category: 'Hier ordnest du das Portal einer Kategorie zu oder legst mit „Neue Kategorie …“ eine an.',
+    pauseList: (keepTab: string, keepPanel: string) => [keepTab + ' – nur dieser Tab', 'Source nie pausieren – überall, wo diese Seite offen ist', keepPanel + ' – alle Tabs dieses Portals', 'Jetzt pausieren und die Zeit einstellen'],
+    device: ' Der Slot wächst dabei auf das Seitenverhältnis des Geräts.',
+    inspect: 'Fremde Seiten: Rechtsklick in die Seite › „Untersuchen“ (Werkzeuge in ein eigenes Fenster legen) oder „Eigener Tab“.',
+  },
+  /** Tour „Öffnen in einrichten“ (sendTour in tour.ts); die Wege je Browser stehen in BROWSER_TEXT. */
+  send: {
+    introTitle: '„Öffnen in“ einrichten',
+    intro: (browser: string | null) => `Ein Lesezeichen in der Leiste deines Browsers schickt jede offene Seite mit einem Klick an E-Sources – mit unserem Symbol. Das richtest du einmal ein, in etwa einer Minute.${browser ? ` Die Schritte passen zu ${browser}.` : ''} Mit → weiter, mit Esc beenden.`,
+    fileTitle: '1. Datei laden',
+    file: 'Lade die Datei „E-Sources-senden.html“. Sie enthält das Lesezeichen mit Symbol und landet im Ordner „Downloads“. Danach mit „Weiter“ zum nächsten Schritt.',
+    fileAction: 'Datei laden',
+    managerTitle: '2. Lesezeichen-Manager öffnen',
+    manager: 'Öffne die Lesezeichen-Verwaltung deines Browsers:',
+    copyAddress: 'Adresse kopieren',
+    importTitle: '3. Datei importieren',
+    import: 'Dort die Datei importieren:',
+    barTitle: '4. In die Leiste ziehen',
+    bar: 'Danach das Lesezeichen in die Leiste ziehen:',
+    tryTitle: 'Ausprobieren',
+    try: 'Öffne irgendeine Webseite im Browser und klick in der Leiste auf „Öffnen in“. Ein kleines Fenster zeigt, in welches Portal die Seite kommt, und sendet nach 10 Sekunden von selbst. Wieder starten: Einstellungen (Zahnrad) › „Anleitung“, Hilfe oder Suche („Öffnen in einrichten“).',
+  },
+};
+
+/** V241 (NF-04 Schritt 5): Schritte der Touren – deutsch unverändert, englisch über tourWords.en.ts (Schlüssel „Tour.Schritt“). */
+export const TOUR_WORDS = {
+  tr: <S extends { id: string; title: string; text: string; list?: string[]; action?: string }>(_tour: string, s: S): S => s,
+};
+
+/** V241 (NF-04 Schritt 5): Lage eines Slots in Worten (focus.ts placeText/arrangeText). Index 0/1/2 = links/Mitte/rechts bzw. oben/Mitte/unten, -1 = ganze Breite/Höhe. */
+export const PLACE_TEXT = {
+  place: (h: number, v: number): string => {
+    const H = ['links', 'Mitte', 'rechts'];
+    const V = ['oben', 'Mitte', 'unten'];
+    if (h < 0 && v < 0) return 'ganze Fläche';
+    if (h < 0) return `${V[v]}, ganze Breite`;
+    if (v < 0) return `${H[h]}, ganze Höhe`;
+    if (h === 1 && v === 1) return 'Mitte';
+    return h === 1 ? `Mitte ${V[v]}` : v === 1 ? `${H[h]} Mitte` : `${H[h]} ${V[v]}`;
+  },
+  wide: (p: number) => `${p} % breit`,
+  high: (p: number) => `${p} % hoch`,
+  arranged: (name: string, place: string, size: string) => `„${name}“ liegt jetzt ${place}${size ? `, ${size}` : ''}.`,
+};
+
+/** V241 (NF-04 Schritt 5): Lesezeichen-Export und „Öffnen in“ je Browser (help.ts, Tour „Import“ und „Öffnen in einrichten“). */
+export const BROWSER_TEXT = {
+  exportHow: {
+    Chrome: 'Menü ⋮ › Lesezeichen und Listen › Lesezeichen-Manager › oben rechts ⋮ › Lesezeichen exportieren',
+    Edge: 'Menü … › Favoriten › … › Favoriten exportieren',
+    Firefox: 'Menü › Lesezeichen › Lesezeichen verwalten › Importieren und Sichern › Lesezeichen nach HTML exportieren',
+    Safari: 'Menü Ablage › Exportieren › Lesezeichen',
+  } as Record<string, string>,
+  /** F-197: Wege je Browser, „Öffnen in“ in die Leiste zu bringen (mod = Strg bzw. ⌘). */
+  send: (mod: string): Record<string, { manager: string; address?: string; import: string; bar: string }> => {
+    const show = `${mod}+Umschalt+B`;
+    return {
+      Chrome: {
+        manager: 'Öffne einen neuen Tab und gib in die Adresszeile chrome://bookmarks ein (Enter). Oder: Menü ⋮ › Lesezeichen und Listen › Lesezeichen-Manager.',
+        address: 'chrome://bookmarks',
+        import: 'Im Lesezeichen-Manager oben rechts auf ⋮ klicken – die Punkte in der Leiste des Managers, nicht die ganz oben im Fenster – › „Lesezeichen importieren“ › im Ordner „Downloads“ die Datei „E-Sources-senden.html“ › „Öffnen“.',
+        bar: `Links im Lesezeichen-Manager steht jetzt ein Ordner „Importiert“ mit „Öffnen in“ und unserem Symbol. Zieh „Öffnen in“ links auf „Lesezeichenleiste“. Ist die Leiste oben nicht zu sehen: ${show} blendet sie ein.`,
+      },
+      Edge: {
+        manager: 'Öffne einen neuen Tab und gib in die Adresszeile edge://favorites ein (Enter).',
+        address: 'edge://favorites',
+        import: 'Oben rechts auf … › „Favoriten importieren“ › bei „Importieren aus“ „Favoriten- oder Lesezeichen-HTML-Datei“ wählen › im Ordner „Downloads“ die Datei „E-Sources-senden.html“ › „Öffnen“.',
+        bar: `Die importierten Favoriten liegen in einem eigenen Ordner. Zieh „Öffnen in“ von dort auf „Favoritenleiste“. Ist die Leiste nicht zu sehen: ${show} blendet sie ein.`,
+      },
+      Firefox: {
+        manager: `Drück ${mod}+Umschalt+O – das öffnet die Bibliothek mit deinen Lesezeichen.`,
+        import: '„Importieren und Sichern“ › „Lesezeichen von HTML importieren …“ › im Ordner „Downloads“ die Datei „E-Sources-senden.html“ › „Öffnen“.',
+        bar: `„Öffnen in“ steht jetzt im „Lesezeichen-Menü“. Zieh es in der Bibliothek auf „Lesezeichen-Symbolleiste“. Ist die Leiste nicht zu sehen: ${show} blendet sie ein.`,
+      },
+      Safari: {
+        manager: 'Safari braucht dafür keinen eigenen Manager – weiter mit dem nächsten Schritt.',
+        import: 'Menü „Ablage“ › „Importieren von“ › „Lesezeichen-HTML-Datei …“ › im Ordner „Downloads“ die Datei „E-Sources-senden.html“ › „Importieren“.',
+        bar: `Safari legt einen Ordner „Importiert …“ an (zu sehen in der Seitenleiste unter Lesezeichen, ${mod}+Ctrl+1). Zieh „Öffnen in“ von dort in die Favoritenleiste (${show} blendet sie ein). Safari zeigt in der Leiste nur den Namen, kein Symbol.`,
+      },
+    };
+  },
+};
+
+/** V241 (NF-04 Schritt 5): Glossar-Schlüssel – englische Begriffsnamen führen auf den deutschen Schlüssel (Beispiele, Schema-Bilder, „Zeig es mir“). */
+export const GLOSS_KEY = {
+  canon: (k: string): string => k,
+};
+
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
 // Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
 import * as SELF from './terms';

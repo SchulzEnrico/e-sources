@@ -11357,6 +11357,7 @@ table.cover__kv .paper__in { font-weight: 700; }
 .esfree.is-off { display: none; }
 .esfree > :not(.esmark) { pointer-events: auto; flex-shrink: 0; }
 .esfree > .esmark.esmark--flow { margin-bottom: clamp(4px, 4cqh, 24px); }
+.esfree > * { translate: var(--cx, 0px) 0; } /* V228: Leiste und Hinweis zur Mitte des Pads */
 .epick { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; }
 .epick .win__hint { margin: 0; }
 
@@ -11751,7 +11752,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 
 /* V190 (Enrico 11:37, global): ES-Zeichen groß in der Mitte jeder leeren Ansicht (keine Einträge) – hinter leeren
    Feldern, Spalten und Leisten; mit dem ersten Eintrag verschwindet es (das Bauteil wird dann nicht mehr gezeigt). */
-.esmark.esmark--bg { inset: 0; background-position: center; }
+.esmark.esmark--bg { inset: 0; background-position: calc(50% + var(--cx, 0px)) center; } /* V228: --cx = zur Mitte des Pads */
 .esmark--bg ~ .esfree { z-index: 1; }
 .tdk.is-empty { position: relative; min-height: 320px; }
 
@@ -12560,3 +12561,212 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
 /* V227 (Enrico 09:19): Knopf am Desk-Namen mit Aufschrift „Projekt …“ (Desk an ein Projekt binden – Inside) */
 .dpj__word { margin-left: 4px; font-size: 12px; white-space: nowrap; }
 @media (max-width: 1100px) { .dpj__word { display: none; } }
+
+/* ---------- V228 (Enrico 01.12. 09:20–09:35): Suchfeld zum Herausziehen. Das Feld steckt in der Kopfleiste; am rechten
+   Ende hat es eine Öse, durch die ein Schlüsselring geht, daran hängt eine kleine rote Lasche wie ein „Remove before
+   flight“-Anhänger (Ende nach unten rechts). Ruhend schaut nur das Ende der Lasche mittig unter der Leiste heraus;
+   Ziehen, Klick, Hovern oder Enter zieht Feld und Lasche nach unten heraus. Das Feld kommt mittig heraus. */
+.search-tab {
+  --tab-red: #c41230;
+  --tab-seam: #9e0e26;
+  --tab-w: clamp(260px, 22vw, 400px);
+  --tab-hole: 15px;   /* Mitte der Öse vom rechten Feldrand */
+  --tab-rest: 66px;
+  --tab-peek: 40px;   /* Abstand Öse → Mitte des sichtbaren Laschenendes (ruhend) */   /* so weit steckt alles ruhend in der Leiste – vom Anhänger schaut nur das Ende heraus */
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  z-index: 60;
+}
+/* Schnittkante an der Unterkante der Leiste: was darüber liegt, „steckt“ in der Leiste */
+.search-tab__clip {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--tab-w) - 80px);
+  width: calc(2 * var(--tab-w) + 200px);
+  height: 140px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.search-tab.is-out .search-tab__clip { overflow: visible; }
+/* Feld, Öse, Ring und Lasche bewegen sich gemeinsam. V228 (Enrico 09:4x): Das Suchfeld steht mittig unter der Leiste
+   wie alles andere; die Lasche hängt einfach an seinem rechten Ende und muss selbst nicht mittig sein. */
+.search-tab__sled {
+  position: absolute;
+  top: 0;
+  left: calc(var(--tab-w) / 2 + 80px);
+  width: var(--tab-w);
+  transform: translateY(calc(-1 * var(--tab-rest)));
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.25, 1.08);
+}
+.search-tab.is-out .search-tab__sled { transform: translateY(0); }
+.search-tab__sled > .search {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+  flex: none;
+  padding-top: 6px;
+  pointer-events: auto;
+  visibility: hidden;
+  transition: visibility 0s linear 0.26s;
+}
+.search-tab.is-out .search-tab__sled > .search { visibility: visible; transition: none; }
+.search-tab__sled > .search .search__input {
+  height: 30px;
+  padding: 4px 34px 4px 12px; /* rechts Platz für die Öse */
+  border-color: rgba(196, 18, 48, 0.55);
+  box-shadow: inset 2px 2px 5px rgba(var(--lo), 0.7), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.search-tab__sled > .search .search__list { left: 0; right: 0; width: auto; }
+/* Öse: Loch mit Metallrand am rechten Ende des Felds */
+.search-tab__hole {
+  position: absolute;
+  z-index: 2;
+  top: 15px;
+  right: calc(var(--tab-hole) - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #0b0b0d 0 2.6px, #f2f2f4 3.2px, #a9a9b0 4.4px, #e6e6ea 5.2px, #7d7d85 6px);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+/* Schlüsselring (Spaltring wie am Original): rund, doppelt gezogen, geht durch die Öse im Feld und die der Lasche */
+.search-tab__ring {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  right: calc(var(--tab-hole) - 3px);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #d4d4da;
+  box-shadow: inset 0 0 0 0.5px #8a8a92, 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 3px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  transform: rotate(-20deg);
+  /* nur der Bogen links/unten liegt vorn – oben rechts läuft der Ring „durch“ die Ösen */
+  clip-path: polygon(0 0, 62% 0, 62% 38%, 100% 38%, 100% 100%, 0 100%);
+}
+/* die Lasche wie das Original: rotes gewebtes Band, gestickte Kante, Öse nah am Ende, weiße Blockschrift */
+.toolbar .search-tab .search-tab__tag {
+  pointer-events: auto;
+  position: absolute;
+  z-index: 2;
+  top: 32px;
+  left: calc(100% - var(--tab-hole) - 7px);
+  width: 80px;
+  height: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 4px 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  border: 0 !important;
+  border-radius: 2px;
+  cursor: grab;
+  touch-action: none;
+  color: #fff !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background:
+    /* Gewebe (Köper) */
+    repeating-linear-gradient(60deg, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 2.5px),
+    repeating-linear-gradient(-30deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+    var(--tab-red) !important;
+  box-shadow:
+    /* gestickte Kante: dunklere Naht, feine helle Linie, dann Schatten */
+    inset 0 0 0 1.8px #b30f2a,
+    inset 0 0 0 2.2px rgba(0, 0, 0, 0.18),
+    inset 0 0 0 2.6px rgba(255, 255, 255, 0.12),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+  transform-origin: 7px 50%;
+  transform: rotate(36deg);
+  transition: transform 0.2s ease, filter 0.2s;
+}
+/* gesteppte Kante (quer gestickter Rand) */
+.toolbar .search-tab .search-tab__tag::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  pointer-events: none;
+  border: 1.8px solid transparent;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 2px) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+}
+/* Öse der Lasche: Metallring mit Loch, nah am Ende */
+.toolbar .search-tab .search-tab__tag::before {
+  content: '';
+  position: absolute;
+  left: 2.5px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #141418 0 1.9px, #fafafc 2.3px, #b4b4bb 3.2px, #ececf0 3.8px, #8a8a92 4.5px);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+.search-tab__text {
+  font-family: Impact, 'Haettenschweiler', 'DIN Condensed', 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transform: scaleY(1.15);
+  text-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.3), 0 0 0.5px rgba(255, 255, 255, 0.8);
+}
+/* Hover/Fokus: die Lasche wackelt leicht – „zieh mich“ */
+.toolbar .search-tab .search-tab__tag:hover,
+.toolbar .search-tab .search-tab__tag:focus-visible {
+  transform: rotate(30deg);
+  filter: brightness(1.08);
+}
+.toolbar .search-tab .search-tab__tag:active { cursor: grabbing; }
+.toolbar .search-tab .search-tab__tag:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* offene Trefferliste liegt über der Lasche */
+.toolbar .search-tab.is-list .search-tab__tag,
+.search-tab.is-list .search-tab__ring { z-index: 0; }
+/* Haltebereich, solange herausgezogen – die Maus darf zwischen Feld und Lasche wandern */
+.search-tab.is-out::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--tab-w) / 2 - 16px);
+  width: calc(var(--tab-w) + 120px);
+  height: 100px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-tab__sled,
+  .toolbar .search-tab .search-tab__tag { transition: none; }
+}
+@media (forced-colors: active) {
+  .toolbar .search-tab .search-tab__tag { border: 1px solid ButtonText !important; background: ButtonFace !important; color: ButtonText !important; forced-color-adjust: none; }
+}
+@media (max-width: 700px) {
+  .search-tab { --tab-w: calc(100vw - 60px); }
+}
+
+/* F-253 Schritt 4 B (V228): Vorlage als Datei austauschen – unten im Fenster „Gliederung“ */
+.ol__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 10px 0 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.ol__file > .help__text { flex: 1 0 100%; margin: 0; }
+.ol__filehead { flex: 1 0 100%; margin: 0; font-weight: 600; }
+.ol__file .help__run { display: inline-flex; align-items: center; gap: 5px; }

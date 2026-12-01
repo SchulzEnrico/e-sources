@@ -2597,11 +2597,7 @@ function DeskApp(props: DeskProps) {
       sayLive(NT_TEXT.nowHidden);
     }
   };
-  /** N4: „Notiz suchen …“ – Suche oben mit Filter „Notizen“ (Chip folgt mit dem Umbau der Suche) */
-  const findNotes = () => {
-    window.dispatchEvent(new CustomEvent('esource:find', { detail: { kind: 'notes' } }));
-    document.querySelector<HTMLElement>('.toolbar [role="combobox"]')?.focus();
-  };
+
 
   // ---------------------------------------------------------------- F-171 Stufe 2 Tour „Farben“
 
@@ -3410,7 +3406,7 @@ function DeskApp(props: DeskProps) {
 
   // F-228 (V111): Überlauf der Kopfleiste – die Mitte wird knapp (Suche bleibt), „»“ zeigt sie schwebend ganz
   const tbCenterRef = useRef<HTMLDivElement>(null);
-  const tbOvf = useOverflow(tbCenterRef, { label: OVERFLOW_TEXT.toolbar, keep: '.search, .tb-clock, .focus-meter, .tb-mode', fill: true });
+  const tbOvf = useOverflow(tbCenterRef, { label: OVERFLOW_TEXT.toolbar, keep: '.tb-clock, .focus-meter, .tb-mode', fill: true });
 
   /** V111 (Enrico): „Entscheidung“ neben den Sheets – freie Entscheidung anlegen, im Pad im Vollbild öffnen (E1-C). */
   const newDecisionHere = () => {
@@ -4538,7 +4534,7 @@ function DeskApp(props: DeskProps) {
         return notify(DEV_TEXT.switched(pm.name, !pm.dev));
       }
       case 'search':
-        return window.setTimeout(() => document.querySelector<HTMLInputElement>('.search__input')?.focus(), 0);
+        return window.setTimeout(() => window.dispatchEvent(new CustomEvent('esource:find', { detail: { kind: 'all' } })), 0);
     }
   };
 
@@ -5096,14 +5092,6 @@ function DeskApp(props: DeskProps) {
                     {N.back(N.pages[pg].name)}
                   </Item>
                 );
-                const find = (label: string, chip: string, kind: string) => (
-                  <Item icon="search" hint={N.findHint(chip)} onClick={() => (close(), window.setTimeout(() => {
-                    window.dispatchEvent(new CustomEvent('esource:find', { detail: { kind } }));
-                    document.querySelector<HTMLElement>('.toolbar [role="combobox"]')?.focus();
-                  }, 0))}>
-                    {label}
-                  </Item>
-                );
                 const foot = (pg: NewPage, at: string) => (
                   <>
               <li className="menu__sep" role="separator" />
@@ -5181,9 +5169,6 @@ function DeskApp(props: DeskProps) {
                   ]}
                 />
               </li>
-              <Item icon="cockpit" hint={NT_TEXT.cockpitHint} onClick={() => (close(), openNotesCockpit())}>
-                {NT_TEXT.cockpit}
-              </Item>
               <OpacitySlider label={PAD_TEXT.opacityPads} hint={PAD_TEXT.opacityHint} value={display.padOpacity} onChange={setPadOpacity} />
               <OpacitySlider label={PAD_TEXT.opacityDock} hint={PAD_TEXT.opacityDockHint} value={display.dockOpacity} onChange={setDockOpacity} />
               {foot('pad', 'notesTasks')}
@@ -5198,7 +5183,6 @@ function DeskApp(props: DeskProps) {
               <Item icon="portal" hint={slot ? `${N.newPortalHint} – „${slotName(slot)}“` : N.newPortalHint} onClick={() => (close(), slot ? addPanel(slot.id) : notify('Lege zuerst einen Slot an.'))}>
                 {N.newPortal}
               </Item>
-              {find(N.findPortal, 'Portale', 'portals')}
               {foot('portal', 'newPortal')}
             </>
                   );
@@ -5222,9 +5206,6 @@ function DeskApp(props: DeskProps) {
               <Item icon="sliders" hint={PAD_TEXT.addDecisionHint} onClick={() => (close(), newDecisionHere())}>
                 {PAD_TEXT.addDecision}
               </Item>
-              <Item icon="search" hint={NT_TEXT.findHint} onClick={() => (close(), window.setTimeout(findNotes, 0))}>
-                {NT_TEXT.find}
-              </Item>
               {/* F-217 (V98): Tour „Notizen & Aufgaben“ */}
               <Item icon="tour" hint={NT_TEXT.tourHint} onClick={() => (close(), setOverview(false), window.setTimeout(() => setTour('notes'), 0))}>
                 {NT_TEXT.tour}
@@ -5239,7 +5220,6 @@ function DeskApp(props: DeskProps) {
               <Item icon="doc" hint={NT_TEXT.openDocHint} onClick={() => (close(), pickDocs(document.querySelector('.tb-newmenu')))}>
                 {NT_TEXT.openDoc}
               </Item>
-              {find(N.findDoc, 'Dokumente', 'docs')}
               {foot('doc', 'docs')}
             </>
                 );
@@ -5257,10 +5237,6 @@ function DeskApp(props: DeskProps) {
               <Item icon="matrix" hint={NT_TEXT.matrixHint(!!theMatrix(ws))} onClick={() => (close(), newNoteHere('eisenhower'))}>
                 {NT_TEXT.matrix}
               </Item>
-              <Item icon="cockpit" hint={TASKS_TEXT.cockpitHint} onClick={() => (close(), openTasksCockpit())}>
-                {TASKS_TEXT.cockpit}
-              </Item>
-              {find(N.findTask, 'Aufgaben', 'tasks')}
               {foot('task', 'tasks')}
             </>
                 );
@@ -5276,7 +5252,6 @@ function DeskApp(props: DeskProps) {
               }}>
                 {N.newProject}
               </Item>
-              {find(N.findProject, 'Projekte', 'projects')}
               <Item icon="tour" hint={N.tourProjectsHint} onClick={() => (close(), openProjectsTour())}>
                 {N.tourProjects}
               </Item>
@@ -5286,16 +5261,12 @@ function DeskApp(props: DeskProps) {
                 if (page === 'source') return (
             <>
               {back('source')}
-              <Item icon="external" hint={N.openPageHint} onClick={() => (close(), window.setTimeout(() => {
-                window.dispatchEvent(new CustomEvent('esource:find', { detail: { kind: 'all' } }));
-                document.querySelector<HTMLElement>('.toolbar [role="combobox"]')?.focus();
-              }, 0))}>
+              <Item icon="external" hint={N.openPageHint} onClick={() => (close(), window.setTimeout(() => window.dispatchEvent(new CustomEvent('esource:find', { detail: { kind: 'all' } })), 0))}>
                 {N.openPage}
               </Item>
               <Item icon="download" hint={N.importBmHint} onClick={() => (close(), importBookmarks())}>
                 {N.importBm}
               </Item>
-              {find(N.findSource, 'Library', 'library')}
               {foot('source', 'source')}
             </>
                 );
@@ -5342,8 +5313,6 @@ function DeskApp(props: DeskProps) {
             </button>
           );
         })()}
-        {/* F-34: zentrales Suchfeld über alle Lesezeichen – V227 (Enrico 09:15, versuchsweise): rechts neben dem Launcher */}
-        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
         {/* F-52: über der Empfehlung – ein Klick zurück auf die empfohlene Zahl */}
         {view.slots.length > rec && (
           <button type="button" className="tb-fit" onClick={fitBack} title={DESK_LAYOUT_TEXT.fitTitle(rec)} aria-label={`${DESK_LAYOUT_TEXT.fit(rec)} – ${view.slots.length} von ${rec} empfohlenen Slots`}>
@@ -5848,6 +5817,9 @@ function DeskApp(props: DeskProps) {
           )}
         </Menu>
         </div>
+        {/* F-34: Suche über alles – V228 (Enrico 01.12. 09:20/09:26): kein Feld mehr in der Leiste, sondern eine rote
+            Lasche, die mittig unter der Kopfleiste herausschaut (Search.tsx) */}
+        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
       </header>
       {PROBE && (
         <a className="probe" href={window.location.pathname} title="Testbelegung verlassen (zurück zu deinen eigenen Desks)">

@@ -2394,6 +2394,10 @@ export const SEARCH_TEXT = {
   kind: { case: 'Case', portal: 'Portal', project: 'Projekt', task: 'Vorgang', entry: 'Eintrag', form: 'Dokument', abbrev: 'Abkürzung', person: 'Person', row: 'Zeile', allOf: 'Alles von', source: 'Source', note: 'Notiz', view: 'Ansicht', doc: 'Dokument', board: 'Aufgaben', decision: 'Entscheidung', function: 'Funktion', term: 'Begriff', question: 'Frage' } as Record<'case' | 'portal' | 'project' | 'task' | 'entry' | 'form' | 'abbrev' | 'person' | 'row' | 'allOf' | 'source' | 'note' | 'view' | 'doc' | 'board' | 'decision' | 'function' | 'term' | 'question', string>,
   filter: (chip: string) => `Filter ${chip}.`,
   placeholder: (chip: string) => `${chip} durchsuchen …`,
+  // V228 (Enrico 01.12. 09:26 „Pull for search o. Ä.“): Aufschrift der roten Lasche unter der Kopfleiste
+  tag: 'PULL TO SEARCH',
+  tagLabel: 'Suche herausziehen',
+  tagHint: 'Suche herausziehen – Portale, Projekte, Library, Notizen und Funktionen (Strg/⌘+K oder /); Esc schiebt sie zurück',
   noneIn: (chip: string, all: number) => `Nichts unter „${chip}“ – ${all === 1 ? '1 Treffer' : `${all} Treffer`} unter „Alle“ (Strg/⌃+←/→).`,
   countLine: (n: { all: number; portals: number; projects: number; library: number; notes: number; docs: number; tasks: number; functions: number }) =>
     `${n.all === 1 ? '1 Treffer' : `${n.all} Treffer`}: ${n.portals} Portale, ${n.projects} in Projekten, ${n.library} in der Library, ${n.notes} ${n.notes === 1 ? 'Notiz' : 'Notizen'}, ${n.docs} ${n.docs === 1 ? 'Dokument' : 'Dokumente'}, ${n.tasks} ${n.tasks === 1 ? 'Aufgaben-Sheet' : 'Aufgaben-Sheets'}, ${n.functions} ${n.functions === 1 ? 'Funktion' : 'Funktionen'}.`,
@@ -6371,7 +6375,8 @@ export type SettingsPage = keyof typeof SETTINGS_TEXT.pages;
 
 /** V227 (Enrico 01.12. zur Uhr-Frage: „Mache aus NewSlot-Doc-Task einen Scroll Button. Schreib New und dann in den
  *  Scrollbutton Slot, Note, Doc, Task …“): ein Rad „New“ statt drei Knöpfen – drehen wählt, Klick öffnet die Menüseite;
- *  jede Seite wie im Zahnrad: „‹ Zurück“ zur Übersicht, Einträge, „… suchen“, „Hilfe zu …“. */
+ *  jede Seite wie im Zahnrad: „‹ Zurück“ zur Übersicht, Einträge, „Hilfe zu …“. V228 (Enrico 01.12.): „… suchen“ und
+ *  „Im Cockpit …“ raus – Suchen geht über die Lasche, das Cockpit hat eigene Wege; in „New“ steht nur Neues. */
 export const NEW_TEXT = {
   cap: 'New',
   // V227 (Enrico 09:03): zwei Räder – erst die Bedienelemente der Anwendung, dahinter die Inhalte
@@ -6393,7 +6398,7 @@ export const NEW_TEXT = {
     doc: { name: 'Doc', hint: 'Word, Excel, PDF, Bild oder Text vom Gerät öffnen', key: '' },
     task: { name: 'Task', hint: 'To-do-Liste, Kanban-Board, Eisenhower-Matrix', key: 'Alt/⌥+B' },
     project: { name: 'Project', hint: 'Neues Projekt im Project Desk', key: '' },
-    source: { name: 'Source', hint: 'Seite öffnen, Lesezeichen importieren, Source suchen', key: '' },
+    source: { name: 'Source', hint: 'Seite öffnen oder Lesezeichen importieren', key: '' },
   },
   /** Zahl am Rad: offene Einträge im Eingang bzw. Pads, die gerade nicht zu sehen sind */
   badgeInbox: (n: number) => `${n} offen im Eingang`,
@@ -6409,12 +6414,6 @@ export const NEW_TEXT = {
   openPageHint: 'Adresse oder Suchbegriff oben eingeben – Enter öffnet die Seite in einem Portal',
   importBm: 'Lesezeichen importieren …',
   importBmHint: 'HTML-Datei aus Chrome, Safari, Firefox oder Edge in die Library übernehmen',
-  findPortal: 'Portal suchen …',
-  findSource: 'Source suchen …',
-  findDoc: 'Dokument suchen …',
-  findTask: 'Aufgabe suchen …',
-  findProject: 'Projekt suchen …',
-  findHint: (chip: string) => `Öffnet die Suche oben mit dem Chip „${chip}“`,
   newProject: 'Neues Projekt …',
   newProjectHint: 'Wechselt in den Project Desk und öffnet „+ Projekt“ – auf Wunsch als Unterprojekt',
   tourProjects: 'Tour „Projekte“',
@@ -6463,5 +6462,15 @@ export const OUTLINE_TEXT = {
   undo: 'Rückgängig',
   undone: 'Rückgängig gemacht.',
   cover: 'Deckblatt',
+  // F-253 Schritt 4 B (V228): Vorlage als Datei austauschen
+  fileHead: 'Als Datei austauschen',
+  fileTerm: 'Eine Vorlage lässt sich als Datei (JSON = Textformat für Daten) sichern und auf einem anderen Gerät oder bei Kolleg:innen wieder einlesen – so nutzen alle Projekte eines Unternehmens dieselbe Gliederung.',
+  exportBtn: 'Als Datei sichern …',
+  exportHint: 'Speichert diese Vorlage als JSON-Datei in deinen Download-Ordner – ohne Inhalte des Projekts',
+  exported: (name: string) => `„${name}“ als Datei gesichert – im Download-Ordner.`,
+  importBtn: 'Vorlage einlesen …',
+  importHint: 'JSON-Datei einer Vorlage wählen – sie kommt zu deinen Vorlagen, dieses Projekt nutzt sie gleich',
+  imported: (name: string, n: number) => `„${name}“ eingelesen (${n} Blätter) – dieses Projekt nutzt sie jetzt.`,
+  importError: { json: 'Die Datei ist kein lesbares JSON – bitte eine Vorlage wählen, die E-Sources gesichert hat.', format: 'In der Datei steht keine Vorlage mit bekannten Blättern.', full: 'Höchstens 20 eigene Vorlagen – lösche zuerst eine unter „Felder“.' } as Record<'json' | 'format' | 'full', string>,
   close: 'Schließen',
 } as const;

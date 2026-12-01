@@ -82,7 +82,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { id: 'groups', title: 'Gruppen', target: '.toolbar .tb-groupbox, main section[data-panel-id]', text: 'Portale lassen sich zu Gruppen bündeln (z. B. „Recherche“): im Portal ⋮ › „Zu Gruppe …“. Sobald es Gruppen gibt, steht oben das Rad „Gruppe“ – es hebt eine Gruppe hervor, die übrigen Portale treten zurück (Alt/⌥+Umschalt+G reihum). Wie, stellst du im Zahnrad unter „Zurücktreten“ ein: Blasser, Pausiert oder Aus – bei „Aus“ füllt die Gruppe den Desk, mit „Alle“ kommt dein Aufbau zurück.' },
     // V224 (Rest F-252): Uhr mit Datum, Blatt „Timer · Kalender“
     { id: 'clock', title: 'Uhr, Timer und Kalender', target: '.tb-center .tb-clock', text: t('deskClock') },
-    { id: 'search', title: 'Suchen', target: '.tb-center .search', text: t('search') },
+    { id: 'search', title: 'Suchen', target: '.toolbar .search-tab', text: t('search') },
     { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} Ein Klick öffnet das Cockpit (Strg/⌘+.) – dort gibt es eine eigene kurze Tour.` },
     // V227 (Enrico 01.12.): „Design anpassen“ nur noch im Zahnrad › Darstellung
     { id: 'design', title: 'Design', target: '.toolbar .tb-gear', text: `${t('design')} „Design anpassen …“ steht im Zahnrad unter „Darstellung“ – mit eigener kurzer Tour.` },
@@ -783,7 +783,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     {
       id: 'search',
       title: 'Suche oben',
-      target: '.tb-center .search',
+      target: '.toolbar .search-tab',
       text: 'Tippe einen Suchbegriff ohne Adresse: Unter den Treffern aus Library, Notizen und Funktionen steht zuletzt „… im Web suchen“. Pfeiltasten wählen, Enter öffnet die Suchmaschine im Fenster rechts neben E-Sources.',
     },
     {

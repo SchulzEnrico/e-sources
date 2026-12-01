@@ -4,7 +4,7 @@
  * Boards), und legt das Zeichen mittig in den Rest darunter. Ist dort kein Platz (z. B. Eisenhower-Quadranten füllen
  * alles), erscheint es gar nicht. Ersetzt das feste Hintergrund-Zeichen aus V162 hinter leeren Sheets.
  */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
 const GAP = 16; // Abstand zum Inhalt und zum unteren Rand (Rollbalken)
 const MIN = 72; // kleiner als das wirkt das Zeichen wie ein Fleck – dann lieber keins
@@ -42,7 +42,49 @@ export function markBox(width: number, height: number, used: number): { top: num
  * Wer es einsetzt, zeigt es nur, solange die Ansicht keine Einträge hat. Ersetzt das Messen der freien Fläche aus V168.
  */
 export function FreeMark() {
-  return <span className="esmark esmark--bg" aria-hidden="true" />;
+  const ref = useRef<HTMLSpanElement>(null);
+  // V228: Zeichen unter der Mitte des Pads (der Bildschirmmitte, wenn das Pad den Desk füllt)
+  useCenterOnPad(ref, (me) => Math.min(me.getBoundingClientRect().width * 0.42, 220), []);
+  return <span ref={ref} className="esmark esmark--bg" aria-hidden="true" />;
+}
+
+/** Wie weit `want` sich verschieben lässt, ohne dass etwas der Breite `inner` aus `outer` (mit Rand) herausragt. */
+export function centerShift(want: number, outer: number, inner: number, edge = 12): number {
+  const room = Math.max(0, (outer - inner) / 2 - edge);
+  return Math.round(Math.max(-room, Math.min(room, want)));
+}
+
+/**
+ * V228 (Enrico 01.12. 09:46/09:5x „alle Elemente mittig wie der Rest“): Zeichen, Leiste und Hinweis eines leeren Sheets
+ * richten sich an der Mitte des ganzen Pads aus – nicht an der Fläche neben der Notizliste. Füllt das Pad den Desk,
+ * stehen sie damit unter der Uhr. Sie rücken nur so weit, wie in ihrer Fläche Platz ist (nie unter die Liste).
+ * Setzt `--cx` am Element; CSS verschiebt damit Hintergrund bzw. Kinder.
+ */
+export function useCenterOnPad(ref: RefObject<HTMLElement | null>, widthOf: (me: HTMLElement) => number, deps: unknown[]) {
+  useLayoutEffect(() => {
+    const me = ref.current;
+    const host = me?.parentElement;
+    const pad = me?.closest<HTMLElement>('.pad');
+    if (!me || !host || !pad) return;
+    let raf = 0;
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const h = host.getBoundingClientRect();
+        const p = pad.getBoundingClientRect();
+        me.style.setProperty('--cx', `${centerShift(p.left + p.width / 2 - (h.left + h.width / 2), h.width, widthOf(me))}px`);
+      });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    ro.observe(pad);
+    measure();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 }
 
 /**
@@ -114,6 +156,10 @@ export function FreeArea({ children, min = 120, mark = true }: { children: React
       mo.disconnect();
     };
   }, [min]);
+  // V228: Leiste und Hinweis unter der Mitte des Pads (siehe useCenterOnPad)
+  // Breite des Sichtbaren: je Kind die breiteste Zeile darin (die Leiste selbst ist so breit wie die Fläche)
+  const w = (e: Element): number => (e.children.length ? Math.max(...Array.from(e.children).map((c) => c.getBoundingClientRect().width)) : e.getBoundingClientRect().width);
+  useCenterOnPad(ref, (me) => Math.max(0, ...Array.from(me.children).map(w)), [top]);
   return (
     <div ref={ref} className={top === null ? 'esfree is-off' : 'esfree'} style={top === null ? undefined : { top, bottom: GAP }}>
       {top !== null && (

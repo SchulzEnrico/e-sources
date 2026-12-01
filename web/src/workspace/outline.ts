@@ -5,7 +5,7 @@
  * zum Anpassen entsteht eine Kopie (`copyTemplate`).
  */
 import type { FormDef, FormTemplate, Workspace } from './types';
-import { BUILT_IN_IDS, TEMPLATES_MAX, outlineNumbers, setTemplate, templatesOf } from './formKit';
+import { BUILT_IN_IDS, TEMPLATES_MAX, outlineNumbers, parseFormTemplates, setTemplate, templatesOf } from './formKit';
 
 export type OutlineOp =
   | { kind: 'move'; form: string; by: number }
@@ -125,12 +125,19 @@ function apply(t: FormTemplate, op: OutlineOp): FormTemplate | null {
 export type OutlineAction =
   | { op: 'outline'; tid: string; edit: OutlineOp }
   | { op: 'copyTemplate'; pid: string; from: string; name: string; id: string; at: number }
-  | { op: 'outlineUndo'; template: FormTemplate; pid?: string; prevTemplate?: string; at: number };
+  | { op: 'outlineUndo'; template: FormTemplate; pid?: string; prevTemplate?: string; at: number }
+  | { op: 'importTemplate'; pid: string; template: FormTemplate; at: number };
 
-export const isOutlineAction = (o: { op: string }): o is OutlineAction => o.op === 'outline' || o.op === 'copyTemplate' || o.op === 'outlineUndo';
+export const isOutlineAction = (o: { op: string }): o is OutlineAction => o.op === 'outline' || o.op === 'copyTemplate' || o.op === 'outlineUndo' || o.op === 'importTemplate';
 
 export function applyOutline(ws: Workspace, o: OutlineAction): Workspace {
   if (o.op === 'outline') return editOutline(ws, o.tid, o.edit) ?? ws;
+  if (o.op === 'importTemplate') {
+    // F-253 Schritt 4 B (V228): eingelesene Vorlage aufnehmen, das Projekt nutzt sie gleich
+    const list = ws.formTemplates ?? [];
+    if (list.length >= TEMPLATES_MAX || templatesOf(ws).some((t) => t.id === o.template.id)) return ws;
+    return setTemplate({ ...ws, formTemplates: [...list, JSON.parse(JSON.stringify(o.template)) as FormTemplate] }, o.pid, o.template.id, o.at);
+  }
   if (o.op === 'copyTemplate') {
     // Kopie anlegen und das Projekt gleich darauf umstellen – so wirkt jede weitere Änderung sofort auf dem Blatt
     const next = copyTemplate(ws, o.from, o.name, o.id);
@@ -153,3 +160,49 @@ export function applyOutline(ws: Workspace, o: OutlineAction): Workspace {
 
 /** Format eines Blatts in Worten (Spalte „Format“ im Fenster „Gliederung“). */
 export const formatOf = (f: FormDef): 'table' | 'fields' | 'record' | 'chart' | 'portfolio' | 'figure' => f.layout;
+
+// ---------------------------------------------------------------- F-253 Schritt 4 B (V228, Doc V225 R6): Vorlage als Datei
+
+/** Kennung im Kopf der Datei – daran erkennt E-Sources beim Einlesen eine Vorlage. */
+export const TEMPLATE_FORMAT = 'e-sources-vorlage';
+
+/** Vorlage als JSON-Datei (lesbar eingerückt). Auch mitgelieferte Vorlagen lassen sich sichern. */
+export function templateFile(t: FormTemplate, now = Date.now()): string {
+  const template: FormTemplate = JSON.parse(JSON.stringify({ id: t.id, name: t.name, ...(t.auto ? { auto: true } : {}), forms: t.forms })) as FormTemplate;
+  return `${JSON.stringify({ format: TEMPLATE_FORMAT, version: 1, saved: new Date(now).toISOString(), template }, null, 2)}\n`;
+}
+
+/** Dateiname zum Sichern: „Vorlage – <Name>.json“ ohne Zeichen, die Dateisysteme nicht mögen. */
+export const templateFileName = (t: FormTemplate): string => `Vorlage – ${t.name.replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 60) || 'E-Sources'}.json`;
+
+/** Freier Name für eine eingelesene Vorlage: gleicher Name, sonst „Name (2)“, „Name (3)“ … */
+export function importName(ws: Workspace, base: string): string {
+  const taken = new Set(templatesOf(ws).map((t) => t.name.toLowerCase()));
+  const b = base.trim().slice(0, 54) || 'Eingelesene Vorlage';
+  if (!taken.has(b.toLowerCase())) return b;
+  for (let i = 2; i < 100; i++) if (!taken.has(`${b} (${i})`.toLowerCase())) return `${b} (${i})`;
+  return `${b} (${Date.now() % 1000})`;
+}
+
+export type TemplateReadError = 'json' | 'format' | 'full';
+/**
+ * Liest eine Vorlagen-Datei. Nimmt die eigene Datei ({ format, template }), eine nackte Vorlage ({ name, forms })
+ * und eine Sicherung des ganzen Arbeitsbereichs ({ formTemplates: [...] } – dann die erste). Geprüft wird wie beim
+ * Laden des Arbeitsbereichs (`parseFormTemplates`): unbekannte Blätter, Spalten und Felder fallen weg.
+ * Die Vorlage bekommt immer eine neue Kennung – sie überschreibt nie eine vorhandene, auch keine mitgelieferte.
+ */
+export function readTemplateFile(ws: Workspace, text: string, id: string): { template: FormTemplate } | { error: TemplateReadError } {
+  if ((ws.formTemplates?.length ?? 0) >= TEMPLATES_MAX) return { error: 'full' };
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { error: 'json' };
+  }
+  const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+  const raw = obj?.template ?? (Array.isArray(obj?.formTemplates) ? (obj?.formTemplates as unknown[])[0] : obj);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'format' };
+  const [t] = parseFormTemplates([{ ...(raw as Record<string, unknown>), id: '__import__' }]);
+  if (!t) return { error: 'format' };
+  return { template: { ...t, id, name: importName(ws, t.name) } };
+}

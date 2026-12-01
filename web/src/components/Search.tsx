@@ -94,6 +94,42 @@ export function Search(props: Props) {
   const input = useRef<HTMLInputElement>(null);
   const display = useDisplay();
   const list = useRef<HTMLUListElement>(null);
+  // V228 (Enrico 01.12. 09:20/09:26/09:32): Das Suchfeld steckt in der Kopfleiste; unten daran hängt eine rote Lasche wie
+  // ein „Remove before flight“-Anhänger (Ende nach unten rechts). Ziehen an der Lasche, Klick, Hovern oder per Tastatur
+  // Fokus + Enter (bzw. Strg/⌘+K oder /) zieht das Feld nach unten heraus; Esc schiebt es zurück, Fokus auf die Lasche.
+  const [hover, setHover] = useState(false);
+  const [focusIn, setFocusIn] = useState(false);
+  const tag = useRef<HTMLButtonElement>(null);
+  const hoverTimer = useRef(0);
+  const dragY = useRef<number | null>(null);
+  const out = hover || focusIn || open;
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  // Maus über einem Portal (iframe) oder irgendwo sonst: Leiste bekommt kein „verlassen“ mit – darum selbst prüfen
+  useEffect(() => {
+    if (!hover) return;
+    const away = (e: PointerEvent) => box.current && !box.current.contains(e.target as Node) && onHover(false);
+    const gone = () => onHover(false);
+    window.addEventListener('pointermove', away);
+    window.addEventListener('blur', gone);
+    return () => {
+      window.removeEventListener('pointermove', away);
+      window.removeEventListener('blur', gone);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hover]);
+  /** Lasche herausziehen und ins Feld springen – nach dem Zeichnen, vorher ist das Feld noch verborgen. */
+  const pull = (select = false) => {
+    setOpen(true);
+    setHover(true);
+    requestAnimationFrame(() => {
+      input.current?.focus();
+      if (select) input.current?.select();
+    });
+  };
+  const onHover = (on: boolean) => {
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setHover(on), on ? 120 : 450);
+  };
 
   // F-149: Sources, die außerhalb aufgehen, nur einmal zeigen (das Portal spielt für sie keine Rolle)
   const hits = useMemo(() => {
@@ -181,9 +217,7 @@ export function Search(props: Props) {
       const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind;
       setChip(SEARCH_CHIPS.includes(kind as SearchChip) ? (kind as SearchChip) : 'all');
       setSel(0);
-      setOpen(true);
-      input.current?.focus();
-      input.current?.select();
+      pull(true);
     };
     window.addEventListener('esource:find', onFind);
     return () => window.removeEventListener('esource:find', onFind);
@@ -203,9 +237,7 @@ export function Search(props: Props) {
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
       if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
         e.preventDefault();
-        input.current?.focus();
-        input.current?.select();
-        setOpen(true);
+        pull(true);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -348,7 +380,12 @@ export function Search(props: Props) {
         if (show) setOpen(false);
         else if (query) setQuery('');
         else if (chip !== 'all') setChip('all');
-        else input.current?.blur();
+        else {
+          // V228: Lasche wieder einschieben, Fokus zurück auf die Lasche
+          setOpen(false);
+          setHover(false);
+          tag.current?.focus();
+        }
         break;
       case 'Tab':
         setOpen(false);
@@ -619,7 +656,20 @@ export function Search(props: Props) {
   };
 
   return (
-    <div className="search" ref={box}>
+    <div
+      ref={box}
+      className={`search-tab${out ? ' is-out' : ''}${show ? ' is-list' : ''}`}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && onHover(false)}
+    >
+      <div className="search-tab__clip">
+        <div className="search-tab__sled">
+      <div
+        className="search"
+        id={`${uid}-panel`}
+        onFocus={() => setFocusIn(true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setFocusIn(false)}
+      >
       <input
         ref={input}
         className="search__input"
@@ -692,6 +742,40 @@ export function Search(props: Props) {
           )}
         </ul>
       )}
+    </div>
+          {/* V228 (Enrico 09:35): Öse am rechten Ende des Felds, der Schlüsselring geht hindurch */}
+          <span className="search-tab__hole" aria-hidden="true" />
+          <span className="search-tab__ring" aria-hidden="true" />
+          {/* Die Lasche hängt am rechten Ende des Felds; Ziehen nach unten, Klick, Hovern oder Enter zieht das Feld aus der Leiste */}
+          <button
+            ref={tag}
+            type="button"
+            className="search-tab__tag"
+            tabIndex={out ? -1 : 0}
+            aria-label={SEARCH_TEXT.tagLabel}
+            aria-description={SEARCH_TEXT.tagHint}
+            aria-expanded={out}
+            aria-controls={`${uid}-panel`}
+            aria-keyshortcuts="Control+K Meta+K /"
+            onClick={() => pull()}
+            onPointerDown={(e) => {
+              dragY.current = e.clientY;
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (dragY.current !== null && e.clientY - dragY.current > 14) {
+                dragY.current = null;
+                pull();
+              }
+            }}
+            onPointerUp={() => (dragY.current = null)}
+          >
+            <span className="search-tab__text" aria-hidden="true">
+              {SEARCH_TEXT.tag}
+            </span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

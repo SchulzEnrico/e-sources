@@ -67,6 +67,29 @@ export function OutlinePanel({ id, ws, p, run, tell, onClose }: { id: string; ws
     if (e.key === 'Enter') (e.preventDefault(), e.currentTarget.blur());
   };
   const first = tpl.forms.findIndex((f) => f.id !== 'cover');
+  // F-253 Schritt 4 B (V228): Vorlage als Datei sichern und einlesen
+  const fileRef = useRef<HTMLInputElement>(null);
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([Ol.templateFile(tpl)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = Ol.templateFileName(tpl);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    tell(T.exported(tpl.name));
+  };
+  const load = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const r = Ol.readTemplateFile(ws, await file.text(), newId());
+    if ('error' in r) return tell(T.importError[r.error]);
+    const t = r.template;
+    run({ op: 'importTemplate', pid: p.id, template: t, at: Date.now() });
+    tell(T.imported(t.name, t.forms.length), () => (run({ op: 'outlineUndo', template: t, pid: p.id, prevTemplate: tpl.id, at: Date.now() }), tell(T.undone)));
+  };
 
   return (
     <div id={id} className="pjf__panel ol" role="group" aria-labelledby={`${id}-h`} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
@@ -154,6 +177,17 @@ export function OutlinePanel({ id, ws, p, run, tell, onClose }: { id: string; ws
           );
         })}
       </ol>
+      <div className="ol__file" role="group" aria-labelledby={`${id}-fh`}>
+        <p id={`${id}-fh`} className="ol__filehead">{T.fileHead}</p>
+        <p className="help__text">{T.fileTerm}</p>
+        <button type="button" className="help__run" title={T.exportHint} onClick={save}>
+          <Icon name="download" size={13} /> {T.exportBtn}
+        </button>
+        <button type="button" className="help__run" title={T.importHint} onClick={() => fileRef.current?.click()}>
+          <Icon name="upload" size={13} /> {T.importBtn}
+        </button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => void load(e.currentTarget)} />
+      </div>
       <button type="button" className="help__run" onClick={onClose}>{T.close}</button>
     </div>
   );

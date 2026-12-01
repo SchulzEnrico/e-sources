@@ -10,6 +10,7 @@
 import type { CardFieldDef, CardFieldOption, CardFieldType, CardFieldValue, Note, NoteView, Workspace } from './types';
 import * as No from './notes';
 import { COVER_COLORS } from './covers';
+import { uiLocale } from './lang';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -234,7 +235,7 @@ export function setFieldValue(ws: Workspace, noteId: string, def: CardFieldDef, 
 }
 
 const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
-const numText = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 6 });
+const numText = (n: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: 6 });
 
 /** Wert als Text (Karte, Tabelle, Ansagen); '' = leer. */
 export function valueText(def: CardFieldDef, v: CardFieldValue | undefined, yes = 'ja'): string {

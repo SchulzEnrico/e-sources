@@ -511,11 +511,12 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'hoursSum', label: 'Summe (Ph)', kind: 'number', readonly: true },
   ],
 };
-/** V115: Zahl deutsch – Euro ganz oder mit genau zwei Nachkommastellen, `digits` fest (SPI/CPI), sonst wie eingegeben. */
-export const fmtNumber = (v: number, kind: FieldKind, digits?: number): string => {
-  if (digits !== undefined) return v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  if (kind === 'money') return v.toLocaleString('de-DE', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
-  return String(v).replace('.', ',');
+/** V115: Zahl deutsch – Euro ganz oder mit genau zwei Nachkommastellen, `digits` fest (SPI/CPI), sonst wie eingegeben.
+ * V238 (NF-04): `loc` für die Anzeige in der gewählten Sprache; der ICB4-Bericht ruft ohne `loc` auf und bleibt deutsch. */
+export const fmtNumber = (v: number, kind: FieldKind, digits?: number, loc = 'de-DE'): string => {
+  if (digits !== undefined) return v.toLocaleString(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  if (kind === 'money') return v.toLocaleString(loc, { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
+  return loc === 'de-DE' ? String(v).replace('.', ',') : String(v);
 };
 /** Stichtag für Earned Value: heute. */
 export const evDay = (): string => new Date().toISOString().slice(0, 10);

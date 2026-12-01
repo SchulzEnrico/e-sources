@@ -57,6 +57,7 @@ import { deleteView } from '../workspace/notes';
 import { rolesOf } from '../workspace/projects';
 import * as Sp from '../workspace/sprints';
 import { MoreLine } from './MoreLine';
+import { uiLang, uiLocale } from '../workspace/lang';
 
 /** F-234 D2: Grafik-Blatt → bedienbare Ansicht im Project Desk */
 const FIGURE_VIEW: Record<string, 'psp' | 'gantt' | 'res' | undefined> = { psp: 'psp', gantt: 'gantt', phasePlan: 'gantt', load: 'res' };
@@ -103,10 +104,12 @@ const loadForm = (): string => {
 /** „12.500,50 €“ → 12500.5; leer = ''; Unsinn = undefined */
 const parseNum = (v: string): number | '' | undefined => {
   if (!v.trim()) return '';
-  const x = Number(v.replace(/\./g, '').replace(',', '.').replace(/[€%\s]/g, '').replace('−', '-'));
+  // V238 (NF-04): auf Englisch „12,500.50“ – Komma trennt Tausender, Punkt ist das Dezimalzeichen
+  const t = uiLang() === 'en' ? v.replace(/,/g, '') : v.replace(/\./g, '').replace(',', '.');
+  const x = Number(t.replace(/[€%\s]/g, '').replace('−', '-'));
   return Number.isFinite(x) ? x : undefined;
 };
-const fmtNum = (v: Fk.CellValue, kind: Fk.FieldKind, digits?: number): string => (typeof v !== 'number' ? (v === undefined ? '' : String(v)) : Fk.fmtNumber(v, kind, digits));
+const fmtNum = (v: Fk.CellValue, kind: Fk.FieldKind, digits?: number): string => (typeof v !== 'number' ? (v === undefined ? '' : String(v)) : Fk.fmtNumber(v, kind, digits, uiLocale()));
 const dmy = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : d);
 
 export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onToc }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; inPad?: boolean; openView?: (v: 'psp' | 'gantt' | 'res') => void; jump?: { form?: string; row?: string; code?: string; at: number; note?: string; back?: { label: string; go?: () => void } }; onToc?: (x: ContentsEntry) => void }) {
@@ -357,7 +360,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   const evc = form.source === 'ev' ? evCurve(ws, p.id, Fk.evDay()) : null;
   const dots = form.layout === 'portfolio' ? portfolioOf(p) : [];
   const dotsOpen = form.layout === 'portfolio' ? dots.filter((d) => (form.filter === 'sh' ? d.attitude === undefined || d.power === undefined : !d.side || !d.area)).length : 0;
-  const eur = (v: number) => `${v.toLocaleString('de-DE', { maximumFractionDigits: 0 })} €`;
+  const eur = (v: number) => `${v.toLocaleString(uiLocale(), { maximumFractionDigits: 0 })} €`;
   // V133 (F-232 P9): Blatt wie im Report – breite Tabellen (mehr als 7 Spalten) im Querformat wie die Seiten „wide“ im Bericht
   const [size, setSize] = usePaperSize(say);
   const wide = Fk.isWideForm(form, cols.length);
@@ -1161,7 +1164,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             <>
               <div className="pjf__svg" dangerouslySetInnerHTML={{ __html: Rp.curveSvg(curve, Rp.printColorsOf(p), 720, 260) }} />
               <figcaption className="help__text">
-                {T.chartSum(eur(curve.total), curve.hours.toLocaleString('de-DE'), curve.unplanned)}
+                {T.chartSum(eur(curve.total), curve.hours.toLocaleString(uiLocale()), curve.unplanned)}
                 {curve.actual > 0 && ` · ${T.chartActual(eur(curve.actual))}`}
               </figcaption>
             </>
@@ -1242,7 +1245,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
                           : form.source === 'wpReports'
                           ? `${String(Fk.cellValue(ws, p.id, form, r.id, 'task') ?? '')} – ${Rp.displayValue(ws, p, { key: 'date', label: '', kind: 'date' }, Fk.cellValue(ws, p.id, form, r.id, 'date'))}`
                           : form.source === 'sprints'
-                          ? `${String(Fk.cellValue(ws, p.id, form, r.id, 'name') ?? '')}${Fk.cellValue(ws, p.id, form, r.id, 'state') === 'active' ? ' (läuft)' : ''}`
+                          ? `${String(Fk.cellValue(ws, p.id, form, r.id, 'name') ?? '')}${Fk.cellValue(ws, p.id, form, r.id, 'state') === 'active' ? T.runningTag : ''}`
                           : form.source === 'teamRoles'
                           ? `${Ps.personById(ws, String(Fk.cellValue(ws, p.id, form, r.id, 'person') ?? ''))?.name ?? `${i + 1}`}`
                           : `${'  '.repeat(r.depth ?? 0)}${String(Fk.cellValue(ws, p.id, form, r.id, 'code') ?? '')} ${rowLabel(r.id, i)}`}
@@ -1348,7 +1351,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
                 // V115: Summenzeile wie im Bericht – Kennzahlen für das ganze Projekt zum Stichtag
                 const day = Fk.evDay();
                 const t = earnedValue(ws, p.id, day).total;
-                const money = (v: number) => `${Fk.fmtNumber(Math.round(v), 'money')} €`;
+                const money = (v: number) => `${Fk.fmtNumber(Math.round(v), 'money', undefined, uiLocale())} €`;
                 const sum: Record<string, string> = { code: '', title: `Projekt (Stichtag ${dmy(day)})`, bac: money(t.bac), pv: money(t.pv), ev: money(t.ev), ac: money(t.ac), sv: money(t.sv), cv: money(t.cv), spi: t.spi !== undefined ? Fk.fmtNumber(t.spi, 'number', 2) : T.none, cpi: t.cpi !== undefined ? Fk.fmtNumber(t.cpi, 'number', 2) : T.none, eac: money(t.eac) };
                 return (
                   <tfoot>

@@ -48,7 +48,6 @@ function loadPrefs(): Prefs {
 
 const dayMs = (d: string) => Date.parse(`${d}T12:00:00Z`);
 const calDays = (a: string, b: string) => Math.round((dayMs(b) - dayMs(a)) / 864e5);
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 /** Kalenderwoche nach ISO 8601. */
 function isoWeek(day: string): number {
   const d = new Date(dayMs(day));
@@ -237,13 +236,13 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
     const a = Math.max(0, x(d));
     const b = Math.min(width, x(next));
     const m = Number(d.slice(5, 7)) - 1;
-    months.push({ left: a, width: b - a, label: look === 'month' ? `${MONTHS[m]} ${d.slice(2, 4)}` : `${MONTHS[m]} ${d.slice(0, 4)}` });
+    months.push({ left: a, width: b - a, label: look === 'month' ? `${G.months[m]} ${d.slice(2, 4)}` : `${G.months[m]} ${d.slice(0, 4)}` });
     d = next;
   }
   const ticks: { left: number; label: string; width: number }[] = [];
   if (look === 'day') for (let i = 0; i < span; i++) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: w, label: String(Number(d.slice(8))) }); }
   // V220: letzter Abschnitt endet mit der Achse (ragte sonst bis zu 6 Tage über den Rand und erzeugte eine Scrollleiste)
-  else for (let i = 0; i < span; i += 7) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: Math.min(7 * w, width - i * w), label: look === 'week' ? `KW ${isoWeek(d)}` : '' }); }
+  else for (let i = 0; i < span; i += 7) { const d = Sc.addDays(from, i); ticks.push({ left: i * w, width: Math.min(7 * w, width - i * w), label: look === 'week' ? G.weekTick(isoWeek(d)) : '' }); }
   const today = todayText();
 
   const vis = new Map(rows.map((r, i) => [r.id, i]));

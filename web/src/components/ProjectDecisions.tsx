@@ -27,10 +27,11 @@ import type { ContentsEntry } from '../workspace/contents';
 import { DOC_SHEET_TEXT as DS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { MoreLine } from './MoreLine';
+import { uiLocale } from '../workspace/lang';
 
 type Step = 'crit' | 'pair' | 'score' | 'result';
 const STEPS: Step[] = ['crit', 'pair', 'score', 'result'];
-const de = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const de = (n: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: 1 });
 const num = (v: string): number | null => {
   const x = Number(v.replace(',', '.').trim());
   return v.trim() === '' || !Number.isFinite(x) ? null : x;
@@ -605,7 +606,7 @@ function ResultStep({ d, lock, op, by, say, may }: { d: Decision; lock: boolean;
         <details className="dc__trail">
           <summary>{T.trail} ({d.marks.length})</summary>
           <ul>
-            {d.marks.map((m, i) => <li key={i}><time dateTime={m.at}>{new Date(m.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</time> · {m.text}{m.by ? ` (${m.by})` : ''}</li>)}
+            {d.marks.map((m, i) => <li key={i}><time dateTime={m.at}>{new Date(m.at).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' })}</time> · {m.text}{m.by ? ` (${m.by})` : ''}</li>)}
           </ul>
         </details>
       ) : null}

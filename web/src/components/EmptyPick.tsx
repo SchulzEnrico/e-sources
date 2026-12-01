@@ -60,7 +60,7 @@ export function EmptyPick(p: { ws: Workspace; dispatch: Dispatch<Action>; padId:
       flash({
         text,
         action: {
-          label: 'Rückgängig',
+          label: T.undo,
           run: () => {
             p.dispatch({ type: 'padEmptyUndo', undo: r.undo });
             p.say(T.undone);

@@ -21,11 +21,14 @@ import { PersonBadge } from './PersonChips';
 import { MoreLine } from './MoreLine';
 import { focusFound } from './focusFound';
 import { Timesheet } from './TimeSheet';
+import { uiLang } from '../workspace/lang';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** 2026-12-21 → 21.12. */
 const dm = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}.`;
 const dmy = (day: string) => `${dm(day)}${day.slice(0, 4)}`;
+/** V238 (NF-04): Kapazität im Eingabefeld mit dem Dezimalzeichen der Sprache. */
+const capText = (h: number) => (uiLang() === 'en' ? String(h) : String(h).replace('.', ','));
 const num = (v: string): number | undefined => {
   const x = Number(v.replace(',', '.'));
   return v.trim() === '' || !Number.isFinite(x) || x < 0 ? undefined : Math.round(x * 100) / 100;
@@ -320,7 +323,7 @@ function ResourceInfo({ ws, p, day, dispatch, say, boxRef, onRename, onRemove }:
     dispatch({ type: 'personEdit', id: p.id, patch });
     say(text);
   };
-  const [cap, setCap] = useState(String(p.capacity ?? Ps.CAPACITY_DEFAULT).replace('.', ','));
+  const [cap, setCap] = useState(capText(p.capacity ?? Ps.CAPACITY_DEFAULT));
   const [limit, setLimit] = useState(p.limit?.total !== undefined ? String(p.limit.total) : '');
   const [away, setAway] = useState({ from: day, to: day, why: '' });
   const [awayErr, setAwayErr] = useState('');
@@ -364,7 +367,7 @@ function ResourceInfo({ ws, p, day, dispatch, say, boxRef, onRename, onRemove }:
             onChange={(e) => setCap(e.target.value)}
             onBlur={() => {
               const x = num(cap);
-              if (x === undefined) return setCap(String(p.capacity ?? Ps.CAPACITY_DEFAULT).replace('.', ','));
+              if (x === undefined) return setCap(capText(p.capacity ?? Ps.CAPACITY_DEFAULT));
               if (x !== (p.capacity ?? Ps.CAPACITY_DEFAULT)) edit({ capacity: x === Ps.CAPACITY_DEFAULT ? undefined : x });
             }}
             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}

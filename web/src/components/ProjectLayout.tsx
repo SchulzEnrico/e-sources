@@ -122,7 +122,7 @@ function ColorRule({ k, value, differs, warn, onSet, onReset, msg }: { k: L.Layo
         {name}
         {differs && <span className="lay__mark" title={T.differs}> ●<span className="sr-only">{T.differs}</span></span>}
       </label>
-      <input type="color" aria-label={`${name} – Farbe wählen`} value={value} onChange={(e) => onSet(e.target.value)} />
+      <input type="color" aria-label={T.pickColor(name)} value={value} onChange={(e) => onSet(e.target.value)} />
       <input
         id={id}
         className={`lay__hex${bad ? ' is-bad' : ''}`}

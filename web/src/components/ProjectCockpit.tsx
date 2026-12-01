@@ -727,7 +727,7 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
         <button type="button" className="help__run" title="F2" onClick={onRename}>
           <Icon name="rename" size={13} className="icon icon--inline" /> {T.rename}
         </button>
-        <button type="button" className="help__run" title="Entf" onClick={onRemove}>
+        <button type="button" className="help__run" title={T.delKey} onClick={onRemove}>
           <Icon name="remove" size={13} className="icon icon--inline" /> {T.remove}
         </button>
         {/* V117 (PD2): Eigener Desk für dieses Projekt */}

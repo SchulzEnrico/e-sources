@@ -3838,6 +3838,9 @@ export const RES_TEXT = {
 };
 
 export const GANTT_TEXT = {
+  /** V238 (NF-04): Monatsnamen und Wochen-Teilstriche der Zeitachse (vorher fest in ProjectGantt.tsx). */
+  months: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
+  weekTick: (n: number) => `KW ${n}`,
   head: (name: string) => `Gantt: ${name}`,
   // V115 (Schritt 10, K4): Basisplan
   baseSave: 'Basisplan speichern',
@@ -3920,6 +3923,8 @@ export const GANTT_TEXT = {
 };
 
 export const PROJECTS_TEXT = {
+  /** V238 (NF-04): Tasten-Tooltip am Knopf „Löschen“ im Steckbrief. */
+  delKey: 'Entf',
   // V146 (F-232 P10): Verweis aus dem QR-Code eines Blatts
   linkMissing: 'Der Verweis zeigt auf ein Projekt, das es auf diesem Gerät nicht gibt (Abgleich oder Datei laden).',
   linkOpened: (name: string) => `Verweis geöffnet: ${name} › Formulare.`,
@@ -5252,6 +5257,8 @@ export const STEER_TEXT = {
 
 /** F-226 (V109): Project Desk › Ansicht „Formulare“ (Formular-Baukasten nach GPM). */
 export const FORMS_TEXT = {
+  /** V238 (NF-04): Zusatz am laufenden Sprint in der Auswahl (vorher fest in ProjectForms.tsx). */
+  runningTag: ' (läuft)',
   // V159: blättern am Blattende
   pager: 'Kapitel blättern',
   pagerTop: 'Kapitel blättern (oben)',
@@ -5843,6 +5850,8 @@ export const BTN_TEXT = {
 /** V132 (F-232): Projektsteckbrief als Blatt wie Abbildung 3 im Report (ProjectSheet.tsx). */
 /** V154 (F-236 B, Schritt 2): Generator-Blatt „Layout“ */
 export const LAYOUT_TEXT = {
+  /** V238 (NF-04): Farbfeld-Beschriftung (vorher fest in ProjectLayout.tsx). */
+  pickColor: (name: string) => `${name} – Farbe wählen`,
   title: (p: string) => `Layout-Vorlage ${p}`,
   lead: 'Regeln für alle Dokumente dieses Projekts: Blätter, Grafiken und Bericht nehmen ihre Farben von hier. Abweichende Regeln sind markiert und lassen sich einzeln auf die Vorgabe zurücksetzen. Die Oberfläche bleibt beim Design-Rad.',
   name: 'Name der Vorlage',
@@ -6174,6 +6183,8 @@ export const CONTENTS_TEXT = {
  */
 /** F-241 (V171): leeres Sheet im Pad – Leiste unter dem ES-Zeichen (Entscheidungs-Doc „V171 – Leere Pads“, Option B). */
 export const EMPTY_PICK_TEXT = {
+  /** V238 (NF-04): Knopf in der Meldung nach dem Umwandeln (vorher fest in EmptyPick.tsx). */
+  undo: 'Rückgängig',
   // V193 (F-148 D1, W8): Dokumente stehen mit im Rad „Vorhandenes“
   docKind: (kind: string) => `Dokument (${kind})`,
   group: 'Leeres Sheet: Art wechseln oder Vorhandenes holen',

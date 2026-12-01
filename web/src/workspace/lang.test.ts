@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as DE from './terms';
 import { EN } from './terms.en';
 import { LOCALE, deviceLang, missingTexts, overlay, strayTexts, uiLang } from './lang';
+import { INTERNATIONAL, QUOTES, REGIONAL, hoursText } from './welcome';
 
 type Bag = Record<string, unknown>;
 
@@ -223,5 +224,29 @@ describe('Rest von NF-04 (V242)', () => {
     expect((DE.REST_TEXT.contrastWeak as (r: number, w: string) => string)(3.24, 'im dunklen Modus')).toBe('Schwacher Kontrast (3,2 : 1) – Schrift in dieser Farbe ist im dunklen Modus schwer lesbar.');
     expect(DE.REST_TEXT.contrastWhere.other('Windows 2000')).toBe('im Windows-2000-Design');
     expect(R.portalSaid(2, 4, 'Mail', ', 3 tabs, visible Inbox')).toBe('Portal 2 of 4: “Mail”, 3 tabs, visible Inbox');
+  });
+});
+
+describe('Begrüßungs-Katalog englisch (V243)', () => {
+  const E = EN as unknown as Record<string, Bag>;
+  const D = DE as unknown as Record<string, Bag>;
+  const W = DE.WELCOME_DESC_TEXT;
+  it('Gruppe lückenlos, ohne Umlaute im Englischen, Schlüssel = Ids im Katalog', () => {
+    expect(missingTexts(D.WELCOME_DESC_TEXT, E.WELCOME_DESC_TEXT)).toEqual([]);
+    expect(strayTexts(D.WELCOME_DESC_TEXT, E.WELCOME_DESC_TEXT)).toEqual([]);
+    expect(Object.keys(W.where)).toEqual([...REGIONAL, ...INTERNATIONAL].map((g) => g.id));
+    expect(Object.keys(W.from)).toEqual(QUOTES.map((q) => q.id));
+    expect(Object.keys(W.fits)).toEqual(QUOTES.map((q) => q.id));
+    const flat = JSON.stringify([E.WELCOME_DESC_TEXT.where, E.WELCOME_DESC_TEXT.from, E.WELCOME_DESC_TEXT.fits]);
+    expect(/[äöüÄÖÜß]/.test(flat.replace(/Württemberg/g, ''))).toBe(false);
+  });
+  it('Katalog liest die Beschreibungen aus terms.ts; Grüße und Sprüche bleiben Inhalt', () => {
+    expect(REGIONAL[0].where).toBe('Hamburg, Bremen, Schleswig-Holstein, nördl. Niedersachsen');
+    expect(QUOTES.find((q) => q.id === 'vietnam')?.fits).toBe('bis 11 Uhr');
+    expect(REGIONAL[0].text).toBe('Moin, {Name}!');
+    expect(hoursText([11, 14])).toBe('11–14 Uhr');
+    expect(hoursText()).toBe('');
+    const h = (E.WELCOME_DESC_TEXT as Record<string, (a: number, b: number) => string>).hours;
+    expect(h(11, 14)).toBe('11:00–14:00');
   });
 });

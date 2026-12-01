@@ -63,7 +63,7 @@ export function UpdateNotice({ onReload, onLater }: Props) {
       }}
     >
       <h2 id="update-title" className="update__title">
-        Neue Version verfügbar
+        {FIXED_TEXT.updateTitle}
       </h2>
       <p id="update-text" className="update__text">
         {detail.charAt(0).toUpperCase() + detail.slice(1)}.

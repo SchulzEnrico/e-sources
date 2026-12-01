@@ -217,7 +217,7 @@ export function SourceChips({ ws, note, dispatch, by }: Props) {
         <span className="srcs__gone" role="status">
           {T.removed(gone.link.title)}
           <button type="button" className="audio__undo" onClick={undo}>
-            Rückgängig
+            {T.undo}
           </button>
         </span>
       )}

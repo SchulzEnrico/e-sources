@@ -5,7 +5,7 @@
  * Grüße mit Tageszeit fallen außerhalb ihrer Zeit auf den Standard zurück. Nur Spruchtext – kein Logo,
  * keine Stimme der Vorlage (Marken).
  */
-import { GREET_TEXT } from './terms';
+import { GREET_TEXT, WELCOME_DESC_TEXT as WD } from './terms';
 
 /** Stunden [von, bis) – z. B. [11, 14] = 11:00 bis 13:59. */
 export type Hours = [number, number];
@@ -16,7 +16,7 @@ export interface Greet {
   label: string;
   /** Anzeige mit Platzhalter {Name} */
   text: string;
-  /** Region bzw. Sprache */
+  /** Region bzw. Sprache (V243: Text aus WELCOME_DESC_TEXT.where) */
   where: string;
   hours?: Hours;
 }
@@ -40,60 +40,60 @@ const DAY: Hours = [6, 18];
 const MORNING: Hours = [5, 11];
 
 export const REGIONAL: Greet[] = [
-  { id: 'moin', label: 'Moin', text: 'Moin, {Name}!', where: 'Hamburg, Bremen, Schleswig-Holstein, nördl. Niedersachsen' },
-  { id: 'moinmoin', label: 'Moin moin', text: 'Moin moin, {Name}!', where: 'Norddeutschland (gilt als gesprächig)' },
-  { id: 'moinsen', label: 'Moinsen', text: 'Moinsen, {Name}!', where: 'Norddeutschland, locker' },
-  { id: 'servus', label: 'Servus', text: 'Servus, {Name}!', where: 'Bayern, Österreich, Süddeutschland' },
-  { id: 'gruessgott', label: 'Grüß Gott', text: 'Grüß Gott, {Name}!', where: 'Bayern, Baden-Württemberg, Österreich' },
-  { id: 'griassdi', label: 'Griaß di', text: 'Griaß di, {Name}!', where: 'Bayern, Österreich' },
-  { id: 'habedere', label: 'Habedere', text: 'Habedere, {Name}!', where: 'Bayern, Österreich' },
-  { id: 'grueezi', label: 'Grüezi', text: 'Grüezi, {Name}!', where: 'Schweiz' },
-  { id: 'hoi', label: 'Hoi', text: 'Hoi {Name}!', where: 'Schweiz, locker' },
-  { id: 'salue', label: 'Salü', text: 'Salü {Name}!', where: 'Schweiz, Saarland, Elsass' },
-  { id: 'gude', label: 'Gude', text: 'Gude, {Name}!', where: 'Hessen' },
-  { id: 'tach', label: 'Tach', text: 'Tach, {Name}!', where: 'überall, umgangssprachlich (v. a. Westen und Norden)', hours: DAY },
-  { id: 'gunntach', label: 'Gunn Tach', text: 'Gunn Tach, {Name}!', where: 'Rheinland, Ruhrgebiet', hours: DAY },
-  { id: 'glueckauf', label: 'Glück auf', text: 'Glück auf, {Name}!', where: 'Ruhrgebiet, Erzgebirge (Bergmannsgruß)' },
-  { id: 'jutentach', label: 'Juten Tach', text: 'Juten Tach, {Name}!', where: 'Berlin', hours: DAY },
-  { id: 'na', label: 'Na?', text: 'Na, {Name}?', where: 'Berlin, Norddeutschland' },
-  { id: 'mahlzeit', label: 'Mahlzeit', text: 'Mahlzeit, {Name}!', where: 'Büro, Kantine, Baustelle', hours: [11, 14] },
-  { id: 'gruessdich', label: 'Grüß dich', text: 'Grüß dich, {Name}!', where: 'Mitteldeutschland, allgemein' },
+  { id: 'moin', label: 'Moin', text: 'Moin, {Name}!', where: WD.where.moin },
+  { id: 'moinmoin', label: 'Moin moin', text: 'Moin moin, {Name}!', where: WD.where.moinmoin },
+  { id: 'moinsen', label: 'Moinsen', text: 'Moinsen, {Name}!', where: WD.where.moinsen },
+  { id: 'servus', label: 'Servus', text: 'Servus, {Name}!', where: WD.where.servus },
+  { id: 'gruessgott', label: 'Grüß Gott', text: 'Grüß Gott, {Name}!', where: WD.where.gruessgott },
+  { id: 'griassdi', label: 'Griaß di', text: 'Griaß di, {Name}!', where: WD.where.griassdi },
+  { id: 'habedere', label: 'Habedere', text: 'Habedere, {Name}!', where: WD.where.habedere },
+  { id: 'grueezi', label: 'Grüezi', text: 'Grüezi, {Name}!', where: WD.where.grueezi },
+  { id: 'hoi', label: 'Hoi', text: 'Hoi {Name}!', where: WD.where.hoi },
+  { id: 'salue', label: 'Salü', text: 'Salü {Name}!', where: WD.where.salue },
+  { id: 'gude', label: 'Gude', text: 'Gude, {Name}!', where: WD.where.gude },
+  { id: 'tach', label: 'Tach', text: 'Tach, {Name}!', where: WD.where.tach, hours: DAY },
+  { id: 'gunntach', label: 'Gunn Tach', text: 'Gunn Tach, {Name}!', where: WD.where.gunntach, hours: DAY },
+  { id: 'glueckauf', label: 'Glück auf', text: 'Glück auf, {Name}!', where: WD.where.glueckauf },
+  { id: 'jutentach', label: 'Juten Tach', text: 'Juten Tach, {Name}!', where: WD.where.jutentach, hours: DAY },
+  { id: 'na', label: 'Na?', text: 'Na, {Name}?', where: WD.where.na },
+  { id: 'mahlzeit', label: 'Mahlzeit', text: 'Mahlzeit, {Name}!', where: WD.where.mahlzeit, hours: [11, 14] },
+  { id: 'gruessdich', label: 'Grüß dich', text: 'Grüß dich, {Name}!', where: WD.where.gruessdich },
 ];
 
 export const INTERNATIONAL: Greet[] = [
-  { id: 'hi', label: 'Hello / Hi', text: 'Hi {Name}!', where: 'Englisch' },
-  { id: 'hej', label: 'Hej', text: 'Hej {Name}!', where: 'Schwedisch, Dänisch' },
-  { id: 'hola', label: 'Hola', text: '¡Hola, {Name}!', where: 'Spanisch' },
-  { id: 'ciao', label: 'Ciao', text: 'Ciao {Name}!', where: 'Italienisch' },
-  { id: 'salut', label: 'Bonjour / Salut', text: 'Salut {Name} !', where: 'Französisch' },
-  { id: 'ola', label: 'Olá', text: 'Olá, {Name}!', where: 'Portugiesisch' },
-  { id: 'merhaba', label: 'Merhaba', text: 'Merhaba {Name}!', where: 'Türkisch' },
-  { id: 'aloha', label: 'Aloha', text: 'Aloha, {Name}!', where: 'Hawaiisch' },
-  { id: 'konnichiwa', label: 'Konnichiwa', text: 'Konnichiwa, {Name}!', where: 'Japanisch' },
-  { id: 'ahoj', label: 'Ahoj', text: 'Ahoj {Name}!', where: 'Tschechisch, Slowakisch' },
+  { id: 'hi', label: 'Hello / Hi', text: 'Hi {Name}!', where: WD.where.hi },
+  { id: 'hej', label: 'Hej', text: 'Hej {Name}!', where: WD.where.hej },
+  { id: 'hola', label: 'Hola', text: '¡Hola, {Name}!', where: WD.where.hola },
+  { id: 'ciao', label: 'Ciao', text: 'Ciao {Name}!', where: WD.where.ciao },
+  { id: 'salut', label: 'Bonjour / Salut', text: 'Salut {Name} !', where: WD.where.salut },
+  { id: 'ola', label: 'Olá', text: 'Olá, {Name}!', where: WD.where.ola },
+  { id: 'merhaba', label: 'Merhaba', text: 'Merhaba {Name}!', where: WD.where.merhaba },
+  { id: 'aloha', label: 'Aloha', text: 'Aloha, {Name}!', where: WD.where.aloha },
+  { id: 'konnichiwa', label: 'Konnichiwa', text: 'Konnichiwa, {Name}!', where: WD.where.konnichiwa },
+  { id: 'ahoj', label: 'Ahoj', text: 'Ahoj {Name}!', where: WD.where.ahoj },
 ];
 
 export const QUOTES: Quote[] = [
-  { id: 'commander', orig: 'Welcome back, Commander.', name: 'Welcome back, Commander {Name}.', de: 'Willkommen zurück, Commander {Name}.', from: 'Command & Conquer (EVA, seit 1995)', fits: 'Cockpit, Strategen' },
-  { id: 'freeman', orig: 'Rise and shine, Mr. Freeman.', name: 'Rise and shine, {Name}.', de: 'Aufwachen, {Name}. Die Arbeit ruft.', from: 'Half-Life 2 (G-Man, 2004)', fits: 'morgens', hours: MORNING },
-  { id: 'hellothere', orig: 'Hello there!', name: 'Hello there, {Name}!', de: 'Hallo, {Name}!', from: 'Star Wars (Obi-Wan, Meme)', fits: 'immer' },
-  { id: 'neo', orig: 'Wake up, Neo …', name: 'Wake up, {Name} …', de: 'Aufwachen, {Name} …', from: 'Matrix (1999)', fits: 'morgens', hours: MORNING },
-  { id: 'listen', orig: 'Hey, listen!', name: 'Hey, listen, {Name}!', de: 'Hey, hör mal, {Name}!', from: 'Zelda: Ocarina of Time (Navi)', fits: 'immer' },
-  { id: 'vietnam', orig: 'Good morning, Vietnam!', name: 'Good morning, {Name}!', de: 'Guten Morgen, {Name}!', from: 'Filmtitel (1987)', fits: 'bis 11 Uhr', hours: MORNING },
-  { id: 'prosper', orig: 'Live long and prosper.', name: 'Live long and prosper, {Name}.', de: 'Lebe lang und in Frieden, {Name}.', from: 'Star Trek (Spock)', fits: 'immer' },
-  { id: 'force', orig: 'May the Force be with you.', name: 'May the Force be with you, {Name}.', de: 'Möge die Macht mit dir sein, {Name}.', from: 'Star Wars', fits: 'immer' },
-  { id: 'goodnews', orig: 'Good news, everyone!', name: 'Good news, {Name}!', de: 'Gute Nachrichten, {Name}!', from: 'Futurama (Professor Farnsworth)', fits: 'immer' },
-  { id: 'friend', orig: 'Hello, friend.', name: 'Hello, {Name}.', de: 'Hallo, Freund.', from: 'Mr. Robot (Elliot)', fits: 'abends' },
-  { id: 'world', orig: 'Hello, World!', name: 'Hello, World! Hello, {Name}!', de: 'Hallo, Welt – hallo, {Name}!', from: 'erstes Programm jeder Sprache', fits: 'Entwickler' },
-  { id: 'player', orig: 'Player One, ready.', name: 'Player {Name}, ready.', de: 'Spieler {Name}, bereit.', from: 'Arcade-Spiele', fits: 'immer' },
-  { id: 'coin', orig: 'Insert coin', name: 'Insert coin, {Name} …', de: 'Münze einwerfen, {Name} …', from: 'Arcade-Automaten', fits: 'passt zur Slotmaschine' },
-  { id: 'achievement', orig: 'Achievement unlocked', name: 'Achievement unlocked: {Name} is back!', de: 'Erfolg freigeschaltet: Wieder da, {Name}!', from: 'Spielkonsolen', fits: 'immer' },
-  { id: 'johnny', orig: "Here's Johnny!", name: "Here's {Name}!", de: 'Da ist {Name}!', from: 'Shining / Tonight Show', fits: 'abends, augenzwinkernd' },
-  { id: 'houston', orig: 'Houston, we have a problem.', name: 'Houston, no problem – {Name} is here.', de: 'Houston, kein Problem – {Name} ist da.', from: 'Apollo 13 – umgedreht', fits: 'immer' },
-  { id: 'ahoi', orig: 'Ahoi!', name: 'Ahoy, {Name}!', de: 'Ahoi, {Name}!', from: 'Seefahrt, Hamburg', fits: 'Hamburg' },
-  { id: 'ready', orig: 'Bereit, wenn du es bist.', name: 'Ready when you are, {Name}.', de: 'Bereit, wenn du es bist, {Name}.', from: 'Raumfahrt-/Spieleklischee', fits: 'immer' },
-  { id: 'mission', orig: 'Your mission begins now.', name: 'Your mission begins now, {Name}.', de: 'Deine Mission beginnt jetzt, {Name}.', from: 'Command & Conquer Remastered', fits: 'Cockpit' },
-  { id: 'stay', orig: 'Stay awhile …', name: 'Stay awhile, {Name} …', de: 'Bleib ein Weilchen, {Name}.', from: 'Impossible Mission (1984)', fits: 'abends' },
+  { id: 'commander', orig: 'Welcome back, Commander.', name: 'Welcome back, Commander {Name}.', de: 'Willkommen zurück, Commander {Name}.', from: WD.from.commander, fits: WD.fits.commander },
+  { id: 'freeman', orig: 'Rise and shine, Mr. Freeman.', name: 'Rise and shine, {Name}.', de: 'Aufwachen, {Name}. Die Arbeit ruft.', from: WD.from.freeman, fits: WD.fits.freeman, hours: MORNING },
+  { id: 'hellothere', orig: 'Hello there!', name: 'Hello there, {Name}!', de: 'Hallo, {Name}!', from: WD.from.hellothere, fits: WD.fits.hellothere },
+  { id: 'neo', orig: 'Wake up, Neo …', name: 'Wake up, {Name} …', de: 'Aufwachen, {Name} …', from: WD.from.neo, fits: WD.fits.neo, hours: MORNING },
+  { id: 'listen', orig: 'Hey, listen!', name: 'Hey, listen, {Name}!', de: 'Hey, hör mal, {Name}!', from: WD.from.listen, fits: WD.fits.listen },
+  { id: 'vietnam', orig: 'Good morning, Vietnam!', name: 'Good morning, {Name}!', de: 'Guten Morgen, {Name}!', from: WD.from.vietnam, fits: WD.fits.vietnam, hours: MORNING },
+  { id: 'prosper', orig: 'Live long and prosper.', name: 'Live long and prosper, {Name}.', de: 'Lebe lang und in Frieden, {Name}.', from: WD.from.prosper, fits: WD.fits.prosper },
+  { id: 'force', orig: 'May the Force be with you.', name: 'May the Force be with you, {Name}.', de: 'Möge die Macht mit dir sein, {Name}.', from: WD.from.force, fits: WD.fits.force },
+  { id: 'goodnews', orig: 'Good news, everyone!', name: 'Good news, {Name}!', de: 'Gute Nachrichten, {Name}!', from: WD.from.goodnews, fits: WD.fits.goodnews },
+  { id: 'friend', orig: 'Hello, friend.', name: 'Hello, {Name}.', de: 'Hallo, Freund.', from: WD.from.friend, fits: WD.fits.friend },
+  { id: 'world', orig: 'Hello, World!', name: 'Hello, World! Hello, {Name}!', de: 'Hallo, Welt – hallo, {Name}!', from: WD.from.world, fits: WD.fits.world },
+  { id: 'player', orig: 'Player One, ready.', name: 'Player {Name}, ready.', de: 'Spieler {Name}, bereit.', from: WD.from.player, fits: WD.fits.player },
+  { id: 'coin', orig: 'Insert coin', name: 'Insert coin, {Name} …', de: 'Münze einwerfen, {Name} …', from: WD.from.coin, fits: WD.fits.coin },
+  { id: 'achievement', orig: 'Achievement unlocked', name: 'Achievement unlocked: {Name} is back!', de: 'Erfolg freigeschaltet: Wieder da, {Name}!', from: WD.from.achievement, fits: WD.fits.achievement },
+  { id: 'johnny', orig: "Here's Johnny!", name: "Here's {Name}!", de: 'Da ist {Name}!', from: WD.from.johnny, fits: WD.fits.johnny },
+  { id: 'houston', orig: 'Houston, we have a problem.', name: 'Houston, no problem – {Name} is here.', de: 'Houston, kein Problem – {Name} ist da.', from: WD.from.houston, fits: WD.fits.houston },
+  { id: 'ahoi', orig: 'Ahoi!', name: 'Ahoy, {Name}!', de: 'Ahoi, {Name}!', from: WD.from.ahoi, fits: WD.fits.ahoi },
+  { id: 'ready', orig: 'Bereit, wenn du es bist.', name: 'Ready when you are, {Name}.', de: 'Bereit, wenn du es bist, {Name}.', from: WD.from.ready, fits: WD.fits.ready },
+  { id: 'mission', orig: 'Your mission begins now.', name: 'Your mission begins now, {Name}.', de: 'Deine Mission beginnt jetzt, {Name}.', from: WD.from.mission, fits: WD.fits.mission },
+  { id: 'stay', orig: 'Stay awhile …', name: 'Stay awhile, {Name} …', de: 'Bleib ein Weilchen, {Name}.', from: WD.from.stay, fits: WD.fits.stay },
 ];
 
 export type WelcomeMode = 'standard' | 'regional' | 'quote' | 'random' | 'custom';
@@ -140,8 +140,8 @@ export const POOL_ALL: { key: string; label: string; group: 'regional' | 'intern
 
 const inHours = (h: Hours | undefined, hour: number): boolean => !h || (hour >= h[0] && hour < h[1]);
 
-/** Zeitfenster als Text, z. B. „11–14 Uhr“ (leer = immer). */
-export const hoursText = (h?: Hours): string => (h ? `${h[0]}–${h[1]} Uhr` : '');
+/** Zeitfenster als Text, z. B. „11–14 Uhr“ bzw. „11:00–14:00“ (leer = immer); V243: über terms.ts. */
+export const hoursText = (h?: Hours): string => (h ? WD.hours(h[0], h[1]) : '');
 
 /**
  * {Name} einsetzen. Ohne Namen fällt der Platzhalter samt Komma davor weg: „Moin, {Name}!“ → „Moin!“.

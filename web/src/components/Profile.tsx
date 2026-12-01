@@ -117,7 +117,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
         </fieldset>
         <label className="profile__greet">
           <input type="checkbox" checked={profile.greet} onChange={(e) => onChange({ greet: e.target.checked })} />
-          Begrüßen (höchstens einmal am Tag) und zeigen, was zuletzt offen war
+          {W.greetOn}
         </label>
         <WelcomePick
           draft={draft}
@@ -165,7 +165,7 @@ function WelcomePick({ draft, setDraft, name, pending, onApply }: { draft: Welco
     <fieldset className="welcome">
       <legend>{W.legend}</legend>
       {/* V84 (F-216, U6): Art der Begrüßung als Umschalt-Rad; Erklärung der gewählten Art steht darunter */}
-      <div className="welcome__wheel">
+      <div className="welcome__wheel" data-w="mode">
         <span className="welcome__label" aria-hidden="true">{W.legend}</span>
         <ModeWheel
           label={W.legend}
@@ -201,7 +201,7 @@ function WelcomePick({ draft, setDraft, name, pending, onApply }: { draft: Welco
       )}
 
       {(draft.mode === 'quote' || (draft.mode === 'random' && draft.pool.some((k) => k.startsWith('q:')))) && (
-        <div className="welcome__wheel">
+        <div className="welcome__wheel" data-w="form">
           <span className="welcome__label" aria-hidden="true">{W.form}</span>
           <ModeWheel label={W.form} value={draft.form} onChange={(f) => set({ form: f as QuoteForm })} options={FORMS.map((f) => ({ id: f, name: W.forms[f] }))} />
         </div>
@@ -209,7 +209,7 @@ function WelcomePick({ draft, setDraft, name, pending, onApply }: { draft: Welco
 
       {draft.mode === 'random' && (
         <>
-          <div className="welcome__wheel">
+          <div className="welcome__wheel" data-w="every">
             <span className="welcome__label" aria-hidden="true">{W.every}</span>
             <ModeWheel
               label={W.every}

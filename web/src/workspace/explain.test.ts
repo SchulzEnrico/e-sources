@@ -51,3 +51,21 @@ describe('V234 Einführungstour und leerer Tab', () => {
     for (const id of ['tabKind', 'tabPick', 'tabView', 'tabGo']) expect([id, !!EXPLAIN.find((e) => e.id === id)]).toEqual([id, true]);
   });
 });
+
+// V243: Katalog Bereich für Bereich – Kanban-Board und Profil-Dialog
+describe('Erklär-Katalog V243: Kanban-Board und Profil', () => {
+  it('Kanban: 18 Einträge mit Hilfe; Knöpfe unten im Board haben eigene Klassen', () => {
+    const kb = EXPLAIN.filter((e) => e.id.startsWith('kb'));
+    expect(kb).toHaveLength(18);
+    for (const e of kb) expect([e.id, !!e.help]).toEqual([e.id, true]);
+    expect(['kbArchive', 'kbTags', 'kbCovers', 'kbFields', 'kbRules'].map((id) => EXPLAIN.find((e) => e.id === id)!.sel)).toEqual(['.kb__arch', '.kb__tags', '.kb__covers', '.kb__fields', '.kb__rules']);
+  });
+  it('Profil: 10 Einträge, Räder über data-w unterschieden, Vorschau als Ziel', () => {
+    const pr = EXPLAIN.filter((e) => /^pr[A-Z]/.test(e.id));
+    expect(pr).toHaveLength(10);
+    expect(EXPLAIN.find((e) => e.id === 'prMode')!.sel).toBe('.welcome__wheel[data-w="mode"]');
+    const steps = explainSteps(EXPLAIN.find((e) => e.id === 'prMode')!);
+    expect(steps.map((s) => s.id)).toEqual(['what', 'does', 'affects0', 'more']);
+    expect(steps[2].target).toBe('.welcome__preview');
+  });
+});

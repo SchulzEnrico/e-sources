@@ -1063,7 +1063,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
         <button
           type="button"
           ref={btnsBtn}
-          className="help__run sheet__filterbtn"
+          className="help__run sheet__filterbtn kb__btns"
           aria-expanded={pressing?.kind === 'board'}
           title={BTN_TEXT.boardBtnHint}
           onClick={() => setPressing(pressing?.kind === 'board' ? null : { kind: 'board' })}
@@ -1255,15 +1255,15 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             </button>
           )}
           {/* V121 (K1, K3): Archiv des Boards */}
-          <button type="button" ref={archBtn} className="kcol__add kcol__arch" aria-expanded={archOpen} title={KM_T.archiveBtnHint} onClick={() => setArchOpen(!archOpen)}>
+          <button type="button" ref={archBtn} className="kcol__add kcol__arch kb__arch" aria-expanded={archOpen} title={KM_T.archiveBtnHint} onClick={() => setArchOpen(!archOpen)}>
             <Icon name="archive" size={13} /> {KM_T.archiveBtn(KM.archiveCount(ws, sheetId))}
           </button>
           {/* V122 (K4): Tags des Boards verwalten */}
-          <button type="button" ref={tagsBtn} className="kcol__add kcol__arch" aria-expanded={tagsOpen} title={TAG_TEXT.manageHint} onClick={() => setTagsOpen(!tagsOpen)}>
+          <button type="button" ref={tagsBtn} className="kcol__add kcol__arch kb__tags" aria-expanded={tagsOpen} title={TAG_TEXT.manageHint} onClick={() => setTagsOpen(!tagsOpen)}>
             <Icon name="tag" size={13} /> {TAG_TEXT.manage(Tg.boardTags(ws, sheetId).filter((t) => t.count).length)}
           </button>
           {/* V124 (K6): Titelbilder in diesem Board zeigen (Trello „Karten-Cover“) */}
-          <label className="kcol__add kcol__arch kcov__board" title={COVER_TEXT.boardHint}>
+          <label className="kcol__add kcol__arch kcov__board kb__covers" title={COVER_TEXT.boardHint}>
             <input
               type="checkbox"
               checked={!v?.noCovers}
@@ -1272,11 +1272,11 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             <Icon name="image" size={13} /> {COVER_TEXT.board}
           </label>
           {/* V125 (K8): eigene Felder des Boards und Abstimmen (Trello „Custom Fields“, „Voting“) */}
-          <button type="button" ref={fieldsBtn} className="kcol__add kcol__arch" aria-expanded={fieldsOpen} title={FIELD_TEXT.manageHint} onClick={() => setFieldsOpen(!fieldsOpen)}>
+          <button type="button" ref={fieldsBtn} className="kcol__add kcol__arch kb__fields" aria-expanded={fieldsOpen} title={FIELD_TEXT.manageHint} onClick={() => setFieldsOpen(!fieldsOpen)}>
             <Icon name="fields" size={13} /> {FIELD_TEXT.manage(CFd.fieldsOf(v).length)}
           </button>
           {/* V129 (K10a): Automatisierung wie Trello Butler */}
-          <button type="button" ref={rulesBtn} className="kcol__add kcol__arch" aria-expanded={rulesOpen} title={KIT_TEXT.menuHint} onClick={() => setRulesOpen(!rulesOpen)}>
+          <button type="button" ref={rulesBtn} className="kcol__add kcol__arch kb__rules" aria-expanded={rulesOpen} title={KIT_TEXT.menuHint} onClick={() => setRulesOpen(!rulesOpen)}>
             <Icon name="rules" size={13} /> {KIT_TEXT.menu} ({RK.rulesFor(RK.kitOf(ws), sheetId).filter((r) => r.on).length})
           </button>
           {/* V132 (K10d): Board beobachten */}

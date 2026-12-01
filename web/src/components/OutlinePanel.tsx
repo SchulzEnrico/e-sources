@@ -8,6 +8,9 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { FormDef, FormTemplate, Project, Workspace } from '../workspace/types';
 import * as Fk from '../workspace/formKit';
 import * as Ol from '../workspace/outline';
+import * as Oi from '../workspace/outlineImport';
+import { readZip } from '../workspace/zipRead';
+import { readDocx } from '../workspace/docxRead';
 import { newId } from '../workspace/workspace';
 import { OUTLINE_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
@@ -91,8 +94,74 @@ export function OutlinePanel({ id, ws, p, run, tell, onClose }: { id: string; ws
     tell(T.imported(t.name, t.forms.length), () => (run({ op: 'outlineUndo', template: t, pid: p.id, prevTemplate: tpl.id, at: Date.now() }), tell(T.undone)));
   };
 
+  // F-253 Schritt 4 A (V229): Gliederung aus einem Dokument (PDF, Word, Markdown) – Vorschlag prüfen, dann als Vorlage anlegen
+  const docRef = useRef<HTMLInputElement>(null);
+  const docBtn = useRef<HTMLButtonElement>(null);
+  const propHead = useRef<HTMLParagraphElement>(null);
+  const [prop, setProp] = useState<{ file: string; pr: Oi.OutlineProposal } | null>(null);
+  const [reading, setReading] = useState(false);
+  const readDoc = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const kind = Oi.importKind(file.name, file.type);
+    if (!kind) return tell(T.docError.kind);
+    setReading(true);
+    tell(T.docReading(file.name));
+    try {
+      let heads: Oi.Heading[] = [];
+      let source: Oi.ImportSource = 'markdown';
+      let title = '';
+      if (kind === 'pdf') {
+        const r = await Oi.headingsFromPdf(new Uint8Array(await file.arrayBuffer()));
+        if (typeof r === 'string') return tell(T.docError[r]);
+        ({ heads, source, title } = r);
+      } else if (kind === 'word') {
+        const w = Oi.headingsFromWord(await readDocx(readZip(await file.arrayBuffer())));
+        heads = w.heads;
+        source = w.styles ? 'word-styles' : 'word-text';
+      } else {
+        const text = await file.text();
+        heads = Oi.headingsFromMarkdown(text);
+        source = /^\s{0,3}#{1,6}\s/m.test(text) ? 'markdown' : 'text';
+      }
+      const pr = Oi.proposeOutline(heads, title || Oi.baseName(file.name), source);
+      if (!pr.items.length) return tell(T.docError.empty);
+      setProp({ file: file.name, pr });
+      tell(T.docFound(file.name, pr.items.length, T.docSource[source] ?? ''));
+      window.setTimeout(() => propHead.current?.focus(), 0);
+    } catch {
+      tell(T.docError.broken);
+    } finally {
+      setReading(false);
+    }
+  };
+  const setItem = (k: number, patch: Partial<Oi.OutlineItem>) =>
+    setProp((x) => (x ? { ...x, pr: { ...x.pr, items: x.pr.items.map((it, i) => (i === k ? { ...it, ...patch } : it)) } } : x));
+  const dropProp = () => {
+    setProp(null);
+    tell(T.propDropped);
+    window.setTimeout(() => docBtn.current?.focus(), 0);
+  };
+  const createProp = () => {
+    if (!prop) return;
+    const t = Oi.templateFromProposal(ws, prop.pr, newId());
+    if (typeof t === 'string') return tell(T.docError[t]);
+    run({ op: 'importTemplate', pid: p.id, template: t, at: Date.now() });
+    setProp(null);
+    tell(T.propCreated(t.name, t.forms.length - 1), () => (run({ op: 'outlineUndo', template: t, pid: p.id, prevTemplate: tpl.id, at: Date.now() }), tell(T.undone)));
+    window.setTimeout(() => docBtn.current?.focus(), 0);
+  };
+  const sheets = Oi.assignableSheets();
+
   return (
-    <div id={id} className="pjf__panel ol" role="group" aria-labelledby={`${id}-h`} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
+    <div id={id} className="pjf__panel ol" role="group" aria-labelledby={`${id}-h`} onKeyDown={(e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      // offener Vorschlag geht nicht durch Esc verloren – Esc springt zu seiner Überschrift
+      if (prop) propHead.current?.focus();
+      else onClose();
+    }}>
       <p id={`${id}-h`} className="ol__head">{T.head(tpl.name)}</p>
       <p className="help__text">{T.term}</p>
       {builtIn ? (
@@ -187,6 +256,66 @@ export function OutlinePanel({ id, ws, p, run, tell, onClose }: { id: string; ws
           <Icon name="upload" size={13} /> {T.importBtn}
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => void load(e.currentTarget)} />
+      </div>
+      <div className="ol__file" role="group" aria-labelledby={`${id}-dh`}>
+        <p id={`${id}-dh`} className="ol__filehead">{T.docHead}</p>
+        <p className="help__text">{T.docTerm}</p>
+        <button ref={docBtn} type="button" className="help__run" title={T.docHint} disabled={reading} aria-busy={reading || undefined} onClick={() => docRef.current?.click()}>
+          <Icon name="upload" size={13} /> {T.docBtn}
+        </button>
+        <input ref={docRef} type="file" accept=".pdf,application/pdf,.docx,.docm,.md,.markdown,.txt,text/markdown,text/plain" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => void readDoc(e.currentTarget)} />
+        {prop && (() => {
+          const items = prop.pr.items;
+          const taken = items.filter((x) => x.take).length;
+          const usedBy = new Map(items.map((x, i) => [x.take ? x.sheet : undefined, i] as const).filter(([s]) => !!s));
+          const all = taken === items.length;
+          return (
+            <div className="oli" role="group" aria-labelledby={`${id}-ph`}>
+              <p id={`${id}-ph`} ref={propHead} tabIndex={-1} className="ol__filehead oli__head">{T.propHead(taken, items.length)} · {prop.file}</p>
+              <label className="ol__name">
+                <span className="fbq__label">{T.propName}</span>
+                <input type="text" value={prop.pr.name} maxLength={54} onChange={(e) => setProp({ ...prop, pr: { ...prop.pr, name: e.currentTarget.value } })} />
+              </label>
+              <p className="menu__hint">{T.propKeys} {T.propNumbers(prop.pr.numbered)}</p>
+              <label className="oli__all">
+                <input type="checkbox" checked={all} ref={(el) => el && (el.indeterminate = !all && taken > 0)}
+                  onChange={(e) => setProp({ ...prop, pr: { ...prop.pr, items: items.map((x) => ({ ...x, take: e.currentTarget.checked })) } })} />
+                {' '}{T.propAll}
+              </label>
+              <ol className="oli__list" aria-label={T.propHead(taken, items.length)}>
+                {items.map((it, k) => (
+                  <li key={k} className={`oli__row is-d${it.depth}${it.take ? '' : ' is-off'}`}>
+                    <input type="checkbox" checked={it.take} aria-label={`${T.propTake} – ${it.chapter} ${it.title}`.trim()} onChange={(e) => setItem(k, { take: e.currentTarget.checked })} />
+                    {prop.pr.numbered ? (
+                      <input className="oli__no" type="text" value={it.chapter} maxLength={12} aria-label={`${T.colNo} – ${it.title}`} onChange={(e) => setItem(k, { chapter: e.currentTarget.value })} />
+                    ) : <span className="oli__no" aria-hidden="true" />}
+                    <input className="oli__title" type="text" value={it.title} maxLength={80} aria-label={`${T.colTitle} – ${it.chapter || k + 1}`} onChange={(e) => setItem(k, { title: e.currentTarget.value })} />
+                    <span className="oli__btns">
+                      <button type="button" className="help__run" aria-label={`${T.outdent} – ${it.title}`} title={T.outdent} disabled={!it.depth} onClick={() => setItem(k, { depth: Math.max(0, it.depth - 1) as 0 | 1 | 2 })}>‹︎</button>
+                      <button type="button" className="help__run" aria-label={`${T.indent} – ${it.title}`} title={T.indent} disabled={it.depth >= 2 || k === 0 || it.depth > items[k - 1].depth} onClick={() => setItem(k, { depth: Math.min(2, it.depth + 1) as 0 | 1 | 2 })}>›︎</button>
+                    </span>
+                    <label className="oli__sheet">
+                      <span className="sr-only">{T.propSheet} – {it.title}</span>
+                      <span aria-hidden="true" className="fbq__label">{T.propSheet}</span>
+                      <select value={it.sheet ?? ''} disabled={!it.take} onChange={(e) => setItem(k, { sheet: e.currentTarget.value || undefined })}>
+                        <option value="">{T.propText}</option>
+                        {sheets.map((f) => {
+                          const other = usedBy.get(f.id);
+                          const busy = other !== undefined && other !== k;
+                          return <option key={f.id} value={f.id} disabled={busy}>{`${f.chapter} ${f.name}${busy ? ` ${T.propUsed}` : ''}`}</option>;
+                        })}
+                      </select>
+                    </label>
+                  </li>
+                ))}
+              </ol>
+              <div className="oli__bar">
+                <button type="button" className="fbq__save" title={T.propCreateHint} disabled={!taken} onClick={createProp}>{T.propCreate}</button>
+                <button type="button" className="help__run" onClick={dropProp}>{T.propDrop}</button>
+              </div>
+            </div>
+          );
+        })()}
       </div>
       <button type="button" className="help__run" onClick={onClose}>{T.close}</button>
     </div>

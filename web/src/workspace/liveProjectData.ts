@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V228", day: "2026-12-01" };
+export const LIVE_STAND = { chat: "V229", day: "2026-12-01" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -165,7 +165,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-250", "title": "Layouts für den Task Desk (Wunsch Enrico 11:47/11:48)", "state": "done", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-29", "base": false},
   {"f": "F-251", "title": "Große Monitore", "state": "done", "group": "Fokus und Timer", "chats": 5, "day": "2026-11-30", "base": false},
   {"f": "F-252", "title": "Uhr mit Klapp-Anzeige, Timer und Kalender in der Kopfleiste", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-11-30", "base": false},
-  {"f": "F-253", "title": "Gliederung frei anpassbar, ICB 4.0 als Grundlage, Leitfäden und Methoden einlesen", "state": "part", "group": "Fokus und Timer", "chats": 4, "day": "2026-12-01", "base": false},
+  {"f": "F-253", "title": "Gliederung frei anpassbar, ICB 4.0 als Grundlage, Leitfäden und Methoden einlesen", "state": "part", "group": "Fokus und Timer", "chats": 5, "day": "2026-12-01", "base": false},
   {"f": "F-254", "title": "Einstellungen nach Kategorien, Hilfe und Feedback ins Zahnrad", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-95", "title": "Eine kurze Einführung beim ersten Start zeigt Schritt für Schritt Portale, Sammlungen und ", "state": "done", "group": "Hilfe und Einstieg", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-156", "title": "Hilfe in der Suche", "state": "done", "group": "Hilfe und Einstieg", "chats": 1, "day": "2026-11-22", "base": false},
@@ -273,5 +273,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 48, "day": "2026-11-29", "group": "Synchronisierung", "fs": ["F-244", "F-245"], "title": "Synchronisierung: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 2},
   {"no": 49, "day": "2026-11-29", "group": "Fokus und Timer", "fs": ["F-246", "F-247", "F-248", "F-249", "F-250"], "title": "Fokus und Timer: 5 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 22, "done": 5},
   {"no": 50, "day": "2026-11-30", "group": "Fokus und Timer", "fs": ["F-251", "F-252"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 2},
-  {"no": 51, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 1},
+  {"no": 51, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 1},
 ];

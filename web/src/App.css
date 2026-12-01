@@ -3060,40 +3060,25 @@ button.is-off:hover,
   .toolbar { grid-template-columns: auto minmax(0, 1fr) auto; }
   .toolbar > .brand { justify-self: start; }
   .tb-center { justify-self: stretch; }
-  .tb-center .search { flex: 1 1 0; width: auto; min-width: 44px; max-width: 320px; }
-  .tb-center .search { width: clamp(110px, 18vw, 240px); }
 }
 @media (max-width: 760px) {
   .toolbar > .brand { gap: 4px; }
   .toolbar > .brand .tb-win { padding: 3px 6px; }
-  .tb-center .search { width: clamp(80px, 20vw, 160px); }
 }
 /* Smartphone: keine Mittelachse mehr – Mitte füllt den Rest, das Suchfeld gibt nach */
 @media (max-width: 600px) {
   .toolbar { grid-template-columns: auto minmax(0, 1fr) auto; }
   .toolbar > .brand { justify-self: start; max-width: 50vw; }
   .tb-center { justify-self: stretch; gap: 4px; }
-  .tb-center .search { flex: 1 1 0; width: auto; min-width: 44px; }
   .toolbar > .brand .tb-win:not(.tb-win--edit) { max-width: 12ch; }
 }
 @media (max-width: 480px) {
   .toolbar .brand-logo { height: 22px; margin-right: 0; }
 }
-/* Sehr schmal: Suche nur als Lupe; mit Fokus legt sie sich über die ganze Kopfleiste */
+/* Sehr schmal: Logo weicht, Knöpfe der Mitte zierlicher (V229: alte Regeln der Suche in der Mitte entfernt – sie steckt seit V228 als Lasche unter der Leiste) */
 @media (max-width: 420px) {
-  .tb-center .search { flex: 0 0 36px; min-width: 36px; }
   .toolbar .brand-logo { display: none; }
   .tb-center > button, .tb-center > .menu > button { min-width: 32px; padding-left: 6px; padding-right: 6px; }
-  .tb-center .search .search__input {
-    padding-left: 30px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9b7be' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E"), linear-gradient(145deg, var(--well-a), var(--well-b));
-    background-repeat: no-repeat;
-    background-position: 9px 50%, 0 0;
-    background-size: 16px 16px, auto;
-  }
-  .tb-center .search .search__input::placeholder { color: transparent; }
-  .tb-center .search:focus-within { position: absolute; left: 8px; right: 8px; z-index: 5; }
-  .tb-center .search:focus-within .search__input::placeholder { color: var(--muted, #8a8a92); }
 }
 .toolbar > .tb-end { justify-self: end; display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* F-177: Knopf „Design“ neben der Fokusanzeige */
@@ -3118,7 +3103,6 @@ button.is-off:hover,
   gap: 6px;
   min-width: 0;
 }
-.tb-center .search { width: clamp(160px, 22vw, 320px); }
 .tb-center > .menu > button { min-width: 36px; display: inline-flex; align-items: center; justify-content: center; }
 .tb-center > .menu > button:has(.tb-add) { font-size: inherit; line-height: inherit; }
 @media (max-width: 760px) {
@@ -3133,7 +3117,7 @@ button.is-off:hover,
 
 /* F-166: Schmal reicht eine Zeile nicht – Desk und Fokusanzeige oben, die Bedienung darunter über die volle Breite
    (vorher verdeckte das Zahnrad die Fokusanzeige: mit einem Desk unter 370 px, mit zwei Desks bis ca. 500 px).
-   Gemessen mit ?test=voll, darum 520 px mit Reserve; das Suchfeld ist hier wieder ein Feld statt nur einer Lupe */
+   Gemessen mit ?test=voll, darum 520 px mit Reserve */
 @media (max-width: 520px) {
   .toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -3145,19 +3129,12 @@ button.is-off:hover,
   .toolbar > .tb-center { grid-area: center; justify-self: stretch; position: relative; }
   .toolbar .brand-logo { display: block; }
   .toolbar > .brand .tb-win:not(.tb-win--edit) { max-width: 22ch; }
-  .toolbar .tb-center .search { flex: 1 1 0; min-width: 44px; max-width: none; }
-  .toolbar .tb-center .search .search__input::placeholder { color: var(--muted, #8a8a92); }
-  .toolbar .tb-center .search,
-  .toolbar .tb-center .search:focus-within { position: static; left: auto; right: auto; }
-  /* Trefferliste an der ganzen Bedienzeile ausrichten – am Suchfeld allein ragte sie links aus dem Bild */
-  .toolbar .tb-center .search__list { left: 0; right: 0; width: auto; max-width: none; }
 }
 
 /* F-166: Zwischen 601 und 710 px kommen Fokusbalken und Knopf „Design“ zurück; mit zwei Desks fehlen dort bis zu 50 px –
-   das Logo weicht (der Desk-Name bleibt), das Suchfeld darf schmaler werden */
+   das Logo weicht (der Desk-Name bleibt) */
 @media (min-width: 521px) and (max-width: 710px) {
   .toolbar:has(.tb-switch) .brand-logo { display: none; }
-  .toolbar:has(.tb-switch) .tb-center .search { min-width: 44px; }
 }
 
 /* F-28: Zielauswahl im Master-Panel */
@@ -12571,8 +12548,7 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
   --tab-seam: #9e0e26;
   --tab-w: clamp(260px, 22vw, 400px);
   --tab-hole: 15px;   /* Mitte der Öse vom rechten Feldrand */
-  --tab-rest: 66px;
-  --tab-peek: 40px;   /* Abstand Öse → Mitte des sichtbaren Laschenendes (ruhend) */   /* so weit steckt alles ruhend in der Leiste – vom Anhänger schaut nur das Ende heraus */
+  --tab-rest: 95px;   /* so weit steckt alles ruhend in der Leiste – von der senkrecht hängenden Lasche schaut nur das Ende heraus (ca. 26 px) */
   position: absolute;
   top: 100%;
   left: 50%;
@@ -12621,34 +12597,36 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
   box-shadow: inset 2px 2px 5px rgba(var(--lo), 0.7), 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 .search-tab__sled > .search .search__list { left: 0; right: 0; width: auto; }
-/* Öse: Loch mit Metallrand am rechten Ende des Felds */
+/* Öse: Loch mit Metallrand am rechten Ende des Felds. V229 (Enrico 01.12. 09:56): um 90 Grad gedreht – das Loch steht
+   hochkant (Langloch), damit der Ring natürlich senkrecht hindurchläuft statt flach davor zu liegen */
 .search-tab__hole {
   position: absolute;
   z-index: 2;
-  top: 15px;
-  right: calc(var(--tab-hole) - 6px);
-  width: 12px;
-  height: 12px;
+  top: 13px;
+  right: calc(var(--tab-hole) - 4.5px);
+  width: 9px;
+  height: 14px;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(circle, #0b0b0d 0 2.6px, #f2f2f4 3.2px, #a9a9b0 4.4px, #e6e6ea 5.2px, #7d7d85 6px);
+  background: radial-gradient(ellipse closest-side, #0b0b0d 0 52%, #f2f2f4 62%, #a9a9b0 78%, #e6e6ea 88%, #7d7d85 100%);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
 }
-/* Schlüsselring (Spaltring wie am Original): rund, doppelt gezogen, geht durch die Öse im Feld und die der Lasche */
+/* Schlüsselring (Spaltring wie am Original), hochkant – von vorn als schmales Oval zu sehen. Oben verschwindet er im Loch
+   des Felds, unten in der Öse der Lasche; dazwischen liegt er vorn. Mitte = Mitte der Öse (--tab-hole vom rechten Rand). */
 .search-tab__ring {
   position: absolute;
   z-index: 3;
-  top: 18px;
+  top: 17px;
   right: calc(var(--tab-hole) - 3px);
-  width: 22px;
-  height: 22px;
+  width: 6px;
+  height: 27px;
   border-radius: 50%;
   border: 1.5px solid #d4d4da;
-  box-shadow: inset 0 0 0 0.5px #8a8a92, 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 3px rgba(0, 0, 0, 0.4);
+  border-left-color: #9a9aa2;   /* Schattenseite – wirkt gewölbt */
+  box-shadow: inset 0 0 0 0.5px #8a8a92, 0 0 0 0.5px rgba(0, 0, 0, 0.35), 1px 2px 3px rgba(0, 0, 0, 0.35);
   pointer-events: none;
-  transform: rotate(-20deg);
-  /* nur der Bogen links/unten liegt vorn – oben rechts läuft der Ring „durch“ die Ösen */
-  clip-path: polygon(0 0, 62% 0, 62% 38%, 100% 38%, 100% 100%, 0 100%);
+  /* oben steckt der Ring im Loch des Felds, unten in der Öse der Lasche */
+  clip-path: inset(4px -4px 3px -4px);
 }
 /* die Lasche wie das Original: rotes gewebtes Band, gestickte Kante, Öse nah am Ende, weiße Blockschrift */
 .toolbar .search-tab .search-tab__tag {
@@ -12685,8 +12663,10 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
     inset 0 0 0 2.6px rgba(255, 255, 255, 0.12),
     0 2px 4px rgba(0, 0, 0, 0.4);
   transform-origin: 7px 50%;
-  transform: rotate(36deg);
-  transition: transform 0.2s ease, filter 0.2s;
+  /* V229 (Enrico 09:59): eingezogen hängt die Lasche gerade nach unten; herausgezogen schwingt sie leicht schräg (60°) */
+  transform: rotate(90deg);
+  /* V229 (Enrico 10:00 „flüssiger/natürlicher“): beim Wechsel schwingt die Lasche wie ein Pendel aus – über das Ziel hinaus,
+     zurück und kommt zur Ruhe (gedämpfte Schwingung, linear()); ältere Browser nehmen die einfache Kurve davor */
 }
 /* gesteppte Kante (quer gestickter Rand) */
 .toolbar .search-tab .search-tab__tag::after {
@@ -12724,10 +12704,19 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
   text-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.3), 0 0 0.5px rgba(255, 255, 255, 0.8);
 }
 /* Hover/Fokus: die Lasche wackelt leicht – „zieh mich“ */
+.toolbar .search-tab.is-out .search-tab__tag { transform: rotate(60deg); }   /* V229 (Enrico 10:02): nicht so schräg – 60° statt 36° */
 .toolbar .search-tab .search-tab__tag:hover,
 .toolbar .search-tab .search-tab__tag:focus-visible {
-  transform: rotate(30deg);
+  transform: rotate(84deg);
   filter: brightness(1.08);
+}
+.toolbar .search-tab.is-out .search-tab__tag:hover,
+.toolbar .search-tab.is-out .search-tab__tag:focus-visible { transform: rotate(54deg); }
+/* Übergänge der Lasche bewusst stark gewählt: die allgemeine Regel für Knöpfe (:root:where(…) :is(.toolbar button …,
+   .win > .win__bar button …)) ist sonst stärker und hat den Schwung schon in V228 verschluckt */
+:root .toolbar .search-tab button.search-tab__tag.search-tab__tag {
+  transition: transform 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.04s, filter 0.2s;
+  transition: transform 0.9s linear(0, 0.088, 0.302, 0.567, 0.824, 1.033, 1.173, 1.243, 1.251, 1.214, 1.154, 1.085, 1.024, 0.977, 0.948, 0.936, 0.939, 0.951, 0.967, 0.984, 0.999, 1.009, 1.015, 1.016, 1.015, 1.011, 1.007, 1.003, 1) 0.04s, filter 0.2s;
 }
 .toolbar .search-tab .search-tab__tag:active { cursor: grabbing; }
 .toolbar .search-tab .search-tab__tag:focus-visible {
@@ -12748,7 +12737,7 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
 }
 @media (prefers-reduced-motion: reduce) {
   .search-tab__sled,
-  .toolbar .search-tab .search-tab__tag { transition: none; }
+  :root .toolbar .search-tab button.search-tab__tag.search-tab__tag { transition: none; }
 }
 @media (forced-colors: active) {
   .toolbar .search-tab .search-tab__tag { border: 1px solid ButtonText !important; background: ButtonFace !important; color: ButtonText !important; forced-color-adjust: none; }
@@ -12770,3 +12759,24 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
 .ol__file > .help__text { flex: 1 0 100%; margin: 0; }
 .ol__filehead { flex: 1 0 100%; margin: 0; font-weight: 600; }
 .ol__file .help__run { display: inline-flex; align-items: center; gap: 5px; }
+
+/* F-253 Schritt 4 A (V229): Vorschlag einer Gliederung aus einem Dokument – gleicher Aufbau wie die Zeilen oben */
+.oli { flex: 1 0 100%; display: grid; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.oli__head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.oli__all { font-size: 12px; color: var(--muted); padding: 0 6px; }
+.oli__list { list-style: none; margin: 0; padding: 0; max-height: min(50vh, 520px); overflow: auto; }
+.oli__row { display: grid; grid-template-columns: 18px 64px minmax(200px, 1fr) auto minmax(180px, 260px); gap: 8px; align-items: center; padding: 4px 6px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.oli__row input[type='text'], .oli__row select { width: 100%; min-width: 0; }
+.oli__title { font-weight: 600; }
+.oli__row.is-d1 .oli__title { margin-left: 20px; width: calc(100% - 20px); }
+.oli__row.is-d2 .oli__title { margin-left: 40px; width: calc(100% - 40px); }
+.oli__row.is-off { opacity: .55; }
+.oli__row.is-off .oli__title { text-decoration: line-through; }
+.oli__btns { display: inline-flex; gap: 2px; }
+.oli__btns .help__run { min-width: 26px; padding: 2px 6px; }
+.oli__sheet { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: center; font-size: 12px; }
+.oli__bar { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) {
+  .oli__row { grid-template-columns: 18px 56px 1fr auto; }
+  .oli__sheet { grid-column: 2 / -1; }
+}

@@ -594,7 +594,9 @@ export const GPM_D: FormTemplate = {
 export const ICB4_ID = 'icb4';
 export const REPORT_2020_ID = 'gpm-d-2020';
 /** Vorlagen, die E-Sources mitliefert – nicht änderbar, nur „Kopie anlegen und anpassen“. */
-export const BUILT_IN_IDS: readonly string[] = [GPM_D_ID, ICB4_ID, REPORT_2020_ID];
+/** F-253 Schritt 4 C (V229, Doc V225 R6 C): mitgelieferte Methoden-Vorlagen – nur Struktur und eigene Worte */
+export const METHOD_IDS = { scrum: 'm-scrum', kanban: 'm-kanban', hybrid: 'm-hybrid', phases: 'm-phasen' } as const;
+export const BUILT_IN_IDS: readonly string[] = [GPM_D_ID, ICB4_ID, REPORT_2020_ID, ...Object.values(METHOD_IDS)];
 const sheet = (id: string): FormDef => {
   const f = GPM_D.forms.find((x) => x.id === id);
   if (!f) throw new Error(`Blatt ${id} fehlt in GPM_D`);
@@ -693,10 +695,117 @@ export const REPORT_2020: FormTemplate = {
   })(),
 };
 
+// ---------------------------------------------------------------- F-253 Schritt 4 C (V229): Methoden-Vorlagen
+/*
+ * Vier Gliederungen für typische Vorgehen – Scrum, Kanban, hybrid und phasenorientiert (klassisch). Sie nutzen die
+ * vorhandenen Blätter (Inhalte bleiben je Blatt-Kennung erhalten) und ergänzen Textkapitel mit Leitfragen in eigenen
+ * Worten; Texte aus Standards oder Leitfäden werden nicht übernommen. Nummern zählt E-Sources selbst (auto).
+ */
+/** Blatt der Standardvorlage mit eigenem Titel (alter Name bleibt als Untertitel) und Ebene */
+const m = (id: string, name?: string, depth: 0 | 1 | 2 = 0): FormDef => {
+  const f = sheet(id);
+  const g: FormDef = { ...f, chapter: '', ...(name && name !== f.name ? { name, sub: f.name } : {}) };
+  if (depth) g.depth = depth as 1 | 2;
+  else delete g.depth;
+  return g;
+};
+/** Textkapitel mit Leitfragen (Kennung eindeutig über alle Vorlagen, Texte hängen an ihr) */
+const mt = (id: string, name: string, depth: 0 | 1 | 2, guide: string[]): FormDef => ({
+  id, chapter: '', name, source: 'texts', layout: 'fields', columns: [{ key: 'text' }], stage: 2, guide, ...(depth ? { depth: depth as 1 | 2 } : {}),
+});
+const method = (id: string, name: string, forms: FormDef[]): FormTemplate => ({ id, name, auto: true, forms: [sheet('cover'), ...forms, m('annexes'), m('abbrevs')] });
+
+export const METHOD_SCRUM = method(METHOD_IDS.scrum, 'Methode: Scrum', [
+  mt('ms-vision', 'Produktvision', 0, ['Welches Problem löst das Produkt, und für wen?', 'Woran erkennt man, dass es erfolgreich ist?', 'Was gehört ausdrücklich nicht dazu?']),
+  m('goals', 'Produktziel und Sprint-Ziele', 1),
+  m('nongoals', undefined, 1),
+  mt('ms-team', 'Team und Verantwortlichkeiten', 0, ['Wer verantwortet den Wert des Produkts und ordnet die Wünsche (Product Owner)?', 'Wer sorgt dafür, dass das Team gut arbeiten kann und Hindernisse verschwinden (Scrum Master)?', 'Wer setzt die Arbeit um, und wie organisiert sich das Team selbst?']),
+  m('roles', 'Rollen und Zuständigkeiten', 1),
+  m('teamRoles', undefined, 1),
+  mt('ms-backlog', 'Product Backlog', 0, ['Product Backlog = geordnete Liste aller bekannten Wünsche an das Produkt. Wie wird sie gepflegt und geordnet?', 'Wie werden Einträge so verfeinert, dass sie in einen Sprint passen?', 'Wer darf Einträge hinzufügen oder ändern?']),
+  m('tasks', 'Einträge im Backlog', 1),
+  m('accept', 'Definition of Done', 1),
+  mt('ms-sprints', 'Sprints', 0, ['Sprint = fester Zeitraum (meist 1–4 Wochen), in dem ein nutzbares Teilergebnis entsteht. Wie lang sind die Sprints und warum?', 'Wie laufen Planung, tägliche Abstimmung und Vorstellung der Ergebnisse ab?', 'Wie fließen Rückmeldungen der Stakeholder ins Backlog zurück?']),
+  m('sprintReport', 'Sprint-Berichte', 1),
+  m('retro', 'Retrospektiven', 1),
+  m('stakeholders', undefined, 0),
+  m('risks', 'Risiken und Hindernisse', 0),
+  m('lessons', undefined, 0),
+]);
+
+export const METHOD_KANBAN = method(METHOD_IDS.kanban, 'Methode: Kanban', [
+  mt('mk-service', 'Auftrag und Leistungsversprechen', 0, ['Welche Arbeit kommt herein, und von wem?', 'Was verspricht das Team seinen Kunden (z. B. Durchlaufzeit, Qualität)?', 'Welche Arten von Arbeit und Dringlichkeit gibt es?']),
+  m('goals', undefined, 1),
+  mt('mk-flow', 'Arbeitsfluss sichtbar machen', 0, ['Welche Stufen durchläuft eine Aufgabe von „Eingang“ bis „Fertig“ (Spalten des Boards)?', 'Woran erkennt man, wann eine Aufgabe in die nächste Stufe darf (Regeln je Spalte)?', 'Wo warten Aufgaben, und wo stauen sie sich?']),
+  m('tasks', 'Aufgaben auf dem Board', 1),
+  mt('mk-wip', 'WIP-Limits und Regeln', 0, ['WIP-Limit = Höchstzahl gleichzeitig angefangener Aufgaben je Stufe. Welche Grenzen gelten und warum?', 'Was passiert, wenn eine Grenze erreicht ist?', 'Wie werden Blockaden sichtbar gemacht und gelöst?']),
+  mt('mk-metrics', 'Fluss messen', 0, ['Wie lange braucht eine Aufgabe vom Start bis fertig (Durchlaufzeit)?', 'Wie viele Aufgaben werden je Woche fertig (Durchsatz)?', 'Welche Kennzahl zeigt, ob sich der Fluss verbessert?']),
+  m('comms', 'Abstimmungen und Feedback', 0),
+  mt('mk-improve', 'Laufend verbessern', 0, ['Welche Engpässe wurden erkannt?', 'Welche kleinen Änderungen wurden ausprobiert, und mit welcher Wirkung?']),
+  m('actions', undefined, 1),
+  m('lessons', undefined, 1),
+  m('risks', undefined, 0),
+]);
+
+export const METHOD_HYBRID = method(METHOD_IDS.hybrid, 'Methode: Hybrid', [
+  m('charter', undefined, 0),
+  m('goals', undefined, 1),
+  m('nongoals', undefined, 1),
+  mt('mh-approach', 'Vorgehen', 0, ['Welche Teile des Projekts werden klassisch geplant (z. B. Bau, Beschaffung, Verträge), welche agil (z. B. Software, Inhalte)?', 'Warum diese Aufteilung?', 'Wo und wie greifen beide Teile ineinander (Übergaben, gemeinsame Meilensteine)?']),
+  m('stakeholders', undefined, 0),
+  m('org', 'Organisation', 0),
+  m('roles', undefined, 1),
+  m('comms', undefined, 1),
+  mt('mh-plan', 'Klassisch geplante Teile', 0, ['Welche Phasen und Meilensteine stehen fest?', 'Welche Arbeitspakete gehören dazu?']),
+  m('phasePlan', undefined, 1),
+  m('milestones', undefined, 1),
+  m('pspChart', undefined, 1),
+  mt('mh-agile', 'Agil umgesetzte Teile', 0, ['Wie werden Wünsche gesammelt und geordnet (Backlog)?', 'In welchem Takt entstehen Teilergebnisse (Sprints)?']),
+  m('tasks', 'Backlog und Aufgaben', 1),
+  m('sprintReport', undefined, 1),
+  m('retro', undefined, 1),
+  mt('mh-control', 'Steuerung', 0, ['Wie wird der Fortschritt beider Teile gemeinsam berichtet?', 'Wer entscheidet über Änderungen am Umfang?']),
+  m('reports', undefined, 1),
+  m('risks', undefined, 1),
+  m('changes', undefined, 1),
+  m('close', undefined, 0),
+  m('lessons', undefined, 1),
+]);
+
+export const METHOD_PHASES = method(METHOD_IDS.phases, 'Methode: Phasenorientiert (klassisch)', [
+  mt('mp-init', 'Initiierung', 0, ['Warum gibt es das Projekt, und wer ist Auftraggeber?', 'Welche Ergebnisse werden erwartet?']),
+  m('charter', undefined, 1),
+  m('goals', undefined, 1),
+  m('nongoals', undefined, 1),
+  m('stakeholders', undefined, 1),
+  mt('mp-def', 'Definition', 0, ['Woran wird das Ergebnis abgenommen?', 'Welche Vorgaben, Normen und Auflagen gelten?']),
+  m('accept', undefined, 1),
+  m('rules', undefined, 1),
+  mt('mp-plan', 'Planung', 0, ['Wie gliedert sich die Arbeit, und in welcher Reihenfolge wird sie erledigt?', 'Wer arbeitet mit, und was kostet es?']),
+  m('pspChart', undefined, 1),
+  m('wp', undefined, 1),
+  m('phasePlan', undefined, 1),
+  m('milestones', undefined, 1),
+  m('ganttChart', undefined, 1),
+  m('persons', undefined, 1),
+  m('costs', undefined, 1),
+  m('risks', undefined, 1),
+  mt('mp-control', 'Steuerung', 0, ['Wie wird Fortschritt gemessen und berichtet?', 'Wie werden Abweichungen und Änderungen behandelt?']),
+  m('reports', undefined, 1),
+  m('wpReports', undefined, 1),
+  m('mta', undefined, 1),
+  m('ev', undefined, 1),
+  m('changes', undefined, 1),
+  mt('mp-close', 'Abschluss', 0, ['Wie wird das Ergebnis übergeben?', 'Was nimmt die Organisation für künftige Projekte mit?']),
+  m('close', undefined, 1),
+  m('lessons', undefined, 1),
+]);
+export const METHODS: readonly FormTemplate[] = [METHOD_SCRUM, METHOD_KANBAN, METHOD_HYBRID, METHOD_PHASES];
+
 // D7: Auswahl „Kapitel als Anlage“ = Formulare der Vorlage (ohne die Anlagen selbst)
 (FIELDS.annexes.find((f) => f.key === 'form') as { options?: { v: string; label: string }[] }).options = GPM_D.forms.filter((f) => f.id !== 'annexes' && f.id !== 'cover').map((f) => ({ v: f.id, label: `${f.chapter} ${f.name}` }));
 
-export const templatesOf = (ws: Workspace): FormTemplate[] => [GPM_D, REPORT_2020, ICB4, ...(ws.formTemplates ?? [])];
+export const templatesOf = (ws: Workspace): FormTemplate[] => [GPM_D, REPORT_2020, ICB4, ...METHODS, ...(ws.formTemplates ?? [])];
 /** S9 (V214): Formulare über Sprints gibt es nur bei agilem/hybridem Vorgehen (S2) – sonst fehlen sie in Liste, Bericht und Suche. */
 const SCRUM_LESS = new WeakMap<FormTemplate, FormTemplate>();
 function withoutScrum(t: FormTemplate): FormTemplate {
@@ -1856,6 +1965,10 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
         ...(typeof f.sub === 'string' && f.sub.trim() ? { sub: f.sub.trim().slice(0, 160) } : {}),
         ...(f.depth === 1 || f.depth === 2 ? { depth: f.depth } : {}),
         ...(f.off === true ? { off: true as const } : {}),
+        // V229: Gedankenstütze eines Textkapitels bleibt erhalten (vorher fiel sie beim Laden einer Kopie weg)
+        ...(Array.isArray(f.guide) && f.guide.some((g) => typeof g === 'string' && g.trim())
+          ? { guide: f.guide.filter((g): g is string => typeof g === 'string' && !!g.trim()).map((g) => g.trim().slice(0, 300)).slice(0, 12) }
+          : {}),
       });
     }
     // V145: Kopien von GPM_D aus der Zeit vor einem neuen Blatt (z. B. Statusbericht V144) bekommen die Figur der Standardvorlage

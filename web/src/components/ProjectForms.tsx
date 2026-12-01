@@ -80,6 +80,18 @@ const todayDay = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+/**
+ * V229: „Gliederung“ und „Felder“ öffnen ihr Fenster unter der Kopfleiste der Ansicht. Steckt der Knopf in der
+ * aufgeklappten Leiste („n weitere“), hielt sein aria-expanded die Leiste offen – sie verdeckte das Fenster samt
+ * „Schließen“. Jetzt klappt sie zu, und der Fokus geht ins geöffnete Fenster (das erste Bedienelement darin).
+ */
+const concealBar = (btn: HTMLElement, panelId: string, opening: boolean) => {
+  const bar = btn.closest<HTMLElement>('.is-ovf-open');
+  if (!bar) return;
+  bar.dispatchEvent(new Event('ovf:conceal'));
+  if (opening) window.setTimeout(() => document.getElementById(panelId)?.querySelector<HTMLElement>('input:not([type=file]):not(:disabled), button:not(:disabled), select:not(:disabled), [tabindex="0"]')?.focus(), 30);
+};
+
 const FORM_KEY = 'esource.formChapter.v1';
 const loadForm = (): string => {
   try {
@@ -997,7 +1009,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
           </span>
         )}
         {/* F-253 Schritt 2 (V226): Gliederung der Vorlage – neben dem Vorlagen-Wechsel */}
-        <button type="button" className="help__run pjf__outlinebtn" aria-expanded={outline} aria-controls={outline ? `${base}-outline` : undefined} title={OUTLINE_TEXT.buttonHint} onClick={() => (setOutline(!outline), setPanel(false))}>
+        <button type="button" className="help__run pjf__outlinebtn" aria-expanded={outline} aria-controls={outline ? `${base}-outline` : undefined} title={OUTLINE_TEXT.buttonHint} onClick={(e) => (setOutline(!outline), setPanel(false), concealBar(e.currentTarget, `${base}-outline`, !outline))}>
           {OUTLINE_TEXT.button}
         </button>
         {Fk.canAddRow(form) && form.source !== 'uses' && form.source !== 'accept' && form.source !== 'wpReports' && (
@@ -1005,7 +1017,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             <Icon name="plus" size={13} className="icon icon--inline" /> {T.addRow}
           </button>
         )}
-        {form.layout !== 'figure' && <button type="button" className="help__run pjf__fieldsbtn" aria-expanded={panel} aria-controls={panel ? `${base}-fields` : undefined} title={T.fieldsHint} onClick={() => (setPanel(!panel), setOutline(false))}>
+        {form.layout !== 'figure' && <button type="button" className="help__run pjf__fieldsbtn" aria-expanded={panel} aria-controls={panel ? `${base}-fields` : undefined} title={T.fieldsHint} onClick={(e) => (setPanel(!panel), setOutline(false), concealBar(e.currentTarget, `${base}-fields`, !panel))}>
           {T.fields}
         </button>}
         <span className={`pjf__open${openCount ? ' is-open' : ''}`} title={T.openHint}>

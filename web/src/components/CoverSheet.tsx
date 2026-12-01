@@ -120,7 +120,7 @@ export function CoverSheet({ p, dispatch, say }: { p: Project; dispatch: (a: Act
     <div className="paper__wrap">
       <div className="paper__bar">
         <PaperSizeWheel size={size} setSize={setSize} />
-        <span className="lc__muted">{C.barHint}</span>
+        <span className="lc__muted paper__hint" title={C.barHint}>{C.barHint}</span>
       </div>
       <article className="paper paper--cover" style={paperZoom(size, p)} aria-label={C.title(p.name)}>
         <div className="cover__logoBox" role="group" aria-label={C.logoBox}>

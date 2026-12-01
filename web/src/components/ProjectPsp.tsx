@@ -5,6 +5,8 @@
  * ←/→ zu-/aufklappen, Alt+↑/↓ verschieben, Alt+Umschalt+→/← stufen, Enter öffnet die Notiz, F2 Dauer.
  * Logik in workspace/psp.ts und workspace/schedule.ts (K1, K2, K6).
  */
+import { isCopyKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { PROJECT_SPLIT_TEXT } from '../workspace/terms';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Project, Workspace } from '../workspace/types';
@@ -91,6 +93,8 @@ export function usePspTree(ws: Workspace, p: Project, dispatch: (a: Action) => v
   const onKey = (e: KeyboardEvent, i: number) => {
     const r = rows[i];
     if (extraKey?.(e, r.id)) return;
+    // V249 (F-260 ZP10): Alt/⌥+Umschalt+C übernimmt den Vorgang samt Zweig in das Projekt der anderen Seite
+    if (bridge && isCopyKey(e) && r.kind === 'task') return e.preventDefault(), bridge.send({ kind: 'tasks', ids: [r.id], from: p.id });
     const alt = e.altKey;
     if (alt && e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) return e.preventDefault(), shift(r.id, e.key === 'ArrowLeft');
     if (alt && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return e.preventDefault(), move(r.id, e.key === 'ArrowUp' ? -1 : 1);
@@ -120,11 +124,16 @@ export function usePspTree(ws: Workspace, p: Project, dispatch: (a: Action) => v
     else refs.current.delete(id);
   };
   const rowEl = (id: string) => refs.current.get(id);
-  return { tree, rows, closed, toggle, sel, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create, later, rowEl };
+  // V249 (F-260 ZP3): mit zweiter Seite lassen sich Vorgänge (samt Zweig) auf die andere Seite ziehen; jede Vorgangszeile ist Ablageziel (dahinter)
+  const bridge = useCopyBridge();
+  const dragRow = (r: { id: string; kind: string }) =>
+    r.kind !== 'task' ? {} : bridge ? { draggable: true, 'data-copy-row': r.id, onDragStart: (e: React.DragEvent) => startCopyDrag(e, { kind: 'tasks', ids: [r.id], from: p.id }) } : { 'data-copy-row': r.id };
+  const copyKeys = bridge ? `\n${PROJECT_SPLIT_TEXT.copyKey}` : '';
+  return { tree, rows, closed, toggle, sel, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create, later, rowEl, dragRow, copyKeys };
 }
 
 export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void; onPickProject: (id: string) => void; focus?: { note: string; at: number } }) {
-  const { rows, closed, toggle, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create: make, rowEl } = usePspTree(ws, p, dispatch, say, onPickProject);
+  const { rows, closed, toggle, setSel, cur, note, tell, durRef, focusRow, onKey, rowRef, create: make, rowEl, dragRow, copyKeys } = usePspTree(ws, p, dispatch, say, onPickProject);
   // V181 (Suche, S4): Vorgang aus der Suche – Zeile wählen und den Fokus daraufsetzen (Meldung am Ort: Fokusrahmen)
   useEffect(() => {
     if (!focus || !rows.some((r) => r.id === focus.note)) return;
@@ -206,7 +215,7 @@ export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws:
                 const dur = n ? Sc.durationInfo(n) : null;
                 const extra = [r.kind === 'project' ? T.subproject : '', r.summary ? T.summary : '', r.milestone ? T.milestone : '', r.archived ? T.archived : r.done ? T.done : ''].filter(Boolean).join(', ');
                 return (
-                  <tr key={r.id} className={`${on ? 'is-sel' : ''}${r.done ? ' is-done' : ''}${r.summary ? ' is-sum' : ''}`} aria-level={r.depth + 1} aria-expanded={r.summary ? !closed.has(r.id) : undefined} aria-selected={on}>
+                  <tr key={r.id} className={`${on ? 'is-sel' : ''}${r.done ? ' is-done' : ''}${r.summary ? ' is-sum' : ''}`} aria-level={r.depth + 1} aria-expanded={r.summary ? !closed.has(r.id) : undefined} aria-selected={on} {...dragRow(r)}>
                     <td className="pc__num pj__code">{r.code}</td>
                     <th scope="row">
                       <span className="pj__psp-name" style={{ paddingLeft: `${r.depth * 16}px` }}>
@@ -223,7 +232,7 @@ export function ProjectPsp({ ws, p, dispatch, say, onPickProject, focus }: { ws:
                           className="pc__name"
                           tabIndex={on ? 0 : -1}
                           aria-label={T.rowLabel(r.code, r.title, extra)}
-                          title={T.rowKeys}
+                          title={`${T.rowKeys}${copyKeys}`}
                           onClick={() => setSel(r.id)}
                           onDoubleClick={() => (r.kind === 'task' ? openNote(r.id) : onPickProject(r.id))}
                           onKeyDown={(e) => onKey(e, i)}

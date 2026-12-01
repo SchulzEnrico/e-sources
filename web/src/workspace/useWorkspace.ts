@@ -91,6 +91,7 @@ import { type RuleUndo, deleteRule, restoreRule, setRuleOn, setSiteCategory } fr
 import * as FT from './focusTimer';
 import * as TSh from './timeSheet';
 import * as Dcs from './docs';
+import * as PCopy from './projectCopy';
 
 type S = { setup: ScreenSetup };
 
@@ -313,6 +314,10 @@ export type Action =
   /* F-206 Schritt 10 (V98): Projekte */
   | { type: 'projectAdd'; name: string; extra?: Partial<Omit<Project, 'id' | 'created' | 'changed'>> }
   | { type: 'projectEdit'; id: string; patch: Partial<Omit<Project, 'id' | 'created' | 'changed'>> }
+  /** V249 (F-260 Schritt 3): Vorgänge/PSP-Zweige in ein anderes Projekt kopieren – `made` sind die vorab vergebenen Ids (Rückgängig am Ort) */
+  | { type: 'projectCopyTasks'; ids: string[]; target: string; after?: string; under?: string; made: string[]; at: number; by?: string }
+  /** V249: Kopien wieder herausnehmen */
+  | { type: 'projectCopyUndo'; ids: string[] }
   | { type: 'projectRemove'; id: string }
   | { type: 'projectRestore'; undo: Pj.ProjectUndo }
   | { type: 'noteProject'; id: string; project?: string }
@@ -733,6 +738,13 @@ function step(ws: Workspace, a: Action): Workspace {
       // V147 (V140 offen): von Hand angelegte Projekte brauchen keine Umstellung – Merker gleich setzen, sonst entstünde beim
       // nächsten Laden überraschend eine Eisenhower-Matrix; Matrizen legt der Anwender selbst an (F-237)
       return Pj.addProject(ws, a.name, { ...a.extra, eisenInit: true })?.ws ?? ws;
+    case 'projectCopyTasks': {
+      let k = 0;
+      const r = PCopy.copyTasks(ws, a.ids, a.target, { after: a.after, under: a.under, now: a.at, by: a.by, makeId: () => a.made[k++] ?? W.newId() });
+      return r ? r.ws : ws;
+    }
+    case 'projectCopyUndo':
+      return PCopy.undoCopy(ws, a.ids);
     case 'projectEdit':
       return Pj.editProject(ws, a.id, a.patch);
     case 'scrum':

@@ -76,3 +76,18 @@ describe('F-260 Kopieren zwischen Projekten (V245)', () => {
     expect(v.onlyB).toEqual(['n1']);
   });
 });
+
+describe('F-260 Schritt 3: Übernehmen über den Workspace (V249)', () => {
+  it('reducer legt mit den vorab vergebenen Ids genau dieselben Kopien an, Rückgängig nimmt sie wieder heraus', async () => {
+    const { reducer } = await import('./useWorkspace');
+    const { ws, neu } = setup();
+    const dry = Pc.copyTasks(ws, ['s'], neu, { after: 'n1', now: 7 })!;
+    const out = reducer(ws, { type: 'projectCopyTasks', ids: ['s'], target: neu, after: 'n1', made: dry.ids, at: 7 });
+    const made = out.notes!.filter((n) => n.copiedFrom).map((n) => n.id).sort();
+    expect(made).toEqual([...dry.ids].sort());
+    expect(out.notes!.find((n) => n.id === dry.top[0])!.title).toBe('Planung');
+    const back = reducer(out, { type: 'projectCopyUndo', ids: dry.ids });
+    expect(back.notes!.length).toBe(ws.notes!.length);
+    expect(back.notes!.some((n) => n.copiedFrom)).toBe(false);
+  });
+});

@@ -184,7 +184,7 @@ export function ProjectSheet({ ws, p, dispatch, say }: { ws: Workspace; p: Proje
     <div className="paper__wrap">
       <div className="paper__bar">
         <PaperSizeWheel size={size} setSize={setSize} />
-        <span className="lc__muted">{S.barHint}</span>
+        <span className="lc__muted paper__hint" title={S.barHint}>{S.barHint}</span>
       </div>
       <article className="paper" style={paperZoom(size, p)} aria-label={S.title(p.name)}>
         <header className="paper__head">

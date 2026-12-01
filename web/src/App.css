@@ -9250,7 +9250,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .pj__branch { color: var(--muted, inherit); opacity: 0.6; }
 .pj__prio { font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 4px; background: rgba(var(--accent-rgb), 0.22); color: var(--strong); }
 .pj__table tr.is-closed .pc__name { opacity: 0.6; }
-.pj__derived { font-style: italic; opacity: 0.6; }
+.pj__derived { font-style: italic; opacity: 0.72; } /* V249: hell und dunkel mindestens 4,5 : 1 */
 .pj__late { color: #ff8a7f; font-weight: 700; }
 .pj__state { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); }
 .pj__state.is-running { border-color: rgba(var(--accent-rgb), 0.8); color: var(--strong); }
@@ -9280,7 +9280,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .pj__psp-new input { width: 18em; }
 .pj__psp-table .pj__code { color: var(--muted, inherit); font-size: 11px; }
 .pj__psp-table tr.is-sum .pc__name { font-weight: 700; }
-.pj__psp-table tr.is-done .pc__name { opacity: 0.55; text-decoration: line-through; }
+.pj__psp-table tr.is-done .pc__name { opacity: 0.68; /* V249: lesbar auch im hellen Design */ text-decoration: line-through; }
 .pj__psp-name { display: inline-flex; align-items: center; gap: 2px; }
 .pj__twist { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted, inherit); font-size: 11px; cursor: pointer; }
 span.pj__twist { cursor: default; }
@@ -11037,7 +11037,7 @@ table.cover__kv .paper__in { font-weight: 700; }
 .lay__token { font-size: 0.8em; padding: 1px 6px; border-radius: 10px; }
 .lay__bandPage { margin: 4px 0 0; }
 .lay__bandSheet { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: #fff; color: #555; border-radius: 3px; padding: 6px 10px; display: grid; gap: 6px; font: 8px/1.3 sans-serif; }
-.lay__bandLine { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; color: #888; }
+.lay__bandLine { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; color: #666; } /* V249: lesbar (5,7 : 1 auf Weiß) */
 .lay__bandLine--top { color: #555; }
 .lay__bandLine span:nth-child(2) { text-align: center; } .lay__bandLine span:nth-child(3) { text-align: right; }
 .lay__bandBody { height: 46px; background: repeating-linear-gradient(#fff 0 6px, #eee 6px 8px); }
@@ -13057,6 +13057,50 @@ body.is-explaining .tooltip { display: none !important; }
 .pj2__head .pjq { flex: 1 1 220px; min-width: 180px; }
 .pj2__note { font-size: 0.8em; opacity: 0.75; }
 .pj2__body { min-width: 0; overflow: auto; }
+/* V249 (Enrico 21:20): jede Seite scrollt für sich – die geteilte Fläche füllt die sichtbare Höhe (--pj-h), beide Seiten haben eigenen Scroll-Bereich */
+.pc__split--side, .pc__split--stack { height: var(--pj-h, 70vh); }
+.pc__split--side { align-items: stretch; }
+.pc__split--stack { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: 10px; }
+@media (max-width: 1279px) { .pc__split--side { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: 10px; } }
+.pc__split--side > .pc__body, .pc__split--stack > .pc__body, .pc__split--side > .pj2, .pc__split--stack > .pj2 { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pc__split--side > .pj2 > .pj2__body, .pc__split--stack > .pj2 > .pj2__body { flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
+/* .pc__bodyin: Hülle ohne eigene Box, solange nur eine Seite offen ist */
+.pc__bodyin { display: contents; }
+.pc__split .pj2__body { --pj-sticky: 0px; --pj-headh: 0px; }
+.projlayer .pj .pc__split .pj2__body .tocrail { max-height: calc(var(--pj-h, 70vh) - 90px); }
+.pc__split--stack > .pj2, .pc__split--side > .pj2 { margin-top: 0 !important; }
+/* V249: beide Köpfe gleich hoch – --pj-headmin ist die Höhe des höheren Kopfs (ProjectCockpit misst beide) */
+.pc__split .pj2__head { flex: none; min-height: var(--pj-headmin, 40px); box-sizing: border-box; align-content: flex-start; }
 .pc__split--stack > .pj2, .pc__split--side > .pj2 { margin-top: 0; }
 .pc__split--stack > .pj2 { margin-top: 10px; }
 @media (max-width: 1279px) { .pc__split--side > .pj2 { margin-top: 10px; } }
+/* V249: beide Seiten gleich – kein Zusatzabstand im Inhalt der ersten Seite; Suchleiste gibt bei Enge zuerst nach, damit der Kopf einzeilig bleibt */
+.pc__split > .pc__body.pj1 { gap: 0; align-items: stretch; }
+.pc__split .pj2__head .pjq { flex: 1 1 160px; min-width: 120px; }
+/* V249 (Enrico 21:31): nebeneinander beginnt jedes Blatt an derselben Stelle – die Zeile „Größe“ bleibt einzeilig, der ganze Hinweis steht im Tooltip */
+.pc__split .paper__bar { flex-wrap: nowrap; }
+.pc__split .paper__bar .paper__hint { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* V249 (Enrico 21:32, 21:35): das aktuelle Projekt (eine Seite bzw. erste Seite) ist heller hinterlegt, die Vergleichs- und Kopiergrundlage (zweite Seite) bleibt dunkel */
+/* Enrico 21:38: nicht nur eine Fläche darüberlegen – im aktuellen Projekt ist die Fensterfarbe (--panel) selbst heller, damit Tabellen,
+   feste Kopfzeilen und Karten mitziehen; --panel-lift wird an der Projekt-Ebene einmal berechnet (keine Selbstreferenz) */
+.projlayer { --panel-lift: color-mix(in srgb, var(--panel, #131317) 91%, #fff); }
+:root[data-theme='light'] .projlayer { --panel-lift: color-mix(in srgb, var(--panel, #fff) 95%, var(--accent, #c0392b)); }
+.projlayer .pj .pc__body { --panel: var(--panel-lift); background: var(--panel); border-radius: 8px; padding: 8px 10px; }
+.projlayer .pj .pc__split > .pj2:not(.pj1) { background: var(--panel, #1b1d22); }
+.projlayer .pj .pc__split > .pc__body.pj1 { padding: 6px 8px; } /* gleich wie die zweite Seite, damit beide Inhalte auf gleicher Höhe beginnen */
+/* V249 (Enrico 21:38, Lesbarkeit nach WCAG 4,5 : 1 – geprüft mit Kontrastmessung je Ansicht):
+   Meldungen im Kopf einer Seite stehen auf dunklem Grund – helleres Grün; kritische Vorgänge in hellerem Rot; „Medien“ am Blatt gut lesbar */
+.pj2__msg { color: #7ee08d; }
+:root[data-theme='light'] .pj2__msg { color: #1f6b2c; }
+:root:not([data-theme='light']) .gt__table tr.is-crit .pj__code, :root:not([data-theme='light']) .pj__crit-tag { color: #ff8589; }
+:root[data-theme='light'] .gt__table tr.is-crit .pj__code, :root[data-theme='light'] .pj__crit-tag { color: #b42318; }
+.fmedia__add { opacity: 0.85; color: #444; }
+/* V249: helles Design – Rot für „über Kapazität“/„überfällig“ dunkler, damit es auf hellem Grund lesbar bleibt (≥ 4,5 : 1) */
+:root[data-theme='light'] .pj__late { color: #b42318; }
+:root[data-theme='light'] td.rs__num.is-over { background: #b42318; color: #fff; }
+/* V249 (F-260 Schritt 3): Ziehen zwischen den Seiten – Zeilen sind greifbar, die Zielseite zeigt beim Darüberziehen gestrichelten Rand und „Hier ablegen …“ */
+.pc__split tr[draggable='true'] { cursor: grab; }
+.pc__split .pj2__body.is-drop { outline: 2px dashed rgb(var(--accent-rgb, 192, 57, 43)); outline-offset: -2px; border-radius: 6px; }
+.pc__split .pj2__body.is-drop::before { content: attr(data-drop-hint); position: sticky; top: 0; display: block; z-index: 6; padding: 4px 10px; font-weight: 600; background: var(--panel, #1b1d22); border-bottom: 2px dashed rgb(var(--accent-rgb, 192, 57, 43)); }
+.pc__split .pj2__body.is-drop [data-copy-row]:hover { box-shadow: inset 0 -2px 0 rgb(var(--accent-rgb, 192, 57, 43)); }
+.pj2__copynote .help__run { margin-left: 8px; }

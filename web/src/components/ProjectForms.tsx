@@ -1042,7 +1042,9 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
       </header>
       <MoreLine store="forms" className="help__text dc__why">
         {form.chapter} {Fk.shownName(form.name)}
-        {form.icb ? ` · ICB4 ${form.icb}` : ''} – {PSP_TEXT.viewHint.forms}. <span className="pjf__keys">{T.keysHint}</span>
+        {/* V249 (Enrico 21:31 „Sie stehen nicht auf gleicher Höhe“): Hinweise zu einem Blatt stehen in dieser einen Zeile (mit „mehr“),
+            nicht als eigener Absatz über dem Blatt – so beginnen alle Blätter an derselben Stelle, auch nebeneinander */}
+        {form.icb ? ` · ICB4 ${form.icb}` : ''} – {isCover ? `${COVER_SHEET_TEXT.note} ` : isCharter ? `${T.sheetCharter} ` : ''}{PSP_TEXT.viewHint.forms}. <span className="pjf__keys">{T.keysHint}</span>
       </MoreLine>
       {back && back.form === form.id && (
         <p className="pjf__back">
@@ -1125,19 +1127,17 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
       {pagerNav(true)}
       {isCover ? (
         <>
-          <p className="help__text pjf__sheetnote">{COVER_SHEET_TEXT.note}</p>
           <CoverSheet p={p} dispatch={dispatch} say={say} />
         </>
       ) : isCharter ? (
         <>
-          <p className="help__text pjf__sheetnote">{T.sheetCharter}</p>
           <ProjectSheet ws={ws} p={p} dispatch={dispatch} say={say} />
         </>
       ) : (
       <div className="paper__wrap">
         <div className="paper__bar">
           <PaperSizeWheel size={size} setSize={setSize} />
-          <span className="lc__muted">{wide ? T.sheetWide : T.sheetHint}</span>
+          <span className="lc__muted paper__hint" title={wide ? T.sheetWide : T.sheetHint}>{wide ? T.sheetWide : T.sheetHint}</span>
         </div>
         <article className={`paper paper--form${wide ? ' is-wide' : ''}`} style={paperZoom(size, p)} aria-label={T.sheetTitle(`${form.chapter} ${Fk.shownName(form.name)}`, p.name)}>
           <header className="paper__head">

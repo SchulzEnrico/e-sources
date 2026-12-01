@@ -58,6 +58,8 @@ import { DeskProjectBar } from './DeskProject';
 import { MoreLine } from './MoreLine';
 import { ProjectBacklog } from './ProjectBacklog';
 import { ProjectSearchField } from './ProjectSearchField';
+import { CopyCtx, type CopyAnchor, type CopyBridge, type CopyPayload, isCopyDrag, readCopyDrag } from './ProjectCopyBridge';
+import { copyTasks as copyTasksDry } from '../workspace/projectCopy';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** 2026-12-21 → 21.12.2026 */
@@ -144,6 +146,25 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   // V247 (F-260 Schritt 2): zweite Seite – Art, Projekt, Ansicht, Breite; aktive Seite für Alt/⌥+S
   const [split, setSplitState] = useState(loadSplit);
   const [pane, setPane] = useState<1 | 2>(1);
+  // V249 (Enrico 21:20): mit zwei Seiten scrollt jede Seite für sich – die geteilte Fläche füllt die sichtbare Höhe der Projekt-Ebene
+  const splitRef = useRef<HTMLDivElement>(null);
+  // V249 (Enrico 21:46 „das ist noch schwarz“): im hell hinterlegten aktuellen Projekt auch --glass (Zahlentripel für feste
+  // Kopfzeilen/Spalten, z. B. Ressourcen) aus der echten Hintergrundfarbe ableiten – folgt Design und hell/dunkel
+  const liftRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = liftRef.current;
+    if (!el) return;
+    const apply = () => {
+      const rgb = glassOf(getComputedStyle(el).backgroundColor);
+      if (rgb) el.style.setProperty('--glass', rgb);
+      else el.style.removeProperty('--glass');
+    };
+    apply();
+    const mo = new MutationObserver(() => requestAnimationFrame(apply));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
+    return () => mo.disconnect();
+  });
+  const [splitH, setSplitH] = useState(600);
   const setSplit = (patch: Partial<ReturnType<typeof loadSplit>>) =>
     setSplitState((s0) => {
       const n = { ...s0, ...patch };
@@ -352,14 +373,101 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   };
 
   const second = split.mode === 'one' || !shown ? undefined : allList.find((p) => p.id === split.project && p.id !== shown.id) ?? allList.find((p) => p.id !== shown.id);
-  const swapPanes = () => {
+  useEffect(() => {
+    const el = splitRef.current;
+    if (!second || !el) return;
+    let box: HTMLElement | null = el.parentElement;
+    while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    // Köpfe beider Seiten gleich hoch (Enrico 21:20: „stört, wenn die Bereiche über den Formularen unterschiedlich hoch sind“)
+    const heads = () => [...el.querySelectorAll<HTMLElement>(':scope > .pj2 > .pj2__head, :scope > .pc__body > .pj2__head')];
+    const measure = () => {
+      setSplitH(splitHeight(el, box));
+      el.style.removeProperty('--pj-headmin');
+      const hs = heads().map((h) => h.getBoundingClientRect().height);
+      if (hs.length === 2 && (el.className.includes('--side') && window.innerWidth >= 1280)) el.style.setProperty('--pj-headmin', `${Math.ceil(Math.max(...hs))}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(() => requestAnimationFrame(measure));
+    if (box) ro.observe(box);
+    const watch = () => heads().forEach((h) => [...h.children].forEach((c) => ro.observe(c)));
+    watch();
+    // neue Kinder (Meldung, Hinweis) messen und beobachten
+    const mo = new MutationObserver(() => (watch(), requestAnimationFrame(measure)));
+    heads().forEach((h) => mo.observe(h, { childList: true }));
+    window.addEventListener('resize', measure);
+    return () => (ro.disconnect(), mo.disconnect(), window.removeEventListener('resize', measure));
+  }, [!!second, split.mode]);
+  const swapPanes = (quiet?: unknown) => {
     if (!second || !shown) return;
     const a = shown, v = view;
     setSel(second.id);
     setView(split.view);
     setSplit({ project: a.id, view: v });
-    tell(PROJECT_SPLIT_TEXT.swapped(second.name, a.name));
+    if (quiet !== true) tell(PROJECT_SPLIT_TEXT.swapped(second.name, a.name));
   };
+  // V249 (F-260 Schritt 3): Übernehmen zwischen den Seiten – Meldung mit Rückgängig an der Seite, auf der gehandelt wurde
+  const [copyNote, setCopyNote] = useState<{ pane: 1 | 2; text: string; undo?: string[] } | null>(null);
+  const copyTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  const showCopy = (n: { pane: 1 | 2; text: string; undo?: string[] }) => {
+    window.clearTimeout(copyTimer.current);
+    setCopyNote(n);
+    say(n.text);
+    copyTimer.current = window.setTimeout(() => setCopyNote(null), n.undo ? 15000 : 6000);
+  };
+  const doCopy = (pl: CopyPayload, to: Project, anchor: CopyAnchor | undefined, pane: 1 | 2) => {
+    const S = PROJECT_SPLIT_TEXT;
+    if (to.state === 'done' || to.state === 'stopped') return showCopy({ pane, text: S.copyLocked(to.name) });
+    if (to.id === LIVE_PROJECT && liveLocked()) return showCopy({ pane, text: S.copyLive(to.name) });
+    const by = ws.profile?.name || undefined;
+    const at = Date.now();
+    const r = pl.from === to.id ? null : copyTasksDry(ws, pl.ids, to.id, { ...anchor, now: at, by });
+    if (!r) return showCopy({ pane, text: S.copyNone });
+    dispatch({ type: 'projectCopyTasks', ids: pl.ids, target: to.id, after: anchor?.after, under: anchor?.under, made: r.ids, at, by });
+    showCopy({ pane, text: S.copied(r.top.length, r.ids.length, to.name, r.dropped), undo: r.ids });
+  };
+  const bridgeOf = (self: Project, other: Project, pane: 1 | 2): CopyBridge => ({
+    self: self.id,
+    target: { id: other.id, name: other.name, locked: other.state === 'done' || other.state === 'stopped' },
+    send: (pl, a) => doCopy(pl, other, a, pane),
+    receive: (pl, a) => doCopy(pl, self, a, pane),
+  });
+  const [dropOn, setDropOn] = useState<1 | 2 | 0>(0);
+  /** Ablegen auf einer Seite: Ziel-Zeile (data-copy-row) = dahinter, sonst am Ende */
+  const dropProps = (b: CopyBridge | null, pane: 1 | 2) =>
+    b
+      ? {
+          onDragOver: (e: React.DragEvent) => {
+            if (!isCopyDrag(e)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+            if (dropOn !== pane) setDropOn(pane);
+          },
+          onDragLeave: (e: React.DragEvent) => {
+            if (!(e.currentTarget as Element).contains(e.relatedTarget as Node)) setDropOn(0);
+          },
+          onDrop: (e: React.DragEvent) => {
+            setDropOn(0);
+            const pl = readCopyDrag(e);
+            if (!pl) return;
+            e.preventDefault();
+            if (pl.from === b.self) return;
+            const row = (e.target as Element).closest?.('[data-copy-row]')?.getAttribute('data-copy-row') ?? undefined;
+            b.receive(pl, row ? { after: row } : undefined);
+          },
+        }
+      : {};
+  const copyNoteView = (pane: 1 | 2) =>
+    copyNote?.pane === pane ? (
+      <span className="paper__msg pj2__msg pj2__copynote" role="status">
+        {copyNote.text}
+        {copyNote.undo && (
+          <button type="button" className="help__run" onClick={() => (dispatch({ type: 'projectCopyUndo', ids: copyNote.undo! }), showCopy({ pane, text: PROJECT_SPLIT_TEXT.undone }))}>
+            {PROJECT_SPLIT_TEXT.undo}
+          </button>
+        )}
+      </span>
+    ) : null;
   const edgeKey = (e: React.KeyboardEvent) => {
     const d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -5 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 5 : 0;
     if (!d) return;
@@ -390,7 +498,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           {T.head}
         </h3>
         {/* V183 (Doc „V183 – Personen in der Projekt-Suche“, S8): Suchfeld zwischen Projektliste und Tour-Knopf */}
-        <ProjectSearchField ws={ws} shown={shown} say={tell} hotkey={!second || pane === 1} />
+        {/* V249 (Enrico 21:20): mit zwei Seiten hat jede Seite ihre Suchleiste im eigenen Kopf – auch die erste */}
+        {!second && <ProjectSearchField ws={ws} shown={shown} say={tell} hotkey />}
         <span className="lc__head-tools">
           {/* V247 (F-260 ZP1): Rad „Seiten“ – 1 Seite · 2 nebeneinander · 2 übereinander */}
           {allList.length > 1 && (
@@ -493,9 +602,36 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           {undo && <UndoLine undo={undo} dispatch={dispatch} say={say} onBack={(id) => (setSel(id), setUndo(null), focusRow(id))} />}
         </div>
       ) : (
-        <div className={`pc__split pc__split--${second ? split.mode : 'one'}`} style={second ? ({ '--pj-first': `${split.width}%` } as CSSProperties) : undefined}>
-        <div className="pc__body">
-          <div className="pc__tablewrap" ref={stickyRef}>
+        <div ref={splitRef} className={`pc__split pc__split--${second ? split.mode : 'one'}`} style={second ? ({ '--pj-first': `${split.width}%`, '--pj-h': `${splitH}px` } as CSSProperties) : undefined}>
+        <div ref={liftRef} className={`pc__body${second ? ` pj2 pj1${pane === 1 ? ' is-active' : ''}` : ''}`} aria-label={second ? PROJECT_SPLIT_TEXT.region1(shown.name) : undefined} role={second ? 'region' : undefined}>
+          {/* V249 (Enrico 21:20, „weitestgehend gleicher Aufbau“): mit zwei Seiten hat die erste Seite denselben Kopf wie die zweite –
+              ✕ oben links, Rad „Projekt“, Rad „Ansicht“, eigene Suchleiste, ⇄; die Projektzeile entfällt, damit die Bereiche über den Ansichten gleich hoch sind */}
+          {second && (
+            <header className="pj2__head">
+              <button type="button" className="pj2__x fmedia__x" aria-label={PROJECT_SPLIT_TEXT.close1} title={PROJECT_SPLIT_TEXT.close1} onClick={() => (swapPanes(true), setSplit({ mode: 'one' }), tell(PROJECT_SPLIT_TEXT.closed1(second.name)))}>
+                ✕
+              </button>
+              <span className="layouts__label pj__wheel">
+                <span aria-hidden="true">{PROJECT_SPLIT_TEXT.project}</span>
+                <ModeWheel label={T.namePickLabel} value={shown.id} options={list.map((x) => ({ id: x.id, name: x.name }))} onChange={(id) => (setSel(id), tell(T.namePicked(list.find((x) => x.id === id)?.name ?? '')))} />
+              </span>
+              <span className="layouts__label pj__wheel pj__viewwheel">
+                <span aria-hidden="true">{PSP_TEXT.view}</span>
+                <ArrangedWheel wheel="projectView" label={PSP_TEXT.viewLabel} value={view} onChange={(v) => setView(v as ProjectView)} options={VIEWS.map((v) => (v === 'feedback' && fresh > 0 ? { id: v, name: PROJECT_FEEDBACK_TEXT.viewFresh(PSP_TEXT.views[v], fresh), hint: `${PSP_TEXT.viewHint[v]} – ${PROJECT_FEEDBACK_TEXT.freshHint(fresh)}` } : { id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
+              </span>
+              <ProjectSearchField ws={ws} shown={shown} say={tell} hotkey={pane === 1} label={`${PROJECT_FIELD_TEXT.region} (1)`} />
+              <button type="button" className="help__run pj2__swap" title={PROJECT_SPLIT_TEXT.swapHint} aria-label={PROJECT_SPLIT_TEXT.swapHint} onClick={swapPanes}>
+                {PROJECT_SPLIT_TEXT.swap}
+              </button>
+              {(shown.state === 'done' || shown.state === 'stopped') && <span className="pj2__note" title={PROJECT_SPLIT_TEXT.locked}>🔒︎ {PROJECT_SPLIT_TEXT.lockedShort}</span>}
+              {note && !copyNote && <span className="paper__msg pj2__msg" role="status">{note}</span>}
+              {copyNoteView(1)}
+            </header>
+          )}
+          {/* V249: Inhalt der ersten Seite scrollt wie die zweite für sich; mit einer Seite bleibt die Hülle unsichtbar (display: contents) */}
+          <CopyCtx.Provider value={second ? bridgeOf(shown, second, 1) : null}>
+          <div className={second ? `pj2__body${dropOn === 1 ? ' is-drop' : ''}` : 'pc__bodyin'} {...dropProps(second ? bridgeOf(shown, second, 1) : null, 1)} data-drop-hint={second ? PROJECT_SPLIT_TEXT.dropHint(shown.name) : undefined}>
+          <div className="pc__tablewrap" ref={stickyRef} hidden={!!second}>
             <table className="pc__table pj__table" aria-labelledby="pj-head" aria-describedby="pj-keys">
               <thead>
                 <tr>
@@ -709,6 +845,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           ) : (
           <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} />
           )}
+          </div>
+          </CopyCtx.Provider>
         </div>
         {second && shown && (
           <>
@@ -727,6 +865,10 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
               onView={(v) => setSplit({ view: v })}
               onSwap={swapPanes}
               onClose={() => (setSplit({ mode: 'one' }), tell(PROJECT_SPLIT_TEXT.closed))}
+              bridge={bridgeOf(second, shown, 2)}
+              dropProps={dropProps(bridgeOf(second, shown, 2), 2)}
+              dropping={dropOn === 2}
+              copyNote={copyNoteView(2)}
             />
           </>
         )}
@@ -1111,8 +1253,24 @@ export function saveSplit(s: { mode: ProjectSplit; project?: string; view: Proje
   }
 }
 
+/** V249: Farbe als „r, g, b“ (für rgba(var(--glass), …)) – liest rgb(…) und color(srgb …); durchsichtig oder unlesbar → null. */
+export function glassOf(c: string): string | null {
+  const m = c.match(/[\d.]+/g);
+  if (!m || m.length < 3) return null;
+  const k = c.startsWith('color(') ? 255 : 1;
+  if (m.length > 3 && +m[3] < 0.5) return null;
+  return m.slice(0, 3).map((v) => Math.round(+v * k)).join(', ');
+}
+
+/** V249: Höhe der geteilten Fläche – vom oberen Rand der Fläche bis zum unteren Rand des sichtbaren Scroll-Bereichs (ohne Fenster: bis zum Fensterrand), mindestens 320 px. */
+export function splitHeight(el: HTMLElement, box: HTMLElement | null): number {
+  const top = el.getBoundingClientRect().top + (box ? box.scrollTop - box.getBoundingClientRect().top : window.scrollY);
+  const room = (box ? box.clientHeight : window.innerHeight) - top - 38; // 38: Abstand unten plus Innenabstand der Projekt-Ebene – sonst rollt die ganze Fläche ein Stück mit
+  return Math.max(320, Math.round(room));
+}
+
 /** Zweite Seite: eigenes Projekt-Rad, eigenes Rad „Ansicht“, eigene Suchleiste, ⇄ tauschen, ✕ schließen (oben links). */
-export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, outside, active, onActivate, onProject, onView, onSwap, onClose }: {
+export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, outside, active, onActivate, onProject, onView, onSwap, onClose, bridge = null, dropProps = {}, dropping = false, copyNote = null }: {
   ws: Workspace;
   dispatch: (a: Action) => void;
   say: (t: string) => void;
@@ -1126,6 +1284,10 @@ export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, o
   onView: (v: ProjectView) => void;
   onSwap: () => void;
   onClose: () => void;
+  bridge?: CopyBridge | null;
+  dropProps?: React.HTMLAttributes<HTMLDivElement>;
+  dropping?: boolean;
+  copyNote?: React.ReactNode;
 }) {
   const S = PROJECT_SPLIT_TEXT;
   const all = Pj.projectRows(ws).map((r) => r.project);
@@ -1153,7 +1315,8 @@ export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, o
         </span>
         <span className="layouts__label pj__wheel pj__viewwheel">
           <span aria-hidden="true">{PSP_TEXT.view}</span>
-          <ModeWheel label={`${PSP_TEXT.viewLabel} (2)`} value={view} onChange={(v) => (onView(v as ProjectView), here(`${PSP_TEXT.view}: ${PSP_TEXT.views[v as ProjectView]}`))} options={VIEWS.map((v) => ({ id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
+          {/* V249: dasselbe Rad wie auf der ersten Seite (gleiche Reihenfolge der Ansichten) */}
+          <ArrangedWheel wheel="projectView" label={`${PSP_TEXT.viewLabel} (2)`} value={view} onChange={(v) => (onView(v as ProjectView), here(`${PSP_TEXT.view}: ${PSP_TEXT.views[v as ProjectView]}`))} options={VIEWS.map((v) => ({ id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
         </span>
         <ProjectSearchField
           ws={ws}
@@ -1171,12 +1334,16 @@ export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, o
           {S.swap}
         </button>
         {outside && <span className="pj2__note" title={S.outsideHint}>{S.outside}</span>}
-        {closed && <span className="pj2__note">🔒︎ {S.locked}</span>}
+        {/* V249: kurz im Kopf, damit beide Köpfe gleich hoch bleiben; die Erklärung steht im Tooltip */}
+        {closed && <span className="pj2__note" title={S.locked}>🔒︎ {S.lockedShort}</span>}
         {project.id === firstId && <span className="pj2__note" role="status">{S.same}</span>}
-        {msg && <span className="paper__msg pj2__msg" role="status">{msg}</span>}
+        {msg && !copyNote && <span className="paper__msg pj2__msg" role="status">{msg}</span>}
+        {copyNote}
       </header>
-      <div className="pj2__body">
-        <ProjectViewBody key={project.id} ws={ws} p={project} view={view} dispatch={dispatch} say={say} onView={onView} onPickProject={onProject} link={link} />
+      <div className={`pj2__body${dropping ? ' is-drop' : ''}`} {...dropProps} data-drop-hint={S.dropHint(project.name)}>
+        <CopyCtx.Provider value={bridge}>
+          <ProjectViewBody key={project.id} ws={ws} p={project} view={view} dispatch={dispatch} say={say} onView={onView} onPickProject={onProject} link={link} />
+        </CopyCtx.Provider>
       </div>
     </section>
   );

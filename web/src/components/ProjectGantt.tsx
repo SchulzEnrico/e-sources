@@ -71,7 +71,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
     }
     return false;
   });
-  const { rows, closed, toggle, setSel, cur, note, tell, durRef, onKey, rowRef } = nav;
+  const { rows, closed, toggle, setSel, cur, note, tell, durRef, onKey, rowRef, dragRow, copyKeys } = nav;
   const g = Gt.ganttOf(ws, p.id);
   const phases = Gt.phaseBars(ws, p.id, g);
   const phaseName = new Map((p.phases ?? []).map((x) => [x.id, x.name]));
@@ -367,7 +367,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
               const extra = [ph ? G.phaseWord(ph) : '', r.kind === 'project' ? T.subproject : '', r.summary ? T.summary : '', r.milestone ? T.milestone : '', crit && gr.critical ? G.critical : '', gr.late ? G.lateShort : '', gr.manual ? T.manual : '', pt ? G.predsWord(pt) : '', r.archived ? T.archived : r.done ? T.done : ''].filter(Boolean).join(', ');
               const dates = gr.planned ? G.dates(fmtDay(gr.start), fmtDay(gr.end), gr.days) : G.noDates;
               return (
-                <tr key={r.id} className={`${on ? 'is-sel' : ''}${r.done ? ' is-done' : ''}${r.summary ? ' is-sum' : ''}${crit && gr.critical ? ' is-crit' : ''}`} aria-level={r.depth + 1} aria-expanded={r.summary ? !closed.has(r.id) : undefined} aria-selected={on}>
+                <tr key={r.id} className={`${on ? 'is-sel' : ''}${r.done ? ' is-done' : ''}${r.summary ? ' is-sum' : ''}${crit && gr.critical ? ' is-crit' : ''}`} aria-level={r.depth + 1} aria-expanded={r.summary ? !closed.has(r.id) : undefined} aria-selected={on} {...dragRow(r)}>
                   <td className="pc__num lc__muted">{gr.nr}</td>
                   <td className="pc__num pj__code">{r.code}</td>
                   <th scope="row">
@@ -385,7 +385,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
                         className="pc__name gt__name"
                         tabIndex={on ? 0 : -1}
                         aria-label={G.rowLabel(r.code, r.title, dates, extra)}
-                        title={`${r.title}\n${G.rowKeys}`}
+                        title={`${r.title}\n${G.rowKeys}${copyKeys}`}
                         onClick={() => setSel(r.id)}
                         onDoubleClick={() => (r.kind === 'task' ? openNote(r.id) : onPickProject(r.id))}
                         onKeyDown={(e) => onKey(e, i)}

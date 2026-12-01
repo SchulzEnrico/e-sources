@@ -7445,6 +7445,9 @@ export const EN: EnglishTerms = {
   PROJECT_SPLIT_TEXT: {
     wheel: 'Pages',
     wheelLabel: 'Pages in the Project Desk',
+    openBtn: '⧉\uFE0E Compare & copy',
+    openHint: 'Open a second project next to this one – to compare and to take over content (like wheel “Pages” › 2 side by side)',
+    opened: 'Second page open – choose a project on the right.',
     modes: { one: '1 page', side: '2 side by side', stack: '2 stacked' },
     modesHint: {
       one: 'One project as before',

@@ -102,7 +102,8 @@ export function curveSvg(c: CostCurve, col: SvgColors, w = 640, h = 260, title =
  * V134 (Enrico 11:30 „Darstellung eine Katastrophe“): klassisches MTA-Dreieck – beide Achsen dieselbe Zeitachse (Monate),
  * Berichte nach Datum statt gleichmäßig verteilt, Diagonale über die ganze Fläche, Raster je Monat, Meilensteine als
  * Linien bis zum letzten Bericht, Beschriftung rechts voll ausgeschrieben, ohne Überlappung, mit Führungslinie. */
-export function mtaSvg(m: Mta, names: Map<string, string>, col: SvgColors, w = 720, h = 440): string {
+export function mtaSvg(m0: Mta, names: Map<string, string>, col: SvgColors, w = 720, h = 440): string {
+  const m = mtaClip(m0);
   const rows = m.rows.filter((r) => r.series.some(Boolean));
   if (!rows.length || !m.points.length) return '';
   const days = [...m.points.map((x) => x.day), ...rows.flatMap((r) => r.series.filter((x): x is string => !!x))].sort();
@@ -138,10 +139,11 @@ export function mtaSvg(m: Mta, names: Map<string, string>, col: SvgColors, w = 7
   // Winkelhalbierende: Prognose = Berichtstag; darüber noch offen, auf der Linie erreicht
   parts.push(`<line x1="${pad.l}" y1="${pad.t + ih}" x2="${pad.l + iw}" y2="${pad.t}" stroke="${col.ink}" stroke-opacity="0.55" stroke-dasharray="5 3"/>`);
   parts.push(`<polygon points="${pad.l},${pad.t + ih} ${pad.l + iw},${pad.t} ${pad.l + iw},${pad.t + ih}" fill="${col.line}" fill-opacity="0.25"/>`);
-  // Berichtszeitpunkte als senkrechte Marken unten
-  m.points.forEach((pt) => {
+  // Berichtszeitpunkte als senkrechte Marken unten; V248: Beschriftung nur, wo Platz ist (erster und letzter immer)
+  const shown = mtaLabelIdx(m.points.map((pt) => ({ x: x(pt.day), w: pt.label.length * 5.6 })));
+  m.points.forEach((pt, i) => {
     parts.push(`<line x1="${f(x(pt.day))}" y1="${pad.t}" x2="${f(x(pt.day))}" y2="${pad.t + ih}" stroke="${col.muted}" stroke-dasharray="2 3"/>`);
-    parts.push(`<text x="${f(x(pt.day))}" y="${pad.t + ih + 26}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="${col.ink}">${esc(pt.label)}</text>`);
+    if (shown.has(i)) parts.push(`<text x="${f(x(pt.day))}" y="${pad.t + ih + 26}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="${col.ink}">${esc(pt.label)}</text>`);
   });
   parts.push(`<text x="${pad.l + iw / 2}" y="${pad.t + ih + 40}" text-anchor="middle" font-size="10.5" fill="${col.ink}">Berichtszeitpunkt</text>`);
   parts.push(`<text x="12" y="${pad.t + ih / 2}" text-anchor="middle" font-size="10.5" fill="${col.ink}" transform="rotate(-90 12 ${pad.t + ih / 2})">Prognostizierter Termin</text>`);
@@ -166,18 +168,66 @@ export function mtaSvg(m: Mta, names: Map<string, string>, col: SvgColors, w = 7
     const lx = x(m.points[lastI].day);
     const tx = pad.l + iw + 10;
     parts.push(`<polyline points="${f(lx + 4)},${f(y(lastD))} ${f(pad.l + iw + 2)},${f(y(lastD))} ${f(tx - 2)},${f(ly)}" fill="none" stroke="${c}" stroke-opacity="0.45"/>`);
-    const full = nm.length > 38 ? `${nm.slice(0, 37)}…` : nm;
-    parts.push(`<text x="${f(tx)}" y="${f(ly + 3.5)}" font-size="9.5" fill="${c}">${esc(full)}<title>${esc(`${nm}: ${dm(lastD)}`)}</title></text>`);
+    // V248: so viel Name, wie rechts Platz hat (vorher fest 38 Zeichen)
+    // zu lange Namen erst kleiner (bis 7,5), dann gekürzt – der volle Name steht im Tooltip und in der Tabelle darunter
+    const room = Math.max(20, Math.floor((w - tx - 4) / 5.4));
+    const fs = nm.length > room ? Math.max(7.5, (9.5 * room) / nm.length) : 9.5;
+    const room2 = Math.floor((room * 9.5) / fs);
+    const full = nm.length > room2 ? `${nm.slice(0, room2 - 1)}…` : nm;
+    parts.push(`<text x="${f(tx)}" y="${f(ly + 3.5)}" font-size="${f(fs)}" fill="${c}">${esc(full)}<title>${esc(`${nm}: ${dm(lastD)}`)}</title></text>`);
   }
   parts.push(`<text x="${pad.l + iw + 10}" y="${h - 6}" font-size="9" fill="${col.muted}">Gestrichelt: Termin = Berichtstag (erreicht) · ○ erledigt</text>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(`Meilenstein-Trendanalyse: ${rows.length} Meilensteine, ${m.points.length} Zeitpunkte`)}">${parts.join('')}</svg>`;
 }
 
+/**
+ * V248 (Enrico 01.12. 20:35, „alle Linien unten zusammengedrückt“): Achsen auf den Bereich der Daten – ein Zeitpunkt
+ * „heute“ nach dem Ende eines abgeschlossenen Projekts (alle Meilensteine erreicht, heute nach dem letzten Termin)
+ * dehnt sonst beide Achsen um Jahre. In der Tabelle bleibt die Spalte „Heute (Gantt)“.
+ */
+export function mtaClip(m: Mta): Mta {
+  const i = m.points.length - 1;
+  if (i < 1 || m.points[i].label !== 'heute') return m;
+  const rows = m.rows.filter((r) => r.series.some(Boolean));
+  const before = rows.flatMap((r) => r.series.slice(0, i).filter((x): x is string => !!x));
+  const lastDay = [...before, ...m.points.slice(0, i).map((p) => p.day)].sort().pop();
+  if (!rows.length || !rows.every((r) => r.done) || !lastDay || m.points[i].day <= lastDay) return m;
+  return { points: m.points.slice(0, i), rows: m.rows.map((r) => ({ ...r, series: r.series.slice(0, i) })) };
+}
+/** V248: welche Beschriftungen der x-Achse gezeigt werden – von links nach rechts ohne Überlappung, der letzte immer */
+export function mtaLabelIdx(pts: readonly { x: number; w: number }[], gap = 6): Set<number> {
+  const out = new Set<number>();
+  if (!pts.length) return out;
+  const n = pts.length - 1;
+  const fits = (a: number, b: number) => pts[a].x + pts[a].w / 2 + gap <= pts[b].x - pts[b].w / 2;
+  out.add(0);
+  let last = 0;
+  for (let i = 1; i < n; i++) if (fits(last, i) && fits(i, n)) { out.add(i); last = i; }
+  if (n > 0) { if (!fits(last, n) && last !== 0) out.delete(last); out.add(n); }
+  return out;
+}
+
+/**
+ * V248: Liegt der Stichtag (heute) nach dem Projektende und nach dem letzten Bericht, wird sein Punkt beim Projektende
+ * gezeichnet – sonst dehnt sich die Zeitachse über Jahre und alle Linien liegen links zusammengedrückt (wie bei der MTA).
+ */
+export function evClip(c: EvCurve): EvCurve {
+  const pts = c.points;
+  const last = pts[pts.length - 1];
+  if (!last || !c.end || last.day <= c.end) return c;
+  const before = [c.end, ...pts.slice(0, -1).map((p) => p.day), ...c.pv.map((p) => p.day)].sort().pop()!;
+  if (last.day <= before) return c;
+  return { ...c, points: [...pts.slice(0, -1), { ...last, day: before }] };
+}
+
 /** V118: Earned Value über die Zeit (ICB4 4.5.7) – Planwert PV als Linie über die Laufzeit, Fertigstellungswert EV
  * und Ist-Kosten AC aus den Statusberichten bis zum Stichtag, gestrichelt die Prognose bis EAC am Ende; BAC und Budget
  * als Bezugslinien. Eine Achse (€), Linien unterscheiden sich auch in Strich und Punktform (nicht nur in der Farbe). */
-export function evSvg(c: EvCurve, col: SvgColors, w = 640, h = 300): string {
-  if (c.bac <= 0 || (!c.pv.length && c.points.length < 2)) return '';
+export function evSvg(c0: EvCurve, col: SvgColors, w = 640, h = 300): string {
+  if (c0.bac <= 0 || (!c0.pv.length && c0.points.length < 2)) return '';
+  const real = c0.points[c0.points.length - 1]?.day;
+  const c = evClip(c0);
+  const clipped = c !== c0;
   const all = [...c.pv.map((x) => x.day), ...c.points.map((x) => x.day)].sort();
   const lo = Date.parse(all[0]);
   const hi = Math.max(lo + 864e5, Date.parse(all[all.length - 1]));
@@ -216,7 +266,7 @@ export function evSvg(c: EvCurve, col: SvgColors, w = 640, h = 300): string {
   if (c.budget && Math.abs(c.budget - c.bac) > 0.5) ref(c.budget, 'Budget', col.budget, '1 3', Math.abs(y(c.budget) - y(c.bac)) < 14);
   // Stichtag
   const today = c.points[c.points.length - 1];
-  parts.push(`<line x1="${f(x(today.day))}" y1="${pad.t}" x2="${f(x(today.day))}" y2="${pad.t + ih}" stroke="${col.muted}" stroke-dasharray="3 3"/><text x="${f(x(today.day))}" y="${pad.t + ih + 26}" text-anchor="middle" font-size="10" fill="${col.ink}">${esc(`Stichtag ${dm(today.day)}`)}</text>`);
+  parts.push(`<line x1="${f(x(today.day))}" y1="${pad.t}" x2="${f(x(today.day))}" y2="${pad.t + ih}" stroke="${col.muted}" stroke-dasharray="3 3"/><text x="${f(x(today.day))}" y="${pad.t + ih + 26}" text-anchor="${clipped ? 'end' : 'middle'}" font-size="10" fill="${col.ink}">${esc(clipped && real ? `Stand ${dm(real)} (nach Projektende)` : `Stichtag ${dm(today.day)}`)}</text>`);
   // PV
   if (c.pv.length > 1) {
     parts.push(`<polyline points="${c.pv.map((p) => `${f(x(p.day))},${f(y(p.v))}`).join(' ')}" fill="none" stroke="${c3.pv}" stroke-width="3"/>`);
@@ -418,7 +468,7 @@ table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9p
 figure.figpart { break-inside: avoid; } .pg-break { break-before: page; } #f-charter { break-before: page; } #f-charter + section { break-before: page; } .keep { break-inside: avoid; } figure.figpart + figure.figpart { break-before: page; }
 ${o.paged ? 'section.wide table { font-size: 7.5pt; } section.wide th, section.wide td { padding: 2pt 2.5pt; }' : 'section.wide { page: wide; }'} #an-fb, #an-dc { break-before: page; } .annex__item { break-before: page; break-inside: avoid; } h2 + .annex__item { break-before: auto; } tr.annex__sec th { background: #d9d9d9; } .annex__pics { display: flex; flex-wrap: wrap; gap: 6px; } .annex__pics figure { margin: 0; break-inside: avoid; } .annex__pics img { display: block; max-width: 100%; max-height: 8cm; border: 1px solid #bbb; } .annex__pics figcaption { font-size: 8pt; color: #555; } ${o.paged ? '' : 'section.wide table { font-size: 8pt; }'}
 /* F-266 (V246): Paged.js kennt nur ein Seitenformat – breite Formulare bleiben dort hochkant (sonst rechts abgeschnitten) */
-th { background: #eee; } thead { display: table-header-group; } tr { break-inside: avoid; }
+th { background: #eee; } thead { display: table-header-group; } tr { break-inside: avoid; } .nw { white-space: nowrap; } .tcont { color: #555; font-size: 8.5pt; font-style: italic; margin: 6pt 0 2pt; break-after: avoid; }
 table.kv th { width: 34%; } .empty { color: #777; font-style: italic; } .cover { break-after: page; } section { break-inside: auto; }
 .sum td { font-weight: bold; }
 .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12pt; } .sign { display: flex; flex-direction: column; justify-content: flex-end; min-height: 40pt; }
@@ -476,12 +526,12 @@ ${layoutCss(p)}</style>${BACK_SCRIPT}${o.paged ? pagedScript(o.paged) : ''}</hea
   // V156 (F-232 P13, Doc „Seitenzahlen im Druck-Inhaltsverzeichnis“): Inhalt auf eigener Seite wie Seite 2 im Report
   out.push(tocHtml(tpl.id, tpl.forms.filter((f) => f.id !== 'cover'), [...(p.annexes ?? []).filter((a) => a.form && tpl.forms.some((x) => x.id === a.form)).map((a) => ({ id: `a-${a.id}`, name: `${a.code ? `${a.code}: ` : ''}${a.title}` })), ...annex.toc]));
   // F-243 (V177): das Abkürzungsverzeichnis steht nach allen Anlagen (A2) – es wird erst am Ende aus dem fertigen Text gebaut
-  for (const f of tpl.forms) if (f.source !== 'abbrevs' && f.id !== 'cover') out.push(formSection(ws, p, f, o.inks, o.base));
+  for (const f of tpl.forms) if (f.source !== 'abbrevs' && f.id !== 'cover') out.push(formSection(ws, p, f, o.inks, o.base, !!o.paged));
   // F-234 D7 (V137): Kapitel als Anlage einreihen (z. B. Zentraltabelle der Kosten)
   for (const a of p.annexes ?? []) {
     const f = a.form ? tpl.forms.find((x) => x.id === a.form) : undefined;
     if (!f) continue;
-    out.push(formSection(ws, p, f, o.inks, o.base).replace(/<h2>[\s\S]*?<\/h2>/, `<h2>${esc(`${a.code ? `${a.code}: ` : ''}${a.title}`)} <span class="icb">${esc(`${f.chapter} ${f.name}`)}</span></h2>`).replace(/id="f-[^"]*"/, `id="a-${esc(a.id)}"`));
+    out.push(formSection(ws, p, f, o.inks, o.base, !!o.paged).replace(/<h2>[\s\S]*?<\/h2>/, `<h2>${esc(`${a.code ? `${a.code}: ` : ''}${a.title}`)} <span class="icb">${esc(`${f.chapter} ${f.name}`)}</span></h2>`).replace(/id="f-[^"]*"/, `id="a-${esc(a.id)}"`));
   }
   // V149 (F-232 P9): Problemstellungen und Entscheidungsvorlagen als Anlage – je Blatt eine Seite wie am Bildschirm
   out.push(annex.html);
@@ -509,6 +559,8 @@ const cssText = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').rep
 /** Datumsfelder, die in der Freigabe-Zeile unter der Unterschrift stehen (nicht doppelt als eigene Zeile). */
 const SIGN_DATES = new Set(['charter:releaseAg', 'charter:releasePl', 'wp:releasePl', 'wp:releaseOwner', 'close:acceptedBy', 'close:acceptedOn']);
 /** V148: Blätter, die alle Felder des Eintrags schon zeigen (Abb. 15) – darunter keine zweite Feldliste, nur eigene Felder. */
+/** V248: Spalten, die eine Zeile kennzeichnen (Code, Bezeichnung, Name) – bleiben beim Teilen einer Tabelle in jedem Teil */
+const KEY_COLS = new Set(['code', 'no', 'title', 'name', 'stakeholder']);
 const SHEET_HAS_ALL = new Set(['wpReport', 'statusReport', 'sprintReport', 'retro']);
 /** V149: Blätter, die einen Teil der Felder zeigen (Belbin: Person und Punkte; Nachrichtenquadrat: Anlass als Überschrift,
  *  Nachricht, Reaktion und die acht Seiten) – darunter stehen nur die übrigen Felder. */
@@ -619,29 +671,122 @@ function ganttPages(ws: Workspace, p: Project): string[] {
 /**
  * F-266 (V246): Spaltenbreiten einer Tabelle nach Inhalt – lange Texte bekommen mehr Platz, kurze Spalten nur so viel,
  * wie ihr längstes Wort (bzw. ihre Überschrift) braucht. Vorher waren alle Spalten gleich breit (`table-layout: fixed`).
+ * V248 (Enrico 01.12. 20:35, „Buchstabe für Buchstabe“): jetzt in Punkt gerechnet – jede Spalte hält mindestens ihr
+ * längstes Wort (Kopf fett; lange Wörter dürfen einmal an einer Silbe umbrechen), erst der Rest geht an die langen
+ * Texte. Passen die Mindestbreiten nicht auf die Seite, teilt `fitTable` die Tabelle in Spaltengruppen (siehe dort).
  */
-export function colWidths(head: readonly string[], rows: readonly (readonly string[])[]): number[] {
-  const w = head.map((h, i) => {
+export interface TableBox { /** nutzbare Breite in pt */ width: number; /** Schriftgröße in pt */ font: number; /** Innenabstand + Rand je Spalte in pt */ pad: number }
+/** A4 hochkant, 178 mm nutzbar: normal 9 pt, breite Formulare 7,5 pt (Paged.js), ohne Paged.js breite im Querformat 8 pt */
+export const TABLE_BOX: Readonly<Record<'normal' | 'wide' | 'landscape', TableBox>> = {
+  normal: { width: 504, font: 9, pad: 9 },
+  wide: { width: 504, font: 7.5, pad: 6 },
+  landscape: { width: 762, font: 8, pad: 6 },
+};
+// Wörter: getrennt an Leerzeichen, „/“ und Bindestrich zwischen Buchstaben – „(1–5)“ und „10.000“ bleiben ganz
+const wordsOf = (s: string) => s.split(/\s+|\/|(?<=[A-Za-zÄÖÜäöüß])-(?=[A-Za-zÄÖÜäöüß])/).filter(Boolean);
+const longestWord = (s: string) => Math.max(0, ...wordsOf(s).map((x) => x.length));
+/** Zeichen, die ein Wort mindestens nebeneinander braucht – bis 8 (Kopf) bzw. 12 (Inhalt) ganz, sonst einmal an einer Silbe geteilt */
+const headMin = (n: number) => (n <= 8 ? n : Math.max(8, Math.ceil(n * 0.55)));
+const bodyMin = (n: number) => (n <= 12 ? n : Math.max(12, Math.ceil(n * 0.55)));
+interface ColNeed { min: number; pref: number }
+function colNeeds(head: readonly string[], rows: readonly (readonly string[])[], box: TableBox): ColNeed[] {
+  const hc = box.font * 0.62; // fett
+  const bc = box.font * 0.56;
+  // kurze Zeichenfolgen wie „(%)“, „(€)“, „W“ sind breiter als der Durchschnitt
+  const hW = (n: number) => n * (n <= 4 ? box.font * 0.92 : hc);
+  return head.map((h, i) => {
     const cells = rows.map((r) => r[i] ?? '');
+    const hw = longestWord(h);
+    const bw = Math.max(0, ...cells.map(longestWord));
     const avg = cells.length ? cells.reduce((s, c) => s + Math.min(c.length, 160), 0) / cells.length : 0;
-    const word = Math.max(...[h, ...cells].map((c) => Math.max(0, ...c.split(/[\s/–-]+/).map((x) => x.length))));
-    return Math.max(4, Math.min(14, word) * 0.9, Math.min(48, Math.sqrt(avg) * 4.2));
+    const min = Math.max(hW(headMin(hw)), bodyMin(bw) * bc) + box.pad;
+    // leere Spalten bekommen nur ihre Mindestbreite – der Platz geht an die Spalten mit Text
+    const pref = bw === 0 ? min : Math.max(min, Math.min(hw, 16) * hc + box.pad, Math.min(bw, 14) * bc + box.pad, Math.min(48, Math.sqrt(avg) * 4.2) * bc + box.pad);
+    return { min, pref };
   });
-  const sum = w.reduce((a, b) => a + b, 0) || 1;
-  return w.map((x) => Math.round((x / sum) * 1000) / 10);
 }
-const colgroup = (head: readonly string[], rows: readonly (readonly string[])[]): string => `<colgroup>${colWidths(head, rows).map((x) => `<col style="width:${x}%">`).join('')}</colgroup>`;
-/** Tabelle mit Kopf und Spaltenbreiten nach Inhalt */
-// Breiten an jeder Zelle: Paged.js übernimmt beim Seitenumbruch weder colgroup noch Kopf – sonst bestimmt die erste Zeile der Folgeseite die Spalten
-const tableOf = (head: readonly string[], rows: readonly (readonly string[])[], extra = ''): string => {
-  const w = colWidths(head, rows);
-  return `<table>${colgroup(head, rows)}<thead><tr>${head.map((h, i) => `<th scope="col" style="width:${w[i]}%">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td style="width:${w[i]}%">${esc(c)}</td>`).join('')}</tr>`).join('')}${extra}</tbody></table>`;
+/** Breiten (pt) einer Spaltengruppe auf `width` verteilen: erst Mindestbreiten, dann Richtung Wunschbreite, dann anteilig */
+function spread(need: readonly ColNeed[], width: number): number[] {
+  const smin = need.reduce((s, n) => s + n.min, 0);
+  const spref = need.reduce((s, n) => s + n.pref, 0);
+  if (smin >= width) return need.map((n) => (n.min / smin) * width);
+  if (spref <= width) return need.map((n) => n.pref + ((width - spref) * n.pref) / spref);
+  const gap = spref - smin;
+  return need.map((n) => n.min + ((width - smin) * (n.pref - n.min)) / gap);
+}
+export interface TableFit { /** Spalten je Teiltabelle (Indizes) */ groups: number[][]; /** Breiten je Teiltabelle in % */ widths: number[][] }
+/**
+ * V248: Tabelle auf die Seite bringen. Passen alle Mindestbreiten nebeneinander, bleibt es eine Tabelle. Sonst wird sie
+ * in Spaltengruppen geteilt (wie „Fortsetzung“ im Report): jede Gruppe wiederholt die Kennspalten `keep` (z. B. Code und
+ * Bezeichnung), die übrigen Spalten bleiben in ihrer Reihenfolge und werden möglichst gleichmäßig aufgeteilt.
+ */
+export function fitTable(head: readonly string[], rows: readonly (readonly string[])[], box: TableBox = TABLE_BOX.normal, keep: readonly number[] = [0]): TableFit {
+  const need = colNeeds(head, rows, box);
+  const pct = (g: number[]) => { const w = spread(g.map((i) => need[i]), box.width); return w.map((x) => Math.round((x / box.width) * 1000) / 10); };
+  const all = head.map((_, i) => i);
+  const sum = (g: readonly number[]) => g.reduce((s, i) => s + need[i].min, 0);
+  if (sum(all) <= box.width || head.length < 3) return { groups: [all], widths: [pct(all)] };
+  const k0 = keep.filter((i) => i >= 0 && i < head.length);
+  const ks = sum(k0);
+  const rest = all.filter((i) => !k0.includes(i));
+  const room = box.width - ks;
+  // zusammenhängende Aufteilung der übrigen Spalten in möglichst wenige Gruppen, die breiteste so schmal wie möglich
+  let best: number[][] | undefined;
+  for (let k = 2; k <= rest.length && !best; k++) {
+    const memo = new Map<string, { cost: number; cut: number[][] } | undefined>();
+    const go = (from: number, left: number): { cost: number; cut: number[][] } | undefined => {
+      const key = `${from}:${left}`;
+      if (memo.has(key)) return memo.get(key);
+      let res: { cost: number; cut: number[][] } | undefined;
+      if (left === 1) { const g = rest.slice(from); res = sum(g) <= room ? { cost: sum(g), cut: [g] } : undefined; }
+      else for (let to = from + 1; to <= rest.length - (left - 1); to++) {
+        const g = rest.slice(from, to);
+        if (sum(g) > room) break;
+        const r = go(to, left - 1);
+        if (r && (!res || Math.max(sum(g), r.cost) < res.cost)) res = { cost: Math.max(sum(g), r.cost), cut: [g, ...r.cut] };
+      }
+      memo.set(key, res);
+      return res;
+    };
+    best = go(0, k)?.cut;
+  }
+  if (!best) return { groups: [all], widths: [pct(all)] };
+  const groups = best.map((g) => [...k0, ...g].sort((a, b) => a - b));
+  return { groups, widths: groups.map(pct) };
+}
+/** Spaltenbreiten in % (eine Tabelle, ohne Teilen) – für Aufrufer, die nur die Breiten brauchen */
+export function colWidths(head: readonly string[], rows: readonly (readonly string[])[], box: TableBox = TABLE_BOX.normal): number[] {
+  const need = colNeeds(head, rows, box);
+  const w = spread(need, box.width);
+  return w.map((x) => Math.round((x / box.width) * 1000) / 10);
+}
+/** Text einer Zelle: nach „/“ zwischen Wörtern darf umbrochen werden (intern/extern, Macht/Einfluss) */
+// kurze Klammern wie „(1–5)“ bleiben zusammen (Wortverbinder am Strich; ein <span> verlöre bei Paged.js das Leerzeichen davor)
+const cellText = (s: string): string => esc(s).replace(/([A-Za-zÄÖÜäöüß)])\/(?=[A-Za-zÄÖÜäöüß(])/g, '$1/<wbr>').replace(/\(([^()\s]{1,6})\)/g, (m) => m.replace(/–/g, '\u2060–\u2060'));
+/**
+ * Tabelle mit Kopf und Spaltenbreiten nach Inhalt; zu breite Tabellen als Teiltabellen untereinander (`fitTable`).
+ * Breiten an jeder Zelle: Paged.js übernimmt beim Seitenumbruch weder colgroup noch Kopf – sonst bestimmt die erste Zeile
+ * der Folgeseite die Spalten.
+ */
+const tableOf = (head: readonly string[], rows: readonly (readonly string[])[], o: { sum?: readonly string[]; keep?: readonly number[]; box?: TableBox } = {}): string => {
+  const fit = fitTable(head, rows, o.box, o.keep);
+  return fit.groups.map((g, gi) => {
+    const w = fit.widths[gi];
+    const tr = (r: readonly string[]) => g.map((i, j) => `<td style="width:${w[j]}%">${cellText(r[i] ?? '')}</td>`).join('');
+    const cap = gi ? `<p class="tcont">Fortsetzung der Tabelle (Teil ${gi + 1} von ${fit.groups.length}): ${esc(g.filter((i) => !(o.keep ?? [0]).includes(i)).map((i) => head[i]).join(', '))}</p>` : '';
+    return `${cap}<table${fit.groups.length > 1 ? ' class="tpart"' : ''}><colgroup>${w.map((x) => `<col style="width:${x}%">`).join('')}</colgroup><thead><tr>${g.map((i, j) => `<th scope="col" style="width:${w[j]}%">${cellText(head[i])}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${tr(r)}</tr>`).join('')}${o.sum ? `<tr class="sum">${tr(o.sum)}</tr>` : ''}</tbody></table>`;
+  }).join('');
 };
 
-function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<string, string>, base?: string): string {
+function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<string, string>, base?: string, paged = false): string {
   const cols = Fk.columnsOf(p, f, false, true); // V240: Bericht bleibt deutsch
   const rows = Fk.rowsOf(ws, p.id, f);
   const wide = Fk.isWideForm(f, cols.length);
+  // V248: Platz der Tabelle (Paged.js: alles hochkant, breite Formulare kleiner; ohne Paged.js breite im Querformat)
+  const box = wide ? (paged ? TABLE_BOX.wide : TABLE_BOX.landscape) : TABLE_BOX.normal;
+  // Kennspalten, die beim Teilen einer zu breiten Tabelle in jeder Teiltabelle wiederkommen
+  const keyIdx = cols.map((c, i) => (i < 3 && KEY_COLS.has(c.key) ? i : -1)).filter((i) => i >= 0).slice(0, 2);
+  const keep = keyIdx.length ? keyIdx : [0];
   // F-253 (V226): Untertitel unter der Überschrift
   const out: string[] = [`<section id="f-${esc(f.id)}"${wide ? ' class="wide"' : ''}><h2>${esc(`${f.chapter} ${f.name}`)}${f.icb ? ` <span class="icb">ICB4 ${esc(f.icb)}</span>` : ''}</h2>${f.sub ? `<p class="sub">${esc(f.sub)}</p>` : ''}`];
   const val = (rowId: string, c: Fk.FormCol) => displayValue(ws, p, c, Fk.cellValue(ws, p.id, f, rowId, c.key));
@@ -708,7 +853,7 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
       else {
         const one = { ...p, eisenSel: v.id };
         const w2 = { ...ws, projects: (ws.projects ?? []).map((x) => (x.id === p.id ? one : x)) };
-        out.push(tableOf(cols.map((c) => c.label), list.map(({ note }) => cols.map((c) => displayValue(w2, one, c, Fk.cellValue(w2, p.id, f, note.id, c.key))))));
+        out.push(tableOf(cols.map((c) => c.label), list.map(({ note }) => cols.map((c) => displayValue(w2, one, c, Fk.cellValue(w2, p.id, f, note.id, c.key)))), { box, keep }));
       }
     }
   } else {
@@ -723,18 +868,18 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
     if (!rows.length) out.push(`<p class="empty">Keine Einträge.</p>`);
     else {
       const cells = rows.map((r) => cols.map((c) => val(r.id, c)));
-      const tail: string[] = [];
+      let tail: string[] | undefined;
       if (f.source === 'ev') {
         const t = earnedValue(ws, p.id, Fk.evDay()).total;
         const sum: Record<string, string> = { title: `Projekt (Stichtag ${Fk.evDay().split('-').reverse().join('.')})`, bac: eur(t.bac), pv: eur(t.pv), ev: eur(t.ev), ac: eur(t.ac), sv: eur(t.sv), cv: eur(t.cv), spi: t.spi !== undefined ? Fk.fmtNumber(t.spi, 'number', 2) : '–', cpi: t.cpi !== undefined ? Fk.fmtNumber(t.cpi, 'number', 2) : '–', eac: eur(t.eac) };
-        tail.push(`<tr class="sum">${cols.map((x) => `<td>${esc(sum[x.key] ?? '')}</td>`).join('')}</tr>`);
+        tail = cols.map((x) => sum[x.key] ?? '');
       }
       if (f.source === 'costs') {
         const c = costCurve(ws, p.id);
         const sum: Record<string, string> = { month: 'Summe', cost: eur(c.total), hours: `${c.hours.toLocaleString('de-DE')}` };
-        tail.push(`<tr class="sum">${cols.map((x) => `<td>${esc(sum[x.key] ?? '')}</td>`).join('')}</tr>`);
+        tail = cols.map((x) => sum[x.key] ?? '');
       }
-      out.push(tableOf(cols.map((c) => c.label), cells, tail.join('')));
+      out.push(tableOf(cols.map((c) => c.label), cells, { sum: tail, box, keep }));
     }
   }
   out.push(`</section>`);
@@ -918,26 +1063,43 @@ var imgs=[].slice.call(document.images);
 return Promise.all(imgs.map(function(i){return i.decode?i.decode().catch(function(){}):0;})).then(function(){
 var mm=96/25.4,H=(297-22-20)*mm*0.99,FIT=H*0.95,b=document.body,w=b.style.width;b.style.width=((210-32)*mm)+'px';
 var fr=document.createElement('style');fr.textContent='section,nav,div.keep,div.charterbox,div.annex__item{display:flow-root}';document.head.append(fr);
+esFit();
 var cs=function(e){return getComputedStyle(e);};
 var hOf=function(e){var c=cs(e);return e.getBoundingClientRect().height+parseFloat(c.marginTop)+parseFloat(c.marginBottom);};
 var forced=function(e){var c=cs(e);return c.breakBefore==='page'||c.pageBreakBefore==='always'||e.classList.contains('annex__item');};
 var after=function(e){var c=cs(e);return c.breakAfter==='page'||c.pageBreakAfter==='always';};
-var y=0,hold=false;
+var y=0,hold=false,qr=null;
+var row1=function(t){var hd=t.tHead,r=t.tBodies[0]&&t.tBodies[0].rows[0],c=cs(t);return (hd?hd.getBoundingClientRect().height:0)+(r?r.getBoundingClientRect().height:0)+parseFloat(c.marginTop);};
+var first=function(n,nh){if(!n)return 0;if(n.tagName==='TABLE')return Math.min(nh,row1(n));var t=n.nextElementSibling;if(n.tagName==='P'&&t&&t.tagName==='TABLE')return hOf(n)+Math.min(hOf(t),row1(t));return Math.min(nh,90);};
 var skip=function(e){var c=cs(e);return /^(SCRIPT|STYLE)$/.test(e.tagName)||e.classList.contains('bar')||e.classList.contains('pagelogo')||c.display==='none'||c.position==='fixed'||c.position==='absolute'||c.float!=='none';};
 var brk=function(e){if(y<=0)return;var t=e;for(;;){var p=t.previousElementSibling;while(p&&skip(p))p=p.previousElementSibling;if(p||!t.parentElement||t.parentElement===b)break;t=t.parentElement;}t.classList.add('pg-break');y=0;};
-var walk=function(list){for(var i=0;i<list.length;i++){var e=list[i];if(skip(e))continue;if(e.classList.contains('cover')){y=0;hold=false;continue;}
+var walk=function(list){for(var i=0;i<list.length;i++){var e=list[i];if(skip(e)){if(e.classList.contains('sheetqr'))qr=e;continue;}if(e.classList.contains('cover')){y=0;hold=false;continue;}
 if(forced(e)){y=0;hold=false;}var h=hOf(e);
-if(/^H[2-4]$/.test(e.tagName)){var j=i+1;while(list[j]&&skip(list[j]))j++;var n=list[j],nh=n?hOf(n):0,whole=n&&nh<=H;if(!hold&&y>0&&y+h+(whole?nh:Math.min(nh,90))>FIT)brk(e);y+=h;hold=whole;continue;}
+var q=qr&&qr.nextElementSibling===e?qr:null;qr=null;
+if(/^H[2-4]$/.test(e.tagName)||e.classList.contains('tcont')){if(q)h=Math.max(h,hOf(q));var j=i+1,ex=0;for(;;){while(list[j]&&skip(list[j]))j++;var nx=list[j];if(nx&&(/^H[2-4]$/.test(nx.tagName)||nx.classList.contains('sub')||nx.classList.contains('meta'))){ex+=hOf(nx);j++;continue;}break;}
+var n=list[j],nh=n?hOf(n):0,whole=n&&nh+ex<=H;if(!hold&&y>0&&y+h+ex+(whole?nh:first(n,nh))>FIT)brk(q||e);y+=h;hold=whole;continue;}
 if(h<=H){if(!hold&&y>0&&y+h>FIT)brk(e);hold=false;y+=h;if(y>H)y=y%H;}
-else{hold=false;if(e.tagName==='SECTION'||e.tagName==='NAV'||e.tagName==='DIV')walk([].slice.call(e.children));else y=(y+h)%H;}
+else{if(e.tagName==='TABLE'&&!hold&&y>0&&y+row1(e)>FIT)brk(e);hold=false;if(e.tagName==='SECTION'||e.tagName==='NAV'||e.tagName==='DIV')walk([].slice.call(e.children));else y=(y+h)%H;}
 if(after(e))y=0;}};
 walk([].slice.call(b.children));
 fr.remove();b.style.width=w;});}
+/* V248 Sicherheitsnetz (Enrico: „muss immer gesichert sein“): jede Tabelle auf Seitenbreite nachmessen – bricht ein Wort
+   bis 8 Zeichen oder ein längeres mehr als einmal um, wird die Schrift dieser Tabelle schrittweise kleiner (bis 6,5 pt) */
+function esFit(){var cv=document.createElement('canvas').getContext('2d'),n=0;
+var bad=function(t){var cells=t.querySelectorAll('th,td');for(var i=0;i<cells.length;i++){var c=cells[i];if(c.querySelector('table,svg,img'))continue;var st=getComputedStyle(c);cv.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily;var inner=c.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight);if(inner<=0)continue;var ws=(c.innerText||'').split(/\\s+|\\//);for(var k=0;k<ws.length;k++){var w=ws[k];if(!w)continue;var px=cv.measureText(w).width;if(px>inner*(w.length<=8?1.02:2.05))return true;}}return false;};
+[].slice.call(document.querySelectorAll('table')).forEach(function(t){if(t.closest('.cover')||t.classList.contains('kv'))return;var f=parseFloat(getComputedStyle(t).fontSize),k=0;while(k<8&&bad(t)&&f>8.7){f=Math.max(8.67,f*0.93);t.style.fontSize=f+'px';t.querySelectorAll('th,td').forEach(function(c){c.style.paddingLeft=c.style.paddingRight='2px';});k++;n++;}if(k)t.dataset.fit=String(k);});
+return n;}
 /* nach dem Aufteilen: Seiten ohne Inhalt entfernen (Paged.js setzt bei zwei Umbrüchen am Seitenende eine leere Seite) */
 function esDropBlank(){var ps=[].slice.call(document.querySelectorAll('.pagedjs_page'));var gone=0;ps.forEach(function(p){var c=p.querySelector('.pagedjs_page_content');var real=c&&[].slice.call(c.querySelectorAll('img,svg,table,figure')).some(function(x){return !x.closest('.pagelogo');});if(c&&!c.innerText.trim()&&!real){p.remove();gone++;}});
 if(gone){var left=[].slice.call(document.querySelectorAll('.pagedjs_page'));left.forEach(function(p,i){p.dataset.pageNumber=String(i+1);});var root=document.querySelector('.pagedjs_pages');if(root)root.style.setProperty('--pagedjs-page-count',String(left.length));}
 return gone;}
 `;
+
+/**
+ * V248: Tabellenkopf auf jeder Folgeseite wiederholen – Paged.js tut das nicht. Beim Setzen der ersten Zeile eines
+ * Tabellenteils ohne Kopf wird der Kopf der Vorlage davor gesetzt; Paged.js misst ihn beim Umbruch mit.
+ */
+export const HEAD_REPEAT = `if(window.Paged&&Paged.registerHandlers)Paged.registerHandlers(class extends Paged.Handler{renderNode(c,n){if(!c||c.nodeType!==1||c.tagName!=='TR'||!n||!n.closest||n.closest('thead'))return;var tb=c.parentElement,t=tb&&tb.parentElement;if(!t||t.tagName!=='TABLE'||t.querySelector(':scope>thead'))return;var o=n.closest('table');if(!o||!o.tHead)return;var h=o.tHead.cloneNode(true);h.removeAttribute('data-ref');h.querySelectorAll('[data-ref]').forEach(function(e){e.removeAttribute('data-ref');});h.classList.add('thead--rep');t.insertBefore(h,tb);}});`;
 
 /** V156: Paged.js teilt den Bericht vor dem Druck in Seiten und rechnet die Seitenzahlen im Inhalt (target-counter) */
 function pagedScript(src: string): string {
@@ -953,7 +1115,7 @@ var b=document.createElement('div');b.className='bar bar--paged';b.innerHTML='<b
 document.documentElement.dataset.paged='fertig';}`;
   // Vorher: Grafiken als Bild (ein Block) – sonst versucht Paged.js, den SVG-Text zu teilen, und bricht ab
   const before = `function(){document.querySelectorAll('figure > svg').forEach(function(s){if(!s.getAttribute('xmlns'))s.setAttribute('xmlns','http://www.w3.org/2000/svg');var vb=(s.getAttribute('viewBox')||'').split(/\\s+/);if(vb.length===4){s.setAttribute('width',vb[2]);s.setAttribute('height',vb[3]);}var i=document.createElement('img');i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s));i.alt=(s.querySelector('title')||{}).textContent||'Abbildung';i.className='fig';s.replaceWith(i);});}`;
-  return `<script>${KEEP_SCRIPT}window.PagedConfig={auto:true,before:function(){(${before})();return esKeep();},after:${after}};</script><script src="${esc(src)}"></script>`;
+  return `<script>${KEEP_SCRIPT}window.PagedConfig={auto:true,before:function(){(${before})();return esKeep();},after:${after}};</script><script src="${esc(src)}"></script><script>${HEAD_REPEAT}</script>`;
 }
 function layoutCss(p: Project): string {
   if (!p.layout) return '';

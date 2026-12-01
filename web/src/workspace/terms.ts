@@ -8105,6 +8105,10 @@ export const WELCOME_DESC_TEXT = {
 export const PROJECT_SPLIT_TEXT = {
   wheel: 'Seiten',
   wheelLabel: 'Seiten im Project Desk',
+  // V248 (Enrico 21:01): sichtbarer Knopf in der Projektansicht
+  openBtn: '⧉\uFE0E Vergleichen & Kopieren',
+  openHint: 'Ein zweites Projekt daneben öffnen – zum Vergleichen und zum Übernehmen von Inhalten (wie Rad „Seiten“ › 2 nebeneinander)',
+  opened: 'Zweite Seite geöffnet – rechts ein Projekt wählen.',
   modes: { one: '1 Seite', side: '2 nebeneinander', stack: '2 übereinander' } as Record<string, string>,
   modesHint: {
     one: 'Ein Projekt wie bisher',

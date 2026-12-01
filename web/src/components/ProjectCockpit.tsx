@@ -533,6 +533,12 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
             <span aria-hidden="true">{PSP_TEXT.view}</span>
             <ArrangedWheel wheel="projectView" label={PSP_TEXT.viewLabel} value={view} onChange={(v) => setView(v as ProjectView)} options={VIEWS.map((v) => (v === 'feedback' && fresh > 0 ? { id: v, name: PROJECT_FEEDBACK_TEXT.viewFresh(PSP_TEXT.views[v], fresh), hint: `${PSP_TEXT.viewHint[v]} – ${PROJECT_FEEDBACK_TEXT.freshHint(fresh)}` } : { id: v, name: PSP_TEXT.views[v], hint: PSP_TEXT.viewHint[v] }))} />
           </span>
+                            {/* V248 (Enrico 21:01): sichtbarer Knopf für die zweite Seite (Vergleichen und Kopieren) */}
+                            {!second && allList.length > 1 && (
+                              <button type="button" className="help__run pj__splitbtn" title={PROJECT_SPLIT_TEXT.openHint} onClick={() => (setSplit({ mode: 'side' }), tell(PROJECT_SPLIT_TEXT.opened))}>
+                                {PROJECT_SPLIT_TEXT.openBtn}
+                              </button>
+                            )}
                           </span>
                         )}
                         {renaming === p.id ? (

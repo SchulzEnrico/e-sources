@@ -308,8 +308,10 @@ export function ProjectLogo({ p, size = 16 }: { p: Project | undefined; size?: n
   const { url } = useMediaUrl(id ?? '');
   if (!p) return null;
   const box = { width: size, height: size };
+  // V248 (Enrico 21:01 „Logo immer zu klein“): Bild-Logos in voller Breite (nicht ins Quadrat gequetscht) und mindestens
+  // so hoch wie die Schrift daneben – in großen Überschriften wächst das Logo mit
   return url ? (
-    <img className="pjlogo" src={url} alt="" style={box} />
+    <img className="pjlogo pjlogo--img" src={url} alt="" style={{ height: `max(${size}px, 1.25em)`, width: 'auto', maxWidth: `calc(5 * max(${size}px, 1.25em))` }} />
   ) : (
     <span className="pjlogo pjlogo--ini" aria-hidden="true" style={{ ...box, fontSize: Math.round(size * 0.45), ...(p.accent ? { background: p.accent } : {}) }}>
       {projectInitials(p.name)}

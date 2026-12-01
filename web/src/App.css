@@ -9953,6 +9953,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .dpj__inside { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; max-width: 22ch; font-size: 12px; white-space: nowrap; }
 .dpj__name { overflow: hidden; text-overflow: ellipsis; }
 .pjlogo { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; object-fit: contain; }
+.pjlogo--img { border-radius: 3px; }
 .pjlogo--ini { background: rgb(var(--accent-rgb)); color: #fff; font-weight: 700; letter-spacing: 0.02em; }
 .dpj__msg {
   position: absolute; left: 0; top: calc(100% + 4px); z-index: 60; display: flex; gap: 8px; align-items: center;

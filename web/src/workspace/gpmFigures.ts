@@ -243,7 +243,7 @@ export interface TreeColumn {
 /** Wurzel oben, darunter eine Reihe von Spaltenköpfen; Kinder stehen untereinander an einer Linie links (wie Abb. 4/10).
  *  V142 (Report): Wurzel mit großem Projektnamen, Untertitel fett weinrot, Projektnummer; Legende in der freien Fläche
  *  unter der kürzesten Spalte (wie Abb. 4/10), nur wenn dort kein Platz ist unten rechts. */
-export function columnTreeSvg(root: Box, columns: TreeColumn[], o: { label: string; legend?: [BoxTone, string][]; colW?: number; chars?: number; code?: string; sub?: string[] }): string {
+export function columnTreeSvg(root: Box, columns: TreeColumn[], o: { label: string; legend?: [BoxTone, string][]; colW?: number; chars?: number; code?: string; sub?: string[]; cont?: { before?: string; after?: string } }): string {
   const colW = o.colW ?? 124;
   const gap = 14;
   const n = Math.max(1, columns.length);
@@ -266,11 +266,23 @@ export function columnTreeSvg(root: Box, columns: TreeColumn[], o: { label: stri
     if (o.code) parts.push(`<text x="${x + rootW / 2}" y="${y + 41 + sub.length * 12 + 3}" text-anchor="middle" font-family="${HEAD_FONT}" font-size="12" font-weight="bold" fill="${big}">${esc(o.code)}</text>`);
     parts.push('</g>');
   }
-  const busY = 8 + rh + 14;
+  // V248 (Enrico: Struktur muss beim Aufteilen klar bleiben): bei Teilbildern läuft die Linie der ersten Ebene gestrichelt
+  // zum Rand weiter, mit Pfeil und Hinweis, welche Teilaufgaben im vorigen bzw. nächsten Teil stehen
+  const contH = o.cont?.before || o.cont?.after ? 16 : 0;
+  const busY = 8 + rh + 14 + contH;
   const headY = busY + 12;
   parts.unshift(`<line x1="${width / 2}" y1="${8 + rh}" x2="${width / 2}" y2="${busY}" stroke="${LOOK.wine}" stroke-width="1.6"/>`);
   const cx = (i: number) => gap + i * (colW + gap);
   if (columns.length > 1) parts.unshift(`<line x1="${cx(0) + colW / 2}" y1="${busY}" x2="${cx(columns.length - 1) + colW / 2}" y2="${busY}" stroke="${LOOK.wine}" stroke-width="1.6"/>`);
+  if (o.cont?.before) {
+    parts.unshift(`<line x1="8" y1="${busY}" x2="${cx(0) + colW / 2}" y2="${busY}" stroke="${LOOK.wine}" stroke-width="1.6" stroke-dasharray="5 3"/><path d="M2 ${busY} l7 -4 v8 z" fill="${LOOK.wine}"/>`);
+    parts.push(`<text x="4" y="${busY - 5}" font-size="9" font-weight="bold" fill="${LOOK.wine}">${esc(o.cont.before)}</text>`);
+  }
+  if (o.cont?.after) {
+    const ex = cx(columns.length - 1) + colW / 2;
+    parts.unshift(`<line x1="${ex}" y1="${busY}" x2="${width - 8}" y2="${busY}" stroke="${LOOK.wine}" stroke-width="1.6" stroke-dasharray="5 3"/><path d="M${width - 2} ${busY} l-7 -4 v8 z" fill="${LOOK.wine}"/>`);
+    parts.push(`<text x="${width - 4}" y="${busY - 5}" text-anchor="end" font-size="9" font-weight="bold" fill="${LOOK.wine}">${esc(o.cont.after)}</text>`);
+  }
   let bottom = headY;
   const bottoms: number[] = [];
   columns.forEach((c, i) => {
@@ -404,8 +416,15 @@ export function pspSheetPages(ws: Workspace, pid: string, o: { perPage?: number;
         parts.push({ head, items: c.items.slice(i, i + max) });
       }
     }
+    // V248 (Enrico: „Teil 2 von 2“ nur mit CG-1.6): gleichmäßig auf die nötigen Seiten verteilen (6 → 3 + 3 statt 5 + 1)
     const pages: string[] = [];
-    for (let i = 0; i < parts.length; i += per) pages.push(pspDraw(p, parts.slice(i, i + per)));
+    const n = Math.ceil(parts.length / per);
+    const size = Math.ceil(parts.length / Math.max(1, n));
+    const chunks: TreeColumn[][] = [];
+    for (let i = 0; i < parts.length; i += size) chunks.push(parts.slice(i, i + size));
+    const code = (c: TreeColumn) => (c.head.title ?? c.head.lines[0]).split(' ')[0];
+    const span = (k: number) => { const g = chunks[k]; const a = code(g[0]), b = code(g[g.length - 1]); return `Teil ${k + 1}: ${a === b ? a : `${a} bis ${b}`}`; };
+    chunks.forEach((g, k) => pages.push(pspDraw(p, g, chunks.length > 1 ? { before: k ? `◀\uFE0E ${span(k - 1)}` : undefined, after: k < chunks.length - 1 ? `${span(k + 1)} ▶\uFE0E` : undefined } : undefined)));
     return pages;
   });
 }
@@ -424,13 +443,14 @@ function pspColumns(pid: string, tree: PspNode[], lines: (n: PspNode, c?: number
   });
 }
 
-function pspDraw(p: Project, columns: TreeColumn[]): string {
+function pspDraw(p: Project, columns: TreeColumn[], cont?: { before?: string; after?: string }): string {
   const no = p.charter?.no ?? '';
   const sub = p.brief?.goal ?? '';
   return columnTreeSvg({ lines: [p.name], tone: 'root', title: p.name, edit: `charter:${p.id}` }, columns, {
     sub: sub ? wrap(sub, 70, 2) : [],
     code: no,
-    label: `Projektstrukturplan ${p.name}: ${columns.length} Teilaufgaben der ersten Ebene`,
+    label: `Projektstrukturplan ${p.name}: ${columns.length} Teilaufgaben der ersten Ebene${cont?.before ? `, davor ${cont.before.replace('◀\uFE0E ', '')}` : ''}${cont?.after ? `, weiter in ${cont.after.replace(' ▶\uFE0E', '')}` : ''}`,
+    cont,
     legend: [['root', 'Wurzelelement'], ['wine', 'Teilaufgabe'], ['gray', 'Arbeitspaket']],
   });
 }

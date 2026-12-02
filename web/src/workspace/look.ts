@@ -106,6 +106,37 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/**
+ * V258 (Lesbarkeitsprüfung): ungünstigste Fläche, auf der Schrift in Akzentfarbe steht – hell der Seitengrund
+ * (--bg), dunkel eine Karte (rgba-Tönung über --panel). Sonst der Hintergrund des Designs.
+ */
+export const INK_GROUND: Partial<Record<Shown, string[]>> = { light: ['#d9dce3', '#ffffff'], dark: ['#2e2e34', '#0c0c0f'] };
+
+/** Mischt zwei #rrggbb-Farben (t = Anteil von b, 0 bis 1). */
+export function mix(a: string, b: string, t: number): string {
+  const x = rgbOf(a);
+  const y = rgbOf(b);
+  return '#' + x.map((c, i) => Math.round(c + (y[i] - c) * t).toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * V258 Allgemeine Regel: Schrift in Akzentfarbe ist in jeder Darstellung ≥ 4,5 : 1 lesbar. Die „Akzent-Tinte“ ist
+ * die gezeigte Akzentfarbe, so weit zu Schwarz (heller Grund) bzw. Weiß (dunkler Grund) gemischt, bis sie auf jeder
+ * Fläche aus INK_GROUND reicht. Rahmen und Flächen behalten die echte Akzentfarbe (z. B. Silber ab Werk: 1,5 : 1 auf Hell).
+ */
+export function accentInk(accent: string, shown: Shown): string {
+  const base = shownAccent(accent, shown);
+  const grounds = INK_GROUND[shown] ?? [BACKGROUND[shown]];
+  const enough = (c: string) => grounds.every((g) => contrast(c, g) >= CONTRAST_MIN);
+  if (enough(base)) return base;
+  const to = luminance(grounds[0]) > 0.18 ? '#000000' : '#ffffff';
+  for (let i = 1; i <= 50; i++) {
+    const c = mix(base, to, i / 50);
+    if (enough(c)) return c;
+  }
+  return to;
+}
+
 /** Tatsächlich gezeigter Modus; „wie System“ folgt der Einstellung des Geräts. */
 export function resolveTheme(theme: Theme, systemDark: boolean): Shown {
   return theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;

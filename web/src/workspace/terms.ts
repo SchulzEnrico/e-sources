@@ -8192,6 +8192,11 @@ export const PROJECT_SPLIT_TEXT = {
   copiedStaff: (to: string, tasks: number, roles: number, missing: number) =>
     `In „${to}“ eingesetzt: ${tasks === 1 ? '1 Vorgang' : `${tasks} Vorgänge`}${roles ? `, ${roles === 1 ? '1 Rolle' : `${roles} Rollen`}` : ''}${missing ? `; ${missing === 1 ? '1 Vorgang hat' : `${missing} Vorgänge haben`} dort kein gleichnamiges Gegenstück` : ''}.`,
   copiedDoc: (n: number, to: string, had: number) => `${n === 1 ? '1 Dokument' : `${n} Dokumente`} in „${to}“ verknüpft – dasselbe Dokument, keine Kopie${had ? `; ${had} hing schon dort` : ''}.`,
+  /** V253 (F-260 ZP3): Dokument als eigene Kopie */
+  docAsCopy: 'Als Kopie',
+  docAsCopyHint: (to: string) => `Statt der Verknüpfung ein eigenes Dokument in „${to}“ – der Inhalt wird auf diesem Gerät kopiert, Änderungen betreffen nur die Kopie.`,
+  copiedDocCopy: (n: number, to: string) => `${n === 1 ? '1 Dokument' : `${n} Dokumente`} als eigene Kopie in „${to}“ – mit Vermerk der Herkunft; das Original bleibt unverändert.`,
+  docNoContent: (name: string) => `„${name}“ liegt nicht auf diesem Gerät – eine Kopie geht nur dort, wo der Inhalt gespeichert ist. Die Verknüpfung bleibt.`,
   // V251 (F-260 Schritt 4, ZP7): Vergleichen
   cmpWheel: 'Vergleich',
   cmpLabel: 'Vergleich der beiden Seiten',

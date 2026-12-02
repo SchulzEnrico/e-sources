@@ -1055,8 +1055,8 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         </button>}
         {/* V250: ganzes Formular bzw. Kapiteltext in das Projekt der anderen Seite – anhängen oder ersetzen (Steckbrief: nur anhängen) */}
         {formCopy && bridge && (
-          <span className="pjf__copyform" role="group" aria-label={T_CP.formCopyLabel(bridge.target.name)}>
-            <span aria-hidden="true" title={T_CP.formCopyLabel(bridge.target.name)}>{'⇄\uFE0E'} {T_CP.formCopy}:</span>
+          <span className="pjf__copyform" role="group" data-xfer aria-label={T_CP.formCopyLabel(bridge.target.name)}>
+            <span aria-hidden="true" title={T_CP.formCopyLabel(bridge.target.name)}>{'⇄\uFE0E'} <span className="xfer__word">{T_CP.formCopy}:</span></span>
             <button type="button" className="help__run" title={`${T_CP.formCopyLabel(bridge.target.name)} – ${T_CP.formAppendHint}`} onClick={() => bridge.send({ kind: 'form', form: form.id, mode: 'append', from: p.id })}>
               {T_CP.formAppend}
             </button>

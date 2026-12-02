@@ -9763,6 +9763,8 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .is-ovf-tight:not(.is-ovf-open):not(.ovf-fill) > :not([data-ovf-keep]):not(.ovf__knob):not(.sr-only) { display: none !important; }
 /* V158: Kopfleiste – nur was nicht mehr passt, wandert in „»“ */
 .is-ovf-tight.ovf-fill:not(.is-ovf-open) > [data-ovf-out] { display: none !important; }
+/* V253 (allgemeine Regel): Übernehmen in die andere Seite (data-xfer) bleibt in knappen Leisten sichtbar – kurz: nur „⇄“ und die Knöpfe */
+.is-ovf-tight:not(.is-ovf-open) > [data-xfer] .xfer__word { display: none; }
 .is-ovf-tight.is-ovf-open > .ovf__knob { margin-left: 0; }
 .is-ovf-open {
   position: fixed !important;

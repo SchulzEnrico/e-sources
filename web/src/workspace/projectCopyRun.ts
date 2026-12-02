@@ -12,7 +12,8 @@ import { decisionsOf } from './decisions';
 import { rowsOf, templateOf } from './formKit';
 import { copyTasks } from './projectCopy';
 import { appendBrief, copyDecision, copyForm, copyRows, moveTasks, projectFrom, type FormMode } from './projectCopyForms';
-import { copyBoard, copySetup, copyStaff, linkDocs, shiftProject, type SetupPart } from './projectCopyMore';
+import { copyBoard, copyDocs, copySetup, copyStaff, linkDocs, shiftProject, type SetupPart } from './projectCopyMore';
+import { docsOf } from './docs';
 import { viewsOf } from './notes';
 import { newId } from './workspace';
 
@@ -28,7 +29,7 @@ export type CopyPayload =
   | { kind: 'board'; from: string }
   | { kind: 'setup'; part: SetupPart; from: string }
   | { kind: 'staff'; ids: string[]; from: string }
-  | { kind: 'doc'; ids: string[]; from: string }
+  | { kind: 'doc'; ids: string[]; from: string; copy?: true }
   | { kind: 'project'; from: string; name: string; start?: string };
 
 export const COPY_KINDS: readonly CopyPayload['kind'][] = ['tasks', 'move', 'rows', 'form', 'brief', 'decision', 'board', 'setup', 'staff', 'doc', 'project'];
@@ -39,7 +40,8 @@ export function isCopyPayload(p: unknown): p is CopyPayload {
   if (!x || typeof x !== 'object' || typeof x.from !== 'string' || !COPY_KINDS.includes(x.kind as CopyPayload['kind'])) return false;
   const ids = Array.isArray(x.ids) && (x.ids as unknown[]).every((i) => typeof i === 'string');
   switch (x.kind) {
-    case 'tasks': case 'move': case 'decision': case 'staff': case 'doc': return ids;
+    case 'tasks': case 'move': case 'decision': case 'staff': return ids;
+    case 'doc': return ids && (x.copy === undefined || x.copy === true);
     case 'setup': return x.part === 'layout' || x.part === 'calendar';
     case 'project': return typeof x.name === 'string' && (x.start === undefined || typeof x.start === 'string');
     case 'rows': return ids && typeof x.form === 'string';
@@ -86,6 +88,9 @@ export interface CopyInfo {
   project?: string;
   name?: string;
   skipped?: number;
+  /** V253: Dokument „Als Kopie“ – [Original, Kopie] für den Inhalt im Gerätespeicher */
+  pairs?: [string, string][];
+  copy?: boolean;
 }
 
 export interface CopyRun {
@@ -124,6 +129,11 @@ export function runCopy(ws: Workspace, p: CopyPayload, target: string, opts: Cop
   const S = projectById(ws, p.from);
   if (!T || copyLocked(T)) return null;
   // Dokument: nur verknüpfen – kann von überall kommen (Kartenfenster, Pad), braucht nur einen Vorgang des Ziels
+  if (p.kind === 'doc' && p.copy) {
+    // V253: „Als Kopie“ – eigenes Dokument des Ziels; `pairs` für den Inhalt im Gerätespeicher
+    const r = copyDocs(ws, p.ids, target, opts.after ?? opts.under, { now, by: opts.by, makeId: make });
+    return r && { ws: r.ws, made, info: { kind: p.kind, count: r.pairs.length, total: r.pairs.length, dropped: 0, pairs: r.pairs, copy: true } };
+  }
   if (p.kind === 'doc') {
     const r = linkDocs(ws, p.ids, target, opts.after ?? opts.under, now);
     return r && { ws: r.ws, made, info: { kind: p.kind, count: r.linked, total: r.linked, dropped: r.had } };
@@ -198,6 +208,8 @@ export interface CopyUndo {
   /** V251: neue Sheets (Kanban-Board) und Sheets vorher (geändert) */
   views?: string[];
   viewBefore?: import('./types').NoteView[];
+  /** V253: neue Dokumente (Kopien) – Rückgängig nimmt sie heraus, die Oberfläche löscht ihren Inhalt im Gerätespeicher */
+  docs?: string[];
 }
 
 /** Unterschied zwischen vorher und nachher – genau das nimmt `revertCopy` zurück. */
@@ -234,7 +246,9 @@ export function copyUndoOf(before: Workspace, after: Workspace): CopyUndo {
     if (!o) views.push(v.id);
     else if (o !== v) viewBefore.push(o);
   }
-  return { notes, decisions, projects, noteBefore, fields, ...(views.length ? { views } : {}), ...(viewBefore.length ? { viewBefore } : {}) };
+  const bdoc = new Set(docsOf(before).map((d) => d.id));
+  const docs = docsOf(after).filter((d) => !bdoc.has(d.id)).map((d) => d.id);
+  return { notes, decisions, projects, noteBefore, fields, ...(views.length ? { views } : {}), ...(viewBefore.length ? { viewBefore } : {}), ...(docs.length ? { docs } : {}) };
 }
 
 /** Übernahme zurücknehmen: neue Einträge heraus, geänderte Notizen und Projektfelder wie vorher. */
@@ -279,5 +293,9 @@ export function revertCopy(ws: Workspace, u: CopyUndo): Workspace {
     out.noteViews = viewsOf(ws).filter((v) => !goneV.has(v.id)).map((v) => backV.get(v.id) ?? v);
   }
   if (ws.decisions) out.decisions = decisionsOf(ws).filter((d: Decision) => !goneD.has(d.id));
+  if (u.docs?.length) {
+    const goneDoc = new Set(u.docs);
+    out.docs = docsOf(ws).filter((d) => !goneDoc.has(d.id));
+  }
   return out;
 }

@@ -36,6 +36,15 @@ export interface DocFile {
   savedBy?: string;
   /** V190 (D2, W24): frühere Fassungen, älteste zuerst, höchstens `DOC_VERSIONS`; Inhalt im Gerätespeicher unter `versionKey` */
   ver?: DocVer[];
+  /** V253 (F-260 ZP3): eigene Kopie eines anderen Dokuments – Herkunft (Dokument, Name, Projekt, Zeitpunkt ISO 8601) */
+  copiedFrom?: DocCopiedFrom;
+}
+
+export interface DocCopiedFrom {
+  doc: string;
+  name: string;
+  project?: string;
+  at: string;
 }
 
 /** V190 (W24): eine frühere Fassung – Stand vor einer Speicherung. */
@@ -216,9 +225,15 @@ export function parseDocs(raw: unknown): DocFile[] {
       ...(typeof v.saved === 'string' && v.saved ? { saved: v.saved } : {}),
       ...(typeof v.savedBy === 'string' && v.savedBy ? { savedBy: v.savedBy } : {}),
       ...parseVer(v.ver),
+      ...parseDocFrom(v.copiedFrom),
     });
   }
   return out.slice(-DOCS_MAX);
+}
+
+function parseDocFrom(raw: unknown): { copiedFrom?: DocCopiedFrom } {
+  if (!isObj(raw) || typeof raw.doc !== 'string' || !raw.doc || typeof raw.name !== 'string' || typeof raw.at !== 'string') return {};
+  return { copiedFrom: { doc: raw.doc, name: raw.name, at: raw.at, ...(typeof raw.project === 'string' && raw.project ? { project: raw.project } : {}) } };
 }
 
 function parseVer(raw: unknown): { ver?: DocVer[] } {

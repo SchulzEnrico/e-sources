@@ -7520,6 +7520,10 @@ export const EN: EnglishTerms = {
     copiedStaff: (to, tasks, roles, missing) =>
       `Staffed in “${to}”: ${tasks === 1 ? '1 task' : `${tasks} tasks`}${roles ? `, ${roles === 1 ? '1 role' : `${roles} roles`}` : ''}${missing ? `; ${missing === 1 ? '1 task has' : `${missing} tasks have`} no counterpart with the same name there` : ''}.`,
     copiedDoc: (n, to, had) => `${n === 1 ? '1 document' : `${n} documents`} linked in “${to}” – the same document, not a copy${had ? `; ${had} was already linked there` : ''}.`,
+    docAsCopy: 'As a copy',
+    docAsCopyHint: (to) => `Instead of the link, a document of its own in “${to}” – the content is copied on this device, changes only affect the copy.`,
+    copiedDocCopy: (n, to) => `${n === 1 ? '1 document' : `${n} documents`} copied into “${to}” as a document of its own – with a note of where it came from; the original stays unchanged.`,
+    docNoContent: (name) => `“${name}” is not stored on this device – a copy only works where the content is stored. The link stays.`,
     cmpWheel: 'Compare',
     cmpLabel: 'Compare both pages',
     cmpModes: { off: 'Off', same: 'Same', diff: 'Differences' },

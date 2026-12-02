@@ -1,4 +1,5 @@
 import { FIXED_TEXT } from '../workspace/terms';
+import { delDoc, getDoc, putDoc } from '../workspace/docStore';
 import { ProjectLogo } from './FieldMedia';
 /**
  * F-206 Schritt 10 (V99): Project Desk – Projektliste und Steckbrief nach dem Vorbild der Projektübersicht in
@@ -414,7 +415,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   };
   // V249 (F-260 Schritt 3): Übernehmen zwischen den Seiten – Meldung mit Rückgängig an der Seite, auf der gehandelt wurde
   // V250: eine Meldung für alle Arten – mit allgemeinem Rückgängig (CopyUndo) bzw. Nachfrage beim Verschieben (ask)
-  type CopyNote = { pane: 1 | 2; text: string; undo?: CopyUndo; ask?: () => void };
+  type CopyNote = { pane: 1 | 2; text: string; undo?: CopyUndo; ask?: () => void; back?: string; alt?: { label: string; hint: string; run: () => void } };
   const [copyNote, setCopyNote] = useState<CopyNote | null>(null);
   const copyTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
@@ -438,7 +439,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
       case 'board': return S.copiedBoard(to, !!i.made, i.count, i.matched ?? 0, i.cards ?? 0, i.dropped);
       case 'setup': return S.copiedSetup(i.part ?? 'layout', to);
       case 'staff': return S.copiedStaff(to, i.count, i.roles ?? 0, i.missing ?? 0);
-      case 'doc': return S.copiedDoc(i.count, to, i.dropped);
+      case 'doc': return i.copy ? S.copiedDocCopy(i.count, to) : S.copiedDoc(i.count, to, i.dropped);
       case 'project': return S.fromDone(i.name ?? '', to, i.skipped ?? 0, i.dropped);
     }
   };
@@ -451,13 +452,28 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
       if (pl.from === to.id) return showCopy({ pane, text: S.copyNone });
       return showCopy({ pane, text: S.moveAsk(pl.ids.length, to.name), ask: () => doCopy(pl, to, anchor, pane, true) });
     }
-    const by = ws.profile?.name || undefined;
+    // V253 („Als Kopie“): zuerst prüfen, ob der Inhalt auf diesem Gerät liegt – sonst gäbe es eine leere Kopie
+    if (pl.kind === 'doc' && pl.copy && !sure) {
+      void Promise.all(pl.ids.map((id) => getDoc(id))).then((got) => {
+        const miss = pl.ids.findIndex((_id, i) => !got[i]);
+        if (miss >= 0) return showCopy({ pane, text: S.docNoContent(wsRef.current.docs?.find((d) => d.id === pl.ids[miss])?.name ?? pl.ids[miss]) });
+        doCopy(pl, to, anchor, pane, true);
+      });
+      return;
+    }
+    // immer der aktuelle Stand (Aufrufe aus Meldungen kommen später)
+    const cur = wsRef.current;
+    const by = cur.profile?.name || undefined;
     const at = Date.now();
-    const r = runCopy(ws, pl, to.id, { ...anchor, now: at, by });
+    const r = runCopy(cur, pl, to.id, { ...anchor, now: at, by });
     if (!r && pl.kind === 'doc' && !anchor?.after) return showCopy({ pane, text: S.docNeedsRow(to.name) });
     if (!r) return showCopy({ pane, text: S.noneOf[pl.kind as keyof typeof S.noneOf]?.(to.name) ?? S.copyNone });
     dispatch({ type: 'projectCopyRun', payload: pl, target: to.id, after: anchor?.after, under: anchor?.under, made: r.made, at, by });
-    showCopy({ pane, text: copyText(r.info, to.name, pl.kind === 'form' && pl.mode === 'replace'), undo: copyUndoOf(ws, r.ws) });
+    // Inhalt der Kopien im Gerätespeicher anlegen (ohne Zugang zur Originaldatei – die Kopie schreibt nie ins Original)
+    for (const [from, id] of r.info.pairs ?? []) void getDoc(from).then((d) => d && putDoc({ id, blob: d.blob, name: d.name, mime: d.mime, at }));
+    // verknüpftes Dokument: in der Meldung „Als Kopie“ anbieten (ZP3)
+    const alt = pl.kind === 'doc' && !pl.copy && r.info.count > 0 ? { label: S.docAsCopy, hint: S.docAsCopyHint(to.name), run: () => doCopy({ ...pl, copy: true }, to, anchor, pane) } : undefined;
+    showCopy({ pane, text: copyText(r.info, to.name, pl.kind === 'form' && pl.mode === 'replace'), undo: copyUndoOf(cur, r.ws), ...(alt ? { alt } : {}) });
   };
   const bridgeOf = (self: Project, other: Project, pane: 1 | 2): CopyBridge => ({
     self: self.id,
@@ -586,13 +602,32 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
             </button>
           </>
         )}
+        {copyNote.alt && (
+          <button type="button" className="help__run" title={copyNote.alt.hint} onClick={copyNote.alt.run}>
+            {copyNote.alt.label}
+          </button>
+        )}
         {copyNote.undo && (
-          <button type="button" className="help__run" onClick={() => (dispatch({ type: 'projectCopyRevert', undo: copyNote.undo! }), showCopy({ pane, text: PROJECT_SPLIT_TEXT.undone }))}>
+          <button type="button" className="help__run" onClick={() => undoCopy(copyNote, pane)}>
             {PROJECT_SPLIT_TEXT.undo}
           </button>
         )}
       </span>
     ) : null;
+  // V253 (Beobachtung V252, allgemeine Regel): Rückgängig nimmt neue Projekte heraus – zeigt eine Seite eines davon, geht sie
+  // zurück auf die Quelle (`back`), nicht auf das erste Projekt der Liste; die zweite Seite ebenso
+  const undoCopy = (n: CopyNote, pane: 1 | 2) => {
+    dispatch({ type: 'projectCopyRevert', undo: n.undo! });
+    // Kopien von Dokumenten: Inhalt im Gerätespeicher wieder freigeben
+    for (const id of n.undo!.docs ?? []) void delDoc(id);
+    const gone = new Set(n.undo!.projects);
+    if (gone.size) {
+      const back = n.back && !gone.has(n.back) ? n.back : undefined;
+      if (shown && gone.has(shown.id)) (setSel(back ?? null), back && focusRow(back));
+      if (second && gone.has(second.id)) setSplit({ project: back && back !== shown?.id ? back : undefined });
+    }
+    showCopy({ pane, text: PROJECT_SPLIT_TEXT.undone });
+  };
   const edgeKey = (e: React.KeyboardEvent) => {
     const d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -5 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 5 : 0;
     if (!d) return;
@@ -983,7 +1018,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           <>
           {/* V251: mit einer Seite steht die Meldung „Neues Projekt aus …“ direkt über dem Steckbrief */}
           {!second && copyNote?.pane === 1 && <p className="pj__fromMsg">{copyNoteView(1)}</p>}
-          <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} onMade={(pid, text, undo) => (setSel(pid), focusRow(pid), showCopy({ pane: 1, text, undo }))} />
+          <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} onMade={(pid, text, undo) => (setSel(pid), focusRow(pid), showCopy({ pane: 1, text, undo, back: shown.id }))} />
           </>
           )}
           </div>

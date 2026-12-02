@@ -4,6 +4,7 @@ import * as W from './workspace';
 import * as Pj from './projects';
 import * as Pr from './projectCopyRun';
 import { projectBoards } from './projectKanban';
+import * as Dc from './docs';
 
 const note = (id: string, extra: Partial<Note> = {}): Note => ({ id, title: id, text: '', state: 'open', trail: [], created: 1, changed: 1, ...extra }) as Note;
 const pj = (ws: Workspace, id: string): Project => ws.projects!.find((p) => p.id === id)!;
@@ -114,6 +115,31 @@ describe('F-260 Schritt 3 Rest: Kanban, Layout, Einsatz, Dokument, neues Projekt
     const r = Pr.runCopy(ws, { kind: 'doc', ids: ['doc1'], from: alt }, neu, { after: 'n1' })!;
     expect(r.ws.notes!.find((x) => x.id === 'n1')!.attach).toEqual([{ kind: 'doc', ref: 'doc1', name: 'Pflichtenheft.docx' }]);
     expect(r.ws.docs).toEqual(ws.docs);
+  });
+
+  it('V253: Dokument „Als Kopie“ – eigenes Dokument des Ziels mit Herkunft, ersetzt die Verknüpfung; Rückgängig nimmt es heraus', () => {
+    const { ws, alt, neu } = setup();
+    const w0 = { ...ws, docs: [{ ...ws.docs![0], ver: [{ at: '2026-11-02' }], saved: '2026-11-03' }] } as Workspace;
+    expect(Pr.runCopy(w0, { kind: 'doc', ids: ['doc1'], from: alt, copy: true }, neu)).toBeNull();
+    const linked = Pr.runCopy(w0, { kind: 'doc', ids: ['doc1'], from: alt }, neu, { after: 'n1' })!.ws;
+    const r = Pr.runCopy(linked, { kind: 'doc', ids: ['doc1'], from: alt, copy: true }, neu, { after: 'n1', now: Date.UTC(2026, 11, 2), makeId: ids(), by: 'Enrico' })!;
+    expect(r.info).toMatchObject({ kind: 'doc', count: 1, copy: true, pairs: [['doc1', 'k1']] });
+    const c = r.ws.docs!.find((d) => d.id === 'k1')!;
+    expect(c).toMatchObject({ name: 'Pflichtenheft.docx', kind: 'word', project: neu, task: 'n1', by: 'Enrico', copiedFrom: { doc: 'doc1', name: 'Pflichtenheft.docx', project: alt, at: '2026-12-02T00:00:00.000Z' } });
+    expect(c.ver).toBeUndefined();
+    expect(c.saved).toBeUndefined();
+    // Original bleibt unverändert, am Vorgang hängt jetzt die Kopie statt der Verknüpfung
+    expect(r.ws.docs!.find((d) => d.id === 'doc1')).toEqual(w0.docs![0]);
+    expect(r.ws.notes!.find((x) => x.id === 'n1')!.attach).toEqual([{ kind: 'doc', ref: 'k1', name: 'Pflichtenheft.docx' }]);
+    expect(Pr.isCopyPayload({ kind: 'doc', ids: ['doc1'], from: alt, copy: true })).toBe(true);
+    expect(Pr.isCopyPayload({ kind: 'doc', ids: ['doc1'], from: alt, copy: 'ja' })).toBe(false);
+    const u = Pr.copyUndoOf(linked, r.ws);
+    expect(u.docs).toEqual(['k1']);
+    const back = Pr.revertCopy(r.ws, u);
+    expect(back.docs).toEqual(linked.docs);
+    expect(back.notes!.find((x) => x.id === 'n1')!.attach).toEqual([{ kind: 'doc', ref: 'doc1', name: 'Pflichtenheft.docx' }]);
+    // Herkunft übersteht Speichern und Laden
+    expect(Dc.parseDocs(JSON.parse(JSON.stringify(r.ws.docs))).find((d) => d.id === 'k1')!.copiedFrom).toEqual(c.copiedFrom);
   });
 
   it('Neues Projekt aus „Alt“: geplant, Termine relativ zum neuen Start, Rückgängig entfernt es', () => {

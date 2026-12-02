@@ -8,6 +8,8 @@
  * - Einsatz: eine Person (Ressource) auch im Zielprojekt einsetzen – an den gleichnamigen Vorgängen mit den Plan-Stunden
  *   der Quelle (Ist-Stunden nie), dazu ihre Rollen, wo das Ziel die gleiche Rolle noch ohne Person hat.
  * - Dokument: Verknüpfung (dasselbe Dokument) an einem Vorgang des Ziels – kein zweites Dokument.
+ *   V253: „Als Kopie“ – ein eigenes Dokument des Ziels (Herkunft `copiedFrom`, ohne frühere Fassungen); den Inhalt im
+ *   Gerätespeicher kopiert die Oberfläche (`pairs`). War das Original am Vorgang verknüpft, tritt die Kopie an seine Stelle.
  * Reine Funktionen.
  */
 import type { CardFieldDef, Note, NoteColumn, NoteUse, NoteView, Project, Workspace } from './types';
@@ -16,7 +18,7 @@ import { boardCandidates, projectBoards } from './projectKanban';
 import { moveToSheet } from './sheets';
 import { projectById, projectsOf, rolesOf } from './projects';
 import { compareKey } from './projectCopy';
-import { attachDocRef, docById } from './docs';
+import { addDoc, attachDocRef, detachDocRef, docById, docsOf, type DocFile } from './docs';
 import { newId } from './workspace';
 
 type Make = () => string;
@@ -210,6 +212,33 @@ export function linkDocs(ws: Workspace, ids: string[], target: string, task: str
   }
   if (!linked) return null;
   return { ws: { ...ws, notes: notesOf(ws).map((x) => (x.id === n.id ? { ...x, attach, changed: now } : x)) }, linked, had };
+}
+
+/**
+ * V253 (F-260 ZP3, „Als Kopie“): Dokumente als eigene Kopie an einen Vorgang des Ziels. `pairs` = [Original, Kopie] –
+ * die Oberfläche kopiert damit den Inhalt im Gerätespeicher. `null`, wenn kein Vorgang des Ziels oder kein Dokument.
+ */
+export function copyDocs(ws: Workspace, ids: string[], target: string, task: string | undefined, opts: { now?: number; by?: string; makeId: Make }): { ws: Workspace; pairs: [string, string][] } | null {
+  const n = task ? notesOf(ws).find((x) => x.id === task) : undefined;
+  if (!n || n.project !== target) return null;
+  const now = opts.now ?? Date.now();
+  const at = new Date(now).toISOString();
+  let out = ws;
+  let attach = n.attach ?? [];
+  const pairs: [string, string][] = [];
+  for (const id of ids) {
+    const d = docById(ws, id);
+    if (!d) continue;
+    const nid = opts.makeId();
+    const { ver: _v, saved: _s, savedBy: _sb, copiedFrom: _c, ...rest } = d;
+    const copy: DocFile = { ...rest, id: nid, at, project: target, task: n.id, ...(opts.by ? { by: opts.by } : {}), copiedFrom: { doc: d.id, name: d.name, at, ...(d.project ? { project: d.project } : {}) } };
+    out = addDoc(out, copy);
+    if (docsOf(out).every((x) => x.id !== nid)) continue;
+    attach = attachDocRef({ attach: detachDocRef({ attach }, d.id) }, copy);
+    pairs.push([d.id, nid]);
+  }
+  if (!pairs.length) return null;
+  return { ws: { ...out, notes: notesOf(out).map((x) => (x.id === n.id ? { ...x, attach, changed: now } : x)) }, pairs };
 }
 
 // ---------------------------------------------------------------- Neues Projekt: Termine relativ zum neuen Start

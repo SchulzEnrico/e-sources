@@ -97,7 +97,9 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
 
   // aktive Reiter (Tabs) bleiben sichtbar
   const markActive = (el: HTMLElement) => {
-    if (opts.keep) for (const c of Array.from(el.children) as HTMLElement[]) if (c.matches(opts.keep)) c.setAttribute('data-ovf-keep', '');
+    // V253 (allgemeine Regel): Übernehmen in die andere Seite (`data-xfer`, F-260) bleibt in jeder knappen Leiste sichtbar
+    const keep = opts.keep ? `${opts.keep}, [data-xfer]` : '[data-xfer]';
+    for (const c of Array.from(el.children) as HTMLElement[]) if (c.matches(keep)) c.setAttribute('data-ovf-keep', '');
     if (!opts.keepActive) return;
     for (const c of Array.from(el.children) as HTMLElement[]) {
       // nur Reiter umschalten – feste Elemente (z. B. „+ Tab“) behalten ihr data-ovf-keep

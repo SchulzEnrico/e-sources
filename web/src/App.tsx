@@ -60,7 +60,7 @@ import { arrangeText, colorWord, deskFocusOf, effectOf, focusOf, placeText, poin
 import { snapColors, snapDesign } from './workspace/reset';
 import { loadRecent, newestSources, recentLists, recentSources, saveRecent, touch } from './workspace/recent';
 import { edgeFor, sizeCmdOf, sizeStep } from './workspace/sizing';
-import { contrastWarning, hasOwnLook, lookOf, pickLook, shownAccent, THEMES, resolveTheme, rgbOf, inkOn, accentInk } from './workspace/look';
+import { contrastWarning, hasOwnLook, lookOf, pickLook, shownAccent, THEMES, resolveTheme, rgbOf, inkOn, accentInk, chipToneInk, cardGrounds } from './workspace/look';
 import { MAIN_NAME, collectedDesks, deskGone, deskRing, deskSaid, nextWindowName, stepDesk, windowList, windowName, windowUrl, winFromSearch } from './workspace/windows';
 import { openAppWindow, useOpenWindows, windowTarget } from './workspace/useWindows';
 import { type MoveTarget, fetchPanels, moveTargets, setupOfWindow } from './workspace/move';
@@ -479,6 +479,22 @@ function DeskApp(props: DeskProps) {
     // V258: Schrift in Akzentfarbe immer ≥ 4,5 : 1 (Silber ab Werk war auf Hell nur 1,5 : 1); Blätter sind immer hell
     root.style.setProperty('--accent-ink', accentInk(look.accent, shownTheme));
     root.style.setProperty('--accent-ink-light', accentInk(look.accent, 'light'));
+    // V260: Neben- und zurückgenommene Schrift auf dem Chip-Ton (Kartenfenster, offene Notiz) ≥ 4,5 : 1 – aus den
+    // Farben des gezeigten Designs gerechnet, damit es für jede Akzentfarbe und jedes Design gilt
+    root.style.removeProperty('--muted-chip');
+    root.style.removeProperty('--faded-chip');
+    const cs = getComputedStyle(root);
+    const hexOf = (v: string) => {
+      const t = v.trim().toLowerCase();
+      return /^#[0-9a-f]{3}$/.test(t) ? '#' + [...t.slice(1)].map((c) => c + c).join('') : t;
+    };
+    const val = (n: string) => hexOf(cs.getPropertyValue(n));
+    const neu = [val('--neu-top'), val('--neu-bottom')];
+    const accentShown = shownAccent(look.accent, shownTheme);
+    const triple = (n: string) => '#' + cs.getPropertyValue(n).split(',').map((x) => Number(x.trim()).toString(16).padStart(2, '0')).join('');
+    const cards = cardGrounds(accentShown, triple('--hi'), triple('--lo'), neu);
+    root.style.setProperty('--muted-chip', chipToneInk(val('--muted'), val('--text'), accentShown, neu, cards));
+    root.style.setProperty('--faded-chip', chipToneInk(val('--faded'), val('--text'), accentShown, neu, cards));
   }, [shownTheme, look.accent]);
   const lookWarning = (() => {
     const w = contrastWarning(look.accent, shownTheme);

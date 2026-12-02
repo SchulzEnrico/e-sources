@@ -137,6 +137,49 @@ export function accentInk(accent: string, shown: Shown): string {
   return to;
 }
 
+/**
+ * V260 Allgemeine Regel (Lesbarkeitsprüfung Kartenfenster): Auf dem „Chip-Ton“ (Kartenfenster, offene Notiz im Pad,
+ * V131 – Akzentfarbe zu 22–42 % über --neu-top/--neu-bottom) stand die Nebenschrift dunkel mit Silber bei 3,4 : 1,
+ * zurückgenommene Schrift bei 2,5 : 1. Die Farbe wird hier so weit zur Hauptschrift (und darüber hinaus zu Weiß bzw.
+ * Schwarz) gemischt, bis sie auf jeder Stufe des Chip-Tons ≥ 4,5 : 1 hat; reicht sie schon, bleibt sie.
+ */
+export const CHIP_TONE_ALPHAS = [0.22, 0.36, 0.3, 0.42];
+export function chipToneInk(color: string, text: string, accent: string, neu: string[], extra: string[] = []): string {
+  if (![color, text, accent, ...neu, ...extra].every(isHex)) return color;
+  const grounds = [...neu.flatMap((n) => CHIP_TONE_ALPHAS.map((a) => mix(n, accent, a))), ...extra];
+  const enough = (c: string) => grounds.every((g) => contrast(c, g) >= CONTRAST_MIN);
+  if (enough(color)) return color;
+  const end = luminance(grounds[0]) > 0.18 ? '#000000' : '#ffffff';
+  for (let i = 1; i <= 50; i++) {
+    const c = i <= 25 ? mix(color, text, i / 25) : mix(text, end, (i - 25) / 25);
+    if (enough(c)) return c;
+  }
+  return end;
+}
+
+/** Deckendes Mischen: Farbe `top` mit Deckkraft `a` über `base` (#rrggbb). */
+function over(top: [number, number, number], a: number, base: string): string {
+  const b = rgbOf(base);
+  return '#' + top.map((c, i) => Math.round(c * a + b[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * V260: Flächen einer Kanban-/Matrix-Karte (.kcard) über den Pad-Gründen `bases` – beide Verlaufsstufen
+ * color-mix(Akzent 14 %, rgba(--hi, 0.14)) und color-mix(Akzent 6 %, rgba(--lo, 0.2)) wie im Stylesheet gerechnet.
+ * `hi`/`lo` als #rrggbb.
+ */
+export function cardGrounds(accent: string, hi: string, lo: string, bases: string[]): string[] {
+  if (![accent, hi, lo, ...bases].every(isHex)) return [];
+  const stop = (p: number, other: string, a: number): [[number, number, number], number] => {
+    const A = rgbOf(accent);
+    const O = rgbOf(other);
+    const alpha = p + (1 - p) * a;
+    return [A.map((c, i) => (p * c + (1 - p) * a * O[i]) / alpha) as [number, number, number], alpha];
+  };
+  const stops = [stop(0.14, hi, 0.14), stop(0.06, lo, 0.2)];
+  return bases.flatMap((b) => stops.map(([c, a]) => over(c, a, b)));
+}
+
 /** Tatsächlich gezeigter Modus; „wie System“ folgt der Einstellung des Geräts. */
 export function resolveTheme(theme: Theme, systemDark: boolean): Shown {
   return theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;

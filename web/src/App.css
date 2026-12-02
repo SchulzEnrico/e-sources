@@ -53,8 +53,16 @@
   --keep-red: #ff4d4d;
   --keep-red-light: #c8201a;
   --swipe: 0px;
-  /* Fläche der Kennzeichen-Schilder; in zurückgenommenem Inhalt durchsichtig (siehe --faded am Ende) */
-  --chip-bg: rgba(var(--accent-rgb), 0.22);
+  /* Deckkraft-Faktor der Flächen von Kennzeichen-Schildern (V259 --chip-bg, V260 allgemein): Schilder rechnen ihre
+     Tönung als calc(Deckkraft * var(--chip-a)); in zurückgenommenem Inhalt ist er 0 (siehe --faded am Ende) */
+  --chip-a: 1;
+  /* Schrift auf dem Chip-Ton (V260): setzt die App passend zur Akzentfarbe; ohne sie gelten die normalen Farben */
+  --muted-chip: var(--muted);
+  --faded-chip: var(--faded);
+  /* Nebenschrift des Designs als feste Farbe – für ausgewählte Zeilen (V260, siehe „Auswahl“ am Ende) */
+  --muted-sel: var(--muted);
+  /* Farbe des Stern-Kennzeichens (V260); im hellen Modus dunkler */
+  --star: #e2b93b;
   --bg-image:
     radial-gradient(40vw 40vw at 85% 20%, rgba(130, 36, 12, 0.12), rgba(130, 36, 12, 0) 100%),
     radial-gradient(45vw 45vw at 5% 65%, rgba(70, 78, 98, 0.2), rgba(70, 78, 98, 0) 100%),
@@ -2079,7 +2087,8 @@ button.is-off:hover,
   --panel-2: #ffffff;
   --text: #1d1d22;
   --muted: #3e3e48;
-  --faded: #5a5a63;
+  --faded: #4f4f58;
+  --star: #7a5a00;
   --warn: #b07a1a;
   /* Text in der Akzentfarbe: Akzent-Tinte (V258, immer ≥ 4,5 : 1) */
   --name-accent: var(--accent-ink);
@@ -4768,8 +4777,8 @@ button.is-off:hover,
 .jackpot__times { color: var(--muted); font-size: 13px; }
 .jackpot__where { list-style: none; margin: 6px 0 0 26px; padding: 0; font-size: 13px; display: grid; gap: 3px; color: var(--text); }
 .jackpot__where .is-off { text-decoration: line-through; }
-.jackpot__tag { display: inline-block; min-width: 72px; padding: 0 6px; margin-right: 4px; border-radius: 4px; font-size: 12px; text-align: center; background: rgba(var(--tint), 0.08); color: var(--muted); }
-.jackpot__tag.is-keep { background: rgba(var(--accent-rgb), 0.18); color: var(--strong); }
+.jackpot__tag { display: inline-block; min-width: 72px; padding: 0 6px; margin-right: 4px; border-radius: 4px; font-size: 12px; text-align: center; background: rgba(var(--tint), calc(0.08 * var(--chip-a))); color: var(--muted); }
+.jackpot__tag.is-keep { background: rgba(var(--accent-rgb), calc(0.18 * var(--chip-a))); color: var(--strong); }
 .jackpot__whole { color: var(--muted); }
 .jackpot__saves { margin: 12px 0 6px; }
 .jackpot__actions { display: flex; justify-content: flex-end; }
@@ -6958,10 +6967,10 @@ h3.cases__name { font-size: 1.05em; }
 .remind__chip.is-set {
   border-style: solid;
   border-color: rgba(var(--accent-rgb), 0.6);
-  background: rgba(var(--accent-rgb), 0.18);
+  background: rgba(var(--accent-rgb), calc(0.18 * var(--chip-a)));
   color: inherit;
 }
-.remind__chip.is-past { border-color: rgba(var(--hi), 0.3); background: rgba(var(--hi), 0.06); }
+.remind__chip.is-past { border-color: rgba(var(--hi), 0.3); background: rgba(var(--hi), calc(0.06 * var(--chip-a))); }
 .remind__chip--input input {
   border: none; background: transparent; color: inherit; font: inherit; min-width: 10em; outline: none;
 }
@@ -7280,7 +7289,7 @@ h3.cases__name { font-size: 1.05em; }
 .ralarm__place, .ralarm__more, .ralarm__note { display: block; color: var(--muted); }
 .ralarm__acts { display: flex; gap: 6px; align-items: center; flex: 1 1 100%; justify-content: flex-end; }
 .ralarm__acts button { min-height: 28px; padding: 3px 10px; border-radius: 7px; font: inherit; font-size: 12px; cursor: pointer; }
-.ralarm__open { background: rgba(var(--accent-rgb), 0.85); color: #fff; border: none; font-weight: 600; }
+.ralarm__open { background: rgba(var(--accent-rgb), 0.85); color: var(--on-accent, #fff); border: none; font-weight: 600; }
 .ralarm__allow { background: transparent; color: var(--text); border: 1px solid rgba(var(--tint), 0.3); }
 .ralarm__x { display: inline-flex; align-items: center; background: transparent; color: var(--text); border: 1px solid rgba(var(--tint), 0.2); }
 .ralarm__x .icon { display: inline-block; }
@@ -7988,14 +7997,14 @@ h3.cases__name { font-size: 1.05em; }
 .sheet__msg .icon { display: inline-block; }
 .sheet__msgx { margin-left: auto; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
 .sheet__signs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
-.sign { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 99px; background: rgba(var(--tint), 0.1); border: 1px solid rgba(var(--tint), 0.16); white-space: nowrap; opacity: 0.9; }
+.sign { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 99px; background: rgba(var(--tint), calc(0.1 * var(--chip-a))); border: 1px solid rgba(var(--tint), 0.16); white-space: nowrap; }
 .sign .icon { display: inline-block; }
 .sign--imp { border-color: rgba(var(--accent-rgb), 0.55); }
 .sign--urg { border-style: dashed; border-color: rgba(var(--accent-rgb), 0.55); }
 /* V121 (F-231 K5): fällig – gelb bald, rot überfällig, grün erledigt (Text steht dabei) */
-.sign--due-soon { background: rgba(234, 179, 8, 0.22); border-color: rgba(234, 179, 8, 0.7); }
-.sign--due-over { background: rgba(220, 38, 38, 0.25); border-color: rgba(220, 38, 38, 0.75); }
-.sign--due-done { background: rgba(22, 163, 74, 0.22); border-color: rgba(22, 163, 74, 0.7); }
+.sign--due-soon { background: rgba(234, 179, 8, calc(0.22 * var(--chip-a))); border-color: rgba(234, 179, 8, 0.7); }
+.sign--due-over { background: rgba(220, 38, 38, calc(0.25 * var(--chip-a))); border-color: rgba(220, 38, 38, 0.75); }
+.sign--due-done { background: rgba(22, 163, 74, calc(0.22 * var(--chip-a))); border-color: rgba(22, 163, 74, 0.7); }
 @media (forced-colors: active) { .sign--due-soon, .sign--due-over, .sign--due-done { border: 2px solid CanvasText; } }
 
 /* To-do: Feld „Neue Aufgabe …“ wie die Suche versenkt, Zeilen als Clay-Knete wie die Notizliste */
@@ -8122,6 +8131,9 @@ h3.cases__name { font-size: 1.05em; }
 
 /* Karte: Clay wie die To-do-Zeilen, Erledigt-Kreis bei Hover/Fokus (wie Trello) */
 .kcard {
+  /* V260: Neben- und zurückgenommene Schrift auf der getönten Kartenfläche ≥ 4,5 : 1 (die App rechnet beide, cardGrounds) */
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   list-style: none; position: relative; display: flex; flex-direction: column; gap: 3px; padding: 4px 6px; border-radius: 8px;
   background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2)));
   box-shadow: inset 3px 3px 6px rgba(var(--hi), 0.22), inset -4px -5px 9px rgba(var(--lo), 0.55), 4px 5px 10px rgba(0, 0, 0, 0.35);
@@ -9256,7 +9268,7 @@ b.pc__week.is-warn { color: #e0a040; }
 @media (max-width: 1100px) { .pj .pc__body { grid-template-columns: 1fr; } }
 .pj__namecell { padding-left: calc(4px + var(--depth, 0) * 18px) !important; }
 .pj__branch { color: var(--muted, inherit); }
-.pj__prio { font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 4px; background: var(--chip-bg); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); color: var(--strong); }
+.pj__prio { font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 4px; background: rgba(var(--accent-rgb), calc(0.22 * var(--chip-a))); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); color: var(--strong); }
 .pj__derived { font-style: italic; color: var(--muted); } /* V249: hell und dunkel mindestens 4,5 : 1 */
 .pj__late { color: #ff8a7f; font-weight: 700; }
 .pj__state { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); }
@@ -9365,7 +9377,7 @@ span.pj__twist { cursor: default; }
 /* ================================================================ V102 F-221 Feedback – Schnell erfassen (am Ort, FB5) */
 .tb-fb { position: relative; display: inline-flex; align-items: center; gap: 5px; }
 .tb-fb .icon { display: inline-block; }
-.tb-fb__n { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; }
+.tb-fb__n { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--accent); color: var(--on-accent, #fff); font-size: 10px; font-weight: 700; line-height: 15px; text-align: center; }
 @media (max-width: 1100px) { .tb-fb__name { display: none; } }
 @media (forced-colors: active) { .tb-fb__n { forced-color-adjust: none; border: 1px solid CanvasText; } }
 dialog.fbq {
@@ -9503,7 +9515,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .dc__item.is-on { border-color: rgba(var(--accent-rgb), 0.8); background: rgba(var(--accent-rgb), 0.14); color: var(--strong); }
 .dc__state { font-size: 11px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
 .dc__state.is-rated { border-color: rgba(var(--accent-rgb), 0.7); }
-.dc__state.is-decided { background: rgba(var(--accent-rgb), 0.25); color: var(--strong); border-color: transparent; }
+.dc__state.is-decided { background: rgba(var(--accent-rgb), calc(0.25 * var(--chip-a))); color: var(--strong); border-color: transparent; }
 .dc__tool { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid rgba(var(--tint), 0.14); background: rgba(var(--tint), 0.03); }
 .dc__meta { display: flex; align-items: end; gap: 8px; }
 .dc__title { display: flex; flex-direction: column; gap: 3px; flex: 1; }
@@ -9970,7 +9982,7 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .dpj__name { overflow: hidden; text-overflow: ellipsis; }
 .pjlogo { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; object-fit: contain; }
 .pjlogo--img { border-radius: 3px; }
-.pjlogo--ini { background: rgb(var(--accent-rgb)); color: #fff; font-weight: 700; letter-spacing: 0.02em; }
+.pjlogo--ini { background: rgb(var(--accent-rgb)); color: var(--on-accent, #fff); font-weight: 700; letter-spacing: 0.02em; }
 .dpj__msg {
   position: absolute; left: 0; top: calc(100% + 4px); z-index: 60; display: flex; gap: 8px; align-items: center;
   width: max-content; max-width: min(360px, 80vw); padding: 5px 10px; border-radius: 10px; font-size: 12px; line-height: 1.35;
@@ -10044,7 +10056,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 /* V122 (F-231 K4): Tags mit Farbe (wie Trello-Labels) – immer mit Namen */
 .kcard__tags { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 0 4px; }
 .ktag { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; min-height: 16px; padding: 0 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 16px; }
-.ktag--plain { background: rgba(var(--tint), 0.14); color: inherit; }
+.ktag--plain { background: rgba(var(--tint), calc(0.14 * var(--chip-a))); color: inherit; }
 .ktag__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ktag__x { display: inline-flex; padding: 0 1px; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .ktag__x:hover, .ktag__x:focus-visible { opacity: 1; }
@@ -10267,7 +10279,9 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .kmir__list li > span { display: inline-flex; align-items: center; gap: 4px; min-width: 8em; }
 
 /* V128 (F-231 K12): Stern für Sheets – am Reiter und hinter Namen in Ziel-Leisten und Cockpit */
-.pad__tabstar, .starmark { display: inline-flex; align-items: center; flex: none; margin-left: 4px; color: #e2b93b; }
+/* V260 Allgemeine Regel: Kennzeichen-Symbole (Stern) brauchen ≥ 3 : 1 – das Gold #e2b93b stand im hellen Modus mit 1,2 : 1
+   auf dem grauen Reiter. Farbe aus --star: dunkel Gold, hell dunkles Gold (#7a5a00, 4,0 : 1 auf #cacdd3). */
+.pad__tabstar, .starmark { display: inline-flex; align-items: center; flex: none; margin-left: 4px; color: var(--star); }
 .pad__tabstar svg, .starmark svg { fill: currentColor; }
 
 /* V129 (F-231 K10a): Regel-Baukasten „Wenn … und … dann …“ */
@@ -10314,11 +10328,16 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
    helle Chip von Notizen“): Kartenfenster und offene Notiz im Pad tragen den Ton des gewählten Notiz-Chips
    (.pad .nblock__item.is-on) – das Kartenfenster deckend über dem Pad-Hintergrund */
 .cardwin__box {
+  /* V260: Neben- und zurückgenommene Schrift auf dem Chip-Ton ≥ 4,5 : 1 – die App rechnet beide Farben (chipToneInk) */
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   background:
     linear-gradient(145deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.36)),
     linear-gradient(145deg, var(--neu-top), var(--neu-bottom));
 }
 .pad .nblock__main > .note:not(.note--view) {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.36));
   border-radius: 7px;
 }
@@ -10462,7 +10481,8 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
   --panel-2: #ffffff;
   --text: #1d1d22;
   --muted: #3e3e48;
-  --faded: #5a5a63;
+  --faded: #4f4f58;
+  --star: #7a5a00;
   --warn: #b07a1a;
   --accent-ink: var(--accent-ink-light);
   --name-accent: var(--accent-ink-light);
@@ -10496,7 +10516,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .news { position: relative; display: inline-flex; }
 .news__bell { position: relative; }
 .news__bell.has-news .icon { color: var(--accent-ink); }
-.news__count { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+.news__count { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--on-accent, #fff); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
 .news__panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 1250; width: min(420px, 90vw); max-height: 70vh; overflow: auto; display: grid; gap: 8px; padding: 10px; background: var(--panel, #1e1e22); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); text-align: left; }
 .news__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .news__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -10853,8 +10873,8 @@ td > .paper__calc, .paper__sub > .paper__calc, .paper__ro + .paper__calc { displ
 .park__field { width: 100%; box-sizing: border-box; resize: none; font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; }
 .park__hint { margin: 0; font-size: 11px; color: var(--muted); }
 .park__msg { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); background: var(--panel, #1d1f24); }
-.pad__tabcount { margin-left: 4px; min-width: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 15px; text-align: center; background: rgba(var(--accent-rgb), 0.85); color: #fff; }
-.tb-inbox__n { background: rgba(var(--accent-rgb), 0.85); color: #fff; }
+.pad__tabcount { margin-left: 4px; min-width: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; line-height: 15px; text-align: center; background: rgba(var(--accent-rgb), 0.85); color: var(--on-accent, #fff); }
+.tb-inbox__n { background: rgba(var(--accent-rgb), 0.85); color: var(--on-accent, #fff); }
 
 /* V143 (F-238): Handschrift – Fenster, Schreibfläche, Vorschau an der Notiz, Unterschrift im Steckbrief */
 dialog.inkdlg {
@@ -11993,7 +12013,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
   content: attr(data-docdrop);
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 70;
   max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 10px;
-  background: rgba(var(--accent-rgb), 0.92); color: #fff; font-weight: 600; text-align: center; overflow-wrap: anywhere;
+  background: rgba(var(--accent-rgb), 0.92); color: var(--on-accent, #fff); font-weight: 600; text-align: center; overflow-wrap: anywhere;
   pointer-events: none;
 }
 @media (forced-colors: active) { .pad.is-docover { outline-color: Highlight; } .pad.is-docover::after { border: 1px solid CanvasText; } }
@@ -12269,7 +12289,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .sb__chev { transition: transform 0.15s; }
 .sb__chev.is-folded { transform: rotate(-90deg); }
 .sb__state { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-.sb__state.is-active { color: var(--strong); border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
+.sb__state.is-active { color: var(--strong); border-color: var(--accent); background: rgba(var(--accent-rgb), calc(0.14 * var(--chip-a))); }
 .sb__sum { font-size: 12px; font-variant-numeric: tabular-nums; }
 .sb__acts { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .sb__acts .help__run, .sb__off .help__run { opacity: 1; margin-top: 0; }
@@ -12974,7 +12994,7 @@ body.is-explaining, body.is-explaining * { cursor: help !important; }
 }
 .explain__tag {
   position: fixed; z-index: 8995; pointer-events: none; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 600;
-  color: #fff; background: rgb(var(--accent-rgb)); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); white-space: nowrap;
+  color: var(--on-accent, #fff); background: rgb(var(--accent-rgb)); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) { .explain__ring { transition: none; } }
 @media (forced-colors: active) {
@@ -13269,7 +13289,7 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
    Allgemeine Regel (Lesbarkeit ≥ 4,5 : 1 in jeder Darstellung): Inhalt in einem Zustand wie erledigt,
    abgeschlossen, vergangen, ausgeschieden, abgeschaltet oder leer wird NIE per Durchsichtigkeit (opacity)
    blass – Durchsichtigkeit addiert sich zur ohnehin gedämpften Schrift und fällt unter 4,5 : 1. Stattdessen
-   nimmt er die Farbe --faded (hell #5a5a63, dunkel #9a9aa4; Retro-Designs: ihre gedämpfte Farbe). Alles
+   nimmt er die Farbe --faded (hell #4f4f58 – V260 dunkler, auf der grauen Zeilenfläche #c9cdd8 vorher 4,3 : 1 –, dunkel #9a9aa4; Retro-Designs: ihre gedämpfte Farbe). Alles
    darin, was --text, --strong oder --muted nutzt, zieht mit; Zweitschrift darin bleibt voll deckend.
    Neue Zustände gehören in diese Liste (Test „zurueckgenommen“). Ausgenommen: gesperrte Bedienelemente
    (:disabled, aria-disabled, .is-off an Knöpfen), Balken mit eigener Schrift, Zeichen ohne Text. */
@@ -13315,9 +13335,16 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
   --text: var(--faded);
   --strong: var(--faded);
   --muted: var(--faded);
-  /* V259: Kennzeichen-Schilder (z. B. Kürzel „P1“) verlieren hier ihre getönte Fläche – graues --faded auf Akzent-Tönung
-     plus Auswahl ergab 2,9 : 1. Schilder nehmen ihre Fläche aus --chip-bg. */
-  --chip-bg: transparent;
+  /* V259/V260: Kennzeichen-Schilder (Kürzel „P1“, Zeichen „wichtig“/„dringend“/Termin, Tags, Erinnerung, Zustände)
+     verlieren hier ihre getönte Fläche – graues --faded auf Tönung ergab 2,9 bzw. 3,6 : 1. Jedes Schild rechnet seine
+     Tönung mit --chip-a (Test „zurueckgenommen“, Liste SCHILDER). */
+  --chip-a: 0;
   color: var(--faded);
 }
 :is(.rules__row.is-off .rules__text, .jackpot__where .is-off, .tab--paused .tab__label, .stack__item--paused, .nblock__item.is-done .nblock__title, .padfoot__item.is-empty, .rpick__day.is-out, .audio__chip.is-away, .todo__row.is-dim, .cardwin__check li.is-done .ccl__item > span, .cardwin__check li.is-done > span, .kcard.is-dim, .srcs__item.is-gone .srcs__chip, .people__eff.is-empty, .pc__list li.is-past, .fc__cell.is-empty, .pj__table tr.is-closed .pc__name, .pj__state.is-done, .pj__state.is-stopped, .people__proj.is-empty, .pj__psp-table tr.is-done .pc__name, .dc__table tr.is-out, .dc__rank li.is-out, .pjs__table tr.is-closed, .dcl__chip.is-gone, .nw__node.is-done, .ktab tr.is-done .ktab__open, .kcal__day.is-other, .kcal__chip.is-done .kcal__title, .news__list > li.is-read .news__item, .sb__meetlist li.is-past, .sb__table tr.is-closed .sb__open, .clk-day--out, .clk-item--done .clk-item__open, .sortown__row.is-off .sortown__site, .sortown__row.is-off .sortown__sites, .ol__row.is-off, .oli__row.is-off) :is(.nw__top, .nw__grid, .pjs__code) { opacity: 1; }
+
+/* ================================================================ V260 Auswahl
+   Allgemeine Regel: Eine ausgewählte Zeile/Kachel (getönte Auswahlfläche) hebt hervor – zurückgenommene Schrift darin
+   nimmt die Nebenschrift (--muted) statt --faded. Gemessen: abgeschlossenes Projekt in der Projektliste, ausgewählt,
+   dunkel mit Silber 3,75 : 1. Jede Auswahlfläche gehört in diese Liste (Test „zurueckgenommen“). */
+:is(.search__hit, .radar__tile, .help__q, .lc__card, .ncp__tile, .pc__table tbody tr, .fc__week, .gt__band, .pjs__table tr).is-sel { --faded: var(--muted-sel); }

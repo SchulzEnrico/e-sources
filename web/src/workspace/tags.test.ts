@@ -89,6 +89,10 @@ describe('V122 F-231 K4 Tags', () => {
     expect(Tg.parseHiddenTags(['B', 'a', 'b', 3])).toEqual(['a', 'b']);
     expect(Tg.tagInk('yellow')).toBe('#16181d');
     expect(Tg.tagInk('black_dark')).toBe('#ffffff');
+    // V260: jede Tag-Farbe in jeder Stufe trägt ihre Schrift mit ≥ 4,5 : 1
+    const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return [16, 8, 0].map((k) => ((n >> k) & 255) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+    const kr = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => p - q); return (y + 0.05) / (x + 0.05); };
+    for (const t of Tg.TAG_COLORS) for (const sh of Tg.TAG_SHADES) expect(kr(Tg.tagInk(t.id + sh), Tg.tagHex(t.id + sh))).toBeGreaterThanOrEqual(4.5);
   });
 });
 

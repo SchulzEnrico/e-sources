@@ -48,11 +48,23 @@ export function tagHex(c: string): string {
 /** Name der Farbe für Bildschirmleser und Tooltip, z. B. „Grün dunkel“. */
 export const tagColorName = (c: string): string => `${TAG_COLORS.find((t) => t.id === baseOf(c))?.name ?? c}${SHADE_NAME[shadeOf(c)]}`;
 
-/** Gut lesbare Schrift auf der Farbe (schwarz oder weiß). */
+/**
+ * Gut lesbare Schrift auf der Farbe (schwarz oder weiß). V260 Allgemeine Regel: gewählt wird die Schrift mit dem
+ * höheren Kontrastverhältnis (WCAG) – vorher entschied eine Helligkeitsschwelle, und Weiß auf Grün stand bei 3,2 : 1.
+ * Gilt für Tags, Spaltenfarben und Titelbilder (columnLook, covers).
+ */
 export function tagInk(c: string): string {
   const n = parseInt(tagHex(c).slice(1), 16);
-  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return lum > 0.6 ? '#16181d' : '#ffffff';
+  const lin = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  const onDark = (L + 0.05) / (0.0091 + 0.05); // #16181d
+  const onWhite = 1.05 / (L + 0.05);
+  // reichen weder #16181d noch Weiß (Rot, Lila, Blau mittlerer Helligkeit), nimmt sie reines Schwarz
+  if (Math.max(onDark, onWhite) < 4.5) return '#000000';
+  return onDark >= onWhite ? '#16181d' : '#ffffff';
 }
 
 export const fold = (t: string) => t.trim().toLocaleLowerCase('de');

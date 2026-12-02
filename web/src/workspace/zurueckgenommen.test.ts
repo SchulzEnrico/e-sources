@@ -48,7 +48,7 @@ export function blasseZustaende(css: string): string[] {
 // Durchsichtig bleiben dürfen nur Dinge ohne Schrift oder mit eigener Messung: Symbole, Ziehzustände, Linien, Wasserzeichen,
 // gesperrte Bedienelemente und helle Schrift auf dunklem Glas (Kopfleiste, Räder, Erledigt-Kreis).
 export const NICHT_SCHRIFT =
-  /:disabled|aria-disabled|is-off\b|is-locked|is-miss|is-idle|is-dim|::?(before|after|placeholder|marker|-webkit)|\.icon\b|(^|[\s>(,])i\b|grip|dragging|ghost|bulbs|__close|tile|\bsvg\b|\bimg\b|__dock|__frame|__slot\b|\.win--|^\.win\b|^\.win::|^\.sign$|^\.tab::|:hover|:focus|:active|\.tb-|mwheel|awheel|kcard__done|esmark|__grid\b|__mark\b|__avg\b|basebar|is-drag|__icon\b|__caret\b|__pic\b|mtrash|__tabx|ktl__b|fg-edit|logoTools|ruler__tools|todo__ink\b|dpj__btn|^\d+%$|^(from|to)$/;
+  /:disabled|aria-disabled|is-off\b|is-locked|is-miss|is-idle|is-dim|::?(before|after|placeholder|marker|-webkit)|\.icon\b|(^|[\s>(,])i\b|grip|dragging|ghost|bulbs|__close|tile|\bsvg\b|\bimg\b|__dock|__frame|__slot\b|\.win--|^\.win\b|^\.win::|^\.tab::|:hover|:focus|:active|\.tb-|mwheel|awheel|kcard__done|esmark|__grid\b|__mark\b|__avg\b|basebar|is-drag|__icon\b|__caret\b|__pic\b|mtrash|__tabx|ktl__b|fg-edit|logoTools|ruler__tools|todo__ink\b|dpj__btn|^\d+%$|^(from|to)$/;
 
 /** Regeln „Selektor → opacity“ mit 0 < opacity < 1, die Schrift dämpfen könnten. */
 export function blasseSchrift(css: string): string[] {
@@ -87,6 +87,25 @@ function wert(css: string, kopf: string, name: string): string {
   const i = css.indexOf(kopf + ' {');
   const block = css.slice(i, css.indexOf('}', i));
   return (new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(block) ?? [])[1] ?? '';
+}
+
+// V260 (Lesbarkeitsprüfung Eisenhower-Matrix): In einer erledigten Karte standen die Zeichen „wichtig“/„dringend“ mit
+// 3,6 : 1 – grau auf eigener Tönung, dazu opacity 0.9 am Schild. Allgemeine Regel: Jedes Kennzeichen-Schild rechnet die
+// Deckkraft seiner Fläche mit --chip-a (1 normal, 0 in zurückgenommenem Inhalt) und dämpft nie per opacity.
+export const SCHILDER = ['.sign', '.sign--due-soon', '.sign--due-over', '.sign--due-done', '.ktag--plain', '.remind__chip.is-set', '.remind__chip.is-past', '.dc__state.is-decided', '.sb__state.is-active', '.jackpot__tag', '.jackpot__tag.is-keep', '.pj__prio'];
+
+/** Schilder aus SCHILDER, deren Fläche nicht mit --chip-a rechnet. */
+export function schilderOhneFaktor(css: string): string[] {
+  const ohne = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out: string[] = [];
+  for (const sch of SCHILDER) {
+    for (const m of ohne.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (m[1].trim() !== sch) continue;
+      const bg = /background(?:-color)?\s*:\s*([^;]+)/.exec(m[2]);
+      if (bg && /rgba?\(/.test(bg[1]) && !/var\(--chip-a\)/.test(bg[1])) out.push(sch);
+    }
+  }
+  return out;
 }
 
 describe('V258: Zustände nie per Durchsichtigkeit blass (Lesbarkeit ≥ 4,5 : 1)', () => {
@@ -128,5 +147,31 @@ describe('V258: Zustände nie per Durchsichtigkeit blass (Lesbarkeit ≥ 4,5 : 1
       expect(kontrast(faded, wert(css, kopf, '--text'))).toBeGreaterThanOrEqual(1.3);
     }
     expect(css).toMatch(/:root:not\(\[data-theme='dark'\]\):not\(\[data-theme='light'\]\) \{ --faded: var\(--muted\); \}/);
+  });
+
+  it('V260: Kennzeichen-Schilder rechnen ihre Fläche mit --chip-a, zurückgenommener Inhalt setzt sie auf 0', async () => {
+    expect(schilderOhneFaktor('.sign { background: rgba(var(--tint), 0.1); }')).toEqual(['.sign']);
+    expect(schilderOhneFaktor('.sign { background: rgba(var(--tint), calc(0.1 * var(--chip-a))); }')).toEqual([]);
+    const css = await appCss();
+    expect(schilderOhneFaktor(css)).toEqual([]);
+    expect(css).toMatch(/--chip-a: 0;/);
+    expect(css).toMatch(/:root \{[^}]*--chip-a: 1;/);
+  });
+
+  it('V260: --faded hell ist auch auf der grauen Zeilenfläche (#c9cdd8) ≥ 4,5 : 1', async () => {
+    const css = await appCss();
+    expect(kontrast(wert(css, ":root[data-theme='light']", '--faded'), '#c9cdd8')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('V260: jede getönte Auswahlfläche (.is-sel) steht in der Regel „Auswahl“', async () => {
+    const css = (await appCss()).replace(/\/\*[\s\S]*?\*\//g, '');
+    const regel = /:is\(([^)]*)\)\.is-sel \{ --faded: var\(--muted-sel\); \}/.exec(css);
+    expect(regel).not.toBeNull();
+    const liste = regel![1].split(',').map((x) => x.trim());
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const sel = m[1].trim();
+      if (!/^[^,:]+\.is-sel$/.test(sel) || !/background[^;]*rgba\(var\(--(accent-rgb|tint)\)/.test(m[2])) continue;
+      expect(liste).toContain(sel.replace(/\.is-sel$/, ''));
+    }
   });
 });

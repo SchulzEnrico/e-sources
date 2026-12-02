@@ -2108,7 +2108,7 @@ button.is-off:hover,
   --neu-top: #f8f9fb;
   --neu-bottom: #e6e8ec;
   --warn-text: #8a6410;
-  --danger-text: #b3261e;
+  --danger-text: #9e1f18;
   --ok: #17692e;
   --edge: linear-gradient(135deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.6) 30%, rgba(160, 165, 180, 0.35) 70%, rgba(130, 135, 150, 0.5) 100%);
   --bg-image:
@@ -2210,10 +2210,13 @@ button.is-off:hover,
   border: 0;
   box-shadow: var(--bevel-out);
   color: #000;
+  --btn-ink: #000;
+  --btn-danger: #8b0000;
 }
 :root[data-theme='win2000'] button:hover {
   box-shadow: var(--bevel-out);
   color: #000;
+  --btn-ink: #000;
 }
 :root[data-theme='win2000'] button:active,
 :root[data-theme='win2000'] button.on {
@@ -2391,10 +2394,13 @@ button.is-off:hover,
   border: 1px solid #003c74;
   border-radius: 3px;
   box-shadow: none;
+  --btn-ink: #000;
+  --btn-danger: #8b0000;
 }
 :root[data-theme='winxp'] button:hover:not(:disabled) {
   color: #000;
   box-shadow: inset 0 0 0 2px #f8b330, inset 0 -2px 0 2px #fbd27a;
+  --btn-ink: #000;
 }
 :root[data-theme='winxp'] button:active:not(:disabled),
 :root[data-theme='winxp'] button.on {
@@ -2520,16 +2526,21 @@ button.is-off:hover,
   border: 1px solid #000000;
   border-radius: 4px;
   box-shadow: inset 1px 1px #ffffff, inset -1px -1px #a0a0a0;
+  --btn-ink: #000;
+  --btn-danger: #8b0000;
 }
 :root[data-theme='macos9'] button:hover:not(:disabled) {
   color: #000;
   box-shadow: inset 1px 1px #ffffff, inset -1px -1px #a0a0a0;
+  --btn-ink: #000;
 }
 :root[data-theme='macos9'] button:active:not(:disabled),
 :root[data-theme='macos9'] button.on {
   color: #ffffff;
   background: linear-gradient(180deg, #5c5c5c, #7a7a7a);
   box-shadow: inset 1px 1px #333333;
+  --btn-ink: #ffffff;
+  --btn-danger: var(--btn-ink);
 }
 :root[data-theme='macos9'] button:disabled {
   opacity: 1;
@@ -2649,11 +2660,14 @@ button.is-off:hover,
   border: 1px solid #8c8c8c;
   border-radius: 12px;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+  --btn-ink: #000;
+  --btn-danger: #8b0000;
 }
 :root[data-theme='aqua'] button:hover:not(:disabled) {
   color: #000;
   border-color: #6f6f6f;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --btn-ink: #000;
 }
 :root[data-theme='aqua'] button:active:not(:disabled),
 :root[data-theme='aqua'] button.on {
@@ -2661,6 +2675,7 @@ button.is-off:hover,
   background: var(--gel);
   border-color: #2a5fa8;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  --btn-ink: #000;
 }
 :root[data-theme='aqua'] button:disabled {
   opacity: 0.55;
@@ -3216,12 +3231,13 @@ button.is-off:hover,
   left: 8px;
   bottom: 8px;
   z-index: 60;
-  background: var(--bg, #111);
+  /* V261: Fensterfläche statt Schreibtischfarbe – in Retro-Designs ist --bg der Schreibtisch (NeXT 2,4 : 1) */
+  background: var(--panel);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
   padding: 2px 8px;
   border-radius: 8px;
   border: 1px dashed var(--accent);
-  color: var(--strong);
+  color: var(--text);
   font-size: 0.75em;
   font-weight: 600;
   text-decoration: none;
@@ -3804,7 +3820,7 @@ button.is-off:hover,
   font-size: 12px;
 }
 :root[data-theme='beos'] *, :root[data-theme='beos'] *::before, :root[data-theme='beos'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
-:root[data-theme='beos'] button { color: #000; background: linear-gradient(180deg, #f2f2f2, #cfcfcf); border: 1px solid #6a6a6a; border-radius: 2px; box-shadow: inset 1px 1px #fff; }
+:root[data-theme='beos'] button { color: #000; background: linear-gradient(180deg, #f2f2f2, #cfcfcf); border: 1px solid #6a6a6a; border-radius: 2px; box-shadow: inset 1px 1px #fff; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='beos'] button:hover:not(:disabled) { filter: brightness(1.04); }
 :root[data-theme='beos'] button:active:not(:disabled), :root[data-theme='beos'] button.on { background: linear-gradient(180deg, #bdbdbd, #dcdcdc); box-shadow: inset 1px 1px #888; }
 :root[data-theme='beos'] button:disabled { opacity: 0.55; }
@@ -3845,7 +3861,8 @@ button.is-off:hover,
   --neu-top: #aaaaaa;
   --neu-bottom: #aaaaaa;
   --warn-text: #6b4700;
-  --danger-text: #a00000;
+  /* V261: vorher #a00000 – auf dem NeXT-Grau 3,95–4,1 : 1 */
+  --danger-text: #800000;
   --line: #555;
   --edge: none;
   --raised-sm: none;
@@ -3854,7 +3871,7 @@ button.is-off:hover,
   font-size: 12px;
 }
 :root[data-theme='next'] *, :root[data-theme='next'] *::before, :root[data-theme='next'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
-:root[data-theme='next'] button { color: #000; background: #cccccc; border: 1px solid; border-color: #fff #555 #555 #fff; border-radius: 0; box-shadow: none; }
+:root[data-theme='next'] button { color: #000; background: #cccccc; border: 1px solid; border-color: #fff #555 #555 #fff; border-radius: 0; box-shadow: none; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='next'] button:hover:not(:disabled) { filter: brightness(1.04); }
 :root[data-theme='next'] button:active:not(:disabled), :root[data-theme='next'] button.on { background: #ffffff; border-color: #555 #fff #fff #555; }
 :root[data-theme='next'] button:disabled { opacity: 0.55; }
@@ -3879,12 +3896,14 @@ button.is-off:hover,
   --panel: #0055aa;
   --panel-2: #0055aa;
   --text: #fff;
-  --muted: #cfe0ff;
+  /* V261: vorher #cfe0ff – auf den getönten Flächen (Tabellenkopf, Auswahl) 3,7–4,2 : 1 */
+  --muted: #f5f8ff;
   --warn: #ffd27a;
   --radius: 0px;
   --hi: 255, 255, 255;
   --lo: 0, 0, 0;
-  --tint: 255, 255, 255;
+  /* V261: getönte Flächen dunkler statt heller – weiße Schrift auf aufgehelltem Blau (Zähler „Meldungen“) vorher 4,1 : 1 */
+  --tint: 0, 0, 0;
   --shade: 0, 0, 0;
   --glass: 0, 85, 170;
   --strong: #fff;
@@ -3895,7 +3914,8 @@ button.is-off:hover,
   --neu-top: #0055aa;
   --neu-bottom: #0055aa;
   --warn-text: #ffd27a;
-  --danger-text: #ffb4a8;
+  /* V261: vorher #ffb4a8 – auf den getönten Blauflächen 2,9–3,5 : 1; auf der Auswahlzeile reicht erst fast Weiß */
+  --danger-text: #fff2ef;
   --line: #fff;
   --edge: none;
   --raised-sm: none;
@@ -3904,9 +3924,9 @@ button.is-off:hover,
   font-size: 13px;
 }
 :root[data-theme='amiga'] *, :root[data-theme='amiga'] *::before, :root[data-theme='amiga'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
-:root[data-theme='amiga'] button { color: #000; color: #000; background: #ffffff; border: 2px solid #000; border-radius: 0; box-shadow: none; }
+:root[data-theme='amiga'] button { color: #000; color: #000; background: #ffffff; border: 2px solid #000; border-radius: 0; box-shadow: none; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='amiga'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='amiga'] button:active:not(:disabled), :root[data-theme='amiga'] button.on { color: #000; background: #ffc27a; }
+:root[data-theme='amiga'] button:active:not(:disabled), :root[data-theme='amiga'] button.on { color: #000; background: #ffc27a; --btn-ink: #000; }
 :root[data-theme='amiga'] button:disabled { opacity: 0.55; }
 :root[data-theme='amiga'] input, :root[data-theme='amiga'] select, :root[data-theme='amiga'] textarea { color: #fff; background: #0055aa; color: #fff; border: 2px solid #fff; border-radius: 0; box-shadow: none; }
 :root[data-theme='amiga'] .toolbar { background: #ffffff; color: #0055aa; border-radius: 0; box-shadow: 0 2px 0 #000; }
@@ -3953,7 +3973,7 @@ button.is-off:hover,
   font-family: 'Segoe UI', 'Segoe UI Variable', Tahoma, sans-serif;
   font-size: 12px;
 }
-:root[data-theme='aero'] button { color: #000; background: linear-gradient(180deg, #f6f6f6 0%, #e6e6e6 49%, #d6d6d6 50%, #e8e8e8 100%); border: 1px solid #707070; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
+:root[data-theme='aero'] button { color: #000; background: linear-gradient(180deg, #f6f6f6 0%, #e6e6e6 49%, #d6d6d6 50%, #e8e8e8 100%); border: 1px solid #707070; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='aero'] button:hover:not(:disabled) { filter: brightness(1.04); }
 :root[data-theme='aero'] button:active:not(:disabled), :root[data-theme='aero'] button.on { background: linear-gradient(180deg, #e5f4fc 0%, #c4e5f6 49%, #98d1ef 50%, #b6e0f5 100%); border-color: #2c628b; }
 :root[data-theme='aero'] button:disabled { opacity: 0.55; }
@@ -4003,12 +4023,14 @@ button.is-off:hover,
   font-size: 13px;
 }
 :root[data-theme='ubuntu'] *, :root[data-theme='ubuntu'] *::before, :root[data-theme='ubuntu'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
-:root[data-theme='ubuntu'] button { color: #3c3c3c; color: #3c3c3c; background: linear-gradient(180deg, #fbfbfa, #e7e6e4); border: 1px solid #b5b3ae; border-radius: 4px; box-shadow: none; }
+:root[data-theme='ubuntu'] button { color: #3c3c3c; color: #3c3c3c; background: linear-gradient(180deg, #fbfbfa, #e7e6e4); border: 1px solid #b5b3ae; border-radius: 4px; box-shadow: none; --btn-ink: #3c3c3c; --btn-danger: #8b0000; }
 :root[data-theme='ubuntu'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='ubuntu'] button:active:not(:disabled), :root[data-theme='ubuntu'] button.on { color: #fff; background: linear-gradient(180deg, #f07746, #dd4814); border-color: #b33b0e; }
+:root[data-theme='ubuntu'] button:active:not(:disabled), :root[data-theme='ubuntu'] button.on { color: #fff; background: linear-gradient(180deg, #f07746, #dd4814); border-color: #b33b0e; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
 :root[data-theme='ubuntu'] button:disabled { opacity: 0.55; }
 :root[data-theme='ubuntu'] input, :root[data-theme='ubuntu'] select, :root[data-theme='ubuntu'] textarea { color: #3c3c3c; background: #fff; color: #3c3c3c; border: 1px solid #b5b3ae; border-radius: 3px; box-shadow: inset 0 1px 1px rgba(0,0,0,.1); }
-:root[data-theme='ubuntu'] .toolbar { background: linear-gradient(180deg, #4c4b47, #3c3b37); color: #dfdbd2; border-radius: 0; box-shadow: 0 1px 0 #000; }
+:root[data-theme='ubuntu'] .toolbar { background: linear-gradient(180deg, #4c4b47, #3c3b37); color: #dfdbd2; border-radius: 0; box-shadow: 0 1px 0 #000;
+  /* V261: dunkle Leiste – ihre Schriftvariablen gelten darin (Desk-Name vorher #3c3c3c auf #3c3b37, 1,0 : 1) */
+  --text: #dfdbd2; --strong: #ffffff; --muted: #c9c5bc; --faded: #c9c5bc; }
 :root[data-theme='ubuntu'] .win { background: #f2f1f0; border-radius: 6px 6px 2px 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 4px 12px rgba(0,0,0,.35); }
 :root[data-theme='ubuntu'] .win--active { box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 8px 22px rgba(0,0,0,.5); }
 :root[data-theme='ubuntu'] .win::before { display: none; }
@@ -4056,7 +4078,7 @@ button.is-off:hover,
   font-size: 12px;
 }
 :root[data-theme='snowleopard'] *, :root[data-theme='snowleopard'] *::before, :root[data-theme='snowleopard'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
-:root[data-theme='snowleopard'] button { color: #000; color: #000; background: linear-gradient(180deg, #fafafa, #d8d8d8); border: 1px solid #6e6e6e; border-radius: 5px; box-shadow: 0 1px 0 rgba(255,255,255,.4); }
+:root[data-theme='snowleopard'] button { color: #000; color: #000; background: linear-gradient(180deg, #fafafa, #d8d8d8); border: 1px solid #6e6e6e; border-radius: 5px; box-shadow: 0 1px 0 rgba(255,255,255,.4); --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='snowleopard'] button:hover:not(:disabled) { filter: brightness(1.04); }
 :root[data-theme='snowleopard'] button:active:not(:disabled), :root[data-theme='snowleopard'] button.on { background: linear-gradient(180deg, #bcbcbc, #d9d9d9); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); }
 :root[data-theme='snowleopard'] button:disabled { opacity: 0.55; }
@@ -4108,9 +4130,9 @@ button.is-off:hover,
   font-size: 12px;
 }
 :root[data-theme='system7'] *, :root[data-theme='system7'] *::before, :root[data-theme='system7'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
-:root[data-theme='system7'] button { color: #000; color: #000; background: #fff; border: 1px solid #000; border-radius: 5px; box-shadow: none; }
+:root[data-theme='system7'] button { color: #000; color: #000; background: #fff; border: 1px solid #000; border-radius: 5px; box-shadow: none; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='system7'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='system7'] button:active:not(:disabled), :root[data-theme='system7'] button.on { color: #fff; background: #000; }
+:root[data-theme='system7'] button:active:not(:disabled), :root[data-theme='system7'] button.on { color: #fff; background: #000; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
 :root[data-theme='system7'] button:disabled { opacity: 0.55; }
 :root[data-theme='system7'] input, :root[data-theme='system7'] select, :root[data-theme='system7'] textarea { color: #000; background: #fff; color: #000; border: 1px solid #000; border-radius: 0; box-shadow: none; }
 :root[data-theme='system7'] .toolbar { background: #fff; border-radius: 0; box-shadow: 0 1px 0 #000; }
@@ -4158,9 +4180,9 @@ button.is-off:hover,
   font-size: 12px;
 }
 :root[data-theme='atari'] *, :root[data-theme='atari'] *::before, :root[data-theme='atari'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
-:root[data-theme='atari'] button { color: #000; color: #000; background: #fff; border: 1px solid #000; border-radius: 0; box-shadow: none; }
+:root[data-theme='atari'] button { color: #000; color: #000; background: #fff; border: 1px solid #000; border-radius: 0; box-shadow: none; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='atari'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='atari'] button:active:not(:disabled), :root[data-theme='atari'] button.on { color: #fff; background: #000; }
+:root[data-theme='atari'] button:active:not(:disabled), :root[data-theme='atari'] button.on { color: #fff; background: #000; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
 :root[data-theme='atari'] button:disabled { opacity: 0.55; }
 :root[data-theme='atari'] input, :root[data-theme='atari'] select, :root[data-theme='atari'] textarea { color: #000; background: #fff; color: #000; border: 1px solid #000; border-radius: 0; box-shadow: none; }
 :root[data-theme='atari'] .toolbar { background: #fff; border-radius: 0; box-shadow: 0 1px 0 #000; }
@@ -4234,18 +4256,24 @@ button.is-off:hover,
   background: #000;
   border: 1px solid color-mix(in srgb, var(--term) 75%, transparent);
   box-shadow: none;
+  --btn-ink: var(--term);
+  --btn-danger: #ff8a7a;
 }
 :root[data-theme='terminal'] button:hover:not(:disabled),
 :root[data-theme='terminal'] button:focus-visible {
   color: #000;
   background: var(--term);
   text-shadow: none;
+  --btn-ink: #000;
+  --btn-danger: var(--btn-ink);
 }
 :root[data-theme='terminal'] button:active:not(:disabled),
 :root[data-theme='terminal'] button.on {
   color: #000;
   background: var(--term);
   text-shadow: none;
+  --btn-ink: #000;
+  --btn-danger: var(--btn-ink);
 }
 :root[data-theme='terminal'] button:disabled { opacity: 0.4; }
 :root[data-theme='terminal'] input,
@@ -5674,7 +5702,7 @@ h3.cases__name { font-size: 1.05em; }
 .sync__note { font-size: 14px; color: var(--text); }
 .sync__note .icon, .sync__ok .icon, .sync__btns .icon { display: inline-block; vertical-align: -2px; }
 .sync__ok { color: var(--strong); font-weight: 600; }
-.sync__err { color: #e5484d; min-height: 1.2em; }
+.sync__err { color: var(--danger-text); min-height: 1.2em; }
 .sync__steps { margin: 0 0 14px; padding-left: 22px; }
 .sync__steps li { margin-bottom: 10px; }
 .sync__steps a, .sync__btns a { color: rgb(var(--tint)); }
@@ -6908,6 +6936,8 @@ h3.cases__name { font-size: 1.05em; }
    getönt. Gewählt bzw. gedrückt wird die Knete eingedrückt (Schatten nach innen, etwas kleiner). */
 .pad .nblock__item,
 .pad .nblock__new {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2)));
   border: none;
   border-radius: 7px; /* V72 (Enrico): erst 16 px „viel zu stark“, dann 4 px „doch etwas mehr“ */
@@ -6936,6 +6966,8 @@ h3.cases__name { font-size: 1.05em; }
     1px 2px 4px rgba(0, 0, 0, 0.25);
 }
 .pad .nblock__item.is-on {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.36));
 }
 .pad .nblock__item:focus-visible,
@@ -7154,6 +7186,8 @@ h3.cases__name { font-size: 1.05em; }
 .pad .pad__head { gap: 8px; padding: 5px 8px; }
 .pad .pad__head .pad__menu,
 .pad .pad__head .pad__close {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   min-width: 34px;
   min-height: 30px;
   padding: 3px 10px;
@@ -7364,6 +7398,8 @@ h3.cases__name { font-size: 1.05em; }
 /* V75 (Wunsch Enrico): Rahmen um „Überschrift Hx“ schwarz mit Schatten statt hell */
 .nedit__hbtn .nedit__hwheel .rpick__band,
 .nedit__hbtn .nedit__hwheel .rpick__wheelwrap:focus-within .rpick__band {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   border-color: #000;
   /* V75 (Wunsch Enrico): Hintergrund im Clay-Stil wie die Notizen in der Seitenleiste (.pad .nblock__item) */
   background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2)));
@@ -7493,6 +7529,8 @@ h3.cases__name { font-size: 1.05em; }
   background: linear-gradient(145deg, rgba(0, 0, 0, 0.17), rgba(0, 0, 0, 0.29));
 }
 .pad .nblock__item.is-voice.is-on {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   /* V79 (Enrico: „wenn sie aktiv ist, weiterhin grau“): aktiv wie jede andere Notiz – Akzentfarbe */
   background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.36));
 }
@@ -7538,7 +7576,7 @@ h3.cases__name { font-size: 1.05em; }
 }
 
 /* Anzeige der Aufnahme: „● Ton wird gespeichert“ (T2) */
-.padvoice__tape { margin-left: auto; font-weight: 500; font-size: 12px; color: #ff8a8e; white-space: nowrap; }
+.padvoice__tape { margin-left: auto; font-weight: 500; font-size: 12px; color: var(--danger-text); white-space: nowrap; }
 @media (forced-colors: active) { .padvoice__tape { color: CanvasText; } }
 
 /* F-215 (V79, B1): Bild im Text der Notiz – nicht bearbeitbarer Block, volle Breite, abgerundet */
@@ -7673,6 +7711,8 @@ h3.cases__name { font-size: 1.05em; }
 }
 /* Mulde mittig im Knopf wie beim Überschrift-Rad: schwarzer Rand mit Schatten, Clay-Hintergrund; darin Walzen + Band */
 .mwheel__dial {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -8015,6 +8055,8 @@ h3.cases__name { font-size: 1.05em; }
 .todo__list { list-style: none; margin: 0; padding: 2px 2px 8px; display: flex; flex-direction: column; gap: 4px; overflow: auto; min-height: 0; }
 .sheet--todo > .todo__list { flex: 1; }
 .todo__row {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   display: flex; align-items: center; gap: 6px;
   margin-left: calc(var(--depth, 0) * 22px);
   padding: 4px 6px; border-radius: 7px;
@@ -8715,6 +8757,8 @@ h3.cases__name { font-size: 1.05em; }
 :where(:root[data-theme='dark'], :root[data-theme='light']) .win > .win__bar > .win__close,
 :where(:root[data-theme='dark'], :root[data-theme='light']) .win > .win__bar > .menu > button,
 :where(:root[data-theme='dark'], :root[data-theme='light']) .win > .win__bar > .win__stack-add {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   min-width: 26px;
   min-height: 22px;
   padding: 2px 6px;
@@ -9057,7 +9101,7 @@ h3.cases__name { font-size: 1.05em; }
 .pc__week { position: relative; }
 .pc__bar { display: inline-block; width: 44px; height: 6px; margin-right: 6px; vertical-align: middle; border-radius: 3px; background: linear-gradient(90deg, var(--bar-c, rgb(var(--accent-rgb))) var(--f, 0%), rgba(var(--tint, 255, 255, 255), 0.12) var(--f, 0%)); }
 .pc__week.is-warn { --bar-c: #e0a040; }
-.pc__week.is-over { --bar-c: #e2554a; color: #ff8a7f; font-weight: 600; }
+.pc__week.is-over { --bar-c: #e2554a; color: var(--danger-text); font-weight: 600; }
 b.pc__week.is-warn { color: #e0a040; }
 .pc__info { display: grid; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(var(--accent-rgb), 0.05); font-size: 13px; }
 .pc__info .radar__detail-head { display: flex; align-items: center; gap: 8px; margin: 0; }
@@ -9084,7 +9128,7 @@ b.pc__week.is-warn { color: #e0a040; }
 /* ---------- V95 F-206 Schritt 8 Bau 5: Fokus-Zeile (Desk-Kopf) und Cockpit „Fokus“ (Auslastungsgrafik nach MS Project/iTaskX) ---------- */
 .focusline { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; margin-right: 6px; font-size: 12px; font-variant-numeric: tabular-nums; border-radius: 999px; border: 1px solid rgba(var(--tint), 0.18); background: rgba(var(--tint), 0.05); color: inherit; white-space: nowrap; }
 .focusline.is-warn { border-color: rgba(224, 160, 64, 0.8); color: #e0a040; }
-.focusline.is-over { border-color: rgba(226, 85, 74, 0.9); color: #ff8a7f; font-weight: 600; }
+.focusline.is-over { border-color: rgba(226, 85, 74, 0.9); color: var(--danger-text); font-weight: 600; }
 .focusline__short { display: none; }
 @media (max-width: 1280px) { .focusline__long { display: none; } .focusline__short { display: inline; } }
 .fc__who { display: inline-flex; align-items: center; gap: 6px; }
@@ -9092,7 +9136,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .fc__nav { display: inline-flex; gap: 4px; }
 .fc__line { margin: 0 0 10px; font-size: 13px; }
 .fc__line.is-warn b { color: #e0a040; }
-.fc__line.is-over b { color: #ff8a7f; }
+.fc__line.is-over b { color: var(--danger-text); }
 .fc__chart { display: flex; gap: 8px; align-items: stretch; overflow-x: auto; padding: 4px 2px 6px; }
 .fc__week { display: grid; justify-items: center; gap: 2px; min-width: 92px; flex: 1 1 0; padding: 8px 6px 6px; font-size: 11px; border-radius: 10px; border: 1px solid var(--line); background: rgba(var(--tint), 0.03); box-shadow: none; color: inherit; }
 .fc__week.is-sel { border-width: 2px; border-color: rgba(var(--accent-rgb), 0.95); background: rgba(var(--accent-rgb), 0.1); }
@@ -9110,7 +9154,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .fc__span, .fc__more { color: var(--muted, inherit); }
 .fc__hours { font-variant-numeric: tabular-nums; font-size: 12px; }
 .fc__week.is-warn .fc__hours { color: #e0a040; font-weight: 600; }
-.fc__week.is-over .fc__hours { color: #ff8a7f; font-weight: 700; }
+.fc__week.is-over .fc__hours { color: var(--danger-text); font-weight: 700; }
 .fc__nodate { min-width: 80px; flex: 0 0 auto; border-style: dashed; }
 .fc__pot { align-items: center; }
 .fc__potnum { font-size: 26px; font-weight: 700; color: var(--strong); }
@@ -9126,7 +9170,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .fc__task:hover, .fc__task:focus-visible { border-color: rgba(var(--accent-rgb), 0.8); }
 .fc__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--strong); font-weight: 600; }
 .fc__tag { font-size: 11px; color: var(--muted, inherit); }
-.fc__tag.is-urgent { color: #ff8a7f; font-weight: 600; }
+.fc__tag.is-urgent { color: var(--danger-text); font-weight: 600; }
 @media (forced-colors: active) { .fc__seg, .fc__key { forced-color-adjust: none; } .fc__week.is-sel { outline: 2px solid Highlight; } }
 /* V96 (Bau 7): Darstellungen wählen, Fokus-Ring, Auslastungs-Raster */
 .fc__views { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; }
@@ -9146,7 +9190,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .fc__ring figcaption { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1px; font-size: 11px; color: var(--muted, inherit); font-variant-numeric: tabular-nums; pointer-events: none; }
 .fc__ring-pct { font-size: 20px; color: var(--strong); }
 .fc__ring.is-warn .fc__ring-pct { color: #e0a040; }
-.fc__ring.is-over .fc__ring-pct { color: #ff8a7f; }
+.fc__ring.is-over .fc__ring-pct { color: var(--danger-text); }
 .fc__ring-kw { font-weight: 600; }
 .fc__grid-wrap { margin-top: 10px; overflow-x: auto; }
 .fc__grid { border-collapse: separate; border-spacing: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -9168,7 +9212,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .fc__cell-cap { font-size: 10px; color: var(--muted, inherit); }
 .fc__cell-draft { position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; border-radius: 2px; background: repeating-linear-gradient(135deg, rgba(var(--accent-rgb), 0.8) 0 2px, transparent 2px 4px); }
 :root[data-theme='light'] .fc__cell.is-warn .fc__cell-h, :root[data-theme='light'] .fc__ring.is-warn .fc__ring-pct { color: #8a5a00; }
-:root[data-theme='light'] .fc__cell.is-over .fc__cell-h, :root[data-theme='light'] .fc__ring.is-over .fc__ring-pct { color: #b3261e; }
+:root[data-theme='light'] .fc__cell.is-over .fc__cell-h, :root[data-theme='light'] .fc__ring.is-over .fc__ring-pct { color: var(--danger-text); }
 @media (max-width: 760px) { .fc__top { flex-direction: column; } .fc__ring { align-self: center; } }
 @media (forced-colors: active) { .fc__ring, .fc__arc { forced-color-adjust: none; } .fc__cell.is-sel { outline: 2px solid Highlight; } .fc__view[aria-pressed='true'] { outline: 2px solid Highlight; } }
 
@@ -9270,7 +9314,7 @@ b.pc__week.is-warn { color: #e0a040; }
 .pj__branch { color: var(--muted, inherit); }
 .pj__prio { font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 4px; background: rgba(var(--accent-rgb), calc(0.22 * var(--chip-a))); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); color: var(--strong); }
 .pj__derived { font-style: italic; color: var(--muted); } /* V249: hell und dunkel mindestens 4,5 : 1 */
-.pj__late { color: #ff8a7f; font-weight: 700; }
+.pj__late { color: var(--danger-text); font-weight: 700; }
 .pj__state { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); }
 .pj__state.is-running { border-color: rgba(var(--accent-rgb), 0.8); color: var(--strong); }
 .pj__state.is-planned { border-style: dashed; }
@@ -9326,8 +9370,8 @@ span.pj__twist { cursor: default; }
 .gt__name { max-width: 45vw; overflow: hidden; text-overflow: ellipsis; display: inline-flex; gap: 4px; align-items: center; }
 .gt__name > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .gt__preds { font-size: 11px; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
-.gt__table tr.is-crit .pj__code, .pj__crit-tag { color: #e5484d; }
-.pj__late { color: #e5484d; font-weight: 600; }
+.gt__table tr.is-crit .pj__code, .pj__crit-tag { color: var(--danger-text); }
+.pj__late { color: var(--danger-text); font-weight: 600; }
 .gt__chart { position: relative; flex: none; }
 .gt__head { position: sticky; top: 0; z-index: 2; height: var(--gt-head); background: var(--panel, #1b1d22); border-bottom: 1px solid var(--line); }
 .gt__months, .gt__ticks { position: relative; height: 50%; }
@@ -9359,7 +9403,7 @@ span.pj__twist { cursor: default; }
 .gt__ms.is-crit { background: #e5484d; }
 .gt__label { position: absolute; height: var(--gt-row); display: flex; align-items: center; font-size: 10px; color: var(--muted, inherit); white-space: nowrap; pointer-events: none; }
 .gt__due { position: absolute; font-size: 11px; line-height: 1; color: #46a758; z-index: 2; pointer-events: auto; }
-.gt__due.is-late { color: #e5484d; font-weight: 700; }
+.gt__due.is-late { color: var(--danger-text); font-weight: 700; }
 .gt__due.is-legend { position: static; }
 .gt__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .gt__lg { display: inline-block; width: 18px; height: 8px; border-radius: 3px; background: #4a8fe0; margin-left: 6px; }
@@ -9396,7 +9440,7 @@ dialog.fbq::backdrop { background: rgba(0, 0, 0, 0.18); }
 .fbq__hint { font-size: 12px; color: var(--muted); }
 .fbq__title input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; font-size: 15px; }
 .fbq__title input[aria-invalid='true'] { outline: 2px solid #e5484d; }
-.fbq__miss { margin: -4px 0 0; color: #e5484d; font-size: 13px; }
+.fbq__miss { margin: -4px 0 0; color: var(--danger-text); font-size: 13px; }
 .fbq__similar { font-size: 13px; color: var(--muted); border-left: 3px solid rgba(var(--tint), 0.3); padding-left: 8px; }
 .fbq__similar ul { margin: 2px 0 0; padding-left: 16px; }
 .fbq__place { font-size: 13px; }
@@ -9963,7 +10007,9 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .rs__table .rs__name { position: sticky; left: 0; z-index: 1; text-align: left; background: rgba(var(--glass), 0.96); max-width: 45vw; white-space: normal; /* V159: vorher 280px und gekürzt – jetzt bricht der Name bei Enge um (Zellen immer lesbar) */ }
 .rs__table thead .rs__name { z-index: 3; }
 .rs__num { text-align: right; font-variant-numeric: tabular-nums; }
-.rs__num.is-over { color: #fff; background: rgba(214, 64, 64, 0.75); font-weight: 600; }
+/* V261: Signalfläche „über Kapazität“ = --danger-text, Schrift in der Fensterfläche --panel (umgekehrt zur Signalschrift) – vorher
+   fest Weiß auf Hellrot, in hellen Retro-Designs 3,2–3,9 : 1. Test „signalschrift“. */
+.rs__num.is-over { color: var(--panel); background: var(--danger-text); font-weight: 600; }
 .rs__res th { font-weight: 600; }
 .rs__sub { padding-left: 34px !important; font-weight: 400; color: var(--text); }
 .rs__cap td, .rs__cap th { color: var(--muted, var(--text)); font-style: italic; }
@@ -10359,6 +10405,8 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
    in offener Notiz und Kartenfenster wie „Neue Notiz“ – heller Chip, erhaben (Licht oben links, Schatten unten rechts),
    gedrückt eingesenkt; Umschalt-Räder (.mwheel) und Farbfelder bleiben, wie sie sind */
 :is(.pad .nblock__main > .note, .cardwin__box) button:not(.cardwin__x, .ovf__knob, .mwheel button, .mwheel, .nedit__hbtn) {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2)));
   border: none;
   border-radius: 10px;
@@ -10375,12 +10423,14 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 :is(.pad .nblock__main > .note, .cardwin__box) button:not(.cardwin__x, .ovf__knob, .mwheel button, .mwheel, .nedit__hbtn):is(:active, [aria-pressed='true']) {
   box-shadow: inset 3px 4px 8px rgba(0, 0, 0, 0.45), inset -2px -2px 4px rgba(var(--hi), 0.1);
 }
-:is(.pad .nblock__main > .note, .cardwin__box) .remind__chip { background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2))); }
+:is(.pad .nblock__main > .note, .cardwin__box) .remind__chip { --muted: var(--muted-chip); --faded: var(--faded-chip); background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2))); }
 @media (forced-colors: active) {
   :is(.pad .nblock__main > .note, .cardwin__box) button { box-shadow: none; border: 1px solid ButtonText; }
 }
 /* V131 (Enrico: „grau und rund“): ✕ des Kartenfensters als runder grauer Neumorph-Knopf wie die übrigen */
 .cardwin__box .cardwin__x {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   /* „Kreisrund“: feste Maße gegen allgemeine Knopf-Regeln (min-height, padding) */
   flex: none !important; box-sizing: border-box !important; width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important; max-width: 34px !important; max-height: 34px !important; aspect-ratio: 1 / 1; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; align-self: center;
   border: none !important; border-radius: 50% !important;
@@ -10501,7 +10551,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
   --neu-top: #f8f9fb;
   --neu-bottom: #e6e8ec;
   --warn-text: #8a6410;
-  --danger-text: #b3261e;
+  --danger-text: #9e1f18;
 }
 .paper.lay__paper { container-type: normal; } /* Vorschau der Layout-Vorlage zeigt immer das Druckbild */
 @container paper (max-width: 460px) { .paper__table, .paper__table > tbody, .paper__table > tbody > tr, .paper__table > tbody > tr > th, .paper__table > tbody > tr > td { display: block; width: auto; } }
@@ -10663,10 +10713,14 @@ input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
 /* V133 (Enrico: „heller grauer Hintergrund bitte. Angepasst an die Hintergründe aus Notizen und Kanban-Karten“):
    Netzplan-Kästen im Ton der Kanban-Karten, Vorgangskarte im Ton des Kartenfensters (deckend) */
 .nw .nw__node {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2))), linear-gradient(145deg, var(--neu-top), var(--neu-bottom));
 }
 .nw .nw__node:hover { background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 20%, rgba(var(--hi), 0.16)), color-mix(in srgb, rgb(var(--accent-rgb)) 9%, rgba(var(--lo), 0.18))), linear-gradient(145deg, var(--neu-top), var(--neu-bottom)); }
 .nw .nw__pop {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.36)), linear-gradient(145deg, var(--neu-top), var(--neu-bottom));
   border: none; box-shadow: inset 2px 2px 4px rgba(var(--hi), 0.2), inset -3px -3px 6px rgba(var(--lo), 0.45), 0 12px 30px rgba(0, 0, 0, 0.55);
 }
@@ -10975,8 +11029,8 @@ textarea.paper__namein { display: block; box-sizing: border-box; resize: none; o
 .toc__name { overflow-wrap: anywhere; }
 .toc__icb { font-size: 0.8em; color: var(--muted); white-space: nowrap; }
 .toc__info { display: flex; gap: 0.6rem; font-size: 0.85em; color: var(--muted); white-space: nowrap; }
-.toc__miss { color: #d00000; opacity: 1; }
-[data-theme='dark'] .toc__miss { color: #ff8a8a; }
+.toc__miss { color: var(--danger-text); opacity: 1; }
+[data-theme='dark'] .toc__miss { color: var(--danger-text); }
 /* V256: Umbruch nach eigenem Platz statt Fensterbreite */
 .toc { container: toc / inline-size; }
 @container toc (max-width: 560px) { .toc__row { grid-template-columns: 2.75rem minmax(0, 1fr); } .toc__icb, .toc__info { grid-column: 2; } }
@@ -11751,8 +11805,8 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tdk__filter { margin-left: auto; min-width: 14em; max-width: 100%; }
 .tdk__subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 13px; color: var(--strong); }
 .tdk__pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid rgba(var(--accent-rgb), 0.7); color: var(--strong); white-space: nowrap; }
-.tdk__pill--late { border-color: #ff8a7f; color: #ff8a7f; }
-:root[data-theme='light'] .tdk__pill--late { color: #b3261e; border-color: #b3261e; }
+.tdk__pill--late { border-color: #ff8a7f; color: var(--danger-text); }
+:root[data-theme='light'] .tdk__pill--late { color: var(--danger-text); border-color: #b3261e; }
 .tdk__none { margin: 0; color: var(--muted); }
 .tdk__due { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
 .tdk__duelist { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -11810,7 +11864,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .docx__grid .docx__rowhead { position: sticky; left: 0; z-index: 1; background: var(--panel-2); color: var(--muted); font-weight: 600; text-align: right; min-width: 3em; }
 .docx__grid .docx__corner { left: 0; z-index: 3; min-width: 3em; }
 .docx__grid td.is-num { text-align: right; font-variant-numeric: tabular-nums; }
-.docx__grid td.is-err { color: #ff8a7f; }
+.docx__grid td.is-err { color: var(--danger-text); }
 .docx__grid td.is-sel { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: -2px; }
 .docx__grid td:focus-visible { outline: 3px solid rgb(var(--accent-rgb)); outline-offset: -3px; }
 .docx__fx { display: flex; gap: 10px; margin: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
@@ -11843,7 +11897,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .docx__sheets { flex-wrap: wrap; }
 .docx__rename { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .docx__rename input { font: inherit; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel); color: inherit; }
-.docx__err { color: #ff8a7f; font-size: 12px; }
+.docx__err { color: var(--danger-text); font-size: 12px; }
 .docx__sheetname { font-weight: 600; }
 @media (forced-colors: active) { .docw__ed.is-changed, .docx__grid td.is-edit { outline: 2px dashed CanvasText; } }
 .search__snip { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
@@ -11866,7 +11920,12 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
    Verlauf“): von oben hell nach unten dunkler; die Fußleiste endet im dunkelsten Ton */
 .pad.pad--notes::before { background: linear-gradient(180deg, var(--notes-face) 0%, var(--notes-face2) 70%, color-mix(in srgb, var(--notes-face2) 72%, rgb(var(--lo)) 28%) 100%); }
 .pad.pad--notes .padfoot { background: linear-gradient(to bottom, color-mix(in srgb, var(--notes-face2) 82%, rgb(var(--lo)) 18%), color-mix(in srgb, var(--notes-face2) 66%, rgb(var(--lo)) 34%)); }
-.pad.pad--notes > .pad__head { background-color: color-mix(in srgb, var(--notes-face) 85%, var(--strong) 15%); }
+/* V261: Kopf ohne zusätzliche Aufhellung und ohne Akzentschleier – „oben“ zeigt die Akzentlinie unten am Kopf. Vorher
+   (dunkel, Silber) Reitername 2,4 : 1 auf Fläche + 15 % Schrift + 32 % Akzent. Retro-Designs: Fläche ohne Schriftbeimischung –
+   30 % weiße Schrift machte das Amiga-Blau hellblau (3,6 : 1), dunkle Schrift NeXT/Ubuntu-Grau mittelgrau (3,3–3,4 : 1). */
+.pad.pad--notes > .pad__head { background-color: var(--notes-face); }
+.pad.pad--notes.is-top > .pad__head { background-image: none; }
+:root:not([data-theme='dark']):not([data-theme='light']) .pad.pad--notes { --notes-face: var(--neu-top); --notes-face2: var(--neu-bottom); }
 .pad.pad--notes ::placeholder { color: var(--muted); opacity: 1; }
 .pad.pad--notes .nblock__find, .pad.pad--notes .todo__new,
 .pad.pad--notes input:not([type='checkbox']):not([type='radio']):not([type='range']), .pad.pad--notes textarea { background-color: var(--notes-field); }
@@ -12209,7 +12268,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .insp__box dt, .insp__css dt { color: var(--muted); }
 .insp__box dd, .insp__css dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .insp__contrast { display: flex; align-items: center; gap: 8px; margin: 0; }
-.insp__contrast--bad { color: #ff8a80; }
+.insp__contrast--bad { color: var(--danger-text); }
 .insp__swatch { display: inline-grid; place-items: center; width: 34px; height: 26px; border: 1px solid color-mix(in srgb, var(--devc, currentColor) 55%, transparent); font-family: system-ui, sans-serif; font-weight: 700; text-shadow: none; }
 .insp__src { counter-reset: none; }
 .insp__src li { display: grid; grid-template-columns: 5ch 1fr; gap: 8px; }
@@ -12219,7 +12278,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .insp__log li { padding: 2px 0; border-bottom: 1px solid color-mix(in srgb, var(--devc, currentColor) 18%, transparent); }
 .insp__lvl { display: inline-block; min-width: 7ch; color: var(--muted); }
 .insp__log--warn { color: #ffd166; }
-.insp__log--error { color: #ff8a80; }
+.insp__log--error { color: var(--danger-text); }
 .insp__counts { flex: 1; }
 .insp__blocked { margin: 8px 0; }
 .insp__blocked p { margin: 0 0 8px; }
@@ -12530,7 +12589,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .clk-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; min-height: 34px; padding: 3px 0 2px; border-radius: 6px; border: 1px solid transparent; background: transparent; font-variant-numeric: tabular-nums; }
 .clk-grid--week .clk-day { min-height: 46px; }
 .clk-day__dots { display: inline-flex; gap: 2px; margin-top: 2px; min-height: 6px; }
-.clk-day--off .clk-day__n { color: #d9534f; }
+.clk-day--off .clk-day__n { color: var(--danger-text); }
 .clk-day--today .clk-day__n { font-weight: 800; color: var(--accent-ink); }
 .clk-day--on { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
 .clk-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -12625,7 +12684,7 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
 
 /* V227 (Enrico 08:53/08:59): Fokus-Zeile der Woche im Blatt der Uhr, im Ton der Auslastung */
 .clk-week.is-warn { color: #e0a040; }
-.clk-week.is-over { color: #ff8a7f; font-weight: 600; }
+.clk-week.is-over { color: var(--danger-text); font-weight: 600; }
 
 /* F-253 Schritt 3 (V227): Gedankenstütze über einem Textkapitel (ICB-Elemente ohne eigenes Blatt) – nur am Bildschirm */
 .pjf__guide { margin: 6px 0 10px; padding: 8px 12px; border-left: 3px solid rgba(var(--accent-rgb), 0.6); background: rgba(var(--tint), 0.04); border-radius: 4px; font-size: 13px; }
@@ -13160,12 +13219,11 @@ body.is-explaining .tooltip { display: none !important; }
    Meldungen im Kopf einer Seite stehen auf dunklem Grund – helleres Grün; kritische Vorgänge in hellerem Rot; „Medien“ am Blatt gut lesbar */
 .pj2__msg { color: #7ee08d; }
 :root[data-theme='light'] .pj2__msg { color: #1f6b2c; }
-:root:not([data-theme='light']) .gt__table tr.is-crit .pj__code, :root:not([data-theme='light']) .pj__crit-tag { color: #ff8589; }
-:root[data-theme='light'] .gt__table tr.is-crit .pj__code, :root[data-theme='light'] .pj__crit-tag { color: #b42318; }
+/* V261: Signalschrift (kritisch, überfällig) nimmt in jedem Design --danger-text – vorher fest Hellrosa, auch auf hellem
+   Retro-Grau; auf der Auswahlfläche (Akzent 14 %) dunkel 4,47 : 1, hell mit roter Akzentfarbe 4,1 : 1. Test „signalschrift“. */
+.gt__table tr.is-crit .pj__code, .pj__crit-tag, .pj__late { color: var(--danger-text); }
 .fmedia__add { color: #444; }
 /* V249: helles Design – Rot für „über Kapazität“/„überfällig“ dunkler, damit es auf hellem Grund lesbar bleibt (≥ 4,5 : 1) */
-:root[data-theme='light'] .pj__late { color: #b42318; }
-:root[data-theme='light'] td.rs__num.is-over { background: #b42318; color: #fff; }
 /* V249 (F-260 Schritt 3): Ziehen zwischen den Seiten – Zeilen sind greifbar, die Zielseite zeigt beim Darüberziehen gestrichelten Rand und „Hier ablegen …“ */
 .pc__split tr[draggable='true'] { cursor: grab; }
 .pc__split .pj2__body.is-drop { outline: 2px dashed rgb(var(--accent-rgb, 192, 57, 43)); outline-offset: -2px; border-radius: 6px; }
@@ -13184,6 +13242,8 @@ body.is-explaining .tooltip { display: none !important; }
 /* V250 (Enrico 22:00 „Das andere X muss wie überall nach ganz links … an das Design anpassen“): ✕ der zweiten Seite
    ganz links im Kopf und im Clay-Stil wie das ✕ der Pads und Slots (F-259) – in hell und dunkel aus denselben Variablen */
 .pj2__head .pj2__x {
+  --muted: var(--muted-chip);
+  --faded: var(--faded-chip);
   order: -1;
   flex: none;
   margin: 0;
@@ -13348,3 +13408,9 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
    nimmt die Nebenschrift (--muted) statt --faded. Gemessen: abgeschlossenes Projekt in der Projektliste, ausgewählt,
    dunkel mit Silber 3,75 : 1. Jede Auswahlfläche gehört in diese Liste (Test „zurueckgenommen“). */
 :is(.search__hit, .radar__tile, .help__q, .lc__card, .ncp__tile, .pc__table tbody tr, .fc__week, .gt__band, .pjs__table tr).is-sel { --faded: var(--muted-sel); }
+/* V261: Retro-Designs zeichnen jeden Knopf mit eigener Fläche und eigener Schrift (weißer Amiga-Knopf, umgekehrter
+   Terminal-Knopf bei Maus/Fokus, schwarzer System-7-Knopf „an“). Neben- und zurückgenommene Schrift in einem Knopf
+   nimmt dort die Knopfschrift des Designs (--btn-ink, in jeder Knopfregel mit eigener Schriftfarbe gesetzt) – vorher
+   Amiga-Blassblau auf Weiß 1,3 : 1, Terminal-Grau auf Phosphor 1,4 : 1. Ebenso Signalschrift (--btn-danger: dunkles Rot auf
+   hellen Knöpfen, Phosphor-Rot im Terminal, Knopfschrift auf umgekehrten Knöpfen; „Pflichtfelder leer“ im Inhalt). Test „knopfschrift“. */
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='beos'], [data-theme='next'], [data-theme='amiga'], [data-theme='aero'], [data-theme='ubuntu'], [data-theme='snowleopard'], [data-theme='system7'], [data-theme='atari'], [data-theme='terminal']) button:not(:disabled) { --text: var(--btn-ink); --strong: var(--btn-ink); --muted: var(--btn-ink); --faded: var(--btn-ink); --muted-sel: var(--btn-ink); --danger-text: var(--btn-danger); }

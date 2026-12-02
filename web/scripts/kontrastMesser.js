@@ -4,6 +4,7 @@
  *   const m = await import('/scripts/kontrastMesser.js'); await m.darstellung('light'); m.messen(document.body)
  * darstellung(theme, akzent) schaltet Hell/Dunkel wie die App (alle gerechneten Farben) – nicht nur dataset.theme.
  * Ergebnis: { geprueft, fehler: [{ wo, text, wert, ziel, schrift, grund }], gegenprobe }
+ * V261: Farbübergänge werden per finish() beendet statt abgewartet (hingen im Browser-Fenster).
  * Regeln: Deckkraft der Vorfahren multipliziert; Hintergrund-Ebenen von unten nach oben gemischt
  * (CSS zeichnet die erste Ebene oben); Verläufe: ungünstigste Farbstufe; Verlaufs-Ebenen mit eigener
  * Größe unter 24 px bzw. 50 % zählen nicht; background-clip:text, aria-hidden, svg, gesperrte
@@ -179,7 +180,13 @@ export async function darstellung(theme, accent = '#c8ccd6') {
   root.style.setProperty('--muted-chip', L.chipToneInk(val('--muted'), val('--text'), acc, neu, cards));
   root.style.setProperty('--faded-chip', L.chipToneInk(val('--faded'), val('--text'), acc, neu, cards));
   await new Promise((r) => requestAnimationFrame(() => r()));
-  await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {})));
+  // V261: Übergänge sofort an ihr Ende setzen – in einem nicht gezeigten oder gedrosselten Fenster laufen sie nie zu Ende
+  for (let i = 0; i < 3; i++) {
+    const offen = document.getAnimations().filter((a) => a instanceof CSSTransition && a.playState !== 'finished');
+    if (!offen.length) break;
+    offen.forEach((a) => { try { a.finish(); } catch { /* unendlich – überspringen */ } });
+    await new Promise((r) => setTimeout(r, 0));
+  }
   await new Promise((r) => setTimeout(r, 50));
   return 1;
 }

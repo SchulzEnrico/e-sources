@@ -4,10 +4,11 @@ import { ACCENTS, CONTRAST_MIN, INK_GROUND, LOOK_DEFAULT, accentInk, contrast, m
 // V258 (Lesbarkeitsprüfung): Silber (ab Werk) als Schrift auf hellem Grund nur 1,5 : 1 – etwa „Hebel ziehen“ und „Später“
 // in der Einladung zur Slotmaschine. Allgemeine Regel: Schrift in Akzentfarbe nimmt die Akzent-Tinte (--accent-ink).
 
-/** Regeln mit Schriftfarbe = Akzentfarbe statt Tinte; ausgenommen Knöpfe auf eigener dunkler Glasfläche. */
+/** Regeln mit Schriftfarbe = Akzentfarbe statt Tinte; ausgenommen Knöpfe auf eigener dunkler Glasfläche (Kopfleiste,
+ *  Erledigt-Kreis). V259: Task Desk und Dock-Kürzel nicht mehr ausgenommen – sie stehen auf heller Fläche (Stern 1,6 : 1). */
 export function akzentSchrift(css: string): string[] {
   const ohne = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const frei = /^(\.tb-|\.tdk__|\.dock__mono|\.kcard \.kcard__done|\.kcard\.is-done \.kcard__done)/;
+  const frei = /^(\.tb-|\.kcard\.is-done \.kcard__done)/;
   const out: string[] = [];
   for (const m of ohne.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const sel = m[1].trim().replace(/\s+/g, ' ');
@@ -44,6 +45,7 @@ describe('V258: Akzent-Tinte – Schrift in Akzentfarbe immer ≥ 4,5 : 1', () =
     expect(akzentSchrift('.a { color: rgb(var(--accent-rgb)); }')).toEqual(['.a']);
     expect(akzentSchrift('.a { color: var(--accent-ink); border-color: var(--accent); }')).toEqual([]);
     expect(akzentSchrift('.tb-clock .x { color: var(--accent); }')).toEqual([]);
+    expect(akzentSchrift('.tdk__star { color: rgb(var(--accent-rgb)); }')).toEqual(['.tdk__star']);
   });
 
   it('App.css: keine Schrift in reiner Akzentfarbe', async () => {

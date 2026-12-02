@@ -42,6 +42,29 @@ export function blasseZustaende(css: string): string[] {
   return out;
 }
 
+// V259 (Lesbarkeitsprüfung Desk, Notizen, Task Desk, Einstellungen): Auch Nebentext ohne Zustand fiel durch Durchsichtigkeit
+// unter 4,5 : 1 – „Entwurf“ in der Notizliste 2,5 : 1, „Keine Karten“ im Kanban 2,95 : 1, Hinweise im Einstellungsmenü 4,2 : 1.
+// Allgemeine Regel: Schrift wird nie per opacity gedämpft, sondern nimmt die Nebentext-Farbe --muted (112 Regeln umgestellt).
+// Durchsichtig bleiben dürfen nur Dinge ohne Schrift oder mit eigener Messung: Symbole, Ziehzustände, Linien, Wasserzeichen,
+// gesperrte Bedienelemente und helle Schrift auf dunklem Glas (Kopfleiste, Räder, Erledigt-Kreis).
+export const NICHT_SCHRIFT =
+  /:disabled|aria-disabled|is-off\b|is-locked|is-miss|is-idle|is-dim|::?(before|after|placeholder|marker|-webkit)|\.icon\b|(^|[\s>(,])i\b|grip|dragging|ghost|bulbs|__close|tile|\bsvg\b|\bimg\b|__dock|__frame|__slot\b|\.win--|^\.win\b|^\.win::|^\.sign$|^\.tab::|:hover|:focus|:active|\.tb-|mwheel|awheel|kcard__done|esmark|__grid\b|__mark\b|__avg\b|basebar|is-drag|__icon\b|__caret\b|__pic\b|mtrash|__tabx|ktl__b|fg-edit|logoTools|ruler__tools|todo__ink\b|dpj__btn|^\d+%$|^(from|to)$/;
+
+/** Regeln „Selektor → opacity“ mit 0 < opacity < 1, die Schrift dämpfen könnten. */
+export function blasseSchrift(css: string): string[] {
+  const ohne = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out: string[] = [];
+  for (const m of ohne.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim().replace(/\s+/g, ' ');
+    const op = /(?<![-\w])opacity:\s*(\d*\.?\d+)/.exec(m[2]);
+    if (!op) continue;
+    const v = Number(op[1]);
+    if (!(v > 0 && v < 1) || NICHT_SCHRIFT.test(sel) || ERLAUBT[sel]) continue;
+    out.push(`${sel} → ${v}`);
+  }
+  return out;
+}
+
 const lum = (hex: string) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -78,6 +101,19 @@ describe('V258: Zustände nie per Durchsichtigkeit blass (Lesbarkeit ≥ 4,5 : 1
 
   it('keine Zustands-Regel in App.css mit opacity', async () => {
     expect(blasseZustaende(await appCss())).toEqual([]);
+  });
+
+  it('V259: erkennt gedämpfte Schrift und lässt Symbole, Glas und Ziehzustände durch', () => {
+    expect(blasseSchrift('.nblock__state { opacity: 0.65; }')).toEqual(['.nblock__state → 0.65']);
+    expect(blasseSchrift('.nblock__state { color: var(--muted); }')).toEqual([]);
+    expect(blasseSchrift('.menu__icon { opacity: 0.85; }')).toEqual([]);
+    expect(blasseSchrift('.tb-ft__hint { opacity: 0.8; }')).toEqual([]);
+    expect(blasseSchrift('.ol__row.is-drag { opacity: 0.45; }')).toEqual([]);
+    expect(blasseSchrift('.x:hover { opacity: 0.9; }')).toEqual([]);
+  });
+
+  it('V259: keine Regel in App.css dämpft Schrift per opacity', async () => {
+    expect(blasseSchrift(await appCss())).toEqual([]);
   });
 
   it('--faded ist hell und dunkel auf jeder Fläche ≥ 4,5 : 1 und bleibt von der Schrift unterscheidbar', async () => {

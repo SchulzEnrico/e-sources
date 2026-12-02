@@ -72,7 +72,7 @@ const euro = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits
 
 /** V100 (J2): Ansicht rechts neben der Projektliste – je Gerät gemerkt; weitere (Gantt …) folgen. */
 /** V252: Ansichten, die „nur in …“ selbst zeigen (keine Sammelzeile über der Seite) */
-const OWN_COMPARE: readonly string[] = ['psp', 'gantt', 'risks', 'changes', 'decide'];
+const OWN_COMPARE: readonly string[] = ['psp', 'gantt', 'risks', 'changes', 'decide', 'kanban'];
 export type ProjectView = 'toc' | 'brief' | 'forms' | 'psp' | 'gantt' | 'net' | 'kanban' | 'backlog' | 'res' | 'risks' | 'changes' | 'decide' | 'feedback' | 'layout';
 // V120 (F-230 Schritt 5, F-231): Kanban nach dem Netzplan – Ausführung nach der Planung
 // V107 (F-225 P8, R1/R3): Risiken und Änderungen nach dem Gantt – Steuerung nach dem Plan
@@ -603,7 +603,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           </>
         )}
         {copyNote.alt && (
-          <button type="button" className="help__run" title={copyNote.alt.hint} onClick={copyNote.alt.run}>
+          <button type="button" className="help__run pj2__ascopy" title={copyNote.alt.hint} onClick={copyNote.alt.run}>
             {copyNote.alt.label}
           </button>
         )}

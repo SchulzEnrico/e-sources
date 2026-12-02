@@ -165,3 +165,50 @@ export function withGhosts<R extends { id: string }>(rows: readonly R[], slots: 
   });
   return out;
 }
+
+/**
+ * V254: Leerzeilen „nur in …“ für flache Listen (Risiken, Änderungen, Entscheidungen) – dieselbe Regel wie im PSP: hinter
+ * dem Gegenstück des Eintrags, der drüben davor steht, sonst ganz oben. Gegenstücke, die hier nicht sichtbar sind, zählen
+ * nicht (flache Liste: kein zugeklappter Zweig).
+ */
+export function listGhosts(here: readonly string[], there: readonly string[], twin: ReadonlyMap<string, string>, only: ReadonlySet<string>): Map<string, GhostRow[]> {
+  const shown = new Set(here);
+  const t = new Map([...twin].filter(([, h]) => shown.has(h)));
+  return ghostSlots(here.map((id) => ({ id, depth: 0 })), there.map((id) => ({ id, depth: 0 })), t, only);
+}
+
+export interface GhostCol {
+  id: string;
+  name: string;
+  /** Bedeutung der Spalte (offen, in Arbeit, erledigt …) */
+  state: string;
+  /** Karten in Reihenfolge (hier: nur die sichtbaren) */
+  ids: readonly string[];
+}
+
+/**
+ * V254: Kanban – Karten, die es nur drüben gibt, stehen blass in der Spalte gleichen Namens (sonst gleicher Bedeutung) an
+ * der Stelle wie drüben. `match` = Spalte hier → passende Spalten drüben, `rest` = Ids drüben ohne passende Spalte hier
+ * oder gar nicht auf dem Board drüben.
+ */
+export function boardGhosts(here: readonly Omit<GhostCol, 'ids'>[], there: readonly GhostCol[], only: readonly string[]): { match: Map<string, GhostCol[]>; rest: string[] } {
+  const want = new Set(only);
+  const match = new Map<string, GhostCol[]>();
+  const placed = new Set<string>();
+  for (const tc of there) {
+    const hc = here.find((c) => norm(c.name) === norm(tc.name)) ?? here.find((c) => c.state === tc.state);
+    const mine = tc.ids.filter((id) => want.has(id));
+    if (!hc || !mine.length) continue;
+    match.set(hc.id, [...(match.get(hc.id) ?? []), tc]);
+    mine.forEach((id) => placed.add(id));
+  }
+  return { match, rest: only.filter((id) => !placed.has(id)) };
+}
+
+/** V254: Leerzeilen einer Kanban-Spalte – `shown` = sichtbare Karten hier, `there` = passende Spalten drüben. */
+export function colGhosts(shown: readonly string[], there: readonly GhostCol[], twin: ReadonlyMap<string, string>, only: readonly string[]): Map<string, GhostRow[]> {
+  const want = new Set(only);
+  const out = new Map<string, GhostRow[]>();
+  for (const tc of there) for (const [k, g] of listGhosts(shown, tc.ids, twin, want)) out.set(k, [...(out.get(k) ?? []), ...g]);
+  return out;
+}

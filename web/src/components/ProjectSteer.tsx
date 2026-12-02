@@ -79,6 +79,8 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
     f === 'strategy' ? T.strategies[v as keyof typeof T.strategies] ?? v
     : f === 'state' ? (kind === 'risk' ? T.riskStates[v as keyof typeof T.riskStates] : T.changeStates[v as keyof typeof T.changeStates]) ?? v
     : f === 'chance' ? T_CP.cmpYes : v);
+  // V254: Reihenfolge drüben wie in deren Liste – für die Leerzeilen „nur in …“
+  const otherOrder = useMemo(() => (cmp ? (kind === 'risk' ? Rk.risksOf(ws, cmp.otherId) : Rk.changesOf(ws, cmp.otherId)).map((n) => n.id) : []), [cmp?.otherId, ws, kind]);
 
   useEffect(() => {
     if (!focus) return;
@@ -162,15 +164,27 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
         </p>
       )}
       {!list.length ? (
-        !adding && <p className="lc__muted">{kind === 'risk' ? T.noRisks : T.noChanges}</p>
+        <>
+          {!adding && <p className="lc__muted">{kind === 'risk' ? T.noRisks : T.noChanges}</p>}
+          {/* V254: auch ohne eigene Einträge stehen die Einträge der anderen Seite blass da (Regel wie im PSP) */}
+          {cmpRow.there > 0 && (
+            <ul className="pj2__ghostlist">
+              {cmpRow.items([], otherOrder).map((it) => {
+                if (!('ghost' in it)) return null;
+                const g = noteById(ws, it.ghost.id);
+                const t = cmpRow.ghostText(g ? titleOf(g) : '');
+                return <li key={`g-${it.ghost.id}`} className="pj2__ghostli" data-cmp="ghost" title={t}><span className="dc__item pj2__ghostitem"><span className="pj2__ghosttext">{t}</span></span></li>;
+              })}
+            </ul>
+          )}
+        </>
       ) : (
         <div className="pjs__body">
           <div className="pjs__left">
             {kind === 'risk' && shape === 'matrix' ? (
-              <RiskMatrix ws={ws} p={p} sel={shown?.id} onPick={(id) => setSel(id)} cmpOf={cmpRow.attrs} />
+              <RiskMatrix ws={ws} p={p} sel={shown?.id} onPick={(id) => setSel(id)} cmpOf={cmpRow.attrs} ghosts={cmpRow.there ? cmpRes?.onlyB : undefined} ghostText={cmpRow.ghostText} />
             ) : (
               <table className="pc__table pjs__table" aria-labelledby={`${base}-head`}>
-                {cmpRow.there > 0 && cmp && <caption className="lc__muted pj2__only">{T_CP.cmpListThere(cmpRow.there, cmp.other, T_CP.cmpWhat[kind])}</caption>}
                 <thead>
                   {kind === 'risk' ? (
                     <tr>
@@ -195,7 +209,19 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
                   )}
                 </thead>
                 <tbody>
-                  {list.map((n, i) => {
+                  {cmpRow.items(list, otherOrder).map((it) => {
+                    // V254: blasse Leerzeile „nur in …“ an der Stelle, an der der Eintrag drüben steht (Regel wie im PSP)
+                    if ('ghost' in it) {
+                      const g = noteById(ws, it.ghost.id);
+                      const t = cmpRow.ghostText(g ? titleOf(g) : '');
+                      return (
+                        <tr key={`g-${it.ghost.id}`} className="pj2__ghost" data-cmp="ghost" title={t}>
+                          <td />
+                          <th scope="row" colSpan={kind === 'risk' ? 7 : 5}><span className="pj2__ghosttext">{t}</span></th>
+                        </tr>
+                      );
+                    }
+                    const { row: n, i } = it;
                     const on = n.id === shown?.id;
                     const code = Rk.steerCode(ws, n);
                     const btn = (
@@ -267,7 +293,15 @@ export function ProjectSteer({ ws, p, kind, dispatch, say, focus, focusAt }: { w
 }
 
 /** R3: Risikomatrix 5 × 5 – Zeilen W 5…1, Spalten A 1…5; Zelle mit Nummern; Pfeile wandern (Raster). */
-function RiskMatrix({ ws, p, sel, onPick, cmpOf }: { ws: Workspace; p: Project; sel?: string; onPick: (id: string) => void; cmpOf?: (id: string) => Record<string, string> }) {
+function RiskMatrix({ ws, p, sel, onPick, cmpOf, ghosts, ghostText }: { ws: Workspace; p: Project; sel?: string; onPick: (id: string) => void; cmpOf?: (id: string) => Record<string, string>; ghosts?: readonly string[]; ghostText?: (title: string) => string }) {
+  // V254: Risiken nur drüben – blass in dem Feld, in dem sie drüben stehen (gleiche W und A), unbewertete bei „ohne Bewertung“
+  const ghostNotes = (ghosts ?? []).map((id) => noteById(ws, id)).filter((n): n is Note => !!n && Rk.riskOpen(n.risk));
+  const ghostChip = (n: Note) => {
+    const t = ghostText?.(titleOf(n)) ?? '';
+    return <span key={`g-${n.id}`} className="pjs__dot pj2__ghostdot" data-cmp="ghost" title={t} role="note" aria-label={t}>◌</span>;
+  };
+  const ghostsAt = (pv: number, iv: number) => ghostNotes.filter((n) => n.risk?.p === pv && n.risk?.i === iv).map(ghostChip);
+  const ghostsUnrated = ghostNotes.filter((n) => !n.risk?.p || !n.risk?.i);
   const m = Rk.riskMatrix(ws, p.id);
   const unrated = Rk.unratedRisks(ws, p.id);
   const grid = useRef<HTMLTableElement>(null);
@@ -314,6 +348,7 @@ function RiskMatrix({ ws, p, sel, onPick, cmpOf }: { ws: Workspace; p: Project; 
                           </button>
                         );
                       })}
+                      {ghostsAt(row.p, cell.i)}
                     </div>
                   </td>
                 );
@@ -329,12 +364,13 @@ function RiskMatrix({ ws, p, sel, onPick, cmpOf }: { ws: Workspace; p: Project; 
         </tbody>
       </table>
       <p className="pjs__axes" aria-hidden="true">↑ {T.matrixP} · → {T.matrixI}</p>
-      {unrated.length > 0 && (
+      {(unrated.length > 0 || ghostsUnrated.length > 0) && (
         <p className="lc__muted">
-          {T.unrated(unrated.length)}{' '}
+          {unrated.length > 0 && <>{T.unrated(unrated.length)}{' '}</>}
           {unrated.map((n) => (
             <button key={n.id} type="button" className="pjs__dot" onClick={() => onPick(n.id)} title={titleOf(n)}>{Rk.steerCode(ws, n)}</button>
           ))}
+          {ghostsUnrated.map(ghostChip)}
         </p>
       )}
     </div>

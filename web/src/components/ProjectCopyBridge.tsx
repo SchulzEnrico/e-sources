@@ -4,6 +4,7 @@
 import { createContext, useContext, type DragEvent } from 'react';
 import { isCopyPayload, type CopyPayload } from '../workspace/projectCopyRun';
 import { PROJECT_SPLIT_TEXT as SPLIT } from '../workspace/terms';
+import { listGhosts, withGhosts, type GhostRow } from '../workspace/projectCompare';
 
 export type { CopyPayload };
 
@@ -124,13 +125,29 @@ export function joinAxes(all: readonly { lead: number; tail: number; w: number }
  */
 export function cmpList(
   cmp: CompareView | null,
-  res: { a: Map<string, { mark: 'same' | 'diff'; diff: Record<string, string> }>; onlyA: string[]; onlyB: string[] } | null,
+  res: { a: Map<string, { mark: 'same' | 'diff'; diff: Record<string, string> }>; b?: Map<string, { other: string }>; onlyA: string[]; onlyB: string[] } | null,
   self: string,
   label: (field: string) => string,
   show?: (field: string, value: string) => string,
-): { attrs: (id: string) => Record<string, string>; there: number } {
-  if (!cmp || !res) return { attrs: () => ({}), there: 0 };
+): {
+  attrs: (id: string) => Record<string, string>;
+  there: number;
+  /** V254: Einträge und blasse Leerzeilen „nur in …“ an der passenden Stelle (Reihenfolge drüben `thereOrder`) */
+  items: <T extends { id: string }>(list: readonly T[], thereOrder: readonly string[]) => ({ row: T; i: number } | { ghost: GhostRow })[];
+  /** V254: Text einer Leerzeile („◌ Titel – nur in „Projekt““) */
+  ghostText: (title: string) => string;
+} {
+  const plain = <T extends { id: string }>(list: readonly T[]) => list.map((row, i) => ({ row, i }));
+  if (!cmp || !res) return { attrs: () => ({}), there: 0, items: plain, ghostText: () => '' };
   const text = { same: SPLIT.cmpSame(cmp.other), diff: SPLIT.cmpDiff(cmp.other), only: SPLIT.cmpOnly(self) };
   const only = new Set(res.onlyA);
-  return { attrs: (id) => cmpAttrs(cmp.mode, res.a.get(id), only.has(id), text, label, show), there: cmp.mode === 'diff' ? res.onlyB.length : 0 };
+  const diff = cmp.mode === 'diff';
+  const twin = new Map([...(res.b ?? new Map<string, { other: string }>())].map(([id, e]) => [id, e.other]));
+  return {
+    attrs: (id) => cmpAttrs(cmp.mode, res.a.get(id), only.has(id), text, label, show),
+    there: diff ? res.onlyB.length : 0,
+    items: (list, thereOrder) =>
+      diff && res.onlyB.length ? withGhosts(list, listGhosts(list.map((x) => x.id), thereOrder, twin, new Set(res.onlyB))) : plain(list),
+    ghostText: (title) => SPLIT.cmpGhost(title, cmp.other),
+  };
 }

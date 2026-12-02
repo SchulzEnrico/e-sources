@@ -52,6 +52,7 @@ import { WATCH_TEXT as WT } from '../workspace/terms';
 import { BTN_TEXT, SCRUM_TEXT as ST, PROJECT_SPLIT_TEXT as SPLIT } from '../workspace/terms';
 import { cmpAttrs, useCompare } from './ProjectCopyBridge';
 import * as Pk from '../workspace/projectKanban';
+import { boardGhosts, colGhosts, withGhosts } from '../workspace/projectCompare';
 import { SprintLine, SprintPull } from './SprintLine';
 import { SprintStats } from './SprintCharts';
 
@@ -509,6 +510,26 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const cmp = useCompare();
   const cmpCard = (id: string): Record<string, string> =>
     cmp ? cmpAttrs(cmp.mode, cmp.tasks.get(id), cmp.onlyHere.has(id), { same: SPLIT.cmpSame(cmp.other), diff: SPLIT.cmpDiff(cmp.other), only: SPLIT.cmpOnly(cmp.self) }, (f) => SPLIT.cmpFields[f] ?? f) : {};
+  // V254: Karten nur drüben – blass in der Spalte gleichen Namens (sonst gleicher Bedeutung) an der Stelle wie drüben;
+  // ohne passende Spalte (oder in Tabelle, Zeitleiste …) eine Zeile über dem Board; Leerkarten folgen denselben Regeln wie
+  // echte Karten (erledigte im Modus „Offen“ eingeklappt)
+  const ghostCmp = cmp && cmp.mode === 'diff' && cmp.onlyThere.length ? cmp : null;
+  const ghostBoard = (() => {
+    if (!ghostCmp) return null;
+    const ob = Pk.projectBoards(ws, ghostCmp.otherId)[0];
+    const there = (ob?.cols ?? []).map((c) => ({ id: c.id, name: c.name, state: Sh.colStateOf(c), ids: c.ids }));
+    return boardGhosts(cols.map((c) => ({ id: c.id, name: c.name, state: Sh.colStateOf(c) })), there, ghostCmp.onlyThere);
+  })();
+  const ghostCard = (id: string) => {
+    const g = No.noteById(ws, id);
+    const t = SPLIT.cmpGhost(g ? title(g) : '', ghostCmp?.other ?? '');
+    return (
+      <li key={`g-${id}`} className="kcard pj2__ghostcard" data-cmp="ghost" title={t}>
+        <span className="pj2__ghosttext">{t}</span>
+      </li>
+    );
+  };
+  const ghostRest = ghostCmp && ghostBoard ? (kview === 'board' ? ghostBoard.rest : ghostCmp.onlyThere) : [];
   const cardView = (n: Note, c: NoteColumn, dim: boolean) => {
     const t = title(n);
     const fin = finished(n) || n.state === 'review';
@@ -1014,7 +1035,11 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
         )}
         {adding === c.id && addTop > 0 && addBox()}
         <ul className="kcol__body" data-colbody={c.id} aria-label={K.col(c.name)}>
-          {visible.map((n) => cardView(n, c, show === 'all' && finished(n)))}
+          {ghostCmp && ghostBoard?.match.has(c.id)
+            ? withGhosts(visible, colGhosts(visible.map((n) => n.id), ghostBoard.match.get(c.id)!, ghostCmp.twin, ghostCmp.onlyThere.filter((id) => { const g = No.noteById(ws, id); return !(hideDone && g && finished(g) && foldsDone(ws, g)); }))).map((it) =>
+                'ghost' in it ? ghostCard(it.ghost.id) : cardView(it.row, c, show === 'all' && finished(it.row)),
+              )
+            : visible.map((n) => cardView(n, c, show === 'all' && finished(n)))}
           {!visible.length && <li className="kcol__empty">{K.empty}</li>}
         </ul>
         {show === 'open' && doneHere > 0 && (
@@ -1224,6 +1249,11 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             );
           return <KanbanCalendar {...vp} sheetId={sheetId} />;
         })()}
+      {ghostCmp && ghostRest.length > 0 && (
+        <p className="lc__muted pj2__only" role="note">
+          {SPLIT.cmpOnlyThere(ghostRest.length, ghostCmp.other, ghostRest.slice(0, 6).map((id) => { const g = No.noteById(ws, id); return g ? title(g) : ''; }).join(' · ') + (ghostRest.length > 6 ? ' …' : ''))}
+        </p>
+      )}
       <div className="kanban__board" ref={boardRef} aria-label={K.board(v.name)} role="group" hidden={kview !== 'board'}>
         {cols.map(column)}
         <div className="kcol kcol--new">

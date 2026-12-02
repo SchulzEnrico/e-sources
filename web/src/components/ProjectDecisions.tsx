@@ -93,6 +93,8 @@ export function Decisions({ ws, p, dispatch, say, open, scope: scope0, inPad, on
   const cmp = useCompare();
   const cmpRes = useMemo(() => (cmp && p ? compareDecisions(ws, p.id, cmp.otherId) : null), [cmp?.otherId, ws, p?.id]);
   const cmpItem = cmpList(cmp, cmpRes, p?.name ?? '', (f) => T_CP.cmpListFields[f] ?? f, (f, v) => (f === 'state' ? T.states[v] ?? v : v));
+  // V254: Reihenfolge drüben wie in deren Liste – für die Leerzeilen „nur in …“
+  const otherOrder = useMemo(() => (cmp ? Dc.decisionsFor(ws, cmp.otherId).map((x) => x.id) : []), [cmp?.otherId, ws]);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -167,10 +169,20 @@ export function Decisions({ ws, p, dispatch, say, open, scope: scope0, inPad, on
           <button type="submit" className="fbq__save" disabled={!name.trim()}>{T.addOk}</button>
         </form>
       )}
-      {cmpItem.there > 0 && cmp && <p className="lc__muted pj2__only" role="note">{T_CP.cmpListThere(cmpItem.there, cmp.other, T_CP.cmpWhat.decision)}</p>}
       {list.length > 0 ? (
         <ul className="dc__list" aria-label={T.listLabel}>
-          {list.map((x) => (
+          {cmpItem.items(list, otherOrder).map((it) => {
+            // V254: blasse Leerzeile „nur in …“ an der Stelle, an der die Entscheidung drüben steht (Regel wie im PSP)
+            if ('ghost' in it) {
+              const t = cmpItem.ghostText(Dc.decisionsOf(ws).find((y) => y.id === it.ghost.id)?.title ?? '');
+              return (
+                <li key={`g-${it.ghost.id}`} className="pj2__ghostli" data-cmp="ghost" title={t}>
+                  <span className="dc__item pj2__ghostitem"><span className="pj2__ghosttext">{t}</span></span>
+                </li>
+              );
+            }
+            const x = it.row;
+            return (
             <li key={x.id}>
               <button type="button" className={`dc__item${x.id === d?.id ? ' is-on' : ''}`} aria-pressed={x.id === d?.id} onClick={() => (setSel(x.id), setMsg(null))} {...cmpItem.attrs(x.id)}>
                 <span className="dc__itemtitle">{x.title}</span>
@@ -184,10 +196,23 @@ export function Decisions({ ws, p, dispatch, say, open, scope: scope0, inPad, on
                 </button>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : (
-        !adding && <p className="lc__muted">{p || (shownScope !== 'all' && shownScope !== 'free') ? T.none : shownScope === 'free' ? T.noneFree : T.noneAll}</p>
+        <>
+          {!adding && <p className="lc__muted">{p || (shownScope !== 'all' && shownScope !== 'free') ? T.none : shownScope === 'free' ? T.noneFree : T.noneAll}</p>}
+          {/* V254: auch ohne eigene Entscheidungen stehen die der anderen Seite blass da */}
+          {cmpItem.there > 0 && (
+            <ul className="dc__list pj2__ghostlist">
+              {cmpItem.items([] as Decision[], otherOrder).map((it) => {
+                if (!('ghost' in it)) return null;
+                const t = cmpItem.ghostText(Dc.decisionsOf(ws).find((y) => y.id === it.ghost.id)?.title ?? '');
+                return <li key={`g-${it.ghost.id}`} className="pj2__ghostli" data-cmp="ghost" title={t}><span className="dc__item pj2__ghostitem"><span className="pj2__ghosttext">{t}</span></span></li>;
+              })}
+            </ul>
+          )}
+        </>
       )}
       {msg && (
         <p className="sheet__msg dc__msg" role="status">

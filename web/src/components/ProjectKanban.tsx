@@ -15,7 +15,8 @@ import * as Pk from '../workspace/projectKanban';
 import * as Sp from '../workspace/sprints';
 import { flowsOf } from '../workspace/sheets';
 import { PROJECT_KANBAN_TEXT as T, SCRUM_TEXT as ST, TERMS } from '../workspace/terms';
-import { isCopyKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { isCopyKey, startCopyDrag, useCompare, useCopyBridge } from './ProjectCopyBridge';
+import { noteById, titleOf } from '../workspace/notes';
 import { PROJECT_SPLIT_TEXT as CP } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { newId } from '../workspace/workspace';
@@ -31,6 +32,7 @@ export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p
   const boards = Pk.projectBoards(ws, p.id);
   // V251 (F-260 ZP3): Kanban-Aufbau (Spalten, Farben, Regeln, eigene Felder – keine Karten) in das Projekt der anderen Seite
   const bridge = useCopyBridge();
+  const cmp = useCompare();
   const [pick, setPick] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
   const tell = (text: string, undo?: () => void) => {
@@ -86,6 +88,10 @@ export function ProjectKanban({ ws, p, dispatch, say, desk }: { ws: Workspace; p
           </button>
         </p>
         {c.elsewhere.length > 0 && <p className="lc__muted">{T.elsewhere(c.elsewhere.length)}</p>}
+        {/* V254: ohne eigenes Board – Vorgänge nur drüben als Zeile (sonst stehen sie blass in den Spalten) */}
+        {cmp?.mode === 'diff' && cmp.onlyThere.length > 0 && (
+          <p className="lc__muted pj2__only" role="note">{CP.cmpOnlyThere(cmp.onlyThere.length, cmp.other, cmp.onlyThere.slice(0, 6).map((id) => { const n = noteById(ws, id); return n ? titleOf(n) : ''; }).join(' · ') + (cmp.onlyThere.length > 6 ? ' …' : ''))}</p>
+        )}
         {line}
       </section>
     );

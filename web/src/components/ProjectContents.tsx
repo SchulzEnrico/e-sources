@@ -77,9 +77,14 @@ export function ContentsRail({ ws, p, current, onOpen }: { ws: Workspace; p: Pro
   useEffect(() => {
     const side = nav.current?.parentElement;
     if (!side || typeof ResizeObserver === 'undefined') return;
+    // V254 (Beobachtung V249): schmal beginnt „Inhalt“ zugeklappt (das aktuelle Kapitel steht daneben) – sonst beginnen
+    // die Blätter zweier Seiten verschieden hoch; wer es braucht, klappt es auf
+    let was = false;
     const ro = new ResizeObserver(() => {
       const n = side.clientWidth < NARROW_PX;
       side.classList.toggle('is-narrow', n);
+      if (n && !was) setShut(true);
+      was = n;
       setNarrow(n);
     });
     ro.observe(side);

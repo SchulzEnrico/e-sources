@@ -188,7 +188,9 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'pjCompare', sel: '.pj__cmpwheel', affects: ['.pj2__body'], help: 'projectSplit', tour: 'projects' },
   { id: 'pjLink', sel: '.pj__link', affects: ['.pj2__body'], help: 'projectSplit', tour: 'projects' },
   { id: 'pjSwap', sel: '.pj2__swap', help: 'projectSplit' },
-  { id: 'pjGhost', sel: 'tr.pj2__ghost', help: 'projectSplit' },
+  { id: 'pjGhost', sel: '[data-cmp="ghost"]', help: 'projectSplit' },
+  // V254: „Als Kopie“ in der Meldung nach dem Ziehen eines Dokuments
+  { id: 'pjAsCopy', sel: '.pj2__ascopy', help: 'projectSplit' },
   { id: 'pjAxis', sel: '.pj2__axis', help: 'projectSplit' },
 ];
 

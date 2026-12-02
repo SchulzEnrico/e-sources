@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Decision, Note, Workspace } from './types';
 import * as W from './workspace';
 import * as Pj from './projects';
-import { compareBy, compareDecisions, compareSteer, ghostSlots, withGhosts } from './projectCompare';
+import { boardGhosts, colGhosts, compareBy, compareDecisions, compareSteer, ghostSlots, listGhosts, withGhosts } from './projectCompare';
 
 const note = (id: string, extra: Partial<Note> = {}): Note => ({ id, title: id, text: '', state: 'open', trail: [], created: 1, changed: 1, ...extra }) as Note;
 const r = (id: string, depth: number) => ({ id, depth });
@@ -59,5 +59,39 @@ describe('F-260 Schritt 4 Rest: Vergleich weiterer Listen, Leerzeilen an der pas
     const shut = ghostSlots([r('a', 0), r('b', 0), r('b1', 1)], there, twin, only, new Set(['a']));
     expect(shut.has('a')).toBe(false);
     expect([...shut.values()].flat().map((g) => g.id)).toEqual(['x', 'z', 'z1']);
+  });
+});
+
+describe('V254: Leerzeilen „nur in …“ auch in Listen und im Kanban (eine Regel wie im PSP)', () => {
+  it('listGhosts: hinter dem Gegenstück des Vorgängers drüben, sonst ganz oben; unsichtbare Gegenstücke zählen nicht', () => {
+    // drüben: X (nur drüben), B1, Y (nur drüben), C1, Z (nur drüben); hier: A, B, C (B = B1, C = C1)
+    const twin = new Map([['B1', 'B'], ['C1', 'C']]);
+    const only = new Set(['X', 'Y', 'Z']);
+    const s = listGhosts(['A', 'B', 'C'], ['X', 'B1', 'Y', 'C1', 'Z'], twin, only);
+    expect(s.get('')!.map((g) => g.id)).toEqual(['X']);
+    expect(s.get('B')!.map((g) => g.id)).toEqual(['Y']);
+    expect(s.get('C')!.map((g) => g.id)).toEqual(['Z']);
+    // C hier ausgeblendet: Z rückt hinter B (nach Y) – kein Verlust
+    const t = listGhosts(['A', 'B'], ['X', 'B1', 'Y', 'C1', 'Z'], twin, only);
+    expect(t.get('B')!.map((g) => g.id)).toEqual(['Y', 'Z']);
+    const items = withGhosts([{ id: 'A' }, { id: 'B' }], t).map((x) => ('ghost' in x ? `◌${x.ghost.id}` : x.row.id));
+    expect(items).toEqual(['◌X', 'A', 'B', '◌Y', '◌Z']);
+  });
+
+  it('boardGhosts/colGhosts: Spalte gleichen Namens, sonst gleicher Bedeutung; ohne passende Spalte in „rest“', () => {
+    const here = [
+      { id: 'h1', name: 'Offen', state: 'todo' },
+      { id: 'h2', name: 'Läuft', state: 'doing' },
+    ];
+    const there = [
+      { id: 't1', name: ' offen ', state: 'todo', ids: ['a1', 'n1'] },
+      { id: 't2', name: 'In Arbeit', state: 'doing', ids: ['n2'] },
+      { id: 't3', name: 'Fertig', state: 'done', ids: ['n3'] },
+    ];
+    const g = boardGhosts(here, there, ['n1', 'n2', 'n3', 'n4']);
+    expect([...g.match.keys()]).toEqual(['h1', 'h2']);
+    expect(g.rest).toEqual(['n3', 'n4']);
+    const s = colGhosts(['a'], g.match.get('h1')!, new Map([['a1', 'a']]), ['n1', 'n2', 'n3', 'n4']);
+    expect(s.get('a')!.map((x) => x.id)).toEqual(['n1']);
   });
 });

@@ -5244,6 +5244,9 @@ describe('Umschalt-Rad (F-216)', () => {
     expect(MW.neighbours(0, 3, true)).toEqual({ prev: 2, next: 1 });
     expect(MW.neighbours(0, 1, true)).toEqual({ prev: null, next: null });
     expect(MW.COMMIT_MS).toBe(300);
+    // V257: nicht übernommene Wahl dreht zurück – kurz nach dem Schalten, vor der nächsten Bedienung
+    expect(MW.BACK_MS).toBeGreaterThan(0);
+    expect(MW.BACK_MS).toBeLessThan(MW.COMMIT_MS);
   });
 });
 describe('F6 reihum (F-206 N13, V85)', () => {

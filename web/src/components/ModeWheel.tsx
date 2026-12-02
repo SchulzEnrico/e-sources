@@ -13,7 +13,7 @@
  */
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { IconName } from '../workspace/icons';
-import { COMMIT_MS, DRAG_PX, clickTurn, keyTurn, turnFrom, valueText, wrapsFor } from '../workspace/modeWheel';
+import { BACK_MS, COMMIT_MS, DRAG_PX, clickTurn, keyTurn, turnFrom, valueText, wrapsFor } from '../workspace/modeWheel';
 import { WHEEL_TEXT } from '../workspace/terms';
 import { Icon } from './Icon';
 
@@ -80,6 +80,12 @@ export function ModeWheel(props: {
   // verstecktes Rad in der Überlauf-Leiste wird sichtbar und steht auf 0) und darf den Wert nicht umstellen
   const touched = useRef(0);
   const touch = () => (touched.current = Date.now());
+  // V257: Wert und Raste von außen für die Prüfung nach dem Übernehmen (siehe commit)
+  const valueNow = useRef(value);
+  valueNow.current = value;
+  const targetNow = useRef(target);
+  targetNow.current = target;
+  const back = useRef(0);
 
   const opt = (i: number) => band[((i % band.length) + band.length) % band.length];
   const optIndex = (i: number) => options.indexOf(opt(i)); // -1 = Zwischenwert
@@ -111,6 +117,7 @@ export function ModeWheel(props: {
     () => () => {
       window.clearTimeout(settle.current);
       window.clearTimeout(commit.current);
+      window.clearTimeout(back.current);
     },
     [],
   );
@@ -150,7 +157,21 @@ export function ModeWheel(props: {
         own.current = false;
         setTurning(false);
         const id = opt(k)?.id;
-        if (id && id !== value) onChange(id);
+        if (id && id !== value) {
+          const was = value;
+          onChange(id);
+          // V257 (allgemeine Regel): Das Rad zeigt nie eine Wahl, die nicht gilt. Übernimmt die Anwendung
+          // den Wert nicht (z. B. dasselbe Projekt wie auf der anderen Seite), dreht es auf den geltenden zurück.
+          window.clearTimeout(back.current);
+          back.current = window.setTimeout(() => {
+            back.current = 0;
+            const bb = box.current;
+            if (!bb || own.current || settle.current || commit.current || valueNow.current !== was) return;
+            bb.scrollTop = targetNow.current * ROW;
+            setAt(targetNow.current);
+            curve();
+          }, BACK_MS);
+        }
       }, Math.max(0, COMMIT_MS - SETTLE_MS));
     }, SETTLE_MS);
   };

@@ -12,6 +12,8 @@ export const NOTCH_PX = 40;
 export const SWIPE_PX = 24;
 /** U1: Das Rad schaltet 0,3 s nach der letzten Raste (dazwischen nur anzeigen). */
 export const COMMIT_MS = 300;
+/** V257: So lange nach dem Übernehmen prüft das Rad, ob die Anwendung den Wert angenommen hat – sonst dreht es auf den geltenden zurück. */
+export const BACK_MS = 250;
 /** Ab diesem Weg (px) ist ein Zeigerdruck ein Wischen und kein Klick. */
 export const DRAG_PX = 6;
 

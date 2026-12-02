@@ -405,9 +405,28 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
     window.addEventListener('resize', measure);
     return () => (ro.disconnect(), mo.disconnect(), window.removeEventListener('resize', measure));
   }, [!!second, split.mode]);
+  // V257 (allgemeine Regel): Nimmt die erste Seite das Projekt der zweiten (Rad, Liste, Suche – jeder Weg),
+  // tauschen die Seiten: das vorige Projekt wandert hinüber, statt dass drüben still irgendein anderes erscheint.
+  // Maßstab ist das Projekt, das drüben zu sehen war – split.project kann leer sein (drüben steht dann das erste andere).
+  const shownBefore = useRef<string | undefined>(undefined);
+  const secondBefore = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const was = shownBefore.current, there = secondBefore.current;
+    shownBefore.current = shown?.id;
+    secondBefore.current = second?.id;
+    if (!shown || split.mode === 'one' || !was || was === shown.id || there !== shown.id) return;
+    const back = allList.find((p) => p.id === was);
+    if (!back) return;
+    setSplit({ project: back.id });
+    secondBefore.current = back.id;
+    tell(PROJECT_SPLIT_TEXT.swapped(shown.name, back.name));
+  }, [shown?.id, second?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const swapPanes = (quiet?: unknown) => {
     if (!second || !shown) return;
     const a = shown, v = view;
+    // V257: der Tausch ist gewollt – die Tausch-Regel oben soll ihn nicht noch einmal melden
+    shownBefore.current = second.id;
+    secondBefore.current = a.id;
     setSel(second.id);
     setView(split.view);
     setSplit({ project: a.id, view: v });
@@ -1554,7 +1573,8 @@ export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, o
         </button>
         <span className="layouts__label pj__wheel">
           <span aria-hidden="true">{S.project}</span>
-          <ModeWheel label={S.projectLabel} value={project.id} options={all.map((x) => ({ id: x.id, name: x.name }))} onChange={(id) => (onProject(id), here(S.picked(all.find((x) => x.id === id)?.name ?? '')))} />
+          {/* V257 (allgemeine Regel): ein Rad bietet nur an, was auch geht – das Projekt der ersten Seite steht hier nicht zur Wahl */}
+          <ModeWheel label={S.projectLabel} value={project.id} options={all.filter((x) => x.id !== firstId).map((x) => ({ id: x.id, name: x.name }))} onChange={(id) => (onProject(id), here(S.picked(all.find((x) => x.id === id)?.name ?? '')))} />
         </span>
         <span className="layouts__label pj__wheel pj__viewwheel">
           <span aria-hidden="true">{PSP_TEXT.view}</span>

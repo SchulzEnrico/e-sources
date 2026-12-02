@@ -60,7 +60,7 @@ import { arrangeText, colorWord, deskFocusOf, effectOf, focusOf, placeText, poin
 import { snapColors, snapDesign } from './workspace/reset';
 import { loadRecent, newestSources, recentLists, recentSources, saveRecent, touch } from './workspace/recent';
 import { edgeFor, sizeCmdOf, sizeStep } from './workspace/sizing';
-import { contrastWarning, hasOwnLook, lookOf, pickLook, shownAccent, THEMES, resolveTheme, rgbOf, inkOn, accentInk, chipToneInk, cardGrounds } from './workspace/look';
+import { contrastWarning, hasOwnLook, lookOf, pickLook, shownAccent, THEMES, resolveTheme, rgbOf, inkOn, accentInk, chipToneInk, cardGrounds, chipButtonGrounds, cssHex } from './workspace/look';
 import { MAIN_NAME, collectedDesks, deskGone, deskRing, deskSaid, nextWindowName, stepDesk, windowList, windowName, windowUrl, winFromSearch } from './workspace/windows';
 import { openAppWindow, useOpenWindows, windowTarget } from './workspace/useWindows';
 import { type MoveTarget, fetchPanels, moveTargets, setupOfWindow } from './workspace/move';
@@ -484,17 +484,22 @@ function DeskApp(props: DeskProps) {
     root.style.removeProperty('--muted-chip');
     root.style.removeProperty('--faded-chip');
     const cs = getComputedStyle(root);
-    const hexOf = (v: string) => {
-      const t = v.trim().toLowerCase();
-      return /^#[0-9a-f]{3}$/.test(t) ? '#' + [...t.slice(1)].map((c) => c + c).join('') : t;
+    // V262: Variablen über ein Probe-Element aufgelöst – auch color-mix()/var() (Terminal) gehen so in die Rechnung ein
+    const probe = document.createElement('span');
+    probe.style.display = 'none';
+    root.appendChild(probe);
+    const val = (n: string) => {
+      probe.style.color = `var(${n})`;
+      return cssHex(getComputedStyle(probe).color);
     };
-    const val = (n: string) => hexOf(cs.getPropertyValue(n));
     const neu = [val('--neu-top'), val('--neu-bottom')];
     const accentShown = shownAccent(look.accent, shownTheme);
     const triple = (n: string) => '#' + cs.getPropertyValue(n).split(',').map((x) => Number(x.trim()).toString(16).padStart(2, '0')).join('');
     const cards = cardGrounds(accentShown, triple('--hi'), triple('--lo'), neu);
-    root.style.setProperty('--muted-chip', chipToneInk(val('--muted'), val('--text'), accentShown, neu, cards));
-    root.style.setProperty('--faded-chip', chipToneInk(val('--faded'), val('--text'), accentShown, neu, cards));
+    const grounds = [...cards, ...chipButtonGrounds(accentShown, triple('--hi'), triple('--lo'), neu)];
+    root.style.setProperty('--muted-chip', chipToneInk(val('--muted'), val('--text'), accentShown, neu, grounds));
+    root.style.setProperty('--faded-chip', chipToneInk(val('--faded'), val('--text'), accentShown, neu, grounds));
+    probe.remove();
   }, [shownTheme, look.accent]);
   const lookWarning = (() => {
     const w = contrastWarning(look.accent, shownTheme);

@@ -171,14 +171,19 @@ export async function darstellung(theme, accent = '#c8ccd6') {
   root.style.removeProperty('--muted-chip');
   root.style.removeProperty('--faded-chip');
   const cs = getComputedStyle(root);
-  const hexOf = (v) => { const t = v.trim().toLowerCase(); return /^#[0-9a-f]{3}$/.test(t) ? '#' + [...t.slice(1)].map((c) => c + c).join('') : t; };
-  const val = (n) => hexOf(cs.getPropertyValue(n));
+  // V262: wie App.tsx – Variablen über ein Probe-Element aufgelöst (auch color-mix()/var())
+  const probe = document.createElement('span');
+  probe.style.display = 'none';
+  root.appendChild(probe);
+  const val = (n) => { probe.style.color = `var(${n})`; return L.cssHex(getComputedStyle(probe).color); };
   const neu = [val('--neu-top'), val('--neu-bottom')];
   const acc = L.shownAccent(accent, theme);
   const triple = (n) => '#' + cs.getPropertyValue(n).split(',').map((x) => Number(x.trim()).toString(16).padStart(2, '0')).join('');
   const cards = L.cardGrounds(acc, triple('--hi'), triple('--lo'), neu);
-  root.style.setProperty('--muted-chip', L.chipToneInk(val('--muted'), val('--text'), acc, neu, cards));
-  root.style.setProperty('--faded-chip', L.chipToneInk(val('--faded'), val('--text'), acc, neu, cards));
+  const grounds = [...cards, ...L.chipButtonGrounds(acc, triple('--hi'), triple('--lo'), neu)];
+  root.style.setProperty('--muted-chip', L.chipToneInk(val('--muted'), val('--text'), acc, neu, grounds));
+  root.style.setProperty('--faded-chip', L.chipToneInk(val('--faded'), val('--text'), acc, neu, grounds));
+  probe.remove();
   await new Promise((r) => requestAnimationFrame(() => r()));
   // V261: Übergänge sofort an ihr Ende setzen – in einem nicht gezeigten oder gedrosselten Fenster laufen sie nie zu Ende
   for (let i = 0; i < 3; i++) {

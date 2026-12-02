@@ -112,6 +112,16 @@ export function contrast(a: string, b: string): number {
  */
 export const INK_GROUND: Partial<Record<Shown, string[]>> = { light: ['#d9dce3', '#ffffff'], dark: ['#2e2e34', '#0c0c0f'] };
 
+/**
+ * V262 (Lesbarkeitsprüfung Cockpit): In den Retro-Designs stand die Akzent-Tinte nur gegen den Schreibtisch
+ * (BACKGROUND) geprüft; Fenster- und Kopfflächen sind dort etwas dunkler getönt (Überschrift „Cockpit“ 4,0–4,5 : 1).
+ * Allgemeine Regel: Außer dem Schreibtisch zählt eine um RETRO_SHADE zu Schwarz gemischte Stufe als Fläche.
+ */
+export const RETRO_SHADE = 0.08;
+export function inkGrounds(shown: Shown): string[] {
+  return INK_GROUND[shown] ?? [BACKGROUND[shown], mix(BACKGROUND[shown], '#000000', RETRO_SHADE)];
+}
+
 /** Mischt zwei #rrggbb-Farben (t = Anteil von b, 0 bis 1). */
 export function mix(a: string, b: string, t: number): string {
   const x = rgbOf(a);
@@ -126,7 +136,7 @@ export function mix(a: string, b: string, t: number): string {
  */
 export function accentInk(accent: string, shown: Shown): string {
   const base = shownAccent(accent, shown);
-  const grounds = INK_GROUND[shown] ?? [BACKGROUND[shown]];
+  const grounds = inkGrounds(shown);
   const enough = (c: string) => grounds.every((g) => contrast(c, g) >= CONTRAST_MIN);
   if (enough(base)) return base;
   const to = luminance(grounds[0]) > 0.18 ? '#000000' : '#ffffff';
@@ -168,7 +178,7 @@ function over(top: [number, number, number], a: number, base: string): string {
  * color-mix(Akzent 14 %, rgba(--hi, 0.14)) und color-mix(Akzent 6 %, rgba(--lo, 0.2)) wie im Stylesheet gerechnet.
  * `hi`/`lo` als #rrggbb.
  */
-export function cardGrounds(accent: string, hi: string, lo: string, bases: string[]): string[] {
+export function cardGrounds(accent: string, hi: string, lo: string, bases: string[], top: [number, number] = [0.14, 0.14]): string[] {
   if (![accent, hi, lo, ...bases].every(isHex)) return [];
   const stop = (p: number, other: string, a: number): [[number, number, number], number] => {
     const A = rgbOf(accent);
@@ -176,8 +186,36 @@ export function cardGrounds(accent: string, hi: string, lo: string, bases: strin
     const alpha = p + (1 - p) * a;
     return [A.map((c, i) => (p * c + (1 - p) * a * O[i]) / alpha) as [number, number, number], alpha];
   };
-  const stops = [stop(0.14, hi, 0.14), stop(0.06, lo, 0.2)];
+  const stops = [stop(top[0], hi, top[1]), stop(0.06, lo, 0.2)];
   return bases.flatMap((b) => stops.map(([c, a]) => over(c, a, b)));
+}
+
+/**
+ * V262 (Lesbarkeit Kartenfenster): Knöpfe in Kartenfenster und offener Notiz liegen über dem Chip-Ton – ihre Stufen
+ * color-mix(Akzent 6 %, rgba(--hi, 0.08)) und color-mix(Akzent 6 %, rgba(--lo, 0.2)) über jeder Stufe des Chip-Tons.
+ * Gehört zu den Flächen, auf denen --muted-chip/--faded-chip reichen müssen (leere Schilder „Aufwand“/„Projekt“ vorher 4,0 : 1).
+ */
+export function chipButtonGrounds(accent: string, hi: string, lo: string, neu: string[]): string[] {
+  if (![accent, ...neu].every(isHex)) return [];
+  const chip = neu.flatMap((n) => CHIP_TONE_ALPHAS.map((a) => mix(n, accent, a)));
+  return cardGrounds(accent, hi, lo, chip, [0.06, 0.08]);
+}
+
+/**
+ * V262: Farbe aus getComputedStyle (rgb(…), rgba(…) oder color(srgb …)) als #rrggbb – damit auch Designvariablen, die
+ * als color-mix() oder var() angegeben sind (Terminal: --text = --term, --muted gemischt), in die Rechnung eingehen.
+ * Vorher blieben sie ungerechnet (Terminal „Gespeichert“ auf der Speicherleiste 4,0 : 1). Unbekanntes bleibt, wie es ist.
+ */
+export function cssHex(v: string): string {
+  const t = v.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(t)) return t;
+  if (/^#[0-9a-f]{3}$/.test(t)) return '#' + [...t.slice(1)].map((c) => c + c).join('');
+  const h = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  let m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(t);
+  if (m) return '#' + [m[1], m[2], m[3]].map((x) => h(Number(x))).join('');
+  m = /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(t);
+  if (m) return '#' + [m[1], m[2], m[3]].map((x) => h(Number(x) * 255)).join('');
+  return t;
 }
 
 /** Tatsächlich gezeigter Modus; „wie System“ folgt der Einstellung des Geräts. */

@@ -5206,6 +5206,8 @@ export const STEER_TEXT = {
   matrixI: 'Auswirkung',
   matrixCell: (p: number, i: number, n: number) => `W ${p} × A ${i} = ${p * i}: ${n === 0 ? 'kein Risiko' : n === 1 ? '1 Risiko' : `${n} Risiken`}`,
   unrated: (n: number) => (n === 1 ? '1 Risiko ist noch nicht bewertet.' : `${n} Risiken sind noch nicht bewertet.`),
+  // V255: Leerstellen ohne Bewertung stehen nie unbeschriftet da
+  unratedThere: (n: number) => (n === 1 ? 'Ohne Bewertung, nur auf der anderen Seite:' : `${n} ohne Bewertung, nur auf der anderen Seite:`),
   tones: { calm: 'gering', warn: 'mittel', alert: 'hoch', none: 'nicht bewertet' } as Record<'calm' | 'warn' | 'alert' | 'none', string>,
   levels: ['sehr gering', 'gering', 'mittel', 'hoch', 'sehr hoch'],
   levelNone: '—',

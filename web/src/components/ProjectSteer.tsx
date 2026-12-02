@@ -370,7 +370,8 @@ function RiskMatrix({ ws, p, sel, onPick, cmpOf, ghosts, ghostText }: { ws: Work
           {unrated.map((n) => (
             <button key={n.id} type="button" className="pjs__dot" onClick={() => onPick(n.id)} title={titleOf(n)}>{Rk.steerCode(ws, n)}</button>
           ))}
-          {ghostsUnrated.map(ghostChip)}
+          {/* V255: Leerstellen „ohne Bewertung“ immer mit eigener Beschriftung – auch ohne eigene unbewertete Risiken */}
+          {ghostsUnrated.length > 0 && <span className="pjs__unratedthere">{T.unratedThere(ghostsUnrated.length)}{' '}{ghostsUnrated.map(ghostChip)}</span>}
         </p>
       )}
     </div>

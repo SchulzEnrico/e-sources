@@ -9507,11 +9507,17 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .dc__lock { margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(var(--accent-rgb), 0.12); }
 .dc__stepbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dc__open { margin: 0; font-size: 12px; color: #ffcf7a; }
-.dc__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 280px); gap: 12px; align-items: start; }
-.dc__body.is-result { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 900px) { .dc__body { grid-template-columns: 1fr; } }
+/* V255: Spalten richten sich nach dem eigenen Platz, nicht nach der Fensterbreite – auf einer halben Seite (zwei Seiten
+   nebeneinander) rutscht die Rangliste unter die Arbeitsfläche, sobald deren Tabelle nicht mehr daneben passt; nichts liegt
+   mehr über einer Nachbarspalte. Grundbreite der Arbeitsfläche 480 px (Bewertungstabellen), darunter steht die Rangliste */
+.dc__body { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.dc__body > .dc__main { flex: 1 1 480px; min-width: min-content; }
+.dc__body > .dc__side { flex: 1 0 200px; max-width: 280px; min-width: 0; }
+.dc__body.is-result > .dc__main { flex-basis: 100%; }
 .dc__main { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .dc__scroll { overflow-x: auto; }
+/* V255: Rollbereiche zählen nicht zur Mindestbreite der Arbeitsfläche – sie rollen in ihrer Spalte statt die Seite zu verbreitern */
+.dc__body .dc__scroll { width: 0; min-width: 100%; }
 .dc__table input[type='text'], .dc__table input[type='number'] { width: 100%; min-width: 0; box-sizing: border-box; }
 .dc__table .dc__num { text-align: right; white-space: nowrap; }
 .dc__table .dc__num input { width: 5.5em; text-align: right; }
@@ -9588,9 +9594,11 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .fbq__to { flex-wrap: wrap; }
 
 /* ---------- F-225 P8 (V107): Risiken und Änderungen (ICB4) ---------- */
-.pjs__body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 12px 16px; align-items: start; margin-top: 8px; }
-@media (max-width: 1100px) { .pjs__body { grid-template-columns: 1fr; } }
-.pjs__left { min-width: 0; overflow-x: auto; }
+/* V255: wie Entscheidungen – Spalten nach dem eigenen Platz statt nach der Fensterbreite (halbe Seite: Einzelheiten unter der
+   Liste bzw. Matrix); Verhältnis 1,4 : 1 wie bisher */
+.pjs__body { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; margin-top: 8px; }
+.pjs__left { min-width: 0; overflow-x: auto; flex: 1.4 1 480px; }
+.pjs__body > .pjs__details { flex: 1 1 280px; }
 .pjs__table tr.is-sel { background: rgba(var(--accent-rgb), 0.12); }
 .pjs__table tr.is-closed { opacity: 0.6; }
 .pjs__code { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: 0.85; }
@@ -13206,6 +13214,9 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .pj2__ghostlist { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .dc__item.pj2__ghostitem { border-style: dashed; border-color: rgba(127, 127, 127, 0.7); background: transparent; cursor: default; max-width: 100%; }
 .pjs__dot.pj2__ghostdot { border-style: dashed; border-color: rgba(127, 127, 127, 0.7); background: transparent; cursor: default; color: var(--muted); }
+/* V255: beschriftete Leerstellen „ohne Bewertung“ – eigener Abschnitt der Zeile, neben eigenen unbewerteten Risiken abgesetzt */
+.pjs__unratedthere { display: inline-block; margin-inline-start: 0.6em; }
+.pjs__unratedthere:first-child { margin-inline-start: 0; }
 .gt__band.is-ghost { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(127, 127, 127, 0.12) 6px 8px); border-top: 1px dashed rgba(127, 127, 127, 0.4); border-bottom: 1px dashed rgba(127, 127, 127, 0.4); pointer-events: auto; cursor: default; }
 /* V252: Vergleich auch an Karten und Listen ohne Tabelle (Kanban, Entscheidungen, Risiko-Matrix) – dieselben Zeichen wie in
    Tabellen, Rahmen statt Leiste (Karten haben eigene Schatten) */

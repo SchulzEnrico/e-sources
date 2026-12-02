@@ -4026,6 +4026,7 @@ export const EN: EnglishTerms = {
     matrixI: 'Impact',
     matrixCell: (p, i, n) => `P ${p} × I ${i} = ${p * i}: ${n === 0 ? 'no risk' : n === 1 ? '1 risk' : `${n} risks`}`,
     unrated: (n) => (n === 1 ? '1 risk has not been assessed yet.' : `${n} risks have not been assessed yet.`),
+    unratedThere: (n) => (n === 1 ? 'Not assessed, only on the other side:' : `${n} not assessed, only on the other side:`),
     tones: { calm: 'low', warn: 'medium', alert: 'high', none: 'not assessed' },
     levels: ['very low', 'low', 'medium', 'high', 'very high'],
     levelNone: '—',

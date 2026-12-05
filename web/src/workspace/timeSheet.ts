@@ -8,6 +8,7 @@
  *   übernehmen; Erfahrungswert aus abgeschlossenen Projekten für ähnliche Vorgänge (Analogie-Schätzung), mit Faktor.
  * Ist-Aufwand (`effort.actual`) bleibt immer die Summe der Einträge (wie V186).
  */
+import { refsPlain } from './noteDoc'; // V283 (F-268): Verweise [[Titel|Kennung]] in Ausgaben als Titel
 import { REST_TEXT as R } from './terms';
 import type { ClockDay, Lesson, Note, Stamp, StampKind, TimeEntry, Workspace } from './types';
 import { logOf, sumHours } from './focusTimer';
@@ -143,7 +144,7 @@ export interface Sheet {
   open: (number | null)[];
 }
 
-export const titleOf = (n: Note) => n.title || n.text.split('\n')[0]?.replace(/^[#\s*-]+/, '').slice(0, 80) || R.untitled;
+export const titleOf = (n: Note) => n.title || refsPlain(n.text).split('\n')[0]?.replace(/^[#\s*-]+/, '').slice(0, 80) || R.untitled;
 
 /** Stundenzettel einer Person für die Woche ab `monday`; `project` = nur dieses Projekt (Projekt-Cockpit). */
 export function sheetOf(ws: Workspace, person: string, monday: string, o: { project?: string; now?: number } = {}): Sheet {

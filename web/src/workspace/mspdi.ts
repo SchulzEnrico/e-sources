@@ -10,6 +10,7 @@
  * Ein unveränderter Kalender wird im Original zurückgeschrieben (`calSig`).
  * Reine Funktionen; Tests in mspdi.test.ts.
  */
+import { refsPlain } from './noteDoc'; // V283 (F-268): Verweise [[Titel|Kennung]] in Ausgaben als Titel
 import type { ForeignBag, ForeignEl, MsOrig, Note, NoteLink, NoteRel, Person, Project, TimeEntry, WorkCalendar, Workspace } from './types';
 import { ganttOf, type GanttRow } from './gantt';
 import { planCost, planHours } from './gpm';
@@ -459,7 +460,7 @@ function taskEls(ws: Workspace, p: Project, t: TaskOut, uidOf: Map<string, numbe
     else if (cons && cons[0] !== '2') out.push(...el('ConstraintType', Number(cons[0])), ...el('ConstraintDate', cons[1]));
     // V121 (F-231 K5): Uhrzeit an „fällig“ reist als Uhrzeit der Deadline
     if (n.due) out.push(...el('Deadline', `${n.due}T${n.dueTime ? `${n.dueTime}:00` : DAY_END}`));
-    const text = n.text?.trim();
+    const text = refsPlain(n.text ?? '').trim();
     if (text) out.push(...el('Notes', text));
     const link = n.sources?.find((s) => s.url);
     if (link) out.push(...el('Hyperlink', link.title), ...el('HyperlinkAddress', link.url));

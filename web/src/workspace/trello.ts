@@ -12,6 +12,7 @@
  * Trello selbst liest keine JSON-Datei ein; das Hochladen über die Trello-Schnittstelle kommt später (F3).
  * Reine Funktionen; Tests in trello.test.ts.
  */
+import { refsPlain } from './noteDoc'; // V283 (F-268): Verweise [[Titel|Kennung]] in Ausgaben als Titel
 import type { ForeignBag, Note, NoteColumn, NoteLink, NoteState, Person, Project, Workspace } from './types';
 import { ganttOf } from './gantt';
 import { itemMeta, itemText } from './checklists';
@@ -730,7 +731,7 @@ function exportCalc(ws: Workspace, pid: string, o: TrelloOptions): string {
     delete base._name;
     const title = titleOf(n);
     const name = _name && _name.slice(0, TITLE_MAX) === title ? _name : title;
-    const split = splitText(n.text, n.title.trim() ? undefined : title);
+    const split = splitText(refsPlain(n.text), n.title.trim() ? undefined : title);
     // Checklisten: Ids und pos aus der Datei, wenn Name gleich
     const idChecklists: string[] = [];
     split.lists.forEach((c, ci) => {

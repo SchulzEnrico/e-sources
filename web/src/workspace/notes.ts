@@ -92,7 +92,8 @@ const IMG_ONLY = /^!\[(?:[^\]\\]|\\.)*\]\(es-img:[A-Za-z0-9_-]+\)\s*$/;
 export function titleOf(n: Pick<Note, 'title' | 'text'>): string {
   const own = n.title.trim();
   if (own) return own;
-  const line = n.text
+  // V283 (F-268): Verweise [[Titel|Kennung]] zählen mit ihrem Titel
+  const line = ND.refsPlain(n.text)
     .split('\n')
     .map((l) => l.replace(IMG_ONLY, '').replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+|>\s*)/, '').replace(/\\(.)/g, '$1').replace(/[*_`~]/g, '').trim())
     .find((l) => l.length > 0);
@@ -1110,7 +1111,8 @@ export function noteMatches(n: Pick<Note, 'title' | 'text' | 'tags' | 'attach'>,
 
 /** Text ohne Markdown-Zeichen (für Suche und Vorschau). */
 export function plainText(md: string): string {
-  return md
+  // V283 (F-268): Verweise nur mit ihrem Titel (Suche findet eine Notiz auch über Notizen, die auf sie verweisen)
+  return ND.refsPlain(md)
     .split('\n')
     .map((l) => l.replace(IMG_ONLY, '').replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+|>\s*|```.*)/, '').replace(/\\(.)/g, '$1').replace(/[*_`~]/g, '').trim())
     .filter(Boolean)

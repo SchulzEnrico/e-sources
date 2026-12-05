@@ -15,7 +15,9 @@ import { remindBeforeDue } from '../workspace/kanbanMore';
 import * as Sh from '../workspace/sheets';
 import { newId } from '../workspace/workspace';
 import { flash } from '../workspace/flash';
-import { NoteEditor } from './NoteEditor';
+import { NoteEditor, type RefHost } from './NoteEditor';
+import { DOC_REF, NOTE_OPEN_EVENT, isDocRef, mentionsOf, refChoices, refLook, sheetForNew } from '../workspace/noteRefs';
+import { DOC_OPEN_EVENT } from '../workspace/docs';
 import { RemindChips } from './RemindChips';
 import { AudioChips } from './AudioChips';
 import { InkChips } from './InkChips';
@@ -277,6 +279,20 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
     delBtn.current?.focus();
   };
 
+  // V283 (F-268): Verweise im Text – was sie zeigen, Auswahl, Öffnen, neue Notiz (V5) im selben Sheet
+  const refHost: RefHost = {
+    look: (id, stored) => refLook(ws, id, stored),
+    choices: (q) => refChoices(ws, q, n.id),
+    open: openRefTarget,
+    create: (title) => {
+      const view = sheetForNew(ws, n.id, sheet);
+      if (!view) return undefined;
+      const id = newId();
+      dispatch({ type: 'sheetAdd', view, title, note: id, by });
+      return id;
+    },
+  };
+
   // V272 (F-267 Schritt 3): im schmalen Pad stehen die Angaben zugeklappt in einer Zeile „Details“
   const folded = narrow && !detOpen;
   const toggleDet = () => {
@@ -438,6 +454,8 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
           dispatch({ type: 'noteEdit', id: cur.id, patch: { attach: list }, by });
         }}
       />
+      {/* V283 (F-268, V4): Rückverweise – Notizen, die auf diese verweisen */}
+      {det(<NoteMentions ws={ws} id={n.id} />)}
       {/* V192 (F-148 D1-Reste, W2/W8): Dokumente an der Notiz – anklickbar, anhängen, lösen, Ziehen */}
       {det(
         <>
@@ -458,7 +476,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
       <SourceChips ws={ws} note={raw} dispatch={dispatch} by={by} />
         </>,
       )}
-      <NoteEditor key={n.id} text={n.text} label={NOTE_TEXT.text} autoFocus={!n.text && !n.title && (freshNotes.delete(n.id) || !coarsePointer())} onChange={(text) => edit({ text })} />
+      <NoteEditor key={n.id} text={n.text} label={NOTE_TEXT.text} autoFocus={!n.text && !n.title && (freshNotes.delete(n.id) || !coarsePointer())} onChange={(text) => edit({ text })} refs={refHost} />
       {/* V119 (F-230): Kommentare und Anhänge aus Trello, nur lesen */}
       <TrelloExtras ws={ws} note={raw} />
       {/* V74 (Wunsch Enrico): unter dem Textfeld nur noch der Zustand (Leiste unten); angelegt/geändert/von
@@ -546,5 +564,30 @@ function FocusBtn({ noteId }: { noteId: string }) {
     <button type="button" className="note__focus" title={T.cardTip} aria-keyshortcuts="Alt+O" onClick={() => startFocusOn(noteId)}>
       <Icon name="focus" size={12} /> {T.cardBtn}
     </button>
+  );
+}
+
+/** V283 (F-268): Ziel eines Verweises öffnen – Dokument wie aus den Chips, Notiz sichtbar als Kartenfenster (App). */
+export function openRefTarget(id: string) {
+  if (isDocRef(id)) window.dispatchEvent(new CustomEvent(DOC_OPEN_EVENT, { detail: id.slice(DOC_REF.length) }));
+  else window.dispatchEvent(new CustomEvent(NOTE_OPEN_EVENT, { detail: id }));
+}
+
+/** V283 (F-268, V4): Zeile „Erwähnt in (n)“ in den Details – jeder Eintrag öffnet die verweisende Notiz. */
+function NoteMentions({ ws, id }: { ws: Workspace; id: string }) {
+  const list = mentionsOf(ws, id);
+  if (!list.length) return null;
+  const label = NOTE_TEXT.mentionedIn(list.length);
+  return (
+    <div className="note__refs" role="group" aria-label={label}>
+      <span className="note__refslabel" title={NOTE_TEXT.mentionedHint}>
+        {label}
+      </span>
+      {list.map((m) => (
+        <button key={m.id} type="button" className="note__refbtn" title={NOTE_TEXT.refOpenNote} onClick={() => openRefTarget(m.id)}>
+          <Icon name="note" size={12} className="icon icon--inline" /> {No.titleOf(m) || NOTE_TEXT.untitled}
+        </button>
+      ))}
+    </div>
   );
 }

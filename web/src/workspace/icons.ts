@@ -146,6 +146,8 @@ export const ICONS = {
   move: { d: ['M2 8h10', 'M9 5l3 3-3 3', 'M14 3v10'] },
   detach: { d: ['M2 6V2h4', 'M2 2l5 5', 'M9 2.5h4.5v11h-11V9'] },
   // V93 (Q10): Büroklammer = Quellen an Karten und Zeilen (wie Trello-Anhänge)
+  /** V283 (F-268): Verweis auf eine Notiz – zwei Kettenglieder */
+  noteLink: { d: ['M6.8 9.2 9.2 6.8', 'M7.6 4.6 8.9 3.3a2.6 2.6 0 0 1 3.8 3.8L11.4 8.4', 'M8.4 11.4 7.1 12.7a2.6 2.6 0 0 1-3.8-3.8l1.3-1.3'], w: 1.5 },
   clip: { d: ['M10.5 4.5 5.6 9.4a1.6 1.6 0 0 0 2.3 2.3l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2l4.2-4.2'] },
   // V93: Pfeile für Zurück/Vor im Portal (statt Schriftzeichen ← →, die in runden Knöpfen nicht mittig sitzen)
   arrowLeft: { d: ['M13 8H3', 'M7 4 3 8l4 4'], w: 1.7 },

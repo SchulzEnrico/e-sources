@@ -10,6 +10,7 @@
  * iCal: ein Termin (ganztägig) je Vorgang, Meilensteine als Tagestermin; Import: jeder Termin wird ein Vorgang.
  * CSV und iCal tragen weniger als MSPDI – „ohne Verlust“ bleibt MSPDI bzw. Trello-JSON vorbehalten (Hinweis am Ort).
  */
+import { refsPlain } from './noteDoc'; // V283 (F-268): Verweise [[Titel|Kennung]] in Ausgaben als Titel
 import type { Note, NoteLink, NoteRel, Project, Workspace } from './types';
 import { ganttOf, type GanttRow } from './gantt';
 import { planCost, planHours } from './gpm';
@@ -109,7 +110,7 @@ export function exportCsv(ws: Workspace, pid: string, o: { today?: string; bom?:
         r.node.milestone ? 'Ja' : 'Nein',
         r.node.summary ? 'Ja' : 'Nein',
         dmy(n?.due),
-        n?.text ?? '',
+        refsPlain(n?.text ?? ''),
         r.id,
       ]
         .map((v) => cell(v, sep))
@@ -161,7 +162,7 @@ export function exportAsanaCsv(ws: Workspace, pid: string, o: { today?: string; 
       n?.due ?? (r.planned ? r.end : ''),
       done ? (r.planned ? r.end : o.today ?? new Date().toISOString().slice(0, 10)) : '',
       tags.join(','),
-      n?.text ?? '',
+      refsPlain(n?.text ?? ''),
     ]);
   }
   return enc(lines, o.bom ?? false);
@@ -196,7 +197,7 @@ export function exportJiraCsv(ws: Workspace, pid: string, o: { today?: string; b
       parent ? parent.nr : '',
       type,
       r.node.title,
-      n?.text ?? '',
+      refsPlain(n?.text ?? ''),
       namesOf(ws, n).split(';')[0] ?? '',
       st,
       r.planned && !r.node.milestone ? r.start : '',

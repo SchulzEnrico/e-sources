@@ -5,6 +5,7 @@
  * Bewertung (Vorlage Enrico), Muss-Kriterien als Vorfilter (N4), Rangliste (N6). Die Oberfläche folgt
  * nach F-221 (Doc-Bauplan 1–5). Reine Funktionen, Tests in workspace.test.ts („F-222 Entscheidungen“).
  */
+import { refsPlain } from './noteDoc'; // V283 (F-268): Verweise [[Titel|Kennung]] in Ausgaben als Titel
 import type {
   Decision,
   DecisionCriterion,
@@ -646,7 +647,7 @@ export interface LinkTarget extends DecisionLink {
   name: string;
 }
 const fold = (t: string) => t.toLocaleLowerCase('de').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
-const noteName = (n: { title?: string; text?: string }) => (n.title?.trim() || (n.text ?? '').trim().split('\n')[0] || '').slice(0, 120) || 'Notiz ohne Titel';
+const noteName = (n: { title?: string; text?: string }) => (n.title?.trim() || refsPlain(n.text ?? '').trim().split('\n')[0] || '').slice(0, 120) || 'Notiz ohne Titel';
 
 /** Name eines Bezugs; `undefined`, wenn das Ziel nicht mehr da ist (Chip zeigt dann „gelöscht“). */
 export function linkName(ws: Workspace, l: DecisionLink): string | undefined {

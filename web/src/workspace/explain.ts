@@ -94,6 +94,9 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'dueFlags', sel: '.tdk__flag' },
   // V282: Rad an „Alle Aufgaben“ und „n weitere zeigen“
   { id: 'taskShow', sel: '.tdk__show', help: 'tasks' },
+  // V283 (F-268): Verweise zwischen Notizen
+  { id: 'noteRef', sel: '.nref', help: 'note' },
+  { id: 'noteMentions', sel: '.note__refs', help: 'note' },
   { id: 'taskMore', sel: '.tdk__morebtn', help: 'tasks' },
   // V273: Auswahl „+ Dokument …“ (Esc schließt nur sie)
   { id: 'docPick', sel: '.ndocs__pick' },

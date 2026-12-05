@@ -84,7 +84,7 @@ import { setDocText, textFrom } from './workspace/docText';
 import { DOC_TEXT, LAUNCHER_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
 import { opensOutside, sourceAt } from './workspace/sourceOpen';
 import { ProjectLogo } from './components/FieldMedia';
-import { type DueTask, taskCardSheet } from './workspace/taskDesk';
+import { type DueTask, isTaskSheet, taskCardSheet } from './workspace/taskDesk';
 import { CardWindow } from './components/SheetViews';
 import { TASKS_TEXT } from './workspace/terms';
 import { STEER_EVENT } from './components/ProjectSteer';
@@ -104,7 +104,8 @@ import { type HelpEntry, browserExportLine } from './workspace/help';
 import type { ScreenSetup } from './workspace/screen';
 import { ColorPicker } from './components/ColorPicker';
 import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
-import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById } from './workspace/notes';
+import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf } from './workspace/notes';
+import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
 import type { NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
@@ -3423,6 +3424,28 @@ function DeskApp(props: DeskProps) {
     }
     sayLive(PAD_TEXT.opened(title));
   };
+  // V283 (F-268, V3): Verweis auf eine Notiz öffnet sie sichtbar als Kartenfenster über dem jetzigen Desk (nichts wird
+  // umgehängt, Esc schließt, Fokus zurück zum Verweis); liegt sie in keinem Sheet, wie aus der Suche
+  const openRefNote = useRef<(id: string) => void>(() => {});
+  openRefNote.current = (id: string) => {
+    const note = noteByIdOf(ws, id);
+    if (!note) return notify(NOTE_TEXT.missing);
+    const views = noteViewsOf(ws).filter((v) => noteIdsIn(v).includes(id));
+    if (!views.length) return openNoteHit({ kind: 'note', note, title: noteTitleOf(note), snippet: '' });
+    // aus einem Kartenfenster heraus: das neue ersetzt es – zurück geht es dann zum ursprünglichen Auslöser
+    const act = document.activeElement as HTMLElement | null;
+    if (!act?.closest('.cardwin')) taskCardBack.current = act;
+    setTaskCard({ note: id, sheet: (views.find(isTaskSheet) ?? views[0]).id });
+    sayLive(PAD_TEXT.opened(noteTitleOf(note) || NOTE_TEXT.untitled));
+  };
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (typeof id === 'string' && id) openRefNote.current(id);
+    };
+    window.addEventListener(NOTE_OPEN_EVENT, on);
+    return () => window.removeEventListener(NOTE_OPEN_EVENT, on);
+  }, []);
   /** V189 (F-248): Task Desk – Sheet bzw. Karte im Pad zeigen (dasselbe Sheet, kein Duplikat), neues Aufgaben-Sheet. */
   const openSheet = (view: NoteView) => openNoteHit({ kind: 'view', view });
   const openTask = (t: DueTask) => openNoteHit({ kind: 'note', note: t.note, title: t.title, snippet: '' });
@@ -6637,6 +6660,7 @@ function DeskApp(props: DeskProps) {
           {workPad && <WorkPad ws={wsShown} dispatch={dispatchShown} say={sayLive} at={workPad} onClose={() => setWorkPad(null)} />}
           {taskCard && viewById(ws, taskCard.sheet) && (
             <CardWindow
+              key={taskCard.note}
               ws={wsShown}
               dispatch={dispatchShown}
               noteId={taskCard.note}

@@ -124,7 +124,23 @@ export type Span =
   | { t: 'text'; text: string }
   | { t: 'b' | 'i'; kids: Span[] }
   | { t: 'code'; text: string }
-  | { t: 'link'; text: string; href: string };
+  | { t: 'link'; text: string; href: string }
+  /** V283 (F-268): Verweis auf eine Notiz bzw. ein Dokument (`d:<id>`) – gespeichert als `[[Titel|Kennung]]`. */
+  | { t: 'ref'; text: string; id: string };
+
+/** V283 (F-268, Doc V282 Option B): Verweis im Text `[[Titel|Kennung]]` – Titel zum Lesen, Kennung bleibt beim Umbenennen. */
+export const REF_RE = /\[\[([^[\]|\n]+)\|([^[\]|\n\s]+)\]\]/g;
+/** Titel für den Verweis: ohne Zeichen, die den Verweis brechen würden. */
+export const refTitle = (t: string): string => t.replace(/[[\]|\n\\]+/g, ' ').replace(/\s+/g, ' ').trim() || '…';
+export const refMd = (title: string, id: string): string => `[[${refTitle(title)}|${id}]]`;
+/** Verweise → nur ihr Titel (Rohtext lesbar, z. B. für Titel aus der ersten Zeile, Ausschnitte, Export). */
+export const refsPlain = (md: string, title?: (id: string) => string | undefined): string => md.replace(REF_RE, (_m, t: string, id: string) => title?.(id) ?? t);
+/** Kennungen aller Verweise im Text (in Reihenfolge, ohne doppelte). */
+export function refIds(md: string): string[] {
+  const out: string[] = [];
+  for (const m of md.matchAll(REF_RE)) if (!out.includes(m[2])) out.push(m[2]);
+  return out;
+}
 
 /** Nur sichere Adressen werden zu Links. */
 export const safeHref = (u: string): string | undefined => (/^(https?:|mailto:)/i.test(u) ? u : undefined);
@@ -134,7 +150,7 @@ const unesc = (s: string) => s.replace(/\\([\\*_`[\]])/g, '$1');
 /** Inline-Markdown → Bausteine (fett, kursiv, Code, Links, „\“-Schutz). */
 export function parseInline(text: string): Span[] {
   const out: Span[] = [];
-  const re = /(\\[\\*_`[\]])|(`[^`]+`)|(\*\*(?:\\.|[^\\])+?\*\*)|(\*(?:\\.|[^*\s\\])(?:\\.|[^*\\])*\*)|(\[[^\]]+\]\([^)\s]+\))|(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g;
+  const re = /(\\[\\*_`[\]])|(`[^`]+`)|(\*\*(?:\\.|[^\\])+?\*\*)|(\*(?:\\.|[^*\s\\])(?:\\.|[^*\\])*\*)|(\[[^\]]+\]\([^)\s]+\))|(https?:\/\/[^\s<]+[^\s<.,;:!?)])|(\[\[[^[\]|\n]+\|[^[\]|\n\s]+\]\])/g;
   let last = 0;
   let buf = '';
   let m: RegExpExecArray | null;
@@ -158,6 +174,9 @@ export function parseInline(text: string): Span[] {
       const [, label, href] = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(s)!;
       const h = safeHref(href);
       out.push(h ? { t: 'link', text: unesc(label), href: h } : { t: 'text', text: s });
+    } else if (m[7]) {
+      const [, text, id] = /^\[\[(.+)\|(.+)\]\]$/.exec(s)!;
+      out.push({ t: 'ref', text, id });
     } else out.push({ t: 'link', text: s, href: s });
   }
   buf += text.slice(last);
@@ -184,6 +203,8 @@ export function inlineMd(spans: Span[]): string {
           return s.text ? `\`${s.text.replace(/`/g, '')}\`` : '';
         case 'link':
           return s.text === s.href ? s.href : `[${escInline(s.text)}](${s.href})`;
+        case 'ref':
+          return refMd(s.text, s.id);
         default: {
           const inner = inlineMd(s.kids);
           if (!inner.trim()) return inner;

@@ -214,7 +214,9 @@ export function FeedbackQuick(props: {
       style={style}
       aria-labelledby="fbq-head"
       aria-describedby={saved ? undefined : 'fbq-intro'}
-      onClose={() => !pickingRef.current && props.onClose()}
+      // V294 (Regel „Ein Schließen-Ereignis schließt nur, was noch zu ist“): das „close“ vom kurzen Zur-Seite-Treten
+      // kann in einer gedrosselten Seite erst nach dem Wiederöffnen ankommen – dann ist das Fenster offen und bleibt es
+      onClose={(e) => !pickingRef.current && !e.currentTarget.open && props.onClose()}
       onKeyDown={onKey}
       {...backdropClose(props.onClose)}
     >
@@ -262,13 +264,14 @@ export function FeedbackQuick(props: {
             </div>
           )}
           <label className="fbq__title">
-            <span className="fbq__label">{T.titleLabel}</span>
+            <span className="fbq__label">{T.mustMark(T.titleLabel)}</span>
             <input
               ref={titleRef}
               type="text"
               value={title}
               maxLength={200}
               placeholder={T.titlePh[kind]}
+              aria-required="true"
               aria-invalid={miss && !title.trim() ? true : undefined}
               aria-describedby={miss && !title.trim() ? 'fbq-miss' : undefined}
               onChange={(e) => {

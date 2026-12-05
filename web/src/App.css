@@ -8161,7 +8161,8 @@ h3.cases__name { font-size: 1.05em; }
 .cardwin { position: absolute; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding: 18px 12px; background: rgba(0, 0, 0, 0.45); overflow: auto; }
 .cardwin__box {
   width: min(760px, 100%); min-height: min(420px, 100%); max-height: 100%; display: flex; flex-direction: column;
-  border-radius: 10px; overflow: hidden; background: rgb(var(--lo));
+  /* Hintergrund: weiter unten (V131, Ton des Notiz-Chips) – V294: die frühere --lo-Zeile hier entfernt */
+  border-radius: 10px; overflow: hidden;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(var(--hi), 0.12);
   border: 1px solid rgba(var(--tint), 0.16);
 }
@@ -9543,7 +9544,9 @@ dialog.fbq::backdrop { background: rgba(0, 0, 0, 0.18); }
 /* ================================================================ V103 F-221 Feedback – Ausarbeiten (Kartenfenster, NF-08) */
 dialog.fbc {
   width: min(760px, calc(100vw - 24px)); height: min(860px, calc(100vh - 36px)); max-height: none; margin: auto; padding: 0; display: flex; flex-direction: column;
-  border-radius: 10px; overflow: hidden; color: var(--text); background: rgb(var(--lo));
+  /* V294 (Regel „Ein Fenster liegt auf der Fensterfarbe“): vorher rgb(var(--lo)) = Schattenfarbe – in Hell 2,25 : 1,
+     in Retro-Designs bis 1 : 1; jetzt wie das Feedback-Formular --bg, in Retro-Designs --panel (Liste unten) */
+  border-radius: 10px; overflow: hidden; color: var(--text); background: var(--bg);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(var(--hi), 0.12); border: 1px solid rgba(var(--tint), 0.16);
 }
 dialog.fbc:not([open]) { display: none; }
@@ -9566,6 +9569,12 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .fbc__missing { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; color: var(--muted); }
 .fbc__missing .icon { display: inline-block; vertical-align: -1px; }
 .fbc__jump { padding: 2px 8px; font-size: 12px; border-radius: 999px; }
+.fbc__jump--must { font-weight: 600; color: var(--strong); }
+/* V294: „Stelle zeigen“ rückwärts an der Karte – Meldung am Ort (direkt unter dem Knopf) */
+.fbc__spot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0; }
+.fbc__spotbtn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+.fbc__spotbtn .icon { display: inline-block; }
+.fbc__spotmsg { flex-basis: 100%; font-size: 12px; color: var(--strong); }
 .fbc__group { border: 1px solid rgba(var(--tint), 0.14); border-radius: 8px; margin: 0; padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
 .fbc__group legend { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--strong); padding: 0 4px; }
 .fbc__all { align-self: flex-start; font-size: 12px; }
@@ -9613,7 +9622,8 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .fbb__cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .fbb__card {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 7px 9px; border-radius: 8px; cursor: pointer;
-  background: rgb(var(--lo)); border: 1px solid rgba(var(--tint), 0.16); border-left: 3px solid rgba(var(--tint), 0.35);
+  /* V294 (Regel „Lesefläche nie auf der Schattenfarbe --lo“): vorher rgb(var(--lo)) – Retro-Designs bis 1 : 1 */
+  background: var(--bg); border: 1px solid rgba(var(--tint), 0.16); border-left: 3px solid rgba(var(--tint), 0.35);
 }
 .fbb__card:hover { border-color: rgba(var(--tint), 0.32); }
 .fbb__card:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
@@ -13215,7 +13225,11 @@ body.is-explaining, body.is-explaining * { cursor: help !important; }
   position: fixed; z-index: 8995; pointer-events: none; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 600;
   color: var(--on-accent, #fff); background: rgb(var(--accent-rgb)); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); white-space: nowrap;
 }
-@media (prefers-reduced-motion: reduce) { .explain__ring { transition: none; } }
+/* V294: Leuchtrahmen der gemeldeten Stelle (Feedback-Karte) – pulsiert zweimal; Schild darf umbrechen */
+.explain__ring.fbspot__flash { animation: fbspot-pulse 0.9s ease-in-out 2; }
+@keyframes fbspot-pulse { 50% { box-shadow: 0 0 0 3px rgb(var(--accent-rgb)), 0 0 0 9px rgba(var(--accent-rgb), 0.3), 0 0 26px rgba(var(--accent-rgb), 0.6); } }
+.explain__tag.fbspot { white-space: normal; max-width: 256px; }
+@media (prefers-reduced-motion: reduce) { .explain__ring { transition: none; } .explain__ring.fbspot__flash { animation: none; } }
 @media (forced-colors: active) {
   .explain__strip { background: Canvas; color: CanvasText; border: 2px solid Highlight; }
   .explain__ring { outline: 3px solid Highlight; box-shadow: none; }
@@ -13834,6 +13848,6 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
    --bg die Schreibtischfarbe (Aero blau, Ubuntu aubergine, XP grün …), die Schrift ist für --panel gemacht – das
    Feedback-Fenster maß dort 1,0–2,4 : 1. Hell, Dunkel und Terminal bleiben, wie sie sind (gemessen). Neue Fenster,
    die auf --bg liegen, kommen in diese Liste (Test v293). */
-:root[data-theme]:not([data-theme='light'], [data-theme='dark'], [data-theme='terminal']) :is(dialog.fbq, dialog.inkdlg, .tour__card, .zoompanel, .greeting, .update) {
+:root[data-theme]:not([data-theme='light'], [data-theme='dark'], [data-theme='terminal']) :is(dialog.fbq, dialog.fbc, .fbb__card, dialog.inkdlg, .tour__card, .zoompanel, .greeting, .update) {
   background: var(--panel);
 }

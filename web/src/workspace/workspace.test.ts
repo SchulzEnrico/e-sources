@@ -6569,7 +6569,7 @@ describe('F-221 Feedback (V102, FB1–FB12)', () => {
 
   it('ausarbeiten: Felder, „noch offen“, Bezüge, Bilder, Melden einfach 1–5', () => {
     let ws = quick(W.defaultWorkspace(), 'f1', 'Gantt Pfeile fehlen');
-    expect(Fb.missingOf(Fb.feedbackById(ws, 'f1')!)).toEqual(['what', 'steps', 'expected', 'actual', 'severity']);
+    expect(Fb.missingOf(Fb.feedbackById(ws, 'f1')!)).toEqual(['what', 'expected', 'severity', 'steps', 'actual']); // V294: Pflicht zuerst
     ws = Fb.editFeedback(ws, 'f1', { what: ' Pfeile weg ', steps: '1. Gantt\r\n2. Monate', severity: 'hinders', refs: ['f 206', 'Unsinn', 'F-206'], pics: ['p1', 'p1', 'p2'], ease: 4 }, now);
     let f = Fb.feedbackById(ws, 'f1')!;
     expect(f).toMatchObject({ what: 'Pfeile weg', steps: '1. Gantt\n2. Monate', severity: 'hinders', refs: ['F-206'], pics: ['p1', 'p2'], ease: 4, changed: now.toISOString() });

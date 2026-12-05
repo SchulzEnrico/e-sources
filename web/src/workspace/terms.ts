@@ -5003,7 +5003,7 @@ export const FEEDBACK_CARD_TEXT = {
   label: (title: string) => `Feedback-Karte: ${title}`,
   close: 'Karte schließen (Esc)',
   intro:
-    'Problemstellung: Je genauer beschrieben ist, was passiert, warum es wichtig ist und was eine Lösung leisten soll, desto schneller lässt es sich beheben. Alle Felder sind freiwillig.',
+    'Problemstellung: Je genauer beschrieben ist, was passiert, warum es wichtig ist und was eine Lösung leisten soll, desto schneller lässt es sich beheben. Felder mit * brauchen wir, um die Meldung zu bearbeiten – alle anderen sind freiwillig.',
   titleLabel: 'Titel',
   kindLabel: 'Art',
   stateLabel: 'Zustand',
@@ -5033,6 +5033,11 @@ export const FEEDBACK_CARD_TEXT = {
   missing: (list: string) => `Noch offen: ${list}`,
   missingNone: 'Alles Wichtige ist beschrieben.',
   missingJump: (field: string) => `Zum Feld „${field}“`,
+  missingJumpMust: (field: string) => `Zum Pflichtfeld „${field}“ – ohne es lässt sich die Meldung kaum bearbeiten`,
+  spotShow: 'Stelle zeigen',
+  spotShowTip: 'Die Karte tritt kurz zur Seite und die gemeldete Stelle leuchtet auf. Esc, Enter oder Klick: zurück.',
+  spotHere: (name: string) => `Hier ist „${name}“. Esc, Enter oder Klick: zurück zur Meldung.`,
+  spotGone: (name: string) => `„${name}“ ist gerade nicht auf dem Bildschirm – öffne die Ansicht, in der die Stelle liegt, und versuche es noch einmal.`,
   allFields: 'Alle Felder zeigen',
   fewFields: 'Nur passende Felder zeigen',
   groups: {
@@ -7422,6 +7427,7 @@ export const EXPLAIN_TEXT = {
     cardFrom: { name: 'Knopf „Aus der Notiz …“', what: 'Oben im Kartenfenster einer Aufgabe, die aus einem Punkt einer Notiz stammt: „↗︎ Aus der Notiz „Titel““.', does: 'Schließt die Aufgabe und öffnet die Notiz, aus der sie kommt – wie ein Verweis-Chip. Esc führt zurück.' },
     fbSpot: { name: 'Stelle zeigen', what: 'Teil des Feedback-Fensters: „Gezeigte Stelle“ mit dem Knopf „Stelle zeigen …“.', does: 'Das Fenster tritt zur Seite; du klickst wie im Erklär-Modus auf die Stelle, um die es geht – nichts wird ausgelöst. Ihr Name kommt in die Meldung (bei „Ort und Gerät“). Esc bricht ab.' },
     fbSteps: { name: 'Deine letzten Schritte', what: 'Teil des Feedback-Fensters bei Art „Fehler“: die letzten Bedienschritte, nummeriert.', does: 'Mit dem Haken „Schritte mitgeben“ landen sie in „Schritte zum Nachstellen“. Nur Namen von Knöpfen und Tasten wie Esc oder Enter – nichts Getipptes.' },
+    fbcSpot: { name: 'Stelle zeigen (Karte)', what: 'Knopf in der Feedback-Karte bei „Ort und Gerät“ – nur, wenn beim Melden eine Stelle gezeigt wurde.', does: 'Die Karte tritt kurz zur Seite und die gemeldete Stelle leuchtet auf. Esc, Enter, ein Klick oder sechs Sekunden bringen die Karte zurück; ist die Stelle gerade nicht auf dem Bildschirm, steht das direkt unter dem Knopf.' },
     noteTaskCarry: { name: 'Mitgeben', what: 'Rad „Mitgeben“ in der Auswahl „Punkte als Aufgaben“ – nur bei einer Notiz mit Fälligkeit oder zuständiger Person.', does: 'Legt fest, was jede neue Aufgabe von der Notiz bekommt: nur die Punkte, die Fälligkeit, die zuständige Person oder beides. Drehen mit Scrollen, Klick oder Pfeiltasten.' },
     dueFlags: { name: 'wichtig / dringend in „Alle Aufgaben“', what: 'Schilder hinter dem Titel einer fälligen Aufgabe im Task Desk.', does: 'Zeigen, was an der Aufgabe gesetzt ist. Am selben Tag stehen wichtige und dringende Aufgaben vorn – wie in der Eisenhower-Matrix. Fällige Notizen aus jedem Sheet (auch aus dem Notizblock) erscheinen hier; ein Klick öffnet sie als Kartenfenster.' },
     noteRef: { name: 'Verweis „[[“', what: 'Verweis im Text einer Notiz auf eine andere Notiz oder ein Dokument – Knopf „Verweis“ in der Schreib-Leiste oder „[[“ tippen.', does: 'Eine Auswahl am Ort zeigt passende Notizen und Dokumente (Pfeile, Enter, Esc); gibt es den Titel noch nicht, legt „Neue Notiz … anlegen“ sie im selben Sheet an. Im Text steht ein Chip mit dem aktuellen Titel – Klick oder Enter öffnet das Ziel sichtbar daneben. Umbenennen bricht den Verweis nicht; ist das Ziel gelöscht, ist der Chip durchgestrichen. Führt der Verweis zu einer Aufgabe, zeigt der Chip ihren Stand (z. B. „· in Arbeit“; bei „offen“ nichts).' },

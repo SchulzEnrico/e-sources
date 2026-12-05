@@ -101,6 +101,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'cardFrom', sel: '.cardwin__frombtn', help: 'tasks' },
   { id: 'fbSpot', sel: '.fbq__spot' },
   { id: 'fbSteps', sel: '.fbq__trail' },
+  { id: 'fbcSpot', sel: '.fbc__spot' },
   // V282: Rad an „Alle Aufgaben“ und „n weitere zeigen“
   { id: 'taskShow', sel: '.tdk__show', help: 'tasks' },
   // V283 (F-268): Verweise zwischen Notizen

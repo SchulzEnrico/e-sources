@@ -8,8 +8,8 @@
  */
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FEEDBACK_TEXT as T } from '../workspace/terms';
-import { controlOf, labelOf } from '../workspace/explain';
+import { FEEDBACK_CARD_TEXT as C, FEEDBACK_TEXT as T } from '../workspace/terms';
+import { EXPLAIN, controlOf, labelOf } from '../workspace/explain';
 import { keyStep, pushStep, recentSteps, type TrailStep } from '../workspace/feedbackTrail';
 import { pick, visibleRect, type Pick } from './ExplainMode';
 
@@ -128,6 +128,67 @@ export function SpotPick(props: { onPick: (name: string) => void; onCancel: () =
           </div>
         </>
       )}
+    </>,
+    document.body,
+  );
+}
+
+const CONTROLS = 'button, a[href], input, select, textarea, [role="slider"], [role="tab"], [role="button"], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * V294 („Stelle zeigen“ rückwärts): das Element, dessen Name als Stelle gemeldet wurde – gleicher Name wie beim
+ * Zeigen (`pick`), sichtbar, nicht in Feedback-Fenstern. Gibt es die Stelle gerade nicht, `null`.
+ */
+export function findSpot(name: string): Element | null {
+  const n = name.trim();
+  if (!n || typeof document === 'undefined') return null;
+  const sel = [CONTROLS, ...EXPLAIN.map((e) => e.sel)].join(', ');
+  let list: Element[];
+  try {
+    list = [...document.querySelectorAll(sel)];
+  } catch {
+    list = [...document.querySelectorAll(CONTROLS)];
+  }
+  for (const el of list) {
+    if (el.closest('.fbc, .fbq, .fbspot, .explain__strip')) continue;
+    const p = pick(el);
+    if (!p || p.name !== n) continue;
+    const r = visibleRect(p.el);
+    if (r.width >= 2 && r.height >= 2) return p.el;
+  }
+  return null;
+}
+
+/** Leuchtrahmen um die gemeldete Stelle – endet mit Esc, Enter, Leertaste, Klick oder nach 6 s. */
+export function SpotFlash(props: { el: Element; name: string; onDone: () => void }) {
+  const [rect, setRect] = useState<DOMRect>(() => visibleRect(props.el));
+  useEffect(() => {
+    props.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    setRect(visibleRect(props.el));
+    const done = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      props.onDone();
+    };
+    const onKey = (e: KeyboardEvent) => (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') && done(e);
+    const onScroll = () => setRect(visibleRect(props.el));
+    const t = window.setTimeout(props.onDone, 6000);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', done, true);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', done, true);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [props]);
+  return createPortal(
+    <>
+      <div className="explain__ring fbspot__flash" aria-hidden="true" style={{ left: rect.left - 3, top: rect.top - 3, width: rect.width + 6, height: rect.height + 6 }} />
+      <div className="explain__tag fbspot" role="status" style={{ left: Math.max(4, Math.min(rect.left, window.innerWidth - 260)), top: rect.bottom + 8 > window.innerHeight - 48 ? Math.max(4, rect.top - 52) : rect.bottom + 8 }}>
+        {C.spotHere(props.name)}
+      </div>
     </>,
     document.body,
   );

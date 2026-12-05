@@ -29,6 +29,7 @@ const NONE = '__none';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 import { placeText } from './FeedbackQuick';
+import { SpotFlash, findSpot } from './FeedbackSpot';
 import { backdropClose } from '../workspace/backdrop';
 
 type Field = Fb.FeedbackText;
@@ -204,6 +205,9 @@ export function FeedbackCard(props: {
   // V105 (F-224): ohne Befugnis „Feedback bearbeiten“ nie Bearbeitung
   const triage = (props.triage ?? loadTriage()) && Ps.canTriage(ws);
   const timer = useRef(0);
+  // V294: „Stelle zeigen“ rückwärts – Karte tritt kurz zur Seite, die gemeldete Stelle leuchtet auf
+  const [flash, setFlash] = useState<Element | null>(null);
+  const [spotMsg, setSpotMsg] = useState('');
 
   useEffect(() => {
     const d = dlg.current;
@@ -253,6 +257,9 @@ export function FeedbackCard(props: {
   const kn = (k: FeedbackKind) => (proj ? Fb.kindName(proj.feedbackForm, k, T.kinds) : T.kinds[k]);
   const missing = Fb.missingOf(f, form);
   const label = (k: Field | 'severity') => FEEDBACK_LABEL_TEXT.field[k];
+  // V294: Pflichtfelder tragen * wie beim schnellen Erfassen (Regel „Pflicht sieht überall gleich aus“)
+  const must = (k: Field | 'severity') => Fb.isMust(f.kind, k, form);
+  const mustLabel = (k: Field | 'severity', text = label(k)) => (must(k) ? T.mustMark(text) : text);
   const jump = (k: Field | 'severity') => {
     if (k !== 'severity' && !SHOWN[f.kind].includes(k)) setAll(true);
     window.setTimeout(() => document.getElementById(fieldId(id, k))?.focus(), 0);
@@ -333,17 +340,35 @@ export function FeedbackCard(props: {
     );
   };
 
+  const spotName = f.place?.spot;
+  const showSpot = () => {
+    if (!spotName) return;
+    const el = findSpot(spotName);
+    if (!el) return void setSpotMsg(C.spotGone(spotName));
+    setSpotMsg('');
+    dlg.current?.close();
+    setFlash(el);
+  };
+  // Regel „Zurück landet beim Auslöser“: danach Fokus wieder auf „Stelle zeigen“
+  const endFlash = () => {
+    setFlash(null);
+    const d = dlg.current;
+    if (d && !d.open) d.showModal();
+    requestAnimationFrame(() => d?.querySelector<HTMLElement>('.fbc__spotbtn')?.focus());
+  };
+
   const textField = (k: Field) => {
     const long = k !== 'expected' && k !== 'actual';
     const ph = k === 'what' ? C.ph.what[f.kind] : (C.ph[k] as string);
     return (
       <label key={`${id}-${k}`} className="fbc__field">
         <span className="fbq__label">
-          {label(k)}
+          {mustLabel(k)}
           {savedAt === k && <span className="fbc__saved" role="status"> · {C.saved}</span>}
         </span>
         <textarea
           id={fieldId(id, k)}
+          aria-required={must(k) || undefined}
           defaultValue={f[k] ?? ''}
           rows={long ? 3 : 2}
           maxLength={Fb.TEXT_MAX}
@@ -425,12 +450,13 @@ export function FeedbackCard(props: {
         <p id={`fbc-${id}-intro`} className="fbq__intro">{C.intro}</p>
         <label className="fbc__field fbq__title">
           <span className="fbq__label">
-            {C.titleLabel}
+            {T.mustMark(C.titleLabel)}
             {savedAt === 'title' && <span className="fbc__saved" role="status"> · {C.saved}</span>}
           </span>
           <input
             key={`${id}-title`}
             className="fbc__titleIn"
+            aria-required="true"
             type="text"
             defaultValue={f.title}
             maxLength={Fb.TITLE_MAX}
@@ -560,7 +586,7 @@ export function FeedbackCard(props: {
           {f.kind !== 'praise' && (
             <div className="fbc__wheel">
               <span className="fbq__label">
-                {C.sevLabel}
+                {mustLabel('severity', C.sevLabel)}
                 {savedAt === 'severity' && <span className="fbc__saved" role="status"> · {C.saved}</span>}
               </span>
               <ModeWheel
@@ -605,8 +631,8 @@ export function FeedbackCard(props: {
             <>
               <span>{C.missing('')}</span>
               {missing.map((k, i) => (
-                <button key={k} type="button" className="fbc__jump" onClick={() => jump(k)} title={C.missingJump(label(k))}>
-                  {label(k)}
+                <button key={k} type="button" className={must(k) ? 'fbc__jump fbc__jump--must' : 'fbc__jump'} onClick={() => jump(k)} title={must(k) ? C.missingJumpMust(label(k)) : C.missingJump(label(k))}>
+                  {mustLabel(k)}
                   {i < missing.length - 1 || missCustom.length ? ',' : ''}
                 </button>
               ))}
@@ -788,6 +814,18 @@ export function FeedbackCard(props: {
         <div className="fbc__meta">
           <span className="fbq__label">{C.placeLabel}</span>
           <span>{placeText(f.place, f.env)}</span>
+          {spotName && (
+            <span className="fbc__spot">
+              <button type="button" className="fbc__spotbtn" title={C.spotShowTip} onClick={showSpot}>
+                <Icon name="spotlight" size={12} /> {C.spotShow}
+              </button>
+              {spotMsg && (
+                <span className="fbc__spotmsg" role="status">
+                  {spotMsg}
+                </span>
+              )}
+            </span>
+          )}
           <span className="fbq__hint">
             {C.at(when(f.at))}
             {f.ease ? ` · ${C.ease(f.ease)}` : ''}
@@ -804,6 +842,7 @@ export function FeedbackCard(props: {
           {C.done}
         </button>
       </footer>
+      {flash && spotName && <SpotFlash el={flash} name={spotName} onDone={endFlash} />}
     </dialog>
   );
 }

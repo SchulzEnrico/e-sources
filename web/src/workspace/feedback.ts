@@ -21,7 +21,7 @@ import type {
 } from './types';
 
 /** App-Stand für die Meldung (FB6) – bei jedem Chat mitzählen. */
-export const APP_VERSION = 'V293';
+export const APP_VERSION = 'V294';
 export const FEEDBACK_MAX = 2000;
 export const TITLE_MAX = 200;
 export const TEXT_MAX = 8000;
@@ -66,6 +66,13 @@ export function mustOf(kind: FeedbackKind, form?: { off?: readonly string[] }): 
 /** Pflichtfelder, die noch leer sind (Reihenfolge wie im Formular). */
 export function mustMissing(kind: FeedbackKind, v: Partial<Record<FeedbackText | 'severity', string | undefined>>, form?: { off?: readonly string[] }): (FeedbackText | 'severity')[] {
   return mustOf(kind, form).filter((k) => !(v[k] ?? '').trim());
+}
+/**
+ * V294 (Regel „Pflicht sieht überall gleich aus“): Pflicht an der Karte (Stufe 2) wie beim Erfassen – die Pflicht der
+ * Art (MUST) plus die Pflichtfelder des Projekts; ausgeschaltete Felder nie.
+ */
+export function isMust(kind: FeedbackKind, k: FeedbackText | 'severity', form?: { off?: readonly string[]; required?: readonly string[] }): boolean {
+  return !form?.off?.includes(k) && (MUST[kind].includes(k) || !!form?.required?.includes(k));
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -329,7 +336,9 @@ export function undoRemoveFeedback(ws: Workspace, u: FeedbackUndo): Workspace {
 export function missingOf(f: Feedback, form?: FeedbackForm): (FeedbackText | 'severity')[] {
   // F-225 (P4): im Projekt zählen zusätzlich die Pflichtfelder, ausgeschaltete Felder nie
   const want = [...new Set([...(form?.required ?? []), ...WANTED[f.kind]])].filter((k) => !form?.off?.includes(k as FeedbackText));
-  return want.filter((k) => (k === 'severity' ? !f.severity : !f[k as FeedbackText]));
+  const miss = want.filter((k) => (k === 'severity' ? !f.severity : !f[k as FeedbackText]));
+  // V294: Pflichtfelder zuerst – sie fehlen am dringendsten
+  return [...miss.filter((k) => isMust(f.kind, k, form)), ...miss.filter((k) => !isMust(f.kind, k, form))];
 }
 
 /** F-225 (V105, P4): Formular eines Projekts – Felder aus, Pflichtfelder (nur bekannte Felder). */

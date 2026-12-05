@@ -1202,6 +1202,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
               </ul>
             </aside>
           ) : null}
+          {form.note?.pos === 'above' && <NoteBlock p={p} form={form} dispatch={dispatch} />}
       {form.layout === 'chart' && curve && (
         <figure className="pjf__figure">
           {curve.months.length ? (
@@ -1466,6 +1467,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
           />
         )}
       </div>
+          {form.note?.pos === 'below' && <NoteBlock p={p} form={form} dispatch={dispatch} />}
           <p className="paper__caption">{T.sheetCaption(Fk.shownName(form.name))}</p>
         </article>
       </div>
@@ -1714,6 +1716,37 @@ const WP_SHEET: readonly (readonly string[])[] = [
 ];
 
 /** V154 (F-232 P12): mehrzeilige Zelle mit Medien (Knopf, Ziehen, Einfügen); Esc verwirft, Strg/⌘+Enter übernimmt. */
+/**
+ * F-253 Schritt 5 (V267, Doc V225 R7): Erläuterungs-Absatz am Blatt (z. B. „Begründung der Gliederungsart des PSP“) –
+ * eigener Absatz über oder unter dem Inhalt, Gedankenstütze nur am Bildschirm, Text in `Project.texts`.
+ */
+function NoteBlock({ p, form, dispatch }: { p: Project; form: FormDef; dispatch: (a: Action) => void }) {
+  const note = form.note!;
+  const id = `pjf-note-${form.id}`;
+  return (
+    <section className={`pjf__note is-${note.pos}`} aria-labelledby={id}>
+      <h3 className="pjf__note-h" id={id}>{Fk.shownName(note.label)}</h3>
+      {note.guide?.length ? (
+        <aside className="pjf__guide" aria-label={OUTLINE_TEXT.guide} title={OUTLINE_TEXT.guideHint}>
+          <b className="pjf__guide-h">{OUTLINE_TEXT.guide}</b>
+          <ul>
+            {note.guide.map((g) => (
+              <li key={g}>{Fk.shownName(g)}</li>
+            ))}
+          </ul>
+        </aside>
+      ) : null}
+      <LongCell
+        common={{ 'aria-labelledby': id, className: 'pjf__note-text', placeholder: T.notePlaceholder }}
+        rows={4}
+        value={p.texts?.[Fk.noteKey(form.id)] ?? ''}
+        label={note.label}
+        onSave={(text) => dispatch({ type: 'form', op: { op: 'note', pid: p.id, form: form.id, text, at: Date.now() } })}
+      />
+    </section>
+  );
+}
+
 function LongCell({ common, rows, value, label, onSave }: { common: Record<string, unknown>; rows: number; value: string; label: string; onSave: (v: string) => void }) {
   const { text, media } = Fm.splitMedia(value);
   const [draft, setDraft] = useState<string | null>(null);

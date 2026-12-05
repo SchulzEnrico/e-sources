@@ -21,7 +21,7 @@ import { BELBIN } from './gpm';
 import { SPRINT_SIGN } from './sprints';
 import * as Fb from './feedback';
 import * as Dc from './decisions';
-import { embedMedia, logoId } from './fieldMedia';
+import { embedMedia, logoId, splitMedia } from './fieldMedia';
 import { ABBREV_CSS, BACK_SCRIPT, type GlossRow, glossaryRowsOf, withGlossary } from './abbrevs';
 import { FONT_CSS, PRINT_BANDS, REPORT_LAYOUT, bandsOf, fillBand, layoutOf, svgColorsOf, textOn, type PrintBands, type PrintToken } from './layoutRules';
 
@@ -569,6 +569,13 @@ const SHEET_SHOWS: Record<string, ReadonlySet<string>> = {
   square: new Set(['topic', 'message', 'reaction', 'sFact', 'rFact', 'sSelf', 'rSelf', 'sRel', 'rRel', 'sAppeal', 'rAppeal']),
 };
 
+/** V267 (F-253 Schritt 5): Erläuterung eines Blatts als eigener Absatz mit Zwischenüberschrift; leer → nichts. */
+export function reportNote(text: string | undefined, label: string): string {
+  const t = splitMedia(text ?? '').text.trim();
+  if (!t) return '';
+  return `<div class="note"><h3>${esc(label)}</h3>${t.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+}
+
 /** V147 (F-232): Kapitel 2.1 im Bericht in der Anordnung von Abbildung 3 – dieselben Werte wie das Blatt
  *  (`charterView`); eigene Felder der Vorlage vor der Freigabe, Ergänzungen nach ICB4 als Abschnitt darunter. */
 export function charterHtml(ws: Workspace, p: Project, f: FormDef, cols: Fk.FormCol[], inks?: ReadonlyMap<string, string>): string {
@@ -789,6 +796,9 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
   const keep = keyIdx.length ? keyIdx : [0];
   // F-253 (V226): Untertitel unter der Überschrift
   const out: string[] = [`<section id="f-${esc(f.id)}"${wide ? ' class="wide"' : ''}><h2>${esc(`${f.chapter} ${f.name}`)}${f.icb ? ` <span class="icb">ICB4 ${esc(f.icb)}</span>` : ''}</h2>${f.sub ? `<p class="sub">${esc(f.sub)}</p>` : ''}`];
+  // V267 (F-253 Schritt 5, Doc V225 R7): Erläuterungs-Absatz über bzw. unter dem Blattinhalt (ohne Gedankenstütze)
+  const noteHtml = f.note ? reportNote(p.texts?.[Fk.noteKey(f.id)], f.note.label) : '';
+  if (f.note?.pos === 'above') out.push(noteHtml);
   const val = (rowId: string, c: Fk.FormCol) => displayValue(ws, p, c, Fk.cellValue(ws, p.id, f, rowId, c.key));
   if (f.layout === 'figure') {
     // F-234: Grafik-Blatt (Zielhierarchie, Organigramm, Phasenplan, PSP, Balkenplan, Auslastung)
@@ -882,6 +892,7 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
       out.push(tableOf(cols.map((c) => c.label), cells, { sum: tail, box, keep }));
     }
   }
+  if (f.note?.pos === 'below') out.push(noteHtml);
   out.push(`</section>`);
   // V201 (F-211): jedes Blatt des Berichts trägt einen QR-Code zu diesem Formular in E-Sources, die Adresse steht als Text
   // darunter (Barrierefreiheit); Blätter mit eigenem QR-Code im Kopf (Arbeitspaket, wie Abb. 11) behalten nur diesen

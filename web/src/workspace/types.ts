@@ -1938,6 +1938,17 @@ export interface FormDef {
   off?: true;
   /** F-253 Schritt 3 (V227): Gedankenstütze über einem Textkapitel (Quelle `texts`), z. B. Kompetenzindikatoren der ICB 4.0 in eigenen Worten */
   guide?: string[];
+  /** F-253 Schritt 5 (V267, Doc V225 R7): Erläuterung als eigener Absatz am Blatt (z. B. 6.1 „Begründung der
+   *  Projektorganisation“ über dem Organigramm, 8.2 „Begründung der Gliederungsart“ unter dem PSP). Text in
+   *  `Project.texts[noteKey(id)]` – eine Stelle, ein Ursprung. */
+  note?: FormNote;
+}
+/** F-253 Schritt 5 (V267): Erläuterungs-Absatz eines Blatts. */
+export interface FormNote {
+  pos: 'above' | 'below';
+  /** Überschrift des Absatzes, z. B. „8.2 Begründung der Gliederungsart des PSP“ */
+  label: string;
+  guide?: string[];
 }
 /** F-226 (G3/G4): Vorlage – Reihe von Formularen. */
 export interface FormTemplate {

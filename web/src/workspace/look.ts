@@ -135,7 +135,15 @@ export function mix(a: string, b: string, t: number): string {
  * Fläche aus INK_GROUND reicht. Rahmen und Flächen behalten die echte Akzentfarbe (z. B. Silber ab Werk: 1,5 : 1 auf Hell).
  */
 export function accentInk(accent: string, shown: Shown): string {
-  const base = shownAccent(accent, shown);
+  return inkFor(shownAccent(accent, shown), shown);
+}
+
+/**
+ * V267 Allgemeine Regel: jede Schriftfarbe `base` (Akzent, Signalfarben) so weit zu Schwarz bzw. Weiß gemischt, bis sie
+ * auf jeder Fläche aus INK_GROUND ≥ 4,5 : 1 hat; reicht sie, bleibt sie.
+ */
+export function inkFor(base: string, shown: Shown): string {
+  if (!isHex(base)) return base;
   const grounds = inkGrounds(shown);
   const enough = (c: string) => grounds.every((g) => contrast(c, g) >= CONTRAST_MIN);
   if (enough(base)) return base;
@@ -199,6 +207,44 @@ export function chipButtonGrounds(accent: string, hi: string, lo: string, neu: s
   if (![accent, ...neu].every(isHex)) return [];
   const chip = neu.flatMap((n) => CHIP_TONE_ALPHAS.map((a) => mix(n, accent, a)));
   return cardGrounds(accent, hi, lo, chip, [0.06, 0.08]);
+}
+
+/** V267: Farben des gezeigten Designs, gegen die die Akzent-Schriften gerechnet werden (aus dem Stylesheet gelesen). */
+export interface InkBase {
+  neu: string[];
+  muted: string;
+  faded: string;
+  text: string;
+  hi: string;
+  lo: string;
+}
+
+/**
+ * V267 Allgemeine Regel: Alle Variablen, die von der Akzentfarbe abhängen, an einer Stelle – für den Desk (Wurzel) und
+ * jede eigene Akzentfarbe (Portal, Slot, Kategorie, F-162). Vorher setzte ein Portal mit eigener Farbe nur
+ * --accent-rgb/--on-accent; Akzent-Schrift und Chip-Töne blieben auf die Desk-Farbe gerechnet. Ohne `base` (Design noch
+ * nicht gelesen) nur die Variablen ohne Designfarben.
+ */
+export function accentVars(accent: string, shown: Shown, base?: InkBase): Record<string, string> {
+  const a = shownAccent(accent, shown);
+  const ink = accentInk(accent, shown);
+  const out: Record<string, string> = { '--accent-rgb': rgbOf(a).join(', '), '--on-accent': inkOn(a), '--accent-ink': ink };
+  if (!base) return out;
+  const grounds = [...cardGrounds(a, base.hi, base.lo, base.neu), ...chipButtonGrounds(a, base.hi, base.lo, base.neu)];
+  out['--muted-chip'] = chipToneInk(base.muted, base.text, a, base.neu, grounds);
+  out['--faded-chip'] = chipToneInk(base.faded, base.text, a, base.neu, grounds);
+  out['--accent-ink-chip'] = chipToneInk(ink, base.text, a, base.neu, grounds);
+  return out;
+}
+
+/**
+ * V267 Allgemeine Regel (Stechuhr „da …“ in elf hellen Retro-Designs 1,1–2,9 : 1): Schrift in Signalfarbe nimmt immer
+ * --ok-text, --warn-text bzw. --danger-text – nie --ok/--warn/--danger, die nur für Flächen, Punkte und Rahmen gelten.
+ * Die App rechnet die drei aus den Farben des gezeigten Designs nach (`inkFor`): --ok-text aus --ok, die beiden anderen
+ * aus ihrem im Design gesetzten Wert, der bleibt, wenn er schon reicht.
+ */
+export function signalVars(shown: Shown, s: { ok: string; warn: string; danger: string }): Record<string, string> {
+  return { '--ok-text': inkFor(s.ok, shown), '--warn-text': inkFor(s.warn, shown), '--danger-text': inkFor(s.danger, shown) };
 }
 
 /**

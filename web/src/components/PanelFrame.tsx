@@ -78,6 +78,8 @@ interface Props {
   fx?: { panel: Fx; tab: Fx };
   /** F-162: Rahmen- und Akzentfarbe (Portal → Slot → Desk). */
   tint?: ShownTint;
+  /** V267: alle Akzent-Variablen zur eigenen Farbe (accentVars) – Schrift und Chip-Töne bleiben lesbar */
+  tintVars?: (accent: string) => Record<string, string>;
   /**
    * F-207 (V97): Main Stage – nur gesetzt, wenn das Portal auf einem Slot im Source Desk liegt. `onToggle` setzt bzw. löst
    * die Stage und gibt die Meldung am Ort samt „Rückgängig“ zurück.
@@ -934,7 +936,7 @@ export function PanelFrame(p: Props) {
           '--load': loadColor(load),
           // F-162: eigene Farben gelten nur in diesem Portal
           ...(!p.panel.dev && p.tint?.frame ? { '--frame': p.tint.frame } : {}),
-          ...(!p.panel.dev && p.tint?.accent ? { '--accent-rgb': rgbOf(p.tint.accent).join(', '), '--on-accent': inkOn(p.tint.accent) } : {}),
+          ...(!p.panel.dev && p.tint?.accent ? (p.tintVars?.(p.tint.accent) ?? { '--accent-rgb': rgbOf(p.tint.accent).join(', '), '--on-accent': inkOn(p.tint.accent) }) : {}),
         } as CSSProperties
       }
     >

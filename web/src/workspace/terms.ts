@@ -5343,6 +5343,7 @@ export const FORMS_TEXT = {
   signPl: 'Unterschrift Projektleitung',
   signDate: (who: string) => `${who}: Datum`,
   sheetCaption: (f: string) => `Formular: ${f}`,
+  notePlaceholder: 'Erläuterung schreiben – steht im Bericht als eigener Absatz',
   sheetHint: 'Blatt wie im Report (Hochformat) – direkt in die Felder schreiben; Enter übernimmt, Esc verwirft.',
   sheetWide: 'Breite Tabelle: Blatt im Querformat wie im Report – direkt in die Felder schreiben; Enter übernimmt, Esc verwirft.',
   sheetCharter: 'Der Projektsteckbrief ist dasselbe Blatt wie in der Ansicht „Steckbrief“ – jede Angabe liegt nur einmal.',
@@ -7215,7 +7216,8 @@ export const EXPLAIN_TEXT = {
   items: {
     afterWorkWheel: { name: 'Arbeit · Feierabend', what: 'Das Rad „Arbeit“ in der Kopfleiste – es steht da, sobald ein Space als „Arbeit“ markiert ist.', does: 'Feierabend blendet alles aus Arbeits-Spaces aus: Desks, Portale, Pads, Sheets, Karten, Dokumente, Projekte, Suchtreffer und Erinnerungen. Nichts wird gelöscht – „Arbeit“ holt alles unverändert zurück. Mit Zeitplan schaltet E-Sources selbst um und sagt es am Rad.', keys: 'Alt/⌥+Umschalt+F', affects: ['Die Portale und Pads aus Arbeits-Spaces ruhen; Spalten und Listen zählen nur, was zu sehen ist.', 'Desks aus Arbeits-Spaces fehlen im Desk-Wechsler.'] },
     afterWorkPortal: { name: 'Ruhendes Portal', what: 'Der Hinweis „Feierabend“ in einem Portal, das zu einem Arbeits-Space gehört.', does: 'Das Portal ruht bis zur Arbeit – es lädt nichts. „Jetzt arbeiten“ schaltet zurück auf Arbeit. Gehört es eigentlich nicht zur Arbeit, stellst du im ⋮ des Portals „Space: …“ um.' },
-    afterWorkDesk: { name: 'Feierabend auf diesem Desk', what: 'Der Hinweis auf einem Notes & Docs bzw. Task Desk, auf dem im Feierabend kein Pad mehr zu sehen ist.', does: 'Sagt, wie viele Pads ruhen und zu welchem Space sie gehören. „Jetzt arbeiten“ holt sie zurück; „Neues Pad“ legt ein privates Pad an, das auch im Feierabend bleibt.' },
+    afterWorkDesk: { name: 'Feierabend auf diesem Desk', what: 'Der Hinweis auf einem Notes & Docs bzw. Task Desk, auf dem im Feierabend kein Pad mehr zu sehen ist.', does: 'Sagt, wie viele Pads ruhen und zu welchem Space sie gehören. „Jetzt arbeiten“ holt sie zurück; „Neues Pad“ (Notes & Docs) bzw. „Neue To-do-Liste“ (Task Desk) legt ein privates Pad an, das auch im Feierabend bleibt.' },
+    formNote: { name: 'Erläuterung am Blatt', what: 'Ein eigener Absatz über oder unter dem Inhalt eines Blatts, z. B. „Begründung der Gliederungsart des PSP“ in der Vorlage „Report 2020“.', does: 'Was du hier schreibst, steht im Bericht als Absatz mit Zwischenüberschrift an derselben Stelle; die Gedankenstütze sagt, worauf es ankommt, und steht nur am Bildschirm. Leer bleibt der Absatz im Bericht weg.' },
     caseTemplates: { name: 'Case-Vorlagen', what: 'Der Abschnitt unten im Dialog „Spaces und Cases“: mitgelieferte (Recherche, Projektarbeit, Lernen) und eigene Vorlagen.', does: '„Inhalt zeigen“ zeigt Space, Layouts mit Portalen und Adressen und die Gruppe. „Anlegen“ legt alles in einem Schritt auf diesem Desk an und wechselt dorthin – mit „Rückgängig“ am Ort.' },
     caseTemplateSave: { name: 'Als Vorlage', what: 'Der Knopf an einem Case im Dialog „Spaces und Cases“.', does: 'Speichert den Case als eigene Vorlage: Space, Farbe, alle Layouts mit Portal-Namen und Adressen und seine Gruppe – ohne Notizen, Verläufe und Anmeldungen. Hat der Case noch kein Layout, bietet E-Sources an, das gerade gezeigte Layout zuzuordnen.', affects: ['Die neue Vorlage steht danach unter „Case-Vorlagen“.'] },
     deskName: { name: 'Desk-Name', what: 'Der Name des Desks, auf dem du gerade arbeitest. Ein Desk ist ein eigener Arbeitsplatz mit Slots, Portalen und Pads – z. B. einer je Projekt oder Monitor.', does: 'Zeigt, wo du bist. Ein Desk mit Projekt-Filter trägt den Namen seines Projekts; ein Zusatz-Desk lässt sich hier umbenennen.' },
@@ -8329,6 +8331,8 @@ export const AFTER_WORK_TEXT = {
   backToWork: 'Jetzt arbeiten',
   newPad: 'Neues Pad',
   newPadHint: 'Ein neues Pad ohne Space (privat) – bleibt auch im Feierabend sichtbar.',
+  newTodo: 'Neue To-do-Liste',
+  newTodoHint: 'Eine neue To-do-Liste als eigenes Pad ohne Space (privat) – bleibt auch im Feierabend sichtbar.',
   padsHidden: (n: number, space: string) => `${n === 1 ? '1 Pad gehört' : `${n} Pads gehören`} zu „${space}“ – ${n === 1 ? 'ruht' : 'ruhen'} bis zur Arbeit.`,
   // V265: eigener Space eines Elements („Space: …“ im ⋮)
   spaceMenu: (name: string) => (name ? `Space: ${name}` : 'Space: ohne (privat)'),

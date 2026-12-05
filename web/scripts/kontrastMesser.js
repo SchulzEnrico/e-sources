@@ -157,35 +157,31 @@ export function messen(root = document.body, { max = 80 } = {}) {
 
 /**
  * Hell/Dunkel von Hand umschalten und warten, bis alle Übergänge vorbei sind. Setzt wie die App (App.tsx) die aus der
- * Darstellung gerechneten Farben: --accent-ink (V258), --muted-chip/--faded-chip (V260) und --accent-ink-chip (V263). `accent` = gewählte
+ * Darstellung gerechneten Farben über look.ts accentVars (V267): --accent-ink (V258), --muted-chip/--faded-chip (V260), --accent-ink-chip (V263). `accent` = gewählte
  * Akzentfarbe (ab Werk Silber #c8ccd6).
  */
 export async function darstellung(theme, accent = '#c8ccd6') {
   const L = await import('/src/workspace/look.ts');
   const root = document.documentElement;
   root.dataset.theme = theme;
-  root.style.setProperty('--accent-rgb', L.rgbOf(L.shownAccent(accent, theme)).join(', '));
-  root.style.setProperty('--on-accent', L.inkOn(L.shownAccent(accent, theme)));
-  root.style.setProperty('--accent-ink', L.accentInk(accent, theme));
   root.style.setProperty('--accent-ink-light', L.accentInk(accent, 'light'));
   root.style.removeProperty('--muted-chip');
   root.style.removeProperty('--faded-chip');
   root.style.removeProperty('--accent-ink-chip');
+  for (const k of ['--ok-text', '--warn-text', '--danger-text']) root.style.removeProperty(k);
   const cs = getComputedStyle(root);
   // V262: wie App.tsx – Variablen über ein Probe-Element aufgelöst (auch color-mix()/var())
   const probe = document.createElement('span');
   probe.style.display = 'none';
   root.appendChild(probe);
   const val = (n) => { probe.style.color = `var(${n})`; return L.cssHex(getComputedStyle(probe).color); };
-  const neu = [val('--neu-top'), val('--neu-bottom')];
-  const acc = L.shownAccent(accent, theme);
   const triple = (n) => '#' + cs.getPropertyValue(n).split(',').map((x) => Number(x.trim()).toString(16).padStart(2, '0')).join('');
-  const cards = L.cardGrounds(acc, triple('--hi'), triple('--lo'), neu);
-  const grounds = [...cards, ...L.chipButtonGrounds(acc, triple('--hi'), triple('--lo'), neu)];
-  root.style.setProperty('--muted-chip', L.chipToneInk(val('--muted'), val('--text'), acc, neu, grounds));
-  root.style.setProperty('--faded-chip', L.chipToneInk(val('--faded'), val('--text'), acc, neu, grounds));
-  root.style.setProperty('--accent-ink-chip', L.chipToneInk(val('--accent-ink'), val('--text'), acc, neu, grounds)); // V263
+  const base = { neu: [val('--neu-top'), val('--neu-bottom')], muted: val('--muted'), faded: val('--faded'), text: val('--text'), hi: triple('--hi'), lo: triple('--lo') };
+  const signal = L.signalVars(theme, { ok: val('--ok'), warn: val('--warn-text'), danger: val('--danger-text') }); // V267
   probe.remove();
+  for (const [k, v] of Object.entries(signal)) root.style.setProperty(k, v);
+  // V267: dieselbe Regel wie App.tsx und Portale mit eigener Akzentfarbe (look.ts accentVars)
+  for (const [k, v] of Object.entries(L.accentVars(accent, theme, base))) root.style.setProperty(k, v);
   await new Promise((r) => requestAnimationFrame(() => r()));
   // V261: Übergänge sofort an ihr Ende setzen – in einem nicht gezeigten oder gedrosselten Fenster laufen sie nie zu Ende
   for (let i = 0; i < 3; i++) {

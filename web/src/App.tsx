@@ -63,7 +63,7 @@ import { arrangeText, colorWord, deskFocusOf, effectOf, focusOf, placeText, poin
 import { snapColors, snapDesign } from './workspace/reset';
 import { loadRecent, newestSources, recentLists, recentSources, saveRecent, touch } from './workspace/recent';
 import { edgeFor, sizeCmdOf, sizeStep } from './workspace/sizing';
-import { contrastWarning, hasOwnLook, lookOf, pickLook, shownAccent, THEMES, resolveTheme, rgbOf, inkOn, accentInk, chipToneInk, cardGrounds, chipButtonGrounds, cssHex } from './workspace/look';
+import { contrastWarning, hasOwnLook, lookOf, pickLook, THEMES, resolveTheme, accentInk, accentVars, signalVars, cssHex, type InkBase } from './workspace/look';
 import { MAIN_NAME, collectedDesks, deskGone, deskRing, deskSaid, nextWindowName, stepDesk, windowList, windowName, windowUrl, winFromSearch } from './workspace/windows';
 import { openAppWindow, useOpenWindows, windowTarget } from './workspace/useWindows';
 import { type MoveTarget, fetchPanels, moveTargets, setupOfWindow } from './workspace/move';
@@ -474,19 +474,19 @@ function DeskApp(props: DeskProps) {
     return () => window.removeEventListener('storage', on);
   }, []);
   const shownTheme = resolveTheme(look.theme, systemDark);
+  // V267: Designfarben für die Akzent-Schriften – auch Portale mit eigener Akzentfarbe rechnen damit (accentVars)
+  const [inkBase, setInkBase] = useState<InkBase | undefined>(undefined);
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = shownTheme;
-    root.style.setProperty('--accent-rgb', rgbOf(shownAccent(look.accent, shownTheme)).join(', '));
-    root.style.setProperty('--on-accent', inkOn(shownAccent(look.accent, shownTheme)));
     // V258: Schrift in Akzentfarbe immer ≥ 4,5 : 1 (Silber ab Werk war auf Hell nur 1,5 : 1); Blätter sind immer hell
-    root.style.setProperty('--accent-ink', accentInk(look.accent, shownTheme));
     root.style.setProperty('--accent-ink-light', accentInk(look.accent, 'light'));
     // V260: Neben- und zurückgenommene Schrift auf dem Chip-Ton (Kartenfenster, offene Notiz) ≥ 4,5 : 1 – aus den
     // Farben des gezeigten Designs gerechnet, damit es für jede Akzentfarbe und jedes Design gilt
     root.style.removeProperty('--muted-chip');
     root.style.removeProperty('--faded-chip');
     root.style.removeProperty('--accent-ink-chip');
+    for (const k of ['--ok-text', '--warn-text', '--danger-text']) root.style.removeProperty(k);
     const cs = getComputedStyle(root);
     // V262: Variablen über ein Probe-Element aufgelöst – auch color-mix()/var() (Terminal) gehen so in die Rechnung ein
     const probe = document.createElement('span');
@@ -496,17 +496,15 @@ function DeskApp(props: DeskProps) {
       probe.style.color = `var(${n})`;
       return cssHex(getComputedStyle(probe).color);
     };
-    const neu = [val('--neu-top'), val('--neu-bottom')];
-    const accentShown = shownAccent(look.accent, shownTheme);
     const triple = (n: string) => '#' + cs.getPropertyValue(n).split(',').map((x) => Number(x.trim()).toString(16).padStart(2, '0')).join('');
-    const cards = cardGrounds(accentShown, triple('--hi'), triple('--lo'), neu);
-    const grounds = [...cards, ...chipButtonGrounds(accentShown, triple('--hi'), triple('--lo'), neu)];
-    root.style.setProperty('--muted-chip', chipToneInk(val('--muted'), val('--text'), accentShown, neu, grounds));
-    root.style.setProperty('--faded-chip', chipToneInk(val('--faded'), val('--text'), accentShown, neu, grounds));
-    // V263: Schrift in Akzentfarbe (Schild „Entwurf“, gedrückter Formatknopf) auf dem Chip-Ton ebenso ≥ 4,5 : 1 –
-    // --accent-ink ist nur gegen die Flächen des Designs gerechnet (dunkel vorher 3,7–4,4 : 1, Amiga 3,3 : 1)
-    root.style.setProperty('--accent-ink-chip', chipToneInk(val('--accent-ink'), val('--text'), accentShown, neu, grounds));
+    const base: InkBase = { neu: [val('--neu-top'), val('--neu-bottom')], muted: val('--muted'), faded: val('--faded'), text: val('--text'), hi: triple('--hi'), lo: triple('--lo') };
+    // V267: Signal-Schrift (Stechuhr „da“, Warnungen) in jedem Design ≥ 4,5 : 1
+    const signal = signalVars(shownTheme, { ok: val('--ok'), warn: val('--warn-text'), danger: val('--danger-text') });
     probe.remove();
+    for (const [k, v] of Object.entries(signal)) root.style.setProperty(k, v);
+    // V263/V267: Akzent-Schrift auf dem Chip-Ton (--accent-ink-chip) und alle übrigen Akzent-Variablen aus einer Regel
+    for (const [k, v] of Object.entries(accentVars(look.accent, shownTheme, base))) root.style.setProperty(k, v);
+    setInkBase((old) => (old && JSON.stringify(old) === JSON.stringify(base) ? old : base));
   }, [shownTheme, look.accent]);
   const lookWarning = (() => {
     const w = contrastWarning(look.accent, shownTheme);
@@ -4221,6 +4219,7 @@ function DeskApp(props: DeskProps) {
         panel={meta}
         fx={fx}
         tint={shownTint(meta, slotOfMeta ? slotTint(ws, slotOfMeta) : undefined, categoryTint(ws, meta), Grp.groupFrameOf(ws, meta.win ?? '', meta.id)?.color)}
+        tintVars={(t: string) => accentVars(t, shownTheme, inkBase)}
         onColors={() => setColorsFor(meta.id)}
         onExportSlot={() => (slotOfMeta ? exportSlot(slotOfMeta.panels.map((x) => x.id), slotOfMeta.front.id) : exportSlot([meta.id], meta.id))}
         onCategory={() => (setColorsCat(true), setColorsFor(meta.id))}
@@ -6538,6 +6537,12 @@ function DeskApp(props: DeskProps) {
                 {notesMode && (
                   <button type="button" className="help__run" title={AFTER_WORK_TEXT.newPadHint} onClick={() => dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() })}>
                     {AFTER_WORK_TEXT.newPad}
+                  </button>
+                )}
+                {tasksMode && (
+                  // V267: im Task Desk entsteht eine To-do-Liste als eigenes Pad (ohne Space, bleibt sichtbar)
+                  <button type="button" className="help__run" title={AFTER_WORK_TEXT.newTodoHint} onClick={() => newNoteHere('todo')}>
+                    {AFTER_WORK_TEXT.newTodo}
                   </button>
                 )}
               </span>

@@ -10,6 +10,7 @@ import type {
   FormDef,
   FormFieldDef,
   FormFieldType,
+  FormNote,
   FormSource,
   FormTemplate,
   Note,
@@ -691,6 +692,26 @@ const R2020: Record<string, { chapter: string; depth?: 1 }> = {
   teamRoles: { chapter: '13.1', depth: 1 }, eisenhower: { chapter: '13.2', depth: 1 }, messages: { chapter: '14.1', depth: 1 },
   moderations: { chapter: '15.1', depth: 1 }, actions: { chapter: '15.2', depth: 1 }, annexes: { chapter: '17' }, abbrevs: { chapter: '18.1', depth: 1 },
 };
+/** V267 (F-253 Schritt 5, Doc V225 R7): Erläuterungen, die im Report als Fließtext am Blatt stehen (6.1, 8.2, 10.1, 11.1). */
+const R2020_NOTES: Record<string, FormNote> = {
+  org: { pos: 'above', label: 'Begründung der Projektorganisation', guide: ['Warum diese Form der Projektorganisation (z. B. Stab, Matrix, reine Projektorganisation)?', 'Welche Vor- und Nachteile hat sie für dieses Projekt?'] },
+  pspChart: { pos: 'below', label: 'Begründung der Gliederungsart des PSP', guide: ['Ist der PSP nach Objekten, Funktionen, Phasen oder gemischt gegliedert?', 'Warum passt diese Gliederung zu Projekt und Lieferobjekten?'] },
+  persons: { pos: 'above', label: 'Nennung der benötigten Ressourcen', guide: ['Welches Personal wird gebraucht, mit welcher Qualifikation?', 'Welche Sachmittel (Räume, Geräte, Material) sind nötig?'] },
+  costs: { pos: 'above', label: 'Vorgehen der Kostenermittlung', guide: ['Wie wurden die Kosten ermittelt (z. B. aus Aufwand je Arbeitspaket × Verrechnungssatz)?', 'Welche Verrechnungssätze je Ressourcengruppe gelten, mit welchen Zuschlägen?'] },
+};
+const r20Text = (id: string, chapter: string, name: string, guide: string[], depth?: 1): FormDef => ({
+  id, chapter, name, source: 'texts', layout: 'fields', columns: [{ key: 'text' }], stage: 2, guide, ...(depth ? { depth } : {}),
+});
+const R2020_SUCCESS = r20Text('r20-1-1', '1.1', 'Projekterfolg aus Sicht des Kunden', [
+  'Welchen Nutzen hat der Kunde vom Ergebnis (siehe Steckbrief: Nutzen, Business Case)?',
+  'Woran misst der Kunde den Erfolg (Erfolgskriterien), und wie gewichtet er Leistung, Termine und Kosten (Magisches Dreieck)?',
+], 1);
+const R2020_DECLARATION = r20Text('r20-16', '16', 'Eigenständigkeitserklärung', [
+  'Erklärung, dass der Report selbst verfasst wurde und alle Quellen und Hilfsmittel angegeben sind.',
+  'Ort, Datum und Unterschrift darunter.',
+]);
+/** 9.1 Vollständige Vorgangsliste (Report Abb. 12) – dieselben Arbeitspakete wie Kapitel 8, mit Dauer und Terminen */
+const R2020_TASKLIST: FormDef = { id: 'taskList', chapter: '9.1', depth: 1, name: 'Vorgangsliste', source: 'tasks', layout: 'table', columns: cols('tasks', ['code', 'title', 'duration', 'notBefore', 'due', 'assignee']), stage: 1, icb: '4.5.4' };
 const R2020_ORDER = ['wpReports', 'sprintReport', 'retro', 'reports', 'changes', 'close', 'lessons'];
 export const REPORT_2020: FormTemplate = {
   id: REPORT_2020_ID,
@@ -701,7 +722,13 @@ export const REPORT_2020: FormTemplate = {
     const twelve = R2020_ORDER.map((id) => all.find((f) => f.id === id)!);
     const rest = all.filter((f) => !R2020_ORDER.includes(f.id));
     const before = rest.findIndex((f) => f.id === 'teamRoles');
-    return [...rest.slice(0, before), ...twelve, ...rest.slice(before)];
+    const list = [...rest.slice(0, before), ...twelve, ...rest.slice(before)].map((f) => (R2020_NOTES[f.id] ? { ...f, note: R2020_NOTES[f.id] } : f));
+    // V267 (F-253 Schritt 5, Doc V225 R7): fehlende Report-Kapitel 1.1, 9.1 und 16
+    const after = (id: string, add: FormDef) => list.splice(list.findIndex((f) => f.id === id) + 1, 0, add);
+    after('cover', R2020_SUCCESS);
+    list.splice(list.findIndex((f) => f.id === 'ganttChart'), 0, R2020_TASKLIST);
+    list.splice(list.findIndex((f) => f.id === 'annexes'), 0, R2020_DECLARATION);
+    return list;
   })(),
 };
 
@@ -1981,6 +2008,8 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
         ...(Array.isArray(f.guide) && f.guide.some((g) => typeof g === 'string' && g.trim())
           ? { guide: f.guide.filter((g): g is string => typeof g === 'string' && !!g.trim()).map((g) => g.trim().slice(0, 300)).slice(0, 12) }
           : {}),
+        // V267 (F-253 Schritt 5): Erläuterungs-Absatz am Blatt bleibt erhalten
+        ...(parseNote(f.note) ? { note: parseNote(f.note)! } : {}),
       });
     }
     // V145: Kopien von GPM_D aus der Zeit vor einem neuen Blatt (z. B. Statusbericht V144) bekommen die Figur der Standardvorlage
@@ -1998,7 +2027,20 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
 // ---------------------------------------------------------------- Eine Action für den Reducer
 
 /** Alle Änderungen der Formulare als eine Action (`{ type: 'form', op }` in useWorkspace). */
+/** F-253 Schritt 5 (V267): Schlüssel des Erläuterungs-Absatzes eines Blatts in `Project.texts`. */
+export const noteKey = (formId: string) => `${formId}--note`;
+/** Gespeicherten Erläuterungs-Absatz prüfen. */
+export function parseNote(v: unknown): FormNote | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const label = typeof o.label === 'string' ? o.label.trim().slice(0, 160) : '';
+  if (!label) return undefined;
+  const guide = Array.isArray(o.guide) ? o.guide.filter((g): g is string => typeof g === 'string' && !!g.trim()).map((g) => g.trim().slice(0, 300)).slice(0, 12) : [];
+  return { pos: o.pos === 'below' ? 'below' : 'above', label, ...(guide.length ? { guide } : {}) };
+}
+
 export type FormOp =
+  | { op: 'note'; pid: string; form: string; text: string; at: number }
   | { op: 'ink'; pid: string; form: FormDef; row: string; key: 'inkPl' | 'inkOwner' | 'inkPo' | 'inkSm'; ref: string | null; at: number }
   | { op: 'cell'; pid: string; form: FormDef; row: string; key: string; value: CellValue; at: number; by?: string }
   | { op: 'add'; pid: string; form: FormDef; id: string; at: number; by?: string; init?: RowInit }
@@ -2083,6 +2125,8 @@ export function applyForm(ws: Workspace, o: FormOp): Workspace {
       return applyEisen(ws, o.pid, o.act, o.at);
     case 'figReset':
       return resetFigLayout(ws, o.pid, o.fig, o.at);
+    case 'note':
+      return editText(ws, o.pid, noteKey(o.form), o.text, o.at);
     case 'cell':
       return setCell(ws, o.pid, o.form, o.row, o.key, o.value, { now: o.at, by: o.by });
     case 'ink':

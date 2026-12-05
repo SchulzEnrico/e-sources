@@ -14,6 +14,17 @@ export const SWIPE_PX = 24;
 export const COMMIT_MS = 300;
 /** V257: So lange nach dem Übernehmen prüft das Rad, ob die Anwendung den Wert angenommen hat – sonst dreht es auf den geltenden zurück. */
 export const BACK_MS = 250;
+/** V276: So lange wartet eine per Taste/Klick begonnene Drehung auf die erste Bewegung, bevor sie als beendet gilt. */
+export const ROLL_IDLE_MS = 400;
+/**
+ * V276 (allgemeine Regel, Rad „Arbeitsweise“ blieb beim schnellen Drehen stehen): Eine begonnene Drehung hat Vorrang vor
+ * Werten von außen. Das Rad stellt sich nur dann auf einen Wert der Anwendung (bzw. nach V257 zurück), wenn der Anwender
+ * gerade nicht dreht – auch nicht in dem Augenblick zwischen Tastendruck und erster Bewegung (`aim`). Vorher kam die
+ * übernommene Wahl genau dann zurück, wenn schon die nächste Taste gedrückt war, und brach die neue Drehung ab.
+ */
+export function outsideMay(s: { own: boolean; settle: number; commit: number; aim: number | null }): boolean {
+  return !s.own && !s.settle && !s.commit && s.aim === null;
+}
 /** Ab diesem Weg (px) ist ein Zeigerdruck ein Wischen und kein Klick. */
 export const DRAG_PX = 6;
 

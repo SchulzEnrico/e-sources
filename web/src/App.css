@@ -5917,12 +5917,14 @@ h3.cases__name { font-size: 1.05em; }
 .note__ask strong {
   color: var(--strong);
 }
+/* V276 (allgemeine Regel): Die Schreibfläche wird nie kleiner als ihr Inhalt (Werkzeuge + Text) – fehlt Platz (schmales Pad,
+   Details offen, langer Text), rollt die ganze Notiz. Vorher schrumpfte sie auf 0 px, der Text lief unter die Speichern-Leiste. */
 .nedit-wrap {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-height: 0;
+  min-height: min-content;
 }
 .nedit__tools {
   display: flex;
@@ -6985,7 +6987,17 @@ h3.cases__name { font-size: 1.05em; }
 .pad .nblock__new {
   --muted: var(--muted-chip);
   --faded: var(--faded-chip);
-  background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2)));
+  --accent-ink: var(--accent-ink-chip);
+  /* V276 (Lesbarkeit, allgemeine Regel wie V263 für die gewählte Notiz): Die Knete liegt über der Neumorph-Fläche, nie
+     durchsichtig über dem Pad-Grund – der ist in Dunkel und Hell grau, „Neue Notiz“, „Entwurf“, „offen“ kamen auf 2,4–3,97 : 1.
+     Darum auch die Schrift des Designs (--chip-ink) wie bei der gewählten Notiz. */
+  color: var(--chip-ink);
+  --btn-ink: var(--chip-ink);
+  /* V276: Maus darüber ändert nur den Ton (--clay), nie den Grund – Retro-Designs gestalten die Einträge selbst, ihr Grund bleibt */
+  --clay: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 14%, rgba(var(--hi), 0.14)), color-mix(in srgb, rgb(var(--accent-rgb)) 6%, rgba(var(--lo), 0.2)));
+  background:
+    var(--clay),
+    linear-gradient(145deg, var(--chip-ground-a, var(--neu-top)), var(--chip-ground-b, var(--neu-bottom)));
   border: none;
   border-radius: 7px; /* V72 (Enrico): erst 16 px „viel zu stark“, dann 4 px „doch etwas mehr“ */
   box-shadow:
@@ -7001,7 +7013,7 @@ h3.cases__name { font-size: 1.05em; }
 }
 .pad .nblock__item:hover,
 .pad .nblock__new:hover {
-  background: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 20%, rgba(var(--hi), 0.16)), color-mix(in srgb, rgb(var(--accent-rgb)) 9%, rgba(var(--lo), 0.18)));
+  --clay: linear-gradient(145deg, color-mix(in srgb, rgb(var(--accent-rgb)) 20%, rgba(var(--hi), 0.16)), color-mix(in srgb, rgb(var(--accent-rgb)) 9%, rgba(var(--lo), 0.18)));
 }
 .pad .nblock__item:active,
 .pad .nblock__new:active,
@@ -7226,7 +7238,7 @@ h3.cases__name { font-size: 1.05em; }
   margin-bottom: 10px;
 }
 .pad .nblock__new:hover {
-  background: transparent; /* Farbe der Fläche darunter */
+  /* V276: kein eigener Grund beim Darüberfahren – sonst verlor „Neue Notiz“ in Amiga die weiße Knopffläche (schwarz auf Blau, 2,1 : 1) */
   box-shadow:
     -3px -3px 8px rgba(var(--hi), 0.12),
     5px 5px 11px rgba(0, 0, 0, 0.6);

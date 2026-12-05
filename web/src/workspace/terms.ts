@@ -1936,10 +1936,22 @@ export const TASKS_TEXT = {
   star: 'mit Stern',
   kanbanMade: 'Neues Kanban-Board liegt im Pad über dem Task Desk – eine Vorlage wählst du im leeren Board über „Vorlage“.',
   // V191 (F-250, L2): Leiste über den Kacheln
-  newOne: (kind: string) => `Neue ${kind} als Pad im Task Desk`,
+  newOne: (kind: string) => `${newDe(kind)} ${kind} als Pad im Task Desk`,
   overview: 'Übersicht',
   overviewHint: 'Alle Aufgaben-Sheets im Cockpit „Aufgaben“ (Alt/⌥+B › Im Cockpit „Aufgaben“ …)',
 };
+
+/**
+ * V276 (allgemeine Regel, „Neue Kanban-Board“): „Neue/Neues/Neuer“ vor einem Namen richtet sich nach dem Geschlecht
+ * des letzten Wortteils (Kanban-Board → das Board → „Neues“). Unbekannte Wörter: „Neue“ (die meisten Arten hier sind weiblich).
+ */
+const DE_NEUTER = ['board', 'pad', 'sheet', 'portal', 'dokument', 'doc', 'projekt', 'layout', 'formular', 'blatt', 'fenster', 'lesezeichen', 'bild', 'video'];
+const DE_MASC = ['slot', 'desk', 'case', 'space', 'tab', 'reiter', 'eintrag', 'vorgang', 'meilenstein', 'kalender', 'timer', 'ordner', 'link'];
+export function newDe(noun: string): string {
+  const last = (noun.trim().split(/[-\s]/).pop() ?? '').toLowerCase();
+  const ends = (list: string[]) => list.some((w) => last === w || last.endsWith(w));
+  return ends(DE_NEUTER) ? 'Neues' : ends(DE_MASC) ? 'Neuer' : 'Neue';
+}
 
 /** F-210 (V89): Lageplan – Beschriftung der Zonen, Ansagen, Hinweise. */
 export const PLAN_TEXT = {

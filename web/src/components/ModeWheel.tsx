@@ -13,7 +13,7 @@
  */
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { IconName } from '../workspace/icons';
-import { BACK_MS, COMMIT_MS, DRAG_PX, clickTurn, keyTurn, turnFrom, valueText, wrapsFor } from '../workspace/modeWheel';
+import { BACK_MS, COMMIT_MS, DRAG_PX, ROLL_IDLE_MS, clickTurn, keyTurn, outsideMay, turnFrom, valueText, wrapsFor } from '../workspace/modeWheel';
 import { WHEEL_TEXT } from '../workspace/terms';
 import { Icon } from './Icon';
 
@@ -86,6 +86,9 @@ export function ModeWheel(props: {
   const targetNow = useRef(target);
   targetNow.current = target;
   const back = useRef(0);
+  /** V276: Drehung per Taste/Klick begonnen, aber noch keine Bewegung – Rückfall, falls nie eine kommt */
+  const idle = useRef(0);
+  const busy = () => !outsideMay({ own: own.current, settle: settle.current, commit: commit.current, aim: aim.current });
 
   const opt = (i: number) => band[((i % band.length) + band.length) % band.length];
   const optIndex = (i: number) => options.indexOf(opt(i)); // -1 = Zwischenwert
@@ -108,7 +111,7 @@ export function ModeWheel(props: {
   useLayoutEffect(() => {
     const b = box.current;
     if (!b) return;
-    if (own.current || commit.current || settle.current) return;
+    if (busy()) return; // V276: auch nicht zwischen Tastendruck und erster Bewegung
     b.scrollTop = target * ROW;
     setAt(target);
     curve();
@@ -118,6 +121,7 @@ export function ModeWheel(props: {
       window.clearTimeout(settle.current);
       window.clearTimeout(commit.current);
       window.clearTimeout(back.current);
+      window.clearTimeout(idle.current);
     },
     [],
   );
@@ -126,6 +130,8 @@ export function ModeWheel(props: {
     const b = box.current;
     if (!b) return;
     curve();
+    window.clearTimeout(idle.current);
+    idle.current = 0;
     if (!own.current && Date.now() - touched.current > 2500) {
       // nicht vom Anwender: zurück auf den Wert stellen, nichts übernehmen (V117, Desk sprang beim Laden auf „Desk“)
       if (Math.abs(b.scrollTop - target * ROW) > 1) b.scrollTop = target * ROW;
@@ -166,7 +172,7 @@ export function ModeWheel(props: {
           back.current = window.setTimeout(() => {
             back.current = 0;
             const bb = box.current;
-            if (!bb || own.current || settle.current || commit.current || valueNow.current !== was) return;
+            if (!bb || busy() || valueNow.current !== was) return;
             bb.scrollTop = targetNow.current * ROW;
             setAt(targetNow.current);
             curve();
@@ -185,6 +191,27 @@ export function ModeWheel(props: {
     aim.current = i;
     // V167: Ziel sofort am Element – Enter direkt nach dem Drehen nimmt es (Portal), auch bevor neu gezeichnet wird
     el.current?.setAttribute('data-at', opt(i)?.id ?? '');
+    if (Math.abs(b.scrollTop - i * ROW) < 1) return void (aim.current = null);
+    // V276: ab dem Tastendruck dreht der Anwender – eine noch ausstehende Übernahme der vorigen Wahl wartet auf diese
+    // Drehung, und ein Wert von außen stellt das Rad nicht mehr zurück (outsideMay)
+    own.current = true;
+    window.clearTimeout(commit.current);
+    commit.current = 0;
+    window.clearTimeout(idle.current);
+    idle.current = window.setTimeout(() => {
+      idle.current = 0;
+      if (settle.current || commit.current) return;
+      // keine Bewegung gekommen (z. B. Rad gerade unsichtbar): Ziel direkt setzen, die Drehung läuft wie gewohnt aus
+      const bb = box.current;
+      const to = aim.current;
+      if (bb && to !== null) bb.scrollTop = to * ROW; // bewegt sich das Band, meldet onScroll und rastet wie gewohnt ein
+      if (!bb || to === null || Math.abs(bb.scrollTop - to * ROW) >= 1) {
+        // lässt sich nicht bewegen (verborgen): Drehung aufgeben, Werte von außen gelten wieder
+        own.current = false;
+        aim.current = null;
+        setTurning(false);
+      }
+    }, ROLL_IDLE_MS);
     b.scrollTo({ top: i * ROW, behavior: calm() ? 'auto' : 'smooth' });
   };
   /** Ziel als Modus-Nummer → Raste im Band, möglichst kurzer Weg (ringsum über die Nachbarkopie). */

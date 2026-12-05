@@ -38,6 +38,11 @@ export const EXPLAIN: ExplainEntry[] = [
   // V267 (F-253 Schritt 5): Erläuterungs-Absatz am Blatt; Feierabend-Hinweis kennt „Neue To-do-Liste“
   { id: 'formNote', sel: '.pjf__note', help: 'formOutline' },
   { id: 'formSign', sel: '.pjf__signblock', help: 'formOutline' },
+  // V269 (F-253 Schritt 5, R8/R9): Zwischenzeile, mehrere Angaben in einer Zelle, Bewertung als Wort, Summenzeile
+  { id: 'formBand', sel: '.pjf__band', help: 'formOutline' },
+  { id: 'formJoin', sel: '.pjf__join', help: 'formOutline' },
+  { id: 'formScale', sel: '.pjf__table .pjf__sel', help: 'formOutline' },
+  { id: 'formSum', sel: '.pjf__ro--sum', help: 'formOutline' },
   { id: 'formSuggest', sel: '.pjf__suggest', help: 'formOutline' },
   { id: 'switchDesk', sel: '.tb-desk-switch' },
   { id: 'deskMode', sel: '.toolbar .tb-mode', affects: ['main'], help: 'deskMode' },

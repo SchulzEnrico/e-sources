@@ -22,7 +22,7 @@ import { OUTLINE_TEXT } from '../workspace/terms';
 import * as Ps from '../workspace/persons';
 import { newId } from '../workspace/workspace';
 import { ABBREV_TEXT, abbrevMap, ownAbbrevs } from '../workspace/abbrevs';
-import { FORMS_TEXT as T, INK_TEXT as T_INK, PSP_TEXT } from '../workspace/terms';
+import { FORMS_TEXT as T, INK_TEXT as T_INK, PSP_TEXT, FORM_WORDS } from '../workspace/terms';
 import { InkSign } from './InkChips';
 import { INK_EVENT, getInk } from '../workspace/inkStore';
 import { PIC_EVENT, getPic } from '../workspace/imageStore';
@@ -77,7 +77,10 @@ const fitWeight = (c: { key: string; kind: string; digits?: number }, values: un
 };
 /** V159: Mindestbreite von Code-/Zahlspalten: ca. 8 px je Zeichen (aus fitWeight zurückgerechnet) + 40 px Rand und Feldabstand. */
 /** Spalten, die nicht sinnvoll umbrechen (Code, Zahl, Betrag, Prozent) – Text darf schmal werden und umbrechen. */
-const isFitCol = (c: { key: string; kind: string }) => c.key === 'code' || c.kind === 'number' || c.kind === 'money' || c.kind === 'pct';
+// V269: Zellen mit weiteren Textfeldern (z. B. Code mit Name darunter) sind Textspalten – sie dürfen umbrechen;
+// Zahlen mit Zahlen darunter („nach: 1.000 €“) bleiben feste Spalten
+const NUM_KINDS = ['number', 'money', 'pct'];
+const isFitCol = (c: { key: string; kind: string; join?: { kind: string }[]; words?: unknown }) => !c.join?.some((j) => !NUM_KINDS.includes(j.kind) && j.kind !== 'bool') && (c.key === 'code' || NUM_KINDS.includes(c.kind) || !!c.words);
 const todayDay = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -222,6 +225,9 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   // V111: doppelte Codes am Ort zeigen (Zelle + Zähler oben)
   const dups = Fk.dupCodesOf(ws, p.id, form);
   const dupRows = new Set([...dups.values()].flat());
+  // V269 (F-253 Schritt 5, Doc V225 R8): Zwischenzeilen (z. B. Oberziele in 2.2) – Code und Bezeichnung über die ganze Breite
+  const bands = Fk.bandRows(form, rows);
+  const bandCols = [...cols.filter((c) => c.key === 'code'), ...cols.filter((c) => c.key !== 'code' && !c.readonly && (c.kind === 'text' || c.kind === 'long')).slice(0, 1)];
   const labelCol = cols.find((c) => !c.readonly && (c.kind === 'text' || c.kind === 'long')) ?? cols[0];
   const rowLabel = (rowId: string, i: number) => {
     const v = labelCol ? Fk.cellValue(ws, p.id, form, rowId, labelCol.key) : undefined;
@@ -1340,14 +1346,31 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
             {(() => {
               /* V159 (Zellen lesbar auch in schmalen Fenstern): jede Spalte hat eine Mindestbreite nach ihrem Gewicht –
                  reicht das Blatt nicht, rollt die Tabelle seitlich, statt Zahlen und Codes abzuschneiden */
-              const w = cols.map((c) => fitWeight(c, rows.map((r) => Fk.cellValue(ws, p.id, form, r.id, c.key))));
-              const fitPx = (x: number) => Math.round(Math.max(48, ((x - 0.5) / 0.19) * 8 + 40));
+              // V269: Zahl als Wort (Skala) – Breite nach dem längsten einzelnen Wort (umbrechen nur zwischen Wörtern), sonst „hoc-h“
+              const shown = (c: Fk.FormCol, v: Fk.CellValue) => (c.scale ? [...c.scale.words, T.none].flatMap((x) => x.split(' ')).reduce((a, x) => (x.length > a.length ? x : a), '') : v);
+              // Gewicht so, dass fitPx ≈ Wortbreite (ca. 5,4 px je Zeichen in der Blattschrift) + Auswahlpfeil ergibt – nicht die 8 px je Ziffer der Zahlenregel
+              const scaleW = (c: Fk.FormCol) => (((String(shown(c, undefined)).length * 5.4 + 26 - 40) / 7) * 0.19 + 0.5);
+              // Zahlen mit Zahlen darunter: Breite nach dem längsten Betrag (die Vorsilbe „nach:“ darf darüber umbrechen)
+              const fitVals = (c: Fk.FormCol) => rows.flatMap((r) => {
+                const own = Fk.cellValue(ws, p.id, form, r.id, c.key);
+                if (!isFitCol(c)) return [own]; // Textspalten: nur der eigene Wert bestimmt das Gewicht
+                const more = (c.join ?? []).map((j) => { const v = Fk.cellValue(ws, p.id, form, r.id, j.key); return typeof v === 'number' ? `${fmtNum(v, j.kind)}${j.kind === 'money' ? ' €' : ''}` : v; });
+                return [typeof own === 'number' && c.join?.length ? `${fmtNum(own, c.kind)}${c.kind === 'money' ? ' €' : ''}` : own, ...more];
+              });
+              // Ja/Nein als Wort („abgenommen“): längstes Wort (auch der Felder darunter) + Kästchen
+              const wordW = (c: Fk.FormCol) => {
+                // Zeichen: Wort + 3 für das Kästchen; Vorsilben stehen in schmalen Zellen in eigener Zeile
+                const longest = Math.max(...[c, ...(c.join ?? [])].flatMap((x) => [...(x.words ?? []).map((y) => y.length + 3), (x.lead ?? '').length, 'prefix' in x ? String(x.prefix ?? '').length : 0]));
+                return ((longest * 5.4 + 14 - 40) / 7) * 0.19 + 0.5;
+              };
+              const w = cols.map((c) => (c.scale ? scaleW(c) : c.words ? wordW(c) : fitWeight(c, fitVals(c))));
+              const fitPx = (x: number) => Math.round(Math.max(48, ((x - 0.5) / 0.19) * 7 + 40)); // V269: 7 statt 8 px je Zeichen (Ziffern ≈ 5,7 px) – breite Report-Tabellen passen aufs Blatt
               const restSum = w.reduce((a, x, i) => a + (isFitCol(cols[i]) ? 0 : x), 0) || 1;
               // V164 (V159 offen: Text neben vielen Betragsspalten brach fast buchstabenweise um): Textspalten mindestens
               // nach Gewicht, wenn es nur wenige Textspalten gibt (≤ 3: Text 72 px, Name ~100 px, lange Texte 135 px) –
               // bei vielen Textspalten (z. B. Chancen und Risiken) bleibt es bei 48 px, damit sie wie bisher aufs Blatt passt
               const nText = cols.filter((c) => !isFitCol(c)).length;
-              const textPx = (x: number) => (nText <= 3 ? Math.round(Math.max(72, 45 * x)) : 48);
+              const textPx = (x: number) => (nText <= 3 && cols.length <= 7 ? Math.round(Math.max(72, Math.min(120, 45 * x))) : 48); // V269: lange Texte höchstens 120 px Mindestbreite (vorher 135) – Report-Tabellen passen ins Hochformat
               // Feste Spalten (Zahlen, Code, Aktionen 26 px) zuerst; Textspalten teilen sich den Rest nach Gewicht
               // (`calc`), jede mindestens `textPx` – vorher waren es Prozent der ganzen Tabelle, die Text auf ~50 px drückten
               const fixedPx = w.reduce((a, x, i) => a + (isFitCol(cols[i]) ? fitPx(x) : 0), 0) + 26;
@@ -1378,11 +1401,37 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
               <tbody>
                 {rows.map((r, i) => {
                   const lbl = rowLabel(r.id, i);
+                  const band = bands.has(r.id);
                   return (
-                    <tr key={r.id} data-row={r.id} onKeyDown={(e) => rowKey(e, r.id)} {...cmpRow(r.id, (f) => cols.find((c) => c.key === f)?.label ?? f)}>
-                      {cols.map((c, j) => (
+                    <tr key={r.id} data-row={r.id} className={band ? 'pjf__band' : undefined} onKeyDown={(e) => rowKey(e, r.id)} {...cmpRow(r.id, (f) => cols.find((c) => c.key === f)?.label ?? f)}>
+                      {band ? (
+                        <td className="pjf__cell pjf__bandCell" colSpan={cols.length}>
+                          <span className="pjf__bandIn">
+                            {bandCols.map((c) => (
+                              <span key={c.key} className={`pjf__bandPart is-${c.key === 'code' ? 'code' : 'text'}${miss.has(`${r.id}|${c.key}`) ? ' is-miss' : ''}`}>
+                                <Cell ws={ws} p={p} form={form} rowId={r.id} col={c} miss={miss.has(`${r.id}|${c.key}`)} label={`${c.label} – ${lbl}`} onSet={setValue} />
+                              </span>
+                            ))}
+                          </span>
+                        </td>
+                      ) : cols.map((c, j) => (
                         <td key={c.key} className={`pjf__cell is-${c.kind}${miss.has(`${r.id}|${c.key}`) ? ' is-miss' : ''}${c.key === 'code' && dupRows.has(r.id) ? ' is-dup' : ''}`} title={c.key === 'code' && dupRows.has(r.id) ? T.dupCell(String(Fk.cellValue(ws, p.id, form, r.id, 'code') ?? '')) : undefined} style={j === cols.indexOf(labelCol!) && r.depth ? { paddingLeft: `${8 + r.depth * 14}px` } : undefined}>
-                          <Cell ws={ws} p={p} form={form} rowId={r.id} col={c} miss={miss.has(`${r.id}|${c.key}`)} label={`${c.label} – ${lbl}`} onSet={setValue} />
+                          {/* V269 (Doc V225 R8/R9): Vorsilbe vor dem Hauptfeld („präventiv:“), weitere Felder in derselben Zelle
+                              („Ziel:“ unter dem Tätigkeitsschwerpunkt, Name unter dem Code) – jedes bleibt am Blatt bearbeitbar */}
+                          {c.lead ? (
+                            <span className="pjf__join">
+                              <span className="pjf__joinLbl" aria-hidden="true">{c.lead}</span>
+                              <Cell ws={ws} p={p} form={form} rowId={r.id} col={c} miss={miss.has(`${r.id}|${c.key}`)} label={`${c.label} – ${lbl}`} onSet={setValue} />
+                            </span>
+                          ) : (
+                            <Cell ws={ws} p={p} form={form} rowId={r.id} col={c} miss={miss.has(`${r.id}|${c.key}`)} label={`${c.label} – ${lbl}`} onSet={setValue} />
+                          )}
+                          {c.join?.map((jc) => (
+                            <span key={jc.key} className="pjf__join">
+                              {jc.prefix && <span className="pjf__joinLbl" aria-hidden="true">{jc.prefix}</span>}
+                              <Cell ws={ws} p={p} form={form} rowId={r.id} col={jc} miss={miss.has(`${r.id}|${jc.key}`)} label={`${jc.label} – ${lbl}`} onSet={setValue} />
+                            </span>
+                          ))}
                         </td>
                       ))}
                       <td className="pjf__acts">
@@ -1414,6 +1463,22 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
                   );
                 })}
               </tbody>
+              {form.source !== 'ev' && (() => {
+                // V269 (Doc V225 R9): Summenzeile nach `FormDef.sum` wie im Bericht (z. B. RW vor/nach Maßnahme)
+                const sr = Fk.sumRow(ws, p.id, form, cols, rows, uiLocale(), FORM_WORDS.tr('Summe'));
+                return sr ? (
+                  <tfoot>
+                    <tr className="pjf__sum">
+                      {cols.map((c) => (
+                        <td key={c.key} className={`pjf__cell is-${c.kind}`}>
+                          <span className="pjf__ro pjf__ro--sum">{sr[c.key] ?? ''}</span>
+                        </td>
+                      ))}
+                      <td />
+                    </tr>
+                  </tfoot>
+                ) : null;
+              })()}
               {form.source === 'ev' && rows.length > 0 && (() => {
                 // V115: Summenzeile wie im Bericht – Kennzahlen für das ganze Projekt zum Stichtag
                 const day = Fk.evDay();
@@ -1924,8 +1989,27 @@ function Cell({ ws, p, form, rowId, col, miss, label, onSet }: { ws: Workspace; 
     const text = v === undefined || v === '' ? T.none : col.kind === 'money' ? `${fmtNum(v, 'money')} €` : col.kind === 'date' && typeof v === 'string' ? dmy(v) : typeof v === 'number' ? `${fmtNum(v, col.kind, col.digits)}${col.kind === 'pct' ? ' %' : ''}` : col.options?.find((o) => o.v === v)?.label ?? String(v);
     return <span className="pjf__ro" aria-label={`${label}: ${text}`}>{text}</span>;
   }
-  if (col.kind === 'bool')
-    return <input type="checkbox" {...common} checked={v === true} onChange={(e) => onSet(rowId, col.key, e.target.checked)} />;
+  // V269 (Doc V225 R9): Zahl als Wort – Auswahl der Wörter (z. B. Einstellung „positiv“, Macht „hoch“), gespeichert bleibt die Zahl
+  if (col.scale && col.kind === 'number') {
+    const cur = typeof v === 'number' ? String(v) : '';
+    const opts = col.scale.words.map((w, i) => ({ v: String(col.scale!.from + i), label: w }));
+    const curLabel = opts.find((o) => o.v === cur)?.label ?? (cur || T.none);
+    return (
+      <span className="pjf__sel">
+        <span className="pjf__selText" aria-hidden="true">{curLabel}</span>
+        <select {...common} value={cur} onChange={(e) => onSet(rowId, col.key, e.target.value === '' ? undefined : Number(e.target.value))}>
+          <option value="">{T.none}</option>
+          {cur && !opts.some((o) => o.v === cur) && <option value={cur}>{cur}</option>}
+          {opts.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+        </select>
+      </span>
+    );
+  }
+  if (col.kind === 'bool') {
+    const box = <input type="checkbox" {...common} checked={v === true} onChange={(e) => onSet(rowId, col.key, e.target.checked)} />;
+    // V269 (Doc V225 R8): Wort statt Haken wie im Report („offen“/„abgenommen“) – der Haken bleibt zum Umschalten
+    return col.words ? <label className="pjf__word">{box}<span>{col.words[v === true ? 1 : 0]}</span></label> : box;
+  }
   if (col.kind === 'choice' || col.kind === 'person' || col.kind === 'goal' || col.kind === 'phase' || col.kind === 'role') {
     const options =
       col.kind === 'choice'

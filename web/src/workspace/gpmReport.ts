@@ -32,7 +32,8 @@ const eur = (v: number) => `${v.toLocaleString('de-DE', { maximumFractionDigits:
 /** Wert einer Zelle als lesbarer Text (Auswahl als Name, Person als Name, Datum TT.MM.JJJJ, Geld mit €). */
 export function displayValue(ws: Workspace, p: Project, col: Fk.FormCol, v: Fk.CellValue): string {
   if (v === undefined || v === '' || v === null) return '';
-  if (col.kind === 'bool') return v === true ? 'ja' : 'nein';
+  if (col.scale && typeof v === 'number') return col.scale.words[v - col.scale.from] ?? Fk.fmtNumber(v, col.kind); // V269: Zahl als Wort
+  if (col.kind === 'bool') return col.words ? col.words[v === true ? 1 : 0] : v === true ? 'ja' : 'nein'; // V269: Wort wie im Report
   if (col.kind === 'date' && typeof v === 'string') return dmy(v);
   if (col.kind === 'money' && typeof v === 'number') return `${Fk.fmtNumber(v, 'money')} €`;
   if (col.kind === 'pct' && typeof v === 'number') return `${String(v).replace('.', ',')} %`;
@@ -473,7 +474,7 @@ ${o.paged ? 'section.wide table { font-size: 7.5pt; } section.wide th, section.w
 /* F-266 (V246): Paged.js kennt nur ein Seitenformat – breite Formulare bleiben dort hochkant (sonst rechts abgeschnitten) */
 th { background: #eee; } thead { display: table-header-group; } tr { break-inside: avoid; } .nw { white-space: nowrap; } .tcont { color: #555; font-size: 8.5pt; font-style: italic; margin: 6pt 0 2pt; break-after: avoid; }
 table.kv th { width: 34%; } .empty { color: #777; font-style: italic; } .cover { break-after: page; } section { break-inside: auto; }
-.sum td { font-weight: bold; }
+.sum td { font-weight: bold; } .band td { font-weight: bold; background: #ececec; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12pt; } .sign { display: flex; flex-direction: column; justify-content: flex-end; min-height: 40pt; }
 .sign__ink { height: 34pt; width: auto; align-self: flex-start; } .sign__name { font: 16pt "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive; color: #1b2f8a; }
 table.wpsheet { border: 2px solid #111; break-inside: avoid; } table.kv.wpsheet th { width: auto; background: #d9d9d9; } table.wpsheet col.wpsheet__l { width: 17%; } table.wpsheet th.wpsheet__head { background: #8a8a8a; color: #fff; font-size: 18pt; vertical-align: middle; padding-left: 12pt; } table.wpsheet td.sheethead__qr { padding: 3pt; background: #fff; } table.wpsheet td.sheethead__qr svg { display: block; width: 74pt; height: 74pt; }
@@ -797,13 +798,13 @@ const cellText = (s: string): string => esc(s).replace(/([A-Za-zÄÖÜäöüß)]
  * Breiten an jeder Zelle: Paged.js übernimmt beim Seitenumbruch weder colgroup noch Kopf – sonst bestimmt die erste Zeile
  * der Folgeseite die Spalten.
  */
-const tableOf = (head: readonly string[], rows: readonly (readonly string[])[], o: { sum?: readonly string[]; keep?: readonly number[]; box?: TableBox } = {}): string => {
+const tableOf = (head: readonly string[], rows: readonly (readonly string[])[], o: { sum?: readonly string[]; keep?: readonly number[]; box?: TableBox; bands?: ReadonlyMap<number, string> } = {}): string => {
   const fit = fitTable(head, rows, o.box, o.keep);
   return fit.groups.map((g, gi) => {
     const w = fit.widths[gi];
     const tr = (r: readonly string[]) => g.map((i, j) => `<td style="width:${w[j]}%">${cellText(r[i] ?? '')}</td>`).join('');
     const cap = gi ? `<p class="tcont">Fortsetzung der Tabelle (Teil ${gi + 1} von ${fit.groups.length}): ${esc(g.filter((i) => !(o.keep ?? [0]).includes(i)).map((i) => head[i]).join(', '))}</p>` : '';
-    return `${cap}<table${fit.groups.length > 1 ? ' class="tpart"' : ''}><colgroup>${w.map((x) => `<col style="width:${x}%">`).join('')}</colgroup><thead><tr>${g.map((i, j) => `<th scope="col" style="width:${w[j]}%">${cellText(head[i])}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${tr(r)}</tr>`).join('')}${o.sum ? `<tr class="sum">${tr(o.sum)}</tr>` : ''}</tbody></table>`;
+    return `${cap}<table${fit.groups.length > 1 ? ' class="tpart"' : ''}><colgroup>${w.map((x) => `<col style="width:${x}%">`).join('')}</colgroup><thead><tr>${g.map((i, j) => `<th scope="col" style="width:${w[j]}%">${cellText(head[i])}</th>`).join('')}</tr></thead><tbody>${rows.map((r, ri) => (o.bands?.has(ri) ? `<tr class="band"><td colspan="${g.length}">${cellText(o.bands.get(ri)!)}</td></tr>` : `<tr>${tr(r)}</tr>`)).join('')}${o.sum ? `<tr class="sum">${tr(o.sum)}</tr>` : ''}</tbody></table>`;
   }).join('');
 };
 
@@ -821,7 +822,13 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
   // V267 (F-253 Schritt 5, Doc V225 R7): Erläuterungs-Absatz über bzw. unter dem Blattinhalt (ohne Gedankenstütze)
   const noteHtml = f.note ? reportNote(p.texts?.[Fk.noteKey(f.id)], f.note.label) : '';
   if (f.note?.pos === 'above') out.push(noteHtml);
-  const val = (rowId: string, c: Fk.FormCol) => displayValue(ws, p, c, Fk.cellValue(ws, p.id, f, rowId, c.key));
+  // V269 (Doc V225 R8): zweites Feld in derselben Zelle („Ziel: …“ unter dem Tätigkeitsschwerpunkt)
+  const one = (rowId: string, c: Fk.FormCol) => displayValue(ws, p, c, Fk.cellValue(ws, p.id, f, rowId, c.key));
+  const val = (rowId: string, c: Fk.FormCol) => {
+    const a = one(rowId, c);
+    const parts = [a && c.lead ? `${c.lead} ${a}` : a, ...(c.join ?? []).map((j) => { const b = one(rowId, j); return b && j.prefix ? `${j.prefix} ${b}` : b; })];
+    return parts.filter(Boolean).join('\n');
+  };
   if (f.layout === 'figure') {
     // F-234: Grafik-Blatt (Zielhierarchie, Organigramm, Phasenplan, PSP, Balkenplan, Auslastung)
     // F-266 (V246): Balkenplan und PSP auf mehrere Seiten, damit die Schrift auf A4 lesbar bleibt
@@ -906,12 +913,23 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
         const sum: Record<string, string> = { title: `Projekt (Stichtag ${Fk.evDay().split('-').reverse().join('.')})`, bac: eur(t.bac), pv: eur(t.pv), ev: eur(t.ev), ac: eur(t.ac), sv: eur(t.sv), cv: eur(t.cv), spi: t.spi !== undefined ? Fk.fmtNumber(t.spi, 'number', 2) : '–', cpi: t.cpi !== undefined ? Fk.fmtNumber(t.cpi, 'number', 2) : '–', eac: eur(t.eac) };
         tail = cols.map((x) => sum[x.key] ?? '');
       }
+      // V269 (Doc V225 R9): Summenzeile nach `FormDef.sum` (z. B. RW vor/nach Maßnahme, Kosten der Maßnahmen)
+      const sr = Fk.sumRow(ws, p.id, f, cols, rows);
+      if (sr) tail = cols.map((x) => sr[x.key] ?? '');
       if (f.source === 'costs') {
         const c = costCurve(ws, p.id);
         const sum: Record<string, string> = { month: 'Summe', cost: eur(c.total), hours: `${c.hours.toLocaleString('de-DE')}` };
         tail = cols.map((x) => sum[x.key] ?? '');
       }
-      out.push(tableOf(cols.map((c) => c.label), cells, { sum: tail, box, keep }));
+      // V269 (Doc V225 R8): Zwischenzeilen (Oberziele) über die ganze Breite – Code und Bezeichnung
+      const bandIds = Fk.bandRows(f, rows);
+      const bandText = (rowId: string) => {
+        const code = cols.find((c) => c.key === 'code');
+        const label = cols.find((c) => c.key !== 'code' && !c.readonly && (c.kind === 'text' || c.kind === 'long'));
+        return [code ? val(rowId, code) : '', label ? val(rowId, label).split('\n')[0] : ''].filter(Boolean).join(' ');
+      };
+      const bands = bandIds.size ? new Map(rows.map((r, i) => [i, r] as const).filter(([, r]) => bandIds.has(r.id)).map(([i, r]) => [i, bandText(r.id)] as const)) : undefined;
+      out.push(tableOf(cols.map((c) => c.label), cells, { sum: tail, box, keep, bands }));
     }
   }
   if (f.note?.pos === 'below') out.push(noteHtml);

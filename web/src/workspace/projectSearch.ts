@@ -113,7 +113,8 @@ export function projectRows(ws: Workspace, p: Project): RowInfo[] {
       const cols = Fk.columnsOf(p, f);
       const texts: { key: string; t: string }[] = [];
       const persons: string[] = [];
-      for (const c of cols) {
+      // V269: auch das zweite Feld einer Zelle (z. B. Phasenziel unter dem Schwerpunkt) ist durchsuchbar
+      for (const c of cols.flatMap((x): Fk.FormCol[] => [x, ...(x.join ?? [])])) {
         const v = Fk.cellValue(ws, p.id, f, r.id, c.key);
         if (c.kind === 'person' && typeof v === 'string' && v && personById(ws, v)) persons.push(v);
         const t = cellText(ws, c, v);

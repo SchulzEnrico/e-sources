@@ -1913,6 +1913,21 @@ export interface FormColumn {
   key: string;
   label?: string;
   required?: boolean;
+  /** V269 (F-253 Schritt 5, Doc V225 R8): Ja/Nein-Feld als Wort statt Haken – [nein, ja], z. B. ['offen', 'abgenommen'] */
+  words?: [string, string];
+  /** V269 (Doc V225 R8/R9): weitere Felder in derselben Zelle darunter, z. B. Phasenziel unter dem Schwerpunkt („Ziel: …“) */
+  join?: FormJoin[];
+  /** V269 (Doc V225 R9): Vorsilbe vor dem Hauptfeld der Zelle, z. B. „präventiv:“ */
+  lead?: string;
+  /** V269 (Doc V225 R9): Zahl als Wort, z. B. Einstellung −2 … +2 = „sehr negativ“ … „sehr positiv“ (`from` = Zahl des ersten Worts) */
+  scale?: { from: number; words: string[] };
+}
+/** V269: weiteres Feld in einer Zelle */
+export interface FormJoin {
+  key: string;
+  prefix?: string;
+  /** Ja/Nein-Feld als Wort [nein, ja] */
+  words?: [string, string];
 }
 /** F-226: ein Formular der Vorlage. */
 export interface FormDef {
@@ -1954,6 +1969,11 @@ export interface FormDef {
   hide?: string[];
   /** V268: Textkapitel schlägt seinen Text aus diesen Feldern des Steckbriefs vor (z. B. 1.1 aus Nutzen, Erfolgskriterien). */
   suggest?: string[];
+  /** V269 (F-253 Schritt 5, Doc V225 R8): Zeilen der obersten Ebene mit Unterzeilen stehen als Zwischenzeile über die
+   *  ganze Breite (z. B. Oberziele in 2.2 wie im Report). */
+  band?: true;
+  /** V269 (Doc V225 R9): Summenzeile unter der Tabelle für diese Felder (auch Felder in einer Zelle), z. B. RW vor/nach */
+  sum?: string[];
 }
 /** V268: Unterschriftsblock eines Blatts. */
 export interface FormSign {

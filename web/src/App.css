@@ -13538,3 +13538,24 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .cases__tplurl { overflow-wrap: anywhere; }
 .cases__tplgroup { color: var(--text); font-style: italic; }
 .cases__tplnote:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* V269 (F-253 Schritt 5, Doc V225 R8): Zwischenzeile (Oberziel über die ganze Breite), zweites Feld in der Zelle
+   („Ziel:“ unter dem Tätigkeitsschwerpunkt), Wort statt Haken („offen“/„abgenommen“) – allgemeine Regeln für alle Blätter */
+.pjf__table tr.pjf__band > td { font-weight: 700; }
+.paper--form .pjf__table tr.pjf__band > td { background: var(--paper-label, #ececec); }
+.pjf__table tr.pjf__band :is(input, textarea) { font-weight: 700; }
+.pjf__bandIn { display: flex; gap: 8px; align-items: baseline; }
+.pjf__bandPart.is-code { flex: 0 0 7em; }
+.pjf__bandPart.is-text { flex: 1 1 auto; min-width: 0; }
+.pjf__join { display: flex; gap: 4px; align-items: baseline; margin-top: 3px; }
+.pjf__join > .pjf__joinLbl { font-weight: 700; white-space: nowrap; }
+.pjf__join > :last-child { flex: 1 1 auto; min-width: 0; }
+.paper--form .pjf__join > .pjf__joinLbl, .paper--form .pjf__word > span { color: var(--paper-ink); }
+.pjf__word { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+/* V269: Wörter einer Skala („positiv“, „hoch“) nie mitten im Wort trennen */
+.paper--form .pjf__table .pjf__sel .pjf__selText { hyphens: manual; overflow-wrap: normal; word-break: normal; }
+/* V269: Vorsilbe („präventiv:“) und Feld dürfen in schmalen Zellen untereinander rutschen; Wörter wie „ja“/„nein“ nie trennen */
+.pjf__join { flex-wrap: wrap; }
+.pjf__word > span { white-space: nowrap; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+/* Vorsilben aus mehreren Wörtern („geschätzter Nutzen“) brechen zwischen den Wörtern bzw. mit Trennstrich, nie über den Rand */
+.pjf__joinLbl { overflow-wrap: normal; word-break: normal; hyphens: auto; min-width: 0; max-width: 100%; }

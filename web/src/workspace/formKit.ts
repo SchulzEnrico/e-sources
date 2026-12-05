@@ -7,6 +7,9 @@
  */
 import type {
   FormColumn,
+  FormJoin,
+  NoteRisk,
+  RiskMeasure,
   FormDef,
   FormFieldDef,
   FormFieldType,
@@ -186,6 +189,14 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'valueAfter', label: 'Wert nach Maßnahme (€)', kind: 'money', readonly: true },
     { key: 'owner', label: 'Risikoeigner', kind: 'person' },
     { key: 'state', label: 'Zustand', kind: 'choice', options: opts(RISK_STATES, RISK_STATE_LABEL) },
+    // V269 (F-253 Schritt 5, Doc V225 R9): Maßnahmen am Risiko (dieselben wie in der Steuerung) als Felder des Blatts
+    { key: 'prevText', label: 'Präventive Maßnahmen', kind: 'lines', help: 'Eine Zeile je Maßnahme – dieselben Maßnahmen wie in der Steuerung' },
+    { key: 'prevCost', label: 'Kosten der Präventivmaßnahme (€)', kind: 'money', help: 'Summe der präventiven Maßnahmen; eine Eingabe ändert die erste' },
+    { key: 'prevOk', label: 'Präventiv beschlossen', kind: 'bool' },
+    { key: 'ewAfter', label: 'EW nach Maßnahme (%)', kind: 'pct', help: 'Eintrittswahrscheinlichkeit nach der präventiven Maßnahme' },
+    { key: 'corrText', label: 'Korrektive Maßnahmen', kind: 'lines', help: 'Was im Eintrittsfall getan wird – eine Zeile je Maßnahme' },
+    { key: 'corrCost', label: 'Kosten der Korrektivmaßnahme (€)', kind: 'money', help: 'Summe der korrektiven Maßnahmen; eine Eingabe ändert die erste' },
+    { key: 'corrOk', label: 'Korrektiv beschlossen', kind: 'bool' },
   ],
   phases: [
     { key: 'name', label: 'Phase', kind: 'text', gpm: true },
@@ -195,6 +206,8 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'end', label: 'Ende', kind: 'date', gpm: true },
     { key: 'share', label: 'Aufwand (%)', kind: 'pct' },
     { key: 'release', label: 'Freigabe am', kind: 'date' },
+    // V269 (F-253 Schritt 5, Doc V225 R8): Dauer wie im Report – gerechnet, eine Stelle, ein Ursprung
+    { key: 'months', label: 'Dauer (Monate)', kind: 'number', readonly: true, digits: 1, help: 'aus Beginn und Ende gerechnet' },
   ],
   milestones: [
     { key: 'code', label: 'Code', kind: 'text', readonly: true },
@@ -202,6 +215,8 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'due', label: 'Termin', kind: 'date', gpm: true },
     { key: 'phase', label: 'Phase', kind: 'phase' },
     { key: 'results', label: 'Ergebnisse', kind: 'lines', gpm: true, help: 'Eine Zeile je Ergebnis' },
+    // V269 (Doc V225 R8): SOLL in Wochen ab Projektstart (Starttermin im Steckbrief)
+    { key: 'weeks', label: 'SOLL (Wochen)', kind: 'number', readonly: true, help: 'Wochen vom Starttermin des Projekts bis zum Termin' },
   ],
   tasks: [
     { key: 'code', label: 'PSP-Code', kind: 'text', readonly: true },
@@ -253,6 +268,8 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'kind', label: 'Art', kind: 'choice', options: [{ v: 'staff', label: 'Stabsstelle' }, { v: 'external', label: 'extern (Dienstleister)' }], help: 'leer = Linie im Projektteam; Stabsstelle = berät neben der Linie; extern = unter der Abgrenzung der Organisation' },
     { key: 'link', label: 'Verbindung nach oben', kind: 'choice', options: [{ v: 'full', label: 'fachliche und disziplinarische Weisung' }, { v: 'tech', label: 'fachliche Weisung' }, { v: 'contract', label: 'Vertrag' }], help: 'Linienart im Organigramm wie in der Legende' },
     { key: 'org', label: 'Firma', kind: 'text', help: 'Bei externen Rollen: Firma; gleiche Firma steht im Organigramm untereinander' },
+    // V269 (Doc V225 R8): Code wie im Report – aus dem Stakeholder-Code derselben Person (z. B. SH-IN 01)
+    { key: 'code', label: 'Code', kind: 'text', readonly: true, help: 'aus dem Stakeholder-Code derselben Person bzw. desselben Namens' },
   ],
   // ---------------------------------------------------------------- Stufe 2 (V113)
   accept: [
@@ -546,6 +563,12 @@ export const shownName = (name: string): string => FORM_WORDS.tr(name);
 
 // ---------------------------------------------------------------- Vorlage „GPM Level D“
 
+/** V269 (Doc V225 R9): Felder aus den Maßnahmen eines Risikos (präventiv/korrektiv) */
+const RISK_MEASURE: Record<string, { kind: 'prev' | 'corr'; f: 'text' | 'cost' | 'ok' | 'ewAfter' }> = {
+  prevText: { kind: 'prev', f: 'text' }, prevCost: { kind: 'prev', f: 'cost' }, prevOk: { kind: 'prev', f: 'ok' }, ewAfter: { kind: 'prev', f: 'ewAfter' },
+  corrText: { kind: 'corr', f: 'text' }, corrCost: { kind: 'corr', f: 'cost' }, corrOk: { kind: 'corr', f: 'ok' },
+};
+const RISK_MEASURE_KEYS = Object.keys(RISK_MEASURE);
 const cols = (src: FormSource, keys?: string[]): FormColumn[] => (keys ?? FIELDS[src].map((f) => f.key)).map((key) => ({ key }));
 export const GPM_D_ID = 'gpm-d';
 /** V204: Felder des Deckblatts (stehen im Steckbrief-Speicher, aber nicht im Formular 2.1). */
@@ -570,14 +593,14 @@ export const GPM_D: FormTemplate = {
     { id: 'stakeholders', chapter: '4', name: 'Stakeholderanalyse', source: 'stakeholders', layout: 'table', columns: cols('stakeholders'), stage: 1, icb: '4.5.12 · 4.3.4' },
     { id: 'envPortfolio', chapter: '4', name: 'Umfeld-Portfolio', source: 'stakeholders', layout: 'portfolio', columns: cols('stakeholders', ['code', 'name', 'side', 'area']), filter: 'env', stage: 2, icb: '4.5.12' },
     { id: 'shPortfolio', chapter: '4', name: 'Stakeholder-Portfolio', source: 'stakeholders', layout: 'portfolio', columns: cols('stakeholders', ['code', 'name', 'side', 'attitude', 'power', 'conflict']), filter: 'sh', stage: 2, icb: '4.5.12 · 4.3.4' },
-    { id: 'risks', chapter: '5', name: 'Chancen und Risiken', source: 'risks', layout: 'table', columns: cols('risks'), stage: 1, icb: '4.5.11' },
+    { id: 'risks', chapter: '5', name: 'Chancen und Risiken', source: 'risks', layout: 'table', columns: cols('risks'), stage: 1, icb: '4.5.11', hide: [...RISK_MEASURE_KEYS] },
     { id: 'org', chapter: '6.1', name: 'Projektorganisation (Organigramm)', source: 'roles', layout: 'figure', figure: 'org', columns: [], stage: 1, icb: '4.5.5 · 4.3.2' },
-    { id: 'roles', chapter: '6.2', name: 'Projektorganisation (AKV)', source: 'roles', layout: 'table', columns: cols('roles'), stage: 1, icb: '4.5.5 · 4.3.2' },
+    { id: 'roles', chapter: '6.2', name: 'Projektorganisation (AKV)', source: 'roles', layout: 'table', columns: cols('roles'), stage: 1, icb: '4.5.5 · 4.3.2', hide: ['code'] },
     { id: 'comms', chapter: '6.3', name: 'Kommunikationsplan (DKI-Matrix)', source: 'comms', layout: 'table', columns: cols('comms'), stage: 2, icb: '4.5.5 · 4.5.12' },
     { id: 'docs', chapter: '6.4', name: 'Dokumentation', source: 'docs', layout: 'table', columns: cols('docs'), stage: 2, icb: '4.5.5' },
     { id: 'phasePlan', chapter: '7', name: 'Phasenplan (Grafik)', source: 'phases', layout: 'figure', figure: 'phasePlan', columns: [], stage: 1, icb: '4.5.4' },
-    { id: 'phases', chapter: '7', name: 'Phasenplan', source: 'phases', layout: 'table', columns: cols('phases'), stage: 1, icb: '4.5.4' },
-    { id: 'milestones', chapter: '7', name: 'Meilensteine', source: 'milestones', layout: 'table', columns: cols('milestones'), stage: 1, icb: '4.5.4' },
+    { id: 'phases', chapter: '7', name: 'Phasenplan', source: 'phases', layout: 'table', columns: cols('phases'), stage: 1, icb: '4.5.4', hide: ['months'] },
+    { id: 'milestones', chapter: '7', name: 'Meilensteine', source: 'milestones', layout: 'table', columns: cols('milestones'), stage: 1, icb: '4.5.4', hide: ['weeks'] },
     { id: 'mta', chapter: '7', name: 'Meilenstein-Trendanalyse', source: 'mta', layout: 'chart', columns: cols('mta'), stage: 2, icb: '4.5.4 · 4.5.10' },
     { id: 'pspChart', chapter: '8', name: 'Projektstrukturplan (PSP)', source: 'tasks', layout: 'figure', figure: 'psp', columns: [], stage: 1, icb: '4.5.3' },
     { id: 'tasks', chapter: '8', name: 'Arbeitspakete', source: 'tasks', layout: 'table', columns: cols('tasks', ['code', 'title', 'phase', 'assignee', 'hours', 'cost', 'results']), stage: 1, icb: '4.5.3 · 4.5.4' },
@@ -697,29 +720,75 @@ export const ICB4: FormTemplate = {
 };
 /** Dein Report 2020 nach Z01D Rev. 09 (Doc V225 R2, Befund 1): Nummern wie im Report, unsere Ergänzungen als Unterkapitel
  *  (9.3 Prüfung am Lieferobjekt, 12.5 Veränderung, 12.6 Abschluss, 12.7 Lessons Learned, 15.2 Maßnahmenplan). */
-const R2020: Record<string, { chapter: string; depth?: 1 }> = {
+const R2020: Record<string, { chapter: string; depth?: 1; name?: string; filter?: string }> = {
   ganttChart: { chapter: '9.2', depth: 1 }, checks: { chapter: '9.3', depth: 1 },
   wpReports: { chapter: '12.1', depth: 1 }, sprintReport: { chapter: '12.2', depth: 1 }, retro: { chapter: '12.3', depth: 1 }, reports: { chapter: '12.4', depth: 1 },
   changes: { chapter: '12.5', depth: 1 }, close: { chapter: '12.6', depth: 1 }, lessons: { chapter: '12.7', depth: 1 },
   teamRoles: { chapter: '13.1', depth: 1 }, eisenhower: { chapter: '13.2', depth: 1 }, messages: { chapter: '14.1', depth: 1 },
   ev: { chapter: '11.2', depth: 1 }, procure: { chapter: '11.3', depth: 1 },
+  risks: { chapter: '5.1', depth: 1 },
   moderations: { chapter: '15.1', depth: 1 }, actions: { chapter: '15.2', depth: 1 }, annexes: { chapter: '17' }, abbrevs: { chapter: '18.1', depth: 1 },
 };
 /** V268 (F-253 Schritt 5, Doc V225 R8, Befund 3): Spalten wie im Report – Reihenfolge, Beschriftung, Rest ab Werk ausgeblendet
  *  (gespeichert bleibt alles, über „Felder“ zuschaltbar). */
-const R2020_COLS: Record<string, { keys: string[]; labels?: Record<string, string>; hide: string[] }> = {
-  goals: { keys: ['code', 'text', 'measure', 'level', 'owner', 'consequence'], labels: { measure: 'Operationalisierung/Abnahmekriterien', level: 'Kategorie' }, hide: ['kind', 'parent'] },
-  accept: { keys: ['task', 'text', 'due', 'by', 'acceptor', 'ok'], labels: { task: 'Leistung', text: 'Kriterium', by: 'Verantwortlich für Leistungserbringung', acceptor: 'Abnahme', ok: 'Status' }, hide: ['doc'] },
-  stakeholders: { keys: ['code', 'name', 'interests', 'fears', 'strategy', 'measures', 'attitude', 'conflict', 'power'], hide: ['person', 'side', 'area'] },
-  roles: { keys: ['name', 'tasks', 'powers', 'duty'], labels: { name: 'Rolle' }, hide: ['person', 'parent', 'kind', 'link', 'org'] },
-  phases: { keys: ['name', 'focus', 'goal', 'start', 'end', 'share'], labels: { focus: 'Tätigkeitsschwerpunkt', share: 'Geschätzter Aufwand (%)' }, hide: ['release'] },
-  milestones: { keys: ['code', 'title', 'results', 'due'], labels: { title: 'Name', due: 'Plan-Termin' }, hide: ['phase'] },
+/** V269 (R8-Reste): `more` = weitere Angaben je Spalte (Wort statt Haken, zweites Feld in der Zelle), `band` = Zwischenzeilen. */
+const R2020_COLS: Record<string, { keys: string[]; labels?: Record<string, string>; more?: Record<string, Pick<FormColumn, 'words' | 'join' | 'lead' | 'scale'>>; hide: string[]; band?: true; sum?: string[] }> = {
+  goals: { keys: ['code', 'text', 'measure', 'level', 'owner', 'consequence'], labels: { measure: 'Operationalisierung/Abnahmekriterien', level: 'Kategorie' }, hide: ['kind', 'parent'], band: true },
+  accept: { keys: ['task', 'text', 'due', 'by', 'acceptor', 'ok'], labels: { task: 'Leistung', text: 'Kriterium', by: 'Verantwortlich für Leistungserbringung', acceptor: 'Abnahme', ok: 'Status' }, more: { ok: { words: ['offen', 'abgenommen'] } }, hide: ['doc'] },
+  // V269 (Doc V225 R9): zusammengefasste Zellen wie Tabelle 4 im Report, Bewertungen als Wort
+  stakeholders: {
+    keys: ['code', 'interests', 'strategy', 'attitude', 'conflict', 'power'],
+    labels: { code: 'Code/Stakeholder', interests: 'Interessen, Erwartungen/Befürchtungen', strategy: 'Strategie und Maßnahmen', attitude: 'Einstellung', conflict: 'Konfliktpotenzial', power: 'Macht/Einfluss' },
+    more: {
+      code: { join: [{ key: 'name' }] },
+      interests: { join: [{ key: 'fears', prefix: 'Befürchtungen:' }] },
+      strategy: { join: [{ key: 'measures' }] },
+      attitude: { scale: { from: -2, words: ['sehr negativ', 'negativ', 'neutral', 'positiv', 'sehr positiv'] } },
+      conflict: { scale: { from: 1, words: ['gering', 'mittel', 'hoch'] } },
+      power: { scale: { from: 1, words: ['gering', 'mittel', 'hoch'] } },
+    },
+    hide: ['name', 'fears', 'measures', 'person', 'side', 'area'],
+  },
+  // V269 (Doc V225 R9): 5.1 Risikotabelle 1 – Code mit Risikoart und EW, Ursache, Auswirkung mit Tragweite, Maßnahmen
+  risks: {
+    keys: ['code', 'cause', 'effect', 'prevText'],
+    labels: { code: 'Code/Risikoart', effect: 'Auswirkung', prevText: 'Strategien und Maßnahmen' },
+    more: {
+      code: { join: [{ key: 'title' }, { key: 'ew', prefix: 'EW' }] },
+      effect: { join: [{ key: 'impact', prefix: 'geschätzte Tragweite' }] },
+      prevText: { lead: 'präventiv:', join: [{ key: 'corrText', prefix: 'korrektiv:' }] },
+    },
+    hide: ['chance', 'title', 'event', 'ew', 'impact', 'value', 'p', 'i', 'strategy', 'measure', 'valueAfter', 'owner', 'state', 'prevCost', 'prevOk', 'ewAfter', 'corrText', 'corrCost', 'corrOk'],
+  },
+  // 5.2 Risikotabelle 2 – Bewertung vor/nach Maßnahme, Kosten und Entscheidung, Summen
+  risks2: {
+    keys: ['code', 'title', 'ew', 'impact', 'value', 'strategy', 'prevCost', 'prevOk', 'corrCost', 'owner'],
+    labels: { title: 'Risikoart', impact: 'TW (€)', value: 'RW (€)', strategy: 'Maßnahme', prevCost: 'Kosten der Präventivmaßnahme (€)', prevOk: 'Entscheidung', corrCost: 'Kosten der Korrektivmaßnahme (€)', owner: 'Verantwortlich' },
+    more: {
+      ew: { join: [{ key: 'ewAfter', prefix: 'nach:' }] },
+      value: { join: [{ key: 'valueAfter', prefix: 'nach:' }] },
+      strategy: { lead: 'präventiv:' },
+      prevOk: { words: ['nein', 'ja'], lead: 'präventiv:', join: [{ key: 'corrOk', prefix: 'korrektiv:', words: ['nein', 'ja'] }] },
+    },
+    hide: ['chance', 'cause', 'event', 'effect', 'p', 'i', 'measure', 'state', 'prevText', 'corrText', 'ewAfter', 'valueAfter', 'corrOk'],
+    sum: ['value', 'valueAfter', 'prevCost', 'corrCost'],
+  },
+  // 5.3 Chance – Code mit Bezeichnung, Ursache, Nutzen mit Tragweite, EW, Maßnahmen zur Förderung
+  chances: {
+    keys: ['code', 'cause', 'effect', 'ew', 'prevText', 'owner'],
+    labels: { code: 'Code/Chance', effect: 'Nutzen', prevText: 'Maßnahmen zur Förderung', owner: 'Verantwortlich' },
+    more: { code: { join: [{ key: 'title' }] }, effect: { join: [{ key: 'impact', prefix: 'geschätzter Nutzen' }] } },
+    hide: ['chance', 'title', 'event', 'impact', 'value', 'p', 'i', 'strategy', 'measure', 'valueAfter', 'state', 'prevCost', 'prevOk', 'ewAfter', 'corrText', 'corrCost', 'corrOk'],
+  },
+  roles: { keys: ['code', 'name', 'tasks', 'powers', 'duty'], labels: { name: 'Rolle' }, hide: ['person', 'parent', 'kind', 'link', 'org'] },
+  phases: { keys: ['name', 'focus', 'months', 'share'], labels: { focus: 'Tätigkeitsschwerpunkt', months: 'Dauer (Monat)', share: 'Geschätzter Aufwand (%)' }, more: { focus: { join: [{ key: 'goal', prefix: 'Ziel:' }] } }, hide: ['goal', 'start', 'end', 'release'] },
+  milestones: { keys: ['code', 'title', 'results', 'weeks', 'due'], labels: { title: 'Name', due: 'Plan-Termin' }, hide: ['phase'] },
 };
 const r20Cols = (f: FormDef): FormDef => {
   const c = R2020_COLS[f.id];
   if (!c) return f;
   const rest = f.columns.filter((x) => !c.keys.includes(x.key));
-  return { ...f, columns: [...c.keys.map((key) => ({ key, ...(c.labels?.[key] ? { label: c.labels[key] } : {}) })), ...rest], hide: c.hide };
+  return { ...f, columns: [...c.keys.map((key) => ({ key, ...(c.labels?.[key] ? { label: c.labels[key] } : {}), ...(c.more?.[key] ?? {}) })), ...rest], hide: c.hide, ...(c.band ? { band: true as const } : {}), ...(c.sum ? { sum: c.sum } : {}) };
 };
 /** V267 (F-253 Schritt 5, Doc V225 R7): Erläuterungen, die im Report als Fließtext am Blatt stehen (6.1, 8.2, 10.1, 11.1). */
 const R2020_NOTES: Record<string, FormNote> = {
@@ -769,6 +838,11 @@ export const REPORT_2020: FormTemplate = {
     // V268: 11.1 Kostenermittlung mit Erläuterung und Tabelle Verrechnungssatz direkt nach 11 Kostenganglinie;
     // Earned Value und Beschaffung sind Ergänzungen und stehen danach als 11.2 und 11.3
     after('costs', R2020_RATES);
+    // V269 (F-253 Schritt 5, Doc V225 R9): Kapitel 5 aus denselben Risiken – 5.1 Ursache/Auswirkung, 5.2 Bewertung und
+    // Maßnahmen, 5.3 Chance (Inhalte gehören den Risiken; die Blätter zeigen sie nur verschieden)
+    const risk = list.find((f) => f.id === 'risks')!;
+    const sub = (id: string, chapter: string, name: string, filter: string) => r20Cols({ ...risk, id, chapter, name, filter, depth: 1, columns: cols('risks') });
+    list.splice(list.indexOf(risk), 1, { ...risk, name: 'Risiken: Ursache und Auswirkung', filter: 'risk' }, sub('risks2', '5.2', 'Risiken: Bewertung und Maßnahmen', 'risk'), sub('chances', '5.3', 'Chance', 'chance'));
     return list;
   })(),
 };
@@ -943,6 +1017,14 @@ export interface FormCol {
   custom?: FormFieldDef;
   /** eigenes Feld nur dieses Projekts (löschbar) */
   own?: boolean;
+  /** V269: Ja/Nein als Wort [nein, ja] */
+  words?: [string, string];
+  /** V269: weitere Felder in derselben Zelle (mit Vorsilbe, z. B. „Ziel:“) */
+  join?: (FormCol & { prefix?: string })[];
+  /** V269: Vorsilbe vor dem Hauptfeld, z. B. „präventiv:“ */
+  lead?: string;
+  /** V269: Zahl als Wort (Auswahl der Wörter statt Zahl) */
+  scale?: { from: number; words: string[] };
 }
 const kindOfType = (t: FormFieldType): FieldKind => (t === 'number' ? 'number' : t === 'date' ? 'date' : t === 'choice' ? 'choice' : t === 'bool' ? 'bool' : t === 'person' ? 'person' : 'text');
 const customCol = (f: FormFieldDef, own: boolean): FormCol => ({
@@ -972,7 +1054,20 @@ export function columnsOf(p: Project | undefined, form: FormDef, withHidden = fa
     }
     const s = fieldSpec(form.source, c.key);
     if (!s) continue;
-    out.push({ key: s.key, label: w(c.label ?? s.label), kind: s.kind, ...(s.options ? { options: de ? s.options : s.options.map((o) => ({ ...o, label: w(o.label) })) } : {}), ...(s.readonly ? { readonly: true } : {}), ...((c.required ?? s.gpm) ? { required: true } : {}), ...(s.help ? { help: w(s.help) } : {}), ...(s.digits !== undefined ? { digits: s.digits } : {}) });
+    const one = (s: FieldSpec, label?: string, req?: boolean): FormCol => ({ key: s.key, label: w(label ?? s.label), kind: s.kind, ...(s.options ? { options: de ? s.options : s.options.map((o) => ({ ...o, label: w(o.label) })) } : {}), ...(s.readonly ? { readonly: true } : {}), ...((req ?? s.gpm) ? { required: true } : {}), ...(s.help ? { help: w(s.help) } : {}), ...(s.digits !== undefined ? { digits: s.digits } : {}) });
+    const col = one(s, c.label, c.required);
+    // V269 (Doc V225 R8/R9): Wort statt Haken, Zahl als Wort, Vorsilbe, weitere Felder in derselben Zelle – ein weiteres Feld
+    // nur, solange es nicht selbst als Spalte steht
+    if (c.words && s.kind === 'bool') col.words = [w(c.words[0]), w(c.words[1])];
+    if (c.scale && s.kind === 'number') col.scale = { from: c.scale.from, words: c.scale.words.map(w) };
+    if (c.lead) col.lead = w(c.lead);
+    const joins = (c.join ?? []).flatMap((j) => {
+      const js = fieldSpec(form.source, j.key);
+      if (!js || j.key === c.key || (form.columns.some((x) => x.key === j.key) && !hidden.has(j.key))) return [];
+      return [{ ...one(js), ...(j.prefix ? { prefix: w(j.prefix) } : {}), ...(j.words && js.kind === 'bool' ? { words: [w(j.words[0]), w(j.words[1])] as [string, string] } : {}) }];
+    });
+    if (joins.length) col.join = joins;
+    out.push(col);
   }
   for (const f of form.fields ?? []) if (!form.columns.some((c) => c.key === `custom:${f.id}`) && (withHidden || !hidden.has(`custom:${f.id}`))) out.push(customCol(f, false));
   for (const f of p?.forms?.extra?.[form.id] ?? []) if (withHidden || !hidden.has(`custom:${f.id}`)) out.push(customCol(f, true));
@@ -1135,6 +1230,99 @@ export function rateGroups(ws: Workspace, pid: string): RateGroup[] {
 // ---------------------------------------------------------------- Lesen und Schreiben einer Zelle
 
 export type CellValue = string | number | boolean | undefined;
+/** V269 (Doc V225 R9): Wert eines Maßnahmen-Felds – Texte zeilenweise, Kosten als Summe, beschlossen = eine beschlossen */
+export function measureValue(r: NoteRisk, key: string): CellValue {
+  const m = RISK_MEASURE[key];
+  if (!m) return undefined;
+  const list = (r.measures ?? []).filter((x) => x.kind === m.kind);
+  if (m.f === 'text') return list.map((x) => x.text).join('\n') || undefined;
+  if (m.f === 'cost') return list.some((x) => typeof x.cost === 'number') ? Math.round(list.reduce((a, x) => a + (x.cost ?? 0), 0) * 100) / 100 : undefined;
+  if (m.f === 'ok') return list.length ? list.some((x) => x.decided) : undefined;
+  const done = list.filter((x) => x.decided && typeof x.ewAfter === 'number');
+  return done.length ? done[done.length - 1].ewAfter : list.find((x) => typeof x.ewAfter === 'number')?.ewAfter;
+}
+/** V269 (Doc V225 R9): Maßnahmen-Feld setzen – Text: eine Zeile je Maßnahme (fehlende angelegt, überzählige entfernt);
+ *  Kosten: die Summe wird zum eingegebenen Wert (die erste Maßnahme gleicht aus); beschlossen: alle dieser Art;
+ *  EW danach: an der (zuletzt beschlossenen) Maßnahme. Gibt es noch keine Maßnahme dieser Art, entsteht eine. */
+export function setMeasure(r: NoteRisk, key: string, v: CellValue | null, idOf: (i: number) => string): RiskMeasure[] | null {
+  const m = RISK_MEASURE[key];
+  const all = r.measures ?? [];
+  if (!m) return all.length ? all : null;
+  const other = all.filter((x) => x.kind !== m.kind);
+  let mine = all.filter((x) => x.kind === m.kind);
+  const empty = v === null || v === undefined || v === '';
+  const strip = (x: RiskMeasure, k: 'cost' | 'decided' | 'ewAfter'): RiskMeasure => { const y = { ...x }; delete y[k]; return y; };
+  if (m.f === 'text') {
+    const lines = String(v ?? '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, Math.max(0, 10 - other.length));
+    mine = lines.map((t, i) => (mine[i] ? { ...mine[i], text: t.slice(0, 500) } : { id: idOf(i), kind: m.kind, text: t.slice(0, 500) }));
+  } else {
+    if (!mine.length) {
+      if (empty || v === false || other.length >= 10) return all.length ? all : null;
+      mine = [{ id: idOf(0), kind: m.kind, text: m.kind === 'prev' ? 'Präventivmaßnahme' : 'Korrektivmaßnahme' }];
+    }
+    if (m.f === 'cost') {
+      const total = typeof v === 'number' && v >= 0 ? v : null;
+      if (total === null) mine = mine.map((x) => strip(x, 'cost'));
+      else {
+        const rest = mine.slice(1).reduce((a, x) => a + (x.cost ?? 0), 0);
+        mine = [{ ...mine[0], cost: Math.round(Math.max(0, total - rest) * 100) / 100 }, ...mine.slice(1)];
+      }
+    } else if (m.f === 'ok') mine = mine.map((x) => (v === true ? { ...x, decided: true } : strip(x, 'decided')));
+    else {
+      const at = Math.max(0, mine.map((x) => !!x.decided).lastIndexOf(true));
+      const ew = typeof v === 'number' && v >= 0 && v <= 100 ? v : null;
+      mine = mine.map((x, i) => (i !== at ? x : ew === null ? strip(x, 'ewAfter') : { ...x, ewAfter: ew }));
+    }
+  }
+  const out = m.kind === 'prev' ? [...mine, ...other] : [...other, ...mine];
+  return out.length ? out : null;
+}
+/** V269 (Doc V225 R9): Summenzeile eines Blatts (`FormDef.sum`) – Text je Spalte, auch für Felder in einer Zelle */
+export function sumRow(ws: Workspace, pid: string, form: FormDef, cols: readonly FormCol[], rows: readonly FormRow[], loc?: string, label = 'Summe'): Record<string, string> | undefined {
+  if (!form.sum?.length || !rows.length || !cols.length) return undefined;
+  const keys = new Set(form.sum);
+  const tot = (key: string) => Math.round(rows.reduce((a, r) => { const v = cellValue(ws, pid, form, r.id, key); return a + (typeof v === 'number' ? v : 0); }, 0) * 100) / 100;
+  const fmt = (n: number, c: FormCol) => (c.kind === 'money' ? `${fmtNumber(n, 'money', undefined, loc)} €` : `${fmtNumber(n, c.kind, c.digits, loc)}${c.kind === 'pct' ? ' %' : ''}`);
+  const out: Record<string, string> = {};
+  for (const c of cols) {
+    const parts: string[] = [];
+    if (keys.has(c.key)) parts.push(`${c.lead ? `${c.lead} ` : ''}${fmt(tot(c.key), c)}`);
+    for (const j of c.join ?? []) if (keys.has(j.key)) parts.push(`${j.prefix ? `${j.prefix} ` : ''}${fmt(tot(j.key), j)}`);
+    if (parts.length) out[c.key] = parts.join('\n');
+  }
+  if (!Object.keys(out).length) return undefined;
+  if (!out[cols[0].key]) out[cols[0].key] = label;
+  return out;
+}
+const isoDay = (x?: string): number | null => (x && /^\d{4}-\d{2}-\d{2}/.test(x) ? Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)) / 864e5 : null);
+/** V269 (Doc V225 R8): Dauer in Monaten (eine Nachkommastelle), Beginn und Ende eingeschlossen */
+export function monthsBetween(start?: string, end?: string): number | undefined {
+  const a = isoDay(start), b = isoDay(end);
+  if (a === null || b === null || b < a) return undefined;
+  return Math.round(((b - a + 1) / 30.4375) * 10) / 10;
+}
+/** V269 (Doc V225 R8): SOLL in ganzen Wochen vom Projektstart bis zum Termin (gerundet) */
+export function weeksBetween(start?: string, due?: string): number | undefined {
+  const a = isoDay(start), b = isoDay(due);
+  return a === null || b === null ? undefined : Math.round((b - a) / 7);
+}
+const norm = (x?: string) => (x ?? '').trim().toLocaleLowerCase('de');
+/** V269 (Doc V225 R8): Code einer Rolle = Code des Stakeholders mit derselben Person, sonst mit demselben Namen (Rolle oder Person) */
+export function roleCode(ws: Workspace, p: Project, r: { name?: string; person?: string }): string | undefined {
+  const sh = (p.stakeholders ?? []).filter((s) => s.code?.trim());
+  const pname = norm(r.person ? personById(ws, r.person)?.name : undefined);
+  const hit = (r.person ? sh.find((s) => s.person === r.person) : undefined)
+    ?? sh.find((s) => norm(s.name) && (norm(s.name) === norm(r.name) || norm(s.name) === pname))
+    ?? (pname ? sh.find((s) => s.person && norm(personById(ws, s.person)?.name) === pname) : undefined);
+  return hit?.code?.trim();
+}
+/** V269 (Doc V225 R8): Zwischenzeilen – Zeilen der obersten Ebene, denen Unterzeilen folgen (nur Blätter mit `band`) */
+export function bandRows(form: Pick<FormDef, 'band'>, rows: readonly FormRow[]): Set<string> {
+  const out = new Set<string>();
+  if (!form.band) return out;
+  rows.forEach((r, i) => { if (!(r.depth ?? 0) && (rows[i + 1]?.depth ?? 0) > 0) out.add(r.id); });
+  return out;
+}
 const noteOf = (ws: Workspace, id: string | undefined): Note | undefined => (id ? notesOf(ws).find((n) => n.id === id) : undefined);
 const splitRow = (rowId: string) => {
   const i = rowId.indexOf('|');
@@ -1153,10 +1341,15 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
       if (key === 'goal' || key === 'approach' || key === 'org') return p.brief?.[key];
       return (p.charter as Record<string, CellValue> | undefined)?.[key];
     }
+    case 'phases':
+      if (key === 'months') {
+        const x = p.phases?.find((y) => y.id === rowId);
+        return x ? monthsBetween(x.start, x.end) : undefined;
+      }
+      return ((p.phases ?? []) as unknown as Record<string, CellValue>[]).find((x) => x.id === rowId)?.[key];
     case 'goals':
     case 'conflicts':
     case 'stakeholders':
-    case 'phases':
       return ((p[form.source] ?? []) as unknown as Record<string, CellValue>[]).find((x) => x.id === rowId)?.[key];
     case 'risks': {
       const n = noteOf(ws, rowId);
@@ -1168,6 +1361,7 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
       if (key === 'valueAfter') return riskValueAfter(r);
       if (key === 'p' || key === 'i') return riskLevels(r, p.budget)[key];
       if (key === 'chance') return !!r.chance;
+      if (RISK_MEASURE[key]) return measureValue(r, key);
       return (r as unknown as Record<string, CellValue>)[key];
     }
     case 'milestones':
@@ -1176,6 +1370,7 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
       if (!n) return undefined;
       if (key === 'code') return taskRows(ws, pid).find((t) => t.id === rowId)?.code;
       if (key === 'title') return titleOf(n);
+      if (key === 'weeks') return weeksBetween(p.start, n.due);
       if (key === 'results') return n.results?.join('\n');
       if (key === 'hours') return planHours(ws, n);
       if (key === 'cost') return planCost(ws, n);
@@ -1207,6 +1402,7 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
     }
     case 'roles': {
       const r = rolesOf(p).find((x) => x.id === rowId);
+      if (r && key === 'code') return roleCode(ws, p, r);
       return r ? (r as unknown as Record<string, CellValue>)[key] : undefined;
     }
     case 'accept': {
@@ -1393,6 +1589,10 @@ export function setCell(ws: Workspace, pid: string, form: FormDef, rowId: string
       if (key === 'title') return typeof val === 'string' ? updateNote(ws, rowId, { title: val }, act) : ws;
       if (key === 'chance') return editRisk(ws, rowId, { chance: val === true ? true : null }, now);
       if (key === 'p' || key === 'i') return editRisk(ws, rowId, { [key]: typeof val === 'number' && val >= 1 && val <= 5 ? Math.round(val) : null } as never, now);
+      if (RISK_MEASURE[key]) {
+        const r = noteOf(ws, rowId)?.risk;
+        return r ? editRisk(ws, rowId, { measures: setMeasure(r, key, val as CellValue | null, (i) => `m${now.toString(36)}-${key}-${i}`) }, now) : ws;
+      }
       return editRisk(ws, rowId, { [key]: val } as never, now);
     case 'milestones':
     case 'tasks':
@@ -2044,6 +2244,18 @@ export function parseProjectForms(v: unknown): ProjectForms | undefined {
   return tidyForms(f);
 }
 /** Liest `Workspace.formTemplates`; die eingebaute Vorlage wird nie gespeichert. */
+/** V269: weitere Felder einer Zelle aus einer gespeicherten Vorlage – nur bekannte Felder der Quelle */
+function parseJoins(v: unknown, src: FormSource): FormJoin[] | undefined {
+  const list = (Array.isArray(v) ? v : isObj(v) ? [v] : []) // V269: auch die kurze Form als einzelnes Objekt
+    .filter((j): j is Record<string, unknown> => isObj(j) && typeof j.key === 'string' && !!fieldSpec(src, j.key))
+    .slice(0, 4)
+    .map((j) => ({
+      key: j.key as string,
+      ...(typeof j.prefix === 'string' && j.prefix.trim() ? { prefix: j.prefix.trim().slice(0, 30) } : {}),
+      ...(Array.isArray(j.words) && j.words.length === 2 && j.words.every((x) => typeof x === 'string' && x.trim()) ? { words: [String(j.words[0]).trim().slice(0, 30), String(j.words[1]).trim().slice(0, 30)] as [string, string] } : {}),
+    }));
+  return list.length ? list : undefined;
+}
 export function parseFormTemplates(v: unknown): FormTemplate[] {
   if (!Array.isArray(v)) return [];
   const out: FormTemplate[] = [];
@@ -2056,7 +2268,18 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
       const columns = f.columns
         .filter((c): c is Record<string, unknown> => isObj(c) && typeof c.key === 'string')
         .filter((c) => ((c.key as string).startsWith('custom:') ? !!fields?.some((x) => `custom:${x.id}` === c.key) : !!fieldSpec(f.source as FormSource, c.key as string)))
-        .map((c) => ({ key: c.key as string, ...(typeof c.label === 'string' && c.label.trim() ? { label: c.label.trim().slice(0, 60) } : {}), ...(typeof c.required === 'boolean' ? { required: c.required } : {}) }));
+        .map((c) => ({
+          key: c.key as string,
+          ...(typeof c.label === 'string' && c.label.trim() ? { label: c.label.trim().slice(0, 60) } : {}),
+          ...(typeof c.required === 'boolean' ? { required: c.required } : {}),
+          // V269: Wort statt Haken und zweites Feld in der Zelle bleiben in Kopien erhalten
+          ...(Array.isArray(c.words) && c.words.length === 2 && c.words.every((x) => typeof x === 'string' && x.trim()) ? { words: [String(c.words[0]).trim().slice(0, 30), String(c.words[1]).trim().slice(0, 30)] as [string, string] } : {}),
+          ...(parseJoins(c.join, f.source as FormSource) ? { join: parseJoins(c.join, f.source as FormSource)! } : {}),
+          ...(typeof c.lead === 'string' && c.lead.trim() ? { lead: c.lead.trim().slice(0, 30) } : {}),
+          ...(isObj(c.scale) && typeof c.scale.from === 'number' && Number.isInteger(c.scale.from) && Array.isArray(c.scale.words) && c.scale.words.length >= 2 && c.scale.words.length <= 11 && c.scale.words.every((x) => typeof x === 'string' && x.trim())
+            ? { scale: { from: c.scale.from, words: (c.scale.words as string[]).map((x) => x.trim().slice(0, 30)) } }
+            : {}),
+        }));
       forms.push({
         id: f.id,
         chapter: typeof f.chapter === 'string' ? f.chapter.slice(0, 12) : '',
@@ -2081,6 +2304,8 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
         // V268: Unterschriftsblock und Vorschlag aus dem Steckbrief bleiben in Kopien erhalten
         ...(parseSign(f.sign) ? { sign: parseSign(f.sign)! } : {}),
         ...(Array.isArray(f.hide) && f.hide.some((k: unknown) => typeof k === 'string') ? { hide: [...new Set((f.hide as unknown[]).filter((k): k is string => typeof k === 'string' && !!k))].slice(0, 40) } : {}),
+        ...(f.band === true ? { band: true as const } : {}),
+        ...(Array.isArray(f.sum) && f.sum.some((k: unknown) => typeof k === 'string' && !!fieldSpec(f.source as FormSource, k)) ? { sum: (f.sum as unknown[]).filter((k): k is string => typeof k === 'string' && !!fieldSpec(f.source as FormSource, k)).slice(0, 12) } : {}),
         ...(Array.isArray(f.suggest) && f.suggest.some((k: unknown) => typeof k === 'string' && CHARTER_FIELD_KEYS.has(k))
           ? { suggest: (f.suggest as unknown[]).filter((k): k is string => typeof k === 'string' && CHARTER_FIELD_KEYS.has(k)).slice(0, 12) }
           : {}),

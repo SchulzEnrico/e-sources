@@ -108,14 +108,15 @@ describe('V268: Spalten je Blatt wie im Report (R8)', () => {
     const p = () => pj(ws, made.id);
     let ws = made.ws;
     expect(Fk.columnsOf(p(), f('goals'), false, true).map((c) => c.label)).toEqual(['Code', 'Ziel', 'Operationalisierung/Abnahmekriterien', 'Kategorie', 'Verantwortlich', 'Konsequenz bei Nichteinhaltung']);
-    expect(Fk.columnsOf(p(), f('milestones'), false, true).map((c) => c.key)).toEqual(['code', 'title', 'results', 'due']);
+    expect(Fk.columnsOf(p(), f('milestones'), false, true).map((c) => c.key)).toEqual(['code', 'title', 'results', 'weeks', 'due']); // V269: SOLL (Wochen)
     expect(Fk.columnsOf(p(), f('roles'), true, true).map((c) => c.key)).toContain('person');
     // zuschalten: eigene Liste des Projekts gilt, die übrigen Vorgaben bleiben ausgeblendet
     ws = Fk.applyForm(ws, { op: 'hide', pid: made.id, form: f('roles'), key: 'person', hidden: false, at: 2 });
-    expect(Fk.columnsOf(p(), f('roles'), false, true).map((c) => c.key)).toEqual(['name', 'tasks', 'powers', 'duty', 'person']);
+    expect(Fk.columnsOf(p(), f('roles'), false, true).map((c) => c.key)).toEqual(['code', 'name', 'tasks', 'powers', 'duty', 'person']); // V269: Code aus dem Stakeholder
     expect(Fk.hiddenOf(p(), f('roles'))).toEqual(['parent', 'kind', 'link', 'org']);
     // GPM Level D bleibt wie es war
-    expect(Fk.GPM_D.forms.some((x) => x.hide)).toBe(false);
+    // (V269: nur die neuen gerechneten Spalten Code, Dauer, SOLL sind dort ab Werk ausgeblendet – sichtbar bleibt alles wie vorher)
+    expect(Fk.GPM_D.forms.filter((x) => x.hide).map((x) => [x.id, x.hide])).toEqual([['risks', ['prevText', 'prevCost', 'prevOk', 'ewAfter', 'corrText', 'corrCost', 'corrOk']], ['roles', ['code']], ['phases', ['months']], ['milestones', ['weeks']]]);
     // Kopien behalten die Vorgabe
     const back = Fk.parseFormTemplates([{ ...Fk.REPORT_2020, id: 'kopie', name: 'Kopie' }]);
     expect(back?.[0].forms.find((x) => x.id === 'accept')!.hide).toEqual(['doc']);

@@ -58,8 +58,9 @@ describe('F-253 Schritt 3: mitgelieferte Vorlagen', () => {
     const order = Fk.REPORT_2020.forms.map((f) => f.id);
     expect(order.indexOf('wpReports')).toBeLessThan(order.indexOf('reports'));
     expect(order.indexOf('lessons')).toBeLessThan(order.indexOf('teamRoles'));
-    // V267 (R7): dazu 1.1, 9.1 und 16; V268: 11.1 Verrechnungssatz
-    expect(order.length).toBe(Fk.GPM_D.forms.length + 4);
+    // V267 (R7): dazu 1.1, 9.1 und 16; V268: 11.1 Verrechnungssatz; V269 (R9): 5.2 und 5.3 aus denselben Risiken
+    expect(order.length).toBe(Fk.GPM_D.forms.length + 6);
+    expect(['risks', 'risks2', 'chances'].map(ch)).toEqual(['5.1', '5.2', '5.3']);
     // GPM Level D selbst bleibt unverändert
     expect(Fk.GPM_D.forms.find((f) => f.id === 'changes')!.chapter).toBe('13');
   });

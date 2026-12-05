@@ -12,13 +12,17 @@ import * as No from '../workspace/notes';
 import * as NT from '../workspace/noteTasks';
 import { newId } from '../workspace/workspace';
 import { NOTE_DOCS_TEXT as TX } from '../workspace/terms';
+import { personById } from '../workspace/persons';
 import { Icon } from './Icon';
+import { ModeWheel } from './ModeWheel';
 // wie KIND_ICON in SheetViews (hier eigen, um keinen Kreis-Import zu bauen)
 const KIND_ICON = { block: 'note', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' } as const;
 
 export function NoteTaskOut({ ws, note, dispatch, by }: { ws: Workspace; note: Note; dispatch: Dispatch<Action>; by?: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  // V291 (F-273): Rad „Mitgeben“ – Fälligkeit/Zuständig der Notiz wahlweise an die neuen Aufgaben
+  const [carry, setCarry] = useState<NT.Carry>('none');
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -44,6 +48,10 @@ export function NoteTaskOut({ ws, note, dispatch, by }: { ws: Workspace; note: N
   const points = NT.openPoints(note.text ?? '', refTitle, (id) => NT.isTaskNote(ws, id));
   if (!points.length && !msg) return null;
   const targets = open ? NT.taskTargets(ws, note.id, q) : [];
+  const carries = NT.carryChoices(note);
+  const how: NT.Carry = carries.includes(carry) ? carry : 'none';
+  const who = note.assignee ? (personById(ws, note.assignee)?.name ?? '') : '';
+  const due = note.due ? `${note.due.slice(8, 10)}.${note.due.slice(5, 7)}.${note.dueTime ? ` ${note.dueTime}` : ''}` : '';
   // Regel „Fokus geht nie verloren“: zurück auf den Knopf – ist er weg (alle Punkte übernommen), auf „Rückgängig“ bzw. die Meldung
   const back = () => {
     want.current = Date.now();
@@ -62,6 +70,8 @@ export function NoteTaskOut({ ws, note, dispatch, by }: { ws: Workspace; note: N
     const body = NT.pointBody(TX.ptFrom, No.titleOf(note), note.id);
     const ids = add.map(() => newId());
     add.forEach((title, k) => dispatch({ type: 'sheetAdd', view: v.id, title, note: ids[k], body, bodyMd: true, by }));
+    const patch = NT.carryPatch(note, how);
+    if (Object.keys(patch).length) for (const id of ids) dispatch({ type: 'noteEdit', id, patch, by });
     // V290 (F-273 Rückweg): jeder übernommene Punkt verweist in der Notiz auf seine Aufgabe – auch die schon vorhandenen
     const links: NT.PointLink[] = [
       ...add.map((title, k) => ({ key: title.toLowerCase(), id: ids[k], title })),
@@ -102,6 +112,8 @@ export function NoteTaskOut({ ws, note, dispatch, by }: { ws: Workspace; note: N
       return close();
     }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    // das Rad dreht selbst mit den Pfeilen
+    if ((e.target as HTMLElement).closest?.('.mwheel')) return;
     const btns = [...(list.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
     if (!btns.length) return;
     e.preventDefault();
@@ -118,6 +130,19 @@ export function NoteTaskOut({ ws, note, dispatch, by }: { ws: Workspace; note: N
       {open && (
         <div className="ndocs__pick" onKeyDown={listKey}>
           <span className="ntasks__head">{TX.ptPick}</span>
+          {carries.length > 0 && (
+            <div className="ntasks__carry">
+              <span className="ntasks__carrylabel" aria-hidden="true">
+                {TX.ptCarry}
+              </span>
+              <ModeWheel
+                label={TX.ptCarryHint}
+                value={how}
+                onChange={(c) => setCarry(c as NT.Carry)}
+                options={carries.map((c) => ({ id: c, name: TX.ptCarryName(c, due, who), hint: TX.ptCarryOpt[c] }))}
+              />
+            </div>
+          )}
           <input
             autoFocus
             type="search"

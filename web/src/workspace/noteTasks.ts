@@ -140,5 +140,96 @@ export function unlinkNotePoints(ws: Workspace, id: string, back: Record<string,
   return onNote(ws, id, (md) => unlinkPoints(md, back), act);
 }
 
+/**
+ * V291 (F-273 Rückweg für den Zustand, Vorschlag Claude): Haken des Punktes, der nur auf diese Aufgabe verweist, auf
+ * `done` setzen. Nur Punkte, die genau ein Verweis sind (`☐ [[Titel|id]]`) – anderer Text bleibt, wie er ist.
+ */
+export function tickPoints(md: string, taskId: string, done: boolean): string {
+  if (!md.includes(`|${taskId}]]`)) return md;
+  let hit = false;
+  const blocks = ND.parseDoc(md).map((b) => {
+    if (b.k !== 'task' || b.done === done || pointRef(b.text) !== taskId) return b;
+    hit = true;
+    return { ...b, done };
+  });
+  return hit ? ND.serializeDoc(blocks) : md;
+}
+
+/** Haken der Verweis-Punkte im Text: Aufgabe → abgehakt? (doppelte Verweise: der letzte zählt). */
+export function pointTicks(md: string): Map<string, boolean> {
+  const out = new Map<string, boolean>();
+  if (!md.includes(']]')) return out;
+  for (const b of ND.parseDoc(md)) {
+    const r = b.k === 'task' ? pointRef(b.text) : undefined;
+    if (r) out.set(r, !!b.done);
+  }
+  return out;
+}
+
+const isDone = (n: Note | undefined): boolean => n?.state === 'done';
+
+/**
+ * V291 (F-273, allgemeine Regel „Punkt und Aufgabe zeigen denselben Stand“): Läuft nach jeder Änderung im Reducer.
+ * (1) Ein gespeicherter Haken an einem Verweis-Punkt, der sich geändert hat, setzt seine Aufgabe auf erledigt bzw.
+ * wieder offen (`setDone` – Zustand über setState, Boards ziehen mit). (2) Wird eine Aufgabe erledigt oder wieder
+ * geöffnet (egal wo: Board, Liste, Regel, Feierabend …), bekommen alle Verweis-Punkte auf sie in allen Notizen den
+ * passenden Haken – im Text und im Entwurf. Wiederkehrende Aufgaben und „in Prüfung“ sind nicht erledigt: ihr Punkt
+ * bleibt so, wie man ihn gesetzt hat. Nur Aufgaben (Notizen in einem Aufgaben-Sheet) werden über Punkte gesetzt.
+ */
+export function syncPoints(before: Workspace, after: Workspace, setDone: (ws: Workspace, id: string, done: boolean) => Workspace): Workspace {
+  if (before.notes === after.notes) return after;
+  const old = new Map((before.notes ?? []).map((n) => [n.id, n]));
+  let ws = after;
+  // (1) Punkt → Aufgabe
+  const want = new Map<string, boolean>();
+  for (const n of after.notes ?? []) {
+    const o = old.get(n.id);
+    if (!o || o === n || (o.text ?? '') === (n.text ?? '')) continue;
+    const a = pointTicks(o.text ?? '');
+    if (!a.size) continue;
+    for (const [id, d] of pointTicks(n.text ?? '')) if (a.has(id) && a.get(id) !== d) want.set(id, d);
+  }
+  for (const [id, d] of want) {
+    const t = noteById(ws, id);
+    if (!t || isDone(t) === d || t.state === 'archived' || !isTaskNote(ws, id)) continue;
+    ws = setDone(ws, id, d);
+  }
+  // (2) Aufgabe → Punkte
+  const flips: [string, boolean][] = [];
+  for (const n of ws.notes ?? []) {
+    const o = old.get(n.id);
+    if (o && o !== n && isDone(o) !== isDone(n)) flips.push([n.id, isDone(n)]);
+  }
+  for (const [id, d] of flips) {
+    for (const m of ws.notes ?? []) {
+      if (m.id === id || !((m.text ?? '').includes(`|${id}]]`) || String(m.draft?.fields.text ?? '').includes(`|${id}]]`))) continue;
+      ws = onNote(ws, m.id, (md) => tickPoints(md, id, d), {});
+    }
+  }
+  return ws;
+}
+
+/**
+ * V291 (F-273, Vorschlag Claude): Was die neuen Aufgaben von der Notiz mitbekommen – Rad „Mitgeben“ in der Auswahl.
+ * Nur Stellungen, die es bei dieser Notiz gibt (ohne Fälligkeit kein „mit Fälligkeit“); ohne beides kein Rad.
+ */
+export type Carry = 'none' | 'due' | 'who' | 'both';
+export function carryChoices(n: Pick<Note, 'due' | 'assignee'>): Carry[] {
+  const due = !!n.due;
+  const who = !!n.assignee;
+  if (!due && !who) return [];
+  return ['none', ...(due ? (['due'] as const) : []), ...(who ? (['who'] as const) : []), ...(due && who ? (['both'] as const) : [])];
+}
+/** Felder für jede neue Aufgabe (Fälligkeit samt Uhrzeit, Zuständig); leer bei „nur die Punkte“. */
+export function carryPatch(n: Pick<Note, 'due' | 'dueTime' | 'assignee'>, c: Carry): { due?: string; dueTime?: string; assignee?: string } {
+  const out: { due?: string; dueTime?: string; assignee?: string } = {};
+  if ((c === 'due' || c === 'both') && n.due) {
+    out.due = n.due;
+    if (n.dueTime) out.dueTime = n.dueTime;
+  }
+  if ((c === 'who' || c === 'both') && n.assignee) out.assignee = n.assignee;
+  return out;
+}
+
 /** Text der neuen Aufgabe: Herkunft als Verweis auf die Notiz. */
 export const pointBody = (label: string, noteTitle: string, noteId: string): string => `${label} ${ND.refMd(noteTitle, noteId)}`;

@@ -93,6 +93,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'docNewHere', sel: '.ndocs__new' },
   // V289 (F-273): offene Punkte einer Notiz als Aufgaben
   { id: 'noteTaskOut', sel: '.ntasks .ndocs__add' },
+  { id: 'noteTaskCarry', sel: '.ntasks__carry .mwheel' },
   { id: 'dueFlags', sel: '.tdk__flag' },
   // V282: Rad an „Alle Aufgaben“ und „n weitere zeigen“
   { id: 'taskShow', sel: '.tdk__show', help: 'tasks' },

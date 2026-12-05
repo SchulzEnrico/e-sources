@@ -595,7 +595,9 @@ const NO_RULES = new Set<Action['type']>(['remote', 'replace', 'exchange', 'layo
 
 export function reducer(ws: Workspace, a: Action): Workspace {
   const raw = step(ws, a);
-  const next0 = NEW_NOTE.has(a.type) && raw !== ws ? Ps.defaultAssignee(ws, raw) : raw;
+  const next00 = NEW_NOTE.has(a.type) && raw !== ws ? Ps.defaultAssignee(ws, raw) : raw;
+  // V291 (F-273): Verweis-Punkte in Notizen und ihre Aufgaben zeigen denselben Stand (nicht beim Abgleich/Rückgängig)
+  const next0 = NO_RULES.has(a.type) || next00 === ws ? next00 : NK.syncPoints(ws, next00, (w, id, d) => Sh.syncBoards(No.setState(w, id, d ? 'done' : 'open', {}), id));
   // F-218 (V92) / F-231 K10a (V129): Regel-Baukasten nach jeder Änderung (nicht beim Abgleich – das andere Gerät hat
   // sie schon angewandt – und nicht beim Zurückholen eines alten Stands, sonst lösen „Rückgängig“-Schritte Regeln aus)
   const next = NO_RULES.has(a.type) || next0 === ws ? next0 : RR.applyRules(ws, next0);

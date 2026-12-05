@@ -43,6 +43,8 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'formJoin', sel: '.pjf__join', help: 'formOutline' },
   { id: 'formScale', sel: '.pjf__table .pjf__sel', help: 'formOutline' },
   { id: 'formSum', sel: '.pjf__ro--sum', help: 'formOutline' },
+  // V270 (F-253 Schritt 5, R10): Unterkapitel im Wortlaut des Leitfadens – Überschrift im Bericht
+  { id: 'formSub', sel: '.paper__sub', help: 'formOutline' },
   { id: 'formSuggest', sel: '.pjf__suggest', help: 'formOutline' },
   { id: 'switchDesk', sel: '.tb-desk-switch' },
   { id: 'deskMode', sel: '.toolbar .tb-mode', affects: ['main'], help: 'deskMode' },

@@ -1974,6 +1974,8 @@ export interface FormDef {
   band?: true;
   /** V269 (Doc V225 R9): Summenzeile unter der Tabelle für diese Felder (auch Felder in einer Zelle), z. B. RW vor/nach */
   sum?: string[];
+  /** V270 (F-253 Schritt 5, Doc V225 R10): Beschriftung im Bericht („Tabelle n: …“ / „Abbildung n: …“), sonst der Name */
+  caption?: string;
 }
 /** V268: Unterschriftsblock eines Blatts. */
 export interface FormSign {
@@ -1994,6 +1996,8 @@ export interface FormTemplate {
   forms: FormDef[];
   /** F-253 (V225): Kapitelnummern zählt E-Sources nach Reihenfolge und Einrückung (sonst gilt `chapter` je Blatt) */
   auto?: true;
+  /** V270 (Doc V225 R10): Titel der Hauptkapitel im Bericht und im Inhalt, z. B. `{ '2': 'Anforderung und Ziele [4.5.2]' }` */
+  chapters?: Record<string, string>;
 }
 /** F-226 (G4): Formulare eines Projekts – Vorlage, Änderungen daran und Werte eigener Felder. */
 export interface ProjectForms {

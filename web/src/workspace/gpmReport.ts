@@ -7,7 +7,7 @@
  */
 import { qrSvg } from './qr';
 import { projectLinkUrl } from './projectLink';
-import type { FormDef, Project, Workspace } from './types';
+import type { FormDef, FormTemplate, Project, Workspace } from './types';
 import * as Fk from './formKit';
 import { costCurve, earnedValue, evCurve, mtaOf, portfolioOf, projectStatus, type CostCurve, type EvCurve, type Mta } from './gpmCalc';
 import { personById } from './persons';
@@ -490,6 +490,7 @@ table.cover__kv { width: auto; border: 0; margin: 10pt 0 0; font-size: 9.5pt; } 
 nav.toc { break-after: page; } nav.toc h2 { border: 0; font-size: 15pt; margin: 0 0 8pt; color: #1b1b1b; }
 .toc ol { list-style: none; margin: 0; padding: 0; } .toc li { margin: 0; } .toc a { display: flex; align-items: baseline; gap: 4pt; color: inherit; text-decoration: none; padding: 0.7pt 0; }
 .toc__no { flex: none; min-width: 2.6em; } .toc__t { flex: 0 1 auto; } .toc__dots { flex: 1 1 1.5em; } .toc__pg { flex: none; min-width: 1.6em; text-align: right; }
+h2.chap { font-size: 15pt; color: var(--toc-head, #a3141b); border-bottom: 0; margin: 20pt 0 4pt; } .tcap { margin: 8pt 0 2pt; break-after: avoid; } .vz .toc a { font-size: 9.5pt; font-weight: normal; }
 .toc__main > a { font-weight: bold; color: var(--toc-head, #a3141b); font-size: 10pt; margin-top: 2pt; } .toc__sub > a { font-size: 9pt; font-weight: 600; color: #333; } .toc__sub .toc__no { color: #6b6b6b; padding-left: 0; }
 .paged .toc__dots { border-bottom: 1.4px dotted currentColor; transform: translateY(-3pt); }
 ${ABBREV_CSS}
@@ -527,24 +528,38 @@ ${layoutCss(p)}</style>${BACK_SCRIPT}${o.paged ? pagedScript(o.paged) : ''}</hea
   out.push(`</div>`);
   }
   const annex = annexSheets(ws, p, o.pics);
-  // V156 (F-232 P13, Doc „Seitenzahlen im Druck-Inhaltsverzeichnis“): Inhalt auf eigener Seite wie Seite 2 im Report
-  out.push(tocHtml(tpl.id, tpl.forms.filter((f) => f.id !== 'cover'), [...(p.annexes ?? []).filter((a) => a.form && tpl.forms.some((x) => x.id === a.form)).map((a) => ({ id: `a-${a.id}`, name: `${a.code ? `${a.code}: ` : ''}${a.title}` })), ...annex.toc]));
+  const annexToc = [...(p.annexes ?? []).filter((a) => a.form && tpl.forms.some((x) => x.id === a.form)).map((a) => ({ id: `a-${a.id}`, name: `${a.code ? `${a.code}: ` : ''}${a.title}` })), ...annex.toc];
+  // V270 (Doc V225 R10): Hauptkapitel und Unterkapitel wie im Report – dieselbe Regel wie das Inhaltsverzeichnis
+  const heads = reportHeads(tpl, tpl.forms);
+  const body: string[] = [];
   // F-243 (V177): das Abkürzungsverzeichnis steht nach allen Anlagen (A2) – es wird erst am Ende aus dem fertigen Text gebaut
-  for (const f of tpl.forms) if (f.source !== 'abbrevs' && f.id !== 'cover') out.push(formSection(ws, p, f, o.inks, o.base, !!o.paged));
+  for (const f of tpl.forms) if (f.source !== 'abbrevs' && f.id !== 'cover') body.push(formSection(ws, p, f, o.inks, o.base, !!o.paged, heads.get(f.id)));
   // F-234 D7 (V137): Kapitel als Anlage einreihen (z. B. Zentraltabelle der Kosten)
   for (const a of p.annexes ?? []) {
     const f = a.form ? tpl.forms.find((x) => x.id === a.form) : undefined;
     if (!f) continue;
-    out.push(formSection(ws, p, f, o.inks, o.base, !!o.paged).replace(/<h2>[\s\S]*?<\/h2>/, `<h2>${esc(`${a.code ? `${a.code}: ` : ''}${a.title}`)} <span class="icb">${esc(`${f.chapter} ${f.name}`)}</span></h2>`).replace(/id="f-[^"]*"/, `id="a-${esc(a.id)}"`));
+    // V270 (R10): Inhalte einer Anlage zählen nicht als Tabelle/Abbildung – die Anlage selbst steht im Anlagenverzeichnis
+    body.push(formSection(ws, p, f, o.inks, o.base, !!o.paged).replace(/ data-cap="(abb\+?|tab)"/g, '').replace(/<h2>[\s\S]*?<\/h2>/, `<h2>${esc(`${a.code ? `${a.code}: ` : ''}${a.title}`)} <span class="icb">${esc(`${f.chapter} ${f.name}`)}</span></h2>`).replace(/id="f-[^"]*"/, `id="a-${esc(a.id)}"`));
   }
   // V149 (F-232 P9): Problemstellungen und Entscheidungsvorlagen als Anlage – je Blatt eine Seite wie am Bildschirm
-  out.push(annex.html);
+  body.push(annex.html);
+  const gl = tpl.forms.find((f) => f.source === 'abbrevs');
+  // V270: Hauptkapitel des Glossars (18. Anhang) steht vor ihm
+  const glChap = gl ? heads.get(gl.id)?.chap : undefined;
+  if (glChap) body.push(`<h2 class="chap">${esc(glChap)}</h2>`);
+  // V270 (R10): „Tabelle n“ / „Abbildung n“ durchzählen; daraus die Verzeichnisse nach dem Glossar
+  const num = numberCaptions(body.join('\n'));
+  const lists = captionLists(gl?.chapter ?? '', num.figs, num.tabs, annexToc);
+  // V156 (F-232 P13, Doc „Seitenzahlen im Druck-Inhaltsverzeichnis“): Inhalt auf eigener Seite wie Seite 2 im Report
+  out.push(tocHtml(tpl, tpl.forms.filter((f) => f.id !== 'cover'), annexToc, lists.toc));
+  out.push(num.html);
   out.push(`</body></html>`);
   // V154 (F-232 P12): Verweise auf Medien in den Feldern als Bild bzw. Anlage-Zeile
   const html = embedMedia(out.join('\n'), o.pics);
   // F-243 (V177): Abkürzungsverzeichnis anhängen und jede Abkürzung im Text dorthin verlinken (auch im PDF klickbar)
-  const gl = tpl.forms.find((f) => f.source === 'abbrevs');
-  return gl && !o.noGloss ? withGlossary(html, p, gl.chapter) : html;
+  const done = gl && !o.noGloss ? withGlossary(html, p, gl.chapter) : html;
+  const at = done.lastIndexOf('</body>');
+  return at < 0 ? done + lists.html : `${done.slice(0, at)}${lists.html}\n${done.slice(at)}`;
 }
 /** V179 (F-243): Zeilen des Abkürzungsverzeichnisses, wie der Bericht sie heute bauen würde – für Formular 17.1. */
 export function reportGlossRows(ws: Workspace, pid: string, day: string): GlossRow[] {
@@ -596,7 +611,7 @@ export function formSignHtml(p: Pick<Project, 'texts'>, f: Pick<FormDef, 'id' | 
 export function reportNote(text: string | undefined, label: string): string {
   const t = splitMedia(text ?? '').text.trim();
   if (!t) return '';
-  return `<div class="note"><h3>${esc(label)}</h3>${t.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+  return `<div class="note">${label ? `<h3>${esc(label)}</h3>` : ''}${t.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
 }
 
 /** V147 (F-232): Kapitel 2.1 im Bericht in der Anordnung von Abbildung 3 – dieselben Werte wie das Blatt
@@ -637,7 +652,7 @@ export function charterHtml(ws: Workspace, p: Project, f: FormDef, cols: Fk.Form
   // eigene Felder der Vorlage bzw. des Projekts – vor der Freigabe wie eine weitere Zeile des Blatts
   for (const x of cols) if (x.custom) out.push(row(x.label, esc(displayValue(ws, p, x, Fk.cellValue(ws, p.id, f, p.id, x.key)))));
   out.push(signRowHtml(reportSigns(ws, p, f), inks));
-  out.push('</tbody></table><p class="meta">Abbildung: Formular: Projektsteckbrief</p></div>');
+  out.push('</tbody></table><p class="meta" data-cap="abb">' + esc(f.caption ?? `Formular: ${f.name}`) + '</p></div>');
   // Ergänzungen nach ICB4 (nicht auf dem Blatt des Reports) – nur ausgefüllte Felder
   const extras = CHARTER_EXTRAS.filter((k) => shown.has(k)).map((k) => cols.find((x) => x.key === k)!).map((x) => [x.label, displayValue(ws, p, x, Fk.cellValue(ws, p.id, f, p.id, x.key))] as const).filter(([, val]) => val);
   // V247 (Enrico 19:56): Ergänzungen als ein Block – auf der Seite des Steckbriefs, wenn sie passen, sonst ganz auf der nächsten
@@ -808,7 +823,91 @@ const tableOf = (head: readonly string[], rows: readonly (readonly string[])[], 
   }).join('');
 };
 
-function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<string, string>, base?: string, paged = false): string {
+/** V270 (F-253 Schritt 5, Doc V225 R10): Überschrift eines Blatts im Bericht und im Inhalt – Unterkapitel im Wortlaut des
+ *  Leitfadens (`sub`), sonst der Name. */
+export const headingOf = (f: Pick<FormDef, 'sub' | 'name'>): string => f.sub?.trim() || f.name;
+/** Platzhalter für die Nummer der Abbildung über einer Tabelle (setzt `numberCaptions`) */
+const ABB_NO = '\u00a7ABB\u00a7';
+/** Beschriftung, die `numberCaptions` später durchzählt: `abb` Abbildung, `abb+` Fortsetzung (gleiche Nummer), `tab` Tabelle */
+const capTag = (tag: 'figcaption' | 'p', kind: 'abb' | 'abb+' | 'tab', text: string): string =>
+  `<${tag} class="${kind === 'tab' ? 'meta tcap' : 'meta'}" data-cap="${kind}">${esc(text)}</${tag}>`;
+/** Eintrag im Abbildungs- bzw. Tabellenverzeichnis (`text` ist schon HTML-sicher) */
+export interface CaptionEntry { id: string; text: string }
+/**
+ * V270 (R10): zählt die Beschriftungen in Bericht-Reihenfolge – „Abbildung n: …“ unter Grafiken, „Tabelle n: …“ über
+ * Tabellen; nur was im Bericht steht, zählt. Liefert die Einträge für die Verzeichnisse.
+ */
+export function numberCaptions(html: string): { html: string; figs: CaptionEntry[]; tabs: CaptionEntry[] } {
+  const figs: CaptionEntry[] = [];
+  const tabs: CaptionEntry[] = [];
+  const out = html.replace(/<(figcaption|p) class="([^"]*)" data-cap="(abb\+?|tab)">([\s\S]*?)<\/\1>/g, (_m, tag: string, cls: string, kind: string, text: string) => {
+    if (kind === 'tab') {
+      const e = { id: `tab-${tabs.length + 1}`, text: `Tabelle ${tabs.length + 1}: ${text.split(ABB_NO).join(String(figs.length))}` };
+      tabs.push(e);
+      return `<${tag} class="${cls}" id="${e.id}">${e.text}</${tag}>`;
+    }
+    if (kind === 'abb+') return `<${tag} class="${cls}">Abbildung ${Math.max(1, figs.length)}: ${text}</${tag}>`;
+    const e = { id: `abb-${figs.length + 1}`, text: `Abbildung ${figs.length + 1}: ${text}` };
+    figs.push(e);
+    return `<${tag} class="${cls}" id="${e.id}">${e.text}</${tag}>`;
+  });
+  return { html: out, figs, tabs };
+}
+/** Nummern der drei Verzeichnisse nach dem Glossar: „18.1“ → 18.2, 18.3, 18.4; ohne Glossar ohne Nummer */
+export function listNumbers(glossary: string): [string, string, string] {
+  if (!glossary) return ['', '', ''];
+  const parts = glossary.split('.');
+  const last = Number(parts[parts.length - 1]);
+  if (parts.length < 2 || !Number.isInteger(last)) return [`${glossary}.1`, `${glossary}.2`, `${glossary}.3`];
+  const pre = parts.slice(0, -1).join('.');
+  return [`${pre}.${last + 1}`, `${pre}.${last + 2}`, `${pre}.${last + 3}`];
+}
+/**
+ * V270 (R10): Abbildungs-, Tabellen- und Anlagenverzeichnis nach dem Glossar (wie 18.2–18.4 im Report) – je Eintrag ein
+ * Verweis; mit Paged.js trägt jeder Eintrag die Seitenzahl wie das Inhaltsverzeichnis (`toc__pg`).
+ */
+export function captionLists(glossary: string, figs: readonly CaptionEntry[], tabs: readonly CaptionEntry[], annexes: readonly { id: string; name: string }[]): { html: string; toc: TocEntry[] } {
+  const no = listNumbers(glossary);
+  const lists = [
+    { id: 'vz-abb', name: 'Abbildungsverzeichnis', empty: 'Keine Abbildungen im Bericht.', items: figs },
+    { id: 'vz-tab', name: 'Tabellenverzeichnis', empty: 'Keine Tabellen im Bericht.', items: tabs },
+    { id: 'vz-anl', name: 'Anlagenverzeichnis', empty: 'Keine Anlagen im Bericht.', items: annexes.map((a) => ({ id: a.id, text: esc(a.name) })) },
+  ];
+  const li = (e: CaptionEntry) => `<li class="toc__sub"><a href="#${esc(e.id)}"><span class="toc__t">${e.text}</span><span class="toc__dots" aria-hidden="true"></span><span class="toc__pg" href="#${esc(e.id)}"></span></a></li>`;
+  const html = lists.map((l, i) => `<section id="${l.id}" class="vz" data-noabk=""><h2>${esc([no[i], l.name].filter(Boolean).join(' '))}</h2>${l.items.length ? `<div class="toc"><ol>${l.items.map(li).join('')}</ol></div>` : `<p class="empty">${esc(l.empty)}</p>`}</section>`).join('');
+  return { html, toc: lists.map((l, i) => ({ no: no[i] ? `${no[i]}.` : '', name: l.name, href: `#${l.id}`, main: !no[i] })) };
+}
+/** V270 (R10): Titel des Hauptkapitels eines Blatts – aus der Vorlage (`chapters`), sonst wie bisher bei GPM Level D */
+export function chapterTitle(tpl: Pick<FormTemplate, 'id' | 'chapters'> | string, f: Pick<FormDef, 'id' | 'chapter'>): string | undefined {
+  const major = f.chapter.split('.')[0];
+  if (typeof tpl !== 'string' && tpl.chapters) return tpl.chapters[major];
+  const tplId = typeof tpl === 'string' ? tpl : tpl.id;
+  const gpm = Fk.GPM_D.forms.find((x) => x.id === f.id)?.chapter.split('.')[0];
+  return (tplId === Fk.GPM_D_ID || gpm === major) && GPM_CHAPTERS[major] ? GPM_CHAPTERS[major] : undefined;
+}
+/** V270 (R10): je Blatt, ob davor ein Hauptkapitel beginnt und ob es eine eigene Unterkapitel-Überschrift bekommt –
+ *  dieselbe Regel wie im Inhaltsverzeichnis (`tocEntries`). */
+export function reportHeads(tpl: Pick<FormTemplate, 'id' | 'chapters'> | string, allForms: readonly FormDef[]): Map<string, SectionHead> {
+  const forms = allForms.filter((f) => f.id !== 'cover');
+  const out = new Map<string, SectionHead>();
+  let major: string | undefined;
+  let key = '';
+  for (const f of forms) {
+    const m = f.chapter.split('.')[0];
+    const title = chapterTitle(tpl, f);
+    const first = m !== major;
+    const alone = !!title && !f.chapter.includes('.') && forms.filter((x) => x.chapter.split('.')[0] === m).length === 1;
+    const k = `${f.chapter}|${headingOf(f)}`;
+    out.set(f.id, { ...(first && title ? { chap: `${m}. ${title}` } : {}), head: !alone && (first || k !== key) });
+    major = m;
+    key = k;
+  }
+  return out;
+}
+/** V270 (F-253 Schritt 5, Doc V225 R10): Überschriften eines Blatts im Bericht – `chap` = Hauptkapitel davor
+ *  („2. Anforderung und Ziele [4.5.2]“), `head` = Unterkapitel zeigen (gleiche Nummer und Überschrift nur einmal). */
+export interface SectionHead { chap?: string; head: boolean }
+function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<string, string>, base?: string, paged = false, sh: SectionHead = { head: true }): string {
   const cols = Fk.columnsOf(p, f, false, true); // V240: Bericht bleibt deutsch
   const rows = Fk.rowsOf(ws, p.id, f);
   const wide = Fk.isWideForm(f, cols.length);
@@ -818,9 +917,14 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
   const keyIdx = cols.map((c, i) => (i < 3 && KEY_COLS.has(c.key) ? i : -1)).filter((i) => i >= 0).slice(0, 2);
   const keep = keyIdx.length ? keyIdx : [0];
   // F-253 (V226): Untertitel unter der Überschrift
-  const out: string[] = [`<section id="f-${esc(f.id)}"${wide ? ' class="wide"' : ''}><h2>${esc(`${f.chapter} ${f.name}`)}${f.icb ? ` <span class="icb">ICB4 ${esc(f.icb)}</span>` : ''}</h2>${f.sub ? `<p class="sub">${esc(f.sub)}</p>` : ''}`];
-  // V267 (F-253 Schritt 5, Doc V225 R7): Erläuterungs-Absatz über bzw. unter dem Blattinhalt (ohne Gedankenstütze)
-  const noteHtml = f.note ? reportNote(p.texts?.[Fk.noteKey(f.id)], f.note.label) : '';
+  // V270 (Doc V225 R10): Überschrift = Unterkapitel im Wortlaut des Leitfadens (`sub`), sonst der Name; der Name steht in
+  // der Beschriftung „Tabelle n: …“ bzw. „Abbildung n: …“ (`caption`, sonst der Name)
+  const heading = headingOf(f);
+  const cap = f.caption ?? f.name;
+  const out: string[] = [`<section id="f-${esc(f.id)}"${wide ? ' class="wide"' : ''}>${sh.chap ? `<h2 class="chap">${esc(sh.chap)}</h2>` : ''}${sh.head ? `<h2>${esc([f.chapter, heading].filter(Boolean).join(' '))}${f.icb ? ` <span class="icb">ICB4 ${esc(f.icb)}</span>` : ''}</h2>` : ''}`];
+  // V267 (F-253 Schritt 5, Doc V225 R7): Erläuterungs-Absatz über bzw. unter dem Blattinhalt (ohne Gedankenstütze);
+  // V270: gleicht seine Zwischenüberschrift der Überschrift des Blatts, steht sie nur einmal
+  const noteHtml = f.note ? reportNote(p.texts?.[Fk.noteKey(f.id)], f.note.label === heading ? '' : f.note.label) : '';
   if (f.note?.pos === 'above') out.push(noteHtml);
   // V269 (Doc V225 R8): zweites Feld in derselben Zelle („Ziel: …“ unter dem Tätigkeitsschwerpunkt)
   const one = (rowId: string, c: Fk.FormCol) => displayValue(ws, p, c, Fk.cellValue(ws, p.id, f, rowId, c.key));
@@ -833,10 +937,11 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
     // F-234: Grafik-Blatt (Zielhierarchie, Organigramm, Phasenplan, PSP, Balkenplan, Auslastung)
     // F-266 (V246): Balkenplan und PSP auf mehrere Seiten, damit die Schrift auf A4 lesbar bleibt
     const parts = f.figure === 'gantt' ? ganttPages(ws, p) : f.figure === 'psp' ? pspSheetPages(ws, p.id, { perPage: 5, maxItems: 13 }) : [];
-    if (parts.length > 1) parts.forEach((svg, i) => out.push(`<figure class="figpart">${svg}<figcaption class="meta">Abbildung: ${esc(`${f.name} (Teil ${i + 1} von ${parts.length})`)}</figcaption></figure>`));
+    // V270 (R10): eine Abbildung auf mehreren Seiten behält ihre Nummer (nur der erste Teil steht im Verzeichnis)
+    if (parts.length > 1) parts.forEach((svg, i) => out.push(`<figure class="figpart">${svg}${capTag('figcaption', i ? 'abb+' : 'abb', `${cap} (Teil ${i + 1} von ${parts.length})`)}</figure>`));
     else {
       const svg = parts[0] ?? figureSvg(ws, p.id, f.figure);
-      out.push(svg ? `<figure>${svg}<figcaption class="meta">Abbildung: ${esc(f.name)}</figcaption></figure>` : `<p class="empty">Noch nichts zu zeichnen.</p>`);
+      out.push(svg ? `<figure>${svg}${capTag('figcaption', 'abb', cap)}</figure>` : `<p class="empty">Noch nichts zu zeichnen.</p>`);
     }
   } else if (f.layout === 'fields' && f.source === 'charter') {
     // V147 (F-232): Projektsteckbrief wie Abbildung 3 im Report – Blöcke Termine, Kapazität, Kosten, Projektbeteiligte, Freigabe
@@ -860,14 +965,15 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
         : f.source === 'sprints' ? val(r.id, cols.find((c) => c.key === 'name') ?? cols[0])
         : f.source === 'teamRoles' ? val(r.id, cols.find((c) => c.key === 'person') ?? cols[0])
         : f.source === 'messages' ? val(r.id, cols.find((c) => c.key === 'topic') ?? cols[0])
-        : [val(r.id, cols.find((c) => c.key === 'code') ?? cols[0]), val(r.id, cols.find((c) => c.key === 'title') ?? cols[0])].filter(Boolean).join(' ');
+        // V270: gleiche Teile nur einmal (z. B. Statusbericht mit Datum als Code und Titel)
+        : [...new Set([val(r.id, cols.find((c) => c.key === 'code') ?? cols[0]), val(r.id, cols.find((c) => c.key === 'title') ?? cols[0])].filter(Boolean))].join(' ');
       out.push(`<h3>${esc(title)}</h3>`);
       // V148 (F-232, Report Abb. 11): Arbeitspaketbeschreibung als Blatt mit QR-Code statt Feldliste
-      if (f.source === 'wp') { out.push(wpSheetHtml(ws, p, f, cols, r.id, inks, base, title)); continue; }
+      if (f.source === 'wp') { out.push(wpSheetHtml(ws, p, f, cols, r.id, inks, base, title), capTag('p', 'abb', `${cap} – ${title}`)); continue; }
       // F-234 (V137): Blatt wie im Report (AP-Statusbericht, Teamrollen, Nachrichtenquadrat) vor den Feldern
       if (f.figure) {
         const svg = figureSvg(ws, p.id, f.figure, { row: r.id, inks, base });
-        if (svg) out.push(`<figure>${svg}<figcaption class="meta">Abbildung: ${esc(`${f.name} – ${title}`)}</figcaption></figure>`);
+        if (svg) out.push(`<figure>${svg}${capTag('figcaption', 'abb', `${cap} – ${title}`)}</figure>`);
       }
       // V148: Statusberichte (Abb. 15) zeigen schon alle Felder und die Unterschrift – darunter nur eigene Felder
       if (f.figure && SHEET_HAS_ALL.has(f.figure)) {
@@ -886,23 +992,26 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
       const head = [v.name, v.person, v.date ? v.date.split('-').reverse().join('.') : ''].filter(Boolean).join(' · ');
       if (mats.length > 1) out.push(`<h3>${esc(head)}</h3>`);
       const svg = figureSvg(ws, p.id, 'eisenhower', { row: v.id });
-      if (svg) out.push(`<figure>${svg}<figcaption class="meta">Abbildung: ${esc(`Eisenhower-Matrix – ${v.name}`)}</figcaption></figure>`);
+      if (svg) out.push(`<figure>${svg}${capTag('figcaption', 'abb', `${cap} – ${v.name}`)}</figure>`);
       const list = Sh.matrixEntries(ws, v);
       if (!list.length) out.push(`<p class="empty">Keine offenen Einträge.</p>`);
       else {
         const one = { ...p, eisenSel: v.id };
         const w2 = { ...ws, projects: (ws.projects ?? []).map((x) => (x.id === p.id ? one : x)) };
-        out.push(tableOf(cols.map((c) => c.label), list.map(({ note }) => cols.map((c) => displayValue(w2, one, c, Fk.cellValue(w2, p.id, f, note.id, c.key)))), { box, keep }));
+        out.push(capTag('p', 'tab', `${cap} – ${v.name}: offene Einträge`), tableOf(cols.map((c) => c.label), list.map(({ note }) => cols.map((c) => displayValue(w2, one, c, Fk.cellValue(w2, p.id, f, note.id, c.key)))), { box, keep }));
       }
     }
   } else {
+    // V270 (R10): steht eine Abbildung über der Tabelle, sagt die Beschriftung der Tabelle, zu welcher sie gehört
+    let fig = false;
     if (f.figure) {
       const svg = figureSvg(ws, p.id, f.figure);
-      if (svg) out.push(`<figure>${svg}<figcaption class="meta">Abbildung: ${esc(f.name)}</figcaption></figure>`);
+      if (svg) { out.push(`<figure>${svg}${capTag('figcaption', 'abb', cap)}</figure>`); fig = true; }
     }
     if (f.layout === 'chart' || f.layout === 'portfolio' || f.source === 'ev') {
       const svg = formSvg(ws, p.id, f, printColorsOf(p));
-      if (svg) out.push(`<figure>${svg}</figure>`);
+      if (svg && !fig) { out.push(`<figure>${svg}${capTag('figcaption', 'abb', cap)}</figure>`); fig = true; }
+      else if (svg) out.push(`<figure>${svg}</figure>`);
     }
     if (!rows.length) out.push(`<p class="empty">Keine Einträge.</p>`);
     else {
@@ -929,7 +1038,7 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
         return [code ? val(rowId, code) : '', label ? val(rowId, label).split('\n')[0] : ''].filter(Boolean).join(' ');
       };
       const bands = bandIds.size ? new Map(rows.map((r, i) => [i, r] as const).filter(([, r]) => bandIds.has(r.id)).map(([i, r]) => [i, bandText(r.id)] as const)) : undefined;
-      out.push(tableOf(cols.map((c) => c.label), cells, { sum: tail, box, keep, bands }));
+      out.push(capTag('p', 'tab', fig ? `${cap} – Werte zur Abbildung ${ABB_NO}` : cap), tableOf(cols.map((c) => c.label), cells, { sum: tail, box, keep, bands }));
     }
   }
   if (f.note?.pos === 'below') out.push(noteHtml);
@@ -939,7 +1048,10 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
   // V201 (F-211): jedes Blatt des Berichts trägt einen QR-Code zu diesem Formular in E-Sources, die Adresse steht als Text
   // darunter (Barrierefreiheit); Blätter mit eigenem QR-Code im Kopf (Arbeitspaket, wie Abb. 11) behalten nur diesen
   const html = out.join('');
-  return base && !html.includes('sheethead__qr') ? html.replace('<h2>', `${sheetQr(projectLinkUrl(base, { project: p.id, form: f.id }), `${f.chapter} ${f.name}`)}<h2>`) : html;
+  if (!base || html.includes('sheethead__qr')) return html;
+  const qr = sheetQr(projectLinkUrl(base, { project: p.id, form: f.id }), `${f.chapter} ${f.name}`);
+  // V270: ohne eigene Überschrift (z. B. 16 allein im Hauptkapitel) steht der QR-Code nach der Kapitelüberschrift
+  return html.includes('<h2>') ? html.replace('<h2>', `${qr}<h2>`) : html.includes('</h2>') ? html.replace('</h2>', `</h2>${qr}`) : html.replace(/<section[^>]*>/, (m) => `${m}${qr}`);
 }
 
 /** V201 (F-211): kleiner QR-Code rechts oben am Blatt mit der Adresse als Text – nur Kennungen, nie Inhalte. */
@@ -1070,28 +1182,30 @@ export interface TocEntry {
  * V156: Einträge des Inhaltsverzeichnisses – je Hauptkapitel eine Zeile (Name aus GPM_CHAPTERS, sonst nur die
  * Nummer weglassen), darunter die Formulare mit Unternummer; Anlagen am Ende unter „Anlagen“.
  */
-export function tocEntries(tplId: string, allForms: readonly FormDef[], annexes: readonly { id: string; name: string }[]): TocEntry[] {
+export function tocEntries(tpl: string | Pick<FormTemplate, 'id' | 'chapters'>, allForms: readonly FormDef[], annexes: readonly { id: string; name: string }[], lists: readonly TocEntry[] = []): TocEntry[] {
   // V204: das Deckblatt steht nicht im Inhaltsverzeichnis
   const forms = allForms.filter((f) => f.id !== 'cover');
-  const gpm = new Map(Fk.GPM_D.forms.map((f) => [f.id, f.chapter.split('.')[0]]));
+  // V270 (R10): Hauptkapitel aus der Vorlage, Unterkapitel im Wortlaut des Leitfadens – gleiche Nummer und Überschrift einmal
+  const heads = reportHeads(tpl, forms);
   const out: TocEntry[] = [];
-  let cur = '';
   let annexAt = -1;
+  let glossAt = -1;
   for (const f of forms) {
     const major = f.chapter.split('.')[0];
-    const named = (tplId === Fk.GPM_D_ID || gpm.get(f.id) === major) && GPM_CHAPTERS[major];
-    if (major !== cur) {
-      cur = major;
-      if (named) out.push({ no: `${major}.`, name: GPM_CHAPTERS[major], href: `#f-${f.id}`, main: true });
-    }
+    const named = chapterTitle(tpl, f);
+    const h = heads.get(f.id)!;
+    if (h.chap) out.push({ no: `${major}.`, name: named!, href: `#f-${f.id}`, main: true });
     // allein in seinem Hauptkapitel ohne Unternummer (z. B. 16 Anlagen): die Kapitelzeile genügt, wie im Report
-    const alone = named && !f.chapter.includes('.') && forms.filter((x) => x.chapter.split('.')[0] === major).length === 1;
-    if (!alone) {
-      const sub = f.chapter.includes('.') ? `${f.chapter}.` : named ? '' : `${f.chapter}.`;
-      out.push({ no: sub, name: f.name, href: `#f-${f.id}`, main: !named && !f.chapter.includes('.') });
+    if (h.head) {
+      const sub = f.chapter.includes('.') ? `${f.chapter}.` : named ? '' : f.chapter ? `${f.chapter}.` : '';
+      out.push({ no: sub, name: headingOf(f), href: `#f-${f.id}`, main: !named && !f.chapter.includes('.') });
     }
     if (f.id === 'annexes') annexAt = out.length;
+    if (f.source === 'abbrevs') glossAt = out.length;
   }
+  // V270: Abbildungs-, Tabellen- und Anlagenverzeichnis direkt nach dem Glossar
+  if (lists.length) out.splice(glossAt < 0 ? out.length : glossAt, 0, ...lists);
+  if (glossAt >= 0 && annexAt > glossAt) annexAt += lists.length;
   if (annexes.length) {
     if (annexAt < 0) {
       out.push({ no: '', name: 'Anlagen', href: `#${annexes[0].id}`, main: true });
@@ -1101,9 +1215,9 @@ export function tocEntries(tplId: string, allForms: readonly FormDef[], annexes:
   }
   return out;
 }
-function tocHtml(tplId: string, forms: readonly FormDef[], annexes: readonly { id: string; name: string }[]): string {
+function tocHtml(tpl: Pick<FormTemplate, 'id' | 'chapters'>, forms: readonly FormDef[], annexes: readonly { id: string; name: string }[], lists: readonly TocEntry[] = []): string {
   const li = (e: TocEntry) => `<li class="${e.main ? 'toc__main' : 'toc__sub'}"><a href="${esc(e.href)}"><span class="toc__no">${esc(e.no)}</span><span class="toc__t">${esc(e.name)}</span><span class="toc__dots" aria-hidden="true"></span><span class="toc__pg" href="${esc(e.href)}"></span></a></li>`;
-  return `<nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">Inhalt</h2><ol>${tocEntries(tplId, forms, annexes).map(li).join('')}</ol></nav>`;
+  return `<nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">Inhalt</h2><ol>${tocEntries(tpl, forms, annexes, lists).map(li).join('')}</ol></nav>`;
 }
 /**
  * V247 (F-266, Enrico 19:56): Seiten-Vorlauf vor Paged.js – misst den Bericht auf Seitenbreite (178 mm) und setzt
@@ -1129,7 +1243,7 @@ var brk=function(e){if(y<=0)return;var t=e;for(;;){var p=t.previousElementSiblin
 var walk=function(list){for(var i=0;i<list.length;i++){var e=list[i];if(skip(e)){if(e.classList.contains('sheetqr'))qr=e;continue;}if(e.classList.contains('cover')){y=0;hold=false;continue;}
 if(forced(e)){y=0;hold=false;}var h=hOf(e);
 var q=qr&&qr.nextElementSibling===e?qr:null;qr=null;
-if(/^H[2-4]$/.test(e.tagName)||e.classList.contains('tcont')){if(q)h=Math.max(h,hOf(q));var j=i+1,ex=0;for(;;){while(list[j]&&skip(list[j]))j++;var nx=list[j];if(nx&&(/^H[2-4]$/.test(nx.tagName)||nx.classList.contains('sub')||nx.classList.contains('meta'))){ex+=hOf(nx);j++;continue;}break;}
+if(/^H[2-4]$/.test(e.tagName)||e.classList.contains('tcont')||e.classList.contains('tcap')){if(q)h=Math.max(h,hOf(q));var j=i+1,ex=0;for(;;){while(list[j]&&skip(list[j]))j++;var nx=list[j];if(nx&&(/^H[2-4]$/.test(nx.tagName)||nx.classList.contains('sub')||nx.classList.contains('meta'))){ex+=hOf(nx);j++;continue;}break;}
 var n=list[j],nh=n?hOf(n):0,whole=n&&nh+ex<=H;if(!hold&&y>0&&y+h+ex+(whole?nh:first(n,nh))>FIT)brk(q||e);y+=h;hold=whole;continue;}
 if(h<=H){if(!hold&&y>0&&y+h>FIT)brk(e);hold=false;y+=h;if(y>H)y=y%H;}
 else{if(e.tagName==='TABLE'&&!hold&&y>0&&y+row1(e)>FIT)brk(e);hold=false;if(e.tagName==='SECTION'||e.tagName==='NAV'||e.tagName==='DIV')walk([].slice.call(e.children));else y=(y+h)%H;}
@@ -1176,7 +1290,7 @@ function layoutCss(p: Project): string {
   const D = REPORT_LAYOUT;
   const css: string[] = [];
   if (l.ink !== D.ink) css.push(`body { color: ${l.ink}; }`);
-  if (l.head !== D.head) css.push(`td.is-strong, .over, .toc__main > a { color: ${l.head}; }`);
+  if (l.head !== D.head) css.push(`td.is-strong, .over, .toc__main > a, h2.chap { color: ${l.head}; }`);
   if (l.label !== D.label) css.push(`th, table.kv th, table.charter .grid th { background: ${l.label}; }`);
   if (l.line !== D.line) css.push(`th, td { border-color: ${l.line}; } h2 { border-bottom-color: ${l.line}; }`);
   if (l.muted !== D.muted) css.push(`.calc, .meta, .icb, .sub { color: ${l.muted}; }`);

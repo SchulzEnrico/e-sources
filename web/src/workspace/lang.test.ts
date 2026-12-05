@@ -96,7 +96,8 @@ describe('Formular-Beschriftungen englisch (NF-04 4b, V240)', () => {
           if (t && trForm(t) === t && FORM_EN[t] === undefined) miss.push(t);
       }
     for (const t of [Fk.GPM_D, Fk.REPORT_2020, Fk.ICB4, ...Fk.METHODS])
-      for (const x of [t.name, ...t.forms.map((f) => f.name), ...t.forms.flatMap((f) => f.guide ?? [])]) if (FORM_EN[x] === undefined) miss.push(x);
+      // V270 (R10): auch Unterkapitel (Leitfaden), Beschriftungen und Hauptkapitel
+      for (const x of [t.name, ...t.forms.map((f) => f.name), ...t.forms.flatMap((f) => f.guide ?? []), ...t.forms.flatMap((f) => [f.sub, f.caption].filter((y): y is string => !!y)), ...Object.values(t.chapters ?? {})]) if (FORM_EN[x] === undefined) miss.push(x);
     expect(miss).toEqual([]);
   });
   it('Kapitel-Namen und Belbin-Hilfen werden zusammengesetzt übersetzt, Unbekanntes bleibt', () => {

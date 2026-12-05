@@ -625,7 +625,7 @@ export const GPM_D: FormTemplate = {
     { id: 'lessons', chapter: '14', name: 'Lessons Learned', source: 'lessons', layout: 'table', columns: cols('lessons'), stage: 2, icb: '4.5.10' },
     // F-234 (V137, D6): Kapitelgruppe „Persönliche Kompetenzen“ (ICB4 4.4) wie Kap. 13–15 im Report, D7: Anlagen
     { id: 'teamRoles', chapter: '15.1', name: 'Teamrollen nach Belbin', source: 'teamRoles', layout: 'record', figure: 'belbin', columns: cols('teamRoles'), stage: 2, icb: '4.4.1' },
-    { id: 'eisenhower', chapter: '15.2', name: 'Darstellung von Projektaufgaben in einer Eisenhower-Matrix', source: 'eisenhower', layout: 'table', figure: 'eisenhower', columns: cols('eisenhower'), stage: 2, icb: '4.4.1' },
+    { id: 'eisenhower', chapter: '15.2', name: 'Darstellung von Projektaufgaben in einer Eisenhower-Matrix', source: 'eisenhower', layout: 'table', figure: 'eisenhower', columns: cols('eisenhower'), stage: 2, icb: '4.4.1', caption: 'Eisenhower-Matrix' },
     { id: 'messages', chapter: '15.3', name: 'Nachrichtenquadrat', source: 'messages', layout: 'record', figure: 'square', columns: cols('messages'), stage: 2, icb: '4.4.3' },
     { id: 'moderations', chapter: '15.4', name: 'Moderationstechniken', source: 'moderations', layout: 'table', columns: cols('moderations'), stage: 2, icb: '4.4.8' },
     { id: 'actions', chapter: '15.5', name: 'Maßnahmenplan', source: 'actions', layout: 'table', columns: cols('actions'), stage: 2, icb: '4.4.8 · 4.5.10' },
@@ -819,10 +819,57 @@ const R2020_DECLARATION: FormDef = {
 const R2020_RATES: FormDef = { id: 'rates', chapter: '11.1', depth: 1, name: 'Verrechnungssatz', source: 'rates', layout: 'table', columns: cols('rates', ['group', 'rate', 'surcharge', 'bill']), stage: 2, icb: '4.5.7', note: R2020_NOTES.rates };
 /** 9.1 Vollständige Vorgangsliste (Report Abb. 12) – dieselben Arbeitspakete wie Kapitel 8, mit Dauer und Terminen */
 const R2020_TASKLIST: FormDef = { id: 'taskList', chapter: '9.1', depth: 1, name: 'Vorgangsliste', source: 'tasks', layout: 'table', columns: cols('tasks', ['code', 'title', 'duration', 'notBefore', 'due', 'assignee']), stage: 1, icb: '4.5.4' };
+/** V270 (F-253 Schritt 5, Doc V225 R10): Unterkapitel im Wortlaut des Leitfadens (Überschrift im Bericht), Nummern wie im
+ *  Report und die Beschriftung von Tabelle bzw. Abbildung wie dort; der Name bleibt im Kapitel-Rad und in der Suche. */
+const R2020_HEAD: Record<string, Pick<FormDef, 'sub' | 'caption'> & { chapter?: string }> = {
+  'r20-1-1': { sub: 'Beschreibung des Projekterfolgs aus der Sicht des Kunden/Auftraggebers' },
+  charter: { sub: 'Erstellung eines Projektsteckbriefs', caption: 'Formular: Projektsteckbrief' },
+  goals: { sub: 'Darstellung von operationalisierten Zielen mit Sozialziel und Nichtziel', caption: 'Zielbeschreibung mit Operationalisierung' },
+  nongoals: { sub: 'Darstellung von operationalisierten Zielen mit Sozialziel und Nichtziel' },
+  goalTree: { sub: 'Darstellung von operationalisierten Zielen mit Sozialziel und Nichtziel' },
+  conflicts: { sub: 'Gegenüberstellung und Priorisierung ausgewählter konkurrierender Ziele mit Begründung', caption: 'konkurrierende Ziele' },
+  accept: { sub: 'Benennung der Abnahmekriterien im Sinne von: Leistungsanforderungen, Zeitpunkt und Lieferung, erfolgreicher Testbetrieb oder Mindestrentabilität', caption: 'Abnahmekriterien des Projekts' },
+  envPortfolio: { chapter: '4.1', sub: 'Erstellung eines Umfeld-Portfolios (sachlich-sozial und intern-extern)', caption: 'Umfeld-Portfolio' },
+  stakeholders: { chapter: '4.2', sub: 'Beschreibung der Stakeholder-Interessen und deren Erwartungen und Befürchtungen sowie geeignete Maßnahmen zur Stakeholdersteuerung und Benennung der Strategie' },
+  shPortfolio: { chapter: '4.3', sub: 'Darstellung eines Stakeholder-Portfolios', caption: 'Stakeholder-Portfolio' },
+  risks: { sub: 'Erfassung und Benennung von drei Risiken und deren Ursache', caption: 'Risikotabelle 1 (qualifizierte Analyse)' },
+  risks2: { sub: 'Ermitteln von präventiven und korrektiven Maßnahmen und Berechnung des Risikowertes', caption: 'Risikotabelle 2 (qualifizierte Analyse)' },
+  chances: { sub: 'Erfassung und Benennung einer Chance' },
+  org: { sub: 'Benennung und Begründung der gewählten Projektorganisation', caption: 'Projektorganisation' },
+  roles: { sub: 'Beschreibung der Rollen mit Aufgabe/Kompetenzen/Befugnissen/Verantwortung', caption: 'Rollenbeschreibung mit AKV-Matrix' },
+  comms: { sub: 'Erstellung einer Dokumenten-/Kommunikations-/Informationsmatrix aus Sicht des PL', caption: 'DKI-Matrix aus Sicht des Projektleiters' },
+  phasePlan: { chapter: '7.1', sub: 'Grafische Darstellung des Phasenplans', caption: 'Phasenplan' },
+  phases: { chapter: '7.1', sub: 'Grafische Darstellung des Phasenplans', caption: 'Phasentabelle' },
+  milestones: { chapter: '7.1', sub: 'Grafische Darstellung des Phasenplans', caption: 'Meilenstein-Termin-Tabelle' },
+  mta: { chapter: '7.2' },
+  pspChart: { chapter: '8.1', sub: 'Grafische Darstellung eines codierten PSP (Projektstrukturplan)', caption: 'Projektstrukturplan' },
+  tasks: { chapter: '8.1', sub: 'Grafische Darstellung eines codierten PSP (Projektstrukturplan)' },
+  wp: { sub: 'Beschreibung eines Arbeitspaketes des PSP' },
+  taskList: { sub: 'Erstellung einer vollständigen Vorgangsliste', caption: 'vollständige Vorgangsliste' },
+  ganttChart: { sub: 'Erstellung eines vollständigen Balkenplans mit kritischem Pfad', caption: 'vernetzter Balkenplan mit kritischem Pfad' },
+  persons: { chapter: '10.1', sub: 'Nennung der benötigten Ressourcen', caption: 'Beschreibung der Qualifikationsgruppen' },
+  uses: { chapter: '10.1', sub: 'Nennung der benötigten Ressourcen' },
+  load: { chapter: '10.2', sub: 'Darstellung einer Ressourcenganglinie (Einsatzmittelganglinie) für eine Ressource', caption: 'Auslastungsdiagramm mit Einsatzmittelganglinie' },
+  rates: { sub: 'Erläuterung des Vorgehens der Kostenermittlung', caption: 'Berechnung des Verrechnungssatzes für Personal' },
+  wpReports: { sub: 'Erstellung eines Statusberichts mit Angabe des Fortschrittsgrades (T, K, L)', caption: 'Statusbericht für das gewählte Arbeitspaket' },
+  teamRoles: { sub: 'Reflexion der eigenen Teamrolle', caption: 'Darstellung der Teamrollen nach Belbin' },
+  eisenhower: { caption: 'Eisenhower-Matrix' },
+  messages: { sub: 'Darstellung eines im Projekt angewendeten Kommunikationsmodells', caption: 'Nachrichtenquadrat nach Schulz von Thun' },
+  moderations: { sub: 'Darstellung der im Projekt zu welchem Anlass verwendeten Moderationstechniken' },
+};
+/** V270 (R10): Hauptkapitel wie im Inhaltsverzeichnis des Reports (Z20-0173) */
+const R2020_CHAPTERS: Record<string, string> = {
+  '1': 'Projektdesign [4.5.1]', '2': 'Anforderung und Ziele [4.5.2]', '3': 'Qualität [4.5.6]', '4': 'Stakeholder [4.5.12]',
+  '5': 'Chancen und Risiken [4.5.11]', '6': 'Organisation, Information und Dokumentation', '7': 'Ablauf und Termine [4.5.4] - Teil 1',
+  '8': 'Leistungsumfang und Lieferobjekte [4.5.3]', '9': 'Ablauf und Termine [4.5.4] - Teil 2', '10': 'Ressourcen [4.5.8]',
+  '11': 'Kosten und Finanzierung [4.5.7]', '12': 'Planung und Steuerung', '13': 'Selbstreflexion und Selbstmanagement [4.4.1]',
+  '14': 'Persönliche Kommunikation [4.4.3]', '15': 'Vielseitigkeit', '16': 'Eigenständigkeitserklärung', '17': 'Anlagen', '18': 'Anhang',
+};
 const R2020_ORDER = ['wpReports', 'sprintReport', 'retro', 'reports', 'changes', 'close', 'lessons'];
 export const REPORT_2020: FormTemplate = {
   id: REPORT_2020_ID,
   name: 'GPM Level D – Report 2020 (Z01D Rev. 09)',
+  chapters: R2020_CHAPTERS,
   forms: (() => {
     const all = GPM_D.forms.map((f) => r20Cols(R2020[f.id] ? { ...f, ...R2020[f.id] } : f));
     // Kapitel 12: AP-Statusbericht, Sprint, Projekt-Statusbericht, dann Veränderung, Abschluss, Lessons Learned
@@ -843,7 +890,10 @@ export const REPORT_2020: FormTemplate = {
     const risk = list.find((f) => f.id === 'risks')!;
     const sub = (id: string, chapter: string, name: string, filter: string) => r20Cols({ ...risk, id, chapter, name, filter, depth: 1, columns: cols('risks') });
     list.splice(list.indexOf(risk), 1, { ...risk, name: 'Risiken: Ursache und Auswirkung', filter: 'risk' }, sub('risks2', '5.2', 'Risiken: Bewertung und Maßnahmen', 'risk'), sub('chances', '5.3', 'Chance', 'chance'));
-    return list;
+    // V270 (Doc V225 R10): 4.1 Umfeld-Portfolio vor der Stakeholderanalyse wie im Report
+    const env = list.findIndex((f) => f.id === 'envPortfolio');
+    list.splice(list.findIndex((f) => f.id === 'stakeholders'), 0, ...list.splice(env, 1));
+    return list.map((f) => (R2020_HEAD[f.id] ? { ...f, ...R2020_HEAD[f.id], ...(R2020_HEAD[f.id].chapter?.includes('.') ? { depth: 1 as const } : {}) } : f));
   })(),
 };
 
@@ -856,7 +906,8 @@ export const REPORT_2020: FormTemplate = {
 /** Blatt der Standardvorlage mit eigenem Titel (alter Name bleibt als Untertitel) und Ebene */
 const m = (id: string, name?: string, depth: 0 | 1 | 2 = 0): FormDef => {
   const f = sheet(id);
-  const g: FormDef = { ...f, chapter: '', ...(name && name !== f.name ? { name, sub: f.name } : {}) };
+  // V270 (R10): der Name des Blatts wird die Beschriftung im Bericht („Tabelle n: Abnahmekriterien“), der Titel die Überschrift
+  const g: FormDef = { ...f, chapter: '', ...(name && name !== f.name ? { name, caption: f.caption ?? f.name } : {}) };
   if (depth) g.depth = depth as 1 | 2;
   else delete g.depth;
   return g;
@@ -2305,6 +2356,8 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
         ...(parseSign(f.sign) ? { sign: parseSign(f.sign)! } : {}),
         ...(Array.isArray(f.hide) && f.hide.some((k: unknown) => typeof k === 'string') ? { hide: [...new Set((f.hide as unknown[]).filter((k): k is string => typeof k === 'string' && !!k))].slice(0, 40) } : {}),
         ...(f.band === true ? { band: true as const } : {}),
+        // V270 (R10): Beschriftung im Bericht bleibt in Kopien erhalten
+        ...(typeof f.caption === 'string' && f.caption.trim() ? { caption: f.caption.trim().slice(0, 120) } : {}),
         ...(Array.isArray(f.sum) && f.sum.some((k: unknown) => typeof k === 'string' && !!fieldSpec(f.source as FormSource, k)) ? { sum: (f.sum as unknown[]).filter((k): k is string => typeof k === 'string' && !!fieldSpec(f.source as FormSource, k)).slice(0, 12) } : {}),
         ...(Array.isArray(f.suggest) && f.suggest.some((k: unknown) => typeof k === 'string' && CHARTER_FIELD_KEYS.has(k))
           ? { suggest: (f.suggest as unknown[]).filter((k): k is string => typeof k === 'string' && CHARTER_FIELD_KEYS.has(k)).slice(0, 12) }
@@ -2317,7 +2370,9 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
       const std = GPM_D.forms.find((x) => x.id === f.id && x.source === f.source && x.layout === f.layout && x.figure);
       if (std) f.figure = std.figure;
     }
-    if (forms.length) out.push({ id: t.id, name: t.name.trim().slice(0, 60), forms, ...(t.auto === true ? { auto: true as const } : {}) });
+    // V270 (R10): Titel der Hauptkapitel bleiben in Kopien erhalten
+    const chapters = isObj(t.chapters) ? Object.fromEntries(Object.entries(t.chapters).filter(([k, v]) => /^[0-9]{1,3}$/.test(k) && typeof v === 'string' && v.trim()).slice(0, 60).map(([k, v]) => [k, String(v).trim().slice(0, 120)])) : {};
+    if (forms.length) out.push({ id: t.id, name: t.name.trim().slice(0, 60), forms, ...(t.auto === true ? { auto: true as const } : {}), ...(Object.keys(chapters).length ? { chapters } : {}) });
     if (out.length >= TEMPLATES_MAX) break;
   }
   return out;

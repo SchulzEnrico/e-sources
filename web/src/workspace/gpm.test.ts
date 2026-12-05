@@ -727,8 +727,8 @@ describe('F-234 (V135): Grafik-Blätter wie im Report', () => {
     expect(F.figureSvg(W.defaultWorkspace(), 'x', 'psp')).toBe('');
     // Bericht enthält die Grafiken als Abbildung
     const html = unlinked(R.reportHtml(ws, pid, { day: '2026-12-01' }));
-    expect(html).toContain('Abbildung: Zielhierarchie');
-    expect(html).toContain('Abbildung: Balkenplan mit kritischem Pfad');
+    expect(/Abbildung \d+: Zielhierarchie/.test(html)).toBe(true);
+    expect(/Abbildung \d+: Balkenplan mit kritischem Pfad/.test(html)).toBe(true);
   });
   it('Zeilenumbruch: feste Breite, höchstens n Zeilen, lange Wörter getrennt', async () => {
     const F = await import('./gpmFigures');
@@ -844,7 +844,7 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
     expect(p.annexes?.length).toBe(5);
     const html = unlinked(R.reportHtml(ws, pid, { day: '2020-12-01' }));
     expect(html).toContain('Anlage 5: Momentaufnahme Stakeholdermanagement');
-    expect(html).toContain('Abbildung: AP-Statusbericht');
+    expect(/Abbildung \d+: AP-Statusbericht/.test(html)).toBe(true);
     // Eisenhower im Blatt ankreuzen = am Vorgang
     const w2 = Fk.setCell(ws, pid, form('eisenhower'), 'cg-11', 'important', true);
     expect(w2.notes!.find((n) => n.id === 'cg-11')!.important).toBe(true);
@@ -1010,8 +1010,8 @@ describe('F-234 (V137): AP-Statusbericht, Persönliche Kompetenzen, Anlagen, Bea
     // V190 (Doc V190, E5): eine persönliche Matrix wird nicht mehr in 15.2 abgebildet – 15.2 zeigt nur Projekt-Priorisierungen
     expect(Sh.projectMatrices(w2, pid).map((v) => v.id)).toEqual([`eis-${pid}`, 'mx2']);
     const html = unlinked(R.reportHtml(w2, pid, { day: '2026-12-01' }));
-    expect(html).not.toContain('Abbildung: Eisenhower-Matrix – Persönlich');
-    expect(html).toContain('Abbildung: Eisenhower-Matrix – Meine Woche');
+    expect(/Abbildung \d+: Eisenhower-Matrix – Persönlich/.test(html)).toBe(false);
+    expect(/Abbildung \d+: Eisenhower-Matrix – Meine Woche/.test(html)).toBe(true);
     // gespeichert und wieder gelesen: Person, Datum, Projekt
     const rd = parseWorkspace(JSON.parse(JSON.stringify(w2)))!;
     expect(No.viewById(rd, 'mx2')).toMatchObject({ person: 'Enrico', date: '2026-12-07', owner: { kind: 'project', id: pid } });
@@ -1151,7 +1151,7 @@ describe('V144: Statusbericht (12) als Blatt wie Abb. 15', () => {
     const inks = new Map([['sigS', '<svg xmlns="http://www.w3.org/2000/svg"></svg>']]);
     expect(F.figureSvg(back, pid, 'statusReport', { row: 'sr1', inks })).toContain('<image');
     expect(R.reportInkRefs(back, pid)).toContain('sigS');
-    expect(unlinked(R.reportHtml(back, pid, { day: '2021-05-18', inks }))).toContain('Abbildung: Statusbericht');
+    expect(/Abbildung \d+: Statusbericht/.test(unlinked(R.reportHtml(back, pid, { day: '2021-05-18', inks })))).toBe(true);
     // AP-Statusbericht unverändert, mit Tinte im Fuß
     expect(F.figureSvg(back, pid, 'wpReport')).toContain('AP Statusbericht zum 17.05.2021');
   });

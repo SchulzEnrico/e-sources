@@ -42,9 +42,11 @@ describe('F-253 Schritt 4 C: Methoden-Vorlagen', () => {
       seen.set(f.id, t.id);
     }
   });
-  it('Scrum: umbenannte Blätter tragen den alten Namen als Untertitel', () => {
+  // V270 (R10): der alte Name ist die Beschriftung im Bericht („Tabelle n: Abnahmekriterien“), der Titel die Überschrift
+  it('Scrum: umbenannte Blätter tragen den alten Namen als Beschriftung', () => {
     const dod = Fk.METHOD_SCRUM.forms.find((f) => f.id === 'accept')!;
     expect(dod.name).toBe('Definition of Done');
-    expect(dod.sub).toBe(Fk.GPM_D.forms.find((f) => f.id === 'accept')!.name);
+    expect(dod.sub).toBeUndefined();
+    expect(dod.caption).toBe(Fk.GPM_D.forms.find((f) => f.id === 'accept')!.name);
   });
 });

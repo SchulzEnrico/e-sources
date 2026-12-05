@@ -1196,7 +1196,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
           </header>
           <h2 className="paper__h">{form.chapter} {Fk.shownName(form.name)}</h2>
           {/* F-253 (V226): Untertitel im Wortlaut des Leitfadens */}
-          {form.sub && <p className="paper__sub">{form.sub}</p>}
+          {form.sub && <p className="paper__sub">{Fk.shownName(form.sub)}</p>}
           {/* F-253 Schritt 3 (V227): Gedankenstütze über einem Textkapitel – nur am Bildschirm, nicht im Bericht */}
           {form.guide?.length ? (
             <aside className="pjf__guide" aria-label={OUTLINE_TEXT.guide} title={OUTLINE_TEXT.guideHint}>

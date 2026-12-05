@@ -1701,6 +1701,11 @@ export const NT_TEXT = {
   fromSheetHint: 'Alle Notizen dieses Sheets als ein Word-Dokument (.docx) – je Notiz ein Kapitel, Unter-Notizen als Unterkapitel, alle Quellen am Ende; öffnet gleich zum Weiterschreiben',
   fromSheetCreated: (name: string) => `„${name}“ aus dem Sheet angelegt – je Notiz ein Kapitel, du kannst gleich weiterschreiben.`,
   fromSheetEmpty: 'Dieses Sheet hat noch keine Notizen.',
+  fromTasksHint: 'Alle Aufgaben dieses Sheets als ein Word-Dokument (.docx) – je Aufgabe ein Kapitel mit Haken ☐ offen bzw. ☑\uFE0E erledigt, Unter-Aufgaben als Unterkapitel, alle Quellen am Ende',
+  fromSheetOpen: 'Nur offene Aufgaben als Text-Dokument',
+  fromSheetOpenHint: 'Wie „Sheet als Text-Dokument“, aber ohne erledigte Aufgaben (und ohne deren Unter-Aufgaben) – z. B. als offene Liste zum Weitergeben',
+  fromSheetOpenCreated: (name: string) => `„${name}“ mit den offenen Aufgaben angelegt – du kannst gleich weiterschreiben.`,
+  fromSheetNoOpen: 'In diesem Sheet ist keine Aufgabe mehr offen.',
 };
 
 /** V189 (F-148 D1, Doc V188 W2–W13, W27): Dokument ansehen. */
@@ -1736,6 +1741,18 @@ export const NOTE_DOCS_TEXT = {
   } as Record<'word' | 'note' | 'excel' | 'file', string>,
   attached: (name: string) => `„${name}“ hängt jetzt an der Notiz.`,
   detached: (name: string) => `„${name}“ von der Notiz gelöst.`,
+  // V289 (F-273, Vorschlag Claude): offene Punkte ☐ einer Notiz als Aufgaben übernehmen
+  ptAdd: (n: number) => (n === 1 ? '1 Punkt als Aufgabe …' : `${n} Punkte als Aufgaben …`),
+  ptAddHint: 'Die offenen Punkte ☐ dieser Notiz als Aufgaben in ein To-do-, Kanban- oder Matrix-Sheet übernehmen – jede Aufgabe verweist zurück auf die Notiz',
+  ptPick: 'Aufgaben anlegen in …',
+  ptFind: 'Aufgaben-Sheet suchen',
+  ptNone: 'Kein Aufgaben-Sheet passt. Im Task Desk eine To-do-Liste anlegen.',
+  ptHere: 'enthält diese Notiz',
+  ptRow: (name: string, add: number, skip: number) => `${name}: ${add === 1 ? '1 neue Aufgabe' : `${add} neue Aufgaben`}${skip ? `, ${skip} schon da` : ''}`,
+  ptFrom: 'Aus der Notiz',
+  ptDone: (n: number, where: string, skip: number) => `${n === 1 ? '1 Aufgabe' : `${n} Aufgaben`} in „${where}“ angelegt${skip ? ` (${skip} standen schon dort)` : ''}.`,
+  ptAllThere: (where: string) => `Alle Punkte stehen schon als Aufgaben in „${where}“.`,
+  ptBack: (n: number) => `${n === 1 ? '1 Aufgabe' : `${n} Aufgaben`} wieder entfernt.`,
   undo: 'Rückgängig',
   drop: 'Hier ablegen: Dokument an diese Notiz hängen',
   // Cockpit „Notizen“
@@ -7357,7 +7374,8 @@ export const EXPLAIN_TEXT = {
     backupDue: { name: 'Sichern (Erinnerung)', what: 'Erscheint ganz rechts oben mit rotem Ausrufezeichen, wenn kein Abgleich eingerichtet ist und deine Änderungen seit mehr als 3 Tagen nicht gesichert wurden.', does: 'Ein Klick speichert deinen Stand als Datei (alles oder eine Auswahl). Danach verschwindet der Knopf, bis wieder 3 Tage ungesichert vergangen sind. Mit dem Abgleich (Zahnrad › Daten & Geräte) sichert E-Sources von selbst.' },
     noteDetails: { name: 'Details der Notiz', what: 'Die Zeile ganz oben in einer Notiz im schmalen Pad. Sie fasst zusammen, was an der Notiz gesetzt ist – Zustand, fällig, wichtig/dringend, Erinnerung, Dokumente, Zuständig, Projekt, Quellen.', does: 'Ein Klick klappt die Angaben auf bzw. wieder zu; die Schreibfläche steht so ganz oben. Das Gerät merkt sich auf/zu. In breiten Pads stehen die Angaben immer offen. Alt/⌥+Z (Zuständig) klappt sie von selbst auf, ebenso ein Dokument, das du auf die Notiz ziehst. Im Kartenfenster steht die Zeile immer, auch wenn es breit ist.' },
     docRename: { name: 'Dokument umbenennen', what: 'Der Name oben im Dokument-Fenster (mit Stift) bzw. im Portal-Tab der Knopf „Umbenennen“.', does: 'Klick, neuen Namen tippen, Enter übernimmt – die Endung (.docx, .xlsx …) bleibt. Esc bricht ab. Die Meldung am Ort bietet „Rückgängig“.' },
-    docNewHere: { name: 'Neues Dokument an der Notiz', what: 'Unter „+ Dokument …“ an einer Notiz: „Neues Text-Dokument“, „Text-Dokument aus dieser Notiz“, „Neue Tabelle“ und „Datei vom Gerät …“.', does: 'Legt das Dokument an bzw. holt die Datei, hängt es gleich an diese Notiz und öffnet es zum Bearbeiten – ohne Umweg über das Menü „New“. „Aus dieser Notiz“ übernimmt den Text: Titel als Überschrift 1, Überschriften, Listen, Aufgaben (☐/☑︎), fett und kursiv, anklickbare Links, Verweise mit aktuellem Titel und am Ende „Quellen“ mit Titel und Adresse – so wird aus der Recherche ein Dokument zum Ausarbeiten. Ein ganzes Sheet als ein Dokument (Kapitel je Notiz): ⋮ des Pads › „Sheet als Text-Dokument“.' },
+    docNewHere: { name: 'Neues Dokument an der Notiz', what: 'Unter „+ Dokument …“ an einer Notiz: „Neues Text-Dokument“, „Text-Dokument aus dieser Notiz“, „Neue Tabelle“ und „Datei vom Gerät …“.', does: 'Legt das Dokument an bzw. holt die Datei, hängt es gleich an diese Notiz und öffnet es zum Bearbeiten – ohne Umweg über das Menü „New“. „Aus dieser Notiz“ übernimmt den Text: Titel als Überschrift 1, Überschriften, Listen, Aufgaben (☐/☑︎), fett und kursiv, anklickbare Links, Verweise mit aktuellem Titel und am Ende „Quellen“ mit Titel und Adresse – so wird aus der Recherche ein Dokument zum Ausarbeiten. Ein ganzes Sheet als ein Dokument (Kapitel je Notiz): ⋮ des Pads › „Sheet als Text-Dokument“; bei Aufgaben-Sheets mit Haken ☐/☑\uFE0E vor jedem Kapitel, dazu „Nur offene Aufgaben als Text-Dokument“.' },
+    noteTaskOut: { name: 'Punkte als Aufgaben', what: 'Knopf „n Punkte als Aufgaben …“ in den Details einer Notiz – erscheint, sobald der Text offene Punkte ☐ hat.', does: 'Öffnet am Ort die Auswahl der Aufgaben-Sheets (To-do, Kanban, Matrix; das Sheet mit der Notiz zuerst) und legt je offenen Punkt eine Aufgabe an – mit „Aus der Notiz“ und Verweis zurück, sodass die Notiz sie unter „Erwähnt in“ zeigt. Punkte, die dort schon als Aufgabe stehen, werden übersprungen; „Rückgängig“ nimmt die neuen wieder heraus.' },
     dueFlags: { name: 'wichtig / dringend in „Alle Aufgaben“', what: 'Schilder hinter dem Titel einer fälligen Aufgabe im Task Desk.', does: 'Zeigen, was an der Aufgabe gesetzt ist. Am selben Tag stehen wichtige und dringende Aufgaben vorn – wie in der Eisenhower-Matrix. Fällige Notizen aus jedem Sheet (auch aus dem Notizblock) erscheinen hier; ein Klick öffnet sie als Kartenfenster.' },
     noteRef: { name: 'Verweis „[[“', what: 'Verweis im Text einer Notiz auf eine andere Notiz oder ein Dokument – Knopf „Verweis“ in der Schreib-Leiste oder „[[“ tippen.', does: 'Eine Auswahl am Ort zeigt passende Notizen und Dokumente (Pfeile, Enter, Esc); gibt es den Titel noch nicht, legt „Neue Notiz … anlegen“ sie im selben Sheet an. Im Text steht ein Chip mit dem aktuellen Titel – Klick oder Enter öffnet das Ziel sichtbar daneben. Umbenennen bricht den Verweis nicht; ist das Ziel gelöscht, ist der Chip durchgestrichen.' },
     noteMentions: { name: 'Erwähnt in', what: 'Zeile in den Details einer Notiz.', does: 'Zeigt alle Notizen, die im Text auf diese Notiz verweisen – ein Klick öffnet sie. Wird von selbst aus den Texten berechnet. Steht ein Verweis erst im Entwurf einer Notiz (noch nicht gespeichert), zählt er schon mit und trägt den Zusatz „Entwurf“ mit gestricheltem Rand.' },

@@ -523,6 +523,11 @@ export function idsIn(v: NoteView): string[] {
   return v.kind === 'kanban' ? [...(v.cols ?? []), ...(v.archivedCols ?? [])].flatMap((c) => c.ids) : v.ids;
 }
 
+/** V289 (F-272): Ids der sichtbaren Notizen – Kanban nur aktive Spalten (archivierte Spalten zählen nicht). */
+export function activeIdsIn(v: NoteView): string[] {
+  return v.kind === 'kanban' ? (v.cols ?? []).flatMap((c) => c.ids) : v.ids;
+}
+
 /** Zählt für die Grenze VIEW_MAX – Unter-Notizen zählen nicht. */
 export function countIn(ws: Workspace, v: NoteView): number {
   return idsIn(v).filter((id) => !noteById(ws, id)?.parent).length;

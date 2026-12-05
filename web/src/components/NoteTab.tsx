@@ -6,6 +6,7 @@
 import { uiLocale } from '../workspace/lang';
 import { FIXED_TEXT } from '../workspace/terms';
 import { NoteDocChips } from './NoteDocs';
+import { NoteTaskOut } from './NoteTaskOut';
 import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteRepeat, NoteState, Workspace } from '../workspace/types';
@@ -477,6 +478,8 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
       />
       {/* V283 (F-268, V4): Rückverweise – Notizen, die auf diese verweisen */}
       {det(<NoteMentions ws={ws} id={n.id} />)}
+      {/* V289 (F-273, Vorschlag Claude): offene Punkte ☐ als Aufgaben in ein Aufgaben-Sheet übernehmen */}
+      {raw && det(<NoteTaskOut ws={ws} note={n} dispatch={dispatch} by={by} />)}
       {/* V192 (F-148 D1-Reste, W2/W8): Dokumente an der Notiz – anklickbar, anhängen, lösen, Ziehen */}
       {det(
         <>

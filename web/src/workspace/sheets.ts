@@ -394,13 +394,13 @@ export function sortNotes(list: Note[], order: TodoOrder): Note[] {
 }
 
 /** Neue Aufgabe im Sheet (oben im To-do am Ende; Kanban in Spalte; Matrix ungeordnet). */
-export function addTask(ws: Workspace, viewId: string, title: string, opts: No.Act & { col?: string; index?: number; id?: string; body?: string } = {}): { ws: Workspace; id: string } | null {
+export function addTask(ws: Workspace, viewId: string, title: string, opts: No.Act & { col?: string; index?: number; id?: string; body?: string; /** V289: body ist schon Markdown (z. B. Verweis) – nicht maskieren */ bodyMd?: boolean } = {}): { ws: Workspace; id: string } | null {
   const v = No.viewById(ws, viewId);
   if (!v || !title.trim()) return null;
   // V120: Karten auf dem Kanban eines Projekts gehören zum Projekt
   const pj = v.owner?.kind === 'project' ? { project: v.owner.id } : {};
   // V285: Text unter der Überschrift (eingefügte Tabellenzeilen) – jede Zeile ein Absatz
-  const body = opts.body?.trim() ? `\n\n${opts.body.trim().split(/\n\n/).map((l) => ND.escInline(l)).join('\n\n')}` : '';
+  const body = opts.body?.trim() ? `\n\n${opts.body.trim().split(/\n\n/).map((l) => (opts.bodyMd ? l : ND.escInline(l))).join('\n\n')}` : '';
   const c = No.createNote(ws, { title: '', text: headText(title) + body, ...pj }, opts);
   if (v.kind === 'kanban') {
     const col = opts.col ?? v.cols?.[0]?.id;

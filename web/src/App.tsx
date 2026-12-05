@@ -172,8 +172,8 @@ import { KIT_TEXT, RADAR_TEXT, DESK_NAME_TEXT } from './workspace/terms';
 import { APP_TEXT } from './workspace/terms';
 import { sweepClips } from './workspace/audioStore';
 import { sweepPics } from './workspace/imageStore';
-import { audioRefs, imageRefs, shownNote } from './workspace/notes';
-import { boardChapters, chaptersOf, noteDocx, notesDocx } from './workspace/noteDocx';
+import { audioRefs, imageRefs, isFinished, shownNote } from './workspace/notes';
+import { boardChapters, chaptersOf, noteDocx, notesDocx, taskChapters } from './workspace/noteDocx';
 import { theMatrix } from './workspace/sheets';
 import * as Dp from './workspace/deskProject';
 import { DeskProjectMenu, carryMsg } from './components/DeskProject';
@@ -3556,7 +3556,7 @@ function DeskApp(props: DeskProps) {
     const t = noteByIdOf(ws, rid);
     return t ? noteTitleOf(t) : undefined;
   };
-  const newBlankDoc = async (kind: 'word' | 'note' | 'excel' | 'sheet', from?: Element | null, attachTo?: string, sheetId?: string) => {
+  const newBlankDoc = async (kind: 'word' | 'note' | 'excel' | 'sheet', from?: Element | null, attachTo?: string, sheetId?: string, openOnly?: boolean) => {
     docAnchor.current = from ?? document.activeElement;
     docAttach.current = attachTo;
     const taken = (ws.docs ?? []).map((d) => d.name);
@@ -3574,10 +3574,14 @@ function DeskApp(props: DeskProps) {
       ? await notesDocx(
           ownTitle || NT_TEXT.textName,
           // Kanban: je Spalte ein Kapitel, archivierte Spalten fehlen; sonst die Liste in ihrer Reihenfolge
-          (view.kind === 'kanban'
-            ? boardChapters(view.cols ?? [], (id) => noteByIdOf(ws, id))
-            : chaptersOf(noteIdsIn(view).map((id) => noteByIdOf(ws, id)).filter((n): n is Note => !!n))
-          ).map((c) => ('note' in c ? { note: shownNote(c.note as Note), depth: c.depth } : c)),
+          (() => {
+            const ch = view.kind === 'kanban'
+              ? boardChapters(view.cols ?? [], (id) => noteByIdOf(ws, id))
+              : chaptersOf(noteIdsIn(view).map((id) => noteByIdOf(ws, id)).filter((n): n is Note => !!n));
+            // V289 (F-272): Aufgaben-Sheets mit Haken ☐/☑︎ vor jedem Kapitel, wahlweise nur offene Aufgaben
+            const marked = isTaskSheet(view) ? taskChapters<Note>(ch, (n) => isFinished(n.state), !!openOnly) : ch;
+            return marked.map((c) => ('note' in c ? { ...c, note: shownNote(c.note as Note) } : c));
+          })(),
           { sources: NT_TEXT.fromNoteSources, image: NT_TEXT.fromNoteImage, untitled: NOTE_TEXT.untitled },
           refTitle,
         )
@@ -3589,7 +3593,7 @@ function DeskApp(props: DeskProps) {
     const id = await takeDocs([new File([bytes as BlobPart], name, { type: kind === 'excel' ? XLSX_MIME : DOCX_MIME })]);
     if (!id) return;
     setDocFresh(id);
-    sayLive(kind === 'sheet' ? NT_TEXT.fromSheetCreated(name) : kind === 'note' ? NT_TEXT.fromNoteCreated(name) : NT_TEXT.created(name));
+    sayLive(kind === 'sheet' ? (openOnly ? NT_TEXT.fromSheetOpenCreated(name) : NT_TEXT.fromSheetCreated(name)) : kind === 'note' ? NT_TEXT.fromNoteCreated(name) : NT_TEXT.created(name));
   };
   // V272 (F-267): „+ Dokument …“ an einer Notiz legt neu an bzw. wählt vom Gerät – und hängt an
   useEffect(() => {
@@ -3598,7 +3602,7 @@ function DeskApp(props: DeskProps) {
       if (!r) return;
       if (r.kind === 'file') {
         pickDocs(document.activeElement, r.attachTo);
-      } else void newBlankDoc(r.kind, document.activeElement, r.attachTo, r.sheet);
+      } else void newBlankDoc(r.kind, document.activeElement, r.attachTo, r.sheet, r.openOnly);
     };
     window.addEventListener(Dc.DOC_NEW_EVENT, on);
     return () => window.removeEventListener(Dc.DOC_NEW_EVENT, on);

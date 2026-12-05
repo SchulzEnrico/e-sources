@@ -12157,6 +12157,8 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 .ndocs__list > li:not(.ndocs__new) + .ndocs__new { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 3px; }
 .ndocs__none { padding: 2px 8px; }
 .ndocs__msg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--strong); }
+/* V289 (F-273): „Punkte als Aufgaben“ – wie die Dokument-Zeile, Kopf der Auswahl lesbar (12 px) */
+.ntasks__head { font-size: 12px; color: var(--strong); font-weight: 600; }
 .ncp__show { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .ncp__showlabel { font-size: 12px; color: var(--muted); }
 .ncp--docs .radar__maps { display: block; overflow: auto; container-type: inline-size; }

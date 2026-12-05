@@ -91,6 +91,8 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'noteDetails', sel: '.note__detbtn' },
   { id: 'docRename', sel: '.docv__namebtn' },
   { id: 'docNewHere', sel: '.ndocs__new' },
+  // V289 (F-273): offene Punkte einer Notiz als Aufgaben
+  { id: 'noteTaskOut', sel: '.ntasks .ndocs__add' },
   { id: 'dueFlags', sel: '.tdk__flag' },
   // V282: Rad an „Alle Aufgaben“ und „n weitere zeigen“
   { id: 'taskShow', sel: '.tdk__show', help: 'tasks' },

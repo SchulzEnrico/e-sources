@@ -75,7 +75,7 @@ describe('V288 Sheet → Word-Dokument mit Kapiteln', () => {
     expect(p.find((x) => x.t === 'Unterpunkt')?.s).toBe('Heading4');
   });
   it('App: Kanban nimmt nur die aktiven Spalten', async () => {
-    expect(await read('App.tsx')).toContain("view.kind === 'kanban'\n            ? boardChapters(view.cols ?? []");
+    expect(await read('App.tsx')).toMatch(/view.kind === 'kanban'\s*\? boardChapters\(view.cols \?\? \[\]/);
   });
   it('Paket mit Formatvorlage „heading 4“', async () => {
     const z = readZip(await Nd.notesDocx('Recherche', ch, TX));
@@ -93,7 +93,7 @@ describe('V288 Anbindung', () => {
   });
   it('App legt das Dokument aus dem Sheet an; Name fällt sonst auf „Neues Dokument“ (nicht „Neue Tabelle“) zurück', async () => {
     const app = await read('App.tsx');
-    expect(app).toContain('newBlankDoc(r.kind, document.activeElement, r.attachTo, r.sheet)');
+    expect(app).toContain('newBlankDoc(r.kind, document.activeElement, r.attachTo, r.sheet');
     expect(app).toContain('await notesDocx(');
     expect(app).toContain("kind === 'excel' ? NT_TEXT.sheetName : NT_TEXT.textName");
   });

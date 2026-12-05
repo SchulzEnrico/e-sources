@@ -61,7 +61,7 @@ type NoteLike = Pick<Note, 'title' | 'text' | 'sources'>;
  * Eine Notiz in den Körper schreiben. `top` ist die Ebene ihres Titels (1 = eigenes Dokument, 2 = Kapitel, 3 = Unterkapitel);
  * Überschriften im Text rücken um dieselbe Stufe tiefer (höchstens Überschrift 4). Gibt zurück, ob etwas geschrieben wurde.
  */
-function addNote(b: Body, n: NoteLike, tx: NoteDocxText, title: (id: string) => string | undefined, top: number, untitled?: string): boolean {
+function addNote(b: Body, n: NoteLike, tx: NoteDocxText, title: (id: string) => string | undefined, top: number, untitled?: string, mark?: string): boolean {
   const blocks = ND.parseDoc(n.text ?? '');
   const head = (n.title ?? '').trim();
   // Regel: Der Titel steht genau einmal oben als Überschrift. Ohne eigenen Titel ist die erste Zeile der Titel
@@ -71,13 +71,15 @@ function addNote(b: Body, n: NoteLike, tx: NoteDocxText, title: (id: string) => 
   const firstPlain = first && (first.k === 'p' || first.k === 'h') ? ND.plainOf(ND.parseInline(first.text)).trim() : undefined;
   const titleBlock = first && firstPlain !== undefined && (!head || firstPlain === head) ? first : undefined;
   const hTop = `Heading${Math.min(4, top)}`;
-  if (head && !titleBlock) b.para([{ text: head }], { style: hTop });
-  else if (!head && !titleBlock && untitled) b.para([{ text: untitled }], { style: hTop });
+  // V289 (F-272): Aufgaben tragen ihren Haken ☐/☑︎ vor dem Titel – wie in der To-do-Liste
+  const pre = mark ? `${mark} ` : undefined;
+  if (head && !titleBlock) b.para([{ text: head }], { style: hTop, prefix: pre });
+  else if (!head && !titleBlock && untitled) b.para([{ text: untitled }], { style: hTop, prefix: pre });
   let num = 0;
   for (const x of blocks) {
     if (x.k !== 'ol') num = 0;
     const rs = x.k === 'code' ? [{ text: x.text, code: true }] : runs(ND.parseInline(x.text), title);
-    if (x === titleBlock) b.para(rs.map((r) => ({ ...r, b: false })), { style: hTop });
+    if (x === titleBlock) b.para(rs.map((r) => ({ ...r, b: false })), { style: hTop, prefix: pre });
     else if (x.k === 'h') b.para(rs, { style: `Heading${Math.min(4, (x.level ?? 1) + top - 1)}` });
     else if (x.k === 'li') b.para(rs, { prefix: '•\t', indent: true });
     else if (x.k === 'ol') b.para(rs, { prefix: `${++num}.\t`, indent: true });
@@ -108,7 +110,11 @@ export function noteBody(n: NoteLike, tx: NoteDocxText, title: (id: string) => s
  * V288 (F-272): eine Notiz eines Sheets mit ihrer Tiefe (0 = oben, 1 = Unter-Notiz …) – oder ein Abschnitt ohne Notiz
  * (`section`, z. B. eine Kanban-Spalte), der als Überschrift auf Ebene `depth` steht.
  */
-export type NoteChapter = { note: NoteLike; depth: number } | { section: string; depth: number };
+export type NoteChapter = { note: NoteLike; depth: number; done?: boolean } | { section: string; depth: number };
+
+/** V289 (F-272): Haken einer Aufgabe im Dokument – ☑︎ erledigt, ☐ offen (U+FE0E: Text-, nicht Emoji-Darstellung). */
+export const CHECK_DONE = '☑\uFE0E';
+export const CHECK_OPEN = '☐';
 
 /**
  * V288 (F-272, Vorschlag Claude): Ein ganzes Sheet (z. B. Notizblock einer Recherche) als ein Dokument – oben der Name
@@ -125,7 +131,8 @@ export function notesBody(name: string, chapters: NoteChapter[], tx: NoteDocxTex
       b.para([{ text: c.section }], { style: `Heading${2 + Math.min(2, c.depth)}` });
       continue;
     }
-    if (!addNote(b, c.note, tx, title, 2 + Math.min(2, c.depth), tx.untitled)) continue;
+    const mark = c.done === undefined ? undefined : c.done ? CHECK_DONE : CHECK_OPEN;
+    if (!addNote(b, c.note, tx, title, 2 + Math.min(2, c.depth), tx.untitled, mark)) continue;
     for (const s of c.note.sources ?? []) {
       const key = (s.url || s.title || '').trim().toLowerCase();
       if (!key || seen.has(key)) continue;
@@ -137,10 +144,6 @@ export function notesBody(name: string, chapters: NoteChapter[], tx: NoteDocxTex
   return b;
 }
 
-/**
- * V288 (F-272): Reihenfolge der Kapitel eines Sheets – wie in der Liste, Unter-Notizen direkt hinter ihrer Eltern-Notiz
- * (auch wenn sie in der Liste woanders stehen). Notizen ohne Eltern im Sheet gelten als oben.
- */
 /**
  * V288 (F-272): Kapitel eines Kanban-Boards – je aktive Spalte ein Abschnitt (Überschrift 2), ihre Karten eine Stufe
  * tiefer; archivierte Spalten fehlen, leere Spalten auch.
@@ -156,6 +159,10 @@ export function boardChapters<T extends NoteLike & { id: string; parent?: string
   return out;
 }
 
+/**
+ * V288 (F-272): Reihenfolge der Kapitel eines Sheets – wie in der Liste, Unter-Notizen direkt hinter ihrer Eltern-Notiz
+ * (auch wenn sie in der Liste woanders stehen). Notizen ohne Eltern im Sheet gelten als oben.
+ */
 export function chaptersOf<T extends NoteLike & { id: string; parent?: string }>(notes: T[]): { note: T; depth: number }[] {
   const ids = new Set(notes.map((n) => n.id));
   const kids = new Map<string, T[]>();
@@ -170,6 +177,38 @@ export function chaptersOf<T extends NoteLike & { id: string; parent?: string }>
   };
   for (const n of notes) if (!n.parent || !ids.has(n.parent)) walk(n, 0);
   for (const n of notes) walk(n, 0);
+  return out;
+}
+
+/**
+ * V289 (F-272, Vorschlag Claude): Kapitel eines Aufgaben-Sheets mit Haken. `isDone` sagt, ob eine Aufgabe erledigt ist;
+ * mit `openOnly` fallen erledigte Aufgaben weg – samt ihren Unter-Aufgaben (sie gehören zur erledigten Sache). Kanban-
+ * Spalten, die dadurch leer werden, fehlen ebenfalls.
+ */
+export function taskChapters<T extends NoteLike & { id: string; parent?: string }>(
+  chapters: NoteChapter[],
+  isDone: (n: T) => boolean,
+  openOnly = false,
+): NoteChapter[] {
+  const out: NoteChapter[] = [];
+  let skipBelow = -1;
+  let section: NoteChapter | undefined;
+  for (const c of chapters) {
+    if ('section' in c) {
+      skipBelow = -1;
+      section = c;
+      continue;
+    }
+    if (skipBelow >= 0 && c.depth > skipBelow) continue;
+    skipBelow = -1;
+    const done = isDone(c.note as T);
+    if (openOnly && done) {
+      skipBelow = c.depth;
+      continue;
+    }
+    if (section) out.push(section), (section = undefined);
+    out.push({ ...c, done });
+  }
   return out;
 }
 

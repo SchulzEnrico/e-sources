@@ -147,6 +147,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   const minW = Math.min(1, PAD_MIN.w / box.w);
   const minH = Math.min(1, PAD_MIN.h / box.h);
   const sheet = No.viewById(ws, pad.active);
+  // V289 (F-272): gibt es offene Aufgaben für „Nur offene Aufgaben als Text-Dokument“?
+  const openTasks = !!sheet && No.activeIdsIn(sheet).some((id) => { const n = No.noteById(ws, id); return !!n && !No.isFinished(n.state); });
   // V193 (F-148 D1, Doc V188 W8): Reiter mit Dokument (`doc:<Id>`)
   const activeDoc = sheetDoc(pad.active);
   const doc = activeDoc ? docById(ws, activeDoc) : undefined;
@@ -1043,15 +1045,28 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                 </Item>
               )}
               {/* V288 (F-272, Vorschlag Claude): die Recherche eines Sheets als ein Dokument ausarbeiten – je Notiz ein Kapitel */}
+              {/* V289: Zähler nur über aktive Spalten – ein Board mit nur archivierten Karten bleibt ausgegraut */}
               {sheet && (
                 <Item
                   icon="catEditor"
-                  disabled={!No.idsIn(sheet).length}
-                  title={No.idsIn(sheet).length ? undefined : NT_TEXT.fromSheetEmpty}
-                  hint={NT_TEXT.fromSheetHint}
+                  disabled={!No.activeIdsIn(sheet).length}
+                  title={No.activeIdsIn(sheet).length ? undefined : NT_TEXT.fromSheetEmpty}
+                  hint={isTaskSheet(sheet) ? NT_TEXT.fromTasksHint : NT_TEXT.fromSheetHint}
                   onClick={() => (close(), window.dispatchEvent(new CustomEvent<DocNewRequest>(DOC_NEW_EVENT, { detail: { kind: 'sheet', sheet: sheet.id } })))}
                 >
                   {NT_TEXT.fromSheet}
+                </Item>
+              )}
+              {/* V289 (F-272, Vorschlag Claude): Aufgaben-Sheets – dasselbe ohne erledigte Aufgaben (z. B. als offene Liste zum Weitergeben) */}
+              {sheet && isTaskSheet(sheet) && (
+                <Item
+                  icon="todo"
+                  disabled={!openTasks}
+                  title={openTasks ? undefined : NT_TEXT.fromSheetNoOpen}
+                  hint={NT_TEXT.fromSheetOpenHint}
+                  onClick={() => (close(), window.dispatchEvent(new CustomEvent<DocNewRequest>(DOC_NEW_EVENT, { detail: { kind: 'sheet', sheet: sheet.id, openOnly: true } })))}
+                >
+                  {NT_TEXT.fromSheetOpen}
                 </Item>
               )}
               <Item icon="close" hint={PAD_TEXT.closeSheetHint} disabled={!sheet} onClick={() => (close(), closeSheet())}>

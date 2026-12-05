@@ -526,22 +526,42 @@ export function SpaceMenu(props: { ws: Workspace; kind: AW.SpaceKind; id: string
 /**
  * F-28: Menü mit mehreren Seiten (z. B. „Verschieben nach …“). Beim Seitenwechsel springt der
  * Fokus auf den ersten Eintrag der neuen Seite (NF-03); schließt das Menü, beginnt es wieder vorn.
+ * V280 – allgemeine Regel „Zurück landet beim Auslöser“: Geht es (Zurück, ← oder Esc) auf die Seite
+ * zurück, aus der eine Seite geöffnet wurde, bekommt der Eintrag den Fokus, der sie geöffnet hat
+ * (z. B. „Platz wählen …“ nach dem Lageplan) – nicht der erste Eintrag. Gilt für jedes Menü mit Seiten.
  */
 export function MenuPages(props: { children: (page: string, go: (page: string) => void) => ReactNode; start?: string }) {
   const [page, setPage] = useState(props.start ?? '');
   const mark = useRef<HTMLLIElement>(null);
   const first = useRef(true);
+  /** Seite → woher sie geöffnet wurde (Seite und Platz des Auslösers in deren Liste). */
+  const opener = useRef(new Map<string, { from: string; idx: number }>());
+  const want = useRef(-1);
+  const items = () => [...(mark.current?.closest('ul')?.querySelectorAll<HTMLElement>(`${FOCUSABLE}:not([disabled])`) ?? [])];
+  const go = (next: string) => {
+    const back = opener.current.get(page);
+    want.current = -1;
+    if (back && back.from === next) {
+      want.current = back.idx;
+      opener.current.delete(page);
+    } else {
+      const idx = items().indexOf(document.activeElement as HTMLElement);
+      if (idx >= 0) opener.current.set(next, { from: page, idx });
+    }
+    setPage(next);
+  };
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    mark.current?.closest('ul')?.querySelector<HTMLElement>(`${FOCUSABLE}:not([disabled])`)?.focus();
+    const list = items();
+    (list[want.current] ?? list[0])?.focus();
   }, [page]);
   return (
     <>
       <li hidden ref={mark} />
-      {props.children(page, setPage)}
+      {props.children(page, go)}
     </>
   );
 }

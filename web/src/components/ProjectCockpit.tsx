@@ -1,3 +1,4 @@
+import { SpaceMenu } from './PanelFrame';
 import { FIXED_TEXT } from '../workspace/terms';
 import { delDoc, getDoc, putDoc } from '../workspace/docStore';
 import { ProjectLogo } from './FieldMedia';
@@ -698,6 +699,8 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
               {'⛓\uFE0E'} {linked ? PROJECT_SPLIT_TEXT.linkOn : PROJECT_SPLIT_TEXT.link}
             </button>
           )}
+          {/* V265 (F-116 FS1): eigener Space des gezeigten Projekts */}
+          {shown && <SpaceMenu ws={ws} kind="project" id={shown.id} what={shown.name} dispatch={dispatch} say={tell} />}
           <button type="button" className="help__run pj__tour" title={T.tourHint} aria-label={T.tourHint} onClick={() => requestTour('projects')}>
             <Icon name="tour" size={13} className="icon icon--inline" /> {T.tour}
           </button>

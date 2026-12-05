@@ -349,11 +349,114 @@ export function offFilter(ws: Workspace, now: number): OffFilter | null {
   return {
     desk: (id) => w(deskSpaceOf(ws, id)),
     panel: (p) => w(spaceOfPanel(ws, p)),
-    pad: (p) => w(spaceOfPad(ws, p)),
+    // V265 (allgemeine Regel): ein Pad ruht auch, wenn alle seine Sheets ruhen – sonst stünde ein leeres Pad da
+    pad: (p0) => { const p = ws.pads?.find((x) => x.id === p0.id) ?? p0; return w(spaceOfPad(ws, p)) || (p.sheets.length > 0 && p.sheets.every((id) => { const v = ws.noteViews?.find((x) => x.id === id); return !!v && w(spaceOfSheet(ws, v)); })); },
     sheet: (v) => w(spaceOfSheet(ws, v)),
     note: (n) => w(spaceOfNote(ws, n)),
     doc: (d) => w(spaceOfDoc(ws, d)),
     project: (p) => w(spaceOfProject(ws, p)),
     space: w,
   };
+}
+
+/**
+ * V265 (FS3): Arbeitsfläche, wie sie im Feierabend zu sehen ist – Notizen, Sheets, Dokumente und Projekte aus
+ * Arbeits-Spaces fehlen. Verweise (Sheet → Notiz-Ids, Pads → Sheets) bleiben stehen; Listen überspringen fehlende Ids.
+ * Nur zum Anzeigen: was davon zurückgeschrieben wird, läuft über `keepHidden`.
+ */
+export function shownWs(ws: Workspace, f: OffFilter | null): Workspace {
+  if (!f) return ws;
+  let next = ws;
+  const cut = <K extends 'notes' | 'noteViews' | 'docs' | 'projects'>(key: K, hide: (x: NonNullable<Workspace[K]>[number]) => boolean) => {
+    const list = ws[key] as NonNullable<Workspace[K]>[number][] | undefined;
+    if (!list || !list.some(hide)) return;
+    next = { ...next, [key]: list.filter((x) => !hide(x)) };
+  };
+  cut('notes', (n) => f.note(n as Note));
+  cut('noteViews', (v) => f.sheet(v as NoteView));
+  cut('docs', (d) => f.doc(d as DocFile));
+  cut('projects', (p) => f.project(p as Project));
+  // Entscheidungen eines ruhenden Projekts ruhen mit (Suche, Listen)
+  const goneProjects = new Set((ws.projects ?? []).filter((p) => f.project(p)).map((p) => p.id));
+  if (goneProjects.size && ws.decisions?.some((d) => d.projectId && goneProjects.has(d.projectId))) {
+    next = { ...next, decisions: ws.decisions.filter((d) => !(d.projectId && goneProjects.has(d.projectId))) };
+  }
+  // Pads zeigen nur Sheets, die nicht ruhen; das aktive Sheet rückt auf das erste sichtbare
+  const gone = new Set((ws.noteViews ?? []).filter((v) => f.sheet(v)).map((v) => v.id));
+  if (gone.size && ws.pads?.some((p) => p.sheets.some((id) => gone.has(id)))) {
+    next = {
+      ...next,
+      pads: ws.pads.map((p) => {
+        if (!p.sheets.some((id) => gone.has(id))) return p;
+        const sheets = p.sheets.filter((id) => !gone.has(id));
+        return { ...p, sheets, active: p.active && !gone.has(p.active) ? p.active : (sheets[0] ?? p.active) };
+      }),
+    };
+  }
+  return next;
+}
+
+/**
+ * Gegenstück zu `shownWs`: Schreibt eine Ansicht eine ganze Arbeitsfläche zurück (Aktion `replace`), kommen die im
+ * Feierabend ausgeblendeten Elemente aus `full` wieder hinein – Feierabend löscht nie etwas.
+ */
+export function keepHidden(full: Workspace, shown: Workspace, next: Workspace): Workspace {
+  let out = next;
+  for (const key of ['notes', 'noteViews', 'docs', 'projects', 'decisions'] as const) {
+    const all = (full[key] ?? []) as { id: string }[];
+    const seen = new Set(((shown[key] ?? []) as { id: string }[]).map((x) => x.id));
+    const have = new Set(((out[key] ?? []) as { id: string }[]).map((x) => x.id));
+    const back = all.filter((x) => !seen.has(x.id) && !have.has(x.id));
+    if (back.length) out = { ...out, [key]: [...((out[key] ?? []) as { id: string }[]), ...back] };
+  }
+  // ausgeblendete Sheets kommen in ihre Pads zurück (an ihre alte Stelle, soweit möglich), das aktive Sheet bleibt
+  if (out.pads && full.pads) {
+    const before = new Map(full.pads.map((p) => [p.id, p]));
+    const seenPad = new Map((shown.pads ?? []).map((p) => [p.id, p]));
+    out = {
+      ...out,
+      pads: out.pads.map((p) => {
+        const old = before.get(p.id);
+        const was = seenPad.get(p.id);
+        if (!old || !was) return p;
+        const hidden = old.sheets.filter((id) => !was.sheets.includes(id) && !p.sheets.includes(id));
+        if (!hidden.length) return p;
+        const sheets = [...p.sheets];
+        for (const id of hidden) sheets.splice(Math.min(old.sheets.indexOf(id), sheets.length), 0, id);
+        return { ...p, sheets, active: p.active === was.active && old.active !== was.active ? old.active : p.active };
+      }),
+    };
+  }
+  return out;
+}
+
+/** Eine Wahl im Menü „Space: …“ eines Elements. `space`: null = erben, '' = bewusst ohne, sonst Space-Id. */
+export interface SpaceChoice { space: string | null; name: string; work: boolean; checked: boolean }
+
+/**
+ * V265 (FS1): Wahlen für den eigenen Space eines Elements – „erbt“ (mit dem Space, den es dann hätte), „ohne Space“
+ * und jeder Space. Gleicher Aufbau für Portal, Pad, Sheet, Notiz, Dokument und Projekt.
+ */
+export function spaceChoices(ws: Workspace, kind: SpaceKind, id: string): { from: SpaceChoice; list: SpaceChoice[]; now: string } {
+  const own = ownSpace(ws, kind, id);
+  const inherited = spaceOf(setSpace(ws, kind, id, null), kind, id);
+  const sp = spaceById(ws, inherited);
+  const from: SpaceChoice = { space: null, name: sp?.name ?? '', work: !!sp?.work, checked: own === undefined };
+  const list: SpaceChoice[] = [
+    { space: '', name: '', work: false, checked: own === '' },
+    ...ws.spheres.map((s) => ({ space: s.id, name: s.name, work: !!s.work, checked: own === s.id })),
+  ];
+  return { from, list, now: spaceById(ws, own ?? inherited)?.name ?? '' };
+}
+
+/** Name des Arbeits-Space, wegen dem ein Pad ruht (eigener bzw. geerbter Space, sonst der seines ersten ruhenden Sheets). */
+export function offSpaceOfPad(ws: Workspace, pad: Pad): string {
+  const own = spaceById(ws, spaceOfPad(ws, pad));
+  if (own?.work) return own.name;
+  for (const id of pad.sheets) {
+    const v = ws.noteViews?.find((x) => x.id === id);
+    const sp = v ? spaceById(ws, spaceOfSheet(ws, v)) : undefined;
+    if (sp?.work) return sp.name;
+  }
+  return own?.name ?? '';
 }

@@ -171,6 +171,23 @@ export function addLayout(ws: Workspace, win: string, setup: ScreenSetup, from: 
   return switchLayout(next, win, id);
 }
 
+/**
+ * V265 (F-116 FS9): Layout mit fertiger Belegung anlegen (z. B. aus einer Case-Vorlage) – Ids werden neu vergeben;
+ * `go` wechselt gleich dorthin. Null, wenn LAYOUT_MAX erreicht ist.
+ */
+export function addLayoutWith(ws: Workspace, win: string, name: string, content: LayoutContent, go: boolean): { ws: Workspace; id: string; panels: string[] } | null {
+  const d = layoutsOf(ws, win);
+  if (d.list.length >= LAYOUT_MAX) return null;
+  const id = newId();
+  const fresh = cloneContent(content);
+  const taken = new Set(d.list.map((l) => l.name));
+  const base = name.trim() || freeName(d);
+  let label = base;
+  for (let i = 2; taken.has(label); i++) label = `${base} ${i}`;
+  const next = withDesk(ws, win, { active: d.active, list: [...d.list, { id, name: label, saved: fresh }] });
+  return { ws: go ? switchLayout(next, win, id) : next, id, panels: fresh.panels.map((p) => p.id) };
+}
+
 /** Kopie eines Layouts anlegen (aktiv oder nicht); bleibt beim aktiven Layout. */
 export function copyLayout(ws: Workspace, win: string, id: string): Workspace {
   const d = layoutsOf(ws, win);

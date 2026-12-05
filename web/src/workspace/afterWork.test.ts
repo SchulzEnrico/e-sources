@@ -234,3 +234,72 @@ describe('V264 F-116 Speichern, Abgleich, Dateiteile', () => {
     expect(keepDeviceFields(remote, local).afterWork).toEqual({ off: true });
   });
 });
+
+describe('V265 F-116 Ausblenden in Listen und eigener Space', () => {
+  it('shownWs: im Feierabend fehlen Notizen, Sheets, Dokumente und Projekte aus Arbeits-Spaces – sonst unverändert', () => {
+    const { ws: w0, biz } = setup();
+    const ws = A.setOff(A.setDeskSpace(w0, 'd2', biz), true, 0);
+    const f = A.offFilter(ws, 0);
+    const shown = A.shownWs(ws, f);
+    expect(shown.noteViews?.map((v) => v.id)).toEqual(['s2']);
+    expect(shown.notes?.map((x) => x.id)).toEqual(['n4']);
+    expect(shown.projects).toEqual([]);
+    expect(shown.docs).toEqual([]);
+    const withDec: Workspace = { ...ws, decisions: [{ id: 'dc1', title: 'X', state: 'draft', at: '', projectId: 'pr1', criteria: [], options: [], scores: {} } as unknown as NonNullable<Workspace['decisions']>[number]] };
+    const sd = A.shownWs(withDec, A.offFilter(withDec, 0));
+    expect(sd.decisions).toEqual([]);
+    expect(A.keepHidden(withDec, sd, sd).decisions?.map((d) => d.id)).toEqual(['dc1']);
+    expect(shown.pads?.[0].sheets).toEqual([]);
+    expect(A.shownWs(ws, null)).toBe(ws);
+  });
+
+  it('keepHidden: eine aus der Ansicht zurückgeschriebene Arbeitsfläche verliert nichts Ausgeblendetes', () => {
+    const { ws: w0, biz } = setup();
+    const ws = A.setOff(A.setDeskSpace(w0, 'd2', biz), true, 0);
+    const shown = A.shownWs(ws, A.offFilter(ws, 0));
+    const edited: Workspace = { ...shown, notes: [...(shown.notes ?? []), { id: 'n9', title: 'neu', text: '', state: 'open', trail: [], created: 2, changed: 2 }] };
+    const back = A.keepHidden(ws, shown, edited);
+    expect(back.notes?.map((x) => x.id).sort()).toEqual(['n1', 'n2', 'n3', 'n4', 'n9']);
+    expect(back.projects?.map((x) => x.id)).toEqual(['pr1', 'pr2']);
+    // eine in der Ansicht gelöschte sichtbare Notiz bleibt gelöscht
+    const del = A.keepHidden(ws, shown, { ...shown, notes: [] });
+    expect(del.notes?.map((x) => x.id).sort()).toEqual(['n1', 'n2', 'n3']);
+  });
+
+  it('spaceChoices: erbt (mit geerbtem Namen), ohne Space, jeder Space mit Arbeit-Kennung', () => {
+    const { ws: w0, biz, priv } = setup();
+    const ws = A.setDeskSpace(w0, 'd2', biz);
+    const c = A.spaceChoices(ws, 'sheet', 's1');
+    expect(c.from).toMatchObject({ space: null, name: 'Geschäftlich', work: true, checked: true });
+    expect(c.now).toBe('Geschäftlich');
+    expect(c.list[0]).toMatchObject({ space: '', checked: false });
+    const own = A.setSpace(ws, 'sheet', 's1', priv);
+    const c2 = A.spaceChoices(own, 'sheet', 's1');
+    expect(c2.from.checked).toBe(false);
+    expect(c2.list.find((x) => x.space === priv)?.checked).toBe(true);
+    expect(c2.now).toBe('Privat');
+    expect(A.spaceChoices(A.setSpace(ws, 'sheet', 's1', ''), 'sheet', 's1').now).toBe('');
+  });
+
+  it('Pad mit nur ruhenden Sheets ruht selbst; Sheets kommen beim Zurückschreiben in ihr Pad zurück', () => {
+    const { ws: w0, biz } = setup();
+    // Pad auf dem Main Desk (privat) mit zwei Sheets, eines davon Arbeit
+    const pads = [{ id: 'pad2', desk: '', sheets: ['s2', 's1'], active: 's1' }];
+    let ws: Workspace = { ...w0, pads };
+    ws = A.setOff(A.setSpace(ws, 'sheet', 's1', biz), true, 0);
+    const f = A.offFilter(ws, 0)!;
+    expect(f.pad(ws.pads![0])).toBe(false);
+    const shown = A.shownWs(ws, f);
+    expect(shown.pads?.[0]).toMatchObject({ sheets: ['s2'], active: 's2' });
+    const back = A.keepHidden(ws, shown, { ...shown, pads: [{ ...shown.pads![0], sheets: ['s2', 's9'] }] });
+    expect(back.pads?.[0]).toMatchObject({ sheets: ['s2', 's1', 's9'], active: 's1' });
+    const allWork = A.setOff(A.setSpace(ws, 'sheet', 's2', biz), true, 0);
+    expect(A.offFilter(allWork, 0)!.pad(allWork.pads![0])).toBe(true);
+  });
+  it('offSpaceOfPad nennt den Arbeits-Space, wegen dem ein Pad ruht', () => {
+    const { ws: w0, biz } = setup();
+    const ws: Workspace = A.setSpace({ ...w0, pads: [{ id: 'pad2', desk: '', sheets: ['s2'], active: 's2' }] }, 'sheet', 's2', biz);
+    expect(A.offSpaceOfPad(ws, ws.pads![0])).toBe('Geschäftlich');
+    expect(A.offSpaceOfPad(A.setDeskSpace(w0, 'd2', biz), w0.pads![0])).toBe('Geschäftlich');
+  });
+});

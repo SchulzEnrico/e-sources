@@ -1255,7 +1255,7 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
 }
 
 /** Dokument groß über dem Desk (modal, Esc schließt) – D1; ab D2 auch als Tab und als Reiter im Pad. */
-export function DocDialog({ doc, onClose, onRemove, dispatch, by, onStage, startEditing }: { doc: DocFile; onClose: () => void; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string; onStage?: () => void; startEditing?: boolean }) {
+export function DocDialog({ doc, onClose, onRemove, dispatch, by, onStage, startEditing, extra }: { doc: DocFile; onClose: () => void; onRemove?: () => void; dispatch?: Dispatch<Action>; by?: string; onStage?: () => void; startEditing?: boolean; /** V265: z. B. „Space: …“ */ extra?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -1272,6 +1272,7 @@ export function DocDialog({ doc, onClose, onRemove, dispatch, by, onStage, start
           <Icon name="spotlight" size={14} /> {STAGE_WORD.on}
         </button>
       )}
+      {extra && <div className="docdlg__space">{extra}</div>}
       <DocView doc={doc} onRemove={onRemove} dispatch={dispatch} by={by} startEditing={startEditing} />
     </dialog>
   );

@@ -3660,7 +3660,10 @@ button.is-off:hover,
 .help__kbd { margin-left: 0; color: var(--text); border-color: rgba(var(--tint), 0.22); background: rgba(var(--tint), 0.05); }
 .help__text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
 /* „Ausführen“ nur bei Zeiger oder Tastaturfokus im Eintrag – bleibt per Tab erreichbar (NF-03) */
-.help__run { margin-top: 2px; padding: 2px 10px; font-size: 13px; opacity: 0; }
+/* V265 (allgemeine Regel): nur in der Hilfe-Liste versteckt – überall sonst (Hinweise am Ort, Feierabend, Dialoge)
+   ist ein Knopf mit dieser Klasse sichtbar; vorher fehlte z. B. „Jetzt arbeiten“ im ruhenden Portal */
+.help__run { margin-top: 2px; padding: 2px 10px; font-size: 13px; }
+.help__item .help__run { opacity: 0; }
 .help__item:hover .help__run,
 .help__item:focus-within .help__run,
 .help__item.is-at .help__run { opacity: 1; }
@@ -3670,11 +3673,11 @@ button.is-off:hover,
   .help__item { grid-template-columns: 1fr; }
 }
 @media (pointer: coarse) {
-  .help__run { opacity: 1; }
+  .help__item .help__run { opacity: 1; }
 }
 @media (forced-colors: active) {
   .help { border: 2px solid CanvasText; }
-  .help__run { opacity: 1; }
+  .help__item .help__run { opacity: 1; }
   .help__item.is-at, .help__item:focus-visible { outline: 2px solid Highlight; }
 }
 
@@ -12260,6 +12263,10 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 /* Kopf bleibt voll lesbar (Kontrast 4,5 : 1), nur der Inhalt tritt zurück; mit Fokus darin wieder ganz da */
 .win--recede:focus-within > * { opacity: 1; filter: none; }
 .win__hidden { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 12px; color: var(--muted); }
+/* V265 (F-116 FS3): Hinweis auf einem Desk, dessen Pads im Feierabend ruhen – Karte auf der Panel-Fläche, damit sie auf jedem Hintergrund lesbar bleibt */
+.aw-deskhint { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: min(420px, 90%); padding: 16px 20px; text-align: center; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(var(--shade), 0.35); }
+.aw-deskhint .win__paused-title { color: var(--text); }
+.area.is-notes > .aw-deskhint { visibility: visible; }
 .win__hidden-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .tb-groupdot { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
 .pgroups { margin-top: 10px; }
@@ -13495,3 +13502,22 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
    Silber auf weißem Knopf 1,6 : 1). Ebenso jede verschachtelte Retro-Knopfregel mit eigener Schrift (Titelleiste,
    Menüzeile bei Maus) – sie setzt --btn-ink (Überlauf-Zähler in der Titelleiste Terminal/Ubuntu vorher 1,0–1,7 : 1). */
 :root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='beos'], [data-theme='next'], [data-theme='amiga'], [data-theme='aero'], [data-theme='ubuntu'], [data-theme='snowleopard'], [data-theme='system7'], [data-theme='atari'], [data-theme='terminal']) button:not(:disabled) { --text: var(--btn-ink); --strong: var(--btn-ink); --muted: var(--btn-ink); --faded: var(--btn-ink); --muted-sel: var(--btn-ink); --danger-text: var(--btn-danger); --name-accent: var(--btn-ink); /* V263: auch die Akzent-Tinte – sie ist nur auf die Flächen des Designs gerechnet, nicht auf Knopfflächen (Amiga heutiger Tag Silber 3,7 : 1) */ --accent-ink: var(--btn-ink); }
+
+/* V265 (F-116 FS1): Menü „Space: …“ mit sichtbarer Beschriftung (Kartenfenster, Dokumente, Projekte) */
+.spacemenu { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 12px; line-height: 1.3; cursor: var(--cur-hand); white-space: nowrap; }
+.spacemenu:hover, .spacemenu:focus-visible { background: rgba(var(--tint), 0.08); }
+.spacemenu:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cardwin__space { margin-left: auto; }
+.cardwin__acts + .cardwin__space { margin-left: 0; }
+.docdlg__space { display: inline-flex; margin: 8px 14px 0 48px; align-self: flex-start; }
+.docdlg__stage + .docdlg__space { margin-top: 4px; }
+
+/* V265 (F-116 Schritt 3): Case-Vorlagen im Dialog „Spaces und Cases“ */
+.cases__tplmeta { color: var(--muted); font-weight: normal; }
+.cases__tplshow { margin: 4px 0 8px 12px; padding: 6px 10px; border-left: 2px solid var(--line); }
+.cases__tplshow ul { margin: 2px 0 6px; padding-left: 18px; }
+.cases__tplhead { font-weight: 600; }
+.cases__tplurl, .cases__tplnot { color: var(--muted); }
+.cases__tplurl { overflow-wrap: anywhere; }
+.cases__tplgroup { color: var(--text); font-style: italic; }
+.cases__tplnote:focus { outline: 2px solid var(--accent); outline-offset: 2px; }

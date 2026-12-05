@@ -48,7 +48,7 @@ const FMT_OF: Record<SwipeDir, FmtTool> = { left: 'li', right: 'task', up: 'h2',
 // V72: ↓ = Neue Erinnerung (Titel H1, darunter Text; Zeit und Ort über die Chips „Wann?“/„Wo?“ über der Note)
 const TPL_OF: Record<SwipeDir, NoteTpl | undefined> = { up: 'tpl-note', right: 'tpl-todo', left: 'tpl-list', down: 'tpl-remind' };
 import { recentIn, type RecentRef } from '../workspace/pads';
-import { Item, Menu, MenuPages } from './PanelFrame';
+import { Item, Menu, MenuPages, SpaceItem, SpacePage } from './PanelFrame';
 import { ModeWheel } from './ModeWheel';
 import { useOverflow } from './Overflow';
 import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
@@ -1001,7 +1001,9 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         <Menu className="pad__menu pad__more" icon={<Icon name="more" size={16} />} label={PAD_TEXT.options}>
           {(close) => (
             <MenuPages>
-              {(page, go) => page === 'place' && plan ? plan(close, () => go('')) : (
+              {(page, go) => page === 'place' && plan ? plan(close, () => go('')) : page === 'space' && sheet ? (
+                <SpacePage ws={ws} kind="sheet" id={sheet.id} what={sheet.name} dispatch={dispatch} go={go} say={say} />
+              ) : (
             <>
               <Item
                 icon="rename"
@@ -1050,6 +1052,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                   {BOARD_TPL_TEXT.saveAs}
                 </Item>
               )}
+              {/* V265 (F-116 FS1): eigener Space des Sheets – wie „Space: …“ im ⋮ der Portale */}
+              {sheet && ws.spheres.length > 0 && <SpaceItem ws={ws} kind="sheet" id={sheet.id} go={go} />}
               {/* V81 (D5/D6): ins Dock bzw. heraus an den letzten Platz */}
               <Item icon="dock" hint={dock ? DOCK_TEXT.undockHint : DOCK_TEXT.toDockHint} onClick={() => (close(), toDock(!dock))}>
                 {dock ? DOCK_TEXT.undock : DOCK_TEXT.toDock}

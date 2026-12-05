@@ -16,7 +16,7 @@ import { usePause } from './workspace/usePause';
 import { PAUSE_CHOICES, SHOWN_CHOICES, keepTabOf, keptBySource, keptSources, pauseMinutes, shownMinutes, tabKey } from './workspace/pause';
 import logoUrl from './assets/e-sources-logo.svg';
 import logoLightUrl from './assets/e-sources-logo-light.svg';
-import { Item, Menu, MenuHead, MenuPages, PanelFrame } from './components/PanelFrame';
+import { Item, Menu, MenuHead, MenuPages, PanelFrame, SpaceMenu } from './components/PanelFrame';
 import { TemplatePick } from './components/BoardTemplates';
 import { OpacitySlider, Pad as PadView, type Edge as PadEdge, type PadSide } from './components/Pad';
 import * as NT from './workspace/noteTree';
@@ -1549,8 +1549,14 @@ function DeskApp(props: DeskProps) {
   }, []);
   const offF = useMemo(() => AW.offFilter(ws, awNow), [ws, awNow]);
   const awOff = !!offF;
+  // V265 (FS3): Listen, Suche, Erinnerungen und Pads sehen im Feierabend nur, was nicht zur Arbeit gehört (allgemein:
+  // eine gefilterte Arbeitsfläche statt Einzelprüfungen je Liste); `replace` aus diesen Ansichten holt Ausgeblendetes zurück
+  const wsShown = useMemo(() => AW.shownWs(ws, offF), [ws, offF]);
+  // Suche zeigt im Feierabend auch keine Portale aus Arbeits-Spaces (nur lesen – kein Zurückschreiben)
+  const wsSearch = useMemo(() => (offF ? { ...wsShown, panels: wsShown.panels.filter((p) => !offF.panel(p)), windows: wsShown.windows.filter((w) => !offF.desk(w.id)) } : wsShown), [wsShown, offF]);
+  const dispatchShown = (a: Action) => ((a.type === 'replace' || a.type === 'exchange') && offF ? dispatch({ ...a, ws: AW.keepHidden(ws, wsShown, a.ws) }) : dispatch(a));
   // V264 (FS3): Pads aus Arbeits-Spaces ruhen im Feierabend
-  const deskPads = deskPadsOn(ws, win, !phone && modeOf(deskModes, win, phone) === 'tasks').filter((p) => !p.docked && !offF?.pad(p));
+  const deskPads = deskPadsOn(wsShown, win, !phone && modeOf(deskModes, win, phone) === 'tasks').filter((p) => !p.docked && !offF?.pad(p));
   const slotRectOf = (panelId: string | null) => (panelId ? shownView.slots.find((s) => s.panels.some((m) => m.id === panelId))?.rect : undefined);
   /** F-207 (V97, M4/M9): Lage der Main Stage auf dem Desk (Anteile) – nur im Source Desk. */
   const stageRect = (): T.FRect | undefined => {
@@ -1759,18 +1765,26 @@ function DeskApp(props: DeskProps) {
     window.dispatchEvent(new CustomEvent(STEER_EVENT));
   }, []);
   // V81 (D12): im Notes & Docs Desk gibt es kein Dock – dort zählen alle Pads, auch die aus dem Dock
-  const allPads = padsOn(ws, win).filter((p) => !offF?.pad(p)); // V264 (FS3)
+  const allPads = padsOn(wsShown, win).filter((p) => !offF?.pad(p)); // V264 (FS3); V265: Pads ohne ruhende Sheets
   // V245 (F-261, Enrico 19:05): der Notes & Docs Desk („Notes & Docs“) zeigt nur seine eigenen Pads – Aufgaben-Pads des
   // Task Desks (`tasks`) erscheinen dort nicht mehr an gleicher Stelle
   const notePads = allPads.filter((p) => !p.tasks);
+  // V265 (FS3): ausgeblendete Pads dieses Desks – ist im Feierabend keins mehr zu sehen, steht ein Hinweis am Ort
+  const offPadsHere = (() => {
+    if (!offF || !(notesMode || tasksMode)) return null;
+    const off = padsOn(ws, win).filter((p) => offF.pad(p) && (notesMode ? !p.tasks : !!p.tasks));
+    const shownCount = notesMode ? notePads.length : allPads.filter((p) => !!p.tasks).length;
+    return off.length && !shownCount ? { count: off.length, space: AW.offSpaceOfPad(ws, off[0]) } : null;
+  })();
   // V191 (F-250, Doc V190 L1–L6): Task Desk wie der Notes & Docs Desk – die Aufgaben-Pads liegen gekachelt im eigenen
   // Teilungsbaum (Aufgaben-Layouts, `deskNotes[desk].tasks`); Kanten ziehen, Rad „Ansicht“, „Gleich verteilen“ wie dort
   const tileMode = notesMode || tasksMode;
   const tilePads = notesMode ? notePads : tasksMode ? deskPads : [];
   const tileRealm: NL.LayoutRealm = tasksMode ? 'tasks' : 'notes';
   useEffect(() => {
-    if (notesMode && notePads.length === 0) dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() });
-  }, [notesMode, notePads.length, win]); // eslint-disable-line react-hooks/exhaustive-deps
+    // V265 (FS3): ruhen im Feierabend Pads dieses Desks, steht statt eines neuen leeren Pads der Hinweis am Ort (mit „Neues Pad“)
+    if (notesMode && notePads.length === 0 && !offPadsHere) dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() });
+  }, [notesMode, notePads.length, win, !!offPadsHere]); // eslint-disable-line react-hooks/exhaustive-deps
   // V103 (Enrico): Pads gehören zu dem Modus, in dem sie geöffnet wurden. Neu im Notes & Docs Desk = nur dort;
   // im Desk- oder Project Desk neu geöffnet bzw. ein Sheet darin geöffnet = gehört (wieder) zum Desk.
   const padSnap = useRef<{ win: string; pads: Map<string, string>; top?: string } | null>(null);
@@ -2257,8 +2271,8 @@ function DeskApp(props: DeskProps) {
             <PadView
               stage={!tiled && !fullOn ? stageRect() : undefined}
               key={p.id}
-              ws={ws}
-              dispatch={dispatch}
+              ws={wsShown}
+              dispatch={dispatchShown}
               pad={p}
               desk={win}
               place={place}
@@ -2497,8 +2511,8 @@ function DeskApp(props: DeskProps) {
       )}
       <PadView
         key={front.id}
-        ws={ws}
-        dispatch={dispatch}
+        ws={wsShown}
+        dispatch={dispatchShown}
         pad={front}
         desk={win}
         place={FULL}
@@ -2829,7 +2843,17 @@ function DeskApp(props: DeskProps) {
     if (!offF || !offF.desk(here)) return;
     const to = ['', ...ws.windows.map((w) => w.id)].find((d) => !offF.desk(d));
     if (to === undefined || to === here) return;
-    props.onSwitch(to, AFTER_WORK_TEXT.deskGone(windowName(ws, here)));
+    // V265 (allgemeine Regel): ein Desk-Wechsel baut den Desk neu – ist gerade ein Dialog offen (z. B. „Spaces und
+    // Cases“, in dem man den Desk eben zur Arbeit gemacht hat), wird erst nach dem Schließen gewechselt
+    const go = () => props.onSwitch(to, AFTER_WORK_TEXT.deskGone(windowName(ws, here)));
+    const busy = () => !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]');
+    if (!busy()) return go();
+    const t = window.setInterval(() => {
+      if (busy()) return;
+      window.clearInterval(t);
+      go();
+    }, 400);
+    return () => window.clearInterval(t);
   }, [offF, here]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickGroup = (id: string | null) => {
     const g = Grp.groupById(ws, here, id ?? undefined);
@@ -5175,8 +5199,8 @@ function DeskApp(props: DeskProps) {
         )}
         {/* V223 (U1), V224 (Enrico: „Das Suchfeld muss links neben die Uhr“): Uhr rechts neben der Suche, auf der Mittelachse – rückt selbst unter die Mitte der Leiste, soweit Platz ist */}
         <DeskClock
-          ws={ws}
-          dispatch={dispatch}
+          ws={wsShown}
+          dispatch={dispatchShown}
           week={notesOff ? null : focusWeekOf(ws)}
           onOpenWeek={openFocusCockpit}
           onOpenNote={(n) => openNoteHit({ kind: 'note', note: n, title: noteTitleOf(n) || NOTE_TEXT.untitled, snippet: '' })}
@@ -5978,7 +6002,7 @@ function DeskApp(props: DeskProps) {
         </div>
         {/* F-34: Suche über alles – V228 (Enrico 01.12. 09:20/09:26): kein Feld mehr in der Leiste, sondern eine rote
             Lasche, die mittig unter der Kopfleiste herausschaut (Search.tsx) */}
-        <Search ws={ws} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
+        <Search ws={wsSearch} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
       </header>
       {PROBE && (
         <a className="probe" href={window.location.pathname} title={TOPBAR_TEXT.probeTitle}>
@@ -6144,7 +6168,7 @@ function DeskApp(props: DeskProps) {
         />
       )}
       {update.found && <UpdateNotice onReload={() => window.location.reload()} onLater={update.later} />}
-      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} />}
+      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} win={win} />}
       {transferPick && (
         <TransferPick
           ws={ws}
@@ -6267,7 +6291,7 @@ function DeskApp(props: DeskProps) {
       {fbCard && <FeedbackCard ws={ws} dispatch={dispatch} id={fbCard} onOpen={setFbCard} onClose={() => setFbCard(null)} />}
       {overview && (
         <Overview
-          ws={ws}
+          ws={wsShown}
           slots={view.slots}
           setup={setup}
           focus={focus}
@@ -6326,7 +6350,7 @@ function DeskApp(props: DeskProps) {
             setJackpot(true);
           }}
           keepOpen={tour === 'cockpit' || tour === 'feedback'}
-          dispatch={dispatch}
+          dispatch={dispatchShown}
           shown={shownTheme}
           startRules={overviewRules}
           layoutOps={layoutOps}
@@ -6416,7 +6440,7 @@ function DeskApp(props: DeskProps) {
       )}
       {/* V191 (F-250, L2): „Alle Aufgaben“ schmal oben, darunter die Kacheln – die Übersicht steht im Cockpit „Aufgaben“ */}
       {tasksMode && (tilePads.length > 0 || !!taskStage) && (
-        <TaskDesk ws={ws} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
+        <TaskDesk ws={wsShown} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
       )}
       {/* V202 (M9): Heimat-Desk der Stage „auf allen Desks“ hat ein eigenes Fenster – hier nur die Leiste */}
       {guestApart && guestRaw && guestMeta && (
@@ -6472,7 +6496,7 @@ function DeskApp(props: DeskProps) {
           {content}
           {tasksMode && tilePads.length === 0 && !taskStage && (
             <div className="tasklayer">
-              <TaskDesk ws={ws} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
+              <TaskDesk ws={wsShown} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
             </div>
           )}
           {stagePick && (
@@ -6494,11 +6518,27 @@ function DeskApp(props: DeskProps) {
           )}
           {projectsMode && (
             <div className="projlayer">
-              <ProjectCockpit ws={ws} dispatch={dispatch} say={sayLive} desk={{ win, shown: deskShown, onShow: showProject, onOwn: addOwnDesk }} />
+              <ProjectCockpit ws={wsShown} dispatch={dispatchShown} say={sayLive} desk={{ win, shown: deskShown, onShow: showProject, onOwn: addOwnDesk }} />
             </div>
           )}
           {padLayer}
-          {workPad && <WorkPad ws={ws} dispatch={dispatch} say={sayLive} at={workPad} onClose={() => setWorkPad(null)} />}
+          {offPadsHere && (
+            // V265 (FS3): Desk zeigt im Feierabend keine Pads mehr – sagen warum, zurück zur Arbeit am Ort
+            <div className="aw-deskhint" role="group" aria-label={AFTER_WORK_TEXT.hidden}>
+              <Icon name="hide" size={24} />
+              <span className="win__paused-title">{AFTER_WORK_TEXT.hidden}</span>
+              <span className="win__paused-host">{AFTER_WORK_TEXT.padsHidden(offPadsHere.count, offPadsHere.space)}</span>
+              <span className="win__hidden-btns">
+                <button type="button" className="help__run" onClick={(e) => awSwitch(false, false, e.currentTarget)}>{AFTER_WORK_TEXT.backToWork}</button>
+                {notesMode && (
+                  <button type="button" className="help__run" title={AFTER_WORK_TEXT.newPadHint} onClick={() => dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() })}>
+                    {AFTER_WORK_TEXT.newPad}
+                  </button>
+                )}
+              </span>
+            </div>
+          )}
+          {workPad && <WorkPad ws={wsShown} dispatch={dispatchShown} say={sayLive} at={workPad} onClose={() => setWorkPad(null)} />}
           {docOpen && Dc.docById(ws, docOpen) && (
             <DocDialog
               doc={Dc.docById(ws, docOpen)!}
@@ -6508,6 +6548,7 @@ function DeskApp(props: DeskProps) {
               dispatch={dispatch}
               by={ws.profile?.name || undefined}
               onStage={tasksMode ? () => putOnStage({ kind: 'doc', id: docOpen }) : undefined}
+              extra={<SpaceMenu ws={ws} kind="doc" id={docOpen} what={Dc.docById(ws, docOpen)!.name} dispatch={dispatch} say={sayLive} />}
             />
           )}
           <input

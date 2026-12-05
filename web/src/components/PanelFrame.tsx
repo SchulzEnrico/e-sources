@@ -38,6 +38,7 @@ import { newId } from '../workspace/workspace';
 import * as NS from '../workspace/noteSources';
 import { titleOf as noteTitleOf } from '../workspace/notes';
 import type { IconName } from '../workspace/icons';
+import * as AW from '../workspace/afterWork';
 
 /** Voreingestellte Größen (F-12) als Anteil von Breite und Höhe der Arbeitsfläche. */
 export const SIZE_PRESETS: { key: keyof typeof H.sizes; w: number; h: number }[] = [
@@ -461,6 +462,61 @@ export function MenuHead(props: { children: ReactNode }) {
     <li role="presentation" className="menu__head">
       {props.children}
     </li>
+  );
+}
+
+/**
+ * V265 (F-116 FS1): Menüseite „Space: …“ – gleicher Aufbau für Portal, Pad, Sheet, Notiz, Dokument und Projekt.
+ * Häkchen wandert am Ort, das Menü bleibt offen (wie bei den Gruppen).
+ */
+export function SpaceItem(props: { ws: Workspace; kind: AW.SpaceKind; id: string; go: (page: string) => void }) {
+  const c = AW.spaceChoices(props.ws, props.kind, props.id);
+  return (
+    <Item icon="tag" hint={AFTER_WORK_TEXT.spaceMenuHint} onClick={() => props.go('space')}>
+      {AFTER_WORK_TEXT.spaceMenu(c.now)}
+    </Item>
+  );
+}
+
+export function SpacePage(props: { ws: Workspace; kind: AW.SpaceKind; id: string; what: string; dispatch: (a: Action) => void; go: (page: string) => void; say?: (t: string) => void; /** eigenes Menü nur für den Space – ohne „Zurück“ */ alone?: boolean }) {
+  const c = AW.spaceChoices(props.ws, props.kind, props.id);
+  const pick = (x: AW.SpaceChoice) => {
+    props.dispatch({ type: 'ownSpace', kind: props.kind, id: props.id, space: x.space });
+    props.say?.(AFTER_WORK_TEXT.spaceSaid(props.what, x.space === null ? c.from.name : x.name, x.space === null));
+  };
+  const mark = (x: AW.SpaceChoice) => (x.work ? AFTER_WORK_TEXT.spaceWorkMark : '');
+  return (
+    <>
+      {!props.alone && <Item icon="back" back onClick={() => props.go('')}>{PORTAL_HEAD_TEXT_BACK()}</Item>}
+      <MenuHead>{AFTER_WORK_TEXT.spaceHead(props.what)}</MenuHead>
+      <Item icon="tag" checked={c.from.checked} onClick={() => pick(c.from)}>{AFTER_WORK_TEXT.spaceInherit(AFTER_WORK_TEXT.spaceFrom[props.kind], c.from.name)}{mark(c.from)}</Item>
+      {c.list.map((x) => (
+        <Item key={x.space ?? '-'} icon="tag" checked={x.checked} onClick={() => pick(x)}>
+          {x.space === '' ? AFTER_WORK_TEXT.noSpace : x.name}{mark(x)}
+        </Item>
+      ))}
+    </>
+  );
+}
+const PORTAL_HEAD_TEXT_BACK = () => H.back;
+
+/** V265 (F-116 FS1): eigenes kleines Menü „Space: …“ mit sichtbarer Beschriftung (Kartenfenster, Dokumente, Projekte). */
+export function SpaceMenu(props: { ws: Workspace; kind: AW.SpaceKind; id: string; what: string; dispatch: (a: Action) => void; say?: (t: string) => void; className?: string }) {
+  if (!props.ws.spheres.length) return null;
+  const now = AW.spaceChoices(props.ws, props.kind, props.id).now;
+  return (
+    <Menu
+      className="spacemenu"
+      wrapClass={props.className}
+      icon={<><Icon name="tag" size={13} /><span className="spacemenu__text">{AFTER_WORK_TEXT.spaceMenu(now)}</span></>}
+      label={`${AFTER_WORK_TEXT.spaceMenu(now)} – ${AFTER_WORK_TEXT.spaceMenuHint}`}
+    >
+      {() => (
+        <MenuPages>
+          {(_page, go) => <SpacePage ws={props.ws} kind={props.kind} id={props.id} what={props.what} dispatch={props.dispatch} go={go} say={props.say} alone />}
+        </MenuPages>
+      )}
+    </Menu>
   );
 }
 
@@ -1235,7 +1291,9 @@ export function PanelFrame(p: Props) {
               return (
                 <MenuPages>
                   {(page, go) =>
-                    page === 'groups' && p.groups ? (
+                    page === 'space' ? (
+                      <SpacePage ws={p.ws} kind="panel" id={p.panel.id} what={p.panel.name} dispatch={p.dispatch} go={go} />
+                    ) : page === 'groups' && p.groups ? (
                       // V209 (F-64 G3): Gruppen dieses Portals – Häkchen je Gruppe, neue Gruppe, Verwaltung
                       <>
                         <Item icon="back" onClick={() => go('')}>{H.back}</Item>
@@ -1304,6 +1362,8 @@ export function PanelFrame(p: Props) {
                     })()}
                   {/* F-158: ganzen Slot als Datei */}
                   {p.onExportSlot && <Item icon="transfer" title={SLOT_FILE_TEXT.saveTitle} onClick={run(p.onExportSlot)}>{SLOT_FILE_TEXT.save}</Item>}
+                  {/* V265 (F-116 FS1): eigener Space des Portals */}
+                  {p.ws.spheres.length > 0 && <SpaceItem ws={p.ws} kind="panel" id={p.panel.id} go={go} />}
                   {/* V209 (F-64): Gruppen */}
                   {p.groups && (
                     <Item icon="groups" hint={GROUP_TEXT.menuHint} onClick={() => go('groups')}>

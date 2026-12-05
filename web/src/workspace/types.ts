@@ -1,5 +1,6 @@
 import type { DocFile } from './docs';
 import type { DeskLayouts } from './deskLayouts';
+import type { CaseTemplate } from './caseTemplates';
 import type { NotesLayouts } from './notesLayouts';
 import type { RuleSet } from './ruleSet';
 import type { FocusRule } from './focus';
@@ -311,6 +312,8 @@ export interface Workspace {
   focus?: FocusRule;
   /** F-51: benannte Layouts je Desk (Schlüssel '' = Main Desk); fehlt = nur die aktuelle Belegung. */
   deskLayouts?: Record<string, DeskLayouts>;
+  /** V265 (F-116 Schritt 3, FS9): eigene Case-Vorlagen (Space, Case, Layouts mit Portal-Adressen, Gruppe). */
+  caseTemplates?: CaseTemplate[];
   /** F-179: lokales Profil (Name, Kennfarbe, Begrüßung); fehlt = Voreinstellung. */
   profile?: Profile;
   /** F-06: Minuten, nach denen Verdecktes pausiert; 0 = nie; fehlt = PAUSE_DEFAULT. */

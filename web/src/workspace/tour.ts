@@ -89,6 +89,8 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
     { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', pic: 'View', text: t('view') },
     // V211 (F-64 Rest): Gruppen – zeigt auf das Rad „Gruppe“, solange es noch keine gibt auf das erste Portal
     { id: 'groups', title: 'Gruppen', target: '.toolbar .tb-groupbox, main section[data-panel-id]', text: 'Portale lassen sich zu Gruppen bündeln (z. B. „Recherche“): im Portal ⋮ › „Zu Gruppe …“. Sobald es Gruppen gibt, steht oben das Rad „Gruppe“ – es hebt eine Gruppe hervor, die übrigen Portale treten zurück (Alt/⌥+Umschalt+G reihum). Wie, stellst du im Zahnrad unter „Zurücktreten“ ein: Blasser, Pausiert oder Aus – bei „Aus“ füllt die Gruppe den Desk, mit „Alle“ kommt dein Aufbau zurück.' },
+    // V265 (F-116): Arbeit · Feierabend – auf das Rad, solange es keins gibt auf das Zahnrad (Dialog „Spaces und Cases“)
+    { id: 'afterWork', title: 'Arbeit · Feierabend', target: '.toolbar .tb-awbox, .toolbar .tb-gear', text: 'Arbeit und Privates trennen: Hakst du im Dialog „Spaces und Cases“ (Suche „Spaces“) bei einem Space „Arbeit“ an und gibst den Desks ihren Space, steht oben das Rad „Arbeit · Feierabend“ (Alt/⌥+Umschalt+F). „Feierabend“ lässt alles aus Arbeits-Spaces ruhen – Desks, Portale, Pads, Notizen, Dokumente, Projekte, Suchtreffer und Erinnerungen. Nichts wird gelöscht; „Arbeit“ holt alles zurück. Einzelnes weicht über „Space: …“ im ⋮ ab.' },
     // V224 (Rest F-252): Uhr mit Datum, Blatt „Timer · Kalender“
     { id: 'clock', title: 'Uhr, Timer und Kalender', target: '.tb-center .tb-clock', text: t('deskClock') },
     { id: 'search', title: 'Suchen', target: '.toolbar .search-tab', text: t('search') },

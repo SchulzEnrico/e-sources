@@ -33,6 +33,7 @@ import { CardCover } from './CardCover';
 import { CardFields } from './CardFields';
 import { StarMark } from './StarMark';
 import { Icon } from './Icon';
+import { SpaceMenu } from './PanelFrame';
 import * as In from '../workspace/inbox';
 import { INBOX_TEXT, INK_TEXT } from '../workspace/terms';
 import * as Ink from '../workspace/ink';
@@ -272,6 +273,8 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
           </span>
           {/* V121 (F-231 K1): Karten-Aktionen des Boards (Kopieren, Archivieren, Kartenvorlage) */}
           {props.acts && <span className="cardwin__acts">{props.acts}</span>}
+          {/* V265 (F-116 FS1): eigener Space der Karte */}
+          <SpaceMenu ws={ws} kind="note" id={noteId} what={t} dispatch={dispatch} say={props.say} className="cardwin__space" />
         </header>
         {/* V127 (F-231 K9): Abschnitte des Boards vor den Karteninhalten (Spiegel) */}
         {props.extra}

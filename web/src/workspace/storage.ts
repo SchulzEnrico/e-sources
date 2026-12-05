@@ -1,4 +1,5 @@
 import { parseDeskGroups, parseGroupMode, parseGroupOn } from './groups';
+import { parseCaseTemplates } from './caseTemplates';
 import { cleanTimerRules } from './timers';
 import { adoptFiles, docSheet, parseDocs } from './docs';
 import { CATEGORY_ICONS } from './icons';
@@ -422,6 +423,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const decisions = parseDecisions(data.decisions, new Set(projects.map((p) => p.id)));
   // F-226 (V109, G4): eigene Formular-Vorlagen
   const formTemplates = parseFormTemplates(data.formTemplates);
+  const caseTemplates = parseCaseTemplates(data.caseTemplates); // V265 (F-116 Schritt 3)
   // V155 (F-236 G2): Layout-Vorlagen ohne Projekt
   const layoutTemplates = parseLayoutTemplates(data.layoutTemplates);
   // V187 (S, Z16): Stechuhr und Grenze für große Abweichungen
@@ -439,6 +441,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(layoutTemplates.length ? { layoutTemplates } : {}),
     ...(decisions.length ? { decisions } : {}),
     ...(formTemplates.length ? { formTemplates } : {}),
+    ...(caseTemplates.length ? { caseTemplates } : {}),
     ...(feedback.length ? { feedback } : {}),
     ...(feedbackPrefs ? { feedbackPrefs } : {}),
     ...(wheels ? { wheels } : {}),

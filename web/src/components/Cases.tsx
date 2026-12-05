@@ -11,6 +11,8 @@ import type { DeskLayout } from '../workspace/deskLayouts';
 import { newId } from '../workspace/workspace';
 import { AFTER_WORK_TEXT as AT, CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
 import * as AW from '../workspace/afterWork';
+import * as CTpl from '../workspace/caseTemplates';
+import { CASE_TPL_TEXT as TT } from '../workspace/terms';
 import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { DialogFoot } from './DialogFoot';
@@ -165,7 +167,7 @@ function RemoveButton({ name, ask, onRemove }: { name: string; ask: string; onRe
   );
 }
 
-export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void }) {
+export function CasesDialog({ ws, dispatch, say, onClose, win = '' }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void; /** V265: Desk, auf dem Vorlagen angelegt werden */ win?: string }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [start] = useState(() => Cs.snapCases(ws));
   const [undo, setUndo] = useState<{ snap: Cs.CasesSnap; name: string } | null>(null);
@@ -320,6 +322,10 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
                             </select>
                           </label>
                         )}
+                        {/* V265 (F-116 Schritt 3, V1): Case als Vorlage speichern – Meldung im Abschnitt „Case-Vorlagen“ */}
+                        <button type="button" className="help__run cases__tplsave" title={TT.saveHint} onClick={() => window.dispatchEvent(new CustomEvent(TPL_SAVE, { detail: c.id }))}>
+                          {TT.save}
+                        </button>
                         <RemoveButton name={c.name} ask={CT.askCase(c.name)} onRemove={() => removed(c.name, { type: 'caseDelete', id: c.id })} />
                       </NameRow>
                     </li>
@@ -331,6 +337,7 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
           );
         })}
         {spaces.length > 0 && <AfterWorkPart ws={ws} dispatch={dispatch} say={say} />}
+        <TemplatesPart ws={ws} dispatch={dispatch} say={say} win={win} />
         <section className="cases__space cases__space--new" aria-label={CT.newSpace}>
           <AddForm label={CT.newSpace} hint={CT.newSpaceHint} disabled={spaces.length >= Cs.SPACE_MAX ? CT.fullSpaces(Cs.SPACE_MAX) : undefined} onAdd={addSpace} />
         </section>
@@ -572,5 +579,116 @@ function AfterWorkPart({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Act
         )}
       </section>
     </>
+  );
+}
+
+const TPL_SAVE = 'esource:casetplsave';
+
+/**
+ * V265 (F-116 Schritt 3, FS9/FS10): Case-Vorlagen – eigene (V1, „Als Vorlage“ am Case) und mitgelieferte (V2).
+ * Inhalt vor dem Anlegen zeigen; Anlegen auf dem Desk, aus dem der Dialog geöffnet wurde; Meldungen mit Rückgängig am Ort.
+ */
+function TemplatesPart({ ws, dispatch, say, win }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; win: string }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; undo?: Workspace; focus?: string } | null>(null);
+  const box = useRef<HTMLElement>(null);
+  const list = CTpl.templatesOf(ws);
+  const deskName = win ? (ws.windows.find((w) => w.id === win)?.name ?? win) : AT.mainDesk;
+  const tell = (text: string, undo?: Workspace) => {
+    setNote({ text, undo });
+    say(text);
+    window.setTimeout(() => box.current?.querySelector<HTMLElement>(undo ? '.cases__tplnote button' : '.cases__tplnote')?.focus(), 0);
+  };
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      const c = Cs.casesOf(ws).find((x) => x.id === id);
+      if (!c) return;
+      const t = CTpl.templateFromCase(ws, id, c.name, newId);
+      if (!t || !t.layouts.length) return tell(TT.noLayouts(c.name));
+      const next = CTpl.saveTemplate(ws, t);
+      if (!next) return tell(TT.full(CTpl.TEMPLATE_MAX));
+      dispatch({ type: 'replace', ws: next });
+      tell(TT.saved(t.name, t.layouts.length), ws);
+      box.current?.scrollIntoView({ block: 'nearest' });
+    };
+    window.addEventListener(TPL_SAVE, on);
+    return () => window.removeEventListener(TPL_SAVE, on);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const apply = (t: CTpl.CaseTemplate) => {
+    const r = CTpl.applyTemplate(ws, t, win, newId);
+    if (!r) return tell(TT.cannot);
+    dispatch({ type: 'replace', ws: r.ws });
+    const name = Cs.casesOf(r.ws).find((x) => x.id === r.caseId)?.name ?? t.name;
+    tell(TT.applied(name, deskName, r.skipped.filter((x) => x !== 'group'), r.skipped.includes('group')), ws);
+  };
+  const remove = (t: CTpl.CaseTemplate) => {
+    dispatch({ type: 'replace', ws: CTpl.removeTemplate(ws, t.id) });
+    tell(TT.removed(t.name), ws);
+  };
+  return (
+    <section ref={box} className="cases__space cases__tpls" aria-labelledby="cases-tpls">
+      <h3 id="cases-tpls" className="cases__subhead">{TT.head}</h3>
+      <p className="help__text cases__tplintro">{TT.intro}</p>
+      {note && (
+        <p className="cases__tplnote layouts__undo" role="status" tabIndex={-1}>
+          {note.text}{' '}
+          {note.undo && (
+            <button type="button" className="help__run" onClick={() => { dispatch({ type: 'replace', ws: note.undo! }); setNote(null); say(TT.undone); }}>
+              {CT.undo}
+            </button>
+          )}
+        </p>
+      )}
+      <ul className="cases__list cases__tpllist">
+        {list.map((t) => {
+          const pv = CTpl.previewOf(t);
+          const shown = open === t.id;
+          return (
+            <li key={t.id} className="cases__tpl">
+              <div className="cases__row">
+                <span className="cases__name">
+                  <b>{t.name}</b>
+                  <span className="cases__tplmeta">{` · ${TT.spaceLine(pv.space, pv.work)}${t.builtin ? ` · ${TT.builtin}` : ''}`}</span>
+                </span>
+                <span className="cases__tools">
+                  <button type="button" className="help__run" aria-expanded={shown} aria-controls={`tpl-${t.id}`} onClick={() => setOpen(shown ? null : t.id)}>
+                    {shown ? TT.hide : TT.show}
+                  </button>
+                  <button type="button" className="help__run" title={TT.applyHint(deskName)} onClick={() => apply(t)}>
+                    {TT.apply}
+                  </button>
+                  {!t.builtin && (
+                    <button type="button" className="help__run" onClick={() => remove(t)}>
+                      {TT.remove}
+                    </button>
+                  )}
+                </span>
+              </div>
+              {shown && (
+                <div id={`tpl-${t.id}`} className="cases__tplshow">
+                  {t.about && <p className="help__text">{t.about}</p>}
+                  {pv.layouts.map((l, i) => (
+                    <div key={i} className="cases__tpllayout">
+                      <span className="cases__tplhead">{TT.layoutLine(l.name, l.portals.length)}</span>
+                      <ul>
+                        {l.portals.map((p, k) => (
+                          <li key={k}>
+                            {p.name}
+                            {p.inGroup && pv.group ? <span className="cases__tplgroup">{` · ${TT.inGroup(pv.group)}`}</span> : null}
+                            <span className="cases__tplurl">{p.urls.length ? ` – ${p.urls.join(', ')}` : ` – ${TT.emptyTab}`}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                  <p className="help__text cases__tplnot">{TT.notIncluded}</p>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

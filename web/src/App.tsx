@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ZOOM_DEFAULT, fitFor, fitStart, frameWidth, nearestStep, shownZoom, zoomOf, zoomStep } from './workspace/zoom';
 import * as NS from './workspace/noteSources';
 import { focusWeekOf } from './components/FocusCockpit';
-import { NOTE_FOR_PAGE_EVENT, OPEN_NOTE_EVENT, OPEN_SOURCE_EVENT, type OpenSourceDetail } from './components/SourceChips';
+import { NOTE_FOR_PAGE_EVENT, OPEN_NOTE_EVENT, OPEN_SOURCE_EVENT, noteForPage, type OpenSourceDetail } from './components/SourceChips';
 import './App.css';
 import { usePause } from './workspace/usePause';
 import { PAUSE_CHOICES, SHOWN_CHOICES, keepTabOf, keptBySource, keptSources, pauseMinutes, shownMinutes, tabKey } from './workspace/pause';
@@ -48,6 +48,7 @@ import {
 import * as T from './workspace/tree';
 import type { Bookmark, PanelMeta, Slot } from './workspace/types';
 import { loadSyncMeta, mayStore, saveSyncMeta, storeImported } from './workspace/storage';
+import { backupDue } from './workspace/backupDue';
 import { FILE_NAME, deviceLabel, needsConfirm, readTransferFile, toTransferFile, transferFileName } from './workspace/transfer';
 import { type Selection, mergeParts } from './workspace/transferParts';
 import { TransferPick } from './components/TransferPick';
@@ -1579,6 +1580,13 @@ function DeskApp(props: DeskProps) {
     // V74: Startgröße 520 × 720 px (statt Mindestgröße 260 × 200) – in kleinen Slots ragt das Pad nach links bzw. oben
     const w = Math.min(1, Math.max(z.w, PAD_START.w / iw));
     const h = Math.min(1, Math.max(z.h, PAD_START.h / ih));
+    // V271 (Recherche: Seite und Notiz nebeneinander): Passt das Pad neben den Slot, liegt es daneben statt über der
+    // Seite – zuerst rechts, sonst links; nur wenn beides nicht geht, wie bisher über der rechten Hälfte.
+    if (r && r.w < 0.75) {
+      const y = Math.max(0, Math.min(r.y, 1 - h));
+      if (r.x + r.w + w <= 1.0001) return { x: r.x + r.w, y, w, h };
+      if (r.x - w >= -0.0001) return { x: Math.max(0, r.x - w), y, w, h };
+    }
     return { x: Math.max(0, Math.min(z.x + z.w - w, 1 - w)), y: Math.max(0, Math.min(z.y, 1 - h)), w, h };
   };
   // Beim ersten Zeigen bekommt ein Pad seinen Platz fest (danach bleibt es dort, auch wenn Slots wechseln).
@@ -3388,10 +3396,12 @@ function DeskApp(props: DeskProps) {
     }
     const ids = [newId(), newId()];
     const own = tasksMode && !!ref.view;
-    const r = padOpenResult(ws, { desk: win, ref, ids, own });
+    // V271: nur im Source bzw. Project Desk – dort ein frei schwebendes Pad nehmen, damit das Geöffnete sichtbar ist
+    const area = notesMode || tasksMode ? undefined : ('float' as const);
+    const r = padOpenResult(ws, { desk: win, ref, ids, own, area });
     if (r.result === 'missing') return notify(NOTE_TEXT.missing);
     setPadsHidden(false);
-    dispatch({ type: 'padOpen', desk: win, ref, ids, own });
+    dispatch({ type: 'padOpen', desk: win, ref, ids, own, area });
     if (h.kind === 'note') {
       pickInPad(r.sheet, h.note.id);
       focusPadNote(r.pad);
@@ -3503,13 +3513,21 @@ function DeskApp(props: DeskProps) {
   };
   /** F-206 Schritt 3 (P3): Note bzw. Sheet im obersten Pad anlegen (Suche, Hilfe). */
   const newNoteHere = (kind: 'note' | NoteViewKind, tpl?: string, focus = true) => {
+    // V271 (Recherche: Seite und Notiz gehören zusammen): Im Source Desk bekommt eine neue Notiz die Seite des aktiven
+    // Portals gleich als Quelle – wie „Neue Notiz zu dieser Seite“; sie öffnet frei schwebend neben der Seite.
+    if (kind === 'note' && !notesMode && !tasksMode && active) {
+      const pm = ws.panels.find((x) => x.id === active);
+      const tab = pm?.tabs.find((t) => t.id === pm.activeTab);
+      if (tab?.url) return noteForPage({ url: tab.url, title: NS.sourceForUrl(ws, tab.url)?.title || NS.pageTitle(tab.url) });
+    }
     const ids = [newId(), newId(), newId()];
     const by = ws.profile?.name || undefined;
     const own = tasksMode && kind !== 'note';
-    const r = padOpenResult(ws, { desk: win, create: kind, ids, by, tpl, own });
+    const area = notesMode || tasksMode ? undefined : ('float' as const);
+    const r = padOpenResult(ws, { desk: win, create: kind, ids, by, tpl, own, area });
     if (r.result === 'missing') return;
     setPadsHidden(false);
-    dispatch({ type: 'padCreate', desk: win, kind, ids, by, own, ...(tpl ? { tpl } : {}) });
+    dispatch({ type: 'padCreate', desk: win, kind, ids, by, own, area, ...(tpl ? { tpl } : {}) });
     // V88 (BL2): Fokus auf den neuen Reiter
     if (!focus) return;
     if (kind === 'kanban' && r.sheet) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-sheet="${r.sheet}"]`)?.focus(), 0);
@@ -5518,6 +5536,20 @@ function DeskApp(props: DeskProps) {
         <div className="tb-end">
           {/* V227 (Enrico 09:04 „ganz rechts kann dann der Synchronisieren-Button/Anzeige hin und der Einstellung-Button“) */}
           {/* F-169 Stufe 2: ruhiges Zeichen für den Abgleich (nur wenn eingerichtet) */}
+          {/* V271: ohne Abgleich – Erinnerung an eine Sicherung (Daten liegen sonst nur in diesem Browser) */}
+          {(() => {
+            if (!mayStore() || PROBE) return null;
+            const m = loadSyncMeta();
+            const due = backupDue(m, Date.now(), gist.status !== 'off');
+            if (due === null) return null;
+            const label = SYNC_TEXT.backupDue(due, !m.syncedAt);
+            return (
+              <button type="button" className="tb-sync tb-backup is-error" onClick={exportWorkspace} title={label} aria-label={label}>
+                <Icon name="transfer" size={15} />
+                <span className="tb-sync__dot" aria-hidden="true">!</span>
+              </button>
+            );
+          })()}
           {gist.status !== 'off' && (
             <button
               type="button"
@@ -5965,6 +5997,15 @@ function DeskApp(props: DeskProps) {
                 }}
               >
                 {MENU_TEXT.tourStart}
+              </Item>
+              {/* V271: Begriffe und Bedienelemente als eigene Tour (vorher Teil der Starttour) */}
+              <Item icon="tour" hint={MENU_TEXT.tourBasicsHint}
+                onClick={() => {
+                  close();
+                  setTour('basics');
+                }}
+              >
+                {MENU_TEXT.tourBasics}
               </Item>
               {/* F-173: Touren beim ersten Mal von selbst starten – ein/aus */}
               <Item checked={autoTours} onClick={switchAutoTours}>

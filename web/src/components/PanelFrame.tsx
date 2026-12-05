@@ -1852,6 +1852,7 @@ export function PanelFrame(p: Props) {
                 if (el && el.offsetParent !== null) el.focus();
                 else p.notify(H.addressHidden);
               }}
+              onGo={(t) => (looksLikeAddress(t) || !p.onSearch ? p.onNavigate(t) : p.onSearch(t))}
               onLibrary={() => setDrawer({ kind: 'collection' })}
               onStack={p.onAddHere}
               onClose={() => (closeLocked ? stageSay(STAGE_TEXT.lockedClose) : p.onClose())}

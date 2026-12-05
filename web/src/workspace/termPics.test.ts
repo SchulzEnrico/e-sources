@@ -72,13 +72,13 @@ describe('F-157 (V175): Schema-Bilder und Beispiele zu Begriffen', () => {
     for (const t of ['Kanban-Board', 'To-do-Liste', 'Eisenhower-Matrix', 'Sheet', 'Cockpit']) expect(picFor(t)).not.toBeNull();
   });
   it('B3: Tour-Schritte zeigen das Bild; der Stack-Schritt bleibt ohne Stack, mittig mit Bild', () => {
-    const all = tourSteps(() => true);
+    const all = tourSteps(() => true, TOURS.basics);
     expect(all.filter((s) => s.pic).map((s) => s.id)).toEqual(['desk', 'portal', 'stack', 'stage', 'view']);
-    const none = tourSteps((sel) => !sel.includes('.stack'));
+    const none = tourSteps((sel) => !sel.includes('.stack'), TOURS.basics);
     const st = none.find((s) => s.id === 'stack');
     expect(st?.target).toBeUndefined();
     expect(st?.pic).toBe('Stack');
-    expect(tourSteps(() => false).some((s) => s.id === 'portal')).toBe(false);
+    expect(tourSteps(() => false, TOURS.basics).some((s) => s.id === 'portal')).toBe(false);
   });
 });
 

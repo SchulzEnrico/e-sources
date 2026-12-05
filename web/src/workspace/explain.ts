@@ -84,6 +84,10 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'winLib', sel: '.win__coll', help: 'library' },
   { id: 'winStar', sel: '.win__star', help: 'source' },
   { id: 'winAddress', sel: '.win__address', help: 'portal' },
+  // V271: Adresszeile direkt im leeren Tab
+  { id: 'portalAddr', sel: '.ppick__addr', help: 'portal' },
+  // V271: Erinnerung an eine Sicherung
+  { id: 'backupDue', sel: '.toolbar .tb-backup' },
   { id: 'winZoom', sel: '.win__zoombtn', help: 'zoom' },
   { id: 'winDev', sel: '.win__devbtn', help: 'devMode' },
   { id: 'winStage', sel: '.win__stagebtn', help: 'mainStage', tour: 'stage' },

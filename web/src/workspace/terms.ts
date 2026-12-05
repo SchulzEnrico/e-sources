@@ -1491,6 +1491,9 @@ export const SYNC_TEXT = {
   undo: 'Rückgängig',
   undone: 'Stand dieses Geräts zurückgeholt – er wird jetzt an die anderen Geräte gesendet.',
   undoGone: 'Der vorherige Stand ist nicht mehr da.',
+  // V271: Erinnerung an eine Sicherung ohne Abgleich
+  backupDue: (days: number, never: boolean) => `${never ? 'Noch keine Sicherung' : `Letzte Sicherung vor ${days} Tagen`} – deine Daten liegen nur in diesem Browser. Klick: jetzt als Datei sichern (oder im Zahnrad › Daten & Geräte den Abgleich einrichten).`,
+  backupLabel: 'Sichern',
   badge: {
     idle: 'Abgleich aktiv',
     busy: 'Gleiche ab …',
@@ -6331,7 +6334,12 @@ export const PORTAL_SHOW_TEXT = {
   pageHint: 'Link in die Adresszeile eingeben oder hier hineinziehen',
   drop: 'Loslassen zum Öffnen',
   address: 'Adresse',
-  addressHint: 'Setzt den Cursor in die Adresszeile dieses Portals',
+  addressHint: 'Setzt den Cursor in die Adresszeile dieses Tabs',
+  /** V271: Adresszeile direkt im leeren Tab – immer sichtbar, auch wenn die Kopfzeile schmal ist. */
+  addrField: 'Adresse oder Suchbegriff für diesen Tab',
+  addrPlaceholder: 'Adresse oder Suchbegriff – Enter öffnet (oder Link hierher ziehen)',
+  addrGo: 'Öffnen',
+  addrGoHint: 'Öffnet die Adresse in diesem Tab; ein Suchbegriff startet die Web-Suche',
   library: 'Library',
   libraryHint: 'Eine gespeicherte Source aus der Library in diesem Tab öffnen',
   stack: 'Stapeln',
@@ -7162,6 +7170,8 @@ export const MENU_TEXT = {
   samplesAdded: (n: number) => `${n} Beispiel-Sources in 5 Kategorien angelegt – zu finden in der Library unter „Alle“.`,
   samplesAll: 'Die Beispiel-Sources sind schon alle da.',
   tourStart: 'Tour starten',
+  tourBasics: 'Tour „Bedienung im Detail“',
+  tourBasicsHint: 'Begriffe und Bedienelemente: Desk, Portal, Stack, Main Stage, View, Gruppen, Uhr, Fokusanzeige, Design',
   toursAuto: 'Touren automatisch zeigen',
 };
 
@@ -7229,6 +7239,8 @@ export const EXPLAIN_TEXT = {
     formBand: { name: 'Zwischenzeile', what: 'Oberziel über die ganze Breite der Tabelle, darunter seine Unterziele – wie die Oberziele (L1) in Tabelle 1 des Reports.', does: 'Code und Ziel stehen fett in der Zwischenzeile und lassen sich dort bearbeiten; im Bericht steht die Zeile über alle Spalten.' },
     formJoin: { name: 'Mehrere Angaben in einer Zelle', what: 'Wie im Report stehen zusammengehörige Angaben in einer Zelle untereinander, z. B. „Ziel:“ unter dem Tätigkeitsschwerpunkt, der Name unter dem Code oder „präventiv:“ und „korrektiv:“ bei den Maßnahmen.', does: 'Jede Angabe bleibt einzeln bearbeitbar. Blendet man eine Angabe über „Felder“ als eigene Spalte ein, steht sie nicht mehr doppelt in der Zelle.' },
     formScale: { name: 'Bewertung als Wort', what: 'Einstellung, Konfliktpotenzial und Macht stehen wie im Report als Wort (z. B. „positiv“, „gering“, „hoch“).', does: 'Auswahl der Wörter statt Zahl; gespeichert bleibt die Zahl, damit Portfolio und Auswertungen weiter rechnen.' },
+    backupDue: { name: 'Sichern (Erinnerung)', what: 'Erscheint ganz rechts oben mit rotem Ausrufezeichen, wenn kein Abgleich eingerichtet ist und deine Änderungen seit mehr als 3 Tagen nicht gesichert wurden.', does: 'Ein Klick speichert deinen Stand als Datei (alles oder eine Auswahl). Danach verschwindet der Knopf, bis wieder 3 Tage ungesichert vergangen sind. Mit dem Abgleich (Zahnrad › Daten & Geräte) sichert E-Sources von selbst.' },
+    portalAddr: { name: 'Adresszeile im leeren Tab', what: 'Das Eingabefeld mitten im leeren Tab – für eine Adresse (z. B. wikipedia.org) oder einen Suchbegriff.', does: 'Enter oder „Öffnen“ zeigt die Adresse in diesem Tab; ein Suchbegriff startet die Web-Suche. Ein Link lässt sich auch einfach hierher ziehen. Der Knopf „Adresse“ setzt den Cursor hinein.' },
     formSub: { name: 'Unterkapitel im Bericht', what: 'Die Zeile unter der Überschrift des Blatts – das Unterkapitel im Wortlaut des Leitfadens, z. B. „Darstellung von operationalisierten Zielen mit Sozialziel und Nichtziel“ in der Vorlage „Report 2020“.', does: 'Im Bericht steht sie als Überschrift des Unterkapitels; Blätter mit gleicher Nummer stehen darunter. Der Name des Blatts steht in der Beschriftung „Tabelle n: …“ bzw. „Abbildung n: …“ – E-Sources zählt sie durch und baut daraus Abbildungs-, Tabellen- und Anlagenverzeichnis mit Seitenzahlen. In einer eigenen Vorlage unter „Gliederung“ als Untertitel änderbar.' },
     formSum: { name: 'Summenzeile', what: 'Unter Tabellen, die im Report eine Summe haben (z. B. 5.2: Risikowert vor und nach Maßnahme, Kosten der Maßnahmen).', does: 'Rechnet aus den Zeilen; nichts einzugeben.' },
     formSign: { name: 'Ort, Datum und Unterschrift', what: 'Block unter einem Blatt, z. B. unter 16 „Eigenständigkeitserklärung“ in der Vorlage „Report 2020“ – wie die Freigabe im Steckbrief.', does: 'Ort, Datum und Name eintragen; „Unterschreiben“ öffnet die Schreibfläche für die Unterschrift in Tinte. Im Bericht steht die Tinte über der Linie, ohne Tinte der Name in Schreibschrift; Leeres bleibt als Linie zum Ausfüllen von Hand.' },

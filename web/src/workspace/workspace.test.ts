@@ -1652,10 +1652,11 @@ describe('F-156 Hilfe in der Suche', () => {
 
 describe('F-95 Tour', () => {
   it('überspringt Schritte ohne Ziel, behält die Begrüßung (V175: „Stack“, V176: „Main Stage“ bleiben mittig mit Bild)', () => {
-    const steps = Tour.tourSteps((sel) => !sel.includes('.stack'));
-    expect(steps[0].id).toBe('welcome');
+    // V271: Stack und Main Stage stehen jetzt in der Tour „Bedienung im Detail“ (basics)
+    const steps = Tour.tourSteps((sel) => !sel.includes('.stack'), Tour.TOURS.basics);
     expect(steps.find((s) => s.id === 'stack')?.target).toBeUndefined();
-    expect(Tour.tourSteps(() => false).map((s) => s.id)).toEqual(['welcome', 'stack', 'stage']);
+    expect(Tour.tourSteps(() => false, Tour.TOURS.basics).map((s) => s.id)).toEqual(['stack', 'stage']);
+    expect(Tour.tourSteps(() => false).map((s) => s.id)).toEqual(['welcome']);
   });
   it('jeder Schritt hat Text (aus der Hilfe), ids eindeutig; Tour ist in der Suche', () => {
     expect(Tour.TOUR.every((s) => s.text.trim().length > 20)).toBe(true);
@@ -1739,7 +1740,7 @@ describe('F-172 Tour „Cockpit“', () => {
   });
   it('Starttour unverändert erreichbar, eigene Merker je Tour', () => {
     expect(Tour.TOUR).toBe(Tour.TOURS.start);
-    expect(Tour.TOUR_KEY.start).toBe('esource.tour.v1');
+    expect(Tour.TOUR_KEY.start).toBe('esource.tour.v2');
     expect(Tour.TOUR_KEY.cockpit === Tour.TOUR_KEY.start).toBe(false);
   });
   it('F-171 Design-Tour im Dialog #design, F-174 Design in der Suche', () => {

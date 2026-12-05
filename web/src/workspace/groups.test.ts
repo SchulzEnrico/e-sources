@@ -105,9 +105,10 @@ describe('V209 F-64 Portal-Gruppen', () => {
     expect(tree.children.length).toBe(2);
   });
   it('V211 F-64 Rest: Tour-Schritt „Gruppen“ nach „View“, zeigt aufs Rad oder sonst aufs Portal', () => {
-    const ids = TOURS.start.map((s) => s.id);
+    // V271: Begriffe stehen jetzt in der Tour „Bedienung im Detail“ (basics)
+    const ids = TOURS.basics.map((s) => s.id);
     expect(ids.indexOf('groups')).toBe(ids.indexOf('view') + 1);
-    const g = TOURS.start.find((s) => s.id === 'groups')!;
+    const g = TOURS.basics.find((s) => s.id === 'groups')!;
     expect(g.target?.split(',')[0].trim()).toBe('.toolbar .tb-groupbox');
     expect(g.text).toContain('füllt die Gruppe den Desk');
   });

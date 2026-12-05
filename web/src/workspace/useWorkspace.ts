@@ -542,8 +542,8 @@ export type Action =
   | { type: 'noteSave'; id: string; by?: string }
   | { type: 'noteDiscard'; id: string }
   | { type: 'noteUndoDiscard'; undo: No.DraftUndo; by?: string }
-  | { type: 'padOpen'; desk: string; ref: No.NoteRef; ids: string[]; own?: boolean }
-  | { type: 'padCreate'; desk: string; kind: 'note' | NoteViewKind; ids: string[]; by?: string; tpl?: string; own?: boolean }
+  | { type: 'padOpen'; desk: string; ref: No.NoteRef; ids: string[]; own?: boolean; area?: Pd.PadArea }
+  | { type: 'padCreate'; desk: string; kind: 'note' | NoteViewKind; ids: string[]; by?: string; tpl?: string; own?: boolean; area?: Pd.PadArea }
   // V88 (BL): Board-Vorlagen
   | { type: 'tplFromBoard'; view: string; name: string; id: string }
   | { type: 'tplAdd'; tpl: Omit<BoardTemplate, 'id'>; id: string }
@@ -559,7 +559,7 @@ const ensureAll = (w: Workspace): Workspace => In.ensureInbox(Fk.ensureMatrices(
  * F-206 Schritt 3: Note/Sheet in einem Pad öffnen bzw. neu anlegen und öffnen (P3). Aufrufer und
  * Reducer rechnen mit denselben Ids, damit die Oberfläche weiß, welches Pad und Sheet entsteht.
  */
-export function padOpenResult(ws: Workspace, a: { desk: string; ref?: No.NoteRef; create?: 'note' | NoteViewKind; ids: string[]; by?: string; tpl?: string; own?: boolean }): Pd.OpenInPadResult & { id?: string } {
+export function padOpenResult(ws: Workspace, a: { desk: string; ref?: No.NoteRef; create?: 'note' | NoteViewKind; ids: string[]; by?: string; tpl?: string; own?: boolean; area?: Pd.PadArea }): Pd.OpenInPadResult & { id?: string } {
   const make = idSeq(a.ids);
   // V140 (F-237): mehrere Eisenhower-Matrizen erlaubt (vorher E3 „genau eine“)
   if (a.create) {
@@ -570,10 +570,10 @@ export function padOpenResult(ws: Workspace, a: { desk: string; ref?: No.NoteRef
         : a.create === 'kanban' && a.tpl
           ? BT.createBoard(ws, a.tpl, { id: make() })
           : No.createView(ws, a.create, No.defaultViewName(ws, a.create), { id: make() });
-    const r = a.create === 'note' ? Pd.openNoteInPad(made.ws, a.desk, made.id, { makeId: make }) : Pd.openSheetInPad(made.ws, a.desk, made.id, { makeId: make, own: a.own });
+    const r = a.create === 'note' ? Pd.openNoteInPad(made.ws, a.desk, made.id, { makeId: make, area: a.area }) : Pd.openSheetInPad(made.ws, a.desk, made.id, { makeId: make, area: a.area, own: a.own });
     return { ...r, id: made.id };
   }
-  return a.ref?.note ? Pd.openNoteInPad(ws, a.desk, a.ref.note, { makeId: make }) : Pd.openSheetInPad(ws, a.desk, a.ref?.view ?? '', { makeId: make, own: a.own });
+  return a.ref?.note ? Pd.openNoteInPad(ws, a.desk, a.ref.note, { makeId: make, area: a.area }) : Pd.openSheetInPad(ws, a.desk, a.ref?.view ?? '', { makeId: make, own: a.own, area: a.area });
 }
 
 /** Ids der Reihe nach ausgeben (danach zufällig) – Aufrufer und Reducer kommen so auf dieselben Ids. */
@@ -1185,9 +1185,9 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'inboxFromProject':
       return In.undoInboxToProject(ws, a.note, a.project, { by: a.by });
     case 'padOpen':
-      return padOpenResult(ws, { desk: a.desk, ref: a.ref, ids: a.ids, own: a.own }).ws;
+      return padOpenResult(ws, { desk: a.desk, ref: a.ref, ids: a.ids, own: a.own, area: a.area }).ws;
     case 'padCreate':
-      return padOpenResult(ws, { desk: a.desk, create: a.kind, ids: a.ids, by: a.by, tpl: a.tpl, own: a.own }).ws;
+      return padOpenResult(ws, { desk: a.desk, create: a.kind, ids: a.ids, by: a.by, tpl: a.tpl, own: a.own, area: a.area }).ws;
     case 'tplFromBoard': {
       const r = BT.templateFromBoard(ws, a.view, a.name, { id: a.id });
       return r.ok ? r.ws : ws;

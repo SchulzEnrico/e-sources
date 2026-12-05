@@ -43,7 +43,7 @@ export interface TourStep {
   link?: string;
 }
 
-export type TourId = 'start' | 'cockpit' | 'design' | 'import' | 'colors' | 'send' | 'sources' | 'dev' | 'sync' | 'notes' | 'stage' | 'feedback' | 'projects' | 'forms' | 'decisions' | 'web';
+export type TourId = 'start' | 'basics' | 'cockpit' | 'design' | 'import' | 'colors' | 'send' | 'sources' | 'dev' | 'sync' | 'notes' | 'stage' | 'feedback' | 'projects' | 'forms' | 'decisions' | 'web';
 
 const t = (id: string) => helpById(id)?.text ?? '';
 
@@ -70,37 +70,39 @@ const TM = TOUR_TEXT.more;
 
 const TOURS_RAW: Record<TourId, TourStep[]> = {
   start: [
+    // V271 (Enrico 05.12.: „eine Anwendung, die sich selbst erklärt und mit der ich direkt arbeiten kann“): Erste Schritte
+    // entlang der Arbeit – Recherche, Notizen, Dokumente, Aufgaben; die Begriffe stehen in der Tour „Bedienung im Detail“.
     {
       id: 'welcome',
       title: 'Willkommen bei E-Sources',
-      text: 'Dein Source Desk fürs Web: mehrere Webseiten nebeneinander, ohne den Überblick zu verlieren. Die Tour dauert eine Minute – mit → weiter, mit Esc beenden.',
+      text: 'E-Sources bündelt Recherche, Notizen, Dokumente und Aufgaben an einem Ort – so siehst du die Seite und deine Notiz dazu nebeneinander. Diese Tour zeigt in einer Minute die ersten Schritte – mit → weiter, mit Esc beenden.',
     },
+    { id: 'deskMode', title: 'Vier Arbeitsbereiche', target: '.toolbar .tb-mode', text: 'Das Rad oben wechselt den Arbeitsbereich: „Sources“ zeigt deine Webseiten in Portalen (Recherche), „Notes & Docs“ deine Notizen und Dokumente, „Tasks“ alle Aufgaben, „Projects“ deine Projekte. Drehen (Scrollen, Pfeile) und Klick oder Enter wechselt.' },
+    { id: 'addrField', title: 'Recherche beginnen', target: 'main .ppick__addr', topLeft: true, text: 'In einem leeren Tab tippst du eine Adresse (z. B. wikipedia.org) oder einen Suchbegriff und drückst Enter – die Seite erscheint hier, ein Suchbegriff startet die Web-Suche. Einen Link kannst du auch einfach hierher ziehen.' },
+    { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[data-address]', topLeft: true, text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
+    { id: 'star', title: 'Seite merken', target: 'main .win__star', topLeft: true, text: 'Der Stern in der Adresszeile speichert die Seite als Source in der Library – Titel und Kategorie sind schon vorgeschlagen. So findest du sie später über die Suche und in jedem Portal unter „Library“ wieder.' },
+    { id: 'newWheel', title: 'Notiz, Dokument, Aufgabe', target: '.toolbar .tb-newmenu', text: 'Über „New“ legst du Neues an: Note, Doc (Dokument), Task (Aufgabe), Project oder Source. Schnell geht es mit Alt/⌥+N (Notiz) und Alt/⌥+B (Aufgabe). Im Source Desk bekommt eine neue Notiz die gerade gezeigte Seite gleich als Quelle und öffnet sich daneben.' },
+    // V271: Ziel ist der rote Anfasser oben in der Mitte (vorher fand die Tour ihn nicht und übersprang den Schritt)
+    { id: 'search', title: 'Suchen', target: '.search-tab__tag', text: t('search') },
+    { id: 'feedback', title: 'Feedback', target: '.toolbar .tb-gear', text: 'Fehler gefunden, Wunsch oder Frage? Im Zahnrad steht ganz oben „Feedback …“ (oder Alt/⌥+F) – ein kleines Fenster öffnet sich genau hier; Titel und Art genügen, Ort und Gerät kommen automatisch mit. Die Zahl am Zahnrad zählt neue Meldungen. Alle deine Meldungen stehen im Cockpit am Rad „Feedback“ – mit eigener kurzer Tour.' },
+    { id: 'more', title: 'Mehr erfahren', target: '.toolbar .tb-gear', text: 'Was ein Desk, Slot, Stack oder die Main Stage ist, wie View, Gruppen, Uhr und Fokusanzeige arbeiten: Zahnrad › Touren › „Tour „Bedienung im Detail““. Eigene kurze Touren gibt es auch für Notizen, Projekte, Feedback und die Web-Suche.' },
+    { id: 'help', title: 'Hilfe und Einstellungen', target: '.toolbar .tb-gear', text: 'Im Zahnrad stehen oben die Hilfe (alle Funktionen und Tastenkürzel, auch mit der Taste ?) und Feedback, darunter die Einstellungen nach Kategorien – Darstellung, Anordnung & Bildschirm, Portale & Leistung, Werkzeuge, Web & Lesezeichen, Daten & Geräte, Profil & Beispiele, Touren. Unter „Touren“ startest du diese Tour wieder.' },
+    { id: 'explain', title: 'Erklären durch Anklicken', target: '.toolbar .tb-gear', text: 'Du willst wissen, was ein Knopf, ein Rad oder ein Feld macht? Zahnrad › Touren › „Erklären durch Anklicken“ – oder Alt/⌥+? (Taste ß/?). Dann löst ein Klick nichts aus, sondern startet eine kurze Tour: was es ist, was es tut und worauf es wirkt – mit Zeigen auf die betroffenen Stellen. Mit der Tastatur: Tab wandert, Enter erklärt. Esc beendet den Erklär-Modus.', action: 'Jetzt ausprobieren' },
+  ],
+  // V271: Begriffe und Bedienelemente (vorher Teil der Starttour)
+  basics: [
     { id: 'desk', title: 'Desk', target: '.toolbar .tb-win', pic: 'Desk', text: `${t('desk')} ${TM.desk}` },
     { id: 'portal', title: 'Portal', target: 'main section[data-panel-id]', pic: 'Portal', text: t('portal') + TM.portal },
-    { id: 'address', title: 'Adresse', target: 'main section[data-panel-id] input[data-address]', topLeft: true, text: 'Hier gibst du eine Adresse ein oder ziehst einen Link hinein – das Portal zeigt dann diese Source.' },
-    // V160 (Entscheidung V159 „Portale“): nur wenn ein leerer Tab zu sehen ist
     { id: 'emptyTab', title: 'Leerer Tab', target: 'main .ppick__bar', text: 'Ein leerer Tab legt nichts an, er zeigt – in einem festen Kasten, in dem beim Drehen nichts verrutscht: Das Rad „Zeigen“ wählt Seite, Sheets, Projekt oder Dokument. Bei „Sheets“ wählst du ein vorhandenes Sheet jeder Art aus deinen Pads, bei „Projekt“ Projekt und Ansicht – „Zeigen“ öffnet es hier. Neues legst du im Pad bzw. im Project Desk an.' },
     { id: 'stackAdd', title: 'Portal stapeln', target: 'main section[data-panel-id] .win__stack-add', text: t('newPortal') + TM.stackAdd },
     { id: 'stack', title: 'Stack', target: 'main .stack', expand: true, ring: '.stack__inner', pic: 'Stack', picIfMissing: true, text: t('stack') + TM.stack },
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', pic: 'Main Stage', picIfMissing: true, text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
-    // V227 (Enrico 01.12.): ein Rad „New“ statt NewSlot · NewDoc · NewTask
-    { id: 'newWheel', title: 'New', target: '.toolbar .tb-newmenu', text: 'Hinter „New“ stehen zwei Räder: das erste für Bedienelemente (Desk · Slot · Pad · Portal), das zweite für Inhalte (Note · Doc · Task · Project · Source). Drehen (Scrollen, Wischen, Pfeile) wählt, ein Klick oder Enter öffnet die Seite dazu; „‹ Zurück“ (← oder Esc) zeigt alle. Alt/⌥+N öffnet „Note“, Alt/⌥+B „Task“.' },
-    { id: 'deskMode', title: 'Notes & Docs Desk · Task Desk · Project Desk · Source Desk', target: '.toolbar .tb-mode', text: 'Vier Ansichten je Desk: „Notes“ ordnet die Pads wie Slots als Arbeitsfläche, „Tasks“ zeigt alle Aufgaben-Sheets mit „Alle Aufgaben“, „Projects“ Projektliste und Steckbrief, „Sources“ die Portale. Das Rad gilt je Desk.' },
     { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', pic: 'View', text: t('view') },
-    // V211 (F-64 Rest): Gruppen – zeigt auf das Rad „Gruppe“, solange es noch keine gibt auf das erste Portal
     { id: 'groups', title: 'Gruppen', target: '.toolbar .tb-groupbox, main section[data-panel-id]', text: 'Portale lassen sich zu Gruppen bündeln (z. B. „Recherche“): im Portal ⋮ › „Zu Gruppe …“. Sobald es Gruppen gibt, steht oben das Rad „Gruppe“ – es hebt eine Gruppe hervor, die übrigen Portale treten zurück (Alt/⌥+Umschalt+G reihum). Wie, stellst du im Zahnrad unter „Zurücktreten“ ein: Blasser, Pausiert oder Aus – bei „Aus“ füllt die Gruppe den Desk, mit „Alle“ kommt dein Aufbau zurück.' },
-    // V265 (F-116): Arbeit · Feierabend – auf das Rad, solange es keins gibt auf das Zahnrad (Dialog „Spaces und Cases“)
     { id: 'afterWork', title: 'Arbeit · Feierabend', target: '.toolbar .tb-awbox, .toolbar .tb-gear', text: 'Arbeit und Privates trennen: Hakst du im Dialog „Spaces und Cases“ (Suche „Spaces“) bei einem Space „Arbeit“ an und gibst den Desks ihren Space, steht oben das Rad „Arbeit · Feierabend“ (Alt/⌥+Umschalt+F). „Feierabend“ lässt alles aus Arbeits-Spaces ruhen – Desks, Portale, Pads, Notizen, Dokumente, Projekte, Suchtreffer und Erinnerungen. Nichts wird gelöscht; „Arbeit“ holt alles zurück. Einzelnes weicht über „Space: …“ im ⋮ ab.' },
-    // V224 (Rest F-252): Uhr mit Datum, Blatt „Timer · Kalender“
     { id: 'clock', title: 'Uhr, Timer und Kalender', target: '.tb-center .tb-clock', text: t('deskClock') },
-    { id: 'search', title: 'Suchen', target: '.toolbar .search-tab', text: t('search') },
     { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} ${TM.focusStart}` },
-    // V227 (Enrico 01.12.): „Design anpassen“ nur noch im Zahnrad › Darstellung
     { id: 'design', title: 'Design', target: '.toolbar .tb-gear', text: `${t('design')} ${TM.design}` },
-    { id: 'feedback', title: 'Feedback', target: '.toolbar .tb-gear', text: 'Fehler gefunden, Wunsch oder Frage? Im Zahnrad steht ganz oben „Feedback …“ (oder Alt/⌥+F) – ein kleines Fenster öffnet sich genau hier; Titel und Art genügen, Ort und Gerät kommen automatisch mit. Die Zahl am Zahnrad zählt neue Meldungen. Alle deine Meldungen stehen im Cockpit am Rad „Feedback“ – mit eigener kurzer Tour.' },
-    { id: 'help', title: 'Hilfe und Einstellungen', target: '.toolbar .tb-gear', text: 'Im Zahnrad stehen oben die Hilfe (alle Funktionen und Tastenkürzel, auch mit der Taste ?) und Feedback, darunter die Einstellungen nach Kategorien – Darstellung, Anordnung & Bildschirm, Portale & Leistung, Werkzeuge, Web & Lesezeichen, Daten & Geräte, Profil & Beispiele, Touren. Unter „Touren“ startest du diese Tour wieder.' },
-    // V234 (F-256, Enrico 14:23 „In die erste Tour … muss das auch direkt mit aufgenommen werden, dass es diese Erklärfunktion auf diese Weise gibt und wo er sie findet“)
-    { id: 'explain', title: 'Erklären durch Anklicken', target: '.toolbar .tb-gear', text: 'Du willst wissen, was ein Knopf, ein Rad oder ein Feld macht? Zahnrad › Touren › „Erklären durch Anklicken“ – oder Alt/⌥+? (Taste ß/?). Dann löst ein Klick nichts aus, sondern startet eine kurze Tour: was es ist, was es tut und worauf es wirkt – mit Zeigen auf die betroffenen Stellen. Mit der Tastatur: Tab wandert, Enter erklärt. Esc beendet den Erklär-Modus.', action: 'Jetzt ausprobieren' },
   ],
   // F-217 (V98): je Ansicht des Cockpit-Rads (NF-08) – gleicher Anfang, dann nur die Schritte der offenen Ansicht
   // (Klasse is-portals, is-notes, is-focus, is-persons, is-layouts, is-sources am #overview), gleiches Ende
@@ -1111,7 +1113,8 @@ export function tourSteps(has: (selector: string) => boolean, steps: TourStep[] 
 }
 
 /** Speicherschlüssel je Tour; die Starttour behält ihren bisherigen Schlüssel. */
-export const TOUR_KEY: Record<TourId, string> = { start: 'esource.tour.v1', cockpit: 'esource.tour.cockpit.v1', design: 'esource.tour.design.v1', import: 'esource.tour.import.v1', colors: 'esource.tour.colors.v1', send: 'esource.tour.send.v1', sources: 'esource.tour.sources.v1', dev: 'esource.tour.dev.v1', sync: 'esource.tour.sync.v1', notes: 'esource.tour.notes.v1', stage: 'esource.tour.stage.v1', feedback: 'esource.tour.feedback.v1', projects: 'esource.tour.projects.v1', forms: 'esource.tour.forms.v1', decisions: 'esource.tour.decisions.v1', web: 'esource.tour.web.v1' };
+// V271: Starttour neu („Erste Schritte“) – neuer Schlüssel, damit sie jedem einmal neu begegnet
+export const TOUR_KEY: Record<TourId, string> = { start: 'esource.tour.v2', basics: 'esource.tour.basics.v1', cockpit: 'esource.tour.cockpit.v1', design: 'esource.tour.design.v1', import: 'esource.tour.import.v1', colors: 'esource.tour.colors.v1', send: 'esource.tour.send.v1', sources: 'esource.tour.sources.v1', dev: 'esource.tour.dev.v1', sync: 'esource.tour.sync.v1', notes: 'esource.tour.notes.v1', stage: 'esource.tour.stage.v1', feedback: 'esource.tour.feedback.v1', projects: 'esource.tour.projects.v1', forms: 'esource.tour.forms.v1', decisions: 'esource.tour.decisions.v1', web: 'esource.tour.web.v1' };
 
 /** Wurde die Tour schon gezeigt (beendet oder übersprungen)? */
 export function tourSeen(id: TourId = 'start'): boolean {

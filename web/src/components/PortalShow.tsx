@@ -104,13 +104,17 @@ export function PortalPick(p: {
   linkOver: boolean;
   meta?: string;
   closeLocked?: boolean;
-  onAddress: () => void;
+  onAddress?: () => void;
+  /** V271: Adresse oder Suchbegriff aus der Adresszeile im leeren Tab öffnen. */
+  onGo?: (text: string) => void;
   onLibrary: () => void;
   onStack: () => void;
   onClose: () => void;
   say: (t: string) => void;
 }) {
   const { ws } = p;
+  const addrRef = useRef<HTMLInputElement>(null);
+  const [addr, setAddr] = useState('');
   const saved = useRef(load()).current;
   const grouped = Pd.sheetsByPad(ws);
   const sheets = grouped.map((g) => g.view);
@@ -235,7 +239,34 @@ export function PortalPick(p: {
       {/* ZT4: immer genau eine Hinweiszeile (+ „mehr“) – gleiche Höhe für jede Stellung */}
       <div className="ppick__hint" key={`h-${kind}`}>
         {kind === 'page' ? (
-          <p className="win__hint ppick__one">{p.linkOver ? T.drop : T.pageHint}</p>
+          p.linkOver || !p.onGo ? (
+            <p className="win__hint ppick__one">{p.linkOver ? T.drop : T.pageHint}</p>
+          ) : (
+            // V271: Adresszeile direkt im leeren Tab (Recherche zuerst) – Enter öffnet, Suchbegriff = Web-Suche
+            <form
+              className="ppick__addr"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const t = addr.trim();
+                if (t) p.onGo?.(t);
+              }}
+            >
+              <input
+                ref={addrRef}
+                value={addr}
+                onChange={(e) => setAddr(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && addr && (e.stopPropagation(), setAddr(''))}
+                placeholder={T.addrPlaceholder}
+                aria-label={T.addrField}
+                spellCheck={false}
+                autoComplete="off"
+                data-explain="portalAddr"
+              />
+              <button type="submit" className="newin__btn" title={T.addrGoHint} aria-disabled={addr.trim() ? undefined : true}>
+                {T.addrGo}
+              </button>
+            </form>
+          )
         ) : (
           <MoreLine store={kind === 'notes' ? 'portalNew' : kind === 'project' ? 'portalNewProject' : 'portalDoc'} className="win__hint ppick__more">
             {`${kind === 'notes' && !sheets.length ? `${T.noSheets} ` : kind === 'project' && !projects.length ? `${T.noProjects} ` : kind === 'doc' && !docs.length ? `${T.noDocs} ` : ''}${kind === 'notes' ? T.newInPadMore : kind === 'project' ? T.newProjectMore : T.docMore}`}
@@ -247,7 +278,7 @@ export function PortalPick(p: {
         <span className="ppick__left" key={`l-${kind}`}>
           {kind === 'page' ? (
             <>
-              <button type="button" className="newin__btn" onClick={p.onAddress} title={T.addressHint}>
+              <button type="button" className="newin__btn" onClick={() => (addrRef.current ? addrRef.current.focus() : p.onAddress?.())} title={T.addressHint}>
                 <Icon name="search" size={16} />
                 {T.address}
               </button>

@@ -1132,7 +1132,8 @@ button.is-off:hover,
 }
 .win__address {
   flex: 1;
-  min-width: 4em;
+  /* V271: Adresszeile bleibt benutzbar (vorher bis auf 38 px gequetscht) – reicht der Platz nicht, bricht die Leiste um */
+  min-width: 11em;
   display: flex;
 }
 .win__address input {
@@ -9906,6 +9907,8 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
   border-radius: 12px;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(var(--accent-rgb), 0.35) !important;
 }
+/* V271: In der aufgeklappten Portal-Leiste hat die Adresszeile feste, gut nutzbare Breite (vorher 38 px) */
+.win__bar.is-ovf-open > .win__address { order: 0 !important; flex: 0 0 auto !important; width: min(22em, 60vw) !important; min-width: 12em !important; }
 .is-ovf-open.is-ovf-vertical { flex-direction: column !important; align-items: stretch !important; max-height: calc(100vh - var(--ovf-y, 8px) - 8px); overflow-y: auto !important; }
 .is-ovf-open.is-ovf-vertical > * { max-width: none !important; }
 .ovf-measure { container-type: normal !important; contain: none !important; position: absolute !important; visibility: hidden !important; width: max-content !important; max-width: none !important; flex-wrap: nowrap !important; overflow: visible !important; }
@@ -13196,6 +13199,12 @@ body.is-explaining, body.is-explaining * { cursor: help !important; }
 .ppick__go.is-off { opacity: 0.4; cursor: not-allowed; }
 .ppick__hint { width: 100%; max-width: min(64ch, 100%); min-height: 1.6em; display: flex; justify-content: center; }
 .ppick__one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* V271: Adresszeile direkt im leeren Tab – volle Breite der Leiste, gut lesbar, Fokus deutlich */
+.ppick__addr { display: flex; gap: 0.4rem; width: 100%; align-items: center; }
+.ppick__addr input { flex: 1; min-width: 0; font: inherit; font-size: 0.95em; color: var(--text); background: linear-gradient(145deg, var(--well-a), var(--well-b)); border: 1px solid rgba(var(--tint), 0.18); border-radius: 9px; padding: 6px 12px; box-shadow: inset 2px 2px 5px rgba(var(--lo), 0.7), inset -1px -1px 3px rgba(var(--hi), 0.04); }
+.ppick__addr input::placeholder { color: var(--muted); opacity: 1; }
+.ppick__addr input:focus { outline: none; box-shadow: inset 2px 2px 5px rgba(var(--lo), 0.7), 0 0 0 2px rgba(var(--accent-rgb), 0.7), 0 0 12px var(--glow); }
+.ppick__addr button { flex: none; }
 .ppick__acts.ppick__acts--fixed { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 680px; margin-top: 2px; }
 .ppick__left { display: flex; justify-content: flex-end; gap: 8px; }
 .ppick__right { display: flex; justify-content: flex-start; gap: 8px; }
@@ -13559,3 +13568,96 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .pjf__word > span { white-space: nowrap; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 /* Vorsilben aus mehreren Wörtern („geschätzter Nutzen“) brechen zwischen den Wörtern bzw. mit Trennstrich, nie über den Rand */
 .pjf__joinLbl { overflow-wrap: normal; word-break: normal; hyphens: auto; min-width: 0; max-width: 100%; }
+
+/* V271 (Enrico 12:30: „Alle Projekte, Gleich verteilen, Desk wechseln, Synchronisierung und Einstellungen sind sehr
+   schlecht als Buttons zu erkennen – stört die sonst edle Optik“). Allgemeine Regel: Jeder Knopf der Kopfleiste trägt
+   denselben Glasknopf wie die Räder (schwarzes Glas, Rahmen aus schwarzem Chrom, glänzende obere Hälfte, Glanzpunkt,
+   Schatten). Symbolknöpfe rund, Knöpfe mit Text als Pille. Nur in den modernen Darstellungen – die Retro-Designs
+   behalten die Bedienelemente ihres Systems. */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip) {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #e6e9ec;
+  background:
+    radial-gradient(120% 90% at 50% 120%, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 60%) padding-box,
+    linear-gradient(180deg, #2a2c2f 0%, #111214 48%, #000 52%, #050506 100%) padding-box,
+    linear-gradient(180deg, #8a9098 0%, #3b3f45 22%, #08090a 50%, #26292d 72%, #6c727a 100%) border-box;
+  box-shadow:
+    0 0 0 1px #000,
+    0 4px 6px -2px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  opacity: 1;
+  filter: none;
+}
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x) {
+  width: 30px;
+  padding: 0;
+}
+/* Glanz oben und Glanzpunkt oben rechts – unter Symbol und Schrift */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip)::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 1px;
+  height: 46%;
+  border-radius: 999px 999px 40% 40% / 999px 999px 60% 60%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.08));
+  pointer-events: none;
+  z-index: -1;
+}
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip)::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, rgba(255, 255, 255, 0.9) 0 1.4px, transparent 2px);
+  pointer-events: none;
+  z-index: -1;
+}
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip) :is(svg, .icon) {
+  color: #e6e9ec;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
+}
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar .dpj__chip { padding: 0 13px 0 10px; font-weight: 600; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
+/* Spezifität: schlägt die Neumorph-Regel V234 (.toolbar.toolbar.toolbar button:not(…)) – nur für diese Knöpfe */
+/* Hover wie bei den Rädern: außen glüht die Akzentfarbe; gedrückt/offen ebenso */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip):is(:hover, [aria-expanded='true'], [aria-pressed='true'], .on) {
+  box-shadow:
+    0 0 0 1px rgba(var(--accent-rgb), 0.95),
+    0 0 12px rgba(var(--accent-rgb), 0.55),
+    0 4px 6px -2px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+/* Tastaturfokus deutlicher als Hover (wie V206 bei den Rädern) */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip):focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 3px var(--bg),
+    0 0 0 5px rgb(var(--accent-rgb)),
+    0 0 0 6px var(--text),
+    0 0 14px 4px rgba(var(--accent-rgb), 0.5);
+}
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar .tb-sync.is-idle { opacity: 1; }
+@media (forced-colors: active) {
+  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip) { border-color: ButtonText !important; }
+  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip)::before,
+  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip)::after { display: none; }
+}
+
+/* V271 (Enrico 12:33: „die Rahmen davon sollten alle schmaler sein“): Chromrahmen aller Glasknöpfe – Kopfleiste wie
+   Räder (NF-08, gleiches Aussehen) – 1 px statt 2 px, schwarze Fuge außen nur noch als Hauch. */
+.mwheel__dial,
+.nedit__hbtn .nedit__hwheel .rpick__wheelwrap { border-width: 1px; }

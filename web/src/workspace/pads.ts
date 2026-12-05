@@ -181,6 +181,14 @@ export function raisePad(ws: Workspace, padId: string): Workspace {
 
 /** Oberstes (aktives) Pad eines Desks. */
 export const topPad = (ws: Workspace, desk: string): Pad | undefined => padsOn(ws, desk).at(-1);
+/**
+ * V271 (Regel: Neues erscheint dort, wo man gerade ist): Bereich, in dem ein Pad sichtbar ist. „float“ = frei über den
+ * Portalen (Source Desk, Project Desk) – ohne Kennzeichen „notes“ bzw. „tasks“; ins Dock gelegte zählen überall.
+ */
+export type PadArea = 'float' | 'notes' | 'tasks';
+export const inArea = (p: Pad, area: PadArea): boolean => !!p.docked || (area === 'notes' ? !!p.notes : area === 'tasks' ? !!p.tasks : !p.notes && !p.tasks);
+/** Oberstes Pad des Desks, das im Bereich sichtbar ist (ohne Bereich: wie `topPad`). */
+export const topPadIn = (ws: Workspace, desk: string, area?: PadArea): Pad | undefined => (area ? padsOn(ws, desk).filter((p) => inArea(p, area)).at(-1) : topPad(ws, desk));
 
 /** Pad und Sheet, in denen eine Note bzw. ein Sheet gerade offen ist (Suche: „schon offen“). */
 export function padShowing(ws: Workspace, ref: { note?: string; view?: string }): { pad: Pad; sheet: string } | null {
@@ -209,14 +217,14 @@ function blockName(ws: Workspace, base = 'Notizblock'): string {
  * Notizblock des obersten Pads auf dem Desk (aktives Sheet, wenn es ein Notizblock ist, sonst der
  * erste Notizblock, sonst ein neuer Reiter); ohne Pad oder bei vollem Pad: neues Pad mit Notizblock.
  */
-export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts: { makeId?: () => string } = {}): OpenInPadResult {
+export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts: { makeId?: () => string; area?: PadArea } = {}): OpenInPadResult {
   if (!noteById(ws, noteId)) return { result: 'missing', ws };
   for (const p of [...padsOn(ws, desk).reverse(), ...padsOf(ws).filter((x) => x.desk !== desk)]) {
     const s = p.sheets.find((id) => idsIn(viewById(ws, id)!).includes(noteId));
     if (s) return { result: 'shown', ws: raisePad(showSheet(ws, p.id, s), p.id), pad: p.id, sheet: s };
   }
   const make = opts.makeId ?? newId;
-  const top = topPad(ws, desk);
+  const top = topPadIn(ws, desk, opts.area);
   // V67: ohne Pad auf dem Desk lieber den eigenen (geschlossenen) Notizblock der Note wieder öffnen als einen neuen anlegen
   if (!top) {
     const own = viewsOf(ws).find((v) => v.kind === 'block' && !padWith(ws, v.id) && idsIn(v).includes(noteId));
@@ -237,7 +245,7 @@ export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts:
   if (!sheet || !pad) {
     const v = createView(next, 'block', blockName(next), { makeId: make });
     const c = createPad(v.ws, desk, [v.id], { id: make() });
-    next = c.ws;
+    next = opts.area === 'notes' ? setNotesOnly(c.ws, [c.id], true) : c.ws;
     pad = c.id;
     sheet = v.id;
   }
@@ -248,12 +256,12 @@ export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts:
 }
 
 /** P3: Sheet öffnen – offen: dorthin; sonst Reiter im obersten Pad (bei 9 Sheets oder ohne Pad: neues Pad). */
-export function openSheetInPad(ws: Workspace, desk: string, sheetId: string, opts: { makeId?: () => string; own?: boolean } = {}): OpenInPadResult {
+export function openSheetInPad(ws: Workspace, desk: string, sheetId: string, opts: { makeId?: () => string; own?: boolean; area?: PadArea } = {}): OpenInPadResult {
   if (!viewById(ws, sheetId)) return { result: 'missing', ws };
   const there = padWith(ws, sheetId);
   if (there) return { result: 'shown', ws: raisePad(showSheet(ws, there.id, sheetId), there.id), pad: there.id, sheet: sheetId };
   // V191 (F-250, L1): im Task Desk bekommt jedes neu geöffnete Sheet eine eigene Kachel (eigenes Pad)
-  const top = opts.own ? undefined : topPad(ws, desk);
+  const top = opts.own ? undefined : topPadIn(ws, desk, opts.area);
   if (top) {
     const r = addSheet(ws, top.id, sheetId);
     if (r.ok) return { result: 'opened', ws: raisePad(r.ws, top.id), pad: top.id, sheet: sheetId };

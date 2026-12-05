@@ -70,10 +70,16 @@ export function BookmarkEditor(props: {
   onEditOther?: (b: Bookmark) => void;
 }) {
   const { ws, bookmark: b } = props;
-  const [title, setTitle] = useState(b.title);
+  // V271 (Regel: Vorschläge gleich einsetzen): Bei einer neuen Source stehen der vorgeschlagene Titel und die
+  // vorgeschlagene Kategorie schon im Feld – ändern geht wie immer; „Übernehmen“ braucht es dann nicht mehr.
+  const first = useRef<ReturnType<typeof sourceSuggestions> | null>(null);
+  const cat0 = ws.categories.some((c) => c.id === b.category) ? b.category : ws.categories.length ? NO_CATEGORY : NEW;
+  if (first.current === null) first.current = props.isNew ? sourceSuggestions(ws, { id: b.id, title: b.title, url: b.url, category: cat0 === NEW ? NO_CATEGORY : cat0 }) : null;
+  const pre = first.current;
+  const [title, setTitle] = useState(pre?.title ?? b.title);
   const [url, setUrl] = useState(b.url);
-  const [category, setCategory] = useState(ws.categories.some((c) => c.id === b.category) ? b.category : ws.categories.length ? NO_CATEGORY : NEW);
-  const [newCat, setNewCat] = useState('');
+  const [category, setCategory] = useState(pre?.category ? (pre.category.id !== undefined ? pre.category.id : NEW) : cat0);
+  const [newCat, setNewCat] = useState(pre?.category && pre.category.id === undefined ? pre.category.name : '');
   const [tags, setTags] = useState(b.tags.join(', '));
   const [note, setNote] = useState(b.note ?? '');
   const [panels, setPanels] = useState<string[]>(b.panels);

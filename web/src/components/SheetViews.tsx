@@ -40,7 +40,7 @@ import { INBOX_TEXT, INK_TEXT } from '../workspace/terms';
 import * as Ink from '../workspace/ink';
 import { openInk } from '../workspace/inkStore';
 import { cardParts, foldInCard } from '../workspace/cardParts';
-import { cardSel, focusAfterUndo } from './keepFocus';
+import { cardSel, focusAfterUndo, focusUndo } from './keepFocus';
 
 export type SheetCmd = { k: 'home' | 'new' | 'go' | 'search'; n: number; id?: string };
 export type Show = 'open' | 'all';
@@ -102,10 +102,14 @@ export function MoveToBar(props: { ws: Workspace; dispatch: Dispatch<Action>; sh
   const from = No.viewById(ws, sheetId)?.name ?? '';
   const by = ws.profile?.name || undefined;
   const pick = (to: NoteView) => {
+    const at = Sh.spotOf(ws, sheetId, noteId); // V284: „Rückgängig“ setzt den Eintrag an seine alte Stelle
     dispatch({ type: 'sheetMoveTo', note: noteId, from: sheetId, to: to.id, by });
     const text = SHEET_TEXT.movedTo(title, to.name);
     say(text);
-    props.notice({ text, focus: cardSel(noteId), undo: () => (dispatch({ type: 'sheetMoveTo', note: noteId, from: to.id, to: sheetId, by }), say(SHEET_TEXT.moveBack(title, from))) });
+    props.notice({ text, focus: cardSel(noteId), undo: () => (dispatch({ type: 'sheetMoveTo', note: noteId, from: to.id, to: sheetId, by, ...(at ? { at } : {}) }), say(SHEET_TEXT.moveBack(title, from))) });
+    // V284 (allgemeine Regel „Nach dem Verschieben ist Rückgängig erreichbar“, wie V281 beim Verwerfen): der Eintrag ist fort –
+    // der Fokus steht auf „Rückgängig“ der Meldung am Ort, nicht auf einem fremden Eintrag
+    focusUndo(box.current);
     props.onClose();
   };
   // V141 (K14 I5): aus dem Eingang auch ins Projekt – die Notiz wird Vorgang und verlässt den Eingang
@@ -116,6 +120,7 @@ export function MoveToBar(props: { ws: Workspace; dispatch: Dispatch<Action>; sh
     const text = INBOX_TEXT.movedToProject(title, name);
     say(text);
     props.notice({ text, focus: cardSel(noteId), undo: () => (dispatch({ type: 'inboxFromProject', note: noteId, project: was, by }), say(INBOX_TEXT.backFromProject(title))) });
+    focusUndo(box.current);
     props.onClose();
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {

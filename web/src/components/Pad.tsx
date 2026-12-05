@@ -10,7 +10,7 @@ import { sheetProject } from '../workspace/taskDesk';
 import { askFeedback } from './FeedbackQuick';
 import { INBOX_TEXT, FEEDBACK_TEXT, KIT_TEXT, PAD_STAGE_TEXT } from '../workspace/terms';
 import * as In from '../workspace/inbox';
-import { type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent, type ReactNode, Fragment, useEffect, useRef, useState } from 'react';
 import { useKeyboard } from './useKeyboard';
 import { FreeArea, FreeMark } from './FreeMark';
 import { EmptyPick } from './EmptyPick';
@@ -64,7 +64,7 @@ import { Icon } from './Icon';
 import { boardTags } from '../workspace/tags';
 import { avoidStage, overlaps } from '../workspace/stage';
 import type { FRect } from '../workspace/tree';
-import { TodoSheet } from './SheetViews';
+import { MoveToBar, TodoSheet } from './SheetViews';
 import { KanbanSheet } from './KanbanSheet';
 import { MatrixSheet } from './MatrixSheet';
 import { RemindAlarm, useReminders } from './RemindAlarm';
@@ -1368,6 +1368,16 @@ export function NoteBlock(props: {
     }
   };
   const listRef = useRef<HTMLUListElement>(null);
+  // V284 (Leitsatz „gleicher Aufbau“): Taste V verschiebt einen Eintrag wie in To-do, Kanban und Matrix in ein anderes Sheet
+  const [moving, setMoving] = useState<string | null>(null);
+  // Stelle des eben verschobenen Eintrags – dort steht die Meldung mit „Rückgängig“ (Meldungen am Ort)
+  const [movedAt, setMovedAt] = useState<number | null>(null);
+  const itemKey = (e: KeyboardEvent<HTMLButtonElement>, id: string) => {
+    if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      setMoving(id);
+    }
+  };
   const reminders = useReminders(notes, { sound: switchOf(ws, 'remindSound') === 'on', system: switchOf(ws, 'remindSystem') === 'on' });
   // V68: Meldungen im Notizblock selbst (in der Note bzw. oben in der Liste), nicht unten am Rand
   const [msg, setMsg] = useState<Notice | null>(null);
@@ -1381,6 +1391,19 @@ export function NoteBlock(props: {
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const runUndo = msg?.undo ? () => (setMsg(null), msg.undo!()) : undefined;
   const shown = msg ? { ...msg, ...(runUndo ? { undo: runUndo } : {}) } : null;
+  useEffect(() => {
+    if (!msg) setMovedAt(null);
+  }, [msg]);
+  const msgLine = (s: Notice, cls: string) => (
+    <p className={cls} role="status">
+      {s.text}
+      {s.undo && (
+        <button type="button" className="note__undo" onClick={(e) => (focusAfterUndo(e.currentTarget.closest('.nblock'), s), s.undo!())}>
+          {PAUSE_TEXT.undo}
+        </button>
+      )}
+    </p>
+  );
   // Note verschwunden (gelöscht, verschoben) → Auswahl lösen
   useEffect(() => {
     if (props.picked && !open) onPick(null);
@@ -1464,7 +1487,7 @@ export function NoteBlock(props: {
         {find && !shownNotes.length && notes.length > 0 && <p className="nblock__empty">{FOOT_TEXT.findNone}</p>}
         {shownNotes.length ? (
           <ul className="nblock__list" aria-label={PAD_TEXT.list} ref={listRef}>
-            {shownNotes.map((raw) => {
+            {shownNotes.map((raw, idx) => {
               const n = No.shownNote(raw);
               const t = No.titleOf(n) || NOTE_TEXT.untitled;
               const draft = No.hasDraft(raw);
@@ -1474,7 +1497,9 @@ export function NoteBlock(props: {
               const mark = tone ? AUDIO_TEXT.listTone : spoken ? AUDIO_TEXT.listVoice : '';
               const pic = No.hasImage(n);
               return (
-                <li key={n.id}>
+                <Fragment key={n.id}>
+                {!open && shown && movedAt === idx && <li className="nblock__msgrow">{msgLine(shown, 'nblock__msg')}</li>}
+                <li>
                   <button
                     type="button"
                     data-note={n.id}
@@ -1485,9 +1510,12 @@ export function NoteBlock(props: {
                       e.dataTransfer.setData(DRAG_NOTE, n.id);
                     }}
                     className={`nblock__item${n.id === open ? ' is-on' : ''}${No.isFinished(n.state) ? ' is-done' : ''}${draft ? ' is-draft' : ''}${spoken ? ' is-voice' : ''}${tone ? ' has-tone' : ''}`}
+                    data-row={n.id}
                     aria-current={n.id === open ? 'true' : undefined}
-                    title={mark ? `${t} – ${tone && No.isVoiceNote(raw) ? `${AUDIO_TEXT.listVoice} ${mark}` : mark}` : t}
+                    aria-keyshortcuts="V"
+                    title={`${mark ? `${t} – ${tone && No.isVoiceNote(raw) ? `${AUDIO_TEXT.listVoice} ${mark}` : mark}` : t} · ${PAD_TEXT.itemMoveKey}`}
                     onClick={() => pick(n.id)}
+                    onKeyDown={(e) => itemKey(e, n.id)}
                   >
                     {/* V69: Kürzel für die schmale Randleiste (Liste verschwindet nie ganz) */}
                     <span className="nblock__mono" aria-hidden="true">{t.trim().charAt(0).toUpperCase() || '·'}</span>
@@ -1521,12 +1549,33 @@ export function NoteBlock(props: {
                       {raw.remind && <span className="nblock__when"> · {remindLabel(raw.remind.at)}</span>}
                     </span>
                   </button>
+                  {moving === n.id && (
+                    <MoveToBar
+                      ws={ws}
+                      dispatch={dispatch}
+                      sheetId={sheetId}
+                      noteId={n.id}
+                      say={props.say}
+                      notice={(m) => (setMovedAt(shownNotes.findIndex((x) => x.id === n.id)), notice(m))}
+                      onClose={() => {
+                        const id = moving;
+                        setMoving(null);
+                        window.setTimeout(() => (listRef.current?.querySelector<HTMLElement>(`[data-note="${id}"]`) ?? listRef.current?.querySelector<HTMLElement>('button'))?.focus(), 0);
+                      }}
+                    />
+                  )}
                 </li>
+                </Fragment>
               );
             })}
+            {!open && shown && movedAt !== null && movedAt >= shownNotes.length && <li className="nblock__msgrow">{msgLine(shown, 'nblock__msg')}</li>}
           </ul>
         ) : find ? null : (
-          <p className="nblock__empty">{PAD_TEXT.empty}</p>
+          <>
+            {/* V284: letzter Eintrag verschoben – die Meldung steht dort, wo er war */}
+            {!open && shown && movedAt !== null && <div className="nblock__msgrow">{msgLine(shown, 'nblock__msg')}</div>}
+            <p className="nblock__empty">{PAD_TEXT.empty}</p>
+          </>
         )}
       </div>
       <div className="nblock__main">
@@ -1556,19 +1605,10 @@ export function NoteBlock(props: {
       </div>
       {/* V74 (Wunsch Enrico): ohne offene Note erscheinen Meldungen unten in der Notizfläche – dort, wo eben
           noch Speichern/Verwerfen/Schließen standen –, nicht in der Seitenleiste */}
-      {!open && (shown || reminders.shown.length > 0) && (
+      {!open && ((shown && movedAt === null) || reminders.shown.length > 0) && (
         <div className="nblock__float">
           <RemindAlarm r={reminders} onOpen={pick} />
-          {shown && (
-            <p className="nblock__msg" role="status">
-              {shown.text}
-              {shown.undo && (
-                <button type="button" className="note__undo" onClick={(e) => (focusAfterUndo(e.currentTarget.closest('.nblock'), shown), shown.undo!())}>
-                  {PAUSE_TEXT.undo}
-                </button>
-              )}
-            </p>
-          )}
+          {shown && movedAt === null && msgLine(shown, 'nblock__msg')}
         </div>
       )}
     </div>

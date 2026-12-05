@@ -4,7 +4,7 @@
  * Rückverweise („Erwähnt in“) werden aus allen Notiztexten berechnet – kein eigenes Feld, Dateiformat bleibt.
  */
 import type { Note, Workspace } from './types';
-import { notesOf, noteById, titleOf, viewsOf, idsIn } from './notes';
+import { notesOf, noteById, titleOf, viewsOf, idsIn, shownNote } from './notes';
 import { docById, docsOf } from './docs';
 import * as ND from './noteDoc';
 
@@ -47,6 +47,31 @@ export function mentionsOf(ws: Workspace, id: string): Note[] {
   return notesOf(ws)
     .filter((n) => n.id !== id && !n.unsaved && n.text.includes(tag) && ND.refIds(n.text).includes(id))
     .sort((a, b) => b.changed - a.changed);
+}
+
+export interface Mention {
+  note: Note;
+  /** Titel, wie die verweisende Notiz ihn gerade zeigt (mit Entwurf) */
+  title: string;
+  /** Verweis steht nur im Entwurf (noch nicht gespeichert) */
+  draft: boolean;
+}
+
+/**
+ * V284 (F-268 Feinschliff): „Erwähnt in“ zählt auch Verweise, die erst im Entwurf stehen – gespeicherte zuerst als solche,
+ * sonst als „Entwurf“ gekennzeichnet. Ein leerer, nie gespeicherter Entwurf zählt nicht (er hätte keinen Text).
+ */
+export function mentionsLive(ws: Workspace, id: string): Mention[] {
+  const tag = `|${id}]]`;
+  const out: Mention[] = [];
+  for (const n of notesOf(ws)) {
+    if (n.id === id) continue;
+    const shown = shownNote(n);
+    const saved = !n.unsaved && n.text.includes(tag) && ND.refIds(n.text).includes(id);
+    const live = !saved && shown.text.includes(tag) && ND.refIds(shown.text).includes(id);
+    if (saved || live) out.push({ note: n, title: plainTitle(shown), draft: !saved });
+  }
+  return out.sort((a, b) => Number(a.draft) - Number(b.draft) || b.note.changed - a.note.changed);
 }
 
 const fits = (title: string, words: string[]) => {

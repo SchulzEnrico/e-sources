@@ -114,18 +114,36 @@ export function moveTargets(ws: Workspace, from: string): NoteView[] {
  * die zu ihrem Zustand passt (erledigt → erste Erledigt-Spalte, in Arbeit → erste In-Arbeit-Spalte),
  * sonst in der ersten Spalte; der Zustand bleibt dabei, wo er passt.
  */
-export function moveToSheet(ws: Workspace, noteId: string, from: string, to: string, act: No.Act = {}): CardResult {
+/** V284: Stelle eines Eintrags in einem Sheet (Liste: Platz; Kanban: Spalte und Platz) – für „Rückgängig“ an die alte Stelle. */
+export interface SheetSpot {
+  index?: number;
+  col?: string;
+}
+export function spotOf(ws: Workspace, viewId: string, noteId: string): SheetSpot | undefined {
+  const v = No.viewById(ws, viewId);
+  if (!v) return undefined;
+  if (v.kind !== 'kanban') {
+    const i = v.ids.indexOf(noteId);
+    return i < 0 ? undefined : { index: i };
+  }
+  const c = colOf(v, noteId);
+  return c ? { col: c.id, index: c.ids.indexOf(noteId) } : undefined;
+}
+
+export function moveToSheet(ws: Workspace, noteId: string, from: string, to: string, act: No.Act = {}, at?: SheetSpot): CardResult {
   const n = No.noteById(ws, noteId);
   const v = No.viewById(ws, to);
   if (!n || !v) return { ok: false, reason: 'missing' };
-  if (v.kind !== 'kanban') return No.placeNote(ws, noteId, { view: to }, { ...act, from });
+  if (v.kind !== 'kanban') return No.placeNote(ws, noteId, { view: to, ...(at?.index !== undefined ? { index: at.index } : {}) }, { ...act, from });
   const cols = v.cols ?? [];
   const st: ColState = n.state === 'done' || n.state === 'archived' ? 'done' : n.state === 'review' ? 'review' : n.state === 'doing' ? 'doing' : 'open';
-  const col = cols.find((c) => colStateOf(c) === st) ?? (st === 'review' ? cols.find((c) => colStateOf(c) === 'done') : undefined) ?? cols[0];
+  // V284: mit Stelle (Rückgängig) zurück in die alte Spalte an den alten Platz
+  const back = at?.col ? cols.find((c) => c.id === at.col) : undefined;
+  const col = back ?? cols.find((c) => colStateOf(c) === st) ?? (st === 'review' ? cols.find((c) => colStateOf(c) === 'done') : undefined) ?? cols[0];
   if (!col) return { ok: false, reason: 'missing' };
   // V127 (K9): ein Spiegel bleibt beim Verschieben in ein anderes Kanban ein Spiegel (seine Heimat bleibt)
   const wasMirror = Mi.isMirror(ws, No.viewById(ws, from), noteId);
-  const r = moveCard(ws, to, noteId, col.id, undefined, { ...act, from });
+  const r = moveCard(ws, to, noteId, col.id, back ? at?.index : undefined, { ...act, from });
   return r.ok ? { ok: true, ws: Mi.carryMark(r.ws, wasMirror, to, noteId) } : r;
 }
 

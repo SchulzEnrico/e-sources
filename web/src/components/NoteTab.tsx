@@ -16,7 +16,7 @@ import * as Sh from '../workspace/sheets';
 import { newId } from '../workspace/workspace';
 import { flash } from '../workspace/flash';
 import { NoteEditor, type RefHost } from './NoteEditor';
-import { DOC_REF, NOTE_OPEN_EVENT, isDocRef, mentionsOf, refChoices, refLook, sheetForNew } from '../workspace/noteRefs';
+import { DOC_REF, NOTE_OPEN_EVENT, isDocRef, mentionsLive, refChoices, refLook, sheetForNew } from '../workspace/noteRefs';
 import { DOC_OPEN_EVENT } from '../workspace/docs';
 import { RemindChips } from './RemindChips';
 import { AudioChips } from './AudioChips';
@@ -575,7 +575,7 @@ export function openRefTarget(id: string) {
 
 /** V283 (F-268, V4): Zeile „Erwähnt in (n)“ in den Details – jeder Eintrag öffnet die verweisende Notiz. */
 function NoteMentions({ ws, id }: { ws: Workspace; id: string }) {
-  const list = mentionsOf(ws, id);
+  const list = mentionsLive(ws, id);
   if (!list.length) return null;
   const label = NOTE_TEXT.mentionedIn(list.length);
   return (
@@ -583,9 +583,16 @@ function NoteMentions({ ws, id }: { ws: Workspace; id: string }) {
       <span className="note__refslabel" title={NOTE_TEXT.mentionedHint}>
         {label}
       </span>
-      {list.map((m) => (
-        <button key={m.id} type="button" className="note__refbtn" title={NOTE_TEXT.refOpenNote} onClick={() => openRefTarget(m.id)}>
-          <Icon name="note" size={12} className="icon icon--inline" /> {No.titleOf(m) || NOTE_TEXT.untitled}
+      {list.map(({ note: m, title, draft }) => (
+        <button
+          key={m.id}
+          type="button"
+          className={`note__refbtn${draft ? ' is-draft' : ''}`}
+          title={draft ? NOTE_TEXT.mentionedDraftHint : NOTE_TEXT.refOpenNote}
+          onClick={() => openRefTarget(m.id)}
+        >
+          <Icon name="note" size={12} className="icon icon--inline" /> {title || NOTE_TEXT.untitled}
+          {draft && <span className="note__refdraft"> · {NOTE_TEXT.mentionedDraft}</span>}
         </button>
       ))}
     </div>

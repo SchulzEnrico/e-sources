@@ -77,6 +77,28 @@ export function TaskDesk(p: TaskDeskProps) {
   };
   const dueList = useMemo(() => taskList(ws, show, today, p.query ?? own), [ws, show, today, p.query, own]);
   const grid = useRef<HTMLUListElement>(null);
+  // V284 (allgemeine Regel „Nach ‚mehr zeigen‘ geht es dort weiter, wo es Neues gibt“): der Knopf rutscht ans Ende der
+  // langen Liste – der Fokus steht auf dem ersten neu gezeigten Eintrag; beim Kürzen bleibt er auf dem Knopf
+  const toggleMore = (e: { currentTarget: HTMLElement }) => {
+    const list = e.currentTarget.closest('ul');
+    const opening = !more;
+    setMore(opening);
+    if (opening) window.setTimeout(() => list?.querySelectorAll<HTMLElement>('.tdk__duebtn')[DUE_MAX]?.focus(), 0);
+    else window.setTimeout(() => list?.querySelector<HTMLElement>('.tdk__morebtn')?.focus(), 0);
+  };
+  const dueItems = (tip: boolean) => (
+    <>
+      {(more ? dueList : dueList.slice(0, DUE_MAX)).map((t) => dueRow(t, tip))}
+      {/* V282: „+ n“ war eine Sackgasse – jetzt ein Knopf, der den Rest zeigt bzw. wieder kürzt */}
+      {dueList.length > DUE_MAX && (
+        <li className="tdk__more">
+          <button type="button" className="tdk__morebtn" aria-expanded={more} onClick={toggleMore}>
+            {more ? TX.lessShow : TX.moreShow(dueList.length - DUE_MAX)}
+          </button>
+        </li>
+      )}
+    </>
+  );
   const showWheel = (
     <ModeWheel
       className="sheet__wheel tdk__show"
@@ -134,7 +156,8 @@ export function TaskDesk(p: TaskDeskProps) {
           <p className="tdk__none tdk__stripnone">{noneText}</p>
         ) : (
           <ul className="tdk__duelist tdk__striplist" aria-label={`${TX.all} – ${TX.shows[show]}`}>
-            {dueList.map((t) => dueRow(t, true))}
+            {/* V284: auch die schmale Leiste zeigt erst DUE_MAX und „n weitere zeigen“ (gleicher Aufbau) */}
+            {dueItems(true)}
           </ul>
         )}
         <div className="tdk__new tdk__stripnew" role="group" aria-label={TX.newGroup}>
@@ -205,15 +228,7 @@ export function TaskDesk(p: TaskDeskProps) {
           <p className="tdk__none">{noneText}</p>
         ) : (
           <ul className="tdk__duelist" aria-label={`${TX.all} – ${TX.shows[show]}`}>
-            {(more ? dueList : dueList.slice(0, DUE_MAX)).map((t) => dueRow(t, false))}
-            {/* V282: „+ n“ war eine Sackgasse – jetzt ein Knopf, der den Rest zeigt bzw. wieder kürzt */}
-            {dueList.length > DUE_MAX && (
-              <li className="tdk__more">
-                <button type="button" className="tdk__morebtn" aria-expanded={more} onClick={() => setMore((m) => !m)}>
-                  {more ? TX.lessShow : TX.moreShow(dueList.length - DUE_MAX)}
-                </button>
-              </li>
-            )}
+            {dueItems(false)}
           </ul>
         )}
       </section>

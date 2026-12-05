@@ -300,7 +300,16 @@ export function KanbanCalendar(p: Common & { sheetId: string }) {
               </span>
               {list.length > 0 && <ul className="kcal__list">{full.map(chip)}</ul>}
               {list.length > full.length && (
-                <button type="button" className="kcal__more" onClick={() => setOpen(new Set([...open, d]))}>
+                <button
+                  type="button"
+                  className="kcal__more"
+                  onClick={(e) => {
+                    // V284 (Regel „Nach ‚mehr zeigen‘ geht es beim ersten neuen Eintrag weiter“): der Knopf verschwindet
+                    const day = e.currentTarget.closest('.kcal__day');
+                    setOpen(new Set([...open, d]));
+                    window.setTimeout(() => day?.querySelectorAll<HTMLElement>('.kcal__list > li > button')[MAX]?.focus(), 0);
+                  }}
+                >
                   {T.more(list.length - full.length)}
                 </button>
               )}

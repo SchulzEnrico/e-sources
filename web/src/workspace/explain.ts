@@ -97,6 +97,8 @@ export const EXPLAIN: ExplainEntry[] = [
   // V283 (F-268): Verweise zwischen Notizen
   { id: 'noteRef', sel: '.nref', help: 'note' },
   { id: 'noteMentions', sel: '.note__refs', help: 'note' },
+  // V284: Verschieben nach … (Taste V) – in allen Sheets gleich, auch im Notizblock
+  { id: 'moveTo', sel: '.sheet__move', help: 'note' },
   { id: 'taskMore', sel: '.tdk__morebtn', help: 'tasks' },
   // V273: Auswahl „+ Dokument …“ (Esc schließt nur sie)
   { id: 'docPick', sel: '.ndocs__pick' },

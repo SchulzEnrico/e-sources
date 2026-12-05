@@ -462,7 +462,7 @@ export type Action =
   | { type: 'sheetRemove'; view: string; note: string; by?: string }
   | { type: 'sheetRestore'; view: NoteView }
   | { type: 'cardMove'; view: string; note: string; col: string; index?: number; from?: string; by?: string }
-  | { type: 'sheetMoveTo'; note: string; from: string; to: string; by?: string }
+  | { type: 'sheetMoveTo'; note: string; from: string; to: string; by?: string; at?: Sh.SheetSpot }
   | { type: 'colAdd'; view: string; name: string; col: string }
   | { type: 'colRename'; view: string; col: string; name: string }
   | { type: 'colMove'; view: string; col: string; index: number }
@@ -927,7 +927,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'sheetRestore':
       return { ...ws, noteViews: No.viewsOf(ws).map((v) => (v.id === a.view.id ? a.view : v)) };
     case 'sheetMoveTo': {
-      const r = Sh.moveToSheet(ws, a.note, a.from, a.to, { by: a.by });
+      const r = Sh.moveToSheet(ws, a.note, a.from, a.to, { by: a.by }, a.at);
       return r.ok ? r.ws : ws;
     }
     case 'cardMove': {

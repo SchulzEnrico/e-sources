@@ -2303,6 +2303,13 @@ export const EN: EnglishTerms = {
     opened: (n: string) => `“${n}” opened.`,
     full: 'This pad is full – the sheet opens in a new pad.',
   },
+  /** V286: Sheet in „Alle Aufgaben“. */
+  ALL_TASKS_TEXT: {
+    menu: 'Show in “All tasks”',
+    menuHint: 'Off: the tasks of this sheet are left out of the “All tasks” bar in the Task Desk (e.g. a test checklist) – the sheet itself stays reachable everywhere',
+    on: (n: string) => `The tasks from “${n}” are back in “All tasks”.`,
+    off: (n: string) => `The tasks from “${n}” are no longer in “All tasks”.`,
+  },
   /** V236 (NF-04): Notizen- und Aufgaben-Layouts. */
   NOTES_LAYOUT_TEXT: NOTES_LAYOUT_EN,
   TASK_LAYOUT_TEXT: {
@@ -7866,7 +7873,7 @@ export const EN: EnglishTerms = {
     noteRef: { name: 'Link “[[”', what: 'Link in the text of a note to another note or a document – button “Link” in the writing bar or type “[[”.', does: 'A choice on the spot shows matching notes and documents (arrows, Enter, Esc); if the title does not exist yet, “Create new note …” adds it to the same sheet. The text shows a chip with the current title – click or Enter opens the target visibly beside it. Renaming does not break the link; if the target is deleted, the chip is struck through.' },
     noteMentions: { name: 'Mentioned in', what: 'Line in the details of a note.', does: 'Shows all notes whose text links to this note – a click opens them. Worked out from the texts by itself. A link that is only in a note’s draft (not saved yet) already counts and carries “draft” with a dashed border.' },
     moveTo: { name: 'Move to …', what: 'Bar in place with all other sheets – key V on an entry in notepad, to-do, Kanban or matrix.', does: 'Arrows choose the target, Enter moves, Esc cancels. Afterwards the message stands where the entry was and focus is on “Undo”; “Undo” puts the entry back in its old place.' },
-    taskShow: { name: 'Wheel “Due · Soon · All open”', what: 'Toggle wheel at “All tasks” in the Task Desk.', does: 'Due shows overdue and due today, Soon adds the next 7 days, All open shows every open task of all boards, lists and matrices – also without a date (last). The choice stays on this device; the filter field above also filters this list.' },
+    taskShow: { name: 'Wheel “Due · Soon · All open”', what: 'Toggle wheel at “All tasks” in the Task Desk.', does: 'Due shows overdue and due today, Soon adds the next 7 days, All open shows every open task of all boards, lists and matrices – also without a date (last). The choice stays on this device; the filter field above also filters this list. A sheet whose “Show in “All tasks”” is off in the pad ⋮ (e.g. the test checklist) is left out.' },
     taskMore: { name: '“Show n more”', what: 'Button at the end of “All tasks” when more than 12 tasks match.', does: 'Shows all tasks of the chosen setting; “Show less” cuts back to 12.' },
     docPick: { name: 'Attach a document', what: 'The picker under “+ Document …” in a note: search field, matching documents and at the bottom “New text document”, “New table”, “File from device …”.', does: 'Typing filters, arrow keys move, Enter attaches the first match; the bottom entries create a new one or fetch it from the device and attach it. Esc closes only this picker – focus goes back to “+ Document …”, the note stays open. A second Esc then closes the note.' },
     portalAddr: { name: 'Address field in the empty tab', what: 'The input in the middle of the empty tab – for an address (e.g. wikipedia.org) or a search term.', does: 'Enter or “Open” shows the address in this tab; a search term starts the web search. You can also simply drag a link here. The “Address” button puts the cursor into it.' },

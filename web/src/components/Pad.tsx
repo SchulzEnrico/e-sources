@@ -1,7 +1,7 @@
 import { ProjectLogo } from './FieldMedia';
 import { escClosesLayer } from '../workspace/escLayer';
 import { FIXED_TEXT } from '../workspace/terms';
-import { sheetProject } from '../workspace/taskDesk';
+import { isTaskSheet, sheetProject } from '../workspace/taskDesk';
 /**
  * F-206 Schritt 3 (V67): Pad – schwebendes Fenster über dem Desk mit Sheets als Reitern.
  * Logik in workspace/pads.ts; hier nur Darstellung, Ziehen/Größe und Tastatur.
@@ -24,7 +24,7 @@ import { PAD_MIN, type PadUndo, padUndoOf, padWith } from '../workspace/pads';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { noticeLater } from '../workspace/flash';
 import { switchOf } from '../workspace/ruleSet';
-import { INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
+import { ALL_TASKS_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
 import { starredViews } from '../workspace/stars';
 import { archiveCount } from '../workspace/kanbanMore';
 import { newId } from '../workspace/workspace';
@@ -645,6 +645,13 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     dispatch({ type: 'sheetStar', view: sheet.id, on });
     tellHere(on ? STAR_TEXT.set(sheet.name) : STAR_TEXT.unset(sheet.name));
   };
+  // V286 (Regel „Sheets wählen, ob sie in „Alle Aufgaben“ stehen“): Meldung am Ort im Pad
+  const toggleAll = () => {
+    if (!sheet) return;
+    const off = !sheet.notAll;
+    dispatch({ type: 'sheetNotAll', view: sheet.id, on: off });
+    tellHere(off ? ALL_TASKS_TEXT.off(sheet.name) : ALL_TASKS_TEXT.on(sheet.name));
+  };
   const openStar = (id: string) => {
     const v = No.viewById(ws, id);
     if (!v) return;
@@ -1029,6 +1036,12 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
               <Item icon="star" checked={!!sheet?.star} disabled={!sheet} hint={STAR_TEXT.menuHint} onClick={() => (close(), toggleStar())}>
                 {STAR_TEXT.menu}
               </Item>
+              {/* V286: nur Aufgaben-Sheets – Prüfliste u. Ä. aus „Alle Aufgaben“ heraushalten */}
+              {sheet && isTaskSheet(sheet) && (
+                <Item icon="todo" checked={!sheet.notAll} hint={ALL_TASKS_TEXT.menuHint} onClick={() => (close(), toggleAll())}>
+                  {ALL_TASKS_TEXT.menu}
+                </Item>
+              )}
               <Item icon="close" hint={PAD_TEXT.closeSheetHint} disabled={!sheet} onClick={() => (close(), closeSheet())}>
                 {PAD_TEXT.closeSheet}
               </Item>

@@ -81,6 +81,9 @@ export const PRUEFLISTE: readonly PruefPunkt[] = [
   { nr: 66, titel: "Zeilen als Aufgaben einfügen", schritte: ["Mehrere Zeilen Text kopieren (oder Tabellenzeilen aus einem Doc oder Excel).", "In einer To-do-Liste in „Neue Aufgabe …“ klicken, Cmd+V.", "Tab, Enter auf „Rückgängig“."], erwartet: "Je Zeile eine Aufgabe, eine Nummer vorn kommt in den Titel, weitere Spalten in den Text; Rückgängig nimmt sie wieder heraus, der Fokus steht im Feld." },
   { nr: 67, titel: "Prüfliste im Task Desk", schritte: ["Im Task Desk die Aufgaben-Sheets ansehen.", "Eine Aufgabe dieser Liste öffnen."], erwartet: "„Prüfliste Testphase“ steht mit Stern da; jede Aufgabe hat nummerierte Schritte und „Erwartet“. Neue Prüfpunkte kommen beim Neuladen von selbst dazu." },
   { nr: 68, titel: "Überschrift-Rad wie alle Räder", schritte: ["Eine Notiz öffnen.", "Die Schreib-Leiste ansehen, mit der Maus über „Überschrift H1“ scrollen.", "Mit Tab auf das Rad."], erwartet: "Das Überschrift-Rad sieht aus wie die anderen Glas-Räder (gleiche Höhe und Schrift, kein Rahmen drumherum); der Fokus-Ring ist derselbe." },
+  { nr: 69, titel: "Notiz als Karte ins Board, Kartenfenster oben", schritte: ["Im Task Desk ein Pad mit einem Notizblock und eines mit einem Kanban-Board offen haben (beide eher klein).", "Im Notizblock eine Notiz mit Tab wählen, V drücken, mit den Pfeilen „Kanban-Board“ wählen, Enter.", "Im Board die neue Karte mit Tab wählen, Enter.", "Esc."], erwartet: "Die Notiz steht als Karte in der ersten Spalte. Das Kartenfenster öffnet oben: das X oben links ist sichtbar und hat den Fokus. Nach Esc steht der Fokus wieder auf der Karte." },
+  { nr: 70, titel: "Kleine Schrift überall lesbar", schritte: ["Im Task Desk die Leiste „Alle Aufgaben“ ansehen („1 heute fällig“).", "Eine Notiz öffnen und „Details“ aufklappen.", "Im Kanban-Board das Rad „Ansicht“ auf Kalender, Zeitleiste und Kennzahlen drehen."], erwartet: "Alle Beischriften (Details, Zustand, wichtig, Fokus, Löschen, Monat, KW, Kennzahlen, „mehr“) sind mindestens so groß wie die Zähler im Stack (12 px) und gut lesbar; nichts ist abgeschnitten." },
+  { nr: 71, titel: "Prüfliste nicht in „Alle Aufgaben“", schritte: ["Im Task Desk das Rad an „Alle Aufgaben“ auf „Alle offen“ drehen.", "Im Pad „Prüfliste Testphase“ das ⋮ öffnen.", "„In „Alle Aufgaben“ zeigen“ einschalten, dann wieder ausschalten."], erwartet: "Ohne Häkchen stehen die Prüfpunkte nicht in „Alle Aufgaben“. Mit Häkchen sind sie dort; die Meldung dazu steht unten im Pad, der Fokus bleibt am ⋮." },
 ];
 
 export const PRUEFLISTE_VIEW = 'pruefliste-testphase';
@@ -89,7 +92,7 @@ export const pruefId = (nr: number) => `pruef-${nr}`;
 /** Was schon einmal angelegt wurde (je Gerät gemerkt) – Gelöschtes kommt nicht wieder. `rev`: Stand der Texte. */
 export type PruefSeen = { view: boolean; nrs: number[]; rev?: number };
 /** Stand der Texte; steigt, wenn die Anleitungen neu geschrieben werden (unveränderte Aufgaben ziehen dann nach). */
-export const PRUEF_REV = 2;
+export const PRUEF_REV = 4;
 
 /** Text einer Aufgabe: Überschrift, nummerierte Schritte, „Erwartet“. */
 export function pruefText(p: PruefPunkt): string {
@@ -105,10 +108,13 @@ export function seedPruefliste(ws: Workspace, seen: PruefSeen, list: readonly Pr
   const s: PruefSeen = { view: seen.view, nrs: [...seen.nrs], rev: PRUEF_REV };
   if (!No.viewById(next, PRUEFLISTE_VIEW)) {
     if (s.view) return { ws, seen: s, added: 0 };
-    next = No.updateView(No.createView(next, 'todo', PRUEFLISTE_NAME, { id: PRUEFLISTE_VIEW }).ws, PRUEFLISTE_VIEW, { star: true });
+    // V286: die Prüfliste steht nicht in „Alle Aufgaben“ (Schalter im ⋮ des Pads)
+    next = No.updateView(No.createView(next, 'todo', PRUEFLISTE_NAME, { id: PRUEFLISTE_VIEW }).ws, PRUEFLISTE_VIEW, { star: true, notAll: true });
     s.view = true;
   }
   let added = 0;
+  // V286 (Stand 4): eine schon angelegte Prüfliste einmal aus „Alle Aufgaben“ nehmen – danach entscheidet der Schalter
+  if ((seen.rev ?? 1) < 4) next = No.updateView(next, PRUEFLISTE_VIEW, { notAll: true });
   // Texte nachziehen: nur Aufgaben, die noch genau im alten Wortlaut stehen (von Enrico nicht verändert)
   if ((seen.rev ?? 1) < PRUEF_REV) {
     const byNr = new Map(list.map((p) => [pruefId(p.nr), p]));

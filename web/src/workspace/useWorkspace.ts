@@ -473,6 +473,7 @@ export type Action =
   | { type: 'colColor'; view: string; col: string; color?: string }
   | { type: 'sheetReview'; view: string; on: boolean }
   | { type: 'sheetStar'; view: string; on: boolean }
+  | { type: 'sheetNotAll'; view: string; on: boolean }
   | { type: 'padStarOpen'; id: string; sheet: string; ids: string[] }
   | { type: 'colSort'; view: string; col: string; by: Sh.ColSort }
   | { type: 'colMoveAll'; view: string; col: string; to: string; by?: string }
@@ -957,6 +958,9 @@ function step(ws: Workspace, a: Action): Workspace {
     // V128 (F-231 K12): Stern
     case 'sheetStar':
       return No.updateView(ws, a.view, { star: a.on });
+    // V286: Sheet in „Alle Aufgaben“ zeigen oder nicht
+    case 'sheetNotAll':
+      return No.updateView(ws, a.view, { notAll: a.on });
     case 'padStarOpen':
       return Sr.openStarred(ws, a.id, a.sheet, idSeq(a.ids)).ws;
     case 'colSort':

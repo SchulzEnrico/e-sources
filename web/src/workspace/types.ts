@@ -1012,6 +1012,9 @@ export interface NoteView {
   mirrors?: string[];
   /** V128 (F-231 K12): Stern wie Trello „Board markieren“ – steht in „+ Sheet“ › „Mit Stern …“ und in Ziel-Listen vorn (stars.ts). */
   star?: true;
+  /** V286 (Regel „Sheets wählen, ob sie in „Alle Aufgaben“ stehen“): Karten dieses Sheets fehlen in der Leiste „Alle Aufgaben“
+   *  des Task Desks (z. B. die Prüfliste); das Sheet selbst bleibt überall erreichbar. */
+  notAll?: true;
   /** Regel „Abnahme nötig“: erledigt → „in Prüfung“, bis bestätigt. */
   review?: boolean;
   /** V140 (F-237 H2): nur Eisenhower – für wen die Matrix gilt (Name; fehlt = ich) und Datum der Einschätzung. */

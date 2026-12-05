@@ -20,6 +20,27 @@ export function keepFocus(root: HTMLElement | null | undefined, ...targets: stri
   }, 0);
 }
 
+/**
+ * V286 (allgemeine Regel „Ein Fenster öffnet immer oben“): Ein Fenster (Kartenfenster, Dialog) bekommt beim Öffnen
+ * den Fokus auf sein erstes Ziel (z. B. das X oben links). Setzt ein Inhalt darin vorher selbst den Fokus (eine leere
+ * Notiz in ihre Schreibfläche), rollt das Fenster dorthin – Kopf und X lägen dann außer Sicht, obwohl der Fokus dort
+ * steht. Deshalb: Fokus ohne Rollen setzen und das Fenster samt allen gerollten Ebenen darin wieder nach oben holen –
+ * sofort und nach dem nächsten Zeichnen (spätere Fokus-Sprünge der Inhalte).
+ */
+export function openAtTop(box: HTMLElement | null | undefined, sel: string): void {
+  if (!box) return;
+  const top = () => {
+    if (!box.isConnected) return;
+    box.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
+    box.scrollTop = 0;
+    box.querySelectorAll<HTMLElement>('*').forEach((el) => {
+      if (el.scrollTop > 0 && !el.matches('[contenteditable="true"], textarea')) el.scrollTop = 0;
+    });
+  };
+  top();
+  window.requestAnimationFrame(top);
+}
+
 /** V275: Ziel ist brauchbar – auf der Seite, nicht gesperrt, sichtbar. */
 export const usable = (el: Element | null | undefined): el is HTMLElement =>
   !!el && el.isConnected && !(el as HTMLButtonElement).disabled && (el as HTMLElement).getClientRects().length > 0;

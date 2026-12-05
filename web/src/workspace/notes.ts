@@ -488,7 +488,7 @@ function patchView(ws: Workspace, id: string, fn: (v: NoteView) => NoteView): Wo
   return hit ? withViews(ws, views) : ws;
 }
 
-export function updateView(ws: Workspace, id: string, patch: Partial<Pick<NoteView, 'name' | 'category' | 'review'>> & { star?: boolean }): Workspace {
+export function updateView(ws: Workspace, id: string, patch: Partial<Pick<NoteView, 'name' | 'category' | 'review'>> & { star?: boolean; notAll?: boolean }): Workspace {
   return patchView(ws, id, (v) => {
     const out: NoteView = { ...v };
     if (patch.name !== undefined && patch.name.trim()) out.name = patch.name.trim();
@@ -504,6 +504,11 @@ export function updateView(ws: Workspace, id: string, patch: Partial<Pick<NoteVi
     if ('star' in patch) {
       if (patch.star) out.star = true;
       else delete out.star;
+    }
+    // V286: nicht in „Alle Aufgaben“
+    if ('notAll' in patch) {
+      if (patch.notAll) out.notAll = true;
+      else delete out.notAll;
     }
     return out;
   });
@@ -971,6 +976,8 @@ export function parseNoteViews(v: unknown, noteIds: Set<string>, catIds: Set<str
     if (typeof raw.category === 'string' && catIds.has(raw.category)) view.category = raw.category;
     if (raw.review === true) view.review = true;
     if (raw.star === true) view.star = true;
+    // V286: nicht in „Alle Aufgaben“
+    if (raw.notAll === true) view.notAll = true;
     // V122 (F-231 K4): im Board ausgeblendete Tags
     if (Array.isArray(raw.hiddenTags)) {
       const hidden = [...new Set((raw.hiddenTags as unknown[]).filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.trim().toLocaleLowerCase('de')))].sort();

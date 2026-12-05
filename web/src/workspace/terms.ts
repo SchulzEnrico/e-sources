@@ -5711,6 +5711,14 @@ export const STAR_TEXT = {
   full: 'Dieses Pad ist voll – das Sheet öffnet in einem neuen Pad.',
 };
 
+/** V286 (Regel „Sheets wählen, ob sie in „Alle Aufgaben“ stehen“): Schalter im ⋮ eines Aufgaben-Sheets. */
+export const ALL_TASKS_TEXT = {
+  menu: 'In „Alle Aufgaben“ zeigen',
+  menuHint: 'Aus: die Aufgaben dieses Sheets fehlen in der Leiste „Alle Aufgaben“ im Task Desk (z. B. eine Prüfliste) – das Sheet selbst bleibt überall erreichbar',
+  on: (n: string) => `Die Aufgaben aus „${n}“ stehen wieder in „Alle Aufgaben“.`,
+  off: (n: string) => `Die Aufgaben aus „${n}“ stehen nicht mehr in „Alle Aufgaben“.`,
+};
+
 /** V129 (F-231 K10a): Regel-Baukasten „Wenn … und … dann …“ (ruleKit.ts, ruleRun.ts, components/RuleKit.tsx). */
 const q = (s?: string) => `„${s ?? ''}“`;
 const days = (n = 0) => (Math.abs(n) === 1 ? `${n} Tag` : `${n} Tagen`);
@@ -7330,7 +7338,7 @@ export const EXPLAIN_TEXT = {
     noteRef: { name: 'Verweis „[[“', what: 'Verweis im Text einer Notiz auf eine andere Notiz oder ein Dokument – Knopf „Verweis“ in der Schreib-Leiste oder „[[“ tippen.', does: 'Eine Auswahl am Ort zeigt passende Notizen und Dokumente (Pfeile, Enter, Esc); gibt es den Titel noch nicht, legt „Neue Notiz … anlegen“ sie im selben Sheet an. Im Text steht ein Chip mit dem aktuellen Titel – Klick oder Enter öffnet das Ziel sichtbar daneben. Umbenennen bricht den Verweis nicht; ist das Ziel gelöscht, ist der Chip durchgestrichen.' },
     noteMentions: { name: 'Erwähnt in', what: 'Zeile in den Details einer Notiz.', does: 'Zeigt alle Notizen, die im Text auf diese Notiz verweisen – ein Klick öffnet sie. Wird von selbst aus den Texten berechnet. Steht ein Verweis erst im Entwurf einer Notiz (noch nicht gespeichert), zählt er schon mit und trägt den Zusatz „Entwurf“ mit gestricheltem Rand.' },
     moveTo: { name: 'Verschieben nach …', what: 'Leiste am Ort mit allen anderen Sheets – Taste V auf einem Eintrag in Notizblock, To-do, Kanban oder Matrix.', does: 'Pfeile wählen das Ziel, Enter verschiebt, Esc bricht ab. Danach steht die Meldung an der Stelle des Eintrags und der Fokus auf „Rückgängig“; „Rückgängig“ setzt den Eintrag an seine alte Stelle zurück.' },
-    taskShow: { name: 'Rad „Fällig · Demnächst · Alle offen“', what: 'Umschalt-Rad an „Alle Aufgaben“ im Task Desk.', does: 'Fällig zeigt Überfälliges und heute Fälliges, Demnächst dazu die nächsten 7 Tage, Alle offen jede offene Aufgabe aller Boards, Listen und Matrizen – auch ohne Termin (zuletzt). Die Wahl bleibt auf diesem Gerät; das Filterfeld oben filtert auch diese Liste.' },
+    taskShow: { name: 'Rad „Fällig · Demnächst · Alle offen“', what: 'Umschalt-Rad an „Alle Aufgaben“ im Task Desk.', does: 'Fällig zeigt Überfälliges und heute Fälliges, Demnächst dazu die nächsten 7 Tage, Alle offen jede offene Aufgabe aller Boards, Listen und Matrizen – auch ohne Termin (zuletzt). Die Wahl bleibt auf diesem Gerät; das Filterfeld oben filtert auch diese Liste. Ein Sheet, bei dem im ⋮ des Pads „In „Alle Aufgaben“ zeigen“ aus ist (z. B. die Prüfliste Testphase), fehlt hier.' },
     taskMore: { name: '„n weitere zeigen“', what: 'Knopf am Ende von „Alle Aufgaben“, wenn mehr als 12 Aufgaben passen.', does: 'Zeigt alle Aufgaben der gewählten Stellung; „Weniger zeigen“ kürzt wieder auf 12.' },
     docPick: { name: 'Dokument anhängen', what: 'Die Auswahl unter „+ Dokument …“ in einer Notiz: Suchfeld, passende Dokumente und unten „Neues Text-Dokument“, „Neue Tabelle“, „Datei vom Gerät …“.', does: 'Tippen filtert, Pfeiltasten wandern, Enter hängt das erste passende Dokument an; die unteren Einträge legen neu an bzw. holen vom Gerät und hängen an. Esc schließt nur diese Auswahl – der Fokus geht zurück auf „+ Dokument …“, die Notiz bleibt offen. Ein zweites Esc schließt dann die Notiz.' },
     portalAddr: { name: 'Adresszeile im leeren Tab', what: 'Das Eingabefeld mitten im leeren Tab – für eine Adresse (z. B. wikipedia.org) oder einen Suchbegriff.', does: 'Enter oder „Öffnen“ zeigt die Adresse in diesem Tab; ein Suchbegriff startet die Web-Suche. Ein Link lässt sich auch einfach hierher ziehen. Der Knopf „Adresse“ setzt den Cursor hinein.' },

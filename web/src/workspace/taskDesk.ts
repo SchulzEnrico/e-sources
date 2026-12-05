@@ -78,10 +78,12 @@ export interface DueTask {
  */
 function homes(ws: Workspace): Map<string, NoteView> {
   const home = new Map<string, NoteView>();
-  for (const v of viewsOf(ws).filter(isTaskSheet)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
+  // V286: Sheets mit „nicht in „Alle Aufgaben““ zählen nicht – liegt eine Karte auch in einem anderen Sheet, gilt dieses
+  const views = viewsOf(ws).filter((v) => !v.notAll);
+  for (const v of views.filter(isTaskSheet)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
   // V272 (F-267, allgemeine Regel): was ein Fälligkeitsdatum hat, ist eine Aufgabe – auch im Notizblock oder in einer
   // Liste. Heimat ist dann das erste andere Sheet, in dem die Notiz liegt (Aufgaben-Sheets gehen vor).
-  for (const v of viewsOf(ws)) if (!isTaskSheet(v)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
+  for (const v of views) if (!isTaskSheet(v)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
   return home;
 }
 

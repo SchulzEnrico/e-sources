@@ -40,7 +40,7 @@ import { INBOX_TEXT, INK_TEXT } from '../workspace/terms';
 import * as Ink from '../workspace/ink';
 import { openInk } from '../workspace/inkStore';
 import { cardParts, foldInCard } from '../workspace/cardParts';
-import { cardSel, focusAfterUndo, focusUndo } from './keepFocus';
+import { cardSel, focusAfterUndo, focusUndo, openAtTop } from './keepFocus';
 
 export type SheetCmd = { k: 'home' | 'new' | 'go' | 'search'; n: number; id?: string };
 export type Show = 'open' | 'all';
@@ -261,7 +261,8 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
   const box = useRef<HTMLElement>(null);
   const { notice, shown } = useNotice();
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('.cardwin__x')?.focus({ preventScroll: true });
+    // V286: Regel „Ein Fenster öffnet immer oben“ – X oben links sichtbar und fokussiert
+    openAtTop(box.current, '.cardwin__x');
   }, []);
   if (!n) return null;
   const key = (e: KeyboardEvent) => {

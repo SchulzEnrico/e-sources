@@ -7537,7 +7537,7 @@ h3.cases__name { font-size: 1.05em; }
 /* V75 (F-215): Umschalter Desk | Notes in der Kopfzeile – zwei Knöpfe als Gruppe, der aktive eingedrückt */
 /* V83 (F-216): Notes & Docs Desk · Project Desk · Source Desk ist jetzt ein Umschalt-Rad (.mwheel.tb-mode), Gestaltung siehe unten bei .mwheel */
 /* Notes & Docs Desk: Portale ruhen unsichtbar (nicht bedienbar, für Bildschirmleser weg), das Pad füllt den Desk */
-.area.is-notes > :not(.padlayer) { visibility: hidden; }
+.area.is-notes > :not(.padlayer):not(.desk-over) { visibility: hidden; }
 /* V127 (Enrico: „Warum sind die Ecken der Pads nicht mehr rund?“): Ecken bleiben auch im Notes & Docs Desk rund – seit V90 kachelt er mehrere Pads mit Abstand (V75 hatte die Ecken für ein einzelnes randloses Pad auf 0 gesetzt) */
 
 /* V77 (F-215 Schritt 3): Sprachnotiz – Anzeige am Ort direkt über dem Steuerknopf, Glas wie „Zuletzt genutzt“ */
@@ -9387,7 +9387,7 @@ b.pc__week.is-warn { color: #e0a040; }
 
 /* V99 (F-206 Schritt 10): Project Desk – Projektliste und Steckbrief füllen den Desk (Aufbau wie Cockpit „Personen“).
    Portale ruhen unsichtbar dahinter (wie im Notes & Docs Desk), Pads schweben darüber wie im Source Desk. */
-.area.is-projects > :not(.projlayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad) { visibility: hidden; }
+.area.is-projects > :not(.projlayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.desk-over) { visibility: hidden; }
 /* V159 (Enrico 14:26 „beim Scrollen sieht man die Seite oben nochmal ein Stück“): kein Innenabstand oben im Rollbereich –
    sonst klebt die feste Projektzeile 12px unter dem Rand und darüber scheint das Blatt durch; der Abstand sitzt jetzt in .pj */
 .projlayer { position: absolute; inset: 0; z-index: 10; overflow: auto; padding: 0 16px 24px; background: var(--panel); }
@@ -11897,7 +11897,10 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tsh__sub th { padding-top: 8px; font-weight: 600; }
 
 /* V189 (F-248, W15–W18): Task Desk – Leiste „Alle Aufgaben“ und Kacheln der Aufgaben-Sheets; Pads schweben darüber */
-.area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.tstage):not(.tspick__veil):not(.notedrop):not(.aw-deskhint):not(.cardwin) { visibility: hidden; }
+.area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.tstage):not(.tspick__veil):not(.notedrop):not(.aw-deskhint):not(.desk-over) { visibility: hidden; }
+/* V293 (allgemeine Regel „Ein Fenster über dem Desk ist in jedem Desk sichtbar“): Notes & Docs Desk und Project Desk
+   verbargen alle Ebenen außer den Pads – ein Kartenfenster (z. B. aus einem Verweis) öffnete dort unsichtbar, mit dem
+   Fokus darin. Was über dem Desk schwebt, trägt `desk-over`; jede `.area.is-… > :not(…)`-Regel nimmt es aus. */
 .tasklayer { position: absolute; inset: 0; z-index: 10; overflow: auto; padding: 12px 16px 24px; background: var(--panel); }
 .tdk { max-width: var(--content-max, 1600px); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .tdk__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -13809,3 +13812,28 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
    das Glas-Rad hat keins; und die Knopf-Grundregel der Darstellung legte den Schatten wieder an (höhere Spezifität). */
 .nedit__tools .nedit__hbtn .nedit__hwheel .rpick__band { display: none !important; }
 .nedit__tools button.nedit__hbtn { box-shadow: none !important; background: transparent !important; border-color: transparent !important; }
+
+/* V293 (Regel „Eine Aufgabe zeigt, woher sie kommt“): Herkunft oben im Kartenfenster. Farbe, Grund und Schatten
+   kommen aus der allgemeinen Knopf-Regel des Kartenfensters (V131/V262, Kontrast gemessen) bzw. vom Design – hier nur Lage */
+.cardwin__from { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 6px 12px; border-bottom: 1px solid rgba(var(--tint), 0.1); }
+.cardwin__frombtn { font-size: var(--fs-aside); padding: 3px 10px; max-width: 100%; overflow-wrap: anywhere; text-align: left; cursor: pointer; }
+
+/* V293: Feedback – Pflichtfelder, gezeigte Stelle und letzte Schritte (gleicher Aufbau wie Titel und Ort) */
+.fbq__title textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; font: inherit; font-size: 15px; resize: vertical; min-height: 3.2em; }
+.fbq__title textarea[aria-invalid='true'] { outline: 2px solid #e5484d; }
+.fbq__must .fbq__miss { display: block; margin: 4px 0 0; }
+.fbq__spot { font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.fbq__spot .fbq__label, .fbq__spot .fbq__where { flex-basis: 100%; }
+.fbq__spotacts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fbq__trail { font-size: 13px; }
+.fbq__trailuse { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.fbq__steps { margin: 4px 0; padding-left: 1.6em; color: var(--text); max-height: 9em; overflow: auto; }
+.fbq__steps li { overflow-wrap: anywhere; }
+
+/* V293 (allgemeine Regel „Ein Fenster liegt auf der Fensterfarbe, nie auf dem Schreibtisch“): In den Retro-Designs ist
+   --bg die Schreibtischfarbe (Aero blau, Ubuntu aubergine, XP grün …), die Schrift ist für --panel gemacht – das
+   Feedback-Fenster maß dort 1,0–2,4 : 1. Hell, Dunkel und Terminal bleiben, wie sie sind (gemessen). Neue Fenster,
+   die auf --bg liegen, kommen in diese Liste (Test v293). */
+:root[data-theme]:not([data-theme='light'], [data-theme='dark'], [data-theme='terminal']) :is(dialog.fbq, dialog.inkdlg, .tour__card, .zoompanel, .greeting, .update) {
+  background: var(--panel);
+}

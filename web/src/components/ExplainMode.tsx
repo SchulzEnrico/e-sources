@@ -16,11 +16,11 @@ let toggleHandler: ((on?: boolean) => void) | null = null;
 /** Alt/⌥+? und Zahnrad › Touren: Erklär-Modus an/aus */
 export const toggleExplain = (on?: boolean) => toggleHandler?.(on);
 
-type Pick = { el: Element; entry: ExplainEntry | null; name: string };
+export type Pick = { el: Element; entry: ExplainEntry | null; name: string };
 const OWN = '.explain__strip, .explain__tag';
 
 /** Sichtbarer Teil des Elements – an Vorfahren mit `overflow` beschnitten (z. B. die Suchlasche unter der Kopfleiste). */
-function visibleRect(el: Element): DOMRect {
+export function visibleRect(el: Element): DOMRect {
   let { left, top, right, bottom } = el.getBoundingClientRect();
   for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
     const o = getComputedStyle(n);
@@ -31,7 +31,7 @@ function visibleRect(el: Element): DOMRect {
   return new DOMRect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
 }
 
-function pick(target: EventTarget | null): Pick | null {
+export function pick(target: EventTarget | null): Pick | null {
   const t = target instanceof Element ? target : null;
   if (!t || t.closest(OWN)) return null;
   const hit = explainFor(t);

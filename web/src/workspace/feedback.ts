@@ -21,7 +21,7 @@ import type {
 } from './types';
 
 /** App-Stand für die Meldung (FB6) – bei jedem Chat mitzählen. */
-export const APP_VERSION = 'V292';
+export const APP_VERSION = 'V293';
 export const FEEDBACK_MAX = 2000;
 export const TITLE_MAX = 200;
 export const TEXT_MAX = 8000;
@@ -47,6 +47,26 @@ export const WANTED: Record<FeedbackKind, readonly (FeedbackText | 'severity')[]
   question: ['what'],
   praise: [],
 };
+
+/**
+ * V293 (Enrico 05.12.: „ein paar Pflichtfelder, welche wir in jedem Fall brauchen, um damit was anzufangen“):
+ * Pflicht schon beim schnellen Erfassen – ohne sie ist eine Meldung nicht zu bearbeiten. Fehler: was passiert ist,
+ * was erwartet war und wie stark es stört; Wunsch: was fehlt und was die Lösung leisten soll; Frage: was unklar ist;
+ * Lob: nur der Titel. Art, Titel, Ort und Gerät kommen ohnehin mit. Im Projekt ausgeschaltete Felder entfallen.
+ */
+export const MUST: Record<FeedbackKind, readonly (FeedbackText | 'severity')[]> = {
+  bug: ['what', 'expected', 'severity'],
+  wish: ['what', 'goals'],
+  question: ['what'],
+  praise: [],
+};
+export function mustOf(kind: FeedbackKind, form?: { off?: readonly string[] }): (FeedbackText | 'severity')[] {
+  return MUST[kind].filter((k) => !form?.off?.includes(k));
+}
+/** Pflichtfelder, die noch leer sind (Reihenfolge wie im Formular). */
+export function mustMissing(kind: FeedbackKind, v: Partial<Record<FeedbackText | 'severity', string | undefined>>, form?: { off?: readonly string[] }): (FeedbackText | 'severity')[] {
+  return mustOf(kind, form).filter((k) => !(v[k] ?? '').trim());
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isIso = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
@@ -125,7 +145,7 @@ export function browserOf(ua: string): string | undefined {
 function cleanPlace(p: FeedbackPlace | undefined): FeedbackPlace | undefined {
   if (!p) return undefined;
   const out: FeedbackPlace = {};
-  for (const k of ['view', 'mode', 'menu'] as const) {
+  for (const k of ['view', 'mode', 'menu', 'spot'] as const) {
     const v = p[k];
     if (typeof v === 'string' && v.trim()) out[k] = clean(v, 120);
   }
@@ -644,6 +664,7 @@ export function placeLine(f: Feedback): string {
     p?.mode && `Modus ${p.mode}`,
     p?.view && `Ansicht ${p.view}`,
     p?.menu && `Menü ${p.menu}`,
+    p?.spot && `Stelle „${p.spot}“`,
     p?.desk !== undefined && (p.desk ? `Desk ${p.desk}` : 'Main Desk'),
   ].filter(Boolean);
   const env = [e?.version, e?.device, e?.browser, e?.screen && `Bildschirm ${e.screen}`, e?.window && `Fenster ${e.window}`].filter(Boolean);
@@ -795,7 +816,7 @@ const str = (v: unknown, max: number): string | undefined => (typeof v === 'stri
 function parsePlace(v: unknown): FeedbackPlace | undefined {
   if (!isObj(v)) return undefined;
   const p: FeedbackPlace = {};
-  for (const k of ['view', 'mode', 'menu'] as const) {
+  for (const k of ['view', 'mode', 'menu', 'spot'] as const) {
     const s = str(v[k], 120);
     if (s) p[k] = s;
   }

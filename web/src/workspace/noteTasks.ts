@@ -178,6 +178,12 @@ export function pointOrigins(ws: Workspace, taskId: string): Note[] {
     .sort((a, b) => b.changed - a.changed);
 }
 
+/** V293: Titel der zuletzt geänderten Herkunfts-Notiz einer Aufgabe – leer, wenn sie aus keinem Punkt kommt. */
+export function originTitle(ws: Workspace, taskId: string, untitled = ''): string {
+  const o = pointOrigins(ws, taskId)[0];
+  return o ? titleOf(o) || untitled : '';
+}
+
 const isDone = (n: Note | undefined): boolean => n?.state === 'done';
 
 /**

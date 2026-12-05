@@ -114,10 +114,12 @@ export const DUE_MAX_SHOW = 12;
 
 /**
  * Liste „Alle Aufgaben“ für eine Stellung; `q` filtert nach Titel und Sheet (wie das Filterfeld des Task Desks).
+ * V293 (Regel „Eine Aufgabe zeigt, woher sie kommt“): `fromOf` liefert den Titel der Herkunfts-Notiz einer Aufgabe
+ * (`noteTasks.pointOrigins`) – das Filterfeld findet die Aufgabe dann auch über diesen Titel.
  * Reihenfolge: mit Termin zuerst (älteste vorn, am selben Tag wichtig/dringend zuerst), dann ohne Termin nach Sheet und Titel.
  * `due` ist leer, wenn die Aufgabe keinen Termin hat.
  */
-export function taskList(ws: Workspace, show: TaskShow, today: string = dayOf(), q = ''): DueTask[] {
+export function taskList(ws: Workspace, show: TaskShow, today: string = dayOf(), q = '', fromOf?: (taskId: string) => string): DueTask[] {
   const home = homes(ws);
   const until = show === 'due' ? today : show === 'soon' ? shiftDay(today, SOON_DAYS) : undefined;
   const want = fold(q.trim());
@@ -129,7 +131,7 @@ export function taskList(ws: Workspace, show: TaskShow, today: string = dayOf(),
       if (!n.due || n.due > until) continue;
     } else if (!n.due && !isTaskSheet(sheet)) continue; // ohne Termin ist nur eine Karte eines Aufgaben-Sheets eine Aufgabe
     const title = titleOf(n);
-    if (want && !fold(`${title} ${sheet.name}`).includes(want)) continue;
+    if (want && !fold(`${title} ${sheet.name}`).includes(want) && !(fromOf && fold(fromOf(n.id)).includes(want))) continue;
     out.push({ note: n, title, sheet, due: n.due ?? '', late: !!n.due && n.due < today });
   }
   const weight = (n: Note) => (n.important ? 2 : 0) + (n.urgent ? 1 : 0);

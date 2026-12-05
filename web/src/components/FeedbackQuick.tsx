@@ -8,8 +8,9 @@
 import { FIXED_TEXT } from '../workspace/terms';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace, Workspace } from '../workspace/types';
-import { FEEDBACK_KINDS, kindName, similarFeedback } from '../workspace/feedback';
-import { FEEDBACK_TEXT as T } from '../workspace/terms';
+import { FEEDBACK_KINDS, kindName, mustMissing, mustOf, similarFeedback, type FeedbackText } from '../workspace/feedback';
+import type { FeedbackSeverity } from '../workspace/types';
+import { FEEDBACK_CARD_TEXT as TC, FEEDBACK_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import * as Pj from '../workspace/projects';
 import { personById } from '../workspace/persons';
@@ -17,6 +18,8 @@ import { personById } from '../workspace/persons';
 const APP = 'app';
 import { Icon } from './Icon';
 import { backdropClose } from '../workspace/backdrop';
+import { SpotPick, takeTrail } from './FeedbackSpot';
+import { trailText } from '../workspace/feedbackTrail';
 
 export type Anchor = { top: number; left: number; bottom: number; right: number };
 
@@ -45,6 +48,7 @@ export function placeText(place: FeedbackPlace | undefined, env: FeedbackEnv | u
     place?.mode,
     place?.view,
     place?.menu,
+    place?.spot ? `„${place.spot}“` : undefined,
     place?.desk !== undefined ? place.desk || T.mainDesk : undefined,
   ].filter(Boolean);
   const e = [env?.version, env?.device, env?.browser, env?.screen].filter(Boolean);
@@ -59,7 +63,7 @@ export function FeedbackQuick(props: {
   askEase: boolean;
   /** Art beim Öffnen (z. B. aus „Fehler melden …“) */
   kind?: FeedbackKind;
-  onSave: (v: { kind: FeedbackKind; title: string; project?: string; to?: string }) => string | null;
+  onSave: (v: { kind: FeedbackKind; title: string; project?: string; to?: string; spot?: string } & Partial<Record<FeedbackText, string>> & { severity?: FeedbackSeverity }) => string | null;
   /** F-225 (V105, P2): Projekt beim Öffnen (Project Desk: das offene Projekt); fehlt = an E-Sources */
   project?: string;
   onUndo: (id: string) => void;
@@ -83,6 +87,41 @@ export function FeedbackQuick(props: {
   const [role, setRole] = useState<string>(roles[0]?.id ?? '');
   const roleNow = roles.some((r) => r.id === role) ? role : roles[0]?.id ?? '';
   const [miss, setMiss] = useState(false);
+  // V293: Stelle zeigen (wie Erklär-Modus) und die letzten Schritte zum Nachstellen
+  const [spot, setSpot] = useState('');
+  const [picking, setPicking] = useState(false);
+  const pickingRef = useRef(false);
+  const [trail] = useState(() => takeTrail());
+  const [useTrail, setUseTrail] = useState(true);
+  const trailShown = kind === 'bug' && trail.length > 0;
+  const stepsOf = () => trailText(trail, { click: T.stepClick, key: T.stepKey, times: T.stepTimes });
+  const startPick = () => {
+    pickingRef.current = true;
+    dlg.current?.close();
+    setPicking(true);
+  };
+  const endPick = (name: string | null) => {
+    setPicking(false);
+    if (name) setSpot(name);
+    const d = dlg.current;
+    if (d && !d.open) d.showModal();
+    pickingRef.current = false;
+    backToSpot.current = true;
+  };
+  // Regel „Zurück landet beim Auslöser“: nach dem Zeigen Fokus auf „Stelle zeigen“ – erst nach dem Zeichnen,
+  // sonst setzt showModal() ihn auf das erste Element (X)
+  const backToSpot = useRef(false);
+  useEffect(() => {
+    if (picking || !backToSpot.current) return;
+    backToSpot.current = false;
+    requestAnimationFrame(() => dlg.current?.querySelector<HTMLElement>('.fbq__spotbtn')?.focus());
+  }, [picking, spot]);
+  // V293: Pflichtfelder je Art (feedback.ts MUST) – Werte bleiben beim Wechsel der Art erhalten
+  const [vals, setVals] = useState<Partial<Record<FeedbackText | 'severity', string>>>({});
+  const must = mustOf(kind, toProject?.feedbackForm);
+  const missing = mustMissing(kind, vals, toProject?.feedbackForm);
+  const setVal = (k: FeedbackText | 'severity', v: string) => setVals((o) => ({ ...o, [k]: v }));
+  const fieldLabel = (k: FeedbackText) => (k === 'what' ? TC.ph.what[kind] : (TC.ph as Record<string, unknown>)[k] as string);
   const [saved, setSaved] = useState<{ id: string; title: string } | null>(null);
   const [eased, setEased] = useState(false);
   const [undone, setUndone] = useState(false);
@@ -103,6 +142,22 @@ export function FeedbackQuick(props: {
     const a = props.anchor ?? { top: 56, bottom: 56, left: innerWidth - GAP, right: innerWidth - GAP };
     setPos(placeAt(a, h, innerWidth, innerHeight));
   }, [props.anchor, saved, similar.length, undone]);
+  // V293 (Regel „Ein Fenster am Ort bleibt ganz im Bild“): wächst das Fenster (Pflichtfelder, Meldungen, Art
+  // gewechselt), wird es neu gesetzt; höher als das Browserfenster rollt es in sich (CSS max-height)
+  useEffect(() => {
+    const d = dlg.current;
+    if (!d || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const a = props.anchor ?? { top: 56, bottom: 56, left: innerWidth - GAP, right: innerWidth - GAP };
+      const h = d.getBoundingClientRect().height;
+      if (h) setPos((o) => {
+        const n = placeAt(a, h, innerWidth, innerHeight);
+        return o && o.top === n.top && o.left === n.left ? o : n;
+      });
+    });
+    ro.observe(d);
+    return () => ro.disconnect();
+  }, [props.anchor]);
 
   // Meldung am Ort schließt sich von selbst, solange nichts mehr bedient wird
   useEffect(() => {
@@ -113,12 +168,24 @@ export function FeedbackQuick(props: {
 
   const save = (then: 'close' | 'elaborate') => {
     const t = title.trim();
-    if (!t) {
+    if (!t || missing.length) {
+      // V293: Meldung am Feld, Fokus auf das erste leere Pflichtfeld
       setMiss(true);
-      titleRef.current?.focus();
+      if (!t) titleRef.current?.focus();
+      else {
+        const el = dlg.current?.querySelector<HTMLElement>(`[data-must="${missing[0]}"]`);
+        (el?.matches('textarea') ? el : el?.querySelector<HTMLElement>('[role="slider"], [tabindex="0"]'))?.focus();
+      }
       return;
     }
-    const id = props.onSave({ kind, title: t, ...(toProject ? { project: toProject.id, ...(roleNow ? { to: roleNow } : {}) } : {}) });
+    const extra: Partial<Record<FeedbackText, string>> & { severity?: FeedbackSeverity } = {};
+    for (const k of must) {
+      const v = (vals[k] ?? '').trim();
+      if (k === 'severity') extra.severity = v as FeedbackSeverity;
+      else extra[k] = v;
+    }
+    if (trailShown && useTrail && !extra.steps) extra.steps = stepsOf();
+    const id = props.onSave({ kind, title: t, ...extra, ...(spot ? { spot } : {}), ...(toProject ? { project: toProject.id, ...(roleNow ? { to: roleNow } : {}) } : {}) });
     if (!id) return;
     if (then === 'elaborate' && props.onElaborate) return props.onElaborate(id);
     setSaved({ id, title: t });
@@ -140,13 +207,14 @@ export function FeedbackQuick(props: {
   const style = (pos ? { top: pos.top, left: pos.left, width: W } : { visibility: 'hidden', width: W }) as CSSProperties;
 
   return (
+    <>
     <dialog
       ref={dlg}
       className="fbq"
       style={style}
       aria-labelledby="fbq-head"
       aria-describedby={saved ? undefined : 'fbq-intro'}
-      onClose={props.onClose}
+      onClose={() => !pickingRef.current && props.onClose()}
       onKeyDown={onKey}
       {...backdropClose(props.onClose)}
     >
@@ -214,6 +282,52 @@ export function FeedbackQuick(props: {
               {T.titleMissing}
             </p>
           )}
+          {/* V293: Pflichtfelder je Art – ohne sie lässt sich eine Meldung nicht bearbeiten */}
+          {must.map((k) => {
+            const bad = miss && missing.includes(k);
+            if (k === 'severity') {
+              return (
+                <div key={k} className="fbq__kind fbq__must" data-must="severity">
+                  <span className="fbq__label" id="fbq-sev">
+                    {T.mustMark(TC.sevLabel)}
+                  </span>
+                  <ModeWheel
+                    label={T.mustMark(TC.sevLabel)}
+                    options={[{ id: '', name: TC.sevNone, hint: TC.sevHints[''] }, ...(['minor', 'hinders', 'blocks'] as const).map((v) => ({ id: v, name: TC.sevs[v], hint: TC.sevHints[v] }))]}
+                    value={vals.severity ?? ''}
+                    onChange={(id) => setVal('severity', id)}
+                  />
+                  {bad && (
+                    <p className="fbq__miss" role="alert">
+                      {T.mustMissing(TC.sevLabel)}
+                    </p>
+                  )}
+                </div>
+              );
+            }
+            const lab = fieldLabel(k);
+            return (
+              <label key={k} className="fbq__title fbq__must">
+                <span className="fbq__label">{T.mustMark(lab)}</span>
+                <textarea
+                  data-must={k}
+                  rows={2}
+                  maxLength={2000}
+                  value={vals[k] ?? ''}
+                  required
+                  aria-required="true"
+                  aria-invalid={bad ? true : undefined}
+                  aria-describedby={bad ? `fbq-miss-${k}` : undefined}
+                  onChange={(e) => setVal(k, e.target.value)}
+                />
+                {bad && (
+                  <span id={`fbq-miss-${k}`} className="fbq__miss" role="alert">
+                    {T.mustMissing(lab)}
+                  </span>
+                )}
+              </label>
+            );
+          })}
           {similar.length > 0 && (
             <div className="fbq__similar" role="status">
               <span>{T.similar}</span>
@@ -224,6 +338,38 @@ export function FeedbackQuick(props: {
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+          {/* V293: Stelle zeigen – wie im Erklär-Modus anklicken, nichts wird ausgelöst */}
+          <div className="fbq__spot">
+            <span className="fbq__label">{T.spotLabel}</span>
+            <span className="fbq__where">{spot ? `„${spot}“` : T.spotNone}</span>
+            <span className="fbq__spotacts">
+              <button type="button" className="fbq__spotbtn" onClick={startPick} title={T.spotTip}>
+                {spot ? T.spotAgain : T.spotBtn}
+              </button>
+              {spot && (
+                <button type="button" onClick={() => setSpot('')}>
+                  {T.spotRemove}
+                </button>
+              )}
+            </span>
+          </div>
+          {trailShown && (
+            <div className="fbq__trail">
+              <label className="fbq__trailuse">
+                <input type="checkbox" checked={useTrail} onChange={(e) => setUseTrail(e.target.checked)} /> {T.stepsUse}
+              </label>
+              <span className="fbq__label">{T.stepsLabel}</span>
+              <ol className="fbq__steps" aria-label={T.stepsLabel}>
+                {trail.map((st, i) => (
+                  <li key={i}>
+                    {st.k === 'click' ? T.stepClick(st.name, st.where) : T.stepKey(st.name)}
+                    {st.n && st.n > 1 ? ` ${T.stepTimes(st.n)}` : ''}
+                  </li>
+                ))}
+              </ol>
+              <span className="fbq__hint">{T.stepsHint}</span>
             </div>
           )}
           <div className="fbq__place">
@@ -313,6 +459,8 @@ export function FeedbackQuick(props: {
         </div>
       )}
     </dialog>
+    {picking && <SpotPick onPick={(n) => endPick(n)} onCancel={() => endPick(null)} />}
+    </>
   );
 }
 

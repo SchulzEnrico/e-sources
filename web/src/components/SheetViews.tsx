@@ -41,6 +41,8 @@ import { INBOX_TEXT, INK_TEXT } from '../workspace/terms';
 import * as Ink from '../workspace/ink';
 import { openInk } from '../workspace/inkStore';
 import { cardParts, foldInCard } from '../workspace/cardParts';
+import { pointOrigins } from '../workspace/noteTasks';
+import { NOTE_OPEN_EVENT } from '../workspace/noteRefs';
 import { cardSel, focusAfterUndo, focusUndo, openAtTop } from './keepFocus';
 
 export type SheetCmd = { k: 'home' | 'new' | 'go' | 'search'; n: number; id?: string };
@@ -288,9 +290,15 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
     }
   };
   const t = No.titleOf(No.shownNote(n)) || NOTE_TEXT.untitled;
+  const origins = pointOrigins(ws, noteId);
+  // erst schließen (Fokus geht an den Auslöser zurück), dann die Notiz öffnen wie ein Verweis – zurück führt zum Auslöser
+  const openOrigin = (id: string) => {
+    props.onClose();
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent(NOTE_OPEN_EVENT, { detail: id })), 0);
+  };
   const parts = cardParts(No.viewById(ws, props.sheetId)?.kind, n);
   return (
-    <div className="cardwin" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
+    <div className="cardwin desk-over" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
       <section ref={box} className="cardwin__box" role="dialog" aria-modal="true" aria-label={`${SHEET_TEXT.card}: ${t}`} onKeyDown={key}>
         <header className="cardwin__head">
           <button type="button" className="cardwin__x" onClick={props.onClose} title={SHEET_TEXT.cardClose} aria-label={SHEET_TEXT.cardClose}>
@@ -304,6 +312,19 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
           {/* V265 (F-116 FS1): eigener Space der Karte */}
           <SpaceMenu ws={ws} kind="note" id={noteId} what={t} dispatch={dispatch} say={props.say} className="cardwin__space" />
         </header>
+        {/* V293 (Regel „Eine Aufgabe zeigt, woher sie kommt“): Herkunft oben im Kartenfenster – Knopf öffnet die Notiz */}
+        {origins.length > 0 && (
+          <p className="cardwin__from">
+            {origins.map((o) => {
+              const ot = No.titleOf(o) || NOTE_TEXT.untitled;
+              return (
+                <button key={o.id} type="button" className="cardwin__frombtn" title={SHEET_TEXT.cardFromHint(ot)} aria-label={SHEET_TEXT.cardFromHint(ot)} onClick={() => openOrigin(o.id)}>
+                  <span aria-hidden="true">↗︎</span> {SHEET_TEXT.cardFrom(ot)}
+                </button>
+              );
+            })}
+          </p>
+        )}
         {/* V127 (F-231 K9): Abschnitte des Boards vor den Karteninhalten (Spiegel) */}
         {props.extra}
         {props.extra2}

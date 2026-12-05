@@ -97,6 +97,10 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'dueFlags', sel: '.tdk__flag' },
   // V292: Herkunft einer Aufgabe in „Alle Aufgaben“
   { id: 'taskFrom', sel: '.tdk__from', help: 'tasks' },
+  // V293: Herkunft im Kartenfenster; Feedback – Stelle zeigen und letzte Schritte
+  { id: 'cardFrom', sel: '.cardwin__frombtn', help: 'tasks' },
+  { id: 'fbSpot', sel: '.fbq__spot' },
+  { id: 'fbSteps', sel: '.fbq__trail' },
   // V282: Rad an „Alle Aufgaben“ und „n weitere zeigen“
   { id: 'taskShow', sel: '.tdk__show', help: 'tasks' },
   // V283 (F-268): Verweise zwischen Notizen

@@ -3,8 +3,8 @@ import type { NoteView, NoteViewKind, Workspace } from '../workspace/types';
 import { DUE_MAX_SHOW, TASK_SHOW, dueTasks, dueWhen, taskList, taskSheets, type DueTask, type TaskShow } from '../workspace/taskDesk';
 import { ModeWheel } from './ModeWheel';
 import { padWith, padTitle } from '../workspace/pads';
-import { dayOf, titleOf } from '../workspace/notes';
-import { pointOrigins } from '../workspace/noteTasks';
+import { dayOf } from '../workspace/notes';
+import { originTitle } from '../workspace/noteTasks';
 import { DUE_TEXT, NOTE_TEXT, TASKS_TEXT as TX, TASK_STAGE_TEXT as ST } from '../workspace/terms';
 import { fold } from '../workspace/searchRank';
 import { Icon } from './Icon';
@@ -77,7 +77,8 @@ export function TaskDesk(p: TaskDeskProps) {
       /* privates Fenster – Wahl gilt nur jetzt */
     }
   };
-  const dueList = useMemo(() => taskList(ws, show, today, p.query ?? own), [ws, show, today, p.query, own]);
+  // V293: das Filterfeld findet eine Aufgabe auch über den Titel der Notiz, aus der sie kommt
+  const dueList = useMemo(() => taskList(ws, show, today, p.query ?? own, (id) => originTitle(ws, id, NOTE_TEXT.untitled)), [ws, show, today, p.query, own]);
   const grid = useRef<HTMLUListElement>(null);
   // V284 (allgemeine Regel „Nach ‚mehr zeigen‘ geht es dort weiter, wo es Neues gibt“): der Knopf rutscht ans Ende der
   // langen Liste – der Fokus steht auf dem ersten neu gezeigten Eintrag; beim Kürzen bleibt er auf dem Knopf
@@ -115,8 +116,7 @@ export function TaskDesk(p: TaskDeskProps) {
     const w = dueWhen(t.due, today);
     const day = w.k === 'none' ? '' : TX.dayShort(w.day);
     // V292 (Regel „Eine Aufgabe zeigt, woher sie kommt“): kommt die Aufgabe aus einem Punkt einer Notiz, steht sie dabei
-    const origin = pointOrigins(ws, t.note.id)[0];
-    const from = origin ? titleOf(origin) || NOTE_TEXT.untitled : '';
+    const from = originTitle(ws, t.note.id, NOTE_TEXT.untitled);
     const line = TX.taskLine(t.title, t.sheet.name, TX.when(w.k, day), flagsOf(t), from);
     return (
       <li key={t.note.id}>

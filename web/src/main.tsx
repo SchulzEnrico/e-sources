@@ -1,3 +1,4 @@
+import { startTrail } from './components/FeedbackSpot';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -31,6 +32,8 @@ if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, stop, { passive: false });
 }
 
+// V293: letzte Bedienschritte fürs Feedback (nur Namen von Knöpfen und Tasten)
+startTrail();
 const root = createRoot(document.getElementById('root')!);
 const renderApp = (sent?: string) =>
   root.render(

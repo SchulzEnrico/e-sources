@@ -6453,7 +6453,9 @@ function DeskApp(props: DeskProps) {
           askEase={fbAskEase(ws)}
           onSave={(v) => {
             const id = newId();
-            dispatch({ type: 'fbAdd', id, v: { ...v, place: fbAt.place, env: fbAt.env }, at: new Date().toISOString() });
+            // V293: gezeigte Stelle gehört zum Ort des Geschehens
+            const { spot, ...rest } = v;
+            dispatch({ type: 'fbAdd', id, v: { ...rest, place: { ...fbAt.place, ...(spot ? { spot } : {}) }, env: fbAt.env }, at: new Date().toISOString() });
             return id;
           }}
           onUndo={(id) => dispatch({ type: 'fbRemove', id })}

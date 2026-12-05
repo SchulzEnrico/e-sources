@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V292", day: "2026-12-05" };
+export const LIVE_STAND = { chat: "V293", day: "2026-12-05" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -184,7 +184,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-270", "title": "Sheet wählt, ob es in „Alle Aufgaben“ steht (Vorschlag Claude V286, offen aus V285", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
   {"f": "F-271", "title": "Wiederkehrende Aufgaben (Vorschlag Claude V287, Schwerpunkt Tasks; wie Todoist/Things – bi", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
   {"f": "F-272", "title": "Text-Dokument aus einer Notiz (Vorschlag Claude V287, Schwerpunkt Recherche → Dokumente; E", "state": "done", "group": "Fokus und Timer", "chats": 3, "day": "2026-11-20", "base": false},
-  {"f": "F-273", "title": "Punkte einer Notiz als Aufgaben (Vorschlag Claude V289, Schwerpunkt Recherche/Notizen → Ta", "state": "done", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-20", "base": false},
+  {"f": "F-273", "title": "Punkte einer Notiz als Aufgaben (Vorschlag Claude V289, Schwerpunkt Recherche/Notizen → Ta", "state": "done", "group": "Fokus und Timer", "chats": 5, "day": "2026-11-20", "base": false},
   {"f": "F-264", "title": "Slotmaschine", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-01", "base": false},
   {"f": "F-95", "title": "Eine kurze Einführung beim ersten Start zeigt Schritt für Schritt Portale, Sammlungen und ", "state": "done", "group": "Hilfe und Einstieg", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-156", "title": "Hilfe in der Suche", "state": "done", "group": "Hilfe und Einstieg", "chats": 1, "day": "2026-11-22", "base": false},
@@ -221,7 +221,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-218", "title": "Weitere Regeln im Cockpit „Regeln“", "state": "done", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
   {"f": "F-219", "title": "Desk-Oberfläche im Design der Notizen", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
   {"f": "F-220", "title": "Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
-  {"f": "F-221", "title": "Feedback-Funktion", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
+  {"f": "F-221", "title": "Feedback-Funktion", "state": "done", "group": "Notizen und Ansichten", "chats": 5, "day": "2026-11-25", "base": false},
   {"f": "F-222", "title": "Nutzwertanalyse als Werkzeug", "state": "done", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
   {"f": "F-223", "title": "Pads je Modus und Dock eingeklappt", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-224", "title": "Rechte für „Bearbeitung“ im Feedback", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-25", "base": false},
@@ -245,7 +245,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 1, "day": "2026-11-20", "group": "Tabs und Menü im Portal", "fs": ["F-114", "F-115"], "title": "Tabs und Menü im Portal: 2 neue Anforderungen", "why": "Die Tab-Leiste wurde zum Mittelpunkt der Arbeit; was der Browser kann, sollte E-Sources mindestens genauso gut können.", "hours": 4, "done": 2},
   {"no": 2, "day": "2026-11-20", "group": "Layouts", "fs": ["F-198", "F-199"], "title": "Layouts: 2 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 4, "done": 0},
   {"no": 3, "day": "2026-11-20", "group": "Synchronisierung", "fs": ["F-120", "F-121"], "title": "Synchronisierung: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 2},
-  {"no": 4, "day": "2026-11-20", "group": "Fokus und Timer", "fs": ["F-270", "F-271", "F-272", "F-273"], "title": "Fokus und Timer: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 22, "done": 4},
+  {"no": 4, "day": "2026-11-20", "group": "Fokus und Timer", "fs": ["F-270", "F-271", "F-272", "F-273"], "title": "Fokus und Timer: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 24, "done": 4},
   {"no": 5, "day": "2026-11-20", "group": "Toolbox und Integrationen", "fs": ["F-100", "F-101", "F-102", "F-103", "F-104", "F-117", "F-118", "F-119", "F-106", "F-107", "F-108", "F-109", "F-110", "F-111", "F-112", "F-113"], "title": "Toolbox und Integrationen: 16 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 54, "done": 3},
   {"no": 6, "day": "2026-11-21", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-123", "F-124", "F-125", "F-126", "F-127", "F-128", "F-129", "F-130", "F-131", "F-132", "F-134"], "title": "Schwebender Launcher (bisher Ablage): 11 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 22, "done": 11},
   {"no": 7, "day": "2026-11-21", "group": "Darstellung", "fs": ["F-122"], "title": "F-122 Eigenes Symbol für E-Sources", "why": "Die Darstellung sollte sich jedem Menschen anpassen – nicht umgekehrt.", "hours": 2, "done": 1},
@@ -269,7 +269,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 25, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-218"], "title": "F-218 Weitere Regeln im Cockpit „Regeln“", "why": "Wiederkehrende Handgriffe sollte die Anwendung selbst erledigen: Regeln im Cockpit.", "hours": 18, "done": 1},
   {"no": 26, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-219"], "title": "F-219 Desk-Oberfläche im Design der Notizen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
   {"no": 27, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-220"], "title": "F-220 Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
-  {"no": 28, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-221"], "title": "F-221 Feedback-Funktion", "why": "Wer E-Sources nutzt, sollte direkt aus der Anwendung Rückmeldung geben können.", "hours": 8, "done": 1},
+  {"no": 28, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-221"], "title": "F-221 Feedback-Funktion", "why": "Wer E-Sources nutzt, sollte direkt aus der Anwendung Rückmeldung geben können.", "hours": 10, "done": 1},
   {"no": 29, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-222"], "title": "F-222 Nutzwertanalyse als Werkzeug", "why": "Entscheidungen sollten nachvollziehbar werden – mit der Nutzwertanalyse aus dem Projektmanagement.", "hours": 18, "done": 1},
   {"no": 30, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-223"], "title": "F-223 Pads je Modus und Dock eingeklappt", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 31, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-224"], "title": "F-224 Rechte für „Bearbeitung“ im Feedback", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},

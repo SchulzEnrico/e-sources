@@ -406,6 +406,8 @@ export interface FeedbackPlace {
   menu?: string;
   /** Desk ('' = Main Desk) */
   desk?: string;
+  /** V293 (Enrico: „etwas anklicken wie in der Tour“): gezeigte Stelle – Name des angeklickten Elements, z. B. „Rad Arbeitsweise“ */
+  spot?: string;
 }
 
 /** F-221 (FB6): Umgebung – automatisch. */

@@ -1391,6 +1391,20 @@ export function isEmptyDraft(ws: Workspace, n: Note): boolean {
   return !!n.unsaved && isEmptyNote(ws, shownNote(n));
 }
 
+/** V277: so alt muss ein leerer Entwurf sein, bevor er beim Start wegfällt – ein gerade in einem anderen Fenster geöffneter bleibt */
+export const STALE_DRAFT_MS = 2 * 60 * 1000;
+
+/**
+ * V277 (Prüfliste 24): Leere, nie gespeicherte Entwürfe, deren Sitzung endete (Seite neu geladen, Fenster zu, während die
+ * Notiz offen war), stünden sonst für immer als „Ohne Titel · Entwurf“ in der Liste. Beim Start fallen sie weg – dieselbe
+ * Regel wie beim leeren Schließen (isEmptyDraft); was Text, Titel, Anhang oder Unternotizen hat, bleibt.
+ */
+export function staleEmptyDrafts(ws: Workspace, now: number, minAge = STALE_DRAFT_MS): string[] {
+  return notesOf(ws)
+    .filter((n) => isEmptyDraft(ws, n) && now - n.created >= minAge)
+    .map((n) => n.id);
+}
+
 function parseDraft(v: unknown): NoteDraft | undefined {
   if (!isObj(v) || !isObj(v.fields) || !isNum(v.at)) return undefined;
   const fields: DraftPatch = {};

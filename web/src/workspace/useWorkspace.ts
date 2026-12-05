@@ -1477,7 +1477,11 @@ function step(ws: Workspace, a: Action): Workspace {
  * neue Stand wird übernommen, ohne ihn zurückzuschreiben. Es gilt die letzte Änderung.
  */
 export function useWorkspace() {
-  const [ws, raw] = useReducer(reducer, undefined, () => ensureAll(loadWorkspace()));
+  // V277: leere Entwürfe aus einer beendeten Sitzung fallen beim Start weg (wie beim leeren Schließen, samt eigener Quellen)
+  const [ws, raw] = useReducer(reducer, undefined, () => {
+    const start = ensureAll(loadWorkspace());
+    return No.staleEmptyDrafts(start, Date.now()).reduce((w, id) => reducer(w, { type: 'noteDiscard', id }), start);
+  });
   const remote = useRef<Workspace | null>(null);
   // V111: Rückgängig für Anordnungen (Strg/⌘+Z) – vor jeder Anordnungs-Aktion den Stand merken
   const wsRef = useRef(ws);

@@ -14,7 +14,7 @@
  * Messen: Die Leiste wird kurz mit allen Kindern in voller Breite gemessen (Klasse `ovf-measure`, vor dem Zeichnen).
  * Kinder mit `data-ovf-min` zählen dabei nur mit ihrer Mindestbreite (z. B. die Reiter, die selbst überlaufen).
  */
-import { escForLoose } from '../workspace/escLayer';
+import { OVF_HOLD, escForLoose, ovfMayClose } from '../workspace/escLayer';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OVERFLOW_TEXT as T } from '../workspace/terms';
 import { Icon } from './Icon';
@@ -264,7 +264,8 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     const el = ref.current;
     if (!open || !el) return;
     // V131: ein Menü aus der Leiste (z. B. „+ Sheet“, ⋮) hält sie offen – sonst verschwindet sein Knopf und das Menü verliert seinen Platz
-    const busy = () => el.matches(':focus-within') || !!el.querySelector('[aria-expanded="true"], [data-menu-open], .is-tour-target');
+    // V277: der eigene Knopf „»“ zählt nicht (OVF_HOLD)
+    const busy = () => el.matches(':focus-within') || !!el.querySelector(OVF_HOLD);
     const leave = () => {
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => !busy() && setOpen(false), CLOSE_MS);
@@ -292,12 +293,19 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     };
     const keyFirst = key(true);
     const keyLast = key(false);
-    const blur = () => window.setTimeout(() => !busy() && !el.matches(':hover') && setOpen(false), 0);
+    const blur = () => window.setTimeout(() => ovfMayClose({ focusInside: el.matches(':focus-within'), held: busy(), hover: el.matches(':hover') }) && setOpen(false), 0);
+    // V277: Fokus springt woandershin (z. B. aus einer Liste der Leiste in eine neue Notiz) – auch wenn die Leiste selbst
+    // kein focusout mehr bekommt, prüft sie neu; so liegt nie ein Fenster mit offener Leiste über der Ebene mit dem Fokus
+    const elsewhere = (e: FocusEvent) => {
+      const t = e.target as Node | null;
+      if (t && !el.contains(t) && !(t instanceof Element && t.closest('.menu__list'))) blur();
+    };
     el.addEventListener('pointerleave', leave);
     el.addEventListener('pointerenter', enter);
     window.addEventListener('keydown', keyFirst, true);
     window.addEventListener('keydown', keyLast);
     el.addEventListener('focusout', blur);
+    document.addEventListener('focusin', elsewhere);
     document.addEventListener('pointerdown', away, true);
     return () => {
       el.removeEventListener('pointerleave', leave);
@@ -305,6 +313,7 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
       window.removeEventListener('keydown', keyFirst, true);
       window.removeEventListener('keydown', keyLast);
       el.removeEventListener('focusout', blur);
+      document.removeEventListener('focusin', elsewhere);
       document.removeEventListener('pointerdown', away, true);
       window.clearTimeout(timer.current);
     };

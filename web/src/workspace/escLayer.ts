@@ -31,3 +31,16 @@ export function escForLoose(s: { key: string; phase: 'capture' | 'bubble'; focus
   if (s.key !== 'Escape') return false;
   return s.phase === 'capture' ? s.focusInside : !s.focusInside && !s.defaultPrevented;
 }
+
+/**
+ * V277 (Prüfliste 24/25: neue Notiz zur Seite lag unsichtbar hinter dem Portal): Was hält eine aufgeklappte Leiste
+ * (Overflow „»“) offen? Ein Menü oder eine Liste, die aus ihr geöffnet ist, oder ein Tour-Schritt – nie der eigene Knopf
+ * „»“ (er trägt aria-expanded, solange die Leiste offen ist; vorher hielt er sie dadurch immer fest, Wegfahren und
+ * Fokusverlust schlossen nichts, und das Fenster blieb über allen Pads angehoben).
+ */
+export const OVF_HOLD = ':not(.ovf__knob)[aria-expanded="true"], [data-menu-open], .is-tour-target';
+
+/** V277: Leiste schließen, wenn der Fokus außerhalb liegt, nichts sie hält und die Maus nicht darauf ist. */
+export function ovfMayClose(s: { focusInside: boolean; held: boolean; hover: boolean }): boolean {
+  return !s.focusInside && !s.held && !s.hover;
+}

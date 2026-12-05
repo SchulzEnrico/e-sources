@@ -68,6 +68,10 @@ export interface Notice {
   text: string;
   undo?: () => void;
   ms?: number;
+  /** V275: Ziel für den Fokus nach „Rückgängig“ (z. B. `cardSel(id)`) – sonst gilt `focusAfterUndo`. */
+  focus?: string;
+  /** V275: hatte beim Melden den Fokus (setzt `useNotice`). */
+  back?: Element | null;
 }
 
 /** V75 (F-215, T5): Tastatur sofort nur bei einer neu angelegten Note – auf Touch-Geräten öffnet eine bestehende

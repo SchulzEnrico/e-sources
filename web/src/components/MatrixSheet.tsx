@@ -16,6 +16,7 @@ import { MATRIX_TEXT as M, NOTE_TEXT, SHEET_TEXT } from '../workspace/terms';
 import * as Ps from '../workspace/persons';
 import { PersonPicker } from './PersonChips';
 import { CardWindow, lockText, MoveToBar, NoticeLine, SheetHead, Signs, type SheetCmd, type Show, useNotice, usePersonKeys } from './SheetViews';
+import { cardSel } from './keepFocus';
 import { Icon } from './Icon';
 import { newId } from '../workspace/workspace';
 
@@ -104,7 +105,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     if (!r) return;
     dispatch({ type: 'noteDelete', id: n.id, keepChildren });
     setAskDel(null);
-    notice({ text: M.deleted(title(n)), undo: () => dispatch({ type: 'noteRestore', undo: r.undo, by }) });
+    notice({ focus: cardSel(n.id), text: M.deleted(title(n)), undo: () => dispatch({ type: 'noteRestore', undo: r.undo, by }) });
     say(M.deleted(title(n)));
     window.setTimeout(() => rootRef.current?.querySelector<HTMLElement>('[data-trash]')?.focus(), 0);
   };
@@ -140,14 +141,14 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     if (boards.length) return (setLockMsg(boards), say(lockText(boards)));
     const wasDone = No.isFinished(n.state) || n.state === 'review';
     dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-    if (!wasDone) notice({ text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
+    if (!wasDone) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
     say(wasDone ? SHEET_TEXT.uncheck(title(n)) : SHEET_TEXT.check(title(n)));
   };
   const archive = (n: Note) => {
     const prev = n.state;
     dispatch({ type: 'noteState', id: n.id, state: 'archived', by });
     const said = n.project ? M.archivedProject(title(n)) : M.archived(title(n));
-    notice({ text: said, undo: () => dispatch({ type: 'noteState', id: n.id, state: prev, by }) });
+    notice({ focus: cardSel(n.id), text: said, undo: () => dispatch({ type: 'noteState', id: n.id, state: prev, by }) });
     say(said);
   };
 
@@ -236,7 +237,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       if (!v.ids.includes(n.id)) return say(M.notHere);
       const before = v;
       dispatch({ type: 'sheetRemove', view: sheetId, note: n.id, by });
-      notice({ text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
+      notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
       return void (mine[i + 1] ?? mine[i - 1])?.focus();
     }
   };

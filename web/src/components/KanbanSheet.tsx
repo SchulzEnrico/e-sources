@@ -36,6 +36,7 @@ import { ModeWheel } from './ModeWheel';
 import type { KView } from '../workspace/sheetPrefs';
 import { newId } from '../workspace/workspace';
 import { CardWindow, MoveToBar, NoticeLine, SheetHead, Signs, type SheetCmd, type Show, useFoldTick, useNotice, usePersonKeys } from './SheetViews';
+import { cardSel } from './keepFocus';
 import { Item, Menu, MenuPages } from './PanelFrame';
 import { StarMark } from './StarMark';
 import { Icon } from './Icon';
@@ -282,7 +283,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       }
       const was = finished(n) || n.state === 'review';
       dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-      if (!was) notice({ text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
+      if (!was) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
       return say(was ? SHEET_TEXT.uncheck(title(n)) : SHEET_TEXT.check(title(n)));
     }
     const fin = finished(n) || n.state === 'review';
@@ -290,14 +291,14 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     const back = { col: here.id, index: here.ids.indexOf(n.id) };
     if (to && to.id !== here.id) dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: to.id, by });
     else dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-    if (!fin) notice({ text: K.doneMsg(title(n), to?.name ?? here.name), undo: () => dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: back.col, index: back.index, by }) });
+    if (!fin) notice({ focus: cardSel(n.id), text: K.doneMsg(title(n), to?.name ?? here.name), undo: () => dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: back.col, index: back.index, by }) });
     say(fin ? SHEET_TEXT.uncheck(title(n)) : K.doneMsg(title(n), to?.name ?? here.name));
     focusCard(n.id, nearOf(n.id, here.id));
   };
   const remove = (n: Note) => {
     const before = v;
     dispatch({ type: 'sheetRemove', view: sheetId, note: n.id, by });
-    notice({ text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
+    notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
   };
   /** V121 (K1): Karte archivieren – verschwindet aus dem Board, steht im Archiv; Rückgängig am Ort. */
   const archive = (n: Note, near?: { col: string; next?: string }) => {
@@ -315,7 +316,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     const index = col ? col.ids.indexOf(n.id) : undefined;
     dispatch({ type: 'cardUnmirror', view: sheetId, note: n.id, by });
     const text = MI_T.removed(title(n), v.name);
-    notice({ text, undo: () => (dispatch({ type: 'cardMirror', note: n.id, to: sheetId, col: col?.id, by }), index !== undefined && col && dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: col.id, index, by })) });
+    notice({ focus: cardSel(n.id), text, undo: () => (dispatch({ type: 'cardMirror', note: n.id, to: sheetId, col: col?.id, by }), index !== undefined && col && dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: col.id, index, by })) });
     say(text);
     focusCard(undefined, near ?? (col ? nearOf(n.id, col.id) : undefined));
   };
@@ -408,7 +409,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       dispatch({ type: 'watch', target: { kind: 'card', note: n.id }, on });
       const text = on ? WT.onCard(title(n)) : WT.offCard(title(n));
       say(text);
-      return void notice({ text, undo: () => dispatch({ type: 'watch', target: { kind: 'card', note: n.id }, on: !on }) });
+      return void notice({ focus: cardSel(n.id), text, undo: () => dispatch({ type: 'watch', target: { kind: 'card', note: n.id }, on: !on }) });
     }
     if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey) return void (e.preventDefault(), archive(n, nearOf(n.id, c.id)));
     // V125 (K8): S = abstimmen bzw. Stimme zurückziehen (nur wenn Abstimmen im Board an ist)
@@ -418,7 +419,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       dispatch({ type: 'vote', id: n.id, person: meId(ws) });
       const text = was ? VOTE_TEXT.unvoted(title(n)) : VOTE_TEXT.voted(title(n));
       say(text);
-      return void notice({ text, undo: () => dispatch({ type: 'vote', id: n.id, person: meId(ws) }) });
+      return void notice({ focus: cardSel(n.id), text, undo: () => dispatch({ type: 'vote', id: n.id, person: meId(ws) }) });
     }
     if (e.key === 'F2') return void (e.preventDefault(), setEdit(n.id));
     if (e.key === 'Delete' || e.key === 'Backspace') {

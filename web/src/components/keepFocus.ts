@@ -4,6 +4,9 @@
  * und Vorlese-Nutzer stünden dann am Anfang. Nach dem nächsten Zeichnen bekommt deshalb das erste vorhandene,
  * nicht gesperrte Ziel aus `targets` den Fokus – nur wenn der Fokus wirklich verloren ging.
  */
+import { cardSel, guardTiers, undoOrder } from '../workspace/focusPlan';
+export { cardSel };
+
 export function keepFocus(root: HTMLElement | null | undefined, ...targets: string[]): void {
   window.setTimeout(() => {
     if (!root?.isConnected) return;
@@ -15,4 +18,85 @@ export function keepFocus(root: HTMLElement | null | undefined, ...targets: stri
       if (el && !(el as HTMLButtonElement).disabled) return el.focus({ preventScroll: true });
     }
   }, 0);
+}
+
+/** V275: Ziel ist brauchbar – auf der Seite, nicht gesperrt, sichtbar. */
+export const usable = (el: Element | null | undefined): el is HTMLElement =>
+  !!el && el.isConnected && !(el as HTMLButtonElement).disabled && (el as HTMLElement).getClientRects().length > 0;
+
+
+/** V275: Treffer von `from` aus nach außen gesucht – der nächstgelegene gewinnt (dieselbe Notiz kann in mehreren Sheets stehen). */
+export function nearest(from: Element | null | undefined, sel: string): HTMLElement | null {
+  for (let r: Element | null | undefined = from; r; r = r.parentElement) {
+    const hit = [...r.querySelectorAll(sel)].find(usable);
+    if (hit) return hit as HTMLElement;
+  }
+  return null;
+}
+
+/**
+ * V275 (F-267, allgemeine Regel „Fokus geht nie verloren“ für jede Meldung am Ort): „Rückgängig“ verschwindet nach
+ * dem Klick. Der Fokus geht dann der Reihe nach an das in `plan` genannte Ziel (meist die Karte, um die es ging),
+ * an das Element, das beim Melden den Fokus hatte, an die nächste Karte und zuletzt an das erste bedienbare
+ * Element am Ort der Meldung – nur wenn der Fokus wirklich verloren ging.
+ */
+export function focusAfterUndo(home: Element | null | undefined, plan: { focus?: string; back?: Element | null }): void {
+  window.setTimeout(() => {
+    const a = document.activeElement as HTMLElement | null;
+    if (a && a !== document.body && a.isConnected && !(a as HTMLButtonElement).disabled) return;
+    for (const step of undoOrder(plan)) {
+      const el = step.kind === 'el' ? (usable(step.el) ? step.el : null) : nearest(home, step.sel);
+      if (el) return el.focus({ preventScroll: false });
+    }
+  }, 0);
+}
+
+
+/** V275: Grenze der Suche – über ein Fenster, Pad oder die Arbeitsfläche hinaus springt der Fokus nie. */
+const BOUNDARY = '[role="dialog"], [role="alertdialog"], .pad, .cardwin, main, body';
+
+let guarded = false;
+/**
+ * V275 (F-267, allgemeine Regel „Fokus geht nie verloren“ – überall, ohne jede Stelle einzeln): Hatte das angeklickte
+ * Element den Fokus und ist es danach gesperrt oder fort, fällt der Fokus nicht auf die Seite, sondern auf das
+ * nächstgelegene passende Ziel innerhalb desselben Fensters bzw. Pads (`guardTiers`). Eigene Ziele einzelner Stellen
+ * (`keepFocus`, `focusAfterUndo`) laufen vorher und gewinnen; mit der Maus in Safari (Knöpfe nehmen dort keinen Fokus)
+ * greift die Wache nicht.
+ */
+export function installFocusGuard(): void {
+  if (guarded || typeof window === 'undefined') return;
+  guarded = true;
+  let had: { el: Element; chain: Element[] } | null = null;
+  document.addEventListener(
+    'click',
+    (e) => {
+      const t = e.target as Element | null;
+      const a = document.activeElement;
+      if (!t || !a || a === document.body || !(a === t || a.contains(t))) return void (had = null);
+      const chain: Element[] = [];
+      for (let r = a.parentElement; r; r = r.parentElement) chain.push(r);
+      had = { el: a, chain };
+    },
+    true,
+  );
+  window.addEventListener('click', () => {
+    const h = had;
+    had = null;
+    if (!h) return;
+    window.setTimeout(() => window.setTimeout(() => {
+      const a = document.activeElement as HTMLElement | null;
+      if (a && a !== document.body && a.isConnected && !(a as HTMLButtonElement).disabled) return;
+      const removed = !h.el.isConnected;
+      const from = removed ? h.chain.find((r) => r.isConnected) : h.el.parentElement;
+      if (!from) return;
+      const stop = from.closest(BOUNDARY);
+      for (const sel of guardTiers(removed)) {
+        for (let r: Element | null = from; r; r = r.parentElement) {
+          const hit = [...r.querySelectorAll(sel)].find((x) => x !== h.el && usable(x));
+          if (hit) return (hit as HTMLElement).focus({ preventScroll: true });
+          if (r === stop) break;
+        }
+      }
+    }, 0), 0);
+  });
 }

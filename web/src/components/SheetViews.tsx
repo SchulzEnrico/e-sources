@@ -40,6 +40,7 @@ import { INBOX_TEXT, INK_TEXT } from '../workspace/terms';
 import * as Ink from '../workspace/ink';
 import { openInk } from '../workspace/inkStore';
 import { cardParts, foldInCard } from '../workspace/cardParts';
+import { cardSel, focusAfterUndo } from './keepFocus';
 
 export type SheetCmd = { k: 'home' | 'new' | 'go' | 'search'; n: number; id?: string };
 export type Show = 'open' | 'all';
@@ -51,7 +52,8 @@ export function useNotice() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const notice = (m: Notice) => {
     window.clearTimeout(timer.current);
-    setMsg(m);
+    const a = document.activeElement;
+    setMsg({ ...m, back: m.back ?? (a && a !== document.body ? a : null) }); // V275: Fokus-Ziel nach „Rückgängig“
     timer.current = noticeLater(() => setMsg(null), 1, m.ms);
   };
   const shown = msg ? { ...msg, ...(msg.undo ? { undo: () => (setMsg(null), msg.undo!()) } : {}) } : null;
@@ -59,12 +61,19 @@ export function useNotice() {
 }
 
 export function NoticeLine({ shown, extra }: { shown: Notice | null; extra?: ReactNode }) {
+  const at = useRef<HTMLParagraphElement>(null);
   if (!shown) return null;
+  // V275: Der Knopf verschwindet – Fokus geht an die Karte, um die es ging (allgemeine Regel, keepFocus.ts)
+  const undo = () => {
+    const home = at.current?.parentElement;
+    shown.undo!();
+    focusAfterUndo(home, shown);
+  };
   return (
-    <p className="sheet__msg" role="status">
+    <p className="sheet__msg" role="status" ref={at}>
       {shown.text}
       {shown.undo && (
-        <button type="button" className="note__undo" onClick={shown.undo}>
+        <button type="button" className="note__undo" onClick={undo}>
           {PAUSE_TEXT.undo}
         </button>
       )}
@@ -96,7 +105,7 @@ export function MoveToBar(props: { ws: Workspace; dispatch: Dispatch<Action>; sh
     dispatch({ type: 'sheetMoveTo', note: noteId, from: sheetId, to: to.id, by });
     const text = SHEET_TEXT.movedTo(title, to.name);
     say(text);
-    props.notice({ text, undo: () => (dispatch({ type: 'sheetMoveTo', note: noteId, from: to.id, to: sheetId, by }), say(SHEET_TEXT.moveBack(title, from))) });
+    props.notice({ text, focus: cardSel(noteId), undo: () => (dispatch({ type: 'sheetMoveTo', note: noteId, from: to.id, to: sheetId, by }), say(SHEET_TEXT.moveBack(title, from))) });
     props.onClose();
   };
   // V141 (K14 I5): aus dem Eingang auch ins Projekt – die Notiz wird Vorgang und verlässt den Eingang
@@ -106,7 +115,7 @@ export function MoveToBar(props: { ws: Workspace; dispatch: Dispatch<Action>; sh
     dispatch({ type: 'inboxToProject', note: noteId, project: pid, by });
     const text = INBOX_TEXT.movedToProject(title, name);
     say(text);
-    props.notice({ text, undo: () => (dispatch({ type: 'inboxFromProject', note: noteId, project: was, by }), say(INBOX_TEXT.backFromProject(title))) });
+    props.notice({ text, focus: cardSel(noteId), undo: () => (dispatch({ type: 'inboxFromProject', note: noteId, project: was, by }), say(INBOX_TEXT.backFromProject(title))) });
     props.onClose();
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -377,13 +386,13 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
     }
     const wasDone = No.isFinished(n.state) || n.state === 'review';
     dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-    if (!wasDone) notice({ text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
+    if (!wasDone) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
     say(wasDone ? SHEET_TEXT.uncheck(title(n)) : SHEET_TEXT.check(title(n)));
   };
   const remove = (n: Note) => {
     const before = v;
     dispatch({ type: 'sheetRemove', view: sheetId, note: n.id, by });
-    notice({ text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
+    notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
   };
   const add = () => {
     if (!draft.trim()) return;

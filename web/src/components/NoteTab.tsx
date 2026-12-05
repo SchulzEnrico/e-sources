@@ -607,18 +607,24 @@ function NoteMentions({ ws, id }: { ws: Workspace; id: string }) {
       <span className="note__refslabel" title={NOTE_TEXT.mentionedHint}>
         {label}
       </span>
-      {list.map(({ note: m, title, draft }) => (
-        <button
-          key={m.id}
-          type="button"
-          className={`note__refbtn${draft ? ' is-draft' : ''}`}
-          title={draft ? NOTE_TEXT.mentionedDraftHint : NOTE_TEXT.refOpenNote}
-          onClick={() => openRefTarget(m.id)}
-        >
-          <Icon name="note" size={12} className="icon icon--inline" /> {title || NOTE_TEXT.untitled}
-          {draft && <span className="note__refdraft"> · {NOTE_TEXT.mentionedDraft}</span>}
-        </button>
-      ))}
+      {list.map(({ note: m, title, draft }) => {
+        // V292 (Regel „Ein Verweis auf eine Aufgabe zeigt ihren Stand“): auch hier – z. B. „· in Arbeit“
+        const st = refLook(ws, m.id, title).state;
+        const stLabel = st ? NOTE_TEXT.states[st] : '';
+        return (
+          <button
+            key={m.id}
+            type="button"
+            className={`note__refbtn${draft ? ' is-draft' : ''}`}
+            title={draft ? NOTE_TEXT.mentionedDraftHint : NOTE_TEXT.refOpenNote}
+            onClick={() => openRefTarget(m.id)}
+          >
+            <Icon name="note" size={12} className="icon icon--inline" /> {title || NOTE_TEXT.untitled}
+            {stLabel && <span className="note__refstate"> · {stLabel}</span>}
+            {draft && <span className="note__refdraft"> · {NOTE_TEXT.mentionedDraft}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

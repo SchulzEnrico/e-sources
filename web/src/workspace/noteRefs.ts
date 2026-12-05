@@ -3,7 +3,8 @@
  * (und auf Dokumente) im Text als `[[Titel|Kennung]]`. Kennung einer Notiz = ihre Id, eines Dokuments `d:<Id>`.
  * Rückverweise („Erwähnt in“) werden aus allen Notiztexten berechnet – kein eigenes Feld, Dateiformat bleibt.
  */
-import type { Note, Workspace } from './types';
+import type { Note, NoteState, Workspace } from './types';
+import { isTaskSheet } from './taskDesk';
 import { notesOf, noteById, titleOf, viewsOf, idsIn, shownNote } from './notes';
 import { docById, docsOf } from './docs';
 import * as ND from './noteDoc';
@@ -26,6 +27,11 @@ export interface RefLook {
   title: string;
   /** gelöscht bzw. hier (noch) nicht vorhanden (V7: Chip durchgestrichen, Text bleibt) */
   gone: boolean;
+  /**
+   * V292 (allgemeine Regel „Ein Verweis auf eine Aufgabe zeigt ihren Stand“): Zustand, wenn das Ziel eine Aufgabe
+   * (Notiz in einem Aufgaben-Sheet) ist und nicht mehr „offen“ – z. B. „in Arbeit“, „in Prüfung“, „erledigt“.
+   */
+  state?: NoteState;
 }
 
 export const isDocRef = (id: string): boolean => id.startsWith(DOC_REF);
@@ -38,7 +44,8 @@ export function refLook(ws: Workspace, id: string, stored: string): RefLook {
     return { kind: 'doc', title: d?.name ?? stored, gone: !d };
   }
   const n = noteById(ws, id);
-  return { kind: 'note', title: (n && plainTitle(n)) || stored, gone: !n };
+  const st = n && n.state && n.state !== 'open' && viewsOf(ws).some((v) => isTaskSheet(v) && idsIn(v).includes(id)) ? n.state : undefined;
+  return { kind: 'note', title: (n && plainTitle(n)) || stored, gone: !n, ...(st ? { state: st } : {}) };
 }
 
 /** V4 „Erwähnt in“: Notizen, deren gespeicherter Text auf `id` verweist – ohne die Notiz selbst, zuletzt geänderte zuerst. */

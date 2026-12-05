@@ -52,7 +52,24 @@ function refEl(id: string, stored: string): HTMLElement {
   a.textContent = l?.title || stored;
   if (l?.gone) a.dataset.gone = NOTE_TEXT.refGone;
   a.title = l?.gone ? NOTE_TEXT.refGoneHint : l?.kind === 'doc' ? NOTE_TEXT.refOpenDoc : NOTE_TEXT.refOpenNote;
+  stateOn(a, l?.gone ? undefined : l?.state);
   return a;
+}
+
+/**
+ * V292 (allgemeine Regel „Ein Verweis auf eine Aufgabe zeigt ihren Stand“): Zustand als kleines Schild hinter dem Titel
+ * (CSS `::after` aus `data-state`, gehört nicht zum Text) und vorgelesen über das Label – „offen“ zeigt nichts.
+ */
+function stateOn(a: HTMLElement, st: RefLook['state']) {
+  const label = st ? NOTE_TEXT.states[st] : '';
+  if (label) {
+    a.dataset.state = label;
+    a.setAttribute('aria-label', NOTE_TEXT.refState(a.textContent ?? '', label));
+  } else {
+    delete a.dataset.state;
+    a.removeAttribute('aria-label');
+  }
+  a.classList.toggle('is-done', st === 'done');
 }
 
 type Block = ND.Block;
@@ -634,6 +651,7 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs }: Props) {
       a.classList.toggle('is-gone', gone);
       if (gone) a.dataset.gone = NOTE_TEXT.refGone;
       else delete a.dataset.gone;
+      stateOn(a, gone ? undefined : l0.state);
     });
   });
 

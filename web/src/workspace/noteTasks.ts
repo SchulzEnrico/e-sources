@@ -6,7 +6,7 @@
  * zweimaliges Übernehmen nichts doppelt anlegt. Rein (ohne Browser), für Tests.
  */
 import * as ND from './noteDoc';
-import { idsIn, noteById, titleOf, updateNote, viewsOf, type Act } from './notes';
+import { idsIn, noteById, notesOf, titleOf, updateNote, viewsOf, type Act } from './notes';
 import { isTaskSheet } from './taskDesk';
 import type { Note, NoteView, Workspace } from './types';
 
@@ -164,6 +164,18 @@ export function pointTicks(md: string): Map<string, boolean> {
     if (r) out.set(r, !!b.done);
   }
   return out;
+}
+
+/**
+ * V292 (allgemeine Regel „Eine Aufgabe zeigt, woher sie kommt“): Notizen, in deren gespeichertem Text ein Punkt auf
+ * diese Aufgabe verweist (`☐/☑︎ [[Titel|id]]`) – zuletzt geänderte zuerst, archivierte und die Aufgabe selbst nicht.
+ * Gilt unabhängig vom Wortlaut der Aufgabe (auch für Punkte, die auf eine schon vorhandene Aufgabe verweisen).
+ */
+export function pointOrigins(ws: Workspace, taskId: string): Note[] {
+  const tag = `|${taskId}]]`;
+  return notesOf(ws)
+    .filter((n) => n.id !== taskId && !n.unsaved && n.state !== 'archived' && n.text.includes(tag) && pointTicks(n.text).has(taskId))
+    .sort((a, b) => b.changed - a.changed);
 }
 
 const isDone = (n: Note | undefined): boolean => n?.state === 'done';

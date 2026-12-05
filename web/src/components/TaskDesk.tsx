@@ -3,8 +3,9 @@ import type { NoteView, NoteViewKind, Workspace } from '../workspace/types';
 import { DUE_MAX_SHOW, TASK_SHOW, dueTasks, dueWhen, taskList, taskSheets, type DueTask, type TaskShow } from '../workspace/taskDesk';
 import { ModeWheel } from './ModeWheel';
 import { padWith, padTitle } from '../workspace/pads';
-import { dayOf } from '../workspace/notes';
-import { DUE_TEXT, TASKS_TEXT as TX, TASK_STAGE_TEXT as ST } from '../workspace/terms';
+import { dayOf, titleOf } from '../workspace/notes';
+import { pointOrigins } from '../workspace/noteTasks';
+import { DUE_TEXT, NOTE_TEXT, TASKS_TEXT as TX, TASK_STAGE_TEXT as ST } from '../workspace/terms';
 import { fold } from '../workspace/searchRank';
 import { Icon } from './Icon';
 import { ProjectLogo } from './FieldMedia';
@@ -113,7 +114,10 @@ export function TaskDesk(p: TaskDeskProps) {
   const dueRow = (t: DueTask, tip: boolean) => {
     const w = dueWhen(t.due, today);
     const day = w.k === 'none' ? '' : TX.dayShort(w.day);
-    const line = TX.taskLine(t.title, t.sheet.name, TX.when(w.k, day), flagsOf(t));
+    // V292 (Regel „Eine Aufgabe zeigt, woher sie kommt“): kommt die Aufgabe aus einem Punkt einer Notiz, steht sie dabei
+    const origin = pointOrigins(ws, t.note.id)[0];
+    const from = origin ? titleOf(origin) || NOTE_TEXT.untitled : '';
+    const line = TX.taskLine(t.title, t.sheet.name, TX.when(w.k, day), flagsOf(t), from);
     return (
       <li key={t.note.id}>
         <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={line} title={tip ? line : undefined}>
@@ -123,7 +127,15 @@ export function TaskDesk(p: TaskDeskProps) {
             {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
             {t.note.repeat && <span className="sign tdk__flag" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[t.note.repeat])}><span aria-hidden="true">↻</span> {DUE_TEXT.repeats[t.note.repeat]}</span>}
           </span>
-          <span className="tdk__duewhere">{show === 'due' ? t.sheet.name : `${TX.whenChip(w.k, day)} · ${t.sheet.name}`}</span>
+          <span className="tdk__duewhere">
+            {show === 'due' ? t.sheet.name : `${TX.whenChip(w.k, day)} · ${t.sheet.name}`}
+            {from && (
+              <span className="tdk__from" title={tip ? undefined : TX.fromNoteHint(from)}>
+                {' · '}
+                <span aria-hidden="true">↗︎</span> {TX.fromNote(from)}
+              </span>
+            )}
+          </span>
         </button>
       </li>
     );

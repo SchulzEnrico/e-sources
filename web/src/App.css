@@ -13724,6 +13724,8 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 /* V7: gelöscht – durchgestrichen, „gelöscht“ dahinter (nicht Teil des Textes) */
 .nedit .nref.is-gone { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); text-decoration: line-through; cursor: default; }
 .nedit .nref.is-gone::after { content: ' · ' attr(data-gone); text-decoration: none; display: inline-block; margin-left: 2px; }
+/* V292 (Regel „Ein Verweis auf eine Aufgabe zeigt ihren Stand“): Schild hinter dem Titel – gleiche Schriftfarbe wie der Chip (Lesbarkeit), nur kleiner */
+.nedit .nref[data-state]::after { content: ' · ' attr(data-state); font-size: max(var(--fs-aside), 0.85em); font-weight: 600; white-space: nowrap; }
 /* Auswahl am Ort nach „[[“ – wie „+ Quelle“ */
 .nref-pick { position: absolute; z-index: 40; width: min(340px, 100%); max-height: 260px; overflow: auto; box-sizing: border-box; padding: 6px; border-radius: 12px; background: var(--panel); color: var(--text); border: 1px solid rgba(var(--accent-rgb), 0.5); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); }
 .nref-pick__hint, .nref-pick__none { font-size: 12px; color: var(--muted); padding: 4px 8px; }
@@ -13739,6 +13741,8 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 /* V284: Verweis steht erst im Entwurf – gestrichelter Rand, Zusatz „Entwurf“ in Nebentext-Grau */
 .note__refbtn.is-draft { border-style: dashed; }
 .note__refdraft { font-size: 12px; color: var(--muted); }
+/* V292: Stand einer Aufgabe in „Erwähnt in“ – Schriftfarbe des Knopfs (Lesbarkeit), nur kleiner */
+.note__refstate { font-size: 12px; font-weight: 600; }
 @media (forced-colors: active) {
   .nedit .nref { border: 1px solid LinkText; color: LinkText; }
   .nedit .nref.is-gone { color: GrayText; border-color: GrayText; }

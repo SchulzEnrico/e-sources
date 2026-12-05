@@ -95,6 +95,8 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'noteTaskOut', sel: '.ntasks .ndocs__add' },
   { id: 'noteTaskCarry', sel: '.ntasks__carry .mwheel' },
   { id: 'dueFlags', sel: '.tdk__flag' },
+  // V292: Herkunft einer Aufgabe in „Alle Aufgaben“
+  { id: 'taskFrom', sel: '.tdk__from', help: 'tasks' },
   // V282: Rad an „Alle Aufgaben“ und „n weitere zeigen“
   { id: 'taskShow', sel: '.tdk__show', help: 'tasks' },
   // V283 (F-268): Verweise zwischen Notizen

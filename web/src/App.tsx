@@ -483,6 +483,7 @@ function DeskApp(props: DeskProps) {
     // Farben des gezeigten Designs gerechnet, damit es für jede Akzentfarbe und jedes Design gilt
     root.style.removeProperty('--muted-chip');
     root.style.removeProperty('--faded-chip');
+    root.style.removeProperty('--accent-ink-chip');
     const cs = getComputedStyle(root);
     // V262: Variablen über ein Probe-Element aufgelöst – auch color-mix()/var() (Terminal) gehen so in die Rechnung ein
     const probe = document.createElement('span');
@@ -499,6 +500,9 @@ function DeskApp(props: DeskProps) {
     const grounds = [...cards, ...chipButtonGrounds(accentShown, triple('--hi'), triple('--lo'), neu)];
     root.style.setProperty('--muted-chip', chipToneInk(val('--muted'), val('--text'), accentShown, neu, grounds));
     root.style.setProperty('--faded-chip', chipToneInk(val('--faded'), val('--text'), accentShown, neu, grounds));
+    // V263: Schrift in Akzentfarbe (Schild „Entwurf“, gedrückter Formatknopf) auf dem Chip-Ton ebenso ≥ 4,5 : 1 –
+    // --accent-ink ist nur gegen die Flächen des Designs gerechnet (dunkel vorher 3,7–4,4 : 1, Amiga 3,3 : 1)
+    root.style.setProperty('--accent-ink-chip', chipToneInk(val('--accent-ink'), val('--text'), accentShown, neu, grounds));
     probe.remove();
   }, [shownTheme, look.accent]);
   const lookWarning = (() => {
@@ -3386,8 +3390,8 @@ function DeskApp(props: DeskProps) {
   const removeDoc = (doc: Dc.DocFile) => {
     setDocOpen(null);
     dispatch({ type: 'docRemove', id: doc.id });
-    // Inhalt erst nach der Frist für „Rückgängig“ löschen
-    const t = window.setTimeout(() => void delDoc(doc.id), 15000);
+    // Inhalt und alle Fassungen (V263) erst nach der Frist für „Rückgängig“ löschen
+    const t = window.setTimeout(() => Dc.storedKeys(doc).forEach((k) => void delDoc(k)), 15000);
     notify(DOC_TEXT.removed(doc.name), 12000, false, { label: DOC_TEXT.undo, run: () => (window.clearTimeout(t), dispatch({ type: 'docAdd', doc })) });
   };
   const openTasksCockpit = () => {

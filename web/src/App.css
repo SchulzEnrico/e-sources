@@ -59,6 +59,8 @@
   /* Schrift auf dem Chip-Ton (V260): setzt die App passend zur Akzentfarbe; ohne sie gelten die normalen Farben */
   --muted-chip: var(--muted);
   --faded-chip: var(--faded);
+  /* V263: Akzent-Schrift auf dem Chip-Ton – setzt die App (chipToneInk), sonst die normale */
+  --accent-ink-chip: var(--accent-ink);
   /* Nebenschrift des Designs als feste Farbe – für ausgewählte Zeilen (V260, siehe „Auswahl“ am Ende) */
   --muted-sel: var(--muted);
   /* Farbe des Stern-Kennzeichens (V260); im hellen Modus dunkler */
@@ -2219,7 +2221,7 @@ button.is-off:hover,
   --btn-ink: #000;
 }
 :root[data-theme='win2000'] button:active,
-:root[data-theme='win2000'] button.on {
+:root[data-theme='win2000'] button.on, :root[data-theme='win2000'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='win2000'] button.clk-day--on {
   box-shadow: var(--bevel-in);
   background: #e0ddd6;
 }
@@ -2405,7 +2407,7 @@ button.is-off:hover,
   --btn-ink: #000;
 }
 :root[data-theme='winxp'] button:active:not(:disabled),
-:root[data-theme='winxp'] button.on {
+:root[data-theme='winxp'] button.on, :root[data-theme='winxp'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='winxp'] button.clk-day--on {
   background: linear-gradient(180deg, #dcd9c8, #ece9d8);
   box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.3);
 }
@@ -2543,9 +2545,10 @@ button.is-off:hover,
   --btn-ink: #000;
 }
 :root[data-theme='macos9'] button:active:not(:disabled),
-:root[data-theme='macos9'] button.on {
+:root[data-theme='macos9'] button.on, :root[data-theme='macos9'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='macos9'] button.clk-day--on {
   color: #ffffff;
-  background: linear-gradient(180deg, #5c5c5c, #7a7a7a);
+  /* V263: untere Stufe vorher #7a7a7a – Weiß 4,3 : 1 */
+  background: linear-gradient(180deg, #5c5c5c, #6e6e6e);
   box-shadow: inset 1px 1px #333333;
   --btn-ink: #ffffff;
   --btn-danger: var(--btn-ink);
@@ -2679,7 +2682,7 @@ button.is-off:hover,
   --btn-ink: #000;
 }
 :root[data-theme='aqua'] button:active:not(:disabled),
-:root[data-theme='aqua'] button.on {
+:root[data-theme='aqua'] button.on, :root[data-theme='aqua'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='aqua'] button.clk-day--on {
   color: #000;
   background: var(--gel);
   border-color: #2a5fa8;
@@ -3833,7 +3836,7 @@ button.is-off:hover,
 :root[data-theme='beos'] *, :root[data-theme='beos'] *::before, :root[data-theme='beos'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
 :root[data-theme='beos'] button { color: #000; background: linear-gradient(180deg, #f2f2f2, #cfcfcf); border: 1px solid #6a6a6a; border-radius: 2px; box-shadow: inset 1px 1px #fff; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='beos'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='beos'] button:active:not(:disabled), :root[data-theme='beos'] button.on { background: linear-gradient(180deg, #bdbdbd, #dcdcdc); box-shadow: inset 1px 1px #888; }
+:root[data-theme='beos'] button:active:not(:disabled), :root[data-theme='beos'] button.on, :root[data-theme='beos'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='beos'] button.clk-day--on { background: linear-gradient(180deg, #bdbdbd, #dcdcdc); box-shadow: inset 1px 1px #888; }
 :root[data-theme='beos'] button:disabled { opacity: 0.55; }
 :root[data-theme='beos'] input, :root[data-theme='beos'] select, :root[data-theme='beos'] textarea { color: #000; background: #fff; border: 1px solid #6a6a6a; border-radius: 0; box-shadow: inset 1px 1px #aaa; }
 :root[data-theme='beos'] .toolbar { background: #d8d8d8; border-radius: 0; box-shadow: 0 0 0 1px #6a6a6a; }
@@ -3884,7 +3887,7 @@ button.is-off:hover,
 :root[data-theme='next'] *, :root[data-theme='next'] *::before, :root[data-theme='next'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
 :root[data-theme='next'] button { color: #000; background: #cccccc; border: 1px solid; border-color: #fff #555 #555 #fff; border-radius: 0; box-shadow: none; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='next'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='next'] button:active:not(:disabled), :root[data-theme='next'] button.on { background: #ffffff; border-color: #555 #fff #fff #555; }
+:root[data-theme='next'] button:active:not(:disabled), :root[data-theme='next'] button.on, :root[data-theme='next'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='next'] button.clk-day--on { background: #ffffff; border-color: #555 #fff #fff #555; }
 :root[data-theme='next'] button:disabled { opacity: 0.55; }
 :root[data-theme='next'] input, :root[data-theme='next'] select, :root[data-theme='next'] textarea { color: #000; background: #fff; border: 1px solid; border-color: #555 #fff #fff #555; border-radius: 0; box-shadow: none; }
 :root[data-theme='next'] .toolbar { background: #aaaaaa; border-radius: 0; box-shadow: 0 0 0 1px #000, inset 1px 1px #ddd; }
@@ -3939,7 +3942,7 @@ button.is-off:hover,
 :root[data-theme='amiga'] *, :root[data-theme='amiga'] *::before, :root[data-theme='amiga'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
 :root[data-theme='amiga'] button { color: #000; color: #000; background: #ffffff; border: 2px solid #000; border-radius: 0; box-shadow: none; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='amiga'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='amiga'] button:active:not(:disabled), :root[data-theme='amiga'] button.on { color: #000; background: #ffc27a; --btn-ink: #000; }
+:root[data-theme='amiga'] button:active:not(:disabled), :root[data-theme='amiga'] button.on, :root[data-theme='amiga'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='amiga'] button.clk-day--on { color: #000; background: #ffc27a; --btn-ink: #000; }
 :root[data-theme='amiga'] button:disabled { opacity: 0.55; }
 :root[data-theme='amiga'] input, :root[data-theme='amiga'] select, :root[data-theme='amiga'] textarea { color: #fff; background: #0055aa; color: #fff; border: 2px solid #fff; border-radius: 0; box-shadow: none; }
 :root[data-theme='amiga'] .toolbar { background: #ffffff; color: #0055aa; border-radius: 0; box-shadow: 0 2px 0 #000; }
@@ -3988,7 +3991,7 @@ button.is-off:hover,
 }
 :root[data-theme='aero'] button { color: #000; background: linear-gradient(180deg, #f6f6f6 0%, #e6e6e6 49%, #d6d6d6 50%, #e8e8e8 100%); border: 1px solid #707070; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='aero'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='aero'] button:active:not(:disabled), :root[data-theme='aero'] button.on { background: linear-gradient(180deg, #e5f4fc 0%, #c4e5f6 49%, #98d1ef 50%, #b6e0f5 100%); border-color: #2c628b; }
+:root[data-theme='aero'] button:active:not(:disabled), :root[data-theme='aero'] button.on, :root[data-theme='aero'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='aero'] button.clk-day--on { background: linear-gradient(180deg, #e5f4fc 0%, #c4e5f6 49%, #98d1ef 50%, #b6e0f5 100%); border-color: #2c628b; }
 :root[data-theme='aero'] button:disabled { opacity: 0.55; }
 :root[data-theme='aero'] input, :root[data-theme='aero'] select, :root[data-theme='aero'] textarea { color: #000; background: #fff; border: 1px solid #abadb3; border-radius: 2px; box-shadow: none; }
 :root[data-theme='aero'] .toolbar { background: rgba(185, 215, 245, .7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 0 0 7px 7px; box-shadow: 0 0 0 1px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.7); }
@@ -4038,7 +4041,7 @@ button.is-off:hover,
 :root[data-theme='ubuntu'] *, :root[data-theme='ubuntu'] *::before, :root[data-theme='ubuntu'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
 :root[data-theme='ubuntu'] button { color: #3c3c3c; color: #3c3c3c; background: linear-gradient(180deg, #fbfbfa, #e7e6e4); border: 1px solid #b5b3ae; border-radius: 4px; box-shadow: none; --btn-ink: #3c3c3c; --btn-danger: #8b0000; }
 :root[data-theme='ubuntu'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='ubuntu'] button:active:not(:disabled), :root[data-theme='ubuntu'] button.on { color: #fff; background: linear-gradient(180deg, #f07746, #dd4814); border-color: #b33b0e; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
+:root[data-theme='ubuntu'] button:active:not(:disabled), :root[data-theme='ubuntu'] button.on, :root[data-theme='ubuntu'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='ubuntu'] button.clk-day--on { /* V263: vorher #f07746 → #dd4814, Weiß 2,8–4,2 : 1 */ color: #fff; background: linear-gradient(180deg, #c7471a, #b33b0e); border-color: #8f2f0b; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
 :root[data-theme='ubuntu'] button:disabled { opacity: 0.55; }
 :root[data-theme='ubuntu'] input, :root[data-theme='ubuntu'] select, :root[data-theme='ubuntu'] textarea { color: #3c3c3c; background: #fff; color: #3c3c3c; border: 1px solid #b5b3ae; border-radius: 3px; box-shadow: inset 0 1px 1px rgba(0,0,0,.1); }
 :root[data-theme='ubuntu'] .toolbar { background: linear-gradient(180deg, #4c4b47, #3c3b37); color: #dfdbd2; border-radius: 0; box-shadow: 0 1px 0 #000;
@@ -4093,7 +4096,7 @@ button.is-off:hover,
 :root[data-theme='snowleopard'] *, :root[data-theme='snowleopard'] *::before, :root[data-theme='snowleopard'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
 :root[data-theme='snowleopard'] button { color: #000; color: #000; background: linear-gradient(180deg, #fafafa, #d8d8d8); border: 1px solid #6e6e6e; border-radius: 5px; box-shadow: 0 1px 0 rgba(255,255,255,.4); --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='snowleopard'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='snowleopard'] button:active:not(:disabled), :root[data-theme='snowleopard'] button.on { background: linear-gradient(180deg, #bcbcbc, #d9d9d9); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); }
+:root[data-theme='snowleopard'] button:active:not(:disabled), :root[data-theme='snowleopard'] button.on, :root[data-theme='snowleopard'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='snowleopard'] button.clk-day--on { background: linear-gradient(180deg, #bcbcbc, #d9d9d9); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); }
 :root[data-theme='snowleopard'] button:disabled { opacity: 0.55; }
 :root[data-theme='snowleopard'] input, :root[data-theme='snowleopard'] select, :root[data-theme='snowleopard'] textarea { color: #000; background: #fff; border: 1px solid #8a8a8a; border-radius: 3px; box-shadow: inset 0 1px 2px rgba(0,0,0,.2); }
 :root[data-theme='snowleopard'] .toolbar { background: linear-gradient(180deg, #c9c9c9, #959595); border-radius: 0 0 6px 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5), 0 4px 12px rgba(0,0,0,.35); }
@@ -4145,7 +4148,7 @@ button.is-off:hover,
 :root[data-theme='system7'] *, :root[data-theme='system7'] *::before, :root[data-theme='system7'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
 :root[data-theme='system7'] button { color: #000; color: #000; background: #fff; border: 1px solid #000; border-radius: 5px; box-shadow: none; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='system7'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='system7'] button:active:not(:disabled), :root[data-theme='system7'] button.on { color: #fff; background: #000; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
+:root[data-theme='system7'] button:active:not(:disabled), :root[data-theme='system7'] button.on, :root[data-theme='system7'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='system7'] button.clk-day--on { color: #fff; background: #000; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
 :root[data-theme='system7'] button:disabled { opacity: 0.55; }
 :root[data-theme='system7'] input, :root[data-theme='system7'] select, :root[data-theme='system7'] textarea { color: #000; background: #fff; color: #000; border: 1px solid #000; border-radius: 0; box-shadow: none; }
 :root[data-theme='system7'] .toolbar { background: #fff; border-radius: 0; box-shadow: 0 1px 0 #000; }
@@ -4195,7 +4198,7 @@ button.is-off:hover,
 :root[data-theme='atari'] *, :root[data-theme='atari'] *::before, :root[data-theme='atari'] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; }
 :root[data-theme='atari'] button { color: #000; color: #000; background: #fff; border: 1px solid #000; border-radius: 0; box-shadow: none; --btn-ink: #000; --btn-danger: #8b0000; }
 :root[data-theme='atari'] button:hover:not(:disabled) { filter: brightness(1.04); }
-:root[data-theme='atari'] button:active:not(:disabled), :root[data-theme='atari'] button.on { color: #fff; background: #000; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
+:root[data-theme='atari'] button:active:not(:disabled), :root[data-theme='atari'] button.on, :root[data-theme='atari'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='atari'] button.clk-day--on { color: #fff; background: #000; --btn-ink: #fff; --btn-danger: var(--btn-ink); }
 :root[data-theme='atari'] button:disabled { opacity: 0.55; }
 :root[data-theme='atari'] input, :root[data-theme='atari'] select, :root[data-theme='atari'] textarea { color: #000; background: #fff; color: #000; border: 1px solid #000; border-radius: 0; box-shadow: none; }
 :root[data-theme='atari'] .toolbar { background: #fff; border-radius: 0; box-shadow: 0 1px 0 #000; }
@@ -4281,7 +4284,7 @@ button.is-off:hover,
   --btn-danger: var(--btn-ink);
 }
 :root[data-theme='terminal'] button:active:not(:disabled),
-:root[data-theme='terminal'] button.on {
+:root[data-theme='terminal'] button.on, :root[data-theme='terminal'] [role='toolbar'] button[aria-pressed='true'], :root[data-theme='terminal'] button.clk-day--on {
   color: #000;
   background: var(--term);
   text-shadow: none;
@@ -6002,6 +6005,10 @@ h3.cases__name { font-size: 1.05em; }
 .nedit pre {
   padding: 6px 8px;
 }
+/* V263 (Lesbarkeit, allgemeine Regel): Links ohne eigene Farbe tragen die Akzent-Tinte des Designs (≥ 4,5 : 1 gerechnet)
+   statt der Browser-Standardfarbe – vorher „In Word öffnen“ in Amiga #9e9eff auf Blau 3,1 : 1, NeXT #0000ee auf Grau
+   4,1 : 1. :where() hält die Gewichtung niedrig, gestaltete Links (z. B. im Dokument auf weißem Papier) bleiben. */
+:where(a:link, a:visited) { color: var(--accent-ink); }
 .nedit a {
   color: var(--accent-ink);
 }
@@ -6986,14 +6993,24 @@ h3.cases__name { font-size: 1.05em; }
 .pad .nblock__item.is-on {
   --muted: var(--muted-chip);
   --faded: var(--faded-chip);
-  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.36));
+  --accent-ink: var(--accent-ink-chip);
+  /* V263: Die Fläche ist der Chip-Ton, nicht die Knopffläche des Designs – darum auch dessen Schrift (Amiga vorher
+     schwarze Knopfschrift auf Blau, 3,4 : 1). --chip-ink ist die Schrift des Designs, an der Liste festgehalten – im Knopf
+     selbst ist --text schon die Knopfschrift. */
+  color: var(--chip-ink);
+  --btn-ink: var(--chip-ink);
+  /* V263 (Lesbarkeit, allgemeine Regel): Der Chip-Ton liegt überall über der Neumorph-Fläche – wie im Kartenfenster.
+     Vorher lag er durchsichtig über dem Pad-Grund; der ist in Dunkel mittelgrau, die helle Schrift kam auf 3,0 : 1. */
+  background:
+    linear-gradient(145deg, rgba(var(--accent-rgb), calc(0.22 * var(--chip-tone, 1))), rgba(var(--accent-rgb), calc(0.36 * var(--chip-tone, 1)))),
+    linear-gradient(145deg, var(--chip-ground-a, var(--neu-top)), var(--chip-ground-b, var(--neu-bottom)));
 }
 .pad .nblock__item:focus-visible,
 .pad .nblock__new:focus-visible {
   outline: 2px solid rgb(var(--accent-rgb));
   outline-offset: 2px;
 }
-.pad .nblock__list { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.pad .nblock__list { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; --chip-ink: var(--text); }
 @media (forced-colors: active) {
   .pad .nblock__item, .pad .nblock__new { box-shadow: none; border: 1px solid ButtonText; }
 }
@@ -7265,6 +7282,10 @@ h3.cases__name { font-size: 1.05em; }
     inset 3px 3px 7px rgba(0, 0, 0, 0.55);
 }
 .pad .nedit__tools button[aria-pressed='true'] { color: var(--accent-ink); }
+/* V263 (Lesbarkeit, allgemeine Regel): In Retro-Designs zeigt ein gedrückter Umschaltknopf einer Werkzeugleiste den
+   „gedrückt“-Look des Designs (wie button.on) mit dessen Knopfschrift – vorher 25 % Silber über der Knopffläche,
+   Amiga Weiß auf Hellblau 4,0 : 1, Terminal 3,4 : 1. */
+:root:not([data-theme='light'], [data-theme='dark']) .pad [role='toolbar'] button[aria-pressed='true'] { color: var(--btn-ink, var(--text)); }
 .pad .note__bar select,
 .pad .note__bar input[type='date'],
 .pad .note__bar input[type='text'] {
@@ -8189,7 +8210,10 @@ h3.cases__name { font-size: 1.05em; }
 .kcol__donebtn { margin: 0 2px; }
 .kcol__new input { font-size: 13px; }
 .kcol__add { display: inline-flex; align-items: center; gap: 5px; justify-content: flex-start; width: 100%; padding: 6px 8px; font-size: 13px; border-radius: 7px; background: transparent; border: 1px dashed rgba(var(--tint), 0.25); color: var(--muted); }
-.kcol__add:is(:hover, :focus-visible):not(:disabled) { opacity: 1; background: rgba(var(--tint), 0.08); }
+/* V263 (Lesbarkeit, allgemeine Regel): Durchsichtige Hover-Flächen nur in Hell und Dunkel – Retro-Designs zeigen beim
+   Überfahren ihren eigenen Hover-Look. Vorher wurde die Knopffläche dort durchsichtig, die Knopfschrift blieb
+   (Amiga Schwarz auf Blau, 2,7–2,8 : 1: „Karte hinzufügen“, Kartentitel). */
+:root:is([data-theme='light'], [data-theme='dark']) .kcol__add:is(:hover, :focus-visible):not(:disabled) { opacity: 1; background: rgba(var(--tint), 0.08); }
 .kcol__addcol { padding: 9px 10px; }
 .kcol__wipform { padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; }
 .kcol__wipform label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
@@ -8227,7 +8251,7 @@ h3.cases__name { font-size: 1.05em; }
 .kcard__done:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; }
 /* V111 (Enrico: „Den Rahmen, der den Hovereffekt anzeigt … ergibt eine Kante im Chip“): der Titel-Knopf der Karte
    zeigt keinen eigenen Rahmen mehr – Hover und Tastatur-Fokus leuchten an der ganzen Karte (Kanban und Matrix). */
-:root .kcard__main, :root .kcard__main:is(:hover, :active, :focus-visible):not(:disabled) { box-shadow: none; filter: none; outline: none; background: transparent; }
+:root .kcard__main, :root:is([data-theme='light'], [data-theme='dark']) .kcard__main:is(:hover, :active, :focus-visible):not(:disabled) { box-shadow: none; filter: none; outline: none; background: transparent; }
 .kcard:has(> .kcard__top > .kcard__main:hover) { box-shadow: inset 3px 3px 6px rgba(var(--hi), 0.22), inset -4px -5px 9px rgba(var(--lo), 0.55), 4px 5px 10px rgba(0, 0, 0, 0.35), 0 0 0 1.5px rgba(var(--accent-rgb), 0.95), 0 0 16px rgba(var(--accent-rgb), 0.45); }
 .kcard:has(> .kcard__top > .kcard__main:focus-visible) { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; }
 .kcard__title { font-size: 13.5px; overflow-wrap: anywhere; }
@@ -10401,14 +10425,19 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
   /* V260: Neben- und zurückgenommene Schrift auf dem Chip-Ton ≥ 4,5 : 1 – die App rechnet beide Farben (chipToneInk) */
   --muted: var(--muted-chip);
   --faded: var(--faded-chip);
+  --accent-ink: var(--accent-ink-chip);
   background:
     linear-gradient(145deg, rgba(var(--accent-rgb), calc(0.22 * var(--chip-tone, 1))), rgba(var(--accent-rgb), calc(0.36 * var(--chip-tone, 1)))),
-    linear-gradient(145deg, var(--neu-top), var(--neu-bottom));
+    linear-gradient(145deg, var(--chip-ground-a, var(--neu-top)), var(--chip-ground-b, var(--neu-bottom)));
 }
 .pad .nblock__main > .note:not(.note--view) {
   --muted: var(--muted-chip);
   --faded: var(--faded-chip);
-  background: linear-gradient(145deg, rgba(var(--accent-rgb), calc(0.22 * var(--chip-tone, 1))), rgba(var(--accent-rgb), calc(0.36 * var(--chip-tone, 1))));
+  --accent-ink: var(--accent-ink-chip);
+  /* V263: deckend über der Neumorph-Fläche wie das Kartenfenster (vorher durchsichtig über dem Pad-Grund, Dunkel 3,0–3,7 : 1) */
+  background:
+    linear-gradient(145deg, rgba(var(--accent-rgb), calc(0.22 * var(--chip-tone, 1))), rgba(var(--accent-rgb), calc(0.36 * var(--chip-tone, 1)))),
+    linear-gradient(145deg, var(--chip-ground-a, var(--neu-top)), var(--chip-ground-b, var(--neu-bottom)));
   border-radius: 7px;
 }
 /* V131 (Enrico: „Das auch alles“): in der offenen Notiz und im Kartenfenster auch Speicher-Leiste und Schreibfeld im
@@ -10417,7 +10446,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .cardwin__box .note__actions {
   background:
     linear-gradient(145deg, rgba(var(--accent-rgb), calc(0.3 * var(--chip-tone, 1))), rgba(var(--accent-rgb), calc(0.42 * var(--chip-tone, 1)))),
-    linear-gradient(145deg, var(--neu-top), var(--neu-bottom));
+    linear-gradient(145deg, var(--chip-ground-a, var(--neu-top)), var(--chip-ground-b, var(--neu-bottom)));
 }
 .pad .nblock__main > .note .nedit,
 .cardwin__box .nedit,
@@ -11944,6 +11973,11 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
   --notes-face2: color-mix(in srgb, var(--neu-bottom) 74%, var(--text) 26%);
   --notes-field: color-mix(in srgb, var(--neu-bottom) 70%, transparent);
   --muted: color-mix(in srgb, var(--muted) 40%, var(--strong) 60%);
+  /* V263 (Lesbarkeit, allgemeine Regel): Der Chip-Ton (gewählte und offene Notiz, Kartenfenster) liegt immer über der
+     Fläche des Designs, nie über der aufgehellten Notizblock-Fläche – dunkel vorher Silber über Mittelgrau, die helle
+     Schrift und alle Knöpfe der offenen Notiz bei 3,0–3,9 : 1. So sieht die offene Notiz aus wie das Kartenfenster. */
+  --chip-ground-a: var(--neu-top);
+  --chip-ground-b: var(--neu-bottom);
 }
 .pad.pad--notes > * { --neu-top: var(--notes-face); --neu-bottom: var(--notes-face2); }
 /* V190 (Enrico 12:05: „Die Fußleiste sollte auch etwas dunkler sein – so als hätte das Pad bis zur Kopfzeile einen
@@ -11954,6 +11988,9 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
    (dunkel, Silber) Reitername 2,4 : 1 auf Fläche + 15 % Schrift + 32 % Akzent. Retro-Designs: Fläche ohne Schriftbeimischung –
    30 % weiße Schrift machte das Amiga-Blau hellblau (3,6 : 1), dunkle Schrift NeXT/Ubuntu-Grau mittelgrau (3,3–3,4 : 1). */
 .pad.pad--notes > .pad__head { background-color: var(--notes-face); }
+/* V263: Gewählter Reiter auf der aufgehellten Notizblock-Fläche in kräftiger Schrift – dunkel lag er mit 8 % Weiß darüber
+   bei 4,0 : 1 (sichtbar, sobald zwei Pads offen sind). Retro-Designs zeichnen ihre Reiter selbst. */
+:root:is([data-theme='light'], [data-theme='dark']) .pad.pad--notes .pad__tab.is-on { color: var(--strong); }
 .pad.pad--notes.is-top > .pad__head { background-image: none; }
 :root:not([data-theme='dark']):not([data-theme='light']) .pad.pad--notes { --notes-face: var(--neu-top); --notes-face2: var(--neu-bottom); }
 .pad.pad--notes ::placeholder { color: var(--muted); opacity: 1; }
@@ -13446,4 +13483,4 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
    V262: ebenso Namen in Akzent-Tinte (--name-accent: Kachel- und Zeilennamen im Cockpit, vorher 3,7–4,2 : 1, Amiga
    Silber auf weißem Knopf 1,6 : 1). Ebenso jede verschachtelte Retro-Knopfregel mit eigener Schrift (Titelleiste,
    Menüzeile bei Maus) – sie setzt --btn-ink (Überlauf-Zähler in der Titelleiste Terminal/Ubuntu vorher 1,0–1,7 : 1). */
-:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='beos'], [data-theme='next'], [data-theme='amiga'], [data-theme='aero'], [data-theme='ubuntu'], [data-theme='snowleopard'], [data-theme='system7'], [data-theme='atari'], [data-theme='terminal']) button:not(:disabled) { --text: var(--btn-ink); --strong: var(--btn-ink); --muted: var(--btn-ink); --faded: var(--btn-ink); --muted-sel: var(--btn-ink); --danger-text: var(--btn-danger); --name-accent: var(--btn-ink); }
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='beos'], [data-theme='next'], [data-theme='amiga'], [data-theme='aero'], [data-theme='ubuntu'], [data-theme='snowleopard'], [data-theme='system7'], [data-theme='atari'], [data-theme='terminal']) button:not(:disabled) { --text: var(--btn-ink); --strong: var(--btn-ink); --muted: var(--btn-ink); --faded: var(--btn-ink); --muted-sel: var(--btn-ink); --danger-text: var(--btn-danger); --name-accent: var(--btn-ink); /* V263: auch die Akzent-Tinte – sie ist nur auf die Flächen des Designs gerechnet, nicht auf Knopfflächen (Amiga heutiger Tag Silber 3,7 : 1) */ --accent-ink: var(--btn-ink); }

@@ -157,7 +157,7 @@ export function messen(root = document.body, { max = 80 } = {}) {
 
 /**
  * Hell/Dunkel von Hand umschalten und warten, bis alle Übergänge vorbei sind. Setzt wie die App (App.tsx) die aus der
- * Darstellung gerechneten Farben: --accent-ink (V258) sowie --muted-chip/--faded-chip (V260). `accent` = gewählte
+ * Darstellung gerechneten Farben: --accent-ink (V258), --muted-chip/--faded-chip (V260) und --accent-ink-chip (V263). `accent` = gewählte
  * Akzentfarbe (ab Werk Silber #c8ccd6).
  */
 export async function darstellung(theme, accent = '#c8ccd6') {
@@ -170,6 +170,7 @@ export async function darstellung(theme, accent = '#c8ccd6') {
   root.style.setProperty('--accent-ink-light', L.accentInk(accent, 'light'));
   root.style.removeProperty('--muted-chip');
   root.style.removeProperty('--faded-chip');
+  root.style.removeProperty('--accent-ink-chip');
   const cs = getComputedStyle(root);
   // V262: wie App.tsx – Variablen über ein Probe-Element aufgelöst (auch color-mix()/var())
   const probe = document.createElement('span');
@@ -183,6 +184,7 @@ export async function darstellung(theme, accent = '#c8ccd6') {
   const grounds = [...cards, ...L.chipButtonGrounds(acc, triple('--hi'), triple('--lo'), neu)];
   root.style.setProperty('--muted-chip', L.chipToneInk(val('--muted'), val('--text'), acc, neu, grounds));
   root.style.setProperty('--faded-chip', L.chipToneInk(val('--faded'), val('--text'), acc, neu, grounds));
+  root.style.setProperty('--accent-ink-chip', L.chipToneInk(val('--accent-ink'), val('--text'), acc, neu, grounds)); // V263
   probe.remove();
   await new Promise((r) => requestAnimationFrame(() => r()));
   // V261: Übergänge sofort an ihr Ende setzen – in einem nicht gezeigten oder gedrosselten Fenster laufen sie nie zu Ende

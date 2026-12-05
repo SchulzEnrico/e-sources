@@ -59,6 +59,12 @@ export interface DocVer {
 export const DOC_VERSIONS = 10;
 /** Schlüssel einer Fassung im Gerätespeicher. */
 export const versionKey = (docId: string, at: string) => `${docId}~${at}`;
+/**
+ * V263 (Fehler beim Messen gefunden): Alle Schlüssel, unter denen ein Dokument im Gerätespeicher liegt – Inhalt und jede
+ * Fassung. Wer ein Dokument endgültig löscht, löscht diese Liste; vorher blieben die Fassungen nach „Dokument entfernen“
+ * für immer im Gerätespeicher liegen.
+ */
+export const storedKeys = (doc: Pick<DocFile, 'id' | 'ver'>): string[] => [doc.id, ...(doc.ver ?? []).map((v) => versionKey(doc.id, v.at))];
 
 /**
  * V190 (D2, W24): Nach dem Speichern – der vorige Stand wird Fassung `prev`, neue Größe und Zeit; zu alte Fassungen

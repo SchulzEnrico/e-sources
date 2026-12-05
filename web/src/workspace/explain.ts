@@ -92,6 +92,9 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'docRename', sel: '.docv__namebtn' },
   { id: 'docNewHere', sel: '.ndocs__new' },
   { id: 'dueFlags', sel: '.tdk__flag' },
+  // V282: Rad an „Alle Aufgaben“ und „n weitere zeigen“
+  { id: 'taskShow', sel: '.tdk__show', help: 'tasks' },
+  { id: 'taskMore', sel: '.tdk__morebtn', help: 'tasks' },
   // V273: Auswahl „+ Dokument …“ (Esc schließt nur sie)
   { id: 'docPick', sel: '.ndocs__pick' },
   { id: 'winZoom', sel: '.win__zoombtn', help: 'zoom' },

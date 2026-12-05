@@ -47,6 +47,22 @@ export function blankXlsx(sheet: string): Promise<Uint8Array> {
   });
 }
 
+/**
+ * V282 (F-267, allgemeine Regel „Was aus einer Sache entsteht, trägt ihren Namen“): Grundname für ein neues Dokument
+ * aus einem Titel (z. B. der Notiz, an der es entsteht) – ohne Zeichen, die in Dateinamen nicht gehen, höchstens 60
+ * Zeichen; leer → `fallback` („Neues Dokument“).
+ */
+export function baseFrom(title: string | undefined, fallback: string): string {
+  const t = (title ?? '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .slice(0, 60)
+    .trim();
+  return t || fallback;
+}
+
 /** Freier Dateiname: „Neues Dokument.docx“, sonst „Neues Dokument 2.docx“ … */
 export function freeName(base: string, ext: string, taken: readonly string[]): string {
   const have = new Set(taken.map((n) => n.toLowerCase()));

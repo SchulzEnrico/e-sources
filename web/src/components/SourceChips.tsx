@@ -257,7 +257,7 @@ function SourcePicker({ ws, note, onClose, onPick }: { ws: Workspace; note: Note
         open.push({ key: `o${p.id}${t.id}`, url: t.url, title: b?.title || hostTitle(t.url), where: p.name });
       }
     const lib: Choice[] = ws.bookmarks.filter((b) => !seen.has(NS.urlWithoutSpot(b.url))).map((b) => ({ key: `b${b.id}`, url: b.url, title: b.title, where: '' }));
-    return { open, lib };
+    return { open: NS.activeFirst(open, NS.activePage(ws)?.url), lib };
   }, [ws.panels, ws.bookmarks]); // eslint-disable-line react-hooks/exhaustive-deps
   const f = q.trim().toLowerCase();
   const hit = (c: Choice) => !f || c.title.toLowerCase().includes(f) || c.url.toLowerCase().includes(f) || c.where.toLowerCase().includes(f);

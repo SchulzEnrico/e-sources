@@ -239,6 +239,17 @@ export function activePage(ws: Workspace): { url: string; title: string } | null
 }
 
 /**
+ * V282 (F-267, Regel „Was man gerade ansieht, steht oben“): die Seite im aktiven Portal zuerst, sonst die Reihenfolge
+ * bleibt (z. B. in „+ Quelle“ › „Offen in Portalen“; vorher stand dort zuerst irgendein anderes Portal).
+ */
+export function activeFirst<T extends { url: string }>(list: readonly T[], activeUrl?: string | null): T[] {
+  if (!activeUrl) return [...list];
+  const k = urlWithoutSpot(activeUrl);
+  const i = list.findIndex((c) => urlWithoutSpot(c.url) === k);
+  return i <= 0 ? [...list] : [list[i], ...list.slice(0, i), ...list.slice(i + 1)];
+}
+
+/**
  * Titel einer Seite ohne Library-Eintrag: fremde Seiten verraten ihren Titel nicht (iframe) – darum der letzte Teil
  * des Pfads und der Host, z. B. „Hamburg · de.wikipedia.org“; ohne Pfad nur der Host.
  */

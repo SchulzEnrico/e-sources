@@ -78,7 +78,7 @@ import { TaskDesk } from './components/TaskDesk';
 import { DocDialog } from './components/DocView';
 import { openWithHandles } from './components/docSave';
 import * as Dc from './workspace/docs';
-import { DOCX_MIME, XLSX_MIME, blankDocx, blankXlsx, freeName } from './workspace/blankDoc';
+import { DOCX_MIME, XLSX_MIME, baseFrom, blankDocx, blankXlsx, freeName } from './workspace/blankDoc';
 import { delDoc, getDoc, putDoc } from './workspace/docStore';
 import { setDocText, textFrom } from './workspace/docText';
 import { DOC_TEXT, LAUNCHER_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
@@ -3498,7 +3498,11 @@ function DeskApp(props: DeskProps) {
     docAnchor.current = from ?? document.activeElement;
     docAttach.current = attachTo;
     const taken = (ws.docs ?? []).map((d) => d.name);
-    const name = kind === 'word' ? freeName(NT_TEXT.textName, 'docx', taken) : freeName(NT_TEXT.sheetName, 'xlsx', taken);
+    // V282 (F-267, Regel „Was aus einer Sache entsteht, trägt ihren Namen“): an einer Notiz heißt das Dokument wie die Notiz
+    const owner = attachTo ? (ws.notes ?? []).find((n) => n.id === attachTo) : undefined;
+    const ownTitle = owner ? noteTitleOf(owner) : '';
+    const base = baseFrom(ownTitle === NOTE_TEXT.untitled ? '' : ownTitle, kind === 'word' ? NT_TEXT.textName : NT_TEXT.sheetName);
+    const name = freeName(base, kind === 'word' ? 'docx' : 'xlsx', taken);
     const bytes = kind === 'word' ? await blankDocx() : await blankXlsx(NT_TEXT.sheetTab);
     const id = await takeDocs([new File([bytes as BlobPart], name, { type: kind === 'word' ? DOCX_MIME : XLSX_MIME })]);
     if (!id) return;
@@ -4311,6 +4315,7 @@ function DeskApp(props: DeskProps) {
         swapTarget={swapFrom !== null && swapFrom !== meta.id}
         dragging={!!onArea && drag?.id === onArea.slotId}
         onActivate={() => activate(meta.id)}
+        onFocusIn={() => active !== meta.id && !swapFrom && setActive(meta.id)}
         onDragStart={onArea ? (e) => startDrag(e, onArea.slotId) : undefined}
         onRename={(name) => dispatch({ type: 'rename', id: meta.id, name })}
         onNavigate={(url) => dispatch({ type: 'setUrl', id: meta.id, url })}

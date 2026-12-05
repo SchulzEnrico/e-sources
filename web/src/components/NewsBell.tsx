@@ -31,7 +31,8 @@ export function NewsBell({ ws, say, onOpen }: { ws: Workspace; say: (t: string) 
   }, []);
   useEffect(() => {
     if (!open) return;
-    window.setTimeout(() => box.current?.querySelector<HTMLElement>('[data-news]')?.focus() ?? box.current?.querySelector<HTMLElement>('button')?.focus(), 0);
+    // V282 (Regel „Fokus-Ersatz nur, wenn das Ziel fehlt“)
+    window.setTimeout(() => (box.current?.querySelector<HTMLElement>('[data-news]') ?? box.current?.querySelector<HTMLElement>('button'))?.focus(), 0);
     const away = (e: MouseEvent) => !(e.target as Element)?.closest?.('.news') && setOpen(false);
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);

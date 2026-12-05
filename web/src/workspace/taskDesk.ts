@@ -6,7 +6,8 @@
  * Reine Funktionen (mit Test); die Oberfläche steht in `components/TaskDesk.tsx`.
  */
 import type { Note, NoteView, NoteViewKind, Workspace } from './types';
-import { dayOf, idsIn, notesOf, titleOf, viewsOf } from './notes';
+import { dayOf, idsIn, notesOf, shiftDay, titleOf, viewsOf } from './notes';
+import { fold } from './searchRank';
 import { inArea, padsOn } from './pads';
 
 /** Arten, die im Task Desk zu Hause sind (W17). Notizblock (`block`) gehört zum Notes & Docs Desk. */
@@ -75,12 +76,17 @@ export interface DueTask {
  * Leiste „Alle Aufgaben“ (W17): offene Karten aus allen Aufgaben-Sheets, die heute fällig oder überfällig sind –
  * jede nur einmal (auch wenn sie in mehreren Sheets liegt), überfällige zuerst und die älteste vorn.
  */
-export function dueTasks(ws: Workspace, today: string = dayOf()): { overdue: DueTask[]; today: DueTask[] } {
+function homes(ws: Workspace): Map<string, NoteView> {
   const home = new Map<string, NoteView>();
   for (const v of viewsOf(ws).filter(isTaskSheet)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
   // V272 (F-267, allgemeine Regel): was ein Fälligkeitsdatum hat, ist eine Aufgabe – auch im Notizblock oder in einer
   // Liste. Heimat ist dann das erste andere Sheet, in dem die Notiz liegt (Aufgaben-Sheets gehen vor).
   for (const v of viewsOf(ws)) if (!isTaskSheet(v)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
+  return home;
+}
+
+export function dueTasks(ws: Workspace, today: string = dayOf()): { overdue: DueTask[]; today: DueTask[] } {
+  const home = homes(ws);
   const out: DueTask[] = [];
   for (const n of notesOf(ws)) {
     const sheet = home.get(n.id);
@@ -91,6 +97,57 @@ export function dueTasks(ws: Workspace, today: string = dayOf()): { overdue: Due
   const weight = (n: Note) => (n.important ? 2 : 0) + (n.urgent ? 1 : 0);
   out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : weight(b.note) - weight(a.note) || a.title.localeCompare(b.title, 'de')));
   return { overdue: out.filter((t) => t.late), today: out.filter((t) => !t.late) };
+}
+
+/**
+ * V282 (F-267, allgemeine Regel „Der Name hält, was er verspricht“): „Alle Aufgaben“ zeigt per Umschalt-Rad
+ * **Fällig** (überfällig und heute – wie bisher), **Demnächst** (dazu die nächsten `SOON_DAYS` Tage) oder **Alle offen**
+ * (jede offene Karte eines Aufgaben-Sheets, dazu jede offene Notiz mit Fälligkeit). Jede Aufgabe nur einmal.
+ */
+export type TaskShow = 'due' | 'soon' | 'open';
+export const TASK_SHOW: readonly TaskShow[] = ['due', 'soon', 'open'];
+export const SOON_DAYS = 7;
+/** Zeilen in „Alle Aufgaben“, bevor „n weitere zeigen“ erscheint. */
+export const DUE_MAX_SHOW = 12;
+
+/**
+ * Liste „Alle Aufgaben“ für eine Stellung; `q` filtert nach Titel und Sheet (wie das Filterfeld des Task Desks).
+ * Reihenfolge: mit Termin zuerst (älteste vorn, am selben Tag wichtig/dringend zuerst), dann ohne Termin nach Sheet und Titel.
+ * `due` ist leer, wenn die Aufgabe keinen Termin hat.
+ */
+export function taskList(ws: Workspace, show: TaskShow, today: string = dayOf(), q = ''): DueTask[] {
+  const home = homes(ws);
+  const until = show === 'due' ? today : show === 'soon' ? shiftDay(today, SOON_DAYS) : undefined;
+  const want = fold(q.trim());
+  const out: DueTask[] = [];
+  for (const n of notesOf(ws)) {
+    const sheet = home.get(n.id);
+    if (!sheet || !isOpenTask(n)) continue;
+    if (until !== undefined) {
+      if (!n.due || n.due > until) continue;
+    } else if (!n.due && !isTaskSheet(sheet)) continue; // ohne Termin ist nur eine Karte eines Aufgaben-Sheets eine Aufgabe
+    const title = titleOf(n);
+    if (want && !fold(`${title} ${sheet.name}`).includes(want)) continue;
+    out.push({ note: n, title, sheet, due: n.due ?? '', late: !!n.due && n.due < today });
+  }
+  const weight = (n: Note) => (n.important ? 2 : 0) + (n.urgent ? 1 : 0);
+  out.sort((a, b) => {
+    if (a.due && !b.due) return -1;
+    if (!a.due && b.due) return 1;
+    if (a.due !== b.due) return a.due < b.due ? -1 : 1;
+    return weight(b.note) - weight(a.note) || (a.due ? 0 : a.sheet.name.localeCompare(b.sheet.name, 'de')) || a.title.localeCompare(b.title, 'de');
+  });
+  return out;
+}
+
+/** V282: Wann – für Zeile und Ansage: „überfällig seit …“, „heute“, „morgen“, „Mi 09.12.“, „ohne Termin“. */
+export type DueWhen = { k: 'none' } | { k: 'late' | 'today' | 'tomorrow' | 'day'; day: string };
+export function dueWhen(due: string, today: string = dayOf()): DueWhen {
+  if (!due) return { k: 'none' };
+  if (due < today) return { k: 'late', day: due };
+  if (due === today) return { k: 'today', day: due };
+  if (due === shiftDay(today, 1)) return { k: 'tomorrow', day: due };
+  return { k: 'day', day: due };
 }
 
 /**

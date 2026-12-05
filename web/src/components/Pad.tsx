@@ -1413,7 +1413,9 @@ export function NoteBlock(props: {
     const was = open;
     leave();
     onPick(null);
-    window.setTimeout(() => listRef.current?.querySelector<HTMLElement>(`[data-note="${was}"]`)?.focus() ?? listRef.current?.querySelector<HTMLElement>('button')?.focus(), 0);
+    // V282 (Regel „Fokus-Ersatz nur, wenn das Ziel fehlt“): Ersatz per ?? hinter focus() lief immer weiter zum Ersatz,
+    // weil focus() nichts zurückgibt – der Fokus sprang auf den ersten Eintrag statt auf die eben geschlossene Notiz
+    window.setTimeout(() => (listRef.current?.querySelector<HTMLElement>(`[data-note="${was}"]`) ?? listRef.current?.querySelector<HTMLElement>('button'))?.focus(), 0);
   };
   // F-215: Home = zur Liste (Fokus auf den Listenanfang), Neue Note aus dem Halbkreis
   const sideRef = useRef<HTMLDivElement>(null);

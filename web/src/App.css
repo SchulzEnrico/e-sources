@@ -9111,7 +9111,7 @@ h3.cases__name { font-size: 1.05em; }
 .srcs__add:hover { color: var(--text); border-color: rgba(var(--accent-rgb), 0.7); }
 .srcs__gone { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
 .srcpick {
-  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(420px, 80vw);
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(420px, 80vw); box-sizing: border-box; /* V282: popFit rechnet mit der ganzen Breite */
   padding: 8px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(var(--accent-rgb), 0.5);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
 }
@@ -11916,6 +11916,11 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tdk__duetitle { max-width: 100%; overflow-wrap: anywhere; }
 .tdk__duewhere { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .tdk__more { align-self: center; color: var(--muted); font-size: 12px; }
+/* V282 (F-267): Kopf von „Alle Aufgaben“ mit Rad Fällig · Demnächst · Alle offen; „n weitere zeigen“ als Knopf */
+.tdk__duehead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.tdk__duehead .tdk__subtitle { margin: 0; }
+.tdk__show { flex: none; }
+.tdk__morebtn { font-size: 12px; padding: 4px 10px; }
 .tdk__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .tdk__card { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 12px; text-align: left; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); }
 .tdk__card:hover, .tdk__card:focus-visible { border-color: rgba(var(--accent-rgb), 0.8); }

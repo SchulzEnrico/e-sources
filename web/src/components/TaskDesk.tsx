@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { NoteView, NoteViewKind, Workspace } from '../workspace/types';
-import { dueTasks, taskSheets, type DueTask } from '../workspace/taskDesk';
+import { DUE_MAX_SHOW, TASK_SHOW, dueTasks, dueWhen, taskList, taskSheets, type DueTask, type TaskShow } from '../workspace/taskDesk';
+import { ModeWheel } from './ModeWheel';
 import { padWith, padTitle } from '../workspace/pads';
 import { dayOf } from '../workspace/notes';
 import { TASKS_TEXT as TX, TASK_STAGE_TEXT as ST } from '../workspace/terms';
@@ -37,7 +38,18 @@ export interface TaskDeskProps {
 }
 
 const ICON: Record<string, 'todo' | 'kanban' | 'matrix'> = { todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
-const DUE_MAX = 12;
+const DUE_MAX = DUE_MAX_SHOW;
+
+/** V282 (F-267): Stellung des Rads an „Alle Aufgaben“ – je Gerät gemerkt (wie andere Rad-Wahlen). */
+const SHOW_KEY = 'esource.taskShow.v1';
+const readShow = (): TaskShow => {
+  try {
+    const v = localStorage.getItem(SHOW_KEY) ?? '';
+    return (TASK_SHOW as readonly string[]).includes(v) ? (v as TaskShow) : 'due';
+  } catch {
+    return 'due';
+  }
+};
 
 /** V272: „wichtig“/„dringend“ auch in der Ansage der Zeile */
 const flagsOf = (t: DueTask) => [t.note.important ? TX.imp : '', t.note.urgent ? TX.urg : ''].filter(Boolean).join(', ');
@@ -51,8 +63,47 @@ export function TaskDesk(p: TaskDeskProps) {
   const all = useMemo(() => taskSheets(ws, today), [ws, today]);
   const due = useMemo(() => dueTasks(ws, today), [ws, today]);
   const shown = q ? all.filter((s) => fold([s.view.name, TX.kind[s.view.kind] ?? '', projectOf(s.project)?.name ?? ''].join(' ')).includes(q)) : all;
-  const dueList = [...due.overdue, ...due.today];
+  // V282 (F-267, Regel „Der Name hält, was er verspricht“): Rad Fällig · Demnächst · Alle offen; das Filterfeld filtert auch die Aufgaben
+  const [show, setShowRaw] = useState<TaskShow>(readShow);
+  const [more, setMore] = useState(false);
+  const setShow = (v: TaskShow) => {
+    setShowRaw(v);
+    setMore(false);
+    try {
+      localStorage.setItem(SHOW_KEY, v);
+    } catch {
+      /* privates Fenster – Wahl gilt nur jetzt */
+    }
+  };
+  const dueList = useMemo(() => taskList(ws, show, today, p.query ?? own), [ws, show, today, p.query, own]);
   const grid = useRef<HTMLUListElement>(null);
+  const showWheel = (
+    <ModeWheel
+      className="sheet__wheel tdk__show"
+      label={TX.showLabel}
+      value={show}
+      onChange={(k) => setShow(k as TaskShow)}
+      options={TASK_SHOW.map((k) => ({ id: k, name: TX.shows[k], hint: TX.showHints[k] }))}
+    />
+  );
+  const noneText = q && dueList.length === 0 && taskList(ws, show, today).length > 0 ? TX.noneMatch : show === 'soon' ? TX.noneSoon : show === 'open' ? TX.noneOpen : TX.noneDue;
+  const dueRow = (t: DueTask, tip: boolean) => {
+    const w = dueWhen(t.due, today);
+    const day = w.k === 'none' ? '' : TX.dayShort(w.day);
+    const line = TX.taskLine(t.title, t.sheet.name, TX.when(w.k, day), flagsOf(t));
+    return (
+      <li key={t.note.id}>
+        <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={line} title={tip ? line : undefined}>
+          <span className="tdk__duetitle">
+            {t.title}
+            {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
+            {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
+          </span>
+          <span className="tdk__duewhere">{show === 'due' ? t.sheet.name : `${TX.whenChip(w.k, day)} · ${t.sheet.name}`}</span>
+        </button>
+      </li>
+    );
+  };
 
   const where = (v: NoteView) => {
     const pad = padWith(ws, v.id);
@@ -78,22 +129,12 @@ export function TaskDesk(p: TaskDeskProps) {
           {due.overdue.length > 0 && <span className="tdk__pill tdk__pill--late">{TX.overdue(due.overdue.length)}</span>}
           {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
         </h2>
+        {showWheel}
         {dueList.length === 0 ? (
-          <p className="tdk__none tdk__stripnone">{TX.noneDue}</p>
+          <p className="tdk__none tdk__stripnone">{noneText}</p>
         ) : (
-          <ul className="tdk__duelist tdk__striplist" aria-label={TX.all}>
-            {dueList.map((t) => (
-              <li key={t.note.id}>
-                <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={TX.dueLine(t.title, t.sheet.name, t.late, t.due, flagsOf(t))} title={TX.dueLine(t.title, t.sheet.name, t.late, t.due, flagsOf(t))}>
-                  <span className="tdk__duetitle">
-                    {t.title}
-                    {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
-                    {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
-                  </span>
-                  <span className="tdk__duewhere">{t.sheet.name}</span>
-                </button>
-              </li>
-            ))}
+          <ul className="tdk__duelist tdk__striplist" aria-label={`${TX.all} – ${TX.shows[show]}`}>
+            {dueList.map((t) => dueRow(t, true))}
           </ul>
         )}
         <div className="tdk__new tdk__stripnew" role="group" aria-label={TX.newGroup}>
@@ -152,28 +193,27 @@ export function TaskDesk(p: TaskDeskProps) {
         </div>
       )}
       <section className="tdk__due" aria-label={TX.all}>
-        <h3 className="tdk__subtitle">
-          {TX.all}
-          {due.overdue.length > 0 && <span className="tdk__pill tdk__pill--late">{TX.overdue(due.overdue.length)}</span>}
-          {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
-        </h3>
+        <div className="tdk__duehead">
+          <h3 className="tdk__subtitle">
+            {TX.all}
+            {due.overdue.length > 0 && <span className="tdk__pill tdk__pill--late">{TX.overdue(due.overdue.length)}</span>}
+            {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
+          </h3>
+          {showWheel}
+        </div>
         {dueList.length === 0 ? (
-          <p className="tdk__none">{TX.noneDue}</p>
+          <p className="tdk__none">{noneText}</p>
         ) : (
-          <ul className="tdk__duelist">
-            {dueList.slice(0, DUE_MAX).map((t) => (
-              <li key={t.note.id}>
-                <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={TX.dueLine(t.title, t.sheet.name, t.late, t.due, flagsOf(t))}>
-                  <span className="tdk__duetitle">
-                    {t.title}
-                    {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
-                    {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
-                  </span>
-                  <span className="tdk__duewhere">{t.sheet.name}</span>
+          <ul className="tdk__duelist" aria-label={`${TX.all} – ${TX.shows[show]}`}>
+            {(more ? dueList : dueList.slice(0, DUE_MAX)).map((t) => dueRow(t, false))}
+            {/* V282: „+ n“ war eine Sackgasse – jetzt ein Knopf, der den Rest zeigt bzw. wieder kürzt */}
+            {dueList.length > DUE_MAX && (
+              <li className="tdk__more">
+                <button type="button" className="tdk__morebtn" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+                  {more ? TX.lessShow : TX.moreShow(dueList.length - DUE_MAX)}
                 </button>
               </li>
-            ))}
-            {dueList.length > DUE_MAX && <li className="tdk__more">+ {dueList.length - DUE_MAX}</li>}
+            )}
           </ul>
         )}
       </section>

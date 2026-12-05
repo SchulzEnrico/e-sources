@@ -132,7 +132,7 @@ export const TERMS = {
   notesModeTerm: 'Notes & Docs Desk = alle Pads eines Desks teilen sich den ganzen Desk, die Portale ruhen unsichtbar dahinter',
   projectModeTerm: 'Project Desk = Projektliste und Steckbrief füllen den Desk, Portale und Pads ruhen dahinter',
   // V189 (F-248, Doc V188 W17/W20): Task Desk und Klasse Dokument
-  taskModeTerm: 'Task Desk = alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen mit der Leiste „Alle Aufgaben“ (überfällig, heute fällig); geöffnete Sheets schweben als Pad darüber',
+  taskModeTerm: 'Task Desk = alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen mit der Leiste „Alle Aufgaben“ (fällig, demnächst oder alle offenen); geöffnete Sheets schweben als Pad darüber',
   docTerm: 'Dokument = eine Datei (Word, Excel, PDF, Bild, Text) im Bereich „Notizen & Dokumente“; sie bleibt im Gerätespeicher, abgeglichen wird nur ihr Verweis an Notiz, Vorgang oder Projekt',
   jackpot: 'Slotmaschine = eine Runde, die doppelt geöffnete Sources findet – gleiche Adresse in mehreren Tabs oder Portalen, über alle Desks; geschlossen wird erst nach deiner Bestätigung',
   origin: 'Herkunft = wer eine Source angelegt hat, wann und woher (von Hand, Launcher, Lesezeichen-Import mit Datei und Ordner, Beispiele oder Import der Arbeitsfläche); steht im Bearbeiten-Dialog und lässt sich suchen, z. B. „Import 22.11.2026“',
@@ -1904,7 +1904,7 @@ export const TASKS_TEXT = {
   name: 'NewTask',
   label: 'NewTask – Aufgaben (Alt/⌥+B): neue To-do-Liste, Kanban-Board, Eisenhower-Matrix, Task Desk und Cockpit „Aufgaben“',
   open: 'Task Desk öffnen',
-  openHint: 'Alle Aufgaben-Sheets dieses Desks und „Alle Aufgaben“ (überfällig, heute fällig)',
+  openHint: 'Alle Aufgaben-Sheets dieses Desks und „Alle Aufgaben“ (fällig, demnächst oder alle offenen)',
   cockpit: 'Im Cockpit „Aufgaben“ …',
   cockpitHint: 'Öffnet das Cockpit in der Ansicht „Aufgaben“: alle Boards, Listen und Matrizen',
   help: 'Hilfe zu Aufgaben',
@@ -1914,6 +1914,22 @@ export const TASKS_TEXT = {
   overdue: (n: number) => `${n} überfällig`,
   today: (n: number) => `${n} heute fällig`,
   noneDue: 'Nichts überfällig, nichts heute fällig.',
+  // V282 (F-267): Umschalt-Rad an „Alle Aufgaben“
+  showLabel: '„Alle Aufgaben“ zeigt: Fällig, Demnächst oder Alle offen',
+  shows: { due: 'Fällig', soon: 'Demnächst', open: 'Alle offen' } as Record<string, string>,
+  showHints: { due: 'überfällig und heute fällig', soon: 'überfällig, heute und die nächsten 7 Tage', open: 'jede offene Aufgabe aller Boards, Listen und Matrizen – auch ohne Termin' } as Record<string, string>,
+  noneSoon: 'Nichts fällig in den nächsten 7 Tagen.',
+  noneOpen: 'Keine offenen Aufgaben.',
+  noneMatch: 'Keine Aufgabe passt zum Filter.',
+  dayShort: (iso: string) => {
+    const d = new Date(`${iso}T12:00:00Z`);
+    return `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getUTCDay()]} ${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+  },
+  when: (k: string, day: string) => (k === 'none' ? 'ohne Termin' : k === 'late' ? `überfällig seit ${day}` : k === 'today' ? 'heute fällig' : k === 'tomorrow' ? 'morgen fällig' : `fällig ${day}`),
+  whenChip: (k: string, day: string) => (k === 'none' ? 'ohne Termin' : k === 'today' ? 'heute' : k === 'tomorrow' ? 'morgen' : day),
+  taskLine: (title: string, sheet: string, when: string, flags = '') => `${title}${flags ? ` (${flags})` : ''} – ${when} – in „${sheet}“`,
+  moreShow: (n: number) => `${n} weitere zeigen`,
+  lessShow: 'Weniger zeigen',
   dueLine: (title: string, sheet: string, late: boolean, due: string, flags = '') => `${title}${flags ? ` (${flags})` : ''} – ${late ? `überfällig seit ${due}` : 'heute fällig'} – in „${sheet}“`,
   imp: 'wichtig',
   urg: 'dringend',
@@ -1928,8 +1944,8 @@ export const TASKS_TEXT = {
   toPad: 'kommt in ein Pad über dem Task Desk',
   opened: (name: string) => `„${name}“ liegt jetzt im Pad über dem Task Desk.`,
   empty: 'Noch keine Aufgaben-Sheets – lege oben eine To-do-Liste, ein Kanban-Board oder eine Eisenhower-Matrix an.',
-  filter: 'Filtern: Sheet, Projekt …',
-  filterLabel: 'Aufgaben-Sheets filtern',
+  filter: 'Filtern: Aufgabe, Sheet, Projekt …',
+  filterLabel: 'Aufgaben und Aufgaben-Sheets filtern',
   none: 'Kein Aufgaben-Sheet passt.',
   mode: 'Aufgaben',
   modeOn: 'Aufgaben: alle Boards, Listen und Matrizen aller Desks. Esc oder „Portale“ führt zurück.',
@@ -2164,7 +2180,7 @@ export const DESK_MODE_TEXT = {
   // V189 (W17/W20): Task Desk – alle Aufgaben-Sheets, oben „Alle Aufgaben“
   tasks: 'Tasks',
   tasksLong: 'Task Desk',
-  tasksHint: 'Task Desk: alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen auf einen Blick, oben „Alle Aufgaben“ (überfällig, heute fällig) – öffnen legt das Sheet in ein Pad darüber',
+  tasksHint: 'Task Desk: alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen auf einen Blick, oben „Alle Aufgaben“ (fällig, demnächst oder alle offenen) – öffnen legt das Sheet in ein Pad darüber',
   nowTasks: 'Task Desk: alle Aufgaben-Sheets und „Alle Aufgaben“.',
 };
 
@@ -3633,7 +3649,8 @@ export const PERSON_TEXT = {
   row: 'Zuständig und Aufwand',
   assignee: 'Zuständig',
   none: 'Ohne Zuständig',
-  me: (name: string) => `${name} (ich)`,
+  // V282 (F-267, Regel „Nichts doppelt sagen“): heißt das Profil schon „Ich“, kein „Ich (ich)“
+  me: (name: string) => (/^\s*(ich|me)\s*$/i.test(name) ? name : `${name} (ich)`),
   pick: 'Zuständig wählen',
   pickPh: 'Person suchen oder neuen Namen eingeben …',
   pickHint: 'Pfeile wählen · Enter übernimmt · Esc schließt',
@@ -7285,6 +7302,8 @@ export const EXPLAIN_TEXT = {
     docRename: { name: 'Dokument umbenennen', what: 'Der Name oben im Dokument-Fenster (mit Stift) bzw. im Portal-Tab der Knopf „Umbenennen“.', does: 'Klick, neuen Namen tippen, Enter übernimmt – die Endung (.docx, .xlsx …) bleibt. Esc bricht ab. Die Meldung am Ort bietet „Rückgängig“.' },
     docNewHere: { name: 'Neues Dokument an der Notiz', what: 'Unter „+ Dokument …“ an einer Notiz: „Neues Text-Dokument“, „Neue Tabelle“ und „Datei vom Gerät …“.', does: 'Legt das Dokument an bzw. holt die Datei, hängt es gleich an diese Notiz und öffnet es zum Bearbeiten – ohne Umweg über das Menü „New“.' },
     dueFlags: { name: 'wichtig / dringend in „Alle Aufgaben“', what: 'Schilder hinter dem Titel einer fälligen Aufgabe im Task Desk.', does: 'Zeigen, was an der Aufgabe gesetzt ist. Am selben Tag stehen wichtige und dringende Aufgaben vorn – wie in der Eisenhower-Matrix. Fällige Notizen aus jedem Sheet (auch aus dem Notizblock) erscheinen hier; ein Klick öffnet sie als Kartenfenster.' },
+    taskShow: { name: 'Rad „Fällig · Demnächst · Alle offen“', what: 'Umschalt-Rad an „Alle Aufgaben“ im Task Desk.', does: 'Fällig zeigt Überfälliges und heute Fälliges, Demnächst dazu die nächsten 7 Tage, Alle offen jede offene Aufgabe aller Boards, Listen und Matrizen – auch ohne Termin (zuletzt). Die Wahl bleibt auf diesem Gerät; das Filterfeld oben filtert auch diese Liste.' },
+    taskMore: { name: '„n weitere zeigen“', what: 'Knopf am Ende von „Alle Aufgaben“, wenn mehr als 12 Aufgaben passen.', does: 'Zeigt alle Aufgaben der gewählten Stellung; „Weniger zeigen“ kürzt wieder auf 12.' },
     docPick: { name: 'Dokument anhängen', what: 'Die Auswahl unter „+ Dokument …“ in einer Notiz: Suchfeld, passende Dokumente und unten „Neues Text-Dokument“, „Neue Tabelle“, „Datei vom Gerät …“.', does: 'Tippen filtert, Pfeiltasten wandern, Enter hängt das erste passende Dokument an; die unteren Einträge legen neu an bzw. holen vom Gerät und hängen an. Esc schließt nur diese Auswahl – der Fokus geht zurück auf „+ Dokument …“, die Notiz bleibt offen. Ein zweites Esc schließt dann die Notiz.' },
     portalAddr: { name: 'Adresszeile im leeren Tab', what: 'Das Eingabefeld mitten im leeren Tab – für eine Adresse (z. B. wikipedia.org) oder einen Suchbegriff.', does: 'Enter oder „Öffnen“ zeigt die Adresse in diesem Tab; ein Suchbegriff startet die Web-Suche. Ein Link lässt sich auch einfach hierher ziehen. Der Knopf „Adresse“ setzt den Cursor hinein.' },
     formSub: { name: 'Unterkapitel im Bericht', what: 'Die Zeile unter der Überschrift des Blatts – das Unterkapitel im Wortlaut des Leitfadens, z. B. „Darstellung von operationalisierten Zielen mit Sozialziel und Nichtziel“ in der Vorlage „Report 2020“.', does: 'Im Bericht steht sie als Überschrift des Unterkapitels; Blätter mit gleicher Nummer stehen darunter. Der Name des Blatts steht in der Beschriftung „Tabelle n: …“ bzw. „Abbildung n: …“ – E-Sources zählt sie durch und baut daraus Abbildungs-, Tabellen- und Anlagenverzeichnis mit Seitenzahlen. In einer eigenen Vorlage unter „Gliederung“ als Untertitel änderbar.' },

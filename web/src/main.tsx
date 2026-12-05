@@ -8,12 +8,16 @@ import { windowTarget } from './workspace/useWindows';
 import { setLiveLock } from './workspace/liveProject';
 import { uiLocale } from './workspace/lang';
 import { installFocusGuard } from './components/keepFocus';
+import { installPlaceholderFit } from './components/placeholderFit';
+import { installPopFit } from './components/popFit';
 
 // NF-04 (Doc V231): Sprache der Seite für Bildschirmleser und Silbentrennung (de-DE bzw. en-GB)
 document.documentElement.lang = uiLocale();
 
 // V275 (F-267): Fokus geht nie verloren – Wache für Knöpfe, die sich nach dem Klick sperren oder verschwinden
 installFocusGuard();
+installPlaceholderFit();
+installPopFit();
 
 // F-235 (V136): in der Online-Demo (gebaute Fassung) ist das Live-Projekt E-Sources nur zum Ansehen
 // (zum Prüfen beim Entwickeln: ?demo in der Adresse)

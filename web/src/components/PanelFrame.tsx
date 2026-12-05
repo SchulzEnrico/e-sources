@@ -118,6 +118,8 @@ interface Props {
   /** Wird gerade gezogen (zum Tauschen oder Andocken). */
   dragging?: boolean;
   onActivate: () => void;
+  /** V282 (F-267, Regel „Tastatur gleichwertig“): Fokus kommt ins Portal – macht es aktiv wie ein Klick (ohne Tausch) */
+  onFocusIn?: () => void;
   /** Ziehen am Namen beginnt (nur auf der Arbeitsfläche). */
   onDragStart?: (e: PointerEvent) => void;
   onRename: (name: string) => void;
@@ -857,6 +859,17 @@ export function PanelFrame(p: Props) {
     if (tabCount >= TAB_MAX) return p.onHint(H.tabMaxSay(TAB_MAX));
     p.onAddTab();
     if (tabCount + 1 === FOCUS_WARN) p.onHint(H.focusWarn(FOCUS_WARN));
+    // V282 (F-267, Regel „Was eine Aktion öffnet, bekommt den Fokus“): „+“ setzt den Fokus in den neuen Tab – in die
+    // Adresszeile (Recherche zuerst), sonst auf das Rad „Zeigen“; vorher blieb er auf „+“. Der neue Tab erscheint erst
+    // nach dem nächsten Zeichnen – bis zu 10 Bilder lang suchen.
+    const box = tabsRef.current?.closest('section');
+    let tries = 0;
+    const seek = () => {
+      const to = box?.querySelector<HTMLElement>('.ppick__addr input') ?? box?.querySelector<HTMLElement>('.ppick [role="slider"]');
+      if (to) return to.focus({ preventScroll: true });
+      if (++tries < 10) requestAnimationFrame(seek);
+    };
+    requestAnimationFrame(seek);
   };
   const dropTab = (e: DragEvent, to: number) => {
     e.preventDefault();
@@ -941,6 +954,7 @@ export function PanelFrame(p: Props) {
         flash({ text: NS.SOURCE_LINK_TEXT.autoLinked(title), ms: 3000 });
       }}
       onMouseDown={p.onActivate}
+      onFocus={p.onFocusIn}
       onPointerDownCapture={() => p.onUse?.(true)}
       onFocusCapture={() => p.onUse?.(false)}
       // Das Portal selbst scrollt nie (overflow: hidden). Fokus auf ein breites Element (z. B. das
@@ -1690,7 +1704,17 @@ export function PanelFrame(p: Props) {
                 title={H.tabCloseTitle}
                 onClick={(e) => {
                   e.stopPropagation();
+                  const bar = e.currentTarget.closest('[role="tablist"]');
                   p.onCloseTab(t.id);
+                  // V282 (F-267, Regel „Fokus geht nie verloren“): × an einem Portal-Tab ließ den Fokus auf die Seite fallen;
+                  // jetzt bekommt der Tab an derselben Stelle (sonst der letzte) den Fokus – nur wenn ihn sonst niemand hat
+                  window.setTimeout(() => {
+                    const a = document.activeElement;
+                    if (a && a !== document.body) return;
+                    const tabs = bar?.isConnected ? bar.querySelectorAll<HTMLElement>('[role="tab"]') : undefined;
+                    const to = tabs?.length ? tabs[Math.min(i, tabs.length - 1)] : undefined;
+                    if (to) focusShown(to);
+                  });
                 }}
               >
                 <Icon name="close" size={14} />

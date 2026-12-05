@@ -121,7 +121,7 @@ export function TaskDesk(p: TaskDeskProps) {
             {t.title}
             {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
             {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
-            {t.note.repeat && <span className="sign tdk__flag" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[t.note.repeat])}>↻ {DUE_TEXT.repeats[t.note.repeat]}</span>}
+            {t.note.repeat && <span className="sign tdk__flag" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[t.note.repeat])}><span aria-hidden="true">↻</span> {DUE_TEXT.repeats[t.note.repeat]}</span>}
           </span>
           <span className="tdk__duewhere">{show === 'due' ? t.sheet.name : `${TX.whenChip(w.k, day)} · ${t.sheet.name}`}</span>
         </button>

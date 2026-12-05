@@ -54,23 +54,31 @@ class Body {
   }
 }
 
-/** Absätze und Links des Dokuments (ohne Paket) – für Tests lesbar. */
-export function noteBody(n: Pick<Note, 'title' | 'text' | 'sources'>, tx: NoteDocxText, title: (id: string) => string | undefined = () => undefined): Body {
-  const b = new Body();
+type Src = NonNullable<Note['sources']>[number];
+type NoteLike = Pick<Note, 'title' | 'text' | 'sources'>;
+
+/**
+ * Eine Notiz in den Körper schreiben. `top` ist die Ebene ihres Titels (1 = eigenes Dokument, 2 = Kapitel, 3 = Unterkapitel);
+ * Überschriften im Text rücken um dieselbe Stufe tiefer (höchstens Überschrift 4). Gibt zurück, ob etwas geschrieben wurde.
+ */
+function addNote(b: Body, n: NoteLike, tx: NoteDocxText, title: (id: string) => string | undefined, top: number, untitled?: string): boolean {
   const blocks = ND.parseDoc(n.text ?? '');
   const head = (n.title ?? '').trim();
-  // Regel: Der Titel steht genau einmal oben als Überschrift 1. Ohne eigenen Titel ist die erste Zeile der Titel
+  // Regel: Der Titel steht genau einmal oben als Überschrift. Ohne eigenen Titel ist die erste Zeile der Titel
   // (wie in der Liste) – sie wird zur Überschrift; steht der Titel schon als erste Zeile im Text, nicht doppelt.
   const first = blocks.find((x) => x.text.trim() !== '' || (x.k !== 'p' && x.k !== 'img'));
+  if (!head && !first) return false;
   const firstPlain = first && (first.k === 'p' || first.k === 'h') ? ND.plainOf(ND.parseInline(first.text)).trim() : undefined;
   const titleBlock = first && firstPlain !== undefined && (!head || firstPlain === head) ? first : undefined;
-  if (head && !titleBlock) b.para([{ text: head }], { style: 'Heading1' });
+  const hTop = `Heading${Math.min(4, top)}`;
+  if (head && !titleBlock) b.para([{ text: head }], { style: hTop });
+  else if (!head && !titleBlock && untitled) b.para([{ text: untitled }], { style: hTop });
   let num = 0;
   for (const x of blocks) {
     if (x.k !== 'ol') num = 0;
     const rs = x.k === 'code' ? [{ text: x.text, code: true }] : runs(ND.parseInline(x.text), title);
-    if (x === titleBlock) b.para(rs.map((r) => ({ ...r, b: false })), { style: 'Heading1' });
-    else if (x.k === 'h') b.para(rs, { style: `Heading${Math.min(3, x.level ?? 1)}` });
+    if (x === titleBlock) b.para(rs.map((r) => ({ ...r, b: false })), { style: hTop });
+    else if (x.k === 'h') b.para(rs, { style: `Heading${Math.min(4, (x.level ?? 1) + top - 1)}` });
     else if (x.k === 'li') b.para(rs, { prefix: '•\t', indent: true });
     else if (x.k === 'ol') b.para(rs, { prefix: `${++num}.\t`, indent: true });
     else if (x.k === 'task') b.para(rs, { prefix: `${x.done ? '☑︎' : '☐'}\t`, indent: true });
@@ -78,21 +86,107 @@ export function noteBody(n: Pick<Note, 'title' | 'text' | 'sources'>, tx: NoteDo
     else if (x.k === 'img') b.para([{ text: tx.image(x.text), i: true }]);
     else b.para(rs);
   }
-  const src = n.sources ?? [];
-  if (src.length) {
-    b.para([{ text: tx.sources }], { style: 'Heading2' });
-    for (const s of src) b.para([{ text: s.title || s.url }, ...(s.title && s.url ? [{ text: ' – ' }, { text: s.url, href: ND.safeHref(s.url) }] : [])], { prefix: '•\t', indent: true });
-  }
+  return true;
+}
+
+function addSources(b: Body, src: Src[], tx: NoteDocxText) {
+  if (!src.length) return;
+  b.para([{ text: tx.sources }], { style: 'Heading2' });
+  for (const s of src) b.para([{ text: s.title || s.url }, ...(s.title && s.url ? [{ text: ' – ' }, { text: s.url, href: ND.safeHref(s.url) }] : [])], { prefix: '•\t', indent: true });
+}
+
+/** Absätze und Links des Dokuments (ohne Paket) – für Tests lesbar. */
+export function noteBody(n: NoteLike, tx: NoteDocxText, title: (id: string) => string | undefined = () => undefined): Body {
+  const b = new Body();
+  addNote(b, n, tx, title, 1);
+  addSources(b, n.sources ?? [], tx);
   if (!b.xml.length) b.para([]);
   return b;
+}
+
+/**
+ * V288 (F-272): eine Notiz eines Sheets mit ihrer Tiefe (0 = oben, 1 = Unter-Notiz …) – oder ein Abschnitt ohne Notiz
+ * (`section`, z. B. eine Kanban-Spalte), der als Überschrift auf Ebene `depth` steht.
+ */
+export type NoteChapter = { note: NoteLike; depth: number } | { section: string; depth: number };
+
+/**
+ * V288 (F-272, Vorschlag Claude): Ein ganzes Sheet (z. B. Notizblock einer Recherche) als ein Dokument – oben der Name
+ * des Sheets als Überschrift 1, je Notiz ein Kapitel (Überschrift 2, Unter-Notizen Überschrift 3), leere Notizen
+ * fallen weg. Die Quellen aller Notizen stehen einmal gesammelt am Ende (gleiche Adresse nur einmal).
+ */
+export function notesBody(name: string, chapters: NoteChapter[], tx: NoteDocxText & { untitled: string }, title: (id: string) => string | undefined = () => undefined): Body {
+  const b = new Body();
+  b.para([{ text: name }], { style: 'Heading1' });
+  const src: Src[] = [];
+  const seen = new Set<string>();
+  for (const c of chapters) {
+    if ('section' in c) {
+      b.para([{ text: c.section }], { style: `Heading${2 + Math.min(2, c.depth)}` });
+      continue;
+    }
+    if (!addNote(b, c.note, tx, title, 2 + Math.min(2, c.depth), tx.untitled)) continue;
+    for (const s of c.note.sources ?? []) {
+      const key = (s.url || s.title || '').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      src.push(s);
+    }
+  }
+  addSources(b, src, tx);
+  return b;
+}
+
+/**
+ * V288 (F-272): Reihenfolge der Kapitel eines Sheets – wie in der Liste, Unter-Notizen direkt hinter ihrer Eltern-Notiz
+ * (auch wenn sie in der Liste woanders stehen). Notizen ohne Eltern im Sheet gelten als oben.
+ */
+/**
+ * V288 (F-272): Kapitel eines Kanban-Boards – je aktive Spalte ein Abschnitt (Überschrift 2), ihre Karten eine Stufe
+ * tiefer; archivierte Spalten fehlen, leere Spalten auch.
+ */
+export function boardChapters<T extends NoteLike & { id: string; parent?: string }>(cols: { name: string; ids: string[] }[], byId: (id: string) => T | undefined): NoteChapter[] {
+  const out: NoteChapter[] = [];
+  for (const c of cols) {
+    const notes = c.ids.map(byId).filter((n): n is T => !!n);
+    if (!notes.length) continue;
+    out.push({ section: c.name, depth: 0 });
+    for (const k of chaptersOf(notes)) out.push({ note: k.note, depth: k.depth + 1 });
+  }
+  return out;
+}
+
+export function chaptersOf<T extends NoteLike & { id: string; parent?: string }>(notes: T[]): { note: T; depth: number }[] {
+  const ids = new Set(notes.map((n) => n.id));
+  const kids = new Map<string, T[]>();
+  for (const n of notes) if (n.parent && ids.has(n.parent) && n.parent !== n.id) kids.set(n.parent, [...(kids.get(n.parent) ?? []), n]);
+  const out: { note: T; depth: number }[] = [];
+  const done = new Set<string>();
+  const walk = (n: T, depth: number) => {
+    if (done.has(n.id)) return;
+    done.add(n.id);
+    out.push({ note: n, depth });
+    for (const k of kids.get(n.id) ?? []) walk(k, depth + 1);
+  };
+  for (const n of notes) if (!n.parent || !ids.has(n.parent)) walk(n, 0);
+  for (const n of notes) walk(n, 0);
+  return out;
 }
 
 const heading = (n: number, sz: number) =>
   `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${n === 1 ? 240 : 160}" w:after="80"/><w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
 
 /** Word-Dokument aus einer Notiz. */
-export async function noteDocx(n: Pick<Note, 'title' | 'text' | 'sources'>, tx: NoteDocxText, title?: (id: string) => string | undefined): Promise<Uint8Array> {
-  const b = noteBody(n, tx, title);
+export function noteDocx(n: NoteLike, tx: NoteDocxText, title?: (id: string) => string | undefined): Promise<Uint8Array> {
+  return pack(noteBody(n, tx, title));
+}
+
+/** V288 (F-272): Word-Dokument aus mehreren Notizen (Kapitel). */
+export function notesDocx(name: string, chapters: NoteChapter[], tx: NoteDocxText & { untitled: string }, title?: (id: string) => string | undefined): Promise<Uint8Array> {
+  return pack(notesBody(name, chapters, tx, title));
+}
+
+async function pack(b: Body): Promise<Uint8Array> {
   const rels = b.links.map((h, i) => `<Relationship Id="rIdL${i + 1}" Type="${REL}/hyperlink" Target="${esc(h)}" TargetMode="External"/>`).join('');
   const files: Record<string, string> = {
     '[Content_Types].xml':
@@ -100,7 +194,7 @@ export async function noteDocx(n: Pick<Note, 'title' | 'text' | 'sources'>, tx: 
     '_rels/.rels': `<Relationships xmlns="${PKG_REL}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`,
     'word/_rels/document.xml.rels': `<Relationships xmlns="${PKG_REL}"><Relationship Id="rId1" Type="${REL}/styles" Target="styles.xml"/>${rels}</Relationships>`,
     'word/document.xml': `<w:document xmlns:w="${W}" xmlns:r="${REL}"><w:body>${b.xml.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1134" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`,
-    'word/styles.xml': `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${heading(1, 32)}${heading(2, 26)}${heading(3, 24)}<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:left="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style><w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style></w:styles>`,
+    'word/styles.xml': `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${heading(1, 32)}${heading(2, 26)}${heading(3, 24)}${heading(4, 22)}<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:left="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style><w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style></w:styles>`,
   };
   const entries: ZipEntry[] = [];
   for (const [name, text] of Object.entries(files)) entries.push(await zipEntryOf(name, HEAD + text));

@@ -24,7 +24,7 @@ import { PAD_MIN, type PadUndo, padUndoOf, padWith } from '../workspace/pads';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { noticeLater } from '../workspace/flash';
 import { switchOf } from '../workspace/ruleSet';
-import { ALL_TASKS_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
+import { ALL_TASKS_TEXT, NT_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
 import { starredViews } from '../workspace/stars';
 import { archiveCount } from '../workspace/kanbanMore';
 import { newId } from '../workspace/workspace';
@@ -54,7 +54,7 @@ import { ModeWheel } from './ModeWheel';
 import { focusShown, revealFocus, useOverflow } from './Overflow';
 import { focusAfterUndo } from './keepFocus';
 import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
-import { DOC_DRAG, docById, docSheet, sheetDoc } from '../workspace/docs';
+import { DOC_DRAG, DOC_NEW_EVENT, type DocNewRequest, docById, docSheet, sheetDoc } from '../workspace/docs';
 import { dropTaken } from '../workspace/dropClaim';
 import { DocView } from './DocView';
 import { openWorkPad } from './WorkPadOpen';
@@ -1042,6 +1042,18 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                   {ALL_TASKS_TEXT.menu}
                 </Item>
               )}
+              {/* V288 (F-272, Vorschlag Claude): die Recherche eines Sheets als ein Dokument ausarbeiten – je Notiz ein Kapitel */}
+              {sheet && (
+                <Item
+                  icon="catEditor"
+                  disabled={!No.idsIn(sheet).length}
+                  title={No.idsIn(sheet).length ? undefined : NT_TEXT.fromSheetEmpty}
+                  hint={NT_TEXT.fromSheetHint}
+                  onClick={() => (close(), window.dispatchEvent(new CustomEvent<DocNewRequest>(DOC_NEW_EVENT, { detail: { kind: 'sheet', sheet: sheet.id } })))}
+                >
+                  {NT_TEXT.fromSheet}
+                </Item>
+              )}
               <Item icon="close" hint={PAD_TEXT.closeSheetHint} disabled={!sheet} onClick={() => (close(), closeSheet())}>
                 {PAD_TEXT.closeSheet}
               </Item>
@@ -1561,7 +1573,7 @@ export function NoteBlock(props: {
                       {/* V73: Erinnerung in der Liste sichtbar */}
                       {raw.remind && <span className="nblock__when"> · {remindLabel(raw.remind.at)}</span>}
                       {/* V287 (F-271): wiederkehrend – mit Wort, nicht nur Zeichen */}
-                      {raw.repeat && raw.due && <span className="nblock__when" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[raw.repeat])}> · ↻ {DUE_TEXT.repeats[raw.repeat]}</span>}
+                      {raw.repeat && raw.due && <span className="nblock__when" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[raw.repeat])}> · <span aria-hidden="true">↻</span> {DUE_TEXT.repeats[raw.repeat]}</span>}
                     </span>
                   </button>
                   {moving === n.id && (

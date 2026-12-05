@@ -107,7 +107,7 @@ import { ColorPicker } from './components/ColorPicker';
 import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf } from './workspace/notes';
 import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
-import type { NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
+import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
@@ -173,7 +173,7 @@ import { APP_TEXT } from './workspace/terms';
 import { sweepClips } from './workspace/audioStore';
 import { sweepPics } from './workspace/imageStore';
 import { audioRefs, imageRefs, shownNote } from './workspace/notes';
-import { noteDocx } from './workspace/noteDocx';
+import { boardChapters, chaptersOf, noteDocx, notesDocx } from './workspace/noteDocx';
 import { theMatrix } from './workspace/sheets';
 import * as Dp from './workspace/deskProject';
 import { DeskProjectMenu, carryMsg } from './components/DeskProject';
@@ -3486,6 +3486,24 @@ function DeskApp(props: DeskProps) {
   const docInput = useRef<HTMLInputElement>(null);
   const docAnchor = useRef<Element | null>(null);
   const docAttach = useRef<string | undefined>(undefined);
+  // V288 (Regel „Fokus zurück zum Auslöser“, alle Dokumentfenster): beim Öffnen merken, wer es geöffnet hat – den
+  // Auslöser von „+ Dokument …“, „Neues Text-Dokument“ usw. bzw. das gerade fokussierte Element (Chip, Liste). Beim
+  // Schließen kommt der Fokus dorthin zurück, auch wenn er in einer inzwischen zugeklappten Leiste sitzt (focusShown).
+  const docBack = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (!docOpen) return;
+    const a = docAnchor.current;
+    const act = document.activeElement;
+    docBack.current = a?.isConnected && a !== document.body ? a : act && act !== document.body ? act : null;
+    docAnchor.current = null;
+  }, [docOpen]);
+  const closeDocDialog = () => {
+    const back = docBack.current as HTMLElement | null;
+    docBack.current = null;
+    setDocOpen(null);
+    setDocFresh(null);
+    window.setTimeout(() => back?.isConnected && focusShown(back, { preventScroll: true }), 0);
+  };
   // V190 (D2, W23): in Chrome/Edge mit Zugang zur Originaldatei öffnen („Ins Original speichern“ ohne erneute Wahl)
   const pickDocs = (from?: Element | null, attachTo?: string) => {
     docAnchor.current = from ?? document.activeElement;
@@ -3493,6 +3511,7 @@ function DeskApp(props: DeskProps) {
     void openWithHandles(['.docx', '.docm', '.xlsx', '.xlsm', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.txt', '.csv', '.md', '.json', '.doc', '.xls']).then((got) => {
       if (got === null) return docInput.current?.click();
       if (got.length) void takeDocs(got.map((g) => g.file), got.map((g) => g.handle));
+      else docAnchor.current = null; // abgebrochen – kein veralteter Auslöser für das nächste Dokument
     });
   };
   const takeDocs = async (files: File[], handles: unknown[] = []) => {
@@ -3537,18 +3556,32 @@ function DeskApp(props: DeskProps) {
     const t = noteByIdOf(ws, rid);
     return t ? noteTitleOf(t) : undefined;
   };
-  const newBlankDoc = async (kind: 'word' | 'note' | 'excel', from?: Element | null, attachTo?: string) => {
+  const newBlankDoc = async (kind: 'word' | 'note' | 'excel' | 'sheet', from?: Element | null, attachTo?: string, sheetId?: string) => {
     docAnchor.current = from ?? document.activeElement;
     docAttach.current = attachTo;
     const taken = (ws.docs ?? []).map((d) => d.name);
     // V282 (F-267, Regel „Was aus einer Sache entsteht, trägt ihren Namen“): an einer Notiz heißt das Dokument wie die Notiz
     const owner = attachTo ? (ws.notes ?? []).find((n) => n.id === attachTo) : undefined;
-    const ownTitle = owner ? noteTitleOf(owner) : '';
-    const base = baseFrom(ownTitle === NOTE_TEXT.untitled ? '' : ownTitle, kind === 'word' ? NT_TEXT.textName : NT_TEXT.sheetName);
+    // V288 (F-272): aus einem ganzen Sheet – das Dokument heißt wie das Sheet
+    const view = kind === 'sheet' && sheetId ? viewById(ws, sheetId) : undefined;
+    if (kind === 'sheet' && !view) return;
+    const ownTitle = owner ? noteTitleOf(owner) : view ? view.name.trim() : '';
+    const base = baseFrom(ownTitle === NOTE_TEXT.untitled ? '' : ownTitle, kind === 'excel' ? NT_TEXT.sheetName : NT_TEXT.textName);
     const name = freeName(base, kind === 'excel' ? 'xlsx' : 'docx', taken);
     // V287 (F-272): aus einer Notiz – ihr Text, Links und Quellen als Word-Dokument; Verweise mit aktuellem Titel
-    const bytes =
-      kind === 'note' && owner
+    const refTitle = (rid: string) => (rid.startsWith('d:') ? Dc.docById(ws, rid.slice(2))?.name : noteRefTitle(rid));
+    const bytes = view
+      ? await notesDocx(
+          ownTitle || NT_TEXT.textName,
+          // Kanban: je Spalte ein Kapitel, archivierte Spalten fehlen; sonst die Liste in ihrer Reihenfolge
+          (view.kind === 'kanban'
+            ? boardChapters(view.cols ?? [], (id) => noteByIdOf(ws, id))
+            : chaptersOf(noteIdsIn(view).map((id) => noteByIdOf(ws, id)).filter((n): n is Note => !!n))
+          ).map((c) => ('note' in c ? { note: shownNote(c.note as Note), depth: c.depth } : c)),
+          { sources: NT_TEXT.fromNoteSources, image: NT_TEXT.fromNoteImage, untitled: NOTE_TEXT.untitled },
+          refTitle,
+        )
+      : kind === 'note' && owner
         ? await noteDocx(shownNote(owner), { sources: NT_TEXT.fromNoteSources, image: NT_TEXT.fromNoteImage }, (rid) => (rid.startsWith('d:') ? Dc.docById(ws, rid.slice(2))?.name : noteRefTitle(rid)))
         : kind === 'excel'
           ? await blankXlsx(NT_TEXT.sheetTab)
@@ -3556,7 +3589,7 @@ function DeskApp(props: DeskProps) {
     const id = await takeDocs([new File([bytes as BlobPart], name, { type: kind === 'excel' ? XLSX_MIME : DOCX_MIME })]);
     if (!id) return;
     setDocFresh(id);
-    sayLive(kind === 'note' ? NT_TEXT.fromNoteCreated(name) : NT_TEXT.created(name));
+    sayLive(kind === 'sheet' ? NT_TEXT.fromSheetCreated(name) : kind === 'note' ? NT_TEXT.fromNoteCreated(name) : NT_TEXT.created(name));
   };
   // V272 (F-267): „+ Dokument …“ an einer Notiz legt neu an bzw. wählt vom Gerät – und hängt an
   useEffect(() => {
@@ -3565,7 +3598,7 @@ function DeskApp(props: DeskProps) {
       if (!r) return;
       if (r.kind === 'file') {
         pickDocs(document.activeElement, r.attachTo);
-      } else void newBlankDoc(r.kind, document.activeElement, r.attachTo);
+      } else void newBlankDoc(r.kind, document.activeElement, r.attachTo, r.sheet);
     };
     window.addEventListener(Dc.DOC_NEW_EVENT, on);
     return () => window.removeEventListener(Dc.DOC_NEW_EVENT, on);
@@ -6704,7 +6737,7 @@ function DeskApp(props: DeskProps) {
             <DocDialog
               doc={Dc.docById(ws, docOpen)!}
               startEditing={docFresh === docOpen}
-              onClose={() => (setDocOpen(null), setDocFresh(null))}
+              onClose={closeDocDialog}
               onRemove={() => removeDoc(Dc.docById(ws, docOpen)!)}
               dispatch={dispatch}
               by={ws.profile?.name || undefined}

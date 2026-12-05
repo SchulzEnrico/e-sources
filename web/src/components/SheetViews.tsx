@@ -235,7 +235,9 @@ export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
       </span>,
     );
     // V287 (F-271): wiederkehrend – Zeichen mit Wort, nicht nur Symbol
-    if (n.repeat) out.push(<span key="rp" className="sign sign--repeat" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[n.repeat])}>{`↻ ${DUE_TEXT.repeats[n.repeat]}`}</span>);
+    if (n.repeat) out.push(<span key="rp" className="sign sign--repeat" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[n.repeat])}>
+        <span aria-hidden="true">↻</span> {DUE_TEXT.repeats[n.repeat]}
+      </span>);
   }
   if (st === 'waiting') out.push(<span key="w" className="sign">{SHEET_TEXT.waiting}</span>);
   if (st === 'review') out.push(<span key="r" className="sign">{NOTE_TEXT.states.review}</span>);

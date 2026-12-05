@@ -52,6 +52,29 @@ export function focusAfterUndo(home: Element | null | undefined, plan: { focus?:
 }
 
 
+/**
+ * V281 (F-267, allgemeine Regel „Nach dem Verwerfen ist Rückgängig erreichbar“, erweitert V274/V278): Verwirft man
+ * etwas und verschwindet dabei der Ort, an dem man stand (neue Notiz verworfen, Notiz nach „Verwerfen“ geschlossen),
+ * oder sperrt sich der Knopf, geht der Fokus auf „Rückgängig“ der Meldung am Ort – gesucht vom nächsten noch
+ * vorhandenen Vorfahren von `from` nach außen, nie über das eigene Fenster bzw. Pad hinaus; geht das Fenster selbst zu
+ * (Kartenfenster), bleibt es bei dessen Regel (Fokus zum Auslöser, V276). Läuft vor der Fokus-Wache.
+ */
+export function focusUndo(from: Element | null | undefined, sel = '.note__undo'): void {
+  const chain: Element[] = [];
+  for (let r = from ?? null; r; r = r.parentElement) chain.push(r);
+  const home = from?.closest(BOUNDARY); // ging das ganze Fenster zu (Kartenfenster), gilt dessen eigene Regel (V276)
+  window.setTimeout(() => window.setTimeout(() => {
+    const start = chain.find((r) => r.isConnected);
+    if (!start || !home?.isConnected) return;
+    const stop = start.closest(BOUNDARY);
+    for (let r: Element | null = start; r; r = r.parentElement) {
+      const hit = [...r.querySelectorAll(sel)].find(usable);
+      if (hit) return (hit as HTMLElement).focus({ preventScroll: true });
+      if (r === stop) break;
+    }
+  }, 0), 0);
+}
+
 /** V275: Grenze der Suche – über ein Fenster, Pad oder die Arbeitsfläche hinaus springt der Fokus nie. */
 const BOUNDARY = '[role="dialog"], [role="alertdialog"], .pad, .cardwin, main, body';
 

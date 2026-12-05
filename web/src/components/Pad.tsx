@@ -52,6 +52,7 @@ import { recentIn, type RecentRef } from '../workspace/pads';
 import { Item, Menu, MenuPages, SpaceItem, SpacePage } from './PanelFrame';
 import { ModeWheel } from './ModeWheel';
 import { focusShown, revealFocus, useOverflow } from './Overflow';
+import { focusAfterUndo } from './keepFocus';
 import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
 import { DOC_DRAG, docById, docSheet, sheetDoc } from '../workspace/docs';
 import { dropTaken } from '../workspace/dropClaim';
@@ -1560,7 +1561,7 @@ export function NoteBlock(props: {
             <p className="nblock__msg" role="status">
               {shown.text}
               {shown.undo && (
-                <button type="button" className="note__undo" onClick={shown.undo}>
+                <button type="button" className="note__undo" onClick={(e) => (focusAfterUndo(e.currentTarget.closest('.nblock'), shown), shown.undo!())}>
                   {PAUSE_TEXT.undo}
                 </button>
               )}

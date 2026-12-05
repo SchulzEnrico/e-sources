@@ -20,6 +20,7 @@ import { MoreLine } from './MoreLine';
 import { canWriteOriginal, download, saveInApp, saveOriginal, versionBlob } from './docSave';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { focusUndo } from './keepFocus';
 
 /**
  * V189 (F-148 Stufe D1, Doc „V188 – Word und Excel im Portal“, W4–W11, W27): Dokument ansehen – Word als Blatt Papier
@@ -271,10 +272,11 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
       setBusy(false);
     }
   };
-  const discard = () => {
+  const discard = (e?: { currentTarget: Element }) => {
     const was = pending;
     setPending(NONE);
     say(DT.discarded(countOf(was)), { undo: () => (setPending(was), setMsg(null)) });
+    focusUndo(e?.currentTarget); // V281: „Verwerfen“ sperrt sich – Fokus gleich auf „Rückgängig“ (Regel wie in Notizen)
   };
   const toOriginal = async () => {
     if (n) return say(DT.saveFirst, { alert: true });
@@ -519,7 +521,7 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
             <button type="button" className="help__run" disabled={!n || busy} title={DT.saveHint} onClick={() => void save()}>
               <Icon name="check" size={13} className="icon icon--inline" /> {DT.save(n)}
             </button>
-            <button type="button" className="help__run" disabled={!n || busy} title={DT.discardHint} onClick={discard}>
+            <button type="button" className="help__run" disabled={!n || busy} title={DT.discardHint} onClick={(e) => discard(e)}>
               {DT.discard}
             </button>
           </>

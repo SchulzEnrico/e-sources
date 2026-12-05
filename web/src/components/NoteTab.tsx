@@ -29,7 +29,7 @@ import { Icon } from './Icon';
 import { PrepareLine } from './ProjectDecisions';
 import { FOCUS_TIMER_TEXT, NOTE_DETAILS_TEXT as DET } from '../workspace/terms';
 import { detailLine, NOTE_DETAILS_NARROW } from '../workspace/noteDetails';
-import { keepFocus } from './keepFocus';
+import { cardSel, focusUndo, keepFocus } from './keepFocus';
 import { escClosesLayer } from '../workspace/escLayer';
 import * as FT from '../workspace/focusTimer';
 import { EstimateBox, TimeLogBox } from './TimeSheet';
@@ -155,10 +155,10 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
   };
 
   /** Meldung: im Pad an Ort und Stelle (Statuszeile bzw. Liste), sonst wie bisher unten. */
-  const tell = (text: string, ms: number, undo?: () => void, undone?: string) => {
+  const tell = (text: string, ms: number, undo?: () => void, undone?: string, focus?: string) => {
     if (draft) {
       draft.say(text);
-      draft.notice({ text, ms, ...(undo ? { undo: () => (undo(), undone && draft.notice({ text: undone, ms: 3000 })) } : {}) });
+      draft.notice({ text, ms, ...(focus ? { focus } : {}), ...(undo ? { undo: () => (undo(), undone && draft.notice({ text: undone, ms: 3000 })) } : {}) });
     } else
       flash({ text, ms, ...(undo ? { action: { label: PAUSE_TEXT.undo, run: () => (undo(), undone && flash({ text: undone, ms: 3000 })) } } : {}) });
   };
@@ -176,11 +176,16 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
     if (!r) return then?.();
     const wasNew = !!raw.unsaved;
     dispatch({ type: 'noteDiscard', id: n.id });
-    tell(wasNew ? DRAFT_TEXT.discardedNew : DRAFT_TEXT.discarded, 10000, () => dispatch({ type: 'noteUndoDiscard', undo: r.undo, by }));
+    // V281: nach „Rückgängig“ steht der Fokus auf der zurückgeholten Notiz (Listeneintrag bzw. Karte, Regel V275)
+    tell(wasNew ? DRAFT_TEXT.discardedNew : DRAFT_TEXT.discarded, 10000, () => dispatch({ type: 'noteUndoDiscard', undo: r.undo, by }), undefined, wasNew || then ? `[data-note="${n.id}"], ${cardSel(n.id)}` : undefined);
+    // V281 (Regel „Nach dem Verwerfen ist Rückgängig erreichbar“): geht die Notiz dabei zu (neue Notiz, „Verwerfen“
+    // aus der Nachfrage beim Schließen), steht der Fokus auf „Rückgängig“ der Meldung am Ort (vorher erstes
+    // Bedienelement des Sheets bzw. Listenanfang)
+    if (wasNew || then) focusUndo(rootEl.current);
     if (wasNew) draft.onClose();
     else {
       then?.();
-      keepFocus(rootEl.current, '.note__undo', '.nedit'); // V274: „Verwerfen“ sperrt sich – gleich „Rückgängig“ erreichbar
+      if (!then) keepFocus(rootEl.current, '.note__undo', '.nedit'); // V274: „Verwerfen“ sperrt sich – gleich „Rückgängig“ erreichbar
     }
   };
   const close = () => {

@@ -32,11 +32,30 @@ export const noticeNow = () => noticeSetting;
  */
 export function noticeLater(close: () => void, factor = 1, cap?: number): number {
   if (noticeSetting === null) {
-    window.setTimeout(() => document.addEventListener('pointerdown', () => window.setTimeout(close, 0), { capture: true, once: true }), 0);
+    window.setTimeout(() => document.addEventListener('pointerdown', () => window.setTimeout(() => whenFree(close, 0), 0), { capture: true, once: true }), 0);
     return 0;
   }
   const ms = noticeSetting * factor;
-  return window.setTimeout(close, cap === undefined ? ms : Math.min(cap, ms));
+  const wait = cap === undefined ? ms : Math.min(cap, ms);
+  return window.setTimeout(() => whenFree(close, wait), wait);
+}
+
+/** V281: Teile einer Meldung am Ort – die Meldung selbst und ihre Knöpfe (Rückgängig, ×). */
+export const NOTICE_PARTS = '[role="status"], [role="alert"], .note__undo, .padgone';
+
+/**
+ * V281 (F-267, allgemeine Regel „Eine Meldung mit dem Fokus bleibt stehen“): Steht der Fokus in einer Meldung am Ort
+ * (z. B. auf „Rückgängig“ nach dem Verwerfen), schließt sie nicht von selbst – sonst fiele der Fokus auf die Seite
+ * und „Rückgängig“ wäre fort, bevor man es drücken kann (Tastatur, Vorlesen, WCAG 2.2.1). Verlässt der Fokus die
+ * Meldung, läuft die Dauer noch einmal ab; dann schließt sie, ohne dass der Fokus verloren geht.
+ */
+export function heldBy(a: Element | null): boolean {
+  return !!a && a.tagName !== 'BODY' && !!a.closest?.(NOTICE_PARTS);
+}
+function whenFree(close: () => void, wait: number): void {
+  const a = typeof document === 'undefined' ? null : document.activeElement;
+  if (!heldBy(a)) return close();
+  a!.addEventListener('focusout', () => window.setTimeout(() => whenFree(close, wait), Math.max(wait, 1000)), { once: true });
 }
 
 /**

@@ -185,6 +185,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'ntStart', sel: '.note__opt--start', help: 'note' },
   { id: 'ntDue', sel: '.note__opt--due', help: 'dueTime' },
   { id: 'ntTime', sel: '.note__opt--time', help: 'dueTime' },
+  { id: 'ntRepeat', sel: '.note__opt--repeat', help: 'repeatTask' },
   { id: 'ntFocus', sel: '.note__focus', help: 'focusTimer' },
   { id: 'ntDecide', sel: '.note__bar .dc__prep', help: 'newDecision' },
   { id: 'ntDelete', sel: '.note__del', help: 'noteDelete' },

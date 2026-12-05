@@ -167,7 +167,7 @@ export function docNewName(old: string, input: string, taken: string[] = []): { 
 /** V272 (F-267): Fenster-Ereignis „neues leeres Dokument“ (z. B. aus „+ Dokument …“ an einer Notiz) – die App legt es an,
  *  hängt es an die Notiz `attachTo` und öffnet es zum Bearbeiten; `file` = Datei vom Gerät wählen. */
 export const DOC_NEW_EVENT = 'es-doc-new';
-export type DocNewRequest = { kind: 'word' | 'excel' | 'file'; attachTo?: string };
+export type DocNewRequest = { kind: 'word' | 'note' | 'excel' | 'file'; attachTo?: string };
 
 export function renameDoc(ws: Workspace, id: string, name: string): Workspace {
   const nm = name.trim();

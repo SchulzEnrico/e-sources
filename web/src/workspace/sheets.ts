@@ -99,6 +99,8 @@ export function moveCard(ws: Workspace, viewId: string, noteId: string, colId: s
   const n = No.noteById(next, noteId);
   const want = stateFor(colStateOf(col));
   if (n && (before?.id !== colId || !matches(n.state, want))) next = No.setState(next, noteId, want, opts);
+  // V287 (F-271): eine wiederkehrende Aufgabe bleibt beim Erledigen offen – zurück in die erste offene Spalte
+  if (want === 'done' && n && No.noteById(next, noteId)?.state === 'open') next = syncBoards(next, noteId);
   return { ok: true, ws: next };
 }
 

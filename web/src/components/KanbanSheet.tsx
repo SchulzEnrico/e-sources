@@ -35,7 +35,7 @@ import { KanbanStats } from './KanbanStats';
 import { ModeWheel } from './ModeWheel';
 import type { KView } from '../workspace/sheetPrefs';
 import { newId } from '../workspace/workspace';
-import { CardWindow, MoveToBar, NoticeLine, SheetHead, Signs, type SheetCmd, type Show, useFoldTick, useNotice, usePersonKeys } from './SheetViews';
+import { CardWindow, MoveToBar, NoticeLine, repeatDone, SheetHead, Signs, type SheetCmd, type Show, useFoldTick, useNotice, usePersonKeys } from './SheetViews';
 import { cardSel } from './keepFocus';
 import { Item, Menu, MenuPages } from './PanelFrame';
 import { StarMark } from './StarMark';
@@ -295,6 +295,13 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       return say(was ? SHEET_TEXT.uncheck(title(n)) : SHEET_TEXT.check(title(n)));
     }
     const fin = finished(n) || n.state === 'review';
+    // V287 (F-271): wiederkehrend – die Karte bleibt in ihrer Spalte, „fällig“ rückt weiter
+    const rep = repeatDone(ws, n, title(n), dispatch, by);
+    if (rep) {
+      dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
+      notice({ focus: cardSel(n.id), ...rep }, n.id);
+      return say(rep.text);
+    }
     const to = fin ? Sh.firstCol(v, 'open') : (Sh.firstCol(v, 'done') ?? Sh.firstCol(v, 'review'));
     const back = { col: here.id, index: here.ids.indexOf(n.id) };
     if (to && to.id !== here.id) dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: to.id, by });

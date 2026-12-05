@@ -1692,6 +1692,10 @@ export const NT_TEXT = {
   sheetName: 'Neue Tabelle',
   sheetTab: 'Tabelle1',
   created: (name: string) => `„${name}“ angelegt – du kannst gleich schreiben.`,
+  /** V287 (F-272): Dokument aus einer Notiz */
+  fromNoteSources: 'Quellen',
+  fromNoteImage: (alt: string) => `[Bild${alt ? `: ${alt}` : ''} – liegt in der Notiz]`,
+  fromNoteCreated: (name: string) => `„${name}“ aus der Notiz angelegt – du kannst gleich weiterschreiben.`,
 };
 
 /** V189 (F-148 D1, Doc V188 W2–W13, W27): Dokument ansehen. */
@@ -1718,12 +1722,13 @@ export const NOTE_DOCS_TEXT = {
   addHint: 'Ein Dokument an diese Notiz hängen – ein vorhandenes, ein neues oder eine Datei vom Gerät; auch per Ziehen aus dem Cockpit „Notizen“ › Dokumente',
   find: 'Dokument suchen',
   none: 'Kein vorhandenes Dokument passt – unten neu anlegen oder vom Gerät holen.',
-  newKind: { word: 'Neues Text-Dokument', excel: 'Neue Tabelle', file: 'Datei vom Gerät …' } as Record<'word' | 'excel' | 'file', string>,
+  newKind: { word: 'Neues Text-Dokument', note: 'Text-Dokument aus dieser Notiz', excel: 'Neue Tabelle', file: 'Datei vom Gerät …' } as Record<'word' | 'note' | 'excel' | 'file', string>,
   newHint: {
     word: 'Leeres Word-Dokument anlegen, an diese Notiz hängen und gleich zum Schreiben öffnen',
+    note: 'Word-Dokument mit dem Text dieser Notiz anlegen – Überschriften, Listen, Aufgaben, Links und am Ende die Quellen –, an die Notiz hängen und zum Weiterschreiben öffnen',
     excel: 'Leere Excel-Tabelle anlegen, an diese Notiz hängen und gleich zum Ausfüllen öffnen',
     file: 'Word, Excel, PDF, Bild oder Text vom Gerät wählen und an diese Notiz hängen – bleibt im Gerätespeicher, nichts wird hochgeladen',
-  } as Record<'word' | 'excel' | 'file', string>,
+  } as Record<'word' | 'note' | 'excel' | 'file', string>,
   attached: (name: string) => `„${name}“ hängt jetzt an der Notiz.`,
   detached: (name: string) => `„${name}“ von der Notiz gelöst.`,
   undo: 'Rückgängig',
@@ -3347,6 +3352,20 @@ export const DUE_TEXT = {
   timeHint: 'Uhrzeit zu „fällig“ (wahlweise). Leer = ganztägig, fällig zum Ende des Tages.',
   remindDay: 'Erinnern 1 Tag vorher',
   remindDayHint: 'Setzt die Erinnerung auf einen Tag vor „fällig“ (gleiche Uhrzeit, ganztägig 9:00).',
+  /** V287 (F-271): wiederkehrende Aufgabe */
+  repeat: 'Wiederholen',
+  repeatHint: 'Wiederkehrende Aufgabe: Beim Erledigen bleibt sie offen, „fällig“ rückt auf den nächsten Termin nach heute und abgehakte Punkte im Text werden wieder offen. Die Spur zählt jedes Erledigen.',
+  repeats: { none: 'nie', day: 'täglich', workday: 'an Arbeitstagen', week: 'wöchentlich', month: 'monatlich', year: 'jährlich' } as Record<'none' | 'day' | 'workday' | 'week' | 'month' | 'year', string>,
+  repeatHints: {
+    none: 'Einmalige Aufgabe – erledigt ist erledigt.',
+    day: 'Jeden Tag wieder fällig.',
+    workday: 'Montag bis Freitag wieder fällig.',
+    week: 'Jede Woche am selben Wochentag wieder fällig.',
+    month: 'Jeden Monat am selben Tag (in kürzeren Monaten am letzten).',
+    year: 'Jedes Jahr am selben Tag.',
+  } as Record<'none' | 'day' | 'workday' | 'week' | 'month' | 'year', string>,
+  repeatSignHint: (r: string) => `Wiederkehrende Aufgabe: ${r}. Erledigen setzt „fällig“ auf den nächsten Termin.`,
+  repeatMsg: (t: string, d: string) => `„${t}“ erledigt – wieder fällig ${d}`,
 };
 
 /** V121 (F-231 K3, K1): Spalten archivieren/kopieren, Karten kopieren/archivieren, Kartenvorlagen, Archiv des Boards. */
@@ -7333,7 +7352,7 @@ export const EXPLAIN_TEXT = {
     backupDue: { name: 'Sichern (Erinnerung)', what: 'Erscheint ganz rechts oben mit rotem Ausrufezeichen, wenn kein Abgleich eingerichtet ist und deine Änderungen seit mehr als 3 Tagen nicht gesichert wurden.', does: 'Ein Klick speichert deinen Stand als Datei (alles oder eine Auswahl). Danach verschwindet der Knopf, bis wieder 3 Tage ungesichert vergangen sind. Mit dem Abgleich (Zahnrad › Daten & Geräte) sichert E-Sources von selbst.' },
     noteDetails: { name: 'Details der Notiz', what: 'Die Zeile ganz oben in einer Notiz im schmalen Pad. Sie fasst zusammen, was an der Notiz gesetzt ist – Zustand, fällig, wichtig/dringend, Erinnerung, Dokumente, Zuständig, Projekt, Quellen.', does: 'Ein Klick klappt die Angaben auf bzw. wieder zu; die Schreibfläche steht so ganz oben. Das Gerät merkt sich auf/zu. In breiten Pads stehen die Angaben immer offen. Alt/⌥+Z (Zuständig) klappt sie von selbst auf, ebenso ein Dokument, das du auf die Notiz ziehst. Im Kartenfenster steht die Zeile immer, auch wenn es breit ist.' },
     docRename: { name: 'Dokument umbenennen', what: 'Der Name oben im Dokument-Fenster (mit Stift) bzw. im Portal-Tab der Knopf „Umbenennen“.', does: 'Klick, neuen Namen tippen, Enter übernimmt – die Endung (.docx, .xlsx …) bleibt. Esc bricht ab. Die Meldung am Ort bietet „Rückgängig“.' },
-    docNewHere: { name: 'Neues Dokument an der Notiz', what: 'Unter „+ Dokument …“ an einer Notiz: „Neues Text-Dokument“, „Neue Tabelle“ und „Datei vom Gerät …“.', does: 'Legt das Dokument an bzw. holt die Datei, hängt es gleich an diese Notiz und öffnet es zum Bearbeiten – ohne Umweg über das Menü „New“.' },
+    docNewHere: { name: 'Neues Dokument an der Notiz', what: 'Unter „+ Dokument …“ an einer Notiz: „Neues Text-Dokument“, „Text-Dokument aus dieser Notiz“, „Neue Tabelle“ und „Datei vom Gerät …“.', does: 'Legt das Dokument an bzw. holt die Datei, hängt es gleich an diese Notiz und öffnet es zum Bearbeiten – ohne Umweg über das Menü „New“. „Aus dieser Notiz“ übernimmt den Text: Titel als Überschrift 1, Überschriften, Listen, Aufgaben (☐/☑︎), fett und kursiv, anklickbare Links, Verweise mit aktuellem Titel und am Ende „Quellen“ mit Titel und Adresse – so wird aus der Recherche ein Dokument zum Ausarbeiten.' },
     dueFlags: { name: 'wichtig / dringend in „Alle Aufgaben“', what: 'Schilder hinter dem Titel einer fälligen Aufgabe im Task Desk.', does: 'Zeigen, was an der Aufgabe gesetzt ist. Am selben Tag stehen wichtige und dringende Aufgaben vorn – wie in der Eisenhower-Matrix. Fällige Notizen aus jedem Sheet (auch aus dem Notizblock) erscheinen hier; ein Klick öffnet sie als Kartenfenster.' },
     noteRef: { name: 'Verweis „[[“', what: 'Verweis im Text einer Notiz auf eine andere Notiz oder ein Dokument – Knopf „Verweis“ in der Schreib-Leiste oder „[[“ tippen.', does: 'Eine Auswahl am Ort zeigt passende Notizen und Dokumente (Pfeile, Enter, Esc); gibt es den Titel noch nicht, legt „Neue Notiz … anlegen“ sie im selben Sheet an. Im Text steht ein Chip mit dem aktuellen Titel – Klick oder Enter öffnet das Ziel sichtbar daneben. Umbenennen bricht den Verweis nicht; ist das Ziel gelöscht, ist der Chip durchgestrichen.' },
     noteMentions: { name: 'Erwähnt in', what: 'Zeile in den Details einer Notiz.', does: 'Zeigt alle Notizen, die im Text auf diese Notiz verweisen – ein Klick öffnet sie. Wird von selbst aus den Texten berechnet. Steht ein Verweis erst im Entwurf einer Notiz (noch nicht gespeichert), zählt er schon mit und trägt den Zusatz „Entwurf“ mit gestricheltem Rand.' },
@@ -7455,6 +7474,7 @@ export const EXPLAIN_TEXT = {
     ntStart: { name: 'Nicht beginnen vor', what: 'Das Datumsfeld „nicht beginnen vor“.', does: 'Frühester Start der Aufgabe – vorher muss sie nicht angefangen werden.' },
     ntDue: { name: 'Fällig am', what: 'Das Datumsfeld „fällig am“.', does: 'Setzt die Fälligkeit; danach erscheinen das Feld „Uhrzeit“ und der Vorschlag „1 Tag vorher erinnern“. Im Sheet zeigt das Zeichen, ob es heute, morgen oder überfällig ist.' },
     ntTime: { name: 'Uhrzeit', what: 'Das Feld „Uhrzeit“ hinter „fällig am“.', does: 'Wahlweise eine Uhrzeit zur Fälligkeit; leer heißt: im Laufe des Tages.' },
+    ntRepeat: { name: 'Rad „Wiederholen“', what: 'Umschalt-Rad hinter „fällig am“: nie, täglich, an Arbeitstagen, wöchentlich, monatlich, jährlich.', does: 'Macht die Notiz zur wiederkehrenden Aufgabe. Beim Erledigen bleibt sie offen, „fällig“ rückt auf den nächsten Termin nach heute, „nicht beginnen vor“ und eine einmalige Erinnerung rücken mit, abgehakte Punkte im Text werden wieder offen. Die Meldung am Ort nennt den neuen Termin, „Rückgängig“ holt den alten zurück. In Listen steht „↻ täglich“ usw.' },
     ntFocus: { name: 'Fokus', what: 'Der Knopf „Fokus“ in der Leiste.', does: 'Startet den Fokus-Timer für diese Notiz; die Zeit landet in „Aufwand – Ist“. Läuft er schon, zeigt der Knopf die Restzeit.', keys: 'Alt/⌥+O' },
     ntDecide: { name: 'Entscheidung vorbereiten', what: 'Der Knopf für eine Nutzwertanalyse in der Leiste.', does: 'Legt eine Nutzwertanalyse an – Titel, Frage und Projekt kommen von dieser Notiz; beide tragen danach einen Bezug zueinander.' },
     ntDelete: { name: 'Notiz löschen', what: 'Der Knopf „Löschen“ rechts in der Leiste.', does: 'Löscht die Notiz; „Rückgängig“ steht am Ort.' },

@@ -11,6 +11,7 @@ import { type ClipboardEvent, type Dispatch, type KeyboardEvent, type ReactNode,
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
+import { repeatDone } from './repeatDone';
 import * as NS from '../workspace/noteSources';
 import * as Sh from '../workspace/sheets';
 import { loadSheetPref, saveSheetPref } from '../workspace/sheetPrefs';
@@ -214,6 +215,8 @@ export function SheetHead(props: { id: string; filter: string; onFilter: (q: str
 
 const day = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
 
+export { repeatDone };
+
 /** Kleine Zeichen einer Zeile bzw. Karte (Entscheidung V61: nie Farbe allein). */
 export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
   const out: ReactNode[] = [];
@@ -231,6 +234,8 @@ export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
         {dk && dk !== 'later' && <span className="sign__due">{` · ${DUE_TEXT.kind[dk]}`}</span>}
       </span>,
     );
+    // V287 (F-271): wiederkehrend – Zeichen mit Wort, nicht nur Symbol
+    if (n.repeat) out.push(<span key="rp" className="sign sign--repeat" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[n.repeat])}>{`↻ ${DUE_TEXT.repeats[n.repeat]}`}</span>);
   }
   if (st === 'waiting') out.push(<span key="w" className="sign">{SHEET_TEXT.waiting}</span>);
   if (st === 'review') out.push(<span key="r" className="sign">{NOTE_TEXT.states.review}</span>);
@@ -419,8 +424,10 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
       return say(lockText(boards));
     }
     const wasDone = No.isFinished(n.state) || n.state === 'review';
+    const rep = repeatDone(ws, n, title(n), dispatch, by);
     dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-    if (!wasDone) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) }, n.id);
+    if (rep) notice({ focus: cardSel(n.id), ...rep }, n.id);
+    else if (!wasDone) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) }, n.id);
     say(wasDone ? SHEET_TEXT.uncheck(title(n)) : SHEET_TEXT.check(title(n)));
   };
   const remove = (n: Note) => {

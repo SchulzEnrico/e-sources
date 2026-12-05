@@ -3,6 +3,7 @@
  * Einstellungen für Notes & Tasks. Hier nur Lesen und Prüfen beim Laden sowie der Umstieg aus v7;
  * die Oberfläche folgt ab Bau-Schritt 3. Reine Funktionen.
  */
+import { isRepeat } from './repeat';
 import type {
   BaselineTask,
   FocusView,
@@ -160,6 +161,8 @@ export function parseNoteExtras(v: Record<string, unknown>): Partial<Note> {
       ...(isTime(v.remind.snooze) ? { snooze: v.remind.snooze } : {}),
     };
   }
+  // V287 (F-271): Wiederholung nur mit gültigem Wert
+  if (isRepeat(v.repeat)) out.repeat = v.repeat;
   if (typeof v.place === 'string' && v.place.trim()) out.place = v.place;
   if (Array.isArray(v.accept)) {
     const accept: NoteCheck[] = v.accept

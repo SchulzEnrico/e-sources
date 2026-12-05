@@ -74,7 +74,7 @@ describe('Erklär-Katalog V243: Kanban-Board und Profil', () => {
 describe('Erklär-Katalog V244: Sheets, To-do, Matrix, Kartenfenster, Notiz', () => {
   const ids = (re: RegExp) => EXPLAIN.filter((e) => re.test(e.id));
   it('Anzahl je Bereich; jeder Eintrag hat eine Hilfe', () => {
-    expect([ids(/^sh[A-Z]/).length, ids(/^td[A-Z]/).length, ids(/^mx[A-Z]/).length, ids(/^cw[A-Z]/).length, ids(/^nt[A-Z]/).length]).toEqual([3, 8, 12, 10, 23]);
+    expect([ids(/^sh[A-Z]/).length, ids(/^td[A-Z]/).length, ids(/^mx[A-Z]/).length, ids(/^cw[A-Z]/).length, ids(/^nt[A-Z]/).length]).toEqual([3, 8, 12, 10, 24]);
     for (const e of ids(/^(sh|td|mx|cw|nt)[A-Z]/)) expect([e.id, !!e.help]).toEqual([e.id, true]);
   });
   it('Matrix-Karten gewinnen nicht das Kanban: Kanban-Karte schließt .mcard aus', () => {

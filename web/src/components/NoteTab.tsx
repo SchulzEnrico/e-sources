@@ -8,9 +8,12 @@ import { FIXED_TEXT } from '../workspace/terms';
 import { NoteDocChips } from './NoteDocs';
 import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { Action } from '../workspace/useWorkspace';
-import type { NoteState, Workspace } from '../workspace/types';
+import type { NoteRepeat, NoteState, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
 import { DRAFT_TEXT, DUE_TEXT, NOTE_TEXT, PAUSE_TEXT, SHEET_TEXT, TERMS } from '../workspace/terms';
+import { ModeWheel } from './ModeWheel';
+import { repeatDone } from './repeatDone';
+import { NOTE_REPEATS } from '../workspace/repeat';
 import { remindBeforeDue } from '../workspace/kanbanMore';
 import * as Sh from '../workspace/sheets';
 import { newId } from '../workspace/workspace';
@@ -151,9 +154,12 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
       setLockMsg(true);
       return draft?.say(SHEET_TEXT.locked(lock.map((b) => b.name).join('“, „')));
     }
+    // V287 (F-271): wiederkehrend – erledigt rückt „fällig“ weiter (im Entwurf beim Speichern), Meldung am Ort
+    const rep = !draft && state === 'done' ? repeatDone(ws, n, title || NOTE_TEXT.untitled, dispatch, by) : null;
     draft
       ? dispatch({ type: 'noteDraft', id: n.id, patch: reason === undefined ? { state } : { state, waitReason: reason }, by })
       : dispatch({ type: 'noteState', id: n.id, state, by, ...(reason === undefined ? {} : { reason }) });
+    if (rep) tell(rep.text, 10000, rep.undo);
   };
 
   /** Meldung: im Pad an Ort und Stelle (Statuszeile bzw. Liste), sonst wie bisher unten. */
@@ -168,8 +174,11 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
   // ---------- F-213: Speichern, Verwerfen, Schließen
   const save = () => {
     if (!draft || !dirty) return;
+    // V287 (F-271): im Entwurf „erledigt“ gewählt – beim Speichern rückt „fällig“ weiter
+    const rep = raw.draft?.fields.state === 'done' ? repeatDone(ws, { ...n, state: raw.state }, title || NOTE_TEXT.untitled, dispatch, by) : null;
     dispatch({ type: 'noteSave', id: n.id, by });
-    tell(DRAFT_TEXT.saved, 3000);
+    if (rep) tell(rep.text, 10000, rep.undo);
+    else tell(DRAFT_TEXT.saved, 3000);
     keepFocus(rootEl.current, '.nedit'); // V274: „Speichern“ sperrt sich – weiterschreiben
   };
   const discard = (then?: () => void) => {
@@ -364,6 +373,18 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
             {DUE_TEXT.time}
             <input type="time" value={n.dueTime ?? ''} onChange={(e) => edit({ dueTime: e.target.value || undefined })} />
           </label>
+        )}
+        {/* V287 (F-271): wiederkehrende Aufgabe – Rad wie alle Umschalter */}
+        {n.due && (
+          <span className="note__opt note__opt--repeat" title={DUE_TEXT.repeatHint}>
+            <span>{DUE_TEXT.repeat}</span>
+            <ModeWheel
+              label={DUE_TEXT.repeat}
+              value={n.repeat ?? 'none'}
+              onChange={(r) => edit({ repeat: r === 'none' ? undefined : (r as NoteRepeat) })}
+              options={(['none', ...NOTE_REPEATS] as const).map((r) => ({ id: r, name: DUE_TEXT.repeats[r], hint: DUE_TEXT.repeatHints[r] }))}
+            />
+          </span>
         )}
         {n.due && !n.remind && remindBeforeDue(n) && (
           <button type="button" className="note__undo" title={DUE_TEXT.remindDayHint} onClick={() => edit({ remind: { at: remindBeforeDue(n)! } })}>

@@ -138,10 +138,11 @@ export function NoteDocChips({ ws, note, dispatch, by, dropRef }: { ws: Workspac
               </li>
             ))}
             {/* V272 (F-267, allgemeine Regel): wo man etwas anhängt, kann man es auch gleich neu anlegen */}
-            {(['word', 'excel', 'file'] as const).map((k) => (
+            {/* V287 (F-272): „Text-Dokument aus dieser Notiz“ – die Recherche als Dokument ausarbeiten */}
+            {(['word', 'note', 'excel', 'file'] as const).map((k) => (
               <li key={k} className="ndocs__new">
                 <button type="button" onClick={() => newDoc(k)} title={TX.newHint[k]}>
-                  <Icon name={k === 'excel' ? 'table' : k === 'file' ? 'download' : 'catEditor'} size={13} /> {TX.newKind[k]}
+                  <Icon name={k === 'excel' ? 'table' : k === 'file' ? 'download' : k === 'note' ? 'note' : 'catEditor'} size={13} /> {TX.newKind[k]}
                 </button>
               </li>
             ))}

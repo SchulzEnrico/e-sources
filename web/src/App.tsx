@@ -172,7 +172,8 @@ import { KIT_TEXT, RADAR_TEXT, DESK_NAME_TEXT } from './workspace/terms';
 import { APP_TEXT } from './workspace/terms';
 import { sweepClips } from './workspace/audioStore';
 import { sweepPics } from './workspace/imageStore';
-import { audioRefs, imageRefs } from './workspace/notes';
+import { audioRefs, imageRefs, shownNote } from './workspace/notes';
+import { noteDocx } from './workspace/noteDocx';
 import { theMatrix } from './workspace/sheets';
 import * as Dp from './workspace/deskProject';
 import { DeskProjectMenu, carryMsg } from './components/DeskProject';
@@ -3532,7 +3533,11 @@ function DeskApp(props: DeskProps) {
   };
   // F-258 (V235): leeres Text-Dokument bzw. leere Tabelle anlegen und gleich zum Bearbeiten öffnen
   const [docFresh, setDocFresh] = useState<string | null>(null);
-  const newBlankDoc = async (kind: 'word' | 'excel', from?: Element | null, attachTo?: string) => {
+  const noteRefTitle = (rid: string) => {
+    const t = noteByIdOf(ws, rid);
+    return t ? noteTitleOf(t) : undefined;
+  };
+  const newBlankDoc = async (kind: 'word' | 'note' | 'excel', from?: Element | null, attachTo?: string) => {
     docAnchor.current = from ?? document.activeElement;
     docAttach.current = attachTo;
     const taken = (ws.docs ?? []).map((d) => d.name);
@@ -3540,12 +3545,18 @@ function DeskApp(props: DeskProps) {
     const owner = attachTo ? (ws.notes ?? []).find((n) => n.id === attachTo) : undefined;
     const ownTitle = owner ? noteTitleOf(owner) : '';
     const base = baseFrom(ownTitle === NOTE_TEXT.untitled ? '' : ownTitle, kind === 'word' ? NT_TEXT.textName : NT_TEXT.sheetName);
-    const name = freeName(base, kind === 'word' ? 'docx' : 'xlsx', taken);
-    const bytes = kind === 'word' ? await blankDocx() : await blankXlsx(NT_TEXT.sheetTab);
-    const id = await takeDocs([new File([bytes as BlobPart], name, { type: kind === 'word' ? DOCX_MIME : XLSX_MIME })]);
+    const name = freeName(base, kind === 'excel' ? 'xlsx' : 'docx', taken);
+    // V287 (F-272): aus einer Notiz – ihr Text, Links und Quellen als Word-Dokument; Verweise mit aktuellem Titel
+    const bytes =
+      kind === 'note' && owner
+        ? await noteDocx(shownNote(owner), { sources: NT_TEXT.fromNoteSources, image: NT_TEXT.fromNoteImage }, (rid) => (rid.startsWith('d:') ? Dc.docById(ws, rid.slice(2))?.name : noteRefTitle(rid)))
+        : kind === 'excel'
+          ? await blankXlsx(NT_TEXT.sheetTab)
+          : await blankDocx();
+    const id = await takeDocs([new File([bytes as BlobPart], name, { type: kind === 'excel' ? XLSX_MIME : DOCX_MIME })]);
     if (!id) return;
     setDocFresh(id);
-    sayLive(NT_TEXT.created(name));
+    sayLive(kind === 'note' ? NT_TEXT.fromNoteCreated(name) : NT_TEXT.created(name));
   };
   // V272 (F-267): „+ Dokument …“ an einer Notiz legt neu an bzw. wählt vom Gerät – und hängt an
   useEffect(() => {

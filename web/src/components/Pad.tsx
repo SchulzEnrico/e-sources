@@ -58,7 +58,7 @@ import { DOC_DRAG, docById, docSheet, sheetDoc } from '../workspace/docs';
 import { dropTaken } from '../workspace/dropClaim';
 import { DocView } from './DocView';
 import { openWorkPad } from './WorkPadOpen';
-import { DECISION_TEXT } from '../workspace/terms';
+import { DECISION_TEXT, DUE_TEXT } from '../workspace/terms';
 import { SaveTemplateBar, TemplatePick } from './BoardTemplates';
 import { Icon } from './Icon';
 import { boardTags } from '../workspace/tags';
@@ -1047,7 +1047,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
               </Item>
               {/* V87 (L2): Board-Regel „Abnahme nötig“ für Kanban und To-do */}
               {(sheet?.kind === 'kanban' || sheet?.kind === 'todo') && (
-                <Item icon="check" checked={!!sheet.review} hint={KANBAN_TEXT.reviewSettingHint} onClick={() => (close(), dispatch({ type: 'sheetReview', view: sheet.id, on: !sheet.review }))}>
+                <Item icon="show" checked={!!sheet.review} hint={KANBAN_TEXT.reviewSettingHint} onClick={() => (close(), dispatch({ type: 'sheetReview', view: sheet.id, on: !sheet.review }))}>
                   {KANBAN_TEXT.reviewSetting}
                 </Item>
               )}
@@ -1560,6 +1560,8 @@ export function NoteBlock(props: {
                       {NOTE_TEXT.states[No.stateOf(ws, n).state]}
                       {/* V73: Erinnerung in der Liste sichtbar */}
                       {raw.remind && <span className="nblock__when"> · {remindLabel(raw.remind.at)}</span>}
+                      {/* V287 (F-271): wiederkehrend – mit Wort, nicht nur Zeichen */}
+                      {raw.repeat && raw.due && <span className="nblock__when" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[raw.repeat])}> · ↻ {DUE_TEXT.repeats[raw.repeat]}</span>}
                     </span>
                   </button>
                   {moving === n.id && (

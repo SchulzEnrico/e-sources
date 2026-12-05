@@ -4,7 +4,7 @@ import { DUE_MAX_SHOW, TASK_SHOW, dueTasks, dueWhen, taskList, taskSheets, type 
 import { ModeWheel } from './ModeWheel';
 import { padWith, padTitle } from '../workspace/pads';
 import { dayOf } from '../workspace/notes';
-import { TASKS_TEXT as TX, TASK_STAGE_TEXT as ST } from '../workspace/terms';
+import { DUE_TEXT, TASKS_TEXT as TX, TASK_STAGE_TEXT as ST } from '../workspace/terms';
 import { fold } from '../workspace/searchRank';
 import { Icon } from './Icon';
 import { ProjectLogo } from './FieldMedia';
@@ -52,7 +52,8 @@ const readShow = (): TaskShow => {
 };
 
 /** V272: „wichtig“/„dringend“ auch in der Ansage der Zeile */
-const flagsOf = (t: DueTask) => [t.note.important ? TX.imp : '', t.note.urgent ? TX.urg : ''].filter(Boolean).join(', ');
+// V287 (F-271): „täglich“ usw. für wiederkehrende Aufgaben – auch vorgelesen
+const flagsOf = (t: DueTask) => [t.note.important ? TX.imp : '', t.note.urgent ? TX.urg : '', t.note.repeat ? DUE_TEXT.repeats[t.note.repeat] : ''].filter(Boolean).join(', ');
 
 export function TaskDesk(p: TaskDeskProps) {
   const { ws } = p;
@@ -120,6 +121,7 @@ export function TaskDesk(p: TaskDeskProps) {
             {t.title}
             {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
             {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
+            {t.note.repeat && <span className="sign tdk__flag" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[t.note.repeat])}>↻ {DUE_TEXT.repeats[t.note.repeat]}</span>}
           </span>
           <span className="tdk__duewhere">{show === 'due' ? t.sheet.name : `${TX.whenChip(w.k, day)} · ${t.sheet.name}`}</span>
         </button>

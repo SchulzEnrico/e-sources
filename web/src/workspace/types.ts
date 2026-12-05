@@ -706,6 +706,9 @@ export interface PlanActual {
 }
 
 /** F-206 (V65): Erinnerung einer Note (dann ein Reminder). */
+/** V287 (F-271): Wiederholung einer Aufgabe – täglich, an Arbeitstagen (Mo–Fr), wöchentlich, monatlich, jährlich. */
+export type NoteRepeat = 'day' | 'workday' | 'week' | 'month' | 'year';
+
 export interface NoteRemind {
   /** Zeitpunkt (ISO 8601). */
   at: string;
@@ -921,6 +924,8 @@ export interface Note {
   /** F-206 Schritt 10 (V100, K2): manuell geplant (wie MS Project); fehlt = automatisch nach den Vorgängern. */
   manual?: boolean;
   remind?: NoteRemind;
+  /** V287 (F-271): wiederkehrende Aufgabe – beim Erledigen rückt „fällig“ auf den nächsten Termin (repeat.ts). */
+  repeat?: NoteRepeat;
   /** F-215 (V72, E2): Ort der Erinnerung – freier Text, vorerst nur angezeigt. */
   place?: string;
   /** V65: Abnahmekriterien. */
@@ -943,7 +948,7 @@ export interface Note {
 }
 
 /** F-213 (V68): Felder, die ein Entwurf ändern kann (S9: alles in der Note). */
-export type NoteDraftField = 'title' | 'text' | 'state' | 'waitReason' | 'important' | 'urgent' | 'notBefore' | 'due' | 'dueTime' | 'remind' | 'place' | 'assignee' | 'effort';
+export type NoteDraftField = 'title' | 'text' | 'state' | 'waitReason' | 'important' | 'urgent' | 'notBefore' | 'due' | 'dueTime' | 'repeat' | 'remind' | 'place' | 'assignee' | 'effort';
 /** F-213: Entwurf; `null` = Feld beim Speichern entfernen. */
 export interface NoteDraft {
   fields: { [K in NoteDraftField]?: Note[K] | null };

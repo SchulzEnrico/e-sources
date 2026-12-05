@@ -1148,6 +1148,9 @@ export const EN: EnglishTerms = {
     sheetName: 'New spreadsheet',
     sheetTab: 'Sheet1',
     created: (name: string) => `“${name}” created – you can start writing right away.`,
+    fromNoteSources: 'Sources',
+    fromNoteImage: (alt: string) => `[Image${alt ? `: ${alt}` : ''} – kept in the note]`,
+    fromNoteCreated: (name: string) => `“${name}” created from the note – you can continue writing straight away.`,
   },
 
   INBOX_TEXT: {
@@ -2257,6 +2260,19 @@ export const EN: EnglishTerms = {
     timeHint: 'Time for “due” (optional). Empty = all day, due at the end of the day.',
     remindDay: 'Remind 1 day before',
     remindDayHint: 'Sets the reminder to one day before “due” (same time; all day: 9:00).',
+    repeat: 'Repeat',
+    repeatHint: 'Recurring task: when you complete it, it stays open, “due” moves to the next date after today and ticked items in the text are opened again. The trail counts every completion.',
+    repeats: { none: 'never', day: 'daily', workday: 'on workdays', week: 'weekly', month: 'monthly', year: 'yearly' },
+    repeatHints: {
+      none: 'One-off task – done is done.',
+      day: 'Due again every day.',
+      workday: 'Due again Monday to Friday.',
+      week: 'Due again every week on the same weekday.',
+      month: 'Every month on the same day (the last day in shorter months).',
+      year: 'Every year on the same day.',
+    },
+    repeatSignHint: (r: string) => `Recurring task: ${r}. Completing it moves “due” to the next date.`,
+    repeatMsg: (t: string, d: string) => `“${t}” done – due again ${d}`,
   },
   /** V236 (NF-04): Tags. */
   TAG_TEXT: {
@@ -2625,9 +2641,10 @@ export const EN: EnglishTerms = {
     addHint: 'Attach a document to this note – an existing one, a new one or a file from the device; also by dragging from the cockpit “Notes” › Documents',
     find: 'Search document',
     none: 'No existing document matches – create a new one below or fetch one from the device.',
-    newKind: { word: 'New text document', excel: 'New spreadsheet', file: 'File from device …' },
+    newKind: { word: 'New text document', note: 'Text document from this note', excel: 'New spreadsheet', file: 'File from device …' },
     newHint: {
       word: 'Create an empty Word document, attach it to this note and open it straight away for writing',
+      note: 'Create a Word document with the text of this note – headings, lists, tasks, links and the sources at the end –, attach it to the note and open it to continue writing',
       excel: 'Create an empty Excel spreadsheet, attach it to this note and open it straight away',
       file: 'Choose a Word, Excel, PDF, image or text file from the device and attach it to this note – it stays in device storage, nothing is uploaded',
     },
@@ -7868,7 +7885,7 @@ export const EN: EnglishTerms = {
     backupDue: { name: 'Back up (reminder)', what: 'Appears at the very top right with a red exclamation mark when no sync is set up and your changes have not been backed up for more than 3 days.', does: 'A click saves your state as a file (everything or a selection). The button then disappears until 3 days without a backup have passed again. With sync (gear › Data & devices) E-Sources backs up by itself.' },
     noteDetails: { name: 'Note details', what: 'The line at the very top of a note in a narrow pad. It sums up what is set on the note – state, due, important/urgent, reminder, documents, assignee, project, sources.', does: 'A click folds the details open or shut; the writing area thus sits at the top. The device remembers open/shut. In wide pads the details are always open. Alt/⌥+Z (assignee) opens them by itself, and so does a document you drag onto the note. In the card window the line is always there, even when it is wide.' },
     docRename: { name: 'Rename document', what: 'The name at the top of the document window (with a pen) or, in a portal tab, the “Rename” button.', does: 'Click, type the new name, Enter applies – the extension (.docx, .xlsx …) stays. Esc cancels. The message on the spot offers “Undo”.' },
-    docNewHere: { name: 'New document on the note', what: 'Under “+ Document …” on a note: “New text document”, “New spreadsheet” and “File from device …”.', does: 'Creates the document or fetches the file, attaches it to this note straight away and opens it for editing – without a detour via the “New” menu.' },
+    docNewHere: { name: 'New document on the note', what: 'Under “+ Document …” on a note: “New text document”, “Text document from this note”, “New spreadsheet” and “File from device …”.', does: 'Creates the document or fetches the file, attaches it to this note straight away and opens it for editing – without a detour via the “New” menu. “From this note” takes over the text: title as heading 1, headings, lists, tasks (☐/☑︎), bold and italic, clickable links, references with their current title and “Sources” with title and address at the end – so the research becomes a document to work out.' },
     dueFlags: { name: 'important / urgent in “All tasks”', what: 'Tags after the title of a due task in the Task Desk.', does: 'Show what is set on the task. On the same day important and urgent tasks come first – as in the Eisenhower matrix. Due notes from any sheet (also from the notepad) appear here; a click opens them as a card window.' },
     noteRef: { name: 'Link “[[”', what: 'Link in the text of a note to another note or a document – button “Link” in the writing bar or type “[[”.', does: 'A choice on the spot shows matching notes and documents (arrows, Enter, Esc); if the title does not exist yet, “Create new note …” adds it to the same sheet. The text shows a chip with the current title – click or Enter opens the target visibly beside it. Renaming does not break the link; if the target is deleted, the chip is struck through.' },
     noteMentions: { name: 'Mentioned in', what: 'Line in the details of a note.', does: 'Shows all notes whose text links to this note – a click opens them. Worked out from the texts by itself. A link that is only in a note’s draft (not saved yet) already counts and carries “draft” with a dashed border.' },
@@ -7990,6 +8007,7 @@ export const EN: EnglishTerms = {
       ntStart: { name: 'Do not start before', what: 'The “do not start before” date field.', does: 'Earliest start of the task – before that it does not need to be begun.' },
       ntDue: { name: 'Due on', what: 'The “due on” date field.', does: 'Sets the due date; then the “Time” field and the suggestion “Remind 1 day before” appear. In the sheet the sign shows whether it is today, tomorrow or overdue.' },
       ntTime: { name: 'Time', what: 'The “Time” field after “due on”.', does: 'Optionally a time for the due date; empty means: some time during the day.' },
+      ntRepeat: { name: 'Wheel “Repeat”', what: 'Toggle wheel after “due on”: never, daily, on workdays, weekly, monthly, yearly.', does: 'Turns the note into a recurring task. When you complete it, it stays open, “due” moves to the next date after today, “do not start before” and a one-off reminder move along, ticked items in the text are opened again. The message in place names the new date, “Undo” brings the old one back. Lists show “↻ daily” etc.' },
       ntFocus: { name: 'Focus', what: 'The “Focus” button in the bar.', does: 'Starts the focus timer for this note; the time goes into “Effort – actual”. If it is running, the button shows the time left.', keys: 'Alt/⌥+O' },
       ntDecide: { name: 'Prepare decision', what: 'The button for a weighted decision in the bar.', does: 'Creates a weighted decision analysis – title, question and project come from this note; afterwards both refer to each other.' },
       ntDelete: { name: 'Delete note', what: 'The “Delete” button at the right of the bar.', does: 'Deletes the note; “Undo” appears in place.' },

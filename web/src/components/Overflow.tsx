@@ -70,18 +70,27 @@ export function ovfReveal(el: Element | null): boolean {
  * zugeklappten Leiste (z. B. das Namensfeld eines Reiters im schmalen Pad nach ⋮ › „Sheet umbenennen …“), klappt
  * die Leiste zuerst auf. Vorher entstand das Feld unsichtbar, nahm keinen Fokus, und die Fokus-Wache setzte ihn auf ⋮.
  */
-export function revealFocus(el: HTMLElement | null): void {
+export function revealFocus(el: HTMLElement | null, opts?: FocusOptions, onlyHidden = false): void {
   if (!el) return;
   const seen = () => el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-  if (seen() && !ovfBarsOf(el).length) return el.focus();
+  if (seen() && (onlyHidden || !ovfBarsOf(el).length)) return el.focus(opts);
   ovfReveal(el);
   let n = 0;
   const go = () => {
     if (!el.isConnected) return;
-    if (seen() || ++n > 20) return el.focus();
+    if (seen() || ++n > 20) return el.focus(opts);
     requestAnimationFrame(go);
   };
   queueMicrotask(go);
+}
+/**
+ * V279 (F-267, Regel „Was eine Aktion öffnet, ist sichtbar“ – jetzt für jeden Fokus in Leisten): Fokus auf `el`;
+ * nur wenn es gerade im Überlauf einer knappen Leiste verborgen ist (Reiter, Kopf- oder Werkzeugleiste), klappt die
+ * Leiste dafür auf. Sichtbare Ziele (z. B. der aktive Reiter, der in der knappen Leiste stehen bleibt) bekommen den
+ * Fokus wie bisher, ohne dass etwas aufklappt. Für alle Stellen, die nach einer Aktion Fokus in eine Leiste setzen.
+ */
+export function focusShown(el: HTMLElement | null | undefined, opts?: FocusOptions): void {
+  revealFocus(el ?? null, opts, true);
 }
 /** Schließt die Leisten wieder, die für `el` aufgeklappt wurden. */
 export function ovfConceal(el: Element | null): void {

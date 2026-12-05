@@ -18,6 +18,7 @@ import { EMPTY_PICK_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { MoreLine } from './MoreLine';
 import { Icon } from './Icon';
+import { focusShown } from './Overflow';
 
 const KINDS: NoteViewKind[] = ['block', 'todo', 'kanban', 'eisenhower'];
 
@@ -56,7 +57,7 @@ export function EmptyPick(p: { ws: Workspace; dispatch: Dispatch<Action>; padId:
     p.say(text);
     // Meldung am Ort: am Reiter des neuen Sheets (Fokus dorthin, dann greift die Grundregel von notify)
     window.setTimeout(() => {
-      document.querySelector<HTMLElement>(`[data-pad-id="${p.padId}"] .pad__tab.is-on`)?.focus();
+      focusShown(document.querySelector<HTMLElement>(`[data-pad-id="${p.padId}"] .pad__tab.is-on`));
       flash({
         text,
         action: {

@@ -63,6 +63,7 @@ import { MoreLine } from './MoreLine';
 import { ProjectBacklog } from './ProjectBacklog';
 import { ProjectSearchField } from './ProjectSearchField';
 import { AxisCtx, type AxisLink, joinAxes, CompareCtx, type CompareView, CopyCtx, type CopyAnchor, type CopyBridge, type CopyPayload, isCopyDrag, readCopyDrag, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
+import { focusShown } from './Overflow';
 import { copyLocked, copyUndoOf, runCopy, type CopyInfo, type CopyUndo } from '../workspace/projectCopyRun';
 import { DOC_DRAG } from '../workspace/docs';
 
@@ -265,7 +266,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
   const focusRow = (id: string) => later(() => rows.current.get(id)?.focus());
   useEffect(() => {
     if (!picking) return;
-    later(() => document.querySelector<HTMLElement>('.pj__pick [aria-selected="true"]')?.focus());
+    later(() => focusShown(document.querySelector<HTMLElement>('.pj__pick [aria-selected="true"]')));
     const away = (e: MouseEvent) => !(e.target as Element)?.closest?.('.pj__namecell') && setPicking(false);
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);

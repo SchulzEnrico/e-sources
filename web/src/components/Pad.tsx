@@ -51,7 +51,7 @@ const TPL_OF: Record<SwipeDir, NoteTpl | undefined> = { up: 'tpl-note', right: '
 import { recentIn, type RecentRef } from '../workspace/pads';
 import { Item, Menu, MenuPages, SpaceItem, SpacePage } from './PanelFrame';
 import { ModeWheel } from './ModeWheel';
-import { revealFocus, useOverflow } from './Overflow';
+import { focusShown, revealFocus, useOverflow } from './Overflow';
 import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
 import { DOC_DRAG, docById, docSheet, sheetDoc } from '../workspace/docs';
 import { dropTaken } from '../workspace/dropClaim';
@@ -611,7 +611,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   const show = (id: string, focus = false) => {
     dispatch({ type: 'padShow', id: pad.id, sheet: id });
     raise();
-    if (focus) window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${id}"]`)?.focus(), 0);
+    if (focus) window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${id}"]`)), 0);
   };
   const onTabKey = (e: KeyboardEvent, i: number) => {
     const n = pad.sheets.length;
@@ -624,7 +624,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     e.preventDefault();
     if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       dispatch({ type: 'padMoveSheet', id: pad.id, sheet: pad.sheets[i], to: j });
-      window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${pad.sheets[i]}"]`)?.focus(), 0);
+      window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${pad.sheets[i]}"]`)), 0);
       return;
     }
     show(pad.sheets[j], true);
@@ -635,7 +635,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     if (pad.sheets.length >= PAD_SHEETS_MAX) return notify(PAD_TEXT.full(PAD_SHEETS_MAX));
     const id = newId();
     dispatch({ type: 'padAddSheet', id: pad.id, kind, sheet: id, ...(tpl ? { tpl } : {}) });
-    window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${id}"]`)?.focus(), 0);
+    window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${id}"]`)), 0);
   };
   // V128 (F-231 K12): Stern setzen/entfernen (Meldung am Ort im Pad) und Sheet mit Stern öffnen
   const toggleStar = () => {
@@ -651,7 +651,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     const full = !there && pad.sheets.length >= PAD_SHEETS_MAX;
     dispatch({ type: 'padStarOpen', id: pad.id, sheet: id, ids: [newId()] });
     tellHere(there ? STAR_TEXT.shown(v.name) : full ? STAR_TEXT.full : STAR_TEXT.opened(v.name));
-    if (!there && !full) window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${id}"]`)?.focus(), 0);
+    if (!there && !full) window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${id}"]`)), 0);
   };
   // V111 (Enrico: „In Panels sollte man auch noch unter Sheets eine Entscheidung anlegen können“): freie
   // Entscheidung anlegen und im Pad im Vollbild öffnen (E1-C) – Titel ändert man dort oben
@@ -674,7 +674,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     dispatch({ type: 'padCloseSheet', id: pad.id, sheet: id });
     say(d ? PAD_TEXT.docClosed(name) : PAD_TEXT.sheetClosed(name));
     const next = pad.sheets.filter((x) => x !== id)[Math.max(0, i - 1)];
-    if (next) window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${next}"]`)?.focus(), 0);
+    if (next) window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${next}"]`)), 0);
   };
   /** Fokus nach dem Schließen auf das Rad „New“ (V227; vorher NewPad) – sonst fiele er auf body. */
   // V278 (Regel V274 „nach dem Schließen ist Rückgängig erreichbar“): zuerst „Rückgängig“ am alten Platz des Pads; sonst das
@@ -709,7 +709,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     // Meldung nur für Bildschirmleser – man sieht das Pad an seinen neuen Ort wandern (Meldungen am Ort)
     say(on ? DOCK_TEXT.docked(name) : DOCK_TEXT.undocked(name));
     // Fokus folgt dem Pad an seinen neuen Ort
-    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${pad.id}"] .pad__tab.is-on`)?.focus(), 60);
+    window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-pad-id="${pad.id}"] .pad__tab.is-on`)), 60);
   };
 
   // V193 (W8): Dokument aus dem Cockpit, einer Notiz oder der Main Stage auf das Pad ziehen – wird ein Reiter
@@ -742,7 +742,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     const other = padWith(ws, key);
     dispatch({ type: 'padTakeSheet', id: pad.id, sheet: key });
     tellHere(other ? PAD_TEXT.docMoved(d.name) : PAD_TEXT.docAdded(d.name));
-    window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${key}"]`)?.focus(), 0);
+    window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${key}"]`)), 0);
   };
 
   return (
@@ -1140,7 +1140,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
           say={say}
           onClose={() => {
             setTplSave(false);
-            window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${sheet.id}"]`)?.focus(), 0);
+            window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${sheet.id}"]`)), 0);
           }}
         />
       )}

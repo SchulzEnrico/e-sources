@@ -15,6 +15,7 @@ import { abbrevJump } from './ProjectCockpit';
 import { Decisions } from './ProjectDecisions';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { focusShown } from './Overflow';
 import type { WorkPadOpen, WorkPadTab } from './WorkPadOpen';
 
 export { WORKPAD_EVENT, openWorkPad, WorkPadButton, type WorkPadOpen, type WorkPadTab } from './WorkPadOpen';
@@ -45,7 +46,7 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
   // Fokus aufs Pad, beim Schließen zurück an den Auslöser
   useEffect(() => {
     back.current = document.activeElement as HTMLElement | null;
-    window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus(), 0);
+    window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')), 0);
     return () => {
       const b = back.current;
       window.setTimeout(() => b?.isConnected && b.focus(), 0);
@@ -81,7 +82,7 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
     e.preventDefault();
     const n = e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
     pick(TABS[n]);
-    window.setTimeout(() => tabsRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')[n]?.focus(), 0);
+    window.setTimeout(() => focusShown(tabsRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')[n]), 0);
   };
 
   return (

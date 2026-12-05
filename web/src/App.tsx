@@ -92,7 +92,7 @@ import { holdProjectLink, parseProjectLink, withoutProjectLink } from './workspa
 import { type ProjectHit, targetOf } from './workspace/projectSearch';
 import { DECISION_EVENT } from './components/ProjectDecisions';
 import { DECISION_TEXT, DESK_PROJECT_TEXT, EXCHANGE_TEXT, LAYOUT_UNDO_TEXT, OVERFLOW_TEXT } from './workspace/terms';
-import { ovfReveal, useOverflow } from './components/Overflow';
+import { focusShown, ovfReveal, useOverflow } from './components/Overflow';
 import { WORKPAD_EVENT, WorkPad, type WorkPadOpen } from './components/WorkPad';
 import { SlotMachine } from './components/SlotMachine';
 import { type Cleanup, type InviteWhy, type RedundantSlot, INVITE_KEY, INVITE_LATER, INVITE_PAUSE, dupCount, inviteWhy } from './workspace/jackpot';
@@ -873,7 +873,7 @@ function DeskApp(props: DeskProps) {
     run?.();
     window.setTimeout(() => {
       const back = askBack.current;
-      (back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button.tb-newslot, .tb-newwheel') ?? document.querySelector<HTMLElement>('button.tb-gear')))?.focus();
+      focusShown(back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button.tb-newslot, .tb-newwheel') ?? document.querySelector<HTMLElement>('button.tb-gear')));
     });
   };
   /** F-52: auf die empfohlene Zahl Slots zurück, mit Rückgängig. */
@@ -1641,7 +1641,7 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'padPlace', desk: win, id, place: placeFrom(pick) });
     dispatch({ type: 'padRaise', id });
     sayLive(PLAN_TEXT.placed(pickName(planSlots, pick, 'pad')));
-    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .pad__head`)?.focus(), 60);
+    window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .pad__head`)), 60);
   };
   /** NewSlot (L3–L5): Rand eines Slots = daneben (halbiert ihn), Mitte = stapeln, Außenrand = Spalte/Zeile am Desk-Rand. */
   const slotTiles: PlanTile[] = view.slots.map((sl) => ({ id: sl.id, name: areaLabel(ws, sl) || sl.front.name, rect: sl.rect }));
@@ -1941,7 +1941,7 @@ function DeskApp(props: DeskProps) {
     if (noteAdd) dispatch({ type: 'noteTree', desk: win, tree: noteSync.tree, key: noteKey, realm: tileRealm });
   }, [noteAdd]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveNotes = (t: T.Node | null) => dispatch({ type: 'noteTree', desk: win, tree: t, key: noteKey, realm: tileRealm });
-  const focusPadHead = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .pad__tab.is-on`)?.focus(), 60);
+  const focusPadHead = (id: string) => window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .pad__tab.is-on`)), 60);
   /** Ränder mit einer Grenze zum Nachbarn (am Desk-Rand gibt es nichts zu ziehen). */
   const noteGrips = (id: string): PadEdge[] => {
     const live = noteViewTree?.tree ?? noteTree;
@@ -2415,7 +2415,7 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'dockSet', desk: win, folded });
     const t = folded ? DOCK_TEXT.folded : DOCK_TEXT.unfolded;
     sayLive(t);
-    window.setTimeout(() => document.querySelector<HTMLElement>(folded ? '.dock__open' : '.dock .pad__tab.is-on')?.focus(), 60);
+    window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(folded ? '.dock__open' : '.dock .pad__tab.is-on')), 60);
   };
   const dockStep = (dir: number, repeat: boolean) => {
     const w = clampDockW(dockSt.w + dir * (repeat ? 60 : 20), area.vw);
@@ -2511,7 +2511,7 @@ function DeskApp(props: DeskProps) {
                   if (j < 0 || e.altKey) return;
                   e.preventDefault();
                   dispatch({ type: 'padRaise', id: list[j].id });
-                  window.setTimeout(() => document.querySelector<HTMLElement>(`.dock [data-part="${part}"] .dock__padtab.is-on, .dock__peek .dock__padtab.is-on`)?.focus(), 0);
+                  window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`.dock [data-part="${part}"] .dock__padtab.is-on, .dock__peek .dock__padtab.is-on`)), 0);
                 }}
               >
                 <Icon name="pad" size={12} />
@@ -2772,7 +2772,7 @@ function DeskApp(props: DeskProps) {
     }
     setPadsHidden(false);
     // V158: mit Sheet (z. B. „Eingang“ aus dem Cockpit) auf dessen Reiter, sonst wie bisher
-    window.setTimeout(() => ((sheet ? document.querySelector<HTMLElement>(`[data-pad-id="${id}"] [data-sheet="${sheet}"]`) : null) ?? document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .nblock__new, [data-pad-id="${id}"] button`))?.focus(), 80);
+    window.setTimeout(() => focusShown((sheet ? document.querySelector<HTMLElement>(`[data-pad-id="${id}"] [data-sheet="${sheet}"]`) : null) ?? document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .nblock__new, [data-pad-id="${id}"] button`)), 80);
   };
   /** V85 (N10): Pad auf einen anderen Desk – hierher: schwebend über dem aktiven Slot; sonst Platz beim ersten Zeigen. */
   const padToDesk = (id: string, desk: string) => {
@@ -3225,7 +3225,7 @@ function DeskApp(props: DeskProps) {
     const id = r.panel;
     setActive(id);
     if (mode.kind === 'max') setMode({ kind: 'max', id });
-    window.setTimeout(() => document.querySelector<HTMLElement>(`[data-panel-id="${id}"] [role="tab"][aria-selected="true"]`)?.focus({ preventScroll: true }), 50);
+    window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-panel-id="${id}"] [role="tab"][aria-selected="true"]`), { preventScroll: true }), 50);
   };
 
   /**
@@ -3563,7 +3563,7 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'padCreate', desk: win, kind, ids, by, own, area, ...(tpl ? { tpl } : {}) });
     // V88 (BL2): Fokus auf den neuen Reiter
     if (!focus) return;
-    if (kind === 'kanban' && r.sheet) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-sheet="${r.sheet}"]`)?.focus(), 0);
+    if (kind === 'kanban' && r.sheet) window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-sheet="${r.sheet}"]`)), 0);
     if (kind === 'note' && r.id) {
       pickInPad(r.sheet, r.id);
       focusPadNote(r.pad);
@@ -3726,7 +3726,7 @@ function DeskApp(props: DeskProps) {
     const t = window.setTimeout(() => {
       sayLive(props.said);
       const tab = document.querySelector<HTMLElement>('main .tile:not(.is-back) [role="tab"][aria-selected="true"]');
-      (tab ?? document.querySelector<HTMLElement>('.tb-desk-switch button'))?.focus({ preventScroll: true });
+      focusShown(tab ?? document.querySelector<HTMLElement>('.tb-desk-switch button'), { preventScroll: true });
     }, 250);
     return () => window.clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -4066,7 +4066,7 @@ function DeskApp(props: DeskProps) {
     const focusTab = (id: string) =>
       // nach dem Neuzeichnen (setTimeout statt requestAnimationFrame: läuft auch, wenn das Fenster im Hintergrund ist)
       window.setTimeout(() =>
-        document.querySelector<HTMLElement>(`[data-panel-id="${id}"] [role="tab"][aria-selected="true"]`)?.focus({ preventScroll: true }),
+        focusShown(document.querySelector<HTMLElement>(`[data-panel-id="${id}"] [role="tab"][aria-selected="true"]`), { preventScroll: true }),
       );
     const cur = currentPanel();
     if (!cur) return say(APP_TEXT.slotFirst);

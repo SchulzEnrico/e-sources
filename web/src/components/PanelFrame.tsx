@@ -1,5 +1,5 @@
 import { KeptFrame, keptFrameOf } from './KeptFrame';
-import { useOverflow } from './Overflow';
+import { focusShown, useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
 import { DevBar } from './DevBar';
 import { Inspector } from './Inspector';
@@ -667,7 +667,7 @@ export function PanelFrame(p: Props) {
   const leaveShown = () => {
     carryPortalMsg(tab.id, PORTAL_SHOW_TEXT.left);
     p.dispatch({ type: 'tabLeave', id: p.panel.id, tab: tab.id });
-    window.setTimeout(() => document.querySelector<HTMLElement>(`main section[data-panel-id="${p.panel.id}"] .ppick__bar [role="slider"], main section[data-panel-id="${p.panel.id}"] .ppick__bar button`)?.focus({ preventScroll: true }), 60);
+    window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`main section[data-panel-id="${p.panel.id}"] .ppick__bar [role="slider"], main section[data-panel-id="${p.panel.id}"] .ppick__bar button`), { preventScroll: true }), 60);
   };
   const stageSay = (text: string) => {
     window.clearTimeout(stageT.current);
@@ -1593,7 +1593,7 @@ export function PanelFrame(p: Props) {
                 e.preventDefault();
                 const el = e.currentTarget.parentElement;
                 p.onSelectTab(p.panel.tabs[to].id);
-                window.setTimeout(() => el?.querySelectorAll<HTMLElement>('[role="tab"]')[to]?.focus());
+                window.setTimeout(() => focusShown(el?.querySelectorAll<HTMLElement>('[role="tab"]')[to]));
               }}
               className={['tab', t.id === tab.id && 'tab--on', isPaused(t) && 'tab--paused'].filter(Boolean).join(' ')}
               aria-description={isPaused(t) ? PAUSE_TEXT.paused : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? PAUSE_TEXT.tabKept : undefined}
@@ -1946,7 +1946,7 @@ export function PanelFrame(p: Props) {
             onWidth={(w) => p.dispatch({ type: 'devView', id: p.panel.id, inspectW: w })}
             onClose={(back) => {
               p.dispatch({ type: 'devView', id: p.panel.id, inspect: null });
-              if (back) window.setTimeout(() => body.current?.closest('section')?.querySelector<HTMLElement>('.devbar__inspect')?.focus(), 0);
+              if (back) window.setTimeout(() => focusShown(body.current?.closest('section')?.querySelector<HTMLElement>('.devbar__inspect')), 0);
             }}
             onOwnTab={url && /^https?:/i.test(url) ? () => window.open(url, '_blank', 'noopener,noreferrer') : undefined}
             onPreview={(to) => p.onNavigate(`${location.origin}${to}`)}

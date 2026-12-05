@@ -906,7 +906,9 @@ function step(ws: Workspace, a: Action): Workspace {
       return NS.reviveSource(ws, a.link);
     case 'noteForPage': {
       // V93 (Q4): „+ Neue Notiz zu dieser Seite“ – Notiz mit Verbindung; öffnet die App danach im Pad
-      const made = No.createNote(ws, {}, { by: a.by, id: a.note });
+      // V274 (F-267, Regel wie padNote/padOpen): eine neue Notiz von Hand ist ein Entwurf bis „Speichern“ – bleibt sie
+      // leer, verschwindet sie beim Schließen still (die Verbindung zur Seite allein macht sie nicht „voll“)
+      const made = No.createNote(ws, { unsaved: true }, { by: a.by, id: a.note });
       return NS.linkSource(made.ws, a.note, { url: a.url, title: a.title }, () => a.sid, { by: a.by }).ws;
     }
     case 'noteForward':

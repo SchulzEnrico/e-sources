@@ -14,6 +14,7 @@
  * Messen: Die Leiste wird kurz mit allen Kindern in voller Breite gemessen (Klasse `ovf-measure`, vor dem Zeichnen).
  * Kinder mit `data-ovf-min` zählen dabei nur mit ihrer Mindestbreite (z. B. die Reiter, die selbst überlaufen).
  */
+import { escForLoose } from '../workspace/escLayer';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OVERFLOW_TEXT as T } from '../workspace/terms';
 import { Icon } from './Icon';
@@ -275,25 +276,34 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
       if (el.querySelector('.is-tour-target') && t?.closest('.tour')) return;
       setOpen(false);
     };
-    // Esc schließt – auch wenn der Fokus gerade nicht in der Leiste liegt (nur Hover); offene Menüs und Felder zuerst
-    const key = (e: KeyboardEvent) => {
+    // Esc schließt – auch wenn der Fokus gerade nicht in der Leiste liegt (nur Hover); offene Menüs und Felder zuerst.
+    // V274 (escLayer.ts escForLoose): Fokus in der Leiste → sie zuerst; Fokus woanders (Notiz, Fenster, Auswahl) → die
+    // Leiste zuletzt, nur bei einem Esc, das niemand genommen hat.
+    const key = (capture: boolean) => (e: KeyboardEvent) => {
       const t = e.target as Element | null;
-      if (e.key !== 'Escape' || t?.closest('.menu__list') || (t && el.contains(t) && t.closest('input, textarea'))) return;
+      if (t?.closest('.menu__list') || (t && el.contains(t) && t.closest('input, textarea'))) return;
+      const focusInside = el.matches(':focus-within');
+      if (!escForLoose({ key: e.key, phase: capture ? 'capture' : 'bubble', focusInside, defaultPrevented: e.defaultPrevented })) return;
+      e.preventDefault();
       e.stopPropagation();
       noHover.current = true;
       setOpen(false);
-      if (el.matches(':focus-within')) knobRef.current?.focus();
+      if (focusInside) knobRef.current?.focus();
     };
+    const keyFirst = key(true);
+    const keyLast = key(false);
     const blur = () => window.setTimeout(() => !busy() && !el.matches(':hover') && setOpen(false), 0);
     el.addEventListener('pointerleave', leave);
     el.addEventListener('pointerenter', enter);
-    window.addEventListener('keydown', key, true);
+    window.addEventListener('keydown', keyFirst, true);
+    window.addEventListener('keydown', keyLast);
     el.addEventListener('focusout', blur);
     document.addEventListener('pointerdown', away, true);
     return () => {
       el.removeEventListener('pointerleave', leave);
       el.removeEventListener('pointerenter', enter);
-      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('keydown', keyFirst, true);
+      window.removeEventListener('keydown', keyLast);
       el.removeEventListener('focusout', blur);
       document.removeEventListener('pointerdown', away, true);
       window.clearTimeout(timer.current);

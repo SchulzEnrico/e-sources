@@ -29,6 +29,7 @@ import { Icon } from './Icon';
 import { PrepareLine } from './ProjectDecisions';
 import { FOCUS_TIMER_TEXT, NOTE_DETAILS_TEXT as DET } from '../workspace/terms';
 import { detailLine, NOTE_DETAILS_NARROW } from '../workspace/noteDetails';
+import { keepFocus } from './keepFocus';
 import { escClosesLayer } from '../workspace/escLayer';
 import * as FT from '../workspace/focusTimer';
 import { EstimateBox, TimeLogBox } from './TimeSheet';
@@ -162,6 +163,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
     if (!draft || !dirty) return;
     dispatch({ type: 'noteSave', id: n.id, by });
     tell(DRAFT_TEXT.saved, 3000);
+    keepFocus(rootEl.current, '.nedit'); // V274: „Speichern“ sperrt sich – weiterschreiben
   };
   const discard = (then?: () => void) => {
     if (!draft) return;
@@ -171,7 +173,10 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
     dispatch({ type: 'noteDiscard', id: n.id });
     tell(wasNew ? DRAFT_TEXT.discardedNew : DRAFT_TEXT.discarded, 10000, () => dispatch({ type: 'noteUndoDiscard', undo: r.undo, by }));
     if (wasNew) draft.onClose();
-    else then?.();
+    else {
+      then?.();
+      keepFocus(rootEl.current, '.note__undo', '.nedit'); // V274: „Verwerfen“ sperrt sich – gleich „Rückgängig“ erreichbar
+    }
   };
   const close = () => {
     if (!draft) return;
@@ -205,6 +210,15 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
   // V273 (allgemeine Regel, escLayer.ts): Esc schließt nur die innerste Ebene – die Notiz hört deshalb in der normalen
   // Phase; was darin Esc selbst nimmt (Auswahl „+ Dokument …“, „Wann?“/„Wo?“, Bild, Menü), stoppt es vorher.
   const onRootEsc = (e: KeyboardEvent<HTMLDivElement>) => {
+    // V274: Eine offene Rückfrage gehört das Esc – auch wenn der Fokus gerade nicht in ihr liegt; nicht an den Behälter
+    // (Kartenfenster, Pad) weitergeben, sonst ginge die Notiz samt Rückfrage zu.
+    if (e.key === 'Escape' && !e.defaultPrevented && (!!ask || askClose)) {
+      e.preventDefault();
+      e.stopPropagation();
+      // Fokus an die Rückfrage, damit man sieht, wo die Antwort fehlt
+      rootEl.current?.querySelector<HTMLElement>('.note__ask button')?.focus();
+      return;
+    }
     if (!escClosesLayer({ key: e.key, defaultPrevented: e.defaultPrevented, canClose: !!draft, asking: !!ask || askClose })) return;
     if ((e.target as HTMLElement).closest('.nedit__tools, .remind__menu, .remind__chip--input')) return; // V73
     e.preventDefault();
@@ -338,7 +352,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
         </p>
       )}
       {ask > 0 && (
-        <div className="note__ask" role="alertdialog" aria-labelledby="note-ask-t" aria-describedby="note-ask-d" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), cancel())}>
+        <div className="note__ask" role="alertdialog" aria-labelledby="note-ask-t" aria-describedby="note-ask-d" onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), cancel())}>
           <strong id="note-ask-t">{NOTE_TEXT.askOpen(ask)}</strong>
           <span id="note-ask-d" className="note__hint">{NOTE_TEXT.askKeepHint}</span>
           <button ref={askFirst} type="button" onClick={() => remove(true)}>
@@ -431,7 +445,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
           {/* V74: Meldungen (z. B. Erinnerung) schweben über dieser Leiste */}
           {draft.above && <div className="note__above">{draft.above}</div>}
           {askClose && (
-          <div className="note__ask" role="alertdialog" aria-labelledby="note-close-t" aria-describedby="note-close-d" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), cancelClose())}>
+          <div className="note__ask" role="alertdialog" aria-labelledby="note-close-t" aria-describedby="note-close-d" onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), cancelClose())}>
             <strong id="note-close-t">{DRAFT_TEXT.askTitle}</strong>
             <span id="note-close-d" className="note__hint">{DRAFT_TEXT.askHint}</span>
             <button
@@ -464,7 +478,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
               <>
                 {draft.shown.text}
                 {draft.shown.undo && (
-                  <button type="button" className="note__undo" onClick={draft.shown.undo}>
+                  <button type="button" className="note__undo" onClick={() => (draft.shown?.undo?.(), keepFocus(rootEl.current, '.nedit'))}>
                     {PAUSE_TEXT.undo}
                   </button>
                 )}

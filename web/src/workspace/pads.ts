@@ -219,7 +219,11 @@ function blockName(ws: Workspace, base = 'Notizblock'): string {
  */
 export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts: { makeId?: () => string; area?: PadArea } = {}): OpenInPadResult {
   if (!noteById(ws, noteId)) return { result: 'missing', ws };
-  for (const p of [...padsOn(ws, desk).reverse(), ...padsOf(ws).filter((x) => x.desk !== desk)]) {
+  // V274 (F-267, Regel „Geöffnetes ist sichtbar“): mit Bereich zählen nur Pads, die dort zu sehen sind. Liegt die Notiz
+  // schon in einem Pad aus Notes & Docs, dem Task Desk oder einem anderen Desk, kommt sie hier in ein sichtbares Pad –
+  // sonst würde sie nur „gezeigt“, ohne dass man sie sieht.
+  const pool = opts.area ? padsOn(ws, desk).filter((p) => inArea(p, opts.area!)).reverse() : [...padsOn(ws, desk).reverse(), ...padsOf(ws).filter((x) => x.desk !== desk)];
+  for (const p of pool) {
     const s = p.sheets.find((id) => idsIn(viewById(ws, id)!).includes(noteId));
     if (s) return { result: 'shown', ws: raisePad(showSheet(ws, p.id, s), p.id), pad: p.id, sheet: s };
   }
@@ -228,7 +232,7 @@ export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts:
   // V67: ohne Pad auf dem Desk lieber den eigenen (geschlossenen) Notizblock der Note wieder öffnen als einen neuen anlegen
   if (!top) {
     const own = viewsOf(ws).find((v) => v.kind === 'block' && !padWith(ws, v.id) && idsIn(v).includes(noteId));
-    if (own) return openSheetInPad(ws, desk, own.id, { makeId: make });
+    if (own) return openSheetInPad(ws, desk, own.id, { makeId: make, area: opts.area });
   }
   let next = ws;
   let pad = top?.id;

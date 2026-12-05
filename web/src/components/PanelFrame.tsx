@@ -2042,6 +2042,8 @@ function ZoomPanel({ zoom, name, pinned, onZoom, fit, onFit, onHover, onClose, a
       onPointerLeave={(e) => e.pointerType === 'mouse' && onHover(false)}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
+          if (e.defaultPrevented) return; // V274 (escLayer.ts): innen schon genommen
+          e.preventDefault();
           e.stopPropagation();
           onClose(true);
         } else if (e.key === '+' || e.key === '-') {

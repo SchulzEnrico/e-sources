@@ -12,6 +12,7 @@
  * Schritt 1: Home, Halbkreis, Neue Note. Zuletzt, Sprache, Aufgabe, Suche, Bild & Teilen folgen –
  * noch nicht gebaute Plätze sind leere Kreise ohne Symbol (V71).
  */
+import { escForLoose } from '../workspace/escLayer';
 import { type CSSProperties, type KeyboardEvent, type MutableRefObject, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FOOT_TEXT, VOICE_TEXT } from '../workspace/terms';
@@ -205,8 +206,15 @@ export function PadFooter(props: {
   // Esc bricht ab (vor der Note, die Esc sonst zum Schließen nimmt)
   useEffect(() => {
     if (!vmode && !v.note) return;
+    // V274 (escLayer.ts escForLoose): läuft die Sprach-Eingabe oder liegt der Fokus hier, geht sie vor; ein bloßer
+    // Hinweis ist die äußerste Ebene und nimmt nur ein Esc, das sonst niemand genommen hat.
+    const first = !!vmode;
     const on = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (!first) {
+        const focusInside = !!btn.current?.parentElement?.matches(':focus-within');
+        if (!escForLoose({ key: e.key, phase: 'bubble', focusInside: false, defaultPrevented: e.defaultPrevented }) && !focusInside) return;
+      }
       e.preventDefault();
       e.stopPropagation();
       if (vmodeRef.current === 'ask') {
@@ -216,8 +224,8 @@ export function PadFooter(props: {
       else v.clearNote();
       btn.current?.focus({ preventScroll: true });
     };
-    document.addEventListener('keydown', on, true);
-    return () => document.removeEventListener('keydown', on, true);
+    document.addEventListener('keydown', on, first);
+    return () => document.removeEventListener('keydown', on, first);
   }, [vmode, v.note]); // eslint-disable-line react-hooks/exhaustive-deps
   // Hinweis (Sprachpaket, Rückfall) geht nach einer Weile von selbst
   useEffect(() => {

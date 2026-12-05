@@ -20,3 +20,14 @@ export interface EscState {
 export function escClosesLayer(s: EscState): boolean {
   return s.key === 'Escape' && s.canClose && !s.defaultPrevented && !s.asking;
 }
+
+/**
+ * V274 (F-267): Wann nimmt eine Ebene, die auch ohne Fokus offen sein kann (knappe Leiste per Maus, Hinweis der
+ * Sprach-Eingabe), das Esc? Liegt der Fokus in ihr, ist sie die innerste Ebene und nimmt es vor allen anderen
+ * (Einfang-Phase). Liegt der Fokus woanders, ist sie die äußerste: Sie nimmt das Esc erst, wenn es bis ganz oben
+ * kommt (normale Phase) und niemand es schon genommen hat – eine Notiz, ein Fenster, eine Auswahl gehen vor.
+ */
+export function escForLoose(s: { key: string; phase: 'capture' | 'bubble'; focusInside: boolean; defaultPrevented: boolean }): boolean {
+  if (s.key !== 'Escape') return false;
+  return s.phase === 'capture' ? s.focusInside : !s.focusInside && !s.defaultPrevented;
+}

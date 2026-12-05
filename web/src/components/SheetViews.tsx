@@ -6,6 +6,7 @@
  * (Filter + Rad „Offen · Alle“); F: gleiche Tasten wie Cockpit „Notizen“ (NF-08); Meldungen am Ort (2 s).
  */
 import { FIXED_TEXT } from '../workspace/terms';
+import { escClosesLayer } from '../workspace/escLayer';
 import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
@@ -249,7 +250,9 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
   }, []);
   if (!n) return null;
   const key = (e: KeyboardEvent) => {
+    // V274 (escLayer.ts): nur wenn innen niemand das Esc genommen hat (Auswahl, Rückfrage, Umbenennen …)
     if (e.key === 'Escape') {
+      if (!escClosesLayer({ key: e.key, defaultPrevented: e.defaultPrevented, canClose: true })) return;
       e.preventDefault();
       e.stopPropagation();
       props.onClose();

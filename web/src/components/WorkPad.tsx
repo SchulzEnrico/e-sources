@@ -5,6 +5,7 @@
  * Öffnen über `openWorkPad` (Ereignis) – App zeigt das Pad über Desk bzw. Project Desk.
  */
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { escClosesLayer } from '../workspace/escLayer';
 import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
 import { WORKPAD_TEXT as T } from '../workspace/terms';
@@ -88,7 +89,8 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
       <header
         className="pad__head workpad__head"
         onKeyDown={(e) => {
-          if (e.key === 'Escape' && !(e.target as HTMLElement).closest('.menu__list, [role="listbox"]')) {
+          if (escClosesLayer({ key: e.key, defaultPrevented: e.defaultPrevented, canClose: true }) && !(e.target as HTMLElement).closest('.menu__list, [role="listbox"]')) {
+            e.preventDefault();
             e.stopPropagation();
             close();
           }

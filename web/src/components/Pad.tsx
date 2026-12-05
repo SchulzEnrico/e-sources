@@ -1,4 +1,5 @@
 import { ProjectLogo } from './FieldMedia';
+import { escClosesLayer } from '../workspace/escLayer';
 import { FIXED_TEXT } from '../workspace/terms';
 import { sheetProject } from '../workspace/taskDesk';
 /**
@@ -766,7 +767,9 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
           gesture(e, null);
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape' && !renaming && !(e.target as HTMLElement).closest('.menu__list')) {
+          // V274 (escLayer.ts): nur ein freies Esc – innen Genommenes (Auswahl, Feld) bleibt dort
+          if (escClosesLayer({ key: e.key, defaultPrevented: e.defaultPrevented, canClose: !renaming }) && !(e.target as HTMLElement).closest('.menu__list')) {
+            e.preventDefault();
             e.stopPropagation();
             if (dock) dock.onFold();
             else closePad();

@@ -65,6 +65,24 @@ export function ovfReveal(el: Element | null): boolean {
   for (const b of bars.reverse()) b.dispatchEvent(new CustomEvent('ovf:reveal'));
   return bars.length > 0;
 }
+/**
+ * V278 (F-267, allgemeine Regel „Was eine Aktion öffnet, ist sichtbar“): Fokus auf `el` – steckt es in einer
+ * zugeklappten Leiste (z. B. das Namensfeld eines Reiters im schmalen Pad nach ⋮ › „Sheet umbenennen …“), klappt
+ * die Leiste zuerst auf. Vorher entstand das Feld unsichtbar, nahm keinen Fokus, und die Fokus-Wache setzte ihn auf ⋮.
+ */
+export function revealFocus(el: HTMLElement | null): void {
+  if (!el) return;
+  const seen = () => el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  if (seen() && !ovfBarsOf(el).length) return el.focus();
+  ovfReveal(el);
+  let n = 0;
+  const go = () => {
+    if (!el.isConnected) return;
+    if (seen() || ++n > 20) return el.focus();
+    requestAnimationFrame(go);
+  };
+  queueMicrotask(go);
+}
 /** Schließt die Leisten wieder, die für `el` aufgeklappt wurden. */
 export function ovfConceal(el: Element | null): void {
   for (const b of ovfBarsOf(el)) b.dispatchEvent(new CustomEvent('ovf:conceal'));

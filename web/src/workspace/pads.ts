@@ -229,11 +229,12 @@ export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts:
   }
   const make = opts.makeId ?? newId;
   const top = topPadIn(ws, desk, opts.area);
-  // V67: ohne Pad auf dem Desk lieber den eigenen (geschlossenen) Notizblock der Note wieder öffnen als einen neuen anlegen
-  if (!top) {
-    const own = viewsOf(ws).find((v) => v.kind === 'block' && !padWith(ws, v.id) && idsIn(v).includes(noteId));
-    if (own) return openSheetInPad(ws, desk, own.id, { makeId: make, area: opts.area });
-  }
+  // V67: lieber den eigenen (geschlossenen) Notizblock der Note wieder öffnen als einen neuen anlegen.
+  // V278 (F-267, allgemeine Regel „Ansehen verändert nichts“): auch wenn schon ein Pad offen ist – vorher wurde die Notiz
+  // zusätzlich in das gerade sichtbare Sheet eingetragen (Portal-Kopf „Notizen zu dieser Seite“ › vorhandene Notiz).
+  // Eingetragen wird sie nur noch, wenn sie in keinem freien Notizblock steht.
+  const own = viewsOf(ws).find((v) => v.kind === 'block' && !padWith(ws, v.id) && idsIn(v).includes(noteId));
+  if (own) return openSheetInPad(ws, desk, own.id, { makeId: make, area: opts.area });
   let next = ws;
   let pad = top?.id;
   let sheet: string | undefined;

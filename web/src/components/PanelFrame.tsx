@@ -39,6 +39,7 @@ import * as NS from '../workspace/noteSources';
 import { titleOf as noteTitleOf } from '../workspace/notes';
 import type { IconName } from '../workspace/icons';
 import * as AW from '../workspace/afterWork';
+import { dropTaken } from '../workspace/dropClaim';
 
 /** Voreingestellte Größen (F-12) als Anteil von Breite und Höhe der Arbeitsfläche. */
 export const SIZE_PRESETS: { key: keyof typeof H.sizes; w: number; h: number }[] = [
@@ -799,16 +800,17 @@ export function PanelFrame(p: Props) {
     <div
       className={`linkpad__zone${padOver === zone ? ' is-over' : ''}`}
       onDragOver={(e) => {
-        if (!hasLink(e)) return;
+        if (!hasLink(e) || dropTaken(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
         setPadOver(zone);
       }}
       onDragLeave={() => setPadOver((z) => (z === zone ? null : z))}
       onDrop={(e) => {
+        setPadOver(null);
+        if (dropTaken(e)) return; // V278: ein inneres Ziel hat es schon genommen
         e.preventDefault();
         e.stopPropagation();
-        setPadOver(null);
         const link = linkFromDrop(e.dataTransfer);
         if (!link) return p.notify(H.notLink);
         if (zone === 'here') p.onNavigate(link);
@@ -903,7 +905,7 @@ export function PanelFrame(p: Props) {
       className={noteOver ? `${cls} win--noteover` : cls}
       aria-description={p.groups?.offWork ? AFTER_WORK_TEXT.hiddenWhy(p.groups.offWork.space) : p.groups?.recede ? GROUP_TEXT.recede(p.groups.recede.group) : undefined}
       onDragOver={(e) => {
-        if (!url || !e.dataTransfer.types.includes(DRAG_NOTE)) return;
+        if (!url || !e.dataTransfer.types.includes(DRAG_NOTE) || dropTaken(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
         setNoteOver(true);
@@ -912,7 +914,7 @@ export function PanelFrame(p: Props) {
       onDrop={(e) => {
         setNoteOver(false);
         const id = e.dataTransfer.getData(DRAG_NOTE);
-        if (!id || !url) return;
+        if (!id || !url || dropTaken(e)) return;
         e.preventDefault();
         const title = NS.sourceForUrl(p.ws, url)?.title || NS.pageTitle(url);
         p.dispatch({ type: 'noteLink', id, url, title, sid: newId(), by: p.ws.profile?.name || undefined });
@@ -1557,7 +1559,7 @@ export function PanelFrame(p: Props) {
           title={tabsOver ? WEB_TEXT.tabbar : undefined}
           // F-189: Link von außen auf die Tab-Leiste = neuer Tab
           onDragOver={(e) => {
-            if (dragTab.current || !p.onOpenNewTab || !hasLink(e)) return;
+            if (dragTab.current || !p.onOpenNewTab || !hasLink(e) || dropTaken(e)) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = 'copy';
             setTabsOver(true);
@@ -1566,7 +1568,7 @@ export function PanelFrame(p: Props) {
             if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setTabsOver(false);
           }}
           onDrop={(e) => {
-            if (dragTab.current || !p.onOpenNewTab) return;
+            if (dragTab.current || !p.onOpenNewTab || dropTaken(e)) return;
             const link = linkFromDrop(e.dataTransfer);
             setTabsOver(false);
             if (!link) return;

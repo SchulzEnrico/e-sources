@@ -20,6 +20,7 @@ import { Icon } from './Icon';
 import { Wheel } from './RemindPicker';
 import type { IconName } from '../workspace/icons';
 import { joinSpeech } from '../workspace/voice';
+import { DOC_DRAG } from '../workspace/docs';
 
 type Block = ND.Block;
 interface Caret {
@@ -665,6 +666,8 @@ export function NoteEditor({ text, onChange, label, autoFocus }: Props) {
     };
     const onLeave = () => el.classList.remove('is-drop');
     const onDrop = (e: DragEvent) => {
+      // V278: ein gezogenes Dokument gehört der Notiz (hängt an) – nicht als Text in die Schreibfläche schlucken
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes(DOC_DRAG)) return el.classList.remove('is-drop');
       e.preventDefault();
       el.classList.remove('is-drop');
       // V80 (B2): Bild ins Pad ziehen – eingefügt dort, wo es losgelassen wurde

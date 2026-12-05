@@ -3213,6 +3213,9 @@ function DeskApp(props: DeskProps) {
 
   /** Neuesten (oder gewählten) Eintrag zurückholen, ansagen, Fokus auf den Tab. */
   const restore = (entry?: string) => {
+    // V278 (Regel „Was man schließt, holt Alt+Z zurück“): steht noch „Pad geschlossen · Rückgängig“, ist das Pad das
+    // zuletzt Geschlossene – Alt/⌥+Z holt es zurück (vorher: „Nichts zum Wiederherstellen“)
+    if (!entry && padGone) return undoPadGone();
     const r = restoreClosed(ws, setup, entry);
     const text = restoredSaid(r);
     notify(text);

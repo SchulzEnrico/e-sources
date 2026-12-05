@@ -7,7 +7,7 @@
  */
 import { uiLocale } from '../workspace/lang';
 import { type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
-import type { Dispatch } from 'react';
+import type { Dispatch, MutableRefObject } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { DocFile } from '../workspace/docs';
 import type { Note, Workspace } from '../workspace/types';
@@ -24,7 +24,7 @@ export const dragDoc = (e: DragEvent, d: DocFile) => {
   e.dataTransfer.effectAllowed = 'copyLink';
 };
 
-export function NoteDocChips({ ws, note, dispatch, by }: { ws: Workspace; note: Note; dispatch: Dispatch<Action>; by?: string }) {
+export function NoteDocChips({ ws, note, dispatch, by, dropRef }: { ws: Workspace; note: Note; dispatch: Dispatch<Action>; by?: string; dropRef?: MutableRefObject<((id: string) => void) | null> }) {
   const docs = Dc.docsOfNote(ws, note);
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState('');
@@ -41,6 +41,12 @@ export function NoteDocChips({ ws, note, dispatch, by }: { ws: Workspace; note: 
     setQ('');
     window.setTimeout(() => addBtn.current?.focus(), 0);
   };
+  // V278 (Prüfliste 20): die ganze Notiz nimmt ein gezogenes Dokument an – angehängt wird hier, mit Meldung am Ort
+  if (dropRef)
+    dropRef.current = (id: string) => {
+      const d = Dc.docById(ws, id);
+      if (d) attach(d);
+    };
   const newDoc = (kind: Dc.DocNewRequest['kind']) => {
     setAdding(false);
     setQ('');

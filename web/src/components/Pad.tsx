@@ -51,9 +51,10 @@ const TPL_OF: Record<SwipeDir, NoteTpl | undefined> = { up: 'tpl-note', right: '
 import { recentIn, type RecentRef } from '../workspace/pads';
 import { Item, Menu, MenuPages, SpaceItem, SpacePage } from './PanelFrame';
 import { ModeWheel } from './ModeWheel';
-import { useOverflow } from './Overflow';
+import { revealFocus, useOverflow } from './Overflow';
 import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
 import { DOC_DRAG, docById, docSheet, sheetDoc } from '../workspace/docs';
+import { dropTaken } from '../workspace/dropClaim';
 import { DocView } from './DocView';
 import { openWorkPad } from './WorkPadOpen';
 import { DECISION_TEXT } from '../workspace/terms';
@@ -667,19 +668,23 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     const i = pad.sheets.indexOf(id);
     const d = sheetDoc(id);
     const name = (d ? docById(ws, d)?.name : No.viewById(ws, id)?.name) ?? '';
+    // V278 (allgemeine Regel „Gleiche Wirkung, gleiche Behandlung“): Der letzte Reiter schließt das Pad – dann wie
+    // „Pad schließen“ mit „Rückgängig“ am alten Platz (vorher nur eine Meldung ohne Rückgängig).
+    if (pad.sheets.length <= 1) return closePad();
     dispatch({ type: 'padCloseSheet', id: pad.id, sheet: id });
-    if (pad.sheets.length <= 1) {
-      notify(PAD_TEXT.closed);
-      say(PAD_TEXT.closed);
-      focusAway();
-      return;
-    }
     say(d ? PAD_TEXT.docClosed(name) : PAD_TEXT.sheetClosed(name));
     const next = pad.sheets.filter((x) => x !== id)[Math.max(0, i - 1)];
     if (next) window.setTimeout(() => tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${next}"]`)?.focus(), 0);
   };
   /** Fokus nach dem Schließen auf das Rad „New“ (V227; vorher NewPad) – sonst fiele er auf body. */
-  const focusAway = () => window.setTimeout(() => document.querySelector<HTMLElement>('.tb-newwheel')?.focus(), 0);
+  // V278 (Regel V274 „nach dem Schließen ist Rückgängig erreichbar“): zuerst „Rückgängig“ am alten Platz des Pads; sonst das
+  // Rad „New“ – steckt es in der zugeklappten Kopfleiste (schmales Fenster), klappt sie dafür auf (vorher Fokus ins Leere)
+  const focusAway = () =>
+    window.setTimeout(() => {
+      const undo = document.querySelector<HTMLElement>('.padgone button');
+      if (undo) return undo.focus({ preventScroll: true });
+      revealFocus(document.querySelector<HTMLElement>('.tb-newwheel'));
+    }, 60);
   const closePad = () => {
     const undo = onClosed ? padUndoOf(ws, pad.id) : null;
     dispatch({ type: 'padClose', id: pad.id });
@@ -711,7 +716,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   const isDocDrag = (e: React.DragEvent) => [...e.dataTransfer.types].includes(DOC_DRAG);
   const docDrop = {
     onDragOver: (e: React.DragEvent) => {
-      if (!isDocDrag(e)) return;
+      // V278: hat ein Ziel im Pad (Notiz, Zeile „Dokumente“) das Ziehen genommen, bleibt das Pad still
+      if (!isDocDrag(e) || dropTaken(e)) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
       if (!docOver) setDocOver(true);
@@ -720,10 +726,10 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
       if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDocOver(false);
     },
     onDrop: (e: React.DragEvent) => {
-      if (!isDocDrag(e)) return;
+      setDocOver(false);
+      if (!isDocDrag(e) || dropTaken(e)) return;
       e.preventDefault();
       e.stopPropagation();
-      setDocOver(false);
       putDoc(e.dataTransfer.getData(DOC_DRAG));
     },
   };
@@ -833,7 +839,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                   className="pad__rename"
                   aria-label={PAD_TEXT.renameLabel}
                   defaultValue={v.name}
-                  autoFocus
+                  ref={(el) => revealFocus(el)}
                   onFocus={(e) => e.target.select()}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {

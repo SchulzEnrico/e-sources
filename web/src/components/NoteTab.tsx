@@ -35,6 +35,7 @@ import * as FT from '../workspace/focusTimer';
 import { EstimateBox, TimeLogBox } from './TimeSheet';
 import { openFocusTimer, startFocusOn, useFocusTimer } from './FocusTimer';
 import { DOC_DRAG } from '../workspace/docs';
+import { dropFor } from '../workspace/dropClaim';
 
 /** Wählbare Zustände (archiviert nur von Hand, „in Prüfung“ kommt über die Board-Regel). */
 const STATES: NoteState[] = ['open', 'waiting', 'doing', 'review', 'done', 'archived'];
@@ -211,6 +212,19 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
   const onRootDrag = (e: DragEvent<HTMLDivElement>) => {
     if (folded && [...e.dataTransfer.types].includes(DOC_DRAG)) setDetOpen(true);
   };
+  // V278 (allgemeine Regel „Ein Ablegen gehört dem innersten Ziel“, dropClaim.ts): Ein Dokument, das irgendwo auf der
+  // Notiz losgelassen wird, hängt an ihr – nicht nur genau über „Dokumente“. Vorher nahm dann das Pad es als Reiter.
+  const dropDoc = useRef<((id: string) => void) | null>(null);
+  const onRootOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!dropDoc.current || !dropFor(e, e.dataTransfer.types, DOC_DRAG)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'link';
+  };
+  const onRootDrop = (e: DragEvent<HTMLDivElement>) => {
+    if (!dropDoc.current || !dropFor(e, e.dataTransfer.types, DOC_DRAG)) return;
+    e.preventDefault();
+    dropDoc.current(e.dataTransfer.getData(DOC_DRAG));
+  };
   // V273 (allgemeine Regel, escLayer.ts): Esc schließt nur die innerste Ebene – die Notiz hört deshalb in der normalen
   // Phase; was darin Esc selbst nimmt (Auswahl „+ Dokument …“, „Wann?“/„Wo?“, Bild, Menü), stoppt es vorher.
   const onRootEsc = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -273,7 +287,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
   );
   const meta = `${raw.unsaved ? DRAFT_TEXT.neverSaved : `${NOTE_TEXT.created(when(n.created))} · ${NOTE_TEXT.changed(when(n.changed))}`}${n.origin?.by ? ` · ${n.origin.by}` : ''}`;
   return (
-    <div ref={rootEl} className={`note${draft ? ' note--draft' : ''}${narrow ? ' is-narrow' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey} onKeyDown={onRootEsc} onDragEnter={onRootDrag}>
+    <div ref={rootEl} className={`note${draft ? ' note--draft' : ''}${narrow ? ' is-narrow' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey} onKeyDown={onRootEsc} onDragEnter={onRootDrag} onDragOver={onRootOver} onDrop={onRootDrop}>
       {narrow && (
         <button ref={detBtn} type="button" className="note__detbtn" aria-expanded={detOpen} onClick={toggleDet} title={detOpen ? DET.hide : DET.show}>
           <Icon name={detOpen ? 'chevronUp' : 'chevronDown'} size={12} className="icon icon--inline" />
@@ -422,7 +436,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
       {/* V192 (F-148 D1-Reste, W2/W8): Dokumente an der Notiz – anklickbar, anhängen, lösen, Ziehen */}
       {det(
         <>
-      {raw && <NoteDocChips ws={ws} note={raw} dispatch={dispatch} by={by} />}
+      {raw && <NoteDocChips ws={ws} note={raw} dispatch={dispatch} by={by} dropRef={dropDoc} />}
       {/* F-206 Schritt 8 (V94, P5/P8): Zuständig und Aufwand – Teil des Entwurfs (im Projektfokus „vorläufig“) */}
       <PeopleRow
         ws={ws}

@@ -149,6 +149,26 @@ export function addDoc(ws: Workspace, d: DocFile, attachTo?: string): Workspace 
   return { ...ws, docs, ...(notes ? { notes } : {}) };
 }
 
+/** V272 (F-267): neuer Dateiname aus der Eingabe – die Endung bleibt (fehlt sie, kommt sie dazu; eine andere Endung
+ *  ändert nichts an der Art). Verboten sind Zeichen, die Datei-Systeme ablehnen. Liefert den Namen oder einen Grund. */
+export const DOC_BAD_CHARS = /[\\/:*?"<>|]/;
+export function docNewName(old: string, input: string, taken: string[] = []): { name: string } | { err: 'empty' | 'chars' | 'taken' } {
+  const dot = old.lastIndexOf('.');
+  const ext = dot > 0 ? old.slice(dot) : '';
+  let stem = input.trim();
+  if (ext && stem.toLowerCase().endsWith(ext.toLowerCase())) stem = stem.slice(0, -ext.length).trim();
+  if (!stem || stem === '.') return { err: 'empty' };
+  if (DOC_BAD_CHARS.test(stem)) return { err: 'chars' };
+  const name = stem + ext;
+  if (name !== old && taken.some((t) => t.toLowerCase() === name.toLowerCase())) return { err: 'taken' };
+  return { name };
+}
+
+/** V272 (F-267): Fenster-Ereignis „neues leeres Dokument“ (z. B. aus „+ Dokument …“ an einer Notiz) – die App legt es an,
+ *  hängt es an die Notiz `attachTo` und öffnet es zum Bearbeiten; `file` = Datei vom Gerät wählen. */
+export const DOC_NEW_EVENT = 'es-doc-new';
+export type DocNewRequest = { kind: 'word' | 'excel' | 'file'; attachTo?: string };
+
 export function renameDoc(ws: Workspace, id: string, name: string): Workspace {
   const nm = name.trim();
   if (!nm || !docById(ws, id)) return ws;

@@ -27,7 +27,8 @@ import { PeopleRow } from './PersonChips';
 import { recentPlaces } from '../workspace/remind';
 import { Icon } from './Icon';
 import { PrepareLine } from './ProjectDecisions';
-import { FOCUS_TIMER_TEXT } from '../workspace/terms';
+import { FOCUS_TIMER_TEXT, NOTE_DETAILS_TEXT as DET } from '../workspace/terms';
+import { detailLine, NOTE_DETAILS_NARROW } from '../workspace/noteDetails';
 import * as FT from '../workspace/focusTimer';
 import { EstimateBox, TimeLogBox } from './TimeSheet';
 import { openFocusTimer, startFocusOn, useFocusTimer } from './FocusTimer';
@@ -69,6 +70,24 @@ export interface Notice {
 export const freshNotes = new Set<string>();
 const coarsePointer = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
+/** V272: „Details“ auf/zu merkt sich das Gerät (gilt für alle Notizen in schmalen Pads). */
+const DET_KEY = 'esource.noteDetails.v1';
+const loadDetOpen = (): boolean => {
+  try {
+    return localStorage.getItem(DET_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const saveDetOpen = (open: boolean) => {
+  try {
+    if (open) localStorage.setItem(DET_KEY, '1');
+    else localStorage.removeItem(DET_KEY);
+  } catch {
+    // ohne Speicher: gilt bis zum Neuladen
+  }
+};
+
 export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
   const raw = No.noteById(ws, noteId);
   const by = ws.profile?.name || undefined;
@@ -85,6 +104,20 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
   useEffect(() => {
     if (askClose) closeFirst.current?.focus();
   }, [askClose]);
+  // V272 (F-267 Schritt 3): Breite der Notiz messen – schmal = Angaben in der Zeile „Details“
+  const rootEl = useRef<HTMLDivElement>(null);
+  const detBtn = useRef<HTMLButtonElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  const [detOpen, setDetOpen] = useState(loadDetOpen);
+  useEffect(() => {
+    const el = rootEl.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => setNarrow(el.clientWidth > 0 && el.clientWidth < NOTE_DETAILS_NARROW);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [!!raw]);
   if (!raw) return <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missing}</p>;
   // im Entwurfsmodus zeigt die Note den Entwurf
   const n = draft ? No.shownNote(raw) : raw;
@@ -150,6 +183,8 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
     closeBtn.current?.focus();
   };
   const onRootKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    // V272: Alt/⌥+Z (Zuständig) braucht die Angaben – zugeklappte Details gehen dafür auf
+    if (folded && e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyZ') setDetOpen(true);
     if (!draft) return;
     // V68: Strg/⌘+S (Strg/⌘+Enter hakt im Editor schon Aufgaben ab)
     if (e.key.toLowerCase() === 's' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
@@ -192,10 +227,30 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
     delBtn.current?.focus();
   };
 
+  // V272 (F-267 Schritt 3): im schmalen Pad stehen die Angaben zugeklappt in einer Zeile „Details“
+  const folded = narrow && !detOpen;
+  const toggleDet = () => {
+    const open = !detOpen;
+    setDetOpen(open);
+    saveDetOpen(open);
+    if (!open && rootEl.current?.querySelector('.note__det')?.contains(document.activeElement)) detBtn.current?.focus({ preventScroll: true });
+  };
+  const det = (node: ReactNode) => (
+    <div className="note__det" hidden={folded}>
+      {node}
+    </div>
+  );
   const meta = `${raw.unsaved ? DRAFT_TEXT.neverSaved : `${NOTE_TEXT.created(when(n.created))} · ${NOTE_TEXT.changed(when(n.changed))}`}${n.origin?.by ? ` · ${n.origin.by}` : ''}`;
   return (
-    <div className={`note${draft ? ' note--draft' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey}>
-      <div className="note__bar">
+    <div ref={rootEl} className={`note${draft ? ' note--draft' : ''}${narrow ? ' is-narrow' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey}>
+      {narrow && (
+        <button ref={detBtn} type="button" className="note__detbtn" aria-expanded={detOpen} onClick={toggleDet} title={detOpen ? DET.hide : DET.show}>
+          <Icon name={detOpen ? 'chevronUp' : 'chevronDown'} size={12} className="icon icon--inline" />
+          <span className="note__detlabel">{DET.label}</span>
+          <span className="note__detline">{detailLine(ws, n)}</span>
+        </button>
+      )}
+      {det(<div className="note__bar">
         <label className="note__opt note__opt--state">
           <span title={explain(TERMS.noteState)}>{NOTE_TEXT.state}</span>
           {lock.length > 0 && (
@@ -255,7 +310,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
         <button ref={delBtn} type="button" className="note__del" title={NOTE_TEXT.removeHint} aria-expanded={ask > 0} onClick={askDelete}>
           <Icon name="trash" size={14} /> {NOTE_TEXT.remove}
         </button>
-      </div>
+      </div>)}
       {lockMsg && lock.length > 0 && (
         <p className="sheet__msg" role="status">
           <Icon name="lock" size={12} /> {SHEET_TEXT.locked(lock.map((b) => b.name).join('“, „'))}
@@ -293,13 +348,15 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
         </p>
       )}
       {/* F-215 (V72, Variante A): Erinnerung als zwei Chips direkt über dem Text */}
-      <RemindChips
-        remind={n.remind}
-        place={n.place}
-        places={recentPlaces(ws)}
-        onRemind={(remind) => edit({ remind })}
-        onPlace={(place) => edit({ place })}
-      />
+      {det(
+        <RemindChips
+          remind={n.remind}
+          place={n.place}
+          places={recentPlaces(ws)}
+          onRemind={(remind) => edit({ remind })}
+          onPlace={(place) => edit({ place })}
+        />,
+      )}
       {/* F-215 (V79): Tonaufnahmen der Sprachnotiz – je Aufnahme ein Chip über dem Text (T3, T4); Ton gehört
           nicht zum Entwurf, Löschen wirkt sofort, mit „Rückgängig“ am Ort */}
       <AudioChips
@@ -332,6 +389,8 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
         }}
       />
       {/* V192 (F-148 D1-Reste, W2/W8): Dokumente an der Notiz – anklickbar, anhängen, lösen, Ziehen */}
+      {det(
+        <>
       {raw && <NoteDocChips ws={ws} note={raw} dispatch={dispatch} by={by} />}
       {/* F-206 Schritt 8 (V94, P5/P8): Zuständig und Aufwand – Teil des Entwurfs (im Projektfokus „vorläufig“) */}
       <PeopleRow
@@ -347,6 +406,8 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
       {raw.project && <EstimateBox ws={ws} note={raw} dispatch={dispatch} />}
       {/* F-206 Schritt 6 (V93, Q1): Quellen der Notiz – wirken sofort, nicht Teil des Entwurfs */}
       <SourceChips ws={ws} note={raw} dispatch={dispatch} by={by} />
+        </>,
+      )}
       <NoteEditor key={n.id} text={n.text} label={NOTE_TEXT.text} autoFocus={!n.text && !n.title && (freshNotes.delete(n.id) || !coarsePointer())} onChange={(text) => edit({ text })} />
       {/* V119 (F-230): Kommentare und Anhänge aus Trello, nur lesen */}
       <TrelloExtras ws={ws} note={raw} />

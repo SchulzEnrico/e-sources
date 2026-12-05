@@ -41,6 +41,11 @@ export function NoteDocChips({ ws, note, dispatch, by }: { ws: Workspace; note: 
     setQ('');
     window.setTimeout(() => addBtn.current?.focus(), 0);
   };
+  const newDoc = (kind: Dc.DocNewRequest['kind']) => {
+    setAdding(false);
+    setQ('');
+    window.dispatchEvent(new CustomEvent<Dc.DocNewRequest>(Dc.DOC_NEW_EVENT, { detail: { kind, attachTo: note.id } }));
+  };
   const detach = (d: DocFile) => {
     const before = note.attach;
     setAttach(Dc.detachDocRef(note, d.id));
@@ -117,19 +122,24 @@ export function NoteDocChips({ ws, note, dispatch, by }: { ws: Workspace; note: 
               }
             }}
           />
-          {choices.length === 0 ? (
-            <p className="ndocs__none">{TX.none}</p>
-          ) : (
-            <ul ref={list} className="ndocs__list">
-              {choices.map((d) => (
-                <li key={d.id}>
-                  <button type="button" onClick={() => attach(d)}>
-                    <Icon name="doc" size={13} /> {d.name} <span className="ndocs__kind">{kindName(d)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul ref={list} className="ndocs__list">
+            {choices.length === 0 && <li className="ndocs__none">{TX.none}</li>}
+            {choices.map((d) => (
+              <li key={d.id}>
+                <button type="button" onClick={() => attach(d)}>
+                  <Icon name="doc" size={13} /> {d.name} <span className="ndocs__kind">{kindName(d)}</span>
+                </button>
+              </li>
+            ))}
+            {/* V272 (F-267, allgemeine Regel): wo man etwas anhängt, kann man es auch gleich neu anlegen */}
+            {(['word', 'excel', 'file'] as const).map((k) => (
+              <li key={k} className="ndocs__new">
+                <button type="button" onClick={() => newDoc(k)} title={TX.newHint[k]}>
+                  <Icon name={k === 'excel' ? 'table' : k === 'file' ? 'download' : 'catEditor'} size={13} /> {TX.newKind[k]}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {msg && (

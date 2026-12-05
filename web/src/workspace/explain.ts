@@ -88,6 +88,10 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'portalAddr', sel: '.ppick__addr', help: 'portal' },
   // V271: Erinnerung an eine Sicherung
   { id: 'backupDue', sel: '.toolbar .tb-backup' },
+  { id: 'noteDetails', sel: '.note__detbtn' },
+  { id: 'docRename', sel: '.docv__namebtn' },
+  { id: 'docNewHere', sel: '.ndocs__new' },
+  { id: 'dueFlags', sel: '.tdk__flag' },
   { id: 'winZoom', sel: '.win__zoombtn', help: 'zoom' },
   { id: 'winDev', sel: '.win__devbtn', help: 'devMode' },
   { id: 'winStage', sel: '.win__stagebtn', help: 'mainStage', tour: 'stage' },

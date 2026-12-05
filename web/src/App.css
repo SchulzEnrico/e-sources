@@ -5855,6 +5855,16 @@ h3.cases__name { font-size: 1.05em; }
   gap: 6px 12px;
   font-size: 0.85em;
 }
+/* V272 (F-267 Schritt 3): im schmalen Pad stehen die Angaben zugeklappt in einer Zeile „Details“ – Schreibfläche oben.
+   Die Gruppen `.note__det` reihen sich ohne eigene Box in die Notiz ein (`display: contents`), zugeklappt sind sie weg. */
+.note__det:not([hidden]) { display: contents; }
+.note__detbtn {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; flex: none;
+  padding: 4px 8px; border-radius: 8px; font-size: 0.85em; text-align: left;
+}
+/* Schrift = Knopfschrift (kein --muted: die offene Notiz liegt auf dem Chip-Ton, Regel V263) – „Details“ fett */
+.note__detlabel { font-weight: 700; flex: none; }
+.note__detline { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
 .note__opt {
   display: inline-flex;
   align-items: center;
@@ -11872,7 +11882,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tsh__sub th { padding-top: 8px; font-weight: 600; }
 
 /* V189 (F-248, W15–W18): Task Desk – Leiste „Alle Aufgaben“ und Kacheln der Aufgaben-Sheets; Pads schweben darüber */
-.area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.tstage):not(.tspick__veil):not(.notedrop):not(.aw-deskhint) { visibility: hidden; }
+.area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.tstage):not(.tspick__veil):not(.notedrop):not(.aw-deskhint):not(.cardwin) { visibility: hidden; }
 .tasklayer { position: absolute; inset: 0; z-index: 10; overflow: auto; padding: 12px 16px 24px; background: var(--panel); }
 .tdk { max-width: var(--content-max, 1600px); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .tdk__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -11889,6 +11899,8 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tdk__duelist { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tdk__duebtn { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 22em; text-align: left; padding: 4px 8px; border-left: 3px solid rgba(var(--accent-rgb), 0.8); }
 .tdk__duebtn.is-late { border-left-color: #ff8a7f; }
+/* V272: „wichtig“/„dringend“ hinter dem Titel */
+.tdk__flag { margin-left: 6px; vertical-align: 1px; }
 .tdk__duetitle { max-width: 100%; overflow-wrap: anywhere; }
 .tdk__duewhere { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .tdk__more { align-self: center; color: var(--muted); font-size: 12px; }
@@ -11912,6 +11924,14 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .docv { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .docv__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 48px 10px 14px; border-bottom: 1px solid var(--line); }
 .docv__name { font-weight: 700; color: var(--strong); overflow-wrap: anywhere; min-width: 0; }
+/* V272 (F-267): Name als Knopf zum Umbenennen – sieht aus wie der Name, Stift zeigt die Möglichkeit */
+button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cursor: text; display: inline-flex; align-items: baseline; gap: 4px; }
+/* flach nur in Hell und Dunkel – Retro-Designs zeigen ihren eigenen Knopf (Schrift = Knopfschrift, Regel V262) */
+:root:is([data-theme='dark'], [data-theme='light']) button.docv__namebtn { background: none; border: 0; box-shadow: none; margin: -2px -6px; border-radius: 6px; font: inherit; font-weight: 700; color: var(--strong); }
+:root:is([data-theme='dark'], [data-theme='light']) button.docv__namebtn:hover, :root:is([data-theme='dark'], [data-theme='light']) button.docv__namebtn:focus-visible { background: color-mix(in srgb, var(--strong) 10%, transparent); }
+.docv__pen { color: var(--muted); }
+.docv__rename { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.docv__rename input { min-width: 12em; width: 22em; max-width: 100%; font-weight: 700; }
 .docv__meta { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .docv__dl { text-decoration: none; }
 .docv__note { margin: 8px 14px; color: var(--muted); }
@@ -12113,6 +12133,9 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .ndocs__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .ndocs__list button { width: 100%; display: flex; align-items: center; gap: 6px; text-align: left; padding: 4px 8px; }
 .ndocs__none { margin: 0; font-size: 12px; color: var(--muted); }
+/* V272 (F-267): „Neu anlegen“ unter den vorhandenen Dokumenten, durch eine Linie getrennt */
+.ndocs__list > li:not(.ndocs__new) + .ndocs__new { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 3px; }
+.ndocs__none { padding: 2px 8px; }
 .ndocs__msg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--strong); }
 .ncp__show { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .ncp__showlabel { font-size: 12px; color: var(--muted); }

@@ -2,7 +2,7 @@ import { uiLocale } from '../workspace/lang';
 import { TASK_STAGE_TEXT as STAGE_WORD } from '../workspace/terms';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import type { DocFile } from '../workspace/docs';
-import { sizeText } from '../workspace/docs';
+import { docNewName, sizeText } from '../workspace/docs';
 import { getDoc } from '../workspace/docStore';
 import { readZip, unzipEntry, zipText } from '../workspace/zipRead';
 import { docxMain, readDocx, type WBlock, type WordDoc, type WPara, type WRun } from '../workspace/docxRead';
@@ -189,6 +189,19 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
   const editable = !!dispatch && (state.st === 'word' || state.st === 'excel');
   const n = countOf(pending);
   const say = (text: string, extra: { alert?: boolean; undo?: () => void } = {}) => setMsg({ text, ...extra });
+  // V272 (F-267): Umbenennen
+  const [naming, setNaming] = useState<string | null>(null);
+  const [nameErr, setNameErr] = useState('');
+  const applyName = () => {
+    if (naming === null || !dispatch) return;
+    const r = docNewName(doc.name, naming);
+    if ('err' in r) return setNameErr(DT.docRenameErr[r.err]);
+    setNaming(null);
+    if (r.name === doc.name) return;
+    const before = doc.name;
+    dispatch({ type: 'docRename', id: doc.id, name: r.name });
+    say(DT.docRenamed(r.name), { undo: () => (dispatch({ type: 'docRename', id: doc.id, name: before }), setMsg(null)) });
+  };
 
   /** Neuer Inhalt aus den ungespeicherten Änderungen (V194, D3: auch Format, Absätze, Bilder). */
   const build = (bytes: Uint8Array): Promise<Uint8Array> =>
@@ -449,10 +462,50 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
     <div ref={box} className={`docv${editing ? ' is-editing' : ''}`} onKeyDown={onKey}>
       <div className="docv__bar">
         <Icon name="doc" size={16} />
-        {!inTab && (
-          <span className="docv__name">
-            <FileName name={doc.name} />
+        {naming !== null ? (
+          // V272 (F-267): Dokument umbenennen – am Ort, Endung bleibt, Enter übernimmt, Esc bricht ab
+          <span className="docv__rename">
+            <input
+              autoFocus
+              value={naming}
+              aria-label={DT.docRenameLabel}
+              aria-invalid={!!nameErr}
+              onFocus={(e) => e.currentTarget.setSelectionRange(0, Math.max(0, naming.lastIndexOf('.')) || naming.length)}
+              onChange={(e) => (setNaming(e.target.value), setNameErr(''))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.preventDefault(), applyName());
+                else if (e.key === 'Escape') (e.preventDefault(), e.stopPropagation(), setNaming(null), setNameErr(''));
+              }}
+            />
+            <button type="button" className="help__run" onClick={applyName}>
+              {DT.renameOk}
+            </button>
+            <button type="button" className="help__run" onClick={() => (setNaming(null), setNameErr(''))}>
+              {DT.docRenameCancel}
+            </button>
+            {nameErr && (
+              <span className="docx__err" role="alert">
+                {nameErr}
+              </span>
+            )}
           </span>
+        ) : !inTab && dispatch ? (
+          <button type="button" className="docv__name docv__namebtn" title={DT.docRenameHint} aria-label={`${doc.name} – ${DT.docRename}`} onClick={() => setNaming(doc.name)}>
+            <span>
+              <FileName name={doc.name} />
+            </span>
+            <Icon name="pen" size={11} className="icon icon--inline docv__pen" />
+          </button>
+        ) : inTab && dispatch ? (
+          <button type="button" className="help__run" title={DT.docRenameHint} onClick={() => setNaming(doc.name)}>
+            <Icon name="pen" size={13} className="icon icon--inline" /> {DT.docRename}
+          </button>
+        ) : (
+          !inTab && (
+            <span className="docv__name">
+              <FileName name={doc.name} />
+            </span>
+          )
         )}
         <span className="docv__meta">{DT.meta(DT.kinds[doc.kind] ?? '', sizeText(doc.size), at, doc.dev)}{doc.saved ? ` · ${DT.savedAt(dayTime(doc.saved), doc.savedBy)}` : ''}</span>
         <span className="grow" />
@@ -525,7 +578,11 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
           {DT.macros}
         </p>
       )}
-      {editing && <p className="docv__note">{doc.kind === 'excel' ? DT.editExcel : DT.editWord}</p>}
+      {editing && (
+        <MoreLine store={doc.kind === 'excel' ? 'docEditExcel' : 'docEditWord'} className="docv__note">
+          {doc.kind === 'excel' ? DT.editExcel : DT.editWord}
+        </MoreLine>
+      )}
       <div className="docv__body">
         {state.st === 'loading' ? (
           <p className="docv__note" role="status">

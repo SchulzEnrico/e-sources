@@ -7,6 +7,7 @@
  */
 import type { Note, NoteView, NoteViewKind, Workspace } from './types';
 import { dayOf, idsIn, notesOf, titleOf, viewsOf } from './notes';
+import { inArea, padsOn } from './pads';
 
 /** Arten, die im Task Desk zu Hause sind (W17). Notizblock (`block`) gehört zum Notes & Docs Desk. */
 export const TASK_KINDS: readonly NoteViewKind[] = ['todo', 'kanban', 'eisenhower'];
@@ -77,12 +78,31 @@ export interface DueTask {
 export function dueTasks(ws: Workspace, today: string = dayOf()): { overdue: DueTask[]; today: DueTask[] } {
   const home = new Map<string, NoteView>();
   for (const v of viewsOf(ws).filter(isTaskSheet)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
+  // V272 (F-267, allgemeine Regel): was ein Fälligkeitsdatum hat, ist eine Aufgabe – auch im Notizblock oder in einer
+  // Liste. Heimat ist dann das erste andere Sheet, in dem die Notiz liegt (Aufgaben-Sheets gehen vor).
+  for (const v of viewsOf(ws)) if (!isTaskSheet(v)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
   const out: DueTask[] = [];
   for (const n of notesOf(ws)) {
     const sheet = home.get(n.id);
     if (!sheet || !n.due || n.due > today || !isOpenTask(n)) continue;
     out.push({ note: n, title: titleOf(n), sheet, due: n.due, late: n.due < today });
   }
-  out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.title.localeCompare(b.title, 'de')));
+  // V272: am selben Tag zuerst wichtig und dringend, dann wichtig, dann dringend (wie die Eisenhower-Matrix)
+  const weight = (n: Note) => (n.important ? 2 : 0) + (n.urgent ? 1 : 0);
+  out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : weight(b.note) - weight(a.note) || a.title.localeCompare(b.title, 'de')));
   return { overdue: out.filter((t) => t.late), today: out.filter((t) => !t.late) };
+}
+
+/**
+ * V272 (F-267, Regel „sichtbar dort, wo man gerade ist“): Eine Aufgabe, die im Task Desk geöffnet wird, deren Sheet
+ * aber in keinem hier sichtbaren Pad liegt (z. B. Notizblock im Notes & Docs Desk), öffnet als Kartenfenster über dem
+ * Task Desk – nichts wird umgehängt. Liefert das Sheet für das Kartenfenster (Aufgaben-Sheets zuerst) oder `undefined`,
+ * wenn sie schon hier sichtbar ist bzw. in keinem Sheet liegt.
+ */
+export function taskCardSheet(ws: Workspace, desk: string, noteId: string): NoteView | undefined {
+  const views = viewsOf(ws).filter((v) => idsIn(v).includes(noteId));
+  if (!views.length) return undefined;
+  const here = padsOn(ws, desk).filter((p) => inArea(p, 'tasks'));
+  if (here.some((p) => p.sheets.some((s) => views.some((v) => v.id === s)))) return undefined;
+  return views.find(isTaskSheet) ?? views[0];
 }

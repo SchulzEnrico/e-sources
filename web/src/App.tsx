@@ -84,7 +84,8 @@ import { setDocText, textFrom } from './workspace/docText';
 import { DOC_TEXT, LAUNCHER_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
 import { opensOutside, sourceAt } from './workspace/sourceOpen';
 import { ProjectLogo } from './components/FieldMedia';
-import type { DueTask } from './workspace/taskDesk';
+import { type DueTask, taskCardSheet } from './workspace/taskDesk';
+import { CardWindow } from './components/SheetViews';
 import { TASKS_TEXT } from './workspace/terms';
 import { STEER_EVENT } from './components/ProjectSteer';
 import { holdProjectLink, parseProjectLink, withoutProjectLink } from './workspace/projectLink';
@@ -3384,6 +3385,8 @@ function DeskApp(props: DeskProps) {
   /** F-206 Schritt 3: Schreibmarke in die Note im Pad setzen. */
   const focusPadNote = (pad: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pad-id="${pad}"] .nedit`)?.focus(), 80);
   /** F-206 Schritt 3 (P3): Note bzw. Sheet aus der Suche im Pad zeigen – liegt sie dort schon, dorthin, sonst ins oberste Pad. */
+  const [taskCard, setTaskCard] = useState<{ note: string; sheet: string } | null>(null);
+  const taskCardBack = useRef<HTMLElement | null>(null);
   const openNoteHit = (h: NoteHit) => {
     const ref = h.kind === 'note' ? { note: h.note.id } : { view: h.view.id };
     const title = h.kind === 'note' ? noteTitleOf(h.note) || NOTE_TEXT.untitled : h.view.name;
@@ -3393,6 +3396,15 @@ function DeskApp(props: DeskProps) {
       showPanel(shown.panel, shown.tab);
       if (h.kind === 'note') focusNote(shown.panel);
       return;
+    }
+    // V272 (F-267): im Task Desk öffnet eine Aufgabe aus einem hier unsichtbaren Sheet als Kartenfenster
+    if (tasksMode && h.kind === 'note') {
+      const sh = taskCardSheet(ws, win, h.note.id);
+      if (sh) {
+        taskCardBack.current = document.activeElement as HTMLElement | null;
+        setTaskCard({ note: h.note.id, sheet: sh.id });
+        return;
+      }
     }
     const ids = [newId(), newId()];
     const own = tasksMode && !!ref.view;
@@ -3431,9 +3443,11 @@ function DeskApp(props: DeskProps) {
   }, []);
   const docInput = useRef<HTMLInputElement>(null);
   const docAnchor = useRef<Element | null>(null);
+  const docAttach = useRef<string | undefined>(undefined);
   // V190 (D2, W23): in Chrome/Edge mit Zugang zur Originaldatei öffnen („Ins Original speichern“ ohne erneute Wahl)
-  const pickDocs = (from?: Element | null) => {
+  const pickDocs = (from?: Element | null, attachTo?: string) => {
     docAnchor.current = from ?? document.activeElement;
+    docAttach.current = attachTo;
     void openWithHandles(['.docx', '.docm', '.xlsx', '.xlsm', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.txt', '.csv', '.md', '.json', '.doc', '.xls']).then((got) => {
       if (got === null) return docInput.current?.click();
       if (got.length) void takeDocs(got.map((g) => g.file), got.map((g) => g.handle));
@@ -3441,6 +3455,9 @@ function DeskApp(props: DeskProps) {
   };
   const takeDocs = async (files: File[], handles: unknown[] = []) => {
     const at = docAnchor.current;
+    // V272 (F-267): angelegt bzw. gewählt aus „+ Dokument …“ an einer Notiz – gleich dort anhängen
+    const attachTo = docAttach.current;
+    docAttach.current = undefined;
     let last: string | null = null;
     let n = 0;
     for (const [fi, f] of files.entries()) {
@@ -3464,7 +3481,7 @@ function DeskApp(props: DeskProps) {
         ...(ws.profile?.name ? { by: ws.profile.name } : {}),
         ...(Dc.hasMacros(f.name) ? { macro: true as const } : {}),
       };
-      dispatch({ type: 'docAdd', doc });
+      dispatch({ type: 'docAdd', doc, ...(attachTo ? { attachTo } : {}) });
       last = id;
       n++;
     }
@@ -3474,8 +3491,9 @@ function DeskApp(props: DeskProps) {
   };
   // F-258 (V235): leeres Text-Dokument bzw. leere Tabelle anlegen und gleich zum Bearbeiten öffnen
   const [docFresh, setDocFresh] = useState<string | null>(null);
-  const newBlankDoc = async (kind: 'word' | 'excel', from?: Element | null) => {
+  const newBlankDoc = async (kind: 'word' | 'excel', from?: Element | null, attachTo?: string) => {
     docAnchor.current = from ?? document.activeElement;
+    docAttach.current = attachTo;
     const taken = (ws.docs ?? []).map((d) => d.name);
     const name = kind === 'word' ? freeName(NT_TEXT.textName, 'docx', taken) : freeName(NT_TEXT.sheetName, 'xlsx', taken);
     const bytes = kind === 'word' ? await blankDocx() : await blankXlsx(NT_TEXT.sheetTab);
@@ -3484,6 +3502,18 @@ function DeskApp(props: DeskProps) {
     setDocFresh(id);
     sayLive(NT_TEXT.created(name));
   };
+  // V272 (F-267): „+ Dokument …“ an einer Notiz legt neu an bzw. wählt vom Gerät – und hängt an
+  useEffect(() => {
+    const on = (e: Event) => {
+      const r = (e as CustomEvent<Dc.DocNewRequest>).detail;
+      if (!r) return;
+      if (r.kind === 'file') {
+        pickDocs(document.activeElement, r.attachTo);
+      } else void newBlankDoc(r.kind, document.activeElement, r.attachTo);
+    };
+    window.addEventListener(Dc.DOC_NEW_EVENT, on);
+    return () => window.removeEventListener(Dc.DOC_NEW_EVENT, on);
+  });
   // V190 (W7): Volltext der Dokumente für die Suche – einmal je Inhalt aus dem Gerätespeicher lesen (nur hier)
   const docTextDone = useRef(new Map<string, string>());
   useEffect(() => {
@@ -4003,6 +4033,9 @@ function DeskApp(props: DeskProps) {
     if (!e.altKey || e.ctrlKey || e.metaKey || (e.code !== 'KeyT' && e.code !== 'KeyP' && e.code !== 'KeyZ' && e.code !== 'KeyL' && e.code !== 'KeyK' && e.code !== 'KeyJ')) return;
     // nicht hinter offenen Dialogen (Hilfe, Design, Hinweis, Tour)
     if (document.querySelector('[aria-modal="true"], dialog:modal')) return;
+    // V272 (allgemeine Regel): in einer offenen Notiz gehört Alt/⌥+Z der Notiz („Zuständig“, P7) – vorher holte es
+    // zugleich das zuletzt Geschlossene zurück und die Auswahl „Zuständig“ ging nie auf
+    if (e.code === 'KeyZ' && (document.activeElement as HTMLElement | null)?.closest('.note')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     // F-24: Alt/⌥+Z holt das zuletzt Geschlossene zurück
@@ -5428,6 +5461,10 @@ function DeskApp(props: DeskProps) {
                 if (page === 'task') return (
             <>
               {back('task')}
+              {/* V272 (F-267): das Häufigste zuerst – eine einzelne Aufgabe in „Eingang“ (Gedankenparkplatz) */}
+              <Item icon="inbox" hint={INBOX_TEXT.taskHint} onClick={() => (close(), setParkOpen(true))}>
+                {INBOX_TEXT.task} (Alt/⌥+E)
+              </Item>
               <Item icon="todo" hint={NT_TEXT.newTodoHint} onClick={() => (close(), newNoteHere('todo'))}>
                 {NT_TEXT.newTodo}
               </Item>
@@ -6590,6 +6627,21 @@ function DeskApp(props: DeskProps) {
             </div>
           )}
           {workPad && <WorkPad ws={wsShown} dispatch={dispatchShown} say={sayLive} at={workPad} onClose={() => setWorkPad(null)} />}
+          {taskCard && viewById(ws, taskCard.sheet) && (
+            <CardWindow
+              ws={wsShown}
+              dispatch={dispatchShown}
+              noteId={taskCard.note}
+              sheetId={taskCard.sheet}
+              where={viewById(ws, taskCard.sheet)!.name}
+              say={sayLive}
+              onClose={() => {
+                const back = taskCardBack.current;
+                setTaskCard(null);
+                window.setTimeout(() => back?.isConnected && back.focus({ preventScroll: true }), 0);
+              }}
+            />
+          )}
           {docOpen && Dc.docById(ws, docOpen) && (
             <DocDialog
               doc={Dc.docById(ws, docOpen)!}

@@ -78,5 +78,8 @@ export default defineConfig(({ command }) => ({
   },
   test: {
     environment: 'node',
+    // V272: Bericht-Tests (z. B. qr.test.ts) brauchen auf dem GitHub-Rechner gelegentlich über 5 s – dann fiel der
+    // Online-Bau aus (V248, V264, V271). Großzügige Grenze statt Einzelausnahmen.
+    testTimeout: 30000,
   },
 }));

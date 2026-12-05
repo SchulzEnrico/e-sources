@@ -39,6 +39,9 @@ export interface TaskDeskProps {
 const ICON: Record<string, 'todo' | 'kanban' | 'matrix'> = { todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
 const DUE_MAX = 12;
 
+/** V272: „wichtig“/„dringend“ auch in der Ansage der Zeile */
+const flagsOf = (t: DueTask) => [t.note.important ? TX.imp : '', t.note.urgent ? TX.urg : ''].filter(Boolean).join(', ');
+
 export function TaskDesk(p: TaskDeskProps) {
   const { ws } = p;
   const today = dayOf();
@@ -81,8 +84,12 @@ export function TaskDesk(p: TaskDeskProps) {
           <ul className="tdk__duelist tdk__striplist" aria-label={TX.all}>
             {dueList.map((t) => (
               <li key={t.note.id}>
-                <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={TX.dueLine(t.title, t.sheet.name, t.late, t.due)} title={TX.dueLine(t.title, t.sheet.name, t.late, t.due)}>
-                  <span className="tdk__duetitle">{t.title}</span>
+                <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={TX.dueLine(t.title, t.sheet.name, t.late, t.due, flagsOf(t))} title={TX.dueLine(t.title, t.sheet.name, t.late, t.due, flagsOf(t))}>
+                  <span className="tdk__duetitle">
+                    {t.title}
+                    {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
+                    {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
+                  </span>
                   <span className="tdk__duewhere">{t.sheet.name}</span>
                 </button>
               </li>
@@ -156,8 +163,12 @@ export function TaskDesk(p: TaskDeskProps) {
           <ul className="tdk__duelist">
             {dueList.slice(0, DUE_MAX).map((t) => (
               <li key={t.note.id}>
-                <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={TX.dueLine(t.title, t.sheet.name, t.late, t.due)}>
-                  <span className="tdk__duetitle">{t.title}</span>
+                <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={TX.dueLine(t.title, t.sheet.name, t.late, t.due, flagsOf(t))}>
+                  <span className="tdk__duetitle">
+                    {t.title}
+                    {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
+                    {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
+                  </span>
                   <span className="tdk__duewhere">{t.sheet.name}</span>
                 </button>
               </li>

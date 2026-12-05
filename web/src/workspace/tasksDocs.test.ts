@@ -53,7 +53,7 @@ describe('V189: Task Desk (W15–W18)', () => {
     const td = list[1];
     expect([td.open, td.done, td.today, td.overdue]).toEqual([1, 1, 0, 1]);
   });
-  it('Alle Aufgaben: überfällig und heute, jede Karte einmal, Notizblock zählt nicht', () => {
+  it('Alle Aufgaben: überfällig und heute, jede Karte einmal, Notizblock ohne Datum zählt nicht', () => {
     const d = TD.dueTasks(sample(), TODAY);
     expect(d.overdue.map((t) => t.note.id)).toEqual(['alt']);
     expect(d.today.map((t) => t.note.id)).toEqual(['heute']);

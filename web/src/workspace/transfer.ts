@@ -31,7 +31,7 @@ export const FILE_FORMAT = 'e-sources-arbeitsflaeche';
  * Version 3 (Lesezeichen, V08), 2 (Panels mit Tabs, V07) und 1 werden beim Import umgewandelt.
  * Bei jeder Änderung am Datenmodell, die eine ältere App verlieren würde, hochzählen.
  */
-export const FILE_VERSION = 17; // V222 (F-230 D): Abgleich – `foreign.esid`, `foreign.ms`, `foreign.sent`; V196 (F-90 Rest): eigene Timer-Regeln `timerRules`; V189 (F-248): Dokumente `docs`, Anhang `doc` statt `file`; V169 (F-240): Teil-Dateien mit `parts` (fehlt = ganzer Stand); V129: Regel-Baukasten
+export const FILE_VERSION = 18; // V264 (F-116): Space am Desk `deskSpaces`, eigener Space an Pads/Sheets/Notizen/Dokumenten/Projekten (`space`), `Space.work`, Zeitplan `workPlan`, Stellung `afterWork` (geräteeigen); V222 (F-230 D): Abgleich – `foreign.esid`, `foreign.ms`, `foreign.sent`; V196 (F-90 Rest): eigene Timer-Regeln `timerRules`; V189 (F-248): Dokumente `docs`, Anhang `doc` statt `file`; V169 (F-240): Teil-Dateien mit `parts` (fehlt = ganzer Stand); V129: Regel-Baukasten
 export const FILE_NAME = 'e-sources-arbeitsflaeche.json';
 
 export interface TransferFile {

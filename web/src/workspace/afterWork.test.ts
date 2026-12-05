@@ -1,0 +1,236 @@
+import { describe, expect, it } from 'vitest';
+import * as W from './workspace';
+import * as Cs from './cases';
+import * as A from './afterWork';
+import { DEVICE_FIELDS, keepDeviceFields, parseWorkspace } from './storage';
+import { PART_OF } from './transferParts';
+import type { Note, NoteView, Pad, Project, Workspace } from './types';
+import type { DocFile } from './docs';
+
+let n = 0;
+const nid = () => `a${++n}`;
+
+/** Main Desk + Desk „d2“, Spaces Privat und Geschäftlich, Case „Kunde“ in Geschäftlich, Elemente zum Erben. */
+function setup(): { ws: Workspace; priv: string; biz: string; kunde: string } {
+  let ws: Workspace = { ...W.defaultWorkspace(), windows: [{ id: 'd2', name: 'Büro' }] };
+  const p = Cs.addSpace(ws, 'Privat', nid);
+  const b = Cs.addSpace(p.ws, 'Geschäftlich', nid);
+  const c = Cs.addCase(b.ws, b.id as string, 'Kunde', nid);
+  ws = c.ws;
+  ws = { ...ws, panels: [...ws.panels.slice(0, 2), { ...ws.panels[2], win: 'd2' }] };
+  const t = 1;
+  const note = (id: string, x: Partial<Note> = {}): Note => ({ id, title: id, text: '', state: 'open', trail: [], created: t, changed: t, ...x });
+  const view = (id: string, ids: string[]): NoteView => ({ id, kind: 'block', name: id, ids });
+  const pads: Pad[] = [{ id: 'pad1', desk: 'd2', sheets: ['s1'], active: 's1' }];
+  const projects: Project[] = [{ id: 'pr1', name: 'P', scope: c.id as string, created: t, changed: t }, { id: 'pr2', name: 'Unter', parent: 'pr1', created: t, changed: t }];
+  const docs: DocFile[] = [{ id: 'doc1', name: 'a.docx', kind: 'word', at: '2026-12-05', task: 'n2' } as DocFile];
+  ws = { ...ws, pads, noteViews: [view('s1', ['n1']), view('s2', ['n4'])], notes: [note('n1'), note('n2', { project: 'pr2' }), note('n3', { parent: 'n2' }), note('n4')], projects, docs };
+  return { ws, priv: p.id as string, biz: b.id as string, kunde: c.id as string };
+}
+
+describe('V264 F-116 Space am Desk mit Erbe', () => {
+  it('„Geschäftlich“ gilt gleich als Arbeit (FS2), andere Namen nicht; Häkchen schaltbar', () => {
+    const { ws, priv, biz } = setup();
+    expect(A.isWorkSpace(ws, biz)).toBe(true);
+    expect(A.isWorkSpace(ws, priv)).toBe(false);
+    expect(A.hasWork(ws)).toBe(true);
+    const off = A.setSpaceWork(ws, biz, false);
+    expect(A.hasWork(off)).toBe(false);
+    expect(A.isWorkSpace(A.setSpaceWork(off, priv, true), priv)).toBe(true);
+    expect(A.isWorkName(' Arbeit ')).toBe(true);
+    expect(A.isWorkName('Schule')).toBe(false);
+  });
+
+  it('Desk ohne Space ist privat (FS8); Space am Desk setzen und wegnehmen', () => {
+    const { ws, biz } = setup();
+    expect(A.deskSpaceOf(ws, '')).toBe('');
+    const a = A.setDeskSpace(ws, 'd2', biz);
+    expect(A.deskSpaceOf(a, 'd2')).toBe(biz);
+    expect(A.setDeskSpace(a, 'gibts-nicht', biz)).toBe(a);
+    expect(A.setDeskSpace(a, 'd2', 'unbekannt').deskSpaces).toBeUndefined();
+    expect(A.setDeskSpace(a, 'd2', null).deskSpaces).toBeUndefined();
+  });
+
+  it('Erbe: Portal und Pad vom Desk, Sheet vom Pad, Notiz vom Sheet, Projekt vom Case, Unter-Projekt, Vorgang, Dokument', () => {
+    const { ws: w0, biz, priv } = setup();
+    const ws = A.setDeskSpace(w0, 'd2', biz);
+    const [p0, , p2] = ws.panels;
+    expect(A.spaceOfPanel(ws, p0)).toBe('');
+    expect(A.spaceOfPanel(ws, p2)).toBe(biz);
+    expect(A.spaceOf(ws, 'pad', 'pad1')).toBe(biz);
+    expect(A.spaceOf(ws, 'sheet', 's1')).toBe(biz);
+    expect(A.spaceOf(ws, 'sheet', 's2')).toBe('');
+    expect(A.spaceOf(ws, 'note', 'n1')).toBe(biz);
+    expect(A.spaceOf(ws, 'note', 'n4')).toBe('');
+    expect(A.spaceOf(ws, 'project', 'pr1')).toBe(biz);
+    expect(A.spaceOf(ws, 'project', 'pr2')).toBe(biz);
+    expect(A.spaceOf(ws, 'note', 'n2')).toBe(biz);
+    expect(A.spaceOf(ws, 'note', 'n3')).toBe(biz);
+    expect(A.spaceOf(ws, 'doc', 'doc1')).toBe(biz);
+    // abweichen: '' = bewusst ohne, Id = anderer Space, null = wieder erben
+    const own = A.setSpace(A.setSpace(ws, 'panel', p2.id, ''), 'note', 'n2', priv);
+    expect(A.spaceOfPanel(own, own.panels[2])).toBe('');
+    expect(A.inherits(own, 'panel', p2.id)).toBe(false);
+    expect(A.spaceOf(own, 'note', 'n3')).toBe(priv);
+    expect(A.spaceOf(own, 'doc', 'doc1')).toBe(priv);
+    const back = A.setSpace(own, 'panel', p2.id, null);
+    expect(A.inherits(back, 'panel', p2.id)).toBe(true);
+    expect(A.spaceOfPanel(back, back.panels[2])).toBe(biz);
+    expect(A.setSpace(ws, 'note', 'n1', 'unbekannt')).toBe(ws);
+  });
+
+  it('Projekt am gebundenen Desk erbt dessen Space; Kreise im Erbe hängen nicht', () => {
+    const { ws: w0, biz } = setup();
+    const t = 1;
+    let ws = A.setDeskSpace(w0, 'd2', biz);
+    ws = { ...ws, projects: [...(ws.projects ?? []), { id: 'pr3', name: 'Frei', created: t, changed: t }], deskProjects: { d2: { project: 'pr3' } } };
+    expect(A.spaceOf(ws, 'project', 'pr3')).toBe(biz);
+    const loop: Workspace = { ...ws, projects: [{ id: 'x', name: 'X', parent: 'y', created: t, changed: t }, { id: 'y', name: 'Y', parent: 'x', created: t, changed: t }], notes: [{ id: 'm', title: '', text: '', state: 'open', trail: [], created: t, changed: t, parent: 'm' }] };
+    expect(A.spaceOf(loop, 'project', 'x')).toBe('');
+    expect(A.spaceOf(loop, 'note', 'm')).toBe('');
+  });
+
+  it('Space löschen: Desks und Elemente erben wieder, Rückgängig holt alles zurück', () => {
+    const { ws: w0, biz, priv } = setup();
+    let ws = A.setDeskSpace(w0, 'd2', biz);
+    ws = A.setSpace(A.setSpace(ws, 'note', 'n4', biz), 'panel', ws.panels[0].id, biz);
+    ws = A.setSpace(ws, 'doc', 'doc1', priv);
+    const snap = Cs.snapCases(ws);
+    const gone = Cs.deleteSpace(ws, biz);
+    expect(gone.deskSpaces).toBeUndefined();
+    expect(gone.notes?.find((x) => x.id === 'n4')?.space).toBeUndefined();
+    expect(gone.panels[0].sphere).toBeUndefined();
+    expect(gone.docs?.[0].space).toBe(priv);
+    expect(A.hasWork(gone)).toBe(false);
+    const back = Cs.restoreCases(gone, snap);
+    expect(A.deskSpaceOf(back, 'd2')).toBe(biz);
+    expect(back.notes?.find((x) => x.id === 'n4')?.space).toBe(biz);
+    expect(back.panels[0].sphere).toBe(biz);
+  });
+});
+
+describe('V264 F-116 Schalter Arbeit · Feierabend', () => {
+  const at = (d: string) => new Date(d).getTime();
+  const plan = { off: '17:30', on: '08:00', free: [0, 6] };
+
+  it('Zeitplan: Feierabend ab 17:30, Arbeit ab 08:00, Wochenende frei; nächster Wechsel', () => {
+    expect(A.plannedOff(plan, new Date('2026-12-07T12:00'))).toBe(false); // Montag
+    expect(A.plannedOff(plan, new Date('2026-12-07T17:30'))).toBe(true);
+    expect(A.plannedOff(plan, new Date('2026-12-07T07:59'))).toBe(true);
+    expect(A.plannedOff(plan, new Date('2026-12-05T12:00'))).toBe(true); // Samstag
+    expect(A.nextChange(plan, at('2026-12-07T12:00'))).toBe(at('2026-12-07T17:30'));
+    expect(A.nextChange(plan, at('2026-12-07T18:00'))).toBe(at('2026-12-08T08:00'));
+    expect(A.nextChange(plan, at('2026-12-05T10:00'))).toBe(at('2026-12-07T08:00'));
+    expect(A.nextChange({ ...plan, free: [0, 1, 2, 3, 4, 5, 6] }, at('2026-12-07T12:00'))).toBeUndefined();
+    // Nachtschicht: Feierabend 06:00–14:00
+    expect(A.plannedOff({ off: '06:00', on: '14:00', free: [] }, new Date('2026-12-07T10:00'))).toBe(true);
+    expect(A.plannedOff({ off: '06:00', on: '14:00', free: [] }, new Date('2026-12-07T15:00'))).toBe(false);
+  });
+
+  it('ohne Zeitplan: von Hand bis zum nächsten Umschalten; ohne Arbeits-Space nie Feierabend', () => {
+    const { ws, biz } = setup();
+    const now = at('2026-12-07T12:00');
+    expect(A.isOff(ws, now)).toBe(false);
+    const off = A.setOff(ws, true, now);
+    expect(off.afterWork).toEqual({ off: true });
+    expect(A.isOff(off, now + 1e9)).toBe(true);
+    expect(A.offSource(off, now)).toBe('hand');
+    expect(A.setOff(off, false, now).afterWork).toBeUndefined();
+    const noWork = A.setSpaceWork(off, biz, false);
+    expect(noWork.afterWork).toBeUndefined();
+    expect(A.isOff(noWork, now)).toBe(false);
+    expect(A.setOff(noWork, true, now).afterWork).toBeUndefined();
+  });
+
+  it('mit Zeitplan: Wahl gegen den Plan gilt bis zum nächsten Wechsel (FS6), Wahl wie Plan folgt dem Plan', () => {
+    const { ws: w0 } = setup();
+    const ws = A.setWorkPlan(w0, plan, at('2026-12-07T12:00'));
+    expect(ws.workPlan).toEqual(plan);
+    expect(ws.afterWork).toBeUndefined();
+    expect(A.isOff(ws, at('2026-12-07T18:00'))).toBe(true);
+    expect(A.offSource(ws, at('2026-12-07T18:00'))).toBe('plan');
+    expect(A.asksBack(ws, at('2026-12-07T18:00'))).toBe(true);
+    expect(A.asksBack(ws, at('2026-12-07T12:00'))).toBe(false);
+    // abends doch arbeiten: gilt bis morgen 08:00, dann wieder Plan
+    const late = A.setOff(ws, false, at('2026-12-07T18:00'));
+    expect(late.afterWork).toEqual({ off: false, until: at('2026-12-08T08:00') });
+    expect(A.isOff(late, at('2026-12-07T23:00'))).toBe(false);
+    expect(A.asksBack(late, at('2026-12-07T23:00'))).toBe(false);
+    expect(A.isOff(late, at('2026-12-08T12:00'))).toBe(false);
+    expect(A.isOff(late, at('2026-12-08T18:00'))).toBe(true);
+    expect(A.tidyHand(late, at('2026-12-08T09:00')).afterWork).toBeUndefined();
+    expect(A.tidyHand(late, at('2026-12-07T19:00')).afterWork).toBeDefined();
+    // mittags Feierabend von Hand: bis 17:30, danach sowieso Plan
+    expect(A.setOff(ws, true, at('2026-12-07T12:00')).afterWork).toEqual({ off: true, until: at('2026-12-07T17:30') });
+    // Plan aus: aktuelle Stellung bleibt erhalten
+    const noPlan = A.setWorkPlan(ws, null, at('2026-12-07T18:00'));
+    expect(noPlan.workPlan).toBeUndefined();
+    expect(A.isOff(noPlan, at('2026-12-07T18:00'))).toBe(true);
+    expect(A.setWorkPlan(w0, { off: '25:00', on: '08:00', free: [] }, 0)).toBe(w0);
+    // Plan setzen oder ändern: ab dann gilt der Plan, auch wenn vorher von Hand „Arbeit“ stand
+    const hand = A.setOff(ws, false, at('2026-12-05T10:00'));
+    expect(hand.afterWork).toBeDefined();
+    const again = A.setWorkPlan(hand, { ...plan, off: '18:00' }, at('2026-12-05T10:00'));
+    expect(again.afterWork).toBeUndefined();
+    expect(A.isOff(again, at('2026-12-05T10:00'))).toBe(true);
+  });
+
+  it('Feierabend blendet alles aus Arbeits-Spaces aus (FS3), privat und ohne Space bleibt', () => {
+    const { ws: w0, biz, priv } = setup();
+    let ws = A.setDeskSpace(w0, 'd2', biz);
+    ws = A.setSpace(ws, 'note', 'n1', priv);
+    const now = at('2026-12-07T12:00');
+    expect(A.offFilter(ws, now)).toBeNull();
+    const f = A.offFilter(A.setOff(ws, true, now), now) as A.OffFilter;
+    expect(f.desk('d2')).toBe(true);
+    expect(f.desk('')).toBe(false);
+    expect(f.panel(ws.panels[2])).toBe(true);
+    expect(f.panel(ws.panels[0])).toBe(false);
+    expect(f.pad((ws.pads ?? [])[0])).toBe(true);
+    expect(f.sheet((ws.noteViews ?? [])[0])).toBe(true);
+    expect(f.note((ws.notes ?? [])[0])).toBe(false);
+    expect(f.note((ws.notes ?? [])[3])).toBe(false);
+    expect(f.project((ws.projects ?? [])[1])).toBe(true);
+    expect(f.doc((ws.docs ?? [])[0])).toBe(true);
+    expect(f.space(priv)).toBe(false);
+    expect(f.space(undefined)).toBe(false);
+  });
+});
+
+describe('V264 F-116 Speichern, Abgleich, Dateiteile', () => {
+  it('liest Space am Desk, eigene Spaces, Arbeit, Zeitplan und Stellung; Unbekanntes fällt weg', () => {
+    const { ws: w0, biz } = setup();
+    let ws = A.setDeskSpace(w0, 'd2', biz);
+    ws = A.setSpace(A.setSpace(A.setSpace(ws, 'note', 'n4', biz), 'pad', 'pad1', ''), 'project', 'pr2', biz);
+    ws = A.setSpace(A.setSpace(A.setSpace(ws, 'doc', 'doc1', biz), 'sheet', 's2', biz), 'panel', ws.panels[0].id, biz);
+    ws = A.setOff(A.setWorkPlan(ws, { off: '17:30', on: '08:00', free: [6, 0, 9] }, 0), true, Date.now());
+    const raw = JSON.parse(JSON.stringify(ws));
+    raw.deskSpaces.weg = biz;
+    raw.notes[0].space = 'unbekannt';
+    const back = parseWorkspace(raw) as Workspace;
+    expect(back.spheres.find((s) => s.id === biz)?.work).toBe(true);
+    expect(back.deskSpaces).toEqual({ d2: biz });
+    expect(back.notes?.find((x) => x.id === 'n4')?.space).toBe(biz);
+    expect(back.notes?.find((x) => x.id === 'n1')?.space).toBeUndefined();
+    expect(back.pads?.[0].space).toBe('');
+    expect(back.projects?.find((p) => p.id === 'pr2')?.space).toBe(biz);
+    expect(back.docs?.[0].space).toBe(biz);
+    expect(back.noteViews?.find((v) => v.id === 's2')?.space).toBe(biz);
+    expect(back.panels[0].sphere).toBe(biz);
+    expect(back.workPlan).toEqual({ off: '17:30', on: '08:00', free: [0, 6] });
+    expect(back.afterWork?.off).toBe(ws.afterWork?.off);
+    raw.spheres = raw.spheres.map((s: { work?: boolean }) => ({ ...s, work: undefined }));
+    expect((parseWorkspace(raw) as Workspace).afterWork).toBeUndefined();
+  });
+
+  it('Stellung ist geräteeigen (FS7), Zuordnung und Zeitplan reisen mit', () => {
+    expect(DEVICE_FIELDS).toContain('afterWork');
+    expect(PART_OF.afterWork).toBe('device');
+    expect(PART_OF.deskSpaces).toBe('desks');
+    expect(PART_OF.workPlan).toBe('settings');
+    const { ws } = setup();
+    const local = A.setOff(ws, true, 0);
+    const remote = A.setOff(ws, false, 0);
+    expect(keepDeviceFields(remote, local).afterWork).toEqual({ off: true });
+  });
+});

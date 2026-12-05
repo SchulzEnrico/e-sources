@@ -23,6 +23,7 @@ export const PART_OF: Record<keyof Workspace, PartId | 'device'> = {
   winSetup: 'device', padDesks: 'device', clock: 'device', devLimit: 'settings',
   // V209 (F-64): Gruppen reisen mit den Desks, die Wahl bleibt am Gerät
   deskGroups: 'desks', groupOn: 'device', groupMode: 'settings',
+  deskSpaces: 'desks', workPlan: 'settings', afterWork: 'device',
 };
 
 export type VariantId = 'all' | 'workspace' | 'projects' | 'library' | 'custom';

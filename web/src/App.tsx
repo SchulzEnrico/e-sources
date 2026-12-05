@@ -1,4 +1,7 @@
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
+import { createPortal } from 'react-dom';
+import * as AW from './workspace/afterWork';
+import { AFTER_WORK_TEXT } from './workspace/terms';
 import { uiLocale } from './workspace/lang';
 import { FreeMark } from './components/FreeMark';
 import { refreshSample } from './workspace/sampleRefresh';
@@ -1538,7 +1541,16 @@ function DeskApp(props: DeskProps) {
   /** Schwebende Pads dieses Desks (Reihenfolge = Stapel, zuletzt = oben). */
   // V103 (Enrico): Pads aus dem Notes & Docs Desk bleiben dort – Desk- und Project Desk zeigen sie nicht
   // V190 (Enrico 11:52): im Task Desk schweben nur seine Pads, die anderen liegen dort im Dock – und umgekehrt
-  const deskPads = deskPadsOn(ws, win, !phone && modeOf(deskModes, win, phone) === 'tasks').filter((p) => !p.docked);
+  // V264 (F-116, Doc V218 B): Arbeit · Feierabend – Uhr im 30-s-Takt, Prüfer fürs Ausblenden (FS3)
+  const [awNow, setAwNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setAwNow(Date.now()), 30000);
+    return () => window.clearInterval(t);
+  }, []);
+  const offF = useMemo(() => AW.offFilter(ws, awNow), [ws, awNow]);
+  const awOff = !!offF;
+  // V264 (FS3): Pads aus Arbeits-Spaces ruhen im Feierabend
+  const deskPads = deskPadsOn(ws, win, !phone && modeOf(deskModes, win, phone) === 'tasks').filter((p) => !p.docked && !offF?.pad(p));
   const slotRectOf = (panelId: string | null) => (panelId ? shownView.slots.find((s) => s.panels.some((m) => m.id === panelId))?.rect : undefined);
   /** F-207 (V97, M4/M9): Lage der Main Stage auf dem Desk (Anteile) – nur im Source Desk. */
   const stageRect = (): T.FRect | undefined => {
@@ -1747,7 +1759,7 @@ function DeskApp(props: DeskProps) {
     window.dispatchEvent(new CustomEvent(STEER_EVENT));
   }, []);
   // V81 (D12): im Notes & Docs Desk gibt es kein Dock – dort zählen alle Pads, auch die aus dem Dock
-  const allPads = padsOn(ws, win);
+  const allPads = padsOn(ws, win).filter((p) => !offF?.pad(p)); // V264 (FS3)
   // V245 (F-261, Enrico 19:05): der Notes & Docs Desk („Notes & Docs“) zeigt nur seine eigenen Pads – Aufgaben-Pads des
   // Task Desks (`tasks`) erscheinen dort nicht mehr an gleicher Stelle
   const notePads = allPads.filter((p) => !p.tasks);
@@ -2754,13 +2766,71 @@ function DeskApp(props: DeskProps) {
   const [groupWake, setGroupWake] = useState<{ group: string; ids: string[] }>({ group: '', ids: [] });
   const groupWoken = (id: string) => groupWake.group === (groupNow?.id ?? '') && groupWake.ids.includes(id);
   const recedes = (id: string) => !!groupNow && !groupNow.panels.includes(id) && !groupWoken(id);
-  const groupSleeps = (meta: PanelMeta) => groupMode !== 'dim' && recedes(meta.id) && !meta.keep;
-  /** V211 (F-64 Rest): „Aus“ – die Gruppe füllt den Desk; Slots ohne sichtbares Portal fallen nur in der Anzeige weg. */
+  const offSpaceOf = (id: string): string | null => {
+    const p = offF ? ws.panels.find((x) => x.id === id) : undefined;
+    return p && offF?.panel(p) ? (AW.spaceById(ws, AW.spaceOfPanel(ws, p))?.name ?? '') : null;
+  };
+  const offHides = (id: string) => offSpaceOf(id) !== null;
+  const groupSleeps = (meta: PanelMeta) => ((groupMode !== 'dim' && recedes(meta.id)) || offHides(meta.id)) && !meta.keep;
+  /** V211 (F-64 Rest): „Aus“ – die Gruppe füllt den Desk; Slots ohne sichtbares Portal fallen nur in der Anzeige weg. V264: ebenso im Feierabend. */
+  const anyOffHere = !!offF && panelsIn(ws.panels, here).some((p) => offF.panel(p));
   const groupFill = useMemo(() => {
-    if (!groupNow || groupMode !== 'hide' || mode.kind !== 'area') return null;
-    const f = Grp.fillTree(tree, shownView.slots.map((s) => ({ id: s.id, panels: s.panels.map((m) => m.id) })), (id) => !recedes(id));
+    if ((!groupNow || groupMode !== 'hide') && !anyOffHere) return null;
+    if (mode.kind !== 'area') return null;
+    const hides = (id: string) => offHides(id) || (!!groupNow && groupMode === 'hide' && recedes(id));
+    const f = Grp.fillTree(tree, shownView.slots.map((s) => ({ id: s.id, panels: s.panels.map((m) => m.id) })), (id) => !hides(id));
     return f && { gone: f.gone, rects: T.rects(f.tree), tree: f.tree };
-  }, [groupNow, groupMode, mode.kind, tree, shownView.slots, groupWake]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [groupNow, groupMode, mode.kind, tree, shownView.slots, groupWake, offF, anyOffHere]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** V264 (FS4–FS6): Schalter umlegen; zurück zur Arbeit gegen den Zeitplan fragt erst kurz am Ort. */
+  const [awAsk, setAwAsk] = useState(false);
+  /** Platz der Rückfrage: direkt unter dem Rad, rechtsbündig (wie die Menüs der Kopfleiste). */
+  const awAskAt = (): CSSProperties => {
+    const r = document.querySelector('.tb-awbox')?.getBoundingClientRect();
+    return r ? { top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right), bottom: 'auto' } : {};
+  };
+  /** Umschalten von Hand – dann meldet sich nicht zusätzlich der Zeitplan. */
+  const awByHand = useRef(false);
+  const awWhen = (ms: number) => new Date(ms).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  /** Umschalten und die Meldung am Ort zeigen (Rad, Tastenkürzel, Suche, „Jetzt arbeiten“ im Portal); die Rückfrage meldet sich selbst. */
+  const awSwitch = (off: boolean, force = false, at?: Element | null) => {
+    const text = setAfterWork(off, force);
+    if (text !== AFTER_WORK_TEXT.askBack) notify(text, undefined, false, undefined, at ?? document.querySelector('.tb-awbox'));
+  };
+  const setAfterWork = (off: boolean, force = false): string => {
+    const now = Date.now();
+    if (!off && !force && AW.asksBack(ws, now)) {
+      setAwAsk(true);
+      window.setTimeout(() => document.querySelector<HTMLElement>('.tb-awask button')?.focus(), 0);
+      return AFTER_WORK_TEXT.askBack;
+    }
+    setAwAsk(false);
+    awByHand.current = true;
+    const until = AW.setOff(ws, off, now).afterWork?.until;
+    dispatch({ type: 'afterWork', off, now });
+    setAwNow(now);
+    const text = (off ? AFTER_WORK_TEXT.nowOff : AFTER_WORK_TEXT.nowWork) + (until ? AFTER_WORK_TEXT.until(awWhen(until)) : '');
+    sayLive(text);
+    return text;
+  };
+  // Zeitplan schaltet von selbst um → Meldung; abgelaufene Stellung von Hand wegräumen
+  const awWas = useRef(awOff);
+  useEffect(() => {
+    const byHand = awByHand.current;
+    awByHand.current = false;
+    if (awWas.current !== awOff && !byHand && AW.offSource(ws, awNow) === 'plan' && !ws.afterWork) {
+      notify(AFTER_WORK_TEXT.planSwitched(awOff), undefined, false, undefined, document.querySelector('.tb-awbox'));
+      sayLive(AFTER_WORK_TEXT.planSwitched(awOff));
+    }
+    awWas.current = awOff;
+    if (ws.afterWork?.until !== undefined && awNow >= ws.afterWork.until) dispatch({ type: 'afterWorkTidy', now: awNow });
+  }, [awOff, awNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  // FS3: Liegt dieser Desk in einem Arbeits-Space, geht es im Feierabend zum ersten sichtbaren Desk
+  useEffect(() => {
+    if (!offF || !offF.desk(here)) return;
+    const to = ['', ...ws.windows.map((w) => w.id)].find((d) => !offF.desk(d));
+    if (to === undefined || to === here) return;
+    props.onSwitch(to, AFTER_WORK_TEXT.deskGone(windowName(ws, here)));
+  }, [offF, here]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickGroup = (id: string | null) => {
     const g = Grp.groupById(ws, here, id ?? undefined);
     dispatch({ type: 'groupOn', desk: here, id: g ? g.id : null });
@@ -3753,6 +3823,14 @@ function DeskApp(props: DeskProps) {
       e.stopImmediatePropagation();
       return openDeskClock();
     }
+    // V264 (F-116 FS4): Alt/⌥+Umschalt+F – Arbeit · Feierabend (vor Alt/⌥+F)
+    if (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF' && !e.repeat) {
+      if (!AW.hasWork(ws)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      awSwitch(!awOff, false, document.querySelector('.tb-awbox'));
+      return;
+    }
     // F-221 (FB4): Alt/⌥+F öffnet Feedback am Ort (auch über offenen Fenstern, nicht über Feedback selbst)
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF' && !e.repeat && !document.querySelector('dialog.fbq')) {
       e.preventDefault();
@@ -4182,6 +4260,7 @@ function DeskApp(props: DeskProps) {
           },
           onManage: openLayouts,
           recede: recedes(meta.id) && groupNow ? { group: groupNow.name, mode: groupMode } : undefined,
+          offWork: offSpaceOf(meta.id) !== null ? { space: offSpaceOf(meta.id) ?? '', onWork: () => awSwitch(false, false, document.querySelector(`[data-panel-id="${meta.id}"]`)) } : undefined,
           onShowThis: () => setGroupWake((w) => ({ group: groupNow?.id ?? '', ids: [...(w.group === (groupNow?.id ?? '') ? w.ids : []), meta.id] })),
           onShowAll: () => notify(pickGroup(null)),
         }}
@@ -4535,6 +4614,15 @@ function DeskApp(props: DeskProps) {
       case 'settings': {
         // V208 (F-25 Rest): Einstellungen über die Suche (Befehlspalette) – das Menü setzt den Fokus selbst
         return openGear();
+      }
+      case 'afterWork': {
+        // V264 (F-116 FS4): über die Suche umschalten; ohne Arbeits-Space zum Dialog „Spaces und Cases“
+        if (!AW.hasWork(ws)) {
+          notify(AFTER_WORK_TEXT.noWorkYet);
+          setOverview(false);
+          return setCasesOpen(true);
+        }
+        return awSwitch(!awOff, false, document.querySelector('.tb-awbox'));
       }
       case 'groupNext': {
         // V209 (F-64 G4): über die Suche die nächste Gruppe hervorheben; ohne Gruppen ein Hinweis, wo man sie anlegt
@@ -4967,7 +5055,8 @@ function DeskApp(props: DeskProps) {
                   {/* V189 (F-249, W21/W22): Insides (an ein Projekt gebundene Desks) als eigene Gruppe mit Projektlogo */}
                   {(() => {
                     const pjOf = (id: string) => projectById(ws, Dp.boundProject(ws, id));
-                    const list = windowList(ws);
+                    // V264 (F-116 FS3): im Feierabend keine Desks aus Arbeits-Spaces
+                    const list = windowList(ws).filter((d) => !offF?.desk(d.id));
                     const plain = list.filter((d) => !pjOf(d.id));
                     const insides = list.filter((d) => !!pjOf(d.id));
                     const row = (d: (typeof list)[number]) => {
@@ -5045,6 +5134,31 @@ function DeskApp(props: DeskProps) {
                   .map((g) => ({ id: g.id, name: g.name, hint: GROUP_TEXT.pickHint(g.name, g.panels.length), glyph: <span className="tb-groupdot" style={{ background: g.color }} aria-hidden="true" /> })),
               ]}
             />
+          </span>
+        )}
+        {/* V264 (F-116 FS4): Rad „Arbeit · Feierabend“ – sobald ein Space als Arbeit markiert ist */}
+        {AW.hasWork(ws) && (
+          <span className="tb-padbox tb-awbox">
+            <span className="tb-padname" aria-hidden="true">{AFTER_WORK_TEXT.wheel}</span>
+            <ModeWheel
+              className="tb-viewwheel tb-padwheel tb-awwheel"
+              label={AFTER_WORK_TEXT.wheelLabel}
+              value={awOff ? 'off' : 'work'}
+              onChange={(id) => awSwitch(id === 'off', false, document.querySelector('.tb-awbox'))}
+              options={[
+                { id: 'work', name: AFTER_WORK_TEXT.work, hint: AFTER_WORK_TEXT.workHint },
+                { id: 'off', name: AFTER_WORK_TEXT.off, hint: AFTER_WORK_TEXT.offHint },
+              ]}
+            />
+            {/* Wie die Menüs der Kopfleiste an <body> gehängt – sonst greifen die Knopf-Farben der Kopfleiste (V264, Lesbarkeit) */}
+            {awAsk && createPortal(
+              <span className="tb-awask menu__list menu__list--float menu__list--toolbar" style={awAskAt()} role="group" aria-label={AFTER_WORK_TEXT.askBack} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAwAsk(false); sayLive(AFTER_WORK_TEXT.stayed); } }}>
+                <span>{AFTER_WORK_TEXT.askBack}</span>
+                <button type="button" onClick={() => awSwitch(false, true, document.querySelector('.tb-awbox'))}>{AFTER_WORK_TEXT.askYes}</button>
+                <button type="button" onClick={() => { setAwAsk(false); sayLive(AFTER_WORK_TEXT.stayed); window.setTimeout(() => document.querySelector<HTMLElement>('.tb-awbox [role=slider]')?.focus(), 0); }}>{AFTER_WORK_TEXT.askNo}</button>
+              </span>,
+              document.body,
+            )}
           </span>
         )}
         {/* V227 (Enrico 09:06 „Es fehlt jetzt aber der Umschalter“): wieder an seinem Platz links neben der Suche, nie unter „weitere“.

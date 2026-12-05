@@ -8254,6 +8254,52 @@ export const PROJECT_SPLIT_TEXT = {
   fromDone: (name: string, src: string, skipped: number, dropped: number) => `„${name}“ aus „${src}“ angelegt – geplant, ohne Ist-Werte${skipped ? `; ${skipped === 1 ? '1 Unterprojekt' : `${skipped} Unterprojekte`} nicht mitgenommen` : ''}${dropped ? `; ${dropped} Vorgänger weggelassen` : ''}.`,
 };
 
+/** V264 (F-116, Doc V218 B): Space am Desk mit Erbe, Schalter „Arbeit · Feierabend“, Zeitplan. */
+export const AFTER_WORK_TEXT = {
+  wheel: 'Arbeit',
+  wheelLabel: 'Arbeit · Feierabend',
+  work: 'Arbeit',
+  off: 'Feierabend',
+  workHint: 'Arbeit: alles ist sichtbar (Alt/⌥+Umschalt+F)',
+  offHint: 'Feierabend: Desks, Portale, Pads, Notizen, Dokumente und Projekte aus Arbeits-Spaces sind ausgeblendet – nichts wird gelöscht (Alt/⌥+Umschalt+F)',
+  nowOff: 'Feierabend – alles aus Arbeits-Spaces ist ausgeblendet, nichts ist gelöscht.',
+  nowWork: 'Arbeit – alles ist wieder da.',
+  until: (time: string) => ` Gilt bis ${time}, danach wieder nach Zeitplan.`,
+  planSwitched: (off: boolean) => (off ? 'Feierabend laut Zeitplan – alles aus Arbeits-Spaces ist ausgeblendet.' : 'Arbeit laut Zeitplan – alles ist wieder da.'),
+  askBack: 'Laut Zeitplan ist Feierabend. Jetzt doch arbeiten?',
+  askYes: 'Ja, jetzt arbeiten',
+  askNo: 'Feierabend lassen',
+  stayed: 'Feierabend bleibt.',
+  searchFn: 'Arbeit · Feierabend umschalten',
+  searchFnHint: 'Zwischen Arbeit und Feierabend wechseln (Alt/⌥+Umschalt+F)',
+  // Portal im Feierabend
+  hidden: 'Feierabend',
+  hiddenWhy: (space: string) => `Gehört zu „${space}“ – ruht bis zur Arbeit.`,
+  backToWork: 'Jetzt arbeiten',
+  deskGone: (desk: string) => `Desk „${desk}“ gehört zur Arbeit – im Feierabend ausgeblendet.`,
+  // Dialog „Spaces und Cases“
+  workBox: 'Arbeit',
+  workOf: (name: string) => `„${name}“ ist Arbeit – Feierabend blendet aus`,
+  workBoxHint: 'Arbeits-Space: „Feierabend“ blendet alles daraus aus – Desks, Portale, Pads, Notizen, Dokumente und Projekte. Nichts wird gelöscht.',
+  workSaid: (name: string, on: boolean) => (on ? `„${name}“ zählt als Arbeit.` : `„${name}“ zählt nicht mehr als Arbeit.`),
+  desksHead: 'Space der Desks',
+  desksIntro: 'Portale, Pads, Sheets, Notizen und Dokumente eines Desks erben seinen Space. Ein Desk ohne Space gilt als privat.',
+  deskOf: (desk: string) => `Space von Desk „${desk}“`,
+  noSpace: 'ohne Space (privat)',
+  deskSaid: (desk: string, space: string | null) => (space ? `Desk „${desk}“ gehört jetzt zu „${space}“.` : `Desk „${desk}“ ist jetzt ohne Space (privat).`),
+  mainDesk: 'Main Desk',
+  planHead: 'Zeitplan für den Feierabend',
+  planBox: 'Feierabend nach Zeitplan',
+  planHint: 'E-Sources schaltet zu diesen Zeiten selbst um und sagt es am Ort; du kannst jederzeit zurück.',
+  planOff: 'Feierabend ab',
+  planOn: 'Arbeit ab',
+  planFree: 'Freie Tage (ganz Feierabend)',
+  days: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
+  daysShort: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
+  planSaid: (on: boolean) => (on ? 'Zeitplan für den Feierabend ist an.' : 'Zeitplan für den Feierabend ist aus.'),
+  noWorkYet: 'Hake bei einem Space „Arbeit“ an – dann erscheint in der Kopfleiste das Rad „Arbeit · Feierabend“.',
+};
+
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
 // Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
 import * as SELF from './terms';

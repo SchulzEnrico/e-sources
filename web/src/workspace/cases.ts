@@ -10,6 +10,7 @@
  */
 import type { Case, Space, Workspace } from './types';
 import { type DeskLayout, layoutsOf, switchLayout } from './deskLayouts';
+import { cleanSpaces, isWorkName } from './afterWork';
 
 export type { Space, Case } from './types';
 
@@ -34,7 +35,7 @@ export function parseSpaces(v: unknown): Space[] {
     if (!s || typeof s !== 'object') continue;
     const o = s as Record<string, unknown>;
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
-    out.push({ id: o.id, name: clean(o.name), ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}) });
+    out.push({ id: o.id, name: clean(o.name), ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(o.work === true ? { work: true as const } : {}) });
   }
   return out.slice(0, SPACE_MAX);
 }
@@ -91,7 +92,8 @@ export function addSpace(ws: Workspace, name: string, newId: () => string, color
   const spaces = spacesOf(ws);
   if (!clean(name) || spaces.length >= SPACE_MAX) return { ws, id: null };
   const id = newId();
-  const space: Space = { id, name: freeName(spaces.map((s) => s.name), name), ...(color && HEX.test(color) ? { color } : {}) };
+  // V264 (F-116 FS2): „Geschäftlich“ (und ähnliche Namen) gilt gleich als Arbeits-Space
+  const space: Space = { id, name: freeName(spaces.map((s) => s.name), name), ...(color && HEX.test(color) ? { color } : {}), ...(isWorkName(name) ? { work: true as const } : {}) };
   return { ws: { ...ws, spheres: [...spaces, space] }, id };
 }
 
@@ -110,7 +112,8 @@ export function deleteSpace(ws: Workspace, id: string): Workspace {
   const gone = casesIn(ws, id).map((c) => c.id);
   let next: Workspace = { ...ws, spheres: spacesOf(ws).filter((s) => s.id !== id) };
   for (const c of gone) next = deleteCase(next, c);
-  return { ...next, panels: next.panels.map((p) => (p.sphere === id ? dropKey(p, 'sphere') : p)) };
+  // V264: Desks und Elemente mit diesem Space erben danach wieder (Space am Desk, eigene Werte)
+  return cleanSpaces(next);
 }
 
 // ---------------------------------------------------------------- Cases
@@ -206,14 +209,44 @@ export function pickCase(ws: Workspace, win: string, caseId: string | null): { w
 // ---------------------------------------------------------------- Rückgängig, Farben (V54)
 
 /** Stand von Spaces und Cases für „Rückgängig“ nach dem Löschen. */
-export type CasesSnap = Pick<Workspace, 'spheres' | 'scenarios' | 'layoutCases' | 'activeCase'>;
+export type CasesSnap = Pick<Workspace, 'spheres' | 'scenarios' | 'layoutCases' | 'activeCase'> & { spaceRefs?: SpaceRefs };
 
-export const snapCases = (ws: Workspace): CasesSnap => ({ spheres: ws.spheres, scenarios: ws.scenarios, layoutCases: ws.layoutCases, activeCase: ws.activeCase });
+/** V264: Space-Verweise (Desks, Portale, Pads, Sheets, Notizen, Dokumente, Projekte) für „Rückgängig“. */
+export type SpaceRefs = { deskSpaces?: Record<string, string>; own: [string, string, string][] };
+
+const KINDS = [['panel', 'panels', 'sphere'], ['pad', 'pads', 'space'], ['sheet', 'noteViews', 'space'], ['note', 'notes', 'space'], ['doc', 'docs', 'space'], ['project', 'projects', 'space']] as const;
+
+function snapRefs(ws: Workspace): SpaceRefs {
+  const own: [string, string, string][] = [];
+  for (const [kind, list, field] of KINDS)
+    for (const x of ((ws as unknown as Record<string, { id: string }[] | undefined>)[list] ?? [])) {
+      const v = (x as unknown as Record<string, string | undefined>)[field];
+      if (v !== undefined) own.push([kind, x.id, v]);
+    }
+  return { ...(ws.deskSpaces ? { deskSpaces: ws.deskSpaces } : {}), own };
+}
+
+export const snapCases = (ws: Workspace): CasesSnap => ({ spheres: ws.spheres, scenarios: ws.scenarios, layoutCases: ws.layoutCases, activeCase: ws.activeCase, spaceRefs: snapRefs(ws) });
 
 /** Setzt den gemerkten Stand wieder ein; Zuordnungen zu inzwischen gelöschten Layouts schaden nicht. */
 export function restoreCases(ws: Workspace, snap: CasesSnap): Workspace {
   const { layoutCases: _l, activeCase: _a, ...base } = ws; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return { ...base, spheres: snap.spheres, scenarios: snap.scenarios, ...(snap.layoutCases ? { layoutCases: snap.layoutCases } : {}), ...(snap.activeCase ? { activeCase: snap.activeCase } : {}) };
+  let next: Workspace = { ...base, spheres: snap.spheres, scenarios: snap.scenarios, ...(snap.layoutCases ? { layoutCases: snap.layoutCases } : {}), ...(snap.activeCase ? { activeCase: snap.activeCase } : {}) };
+  // V264: Space-Verweise zurück, soweit Desks und Elemente noch da sind
+  const refs = snap.spaceRefs;
+  if (refs) {
+    // Space am Desk: genau der gemerkte Stand (auch „Zurücksetzen“ im Dialog), nur noch vorhandene Desks
+    const ok = Object.fromEntries(Object.entries(refs.deskSpaces ?? {}).filter(([d]) => d === '' || next.windows.some((w) => w.id === d)));
+    const { deskSpaces: _d, ...noDesk } = next; // eslint-disable-line @typescript-eslint/no-unused-vars
+    next = Object.keys(ok).length ? { ...noDesk, deskSpaces: ok } : noDesk;
+    for (const [kind, list, field] of KINDS) {
+      const want = new Map(refs.own.filter(([k]) => k === kind).map(([, id, v]) => [id, v]));
+      const cur = (next as unknown as Record<string, { id: string }[] | undefined>)[list];
+      if (!want.size || !cur) continue;
+      next = { ...next, [list]: cur.map((x) => (want.has(x.id) ? { ...x, [field]: want.get(x.id) } : x)) };
+    }
+  }
+  return next;
 }
 
 /** Erste noch nicht benutzte Farbe (sonst reihum). */

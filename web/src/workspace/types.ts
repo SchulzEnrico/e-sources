@@ -44,7 +44,7 @@ export interface PanelMeta {
   activeTab: string;
   /** Startseite für den Home-Knopf, gilt für alle Tabs des Panels; ohne Angabe die erste geöffnete Adresse. */
   home?: string;
-  /** F-116 (vorbereitet): Sphere, z. B. Privat oder Geschäftlich (Id aus Workspace.spheres). */
+  /** F-116 (V264, Doc V218 B): eigener Space des Portals (Id aus Workspace.spheres, '' = bewusst ohne Space); fehlt = erbt vom Desk. */
   sphere?: string;
   /** F-116 (vorbereitet): Szenario, zu dem das Panel gehört (Id aus Workspace.scenarios). */
   scenario?: string;
@@ -97,6 +97,8 @@ export interface DevView {
 /** F-116: Space – Lebensbereich mit Name und Farbe. */
 export interface Space extends Named {
   color?: string;
+  /** V264 (F-116 FS2): Arbeits-Space – „Feierabend“ blendet alles daraus aus; fehlt = privat. */
+  work?: true;
 }
 
 /** F-116: Case – Fall in genau einem Space. */
@@ -105,6 +107,19 @@ export interface Case extends Named {
   space: string;
   /** V209 (F-64, Doc V209 G7): Portal-Gruppe, die beim Wählen dieses Cases hervorgehoben wird (Id aus deskGroups). */
   group?: string;
+}
+
+/** V264 (F-116 FS5): Zeitplan – Feierabend ab `off`, Arbeit ab `on` (HH:MM), freie Wochentage ganz Feierabend (0 = Sonntag). */
+export interface WorkPlan {
+  off: string;
+  on: string;
+  free: number[];
+}
+
+/** V264 (F-116 FS6): Stellung von Hand; `until` = gilt bis zum nächsten Wechsel im Zeitplan (ms), fehlt = bis zum nächsten Umschalten. */
+export interface AfterWork {
+  off: boolean;
+  until?: number;
 }
 
 /** V209 (F-64, Doc V209 Option B): benannte Gruppe von Portalen eines Desks; ein Portal darf in mehreren sein. */
@@ -235,6 +250,12 @@ export interface Workspace {
   layoutCases?: Record<string, string[]>;
   /** F-116: gewählter Case je Desk. */
   activeCase?: Record<string, string>;
+  /** V264 (F-116 FS1, Dateiformat 18): Space je Desk (Schlüssel = Desk-Id, '' = Main Desk); fehlt = ohne Space (privat, FS8). */
+  deskSpaces?: Record<string, string>;
+  /** V264 (F-116 FS5): Zeitplan für den Feierabend (abgeglichen); fehlt = nur von Hand. */
+  workPlan?: WorkPlan;
+  /** V264 (F-116 FS6/FS7): Stellung „Arbeit · Feierabend“ von Hand – geräteeigen (DEVICE_FIELDS); fehlt = wie Zeitplan bzw. Arbeit. */
+  afterWork?: AfterWork;
   /** V209 (F-64): Portal-Gruppen je Desk (Schlüssel = Desk-Id, '' = Main Desk); fehlt = keine. */
   deskGroups?: Record<string, PortalGroup[]>;
   /** V209 (F-64, G8): hervorgehobene Gruppe je Desk – geräteeigen (DEVICE_FIELDS). */
@@ -863,6 +884,8 @@ export interface Note {
   change?: NoteChange;
   /** V65: Projekt (Id aus Workspace.projects). */
   project?: string;
+  /** V264 (F-116): eigener Space ('' = bewusst ohne); fehlt = erbt von Projekt, Eltern-Notiz bzw. Sheet. */
+  space?: string;
   /** V65: zuständig (Id aus Workspace.persons). */
   assignee?: string;
   /** V65: Aufwand in Stunden (Punkte rechnet das Projekt um). */
@@ -993,6 +1016,8 @@ export interface NoteView {
   date?: string;
   /** V65 (Sheet): Besitzer. */
   owner?: SheetOwner;
+  /** V264 (F-116): eigener Space ('' = bewusst ohne); fehlt = erbt vom Pad bzw. Desk. */
+  space?: string;
   /** V65: Bereich für Übersichten. */
   range?: SheetRange;
   /** V65: Planungs-Check an. */
@@ -1012,6 +1037,8 @@ export interface Pad {
   active: string;
   /** Im Dock statt schwebend. */
   docked?: boolean;
+  /** V264 (F-116): eigener Space ('' = bewusst ohne); fehlt = erbt vom Desk. */
+  space?: string;
   /** V103 (Enrico): im Notes & Docs Desk geöffnet – Desk- und Project Desk zeigen es nicht (der Notes & Docs Desk zeigt alle). */
   notes?: true;
   /** V190 (Enrico 11:52): im Task Desk geöffnet – Source und Project Desk zeigen es nur im Dock. */
@@ -1087,6 +1114,8 @@ export interface Project {
   layout?: Partial<import('./layoutRules').LayoutRules>;
   /** Scope (Id aus Workspace.scenarios). */
   scope?: string;
+  /** V264 (F-116): eigener Space ('' = bewusst ohne); fehlt = erbt über den Case, den gebundenen Desk bzw. das Eltern-Projekt. */
+  space?: string;
   /** Übergeordnetes Projekt. */
   parent?: string;
   /** PSP: Präfix der Codes und Gliederungsart. */

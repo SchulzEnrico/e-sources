@@ -1,4 +1,5 @@
 import * as TMR from './timers';
+import * as AW from './afterWork';
 import * as G from './groups';
 import type { StageShare, TimerRule } from './types';
 import * as Lv from './liveProject';
@@ -273,6 +274,13 @@ export type Action =
   | { type: 'casesRestore'; snap: Cs.CasesSnap }
   | { type: 'layoutCase'; win: string; layout: string; caseId: string; on: boolean }
   | { type: 'casePick'; win: string; caseId: string | null }
+  // V264 (F-116, Doc V218 B): Space am Desk, eigener Space, Arbeit, Zeitplan, Schalter „Arbeit · Feierabend“
+  | { type: 'deskSpace'; desk: string; space: string | null }
+  | { type: 'ownSpace'; kind: AW.SpaceKind; id: string; space: string | null }
+  | { type: 'spaceWork'; id: string; work: boolean }
+  | { type: 'workPlan'; plan: AW.WorkPlan | null; now: number }
+  | { type: 'afterWork'; off: boolean; now: number }
+  | { type: 'afterWorkTidy'; now: number }
   /** F-206: im Tab eine neue Notiz bzw. Ansicht anlegen (Tab zeigt nur darauf). */
   | { type: 'tabNote'; id: string; tab: string; kind: 'note' | NoteViewKind; by?: string; noteId?: string }
   | { type: 'noteEdit'; id: string; patch: No.NotePatch; by?: string }
@@ -1383,6 +1391,18 @@ function step(ws: Workspace, a: Action): Workspace {
       return G.setMember(ws, a.desk, a.id, a.panel, a.on);
     case 'groupOn':
       return G.setGroupOn(ws, a.desk, a.id);
+    case 'deskSpace':
+      return AW.setDeskSpace(ws, a.desk, a.space);
+    case 'ownSpace':
+      return AW.setSpace(ws, a.kind, a.id, a.space);
+    case 'spaceWork':
+      return AW.setSpaceWork(ws, a.id, a.work);
+    case 'workPlan':
+      return AW.setWorkPlan(ws, a.plan, a.now);
+    case 'afterWork':
+      return AW.setOff(ws, a.off, a.now);
+    case 'afterWorkTidy':
+      return AW.tidyHand(ws, a.now);
     case 'groupMode':
       return G.setGroupMode(ws, a.mode);
     case 'caseGroup':

@@ -24,7 +24,7 @@ import { StackBar, type StackProps, useSwipe } from './StackBar';
 import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
 import { PORTAL_SHOW_TEXT } from '../workspace/terms';
-import { GROUP_TEXT } from '../workspace/terms';
+import { AFTER_WORK_TEXT, GROUP_TEXT } from '../workspace/terms';
 import { PORTAL_HEAD_TEXT as H } from '../workspace/terms';
 import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT } from '../workspace/terms';
 import { looksLikeAddress } from '../workspace/websearch';
@@ -59,6 +59,8 @@ export interface PanelGroups {
   onManage: () => void;
   /** Gesetzt, wenn das Portal gerade zurücktritt: Name der hervorgehobenen Gruppe und Art. */
   recede?: { group: string; mode: 'dim' | 'pause' | 'hide' };
+  /** V264 (F-116 FS3): im Feierabend ausgeblendet – Name des Arbeits-Space, „Jetzt arbeiten“ am Ort. */
+  offWork?: { space: string; onWork: () => void };
   onShowThis: () => void;
   onShowAll: () => void;
 }
@@ -833,7 +835,7 @@ export function PanelFrame(p: Props) {
     !p.panel.dev && p.tint?.accent && 'win--tinted',
     p.panel.dev && 'win--dev',
     p.stage?.on && 'win--stage',
-    p.groups?.recede && `win--recede win--recede-${p.groups.recede.mode}`,
+    p.groups?.offWork ? 'win--recede win--recede-hide win--offwork' : p.groups?.recede && `win--recede win--recede-${p.groups.recede.mode}`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -841,7 +843,7 @@ export function PanelFrame(p: Props) {
   return (
     <section
       className={noteOver ? `${cls} win--noteover` : cls}
-      aria-description={p.groups?.recede ? GROUP_TEXT.recede(p.groups.recede.group) : undefined}
+      aria-description={p.groups?.offWork ? AFTER_WORK_TEXT.hiddenWhy(p.groups.offWork.space) : p.groups?.recede ? GROUP_TEXT.recede(p.groups.recede.group) : undefined}
       onDragOver={(e) => {
         if (!url || !e.dataTransfer.types.includes(DRAG_NOTE)) return;
         e.preventDefault();
@@ -1708,7 +1710,17 @@ export function PanelFrame(p: Props) {
               {p.onOpenNewTab && padZone('tab', WEB_TEXT.newTab)}
             </div>
           )}
-          {p.groups?.recede?.mode === 'hide' ? (
+          {p.groups?.offWork ? (
+            // V264 (F-116 FS3): Feierabend – Lage bleibt, Inhalt ruht; zurück zur Arbeit am Ort
+            <div className="win__hidden" role="group" aria-label={AFTER_WORK_TEXT.hidden}>
+              <Icon name="hide" size={24} />
+              <span className="win__paused-title">{AFTER_WORK_TEXT.hidden}</span>
+              <span className="win__paused-host">{AFTER_WORK_TEXT.hiddenWhy(p.groups.offWork.space)}</span>
+              <span className="win__hidden-btns">
+                <button type="button" className="help__run" onClick={p.groups.offWork.onWork}>{AFTER_WORK_TEXT.backToWork}</button>
+              </span>
+            </div>
+          ) : p.groups?.recede?.mode === 'hide' ? (
             // V209 (F-64 G5): ausgeblendet, weil eine andere Gruppe hervorgehoben ist – Lage bleibt, Inhalt ruht
             <div className="win__hidden" role="group" aria-label={GROUP_TEXT.hidden}>
               <Icon name="groups" size={24} />

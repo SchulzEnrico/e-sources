@@ -25,6 +25,8 @@ export interface DocFile {
   dev?: string;
   /** Projekt bzw. Vorgang (Note-Id), an dem das Dokument hängt */
   project?: string;
+  /** V264 (F-116): eigener Space ('' = bewusst ohne); fehlt = erbt vom Projekt bzw. Vorgang. */
+  space?: string;
   task?: string;
   tags?: string[];
   /** abgelegt von (Profilname) */

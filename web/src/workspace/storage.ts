@@ -21,6 +21,7 @@ import { ENGINE_DEFAULT, isEngine } from './websearch';
 import { parseProfile } from './profile';
 import { parseDevView } from './dev';
 import { parseActiveCase, parseCases, parseLayoutCases, parseSpaces } from './cases';
+import { carrySpaces, parseAfterWork, parseDeskSpaces, parseWorkPlan, spaceField } from './afterWork';
 import { type FocusRule, fixRule } from './focus';
 import { RELOAD_STEPS, RULER_COLORS, RULER_DEFAULT, defaultWorkspace, isArrangement, newId } from './workspace';
 import { demoWorkspace } from './demo';
@@ -337,6 +338,12 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const scenarios = parseCases(data.scenarios, spheres);
   const layoutCases = parseLayoutCases(data.layoutCases, scenarios);
   const activeCase = parseActiveCase(data.activeCase, scenarios);
+  // V264 (F-116): Space je Desk, Zeitplan, Stellung von Hand (geräteeigen)
+  const spaceIds = new Set(spheres.map((s) => s.id));
+  const deskSpaces = parseDeskSpaces(data.deskSpaces, winIdsEarly, spaceIds);
+  const workPlan = parseWorkPlan(data.workPlan);
+  const afterWork = spheres.some((s) => s.work) ? parseAfterWork(data.afterWork) : undefined;
+  for (const p of panels as PanelMeta[]) if (p.sphere !== undefined && spaceField(p.sphere, spaceIds) === undefined) delete p.sphere;
   const storedIds = Object.values(deskLayouts ?? {}).flatMap((d) => d.list.flatMap((l) => l.saved?.panels.map((p) => p.id) ?? []));
   const bookmarks = bookmarkList(
     data.bookmarks,
@@ -423,7 +430,10 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ? { pct: Math.max(1, Math.min(500, Math.round((data.devLimit as { pct: number }).pct))), h: Math.max(0, Math.min(1000, (data.devLimit as { h: number }).h)) }
     : undefined;
   return {
-    ...(docs.length ? { docs } : {}),
+    ...(docs.length ? { docs: carrySpaces(data.docs, docs, spaceIds) } : {}),
+    ...(deskSpaces ? { deskSpaces } : {}),
+    ...(workPlan ? { workPlan } : {}),
+    ...(afterWork ? { afterWork } : {}),
     ...(clock ? { clock } : {}),
     ...(devLimit ? { devLimit } : {}),
     ...(layoutTemplates.length ? { layoutTemplates } : {}),
@@ -436,15 +446,15 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(tagColors ? { tagColors } : {}),
     ...(deskProjects ? { deskProjects } : {}),
     ...(boardTemplates.length ? { boardTemplates } : {}),
-    ...(pads.length ? { pads } : {}),
+    ...(pads.length ? { pads: carrySpaces(data.pads, pads, spaceIds) } : {}),
     ...(padDesks ? { padDesks } : {}),
-    ...(projects.length ? { projects } : {}),
+    ...(projects.length ? { projects: carrySpaces(data.projects, projects, spaceIds) } : {}),
     ...(persons.length ? { persons } : {}),
     ...(deskNotes ? { deskNotes } : {}),
     ...(focusViews ? { focusViews } : {}),
     ...(closed.length ? { closed } : {}),
-    ...(notes.length ? { notes } : {}),
-    ...(noteViews.length ? { noteViews } : {}),
+    ...(notes.length ? { notes: carrySpaces(data.notes, notes, spaceIds) } : {}),
+    ...(noteViews.length ? { noteViews: carrySpaces(data.noteViews, noteViews, spaceIds) } : {}),
     ...(isObj(data.focus) ? { focus: fixRule(data.focus as Partial<FocusRule>) } : {}),
     ...(parseProfile(data.profile) ? { profile: parseProfile(data.profile) } : {}),
     panels: panels as PanelMeta[],
@@ -561,7 +571,8 @@ export function storeImported(ws: Workspace): void {
 /** F-206 v8: dazu Pad-Plätze und Dock je Desk (Datenmodell V65). */
 /** V187 (Z22): dazu die Stechuhr – jedes Gerät stempelt für sich, bis Konten kommen (F-81). */
 /** V209 (F-64 G8): dazu die hervorgehobene Portal-Gruppe je Desk. */
-export const DEVICE_FIELDS = ['winSetup', 'padDesks', 'clock', 'groupOn'] as const;
+/** V264 (F-116 FS7): dazu die Stellung „Arbeit · Feierabend“ von Hand. */
+export const DEVICE_FIELDS = ['winSetup', 'padDesks', 'clock', 'groupOn', 'afterWork'] as const;
 
 /** Stand ohne geräteeigene Felder (für Vergleiche beim Abgleich). */
 export function sharedPart(ws: Workspace): string {

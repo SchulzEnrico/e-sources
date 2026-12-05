@@ -9,7 +9,8 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import * as Cs from '../workspace/cases';
 import type { DeskLayout } from '../workspace/deskLayouts';
 import { newId } from '../workspace/workspace';
-import { CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
+import { AFTER_WORK_TEXT as AT, CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
+import * as AW from '../workspace/afterWork';
 import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { DialogFoot } from './DialogFoot';
@@ -261,6 +262,11 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
             <section key={s.id} className="cases__space" data-space={s.id} aria-label={CT.spaceLabel(s.name)}>
               <NameRow id={s.id} name={s.name} color={s.color} heading onRename={(name) => { dispatch({ type: 'spaceEdit', id: s.id, name }); say(CT.renamed(name.trim())); }}>
                 <ColorSelect value={s.color} label={CT.colorOf(s.name)} onPick={(c) => { dispatch({ type: 'spaceEdit', id: s.id, color: c }); say(CT.recolored(s.name, colorName(c ?? undefined))); }} />
+                {/* V264 (F-116 FS2): Arbeits-Space – „Feierabend“ blendet alles daraus aus */}
+                <label className="cases__work" title={AT.workBoxHint}>
+                  <input type="checkbox" checked={!!s.work} aria-label={AT.workOf(s.name)} onChange={(e) => { dispatch({ type: 'spaceWork', id: s.id, work: e.target.checked }); say(AT.workSaid(s.name, e.target.checked)); }} />
+                  <span>{AT.workBox}</span>
+                </label>
                 <RemoveButton name={s.name} ask={CT.askSpace(s.name, mine.length)} onRemove={() => removed(s.name, { type: 'spaceDelete', id: s.id })} />
               </NameRow>
               {mine.length === 0 ? (
@@ -324,6 +330,7 @@ export function CasesDialog({ ws, dispatch, say, onClose }: { ws: Workspace; dis
             </section>
           );
         })}
+        {spaces.length > 0 && <AfterWorkPart ws={ws} dispatch={dispatch} say={say} />}
         <section className="cases__space cases__space--new" aria-label={CT.newSpace}>
           <AddForm label={CT.newSpace} hint={CT.newSpaceHint} disabled={spaces.length >= Cs.SPACE_MAX ? CT.fullSpaces(Cs.SPACE_MAX) : undefined} onAdd={addSpace} />
         </section>
@@ -478,5 +485,92 @@ export function CasePicker({ ws, win, onPick, onSwitch, say }: { ws: Workspace; 
         </span>
       )}
     </div>
+  );
+}
+
+/** V264 (F-116 FS1/FS5): Space je Desk und Zeitplan für den Feierabend – im Dialog „Spaces und Cases“. */
+function AfterWorkPart({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void }) {
+  const desks = [{ id: '', name: AT.mainDesk }, ...ws.windows];
+  const plan = ws.workPlan;
+  const now = () => Date.now();
+  const setPlan = (next: AW.WorkPlan | null) => dispatch({ type: 'workPlan', plan: next, now: now() });
+  return (
+    <>
+      <section className="cases__space cases__desks" aria-labelledby="cases-desks">
+        <h3 id="cases-desks" className="cases__subhead">{AT.desksHead}</h3>
+        <p className="help__text">{AT.desksIntro}</p>
+        <ul className="cases__list">
+          {desks.map((d) => {
+            const cur = AW.deskSpaceOf(ws, d.id);
+            return (
+              <li key={d.id || 'main'} className="cases__deskrow">
+                <label className="cases__move">
+                  <span>{d.name}</span>
+                  <select
+                    value={cur}
+                    aria-label={AT.deskOf(d.name)}
+                    onChange={(e) => {
+                      const sp = ws.spheres.find((x) => x.id === e.target.value);
+                      dispatch({ type: 'deskSpace', desk: d.id, space: sp ? sp.id : null });
+                      say(AT.deskSaid(d.name, sp ? sp.name : null));
+                    }}
+                  >
+                    <option value="">{AT.noSpace}</option>
+                    {ws.spheres.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.name}
+                        {x.work ? ` · ${AT.workBox}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <section className="cases__space cases__plan" aria-labelledby="cases-plan">
+        <h3 id="cases-plan" className="cases__subhead">{AT.planHead}</h3>
+        {!AW.hasWork(ws) && <p className="help__text">{AT.noWorkYet}</p>}
+        <label className="cases__work" title={AT.planHint}>
+          <input
+            type="checkbox"
+            checked={!!plan}
+            onChange={(e) => {
+              setPlan(e.target.checked ? AW.PLAN_DEFAULT : null);
+              say(AT.planSaid(e.target.checked));
+            }}
+          />
+          <span>{AT.planBox}</span>
+        </label>
+        <p className="help__text">{AT.planHint}</p>
+        {plan && (
+          <div className="cases__planrow">
+            <label className="cases__time">
+              <span>{AT.planOff}</span>
+              <input type="time" value={plan.off} onChange={(e) => e.target.value && setPlan({ ...plan, off: e.target.value })} />
+            </label>
+            <label className="cases__time">
+              <span>{AT.planOn}</span>
+              <input type="time" value={plan.on} onChange={(e) => e.target.value && setPlan({ ...plan, on: e.target.value })} />
+            </label>
+            <fieldset className="cases__days">
+              <legend>{AT.planFree}</legend>
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                <label key={d} className="cases__day" title={AT.days[d]}>
+                  <input
+                    type="checkbox"
+                    checked={plan.free.includes(d)}
+                    aria-label={AT.days[d]}
+                    onChange={(e) => setPlan({ ...plan, free: e.target.checked ? [...plan.free, d] : plan.free.filter((x) => x !== d) })}
+                  />
+                  <span aria-hidden="true">{AT.daysShort[d]}</span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
+        )}
+      </section>
+    </>
   );
 }

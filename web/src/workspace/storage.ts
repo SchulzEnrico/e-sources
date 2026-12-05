@@ -1,4 +1,5 @@
 import { parseDeskGroups, parseGroupMode, parseGroupOn } from './groups';
+import { type PruefSeen, seedPruefliste } from './pruefliste';
 import { parseCaseTemplates } from './caseTemplates';
 import { cleanTimerRules } from './timers';
 import { adoptFiles, docSheet, parseDocs } from './docs';
@@ -508,10 +509,36 @@ export function loadWorkspace(): Workspace {
     let raw = localStorage.getItem(KEY);
     for (const k of OLD_KEYS) raw ??= localStorage.getItem(k);
     // F-133: erster Besuch – Beispiel-Layout statt leerer Panels.
-    if (!raw) return demoWorkspace();
-    return parseWorkspace(JSON.parse(raw)) ?? defaultWorkspace();
+    if (!raw) return withPruefliste(demoWorkspace());
+    return withPruefliste(parseWorkspace(JSON.parse(raw)) ?? defaultWorkspace());
   } catch {
     return defaultWorkspace();
+  }
+}
+
+/** V285 (F-269): Prüfliste der Testphase als To-do-Liste – einmal anlegen, neue Punkte ergänzen; gemerkt je Gerät. */
+// v2: v1 merkte sich „angelegt“, bevor die Liste gespeichert war – ein zweites Laden hielt sie dann für gelöscht
+const PRUEF_KEY = 'esource.pruefliste.v2';
+let pruefNew = false;
+/** V285: Wurde die Prüfliste bei diesem Start neu angelegt? Gibt das nur einmal zurück. */
+export function takePruefNew(): boolean {
+  const was = pruefNew;
+  pruefNew = false;
+  return was;
+}
+function withPruefliste(ws: Workspace): Workspace {
+  if (!mayStore()) return ws;
+  try {
+    const raw = JSON.parse(localStorage.getItem(PRUEF_KEY) ?? 'null') as Partial<PruefSeen> | null;
+    const seen: PruefSeen = { view: raw?.view === true, nrs: Array.isArray(raw?.nrs) ? raw!.nrs.filter((n): n is number => typeof n === 'number') : [], ...(typeof raw?.rev === 'number' ? { rev: raw.rev } : {}) };
+    const r = seedPruefliste(ws, seen);
+    // erst die Arbeitsfläche mit der Liste speichern, dann den Merker – nie umgekehrt
+    if (r.ws !== ws) saveWorkspace(r.ws);
+    if (r.seen.view && !seen.view) pruefNew = true; // eben angelegt – App öffnet sie einmal als Pad
+    localStorage.setItem(PRUEF_KEY, JSON.stringify(r.seen));
+    return r.ws;
+  } catch {
+    return ws;
   }
 }
 

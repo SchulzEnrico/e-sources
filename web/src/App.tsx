@@ -47,7 +47,8 @@ import {
 } from './workspace/screen';
 import * as T from './workspace/tree';
 import type { Bookmark, PanelMeta, Slot } from './workspace/types';
-import { loadSyncMeta, mayStore, saveSyncMeta, storeImported } from './workspace/storage';
+import { loadSyncMeta, mayStore, saveSyncMeta, storeImported, takePruefNew } from './workspace/storage';
+import { PRUEFLISTE_VIEW } from './workspace/pruefliste';
 import { backupDue } from './workspace/backupDue';
 import { FILE_NAME, deviceLabel, needsConfirm, readTransferFile, toTransferFile, transferFileName } from './workspace/transfer';
 import { type Selection, mergeParts } from './workspace/transferParts';
@@ -3448,6 +3449,20 @@ function DeskApp(props: DeskProps) {
   }, []);
   /** V189 (F-248): Task Desk – Sheet bzw. Karte im Pad zeigen (dasselbe Sheet, kein Duplikat), neues Aufgaben-Sheet. */
   const openSheet = (view: NoteView) => openNoteHit({ kind: 'view', view });
+  // V285 (F-269, Enrico 18:27 „mach das mal direkt auf, damit ich das in Tasks immer gleich sehe“): die eben angelegte
+  // Prüfliste einmal als Pad öffnen – danach bleibt das Pad, wie Enrico es lässt
+  const openSheetRef = useRef(openSheet);
+  openSheetRef.current = openSheet;
+  const wsRef285 = useRef(ws);
+  wsRef285.current = ws;
+  useEffect(() => {
+    if (!takePruefNew()) return;
+    // ohne Aufräumen: im Entwicklungsmodus läuft der Effekt zweimal, der Merker gilt aber nur beim ersten Mal
+    window.setTimeout(() => {
+      const v = viewById(wsRef285.current, PRUEFLISTE_VIEW);
+      if (v) openSheetRef.current(v);
+    }, 800);
+  }, []);
   const openTask = (t: DueTask) => openNoteHit({ kind: 'note', note: t.note, title: t.title, snippet: '' });
   const newTaskSheet = (kind: NoteViewKind) => {
     // V190 (Enrico 11:44: „Kanban-Board geht nicht auf, wenn man ein Neues in Tasks aufmachen will“): vorher öffnete das

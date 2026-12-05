@@ -6,7 +6,7 @@
  * (Hover/Fokus) und den nächsten drei offenen Unter-Notizen. Ziehen mit Maus bzw. lange drücken auf Touch; Tastatur:
  * Leertaste nimmt auf, Pfeile bewegen, Leertaste/Enter legt ab, Esc bricht ab. WIP-Limit fragt, sperrt nicht (K3).
  */
-import { type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ClipboardEvent, type CSSProperties, type Dispatch, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode, Fragment, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { ColState, Note, NoteColumn, Workspace } from '../workspace/types';
 import type { IconName } from '../workspace/icons';
@@ -106,7 +106,15 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const boardRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const suppress = useRef(false);
-  const { notice, shown } = useNotice();
+  const { notice: noticeRaw, shown } = useNotice();
+  // V285 (allgemeine Regel „Meldungen am Ort“, wie To-do-Liste und Notizblock): Meldung zu einer Karte steht bei der Karte –
+  // ist sie noch zu sehen (z. B. nach „erledigt“ in der Fertig-Spalte), gleich darunter, sonst an ihrer alten Stelle
+  const [cardSpot, setCardSpot] = useState<{ id: string; col: string; at: number } | null>(null);
+  const notice = (m: Parameters<typeof noticeRaw>[0], id?: string) => {
+    const col = id ? Sh.colOf(v, id) : undefined;
+    setCardSpot(id && col ? { id, col: col.id, at: visibleOf(col).visible.findIndex((x) => x.id === id) } : null);
+    noticeRaw(m);
+  };
   // V215 (F-104 S12, Doc V211): persönliches Sheet auf einem gebundenen Desk (Inside) – Sprints des Projekts gelten
   const inside = props.only ? undefined : Pk.insideSprint(ws, props.desk, sheetId);
   const [sprintPick, setSprintPickRaw] = useState(() => loadSheetPref(sheetId).sprint === true);
@@ -283,7 +291,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       }
       const was = finished(n) || n.state === 'review';
       dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-      if (!was) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
+      if (!was) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) }, n.id);
       return say(was ? SHEET_TEXT.uncheck(title(n)) : SHEET_TEXT.check(title(n)));
     }
     const fin = finished(n) || n.state === 'review';
@@ -291,14 +299,14 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     const back = { col: here.id, index: here.ids.indexOf(n.id) };
     if (to && to.id !== here.id) dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: to.id, by });
     else dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-    if (!fin) notice({ focus: cardSel(n.id), text: K.doneMsg(title(n), to?.name ?? here.name), undo: () => dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: back.col, index: back.index, by }) });
+    if (!fin) notice({ focus: cardSel(n.id), text: K.doneMsg(title(n), to?.name ?? here.name), undo: () => dispatch({ type: 'cardMove', view: sheetId, note: n.id, col: back.col, index: back.index, by }) }, n.id);
     say(fin ? SHEET_TEXT.uncheck(title(n)) : K.doneMsg(title(n), to?.name ?? here.name));
     focusCard(n.id, nearOf(n.id, here.id));
   };
   const remove = (n: Note) => {
     const before = v;
     dispatch({ type: 'sheetRemove', view: sheetId, note: n.id, by });
-    notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
+    notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) }, n.id);
   };
   /** V121 (K1): Karte archivieren – verschwindet aus dem Board, steht im Archiv; Rückgängig am Ort. */
   const archive = (n: Note, near?: { col: string; next?: string }) => {
@@ -336,6 +344,24 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       window.setTimeout(() => boardRef.current?.querySelector<HTMLElement>(`[data-addin="${col.id}"]`)?.focus(), 0);
     };
     if (Sh.overWip(col, 1, ws)) return wipGate(col, run);
+    run();
+  };
+  // V285 (gleicher Aufbau wie die To-do-Liste): mehrere Zeilen einfügen → je Zeile eine Karte in dieser Spalte, Meldung an der Spalte
+  const pasteCards = (e: ClipboardEvent<HTMLInputElement>, col: NoteColumn) => {
+    const items = Sh.pasteItems(Sh.tableText(e.clipboardData.getData('text/html')) || e.clipboardData.getData('text/plain'));
+    if (!items.length) return;
+    e.preventDefault();
+    const ids = items.map(() => newId());
+    const run = () => {
+      items.forEach((it, k) => dispatch({ type: 'sheetAdd', view: sheetId, title: it.title, note: ids[k], col: col.id, by, ...(addTop ? { index: addTop - 1 + k } : {}), ...(it.body ? { body: it.body } : {}) }));
+      if (addTop) setAddTop(addTop + items.length);
+      setAsk(null);
+      colSay(col, SHEET_TEXT.pastedMany(items.length, col.name), () => {
+        for (const id of ids) dispatch({ type: 'noteDelete', id, keepChildren: true });
+        say(SHEET_TEXT.pastedBack(items.length));
+      });
+    };
+    if (Sh.overWip(col, items.length, ws)) return wipGate(col, run);
     run();
   };
   const removeCol = (c: NoteColumn) => {
@@ -917,14 +943,30 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     </Menu>
   );
 
-  const column = (c: NoteColumn, i: number) => {
-    const st = Sh.colStateOf(c);
+  const visibleOf = (c: NoteColumn) => {
     const notes = idsOf(c)
       .map((id) => No.noteById(ws, id))
       .filter((n): n is Note => !!n && (n.state !== 'archived' || n.id === lift?.id))
       .filter((n) => n.id === lift?.id || passes(n));
     const hideDone = show === 'open' && !openDone.has(c.id);
     const visible = notes.filter((n) => !(hideDone && finished(n) && n.id !== lift?.id && foldsDone(ws, n)));
+    return { notes, hideDone, visible };
+  };
+  // V285: in welcher Spalte steht die Meldung? Dort, wo die Karte jetzt zu sehen ist, sonst wo sie stand
+  const cardColNow = cardSpot ? (cols.find((c) => !folded.includes(c.id) && visibleOf(c).visible.some((n) => n.id === cardSpot.id))?.id ?? cardSpot.col) : '';
+  const spotPlaced = !!(cardSpot && shown && kview === 'board' && !ghostCmp && !folded.includes(cardColNow) && cols.some((c) => c.id === cardColNow));
+  const movingShown = !!moving && cols.some((c) => !folded.includes(c.id) && visibleOf(c).visible.some((n) => n.id === moving));
+
+  const column = (c: NoteColumn, i: number) => {
+    const st = Sh.colStateOf(c);
+    const { notes, hideDone, visible } = visibleOf(c);
+    // V285: Meldung am Ort – nur in der Spalte, in der die Karte jetzt steht bzw. stand
+    const spot: Sh.NoticeSpot = cardSpot && shown && !ghostCmp && cardColNow === c.id ? Sh.noticeSpot(visible.map((n) => n.id), cardSpot) : { kind: 'none' };
+    const msgItem = (
+      <li key="msg" className="kcard__msgrow">
+        <NoticeLine shown={shown} />
+      </li>
+    );
     const doneHere = notes.filter((n) => finished(n) && n.id !== lift?.id && foldsDone(ws, n)).length;
     const over = Sh.overWip(c, 0, ws);
     const live = liveOf(c);
@@ -939,6 +981,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
               aria-label={`${K.addCard} – ${K.col(c.name)}`}
               title={K.addCardHint}
               onChange={(e) => setDraft(e.target.value)}
+              onPaste={(e) => pasteCards(e, c)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') (e.preventDefault(), addCard(c));
                 else if (e.key === 'Escape') (e.preventDefault(), e.stopPropagation(), setAdding(null), setAddTop(0), focusAdd(c.id));
@@ -1040,7 +1083,20 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             ? withGhosts(visible, colGhosts(visible.map((n) => n.id), ghostBoard.match.get(c.id)!, ghostCmp.twin, ghostCmp.onlyThere.filter((id) => { const g = No.noteById(ws, id); return !(hideDone && g && finished(g) && foldsDone(ws, g)); }))).map((it) =>
                 'ghost' in it ? ghostCard(it.ghost.id) : cardView(it.row, c, show === 'all' && finished(it.row)),
               )
-            : visible.map((n) => cardView(n, c, show === 'all' && finished(n)))}
+            : visible.map((n, i) => (
+                <Fragment key={n.id}>
+                  {spot.kind === 'before' && spot.at === i && msgItem}
+                  {cardView(n, c, show === 'all' && finished(n))}
+                  {/* V285 (gleicher Aufbau wie To-do-Liste und Notizblock): „Verschieben nach …“ direkt unter der Karte */}
+                  {moving === n.id && (
+                    <li className="kcard__moverow">
+                      <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={n.id} say={say} notice={(m) => notice(m, n.id)} onClose={() => { const id = moving; setMoving(null); focusCard(id); }} />
+                    </li>
+                  )}
+                  {spot.kind === 'after' && spot.at === i && msgItem}
+                </Fragment>
+              ))}
+          {!ghostCmp && spot.kind === 'end' && msgItem}
           {!visible.length && <li className="kcol__empty">{K.empty}</li>}
         </ul>
         {show === 'open' && doneHere > 0 && (
@@ -1156,8 +1212,8 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       {tagsOpen && <TagPanel ws={ws} dispatch={dispatch} sheetId={sheetId} say={say} onClose={() => (setTagsOpen(false), window.setTimeout(() => tagsBtn.current?.focus(), 0))} />}
       <span id={`${sheetId}-cardkeys`} className="sr-only">{K.cardKeys}</span>
       <span className="sr-only" role="status">{K.info(cols.length, No.idsIn(v).length)}</span>
-      {moving && (
-        <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={notice} onClose={() => { const id = moving; setMoving(null); focusCard(id); }} />
+      {moving && !(kview === 'board' && !ghostCmp && movingShown) && (
+        <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={(m) => notice(m, moving)} onClose={() => { const id = moving; setMoving(null); focusCard(id); }} />
       )}
       {pressing && (
         <ButtonBar
@@ -1210,7 +1266,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
         />
       )}
       {archOpen && <ArchivePanel ws={ws} dispatch={dispatch} sheetId={sheetId} say={say} onClose={() => (setArchOpen(false), window.setTimeout(() => archBtn.current?.focus(), 0))} />}
-      <NoticeLine shown={shown} />
+      {!spotPlaced && <NoticeLine shown={shown} />}
       {/* V122 (K13): WIP-Nachfrage auch in Tabelle und Kalender – am Ort über der Ansicht */}
       {kview !== 'board' && ask?.kind === 'wip' && (
         <p className="sheet__msg kcol__ask" role="alertdialog" aria-label={ask.text}>

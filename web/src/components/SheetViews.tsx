@@ -7,7 +7,7 @@
  */
 import { FIXED_TEXT } from '../workspace/terms';
 import { escClosesLayer } from '../workspace/escLayer';
-import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ClipboardEvent, type Dispatch, type KeyboardEvent, type ReactNode, Fragment, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
@@ -65,7 +65,8 @@ export function NoticeLine({ shown, extra }: { shown: Notice | null; extra?: Rea
   if (!shown) return null;
   // V275: Der Knopf verschwindet – Fokus geht an die Karte, um die es ging (allgemeine Regel, keepFocus.ts)
   const undo = () => {
-    const home = at.current?.parentElement;
+    // V285: steht die Meldung in einer eigenen Listenzeile (Meldung am Ort), verschwindet diese mit – gesucht wird ab der Liste
+    const home = at.current?.parentElement?.closest(':not(li)');
     shown.undo!();
     focusAfterUndo(home, shown);
   };
@@ -359,12 +360,39 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
   const listRef = useRef<HTMLUListElement>(null);
   const newRef = useRef<HTMLInputElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
-  const { notice, shown } = useNotice();
+  const { notice: noticeRaw, shown } = useNotice();
   const [moving, setMoving] = useState<string | null>(null);
   const [lockMsg, setLockMsg] = useState<{ note: string; boards: NoteView[] } | null>(null);
+  // V285 (allgemeine Regel „Meldungen am Ort“, wie V284 im Notizblock): die Meldung steht dort, wo der Eintrag war bzw. ist
+  const [msgSpot, setMsgSpot] = useState<{ id: string; at: number } | null>(null);
 
   const all = Sh.todoRows(ws, v, order, show);
   const rows = all.rows.filter((r) => Sh.matchesFilter(No.shownNote(r.note), filter) && pk.pass(r.note));
+  const [atNew, setAtNew] = useState(false); // V285: Meldung zum Einfügen steht unter dem Feld „Neue Aufgabe …“
+  const notice = (m: Notice, id?: string, here?: 'new') => {
+    const at = id ? rows.findIndex((r) => r.note.id === id) : -1;
+    setMsgSpot(id && at >= 0 ? { id, at } : null);
+    setAtNew(here === 'new');
+    noticeRaw(m);
+  };
+  // V285 (Enrico: Prüfliste als Aufgaben in E-Sources): mehrere Zeilen einfügen → je Zeile eine Aufgabe, mit Rückgängig
+  const pasteMany = (e: ClipboardEvent<HTMLInputElement>) => {
+    const items = Sh.pasteItems(Sh.tableText(e.clipboardData.getData('text/html')) || e.clipboardData.getData('text/plain'));
+    if (!items.length) return;
+    e.preventDefault();
+    const ids = items.map(() => newId());
+    items.forEach((it, k) => dispatch({ type: 'sheetAdd', view: sheetId, title: it.title, note: ids[k], by, ...(it.body ? { body: it.body } : {}) }));
+    const text = SHEET_TEXT.pastedMany(items.length, v.name);
+    say(text);
+    // Rückgängig löscht nur die eben angelegten Aufgaben (nichts anderes, was inzwischen geschah); Fokus zurück ins Feld
+    notice({ text, focus: '.todo__new input', undo: () => { for (const id of ids) dispatch({ type: 'noteDelete', id, keepChildren: true }); say(SHEET_TEXT.pastedBack(items.length)); } }, undefined, 'new');
+  };
+  const spot = Sh.noticeSpot(rows.map((r) => r.note.id), shown ? msgSpot : null);
+  const msgRow = (k: string) => (
+    <li key={k} className="todo__msgrow">
+      <NoticeLine shown={shown} />
+    </li>
+  );
   const done = all.done.filter((n) => Sh.matchesFilter(No.shownNote(n), filter) && pk.pass(n));
   const focusRow = (id?: string) =>
     window.setTimeout(() => (listRef.current?.querySelector<HTMLElement>(id ? `[data-row="${id}"]` : '[data-row]') ?? newRef.current)?.focus({ preventScroll: true }), 0);
@@ -391,13 +419,13 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
     }
     const wasDone = No.isFinished(n.state) || n.state === 'review';
     dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-    if (!wasDone) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
+    if (!wasDone) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) }, n.id);
     say(wasDone ? SHEET_TEXT.uncheck(title(n)) : SHEET_TEXT.check(title(n)));
   };
   const remove = (n: Note) => {
     const before = v;
     dispatch({ type: 'sheetRemove', view: sheetId, note: n.id, by });
-    notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
+    notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) }, n.id);
   };
   const add = () => {
     if (!draft.trim()) return;
@@ -509,6 +537,7 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
           aria-label={SHEET_TEXT.newTask}
           title={SHEET_TEXT.newTaskHint}
           onChange={(e) => setDraft(e.target.value)}
+          onPaste={pasteMany}
           onKeyDown={(e) => {
             if (e.key === 'Enter') (e.preventDefault(), add());
             else if (e.key === 'ArrowDown') (e.preventDefault(), focusRow());
@@ -521,11 +550,25 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
           </button>
         )}
       </div>
+      {atNew && <NoticeLine shown={shown} />}
       <span id={`${sheetId}-rowkeys`} className="sr-only">{SHEET_TEXT.rowKeys}</span>
       <span className="sr-only" role="status">{SHEET_TEXT.sheetInfo(all.rows.filter((r) => r.depth === 0).length, all.done.length)}</span>
       {rows.length ? (
         <ul className="todo__list" aria-label={`${v.name} – ${SHEET_TEXT.list}`} ref={listRef}>
-          {rows.map((r) => row(r.note, r.depth, show === 'all' && (No.isFinished(r.note.state) || r.note.state === 'review')))}
+          {rows.map((r, i) => (
+            <Fragment key={r.note.id}>
+              {spot.kind === 'before' && spot.at === i && msgRow('msg')}
+              {row(r.note, r.depth, show === 'all' && (No.isFinished(r.note.state) || r.note.state === 'review'))}
+              {/* V285 (Leitsatz „gleicher Aufbau“ wie V284 im Notizblock): „Verschieben nach …“ direkt unter dem Eintrag */}
+              {moving === r.note.id && (
+                <li className="todo__moverow">
+                  <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={(m) => notice(m, r.note.id)} onClose={() => { const id = moving; setMoving(null); focusRow(id); }} />
+                </li>
+              )}
+              {spot.kind === 'after' && spot.at === i && msgRow('msg')}
+            </Fragment>
+          ))}
+          {spot.kind === 'end' && msgRow('msg')}
         </ul>
       ) : (
         filter || !In.isInbox(sheetId) ? (
@@ -550,10 +593,10 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
           </button>
         </p>
       )}
-      {moving && (
-        <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={notice} onClose={() => { const id = moving; setMoving(null); focusRow(id); }} />
+      {moving && !rows.some((r) => r.note.id === moving) && (
+        <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={(m) => notice(m)} onClose={() => { const id = moving; setMoving(null); focusRow(id); }} />
       )}
-      <NoticeLine shown={shown} />
+      {spot.kind === 'none' && !atNew && <NoticeLine shown={shown} />}
       {show === 'open' && done.length > 0 && (
         <div className="todo__done">
           <button type="button" className="todo__donebtn" aria-expanded={openDone} title={SHEET_TEXT.doneHint} onClick={() => setOpenDone((o) => !o)}>

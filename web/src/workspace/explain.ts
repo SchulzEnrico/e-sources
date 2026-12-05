@@ -145,7 +145,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'shShow', sel: '.sheet__wheel[id$="-show"]', affects: ['.sheet--todo .todo__list, .sheet--kanban .kanban__board, .sheet--matrix .matrix'], help: 'todoUse' },
   // To-do-Liste (V244)
   { id: 'tdOrder', sel: '.sheet__wheel[id$="-order"]', affects: ['.sheet--todo .todo__list'], help: 'todoUse' },
-  { id: 'tdNew', sel: '.todo__new:not(.mstrip__new)', affects: ['.sheet--todo .todo__list'], help: 'newTodo' },
+  { id: 'tdNew', sel: '.todo__new:not(.mstrip__new)', affects: ['.sheet--todo .todo__list', '.sheet--todo .todo__list'], help: 'newTodo' },
   { id: 'tdInk', sel: '.todo__inkbtn', help: 'handwriting' },
   { id: 'tdList', sel: '.todo__list', help: 'todoUse' },
   { id: 'tdRow', sel: '.todo__row', help: 'todoUse' },

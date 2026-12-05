@@ -6,7 +6,7 @@
  * erst der Mülleimer löscht – Lösch-Regeln V62). Darüber der Streifen „Noch nicht eingeordnet“. Ablegen setzt nur die
  * Schalter wichtig/dringend. Bedienung wie im Kanban (NF-08): Ziehen bzw. lange drücken, Leertaste nimmt auf.
  */
-import { type Dispatch, type KeyboardEvent, type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
+import { type Dispatch, type KeyboardEvent, type PointerEvent as RPointerEvent, Fragment, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
@@ -49,8 +49,24 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const newRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState('');
   const suppress = useRef(false);
-  const { notice, shown } = useNotice();
+  const { notice: noticeRaw, shown } = useNotice();
   const [moving, setMoving] = useState<string | null>(null);
+  // V285 (allgemeine Regel „Meldungen am Ort“, wie To-do-Liste, Kanban und Notizblock): Meldung und „Verschieben nach …“
+  // stehen im Feld der Karte – bei der Karte, sonst an ihrer alten Stelle
+  const [cardSpot, setCardSpot] = useState<{ id: string; group: string; at: number } | null>(null);
+  const groupOf = (id: string): { group: string; at: number } | null => {
+    for (const q of ORDER) {
+      const at = quads[q].findIndex((n) => n.id === id);
+      if (at >= 0) return { group: String(q), at };
+    }
+    const at = unsorted.findIndex((n) => n.id === id);
+    return at >= 0 ? { group: 'u', at } : null;
+  };
+  const notice = (m: Parameters<typeof noticeRaw>[0], id?: string) => {
+    const g = id ? groupOf(id) : null;
+    setCardSpot(id && g ? { id, ...g } : null);
+    noticeRaw(m);
+  };
   // V190 (Doc V190, E4): „Aus To-do-Liste übernehmen …“ – nur in persönlichen Matrizen
   const isPrio = Sh.isProjectMatrix(v);
   const [takeOpen, setTakeOpen] = useState(false);
@@ -105,7 +121,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     if (!r) return;
     dispatch({ type: 'noteDelete', id: n.id, keepChildren });
     setAskDel(null);
-    notice({ focus: cardSel(n.id), text: M.deleted(title(n)), undo: () => dispatch({ type: 'noteRestore', undo: r.undo, by }) });
+    notice({ focus: cardSel(n.id), text: M.deleted(title(n)), undo: () => dispatch({ type: 'noteRestore', undo: r.undo, by }) }, n.id);
     say(M.deleted(title(n)));
     window.setTimeout(() => rootRef.current?.querySelector<HTMLElement>('[data-trash]')?.focus(), 0);
   };
@@ -141,14 +157,14 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     if (boards.length) return (setLockMsg(boards), say(lockText(boards)));
     const wasDone = No.isFinished(n.state) || n.state === 'review';
     dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by });
-    if (!wasDone) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) });
+    if (!wasDone) notice({ focus: cardSel(n.id), text: SHEET_TEXT.doneMsg(title(n)), undo: () => dispatch({ type: 'sheetDone', note: n.id, here: sheetId, by }) }, n.id);
     say(wasDone ? SHEET_TEXT.uncheck(title(n)) : SHEET_TEXT.check(title(n)));
   };
   const archive = (n: Note) => {
     const prev = n.state;
     dispatch({ type: 'noteState', id: n.id, state: 'archived', by });
     const said = n.project ? M.archivedProject(title(n)) : M.archived(title(n));
-    notice({ focus: cardSel(n.id), text: said, undo: () => dispatch({ type: 'noteState', id: n.id, state: prev, by }) });
+    notice({ focus: cardSel(n.id), text: said, undo: () => dispatch({ type: 'noteState', id: n.id, state: prev, by }) }, n.id);
     say(said);
   };
 
@@ -237,7 +253,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       if (!v.ids.includes(n.id)) return say(M.notHere);
       const before = v;
       dispatch({ type: 'sheetRemove', view: sheetId, note: n.id, by });
-      notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) });
+      notice({ focus: cardSel(n.id), text: SHEET_TEXT.removed(title(n)), undo: () => dispatch({ type: 'sheetRestore', view: before }) }, n.id);
       return void (mine[i + 1] ?? mine[i - 1])?.focus();
     }
   };
@@ -430,6 +446,37 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     );
   };
 
+  // V285: Liste eines Feldes mit Meldung und „Verschieben nach …“ am Ort
+  const cardsWith = (group: string, list: Note[]) => {
+    const home = cardSpot && shown ? (groupOf(cardSpot.id)?.group ?? cardSpot.group) : '';
+    const spot: Sh.NoticeSpot = cardSpot && shown && home === group ? Sh.noticeSpot(list.map((n) => n.id), cardSpot) : { kind: 'none' };
+    const msg = (
+      <li key="msg" className="kcard__msgrow">
+        <NoticeLine shown={shown} />
+      </li>
+    );
+    return (
+      <>
+        {list.map((n, i) => (
+          <Fragment key={n.id}>
+            {spot.kind === 'before' && spot.at === i && msg}
+            {cardView(n)}
+            {moving === n.id && (
+              <li className="kcard__moverow">
+                <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={n.id} say={say} notice={(m) => notice(m, n.id)} onClose={() => { const id = moving; setMoving(null); focusCard(id); }} />
+              </li>
+            )}
+            {spot.kind === 'after' && spot.at === i && msg}
+          </Fragment>
+        ))}
+        {spot.kind === 'end' && msg}
+      </>
+    );
+  };
+  const spotHome = cardSpot ? (groupOf(cardSpot.id)?.group ?? cardSpot.group) : '';
+  const spotPlaced = !!(cardSpot && shown && (spotHome !== 'u' || unsorted.length > 0)); // leere Ablage zeigt keine Liste
+  const movingShown = !!moving && !!groupOf(moving);
+
   const cell = (q: Sh.Quad) => {
     const list = quads[q];
     const target = lift?.at === q;
@@ -439,7 +486,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
           {Sh.QUAD_NAME[q]}
         </span>
         <div className="mcell__drop" data-cell={q}>
-          <ul className="mcell__list">{list.map(cardView)}</ul>
+          <ul className="mcell__list">{cardsWith(String(q), list)}</ul>
           {!list.length && <p className="mcell__empty">{M.empty}</p>}
         </div>
         {q === 4 && (
@@ -507,10 +554,10 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       )}
       <span id={`${sheetId}-mkeys`} className="sr-only">{M.cardKeys}</span>
       <span className="sr-only" role="status">{M.info(total, unsorted.length)}</span>
-      {moving && (
-        <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={notice} onClose={() => { const id = moving; setMoving(null); focusCard(id); }} />
+      {moving && !movingShown && (
+        <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={(m) => notice(m, moving)} onClose={() => { const id = moving; setMoving(null); focusCard(id); }} />
       )}
-      <NoticeLine shown={shown} />
+      {!spotPlaced && <NoticeLine shown={shown} />}
       {lockMsg && (
         <p className="sheet__msg" role="status">
           <Icon name="lock" size={12} /> {lockText(lockMsg)}
@@ -526,7 +573,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       )}
       <section className="mstrip" data-group="u" aria-label={`${M.unsorted}, ${unsorted.length}`} title={M.unsortedHint}>
         <span className="mstrip__name">{M.unsorted}</span>
-        {unsorted.length ? <ul className="mstrip__list">{unsorted.map(cardView)}</ul> : <span className="mcell__empty">{M.unsortedNone}</span>}
+        {unsorted.length ? <ul className="mstrip__list">{cardsWith('u', unsorted)}</ul> : <span className="mcell__empty">{M.unsortedNone}</span>}
         <div className="todo__new mstrip__new">
           <Icon name="plus" size={14} />
           <input

@@ -130,6 +130,77 @@ export function spotOf(ws: Workspace, viewId: string, noteId: string): SheetSpot
   return c ? { col: c.id, index: c.ids.indexOf(noteId) } : undefined;
 }
 
+/**
+ * V285 (allgemeine Regel „Meldungen am Ort“): Wo steht die Meldung zu einem Eintrag in einer Liste?
+ * Steht der Eintrag noch da (z. B. „alle“ zeigen) → gleich darunter; ist er fort (verschoben, erledigt,
+ * entfernt) → an seiner alten Stelle, also vor dem Eintrag, der nachgerückt ist; war er der letzte → am Ende.
+ * Ohne bekannte Stelle bleibt es beim alten Platz unter der Liste.
+ */
+export type NoticeSpot = { kind: 'none' } | { kind: 'before' | 'after'; at: number } | { kind: 'end' };
+export function noticeSpot(ids: readonly string[], spot: { id: string; at: number } | null): NoticeSpot {
+  if (!spot || spot.at < 0) return { kind: 'none' };
+  const here = ids.indexOf(spot.id);
+  if (here >= 0) return { kind: 'after', at: here };
+  return spot.at < ids.length ? { kind: 'before', at: spot.at } : { kind: 'end' };
+}
+
+/**
+ * V285 (Enrico: „Ich will, dass das Aufgaben in E-Sources werden“): eingefügter Text mit mehreren Zeilen → je Zeile
+ * eine Aufgabe. Listenzeichen („-“, „*“, „•“, „1.“, „- [ ]“) fallen weg, leere Zeilen auch; höchstens 200.
+ * Zeilen aus einer Tabelle (Tabulator oder „| … |“): steht vorn eine Nummer, wird sie Teil des Titels
+ * („12. Was tun“); die übrigen Spalten kommen in den Text, beschriftet mit ihrem Spaltenkopf, leere fallen weg.
+ * Eine einzelne Zeile gibt [] zurück – dann fügt das Feld ganz normal ein.
+ */
+export type PasteItem = { title: string; body?: string };
+const NUM = /^\d+[.)]?$/;
+const cellsOf = (l: string): string[] =>
+  l.includes('\t') ? l.split('\t').map((c) => c.trim()) : /^\|.*\|$/.test(l) ? l.slice(1, -1).split('|').map((c) => c.trim()) : [l];
+export function pasteItems(text: string): PasteItem[] {
+  const rows = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !/^[-:| \t]+$/.test(l))
+    .map(cellsOf);
+  let head: string[] = [];
+  if (rows.length > 1 && rows[0].length > 1 && !rows[0].some((c) => NUM.test(c)) && NUM.test(rows[1][0] ?? '')) head = rows.shift()!;
+  const out: PasteItem[] = [];
+  for (const r of rows) {
+    if (r.length === 1) {
+      const t = r[0].replace(/^(?:[-*•–]\s+)?(?:\[[ xX]\]\s+)?(?:\d+[.)]\s+)?/, '').trim();
+      if (t) out.push({ title: t });
+      continue;
+    }
+    const lead = NUM.test(r[0]) ? 1 : 0;
+    const title = (lead ? `${r[0].replace(/[.)]$/, '')}. ` : '') + (r[lead] ?? '');
+    const body = r
+      .slice(lead + 1)
+      .map((c, i) => (c ? (head[lead + 1 + i] ? `${head[lead + 1 + i]}: ${c}` : c) : ''))
+      .filter(Boolean)
+      .join('\n\n');
+    if (title.trim()) out.push(body ? { title: title.trim(), body } : { title: title.trim() });
+  }
+  return out.length > 1 ? out.slice(0, 200) : [];
+}
+
+/**
+ * V285: eingefügte Tabelle als HTML (Doc, Word, Excel, Numbers) → Zeilen mit Tabulator zwischen den Zellen, für
+ * `pasteItems`. Als reiner Text kommt dort oft jede Zelle in einer eigenen Zeile an – dann würden Spalten zu Aufgaben.
+ * Ohne Tabelle: ''.
+ */
+export function tableText(html: string): string {
+  if (!/<table[\s>]/i.test(html)) return '';
+  const ent = (t: string) =>
+    t.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const rows: string[] = [];
+  for (const tr of html.match(/<tr[\s>][\s\S]*?<\/tr>/gi) ?? []) {
+    const cells = (tr.match(/<t[dh][\s>][\s\S]*?<\/t[dh]>/gi) ?? []).map((c) =>
+      ent(c.replace(/<br\s*\/?>/gi, ' ').replace(/<\/(p|div|li)>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(),
+    );
+    if (cells.some(Boolean)) rows.push(cells.join('\t'));
+  }
+  return rows.join('\n');
+}
+
 export function moveToSheet(ws: Workspace, noteId: string, from: string, to: string, act: No.Act = {}, at?: SheetSpot): CardResult {
   const n = No.noteById(ws, noteId);
   const v = No.viewById(ws, to);
@@ -321,12 +392,14 @@ export function sortNotes(list: Note[], order: TodoOrder): Note[] {
 }
 
 /** Neue Aufgabe im Sheet (oben im To-do am Ende; Kanban in Spalte; Matrix ungeordnet). */
-export function addTask(ws: Workspace, viewId: string, title: string, opts: No.Act & { col?: string; index?: number; id?: string } = {}): { ws: Workspace; id: string } | null {
+export function addTask(ws: Workspace, viewId: string, title: string, opts: No.Act & { col?: string; index?: number; id?: string; body?: string } = {}): { ws: Workspace; id: string } | null {
   const v = No.viewById(ws, viewId);
   if (!v || !title.trim()) return null;
   // V120: Karten auf dem Kanban eines Projekts gehören zum Projekt
   const pj = v.owner?.kind === 'project' ? { project: v.owner.id } : {};
-  const c = No.createNote(ws, { title: '', text: headText(title), ...pj }, opts);
+  // V285: Text unter der Überschrift (eingefügte Tabellenzeilen) – jede Zeile ein Absatz
+  const body = opts.body?.trim() ? `\n\n${opts.body.trim().split(/\n\n/).map((l) => ND.escInline(l)).join('\n\n')}` : '';
+  const c = No.createNote(ws, { title: '', text: headText(title) + body, ...pj }, opts);
   if (v.kind === 'kanban') {
     const col = opts.col ?? v.cols?.[0]?.id;
     if (!col) return null;

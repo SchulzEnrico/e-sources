@@ -457,7 +457,7 @@ export type Action =
   | { type: 'inboxFromProject'; note: string; project?: string; by?: string }
   // F-206 Schritt 7 (V86): To-do, Kanban, Eisenhower
   | { type: 'sheetDone'; note: string; here?: string; by?: string }
-  | { type: 'sheetAdd'; view: string; title: string; note: string; col?: string; index?: number; by?: string }
+  | { type: 'sheetAdd'; view: string; title: string; note: string; col?: string; index?: number; by?: string; body?: string }
   | { type: 'sheetShift'; view: string; note: string; by: number }
   | { type: 'sheetRemove'; view: string; note: string; by?: string }
   | { type: 'sheetRestore'; view: NoteView }
@@ -919,7 +919,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'sheetDone':
       return Sh.toggleDone(ws, a.note, a.here, { by: a.by });
     case 'sheetAdd':
-      return Sh.addTask(ws, a.view, a.title, { by: a.by, id: a.note, col: a.col, index: a.index })?.ws ?? ws;
+      return Sh.addTask(ws, a.view, a.title, { by: a.by, id: a.note, col: a.col, index: a.index, ...(a.body ? { body: a.body } : {}) })?.ws ?? ws;
     case 'sheetShift':
       return No.viewById(ws, a.view)?.kind === 'eisenhower' ? Sh.shiftInQuad(ws, a.view, a.note, a.by < 0 ? -1 : 1) : Sh.shiftIn(ws, a.view, a.note, a.by);
     case 'sheetRemove':

@@ -13735,3 +13735,64 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
   .nedit .nref.is-gone { color: GrayText; border-color: GrayText; }
   .nref-pick__item.is-sel { outline: 2px solid Highlight; }
 }
+
+/* V285 (Regel „Meldungen am Ort“, gleicher Aufbau wie V284 im Notizblock): in der To-do-Liste stehen
+   „Verschieben nach …“ und die Meldung mit „Rückgängig“ an der Stelle des Eintrags, nicht am Listenende */
+.todo__msgrow, .todo__moverow { list-style: none; margin: 0; }
+.todo__msgrow > .sheet__msg, .todo__moverow > .sheet__move { width: 100%; box-sizing: border-box; margin: 0; }
+
+/* V285 (Enrico 18:13 „Die Schrift in den Stacks usw. kann größer“) – allgemeine Regel „Lesbare Mindestgröße“:
+   Namen in Listen und Leisten mindestens 13 px, Beischriften (Zähler, Zustand, Schilder) mindestens 12 px.
+   Gemessen im Browser: Stack 11,2 / 10 px, Fenstername 10 px, Spalten-Zustand 10 px, Schilder 11 px. */
+:root { --fs-name: 13px; --fs-aside: 12px; }
+.stack__item, .stack__input { font-size: var(--fs-name); }
+.stack__row, .stack__item { min-height: 22px; }
+.stack.is-ovf-long .stack__item { flex: 0 0 24px; }
+.stack:hover .stack__label, .stack:focus-within .stack__label, .stack.is-open .stack__label, .stack__count { font-size: var(--fs-aside); }
+.stack:hover .stack__inner, .stack:focus-within .stack__inner, .stack.is-open .stack__inner, .stack.is-ovf-long .stack__inner { width: 170px; }
+.win__name { font-size: max(var(--fs-aside), 1em); }
+.kcol__state, .kcol__over { font-size: var(--fs-aside); }
+.sign, .nblock__draft { font-size: var(--fs-aside); }
+
+/* V285 (allgemeine Regel „Chips in einer Leiste behalten ihre Breite“): in der schmalen Task-Desk-Leiste (Pad über dem
+   Task Desk) schrumpften die Listenpunkte und brachen nach jedem Buchstaben um. Die Leiste scrollt, der Chip bleibt eine Zeile. */
+.tdk__striplist > li { flex: none; }
+.tdk__striplist .tdk__duebtn { max-width: 16em; }
+.tdk__striplist :is(.tdk__duetitle, .tdk__duewhere) { display: block; max-width: 15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.tdk__duewhere { font-size: var(--fs-aside); }
+.kcard__msgrow, .kcard__moverow { list-style: none; margin: 0; }
+.kcard__msgrow > .sheet__msg, .kcard__moverow > .sheet__move { width: 100%; box-sizing: border-box; margin: 0; }
+
+/* V285 (Enrico 18:34 „Der Überschriften-Button ist anders als die ganzen anderen Scrollbuttons“) – allgemeine Regel
+   „Ein Umschalt-Rad sieht überall gleich aus“: das Überschrift-Rad trug noch den erhabenen Leistenknopf um das Glas und
+   kleinere Schrift. Jetzt wie .mwheel: nur das Glas, Schrift 14 px, 28 px hoch; Fokus-Ring am Glas wie bei den anderen. */
+.nedit__tools button.nedit__hbtn,
+.pad .nedit__tools button.nedit__hbtn,
+.nedit__tools button.nedit__hbtn:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
+  padding: 2px 1px;
+  min-height: 0;
+  align-self: center;
+  font-size: 14px;
+  outline: none;
+}
+.nedit__hbtn .nedit__hwheel .rpick__wheelwrap { height: 22px; }
+.nedit__hbtn .nedit__hwheel .rpick__val { font-size: 14px; }
+.nedit__hbtn[aria-pressed='true'] .nedit__hwheel .rpick__val { color: #fff; }
+.nedit__hbtn:focus-visible .nedit__hwheel .rpick__wheelwrap {
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 3px var(--bg),
+    0 0 0 5px rgb(var(--accent-rgb)),
+    0 0 0 6px var(--text),
+    0 0 14px 4px rgba(var(--accent-rgb), 0.5),
+    0 4px 6px -2px rgba(0, 0, 0, 0.75);
+}
+@media (forced-colors: active) { .nedit__hbtn:focus-visible { outline: 2px solid Highlight; } }
+/* V285 (Enrico 18:39 „ist immer noch da“): der eckige Rahmen war das Auswahl-Band des alten Rads (.rpick__band) –
+   das Glas-Rad hat keins; und die Knopf-Grundregel der Darstellung legte den Schatten wieder an (höhere Spezifität). */
+.nedit__tools .nedit__hbtn .nedit__hwheel .rpick__band { display: none !important; }
+.nedit__tools button.nedit__hbtn { box-shadow: none !important; background: transparent !important; border-color: transparent !important; }

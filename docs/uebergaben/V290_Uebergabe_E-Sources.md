@@ -1,0 +1,42 @@
+# V290 – Übergabe E-Sources
+
+Stand: 05.12.2026 · Chat V290 · Nächster Chat: **V291 E-Sources**
+
+## Startanweisung für den neuen Chat
+
+> Das ist Chat **V291 E-Sources**. Lies diese Übergabedatei, dann im Lastenheft **„Gebaut V290“**, **F-273**, **F-271** und die Leitlinien wie in `V192_Uebergabe_E-Sources.md`. **Docs prüfen** wie in `V284_Uebergabe_E-Sources.md` – weiter **32 Docs** (Kennungen per `grep` wie in `V275_Uebergabe_E-Sources.md` plus Doc V282 `5a1a7853-2e38-4010-8ea0-2c33901dc692`; Abfrage je Doc `query` mit `container: {kind: "project", id}`, `object: "utterance"`). Doc V272 Start-Prüfliste `a1559ad3-8709-4c66-8087-308f3f2adfe1`, Knoten `6b68f17f-6a96`: **jetzt 80 Punkte**, Spalte „Befund Enrico“ lesen (Tabelle `memxwjne4af.2224`, **rev 17**; Spalten: Nr · Was tun · Erwartet · Befund; ist die Doc-rev unverändert, ist auch „Befund“ leer). Lesen geht am schnellsten mit `payload: {kind: "search", parentId: "memxwjne4af.2224", text: "<Wort>"}`. Doc V282 Knoten `49709289-ad07` (`engine: "prose"`, `payload: {kind: "view", outline: true}`, rev 6). Stand V290: alle 32 ohne neue Kommentare (neueste weiter 28./29.11.), „Befund Enrico“ leer. Feedback in E-Sources nur lesend prüfen wie V274 (Ergebnis V290: `null`).
+>
+> **Enrico 05.12.: Heute (Sa) und morgen (So) so viel wie möglich bauen; Testphase in Teilen morgen, ab Montag 07.12.** Schwerpunkt: **Recherche, Notizen, Dokumente/Docs, Tasks** – Funktion, Zusammenspiel, UX/UI. Projektmanagement (F-253 Schritt 6) ruht. **„So automatisiert wie möglich“**, eingebauten Browser selbst mit `browser.show()` nach vorn holen (V289 und V290: blieb `false` – Fokus lässt sich dann nicht setzen; Funktion per Seitenskript `page.evaluate` prüfen, Fokus-Prüfungen in die Prüfliste). **„Wir bauen nach deinen Vorschlägen.“** **Nicht nach einem neuen Wunsch fragen.**
+>
+> **Zuerst Enricos Rückmeldung** (Chat, Feedback, Docs V272 und V282) – jede Korrektur als allgemeine Regel, Lesbarkeit mit dem Kontrast-Messer. **Danach (Funktion vor Design)** „Offen für V291“. Online-Bau von V290 auf https://github.com/SchulzEnrico/e-sources/actions im eingebauten Browser lesen: `browser.tabs.create('about:blank')`, dann `goto(url)`; die Seite aktualisiert sich bei verdecktem Browser nicht von selbst – `page.reload()` und `getByRole('listitem').filter({hasText:'V290'}).first().getAttribute('aria-label')` lesen („completed successfully“). Neue Funktionen in den Erklär-Katalog.
+>
+> **Prüfliste (F-269):** neue Prüfpunkte hinten an `PRUEFLISTE` in `web/src/workspace/pruefliste.ts` (**ans Ende hinter 80**, Nummer nie wiederverwenden; ☑ immer mit U+FE0E) **und kurz ins Doc V272** (Zeile per `insert` mit `side: "end"` an Tabelle `memxwjne4af.2224`, `as: "blocks"`, vier Zellen, vierte leer; Kopfzeile per `find` „(1–80)“ ersetzen, „(V290) “ ebenso). `PRUEF_REV` steht auf **4**.
+>
+> **Werkzeuge** wie V285 (Test-Gerüst: `sed -n 11,17p docs/uebergaben/V157_Uebergabe_E-Sources.md > $HOME/s.sh; bash $HOME/s.sh`, dann `timeout 178` und die `KEEP`-Zeile aus V279 per `sed`; Übersetzen im Ordner `web`: `cp ../docs/uebergaben/tp.js $HOME/tp.js; node $HOME/tp.js`), Liste jetzt **135** Dateien: erste Hälfte `TESTS="$(head -68 $HOME/all.txt | tr '\n' ' ')"`, zweite `KEEP=1 TESTS="$(tail -n +69 …)"`. Ausgabe immer in eine Datei umleiten und nur `FAIL`/`rot`-Zeilen mit `cut -c1-250` zeigen. **Typprüfung ganz:** `timeout 175 npx tsc --noEmit -p .`. **Prüfen ohne sichtbaren Browser:** Notiz per `window.dispatchEvent(new CustomEvent('es-note-open', {detail: id}))` öffnen, Knöpfe per `page.evaluate` klicken/lesen; Module lassen sich im Seitenskript mit `await import('/src/workspace/<datei>.ts')` laden. Vor der Übergabe `python3 tools/live_project.py V<n> <JJJJ-MM-TT>` und `gpm.test.ts` Z. 761 (zurzeit **237 / 241**); Handbuch mitführen; am Ende Commit-Text, Begrüßungstext + Projektstand; **immer Deutsch**; bei ca. 80 % auf die Übergabe hinweisen.
+
+**Tests V290:** **1623** grün (**135** `*.test.ts`, neu `v290.test.ts` 11; `v289.test.ts` an `skipIds` angepasst), `npx tsc --noEmit -p .` sauber. Dateiformat unverändert.
+
+## Was in V290 geschah
+
+1. **Docs geprüft:** alle 32 ohne neue Kommentare, „Befund Enrico“ leer (V272 rev 12), Doc V282 unverändert (rev 6), Feedback `null`, keine Rückmeldung im Chat. **Online:** Bau V289 erfolgreich (Lauf #327, 1 min 49 s).
+2. **F-273 Rückweg (Vorschlag Claude, Notizen ↔ Tasks):** Nach „n Punkte als Aufgaben …“ wird jeder übernommene Punkt in der Notiz zum Verweis `[[Titel|id]]` auf seine Aufgabe – auch, wenn die Aufgabe im Ziel schon stand (`splitPoints` liefert `skipIds`). `noteTasks.ts`: `pointRef`, `openPoints(md, title, isTask)` (verknüpfte Punkte zählen nicht mehr), `isTaskNote`, `PointLink`, `linkPoints`/`unlinkPoints` (alter Wortlaut je Aufgabe in `back`), `linkNotePoints`/`unlinkNotePoints` (Text **und** Entwurf). Aktionen `notePointsLink`/`notePointsBack` (`useWorkspace.ts`, Import `NK`, weil `NT` schon `noteTree` ist). Punkte mit eigenem Verweis bleiben unberührt. Texte `ptLinked`, `ptUnlinked`, `ptBack` ergänzt (de/en).
+3. **Beim Prüfen gefunden – allgemeine Regeln:** (1) **Fokus geht nie verloren, auch wenn der Auslöser erst später verschwindet:** Die Notiz wird nach dem Anlegen erst in einem späteren Zeichnen neu gezeichnet; der Fokus-Aufruf traf noch den alten Knopf → Seite. Jetzt setzt `NoteTaskOut` nach jedem Zeichnen im Fenster von 800 ms nach (Knopf, sonst „Rückgängig“, sonst Meldung mit `tabIndex=-1`). (2) **Keine „0 …“-Angaben:** Auswahlzeile „0 neue Aufgaben, 2 schon da“ → „alle schon da“ (`ptRow`, de/en).
+4. **F-271 weiter (Vorschlag Claude):** Der Kalender der Uhr zeigt die späteren Termine einer Routine: `repeat.ts` `dueSeries(due, r, from, to, max)`, `deskCalendar.ts` `CalItem.again`, Liste des Tags mit „· ↻ Wiederholung“ (↻ `aria-hidden`, Hinweis `againHint`), `.clk-item--again` in `--faded` (nie opacity), Punkt hohl. In „Alle Aufgaben“ bleibt eine Routine eine Zeile (bewusst).
+5. Im Browser geprüft (Prüfnotiz Punkte → „Eingang“): Verknüpfen, Meldung „Alle Punkte stehen schon … Die Punkte führen jetzt zu ihren Aufgaben.“, Rückgängig stellt den Wortlaut her, Knopf zurück. Fokus bei verdecktem Browser nicht prüfbar → Prüfpunkt 79. Testdaten haben keine wiederkehrende Aufgabe mehr → Kalender durch Tests geprüft, Aussehen Prüfpunkt 80.
+6. Prüfpunkte **79–80** (78 an das neue Verhalten angepasst), Doc V272 ergänzt (rev 17, „(1–80)“, „(V290)“, Zeile 78 angepasst), Handbuch (Kap. 5 zwei Absätze, Änderungsverzeichnis), Hilfe „Wiederkehrende Aufgaben“ und „Aufgaben und Task Desk“ (de/en), Erklär-Katalog `noteTaskOut` (de/en), Lastenheft F-271, F-273, „Gebaut V290“, APP_VERSION V290, Live-Projekt V290 (241 F-Punkte, 193 fertig, 18 teilweise, 26 offen).
+
+## Offen für V291
+
+- Rückmeldung zu V287–V290 (Wiederholen, Dokument aus Notiz/Sheet, Haken, Punkte als Aufgaben und Rückweg, Wiederholungen im Kalender, Fokus nach dem Schließen).
+- Fokus-Prüfungen im sichtbaren Browser nachholen: „Punkte als Aufgaben“ (Esc in der Auswahl → Knopf; nach dem Übernehmen Fokus auf „Rückgängig“, nach Rückgängig auf dem Knopf).
+- Kalender der Uhr mit einer wiederkehrenden Testaufgabe am Bildschirm ansehen und in allen 15 Darstellungen messen (`.clk-item--again`).
+- F-273 Idee: Fälligkeit/Zuständig der Notiz wahlweise mitgeben (als Umschalt-Rad in der Auswahl, Regel „Umschalter als Rad“). Weitere Idee: Erledigt man die Aufgabe, wird der Punkt in der Notiz abgehakt (Rückweg auch für den Zustand).
+- F-271: Ende einer Serie – erst nach Enricos Rückmeldung.
+- Doc V272: Punkte 1–65 noch in der kurzen Fassung – bei Gelegenheit an `pruefliste.ts` angleichen (Spalte „Befund“ erhalten).
+- Frage an Enrico (ohne Antwort so lassen): Neuer Tab merkt sich die letzte Stellung von „Zeigen“ – soll „+“ immer mit der Adresszeile beginnen?
+- F-268 Graph später; F-253 Schritt 6 ruht; Fragen aus V260/V267.
+- Testdaten auf localhost: „Prüfnotiz Punkte“ (Id `pruef-punkte-v289`, darf weg) – Punkte wieder im alten Wortlaut, ihre Aufgaben „BAFA anrufen“ und „Angebot vergleichen“ stehen in „Eingang“ (aus V290, dürfen weg); aus V288 „Notizblock 2.docx“, „Notizblock 2 2.docx“, „Kanban-Board.docx“.
+
+## Prüfliste für Enrico
+
+In E-Sources: Task Desk › „Prüfliste Testphase“ (80 Punkte, Schritt für Schritt; steht nicht in „Alle Aufgaben“). Befunde ins Doc **„V272 – Start-Prüfliste“** (Spalte „Befund Enrico“) oder über Feedback (Alt/⌥+F). Neu: **79** Punkte führen zu ihren Aufgaben · **80** Wiederholungen im Kalender.

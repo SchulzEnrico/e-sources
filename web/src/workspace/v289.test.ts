@@ -100,7 +100,7 @@ describe('V289 Punkte als Aufgaben', () => {
   });
   it('schon vorhandene Aufgabe (gleicher Titel) wird übersprungen', () => {
     const v = ws.noteViews[1];
-    expect(NT.splitPoints(ws, v, ['BAFA anrufen', 'Neu'])).toEqual({ add: ['Neu'], skip: ['BAFA anrufen'] });
+    expect(NT.splitPoints(ws, v, ['BAFA anrufen', 'Neu'])).toEqual({ add: ['Neu'], skip: ['BAFA anrufen'], skipIds: ['t1'] });
   });
   it('addTask mit bodyMd: Verweis bleibt ein Verweis (nicht maskiert), ohne bodyMd maskiert wie bisher', () => {
     const md = Sh.addTask(ws, 'z', 'X', { id: 'x1', body: 'Aus der Notiz [[Recherche|n]]', bodyMd: true })!.ws;

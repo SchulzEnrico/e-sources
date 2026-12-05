@@ -12740,6 +12740,10 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 button.clk-item__open:hover, button.clk-item__open:focus-visible { background: rgba(var(--accent-rgb), 0.12); border-radius: 4px; }
 .clk-item__kind { color: var(--muted); font-size: var(--fs-aside); }
 .clk-item--done .clk-item__open { text-decoration: line-through; }
+/* V290 (F-271): späterer Termin einer Routine – zurückgenommen in --faded (nie opacity, Regel V258), Punkt hohl */
+.clk-item--again .clk-item__open { color: var(--faded); }
+.clk-item--again .clk-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.clk-item__again { color: var(--faded); }
 .clk-add { display: flex; gap: 4px; margin-top: 6px; }
 .clk-add input { flex: 1 1 auto; min-width: 0; }
 .clk-msg { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; }

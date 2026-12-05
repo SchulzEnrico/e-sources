@@ -731,13 +731,19 @@ function CalendarPart(props: { ws: Workspace; dispatch: Dispatch<Action>; prefs:
         {list.length ? (
           <ul>
             {list.map((x, i) => (
-              <li key={i} className={`clk-item clk-item--${x.kind}${x.done ? ' clk-item--done' : ''}`}>
+              <li key={i} className={`clk-item clk-item--${x.kind}${x.done ? ' clk-item--done' : ''}${x.again ? ' clk-item--again' : ''}`}>
                 <span className={`clk-dot clk-dot--${x.kind}`} aria-hidden="true" />
                 <span className="clk-item__time">{x.time ?? T.allDay}</span>
                 {x.note || x.project ? (
                   <button type="button" className="clk-item__open" onClick={() => open(x)}>
                     <span className="clk-item__kind">{KIND_WORD(x)}</span> {x.title}
                     {x.done ? ` · ${T.done}` : ''}
+                    {x.again && (
+                      <span className="clk-item__again" title={T.againHint}>
+                        {' · '}
+                        <span aria-hidden="true">↻</span> {T.again}
+                      </span>
+                    )}
                   </button>
                 ) : (
                   <span className="clk-item__open">

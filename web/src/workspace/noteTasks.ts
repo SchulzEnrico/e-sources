@@ -6,17 +6,32 @@
  * zweimaliges Übernehmen nichts doppelt anlegt. Rein (ohne Browser), für Tests.
  */
 import * as ND from './noteDoc';
-import { idsIn, noteById, titleOf, viewsOf } from './notes';
+import { idsIn, noteById, titleOf, updateNote, viewsOf, type Act } from './notes';
 import { isTaskSheet } from './taskDesk';
-import type { NoteView, Workspace } from './types';
+import type { Note, NoteView, Workspace } from './types';
 
-/** Offene Punkte ☐ des Textes als schlichte Titel (Formatierung weg, Verweise als Titel), ohne leere und doppelte. */
-export function openPoints(md: string, title?: (id: string) => string | undefined): string[] {
+/** Schlichter Titel eines Punktes (Formatierung weg, Verweise als Titel). */
+const plainPoint = (text: string, title?: (id: string) => string | undefined): string =>
+  ND.plainOf(ND.parseInline(ND.refsPlain(text, title))).replace(/\s+/g, ' ').trim();
+
+/** V290: Kennung, wenn der Punkt nur aus einem Verweis besteht (`[[Titel|id]]`), sonst undefined. */
+export function pointRef(text: string): string | undefined {
+  const m = /^\s*\[\[[^[\]|\n]+\|([^[\]|\n\s]+)\]\]\s*$/.exec(text);
+  return m?.[1];
+}
+
+/**
+ * Offene Punkte ☐ des Textes als schlichte Titel (Formatierung weg, Verweise als Titel), ohne leere und doppelte.
+ * V290 (F-273 Rückweg): `isTask` – Punkte, die nur noch auf eine Aufgabe verweisen, sind schon übernommen und zählen nicht.
+ */
+export function openPoints(md: string, title?: (id: string) => string | undefined, isTask?: (id: string) => boolean): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const b of ND.parseDoc(md)) {
     if (b.k !== 'task' || b.done) continue;
-    const t = ND.plainOf(ND.parseInline(ND.refsPlain(b.text, title))).replace(/\s+/g, ' ').trim();
+    const r = pointRef(b.text);
+    if (r && isTask?.(r)) continue;
+    const t = plainPoint(b.text, title);
     const key = t.toLowerCase();
     if (!t || seen.has(key)) continue;
     seen.add(key);
@@ -34,17 +49,95 @@ export function taskTargets(ws: Workspace, noteId: string, q = ''): NoteView[] {
 }
 
 /** Welche Punkte neu sind und welche im Sheet schon als Aufgabe (gleicher Titel, Groß/klein egal) stehen. */
-export function splitPoints(ws: Workspace, v: NoteView, points: string[]): { add: string[]; skip: string[] } {
-  const have = new Set(
-    idsIn(v)
-      .map((id) => noteById(ws, id))
-      .filter((n) => !!n)
-      .map((n) => titleOf(n!).trim().toLowerCase()),
-  );
+export function splitPoints(ws: Workspace, v: NoteView, points: string[]): { add: string[]; skip: string[]; skipIds: string[] } {
+  const have = new Map<string, string>();
+  for (const id of idsIn(v)) {
+    const n = noteById(ws, id);
+    const k = n ? titleOf(n).trim().toLowerCase() : '';
+    if (k && !have.has(k)) have.set(k, id);
+  }
   const add: string[] = [];
   const skip: string[] = [];
-  for (const p of points) (have.has(p.toLowerCase()) ? skip : add).push(p);
-  return { add, skip };
+  const skipIds: string[] = [];
+  for (const p of points) {
+    const id = have.get(p.toLowerCase());
+    if (id) {
+      skip.push(p);
+      skipIds.push(id);
+    } else add.push(p);
+  }
+  return { add, skip, skipIds };
+}
+
+/** Ist die Notiz eine Aufgabe (steht sie in einem Aufgaben-Sheet)? */
+export const isTaskNote = (ws: Workspace, id: string): boolean => viewsOf(ws).some((v) => isTaskSheet(v) && idsIn(v).includes(id));
+
+/** Ein übernommener Punkt: sein schlichter Titel (klein) → Kennung und Titel der Aufgabe. */
+export interface PointLink {
+  key: string;
+  id: string;
+  title: string;
+}
+
+/**
+ * V290 (F-273 Rückweg, Vorschlag Claude): Offene Punkte, die eben Aufgabe wurden (oder dort schon standen), werden im
+ * Text zum Verweis auf ihre Aufgabe – `☐ [[Titel|id]]`. Der Punkt bleibt lesbar, führt per Klick zur Aufgabe, und
+ * die Aufgabe zeigt die Notiz unter „Erwähnt in“. Punkte mit eigenem Verweis bleiben unberührt (nichts geht verloren).
+ * `back` merkt den alten Wortlaut je Aufgabe – für Rückgängig.
+ */
+export function linkPoints(md: string, links: PointLink[], title?: (id: string) => string | undefined): { md: string; back: Record<string, string> } {
+  const back: Record<string, string> = {};
+  if (!links.length) return { md, back };
+  const todo = new Map(links.map((l) => [l.key, l]));
+  let hit = false;
+  const blocks = ND.parseDoc(md).map((b) => {
+    if (b.k !== 'task' || b.done || ND.refIds(b.text).length) return b;
+    const l = todo.get(plainPoint(b.text, title).toLowerCase());
+    if (!l) return b;
+    todo.delete(l.key);
+    back[l.id] = b.text;
+    hit = true;
+    return { ...b, text: ND.refMd(l.title, l.id) };
+  });
+  return hit ? { md: ND.serializeDoc(blocks), back } : { md, back };
+}
+
+/** Rückgängig zu `linkPoints`: Punkte, die nur auf eine dieser Aufgaben verweisen, bekommen ihren alten Wortlaut zurück. */
+export function unlinkPoints(md: string, back: Record<string, string>): string {
+  let hit = false;
+  const blocks = ND.parseDoc(md).map((b) => {
+    const r = b.k === 'task' ? pointRef(b.text) : undefined;
+    if (!r || !(r in back)) return b;
+    hit = true;
+    return { ...b, text: back[r] };
+  });
+  return hit ? ND.serializeDoc(blocks) : md;
+}
+
+/** Auf Text und Entwurf der Notiz anwenden (der Entwurf soll den gespeicherten Text nicht wieder zurückholen). */
+function onNote(ws: Workspace, id: string, f: (md: string) => string, act: Act): Workspace {
+  const n = noteById(ws, id);
+  if (!n) return ws;
+  const text = f(n.text ?? '');
+  let out = text !== (n.text ?? '') ? updateNote(ws, id, { text }, act) : ws;
+  const dt = n.draft?.fields.text;
+  if (typeof dt === 'string') {
+    const nd = f(dt);
+    if (nd !== dt) out = { ...out, notes: (out.notes ?? []).map((x: Note) => (x.id === id && x.draft ? { ...x, draft: { ...x.draft, fields: { ...x.draft.fields, text: nd } } } : x)) };
+  }
+  return out;
+}
+
+export function linkNotePoints(ws: Workspace, id: string, links: PointLink[], act: Act = {}): Workspace {
+  const title = (rid: string) => {
+    const n = noteById(ws, rid);
+    return n ? titleOf(n) : undefined;
+  };
+  return onNote(ws, id, (md) => linkPoints(md, links, title).md, act);
+}
+
+export function unlinkNotePoints(ws: Workspace, id: string, back: Record<string, string>, act: Act = {}): Workspace {
+  return onNote(ws, id, (md) => unlinkPoints(md, back), act);
 }
 
 /** Text der neuen Aufgabe: Herkunft als Verweis auf die Notiz. */

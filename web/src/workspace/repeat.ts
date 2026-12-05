@@ -43,6 +43,18 @@ export function nextDue(due: string, r: NoteRepeat, today: string): string {
   return d;
 }
 
+/**
+ * V290 (F-271, Vorschlag Claude): Die späteren Termine einer Wiederholung – Schritt für Schritt ab „fällig“ (der
+ * Termin selbst gehört nicht dazu), nur die im Zeitraum `from`…`to`, höchstens `max`. Für Kalender und Vorschau.
+ */
+export function dueSeries(due: string, r: NoteRepeat, from: string, to: string, max = 400): string[] {
+  const base = Number(due.slice(8, 10));
+  const out: string[] = [];
+  let d = step(due, r, base);
+  for (let i = 0; d <= to && out.length < max && i < 4000; i++, d = step(d, r, base)) if (d >= from) out.push(d);
+  return out;
+}
+
 const dayDiff = (a: string, b: string) => Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86400000);
 const shift = (day: string, n: number) => {
   const d = toDate(day);

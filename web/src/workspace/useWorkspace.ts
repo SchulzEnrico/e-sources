@@ -32,6 +32,7 @@ import { setSortRename, sortAll, sortInto } from './sortHelp';
 import { setCategoryIcon, setCategoryTint, setPanelCategory, setPanelNewCategory } from './category';
 import * as Cs from './cases';
 import * as NS from './noteSources';
+import * as NK from './noteTasks';
 import * as No from './notes';
 import * as Ink from './ink';
 import * as Pd from './pads';
@@ -408,6 +409,9 @@ export type Action =
   | { type: 'noteForward'; id: string; to: string; by?: string }
   | { type: 'noteState'; id: string; state: NoteState; reason?: string; by?: string }
   | { type: 'noteDelete'; id: string; keepChildren?: boolean }
+  /** V290 (F-273 Rückweg): übernommene Punkte der Notiz verweisen auf ihre Aufgaben – und zurück (Rückgängig). */
+  | { type: 'notePointsLink'; id: string; links: NK.PointLink[]; by?: string }
+  | { type: 'notePointsBack'; id: string; back: Record<string, string>; by?: string }
   | { type: 'noteRestore'; undo: No.NoteUndo; by?: string }
   // F-206 Schritt 3: Pads (Ids kommen vom Aufrufer, damit er weiß, was entsteht)
   | { type: 'padNew'; desk: string; id: string; sheet: string; place?: PadPlace }
@@ -1091,6 +1095,10 @@ function step(ws: Workspace, a: Action): Workspace {
     }
     case 'noteUndoDiscard':
       return No.undoDiscard(ws, a.undo, { by: a.by });
+    case 'notePointsLink':
+      return NK.linkNotePoints(ws, a.id, a.links, { by: a.by });
+    case 'notePointsBack':
+      return NK.unlinkNotePoints(ws, a.id, a.back, { by: a.by });
     case 'noteDelete':
       return No.deleteNote(ws, a.id, { keepChildren: a.keepChildren })?.ws ?? ws;
     case 'noteRestore':

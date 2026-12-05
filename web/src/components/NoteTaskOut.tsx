@@ -5,7 +5,7 @@
  * Die Meldung steht am Ort, mit „Rückgängig“; der Fokus bleibt auf dem Knopf (Regel „Fokus zurück zum Auslöser“).
  * Aufbau und Aussehen wie die Dokument-Zeile darüber (Leitsatz „weitestgehend gleicher Aufbau“).
  */
-import { type Dispatch, type KeyboardEvent, useRef, useState } from 'react';
+import { type Dispatch, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
@@ -22,32 +22,73 @@ export function NoteTaskOut({ ws, note, dispatch, by }: { ws: Workspace; note: N
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const undoBtn = useRef<HTMLButtonElement>(null);
+  const msgEl = useRef<HTMLSpanElement>(null);
+  const want = useRef(0);
+  // Regel „Fokus geht nie verloren“ (V290): Das Anlegen ändert die Notiz erst in einem späteren Zeichnen – verschwindet
+  // der Knopf dabei, setzt jedes Zeichnen im kurzen Fenster danach den Fokus nach (Knopf, sonst Rückgängig, sonst Meldung).
+  useEffect(() => {
+    if (!want.current) return;
+    if (Date.now() - want.current > 800) {
+      want.current = 0;
+      return;
+    }
+    const t = btn.current ?? undoBtn.current ?? msgEl.current;
+    if (t && document.activeElement !== t) t.focus({ preventScroll: true });
+  });
   const refTitle = (id: string) => {
     const n = No.noteById(ws, id);
     return n ? No.titleOf(n) : undefined;
   };
-  const points = NT.openPoints(note.text ?? '', refTitle);
+  // V290 (F-273 Rückweg): Punkte, die schon auf ihre Aufgabe verweisen, zählen nicht mehr
+  const points = NT.openPoints(note.text ?? '', refTitle, (id) => NT.isTaskNote(ws, id));
   if (!points.length && !msg) return null;
   const targets = open ? NT.taskTargets(ws, note.id, q) : [];
-  const back = () => window.setTimeout(() => btn.current?.focus(), 0);
+  // Regel „Fokus geht nie verloren“: zurück auf den Knopf – ist er weg (alle Punkte übernommen), auf „Rückgängig“ bzw. die Meldung
+  const back = () => {
+    want.current = Date.now();
+    window.setTimeout(() => (btn.current ?? undoBtn.current ?? msgEl.current)?.focus(), 0);
+  };
   const close = () => {
     setOpen(false);
     setQ('');
     back();
   };
   const take = (v: NoteView) => {
-    const { add, skip } = NT.splitPoints(ws, v, points);
+    const { add, skip, skipIds } = NT.splitPoints(ws, v, points);
     setOpen(false);
     setQ('');
     back();
-    if (!add.length) return setMsg({ text: TX.ptAllThere(v.name) });
     const body = NT.pointBody(TX.ptFrom, No.titleOf(note), note.id);
     const ids = add.map(() => newId());
     add.forEach((title, k) => dispatch({ type: 'sheetAdd', view: v.id, title, note: ids[k], body, bodyMd: true, by }));
+    // V290 (F-273 Rückweg): jeder übernommene Punkt verweist in der Notiz auf seine Aufgabe – auch die schon vorhandenen
+    const links: NT.PointLink[] = [
+      ...add.map((title, k) => ({ key: title.toLowerCase(), id: ids[k], title })),
+      ...skip.map((title, k) => ({ key: title.toLowerCase(), id: skipIds[k], title })),
+    ];
+    const was = NT.linkPoints(note.text ?? '', links, refTitle).back;
+    if (Object.keys(was).length) dispatch({ type: 'notePointsLink', id: note.id, links, by });
+    const unlink = () => {
+      if (Object.keys(was).length) dispatch({ type: 'notePointsBack', id: note.id, back: was, by });
+    };
+    if (!add.length) {
+      return setMsg({
+        text: TX.ptAllThere(v.name) + (Object.keys(was).length ? ` ${TX.ptLinked}` : ''),
+        undo: Object.keys(was).length
+          ? () => {
+              unlink();
+              setMsg({ text: TX.ptUnlinked });
+              back();
+            }
+          : undefined,
+      });
+    }
     setMsg({
-      text: TX.ptDone(add.length, v.name, skip.length),
-      // Rückgängig nimmt nur die eben angelegten Aufgaben heraus; Fokus zurück auf den Knopf
+      text: TX.ptDone(add.length, v.name, skip.length) + (Object.keys(was).length ? ` ${TX.ptLinked}` : ''),
+      // Rückgängig nimmt die eben angelegten Aufgaben heraus und gibt den Punkten ihren Wortlaut zurück; Fokus auf den Knopf
       undo: () => {
+        unlink();
         for (const id of ids) dispatch({ type: 'noteDelete', id, keepChildren: true });
         setMsg({ text: TX.ptBack(add.length) });
         back();
@@ -112,10 +153,10 @@ export function NoteTaskOut({ ws, note, dispatch, by }: { ws: Workspace; note: N
         </div>
       )}
       {msg && (
-        <span className="ndocs__msg" role="status">
+        <span ref={msgEl} className="ndocs__msg" role="status" tabIndex={-1}>
           {msg.text}
           {msg.undo && (
-            <button type="button" onClick={msg.undo}>
+            <button ref={undoBtn} type="button" onClick={msg.undo}>
               {TX.undo}
             </button>
           )}

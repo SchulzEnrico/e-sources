@@ -92,6 +92,8 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'docRename', sel: '.docv__namebtn' },
   { id: 'docNewHere', sel: '.ndocs__new' },
   { id: 'dueFlags', sel: '.tdk__flag' },
+  // V273: Auswahl „+ Dokument …“ (Esc schließt nur sie)
+  { id: 'docPick', sel: '.ndocs__pick' },
   { id: 'winZoom', sel: '.win__zoombtn', help: 'zoom' },
   { id: 'winDev', sel: '.win__devbtn', help: 'devMode' },
   { id: 'winStage', sel: '.win__stagebtn', help: 'mainStage', tour: 'stage' },

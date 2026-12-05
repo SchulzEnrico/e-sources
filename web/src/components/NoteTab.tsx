@@ -6,7 +6,7 @@
 import { uiLocale } from '../workspace/lang';
 import { FIXED_TEXT } from '../workspace/terms';
 import { NoteDocChips } from './NoteDocs';
-import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteState, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
@@ -29,9 +29,11 @@ import { Icon } from './Icon';
 import { PrepareLine } from './ProjectDecisions';
 import { FOCUS_TIMER_TEXT, NOTE_DETAILS_TEXT as DET } from '../workspace/terms';
 import { detailLine, NOTE_DETAILS_NARROW } from '../workspace/noteDetails';
+import { escClosesLayer } from '../workspace/escLayer';
 import * as FT from '../workspace/focusTimer';
 import { EstimateBox, TimeLogBox } from './TimeSheet';
 import { openFocusTimer, startFocusOn, useFocusTimer } from './FocusTimer';
+import { DOC_DRAG } from '../workspace/docs';
 
 /** Wählbare Zustände (archiviert nur von Hand, „in Prüfung“ kommt über die Board-Regel). */
 const STATES: NoteState[] = ['open', 'waiting', 'doing', 'review', 'done', 'archived'];
@@ -54,6 +56,8 @@ interface NoteProps {
    * (alter Notiz-Tab bis zum Umstieg).
    */
   draft?: { onClose: () => void; say: (text: string) => void; notice: (n: Notice) => void; shown?: Notice | null; above?: ReactNode };
+  /** V273 (cardParts.ts): Angaben immer in der Zeile „Details“ wie im schmalen Pad (z. B. im Kartenfenster). */
+  fold?: boolean;
   /** V88 (L1 „überall“): Sheet, in dem die Note gerade gezeigt wird – dort gilt kein Schloss (z. B. das Kanban selbst). */
   sheet?: string;
 }
@@ -88,7 +92,7 @@ const saveDetOpen = (open: boolean) => {
   }
 };
 
-export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
+export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps) {
   const raw = No.noteById(ws, noteId);
   const by = ws.profile?.name || undefined;
   const [ask, setAsk] = useState(0);
@@ -112,12 +116,12 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
   useEffect(() => {
     const el = rootEl.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const check = () => setNarrow(el.clientWidth > 0 && el.clientWidth < NOTE_DETAILS_NARROW);
+    const check = () => setNarrow(!!fold || (el.clientWidth > 0 && el.clientWidth < NOTE_DETAILS_NARROW));
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [!!raw]);
+  }, [!!raw, !!fold]);
   if (!raw) return <p className="win__placeholder win__placeholder--small">{NOTE_TEXT.missing}</p>;
   // im Entwurfsmodus zeigt die Note den Entwurf
   const n = draft ? No.shownNote(raw) : raw;
@@ -191,12 +195,21 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
       e.preventDefault();
       e.stopPropagation();
       save();
-    } else if (e.key === 'Escape' && !ask && !askClose && !(e.target as HTMLElement).closest('.nedit__tools, .remind__menu, .remind__chip--input')) {
-      // V73: Esc in „Wann?“/„Wo?“ schließt nur dort (nicht die Note)
-      e.preventDefault();
-      e.stopPropagation();
-      close();
     }
+  };
+  // V273 (F-267): Dokument auf eine zugeklappte Notiz ziehen – „Details“ gehen auf, damit das Ziel „Dokumente“ sichtbar wird
+  // (nur für diesen Moment, ohne das Gerät umzustellen); Ablegen dann wie gewohnt in der Zeile „Dokumente“.
+  const onRootDrag = (e: DragEvent<HTMLDivElement>) => {
+    if (folded && [...e.dataTransfer.types].includes(DOC_DRAG)) setDetOpen(true);
+  };
+  // V273 (allgemeine Regel, escLayer.ts): Esc schließt nur die innerste Ebene – die Notiz hört deshalb in der normalen
+  // Phase; was darin Esc selbst nimmt (Auswahl „+ Dokument …“, „Wann?“/„Wo?“, Bild, Menü), stoppt es vorher.
+  const onRootEsc = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!escClosesLayer({ key: e.key, defaultPrevented: e.defaultPrevented, canClose: !!draft, asking: !!ask || askClose })) return;
+    if ((e.target as HTMLElement).closest('.nedit__tools, .remind__menu, .remind__chip--input')) return; // V73
+    e.preventDefault();
+    e.stopPropagation();
+    close();
   };
   const auto =
     info.cause === 'after' ? NOTE_TEXT.autoAfter(info.blockers?.length ?? 0) : info.cause === 'notBefore' || info.cause === 'date' ? NOTE_TEXT.autoFrom(dayDe(info.from!)) : '';
@@ -242,7 +255,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet }: NoteProps) {
   );
   const meta = `${raw.unsaved ? DRAFT_TEXT.neverSaved : `${NOTE_TEXT.created(when(n.created))} · ${NOTE_TEXT.changed(when(n.changed))}`}${n.origin?.by ? ` · ${n.origin.by}` : ''}`;
   return (
-    <div ref={rootEl} className={`note${draft ? ' note--draft' : ''}${narrow ? ' is-narrow' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey}>
+    <div ref={rootEl} className={`note${draft ? ' note--draft' : ''}${narrow ? ' is-narrow' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey} onKeyDown={onRootEsc} onDragEnter={onRootDrag}>
       {narrow && (
         <button ref={detBtn} type="button" className="note__detbtn" aria-expanded={detOpen} onClick={toggleDet} title={detOpen ? DET.hide : DET.show}>
           <Icon name={detOpen ? 'chevronUp' : 'chevronDown'} size={12} className="icon icon--inline" />

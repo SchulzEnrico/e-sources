@@ -38,6 +38,7 @@ import * as In from '../workspace/inbox';
 import { INBOX_TEXT, INK_TEXT } from '../workspace/terms';
 import * as Ink from '../workspace/ink';
 import { openInk } from '../workspace/inkStore';
+import { cardParts, foldInCard } from '../workspace/cardParts';
 
 export type SheetCmd = { k: 'home' | 'new' | 'go' | 'search'; n: number; id?: string };
 export type Show = 'open' | 'all';
@@ -261,6 +262,7 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
     }
   };
   const t = No.titleOf(No.shownNote(n)) || NOTE_TEXT.untitled;
+  const parts = cardParts(No.viewById(ws, props.sheetId)?.kind, n);
   return (
     <div className="cardwin" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
       <section ref={box} className="cardwin__box" role="dialog" aria-modal="true" aria-label={`${SHEET_TEXT.card}: ${t}`} onKeyDown={key}>
@@ -281,14 +283,15 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
         {props.extra2}
         {/* V121 (F-231 K2): mehrere benannte Checklisten wie bei Trello */}
         {/* V122 (F-231 K4): Tags mit Farbe */}
-        <CardTags ws={ws} dispatch={dispatch} noteId={noteId} sheetId={props.sheetId} say={props.say} />
+        {/* V273 (cardParts.ts): Board-Teile nur bei Kanban-Karten bzw. wenn die Notiz schon Tags/Titelbild hat */}
+        {parts.tags && <CardTags ws={ws} dispatch={dispatch} noteId={noteId} sheetId={props.sheetId} say={props.say} />}
         {/* V124 (F-231 K6): Titelbild wie Trello „Cover“ */}
-        <CardCover ws={ws} dispatch={dispatch} noteId={noteId} say={props.say} />
+        {parts.cover && <CardCover ws={ws} dispatch={dispatch} noteId={noteId} say={props.say} />}
         {/* V125 (F-231 K8): Abstimmen und eigene Felder wie Trello „Voting“ und „Custom Fields“ */}
         <CardFields ws={ws} dispatch={dispatch} noteId={noteId} sheetId={props.sheetId} say={props.say} />
-        <CardChecklists ws={ws} dispatch={dispatch} noteId={noteId} sheetId={props.sheetId} say={props.say} />
+        {parts.checklists && <CardChecklists ws={ws} dispatch={dispatch} noteId={noteId} sheetId={props.sheetId} say={props.say} />}
         <div className="cardwin__note">
-          <NoteTab ws={ws} noteId={noteId} dispatch={dispatch} sheet={props.sheetId} draft={{ onClose: props.onClose, say: props.say, notice, shown }} />
+          <NoteTab ws={ws} noteId={noteId} dispatch={dispatch} sheet={props.sheetId} draft={{ onClose: props.onClose, say: props.say, notice, shown }} fold={foldInCard} />
         </div>
         {/* V122 (F-231 K7): Kommentare und Aktivität wie bei Trello – unter der Notiz */}
         <CardComments ws={ws} dispatch={dispatch} noteId={noteId} say={props.say} />

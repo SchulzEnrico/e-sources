@@ -24,9 +24,11 @@ describe('F-253 Schritt 5: Report 2020 – fehlende Kapitel (R7)', () => {
     expect(t.columns.map((c) => c.key)).toEqual(['code', 'title', 'duration', 'notBefore', 'due', 'assignee']);
   });
 
-  it('Erläuterungen an 6.1, 8 (PSP), 10 und 11 – über bzw. unter dem Blatt', () => {
+  it('Erläuterungen an 6.1, 8 (PSP), 10 und 11.1 – über bzw. unter dem Blatt', () => {
     const n = (id: string) => Fk.REPORT_2020.forms.find((f) => f.id === id)!.note!;
-    expect([n('org').pos, n('pspChart').pos, n('persons').pos, n('costs').pos]).toEqual(['above', 'below', 'above', 'above']);
+    // V268: „Vorgehen der Kostenermittlung“ steht an 11.1 Verrechnungssatz (wie im Report), nicht mehr an der Kostenganglinie
+    expect([n('org').pos, n('pspChart').pos, n('persons').pos, n('rates').pos]).toEqual(['above', 'below', 'above', 'above']);
+    expect(Fk.REPORT_2020.forms.find((f) => f.id === 'costs')!.note).toBeUndefined();
     expect(n('pspChart').label).toBe('Begründung der Gliederungsart des PSP');
     expect(Fk.GPM_D.forms.some((f) => f.note)).toBe(false);
   });

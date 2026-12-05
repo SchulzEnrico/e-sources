@@ -50,7 +50,7 @@ import { LIVE_PROJECT, liveLocked } from '../workspace/liveProject';
 import { PROJECTS_TEXT as T_PJ } from '../workspace/terms';
 import { costCurve, earnedValue, evCurve, mtaOf, portfolioOf } from '../workspace/gpmCalc';
 import { APP_VERSION } from '../workspace/feedback';
-import { PaperSizeWheel, ProjectSheet, paperZoom, usePaperSize } from './ProjectSheet';
+import { Field, PaperSizeWheel, ProjectSheet, paperZoom, usePaperSize } from './ProjectSheet';
 import { CoverSheet } from './CoverSheet';
 import { COVER_SHEET_TEXT } from '../workspace/terms';
 import { eisenGeo, eisenMarks, eisenQuadAt, envPortfolioSvg, figureSvg, loadDefault, loadPersons, shPortfolioSvg, type EisenQuad } from '../workspace/gpmFigures';
@@ -1202,6 +1202,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
               </ul>
             </aside>
           ) : null}
+          {form.suggest?.length ? <SuggestBlock p={p} form={form} dispatch={dispatch} /> : null}
           {form.note?.pos === 'above' && <NoteBlock p={p} form={form} dispatch={dispatch} />}
       {form.layout === 'chart' && curve && (
         <figure className="pjf__figure">
@@ -1468,6 +1469,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
         )}
       </div>
           {form.note?.pos === 'below' && <NoteBlock p={p} form={form} dispatch={dispatch} />}
+          {form.sign && <SignBlock p={p} form={form} dispatch={dispatch} />}
           <p className="paper__caption">{T.sheetCaption(Fk.shownName(form.name))}</p>
         </article>
       </div>
@@ -1747,6 +1749,93 @@ function NoteBlock({ p, form, dispatch }: { p: Project; form: FormDef; dispatch:
   );
 }
 
+/** V268 (F-253 Schritt 5, Doc V225 R7): Meldung am Ort mit Rückgängig (für Unterschrift und Vorschlag). */
+function useSpot() {
+  const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
+  useEffect(() => {
+    if (!msg) return;
+    const t = window.setTimeout(() => setMsg(null), msg.undo ? 8000 : 4000);
+    return () => window.clearTimeout(t);
+  }, [msg]);
+  const view = msg && (
+    <p className="sheet__msg dc__msg pjf__spot" role="status">
+      {msg.text}
+      {msg.undo && <button type="button" className="note__undo" onClick={() => (msg.undo!(), setMsg(null))}>{T.undo}</button>}
+    </p>
+  );
+  return { tell: (text: string, undo?: () => void) => setMsg({ text, undo }), view };
+}
+
+/** V268: Textkapitel mit Vorschlag aus dem Steckbrief (z. B. 1.1 aus Nutzen, Erfolgskriterien, Business Case) –
+ *  nur solange das Kapitel leer ist; übernommen wird auf Knopfdruck, danach gehört der Text dem Kapitel. */
+function SuggestBlock({ p, form, dispatch }: { p: Project; form: FormDef; dispatch: (a: Action) => void }) {
+  const spot = useSpot();
+  const text = p.texts?.[form.id] ?? '';
+  const fields = (form.suggest ?? []).map((k) => `„${Fk.shownField('charter', k)?.label ?? k}“`).join(', ');
+  const put = (t: string) => dispatch({ type: 'form', op: { op: 'text', pid: p.id, key: form.id, text: t, at: Date.now() } });
+  if (text.trim() && !spot.view) return null;
+  return (
+    <div className="pjf__suggest">
+      {!text.trim() && (
+        <button
+          type="button"
+          className="fbq__save"
+          title={T.suggestHint(fields)}
+          onClick={() => {
+            const s = Fk.suggestText(p, form);
+            if (!s) return spot.tell(T.suggestEmpty(fields));
+            put(s);
+            spot.tell(T.suggestDone, () => put(''));
+          }}
+        >
+          {T.suggest}
+        </button>
+      )}
+      {spot.view}
+    </div>
+  );
+}
+
+/** V268 (F-253 Schritt 5, Doc V225 R7): Unterschriftsblock unter einem Blatt (z. B. 16 Eigenständigkeitserklärung) –
+ *  Ort, Datum, Name und Unterschrift in Tinte wie bei der Freigabe; ohne Tinte steht der Name in Schreibschrift. */
+function SignBlock({ p, form, dispatch }: { p: Project; form: FormDef; dispatch: (a: Action) => void }) {
+  const spot = useSpot();
+  const sign = form.sign!;
+  const label = Fk.shownName(sign.label);
+  const get = (part: Fk.SignPart) => p.texts?.[Fk.signKey(form.id, part)] ?? '';
+  const put = (part: Fk.SignPart) => (v: string | number | null) => dispatch({ type: 'form', op: { op: 'text', pid: p.id, key: Fk.signKey(form.id, part), text: v === null ? '' : String(v), at: Date.now() } });
+  const ink = get('ink') || undefined;
+  const id = `pjf-sign-${form.id}`;
+  return (
+    <section className="pjf__signblock" aria-labelledby={id}>
+      <h3 className="pjf__note-h" id={id}>{T.signBlock}</h3>
+      <div className="paper__signs">
+        <div className="pjf__signplace">
+          <Field label={`${label}: ${T.signPlace}`} value={get('place')} placeholder={T.signPlace} onSave={put('place')} />
+          <span className="paper__signline">{T.signPlace}</span>
+        </div>
+        <div className="pjf__signplace">
+          <Field label={`${label}: ${T.signWhen}`} value={get('date')} kind="date" onSave={put('date')} />
+          <span className="paper__signline">{T.signWhen}</span>
+        </div>
+        <div className={`paper__sign${ink ? ' has-ink' : ''}`}>
+          <InkSign
+            label={label}
+            inkRef={ink}
+            name={get('name') || undefined}
+            save={(ref) => put('ink')(ref)}
+            onRemove={() => (put('ink')(null), spot.tell(T_INK.signRemoved, () => put('ink')(ink ?? null)))}
+            onDone={(t) => spot.tell(t, ink ? undefined : () => put('ink')(null))}
+          />
+          <Field label={`${label}: ${T.signWho}`} value={get('name')} placeholder={T.signWho} onSave={put('name')} />
+          <span className="paper__signline">{label}</span>
+        </div>
+      </div>
+      {spot.view}
+    </section>
+  );
+}
+
 function LongCell({ common, rows, value, label, onSave }: { common: Record<string, unknown>; rows: number; value: string; label: string; onSave: (v: string) => void }) {
   const { text, media } = Fm.splitMedia(value);
   const [draft, setDraft] = useState<string | null>(null);
@@ -1896,7 +1985,7 @@ const FIELD_TYPES: FormFieldType[] = ['text', 'number', 'date', 'choice', 'bool'
 /** „Felder“: Spalten zeigen/ausblenden, eigene Felder anlegen/löschen, Vorlage speichern bzw. löschen. */
 function FieldsPanel({ id, ws, p, form, run, tell, onClose }: { id: string; ws: Workspace; p: Project; form: FormDef; run: (o: Fk.FormOp | Ol.OutlineAction) => void; tell: (t: string, undo?: () => void) => void; onClose: () => void }) {
   const all = Fk.columnsOf(p, form, true);
-  const hidden = new Set(p.forms?.hidden?.[form.id] ?? []);
+  const hidden = new Set(Fk.hiddenOf(p, form));
   const own = p.forms?.extra?.[form.id] ?? [];
   const [name, setName] = useState('');
   const [type, setType] = useState<FormFieldType>('text');

@@ -388,6 +388,9 @@ export function reportInkRefs(ws: Workspace, pid: string): string[] {
   const out = new Set<string>();
   const add = (l: ReportSign[]) => l.forEach((g) => g.ref && out.add(g.ref));
   for (const f of Fk.templateOf(ws, p).forms) {
+    // V268: Tinte des Unterschriftsblocks unter einem Blatt
+    const own = f.sign ? p.texts?.[Fk.signKey(f.id, 'ink')] : undefined;
+    if (own) out.add(own);
     if (f.source === 'charter') add(reportSigns(ws, p, f));
     else if (f.source === 'wp' || f.source === 'wpReports' || f.source === 'reports' || f.source === 'sprints') for (const r of Fk.rowsOf(ws, pid, f)) add(reportSigns(ws, p, f, r.id));
   }
@@ -476,7 +479,7 @@ table.kv th { width: 34%; } .empty { color: #777; font-style: italic; } .cover {
 table.wpsheet { border: 2px solid #111; break-inside: avoid; } table.kv.wpsheet th { width: auto; background: #d9d9d9; } table.wpsheet col.wpsheet__l { width: 17%; } table.wpsheet th.wpsheet__head { background: #8a8a8a; color: #fff; font-size: 18pt; vertical-align: middle; padding-left: 12pt; } table.wpsheet td.sheethead__qr { padding: 3pt; background: #fff; } table.wpsheet td.sheethead__qr svg { display: block; width: 74pt; height: 74pt; }
 table.charter > tbody > tr > th { width: 26%; } .charterbox { break-inside: avoid; } .charterbox table { font-size: 8.5pt; line-height: 1.25; margin-bottom: 2pt; } .charterbox th, .charterbox td { padding: 1.5pt 3pt; } .charterbox .grid th, .charterbox .grid td { padding: 1pt 3pt; } .charterbox .calc { font-size: 7.5pt; } .charterbox .sign { min-height: 30pt; } .charterbox .sign__ink { height: 24pt; } .charterbox .meta { margin: 0 0 6pt; } table.charter td.sub { padding: 0; } table.charter .grid { margin: 0; border: 0; } table.charter .grid th { background: #f6f6f6; font-weight: normal; } table.charter .grid.rows th { width: 34%; } td.is-strong { font-weight: bold; }
 .sheetqr { float: right; width: 92pt; margin: 0 0 4pt 10pt; display: flex; flex-direction: column; align-items: flex-end; gap: 1pt; color: #666; text-decoration: none; break-inside: avoid; } .sheetqr svg { display: block; width: 46pt; height: 46pt; } .sheetqr__url { font-size: 6pt; line-height: 1.2; text-align: right; overflow-wrap: anywhere; } .sheetqr--cover { float: none; margin: 14pt 0 0 auto; }
-.sign__who { font-size: 8.5pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } ${o.paged ? '' : 'section.wide img.fig { max-height: 150mm; }'} section figure.figpart img.fig { max-height: 215mm; }
+.sign__who { font-size: 8.5pt; } .formsign { margin-top: 18pt; break-inside: avoid; } .sign__at { font-size: 10pt; min-height: 14pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } ${o.paged ? '' : 'section.wide img.fig { max-height: 150mm; }'} section figure.figpart img.fig { max-height: 215mm; }
 .logo { float: right; max-height: 22mm; max-width: 50mm; }
 .cover--own { display: flex; flex-direction: column; min-height: 240mm; } .cover__logo { display: block; margin: 0 auto 4pt; max-height: 34mm; max-width: 150mm; } .cover__title { text-align: center; font-size: 26pt; margin: 2pt 0; } .cover__sub { text-align: center; font-size: 14pt; margin: 0 0 6pt; padding-top: 4pt; border-top: 2px solid #5a130c; color: #333; }
 .cover__pic { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-wrap; } .cover__pic figure.media img { max-height: 140mm; max-width: 150mm; border: 0; } .cover__pic figure.media figcaption { display: none; }
@@ -568,6 +571,25 @@ const SHEET_SHOWS: Record<string, ReadonlySet<string>> = {
   belbin: new Set(['person', ...BELBIN]),
   square: new Set(['topic', 'message', 'reaction', 'sFact', 'rFact', 'sSelf', 'rSelf', 'sRel', 'rRel', 'sAppeal', 'rAppeal']),
 };
+
+/** V268 (F-253 Schritt 5, Doc V225 R7): Unterschriftsblock eines Blatts – Ort und Datum, daneben Tinte bzw. Name in
+ *  Schreibschrift über der Linie; leere Felder bleiben als Linie zum Ausfüllen von Hand. */
+export function formSignHtml(p: Pick<Project, 'texts'>, f: Pick<FormDef, 'id' | 'sign'>, inks?: ReadonlyMap<string, string>): string {
+  if (!f.sign) return '';
+  const get = (part: Fk.SignPart) => p.texts?.[Fk.signKey(f.id, part)]?.trim() ?? '';
+  const place = get('place');
+  const date = get('date');
+  const name = get('name');
+  const ref = get('ink');
+  const svg = ref ? inks?.get(ref) : undefined;
+  const top = svg
+    ? `<img class="sign__ink" alt="${esc(`${f.sign.label}${name ? ` (${name})` : ''}`)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`
+    : name
+      ? `<span class="sign__name">${esc(name)}</span>`
+      : '<span class="sign__blank"></span>';
+  const at = [place, date ? dmy(date) : ''].filter(Boolean).join(', ');
+  return `<div class="signs formsign"><div class="sign"><span class="sign__at">${esc(at)}</span><div class="sign__line">Ort, Datum</div></div><div class="sign">${top}${svg && name ? `<span class="sign__who">${esc(name)}</span>` : ''}<div class="sign__line">${esc(f.sign.label)}</div></div></div>`;
+}
 
 /** V267 (F-253 Schritt 5): Erläuterung eines Blatts als eigener Absatz mit Zwischenüberschrift; leer → nichts. */
 export function reportNote(text: string | undefined, label: string): string {
@@ -893,6 +915,8 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
     }
   }
   if (f.note?.pos === 'below') out.push(noteHtml);
+  // V268 (F-253 Schritt 5, Doc V225 R7): Ort, Datum und Unterschrift unter dem Blatt (z. B. 16 Eigenständigkeitserklärung)
+  if (f.sign) out.push(formSignHtml(p, f, inks));
   out.push(`</section>`);
   // V201 (F-211): jedes Blatt des Berichts trägt einen QR-Code zu diesem Formular in E-Sources, die Adresse steht als Text
   // darunter (Barrierefreiheit); Blätter mit eigenem QR-Code im Kopf (Arbeitspaket, wie Abb. 11) behalten nur diesen

@@ -20,6 +20,7 @@ import { GPM_LIST_MAX, parseItem, type GpmList, type ItemOf } from './gpm';
 import { DECISIONS_MAX, decisionsOf } from './decisions';
 import { branchIds, copyTasks, topOf, undoCopy, type CompareEntry, type CopyOpts } from './projectCopy';
 import { newId } from './workspace';
+import { noteKey } from './formKit';
 
 /** Formularquellen, deren Zeilen als Listen-Einträge am Projekt liegen (kopierbar). */
 export const LIST_OF: Partial<Record<FormSource, GpmList>> = {
@@ -223,7 +224,7 @@ export function copyForm(ws: Workspace, src: string, form: Pick<FormDef, 'id' | 
     if (!t) return null;
     const text = (mode === 'replace' ? t : joinText(T.texts?.[form.id], t)).slice(0, 20000);
     const out = patchProject(ws, target, (p) => ({ ...p, texts: { ...(p.texts ?? {}), [form.id]: text }, changed: now }));
-    return { ws: out, ids: [], dropped: 0, before: T, keys: ['texts'] };
+    return { ws: withNote(out, S, target, form.id, mode, now), ids: [], dropped: 0, before: T, keys: ['texts'] };
   }
   const l = LIST_OF[form.source];
   let base = ws;
@@ -244,9 +245,18 @@ export function copyForm(ws: Workspace, src: string, form: Pick<FormDef, 'id' | 
     });
   }
   const r = copyRows(base, src, form, rowIds, target, opts);
-  if (!r) return null;
+  // V268 (F-253 Schritt 5): Die Erläuterung am Blatt wandert mit – auch wenn das Blatt selbst keine Zeilen hat (Grafik)
+  const note = S.texts?.[noteKey(form.id)]?.trim();
+  if (!r) return note ? { ws: withNote(ws, S, target, form.id, mode, now), ids: [], dropped: 0, before: T, keys: ['texts'] } : null;
   const keys: (keyof Project)[] = r.list ? [r.list, 'copied', 'forms', ...(r.list === 'goals' ? (['conflicts'] as const) : [])] : [];
-  return { ...r, before: T, keys };
+  return { ...r, ws: note ? withNote(r.ws, S, target, form.id, mode, now) : r.ws, before: T, keys: note ? [...keys, 'texts'] : keys };
+}
+/** V268 (F-253 Schritt 5): Erläuterungs-Absatz eines Blatts ins Zielprojekt (ersetzen bzw. anhängen wie der Kapiteltext). */
+function withNote(ws: Workspace, S: Project, target: string, formId: string, mode: FormMode, now: number): Workspace {
+  const k = noteKey(formId);
+  const t = S.texts?.[k]?.trim();
+  if (!t) return ws;
+  return patchProject(ws, target, (p) => ({ ...p, texts: { ...(p.texts ?? {}), [k]: (mode === 'replace' ? t : joinText(p.texts?.[k], t)).slice(0, 20000) }, changed: now }));
 }
 
 /** Steckbrief-Felder, die nie herüberkommen (Kennung, Logo, Deckblatt-Daten des eigenen Berichts). */

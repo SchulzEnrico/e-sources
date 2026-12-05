@@ -10677,7 +10677,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 /* V142 (Enrico 14:58 „wie im Report“, Tab. 2/9, Abb. 8): Tabellenkopf dunkelgrau mit weißer Schrift, Rahmen außen kräftig schwarz,
    erste Spalte (Kennung) fett weinrot; Spalte der Zeilen-Knöpfe bleibt ohne Rahmen. */
 /* V157: Regel „Kopf der Tabellen“ gilt auch hier (vorher blieb der graue Verlauf stehen) */
-.paper--form .pjf__table thead th:not(:last-child) { background: var(--paper-thead, linear-gradient(#7c7c7c, #575757)); color: var(--paper-thead-ink, #fff); border-color: #4a4a4a; border-top: 2px solid #111; }
+.paper--form .pjf__table thead th:not(:last-child) { background: var(--paper-thead, linear-gradient(#737373, #575757)); color: var(--paper-thead-ink, #fff); /* V268: oben #7c7c7c ergab mit Weiß nur 4,17 : 1 */ border-color: #4a4a4a; border-top: 2px solid #111; }
 .paper--form .pjf__table thead th:first-child, .paper--form .pjf__table tbody td.pjf__cell:first-child { border-left: 2px solid #111; }
 .paper--form .pjf__table thead th:nth-last-child(2), .paper--form .pjf__table tbody td.pjf__cell:nth-last-child(2) { border-right: 2px solid #111; }
 .paper--form .pjf__table tbody tr:last-child td.pjf__cell { border-bottom: 2px solid #111; }
@@ -10698,7 +10698,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .paper--form .pjf__kv td :is(input, textarea, select) { width: 100%; box-sizing: border-box; }
 .paper--form .pjf__kv tr.is-miss > th { color: #8a5a00; }
 .paper--form .pjf__cell.is-miss :is(input, textarea, select) { outline: 1px dashed #c08a20; outline-offset: 1px; }
-.paper--form .pjf__help { display: block; font-size: 0.85em; color: #777; }
+.paper--form .pjf__help { display: block; font-size: 0.85em; color: #5f5f5f; /* V268: Grau auf dem Blatt wie .paper__signline – #777 ergab 4,48 : 1 */ }
 .paper--form .pjf__req { color: var(--paper-red); }
 .paper--form .pjf__ro, .paper--form .pjf__auto { color: #555; }
 .paper--form .pjf__figure { background: none; box-shadow: none; padding: 0; margin: 4px 0 8px; }
@@ -10823,7 +10823,7 @@ input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
 .paper--form .pjf__table td.is-text, .paper--form .pjf__table td.is-money { min-width: 4.5em; }
 .paper--form .pjf__table td.pjf__cell input[type='date'] { padding-inline: 1px; font-size: 0.92em; }
 .paper--form .pjf__table td.pjf__acts { width: 1%; white-space: nowrap; }
-.paper--form .remind__x { background: none !important; box-shadow: none !important; border: 0 !important; width: auto !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; padding: 2px 3px !important; border-radius: 3px !important; color: #888; }
+.paper--form .remind__x { background: none !important; box-shadow: none !important; border: 0 !important; width: auto !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; padding: 2px 3px !important; border-radius: 3px !important; color: #5f5f5f; /* V268: vorher #888, 3,5 : 1 */ }
 .paper--form .remind__x:hover:not(:disabled), .paper--form .remind__x:focus-visible { color: var(--paper-red); background: #f3ece6 !important; }
 .paper--form .remind__x:disabled { opacity: 0.3; }
 /* V134 (Enrico 11:27): Portfolios auf dem Blatt in voller Breite, linksbündig; Zahlen in Blatt-Tabellen linksbündig wie im Report */
@@ -12784,6 +12784,14 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
 .pjf__note { margin: 12px 0; }
 .pjf__note-h { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
 .pjf__note-text { display: block; width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+/* V268 (F-253 Schritt 5, Doc V225 R7): Ort, Datum und Unterschrift unter einem Blatt; Vorschlag aus dem Steckbrief */
+.pjf__signblock { margin: 18px 0 8px; }
+.pjf__signblock .paper__signs { grid-template-columns: 1fr 1fr 2fr; align-items: end; }
+.pjf__signplace { display: grid; gap: 2px; padding: 4px 8px 6px; }
+.pjf__signplace + .pjf__signplace, .pjf__signplace + .paper__sign { border-left: 1px solid #999; }
+.paper--form .pjf__signblock .paper__sign > .paper__unit .paper__in { font-family: "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive; font-size: 1.6em; color: #1b2f8a; font-weight: 400; } /* Schreibschrift wie im Steckbrief; die Eingabe-Regel des Formularblatts setzt sonst font: inherit */
+.pjf__suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.pjf__suggest .pjf__spot, .pjf__signblock .pjf__spot { margin: 4px 0 0; }
 @media print { .pjf__guide { display: none; } }
 @media (forced-colors: active) { .pjf__guide { border-left-color: Highlight; } }
 /* V227 (Enrico 09:16): Desk wechseln steht in der Mitte – als eigenes Kästchen, damit die Uhr-Mitte (DeskClock) es mitzählt

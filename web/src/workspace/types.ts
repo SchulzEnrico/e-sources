@@ -1605,6 +1605,10 @@ export interface Person {
   /** F-226 (L2/L13): Firma bzw. Funktion, Qualifikation. */
   org?: string;
   qual?: string;
+  /** V268 (F-253 Schritt 5, Doc V225 R7): Ressourcengruppe für den Verrechnungssatz (leer = Firma/Funktion). */
+  group?: string;
+  /** V268: Zuschläge in Prozent auf den Stundensatz (Gemeinkosten, Lohnnebenkosten …) → Verrechnungssatz. */
+  surcharge?: number;
 }
 
 /** F-207 Stufe 2 (V202, M2): Seite und Anteil der Stage im Heimat-Desk – so steht sie auf den anderen Desks. */
@@ -1903,7 +1907,7 @@ export interface FormFieldDef {
   required?: boolean;
 }
 /** F-226: Woher ein Formular seine Zeilen nimmt. */
-export type FormSource = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'risks' | 'phases' | 'milestones' | 'tasks' | 'uses' | 'persons' | 'procure' | 'roles' | 'accept' | 'comms' | 'reports' | 'wp' | 'costs' | 'ev' | 'mta' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'eisenhower' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'sprints' | 'texts';
+export type FormSource = 'charter' | 'goals' | 'conflicts' | 'stakeholders' | 'risks' | 'phases' | 'milestones' | 'tasks' | 'uses' | 'persons' | 'procure' | 'roles' | 'accept' | 'comms' | 'reports' | 'wp' | 'costs' | 'ev' | 'mta' | 'docs' | 'checks' | 'lessons' | 'changes' | 'rules' | 'close' | 'wpReports' | 'teamRoles' | 'eisenhower' | 'messages' | 'moderations' | 'actions' | 'annexes' | 'abbrevs' | 'sprints' | 'texts' | 'rates';
 /** F-226: Spalte bzw. Feld eines Formulars – eingebautes Feld (`key`) oder eigenes (`custom:<id>`). */
 export interface FormColumn {
   key: string;
@@ -1942,6 +1946,19 @@ export interface FormDef {
    *  Projektorganisation“ über dem Organigramm, 8.2 „Begründung der Gliederungsart“ unter dem PSP). Text in
    *  `Project.texts[noteKey(id)]` – eine Stelle, ein Ursprung. */
   note?: FormNote;
+  /** V268 (F-253 Schritt 5, Doc V225 R7): Unterschrift unter dem Blatt (Ort, Datum, Name, Unterschrift in Tinte) – wie
+   *  die Freigabe im Steckbrief; Werte in `Project.texts[signKey(id, …)]`. */
+  sign?: FormSign;
+  /** V268 (F-253 Schritt 5, Doc V225 R8): Spalten, die ab Werk ausgeblendet sind (über „Felder“ zuschaltbar); stellt das
+   *  Projekt unter „Felder“ selbst etwas ein, gilt seine Liste. */
+  hide?: string[];
+  /** V268: Textkapitel schlägt seinen Text aus diesen Feldern des Steckbriefs vor (z. B. 1.1 aus Nutzen, Erfolgskriterien). */
+  suggest?: string[];
+}
+/** V268: Unterschriftsblock eines Blatts. */
+export interface FormSign {
+  /** Beschriftung unter der Linie, z. B. „Unterschrift Verfasser“ */
+  label: string;
 }
 /** F-253 Schritt 5 (V267): Erläuterungs-Absatz eines Blatts. */
 export interface FormNote {

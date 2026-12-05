@@ -11,6 +11,7 @@ import type {
   FormFieldDef,
   FormFieldType,
   FormNote,
+  FormSign,
   FormSource,
   FormTemplate,
   Note,
@@ -18,7 +19,7 @@ import type {
   ProjectForms,
   Workspace,
 } from './types';
-import { addItem, editCharter, editItem, goalsOf, moveItem, nextCode, parseWp, planCost, planHours, removeItem, riskLevels, riskValue, riskValueAfter, setPhase, setUse, undoRemoveItem, useCost, type GpmList, type GpmUndo, ACTION_STATES, BELBIN, COMM_STRATEGIES, CHANGE_RESIST, CHANGE_STATES, CHECK_METHODS, CHECK_RESULTS, DOC_STATES, editClose, editText, LESSON_KINDS, RULE_SOURCES, RULE_STATES, GOAL_KINDS, GOAL_LEVELS, MODELS, PROCURE_STATES, PROGRESS_METHODS, REPORT_LIGHTS, STAKE_STRATEGIES } from './gpm';
+import { addItem, editCharter, editItem, goalsOf, moveItem, nextCode, parseWp, planCost, planHours, billRate, removeItem, riskLevels, riskValue, riskValueAfter, setPhase, setUse, undoRemoveItem, useCost, type GpmList, type GpmUndo, ACTION_STATES, BELBIN, COMM_STRATEGIES, CHANGE_RESIST, CHANGE_STATES, CHECK_METHODS, CHECK_RESULTS, DOC_STATES, editClose, editText, LESSON_KINDS, RULE_SOURCES, RULE_STATES, GOAL_KINDS, GOAL_LEVELS, MODELS, PROCURE_STATES, PROGRESS_METHODS, REPORT_LIGHTS, STAKE_STRATEGIES } from './gpm';
 import { costCurve, earnedValue, mtaOf, newReport, newWpReport, progressOf } from './gpmCalc';
 import { ganttOf } from './gantt';
 import { type Act, createNote, deleteNote, notesOf, type NoteUndo, restoreNotes, titleOf, updateNote } from './notes';
@@ -219,7 +220,7 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'task', label: 'Arbeitspaket', kind: 'text', readonly: true },
     { key: 'person', label: 'Ressource', kind: 'text', readonly: true },
     { key: 'hours', label: 'Aufwand (Ph)', kind: 'number', gpm: true },
-    { key: 'rate', label: 'Stundensatz (€)', kind: 'money', readonly: true },
+    { key: 'rate', label: 'Stundensatz (€)', kind: 'money', readonly: true, help: 'Verrechnungssatz der Ressource (Stundensatz mit Zuschlägen)' },
     { key: 'cost', label: 'Kosten (€)', kind: 'money', help: 'Leer = Aufwand × Stundensatz; eine Eingabe geht vor' },
   ],
   persons: [
@@ -228,6 +229,9 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'org', label: 'Firma/Funktion', kind: 'text' },
     { key: 'rate', label: 'Stundensatz (€)', kind: 'money', gpm: true },
     { key: 'capacity', label: 'Kapazität (h/Woche)', kind: 'number' },
+    // V268 (F-253 Schritt 5, Doc V225 R7): Grundlage der Tabelle „Verrechnungssatz“ (11.1 im Report)
+    { key: 'group', label: 'Ressourcengruppe', kind: 'text', help: 'z. B. Projektleitung, Fachkraft, Hilfskraft – leer = Firma/Funktion' },
+    { key: 'surcharge', label: 'Zuschläge (%)', kind: 'number', help: 'Aufschlag auf den Stundensatz, z. B. Gemeinkosten und Lohnnebenkosten; Kosten rechnen mit dem Verrechnungssatz' },
   ],
   procure: [
     { key: 'title', label: 'Gegenstand', kind: 'text', gpm: true },
@@ -505,6 +509,14 @@ export const FIELDS: Record<FormSource, readonly FieldSpec[]> = {
     { key: 'improve', label: 'Was verbessern', kind: 'long', gpm: true },
     { key: 'actions', label: 'Maßnahmen', kind: 'long', gpm: true, help: 'Konkrete Verbesserungen für den nächsten Sprint, eine Zeile je Maßnahme' },
   ],
+  // V268 (F-253 Schritt 5, Doc V225 R7): Tabelle „Verrechnungssatz“ – gerechnet aus den Ressourcen (eine Zeile je Gruppe und Satz)
+  rates: [
+    { key: 'group', label: 'Ressourcengruppe', kind: 'text', readonly: true, help: 'Aus „Ressourcen“: Ressourcengruppe, sonst Firma/Funktion, sonst der Name' },
+    { key: 'members', label: 'Ressourcen', kind: 'text', readonly: true },
+    { key: 'rate', label: 'Stundensatz (€)', kind: 'money', readonly: true },
+    { key: 'surcharge', label: 'Zuschläge (%)', kind: 'number', readonly: true },
+    { key: 'bill', label: 'Verrechnungssatz (€)', kind: 'money', readonly: true, help: 'Stundensatz × (1 + Zuschläge) – damit rechnen die Kosten der Einsätze' },
+  ],
   costs: [
     { key: 'month', label: 'Monat', kind: 'text', readonly: true },
     { key: 'cost', label: 'Plan-Kosten (€)', kind: 'money', readonly: true },
@@ -690,26 +702,52 @@ const R2020: Record<string, { chapter: string; depth?: 1 }> = {
   wpReports: { chapter: '12.1', depth: 1 }, sprintReport: { chapter: '12.2', depth: 1 }, retro: { chapter: '12.3', depth: 1 }, reports: { chapter: '12.4', depth: 1 },
   changes: { chapter: '12.5', depth: 1 }, close: { chapter: '12.6', depth: 1 }, lessons: { chapter: '12.7', depth: 1 },
   teamRoles: { chapter: '13.1', depth: 1 }, eisenhower: { chapter: '13.2', depth: 1 }, messages: { chapter: '14.1', depth: 1 },
+  ev: { chapter: '11.2', depth: 1 }, procure: { chapter: '11.3', depth: 1 },
   moderations: { chapter: '15.1', depth: 1 }, actions: { chapter: '15.2', depth: 1 }, annexes: { chapter: '17' }, abbrevs: { chapter: '18.1', depth: 1 },
+};
+/** V268 (F-253 Schritt 5, Doc V225 R8, Befund 3): Spalten wie im Report – Reihenfolge, Beschriftung, Rest ab Werk ausgeblendet
+ *  (gespeichert bleibt alles, über „Felder“ zuschaltbar). */
+const R2020_COLS: Record<string, { keys: string[]; labels?: Record<string, string>; hide: string[] }> = {
+  goals: { keys: ['code', 'text', 'measure', 'level', 'owner', 'consequence'], labels: { measure: 'Operationalisierung/Abnahmekriterien', level: 'Kategorie' }, hide: ['kind', 'parent'] },
+  accept: { keys: ['task', 'text', 'due', 'by', 'acceptor', 'ok'], labels: { task: 'Leistung', text: 'Kriterium', by: 'Verantwortlich für Leistungserbringung', acceptor: 'Abnahme', ok: 'Status' }, hide: ['doc'] },
+  stakeholders: { keys: ['code', 'name', 'interests', 'fears', 'strategy', 'measures', 'attitude', 'conflict', 'power'], hide: ['person', 'side', 'area'] },
+  roles: { keys: ['name', 'tasks', 'powers', 'duty'], labels: { name: 'Rolle' }, hide: ['person', 'parent', 'kind', 'link', 'org'] },
+  phases: { keys: ['name', 'focus', 'goal', 'start', 'end', 'share'], labels: { focus: 'Tätigkeitsschwerpunkt', share: 'Geschätzter Aufwand (%)' }, hide: ['release'] },
+  milestones: { keys: ['code', 'title', 'results', 'due'], labels: { title: 'Name', due: 'Plan-Termin' }, hide: ['phase'] },
+};
+const r20Cols = (f: FormDef): FormDef => {
+  const c = R2020_COLS[f.id];
+  if (!c) return f;
+  const rest = f.columns.filter((x) => !c.keys.includes(x.key));
+  return { ...f, columns: [...c.keys.map((key) => ({ key, ...(c.labels?.[key] ? { label: c.labels[key] } : {}) })), ...rest], hide: c.hide };
 };
 /** V267 (F-253 Schritt 5, Doc V225 R7): Erläuterungen, die im Report als Fließtext am Blatt stehen (6.1, 8.2, 10.1, 11.1). */
 const R2020_NOTES: Record<string, FormNote> = {
   org: { pos: 'above', label: 'Begründung der Projektorganisation', guide: ['Warum diese Form der Projektorganisation (z. B. Stab, Matrix, reine Projektorganisation)?', 'Welche Vor- und Nachteile hat sie für dieses Projekt?'] },
   pspChart: { pos: 'below', label: 'Begründung der Gliederungsart des PSP', guide: ['Ist der PSP nach Objekten, Funktionen, Phasen oder gemischt gegliedert?', 'Warum passt diese Gliederung zu Projekt und Lieferobjekten?'] },
   persons: { pos: 'above', label: 'Nennung der benötigten Ressourcen', guide: ['Welches Personal wird gebraucht, mit welcher Qualifikation?', 'Welche Sachmittel (Räume, Geräte, Material) sind nötig?'] },
-  costs: { pos: 'above', label: 'Vorgehen der Kostenermittlung', guide: ['Wie wurden die Kosten ermittelt (z. B. aus Aufwand je Arbeitspaket × Verrechnungssatz)?', 'Welche Verrechnungssätze je Ressourcengruppe gelten, mit welchen Zuschlägen?'] },
+  rates: { pos: 'above', label: 'Vorgehen der Kostenermittlung', guide: ['Wie wurden die Kosten ermittelt (z. B. aus Aufwand je Arbeitspaket × Verrechnungssatz)?', 'Welche Verrechnungssätze je Ressourcengruppe gelten, mit welchen Zuschlägen?'] },
 };
 const r20Text = (id: string, chapter: string, name: string, guide: string[], depth?: 1): FormDef => ({
   id, chapter, name, source: 'texts', layout: 'fields', columns: [{ key: 'text' }], stage: 2, guide, ...(depth ? { depth } : {}),
 });
-const R2020_SUCCESS = r20Text('r20-1-1', '1.1', 'Projekterfolg aus Sicht des Kunden', [
-  'Welchen Nutzen hat der Kunde vom Ergebnis (siehe Steckbrief: Nutzen, Business Case)?',
-  'Woran misst der Kunde den Erfolg (Erfolgskriterien), und wie gewichtet er Leistung, Termine und Kosten (Magisches Dreieck)?',
-], 1);
-const R2020_DECLARATION = r20Text('r20-16', '16', 'Eigenständigkeitserklärung', [
-  'Erklärung, dass der Report selbst verfasst wurde und alle Quellen und Hilfsmittel angegeben sind.',
-  'Ort, Datum und Unterschrift darunter.',
-]);
+const R2020_SUCCESS: FormDef = {
+  ...r20Text('r20-1-1', '1.1', 'Projekterfolg aus Sicht des Kunden', [
+    'Welchen Nutzen hat der Kunde vom Ergebnis (siehe Steckbrief: Nutzen, Business Case)?',
+    'Woran misst der Kunde den Erfolg (Erfolgskriterien), und wie gewichtet er Leistung, Termine und Kosten (Magisches Dreieck)?',
+  ], 1),
+  // V268: Vorschlag aus dem Steckbrief (eine Stelle, ein Ursprung – übernommen wird nur auf Knopfdruck)
+  suggest: ['benefit', 'benefitMeasure', 'success', 'businessCase'],
+};
+const R2020_DECLARATION: FormDef = {
+  ...r20Text('r20-16', '16', 'Eigenständigkeitserklärung', [
+    'Erklärung, dass der Report selbst verfasst wurde und alle Quellen und Hilfsmittel angegeben sind.',
+    'Ort, Datum und Unterschrift stehen im Block darunter.',
+  ]),
+  sign: { label: 'Unterschrift Verfasser' },
+};
+/** 11.1 Tabelle Verrechnungssatz (Report Tabelle 12) – gerechnet aus „Ressourcen“ */
+const R2020_RATES: FormDef = { id: 'rates', chapter: '11.1', depth: 1, name: 'Verrechnungssatz', source: 'rates', layout: 'table', columns: cols('rates', ['group', 'rate', 'surcharge', 'bill']), stage: 2, icb: '4.5.7', note: R2020_NOTES.rates };
 /** 9.1 Vollständige Vorgangsliste (Report Abb. 12) – dieselben Arbeitspakete wie Kapitel 8, mit Dauer und Terminen */
 const R2020_TASKLIST: FormDef = { id: 'taskList', chapter: '9.1', depth: 1, name: 'Vorgangsliste', source: 'tasks', layout: 'table', columns: cols('tasks', ['code', 'title', 'duration', 'notBefore', 'due', 'assignee']), stage: 1, icb: '4.5.4' };
 const R2020_ORDER = ['wpReports', 'sprintReport', 'retro', 'reports', 'changes', 'close', 'lessons'];
@@ -717,7 +755,7 @@ export const REPORT_2020: FormTemplate = {
   id: REPORT_2020_ID,
   name: 'GPM Level D – Report 2020 (Z01D Rev. 09)',
   forms: (() => {
-    const all = GPM_D.forms.map((f) => (R2020[f.id] ? { ...f, ...R2020[f.id] } : f));
+    const all = GPM_D.forms.map((f) => r20Cols(R2020[f.id] ? { ...f, ...R2020[f.id] } : f));
     // Kapitel 12: AP-Statusbericht, Sprint, Projekt-Statusbericht, dann Veränderung, Abschluss, Lessons Learned
     const twelve = R2020_ORDER.map((id) => all.find((f) => f.id === id)!);
     const rest = all.filter((f) => !R2020_ORDER.includes(f.id));
@@ -728,6 +766,9 @@ export const REPORT_2020: FormTemplate = {
     after('cover', R2020_SUCCESS);
     list.splice(list.findIndex((f) => f.id === 'ganttChart'), 0, R2020_TASKLIST);
     list.splice(list.findIndex((f) => f.id === 'annexes'), 0, R2020_DECLARATION);
+    // V268: 11.1 Kostenermittlung mit Erläuterung und Tabelle Verrechnungssatz direkt nach 11 Kostenganglinie;
+    // Earned Value und Beschaffung sind Ergänzungen und stehen danach als 11.2 und 11.3
+    after('costs', R2020_RATES);
     return list;
   })(),
 };
@@ -916,9 +957,11 @@ const customCol = (f: FormFieldDef, own: boolean): FormCol => ({
 
 /** Spalten eines Formulars im Projekt: Vorlage ohne ausgeblendete, dann eigene Felder der Vorlage und des Projekts. */
 /** V240 (NF-04 4b): `de` = deutsche Beschriftungen wie in der Vorlage (ICB4-Bericht); sonst in der Sprache der Oberfläche. */
+/** V268 (F-253 Schritt 5, Doc V225 R8): ausgeblendete Spalten eines Blatts – eigene Einstellung des Projekts, sonst die der Vorlage. */
+export const hiddenOf = (p: Pick<Project, 'forms'> | undefined, form: Pick<FormDef, 'id' | 'hide'>): string[] => p?.forms?.hidden?.[form.id] ?? form.hide ?? [];
 export function columnsOf(p: Project | undefined, form: FormDef, withHidden = false, de = false): FormCol[] {
   const w = de ? (x: string) => x : FORM_WORDS.tr;
-  const hidden = new Set(p?.forms?.hidden?.[form.id] ?? []);
+  const hidden = new Set(hiddenOf(p, form));
   const out: FormCol[] = [];
   for (const c of form.columns) {
     if (!withHidden && hidden.has(c.key)) continue;
@@ -1059,6 +1102,8 @@ export function rowsOf(ws: Workspace, pid: string, form: FormDef): FormRow[] {
       return reportSprints(p).map((s) => ({ id: s.id }));
     case 'costs':
       return costCurve(ws, pid).months.map((m) => ({ id: m.month }));
+    case 'rates':
+      return rateGroups(ws, pid).map((g) => ({ id: g.id }));
     case 'ev':
       return earnedValue(ws, pid, evDay()).rows.map((r) => ({ id: r.id, note: r.id }));
   }
@@ -1067,6 +1112,25 @@ const splitCheck = (rowId: string) => {
   const i = rowId.lastIndexOf('#');
   return { note: rowId.slice(0, i), i: Number(rowId.slice(i + 1)) };
 };
+
+/** V268 (F-253 Schritt 5, Doc V225 R7): Tabelle „Verrechnungssatz“ – Ressourcen des Projekts mit Stundensatz, gruppiert nach
+ *  Ressourcengruppe (sonst Firma/Funktion, sonst Name – bei Rollen wie „Projektleitung“ ist das die Gruppe); verschiedene Sätze in einer Gruppe stehen als eigene Zeilen. */
+export interface RateGroup { id: string; group: string; members: string; rate: number; surcharge?: number; bill: number }
+export function rateGroups(ws: Workspace, pid: string): RateGroup[] {
+  const by = new Map<string, { group: string; names: string[]; rate: number; surcharge?: number }>();
+  for (const id of projectPersons(ws, pid)) {
+    const x = personById(ws, id);
+    if (!x || typeof x.rate !== 'number') continue;
+    const group = x.group?.trim() || x.org?.trim() || x.name;
+    const key = `${group}|${x.rate}|${x.surcharge ?? 0}`;
+    const g = by.get(key) ?? { group, names: [], rate: x.rate, ...(x.surcharge ? { surcharge: x.surcharge } : {}) };
+    g.names.push(x.name);
+    by.set(key, g);
+  }
+  return [...by.entries()]
+    .map(([id, g]) => ({ id, group: g.group, members: g.names.join(', '), rate: g.rate, ...(g.surcharge ? { surcharge: g.surcharge } : {}), bill: billRate(g)! }))
+    .sort((a, b) => b.bill - a.bill || a.group.localeCompare(b.group, 'de'));
+}
 
 // ---------------------------------------------------------------- Lesen und Schreiben einer Zelle
 
@@ -1122,7 +1186,7 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
       const n = noteOf(ws, note);
       const u = n?.use?.find((x) => x.person === person);
       if (!n || !u) return undefined;
-      const rate = personById(ws, person)?.rate;
+      const rate = billRate(personById(ws, person));
       if (key === 'task') return titleOf(n);
       if (key === 'person') return personById(ws, person)?.name ?? person;
       if (key === 'hours') return u.hours;
@@ -1238,6 +1302,10 @@ export function cellValue(ws: Workspace, pid: string, form: FormDef, rowId: stri
       if (key === 'stories') return `${sum.doneCount} von ${sum.count}`;
       if (key === 'inkPo' || key === 'inkSm') return s[key];
       return undefined;
+    }
+    case 'rates': {
+      const g = rateGroups(ws, pid).find((x) => x.id === rowId);
+      return g ? (g as unknown as Record<string, CellValue>)[key] : undefined;
     }
     case 'costs': {
       const m = costCurve(ws, pid).months.find((x) => x.month === rowId);
@@ -1423,7 +1491,7 @@ export function setCell(ws: Workspace, pid: string, form: FormDef, rowId: string
 const LIST: Partial<Record<FormSource, GpmList>> = { goals: 'goals', conflicts: 'conflicts', stakeholders: 'stakeholders', phases: 'phases', comms: 'comms', reports: 'reports', docs: 'docs', checks: 'checks', lessons: 'lessons', changes: 'changes', rules: 'rules', wpReports: 'wpReports', teamRoles: 'teamRoles', messages: 'messages', moderations: 'moderations', actions: 'actions', annexes: 'annexes', abbrevs: 'abbrevs' };
 /** V115: gerechnete Formulare ohne eigene Zeilen. */
 /** S9 (V214): Sprints entstehen in der Ansicht „Backlog“ – im Formular weder anlegen noch löschen. */
-const COMPUTED: readonly FormSource[] = ['persons', 'costs', 'ev', 'mta', 'sprints'];
+const COMPUTED: readonly FormSource[] = ['persons', 'costs', 'ev', 'mta', 'sprints', 'rates'];
 /** Kann das Formular Zeilen anlegen? (Ressourcen entstehen über Einsätze; Einsätze brauchen Vorgang und Person.) */
 
 /** V133 (F-232 P9): breite Tabellen (mehr als 7 Spalten) stehen im Querformat – im Bericht (Seite „wide“) und auf dem Blatt. */
@@ -1827,7 +1895,7 @@ export function setColumnHidden(ws: Workspace, pid: string, form: FormDef, key: 
     ws,
     pid,
     (f) => {
-      const list = new Set(f.hidden?.[form.id] ?? []);
+      const list = new Set(hiddenOf({ forms: f }, form));
       if (hidden === list.has(key)) return null;
       if (hidden) list.add(key);
       else list.delete(key);
@@ -1901,7 +1969,7 @@ export function saveTemplate(ws: Workspace, pid: string, name: string, tid: stri
   if (!p || !n || (ws.formTemplates?.length ?? 0) >= TEMPLATES_MAX || templatesOf(ws).some((t) => t.id === tid || t.name.toLowerCase() === n.toLowerCase())) return null;
   const base = templateOf(ws, p);
   const forms: FormDef[] = base.forms.map((f) => {
-    const hidden = new Set(p.forms?.hidden?.[f.id] ?? []);
+    const hidden = new Set(hiddenOf(p, f));
     const extra = p.forms?.extra?.[f.id] ?? [];
     const fields = [...(f.fields ?? []), ...extra].filter((x) => !hidden.has(`custom:${x.id}`));
     const columns = [...f.columns.filter((c) => !hidden.has(c.key)), ...fields.filter((x) => !f.columns.some((c) => c.key === `custom:${x.id}`)).map((x) => ({ key: `custom:${x.id}` }))];
@@ -2010,6 +2078,12 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
           : {}),
         // V267 (F-253 Schritt 5): Erläuterungs-Absatz am Blatt bleibt erhalten
         ...(parseNote(f.note) ? { note: parseNote(f.note)! } : {}),
+        // V268: Unterschriftsblock und Vorschlag aus dem Steckbrief bleiben in Kopien erhalten
+        ...(parseSign(f.sign) ? { sign: parseSign(f.sign)! } : {}),
+        ...(Array.isArray(f.hide) && f.hide.some((k: unknown) => typeof k === 'string') ? { hide: [...new Set((f.hide as unknown[]).filter((k): k is string => typeof k === 'string' && !!k))].slice(0, 40) } : {}),
+        ...(Array.isArray(f.suggest) && f.suggest.some((k: unknown) => typeof k === 'string' && CHARTER_FIELD_KEYS.has(k))
+          ? { suggest: (f.suggest as unknown[]).filter((k): k is string => typeof k === 'string' && CHARTER_FIELD_KEYS.has(k)).slice(0, 12) }
+          : {}),
       });
     }
     // V145: Kopien von GPM_D aus der Zeit vor einem neuen Blatt (z. B. Statusbericht V144) bekommen die Figur der Standardvorlage
@@ -2029,6 +2103,28 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
 /** Alle Änderungen der Formulare als eine Action (`{ type: 'form', op }` in useWorkspace). */
 /** F-253 Schritt 5 (V267): Schlüssel des Erläuterungs-Absatzes eines Blatts in `Project.texts`. */
 export const noteKey = (formId: string) => `${formId}--note`;
+/** V268 (F-253 Schritt 5): Schlüssel des Unterschriftsblocks eines Blatts in `Project.texts` (Ort, Datum, Name, Tinte). */
+export type SignPart = 'place' | 'date' | 'name' | 'ink';
+export const signKey = (formId: string, part: SignPart) => `${formId}--sign-${part}`;
+export function parseSign(v: unknown): FormSign | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const label = typeof (v as { label?: unknown }).label === 'string' ? (v as { label: string }).label.trim().slice(0, 120) : '';
+  return label ? { label } : undefined;
+}
+const CHARTER_FIELD_KEYS = new Set(FIELDS.charter.map((f) => f.key));
+/** V268 (F-253 Schritt 5, Doc V225 R7): Vorschlag eines Textkapitels aus dem Steckbrief – je gefülltem Feld ein Absatz
+ *  „Bezeichnung: Text“; leer, wenn nichts davon ausgefüllt ist. */
+export function suggestText(p: Pick<Project, 'charter'>, form: Pick<FormDef, 'suggest'>): string {
+  const c = (p.charter ?? {}) as Record<string, unknown>;
+  return (form.suggest ?? [])
+    .map((k) => {
+      const v = c[k];
+      const t = typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '';
+      return t ? `${fieldSpec('charter', k)?.label ?? k}: ${t}` : '';
+    })
+    .filter(Boolean)
+    .join('\n\n');
+}
 /** Gespeicherten Erläuterungs-Absatz prüfen. */
 export function parseNote(v: unknown): FormNote | undefined {
   if (!v || typeof v !== 'object') return undefined;
@@ -2041,6 +2137,7 @@ export function parseNote(v: unknown): FormNote | undefined {
 
 export type FormOp =
   | { op: 'note'; pid: string; form: string; text: string; at: number }
+  | { op: 'text'; pid: string; key: string; text: string; at: number }
   | { op: 'ink'; pid: string; form: FormDef; row: string; key: 'inkPl' | 'inkOwner' | 'inkPo' | 'inkSm'; ref: string | null; at: number }
   | { op: 'cell'; pid: string; form: FormDef; row: string; key: string; value: CellValue; at: number; by?: string }
   | { op: 'add'; pid: string; form: FormDef; id: string; at: number; by?: string; init?: RowInit }
@@ -2127,6 +2224,8 @@ export function applyForm(ws: Workspace, o: FormOp): Workspace {
       return resetFigLayout(ws, o.pid, o.fig, o.at);
     case 'note':
       return editText(ws, o.pid, noteKey(o.form), o.text, o.at);
+    case 'text':
+      return editText(ws, o.pid, o.key, o.text, o.at);
     case 'cell':
       return setCell(ws, o.pid, o.form, o.row, o.key, o.value, { now: o.at, by: o.by });
     case 'ink':

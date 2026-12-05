@@ -8,6 +8,7 @@
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import * as Cs from '../workspace/cases';
 import type { DeskLayout } from '../workspace/deskLayouts';
+import { activeLayout } from '../workspace/deskLayouts';
 import { newId } from '../workspace/workspace';
 import { AFTER_WORK_TEXT as AT, CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
 import * as AW from '../workspace/afterWork';
@@ -590,26 +591,40 @@ const TPL_SAVE = 'esource:casetplsave';
  */
 function TemplatesPart({ ws, dispatch, say, win }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; win: string }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [note, setNote] = useState<{ text: string; undo?: Workspace; focus?: string } | null>(null);
+  const [note, setNote] = useState<{ text: string; undo?: Workspace; focus?: string; act?: { label: string; run: () => void } } | null>(null);
   const box = useRef<HTMLElement>(null);
   const list = CTpl.templatesOf(ws);
   const deskName = win ? (ws.windows.find((w) => w.id === win)?.name ?? win) : AT.mainDesk;
-  const tell = (text: string, undo?: Workspace) => {
-    setNote({ text, undo });
+  const tell = (text: string, undo?: Workspace, act?: { label: string; run: () => void }) => {
+    setNote({ text, undo, act });
     say(text);
-    window.setTimeout(() => box.current?.querySelector<HTMLElement>(undo ? '.cases__tplnote button' : '.cases__tplnote')?.focus(), 0);
+    window.setTimeout(() => box.current?.querySelector<HTMLElement>(undo || act ? '.cases__tplnote button' : '.cases__tplnote')?.focus(), 0);
+  };
+  /** Case als Vorlage speichern; `before` = Stand für „Rückgängig“ (falls vorher noch ein Layout zugeordnet wurde). */
+  const saveCase = (w: Workspace, id: string, name: string, before: Workspace) => {
+    const t = CTpl.templateFromCase(w, id, name, newId);
+    if (!t || !t.layouts.length) return false;
+    const next = CTpl.saveTemplate(w, t);
+    if (!next) return tell(TT.full(CTpl.TEMPLATE_MAX)), true;
+    dispatch({ type: 'replace', ws: next });
+    tell(TT.saved(t.name, t.layouts.length), before);
+    box.current?.scrollIntoView({ block: 'nearest' });
+    return true;
   };
   useEffect(() => {
     const on = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
       const c = Cs.casesOf(ws).find((x) => x.id === id);
       if (!c) return;
-      const t = CTpl.templateFromCase(ws, id, c.name, newId);
-      if (!t || !t.layouts.length) return tell(TT.noLayouts(c.name));
-      const next = CTpl.saveTemplate(ws, t);
-      if (!next) return tell(TT.full(CTpl.TEMPLATE_MAX));
-      dispatch({ type: 'replace', ws: next });
-      tell(TT.saved(t.name, t.layouts.length), ws);
+      if (saveCase(ws, id, c.name, ws)) return;
+      // V266: ohne Layout gleich anbieten, das Layout dieses Desks zuzuordnen (statt nur auf das Cockpit zu verweisen)
+      const lay = activeLayout(ws, win);
+      if (!lay) return tell(TT.noLayouts(c.name));
+      const before = ws;
+      tell(TT.noLayoutsHere(c.name, lay.name, deskName), undefined, {
+        label: TT.assignSave(lay.name),
+        run: () => { if (!saveCase(Cs.setLayoutCase(before, win, lay.id, id, true), id, c.name, before)) tell(TT.noLayouts(c.name)); },
+      });
       box.current?.scrollIntoView({ block: 'nearest' });
     };
     window.addEventListener(TPL_SAVE, on);
@@ -633,6 +648,11 @@ function TemplatesPart({ ws, dispatch, say, win }: { ws: Workspace; dispatch: (a
       {note && (
         <p className="cases__tplnote layouts__undo" role="status" tabIndex={-1}>
           {note.text}{' '}
+          {note.act && (
+            <button type="button" className="help__run" onClick={note.act.run}>
+              {note.act.label}
+            </button>
+          )}
           {note.undo && (
             <button type="button" className="help__run" onClick={() => { dispatch({ type: 'replace', ws: note.undo! }); setNote(null); say(TT.undone); }}>
               {CT.undo}

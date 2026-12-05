@@ -11868,7 +11868,7 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 .tsh__sub th { padding-top: 8px; font-weight: 600; }
 
 /* V189 (F-248, W15–W18): Task Desk – Leiste „Alle Aufgaben“ und Kacheln der Aufgaben-Sheets; Pads schweben darüber */
-.area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.tstage):not(.tspick__veil):not(.notedrop) { visibility: hidden; }
+.area.is-tasks > :not(.tasklayer):not(.padlayer):not(.planprev):not(.padgone):not(.workpad):not(.tstage):not(.tspick__veil):not(.notedrop):not(.aw-deskhint) { visibility: hidden; }
 .tasklayer { position: absolute; inset: 0; z-index: 10; overflow: auto; padding: 12px 16px 24px; background: var(--panel); }
 .tdk { max-width: var(--content-max, 1600px); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .tdk__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -12266,7 +12266,11 @@ html.es-focusing .pad:not(:focus-within):not(:hover) { filter: brightness(.55) s
 /* V265 (F-116 FS3): Hinweis auf einem Desk, dessen Pads im Feierabend ruhen – Karte auf der Panel-Fläche, damit sie auf jedem Hintergrund lesbar bleibt */
 .aw-deskhint { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: min(420px, 90%); padding: 16px 20px; text-align: center; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(var(--shade), 0.35); }
 .aw-deskhint .win__paused-title { color: var(--text); }
-.area.is-notes > .aw-deskhint { visibility: visible; }
+/* V265/V266 (allgemeine Regel): Desk-Hinweise sind in jeder Arbeitsweise sichtbar, auch wo der Desk seine übrigen Kinder versteckt */
+.area.is-notes > .aw-deskhint, .area.is-tasks > .aw-deskhint { visibility: visible; }
+/* V266: über den Desk-Ebenen (Task-Fläche z 10); im Task Desk unten mittig, damit „Alle Aufgaben“ und die Sheet-Übersicht frei bleiben */
+.area > .aw-deskhint { z-index: 12; }
+.area.is-tasks > .aw-deskhint { top: auto; bottom: 10%; }
 .win__hidden-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .tb-groupdot { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
 .pgroups { margin-top: 10px; }

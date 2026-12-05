@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V265", day: "2026-12-05" };
+export const LIVE_STAND = { chat: "V266", day: "2026-12-05" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -187,7 +187,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-103", "title": "Kalender als Portal-Typ", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-104", "title": "Kanban- und Scrum-Board als Portal-Typ", "state": "part", "group": "Toolbox und Integrationen", "chats": 10, "day": "2026-11-20", "base": false},
   {"f": "F-105", "title": "Lokaler und Cloud-Dateizugriff (erweitert F-17)", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-22", "base": false},
-  {"f": "F-116", "title": "Drei Ebenen", "state": "done", "group": "Toolbox und Integrationen", "chats": 10, "day": "2026-12-01", "base": false},
+  {"f": "F-116", "title": "Drei Ebenen", "state": "done", "group": "Toolbox und Integrationen", "chats": 11, "day": "2026-12-01", "base": false},
   {"f": "F-117", "title": "Cases wechseln von selbst", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-118", "title": "Beziehungen als Kern", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-119", "title": "Cockpit statt Monolith", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
@@ -286,5 +286,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 49, "day": "2026-11-29", "group": "Fokus und Timer", "fs": ["F-246", "F-247", "F-248", "F-249", "F-250"], "title": "Fokus und Timer: 5 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 22, "done": 5},
   {"no": 50, "day": "2026-11-30", "group": "Fokus und Timer", "fs": ["F-251", "F-252"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 2},
   {"no": 51, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254", "F-255", "F-256", "F-257", "F-258", "F-259", "F-260", "F-261", "F-262", "F-263", "F-265", "F-266", "F-264"], "title": "Fokus und Timer: 14 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 64, "done": 13},
-  {"no": 52, "day": "2026-12-01", "group": "Toolbox und Integrationen", "fs": ["F-116"], "title": "F-116 Drei Ebenen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 20, "done": 1},
+  {"no": 52, "day": "2026-12-01", "group": "Toolbox und Integrationen", "fs": ["F-116"], "title": "F-116 Drei Ebenen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 22, "done": 1},
 ];

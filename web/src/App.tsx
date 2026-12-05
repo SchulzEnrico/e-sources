@@ -1554,7 +1554,12 @@ function DeskApp(props: DeskProps) {
   const wsShown = useMemo(() => AW.shownWs(ws, offF), [ws, offF]);
   // Suche zeigt im Feierabend auch keine Portale aus Arbeits-Spaces (nur lesen – kein Zurückschreiben)
   const wsSearch = useMemo(() => (offF ? { ...wsShown, panels: wsShown.panels.filter((p) => !offF.panel(p)), windows: wsShown.windows.filter((w) => !offF.desk(w.id)) } : wsShown), [wsShown, offF]);
-  const dispatchShown = (a: Action) => ((a.type === 'replace' || a.type === 'exchange') && offF ? dispatch({ ...a, ws: AW.keepHidden(ws, wsShown, a.ws) }) : dispatch(a));
+  // V266 (allgemeine Regel): Positionen aus gefilterten Listen (Pads, Sheets, Spalten) gelten in der ganzen Liste
+  const dispatchShown = (a: Action) => {
+    if (!offF) return dispatch(a);
+    if (a.type === 'replace' || a.type === 'exchange') return dispatch({ ...a, ws: AW.keepHidden(ws, wsShown, a.ws) });
+    for (const x of AW.mapShown(ws, wsShown, a as Action & { type: string; [k: string]: unknown })) dispatch(x as Action);
+  };
   // V264 (FS3): Pads aus Arbeits-Spaces ruhen im Feierabend
   const deskPads = deskPadsOn(wsShown, win, !phone && modeOf(deskModes, win, phone) === 'tasks').filter((p) => !p.docked && !offF?.pad(p));
   const slotRectOf = (panelId: string | null) => (panelId ? shownView.slots.find((s) => s.panels.some((m) => m.id === panelId))?.rect : undefined);
@@ -5502,7 +5507,7 @@ function DeskApp(props: DeskProps) {
         {/* V186 (F-90/F-107): Fokus-Timer – frei oder auf einer Karte (Alt/⌥+O) */}
         <FocusTimer ws={ws} dispatch={dispatch} />
         {/* V187 (S): Stechuhr – Kommen, Pause, Gehen (Alt/⌥+U), nur auf diesem Gerät */}
-        <ClockButton ws={ws} dispatch={dispatch} />
+        <ClockButton ws={wsShown} dispatch={dispatch} />
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importWorkspace(e.currentTarget)} />
         <input ref={slotImportRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => void importSlotFile(e.currentTarget)} />
         <input ref={bookmarkFileRef} type="file" accept="text/html,.html,.htm" hidden aria-label={TOPBAR_TEXT.bookmarkFile} onChange={(e) => void chooseBookmarkFile(e.currentTarget)} />

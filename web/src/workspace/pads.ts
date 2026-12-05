@@ -527,7 +527,16 @@ export function padUndoOf(ws: Workspace, padId: string): PadUndo | null {
 
 /** Rückgängig für „Pad schließen“: leere Sheets, Pad (an seinem Stapelplatz) und Plätze kommen zurück. */
 export function restorePad(ws: Workspace, u: PadUndo): Workspace {
-  if (padById(ws, u.pad.id)) return ws;
+  const still = padById(ws, u.pad.id);
+  if (still) {
+    // V266 (allgemeine Regel): gibt es das Pad noch (z. B. weil im Feierabend nur die sichtbaren Sheets geschlossen
+    // wurden), kommen die Sheets an ihre alte Stelle zurück
+    const back = u.pad.sheets.filter((s) => !still.sheets.includes(s) && viewById(ws, s) && !padWith(ws, s));
+    if (!back.length) return ws;
+    const sheets = [...still.sheets];
+    for (const s of back) sheets.splice(Math.min(u.pad.sheets.indexOf(s), sheets.length), 0, s);
+    return patchPad(ws, still.id, (x) => ({ ...x, sheets, active: back.includes(u.pad.active) ? u.pad.active : x.active }));
+  }
   const views = [...viewsOf(ws)];
   for (const { view, index } of u.views) if (!views.some((v) => v.id === view.id)) views.splice(Math.min(index, views.length), 0, view);
   // Sheets, die es inzwischen nicht mehr gibt oder die in einem anderen Pad liegen, bleiben weg

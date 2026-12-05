@@ -381,6 +381,27 @@ export function shownWs(ws: Workspace, f: OffFilter | null): Workspace {
   if (goneProjects.size && ws.decisions?.some((d) => d.projectId && goneProjects.has(d.projectId))) {
     next = { ...next, decisions: ws.decisions.filter((d) => !(d.projectId && goneProjects.has(d.projectId))) };
   }
+  // V266 (allgemeine Regel): Sheets und Spalten zeigen nur sichtbare Karten – Zähler, Positionen und „Alle …“
+  // rechnen so mit dem, was zu sehen ist; `mapShown` übersetzt Positionen zurück, `keepHidden` holt die Karten zurück
+  const goneNotes = new Set((ws.notes ?? []).filter((x) => f.note(x)).map((x) => x.id));
+  if (goneNotes.size && next.noteViews?.some((v) => v.ids.some((id) => goneNotes.has(id)) || v.cols?.some((c) => c.ids.some((id) => goneNotes.has(id))))) {
+    const keep = (ids: string[]) => (ids.some((id) => goneNotes.has(id)) ? ids.filter((id) => !goneNotes.has(id)) : ids);
+    next = { ...next, noteViews: next.noteViews.map((v) => ({ ...v, ids: keep(v.ids), ...(v.cols ? { cols: v.cols.map((c) => ({ ...c, ids: keep(c.ids) })) } : {}) })) };
+  }
+  // V266: Meldungen zu ruhenden Projekten ruhen mit
+  if (goneProjects.size && ws.feedback?.some((x) => x.project && goneProjects.has(x.project))) {
+    next = { ...next, feedback: ws.feedback.filter((x) => !(x.project && goneProjects.has(x.project))) };
+  }
+  // V266: Personen, die nur über ruhende Projekte bzw. Karten vorkommen, ruhen mit (nie das eigene Profil)
+  if (ws.persons?.length && (goneProjects.size || goneNotes.size)) {
+    const seen = new Set<string>();
+    const hid = new Set<string>();
+    for (const pj of ws.projects ?? []) for (const r of pj.roles ?? []) if (r.person) (goneProjects.has(pj.id) ? hid : seen).add(r.person);
+    for (const x of ws.notes ?? []) for (const id of [x.assignee, x.delegated?.person]) if (id) (goneNotes.has(x.id) ? hid : seen).add(id);
+    for (const x of next.feedback ?? []) if (x.to) seen.add(x.to);
+    const off = (pe: { id: string; me?: boolean }) => !pe.me && hid.has(pe.id) && !seen.has(pe.id);
+    if (ws.persons.some(off)) next = { ...next, persons: ws.persons.filter((pe) => !off(pe)) };
+  }
   // Pads zeigen nur Sheets, die nicht ruhen; das aktive Sheet rückt auf das erste sichtbare
   const gone = new Set((ws.noteViews ?? []).filter((v) => f.sheet(v)).map((v) => v.id));
   if (gone.size && ws.pads?.some((p) => p.sheets.some((id) => gone.has(id)))) {
@@ -402,7 +423,7 @@ export function shownWs(ws: Workspace, f: OffFilter | null): Workspace {
  */
 export function keepHidden(full: Workspace, shown: Workspace, next: Workspace): Workspace {
   let out = next;
-  for (const key of ['notes', 'noteViews', 'docs', 'projects', 'decisions'] as const) {
+  for (const key of ['notes', 'noteViews', 'docs', 'projects', 'decisions', 'feedback', 'persons'] as const) {
     const all = (full[key] ?? []) as { id: string }[];
     const seen = new Set(((shown[key] ?? []) as { id: string }[]).map((x) => x.id));
     const have = new Set(((out[key] ?? []) as { id: string }[]).map((x) => x.id));
@@ -419,15 +440,147 @@ export function keepHidden(full: Workspace, shown: Workspace, next: Workspace): 
         const old = before.get(p.id);
         const was = seenPad.get(p.id);
         if (!old || !was) return p;
-        const hidden = old.sheets.filter((id) => !was.sheets.includes(id) && !p.sheets.includes(id));
-        if (!hidden.length) return p;
-        const sheets = [...p.sheets];
-        for (const id of hidden) sheets.splice(Math.min(old.sheets.indexOf(id), sheets.length), 0, id);
+        const sheets = reinsert(old.sheets, was.sheets, p.sheets);
+        if (sheets === p.sheets) return p;
         return { ...p, sheets, active: p.active === was.active && old.active !== was.active ? old.active : p.active };
       }),
     };
   }
+  // V266: ausgeblendete Karten kommen in ihre Sheets und Spalten zurück
+  if (out.noteViews && full.noteViews) {
+    const before = new Map(full.noteViews.map((v) => [v.id, v]));
+    const seenView = new Map((shown.noteViews ?? []).map((v) => [v.id, v]));
+    out = {
+      ...out,
+      noteViews: out.noteViews.map((v) => {
+        const old = before.get(v.id);
+        const was = seenView.get(v.id);
+        return old && was && old !== was ? mergeView(old, was, v) : v;
+      }),
+    };
+  }
   return out;
+}
+
+/** V266: Karten eines Sheets, die in der Ansicht (`was`) fehlten, kommen aus `old` in `v` zurück (Liste und Spalten). */
+export function mergeView(old: NoteView, was: NoteView, v: NoteView): NoteView {
+  const ids = reinsert(old.ids, was.ids, v.ids);
+  const cols = v.cols?.map((c) => {
+    const oc = old.cols?.find((x) => x.id === c.id);
+    const wc = was.cols?.find((x) => x.id === c.id);
+    const cids = oc && wc ? reinsert(oc.ids, wc.ids, c.ids) : c.ids;
+    return cids === c.ids ? c : { ...c, ids: cids };
+  });
+  return ids === v.ids && (!cols || cols.every((c, i) => c === v.cols?.[i])) ? v : { ...v, ids, ...(cols ? { cols } : {}) };
+}
+
+/** V266: Was in `old` stand, in der Ansicht `was` fehlte und in `now` nicht neu vorkommt, kommt an seine alte Stelle zurück. */
+export function reinsert(old: string[], was: string[], now: string[]): string[] {
+  const hidden = old.filter((id) => !was.includes(id) && !now.includes(id));
+  if (!hidden.length) return now;
+  const out = [...now];
+  // hinter den nächsten Vorgänger aus `old`, der noch da ist (sonst an den Anfang)
+  for (const id of hidden) {
+    let k = old.indexOf(id) - 1;
+    while (k >= 0 && !out.includes(old[k])) k--;
+    out.splice(k < 0 ? 0 : out.indexOf(old[k]) + 1, 0, id);
+  }
+  return out;
+}
+
+/**
+ * V266 (allgemeine Regel): Stelle `to` in der sichtbaren Liste → Stelle in der ganzen Liste (beide ohne `id`, das
+ * verschoben wird). Ziel ist der Platz vor dem sichtbaren Nachbarn bzw. direkt hinter dem letzten sichtbaren.
+ */
+export function fullIndex(full: string[], shown: string[], id: string | undefined, to: number): number {
+  const vs = shown.filter((x) => x !== id);
+  const fs = full.filter((x) => x !== id);
+  if (to < vs.length) { const i = fs.indexOf(vs[Math.max(0, to)]); return i < 0 ? to : i; }
+  if (!vs.length) { const i = id ? full.indexOf(id) : -1; return i < 0 ? fs.length : i; }
+  const i = fs.indexOf(vs[vs.length - 1]);
+  return i < 0 ? fs.length : i + 1;
+}
+
+/** Aktionen mit Positionen in Listen, die im Feierabend gefiltert sind (Rechnung nur über die Felder, nicht über den Typ). */
+type PosAction = { type: string; [k: string]: unknown };
+
+/**
+ * V266 (allgemeine Regel): übersetzt eine Aktion aus einer gefilterten Ansicht (`shown`) auf die ganze Arbeitsfläche
+ * (`full`) – Positionen in Pads, Sheets und Spalten; ein Pad mit ruhenden Sheets schließt nur seine sichtbaren Sheets
+ * (es ruht dann weiter). Liefert die auszuführenden Aktionen (meist genau eine).
+ */
+export function mapShown<A extends PosAction>(full: Workspace, shown: Workspace, a: A): A[] {
+  if (full === shown) return [a];
+  const pad = (ws: Workspace, id: unknown) => ws.pads?.find((p) => p.id === id);
+  const view = (ws: Workspace, id: unknown) => ws.noteViews?.find((v) => v.id === id);
+  const list = (ws: Workspace, v: unknown, col: unknown): string[] | undefined => {
+    const x = view(ws, v);
+    return col ? x?.cols?.find((c) => c.id === col)?.ids : x?.ids;
+  };
+  const at = (v: unknown, col: unknown, id: unknown, idx: unknown): number | undefined => {
+    if (typeof idx !== 'number') return undefined;
+    const fl = list(full, v, col);
+    const sl = list(shown, v, col);
+    return fl && sl ? fullIndex(fl, sl, typeof id === 'string' ? id : undefined, idx) : idx;
+  };
+  switch (a.type) {
+    case 'padMoveSheet': {
+      const f = pad(full, a.id);
+      const s = pad(shown, a.id);
+      return f && s ? [{ ...a, to: fullIndex(f.sheets, s.sheets, a.sheet as string, a.to as number) }] : [a];
+    }
+    case 'padClose': {
+      const f = pad(full, a.id);
+      const s = pad(shown, a.id);
+      if (!f || !s || f.sheets.length === s.sheets.length) return [a];
+      return s.sheets.map((sheet) => ({ type: 'padCloseSheet', id: a.id, sheet }) as unknown as A);
+    }
+    case 'padRestoreSheet': {
+      const u = a.undo as { padId?: string; sheet?: string; index?: number } | undefined;
+      if (!u?.padId || typeof u.index !== 'number') return [a];
+      const f = pad(full, u.padId);
+      const s = pad(shown, u.padId);
+      return f && s ? [{ ...a, undo: { ...u, index: fullIndex(f.sheets, s.sheets, u.sheet, u.index) } }] : [a];
+    }
+    case 'cardMove':
+      return [{ ...a, index: at(a.view, a.col, a.note, a.index) }];
+    case 'sheetAdd':
+      return [{ ...a, index: at(a.view, a.col, undefined, a.index) }];
+    case 'cardCopy':
+      return [{ ...a, index: at(a.to ?? a.view, a.col, undefined, a.index) }];
+    case 'colMoveAll':
+    case 'colToSheet': {
+      // Spaltenweite Aktionen betreffen im Feierabend nur die sichtbaren Karten
+      const fl = list(full, a.view, a.col);
+      const sl = list(shown, a.view, a.col);
+      if (!fl || !sl || fl.length === sl.length) return [a];
+      return sl.map((note) => (a.type === 'colMoveAll'
+        ? { type: 'cardMove', view: a.view, note, col: a.to, ...(a.by ? { by: a.by } : {}) }
+        : { type: 'sheetMoveTo', note, from: a.view, to: a.to, ...(a.by ? { by: a.by } : {}) }) as unknown as A);
+    }
+    case 'sheetRestore': {
+      // Schnappschuss aus der Ansicht: ruhende Karten bleiben im Sheet
+      const v = a.view as NoteView | undefined;
+      const old = v && view(full, v.id);
+      const was = v && view(shown, v.id);
+      return v && old && was && old !== was ? [{ ...a, view: mergeView(old, was, v) }] : [a];
+    }
+    case 'sheetShift': {
+      // Schritt über ruhende Karten hinweg: Ziel ist der sichtbare Nachbar
+      const v = view(shown, a.view);
+      if (!v || v.kind === 'eisenhower' || typeof a.by !== 'number') return [a];
+      const col = v.cols?.find((c) => c.ids.includes(a.note as string));
+      const sl = col ? col.ids : v.ids;
+      const fl = list(full, a.view, col?.id);
+      const i = sl.indexOf(a.note as string);
+      if (!fl || i < 0) return [a];
+      const j = Math.max(0, Math.min(sl.length - 1, i + a.by));
+      const by = fl.indexOf(sl[j]) - fl.indexOf(a.note as string);
+      return [{ ...a, by }];
+    }
+    default:
+      return [a];
+  }
 }
 
 /** Eine Wahl im Menü „Space: …“ eines Elements. `space`: null = erben, '' = bewusst ohne, sonst Space-Id. */

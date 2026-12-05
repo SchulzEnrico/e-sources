@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as W from './workspace';
 import * as Cs from './cases';
 import * as A from './afterWork';
+import * as Pd from './pads';
 import { DEVICE_FIELDS, keepDeviceFields, parseWorkspace } from './storage';
 import { PART_OF } from './transferParts';
 import type { Note, NoteView, Pad, Project, Workspace } from './types';
@@ -301,5 +302,70 @@ describe('V265 F-116 Ausblenden in Listen und eigener Space', () => {
     const ws: Workspace = A.setSpace({ ...w0, pads: [{ id: 'pad2', desk: '', sheets: ['s2'], active: 's2' }] }, 'sheet', 's2', biz);
     expect(A.offSpaceOfPad(ws, ws.pads![0])).toBe('Geschäftlich');
     expect(A.offSpaceOfPad(A.setDeskSpace(w0, 'd2', biz), w0.pads![0])).toBe('Geschäftlich');
+  });
+});
+
+describe('V266 F-116 Positionen und Zähler im Feierabend', () => {
+  /** Privates Kanban-Sheet s2 mit einer Arbeits-Karte n5 zwischen n4 und n6; Pad auf dem Main Desk mit s2 und dem Arbeits-Sheet s1. */
+  function board(): { ws: Workspace; shown: Workspace } {
+    const { ws: w0, biz } = setup();
+    const note = (id: string, x: Partial<Note> = {}): Note => ({ id, title: id, text: '', state: 'open', trail: [], created: 1, changed: 1, ...x });
+    let ws: Workspace = {
+      ...w0,
+      notes: [...(w0.notes ?? []), note('n5', { space: biz, assignee: 'pe2' }), note('n6', { assignee: 'pe1' })],
+      noteViews: [w0.noteViews![0], { id: 's2', kind: 'kanban', name: 's2', ids: [], cols: [{ id: 'c1', name: 'Offen', ids: ['n4', 'n5', 'n6'] }, { id: 'c2', name: 'Erledigt', ids: [] }] }],
+      pads: [{ id: 'pad2', desk: '', sheets: ['s2', 's1'], active: 's2' }],
+      persons: [{ id: 'pe1', name: 'Ich', kind: 'person', me: true }, { id: 'pe2', name: 'Kunde', kind: 'person' }, { id: 'pe3', name: 'Frei', kind: 'person' }],
+      feedback: [{ id: 'fb1', kind: 'bug', title: 'X', state: 'new', at: '', project: 'pr1' }, { id: 'fb2', kind: 'bug', title: 'Y', state: 'new', at: '' }] as unknown as Workspace['feedback'],
+    };
+    ws = A.setOff(A.setSpace(ws, 'sheet', 's1', biz), true, 0);
+    ws = { ...ws, projects: ws.projects!.map((p) => (p.id === 'pr1' ? { ...p, space: biz } : p)) };
+    return { ws, shown: A.shownWs(ws, A.offFilter(ws, 0)) };
+  }
+
+  it('Spalten zeigen nur sichtbare Karten; Meldungen und Personen ruhender Projekte bzw. Karten ruhen mit', () => {
+    const { shown } = board();
+    expect(shown.noteViews?.find((v) => v.id === 's2')?.cols?.[0].ids).toEqual(['n4', 'n6']);
+    expect(shown.feedback?.map((x) => x.id)).toEqual(['fb2']);
+    expect(shown.persons?.map((x) => x.id)).toEqual(['pe1', 'pe3']);
+  });
+
+  it('keepHidden und sheetRestore holen ruhende Karten an ihre Stelle zurück', () => {
+    const { ws, shown } = board();
+    const v = shown.noteViews!.find((x) => x.id === 's2')!;
+    const moved = { ...v, cols: [{ ...v.cols![0], ids: ['n6'] }, { ...v.cols![1], ids: ['n4'] }] };
+    const back = A.keepHidden(ws, shown, { ...shown, noteViews: shown.noteViews!.map((x) => (x.id === 's2' ? moved : x)) });
+    expect(back.noteViews?.find((x) => x.id === 's2')?.cols?.map((c) => c.ids)).toEqual([['n5', 'n6'], ['n4']]);
+    expect(back.persons?.map((x) => x.id).sort()).toEqual(['pe1', 'pe2', 'pe3']);
+    const [r] = A.mapShown(ws, shown, { type: 'sheetRestore', view: v });
+    expect((r.view as NoteView).cols?.[0].ids).toEqual(['n4', 'n5', 'n6']);
+  });
+
+  it('fullIndex: sichtbare Stelle → Stelle in der ganzen Liste', () => {
+    expect(A.fullIndex(['a', 'x', 'b', 'c'], ['a', 'b', 'c'], 'c', 1)).toBe(2);
+    expect(A.fullIndex(['a', 'x', 'b', 'c'], ['a', 'b', 'c'], 'a', 2)).toBe(3);
+    expect(A.fullIndex(['x', 'y'], [], undefined, 0)).toBe(2);
+    expect(A.fullIndex(['a', 'x'], ['a'], undefined, 5)).toBe(1);
+  });
+
+  it('mapShown: Karte und Sheet landen neben dem sichtbaren Nachbarn; Spalte „Alle verschieben“ nur sichtbare Karten', () => {
+    const { ws, shown } = board();
+    expect(A.mapShown(ws, shown, { type: 'cardMove', view: 's2', note: 'n6', col: 'c1', index: 1 })[0].index).toBe(1);
+    expect(A.mapShown(ws, shown, { type: 'cardMove', view: 's2', note: 'n4', col: 'c1', index: 1 })[0].index).toBe(2);
+    expect(A.mapShown(ws, shown, { type: 'sheetShift', view: 's2', note: 'n6', by: -1 })[0].by).toBe(-2);
+    const all = A.mapShown(ws, shown, { type: 'colMoveAll', view: 's2', col: 'c1', to: 'c2' });
+    expect(all.map((x) => [x.type, (x as Record<string, unknown>).note])).toEqual([['cardMove', 'n4'], ['cardMove', 'n6']]);
+    expect(A.mapShown(ws, ws, { type: 'colMoveAll', view: 's2', col: 'c1', to: 'c2' })).toHaveLength(1);
+  });
+
+  it('Pad mit ruhenden Sheets: Schließen nimmt nur die sichtbaren, Rückgängig legt sie zurück', () => {
+    const { ws, shown } = board();
+    const [close] = A.mapShown(ws, shown, { type: 'padClose', id: 'pad2' });
+    expect(close).toEqual({ type: 'padCloseSheet', id: 'pad2', sheet: 's2' });
+    const u = Pd.padUndoOf(shown, 'pad2')!;
+    const after = Pd.closeSheet(ws, 'pad2', 's2');
+    expect(after.pads?.[0].sheets).toEqual(['s1']);
+    expect(Pd.restorePad(after, u).pads?.[0]).toMatchObject({ sheets: ['s2', 's1'], active: 's2' });
+    expect(A.mapShown(ws, shown, { type: 'padMoveSheet', id: 'pad2', sheet: 's2', to: 0 })[0].to).toBe(0);
   });
 });

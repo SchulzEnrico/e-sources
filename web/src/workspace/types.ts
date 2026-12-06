@@ -318,6 +318,11 @@ export interface Workspace {
   caseTemplates?: CaseTemplate[];
   /** F-179: lokales Profil (Name, Kennfarbe, Begrüßung); fehlt = Voreinstellung. */
   profile?: Profile;
+  /**
+   * V309 (Vorschlag b): Merker der Prüfliste (welche Punkte schon einmal angelegt wurden, Stand der Texte) – liegt am
+   * Arbeitsstand, damit er mit ihm gespeichert, gesichert und abgeglichen wird (vorher nur je Gerät im Browser).
+   */
+  pruef?: { view: boolean; nrs: number[]; rev?: number; again?: number[] };
   /** F-06: Minuten, nach denen Verdecktes pausiert; 0 = nie; fehlt = PAUSE_DEFAULT. */
   pause?: number;
   /** F-06 Stufe 2: Minuten, nach denen ein sichtbares, unbenutztes Portal pausiert; 0 = nie; fehlt = SHOWN_DEFAULT. */

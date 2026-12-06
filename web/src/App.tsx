@@ -167,7 +167,7 @@ import { APP_VERSION, askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewC
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
 import { EXPLAIN_TEXT, FEEDBACK_TEXT, FOCUS_SHOW_TEXT, LOOK_TEXT, MENU_TEXT, NEW_TEXT, SETTINGS_TEXT, TOPBAR_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
-import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, setNoticeMs } from './workspace/flash';
+import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, popupMs, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
 import { KIT_TEXT, RADAR_TEXT, DESK_NAME_TEXT } from './workspace/terms';
@@ -1015,7 +1015,9 @@ function DeskApp(props: DeskProps) {
   const flashTimer = useRef({ id: 0, text: '', ms: 0 });
   const flashRun = useCallback((text: string, ms: number) => {
     window.clearTimeout(flashTimer.current.id);
-    flashTimer.current = { id: window.setTimeout(() => setFlash((f) => (f === text ? null : f)), ms), text, ms };
+    // V309: keine Meldung länger als 2 s (POPUP_MAX)
+    const wait = popupMs(ms);
+    flashTimer.current = { id: window.setTimeout(() => setFlash((f) => (f === text ? null : f)), wait), text, ms: wait };
   }, []);
   const lastFlashAt = useRef<{ text: string; top: number; left: number; above: number } | null>(null);
   const notify = useCallback((text: string, ms = Math.max(3000, text.length * 50), undo = false, action?: FlashAction | FlashAction[], at?: Element | null) => {

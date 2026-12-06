@@ -16,6 +16,13 @@ export function flash(r: FlashRequest): void {
 
 /** V79 (Wunsch Enrico): Meldungen am Ort – z. B. „gelöscht · Rückgängig“ – stehen nur 2 Sekunden (Werk). */
 export const NOTICE_MS = 2000;
+/**
+ * V309 (Enrico 12:55 „Die Meldung bleibt zu lange stehen. keine Popups länger als 2 Sekunden“): allgemeine Regel –
+ * keine Meldung steht länger als 2 s, gleich was der Aufrufer verlangt (vorher z. B. 3–12 s, „Kein Ziel …“ über 5 s).
+ * Ausnahme bleibt nur: Zeiger oder Tastaturfokus auf der Meldung hält sie an (Barrierefreiheit, `whenFree`).
+ */
+export const POPUP_MAX = 2000;
+export const popupMs = (ms?: number | null): number => Math.min(POPUP_MAX, ms ?? POPUP_MAX);
 
 /**
  * F-218 A1 (V92): eingestellte Dauer der Meldungen am Ort; `null` = bis zum nächsten Klick. App setzt den Wert
@@ -31,12 +38,9 @@ export const noticeNow = () => noticeSetting;
  * (clearTimeout(0) schadet nicht – ein späterer Klick schließt dann eben auch die neuere Meldung, wie gewünscht).
  */
 export function noticeLater(close: () => void, factor = 1, cap?: number): number {
-  if (noticeSetting === null) {
-    window.setTimeout(() => document.addEventListener('pointerdown', () => window.setTimeout(() => whenFree(close, 0), 0), { capture: true, once: true }), 0);
-    return 0;
-  }
-  const ms = noticeSetting * factor;
-  const wait = cap === undefined ? ms : Math.min(cap, ms);
+  // V309: auch „bis zum nächsten Klick“ und lange Faktoren höchstens POPUP_MAX
+  const ms = (noticeSetting ?? POPUP_MAX) * factor;
+  const wait = popupMs(cap === undefined ? ms : Math.min(cap, ms));
   return window.setTimeout(() => whenFree(close, wait), wait);
 }
 

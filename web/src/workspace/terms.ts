@@ -3337,6 +3337,8 @@ export const COMMENT_TEXT = {
   // V306 (Enrico 11:45): Vorschläge hinter „@“
   suggest: 'Personen zum Erwähnen',
   suggestKeys: 'Pfeile wählen · Enter oder Tab übernimmt · Esc schließt',
+  /** V309: Ansage, wenn im Notiztext ein Name aus der Auswahl übernommen wurde. */
+  atTaken: (name: string) => `@${name} eingefügt`,
   suggestNone: (q: string) => `Keine Person „${q}“ – unter Personen anlegen oder ohne Erwähnung schreiben`,
   suggestCount: (n: number) => (n === 1 ? '1 Vorschlag' : `${n} Vorschläge`),
   edit: 'Bearbeiten',

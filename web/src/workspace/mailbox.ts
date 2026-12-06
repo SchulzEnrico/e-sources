@@ -22,6 +22,8 @@ import * as Cm from './comments';
 import { noteById, viewById, idsIn } from './notes';
 import { meId, personsWithClaude, CLAUDE_ID, CLAUDE_NAME } from './persons';
 import { PRUEFLISTE_VIEW } from './pruefliste';
+import * as Sh from './sheets';
+import { setState } from './notes';
 
 export const MAILBOX_DIR = 'Briefkasten';
 export const MAILBOX_HINT_PATH = '~/Projects/e-sources/docs/Briefkasten/';
@@ -46,7 +48,7 @@ export function mailPersons(ws: Workspace): Person[] {
 
 export interface OutItem {
   /** V308: warum der Eintrag im Briefkasten steht – „Erwähnung“ (@Person) oder „Prüfliste“ (Kommentar an einem Prüfpunkt). */
-  art: 'Erwähnung' | 'Prüfliste';
+  art: 'Erwähnung' | 'Prüfliste' | 'Notiztext';
   aufgabe: string;
   titel: string;
   kommentar: string;
@@ -93,11 +95,46 @@ export function pruefCommentsForClaude(ws: Workspace): Cm.Mention[] {
 }
 
 /** Alles, was im Briefkasten einer Person offen ist: Erwähnungen, bei Claude zusätzlich die Kommentare an Prüfpunkten. */
+/**
+ * V309 (Enrico 12:48 „jetzt schreibe ich es dir direkt oben in den Bereich der Notiz“): **„@Name“ im Notiztext**
+ * erreicht die Person wie ein Kommentar. Je Absatz mit der Erwähnung ein Eintrag; Schlüssel `text-<Prüfsumme>` aus dem
+ * Absatz – ändert Enrico den Absatz, ist es ein neuer Eintrag. Erledigt, sobald eine Antwort mit diesem Schlüssel
+ * übernommen ist (Antwort-Kommentar trägt ihn unsichtbar in `detail`). Nur gespeicherte Notizen (kein Entwurf).
+ */
+export const TEXT_KEY = 'text-';
+const hashOf = (s: string): string => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+};
+/** Absätze des Notiztexts (Leerzeile trennt); Bilder werden zu „[Bild]“, Leerraum zusammengezogen. */
+export function textParagraphs(text: string): string[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/!\[[^\]]*\]\([^)]*\)/g, '[Bild]').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+export function textMentionsFor(ws: Workspace, p: Person): Cm.Mention[] {
+  const out: Cm.Mention[] = [];
+  for (const n of ws.notes ?? []) {
+    if (!n.text || !n.text.includes('@')) continue;
+    const done = new Set(n.trail.filter((e) => e.what === 'comment' && e.detail?.startsWith(TEXT_KEY)).map((e) => e.detail));
+    for (const para of textParagraphs(n.text)) {
+      if (!para.includes('@') || !Cm.mentionsIn(ws, para).some((x) => x.id === p.id)) continue;
+      const key = `${TEXT_KEY}${p.id}-${hashOf(para)}`;
+      if (done.has(key)) continue;
+      out.push({ note: n.id, title: (n.title || n.text.split('\n')[0] || '').replace(/^#+\s*/, '').trim(), cid: key, by: ws.profile?.name ?? '', at: n.changed ?? n.created ?? 0, text: para.slice(0, 2000), seen: false, done: false });
+    }
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
 export function openFor(ws: Workspace, p: Person): { m: Cm.Mention; art: OutItem['art'] }[] {
   const out: { m: Cm.Mention; art: OutItem['art'] }[] = Cm.mentionsFor(ws, p.id, { open: true }).map((m) => ({ m, art: 'Erwähnung' }));
-  if (p.id !== CLAUDE_ID) return out;
+  if (p.id !== CLAUDE_ID) return [...out, ...textMentionsFor(ws, p).map((m) => ({ m, art: 'Notiztext' as const }))].sort((a, b) => b.m.at - a.m.at);
   const have = new Set(out.map((x) => x.m.cid));
   for (const m of pruefCommentsForClaude(ws)) if (!have.has(m.cid)) out.push({ m, art: 'Prüfliste' });
+  for (const m of textMentionsFor(ws, p)) out.push({ m, art: 'Notiztext' });
   return out.sort((a, b) => b.m.at - a.m.at);
 }
 
@@ -110,7 +147,7 @@ export function outboxFor(ws: Workspace, p: Person, app: string, now = Date.now(
     an: p.name,
     stand: new Date(now).toISOString(),
     app,
-    hinweis: `Antworten nach ${inName(p)}: { "von": "${p.name}", "antworten": [{ "id": "eindeutig", "aufgabe": "<Aufgabe>", "kommentar": "<Kommentar>", "text": "…", "erledigt": true }] }`,
+    hinweis: `Antworten nach ${inName(p)}: { "von": "${p.name}", "antworten": [{ "id": "eindeutig", "aufgabe": "<Aufgabe>", "kommentar": "<Kommentar>", "text": "…", "erledigt": true, "abhaken": false }] }`,
     offen,
   };
 }
@@ -125,6 +162,8 @@ export interface Reply {
   cid?: string;
   text: string;
   done: boolean;
+  /** V309 (Enrico 12:35 „kannst du das nicht auch abhaken?“): `abhaken: true` hakt die Aufgabe ab – einmalig beim Übernehmen. */
+  check?: boolean;
   at?: number;
 }
 
@@ -147,10 +186,11 @@ export function parseReplies(ws: Workspace, raw: unknown, from: Person): Reply[]
     const note = str(x.aufgabe, 80);
     const text = str(x.text, Cm.COMMENT_MAX);
     const done = x.erledigt === true;
-    if (!id || !note || !noteById(ws, note) || (!text && !done)) continue;
+    const check = x.abhaken === true;
+    if (!id || !note || !noteById(ws, note) || (!text && !done && !check)) continue;
     const cid = str(x.kommentar, 80) || undefined;
     const t = typeof x.zeit === 'string' ? Date.parse(x.zeit) : typeof x.zeit === 'number' ? x.zeit : NaN;
-    out.push({ id, person: from.id, name: from.name, note, ...(cid ? { cid } : {}), text, done, ...(Number.isFinite(t) ? { at: t } : {}) });
+    out.push({ id, person: from.id, name: from.name, note, ...(cid ? { cid } : {}), text, done, ...(check ? { check: true } : {}), ...(Number.isFinite(t) ? { at: t } : {}) });
   }
   return out;
 }
@@ -176,10 +216,26 @@ export function applyReplies(ws: Workspace, replies: readonly Reply[], now = Dat
       if (!res) continue;
       out = res.ws;
     }
-    if (r.done && r.cid) out = Cm.setCommentDone(out, r.note, r.cid, r.person, true, now);
+    // V309: Antwort auf eine Erwähnung im Notiztext – Schlüssel am Antwort-Kommentar vermerken (dann erledigt)
+    if (r.cid?.startsWith(TEXT_KEY)) out = { ...out, notes: (out.notes ?? []).map((x) => (x.id === r.note ? { ...x, trail: x.trail.map((e) => (e.what === 'comment' && e.id === cid ? { ...e, detail: r.cid } : e)) } : x)) };
+    else if (r.done && r.cid) out = Cm.setCommentDone(out, r.note, r.cid, r.person, true, now);
+    if (r.check) out = checkTask(out, r.note, r.name, now);
     added++;
   }
   return { ws: out, added };
+}
+
+/**
+ * V309: Aufgabe aus dem Briefkasten abhaken. Nur einmal (die Antwort wird nur einmal übernommen) – hakt Enrico danach
+ * wieder auf, bleibt es dabei. Liegt die Aufgabe auf einem Ablauf-Sheet (Kanban, Abnahme), wird dort abgehakt, wo der
+ * Haken hingehört (die Heimat); mit Abnahme landet sie wie sonst in „Abnahme“.
+ */
+export function checkTask(ws: Workspace, noteId: string, by: string, now = Date.now()): Workspace {
+  const n = noteById(ws, noteId);
+  if (!n || n.state === 'done' || n.state === 'review') return ws;
+  const home = Sh.flowsOf(ws, noteId)[0]?.id;
+  const next = Sh.toggleDone(ws, noteId, home, { by, now });
+  return next === ws ? setState(ws, noteId, 'done', { by, now }) : next;
 }
 
 export const isClaude = (p: Pick<Person, 'id'>) => p.id === CLAUDE_ID;

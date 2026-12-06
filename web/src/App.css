@@ -1030,7 +1030,9 @@ button.is-off:hover,
 .stack__close {
   display: none;
   position: absolute;
-  right: 4px;
+  /* V309 (Enrico 12:37 „Guck mal wie schief das X da sitzt“): fester Kreis 22 × 22, Symbol per Flex genau mittig
+     (vorher inline-block mit Zeilenhöhe – das SVG saß auf der Schriftlinie, der Hover-Kreis ragte an den Kartenrand). */
+  right: 7px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 1;
@@ -1038,12 +1040,13 @@ button.is-off:hover,
   border: none;
   background: transparent;
   box-shadow: none;
+  width: 22px;
   min-width: 22px;
   height: 22px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   border-radius: 6px;
   color: var(--strong);
   opacity: 0.85;
@@ -1051,8 +1054,9 @@ button.is-off:hover,
 .stack:hover .stack__close,
 .stack:focus-within .stack__close,
 .stack.is-open .stack__close {
-  display: inline-block;
+  display: inline-flex;
 }
+.stack__close > svg { display: block; flex: none; }
 .stack__close:hover {
   opacity: 1;
   color: #fff;
@@ -14141,3 +14145,42 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .kcm__suggest-none, .kcm__suggest-keys { margin: 0; padding: 4px 10px 5px; font-size: 12px; color: var(--muted); }
 .kcm__suggest-keys { border-top: 1px solid rgba(var(--tint), 0.15); }
 @media (forced-colors: active) { .kcm__suggest li.is-sel { outline: 2px solid Highlight; } }
+
+/* V309 (Enrico 12:48): Namensauswahl nach „@“ im Notiztext – sieht aus wie im Kommentarfeld, liegt wie die
+   Verweis-Auswahl (nref-pick) an der Schreibmarke über dem Text. */
+.kcm__suggest.nedit__at { position: absolute; z-index: 40; margin-top: 0; width: min(300px, 100%); }
+
+/* V309 (Enrico 12:53 „durch den Anfasser an dieser Stelle wird die Kopfzeile in ihrer Höhe zu groß“): der Titel ist
+   ein Block – der Griff stand als eigene Zeile über dem Namen. Jetzt liegt er fest links neben dem Namen (auch im
+   Stapel neben Area + Portal) und bestimmt die Höhe der Kopfzeile nicht mehr. */
+.win__title:has(> .win__hold) { position: relative; padding-left: 21px; }
+.win__title > .win__hold { position: absolute; left: 1px; top: 50%; transform: translateY(-50%); height: 20px; min-height: 0; width: 18px; margin: 0; }
+@media (pointer: coarse) {
+  .win__title:has(> .win__hold) { padding-left: 30px; }
+  .win__title > .win__hold { width: 26px; height: 28px; }
+}
+
+/* V309 (Enrico 12:54 „mach die Adresszeile einfach viel kleiner und finde eine praktikable Lösung für kleine
+   Ansichten/Fenstergrößen“): kleiner und flacher; in schmalen Portalen keine eigene zweite Zeile mehr (machte die
+   Kopfzeile doppelt so hoch) – dort ist sie ein kurzes Feld, das beim Hineinklicken/Tab über die ganze Kopfzeile
+   aufklappt und danach wieder klein wird. */
+.win__bar > .win__address { min-width: 6em; flex: 1 1 10em; }
+.win__address input { font-size: 0.82em; height: 22px; box-sizing: border-box; padding: 1px 8px; border-radius: 7px; }
+.win__address:has(.win__star) input { padding-right: 24px; }
+@container winbar (max-width: 520px) {
+  .win__bar { position: relative; }
+  .win__bar > .win__address { order: 0; flex: 0 1 7em; min-width: 4.5em; max-width: 10em; }
+  .win__bar > .win__address:focus-within { position: absolute; left: 4px; right: 4px; top: 50%; transform: translateY(-50%); max-width: none; z-index: 30; }
+  .win__bar > .win__address:focus-within input { height: 26px; font-size: 0.9em; box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55), 0 8px 22px rgba(0, 0, 0, 0.55); background: var(--panel); }
+  .win__bar > .win__address:focus-within .addrsug { left: 0; right: 0; }
+}
+@media (pointer: coarse) { .win__address input { height: 30px; font-size: 0.9em; } }
+/* V309: in der knappen Leiste (is-ovf-tight) bleibt die Adresszeile ein kurzes Feld und klappt beim Fokus auf */
+.win__bar.is-ovf-tight:not(.is-ovf-open) { position: relative; }
+.win__bar.is-ovf-tight:not(.is-ovf-open) > .win__address { flex: 0 1 7em; min-width: 4.5em; max-width: 10em; order: 0; }
+.win__bar.is-ovf-tight:not(.is-ovf-open) > .win__address:focus-within { position: absolute; left: 4px; right: 4px; top: 50%; transform: translateY(-50%); max-width: none; z-index: 30; }
+.win__bar.is-ovf-tight:not(.is-ovf-open) > .win__address:focus-within input { height: 26px; font-size: 0.9em; background: var(--panel); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55), 0 8px 22px rgba(0, 0, 0, 0.55); }
+
+/* V309 (Enrico 13:04 „hier gibt es zwei verschiedene Icons zum Verschieben“): das Art-Zeichen (Pad/Dock) neben dem
+   Griff sah aus wie ein zweiter Griff – im Kopf zeigt nur noch der Griff ⠿ das Verschieben. */
+.pad__iconwrap { display: none; }

@@ -11,6 +11,7 @@
  */
 import type { NoteEvent, Workspace } from './types';
 import { mergePersonTimes } from './comments';
+import { unionPruefSeen } from './pruefliste';
 
 type Rec = Record<string, unknown>;
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -69,6 +70,8 @@ export function mergeStale(base: Workspace, mine: Workspace, theirs: Workspace):
   for (const k of new Set([...Object.keys(M), ...Object.keys(T)])) {
     const bv = B[k], mv = M[k], tv = T[k];
     if (same(mv, tv)) out[k] = tv;
+    // V309: Prüflisten-Merker vereinigen – was ein Fenster angelegt hat, gilt überall als angelegt
+    else if (k === 'pruef') out[k] = unionPruefSeen(mv as Workspace['pruef'], tv as Workspace['pruef']) ?? undefined;
     else if (same(bv, mv)) out[k] = tv;
     else if (same(bv, tv)) out[k] = mv;
     else if (hasIds(mv) || hasIds(tv)) out[k] = mergeList(bv, hasIds(mv) ? mv : [], tv);

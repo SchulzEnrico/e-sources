@@ -22,6 +22,10 @@ import type { IconName } from '../workspace/icons';
 import { joinSpeech } from '../workspace/voice';
 import { DOC_DRAG } from '../workspace/docs';
 import { type RefItem, type RefLook, refQuery } from '../workspace/noteRefs';
+import type { Person } from '../workspace/types';
+import * as Cm from '../workspace/comments';
+import { COMMENT_TEXT } from '../workspace/terms';
+import { PersonBadge } from './PersonChips';
 
 /**
  * V283 (F-268, Doc V282 Option B): Verweise `[[Titel|Kennung]]` auf Notizen und Dokumente. Der Editor kennt die Welt
@@ -33,6 +37,8 @@ export interface RefHost {
   open: (id: string) => void;
   /** V5: neue Notiz mit diesem Titel anlegen – Kennung oder `undefined`, wenn es hier kein Sheet dafür gibt */
   create?: (title: string) => string | undefined;
+  /** V309 (Enrico 12:48 „da funktioniert schonmal nicht die Vorauswahl des Namens“): Personen für „@“ im Notiztext. */
+  persons?: () => Person[];
 }
 /** Während des Zeichnens: wie ein Verweis aussieht (gesetzt nur um render() herum). */
 let LOOK: RefHost['look'] | undefined;
@@ -454,6 +460,9 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs }: Props) {
   // V283 (F-268): offene Auswahl nach „[[“ – Zeile, Stelle von „[[“, Suchtext, Lage, gewählter Eintrag
   const [refPick, setRefPick] = useState<{ i: number; start: number; q: string; top: number; left: number; up: number; sel: number } | null>(null);
   const refBox = useRef<HTMLDivElement>(null);
+  // V309: offene Namensauswahl nach „@“ – wie im Kommentarfeld (MentionField), Esc schließt sie für diese Stelle
+  const [atPick, setAtPick] = useState<{ i: number; start: number; q: string; top: number; left: number; sel: number } | null>(null);
+  const atShut = useRef<string | null>(null);
   const last = useRef<string | null>(null);
   const lastCaret = useRef<Caret | null>(null);
   const saved = useRef<Range | null>(null);
@@ -571,6 +580,7 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs }: Props) {
   // ----- V283 (F-268): Verweise -----
   /** Auswahl nach „[[“ öffnen, nachführen oder schließen – je nach Text vor der Schreibmarke. */
   const checkRef = () => {
+    checkAt();
     const el = root.current;
     const host = refsNow.current;
     if (!el || !host) return;
@@ -586,6 +596,43 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs }: Props) {
     // Oberkante der Zeile – passt die Auswahl unten nicht mehr in den sichtbaren Bereich, steht sie darüber
     const up = rect && box && rect.height ? rect.top - box.top + (wrap.current?.scrollTop ?? 0) - 4 : (bel?.offsetTop ?? 0);
     setRefPick((p) => ({ i: c.i, start: c.off - q.length - 2, q, top, left, up, sel: p && p.q === q ? p.sel : 0 }));
+  };
+  /** V309: Namensauswahl nach „@“ öffnen, nachführen oder schließen. */
+  function checkAt() {
+    const el = root.current;
+    const persons = refsNow.current?.persons?.() ?? [];
+    const c = el && persons.length ? caretOf(el) : null;
+    const bel = c && el ? blockEls(el)[c.i] : undefined;
+    const before = bel && bel.dataset.k !== 'code' && document.activeElement === el ? textBefore(bel) : null;
+    const mq = before !== null ? Cm.mentionQuery(before, before.length) : null;
+    const key = mq && c ? `${c.i}:${mq.start}` : null;
+    // fertig ausgeschrieben („@Claude “ mit Leerzeichen dahinter) – keine Auswahl mehr
+    const done = !!mq && /\s$/.test(mq.q) && persons.some((p) => p.name.trim().toLocaleLowerCase('de') === mq.q.trim().toLocaleLowerCase('de'));
+    if (!mq || !c || done || key === atShut.current || !Cm.mentionMatches(persons, mq.q).length) return setAtPick((p) => (p ? null : p));
+    const sel = document.getSelection();
+    const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+    const box = wrap.current?.getBoundingClientRect();
+    const top = rect && box && rect.height ? rect.bottom - box.top + (wrap.current?.scrollTop ?? 0) + 4 : (bel?.offsetTop ?? 0) + (bel?.offsetHeight ?? 0);
+    const left = rect && box && rect.height ? Math.max(0, rect.left - box.left) : 0;
+    setAtPick((p) => ({ i: c.i, start: mq.start, q: mq.q, top, left, sel: p && p.q === mq.q ? p.sel : 0 }));
+  }
+  const atHits = (): Person[] => (atPick ? Cm.mentionMatches(refsNow.current?.persons?.() ?? [], atPick.q) : []);
+  /** V309: Namen übernehmen – „@Suchtext“ wird „@Name “, Schreibmarke danach. */
+  const chooseAt = (p: Person) => {
+    const el = root.current;
+    const pk = atPick;
+    if (!el || !pk) return;
+    const bel = blockEls(el)[pk.i];
+    if (!bel) return setAtPick(null);
+    remember();
+    const r = rangeIn(bel, pk.start, pk.start + 1 + pk.q.length);
+    const after = clean(bel.textContent ?? '').charAt(pk.start + 1 + pk.q.length);
+    r.deleteContents();
+    r.insertNode(document.createTextNode(`@${p.name}${after && /\s/.test(after) ? '' : '\u00a0'}`));
+    setAtPick(null);
+    setSay(COMMENT_TEXT.atTaken(p.name));
+    const { blocks } = read(el);
+    apply(blocks, { i: pk.i, off: pk.start + p.name.length + 2 });
   };
   const checkRefNow = useRef(checkRef);
   checkRefNow.current = checkRef;
@@ -1329,6 +1376,25 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs }: Props) {
       e.preventDefault();
       return openRef(chip);
     }
+    // V309: offene Namensauswahl nach „@“ – Pfeile wählen, Enter/Tab übernimmt, Esc schließt (nur die Auswahl)
+    if (atPick && !refPick) {
+      const list = atHits();
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && list.length) {
+        e.preventDefault();
+        const n = list.length;
+        return setAtPick({ ...atPick, sel: (atPick.sel + (e.key === 'ArrowDown' ? 1 : -1) + n) % n });
+      }
+      if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey && !e.ctrlKey && !e.metaKey && list.length) {
+        e.preventDefault();
+        return chooseAt(list[Math.min(atPick.sel, list.length - 1)]);
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        atShut.current = `${atPick.i}:${atPick.start}`;
+        return setAtPick(null);
+      }
+    }
     // V283 (V2): offene Auswahl nach „[[“ – Pfeile wählen, Enter/Tab übernimmt, Esc schließt (nur die Auswahl)
     if (refPick) {
       const list = refList();
@@ -1510,14 +1576,27 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs }: Props) {
         aria-multiline="true"
         aria-label={label}
         aria-describedby={`${uid}-hint`}
-        aria-controls={refPick ? `${uid}-refs` : undefined}
-        aria-activedescendant={refPick ? `${uid}-ref-${refPick.sel}` : undefined}
+        aria-controls={refPick ? `${uid}-refs` : atPick ? `${uid}-at` : undefined}
+        aria-activedescendant={refPick ? `${uid}-ref-${refPick.sel}` : atPick ? `${uid}-at-${atPick.sel}` : undefined}
         data-ph={NOTE_TEXT.placeholder}
         spellCheck
         onInput={onInput}
         onKeyDown={onKeyDown}
         onClick={onClick}
       />
+      {atPick && !refPick && atHits().length > 0 && (
+        <div className="kcm__suggest nedit__at" style={{ top: atPick.top, left: atPick.left }} onPointerDown={(e) => e.preventDefault()}>
+          <ul id={`${uid}-at`} role="listbox" aria-label={COMMENT_TEXT.suggest}>
+            {atHits().map((p, i) => (
+              <li key={p.id} id={`${uid}-at-${i}`} role="option" aria-selected={i === atPick.sel} className={i === atPick.sel ? 'is-sel' : undefined} onMouseDown={(e) => (e.preventDefault(), chooseAt(p))} onMouseEnter={() => setAtPick({ ...atPick, sel: i })}>
+                <PersonBadge person={p} size={18} /> <span>{p.name}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="kcm__suggest-keys" aria-hidden="true">{COMMENT_TEXT.suggestKeys}</p>
+          <span className="sr-only" role="status" aria-live="polite">{COMMENT_TEXT.suggestCount(atHits().length)}</span>
+        </div>
+      )}
       {refPick && <RefPickList id={`${uid}-refs`} boxRef={refBox} top={refPick.top} left={refPick.left} sel={refPick.sel} q={refPick.q} host={refs} list={refList()} onPick={chooseRef} onHover={(i) => setRefPick({ ...refPick, sel: i })} />}
       {notice && (
         <div className="nedit__notice" role="status" style={{ top: notice.top }}>

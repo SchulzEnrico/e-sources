@@ -6364,6 +6364,7 @@ export const EN: EnglishTerms = {
     mentionHint: 'Inserts “@Name” at the cursor.',
     suggest: 'People to mention',
     suggestKeys: 'Arrows select · Enter or Tab takes it · Esc closes',
+    atTaken: (name: string) => `@${name} inserted`,
     suggestNone: (q: string) => `No person “${q}” – add one under People or write without a mention`,
     suggestCount: (n: number) => (n === 1 ? '1 suggestion' : `${n} suggestions`),
     edit: 'Edit',

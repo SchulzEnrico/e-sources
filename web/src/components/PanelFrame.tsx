@@ -1052,7 +1052,9 @@ export function PanelFrame(p: Props) {
           >
             {CollectionIcon}
           </button>
+          {/* V309: bleibt auch bei Platzmangel als kurzes Feld sichtbar (klappt beim Hineinklicken über die Leiste auf) */}
           <form
+            data-ovf-keep=""
             className="win__address"
             onSubmit={(e) => {
               e.preventDefault();

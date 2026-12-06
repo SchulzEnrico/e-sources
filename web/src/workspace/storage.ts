@@ -1,6 +1,6 @@
 import { parseDeskGroups, parseGroupMode, parseGroupOn } from './groups';
 import { mergeStale } from './staleMerge';
-import { type PruefSeen, PRUEFLISTE_VIEW, seedPruefliste } from './pruefliste';
+import { PRUEFLISTE_VIEW, parsePruefSeen, seedPruefliste, unionPruefSeen } from './pruefliste';
 import { clearLoadFailed, loadFailed, markLoadFailed } from './loadGuard';
 import { parseCaseTemplates } from './caseTemplates';
 import { cleanTimerRules } from './timers';
@@ -463,6 +463,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(noteViews.length ? { noteViews: carrySpaces(data.noteViews, noteViews, spaceIds) } : {}),
     ...(isObj(data.focus) ? { focus: fixRule(data.focus as Partial<FocusRule>) } : {}),
     ...(parseProfile(data.profile) ? { profile: parseProfile(data.profile) } : {}),
+    ...(parsePruefSeen(data.pruef) ? { pruef: parsePruefSeen(data.pruef)! } : {}),
     panels: panels as PanelMeta[],
     layouts: arrangements(data.layouts),
     preferred: arrangements(data.preferred),
@@ -545,16 +546,22 @@ export function takePruefNew(): boolean {
 function withPruefliste(ws: Workspace): Workspace {
   if (!mayStore()) return ws;
   try {
-    const raw = JSON.parse(localStorage.getItem(PRUEF_KEY) ?? 'null') as Partial<PruefSeen> | null;
-    const nums = (v: unknown) => (Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : []);
-    const seen: PruefSeen = { view: raw?.view === true, nrs: nums(raw?.nrs), ...(typeof raw?.rev === 'number' ? { rev: raw.rev } : {}), ...(Array.isArray(raw?.again) ? { again: nums(raw!.again) } : {}) };
+    // V309 (Vorschlag b): Merker am Arbeitsstand; der alte Gerätemerker wird einmal hineinvereinigt (nichts geht verloren)
+    let device: unknown = null;
+    try {
+      device = JSON.parse(localStorage.getItem(PRUEF_KEY) ?? 'null');
+    } catch {
+      device = null;
+    }
+    const seen = unionPruefSeen(parsePruefSeen(device), ws.pruef) ?? { view: false, nrs: [] };
     const r = seedPruefliste(ws, seen);
-    // erst die Arbeitsfläche mit der Liste speichern, dann den Merker – nie umgekehrt
-    if (r.ws !== ws) saveWorkspace(r.ws);
+    const out: Workspace = JSON.stringify(ws.pruef ?? null) === JSON.stringify(r.seen) && r.ws === ws ? ws : { ...r.ws, pruef: r.seen };
+    // erst die Arbeitsfläche mit der Liste (und dem Merker) speichern, dann den Gerätemerker – nie umgekehrt
+    if (out !== ws) saveWorkspace(out);
     // eben (wieder) angelegt – App öffnet sie einmal als Pad (V304: auch nach Verschwinden)
     if (!(ws.noteViews ?? []).some((v) => v.id === PRUEFLISTE_VIEW) && (r.ws.noteViews ?? []).some((v) => v.id === PRUEFLISTE_VIEW)) pruefNew = true;
     localStorage.setItem(PRUEF_KEY, JSON.stringify(r.seen));
-    return r.ws;
+    return out;
   } catch {
     return ws;
   }

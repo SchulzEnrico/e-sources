@@ -38,7 +38,8 @@ describe('V281 Verwerfen: Fokus auf Rückgängig', () => {
     const s = await read('workspace/flash.ts');
     const body = s.slice(s.indexOf('export function noticeLater'), s.indexOf('/** V281: Teile einer Meldung'));
     expect(body.includes('window.setTimeout(() => whenFree(close, wait), wait)')).toBe(true);
-    expect(body.includes('whenFree(close, 0)')).toBe(true);
+    // V309: „bis zum nächsten Klick“ gibt es nicht mehr – höchstens POPUP_MAX (2 s), Fokus/Zeiger halten weiter an
+    expect(body.includes('popupMs(')).toBe(true);
     expect(body.includes('window.setTimeout(close,')).toBe(false);
     const F = await import('./flash');
     const fake = (inMsg: boolean): any => ({ tagName: 'BUTTON', closest: (sel: string) => (inMsg && sel === F.NOTICE_PARTS ? {} : null) });

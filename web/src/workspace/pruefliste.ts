@@ -158,6 +158,13 @@ export const PRUEFLISTE: readonly PruefPunkt[] = [
   { nr: 144, titel: "Kommentar an einem Prüfpunkt erreicht Claude", schritte: ["Einen Prüfpunkt öffnen (Task Desk › „Prüfliste Testphase“).", "Unten bei „Kommentare und Aktivität“ etwas schreiben – ohne „@Claude“ – und speichern.", "Im Chat Claude sagen, dass ein Kommentar da ist (oder warten, bis Claude den Briefkasten liest)."], erwartet: "Claude findet den Kommentar im Briefkasten (Art „Prüfliste“) und antwortet am selben Prüfpunkt. Mit „Erledigt“ fällt er aus dem Briefkasten. Ein zweites offenes Fenster mit anderem Stand löscht ihn nicht mehr." },
   { nr: 145, titel: "Durch Kommentare rollen", schritte: ["Einen Prüfpunkt mit mehreren Kommentaren im Pad öffnen (Kartenfenster).", "Mit der Maus über die Kommentarliste scrollen.", "Mit Tab in die Liste gehen und mit Pfeil runter rollen."], erwartet: "Die Kommentarliste rollt für sich; Feld, Speichern und Meldung bleiben oben stehen. Der letzte Kommentar mit „Bearbeiten“ und „Löschen“ ist erreichbar. Die Liste zeigt beim Tab-Fokus einen Rahmen." },
   { nr: 146, titel: "„@Name“ meint nur diese Person", schritte: ["An einer Aufgabe kommentieren: „@“ und den eigenen Namen.", "Glocke „Mitteilungen“ öffnen."], erwartet: "Die Erwähnung steht bei dir in den Mitteilungen – nicht bei Claude oder anderen Personen." },
+  { nr: 147, titel: "Claude hakt aus dem Briefkasten ab", schritte: ["An einen Prüfpunkt einen Kommentar schreiben, z. B. „@Claude geprüft, kann abgeschlossen werden“.", "Warten, bis Claude geantwortet hat (Fenster wieder anklicken oder bis zu 60 s warten)."], erwartet: "Claudes Antwort steht als Kommentar an der Aufgabe, und die Aufgabe ist abgehakt. Öffnest du sie danach wieder, bleibt sie offen." },
+  { nr: 148, titel: "X in der Stack-Liste sitzt mittig", schritte: ["Im Source Desk einen Slot mit mehreren Portalen (Stack) haben.", "Mit der Maus über die Stack-Liste fahren, dann über ein X."], erwartet: "Das X steht mittig in seinem roten Kreis, der Kreis mittig in der Zeile und ganz innerhalb der Karte." },
+  { nr: 149, titel: "„@Claude“ im Notiztext erreicht Claude", schritte: ["Eine Notiz oder einen Prüfpunkt öffnen.", "In den Text einen Absatz mit „@Claude …“ schreiben.", "„Speichern“ klicken."], erwartet: "Claude findet den Absatz von selbst und antwortet als Kommentar. Ein geänderter Absatz kommt erneut bei Claude an." },
+  { nr: 150, titel: "Namensvorschläge hinter dem @ im Notiztext", schritte: ["Eine Notiz öffnen und in die Schreibfläche klicken.", "„@Cl“ tippen.", "Enter drücken; dann noch einmal „@“ tippen und Esc drücken."], erwartet: "Unter der Schreibmarke stehen passende Namen mit Kennzeichen; Enter setzt „@Claude“ ein und die Liste geht zu. Esc schließt nur die Liste, die Notiz bleibt offen." },
+  { nr: 151, titel: "Griff ⠿ macht die Kopfzeile nicht höher", schritte: ["Im Source Desk auf die Kopfzeile eines Portals schauen."], erwartet: "Der Griff ⠿ steht links neben dem Portalnamen in derselben Zeile; die Kopfzeile ist einzeilig (im Stack stehen Slot und Portal wie bisher untereinander)." },
+  { nr: 152, titel: "Kleine Adresszeile, auch in schmalen Portalen", schritte: ["Ein Portal breit, dann sehr schmal ziehen.", "Im schmalen Portal in die Adresszeile klicken, etwas tippen, Esc."], erwartet: "Die Adresszeile ist flach und füllt den freien Platz, alle Knöpfe stehen an ihrem Ort. Schmal bleibt die Kopfzeile einzeilig; die Adresszeile ist ein kurzes Feld und klappt beim Klicken über die ganze Kopfzeile auf." },
+  { nr: 153, titel: "Keine Meldung länger als 2 Sekunden", schritte: ["Ein Pad oder Portal ziehen und ohne Ziel loslassen.", "Die Zeit zählen, bis die Meldung „Kein Ziel …“ verschwindet."], erwartet: "Jede Meldung verschwindet nach höchstens 2 Sekunden – außer, der Zeiger oder der Tastaturfokus steht gerade auf ihr." },
 ];
 
 /** V303: frühere Fassungen einzelner Punkte – steht eine Aufgabe noch genau in so einer Fassung da (von Enrico nicht
@@ -171,6 +178,33 @@ export const PRUEFLISTE_NAME = 'Prüfliste Testphase';
 export const pruefId = (nr: number) => `pruef-${nr}`;
 /** Was schon einmal angelegt wurde (je Gerät gemerkt) – Gelöschtes kommt nicht wieder. `rev`: Stand der Texte. */
 export type PruefSeen = { view: boolean; nrs: number[]; rev?: number; again?: number[] };
+
+/** V309: Merker aus einer Datei oder dem Gerätespeicher lesen; Unbrauchbares = `null`. */
+export function parsePruefSeen(raw: unknown): PruefSeen | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const nums = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n < 100000))].sort((a, b) => a - b) : []);
+  return {
+    view: r.view === true,
+    nrs: nums(r.nrs),
+    ...(typeof r.rev === 'number' && Number.isInteger(r.rev) && r.rev > 0 ? { rev: r.rev } : {}),
+    ...(Array.isArray(r.again) ? { again: nums(r.again) } : {}),
+  };
+}
+
+/**
+ * V309: Zwei Merker vereinigen (Gerät + Arbeitsstand, oder zwei Stände beim Abgleich). Was einer schon angelegt hat,
+ * gilt als angelegt – so kommt ein gelöschter Punkt nirgends wieder. `rev`: der kleinere Stand, damit Texte, die ein
+ * Gerät noch nicht nachgezogen hat, beim nächsten Laden nachgezogen werden (nur unveränderte Aufgaben – unschädlich).
+ */
+export function unionPruefSeen(a: PruefSeen | null | undefined, b: PruefSeen | null | undefined): PruefSeen | null {
+  if (!a) return b ? parsePruefSeen(b) : null;
+  if (!b) return parsePruefSeen(a);
+  const nrs = [...new Set([...a.nrs, ...b.nrs])].sort((x, y) => x - y);
+  const again = [...new Set([...(a.again ?? []), ...(b.again ?? [])])].sort((x, y) => x - y);
+  const revs = [a.rev, b.rev].filter((r): r is number => typeof r === 'number');
+  return { view: a.view || b.view, nrs, ...(revs.length ? { rev: Math.min(...revs) } : {}), ...(a.again || b.again ? { again } : {}) };
+}
 /**
  * V307: Punkte, die als „schon angelegt“ gemerkt sein können, obwohl ihre Aufgabe verloren ging (Dev-Server lud
  * `storage.ts` neu, die Seite überschrieb den Stand – siehe `storage.ts` HOLD). Fehlt so ein Punkt, kommt er

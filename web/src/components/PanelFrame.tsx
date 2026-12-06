@@ -7,7 +7,7 @@ import { clampInspectW } from '../workspace/inspect';
 import { askFeedback } from './FeedbackQuick';
 import { FEEDBACK_TEXT } from '../workspace/terms';
 import { devFrame, devGridStep, devSizeOf } from '../workspace/dev';
-import { flash, noticeLater } from '../workspace/flash';
+import { flash } from '../workspace/flash';
 import { TOUR_EVENT } from '../workspace/tour';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ZOOM_DEFAULT, ZOOM_STEPS, nearestStep, setFrameWidth, shownZoom, zoomStep, zoomStyle } from '../workspace/zoom';
@@ -43,6 +43,7 @@ import { titleOf as noteTitleOf } from '../workspace/notes';
 import type { IconName } from '../workspace/icons';
 import * as AW from '../workspace/afterWork';
 import { dropTaken } from '../workspace/dropClaim';
+import { useNoticeTimer } from './useNoticeTimer';
 
 /** Voreingestellte Größen (F-12) als Anteil von Breite und Höhe der Arbeitsfläche. */
 export const SIZE_PRESETS: { key: keyof typeof H.sizes; w: number; h: number }[] = [
@@ -658,23 +659,22 @@ export function PanelFrame(p: Props) {
   const areaName = p.stack?.areaName ?? '';
   // F-207 (V97): Meldung am Ort nach „Auf die Main Stage“ – mit „Rückgängig“
   const [stageNote, setStageNote] = useState<null | { text: string; undo: () => void; canUndo?: boolean }>(null);
-  const stageT = useRef(0);
-  useEffect(() => () => window.clearTimeout(stageT.current), []);
+  const stageT = useNoticeTimer();
   const stageBtn = useRef<HTMLButtonElement>(null);
   const toggleStage = () => {
     if (!p.stage) return;
     const r = p.stage.onToggle();
-    window.clearTimeout(stageT.current);
+    stageT.stop();
     setStageNote(r);
-    stageT.current = noticeLater(() => setStageNote(null), 2);
+    stageT.arm(() => setStageNote(null), 2);
   };
   /** V202 (M13): „Auf allen Desks“ – Meldung am Ort mit „Rückgängig“. */
   const allStage = (on: boolean) => {
     if (!p.stage?.allDesks) return;
     const r = p.stage.allDesks.onSet(on);
-    window.clearTimeout(stageT.current);
+    stageT.stop();
     setStageNote(r);
-    stageT.current = noticeLater(() => setStageNote(null), 2);
+    stageT.arm(() => setStageNote(null), 2);
   };
   const stageName = areaName || p.panel.name;
   // M3: „Main Stage …“ am Ort – Klick auf den Scheinwerfer einer Stage
@@ -695,9 +695,9 @@ export function PanelFrame(p: Props) {
     window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`main section[data-panel-id="${p.panel.id}"] .ppick__bar [role="slider"], main section[data-panel-id="${p.panel.id}"] .ppick__bar button`), { preventScroll: true }), 60);
   };
   const stageSay = (text: string) => {
-    window.clearTimeout(stageT.current);
+    stageT.stop();
     setStageNote({ text, undo: () => {}, canUndo: false });
-    stageT.current = noticeLater(() => setStageNote(null), 3);
+    stageT.arm(() => setStageNote(null), 3);
   };
   const [draft, setDraft] = useState(p.panel.name);
   const tab = activeTab(p.panel);
@@ -1573,7 +1573,7 @@ export function PanelFrame(p: Props) {
               type="button"
               className="audio__undo"
               onClick={() => {
-                window.clearTimeout(stageT.current);
+                stageT.stop();
                 stageNote.undo();
                 setStageNote(null);
                 stageBtn.current?.focus({ preventScroll: true });

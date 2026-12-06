@@ -4,16 +4,16 @@
  * Angaben (Verfasser, Grundlage, Datum) unten links. Keine Kopf- und Fußzeile (wie im Report).
  * Jede Angabe liegt nur einmal: Titel = Projektname, Logo = Logo des Projekts, der Rest in `ProjectCharter`.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Project, ProjectCharter } from '../workspace/types';
 import * as Fk from '../workspace/formKit';
 import * as Fm from '../workspace/fieldMedia';
-import { noticeLater } from '../workspace/flash';
 import { COVER_SHEET_TEXT as C, MEDIA_TEXT as T_MEDIA, PAPER_TEXT as S } from '../workspace/terms';
 import { Field, PaperSizeWheel, paperZoom, usePaperSize } from './ProjectSheet';
 import { PaperLogo, mediaDrop, storeMedia, useMediaUrl } from './FieldMedia';
 import { Icon } from './Icon';
+import { useNoticeTimer } from './useNoticeTimer';
 
 type Tell = (at: string, text: string, undo?: () => void) => void;
 
@@ -75,13 +75,12 @@ export function CoverSheet({ p, dispatch, say }: { p: Project; dispatch: (a: Act
   const c: ProjectCharter = p.charter ?? {};
   const [size, setSize] = usePaperSize(say);
   const [msg, setMsg] = useState<{ text: string; at: string; undo?: () => void } | null>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const timer = useNoticeTimer();
   const tell: Tell = (at, text, undo) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg({ text, at, undo });
     say(text);
-    timer.current = noticeLater(() => setMsg(null), undo ? 2 : 1);
+    timer.arm(() => setMsg(null), undo ? 2 : 1);
   };
   const m = (at: string) =>
     msg?.at === at ? (

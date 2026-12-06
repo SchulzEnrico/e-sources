@@ -17,10 +17,10 @@ import * as No from '../workspace/notes';
 import { personList, personsOf, workDaysOf } from '../workspace/persons';
 import { PROFILE_COLORS } from '../workspace/profile';
 import { PERSONS_TEXT, PROJECTS_TEXT, SPREAD_TEXT as T } from '../workspace/terms';
-import { noticeLater } from '../workspace/flash';
 import { backdropClose } from '../workspace/backdrop';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const opts = <K extends string>(ids: readonly K[], names: Record<string, string>) => ids.map((id) => ({ id, name: names[id] ?? id }));
 const colorFor = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0) % PROFILE_COLORS.length;
@@ -372,7 +372,7 @@ export function SpreadDialog({ ws, dispatch, view, ids: given, pick, name, start
 export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Workspace; dispatch: Dispatch<Action>; view: NoteView; say: (t: string) => void; openTick?: number; pick?: string[] }) {
   const [open, setOpen] = useState<null | { start?: Pn.PlanSettings; pick?: string[] }>(null);
   const [msg, setMsg] = useState<{ text: string; undo?: () => void; back?: string } | null>(null);
-  const timer = useRef(0);
+  const timer = useNoticeTimer();
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef(openTick ?? 0);
   useEffect(() => {
@@ -381,14 +381,13 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
       setOpen({ start: view.plan ? Pn.settingsOf(view.plan) : undefined, pick });
     }
   }, [openTick]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   // V324 (allgemeine Regel): `back` = Knopf, der die Aktion ausgelöst hat – nach „Rückgängig“ kehrt der Fokus dorthin
   // zurück (sonst landete er z. B. am Tagesboard auf der ersten Karte)
   const tell = (text: string, undo?: () => void, back?: string) => {
     say(text);
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg({ text, undo, back });
-    timer.current = noticeLater(() => setMsg(null));
+    timer.arm(() => setMsg(null));
     // Fokus an den Ort der Meldung (Rückgängig bzw. Planzeile)
     window.setTimeout(() => (box.current?.querySelector<HTMLElement>('.planbar__undo') ?? box.current?.querySelector<HTMLElement>('.planbar__btn'))?.focus({ preventScroll: true }), 0);
   };

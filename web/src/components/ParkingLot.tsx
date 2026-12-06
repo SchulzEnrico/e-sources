@@ -8,6 +8,7 @@ import { useKeptDraft } from './useKeptDraft';
 import { DraftMark } from './DraftMark';
 import { INBOX_TEXT, INK_TEXT, PAUSE_TEXT, TERMS } from '../workspace/terms';
 import { Icon } from './Icon';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const explain = (t: string) => t.replace(/^[^=]*=\s*/, '');
 
@@ -31,12 +32,11 @@ export function ParkingLot(p: ParkingLotProps) {
   const [msg, setMsg] = useState<{ text: string; id?: string } | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const back = useRef<HTMLElement | null>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const timer = useNoticeTimer();
   useEffect(() => {
     if (!p.open) return;
     back.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg(null);
     window.setTimeout(() => field.current?.focus(), 0);
   }, [p.open]);
@@ -47,8 +47,8 @@ export function ParkingLot(p: ParkingLotProps) {
   const show = (m: { text: string; id?: string }) => {
     setMsg(m);
     p.say(m.text);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMsg(null), 2600);
+    timer.stop();
+    timer.arm(() => setMsg(null)); // V325: normale Meldezeit (höchstens 2 s) statt fester 2,6 s
   };
   const park = () => {
     const r = p.onPark(text);

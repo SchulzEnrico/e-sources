@@ -11,9 +11,9 @@ import { categoryIcon } from '../workspace/icons';
 import { groups } from '../workspace/bookmarks';
 import { hostOf } from '../workspace/workspace';
 import { CATEGORY_TEXT, DESK_LAYOUT_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_MAP_TEXT } from '../workspace/terms';
-import { noticeLater } from '../workspace/flash';
 import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
+import { useNoticeTimer } from './useNoticeTimer';
 
 /**
  * F-202 Stufe 3: Modus „Sources“ im Cockpit – alle Sources der Library nach Kategorie, mit Filter
@@ -45,7 +45,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
   const sum = sourcesSummary(p.ws, map);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [note, setNote] = useState<{ id: string; text: string } | null>(null);
-  const noteT = useRef(0);
+  const noteT = useNoticeTimer();
   const groupsRef = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const display = useDisplay();
@@ -137,9 +137,9 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
                           disabled={!p.onShow}
                           onClick={() => {
                             p.onShow?.(at[0].panel);
-                            window.clearTimeout(noteT.current);
+                            noteT.stop();
                             setNote({ id: b.id, text: SOURCE_MAP_TEXT.shown(at[0].name, at[0].deskName) });
-                            noteT.current = noticeLater(() => setNote(null));
+                            noteT.arm(() => setNote(null));
                           }}
                         >
                           {SOURCE_MAP_TEXT.openChip(at.length)}

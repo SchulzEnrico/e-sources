@@ -7,15 +7,15 @@
  * Umsortieren einmal „Nach deiner Nutzung geordnet …“; Bildschirmleser hören die neue Reihenfolge.
  * Touren (F-217) greifen über die Id des Eintrags, nie über den Platz.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { WheelPrefs } from '../workspace/types';
 import * as Wo from '../workspace/wheelOrder';
 import { WHEEL_ORDER_TEXT as T } from '../workspace/terms';
-import { noticeLater } from '../workspace/flash';
 import { ModeWheel, type WheelOption } from './ModeWheel';
 import { Item, Menu, MenuHead, MenuPages } from './PanelFrame';
 import { Icon } from './Icon';
 import { countUse, hintOnce, readUses, useWheelPrefs } from './wheelPrefs';
+import { useNoticeTimer } from './useNoticeTimer';
 
 type Props = Parameters<typeof ModeWheel>[0] & {
   /** Name des Rads im Arbeitsstand, z. B. „cockpit“, „projectView“, „library“ */
@@ -44,13 +44,12 @@ export function ArrangedWheel(props: Props) {
 
   const [msg, setMsg] = useState<{ text: string; undo?: { p: WheelPrefs | undefined } } | null>(null);
   const [live, setLive] = useState('');
-  const timer = useRef(0);
+  const timer = useNoticeTimer();
   const say = (text: string, undo?: { p: WheelPrefs | undefined }) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg({ text, undo });
-    timer.current = noticeLater(() => setMsg(null), undo ? 3 : 2);
+    timer.arm(() => setMsg(null), undo ? 3 : 2);
   };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   // R6: erster Hinweis, wenn die Nutzung die Reihenfolge geändert hat
   useEffect(() => {
     if (Wo.reordered(ids, shownIds, prefs) && hintOnce(wheel)) {

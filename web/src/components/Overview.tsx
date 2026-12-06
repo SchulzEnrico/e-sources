@@ -30,7 +30,7 @@ import { Icon } from './Icon';
 import { useOverflow } from './Overflow';
 import { FOCUS_SHOW_TEXT, OVERFLOW_TEXT } from '../workspace/terms';
 import * as St from '../workspace/stage';
-import { noticeLater } from '../workspace/flash';
+import { useNoticeTimer } from './useNoticeTimer';
 
 /**
  * F-29: Gesamtfokus als Equalizer-Pegel mit 9 Segmenten (Farben wie F-26/F-68). Ist zugleich der
@@ -359,8 +359,7 @@ export function Overview(p: OverviewProps) {
   };
   // F-207 (V97, M1): Taste S setzt den Slot auf die Main Stage seines Desks bzw. nimmt ihn herunter – Meldung am Ort
   const [stageNote, setStageNote] = useState<null | { text: string; undo: () => void }>(null);
-  const stageT = useRef(0);
-  useEffect(() => () => window.clearTimeout(stageT.current), []);
+  const stageT = useNoticeTimer();
   const toggleStage = (t: (typeof tiles)[number]) => {
     const area = leafOf(t);
     const dispatch = p.dispatch;
@@ -371,9 +370,9 @@ export function Overview(p: OverviewProps) {
     dispatch({ type: 'stageSet', desk, area: on ? null : area });
     const prev = !on && r.undo ? tiles.find((x) => x.w.win === desk && leafOf(x) === r.undo!.area) : undefined;
     const text = on ? STAGE_TEXT.cleared(t.a.title) : prev ? STAGE_TEXT.replaced(t.a.title, prev.a.title) : STAGE_TEXT.set(t.a.title);
-    window.clearTimeout(stageT.current);
+    stageT.stop();
     setStageNote({ text, undo: () => dispatch({ type: 'stageRestore', desk, undo: r.undo }) });
-    stageT.current = noticeLater(() => setStageNote(null), 2);
+    stageT.arm(() => setStageNote(null), 2);
     setSaid(text);
   };
   const close = (id: string, name: string) => {
@@ -1178,7 +1177,7 @@ export function Overview(p: OverviewProps) {
                   type="button"
                   className="audio__undo"
                   onClick={() => {
-                    window.clearTimeout(stageT.current);
+                    stageT.stop();
                     stageNote.undo();
                     setStageNote(null);
                     setSaid(STAGE_TEXT.undo);

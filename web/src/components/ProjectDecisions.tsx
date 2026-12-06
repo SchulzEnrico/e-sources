@@ -28,9 +28,9 @@ import { DecisionLinks } from './DecisionLinks';
 import { DecisionSheet, ShapeWheel, useShape } from './PaperDocs';
 import type { ContentsEntry } from '../workspace/contents';
 import { DOC_SHEET_TEXT as DS } from '../workspace/terms';
-import { noticeLater } from '../workspace/flash';
 import { MoreLine } from './MoreLine';
 import { uiLocale } from '../workspace/lang';
+import { useNoticeTimer } from './useNoticeTimer';
 
 type Step = 'crit' | 'pair' | 'score' | 'result';
 const STEPS: Step[] = ['crit', 'pair', 'score', 'result'];
@@ -359,17 +359,16 @@ function CritStep({ d, lock, op, say }: { d: Decision; lock: boolean; op: OpFn; 
   const sum = Dc.weightSum({ ...d, criteria: d.criteria.filter((c) => !c.must) });
   // V152 (NF-08, wie Blatt V151): Muss aus → Gewicht mit dem Rest bis 100 % vorbelegen, Meldung im Gewichtsfeld, Fokus dorthin
   const [note, setNote] = useState<{ c: string; text: string } | null>(null);
-  const noteTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(noteTimer.current), []);
+  const noteTimer = useNoticeTimer();
   const setMust = (c: { id: string; name: string }, must: boolean) => {
     op({ op: 'critMust', c: c.id, must });
     const rest = must ? null : Dc.restWeight(d, c.id);
     if (rest !== null) op({ op: 'critWeight', c: c.id, weight: rest });
     const text = must ? DS.mustOnSaid(c.name) : rest !== null ? DS.mustOffRest(c.name, de(rest)) : DS.mustOffSaid(c.name);
-    window.clearTimeout(noteTimer.current);
+    noteTimer.stop();
     setNote({ c: c.id, text });
     say(text);
-    noteTimer.current = noticeLater(() => setNote(null));
+    noteTimer.arm(() => setNote(null));
     if (!must) setTimeout(() => (document.querySelector(`[data-tool-weight="${c.id}"]`) as HTMLInputElement | null)?.focus(), 60);
   };
   return (

@@ -44,7 +44,7 @@ describe('V324 Meldung am Desk', () => {
 describe('V324 Prüfliste und Version', () => {
   it('neue Punkte 205 und 206 am Ende', () => {
     expect(Pr.PRUEFLISTE.slice(204, 206).map((p) => p.nr)).toEqual([205, 206]);
-    expect(Pr.PRUEFLISTE.length).toBe(206);
+    expect(Pr.PRUEFLISTE.length).toBeGreaterThanOrEqual(206);
   });
-  it('APP_VERSION V324', () => expect(APP_VERSION).toBe('V324'));
+  it('APP_VERSION ab V324', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(324));
 });

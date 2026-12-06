@@ -8,11 +8,11 @@ import { type Dispatch, type KeyboardEvent, useEffect, useId, useMemo, useRef, u
 import type { Action } from '../workspace/useWorkspace';
 import type { Bookmark, Note, SourceLink, Workspace } from '../workspace/types';
 import * as NS from '../workspace/noteSources';
-import { noticeLater } from '../workspace/flash';
 import { newId } from '../workspace/workspace';
 import { Icon } from './Icon';
 import { SiteIcon, useDisplay } from './SiteIcon';
 import { FIXED_TEXT } from '../workspace/terms';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const T = NS.SOURCE_LINK_TEXT;
 export const noteName = (n: Note) => n.title.trim() || n.text.split('\n')[0].replace(/^#+\s*/, '').trim() || FIXED_TEXT.untitled;
@@ -52,11 +52,10 @@ export function SourceChips({ ws, note, dispatch, by }: Props) {
   const [edit, setEdit] = useState<number | null>(null);
   const [pick, setPick] = useState(false);
   const [over, setOver] = useState(false);
-  const goneT = useRef(0);
+  const goneT = useNoticeTimer();
   const root = useRef<HTMLDivElement>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  useEffect(() => () => window.clearTimeout(goneT.current), []);
 
   // Alt/⌥+Q in der offenen Notiz (Fokus irgendwo darin)
   useEffect(() => {
@@ -75,15 +74,15 @@ export function SourceChips({ ws, note, dispatch, by }: Props) {
     const link = note.sources?.[index];
     if (!link) return;
     dispatch({ type: 'noteUnlink', id: note.id, index, by });
-    window.clearTimeout(goneT.current);
+    goneT.stop();
     setGone({ link, index });
     setSay(T.removed(link.title));
-    goneT.current = noticeLater(() => setGone(null), 3);
+    goneT.arm(() => setGone(null), 3);
     window.setTimeout(() => (chipRefs.current[Math.min(index, links.length - 2)] ?? addBtn.current)?.focus({ preventScroll: true }), 0);
   };
   const undo = () => {
     if (!gone) return;
-    window.clearTimeout(goneT.current);
+    goneT.stop();
     dispatch({ type: 'noteRelink', id: note.id, index: gone.index, link: gone.link, by });
     setGone(null);
     setSay(FIXED_TEXT.undone);

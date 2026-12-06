@@ -17,7 +17,6 @@ import { repeatDone } from './repeatDone';
 import * as NS from '../workspace/noteSources';
 import * as Sh from '../workspace/sheets';
 import { loadSheetPref, saveSheetPref } from '../workspace/sheetPrefs';
-import { noticeLater } from '../workspace/flash';
 import { switchOf } from '../workspace/ruleSet';
 import * as Gp from '../workspace/gpm';
 import { DIALOG_TEXT, DUE_TEXT, NOTE_TEXT, PAUSE_TEXT, PERSON_TEXT, SHEET_TEXT } from '../workspace/terms';
@@ -56,6 +55,7 @@ import { cardSel, focusAfterUndo, focusUndo, openAtTop } from './keepFocus';
 import * as TD from '../workspace/taskDesk';
 import { TASKS_TEXT } from '../workspace/terms';
 import { TaskPickBar, personName } from './TaskPickBar';
+import { useNoticeTimer } from './useNoticeTimer';
 
 export type SheetCmd = { k: 'home' | 'new' | 'go' | 'search'; n: number; id?: string };
 export type Show = 'open' | 'all';
@@ -63,13 +63,12 @@ export type Show = 'open' | 'all';
 /** Meldung am Ort, höchstens 2 s (V79), mit „Rückgängig“. */
 export function useNotice() {
   const [msg, setMsg] = useState<Notice | null>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const timer = useNoticeTimer();
   const notice = (m: Notice) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     const a = document.activeElement;
     setMsg({ ...m, back: m.back ?? (a && a !== document.body ? a : null) }); // V275: Fokus-Ziel nach „Rückgängig“
-    timer.current = noticeLater(() => setMsg(null), 1, m.ms);
+    timer.arm(() => setMsg(null), 1, m.ms);
   };
   const shown = msg ? { ...msg, ...(msg.undo ? { undo: () => (setMsg(null), msg.undo!()) } : {}) } : null;
   return { notice, shown, clear: () => setMsg(null) };

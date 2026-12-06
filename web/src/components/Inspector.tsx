@@ -8,9 +8,9 @@
 import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as I from '../workspace/inspect';
 import { INSPECT_TEXT as T } from '../workspace/terms';
-import { noticeLater } from '../workspace/flash';
 import { ModeWheel } from './ModeWheel';
 import { FIXED_TEXT } from '../workspace/terms';
+import { useNoticeTimer } from './useNoticeTimer';
 
 type Frame = HTMLIFrameElement | null;
 
@@ -130,13 +130,12 @@ export function Inspector(props: {
     const t = window.setTimeout(() => setSaid(T.opened(props.name)), 300);
     return () => window.clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const noteT = useRef(0);
+  const noteT = useNoticeTimer();
   const tell = (text: string) => {
-    window.clearTimeout(noteT.current);
+    noteT.stop();
     setNote(text);
-    noteT.current = noticeLater(() => setNote(''), 2);
+    noteT.arm(() => setNote(''), 2);
   };
-  useEffect(() => () => window.clearTimeout(noteT.current), []);
 
   // Seite neu geladen oder anderer Tab → neu lesen
   useEffect(() => {

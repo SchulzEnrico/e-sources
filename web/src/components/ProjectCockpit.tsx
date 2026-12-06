@@ -66,6 +66,7 @@ import { AxisCtx, type AxisLink, joinAxes, CompareCtx, type CompareView, CopyCtx
 import { focusShown } from './Overflow';
 import { copyLocked, copyUndoOf, runCopy, type CopyInfo, type CopyUndo } from '../workspace/projectCopyRun';
 import { DOC_DRAG } from '../workspace/docs';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 /** 2026-12-21 → 21.12.2026 */
@@ -1109,13 +1110,12 @@ type Patch = Partial<Omit<Project, 'id' | 'created' | 'changed'>>;
 function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, onOwnDesk, onImported, onMade }: { ws: Workspace; p: Project; row: Pj.ProjectRow; dispatch: (a: Action) => void; say: (t: string) => void; boxRef: React.RefObject<HTMLElement>; onRename: () => void; onRemove: () => void; onOwnDesk?: () => void; onImported?: (pid: string, name: string, sheet?: string, msg?: ImportMsg) => void; onMade?: (pid: string, text: string, undo: CopyUndo) => void }) {
   // V118 (F-230, F10): Export/Import am Ort, Meldung unter den Knöpfen mit Rückgängig
   const [xMsg, setXMsg] = useState<{ text: string; undo?: () => void } | null>(null);
-  const xTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(xTimer.current), []);
+  const xTimer = useNoticeTimer();
   const xTell = (text: string, undo?: () => void) => {
-    window.clearTimeout(xTimer.current);
+    xTimer.stop();
     setXMsg({ text, undo });
     say(text);
-    xTimer.current = noticeLater(() => setXMsg(null), undo ? 3 : 2);
+    xTimer.arm(() => setXMsg(null), undo ? 3 : 2);
   };
   const xc = useExchange(ws, dispatch, xTell, onImported);
   const copyBridge = useCopyBridge();
@@ -1560,13 +1560,12 @@ export function ProjectSecondPane({ ws, dispatch, say, project, view, firstId, o
   const closed = project.state === 'done' || project.state === 'stopped';
   // Meldungen der zweiten Seite stehen an ihr (#perfekte Fokussierung), nicht links
   const [msg, setMsg] = useState('');
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const timer = useNoticeTimer();
   const here = (t: string) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg(t);
     say(t);
-    timer.current = noticeLater(() => setMsg(''));
+    timer.arm(() => setMsg(''));
   };
   return (
     <section className={`pj2${active ? ' is-active' : ''}`} aria-label={S.region(project.name)} onFocusCapture={onActivate} onPointerDownCapture={onActivate}>

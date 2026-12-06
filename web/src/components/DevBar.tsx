@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { DEV_DEVICES, DEV_SCALES, breakpointOf, devMeasure, devSizeOf } from '../workspace/dev';
 import type { DevView } from '../workspace/types';
 import { DEV_TEXT, INSPECT_TEXT } from '../workspace/terms';
 import { offerTourOnce, requestTour } from '../workspace/tour';
-import { flash, noticeLater } from '../workspace/flash';
+import { flash } from '../workspace/flash';
+import { useNoticeTimer } from './useNoticeTimer';
 
 /**
  * F-200 Stufe 2: Leiste des Entwickler-Modus unter der Kopfzeile des Portals – Gerät, Drehen,
@@ -32,13 +33,12 @@ export function DevBar(props: {
   const [said, setSaid] = useState('');
   // V199: Meldung am Ort (neben „Maße kopieren“ bzw. „Eigener Tab“), nicht unten am Rand
   const [note, setNote] = useState('');
-  const noteT = useRef(0);
+  const noteT = useNoticeTimer();
   const tell = (text: string) => {
-    window.clearTimeout(noteT.current);
+    noteT.stop();
     setNote(text);
-    noteT.current = noticeLater(() => setNote(''), 2);
+    noteT.arm(() => setNote(''), 2);
   };
-  useEffect(() => () => window.clearTimeout(noteT.current), []);
   const copy = () => {
     const text = devMeasure(v, props.page);
     const done = () => tell(DEV_TEXT.copied(text));

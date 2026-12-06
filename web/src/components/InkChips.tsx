@@ -4,16 +4,16 @@
  * Entfernen mit „Rückgängig“ am Ort. Liegt die Tinte auf einem anderen Gerät: Vorschau ausgegraut
  * „Handschrift liegt auf ‚…‘“ (wie Ton, T7), der Text steht trotzdem da.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { NoteAttachment } from '../workspace/types';
 import { INK_TEXT as T } from '../workspace/terms';
 import { INK_EVENT, getInk, openInk } from '../workspace/inkStore';
 import { inkAlt, inkCount, inkFileName, inkSvg } from '../workspace/ink';
 import { shareOrDownload, svgToPng } from '../workspace/fileOut';
 import { remindLabel } from '../workspace/remind';
-import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
+import { useNoticeTimer } from './useNoticeTimer';
 
 type Seen = { url: string; n: number } | false;
 
@@ -23,7 +23,7 @@ export function InkChips(props: { note: string; inks: NoteAttachment[]; onRemove
   const [show, setShow] = useState<'on' | 'off'>('on');
   const [gone, setGone] = useState<{ a: NoteAttachment; index: number } | null>(null);
   const [say, setSay] = useState('');
-  const goneT = useRef(0);
+  const goneT = useNoticeTimer();
   const key = inks.map((a) => `${a.ref}:${a.text ?? ''}`).join(',');
 
   useEffect(() => {
@@ -44,15 +44,14 @@ export function InkChips(props: { note: string; inks: NoteAttachment[]; onRemove
       window.removeEventListener(INK_EVENT, load);
     };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => window.clearTimeout(goneT.current), []);
 
   const remove = (a: NoteAttachment) => {
     const index = inks.findIndex((x) => x.ref === a.ref);
     props.onRemove(a.ref);
-    window.clearTimeout(goneT.current);
+    goneT.stop();
     setGone({ a, index });
     setSay(T.removed);
-    goneT.current = noticeLater(() => setGone(null));
+    goneT.arm(() => setGone(null));
   };
 
   /** V145: Als Bild sichern/teilen wie beim Ton – PNG, wo der Browser zeichnen kann, sonst SVG */
@@ -123,7 +122,7 @@ export function InkChips(props: { note: string; inks: NoteAttachment[]; onRemove
             type="button"
             className="audio__undo"
             onClick={() => {
-              window.clearTimeout(goneT.current);
+              goneT.stop();
               props.onUndo(gone.a, gone.index);
               setGone(null);
               setSay(T.restore);

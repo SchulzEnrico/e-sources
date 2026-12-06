@@ -8,11 +8,11 @@ import { PIC_EVENT, getPic, putPic, shrinkImage } from '../workspace/imageStore'
 import * as Fm from '../workspace/fieldMedia';
 import type { FieldMedia } from '../workspace/fieldMedia';
 import { newId } from '../workspace/workspace';
-import { noticeLater } from '../workspace/flash';
 import { MEDIA_TEXT as T } from '../workspace/terms';
 import type { Action } from '../workspace/useWorkspace';
 import type { Project } from '../workspace/types';
 import { Icon } from './Icon';
+import { useNoticeTimer } from './useNoticeTimer';
 
 /** Dateien prüfen und im Gerätespeicher ablegen; gibt die neuen Verweise und Gründe für Abgelehntes */
 export async function storeMedia(files: File[], room = Fm.MEDIA_PER_FIELD): Promise<{ added: FieldMedia[]; msgs: string[] }> {
@@ -139,13 +139,12 @@ export function useFieldMedia({ label, media, onChange, say }: { label: string; 
   const undoBtn = useRef<HTMLButtonElement>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
   const [msg, setMsg] = useState<{ text: string; undo?: FieldMedia[] } | null>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const timer = useNoticeTimer();
   const tell = (text: string, undo?: FieldMedia[]) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg({ text, undo });
     say?.(text);
-    timer.current = noticeLater(() => setMsg(null), undo ? 2 : 1);
+    timer.arm(() => setMsg(null), undo ? 2 : 1);
   };
   const add = async (files: File[]) => {
     if (!files.length) return;
@@ -215,14 +214,13 @@ export function PaperLogo({ p, dispatch, say }: { p: Project | undefined; dispat
   const undoBtn = useRef<HTMLButtonElement>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
   const [msg, setMsg] = useState<{ text: string; undo?: string } | null>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const timer = useNoticeTimer();
   if (!p) return null;
   const tell = (t: string, undo?: string) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg({ text: t, undo });
     say?.(t);
-    timer.current = noticeLater(() => setMsg(null), undo ? 2 : 1);
+    timer.arm(() => setMsg(null), undo ? 2 : 1);
   };
   const set = async (files: File[]) => {
     const f = files.find((x) => Fm.mediaKindOf(x.type, x.name) === 'img');

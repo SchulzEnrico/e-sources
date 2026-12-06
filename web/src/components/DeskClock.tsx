@@ -18,7 +18,6 @@ import * as No from '../workspace/notes';
 import { isoDay, isoWeek, shiftDay, shiftMonth } from '../workspace/kanbanViews';
 import { CLOCK_TEXT as T } from '../workspace/terms';
 import { PROBE } from '../workspace/probe';
-import { noticeLater } from '../workspace/flash';
 import { openFocusTimer, openTimerList, startFocusOn, useFocusTimer } from './FocusTimer';
 import { toggleClock } from './TimeSheet';
 import * as TS from '../workspace/timeSheet';
@@ -27,6 +26,7 @@ import { TIME_TEXT } from '../workspace/terms';
 import type { StampKind } from '../workspace/types';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const KEY = 'es-desk-clock-v1';
 type Tab = 'timer' | 'cal';
@@ -570,7 +570,7 @@ function CalendarPart(props: { ws: Workspace; dispatch: Dispatch<Action>; prefs:
   const [picked, setPicked] = useState(today);
   const [title, setTitle] = useState('');
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
-  const msgT = useRef(0);
+  const msgT = useNoticeTimer();
   const grid = useRef<HTMLTableElement>(null);
   const addRef = useRef<HTMLInputElement>(null);
   const focusDay = useRef(false);
@@ -587,12 +587,11 @@ function CalendarPart(props: { ws: Workspace; dispatch: Dispatch<Action>; prefs:
     focusDay.current = false;
     grid.current?.querySelector<HTMLElement>(`[data-day="${picked}"]`)?.focus();
   });
-  useEffect(() => () => window.clearTimeout(msgT.current), []);
 
   const say = (text: string, undo?: () => void) => {
-    window.clearTimeout(msgT.current);
+    msgT.stop();
     setMsg({ text, undo });
-    msgT.current = noticeLater(() => setMsg(null), undo ? 3 : 2);
+    msgT.arm(() => setMsg(null), undo ? 3 : 2);
   };
   const pick = (day: string, focus = true) => {
     setPicked(day);

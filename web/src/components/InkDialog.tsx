@@ -19,7 +19,7 @@ import { INK_TEXT as T, NOTE_TEXT, PAUSE_TEXT, VOICE_TEXT } from '../workspace/t
 import { newId } from '../workspace/workspace';
 import { InkPad } from './InkPad';
 import { Icon } from './Icon';
-import { noticeLater } from '../workspace/flash';
+import { useNoticeTimer } from './useNoticeTimer';
 
 /** Lokale Erkennung (Chromium Handwriting Recognition API) – Feature-Abfrage, sonst null. */
 export async function recognize(strokes: K.InkStroke[]): Promise<string | null> {
@@ -52,7 +52,7 @@ export function InkDialog(props: { ws: Workspace; req: InkOpenDetail | null; dis
   const [text, setText] = useState('');
   const [size, setSize] = useState(K.INK_SIZE);
   const [msg, setMsg] = useState<{ text: string; undo?: () => void; split?: () => void } | null>(null);
-  const timer = useRef(0);
+  const timer = useNoticeTimer();
   const wsRef = useRef(ws);
   wsRef.current = ws;
   const by = ws.profile?.name || undefined;
@@ -60,11 +60,10 @@ export function InkDialog(props: { ws: Workspace; req: InkOpenDetail | null; dis
   const existing: NoteAttachment | undefined = req?.note && req.ref ? K.inkOf(No.noteById(ws, req.note) ?? {}).find((a) => a.ref === req.ref) : undefined;
   const signRef = sign?.ref;
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     if (!req) return;
     back.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg(null);
     setText(existing?.text ?? '');
     const base = sign ? K.SIGN_SIZE : { w: existing?.w ?? K.INK_SIZE.w, h: existing?.h ?? K.INK_SIZE.h };
@@ -88,8 +87,8 @@ export function InkDialog(props: { ws: Workspace; req: InkOpenDetail | null; dis
   const show = (m: { text: string; undo?: () => void; split?: () => void }) => {
     setMsg(m);
     say(m.text);
-    window.clearTimeout(timer.current);
-    timer.current = noticeLater(() => setMsg(null));
+    timer.stop();
+    timer.arm(() => setMsg(null));
   };
 
   const save = async () => {
@@ -232,10 +231,10 @@ export function InkDialog(props: { ws: Workspace; req: InkOpenDetail | null; dis
                 className="note__undo"
                 onClick={() => {
                   msg.undo!();
-                  window.clearTimeout(timer.current);
+                  timer.stop();
                   setMsg({ text: T.undone });
                   say(T.undone);
-                  timer.current = noticeLater(() => setMsg(null));
+                  timer.arm(() => setMsg(null));
                 }}
               >
                 {PAUSE_TEXT.undo}

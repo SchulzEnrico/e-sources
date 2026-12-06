@@ -13,7 +13,6 @@ import { Fragment, type FormEvent, type KeyboardEvent as RKeyboardEvent, type Mo
 import * as ND from '../workspace/noteDoc';
 import { getPic, putPic, shrinkImage } from '../workspace/imageStore';
 import { newId } from '../workspace/workspace';
-import { noticeLater } from '../workspace/flash';
 import { PicView } from './PicView';
 import { NOTE_TEXT } from '../workspace/terms';
 import { Icon } from './Icon';
@@ -26,6 +25,7 @@ import type { Person } from '../workspace/types';
 import * as Cm from '../workspace/comments';
 import { COMMENT_TEXT } from '../workspace/terms';
 import { PersonBadge } from './PersonChips';
+import { useNoticeTimer } from './useNoticeTimer';
 
 /**
  * V283 (F-268, Doc V282 Option B): Verweise `[[Titel|Kennung]]` auf Notizen und Dokumente. Der Editor kennt die Welt
@@ -484,7 +484,7 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
   // V80 (F-215 B1–B4): ausgewähltes Bild (Rahmen), Meldung am Ort, Bild groß
   const pickRef = useRef<HTMLElement | null>(null);
   const [notice, setNotice] = useState<{ text: string; top: number; after?: string } | null>(null);
-  const noticeT = useRef(0);
+  const noticeT = useNoticeTimer();
   const [view, setView] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const picFns = useRef<{ pick: (f: HTMLElement | null) => void; drop: (f: HTMLElement) => void; add: (files: Blob[], at: Caret | null) => Promise<number> }>({ pick: () => {}, drop: () => {}, add: async () => 0 });
@@ -1216,11 +1216,10 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
 
   /** Meldung am Ort (2 s, F-214/V79) – oben an der Stelle `top` im Textfeld */
   const tell = (text: string, top: number, after?: string) => {
-    window.clearTimeout(noticeT.current);
+    noticeT.stop();
     setNotice({ text, top, after });
-    noticeT.current = noticeLater(() => setNotice(null));
+    noticeT.arm(() => setNotice(null));
   };
-  useEffect(() => () => window.clearTimeout(noticeT.current), []);
   const topOf = (n: Element | null | undefined) => {
     const w = wrap.current;
     if (!w || !n) return 0;
@@ -1612,7 +1611,7 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
               className="audio__undo"
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => {
-                window.clearTimeout(noticeT.current);
+                noticeT.stop();
                 setNotice(null);
                 if ((last.current ?? '') === notice.after) {
                   undo(true);

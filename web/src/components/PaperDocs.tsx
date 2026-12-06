@@ -12,7 +12,6 @@ import type { Decision, Feedback, FeedbackKind, FeedbackSeverity, Project, Works
 import * as Fb from '../workspace/feedback';
 import * as Dc from '../workspace/decisions';
 import * as Pj from '../workspace/projects';
-import { noticeLater } from '../workspace/flash';
 import { DOC_SHEET_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { PaperLogo } from './FieldMedia';
@@ -26,6 +25,7 @@ import { Icon } from './Icon';
 import { DECISION_TEXT as DT } from '../workspace/terms';
 import { newId } from '../workspace/workspace';
 import { FEEDBACK_LABEL_TEXT } from '../workspace/terms';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const de = (n: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: 1 });
 const dmy = (iso?: string) => {
@@ -71,14 +71,13 @@ const lost = () => !document.activeElement || document.activeElement === documen
 export function useFieldMsg(say: (t: string) => void) {
   // V150: optional mit Rückgängig – die Meldung steht am Ort und bietet den Knopf direkt an
   const [msg, setMsg] = useState<{ text: string; at: string; undo?: () => void } | null>(null);
-  const timer = useRef(0);
+  const timer = useNoticeTimer();
   const undoBtn = useRef<HTMLButtonElement>(null);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   const tell = (at: string, text: string, undo?: () => void) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg({ text, at, ...(undo ? { undo } : {}) });
     say(text);
-    timer.current = noticeLater(() => setMsg(null));
+    timer.arm(() => setMsg(null));
     // V157: Hat der Klick seinen Knopf mitgenommen (✕, Löschen), springt der Fokus sonst an den Seitenanfang –
     // dann auf „Rückgängig“ in der Meldung am Ort.
     if (undo) window.setTimeout(() => lost() && undoBtn.current?.focus(), 0);

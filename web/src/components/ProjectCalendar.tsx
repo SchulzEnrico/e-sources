@@ -10,10 +10,10 @@ import * as Cal from '../workspace/calendar';
 import { PROJECTS_TEXT as T } from '../workspace/terms';
 import { isCopyKey, startCopyDrag, useCopyBridge } from './ProjectCopyBridge';
 import { PROJECT_SPLIT_TEXT as CP } from '../workspace/terms';
-import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { fmtDay } from './ProjectPsp';
+import { useNoticeTimer } from './useNoticeTimer';
 
 export function ProjectCalendar({ ws, pid, dispatch }: { ws: Workspace; pid: string; dispatch: (a: Action) => void }) {
   const own = Cal.hasOwnCalendar(ws, pid);
@@ -25,11 +25,11 @@ export function ProjectCalendar({ ws, pid, dispatch }: { ws: Workspace; pid: str
   const [msg, setMsg] = useState<{ text: string; undo?: boolean } | null>(null);
   // Rückgängig stellt beide Kalender zurück: gemeinsam und eigenen des Projekts
   const before = useRef<{ shared?: import('../workspace/types').WorkCalendar; own?: import('../workspace/types').WorkCalendar }>({});
-  const timer = useRef(0);
+  const timer = useNoticeTimer();
   const say = (text: string, undo = false) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg({ text, undo });
-    timer.current = noticeLater(() => setMsg(null), undo ? 3 : 2);
+    timer.arm(() => setMsg(null), undo ? 3 : 2);
   };
   const act = (a: Action, text: string) => {
     before.current = { shared: ws.calendar, own: ws.projects?.find((x) => x.id === pid)?.calendar };

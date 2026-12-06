@@ -16,23 +16,22 @@ import * as TS from '../workspace/timeSheet';
 import { logOf } from '../workspace/focusTimer';
 import * as Ps from '../workspace/persons';
 import { newId } from '../workspace/workspace';
-import { noticeLater } from '../workspace/flash';
 import { FOCUS_TIMER_TEXT, TIME_TEXT as T } from '../workspace/terms';
 import { shareOrDownload } from '../workspace/fileOut';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { ruleOn } from '../workspace/rules';
+import { useNoticeTimer } from './useNoticeTimer';
 
 type Say = { text: string; undo?: () => void; act?: { label: string; run: () => void } } | null;
 
 function useSay() {
   const [msg, setMsg] = useState<Say>(null);
-  const t = useRef(0);
-  useEffect(() => () => window.clearTimeout(t.current), []);
+  const t = useNoticeTimer();
   const say = (m: Say) => {
-    window.clearTimeout(t.current);
+    t.stop();
     setMsg(m);
-    if (m) t.current = noticeLater(() => setMsg(null), m.undo || m.act ? 4 : 2);
+    if (m) t.arm(() => setMsg(null), m.undo || m.act ? 4 : 2);
   };
   return [msg, say] as const;
 }

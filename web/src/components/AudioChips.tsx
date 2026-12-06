@@ -12,7 +12,7 @@ import { CLIP_EVENT, getClip } from '../workspace/audioStore';
 import { audioFileName, fmtDur } from '../workspace/voice';
 import { remindLabel } from '../workspace/remind';
 import { Icon } from './Icon';
-import { noticeLater } from '../workspace/flash';
+import { useNoticeTimer } from './useNoticeTimer';
 
 export function AudioChips(props: { clips: NoteAttachment[]; onRemove: (ref: string) => void; onUndo: (a: NoteAttachment, index: number) => void }) {
   const { clips, onRemove, onUndo } = props;
@@ -23,7 +23,7 @@ export function AudioChips(props: { clips: NoteAttachment[]; onRemove: (ref: str
   const [say, setSay] = useState('');
   const audio = useRef<HTMLAudioElement | null>(null);
   const url = useRef<string | null>(null);
-  const goneT = useRef(0);
+  const goneT = useNoticeTimer();
   const firstBtn = useRef<HTMLButtonElement | null>(null);
   const key = clips.map((c) => c.ref).join(',');
 
@@ -46,7 +46,7 @@ export function AudioChips(props: { clips: NoteAttachment[]; onRemove: (ref: str
     url.current = null;
     setPlaying(null);
   };
-  useEffect(() => () => (halt(), window.clearTimeout(goneT.current)), []);
+  useEffect(() => () => halt(), []); // V325: Zeitgeber der Meldung räumt useNoticeTimer selbst auf
 
   const play = async (a: NoteAttachment) => {
     if (playing === a.ref) {
@@ -84,10 +84,10 @@ export function AudioChips(props: { clips: NoteAttachment[]; onRemove: (ref: str
     if (playing === a.ref) halt();
     const index = clips.findIndex((c) => c.ref === a.ref);
     onRemove(a.ref);
-    window.clearTimeout(goneT.current);
+    goneT.stop();
     setGone({ a, index });
     setSay(AT.removed);
-    goneT.current = noticeLater(() => setGone(null));
+    goneT.arm(() => setGone(null));
     window.setTimeout(() => firstBtn.current?.focus({ preventScroll: true }), 0);
   };
 
@@ -138,7 +138,7 @@ export function AudioChips(props: { clips: NoteAttachment[]; onRemove: (ref: str
             type="button"
             className="audio__undo"
             onClick={() => {
-              window.clearTimeout(goneT.current);
+              goneT.stop();
               onUndo(gone.a, gone.index);
               setGone(null);
               setSay(AT.undo);

@@ -21,8 +21,8 @@ import * as Ps from '../workspace/persons';
 import * as TSh from '../workspace/timeSheet';
 import { askStampIn } from './TimeSheet';
 import { PROBE } from '../workspace/probe';
-import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const KEY = 'es-focus-timer-v1';
 
@@ -113,7 +113,7 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<Msg | null>(null);
-  const msgT = useRef(0);
+  const msgT = useNoticeTimer();
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const popId = useId();
@@ -134,11 +134,10 @@ export function FocusTimer({ ws, dispatch }: { ws: Workspace; dispatch: Dispatch
     return n ? No.titleOf(n) || NOTE_TEXT.untitled : '';
   };
   const say = (m: Msg | null) => {
-    window.clearTimeout(msgT.current);
+    msgT.stop();
     setMsg(m);
-    if (m) msgT.current = noticeLater(() => setMsg(null), m.undo || m.act ? 4 : 2);
+    if (m) msgT.arm(() => setMsg(null), m.undo || m.act ? 4 : 2);
   };
-  useEffect(() => () => window.clearTimeout(msgT.current), []);
 
   /** Buchung ausführen und am Ort melden; `extra` = Satz davor (Phasenende, Stopp). */
   const apply = (step: FT.Step, extra?: string) => {

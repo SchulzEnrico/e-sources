@@ -5,20 +5,20 @@
  * gerechnete Werte (Gesamtdauer, Risikorücklage in %) stehen blass mit Hinweis. Helles Blatt wie Papier, Seitenverhältnis
  * DIN A4, Rad „Größe“ 75 · 100 · 125 % (je Gerät gemerkt).
  */
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, Project, ProjectCharter, Workspace } from '../workspace/types';
 import * as Pj from '../workspace/projects';
 import { titleOf } from '../workspace/notes';
 import { charterView, monthsBetween } from '../workspace/charterSheet';
 import * as Fk from '../workspace/formKit';
-import { noticeLater } from '../workspace/flash';
 import { INK_TEXT as T_INK, PAPER_TEXT as S } from '../workspace/terms';
 import { InkSign } from './InkChips';
 import { ModeWheel } from './ModeWheel';
 import * as Fm from '../workspace/fieldMedia';
 import { layoutOf, paperVars } from '../workspace/layoutRules';
 import { PaperLogo, mediaDrop, useFieldMedia } from './FieldMedia';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const SIZE_KEY = 'esource.paperSize.v1';
 const SIZES = ['75', '100', '125'] as const;
@@ -138,13 +138,12 @@ export function ProjectSheet({ ws, p, dispatch, say }: { ws: Workspace; p: Proje
   const c: ProjectCharter = p.charter ?? {};
   const [size, setSize] = usePaperSize(say);
   const [msg, setMsg] = useState<{ text: string; at: string } | null>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const timer = useNoticeTimer();
   const tell = (at: string, text: string) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg({ text, at });
     say(text);
-    timer.current = noticeLater(() => setMsg(null));
+    timer.arm(() => setMsg(null));
   };
   const charter = (key: keyof ProjectCharter, label: string) => (v: string | number | null) => {
     dispatch({ type: 'charterEdit', id: p.id, patch: { [key]: v } });

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, NoteViewKind, Workspace } from '../workspace/types';
 import { DUE_MAX_SHOW, TASK_SHOW, checkTasks, dueTasks, dueWhen, laterDue, patchTasks, postponeTasks, taskList, taskLock, taskSheets, type DueTask, type TaskShow, type TasksPatch } from '../workspace/taskDesk';
-import { noticeLater } from '../workspace/flash';
 import { ModeWheel } from './ModeWheel';
 import { SortWheel, useTaskSort } from './SortWheel';
 import { type TaskSort, sortTasks } from '../workspace/listSort';
@@ -17,6 +16,7 @@ import { FreeMark } from './FreeMark';
 import { TaskPickBar, personName } from './TaskPickBar';
 import { CommentSigns } from './SheetViews';
 import { SpreadDialog } from './PlanBar';
+import { useNoticeTimer } from './useNoticeTimer';
 
 /**
  * V189 (F-248, Doc „V188 – Word und Excel im Portal“, W15–W18): Task Desk – Bereich „Aufgaben“.
@@ -109,10 +109,9 @@ export function TaskDesk(p: TaskDeskProps) {
   const grid = useRef<HTMLUListElement>(null);
   // V295 (Regel „Abhaken, wo die Aufgabe steht“, Meldung am Ort mit Rückgängig wie V281/V285): Haken in der Zeile
   const [msg, setMsg] = useState<CheckMsg>(null);
-  const msgTimer = useRef(0);
+  const msgTimer = useNoticeTimer();
   const msgRef = useRef<HTMLLIElement>(null);
   const focusAfter = useRef<null | (() => void)>(null);
-  useEffect(() => () => window.clearTimeout(msgTimer.current), []);
   useEffect(() => {
     const f = focusAfter.current;
     focusAfter.current = null;
@@ -140,9 +139,9 @@ export function TaskDesk(p: TaskDeskProps) {
     focusAfter.current = () => (grid.current?.ownerDocument ?? document).querySelector<HTMLElement>('.tdk__pickbtn')?.focus();
   };
   const tell = (m: CheckMsg) => {
-    window.clearTimeout(msgTimer.current);
+    msgTimer.stop();
     setMsg(m);
-    if (m) msgTimer.current = noticeLater(() => setMsg(null), m.before || m.open ? 3 : 2);
+    if (m) msgTimer.arm(() => setMsg(null), m.before || m.open ? 3 : 2);
   };
   const check = (t: DueTask, at: number) => {
     const lock = taskLock(ws, t.note.id, t.sheet.id);

@@ -23,7 +23,6 @@ import * as No from '../workspace/notes';
 import * as Sh from '../workspace/sheets';
 import { PAD_MIN, type PadUndo, padUndoOf, padWith } from '../workspace/pads';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
-import { noticeLater } from '../workspace/flash';
 import { switchOf } from '../workspace/ruleSet';
 import { SPREAD_TEXT, ALL_TASKS_TEXT, NT_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
 import { starredViews } from '../workspace/stars';
@@ -77,6 +76,7 @@ import { remindLabel } from '../workspace/remind';
 import { useDisplay } from './SiteIcon';
 import { KNOB_OP_MIN, OPACITY_MIN, OPACITY_STEP, setDockOpacity, setKnobOpacity, setKnobX, setPadOpacity, setVoice } from '../workspace/display';
 import type { IconName } from '../workspace/icons';
+import { useNoticeTimer } from './useNoticeTimer';
 
 const KIND_ICON: Record<NoteViewKind, IconName> = { block: 'note', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
 const KINDS: NoteViewKind[] = ['block', 'todo', 'kanban', 'eisenhower'];
@@ -366,15 +366,14 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   // ---------------------------------------------------------------- V80 (F-215 S1–S4): Bild & Teilen
   const [shareOpen, setShareOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
-  const hintT = useRef(0);
+  const hintT = useNoticeTimer();
   /** Hinweis am Ort über dem Knopf (2 s) und für Bildschirmleser */
   const tellHere = (t: string) => {
     say(t);
-    window.clearTimeout(hintT.current);
+    hintT.stop();
     setHint(t);
-    hintT.current = noticeLater(() => setHint(null));
+    hintT.arm(() => setHint(null));
   };
-  useEffect(() => () => window.clearTimeout(hintT.current), []);
   const camRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -1449,14 +1448,13 @@ export function NoteBlock(props: {
   const reminders = useReminders(notes, { sound: switchOf(ws, 'remindSound') === 'on', system: switchOf(ws, 'remindSystem') === 'on' });
   // V68: Meldungen im Notizblock selbst (in der Note bzw. oben in der Liste), nicht unten am Rand
   const [msg, setMsg] = useState<Notice | null>(null);
-  const timer = useRef(0);
+  const timer = useNoticeTimer();
   const notice = (m: Notice) => {
-    window.clearTimeout(timer.current);
+    timer.stop();
     setMsg(m);
     // V79 (Wunsch Enrico): alle Meldungen im Notizblock höchstens 2 Sekunden
-    timer.current = noticeLater(() => setMsg(null), 1, m.ms);
+    timer.arm(() => setMsg(null), 1, m.ms);
   };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   const runUndo = msg?.undo ? () => (setMsg(null), msg.undo!()) : undefined;
   const shown = msg ? { ...msg, ...(runUndo ? { undo: runUndo } : {}) } : null;
   useEffect(() => {

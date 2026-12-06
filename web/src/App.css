@@ -3374,7 +3374,7 @@ button.is-off:hover,
 }
 .radar__front {
   color: var(--name-accent);
-  font-size: 11px;
+  font-size: 12px; /* V319: vorher 11 px – nie unter 12 px */
 }
 .radar__eq {
   display: flex;
@@ -12826,7 +12826,7 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 .clk-dot--clock { background: #7cc46b; }
 .clk-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .clk-grid th { font-size: var(--fs-aside); font-weight: 600; color: var(--muted); padding: 2px 0; text-align: center; }
-.clk-grid__kw { width: 30px; font-size: 10.5px !important; color: var(--muted); }
+.clk-grid__kw { width: 30px; font-size: 12px !important; color: var(--muted); } /* V319: vorher 10,5 px – nie unter 12 px */
 .clk-grid td { padding: 1px; }
 .clk-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; min-height: 34px; padding: 3px 0 2px; border-radius: 6px; border: 1px solid transparent; background: transparent; font-variant-numeric: tabular-nums; }
 .clk-grid--week .clk-day { min-height: 46px; }
@@ -14326,3 +14326,10 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root[data-theme='dark'] .pad.is-top > .pad__head :is(.tabs__add, .tab__close):not(:disabled) { color: var(--text); }
 :root[data-theme='dark'] :is(.sign--due-soon, .sign--due-over, .sign--due-done),
 :root[data-theme='dark'] :is(.sign--due-soon, .sign--due-over, .sign--due-done) .sign__due { color: var(--strong); }
+
+/* V319 (Übergabe V318 „Offen e“): Dialoge in den 13 alten Systemen einzeln gemessen (Design anpassen, Einstellungsmenü,
+   Profil, Uhr/Kalender, Cockpit) – kein Kontrastfehler außer deaktivierten Knöpfen (nach WCAG ausgenommen). Aber die
+   Hinweise unter den Menüeinträgen standen in allen Darstellungen bei 10,8 px (0,9 em von 12 px) – nie unter 12 px.
+   Ebenso Kalenderwochen im Kalender der Uhr (10,5 px, `.clk-grid__kw`) und Desk-Namen der Kacheln im Cockpit
+   (11 px, `.radar__front`) – beide jetzt 12 px an ihrer Regel. */
+.menu__hint { font-size: max(12px, 0.9em); }

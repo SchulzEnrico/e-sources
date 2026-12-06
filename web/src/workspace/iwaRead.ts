@@ -5,7 +5,8 @@
  * (Länge + `ArchiveInfo` mit Art und Länge je Nachricht, dann die Nachrichten als Protobuf).
  * Text steht in `TSWP.StorageArchive` (Arten 2001–2099, Feld 3 = Textstücke; Pages-Fließtext, Textfelder, Folien,
  * Notizen, Formen) und in den Text-Listen der Tabellen `TST.TableDataList` (Art 6005/6201, Listenart 1 = Text,
- * je Eintrag Feld 3). Kein vollständiger Leser – nur so viel, dass die Suche den Inhalt findet.
+ * je Eintrag Feld 3). Seit V319 auch Zahlen, Währungen und Daten aus dem Zellspeicher der Tabellen (`TST.Tile`,
+ * Art 6002, siehe `tileValues`). Kein vollständiger Leser – nur so viel, dass die Suche den Inhalt findet.
  * Rein und mit Test (`v315.test.ts`).
  */
 import { iwork09Text } from './iwork09';
@@ -152,6 +153,94 @@ function asText(b: Uint8Array): string | undefined {
   return s || undefined;
 }
 
+/** Dezimalzahl (IEEE 754 decimal128, BID wie Numbers sie schreibt) genau als Text mit deutschem Komma. */
+export function decimal128Text(b: Uint8Array): string {
+  const exp = (((b[15] & 0x7f) << 7) | (b[14] >> 1)) - 0x1820;
+  let m = BigInt(b[14] & 1);
+  for (let i = 13; i >= 0; i--) m = m * 256n + BigInt(b[i]);
+  const neg = (b[15] & 0x80) !== 0 && m !== 0n;
+  let s = m.toString();
+  if (exp >= 0) s += '0'.repeat(Math.min(exp, 400));
+  else {
+    s = s.padStart(-exp + 1, '0');
+    s = `${s.slice(0, s.length + exp)},${s.slice(s.length + exp)}`.replace(/0+$/, '').replace(/,$/, '');
+  }
+  return (neg ? '-' : '') + s;
+}
+
+/** Kommazahl (double) ohne Rundungsrest („0,30000000000000004“ → „0,3“), deutsches Komma. */
+function doubleText(n: number): string | undefined {
+  if (!Number.isFinite(n)) return undefined;
+  const r = Number(n.toPrecision(15));
+  return (Math.abs(r) < 1e15 ? String(r) : r.toExponential()).replace('.', ',');
+}
+
+/** Datum aus Sekunden seit 1.1.2001 (Numbers) als „TT.MM.JJJJ“. */
+function dateText(sec: number): string | undefined {
+  const d = new Date(Date.UTC(2001, 0, 1) + sec * 1000);
+  if (!Number.isFinite(d.getTime())) return undefined;
+  const p = (x: number) => String(x).padStart(2, '0');
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
+}
+
+/**
+ * V319 (Übergabe V318 „Offen d“): Werte einer Zelle im Zellspeicher ab Numbers 2013 (Fassung 5): Byte 0 Fassung,
+ * Byte 1 Art (2 Zahl, 5 Datum, 10 Währung; Text steht in der Text-Liste), ab Byte 8 die Kennzeichen (32 Bit),
+ * dann ab Byte 12 die Werte in fester Folge – 0x1 Dezimalzahl (16 Byte), 0x2 Kommazahl (8), 0x4 Datum (8).
+ * Formel-Ergebnisse stehen genauso darin. Wahr/Falsch, Dauer und Fehler fallen weg (für die Suche ohne Nutzen).
+ */
+export function cellValue(b: Uint8Array, at: number): string | undefined {
+  if (at + 12 > b.length || b[at] !== 5) return undefined;
+  const type = b[at + 1];
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const flags = dv.getUint32(at + 8, true);
+  let p = at + 12;
+  let dec: Uint8Array | undefined;
+  let dbl: number | undefined;
+  let sec: number | undefined;
+  if (flags & 1) {
+    if (p + 16 > b.length) return undefined;
+    dec = b.subarray(p, p + 16);
+    p += 16;
+  }
+  if (flags & 2) {
+    if (p + 8 > b.length) return undefined;
+    dbl = dv.getFloat64(p, true);
+    p += 8;
+  }
+  if (flags & 4) {
+    if (p + 8 > b.length) return undefined;
+    sec = dv.getFloat64(p, true);
+  }
+  if (type === 2 || type === 10) return dec ? decimal128Text(dec) : dbl !== undefined ? doubleText(dbl) : undefined;
+  if (type === 5 && sec !== undefined) return dateText(sec);
+  return undefined;
+}
+
+/** Zahlen, Währungen und Daten eines `TST.Tile` (Art 6002) Zeile für Zeile: Zeilen Feld 5, darin Zellspeicher Feld 6, Versätze Feld 7 (16 Bit, 0xFFFF = leer; Feld 8 = Versätze ×4). Ältere Zeilen ohne Feld 6 fallen weg. */
+export function tileValues(body: Uint8Array): string[] {
+  const out: string[] = [];
+  for (const r of pbFields(body)) {
+    if (r.f !== 5 || !r.b) continue;
+    try {
+      const fs = pbFields(r.b);
+      const buf = fs.find((x) => x.f === 6 && x.b)?.b;
+      const offs = fs.find((x) => x.f === 7 && x.b)?.b;
+      if (!buf || !offs) continue;
+      const wide = fs.find((x) => x.f === 8 && x.w === 0)?.v === 1;
+      for (let i = 0; i + 1 < offs.length; i += 2) {
+        const o = offs[i] | (offs[i + 1] << 8);
+        if (o === 0xffff) continue;
+        const v = cellValue(buf, wide ? o * 4 : o);
+        if (v !== undefined) out.push(v);
+      }
+    } catch {
+      /* kaputte Zeile überspringen */
+    }
+  }
+  return out;
+}
+
 /** Textstücke einer entpackten `.iwa` in der Reihenfolge der Datei. */
 export function iwaTexts(d: Uint8Array): string[] {
   const out: string[] = [];
@@ -162,6 +251,8 @@ export function iwaTexts(d: Uint8Array): string[] {
           const t = asText(x.b);
           if (t) out.push(t);
         }
+      } else if (m.type === 6002) {
+        out.push(...tileValues(m.body));
       } else if (m.type === 6005 || m.type === 6201) {
         const fs = pbFields(m.body);
         if (fs.find((x) => x.f === 1 && x.w === 0)?.v !== 1) continue; // nur Text-Listen

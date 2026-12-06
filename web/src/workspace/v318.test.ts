@@ -30,10 +30,10 @@ describe('V318 Kontrast Task Desk dunkel', () => {
 describe('V318 Prüfliste und Version', () => {
   it('neue Punkte 188–189 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(187, 189).map((p) => p.nr)).toEqual([188, 189]);
-    expect(Pl.PRUEFLISTE.length).toBe(189);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(189);
     expect(Pl.PRUEFLISTE[187].titel).toBe('Task Desk dunkel gut lesbar');
   });
-  it('APP_VERSION V318', () => expect(APP_VERSION).toBe('V318'));
+  it('APP_VERSION ab V318', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(318));
 });
 
 /** V318 (Übergabe V317 „Offen d“): Volltext aus iWork ’09 (XML statt IWA). */

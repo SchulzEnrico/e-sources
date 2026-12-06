@@ -9,7 +9,7 @@
  */
 import { useExchange, type ImportMsg } from './ProjectExchange';
 import { EXCHANGE_TEXT as XT } from '../workspace/terms';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import * as Dp from '../workspace/deskProject';
@@ -39,13 +39,16 @@ function takeCarried(win: string): ImportMsg | null {
 /** Meldung am Ort (Regel Enrico V113: „#perfekte Fokussierung“), verschwindet von selbst. */
 export function useMsg(): [Msg, (text: string, undo?: () => void) => void, () => void] {
   const [msg, setMsg] = useState<Msg>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const say = (text: string, undo?: () => void) => {
-    window.clearTimeout(timer.current);
-    setMsg({ text, undo });
-    timer.current = noticeLater(() => setMsg(null), undo ? 3 : 2);
-  };
+  // V324: Der Zeitgeber hängt an der Meldung selbst (Effekt auf `msg`), nicht an einem Ref, das nur beim Setzen
+  // gestartet wird. Vorher blieb eine beim Einhängen gesetzte Meldung (Import-Meldung am neuen Desk) für immer stehen:
+  // React baut im Entwicklungsmodus jede Komponente probeweise ab und wieder auf – der Abbau löschte den Zeitgeber,
+  // die Meldung blieb. Jetzt startet jede sichtbare Meldung ihren Zeitgeber neu, solange sie steht.
+  useEffect(() => {
+    if (!msg) return;
+    const t = noticeLater(() => setMsg((m) => (m === msg ? null : m)), msg.undo ? 3 : 2);
+    return () => window.clearTimeout(t);
+  }, [msg]);
+  const say = (text: string, undo?: () => void) => setMsg({ text, undo });
   return [msg, say, () => setMsg(null)];
 }
 

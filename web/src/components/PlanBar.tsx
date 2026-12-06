@@ -371,7 +371,7 @@ export function SpreadDialog({ ws, dispatch, view, ids: given, pick, name, start
  */
 export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Workspace; dispatch: Dispatch<Action>; view: NoteView; say: (t: string) => void; openTick?: number; pick?: string[] }) {
   const [open, setOpen] = useState<null | { start?: Pn.PlanSettings; pick?: string[] }>(null);
-  const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; undo?: () => void; back?: string } | null>(null);
   const timer = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef(openTick ?? 0);
@@ -382,13 +382,22 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
     }
   }, [openTick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const tell = (text: string, undo?: () => void) => {
+  // V324 (allgemeine Regel): `back` = Knopf, der die Aktion ausgelöst hat – nach „Rückgängig“ kehrt der Fokus dorthin
+  // zurück (sonst landete er z. B. am Tagesboard auf der ersten Karte)
+  const tell = (text: string, undo?: () => void, back?: string) => {
     say(text);
     window.clearTimeout(timer.current);
-    setMsg({ text, undo });
+    setMsg({ text, undo, back });
     timer.current = noticeLater(() => setMsg(null));
     // Fokus an den Ort der Meldung (Rückgängig bzw. Planzeile)
     window.setTimeout(() => (box.current?.querySelector<HTMLElement>('.planbar__undo') ?? box.current?.querySelector<HTMLElement>('.planbar__btn'))?.focus({ preventScroll: true }), 0);
+  };
+  const undoNow = (m: { undo?: () => void; back?: string }) => {
+    setMsg(null);
+    m.undo?.();
+    window.setTimeout(() => {
+      (box.current?.querySelector<HTMLElement>(m.back ?? '.planbar__btn') ?? box.current?.querySelector<HTMLElement>('.planbar__btn'))?.focus({ preventScroll: true });
+    }, 0);
   };
   const today = Db.localDay(Date.now());
   const plan = view.plan;
@@ -402,13 +411,13 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
     const by = ws.profile?.name || undefined;
     const { undo, count } = Pn.applyResult(ws, r, s, { view: view.id, now, today, by });
     dispatch({ type: 'planApply', view: view.id, ids, settings: s, save: true, now, today, by });
-    tell(T.redone(count), () => (dispatch({ type: 'planUndo', undo, by }), say(T.undone)));
+    tell(T.redone(count), () => (dispatch({ type: 'planUndo', undo, by }), say(T.undone)), '.planbar__redo');
   };
   const drop = () => {
     if (!plan) return;
     dispatch({ type: 'planDrop', view: view.id });
     const keep = plan;
-    tell(T.dropped, () => (dispatch({ type: 'planUndo', undo: { view: view.id, plan: keep, dayBoards: !!view.dayBoards, notes: [] } }), say(T.undone)));
+    tell(T.dropped, () => (dispatch({ type: 'planUndo', undo: { view: view.id, plan: keep, dayBoards: !!view.dayBoards, notes: [] } }), say(T.undone)), '.planbar__drop');
   };
   // V322 (F-276 Abschnitt 5, B9 Pull): am Tagesboard eine eigene Zeile mit „Nächste holen“ – holt die nächste Aufgabe
   // aus dem Plan des Sheets (bzw. nach Termin) aufs Board; Meldung am Ort mit Rückgängig
@@ -419,7 +428,7 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
     const by = ws.profile?.name || undefined;
     const title = No.titleOf(No.noteById(ws, next.id)!) || T.untitled;
     dispatch({ type: 'dayPull', board: view.id, now: Date.now(), by });
-    tell(T.pulled(title), () => (dispatch({ type: 'dayPullUndo', undo: next.undo, by }), say(T.undone)));
+    tell(T.pulled(title), () => (dispatch({ type: 'dayPullUndo', undo: next.undo, by }), say(T.pullUndone(title))), '.planbar__pull');
   };
   if (!plan && !msg && !open && !view.dayOf) return null;
   return (
@@ -466,7 +475,7 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
         <p className="planbar__msg" role="status">
           {msg.text}
           {msg.undo && (
-            <button type="button" className="note__undo planbar__undo" onClick={() => (setMsg(null), msg.undo!())}>
+            <button type="button" className="note__undo planbar__undo" onClick={() => undoNow(msg)}>
               {T.undo}
             </button>
           )}

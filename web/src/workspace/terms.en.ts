@@ -8528,6 +8528,7 @@ export const EN: EnglishTerms = {
     pullHint: 'Fetch the next task from the sheet’s plan onto this board – it becomes due today (with pull the plan remembers the day)',
     pullNone: 'No further open task in the sheet.',
     pulled: (title: string) => `“${title}” fetched.`,
+    pullUndone: (title: string) => `“${title}” put back – on its plan day again.`,
     untitled: 'Untitled',
     archived: (names: string[]) => (names.length === 1 ? `Empty day board “${names[0]}” archived (older than 7 days, the tasks stay in the sheet).` : `${names.length} empty day boards archived (older than 7 days, the tasks stay in the sheet).`),
     personFacts: (capWeek: number, days: string) => `${capWeek} h/wk · ${days}`,

@@ -9040,6 +9040,7 @@ export const SPREAD_TEXT = {
   pullHint: 'Die nächste Aufgabe aus dem Plan des Sheets auf dieses Board holen – sie wird heute fällig (bei Pull merkt sich der Plan den Tag)',
   pullNone: 'Keine weitere offene Aufgabe im Sheet.',
   pulled: (title: string) => `„${title}“ geholt.`,
+  pullUndone: (title: string) => `„${title}“ zurückgelegt – wieder an ihrem Plan-Tag.`,
   untitled: 'Ohne Titel',
   archived: (names: string[]) => (names.length === 1 ? `Leeres Tagesboard „${names[0]}“ archiviert (älter als 7 Tage, die Aufgaben bleiben im Sheet).` : `${names.length} leere Tagesboards archiviert (älter als 7 Tage, die Aufgaben bleiben im Sheet).`),
   // V322 (F-276, Abschnitt 4): Kapazität und Arbeitstage am Kennzeichen der Person – bearbeitet im Cockpit „Personen“

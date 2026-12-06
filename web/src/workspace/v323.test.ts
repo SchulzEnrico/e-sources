@@ -61,9 +61,9 @@ describe('V323 Briefkasten: Zuordnung sichtbar', () => {
 });
 
 describe('V323 Prüfliste und Version', () => {
-  it('neuer Punkt 204 am Ende', () => {
+  it('Punkt 204 vorhanden', () => {
     expect(Pr.PRUEFLISTE.slice(203, 204).map((p) => p.nr)).toEqual([204]);
-    expect(Pr.PRUEFLISTE.length).toBe(204);
+    expect(Pr.PRUEFLISTE.length).toBeGreaterThanOrEqual(204);
   });
-  it('APP_VERSION V323', () => expect(APP_VERSION).toBe('V323'));
+  it('APP_VERSION ab V323', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(323));
 });

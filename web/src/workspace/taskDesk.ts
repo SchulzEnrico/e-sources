@@ -10,6 +10,8 @@ import { dayOf, idsIn, notesOf, shiftDay, titleOf, updateNote, viewsOf } from '.
 import { fold } from './searchRank';
 import { inArea, padsOn } from './pads';
 import { lockOf, syncBoards, toggleDone } from './sheets';
+import { projectById } from './projects';
+import { isEnglish } from './lang';
 import type { Act } from './notes';
 
 /** Arten, die im Task Desk zu Hause sind (W17). Notizblock (`block`) gehört zum Notes & Docs Desk. */
@@ -91,7 +93,27 @@ function homes(ws: Workspace): Map<string, NoteView> {
   // sie steht auch aus einer Prüfliste unter Fällig, Demnächst und Alle offen.
   const dated = new Set(notesOf(ws).filter((n) => !!n.due).map((n) => n.id));
   for (const v of viewsOf(ws).filter((x) => x.notAll)) for (const id of liveIds(v)) if (dated.has(id) && !home.has(id)) home.set(id, v);
+  // V315 (Übergabe V314 (f), Meilenstein „Termin: Stand vorgestellt“ fehlte – Regel „Ein Termin zählt immer“ zu Ende
+  // gedacht): Vorgänge und Meilensteine eines Projekts liegen oft in keinem Sheet. Mit Termin stehen sie trotzdem in
+  // „Alle Aufgaben“; ihre Heimat ist dann das Projekt (Zeile zeigt „Projekt: Name“). Ruhende Projekte (fertig,
+  // abgebrochen, pausiert, Idee) zählen nicht.
+  for (const n of notesOf(ws)) {
+    if (!n.due || !n.project || home.has(n.id)) continue;
+    const pv = projectHome(ws, n.project);
+    if (pv) home.set(n.id, pv);
+  }
   return home;
+}
+
+/** V315: Projekte, deren Vorgänge mit Termin in „Alle Aufgaben“ zählen. */
+const LIVE_STATES = new Set<string | undefined>([undefined, 'planned', 'running']);
+/** Kennung des Schein-Sheets „Projekt“ (Heimat von Vorgängen ohne Sheet). */
+export const PROJECT_HOME = 'project:';
+export const isProjectHome = (v: Pick<NoteView, 'id'>): boolean => v.id.startsWith(PROJECT_HOME);
+function projectHome(ws: Workspace, pid: string): NoteView | undefined {
+  const p = projectById(ws, pid);
+  if (!p || !LIVE_STATES.has(p.state)) return undefined;
+  return { id: `${PROJECT_HOME}${p.id}`, kind: 'block', name: `${isEnglish() ? 'Project' : 'Projekt'}: ${p.name}`, ids: [] };
 }
 
 export function dueTasks(ws: Workspace, today: string = dayOf()): { overdue: DueTask[]; today: DueTask[] } {

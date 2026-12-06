@@ -3,10 +3,11 @@ import { TASK_STAGE_TEXT as STAGE_WORD } from '../workspace/terms';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import type { DocFile } from '../workspace/docs';
 import { docNewName, iworkApp, iworkPreview, sizeText } from '../workspace/docs';
+import * as SW from '../workspace/sheetWindow';
 import { getDoc } from '../workspace/docStore';
 import { readZip, unzipEntry, zipText, type ZipEntry } from '../workspace/zipRead';
 import { docxMain, readDocx, type WBlock, type WordDoc, type WPara, type WRun } from '../workspace/docxRead';
-import { addr, colName, formatNumber, mergeAt, readXlsx, type Workbook } from '../workspace/xlsxRead';
+import { addr, colName, formatNumber, readXlsx, type Workbook } from '../workspace/xlsxRead';
 import { editParagraph, parseInput, saveDocx, saveXlsx, sheetNameProblem, shiftXlsx, type NewPic, type WordEdit } from '../workspace/docEdit';
 import { formatRange, previewRuns, rangeHas, IMAGE_MIME, PARA_ALIGNS, type ParaAlign, type ParaFmt, type RunProp } from '../workspace/docFormat';
 import { CELL_ALIGNS, FILL_COLORS, NUM_FORMATS, numFormatOf, type CellAlign, type CellFmt } from '../workspace/xlsxEdit';
@@ -44,8 +45,9 @@ type Loaded =
   | { st: 'iwork'; url: string; view?: string; pdf?: boolean };
 
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp' };
-const MAX_ROWS = 1000;
-const MAX_COLS = 100;
+// V315 (Übergabe V314 (c)): Excels eigene Grenzen; gezeichnet wird nur das sichtbare Fenster (sheetWindow.ts)
+const MAX_ROWS = SW.SHEET_MAX_ROWS;
+const MAX_COLS = SW.SHEET_MAX_COLS;
 const dayTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** V194 (D3): neuer Absatz im Bearbeiten – Text oder Bild (mit Vorschau-Adresse). */
@@ -986,6 +988,11 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
   const [renameErr, setRenameErr] = useState('');
   const grid = useRef<HTMLTableElement>(null);
   const fx = useRef<HTMLInputElement>(null);
+  // V315: virtuelles Rollen – Start des gezeichneten Fensters und gemessene Zeilenhöhe/Spaltenbreite
+  const wrap = useRef<HTMLDivElement>(null);
+  const [rStart, setRStart] = useState(1);
+  const [cStart, setCStart] = useState(1);
+  const cellSize = useRef({ h: 22, w: 72 });
   // im Bearbeiten zwei Zeilen und Spalten Platz für Neues
   // F-258 (V235): beim Bearbeiten mindestens ein Raster wie in Excel (20 Zeilen, Spalten A–H) – auch für eine leere Tabelle
   const rows = Math.min(Math.max(s?.rows ?? 0, editing ? Math.max(sel.r + 2, 20) : 0), MAX_ROWS);
@@ -996,7 +1003,28 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
     lastSi.current = si;
     setSel({ r: 1, c: 1 });
     setAnchor(null);
+    setRStart(1);
+    setCStart(1);
+    wrap.current?.scrollTo(0, 0);
   }, [si]);
+  const win = SW.winOf(rStart, cStart, rows, cols);
+  // gemessene Größe der gezeichneten Zellen – für Platzhalter und Rollstelle
+  useEffect(() => {
+    const body = grid.current?.tBodies[0];
+    const tr = body ? [...body.rows].filter((x) => !x.classList.contains('docx__pad')) : [];
+    if (tr.length > 3) cellSize.current.h = Math.max(14, tr.reduce((a, x) => a + x.offsetHeight, 0) / tr.length);
+    const heads = grid.current ? [...grid.current.querySelectorAll<HTMLElement>('thead th[data-c]')] : [];
+    if (heads.length > 3) cellSize.current.w = Math.max(30, heads.reduce((a, x) => a + x.offsetWidth, 0) / heads.length);
+  });
+  const onScroll = () => {
+    const el = wrap.current;
+    if (!el) return;
+    const r = SW.windowStart(el.scrollTop, cellSize.current.h, rows, SW.WIN_ROWS);
+    const c = SW.windowStart(el.scrollLeft, cellSize.current.w, cols, SW.WIN_COLS, 10);
+    // erst bei spürbarer Bewegung neu zeichnen (ruhiges Rollen)
+    if (Math.abs(r - rStart) >= 10 || (r === 1) !== (rStart === 1)) setRStart(r);
+    if (Math.abs(c - cStart) >= 5 || (c === 1) !== (cStart === 1)) setCStart(c);
+  };
   const key = (r: number, c: number) => `${si}!${addr(r, c)}`;
   const cur = s?.cells[addr(sel.r, sel.c)];
   // V193 (D3): Formeln deutsch in der Formelzeile, Werte mit den Eingaben neu gerechnet
@@ -1013,6 +1041,9 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
     const next = { r: Math.max(1, Math.min(maxR, r)), c: Math.max(1, Math.min(maxC, c)) };
     setAnchor(extend ? (anchor ?? sel) : null);
     setSel(next);
+    // V315: Ziel außerhalb des gezeichneten Fensters → Fenster dorthin; der Fokus rollt die Zelle in Sicht
+    setRStart((x) => SW.windowFollow(x, next.r, Math.max(rows, next.r), SW.WIN_ROWS));
+    setCStart((x) => SW.windowFollow(x, next.c, Math.max(cols, next.c), SW.WIN_COLS));
     requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-a="${addr(next.r, next.c)}"]`)?.focus());
   };
   // V204: Datumsformel in einer Zelle „Standard“ bekommt das Format Datum (wie Excel) – nur solange es automatisch ist
@@ -1242,29 +1273,35 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
         <p className="docv__note">{DT.empty}</p>
       ) : (
         <>
-          <div className="docx__wrap">
-            <table className="docx__grid" ref={grid} aria-label={DT.grid(nameOf(si))} onKeyDown={onKey}>
+          <div className="docx__wrap" ref={wrap} onScroll={onScroll}>
+            <table className="docx__grid" ref={grid} aria-label={DT.grid(nameOf(si))} aria-rowcount={rows + 1} aria-colcount={cols + 1} onKeyDown={onKey}>
               <thead>
-                <tr>
+                <tr aria-rowindex={1}>
                   <th className="docx__corner" aria-hidden="true" />
-                  {colLetters.map((L, i) => (
-                    <th key={L} scope="col" style={s.colW[i + 1] ? { minWidth: `${Math.min(60, s.colW[i + 1]) * 0.6}em` } : undefined}>
-                      {L}
+                  {win.c0 > 1 && <th className="docx__padc" aria-hidden="true" style={{ minWidth: (win.c0 - 1) * cellSize.current.w, padding: 0 }} />}
+                  {SW.span(win.c0, win.c1).map((c) => (
+                    <th key={c} data-c={c} scope="col" aria-colindex={c + 1} style={s.colW[c] ? { minWidth: `${Math.min(60, s.colW[c]) * 0.6}em` } : undefined}>
+                      {colLetters[c - 1]}
                     </th>
                   ))}
+                  {win.c1 < cols && <th className="docx__padc" aria-hidden="true" style={{ minWidth: (cols - win.c1) * cellSize.current.w, padding: 0 }} />}
                 </tr>
               </thead>
               <tbody>
-                {Array.from({ length: rows }, (_, ri) => {
-                  const r = ri + 1;
+                {win.r0 > 1 && (
+                  <tr className="docx__pad" aria-hidden="true">
+                    <td colSpan={win.c1 - win.c0 + 4} style={{ height: (win.r0 - 1) * cellSize.current.h, padding: 0 }} />
+                  </tr>
+                )}
+                {SW.span(win.r0, win.r1).map((r) => {
                   return (
-                    <tr key={r}>
+                    <tr key={r} aria-rowindex={r + 1}>
                       <th scope="row" className="docx__rowhead">
                         {r}
                       </th>
-                      {Array.from({ length: cols }, (_, ci) => {
-                        const c = ci + 1;
-                        const m = mergeAt(s, r, c);
+                      {win.c0 > 1 && <td className="docx__padc" aria-hidden="true" style={{ padding: 0 }} />}
+                      {SW.span(win.c0, win.c1).map((c) => {
+                        const m = SW.mergeIn(s, r, c, win);
                         if (m.hidden) return null;
                         const a = addr(r, c);
                         const cell = s.cells[a];
@@ -1295,6 +1332,7 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
                           <td
                             key={a}
                             data-a={a}
+                            aria-colindex={c + 1}
                             tabIndex={on ? 0 : -1}
                             rowSpan={m.rowSpan}
                             colSpan={m.colSpan}
@@ -1309,9 +1347,15 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
                           </td>
                         );
                       })}
+                      {win.c1 < cols && <td className="docx__padc" aria-hidden="true" style={{ padding: 0 }} />}
                     </tr>
                   );
                 })}
+                {win.r1 < rows && (
+                  <tr className="docx__pad" aria-hidden="true">
+                    <td colSpan={win.c1 - win.c0 + 4} style={{ height: (rows - win.r1) * cellSize.current.h, padding: 0 }} />
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

@@ -3707,7 +3707,7 @@ function DeskApp(props: DeskProps) {
   useEffect(() => {
     for (const d of Dc.docsOf(ws)) {
       const stamp = `${d.saved ?? d.at}|${d.size ?? ''}`;
-      if (docTextDone.current.get(d.id) === stamp || !['word', 'excel', 'text'].includes(d.kind)) continue;
+      if (docTextDone.current.get(d.id) === stamp || !['word', 'excel', 'text', 'iwork'].includes(d.kind)) continue;
       docTextDone.current.set(d.id, stamp);
       void getDoc(d.id).then(async (st) => (st ? setDocText(d.id, await textFrom(d.kind, await st.blob.arrayBuffer())) : undefined));
     }

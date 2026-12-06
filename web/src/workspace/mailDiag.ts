@@ -52,7 +52,10 @@ export interface DiagSeen extends Omit<DiagTask, 'faellig'> {
 function whyHidden(ws: Workspace, n: Note, shown: Workspace, inList: Set<string>, until: string | undefined, off: boolean): string | undefined {
   if (inList.has(n.id)) return undefined;
   const views = viewsOf(ws).filter((v) => idsIn(v).includes(n.id));
-  if (!views.length) return 'liegt in keinem Sheet';
+  if (!views.length) {
+    if (n.project) return 'Projekt ruht (fertig, abgebrochen, pausiert oder Idee) bzw. fehlt';
+    return 'liegt in keinem Sheet';
+  }
   if (views.every((v) => v.notAll)) return 'nur in Sheets mit „nicht in Alle Aufgaben“';
   if (off && !shown.notes?.some((x) => x.id === n.id)) return 'ruht im Feierabend (Arbeits-Space)';
   if (until !== undefined && n.due && n.due > until) return 'Termin liegt nach der Stellung des Rads';

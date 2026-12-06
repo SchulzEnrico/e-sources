@@ -1,12 +1,13 @@
 /**
  * V190 (F-148 D1-Rest, Doc „V188 – Word und Excel im Portal“, W7): Volltext der Dokumente für die Suche. Der Text
- * entsteht auf diesem Gerät aus dem Inhalt im Gerätespeicher (Word, Excel, Text) und liegt nur hier im Speicher –
+ * entsteht auf diesem Gerät aus dem Inhalt im Gerätespeicher (Word, Excel, Text; seit V315 Pages/Numbers/Keynote) und liegt nur hier im Speicher –
  * abgeglichen wird er nicht (der Inhalt ist ja auch nur hier). Rein bis auf den Zwischenspeicher (mit Test).
  */
 import { readZip } from './zipRead';
 import { readDocx } from './docxRead';
 import { readXlsx } from './xlsxRead';
 import type { DocKind } from './docs';
+import { iworkText } from './iwaRead';
 
 /** Höchstens so viel Text je Dokument (Zeichen). */
 export const DOC_TEXT_MAX = 200_000;
@@ -33,6 +34,8 @@ export async function textFrom(kind: DocKind, bytes: ArrayBuffer | Uint8Array): 
   try {
     if (kind === 'word') return (await readDocx(readZip(bytes))).text;
     if (kind === 'excel') return (await readXlsx(readZip(bytes))).text;
+    // V315: Pages, Numbers, Keynote (Texte aus `Index/*.iwa`)
+    if (kind === 'iwork') return await iworkText(readZip(bytes), DOC_TEXT_MAX);
     if (kind === 'text') return new TextDecoder().decode(bytes instanceof Uint8Array ? bytes.subarray(0, DOC_TEXT_MAX * 2) : new Uint8Array(bytes, 0, Math.min(bytes.byteLength, DOC_TEXT_MAX * 2)));
   } catch {
     /* unlesbar – dann ohne Volltext */

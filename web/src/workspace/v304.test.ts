@@ -157,7 +157,7 @@ describe('V304 Oberfläche', () => {
     expect(css).toContain('.dpj__chip, .focus-meter)');
   });
   it('C8: gleiche Zeichen in Alle Aufgaben, Notizblock, Bibliothek', async () => {
-    expect(await src('components/TaskDesk.tsx')).toContain('<CommentSigns ws={ws} n={t.note} />');
+    expect(await src('components/TaskDesk.tsx')).toContain('<CommentSigns ws={ws} n={t.note} ticker={false} />');
     expect(await src('components/Pad.tsx')).toContain('<CommentSigns ws={ws} n={raw} />');
     expect(await src('components/LibraryNotes.tsx')).toContain('<CommentSigns ws={ws} n={n} />');
   });

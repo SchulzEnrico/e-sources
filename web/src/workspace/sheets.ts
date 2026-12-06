@@ -398,7 +398,9 @@ export function addTask(ws: Workspace, viewId: string, title: string, opts: No.A
   const v = No.viewById(ws, viewId);
   if (!v || !title.trim()) return null;
   // V120: Karten auf dem Kanban eines Projekts gehören zum Projekt
-  const pj = v.owner?.kind === 'project' ? { project: v.owner.id } : {};
+  // V320 (allgemeine Regel): Ein Sheet, das keine Projekt-Vorgänge zeigt (persönliche Matrix, E3), gibt neuen Einträgen
+  // auch nicht das Projekt des Desks – sonst verschwände die eben angelegte Aufgabe sofort wieder
+  const pj = v.owner?.kind === 'project' ? { project: v.owner.id } : !showsProjectNotes(v) ? { project: undefined } : {};
   // V285: Text unter der Überschrift (eingefügte Tabellenzeilen) – jede Zeile ein Absatz
   const body = opts.body?.trim() ? `\n\n${opts.body.trim().split(/\n\n/).map((l) => (opts.bodyMd ? l : ND.escInline(l))).join('\n\n')}` : '';
   const c = No.createNote(ws, { title: '', text: headText(title) + body, ...pj }, opts);
@@ -534,7 +536,7 @@ export function matrixOf(ws: Workspace, v: NoteView, showAs: 'open' | 'all' = 'o
   for (const id of v.ids) {
     const n = No.noteById(ws, id);
     // V190 (E3): in einer persönlichen Matrix nie Vorgänge eines Projekts
-    if (n && !seen.has(n.id) && (!n.project || isProjectMatrix(v))) list.push(n), seen.add(n.id);
+    if (n && !seen.has(n.id) && (!n.project || showsProjectNotes(v))) list.push(n), seen.add(n.id);
   }
   // V140 (F-237 H5): nur die persönliche Matrix sammelt alle Notizen mit wichtig/dringend ein, alle anderen zeigen ihre Einträge
   if (theMatrix(ws)?.id === v.id)
@@ -574,6 +576,8 @@ export const matrixProject = (v: NoteView): string | undefined => (v.owner?.kind
  * Matrizen sind persönlich und enthalten nie Vorgänge eines Projekts.
  */
 export const isProjectMatrix = (v: Pick<NoteView, 'kind' | 'owner'>): boolean => v.kind === 'eisenhower' && v.owner?.kind === 'project';
+/** V320: Zeigt das Sheet Vorgänge eines Projekts? Nur die persönliche Matrix nicht (E3). */
+export const showsProjectNotes = (v: Pick<NoteView, 'kind' | 'owner'>): boolean => v.kind !== 'eisenhower' || isProjectMatrix(v);
 /** E2: Name einer Projekt-Priorisierung. */
 export const prioName = (project: string): string => R.prioName(project).slice(0, 80);
 

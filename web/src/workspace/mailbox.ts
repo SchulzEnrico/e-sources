@@ -19,7 +19,8 @@
  */
 import type { Person, Workspace } from './types';
 import * as Cm from './comments';
-import { noteById, viewById, idsIn } from './notes';
+import { noteById, viewById, viewsOf, idsIn } from './notes';
+import * as Db from './dayBoards';
 import { meId, personsWithClaude, CLAUDE_ID, CLAUDE_NAME } from './persons';
 import { PRUEFLISTE_VIEW } from './pruefliste';
 import * as Sh from './sheets';
@@ -168,6 +169,9 @@ export interface Reply {
   done: boolean;
   /** V309 (Enrico 12:35 „kannst du das nicht auch abhaken?“): `abhaken: true` hakt die Aufgabe ab – einmalig beim Übernehmen. */
   check?: boolean;
+  /** V320: `termine: { von, bis, tagesboard }` – offene Aufgaben des Sheets dieser Aufgabe gleichmäßig auf die Tage
+   *  verteilen und (wahlweise) jeden Morgen ein Tagesboard anlegen. Läuft wie alles hier nur einmal. */
+  plan?: { from: string; to: string; boards: boolean };
   at?: number;
 }
 
@@ -191,10 +195,12 @@ export function parseReplies(ws: Workspace, raw: unknown, from: Person): Reply[]
     const text = str(x.text, Cm.COMMENT_MAX);
     const done = x.erledigt === true;
     const check = x.abhaken === true;
-    if (!id || !note || !noteById(ws, note) || (!text && !done && !check)) continue;
+    const tm = x.termine && typeof x.termine === 'object' ? (x.termine as Record<string, unknown>) : null;
+    const plan = tm && typeof tm.von === 'string' && typeof tm.bis === 'string' && Db.daysBetween(tm.von, tm.bis).length ? { from: tm.von, to: tm.bis, boards: tm.tagesboard === true } : undefined;
+    if (!id || !note || !noteById(ws, note) || (!text && !done && !check && !plan)) continue;
     const cid = str(x.kommentar, 80) || undefined;
     const t = typeof x.zeit === 'string' ? Date.parse(x.zeit) : typeof x.zeit === 'number' ? x.zeit : NaN;
-    out.push({ id, person: from.id, name: from.name, note, ...(cid ? { cid } : {}), text, done, ...(check ? { check: true } : {}), ...(Number.isFinite(t) ? { at: t } : {}) });
+    out.push({ id, person: from.id, name: from.name, note, ...(cid ? { cid } : {}), text, done, ...(check ? { check: true } : {}), ...(plan ? { plan } : {}), ...(Number.isFinite(t) ? { at: t } : {}) });
   }
   return out;
 }
@@ -215,8 +221,9 @@ export function applyReplies(ws: Workspace, replies: readonly Reply[], now = Dat
       if (!res) continue;
       out = res.ws;
     } else {
-      // nur „erledigt“: als stiller Vermerk, damit es nicht zweimal läuft
-      const res = Cm.addComment(out, r.note, `✓ erledigt`, { by: r.name, as: r.person, cid, now });
+      // nur „erledigt“ (bzw. V320 nur „termine“): als stiller Vermerk, damit es nicht zweimal läuft
+      const mark = r.plan && !r.done && !r.check ? `📅 Termine verteilt: ${r.plan.from.split('-').reverse().join('.')} bis ${r.plan.to.split('-').reverse().join('.')}` : `✓ erledigt`;
+      const res = Cm.addComment(out, r.note, mark, { by: r.name, as: r.person, cid, now });
       if (!res) continue;
       out = res.ws;
     }
@@ -224,9 +231,19 @@ export function applyReplies(ws: Workspace, replies: readonly Reply[], now = Dat
     if (r.cid?.startsWith(TEXT_KEY)) out = { ...out, notes: (out.notes ?? []).map((x) => (x.id === r.note ? { ...x, trail: x.trail.map((e) => (e.what === 'comment' && e.id === cid ? { ...e, detail: r.cid } : e)) } : x)) };
     else if (r.done && r.cid) out = Cm.setCommentDone(out, r.note, r.cid, r.person, true, now);
     if (r.check) out = checkTask(out, r.note, r.name, now);
+    if (r.plan) out = applyPlan(out, r.note, r.plan, r.name, now);
     added++;
   }
   return { ws: out, added };
+}
+
+/** V320: Termine im Sheet der Aufgabe verteilen, Tagesboard einschalten und – ist heute schon fällig – gleich anlegen. */
+export function applyPlan(ws: Workspace, noteId: string, plan: NonNullable<Reply['plan']>, by: string, now = Date.now()): Workspace {
+  const sheet = viewsOf(ws).find((v) => v.kind !== 'kanban' && idsIn(v).includes(noteId));
+  if (!sheet) return ws;
+  let out = Db.spreadDue(ws, sheet.id, plan.from, plan.to, { by, now }).ws;
+  if (plan.boards) out = Db.ensureDayBoards(Db.setDayBoards(out, sheet.id, true), now, { by, now });
+  return out;
 }
 
 /**

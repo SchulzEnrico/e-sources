@@ -13,6 +13,7 @@ import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import * as Wt from '../workspace/watch';
 import * as Cm from '../workspace/comments';
+import * as Db from '../workspace/dayBoards';
 import * as Mb from '../workspace/mailbox';
 import { meId } from '../workspace/persons';
 import * as Ps from '../workspace/persons';
@@ -76,12 +77,29 @@ function useMailbox(ws: Workspace, dispatch: Dispatch<Action> | undefined, say: 
   return st;
 }
 
+/** V320: jeden Morgen (ab 5 Uhr, beim ersten Öffnen bzw. jede Minute geprüft) die Tagesboards von heute anlegen. */
+function useDayBoards(ws: Workspace, dispatch: Dispatch<Action> | undefined) {
+  const wsRef = useRef(ws);
+  wsRef.current = ws;
+  useEffect(() => {
+    if (!dispatch) return;
+    const run = () => {
+      const now = Date.now();
+      if (Db.dueDayBoards(wsRef.current, now).length) dispatch({ type: 'dayBoards', now, by: wsRef.current.profile?.name || undefined });
+    };
+    run();
+    const t = window.setInterval(run, 60_000);
+    return () => window.clearInterval(t);
+  }, [dispatch]);
+}
+
 export function NewsBell({ ws, say, onOpen, dispatch }: { ws: Workspace; say: (t: string) => void; onOpen?: () => void; dispatch?: Dispatch<Action> }) {
   const [list, setList] = useState<Wt.NewsItem[]>(Wt.loadNews);
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const box2 = useMailbox(ws, dispatch, say);
+  useDayBoards(ws, dispatch);
   useEffect(() => {
     const on = () => setList(Wt.loadNews());
     window.addEventListener(Wt.NEWS_EVENT, on);

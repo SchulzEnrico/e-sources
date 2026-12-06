@@ -126,8 +126,8 @@ describe('V319 Schrift nie unter 12 px in Menü, Kalender, Cockpit', () => {
 describe('V319 Prüfliste und Version', () => {
   it('neue Punkte 190–191 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(189, 191).map((p) => p.nr)).toEqual([190, 191]);
-    expect(Pl.PRUEFLISTE.length).toBe(191);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(191);
     expect(Pl.PRUEFLISTE[189].titel).toBe('Suche nach Zahlen in Numbers-Tabellen');
   });
-  it('APP_VERSION V319', () => expect(APP_VERSION).toBe('V319'));
+  it('APP_VERSION ≥ V319', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(319));
 });

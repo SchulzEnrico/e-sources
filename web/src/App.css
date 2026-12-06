@@ -14333,3 +14333,34 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
    Ebenso Kalenderwochen im Kalender der Uhr (10,5 px, `.clk-grid__kw`) und Desk-Namen der Kacheln im Cockpit
    (11 px, `.radar__front`) – beide jetzt 12 px an ihrer Regel. */
 .menu__hint { font-size: max(12px, 0.9em); }
+
+/* V320 (Übergabe V319 „Offen e“): Task Desk mit Kanban- und Matrix-Karte gemessen (hell/dunkel). Dunkel lagen zwei
+   Schilder mit heller Schrift auf einer aufgehellten Tönung: Schlagwort ohne Farbe (`.ktag--plain`, 3,9 : 1 auf der
+   Karte und im Kartenfenster) und „aus Einsätzen“ an einer Person (`.srcs__spot`, 3,9 : 1). Allgemeine Regel: im
+   Dunkeln dunkelt die Fläche solcher Schilder ab statt aufzuhellen; ein feiner Ring hält sie auf dunklem Grund sichtbar
+   (Kennfarbe bleibt beim Einsatz-Punkt als Ring erhalten). Karten in der Matrix liegen als Glas auf der getönten Fläche
+   des Felds – der Titel stand dort bei 4,47 : 1; im Dunkeln trägt er die hellste Schrift (5,6 : 1). */
+:root[data-theme='dark'] .ktag--plain { background: rgba(0, 0, 0, calc(0.3 * var(--chip-a, 1))); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, calc(0.18 * var(--chip-a, 1))); }
+:root[data-theme='dark'] .srcs__spot { background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.6); color: var(--text); }
+:root[data-theme='dark'] .mcard .kcard__title { color: var(--strong); }
+
+/* V320 (Übergabe V319 „Offen e“): Task Desk mit Kanban- und Matrix-Karte, Kartenfenster, Feedback und Mitteilungen in
+   den 13 alten Systemen gemessen.
+   - Werkzeugleiste im Notiz-Editor (Aufgabe, Liste, fett, Verweis) stand überall bei 10,8 px (0,9 em) – nie unter 12 px.
+   - Mitteilungen: das Fenster hängt in der Kopfleiste und erbte deren Schriftfarbe – Amiga (Blau auf Blau, 1 : 1) und
+     Ubuntu (Hell auf Hell, 1,2 : 1) unlesbar. Das Fenster trägt jetzt die Schrift seiner eigenen Fläche.
+   - Schlagwort ohne Farbe: NeXTSTEP (3,8 : 1), Ubuntu (4,1 : 1) und Amiga (2,9 : 1) tönten die Fläche unter der Schrift
+     zu dunkel – in den alten Systemen ohne eigene Fläche, nur mit Rand in Schriftfarbe (liegt so auf dem Grund der Karte).
+   - Feldnamen und „leer“ in der Matrix: auf der getönten Fläche von „Erledigen“ 4,43–4,46 : 1 (Snow Leopard, Ubuntu) –
+     in den alten Systemen in der Hauptschrift.
+   - Leiste unter dem Entwurf im Kartenfenster („Gespeichert“, Speichern, Verwerfen): in NeXTSTEP dunkelte die
+     Glasschicht über dem dunklen Kartenfenster auf 110 Grau ab (4,09 : 1) – in den alten Systemen trägt sie die
+     Fensterfläche der Darstellung. */
+.nedit__tools button { font-size: max(12px, 0.9em); }
+/* Die Kopfleiste setzt in manchen Darstellungen eigene Schriftvariablen (Amiga, Ubuntu) – das Mitteilungsfenster
+   nimmt die der Seite (:root rechnet sie einmal aus, sie erben als fertige Farben). */
+:root { --root-text: var(--text); --root-strong: var(--strong, var(--text)); --root-muted: var(--muted); --root-faded: var(--faded, var(--muted)); }
+.news__panel { --text: var(--root-text); --strong: var(--root-strong); --muted: var(--root-muted); --faded: var(--root-faded); color: var(--text); }
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) .ktag--plain { background: none; box-shadow: inset 0 0 0 1px currentColor; }
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) :is(.mcell__name, .mcell__empty) { color: var(--text); }
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) .cardwin__box .note__actions { background: var(--panel); }

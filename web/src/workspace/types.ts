@@ -1039,6 +1039,10 @@ export interface NoteView {
   /** V286 (Regel „Sheets wählen, ob sie in „Alle Aufgaben“ stehen“): Karten dieses Sheets fehlen in der Leiste „Alle Aufgaben“
    *  des Task Desks (z. B. die Prüfliste); das Sheet selbst bleibt überall erreichbar. */
   notAll?: true;
+  /** V320: jeden Morgen ein Tagesboard (Kanban) mit den an diesem Tag fälligen Aufgaben dieses Sheets anlegen. */
+  dayBoards?: true;
+  /** V320: dieses Kanban ist das Tagesboard von Sheet `sheet` für den Tag `date` (JJJJ-MM-TT). */
+  dayOf?: { sheet: string; date: string };
   /** V312 (F-274): Notizblock „Recherche“ – Notizen zur Seite landen hier; `project` = Projekt-Filter (fehlt = ohne Projekt). */
   research?: { project?: string };
   /** Regel „Abnahme nötig“: erledigt → „in Prüfung“, bis bestätigt. */

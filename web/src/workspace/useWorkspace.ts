@@ -66,6 +66,7 @@ import * as NB from './noteBulk';
 import * as DB from './docBulk';
 import * as Pk from './projectKanban';
 import * as Ps from './persons';
+import * as Db from './dayBoards';
 import * as Mb from './mailbox';
 import * as Sp from './sprints';
 import * as Se from './scrumEvents';
@@ -571,6 +572,9 @@ export type Action =
   | { type: 'mentionsAllSeen'; person?: string }
   // V304 (C1/C2/C5): Antworten aus dem Briefkasten – Kommentar „von <Person>“ und Erwähnung erledigt
   | { type: 'mailIn'; replies: import('./mailbox').Reply[] }
+  /** V320: fällige Tagesboards von heute anlegen (jeden Morgen) */
+  | { type: 'dayBoards'; now: number; by?: string }
+  | { type: 'dayBoardsSet'; view: string; on: boolean }
   | { type: 'cardTemplate'; note: string; on: boolean }
   | { type: 'cardFromTpl'; tpl: string; view: string; col: string; id: string; top?: boolean; by?: string }
   | { type: 'quadSet'; view: string; note: string; q: Sh.Quad; by?: string }
@@ -1111,6 +1115,10 @@ function step(ws: Workspace, a: Action): Workspace {
     }
     case 'mailIn':
       return Mb.applyReplies(ws, a.replies).ws;
+    case 'dayBoards':
+      return Db.ensureDayBoards(ws, a.now, { by: a.by, now: a.now });
+    case 'dayBoardsSet':
+      return Db.setDayBoards(ws, a.view, a.on);
     case 'tagColor':
       return Tg.setTagColor(ws, a.tag, a.color);
     case 'docColor':

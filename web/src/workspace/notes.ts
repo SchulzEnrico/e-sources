@@ -995,6 +995,11 @@ export function parseNoteViews(v: unknown, noteIds: Set<string>, catIds: Set<str
     if (raw.star === true) view.star = true;
     // V286: nicht in „Alle Aufgaben“
     if (raw.notAll === true) view.notAll = true;
+    if (raw.dayBoards === true) view.dayBoards = true;
+    if (kind === 'kanban' && isObj(raw.dayOf)) {
+      const d = raw.dayOf as Record<string, unknown>;
+      if (typeof d.sheet === 'string' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) view.dayOf = { sheet: d.sheet.slice(0, 80), date: d.date };
+    }
     // V312 (F-274): Notizblock „Recherche“ je Projekt
     if (kind === 'block' && isObj(raw.research)) view.research = typeof (raw.research as Record<string, unknown>).project === 'string' && (raw.research as Record<string, unknown>).project ? { project: (raw.research as Record<string, unknown>).project as string } : {};
     // V122 (F-231 K4): im Board ausgeblendete Tags

@@ -138,6 +138,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'winStage', sel: '.win__stagebtn', help: 'mainStage', tour: 'stage' },
   { id: 'winMax', sel: '.win__max', help: 'maximize' },
   { id: 'winNotes', sel: '.win__notes', help: 'noteSource' },
+  { id: 'winNewNote', sel: '.win__newnote', help: 'noteSource' },
   { id: 'winTitle', sel: '.win__title', help: 'portal' },
   { id: 'winBar', sel: '.win__bar', help: 'portal', tour: 'start' },
   // Kanban-Board (V243)

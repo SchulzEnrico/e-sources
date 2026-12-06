@@ -4063,7 +4063,7 @@ function DeskApp(props: DeskProps) {
     }
     // V83 (F-206 Schritt 5, N11): Alt/⌥+N öffnete das Menü „Notizen & Dokumente“ (bis V188 „Notizen & Aufgaben“);
     // V189 (F-248, W16): Alt/⌥+B das Menü „Aufgaben“ (im Überlauf „»“ der Knopf dort)
-    if (e.altKey && !e.metaKey && !e.ctrlKey && (e.code === 'KeyN' || e.code === 'KeyB') && !e.repeat && !document.querySelector('[aria-modal="true"], dialog:modal')) {
+    if (e.altKey && !e.metaKey && !e.ctrlKey && (e.code === 'KeyN' || e.code === 'KeyB') && !e.repeat && !shownModal()) {
       // V310 (Enrico, Prüfpunkt 4 „Mit der Tastenkombination funktioniert das nicht“): Im Source Desk mit einer Seite im
       // aktiven Portal legt Alt/⌥+N gleich die Notiz zu dieser Seite an (Quelle gesetzt, öffnet daneben) – ohne Umweg über „New“.
       if (e.code === 'KeyN' && !e.shiftKey && !notesMode && !tasksMode && pageOfActive()) {
@@ -4178,7 +4178,7 @@ function DeskApp(props: DeskProps) {
 
   cycleKeyRef.current = (e: KeyboardEvent) => {
     // F-194: Alt/⌥+Plus/Minus zoomt das aktive Portal, Alt/⌥+0 setzt zurück (Plus/Minus auch auf deutscher Tastatur: + und -)
-    if (e.altKey && !e.ctrlKey && !e.metaKey && e.code in ZOOM_KEYS && !document.querySelector('[aria-modal="true"], dialog:modal')) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.code in ZOOM_KEYS && !shownModal()) {
       const cur = currentPanel();
       const meta = cur ? ws.panels.find((x) => x.id === cur) : undefined;
       if (!meta) return;
@@ -4189,7 +4189,7 @@ function DeskApp(props: DeskProps) {
     }
     if (!e.altKey || e.ctrlKey || e.metaKey || (e.code !== 'KeyT' && e.code !== 'KeyP' && e.code !== 'KeyZ' && e.code !== 'KeyL' && e.code !== 'KeyK' && e.code !== 'KeyJ')) return;
     // nicht hinter offenen Dialogen (Hilfe, Design, Hinweis, Tour)
-    if (document.querySelector('[aria-modal="true"], dialog:modal')) return;
+    if (shownModal()) return;
     // V272 (allgemeine Regel): in einer offenen Notiz gehört Alt/⌥+Z der Notiz („Zuständig“, P7) – vorher holte es
     // zugleich das zuletzt Geschlossene zurück und die Auswahl „Zuständig“ ging nie auf
     if (e.code === 'KeyZ' && (document.activeElement as HTMLElement | null)?.closest('.note')) return;
@@ -6939,6 +6939,21 @@ const DESK_MODE_OPTIONS = [
   { id: 'projects', name: DESK_MODE_TEXT.projects, icon: 'project' as const, hint: DESK_MODE_TEXT.projectsHint },
   { id: 'desk', name: DESK_MODE_TEXT.desk, icon: 'desk' as const, hint: DESK_MODE_TEXT.deskHint },
 ];
+
+/**
+ * V311 (Prüfpunkt 4, Enrico 13:29 „es passiert weiterhin nichts“): Nur ein **sichtbares** modales Fenster sperrt
+ * Tastenkürzel wie Alt/⌥+N. Ein verstecktes (z. B. ein Kartenfenster eines anderen Desks, das im Baum bleibt) sperrt nicht mehr.
+ */
+function shownModal(): boolean {
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"], dialog:modal'))) {
+    if (el.matches('dialog:modal')) return true;
+    if (!el.getClientRects().length) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    return true;
+  }
+  return false;
+}
 
 export default function App(props: { sent?: string }) {
   const [ws, dispatch, undoLayout] = useWorkspace();

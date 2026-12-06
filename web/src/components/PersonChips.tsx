@@ -4,12 +4,13 @@
  * Initialen und Kennfarbe. Zuständig und Aufwand gehören zum Entwurf (F-213 S9) – im Projektfokus „vorläufig“.
  * Tastatur: Alt/⌥+Z in der Notiz öffnet die Auswahl; Pfeile, Enter, Esc. Meldungen am Ort.
  */
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Note, Person, PlanActual, Workspace } from '../workspace/types';
 import * as Ps from '../workspace/persons';
 import { hoursText } from '../workspace/focusLoad';
 import { PROFILE_COLORS, initialsOf } from '../workspace/profile';
 import { PERSON_TEXT as T } from '../workspace/terms';
+import { scopedPick } from '../workspace/mentionScope';
 import * as Gp from '../workspace/gpm';
 
 /** Kennzeichen einer Person (Initialen in Kennfarbe); Name für Bildschirmleser steht am Aufrufer. */
@@ -55,7 +56,9 @@ export function PersonPicker({ ws, current, onPick, onCreate, onClose, label = T
     window.addEventListener('pointerdown', out, true);
     return () => window.removeEventListener('pointerdown', out, true);
   }, [onClose]);
-  const found = Ps.findPersons(ws, q);
+  // V311 (Vorschlag e): Personen des gefilterten Projekts zuerst, dann „Weitere Personen“
+  const scoped = scopedPick(ws, Ps.findPersons(ws, q));
+  const found = [...scoped.first, ...scoped.rest];
   const name = q.replace(/\s+/g, ' ').trim();
   const exact = found.some((p) => p.name.toLowerCase() === name.toLowerCase());
   const like = name && !exact ? Ps.similar(ws, name) : [];
@@ -105,14 +108,22 @@ export function PersonPicker({ ws, current, onPick, onCreate, onClose, label = T
               </li>
             );
           const lim = Ps.limitOf(ws, o.p.id);
+          const restStart = scoped.rest.length > 0 && o.p.id === scoped.rest[0].id;
           return (
-            <li key={o.p.id} {...common}>
+            <Fragment key={o.p.id}>
+            {restStart && (
+              <li className="ppick__sep" role="presentation">
+                {T.morePersons}
+              </li>
+            )}
+            <li {...common}>
               <PersonBadge person={o.p} />
               <span className="srcpick__title">{o.p.me ? T.me(o.p.name) : o.p.name}</span>
               {o.p.kind !== 'person' && <span className="srcpick__where">{T.kind[o.p.kind]}</span>}
               {lim.limit !== undefined && <span className={`srcpick__where${lim.over ? ' is-over' : ''}`}>{T.limitShort(lim.count, lim.limit)}</span>}
               {o.p.id === current && <span className="srcpick__where">· {T.current}</span>}
             </li>
+            </Fragment>
           );
         })}
       </ul>

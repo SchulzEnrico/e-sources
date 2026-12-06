@@ -3823,6 +3823,7 @@ export const WIDTH_TEXT = {
 /** F-206 Schritt 8 (V94): Personen, Zuständig, Aufwand (P1–P19). */
 export const PERSON_TEXT = {
   row: 'Zuständig und Aufwand',
+  morePersons: 'Weitere Personen (nicht in diesem Projekt)',
   assignee: 'Zuständig',
   none: 'Ohne Zuständig',
   // V282 (F-267, Regel „Nichts doppelt sagen“): heißt das Profil schon „Ich“, kein „Ich (ich)“
@@ -4468,6 +4469,9 @@ export const PAD_STAGE_TEXT = {
 /** V236 (NF-04): feste Texte am Portal (PanelFrame.tsx) – Kopf, Menü ⋮, Tabs, Ersatzanzeige. */
 export const PORTAL_HEAD_TEXT = {
   close: 'Portal schließen',
+  newNote: 'Neue Notiz zu dieser Seite',
+  newNoteWord: '+ Notiz',
+  newNoteTitle: 'Neue Notiz zu dieser Seite – sie ist gleich mit der Seite verbunden und öffnet daneben (Alt/⌥+N, wenn der Fokus nicht in der Seite steht)',
   back: 'Zurück',
   backNone: 'Zurück – noch kein Schritt in diesem Tab',
   fwd: 'Vor',
@@ -7792,6 +7796,7 @@ export const EXPLAIN_TEXT = {
     winStage: { name: 'Main Stage', what: 'Der Scheinwerfer im Portal-Kopf.', does: 'Setzt diesen Slot auf die Main Stage – den Platz, auf den du schaust; Pads und Dock liegen nie darüber. Ist er schon dort, öffnet der Klick die Einstellungen der Stage.' },
     winMax: { name: 'Maximieren', what: 'Der Knopf ⤢︎ im Portal-Kopf.', does: 'Zeigt dieses Portal allein auf dem ganzen Desk; Esc führt zurück.', keys: 'Esc' },
     winNotes: { name: 'Notizen zu dieser Seite', what: 'Der Knopf mit der Zahl der verbundenen Notizen.', does: 'Zeigt die Notizen, die mit dieser Seite verbunden sind, und öffnet sie.' },
+    winNewNote: { name: 'Neue Notiz zu dieser Seite', what: 'Der Knopf „+ Notiz“ im Portal-Kopf.', does: 'Legt eine Notiz an, die schon mit der Seite in diesem Portal verbunden ist, und öffnet sie daneben – egal, wo der Fokus gerade steht.', keys: 'Alt/⌥+N (wenn der Fokus nicht in der Seite steht)' },
   } as Record<string, ExplainText>,
 };
 

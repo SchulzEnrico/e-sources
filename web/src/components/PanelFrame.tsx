@@ -1293,6 +1293,21 @@ export function PanelFrame(p: Props) {
                 </Menu>
               );
             })()}
+          {/* V311 (Enrico 13:29 an Prüfpunkt 4 „Mach erstmal einen Button fertig“): sichtbarer Knopf im Portal-Kopf – legt die Notiz
+              zu dieser Seite an, egal wo der Fokus gerade steht (auch wenn die Seite selbst Alt/⌥+N schluckt). Bleibt immer sichtbar. */}
+          {url && (
+            <button
+              type="button"
+              data-ovf-keep=""
+              className="win__newnote"
+              title={H.newNoteTitle}
+              aria-label={H.newNote}
+              onClick={() => noteForPage({ url, title: NS.sourceForUrl(p.ws, url)?.title || NS.pageTitle(url) })}
+            >
+              <Icon name="note" size={14} />
+              <span className="win__newnote-word">{H.newNoteWord}</span>
+            </button>
+          )}
           {/* F-207 (V97, M1/M7): Scheinwerfer – sichtbar, wenn dieser Slot die Main Stage ist, sonst bei Hover/Fokus */}
           {p.stage && (
             <button

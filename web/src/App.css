@@ -9151,6 +9151,11 @@ h3.cases__name { font-size: 1.05em; }
 :root .win > .win__bar .menu > button.win__notes { width: auto; min-width: 24px; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 :root .win > .win__bar .menu > button.win__notes svg { width: 13px; height: 13px; }
 .win__notes-n { font-variant-numeric: tabular-nums; }
+/* V311 (Vorschlag e): Trenner „Weitere Personen“ in der Auswahl „Zuständig“ */
+.ppick__sep { padding: 6px 8px 2px; font-size: 12px; font-weight: 700; color: var(--muted); border-top: 1px solid var(--line, rgba(127, 127, 127, 0.3)); margin-top: 4px; list-style: none; }
+/* V311: „+ Notiz“ im Portal-Kopf – Symbol und Wort, immer sichtbar */
+:root .win > .win__bar button.win__newnote { width: auto; min-width: 24px; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; flex: none; }
+:root .win > .win__bar button.win__newnote svg { width: 13px; height: 13px; }
 /* V93 (Q6): „n Notizen“ an Sources in der Library – Liste am Ort */
 .srcnotes { position: relative; display: inline-flex; flex: none; }
 .srcnotes__btn { display: inline-flex; align-items: center; gap: 3px; min-height: 22px; padding: 0 7px; border-radius: 999px; font-size: var(--fs-aside); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -14035,6 +14040,11 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 
 /* V304: Laufband – Kennzeichen je Kommentar */
 .tick__item { display: inline-flex; align-items: center; gap: 5px; }
+/* V311 (Enrico 13:48 „Laufband zittert im Notizblock“): In Listen, deren Einträge sich nach dem Inhalt richten (Spalte
+   mit align-items: flex-start), wuchs die Zeichen-Zeile mit dem Laufband – passt es, fällt die zweite Kopie weg, die
+   Breite springt zurück, es passt nicht mehr … Allgemeine Regel: die Zeile ist so breit wie der Eintrag, nie breiter. */
+.csigns { display: flex; flex-wrap: wrap; align-items: center; row-gap: 3px; align-self: stretch; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.csigns > .tick { flex: 1 1 0; min-width: min(10em, 100%); }
 .tick__item .pbadge { flex: none; }
 .tick__sep { margin: 0 10px; color: var(--muted); }
 

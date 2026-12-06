@@ -92,9 +92,10 @@ describe('V310 Briefkasten: Notiztext mit Abhaken', () => {
 describe('V310 Prüfliste', () => {
   it('Punkt 4: Alt/⌥+N legt die Notiz sofort an, alter Wortlaut zieht nach', () => {
     const p4 = Pl.PRUEFLISTE.find((p) => p.nr === 4)!;
-    expect(p4.erwartet).toContain('ohne Umweg');
-    expect(Pl.PRUEF_ALT[4]).toHaveLength(1);
-    expect(Pl.PRUEF_REV).toBe(7);
+    // V311: Punkt 4 nennt jetzt den Knopf „+ Notiz“; der V310-Wortlaut steht in PRUEF_ALT
+    expect(Pl.PRUEF_ALT[4].some((p) => p.erwartet.includes('ohne Umweg'))).toBe(true);
+    expect(p4.schritte.join(' ')).toContain('+ Notiz');
+    expect(Pl.PRUEF_REV).toBeGreaterThanOrEqual(7);
   });
   it('neue Punkte 154–157 am Ende', () => {
     const neu = Pl.PRUEFLISTE.slice(153, 157);

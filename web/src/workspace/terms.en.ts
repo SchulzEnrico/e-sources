@@ -2086,6 +2086,9 @@ export const EN: EnglishTerms = {
   /** V236 (NF-04): feste Texte am Portal – Kopf, Menü ⋮, Tabs, Ersatzanzeige. */
   PORTAL_HEAD_TEXT: {
     close: 'Close portal',
+    newNote: 'New note on this page',
+    newNoteWord: '+ Note',
+    newNoteTitle: 'New note on this page – already linked to the page, opens beside it (Alt/⌥+N when the focus is not inside the page)',
     back: 'Back',
     backNone: 'Back – no step yet in this tab',
     fwd: 'Forward',
@@ -4951,6 +4954,7 @@ export const EN: EnglishTerms = {
   },
   PERSON_TEXT: {
     row: 'Assignee and effort',
+    morePersons: 'More people (not in this project)',
     assignee: 'Assignee',
     none: 'Unassigned',
     me: (name) => (/^\s*(ich|me)\s*$/i.test(name) ? name : `${name} (me)`),
@@ -8392,6 +8396,7 @@ export const EN: EnglishTerms = {
       winStage: { name: 'Main Stage', what: 'The spotlight in the portal header.', does: 'Puts this slot on the Main Stage – the place you look at; pads and dock never lie on top of it. If it is already there, the click opens the stage settings.' },
       winMax: { name: 'Maximise', what: 'The ⤢︎ button in the portal header.', does: 'Shows this portal alone on the whole desk; Esc leads back.', keys: 'Esc' },
       winNotes: { name: 'Notes on this page', what: 'The button with the number of linked notes.', does: 'Shows the notes linked to this page and opens them.' },
+      winNewNote: { name: 'New note on this page', what: 'The “+ Note” button in the portal head.', does: 'Creates a note already linked to the page in this portal and opens it beside it – wherever the focus is.', keys: 'Alt/⌥+N (when the focus is not inside the page)' },
     },
   },
 };

@@ -1211,6 +1211,12 @@ export function PanelFrame(p: Props) {
               (p.onDragStart ? H.titleDrag : H.titleRename)
             }
           >
+            {/* V302 (allgemeine Regel): fester Griff vorn im Titel – auch wenn der Name schmal wird, bleibt etwas zum Greifen */}
+            {p.onDragStart && !editing && (
+              <span className="hold win__hold" aria-hidden="true">
+                ⠿
+              </span>
+            )}
             {editing ? (
               <input
                 ref={inputRef}

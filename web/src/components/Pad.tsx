@@ -1,6 +1,7 @@
 import { ProjectLogo } from './FieldMedia';
 import { escClosesLayer } from '../workspace/escLayer';
-import { FIXED_TEXT } from '../workspace/terms';
+import { FIXED_TEXT, LIB_TEXT } from '../workspace/terms';
+import * as Pj from '../workspace/projects';
 import { isTaskSheet, sheetProject } from '../workspace/taskDesk';
 /**
  * F-206 Schritt 3 (V67): Pad – schwebendes Fenster über dem Desk mit Sheets als Reitern.
@@ -799,6 +800,13 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             <Icon name="close" size={14} />
           </button>
         )}
+        {/* V302 (Enrico: „keinen Platz, um es mit der Maus zu greifen“ – allgemeine Regel): jedes verschiebbare Fenster hat
+            vorn einen festen Griff, den keine Reiter, Knöpfe oder Räder verdecken; er startet immer das Verschieben */}
+        {!dock && (
+          <span data-ovf-keep="" className="hold pad__hold" aria-hidden="true" title={tile ? PAD_TEXT.moveTile : PAD_TEXT.move}>
+            ⠿
+          </span>
+        )}
         <span data-ovf-keep="" className="pad__iconwrap"><Icon name={dock ? 'dock' : 'pad'} size={14} className="icon pad__icon" /></span>
         <div className={`pad__tabs${tabsOvf.cls}`} role="tablist" aria-label={PAD_TEXT.tabs} ref={tabsRef} data-ovf-min="" data-ovf-keep="" style={{ '--ovf-min': '12em' } as CSSProperties}>
           {pad.sheets.map((id, i) => {
@@ -1386,6 +1394,10 @@ export function NoteBlock(props: {
   const [find, setFind] = useState<string | null>(null);
   const findRef = useRef<HTMLInputElement>(null);
   const shownNotes = find ? notes.filter((n) => No.noteMatches(No.shownNote(n), find)) : notes;
+  // V302 (Vorschlag V301, wie die Notiz-Bibliothek): Projekt je Zeile – nur, wo es unterscheidet (stehen alle Notizen
+  // des Sheets im selben Projekt oder alle ohne, sagt die Angabe nichts und entfällt)
+  const projNames = new Map(notes.map((n) => [n.id, Pj.projectById(ws, n.project)?.name ?? '']));
+  const projShown = new Set(projNames.values()).size > 1;
   const closeFind = (toKnob = false) => {
     setFind(null);
     window.setTimeout(() => {
@@ -1610,6 +1622,13 @@ export function NoteBlock(props: {
                       {raw.remind && <span className="nblock__when"> · {remindLabel(raw.remind.at)}</span>}
                       {/* V287 (F-271): wiederkehrend – mit Wort, nicht nur Zeichen */}
                       {raw.repeat && raw.due && <span className="nblock__when" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[raw.repeat])}> · <span aria-hidden="true">↻</span> {DUE_TEXT.repeats[raw.repeat]}</span>}
+                      {projShown && projNames.get(n.id) && (
+                        <span className="nblock__proj" title={LIB_TEXT.projOf(projNames.get(n.id)!)}>
+                          {' · '}
+                          <Icon name="project" size={11} className="icon icon--inline" /> <span className="sr-only">{LIB_TEXT.projPick}: </span>
+                          {projNames.get(n.id)}
+                        </span>
+                      )}
                     </span>
                   </button>
                   {moving === n.id && (

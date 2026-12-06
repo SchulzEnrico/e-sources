@@ -61,6 +61,7 @@ import * as CL from './columnLook';
 import * as Sh from './sheets';
 import * as TD from './taskDesk';
 import * as NB from './noteBulk';
+import * as DB from './docBulk';
 import * as Pk from './projectKanban';
 import * as Ps from './persons';
 import * as Sp from './sprints';
@@ -304,6 +305,10 @@ export type Action =
   | { type: 'docRename'; id: string; name: string }
   | { type: 'docPlace'; id: string; project?: string; task?: string }
   | { type: 'docRemove'; id: string }
+  // V302: „Mehrere …“ in der Dokumente-Liste – Projekt zuordnen/lösen, an eine Notiz hängen, gemeinsames „Rückgängig“
+  | { type: 'docProjectMany'; ids: string[]; project?: string }
+  | { type: 'docAttachMany'; ids: string[]; note: string }
+  | { type: 'docsBack'; before: Dcs.DocFile[] }
   /** V190 (D2, W24): gespeichert – voriger Stand wird Fassung */
   | { type: 'docSaved'; id: string; size: number; at: string; by?: string; prev: Dcs.DocVer }
   | { type: 'devLimit'; v: { pct: number; h: number } | undefined }
@@ -731,6 +736,12 @@ function step(ws: Workspace, a: Action): Workspace {
       return Dcs.placeDoc(ws, a.id, { project: a.project, task: a.task });
     case 'docRemove':
       return Dcs.removeDoc(ws, a.id);
+    case 'docProjectMany':
+      return DB.projectDocs(ws, a.ids, a.project).ws;
+    case 'docAttachMany':
+      return DB.attachDocs(ws, a.ids, a.note).ws;
+    case 'docsBack':
+      return DB.restoreDocs(ws, a.before);
     case 'docSaved':
       return Dcs.savedDoc(ws, a.id, a).ws;
     case 'devLimit': {

@@ -140,8 +140,12 @@ export function sizeText(bytes?: number): string {
 
 // ---------- Ändern ----------
 
-export function addDoc(ws: Workspace, d: DocFile, attachTo?: string): Workspace {
-  if (docById(ws, d.id)) return ws;
+export function addDoc(ws: Workspace, d0: DocFile, attachTo?: string): Workspace {
+  if (docById(ws, d0.id)) return ws;
+  // V302 (allgemeine Regel): ein neues Dokument an einer Notiz mit Projekt gehört zum selben Projekt – so steht es in
+  // der Dokumente-Liste und im Projekt dort, wo die Notiz steht (ein eigenes Projekt des Dokuments bleibt)
+  const home = attachTo && !d0.project ? (ws.notes ?? []).find((n) => n.id === attachTo)?.project : undefined;
+  const d: DocFile = home && (ws.projects ?? []).some((p) => p.id === home) ? { ...d0, project: home } : d0;
   const docs = [...docsOf(ws), d].slice(-DOCS_MAX);
   const notes = attachTo
     ? (ws.notes ?? []).map((n) => (n.id === attachTo && !(n.attach ?? []).some((a) => a.kind === 'doc' && a.ref === d.id) ? { ...n, attach: [...(n.attach ?? []), { kind: 'doc' as const, ref: d.id, name: d.name }] } : n))

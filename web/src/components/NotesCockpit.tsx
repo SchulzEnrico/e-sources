@@ -523,7 +523,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
     return (
       <div className="radar ncp ncp--docs">
         <div className="radar__maps">
-          <DocsList ws={ws} query={p.query} />
+          <DocsList ws={ws} query={p.query} dispatch={p.dispatch} say={p.say} />
         </div>
         <div className="radar__side">{showBar}</div>
       </div>

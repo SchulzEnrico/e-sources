@@ -1782,6 +1782,33 @@ export const NOTE_DOCS_TEXT = {
   where: (n: number) => (n === 0 ? '–' : n === 1 ? '1 Notiz' : `${n} Notizen`),
   row: (name: string, kind: string, where: string) => `${name}, ${kind}, ${where}. Enter öffnet, ziehen hängt es an eine Notiz.`,
   stage: 'Auf die Main Stage',
+  // V302 (Leitsatz „gleicher Aufbau“ – „Mehrere …“ wie in der Notiz-Bibliothek): Filter „Projekt“ und Mehrfachauswahl
+  projPick: 'Projekt',
+  projPickHint: 'Nur Dokumente eines Projekts zeigen – oder die Dokumente ohne Projekt',
+  projAll: 'Alle Projekte',
+  projWithout: 'Ohne Projekt',
+  projOpt: (t: string, n: number) => `${t} (${n})`,
+  projFound: (t: string, n: number) => `${n === 1 ? '1 Dokument' : `${n} Dokumente`} in „${t}“`,
+  projOf: (t: string) => `Projekt: ${t}`,
+  pickMode: 'Mehrere …',
+  pickModeHint: 'Mehrere Dokumente wählen und gemeinsam einem Projekt zuordnen oder an eine Notiz hängen',
+  pickBar: 'Auswahl in der Dokumente-Liste',
+  pickDoneHint: 'Mehrfachauswahl beenden – Enter öffnet ein Dokument wieder',
+  pickRow: (name: string) => `„${name}“ wählen`,
+  projTo: 'Projekt zuordnen',
+  projChoose: '– Projekt wählen –',
+  projNone: 'Kein Projekt (lösen)',
+  projSet: 'Zuordnen',
+  projHint: 'Den gewählten Dokumenten dieses Projekt geben – „Kein Projekt“ löst sie vom Projekt (ein Vorgang fällt dabei weg)',
+  projectedMany: (n: number, t: string, rest: number) =>
+    `${n === 1 ? '1 Dokument' : `${n} Dokumente`} ${t ? `dem Projekt „${t}“ zugeordnet` : 'vom Projekt gelöst'}${rest ? ` · ${rest} ${rest === 1 ? 'stand' : 'standen'} schon so` : ''}.`,
+  noteTo: 'An Notiz hängen',
+  noteFind: 'Notiz suchen',
+  noteHint: 'Die gewählten Dokumente an eine Notiz hängen – Titel tippen, dann die Notiz wählen (Enter nimmt die erste)',
+  noteNone: 'Keine Notiz passt.',
+  attachedMany: (n: number, t: string, rest: number) =>
+    `${n === 1 ? '1 Dokument hängt' : `${n} Dokumente hängen`} jetzt an „${t}“${rest ? ` · ${rest} ${rest === 1 ? 'hing' : 'hingen'} schon dort` : ''}.`,
+  manyNone: 'Bei den gewählten Dokumenten war nichts zu ändern – sie stehen schon so.',
 };
 
 export const DOC_TEXT = {
@@ -2125,6 +2152,9 @@ export const PLAN_TEXT = {
 export const NOTES_TREE_TEXT = {
   swapped: (a: string, b: string) => `„${a}“ und „${b}“ haben getauscht.`,
   noNeighbour: 'In dieser Richtung liegt kein Pad.',
+  // V302 (allgemeine Regel: Ziehen ohne Ziel bleibt nicht still)
+  onlyOne: 'Hier liegt nur ein Pad – zum Andocken oder Tauschen braucht es ein zweites (über „+“ oder „New“).',
+  onlyOneSlot: 'Hier gibt es nur einen Slot – zum Tauschen oder Einsetzen braucht es einen zweiten.',
   noBorder: 'In dieser Richtung gibt es keine Grenze.',
   sized: (w: number, h: number) => `Größe: ${w} × ${h} Pixel.`,
   even: (n: number) => `Alle ${n} Pads gleich verteilt.`,
@@ -4755,6 +4785,21 @@ export const LIB_TEXT = {
   archivedMany: (n: number, rest: number) =>
     `${n === 1 ? '1 Notiz' : `${n} Notizen`} archiviert${rest ? ` · ${rest} ${rest === 1 ? 'war' : 'waren'} schon archiviert` : ''}.`,
   // V301: Notiz-Bibliothek nach Projekt filtern
+  // V302 (Leitsatz „gleicher Aufbau“): Rad „Sortieren“ – Notiz-Bibliothek und Dokumente-Liste
+  sortLabel: 'Sortieren',
+  sortHint: 'Reihenfolge der Liste – Scrollen, Klick oder Pfeiltasten',
+  sortWheelNotes: 'Sortierung der Notiz-Bibliothek',
+  sortWheelDocs: 'Sortierung der Dokumente',
+  sortNotes: { created: 'Wie angelegt', changed: 'Zuletzt geändert', title: 'Titel A–Z', state: 'Zustand' } as Record<string, string>,
+  sortNotesHint: {
+    created: 'In der Reihenfolge, in der die Notizen angelegt wurden – wie bisher',
+    changed: 'Zuletzt geänderte Notizen oben',
+    title: 'Alphabetisch nach Titel',
+    state: 'Offene Arbeit zuerst: in Arbeit, in Prüfung, wartet, offen – erledigt zuletzt',
+  } as Record<string, string>,
+  sortDocs: { saved: 'Neueste zuerst', name: 'Name A–Z', kind: 'Art' } as Record<string, string>,
+  sortDocsHint: { saved: 'Zuletzt gespeicherte oder abgelegte Dokumente oben – wie bisher', name: 'Alphabetisch nach Dateiname', kind: 'Nach Art (Word, Excel, PDF …), darin nach Name' } as Record<string, string>,
+  sortSaid: (name: string) => `Sortiert: ${name}`,
   projPick: 'Projekt',
   projAll: 'Alle Projekte',
   projWithout: 'Ohne Projekt',

@@ -1460,7 +1460,8 @@ function DeskApp(props: DeskProps) {
     return slot && slot.panels.some((m) => m.id === panelId) ? { slot, single: slot.panels.length === 1 } : null;
   };
   const startDrag = (e: ReactPointerEvent, id: string) => {
-    if (swapFrom || view.slots.length < 2) return;
+    if (swapFrom) return;
+    if (view.slots.length < 2) return noTarget(e, NOTES_TREE_TEXT.onlyOneSlot);
     if (id === fixedStage()) return notify(STAGE_TEXT.lockedMove);
     const x0 = e.clientX;
     const y0 = e.clientY;
@@ -2016,9 +2017,25 @@ function DeskApp(props: DeskProps) {
     }
     return null;
   };
+  /** V302 (allgemeine Regel): Ziehen ohne mögliches Ziel bleibt nicht still – nach dem ersten Stück Weg eine Meldung am Ort */
+  const noTarget = (e: ReactPointerEvent, text: string) => {
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const at = e.currentTarget as Element;
+    let told = false;
+    track(
+      (ev) => {
+        if (told || Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START_PX) return;
+        told = true;
+        notify(text, undefined, false, undefined, at);
+      },
+      () => {},
+    );
+  };
   const startNoteDrag = (e: ReactPointerEvent, id: string) => {
     const base = noteTree;
-    if (e.button !== 0 || !base || T.isLeaf(base)) return;
+    if (e.button !== 0 || !base) return;
+    if (T.isLeaf(base)) return noTarget(e, NOTES_TREE_TEXT.onlyOne);
     const x0 = e.clientX;
     const y0 = e.clientY;
     const rs = T.rects(base);

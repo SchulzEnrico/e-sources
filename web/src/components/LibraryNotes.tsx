@@ -14,6 +14,8 @@ import { notesOf, stateOf, titleOf } from '../workspace/notes';
 import { LIB_TEXT, NOTE_TEXT } from '../workspace/terms';
 import { useNotePick } from './NotePick';
 import { ArrangedWheel } from './ArrangedWheel';
+import { SortWheel, useNoteSort } from './SortWheel';
+import * as LS from '../workspace/listSort';
 import { Icon } from './Icon';
 import { noteForPage, openNote } from './SourceChips';
 
@@ -104,7 +106,9 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc, dispatc
   const projOn = proj === '-' || !!projNow;
   const noProj = notes.filter((n) => !Pj.projectById(ws, n.project)).length;
   const base = projOn ? Pj.notesInProject(ws, base0, proj) : base0;
-  const shown = base.filter((n) => match(n, q));
+  // V302: Rad „Sortieren“ (wie angelegt / zuletzt geändert / Titel / Zustand) – gleiche Bauart wie in der Dokumente-Liste
+  const [sortBy, setSortBy] = useNoteSort();
+  const shown = LS.sortNotes(ws, base.filter((n) => match(n, q)), sortBy);
   // V299 (Leitsatz „gleicher Aufbau“ – wie „Mehrere …“ bei Aufgaben, V296–V298): Notizen gemeinsam mit einer Source
   // verknüpfen oder davon lösen, V300 auch archivieren – Leiste und Regeln in NotePick.tsx (gleich im Notizblock).
   const root = useRef<HTMLDivElement>(null);
@@ -170,6 +174,7 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc, dispatc
             </select>
           </label>
         )}
+        {notes.length > 1 && <SortWheel kind="notes" value={sortBy} onChange={(v) => setSortBy(v as LS.NoteSort)} />}
         {page && (
           <button type="button" className="libnotes__new" onClick={() => noteForPage(page)}>
             <Icon name="plus" size={13} /> {LIB_TEXT.newForPage}

@@ -4,7 +4,7 @@
  * @Name erwähnt eine Person (hervorgehoben, „erwähnt: …“). Bearbeiten und Löschen mit Rückgängig am Ort.
  * Tastatur: Strg/⌘+Enter speichert, Esc bricht das Bearbeiten ab.
  */
-import { type Dispatch, useEffect, useRef, useState } from 'react';
+import { type Dispatch, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteEvent, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
@@ -40,7 +40,7 @@ function Body({ ws, text }: { ws: Workspace; text: string }) {
 }
 
 /** Eingabe mit „@ Person …“ – V307: Feld und Vorschläge aus dem Baustein `MentionField` (überall gleich). */
-function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => void; onSave: () => void; onCancel?: () => void; label: string; autoFocus?: boolean; restored?: boolean; onDiscard?: () => void }) {
+function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => void; onSave: () => void; onCancel?: () => void; label: string; autoFocus?: boolean; restored?: boolean; onDiscard?: () => void; saveLabel?: string; saveHint?: string; extra?: ReactNode }) {
   return (
     <div className="kcm__edit">
       {props.restored && props.value && <DraftMark onDiscard={props.onDiscard} />}
@@ -54,9 +54,12 @@ function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => 
         autoFocus={props.autoFocus}
         maxLength={Cm.COMMENT_MAX}
         before={
-          <button type="button" className="help__run" disabled={!props.value.trim()} onClick={props.onSave}>
-            {T.save}
-          </button>
+          <>
+            <button type="button" className="help__run" disabled={!props.value.trim()} title={props.saveHint} onClick={props.onSave}>
+              {props.saveLabel ?? T.save}
+            </button>
+            {props.extra}
+          </>
         }
         after={
           props.onCancel && (
@@ -78,6 +81,8 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
   const draft = kept.value;
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState<{ cid: string; text: string; restored?: boolean } | null>(null);
+  // V312 (Enrico 13:56): Antwort auf einen fremden Kommentar – danach gelesen bzw. erledigt
+  const [replying, setReplying] = useState<{ cid: string; text: string } | null>(null);
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
   // V303: Bearbeiten eines Kommentars ebenso sichern – nach dem Neuladen geht das Bearbeiten mit dem Entwurf weiter
   useEffect(() => {
@@ -102,6 +107,25 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
     kept.clear();
     tell(T.added, () => dispatch({ type: 'commentDelete', id: noteId, cid }));
   };
+  /** V312: Antwort speichern; der beantwortete Kommentar gilt als gelesen bzw. erledigt (Rückgängig nimmt beides zurück). */
+  const reply = (e: NoteEvent, done: boolean) => {
+    const t = (replying?.text ?? '').trim();
+    if (!t || !e.id) return;
+    const cid = newId();
+    const me = meId(ws);
+    const wasSeen = Cm.isSeenBy(e, me);
+    const wasDone = Cm.isDoneBy(e, me);
+    dispatch({ type: 'commentAdd', id: noteId, text: t, cid, by });
+    dispatch({ type: 'commentSeen', id: noteId, cid: e.id, on: true });
+    if (done) dispatch({ type: 'commentDone', id: noteId, cid: e.id, on: true });
+    setReplying(null);
+    tell(done ? T.repliedDone : T.repliedRead, () => {
+      dispatch({ type: 'commentDelete', id: noteId, cid });
+      if (done && !wasDone) dispatch({ type: 'commentDone', id: noteId, cid: e.id!, on: false });
+      if (!wasSeen) dispatch({ type: 'commentSeen', id: noteId, cid: e.id!, on: false });
+    });
+    focusOf(e.id);
+  };
   const focusOf = (cid: string) => window.setTimeout(() => box.current?.querySelector<HTMLElement>(`[data-cm="${cid}"] button`)?.focus(), 0);
   const row = (e: NoteEvent, i: number) => {
     if (e.what !== 'comment') {
@@ -123,6 +147,10 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
     const myName = (ws.profile?.name ?? '').trim().toLocaleLowerCase('de');
     const forMe = ment.some((p) => p.id === me || p.me || (!!myName && p.name.trim().toLocaleLowerCase('de') === myName));
     const done = Cm.isDoneBy(e, me);
+    // V312 (Enrico 13:57/13:58 „das sollte immer nur der Eigentümer können“): allgemeine Regel – Bearbeiten und Löschen nur
+    // beim eigenen Kommentar; bei fremden (Claude, andere Personen) stattdessen „Antworten“
+    const fold = (s?: string) => (s ?? '').trim().toLocaleLowerCase('de');
+    const own = !e.by || (!!by && fold(e.by) === fold(by));
     return (
       <li key={e.id} className="kcm__item" data-cm={e.id}>
         <span className="kcm__meta">
@@ -170,9 +198,17 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
                   {done ? `${MAIL_TEXT.commentDoneMark} · ${MAIL_TEXT.commentReopen}` : MAIL_TEXT.commentDone}
                 </button>
               )}
+              {!own && (
+                <button type="button" className="note__undo" aria-label={T.replyOf(who)} aria-expanded={replying?.cid === e.id} onClick={() => setReplying(replying?.cid === e.id ? null : { cid: e.id!, text: `@${who} ` })}>
+                  {T.reply}
+                </button>
+              )}
+              {own && (
               <button type="button" className="note__undo" aria-label={T.editOf(who)} onClick={() => setEditing({ cid: e.id!, text: e.text ?? '' })}>
                 {T.edit}
               </button>
+              )}
+              {own && (
               <button
                 type="button"
                 className="note__undo"
@@ -185,7 +221,27 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
               >
                 {T.del}
               </button>
+              )}
             </span>
+            {/* V312: Antwortfeld direkt unter dem Kommentar (am Ort), zwei Wege zum Speichern */}
+            {replying?.cid === e.id && (
+              <Editor
+                ws={ws}
+                autoFocus
+                label={T.replyOf(who)}
+                value={replying?.text ?? ""}
+                onChange={(text) => setReplying({ cid: e.id!, text })}
+                onCancel={() => (setReplying(null), focusOf(e.id!))}
+                onSave={() => reply(e, false)}
+                saveLabel={T.replyRead}
+                saveHint={T.replyReadHint}
+                extra={
+                  <button type="button" className="help__run" disabled={!replying?.text.trim()} title={T.replyDoneHint} onClick={() => reply(e, true)}>
+                    {T.replyDone}
+                  </button>
+                }
+              />
+            )}
           </>
         )}
       </li>

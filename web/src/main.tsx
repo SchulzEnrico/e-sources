@@ -12,9 +12,13 @@ import { installFocusGuard } from './components/keepFocus';
 import { installPlaceholderFit } from './components/placeholderFit';
 import { installPopFit } from './components/popFit';
 import { installDraftNet } from './components/draftNet';
+import { installKeyLayout } from './workspace/keyLayout';
 
 // NF-04 (Doc V231): Sprache der Seite für Bildschirmleser und Silbentrennung (de-DE bzw. en-GB)
 document.documentElement.lang = uiLocale();
+
+// V312: Kürzel folgen der Tastaturbelegung (Alt/⌥+Z auf der deutschen Tastatur) – vor allen anderen Tastenhörern
+installKeyLayout();
 
 // V275 (F-267): Fokus geht nie verloren – Wache für Knöpfe, die sich nach dem Klick sperren oder verschwinden
 installFocusGuard();

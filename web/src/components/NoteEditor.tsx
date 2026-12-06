@@ -412,6 +412,8 @@ interface Props {
   autoFocus?: boolean;
   /** V283 (F-268): Verweise auf Notizen/Dokumente – ohne diese Angabe gibt es keinen Knopf „Verweis“ und keine Auswahl */
   refs?: RefHost;
+  /** V312 (F-274 C): eingefügter Text vorab – liefert Ersatztext (z. B. „Link zu Markierung“ → Zitat) oder null. */
+  onPasteText?: (t: string) => string | null;
 }
 
 /** V283: Text der Zeile von ihrem Anfang bis zur Schreibmarke (wie caretOf gezählt). */
@@ -453,8 +455,10 @@ function rangeIn(el: HTMLElement, from: number, to: number): Range {
 }
 
 
-export function NoteEditor({ text, onChange, label, autoFocus, refs }: Props) {
+export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  const pasteHook = useRef(onPasteText);
+  pasteHook.current = onPasteText;
   const refsNow = useRef(refs);
   refsNow.current = refs;
   // V283 (F-268): offene Auswahl nach „[[“ – Zeile, Stelle von „[[“, Suchtext, Lage, gewählter Eintrag
@@ -913,7 +917,8 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs }: Props) {
       // V80 (B2): Bild aus der Zwischenablage (Strg/⌘+V) – Bildschirmfoto, kopiertes Bild
       const files = Array.from(e.clipboardData?.files ?? []).filter(isPic);
       if (files.length) return void picFns.current.add(files, caretOf(el));
-      paste(e.clipboardData?.getData('text/plain') ?? '');
+      const t = e.clipboardData?.getData('text/plain') ?? '';
+      paste(pasteHook.current?.(t) ?? t);
     };
     const hasFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
     const onOver = (e: DragEvent) => {

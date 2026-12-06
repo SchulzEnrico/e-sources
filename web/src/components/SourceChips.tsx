@@ -32,6 +32,9 @@ export const setDragUrl = (dt: DataTransfer, url: string, title: string) => dt.s
 export const OPEN_NOTE_EVENT = 'esource:openNote';
 export const NOTE_FOR_PAGE_EVENT = 'esource:noteForPage';
 export const openNote = (id: string) => window.dispatchEvent(new CustomEvent<string>(OPEN_NOTE_EVENT, { detail: id }));
+/** V312 (F-274): ein Sheet (z. B. Notizblock „Recherche“) im Pad öffnen (App). */
+export const OPEN_SHEET_EVENT = 'esource:openSheet';
+export const openSheet = (id: string) => window.dispatchEvent(new CustomEvent<string>(OPEN_SHEET_EVENT, { detail: id }));
 export const noteForPage = (d: OpenSourceDetail) => window.dispatchEvent(new CustomEvent<OpenSourceDetail>(NOTE_FOR_PAGE_EVENT, { detail: d }));
 
 interface Props {

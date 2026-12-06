@@ -3322,6 +3322,15 @@ export const FILTER_TEXT = {
 
 /** V122 (F-231 K7): Kommentare und Aktivität (Spur) im Kartenfenster. */
 export const COMMENT_TEXT = {
+  // V312 (Enrico 13:56): Antworten mit einem Klick – danach gilt der Kommentar als erledigt bzw. gelesen
+  reply: 'Antworten',
+  replyOf: (who: string) => `${who} antworten`,
+  replyRead: 'Antworten + gelesen',
+  replyReadHint: 'Antwort speichern – der Kommentar gilt danach als gelesen und bleibt offen (Enter)',
+  replyDone: 'Antworten + erledigt',
+  replyDoneHint: 'Antwort speichern – der Kommentar ist danach erledigt',
+  repliedRead: 'Antwort gespeichert, Kommentar gelesen',
+  repliedDone: 'Antwort gespeichert, Kommentar erledigt',
   head: 'Kommentare und Aktivität',
   wheel: 'Zeigen',
   onlyComments: 'Kommentare',
@@ -3330,7 +3339,7 @@ export const COMMENT_TEXT = {
   allHint: 'Kommentare und die Spur der Karte (angelegt, geändert, verschoben …) zusammen, neueste zuerst.',
   ph: 'Kommentar schreiben … (@Name erwähnt eine Person)',
   label: 'Neuer Kommentar',
-  hint: 'Strg/⌘+Enter speichert. @ und der Name einer Person erwähnt sie (oder „@ Person …“ wählen).',
+  hint: 'Enter speichert, Umschalt+Enter macht einen Absatz. @ und der Name einer Person erwähnt sie (oder „@ Person …“ wählen).',
   save: 'Speichern',
   mention: '@ Person …',
   mentionHint: 'Fügt „@Name“ an der Schreibmarke ein.',
@@ -7735,7 +7744,7 @@ export const EXPLAIN_TEXT = {
     cwMirrors: { name: 'Spiegelkarten', what: 'Der Abschnitt, der zeigt, auf welchen Boards die Karte noch liegt.', does: 'Dieselbe Karte zusätzlich auf einem anderen Board; Änderungen gelten überall. Erledigt setzt man im Heimat-Board.' },
     cwButtons: { name: 'Karten-Knöpfe', what: 'Die Knöpfe des Boards im Kartenfenster.', does: 'Ein Knopf führt mehrere Aktionen auf einmal an dieser Karte aus, z. B. „Erledigt und archivieren“.' },
     cwCheck: { name: 'Checklisten', what: 'Der Abschnitt mit den Checklisten der Karte.', does: 'Mehrere benannte Checklisten wie bei Trello; „Checklisten übernehmen von …“ kopiert sie von einer anderen Karte. Ein Punkt lässt sich in eine eigene Aufgabe umwandeln.' },
-    cwComments: { name: 'Kommentare und Aktivität', what: 'Der Abschnitt unten im Kartenfenster.', does: 'Kommentar schreiben und speichern; „@ Person …“ erwähnt jemanden. Darunter steht, was an der Karte geändert wurde.', keys: 'Strg/⌘+Enter' },
+    cwComments: { name: 'Kommentare und Aktivität', what: 'Der Abschnitt unten im Kartenfenster.', does: 'Kommentar schreiben und mit Enter speichern (Umschalt+Enter = Absatz); „@ Person …“ erwähnt jemanden. Fremde Kommentare beantwortest du mit „Antworten“ (danach gelesen bzw. erledigt), eigene kannst du bearbeiten und löschen. Darunter steht, was an der Karte geändert wurde.', keys: 'Enter · Umschalt+Enter' },
     cwCmView: { name: 'Kommentare zeigen', what: 'Das Rad im Kopf von „Kommentare und Aktivität“.', does: 'Zeigt nur Kommentare, nur die Aktivität oder beides.', affects: ['Die Liste darunter wechselt.'] },
     ntNote: { name: 'Notiz', what: 'Eine Notiz mit Leiste, Erinnerung, Dokumenten, Zuständig, Quellen und Text.', does: 'Änderungen sind erst ein Entwurf; „Speichern“ übernimmt sie, „Verwerfen“ geht zum gespeicherten Stand zurück.', keys: 'Strg/⌘+S · Esc' },
     ntState: { name: 'Zustand', what: 'Die Auswahl „Zustand“ vorn in der Leiste der Notiz.', does: 'Offen, wartet, in Arbeit, in Prüfung, erledigt, archiviert. Liegt die Notiz auf einem Kanban-Board, folgt die Spalte dem Zustand; ein Schloss zeigt, dass erledigt dort gesetzt wird.' },
@@ -7801,6 +7810,15 @@ export const EXPLAIN_TEXT = {
 };
 
 /** V240 (NF-04 4b): vorher in noteSources.ts. */
+/** V312 (F-274): Notiz zur Seite – Zitat, Stelle und Notizblock „Recherche“ (research.ts). */
+export const RESEARCH_TEXT = {
+  base: 'Recherche',
+  open: 'Recherche-Notizblock öffnen',
+  openHint: 'Notizblock „Recherche“ dieses Projekts im Pad öffnen – hier landen alle Notizen zur Seite',
+  quoted: 'Markierung als Zitat und Stelle übernommen',
+  linked: 'Link zu Markierung: Quelle und Stelle übernommen',
+};
+
 export const SOURCE_LINK_TEXT = {
   undo: 'Rückgängig',
   row: 'Quellen',

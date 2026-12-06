@@ -33,7 +33,10 @@ import { inkOn, rgbOf } from '../workspace/look';
 import { Icon } from './Icon';
 import { StagePanel } from './StagePanel';
 import { PortalDoc, PortalNote, PortalPick, PortalProject, PortalSheet, carryPortalMsg } from './PortalShow';
-import { DRAG_NOTE, noteForPage, openNote, setDragUrl } from './SourceChips';
+import { DRAG_NOTE, noteForPage, openNote, openSheet, setDragUrl } from './SourceChips';
+import { researchView } from '../workspace/research';
+import { scopeProject } from '../workspace/deskProject';
+import { RESEARCH_TEXT } from '../workspace/terms';
 import { newId } from '../workspace/workspace';
 import * as NS from '../workspace/noteSources';
 import { titleOf as noteTitleOf } from '../workspace/notes';
@@ -1288,6 +1291,15 @@ export function PanelFrame(p: Props) {
                       <Item icon="plus" onClick={() => (close(), noteForPage(page))}>
                         {NS.SOURCE_LINK_TEXT.newForPage.replace(/^\+ /, '')}
                       </Item>
+                      {/* V312 (F-274): Notizblock „Recherche“ des Projekts (auch über „»“ erreichbar) */}
+                      {(() => {
+                        const rv = researchView(p.ws, scopeProject());
+                        return rv ? (
+                          <Item icon="note" title={RESEARCH_TEXT.openHint} onClick={() => (close(), openSheet(rv.id))}>
+                            {RESEARCH_TEXT.open}
+                          </Item>
+                        ) : null;
+                      })()}
                     </>
                   )}
                 </Menu>

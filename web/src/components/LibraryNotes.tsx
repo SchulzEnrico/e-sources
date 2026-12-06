@@ -17,7 +17,10 @@ import { ArrangedWheel } from './ArrangedWheel';
 import { SortWheel, useNoteSort } from './SortWheel';
 import * as LS from '../workspace/listSort';
 import { Icon } from './Icon';
-import { noteForPage, openNote } from './SourceChips';
+import { noteForPage, openNote, openSheet } from './SourceChips';
+import { researchView } from '../workspace/research';
+import { scopeProject } from '../workspace/deskProject';
+import { RESEARCH_TEXT } from '../workspace/terms';
 import { CommentSigns } from './SheetViews';
 
 export type LibMode = 'sources' | 'notes';
@@ -181,6 +184,15 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc, dispatc
             <Icon name="plus" size={13} /> {LIB_TEXT.newForPage}
           </button>
         )}
+        {/* V312 (F-274): Notizblock „Recherche“ des Projekts öffnen */}
+        {(() => {
+          const rv = researchView(ws, scopeProject());
+          return rv ? (
+            <button type="button" className="libnotes__new" title={RESEARCH_TEXT.openHint} onClick={() => openSheet(rv.id)}>
+              <Icon name="note" size={13} /> {RESEARCH_TEXT.open}
+            </button>
+          ) : null;
+        })()}
         {P.button}
       </div>
       {P.bar}

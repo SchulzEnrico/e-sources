@@ -9,8 +9,9 @@ import { liveLocked, liveStale } from './workspace/liveProject';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { ZOOM_DEFAULT, fitFor, fitStart, frameWidth, nearestStep, shownZoom, zoomOf, zoomStep } from './workspace/zoom';
 import * as NS from './workspace/noteSources';
+import * as RCH from './workspace/research';
 import { focusWeekOf } from './components/FocusCockpit';
-import { NOTE_FOR_PAGE_EVENT, OPEN_NOTE_EVENT, OPEN_SOURCE_EVENT, noteForPage, type OpenSourceDetail } from './components/SourceChips';
+import { NOTE_FOR_PAGE_EVENT, OPEN_NOTE_EVENT, OPEN_SHEET_EVENT, OPEN_SOURCE_EVENT, noteForPage, type OpenSourceDetail } from './components/SourceChips';
 import './App.css';
 import { usePause } from './workspace/usePause';
 import { PAUSE_CHOICES, SHOWN_CHOICES, keepTabOf, keptBySource, keptSources, pauseMinutes, shownMinutes, tabKey } from './workspace/pause';
@@ -84,7 +85,7 @@ import * as Dc from './workspace/docs';
 import { DOCX_MIME, XLSX_MIME, baseFrom, blankDocx, blankXlsx, freeName } from './workspace/blankDoc';
 import { delDoc, getDoc, putDoc } from './workspace/docStore';
 import { setDocText, textFrom } from './workspace/docText';
-import { DOC_TEXT, LAUNCHER_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
+import { DOC_TEXT, LAUNCHER_TEXT, RESEARCH_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
 import { opensOutside, sourceAt } from './workspace/sourceOpen';
 import { ProjectLogo } from './components/FieldMedia';
 import { type DueTask, type TasksPatch, isTaskSheet, taskCardSheet } from './workspace/taskDesk';
@@ -3334,6 +3335,12 @@ function DeskApp(props: DeskProps) {
   // V93 (Q4/Q6): Notiz aus Portal-Kopf bzw. Library im Pad öffnen; neue Notiz zu einer Seite anlegen und öffnen
   const [openWhenReady, setOpenWhenReady] = useState<string | null>(null);
   const openNoteRef = useRef<(id: string) => void>(() => {});
+  // V312 (F-274): Sheet öffnen (Notizblock „Recherche“ aus Portal-Kopf und Notiz-Bibliothek)
+  const openResearchRef = useRef<(id: string) => void>(() => {});
+  openResearchRef.current = (id: string) => {
+    const view = noteViewsOf(ws).find((v) => v.id === id);
+    if (view) openNoteHit({ kind: 'view', view });
+  };
   openNoteRef.current = (id: string) => {
     const note = (ws.notes ?? []).find((n) => n.id === id);
     if (!note) return setOpenWhenReady(id);
@@ -3350,12 +3357,32 @@ function DeskApp(props: DeskProps) {
     const onNew = (e: Event) => {
       const d = (e as CustomEvent<OpenSourceDetail>).detail;
       const note = newId();
-      dispatch({ type: 'noteForPage', note, url: d.url, title: d.title, sid: newId(), by: ws.profile?.name || undefined });
-      setOpenWhenReady(note);
+      // V312 (F-274, Doc V311): Zwischenablage nur in diesem Moment und nur als Text lesen – Markierung (Cmd/Strg+C) wird
+      // Zitat und Stelle, ein „Link zu Markierung“ Quelle + Stelle; die Notiz landet im Notizblock „Recherche“ je Projekt
+      const go = (clip?: string) => {
+        const use = RCH.clipUse(clip, RCH.lastClip());
+        if (use.kind !== 'none') RCH.rememberClip(clip ?? '');
+        const page = use.kind === 'link' && NS.urlWithoutSpot(use.url) !== NS.urlWithoutSpot(d.url) ? { url: NS.urlWithoutSpot(use.url), title: NS.sourceForUrl(ws, use.url)?.title || NS.pageTitle(use.url) } : d;
+        dispatch({
+          type: 'noteForPage', note, url: page.url, title: page.title, sid: newId(), by: ws.profile?.name || undefined,
+          ...(use.kind !== 'none' ? { quote: use.quote, ...(use.at ? { at: use.at } : {}) } : {}),
+          project: Dp.scopeProject(), view: newId(),
+        });
+        if (use.kind !== 'none') sayLive(use.kind === 'link' ? RESEARCH_TEXT.linked : RESEARCH_TEXT.quoted);
+        setOpenWhenReady(note);
+      };
+      const cb = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+      if (PROBE || !cb?.readText) return go();
+      let done = false;
+      const once = (t?: string) => void (done || ((done = true), go(t)));
+      cb.readText().then(once, () => once());
+      window.setTimeout(() => once(), 1500);
     };
+    const onSheet = (e: Event) => openResearchRef.current((e as CustomEvent<string>).detail);
     window.addEventListener(OPEN_NOTE_EVENT, onOpen);
     window.addEventListener(NOTE_FOR_PAGE_EVENT, onNew);
-    return () => (window.removeEventListener(OPEN_NOTE_EVENT, onOpen), window.removeEventListener(NOTE_FOR_PAGE_EVENT, onNew));
+    window.addEventListener(OPEN_SHEET_EVENT, onSheet);
+    return () => (window.removeEventListener(OPEN_NOTE_EVENT, onOpen), window.removeEventListener(NOTE_FOR_PAGE_EVENT, onNew), window.removeEventListener(OPEN_SHEET_EVENT, onSheet));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // V93 (Q2 a): aktives Portal für „neue Notiz auf aktiver Seite verknüpft“
   useEffect(() => NS.setActivePanel(active ?? null), [active]);

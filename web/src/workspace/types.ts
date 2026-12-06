@@ -571,6 +571,9 @@ export interface SourceSpot {
   section?: string;
   /** PDF-Seite (ab 1). */
   page?: number;
+  /** V312 (F-274): Textstelle aus einer Markierung – `section` ist der Anfang, `to` das Ende einer langen Stelle; springt per Textfragment. */
+  quote?: true;
+  to?: string;
 }
 
 /**
@@ -1034,6 +1037,8 @@ export interface NoteView {
   /** V286 (Regel „Sheets wählen, ob sie in „Alle Aufgaben“ stehen“): Karten dieses Sheets fehlen in der Leiste „Alle Aufgaben“
    *  des Task Desks (z. B. die Prüfliste); das Sheet selbst bleibt überall erreichbar. */
   notAll?: true;
+  /** V312 (F-274): Notizblock „Recherche“ – Notizen zur Seite landen hier; `project` = Projekt-Filter (fehlt = ohne Projekt). */
+  research?: { project?: string };
   /** Regel „Abnahme nötig“: erledigt → „in Prüfung“, bis bestätigt. */
   review?: boolean;
   /** V140 (F-237 H2): nur Eisenhower – für wen die Matrix gilt (Name; fehlt = ich) und Datum der Einschätzung. */

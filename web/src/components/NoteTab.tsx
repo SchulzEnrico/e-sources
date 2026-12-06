@@ -19,6 +19,7 @@ import { NOTE_REPEATS } from '../workspace/repeat';
 import { remindBeforeDue } from '../workspace/kanbanMore';
 import * as Sh from '../workspace/sheets';
 import { newId } from '../workspace/workspace';
+import * as NS from '../workspace/noteSources';
 import { flash } from '../workspace/flash';
 import { NoteEditor, type RefHost } from './NoteEditor';
 import { DOC_REF, NOTE_OPEN_EVENT, isDocRef, mentionsLive, refChoices, refLook, sheetForNew } from '../workspace/noteRefs';
@@ -520,7 +521,24 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
       <SourceChips ws={ws} note={raw} dispatch={dispatch} by={by} />
         </>,
       )}
-      <NoteEditor key={n.id} text={n.text} label={NOTE_TEXT.text} autoFocus={!n.text && !n.title && (freshNotes.delete(n.id) || !coarsePointer())} onChange={(text) => edit({ text })} refs={refHost} />
+      {/* V312 (F-274): eine neue Notiz mit Zitat (Markierung) bekommt den Fokus in der leeren ersten Zeile; ein eingefügter
+          „Link zu Markierung“ wird Quelle + Stelle, in den Text kommt der markierte Wortlaut */}
+      <NoteEditor
+        key={n.id}
+        text={n.text}
+        label={NOTE_TEXT.text}
+        autoFocus={(!n.text || (!!raw?.unsaved && n.text.startsWith('\n>'))) && !n.title && (freshNotes.delete(n.id) || !coarsePointer())}
+        onChange={(text) => edit({ text })}
+        refs={refHost}
+        onPasteText={(t) => {
+          const s = t.trim();
+          if (!/^https?:\/\/\S+$/i.test(s) || !s.includes(':~:text=')) return null;
+          const at = NS.textFragment(s.slice(s.indexOf('#') + 1));
+          if (!at?.section) return null;
+          dispatch({ type: 'noteLinkSpot', note: n.id, url: NS.urlWithoutSpot(s), title: NS.sourceForUrl(ws, s)?.title || NS.pageTitle(s), at, sid: newId(), by });
+          return NS.spotText(at);
+        }}
+      />
       {/* V119 (F-230): Kommentare und Anhänge aus Trello, nur lesen */}
       <TrelloExtras ws={ws} note={raw} />
       {/* V74 (Wunsch Enrico): unter dem Textfeld nur noch der Zustand (Leiste unten); angelegt/geändert/von

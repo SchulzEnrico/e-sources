@@ -65,6 +65,9 @@ function parseSpot(v: unknown): SourceSpot | undefined {
   if (isNum(v.time) && v.time >= 0) at.time = v.time;
   if (text(v.section)) at.section = v.section as string;
   if (isNum(v.page) && v.page >= 1) at.page = Math.floor(v.page);
+  // V312 (F-274): Textstelle aus einer Markierung
+  if (at.section && v.quote === true) at.quote = true;
+  if (at.section && text(v.to)) at.to = v.to as string;
   return Object.keys(at).length ? at : undefined;
 }
 

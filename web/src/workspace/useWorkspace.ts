@@ -32,6 +32,7 @@ import { setSortRename, sortAll, sortInto } from './sortHelp';
 import { setCategoryIcon, setCategoryTint, setPanelCategory, setPanelNewCategory } from './category';
 import * as Cs from './cases';
 import * as NS from './noteSources';
+import * as RCH from './research';
 import * as NK from './noteTasks';
 import * as No from './notes';
 import * as Ink from './ink';
@@ -421,7 +422,9 @@ export type Action =
   | { type: 'noteRelink'; id: string; index: number; link: SourceLink; by?: string }
   | { type: 'noteSpot'; id: string; index: number; at?: SourceSpot; by?: string }
   | { type: 'sourceRevive'; link: SourceLink }
-  | { type: 'noteForPage'; note: string; url: string; title: string; sid: string; by?: string }
+  | { type: 'noteForPage'; note: string; url: string; title: string; sid: string; by?: string; quote?: string; at?: SourceSpot; project?: string; view?: string }
+  /** V312 (F-274 C): eingefügter „Link zu Markierung“ – Quelle mit Stelle an die Notiz. */
+  | { type: 'noteLinkSpot'; note: string; url: string; title: string; at: SourceSpot; sid: string; by?: string }
   | { type: 'noteForward'; id: string; to: string; by?: string }
   | { type: 'noteState'; id: string; state: NoteState; reason?: string; by?: string }
   | { type: 'noteDelete'; id: string; keepChildren?: boolean }
@@ -967,9 +970,15 @@ function step(ws: Workspace, a: Action): Workspace {
       // V93 (Q4): „+ Neue Notiz zu dieser Seite“ – Notiz mit Verbindung; öffnet die App danach im Pad
       // V274 (F-267, Regel wie padNote/padOpen): eine neue Notiz von Hand ist ein Entwurf bis „Speichern“ – bleibt sie
       // leer, verschwindet sie beim Schließen still (die Verbindung zur Seite allein macht sie nicht „voll“)
-      const made = No.createNote(ws, { unsaved: true }, { by: a.by, id: a.note });
-      return NS.linkSource(made.ws, a.note, { url: a.url, title: a.title }, () => a.sid, { by: a.by }).ws;
+      // V312 (F-274): Markierung als Zitat (erste Zeile bleibt frei), Stelle an der Quelle, Notizblock „Recherche“ je Projekt
+      const init = { unsaved: true, ...(a.quote ? { text: RCH.quoteNoteText(a.quote) } : {}), ...(a.view ? { project: a.project && (ws.projects ?? []).some((p) => p.id === a.project) ? a.project : undefined } : {}) };
+      if (a.view && !init.project) delete init.project;
+      const made = No.createNote(ws, init, { by: a.by, id: a.note });
+      const linked = NS.linkSource(made.ws, a.note, { url: a.url, title: a.title, ...(a.at ? { at: a.at } : {}) }, () => a.sid, { by: a.by }).ws;
+      return a.view ? RCH.intoResearch(linked, a.note, a.project, a.view) : linked;
     }
+    case 'noteLinkSpot':
+      return NS.linkSource(ws, a.note, { url: a.url, title: a.title, at: a.at }, () => a.sid, { by: a.by }).ws;
     case 'noteForward':
       return No.markForwarded(ws, a.id, a.to, { by: a.by });
     case 'noteState':

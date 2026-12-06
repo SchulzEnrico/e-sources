@@ -14194,3 +14194,35 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 /* V309 (Enrico 13:04 „hier gibt es zwei verschiedene Icons zum Verschieben“): das Art-Zeichen (Pad/Dock) neben dem
    Griff sah aus wie ein zweiter Griff – im Kopf zeigt nur noch der Griff ⠿ das Verschieben. */
 .pad__iconwrap { display: none; }
+
+/* V312 (Enrico 14:03, Bildschirmfoto „Vorhandenes“ im schmalen Pad): allgemeine Regel „Ein Rad ist nie breiter als sein Platz“ –
+   das Rad misst sich am längsten Eintrag (mwheel__sizer); ist der Platz schmaler, wird es schmaler und lange Namen enden mit „…“
+   (ganzer Name bleibt im Tooltip und in der Ansage). */
+/* V312 (Enrico 14:24 „Menüleiste zappelt“): nur in Spalten-Auswahlen (leeres Sheet, Auswahl-Leisten), nie in Kopfleisten –
+   dort misst die Überlauf-Prüfung („»“) die Breite, ein schrumpfendes Rad ließ sie hin und her springen. */
+:is(.esfree, .ppick__wheel) :is(.mwheel, .mwheel__dial, .mwheel__core, .mwheel__sizer, .mwheel__item) { max-width: 100%; min-width: 0; }
+:is(.esfree, .ppick__wheel) .mwheel__sizer { overflow: hidden; }
+:is(.esfree, .ppick__wheel) .mwheel__item > .mwheel__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.esfree :is(.pj__wheel, .ppick__wheel) { max-width: 100%; min-width: 0; }
+
+/* V312 (Enrico 14:00 „optisch sieht dein Avatar nicht rund aus“): allgemeine Regel „Kleine Kennzeichen sind sauber rund“ –
+   unter 20 px fallen der Metallrand und der zweite Schatten weg (sie verschmolzen zu einem ungleich dicken Ring), es bleibt
+   ein gleichmäßiger dunkler Ring; in der Kopfzeile eines Kommentars sitzt das Kennzeichen mittig zur Schrift statt auf der Grundlinie. */
+:root .avatar.kenn:is([style*='--s: 12px'], [style*='--s: 14px'], [style*='--s: 16px'], [style*='--s: 18px']) {
+  border-width: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85);
+}
+:root .avatar.kenn.has-photo:is([style*='--s: 12px'], [style*='--s: 14px'], [style*='--s: 16px'], [style*='--s: 18px']) { border-width: 0; }
+.kcm__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.kcm__meta > .avatar { margin-right: 1px; }
+
+/* V312 (Enrico 14:18 „Ich komme an dein Kommentar nicht ran“, Kartenfenster der Prüfliste): allgemeine Regel „Kommentare sind
+   immer lesbar“ – im Kartenfenster und im Notizblock rollt der ganze Kommentarbereich (Feld und Liste zusammen) und bekommt
+   mindestens 16em bzw. 45 % der Höhe; vorher blieb für die Liste neben Kopf und Feld oft nur eine angeschnittene Zeile. */
+:is(.nblock__main, .cardwin__box) > .kcm { min-height: min(16em, 45%); max-height: 55%; overflow-y: auto; overscroll-behavior: contain; }
+:is(.nblock__main, .cardwin__box) > .kcm > .kcm__list { flex: none; min-height: 0; overflow: visible; }
+/* V312 (Enrico 14:19 „Warum hört die Knopfleiste mitten im Fenster auf?“): Die Leiste „Speichern · Verwerfen · Schließen“ liegt
+   im rollenden Bereich und endet an dessen Rollbalken. Regel: Rollbalken dieser Bereiche schmal und ohne eigene Spur –
+   die Leiste geht optisch bis an den Rand. */
+.cardwin__box .note,
+.pad .nblock__main > .note { scrollbar-width: thin; scrollbar-color: rgba(var(--tint), 0.45) transparent; }

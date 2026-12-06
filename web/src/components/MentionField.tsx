@@ -2,7 +2,7 @@
  * V307 (Übergabe V306 Vorschlag a, Leitsatz „weitestgehend gleicher Aufbau“): ein Baustein für jedes Feld, in dem man
  * Kommentare oder Erwähnungen schreibt. Hinter „@“ erscheinen die Namen in ganzer Länge mit Kennzeichen direkt unter
  * dem Feld (V306, Enrico 11:45); Pfeiltasten wählen, Enter/Tab übernimmt, Esc schließt die Liste für diese Stelle.
- * Dazu die Auswahl „@ Person …“ in der Leiste. Strg/⌘+Enter speichert, Esc bricht ab (nur mit `onCancel`).
+ * Dazu die Auswahl „@ Person …“ in der Leiste. Enter speichert, Umschalt+Enter macht einen Absatz (V312), Esc bricht ab (nur mit `onCancel`).
  */
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
 import type { Workspace } from '../workspace/types';
@@ -62,7 +62,8 @@ export function MentionField(props: MentionFieldProps) {
       if ((e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey) || (e.key === 'Tab' && !e.shiftKey)) return void (e.preventDefault(), take(hits[sel].name));
     }
     if (open && e.key === 'Escape') return void (e.preventDefault(), e.stopPropagation(), setShut(mq!.start));
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) (e.preventDefault(), props.onSave());
+    // V312 (Enrico 14:09): Enter speichert, Umschalt+Enter macht einen Absatz (Strg/⌘+Enter speichert weiterhin)
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.nativeEvent.isComposing) (e.preventDefault(), props.onSave());
     else if (e.key === 'Escape' && props.onCancel) (e.preventDefault(), e.stopPropagation(), props.onCancel());
   };
   const insert = (name: string) => {

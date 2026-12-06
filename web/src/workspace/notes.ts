@@ -995,6 +995,8 @@ export function parseNoteViews(v: unknown, noteIds: Set<string>, catIds: Set<str
     if (raw.star === true) view.star = true;
     // V286: nicht in „Alle Aufgaben“
     if (raw.notAll === true) view.notAll = true;
+    // V312 (F-274): Notizblock „Recherche“ je Projekt
+    if (kind === 'block' && isObj(raw.research)) view.research = typeof (raw.research as Record<string, unknown>).project === 'string' && (raw.research as Record<string, unknown>).project ? { project: (raw.research as Record<string, unknown>).project as string } : {};
     // V122 (F-231 K4): im Board ausgeblendete Tags
     if (Array.isArray(raw.hiddenTags)) {
       const hidden = [...new Set((raw.hiddenTags as unknown[]).filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.trim().toLocaleLowerCase('de')))].sort();

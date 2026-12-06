@@ -54,6 +54,9 @@ export function spotFromUrl(url: string): SourceSpot | undefined {
   }
   const page = hp.get('page');
   if (page && /^\d+$/.test(page) && Number(page) >= 1) at.page = Number(page);
+  // V312 (F-274 C): „Link zu Markierung“ (#:~:text=…) – Textstelle mit Anfang und ggf. Ende
+  const frag = textFragment(hash);
+  if (frag) Object.assign(at, frag);
   if (hash && !hash.includes('=') && !hash.startsWith(':~:')) {
     try {
       at.section = decodeURIComponent(hash).replace(/_/g, ' ');
@@ -98,6 +101,11 @@ export function urlWithSpot(url: string, at: SourceSpot | undefined): string {
     u.hash = `page=${at.page}`;
     return u.toString();
   }
+  if (at.section && at.quote) {
+    // V312 (F-274): Textstelle immer als Textfragment, lange Stellen als Anfang,Ende
+    u.hash = `:~:text=${fragEnc(at.section.trim())}${at.to ? `,${fragEnc(at.to.trim())}` : ''}`;
+    return u.toString();
+  }
   if (at.section) {
     const s = at.section.trim();
     // Anker (ein Wort) direkt, sonst Textfragment – springt in modernen Browsern zum Text
@@ -126,7 +134,40 @@ export function spotText(at: SourceSpot | undefined): string {
   if (!at) return '';
   if (at.time !== undefined) return timeText(at.time);
   if (at.page !== undefined) return `S. ${at.page}`;
+  // V312 (F-274): Textstelle in Anführungszeichen, lange Stellen als „Anfang … Ende“
+  if (at.quote && at.section) return `„${at.section}${at.to ? ` … ${at.to}` : ''}“`;
   return at.section ?? '';
+}
+
+/** Textfragment-Teil: Komma, Bindestrich und & müssen kodiert sein. */
+const fragEnc = (s: string) => encodeURIComponent(s).replace(/-/g, '%2D').replace(/,/g, '%2C');
+
+/**
+ * V312 (F-274 C): Textfragment aus dem Teil hinter „#“ lesen – `:~:text=[Vorher-,]Anfang[,Ende][,-Nachher]`.
+ * Liefert die Textstelle (Anfang, ggf. Ende) oder undefined.
+ */
+export function textFragment(hash: string): SourceSpot | undefined {
+  const i = hash.indexOf(':~:');
+  if (i < 0) return undefined;
+  const dir = hash
+    .slice(i + 3)
+    .split('&')
+    .find((d) => d.startsWith('text='));
+  if (!dir) return undefined;
+  let parts = dir.slice(5).split(',');
+  if (parts.length > 1 && parts[0].endsWith('-')) parts = parts.slice(1);
+  if (parts.length > 1 && parts[parts.length - 1].startsWith('-')) parts = parts.slice(0, -1);
+  const dec = (s: string) => {
+    try {
+      return decodeURIComponent(s).replace(/\s+/g, ' ').trim();
+    } catch {
+      return s.trim();
+    }
+  };
+  const start = dec(parts[0] ?? '');
+  if (!start) return undefined;
+  const end = parts.length > 1 ? dec(parts[1]) : '';
+  return { section: start, quote: true, ...(end ? { to: end } : {}) };
 }
 
 // ---------------------------------------------------------------- Verknüpfen

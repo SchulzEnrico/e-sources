@@ -25,7 +25,7 @@ describe('V311 Knopf „+ Notiz“ im Portal-Kopf', () => {
     expect(JSON.stringify(EXPLAIN_TEXT)).toContain('"winNewNote"');
     expect(JSON.stringify(EN)).toContain('"winNewNote"');
   });
-  it('Version V311', () => expect(APP_VERSION).toBe('V311'));
+  it('Version ab V311', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(311));
 });
 
 describe('V311 Prüfliste', () => {

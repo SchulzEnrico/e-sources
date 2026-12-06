@@ -294,7 +294,8 @@ export function gridOf(ws: Workspace, selId: string, o: LoadOpts): GridRow[] {
     return [...rows, { id: sel.id, sum: true, cells: loadOf(ws, sel.id, o).weeks.map(cellOf) }];
   }
   const rows: GridRow[] = personList(ws)
-    .filter((p) => p.kind !== 'team')
+    // V304 (Doc V303 C4): Claude (Assistent) zählt nicht in der Auslastung
+    .filter((p) => p.kind !== 'team' && p.kind !== 'assistant')
     .map((p) => ({ id: p.id, sum: false, cells: loadOf(ws, p.id, o).weeks.map(cellOf) }))
     .filter((r) => r.cells.some((c) => c.capacity > 0 || c.hours > 0 || c.count > 0));
   if (rows.length < 2) return rows;

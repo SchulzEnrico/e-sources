@@ -5,8 +5,9 @@
  * Trello-Kommentare (commentCard) gehen darin auf und beim Export zurück (`ref` = Id der Trello-Aktion).
  */
 import type { Note, NoteEvent, Person, Workspace } from './types';
-import { COMMENTS_MAX, noteById, trimTrail } from './notes';
+import { COMMENTS_MAX, cleanPersonTimes, noteById, trimTrail } from './notes';
 import { newId } from './workspace';
+import { meId, personsWithClaude } from './persons';
 
 export const COMMENT_MAX = 5000;
 export { COMMENTS_MAX };
@@ -20,12 +21,14 @@ function withNote(ws: Workspace, id: string, fn: (n: Note) => Note): Workspace {
 }
 
 /** Kommentar anlegen; leerer Text ändert nichts. */
-export function addComment(ws: Workspace, noteId: string, text: string, act: { by?: string; now?: number; cid?: string; ref?: string } = {}): { ws: Workspace; cid: string } | null {
+export function addComment(ws: Workspace, noteId: string, text: string, act: { by?: string; now?: number; cid?: string; ref?: string; as?: string } = {}): { ws: Workspace; cid: string } | null {
   const t = text.trim().slice(0, COMMENT_MAX);
   if (!t || !noteById(ws, noteId)) return null;
   const cid = act.cid ?? newId();
   const at = act.now ?? Date.now();
-  const ev: NoteEvent = { at, what: 'comment', id: cid, text: t, ...(act.by ? { by: act.by } : {}), ...(act.ref ? { ref: act.ref } : {}) };
+  // V304 (C3, G2): wer schreibt, hat gelesen (Person-Id; ohne Angabe „ich“). Trello-Kommentare (ref) bleiben ohne Feld = gelesen.
+  const seen = act.ref ? undefined : { [act.as ?? meId(ws)]: at };
+  const ev: NoteEvent = { at, what: 'comment', id: cid, text: t, ...(act.by ? { by: act.by } : {}), ...(act.ref ? { ref: act.ref } : {}), ...(seen ? { seen } : {}) };
   return { ws: withNote(ws, noteId, (n) => ({ ...n, trail: trimTrail([...n.trail, ev]), changed: at })), cid };
 }
 
@@ -52,7 +55,8 @@ export function putComment(ws: Workspace, noteId: string, ev: NoteEvent): Worksp
 
 /** Teile eines Kommentars: Text und erwähnte Personen (@Name, längster Name zuerst, Groß/Klein egal). */
 export function splitMentions(ws: Workspace, text: string): { text: string; person?: Person }[] {
-  const persons = [...(ws.persons ?? [])].filter((p) => p.name.trim()).sort((a, b) => b.name.length - a.name.length);
+  // V304 (C4): „@Claude“ geht immer, auch bevor Claude gespeichert ist
+  const persons = [...personsWithClaude(ws)].filter((p) => p.name.trim()).sort((a, b) => b.name.length - a.name.length);
   const out: { text: string; person?: Person }[] = [];
   let buf = '';
   let i = 0;
@@ -79,3 +83,91 @@ export const mentionsIn = (ws: Workspace, text: string): Person[] => [...new Map
 
 /** Verlauf zum Anzeigen, neueste zuerst: nur Kommentare oder alles (Spur und Kommentare). */
 export const activityOf = (n: Pick<Note, 'trail'> | undefined, all: boolean): NoteEvent[] => [...(all ? (n?.trail ?? []) : commentsOf(n))].reverse();
+
+// ---------------------------------------------------------------- V304 (Doc V303 C3/C5): gelesen und erledigt je Person
+
+export { cleanPersonTimes };
+
+/** Zwei Karten vereinigen (jeweils der spätere Zeitpunkt). */
+export function mergePersonTimes(a?: Record<string, number>, b?: Record<string, number>): Record<string, number> | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const out = { ...a };
+  for (const [k, t] of Object.entries(b)) out[k] = Math.max(out[k] ?? 0, t);
+  return out;
+}
+
+/** Hat die Person den Kommentar gelesen? Ohne Feld (alter Stand) = gelesen. */
+export const isSeenBy = (c: NoteEvent, person: string): boolean => !c.seen || !!c.seen[person] || !!c.done?.[person];
+/** Hat die Person die Erwähnung erledigt? */
+export const isDoneBy = (c: NoteEvent, person: string): boolean => !!c.done?.[person];
+
+/** Alle Kommentare einer Aufgabe als gelesen von `person` markieren (Öffnen der Aufgabe). Nichts Neues = derselbe Stand. */
+export function markCommentsSeen(ws: Workspace, noteId: string, person: string, now = Date.now()): Workspace {
+  const n = noteById(ws, noteId);
+  if (!n || !commentsOf(n).some((c) => c.seen && !c.seen[person])) return ws;
+  return withNote(ws, noteId, (x) => ({ ...x, trail: x.trail.map((e) => (e.what === 'comment' && e.seen && !e.seen[person] ? { ...e, seen: { ...e.seen, [person]: now } } : e)) }));
+}
+
+/** Einen Kommentar gelesen bzw. ungelesen setzen. */
+export function setCommentSeen(ws: Workspace, noteId: string, cid: string, person: string, on: boolean, now = Date.now()): Workspace {
+  return withNote(ws, noteId, (x) => ({
+    ...x,
+    trail: x.trail.map((e) => {
+      if (e.what !== 'comment' || e.id !== cid) return e;
+      const seen = { ...(e.seen ?? {}) };
+      if (on) seen[person] = seen[person] ?? now;
+      else delete seen[person];
+      return { ...e, seen };
+    }),
+  }));
+}
+
+/** Erwähnung erledigt bzw. wieder offen (erledigt heißt auch gelesen). */
+export function setCommentDone(ws: Workspace, noteId: string, cid: string, person: string, on: boolean, now = Date.now()): Workspace {
+  return withNote(ws, noteId, (x) => ({
+    ...x,
+    trail: x.trail.map((e) => {
+      if (e.what !== 'comment' || e.id !== cid) return e;
+      const done = { ...(e.done ?? {}) };
+      if (on) done[person] = now;
+      else delete done[person];
+      const { done: _d, ...rest } = e; // eslint-disable-line @typescript-eslint/no-unused-vars
+      const seen = on ? { ...(e.seen ?? {}), [person]: e.seen?.[person] ?? now } : e.seen;
+      return { ...rest, ...(seen ? { seen } : {}), ...(Object.keys(done).length ? { done } : {}) };
+    }),
+  }));
+}
+
+/** Eine Erwähnung an eine Person: Aufgabe, Kommentar und Stand. */
+export interface Mention {
+  note: string;
+  title: string;
+  cid: string;
+  by: string;
+  at: number;
+  text: string;
+  seen: boolean;
+  done: boolean;
+}
+
+/** Alle Erwähnungen einer Person (ohne `own` nicht die selbst geschriebenen), neueste zuerst. `name` = Profilname bei „ich“. */
+export function mentionsFor(ws: Workspace, person: string, o: { name?: string; open?: boolean; own?: boolean; note?: string } = {}): Mention[] {
+  const out: Mention[] = [];
+  // eigener Name: Profilname bei „ich“, sonst der Name der Person (z. B. „Claude“) – eigene Kommentare zählen nicht
+  const nm = (o.name ?? personsWithClaude(ws).find((p) => p.id === person)?.name ?? '').trim().toLocaleLowerCase('de');
+  for (const n of ws.notes ?? []) {
+    if (o.note && n.id !== o.note) continue;
+    for (const c of commentsOf(n)) {
+      const by = c.by ?? '';
+      // V304 (Enrico 10:17): mit `own` zählt auch, was ich mir selbst geschrieben habe (Erinnerung, bis erledigt)
+      if (!o.own && nm && by.trim().toLocaleLowerCase('de') === nm) continue;
+      const hit = mentionsIn(ws, c.text ?? '').some((p) => p.id === person || (!!nm && (p.me || p.name.trim().toLocaleLowerCase('de') === nm)));
+      if (!hit) continue;
+      const m: Mention = { note: n.id, title: (n.title || n.text.split('\n')[0] || '').replace(/^#+\s*/, '').trim(), cid: c.id!, by, at: c.at, text: (c.text ?? '').replace(/\s+/g, ' ').trim(), seen: isSeenBy(c, person), done: isDoneBy(c, person) };
+      if (o.open && m.done) continue;
+      out.push(m);
+    }
+  }
+  return out.sort((a, b) => b.at - a.at);
+}

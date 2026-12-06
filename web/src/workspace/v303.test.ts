@@ -140,9 +140,10 @@ describe('V303 Wunsch Enrico 09:46/09:47: neue Kommentare laufen in der Zeile du
     ws = Cm.addComment(ws, 'n1', 'eigener @Enrico', { now: 160, by: 'Enrico' })!.ws;
     ws = Cm.addComment(ws, 'n1', 'an @Claude', { now: 170, by: 'Maik' })!.ws;
     const n = No.noteById(ws, 'n1')!;
-    expect(CS.newsForMe(ws, n, CS.readSeen(s, 200)).map((c) => c.text)).toEqual(['neu @Enrico']);
+    // V304 (Enrico 10:17): auch selbst geschriebene, und bis „erledigt“ – Öffnen beendet es nicht mehr
+    expect(CS.newsForMe(ws, n, CS.readSeen(s, 200)).map((c) => c.text)).toEqual(['alt @Enrico', 'neu @Enrico', 'eigener @Enrico']);
     CS.markSeen('n1', s, 300);
-    expect(CS.newsForMe(ws, n, CS.readSeen(s, 400))).toEqual([]);
+    expect(CS.newsForMe(ws, n, CS.readSeen(s, 400))).toHaveLength(3);
     expect(CS.tickerText([{ at: 1, what: 'comment', by: 'Claude', text: 'Zeile 1\nZeile 2' }])).toBe('Claude: Zeile 1 Zeile 2');
   });
   it('Oberfläche: Laufband in Signs, hält bei Maus/Fokus an, still bei „Bewegung reduzieren“; Kartenfenster liest', async () => {

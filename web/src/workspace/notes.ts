@@ -804,6 +804,14 @@ export function restoreView(ws: Workspace, undo: ViewUndo): Workspace {
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** V304 (Doc V303 C3): Gelesen-Karte säubern (Laden): Person-Id → ms, höchstens 50. Leere Karte bleibt (= „wird geführt“). */
+export function cleanPersonTimes(v: unknown): Record<string, number> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const out: Record<string, number> = {};
+  for (const [k, t] of Object.entries(v as Record<string, unknown>).slice(0, 50)) if (k && k.length <= 60 && typeof t === 'number' && Number.isFinite(t)) out[k] = t;
+  return out;
+}
+
 const EVENT_KINDS = new Set<NoteEventKind>(['created', 'edited', 'state', 'parent', 'link', 'unlink', 'placed', 'moved', 'removed', 'delegated', 'forwarded', 'attached', 'restored', 'comment']);
 const ORIGIN_VIA = new Set<NoteOrigin['via']>(['hand', 'quick', 'voice', 'ink', 'slot', 'import']);
 
@@ -835,7 +843,7 @@ function parseNote(v: unknown, catIds: Set<string>): Note | null {
             ...(typeof e.by === 'string' ? { by: e.by } : {}),
             ...(typeof e.detail === 'string' ? { detail: e.detail } : {}),
             // V122 (K7): Kommentar
-            ...(e.what === 'comment' ? { id: e.id as string, text: (e.text as string).slice(0, 5000), ...(isNum(e.edited) ? { edited: e.edited as number } : {}), ...(typeof e.ref === 'string' ? { ref: e.ref } : {}) } : {}),
+            ...(e.what === 'comment' ? { id: e.id as string, text: (e.text as string).slice(0, 5000), ...(isNum(e.edited) ? { edited: e.edited as number } : {}), ...(typeof e.ref === 'string' ? { ref: e.ref } : {}), ...(cleanPersonTimes(e.seen) ? { seen: cleanPersonTimes(e.seen)! } : {}), ...(cleanPersonTimes(e.done) && Object.keys(cleanPersonTimes(e.done)!).length ? { done: cleanPersonTimes(e.done)! } : {}) } : {}),
           })),
         )
       : [],

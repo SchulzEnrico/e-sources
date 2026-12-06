@@ -26,7 +26,6 @@ import { PersonCockpit } from './PersonCockpit';
 import { FeedbackCockpit } from './FeedbackCockpit';
 import { Decisions } from './ProjectDecisions';
 import { FocusCockpit } from './FocusCockpit';
-import { NewsBell } from './NewsBell';
 import { Icon } from './Icon';
 import { useOverflow } from './Overflow';
 import { FOCUS_SHOW_TEXT, OVERFLOW_TEXT } from '../workspace/terms';
@@ -1033,8 +1032,7 @@ export function Overview(p: OverviewProps) {
               ]}
             />
           )}
-          {/* V132 (F-231 K10d, B8): Glocke „Neuigkeiten“ im Cockpit-Kopf */}
-          <NewsBell ws={p.ws} say={setSaid} onOpen={() => p.onDismiss()} />
+          {/* V132 (F-231 K10d, B8): Glocke „Neuigkeiten“ – V304 (Doc V303 C7): steht jetzt als „Mitteilungen“ rechts in der Kopfleiste */}
           {p.onTour && (
             <button
               type="button"

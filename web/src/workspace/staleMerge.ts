@@ -10,6 +10,7 @@
  * aber die Spur (Kommentare!) wird vereinigt – ein Kommentar geht nie verloren.
  */
 import type { NoteEvent, Workspace } from './types';
+import { mergePersonTimes } from './comments';
 
 type Rec = Record<string, unknown>;
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -20,7 +21,17 @@ export function unionTrail(a: readonly NoteEvent[] = [], b: readonly NoteEvent[]
   const key = (e: NoteEvent) => (e.what === 'comment' && e.id ? `c:${e.id}` : `${e.at}|${e.what}|${e.detail ?? ''}|${e.by ?? ''}`);
   const out = new Map<string, NoteEvent>();
   for (const e of a) out.set(key(e), e);
-  for (const e of b) if (!out.has(key(e))) out.set(key(e), e);
+  for (const e of b) {
+    const k = key(e);
+    const have = out.get(k);
+    if (!have) out.set(k, e);
+    // V304 (C3): derselbe Kommentar – gelesen und erledigt beider Seiten zusammenführen (sonst würde „gelesen“ auf einem Gerät verloren gehen)
+    else if (e.what === 'comment' && (e.seen || e.done)) {
+      const seen = mergePersonTimes(have.seen, e.seen);
+      const done = mergePersonTimes(have.done, e.done);
+      out.set(k, { ...have, ...(seen ? { seen } : {}), ...(done ? { done } : {}) });
+    }
+  }
   return [...out.values()].sort((x, y) => x.at - y.at);
 }
 

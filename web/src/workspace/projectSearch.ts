@@ -69,7 +69,7 @@ export function pspCodes(ws: Workspace, p: Project): Map<string, string> {
 const ROW_SKIP: readonly FormSource[] = ['persons', 'uses', 'abbrevs'];
 /** Spalten, deren Wert als Titel einer Formularzeile taugt (in dieser Reihenfolge). */
 const TITLE_KEYS = ['name', 'title', 'content', 'what', 'task', 'text', 'meaning'];
-const PERSON_KIND: Record<Person['kind'], string> = { person: 'Person', team: 'Team', role: 'Rolle' };
+const PERSON_KIND: Record<Person['kind'], string> = { person: 'Person', team: 'Team', role: 'Rolle', assistant: 'Assistent' };
 export const personKindOf = (p: Pick<Person, 'kind'>): string => PERSON_KIND[p.kind] ?? 'Person';
 
 /** Lesbarer Text einer Zelle (Auswahl als Beschriftung, Person als Name); Zahlen, Daten und Verweise auf Ziele/Phasen zählen nicht. */

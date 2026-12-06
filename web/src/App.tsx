@@ -58,6 +58,8 @@ import type { Workspace } from './workspace/types';
 import { type SearchHit, NO_CATEGORY, addSamples, bookmarkOf, openBookmark, openElsewhere, originOf, sameUrl, sameUrlKey } from './workspace/bookmarks';
 import { Launcher, LauncherIcon } from './components/Launcher';
 import { type How, type LauncherState, HOW_IN, launcherCount, loadLauncher, openOutside, saveLauncher } from './workspace/launcher';
+import { NewsBell } from './components/NewsBell';
+import { loadFailed } from './workspace/loadGuard';
 import { Search } from './components/Search';
 import { Tooltips } from './components/Tooltip';
 import { FocusMeter, Overview } from './components/Overview';
@@ -569,8 +571,10 @@ function DeskApp(props: DeskProps) {
     setOverviewFocus(false);
     setOverviewFeedback(false);
     setOverviewDecision(null);
-    setOverviewTasks(false);
-    setOverviewNotes(notesModeRef.current); // V85: Fokus-Knopf öffnet die Portale – V90: im Notes & Docs Desk die Notizen
+    // V304 (Enrico 10:22 „gilt für alle Ansichten“): das Cockpit öffnet immer in der Ansicht, aus der es kommt –
+    // Tasks → Tasks-Cockpit, Notes & Docs → Notizen, Desk → Portale
+    setOverviewTasks(tasksModeRef.current);
+    setOverviewNotes(notesModeRef.current && !tasksModeRef.current); // V85: Fokus-Knopf öffnet die Portale – V90: im Notes & Docs Desk die Notizen
     setOverview((o) => !o);
   }, []);
   // F-28: Strg/⌘+. klappt die Übersicht auf und zu.
@@ -3473,6 +3477,12 @@ function DeskApp(props: DeskProps) {
   openSheetRef.current = openSheet;
   const wsRef285 = useRef(ws);
   wsRef285.current = ws;
+  // V304 (loadGuard.ts): Ladefehler sichtbar melden – gespeichert und abgeglichen wird in diesem Fenster nichts
+  useEffect(() => {
+    const f = loadFailed();
+    if (f) notify(`Der gespeicherte Stand ließ sich nicht laden (${f.error}). Zum Schutz wird nichts gespeichert und nichts abgeglichen – dein Stand bleibt unverändert. Bitte die Seite neu laden.`, 60000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!takePruefNew()) return;
     // ohne Aufräumen: im Entwicklungsmodus läuft der Effekt zweimal, der Merker gilt aber nur beim ersten Mal
@@ -5692,6 +5702,8 @@ function DeskApp(props: DeskProps) {
         {/* V227 (Enrico 08:53/09:04): Fokusanzeige steht neben der Uhr, die Woche im Blatt der Uhr; „Design anpassen“ und
             „Auf anderes Gerät …“ nur noch im Zahnrad (Darstellung bzw. Daten & Geräte). Rechts: Abgleich und Zahnrad. */}
         <div className="tb-end">
+          {/* V304 (Doc V303 C7): Glocke „Mitteilungen“ rechts in der Kopfleiste – Erwähnungen an mich, Beobachtetes, Briefkasten */}
+          <NewsBell ws={ws} say={sayLive} dispatch={dispatch} />
           {/* V227 (Enrico 09:04 „ganz rechts kann dann der Synchronisieren-Button/Anzeige hin und der Einstellung-Button“) */}
           {/* F-169 Stufe 2: ruhiges Zeichen für den Abgleich (nur wenn eingerichtet) */}
           {/* V271: ohne Abgleich – Erinnerung an eine Sicherung (Daten liegen sonst nur in diesem Browser) */}

@@ -242,6 +242,39 @@ function useSeen(): CS.Seen {
 
 /** V303 (Wunsch Enrico 06.12. 09:46/09:47): neue Kommentare, in denen ich erwähnt bin, laufen in der Zeile durch – Maus darauf oder Fokus hält an,
  *  bei „Bewegung reduzieren“ steht der Text still (gekürzt, ganz im Hinweis); Bildschirmleser hören ihn ganz. */
+/** V304 (Enrico 10:48): läuft nur, wenn der Text nicht in den Platz passt – sonst steht er still; langsamer
+ *  (etwa 3,5 Zeichen je Sekunde, mindestens 14 s je Durchlauf). */
+function TickerRun({ text, body }: { text: string; body?: ReactNode }) {
+  const win = useRef<HTMLSpanElement>(null);
+  const one = useRef<HTMLSpanElement>(null);
+  // V304 (Enrico 10:50): nie zweimal denselben Kommentar zugleich – Abstand zwischen den Durchläufen = ganze Breite
+  const [m, setM] = useState<{ fits: boolean; gap: number; dur: number }>({ fits: false, gap: 0, dur: 14 });
+  useEffect(() => {
+    const w = win.current;
+    if (!w) return;
+    const check = () => {
+      const t = one.current?.firstElementChild as HTMLElement | null;
+      const tw = t?.scrollWidth ?? 0;
+      const ww = w.clientWidth;
+      const fits = tw <= ww;
+      // etwa 40 Pixel je Sekunde, mindestens 14 s je Durchlauf
+      setM({ fits, gap: ww, dur: Math.max(14, Math.round((tw + ww) / 40)) });
+    };
+    check();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    ro?.observe(w);
+    return () => ro?.disconnect();
+  }, [text]);
+  return (
+    <span ref={win} className={`tick__win${m.fits ? ' is-still' : ''}`} aria-hidden="true">
+      <span className="tick__run" style={{ ['--tick-s' as string]: `${m.dur}s`, ['--tick-gap' as string]: `${m.gap}px` }}>
+        <span ref={one} className="tick__one"><span>{body ?? text}</span></span>
+        {!m.fits && <span><span>{body ?? text}</span></span>}
+      </span>
+    </span>
+  );
+}
+
 export function NewsTicker({ ws, n }: { ws: Workspace; n: Note }) {
   const seen = useSeen();
   const news = CS.newsForMe(ws, n, seen);
@@ -250,12 +283,22 @@ export function NewsTicker({ ws, n }: { ws: Workspace; n: Note }) {
   return (
     <span className="tick" title={`${ROW_SIGN_TEXT.newsHint}\n${text}`}>
       <span className="tick__tag">{ROW_SIGN_TEXT.newsTag} {news.length}</span>
-      <span className="tick__win" aria-hidden="true">
-        <span className="tick__run" style={{ ['--tick-s' as string]: `${Math.max(8, Math.round(text.length / 6))}s` }}>
-          <span>{text}</span>
-          <span>{text}</span>
-        </span>
-      </span>
+      {/* V304 (Enrico 10:53): je Kommentar das Kennzeichen der Person (Claude „AC“ in Orange) */}
+      <TickerRun
+        text={text}
+        body={news.map((c, i) => {
+          const found = Ps.personsWithClaude(ws).find((p) => p.name === (c.by ?? ''));
+          // ich: Name, Farbe und Kennzeichen aus dem Profil
+          const who = found?.me || !c.by || c.by === ws.profile?.name ? Ps.meOf(ws) : found;
+          return (
+            <span key={c.id ?? i} className="tick__item">
+              {i > 0 && <span className="tick__sep">·</span>}
+              <PersonBadge person={who ?? { id: c.by ?? '?', name: c.by ?? '?', kind: 'person' }} size={16} />
+              {(c.text ?? '').replace(/\s+/g, ' ').trim()}
+            </span>
+          );
+        })}
+      />
       <span className="sr-only">{`, ${ROW_SIGN_TEXT.news(news.length)}: ${text}`}</span>
     </span>
   );
@@ -311,6 +354,29 @@ export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
       {out.length > 0 && <span className="sheet__signs">{out}</span>}
       <NewsTicker ws={ws} n={n} />
     </>
+  );
+}
+
+/**
+ * V304 (Doc V303 C8, Leitsatz gleicher Aufbau): dieselben Zeichen für Kommentare, Erwähnungen, „wartet …“, Entwurf und
+ * das Laufband auch in „Alle Aufgaben“, im Notizblock und in der Notiz-Bibliothek – ohne die Zeichen, die diese Listen
+ * schon selbst zeigen (Fälligkeit, wichtig/dringend, Zustand).
+ */
+export function CommentSigns({ ws, n, wait = true }: { ws: Workspace; n: Note; wait?: boolean }) {
+  const drafts = useDraftsVersion();
+  const rs = RS.rowSigns(ws, n, drafts);
+  const st = No.stateOf(ws, n).state;
+  const out: ReactNode[] = [];
+  if (wait && st === 'waiting' && rs.waits) out.push(<span key="w" className="sign sign--wait" title={rs.waits}>{rs.waits}</span>);
+  if (rs.comments) out.push(<span key="cm" className="sign sign--cm" title={ROW_SIGN_TEXT.comments(rs.comments)} aria-label={ROW_SIGN_TEXT.comments(rs.comments)}><Icon name="comment" size={11} /> {rs.comments}</span>);
+  if (rs.mentions.length) out.push(<span key="at" className="sign sign--at" title={ROW_SIGN_TEXT.mentions(rs.mentions)} aria-label={ROW_SIGN_TEXT.mentions(rs.mentions)}>{RS.mentionShort(rs.mentions)}</span>);
+  if (rs.draft) out.push(<span key="dr" className="sign draft__chip" title={KEPT_TEXT.rowHint}>✎ {KEPT_TEXT.row}</span>);
+  if (!out.length && !CS.newsForMe(ws, n).length) return null;
+  return (
+    <span className="csigns">
+      {out.length > 0 && <span className="sheet__signs">{out}</span>}
+      <NewsTicker ws={ws} n={n} />
+    </span>
   );
 }
 

@@ -3,8 +3,9 @@
  * und beim Zurückkehren, sendet nach Änderungen (30 s Ruhe) und beim Verlassen der App. Mehrere
  * Fenster stimmen sich über eine Web-Lock ab, damit nur eines zugleich abgleicht.
  */
+import { loadFailed } from './loadGuard';
 import { useEffect, useRef, useSyncExternalStore, type Dispatch } from 'react';
-import { GistError, fetchRemote, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
+import { GistError, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
 import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, storeImported } from './storage';
 import { deviceLabel } from './transfer';
 import type { Workspace } from './types';
@@ -70,15 +71,51 @@ export function restoreBackup(dispatch: Dispatch<Action>): boolean {
 }
 const device = () => deviceLabel(navigator.userAgent, navigator.maxTouchPoints > 1);
 
+/** V304: Anzahl Notizen (ohne Papierkorb-Feinheiten – grob genug für den Schutz). */
+export const countNotes = (w: Workspace): number => (w.notes ?? []).length;
+/** Würde der Abgleich viele Notizen verlieren? (mindestens 10 hier und weniger als die Hälfte dort) */
+export const shrinks = (here: Workspace, there: Workspace): boolean => countNotes(here) >= 10 && countNotes(there) < countNotes(here) / 2;
+const SHRINK_TEXT = (here: number, there: number) =>
+  `Nicht übernommen: Im Abgleich stehen nur ${there} Notizen, hier ${here}. Nur wenn das so gewollt ist: im Abgleich „Trotzdem von dort holen“.`;
+
+/**
+ * V304 (Rettung nach dem Datenverlust vom 06.12.): eine frühere Fassung aus dem Verlauf des Gists zurückholen. Der
+ * jetzige Stand wird vorher für „Rückgängig“ gesichert; die Fassung wird übernommen und sofort als neuester Stand
+ * hochgeladen, damit die anderen Geräte sie bekommen.
+ */
+let restoreDispatch: Dispatch<Action> | null = null;
+let restoreWs: Workspace | null = null;
+export async function restoreVersion(version: string): Promise<{ notes: number }> {
+  const c = loadGist();
+  if (!c || !restoreDispatch || !restoreWs) throw new GistError('Abgleich ist nicht eingerichtet.');
+  const file = await fetchVersion(c, version);
+  try {
+    localStorage.setItem(BACKUP, localStorage.getItem(WORKSPACE_KEY) ?? '');
+  } catch {
+    // ohne Platz kein Rückgängig
+  }
+  const next = keepDeviceFields(file.workspace, restoreWs);
+  storeImported(next);
+  restoreDispatch({ type: 'replace', ws: next });
+  const r = await pushRemote(c, next, device());
+  saveGist({ ...(loadGist() ?? c), gistId: r.gistId, seen: r.savedAt, syncedAt: Date.now() });
+  set({ status: 'idle', at: Date.now(), last: 'pushed' });
+  return { notes: countNotes(next) };
+}
+
 export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
   const wsRef = useRef(ws);
   wsRef.current = ws;
+  restoreDispatch = dispatch;
+  restoreWs = ws;
   const busy = useRef(false);
 
   useEffect(() => {
     const run = async (force?: Force) => {
       const c = loadGist();
       if (!c) return set({ status: 'off' });
+      // V304 (loadGuard.ts): nach einem Ladefehler kein Abgleich in diesem Fenster
+      if (loadFailed()) return set({ status: 'error', at: state.at, error: 'Abgleich angehalten: Der gespeicherte Stand ließ sich nicht laden. Bitte Seite neu laden.' });
       if (busy.current) return;
       busy.current = true;
       set({ ...state, status: 'busy', error: undefined });
@@ -88,9 +125,13 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         let plan = force === 'local' ? 'push' : force === 'remote' && remote ? 'pull' : planSync(changedAt, c, remote?.savedAt ?? null);
         const both = plan === 'conflict';
         if (both) plan = newerWins(changedAt, remote!.savedAt);
+        // V304 (Datenverlust 06.12.): ein Stand mit viel weniger Notizen wird nicht still übernommen
+        if (plan === 'pull' && force !== 'remote' && shrinks(wsRef.current, remote!.workspace)) {
+          return set({ status: 'error', at: state.at, error: SHRINK_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });
+        }
         if (plan === 'pull') {
-          // Änderungen dieses Geräts werden ersetzt: vorher für „Rückgängig“ sichern
-          if (both) {
+          // Änderungen dieses Geräts werden ersetzt: vorher für „Rückgängig“ sichern – V304: immer, nicht nur bei Konflikt
+          if (both || countNotes(wsRef.current) > 0) {
             try {
               localStorage.setItem(BACKUP, localStorage.getItem(WORKSPACE_KEY) ?? '');
             } catch {
@@ -103,6 +144,10 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
           dispatch({ type: 'replace', ws: next });
           saveGist({ ...c, seen: remote!.savedAt, syncedAt: Date.now() });
           return set({ status: 'idle', at: Date.now(), last: 'pulled', undo: both });
+        }
+        // V304: ebenso nie still einen viel kleineren Stand hochladen (er würde die anderen Geräte leeren)
+        if (plan === 'push' && force !== 'local' && remote && shrinks(remote.workspace, wsRef.current)) {
+          return set({ status: 'error', at: state.at, error: `Nicht hochgeladen: Hier stehen nur ${countNotes(wsRef.current)} Notizen, im Abgleich ${countNotes(remote.workspace)}. Bitte Seite neu laden oder im Abgleich eine Fassung laden.` });
         }
         if (plan === 'push') {
           const t0 = Date.now(); // Änderungen während des Sendens zählen danach als neu

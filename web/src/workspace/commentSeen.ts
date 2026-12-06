@@ -7,7 +7,7 @@
  * Gerätespeicher `esource.commentSeen.v1`: { since: ms (erster Start dieser Regel), notes: { [noteId]: ms } }.
  */
 import type { Note, NoteEvent, Workspace } from './types';
-import { commentsOf, mentionsIn } from './comments';
+import { commentsOf, isDoneBy, mentionsIn } from './comments';
 import { meId } from './persons';
 import { deviceStore, type Store } from './drafts';
 
@@ -59,11 +59,16 @@ export function tickerText(cs: NoteEvent[], me = 'Ich'): string {
   return cs.map((c) => `${c.by || me}: ${(c.text ?? '').replace(/\s+/g, ' ').trim()}`).join('  ·  ');
 }
 
-/** Neue Kommentare, in denen ich erwähnt bin (meine Person oder mein Profilname) – nur die laufen in der Zeile durch. */
-export function newsForMe(ws: Workspace, n: Pick<Note, 'id' | 'trail'>, seen: Seen): NoteEvent[] {
+/**
+ * V304 (Enrico 06.12. 10:17, Doc V303 C3): Was in der Zeile durchläuft, sind die **offenen Erwähnungen an mich** – auch
+ * selbst geschriebene („Erinnerung an mich“) – und zwar so lange, bis ich sie als erledigt markiere (Kommentar im
+ * Kartenfenster oder Glocke „Mitteilungen“). Öffnen allein beendet es nicht. Stand je Person im Arbeitsstand (`done`).
+ * `seen` (Gerät) bleibt nur als Übergang für Aufrufer erhalten.
+ */
+export function newsForMe(ws: Workspace, n: Pick<Note, 'id' | 'trail'>, _seen?: Seen): NoteEvent[] {
   const me = meId(ws);
   const name = (ws.profile?.name ?? '').trim().toLowerCase();
-  return unseenComments(n, seen, ws.profile?.name || undefined).filter((c) =>
-    mentionsIn(ws, c.text ?? '').some((p) => p.id === me || p.me || (!!name && p.name.trim().toLowerCase() === name)),
+  return commentsOf(n).filter(
+    (c) => !isDoneBy(c, me) && mentionsIn(ws, c.text ?? '').some((p) => p.id === me || p.me || (!!name && p.name.trim().toLowerCase() === name)),
   );
 }

@@ -13,11 +13,13 @@ import { PERSON_TEXT as T } from '../workspace/terms';
 import * as Gp from '../workspace/gpm';
 
 /** Kennzeichen einer Person (Initialen in Kennfarbe); Name für Bildschirmleser steht am Aufrufer. */
+import { CLAUDE_ID, CLAUDE_INITIALS } from '../workspace/persons';
+
 export function PersonBadge({ person, size = 22 }: { person?: Person; size?: number }) {
   const hex = PROFILE_COLORS[person?.color ?? colorFor(person?.id ?? '')]?.hex;
   return (
     <span className="avatar kenn pbadge" aria-hidden="true" style={{ '--c': hex, width: size, height: size, fontSize: Math.round(size * 0.42) } as CSSProperties}>
-      {person ? initialsOf(person.name) || '?' : '–'}
+      {person ? (person.id === CLAUDE_ID ? CLAUDE_INITIALS : initialsOf(person.name) || '?') : '–'}
     </span>
   );
 }

@@ -13,6 +13,7 @@
 import { FILE_NAME, readTransferFile, toTransferFile, type TransferFile } from './transfer';
 import { PROBE } from './probe';
 import type { Workspace } from './types';
+import { loadFailed } from './loadGuard';
 
 export const GIST_DESC = 'E-Sources Abgleich';
 /** Vorausgefüllte GitHub-Seite für einen neuen Schlüssel mit nur dem Recht „gist“. */
@@ -149,6 +150,8 @@ export async function fetchRemote(c: GistConfig): Promise<TransferFile | null> {
 
 /** Sendet den Stand; legt das geheime Gist beim ersten Mal an. Liefert Gist-Id und savedAt. */
 export async function pushRemote(c: GistConfig, ws: Workspace, device: string): Promise<{ gistId: string; savedAt: string }> {
+  // V304 (loadGuard.ts): nach einem Ladefehler nie hochladen – der Ersatzstand würde die anderen Geräte überschreiben
+  if (loadFailed()) throw new GistError('Nicht hochgeladen: Der gespeicherte Stand ließ sich nicht laden. Bitte Seite neu laden.');
   const file = toTransferFile(ws, device);
   const body = JSON.stringify({ description: GIST_DESC, files: { [FILE_NAME]: { content: JSON.stringify(file) } } });
   let res = c.gistId ? await gh(c.token, `/gists/${c.gistId}`, { method: 'PATCH', body }) : null;
@@ -158,4 +161,40 @@ export async function pushRemote(c: GistConfig, ws: Workspace, device: string): 
   if (!res.ok) throw new GistError(`GitHub antwortet mit Fehler ${res.status}.`);
   const id = String(((await res.json()) as { id?: string }).id ?? c.gistId);
   return { gistId: id, savedAt: file.savedAt };
+}
+
+// ---------------------------------------------------------------- V304: frühere Fassungen (Rettung nach Datenverlust)
+
+export interface GistVersion {
+  version: string;
+  at: string;
+}
+
+/** Fassungen des Gists, neueste zuerst (GitHub behält jede). */
+export async function listVersions(c: GistConfig, max = 100): Promise<GistVersion[]> {
+  if (!c.gistId) return [];
+  const res = await gh(c.token, `/gists/${c.gistId}/commits?per_page=${Math.min(100, max)}`);
+  if (!res.ok) throw new GistError(`GitHub antwortet mit Fehler ${res.status}.`);
+  const list = (await res.json()) as { version?: string; committed_at?: string }[];
+  return list.filter((x) => x.version && x.committed_at).map((x) => ({ version: x.version!, at: x.committed_at! }));
+}
+
+/** Eine bestimmte Fassung holen. */
+export async function fetchVersion(c: GistConfig, version: string): Promise<TransferFile> {
+  const res = await gh(c.token, `/gists/${c.gistId}/${version}`);
+  if (!res.ok) throw new GistError(`GitHub antwortet mit Fehler ${res.status}.`);
+  const g = (await res.json()) as { files: Record<string, { content?: string; truncated?: boolean; raw_url?: string } | null> };
+  const f = g.files?.[FILE_NAME];
+  if (!f) throw new GistError('In dieser Fassung fehlt der Stand.');
+  let text = f.content ?? '';
+  if (f.truncated && f.raw_url) {
+    try {
+      text = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
+    } catch {
+      throw new GistError('Keine Verbindung zu GitHub. Bist du online?');
+    }
+  }
+  const r = readTransferFile(text);
+  if (r.ok) return r.file;
+  throw new GistError(`Diese Fassung ist nicht lesbar: ${r.error}`);
 }

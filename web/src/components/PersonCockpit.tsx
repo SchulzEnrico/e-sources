@@ -263,7 +263,7 @@ export function PersonCockpit({ ws, dispatch, say, open, openAt }: { ws: Workspa
                       )}
                     </th>
                     <td>{PERSON_TEXT.kind[p.kind]}</td>
-                    <td className="pc__num">{p.kind === 'team' && p.members?.length ? hoursText(w.capacity) : T.capShort(p.capacity ?? Ps.CAPACITY_DEFAULT)}</td>
+                    <td className="pc__num">{p.kind === 'assistant' ? <span className="lc__muted" title={PERSON_TEXT.assistantCapHint}>{PERSON_TEXT.assistantCap}</span> : p.kind === 'team' && p.members?.length ? hoursText(w.capacity) : T.capShort(p.capacity ?? Ps.CAPACITY_DEFAULT)}</td>
                     <td>{awayCell(p)}</td>
                     <td>{rightsCell(p)}</td>
                     <td className={`pc__num${lim.limit !== undefined && lim.count > lim.limit ? ' is-over' : ''}`} title={lim.limit !== undefined && lim.count > lim.limit ? T.overLimit : undefined}>
@@ -352,8 +352,8 @@ function ResourceInfo({ ws, p, day, dispatch, say, boxRef, onRename, onRemove }:
         <legend>{T.general}</legend>
         <label className="layouts__label">
           {T.kind}
-          <select value={p.kind} disabled={p.me} onChange={(e) => edit({ kind: e.target.value as Person['kind'] })}>
-            {(['person', 'team', 'role'] as const).map((k) => (
+          <select value={p.kind} disabled={p.me || p.kind === 'assistant'} onChange={(e) => edit({ kind: e.target.value as Person['kind'] })}>
+            {(p.kind === 'assistant' ? (['assistant'] as const) : (['person', 'team', 'role'] as const)).map((k) => (
               <option key={k} value={k}>{PERSON_TEXT.kind[k]}</option>
             ))}
           </select>

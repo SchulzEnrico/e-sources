@@ -65,7 +65,7 @@ import { Icon } from './Icon';
 import { boardTags } from '../workspace/tags';
 import { avoidStage, overlaps } from '../workspace/stage';
 import type { FRect } from '../workspace/tree';
-import { MoveToBar, TodoSheet } from './SheetViews';
+import { CommentSigns, MoveToBar, TodoSheet } from './SheetViews';
 import { useNotePick } from './NotePick';
 import { KanbanSheet } from './KanbanSheet';
 import { MatrixSheet } from './MatrixSheet';
@@ -1615,6 +1615,8 @@ export function NoteBlock(props: {
                       {Ink.hasInk(raw) && <span className="sr-only">, {INK_TEXT.listInk}</span>}
                       {pic && <span className="sr-only">, {NOTE_TEXT.imgListMark}</span>}
                     </span>
+                    {/* V304 (Doc V303 C8): Kommentare, Erwähnungen, Laufband wie in den Aufgabenlisten */}
+                    <CommentSigns ws={ws} n={raw} />
                     <span className="nblock__state">
                       {draft && <span className="nblock__draft">{DRAFT_TEXT.listDraft}</span>}
                       {NOTE_TEXT.states[No.stateOf(ws, n).state]}

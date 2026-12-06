@@ -64,6 +64,7 @@ import * as NB from './noteBulk';
 import * as DB from './docBulk';
 import * as Pk from './projectKanban';
 import * as Ps from './persons';
+import * as Mb from './mailbox';
 import * as Sp from './sprints';
 import * as Se from './scrumEvents';
 import * as Pj from './projects';
@@ -556,6 +557,13 @@ export type Action =
   | { type: 'commentEdit'; id: string; cid: string; text: string }
   | { type: 'commentDelete'; id: string; cid: string }
   | { type: 'commentPut'; id: string; ev: import('./types').NoteEvent }
+  // V304 (Doc V303 C3/C5/C7): gelesen und erledigt je Person; `person` fehlt = ich
+  | { type: 'commentsSeen'; id: string; person?: string }
+  | { type: 'commentSeen'; id: string; cid: string; on: boolean; person?: string }
+  | { type: 'commentDone'; id: string; cid: string; on: boolean; person?: string }
+  | { type: 'mentionsAllSeen'; person?: string }
+  // V304 (C1/C2/C5): Antworten aus dem Briefkasten – Kommentar „von <Person>“ und Erwähnung erledigt
+  | { type: 'mailIn'; replies: import('./mailbox').Reply[] }
   | { type: 'cardTemplate'; note: string; on: boolean }
   | { type: 'cardFromTpl'; tpl: string; view: string; col: string; id: string; top?: boolean; by?: string }
   | { type: 'quadSet'; view: string; note: string; q: Sh.Quad; by?: string }
@@ -1074,6 +1082,20 @@ function step(ws: Workspace, a: Action): Workspace {
       return Cm.deleteComment(ws, a.id, a.cid);
     case 'commentPut':
       return Cm.putComment(ws, a.id, a.ev);
+    case 'commentsSeen':
+      return Cm.markCommentsSeen(ws, a.id, a.person ?? Ps.meId(ws));
+    case 'commentSeen':
+      return Cm.setCommentSeen(ws, a.id, a.cid, a.person ?? Ps.meId(ws), a.on);
+    case 'commentDone':
+      return Cm.setCommentDone(ws, a.id, a.cid, a.person ?? Ps.meId(ws), a.on);
+    case 'mentionsAllSeen': {
+      const me = a.person ?? Ps.meId(ws);
+      let out = ws;
+      for (const m of Cm.mentionsFor(ws, me, { name: a.person ? undefined : ws.profile?.name, own: true, open: true })) if (!m.seen) out = Cm.setCommentSeen(out, m.note, m.cid, me, true);
+      return out;
+    }
+    case 'mailIn':
+      return Mb.applyReplies(ws, a.replies).ws;
     case 'tagColor':
       return Tg.setTagColor(ws, a.tag, a.color);
     case 'tagCreate':

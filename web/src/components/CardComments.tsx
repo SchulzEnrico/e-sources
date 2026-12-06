@@ -9,7 +9,8 @@ import type { Action } from '../workspace/useWorkspace';
 import type { NoteEvent, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
 import * as Cm from '../workspace/comments';
-import { COMMENT_TEXT as T, NOTE_TEXT, PAUSE_TEXT } from '../workspace/terms';
+import { COMMENT_TEXT as T, MAIL_TEXT, NOTE_TEXT, PAUSE_TEXT } from '../workspace/terms';
+import { meId } from '../workspace/persons';
 import { newId } from '../workspace/workspace';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
@@ -141,6 +142,11 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
     }
     const who = e.by || T.me;
     const ment = Cm.mentionsIn(ws, e.text ?? '');
+    // V304 (Enrico 10:17): eine Erwähnung an mich läuft, bis ich sie hier (oder in den Mitteilungen) erledige
+    const me = meId(ws);
+    const myName = (ws.profile?.name ?? '').trim().toLocaleLowerCase('de');
+    const forMe = ment.some((p) => p.id === me || p.me || (!!myName && p.name.trim().toLocaleLowerCase('de') === myName));
+    const done = Cm.isDoneBy(e, me);
     return (
       <li key={e.id} className="kcm__item" data-cm={e.id}>
         <span className="kcm__meta">
@@ -173,6 +179,20 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
             <Body ws={ws} text={e.text ?? ''} />
             {ment.length > 0 && <span className="lc__muted kcm__ment">{T.mentions(ment.map((p) => p.name).join(', '))}</span>}
             <span className="kcm__acts">
+              {forMe && (
+                <button
+                  type="button"
+                  className={`note__undo kcm__done${done ? ' is-done' : ''}`}
+                  aria-pressed={done}
+                  title={MAIL_TEXT.commentDoneHint}
+                  onClick={() => {
+                    dispatch({ type: 'commentDone', id: noteId, cid: e.id!, on: !done });
+                    if (!done) tell(MAIL_TEXT.doneSaid(T.head), () => dispatch({ type: 'commentDone', id: noteId, cid: e.id!, on: false }));
+                  }}
+                >
+                  {done ? `${MAIL_TEXT.commentDoneMark} · ${MAIL_TEXT.commentReopen}` : MAIL_TEXT.commentDone}
+                </button>
+              )}
               <button type="button" className="note__undo" aria-label={T.editOf(who)} onClick={() => setEditing({ cid: e.id!, text: e.text ?? '' })}>
                 {T.edit}
               </button>

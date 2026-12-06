@@ -8933,7 +8933,7 @@ h3.cases__name { font-size: 1.05em; }
    2) Alle Knöpfe in Kopfleiste, Pad-Kopf und Portal-Kopf bekommen dieselbe greifbare Form: gewölbt (Licht oben links,
    helle Oberkante, dunkle Unterkante, Schlagschatten), Hover = Akzentring + Leuchten, gedrückt = sinkt ein (1 px tiefer,
    Schatten innen). NF-08: überall derselbe Knopf. */
-:root .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher) {
+:root .toolbar button:is(.tb-gear, .tb-bell, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher) {
   --knob: 30px;
 }
 :root .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))) {
@@ -8942,7 +8942,7 @@ h3.cases__name { font-size: 1.05em; }
 :root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) {
   --knob: 28px;
 }
-:root .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
+:root .toolbar button:is(.tb-gear, .tb-bell, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
 :root .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))),
 :root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) {
   width: var(--knob);
@@ -8954,7 +8954,7 @@ h3.cases__name { font-size: 1.05em; }
   place-items: center;
   flex: none;
 }
-:root:where([data-theme='dark'], [data-theme='light']) .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
+:root:where([data-theme='dark'], [data-theme='light']) .toolbar button:is(.tb-gear, .tb-bell, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
 :root:where([data-theme='dark'], [data-theme='light']) .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))),
 :root:where([data-theme='dark'], [data-theme='light']) .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) {
   border-radius: 50%;
@@ -9034,14 +9034,14 @@ h3.cases__name { font-size: 1.05em; }
    Neu laden/Startseite sind jetzt SVG statt Schriftzeichen. Neumorph: Knopf aus demselben Material wie die Fläche,
    geformt nur durch Licht oben links und Schatten unten rechts (kein schwarzer Ring); gedrückt = in die Fläche
    eingesenkt; Hover = Symbol in Akzentfarbe hell, feiner Akzentring. */
-:root .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
+:root .toolbar button:is(.tb-gear, .tb-bell, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher),
 :root .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))),
 :root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) {
   line-height: 1;
   font-size: calc(var(--knob) * 0.52);
   font-weight: 700;
 }
-:root .toolbar button:is(.tb-gear, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher) svg,
+:root .toolbar button:is(.tb-gear, .tb-bell, .tb-switchdesk, .tb-design, .tb-help, .tb-distribute, .tb-launcher) svg,
 :root .win > .win__bar :is(.win__close, .win__nav button, .win__coll, .win__devbtn, .win__max, .win__stack-add, .menu > button, .win__zoombtn:not(:has(.win__zoomval))) svg,
 :root .pad .pad__head :is(.pad__menu:not(:has(.pad__add)), .pad__close, button.pad__full) svg {
   display: block;
@@ -10703,6 +10703,16 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .news__at { font-size: var(--fs-aside); }
 .news__x { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px 4px; }
 .news__foot, .news__empty { margin: 0; font-size: 12px; }
+/* V304 (Doc V303 C7): Mitteilungen – „n neu“ mit Wort, Abschnitte, Knöpfe je Erwähnung, Briefkasten */
+.news__count { width: auto; white-space: nowrap; }
+.news__sub { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: none; }
+.news__acts { display: grid; gap: 4px; flex: none; }
+.news__act { font-size: 12px; padding: 3px 8px; white-space: nowrap; }
+.news__new { color: var(--accent-ink); font-weight: 700; }
+.news__box { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
+/* V304 (Enrico 10:25): Glocke wie die anderen Knöpfe der Kopfleiste (Standard) – Zahl wie am Zahnrad */
+.tb-bell { position: relative; }
+.tb-bell .news__count { pointer-events: none; }
 .watch__sign { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); }
 .paper__sum > * { border-top: 2px solid #555 !important; }
 .paper__check { font-weight: 400; color: #555; font-size: 0.9em; }
@@ -13671,7 +13681,7 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
    denselben Glasknopf wie die Räder (schwarzes Glas, Rahmen aus schwarzem Chrom, glänzende obere Hälfte, Glanzpunkt,
    Schatten). Symbolknöpfe rund, Knöpfe mit Text als Pille. Nur in den modernen Darstellungen – die Retro-Designs
    behalten die Bedienelemente ihres Systems. */
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip) {
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip, .focus-meter) {
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -13694,12 +13704,12 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
   opacity: 1;
   filter: none;
 }
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x) {
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x) {
   width: 30px;
   padding: 0;
 }
 /* Glanz oben und Glanzpunkt oben rechts – unter Symbol und Schrift */
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip)::before {
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip, .focus-meter)::before {
   content: '';
   position: absolute;
   left: 5px;
@@ -13711,7 +13721,7 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
   pointer-events: none;
   z-index: -1;
 }
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip)::after {
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip, .focus-meter)::after {
   content: '';
   position: absolute;
   top: 3px;
@@ -13723,14 +13733,14 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
   pointer-events: none;
   z-index: -1;
 }
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip) :is(svg, .icon) {
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip) :is(svg, .icon) {
   color: #e6e9ec;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
 }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar .dpj__chip { padding: 0 13px 0 10px; font-weight: 600; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9); }
 /* Spezifität: schlägt die Neumorph-Regel V234 (.toolbar.toolbar.toolbar button:not(…)) – nur für diese Knöpfe */
 /* Hover wie bei den Rädern: außen glüht die Akzentfarbe; gedrückt/offen ebenso */
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip):is(:hover, [aria-expanded='true'], [aria-pressed='true'], .on) {
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip, .focus-meter):is(:hover, [aria-expanded='true'], [aria-pressed='true'], .on) {
   box-shadow:
     0 0 0 1px rgba(var(--accent-rgb), 0.95),
     0 0 12px rgba(var(--accent-rgb), 0.55),
@@ -13738,7 +13748,7 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 /* Tastaturfokus deutlicher als Hover (wie V206 bei den Rädern) */
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip):focus-visible {
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip, .focus-meter):focus-visible {
   outline: none;
   box-shadow:
     0 0 0 1px #000,
@@ -13749,9 +13759,9 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar .tb-sync.is-idle { opacity: 1; }
 @media (forced-colors: active) {
-  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip) { border-color: ButtonText !important; }
-  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip)::before,
-  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip)::after { display: none; }
+  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip) { border-color: ButtonText !important; }
+  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip, .focus-meter)::before,
+  .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-fit, .dpj__x, .dpj__chip, .focus-meter)::after { display: none; }
 }
 
 /* V271 (Enrico 12:33: „die Rahmen davon sollten alle schmaler sein“): Chromrahmen aller Glasknöpfe – Kopfleiste wie
@@ -13964,7 +13974,11 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .tick__tag { flex: none; font-weight: 700; padding: 0 6px; border-radius: 99px; border: 1px solid rgba(var(--accent-rgb), 0.8); }
 .tick__win { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent); mask-image: linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent); }
 .tick__run { display: inline-flex; white-space: nowrap; animation: tick-run var(--tick-s, 12s) linear infinite; }
-.tick__run > span { padding-right: 3em; }
+.tick__run > span { padding-right: var(--tick-gap, 3em); }
+/* V304: passt der Text, steht er still (kein Durchlauf, kein Verlauf an den Rändern) */
+.tick__win.is-still { -webkit-mask-image: none; mask-image: none; }
+.tick__win.is-still .tick__run { animation: none; }
+.tick__win.is-still .tick__one { padding-right: 0; }
 @keyframes tick-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 :is(li, .kcard, button):hover .tick__run, :is(li, .kcard, button):focus-within .tick__run, button:focus .tick__run { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
@@ -13973,3 +13987,65 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
   .tick__run > span { display: block; overflow: hidden; text-overflow: ellipsis; padding-right: 0; }
   .tick__run { display: block; }
 }
+
+/* V304 (Enrico 10:26): Cockpit-Knopf (Fokusanzeige) als Glaspille wie die anderen Knöpfe der Kopfleiste; der
+   Farbpunkt vor dem Desk-Namen als Glasperle (Farbe bleibt, Glanz oben, dunkler Rand) */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar .focus-meter { gap: 6px; padding: 0 11px; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar .brand .tb-win:not(.tb-win--edit)::before {
+  width: 10px;
+  height: 10px;
+  vertical-align: 0;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.85) 0 1.2px, rgba(255, 255, 255, 0.35) 2.2px, transparent 3.4px),
+    radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--fx, rgb(var(--accent-rgb))) 70%, #fff), var(--fx, rgb(var(--accent-rgb))) 55%, color-mix(in srgb, var(--fx, rgb(var(--accent-rgb))) 55%, #000) 100%);
+  box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(138, 144, 152, 0.55), 0 0 6px var(--fx, rgba(var(--accent-rgb), 0.6));
+}
+
+/* V304: frühere Fassungen im Abgleich */
+.sync__versions { display: grid; gap: 6px; margin-top: 8px; }
+.sync__vlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 40vh; overflow: auto; }
+.sync__vlist li { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sync__vlist li > button:first-child { flex: 1; text-align: left; }
+.sync__vload { flex: none; }
+.sync__vmsg { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+.sync__vlist button[aria-pressed='true'] { outline: 2px solid rgb(var(--accent-rgb)); }
+
+/* V304: Laufband – Kennzeichen je Kommentar */
+.tick__item { display: inline-flex; align-items: center; gap: 5px; }
+.tick__item .pbadge { flex: none; }
+.tick__sep { margin: 0 10px; color: var(--muted); }
+
+/* V304 (Enrico 10:54): Personen-Kennzeichen (Initialen) überall als Glasknopf – Kennfarbe bleibt, Glanz oben,
+   dunkler Glasrand mit Chromkante wie die Knöpfe der Kopfleiste */
+:root .avatar.kenn {
+  position: relative;
+  isolation: isolate;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(120% 80% at 50% 110%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 60%) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--c, #555) 85%, #fff) 0%, var(--c, #555) 48%, color-mix(in srgb, var(--c, #555) 70%, #000) 52%, color-mix(in srgb, var(--c, #555) 85%, #000) 100%) padding-box,
+    linear-gradient(180deg, #8a9098 0%, #3b3f45 30%, #08090a 55%, #6c727a 100%) border-box;
+  box-shadow: 0 0 0 1px #000, 0 2px 3px -1px rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+}
+:root .avatar.kenn::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 4%;
+  height: 44%;
+  border-radius: 999px 999px 40% 40% / 999px 999px 60% 60%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.06));
+  pointer-events: none;
+  z-index: -1;
+}
+@media (forced-colors: active) { :root .avatar.kenn { forced-color-adjust: none; border: 1px solid CanvasText; } :root .avatar.kenn::before { display: none; } }
+
+/* V304 (Enrico 10:57 „Ei“): Einträge der Mitteilungen bleiben eckig-rund wie Listenzeilen – die allgemeine
+   Knopf-Rundung (Pille) gilt hier nicht; Fokus als Rahmen in derselben Form */
+:root .news__panel .news__item.news__item { border-radius: 8px; min-height: 0; height: auto; padding: 6px 8px; box-shadow: none; }
+:root .news__panel .news__item.news__item:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; box-shadow: none; }

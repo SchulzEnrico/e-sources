@@ -22,7 +22,21 @@ export const EXPLICIT_RIGHTS: readonly PersonRight[] = ['feedback'];
 
 export const personsOf = (ws: Workspace): Person[] => ws.persons ?? [];
 export const personById = (ws: Workspace, id: string | undefined): Person | undefined =>
-  id === undefined ? undefined : id === ME_ID ? meOf(ws) : personsOf(ws).find((p) => p.id === id);
+  id === undefined ? undefined : id === ME_ID ? meOf(ws) : id === CLAUDE_ID ? claudeOf(ws) : personsOf(ws).find((p) => p.id === id);
+
+/** V304 (Doc V303 C4): Claude als Person – Art „Assistent“, immer da (gedacht wie „ich“), gespeichert erst, wenn etwas
+ *  an ihm hängt. Erwähnbar („@Claude“), zuständig wählbar; zählt nicht in Auslastung und Kapazität. */
+export const CLAUDE_ID = 'pn-claude';
+export const CLAUDE_NAME = 'Claude';
+/** V304 (Enrico 10:53): Kennzeichen „AC“ in Orange (Kennfarbe 4). */
+export const CLAUDE_INITIALS = 'AC';
+export const CLAUDE_COLOR = 4;
+export function claudeOf(ws: Workspace): Person {
+  return personsOf(ws).find((p) => p.id === CLAUDE_ID) ?? { id: CLAUDE_ID, name: CLAUDE_NAME, kind: 'assistant', color: CLAUDE_COLOR };
+}
+export const isAssistant = (p: Pick<Person, 'kind'> | undefined): boolean => p?.kind === 'assistant';
+/** Alle Personen samt gedachtem Claude (für Erwähnungen und Briefkasten). */
+export const personsWithClaude = (ws: Workspace): Person[] => (personsOf(ws).some((p) => p.id === CLAUDE_ID) ? personsOf(ws) : [...personsOf(ws), claudeOf(ws)]);
 
 /** P3: „ich“ – gespeichert oder gedacht; Name und Farbe aus dem Profil (ohne Namen „Ich“). */
 export function meOf(ws: Workspace): Person {
@@ -35,7 +49,14 @@ export const meId = (ws: Workspace): string => personsOf(ws).find((p) => p.me)?.
 /** Personen für Auswahl und Tabelle: „ich“ zuerst, dann nach Name. */
 export function personList(ws: Workspace): Person[] {
   const me = meOf(ws);
-  return [me, ...personsOf(ws).filter((p) => !p.me).sort((a, b) => a.name.localeCompare(b.name, 'de'))];
+  // V304 (C4): Claude steht am Ende, gespeichert oder gedacht
+  return [me, ...personsOf(ws).filter((p) => !p.me && p.id !== CLAUDE_ID).sort((a, b) => a.name.localeCompare(b.name, 'de')), claudeOf(ws)];
+}
+
+/** Claude speichern, sobald etwas an ihm hängt. */
+export function ensureClaude(ws: Workspace): Workspace {
+  if (personsOf(ws).some((p) => p.id === CLAUDE_ID)) return ws;
+  return withPersons(ws, [...personsOf(ws), claudeOf(ws)]);
 }
 
 function withPersons(ws: Workspace, persons: Person[]): Workspace {
@@ -87,11 +108,11 @@ export function addPerson(ws: Workspace, name: string, kind: Person['kind'] = 'p
   const clean = cleanName(name);
   if (!clean) return null;
   const same = personList(ws).find((p) => fold(p.name) === fold(clean));
-  if (same) return { ws: same.me ? ensureMe(ws) : ws, id: same.id };
+  if (same) return { ws: same.me ? ensureMe(ws) : same.id === CLAUDE_ID ? ensureClaude(ws) : ws, id: same.id };
   if (personsOf(ws).length >= PERSONS_MAX) return null;
   const ids = new Set(personsOf(ws).map((p) => p.id));
   let id = personIdFor(clean);
-  while (ids.has(id) || id === ME_ID) id = `${id}x`;
+  while (ids.has(id) || id === ME_ID || id === CLAUDE_ID) id = `${id}x`;
   return { ws: withPersons(ws, [...personsOf(ws), { ...extra, id, name: clean, kind }]), id };
 }
 
@@ -99,6 +120,7 @@ export function addPerson(ws: Workspace, name: string, kind: Person['kind'] = 'p
 export function editPerson(ws: Workspace, id: string, patch: Partial<Omit<Person, 'id' | 'me'>>): Workspace {
   let base = ws;
   if (id === ME_ID && !personsOf(ws).some((p) => p.id === id)) base = ensureMe(ws);
+  if (id === CLAUDE_ID) base = ensureClaude(base);
   if (!personsOf(base).some((p) => p.id === id)) return ws;
   return withPersons(
     base,
@@ -203,7 +225,7 @@ export function mineOf(ws: Workspace, n: Note, day: string): { mine: boolean; vi
 export function assign(ws: Workspace, noteId: string, personId: string | undefined, act: Act = {}): Workspace {
   const n = noteById(ws, noteId);
   if (!n) return ws;
-  let out = personId === meId(ws) ? ensureMe(ws) : ws;
+  let out = personId === meId(ws) ? ensureMe(ws) : personId === CLAUDE_ID ? ensureClaude(ws) : ws;
   const patch: Parameters<typeof updateNote>[2] = { assignee: personId };
   if (n.delegated && n.delegated.person !== personId) patch.delegated = undefined;
   out = updateNote(out, noteId, patch, act);

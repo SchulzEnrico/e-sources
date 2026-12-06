@@ -7,8 +7,8 @@ import { uiLocale } from '../workspace/lang';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { SYNC_TEXT as S } from '../workspace/terms';
-import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, gistAvailable, loadGist, saveGist } from '../workspace/gist';
-import { gistOff, gistState, syncNow, useGistState } from '../workspace/useGistSync';
+import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
+import { gistOff, gistState, restoreVersion, syncNow, useGistState } from '../workspace/useGistSync';
 import { backdropClose } from '../workspace/backdrop';
 
 const fmt = (ms: number) => new Date(ms).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
@@ -105,6 +105,12 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
               <button type="button" className="sync__main" disabled={st.status === 'busy'} onClick={() => void syncNow()}>
                 <Icon name="sync" size={14} /> {S.syncNow}
               </button>
+              {/* V304: Schutz vor einem viel kleineren Stand – nur bewusst übernehmen */}
+              {st.status === 'error' && st.error?.startsWith('Nicht übernommen') && (
+                <button type="button" onClick={() => void syncNow('remote')}>
+                  Trotzdem von dort holen
+                </button>
+              )}
               {cfg.gistId && (
                 <a href={`https://gist.github.com/${cfg.gistId}`} target="_blank" rel="noopener noreferrer">
                   {S.view}
@@ -114,6 +120,7 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
                 {S.disconnect}
               </button>
             </div>
+            <Versions say={say} />
           </>
         ) : (
           <>
@@ -167,5 +174,88 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
       </div>
       {children}
     </dialog>
+  );
+}
+
+/** V304 (Rettung): frühere Fassungen des Gists – ansehen (Zahl der Notizen) und bewusst laden. */
+function Versions({ say }: { say: (t: string) => void }) {
+  const [list, setList] = useState<GistVersion[] | null>(null);
+  const [sel, setSel] = useState<{ v: GistVersion; notes?: number; at?: string } | null>(null);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const fmt = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const open = async () => {
+    const c = loadGist();
+    if (!c) return;
+    setBusy(true);
+    try {
+      setList(await listVersions(c));
+      setMsg('');
+    } catch (e) {
+      setMsg(e instanceof GistError ? e.message : 'Fassungen nicht lesbar.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const look = async (v: GistVersion) => {
+    const c = loadGist();
+    if (!c) return;
+    setBusy(true);
+    setSel({ v });
+    try {
+      const f = await fetchVersion(c, v.version);
+      setSel({ v, notes: (f.workspace.notes ?? []).length, at: f.savedAt });
+      setMsg('');
+    } catch (e) {
+      setMsg(e instanceof GistError ? e.message : 'Fassung nicht lesbar.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const load = async () => {
+    if (!sel) return;
+    setBusy(true);
+    try {
+      const r = await restoreVersion(sel.v.version);
+      const t = `Fassung vom ${fmt(sel.v.at)} geladen (${r.notes} Notizen) und für alle Geräte hochgeladen.`;
+      setMsg(t);
+      say(t);
+    } catch (e) {
+      setMsg(e instanceof GistError ? e.message : 'Laden fehlgeschlagen.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!list)
+    return (
+      <div className="sync__versions">
+        <button type="button" disabled={busy} onClick={() => void open()} title="Jede Fassung, die je abgeglichen wurde, bleibt auf GitHub – hier eine frühere zurückholen">
+          Frühere Fassungen …
+        </button>
+        {msg && <p role="status" className="sync__state sync__err">{msg}</p>}
+      </div>
+    );
+  return (
+    <div className="sync__versions">
+      <p className="sync__note">Frühere Fassungen (neueste oben). Wähle eine, um zu sehen, wie viele Notizen sie enthält, und lade sie dann.</p>
+      <ul className="sync__vlist">
+        {list.map((v) => (
+          <li key={v.version}>
+            <button type="button" aria-pressed={sel?.v.version === v.version} disabled={busy} onClick={() => void look(v)}>
+              {fmt(v.at)}
+              {sel?.v.version === v.version && sel.notes !== undefined ? ` · ${sel.notes} Notizen` : ''}
+            </button>
+            {/* V304 (Enrico 10:47): „Laden“ am Ort des Geschehens – rechts in der gewählten Zeile, nicht am Ende der Liste */}
+            {sel?.v.version === v.version && sel.notes !== undefined && (
+              <button type="button" className="sync__main sync__vload" disabled={busy} autoFocus onClick={() => void load()} title={`Fassung vom ${fmt(sel.v.at)} laden (${sel.notes} Notizen)`}>
+                Laden
+              </button>
+            )}
+            {sel?.v.version === v.version && msg && <span role="status" className="sync__vmsg">{msg}</span>}
+          </li>
+        ))}
+      </ul>
+      <p role="status" aria-live="polite" className="sr-only">{busy ? 'Lädt …' : msg}</p>
+    </div>
   );
 }

@@ -766,6 +766,11 @@ export interface NoteEvent {
   text?: string;
   edited?: number;
   ref?: string;
+  /** V304 (Doc V303 C3, G2): nur bei `comment` – gelesen je Person (Person-Id → ms). Fehlt das Feld (alter Stand),
+   *  gilt der Kommentar als gelesen; neue Kommentare tragen mindestens die Person, die ihn geschrieben hat. */
+  seen?: Record<string, number>;
+  /** V304 (C3/C5): nur bei `comment` – Erwähnung erledigt je Person (Person-Id → ms). */
+  done?: Record<string, number>;
 }
 
 /** F-206: Anhang – Datei (liegt nur auf dem Gerät), andere Notiz oder Source.
@@ -1592,7 +1597,8 @@ export type PersonRight = 'release' | 'spend' | 'decide' | 'accept' | 'feedback'
 export interface Person {
   id: string;
   name: string;
-  kind: 'person' | 'team' | 'role';
+  /** V304 (Doc V303 C4): `assistant` = Claude – erwähnbar und zuständig, zählt nicht in Auslastung und Kapazität. */
+  kind: 'person' | 'team' | 'role' | 'assistant';
   /** Team: Mitglieder (Ids). */
   members?: string[];
   /** Kapazität in Stunden je Woche. */

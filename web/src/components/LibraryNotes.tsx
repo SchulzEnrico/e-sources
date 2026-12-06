@@ -18,6 +18,7 @@ import { SortWheel, useNoteSort } from './SortWheel';
 import * as LS from '../workspace/listSort';
 import { Icon } from './Icon';
 import { noteForPage, openNote } from './SourceChips';
+import { CommentSigns } from './SheetViews';
 
 export type LibMode = 'sources' | 'notes';
 const KEY = 'esource.libraryMode.v1';
@@ -206,6 +207,8 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc, dispatc
                     <Icon name="note" size={13} />
                   )}
                   <span className="libnotes__title">{t}</span>
+                  {/* V304 (Doc V303 C8) */}
+                  <CommentSigns ws={ws} n={n} />
                   <span className="libnotes__meta">
                     {st}
                     {links > 0 && (

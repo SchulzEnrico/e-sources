@@ -17,7 +17,7 @@ describe('V122 F-231 K7 Kommentare', () => {
     const a = Cm.addComment(s.ws, s.id, '  Bitte bis Freitag  ', { by: 'Ich', now: 100, cid: 'c1' })!;
     expect(Cm.addComment(s.ws, s.id, '   ')).toBeNull();
     let n = No.noteById(a.ws, s.id)!;
-    expect(Cm.commentsOf(n)).toEqual([{ at: 100, what: 'comment', id: 'c1', text: 'Bitte bis Freitag', by: 'Ich' }]);
+    expect(Cm.commentsOf(n)).toEqual([{ at: 100, what: 'comment', id: 'c1', text: 'Bitte bis Freitag', by: 'Ich', seen: { 'pn-ich': 100 } }]);
     const e = Cm.editComment(a.ws, s.id, 'c1', 'Bitte bis Montag', 200);
     n = No.noteById(e, s.id)!;
     expect(Cm.commentsOf(n)[0]).toMatchObject({ at: 100, text: 'Bitte bis Montag', edited: 200 });

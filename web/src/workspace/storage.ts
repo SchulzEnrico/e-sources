@@ -1,6 +1,7 @@
 import { parseDeskGroups, parseGroupMode, parseGroupOn } from './groups';
 import { mergeStale } from './staleMerge';
-import { type PruefSeen, seedPruefliste } from './pruefliste';
+import { type PruefSeen, PRUEFLISTE_VIEW, seedPruefliste } from './pruefliste';
+import { clearLoadFailed, loadFailed, markLoadFailed } from './loadGuard';
 import { parseCaseTemplates } from './caseTemplates';
 import { cleanTimerRules } from './timers';
 import { adoptFiles, docSheet, parseDocs } from './docs';
@@ -512,8 +513,21 @@ export function loadWorkspace(): Workspace {
     for (const k of OLD_KEYS) raw ??= localStorage.getItem(k);
     // F-133: erster Besuch – Beispiel-Layout statt leerer Panels.
     if (!raw) return withPruefliste(demoWorkspace());
-    return withPruefliste(parseWorkspace(JSON.parse(raw)) ?? defaultWorkspace());
-  } catch {
+    let parsed: Workspace | null = null;
+    try {
+      parsed = parseWorkspace(JSON.parse(raw));
+    } catch (e) {
+      // V304 (loadGuard.ts): Ladefehler – nichts speichern, nichts abgleichen, Original bleibt
+      markLoadFailed(e, raw);
+      return defaultWorkspace();
+    }
+    if (!parsed) {
+      markLoadFailed(new Error('Arbeitsstand nicht lesbar'), raw);
+      return defaultWorkspace();
+    }
+    return withPruefliste(parsed);
+  } catch (e) {
+    markLoadFailed(e, null);
     return defaultWorkspace();
   }
 }
@@ -536,7 +550,8 @@ function withPruefliste(ws: Workspace): Workspace {
     const r = seedPruefliste(ws, seen);
     // erst die Arbeitsfläche mit der Liste speichern, dann den Merker – nie umgekehrt
     if (r.ws !== ws) saveWorkspace(r.ws);
-    if (r.seen.view && !seen.view) pruefNew = true; // eben angelegt – App öffnet sie einmal als Pad
+    // eben (wieder) angelegt – App öffnet sie einmal als Pad (V304: auch nach Verschwinden)
+    if (!(ws.noteViews ?? []).some((v) => v.id === PRUEFLISTE_VIEW) && (r.ws.noteViews ?? []).some((v) => v.id === PRUEFLISTE_VIEW)) pruefNew = true;
     localStorage.setItem(PRUEF_KEY, JSON.stringify(r.seen));
     return r.ws;
   } catch {
@@ -590,6 +605,8 @@ export function saveSyncMeta(m: SyncMeta): void {
  */
 export function storeImported(ws: Workspace): void {
   if (EMBEDDED) return;
+  // ein bewusster Import ist wieder ein gewollter Stand
+  clearLoadFailed();
   try {
     known = JSON.stringify(ws);
     localStorage.setItem(KEY, known);
@@ -655,6 +672,8 @@ export function newerStored(): string | null {
  */
 export function saveWorkspace(ws: Workspace): Workspace {
   if (EMBEDDED) return ws;
+  // V304: nach einem Ladefehler nie speichern – sonst überschreibt der Ersatzstand den echten
+  if (loadFailed()) return ws;
   try {
     let out = ws;
     let next = JSON.stringify(ws);

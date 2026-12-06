@@ -133,6 +133,13 @@ export const PRUEFLISTE: readonly PruefPunkt[] = [
   { nr: 118, titel: "Zeile zeigt Kommentare, Erwähnungen und worauf die Aufgabe wartet", schritte: ["An einer Aufgabe einen Kommentar mit „@ Person …“ speichern.", "Einer anderen Aufgabe einen offenen Vorgänger geben (oder Zustand „wartet“ mit Grund).", "Die Liste in To-do, Kanban und Matrix ansehen."], erwartet: "Die Zeile zeigt das Sprechblasen-Zeichen mit der Zahl der Kommentare und „@Name“ der erwähnten Personen (bei mehr als zwei „+n“). Statt nur „wartet“ steht, worauf: „wartet auf „Titel““, „wartet bis TT.MM.JJJJ“ oder „wartet: Grund“. Alle Zeichen haben Worte, nicht nur Farbe." },
   { nr: 119, titel: "Neue Kommentare laufen in der Zeile durch – nur für Erwähnte", schritte: ["Eine Person bittet dich in einem Kommentar mit „@Dein Name“ um etwas (oder du legst zum Probieren unter anderem Profilnamen so einen Kommentar an).", "Die Liste ansehen, ohne die Aufgabe zu öffnen; mit der Maus auf das Laufband zeigen.", "Das Pad schmal ziehen.", "Die Aufgabe öffnen und wieder schließen."], erwartet: "In der Zeile steht „Neu 1“ und der Kommentar läuft durch („Name: Text“); Maus darauf oder Fokus hält es an. Wer nicht erwähnt ist, sieht kein Laufband (nur Sprechblase und @Name). Bei wenig Platz rutscht das Laufband in eine zweite Zeile und die Zeile wird höher. Nach dem Öffnen ist es weg. Bei „Bewegung reduzieren“ steht der Text still." },
   { nr: 120, titel: "Gespeicherte Kommentare gehen nie verloren – mehrere Fenster, Live-Projekt", schritte: ["E-Sources in zwei Fenstern öffnen (z. B. einen Desk in eigenem Fenster).", "Im ersten Fenster an einer Aufgabe einen Kommentar speichern.", "Ins zweite Fenster wechseln, dort an einer anderen Aufgabe etwas ändern (z. B. umbenennen).", "Im ersten Fenster die erste Aufgabe wieder öffnen.", "Online: an einer Aufgabe des Projekts „E-Sources“ einen Kommentar speichern und die Seite neu laden."], erwartet: "Der Kommentar ist in beiden Fenstern da, die Umbenennung auch – kein Fenster überschreibt das andere. Online bleibt der Kommentar am Live-Projekt stehen (wird nicht zurückgenommen) und ist nach dem Neuladen noch da." },
+  { nr: 121, titel: "Erwähnung läuft, bis sie erledigt ist – auch an mich selbst", schritte: ["Eine Aufgabe in einer To-do-Liste öffnen (Kartenfenster).", "Einen Kommentar mit „@“ und deinem Namen speichern, z. B. „@Enrico an Rechnung denken“.", "Das Kartenfenster schließen und auf die Zeile schauen.", "Die Aufgabe wieder öffnen und am Kommentar „Erledigt“ drücken."], erwartet: "Nach dem Speichern läuft der Kommentar in der Zeile durch („Neu 1“) – auch nach dem Öffnen, so lange, bis du „Erledigt“ drückst. Danach läuft er nicht mehr; Sprechblase und @Name bleiben." },
+  { nr: 122, titel: "Glocke „Mitteilungen“ rechts in der Kopfleiste", schritte: ["Rechts oben neben dem Abgleich die Glocke ansehen (Glasknopf wie das Zahnrad).", "Glocke anklicken.", "In der Liste mit Pfeil runter auf eine Erwähnung gehen, G drücken, dann E drücken.", "Enter auf einer anderen Erwähnung drücken."], erwartet: "An der Glocke steht „n neu“ mit Wort. Oben stehen die Erwähnungen an dich, darunter Änderungen an Beobachtetem, unten der Briefkasten. G setzt gelesen, E erledigt (Fokus bleibt in der Liste). Enter öffnet die Aufgabe. Im Cockpit gibt es keine zweite Glocke mehr." },
+  { nr: 123, titel: "„@Claude“ und Claude als Person", schritte: ["In einem Kommentar „@Cl“ tippen.", "Im Personen-Cockpit (Zuständig › Personen) nach Claude schauen.", "Im Ressourcen- bzw. Auslastungsbild nach Claude schauen."], erwartet: "„@Claude“ wird als Erwähnung erkannt. Claude steht als „Assistent“ am Ende der Personen, Art nicht änderbar, Kapazität „zählt nicht“. In der Auslastung erscheint Claude nicht." },
+  { nr: 124, titel: "Briefkasten-Ordner (Chrome)", schritte: ["In Chrome die Glocke öffnen, unten „Ordner wählen …“.", "Den Ordner ~/Projects/e-sources/docs/Briefkasten wählen und Schreiben erlauben.", "Einen Kommentar mit „@Claude“ speichern und eine Minute warten.", "Im Finder in den Ordner schauen."], erwartet: "Unten steht „Briefkasten „Briefkasten“ verbunden“. Im Ordner liegt an-Claude.json mit deiner offenen Erwähnung. Antwortet Claude in von-Claude.json, steht seine Antwort als Kommentar „Claude“ an der Aufgabe und deine Erwähnung ist erledigt. Safari/iPad: nur ein Hinweis." },
+  { nr: 125, titel: "Zeichen und Laufband auch in Alle Aufgaben, Notizblock und Bibliothek", schritte: ["Eine Aufgabe mit Kommentar und @-Erwähnung an dich anlegen (Fälligkeit heute).", "„Alle Aufgaben“ öffnen.", "Den Notizblock und die Notiz-Bibliothek öffnen und die Notiz suchen."], erwartet: "Überall stehen Sprechblase mit Zahl, @Name und – solange nicht erledigt – das Laufband „Neu n“, genauso wie in To-do, Kanban und Matrix." },
+  { nr: 126, titel: "Cockpit öffnet in der Ansicht, aus der es kommt", schritte: ["Oben „Tasks“ wählen und den Cockpit-Knopf (Fokusanzeige) drücken.", "Cockpit schließen, „Notes & Docs“ wählen, Cockpit öffnen.", "Dasselbe im Desk."], erwartet: "Aus Tasks öffnet das Tasks-Cockpit, aus Notes & Docs die Notizen, aus dem Desk die Portale." },
+  { nr: 127, titel: "Ein Ladefehler speichert nie – und der Abgleich schützt vor kleineren Ständen", schritte: ["Zahnrad › Daten & Geräte › Abgleich zwischen Geräten … öffnen.", "„Frühere Fassungen …“ drücken, eine Fassung wählen.", "Ansehen, wie viele Notizen sie hat (nicht laden, wenn nicht nötig)."], erwartet: "Die Fassungen stehen mit Datum und Uhrzeit, eine gewählte zeigt ihre Zahl an Notizen und lässt sich bewusst laden. Ein Stand mit weniger als der Hälfte der Notizen wird nie still übernommen oder hochgeladen – es erscheint ein Hinweis mit „Trotzdem von dort holen“." },
 ];
 
 /** V303: frühere Fassungen einzelner Punkte – steht eine Aufgabe noch genau in so einer Fassung da (von Enrico nicht
@@ -163,10 +170,23 @@ export function seedPruefliste(ws: Workspace, seen: PruefSeen, list: readonly Pr
   let next = ws;
   const s: PruefSeen = { view: seen.view, nrs: [...seen.nrs], rev: PRUEF_REV };
   if (!No.viewById(next, PRUEFLISTE_VIEW)) {
-    if (s.view) return { ws, seen: s, added: 0 };
+    // V304 (Enrico 10:20 „überhaupt nicht mehr zu finden“): fehlt die Liste, wird sie in der Testphase immer neu
+    // angelegt – vorhandene Punkte (mit Haken und Kommentaren) kommen in ihrer Reihenfolge wieder hinein
+    const again = s.view;
     // V286: die Prüfliste steht nicht in „Alle Aufgaben“ (Schalter im ⋮ des Pads)
     next = No.updateView(No.createView(next, 'todo', PRUEFLISTE_NAME, { id: PRUEFLISTE_VIEW }).ws, PRUEFLISTE_VIEW, { star: true, notAll: true });
     s.view = true;
+    if (again) {
+      for (const p of list) {
+        // fehlt auch der Punkt selbst (Datenverlust 06.12.), legt die Schleife unten ihn neu an
+        if (!No.noteById(next, pruefId(p.nr))) {
+          s.nrs = s.nrs.filter((x) => x !== p.nr);
+          continue;
+        }
+        const r = No.placeNote(next, pruefId(p.nr), { view: PRUEFLISTE_VIEW });
+        if (r.ok) next = r.ws;
+      }
+    }
   }
   let added = 0;
   // V286 (Stand 4): eine schon angelegte Prüfliste einmal aus „Alle Aufgaben“ nehmen – danach entscheidet der Schalter

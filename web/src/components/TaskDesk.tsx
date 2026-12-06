@@ -12,6 +12,7 @@ import { Icon } from './Icon';
 import { ProjectLogo } from './FieldMedia';
 import { FreeMark } from './FreeMark';
 import { TaskPickBar, personName } from './TaskPickBar';
+import { CommentSigns } from './SheetViews';
 
 /**
  * V189 (F-248, Doc „V188 – Word und Excel im Portal“, W15–W18): Task Desk – Bereich „Aufgaben“.
@@ -300,6 +301,8 @@ export function TaskDesk(p: TaskDeskProps) {
             {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
             {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
             {t.note.repeat && <span className="sign tdk__flag" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[t.note.repeat])}><span aria-hidden="true">↻</span> {DUE_TEXT.repeats[t.note.repeat]}</span>}
+            {/* V304 (Doc V303 C8): Kommentare, Erwähnungen, Laufband wie in den Listen */}
+            <CommentSigns ws={ws} n={t.note} />
           </span>
           <span className="tdk__duewhere">
             {show === 'due' ? t.sheet.name : `${TX.whenChip(w.k, day)} · ${t.sheet.name}`}

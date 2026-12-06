@@ -105,7 +105,7 @@ describe('V285 Prüfliste als To-do-Liste', () => {
     expect(No.titleOf(No.noteById(r.ws, 'pruef-1')!)).toBe('1. Starttour');
     expect(r.seen).toEqual({ view: true, nrs: [1, 2], rev: Pl.PRUEF_REV });
   });
-  it('ergänzt nur neue Punkte; Gelöschtes und eine gelöschte Liste kommen nicht wieder', () => {
+  it('ergänzt nur neue Punkte; ein gelöschter Punkt kommt nicht wieder – eine fehlende Liste schon (V304)', () => {
     const a = Pl.seedPruefliste(W.defaultWorkspace(), { view: false, nrs: [] }, list.slice(0, 1));
     const b = Pl.seedPruefliste(a.ws, a.seen, list);
     expect(b.added).toBe(1);
@@ -113,7 +113,12 @@ describe('V285 Prüfliste als To-do-Liste', () => {
     const gone = { ...b.ws, notes: (b.ws.notes ?? []).filter((n) => n.id !== 'pruef-1') };
     expect(Pl.seedPruefliste(gone, b.seen, list).added).toBe(0);
     const noView = { ...b.ws, noteViews: (b.ws.noteViews ?? []).filter((v) => v.id !== Pl.PRUEFLISTE_VIEW) };
-    expect(No.viewById(Pl.seedPruefliste(noView, b.seen, list).ws, Pl.PRUEFLISTE_VIEW)).toBeUndefined();
+    // V304 (Enrico 10:20): fehlt die Liste, kommt sie mit ihren Punkten wieder – vorhandene bleiben, fehlende neu
+    expect(No.viewById(Pl.seedPruefliste(noView, b.seen, list).ws, Pl.PRUEFLISTE_VIEW)!.ids).toEqual(['pruef-1', 'pruef-2']);
+    const empty = { ...noView, notes: [] };
+    const back = Pl.seedPruefliste(empty, b.seen, list);
+    expect(No.viewById(back.ws, Pl.PRUEFLISTE_VIEW)!.ids).toEqual(['pruef-1', 'pruef-2']);
+    expect(back.added).toBe(2);
   });
   it('alte Fassung (ohne Schritte) zieht nach – aber nur, wenn Enrico sie nicht verändert hat', () => {
     const a = Pl.seedPruefliste(W.defaultWorkspace(), { view: false, nrs: [] }, list);

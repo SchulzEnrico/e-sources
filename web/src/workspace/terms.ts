@@ -3822,7 +3822,10 @@ export const PERSON_TEXT = {
   create: (name: string) => `„${name}“ anlegen`,
   similar: (names: string) => `ähnlich: ${names}`,
   current: 'jetzt zuständig',
-  kind: { person: 'Person', team: 'Team', role: 'Rolle' } as Record<'person' | 'team' | 'role', string>,
+  kind: { person: 'Person', team: 'Team', role: 'Rolle', assistant: 'Assistent' } as Record<'person' | 'team' | 'role' | 'assistant', string>,
+  /** V304 (Doc V303 C4) */
+  assistantCap: 'zählt nicht',
+  assistantCapHint: 'Claude ist Assistent: erwähnbar und zuständig, zählt aber nicht in Auslastung und Kapazität.',
   limitShort: (n: number, max: number) => `${n} / ${max}`,
   limitAsk: (name: string, n: number, max: number) => `${name} hat schon ${n} von ${max} offenen Aufgaben – trotzdem zuweisen?`,
   limitAskProject: (name: string, n: number, max: number) => `${name} hat in diesem Projekt schon ${n} von ${max} offenen Aufgaben (Task-Limit je Projekt) – trotzdem zuweisen?`,
@@ -8764,6 +8767,46 @@ export const AFTER_WORK_TEXT = {
 
 /** V303 (Wunsch Enrico 06.12. 09:40): Zeichen in Aufgabenzeilen – Kommentare, Erwähnungen, wartet worauf, Entwurf. */
 const deDay = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
+/** V304 (Doc V303 C1/C2/C5/C7): Glocke „Mitteilungen“ in der Kopfleiste (führt die Neuigkeiten des Cockpits mit) und Briefkasten. */
+export const MAIL_TEXT = {
+  bell: 'Mitteilungen',
+  count: (n: number) => `${n} neu`,
+  label: (n: number, open: number) => `Mitteilungen: ${n ? `${n} neu` : 'nichts Neues'}${open ? `, ${open} offen` : ''}`,
+  hint: 'Mitteilungen: Erwähnungen an dich (@Name), auch selbst geschriebene, bis du sie erledigst – dazu Änderungen an Karten, die du beobachtest',
+  mentions: 'Erwähnungen an dich',
+  changes: 'Änderungen an Beobachtetem',
+  emptyMentions: 'Keine offenen Erwähnungen. Schreib in einem Kommentar „@Name“ – auch „@Claude“ oder dich selbst als Erinnerung.',
+  from: (by: string) => (by ? `${by}:` : 'Du:'),
+  seen: 'Gelesen',
+  unseen: 'Ungelesen',
+  done: 'Erledigt',
+  seenHint: (t: string) => `Erwähnung in „${t}“ als gelesen markieren – läuft weiter, bis sie erledigt ist`,
+  doneHint: (t: string) => `Erwähnung in „${t}“ erledigt – läuft nicht mehr durch`,
+  doneSaid: (t: string) => `Erledigt: „${t}“.`,
+  undo: 'Rückgängig',
+  allSeen: 'Alle gelesen',
+  allSeenSaid: 'Alle Mitteilungen gelesen.',
+  open: (t: string) => `„${t}“ öffnen (Enter)`,
+  keys: 'Pfeile wählen · Enter öffnet die Aufgabe · G gelesen · E erledigt · Esc schließt',
+  // Briefkasten (C1/C2)
+  box: 'Briefkasten',
+  boxHint: `Ordner, über den Erwähnungen an andere Personen (und an Claude) hinausgehen und ihre Antworten hereinkommen. Vorschlag: ${'~/Projects/e-sources/docs/Briefkasten/'}`,
+  boxNone: 'Noch kein Briefkasten-Ordner.',
+  boxPick: 'Ordner wählen …',
+  boxAsk: (name: string) => `Briefkasten „${name}“: Zugriff nach dem Neustart bestätigen`,
+  boxAllow: 'Zugriff erlauben',
+  boxOk: (name: string, at?: number) => `Briefkasten „${name}“ verbunden${at ? ` · zuletzt ${new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : ''}`,
+  boxError: (e: string) => `Briefkasten: ${e}`,
+  boxOther: 'Anderen Ordner …',
+  boxForget: 'Trennen',
+  boxUnsupported: 'Briefkasten geht nur in Chrome oder Edge am Rechner – Safari und iPad dürfen nicht in Ordner schreiben.',
+  boxIn: (n: number) => `${n} ${n === 1 ? 'Antwort' : 'Antworten'} aus dem Briefkasten übernommen.`,
+  commentDone: 'Erledigt',
+  commentDoneHint: 'Erwähnung an dich erledigt – läuft dann nicht mehr in der Zeile durch',
+  commentReopen: 'Wieder offen',
+  commentDoneMark: '✓ erledigt',
+};
+
 export const ROW_SIGN_TEXT = {
   comments: (n: number) => (n === 1 ? '1 Kommentar' : `${n} Kommentare`),
   mentions: (names: string[]) => `erwähnt in Kommentaren: ${names.join(', ')}`,

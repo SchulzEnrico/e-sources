@@ -75,7 +75,7 @@ export function TaskPickBar(p: {
         </span>
       )}
       {p.onSpread && (
-        <button type="button" className="help__run" disabled={!p.count} onClick={p.onSpread} title={SPREAD_TEXT.menuHint}>
+        <button type="button" className="help__run tdk__spread" disabled={!p.count} onClick={p.onSpread} title={SPREAD_TEXT.menuHint}>
           {SPREAD_TEXT.menuPick(p.count)}
         </button>
       )}

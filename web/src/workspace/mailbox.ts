@@ -21,6 +21,7 @@ import type { Person, Workspace } from './types';
 import * as Cm from './comments';
 import { noteById, viewById, viewsOf, idsIn } from './notes';
 import * as Db from './dayBoards';
+import * as Pn from './plan';
 import { meId, personsWithClaude, CLAUDE_ID, CLAUDE_NAME } from './persons';
 import { PRUEFLISTE_VIEW } from './pruefliste';
 import * as Sh from './sheets';
@@ -171,7 +172,7 @@ export interface Reply {
   check?: boolean;
   /** V320: `termine: { von, bis, tagesboard }` – offene Aufgaben des Sheets dieser Aufgabe gleichmäßig auf die Tage
    *  verteilen und (wahlweise) jeden Morgen ein Tagesboard anlegen. Läuft wie alles hier nur einmal. */
-  plan?: { from: string; to: string; boards: boolean };
+  plan?: { from: string; to: string; boards: boolean; /** V322 (F12): vorhandene Termine als Plan übernehmen */ adopt?: boolean };
   at?: number;
 }
 
@@ -195,8 +196,11 @@ export function parseReplies(ws: Workspace, raw: unknown, from: Person): Reply[]
     const text = str(x.text, Cm.COMMENT_MAX);
     const done = x.erledigt === true;
     const check = x.abhaken === true;
-    const tm = x.termine && typeof x.termine === 'object' ? (x.termine as Record<string, unknown>) : null;
-    const plan = tm && typeof tm.von === 'string' && typeof tm.bis === 'string' && Db.daysBetween(tm.von, tm.bis).length ? { from: tm.von, to: tm.bis, boards: tm.tagesboard === true } : undefined;
+    // V322 (F12): `plan: { von, bis }` übernimmt die vorhandenen Termine als Plan (eigenes Feld – ältere Fassungen
+    // überspringen es, statt neu zu verteilen); `termine` verteilt wie in V320
+    const pl = x.plan && typeof x.plan === 'object' ? (x.plan as Record<string, unknown>) : null;
+    const tm = pl ?? (x.termine && typeof x.termine === 'object' ? (x.termine as Record<string, unknown>) : null);
+    const plan = tm && typeof tm.von === 'string' && typeof tm.bis === 'string' && Db.daysBetween(tm.von, tm.bis).length ? { from: tm.von, to: tm.bis, boards: pl ? true : tm.tagesboard === true, ...(pl ? { adopt: true } : {}) } : undefined;
     if (!id || !note || !noteById(ws, note) || (!text && !done && !check && !plan)) continue;
     const cid = str(x.kommentar, 80) || undefined;
     const t = typeof x.zeit === 'string' ? Date.parse(x.zeit) : typeof x.zeit === 'number' ? x.zeit : NaN;
@@ -222,7 +226,7 @@ export function applyReplies(ws: Workspace, replies: readonly Reply[], now = Dat
       out = res.ws;
     } else {
       // nur „erledigt“ (bzw. V320 nur „termine“): als stiller Vermerk, damit es nicht zweimal läuft
-      const mark = r.plan && !r.done && !r.check ? `📅 Termine verteilt: ${r.plan.from.split('-').reverse().join('.')} bis ${r.plan.to.split('-').reverse().join('.')}` : `✓ erledigt`;
+      const mark = r.plan?.adopt && !r.done && !r.check ? `📅 Als Plan übernommen: ${r.plan.from.split('-').reverse().join('.')} bis ${r.plan.to.split('-').reverse().join('.')}` : r.plan && !r.done && !r.check ? `📅 Termine verteilt: ${r.plan.from.split('-').reverse().join('.')} bis ${r.plan.to.split('-').reverse().join('.')}` : `✓ erledigt`;
       const res = Cm.addComment(out, r.note, mark, { by: r.name, as: r.person, cid, now });
       if (!res) continue;
       out = res.ws;
@@ -241,7 +245,8 @@ export function applyReplies(ws: Workspace, replies: readonly Reply[], now = Dat
 export function applyPlan(ws: Workspace, noteId: string, plan: NonNullable<Reply['plan']>, by: string, now = Date.now()): Workspace {
   const sheet = viewsOf(ws).find((v) => v.kind !== 'kanban' && idsIn(v).includes(noteId));
   if (!sheet) return ws;
-  let out = Db.spreadDue(ws, sheet.id, plan.from, plan.to, { by, now }).ws;
+  // V322 (F12): „plan: true“ – Termine bleiben, sie werden zum Plan (Planzeile, Nachführen)
+  let out = plan.adopt ? Pn.adoptPlan(ws, sheet.id, plan.from, plan.to, { now, today: Db.localDay(now) }) : Db.spreadDue(ws, sheet.id, plan.from, plan.to, { by, now }).ws;
   if (plan.boards) out = Db.ensureDayBoards(Db.setDayBoards(out, sheet.id, true), now, { by, now });
   return out;
 }

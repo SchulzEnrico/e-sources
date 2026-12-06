@@ -262,7 +262,7 @@ describe('V321 Verteilplan – Übernehmen, Plan, Nachführen', () => {
 describe('V321 Prüfliste und Version', () => {
   it('neue Punkte 196–199 am Ende', () => {
     expect(Pr.PRUEFLISTE.slice(195, 199).map((p) => p.nr)).toEqual([196, 197, 198, 199]);
-    expect(Pr.PRUEFLISTE.length).toBe(199);
+    expect(Pr.PRUEFLISTE.length).toBeGreaterThanOrEqual(199);
   });
-  it('APP_VERSION V321', () => expect(APP_VERSION).toBe('V321'));
+  it('APP_VERSION ab V321', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(321));
 });

@@ -1625,6 +1625,9 @@ export interface Person {
   members?: string[];
   /** Kapazität in Stunden je Woche. */
   capacity?: number;
+  /** V322 (F-276, Doc V320 Abschnitt 4): eigene Arbeitstage (0 = So … 6 = Sa); fehlt = Mo–Fr. Die Wochenkapazität
+   *  verteilt sich gleich auf diese Tage. */
+  workDays?: number[];
   /** Task-Limits: gesamt und je Projekt. */
   limit?: { total?: number; perProject?: number };
   rights?: PersonRight[];

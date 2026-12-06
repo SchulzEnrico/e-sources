@@ -14,6 +14,7 @@ import type { Action } from '../workspace/useWorkspace';
 import * as Wt from '../workspace/watch';
 import * as Cm from '../workspace/comments';
 import * as Pn from '../workspace/plan';
+import * as Db from '../workspace/dayBoards';
 import * as Mb from '../workspace/mailbox';
 import { meId } from '../workspace/persons';
 import * as Ps from '../workspace/persons';
@@ -22,7 +23,7 @@ import { PersonBadge } from './PersonChips';
 /** Person zu einem Absendernamen (ich: aus dem Profil). */
 const whoOf = Ps.personOfName;
 import { APP_VERSION } from '../workspace/feedback';
-import { MAIL_TEXT as M, WATCH_TEXT as W } from '../workspace/terms';
+import { MAIL_TEXT as M, SPREAD_TEXT, WATCH_TEXT as W } from '../workspace/terms';
 import { Icon } from './Icon';
 import { openNote } from './SourceChips';
 
@@ -78,14 +79,18 @@ function useMailbox(ws: Workspace, dispatch: Dispatch<Action> | undefined, say: 
 }
 
 /** V320: jeden Morgen (ab 5 Uhr, beim ersten Öffnen bzw. jede Minute geprüft) die Tagesboards von heute anlegen. */
-function useDayBoards(ws: Workspace, dispatch: Dispatch<Action> | undefined) {
+function useDayBoards(ws: Workspace, dispatch: Dispatch<Action> | undefined, say?: (t: string) => void) {
   const wsRef = useRef(ws);
   wsRef.current = ws;
   useEffect(() => {
     if (!dispatch) return;
     const run = () => {
       const now = Date.now();
-      if (Pn.morningDue(wsRef.current, now)) dispatch({ type: 'dayBoards', now, by: wsRef.current.profile?.name || undefined });
+      if (!Pn.morningDue(wsRef.current, now)) return;
+      // V322 (F11): leere alte Tagesboards werden dabei archiviert – mit Meldung an der Glocke
+      const gone = Db.staleDayBoards(wsRef.current, Db.localDay(now)).map((v) => v.name);
+      dispatch({ type: 'dayBoards', now, by: wsRef.current.profile?.name || undefined });
+      if (gone.length) say?.(SPREAD_TEXT.archived(gone));
     };
     run();
     const t = window.setInterval(run, 60_000);
@@ -99,7 +104,7 @@ export function NewsBell({ ws, say, onOpen, dispatch }: { ws: Workspace; say: (t
   const btn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const box2 = useMailbox(ws, dispatch, say);
-  useDayBoards(ws, dispatch);
+  useDayBoards(ws, dispatch, say);
   useEffect(() => {
     const on = () => setList(Wt.loadNews());
     window.addEventListener(Wt.NEWS_EVENT, on);

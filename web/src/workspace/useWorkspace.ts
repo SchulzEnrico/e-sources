@@ -580,6 +580,9 @@ export type Action =
   | { type: 'planApply'; view?: string; ids: string[]; settings: Pn.PlanSettings; save: boolean; now: number; today: string; by?: string }
   | { type: 'planUndo'; undo: Pn.PlanUndo; by?: string }
   | { type: 'planDrop'; view: string }
+  /** V322 (F-276 B9): „Nächste holen“ am Tagesboard und Rückgängig */
+  | { type: 'dayPull'; board: string; now: number; by?: string }
+  | { type: 'dayPullUndo'; undo: Db.PullUndo; by?: string }
   | { type: 'cardTemplate'; note: string; on: boolean }
   | { type: 'cardFromTpl'; tpl: string; view: string; col: string; id: string; top?: boolean; by?: string }
   | { type: 'quadSet'; view: string; note: string; q: Sh.Quad; by?: string }
@@ -1131,6 +1134,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return Pn.undoApply(ws, a.undo, { by: a.by });
     case 'planDrop':
       return Pn.dropPlan(ws, a.view);
+    case 'dayPull':
+      return Db.pullNext(ws, a.board, { now: a.now, ...(a.by ? { by: a.by } : {}) })?.ws ?? ws;
+    case 'dayPullUndo':
+      return Db.undoPull(ws, a.undo, a.by ? { by: a.by } : {});
     case 'dayBoardsSet':
       return Db.setDayBoards(ws, a.view, a.on);
     case 'tagColor':

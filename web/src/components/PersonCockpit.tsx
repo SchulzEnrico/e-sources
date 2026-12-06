@@ -373,6 +373,29 @@ function ResourceInfo({ ws, p, day, dispatch, say, boxRef, onRename, onRemove }:
             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
           />
         </label>
+        {/* V322 (F-276, Doc V320 Abschnitt 4): Arbeitstage – sieben Kästchen Mo … So, mit Tab und Leertaste */}
+        <fieldset className="pc__days" title={p.kind === 'team' && p.members?.length ? T.workDaysTeam : T.workDaysHint} disabled={p.kind === 'assistant' || (p.kind === 'team' && !!p.members?.length)}>
+          <legend>{T.workDays}</legend>
+          {[1, 2, 3, 4, 5, 6, 0].map((d) => {
+            const days = Ps.workDaysOf(p);
+            const on = days.includes(d);
+            return (
+              <label key={d} className={`pc__day${on ? ' is-on' : ''}`} title={T.workDayLong[d]}>
+                <input
+                  type="checkbox"
+                  checked={on}
+                  aria-label={T.workDayLong[d]}
+                  onChange={() => {
+                    const next = on ? days.filter((x) => x !== d) : [...days, d].sort((a, b) => a - b);
+                    if (!next.length) return say(T.workDaysLast);
+                    edit({ workDays: next.join() === Ps.WORK_DAYS_DEFAULT.join() ? undefined : next }, `${T.workDays}: ${T.workDaysShort(next)}`);
+                  }}
+                />
+                {T.workDayNames[d]}
+              </label>
+            );
+          })}
+        </fieldset>
         <label className="layouts__label">
           {T.limit}
           <input

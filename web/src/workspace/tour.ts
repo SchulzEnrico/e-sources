@@ -595,6 +595,12 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       target: '.toolbar .tb-clock',
       text: 'Ein Klick auf die Uhr (Alt/⌥+D) zeigt oben, wie viel Arbeit diese Woche auf dir liegt, gegen deine Zeit, z. B. „Diese Woche 32 von 40 h“ – ruhig, gelb ab 80 %, rot über 100 %. „Fokus im Cockpit …“ öffnet den Fokus im Cockpit.',
     },
+    // V322 (F-276, Doc V320 Abschnitt 6): Aufgaben verteilen
+    {
+      id: 'spread',
+      title: 'Aufgaben verteilen',
+      text: 'Im ⋮ des Pads einer To-do-Liste oder eines Kanban-Boards verteilt „Verteilen …“ die offenen Aufgaben bis zu einer Deadline auf Tage und Personen – mit Vorschau, Warnung und „Rückgängig“; in „Mehrere …“ (auch in „Alle Aufgaben“) nur die Auswahl. Danach steht die Planzeile über dem Sheet, und jeden Morgen kommt ein Tagesboard mit den Aufgaben des Tages – Unerledigtes wandert mit, „Nächste holen“ holt mehr.',
+    },
     {
       id: 'cockpit',
       title: 'Ordnen im Cockpit',

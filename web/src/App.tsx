@@ -6747,7 +6747,7 @@ function DeskApp(props: DeskProps) {
       )}
       {/* V191 (F-250, L2): „Alle Aufgaben“ schmal oben, darunter die Kacheln – die Übersicht steht im Cockpit „Aufgaben“ */}
       {tasksMode && (tilePads.length > 0 || !!taskStage) && (
-        <TaskDesk ws={wsShown} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onCheckMany={checkDueTasks} onPostponeMany={postponeDueTasks} onUncheckMany={uncheckDueTasks} onPatchMany={patchDueTasks} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
+        <TaskDesk ws={wsShown} dispatch={dispatch} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onCheckMany={checkDueTasks} onPostponeMany={postponeDueTasks} onUncheckMany={uncheckDueTasks} onPatchMany={patchDueTasks} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
       )}
       {/* V202 (M9): Heimat-Desk der Stage „auf allen Desks“ hat ein eigenes Fenster – hier nur die Leiste */}
       {guestApart && guestRaw && guestMeta && (
@@ -6803,7 +6803,7 @@ function DeskApp(props: DeskProps) {
           {content}
           {tasksMode && tilePads.length === 0 && !taskStage && (
             <div className="tasklayer">
-              <TaskDesk ws={wsShown} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onCheckMany={checkDueTasks} onPostponeMany={postponeDueTasks} onUncheckMany={uncheckDueTasks} onPatchMany={patchDueTasks} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
+              <TaskDesk ws={wsShown} dispatch={dispatch} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onCheckMany={checkDueTasks} onPostponeMany={postponeDueTasks} onUncheckMany={uncheckDueTasks} onPatchMany={patchDueTasks} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
             </div>
           )}
           {stagePick && (

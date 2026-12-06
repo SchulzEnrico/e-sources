@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent } from 'react';
+import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, NoteViewKind, Workspace } from '../workspace/types';
 import { DUE_MAX_SHOW, TASK_SHOW, checkTasks, dueTasks, dueWhen, laterDue, patchTasks, postponeTasks, taskList, taskLock, taskSheets, type DueTask, type TaskShow, type TasksPatch } from '../workspace/taskDesk';
 import { noticeLater } from '../workspace/flash';
@@ -15,6 +16,7 @@ import { ProjectLogo } from './FieldMedia';
 import { FreeMark } from './FreeMark';
 import { TaskPickBar, personName } from './TaskPickBar';
 import { CommentSigns } from './SheetViews';
+import { SpreadDialog } from './PlanBar';
 
 /**
  * V189 (F-248, Doc „V188 – Word und Excel im Portal“, W15–W18): Task Desk – Bereich „Aufgaben“.
@@ -53,10 +55,13 @@ export interface TaskDeskProps {
   onUncheckMany?: (before: Note[]) => void;
   /** V297: gewählten Aufgaben „Fällig am …“ bzw. „Zuständig“ geben (gleiches Rückgängig wie oben) */
   onPatchMany?: (ts: DueTask[], patch: TasksPatch) => void;
+  /** V322 (F-276, Doc V320 F1): mit `dispatch` steht „Auswahl verteilen …“ in der Leiste – die gewählten Karten aller
+   *  Sheets einmal verteilen (ohne gespeicherten Plan), Meldung am Ort mit Rückgängig */
+  dispatch?: Dispatch<Action>;
 }
 
 /** V295: Meldung am Ort nach dem Haken – steht dort, wo die Zeile stand */
-type CheckMsg = { id: string; at: number; text: string; before?: Note; open?: DueTask; many?: Note[] } | null;
+type CheckMsg = { id: string; at: number; text: string; before?: Note; open?: DueTask; many?: Note[]; undo?: () => void } | null;
 
 const ICON: Record<string, 'todo' | 'kanban' | 'matrix'> = { todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
 const DUE_MAX = DUE_MAX_SHOW;
@@ -115,6 +120,8 @@ export function TaskDesk(p: TaskDeskProps) {
   });
   // V296: Mehrfachauswahl – null = aus; sonst die gewählten Aufgaben (Ids)
   const [pick, setPick] = useState<Set<string> | null>(null);
+  // V322 (F-276): „Auswahl verteilen …“ – Ids der gewählten Aufgaben, solange der Dialog offen ist
+  const [spreadIds, setSpreadIds] = useState<string[] | null>(null);
   const canPick = !!p.onCheckMany;
   const picked = pick ? dueList.filter((t) => pick.has(t.note.id)) : [];
   const togglePick = (id: string) => setPick((old) => {
@@ -185,6 +192,16 @@ export function TaskDesk(p: TaskDeskProps) {
     focusMsg();
   };
   const uncheck = () => {
+    if (msg?.undo) {
+      const ids = spreadDone.current;
+      msg.undo();
+      tell(null);
+      focusAfter.current = () => {
+        const doc = grid.current?.ownerDocument ?? document;
+        (doc.querySelector<HTMLElement>(`[data-task="${CSS.escape(ids[0] ?? '')}"]`) ?? doc.querySelector<HTMLElement>('.tdk__pickbtn'))?.focus();
+      };
+      return;
+    }
     if (msg?.many) {
       const ids = msg.many.map((n) => n.id);
       p.onUncheckMany?.(msg.many);
@@ -204,7 +221,7 @@ export function TaskDesk(p: TaskDeskProps) {
     msg && (
       <li key={`msg-${msg.id}`} ref={msgRef} className="tdk__msg dpj__msg" role="status">
         {msg.text}
-        {(msg.before || msg.many) && (
+        {(msg.before || msg.many || msg.undo) && (
           <button type="button" className="help__run" onClick={uncheck}>
             {TX.undo}
           </button>
@@ -267,6 +284,7 @@ export function TaskDesk(p: TaskDeskProps) {
         onLater={p.onPostponeMany ? laterMany : undefined}
         onDue={p.onPatchMany ? (day) => patchMany({ due: day }, (n, rest) => TX.dueManyDone(n, TX.dayShort(day), rest)) : undefined}
         onWho={p.onPatchMany ? (who) => patchMany({ assignee: who }, (n, rest) => TX.whoManyDone(n, personName(ws, who), rest)) : undefined}
+        onSpread={p.dispatch ? () => setSpreadIds(picked.map((t) => t.note.id)) : undefined}
         onAll={() => setPick(new Set(dueList.map((t) => t.note.id)))}
         onNone={() => setPick(new Set())}
         onEnd={endPick}
@@ -277,6 +295,24 @@ export function TaskDesk(p: TaskDeskProps) {
       </button>
     )
   ) : null;
+  // V322 (F-276): Dialog „Verteilen …“ ohne Sheet – verteilt nur die Auswahl, speichert keinen Plan
+  const spreadDone = useRef<string[]>([]);
+  const spreadDlg =
+    spreadIds && p.dispatch ? (
+      <SpreadDialog
+        ws={ws}
+        dispatch={p.dispatch}
+        ids={spreadIds}
+        pick={spreadIds}
+        name={TX.all}
+        onClose={() => setSpreadIds(null)}
+        onDone={(text, undo) => {
+          spreadDone.current = spreadIds;
+          tell({ id: 'many', at: 0, text, undo });
+          focusMsg();
+        }}
+      />
+    ) : null;
   const noneText = q && dueList.length === 0 && taskList(ws, show, today).length > 0 ? TX.noneMatch : show === 'soon' ? TX.noneSoon : show === 'open' ? TX.noneOpen : TX.noneDue;
   const dueRow = (t: DueTask, tip: boolean, at: number) => {
     const w = dueWhen(t.due, today);
@@ -355,6 +391,7 @@ export function TaskDesk(p: TaskDeskProps) {
         {showWheel}
         {sortWheel}
         {pickTools}
+        {spreadDlg}
         {dueList.length === 0 && !msg ? (
           <p className="tdk__none tdk__stripnone">{noneText}</p>
         ) : (
@@ -428,6 +465,7 @@ export function TaskDesk(p: TaskDeskProps) {
           {showWheel}
           {sortWheel}
           {pickTools}
+          {spreadDlg}
         </div>
         {dueList.length === 0 && !msg ? (
           <p className="tdk__none">{noneText}</p>

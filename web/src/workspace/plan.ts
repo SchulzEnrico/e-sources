@@ -28,7 +28,7 @@ import { meId, personsOf } from './persons';
 import * as Db from './dayBoards';
 
 export * from './planBase';
-import { CAPACITY_DEFAULT, RATIO_MAX, RATIO_MIN, type PlanCurve, type PlanMeasure, type PlanSettings } from './planBase';
+import { CAPACITY_DEFAULT, defaultSettings, RATIO_MAX, RATIO_MIN, type PlanCurve, type PlanMeasure, type PlanSettings } from './planBase';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (v: unknown): v is string => typeof v === 'string' && ISO.test(v) && !Number.isNaN(Date.parse(v));
@@ -98,6 +98,8 @@ export interface PlanPerson {
   /** Stunden je Arbeitstag */
   hours: number;
   away: { from: string; to: string }[];
+  /** V322: eigene Arbeitstage (0 = So); fehlt = alle Plantage */
+  days?: number[];
 }
 
 /** Personen des Plans – Teams werden zu ihren Mitgliedern, Claude zählt nicht (V304 C4). */
@@ -113,11 +115,21 @@ export function planPeople(ws: Workspace, s: PlanSettings): PlanPerson[] {
     else if (p?.kind !== 'assistant' && !flat.includes(id)) flat.push(id);
   };
   for (const id of ids) add(id);
-  const perWeek = weekDays(s).length || 5;
+  const plan = weekDays(s);
   return flat.map((id) => {
     const p: Person | undefined = byId.get(id);
     const name = p?.name || (id === meId(ws) ? 'Ich' : id);
-    return { id, name, hours: Math.round(((p?.capacity && p.capacity > 0 ? p.capacity : CAPACITY_DEFAULT) / perWeek) * 100) / 100, away: (p?.away ?? []).map((a) => ({ from: a.from, to: a.to })) };
+    // V322 (F-276, Abschnitt 4): mit eigenen Arbeitstagen arbeitet die Person nur an denen (Schnitt mit den Plantagen)
+    // und ihre Wochenkapazität verteilt sich auf ihre Tage; ohne eigene Wahl wie bisher auf die Plantage
+    const own = p?.workDays?.length ? [...p.workDays].sort((a, b) => a - b) : undefined;
+    const perWeek = (own ? own.length : plan.length) || 5;
+    return {
+      id,
+      name,
+      hours: Math.round(((p?.capacity && p.capacity > 0 ? p.capacity : CAPACITY_DEFAULT) / perWeek) * 100) / 100,
+      away: (p?.away ?? []).map((a) => ({ from: a.from, to: a.to })),
+      ...(own ? { days: own } : {}),
+    };
   });
 }
 
@@ -215,7 +227,8 @@ export interface PlanResult {
   measure: PlanMeasure;
   people: PlanPerson[];
   /** Grund, warum nichts verteilt werden kann */
-  empty?: 'noDays' | 'noTasks' | 'noPeople';
+  /** V322: `allDated` = es gäbe Aufgaben, aber alle behalten ihren Termin (Rad „Termine behalten“) */
+  empty?: 'noDays' | 'noTasks' | 'noPeople' | 'allDated';
 }
 
 /** Offene Aufgaben eines Sheets in Listenreihenfolge (ohne Unterpunkte, ohne „in Prüfung“). */
@@ -256,7 +269,7 @@ export function computePlan(ws: Workspace, ids: string[], s: PlanSettings, owned
   const total = ordered.reduce((a, id) => a + size.get(id)!, 0);
   const base: PlanResult = { days, target: {}, kept: {}, places: [], unplaced: [], short: 0, total, measure: s.measure, people };
   if (!work.length) return { ...base, unplaced: ordered, short: total, empty: 'noDays' };
-  if (!ordered.length) return { ...base, empty: 'noTasks' };
+  if (!ordered.length) return { ...base, empty: keep.length ? 'allDated' : 'noTasks' };
   if (s.who === 'people' && !people.length) return { ...base, unplaced: ordered, short: total, empty: 'noPeople' };
 
   // belegte Menge durch behaltene Termine
@@ -268,7 +281,7 @@ export function computePlan(ws: Workspace, ids: string[], s: PlanSettings, owned
   const keptSum = Object.values(kept).reduce((a, b) => a + b, 0);
 
   // Personen je Tag: wer arbeitet, mit Stunden
-  const avail = (day: string) => people.filter((p) => !inRanges(day, p.away));
+  const avail = (day: string) => people.filter((p) => !inRanges(day, p.away) && (!p.days || p.days.includes(weekday(day))));
   const capOf = (day: string): number | undefined => (s.measure === 'hours' && people.length ? avail(day).reduce((a, p) => a + p.hours, 0) : undefined);
 
   // Soll je Tag
@@ -442,6 +455,24 @@ export function applyResult(ws: Workspace, r: PlanResult, s: PlanSettings, opts:
   return { ws: out, undo, count: r.places.length, days };
 }
 
+/**
+ * V322 (F-276 F12, „Prüfliste auf den Plan umstellen“): die Termine, die schon im Sheet stehen, als Plan übernehmen –
+ * keine Aufgabe bekommt einen neuen Termin; danach gibt es Planzeile, Stand und Nachführen. Zeitraum von–bis, alle
+ * Tage (so wurden sie V320 verteilt), Tagesboard an. Aufgaben mit Termin außerhalb des Zeitraums bleiben draußen.
+ */
+export function adoptPlan(ws: Workspace, viewId: string, from: string, to: string, opts: { now: number; today: string }): Workspace {
+  const v = No.viewById(ws, viewId);
+  if (!v) return ws;
+  const tasks: Record<string, string> = {};
+  for (const id of Db.openTasks(ws, viewId)) {
+    const d = No.noteById(ws, id)?.due;
+    if (d && d >= from && d <= to) tasks[id] = d;
+  }
+  const s: PlanSettings = { ...defaultSettings(ws, opts.today), from, to, week: 'all', keepDated: true, order: 'list' };
+  const plan: SheetPlan = { ...s, tasks, base: { ...tasks }, made: opts.now, followed: opts.today };
+  return { ...ws, noteViews: No.viewsOf(ws).map((x) => (x.id === viewId ? { ...x, plan, dayBoards: true as const } : x)) };
+}
+
 /** Rückgängig: Termine, Zuständige, Plan und Tagesboard-Schalter wie vorher. */
 export function undoApply(ws: Workspace, u: PlanUndo, act: No.Act = {}): Workspace {
   let out = ws;
@@ -592,7 +623,8 @@ export function redoSettings(plan: SheetPlan, today: string): PlanSettings {
 /** Morgens fällig? (ab 5 Uhr: ein Plan ist nachzuführen oder ein Tagesboard fehlt) */
 export function morningDue(ws: Workspace, now: number): boolean {
   if (new Date(now).getHours() < Db.DAY_START_HOUR) return false;
-  return duePlans(ws, Db.localDay(now)).length > 0 || Db.dueDayBoards(ws, now).length > 0;
+  // V322 (F11): auch, wenn ein leeres altes Tagesboard zu archivieren ist
+  return duePlans(ws, Db.localDay(now)).length > 0 || Db.dueDayBoards(ws, now).length > 0 || Db.staleDayBoards(ws, Db.localDay(now)).length > 0;
 }
 
 /** Jeden Morgen: erst die Pläne nachführen, dann die Tagesboards anlegen (so stehen die nachgeführten Aufgaben schon im Board). */

@@ -28,7 +28,7 @@ export const TERMS = {
   tasksLayout: 'Aufgaben-Layout = gespeicherte Anordnung des Task Desks: welche Aufgaben-Pads (To-do, Kanban, Eisenhower) mit welchen Sheets wo liegen, je Bildschirm-Einstellung – wie ein Notizen-Layout. Beim Wechsel kommen die Pads des alten Layouts in den Vorrat, nichts wird gelöscht',
   notesLayout: 'Notizen-Layout = gespeicherte Anordnung des Notes & Docs Desks: welche Pads mit welchen Sheets wo liegen, je Bildschirm-Einstellung – wie ein Desk-Layout für Portale. Beim Wechsel kommen die Pads des alten Layouts in den Vorrat, nichts wird gelöscht; die Sheets bleiben in der Library',
   resources: 'Ressourcentabelle = alle Personen, Teams und Rollen mit Kapazität, Abwesenheit, Befugnissen und offenen Aufgaben – wie die Ressourcentabelle in MS Project bzw. iTaskX; rechts stehen die Ressourceninformationen der gewählten Zeile',
-  capacity: 'Kapazität = Stunden je Woche, die eine Person für Aufgaben hat (Mo–Fr gleich verteilt); an Abwesenheitstagen 0',
+  capacity: 'Kapazität = Stunden je Woche, die eine Person für Aufgaben hat (gleich verteilt auf ihre Arbeitstage, ohne eigene Wahl Mo–Fr); an Abwesenheitstagen 0',
   absence: 'Abwesenheit = Zeitraum im Ressourcenkalender (Urlaub, Krankheit, Schulung …) – die Kapazität ist dann 0, eine Vertretung übernimmt „Nur meine“',
   standIn: 'Vertretung = eine andere Person sieht im Zeitraum die Aufgaben dieser Person unter „Nur meine“, mit dem Zeichen „Vertretung für …“',
   projects: 'Projektliste = alle Projekte mit Zustand, Start, Ende, Fortschritt, Vorgängen, Aufwand und Meilensteinen – wie die Projektübersicht in MS Project bzw. iTaskX; Unterprojekte stehen eingerückt unter ihrem Projekt, rechts steht der Steckbrief des gewählten Projekts',
@@ -3927,6 +3927,14 @@ export const PERSONS_TEXT = {
   general: 'Allgemein',
   color: 'Kennfarbe',
   capacity: 'Kapazität (Stunden je Woche)',
+  // V322 (F-276, Doc V320 Abschnitt 4): eigene Arbeitstage
+  workDays: 'Arbeitstage',
+  workDaysHint: 'An diesen Tagen arbeitet die Person; die Wochenkapazität verteilt sich gleich auf sie. Gilt für „Diese Woche“ und für „Aufgaben verteilen“.',
+  workDayNames: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
+  workDayLong: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
+  workDaysLast: 'Mindestens ein Arbeitstag bleibt gewählt.',
+  workDaysTeam: 'Ein Team arbeitet an den Tagen seiner Mitglieder.',
+  workDaysShort: (days: number[]) => (days.join() === '1,2,3,4,5' ? 'Mo–Fr' : days.join() === '1,2,3,4,5,6' ? 'Mo–Sa' : days.length === 7 ? 'täglich' : [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d)).map((d) => ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d]).join(', ')),
   limit: 'Task-Limit (offene Aufgaben)',
   limitNone: 'ohne',
   members: 'Mitglieder',
@@ -7820,6 +7828,16 @@ export const EXPLAIN_TEXT = {
     winMax: { name: 'Maximieren', what: 'Der Knopf ⤢︎ im Portal-Kopf.', does: 'Zeigt dieses Portal allein auf dem ganzen Desk; Esc führt zurück.', keys: 'Esc' },
     winNotes: { name: 'Notizen zu dieser Seite', what: 'Der Knopf mit der Zahl der verbundenen Notizen.', does: 'Zeigt die Notizen, die mit dieser Seite verbunden sind, und öffnet sie.' },
     winNewNote: { name: 'Neue Notiz zu dieser Seite', what: 'Der Knopf „+ Notiz“ im Portal-Kopf.', does: 'Legt eine Notiz an, die schon mit der Seite in diesem Portal verbunden ist, und öffnet sie daneben – egal, wo der Fokus gerade steht.', keys: 'Alt/⌥+N (wenn der Fokus nicht in der Seite steht)' },
+    // V322 (F-276): Aufgaben verteilen
+    spreadDlg: { name: 'Verteilen …', what: 'Der Dialog „Verteilen · <Sheet>“ mit den Abschnitten Was, Zeitraum, Arbeitstage, Reihenfolge, Maß und Verlauf, Wer, Prinzip und Nachführen.', does: 'Verteilt offene Aufgaben bis zur Deadline auf Tage und Personen. Die Vorschau rechnet bei jeder Wahl sofort neu; geändert wird erst mit „Übernehmen“, die Meldung danach bietet „Rückgängig“.', keys: 'Esc schließt ohne zu verteilen' },
+    spreadPreview: { name: 'Vorschau', what: 'Die Balken je Tag rechts im Dialog „Verteilen …“.', does: 'Zeigt, wie viel jeder Tag bekommt – gestapelt je Person in ihrer Kennfarbe, schon belegte Termine schraffiert, freie Tage grau, darunter die ersten Titel.' },
+    spreadWarn: { name: 'Warnung', what: 'Der Kasten über der Vorschau, wenn die Zeit nicht reicht.', does: 'Nennt, was bis zur Deadline nicht hineinpasst, und bietet zwei Wege: Deadline schieben oder die Menge je Tag erhöhen.' },
+    spreadPick: { name: 'Auswahl verteilen …', what: 'Der Knopf „Auswahl verteilen … (n)“ in der Leiste „Mehrere …“ – auch in „Alle Aufgaben“.', does: 'Öffnet „Verteilen …“ nur für die gewählten Aufgaben. In „Alle Aufgaben“ geht das über alle Sheets, einmal und ohne gespeicherten Plan.', affects: ['Die gewählten Aufgaben bekommen ihre Termine (und Zuständige).'] },
+    planLine: { name: 'Planzeile', what: 'Die Zeile „Plan bis … · heute n · im Plan“ über einem Sheet mit Verteilplan.', does: 'Zeigt den Stand des Plans: wie viele heute dran sind, ob du im Plan bist oder wie viele hinterher. „Plan …“ öffnet die gespeicherten Wahlen.' },
+    planRedo: { name: 'Neu verteilen', what: 'Der Knopf „Neu verteilen“ in der Planzeile.', does: 'Verteilt die offenen Aufgaben mit den gespeicherten Wahlen ab heute neu – Termine, die du selbst gesetzt hast, bleiben. Mit „Rückgängig“.' },
+    planDrop: { name: 'Plan beenden', what: 'Der Knopf „Plan beenden“ in der Planzeile.', does: 'Entfernt den Plan; die Termine bleiben, nichts wird mehr nachgeführt. Mit „Rückgängig“.' },
+    dayPull: { name: 'Nächste holen', what: 'Der Knopf „Nächste holen“ in der Zeile über einem Tagesboard.', does: 'Holt die nächste offene Aufgabe aus dem Plan des Sheets aufs Board – sie wird heute fällig, bei Pull merkt sich der Plan den Tag. Mit „Rückgängig“.' },
+    personDays: { name: 'Arbeitstage', what: 'Die Kästchen Mo bis So in den Ressourceninformationen einer Person.', does: 'Legt fest, an welchen Tagen die Person arbeitet; die Wochenkapazität verteilt sich gleich auf diese Tage. „Diese Woche“ und „Aufgaben verteilen“ rechnen damit.' },
   } as Record<string, ExplainText>,
 };
 
@@ -8953,13 +8971,6 @@ export const GIST_VERSIONS_TEXT = {
   busy: 'Lädt …',
 };
 
-// NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
-// Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
-import * as SELF from './terms';
-import { EN } from './terms.en';
-import { isEnglish, overlay } from './lang';
-if (isEnglish()) overlay(SELF as unknown as Record<string, unknown>, EN as unknown as Record<string, unknown>);
-
 /** V321 (F-276, Doc V320): Verteilplan – Dialog „Verteilen …“ und Planzeile (components/PlanBar.tsx, workspace/plan.ts). */
 const WD_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const dayShort = (d: string) => (d ? `${WD_SHORT[new Date(`${d}T12:00:00Z`).getUTCDay()]} ${d.slice(8, 10)}.${d.slice(5, 7)}.` : '');
@@ -9020,6 +9031,19 @@ export const SPREAD_TEXT = {
   peopleNone: 'Noch keine Personen – lege sie im Project Desk unter „Personen“ an.',
   team: 'Team',
   perDayCap: (h: number) => `${String(h).replace('.', ',')} h/Tag`,
+  // V322 (F-276 Abschnitt 5): Zeile am Tagesboard, „Nächste holen“, Archivieren alter leerer Boards (F11)
+  boardLabel: 'Tagesboard',
+  dayLine: (sheet: string) => `Tagesboard von „${sheet}“`,
+  dayDue: 'heute fällig und Unerledigtes von gestern',
+  dayPull: 'Tagesvorrat aus dem Plan (Pull)',
+  pull: 'Nächste holen',
+  pullHint: 'Die nächste Aufgabe aus dem Plan des Sheets auf dieses Board holen – sie wird heute fällig (bei Pull merkt sich der Plan den Tag)',
+  pullNone: 'Keine weitere offene Aufgabe im Sheet.',
+  pulled: (title: string) => `„${title}“ geholt.`,
+  untitled: 'Ohne Titel',
+  archived: (names: string[]) => (names.length === 1 ? `Leeres Tagesboard „${names[0]}“ archiviert (älter als 7 Tage, die Aufgaben bleiben im Sheet).` : `${names.length} leere Tagesboards archiviert (älter als 7 Tage, die Aufgaben bleiben im Sheet).`),
+  // V322 (F-276, Abschnitt 4): Kapazität und Arbeitstage am Kennzeichen der Person – bearbeitet im Cockpit „Personen“
+  personFacts: (capWeek: number, days: string) => `${String(capWeek).replace('.', ',')} h/Wo. · ${days}`,
   modeName: { both: 'Termine + Tagesboard', push: 'Nur feste Termine (Push)', pull: 'Tagesvorrat ziehen (Pull)' } as Record<string, string>,
   modeHint: 'Termine + Tagesboard: jede Aufgabe bekommt ihren Tag, und jeden Morgen ab 5 Uhr kommt ein Kanban „<Sheet> · Mo 07.12.“ mit den Aufgaben des Tages. Pull: Termin ist nur „spätestens“ (die Deadline), der Plan merkt sich den Tag.',
   catchName: { spread: 'Unerledigtes neu verteilen', today: 'Unerledigtes auf heute', leave: 'Liegen lassen' } as Record<string, string>,
@@ -9032,7 +9056,7 @@ export const SPREAD_TEXT = {
   warn: (n: number, hours: boolean, to: string) => `Bis ${dayShort(to)} passen ${amount(n, hours)} nicht hinein.`,
   moveTo: (d: string) => `Deadline auf ${dayShort(d)} schieben`,
   morePerDay: (n: number, hours: boolean) => `Auf ${hours ? `${String(n).replace('.', ',')} h` : n} je Tag erhöhen`,
-  empty: { noDays: 'Im Zeitraum gibt es keinen Arbeitstag – Deadline oder Arbeitstage ändern.', noTasks: 'Keine offenen Aufgaben zum Verteilen.', noPeople: 'Wähle mindestens eine Person oder ein Team.' } as Record<string, string>,
+  empty: { noDays: 'Im Zeitraum gibt es keinen Arbeitstag – Deadline oder Arbeitstage ändern.', noTasks: 'Keine offenen Aufgaben zum Verteilen.', noPeople: 'Wähle mindestens eine Person oder ein Team.', allDated: 'Alle diese Aufgaben haben schon einen Termin und behalten ihn – oben „Termine neu setzen“ wählen, dann verteilt der Plan auch sie.' } as Record<string, string>,
   apply: 'Übernehmen',
   applyHint: 'Termine setzen (und den Plan am Sheet speichern)',
   cancel: 'Abbrechen',
@@ -9058,3 +9082,11 @@ export const SPREAD_TEXT = {
   planMark: 'nach Plan',
   dayShort,
 };
+
+// NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
+// Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
+import * as SELF from './terms';
+import { EN } from './terms.en';
+import { isEnglish, overlay } from './lang';
+if (isEnglish()) overlay(SELF as unknown as Record<string, unknown>, EN as unknown as Record<string, unknown>);
+

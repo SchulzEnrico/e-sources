@@ -1101,6 +1101,7 @@ export function Overview(p: OverviewProps) {
         ) : tasks && p.tasks ? (
           <TaskDesk
             ws={p.ws}
+            dispatch={p.dispatch}
             inCockpit
             query={query}
             onOpen={(v) => (p.tasks!.onOpen(v), p.onDismiss())}

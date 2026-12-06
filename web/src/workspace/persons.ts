@@ -284,10 +284,17 @@ export function capacityOn(ws: Workspace, p: Person, day: string, seen: Set<stri
     }, 0);
   }
   const wd = new Date(`${day}T12:00:00Z`).getUTCDay();
-  if (wd === 0 || wd === 6 || isOffDay(day)) return 0; // V116 (K7): Feiertage haben keine Kapazität
+  // V322 (F-276): eigene Arbeitstage statt fest Mo–Fr
+  const days = workDaysOf(p);
+  if (!days.includes(wd) || isOffDay(day)) return 0; // V116 (K7): Feiertage haben keine Kapazität
   if (p.away?.some((a) => a.from <= day && a.to >= day)) return 0;
-  return (p.capacity ?? CAPACITY_DEFAULT) / 5;
+  return (p.capacity ?? CAPACITY_DEFAULT) / days.length;
 }
+
+/** V322 (F-276): Standard-Arbeitstage Mo–Fr (0 = So). */
+export const WORK_DAYS_DEFAULT: readonly number[] = [1, 2, 3, 4, 5];
+/** V322 (F-276): Arbeitstage einer Person – ohne eigene Wahl Mo–Fr, nie leer. */
+export const workDaysOf = (p: Pick<Person, 'workDays'> | undefined): number[] => (p?.workDays?.length ? [...p.workDays].sort((a, b) => a - b) : [...WORK_DAYS_DEFAULT]);
 
 /** P9/P21: abwesend an diesem Tag? */
 export const awayOn = (p: Person, day: string): boolean => !!p.away?.some((a) => a.from <= day && a.to >= day);

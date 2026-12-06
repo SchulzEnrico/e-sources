@@ -13,9 +13,10 @@ import type { NoteView, Person, Workspace } from '../workspace/types';
 import * as Pn from '../workspace/plan';
 import * as Cal from '../workspace/calendar';
 import * as Db from '../workspace/dayBoards';
-import { personList, personsOf } from '../workspace/persons';
+import * as No from '../workspace/notes';
+import { personList, personsOf, workDaysOf } from '../workspace/persons';
 import { PROFILE_COLORS } from '../workspace/profile';
-import { PROJECTS_TEXT, SPREAD_TEXT as T } from '../workspace/terms';
+import { PERSONS_TEXT, PROJECTS_TEXT, SPREAD_TEXT as T } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { backdropClose } from '../workspace/backdrop';
 import { ModeWheel } from './ModeWheel';
@@ -261,7 +262,7 @@ export function SpreadDialog({ ws, dispatch, view, ids: given, pick, name, start
                         <input type="checkbox" checked={s.people.includes(p.id)} onChange={(e) => set({ people: e.target.checked ? [...s.people, p.id] : s.people.filter((x) => x !== p.id) })} />
                         <span className="spreaddlg__dot" style={{ background: hexOf(p) }} aria-hidden="true" />
                         {p.name}
-                        {p.kind === 'team' && <span className="spreaddlg__small"> · {T.team}</span>}
+                        {p.kind === 'team' ? <span className="spreaddlg__small"> · {T.team}</span> : p.kind !== 'role' && <span className="spreaddlg__small"> · {T.personFacts(p.capacity ?? Pn.CAPACITY_DEFAULT, PERSONS_TEXT.workDaysShort(workDaysOf(p)))}</span>}
                       </label>
                     ))}
                   </fieldset>
@@ -409,11 +410,34 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
     const keep = plan;
     tell(T.dropped, () => (dispatch({ type: 'planUndo', undo: { view: view.id, plan: keep, dayBoards: !!view.dayBoards, notes: [] } }), say(T.undone)));
   };
-  if (!plan && !msg && !open) return null;
+  // V322 (F-276 Abschnitt 5, B9 Pull): am Tagesboard eine eigene Zeile mit „Nächste holen“ – holt die nächste Aufgabe
+  // aus dem Plan des Sheets (bzw. nach Termin) aufs Board; Meldung am Ort mit Rückgängig
+  const daySrc = view.dayOf ? No.viewById(ws, view.dayOf.sheet) : undefined;
+  const next = view.dayOf ? Db.pullNext(ws, view.id) : null;
+  const pullOne = () => {
+    if (!next) return tell(T.pullNone);
+    const by = ws.profile?.name || undefined;
+    const title = No.titleOf(No.noteById(ws, next.id)!) || T.untitled;
+    dispatch({ type: 'dayPull', board: view.id, now: Date.now(), by });
+    tell(T.pulled(title), () => (dispatch({ type: 'dayPullUndo', undo: next.undo, by }), say(T.undone)));
+  };
+  if (!plan && !msg && !open && !view.dayOf) return null;
   return (
-    <div ref={box} className="planbar" role="group" aria-label={T.lineLabel}>
-      {plan && st && (
+    <div ref={box} className="planbar" role="group" aria-label={view.dayOf ? T.boardLabel : T.lineLabel}>
+      {view.dayOf && (
         <p className="planbar__line">
+          <Icon name="calendarView" size={14} />
+          <span>{T.dayLine(daySrc?.name ?? '')}</span>
+          <span className="planbar__small">· {daySrc?.plan?.mode === 'pull' ? T.dayPull : T.dayDue}</span>
+          <span className="planbar__btns">
+            <button type="button" className="planbar__btn planbar__pull" title={next ? T.pullHint : T.pullNone} aria-disabled={!next} onClick={pullOne}>
+              {T.pull}
+            </button>
+          </span>
+        </p>
+      )}
+      {plan && st && (
+        <p className="planbar__line planbar__line--plan">
           <Icon name="calendarView" size={14} />
           <span>{T.line(plan.to)}</span>
           {st.over ? (
@@ -429,10 +453,10 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
             <button type="button" className="planbar__btn" title={T.editHint} onClick={() => setOpen({ start: Pn.settingsOf(plan) })}>
               {T.edit}
             </button>
-            <button type="button" className="planbar__btn" title={T.redoHint} onClick={redo}>
+            <button type="button" className="planbar__btn planbar__redo" title={T.redoHint} onClick={redo}>
               {T.redo}
             </button>
-            <button type="button" className="planbar__btn" title={T.dropHint} onClick={drop}>
+            <button type="button" className="planbar__btn planbar__drop" title={T.dropHint} onClick={drop}>
               {T.drop}
             </button>
           </span>

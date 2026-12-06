@@ -142,7 +142,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
                         </button>
                       );
                     })()}
-                    <SourceNotes ws={p.ws} id={b.id} url={b.url} title={b.title} />
+                    <SourceNotes ws={p.ws} id={b.id} url={b.url} title={b.title} origin={b.origin} />
                     {note?.id === b.id && (
                       <span className="toast toast--at srcc__note" role="status">
                         {note.text}

@@ -6,7 +6,7 @@
  */
 import { type Dispatch, type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
-import type { Note, SourceLink, Workspace } from '../workspace/types';
+import type { Bookmark, Note, SourceLink, Workspace } from '../workspace/types';
 import * as NS from '../workspace/noteSources';
 import { noticeLater } from '../workspace/flash';
 import { newId } from '../workspace/workspace';
@@ -15,6 +15,7 @@ import { SiteIcon, useDisplay } from './SiteIcon';
 import { FIXED_TEXT } from '../workspace/terms';
 
 const T = NS.SOURCE_LINK_TEXT;
+const noteName = (n: Note) => n.title.trim() || n.text.split('\n')[0].replace(/^#+\s*/, '').trim() || FIXED_TEXT.untitled;
 
 /** Q5: Quelle öffnen – App entscheidet (offen → dorthin, sonst neuer Tab im aktiven Portal). */
 export const OPEN_SOURCE_EVENT = 'esource:openSource';
@@ -350,8 +351,11 @@ const hostTitle = (url: string) => NS.pageTitle(url);
  * V93 (Q6): Zeichen „Notiz + Zahl“ an einer Source in der Library – nur ab 1 Notiz. Klick zeigt am Ort dieselbe
  * Liste wie im Portal-Kopf (NF-08): Notizen öffnen im Pad, „+ Neue Notiz zu dieser Seite“.
  */
-export function SourceNotes({ ws, id, url, title }: { ws: Workspace; id: string; url: string; title: string }) {
-  const notes = NS.notesOfSource(ws, { id, url });
+export function SourceNotes({ ws, id, url, title, origin }: { ws: Workspace; id: string; url: string; title: string; origin?: Bookmark['origin'] }) {
+  // V296: Herkunfts-Notiz zuerst und mit Marke; Tooltip am Zähler nennt sie
+  const { notes, from } = NS.sourceNotesList(ws, { id, url, origin });
+  const first = notes.find((n) => from.has(n.id));
+  const tip = first ? T.notesFrom(notes.length, noteName(first)) : T.notesTitle(notes.length);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -373,7 +377,7 @@ export function SourceNotes({ ws, id, url, title }: { ws: Workspace; id: string;
   };
   return (
     <span ref={box} className="srcnotes">
-      <button ref={btn} type="button" className="srcnotes__btn" aria-expanded={open} aria-label={T.notesTitle(notes.length)} title={T.notesTitle(notes.length)} onClick={() => setOpen((o) => !o)}>
+      <button ref={btn} type="button" className="srcnotes__btn" aria-expanded={open} aria-label={tip} title={tip} onClick={() => setOpen((o) => !o)}>
         <Icon name="note" size={12} />
         <span>{notes.length}</span>
       </button>
@@ -382,7 +386,8 @@ export function SourceNotes({ ws, id, url, title }: { ws: Workspace; id: string;
           {notes.slice(0, 12).map((n) => (
             <li key={n.id}>
               <button type="button" onClick={() => (setOpen(false), openNote(n.id))}>
-                <Icon name="note" size={12} /> {n.title.trim() || n.text.split('\n')[0].replace(/^#+\s*/, '').trim() || FIXED_TEXT.untitled}
+                <Icon name="note" size={12} /> {noteName(n)}
+                {from.has(n.id) && <span className="srcnotes__from">{` · ${T.fromMark}`}</span>}
               </button>
             </li>
           ))}

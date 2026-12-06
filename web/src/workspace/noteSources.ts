@@ -316,6 +316,16 @@ export function originNotesOf(ws: Workspace, b: Pick<Bookmark, 'id' | 'url' | 'o
   return notesOfSource(ws, { id: b.id, url: b.url }).slice(0, 3);
 }
 
+/**
+ * V296 (Regel „Eine Source zeigt, aus welcher Notiz sie kommt“ auch in der Library-Zeile): Notizen am Zähler – die
+ * Herkunfts-Notizen zuerst (mit Marke), danach die übrigen verknüpfenden Notizen, ohne Doppelte.
+ */
+export function sourceNotesList(ws: Workspace, b: Pick<Bookmark, 'id' | 'url' | 'origin'>): { notes: Note[]; from: Set<string> } {
+  const from = originNotesOf(ws, b);
+  const ids = new Set(from.map((n) => n.id));
+  return { notes: [...from, ...notesOfSource(ws, { id: b.id, url: b.url }).filter((n) => !ids.has(n.id))], from: ids };
+}
+
 /** Q8: gelöschte Source aus der Kopie wieder anlegen (gleiche Id, damit alle Verbindungen wieder greifen). */
 export function reviveSource(ws: Workspace, link: SourceLink, now = new Date()): Workspace {
   if (ws.bookmarks.some((b) => b.id === link.id)) return ws;

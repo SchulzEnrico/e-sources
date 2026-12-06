@@ -203,7 +203,54 @@ export function uncheckTask(ws: Workspace, before: Note): Workspace {
  */
 export function postponeTask(ws: Workspace, id: string, today: string = dayOf(), act: Act = {}): { ws: Workspace; before: Note } | null {
   const before = notesOf(ws).find((n) => n.id === id);
-  if (!before || !isOpenTask(before) || !before.due || before.due > today) return null;
-  const next = updateNote(ws, id, { due: shiftDay(today, 1) }, act);
+  const to = before ? laterDue(before, today) : null;
+  if (!before || !to) return null;
+  const next = updateNote(ws, id, { due: to }, act);
   return next === ws ? null : { ws: next, before };
+}
+
+/**
+ * V296 (Regel „Verschieben, wo der Termin steht“): neuer Termin für „→ Morgen“ – nur bei offenen Aufgaben, die
+ * überfällig oder heute fällig sind; sonst null (Knopf fehlt). Gilt für „Alle Aufgaben“ und das Feld „fällig am“ jeder Notiz.
+ */
+export function laterDue(n: Pick<Note, 'state' | 'due'>, today: string = dayOf()): string | null {
+  return isOpenTask(n) && !!n.due && n.due <= today ? shiftDay(today, 1) : null;
+}
+
+/** V296 (Mehrfachauswahl in „Alle Aufgaben“, wie Sources F-204): Ergebnis für mehrere Aufgaben in einem Schritt. */
+export type TasksResult = { ws: Workspace; before: Note[]; locked: string[] };
+
+/**
+ * V296: mehrere Aufgaben abhaken – je Aufgabe derselbe Weg wie `checkTask`. Gesperrte (Ablauf-Board, Abnahme) bleiben
+ * offen und stehen in `locked`; `before` = alle geänderten Notizen von vorher (für ein gemeinsames „Rückgängig“).
+ */
+export function checkTasks(ws: Workspace, items: { note: string; here?: string }[], act: Act = {}): TasksResult {
+  let cur = ws;
+  const before: Note[] = [];
+  const locked: string[] = [];
+  for (const it of items) {
+    if (taskLock(cur, it.note, it.here).length) {
+      locked.push(it.note);
+      continue;
+    }
+    const r = checkTask(cur, it.note, it.here, act);
+    if (r) (cur = r.ws, before.push(r.before));
+  }
+  return { ws: cur, before, locked };
+}
+
+/** V296: mehrere Aufgaben auf morgen schieben – nur überfällige und heute fällige (`laterDue`), die übrigen bleiben. */
+export function postponeTasks(ws: Workspace, ids: string[], today: string = dayOf(), act: Act = {}): TasksResult {
+  let cur = ws;
+  const before: Note[] = [];
+  for (const id of ids) {
+    const r = postponeTask(cur, id, today, act);
+    if (r) (cur = r.ws, before.push(r.before));
+  }
+  return { ws: cur, before, locked: [] };
+}
+
+/** V296: gemeinsames „Rückgängig“ – alle Notizen wie vorher, in umgekehrter Reihenfolge (Boards ziehen nach). */
+export function uncheckTasks(ws: Workspace, before: Note[]): Workspace {
+  return [...before].reverse().reduce((w, n) => uncheckTask(w, n), ws);
 }

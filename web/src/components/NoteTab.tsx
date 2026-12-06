@@ -11,7 +11,8 @@ import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, u
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteRepeat, NoteState, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
-import { DRAFT_TEXT, DUE_TEXT, NOTE_TEXT, PAUSE_TEXT, SHEET_TEXT, TERMS } from '../workspace/terms';
+import { DRAFT_TEXT, DUE_TEXT, NOTE_TEXT, PAUSE_TEXT, SHEET_TEXT, TASKS_TEXT, TERMS } from '../workspace/terms';
+import { laterDue } from '../workspace/taskDesk';
 import { ModeWheel } from './ModeWheel';
 import { repeatDone } from './repeatDone';
 import { NOTE_REPEATS } from '../workspace/repeat';
@@ -161,6 +162,16 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
       ? dispatch({ type: 'noteDraft', id: n.id, patch: reason === undefined ? { state } : { state, waitReason: reason }, by })
       : dispatch({ type: 'noteState', id: n.id, state, by, ...(reason === undefined ? {} : { reason }) });
     if (rep) tell(rep.text, 10000, rep.undo);
+  };
+
+  // V296: „→ Morgen“ am Feld „fällig am“ – Fokus danach aufs Datumsfeld (der Knopf verschwindet), Rückgängig setzt den alten Termin
+  const laterTo = laterDue(n);
+  const later = () => {
+    if (!laterTo) return;
+    const old = n.due;
+    edit({ due: laterTo });
+    tell(TASKS_TEXT.laterDone(title || NOTE_TEXT.untitled, TASKS_TEXT.dayShort(laterTo)), 10000, () => edit({ due: old }), undefined, '.note__opt--due input');
+    keepFocus(rootEl.current, '.note__opt--due input', '.note__status .note__undo');
   };
 
   /** Meldung: im Pad an Ort und Stelle (Statuszeile bzw. Liste), sonst wie bisher unten. */
@@ -368,6 +379,12 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
           {NOTE_TEXT.due}
           <input type="date" value={n.due ?? ''} onChange={(e) => edit({ due: e.target.value || undefined, ...(e.target.value ? {} : { dueTime: undefined }) })} />
         </label>
+        {/* V296 (Regel „Verschieben, wo der Termin steht“): überfällig oder heute fällig → „→ Morgen“ direkt am Feld, mit Rückgängig */}
+        {laterTo && (
+          <button type="button" className="note__undo note__later" title={TASKS_TEXT.laterHint(title || NOTE_TEXT.untitled)} aria-label={TASKS_TEXT.laterHint(title || NOTE_TEXT.untitled)} onClick={later}>
+            <span aria-hidden="true">→</span> {TASKS_TEXT.later}
+          </button>
+        )}
         {/* V121 (F-231 K5): Uhrzeit wahlweise; Vorschlag „Erinnern 1 Tag vorher“ am Ort */}
         {n.due && (
           <label className="note__opt note__opt--time" title={DUE_TEXT.timeHint}>

@@ -640,7 +640,7 @@ export function CollectionDrawer(props: {
                         {b.tags.length > 0 && ` · ${b.tags.map((t) => `#${t}`).join(' ')}`}
                       </span>
                     </button>
-                    <SourceNotes ws={ws} id={b.id} url={b.url} title={b.title} />
+                    <SourceNotes ws={ws} id={b.id} url={b.url} title={b.title} origin={b.origin} />
                     <button
                       type="button"
                       className={mine ? 'bm-icon bm-pin bm-pin--on' : 'bm-icon bm-pin'}

@@ -97,8 +97,13 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'dueFlags', sel: '.tdk__flag' },
   // V292: Herkunft einer Aufgabe in „Alle Aufgaben“
   { id: 'taskFrom', sel: '.tdk__from', help: 'tasks' },
+  // V296: Wahl-Kästchen der Mehrfachauswahl steht vor taskCheck (gleiches Element – bei Gleichstand gewinnt der erste)
+  { id: 'taskPickRow', sel: '.tdk__pick', help: 'tasks' },
   { id: 'taskCheck', sel: '.tdk__check', help: 'tasks' },
   { id: 'taskLater', sel: '.tdk__later', help: 'tasks' },
+  { id: 'taskPick', sel: '.tdk__pickbtn', help: 'tasks' },
+  { id: 'taskPickBar', sel: '.tdk__pickbar', help: 'tasks' },
+  { id: 'srcNotes', sel: '.srcnotes__btn' },
   // V293: Herkunft im Kartenfenster; Feedback – Stelle zeigen und letzte Schritte
   // V295: steht vor cardFrom – gleicher Knopf, bei Gleichstand gewinnt der erste Eintrag
   { id: 'sourceFrom', sel: '.bm-from .cardwin__frombtn', help: 'library' },
@@ -198,6 +203,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'ntUrg', sel: '.note__opt--urg', help: 'eisenhower' },
   { id: 'ntStart', sel: '.note__opt--start', help: 'note' },
   { id: 'ntDue', sel: '.note__opt--due', help: 'dueTime' },
+  { id: 'ntLater', sel: '.note__later', help: 'dueTime' },
   { id: 'ntTime', sel: '.note__opt--time', help: 'dueTime' },
   { id: 'ntRepeat', sel: '.note__opt--repeat', help: 'repeatTask' },
   { id: 'ntFocus', sel: '.note__focus', help: 'focusTimer' },

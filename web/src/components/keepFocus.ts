@@ -13,9 +13,11 @@ export function keepFocus(root: HTMLElement | null | undefined, ...targets: stri
     const a = document.activeElement as HTMLElement | null;
     const lost = !a || a === document.body || (a as HTMLButtonElement).disabled === true || !a.isConnected;
     if (!lost) return;
+    // V296 (Regel „Fokus nur auf Sichtbares“): ein verstecktes Ziel (z. B. in zugeklappten „Details“) nimmt keinen
+    // Fokus an – dann das nächste Ziel der Liste
     for (const sel of targets) {
-      const el = root.querySelector<HTMLElement>(sel);
-      if (el && !(el as HTMLButtonElement).disabled) return el.focus({ preventScroll: true });
+      const el = [...root.querySelectorAll<HTMLElement>(sel)].find((x) => !(x as HTMLButtonElement).disabled && x.getClientRects().length > 0);
+      if (el) return el.focus({ preventScroll: true });
     }
   }, 0);
 }

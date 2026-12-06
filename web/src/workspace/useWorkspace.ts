@@ -466,6 +466,10 @@ export type Action =
   | { type: 'taskCheck'; note: string; here?: string; by?: string }
   | { type: 'taskPostpone'; note: string; today: string; by?: string }
   | { type: 'taskUncheck'; before: import('./types').Note }
+  // V296: Mehrfachauswahl in „Alle Aufgaben“ – ein Schritt, ein Rückgängig
+  | { type: 'taskCheckMany'; items: { note: string; here?: string }[]; by?: string }
+  | { type: 'taskPostponeMany'; notes: string[]; today: string; by?: string }
+  | { type: 'taskUncheckMany'; before: import('./types').Note[] }
   | { type: 'sheetAdd'; view: string; title: string; note: string; col?: string; index?: number; by?: string; body?: string; bodyMd?: boolean }
   | { type: 'sheetShift'; view: string; note: string; by: number }
   | { type: 'sheetRemove'; view: string; note: string; by?: string }
@@ -936,6 +940,12 @@ function step(ws: Workspace, a: Action): Workspace {
       return TD.postponeTask(ws, a.note, a.today, { by: a.by })?.ws ?? ws;
     case 'taskUncheck':
       return TD.uncheckTask(ws, a.before);
+    case 'taskCheckMany':
+      return TD.checkTasks(ws, a.items, { by: a.by }).ws;
+    case 'taskPostponeMany':
+      return TD.postponeTasks(ws, a.notes, a.today, { by: a.by }).ws;
+    case 'taskUncheckMany':
+      return TD.uncheckTasks(ws, a.before);
     case 'sheetAdd':
       return Sh.addTask(ws, a.view, a.title, { by: a.by, id: a.note, col: a.col, index: a.index, ...(a.body ? { body: a.body } : {}), ...(a.bodyMd ? { bodyMd: true } : {}) })?.ws ?? ws;
     case 'sheetShift':

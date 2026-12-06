@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Note, NoteView, NoteViewKind, Workspace } from '../workspace/types';
-import { DUE_MAX_SHOW, TASK_SHOW, dueTasks, dueWhen, taskList, taskLock, taskSheets, type DueTask, type TaskShow } from '../workspace/taskDesk';
+import { DUE_MAX_SHOW, TASK_SHOW, checkTasks, dueTasks, dueWhen, laterDue, postponeTasks, taskList, taskLock, taskSheets, type DueTask, type TaskShow } from '../workspace/taskDesk';
 import { noticeLater } from '../workspace/flash';
 import { ModeWheel } from './ModeWheel';
 import { padWith, padTitle } from '../workspace/pads';
@@ -43,10 +43,14 @@ export interface TaskDeskProps {
   onUncheck?: (before: Note) => void;
   /** V295: überfällig/heute fällig → auf morgen */
   onPostpone?: (t: DueTask) => void;
+  /** V296 (Mehrfachauswahl wie Sources F-204): mehrere in einem Schritt, ein gemeinsames Rückgängig */
+  onCheckMany?: (ts: DueTask[]) => void;
+  onPostponeMany?: (ts: DueTask[]) => void;
+  onUncheckMany?: (before: Note[]) => void;
 }
 
 /** V295: Meldung am Ort nach dem Haken – steht dort, wo die Zeile stand */
-type CheckMsg = { id: string; at: number; text: string; before?: Note; open?: DueTask } | null;
+type CheckMsg = { id: string; at: number; text: string; before?: Note; open?: DueTask; many?: Note[] } | null;
 
 const ICON: Record<string, 'todo' | 'kanban' | 'matrix'> = { todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
 const DUE_MAX = DUE_MAX_SHOW;
@@ -101,6 +105,25 @@ export function TaskDesk(p: TaskDeskProps) {
     focusAfter.current = null;
     if (f) window.setTimeout(f, 0);
   });
+  // V296: Mehrfachauswahl – null = aus; sonst die gewählten Aufgaben (Ids)
+  const [pick, setPick] = useState<Set<string> | null>(null);
+  const canPick = !!p.onCheckMany;
+  const picked = pick ? dueList.filter((t) => pick.has(t.note.id)) : [];
+  const togglePick = (id: string) => setPick((old) => {
+    const next = new Set(old ?? []);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const startPick = () => {
+    setPick(new Set());
+    setMore(true); // alle Zeilen zeigen – gewählt wird, was man sieht
+    focusAfter.current = () => (grid.current?.ownerDocument ?? document).querySelector<HTMLElement>('.tdk__pick')?.focus();
+  };
+  const endPick = () => {
+    setPick(null);
+    focusAfter.current = () => (grid.current?.ownerDocument ?? document).querySelector<HTMLElement>('.tdk__pickbtn')?.focus();
+  };
   const tell = (m: CheckMsg) => {
     window.clearTimeout(msgTimer.current);
     setMsg(m);
@@ -124,7 +147,36 @@ export function TaskDesk(p: TaskDeskProps) {
     tell({ id: t.note.id, at, text: TX.laterDone(t.title, TX.dayShort(shiftDay(today, 1))), before: t.note });
     focusAfter.current = () => msgRef.current?.querySelector<HTMLElement>('button')?.focus();
   };
+  const focusMsg = () => (focusAfter.current = () => msgRef.current?.querySelector<HTMLElement>('button')?.focus());
+  // V296: gemeinsam abhaken bzw. verschieben – Meldung oben in der Liste (dort, wo gewählt wurde), Fokus auf „Rückgängig“
+  const checkMany = () => {
+    if (!picked.length) return;
+    const r = checkTasks(ws, picked.map((t) => ({ note: t.note.id, here: t.sheet.id })));
+    if (!r.before.length) return (tell({ id: 'many', at: 0, text: TX.manyNone }), focusMsg());
+    p.onCheckMany?.(picked.filter((t) => r.before.some((b) => b.id === t.note.id)));
+    setPick(new Set());
+    tell({ id: 'many', at: 0, text: TX.checkedMany(r.before.length, r.locked.length), many: r.before });
+    focusMsg();
+  };
+  const laterMany = () => {
+    if (!picked.length) return;
+    const r = postponeTasks(ws, picked.map((t) => t.note.id), today);
+    if (!r.before.length) return (tell({ id: 'many', at: 0, text: TX.manyNone }), focusMsg());
+    p.onPostponeMany?.(picked.filter((t) => r.before.some((b) => b.id === t.note.id)));
+    setPick(new Set());
+    tell({ id: 'many', at: 0, text: TX.laterManyDone(r.before.length, TX.dayShort(shiftDay(today, 1)), picked.length - r.before.length), many: r.before });
+    focusMsg();
+  };
   const uncheck = () => {
+    if (msg?.many) {
+      const ids = msg.many.map((n) => n.id);
+      p.onUncheckMany?.(msg.many);
+      tell(null);
+      // die Aufgaben sind wieder da – in der Auswahl wieder gewählt, Fokus auf die erste
+      if (pick) setPick(new Set(ids));
+      focusAfter.current = () => (grid.current?.ownerDocument ?? document).querySelector<HTMLElement>(`[data-task="${CSS.escape(ids[0])}"]`)?.focus();
+      return;
+    }
     if (!msg?.before) return;
     const id = msg.before.id;
     p.onUncheck?.(msg.before);
@@ -135,7 +187,7 @@ export function TaskDesk(p: TaskDeskProps) {
     msg && (
       <li key={`msg-${msg.id}`} ref={msgRef} className="tdk__msg dpj__msg" role="status">
         {msg.text}
-        {msg.before && (
+        {(msg.before || msg.many) && (
           <button type="button" className="help__run" onClick={uncheck}>
             {TX.undo}
           </button>
@@ -184,6 +236,32 @@ export function TaskDesk(p: TaskDeskProps) {
       options={TASK_SHOW.map((k) => ({ id: k, name: TX.shows[k], hint: TX.showHints[k] }))}
     />
   );
+  // V296: „Mehrere …“ neben dem Rad; in der Auswahl eine Leiste mit Zahl, „Erledigt“, „Auf morgen“, „Alle“ und „Fertig“
+  const pickTools = canPick && (dueList.length > 0 || pick) ? (
+    pick ? (
+      <div className="tdk__pickbar" role="group" aria-label={TX.pickBar} onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), endPick())}>
+        <span className="tdk__pickn" role="status">{TX.picked(picked.length)}</span>
+        <button type="button" className="help__run" disabled={!picked.length} onClick={checkMany} title={TX.checkManyHint(picked.length)}>
+          <span aria-hidden="true">☑︎</span> {TX.checkMany}
+        </button>
+        {p.onPostponeMany && (
+          <button type="button" className="help__run" disabled={!picked.some((t) => laterDue(t.note, today))} onClick={laterMany} title={TX.laterManyHint}>
+            <span aria-hidden="true">→</span> {TX.laterMany}
+          </button>
+        )}
+        <button type="button" className="help__run" onClick={() => setPick(picked.length === dueList.length ? new Set() : new Set(dueList.map((t) => t.note.id)))}>
+          {picked.length === dueList.length && dueList.length ? TX.pickNone : TX.pickAll}
+        </button>
+        <button type="button" className="help__run tdk__pickend" onClick={endPick} title={TX.pickDoneHint}>
+          {TX.pickDone}
+        </button>
+      </div>
+    ) : (
+      <button type="button" className="tdk__pickbtn help__run" onClick={startPick} title={TX.pickModeHint} aria-label={TX.pickModeHint}>
+        {TX.pickMode}
+      </button>
+    )
+  ) : null;
   const noneText = q && dueList.length === 0 && taskList(ws, show, today).length > 0 ? TX.noneMatch : show === 'soon' ? TX.noneSoon : show === 'open' ? TX.noneOpen : TX.noneDue;
   const dueRow = (t: DueTask, tip: boolean, at: number) => {
     const w = dueWhen(t.due, today);
@@ -192,15 +270,22 @@ export function TaskDesk(p: TaskDeskProps) {
     const from = originTitle(ws, t.note.id, NOTE_TEXT.untitled);
     const line = TX.taskLine(t.title, t.sheet.name, TX.when(w.k, day), flagsOf(t), from);
     // V295: nur Überfälliges und heute Fälliges lässt sich auf morgen schieben
-    const canLater = !!p.onPostpone && (w.k === 'late' || w.k === 'today');
+    const canLater = !pick && !!p.onPostpone && (w.k === 'late' || w.k === 'today');
+    const on = !!pick?.has(t.note.id);
     return (
-      <li key={t.note.id} className={p.onCheck || canLater ? `tdk__row${canLater ? ' tdk__row--later' : ''}` : undefined}>
-        {p.onCheck && (
+      <li key={t.note.id} className={p.onCheck || canLater ? `tdk__row${canLater ? ' tdk__row--later' : ''}${on ? ' is-picked' : ''}` : undefined}>
+        {/* V296: in der Mehrfachauswahl wird das Kästchen zur Wahl (☑︎ gewählt) – abgehakt wird erst mit „Erledigt“ */}
+        {pick && (
+          <button type="button" role="checkbox" aria-checked={on} className="tdk__check tdk__pick" data-task={t.note.id} onClick={() => togglePick(t.note.id)} title={TX.pickRow(t.title)} aria-label={TX.pickRow(t.title)}>
+            <span aria-hidden="true">{on ? '☑︎' : '☐︎'}</span>
+          </button>
+        )}
+        {!pick && p.onCheck && (
           <button type="button" className="tdk__check" data-task={t.note.id} onClick={() => check(t, at)} title={TX.check(t.title)} aria-label={TX.check(t.title)}>
             <span aria-hidden="true">☐︎</span>
           </button>
         )}
-        <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} onKeyDown={(e) => p.onCheck && e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), check(t, at))} aria-label={p.onCheck ? `${line}. ${TX.checkKey}` : line} title={tip ? line : undefined}>
+        <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} onKeyDown={(e) => p.onCheck && !pick && e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), check(t, at))} aria-label={p.onCheck ? `${line}. ${TX.checkKey}` : line} title={tip ? line : undefined}>
           <span className="tdk__duetitle">
             {t.title}
             {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
@@ -251,6 +336,7 @@ export function TaskDesk(p: TaskDeskProps) {
           {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
         </h2>
         {showWheel}
+        {pickTools}
         {dueList.length === 0 && !msg ? (
           <p className="tdk__none tdk__stripnone">{noneText}</p>
         ) : (
@@ -322,6 +408,7 @@ export function TaskDesk(p: TaskDeskProps) {
             {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
           </h3>
           {showWheel}
+          {pickTools}
         </div>
         {dueList.length === 0 && !msg ? (
           <p className="tdk__none">{noneText}</p>

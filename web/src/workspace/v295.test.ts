@@ -140,7 +140,7 @@ describe('V295 Abhaken in „Alle Aufgaben“', () => {
     expect(TASKS_TEXT.laterDone('A', 'Mo 07.12.')).toBe('„A“ ist jetzt Mo 07.12. fällig.');
     expect(typeof (EN as any).TASKS_TEXT.laterDone).toBe('function');
     const s = await src('components/TaskDesk.tsx');
-    expect(s).toContain("const canLater = !!p.onPostpone && (w.k === 'late' || w.k === 'today');");
+    expect(s).toContain("const canLater = !pick && !!p.onPostpone && (w.k === 'late' || w.k === 'today');"); // V296: in der Mehrfachauswahl ohne „Morgen“ je Zeile
   });
   it('Reducer: taskCheck und taskUncheck', async () => {
     const { reducer } = await import('./useWorkspace');

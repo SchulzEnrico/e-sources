@@ -8,6 +8,7 @@
  * je Eintrag Feld 3). Kein vollständiger Leser – nur so viel, dass die Suche den Inhalt findet.
  * Rein und mit Test (`v315.test.ts`).
  */
+import { iwork09Text } from './iwork09';
 import { readZip, unzipEntry, type ZipEntry } from './zipRead';
 
 /** Snappy ohne Rahmen (wie in `.iwa`): Länge als Varint, dann Literale und Kopien. */
@@ -179,7 +180,7 @@ export function iwaTexts(d: Uint8Array): string[] {
 /** Reihenfolge: Hauptdokument zuerst, dann Folien/Tabellen nach Name. */
 const rank = (n: string) => (/\/Document\.iwa$/.test(n) ? 0 : 1);
 
-/** Volltext einer Pages-, Numbers- oder Keynote-Datei (ZIP); ohne `.iwa` (Paket-Ordner, iWork ’09) → `undefined`. */
+/** Volltext einer Pages-, Numbers- oder Keynote-Datei (ZIP); ohne `.iwa` liest seit V318 `iwork09Text` das XML von iWork ’09, sonst `undefined`. */
 export async function iworkText(z: Map<string, ZipEntry>, max = Infinity): Promise<string | undefined> {
   // frühe iWork-2013-Dateien: der Inhalt liegt in einem inneren `Index.zip`
   const inner = z.get('Index.zip');
@@ -191,7 +192,7 @@ export async function iworkText(z: Map<string, ZipEntry>, max = Infinity): Promi
     }
   }
   const names = [...z.keys()].filter((n) => n.endsWith('.iwa')).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-  if (!names.length) return undefined;
+  if (!names.length) return await iwork09Text(z, max);
   const seen = new Set<string>();
   const parts: string[] = [];
   let size = 0;

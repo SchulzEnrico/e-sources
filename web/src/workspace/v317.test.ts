@@ -78,7 +78,7 @@ describe('V317 alte Systeme lesbar', () => {
 describe('V317 Prüfliste und Version', () => {
   it('neue Punkte 186–187 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(185, 187).map((p) => p.nr)).toEqual([186, 187]);
-    expect(Pl.PRUEFLISTE.length).toBe(187);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(187);
   });
-  it('APP_VERSION V317', () => expect(APP_VERSION).toBe('V317'));
+  it('APP_VERSION ab V317', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(317));
 });

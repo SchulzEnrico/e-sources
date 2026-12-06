@@ -14318,3 +14318,11 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
    Leiste (1,03–1,77 : 1) – dort Schriftfarbe der Darstellung. Ubuntu und Terminal haben dunkle Leisten und passen schon. */
 :root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar.toolbar.toolbar > .tb-center > button.ovf__knob { color: var(--text); --btn-ink: var(--text); background: var(--panel); box-shadow: 0 0 0 1px var(--line); } /* deckende Fläche – die Leisten von Aero und Snow Leopard sind Verläufe, auf denen weder Schwarz noch Weiß überall 4,5 : 1 erreicht; stärker als die Glasknopf-Regel der Kopfleiste */
 :root[data-theme='amiga'] .toolbar.toolbar.toolbar.toolbar > .tb-center > button.ovf__knob { color: #fff; --btn-ink: #fff; } /* V317: Amiga-Blau als Fläche – Weiß 6,9 : 1 */
+
+/* V318 (Übergabe V317 „Offen e“): Kontrast Task Desk mit offener Karte/Kartenfenster gemessen (hell/dunkel).
+   Hell: 0 Fehler. Dunkel: „+“ (neues Sheet) und „×“ in der akzentgetönten Kopfzeile des aktiven Pads trugen
+   die gedämpfte Schrift (4,09 : 1) – dort die Hauptschrift (6,7 : 1). Fällig-Schilder (gelb/rot/grün getönt) standen
+   mit der Hauptschrift bei 4,48 : 1 – dort die hellste Schrift (5,5 : 1). */
+:root[data-theme='dark'] .pad.is-top > .pad__head :is(.tabs__add, .tab__close):not(:disabled) { color: var(--text); }
+:root[data-theme='dark'] :is(.sign--due-soon, .sign--due-over, .sign--due-done),
+:root[data-theme='dark'] :is(.sign--due-soon, .sign--due-over, .sign--due-done) .sign__due { color: var(--strong); }

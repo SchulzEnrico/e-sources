@@ -34,7 +34,7 @@ export async function textFrom(kind: DocKind, bytes: ArrayBuffer | Uint8Array): 
   try {
     if (kind === 'word') return (await readDocx(readZip(bytes))).text;
     if (kind === 'excel') return (await readXlsx(readZip(bytes))).text;
-    // V315: Pages, Numbers, Keynote (Texte aus `Index/*.iwa`)
+    // V315: Pages, Numbers, Keynote (Texte aus `Index/*.iwa`); V318 auch iWork ’09 (`index.xml(.gz)`, `index.apxl(.gz)`)
     if (kind === 'iwork') return await iworkText(readZip(bytes), DOC_TEXT_MAX);
     if (kind === 'text') return new TextDecoder().decode(bytes instanceof Uint8Array ? bytes.subarray(0, DOC_TEXT_MAX * 2) : new Uint8Array(bytes, 0, Math.min(bytes.byteLength, DOC_TEXT_MAX * 2)));
   } catch {

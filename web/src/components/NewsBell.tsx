@@ -67,7 +67,7 @@ function useMailbox(ws: Workspace, dispatch: Dispatch<Action> | undefined, say: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [st.kind]);
   // offene Erwähnungen ändern sich → bald schreiben
-  const sig = st.kind === 'ok' ? JSON.stringify(Mb.mailPersons(ws).map((p) => Cm.mentionsFor(ws, p.id, { open: true }).map((m) => m.cid))) : '';
+  const sig = st.kind === 'ok' ? JSON.stringify(Mb.mailPersons(ws).map((p) => Mb.openFor(ws, p).map((x) => x.m.cid))) : '';
   useEffect(() => {
     if (!sig) return;
     const t = window.setTimeout(() => void Mb.syncMailbox(wsRef.current, APP_VERSION), 1500);

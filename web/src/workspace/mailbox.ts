@@ -19,8 +19,9 @@
  */
 import type { Person, Workspace } from './types';
 import * as Cm from './comments';
-import { noteById } from './notes';
-import { meId, personsWithClaude, CLAUDE_ID } from './persons';
+import { noteById, viewById, idsIn } from './notes';
+import { meId, personsWithClaude, CLAUDE_ID, CLAUDE_NAME } from './persons';
+import { PRUEFLISTE_VIEW } from './pruefliste';
 
 export const MAILBOX_DIR = 'Briefkasten';
 export const MAILBOX_HINT_PATH = '~/Projects/e-sources/docs/Briefkasten/';
@@ -44,6 +45,8 @@ export function mailPersons(ws: Workspace): Person[] {
 }
 
 export interface OutItem {
+  /** V308: warum der Eintrag im Briefkasten steht – „Erwähnung“ (@Person) oder „Prüfliste“ (Kommentar an einem Prüfpunkt). */
+  art: 'Erwähnung' | 'Prüfliste';
   aufgabe: string;
   titel: string;
   kommentar: string;
@@ -59,11 +62,50 @@ export interface OutFile {
   offen: OutItem[];
 }
 
+/**
+ * V308 (Enrico 12:16 „Prüfe auch, ob du den neuen Kommentar findest, den ich dir in einem der Prüfpunkte hinterlassen
+ * habe. Ich möchte, dass wir zukünftig auf diese Weise arbeiten“): **Kommentare an Prüfpunkten gehen immer an Claude** –
+ * auch ohne „@Claude“. Gilt für jede Aufgabe im Sheet „Prüfliste Testphase“ (auch selbst angelegte Zeilen) und jeden
+ * Prüfpunkt `pruef-<Nr>`, wo immer er gerade liegt. Nicht dabei: Claudes eigene Kommentare und Antworten aus dem
+ * Briefkasten. Offen, bis Claude sie erledigt (Antwort mit `erledigt: true`).
+ */
+export function pruefNoteIds(ws: Workspace): Set<string> {
+  const v = viewById(ws, PRUEFLISTE_VIEW);
+  const ids = new Set(v ? idsIn(v) : []);
+  for (const n of ws.notes ?? []) if (n.id.startsWith('pruef-')) ids.add(n.id);
+  return ids;
+}
+
+/** Offene Kommentare an Prüfpunkten für Claude (neueste zuerst, wie `mentionsFor`). */
+export function pruefCommentsForClaude(ws: Workspace): Cm.Mention[] {
+  const ids = pruefNoteIds(ws);
+  const claude = CLAUDE_NAME.toLocaleLowerCase('de');
+  const out: Cm.Mention[] = [];
+  for (const n of ws.notes ?? []) {
+    if (!ids.has(n.id)) continue;
+    for (const c of Cm.commentsOf(n)) {
+      if (!c.id || (c.by ?? '').trim().toLocaleLowerCase('de') === claude || c.id.startsWith(`${REPLY_PREFIX}${CLAUDE_ID}-`)) continue;
+      if (Cm.isDoneBy(c, CLAUDE_ID)) continue;
+      out.push({ note: n.id, title: (n.title || n.text.split('\n')[0] || '').replace(/^#+\s*/, '').trim(), cid: c.id, by: c.by ?? '', at: c.at, text: (c.text ?? '').replace(/\s+/g, ' ').trim(), seen: Cm.isSeenBy(c, CLAUDE_ID), done: false });
+    }
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+/** Alles, was im Briefkasten einer Person offen ist: Erwähnungen, bei Claude zusätzlich die Kommentare an Prüfpunkten. */
+export function openFor(ws: Workspace, p: Person): { m: Cm.Mention; art: OutItem['art'] }[] {
+  const out: { m: Cm.Mention; art: OutItem['art'] }[] = Cm.mentionsFor(ws, p.id, { open: true }).map((m) => ({ m, art: 'Erwähnung' }));
+  if (p.id !== CLAUDE_ID) return out;
+  const have = new Set(out.map((x) => x.m.cid));
+  for (const m of pruefCommentsForClaude(ws)) if (!have.has(m.cid)) out.push({ m, art: 'Prüfliste' });
+  return out.sort((a, b) => b.m.at - a.m.at);
+}
+
 /** Inhalt von `an-<Name>.json`: offene (nicht erledigte) Erwähnungen dieser Person, älteste zuerst. */
 export function outboxFor(ws: Workspace, p: Person, app: string, now = Date.now()): OutFile {
-  const offen = Cm.mentionsFor(ws, p.id, { open: true })
+  const offen = openFor(ws, p)
     .reverse()
-    .map((m) => ({ aufgabe: m.note, titel: m.title, kommentar: m.cid, von: m.by || 'Ich', zeit: new Date(m.at).toISOString(), text: m.text }));
+    .map(({ m, art }) => ({ art, aufgabe: m.note, titel: m.title, kommentar: m.cid, von: m.by || 'Ich', zeit: new Date(m.at).toISOString(), text: m.text }));
   return {
     an: p.name,
     stand: new Date(now).toISOString(),
@@ -286,16 +328,43 @@ export async function forgetMailbox(): Promise<void> {
  * Einmal abgleichen: `an-*.json` schreiben (nur wenn sich die offenen Erwähnungen geändert haben) und alle
  * `von-*.json` lesen. Gibt die neuen Antworten zurück (übernehmen per Aktion `mailIn`).
  */
-const lastOut = new Map<string, string>();
+// V307-Regel „Ein Neuladen von Modulen vergisst nichts“: am globalThis
+const lastOut: Map<string, string> = ((globalThis as { __esMailOut?: Map<string, string> }).__esMailOut ??= new Map());
+
+/**
+ * V308 allgemeine Regel **„Kein Fenster löscht, was es nicht kennt“** (wie V303 „Kein Fenster überschreibt ein anderes“):
+ * Mehrere Fenster, Browser oder Geräte schreiben denselben Briefkasten. Ein Eintrag aus der alten Datei, dessen
+ * Kommentar dieser Stand gar nicht kennt, stammt aus einem anderen Stand – er bleibt stehen. Was dieser Stand kennt,
+ * entscheidet er selbst (erledigt → fällt weg). Reine Funktion.
+ */
+export function keepForeign(ws: Workspace, out: OutFile, prev: unknown): OutFile {
+  const old = prev && typeof prev === 'object' && Array.isArray((prev as { offen?: unknown }).offen) ? ((prev as { offen: unknown[] }).offen as Partial<OutItem>[]) : [];
+  if (!old.length) return out;
+  const known = new Set<string>();
+  for (const n of ws.notes ?? []) for (const c of Cm.commentsOf(n)) if (c.id) known.add(c.id);
+  const have = new Set(out.offen.map((x) => x.kommentar));
+  const foreign = old.filter((x): x is OutItem => !!x && typeof x.kommentar === 'string' && typeof x.aufgabe === 'string' && !known.has(x.kommentar) && !have.has(x.kommentar));
+  if (!foreign.length) return out;
+  const offen = [...out.offen, ...foreign].sort((a, b) => (a.zeit < b.zeit ? -1 : a.zeit > b.zeit ? 1 : 0));
+  return { ...out, offen };
+}
+
 export async function syncMailbox(ws: Workspace, app: string, now = Date.now()): Promise<Reply[]> {
   if ((!handle && !server) || state.kind !== 'ok') return [];
   const where = server ? SERVER_BOX_NAME : handle!.name;
   const replies: Reply[] = [];
   try {
     for (const p of mailPersons(ws)) {
-      const out = outboxFor(ws, p, app, now);
-      const sig = JSON.stringify(out.offen);
       const name = outName(p);
+      let prev: unknown = null;
+      try {
+        const t = await readBox(name);
+        prev = t ? JSON.parse(t) : null;
+      } catch {
+        /* keine oder unlesbare Datei */
+      }
+      const out = keepForeign(ws, outboxFor(ws, p, app, now), prev);
+      const sig = JSON.stringify(out.offen);
       if (lastOut.get(name) !== sig && (out.offen.length || isClaude(p) || lastOut.has(name))) {
         await writeBox(name, JSON.stringify(out, null, 2));
         lastOut.set(name, sig);

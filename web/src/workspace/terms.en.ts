@@ -375,6 +375,9 @@ export const EN: EnglishTerms = {
     tourBasics: 'Tour “Controls in detail”',
     tourBasicsHint: 'Terms and controls: desk, portal, stack, Main Stage, view, groups, clock, focus meter, design',
     toursAuto: 'Show tours automatically',
+    tourAgain: 'Show the welcome tour on next load',
+    tourAgainHint: 'Like on a new device – to check test item 1',
+    tourAgainDone: 'The tour starts by itself the next time you reload (Cmd/Ctrl+R).',
   },
 
   SETTINGS_TEXT: {

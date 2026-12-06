@@ -7523,6 +7523,9 @@ export const MENU_TEXT = {
   tourBasics: 'Tour „Bedienung im Detail“',
   tourBasicsHint: 'Begriffe und Bedienelemente: Desk, Portal, Stack, Main Stage, View, Gruppen, Uhr, Fokusanzeige, Design',
   toursAuto: 'Touren automatisch zeigen',
+  tourAgain: 'Starttour beim nächsten Laden zeigen',
+  tourAgainHint: 'Wie auf einem neuen Gerät – zum Prüfen von Prüfpunkt 1',
+  tourAgainDone: 'Beim nächsten Laden (Cmd/Strg+R) startet die Tour von selbst.',
 };
 
 /** V233 (NF-04 Schritt 2): Fokusanzeige in der Kopfleiste und Dialog „Fokusanzeige anpassen“ (vorher fest in focus.ts, Overview.tsx, FocusRule.tsx). Die Farbwerte selbst ('grün' …) sind Daten und bleiben – hier stehen nur die Wörter dafür. */

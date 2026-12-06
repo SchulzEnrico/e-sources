@@ -99,7 +99,7 @@ import { focusShown, ovfReveal, useOverflow } from './components/Overflow';
 import { WORKPAD_EVENT, WorkPad, type WorkPadOpen } from './components/WorkPad';
 import { SlotMachine } from './components/SlotMachine';
 import { type Cleanup, type InviteWhy, type RedundantSlot, INVITE_KEY, INVITE_LATER, INVITE_PAUSE, dupCount, inviteWhy } from './workspace/jackpot';
-import { TOUR_EVENT, type TourId, requestTour, setToursAuto, tourAutoStart, tourRequestedAuto, toursAuto } from './workspace/tour';
+import { TOUR_EVENT, type TourId, requestTour, setTourSeen, setToursAuto, tourAutoStart, tourRequestedAuto, toursAuto } from './workspace/tour';
 import { Design } from './components/Design';
 import { CONTENT_WIDTH_DEFAULT, CONTENT_WIDTH_KEY, contentVars, parseContentWidth, type ContentWidth } from './workspace/contentWidth';
 import { WIDTH_TEXT } from './workspace/terms';
@@ -6194,6 +6194,18 @@ function DeskApp(props: DeskProps) {
               {/* F-173: Touren beim ersten Mal von selbst starten – ein/aus */}
               <Item checked={autoTours} onClick={switchAutoTours}>
                 {MENU_TEXT.toursAuto}
+              </Item>
+              {/* V308 (Enrico 12:16 an Prüfpunkt 1 „Die Starttour erscheint weiterhin nicht“): die Starttour kommt je Browser
+                  nur einmal – hier holt man den ersten Start zurück, ohne privates Fenster; schaltet „automatisch“ mit ein */}
+              <Item icon="tour" hint={MENU_TEXT.tourAgainHint}
+                onClick={() => {
+                  close();
+                  setTourSeen(false, 'start');
+                  if (!autoTours) (setToursAuto(true), setAutoTours(true));
+                  notify(MENU_TEXT.tourAgainDone);
+                }}
+              >
+                {MENU_TEXT.tourAgain}
               </Item>
               {/* V234 (F-256, EM3): Erklär-Modus – anklicken und erklären lassen */}
               <Item icon="help" hint={EXPLAIN_TEXT.menuHint} onClick={() => (close(), window.setTimeout(() => toggleExplain(true), 0))}>

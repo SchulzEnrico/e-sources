@@ -154,6 +154,7 @@ export interface Mention {
 /** Alle Erwähnungen einer Person (ohne `own` nicht die selbst geschriebenen), neueste zuerst. `name` = Profilname bei „ich“. */
 export function mentionsFor(ws: Workspace, person: string, o: { name?: string; open?: boolean; own?: boolean; note?: string } = {}): Mention[] {
   const out: Mention[] = [];
+  const meOf = meId(ws);
   // eigener Name: Profilname bei „ich“, sonst der Name der Person (z. B. „Claude“) – eigene Kommentare zählen nicht
   const nm = (o.name ?? personsWithClaude(ws).find((p) => p.id === person)?.name ?? '').trim().toLocaleLowerCase('de');
   for (const n of ws.notes ?? []) {
@@ -162,7 +163,8 @@ export function mentionsFor(ws: Workspace, person: string, o: { name?: string; o
       const by = c.by ?? '';
       // V304 (Enrico 10:17): mit `own` zählt auch, was ich mir selbst geschrieben habe (Erinnerung, bis erledigt)
       if (!o.own && nm && by.trim().toLocaleLowerCase('de') === nm) continue;
-      const hit = mentionsIn(ws, c.text ?? '').some((p) => p.id === person || (!!nm && (p.me || p.name.trim().toLocaleLowerCase('de') === nm)));
+      // V308: „@ich“ (Person mit `me`) zählt nur für mich selbst – vorher landete Enricos „@Enrico“ auch bei Claude
+      const hit = mentionsIn(ws, c.text ?? '').some((p) => p.id === person || (!!nm && ((p.me && person === meOf) || p.name.trim().toLocaleLowerCase('de') === nm)));
       if (!hit) continue;
       const m: Mention = { note: n.id, title: (n.title || n.text.split('\n')[0] || '').replace(/^#+\s*/, '').trim(), cid: c.id!, by, at: c.at, text: (c.text ?? '').replace(/\s+/g, ' ').trim(), seen: isSeenBy(c, person), done: isDoneBy(c, person) };
       if (o.open && m.done) continue;

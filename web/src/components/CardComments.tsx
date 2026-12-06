@@ -220,7 +220,7 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
           )}
         </p>
       )}
-      {list.length ? <ul className="kcm__list">{list.map(row)}</ul> : <p className="lc__muted">{all ? T.noneAll : T.none}</p>}
+      {list.length ? <ul className="kcm__list" tabIndex={0} aria-label={`${T.head}, ${T.count(count)}`}>{list.map(row)}</ul> : <p className="lc__muted">{all ? T.noneAll : T.none}</p>}
     </section>
   );
 }

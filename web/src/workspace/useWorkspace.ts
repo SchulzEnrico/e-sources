@@ -60,6 +60,7 @@ import * as Mi from './mirrors';
 import * as CL from './columnLook';
 import * as Sh from './sheets';
 import * as TD from './taskDesk';
+import * as NB from './noteBulk';
 import * as Pk from './projectKanban';
 import * as Ps from './persons';
 import * as Sp from './sprints';
@@ -406,6 +407,9 @@ export type Action =
   /** V299: Mehrfachauswahl in der Notiz-Bibliothek – mehrere Notizen mit einer Source verknüpfen bzw. davon lösen; zurück per `noteSourcesBack` */
   | { type: 'noteLinkMany'; ids: string[]; source: string; by?: string }
   | { type: 'noteUnlinkMany'; ids: string[]; source: string; by?: string }
+  // V300: mehrere Notizen archivieren bzw. gemeinsam zurücksetzen („Rückgängig“)
+  | { type: 'noteArchiveMany'; ids: string[]; by?: string }
+  | { type: 'notesBack'; before: import('./types').Note[] }
   | { type: 'noteSourcesBack'; back: NS.SourcesBack; by?: string }
   | { type: 'noteRelink'; id: string; index: number; link: SourceLink; by?: string }
   | { type: 'noteSpot'; id: string; index: number; at?: SourceSpot; by?: string }
@@ -923,6 +927,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return NS.linkMany(ws, a.ids, a.source, { by: a.by }).ws;
     case 'noteUnlinkMany':
       return NS.unlinkMany(ws, a.ids, a.source, { by: a.by }).ws;
+    case 'noteArchiveMany':
+      return NB.archiveNotes(ws, a.ids, { by: a.by }).ws;
+    case 'notesBack':
+      return NB.restoreNotes(ws, a.before);
     case 'noteSourcesBack':
       return NS.sourcesBack(ws, a.back, { by: a.by });
     case 'noteRelink':

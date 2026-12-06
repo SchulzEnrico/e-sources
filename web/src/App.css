@@ -8114,7 +8114,8 @@ h3.cases__name { font-size: 1.05em; }
 .sheet__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sheet__find { flex: 1 1 160px; min-width: 120px; max-width: 40em; } /* V221 (F-251): auf 49" war das Filterfeld 4500 px breit und schob die Räder an den fernen Rand – Filter und Räder bleiben zusammen */
 .sheet__wheel { flex: none; }
-.sheet__msg { margin: 0; padding: 6px 8px; border-radius: 8px; font-size: 13px; background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.4); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* V300 (Lesbarkeit, allgemeine Regel): Tönung 0,09 statt 0,12 – auf mittelgrauen Pad-Flächen lag die Meldung knapp unter 4,5 : 1 */
+.sheet__msg { margin: 0; padding: 6px 8px; border-radius: 8px; font-size: 13px; background: rgba(var(--accent-rgb), 0.09); border: 1px solid rgba(var(--accent-rgb), 0.4); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sheet__msg .icon { display: inline-block; }
 .sheet__msgx { margin-left: auto; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
 .sheet__signs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
@@ -13904,3 +13905,13 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .libnotes__tick { display: inline-block; width: 13px; text-align: center; }
 .libnotes__list li.is-picked .libnotes__open { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 6px; }
 .libnotes__list li.is-picked .libnotes__title { font-weight: 700; }
+/* V300: dieselbe Leiste im Notizblock (schmale Liste: Leiste bricht um, Knopf über die volle Breite) */
+.nblock__pickbtn { width: 100%; margin-top: 6px; justify-content: center; }
+.nblock__side .libnotes__pick .tdk__pickbar { flex-wrap: wrap; row-gap: 6px; }
+.nblock__side .libnotes__pick .tdk__picklbl select { max-width: none; width: 100%; }
+/* Regel: während der Auswahl bekommt die Liste Platz für die Leiste (Felder in voller Breite, nichts abgeschnitten) */
+@container padbody (min-width: 471px) { .nblock.is-picking { grid-template-columns: minmax(200px, min(55%, 22em)) 1fr; } }
+.nblock__side .libnotes__pick .tdk__pickset { display: flex; flex-wrap: wrap; width: 100%; }
+.nblock__side .libnotes__pick .tdk__picklbl { flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 2px; }
+.nblock__item.is-picked { box-shadow: inset 0 0 0 2px var(--accent); }
+.nblock__item.is-picked .nblock__title { font-weight: 700; }

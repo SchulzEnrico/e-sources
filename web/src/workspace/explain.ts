@@ -103,6 +103,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'taskLater', sel: '.tdk__later', help: 'tasks' },
   { id: 'taskPick', sel: '.tdk__pickbtn', help: 'tasks' },
   // V299: Mehrfachauswahl der Notiz-Bibliothek – vor den Aufgaben-Leisten (gleiche Grundklassen)
+  { id: 'padPickBtn', sel: '.nblock__pickbtn', help: 'library' },
   { id: 'libPickBtn', sel: '.libnotes__pickbtn', help: 'library' },
   { id: 'libPickBar', sel: '.libnotes__pick .tdk__pickbar', help: 'library' },
   // V297: „Fällig am …“/„Zuständig“ in der Leiste stehen vor taskPickBar (liegen darin)

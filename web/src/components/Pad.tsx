@@ -65,6 +65,7 @@ import { boardTags } from '../workspace/tags';
 import { avoidStage, overlaps } from '../workspace/stage';
 import type { FRect } from '../workspace/tree';
 import { MoveToBar, TodoSheet } from './SheetViews';
+import { useNotePick } from './NotePick';
 import { KanbanSheet } from './KanbanSheet';
 import { MatrixSheet } from './MatrixSheet';
 import { RemindAlarm, useReminders } from './RemindAlarm';
@@ -1482,6 +1483,20 @@ export function NoteBlock(props: {
   };
   // F-215: Home = zur Liste (Fokus auf den Listenanfang), Neue Note aus dem Halbkreis
   const sideRef = useRef<HTMLDivElement>(null);
+  // V300 (Leitsatz „gleicher Aufbau“, Vorschlag V299): „Mehrere …“ wie in der Notiz-Bibliothek – verschieben,
+  // mit Source verknüpfen, archivieren; nur bei offener Liste (keine Notiz geöffnet)
+  const P = useNotePick({
+    ws,
+    dispatch,
+    by: ws.profile?.name || undefined,
+    root: sideRef,
+    shown: open ? [] : shownNotes,
+    rowSel: (id) => `.nblock__item[data-note="${id}"]`,
+    focusFirst: () => listRef.current?.querySelector<HTMLElement>('.nblock__item')?.focus(),
+    btnClass: 'nblock__pickbtn',
+    sheetId,
+    say: props.say,
+  });
   const done = useRef(props.cmd?.n ?? 0);
   useEffect(() => {
     if (!props.cmd || props.cmd.n === done.current) return;
@@ -1498,11 +1513,13 @@ export function NoteBlock(props: {
   }, [props.cmd?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className={`nblock${open ? ' has-open' : ''}${find !== null ? ' is-finding' : ''}`}>
+    <div className={`nblock${open ? ' has-open' : ''}${find !== null ? ' is-finding' : ''}${P.pick ? ' is-picking' : ''}`}>
       <div className="nblock__side" ref={sideRef}>
         <button type="button" className="nblock__new" onClick={() => add()} title={explain(TERMS.note)}>
           <Icon name="plus" size={14} /> <span className="nblock__newtext">{PAD_TEXT.newNote}</span>
         </button>
+        {!open && P.button}
+        {!open && P.bar}
         {find !== null && (
           <div className="nblock__find" role="search">
             <Icon name="search" size={13} />
@@ -1549,17 +1566,21 @@ export function NoteBlock(props: {
                       e.dataTransfer.effectAllowed = 'move';
                       e.dataTransfer.setData(DRAG_NOTE, n.id);
                     }}
-                    className={`nblock__item${n.id === open ? ' is-on' : ''}${No.isFinished(n.state) ? ' is-done' : ''}${draft ? ' is-draft' : ''}${spoken ? ' is-voice' : ''}${tone ? ' has-tone' : ''}`}
+                    className={`nblock__item${n.id === open ? ' is-on' : ''}${P.pick?.has(n.id) ? ' is-picked' : ''}${No.isFinished(n.state) ? ' is-done' : ''}${draft ? ' is-draft' : ''}${spoken ? ' is-voice' : ''}${tone ? ' has-tone' : ''}`}
                     data-row={n.id}
                     aria-current={n.id === open ? 'true' : undefined}
                     aria-keyshortcuts="V"
-                    title={`${mark ? `${t} – ${tone && No.isVoiceNote(raw) ? `${AUDIO_TEXT.listVoice} ${mark}` : mark}` : t} · ${PAD_TEXT.itemMoveKey}`}
-                    onClick={() => pick(n.id)}
-                    onKeyDown={(e) => itemKey(e, n.id)}
+                    {...(P.pick ? P.rowAct(n.id, t) : { onClick: () => pick(n.id), title: `${mark ? `${t} – ${tone && No.isVoiceNote(raw) ? `${AUDIO_TEXT.listVoice} ${mark}` : mark}` : t} · ${PAD_TEXT.itemMoveKey}` })}
+                    onKeyDown={(e) => (P.esc(e) ? undefined : P.pick ? undefined : itemKey(e, n.id))}
                   >
                     {/* V69: Kürzel für die schmale Randleiste (Liste verschwindet nie ganz) */}
                     <span className="nblock__mono" aria-hidden="true">{t.trim().charAt(0).toUpperCase() || '·'}</span>
                     <span className="nblock__title">
+                      {P.pick && (
+                        <span className="libnotes__tick" aria-hidden="true">
+                          {P.tick(n.id)}{' '}
+                        </span>
+                      )}
                       {spoken && (
                         <span className="nblock__voice" aria-hidden="true">
                           <Icon name={tone ? 'micWave' : 'mic'} size={13} />

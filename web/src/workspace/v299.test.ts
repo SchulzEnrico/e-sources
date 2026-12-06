@@ -67,14 +67,15 @@ describe('V299 Notizen gemeinsam mit einer Source verknüpfen', () => {
     expect(NS.notesWithSource(u, No.notesOf(u), b1)).toEqual([]);
   });
   it('Oberfläche: gleicher Aufbau wie bei Aufgaben (Knopf, Leiste, Meldung am Ort, Esc)', async () => {
-    const lib = await src('components/LibraryNotes.tsx');
+    // V300: Leiste und Regeln liegen jetzt gemeinsam in NotePick.tsx (auch im Notizblock)
+    const lib = (await src('components/LibraryNotes.tsx')) + (await src('components/NotePick.tsx'));
     expect(lib).toContain('libnotes__pickbtn');
     expect(lib).toContain('className="tdk__pickbar"');
     expect(lib).toContain('className="todo__pickmsg"');
     expect(lib).toContain("'.todo__pickmsg .note__undo'");
     expect(lib).toContain("role: 'checkbox' as const");
     expect(lib).toContain('if (escPick(e)) return;');
-    expect(lib).toContain("many('noteUnlinkMany', srcNow)");
+    expect(lib).toContain("many('noteUnlinkMany', o.srcNow)");
     expect((await src('components/Bookmarks.tsx')).includes('dispatch={props.dispatch}')).toBe(true);
     expect((await src('components/SourceCockpit.tsx')).includes('dispatch={p.dispatch}')).toBe(true);
     expect((await src('App.css')).includes('.libnotes__list li.is-picked .libnotes__open')).toBe(true);

@@ -95,6 +95,26 @@ const tasksEn = <V,>(v: V): V =>
   (typeof v === 'string' ? toTasksEn(v) : typeof v === 'function' ? (...a: unknown[]) => tasksEn((v as (...x: unknown[]) => unknown)(...a)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tasksEn(x)])) : v) as V;
 
 export const EN: EnglishTerms = {
+  ROW_SIGN_TEXT: {
+    comments: (n: number) => (n === 1 ? '1 comment' : `${n} comments`),
+    mentions: (names: string[]) => `mentioned in comments: ${names.join(', ')}`,
+    wait: 'waiting',
+    waitReason: (r: string) => `waiting: ${r}`,
+    waitAfter: (names: string[]) => (names.length === 1 ? `waiting for “${names[0]}”` : `waiting for ${names.length} predecessors: ${names.map((x) => `“${x}”`).join(', ')}`),
+    waitFrom: (iso: string) => `waiting until ${iso}`,
+    untitled: 'untitled',
+    news: (n: number) => (n === 1 ? '1 new comment' : `${n} new comments`),
+    newsTag: 'New',
+    newsHint: 'New comments mentioning you since you last opened the task – they scroll by here (hover pauses). Opening the task marks them as read.',
+  },
+  KEPT_TEXT: {
+    mark: 'Draft',
+    markHint: 'Not saved yet – restored after reloading. Save keeps it, “Discard” deletes it.',
+    discard: 'Discard',
+    discardHint: 'Delete the draft',
+    row: 'Draft',
+    rowHint: 'An unsaved draft (e.g. a comment) is waiting in this task.',
+  },
   /** NF-04: Sprachwahl (neue Gruppe, steht deutsch in terms.ts). */
   LANG_TEXT: {
     head: 'Language',

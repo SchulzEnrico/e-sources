@@ -1,0 +1,68 @@
+/**
+ * V303 (Regel nach Enricos zweimal verlorenem Kommentar, 06.12.): Kein Fenster überschreibt neuere Änderungen eines
+ * anderen. Vorher galt „die letzte Änderung gewinnt“ (F-27) – ein schlafendes Fenster (Chrome legt Hintergrund-Tabs
+ * schlafen und stellt ihnen keine storage-Ereignisse zu) speicherte beim Aufwachen seinen alten Stand über den neuen.
+ *
+ * Dreiweg-Zusammenführung: `base` = der Stand, den dieses Fenster zuletzt kannte; `mine` = sein Stand jetzt;
+ * `theirs` = was inzwischen gespeichert ist. Je Feld des Arbeitsstands: nur ich geändert → meins, sonst ihres.
+ * Listen mit Ids (Notizen, Projekte …) je Eintrag ebenso; neu angelegte Einträge beider Seiten bleiben, gelöscht ist
+ * nur, was eine Seite gelöscht und die andere nicht geändert hat. Ändern beide dieselbe Notiz, gewinnt meine Fassung,
+ * aber die Spur (Kommentare!) wird vereinigt – ein Kommentar geht nie verloren.
+ */
+import type { NoteEvent, Workspace } from './types';
+
+type Rec = Record<string, unknown>;
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const hasIds = (v: unknown): v is { id: string }[] => Array.isArray(v) && v.length > 0 && v.every((x) => !!x && typeof x === 'object' && typeof (x as Rec).id === 'string');
+
+/** Spur zweier Fassungen vereinigen: jeder Eintrag einmal (Kommentar nach Id, sonst nach Zeit + Art + Zusatz), nach Zeit. */
+export function unionTrail(a: readonly NoteEvent[] = [], b: readonly NoteEvent[] = []): NoteEvent[] {
+  const key = (e: NoteEvent) => (e.what === 'comment' && e.id ? `c:${e.id}` : `${e.at}|${e.what}|${e.detail ?? ''}|${e.by ?? ''}`);
+  const out = new Map<string, NoteEvent>();
+  for (const e of a) out.set(key(e), e);
+  for (const e of b) if (!out.has(key(e))) out.set(key(e), e);
+  return [...out.values()].sort((x, y) => x.at - y.at);
+}
+
+function mergeItem(base: Rec | undefined, mine: Rec, theirs: Rec): Rec {
+  if (same(mine, theirs)) return theirs;
+  if (base && same(base, mine)) return theirs;
+  if (base && same(base, theirs)) return mine;
+  // beide geändert: meine Fassung, Spur vereinigt
+  if (Array.isArray(mine.trail) || Array.isArray(theirs.trail)) return { ...mine, trail: unionTrail(mine.trail as NoteEvent[], theirs.trail as NoteEvent[]) };
+  return mine;
+}
+
+function mergeList(base: unknown, mine: { id: string }[], theirs: unknown): unknown {
+  const b = new Map((hasIds(base) ? base : []).map((x) => [x.id, x as unknown as Rec]));
+  const t = new Map((hasIds(theirs) ? theirs : []).map((x) => [x.id, x as unknown as Rec]));
+  const m = new Map(mine.map((x) => [x.id, x as unknown as Rec]));
+  const out: Rec[] = [];
+  // Reihenfolge wie bei „ihnen“, meine neuen hinten an
+  for (const [id, tv] of t) {
+    const mv = m.get(id);
+    if (mv) out.push(mergeItem(b.get(id), mv, tv));
+    else if (!b.has(id) || !same(b.get(id), tv)) out.push(tv); // ich habe es nicht gekannt oder sie haben es geändert → bleibt
+    // sonst: ich habe es gelöscht, sie haben es nicht angefasst → weg
+  }
+  for (const [id, mv] of m) {
+    if (t.has(id)) continue;
+    if (!b.has(id) || !same(b.get(id), mv)) out.push(mv); // neu bei mir oder von mir geändert → bleibt
+  }
+  return out;
+}
+
+export function mergeStale(base: Workspace, mine: Workspace, theirs: Workspace): Workspace {
+  const B = base as unknown as Rec, M = mine as unknown as Rec, T = theirs as unknown as Rec;
+  const out: Rec = {};
+  for (const k of new Set([...Object.keys(M), ...Object.keys(T)])) {
+    const bv = B[k], mv = M[k], tv = T[k];
+    if (same(mv, tv)) out[k] = tv;
+    else if (same(bv, mv)) out[k] = tv;
+    else if (same(bv, tv)) out[k] = mv;
+    else if (hasIds(mv) || hasIds(tv)) out[k] = mergeList(bv, hasIds(mv) ? mv : [], tv);
+    else out[k] = mv;
+    if (out[k] === undefined) delete out[k];
+  }
+  return out as unknown as Workspace;
+}

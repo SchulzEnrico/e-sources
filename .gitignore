@@ -29,3 +29,5 @@ docs/Feedback/
 # Projektreport ColorGentlemen (Vorlage für das Beispielprojekt, nur lokal)
 docs/Hintergrund/*.pdf
 web/public/_check/
+# V303: Briefkasten zwischen Personen (an-/von-<Person>.json, nur lokal)
+docs/Briefkasten/

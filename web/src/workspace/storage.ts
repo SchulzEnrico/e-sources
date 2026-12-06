@@ -1,4 +1,5 @@
 import { parseDeskGroups, parseGroupMode, parseGroupOn } from './groups';
+import { mergeStale } from './staleMerge';
 import { type PruefSeen, seedPruefliste } from './pruefliste';
 import { parseCaseTemplates } from './caseTemplates';
 import { cleanTimerRules } from './timers';
@@ -507,6 +508,7 @@ export function loadWorkspace(): Workspace {
   if (PROBE) return probeWorkspace();
   try {
     let raw = localStorage.getItem(KEY);
+    known = raw;
     for (const k of OLD_KEYS) raw ??= localStorage.getItem(k);
     // F-133: erster Besuch – Beispiel-Layout statt leerer Panels.
     if (!raw) return withPruefliste(demoWorkspace());
@@ -589,7 +591,8 @@ export function saveSyncMeta(m: SyncMeta): void {
 export function storeImported(ws: Workspace): void {
   if (EMBEDDED) return;
   try {
-    localStorage.setItem(KEY, JSON.stringify(ws));
+    known = JSON.stringify(ws);
+    localStorage.setItem(KEY, known);
     const now = Date.now();
     saveSyncMeta({ changedAt: now, syncedAt: now });
   } catch {
@@ -629,18 +632,52 @@ export function keepDeviceFields(remote: Workspace, local: Workspace): Workspace
   return out as unknown as Workspace;
 }
 
-export function saveWorkspace(ws: Workspace): void {
-  if (EMBEDDED) return;
+/** V303: der gespeicherte Stand, den dieses Fenster zuletzt kannte (geladen, selbst geschrieben oder übernommen). */
+let known: string | null = null;
+/** V303: ein anderes Fenster hat gespeichert und dieses hat es übernommen (storage-Ereignis, Aufwachen). */
+export function noteKnown(raw: string | null): void {
+  known = raw;
+}
+/** V303: Hat ein anderes Fenster seit dem letzten Stand dieses Fensters gespeichert? Dann den neuen Stand. */
+export function newerStored(): string | null {
   try {
-    const next = JSON.stringify(ws);
+    const cur = localStorage.getItem(KEY);
+    return cur !== null && known !== null && cur !== known ? cur : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Speichert den Stand. V303 (Regel: kein Fenster überschreibt neuere Änderungen eines anderen): hat inzwischen ein
+ * anderes Fenster gespeichert, werden beide Stände zusammengeführt (staleMerge.ts) – Rückgabe ist dann der
+ * zusammengeführte Stand, den das Fenster übernehmen muss; sonst `ws` selbst.
+ */
+export function saveWorkspace(ws: Workspace): Workspace {
+  if (EMBEDDED) return ws;
+  try {
+    let out = ws;
+    let next = JSON.stringify(ws);
     const prev = localStorage.getItem(KEY);
-    if (prev === next) return; // nichts geändert (z. B. direkt nach dem Laden)
+    if (prev === next) return ((known = prev), ws); // nichts geändert (z. B. direkt nach dem Laden)
+    if (prev !== null && known !== null && prev !== known) {
+      const base = parseWorkspace(JSON.parse(known));
+      const theirs = parseWorkspace(JSON.parse(prev));
+      if (base && theirs) {
+        out = mergeStale(base, ws, theirs);
+        next = JSON.stringify(out);
+        if (next === prev) return ((known = prev), out);
+      }
+    }
     localStorage.setItem(KEY, next);
+    known = next;
     // Der allererste Stand (leeres Gerät) zählt nicht als Änderung, sonst fragt der erste Import unnötig.
     // V58: Nur geräteeigene Felder geändert (Bildschirm-Einstellung je Fenster) zählt ebenfalls nicht –
     // sonst hält jedes Gerät beim Öffnen seinen Stand für neuer und überschreibt beim Abgleich die anderen.
-    if (prev !== null && !onlyDeviceChanged(prev, ws)) saveSyncMeta({ ...loadSyncMeta(), changedAt: Date.now() });
+    if (prev !== null && !onlyDeviceChanged(prev, out)) saveSyncMeta({ ...loadSyncMeta(), changedAt: Date.now() });
+    return out;
   } catch {
     // Speicher voll oder gesperrt (z. B. privater Modus): Arbeitsfläche läuft weiter, nur ohne Speichern.
+    return ws;
   }
 }

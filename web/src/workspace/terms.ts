@@ -8762,6 +8762,31 @@ export const AFTER_WORK_TEXT = {
   noWorkYet: 'Hake bei einem Space „Arbeit“ an – dann erscheint in der Kopfleiste das Rad „Arbeit · Feierabend“.',
 };
 
+/** V303 (Wunsch Enrico 06.12. 09:40): Zeichen in Aufgabenzeilen – Kommentare, Erwähnungen, wartet worauf, Entwurf. */
+const deDay = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
+export const ROW_SIGN_TEXT = {
+  comments: (n: number) => (n === 1 ? '1 Kommentar' : `${n} Kommentare`),
+  mentions: (names: string[]) => `erwähnt in Kommentaren: ${names.join(', ')}`,
+  wait: 'wartet',
+  waitReason: (r: string) => `wartet: ${r}`,
+  waitAfter: (names: string[]) => (names.length === 1 ? `wartet auf „${names[0]}“` : `wartet auf ${names.length} Vorgänger: ${names.map((x) => `„${x}“`).join(', ')}`),
+  waitFrom: (iso: string) => `wartet bis ${deDay(iso)}`,
+  untitled: 'ohne Titel',
+  news: (n: number) => (n === 1 ? '1 neuer Kommentar' : `${n} neue Kommentare`),
+  newsTag: 'Neu',
+  newsHint: 'Neue Kommentare, in denen du erwähnt bist, seit dem letzten Öffnen – laufen hier durch (Maus darauf hält an). Öffnen der Aufgabe markiert sie als gelesen.',
+};
+
+/** V303 (Regel Enrico 06.12.): Entwürfe ungespeicherter Eingaben – überleben das Neuladen. */
+export const KEPT_TEXT = {
+  mark: 'Entwurf',
+  markHint: 'Noch nicht gespeichert – nach dem Neuladen wiederhergestellt. Speichern übernimmt ihn, „Verwerfen“ löscht ihn.',
+  discard: 'Verwerfen',
+  discardHint: 'Den Entwurf löschen',
+  row: 'Entwurf',
+  rowHint: 'In dieser Aufgabe wartet ein ungespeicherter Entwurf (z. B. ein Kommentar).',
+};
+
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
 // Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
 import * as SELF from './terms';

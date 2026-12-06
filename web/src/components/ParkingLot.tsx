@@ -4,6 +4,8 @@
  * der Fokus dorthin zurück, wo er war. Die Meldung erscheint am selben Ort (2 s) mit „Rückgängig“.
  */
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { useKeptDraft } from './useKeptDraft';
+import { DraftMark } from './DraftMark';
 import { INBOX_TEXT, INK_TEXT, PAUSE_TEXT, TERMS } from '../workspace/terms';
 import { Icon } from './Icon';
 
@@ -22,7 +24,10 @@ export interface ParkingLotProps {
 }
 
 export function ParkingLot(p: ParkingLotProps) {
-  const [text, setText] = useState('');
+  // V303: ungespeicherte Eingabe überlebt das Neuladen (Entwurf „park“)
+  const kept = useKeptDraft('park');
+  const text = kept.value;
+  const setText = kept.set;
   const [msg, setMsg] = useState<{ text: string; id?: string } | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const back = useRef<HTMLElement | null>(null);
@@ -31,7 +36,6 @@ export function ParkingLot(p: ParkingLotProps) {
   useEffect(() => {
     if (!p.open) return;
     back.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setText('');
     window.clearTimeout(timer.current);
     setMsg(null);
     window.setTimeout(() => field.current?.focus(), 0);
@@ -49,6 +53,7 @@ export function ParkingLot(p: ParkingLotProps) {
   const park = () => {
     const r = p.onPark(text);
     if (!r) return p.say(INBOX_TEXT.parkEmpty);
+    kept.clear();
     p.onClose();
     restore();
     show({ text: INBOX_TEXT.parked(r.title, r.count), id: r.id });
@@ -78,6 +83,7 @@ export function ParkingLot(p: ParkingLotProps) {
               <Icon name="pen" size={14} /> <span className="park__inklbl">{INK_TEXT.parkInk}</span>
             </button>
           )}
+          {kept.restored && text && <DraftMark onDiscard={() => (kept.clear(), field.current?.focus())} />}
           <textarea
             id="park-field"
             ref={field}

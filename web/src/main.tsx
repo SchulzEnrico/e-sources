@@ -11,6 +11,7 @@ import { uiLocale } from './workspace/lang';
 import { installFocusGuard } from './components/keepFocus';
 import { installPlaceholderFit } from './components/placeholderFit';
 import { installPopFit } from './components/popFit';
+import { installDraftNet } from './components/draftNet';
 
 // NF-04 (Doc V231): Sprache der Seite für Bildschirmleser und Silbentrennung (de-DE bzw. en-GB)
 document.documentElement.lang = uiLocale();
@@ -19,6 +20,8 @@ document.documentElement.lang = uiLocale();
 installFocusGuard();
 installPlaceholderFit();
 installPopFit();
+// V303 (Regel Enrico 06.12.): ungespeicherte Eingaben gehen beim Neuladen nie verloren
+installDraftNet();
 
 // F-235 (V136): in der Online-Demo (gebaute Fassung) ist das Live-Projekt E-Sources nur zum Ansehen
 // (zum Prüfen beim Entwickeln: ?demo in der Adresse)

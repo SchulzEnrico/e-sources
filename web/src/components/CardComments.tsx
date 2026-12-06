@@ -4,7 +4,7 @@
  * @Name erwähnt eine Person (hervorgehoben, „erwähnt: …“). Bearbeiten und Löschen mit Rückgängig am Ort.
  * Tastatur: Strg/⌘+Enter speichert, Esc bricht das Bearbeiten ab.
  */
-import { type Dispatch, type KeyboardEvent, useRef, useState } from 'react';
+import { type Dispatch, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteEvent, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
@@ -13,6 +13,9 @@ import { COMMENT_TEXT as T, NOTE_TEXT, PAUSE_TEXT } from '../workspace/terms';
 import { newId } from '../workspace/workspace';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { useKeptDraft } from './useKeptDraft';
+import { DraftMark } from './DraftMark';
+import * as Dr from '../workspace/drafts';
 
 const when = (at: number) => new Date(at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -34,7 +37,7 @@ function Body({ ws, text }: { ws: Workspace; text: string }) {
 }
 
 /** Eingabe mit „@ Person …“; Strg/⌘+Enter speichert, Esc bricht ab (nur wenn `onCancel`). */
-function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => void; onSave: () => void; onCancel?: () => void; label: string; autoFocus?: boolean }) {
+function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => void; onSave: () => void; onCancel?: () => void; label: string; autoFocus?: boolean; restored?: boolean; onDiscard?: () => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const persons = props.ws.persons ?? [];
   const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -55,6 +58,7 @@ function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => 
   };
   return (
     <div className="kcm__edit">
+      {props.restored && props.value && <DraftMark onDiscard={props.onDiscard} />}
       <textarea ref={ref} rows={2} value={props.value} placeholder={T.ph} aria-label={props.label} title={T.hint} autoFocus={props.autoFocus} maxLength={Cm.COMMENT_MAX} onChange={(e) => props.onChange(e.target.value)} onKeyDown={key} />
       <div className="kcm__bar">
         <button type="button" className="help__run" disabled={!props.value.trim()} onClick={props.onSave}>
@@ -92,10 +96,21 @@ function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => 
 export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>; noteId: string; say: (t: string) => void }) {
   const { ws, dispatch, noteId, say } = props;
   const n = No.noteById(ws, noteId);
-  const [draft, setDraft] = useState('');
+  // V303: ungespeicherte Eingaben überleben das Neuladen (je Notiz im Gerätespeicher, gekennzeichnet als Entwurf)
+  const kept = useKeptDraft(Dr.commentDraftKey(noteId));
+  const draft = kept.value;
   const [all, setAll] = useState(false);
-  const [editing, setEditing] = useState<{ cid: string; text: string } | null>(null);
+  const [editing, setEditing] = useState<{ cid: string; text: string; restored?: boolean } | null>(null);
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
+  // V303: Bearbeiten eines Kommentars ebenso sichern – nach dem Neuladen geht das Bearbeiten mit dem Entwurf weiter
+  useEffect(() => {
+    const all = Dr.readDrafts();
+    const pre = Dr.commentDraftKey(noteId) + ':';
+    const k = Object.keys(all).find((x) => x.startsWith(pre));
+    if (k) setEditing({ cid: k.slice(pre.length), text: all[k].v, restored: true });
+  }, [noteId]);
+  const editTo = (cid: string, text: string) => (setEditing({ cid, text }), Dr.keepDraft(Dr.commentDraftKey(noteId, cid), text));
+  const editEnd = (cid: string) => (setEditing(null), Dr.dropDraft(Dr.commentDraftKey(noteId, cid)));
   const box = useRef<HTMLElement>(null);
   if (!n) return null;
   const by = ws.profile?.name || undefined;
@@ -107,7 +122,7 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
     if (!t) return;
     const cid = newId();
     dispatch({ type: 'commentAdd', id: noteId, text: t, cid, by });
-    setDraft('');
+    kept.clear();
     tell(T.added, () => dispatch({ type: 'commentDelete', id: noteId, cid }));
   };
   const focusOf = (cid: string) => window.setTimeout(() => box.current?.querySelector<HTMLElement>(`[data-cm="${cid}"] button`)?.focus(), 0);
@@ -138,8 +153,10 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
             autoFocus
             label={T.editOf(who)}
             value={editing.text}
-            onChange={(text) => setEditing({ cid: e.id!, text })}
-            onCancel={() => (setEditing(null), focusOf(e.id!))}
+            restored={editing.restored}
+            onDiscard={() => (editEnd(e.id!), focusOf(e.id!))}
+            onChange={(text) => editTo(e.id!, text)}
+            onCancel={() => (editEnd(e.id!), focusOf(e.id!))}
             onSave={() => {
               if (!editing) return;
               const old = e.text ?? '';
@@ -147,7 +164,7 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
                 dispatch({ type: 'commentEdit', id: noteId, cid: e.id!, text: editing.text });
                 tell(T.changed, () => dispatch({ type: 'commentEdit', id: noteId, cid: e.id!, text: old }));
               }
-              setEditing(null);
+              editEnd(e.id!);
               focusOf(e.id!);
             }}
           />
@@ -195,7 +212,7 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
           onChange={(x) => setAll(x === 'a')}
         />
       </div>
-      <Editor ws={ws} label={T.label} value={draft} onChange={setDraft} onSave={save} />
+      <Editor ws={ws} label={T.label} value={draft} onChange={kept.set} onSave={save} restored={kept.restored} onDiscard={kept.clear} />
       {msg && (
         <p className="sheet__msg" role="status">
           {msg.text}

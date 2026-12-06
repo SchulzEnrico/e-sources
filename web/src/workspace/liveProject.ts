@@ -7,6 +7,7 @@
  */
 import type { Note, Project, Workspace } from './types';
 import { createNote, notesOf } from './notes';
+import { unionTrail } from './staleMerge';
 import { headText } from './sheets';
 import { ME_ID, ensureMe } from './persons';
 import { LIVE_CHANGES, LIVE_ITEMS, LIVE_STAND, type LiveItem } from './liveProjectData';
@@ -160,6 +161,8 @@ export function refreshLiveProject(ws: Workspace, now = Date.now()): Workspace {
   let next = ensureMe(ws);
   const old = (next.projects ?? []).find((p) => p.id === LIVE_PROJECT);
   const project = liveProject(now, old);
+  // V303 (Regel: Kommentare gehören immer dem Anwender): Kommentare an Claudes Notizen überleben das Aktualisieren
+  const kept = new Map(notesOf(next).filter((n) => n.id.startsWith(NOTE_PREFIX)).map((n) => [n.id, (n.trail ?? []).filter((e) => e.what === 'comment')] as const).filter(([, c]) => c.length));
   next = { ...next, projects: [...(next.projects ?? []).filter((p) => p.id !== LIVE_PROJECT), project], notes: notesOf(next).filter((n) => !n.id.startsWith(NOTE_PREFIX)) };
   const groups = [...new Set(LIVE_ITEMS.map((i) => i.group))];
   const ms: [string, string, string][] = [
@@ -210,6 +213,7 @@ export function refreshLiveProject(ws: Workspace, now = Date.now()): Workspace {
     };
     next = createNote(next, init, { id: `${NOTE_PREFIX}c${ch.no}`, now }).ws;
   }
+  if (kept.size) next = { ...next, notes: notesOf(next).map((n) => (kept.has(n.id) ? { ...n, trail: unionTrail(n.trail ?? [], kept.get(n.id)!) } : n)) };
   return next;
 }
 

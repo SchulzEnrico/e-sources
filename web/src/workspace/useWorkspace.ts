@@ -11,7 +11,7 @@ import { openInNewSlot } from './send';
 import { useEffect, useReducer, useRef } from 'react';
 import * as LU from './layoutUndo';
 import type { Lines, Orientation, ScreenClassId, ScreenSetup } from './screen';
-import { WORKSPACE_KEY, loadWorkspace, parseWorkspace, saveWorkspace } from './storage';
+import { WORKSPACE_KEY, loadWorkspace, newerStored, noteKnown, parseWorkspace, saveWorkspace } from './storage';
 import { PROBE } from './probe';
 import { type Profile, setProfile } from './profile';
 import * as Win from './windows';
@@ -633,7 +633,9 @@ export function reducer(ws: Workspace, a: Action): Workspace {
   return LIVE_FREE.has(a.type) ? done : Lv.keepLive(ws, done);
 }
 /** F-235 (V136): Aktionen, die das Live-Projekt trotz Schreibschutz ändern dürfen. */
-const LIVE_FREE = new Set<Action['type']>(['remote', 'replace', 'exchange', 'liveProject']);
+// V303 (Regel: online muss alles richtig funktionieren; Kommentare gehören immer dem Anwender): Kommentare am
+// Live-Projekt sind nie gesperrt – sie bleiben auch beim Aktualisieren (refreshLiveProject).
+const LIVE_FREE = new Set<Action['type']>(['remote', 'replace', 'exchange', 'liveProject', 'commentAdd', 'commentEdit', 'commentDelete', 'commentPut']);
 
 function step(ws: Workspace, a: Action): Workspace {
   switch (a.type) {
@@ -1544,7 +1546,9 @@ function step(ws: Workspace, a: Action): Workspace {
 /**
  * Arbeitsfläche mit automatischem Speichern im Browser. F-27: Ändert ein anderes Fenster (oder
  * Tab) der Anwendung den gespeicherten Stand, meldet der Browser das per storage-Ereignis; der
- * neue Stand wird übernommen, ohne ihn zurückzuschreiben. Es gilt die letzte Änderung.
+ * neue Stand wird übernommen, ohne ihn zurückzuschreiben. V303: Ein Fenster mit veraltetem Stand überschreibt nicht
+ * mehr („die letzte Änderung gilt“ ist abgelöst) – beim Speichern wird zusammengeführt (staleMerge.ts), beim Aufwachen
+ * übernommen.
  */
 export function useWorkspace() {
   // V277: leere Entwürfe aus einer beendeten Sitzung fallen beim Start weg (wie beim leeren Schließen, samt eigener Quellen)
@@ -1571,14 +1575,42 @@ export function useWorkspace() {
   }).current;
   useEffect(() => {
     if (ws === remote.current) return;
-    saveWorkspace(ws);
+    // V303: hat ein anderes Fenster inzwischen gespeichert, kommt der zusammengeführte Stand zurück – übernehmen
+    const out = saveWorkspace(ws);
+    if (out !== ws) {
+      remote.current = out;
+      raw({ type: 'remote', ws: out });
+    }
   }, [ws]);
+  // V303: Aufwachen (Tab war im Hintergrund oder schlief) – verpasste Änderungen anderer Fenster sofort übernehmen
+  useEffect(() => {
+    const wake = () => {
+      if (PROBE || document.visibilityState === 'hidden') return;
+      const cur = newerStored();
+      if (!cur) return;
+      try {
+        const next = parseWorkspace(JSON.parse(cur));
+        if (!next) return;
+        noteKnown(cur);
+        remote.current = next;
+        raw({ type: 'remote', ws: next });
+      } catch {
+        // unlesbar: eigenen behalten, beim Speichern wird zusammengeführt
+      }
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('pageshow', wake);
+    document.addEventListener('resume', wake);
+    return () => (document.removeEventListener('visibilitychange', wake), window.removeEventListener('focus', wake), window.removeEventListener('pageshow', wake), document.removeEventListener('resume', wake));
+  }, []);
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (PROBE || e.key !== WORKSPACE_KEY || !e.newValue) return;
       try {
         const next = parseWorkspace(JSON.parse(e.newValue));
         if (!next) return;
+        noteKnown(e.newValue);
         remote.current = next;
         raw({ type: 'remote', ws: next });
       } catch {

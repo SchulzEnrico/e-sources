@@ -13949,3 +13949,27 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 body.gesture .hold, .hold:active { cursor: grabbing; }
 @media (pointer: coarse) { .hold { width: 28px; min-height: 36px; } }
 @media (forced-colors: active) { .hold { color: ButtonText; } }
+
+/* V303 (Regel Enrico 06.12.): Entwurf – nach dem Neuladen wiederhergestellte Eingabe, am Ort gekennzeichnet */
+.draft__mark { margin: 0 0 4px; padding: 4px 8px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: rgba(var(--accent-rgb), 0.09); border: 1px dashed rgba(var(--accent-rgb), 0.6); color: var(--text); }
+.draft__tag { font-weight: 700; padding: 0 6px; border-radius: 6px; border: 1px solid rgba(var(--accent-rgb), 0.8); }
+.draft__hint { flex: 1 1 12em; }
+.draft__chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 6px; font-size: var(--fs-aside); line-height: 1.6; border: 1px dashed rgba(var(--accent-rgb), 0.7); background: rgba(var(--accent-rgb), 0.12); color: var(--text); white-space: nowrap; }
+.sign--at { font-weight: 700; }
+.sign--wait { white-space: normal; max-width: 22em; line-height: 1.25; }
+.sheet__signs:empty { display: none; }
+
+/* V303 (Wunsch Enrico 06.12. 09:46): neue Kommentare laufen in der Zeile durch – ohne die Aufgabe zu öffnen */
+.tick { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 14em; min-width: min(14em, 100%); max-width: 100%; box-sizing: border-box; margin-left: 6px; padding: 2px 6px 2px 2px; border-radius: 99px; font-size: var(--fs-aside); line-height: 1.3; border: 1px solid rgba(var(--accent-rgb), 0.55); background: rgba(var(--accent-rgb), 0.1); color: var(--text); overflow: hidden; }
+.tick__tag { flex: none; font-weight: 700; padding: 0 6px; border-radius: 99px; border: 1px solid rgba(var(--accent-rgb), 0.8); }
+.tick__win { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent); mask-image: linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent); }
+.tick__run { display: inline-flex; white-space: nowrap; animation: tick-run var(--tick-s, 12s) linear infinite; }
+.tick__run > span { padding-right: 3em; }
+@keyframes tick-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+:is(li, .kcard, button):hover .tick__run, :is(li, .kcard, button):focus-within .tick__run, button:focus .tick__run { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .tick__run { animation: none; }
+  .tick__run > span + span { display: none; }
+  .tick__run > span { display: block; overflow: hidden; text-overflow: ellipsis; padding-right: 0; }
+  .tick__run { display: block; }
+}

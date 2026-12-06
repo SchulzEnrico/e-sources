@@ -13,7 +13,7 @@ export type PruefPunkt = { nr: number; titel: string; schritte: readonly string[
 
 // V285 (Enrico 18:35 „detaillierter und als Schritt-für-Schritt-Anleitung“): jeder Punkt mit nummerierten Schritten
 export const PRUEFLISTE: readonly PruefPunkt[] = [
-  { nr: 1, titel: "Starttour beim ersten Start", schritte: ["Oben in der Adresszeile von E-Sources Cmd+R drücken (Seite neu laden).", "Warten, bis E-Sources geladen ist."], erwartet: "Die Tour „Erste Schritte“ erscheint einmal mit 10 Schritten. „Weiter →“ bzw. Pfeil rechts führt durch, Esc beendet sie." },
+  { nr: 1, titel: "Starttour beim ersten Start", schritte: ["Die Starttour kommt von selbst nur einmal je Gerät und Browser – danach nicht mehr bei jedem Neuladen (Cmd+R).", "Zum erneuten Ansehen: Zahnrad (Einstellungen) › „Touren“ › „Tour starten“.", "Prüfen, dass dort „Touren automatisch zeigen“ eingeschaltet ist.", "Für den echten ersten Start: E-Sources in einem anderen Browser oder einem privaten Fenster öffnen."], erwartet: "Die Tour „Willkommen bei E-Sources“ erscheint mit 8 Schritten. „Weiter →“ bzw. Pfeil rechts führt durch, Esc beendet sie. Im frischen Browser startet sie nach dem Laden von selbst." },
   { nr: 2, titel: "Im leeren Tab recherchieren", schritte: ["Source Desk öffnen: oben das Rad „Arbeitsweise“ auf „Sources“ drehen.", "In einem Portal oben auf „+“ klicken (neuer Tab).", "In die Adresszeile eine Adresse (z. B. wikipedia.org) oder einen Suchbegriff tippen.", "Enter drücken."], erwartet: "Die Seite bzw. die Web-Suche öffnet im neuen Tab." },
   { nr: 3, titel: "Seite mit dem Stern merken", schritte: ["Eine Seite in einem Portal-Tab offen haben.", "In der Adresszeile auf den Stern klicken."], erwartet: "Das Formular „Source speichern“ geht auf; Titel und Kategorie sind schon ausgefüllt." },
   { nr: 4, titel: "Notiz zur Seite", schritte: ["Im Source Desk eine Seite in einem Portal offen haben.", "Alt/⌥+N drücken."], erwartet: "Eine neue Notiz öffnet sich neben der Seite; unter „Quellen“ steht diese Seite." },
@@ -129,7 +129,17 @@ export const PRUEFLISTE: readonly PruefPunkt[] = [
   { nr: 114, titel: "Rad „Sortieren“ in Notiz-Bibliothek und Dokumente-Liste", schritte: ["Cockpit › Library › Notizen öffnen.", "Rechts neben den Feldern steht „Sortieren“ mit einem Glasknopf – mit Tab hinspringen und Pfeil hoch/runter drücken (oder darüber scrollen).", "Nacheinander „Zuletzt geändert“, „Titel A–Z“, „Zustand“ und wieder „Wie angelegt“ wählen und auf die Liste schauen.", "Cockpit › Notizen › Zeigen „Dokumente“: dasselbe Rad mit „Neueste zuerst“, „Name A–Z“, „Art“.", "Seite neu laden."], erwartet: "Beide Listen haben das Rad an derselben Stelle und mit derselben Bedienung; die Liste ordnet sich sofort um, „Zustand“ zeigt offene Arbeit zuerst und Erledigtes zuletzt. Nach dem Neuladen ist die Wahl je Liste noch da. „Mehrere …“ und Filter arbeiten mit der sortierten Liste." },
   { nr: 115, titel: "Notizblock zeigt das Projekt; neues Dokument erbt das Projekt der Notiz", schritte: ["Einen Notizblock öffnen, in dem Notizen aus verschiedenen Projekten (oder mit und ohne Projekt) stehen.", "Auf die Zeilen der Liste schauen.", "Einen Notizblock öffnen, in dem alle Notizen im selben Projekt stehen.", "Eine Notiz mit Projekt öffnen, „+ Dokument …“ › „Neues Text-Dokument“, das Dokument schließen.", "Cockpit › Notizen › Zeigen „Dokumente“ öffnen."], erwartet: "Bei gemischten Projekten steht unter dem Titel „· Projektname“ (lange Namen gekürzt); stehen alle im selben Projekt, fehlt die Angabe. Das neue Dokument steht in der Dokumente-Liste mit dem Projekt der Notiz." },
   { nr: 116, titel: "Griff ⠿ zum Verschieben in Pads und Slots", schritte: ["Auf einem Desk mit mehreren Slots vorn im Slot-Titel den Griff ⠿ suchen (vor dem Namen).", "Den Griff mit der Maus greifen und den Slot auf die Mitte bzw. den Rand eines anderen Slots ziehen.", "Im Notes & Docs Desk (oder Task Desk) mit zwei Pads im Pad-Kopf den Griff ⠿ (rechts neben dem X) greifen und an den Rand des anderen Pads ziehen.", "Auf einem Desk mit nur einem Pad bzw. nur einem Slot am Griff ziehen."], erwartet: "Der Griff ist immer sichtbar, auch wenn Reiter und Knöpfe die Kopfleiste füllen; der Zeiger zeigt „greifen“. Beim Ziehen erscheint die gestreifte Anzeige (Rand = andocken, Mitte = tauschen). Gibt es kein Ziel, erscheint am Ort die Meldung „Hier liegt nur ein Pad …“ bzw. „Hier gibt es nur einen Slot …“ statt dass nichts passiert." },
+  { nr: 117, titel: "Ungespeicherte Eingaben überleben das Neuladen", schritte: ["Eine Aufgabe öffnen (Kartenfenster) und unter „Kommentare und Aktivität“ einen Kommentar tippen – nicht speichern.", "Cmd+R drücken (Seite neu laden).", "Auf die Aufgabe in der Liste schauen, dann die Aufgabe wieder öffnen.", "Dasselbe mit Feedback (Alt/⌥+F, Titel tippen) und dem Parkplatz probieren.", "Einmal „Speichern“ drücken, einmal „Verwerfen“."], erwartet: "Der Text ist nach dem Neuladen wieder im Feld, darüber steht „Entwurf – noch nicht gespeichert …“ mit „Verwerfen“. In der Liste trägt die Aufgabe das Zeichen „✎ Entwurf“. Nach Speichern oder Verwerfen sind Kennzeichen und Zeichen weg. Felder, die beim Verlassen speichern (z. B. Projektformulare), behalten die Eingabe ebenfalls." },
+  { nr: 118, titel: "Zeile zeigt Kommentare, Erwähnungen und worauf die Aufgabe wartet", schritte: ["An einer Aufgabe einen Kommentar mit „@ Person …“ speichern.", "Einer anderen Aufgabe einen offenen Vorgänger geben (oder Zustand „wartet“ mit Grund).", "Die Liste in To-do, Kanban und Matrix ansehen."], erwartet: "Die Zeile zeigt das Sprechblasen-Zeichen mit der Zahl der Kommentare und „@Name“ der erwähnten Personen (bei mehr als zwei „+n“). Statt nur „wartet“ steht, worauf: „wartet auf „Titel““, „wartet bis TT.MM.JJJJ“ oder „wartet: Grund“. Alle Zeichen haben Worte, nicht nur Farbe." },
+  { nr: 119, titel: "Neue Kommentare laufen in der Zeile durch – nur für Erwähnte", schritte: ["Eine Person bittet dich in einem Kommentar mit „@Dein Name“ um etwas (oder du legst zum Probieren unter anderem Profilnamen so einen Kommentar an).", "Die Liste ansehen, ohne die Aufgabe zu öffnen; mit der Maus auf das Laufband zeigen.", "Das Pad schmal ziehen.", "Die Aufgabe öffnen und wieder schließen."], erwartet: "In der Zeile steht „Neu 1“ und der Kommentar läuft durch („Name: Text“); Maus darauf oder Fokus hält es an. Wer nicht erwähnt ist, sieht kein Laufband (nur Sprechblase und @Name). Bei wenig Platz rutscht das Laufband in eine zweite Zeile und die Zeile wird höher. Nach dem Öffnen ist es weg. Bei „Bewegung reduzieren“ steht der Text still." },
+  { nr: 120, titel: "Gespeicherte Kommentare gehen nie verloren – mehrere Fenster, Live-Projekt", schritte: ["E-Sources in zwei Fenstern öffnen (z. B. einen Desk in eigenem Fenster).", "Im ersten Fenster an einer Aufgabe einen Kommentar speichern.", "Ins zweite Fenster wechseln, dort an einer anderen Aufgabe etwas ändern (z. B. umbenennen).", "Im ersten Fenster die erste Aufgabe wieder öffnen.", "Online: an einer Aufgabe des Projekts „E-Sources“ einen Kommentar speichern und die Seite neu laden."], erwartet: "Der Kommentar ist in beiden Fenstern da, die Umbenennung auch – kein Fenster überschreibt das andere. Online bleibt der Kommentar am Live-Projekt stehen (wird nicht zurückgenommen) und ist nach dem Neuladen noch da." },
 ];
+
+/** V303: frühere Fassungen einzelner Punkte – steht eine Aufgabe noch genau in so einer Fassung da (von Enrico nicht
+ *  verändert), bekommt sie beim nächsten Laden den neuen Text. */
+export const PRUEF_ALT: Record<number, PruefPunkt[]> = {
+  1: [{ nr: 1, titel: "Starttour beim ersten Start", schritte: ["Oben in der Adresszeile von E-Sources Cmd+R drücken (Seite neu laden).", "Warten, bis E-Sources geladen ist."], erwartet: "Die Tour „Erste Schritte“ erscheint einmal mit 10 Schritten. „Weiter →“ bzw. Pfeil rechts führt durch, Esc beendet sie." }],
+};
 
 export const PRUEFLISTE_VIEW = 'pruefliste-testphase';
 export const PRUEFLISTE_NAME = 'Prüfliste Testphase';
@@ -137,7 +147,8 @@ export const pruefId = (nr: number) => `pruef-${nr}`;
 /** Was schon einmal angelegt wurde (je Gerät gemerkt) – Gelöschtes kommt nicht wieder. `rev`: Stand der Texte. */
 export type PruefSeen = { view: boolean; nrs: number[]; rev?: number };
 /** Stand der Texte; steigt, wenn die Anleitungen neu geschrieben werden (unveränderte Aufgaben ziehen dann nach). */
-export const PRUEF_REV = 4;
+/** V303: Stand 5 – Texte aus PRUEF_ALT nachziehen. */
+export const PRUEF_REV = 5;
 
 /** Text einer Aufgabe: Überschrift, nummerierte Schritte, „Erwartet“. */
 export function pruefText(p: PruefPunkt): string {
@@ -163,7 +174,9 @@ export function seedPruefliste(ws: Workspace, seen: PruefSeen, list: readonly Pr
   // Texte nachziehen: nur Aufgaben, die noch genau im alten Wortlaut stehen (von Enrico nicht verändert)
   if ((seen.rev ?? 1) < PRUEF_REV) {
     const byNr = new Map(list.map((p) => [pruefId(p.nr), p]));
-    next = { ...next, notes: (next.notes ?? []).map((n) => (byNr.has(n.id) && OLD_V1.test(n.text ?? '') ? { ...n, text: pruefText(byNr.get(n.id)!) } : n)) };
+    const alt = new Map(Object.entries(PRUEF_ALT).map(([nr, ps]) => [pruefId(Number(nr)), new Set(ps.map(pruefText))]));
+    const unchanged = (id: string, text: string) => OLD_V1.test(text) || !!alt.get(id)?.has(text);
+    next = { ...next, notes: (next.notes ?? []).map((n) => (byNr.has(n.id) && unchanged(n.id, n.text ?? '') ? { ...n, text: pruefText(byNr.get(n.id)!) } : n)) };
   }
   for (const p of list) {
     if (s.nrs.includes(p.nr)) continue;

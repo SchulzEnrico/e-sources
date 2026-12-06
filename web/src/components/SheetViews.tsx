@@ -35,6 +35,11 @@ import { CardCover } from './CardCover';
 import { CardFields } from './CardFields';
 import { StarMark } from './StarMark';
 import { Icon } from './Icon';
+import * as RS from '../workspace/rowSigns';
+import * as CS from '../workspace/commentSeen';
+import { useDraftsVersion } from './useKeptDraft';
+import { KEPT_TEXT, ROW_SIGN_TEXT, COMMENT_TEXT } from '../workspace/terms';
+const COMMENT_ME = COMMENT_TEXT.me;
 import { SpaceMenu } from './PanelFrame';
 import * as In from '../workspace/inbox';
 import { INBOX_TEXT, INK_TEXT } from '../workspace/terms';
@@ -223,7 +228,41 @@ const day = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
 export { repeatDone };
 
 /** Kleine Zeichen einer Zeile bzw. Karte (Entscheidung V61: nie Farbe allein). */
+/** V303: Stand „gelesen“ je Gerät; zählt neu, sobald eine Aufgabe geöffnet wurde. */
+function useSeen(): CS.Seen {
+  const [s, setS] = useState(() => CS.readSeen());
+  useEffect(() => {
+    const f = () => setS(CS.readSeen());
+    window.addEventListener(CS.SEEN_EVENT, f);
+    window.addEventListener('storage', f);
+    return () => (window.removeEventListener(CS.SEEN_EVENT, f), window.removeEventListener('storage', f));
+  }, []);
+  return s;
+}
+
+/** V303 (Wunsch Enrico 06.12. 09:46/09:47): neue Kommentare, in denen ich erwähnt bin, laufen in der Zeile durch – Maus darauf oder Fokus hält an,
+ *  bei „Bewegung reduzieren“ steht der Text still (gekürzt, ganz im Hinweis); Bildschirmleser hören ihn ganz. */
+export function NewsTicker({ ws, n }: { ws: Workspace; n: Note }) {
+  const seen = useSeen();
+  const news = CS.newsForMe(ws, n, seen);
+  if (!news.length) return null;
+  const text = CS.tickerText(news, COMMENT_ME);
+  return (
+    <span className="tick" title={`${ROW_SIGN_TEXT.newsHint}\n${text}`}>
+      <span className="tick__tag">{ROW_SIGN_TEXT.newsTag} {news.length}</span>
+      <span className="tick__win" aria-hidden="true">
+        <span className="tick__run" style={{ ['--tick-s' as string]: `${Math.max(8, Math.round(text.length / 6))}s` }}>
+          <span>{text}</span>
+          <span>{text}</span>
+        </span>
+      </span>
+      <span className="sr-only">{`, ${ROW_SIGN_TEXT.news(news.length)}: ${text}`}</span>
+    </span>
+  );
+}
+
 export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
+  const drafts = useDraftsVersion();
   const out: ReactNode[] = [];
   const st = No.stateOf(ws, n).state;
   if (n.important) out.push(<span key="i" className="sign sign--imp">{SHEET_TEXT.important}</span>);
@@ -244,7 +283,9 @@ export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
         <span aria-hidden="true">↻</span> {DUE_TEXT.repeats[n.repeat]}
       </span>);
   }
-  if (st === 'waiting') out.push(<span key="w" className="sign">{SHEET_TEXT.waiting}</span>);
+  // V303 (Wunsch Enrico 06.12.): worauf die Aufgabe wartet – mit Grund, nicht nur „wartet“
+  const rs = RS.rowSigns(ws, n, drafts);
+  if (st === 'waiting') out.push(<span key="w" className="sign sign--wait" title={rs.waits}>{rs.waits ?? SHEET_TEXT.waiting}</span>);
   if (st === 'review') out.push(<span key="r" className="sign">{NOTE_TEXT.states.review}</span>);
   // V94 (P4/P8): Aufwand und Zuständig (Kennzeichen wie Trello-Mitglieder); „delegiert“ nur, wenn noch an diese Person
   // V111 (F-226 G7): mit Einsätzen gerechnet, Hand-Eingabe geht vor
@@ -260,7 +301,17 @@ export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
   if (src) out.push(<span key="s" className="sign" title={NS.SOURCE_LINK_TEXT.clip(src)} aria-label={NS.SOURCE_LINK_TEXT.clip(src)}><Icon name="clip" size={11} /> {src}</span>);
   const p = No.progress(ws, n.id);
   if (p.total) out.push(<span key="p" className="sign" title={SHEET_TEXT.sub(p.done, p.total)}>{p.done}/{p.total}</span>);
-  return out.length ? <span className="sheet__signs">{out}</span> : null;
+  // V303 (Wunsch Enrico 06.12.): Kommentare, Erwähnungen und ungespeicherter Entwurf direkt in der Zeile
+  if (rs.comments) out.push(<span key="cm" className="sign sign--cm" title={ROW_SIGN_TEXT.comments(rs.comments)} aria-label={ROW_SIGN_TEXT.comments(rs.comments)}><Icon name="comment" size={11} /> {rs.comments}</span>);
+  if (rs.mentions.length) out.push(<span key="at" className="sign sign--at" title={ROW_SIGN_TEXT.mentions(rs.mentions)} aria-label={ROW_SIGN_TEXT.mentions(rs.mentions)}>{RS.mentionShort(rs.mentions)}</span>);
+  if (rs.draft) out.push(<span key="dr" className="sign draft__chip" title={KEPT_TEXT.rowHint}>✎ {KEPT_TEXT.row}</span>);
+  // V303 (Enrico 09:50): Laufband neben den Zeichen; wird es eng, rutscht es in eine eigene Zeile und die Zeile wächst
+  return (
+    <>
+      {out.length > 0 && <span className="sheet__signs">{out}</span>}
+      <NewsTicker ws={ws} n={n} />
+    </>
+  );
 }
 
 /**
@@ -275,6 +326,10 @@ export function CardWindow(props: { ws: Workspace; dispatch: Dispatch<Action>; n
   useEffect(() => {
     // V286: Regel „Ein Fenster öffnet immer oben“ – X oben links sichtbar und fokussiert
     openAtTop(box.current, '.cardwin__x');
+    // V303: Öffnen liest die neuen Kommentare – beim Schließen ebenso (was während des Lesens kam)
+    CS.markSeen(noteId);
+    return () => CS.markSeen(noteId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!n) return null;
   const key = (e: KeyboardEvent) => {

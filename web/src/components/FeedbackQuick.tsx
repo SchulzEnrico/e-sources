@@ -7,6 +7,8 @@
  */
 import { FIXED_TEXT } from '../workspace/terms';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import * as Dr from '../workspace/drafts';
+import { DraftMark } from './DraftMark';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace, Workspace } from '../workspace/types';
 import { FEEDBACK_KINDS, kindName, mustMissing, mustOf, similarFeedback, type FeedbackText } from '../workspace/feedback';
 import type { FeedbackSeverity } from '../workspace/types';
@@ -25,6 +27,9 @@ export type Anchor = { top: number; left: number; bottom: number; right: number 
 
 /** F-221 (FB4): aus einem ⋮-Menü (Portal, Pad) heraus öffnen – App hört darauf. */
 export const FEEDBACK_EVENT = 'esource:feedback';
+/** V303: Schlüssel des Entwurfs im Gerätespeicher (workspace/drafts.ts). */
+export const FB_DRAFT = 'feedback:quick';
+
 export function askFeedback(kind?: FeedbackKind) {
   // Anker = Knopf des gerade offenen Menüs (Safari fokussiert geklickte Knöpfe nicht)
   const from = document.querySelector('.menu > button[aria-expanded="true"]') ?? document.activeElement;
@@ -78,7 +83,18 @@ export function FeedbackQuick(props: {
   const dlg = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<FeedbackKind>(props.kind ?? 'bug');
-  const [title, setTitle] = useState('');
+  const kindInit = useRef(true);
+  // V303: ungespeicherte Eingaben überleben das Neuladen (Entwurf „feedback:quick“: Art, Titel, Pflichtfelder)
+  const kept0 = useRef<{ kind?: FeedbackKind; title?: string; vals?: Record<string, string> } | null>(null);
+  if (kept0.current === null) {
+    try {
+      kept0.current = JSON.parse(Dr.draftOf(FB_DRAFT)?.v ?? '{}');
+    } catch {
+      kept0.current = {};
+    }
+  }
+  const [restored, setRestored] = useState(() => !!(kept0.current?.title || Object.values(kept0.current?.vals ?? {}).some((x) => x)));
+  const [title, setTitle] = useState(kept0.current?.title ?? '');
   // F-225 (P2/P3): Rad „An“ – E-Sources oder ein Projekt, im Projekt die Instanz
   const targets = Pj.reportableProjects(props.ws);
   const [to, setTo] = useState<string>(props.project && Pj.projectById(props.ws, props.project) ? props.project : APP);
@@ -117,7 +133,18 @@ export function FeedbackQuick(props: {
     requestAnimationFrame(() => dlg.current?.querySelector<HTMLElement>('.fbq__spotbtn')?.focus());
   }, [picking, spot]);
   // V293: Pflichtfelder je Art (feedback.ts MUST) – Werte bleiben beim Wechsel der Art erhalten
-  const [vals, setVals] = useState<Partial<Record<FeedbackText | 'severity', string>>>({});
+  const [vals, setVals] = useState<Partial<Record<FeedbackText | 'severity', string>>>(() => (kept0.current?.vals ?? {}) as Partial<Record<FeedbackText | 'severity', string>>);
+  useEffect(() => {
+    if (kindInit.current && kept0.current?.kind && !props.kind) setKind(kept0.current.kind);
+    kindInit.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (kindInit.current) return;
+    const has = title.trim() || Object.values(vals).some((x) => (x ?? '').trim());
+    Dr.keepDraft(FB_DRAFT, has ? JSON.stringify({ kind, title, vals }) : '');
+  }, [kind, title, vals]);
+  const discardDraft = () => (Dr.dropDraft(FB_DRAFT), setRestored(false), setTitle(''), setVals({}));
   const must = mustOf(kind, toProject?.feedbackForm);
   const missing = mustMissing(kind, vals, toProject?.feedbackForm);
   const setVal = (k: FeedbackText | 'severity', v: string) => setVals((o) => ({ ...o, [k]: v }));
@@ -189,6 +216,8 @@ export function FeedbackQuick(props: {
     if (!id) return;
     if (then === 'elaborate' && props.onElaborate) return props.onElaborate(id);
     setSaved({ id, title: t });
+    Dr.dropDraft(FB_DRAFT);
+    setRestored(false);
     // Fokus auf die Meldung, damit Rückgängig und 1–5 per Tastatur erreichbar sind
     setTimeout(() => dlg.current?.querySelector<HTMLElement>('.fbq__saved button')?.focus(), 0);
   };
@@ -229,6 +258,7 @@ export function FeedbackQuick(props: {
       </header>
       {!saved ? (
         <div className="fbq__body">
+          {restored && <DraftMark onDiscard={discardDraft} />}
           <p id="fbq-intro" className="fbq__intro">{T.intro}</p>
           <div className="fbq__kind">
             <span className="fbq__label" id="fbq-kind">{T.kindLabel}</span>

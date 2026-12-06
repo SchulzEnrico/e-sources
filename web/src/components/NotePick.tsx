@@ -4,7 +4,8 @@
  * Leiste mit Zahl, Aktionen, Alle/Keine, Fertig; Meldung unter der Leiste mit Fokus auf „Rückgängig“, danach ist die
  * Auswahl wieder da; Esc in Leiste oder Liste beendet die Auswahl (Fokus auf „Mehrere …“).
  * Aktionen: mit Source verknüpfen, von der gefilterten Source lösen (V299), archivieren (V300) und – im Notizblock –
- * in ein anderes Sheet verschieben (V300, Ziele wie „Verschieben nach …“, Taste V).
+ * in ein anderes Sheet verschieben (V300, Ziele wie „Verschieben nach …“, Taste V); V301: einem Projekt zuordnen oder
+ * vom Projekt lösen (wie das Feld „Projekt“ in der Notiz).
  */
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import type { Bookmark, Note, Workspace } from '../workspace/types';
@@ -12,6 +13,7 @@ import type { Action } from '../workspace/useWorkspace';
 import * as NS from '../workspace/noteSources';
 import * as NB from '../workspace/noteBulk';
 import * as Sh from '../workspace/sheets';
+import * as Pj from '../workspace/projects';
 import { LIB_TEXT, TASKS_TEXT } from '../workspace/terms';
 import { NoticeLine, useNotice } from './SheetViews';
 
@@ -37,6 +39,7 @@ export function useNotePick(o: {
   const [at, setAt] = useState(false);
   const [linkTo, setLinkTo] = useState('');
   const [moveTo, setMoveTo] = useState('');
+  const [projTo, setProjTo] = useState('');
   const { notice: noticeRaw, shown: msg } = useNotice();
   const picked = pick ? shown.filter((n) => pick.has(n.id)) : [];
   const allPicked = !!shown.length && picked.length === shown.length;
@@ -114,6 +117,21 @@ export function useNotePick(o: {
       for (const m of back) dispatch({ type: 'sheetMoveTo', note: m.id, from: target.id, to: from, by, ...(m.at ? { at: m.at } : {}) });
     });
   };
+  // V301: „Projekt zuordnen“ – '-' = kein Projekt (lösen); gleiche Meldung und „Rückgängig“ wie „Archivieren“
+  const projList = [...Pj.projectsOf(ws)].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const projName = projTo === '-' ? '' : (Pj.projectById(ws, projTo)?.name ?? '');
+  const projReady = projTo === '-' || !!projName;
+  const assign = () => {
+    if (!dispatch || !picked.length || !projReady) return;
+    const ids = picked.map((n) => n.id);
+    const project = projTo === '-' ? undefined : projTo;
+    const r = NB.projectNotes(ws, ids, project);
+    setAt(true);
+    if (!r.before.length) return noticeRaw({ text: LIB_TEXT.manyNone });
+    dispatch({ type: 'noteProjectMany', ids, ...(project ? { project } : {}) });
+    const before = r.before;
+    done(LIB_TEXT.projectedMany(before.length, projName, ids.length - before.length), before[0].id, ids, () => dispatch({ type: 'notesBack', before }));
+  };
   const linkSource = ws.bookmarks.find((b) => b.id === linkTo);
   const linkList = [...ws.bookmarks].sort((a, b) => a.title.localeCompare(b.title, 'de'));
   /** V298-Regel: Esc in Leiste oder Liste beendet die Auswahl, Fokus auf „Mehrere …“ */
@@ -170,6 +188,25 @@ export function useNotePick(o: {
             {LIB_TEXT.linkSet}
           </button>
         </span>
+        {(projList.length > 0 || picked.some((n) => n.project)) && (
+          <span className="tdk__pickset" role="group" aria-label={LIB_TEXT.projHint}>
+            <label className="tdk__picklbl">
+              {LIB_TEXT.projTo}
+              <select value={projTo} onChange={(e) => setProjTo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && projReady && (e.preventDefault(), assign())}>
+                <option value="">{LIB_TEXT.projChoose}</option>
+                <option value="-">{LIB_TEXT.projNone}</option>
+                {projList.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="help__run" disabled={!picked.length || !projReady} onClick={assign} title={LIB_TEXT.projHint}>
+              {LIB_TEXT.projSet}
+            </button>
+          </span>
+        )}
         {o.srcNow && (
           <button type="button" className="help__run" disabled={!picked.length} onClick={() => o.srcNow && many('noteUnlinkMany', o.srcNow)} title={LIB_TEXT.unlinkHint}>
             {LIB_TEXT.unlinkFrom(o.srcNow.title)}

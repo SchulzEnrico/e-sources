@@ -13915,3 +13915,14 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .nblock__side .libnotes__pick .tdk__picklbl { flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 2px; }
 .nblock__item.is-picked { box-shadow: inset 0 0 0 2px var(--accent); }
 .nblock__item.is-picked .nblock__title { font-weight: 700; }
+/* V301: Mehrfachauswahl auch in der Kanban-Tabelle – gleiche Markierung (Rahmen und Gewicht, keine neue Fläche) */
+.ktab__tick.tdk__pick { font-size: 15px; line-height: 1; color: var(--text); background: none; border: 0; padding: 0 4px 0 0; cursor: pointer; vertical-align: middle; }
+.ktab tr.is-picked .ktab__open { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 6px; font-weight: 700; padding: 1px 5px; }
+/* V301 (Regel Lesbarkeit, schmale Liste): je Aktion steht die Beschriftung oben, Feld und Knopf darunter in einer Zeile –
+   die Leiste bleibt so kurz, dass die Notizen darunter sichtbar bleiben */
+.nblock__side .libnotes__pick .tdk__pickset { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 6px; width: 100%; }
+.nblock__side .libnotes__pick .tdk__picklbl { flex: 1 1 auto; min-width: 0; flex-direction: column; align-items: stretch; gap: 3px; }
+.nblock__side .libnotes__pick .tdk__picklbl select { max-width: none; width: 100%; min-width: 0; }
+.nblock__side .libnotes__pick .tdk__pickset > button { flex: none; }
+/* V301: Projekt in der Zeile der Notiz-Bibliothek – gleiche Farbe wie Zustand und Sources */
+.libnotes__pname { white-space: nowrap; display: inline-block; max-width: 12em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }

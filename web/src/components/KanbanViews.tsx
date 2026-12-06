@@ -7,7 +7,7 @@
  * (die Uhrzeit bleibt), Rückgängig am Ort. Logik in workspace/kanbanViews.ts.
  */
 import { uiLocale } from '../workspace/lang';
-import { type Dispatch, type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
+import { type Dispatch, type DragEvent, type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
@@ -21,7 +21,7 @@ import { TagChips } from './KanbanTags';
 import { MirrorSign } from './CardMirrors';
 import { OptChip } from './CardFields';
 import * as CFd from '../workspace/cardFields';
-import { FIELD_TEXT, VOTE_TEXT } from '../workspace/terms';
+import { FIELD_TEXT, TASKS_TEXT, VOTE_TEXT } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 
@@ -55,11 +55,22 @@ function useSetDue(p: Common) {
 
 export type { Common as KViewProps };
 
+/** V301: Mehrfachauswahl wie im Board (useTaskPick aus SheetViews) – nur die Teile, die die Tabelle braucht */
+export interface TablePick {
+  pick: Set<string> | null;
+  on: (n: Note) => boolean;
+  toggle: (id: string) => void;
+  tick: (n: Note, t: string, className: string) => ReactNode;
+  esc: (e: KeyboardEvent<HTMLElement>) => boolean;
+  mark: (n: Note) => string;
+}
+
 // ---------- Tabelle ----------
 
 type SortKey = Exclude<KV.TableSort, 'board'>;
 
-export function KanbanTable(p: Common) {
+export function KanbanTable(p: Common & { pick?: TablePick }) {
+  const tp = p.pick;
   const { ws, v } = p;
   const [sort, setSort] = useState<{ by: KV.TableSort; desc: boolean }>({ by: 'board', desc: false });
   const setDue = useSetDue(p);
@@ -107,7 +118,7 @@ export function KanbanTable(p: Common) {
             {fdefs.map((f) => head(`f:${f.id}`))}
           </tr>
         </thead>
-        <tbody>
+        <tbody onKeyDown={(e) => void tp?.esc(e)}>
           {rows.map(({ note: n, col }) => {
             const s = No.shownNote(n);
             const t = titleOf(n);
@@ -115,9 +126,18 @@ export function KanbanTable(p: Common) {
             const cl = Sh.checklistOf(n);
             const dk = dueKind(s);
             return (
-              <tr key={n.id} className={No.isFinished(n.state) ? 'is-done' : undefined}>
+              <tr key={n.id} className={`${No.isFinished(n.state) ? 'is-done' : ''}${tp?.mark(n) ?? ''}`.trim() || undefined}>
                 <th scope="row">
-                  <button type="button" className="ktab__open" data-row={n.id} title={T.openRow(t)} onClick={() => p.onOpen(n.id)}>
+                  {/* V301: in der Auswahl Kästchen davor, Klick/Leertaste auf den Titel wählt (wie die Karte im Board) */}
+                  {tp?.on(n) && tp.tick(n, t, 'ktab__tick')}
+                  <button
+                    type="button"
+                    className="ktab__open"
+                    data-row={n.id}
+                    title={tp?.on(n) ? TASKS_TEXT.pickRow(t) : T.openRow(t)}
+                    aria-label={tp?.on(n) ? TASKS_TEXT.pickState(t, !!tp.pick?.has(n.id)) : undefined}
+                    onClick={() => (tp?.on(n) ? tp.toggle(n.id) : p.onOpen(n.id))}
+                  >
                     {t}
                   </button>
                   {/* V127 (K9): Spiegel auch in der Tabelle kennzeichnen */}

@@ -4728,7 +4728,7 @@ export const LIB_TEXT = {
   srcFound: (t: string, n: number) => `${n === 1 ? '1 Notiz' : `${n} Notizen`} zu „${t}“`,
   // V299: Mehrfachauswahl in der Notiz-Bibliothek (gleiche Leiste wie bei Aufgaben)
   pickMode: 'Mehrere …',
-  pickModeHint: 'Mehrere Notizen wählen und gemeinsam mit einer Source verknüpfen, davon lösen oder archivieren',
+  pickModeHint: 'Mehrere Notizen wählen und gemeinsam mit einer Source verknüpfen, davon lösen, einem Projekt zuordnen oder archivieren',
   pickBar: 'Auswahl in der Notiz-Bibliothek',
   pickDoneHint: 'Mehrfachauswahl beenden – Enter öffnet eine Notiz wieder im Pad',
   linkTo: 'Mit Source verknüpfen',
@@ -4754,6 +4754,21 @@ export const LIB_TEXT = {
   archiveHint: 'Die gewählten Notizen archivieren – sie bleiben erhalten und sind über „Rückgängig“ oder den Zustand wieder da',
   archivedMany: (n: number, rest: number) =>
     `${n === 1 ? '1 Notiz' : `${n} Notizen`} archiviert${rest ? ` · ${rest} ${rest === 1 ? 'war' : 'waren'} schon archiviert` : ''}.`,
+  // V301: Notiz-Bibliothek nach Projekt filtern
+  projPick: 'Projekt',
+  projAll: 'Alle Projekte',
+  projWithout: 'Ohne Projekt',
+  projPickHint: 'Nur Notizen eines Projekts zeigen – oder die Notizen ohne Projekt',
+  projFound: (t: string, n: number) => `${n === 1 ? '1 Notiz' : `${n} Notizen`} in „${t}“`,
+  projOf: (t: string) => `Projekt: ${t}`,
+  // V301: „Projekt zuordnen“ in derselben Leiste (wie das Feld „Projekt“ in der Notiz)
+  projTo: 'Projekt zuordnen',
+  projChoose: '– Projekt wählen –',
+  projNone: 'Kein Projekt (lösen)',
+  projSet: 'Zuordnen',
+  projHint: 'Den gewählten Notizen dieses Projekt geben – „Kein Projekt“ löst sie vom Projekt',
+  projectedMany: (n: number, t: string, rest: number) =>
+    `${n === 1 ? '1 Notiz' : `${n} Notizen`} ${t ? `dem Projekt „${t}“ zugeordnet` : 'vom Projekt gelöst'}${rest ? ` · ${rest} ${rest === 1 ? 'stand' : 'standen'} schon so` : ''}.`,
   fromNone: 'Aus dieser Notiz stammt (noch) keine Source.',
   editThis: 'Diese Source bearbeiten',
   saveThis: 'Diese Source speichern',
@@ -7522,9 +7537,9 @@ export const EXPLAIN_TEXT = {
     srcFromFilter: { name: '„Alle Sources aus …“', what: 'In der Notiz-Liste einer Source direkt unter der Herkunfts-Notiz (Library im Portal und Cockpit „Library“).', does: 'Filtert die Library auf alle Sources, die aus dieser Notiz stammen – auch aus anderen Portalen. Der Fokus geht auf das ✕ des Filters.' },
     libFromChip: { name: 'Filter „aus Notiz“', what: 'Neben der Suche der Library, solange nach einer Herkunfts-Notiz gefiltert wird – mit der Zahl der Sources.', does: '✕ hebt den Filter auf; der Fokus geht ins Suchfeld.' },
     srcToNotes: { name: '„Alle … Notizen in der Notiz-Bibliothek zeigen“', what: 'In der Notiz-Liste einer Source (Library im Portal und Cockpit „Library“), unten vor „+ Neue Notiz“.', does: 'Stellt das Library-Rad auf „Notizen“ und filtert nach dieser Source; der Fokus geht auf das Feld „Source“.' },
-    padPickBtn: { name: '„Mehrere …“ im Notizblock', what: 'Im Notizblock unter „Neue Notiz“, solange keine Notiz geöffnet ist.', does: 'Startet die Mehrfachauswahl wie in der Notiz-Bibliothek: Klick oder Leertaste wählt eine Notiz; die Leiste verschiebt, verknüpft oder archiviert; Esc beendet.' },
+    padPickBtn: { name: '„Mehrere …“ im Notizblock', what: 'Im Notizblock unter „Neue Notiz“, solange keine Notiz geöffnet ist.', does: 'Startet die Mehrfachauswahl wie in der Notiz-Bibliothek: Klick oder Leertaste wählt eine Notiz; die Leiste verschiebt, verknüpft, ordnet einem Projekt zu oder archiviert; Esc beendet.' },
     libPickBtn: { name: '„Mehrere …“ in der Notiz-Bibliothek', what: 'In der Notiz-Bibliothek (Library-Rad „Notizen“) rechts neben dem Feld „Source“.', does: 'Startet die Mehrfachauswahl: Klick oder Leertaste wählt eine Notiz statt sie zu öffnen; Esc beendet die Auswahl.' },
-    libPickBar: { name: 'Leiste der Mehrfachauswahl (Notizen)', what: 'Erscheint unter dem Filter, sobald „Mehrere …“ gewählt ist – gleicher Aufbau wie bei Aufgaben.', does: 'Verknüpft die gewählten Notizen mit einer Source, löst sie von der Source im Feld „Source“ oder archiviert sie; im Notizblock verschiebt sie sie auch in ein anderes Sheet. Die Meldung darunter bietet „Rückgängig“.' },
+    libPickBar: { name: 'Leiste der Mehrfachauswahl (Notizen)', what: 'Erscheint unter dem Filter, sobald „Mehrere …“ gewählt ist – gleicher Aufbau wie bei Aufgaben.', does: 'Verknüpft die gewählten Notizen mit einer Source, löst sie von der Source im Feld „Source“, ordnet sie einem Projekt zu (oder löst sie davon) oder archiviert sie; im Notizblock verschiebt sie sie auch in ein anderes Sheet. Die Meldung darunter bietet „Rückgängig“.' },
     libSrcPick: { name: 'Feld „Source“', what: 'In der Notiz-Bibliothek (Library-Rad „Notizen“) neben dem Filter – die Sources der gezeigten Notizen mit ihrer Zahl.', does: 'Zeigt nur die Notizen, die diese Source verknüpfen; „Alle Sources“ hebt den Filter auf.' },
     taskLater: { name: 'Knopf „→ Morgen“', what: 'Rechts an Zeilen von „Alle Aufgaben“, die überfällig oder heute fällig sind.', does: 'Setzt „fällig am“ auf morgen. An der Stelle der Zeile steht dann „… ist jetzt … fällig.“ mit „Rückgängig“ (Fokus darauf), das den alten Termin zurückholt.' },
     taskCheck: { name: 'Haken in „Alle Aufgaben“', what: 'Kästchen ☐ links an jeder Zeile von „Alle Aufgaben“ (Task Desk und Cockpit „Aufgaben“).', does: 'Hakt die Aufgabe ab, ohne sie zu öffnen (auf der Zeile auch Strg/⌘+Enter, wie im Kanban) – derselbe Weg wie der Haken im Sheet (Boards ziehen nach, wiederkehrende Aufgaben bekommen den nächsten Termin). An der Stelle der Zeile steht dann „erledigt“ mit „Rückgängig“; der Fokus liegt darauf. Liegt die Karte auf einem Board mit Ablauf, nennt die Meldung das Board und bietet „Karte öffnen“.' },

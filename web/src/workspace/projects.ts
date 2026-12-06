@@ -189,6 +189,20 @@ export function setNoteProject(ws: Workspace, noteId: string, project: string | 
   return { ...ws, notes };
 }
 
+/** V301: Projekte dieser Notizen mit Anzahl (meiste zuerst, dann nach Name) – Auswahl „Projekt“ in der Notiz-Bibliothek. */
+export function projectsOfNotes(ws: Workspace, notes: readonly Note[]): { project: Project; count: number }[] {
+  const n = new Map<string, number>();
+  for (const x of notes) if (x.project) n.set(x.project, (n.get(x.project) ?? 0) + 1);
+  return [...n]
+    .map(([id, count]) => ({ project: projectById(ws, id), count }))
+    .filter((x): x is { project: Project; count: number } => !!x.project)
+    .sort((a, b) => b.count - a.count || a.project.name.localeCompare(b.project.name, 'de'));
+}
+
+/** V301: Notizen eines Projekts – `'-'` = Notizen ohne (bekanntes) Projekt. */
+export const notesInProject = (ws: Workspace, notes: readonly Note[], id: string): Note[] =>
+  id === '-' ? notes.filter((n) => !projectById(ws, n.project)) : notes.filter((n) => n.project === id);
+
 /** Zeile der Projektliste (Spalten wie die Projektübersicht in MS Project / iTaskX). */
 export interface ProjectRow {
   project: Project;

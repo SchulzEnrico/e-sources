@@ -52,10 +52,10 @@ describe('V298 Mehrfachauswahl überall gleich', () => {
       expect(s.indexOf('if (tp.esc(e)) return;'), f).toBeGreaterThan(0);
     }
   });
-  it('Kanban: Auswahl nur in der Ansicht „Board“', async () => {
+  it('Kanban: Auswahl in den Ansichten „Board“ und (seit V301) „Tabelle“', async () => {
     const s = await src('components/KanbanSheet.tsx');
-    expect(s).toContain("{kview === 'board' && tp.button}");
-    expect(s).toContain("{kview === 'board' && tp.bar}");
+    expect(s).toContain("{(kview === 'board' || kview === 'table') && tp.button}");
+    expect(s).toContain("{(kview === 'board' || kview === 'table') && tp.bar}");
   });
   it('gewählte Karte sichtbar markiert', async () => {
     const css = await src('App.css');

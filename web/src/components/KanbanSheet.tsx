@@ -1145,8 +1145,9 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const tp = useTaskPick({
     ws, dispatch, sheetId, by, rootRef, noticeRaw, shown,
     notes: cols.flatMap((c) => visibleOf(c).visible),
-    rowSel: (id) => cardSel(id),
-    focusFirst: () => focusCard(),
+    // V301: auch in der Tabellen-Ansicht – dort sind die Zeilen das Ziel von Fokus und „Rückgängig“
+    rowSel: (id) => (kview === 'table' ? `[data-row="${id}"]` : cardSel(id)),
+    focusFirst: () => (kview === 'table' ? window.setTimeout(() => rootRef.current?.querySelector<HTMLElement>('.ktab [data-row]')?.focus(), 0) : focusCard()),
     onMsg: () => setCardSpot(null),
   });
   const cardNote = card ? No.noteById(ws, card) : undefined;
@@ -1193,9 +1194,9 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             onChange={(x) => (setSprintPick(x === 'sprint'), say(`${ST.boardShow}: ${x === 'sprint' ? ST.boardSprint(inside.run.name) : ST.boardAllCards}`))}
           />
         )}
-        {kview === 'board' && tp.button}
+        {(kview === 'board' || kview === 'table') && tp.button}
       </SheetHead>
-      {kview === 'board' && tp.bar}
+      {(kview === 'board' || kview === 'table') && tp.bar}
       {inside && sprintPick && (
         <SprintLine
           ws={ws}
@@ -1316,7 +1317,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             say,
             notice,
           };
-          if (kview === 'table') return <KanbanTable {...vp} />;
+          if (kview === 'table') return <KanbanTable {...vp} pick={tp} />;
           if (kview === 'timeline') return <KanbanTimeline {...vp} sheetId={sheetId} />;
           if (kview === 'stats')
             return (

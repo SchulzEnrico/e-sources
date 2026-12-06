@@ -409,6 +409,7 @@ export type Action =
   | { type: 'noteUnlinkMany'; ids: string[]; source: string; by?: string }
   // V300: mehrere Notizen archivieren bzw. gemeinsam zurücksetzen („Rückgängig“)
   | { type: 'noteArchiveMany'; ids: string[]; by?: string }
+  | { type: 'noteProjectMany'; ids: string[]; project?: string }
   | { type: 'notesBack'; before: import('./types').Note[] }
   | { type: 'noteSourcesBack'; back: NS.SourcesBack; by?: string }
   | { type: 'noteRelink'; id: string; index: number; link: SourceLink; by?: string }
@@ -929,6 +930,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return NS.unlinkMany(ws, a.ids, a.source, { by: a.by }).ws;
     case 'noteArchiveMany':
       return NB.archiveNotes(ws, a.ids, { by: a.by }).ws;
+    case 'noteProjectMany':
+      return NB.projectNotes(ws, a.ids, a.project).ws;
     case 'notesBack':
       return NB.restoreNotes(ws, a.before);
     case 'noteSourcesBack':

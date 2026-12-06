@@ -326,6 +326,14 @@ export function sourceNotesList(ws: Workspace, b: Pick<Bookmark, 'id' | 'url' | 
   return { notes: [...from, ...notesOfSource(ws, { id: b.id, url: b.url }).filter((n) => !ids.has(n.id))], from: ids };
 }
 
+/**
+ * V297 (Recherche: Library nach Herkunfts-Notiz filtern): alle Sources, die aus dieser Notiz stammen – dieselbe Regel
+ * wie die Marke „Herkunft“ am Notiz-Zähler (`originNotesOf`), damit Filter und Marke nie auseinanderlaufen.
+ */
+export function sourcesFromNote(ws: Workspace, noteId: string): Bookmark[] {
+  return ws.bookmarks.filter((b) => originNotesOf(ws, b).some((n) => n.id === noteId));
+}
+
 /** Q8: gelöschte Source aus der Kopie wieder anlegen (gleiche Id, damit alle Verbindungen wieder greifen). */
 export function reviveSource(ws: Workspace, link: SourceLink, now = new Date()): Workspace {
   if (ws.bookmarks.some((b) => b.id === link.id)) return ws;

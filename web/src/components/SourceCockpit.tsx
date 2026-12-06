@@ -6,7 +6,7 @@ import { openMap, sourcesSummary, whereOpen } from '../workspace/sourceMap';
 import { LibraryWheel, NoteLibrary, allNotes, useLibMode } from './LibraryNotes';
 import { Icon } from './Icon';
 import { SiteIcon, useDisplay } from './SiteIcon';
-import { KeepToggle, PickBar, togglePicked } from './Bookmarks';
+import { KeepToggle, PickBar, togglePicked, useFromNote } from './Bookmarks';
 import { categoryIcon } from '../workspace/icons';
 import { groups } from '../workspace/bookmarks';
 import { hostOf } from '../workspace/workspace';
@@ -48,8 +48,10 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
   const groupsRef = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const display = useDisplay();
+  const from = useFromNote(p.ws); // V297: wie in der Portal-Library
   const list = groups(p.ws, null, query)
     .map((g) => (onlyOpen ? { ...g, items: g.items.filter((b) => whereOpen(map, b.url).length > 0) } : g))
+    .map((g) => (from.ids ? { ...g, items: g.items.filter((b) => from.ids!.has(b.id)) } : g))
     .filter((g) => g.items.length > 0);
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
   if (p.ws.bookmarks.length === 0) return <p className="overview__empty">{DESK_LAYOUT_TEXT.sourcesEmpty}</p>;
@@ -74,6 +76,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
         }}
       />
       </label>
+      {from.chip}
       <PickBar ws={p.ws} shownIds={shownIds} picked={picked} setPicked={setPicked} dispatch={p.dispatch} />
       <nav className="srcc__index" aria-label={SOURCE_MAP_TEXT.index}>
         <label className="srcc__only" title={SOURCE_MAP_TEXT.onlyOpenTitle}>
@@ -142,7 +145,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
                         </button>
                       );
                     })()}
-                    <SourceNotes ws={p.ws} id={b.id} url={b.url} title={b.title} origin={b.origin} />
+                    <SourceNotes ws={p.ws} id={b.id} url={b.url} title={b.title} origin={b.origin} onFrom={from.filter} />
                     {note?.id === b.id && (
                       <span className="toast toast--at srcc__note" role="status">
                         {note.text}

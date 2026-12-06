@@ -1109,6 +1109,7 @@ export function Overview(p: OverviewProps) {
             onCheckMany={p.dispatch ? (ts) => p.dispatch!({ type: 'taskCheckMany', items: ts.map((t) => ({ note: t.note.id, here: t.sheet.id })), by: p.ws.profile?.name || undefined }) : undefined}
             onPostponeMany={p.dispatch ? (ts) => p.dispatch!({ type: 'taskPostponeMany', notes: ts.map((t) => t.note.id), today: dayOf(), by: p.ws.profile?.name || undefined }) : undefined}
             onUncheckMany={p.dispatch ? (before) => p.dispatch!({ type: 'taskUncheckMany', before }) : undefined}
+            onPatchMany={p.dispatch ? (ts, patch) => p.dispatch!({ type: 'taskPatchMany', notes: ts.map((t) => t.note.id), patch, by: p.ws.profile?.name || undefined }) : undefined}
           />
         ) : notes && canNotes && focusView && !rules ? (
           <FocusCockpit ws={p.ws} dispatch={p.dispatch!} onOpen={p.onDismiss} onPersons={() => setMode('persons')} />

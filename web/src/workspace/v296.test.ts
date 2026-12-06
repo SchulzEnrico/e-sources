@@ -90,7 +90,7 @@ describe('V296 Herkunft am Notiz-Zähler einer Source', () => {
     const s = await src('components/SourceChips.tsx');
     expect(s).toContain('NS.sourceNotesList(ws, { id, url, origin })');
     expect(s).toContain('className="srcnotes__from"');
-    for (const f of ['components/Bookmarks.tsx', 'components/SourceCockpit.tsx']) expect(await src(f), f).toContain('origin={b.origin} />');
+    for (const f of ['components/Bookmarks.tsx', 'components/SourceCockpit.tsx']) expect(await src(f), f).toContain('origin={b.origin} onFrom={from.filter} />'); // V297: mit Filter „aus Notiz“
   });
 });
 
@@ -163,8 +163,11 @@ describe('V296 Mehrfachauswahl in „Alle Aufgaben“', () => {
   it('Oberfläche: Auswahl als Checkbox, Leiste mit Rückgängig am Ort, Esc beendet, überall verdrahtet', async () => {
     const s = await src('components/TaskDesk.tsx');
     expect(s).toContain('role="checkbox" aria-checked={on} className="tdk__check tdk__pick"');
-    expect(s).toContain('className="tdk__pickbar" role="group"');
-    expect(s).toContain("e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), endPick())");
+    // V297: die Leiste steht seit V297 als gemeinsame Komponente in TaskPickBar.tsx (auch für To-do-Listen)
+    const bar = await src('components/TaskPickBar.tsx');
+    expect(bar).toContain('className="tdk__pickbar" role="group"');
+    expect(bar).toContain("e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), p.onEnd())");
+    expect(s).toContain('onEnd={endPick}');
     expect(s).toContain("tell({ id: 'many', at: 0, text: TX.checkedMany(r.before.length, r.locked.length), many: r.before })");
     expect(s).toContain('p.onUncheckMany?.(msg.many)');
     expect(s).toContain("p.onCheck && !pick && e.key === 'Enter'");

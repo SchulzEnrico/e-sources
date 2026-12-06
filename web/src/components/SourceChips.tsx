@@ -15,7 +15,7 @@ import { SiteIcon, useDisplay } from './SiteIcon';
 import { FIXED_TEXT } from '../workspace/terms';
 
 const T = NS.SOURCE_LINK_TEXT;
-const noteName = (n: Note) => n.title.trim() || n.text.split('\n')[0].replace(/^#+\s*/, '').trim() || FIXED_TEXT.untitled;
+export const noteName = (n: Note) => n.title.trim() || n.text.split('\n')[0].replace(/^#+\s*/, '').trim() || FIXED_TEXT.untitled;
 
 /** Q5: Quelle öffnen – App entscheidet (offen → dorthin, sonst neuer Tab im aktiven Portal). */
 export const OPEN_SOURCE_EVENT = 'esource:openSource';
@@ -351,7 +351,7 @@ const hostTitle = (url: string) => NS.pageTitle(url);
  * V93 (Q6): Zeichen „Notiz + Zahl“ an einer Source in der Library – nur ab 1 Notiz. Klick zeigt am Ort dieselbe
  * Liste wie im Portal-Kopf (NF-08): Notizen öffnen im Pad, „+ Neue Notiz zu dieser Seite“.
  */
-export function SourceNotes({ ws, id, url, title, origin }: { ws: Workspace; id: string; url: string; title: string; origin?: Bookmark['origin'] }) {
+export function SourceNotes({ ws, id, url, title, origin, onFrom }: { ws: Workspace; id: string; url: string; title: string; origin?: Bookmark['origin']; /** V297: Library nach dieser Herkunfts-Notiz filtern */ onFrom?: (noteId: string) => void }) {
   // V296: Herkunfts-Notiz zuerst und mit Marke; Tooltip am Zähler nennt sie
   const { notes, from } = NS.sourceNotesList(ws, { id, url, origin });
   const first = notes.find((n) => from.has(n.id));
@@ -389,6 +389,12 @@ export function SourceNotes({ ws, id, url, title, origin }: { ws: Workspace; id:
                 <Icon name="note" size={12} /> {noteName(n)}
                 {from.has(n.id) && <span className="srcnotes__from">{` · ${T.fromMark}`}</span>}
               </button>
+              {/* V297: direkt unter der Herkunft – „Alle Sources aus dieser Notiz“ (Filter in der Library) */}
+              {onFrom && from.has(n.id) && (
+                <button type="button" className="srcnotes__filter" onClick={() => (setOpen(false), onFrom(n.id))} title={T.fromFilterHint}>
+                  {T.fromFilter(noteName(n))}
+                </button>
+              )}
             </li>
           ))}
           <li>

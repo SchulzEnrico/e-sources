@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Note, NoteView, NoteViewKind, Workspace } from '../workspace/types';
-import { DUE_MAX_SHOW, TASK_SHOW, checkTasks, dueTasks, dueWhen, laterDue, postponeTasks, taskList, taskLock, taskSheets, type DueTask, type TaskShow } from '../workspace/taskDesk';
+import { DUE_MAX_SHOW, TASK_SHOW, checkTasks, dueTasks, dueWhen, laterDue, patchTasks, postponeTasks, taskList, taskLock, taskSheets, type DueTask, type TaskShow, type TasksPatch } from '../workspace/taskDesk';
 import { noticeLater } from '../workspace/flash';
 import { ModeWheel } from './ModeWheel';
 import { padWith, padTitle } from '../workspace/pads';
@@ -11,6 +11,7 @@ import { fold } from '../workspace/searchRank';
 import { Icon } from './Icon';
 import { ProjectLogo } from './FieldMedia';
 import { FreeMark } from './FreeMark';
+import { TaskPickBar, personName } from './TaskPickBar';
 
 /**
  * V189 (F-248, Doc „V188 – Word und Excel im Portal“, W15–W18): Task Desk – Bereich „Aufgaben“.
@@ -47,6 +48,8 @@ export interface TaskDeskProps {
   onCheckMany?: (ts: DueTask[]) => void;
   onPostponeMany?: (ts: DueTask[]) => void;
   onUncheckMany?: (before: Note[]) => void;
+  /** V297: gewählten Aufgaben „Fällig am …“ bzw. „Zuständig“ geben (gleiches Rückgängig wie oben) */
+  onPatchMany?: (ts: DueTask[], patch: TasksPatch) => void;
 }
 
 /** V295: Meldung am Ort nach dem Haken – steht dort, wo die Zeile stand */
@@ -167,6 +170,15 @@ export function TaskDesk(p: TaskDeskProps) {
     tell({ id: 'many', at: 0, text: TX.laterManyDone(r.before.length, TX.dayShort(shiftDay(today, 1)), picked.length - r.before.length), many: r.before });
     focusMsg();
   };
+  // V297: „Fällig am …“ und „Zuständig“ für alle gewählten – Auswahl bleibt, damit beides nacheinander geht
+  const patchMany = (patch: TasksPatch, done: (n: number, rest: number) => string) => {
+    if (!picked.length) return;
+    const r = patchTasks(ws, picked.map((t) => t.note.id), patch);
+    if (!r.before.length) return (tell({ id: 'many', at: 0, text: TX.patchNone }), focusMsg());
+    p.onPatchMany?.(picked.filter((t) => r.before.some((b) => b.id === t.note.id)), patch);
+    tell({ id: 'many', at: 0, text: done(r.before.length, picked.length - r.before.length), many: r.before });
+    focusMsg();
+  };
   const uncheck = () => {
     if (msg?.many) {
       const ids = msg.many.map((n) => n.id);
@@ -239,23 +251,20 @@ export function TaskDesk(p: TaskDeskProps) {
   // V296: „Mehrere …“ neben dem Rad; in der Auswahl eine Leiste mit Zahl, „Erledigt“, „Auf morgen“, „Alle“ und „Fertig“
   const pickTools = canPick && (dueList.length > 0 || pick) ? (
     pick ? (
-      <div className="tdk__pickbar" role="group" aria-label={TX.pickBar} onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), endPick())}>
-        <span className="tdk__pickn" role="status">{TX.picked(picked.length)}</span>
-        <button type="button" className="help__run" disabled={!picked.length} onClick={checkMany} title={TX.checkManyHint(picked.length)}>
-          <span aria-hidden="true">☑︎</span> {TX.checkMany}
-        </button>
-        {p.onPostponeMany && (
-          <button type="button" className="help__run" disabled={!picked.some((t) => laterDue(t.note, today))} onClick={laterMany} title={TX.laterManyHint}>
-            <span aria-hidden="true">→</span> {TX.laterMany}
-          </button>
-        )}
-        <button type="button" className="help__run" onClick={() => setPick(picked.length === dueList.length ? new Set() : new Set(dueList.map((t) => t.note.id)))}>
-          {picked.length === dueList.length && dueList.length ? TX.pickNone : TX.pickAll}
-        </button>
-        <button type="button" className="help__run tdk__pickend" onClick={endPick} title={TX.pickDoneHint}>
-          {TX.pickDone}
-        </button>
-      </div>
+      <TaskPickBar
+        ws={ws}
+        today={today}
+        count={picked.length}
+        total={dueList.length}
+        canLater={picked.some((t) => laterDue(t.note, today))}
+        onCheck={checkMany}
+        onLater={p.onPostponeMany ? laterMany : undefined}
+        onDue={p.onPatchMany ? (day) => patchMany({ due: day }, (n, rest) => TX.dueManyDone(n, TX.dayShort(day), rest)) : undefined}
+        onWho={p.onPatchMany ? (who) => patchMany({ assignee: who }, (n, rest) => TX.whoManyDone(n, personName(ws, who), rest)) : undefined}
+        onAll={() => setPick(new Set(dueList.map((t) => t.note.id)))}
+        onNone={() => setPick(new Set())}
+        onEnd={endPick}
+      />
     ) : (
       <button type="button" className="tdk__pickbtn help__run" onClick={startPick} title={TX.pickModeHint} aria-label={TX.pickModeHint}>
         {TX.pickMode}

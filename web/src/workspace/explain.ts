@@ -102,8 +102,13 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'taskCheck', sel: '.tdk__check', help: 'tasks' },
   { id: 'taskLater', sel: '.tdk__later', help: 'tasks' },
   { id: 'taskPick', sel: '.tdk__pickbtn', help: 'tasks' },
+  // V297: „Fällig am …“/„Zuständig“ in der Leiste stehen vor taskPickBar (liegen darin)
+  { id: 'taskPickSet', sel: '.tdk__pickset', help: 'tasks' },
   { id: 'taskPickBar', sel: '.tdk__pickbar', help: 'tasks' },
   { id: 'srcNotes', sel: '.srcnotes__btn' },
+  // V297: Library nach Herkunfts-Notiz filtern
+  { id: 'srcFromFilter', sel: '.srcnotes__filter' },
+  { id: 'libFromChip', sel: '.bm-fromchip' },
   // V293: Herkunft im Kartenfenster; Feedback – Stelle zeigen und letzte Schritte
   // V295: steht vor cardFrom – gleicher Knopf, bei Gleichstand gewinnt der erste Eintrag
   { id: 'sourceFrom', sel: '.bm-from .cardwin__frombtn', help: 'library' },

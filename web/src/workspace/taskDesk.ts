@@ -254,3 +254,28 @@ export function postponeTasks(ws: Workspace, ids: string[], today: string = dayO
 export function uncheckTasks(ws: Workspace, before: Note[]): Workspace {
   return [...before].reverse().reduce((w, n) => uncheckTask(w, n), ws);
 }
+
+/** V297: Änderung für mehrere Aufgaben – Termin und/oder Zuständig ('' = leeren). */
+export type TasksPatch = { due?: string; assignee?: string };
+
+/**
+ * V297 (Mehrfachauswahl, gleicher Aufbau wie „Erledigt“/„Auf morgen“): mehreren offenen Aufgaben in einem Schritt
+ * „Fällig am …“ bzw. „Zuständig“ geben. Erledigte, fehlende und solche, die schon so stehen, bleiben unverändert;
+ * `before` = geänderte Notizen von vorher (gemeinsames „Rückgängig“ über `uncheckTasks`).
+ */
+export function patchTasks(ws: Workspace, ids: string[], patch: TasksPatch, act: Act = {}): TasksResult {
+  const keys = (Object.keys(patch) as (keyof TasksPatch)[]).filter((k) => patch[k] !== undefined);
+  let cur = ws;
+  const before: Note[] = [];
+  if (!keys.length) return { ws, before, locked: [] };
+  for (const id of ids) {
+    const n = notesOf(cur).find((x) => x.id === id);
+    if (!n || !isOpenTask(n)) continue;
+    const diff: TasksPatch = {};
+    for (const k of keys) if ((n[k] ?? '') !== patch[k]) diff[k] = patch[k];
+    if (!Object.keys(diff).length) continue;
+    const next = updateNote(cur, id, diff, act);
+    if (next !== cur) (cur = next, before.push(n));
+  }
+  return { ws: cur, before, locked: [] };
+}

@@ -470,6 +470,7 @@ export type Action =
   | { type: 'taskCheckMany'; items: { note: string; here?: string }[]; by?: string }
   | { type: 'taskPostponeMany'; notes: string[]; today: string; by?: string }
   | { type: 'taskUncheckMany'; before: import('./types').Note[] }
+  | { type: 'taskPatchMany'; notes: string[]; patch: import('./taskDesk').TasksPatch; by?: string }
   | { type: 'sheetAdd'; view: string; title: string; note: string; col?: string; index?: number; by?: string; body?: string; bodyMd?: boolean }
   | { type: 'sheetShift'; view: string; note: string; by: number }
   | { type: 'sheetRemove'; view: string; note: string; by?: string }
@@ -946,6 +947,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return TD.postponeTasks(ws, a.notes, a.today, { by: a.by }).ws;
     case 'taskUncheckMany':
       return TD.uncheckTasks(ws, a.before);
+    case 'taskPatchMany':
+      return TD.patchTasks(ws, a.notes, a.patch, { by: a.by }).ws;
     case 'sheetAdd':
       return Sh.addTask(ws, a.view, a.title, { by: a.by, id: a.note, col: a.col, index: a.index, ...(a.body ? { body: a.body } : {}), ...(a.bodyMd ? { bodyMd: true } : {}) })?.ws ?? ws;
     case 'sheetShift':

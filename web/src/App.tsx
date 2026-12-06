@@ -85,7 +85,7 @@ import { setDocText, textFrom } from './workspace/docText';
 import { DOC_TEXT, LAUNCHER_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
 import { opensOutside, sourceAt } from './workspace/sourceOpen';
 import { ProjectLogo } from './components/FieldMedia';
-import { type DueTask, isTaskSheet, taskCardSheet } from './workspace/taskDesk';
+import { type DueTask, type TasksPatch, isTaskSheet, taskCardSheet } from './workspace/taskDesk';
 import { CardWindow } from './components/SheetViews';
 import { TASKS_TEXT } from './workspace/terms';
 import { STEER_EVENT } from './components/ProjectSteer';
@@ -3473,6 +3473,8 @@ function DeskApp(props: DeskProps) {
   const checkDueTasks = (ts: DueTask[]) => dispatch({ type: 'taskCheckMany', items: ts.map((t) => ({ note: t.note.id, here: t.sheet.id })), by: ws.profile?.name || undefined });
   const postponeDueTasks = (ts: DueTask[]) => dispatch({ type: 'taskPostponeMany', notes: ts.map((t) => t.note.id), today: dayOfLocal(), by: ws.profile?.name || undefined });
   const uncheckDueTasks = (before: Note[]) => dispatch({ type: 'taskUncheckMany', before });
+  // V297: mehreren gewählten Aufgaben „Fällig am …“ bzw. „Zuständig“ geben
+  const patchDueTasks = (ts: DueTask[], patch: TasksPatch) => dispatch({ type: 'taskPatchMany', notes: ts.map((t) => t.note.id), patch, by: ws.profile?.name || undefined });
   const newTaskSheet = (kind: NoteViewKind) => {
     // V190 (Enrico 11:44: „Kanban-Board geht nicht auf, wenn man ein Neues in Tasks aufmachen will“): vorher öffnete das
     // einen Klick auf den Knopf „Aufgaben“ – der liegt im Task Desk oft im Überlauf „»“. Jetzt entsteht das leere Board
@@ -6626,7 +6628,7 @@ function DeskApp(props: DeskProps) {
       )}
       {/* V191 (F-250, L2): „Alle Aufgaben“ schmal oben, darunter die Kacheln – die Übersicht steht im Cockpit „Aufgaben“ */}
       {tasksMode && (tilePads.length > 0 || !!taskStage) && (
-        <TaskDesk ws={wsShown} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onCheckMany={checkDueTasks} onPostponeMany={postponeDueTasks} onUncheckMany={uncheckDueTasks} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
+        <TaskDesk ws={wsShown} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onCheckMany={checkDueTasks} onPostponeMany={postponeDueTasks} onUncheckMany={uncheckDueTasks} onPatchMany={patchDueTasks} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
       )}
       {/* V202 (M9): Heimat-Desk der Stage „auf allen Desks“ hat ein eigenes Fenster – hier nur die Leiste */}
       {guestApart && guestRaw && guestMeta && (
@@ -6682,7 +6684,7 @@ function DeskApp(props: DeskProps) {
           {content}
           {tasksMode && tilePads.length === 0 && !taskStage && (
             <div className="tasklayer">
-              <TaskDesk ws={wsShown} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onCheckMany={checkDueTasks} onPostponeMany={postponeDueTasks} onUncheckMany={uncheckDueTasks} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
+              <TaskDesk ws={wsShown} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onCheckMany={checkDueTasks} onPostponeMany={postponeDueTasks} onUncheckMany={uncheckDueTasks} onPatchMany={patchDueTasks} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
             </div>
           )}
           {stagePick && (

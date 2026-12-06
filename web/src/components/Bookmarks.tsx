@@ -1,8 +1,8 @@
-import { SourceNotes, openNote, setDragUrl } from './SourceChips';
+import { SourceNotes, noteName, openNote, setDragUrl } from './SourceChips';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { LibraryWheel, NoteLibrary, notesOfPanel, useLibMode } from './LibraryNotes';
-import { originNotesOf, pageTitle, sourceForUrl } from '../workspace/noteSources';
+import { originNotesOf, pageTitle, sourceForUrl, sourcesFromNote } from '../workspace/noteSources';
 import { titleOf as noteTitleOf } from '../workspace/notes';
 import { LIB_TEXT, LINK_CHECK_TEXT, SOURCE_FORM_TEXT, SOURCE_OPEN_TEXT, SOURCE_SUGGEST_TEXT } from '../workspace/terms';
 import { sourceSuggestions } from '../workspace/sourceSuggest';
@@ -364,7 +364,12 @@ export function CollectionDrawer(props: {
     props.dispatch({ type: 'moveCategory', id, to: target });
     setAnnounce(LIB_TEXT.movedCategory(name, target + 1, catCount));
   };
-  const list = groups(ws, scope === 'panel' ? panelId : null, query);
+  // V297 (Recherche): Library nach Herkunfts-Notiz filtern – Sources einer Notiz liegen oft in anderen Portalen
+  const from = useFromNote(ws, () => setScope('all'));
+  const fromIds = from.ids;
+  const list = groups(ws, scope === 'panel' ? panelId : null, query)
+    .map((g) => (fromIds ? { ...g, items: g.items.filter((b) => fromIds.has(b.id)) } : g))
+    .filter((g) => !fromIds || g.items.length > 0);
   const display = useDisplay();
   const [catSaid, setCatSaid] = useState('');
   const total = list.reduce((n, g) => n + g.items.length, 0);
@@ -454,6 +459,7 @@ export function CollectionDrawer(props: {
           ]}
         />
         <input className="bm-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={LIB_TEXT.search} aria-label={LIB_TEXT.searchLabel} />
+        {from.chip}
         {props.onSaveCurrent && (
           <button type="button" className="bm-save-current" onClick={props.onSaveCurrent}>
             <Icon name={props.saved ? 'starOn' : 'star'} className="icon icon--inline" /> {props.saved ? LIB_TEXT.editThis : LIB_TEXT.saveThis}
@@ -468,7 +474,7 @@ export function CollectionDrawer(props: {
       {total > 0 && <PickBar ws={ws} shownIds={shownIds} picked={picked} setPicked={setPicked} dispatch={props.dispatch} />}
       {total === 0 && list.length === 0 && (
         <p className="bm-hint">
-          {query ? LIB_TEXT.none : scope === 'panel' ? LIB_TEXT.emptyPortal : LIB_TEXT.emptyLibrary}
+          {fromIds ? LIB_TEXT.fromNone : query ? LIB_TEXT.none : scope === 'panel' ? LIB_TEXT.emptyPortal : LIB_TEXT.emptyLibrary}
         </p>
       )}
       {/* F-36: eine leere Library lässt sich mit den eigenen Lesezeichen füllen */}
@@ -640,7 +646,7 @@ export function CollectionDrawer(props: {
                         {b.tags.length > 0 && ` · ${b.tags.map((t) => `#${t}`).join(' ')}`}
                       </span>
                     </button>
-                    <SourceNotes ws={ws} id={b.id} url={b.url} title={b.title} origin={b.origin} />
+                    <SourceNotes ws={ws} id={b.id} url={b.url} title={b.title} origin={b.origin} onFrom={from.filter} />
                     <button
                       type="button"
                       className={mine ? 'bm-icon bm-pin bm-pin--on' : 'bm-icon bm-pin'}
@@ -1088,4 +1094,36 @@ export function LinkCheck(props: { items: readonly Bookmark[]; all?: readonly Bo
       )}
     </div>
   );
+}
+
+/**
+ * V297 (Recherche: Library nach Herkunfts-Notiz filtern; gleicher Aufbau in Portal-Library und Cockpit „Library“):
+ * Filter-Zustand und Chip „Aus „…“: n Sources ✕“ neben der Suche. `filter` kommt vom Notiz-Zähler einer Source
+ * („Alle Sources aus …“), der Fokus geht auf das ✕ des Chips; ✕ hebt auf, der Fokus geht ins Suchfeld daneben.
+ */
+export function useFromNote(ws: Workspace, onSet?: () => void) {
+  const [id, setId] = useState<string | null>(null);
+  const ref = useRef<HTMLButtonElement>(null);
+  const note = id ? ws.notes?.find((n) => n.id === id) : undefined;
+  const ids = note ? new Set(sourcesFromNote(ws, note.id).map((b) => b.id)) : null;
+  const filter = (noteId: string) => {
+    setId(noteId);
+    onSet?.();
+    window.setTimeout(() => ref.current?.focus(), 0);
+  };
+  const clear = () => {
+    const home = ref.current?.parentElement?.parentElement;
+    setId(null);
+    window.setTimeout(() => home?.querySelector<HTMLElement>('input[type="search"]')?.focus(), 0);
+  };
+  const chip =
+    note && ids ? (
+      <span className="bm-fromchip" role="status">
+        <Icon name="note" size={12} /> {LIB_TEXT.fromChip(noteName(note), ids.size)}
+        <button ref={ref} type="button" className="bm-fromchip__x" onClick={clear} title={LIB_TEXT.fromClear(noteName(note))} aria-label={LIB_TEXT.fromClear(noteName(note))}>
+          <Icon name="close" size={11} />
+        </button>
+      </span>
+    ) : null;
+  return { ids, filter, chip };
 }

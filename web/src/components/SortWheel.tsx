@@ -17,16 +17,22 @@ export function useDocSort(): [LS.DocSort, (v: LS.DocSort) => void] {
   return [v, (x) => (setV(x), LS.saveSort({ docs: x }))];
 }
 
-export function SortWheel(p: { kind: 'notes' | 'docs'; value: string; onChange: (id: string) => void }) {
-  const ids: readonly string[] = p.kind === 'notes' ? LS.NOTE_SORTS : LS.DOC_SORTS;
-  const names = p.kind === 'notes' ? LIB_TEXT.sortNotes : LIB_TEXT.sortDocs;
-  const hints = p.kind === 'notes' ? LIB_TEXT.sortNotesHint : LIB_TEXT.sortDocsHint;
+/** V307: dasselbe Rad für „Alle Aufgaben“ (Task Desk, schmale Leiste) */
+export function useTaskSort(): [LS.TaskSort, (v: LS.TaskSort) => void] {
+  const [v, setV] = useState<LS.TaskSort>(() => LS.readSort().tasks ?? 'due');
+  return [v, (x) => (setV(x), LS.saveSort({ tasks: x }))];
+}
+
+export function SortWheel(p: { kind: 'notes' | 'docs' | 'tasks'; value: string; onChange: (id: string) => void }) {
+  const ids: readonly string[] = p.kind === 'notes' ? LS.NOTE_SORTS : p.kind === 'docs' ? LS.DOC_SORTS : LS.TASK_SORTS;
+  const names = p.kind === 'notes' ? LIB_TEXT.sortNotes : p.kind === 'docs' ? LIB_TEXT.sortDocs : LIB_TEXT.sortTasks;
+  const hints = p.kind === 'notes' ? LIB_TEXT.sortNotesHint : p.kind === 'docs' ? LIB_TEXT.sortDocsHint : LIB_TEXT.sortTasksHint;
   return (
     <span className="list__sort" title={LIB_TEXT.sortHint}>
       <span className="list__sortlabel" aria-hidden="true">
         {LIB_TEXT.sortLabel}
       </span>
-      <ModeWheel label={p.kind === 'notes' ? LIB_TEXT.sortWheelNotes : LIB_TEXT.sortWheelDocs} value={p.value} onChange={p.onChange} options={ids.map((id) => ({ id, name: names[id], hint: hints[id] }))} />
+      <ModeWheel label={p.kind === 'notes' ? LIB_TEXT.sortWheelNotes : p.kind === 'docs' ? LIB_TEXT.sortWheelDocs : LIB_TEXT.sortWheelTasks} value={p.value} onChange={p.onChange} options={ids.map((id) => ({ id, name: names[id], hint: hints[id] }))} />
     </span>
   );
 }

@@ -13,6 +13,7 @@ import { docById } from '../workspace/docs';
 import { TASK_STAGE_TEXT as TX } from '../workspace/terms';
 import { DocView } from './DocView';
 import { NoteTab } from './NoteTab';
+import { CardComments } from './CardComments';
 import { Icon } from './Icon';
 import type { IconName } from '../workspace/icons';
 
@@ -65,7 +66,11 @@ export function TaskStageView(p: {
         {doc ? (
           <DocView doc={doc} dispatch={p.dispatch} by={ws.profile?.name || undefined} />
         ) : stage.kind === 'note' ? (
-          <NoteTab ws={ws} noteId={stage.id} dispatch={p.dispatch} />
+          <>
+            <NoteTab ws={ws} noteId={stage.id} dispatch={p.dispatch} />
+            {/* V307 (Leitsatz gleicher Aufbau): Kommentare mit @-Vorschlägen wie im Kartenfenster und im Pad */}
+            <CardComments ws={ws} dispatch={p.dispatch} noteId={stage.id} say={() => undefined} />
+          </>
         ) : stage.kind === 'portal' ? (
           <div className="tstage__portal">{p.portal(stage.id)}</div>
         ) : null}

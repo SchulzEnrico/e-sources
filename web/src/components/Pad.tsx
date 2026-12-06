@@ -32,6 +32,7 @@ import { newId } from '../workspace/workspace';
 import { openInk } from '../workspace/inkStore';
 import * as Ink from '../workspace/ink';
 import { type Notice, NoteTab, freshNotes } from './NoteTab';
+import { CardComments } from './CardComments';
 import { type FootItem, PadFooter, type VoiceProps } from './PadFooter';
 import type { AudioTake } from './useVoice';
 import { clipsChanged, putClip } from '../workspace/audioStore';
@@ -1670,6 +1671,8 @@ export function NoteBlock(props: {
             </button>
             {/* V74: Erinnerung über der Leiste Speichern/Verwerfen/Schließen (am Ort, F-214) */}
             <NoteTab ws={ws} noteId={open} dispatch={dispatch} sheet={sheetId} draft={{ onClose: back, say: props.say, notice, shown, above: <RemindAlarm r={reminders} onOpen={pick} /> }} />
+            {/* V307 (Leitsatz gleicher Aufbau): Kommentare mit @-Vorschlägen wie im Kartenfenster – unter der Notiz */}
+            <CardComments ws={ws} dispatch={dispatch} noteId={open} say={props.say} />
           </>
         ) : (
           <>

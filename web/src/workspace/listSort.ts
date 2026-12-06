@@ -9,6 +9,9 @@ import type { Note, NoteState, Workspace } from './types';
 
 export type NoteSort = 'created' | 'changed' | 'title' | 'state';
 export type DocSort = 'saved' | 'name' | 'kind';
+/** V307 (Vorschlag V302/V303): auch „Alle Aufgaben“ – Termin (wie bisher), Wichtig zuerst, Titel A–Z, nach Sheet */
+export type TaskSort = 'due' | 'weight' | 'title' | 'sheet';
+export const TASK_SORTS: TaskSort[] = ['due', 'weight', 'title', 'sheet'];
 export const NOTE_SORTS: NoteSort[] = ['created', 'changed', 'title', 'state'];
 export const DOC_SORTS: DocSort[] = ['saved', 'name', 'kind'];
 /** Zustände in Arbeitsreihenfolge – offene Arbeit zuerst, Erledigtes zuletzt */
@@ -38,14 +41,32 @@ export function sortDocs(docs: readonly DocFile[], by: DocSort, kindName: (k: Do
   });
 }
 
+/**
+ * V307: Aufgaben sortieren. Die Liste kommt schon nach Termin geordnet (`taskList`) – bei Gleichstand bleibt diese
+ * Reihenfolge (stabil). „Wichtig zuerst“: wichtig und dringend, wichtig, dringend, Rest (wie die Eisenhower-Matrix),
+ * darin nach Termin; „nach Sheet“: Sheet A–Z, darin nach Termin.
+ */
+export function sortTasks<T extends { note: Note; title: string; sheet: { name: string } }>(list: readonly T[], by: TaskSort): T[] {
+  if (by === 'due') return [...list];
+  const at = new Map(list.map((t, i) => [t, i]));
+  const tie = (a: T, b: T) => (at.get(a) ?? 0) - (at.get(b) ?? 0);
+  const weight = (n: Note) => (n.important ? 2 : 0) + (n.urgent ? 1 : 0);
+  return [...list].sort((a, b) => {
+    if (by === 'weight') return weight(b.note) - weight(a.note) || tie(a, b);
+    if (by === 'title') return cmp(a.title, b.title) || tie(a, b);
+    return cmp(a.sheet.name, b.sheet.name) || tie(a, b);
+  });
+}
+
 const KEY = 'esource.listSort.v1';
-type Saved = { notes?: NoteSort; docs?: DocSort };
+type Saved = { notes?: NoteSort; docs?: DocSort; tasks?: TaskSort };
 export function readSort(): Saved {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     return {
       ...(NOTE_SORTS.includes(v?.notes) ? { notes: v.notes } : {}),
       ...(DOC_SORTS.includes(v?.docs) ? { docs: v.docs } : {}),
+      ...(TASK_SORTS.includes(v?.tasks) ? { tasks: v.tasks } : {}),
     };
   } catch {
     return {};

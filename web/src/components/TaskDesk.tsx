@@ -3,6 +3,8 @@ import type { Note, NoteView, NoteViewKind, Workspace } from '../workspace/types
 import { DUE_MAX_SHOW, TASK_SHOW, checkTasks, dueTasks, dueWhen, laterDue, patchTasks, postponeTasks, taskList, taskLock, taskSheets, type DueTask, type TaskShow, type TasksPatch } from '../workspace/taskDesk';
 import { noticeLater } from '../workspace/flash';
 import { ModeWheel } from './ModeWheel';
+import { SortWheel, useTaskSort } from './SortWheel';
+import { type TaskSort, sortTasks } from '../workspace/listSort';
 import { padWith, padTitle } from '../workspace/pads';
 import { dayOf, shiftDay } from '../workspace/notes';
 import { originTitle } from '../workspace/noteTasks';
@@ -96,7 +98,9 @@ export function TaskDesk(p: TaskDeskProps) {
     }
   };
   // V293: das Filterfeld findet eine Aufgabe auch über den Titel der Notiz, aus der sie kommt
-  const dueList = useMemo(() => taskList(ws, show, today, p.query ?? own, (id) => originTitle(ws, id, NOTE_TEXT.untitled)), [ws, show, today, p.query, own]);
+  // V307 (Vorschlag V302/V303, gleicher Aufbau wie Bibliothek und Dokumente): Rad „Sortieren“, je Gerät gemerkt
+  const [sortBy, setSortBy] = useTaskSort();
+  const dueList = useMemo(() => sortTasks(taskList(ws, show, today, p.query ?? own, (id) => originTitle(ws, id, NOTE_TEXT.untitled)), sortBy), [ws, show, today, p.query, own, sortBy]);
   const grid = useRef<HTMLUListElement>(null);
   // V295 (Regel „Abhaken, wo die Aufgabe steht“, Meldung am Ort mit Rückgängig wie V281/V285): Haken in der Zeile
   const [msg, setMsg] = useState<CheckMsg>(null);
@@ -249,6 +253,7 @@ export function TaskDesk(p: TaskDeskProps) {
       options={TASK_SHOW.map((k) => ({ id: k, name: TX.shows[k], hint: TX.showHints[k] }))}
     />
   );
+  const sortWheel = dueList.length > 1 ? <SortWheel kind="tasks" value={sortBy} onChange={(v) => setSortBy(v as TaskSort)} /> : null;
   // V296: „Mehrere …“ neben dem Rad; in der Auswahl eine Leiste mit Zahl, „Erledigt“, „Auf morgen“, „Alle“ und „Fertig“
   const pickTools = canPick && (dueList.length > 0 || pick) ? (
     pick ? (
@@ -348,6 +353,7 @@ export function TaskDesk(p: TaskDeskProps) {
           {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
         </h2>
         {showWheel}
+        {sortWheel}
         {pickTools}
         {dueList.length === 0 && !msg ? (
           <p className="tdk__none tdk__stripnone">{noneText}</p>
@@ -420,6 +426,7 @@ export function TaskDesk(p: TaskDeskProps) {
             {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
           </h3>
           {showWheel}
+          {sortWheel}
           {pickTools}
         </div>
         {dueList.length === 0 && !msg ? (

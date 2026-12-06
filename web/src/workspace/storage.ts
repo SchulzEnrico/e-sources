@@ -509,7 +509,7 @@ export function loadWorkspace(): Workspace {
   if (PROBE) return probeWorkspace();
   try {
     let raw = localStorage.getItem(KEY);
-    known = raw;
+    HOLD.known = raw;
     for (const k of OLD_KEYS) raw ??= localStorage.getItem(k);
     // F-133: erster Besuch – Beispiel-Layout statt leerer Panels.
     if (!raw) return withPruefliste(demoWorkspace());
@@ -546,7 +546,8 @@ function withPruefliste(ws: Workspace): Workspace {
   if (!mayStore()) return ws;
   try {
     const raw = JSON.parse(localStorage.getItem(PRUEF_KEY) ?? 'null') as Partial<PruefSeen> | null;
-    const seen: PruefSeen = { view: raw?.view === true, nrs: Array.isArray(raw?.nrs) ? raw!.nrs.filter((n): n is number => typeof n === 'number') : [], ...(typeof raw?.rev === 'number' ? { rev: raw.rev } : {}) };
+    const nums = (v: unknown) => (Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : []);
+    const seen: PruefSeen = { view: raw?.view === true, nrs: nums(raw?.nrs), ...(typeof raw?.rev === 'number' ? { rev: raw.rev } : {}), ...(Array.isArray(raw?.again) ? { again: nums(raw!.again) } : {}) };
     const r = seedPruefliste(ws, seen);
     // erst die Arbeitsfläche mit der Liste speichern, dann den Merker – nie umgekehrt
     if (r.ws !== ws) saveWorkspace(r.ws);
@@ -608,8 +609,8 @@ export function storeImported(ws: Workspace): void {
   // ein bewusster Import ist wieder ein gewollter Stand
   clearLoadFailed();
   try {
-    known = JSON.stringify(ws);
-    localStorage.setItem(KEY, known);
+    HOLD.known = JSON.stringify(ws);
+    localStorage.setItem(KEY, HOLD.known);
     const now = Date.now();
     saveSyncMeta({ changedAt: now, syncedAt: now });
   } catch {
@@ -650,16 +651,22 @@ export function keepDeviceFields(remote: Workspace, local: Workspace): Workspace
 }
 
 /** V303: der gespeicherte Stand, den dieses Fenster zuletzt kannte (geladen, selbst geschrieben oder übernommen). */
-let known: string | null = null;
+/**
+ * V307 (Regel „Ein Neuladen von Modulen vergisst nichts“): Der zuletzt gesehene Stand lag in einer Modul-Variable.
+ * Lud der Dev-Server `storage.ts` beim Speichern einer Datei neu ein, stand er wieder auf `null` – die offene Seite
+ * führte dann nicht mehr zusammen, sondern überschrieb, was ein anderes Fenster inzwischen gespeichert hatte
+ * (so ging Prüfpunkt 142 verloren). Jetzt hängt er an `globalThis` und überlebt das Neuladen.
+ */
+const HOLD = ((globalThis as { __esStoreHold?: { known: string | null } }).__esStoreHold ??= { known: null });
 /** V303: ein anderes Fenster hat gespeichert und dieses hat es übernommen (storage-Ereignis, Aufwachen). */
 export function noteKnown(raw: string | null): void {
-  known = raw;
+  HOLD.known = raw;
 }
 /** V303: Hat ein anderes Fenster seit dem letzten Stand dieses Fensters gespeichert? Dann den neuen Stand. */
 export function newerStored(): string | null {
   try {
     const cur = localStorage.getItem(KEY);
-    return cur !== null && known !== null && cur !== known ? cur : null;
+    return cur !== null && HOLD.known !== null && cur !== HOLD.known ? cur : null;
   } catch {
     return null;
   }
@@ -678,18 +685,18 @@ export function saveWorkspace(ws: Workspace): Workspace {
     let out = ws;
     let next = JSON.stringify(ws);
     const prev = localStorage.getItem(KEY);
-    if (prev === next) return ((known = prev), ws); // nichts geändert (z. B. direkt nach dem Laden)
-    if (prev !== null && known !== null && prev !== known) {
-      const base = parseWorkspace(JSON.parse(known));
+    if (prev === next) return ((HOLD.known = prev), ws); // nichts geändert (z. B. direkt nach dem Laden)
+    if (prev !== null && HOLD.known !== null && prev !== HOLD.known) {
+      const base = parseWorkspace(JSON.parse(HOLD.known));
       const theirs = parseWorkspace(JSON.parse(prev));
       if (base && theirs) {
         out = mergeStale(base, ws, theirs);
         next = JSON.stringify(out);
-        if (next === prev) return ((known = prev), out);
+        if (next === prev) return ((HOLD.known = prev), out);
       }
     }
     localStorage.setItem(KEY, next);
-    known = next;
+    HOLD.known = next;
     // Der allererste Stand (leeres Gerät) zählt nicht als Änderung, sonst fragt der erste Import unnötig.
     // V58: Nur geräteeigene Felder geändert (Bildschirm-Einstellung je Fenster) zählt ebenfalls nicht –
     // sonst hält jedes Gerät beim Öffnen seinen Stand für neuer und überschreibt beim Abgleich die anderen.

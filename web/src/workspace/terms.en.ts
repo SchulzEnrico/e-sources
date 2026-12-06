@@ -1591,6 +1591,14 @@ export const EN: EnglishTerms = {
     sortHint: 'Order of the list – scroll, click or arrow keys',
     sortWheelNotes: 'Sort order of the note library',
     sortWheelDocs: 'Sort order of the documents',
+    sortWheelTasks: 'Sort order of “All tasks”',
+    sortTasks: { due: 'Due date', weight: 'Important first', title: 'Title A–Z', sheet: 'By sheet' },
+    sortTasksHint: {
+      due: 'Overdue and earliest dates first, no date last – as before',
+      weight: 'Important and urgent first, then important, then urgent – then by date',
+      title: 'Alphabetically by title',
+      sheet: 'By sheet A–Z, then by date',
+    },
     sortNotes: { created: 'As created', changed: 'Last changed', title: 'Title A–Z', state: 'State' },
     sortNotesHint: {
       created: 'In the order the notes were created – as before',

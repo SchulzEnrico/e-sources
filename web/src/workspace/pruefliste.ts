@@ -153,6 +153,8 @@ export const PRUEFLISTE: readonly PruefPunkt[] = [
   { nr: 139, titel: "Namensvorschläge hinter dem @", schritte: ["Eine Aufgabe öffnen, im Kommentarfeld „@cl“ tippen.", "Mit Pfeil runter/hoch wählen, Enter oder Tab drücken.", "„@xyz“ tippen; dann Esc drücken."], erwartet: "Unter dem Feld erscheinen passende Personen mit vollem Namen und Kennzeichen (Claude dabei). Enter/Tab setzt „@Claude “ ein, die Schreibmarke steht dahinter. Bei „@xyz“ steht „Keine Person …“ am selben Ort; Esc schließt die Liste, ohne den Entwurf zu verwerfen." },
   { nr: 140, titel: "Kennzeichen in der Kommentarliste", schritte: ["Eine Aufgabe mit Kommentaren von dir und von Claude öffnen (Kartenfenster › Kommentare und Aktivität)."], erwartet: "Vor jedem Kommentar steht das Kennzeichen des Verfassers (dein Bild bzw. deine Initialen, Claudes Zeichen) statt der Sprechblase." },
   { nr: 141, titel: "Mitteilungen und Fassungen auf Englisch", schritte: ["Zahnrad › Darstellung › Sprache „English“ wählen und neu laden.", "Glocke öffnen; Abgleich öffnen und „Earlier versions …“ wählen.", "Danach wieder auf Deutsch stellen."], erwartet: "Glocke, Briefkasten und die Liste früherer Fassungen sind englisch („Notifications“, „Mailbox“, „Earlier versions“). In der Glocke gehen neben G/E auch R (read) und D (done)." },
+  { nr: 142, titel: "Kommentieren im Pad und in der Aufgaben-Bühne", schritte: ["Im Notizblock eine gespeicherte Notiz öffnen und unter dem Text zu „Kommentare und Aktivität“ gehen.", "Einen Kommentar mit „@cl“ schreiben, Enter übernimmt „@Claude “, Strg/⌘+Enter speichert.", "Dieselbe Notiz im Task Desk als Bühne zeigen und dort ebenso kommentieren."], erwartet: "Unter der Notiz stehen im Pad und in der Bühne dieselben Kommentare wie im Kartenfenster – gleiches Feld, gleiche Namensvorschläge hinter „@“, gleiche Auswahl „@ Person …“, Speichern/Bearbeiten/Löschen mit Rückgängig am Ort. Eine neue, noch nie gespeicherte Notiz zeigt noch keine Kommentare." },
+  { nr: 143, titel: "„Alle Aufgaben“ sortieren", schritte: ["Task Desk öffnen, im Rad „Zeigen“ „Alle offen“ wählen.", "Rechts daneben am Rad „Sortieren“ scrollen oder klicken: Termin, Wichtig zuerst, Titel A–Z, Nach Sheet.", "Seite neu laden."], erwartet: "Die Liste ordnet sich sofort um: „Wichtig zuerst“ zeigt wichtig und dringend oben, „Nach Sheet“ gruppiert nach Sheet, darin nach Termin. Dasselbe Rad steht in der schmalen Leiste. Nach dem Neuladen gilt die gewählte Sortierung weiter (je Gerät)." },
 ];
 
 /** V303: frühere Fassungen einzelner Punkte – steht eine Aufgabe noch genau in so einer Fassung da (von Enrico nicht
@@ -165,7 +167,13 @@ export const PRUEFLISTE_VIEW = 'pruefliste-testphase';
 export const PRUEFLISTE_NAME = 'Prüfliste Testphase';
 export const pruefId = (nr: number) => `pruef-${nr}`;
 /** Was schon einmal angelegt wurde (je Gerät gemerkt) – Gelöschtes kommt nicht wieder. `rev`: Stand der Texte. */
-export type PruefSeen = { view: boolean; nrs: number[]; rev?: number };
+export type PruefSeen = { view: boolean; nrs: number[]; rev?: number; again?: number[] };
+/**
+ * V307: Punkte, die als „schon angelegt“ gemerkt sein können, obwohl ihre Aufgabe verloren ging (Dev-Server lud
+ * `storage.ts` neu, die Seite überschrieb den Stand – siehe `storage.ts` HOLD). Fehlt so ein Punkt, kommt er
+ * **einmal** wieder (gemerkt in `again`); löscht Enrico ihn danach, bleibt er weg.
+ */
+export const PRUEF_AGAIN: readonly number[] = [142];
 /** Stand der Texte; steigt, wenn die Anleitungen neu geschrieben werden (unveränderte Aufgaben ziehen dann nach). */
 /** V303: Stand 5 – Texte aus PRUEF_ALT nachziehen. */
 export const PRUEF_REV = 5;
@@ -181,7 +189,12 @@ const OLD_V1 = /^# \d+\. [^\n]*\n\nErwartet: [^\n]*$/;
 /** Legt die Liste (einmal) und fehlende Punkte an; bringt unveränderte ältere Fassungen auf den neuen Text; rein, für Tests. */
 export function seedPruefliste(ws: Workspace, seen: PruefSeen, list: readonly PruefPunkt[] = PRUEFLISTE): { ws: Workspace; seen: PruefSeen; added: number } {
   let next = ws;
-  const s: PruefSeen = { view: seen.view, nrs: [...seen.nrs], rev: PRUEF_REV };
+  const s: PruefSeen = { view: seen.view, nrs: [...seen.nrs], rev: PRUEF_REV, ...(seen.again ? { again: [...seen.again] } : {}) };
+  for (const nr of PRUEF_AGAIN) {
+    if (s.again?.includes(nr) || !list.some((p) => p.nr === nr)) continue;
+    s.again = [...(s.again ?? []), nr];
+    if (!No.noteById(ws, pruefId(nr))) s.nrs = s.nrs.filter((x) => x !== nr);
+  }
   if (!No.viewById(next, PRUEFLISTE_VIEW)) {
     // V304 (Enrico 10:20 „überhaupt nicht mehr zu finden“): fehlt die Liste, wird sie in der Testphase immer neu
     // angelegt – vorhandene Punkte (mit Haken und Kommentaren) kommen in ihrer Reihenfolge wieder hinein

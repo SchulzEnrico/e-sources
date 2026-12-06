@@ -4804,6 +4804,14 @@ export const LIB_TEXT = {
   sortHint: 'Reihenfolge der Liste – Scrollen, Klick oder Pfeiltasten',
   sortWheelNotes: 'Sortierung der Notiz-Bibliothek',
   sortWheelDocs: 'Sortierung der Dokumente',
+  sortWheelTasks: 'Sortierung von „Alle Aufgaben“',
+  sortTasks: { due: 'Termin', weight: 'Wichtig zuerst', title: 'Titel A–Z', sheet: 'Nach Sheet' } as Record<string, string>,
+  sortTasksHint: {
+    due: 'Überfällige und früheste Termine oben, ohne Termin zuletzt – wie bisher',
+    weight: 'Wichtig und dringend zuerst, dann wichtig, dann dringend – darin nach Termin',
+    title: 'Alphabetisch nach Titel',
+    sheet: 'Nach Sheet A–Z, darin nach Termin',
+  } as Record<string, string>,
   sortNotes: { created: 'Wie angelegt', changed: 'Zuletzt geändert', title: 'Titel A–Z', state: 'Zustand' } as Record<string, string>,
   sortNotesHint: {
     created: 'In der Reihenfolge, in der die Notizen angelegt wurden – wie bisher',

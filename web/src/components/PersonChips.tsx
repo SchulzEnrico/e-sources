@@ -21,7 +21,10 @@ export function PersonBadge({ person, size = 22 }: { person?: Person; size?: num
   return <KennFace className="pbadge" look={person} fallback={colorFor(person?.id ?? '')} size={size} text={kennText(person)} />;
 }
 /** Buchstaben im Kennzeichen (Claude: „C“). */
-export const kennText = (person?: Person) => (person ? (person.id === CLAUDE_ID ? CLAUDE_INITIALS : initialsOf(person.name) || '?') : '–');
+/** V306 (Enrico 11:40 „Hier hast du das Icon“): Claude zeigt sein Zeichen statt „C“ – als Maske in der Schriftfarbe des
+ *  Kennzeichens (weiß/schwarz nach Kontrast) auf der Kennfarbe; ein eigenes Profilbild unter Personen › Claude geht vor. */
+export const ClaudeMark = () => <span className="kenn__mark" aria-hidden="true" data-fallback={CLAUDE_INITIALS} />;
+export const kennText = (person?: Person) => (person ? (person.id === CLAUDE_ID ? <ClaudeMark /> : initialsOf(person.name) || '?') : '–');
 /** Ohne gewählte Farbe: fest aus der Id (gleiche Person = gleiche Farbe auf jedem Gerät). */
 const colorFor = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0) % PROFILE_COLORS.length;
 

@@ -358,3 +358,9 @@ export function memberChoices(ws: Workspace, team: Person): Person[] {
 
 /** V105 (F-224 R1–R4): darf „ich“ Feedback bearbeiten (Board, Zustand, Bezüge, Vermerke, „Behoben in“)? */
 export const canTriage = (ws: Workspace): boolean => hasRight(meOf(ws), 'feedback');
+
+/** V306: Verfasser („by“ = Name) → Person für das Kennzeichen – ich, gespeicherte Person, Claude oder ein gedachter Name. */
+export const personOfName = (ws: Workspace, by?: string): Person => {
+  const found = personsWithClaude(ws).find((p) => p.name === (by ?? ''));
+  return found?.me || !by || by === ws.profile?.name ? meOf(ws) : (found ?? { id: by, name: by, kind: 'person' });
+};

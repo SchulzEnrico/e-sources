@@ -171,3 +171,36 @@ export function mentionsFor(ws: Workspace, person: string, o: { name?: string; o
   }
   return out.sort((a, b) => b.at - a.at);
 }
+
+// ---------------------------------------------------------------- V306 (Enrico 11:45): Namensvorschläge hinter „@“
+
+/** Angefangene Erwähnung vor der Schreibmarke: „@“ am Zeilen- oder Wortanfang, danach bis zu 60 Zeichen ohne Zeilenumbruch. */
+export function mentionQuery(text: string, caret: number): { start: number; q: string } | null {
+  const pre = text.slice(0, caret);
+  const at = pre.lastIndexOf('@');
+  if (at < 0 || (at > 0 && !/\s/.test(pre[at - 1]))) return null;
+  const q = pre.slice(at + 1);
+  if (q.length > 60 || /[\n@]/.test(q) || /\s{2}/.test(q)) return null;
+  return { start: at, q };
+}
+
+/** Passende Personen: Name beginnt mit der Eingabe, sonst ein Wort im Namen; höchstens `max`. Leere Eingabe = alle. */
+export function mentionMatches<P extends { name: string }>(persons: P[], q: string, max = 8): P[] {
+  const k = q.trim().toLocaleLowerCase('de');
+  const named = persons.filter((p) => p.name.trim());
+  if (!k) return named.slice(0, max);
+  const lc = (p: P) => p.name.trim().toLocaleLowerCase('de');
+  const first = named.filter((p) => lc(p).startsWith(k));
+  const word = named.filter((p) => !first.includes(p) && lc(p).split(/\s+/).some((w) => w.startsWith(k)));
+  const hit = [...first, ...word];
+  // Ganz ausgeschrieben und eindeutig: keine Liste mehr nötig
+  if (hit.length === 1 && lc(hit[0]) === k && !/\s$/.test(q)) return [];
+  return hit.slice(0, max);
+}
+
+/** Übernehmen: „@Eingabe“ durch „@Name “ ersetzen; liefert neuen Text und Schreibmarke. */
+export function applyMention(text: string, caret: number, start: number, name: string): { text: string; caret: number } {
+  const ins = `@${name} `;
+  const rest = text.slice(caret).replace(/^ /, '');
+  return { text: text.slice(0, start) + ins + rest, caret: start + ins.length };
+}

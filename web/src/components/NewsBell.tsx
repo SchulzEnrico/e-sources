@@ -14,15 +14,12 @@ import type { Action } from '../workspace/useWorkspace';
 import * as Wt from '../workspace/watch';
 import * as Cm from '../workspace/comments';
 import * as Mb from '../workspace/mailbox';
-import { meId, meOf, personsWithClaude } from '../workspace/persons';
+import { meId } from '../workspace/persons';
+import * as Ps from '../workspace/persons';
 import { PersonBadge } from './PersonChips';
-import type { Person } from '../workspace/types';
 
 /** Person zu einem Absendernamen (ich: aus dem Profil). */
-const whoOf = (ws: Workspace, by?: string): Person => {
-  const found = personsWithClaude(ws).find((p) => p.name === (by ?? ''));
-  return found?.me || !by || by === ws.profile?.name ? meOf(ws) : (found ?? { id: by, name: by, kind: 'person' });
-};
+const whoOf = Ps.personOfName;
 import { APP_VERSION } from '../workspace/feedback';
 import { MAIL_TEXT as M, WATCH_TEXT as W } from '../workspace/terms';
 import { Icon } from './Icon';
@@ -137,8 +134,8 @@ export function NewsBell({ ws, say, onOpen, dispatch }: { ws: Workspace; say: (t
     const k = all.indexOf(e.currentTarget as HTMLElement);
     const to = e.key === 'ArrowDown' ? all[k + 1] : e.key === 'ArrowUp' ? all[k - 1] : e.key === 'Home' ? all[0] : e.key === 'End' ? all[all.length - 1] : undefined;
     if (to) return void (e.preventDefault(), to.focus());
-    if (m && (e.key === 'g' || e.key === 'G')) return void (e.preventDefault(), seenMention(m));
-    if (m && (e.key === 'e' || e.key === 'E')) return void (e.preventDefault(), doneMention(m, e.currentTarget as HTMLElement));
+    if (m && /^[gGrR]$/.test(e.key)) /* V306: R/D für die englische Oberfläche */ return void (e.preventDefault(), seenMention(m));
+    if (m && /^[eEdD]$/.test(e.key)) return void (e.preventDefault(), doneMention(m, e.currentTarget as HTMLElement));
     if (x && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault();
       save(Wt.dropNews(list, x.id));

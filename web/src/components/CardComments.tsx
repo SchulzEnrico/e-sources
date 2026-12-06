@@ -4,13 +4,14 @@
  * @Name erwähnt eine Person (hervorgehoben, „erwähnt: …“). Bearbeiten und Löschen mit Rückgängig am Ort.
  * Tastatur: Strg/⌘+Enter speichert, Esc bricht das Bearbeiten ab.
  */
-import { type Dispatch, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type Dispatch, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteEvent, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
 import * as Cm from '../workspace/comments';
 import { COMMENT_TEXT as T, MAIL_TEXT, NOTE_TEXT, PAUSE_TEXT } from '../workspace/terms';
-import { meId } from '../workspace/persons';
+import { meId, personOfName, personsWithClaude } from '../workspace/persons';
+import { PersonBadge } from './PersonChips';
 import { newId } from '../workspace/workspace';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
@@ -40,8 +41,39 @@ function Body({ ws, text }: { ws: Workspace; text: string }) {
 /** Eingabe mit „@ Person …“; Strg/⌘+Enter speichert, Esc bricht ab (nur wenn `onCancel`). */
 function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => void; onSave: () => void; onCancel?: () => void; label: string; autoFocus?: boolean; restored?: boolean; onDiscard?: () => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const persons = props.ws.persons ?? [];
+  // V306: Claude gehört dazu (auch in der Auswahl „@ Person …“)
+  const persons = personsWithClaude(props.ws);
+  // V306 (Enrico 11:45 „Namen hinter dem @ in ganzer Länge als Vorauswahl“): Vorschläge direkt unter dem Feld
+  const listId = useId();
+  const [caret, setCaret] = useState<number | null>(null);
+  const [pick, setPick] = useState(0);
+  const [shut, setShut] = useState<number | null>(null); // Esc: für diese „@“-Stelle geschlossen
+  const mq = caret === null ? null : Cm.mentionQuery(props.value, caret);
+  const hits = mq && shut !== mq.start ? Cm.mentionMatches(persons, mq.q) : [];
+  const open = !!mq && shut !== mq.start && (hits.length > 0 || mq.q.trim().length > 0);
+  const sel = Math.min(pick, Math.max(0, hits.length - 1));
+  const track = () => {
+    const el = ref.current;
+    setCaret(el && document.activeElement === el ? el.selectionStart : null);
+  };
+  const take = (name: string) => {
+    if (!mq || caret === null) return;
+    const r = Cm.applyMention(props.value, caret, mq.start, name);
+    props.onChange(r.text);
+    setPick(0);
+    window.setTimeout(() => {
+      const el = ref.current;
+      el?.focus();
+      el?.setSelectionRange(r.caret, r.caret);
+      setCaret(r.caret);
+    }, 0);
+  };
   const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (open && hits.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') return void (e.preventDefault(), setPick((sel + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length));
+      if ((e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey) || (e.key === 'Tab' && !e.shiftKey)) return void (e.preventDefault(), take(hits[sel].name));
+    }
+    if (open && e.key === 'Escape') return void (e.preventDefault(), e.stopPropagation(), setShut(mq!.start));
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) (e.preventDefault(), props.onSave());
     else if (e.key === 'Escape' && props.onCancel) (e.preventDefault(), e.stopPropagation(), props.onCancel());
   };
@@ -60,7 +92,57 @@ function Editor(props: { ws: Workspace; value: string; onChange: (v: string) => 
   return (
     <div className="kcm__edit">
       {props.restored && props.value && <DraftMark onDiscard={props.onDiscard} />}
-      <textarea ref={ref} rows={2} value={props.value} placeholder={T.ph} aria-label={props.label} title={T.hint} autoFocus={props.autoFocus} maxLength={Cm.COMMENT_MAX} onChange={(e) => props.onChange(e.target.value)} onKeyDown={key} />
+      <textarea
+        ref={ref}
+        rows={2}
+        value={props.value}
+        placeholder={T.ph}
+        aria-label={props.label}
+        title={T.hint}
+        autoFocus={props.autoFocus}
+        maxLength={Cm.COMMENT_MAX}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && hits.length ? `${listId}-${sel}` : undefined}
+        onChange={(e) => {
+          props.onChange(e.target.value);
+          setCaret(e.target.selectionStart);
+          setPick(0);
+          setShut(null);
+        }}
+        onKeyDown={key}
+        onKeyUp={(e) => !['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key) && track()}
+        onClick={track}
+        onFocus={track}
+        onBlur={() => window.setTimeout(track, 150)}
+      />
+      {open && (
+        <div className="kcm__suggest">
+          {hits.length ? (
+            <ul id={listId} role="listbox" aria-label={T.suggest}>
+              {hits.map((p, i) => (
+                <li
+                  key={p.id}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === sel}
+                  className={i === sel ? 'is-sel' : undefined}
+                  onMouseDown={(e) => (e.preventDefault(), take(p.name))}
+                  onMouseEnter={() => setPick(i)}
+                >
+                  <PersonBadge person={p} size={18} /> <span>{p.name}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="kcm__suggest-none" role="status">{T.suggestNone(mq!.q.trim())}</p>
+          )}
+          {hits.length > 0 && <p className="kcm__suggest-keys" aria-hidden="true">{T.suggestKeys}</p>}
+          <span className="sr-only" role="status" aria-live="polite">{hits.length ? T.suggestCount(hits.length) : ''}</span>
+        </div>
+      )}
       <div className="kcm__bar">
         <button type="button" className="help__run" disabled={!props.value.trim()} onClick={props.onSave}>
           {T.save}
@@ -150,7 +232,8 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
     return (
       <li key={e.id} className="kcm__item" data-cm={e.id}>
         <span className="kcm__meta">
-          <Icon name="comment" size={11} /> <strong>{who}</strong> · {when(e.at)}
+          {/* V306: Kennzeichen des Verfassers statt Sprechblase – wie in Mitteilungen und Laufband */}
+          <PersonBadge person={personOfName(ws, e.by)} size={16} /> <strong>{who}</strong> · {when(e.at)}
           {e.edited ? ` · ${T.edited}` : ''}
         </span>
         {editing && editing.cid === e.id ? (

@@ -142,7 +142,9 @@ describe('V304 Regel: ein Ladefehler speichert nie; Abgleich schützt vor viel k
     expect(st).toContain('if (loadFailed()) return ws;');
     expect(st).toContain('markLoadFailed(e, raw);');
     expect(await src('workspace/gist.ts')).toContain('if (loadFailed()) throw new GistError');
-    expect(await src('components/Sync.tsx')).toContain('Frühere Fassungen …');
+    // V306: Texte liegen jetzt in GIST_VERSIONS_TEXT (Englisch möglich)
+    expect(await src('components/Sync.tsx')).toContain('{GV.open}');
+    expect(await src('workspace/terms.ts')).toContain("open: 'Frühere Fassungen …'");
   });
 });
 

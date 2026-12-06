@@ -3334,6 +3334,11 @@ export const COMMENT_TEXT = {
   save: 'Speichern',
   mention: '@ Person …',
   mentionHint: 'Fügt „@Name“ an der Schreibmarke ein.',
+  // V306 (Enrico 11:45): Vorschläge hinter „@“
+  suggest: 'Personen zum Erwähnen',
+  suggestKeys: 'Pfeile wählen · Enter oder Tab übernimmt · Esc schließt',
+  suggestNone: (q: string) => `Keine Person „${q}“ – unter Personen anlegen oder ohne Erwähnung schreiben`,
+  suggestCount: (n: number) => (n === 1 ? '1 Vorschlag' : `${n} Vorschläge`),
   edit: 'Bearbeiten',
   editOf: (by: string) => `Kommentar von ${by} bearbeiten`,
   del: 'Löschen',
@@ -8855,6 +8860,21 @@ export const KEPT_TEXT = {
   discardHint: 'Den Entwurf löschen',
   row: 'Entwurf',
   rowHint: 'In dieser Aufgabe wartet ein ungespeicherter Entwurf (z. B. ein Kommentar).',
+};
+
+/** V304 (Rettung) / V306: frühere Fassungen des Gists im Abgleich – Texte (vorher fest in Sync.tsx). */
+export const GIST_VERSIONS_TEXT = {
+  open: 'Frühere Fassungen …',
+  openHint: 'Jede Fassung, die je abgeglichen wurde, bleibt auf GitHub – hier eine frühere zurückholen',
+  intro: 'Frühere Fassungen (neueste oben). Wähle eine, um zu sehen, wie viele Notizen sie enthält, und lade sie dann.',
+  notes: (n: number) => `${n} ${n === 1 ? 'Notiz' : 'Notizen'}`,
+  load: 'Laden',
+  loadHint: (when: string, n: number) => `Fassung vom ${when} laden (${n} ${n === 1 ? 'Notiz' : 'Notizen'})`,
+  loaded: (when: string, n: number) => `Fassung vom ${when} geladen (${n} ${n === 1 ? 'Notiz' : 'Notizen'}) und für alle Geräte hochgeladen.`,
+  listFail: 'Fassungen nicht lesbar.',
+  oneFail: 'Fassung nicht lesbar.',
+  loadFail: 'Laden fehlgeschlagen.',
+  busy: 'Lädt …',
 };
 
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.

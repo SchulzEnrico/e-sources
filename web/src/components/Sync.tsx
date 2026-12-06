@@ -6,7 +6,7 @@
 import { uiLocale } from '../workspace/lang';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
-import { SYNC_TEXT as S } from '../workspace/terms';
+import { GIST_VERSIONS_TEXT as GV, SYNC_TEXT as S } from '../workspace/terms';
 import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
 import { gistOff, gistState, restoreVersion, syncNow, useGistState } from '../workspace/useGistSync';
 import { backdropClose } from '../workspace/backdrop';
@@ -192,7 +192,7 @@ function Versions({ say }: { say: (t: string) => void }) {
       setList(await listVersions(c));
       setMsg('');
     } catch (e) {
-      setMsg(e instanceof GistError ? e.message : 'Fassungen nicht lesbar.');
+      setMsg(e instanceof GistError ? e.message : GV.listFail);
     } finally {
       setBusy(false);
     }
@@ -207,7 +207,7 @@ function Versions({ say }: { say: (t: string) => void }) {
       setSel({ v, notes: (f.workspace.notes ?? []).length, at: f.savedAt });
       setMsg('');
     } catch (e) {
-      setMsg(e instanceof GistError ? e.message : 'Fassung nicht lesbar.');
+      setMsg(e instanceof GistError ? e.message : GV.oneFail);
     } finally {
       setBusy(false);
     }
@@ -217,11 +217,11 @@ function Versions({ say }: { say: (t: string) => void }) {
     setBusy(true);
     try {
       const r = await restoreVersion(sel.v.version);
-      const t = `Fassung vom ${fmt(sel.v.at)} geladen (${r.notes} Notizen) und für alle Geräte hochgeladen.`;
+      const t = GV.loaded(fmt(sel.v.at), r.notes);
       setMsg(t);
       say(t);
     } catch (e) {
-      setMsg(e instanceof GistError ? e.message : 'Laden fehlgeschlagen.');
+      setMsg(e instanceof GistError ? e.message : GV.loadFail);
     } finally {
       setBusy(false);
     }
@@ -229,33 +229,33 @@ function Versions({ say }: { say: (t: string) => void }) {
   if (!list)
     return (
       <div className="sync__versions">
-        <button type="button" disabled={busy} onClick={() => void open()} title="Jede Fassung, die je abgeglichen wurde, bleibt auf GitHub – hier eine frühere zurückholen">
-          Frühere Fassungen …
+        <button type="button" disabled={busy} onClick={() => void open()} title={GV.openHint}>
+          {GV.open}
         </button>
         {msg && <p role="status" className="sync__state sync__err">{msg}</p>}
       </div>
     );
   return (
     <div className="sync__versions">
-      <p className="sync__note">Frühere Fassungen (neueste oben). Wähle eine, um zu sehen, wie viele Notizen sie enthält, und lade sie dann.</p>
+      <p className="sync__note">{GV.intro}</p>
       <ul className="sync__vlist">
         {list.map((v) => (
           <li key={v.version}>
             <button type="button" aria-pressed={sel?.v.version === v.version} disabled={busy} onClick={() => void look(v)}>
               {fmt(v.at)}
-              {sel?.v.version === v.version && sel.notes !== undefined ? ` · ${sel.notes} Notizen` : ''}
+              {sel?.v.version === v.version && sel.notes !== undefined ? ` · ${GV.notes(sel.notes)}` : ''}
             </button>
             {/* V304 (Enrico 10:47): „Laden“ am Ort des Geschehens – rechts in der gewählten Zeile, nicht am Ende der Liste */}
             {sel?.v.version === v.version && sel.notes !== undefined && (
-              <button type="button" className="sync__main sync__vload" disabled={busy} autoFocus onClick={() => void load()} title={`Fassung vom ${fmt(sel.v.at)} laden (${sel.notes} Notizen)`}>
-                Laden
+              <button type="button" className="sync__main sync__vload" disabled={busy} autoFocus onClick={() => void load()} title={GV.loadHint(fmt(sel.v.at), sel.notes)}>
+                {GV.load}
               </button>
             )}
             {sel?.v.version === v.version && msg && <span role="status" className="sync__vmsg">{msg}</span>}
           </li>
         ))}
       </ul>
-      <p role="status" aria-live="polite" className="sr-only">{busy ? 'Lädt …' : msg}</p>
+      <p role="status" aria-live="polite" className="sr-only">{busy ? GV.busy : msg}</p>
     </div>
   );
 }

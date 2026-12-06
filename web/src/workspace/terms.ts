@@ -1828,10 +1828,12 @@ export const DOC_TEXT = {
   missing: (dev?: string) => `Der Inhalt liegt nicht auf diesem Gerät${dev ? ` (sondern auf ${dev})` : ''} – öffne es dort oder lege die Datei hier noch einmal ab.`,
   broken: (why: string) => `Das Dokument lässt sich nicht lesen: ${why}`,
   old: 'Altes Format (DOC/XLS): bitte im Text- bzw. Tabellenprogramm (z. B. Pages oder Word, Numbers oder Excel) als DOCX/XLSX speichern – das kann E-Sources lesen.',
+  iwork: (app: string) => `Vorschau aus ${app}. Zum Bearbeiten „Original herunterladen“ – die Datei öffnet in ${app}.`,
+  iworkNone: (app: string) => `In dieser ${app}-Datei steht keine Vorschau. „Original herunterladen“ öffnet sie in ${app}.`,
   other: 'Diese Art von Datei zeigt E-Sources nicht an – „Original herunterladen“ holt sie aufs Gerät, dort öffnet sie dein Programm.',
   macros: 'Enthält Makros – sie laufen in E-Sources nie und bleiben unverändert in der Datei.',
   meta: (kind: string, size: string, at: string, dev?: string) => `${kind}${size ? ` · ${size}` : ''} · abgelegt ${at}${dev ? ` · liegt auf ${dev}` : ''}`,
-  kinds: { word: 'Word', excel: 'Excel', pdf: 'PDF', image: 'Bild', text: 'Text', old: 'altes Office-Format', other: 'Datei' } as Record<string, string>,
+  kinds: { word: 'Word', excel: 'Excel', pdf: 'PDF', image: 'Bild', text: 'Text', iwork: 'Pages/Numbers/Keynote', old: 'altes Office-Format', other: 'Datei' } as Record<string, string>,
   header: 'Kopfzeile',
   footer: 'Fußzeile',
   link: (href: string) => `Link nach ${href} – öffnet erst auf Klick in neuem Tab`,
@@ -1850,7 +1852,8 @@ export const DOC_TEXT = {
   fxHelp: 'Formeln deutsch wie in Excel: =SUMME(A1:A3), Trenner „;“, Dezimalkomma. E-Sources rechnet Grundrechenarten, %, Vergleiche, & und über 400 Funktionen – u. a. SVERWEIS, XVERWEIS, WENNS, SUMMEWENNS, MAXWENNS, TEXTVERKETTEN, TEXT, HEUTE, NETTOARBEITSTAGE. FILTER, SORTIEREN, EINDEUTIG und unbekannte Funktionen behalten ihr Ergebnis – Excel rechnet sie beim Öffnen.',
   cut: (rows: number, cols: number) => `Gezeigt werden die ersten ${rows} Zeilen und ${cols} Spalten – alles zeigt die Datei selbst („Original herunterladen“, dann z. B. in Numbers oder Excel).`,
   empty: 'Dieses Blatt ist leer.',
-  tooBig: (name: string, mb: number) => `„${name}“ ist größer als ${mb} MB – bitte kleiner speichern oder aufteilen.`,
+  // V314: keine feste Grenze mehr – nur der freie Gerätespeicher dieses Browsers
+  noRoom: (name: string) => `„${name}“ passt nicht mehr in den Gerätespeicher dieses Browsers – erst Platz schaffen (z. B. alte Dokumente entfernen), dann noch einmal.`,
   noStore: 'Der Gerätespeicher des Browsers ist nicht verfügbar (z. B. privates Fenster) – das Dokument kann hier nicht abgelegt werden.',
   added: (n: number) => (n === 1 ? 'Dokument abgelegt.' : `${n} Dokumente abgelegt.`),
   pick: 'Dokument öffnen',
@@ -5986,9 +5989,9 @@ export const STAR_TEXT = {
 /** V286 (Regel „Sheets wählen, ob sie in „Alle Aufgaben“ stehen“): Schalter im ⋮ eines Aufgaben-Sheets. */
 export const ALL_TASKS_TEXT = {
   menu: 'In „Alle Aufgaben“ zeigen',
-  menuHint: 'Aus: die Aufgaben dieses Sheets fehlen in der Leiste „Alle Aufgaben“ im Task Desk (z. B. eine Prüfliste) – das Sheet selbst bleibt überall erreichbar',
+  menuHint: 'Aus: die Aufgaben dieses Sheets ohne Termin fehlen in der Leiste „Alle Aufgaben“ im Task Desk (z. B. eine Prüfliste) – Karten mit „fällig am“ stehen trotzdem dort; das Sheet selbst bleibt überall erreichbar',
   on: (n: string) => `Die Aufgaben aus „${n}“ stehen wieder in „Alle Aufgaben“.`,
-  off: (n: string) => `Die Aufgaben aus „${n}“ stehen nicht mehr in „Alle Aufgaben“.`,
+  off: (n: string) => `Die Aufgaben aus „${n}“ stehen nicht mehr in „Alle Aufgaben“ – außer Karten mit Termin.`,
 };
 
 /** V129 (F-231 K10a): Regel-Baukasten „Wenn … und … dann …“ (ruleKit.ts, ruleRun.ts, components/RuleKit.tsx). */

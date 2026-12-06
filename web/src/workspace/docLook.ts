@@ -15,7 +15,7 @@ import type { IconName } from './icons';
 import type { Note, Workspace } from './types';
 
 /** Reihenfolge in Einstellung und Legende. */
-export const DOC_KINDS: DocKind[] = ['word', 'excel', 'pdf', 'image', 'text', 'old', 'other'];
+export const DOC_KINDS: DocKind[] = ['word', 'excel', 'pdf', 'image', 'text', 'iwork', 'old', 'other'];
 
 /** Standardfarben – angelehnt an die bekannten Programme (Word, Excel, Acrobat …). */
 export const DOC_COLORS: Record<DocKind, string> = {
@@ -24,6 +24,7 @@ export const DOC_COLORS: Record<DocKind, string> = {
   pdf: '#d93025',
   image: '#8e44ad',
   text: '#6b7280',
+  iwork: '#0e7490',
   old: '#d9822b',
   other: '#475569',
 };
@@ -35,6 +36,7 @@ export const DOC_ICON: Record<DocKind, IconName> = {
   pdf: 'docPdf',
   image: 'image',
   text: 'doc',
+  iwork: 'docApple',
   old: 'docOld',
   other: 'clip',
 };

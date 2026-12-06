@@ -53,6 +53,8 @@ export const ICONS = {
   docWord: { d: ['M3 1.5h7l3 3v10H3z', 'M10 1.5v3h3', 'M5 7.5l1.2 4.5L8 8.5l1.8 3.5L11 7.5'] },
   docExcel: { d: ['M3 1.5h7l3 3v10H3z', 'M10 1.5v3h3', 'M5 7h6v5.5H5z', 'M5 9.75h6', 'M8 7v5.5'] },
   docPdf: { d: ['M3 1.5h7l3 3v10H3z', 'M10 1.5v3h3', 'M1.5 8h11v3.5h-11z', 'M4 9.75h1.2', 'M7 9.75h1.2', 'M10 9.75h1'] },
+  // V314: Pages, Numbers, Keynote – Blatt mit Stift
+  docApple: { d: ['M3 1.5h7l3 3v10H3z', 'M10 1.5v3h3', 'M5.5 12.5l.5-2l4-4l1.5 1.5l-4 4z'] },
   docOld: { d: ['M3 1.5h7l3 3v10H3z', 'M10 1.5v3h3', 'M8 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z', 'M8 8.7v1.4l1 .7'] },
   newPad: { d: ['M1.5 1.5h9v8h-9z', 'M5.5 5.5h9v9h-9z', 'M10 9.5v3.5', 'M8.25 11.25h3.5'] },
   // V68: Deckkraft (halb gefüllter Kreis)

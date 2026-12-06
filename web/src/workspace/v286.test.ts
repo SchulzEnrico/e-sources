@@ -44,12 +44,13 @@ describe('V286 Sheet nicht in „Alle Aufgaben“', () => {
     expect(ids(l)).toEqual(['beide', 'nurBoard']);
     expect(l.find((t) => t.note.id === 'beide')?.sheet.id).toBe('kb');
   });
-  it('fällige Karten aus so einem Sheet fehlen auch unter „Fällig“', () => {
+  // V314 (Regel „Ein Termin zählt immer“): Karten mit „fällig am“ bleiben auch aus so einem Sheet sichtbar
+  it('fällige Karten aus so einem Sheet bleiben unter „Fällig“ (V314)', () => {
     let ws = sample();
     ws = { ...ws, notes: (ws.notes ?? []).map((n) => (n.id === 'nurListe' ? { ...n, due: TODAY } : n)) };
     expect(TD.dueTasks(ws, TODAY).today.map((t) => t.note.id)).toEqual(['nurListe']);
     ws = reducer(ws, { type: 'sheetNotAll', view: 'pl', on: true });
-    expect(TD.dueTasks(ws, TODAY).today).toEqual([]);
+    expect(TD.dueTasks(ws, TODAY).today.map((t) => t.note.id)).toEqual(['nurListe']);
   });
   it('wieder an: Feld verschwindet; die Aufgaben-Sheet-Kachel zählt immer', () => {
     let ws = reducer(sample(), { type: 'sheetNotAll', view: 'pl', on: true });

@@ -367,7 +367,8 @@ export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
  * das Laufband auch in „Alle Aufgaben“, im Notizblock und in der Notiz-Bibliothek – ohne die Zeichen, die diese Listen
  * schon selbst zeigen (Fälligkeit, wichtig/dringend, Zustand).
  */
-export function CommentSigns({ ws, n, wait = true }: { ws: Workspace; n: Note; wait?: boolean }) {
+// V314 (Enrico 15:18 „nicht übersichtlich“): `ticker={false}` – in „Alle Aufgaben“ statt Laufband nur das Schild „Neu n“
+export function CommentSigns({ ws, n, wait = true, ticker = true }: { ws: Workspace; n: Note; wait?: boolean; ticker?: boolean }) {
   const drafts = useDraftsVersion();
   const rs = RS.rowSigns(ws, n, drafts);
   const st = No.stateOf(ws, n).state;
@@ -382,7 +383,19 @@ export function CommentSigns({ ws, n, wait = true }: { ws: Workspace; n: Note; w
   return (
     <span className="csigns">
       {out.length > 0 && <span className="sheet__signs">{out}</span>}
-      <NewsTicker ws={ws} n={n} />
+      {ticker ? <NewsTicker ws={ws} n={n} /> : <NewsTag ws={ws} n={n} />}
+    </span>
+  );
+}
+
+/** V314: neue Kommentare als kleines Schild (Titel = Text der Kommentare) – für enge Zeilen. */
+function NewsTag({ ws, n }: { ws: Workspace; n: Note }) {
+  const seen = useSeen();
+  const news = CS.newsForMe(ws, n, seen);
+  if (!news.length) return null;
+  return (
+    <span className="sign tick__tag" title={`${ROW_SIGN_TEXT.newsHint}\n${CS.tickerText(news, COMMENT_ME)}`}>
+      {ROW_SIGN_TEXT.newsTag} {news.length}
     </span>
   );
 }

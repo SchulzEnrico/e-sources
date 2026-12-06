@@ -3598,7 +3598,7 @@ function DeskApp(props: DeskProps) {
   const pickDocs = (from?: Element | null, attachTo?: string) => {
     docAnchor.current = from ?? document.activeElement;
     docAttach.current = attachTo;
-    void openWithHandles(['.docx', '.docm', '.xlsx', '.xlsm', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.txt', '.csv', '.md', '.json', '.doc', '.xls']).then((got) => {
+    void openWithHandles(['.docx', '.docm', '.xlsx', '.xlsm', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.heic', '.txt', '.csv', '.md', '.json', '.doc', '.xls', '.ppt', '.pptx', '.pages', '.numbers', '.key']).then((got) => {
       if (got === null) return docInput.current?.click();
       if (got.length) void takeDocs(got.map((g) => g.file), got.map((g) => g.handle));
       else docAnchor.current = null; // abgebrochen – kein veralteter Auslöser für das nächste Dokument
@@ -3611,11 +3611,16 @@ function DeskApp(props: DeskProps) {
     docAttach.current = undefined;
     let last: string | null = null;
     let n = 0;
+    // V314 (Prüfpunkt 10): keine feste Größengrenze – nur der freie Gerätespeicher; der Browser soll ihn behalten
+    const store = (navigator as Navigator & { storage?: StorageManager }).storage;
+    void store?.persist?.().catch(() => false);
+    let est = await store?.estimate?.().catch(() => undefined);
     for (const [fi, f] of files.entries()) {
-      if (f.size > Dc.DOC_MAX_BYTES) {
-        notify(DOC_TEXT.tooBig(f.name, Dc.DOC_MAX_BYTES / 1024 / 1024), undefined, false, undefined, at);
+      if (!Dc.fitsStorage(f.size, est)) {
+        notify(DOC_TEXT.noRoom(f.name), undefined, false, undefined, at);
         continue;
       }
+      if (est?.usage !== undefined) est = { ...est, usage: est.usage + f.size };
       const id = newId();
       if (!(await putDoc({ id, blob: f, name: f.name, mime: f.type, at: Date.now(), ...(handles[fi] ? { handle: handles[fi] } : {}) }))) {
         notify(DOC_TEXT.noStore, undefined, false, undefined, at);
@@ -6880,7 +6885,7 @@ function DeskApp(props: DeskProps) {
             type="file"
             multiple
             hidden
-            accept=".docx,.docm,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.heic,.txt,.csv,.md,.json,.doc,.xls"
+            accept=".docx,.docm,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.heic,.txt,.csv,.md,.json,.doc,.xls,.ppt,.pptx,.pages,.numbers,.key,*/*"
             onChange={(e) => {
               const files = [...(e.target.files ?? [])];
               e.target.value = '';

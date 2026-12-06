@@ -2,9 +2,9 @@ import { uiLocale } from '../workspace/lang';
 import { TASK_STAGE_TEXT as STAGE_WORD } from '../workspace/terms';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import type { DocFile } from '../workspace/docs';
-import { docNewName, sizeText } from '../workspace/docs';
+import { docNewName, iworkApp, iworkPreview, sizeText } from '../workspace/docs';
 import { getDoc } from '../workspace/docStore';
-import { readZip, unzipEntry, zipText } from '../workspace/zipRead';
+import { readZip, unzipEntry, zipText, type ZipEntry } from '../workspace/zipRead';
 import { docxMain, readDocx, type WBlock, type WordDoc, type WPara, type WRun } from '../workspace/docxRead';
 import { addr, colName, formatNumber, mergeAt, readXlsx, type Workbook } from '../workspace/xlsxRead';
 import { editParagraph, parseInput, saveDocx, saveXlsx, sheetNameProblem, shiftXlsx, type NewPic, type WordEdit } from '../workspace/docEdit';
@@ -39,7 +39,9 @@ type Loaded =
   | { st: 'error'; why: string }
   | { st: 'word'; doc: WordDoc; pics: Record<string, string>; url: string; xml: string }
   | { st: 'excel'; wb: Workbook; url: string }
-  | { st: 'plain'; url: string; text?: string };
+  | { st: 'plain'; url: string; text?: string }
+  // V314: Pages/Numbers/Keynote – Vorschau aus der Datei (Bild oder PDF), `view` fehlt = keine Vorschau drin
+  | { st: 'iwork'; url: string; view?: string; pdf?: boolean };
 
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp' };
 const MAX_ROWS = 1000;
@@ -171,8 +173,24 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
             const wb = await readXlsx(z);
             if (alive) setState({ st: 'excel', wb, url });
           }
+        } else if (doc.kind === 'iwork') {
+          // V314 (Prüfpunkt 10): Vorschau aus der iWork-Datei; ein Paket-Ordner (ältere Ablage) ist kein ZIP → ohne Vorschau
+          let pick: { name: string; pdf: boolean } | null = null;
+          let z: Map<string, ZipEntry> | null = null;
+          try {
+            z = readZip(await stored.blob.arrayBuffer());
+            pick = iworkPreview(z.keys());
+          } catch {
+            pick = null;
+          }
+          const e = pick && z ? z.get(pick.name) : undefined;
+          if (pick && e) {
+            const view = make(new Blob([(await unzipEntry(e)) as BlobPart], { type: pick.pdf ? 'application/pdf' : pick.name.endsWith('.png') ? 'image/png' : 'image/jpeg' }));
+            if (alive) setState({ st: 'iwork', url, view, pdf: pick.pdf });
+          } else if (alive) setState({ st: 'iwork', url });
         } else if (doc.kind === 'text') {
-          const text = (await stored.blob.slice(0, 1024 * 1024).text()) ?? '';
+          // V314 (Prüfpunkt 10 „ohne Einschränkung“): der ganze Text, nicht nur das erste MB
+          const text = (await stored.blob.text()) ?? '';
           if (alive) setState({ st: 'plain', url, text });
         } else if (alive) setState({ st: 'plain', url });
       } catch (e) {
@@ -607,6 +625,11 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
           </>
         ) : state.st === 'excel' ? (
           <ExcelBook wb={state.wb} editing={editing} pending={pending} setPending={setPending} say={say} onShift={dispatch ? (si, axis, at, k) => void shift(si, axis, at, k) : undefined} busy={busy} />
+        ) : state.st === 'iwork' ? (
+          <>
+            <p className="docv__note">{state.view ? DT.iwork(iworkApp(doc.name)) : DT.iworkNone(iworkApp(doc.name))}</p>
+            {state.view && (state.pdf ? <iframe className="docv__frame" src={state.view} title={DT.dialog(doc.name)} /> : <img className="docv__img" src={state.view} alt={doc.name} />)}
+          </>
         ) : doc.kind === 'pdf' ? (
           <iframe className="docv__frame" src={state.url} title={DT.dialog(doc.name)} />
         ) : doc.kind === 'image' ? (

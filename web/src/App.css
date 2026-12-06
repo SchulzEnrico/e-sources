@@ -14260,3 +14260,16 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
    kommen als --fx; auf hellen Flächen wird der Farbton abgedunkelt (≥ 3 : 1 auch auf NeXTSTEP-Grau), auf dunklen bleibt er. */
 .has-fx { color: var(--fx); }
 :root:is([data-theme='light'], [data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='atari'], [data-theme='ubuntu']) .has-fx { color: color-mix(in srgb, var(--fx) 45%, #000); }
+
+/* V314 (Enrico 15:18 „nicht übersichtlich und da ist auch schon wieder so ein Ei“): Zeile in „Alle Aufgaben“ ruhig –
+   Titel, Schilder und Zeichen in einer Zeile (überzählige Schilder schneiden ab statt umzubrechen), darunter das Sheet.
+   Haken und „→ Morgen“ sind flache Segmente in Zeilenhöhe mit fester kleiner Rundung – keine Kopfleisten-/Glasregel
+   macht daraus eine Kuppel („Ei“), in keiner Darstellung. */
+.tdk__due .tdk__duetitle { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; }
+.tdk__due .tdk__duetitle > .csigns { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.tdk__due .tdk__duetitle .sheet__signs { display: inline-flex; flex-wrap: nowrap; gap: 4px; }
+.tdk__due .tdk__duebtn { max-width: 30em; min-width: 0; overflow: hidden; }
+:root[data-theme] .tdk__row.tdk__row > button.tdk__check.tdk__check,
+:root[data-theme] .tdk__row.tdk__row > button.tdk__later.tdk__later { align-self: stretch; height: auto; min-height: 0; width: auto; aspect-ratio: auto; transform: none; }
+:root[data-theme] .tdk__row.tdk__row > button.tdk__check.tdk__check { border-radius: 8px 0 0 8px; }
+:root[data-theme] .tdk__row.tdk__row > button.tdk__later.tdk__later { border-radius: 0 8px 8px 0; }

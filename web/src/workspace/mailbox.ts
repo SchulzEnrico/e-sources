@@ -24,6 +24,8 @@ import { meId, personsWithClaude, CLAUDE_ID, CLAUDE_NAME } from './persons';
 import { PRUEFLISTE_VIEW } from './pruefliste';
 import * as Sh from './sheets';
 import { setState } from './notes';
+import { taskDiag, type Diag } from './mailDiag';
+import { TASK_SHOW, type TaskShow } from './taskDesk';
 
 export const MAILBOX_DIR = 'Briefkasten';
 export const MAILBOX_HINT_PATH = '~/Projects/e-sources/docs/Briefkasten/';
@@ -62,6 +64,8 @@ export interface OutFile {
   app: string;
   hinweis: string;
   offen: OutItem[];
+  /** V314: nur für Claude – Lage der Aufgaben (siehe `mailDiag.ts`) */
+  lage?: Diag;
 }
 
 /**
@@ -416,6 +420,23 @@ export function keepForeign(ws: Workspace, out: OutFile, prev: unknown): OutFile
   return { ...out, offen };
 }
 
+/** Stellung des Rads an „Alle Aufgaben“ dieses Geräts (wie `TaskDesk.tsx`). */
+function deviceShow(): TaskShow {
+  try {
+    const v = localStorage.getItem('esource.taskShow.v1') ?? '';
+    return (TASK_SHOW as readonly string[]).includes(v) ? (v as TaskShow) : 'due';
+  } catch {
+    return 'due';
+  }
+}
+function safeDiag(ws: Workspace, now: number, seen: string[]): Diag | undefined {
+  try {
+    return taskDiag(ws, deviceShow(), now, seen);
+  } catch {
+    return undefined;
+  }
+}
+
 export async function syncMailbox(ws: Workspace, app: string, now = Date.now()): Promise<Reply[]> {
   if ((!handle && !server) || state.kind !== 'ok') return [];
   const where = server ? SERVER_BOX_NAME : handle!.name;
@@ -430,8 +451,10 @@ export async function syncMailbox(ws: Workspace, app: string, now = Date.now()):
       } catch {
         /* keine oder unlesbare Datei */
       }
-      const out = keepForeign(ws, outboxFor(ws, p, app, now), prev);
-      const sig = JSON.stringify(out.offen);
+      const base = keepForeign(ws, outboxFor(ws, p, app, now), prev);
+      // V314 (Regel „Claude sieht, was die App sieht“): Lage der Aufgaben nur in Claudes Datei
+      const out = isClaude(p) ? { ...base, lage: safeDiag(ws, now, base.offen.map((x) => x.aufgabe)) } : base;
+      const sig = JSON.stringify([out.offen, out.lage ?? null]);
       if (lastOut.get(name) !== sig && (out.offen.length || isClaude(p) || lastOut.has(name))) {
         await writeBox(name, JSON.stringify(out, null, 2));
         lastOut.set(name, sig);

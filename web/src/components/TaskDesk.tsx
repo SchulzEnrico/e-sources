@@ -307,7 +307,7 @@ export function TaskDesk(p: TaskDeskProps) {
             {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
             {t.note.repeat && <span className="sign tdk__flag" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[t.note.repeat])}><span aria-hidden="true">↻</span> {DUE_TEXT.repeats[t.note.repeat]}</span>}
             {/* V304 (Doc V303 C8): Kommentare, Erwähnungen, Laufband wie in den Listen */}
-            <CommentSigns ws={ws} n={t.note} />
+            <CommentSigns ws={ws} n={t.note} ticker={false} />
           </span>
           <span className="tdk__duewhere">
             {show === 'due' ? t.sheet.name : `${TX.whenChip(w.k, day)} · ${t.sheet.name}`}

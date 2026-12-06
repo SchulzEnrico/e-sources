@@ -9,7 +9,8 @@
 import type { Note, NoteAttachment, Workspace } from './types';
 
 /** Art eines Dokuments – bestimmt Symbol, Anzeige und Filter (W4, W13). */
-export type DocKind = 'word' | 'excel' | 'pdf' | 'image' | 'text' | 'old' | 'other';
+// V314 (Prüfpunkt 10, Enrico 14:50 „Pages, Numbers … muss ohne Einschränkung funktionieren“): `iwork` = Pages, Numbers, Keynote
+export type DocKind = 'word' | 'excel' | 'pdf' | 'image' | 'text' | 'iwork' | 'old' | 'other';
 
 export interface DocFile {
   id: string;
@@ -83,8 +84,34 @@ export function savedDoc(ws: Workspace, id: string, s: { size: number; at: strin
   return { ws: { ...ws, docs: docsOf(ws).map((x) => (x.id === id ? next : x)) }, dropped };
 }
 
-/** W3: Grenze je Datei. */
-export const DOC_MAX_BYTES = 25 * 1024 * 1024;
+/**
+ * V314 (Prüfpunkt 10, Enrico 14:50 „es gibt offensichtlich auch Dokumente, die dafür zu groß sind … das muss ohne
+ * Einschränkung funktionieren“): **keine feste Grenze je Datei mehr** (vorher 25 MB). Grenze ist allein der freie
+ * Gerätespeicher des Browsers – passt die Datei nicht hinein, sagt die App das (`fitsStorage`).
+ */
+export function fitsStorage(size: number, est?: { quota?: number; usage?: number } | null): boolean {
+  if (!est || typeof est.quota !== 'number' || !Number.isFinite(est.quota) || est.quota <= 0) return true;
+  return size <= est.quota - (est.usage ?? 0);
+}
+
+/** V314: Programm einer iWork-Datei aus der Endung. */
+export function iworkApp(name: string): 'Pages' | 'Numbers' | 'Keynote' {
+  const e = extOf(name);
+  return e === 'numbers' ? 'Numbers' : e === 'key' ? 'Keynote' : 'Pages';
+}
+
+/**
+ * V314: Vorschau in einer iWork-Datei (ZIP). Pages, Numbers und Keynote legen beim Sichern eine Vorschau hinein –
+ * ältere Fassungen alle Seiten als PDF (`QuickLook/Preview.pdf`), neuere die erste Seite als Bild (`preview.jpg`).
+ * Das beste Vorhandene zuerst; `null`, wenn keine Vorschau drin ist.
+ */
+export function iworkPreview(names: Iterable<string>): { name: string; pdf: boolean } | null {
+  const have = new Set(names);
+  for (const name of ['QuickLook/Preview.pdf', 'preview.jpg', 'QuickLook/Thumbnail.jpg', 'preview-web.jpg', 'QuickLook/Thumbnail.png', 'preview-micro.jpg']) {
+    if (have.has(name)) return { name, pdf: name.endsWith('.pdf') };
+  }
+  return null;
+}
 /** Höchstens so viele Dokumente. */
 export const DOCS_MAX = 2000;
 
@@ -92,6 +119,7 @@ const EXT: Record<string, DocKind> = {
   docx: 'word', docm: 'word', dotx: 'word', xlsx: 'excel', xlsm: 'excel', xltx: 'excel',
   pdf: 'pdf', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', svg: 'image', heic: 'image',
   txt: 'text', csv: 'text', md: 'text', json: 'text', doc: 'old', xls: 'old', ppt: 'old',
+  pages: 'iwork', numbers: 'iwork', key: 'iwork',
 };
 
 export const extOf = (name: string): string => (/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? '').toLowerCase();

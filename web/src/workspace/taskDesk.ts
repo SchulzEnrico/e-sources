@@ -86,6 +86,11 @@ function homes(ws: Workspace): Map<string, NoteView> {
   // V272 (F-267, allgemeine Regel): was ein Fälligkeitsdatum hat, ist eine Aufgabe – auch im Notizblock oder in einer
   // Liste. Heimat ist dann das erste andere Sheet, in dem die Notiz liegt (Aufgaben-Sheets gehen vor).
   for (const v of views) if (!isTaskSheet(v)) for (const id of liveIds(v)) if (!home.has(id)) home.set(id, v);
+  // V314 (Prüfpunkt 12, Enrico 14:53 „Es ist sogar diese Notiz fällig“ – allgemeine Regel „Ein Termin zählt immer“):
+  // „nicht in „Alle Aufgaben““ blendet nur Karten ohne Termin aus. Wer einer Karte „fällig am“ gibt, will sie sehen –
+  // sie steht auch aus einer Prüfliste unter Fällig, Demnächst und Alle offen.
+  const dated = new Set(notesOf(ws).filter((n) => !!n.due).map((n) => n.id));
+  for (const v of viewsOf(ws).filter((x) => x.notAll)) for (const id of liveIds(v)) if (dated.has(id) && !home.has(id)) home.set(id, v);
   return home;
 }
 

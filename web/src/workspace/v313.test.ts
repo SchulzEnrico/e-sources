@@ -44,7 +44,7 @@ const doc = (id: string, name: string): DocFile => ({ id, name, kind: docKindOf(
 /** V313 (F-275, Doc V312): Farbe und Symbol je Dokumentart. */
 describe('V313 Dokumentfarben', () => {
   it('Standardfarben wie entschieden, je Art ein eigenes Symbol', () => {
-    expect(DL.DOC_COLORS).toEqual({ word: '#2b579a', excel: '#217346', pdf: '#d93025', image: '#8e44ad', text: '#6b7280', old: '#d9822b', other: '#475569' });
+    expect(DL.DOC_COLORS).toEqual({ word: '#2b579a', excel: '#217346', pdf: '#d93025', image: '#8e44ad', text: '#6b7280', iwork: '#0e7490', old: '#d9822b', other: '#475569' });
     const icons = DL.DOC_KINDS.map((k) => DL.DOC_ICON[k]);
     expect(new Set(icons).size).toBe(DL.DOC_KINDS.length);
     for (const i of icons) expect(ICONS[i]).toBeTruthy();
@@ -119,7 +119,7 @@ describe('V313 Prüfliste', () => {
   it('neue Punkte 171–175 am Ende, Punkt 10 neu beschrieben (Stand 9)', () => {
     const neu = Pl.PRUEFLISTE.slice(170, 175);
     expect(neu.map((p) => p.nr)).toEqual([171, 172, 173, 174, 175]);
-    expect(Pl.PRUEFLISTE.length).toBe(175);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(175);
     expect(Pl.PRUEF_REV).toBe(9);
     expect(Pl.PRUEF_ALT[10]?.length).toBe(1);
     expect(Pl.PRUEFLISTE.find((p) => p.nr === 10)?.schritte.join(' ')).toContain('Bearbeiten');

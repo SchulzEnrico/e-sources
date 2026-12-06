@@ -5,6 +5,8 @@
  * UX/UI ausgerichtet. S1: Notiz öffnet als Kartenfenster mittig über dem Sheet; S3: gleiche Kopfzeile
  * (Filter + Rad „Offen · Alle“); F: gleiche Tasten wie Cockpit „Notizen“ (NF-08); Meldungen am Ort (2 s).
  */
+import { SpreadDialog } from './PlanBar';
+import * as Pn from '../workspace/plan';
 import { FIXED_TEXT } from '../workspace/terms';
 import { escClosesLayer } from '../workspace/escLayer';
 import { type ClipboardEvent, type Dispatch, type KeyboardEvent, type ReactNode, Fragment, useEffect, useRef, useState } from 'react';
@@ -537,8 +539,11 @@ export function useTaskPick(o: {
   onMsg?: () => void;
 }) {
   const { ws, dispatch, sheetId, by } = o;
+  const view = No.viewById(ws, sheetId);
   const [pick, setPick] = useState<Set<string> | null>(null);
   const [at, setAt] = useState(false);
+  // V321 (F-276): Dialog „Verteilen …“ für die Auswahl
+  const [spreadIds, setSpreadIds] = useState<string[] | null>(null);
   const today = No.dayOf();
   const canPick = (n: Note) => !(No.isFinished(n.state) || n.state === 'review');
   const pickable = o.notes.filter(canPick);
@@ -600,6 +605,7 @@ export function useTaskPick(o: {
         onLater={later}
         onDue={(day) => patch({ due: day }, (k, rest) => TASKS_TEXT.dueManyDone(k, TASKS_TEXT.dayShort(day), rest))}
         onWho={(who) => patch({ assignee: who }, (k, rest) => TASKS_TEXT.whoManyDone(k, personName(ws, who), rest))}
+        onSpread={view && view.kind !== 'eisenhower' ? () => setSpreadIds(picked.map((n) => n.id)) : undefined}
         onAll={() => setPick(new Set(pickable.map((n) => n.id)))}
         onNone={() => setPick(new Set())}
         onEnd={end}
@@ -608,6 +614,23 @@ export function useTaskPick(o: {
         <div className="todo__pickmsg">
           <NoticeLine shown={o.shown} />
         </div>
+      )}
+      {spreadIds && view && (
+        <SpreadDialog
+          ws={ws}
+          dispatch={dispatch}
+          view={view}
+          pick={spreadIds}
+          start={view.plan ? Pn.settingsOf(view.plan) : undefined}
+          name={view.name}
+          onClose={() => setSpreadIds(null)}
+          onDone={(text, undo) => {
+            o.onMsg?.();
+            setAt(true);
+            o.noticeRaw({ text, undo });
+            window.setTimeout(() => o.rootRef.current?.querySelector<HTMLElement>('.todo__pickmsg .note__undo')?.focus(), 0);
+          }}
+        />
       )}
     </div>
   ) : null;

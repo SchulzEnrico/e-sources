@@ -1,3 +1,4 @@
+import { SPREAD_TEXT } from '../workspace/terms';
 import { useMemo, useState } from 'react';
 import * as Ps from '../workspace/persons';
 import type { Workspace } from '../workspace/types';
@@ -20,6 +21,8 @@ export function TaskPickBar(p: {
   onLater?: () => void;
   onDue?: (day: string) => void;
   onWho?: (person: string) => void;
+  /** V321 (F-276): Auswahl verteilen … (To-do und Kanban) */
+  onSpread?: () => void;
   onAll: () => void;
   onNone: () => void;
   onEnd: () => void;
@@ -70,6 +73,11 @@ export function TaskPickBar(p: {
             {TX.whoManySet}
           </button>
         </span>
+      )}
+      {p.onSpread && (
+        <button type="button" className="help__run" disabled={!p.count} onClick={p.onSpread} title={SPREAD_TEXT.menuHint}>
+          {SPREAD_TEXT.menuPick(p.count)}
+        </button>
       )}
       <button type="button" className="help__run" onClick={all ? p.onNone : p.onAll}>
         {all ? TX.pickNone : TX.pickAll}

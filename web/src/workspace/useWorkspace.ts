@@ -67,6 +67,7 @@ import * as DB from './docBulk';
 import * as Pk from './projectKanban';
 import * as Ps from './persons';
 import * as Db from './dayBoards';
+import * as Pn from './plan';
 import * as Mb from './mailbox';
 import * as Sp from './sprints';
 import * as Se from './scrumEvents';
@@ -575,6 +576,10 @@ export type Action =
   /** V320: fällige Tagesboards von heute anlegen (jeden Morgen) */
   | { type: 'dayBoards'; now: number; by?: string }
   | { type: 'dayBoardsSet'; view: string; on: boolean }
+  /** V321 (F-276): Verteilplan übernehmen (mit `view` und `save` am Sheet gespeichert), Rückgängig, Plan entfernen */
+  | { type: 'planApply'; view?: string; ids: string[]; settings: Pn.PlanSettings; save: boolean; now: number; today: string; by?: string }
+  | { type: 'planUndo'; undo: Pn.PlanUndo; by?: string }
+  | { type: 'planDrop'; view: string }
   | { type: 'cardTemplate'; note: string; on: boolean }
   | { type: 'cardFromTpl'; tpl: string; view: string; col: string; id: string; top?: boolean; by?: string }
   | { type: 'quadSet'; view: string; note: string; q: Sh.Quad; by?: string }
@@ -1116,7 +1121,16 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'mailIn':
       return Mb.applyReplies(ws, a.replies).ws;
     case 'dayBoards':
-      return Db.ensureDayBoards(ws, a.now, { by: a.by, now: a.now });
+      // V321 (F-276): erst die Verteilpläne nachführen, dann die Tagesboards
+      return Pn.morning(ws, a.now, { by: a.by, now: a.now });
+    case 'planApply': {
+      const r = Pn.computePlan(ws, a.ids, a.settings, a.view ? (No.viewById(ws, a.view)?.plan?.tasks ?? {}) : {});
+      return Pn.applyResult(ws, r, a.settings, { view: a.view, save: a.save, now: a.now, today: a.today, by: a.by }).ws;
+    }
+    case 'planUndo':
+      return Pn.undoApply(ws, a.undo, { by: a.by });
+    case 'planDrop':
+      return Pn.dropPlan(ws, a.view);
     case 'dayBoardsSet':
       return Db.setDayBoards(ws, a.view, a.on);
     case 'tagColor':

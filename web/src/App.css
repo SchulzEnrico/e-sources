@@ -14364,3 +14364,60 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) .ktag--plain { background: none; box-shadow: inset 0 0 0 1px currentColor; }
 :root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) :is(.mcell__name, .mcell__empty) { color: var(--text); }
 :root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) .cardwin__box .note__actions { background: var(--panel); }
+
+/* ---------------------------------------------------------------- V321 (F-276): Verteilplan – Dialog „Verteilen …“ und Planzeile */
+.spreaddlg { width: min(1040px, calc(100vw - 24px)); }
+.spreaddlg__main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0; overflow: hidden; }
+.spreaddlg__set { min-height: 0; }
+.spreaddlg__preview { min-height: 0; overflow: auto; padding: 0 22px 20px; border-left: 1px solid rgba(var(--tint), 0.14); }
+@media (max-width: 760px) {
+  .spreaddlg__main { display: block; overflow: auto; }
+  .spreaddlg__preview { border-left: 0; border-top: 1px solid rgba(var(--tint), 0.14); }
+}
+.spreaddlg .design__group .mwheel { margin: 2px 0; }
+.spreaddlg__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+.spreaddlg__lab { font-size: var(--fs-aside); color: var(--muted); min-width: 7em; }
+.spreaddlg__field { display: inline-flex; flex-direction: column; gap: 3px; font-size: var(--fs-aside); color: var(--muted); }
+.spreaddlg__field input { font-size: 14px; color: var(--text); }
+.spreaddlg__field--num input { width: 6em; }
+.spreaddlg__field output { font-size: 13px; color: var(--text); }
+.spreaddlg__quick { align-self: flex-end; font-size: 13px; padding: 4px 10px; }
+.spreaddlg__hint { margin: 6px 0 0; font-size: var(--fs-aside); line-height: 1.45; color: var(--muted); }
+.spreaddlg__small { font-size: var(--fs-aside); color: var(--muted); }
+.spreaddlg__none { font-size: var(--fs-aside); color: var(--muted); }
+.spreaddlg__wd, .spreaddlg__people { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0 0; padding: 6px 10px; border: 1px solid rgba(var(--tint), 0.16); border-radius: 8px; font-size: 13px; }
+.spreaddlg__wd legend, .spreaddlg__people legend { font-size: var(--fs-aside); color: var(--muted); padding: 0 4px; }
+.spreaddlg__wd label, .spreaddlg__person { display: inline-flex; align-items: center; gap: 5px; }
+.spreaddlg__dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.spreaddlg__free { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.spreaddlg__range { display: inline-flex; align-items: center; gap: 4px; }
+.spreaddlg__range input { font-size: 13px; }
+.spreaddlg__del { min-width: 26px; min-height: 26px; padding: 0; display: inline-grid; place-items: center; }
+.spreaddlg__sum { margin: 0 0 8px; font-size: 14px; color: var(--text); }
+.spreaddlg__empty { margin: 0 0 8px; font-size: 14px; color: var(--text); }
+.spreaddlg__warn { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(var(--accent-rgb), 0.6); background: rgba(var(--accent-rgb), 0.08); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.spreaddlg__warn p { margin: 0; flex-basis: 100%; font-size: 14px; color: var(--strong, var(--text)); }
+.spreaddlg__warn button { font-size: 13px; padding: 4px 10px; }
+.spreaddlg__bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.spreaddlg__day { display: grid; grid-template-columns: 76px minmax(80px, 160px) 44px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 26px; }
+.spreaddlg__bar { height: 18px; display: flex; align-items: stretch; background: rgba(var(--tint), 0.08); border-radius: 4px; overflow: hidden; }
+/* Balken liegen waagerecht: Füllung von links, Breite = Anteil */
+.spreaddlg__fill { display: flex; flex-direction: row; height: 100%; }
+.spreaddlg__seg { flex-basis: 0; min-width: 2px; background: var(--accent); }
+.spreaddlg__seg + .spreaddlg__seg { border-left: 1px solid var(--bg); }
+.spreaddlg__seg--kept { background: repeating-linear-gradient(135deg, rgba(var(--tint), 0.45) 0 3px, rgba(var(--tint), 0.2) 3px 6px); }
+.spreaddlg__num { font-size: 13px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.spreaddlg__dname { order: -1; font-size: 13px; color: var(--text); }
+.spreaddlg__titles { min-width: 0; display: flex; gap: 8px; font-size: var(--fs-aside); color: var(--muted); white-space: nowrap; overflow: hidden; }
+.spreaddlg__titles > span { overflow: hidden; text-overflow: ellipsis; max-width: 14em; }
+.spreaddlg__day.is-off .spreaddlg__dname { color: var(--muted); }
+.spreaddlg__day.is-off .spreaddlg__bar { background: repeating-linear-gradient(135deg, rgba(var(--tint), 0.06) 0 4px, transparent 4px 8px); }
+.planbar { flex: none; padding: 4px 10px 0; }
+.planbar__line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; color: var(--text); }
+.planbar__state { font-weight: 600; }
+.planbar__state.is-behind { --fx: #d97706; color: var(--fx); }
+.planbar__small { font-size: var(--fs-aside); color: var(--muted); }
+.planbar__btns { margin-left: auto; display: inline-flex; gap: 6px; }
+.planbar__btn { font-size: var(--fs-aside); padding: 2px 9px; min-height: 24px; }
+.planbar__msg { margin: 4px 0 0; font-size: 13px; color: var(--text); }
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) .spreaddlg { background: var(--panel); }

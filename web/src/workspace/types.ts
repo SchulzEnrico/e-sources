@@ -1011,6 +1011,10 @@ export interface SheetRange {
 }
 
 /** F-206: Ansicht – ordnet Notizen nur an (eine Notiz kann in mehreren Ansichten liegen). */
+/** V321 (F-276): Verteilplan am Sheet – Wahlen (planBase.ts) plus die Tage, die er gesetzt hat (`tasks`), die ersten
+ * Tage (`base`, für „n hinterher“), angelegt am (`made`) und zuletzt nachgeführt (`followed`, JJJJ-MM-TT). */
+export type SheetPlan = import('./planBase').PlanSettings & { tasks: Record<string, string>; base: Record<string, string>; made: number; followed?: string };
+
 export interface NoteView {
   id: string;
   kind: NoteViewKind;
@@ -1043,6 +1047,8 @@ export interface NoteView {
   dayBoards?: true;
   /** V320: dieses Kanban ist das Tagesboard von Sheet `sheet` für den Tag `date` (JJJJ-MM-TT). */
   dayOf?: { sheet: string; date: string };
+  /** V321 (F-276, Doc V320): gespeicherter Verteilplan – Wahlen, gesetzte Tage, Nachführen jeden Morgen (plan.ts). */
+  plan?: SheetPlan;
   /** V312 (F-274): Notizblock „Recherche“ – Notizen zur Seite landen hier; `project` = Projekt-Filter (fehlt = ohne Projekt). */
   research?: { project?: string };
   /** Regel „Abnahme nötig“: erledigt → „in Prüfung“, bis bestätigt. */

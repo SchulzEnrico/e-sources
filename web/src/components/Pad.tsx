@@ -25,7 +25,7 @@ import { PAD_MIN, type PadUndo, padUndoOf, padWith } from '../workspace/pads';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { noticeLater } from '../workspace/flash';
 import { switchOf } from '../workspace/ruleSet';
-import { ALL_TASKS_TEXT, NT_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
+import { SPREAD_TEXT, ALL_TASKS_TEXT, NT_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
 import { starredViews } from '../workspace/stars';
 import { archiveCount } from '../workspace/kanbanMore';
 import { newId } from '../workspace/workspace';
@@ -55,6 +55,7 @@ import { Item, Menu, MenuPages, SpaceItem, SpacePage } from './PanelFrame';
 import { ModeWheel } from './ModeWheel';
 import { focusShown, revealFocus, useOverflow } from './Overflow';
 import { focusAfterUndo } from './keepFocus';
+import { PlanBar } from './PlanBar';
 import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
 import { DOC_DRAG, DOC_NEW_EVENT, type DocNewRequest, docById, docSheet, sheetDoc } from '../workspace/docs';
 import { dropTaken } from '../workspace/dropClaim';
@@ -675,6 +676,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     window.setTimeout(() => openWorkPad({ tab: 'decisions', decision: id }), 0);
   };
   const [sheetPick, setSheetPick] = useState('');
+  // V321 (F-276): Zähler öffnet den Dialog „Verteilen …“ in der Planzeile
+  const [spreadTick, setSpreadTick] = useState(0);
   const [menuStart, setMenuStart] = useState('');
   // V87 (Enrico): × an jedem Reiter bzw. Entf auf dem Reiter schließt genau dieses Sheet
   const closeSheet = (id = sheet?.id) => {
@@ -1055,6 +1058,12 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                   {ALL_TASKS_TEXT.menu}
                 </Item>
               )}
+              {/* V321 (F-276, Doc V320 F1): To-do-Liste und Kanban – offene Aufgaben auf Tage (und Personen) verteilen */}
+              {sheet && (sheet.kind === 'todo' || sheet.kind === 'kanban') && (
+                <Item icon="calendarView" hint={SPREAD_TEXT.menuHint} onClick={() => (close(), setSpreadTick((n) => n + 1))}>
+                  {SPREAD_TEXT.menu}
+                </Item>
+              )}
               {/* V288 (F-272, Vorschlag Claude): die Recherche eines Sheets als ein Dokument ausarbeiten – je Notiz ein Kapitel */}
               {/* V289: Zähler nur über aktive Spalten – ein Board mit nur archivierten Karten bleibt ausgegraut */}
               {sheet && (
@@ -1209,6 +1218,10 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
           <FreeArea key={`a-${sheet.id}`} mark={false}>
             <EmptyPick ws={ws} dispatch={dispatch} padId={pad.id} sheetId={sheet.id} say={say} />
           </FreeArea>
+        )}
+        {/* V321 (F-276): Planzeile über Liste bzw. Board und Dialog „Verteilen …“ */}
+        {sheet && !doc && !activeDoc && (sheet.kind === 'todo' || sheet.kind === 'kanban') && (
+          <PlanBar key={`plan-${sheet.id}`} ws={ws} dispatch={dispatch} view={sheet} say={say} openTick={spreadTick} />
         )}
         {doc ? (
           <DocView key={doc.id} doc={doc} dispatch={dispatch} by={ws.profile?.name || undefined} />

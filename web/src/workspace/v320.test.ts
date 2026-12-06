@@ -137,7 +137,7 @@ describe('V320 Kontrast Kanban/Matrix und alte Systeme', () => {
 describe('V320 Prüfliste und Version', () => {
   it('neue Punkte 192–195 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(191, 195).map((p) => p.nr)).toEqual([192, 193, 194, 195]);
-    expect(Pl.PRUEFLISTE.length).toBe(195);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(195);
   });
-  it('APP_VERSION V320', () => expect(APP_VERSION).toBe('V320'));
+  it('APP_VERSION ab V320', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(320));
 });

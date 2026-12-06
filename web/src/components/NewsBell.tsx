@@ -13,7 +13,7 @@ import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import * as Wt from '../workspace/watch';
 import * as Cm from '../workspace/comments';
-import * as Db from '../workspace/dayBoards';
+import * as Pn from '../workspace/plan';
 import * as Mb from '../workspace/mailbox';
 import { meId } from '../workspace/persons';
 import * as Ps from '../workspace/persons';
@@ -85,7 +85,7 @@ function useDayBoards(ws: Workspace, dispatch: Dispatch<Action> | undefined) {
     if (!dispatch) return;
     const run = () => {
       const now = Date.now();
-      if (Db.dueDayBoards(wsRef.current, now).length) dispatch({ type: 'dayBoards', now, by: wsRef.current.profile?.name || undefined });
+      if (Pn.morningDue(wsRef.current, now)) dispatch({ type: 'dayBoards', now, by: wsRef.current.profile?.name || undefined });
     };
     run();
     const t = window.setInterval(run, 60_000);

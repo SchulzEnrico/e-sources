@@ -399,7 +399,18 @@ export function keepForeign(ws: Workspace, out: OutFile, prev: unknown): OutFile
   const known = new Set<string>();
   for (const n of ws.notes ?? []) for (const c of Cm.commentsOf(n)) if (c.id) known.add(c.id);
   const have = new Set(out.offen.map((x) => x.kommentar));
-  const foreign = old.filter((x): x is OutItem => !!x && typeof x.kommentar === 'string' && typeof x.aufgabe === 'string' && !known.has(x.kommentar) && !have.has(x.kommentar));
+  // V310 (Prüfpunkt 3 blieb nach Claudes Antwort offen): Einträge „@Name“ im Notiztext haben keine Kommentar-Id, sondern
+  // den Schlüssel `text-<Person>-<Absatz>`. Diesen Stand kennt ihn, wenn die Notiz bei ihm den Absatz noch hat oder die
+  // Antwort darauf schon vermerkt ist – dann entscheidet er selbst (erledigt → fällt weg), sonst bleibt er fremd stehen.
+  const knowsText = (x: { kommentar: string; aufgabe: string }) => {
+    if (!x.kommentar.startsWith(TEXT_KEY)) return false;
+    const n = noteById(ws, x.aufgabe);
+    if (!n) return false;
+    if (n.trail.some((e) => e.what === 'comment' && e.detail === x.kommentar)) return true;
+    const h = x.kommentar.slice(x.kommentar.lastIndexOf('-') + 1);
+    return !!n.text && textParagraphs(n.text).some((para) => hashOf(para) === h);
+  };
+  const foreign = old.filter((x): x is OutItem => !!x && typeof x.kommentar === 'string' && typeof x.aufgabe === 'string' && !known.has(x.kommentar) && !have.has(x.kommentar) && !knowsText(x as OutItem));
   if (!foreign.length) return out;
   const offen = [...out.offen, ...foreign].sort((a, b) => (a.zeit < b.zeit ? -1 : a.zeit > b.zeit ? 1 : 0));
   return { ...out, offen };

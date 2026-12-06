@@ -8819,6 +8819,11 @@ export const MAIL_TEXT = {
   mentions: 'Erwähnungen an dich',
   changes: 'Änderungen an Beobachtetem',
   emptyMentions: 'Keine offenen Erwähnungen. Schreib in einem Kommentar „@Name“ – auch „@Claude“ oder dich selbst als Erinnerung.',
+  // V310 (Vorschlag d aus V308): was noch bei Claude liegt
+  claudeOpen: (n: number) => `Bei Claude offen (${n})`,
+  claudeOpenHint: 'Erwähnungen an Claude, Kommentare an Prüfpunkten und „@Claude“ im Notiztext, die Claude noch nicht beantwortet hat – Claude liest sie zu Beginn jedes Chats und zwischendurch aus dem Briefkasten',
+  claudeNone: 'Bei Claude liegt nichts offen.',
+  claudeArt: (art: string) => (art === 'Prüfliste' ? 'Kommentar am Prüfpunkt' : art === 'Notiztext' ? '„@Claude“ im Notiztext' : 'Erwähnung'),
   from: (by: string) => (by ? `${by}:` : 'Du:'),
   seen: 'Gelesen',
   unseen: 'Ungelesen',

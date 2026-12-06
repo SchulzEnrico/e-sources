@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { glossFor } from '../workspace/glossary';
 import { GLOSS_TIP } from '../workspace/terms';
+import { tipPlace } from '../workspace/tipPlace';
 
 const DELAY = 300;
 const TIP_ID = 'es-tooltip';
@@ -19,6 +20,9 @@ interface Tip {
   x: number;
   y: number;
   below: boolean;
+  /** V310: Ober- und Unterkante des Elements – zum Umklappen, wenn der Tooltip oben oder unten nicht ins Fenster passt */
+  top: number;
+  bottom: number;
   /** V92 (Enrico: „Tooltip taucht hinter dem Fenster auf“): in einem offenen Dialog (oberste Ebene) dorthin hängen */
   host: HTMLElement;
 }
@@ -56,7 +60,7 @@ export function Tooltips() {
           if (owner.current !== el || !el.isConnected) return;
           const r = el.getBoundingClientRect();
           const below = r.top < 60;
-          setTip({ text, x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below, host: (el.closest('dialog[open]') as HTMLElement | null) ?? document.body });
+          setTip({ text, x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below, top: r.top, bottom: r.bottom, host: (el.closest('dialog[open]') as HTMLElement | null) ?? document.body });
           if (viaFocus && !el.hasAttribute('aria-describedby')) el.setAttribute('aria-describedby', TIP_ID);
         },
         viaFocus ? 0 : DELAY,
@@ -115,6 +119,9 @@ export function Tooltips() {
     const left = r.left - shift;
     const right = r.right - shift;
     setShift(left < 8 ? 8 - left : right > window.innerWidth - 8 ? window.innerWidth - 8 - right : 0);
+    // V310 (Enrico 13:00 „Tooltip läuft oben aus dem Bild“): immer ganz im Fenster – oben kein Platz → unter das Element
+    const place = tipPlace(tip.top, tip.bottom, r.height, window.innerHeight, tip.below);
+    if (place.below !== tip.below || place.y !== tip.y) setTip({ ...tip, ...place });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tip]);
 

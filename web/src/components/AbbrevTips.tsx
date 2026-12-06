@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Project } from '../workspace/types';
 import { ABBREV_TEXT, abbrevMap, findAbbrevs } from '../workspace/abbrevs';
+import { tipPlace } from '../workspace/tipPlace';
 
 const DELAY = 300;
 const TIP_ID = 'es-abktip';
@@ -27,6 +28,9 @@ interface Tip {
   x: number;
   y: number;
   below: boolean;
+  /** V310: Kanten des Elements – Tooltip klappt um, wenn er oben oder unten nicht ins Fenster passt */
+  top?: number;
+  bottom?: number;
   /** Element mit Tastaturfokus (für aria-describedby) */
   el?: HTMLElement;
   /** V178: auf Touch getippt – Tooltip mit Knopf */
@@ -157,7 +161,7 @@ export function AbbrevTips({ p, onOpen }: { p: Project; onOpen: (code: string, k
       if (!h) return;
       const below = h.b.top < 110;
       over = '';
-      show({ code: h.hit.code, meaning: h.hit.meaning, lines: [lineOf(h.hit.code, h.hit.meaning)], x: h.b.left + h.b.width / 2, y: below ? h.b.bottom + 6 : h.b.top - 6, below, touch: true }, 0);
+      show({ code: h.hit.code, meaning: h.hit.meaning, lines: [lineOf(h.hit.code, h.hit.meaning)], x: h.b.left + h.b.width / 2, y: below ? h.b.bottom + 6 : h.b.top - 6, below, top: h.b.top, bottom: h.b.bottom, touch: true }, 0);
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || frame) return;
@@ -174,7 +178,7 @@ export function AbbrevTips({ p, onOpen }: { p: Project; onOpen: (code: string, k
         if (key === over) return;
         over = key;
         const below = b.top < 60;
-        show({ code: hit.code, meaning: hit.meaning, lines: [lineOf(hit.code, hit.meaning)], x: b.left + b.width / 2, y: below ? b.bottom + 6 : b.top - 6, below }, tipRef.current ? 0 : DELAY);
+        show({ code: hit.code, meaning: hit.meaning, lines: [lineOf(hit.code, hit.meaning)], x: b.left + b.width / 2, y: below ? b.bottom + 6 : b.top - 6, below, top: b.top, bottom: b.bottom }, tipRef.current ? 0 : DELAY);
       });
     };
     const onFocus = (e: FocusEvent) => {
@@ -186,7 +190,7 @@ export function AbbrevTips({ p, onOpen }: { p: Project; onOpen: (code: string, k
       const b = el.getBoundingClientRect();
       const below = b.top < 60;
       el.setAttribute('aria-describedby', TIP_ID);
-      show({ code: seen[0].code, meaning: seen[0].meaning, lines: seen.map((a) => lineOf(a.code, a.meaning)), x: b.left + Math.min(b.width / 2, 120), y: below ? b.bottom + 6 : b.top - 6, below, el }, 0);
+      show({ code: seen[0].code, meaning: seen[0].meaning, lines: seen.map((a) => lineOf(a.code, a.meaning)), x: b.left + Math.min(b.width / 2, 120), y: below ? b.bottom + 6 : b.top - 6, below, top: b.top, bottom: b.bottom, el }, 0);
     };
     const onKey = (e: KeyboardEvent) => {
       const t = tipRef.current;
@@ -248,6 +252,11 @@ export function AbbrevTips({ p, onOpen }: { p: Project; onOpen: (code: string, k
     const left = r.left - shift;
     const right = r.right - shift;
     setShift(left < 8 ? 8 - left : right > window.innerWidth - 8 ? window.innerWidth - 8 - right : 0);
+    // V310: immer ganz im Fenster (wie Tooltip.tsx)
+    if (tip.top !== undefined && tip.bottom !== undefined) {
+      const place = tipPlace(tip.top, tip.bottom, r.height, window.innerHeight, tip.below);
+      if (place.below !== tip.below || place.y !== tip.y) setTip({ ...tip, ...place });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tip]);
 

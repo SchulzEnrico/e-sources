@@ -100,6 +100,7 @@ export function NewsBell({ ws, say, onOpen, dispatch }: { ws: Workspace; say: (t
   // V304: Erwähnungen aus dem Arbeitsstand – offen (nicht erledigt), auch selbst geschriebene
   const mentions = Cm.mentionsFor(ws, me, { name: ws.profile?.name, own: true, open: true });
   const newMentions = mentions.filter((m) => !m.seen).length;
+  const claudeOpen = Mb.openFor(ws, Ps.claudeOf(ws));
   // Erwähnungen aus dem Abgleich stehen schon oben – unten nur Änderungen an Beobachtetem
   const changes = list.filter((x) => x.kind !== 'mention');
   const unread = newMentions + Wt.unreadOf(changes);
@@ -201,6 +202,28 @@ export function NewsBell({ ws, say, onOpen, dispatch }: { ws: Workspace; say: (t
             </ul>
           ) : (
             <p className="lc__muted news__empty">{M.emptyMentions}</p>
+          )}
+          {/* V310 (Vorschlag d): was noch bei Claude liegt – nur ansehen und öffnen, Gelesen/Erledigt gehören Claude */}
+          <h3 className="news__sub" title={M.claudeOpenHint}>
+            {M.claudeOpen(claudeOpen.length)}
+          </h3>
+          {claudeOpen.length ? (
+            <ul className="news__list news__list--claude">
+              {claudeOpen.map(({ m, art }) => (
+                <li key={`c·${m.note}·${m.cid}`}>
+                  <button type="button" data-news className="news__item" title={M.open(m.title)} onClick={() => (setOpen(false), openNote(m.note), onOpen?.())} onKeyDown={(e) => onKey(e)}>
+                    <span className="news__what">
+                      <PersonBadge person={whoOf(ws, m.by)} size={18} /> {M.from(m.by)} <span className="lc__muted">· {M.claudeArt(art)}</span>
+                    </span>
+                    <span className="news__title">{m.title}</span>
+                    {m.text && <span className="news__text">{m.text.length > 140 ? `${m.text.slice(0, 139)}…` : m.text}</span>}
+                    <span className="news__at lc__muted">{when(m.at)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="lc__muted news__empty">{M.claudeNone}</p>
           )}
           <h3 className="news__sub">{M.changes}</h3>
           {changes.length ? (

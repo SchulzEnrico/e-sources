@@ -8,7 +8,7 @@ import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'rea
 import type { Workspace } from '../workspace/types';
 import * as Cm from '../workspace/comments';
 import { COMMENT_TEXT as T } from '../workspace/terms';
-import { personsWithClaude } from '../workspace/persons';
+import { mentionPersons } from '../workspace/mentionScope';
 import { PersonBadge } from './PersonChips';
 
 export interface MentionFieldProps {
@@ -31,7 +31,7 @@ export interface MentionFieldProps {
 export function MentionField(props: MentionFieldProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
   // V306: Claude gehört dazu (auch in der Auswahl „@ Person …“)
-  const persons = personsWithClaude(props.ws);
+  const persons = mentionPersons(props.ws);
   const listId = useId();
   const [caret, setCaret] = useState<number | null>(null);
   const [pick, setPick] = useState(0);

@@ -3683,6 +3683,13 @@ function DeskApp(props: DeskProps) {
     const v = viewById(ws, In.INBOX_ID);
     if (v) openNoteHit({ kind: 'view', view: v });
   };
+  /** V310: Adresse der Seite im aktiven Portal (Source Desk) – sonst null. */
+  const pageOfActive = (): string | null => {
+    if (!active) return null;
+    const pm = ws.panels.find((x) => x.id === active);
+    const tab = pm?.tabs.find((t) => t.id === pm.activeTab);
+    return tab?.url || null;
+  };
   /** F-206 Schritt 3 (P3): Note bzw. Sheet im obersten Pad anlegen (Suche, Hilfe). */
   const newNoteHere = (kind: 'note' | NoteViewKind, tpl?: string, focus = true) => {
     // V271 (Recherche: Seite und Notiz gehören zusammen): Im Source Desk bekommt eine neue Notiz die Seite des aktiven
@@ -4057,6 +4064,14 @@ function DeskApp(props: DeskProps) {
     // V83 (F-206 Schritt 5, N11): Alt/⌥+N öffnete das Menü „Notizen & Dokumente“ (bis V188 „Notizen & Aufgaben“);
     // V189 (F-248, W16): Alt/⌥+B das Menü „Aufgaben“ (im Überlauf „»“ der Knopf dort)
     if (e.altKey && !e.metaKey && !e.ctrlKey && (e.code === 'KeyN' || e.code === 'KeyB') && !e.repeat && !document.querySelector('[aria-modal="true"], dialog:modal')) {
+      // V310 (Enrico, Prüfpunkt 4 „Mit der Tastenkombination funktioniert das nicht“): Im Source Desk mit einer Seite im
+      // aktiven Portal legt Alt/⌥+N gleich die Notiz zu dieser Seite an (Quelle gesetzt, öffnet daneben) – ohne Umweg über „New“.
+      if (e.code === 'KeyN' && !e.shiftKey && !notesMode && !tasksMode && pageOfActive()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        newNoteHere('note');
+        return;
+      }
       // V227: beide öffnen das Rad „New“ – Alt/⌥+N auf der Seite „Note“, Alt/⌥+B auf „Task“
       if (newCtl.current) {
         e.preventDefault();

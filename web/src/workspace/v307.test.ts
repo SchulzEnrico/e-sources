@@ -19,7 +19,7 @@ describe('V307 @-Vorschläge überall (Baustein MentionField)', () => {
     expect(m).toContain('Cm.mentionQuery(props.value, caret)');
     expect(m).toContain('Cm.applyMention(');
     expect(m).toContain('role="listbox"');
-    expect(m).toContain('personsWithClaude(props.ws)');
+    expect(m).toContain('mentionPersons(props.ws)'); // V310: folgt dem Projekt-Filter, Claude bleibt drin
   });
   it('das Kartenfenster nutzt den Baustein, ohne eigene Kopie', async () => {
     const c = await src('components/CardComments.tsx');

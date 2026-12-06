@@ -31,7 +31,7 @@ import { SourceChips } from './SourceChips';
 import { TrelloExtras } from './TrelloExtras';
 import { ProjectChip } from './ProjectChips';
 import { PeopleRow } from './PersonChips';
-import { personsWithClaude } from '../workspace/persons';
+import { mentionPersons } from '../workspace/mentionScope';
 import { recentPlaces } from '../workspace/remind';
 import { Icon } from './Icon';
 import { PrepareLine } from './ProjectDecisions';
@@ -306,7 +306,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
     look: (id, stored) => refLook(ws, id, stored),
     choices: (q) => refChoices(ws, q, n.id),
     // V309: Namensvorschläge hinter „@“ auch im Notiztext
-    persons: () => personsWithClaude(ws),
+    persons: () => mentionPersons(ws),
     open: openRefTarget,
     create: (title) => {
       const view = sheetForNew(ws, n.id, sheet);

@@ -87,7 +87,7 @@ describe('V308 Starttour zum Prüfen zurückholen', () => {
   it('Prüfpunkt 1 nennt den Weg; alte Fassungen ziehen nach (Stand 6)', async () => {
     const Pl = await import('./pruefliste');
     expect(Pl.PRUEFLISTE[0].schritte.join(' ')).toContain('„Starttour beim nächsten Laden zeigen“');
-    expect(Pl.PRUEF_REV).toBe(6);
+    expect(Pl.PRUEF_REV).toBeGreaterThanOrEqual(6); // V310: 7
     expect(Pl.PRUEF_ALT[1].length).toBe(2);
     let ws = defaultWorkspace();
     ws = Pl.seedPruefliste(ws, { view: false, nrs: [], rev: 5 }, [Pl.PRUEF_ALT[1][0]]).ws;

@@ -138,7 +138,7 @@ describe('V297 Library nach Herkunfts-Notiz', () => {
     const sc = await src('components/SourceCockpit.tsx');
     expect(sc).toContain('useFromNote(p.ws)');
     expect(sc).toContain('{from.chip}');
-    for (const s of [bm, sc]) expect(s).toContain('onFrom={from.filter} />');
+    for (const s of [bm, sc]) expect(s).toContain('onFrom={from.filter}');
     const chips = await src('components/SourceChips.tsx');
     expect(chips).toContain('onFrom && from.has(n.id)');
     expect(chips).toContain('className="srcnotes__filter"');
@@ -155,8 +155,9 @@ describe('V297 Prüfliste', () => {
   it('Punkte 101–103 am Ende, keine Nummer doppelt', async () => {
     const P = await import('./pruefliste');
     const nrs = P.PRUEFLISTE.map((p) => p.nr);
-    expect(nrs.slice(-3)).toEqual([101, 102, 103]);
+    const at = nrs.indexOf(101);
+    expect(nrs.slice(at, at + 3)).toEqual([101, 102, 103]); // V298: dahinter folgen neuere Punkte
     expect(new Set(nrs).size).toBe(nrs.length);
-    for (const p of P.PRUEFLISTE.slice(-3)) expect(p.schritte.length).toBeGreaterThanOrEqual(3);
+    for (const p of P.PRUEFLISTE.slice(at, at + 3)) expect(p.schritte.length).toBeGreaterThanOrEqual(3);
   });
 });

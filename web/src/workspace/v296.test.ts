@@ -90,7 +90,7 @@ describe('V296 Herkunft am Notiz-Zähler einer Source', () => {
     const s = await src('components/SourceChips.tsx');
     expect(s).toContain('NS.sourceNotesList(ws, { id, url, origin })');
     expect(s).toContain('className="srcnotes__from"');
-    for (const f of ['components/Bookmarks.tsx', 'components/SourceCockpit.tsx']) expect(await src(f), f).toContain('origin={b.origin} onFrom={from.filter} />'); // V297: mit Filter „aus Notiz“
+    for (const f of ['components/Bookmarks.tsx', 'components/SourceCockpit.tsx']) expect(await src(f), f).toContain('origin={b.origin} onFrom={from.filter}'); // V297: mit Filter „aus Notiz“
   });
 });
 

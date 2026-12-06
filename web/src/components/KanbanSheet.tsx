@@ -35,7 +35,8 @@ import { KanbanStats } from './KanbanStats';
 import { ModeWheel } from './ModeWheel';
 import type { KView } from '../workspace/sheetPrefs';
 import { newId } from '../workspace/workspace';
-import { CardWindow, MoveToBar, NoticeLine, repeatDone, SheetHead, Signs, type SheetCmd, type Show, useFoldTick, useNotice, usePersonKeys } from './SheetViews';
+import { TASKS_TEXT } from '../workspace/terms';
+import { CardWindow, MoveToBar, NoticeLine, repeatDone, SheetHead, Signs, type SheetCmd, type Show, useFoldTick, useNotice, usePersonKeys, useTaskPick } from './SheetViews';
 import { cardSel } from './keepFocus';
 import { Item, Menu, MenuPages } from './PanelFrame';
 import { StarMark } from './StarMark';
@@ -104,6 +105,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const [ask, setAsk] = useState<Ask | null>(null);
   const [openDone, setOpenDone] = useState<Set<string>>(new Set());
   const boardRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
   const suppress = useRef(false);
   const { notice: noticeRaw, shown } = useNotice();
@@ -113,6 +115,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const notice = (m: Parameters<typeof noticeRaw>[0], id?: string) => {
     const col = id ? Sh.colOf(v, id) : undefined;
     setCardSpot(id && col ? { id, col: col.id, at: visibleOf(col).visible.findIndex((x) => x.id === id) } : null);
+    tp.leave();
     noticeRaw(m);
   };
   // V215 (F-104 S12, Doc V211): persönliches Sheet auf einem gebundenen Desk (Inside) – Sprints des Projekts gelten
@@ -420,6 +423,8 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     if (e.key === 'Home') return void (e.preventDefault(), mine[0]?.focus());
     if (e.key === 'End') return void (e.preventDefault(), mine[mine.length - 1]?.focus());
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) return void (e.preventDefault(), toggleDone(n));
+    if (tp.esc(e)) return;
+    if (e.key === ' ' && tp.on(n)) return void (e.preventDefault(), tp.toggle(n.id));
     if (e.key === ' ') {
       e.preventDefault();
       const index = c.ids.indexOf(n.id);
@@ -572,10 +577,11 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     const colState = Sh.colStateOf(c);
     const needsOk = n.state === 'review' && (colState === 'done' || colState === 'review');
     return (
-      <li key={n.id} data-cardli={n.id} className={`kcard${fin ? ' is-done' : ''}${dim ? ' is-dim' : ''}${lifted ? ' is-lifted' : ''}${pk.mark(n)}`} {...cmpCard(n.id)}>
+      <li key={n.id} data-cardli={n.id} className={`kcard${fin ? ' is-done' : ''}${dim ? ' is-dim' : ''}${lifted ? ' is-lifted' : ''}${pk.mark(n)}${tp.mark(n)}`} {...cmpCard(n.id)}>
         <CoverBack c={Cv.coverShown(v, n)} />
         {pk.picker(n, () => focusCard(n.id))}
         <div className="kcard__top">
+          {tp.on(n) ? tp.tick(n, t, 'kcard__done') : (
           <button
             type="button"
             role="checkbox"
@@ -588,6 +594,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
           >
             <Icon name={fin ? 'check' : 'tick'} size={15} />
           </button>
+          )}
           {edit === n.id ? (
             <input
               className="todo__edit"
@@ -616,7 +623,8 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
               aria-describedby={`${sheetId}-cardkeys`}
               aria-roledescription={lifted ? K.cardRoleLifted : K.cardRole}
               title={`${SHEET_TEXT.open(t)} – ${K.cardKeys}`}
-              onClick={() => !suppress.current && !liftRef.current && setCard(n.id)}
+              aria-label={tp.on(n) ? TASKS_TEXT.pickState(t, !!tp.pick?.has(n.id)) : undefined}
+              onClick={() => !suppress.current && !liftRef.current && (tp.on(n) ? tp.toggle(n.id) : setCard(n.id))}
               onKeyDown={(e) => cardKey(e, n, c)}
               onPointerDown={(e) => startPointer(e, n, c)}
               onContextMenu={(e) => liftRef.current && e.preventDefault()}
@@ -1133,10 +1141,18 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     );
   };
 
+  // V298 (Leitsatz „gleicher Aufbau“): Mehrfachauswahl wie in der To-do-Liste – „Mehrere …“, gemeinsame Leiste
+  const tp = useTaskPick({
+    ws, dispatch, sheetId, by, rootRef, noticeRaw, shown,
+    notes: cols.flatMap((c) => visibleOf(c).visible),
+    rowSel: (id) => cardSel(id),
+    focusFirst: () => focusCard(),
+    onMsg: () => setCardSpot(null),
+  });
   const cardNote = card ? No.noteById(ws, card) : undefined;
   const ghostNote = lift && ghost ? No.noteById(ws, lift.id) : undefined;
   return (
-    <div className={`sheet sheet--kanban${lift?.mode === 'drag' ? ' is-dragging' : ''}`}>
+    <div ref={rootRef} className={`sheet sheet--kanban${lift?.mode === 'drag' ? ' is-dragging' : ''}`}>
       <SheetHead id={sheetId} filter={filter} onFilter={setFilter} show={show} onShow={setShow} onDown={() => focusCard()} filterRef={filterRef} who={pk.who} onWho={pk.setWho}>
         <ModeWheel
           id={`${sheetId}-kview`}
@@ -1177,7 +1193,9 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             onChange={(x) => (setSprintPick(x === 'sprint'), say(`${ST.boardShow}: ${x === 'sprint' ? ST.boardSprint(inside.run.name) : ST.boardAllCards}`))}
           />
         )}
+        {kview === 'board' && tp.button}
       </SheetHead>
+      {kview === 'board' && tp.bar}
       {inside && sprintPick && (
         <SprintLine
           ws={ws}
@@ -1273,7 +1291,7 @@ export function KanbanSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
         />
       )}
       {archOpen && <ArchivePanel ws={ws} dispatch={dispatch} sheetId={sheetId} say={say} onClose={() => (setArchOpen(false), window.setTimeout(() => archBtn.current?.focus(), 0))} />}
-      {!spotPlaced && <NoticeLine shown={shown} />}
+      {!spotPlaced && !tp.msgHere && <NoticeLine shown={shown} />}
       {/* V122 (K13): WIP-Nachfrage auch in Tabelle und Kalender – am Ort über der Ansicht */}
       {kview !== 'board' && ask?.kind === 'wip' && (
         <p className="sheet__msg kcol__ask" role="alertdialog" aria-label={ask.text}>

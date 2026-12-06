@@ -2,7 +2,7 @@ import { SourceNotes, noteName, openNote, setDragUrl } from './SourceChips';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { LibraryWheel, NoteLibrary, notesOfPanel, useLibMode } from './LibraryNotes';
-import { originNotesOf, pageTitle, sourceForUrl, sourcesFromNote } from '../workspace/noteSources';
+import { notesOfSource, originNotesOf, pageTitle, sourceForUrl, sourcesFromNote } from '../workspace/noteSources';
 import { titleOf as noteTitleOf } from '../workspace/notes';
 import { LIB_TEXT, LINK_CHECK_TEXT, SOURCE_FORM_TEXT, SOURCE_OPEN_TEXT, SOURCE_SUGGEST_TEXT } from '../workspace/terms';
 import { sourceSuggestions } from '../workspace/sourceSuggest';
@@ -376,8 +376,14 @@ export function CollectionDrawer(props: {
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
   const togglePick = (id: string) => setPicked((old) => togglePicked(old, id));
   // V97 (L1–L4): Library-Rad „Sources · Notizen“ – Wahl je Portal gemerkt
-  const [libMode, setLibMode] = useLibMode(panelId);
-  const panelNotes = notesOfPanel(ws, panelId);
+  const [libMode, setLibModeRaw] = useLibMode(panelId);
+  // V298: Notiz-Bibliothek nach Source filtern; Sprung „↳ Alle Notizen …“ an einer Source stellt das Rad auf „Notizen“
+  const [libSrc, setLibSrc] = useState<string | null>(null);
+  const setLibMode = (m: typeof libMode) => (setLibModeRaw(m), m === 'sources' && setLibSrc(null));
+  const showSrcNotes = (id: string) => (setLibSrc(id), setLibModeRaw('notes'));
+  const panelOnly = notesOfPanel(ws, panelId);
+  // eine Source aus „Alle“ kann Notizen außerhalb dieses Portals haben – die gehören dann mit in die Liste
+  const panelNotes = libSrc ? [...panelOnly, ...notesOfSourceId(ws, libSrc).filter((n) => !panelOnly.some((x) => x.id === n.id))] : panelOnly;
   const pageUrl = (() => {
     const pm = ws.panels.find((x) => x.id === panelId);
     return pm?.tabs.find((t) => t.id === pm.activeTab)?.url;
@@ -440,10 +446,10 @@ export function CollectionDrawer(props: {
     >
       {/* V97 (L1): oberstes Rad – an derselben Stelle wie im Cockpit „Library“ */}
       <div className="lib-top">
-        <LibraryWheel value={libMode} onChange={setLibMode} sources={own} notes={panelNotes.length} />
+        <LibraryWheel value={libMode} onChange={setLibMode} sources={own} notes={panelOnly.length} />
       </div>
       {libMode === 'notes' ? (
-        <NoteLibrary ws={ws} notes={panelNotes} empty={LIB_TEXT.emptyPanel} page={pageUrl ? { url: pageUrl, title: sourceForUrl(ws, pageUrl)?.title || pageTitle(pageUrl) } : undefined} />
+        <NoteLibrary ws={ws} notes={panelNotes} src={libSrc} onSrc={setLibSrc} empty={LIB_TEXT.emptyPanel} page={pageUrl ? { url: pageUrl, title: sourceForUrl(ws, pageUrl)?.title || pageTitle(pageUrl) } : undefined} />
       ) : (
       <>
       <div className="bm-tools">
@@ -646,7 +652,7 @@ export function CollectionDrawer(props: {
                         {b.tags.length > 0 && ` · ${b.tags.map((t) => `#${t}`).join(' ')}`}
                       </span>
                     </button>
-                    <SourceNotes ws={ws} id={b.id} url={b.url} title={b.title} origin={b.origin} onFrom={from.filter} />
+                    <SourceNotes ws={ws} id={b.id} url={b.url} title={b.title} origin={b.origin} onFrom={from.filter} onNotes={showSrcNotes} />
                     <button
                       type="button"
                       className={mine ? 'bm-icon bm-pin bm-pin--on' : 'bm-icon bm-pin'}
@@ -1126,4 +1132,10 @@ export function useFromNote(ws: Workspace, onSet?: () => void) {
       </span>
     ) : null;
   return { ids, filter, chip };
+}
+
+/** V298: Notizen einer Source über ihre Id (gleiche Regel wie überall: `notesOfSource`). */
+function notesOfSourceId(ws: Workspace, id: string) {
+  const b = ws.bookmarks.find((x) => x.id === id);
+  return b ? notesOfSource(ws, { id: b.id, url: b.url }) : [];
 }

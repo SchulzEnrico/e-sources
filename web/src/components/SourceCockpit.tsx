@@ -24,6 +24,7 @@ import type { Workspace } from '../workspace/types';
 /** V97 (L1–L4): Rad „Sources · Notizen“ oben – an derselben Stelle wie in der Library eines Portals. */
 export function SourceCockpit(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: (id: string) => void }) {
   const [mode, setMode] = useLibMode('cockpit');
+  const [src, setSrc] = useState<string | null>(null); // V298: Notiz-Bibliothek nach Source filtern
   // V117 (Inside, PD5): auf einem gebundenen Desk ab Werk nur die Notizen des gezeigten Projekts
   const notes = allNotes(p.ws).filter((n) => inScope(n));
   return (
@@ -32,12 +33,12 @@ export function SourceCockpit(p: { ws: Workspace; dispatch: (a: Action) => void;
         <LibraryWheel value={mode} onChange={setMode} sources={p.ws.bookmarks.length} notes={notes.length} />
       </div>
       {mode === 'notes' && <ScopeNote ws={p.ws} />}
-      {mode === 'notes' ? <NoteLibrary ws={p.ws} notes={notes} empty={LIB_TEXT.emptyAll} /> : <SourceList {...p} />}
+      {mode === 'notes' ? <NoteLibrary ws={p.ws} notes={notes} src={src} onSrc={setSrc} empty={LIB_TEXT.emptyAll} /> : <SourceList {...p} onNotes={(id) => (setSrc(id), setMode('notes'))} />}
     </>
   );
 }
 
-function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: (id: string) => void }) {
+function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: (id: string) => void; onNotes?: (id: string) => void }) {
   const [query, setQuery] = useState('');
   // F-35 (V199): wo ist jede Source gerade offen; Inhaltsverzeichnis der Kategorien; Filter „Nur offene“
   const map = useMemo(() => openMap(p.ws), [p.ws]);
@@ -145,7 +146,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
                         </button>
                       );
                     })()}
-                    <SourceNotes ws={p.ws} id={b.id} url={b.url} title={b.title} origin={b.origin} onFrom={from.filter} />
+                    <SourceNotes ws={p.ws} id={b.id} url={b.url} title={b.title} origin={b.origin} onFrom={from.filter} onNotes={p.onNotes} />
                     {note?.id === b.id && (
                       <span className="toast toast--at srcc__note" role="status">
                         {note.text}

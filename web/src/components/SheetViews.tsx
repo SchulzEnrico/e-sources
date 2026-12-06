@@ -373,6 +373,122 @@ export function useFoldTick(ws: Workspace) {
   }, [mode, ws.notes]);
 }
 
+/**
+ * V298 (Leitsatz „weitestgehend gleicher Aufbau“): Mehrfachauswahl von Aufgaben – ein Ablauf für To-do-Liste,
+ * Kanban-Board und Eisenhower-Matrix (wie V297 in der To-do-Liste): „Mehrere …“ im Kopf, darunter die gemeinsame
+ * Leiste `TaskPickBar`, Meldung direkt unter der Leiste mit Fokus auf „Rückgängig“; danach sind die Aufgaben wieder
+ * gewählt. Erledigte bzw. „in Prüfung“ sind nicht wählbar. Esc/Fertig → Fokus zurück auf „Mehrere …“.
+ */
+export function useTaskPick(o: {
+  ws: Workspace;
+  dispatch: Dispatch<Action>;
+  sheetId: string;
+  by?: string;
+  rootRef: { current: HTMLElement | null };
+  /** gezeigte Aufgaben in ihrer Reihenfolge */
+  notes: Note[];
+  noticeRaw: (m: Notice) => void;
+  shown: Notice | null;
+  /** Wähler der Zeile/Karte einer Aufgabe (für den Fokus nach „Rückgängig“) */
+  rowSel: (id: string) => string;
+  focusFirst: () => void;
+  /** andere Meldungsorte leeren */
+  onMsg?: () => void;
+}) {
+  const { ws, dispatch, sheetId, by } = o;
+  const [pick, setPick] = useState<Set<string> | null>(null);
+  const [at, setAt] = useState(false);
+  const today = No.dayOf();
+  const canPick = (n: Note) => !(No.isFinished(n.state) || n.state === 'review');
+  const pickable = o.notes.filter(canPick);
+  const picked = pick ? pickable.filter((n) => pick.has(n.id)) : [];
+  const toggle = (id: string) =>
+    setPick((old) => {
+      const next = new Set(old ?? []);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const pickNotice = (r: TD.TasksResult, text: string) => {
+    o.onMsg?.();
+    setAt(true);
+    if (!r.before.length) return o.noticeRaw({ text: TASKS_TEXT.patchNone });
+    const ids = r.before.map((n) => n.id);
+    o.noticeRaw({
+      text,
+      focus: o.rowSel(ids[0]),
+      undo: () => {
+        dispatch({ type: 'taskUncheckMany', before: r.before });
+        setPick((old) => (old ? new Set(ids) : old));
+      },
+    });
+    window.setTimeout(() => o.rootRef.current?.querySelector<HTMLElement>('.todo__pickmsg .note__undo')?.focus(), 0);
+  };
+  const check = () => {
+    const r = TD.checkTasks(ws, picked.map((n) => ({ note: n.id, here: sheetId })));
+    if (r.before.length) dispatch({ type: 'taskCheckMany', items: r.before.map((n) => ({ note: n.id, here: sheetId })), by });
+    pickNotice(r, r.before.length ? TASKS_TEXT.checkedMany(r.before.length, r.locked.length) : TASKS_TEXT.manyNone);
+  };
+  const later = () => {
+    const r = TD.postponeTasks(ws, picked.map((n) => n.id), today);
+    if (r.before.length) dispatch({ type: 'taskPostponeMany', notes: r.before.map((n) => n.id), today, by });
+    pickNotice(r, TASKS_TEXT.laterManyDone(r.before.length, TASKS_TEXT.dayShort(No.shiftDay(today, 1)), picked.length - r.before.length));
+  };
+  const patch = (pt: TD.TasksPatch, text: (n: number, rest: number) => string) => {
+    const r = TD.patchTasks(ws, picked.map((n) => n.id), pt);
+    if (r.before.length) dispatch({ type: 'taskPatchMany', notes: r.before.map((n) => n.id), patch: pt, by });
+    pickNotice(r, text(r.before.length, picked.length - r.before.length));
+  };
+  const start = () => (setPick(new Set()), o.focusFirst());
+  const end = () => (setPick(null), setAt(false), window.setTimeout(() => o.rootRef.current?.querySelector<HTMLElement>('.todo__pickbtn')?.focus(), 0));
+  const button =
+    !pick && pickable.length > 0 ? (
+      <button type="button" className="tdk__pickbtn todo__pickbtn help__run" onClick={start} title={TASKS_TEXT.pickModeHint} aria-label={TASKS_TEXT.pickModeHint}>
+        {TASKS_TEXT.pickMode}
+      </button>
+    ) : null;
+  const bar = pick ? (
+    <div className="todo__pick">
+      <TaskPickBar
+        ws={ws}
+        today={today}
+        count={picked.length}
+        total={pickable.length}
+        canLater={picked.some((n) => TD.laterDue(n, today))}
+        onCheck={check}
+        onLater={later}
+        onDue={(day) => patch({ due: day }, (k, rest) => TASKS_TEXT.dueManyDone(k, TASKS_TEXT.dayShort(day), rest))}
+        onWho={(who) => patch({ assignee: who }, (k, rest) => TASKS_TEXT.whoManyDone(k, personName(ws, who), rest))}
+        onAll={() => setPick(new Set(pickable.map((n) => n.id)))}
+        onNone={() => setPick(new Set())}
+        onEnd={end}
+      />
+      {at && (
+        <div className="todo__pickmsg">
+          <NoticeLine shown={o.shown} />
+        </div>
+      )}
+    </div>
+  ) : null;
+  /** in der Auswahl und wählbar */
+  const on = (n: Note) => !!pick && canPick(n);
+  /** Wahl-Kästchen statt Haken (gleich in allen Ansichten) */
+  const tick = (n: Note, t: string, className: string) => (
+    <button type="button" role="checkbox" aria-checked={!!pick?.has(n.id)} tabIndex={-1} className={`${className} tdk__pick`} onClick={() => toggle(n.id)} title={TASKS_TEXT.pickRow(t)} aria-label={TASKS_TEXT.pickRow(t)}>
+      <span aria-hidden="true">{pick?.has(n.id) ? '☑︎' : '☐︎'}</span>
+    </button>
+  );
+  /** V298 (allgemeine Regel): Esc auf einer Zeile/Karte beendet die Auswahl wie Esc in der Leiste – Fokus auf „Mehrere …“ */
+  const esc = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Escape' || !pick) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    end();
+    return true;
+  };
+  return { pick, picked, on, toggle, tick, button, bar, esc, leave: () => setAt(false), msgHere: !!pick && at, mark: (n: Note) => (on(n) && pick!.has(n.id) ? ' is-picked' : '') };
+}
+
 export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; desk: string; sheetId: string; say: (t: string) => void; cmd?: SheetCmd | null }) {
   const { ws, dispatch, sheetId, say } = props;
   useFoldTick(ws);
@@ -405,7 +521,7 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
     const at = id ? rows.findIndex((r) => r.note.id === id) : -1;
     setMsgSpot(id && at >= 0 ? { id, at } : null);
     setAtNew(here === 'new');
-    setAtPick(false);
+    tp.leave();
     noticeRaw(m);
   };
   // V285 (Enrico: Prüfliste als Aufgaben in E-Sources): mehrere Zeilen einfügen → je Zeile eine Aufgabe, mit Rückgängig
@@ -427,53 +543,15 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
     </li>
   );
   const done = all.done.filter((n) => Sh.matchesFilter(No.shownNote(n), filter) && pk.pass(n));
-  // V297 (Mehrfachauswahl wie „Alle Aufgaben“, gleicher Aufbau): offene Zeilen wählen und gemeinsam abhaken, verschieben,
-  // „Fällig am …“ oder „Zuständig“ geben – Meldung direkt unter der Leiste, ein „Rückgängig“ für alle
-  const [pick, setPick] = useState<Set<string> | null>(null);
-  const [atPick, setAtPick] = useState(false);
+  // V297/V298 (Mehrfachauswahl wie „Alle Aufgaben“, gleicher Aufbau – useTaskPick auch in Kanban und Matrix)
   const sheetRef = useRef<HTMLDivElement>(null);
-  const today = No.dayOf();
-  const pickable = rows.filter((r) => !(No.isFinished(r.note.state) || r.note.state === 'review')).map((r) => r.note);
-  const picked = pick ? pickable.filter((n) => pick.has(n.id)) : [];
-  const togglePick = (id: string) => setPick((old) => {
-    const next = new Set(old ?? []);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
+  const tp = useTaskPick({
+    ws, dispatch, sheetId, by, rootRef: sheetRef, notes: rows.map((r) => r.note), noticeRaw, shown,
+    rowSel: (id) => `[data-row="${CSS.escape(id)}"]`,
+    focusFirst: () => focusRow(),
+    onMsg: () => (setMsgSpot(null), setAtNew(false)),
   });
-  const pickNotice = (r: TD.TasksResult, text: string) => {
-    setMsgSpot(null);
-    setAtNew(false);
-    setAtPick(true);
-    if (!r.before.length) return noticeRaw({ text: TASKS_TEXT.patchNone });
-    const ids = r.before.map((n) => n.id);
-    noticeRaw({
-      text,
-      focus: `[data-row="${CSS.escape(ids[0])}"]`,
-      undo: () => {
-        dispatch({ type: 'taskUncheckMany', before: r.before });
-        setPick((old) => (old ? new Set(ids) : old));
-      },
-    });
-    window.setTimeout(() => sheetRef.current?.querySelector<HTMLElement>('.todo__pickmsg .note__undo')?.focus(), 0);
-  };
-  const pickCheck = () => {
-    const r = TD.checkTasks(ws, picked.map((n) => ({ note: n.id, here: sheetId })));
-    if (r.before.length) dispatch({ type: 'taskCheckMany', items: r.before.map((n) => ({ note: n.id, here: sheetId })), by });
-    pickNotice(r, r.before.length ? TASKS_TEXT.checkedMany(r.before.length, r.locked.length) : TASKS_TEXT.manyNone);
-  };
-  const pickLater = () => {
-    const r = TD.postponeTasks(ws, picked.map((n) => n.id), today);
-    if (r.before.length) dispatch({ type: 'taskPostponeMany', notes: r.before.map((n) => n.id), today, by });
-    pickNotice(r, TASKS_TEXT.laterManyDone(r.before.length, TASKS_TEXT.dayShort(No.shiftDay(today, 1)), picked.length - r.before.length));
-  };
-  const pickPatch = (patch: TD.TasksPatch, text: (n: number, rest: number) => string) => {
-    const r = TD.patchTasks(ws, picked.map((n) => n.id), patch);
-    if (r.before.length) dispatch({ type: 'taskPatchMany', notes: r.before.map((n) => n.id), patch, by });
-    pickNotice(r, text(r.before.length, picked.length - r.before.length));
-  };
-  const startPick = () => (setPick(new Set()), focusRow());
-  const endPick = () => (setPick(null), setAtPick(false), window.setTimeout(() => sheetRef.current?.querySelector<HTMLElement>('.todo__pickbtn')?.focus(), 0));
+  const { pick, toggle: togglePick } = tp;
   const focusRow = (id?: string) =>
     window.setTimeout(() => (listRef.current?.querySelector<HTMLElement>(id ? `[data-row="${id}"]` : '[data-row]') ?? newRef.current)?.focus({ preventScroll: true }), 0);
 
@@ -534,7 +612,8 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
     if (e.key === 'ArrowUp' && !e.altKey) return void (e.preventDefault(), i > 0 ? ids[i - 1].focus() : newRef.current?.focus());
     if (e.key === 'Home') return void (e.preventDefault(), ids[0]?.focus());
     if (e.key === 'End') return void (e.preventDefault(), ids[ids.length - 1]?.focus());
-    if (e.key === ' ') return void (e.preventDefault(), pick && !(No.isFinished(n.state) || n.state === 'review') ? togglePick(n.id) : toggle(n));
+    if (tp.esc(e)) return;
+    if (e.key === ' ') return void (e.preventDefault(), tp.on(n) ? togglePick(n.id) : toggle(n));
     // V88 (F/K4): V = Verschieben nach … (Ziel-Sheet wählen)
     if (pk.onKey(e, n)) return;
     if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && !e.altKey) return void (e.preventDefault(), setMoving(n.id));
@@ -615,35 +694,9 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
           value={order}
           onChange={(o) => setOrder(o as Sh.TodoOrder)}
         />
-        {!pick && pickable.length > 0 && (
-          <button type="button" className="tdk__pickbtn todo__pickbtn help__run" onClick={startPick} title={TASKS_TEXT.pickModeHint} aria-label={TASKS_TEXT.pickModeHint}>
-            {TASKS_TEXT.pickMode}
-          </button>
-        )}
+        {tp.button}
       </SheetHead>
-      {pick && (
-        <div className="todo__pick">
-          <TaskPickBar
-            ws={ws}
-            today={today}
-            count={picked.length}
-            total={pickable.length}
-            canLater={picked.some((n) => TD.laterDue(n, today))}
-            onCheck={pickCheck}
-            onLater={pickLater}
-            onDue={(day) => pickPatch({ due: day }, (k, rest) => TASKS_TEXT.dueManyDone(k, TASKS_TEXT.dayShort(day), rest))}
-            onWho={(who) => pickPatch({ assignee: who }, (k, rest) => TASKS_TEXT.whoManyDone(k, personName(ws, who), rest))}
-            onAll={() => setPick(new Set(pickable.map((n) => n.id)))}
-            onNone={() => setPick(new Set())}
-            onEnd={endPick}
-          />
-          {atPick && (
-            <div className="todo__pickmsg">
-              <NoticeLine shown={shown} />
-            </div>
-          )}
-        </div>
-      )}
+      {tp.bar}
       <div className="todo__new">
         <Icon name="plus" size={14} />
         <input
@@ -712,7 +765,7 @@ export function TodoSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; de
       {moving && !rows.some((r) => r.note.id === moving) && (
         <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={(m) => notice(m)} onClose={() => { const id = moving; setMoving(null); focusRow(id); }} />
       )}
-      {spot.kind === 'none' && !atNew && !(pick && atPick) && <NoticeLine shown={shown} />}
+      {spot.kind === 'none' && !atNew && !tp.msgHere && <NoticeLine shown={shown} />}
       {show === 'open' && done.length > 0 && (
         <div className="todo__done">
           <button type="button" className="todo__donebtn" aria-expanded={openDone} title={SHEET_TEXT.doneHint} onClick={() => setOpenDone((o) => !o)}>

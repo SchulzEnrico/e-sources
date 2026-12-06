@@ -15,7 +15,8 @@ import { loadSheetPref, saveSheetPref } from '../workspace/sheetPrefs';
 import { MATRIX_TEXT as M, NOTE_TEXT, SHEET_TEXT } from '../workspace/terms';
 import * as Ps from '../workspace/persons';
 import { PersonPicker } from './PersonChips';
-import { CardWindow, lockText, MoveToBar, repeatDone, NoticeLine, SheetHead, Signs, type SheetCmd, type Show, useNotice, usePersonKeys } from './SheetViews';
+import { CardWindow, lockText, MoveToBar, repeatDone, NoticeLine, SheetHead, Signs, type SheetCmd, type Show, useNotice, usePersonKeys, useTaskPick } from './SheetViews';
+import { TASKS_TEXT } from '../workspace/terms';
 import { cardSel } from './keepFocus';
 import { Icon } from './Icon';
 import { newId } from '../workspace/workspace';
@@ -65,6 +66,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const notice = (m: Parameters<typeof noticeRaw>[0], id?: string) => {
     const g = id ? groupOf(id) : null;
     setCardSpot(id && g ? { id, ...g } : null);
+    tp.leave();
     noticeRaw(m);
   };
   // V190 (Doc V190, E4): „Aus To-do-Liste übernehmen …“ – nur in persönlichen Matrizen
@@ -101,6 +103,14 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
   const spotName = (s: Spot) => (s === 'trash' ? M.trash : Sh.QUAD_NAME[s]);
   const spotSay = (s: Spot) => (s === 'trash' ? M.trashHere : M.at(Sh.QUAD_NAME[s], Sh.QUAD_HINT[s]));
   const focusCard = (id?: string) => window.setTimeout(() => (rootRef.current?.querySelector<HTMLElement>(id ? `[data-card="${id}"]` : '[data-card]') ?? rootRef.current?.querySelector<HTMLElement>('[data-card]'))?.focus(), 0);
+  // V298 (Leitsatz „gleicher Aufbau“): Mehrfachauswahl wie in der To-do-Liste – „Mehrere …“, gemeinsame Leiste
+  const tp = useTaskPick({
+    ws, dispatch, sheetId, by, rootRef, noticeRaw, shown,
+    notes: [...unsorted, ...ORDER.flatMap((q) => quads[q])],
+    rowSel: (id) => cardSel(id),
+    focusFirst: () => focusCard(),
+    onMsg: () => setCardSpot(null),
+  });
 
   const seen = useRef(props.cmd?.n ?? 0);
   useEffect(() => {
@@ -240,6 +250,8 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     if (e.key === 'Home') return void (e.preventDefault(), mine[0]?.focus());
     if (e.key === 'End') return void (e.preventDefault(), mine[mine.length - 1]?.focus());
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) return void (e.preventDefault(), toggleDone(n));
+    if (tp.esc(e)) return;
+    if (e.key === ' ' && tp.on(n)) return void (e.preventDefault(), tp.toggle(n.id));
     if (e.key === ' ') {
       e.preventDefault();
       const s = spotOf(n);
@@ -324,9 +336,10 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
     const lock = Sh.lockOf(ws, n.id, sheetId);
     const q = spotOf(n);
     return (
-      <li key={n.id} className={`kcard mcard${fin ? ' is-done is-dim' : ''}${lift?.id === n.id ? ' is-lifted' : ''}${pk.mark(n)}`}>
+      <li key={n.id} className={`kcard mcard${fin ? ' is-done is-dim' : ''}${lift?.id === n.id ? ' is-lifted' : ''}${pk.mark(n)}${tp.mark(n)}`}>
         {pk.picker(n, () => focusCard(n.id))}
         <div className="kcard__top">
+          {tp.on(n) ? tp.tick(n, t, 'kcard__done') : (
           <button
             type="button"
             role="checkbox"
@@ -339,6 +352,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
           >
             <Icon name={lock.length ? 'lock' : fin ? 'check' : 'tick'} size={lock.length ? 13 : 15} />
           </button>
+          )}
           {edit === n.id ? (
             <input
               className="todo__edit"
@@ -366,7 +380,8 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
               className="kcard__main"
               aria-describedby={`${sheetId}-mkeys`}
               title={`${SHEET_TEXT.open(t)} – ${M.cardKeys}`}
-              onClick={() => !suppress.current && !liftRef.current && setCard(n.id)}
+              aria-label={tp.on(n) ? TASKS_TEXT.pickState(t, !!tp.pick?.has(n.id)) : undefined}
+              onClick={() => !suppress.current && !liftRef.current && (tp.on(n) ? tp.toggle(n.id) : setCard(n.id))}
               onKeyDown={(e) => cardKey(e, n)}
               onPointerDown={(e) => startPointer(e, n)}
               onContextMenu={(e) => liftRef.current && e.preventDefault()}
@@ -518,7 +533,9 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
             <Icon name="todo" size={12} className="icon icon--inline" /> {M.takeTodo}
           </button>
         )}
+        {tp.button}
       </SheetHead>
+      {tp.bar}
       {isPrio && <p className="matrix__who">{M.projectPrio}</p>}
       {takeOpen && (
         <div className="pjf__eisenpick sunken" role="dialog" aria-label={M.takeTodo} ref={takeRef} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), closeTake())}>
@@ -559,7 +576,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
       {moving && !movingShown && (
         <MoveToBar ws={ws} dispatch={dispatch} sheetId={sheetId} noteId={moving} say={say} notice={(m) => notice(m, moving)} onClose={() => { const id = moving; setMoving(null); focusCard(id); }} />
       )}
-      {!spotPlaced && <NoticeLine shown={shown} />}
+      {!spotPlaced && !tp.msgHere && <NoticeLine shown={shown} />}
       {lockMsg && (
         <p className="sheet__msg" role="status">
           <Icon name="lock" size={12} /> {lockText(lockMsg)}

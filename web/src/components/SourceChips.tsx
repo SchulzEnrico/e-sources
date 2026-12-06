@@ -351,7 +351,7 @@ const hostTitle = (url: string) => NS.pageTitle(url);
  * V93 (Q6): Zeichen „Notiz + Zahl“ an einer Source in der Library – nur ab 1 Notiz. Klick zeigt am Ort dieselbe
  * Liste wie im Portal-Kopf (NF-08): Notizen öffnen im Pad, „+ Neue Notiz zu dieser Seite“.
  */
-export function SourceNotes({ ws, id, url, title, origin, onFrom }: { ws: Workspace; id: string; url: string; title: string; origin?: Bookmark['origin']; /** V297: Library nach dieser Herkunfts-Notiz filtern */ onFrom?: (noteId: string) => void }) {
+export function SourceNotes({ ws, id, url, title, origin, onFrom, onNotes }: { ws: Workspace; id: string; url: string; title: string; origin?: Bookmark['origin']; /** V297: Library nach dieser Herkunfts-Notiz filtern */ onFrom?: (noteId: string) => void; /** V298: Notiz-Bibliothek nach dieser Source filtern */ onNotes?: (sourceId: string) => void }) {
   // V296: Herkunfts-Notiz zuerst und mit Marke; Tooltip am Zähler nennt sie
   const { notes, from } = NS.sourceNotesList(ws, { id, url, origin });
   const first = notes.find((n) => from.has(n.id));
@@ -397,6 +397,14 @@ export function SourceNotes({ ws, id, url, title, origin, onFrom }: { ws: Worksp
               )}
             </li>
           ))}
+          {/* V298 (Gegenstück zu V297): alle Notizen dieser Source in der Notiz-Bibliothek */}
+          {onNotes && (
+            <li>
+              <button type="button" className="srcnotes__filter srcnotes__tonotes" onClick={() => (setOpen(false), onNotes(id))} title={T.notesFilterHint}>
+                {T.notesFilter(notes.length)}
+              </button>
+            </li>
+          )}
           <li>
             <button type="button" className="srcnotes__new" onClick={() => (setOpen(false), noteForPage({ url, title }))}>
               {T.newForPage}

@@ -5,7 +5,7 @@
  * „+ Neue Notiz zu dieser Seite“ (nur im Portal mit Seite). Die Wahl merkt sich jedes Portal bzw. das Cockpit je Gerät.
  * Tastatur (NF-03): ↓ vom Filter in die Liste, ↑/↓, Pos1/Ende, Enter öffnet, Esc leert den Filter.
  */
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Note, Workspace } from '../workspace/types';
 import * as NS from '../workspace/noteSources';
 import { notesOf, stateOf, titleOf } from '../workspace/notes';
@@ -71,11 +71,31 @@ export function LibraryWheel({ value, onChange, sources, notes }: { value: LibMo
 const match = (n: Note, q: string) => !q || `${titleOf(n)} ${n.text ?? ''} ${(n.sources ?? []).map((l) => l.title).join(' ')}`.toLowerCase().includes(q);
 
 /** L3: Liste der Notizen mit Filter – im Portal und im Cockpit gleich. */
-export function NoteLibrary({ ws, notes, page, empty }: { ws: Workspace; notes: Note[]; page?: { url: string; title: string }; empty: string }) {
+export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc }: {
+  ws: Workspace;
+  notes: Note[];
+  page?: { url: string; title: string };
+  empty: string;
+  /** V298: gewählte Source (Filter), von außen gesteuert – z. B. aus „↳ Alle Notizen …“ an einer Source */
+  src?: string | null;
+  onSrc?: (id: string | null) => void;
+}) {
   const [query, setQuery] = useState('');
+  const [srcOwn, setSrcOwn] = useState<string | null>(null);
+  const src = srcIn !== undefined ? srcIn : srcOwn;
+  const setSrc = (id: string | null) => (onSrc ? onSrc(id) : setSrcOwn(id));
   const list = useRef<HTMLUListElement>(null);
+  const srcRef = useRef<HTMLSelectElement>(null);
   const q = query.trim().toLowerCase();
-  const shown = notes.filter((n) => match(n, q));
+  // V298 (Recherche, Gegenstück zu V297): nach Source filtern – Auswahl aus den Sources dieser Notizen, meiste zuerst
+  const srcList = NS.sourcesOfNotes(ws, notes);
+  const srcNow = src ? ws.bookmarks.find((b) => b.id === src) : undefined;
+  const base = srcNow ? NS.notesWithSource(ws, notes, srcNow.id) : notes;
+  const shown = base.filter((n) => match(n, q));
+  // Sprung von einer Source hierher: Fokus aufs Feld „Source“, damit klar ist, wonach gefiltert wird
+  useEffect(() => {
+    if (srcIn) window.setTimeout(() => srcRef.current?.focus(), 0);
+  }, [srcIn]);
   const items = () => [...(list.current?.querySelectorAll<HTMLButtonElement>('.libnotes__open') ?? [])];
   const onKey = (e: KeyboardEvent<HTMLUListElement>) => {
     const all = items();
@@ -101,13 +121,27 @@ export function NoteLibrary({ ws, notes, page, empty }: { ws: Workspace; notes: 
             if (e.key === 'Escape' && query) (e.preventDefault(), e.stopPropagation(), setQuery(''));
           }}
         />
+        {(srcList.length > 0 || srcNow) && (
+          <label className="libnotes__src" title={LIB_TEXT.srcPickHint}>
+            {LIB_TEXT.srcPick}
+            <select ref={srcRef} value={srcNow?.id ?? ''} onChange={(e) => setSrc(e.target.value || null)}>
+              <option value="">{LIB_TEXT.srcAll}</option>
+              {srcNow && !srcList.some((x) => x.source.id === srcNow.id) && <option value={srcNow.id}>{LIB_TEXT.srcOpt(srcNow.title, 0)}</option>}
+              {srcList.map((x) => (
+                <option key={x.source.id} value={x.source.id}>
+                  {LIB_TEXT.srcOpt(x.source.title, x.count)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {page && (
           <button type="button" className="libnotes__new" onClick={() => noteForPage(page)}>
             <Icon name="plus" size={13} /> {LIB_TEXT.newForPage}
           </button>
         )}
       </div>
-      {!shown.length && <p className="bm-hint">{q ? LIB_TEXT.none : empty}</p>}
+      {!shown.length && <p className="bm-hint">{q || srcNow ? LIB_TEXT.none : empty}</p>}
       {!!shown.length && (
         <ul ref={list} className="libnotes__list" aria-label={LIB_TEXT.listLabel(shown.length)} onKeyDown={onKey}>
           {shown.map((n) => {
@@ -134,7 +168,7 @@ export function NoteLibrary({ ws, notes, page, empty }: { ws: Workspace; notes: 
         </ul>
       )}
       <span className="sr-only" role="status">
-        {q ? LIB_TEXT.found(shown.length) : ''}
+        {q ? LIB_TEXT.found(shown.length) : srcNow ? LIB_TEXT.srcFound(srcNow.title, shown.length) : ''}
       </span>
     </div>
   );

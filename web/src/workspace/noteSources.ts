@@ -342,3 +342,25 @@ export function reviveSource(ws: Workspace, link: SourceLink, now = new Date()):
 
 /** V240 (NF-04 4b): Texte stehen in terms.ts. */
 export { SOURCE_LINK_TEXT };
+
+/**
+ * V298 (Recherche, Gegenstück zu V297: Notiz-Bibliothek nach Source filtern): die Sources, die diese Notizen verknüpfen –
+ * je Source die Zahl der Notizen, meiste zuerst, dann nach Titel. Gleiche Regel wie `notesOfSource` (Id oder Adresse).
+ */
+export function sourcesOfNotes(ws: Workspace, notes: readonly Note[]): { source: Bookmark; count: number }[] {
+  const out: { source: Bookmark; count: number }[] = [];
+  for (const b of ws.bookmarks) {
+    const ids = new Set(notesOfSource(ws, { id: b.id, url: b.url }).map((n) => n.id));
+    const count = notes.filter((n) => ids.has(n.id)).length;
+    if (count) out.push({ source: b, count });
+  }
+  return out.sort((a, b) => b.count - a.count || a.source.title.localeCompare(b.source.title, 'de'));
+}
+
+/** V298: aus diesen Notizen die, die eine Source verknüpfen (gleiche Regel wie `notesOfSource`); unbekannte Source = keine. */
+export function notesWithSource(ws: Workspace, notes: readonly Note[], sourceId: string): Note[] {
+  const b = ws.bookmarks.find((x) => x.id === sourceId);
+  if (!b) return [];
+  const ids = new Set(notesOfSource(ws, { id: b.id, url: b.url }).map((n) => n.id));
+  return notes.filter((n) => ids.has(n.id));
+}

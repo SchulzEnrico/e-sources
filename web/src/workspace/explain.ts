@@ -107,6 +107,9 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'taskPickBar', sel: '.tdk__pickbar', help: 'tasks' },
   { id: 'srcNotes', sel: '.srcnotes__btn' },
   // V297: Library nach Herkunfts-Notiz filtern
+  // V298: Notiz-Bibliothek nach Source – vor srcFromFilter (gleiche Grundklasse)
+  { id: 'srcToNotes', sel: '.srcnotes__tonotes' },
+  { id: 'libSrcPick', sel: '.libnotes__src' },
   { id: 'srcFromFilter', sel: '.srcnotes__filter' },
   { id: 'libFromChip', sel: '.bm-fromchip' },
   // V293: Herkunft im Kartenfenster; Feedback – Stelle zeigen und letzte Schritte

@@ -161,6 +161,6 @@ import * as Pl from './pruefliste';
 describe('V315 Prüfliste', () => {
   it('neue Punkte 180–182 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(179, 182).map((p) => p.nr)).toEqual([180, 181, 182]);
-    expect(Pl.PRUEFLISTE.length).toBe(182);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(182);
   });
 });

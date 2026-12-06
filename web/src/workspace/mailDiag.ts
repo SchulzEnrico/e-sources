@@ -8,7 +8,7 @@
  */
 import type { Note, Workspace } from './types';
 import { dayOf, idsIn, notesOf, titleOf, viewsOf } from './notes';
-import { isOpenTask, isTaskSheet, taskList, type TaskShow } from './taskDesk';
+import { isOpenTask, isTaskSheet, projectLive, taskList, type TaskShow } from './taskDesk';
 import { isOff, offFilter, shownWs, spaceById, spaceOfNote } from './afterWork';
 
 /** Höchstens so viele Notizen im Block (die nächsten Termine zuerst). */
@@ -52,11 +52,12 @@ export interface DiagSeen extends Omit<DiagTask, 'faellig'> {
 function whyHidden(ws: Workspace, n: Note, shown: Workspace, inList: Set<string>, until: string | undefined, off: boolean): string | undefined {
   if (inList.has(n.id)) return undefined;
   const views = viewsOf(ws).filter((v) => idsIn(v).includes(n.id));
+  // V316 (Lage im Briefkasten: „Testphase beginnt“, fällig morgen, hieß „Projekt ruht“, obwohl das Projekt läuft):
+  // Vorgänge eines laufenden Projekts haben das Projekt als Heimat – dann zählen die übrigen Gründe (Feierabend, Rad).
   if (!views.length) {
-    if (n.project) return 'Projekt ruht (fertig, abgebrochen, pausiert oder Idee) bzw. fehlt';
-    return 'liegt in keinem Sheet';
-  }
-  if (views.every((v) => v.notAll)) return 'nur in Sheets mit „nicht in Alle Aufgaben“';
+    if (n.project && !projectLive(ws, n.project)) return 'Projekt ruht (fertig, abgebrochen, pausiert oder Idee) bzw. fehlt';
+    if (!n.project) return 'liegt in keinem Sheet';
+  } else if (views.every((v) => v.notAll)) return 'nur in Sheets mit „nicht in Alle Aufgaben“';
   if (off && !shown.notes?.some((x) => x.id === n.id)) return 'ruht im Feierabend (Arbeits-Space)';
   if (until !== undefined && n.due && n.due > until) return 'Termin liegt nach der Stellung des Rads';
   return 'unbekannt';

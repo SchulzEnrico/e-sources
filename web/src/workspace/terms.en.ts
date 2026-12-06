@@ -2841,6 +2841,11 @@ export const EN: EnglishTerms = {
     attachedMany: (n: number, t: string, rest: number) =>
       `${n === 1 ? '1 document is' : `${n} documents are`} now attached to “${t}”${rest ? ` · ${rest} already were` : ''}.`,
     manyNone: 'Nothing to change for the picked documents – they are already set.',
+    detachMany: 'Detach from notes',
+    detachHint: 'Detach the picked documents from every note they are attached to – the documents themselves stay',
+    detachNone: 'The picked documents are not attached to any note.',
+    detachedMany: (links: number, notes: number, rest: number) =>
+      `${links === 1 ? '1 link' : `${links} links`} removed (${notes === 1 ? '1 note' : `${notes} notes`}) – the documents stay${rest ? ` · ${rest} ${rest === 1 ? 'was' : 'were'} not on a note` : ''}.`,
   },
   COCKPIT_TEXT: {
     activeSlot: 'Active slot',

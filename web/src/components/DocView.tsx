@@ -1,6 +1,6 @@
 import { uiLocale } from '../workspace/lang';
 import { TASK_STAGE_TEXT as STAGE_WORD } from '../workspace/terms';
-import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type KeyboardEvent, type ReactNode } from 'react';
 import type { DocFile } from '../workspace/docs';
 import { docNewName, iworkApp, iworkPreview, sizeText } from '../workspace/docs';
 import * as SW from '../workspace/sheetWindow';
@@ -1007,7 +1007,11 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
     setCStart(1);
     wrap.current?.scrollTo(0, 0);
   }, [si]);
+  const focusWant = useRef<string | null>(null);
   const win = SW.winOf(rStart, cStart, rows, cols);
+  // V316 (Prüfpunkt 182, Barrierefreiheit): Ist die gewählte Zelle aus dem gezeichneten Fenster gerollt, wäre keine Zelle
+  // mehr per Tab erreichbar – dann nimmt die erste gezeichnete Zelle den Tab-Halt; beim Fokus wird sie die gewählte.
+  const selShown = sel.r >= win.r0 && sel.r <= win.r1 && sel.c >= win.c0 && sel.c <= win.c1;
   // gemessene Größe der gezeichneten Zellen – für Platzhalter und Rollstelle
   useEffect(() => {
     const body = grid.current?.tBodies[0];
@@ -1044,8 +1048,19 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
     // V315: Ziel außerhalb des gezeichneten Fensters → Fenster dorthin; der Fokus rollt die Zelle in Sicht
     setRStart((x) => SW.windowFollow(x, next.r, Math.max(rows, next.r), SW.WIN_ROWS));
     setCStart((x) => SW.windowFollow(x, next.c, Math.max(cols, next.c), SW.WIN_COLS));
-    requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-a="${addr(next.r, next.c)}"]`)?.focus());
+    // V316: Fokus nach dem Zeichnen (Effekt unten) statt per requestAnimationFrame – springt das Fenster (Strg+Ende),
+    // gibt es die Zielzelle erst nach dem neuen Zeichnen; rAF lief davor oder gar nicht (Fenster nicht sichtbar)
+    focusWant.current = addr(next.r, next.c);
   };
+  useEffect(() => {
+    const a = focusWant.current;
+    if (!a) return;
+    const el = grid.current?.querySelector<HTMLElement>(`[data-a="${a}"]`);
+    if (el) {
+      focusWant.current = null;
+      el.focus();
+    }
+  });
   // V204: Datumsformel in einer Zelle „Standard“ bekommt das Format Datum (wie Excel) – nur solange es automatisch ist
   const autoDate = useRef(new Set<string>());
   const setCell = (r: number, c: number, text: string) =>
@@ -1274,7 +1289,7 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
       ) : (
         <>
           <div className="docx__wrap" ref={wrap} onScroll={onScroll}>
-            <table className="docx__grid" ref={grid} aria-label={DT.grid(nameOf(si))} aria-rowcount={rows + 1} aria-colcount={cols + 1} onKeyDown={onKey}>
+            <table className="docx__grid" ref={grid} aria-label={DT.grid(nameOf(si))} aria-rowcount={rows + 1} aria-colcount={cols + 1} onKeyDown={onKey} style={{ '--rn': String(rows).length } as CSSProperties}>
               <thead>
                 <tr aria-rowindex={1}>
                   <th className="docx__corner" aria-hidden="true" />
@@ -1333,7 +1348,8 @@ function ExcelBook({ wb, editing, pending, setPending, say, onShift, busy }: { w
                             key={a}
                             data-a={a}
                             aria-colindex={c + 1}
-                            tabIndex={on ? 0 : -1}
+                            tabIndex={on || (!selShown && r === win.r0 && c === win.c0) ? 0 : -1}
+                            onFocus={!selShown && !on ? () => go(r, c) : undefined}
                             rowSpan={m.rowSpan}
                             colSpan={m.colSpan}
                             className={`${isNum ? 'is-num' : ''}${(val !== undefined ? typeof val === 'object' && val !== null : cell?.err) ? ' is-err' : ''}${on ? ' is-sel' : ''}${inSel ? ' is-range' : ''}${ed !== undefined ? ' is-edit' : ''}${f ? ' is-fmt' : ''}${re ? ' is-calc' : ''}${calc?.unknown.has(k) ? ' is-later' : ''}${bold ? ' is-bold' : ''}${ital ? ' is-italic' : ''}${under ? ' is-under' : ''}${fill && fill !== 'none' ? ' is-filled' : ''}`}

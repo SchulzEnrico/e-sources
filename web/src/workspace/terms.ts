@@ -1811,6 +1811,11 @@ export const NOTE_DOCS_TEXT = {
   attachedMany: (n: number, t: string, rest: number) =>
     `${n === 1 ? '1 Dokument hängt' : `${n} Dokumente hängen`} jetzt an „${t}“${rest ? ` · ${rest} ${rest === 1 ? 'hing' : 'hingen'} schon dort` : ''}.`,
   manyNone: 'Bei den gewählten Dokumenten war nichts zu ändern – sie stehen schon so.',
+  detachMany: 'Von Notizen lösen',
+  detachHint: 'Die gewählten Dokumente von allen Notizen lösen, an denen sie hängen – die Dokumente selbst bleiben erhalten',
+  detachNone: 'Die gewählten Dokumente hängen an keiner Notiz.',
+  detachedMany: (links: number, notes: number, rest: number) =>
+    `${links === 1 ? '1 Verweis' : `${links} Verweise`} gelöst (${notes === 1 ? '1 Notiz' : `${notes} Notizen`}) – die Dokumente bleiben erhalten${rest ? ` · ${rest} ${rest === 1 ? 'hing' : 'hingen'} an keiner Notiz` : ''}.`,
 };
 
 export const DOC_TEXT = {

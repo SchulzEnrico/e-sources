@@ -110,9 +110,14 @@ const LIVE_STATES = new Set<string | undefined>([undefined, 'planned', 'running'
 /** Kennung des Schein-Sheets „Projekt“ (Heimat von Vorgängen ohne Sheet). */
 export const PROJECT_HOME = 'project:';
 export const isProjectHome = (v: Pick<NoteView, 'id'>): boolean => v.id.startsWith(PROJECT_HOME);
+/** V316: Läuft das Projekt (geplant oder laufend), sodass seine Vorgänge mit Termin in „Alle Aufgaben“ zählen? */
+export function projectLive(ws: Workspace, pid: string): boolean {
+  const p = projectById(ws, pid);
+  return !!p && LIVE_STATES.has(p.state);
+}
 function projectHome(ws: Workspace, pid: string): NoteView | undefined {
   const p = projectById(ws, pid);
-  if (!p || !LIVE_STATES.has(p.state)) return undefined;
+  if (!p || !projectLive(ws, pid)) return undefined;
   return { id: `${PROJECT_HOME}${p.id}`, kind: 'block', name: `${isEnglish() ? 'Project' : 'Projekt'}: ${p.name}`, ids: [] };
 }
 

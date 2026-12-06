@@ -311,6 +311,7 @@ export type Action =
   // V302: „Mehrere …“ in der Dokumente-Liste – Projekt zuordnen/lösen, an eine Notiz hängen, gemeinsames „Rückgängig“
   | { type: 'docProjectMany'; ids: string[]; project?: string }
   | { type: 'docAttachMany'; ids: string[]; note: string }
+  | { type: 'docDetachMany'; ids: string[] }
   | { type: 'docsBack'; before: Dcs.DocFile[] }
   /** V190 (D2, W24): gespeichert – voriger Stand wird Fassung */
   | { type: 'docSaved'; id: string; size: number; at: string; by?: string; prev: Dcs.DocVer }
@@ -756,6 +757,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return DB.projectDocs(ws, a.ids, a.project).ws;
     case 'docAttachMany':
       return DB.attachDocs(ws, a.ids, a.note).ws;
+    case 'docDetachMany':
+      return DB.detachDocs(ws, a.ids).ws;
     case 'docsBack':
       return DB.restoreDocs(ws, a.before);
     case 'docSaved':

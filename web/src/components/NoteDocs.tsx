@@ -257,6 +257,18 @@ export function DocsList({ ws, query, onStage, dispatch, say }: { ws: Workspace;
     const before = r.before;
     done(TX.attachedMany(r.done, titleOf(n) || TX.noteFind, ids.length - r.done), ids[0], ids, () => dispatch({ type: 'notesBack', before: [before] }));
   };
+  // V316: „Von Notizen lösen“ – Verweise aus allen Notizen, Dokumente bleiben
+  const onNotes = pick ? DB.docsOnNotes(ws, picked.map((d) => d.id)) : 0;
+  const detach = () => {
+    if (!dispatch || !picked.length) return;
+    const ids = picked.map((d) => d.id);
+    const r = DB.detachDocs(ws, ids);
+    setAt(true);
+    if (!r.before.length) return notice({ text: TX.detachNone });
+    dispatch({ type: 'docDetachMany', ids });
+    const before = r.before;
+    done(TX.detachedMany(r.links, before.length, r.rest), ids[0], ids, () => dispatch({ type: 'notesBack', before }));
+  };
   /** Esc in Leiste oder Liste beendet die Auswahl (V298-Regel) */
   const esc = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== 'Escape' || !pick) return false;
@@ -368,6 +380,9 @@ export function DocsList({ ws, query, onStage, dispatch, say }: { ws: Workspace;
                 </ul>
               )}
             </span>
+            <button type="button" className="help__run dlist__detach" disabled={!onNotes} onClick={detach} title={onNotes ? TX.detachHint : TX.detachNone}>
+              {TX.detachMany}
+            </button>
             <button type="button" className="help__run" onClick={() => setPick(allPicked ? new Set() : new Set(list.map((d) => d.id)))}>
               {allPicked ? TASKS_TEXT.pickNone : TASKS_TEXT.pickAll}
             </button>

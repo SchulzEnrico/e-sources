@@ -147,7 +147,7 @@ import { APP_VERSION } from './feedback';
 describe('V316 Prüfliste und Version', () => {
   it('neue Punkte 183–185 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(182, 185).map((p) => p.nr)).toEqual([183, 184, 185]);
-    expect(Pl.PRUEFLISTE.length).toBe(185);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(185);
   });
-  it('APP_VERSION V316', () => expect(APP_VERSION).toBe('V316'));
+  it('APP_VERSION ab V316', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(316));
 });

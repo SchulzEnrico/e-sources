@@ -6730,6 +6730,12 @@ export const PORTAL_SHOW_TEXT = {
   noDocs: 'Noch keine Dokumente – Dateien ziehst du auf den Notes & Docs Desk, eine Notiz oder einen Vorgang, oder du legst eins mit New › Doc an.',
   docMore: 'Der Tab zeigt das Dokument wie im Dokument-Fenster – lesen, ändern und speichern wie dort. Entfernen geht nur im Dokument-Fenster bzw. im Cockpit „Notizen“.',
   missingDoc: 'Dieses Dokument gibt es nicht mehr.',
+  // V317: Liste aller Dokumente als Ansicht im Tab
+  docsAll: 'Alle Dokumente (Liste)',
+  docsAllHint: (n: number) => `Die Liste aller ${n} Dokumente – wie im Cockpit „Notizen“ › „Dokumente“: suchen, sortieren, Projekt, „Mehrere …“`,
+  docsAllName: 'Dokumente',
+  docsFind: 'Dokumente durchsuchen',
+  docsFindHint: 'Sucht in Name, Art und Inhalt der Dokumente (Esc leert das Feld)',
 } as const;
 
 /**

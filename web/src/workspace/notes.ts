@@ -27,7 +27,7 @@ import type {
   Tab,
   Workspace,
 } from './types';
-import { TAB_MAX, newId } from './workspace';
+import { DOCS_ALL, TAB_MAX, newId } from './workspace';
 import * as ND from './noteDoc';
 import { wsMediaRefs } from './fieldMedia';
 import { parseNoteExtras, parseSheetExtras, parseWip } from './noteObjects';
@@ -1272,7 +1272,7 @@ export function showInTab(
   if ('view' in what && !viewById(ws, what.view)) return ws;
   if ('project' in what && !(ws.projects ?? []).some((p) => p.id === what.project)) return ws;
   // V193 (F-148 D1, Doc V188 W8): Dokument im Tab – nur Verweis
-  if ('doc' in what && !(ws.docs ?? []).some((d) => d.id === what.doc)) return ws;
+  if ('doc' in what && what.doc !== DOCS_ALL && !(ws.docs ?? []).some((d) => d.id === what.doc)) return ws;
   const base = t.note || t.view || t.project || t.doc ? leaveTab(ws, panelId, tabId) : ws;
   const next: Tab =
     'view' in what

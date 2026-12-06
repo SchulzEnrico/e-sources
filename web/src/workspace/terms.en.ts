@@ -2055,6 +2055,11 @@ export const EN: EnglishTerms = {
     noDocs: 'No documents yet – drag files onto the Notes & Docs Desk, a note or an activity, or create one with New › Doc.',
     docMore: 'The tab shows the document as in the document window – read, change and save as there. Removing only works in the document window or in the cockpit “Notes”.',
     missingDoc: 'This document no longer exists.',
+    docsAll: 'All documents (list)',
+    docsAllHint: (n: number) => `The list of all ${n} documents – as in the cockpit “Notes” › “Documents”: search, sort, project, “Several …”`,
+    docsAllName: 'Documents',
+    docsFind: 'Search documents',
+    docsFindHint: 'Searches name, kind and content of the documents (Esc clears the field)',
   },
   RELOAD_TEXT: {
     label: 'Reload',

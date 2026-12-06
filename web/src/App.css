@@ -899,7 +899,7 @@ button.is-off:hover,
 }
 .stack__step {
   padding: 0;
-  font-size: 0.75em;
+  font-size: max(12px, 0.75em); /* V317: in alten Systemen sonst 9 px */
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -4344,7 +4344,7 @@ button.is-off:hover,
 :root[data-theme='terminal'] .win--active .win__bar button { color: #000; --btn-ink: #000; --btn-danger: var(--btn-ink); background: var(--term); border-color: #000; }
 :root[data-theme='terminal'] .win--active .win__bar button:hover:not(:disabled) { color: var(--term); --btn-ink: var(--term); --btn-danger: var(--btn-ink); background: #000; }
 :root[data-theme='terminal'] .win--active .win__bar input { color: #000; background: var(--term); border-color: #000; }
-:root[data-theme='terminal'] .win--active .win__bar ::placeholder { color: rgba(0, 0, 0, 0.6); }
+:root[data-theme='terminal'] .win--active .win__bar ::placeholder { color: rgba(0, 0, 0, 0.85); } /* V317: 0,6 ergab 3,77 : 1 */
 :root[data-theme='terminal'] .win__name,
 :root[data-theme='terminal'] .win__area { color: inherit; font-weight: 700; }
 :root[data-theme='terminal'] .menu__list,
@@ -12288,6 +12288,12 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 /* V193 (F-148 D1, Doc V188 W8): Dokument im Tab und als Reiter im Pad */
 .pdoc__kind { flex: none; font-size: var(--fs-aside); color: var(--muted); white-space: nowrap; }
 .pdoc__body { overflow: auto; }
+/* V317: Liste aller Dokumente im Tab – Suchfeld in der Kopfzeile wie die Adresszeile im leeren Tab */
+.pdocs__find { flex: 1 1 12em; min-width: 8em; max-width: 26em; font: inherit; font-size: max(12px, 0.95em); color: var(--text); background: linear-gradient(145deg, var(--well-a), var(--well-b)); border: 1px solid rgba(var(--tint), 0.18); border-radius: 9px; padding: 5px 12px; box-shadow: inset 2px 2px 5px rgba(var(--lo), 0.7), inset -1px -1px 3px rgba(var(--hi), 0.04); }
+.pdocs__find::placeholder { color: var(--muted); opacity: 1; }
+.pdocs__find:focus { outline: none; box-shadow: inset 2px 2px 5px rgba(var(--lo), 0.7), 0 0 0 2px rgba(var(--accent-rgb), 0.7), 0 0 12px var(--glow); }
+.pdocs__body { overflow: auto; padding: 10px 12px 16px; display: flex; flex-direction: column; min-height: 0; }
+@media (forced-colors: active) { .pdocs__find { border: 1px solid CanvasText; } }
 /* V196: Dateinamen brechen nur an <wbr> (nach _ - . und vor der Endung); die Endung bleibt am Stück */
 .fname__ext { white-space: nowrap; }
 .pdoc .pportal__name, .docv__name { overflow-wrap: break-word; }
@@ -14291,3 +14297,24 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root[data-theme] .tdk__row.tdk__row > button.tdk__later.tdk__later { align-self: stretch; height: auto; min-height: 0; width: auto; aspect-ratio: auto; transform: none; }
 :root[data-theme] .tdk__row.tdk__row > button.tdk__check.tdk__check { border-radius: 8px 0 0 8px; }
 :root[data-theme] .tdk__row.tdk__row > button.tdk__later.tdk__later { border-radius: 0 8px 8px 0; }
+
+/* V317 (Übergabe V316 „Offen e“, Lehre V313 Nr. 12): Kontrast der 13 alten Systeme mit kontrast.js gemessen.
+   - Größenangabe am Lineal: die Glasfläche ist dort teils dunkel (NeXTSTEP 2,47 : 1, Win 2000 3,73 : 1) – deckende
+     Fläche und Schriftfarbe der Darstellung; die Kennfarbe des Fensters bleibt als Streifen links erhalten.
+   - Werkzeuge am Lineal: Deckkraft 0,7 drückte den gewählten Knopf „123“ unter 4,5 : 1 (Ubuntu 3,13, OS 9 3,42).
+   - Terminal: im aktiven Fenster ist die Leiste invertiert – Platzhalter schwarz zu 60 % auf grün (3,77 : 1) → 85 % (Regel oben bei den Terminal-Farben).
+   - Schrift nie unter 12 px: Adresszeile (bis 9,8 px), Tab-Name (10,3 px), Ziffern am Lineal (10 px, alle Darstellungen). */
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) .ruler__size.has-fx {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: inset 3px 0 0 var(--fx), 0 0 0 1px var(--line);
+}
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) .ruler__tools { opacity: 1; }
+.win__address input { font-size: max(12px, 0.82em); }
+@media (pointer: coarse) { .win__address input { font-size: max(12px, 0.9em); } }
+.tab__label { font-size: max(12px, 1em); }
+.ruler__num { font-size: 12px; }
+/* V317: „≡“-Knopf der Kopfleiste (Zahl der versteckten Werkzeuge) trug in alten Systemen helle Schrift auf heller
+   Leiste (1,03–1,77 : 1) – dort Schriftfarbe der Darstellung. Ubuntu und Terminal haben dunkle Leisten und passen schon. */
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar.toolbar.toolbar > .tb-center > button.ovf__knob { color: var(--text); --btn-ink: var(--text); background: var(--panel); box-shadow: 0 0 0 1px var(--line); } /* deckende Fläche – die Leisten von Aero und Snow Leopard sind Verläufe, auf denen weder Schwarz noch Weiß überall 4,5 : 1 erreicht; stärker als die Glasknopf-Regel der Kopfleiste */
+:root[data-theme='amiga'] .toolbar.toolbar.toolbar.toolbar > .tb-center > button.ovf__knob { color: #fff; --btn-ink: #fff; } /* V317: Amiga-Blau als Fläche – Weiß 6,9 : 1 */

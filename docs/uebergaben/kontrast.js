@@ -26,7 +26,11 @@
  *   const r = await p.waitForFunction(() => window.__kontrast);
  *   r.fehler  → Liste { text, wo, verhaeltnis, schrift, flaeche, px, deaktiviert }; r.klein → Schrift unter 12 px
  * Gemessen in V316 (hell und dunkel): Task Desk, Sources, Project Desk mit allen 14 Ansichten, Einstellungsmenü,
- * „Design anpassen“, Notiz-Pads im Dock.
+ * „Design anpassen“, Notiz-Pads im Dock. V317: alle 13 alten Systeme (Design anpassen › „Alte Systeme“, Radio-Knöpfe
+ * `.design__retros input`), ganze Seite – danach 0 Fehler, keine Schrift unter 12 px.
+ * Laden ohne Einfügen (V317): Datei nach web/node_modules/.kontrast-mess.js kopieren (gitignore, liegt im Dev-Server-
+ * Wurzelordner), dann im Browser `(0,eval)(await (await fetch('/node_modules/.kontrast-mess.js')).text() + ';window.kontrastMessen=kontrastMessen')`
+ * und `p.evaluate((o) => window.kontrastMessen(o), { wurzel: 'body' })` – p.evaluate nimmt höchstens 20 000 Zeichen.
  * Optionen: kontrastMessen({ wurzel: '.task-desk', grenze: 4.5, max: 400 })
  */
 /* eslint-disable */

@@ -1917,7 +1917,7 @@ export function PanelFrame(p: Props) {
             <PortalProject ws={p.ws} dispatch={p.dispatch} panelId={p.panel.id} tab={tab} onBack={leaveShown} say={p.notify} />
           ) : !url && tab.doc ? (
             // V193 (F-148 D1, Doc V188 W8): Dokument im Tab wie im Dokument-Fenster
-            <PortalDoc ws={p.ws} dispatch={p.dispatch} tabId={tab.id} docId={tab.doc} onBack={leaveShown} />
+            <PortalDoc ws={p.ws} dispatch={p.dispatch} tabId={tab.id} docId={tab.doc} onBack={leaveShown} say={p.notify} />
           ) : !url ? (
             // V160 (Option B, P1–P8): leerer Tab zeigt statt anzulegen – ES-Zeichen frei oben, Leiste wie die Kopfleiste darunter
             <PortalPick

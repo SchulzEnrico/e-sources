@@ -14,7 +14,7 @@ import type { NoteViewKind, Tab, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
 import * as Pd from '../workspace/pads';
 import { projectsOf, projectById } from '../workspace/projects';
-import { pickName } from '../workspace/workspace';
+import { DOCS_ALL, pickName } from '../workspace/workspace';
 import { PORTAL_SHOW_TEXT as T, PSP_TEXT, NOTE_TEXT } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { MoreLine } from './MoreLine';
@@ -31,6 +31,7 @@ import type { IconName } from '../workspace/icons';
 import { docById, docsList, sizeText } from '../workspace/docs';
 import { DOC_TEXT } from '../workspace/terms';
 import { DocView, FileName } from './DocView';
+import { DocsList } from './NoteDocs';
 
 type Kind = 'page' | 'notes' | 'project' | 'doc';
 const KINDS: Kind[] = ['page', 'notes', 'project', 'doc'];
@@ -124,18 +125,20 @@ export function PortalPick(p: {
   const [sheet, setSheet] = useState(saved.sheet && sheets.some((v) => v.id === saved.sheet) ? saved.sheet : (sheets[0]?.id ?? ''));
   const [project, setProject] = useState(saved.project && projects.some((x) => x.id === saved.project) ? saved.project : (projects[0]?.id ?? ''));
   const [view, setView] = useState<ProjectView>(VIEWS.includes(saved.view as ProjectView) ? (saved.view as ProjectView) : 'brief');
-  const [doc, setDoc] = useState(saved.doc && docs.some((d) => d.id === saved.doc) ? saved.doc : (docs[0]?.id ?? ''));
+  const [doc, setDoc] = useState(saved.doc && (saved.doc === DOCS_ALL || docs.some((d) => d.id === saved.doc)) ? saved.doc : (docs[0]?.id ?? ''));
+  // V317: erste Raste des Rads „Dokument“ = die ganze Liste
+  const listAll = { id: DOCS_ALL, name: T.docsAll };
   const remember = (patch: Saved) => save({ kind, sheet, project, view, doc, ...patch });
   const setKind = (k: Kind) => (setKindState(k), remember({ kind: k }));
   const sheetNow = sheets.find((v) => v.id === sheet) ?? sheets[0];
   const projectNow = projects.find((x) => x.id === project) ?? projects[0];
-  const docNow = docs.find((d) => d.id === doc) ?? docs[0];
+  const docNow = doc === DOCS_ALL && docs.length ? listAll : (docs.find((d) => d.id === doc) ?? docs[0]);
   const [sheetNow0, projectNow0, view0, docNow0] = [sheetNow, projectNow, view, docNow];
   const go = (over: { sheet?: string; project?: string; view?: string; doc?: string } = {}) => {
     const sheetNow = (over.sheet && sheets.find((v) => v.id === over.sheet)) || sheetNow0;
     const projectNow = (over.project && projects.find((x) => x.id === over.project)) || projectNow0;
     const view = (over.view && VIEWS.includes(over.view as ProjectView) ? over.view : view0) as ProjectView;
-    const docNow = (over.doc && docs.find((d) => d.id === over.doc)) || docNow0;
+    const docNow = (over.doc === DOCS_ALL && docs.length ? listAll : over.doc && docs.find((d) => d.id === over.doc)) || docNow0;
     if (Object.keys(over).length) remember({ sheet: sheetNow?.id, project: projectNow?.id, view, doc: docNow?.id });
     if (kind === 'doc' && docNow) {
       carryPortalMsg(p.tabId, T.shown(docNow.name));
@@ -204,7 +207,7 @@ export function PortalPick(p: {
                 label={T.docHint}
                 value={docNow?.id ?? ''}
                 onChange={(id) => (setDoc(id), remember({ doc: id }))}
-                options={docs.map((d) => ({ id: d.id, name: d.name, hint: [DOC_TEXT.kinds[d.kind] ?? d.kind, sizeText(d.size)].filter(Boolean).join(' · ') }))}
+                options={[{ id: DOCS_ALL, name: T.docsAll, hint: T.docsAllHint(docs.length) }, ...docs.map((d) => ({ id: d.id, name: d.name, hint: [DOC_TEXT.kinds[d.kind] ?? d.kind, sizeText(d.size)].filter(Boolean).join(' · ') }))]}
               />
             </Wheel>
           ) : (
@@ -269,7 +272,7 @@ export function PortalPick(p: {
           )
         ) : (
           <MoreLine store={kind === 'notes' ? 'portalNew' : kind === 'project' ? 'portalNewProject' : 'portalDoc'} className="win__hint ppick__more">
-            {`${kind === 'notes' && !sheets.length ? `${T.noSheets} ` : kind === 'project' && !projects.length ? `${T.noProjects} ` : kind === 'doc' && !docs.length ? `${T.noDocs} ` : ''}${kind === 'notes' ? T.newInPadMore : kind === 'project' ? T.newProjectMore : T.docMore}`}
+            {`${kind === 'notes' && !sheets.length ? `${T.noSheets} ` : kind === 'project' && !projects.length ? `${T.noProjects} ` : kind === 'doc' && !docs.length ? `${T.noDocs} ` : ''}${kind === 'notes' ? T.newInPadMore : kind === 'project' ? T.newProjectMore : doc === DOCS_ALL ? T.docsAllHint(docs.length) : T.docMore}`}
           </MoreLine>
         )}
       </div>
@@ -419,7 +422,38 @@ export function PortalNote(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId
 }
 
 /** V193 (F-148 D1, Doc V188 W8): Dokument im Tab – dieselbe Kopfzeile mit „Andere Auswahl“, darunter `DocView`. */
-export function PortalDoc(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId: string; docId: string; onBack: () => void }) {
+/** V317: Tab zeigt die Liste aller Dokumente – dieselbe `DocsList` wie im Cockpit, Suchfeld in der Kopfzeile. */
+function PortalDocs(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId: string; onBack: () => void; say?: (t: string) => void }) {
+  const [q, setQ] = useState('');
+  return (
+    <div className="pnote pdoc pdocs">
+      <Head tab={p.tabId} icon="doc" name={T.docsAllName} onBack={p.onBack}>
+        <input
+          type="search"
+          className="pdocs__find"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && q && (e.stopPropagation(), setQ(''))}
+          placeholder={T.docsFind}
+          aria-label={T.docsFind}
+          title={T.docsFindHint}
+          spellCheck={false}
+          autoComplete="off"
+        />
+      </Head>
+      <div className="pnote__body pdocs__body">
+        <DocsList ws={p.ws} query={q} dispatch={p.dispatch} say={p.say} />
+      </div>
+    </div>
+  );
+}
+
+export function PortalDoc(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId: string; docId: string; onBack: () => void; say?: (t: string) => void }) {
+  if (p.docId === DOCS_ALL) return <PortalDocs ws={p.ws} dispatch={p.dispatch} tabId={p.tabId} onBack={p.onBack} say={p.say} />;
+  return <PortalDocOne {...p} />;
+}
+
+function PortalDocOne(p: { ws: Workspace; dispatch: Dispatch<Action>; tabId: string; docId: string; onBack: () => void }) {
   const d = docById(p.ws, p.docId);
   if (!d)
     return (

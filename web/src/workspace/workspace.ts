@@ -1,4 +1,7 @@
 import { REST_TEXT as R } from './terms';
+
+/** V317: Tab zeigt die Liste aller Dokumente (gleicher Aufbau wie im Cockpit „Notizen“ › „Dokumente“). */
+export const DOCS_ALL = '*alle';
 import { SLOTS_MAX } from './screen';
 import { parseDevView } from './dev';
 /**
@@ -487,6 +490,7 @@ export function tabLabel(t: Tab, ws?: Workspace): string {
   }
   if (!t.url && t.view) return ws?.noteViews?.find((x) => x.id === t.view)?.name ?? R.view;
   if (!t.url && t.project) return ws?.projects?.find((x) => x.id === t.project)?.name ?? R.project;
+  if (!t.url && t.doc === DOCS_ALL) return 'Dokumente';
   if (!t.url && t.doc) return ws?.docs?.find((x) => x.id === t.doc)?.name ?? 'Dokument';
   if (!t.url) return 'Neuer Tab';
   try {

@@ -167,9 +167,9 @@ describe('V322 Prüfliste auf den Plan (F12)', () => {
 describe('V322 Prüfliste und Version', () => {
   it('neue Punkte 200–203 am Ende', () => {
     expect(Pr.PRUEFLISTE.slice(199, 203).map((p) => p.nr)).toEqual([200, 201, 202, 203]);
-    expect(Pr.PRUEFLISTE.length).toBe(203);
+    expect(Pr.PRUEFLISTE.length).toBeGreaterThanOrEqual(203);
   });
-  it('APP_VERSION V322', () => expect(APP_VERSION).toBe('V322'));
+  it('APP_VERSION ab V322', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(322));
 });
 
 describe('V322 Leer-Grund „alle haben schon einen Termin“', () => {

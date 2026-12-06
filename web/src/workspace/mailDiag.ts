@@ -10,6 +10,8 @@ import type { Note, Workspace } from './types';
 import { dayOf, idsIn, notesOf, titleOf, viewsOf } from './notes';
 import { isOpenTask, isTaskSheet, projectLive, taskList, type TaskShow } from './taskDesk';
 import { isOff, offFilter, shownWs, spaceById, spaceOfNote } from './afterWork';
+import { planState } from './plan';
+import { dayBoardsOf } from './dayBoards';
 
 /** Höchstens so viele Notizen im Block (die nächsten Termine zuerst). */
 export const DIAG_MAX = 40;
@@ -36,8 +38,19 @@ export interface Diag {
   nurEntwurf?: string[];
   erledigtHeute?: string[];
   aufgaben: DiagTask[];
+  /** V323: Sheets mit Plan oder Tagesboards – ob ein Plan übernommen wurde und welche Tagesboards entstanden */
+  plaene?: DiagPlan[];
   /** Aufgaben, an denen gerade Erwähnungen offen sind – mit Entwurf, Zustand und Erinnerung (worüber Enrico schreibt) */
   erwaehnt?: DiagSeen[];
+}
+
+export interface DiagPlan {
+  sheet: string;
+  tagesboard: boolean;
+  /** Plan: Zeitraum, Art, Stand („im Plan / hinterher“), zuletzt nachgeführt */
+  plan?: { von: string; bis: string; modus: string; aufgaben: number; erledigt: number; heute: number; hinterher: number; nachgefuehrt?: string };
+  /** vorhandene Tagesboards (Name, Karten, davon offen) – neueste zuerst, höchstens 7 */
+  boards: { name: string; tag: string; karten: number; offen: number }[];
 }
 
 export interface DiagSeen extends Omit<DiagTask, 'faellig'> {
@@ -113,6 +126,21 @@ export function taskDiag(ws: Workspace, show: TaskShow, now = Date.now(), seen: 
       };
     });
   const all = notesOf(ws);
+  const plaene = viewsOf(ws)
+    .filter((v) => !v.dayOf && (v.plan || v.dayBoards))
+    .map((v): DiagPlan => {
+      const st = v.plan ? planState(ws, v.plan, today) : undefined;
+      const boards = dayBoardsOf(ws, v.id).reverse().slice(0, 7).map((b) => {
+        const ids = (b.cols ?? []).flatMap((c) => c.ids);
+        return { name: b.name, tag: b.dayOf!.date, karten: ids.length, offen: ids.filter((id) => { const x = all.find((n) => n.id === id); return !!x && isOpenTask(x); }).length };
+      });
+      return {
+        sheet: v.name,
+        tagesboard: !!v.dayBoards,
+        ...(v.plan && st ? { plan: { von: v.plan.from, bis: v.plan.to, modus: String(v.plan.mode ?? 'push'), aufgaben: st.total, erledigt: st.done, heute: st.today, hinterher: st.behind, ...(v.plan.followed ? { nachgefuehrt: v.plan.followed } : {}) } } : {}),
+        boards,
+      };
+    });
   const draftOnly = all.filter((n) => !n.due && !!n.draft?.fields.due);
   const doneToday = all.filter((n) => n.due === today && !isOpenTask(n));
   return {
@@ -123,6 +151,7 @@ export function taskDiag(ws: Workspace, show: TaskShow, now = Date.now(), seen: 
     ...(draftOnly.length ? { nurEntwurf: draftOnly.slice(0, 10).map((n) => `${titleOf(n).slice(0, 60)} (${n.id})`) } : {}),
     ...(doneToday.length ? { erledigtHeute: doneToday.slice(0, 10).map((n) => `${titleOf(n).slice(0, 60)} (${n.id})`) } : {}),
     aufgaben,
+    ...(plaene.length ? { plaene } : {}),
     ...(erwaehnt.length ? { erwaehnt } : {}),
   };
 }

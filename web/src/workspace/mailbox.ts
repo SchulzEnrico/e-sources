@@ -59,6 +59,10 @@ export interface OutItem {
   von: string;
   zeit: string;
   text: string;
+  /** V323 (Prüfauftrag V322 „@enrico“ landete bei Hr. Meier): wem dieser Stand die Erwähnungen im Text zuordnet */
+  erkannt?: string[];
+  /** V323: Eintrag stammt aus einem anderen Stand (Kommentar ist hier unbekannt, z. B. gelöscht) – bleibt nach V308 stehen */
+  fremd?: true;
 }
 export interface OutFile {
   an: string;
@@ -148,7 +152,10 @@ export function openFor(ws: Workspace, p: Person): { m: Cm.Mention; art: OutItem
 export function outboxFor(ws: Workspace, p: Person, app: string, now = Date.now()): OutFile {
   const offen = openFor(ws, p)
     .reverse()
-    .map(({ m, art }) => ({ art, aufgabe: m.note, titel: m.title, kommentar: m.cid, von: m.by || 'Ich', zeit: new Date(m.at).toISOString(), text: m.text }));
+    .map(({ m, art }): OutItem => {
+      const who = art === 'Erwähnung' ? Cm.mentionsIn(ws, m.text).map((x) => x.name) : [];
+      return { art, aufgabe: m.note, titel: m.title, kommentar: m.cid, von: m.by || 'Ich', zeit: new Date(m.at).toISOString(), text: m.text, ...(who.length ? { erkannt: who } : {}) };
+    });
   return {
     an: p.name,
     stand: new Date(now).toISOString(),
@@ -419,6 +426,9 @@ const lastOut: Map<string, string> = ((globalThis as { __esMailOut?: Map<string,
  * Kommentar dieser Stand gar nicht kennt, stammt aus einem anderen Stand – er bleibt stehen. Was dieser Stand kennt,
  * entscheidet er selbst (erledigt → fällt weg). Reine Funktion.
  */
+/** V323: so lange bleibt ein fremder Eintrag stehen (Tage ab seiner Zeit). */
+export const FOREIGN_KEEP_DAYS = 7;
+
 export function keepForeign(ws: Workspace, out: OutFile, prev: unknown): OutFile {
   const old = prev && typeof prev === 'object' && Array.isArray((prev as { offen?: unknown }).offen) ? ((prev as { offen: unknown[] }).offen as Partial<OutItem>[]) : [];
   if (!old.length) return out;
@@ -436,9 +446,13 @@ export function keepForeign(ws: Workspace, out: OutFile, prev: unknown): OutFile
     const h = x.kommentar.slice(x.kommentar.lastIndexOf('-') + 1);
     return !!n.text && textParagraphs(n.text).some((para) => hashOf(para) === h);
   };
-  const foreign = old.filter((x): x is OutItem => !!x && typeof x.kommentar === 'string' && typeof x.aufgabe === 'string' && !known.has(x.kommentar) && !have.has(x.kommentar) && !knowsText(x as OutItem));
+  // V323: Fremdes bleibt nicht ewig – ein anderer Stand schreibt seine offenen Einträge bei jedem Abgleich neu; was
+  // länger als FOREIGN_KEEP_DAYS niemand bestätigt hat (z. B. Kommentar gelöscht), fällt weg
+  const stand = Date.parse(out.stand);
+  const fresh = (x: Partial<OutItem>) => !Number.isFinite(stand) || typeof x.zeit !== 'string' || !(stand - Date.parse(x.zeit) > FOREIGN_KEEP_DAYS * 86_400_000);
+  const foreign = old.filter((x): x is OutItem => !!x && typeof x.kommentar === 'string' && typeof x.aufgabe === 'string' && !known.has(x.kommentar) && !have.has(x.kommentar) && !knowsText(x as OutItem) && fresh(x));
   if (!foreign.length) return out;
-  const offen = [...out.offen, ...foreign].sort((a, b) => (a.zeit < b.zeit ? -1 : a.zeit > b.zeit ? 1 : 0));
+  const offen = [...out.offen, ...foreign.map((x): OutItem => ({ ...x, fremd: true }))].sort((a, b) => (a.zeit < b.zeit ? -1 : a.zeit > b.zeit ? 1 : 0));
   return { ...out, offen };
 }
 

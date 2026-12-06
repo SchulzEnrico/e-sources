@@ -1612,6 +1612,10 @@ export interface Person {
   me?: boolean;
   /** F-206 Schritt 8 (V94, P1): Kennfarbe (Index in PROFILE_COLORS); „ich“ nimmt die Farbe aus dem Profil. */
   color?: number;
+  /** V305 (Enrico 11:08): frei gemischte Kennfarbe (#rrggbb) – geht vor `color`. */
+  hex?: string;
+  /** V305 (Enrico 11:08): Profilbild als data-URL (verkleinert, siehe photo.ts). */
+  photo?: string;
   /** F-206 Schritt 8 (V94, P9/P21): Ressourcenkalender – Abwesenheiten (Kapazität 0), JJJJ-MM-TT einschließlich. */
   away?: { from: string; to: string; why?: string }[];
   /** Später: Konto-Id (F-81). */

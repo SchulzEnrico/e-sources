@@ -14,7 +14,15 @@ import type { Action } from '../workspace/useWorkspace';
 import * as Wt from '../workspace/watch';
 import * as Cm from '../workspace/comments';
 import * as Mb from '../workspace/mailbox';
-import { meId } from '../workspace/persons';
+import { meId, meOf, personsWithClaude } from '../workspace/persons';
+import { PersonBadge } from './PersonChips';
+import type { Person } from '../workspace/types';
+
+/** Person zu einem Absendernamen (ich: aus dem Profil). */
+const whoOf = (ws: Workspace, by?: string): Person => {
+  const found = personsWithClaude(ws).find((p) => p.name === (by ?? ''));
+  return found?.me || !by || by === ws.profile?.name ? meOf(ws) : (found ?? { id: by, name: by, kind: 'person' });
+};
 import { APP_VERSION } from '../workspace/feedback';
 import { MAIL_TEXT as M, WATCH_TEXT as W } from '../workspace/terms';
 import { Icon } from './Icon';
@@ -175,8 +183,8 @@ export function NewsBell({ ws, say, onOpen, dispatch }: { ws: Workspace; say: (t
                 <li key={`${m.note}·${m.cid}`} className={m.seen ? 'is-read' : undefined}>
                   <button type="button" data-news className="news__item" title={M.open(m.title)} onClick={() => goMention(m)} onKeyDown={(e) => onKey(e, undefined, m)}>
                     <span className="news__what">
-                      <b>@ </b>
-                      {M.from(m.by)}
+                      {/* V305 (Enrico 11:24): Kennzeichen des Absenders statt „@“ */}
+                      <PersonBadge person={whoOf(ws, m.by)} size={18} /> {M.from(m.by)}
                       {!m.seen && <span className="news__new"> · {M.count(1)}</span>}
                     </span>
                     <span className="news__title">{m.title}</span>
@@ -243,7 +251,8 @@ export function NewsBell({ ws, say, onOpen, dispatch }: { ws: Workspace; say: (t
                 </button>
               </p>
             )}
-            {box2.kind === 'ok' && (
+            {box2.kind === 'ok' && box2.auto && <p className="news__foot">{box2.error ? M.boxError(box2.error) : M.boxAuto(box2.at)}</p>}
+            {box2.kind === 'ok' && !box2.auto && (
               <p className="news__foot">
                 {box2.error ? M.boxError(box2.error) : M.boxOk(box2.name, box2.at)}{' '}
                 <button type="button" className="help__run" onClick={() => tryBox(() => Mb.connectMailbox(true))}>

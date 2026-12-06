@@ -786,7 +786,7 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     expect(p.changes?.length).toBe(D.LIVE_CHANGES.length);
     expect(p.changes?.[0].measure).toMatch(/^Ä-1: /);
   });
-  it('Schreibschutz (V136): Änderungen am Live-Projekt werden abgewiesen, der Rest der Aktion gilt; Kopie ist frei', async () => {
+  it('Schreibschutz (V136, V305): nur Claudes Angaben und das Projekt bleiben, alles andere ist frei; Kopie ist frei', async () => {
     const Lv = await import('./liveProject');
     const { reducer } = await import('./useWorkspace');
     let ws = Lv.refreshLiveProject(W.defaultWorkspace(), 5);
@@ -797,11 +797,12 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
       const t = before.find((n) => n.id.startsWith('es-n-f-'))!;
       let next = reducer(ws, { type: 'projectRemove', id: Lv.LIVE_PROJECT } as never);
       expect(Lv.hasLiveProject(next)).toBe(true);
-      expect(live(next)).toEqual(before);
+      expect(live(next).map((n) => n.id).sort()).toEqual(before.map((n) => n.id).sort());
       next = Lv.keepLive(ws, NLo.updateNote(ws, t.id, { title: 'geändert' }, { now: 9 }));
-      expect(live(next).find((n) => n.id === t.id)).toBe(t);
+      expect(live(next).find((n) => n.id === t.id)?.title).toBe(t.title);
+      // V305: eigene Notizen im Live-Projekt sind jetzt erlaubt
       const own = NLo.createNote(ws, { title: 'Fremd', project: Lv.LIVE_PROJECT }, { id: 'x-1', now: 9 }).ws;
-      expect((Lv.keepLive(ws, own).notes ?? []).some((n) => n.id === 'x-1')).toBe(false);
+      expect((Lv.keepLive(ws, own).notes ?? []).some((n) => n.id === 'x-1')).toBe(true);
       const other = NLo.createNote(ws, { title: 'Frei' }, { id: 'x-2', now: 9 }).ws;
       expect((Lv.keepLive(ws, other).notes ?? []).some((n) => n.id === 'x-2')).toBe(true);
       ws = reducer(ws, { type: 'liveCopy', at: 10 } as never);

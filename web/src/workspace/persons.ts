@@ -28,8 +28,8 @@ export const personById = (ws: Workspace, id: string | undefined): Person | unde
  *  an ihm hängt. Erwähnbar („@Claude“), zuständig wählbar; zählt nicht in Auslastung und Kapazität. */
 export const CLAUDE_ID = 'pn-claude';
 export const CLAUDE_NAME = 'Claude';
-/** V304 (Enrico 10:53): Kennzeichen „AC“ in Orange (Kennfarbe 4). */
-export const CLAUDE_INITIALS = 'AC';
+/** V304 (Enrico 10:53): Kennzeichen in Orange (Kennfarbe 4); V305 (Enrico 11:08 „nur das C“): „C“ statt „AC“. */
+export const CLAUDE_INITIALS = 'C';
 export const CLAUDE_COLOR = 4;
 export function claudeOf(ws: Workspace): Person {
   return personsOf(ws).find((p) => p.id === CLAUDE_ID) ?? { id: CLAUDE_ID, name: CLAUDE_NAME, kind: 'assistant', color: CLAUDE_COLOR };
@@ -42,7 +42,11 @@ export const personsWithClaude = (ws: Workspace): Person[] => (personsOf(ws).som
 export function meOf(ws: Workspace): Person {
   const prof = profileOf(ws);
   const saved = personsOf(ws).find((p) => p.me);
-  return { ...(saved ?? { id: ME_ID, kind: 'person' as const, me: true }), name: prof.name || 'Ich', color: prof.color };
+  const me: Person = { ...(saved ?? { id: ME_ID, kind: 'person' as const, me: true }), name: prof.name || 'Ich', color: prof.color };
+  // V305: freie Farbe und Bild kommen wie Name und Farbe aus dem Profil
+  delete me.hex;
+  delete me.photo;
+  return { ...me, ...(prof.hex ? { hex: prof.hex } : {}), ...(prof.photo ? { photo: prof.photo } : {}) };
 }
 export const meId = (ws: Workspace): string => personsOf(ws).find((p) => p.me)?.id ?? ME_ID;
 

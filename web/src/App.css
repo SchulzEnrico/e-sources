@@ -25,6 +25,14 @@
   /* F-61: Akzentfarbe (setzt die App aus der Darstellung); färbt alles Hervorgehobene */
   --accent-rgb: 228, 82, 44;
   --drop-in-rgb: 77, 163, 255;
+  /* V305 (Andock-Anzeige überall, #globalesUXUI): eine Anzeige für alle Zieh-Stellen – Rand = andocken (gestreift),
+     Mitte = tauschen (durchgezogener Rahmen), blau = ablegen, grau gestrichelt = geht nicht */
+  --dock-stripes: repeating-linear-gradient(45deg, rgba(var(--accent-rgb), 0.42) 0 6px, rgba(var(--accent-rgb), 0.16) 6px 12px);
+  --dock-line: 2px dashed rgb(var(--accent-rgb));
+  --swap-fill: rgba(var(--accent-rgb), 0.14);
+  --swap-line: 2px solid rgba(var(--accent-rgb), 0.9);
+  --no-fill: rgba(128, 128, 128, 0.15);
+  --no-line: 2px dashed rgba(128, 128, 128, 0.8);
   --accent: rgb(var(--accent-rgb));
   --glow: rgba(var(--accent-rgb), 0.3);
   --warn: #e0b060;
@@ -399,8 +407,8 @@ select {
 }
 /* F-28: Ziel geht nicht (Stapel voll) – grau und gestrichelt, nicht nur über die Farbe */
 .drop--no {
-  background: rgba(128, 128, 128, 0.12);
-  outline: 2px dashed rgba(128, 128, 128, 0.6);
+  background: var(--no-fill);
+  outline: var(--no-line);
   outline-offset: -2px;
 }
 .drop--no span {
@@ -3424,15 +3432,15 @@ button.is-off:hover,
   text-align: center;
 }
 .radar__new.is-drop {
-  border: 2px dashed rgba(var(--accent-rgb), 1);
-  background: rgba(var(--accent-rgb), 0.22);
+  border: var(--dock-line);
+  background: var(--dock-stripes);
 }
 /* Ziel geht nicht: grau, nicht nur Farbe – der Hinweis am Zeiger sagt es in Worten */
 .radar__tile.is-drop.is-no,
 .radar__new.is-drop.is-no {
-  border-color: rgba(128, 128, 128, 0.8);
+  border: var(--no-line);
   outline-color: rgba(128, 128, 128, 0.8);
-  background: rgba(128, 128, 128, 0.15);
+  background: var(--no-fill);
 }
 .radar__ghost {
   z-index: 80;
@@ -3445,14 +3453,14 @@ button.is-off:hover,
 /* F-153: Anordnen im Fokus-Radar – Andocken zeigt die Seite als Balken, nicht nur als Farbe */
 .radar__tile.is-dock,
 .radar__map.is-dock {
-  outline: 2px dashed rgba(var(--accent-rgb), 1);
+  outline: var(--dock-line);
   outline-offset: -2px;
 }
 .radar__tile.is-dock::after,
 .radar__map.is-dock::after {
   content: '';
   position: absolute;
-  background: repeating-linear-gradient(45deg, rgba(var(--accent-rgb), 0.55) 0 4px, rgba(var(--accent-rgb), 0.3) 4px 8px);
+  background: var(--dock-stripes);
   border-radius: 4px;
   pointer-events: none;
   z-index: 2;
@@ -3567,8 +3575,8 @@ button.is-off:hover,
 }
 /* F-153: gleiche Hervorhebung wie im Fokus-Radar */
 .drop--dock {
-  background: repeating-linear-gradient(45deg, rgba(var(--accent-rgb), 0.32) 0 6px, rgba(var(--accent-rgb), 0.14) 6px 12px);
-  border: 2px dashed rgba(var(--accent-rgb), 1);
+  background: var(--dock-stripes);
+  border: var(--dock-line);
 }
 .drop--in {
   background: rgba(var(--drop-in-rgb), 0.25);
@@ -3576,7 +3584,7 @@ button.is-off:hover,
   box-shadow: 0 0 24px rgba(var(--drop-in-rgb), 0.35);
 }
 .drop--in span { box-shadow: 0 0 0 1px rgba(var(--drop-in-rgb), 0.6); }
-.drop--swap { border: 2px solid rgba(var(--accent-rgb), 0.8); }
+.drop--swap { border: var(--swap-line); background: var(--swap-fill); }
 @media (forced-colors: active) {
   .drop--dock, .drop--in, .drop--swap { border-color: Highlight; }
 }
@@ -4998,7 +5006,7 @@ button.is-off:hover,
 .lc { container: lc / inline-size; }
 @container lc (max-width: 620px) { .lc__body { grid-template-columns: 1fr; } .lc__facts { margin-left: 0; } .lc__sep { display: none; } }
 .lc__tile { touch-action: none; cursor: grab; }
-.lc__tile.is-drop { border-width: 2px; border-color: var(--strong); background: rgba(var(--accent-rgb), 0.22); }
+.lc__tile.is-drop { border: var(--swap-line); background: var(--swap-fill); }
 
 /* ---------- F-06: Portale pausieren */
 /* Portale eines Stacks liegen übereinander; nur das vordere ist zu sehen, die hinteren bleiben eine Weile geladen. */
@@ -8914,7 +8922,7 @@ h3.cases__name { font-size: 1.05em; }
 
 /* V93 (Enrico: „Mach mal die Buttons weitestgehend rund“): Knöpfe in Kopfleiste, Pad-Kopf und Portal-Kopf als
    Pille bzw. Kreis – passend zu den Glasknöpfen. Reiter (oben rund, unten offen) und Felder behalten ihre Form. */
-:where(:root[data-theme='dark'], :root[data-theme='light']) .toolbar button:not(.tb-win),
+:where(:root[data-theme='dark'], :root[data-theme='light']) .toolbar button:not(.news__panel *, .tb-win),
 :where(:root[data-theme='dark'], :root[data-theme='light']) .pad .pad__head button:not(.pad__tab),
 :where(:root[data-theme='dark'], :root[data-theme='light']) .win > .win__bar button,
 :where(:root[data-theme='dark'], :root[data-theme='light']) .win > .tabs > .tabs__add,
@@ -8961,7 +8969,7 @@ h3.cases__name { font-size: 1.05em; }
 }
 
 /* Haptik – eine Form für alle Kopf-Knöpfe */
-:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)) {
+:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)) {
   border: 0;
   border-radius: 999px;
   background:
@@ -8977,7 +8985,7 @@ h3.cases__name { font-size: 1.05em; }
   scale: none;
   filter: none;
 }
-:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):hover:not(:disabled) {
+:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):hover:not(:disabled) {
   color: #fff;
   filter: none;
   scale: none;
@@ -8991,7 +8999,7 @@ h3.cases__name { font-size: 1.05em; }
     0 0 10px rgba(var(--accent-rgb), 0.45),
     0 2px 4px rgba(0, 0, 0, 0.55);
 }
-:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):is(:active, [aria-expanded='true']):not(:disabled) {
+:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):is(:active, [aria-expanded='true']):not(:disabled) {
   translate: 0 1px;
   background: linear-gradient(180deg, #121316 0%, #1b1c20 100%);
   box-shadow:
@@ -9000,15 +9008,15 @@ h3.cases__name { font-size: 1.05em; }
     0 0 0 1px rgba(0, 0, 0, 0.75),
     0 1px 0 rgba(255, 255, 255, 0.05);
 }
-:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):focus-visible {
+:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):focus-visible {
   outline: 2px solid rgb(var(--accent-rgb));
   outline-offset: 2px;
 }
-:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):disabled {
+:root:where([data-theme='dark'], [data-theme='light']) :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):disabled {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.6);
 }
 /* Hell: dieselbe Wölbung mit hellem Material */
-:root[data-theme='light'] :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)) {
+:root[data-theme='light'] :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)) {
   background:
     radial-gradient(120% 90% at 32% 18%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 60%),
     linear-gradient(180deg, #ffffff 0%, #eceef2 60%, #dcdfe5 100%);
@@ -9018,7 +9026,7 @@ h3.cases__name { font-size: 1.05em; }
     0 0 0 1px rgba(60, 64, 80, 0.22),
     0 2px 4px rgba(60, 64, 80, 0.2);
 }
-:root[data-theme='light'] :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):is(:active, [aria-expanded='true']):not(:disabled) {
+:root[data-theme='light'] :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):is(:active, [aria-expanded='true']):not(:disabled) {
   background: linear-gradient(180deg, #dcdfe5, #eceef2);
   box-shadow: inset 0 2px 4px rgba(60, 64, 80, 0.3), 0 0 0 1px rgba(60, 64, 80, 0.22);
 }
@@ -9053,7 +9061,7 @@ h3.cases__name { font-size: 1.05em; }
 :root .win__nav .win__spin { display: grid; place-items: center; grid-area: 1 / 1; }
 :root .win__nav .win__spin svg { width: calc(var(--knob) * 0.56); height: calc(var(--knob) * 0.56); }
 
-:root[data-theme='dark'] :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)) {
+:root[data-theme='dark'] :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)) {
   background: linear-gradient(145deg, #212226 0%, #17181b 100%);
   box-shadow:
     -3px -3px 6px rgba(255, 255, 255, 0.045),
@@ -9061,7 +9069,7 @@ h3.cases__name { font-size: 1.05em; }
     inset 1px 1px 1px rgba(255, 255, 255, 0.07),
     inset -1px -1px 1px rgba(0, 0, 0, 0.35);
 }
-:root[data-theme='dark'] :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):hover:not(:disabled) {
+:root[data-theme='dark'] :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):hover:not(:disabled) {
   color: color-mix(in srgb, rgb(var(--accent-rgb)) 35%, #ffffff);
   background: linear-gradient(145deg, #25262b 0%, #191a1d 100%);
   box-shadow:
@@ -9071,25 +9079,25 @@ h3.cases__name { font-size: 1.05em; }
     0 0 0 1px rgba(var(--accent-rgb), 0.7),
     0 0 9px rgba(var(--accent-rgb), 0.35);
 }
-:root[data-theme='dark'] :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):is(:active, [aria-expanded='true']):not(:disabled) {
+:root[data-theme='dark'] :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):is(:active, [aria-expanded='true']):not(:disabled) {
   background: linear-gradient(145deg, #141518 0%, #1c1d21 100%);
   box-shadow:
     inset 3px 3px 6px rgba(0, 0, 0, 0.8),
     inset -2px -2px 5px rgba(255, 255, 255, 0.05);
 }
-:root[data-theme='light'] :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)) {
+:root[data-theme='light'] :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)) {
   background: linear-gradient(145deg, #f7f8fa 0%, #e3e6eb 100%);
   box-shadow:
     -3px -3px 6px rgba(255, 255, 255, 0.95),
     3px 3px 7px rgba(60, 64, 80, 0.25),
     inset 1px 1px 1px rgba(255, 255, 255, 0.9);
 }
-:root[data-theme='light'] :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):hover:not(:disabled) {
+:root[data-theme='light'] :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):hover:not(:disabled) {
   color: color-mix(in srgb, rgb(var(--accent-rgb)) 80%, #000000);
   background: linear-gradient(145deg, #fafbfc 0%, #e6e9ee 100%);
   box-shadow: -3px -3px 6px rgba(255, 255, 255, 0.95), 3px 3px 7px rgba(60, 64, 80, 0.25), 0 0 0 1px rgba(var(--accent-rgb), 0.7);
 }
-:root[data-theme='light'] :is(.toolbar button:not(.tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):is(:active, [aria-expanded='true']):not(:disabled) {
+:root[data-theme='light'] :is(.toolbar button:not(.news__panel *, .tb-win, .focus-meter), .win > .win__bar button:not(.win__star)):is(:active, [aria-expanded='true']):not(:disabled) {
   background: linear-gradient(145deg, #e1e4e9, #f1f3f6);
   box-shadow: inset 3px 3px 6px rgba(60, 64, 80, 0.25), inset -3px -3px 6px rgba(255, 255, 255, 0.9);
 }
@@ -10708,6 +10716,9 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .news__sub { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: none; }
 .news__acts { display: grid; gap: 4px; flex: none; }
 .news__act { font-size: 12px; padding: 3px 8px; white-space: nowrap; }
+/* V305 (Enrico 11:06): beide Knöpfe gleich breit, bündig untereinander, Haken und Wort mittig */
+.news__acts { grid-auto-rows: 1fr; min-width: 7.5em; }
+.news__acts .news__act { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; border-radius: 6px; }
 .news__new { color: var(--accent-ink); font-weight: 700; }
 .news__box { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; }
 /* V304 (Enrico 10:25): Glocke wie die anderen Knöpfe der Kopfleiste (Standard) – Zahl wie am Zahnrad */
@@ -13151,13 +13162,15 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
   .oli__sheet { grid-column: 2 / -1; }
 }
 
+/* V305 (Enrico 11:06 „das Ei ist da immer noch, die Buttons rechts daneben sehen doof aus“): Das Fenster „Mitteilungen“
+   hängt an der Kopfleiste – deren Knopfregeln (rund, gewölbt) gelten dort nicht; es nimmt die Knöpfe der Fenster. */
 /* V234 (Enrico 01.12. 13:42–13:46: Knöpfe „schwarz“, „hellen Schatten als Hinterlegung“, „mehr Neumorph-Stil“, „Stilaufbau
    der Fensterknöpfe“, „an die Farbe vom Hintergrund der Kopfleiste anpassen“, „mach sie richtig neumorph“):
    Echtes Neumorph – der Knopf hat genau die Farbe der Leiste (keine eigene Fläche, kein Rand), seine Form entsteht nur aus
    zwei weichen Außenschatten: Licht oben links, Schatten unten rechts. Überfahren: etwas mehr Höhe, Symbol in Akzentfarbe.
    Gedrückt/offen: dieselben Schatten nach innen – der Knopf sinkt in die Leiste. Tastaturfokus bleibt der Akzentring.
    Uhr: als Mulde in Leistenfarbe (13:47/13:48). Räder behalten den Glasknopf. Klappmenüs bleiben, wie sie sind. */
-:root[data-theme] .toolbar.toolbar.toolbar button:not(.tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']) {
+:root[data-theme] .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']) {
   /* 13:47 „bei den Buttons fehlt mir die gewölbte Optik“: konvexe Fläche – Licht oben links, Dunkel unten rechts, darunter
      scheint die Leistenfarbe durch; dazu eine Glanzkuppe */
   background:
@@ -13170,7 +13183,7 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
     -4px -4px 8px rgba(255, 255, 255, 0.07),
     4px 4px 9px rgba(0, 0, 0, 0.7);
 }
-:root[data-theme] .toolbar.toolbar.toolbar button:not(.tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):hover:not(:disabled) {
+:root[data-theme] .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):hover:not(:disabled) {
   /* 13:48 „der Hovereffekt der Buttons ist nicht stark genug“: hebt sich 1 px, hellere Kuppe mit Akzentschimmer,
      Akzentring mit Leuchten, größere Neumorph-Schatten */
   color: color-mix(in srgb, rgb(var(--accent-rgb)) 55%, #ffffff);
@@ -13185,7 +13198,7 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
     0 0 0 1.5px rgba(var(--accent-rgb), 0.9),
     0 0 14px rgba(var(--accent-rgb), 0.5);
 }
-:root[data-theme] .toolbar.toolbar.toolbar button:not(.tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):is(:active, [aria-expanded='true']):not(:disabled) {
+:root[data-theme] .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):is(:active, [aria-expanded='true']):not(:disabled) {
   translate: none;
   /* gedrückt: Wölbung kehrt sich um (konkav) */
   background: linear-gradient(145deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 55%, rgba(255, 255, 255, 0.05) 100%);
@@ -13193,7 +13206,7 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
     inset -3px -3px 6px rgba(255, 255, 255, 0.07),
     inset 3px 3px 7px rgba(0, 0, 0, 0.75);
 }
-:root[data-theme] .toolbar.toolbar.toolbar button:not(.tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):disabled { box-shadow: -2px -2px 5px rgba(255, 255, 255, 0.04), 2px 2px 5px rgba(0, 0, 0, 0.45); }
+:root[data-theme] .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):disabled { box-shadow: -2px -2px 5px rgba(255, 255, 255, 0.04), 2px 2px 5px rgba(0, 0, 0, 0.45); }
 /* 13:48 „das sunken an die Farbe der Kopfleiste anpassen“: Mulde in Leistenfarbe (statt Schwarz, 13:40) – nur ein Hauch
    Dunkel oben links, damit sie hohl wirkt */
 :root[data-theme] .toolbar.toolbar.toolbar button.tb-clock,
@@ -13213,7 +13226,7 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
   box-shadow: inset 5px 5px 10px rgba(0, 0, 0, 1), inset -3px -3px 7px rgba(255, 255, 255, 0.08);
 }
 /* Hell: Licht stärker, Schatten weicher – sonst verschwindet die Form auf heller Leiste */
-:root[data-theme='light'] .toolbar.toolbar.toolbar button:not(.tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']) {
+:root[data-theme='light'] .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']) {
   color: var(--text);
   box-shadow: -4px -4px 8px rgba(255, 255, 255, 0.9), 4px 4px 9px rgba(60, 64, 80, 0.25);
 }
@@ -14049,3 +14062,60 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
    Knopf-Rundung (Pille) gilt hier nicht; Fokus als Rahmen in derselben Form */
 :root .news__panel .news__item.news__item { border-radius: 8px; min-height: 0; height: auto; padding: 6px 8px; box-shadow: none; }
 :root .news__panel .news__item.news__item:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; box-shadow: none; }
+
+/* V305 (Enrico 11:08): Kennzeichen wählen – feste Farben, eigene Farbe (Farbmischer), Profilbild. Gleich im Profil und
+   bei jeder Person. Schrift im Kennzeichen weiß oder schwarz nach Kontrast (--ink, siehe inkOn). */
+:root .avatar.kenn { color: var(--ink, #fff); -webkit-text-fill-color: var(--ink, #fff); }
+:root .avatar.kenn[style*='--ink: #000000'] { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
+/* Profilbild: rund zugeschnitten, Rahmen in der Kennfarbe (Enrico 11:13/11:14), feiner Glanz darüber */
+/* (11:15 „zusätzlich auch der andere Rahmen und Glasdesign“): außen der Glasrand mit Chromkante wie bei allen Kennzeichen,
+   darin ein Ring in der Kennfarbe, dann das Bild; Glanzkuppe oben darüber */
+/* (11:16 „Proportionen der Rahmen passen so überhaupt nicht“): Ringe wachsen mit der Größe (--s) – Chromkante ≈ 5 %,
+   Ring in der Kennfarbe ≈ 9 % des Durchmessers, mindestens 1 px */
+:root .avatar.kenn.has-photo { overflow: hidden; border-width: max(2px, calc(var(--s, 22px) * 0.1)); background: linear-gradient(#111, #111) padding-box, linear-gradient(180deg, #8a9098 0%, #3b3f45 30%, #08090a 55%, #6c727a 100%) border-box; }
+:root .avatar.kenn.has-photo::before { z-index: 2; opacity: 0.6; }
+:root .avatar.kenn.has-photo::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 max(1px, calc(var(--s, 22px) * 0.02)) rgba(0, 0, 0, 0.5), inset 0 calc(var(--s, 22px) * -0.06) calc(var(--s, 22px) * 0.1) rgba(0, 0, 0, 0.3); z-index: 1; pointer-events: none; }
+/* (11:17 „Die Kennfarbe muss bei Bildern weg“): kein Farbring – das Bild füllt den Glasrand ganz */
+.avatar.kenn > img { --ring: 0px; position: absolute; top: var(--ring); left: var(--ring); width: calc(100% - 2 * var(--ring)); height: calc(100% - 2 * var(--ring)); max-width: none; object-fit: cover; object-position: center; border-radius: 50%; z-index: 0; }
+.kpick { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-start; width: 100%; }
+.kpick__main { display: grid; gap: 8px; flex: 1 1 220px; min-width: 0; }
+.kpick__colors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kpick .kpick__sw { position: relative; width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c, transparent); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); cursor: pointer; }
+.kpick .kpick__sw[aria-checked='true'], .kpick .kpick__own.is-on { border-color: var(--strong); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.7); }
+.kpick .kpick__sw:focus-visible, .kpick .kpick__own:focus-within { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
+/* eigene Farbe: Regenbogenring, solange keine gemischt ist; „+“ mittig */
+.kpick .kpick__own { display: inline-grid; place-items: center; background: conic-gradient(#e5484d, #f5d90a, #30a46c, #0b6e75, #1d5fd1, #6b3fc4, #a3245f, #e5484d); }
+.kpick .kpick__own.is-on { background: var(--c); }
+.kpick__own input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.kpick__own span { font-weight: 800; font-size: 15px; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); pointer-events: none; }
+.kpick__photo { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.kpick__label { font-size: 13px; color: var(--muted); }
+.kpick__said { margin: 0; min-height: 1.2em; font-size: 12px; }
+@media (forced-colors: active) {
+  .kpick .kpick__sw { forced-color-adjust: none; border-color: CanvasText; }
+  .kpick .kpick__sw[aria-checked='true'], .kpick .kpick__own.is-on { outline: 3px solid Highlight; }
+}
+
+/* V305 (Enrico V303 09:42 „innere Rundung stört“, „innen eckig“): Inhaltsfläche in Pads und Slots ohne eigene Rundung –
+   außen bleibt die Fensterrundung, innen sind die Ecken eckig. */
+:root .pad .pad__body { border-radius: 0; }
+:root .win .win__body, :root .win .win__frame { border-radius: 0; }
+
+/* V305 (Enrico V304 10:15 „innerer Rahmen um den Titel macht das Design nicht hochwertig“): der Titel in jeder
+   Aufgabenzeile ist kein gewölbter Knopf in der Zeile – keine eigene Fläche, kein Schatten; Fokusring bleibt. */
+:root .todo__list .todo__row button.todo__title.todo__title,
+:root .todo__list .todo__row button.todo__title.todo__title:is(:hover, :active, [aria-expanded='true']) {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  translate: none;
+}
+:root .todo__list .todo__row button.todo__title.todo__title:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: -2px; }
+
+/* V305 (Enrico 11:23): Kennzeichen oben links neben dem Logo – rund, ohne eigene Knopffläche (Kopfleisten-Knopfstil gilt hier nicht) */
+:root[data-theme] .toolbar.toolbar.toolbar .brand button.tb-me,
+:root .toolbar .brand button.tb-me { flex: none; display: inline-grid; place-items: center; width: auto; height: auto; min-width: 0; min-height: 0; padding: 0; margin-right: 6px; border: 0; border-radius: 50%; background: none; box-shadow: none; translate: none; }
+:root .toolbar .brand button.tb-me:hover .avatar { filter: brightness(1.12); }
+:root .toolbar .brand button.tb-me:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
+/* V305: Kennzeichen in der Mitteilung neben dem Namen */
+.news__what { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }

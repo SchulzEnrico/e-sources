@@ -9,6 +9,11 @@
  * Namen, unbekannte Aufgaben und doppelte Antworten werden nicht übernommen. Safari und iPad können nicht in Ordner
  * schreiben – dort steht nur ein Hinweis.
  *
+ * V305 (Enrico 11:02 „ich will da nie etwas auswählen müssen – das soll immer automatisch gehen“): Beim Entwickeln
+ * (localhost, `npm run dev`) liest und schreibt der Dev-Server den Ordner `docs/Briefkasten/` selbst (`/__briefkasten/`,
+ * vite.config.ts). Dann verbindet sich die App ohne Klick, in jedem Browser (auch Safari, iPad im WLAN und der
+ * eingebaute Browser). Den Ordner wählen braucht es nur noch online, wo es keinen Dev-Server gibt.
+ *
  * Dateiformat `an-<Name>.json`: { an, stand (ISO), app, offen: [{ aufgabe, titel, kommentar, von, zeit (ISO), text }] }
  * Dateiformat `von-<Name>.json`: { von, antworten: [{ id, aufgabe, kommentar?, text, erledigt?, zeit? }] }
  */
@@ -176,9 +181,53 @@ async function idbDo<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDB
 }
 
 export const MAILBOX_EVENT = 'esource:mailbox';
-export type MailState = { kind: 'none' } | { kind: 'unsupported' } | { kind: 'ask'; name: string } | { kind: 'ok'; name: string; at?: number; error?: string };
+export type MailState = { kind: 'none' } | { kind: 'unsupported' } | { kind: 'ask'; name: string } | { kind: 'ok'; name: string; at?: number; error?: string; auto?: boolean };
 let state: MailState = { kind: canMailbox() ? 'none' : 'unsupported' };
 let handle: DirH | null = null;
+
+// ---------------------------------------------------------------- V305: automatisch über den Dev-Server
+
+export const SERVER_BOX = '/__briefkasten/';
+export const SERVER_BOX_NAME = 'docs/Briefkasten';
+/** Erlaubte Dateinamen – dieselbe Regel prüft der Dev-Server. */
+export const boxFileOk = (name: string): boolean => /^(an|von)-[\p{L}\p{N}-]{1,40}\.json$/u.test(name);
+let server = false;
+/** Antwortet der Dev-Server mit dem Briefkasten? (online, ohne Dev-Server: nein) */
+async function probeServer(): Promise<boolean> {
+  try {
+    if (typeof fetch !== 'function') return false;
+    const r = await fetch(SERVER_BOX, { cache: 'no-store' });
+    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return false;
+    const j = (await r.json()) as { briefkasten?: unknown };
+    return j?.briefkasten === true;
+  } catch {
+    return false;
+  }
+}
+async function writeBox(name: string, text: string): Promise<void> {
+  if (server) {
+    const r = await fetch(SERVER_BOX + encodeURIComponent(name), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text });
+    if (!r.ok) throw new Error(`${name}: ${r.status}`);
+    return;
+  }
+  const f = await handle!.getFileHandle(name, { create: true });
+  const w = await f.createWritable();
+  await w.write(text);
+  await w.close();
+}
+/** Datei lesen; fehlt sie, `null`. */
+async function readBox(name: string): Promise<string | null> {
+  if (server) {
+    const r = await fetch(SERVER_BOX + encodeURIComponent(name), { cache: 'no-store' });
+    return r.ok ? r.text() : null;
+  }
+  try {
+    const f = await handle!.getFileHandle(name);
+    return await (await f.getFile()).text();
+  } catch {
+    return null;
+  }
+}
 const tell = (s: MailState) => {
   state = s;
   try {
@@ -191,6 +240,13 @@ export const mailState = (): MailState => state;
 
 /** Beim Start: gespeicherten Ordner holen; ohne Klick ist nach einem Neustart meist eine Bestätigung nötig. */
 export async function restoreMailbox(): Promise<MailState> {
+  // V305: zuerst der Dev-Server – dann ohne Klick und in jedem Browser
+  if (await probeServer()) {
+    server = true;
+    handle = null;
+    tell({ kind: 'ok', name: SERVER_BOX_NAME, auto: true });
+    return state;
+  }
   if (!canMailbox()) return state;
   try {
     const h = (await idbDo<DirH | undefined>('readonly', (s) => s.get('dir') as IDBRequest<DirH | undefined>)) ?? null;
@@ -232,7 +288,8 @@ export async function forgetMailbox(): Promise<void> {
  */
 const lastOut = new Map<string, string>();
 export async function syncMailbox(ws: Workspace, app: string, now = Date.now()): Promise<Reply[]> {
-  if (!handle || state.kind !== 'ok') return [];
+  if ((!handle && !server) || state.kind !== 'ok') return [];
+  const where = server ? SERVER_BOX_NAME : handle!.name;
   const replies: Reply[] = [];
   try {
     for (const p of mailPersons(ws)) {
@@ -240,23 +297,19 @@ export async function syncMailbox(ws: Workspace, app: string, now = Date.now()):
       const sig = JSON.stringify(out.offen);
       const name = outName(p);
       if (lastOut.get(name) !== sig && (out.offen.length || isClaude(p) || lastOut.has(name))) {
-        const f = await handle.getFileHandle(name, { create: true });
-        const w = await f.createWritable();
-        await w.write(JSON.stringify(out, null, 2));
-        await w.close();
+        await writeBox(name, JSON.stringify(out, null, 2));
         lastOut.set(name, sig);
       }
       try {
-        const f = await handle.getFileHandle(inName(p));
-        const raw = JSON.parse(await (await f.getFile()).text());
-        replies.push(...parseReplies(ws, raw, p));
+        const text = await readBox(inName(p));
+        if (text) replies.push(...parseReplies(ws, JSON.parse(text), p));
       } catch {
-        /* keine Antworten dieser Person */
+        /* keine oder unlesbare Antworten dieser Person */
       }
     }
-    tell({ kind: 'ok', name: handle.name, at: now });
+    tell({ kind: 'ok', name: where, at: now, ...(server ? { auto: true } : {}) });
   } catch (e) {
-    tell({ kind: 'ok', name: handle.name, error: e instanceof Error ? e.message : String(e) });
+    tell({ kind: 'ok', name: where, error: e instanceof Error ? e.message : String(e), ...(server ? { auto: true } : {}) });
   }
   return replies;
 }

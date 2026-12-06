@@ -13,11 +13,11 @@ import type { Person, PersonRight, Workspace } from '../workspace/types';
 import * as Ps from '../workspace/persons';
 import { hoursText, loadOf, toneOf } from '../workspace/focusLoad';
 import { dayOf } from '../workspace/notes';
-import { PROFILE_COLORS } from '../workspace/profile';
 import { DIALOG_TEXT, PERSON_TEXT, PERSONS_TEXT as T, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { Icon } from './Icon';
-import { PersonBadge } from './PersonChips';
+import { PersonBadge, kennText } from './PersonChips';
+import { KennPick } from './KennPick';
 import { MoreLine } from './MoreLine';
 import { focusFound } from './focusFound';
 import { Timesheet } from './TimeSheet';
@@ -390,22 +390,8 @@ function ResourceInfo({ ws, p, day, dispatch, say, boxRef, onRename, onRemove }:
           />
         </label>
         {!p.me && (
-          <div className="pc__colors" role="radiogroup" aria-label={T.color}>
-            <span className="layouts__label">{T.color}</span>
-            {PROFILE_COLORS.map((c, i) => (
-              <button
-                key={c.hex}
-                type="button"
-                role="radio"
-                aria-checked={p.color === i}
-                aria-label={c.name}
-                title={c.name}
-                className="pc__swatch"
-                style={{ '--c': c.hex } as CSSProperties}
-                onClick={() => edit({ color: i }, `${T.color}: ${c.name}`)}
-              />
-            ))}
-          </div>
+          // V305 (Enrico 11:08): Farben mit Farbmischer und Profilbild – gleiche Auswahl wie im Profil
+          <KennPick look={p} name={p.name} text={kennText(p)} onChange={(patch, said) => edit(patch, said)} />
         )}
         {p.me && <p className="lc__muted">{T.meHint}</p>}
         <p className="pc__load">

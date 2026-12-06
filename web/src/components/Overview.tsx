@@ -441,6 +441,11 @@ export function Overview(p: OverviewProps) {
       setDrag(null);
       setTimeout(() => (dragged.current = false), 0);
       const d = last;
+      // V305 (Andock-Anzeige überall): losgelassen ohne Ziel – Ansage statt Stille
+      if (started && !d?.dock && !d?.target) {
+        setSaid(ARRANGE_TEXT.noDrop);
+        return;
+      }
       if (d?.dock) {
         const k = d.dock;
         const tree = wins.find((w) => w.win === k.win)?.tree;

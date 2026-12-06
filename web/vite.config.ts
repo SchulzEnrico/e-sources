@@ -3,6 +3,10 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 // @ts-ignore – @types/node ist nicht installiert; node:http gibt es im Dev-Server immer
 import { request } from 'node:http';
+// @ts-ignore – wie oben
+import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+// @ts-ignore – wie oben
+import { fileURLToPath } from 'node:url';
 import { previewTarget } from './src/workspace/inspect';
 
 /**
@@ -62,11 +66,57 @@ function preview(): Plugin {
   };
 }
 
+/**
+ * V305 (Enrico 11:02 „ich will da nie etwas auswählen müssen – das soll immer automatisch gehen“): Briefkasten über den
+ * Dev-Server. /__briefkasten/ meldet sich, /__briefkasten/<an|von>-<Name>.json liest (GET) bzw. schreibt (PUT) die Datei
+ * in docs/Briefkasten/ neben diesem Ordner. Nur beim Entwickeln, nur diese Dateinamen, höchstens 1 MB.
+ */
+const BOX_DIR = fileURLToPath(new URL('../docs/Briefkasten/', import.meta.url));
+const BOX_FILE = /^(an|von)-[\p{L}\p{N}-]{1,40}\.json$/u;
+function briefkasten(): Plugin {
+  return {
+    name: 'e-sources-briefkasten',
+    configureServer(server) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      server.middlewares.use('/__briefkasten', async (req: any, res: any) => {
+        const send = (code: number, body: string, type = 'application/json; charset=utf-8') => {
+          res.statusCode = code;
+          res.setHeader('Content-Type', type);
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(body);
+        };
+        const name = decodeURIComponent(((req.url ?? '/') as string).split('?')[0].replace(/^\/+/, ''));
+        if (!name) return send(200, JSON.stringify({ briefkasten: true, ordner: 'docs/Briefkasten' }));
+        if (!BOX_FILE.test(name)) return send(400, '{"fehler":"Dateiname"}');
+        const file = BOX_DIR + name;
+        try {
+          if (req.method === 'GET') return send(200, await readFile(file, 'utf8'));
+          if (req.method !== 'PUT') return send(405, '{"fehler":"nur GET und PUT"}');
+          let body = '';
+          for await (const c of req) {
+            body += c;
+            if (body.length > 1_000_000) return send(413, '{"fehler":"zu groß"}');
+          }
+          JSON.parse(body); // nur gültiges JSON landet im Ordner
+          await mkdir(BOX_DIR, { recursive: true });
+          // erst ganz schreiben, dann umbenennen – nie eine halbe Datei
+          await writeFile(file + '.tmp', body, 'utf8');
+          await rename(file + '.tmp', file);
+          return send(200, '{"ok":true}');
+        } catch (e) {
+          const code = (e as { code?: string }).code === 'ENOENT' ? 404 : 400;
+          return send(code, JSON.stringify({ fehler: String((e as Error).message ?? e) }));
+        }
+      });
+    },
+  };
+}
+
 // F-120: Online unter schulzenrico.github.io/e-sources/ – beim Bauen mit diesem Unterpfad,
 // beim Entwickeln (npm run dev) wie bisher unter http://localhost:2910/.
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/e-sources/' : '/',
-  plugins: [react(), buildId(), preview()],
+  plugins: [react(), buildId(), preview(), briefkasten()],
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   server: {
     port: 2910,

@@ -492,6 +492,8 @@ export const ARRANGE_TEXT = {
   dropIn: (label: string) => ` → in „${label}“ ablegen`,
   dockHere: 'An dieser Position einsetzen',
   dockEdge: 'Am Rand einsetzen',
+  // V305: Loslassen ohne Ziel (Cockpit-Radar, Layout-Modus)
+  noDrop: 'Kein Ziel – an einen Rand ziehen (gestreift = einsetzen) oder auf eine andere Kachel (tauschen bzw. ablegen).',
   edgeTitle: 'Ziehen: Größe ändern',
 } as const;
 
@@ -2155,6 +2157,9 @@ export const NOTES_TREE_TEXT = {
   // V302 (allgemeine Regel: Ziehen ohne Ziel bleibt nicht still)
   onlyOne: 'Hier liegt nur ein Pad – zum Andocken oder Tauschen braucht es ein zweites (über „+“ oder „New“).',
   onlyOneSlot: 'Hier gibt es nur einen Slot – zum Tauschen oder Einsetzen braucht es einen zweiten.',
+  // V305 (Andock-Anzeige überall): Loslassen ohne Ziel bleibt nicht still; grau = geht nicht
+  noDrop: 'Kein Ziel – an einen Rand ziehen (gestreift = andocken) oder in die Mitte eines anderen Feldes (tauschen).',
+  noSwap: 'Tauschen geht hier nicht',
   noBorder: 'In dieser Richtung gibt es keine Grenze.',
   sized: (w: number, h: number) => `Größe: ${w} × ${h} Pixel.`,
   even: (n: number) => `Alle ${n} Pads gleich verteilt.`,
@@ -4208,9 +4213,10 @@ export const PROJECTS_TEXT = {
   // F-235 (V136): Schreibschutz in der Online-Demo
   liveShow: 'Live-Projekt E-Sources ansehen',
   liveShowHint: 'Das Projekt E-Sources selbst – so, wie es nach IPMA ICB4 geplant und gesteuert wird (nur zum Ansehen)',
-  liveLocked: 'Live-Projekt – nur zum Ansehen.',
-  liveEditHint: 'Änderungen in diesem Fenster werden nicht gespeichert.',
-  liveLockedMore: (chat: string) => `Stand ${chat}. Änderungen werden hier nicht gespeichert – mit „Kopie anlegen“ entsteht ein eigenes Projekt zum Ausprobieren.`,
+  // V305 (Online voll benutzbar): nur Claudes Angaben sind geschützt
+  liveLocked: 'Live-Projekt – zum Ausprobieren.',
+  liveEditHint: 'Alles lässt sich ändern und bleibt in diesem Browser; nur Claudes Angaben (Titel und Text, Aufwand, Gliederung) springen zurück.',
+  liveLockedMore: (chat: string) => `Stand ${chat}. Abhaken, Termine, Zuständig, eigene Aufgaben und Meldungen bleiben gespeichert – auch mit der nächsten Fassung. Nur Claudes Angaben (Titel und Text, Aufwand, Gliederung) sind geschützt; mit „Kopie anlegen“ ist auch das frei.`,
   liveBlocked: 'Nicht gespeichert: Das Live-Projekt ist nur zum Ansehen.',
   liveCopy: 'Kopie anlegen',
   liveCopyHint: 'Eigenes, bearbeitbares Projekt mit allen Vorgängen, Zielen und Formularen des Live-Projekts',
@@ -7941,6 +7947,8 @@ export const FEEDBACK_LABEL_TEXT = {
 
 /** V240 (NF-04 4b): feste Texte aus App.tsx – Meldungen, Ansagen, Tooltips (Wortlaut unverändert). */
 export const APP_TEXT = {
+  // V305 (Enrico 11:23): Kennzeichen neben dem Logo
+  meProfile: 'Profil öffnen (Name, Kennfarbe, Bild)',
   zone: { center: 'Tauschen', left: 'An dieser Position einsetzen', right: 'An dieser Position einsetzen', top: 'An dieser Position einsetzen', bottom: 'An dieser Position einsetzen' } as Record<'center' | 'left' | 'right' | 'top' | 'bottom', string>,
   area: { left: 'Am Rand einsetzen – links, ganze Höhe', right: 'Am Rand einsetzen – rechts, ganze Höhe', top: 'Am Rand einsetzen – oben, ganze Breite', bottom: 'Am Rand einsetzen – unten, ganze Breite' } as Record<'left' | 'right' | 'top' | 'bottom', string>,
   sideAt: { left: 'links an', right: 'rechts an', top: 'oben an', bottom: 'unten an' } as Record<'left' | 'right' | 'top' | 'bottom', string>,
@@ -8333,6 +8341,23 @@ export const GLOSS_KEY = {
 };
 
 /** V242 (NF-04): Namen der Etiketten-Farben (tags.ts, Id = Trello-Farbe) und der Kennfarben (profile.ts) – nur Anzeige. */
+/** V305 (Enrico 11:08): Kennzeichen wählen – feste Farben, eigene Farbe (Farbmischer), Profilbild. */
+export const KENN_TEXT = {
+  colors: 'Kennfarbe',
+  own: 'Eigene Farbe …',
+  ownHint: 'Eigene Farbe mischen (Farbmischer) – die Schrift im Kennzeichen wird von selbst weiß oder schwarz, je nachdem, was sich besser liest',
+  ownSaid: (hex: string, ink: string, k: number) => `Eigene Farbe ${hex} – Schrift ${ink}, Kontrast ${k.toFixed(1).replace('.', ',')} : 1.`,
+  photo: 'Profilbild',
+  photoPick: 'Bild wählen …',
+  photoPickHint: 'Bild vom Rechner oder Gerät – wird mittig quadratisch zugeschnitten und klein gespeichert (96 × 96)',
+  photoChange: 'Anderes Bild …',
+  photoDrop: 'Bild entfernen',
+  photoSet: 'Profilbild gesetzt.',
+  photoGone: 'Profilbild entfernt – das Kennzeichen zeigt wieder die Buchstaben.',
+  photoFail: 'Dieses Bild lässt sich nicht lesen – bitte JPEG, PNG oder WebP wählen.',
+  preview: (name: string) => `Vorschau Kennzeichen ${name}`,
+} as const;
+
 export const COLOR_NAME_TEXT = {
   tag: {
     green: 'Grün',
@@ -8797,6 +8822,8 @@ export const MAIL_TEXT = {
   boxAllow: 'Zugriff erlauben',
   boxOk: (name: string, at?: number) => `Briefkasten „${name}“ verbunden${at ? ` · zuletzt ${new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : ''}`,
   boxError: (e: string) => `Briefkasten: ${e}`,
+  // V305 (Enrico 11:02 „nie etwas auswählen müssen“): über den Dev-Server, ohne Klick
+  boxAuto: (at?: number) => `Briefkasten „docs/Briefkasten“ verbindet sich von selbst${at ? ` · zuletzt ${new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : ''}`,
   boxOther: 'Anderen Ordner …',
   boxForget: 'Trennen',
   boxUnsupported: 'Briefkasten geht nur in Chrome oder Edge am Rechner – Safari und iPad dürfen nicht in Ordner schreiben.',

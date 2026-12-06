@@ -254,7 +254,8 @@ function TickerRun({ text, body }: { text: string; body?: ReactNode }) {
     if (!w) return;
     const check = () => {
       const t = one.current?.firstElementChild as HTMLElement | null;
-      const tw = t?.scrollWidth ?? 0;
+      // V305 (Enrico 11:06 „Laufband läuft nicht mehr durch“): ein Inline-Element meldet scrollWidth 0 – echte Breite messen
+      const tw = Math.ceil(Math.max(t?.scrollWidth ?? 0, t?.getBoundingClientRect().width ?? 0));
       const ww = w.clientWidth;
       const fits = tw <= ww;
       // etwa 40 Pixel je Sekunde, mindestens 14 s je Durchlauf

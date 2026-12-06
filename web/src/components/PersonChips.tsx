@@ -4,7 +4,7 @@
  * Initialen und Kennfarbe. Zuständig und Aufwand gehören zum Entwurf (F-213 S9) – im Projektfokus „vorläufig“.
  * Tastatur: Alt/⌥+Z in der Notiz öffnet die Auswahl; Pfeile, Enter, Esc. Meldungen am Ort.
  */
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Note, Person, PlanActual, Workspace } from '../workspace/types';
 import * as Ps from '../workspace/persons';
 import { hoursText } from '../workspace/focusLoad';
@@ -14,15 +14,14 @@ import * as Gp from '../workspace/gpm';
 
 /** Kennzeichen einer Person (Initialen in Kennfarbe); Name für Bildschirmleser steht am Aufrufer. */
 import { CLAUDE_ID, CLAUDE_INITIALS } from '../workspace/persons';
+import { KennFace } from './KennPick';
 
 export function PersonBadge({ person, size = 22 }: { person?: Person; size?: number }) {
-  const hex = PROFILE_COLORS[person?.color ?? colorFor(person?.id ?? '')]?.hex;
-  return (
-    <span className="avatar kenn pbadge" aria-hidden="true" style={{ '--c': hex, width: size, height: size, fontSize: Math.round(size * 0.42) } as CSSProperties}>
-      {person ? (person.id === CLAUDE_ID ? CLAUDE_INITIALS : initialsOf(person.name) || '?') : '–'}
-    </span>
-  );
+  // V305: freie Farbe und Profilbild (KennFace); ohne gewählte Farbe fest aus der Id
+  return <KennFace className="pbadge" look={person} fallback={colorFor(person?.id ?? '')} size={size} text={kennText(person)} />;
 }
+/** Buchstaben im Kennzeichen (Claude: „C“). */
+export const kennText = (person?: Person) => (person ? (person.id === CLAUDE_ID ? CLAUDE_INITIALS : initialsOf(person.name) || '?') : '–');
 /** Ohne gewählte Farbe: fest aus der Id (gleiche Person = gleiche Farbe auf jedem Gerät). */
 const colorFor = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0) % PROFILE_COLORS.length;
 

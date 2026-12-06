@@ -163,6 +163,9 @@ export function refreshLiveProject(ws: Workspace, now = Date.now()): Workspace {
   const project = liveProject(now, old);
   // V303 (Regel: Kommentare gehören immer dem Anwender): Kommentare an Claudes Notizen überleben das Aktualisieren
   const kept = new Map(notesOf(next).filter((n) => n.id.startsWith(NOTE_PREFIX)).map((n) => [n.id, (n.trail ?? []).filter((e) => e.what === 'comment')] as const).filter(([, c]) => c.length));
+  // V305 (Online voll benutzbar): was der Anwender an Claudes Notizen ergänzt hat (Felder, die Claude nicht setzt),
+  // überlebt das Aktualisieren; Claudes eigene Angaben kommen neu
+  const olds = new Map(notesOf(next).filter((n) => n.id.startsWith(NOTE_PREFIX)).map((n) => [n.id, n] as const));
   next = { ...next, projects: [...(next.projects ?? []).filter((p) => p.id !== LIVE_PROJECT), project], notes: notesOf(next).filter((n) => !n.id.startsWith(NOTE_PREFIX)) };
   const groups = [...new Set(LIVE_ITEMS.map((i) => i.group))];
   const ms: [string, string, string][] = [
@@ -214,6 +217,7 @@ export function refreshLiveProject(ws: Workspace, now = Date.now()): Workspace {
     next = createNote(next, init, { id: `${NOTE_PREFIX}c${ch.no}`, now }).ws;
   }
   if (kept.size) next = { ...next, notes: notesOf(next).map((n) => (kept.has(n.id) ? { ...n, trail: unionTrail(n.trail ?? [], kept.get(n.id)!) } : n)) };
+  if (olds.size) next = { ...next, notes: notesOf(next).map((n) => keepUserFields(n, olds.get(n.id))) };
   return next;
 }
 
@@ -224,6 +228,28 @@ export function refreshLiveProject(ws: Workspace, now = Date.now()): Workspace {
  * Entwickeln (`npm run dev`) ist der Schutz aus; `main.tsx` schaltet ihn in der gebauten Fassung ein.
  * --------------------------------------------------------------------------------------------------------------- */
 let lock = false;
+/**
+ * V305 (Enrico V304 10:00 „Online voll benutzbar, auch für Interessenten“): Geschützt sind nur noch Claudes Angaben an
+ * seinen Notizen (`es-n-…`): Titel und Text, Aufwand, Zuordnung (Projekt, Gliederung, Phase), Art, Meilenstein und
+ * Änderungsantrag – und dass es sie gibt (nicht löschen). Alles andere ist frei: abhaken, Termine, Zuständig, eigene
+ * Notizen im Live-Projekt, Meldungen, Entscheidungen, Projektangaben. Mit einer neuen Fassung kommen Claudes Angaben neu,
+ * eigene Ergänzungen bleiben (`keepUserFields`).
+ */
+export const CLAUDE_FIELDS = ['title', 'text', 'effort', 'project', 'parent', 'phase', 'milestone', 'type', 'change'] as const;
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+/** Felder, die nur der Anwender gesetzt hat, aus der alten Notiz übernehmen (Claudes neue Angaben gehen vor). */
+export function keepUserFields(n: Note, old: Note | undefined): Note {
+  if (!old) return n;
+  const out: Record<string, unknown> = { ...n };
+  const mine = new Set<string>(['id', 'trail', 'created', 'changed', ...CLAUDE_FIELDS]);
+  let changed = false;
+  for (const [k, v] of Object.entries(old)) {
+    if (mine.has(k) || k in n || v === undefined) continue;
+    out[k] = v;
+    changed = true;
+  }
+  return changed ? (out as unknown as Note) : n;
+}
 /** In der gebauten Fassung (Online-Demo) einschalten. */
 export const setLiveLock = (on: boolean): void => void (lock = on);
 export const liveLocked = (): boolean => lock;
@@ -259,30 +285,43 @@ export function liveChanged(prev: Workspace, next: Workspace): boolean {
   return !same(prev.feedback, next.feedback, (f) => f.project === LIVE_PROJECT) || !same(prev.decisions, next.decisions, (d) => d.projectId === LIVE_PROJECT);
 }
 
-/** Abweisen: die Teile des Live-Projekts aus `prev` zurücklegen, der Rest von `next` bleibt. */
+/** V305: Claudes Angaben aus `prev` zurücklegen (und gelöschte Claude-Notizen bzw. das Projekt selbst); der Rest von `next` gilt. */
 export function keepLive(prev: Workspace, next: Workspace): Workspace {
   if (!lock || !liveChanged(prev, next)) return next;
-  blockedAt = Date.now();
-  const pp = (prev.projects ?? []).find((p) => p.id === LIVE_PROJECT)!;
-  const projects = (next.projects ?? []).filter((p) => p.id !== LIVE_PROJECT);
-  const at = Math.min((prev.projects ?? []).findIndex((p) => p.id === LIVE_PROJECT), projects.length);
-  projects.splice(at, 0, pp);
-  const before = new Map(notesOf(prev).filter(isLiveNote).map((n) => [n.id, n]));
+  let blocked = false;
+  let projects = next.projects;
+  const pp = (prev.projects ?? []).find((p) => p.id === LIVE_PROJECT);
+  if (pp && !(next.projects ?? []).some((p) => p.id === LIVE_PROJECT)) {
+    const rest = [...(next.projects ?? [])];
+    rest.splice(Math.min((prev.projects ?? []).indexOf(pp), rest.length), 0, pp);
+    projects = rest;
+    blocked = true;
+  }
+  const before = new Map(notesOf(prev).filter((n) => n.id.startsWith(NOTE_PREFIX)).map((n) => [n.id, n] as const));
   const notes: Note[] = [];
   for (const n of notesOf(next)) {
     const o = before.get(n.id);
-    if (o) notes.push(o), before.delete(n.id);
-    else if (!isLiveNote(n)) notes.push(n);
+    if (!o) {
+      notes.push(n);
+      continue;
+    }
+    before.delete(n.id);
+    const fixed: Record<string, unknown> = { ...n };
+    let back = false;
+    for (const k of CLAUDE_FIELDS) {
+      if (same(o[k], n[k])) continue;
+      back = true;
+      if (o[k] === undefined) delete fixed[k];
+      else fixed[k] = o[k];
+    }
+    if (back) blocked = true;
+    notes.push(back ? (fixed as unknown as Note) : n);
   }
+  if (before.size) blocked = true;
   notes.push(...before.values());
-  const back = <T,>(a: T[] | undefined, b: T[] | undefined, mine: (x: T) => boolean): T[] | undefined => (a === b ? b : [...(b ?? []).filter((x) => !mine(x)), ...(a ?? []).filter(mine)]);
-  return {
-    ...next,
-    projects,
-    notes,
-    feedback: back(prev.feedback, next.feedback, (f) => f.project === LIVE_PROJECT),
-    decisions: back(prev.decisions, next.decisions, (d) => d.projectId === LIVE_PROJECT),
-  };
+  if (!blocked) return next;
+  blockedAt = Date.now();
+  return { ...next, projects, notes };
 }
 
 /** Id der nächsten Kopie (pj-esk1, pj-esk2 …). */

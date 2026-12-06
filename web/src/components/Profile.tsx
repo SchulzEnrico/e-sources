@@ -5,9 +5,10 @@
  * F-205: Begrüßung wählbar – Wahl mit Vorschau, gespeichert mit „Übernehmen“ (oder „Fertig“, damit nichts verloren geht).
  */
 import { Icon } from './Icon';
+import { KennFace, KennPick } from './KennPick';
 import { ModeWheel } from './ModeWheel';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { NAME_MAX, PROFILE_COLORS, type Profile, initialsOf } from '../workspace/profile';
+import { useEffect, useRef, useState } from 'react';
+import { NAME_MAX, type Profile, initialsOf } from '../workspace/profile';
 import { TERMS, WELCOME_TEXT as W } from '../workspace/terms';
 import { CUSTOM_MAX, INTERNATIONAL, POOL_ALL, QUOTES, REGIONAL, WELCOME_DEFAULT, type QuoteForm, type Welcome, type WelcomeMode, hoursText, welcomeText } from '../workspace/welcome';
 import { flash } from '../workspace/flash';
@@ -29,16 +30,16 @@ export function Avatar({ profile, size = 36 }: { profile: Profile; size?: number
   const ini = initialsOf(profile.name);
   return (
     // F-184: Kennfarbe im Stil des Logos (Verlauf, Metallkante, Glanz) – siehe .kenn in App.css
-    <span className="avatar kenn" aria-hidden="true" style={{ '--c': PROFILE_COLORS[profile.color]?.hex, width: size, height: size, fontSize: Math.round(size * 0.42) } as CSSProperties}>
-      {ini || (
-        <svg viewBox="0 0 24 24" width={size * 0.55} height={size * 0.55} fill="currentColor">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" />
-        </svg>
-      )}
-    </span>
+    <KennFace look={profile} size={size} text={ini || <PersonGlyph size={size} />} />
   );
 }
+
+const PersonGlyph = ({ size }: { size: number }) => (
+  <svg viewBox="0 0 24 24" width={size * 0.55} height={size * 0.55} fill="currentColor">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" />
+  </svg>
+);
 
 export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
@@ -106,14 +107,10 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
             />
           </label>
         </div>
+        {/* V305 (Enrico 11:08): Farben mit Farbmischer und Profilbild – gleiche Auswahl wie bei jeder Person */}
         <fieldset className="profile__colors">
           <legend>{FIXED_TEXT.profileColor}</legend>
-          {PROFILE_COLORS.map((c, i) => (
-            <label key={c.hex} className="profile__color" title={c.name}>
-              <input type="radio" name="profile-color" checked={profile.color === i} onChange={() => onChange({ color: i })} aria-label={c.name} />
-              <span className="kenn" style={{ '--c': c.hex } as CSSProperties} aria-hidden="true" />
-            </label>
-          ))}
+          <KennPick look={profile} name={name || 'Ich'} text={initialsOf(name) || <PersonGlyph size={40} />} onChange={(p) => onChange(p)} />
         </fieldset>
         <label className="profile__greet">
           <input type="checkbox" checked={profile.greet} onChange={(e) => onChange({ greet: e.target.checked })} />

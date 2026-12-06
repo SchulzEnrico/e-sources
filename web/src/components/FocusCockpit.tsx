@@ -19,7 +19,7 @@ import * as Ps from '../workspace/persons';
 import * as FL from '../workspace/focusLoad';
 import * as Gp from '../workspace/gpm';
 import { dayOf, notesOf, titleOf } from '../workspace/notes';
-import { PROFILE_COLORS } from '../workspace/profile';
+import { kennHex } from '../workspace/profile';
 import { FOCUS_TEXT as T, PERSON_TEXT, TERMS } from '../workspace/terms';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
@@ -62,7 +62,7 @@ export function FocusCockpit({ ws, dispatch, onOpen, onPersons }: { ws: Workspac
     if (id && id !== p.id) setWho(id);
     setSel(i);
   };
-  const colorOf = (id: string) => PROFILE_COLORS[Ps.personById(ws, id)?.color ?? 0]?.hex;
+  const colorOf = (id: string) => kennHex(Ps.personById(ws, id));
 
   const whoSet = FL.membersOf(ws, p);
   const shown = sel === 'none' ? load.noDate.notes : (load.weeks[sel]?.notes ?? []);
@@ -164,7 +164,7 @@ export function FocusCockpit({ ws, dispatch, onOpen, onPersons }: { ws: Workspac
                 <span className="fc__stack" style={{ height: pct(w.hours + w.draft) }}>
                   {w.draft > 0 && <span className="fc__seg is-draft" style={{ flexGrow: w.draft }} />}
                   {split.length
-                    ? split.map((s) => (s.hours[i] ? <span key={s.id} className="fc__seg is-member" style={{ flexGrow: s.hours[i], '--c': PROFILE_COLORS[Ps.personById(ws, s.id)?.color ?? 0]?.hex } as CSSProperties} title={`${Ps.personById(ws, s.id)?.name}: ${FL.hoursText(s.hours[i])}`} /> : null))
+                    ? split.map((s) => (s.hours[i] ? <span key={s.id} className="fc__seg is-member" style={{ flexGrow: s.hours[i], '--c': kennHex(Ps.personById(ws, s.id)) } as CSSProperties} title={`${Ps.personById(ws, s.id)?.name}: ${FL.hoursText(s.hours[i])}`} /> : null))
                     : (
                       <>
                         {w.hours - w.urgent > 0 && <span className="fc__seg" style={{ flexGrow: w.hours - w.urgent }} />}
@@ -216,7 +216,7 @@ export function FocusCockpit({ ws, dispatch, onOpen, onPersons }: { ws: Workspac
             {T.members}:{' '}
             {split.map((s) => (
               <span key={s.id}>
-                <i className="fc__key" style={{ '--c': PROFILE_COLORS[Ps.personById(ws, s.id)?.color ?? 0]?.hex } as CSSProperties} /> {s.id === p.id ? T.teamRest : Ps.personById(ws, s.id)?.name}
+                <i className="fc__key" style={{ '--c': kennHex(Ps.personById(ws, s.id)) } as CSSProperties} /> {s.id === p.id ? T.teamRest : Ps.personById(ws, s.id)?.name}
               </span>
             ))}
           </span>

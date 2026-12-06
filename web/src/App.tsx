@@ -144,7 +144,7 @@ import { DeskClock, openDeskClock } from './components/DeskClock';
 import { ExplainMode, toggleExplain } from './components/ExplainMode';
 import { UpdateNotice } from './components/UpdateNotice';
 import { useUpdateCheck } from './workspace/useUpdate';
-import { ProfileDialog } from './components/Profile';
+import { Avatar, ProfileDialog } from './components/Profile';
 import { loadLast, profileOf, saveLast } from './workspace/profile';
 import { welcomeText } from './workspace/welcome';
 import { BOOKMARKS_FILE_NAME, type BrowserBookmark, bookmarkFileOf, looksLikeBookmarkFile, parseBookmarkFile } from './workspace/browserBookmarks';
@@ -239,6 +239,8 @@ interface Drag {
   zone: T.Zone | null;
   /** F-28: Eintrag aus der Stapel-Leiste – `id` ist dann ein Panel, das Ziel eine Area. */
   stack?: { from: string; ok: boolean; label: string };
+  /** V305 (Andock-Anzeige überall): Ziel da, aber es geht nicht (z. B. feste Main Stage tauschen) – grau statt still. */
+  no?: boolean;
 }
 
 /** F-153: Benennung wie im Fokus-Radar – Mitte = tauschen, Rand = an dieser Position einsetzen. */
@@ -1470,6 +1472,8 @@ function DeskApp(props: DeskProps) {
     const x0 = e.clientX;
     const y0 = e.clientY;
     const slots = view.slots;
+    const at = e.currentTarget as Element;
+    const fixed = fixedStage();
     let started = false;
     let last: Drag | null = null;
     track(
@@ -1478,10 +1482,13 @@ function DeskApp(props: DeskProps) {
         if (!started) document.body.style.cursor = 'grabbing';
         started = true;
         const hit = hitTest(ev.clientX, ev.clientY, slots);
-        last = { id, x: ev.clientX, y: ev.clientY, target: hit && hit.target !== id ? hit.target : null, zone: hit && hit.target !== id ? hit.zone : null };
+        const target = hit && hit.target !== id ? hit.target : null;
+        last = { id, x: ev.clientX, y: ev.clientY, target, zone: target ? hit!.zone : null, no: !!target && hit!.zone === 'center' && target === fixed };
         setDrag(last);
       },
       () => {
+        // V305: losgelassen ohne Ziel – Meldung am Griff statt Stille
+        if (started && !last?.target) return notify(NOTES_TREE_TEXT.noDrop, undefined, false, undefined, at);
         if (last?.target && last.zone) {
           // M6: in die Mitte der festen Stage = tauschen – geht nicht
           if (last.zone === 'center' && last.target === fixedStage()) return notify(STAGE_TEXT.lockedSwap);
@@ -2043,6 +2050,7 @@ function DeskApp(props: DeskProps) {
     const x0 = e.clientX;
     const y0 = e.clientY;
     const rs = T.rects(base);
+    const at = e.currentTarget as Element;
     let started = false;
     let last: Drag | null = null;
     track(
@@ -2058,6 +2066,8 @@ function DeskApp(props: DeskProps) {
       () => {
         setNoteDrag(null);
         const d = last;
+        // V305: losgelassen ohne Ziel – Meldung am Pad-Kopf statt Stille
+        if (started && !d?.target) return notify(NOTES_TREE_TEXT.noDrop, undefined, false, undefined, at);
         if (!d?.target || !d.zone) return;
         const t = T.drop(base, id, d.target, d.zone);
         if (t === base) return;
@@ -4963,8 +4973,8 @@ function DeskApp(props: DeskProps) {
                     />
                   )}
                   {over && (
-                    <div className={`drop drop--${over} ${drag?.stack ? (drag.stack.ok ? 'drop--in' : 'drop--no') : zoneClass(over)}`}>
-                      <span>{drag?.stack ? (drag.stack.ok ? FIXED_TEXT.dropInPortal : FIXED_TEXT.stackFull(STACK_MAX)) : ZONE_LABEL[over]}</span>
+                    <div className={`drop drop--${over} ${drag?.stack ? (drag.stack.ok ? 'drop--in' : 'drop--no') : drag?.no ? 'drop--no' : zoneClass(over)}`}>
+                      <span>{drag?.stack ? (drag.stack.ok ? FIXED_TEXT.dropInPortal : FIXED_TEXT.stackFull(STACK_MAX)) : drag?.no ? NOTES_TREE_TEXT.noSwap : ZONE_LABEL[over]}</span>
                     </div>
                   )}
                 </>
@@ -5125,6 +5135,10 @@ function DeskApp(props: DeskProps) {
         {/* F-154: Logo und Name des Desks teilen sich die linke Spalte; der Main Desk heißt fest so, weitere Desks lassen sich umbenennen */}
         <div className="brand">
           <img className="brand-logo" src={shownTheme === 'dark' ? logoUrl : logoLightUrl} alt="E-Sources" width={366} height={186} />
+          {/* V305 (Enrico 11:23): eigenes Kennzeichen neben dem Logo – Klick öffnet das Profil */}
+          <button type="button" className="tb-me" title={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} aria-label={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} onClick={() => setProfileOpen(true)}>
+            <Avatar profile={profileOf(ws)} size={30} />
+          </button>
           {win ? (
             <WindowName
               name={winLabel}

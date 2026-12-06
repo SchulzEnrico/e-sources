@@ -301,7 +301,9 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
         setSel(from);
         return;
       }
-      if (!started || !over) return;
+      if (!started) return;
+      // V305 (Andock-Anzeige überall): losgelassen ohne Ziel – Ansage statt Stille
+      if (!over) return say(AT.noDrop);
       const b = v.slots.find((s) => s.id === over);
       dispatch({ type: 'layoutSlotSwap', win, id: shown.id, setup, a: from, b: over });
       setSel(from);

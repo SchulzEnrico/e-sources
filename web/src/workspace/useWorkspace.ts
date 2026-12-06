@@ -403,6 +403,10 @@ export type Action =
   // F-206 Schritt 6 (V93): Notiz ↔︎ Quelle – `sid` = Id für eine neu anzulegende Source (Reducer bleibt rein)
   | { type: 'noteLink'; id: string; url: string; title: string; at?: SourceSpot; sid: string; by?: string }
   | { type: 'noteUnlink'; id: string; index: number; by?: string }
+  /** V299: Mehrfachauswahl in der Notiz-Bibliothek – mehrere Notizen mit einer Source verknüpfen bzw. davon lösen; zurück per `noteSourcesBack` */
+  | { type: 'noteLinkMany'; ids: string[]; source: string; by?: string }
+  | { type: 'noteUnlinkMany'; ids: string[]; source: string; by?: string }
+  | { type: 'noteSourcesBack'; back: NS.SourcesBack; by?: string }
   | { type: 'noteRelink'; id: string; index: number; link: SourceLink; by?: string }
   | { type: 'noteSpot'; id: string; index: number; at?: SourceSpot; by?: string }
   | { type: 'sourceRevive'; link: SourceLink }
@@ -915,6 +919,12 @@ function step(ws: Workspace, a: Action): Workspace {
       return NS.linkSource(ws, a.id, { url: a.url, title: a.title, ...(a.at ? { at: a.at } : {}) }, () => a.sid, { by: a.by }).ws;
     case 'noteUnlink':
       return NS.unlinkSource(ws, a.id, a.index, { by: a.by }).ws;
+    case 'noteLinkMany':
+      return NS.linkMany(ws, a.ids, a.source, { by: a.by }).ws;
+    case 'noteUnlinkMany':
+      return NS.unlinkMany(ws, a.ids, a.source, { by: a.by }).ws;
+    case 'noteSourcesBack':
+      return NS.sourcesBack(ws, a.back, { by: a.by });
     case 'noteRelink':
       return NS.restoreLink(ws, a.id, a.index, a.link, { by: a.by });
     case 'noteSpot':

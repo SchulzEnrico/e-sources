@@ -449,7 +449,7 @@ export function CollectionDrawer(props: {
         <LibraryWheel value={libMode} onChange={setLibMode} sources={own} notes={panelOnly.length} />
       </div>
       {libMode === 'notes' ? (
-        <NoteLibrary ws={ws} notes={panelNotes} src={libSrc} onSrc={setLibSrc} empty={LIB_TEXT.emptyPanel} page={pageUrl ? { url: pageUrl, title: sourceForUrl(ws, pageUrl)?.title || pageTitle(pageUrl) } : undefined} />
+        <NoteLibrary ws={ws} notes={panelNotes} src={libSrc} onSrc={setLibSrc} dispatch={props.dispatch} empty={LIB_TEXT.emptyPanel} page={pageUrl ? { url: pageUrl, title: sourceForUrl(ws, pageUrl)?.title || pageTitle(pageUrl) } : undefined} />
       ) : (
       <>
       <div className="bm-tools">

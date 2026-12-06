@@ -364,3 +364,48 @@ export function notesWithSource(ws: Workspace, notes: readonly Note[], sourceId:
   const ids = new Set(notesOfSource(ws, { id: b.id, url: b.url }).map((n) => n.id));
   return notes.filter((n) => ids.has(n.id));
 }
+
+/** V299: frühere Verbindungen je Notiz – für „Rückgängig“ nach einer Mehrfach-Änderung (leer = keine Verbindung). */
+export type SourcesBack = Record<string, SourceLink[]>;
+
+/**
+ * V299 (Leitsatz „gleicher Aufbau“, Mehrfachauswahl in der Notiz-Bibliothek): mehrere Notizen mit einer Source
+ * verknüpfen. Notizen, die sie schon verknüpfen (gleiche Regel wie `notesOfSource`), bleiben unverändert.
+ */
+export function linkMany(ws: Workspace, ids: readonly string[], sourceId: string, act: Act = {}): { ws: Workspace; back: SourcesBack; done: number } {
+  const b = ws.bookmarks.find((x) => x.id === sourceId);
+  if (!b) return { ws, back: {}, done: 0 };
+  const has = new Set(notesOfSource(ws, { id: b.id, url: b.url }).map((n) => n.id));
+  const back: SourcesBack = {};
+  let out = ws;
+  for (const id of ids) {
+    const n = noteById(out, id);
+    if (!n || has.has(id)) continue;
+    back[id] = n.sources ?? [];
+    out = withSources(out, id, act, `Quelle: ${b.title}`, (l) => [...l, { id: b.id, title: b.title, url: b.url }]);
+  }
+  return { ws: out, back, done: Object.keys(back).length };
+}
+
+/** V299: von mehreren Notizen alle Verbindungen zu einer Source lösen (die Source bleibt). */
+export function unlinkMany(ws: Workspace, ids: readonly string[], sourceId: string, act: Act = {}): { ws: Workspace; back: SourcesBack; done: number } {
+  const b = ws.bookmarks.find((x) => x.id === sourceId);
+  const key = b ? sameUrlKey(urlWithoutSpot(b.url)) : '';
+  const hits = (l: SourceLink) => l.id === sourceId || (!!key && sameUrlKey(urlWithoutSpot(l.url)) === key);
+  const back: SourcesBack = {};
+  let out = ws;
+  for (const id of ids) {
+    const n = noteById(out, id);
+    if (!n?.sources?.some(hits)) continue;
+    back[id] = n.sources;
+    out = withSources(out, id, act, `Quelle entfernt: ${b?.title ?? n.sources.find(hits)!.title}`, (l) => l.filter((x) => !hits(x)));
+  }
+  return { ws: out, back, done: Object.keys(back).length };
+}
+
+/** V299: Rückgängig – Verbindungen wie vorher. */
+export function sourcesBack(ws: Workspace, back: SourcesBack, act: Act = {}): Workspace {
+  let out = ws;
+  for (const [id, links] of Object.entries(back)) out = withSources(out, id, act, 'Quellen zurück', () => links);
+  return out;
+}

@@ -7,9 +7,11 @@
  */
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Note, Workspace } from '../workspace/types';
+import type { Action } from '../workspace/useWorkspace';
 import * as NS from '../workspace/noteSources';
 import { notesOf, stateOf, titleOf } from '../workspace/notes';
-import { LIB_TEXT, NOTE_TEXT } from '../workspace/terms';
+import { LIB_TEXT, NOTE_TEXT, TASKS_TEXT } from '../workspace/terms';
+import { NoticeLine, useNotice } from './SheetViews';
 import { ArrangedWheel } from './ArrangedWheel';
 import { Icon } from './Icon';
 import { noteForPage, openNote } from './SourceChips';
@@ -71,7 +73,7 @@ export function LibraryWheel({ value, onChange, sources, notes }: { value: LibMo
 const match = (n: Note, q: string) => !q || `${titleOf(n)} ${n.text ?? ''} ${(n.sources ?? []).map((l) => l.title).join(' ')}`.toLowerCase().includes(q);
 
 /** L3: Liste der Notizen mit Filter – im Portal und im Cockpit gleich. */
-export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc }: {
+export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc, dispatch, by }: {
   ws: Workspace;
   notes: Note[];
   page?: { url: string; title: string };
@@ -79,6 +81,9 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc }: {
   /** V298: gewählte Source (Filter), von außen gesteuert – z. B. aus „↳ Alle Notizen …“ an einer Source */
   src?: string | null;
   onSrc?: (id: string | null) => void;
+  /** V299: ohne `dispatch` keine Mehrfachauswahl */
+  dispatch?: (a: Action) => void;
+  by?: string;
 }) {
   const [query, setQuery] = useState('');
   const [srcOwn, setSrcOwn] = useState<string | null>(null);
@@ -92,6 +97,54 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc }: {
   const srcNow = src ? ws.bookmarks.find((b) => b.id === src) : undefined;
   const base = srcNow ? NS.notesWithSource(ws, notes, srcNow.id) : notes;
   const shown = base.filter((n) => match(n, q));
+  // V299 (Leitsatz „gleicher Aufbau“ – wie „Mehrere …“ bei Aufgaben, V296–V298): Notizen gemeinsam mit einer Source
+  // verknüpfen oder davon lösen. Gezählt werden nur gezeigte Notizen; Meldung unter der Leiste, Fokus auf „Rückgängig“.
+  const root = useRef<HTMLDivElement>(null);
+  const [pick, setPick] = useState<Set<string> | null>(null);
+  const [at, setAt] = useState(false);
+  const [linkTo, setLinkTo] = useState('');
+  const { notice, shown: msg } = useNotice();
+  const picked = pick ? shown.filter((n) => pick.has(n.id)) : [];
+  const allPicked = !!shown.length && picked.length === shown.length;
+  const toggle = (id: string) =>
+    setPick((old) => {
+      const next = new Set(old ?? []);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const rowSel = (id: string) => `.libnotes__open[data-id="${id}"]`;
+  const startPick = () => (setPick(new Set()), window.setTimeout(() => items()[0]?.focus(), 0));
+  const endPick = () => (setPick(null), setAt(false), window.setTimeout(() => root.current?.querySelector<HTMLElement>('.libnotes__pickbtn')?.focus(), 0));
+  const many = (type: 'noteLinkMany' | 'noteUnlinkMany', source: { id: string; title: string }) => {
+    if (!dispatch || !picked.length) return;
+    const ids = picked.map((n) => n.id);
+    const r = type === 'noteLinkMany' ? NS.linkMany(ws, ids, source.id) : NS.unlinkMany(ws, ids, source.id);
+    setAt(true);
+    if (!r.done) return notice({ text: LIB_TEXT.manyNone });
+    dispatch({ type, ids, source: source.id, by });
+    const back = r.back;
+    const changed = Object.keys(back);
+    notice({
+      text: type === 'noteLinkMany' ? LIB_TEXT.linkedMany(r.done, source.title, ids.length - r.done) : LIB_TEXT.unlinkedMany(r.done, source.title),
+      focus: rowSel(changed[0]),
+      undo: () => {
+        dispatch({ type: 'noteSourcesBack', back, by });
+        setPick((old) => (old ? new Set(ids) : old));
+      },
+    });
+    window.setTimeout(() => root.current?.querySelector<HTMLElement>('.todo__pickmsg .note__undo')?.focus(), 0);
+  };
+  const linkSource = ws.bookmarks.find((b) => b.id === linkTo);
+  const linkList = [...ws.bookmarks].sort((a, b) => a.title.localeCompare(b.title, 'de'));
+  /** V298-Regel auch hier: Esc in Leiste oder Liste beendet die Auswahl, Fokus auf „Mehrere …“ */
+  const escPick = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Escape' || !pick) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    endPick();
+    return true;
+  };
   // Sprung von einer Source hierher: Fokus aufs Feld „Source“, damit klar ist, wonach gefiltert wird
   useEffect(() => {
     if (srcIn) window.setTimeout(() => srcRef.current?.focus(), 0);
@@ -100,6 +153,7 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc }: {
   const onKey = (e: KeyboardEvent<HTMLUListElement>) => {
     const all = items();
     const i = all.indexOf(document.activeElement as HTMLButtonElement);
+    if (escPick(e)) return;
     const to = (j: number) => (e.preventDefault(), all[Math.max(0, Math.min(all.length - 1, j))]?.focus());
     if (e.key === 'ArrowDown') to(i + 1);
     else if (e.key === 'ArrowUp') (i <= 0 ? (e.preventDefault(), list.current?.parentElement?.querySelector<HTMLInputElement>('.libnotes__filter')?.focus()) : to(i - 1));
@@ -107,7 +161,7 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc }: {
     else if (e.key === 'End') to(all.length - 1);
   };
   return (
-    <div className="libnotes">
+    <div className="libnotes" ref={root}>
       <div className="libnotes__tools">
         <input
           className="bm-search libnotes__filter"
@@ -140,18 +194,74 @@ export function NoteLibrary({ ws, notes, page, empty, src: srcIn, onSrc }: {
             <Icon name="plus" size={13} /> {LIB_TEXT.newForPage}
           </button>
         )}
+        {dispatch && !pick && shown.length > 0 && (
+          <button type="button" className="tdk__pickbtn todo__pickbtn libnotes__pickbtn help__run" onClick={startPick} title={LIB_TEXT.pickModeHint} aria-label={LIB_TEXT.pickModeHint}>
+            {LIB_TEXT.pickMode}
+          </button>
+        )}
       </div>
+      {pick && (
+        <div className="todo__pick libnotes__pick">
+          <div className="tdk__pickbar" role="group" aria-label={LIB_TEXT.pickBar} onKeyDown={escPick}>
+            <span className="tdk__pickn" role="status">
+              {TASKS_TEXT.picked(picked.length)}
+            </span>
+            <span className="tdk__pickset" role="group" aria-label={LIB_TEXT.linkHint}>
+              <label className="tdk__picklbl">
+                {LIB_TEXT.linkTo}
+                <select value={linkTo} onChange={(e) => setLinkTo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && linkSource && (e.preventDefault(), many('noteLinkMany', linkSource))}>
+                  <option value="">{LIB_TEXT.linkChoose}</option>
+                  {linkList.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="help__run" disabled={!picked.length || !linkSource} onClick={() => linkSource && many('noteLinkMany', linkSource)} title={LIB_TEXT.linkHint}>
+                {LIB_TEXT.linkSet}
+              </button>
+            </span>
+            {srcNow && (
+              <button type="button" className="help__run" disabled={!picked.length} onClick={() => many('noteUnlinkMany', srcNow)} title={LIB_TEXT.unlinkHint}>
+                {LIB_TEXT.unlinkFrom(srcNow.title)}
+              </button>
+            )}
+            <button type="button" className="help__run" onClick={() => setPick(allPicked ? new Set() : new Set(shown.map((n) => n.id)))}>
+              {allPicked ? TASKS_TEXT.pickNone : TASKS_TEXT.pickAll}
+            </button>
+            <button type="button" className="help__run tdk__pickend" onClick={endPick} title={LIB_TEXT.pickDoneHint}>
+              {TASKS_TEXT.pickDone}
+            </button>
+          </div>
+          {at && (
+            <div className="todo__pickmsg">
+              <NoticeLine shown={msg} />
+            </div>
+          )}
+        </div>
+      )}
       {!shown.length && <p className="bm-hint">{q || srcNow ? LIB_TEXT.none : empty}</p>}
       {!!shown.length && (
         <ul ref={list} className="libnotes__list" aria-label={LIB_TEXT.listLabel(shown.length)} onKeyDown={onKey}>
           {shown.map((n) => {
             const st = NOTE_TEXT.states[stateOf(ws, n).state] ?? '';
             const links = n.sources?.length ?? 0;
+            const t = titleOf(n) || LIB_TEXT.untitled;
+            const on = !!pick?.has(n.id);
+            // V299: in der Auswahl wählt Klick/Leertaste/Enter die Notiz statt sie zu öffnen (wie Kanban und Matrix, V298)
+            const act = pick ? { role: 'checkbox' as const, 'aria-checked': on, onClick: () => toggle(n.id), title: TASKS_TEXT.pickRow(t) } : { onClick: () => openNote(n.id), title: LIB_TEXT.openHint };
             return (
-              <li key={n.id}>
-                <button type="button" className="libnotes__open" onClick={() => openNote(n.id)} title={LIB_TEXT.openHint}>
-                  <Icon name="note" size={13} />
-                  <span className="libnotes__title">{titleOf(n) || LIB_TEXT.untitled}</span>
+              <li key={n.id} className={on ? 'is-picked' : undefined}>
+                <button type="button" className="libnotes__open" data-id={n.id} {...act}>
+                  {pick ? (
+                    <span className="libnotes__tick" aria-hidden="true">
+                      {on ? '☑︎' : '☐︎'}
+                    </span>
+                  ) : (
+                    <Icon name="note" size={13} />
+                  )}
+                  <span className="libnotes__title">{t}</span>
                   <span className="libnotes__meta">
                     {st}
                     {links > 0 && (

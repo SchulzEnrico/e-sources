@@ -141,8 +141,8 @@ describe('V298 Prüfliste', () => {
   it('Punkte 104–105 am Ende, keine Nummer doppelt', async () => {
     const P = await import('./pruefliste');
     const nrs = P.PRUEFLISTE.map((p) => p.nr);
-    expect(nrs.slice(-2)).toEqual([104, 105]);
+    expect(nrs.slice(103, 105)).toEqual([104, 105]);
     expect(new Set(nrs).size).toBe(nrs.length);
-    for (const p of P.PRUEFLISTE.slice(-2)) expect(p.schritte.length).toBeGreaterThanOrEqual(3);
+    for (const p of P.PRUEFLISTE.slice(103, 105)) expect(p.schritte.length).toBeGreaterThanOrEqual(3);
   });
 });

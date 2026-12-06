@@ -33,7 +33,7 @@ export function SourceCockpit(p: { ws: Workspace; dispatch: (a: Action) => void;
         <LibraryWheel value={mode} onChange={setMode} sources={p.ws.bookmarks.length} notes={notes.length} />
       </div>
       {mode === 'notes' && <ScopeNote ws={p.ws} />}
-      {mode === 'notes' ? <NoteLibrary ws={p.ws} notes={notes} src={src} onSrc={setSrc} empty={LIB_TEXT.emptyAll} /> : <SourceList {...p} onNotes={(id) => (setSrc(id), setMode('notes'))} />}
+      {mode === 'notes' ? <NoteLibrary ws={p.ws} notes={notes} src={src} onSrc={setSrc} dispatch={p.dispatch} empty={LIB_TEXT.emptyAll} /> : <SourceList {...p} onNotes={(id) => (setSrc(id), setMode('notes'))} />}
     </>
   );
 }

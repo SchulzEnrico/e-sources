@@ -40,8 +40,9 @@ import * as FT from './focusTimer';
 import * as Rp from './repeat';
 import { BOARD_START_TEXT, SHEET_NAME_TEXT } from './terms';
 
-/** Höchstens so viele Notizen je Ansicht (Unter-Notizen zählen nicht). */
-export const VIEW_MAX = 200;
+/** Höchstens so viele Notizen je Ansicht (Unter-Notizen zählen nicht). V326: 1000 statt 200 – die Prüfliste (208 Punkte)
+ *  lief an die alte Grenze, die Punkte ab 201 kamen still nicht an. */
+export const VIEW_MAX = 1000;
 /** Höchstens so viele Spalten je Kanban-Board. */
 export const COLUMN_MAX = 20;
 /** V121 (F-231 K3): so viele archivierte Spalten bleiben je Board. */

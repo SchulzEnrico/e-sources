@@ -42,7 +42,7 @@ describe('V325 useNoticeTimer', () => {
 describe('V325 Prüfliste und Version', () => {
   it('neuer Punkt 207 am Ende', () => {
     expect(Pr.PRUEFLISTE.slice(206, 207).map((p) => p.nr)).toEqual([207]);
-    expect(Pr.PRUEFLISTE.length).toBe(207);
+    expect(Pr.PRUEFLISTE.length).toBeGreaterThanOrEqual(207);
   });
-  it('APP_VERSION V325', () => expect(APP_VERSION).toBe('V325'));
+  it('APP_VERSION ab V325', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(325));
 });

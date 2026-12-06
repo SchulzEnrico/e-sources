@@ -219,7 +219,8 @@ export const PRUEFLISTE: readonly PruefPunkt[] = [
   { nr: 204, titel: "Mehrere im schmalen Streifen „Alle Aufgaben“", schritte: ["Task Desk öffnen – oben steht der schmale Streifen „Alle Aufgaben“.", "Dort „Mehrere …“ klicken.", "Mit der Maus zwei Kästchen in der Liste anklicken."], erwartet: "Die Auswahl-Leiste (Erledigt, Auf morgen, Fällig am …, Zuweisen, Auswahl verteilen …) steht in einer eigenen Zeile unter der Liste und deckt keine Aufgabe ab; beide Kästchen lassen sich mit der Maus wählen, „2 gewählt“ erscheint. „Fertig“ beendet die Auswahl." },
   { nr: 205, titel: "Tagesboard: „Nächste holen“ und Rückgängig mit der Tastatur", schritte: ["Ein Tagesboard öffnen (z. B. „Prüfliste Testphase · Mo 07.12.“).", "Mit Tab auf „Nächste holen“ gehen und Enter drücken.", "Gleich danach noch einmal Enter drücken (der Fokus steht auf „Rückgängig“)."], erwartet: "Nach dem Holen steht die Meldung „… geholt.“ mit „Rückgängig“ direkt in der Zeile über dem Board, und eine Karte mehr liegt auf dem Board. Nach „Rückgängig“ ist die Karte wieder weg und der Fokus steht wieder auf „Nächste holen“ (nicht auf einer Karte); ein Bildschirmleser sagt „… zurückgelegt – wieder an ihrem Plan-Tag.“" },
   { nr: 206, titel: "Import-Meldung am neuen Desk verschwindet von selbst", schritte: ["Project Desk öffnen, in der Projektliste „Importieren …“ wählen.", "Eine CSV- oder XML-Datei wählen (es entsteht ein neues Projekt mit eigenem Desk).", "Nichts anklicken und kurz warten."], erwartet: "Die Meldung „… importiert …“ mit „Rückgängig“ erscheint oben am Projekt-Knopf des neuen Desks und verschwindet nach etwa 2 Sekunden von selbst (vorher blieb sie stehen)." },
-  { nr: 207, titel: "Gedankenparkplatz: Meldung verschwindet nach 2 Sekunden", schritte: ["Alt/⌥+E drücken (Gedankenparkplatz).", "Einen kurzen Gedanken tippen und Enter drücken.", "Nichts anklicken und die Maus nicht auf die Meldung legen."], erwartet: "Die Meldung „… liegt im Eingang (…)“ verschwindet nach etwa 2 Sekunden von selbst (vorher stand sie rund 2,6 Sekunden). Zeigt die Maus darauf oder steht der Fokus darin, bleibt sie, bis du weggehst." }
+  { nr: 207, titel: "Gedankenparkplatz: Meldung verschwindet nach 2 Sekunden", schritte: ["Alt/⌥+E drücken (Gedankenparkplatz).", "Einen kurzen Gedanken tippen und Enter drücken.", "Nichts anklicken und die Maus nicht auf die Meldung legen."], erwartet: "Die Meldung „… liegt im Eingang (…)“ verschwindet nach etwa 2 Sekunden von selbst (vorher stand sie rund 2,6 Sekunden). Zeigt die Maus darauf oder steht der Fokus darin, bleibt sie, bis du weggehst." },
+  { nr: 208, titel: "Online-Fassung: Prüfliste vollständig", schritte: ["Die Online-Fassung (schulzenrico.github.io/e-sources) öffnen.", "Im Task Desk die „Prüfliste Testphase“ öffnen und ganz nach unten rollen."], erwartet: "Die Liste reicht bis zum höchsten Punkt (jetzt 208), auch wenn vorher ein älterer Stand im Browser lag. Einen Punkt, den du selbst löschst, bringt E-Sources nicht wieder." }
 ];
 
 /** V303: frühere Fassungen einzelner Punkte – steht eine Aufgabe noch genau in so einer Fassung da (von Enrico nicht
@@ -268,6 +269,8 @@ export function unionPruefSeen(a: PruefSeen | null | undefined, b: PruefSeen | n
  * **einmal** wieder (gemerkt in `again`); löscht Enrico ihn danach, bleibt er weg.
  */
 export const PRUEF_AGAIN: readonly number[] = [142];
+/** V326: alte Grenze je Sheet (VIEW_MAX bis V325). */
+const PRUEF_OLD_MAX = 200;
 /** Stand der Texte; steigt, wenn die Anleitungen neu geschrieben werden (unveränderte Aufgaben ziehen dann nach). */
 /** V303: Stand 5 – Texte aus PRUEF_ALT nachziehen. */
 /** V308: Stand 6 – Prüfpunkt 1 mit „Starttour beim nächsten Laden zeigen“. */
@@ -292,6 +295,20 @@ export function seedPruefliste(ws: Workspace, seen: PruefSeen, list: readonly Pr
     if (s.again?.includes(nr) || !list.some((p) => p.nr === nr)) continue;
     s.again = [...(s.again ?? []), nr];
     if (!No.noteById(ws, pruefId(nr))) s.nrs = s.nrs.filter((x) => x !== nr);
+  }
+  // V326 (gemerkt 1–207, vorhanden 1–200): Bis V325 fasste ein Sheet höchstens 200 Einträge – die Punkte ab 201 kamen
+  // still nicht an, galten aber als angelegt. Ist die Liste genau an dieser alten Grenze voll, kommen die fehlenden
+  // Punkte hinter dem höchsten vorhandenen **einmal** wieder (gemerkt in `again`). Löscht Enrico einen Punkt, steht die
+  // Liste nicht mehr genau auf 200 – Gelöschtes bleibt weg.
+  const view = No.viewById(ws, PRUEFLISTE_VIEW);
+  if (view && No.countIn(ws, view) === PRUEF_OLD_MAX) {
+    const present = list.filter((p) => No.noteById(ws, pruefId(p.nr))).map((p) => p.nr);
+    const top = present.length ? Math.max(...present) : 0;
+    for (const p of list) {
+      if (p.nr <= top || !s.nrs.includes(p.nr) || s.again?.includes(p.nr)) continue;
+      s.again = [...(s.again ?? []), p.nr];
+      s.nrs = s.nrs.filter((x) => x !== p.nr);
+    }
   }
   if (!No.viewById(next, PRUEFLISTE_VIEW)) {
     // V304 (Enrico 10:20 „überhaupt nicht mehr zu finden“): fehlt die Liste, wird sie in der Testphase immer neu
@@ -324,10 +341,14 @@ export function seedPruefliste(ws: Workspace, seen: PruefSeen, list: readonly Pr
   }
   for (const p of list) {
     if (s.nrs.includes(p.nr)) continue;
-    s.nrs.push(p.nr);
-    if (No.noteById(next, pruefId(p.nr))) continue;
+    if (No.noteById(next, pruefId(p.nr))) {
+      s.nrs.push(p.nr);
+      continue;
+    }
     const r = Sh.addTask(next, PRUEFLISTE_VIEW, `${p.nr}. ${p.titel}`, { id: pruefId(p.nr) });
+    // V326: nur merken, was wirklich in der Liste steht – sonst gälte ein nie angelegter Punkt als gelöscht
     if (!r) continue;
+    s.nrs.push(p.nr);
     next = { ...r.ws, notes: (r.ws.notes ?? []).map((n) => (n.id === pruefId(p.nr) ? { ...n, text: pruefText(p) } : n)) };
     added++;
   }

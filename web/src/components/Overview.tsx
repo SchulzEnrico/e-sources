@@ -3,6 +3,7 @@ import type { DueTask } from '../workspace/taskDesk';
 import { TASKS_TEXT } from '../workspace/terms';
 import { SourceCockpit } from './SourceCockpit';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { dayOf } from '../workspace/notes';
 import type { NoteView, NoteViewKind, Slot, Workspace } from '../workspace/types';
 import { type Focus, type RadarWindow, arrangeText, focusText, pointsText, radarMatches, radarOf } from '../workspace/focus';
 import { ARROWS, DOCK_BAND, MAP_BAND_PX, arrangeStep, nearestSide, sameTree } from '../workspace/arrange';
@@ -1102,6 +1103,9 @@ export function Overview(p: OverviewProps) {
             onOpen={(v) => (p.tasks!.onOpen(v), p.onDismiss())}
             onOpenTask={(t) => (p.tasks!.onOpenTask(t), p.onDismiss())}
             onNew={(k) => p.tasks!.onNew(k)}
+            onCheck={p.dispatch ? (t) => p.dispatch!({ type: 'taskCheck', note: t.note.id, here: t.sheet.id, by: p.ws.profile?.name || undefined }) : undefined}
+            onUncheck={p.dispatch ? (before) => p.dispatch!({ type: 'taskUncheck', before }) : undefined}
+            onPostpone={p.dispatch ? (t) => p.dispatch!({ type: 'taskPostpone', note: t.note.id, today: dayOf(), by: p.ws.profile?.name || undefined }) : undefined}
           />
         ) : notes && canNotes && focusView && !rules ? (
           <FocusCockpit ws={p.ws} dispatch={p.dispatch!} onOpen={p.onDismiss} onPersons={() => setMode('persons')} />

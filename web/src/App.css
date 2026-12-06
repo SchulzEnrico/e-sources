@@ -1802,6 +1802,8 @@ button.is-off:hover,
   color: var(--muted);
   line-height: 1.45;
 }
+/* V295: Herkunft „↗︎ Aus der Notiz …“ im Source-Dialog – gleicher Knopf wie im Kartenfenster, ohne dessen Kopf-Rahmen */
+.cardwin__from.bm-from { padding: 0; border-bottom: 0; margin: -2px 0 6px; }
 
 /* V207 (F-38 Rest): Vorschläge im Source-Editor, direkt unter der Adresse */
 .bm-sug { display: grid; gap: 4px; margin: -2px 0 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: rgba(var(--accent-rgb), 0.06); font-size: max(var(--fs-aside), 0.85em); }
@@ -13851,3 +13853,16 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 :root[data-theme]:not([data-theme='light'], [data-theme='dark'], [data-theme='terminal']) :is(dialog.fbq, dialog.fbc, .fbb__card, dialog.inkdlg, .tour__card, .zoompanel, .greeting, .update) {
   background: var(--panel);
 }
+
+/* V295 (Regel „Abhaken, wo die Aufgabe steht“): Haken an jeder Zeile von „Alle Aufgaben“, Meldung am Ort an der Stelle der Zeile */
+.tdk__row { display: flex; align-items: stretch; gap: 0; }
+.tdk__check { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; padding: 0 6px; font-size: 15px; line-height: 1; border-radius: 8px 0 0 8px; margin-right: -1px; cursor: pointer; }
+.tdk__row .tdk__duebtn { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.tdk__check:hover, .tdk__check:focus-visible { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.8); }
+.tdk__duelist > .tdk__msg { position: static; flex: none; max-width: 22em; width: auto; }
+.tdk__striplist > .tdk__msg { max-width: 22em; white-space: normal; }
+
+/* V295: „→ Morgen“ rechts an überfälligen und heute fälligen Zeilen (gleiche Form wie der Haken links) */
+.tdk__later { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; font-size: 12px; border-radius: 0 8px 8px 0; margin-left: -1px; cursor: pointer; white-space: nowrap; }
+.tdk__row--later .tdk__duebtn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.tdk__later:hover, .tdk__later:focus-visible { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.8); }

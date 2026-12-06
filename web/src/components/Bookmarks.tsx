@@ -1,8 +1,9 @@
-import { SourceNotes, setDragUrl } from './SourceChips';
+import { SourceNotes, openNote, setDragUrl } from './SourceChips';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { LibraryWheel, NoteLibrary, notesOfPanel, useLibMode } from './LibraryNotes';
-import { pageTitle, sourceForUrl } from '../workspace/noteSources';
+import { originNotesOf, pageTitle, sourceForUrl } from '../workspace/noteSources';
+import { titleOf as noteTitleOf } from '../workspace/notes';
 import { LIB_TEXT, LINK_CHECK_TEXT, SOURCE_FORM_TEXT, SOURCE_OPEN_TEXT, SOURCE_SUGGEST_TEXT } from '../workspace/terms';
 import { sourceSuggestions } from '../workspace/sourceSuggest';
 import { type SourceOpen, openHint, openOf } from '../workspace/sourceOpen';
@@ -15,7 +16,7 @@ import { type Action, reducer } from '../workspace/useWorkspace';
 import type { Bookmark, Workspace } from '../workspace/types';
 import { type BulkChange, NO_CATEGORY, bulkSources, categoryByName, collectionSize, groups, originOf, originText } from '../workspace/bookmarks';
 import { hostOf, newId } from '../workspace/workspace';
-import { BULK_TEXT, DIALOG_TEXT, PAUSE_TEXT, TERMS } from '../workspace/terms';
+import { BULK_TEXT, DIALOG_TEXT, NOTE_TEXT, PAUSE_TEXT, TERMS } from '../workspace/terms';
 import { offerTourOnce, requestTour } from '../workspace/tour';
 import { flash } from '../workspace/flash';
 
@@ -70,6 +71,7 @@ export function BookmarkEditor(props: {
   onEditOther?: (b: Bookmark) => void;
 }) {
   const { ws, bookmark: b } = props;
+  const fromNotes = originNotesOf(ws, b);
   // V271 (Regel: Vorschläge gleich einsetzen): Bei einer neuen Source stehen der vorgeschlagene Titel und die
   // vorgeschlagene Kategorie schon im Feld – ändern geht wie immer; „Übernehmen“ braucht es dann nicht mehr.
   const first = useRef<ReturnType<typeof sourceSuggestions> | null>(null);
@@ -238,6 +240,19 @@ export function BookmarkEditor(props: {
         {!props.isNew && (
           <p className="bm-origin" title={TERMS.origin}>
             {originText(b.origin)}
+          </p>
+        )}
+        {/* V295 (Regel „Eine Source zeigt, aus welcher Notiz sie kommt“): gleicher Knopf wie oben im Kartenfenster einer Aufgabe – öffnet die Notiz */}
+        {!props.isNew && fromNotes.length > 0 && (
+          <p className="cardwin__from bm-from" role="group" aria-label={SOURCE_FORM_TEXT.fromNotes}>
+            {fromNotes.map((n) => {
+              const nt = noteTitleOf(n) || NOTE_TEXT.untitled;
+              return (
+                <button key={n.id} type="button" className="cardwin__frombtn" title={SOURCE_FORM_TEXT.fromNoteHint(nt)} aria-label={SOURCE_FORM_TEXT.fromNoteHint(nt)} onClick={() => (props.onDone(), openNote(n.id))}>
+                  <span aria-hidden="true">↗︎</span> {SOURCE_FORM_TEXT.fromNote(nt)}
+                </button>
+              );
+            })}
           </p>
         )}
         <label>

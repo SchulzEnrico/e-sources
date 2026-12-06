@@ -59,6 +59,7 @@ import * as KM from './kanbanMore';
 import * as Mi from './mirrors';
 import * as CL from './columnLook';
 import * as Sh from './sheets';
+import * as TD from './taskDesk';
 import * as Pk from './projectKanban';
 import * as Ps from './persons';
 import * as Sp from './sprints';
@@ -461,6 +462,10 @@ export type Action =
   | { type: 'inboxFromProject'; note: string; project?: string; by?: string }
   // F-206 Schritt 7 (V86): To-do, Kanban, Eisenhower
   | { type: 'sheetDone'; note: string; here?: string; by?: string }
+  // V295: Haken in „Alle Aufgaben“ zurücknehmen (Notiz wie vorher)
+  | { type: 'taskCheck'; note: string; here?: string; by?: string }
+  | { type: 'taskPostpone'; note: string; today: string; by?: string }
+  | { type: 'taskUncheck'; before: import('./types').Note }
   | { type: 'sheetAdd'; view: string; title: string; note: string; col?: string; index?: number; by?: string; body?: string; bodyMd?: boolean }
   | { type: 'sheetShift'; view: string; note: string; by: number }
   | { type: 'sheetRemove'; view: string; note: string; by?: string }
@@ -925,6 +930,12 @@ function step(ws: Workspace, a: Action): Workspace {
       return Sh.syncBoards(No.setState(ws, a.id, a.state, { by: a.by }, a.reason), a.id);
     case 'sheetDone':
       return Sh.toggleDone(ws, a.note, a.here, { by: a.by });
+    case 'taskCheck':
+      return TD.checkTask(ws, a.note, a.here, { by: a.by })?.ws ?? ws;
+    case 'taskPostpone':
+      return TD.postponeTask(ws, a.note, a.today, { by: a.by })?.ws ?? ws;
+    case 'taskUncheck':
+      return TD.uncheckTask(ws, a.before);
     case 'sheetAdd':
       return Sh.addTask(ws, a.view, a.title, { by: a.by, id: a.note, col: a.col, index: a.index, ...(a.body ? { body: a.body } : {}), ...(a.bodyMd ? { bodyMd: true } : {}) })?.ws ?? ws;
     case 'sheetShift':

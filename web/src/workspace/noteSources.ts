@@ -143,12 +143,12 @@ export function sourceForUrl(ws: Workspace, url: string): Bookmark | undefined {
  * Q7: Source zur Adresse holen oder anlegen (Herkunft „aus Notiz verknüpft“). Angelegt wird ohne Stelle –
  * die Stelle gehört zur Verbindung, nicht zur Source.
  */
-export function ensureSource(ws: Workspace, url: string, title: string, makeId: () => string, now = new Date()): { ws: Workspace; source: Bookmark; created: boolean } {
+export function ensureSource(ws: Workspace, url: string, title: string, makeId: () => string, now = new Date(), noteId?: string): { ws: Workspace; source: Bookmark; created: boolean } {
   const hit = sourceForUrl(ws, url);
   if (hit) return { ws, source: hit, created: false };
   const id = makeId();
   const clean = urlWithoutSpot(url);
-  const next = saveBookmark(ws, { id, title, url: clean, category: '', tags: [], panels: [], origin: originOf(ws, 'note', {}, now) });
+  const next = saveBookmark(ws, { id, title, url: clean, category: '', tags: [], panels: [], origin: originOf(ws, 'note', noteId ? { note: noteId } : {}, now) });
   const source = next.bookmarks.find((b) => b.id === id);
   if (!source) return { ws, source: { id, title, url: clean, category: '', tags: [], panels: [] }, created: false };
   return { ws: next, source, created: true };
@@ -181,7 +181,7 @@ export function linkSource(
   act: Act = {},
 ): { ws: Workspace; link?: SourceLink; created: boolean } {
   if (!noteById(ws, noteId) || !normalizeUrl(page.url)) return { ws, created: false };
-  const got = ensureSource(ws, page.url, page.title, makeId, act.now ? new Date(act.now) : new Date());
+  const got = ensureSource(ws, page.url, page.title, makeId, act.now ? new Date(act.now) : new Date(), noteId);
   const at = page.at ?? spotFromUrl(page.url);
   const link: SourceLink = { id: got.source.id, title: got.source.title, url: got.source.url, ...(at ? { at } : {}) };
   const n = noteById(got.ws, noteId)!;
@@ -301,6 +301,19 @@ export function notesOfSource(ws: Workspace, ref: { id?: string; url?: string })
   const key = ref.url ? sameUrlKey(urlWithoutSpot(ref.url)) : '';
   const id = ref.id ?? (ref.url ? sourceForUrl(ws, ref.url)?.id : undefined);
   return notesOf(ws).filter((n) => (n.sources ?? []).some((l) => (id && l.id === id) || (key && sameUrlKey(urlWithoutSpot(l.url)) === key)));
+}
+
+/**
+ * V295 (Regel „Eine Source zeigt, aus welcher Notiz sie kommt“ – wie Aufgaben, V292/V293): Notizen, aus denen
+ * eine Source stammt. Mit gespeicherter Herkunft genau diese Notiz (solange es sie gibt); bei älteren Sources
+ * „aus einer Notiz verknüpft“ ohne Id die Notizen, die sie verknüpfen (höchstens drei). Sonst leer.
+ */
+export function originNotesOf(ws: Workspace, b: Pick<Bookmark, 'id' | 'url' | 'origin'>): Note[] {
+  const o = b.origin;
+  if (!o || o.via !== 'note') return [];
+  const own = o.note ? noteById(ws, o.note) : undefined;
+  if (own) return [own];
+  return notesOfSource(ws, { id: b.id, url: b.url }).slice(0, 3);
 }
 
 /** Q8: gelöschte Source aus der Kopie wieder anlegen (gleiche Id, damit alle Verbindungen wieder greifen). */

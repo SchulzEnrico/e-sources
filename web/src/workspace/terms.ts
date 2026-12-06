@@ -1996,6 +1996,20 @@ export const TASKS_TEXT = {
   fromNoteHint: (title: string) => `Kommt aus einem Punkt der Notiz „${title}“ – Punkt und Aufgabe zeigen denselben Stand.`,
   moreShow: (n: number) => `${n} weitere zeigen`,
   lessShow: 'Weniger zeigen',
+  // V295 (Regel „Abhaken, wo die Aufgabe steht“): Haken direkt in „Alle Aufgaben“, Meldung mit Rückgängig an der Stelle
+  check: (title: string) => `„${title}“ als erledigt abhaken`,
+  checked: (title: string) => `„${title}“ erledigt.`,
+  checkedAgain: (title: string, rule: string) => `„${title}“ erledigt – kommt ${rule} wieder, der nächste Termin steht schon.`,
+  checkLocked: (title: string, board: string) => `„${title}“ setzt du im Board „${board}“ auf erledigt (dort steht der Ablauf).`,
+  checkOpen: 'Karte öffnen',
+  // wie im Kanban (Strg/⌘+Enter) – die Leertaste öffnet die Zeile, wie bei jedem Knopf
+  checkKey: 'Strg/⌘+Enter hakt ab',
+  // V295: auf morgen schieben
+  later: 'Morgen',
+  laterHint: (title: string) => `„${title}“ auf morgen schieben`,
+  laterDone: (title: string, day: string) => `„${title}“ ist jetzt ${day} fällig.`,
+  undo: 'Rückgängig',
+  unchecked: (title: string) => `„${title}“ ist wieder offen.`,
   dueLine: (title: string, sheet: string, late: boolean, due: string, flags = '') => `${title}${flags ? ` (${flags})` : ''} – ${late ? `überfällig seit ${due}` : 'heute fällig'} – in „${sheet}“`,
   imp: 'wichtig',
   urg: 'dringend',
@@ -4777,6 +4791,10 @@ export const SOURCE_FORM_TEXT = {
   openLabel: (wheel: string) => `${wheel} – wo diese Source aufgeht`,
   inLibraryOf: 'In der Library von',
   noPortal: 'Ohne Portal steht sie nur in der ganzen Library.',
+  // V295 (Regel „Eine Source zeigt, aus welcher Notiz sie kommt“): gleicher Knopf wie oben im Kartenfenster einer Aufgabe
+  fromNote: (t: string) => `Aus der Notiz „${t}“`,
+  fromNoteHint: (t: string) => `Öffnet die Notiz „${t}“ – dort wurde diese Source verknüpft.`,
+  fromNotes: 'Herkunft der Source',
 };
 
 /** F-221 (V102): Feedback – Schnell erfassen, Ausarbeiten, Board. */
@@ -7425,6 +7443,9 @@ export const EXPLAIN_TEXT = {
     noteTaskOut: { name: 'Punkte als Aufgaben', what: 'Knopf „n Punkte als Aufgaben …“ in den Details einer Notiz – erscheint, sobald der Text offene Punkte ☐ hat.', does: 'Öffnet am Ort die Auswahl der Aufgaben-Sheets (To-do, Kanban, Matrix; das Sheet mit der Notiz zuerst) und legt je offenen Punkt eine Aufgabe an – mit „Aus der Notiz“ und Verweis zurück, sodass die Notiz sie unter „Erwähnt in“ zeigt. Punkte, die dort schon als Aufgabe stehen, werden übersprungen; „Rückgängig“ nimmt die neuen wieder heraus. Danach führen die Punkte in der Notiz als Verweis zu ihren Aufgaben und zählen nicht mehr mit; ist alles übernommen, steht der Fokus auf „Rückgängig“. Erledigt man eine Aufgabe, ist ihr Punkt in der Notiz abgehakt – und hakt man den Punkt ab, ist die Aufgabe erledigt.' },
     taskFrom: { name: 'Herkunft „aus …“', what: 'Angabe in einer Zeile von „Alle Aufgaben“: „↗︎ aus „Titel““ – nur bei Aufgaben, die aus einem Punkt einer Notiz stammen.', does: 'Zeigt, aus welcher Notiz die Aufgabe kommt. Maßgeblich ist der Verweis-Punkt in der Notiz; neue Titel ziehen mit, eine archivierte Notiz fällt weg. Punkt und Aufgabe zeigen denselben Stand.' },
     cardFrom: { name: 'Knopf „Aus der Notiz …“', what: 'Oben im Kartenfenster einer Aufgabe, die aus einem Punkt einer Notiz stammt: „↗︎ Aus der Notiz „Titel““.', does: 'Schließt die Aufgabe und öffnet die Notiz, aus der sie kommt – wie ein Verweis-Chip. Esc führt zurück.' },
+    taskLater: { name: 'Knopf „→ Morgen“', what: 'Rechts an Zeilen von „Alle Aufgaben“, die überfällig oder heute fällig sind.', does: 'Setzt „fällig am“ auf morgen. An der Stelle der Zeile steht dann „… ist jetzt … fällig.“ mit „Rückgängig“ (Fokus darauf), das den alten Termin zurückholt.' },
+    taskCheck: { name: 'Haken in „Alle Aufgaben“', what: 'Kästchen ☐ links an jeder Zeile von „Alle Aufgaben“ (Task Desk und Cockpit „Aufgaben“).', does: 'Hakt die Aufgabe ab, ohne sie zu öffnen (auf der Zeile auch Strg/⌘+Enter, wie im Kanban) – derselbe Weg wie der Haken im Sheet (Boards ziehen nach, wiederkehrende Aufgaben bekommen den nächsten Termin). An der Stelle der Zeile steht dann „erledigt“ mit „Rückgängig“; der Fokus liegt darauf. Liegt die Karte auf einem Board mit Ablauf, nennt die Meldung das Board und bietet „Karte öffnen“.' },
+    sourceFrom: { name: 'Herkunft „Aus der Notiz …“ (Source)', what: 'Im Dialog „Source bearbeiten“ unter der Herkunftszeile – nur bei Sources, die in einer Notiz verknüpft wurden: „↗︎ Aus der Notiz „Titel““.', does: 'Schließt den Dialog und öffnet die Notiz, in der die Source verknüpft wurde – derselbe Knopf wie oben im Kartenfenster einer Aufgabe.' },
     fbSpot: { name: 'Stelle zeigen', what: 'Teil des Feedback-Fensters: „Gezeigte Stelle“ mit dem Knopf „Stelle zeigen …“.', does: 'Das Fenster tritt zur Seite; du klickst wie im Erklär-Modus auf die Stelle, um die es geht – nichts wird ausgelöst. Ihr Name kommt in die Meldung (bei „Ort und Gerät“). Esc bricht ab.' },
     fbSteps: { name: 'Deine letzten Schritte', what: 'Teil des Feedback-Fensters bei Art „Fehler“: die letzten Bedienschritte, nummeriert.', does: 'Mit dem Haken „Schritte mitgeben“ landen sie in „Schritte zum Nachstellen“. Nur Namen von Knöpfen und Tasten wie Esc oder Enter – nichts Getipptes.' },
     fbcSpot: { name: 'Stelle zeigen (Karte)', what: 'Knopf in der Feedback-Karte bei „Ort und Gerät“ – nur, wenn beim Melden eine Stelle gezeigt wurde.', does: 'Die Karte tritt kurz zur Seite und die gemeldete Stelle leuchtet auf. Esc, Enter, ein Klick oder sechs Sekunden bringen die Karte zurück; ist die Stelle gerade nicht auf dem Bildschirm, steht das direkt unter dem Knopf.' },

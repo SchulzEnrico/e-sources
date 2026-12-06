@@ -388,12 +388,13 @@ export function addSamples(ws: Workspace, makeId: () => string, now = new Date()
 /**
  * F-185: Herkunft einer neuen Source. „Wer“ ist der Profilname (F-179), ohne Namen fehlt er.
  */
-export function originOf(ws: Workspace, via: OriginVia, extra: { from?: string; folder?: string } = {}, now = new Date()): BookmarkOrigin {
+export function originOf(ws: Workspace, via: OriginVia, extra: { from?: string; folder?: string; note?: string } = {}, now = new Date()): BookmarkOrigin {
   const o: BookmarkOrigin = { via, at: now.toISOString() };
   const by = profileOf(ws).name;
   if (by) o.by = by;
   if (extra.from) o.from = extra.from;
   if (extra.folder) o.folder = extra.folder;
+  if (extra.note) o.note = extra.note;
   return o;
 }
 

@@ -6,9 +6,11 @@
  * Reine Funktionen (mit Test); die Oberfläche steht in `components/TaskDesk.tsx`.
  */
 import type { Note, NoteView, NoteViewKind, Workspace } from './types';
-import { dayOf, idsIn, notesOf, shiftDay, titleOf, viewsOf } from './notes';
+import { dayOf, idsIn, notesOf, shiftDay, titleOf, updateNote, viewsOf } from './notes';
 import { fold } from './searchRank';
 import { inArea, padsOn } from './pads';
+import { lockOf, syncBoards, toggleDone } from './sheets';
+import type { Act } from './notes';
 
 /** Arten, die im Task Desk zu Hause sind (W17). Notizblock (`block`) gehört zum Notes & Docs Desk. */
 export const TASK_KINDS: readonly NoteViewKind[] = ['todo', 'kanban', 'eisenhower'];
@@ -166,4 +168,42 @@ export function taskCardSheet(ws: Workspace, desk: string, noteId: string): Note
   const here = padsOn(ws, desk).filter((p) => inArea(p, 'tasks'));
   if (here.some((p) => p.sheets.some((s) => views.some((v) => v.id === s)))) return undefined;
   return views.find(isTaskSheet) ?? views[0];
+}
+
+// ---------------------------------------------------------------- V295: abhaken, wo die Aufgabe steht
+
+/**
+ * V295 (Regel „Abhaken, wo die Aufgabe steht“): Sheets, in denen „erledigt“ gesetzt wird, wenn der Haken an dieser
+ * Stelle gesperrt ist (Ablauf-Board, Abnahme) – leer = hier frei abhakbar. `here` = Sheet der Zeile.
+ */
+export const taskLock = (ws: Workspace, id: string, here?: string): NoteView[] => lockOf(ws, id, here);
+
+/**
+ * Aufgabe aus „Alle Aufgaben“ heraus abhaken – derselbe Weg wie der Haken im Sheet (Boards ziehen nach, wiederkehrende
+ * Aufgaben rücken auf den nächsten Termin). Gibt die Notiz von vorher für „Rückgängig“ zurück; gesperrt, fehlend oder
+ * schon erledigt → null.
+ */
+export function checkTask(ws: Workspace, id: string, here: string | undefined, act: Act = {}): { ws: Workspace; before: Note } | null {
+  const before = notesOf(ws).find((n) => n.id === id);
+  if (!before || !isOpenTask(before) || before.state === 'review' || taskLock(ws, id, here).length) return null;
+  const next = toggleDone(ws, id, here, act);
+  return next === ws ? null : { ws: next, before };
+}
+
+/** „Rückgängig“ nach `checkTask`: die Notiz genau wie vorher (Termin, Stand, Verlauf), Boards ziehen nach. */
+export function uncheckTask(ws: Workspace, before: Note): Workspace {
+  const notes = notesOf(ws);
+  if (!notes.some((n) => n.id === before.id)) return ws;
+  return syncBoards({ ...ws, notes: notes.map((n) => (n.id === before.id ? before : n)) }, before.id);
+}
+
+/**
+ * V295: überfällige oder heute fällige Aufgabe auf morgen schieben („Morgen“ in „Alle Aufgaben“). Gibt die Notiz von
+ * vorher für „Rückgängig“ zurück (`uncheckTask` stellt sie wieder her); erledigt, fehlend oder schon später fällig → null.
+ */
+export function postponeTask(ws: Workspace, id: string, today: string = dayOf(), act: Act = {}): { ws: Workspace; before: Note } | null {
+  const before = notesOf(ws).find((n) => n.id === id);
+  if (!before || !isOpenTask(before) || !before.due || before.due > today) return null;
+  const next = updateNote(ws, id, { due: shiftDay(today, 1) }, act);
+  return next === ws ? null : { ws: next, before };
 }

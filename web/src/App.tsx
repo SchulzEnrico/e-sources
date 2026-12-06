@@ -105,7 +105,7 @@ import { type HelpEntry, browserExportLine } from './workspace/help';
 import type { ScreenSetup } from './workspace/screen';
 import { ColorPicker } from './components/ColorPicker';
 import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
-import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf } from './workspace/notes';
+import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf, dayOf as dayOfLocal } from './workspace/notes';
 import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
 import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
@@ -3465,6 +3465,10 @@ function DeskApp(props: DeskProps) {
     }, 800);
   }, []);
   const openTask = (t: DueTask) => openNoteHit({ kind: 'note', note: t.note, title: t.title, snippet: '' });
+  // V295 (Regel „Abhaken, wo die Aufgabe steht“): Haken in „Alle Aufgaben“ – derselbe Weg wie im Sheet; Rückgängig stellt die Notiz wieder her
+  const checkDueTask = (t: DueTask) => dispatch({ type: 'taskCheck', note: t.note.id, here: t.sheet.id, by: ws.profile?.name || undefined });
+  const uncheckDueTask = (before: Note) => dispatch({ type: 'taskUncheck', before });
+  const postponeDueTask = (t: DueTask) => dispatch({ type: 'taskPostpone', note: t.note.id, today: dayOfLocal(), by: ws.profile?.name || undefined });
   const newTaskSheet = (kind: NoteViewKind) => {
     // V190 (Enrico 11:44: „Kanban-Board geht nicht auf, wenn man ein Neues in Tasks aufmachen will“): vorher öffnete das
     // einen Klick auf den Knopf „Aufgaben“ – der liegt im Task Desk oft im Überlauf „»“. Jetzt entsteht das leere Board
@@ -6618,7 +6622,7 @@ function DeskApp(props: DeskProps) {
       )}
       {/* V191 (F-250, L2): „Alle Aufgaben“ schmal oben, darunter die Kacheln – die Übersicht steht im Cockpit „Aufgaben“ */}
       {tasksMode && (tilePads.length > 0 || !!taskStage) && (
-        <TaskDesk ws={wsShown} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
+        <TaskDesk ws={wsShown} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} strip onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} onOverview={openTasksCockpit} stage={{ name: taskStage ? TS.stageName(ws, taskStage) : undefined, onOpen: (at) => setStagePick({ back: at }) }} />
       )}
       {/* V202 (M9): Heimat-Desk der Stage „auf allen Desks“ hat ein eigenes Fenster – hier nur die Leiste */}
       {guestApart && guestRaw && guestMeta && (
@@ -6674,7 +6678,7 @@ function DeskApp(props: DeskProps) {
           {content}
           {tasksMode && tilePads.length === 0 && !taskStage && (
             <div className="tasklayer">
-              <TaskDesk ws={wsShown} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
+              <TaskDesk ws={wsShown} onCheck={checkDueTask} onUncheck={uncheckDueTask} onPostpone={postponeDueTask} onOpen={openSheet} onOpenTask={openTask} onNew={newTaskSheet} stage={{ onOpen: (at) => setStagePick({ back: at }) }} />
             </div>
           )}
           {stagePick && (

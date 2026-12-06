@@ -227,6 +227,8 @@ export interface BookmarkOrigin {
   from?: string;
   /** Lesezeichen-Import: Ordnerpfad im Browser („Oben › Unten“). */
   folder?: string;
+  /** V295 (Regel „Eine Source zeigt, aus welcher Notiz sie kommt“): Id der Notiz, in der sie verknüpft wurde. */
+  note?: string;
 }
 
 /** Zustand der Arbeitsfläche, der im Browser gespeichert wird. */

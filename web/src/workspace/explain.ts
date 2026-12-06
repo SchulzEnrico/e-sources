@@ -97,7 +97,11 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'dueFlags', sel: '.tdk__flag' },
   // V292: Herkunft einer Aufgabe in „Alle Aufgaben“
   { id: 'taskFrom', sel: '.tdk__from', help: 'tasks' },
+  { id: 'taskCheck', sel: '.tdk__check', help: 'tasks' },
+  { id: 'taskLater', sel: '.tdk__later', help: 'tasks' },
   // V293: Herkunft im Kartenfenster; Feedback – Stelle zeigen und letzte Schritte
+  // V295: steht vor cardFrom – gleicher Knopf, bei Gleichstand gewinnt der erste Eintrag
+  { id: 'sourceFrom', sel: '.bm-from .cardwin__frombtn', help: 'library' },
   { id: 'cardFrom', sel: '.cardwin__frombtn', help: 'tasks' },
   { id: 'fbSpot', sel: '.fbq__spot' },
   { id: 'fbSteps', sel: '.fbq__trail' },

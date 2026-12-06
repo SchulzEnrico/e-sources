@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { NoteView, NoteViewKind, Workspace } from '../workspace/types';
-import { DUE_MAX_SHOW, TASK_SHOW, dueTasks, dueWhen, taskList, taskSheets, type DueTask, type TaskShow } from '../workspace/taskDesk';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import type { Note, NoteView, NoteViewKind, Workspace } from '../workspace/types';
+import { DUE_MAX_SHOW, TASK_SHOW, dueTasks, dueWhen, taskList, taskLock, taskSheets, type DueTask, type TaskShow } from '../workspace/taskDesk';
+import { noticeLater } from '../workspace/flash';
 import { ModeWheel } from './ModeWheel';
 import { padWith, padTitle } from '../workspace/pads';
-import { dayOf } from '../workspace/notes';
+import { dayOf, shiftDay } from '../workspace/notes';
 import { originTitle } from '../workspace/noteTasks';
 import { DUE_TEXT, NOTE_TEXT, TASKS_TEXT as TX, TASK_STAGE_TEXT as ST } from '../workspace/terms';
 import { fold } from '../workspace/searchRank';
@@ -36,7 +37,16 @@ export interface TaskDeskProps {
   onOverview?: () => void;
   /** V192 (F-250 L6): Knopf „Main Stage …“ – `name` = was gerade darauf liegt */
   stage?: { name?: string; onOpen: (at: HTMLElement) => void };
+  /** V295 (Regel „Abhaken, wo die Aufgabe steht“): Haken an jeder Zeile – `here` = Sheet der Zeile */
+  onCheck?: (t: DueTask) => void;
+  /** „Rückgängig“: die Notiz wie vor dem Haken */
+  onUncheck?: (before: Note) => void;
+  /** V295: überfällig/heute fällig → auf morgen */
+  onPostpone?: (t: DueTask) => void;
 }
+
+/** V295: Meldung am Ort nach dem Haken – steht dort, wo die Zeile stand */
+type CheckMsg = { id: string; at: number; text: string; before?: Note; open?: DueTask } | null;
 
 const ICON: Record<string, 'todo' | 'kanban' | 'matrix'> = { todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
 const DUE_MAX = DUE_MAX_SHOW;
@@ -80,6 +90,63 @@ export function TaskDesk(p: TaskDeskProps) {
   // V293: das Filterfeld findet eine Aufgabe auch über den Titel der Notiz, aus der sie kommt
   const dueList = useMemo(() => taskList(ws, show, today, p.query ?? own, (id) => originTitle(ws, id, NOTE_TEXT.untitled)), [ws, show, today, p.query, own]);
   const grid = useRef<HTMLUListElement>(null);
+  // V295 (Regel „Abhaken, wo die Aufgabe steht“, Meldung am Ort mit Rückgängig wie V281/V285): Haken in der Zeile
+  const [msg, setMsg] = useState<CheckMsg>(null);
+  const msgTimer = useRef(0);
+  const msgRef = useRef<HTMLLIElement>(null);
+  const focusAfter = useRef<null | (() => void)>(null);
+  useEffect(() => () => window.clearTimeout(msgTimer.current), []);
+  useEffect(() => {
+    const f = focusAfter.current;
+    focusAfter.current = null;
+    if (f) window.setTimeout(f, 0);
+  });
+  const tell = (m: CheckMsg) => {
+    window.clearTimeout(msgTimer.current);
+    setMsg(m);
+    if (m) msgTimer.current = noticeLater(() => setMsg(null), m.before || m.open ? 3 : 2);
+  };
+  const check = (t: DueTask, at: number) => {
+    const lock = taskLock(ws, t.note.id, t.sheet.id);
+    if (lock.length) {
+      tell({ id: t.note.id, at, text: TX.checkLocked(t.title, lock[0].name), open: t });
+      focusAfter.current = () => msgRef.current?.querySelector<HTMLElement>('button')?.focus();
+      return;
+    }
+    const again = t.note.repeat ? DUE_TEXT.repeats[t.note.repeat] : '';
+    p.onCheck?.(t);
+    tell({ id: t.note.id, at, text: again ? TX.checkedAgain(t.title, again) : TX.checked(t.title), before: t.note });
+    // Fokus auf „Rückgängig“ – die Zeile ist fort (V281: Fokus auf Rückgängig nach dem Verwerfen)
+    focusAfter.current = () => msgRef.current?.querySelector<HTMLElement>('button')?.focus();
+  };
+  const postpone = (t: DueTask, at: number) => {
+    p.onPostpone?.(t);
+    tell({ id: t.note.id, at, text: TX.laterDone(t.title, TX.dayShort(shiftDay(today, 1))), before: t.note });
+    focusAfter.current = () => msgRef.current?.querySelector<HTMLElement>('button')?.focus();
+  };
+  const uncheck = () => {
+    if (!msg?.before) return;
+    const id = msg.before.id;
+    p.onUncheck?.(msg.before);
+    tell(null);
+    focusAfter.current = () => (grid.current?.ownerDocument ?? document).querySelector<HTMLElement>(`.tdk__check[data-task="${CSS.escape(id)}"]`)?.focus();
+  };
+  const msgItem = () =>
+    msg && (
+      <li key={`msg-${msg.id}`} ref={msgRef} className="tdk__msg dpj__msg" role="status">
+        {msg.text}
+        {msg.before && (
+          <button type="button" className="help__run" onClick={uncheck}>
+            {TX.undo}
+          </button>
+        )}
+        {msg.open && (
+          <button type="button" className="help__run" onClick={() => (tell(null), p.onOpenTask(msg.open!))}>
+            {TX.checkOpen}
+          </button>
+        )}
+      </li>
+    );
   // V284 (allgemeine Regel „Nach ‚mehr zeigen‘ geht es dort weiter, wo es Neues gibt“): der Knopf rutscht ans Ende der
   // langen Liste – der Fokus steht auf dem ersten neu gezeigten Eintrag; beim Kürzen bleibt er auf dem Knopf
   const toggleMore = (e: { currentTarget: HTMLElement }) => {
@@ -89,9 +156,14 @@ export function TaskDesk(p: TaskDeskProps) {
     if (opening) window.setTimeout(() => list?.querySelectorAll<HTMLElement>('.tdk__duebtn')[DUE_MAX]?.focus(), 0);
     else window.setTimeout(() => list?.querySelector<HTMLElement>('.tdk__morebtn')?.focus(), 0);
   };
-  const dueItems = (tip: boolean) => (
+  const dueItems = (tip: boolean) => {
+    const rows = (more ? dueList : dueList.slice(0, DUE_MAX)).map((t, i) => dueRow(t, tip, i));
+    // V295: die Meldung steht dort, wo die abgehakte Zeile stand
+    const m = msgItem();
+    if (m) rows.splice(Math.min(msg!.at, rows.length), 0, m);
+    return (
     <>
-      {(more ? dueList : dueList.slice(0, DUE_MAX)).map((t) => dueRow(t, tip))}
+      {rows}
       {/* V282: „+ n“ war eine Sackgasse – jetzt ein Knopf, der den Rest zeigt bzw. wieder kürzt */}
       {dueList.length > DUE_MAX && (
         <li className="tdk__more">
@@ -101,7 +173,8 @@ export function TaskDesk(p: TaskDeskProps) {
         </li>
       )}
     </>
-  );
+    );
+  };
   const showWheel = (
     <ModeWheel
       className="sheet__wheel tdk__show"
@@ -112,15 +185,22 @@ export function TaskDesk(p: TaskDeskProps) {
     />
   );
   const noneText = q && dueList.length === 0 && taskList(ws, show, today).length > 0 ? TX.noneMatch : show === 'soon' ? TX.noneSoon : show === 'open' ? TX.noneOpen : TX.noneDue;
-  const dueRow = (t: DueTask, tip: boolean) => {
+  const dueRow = (t: DueTask, tip: boolean, at: number) => {
     const w = dueWhen(t.due, today);
     const day = w.k === 'none' ? '' : TX.dayShort(w.day);
     // V292 (Regel „Eine Aufgabe zeigt, woher sie kommt“): kommt die Aufgabe aus einem Punkt einer Notiz, steht sie dabei
     const from = originTitle(ws, t.note.id, NOTE_TEXT.untitled);
     const line = TX.taskLine(t.title, t.sheet.name, TX.when(w.k, day), flagsOf(t), from);
+    // V295: nur Überfälliges und heute Fälliges lässt sich auf morgen schieben
+    const canLater = !!p.onPostpone && (w.k === 'late' || w.k === 'today');
     return (
-      <li key={t.note.id}>
-        <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} aria-label={line} title={tip ? line : undefined}>
+      <li key={t.note.id} className={p.onCheck || canLater ? `tdk__row${canLater ? ' tdk__row--later' : ''}` : undefined}>
+        {p.onCheck && (
+          <button type="button" className="tdk__check" data-task={t.note.id} onClick={() => check(t, at)} title={TX.check(t.title)} aria-label={TX.check(t.title)}>
+            <span aria-hidden="true">☐︎</span>
+          </button>
+        )}
+        <button type="button" className={`tdk__duebtn${t.late ? ' is-late' : ''}`} onClick={() => p.onOpenTask(t)} onKeyDown={(e) => p.onCheck && e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), check(t, at))} aria-label={p.onCheck ? `${line}. ${TX.checkKey}` : line} title={tip ? line : undefined}>
           <span className="tdk__duetitle">
             {t.title}
             {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
@@ -137,6 +217,11 @@ export function TaskDesk(p: TaskDeskProps) {
             )}
           </span>
         </button>
+        {canLater && (
+          <button type="button" className="tdk__later" onClick={() => postpone(t, at)} title={TX.laterHint(t.title)} aria-label={TX.laterHint(t.title)}>
+            <span aria-hidden="true">→</span> {TX.later}
+          </button>
+        )}
       </li>
     );
   };
@@ -166,7 +251,7 @@ export function TaskDesk(p: TaskDeskProps) {
           {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
         </h2>
         {showWheel}
-        {dueList.length === 0 ? (
+        {dueList.length === 0 && !msg ? (
           <p className="tdk__none tdk__stripnone">{noneText}</p>
         ) : (
           <ul className="tdk__duelist tdk__striplist" aria-label={`${TX.all} – ${TX.shows[show]}`}>
@@ -238,7 +323,7 @@ export function TaskDesk(p: TaskDeskProps) {
           </h3>
           {showWheel}
         </div>
-        {dueList.length === 0 ? (
+        {dueList.length === 0 && !msg ? (
           <p className="tdk__none">{noneText}</p>
         ) : (
           <ul className="tdk__duelist" aria-label={`${TX.all} – ${TX.shows[show]}`}>

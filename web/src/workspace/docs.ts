@@ -91,7 +91,7 @@ export const DOCS_MAX = 2000;
 const EXT: Record<string, DocKind> = {
   docx: 'word', docm: 'word', dotx: 'word', xlsx: 'excel', xlsm: 'excel', xltx: 'excel',
   pdf: 'pdf', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', svg: 'image', heic: 'image',
-  txt: 'text', csv: 'text', md: 'text', json: 'text', doc: 'old', xls: 'old',
+  txt: 'text', csv: 'text', md: 'text', json: 'text', doc: 'old', xls: 'old', ppt: 'old',
 };
 
 export const extOf = (name: string): string => (/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? '').toLowerCase();

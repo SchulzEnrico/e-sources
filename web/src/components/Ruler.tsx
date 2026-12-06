@@ -84,7 +84,7 @@ export function Ruler(props: {
             </text>
           ))}
       </svg>
-      <span className="ruler__size" style={{ color: stroke }} title={RULER_TEXT.sizeTitle}>
+      <span className="ruler__size has-fx" style={{ '--fx': stroke } as React.CSSProperties} title={RULER_TEXT.sizeTitle}>
         {RULER_TEXT.size(page.w, page.h)}
         {pct !== 100 && <span className="ruler__shown">{RULER_TEXT.shown(pct)}</span>}
       </span>

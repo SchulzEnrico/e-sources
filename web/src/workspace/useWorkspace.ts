@@ -1,4 +1,5 @@
 import * as TMR from './timers';
+import * as DLook from './docLook';
 import * as AW from './afterWork';
 import * as G from './groups';
 import type { StageShare, TimerRule } from './types';
@@ -525,6 +526,8 @@ export type Action =
   | { type: 'cardRestore'; view: string; note: string; by?: string }
   /* V122 (F-231 K4): Tags mit Farbe – gemeinsame Liste, je Board ausblendbar */
   | { type: 'tagColor'; tag: string; color?: string }
+  /** V313 (F-275): Farbe einer Dokumentart; ohne Farbe = Standard, `kind` fehlt = alle auf Standard */
+  | { type: 'docColor'; kind?: import('./docs').DocKind; color?: string }
   | { type: 'tagCreate'; tag: string; color?: string }
   | { type: 'tagRename'; from: string; to: string }
   | { type: 'tagRemoveIn'; view: string; tag: string }
@@ -1107,6 +1110,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return Mb.applyReplies(ws, a.replies).ws;
     case 'tagColor':
       return Tg.setTagColor(ws, a.tag, a.color);
+    case 'docColor':
+      return a.kind ? DLook.setDocColor(ws, a.kind, a.color) : DLook.resetDocColors(ws);
     case 'tagCreate':
       return Tg.createTag(ws, a.tag, a.color).ws;
     case 'tagRename':

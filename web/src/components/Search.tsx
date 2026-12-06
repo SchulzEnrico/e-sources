@@ -29,6 +29,7 @@ import type { Decision, Workspace } from '../workspace/types';
 import { searchDecisions } from '../workspace/decisions';
 import { type HelpEntry, type QuestionHit, QUESTION_TEXT, asksQuestion, searchHelp, searchQuestions } from '../workspace/help';
 import { Icon } from './Icon';
+import { DocKindIcon } from './DocLook';
 import { WEB_TEXT } from '../workspace/terms';
 import { helpIcon } from '../workspace/icons';
 import { PIC_TEXT, picFor } from '../workspace/termPics';
@@ -531,7 +532,9 @@ export function Search(props: Props) {
           DOC_TEXT.searchLabel(d.name, kind),
           <>
             <span className="search__title">
-              <Icon name="doc" className="icon search__icon" />
+              <span className="search__icon">
+                <DocKindIcon ws={ws} kind={d.kind} size={16} />
+              </span>
               {d.name}
               {kindTag('doc')}
             </span>

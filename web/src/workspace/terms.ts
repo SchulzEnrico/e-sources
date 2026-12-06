@@ -8903,6 +8903,27 @@ export const KEPT_TEXT = {
   rowHint: 'In dieser Aufgabe wartet ein ungespeicherter Entwurf (z. B. ein Kommentar).',
 };
 
+/** V313 (F-275, Doc V312): Farbe und Symbol je Dokumentart – Zeichen an Notizen, Einstellung „Dokumentfarben“. */
+export const DOC_LOOK_TEXT = {
+  head: 'Dokumentfarben',
+  intro: 'Jede Dokumentart hat eine Farbe und ein eigenes Symbol – am Dokument einer Notiz, an Zeilen und Karten, in der Library und in der Dokumente-Liste. Die Farben gelten auf allen Geräten. In jeder Darstellung wird eine Farbe, die zu blass wäre, so weit aufgehellt oder abgedunkelt, dass sie gut sichtbar bleibt.',
+  own: (kind: string) => `Farbe für ${kind} wählen`,
+  isOwn: 'eigene Farbe',
+  isStd: 'Standard',
+  tuned: 'hier angepasst',
+  tunedHint: (shown: string) => `In dieser Darstellung wird die Farbe als ${shown} gezeigt, damit Rand und Symbol mindestens 3 : 1 Kontrast haben.`,
+  resetOne: (kind: string) => `${kind} auf Standard`,
+  reset: 'Auf Standard zurücksetzen',
+  resetHint: 'Alle Dokumentarten bekommen wieder ihre Standardfarbe',
+  said: (kind: string, hex: string) => `${kind}: Farbe ${hex}.`,
+  saidStd: (kind: string) => `${kind}: wieder Standardfarbe.`,
+  resetDone: 'Alle Dokumentfarben stehen wieder auf Standard.',
+  chip: (kind: string, name: string) => `Dokument, ${kind}: ${name}`,
+  sign: (n: number, kinds: string) => `${n === 1 ? '1 Dokument' : `${n} Dokumente`} (${kinds})`,
+  toSettings: 'Farben …',
+  toSettingsHint: 'Farben der Dokumentarten ändern – Zahnrad › Darstellung › Dokumentfarben',
+};
+
 /** V304 (Rettung) / V306: frühere Fassungen des Gists im Abgleich – Texte (vorher fest in Sync.tsx). */
 export const GIST_VERSIONS_TEXT = {
   open: 'Frühere Fassungen …',

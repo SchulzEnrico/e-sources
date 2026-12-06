@@ -102,6 +102,7 @@ import { SlotMachine } from './components/SlotMachine';
 import { type Cleanup, type InviteWhy, type RedundantSlot, INVITE_KEY, INVITE_LATER, INVITE_PAUSE, dupCount, inviteWhy } from './workspace/jackpot';
 import { TOUR_EVENT, type TourId, requestTour, setTourSeen, setToursAuto, tourAutoStart, tourRequestedAuto, toursAuto } from './workspace/tour';
 import { Design } from './components/Design';
+import { DOC_COLORS_EVENT, DocColors, shareDocColors } from './components/DocLook';
 import { CONTENT_WIDTH_DEFAULT, CONTENT_WIDTH_KEY, contentVars, parseContentWidth, type ContentWidth } from './workspace/contentWidth';
 import { WIDTH_TEXT } from './workspace/terms';
 import { type HelpEntry, browserExportLine } from './workspace/help';
@@ -623,6 +624,8 @@ function DeskApp(props: DeskProps) {
   };
   /** F-174: Dialog „Design anpassen“. */
   const [design, setDesign] = useState(false);
+  // V313 (F-275): Sprung vom Dokument-Chip zu Zahnrad › Darstellung › „Dokumentfarben“ (Zähler je Sprung)
+  const [designDocs, setDesignDocs] = useState(0);
   useEffect(() => {
     if (PROBE || win || !tourAutoStart('start')) return;
     const t = window.setTimeout(() => setTour('start', true), 800);
@@ -645,7 +648,8 @@ function DeskApp(props: DeskProps) {
       setTour((t) => (t === 'design' ? null : t));
       return;
     }
-    if (PROBE || tour || !tourAutoStart('design')) return;
+    // V313: vom Dokument-Chip gesprungen – keine Tour, der Fokus gehört der Farbwahl
+    if (PROBE || tour || designDocs || !tourAutoStart('design')) return;
     const t = window.setTimeout(() => setTour((x) => x ?? 'design', true), 300);
     return () => window.clearTimeout(t);
   }, [design]);
@@ -3550,6 +3554,16 @@ function DeskApp(props: DeskProps) {
   };
   // V189 (F-148 D1, W2/W3): Dokument öffnen – Datei vom Gerät in den Gerätespeicher, Verweis in Workspace.docs
   const [docOpen, setDocOpen] = useState<string | null>(null);
+  // V313 (F-275): Dokumentfarben für Stellen ohne Arbeitsstand teilen; Sprung zur Einstellung
+  useEffect(() => shareDocColors(ws.docColors), [ws.docColors]);
+  useEffect(() => {
+    const on = () => {
+      setDesign(true);
+      setDesignDocs((x) => x + 1);
+    };
+    window.addEventListener(DOC_COLORS_EVENT, on);
+    return () => window.removeEventListener(DOC_COLORS_EVENT, on);
+  }, []);
   // V192 (F-148 D1-Reste): Dokument aus Notiz-Chips oder Cockpit „Notizen“ › Dokumente öffnen
   useEffect(() => {
     const on = (e: Event) => {
@@ -6333,7 +6347,8 @@ function DeskApp(props: DeskProps) {
             notify(DESK_LOOK_TEXT.nowFollows(winLabel));
           }} onClose={() => {
             setDesign(false);
-          }} onTour={startDesignTour}>
+            setDesignDocs(0);
+          }} onTour={startDesignTour} focusDocs={designDocs} docColors={<DocColors ws={ws} dispatch={dispatch} onSay={sayLive} />}>
           {tour === 'design' && <Tour key="design" tour="design" auto={tourAuto} onClose={() => setTour(null)} onAutoOff={() => setAutoTours(false)} onAction={() => window.setTimeout(startColorsTour, 0)} />}
         </Design>
       )}

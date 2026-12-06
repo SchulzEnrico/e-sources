@@ -35,6 +35,8 @@ import { CardCover } from './CardCover';
 import { CardFields } from './CardFields';
 import { StarMark } from './StarMark';
 import { Icon } from './Icon';
+import { DocSign } from './DocLook';
+import * as DL from '../workspace/docLook';
 import * as RS from '../workspace/rowSigns';
 import * as CS from '../workspace/commentSeen';
 import { useDraftsVersion } from './useKeptDraft';
@@ -343,6 +345,8 @@ export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
   // V93 (Q10): Büroklammer + Zahl, wenn die Notiz Quellen hat (wie Trello-Anhänge)
   const src = n.sources?.length ?? 0;
   if (src) out.push(<span key="s" className="sign" title={NS.SOURCE_LINK_TEXT.clip(src)} aria-label={NS.SOURCE_LINK_TEXT.clip(src)}><Icon name="clip" size={11} /> {src}</span>);
+  // V313 (F-275): Dokumente – farbige Büroklammer mit Zahl und Symbol der Art (Quellen bleiben neutral)
+  if (DL.docSignOf(ws, n)) out.push(<DocSign key="doc" ws={ws} n={n} />);
   const p = No.progress(ws, n.id);
   if (p.total) out.push(<span key="p" className="sign" title={SHEET_TEXT.sub(p.done, p.total)}>{p.done}/{p.total}</span>);
   // V303 (Wunsch Enrico 06.12.): Kommentare, Erwähnungen und ungespeicherter Entwurf direkt in der Zeile
@@ -372,6 +376,8 @@ export function CommentSigns({ ws, n, wait = true }: { ws: Workspace; n: Note; w
   if (rs.comments) out.push(<span key="cm" className="sign sign--cm" title={ROW_SIGN_TEXT.comments(rs.comments)} aria-label={ROW_SIGN_TEXT.comments(rs.comments)}><Icon name="comment" size={11} /> {rs.comments}</span>);
   if (rs.mentions.length) out.push(<span key="at" className="sign sign--at" title={ROW_SIGN_TEXT.mentions(rs.mentions)} aria-label={ROW_SIGN_TEXT.mentions(rs.mentions)}>{RS.mentionShort(rs.mentions)}</span>);
   if (rs.draft) out.push(<span key="dr" className="sign draft__chip" title={KEPT_TEXT.rowHint}>✎ {KEPT_TEXT.row}</span>);
+  // V313 (F-275): Dokumente auch im Notizblock, in der Bibliothek und in „Alle Aufgaben“ (gleicher Aufbau)
+  if (DL.docSignOf(ws, n)) out.push(<DocSign key="doc" ws={ws} n={n} />);
   if (!out.length && !CS.newsForMe(ws, n).length) return null;
   return (
     <span className="csigns">

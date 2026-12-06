@@ -9,6 +9,7 @@ import { CATEGORY_ICONS } from './icons';
 import { parseFit, parseZoom } from './zoom';
 import { parseCalendar } from './calendar';
 import { parseTagColors } from './tags';
+import { parseDocColors } from './docLook';
 import { parseDeskProjects } from './deskProject';
 import { parseBoardTemplates } from './boardTemplates';
 import { parseFeedback, parseFeedbackPrefs, parseWheels } from './feedback';
@@ -420,6 +421,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const calendar = parseCalendar(data.calendar);
   // V122 (F-231 K4): gemeinsame Tag-Farben
   const tagColors = parseTagColors(data.tagColors);
+  const docColors = parseDocColors(data.docColors); // V313 (F-275)
   // V117 (Inside): Bindungen nur an vorhandene Desks und Projekte
   const deskProjects = parseDeskProjects(data.deskProjects, winIds, new Set(projects.map((p) => p.id)));
   // F-222 (N11): Entscheidungen, Projekt-Bezug nur auf vorhandene Projekte
@@ -450,6 +452,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(wheels ? { wheels } : {}),
     ...(calendar ? { calendar } : {}),
     ...(tagColors ? { tagColors } : {}),
+    ...(docColors ? { docColors } : {}),
     ...(deskProjects ? { deskProjects } : {}),
     ...(boardTemplates.length ? { boardTemplates } : {}),
     ...(pads.length ? { pads: carrySpaces(data.pads, pads, spaceIds) } : {}),

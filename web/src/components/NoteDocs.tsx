@@ -12,7 +12,7 @@ import type { Action } from '../workspace/useWorkspace';
 import type { DocFile } from '../workspace/docs';
 import type { Note, Workspace } from '../workspace/types';
 import * as Dc from '../workspace/docs';
-import { DOC_TEXT, NOTE_DOCS_TEXT as TX, TASKS_TEXT } from '../workspace/terms';
+import { DOC_LOOK_TEXT as DLT, DOC_TEXT, NOTE_DOCS_TEXT as TX, TASKS_TEXT } from '../workspace/terms';
 import * as DB from '../workspace/docBulk';
 import * as Pj from '../workspace/projects';
 import { titleOf } from '../workspace/notes';
@@ -20,6 +20,8 @@ import { NoticeLine, useNotice } from './SheetViews';
 import { SortWheel, useDocSort } from './SortWheel';
 import * as LS from '../workspace/listSort';
 import { Icon } from './Icon';
+import { DocKindIcon, openDocColors, toneStyle, useDocTones } from './DocLook';
+import * as DL from '../workspace/docLook';
 
 export const openDoc = (id: string) => window.dispatchEvent(new CustomEvent(Dc.DOC_OPEN_EVENT, { detail: id }));
 const kindName = (d: DocFile) => DOC_TEXT.kinds[d.kind] ?? d.kind;
@@ -32,6 +34,7 @@ export const dragDoc = (e: DragEvent, d: DocFile) => {
 
 export function NoteDocChips({ ws, note, dispatch, by, dropRef }: { ws: Workspace; note: Note; dispatch: Dispatch<Action>; by?: string; dropRef?: MutableRefObject<((id: string) => void) | null> }) {
   const docs = Dc.docsOfNote(ws, note);
+  const tones = useDocTones(ws);
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -99,9 +102,12 @@ export function NoteDocChips({ ws, note, dispatch, by, dropRef }: { ws: Workspac
       }}
     >
       {docs.map((d) => (
-        <span key={d.id} className="ndocs__chip">
-          <button type="button" className="ndocs__open" onClick={() => openDoc(d.id)} draggable onDragStart={(e) => dragDoc(e, d)} title={TX.open(d.name)} aria-label={`${TX.open(d.name)} (${kindName(d)})`}>
-            <Icon name="doc" size={13} />
+        <span key={d.id} className="ndocs__chip ndocs__chip--kind" style={toneStyle(tones(d.kind))} data-kind={d.kind}>
+          {/* V313 (F-275): farbiger Chip – Fläche getönt, Rand kräftig, großes Symbol, Name fett; Ansage „Dokument, Word: Name“ */}
+          <button type="button" className="ndocs__open" onClick={() => openDoc(d.id)} draggable onDragStart={(e) => dragDoc(e, d)} title={TX.open(d.name)} aria-label={`${DLT.chip(kindName(d), d.name)} – ${TX.open(d.name)}`}>
+            <span className="dkind dkind--big" aria-hidden="true">
+              <Icon name={DL.DOC_ICON[d.kind]} size={18} />
+            </span>
             <span className="ndocs__name">{d.name}</span>
             <span className="ndocs__kind">{kindName(d)}</span>
           </button>
@@ -117,6 +123,12 @@ export function NoteDocChips({ ws, note, dispatch, by, dropRef }: { ws: Workspac
       <button ref={addBtn} type="button" className="ndocs__add" onClick={() => setAdding((x) => !x)} aria-expanded={adding} title={TX.addHint}>
         {TX.add}
       </button>
+      {/* V313 (F-275, Option 3): am Chip ein Sprung zur Einstellung – die Farben selbst stehen im Zahnrad › Darstellung */}
+      {docs.length > 0 && (
+        <button type="button" className="ndocs__colors" onClick={openDocColors} title={DLT.toSettingsHint}>
+          {DLT.toSettings}
+        </button>
+      )}
       {over && <span className="ndocs__drop">{TX.drop}</span>}
       {adding && (
         <div className="ndocs__pick" onKeyDown={listKey}>
@@ -139,7 +151,7 @@ export function NoteDocChips({ ws, note, dispatch, by, dropRef }: { ws: Workspac
             {choices.map((d) => (
               <li key={d.id}>
                 <button type="button" onClick={() => attach(d)}>
-                  <Icon name="doc" size={13} /> {d.name} <span className="ndocs__kind">{kindName(d)}</span>
+                  <DocKindIcon ws={ws} kind={d.kind} size={14} /> {d.name} <span className="ndocs__kind">{kindName(d)}</span>
                 </button>
               </li>
             ))}
@@ -393,7 +405,7 @@ export function DocsList({ ws, query, onStage, dispatch, say }: { ws: Workspace;
                       {on ? '☑︎' : '☐︎'}
                     </span>
                   ) : (
-                    <Icon name="doc" size={14} />
+                    <DocKindIcon ws={ws} kind={d.kind} size={15} />
                   )}
                   <span className="dlist__name">{d.name}</span>
                   <span className="dlist__cell">{kindName(d)}</span>

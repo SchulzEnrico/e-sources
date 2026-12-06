@@ -45,13 +45,17 @@ interface Props {
   onWidth: (w: ContentWidth) => void;
   /** Tour, die im Dialog laufen soll (wird hineingereicht, damit sie über dem Dialog liegt). */
   children?: ReactNode;
+  /** V313 (F-275): Abschnitt „Dokumentfarben“ (gilt für den Arbeitsstand, nicht je Desk). */
+  docColors?: ReactNode;
+  /** V313: Sprung vom Dokument-Chip – Fokus auf „Dokumentfarben“ statt auf das erste Rad; Zähler je Sprung. */
+  focusDocs?: number;
 }
 
 
 /** V92 (Enrico): Rad = moderne Darstellungen, darunter die alten Systeme einzeln. */
 const MODERN = THEMES.filter((t) => t.group === 'Modern');
 const RETRO = THEMES.filter((t) => t.group === 'Retro');
-export function Design({ look, warning, onLook, desk, main, own, onFollowMain, tinted, onResetTints, now, onRestore, onClose, onTour, width, onWidth, children }: Props) {
+export function Design({ look, warning, onLook, desk, main, own, onFollowMain, tinted, onResetTints, now, onRestore, onClose, onTour, width, onWidth, children, docColors, focusDocs }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
   const first = useRef<HTMLDivElement>(null); // V83: Rad „Darstellung“ (erstes Bedienelement)
   // F-191: Stand beim Öffnen – „Zurücksetzen“ nur, wenn sich seitdem etwas geändert hat
@@ -67,9 +71,16 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
     if (!d) return;
     const back = document.activeElement as HTMLElement | null;
     if (!d.open) d.showModal();
-    first.current?.querySelector<HTMLElement>('.mwheel')?.focus();
+    if (!focusDocs) first.current?.querySelector<HTMLElement>('.mwheel')?.focus();
     return () => back?.focus?.();
   }, []);
+  // V313 (F-275): vom Dokument-Chip – Abschnitt „Dokumentfarben“ zeigen, Fokus auf die erste Farbwahl
+  useEffect(() => {
+    if (!focusDocs) return;
+    const sec = dlg.current?.querySelector<HTMLElement>('[data-doc-colors]');
+    sec?.scrollIntoView({ block: 'start' });
+    sec?.querySelector<HTMLElement>('[data-dcol][tabindex="0"]')?.focus({ preventScroll: true });
+  }, [focusDocs]);
 
   return (
     <dialog
@@ -209,6 +220,7 @@ export function Design({ look, warning, onLook, desk, main, own, onFollowMain, t
           )}
           <p className="design__widthnote">{LANG_TEXT.note}</p>
         </section>
+        {docColors}
         {/* F-162: Farben aller Slots und Portale dieses Desks zurücksetzen */}
         <section className="design__group design__tints" aria-labelledby="design-tints">
           <h3 id="design-tints" className="help__group">

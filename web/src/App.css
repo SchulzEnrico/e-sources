@@ -2061,7 +2061,7 @@ button.is-off:hover,
   border-radius: 9px;
   background: rgba(var(--glass), 0.8);
   border: 1px solid var(--line);
-  opacity: 0.55;
+  opacity: 0.7; /* V313: 0.55 ergab in Hell nur 4 : 1 für „123“ */
   transition: opacity 0.15s;
 }
 .ruler__tools:hover {
@@ -14101,20 +14101,20 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .kpick { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-start; width: 100%; }
 .kpick__main { display: grid; gap: 8px; flex: 1 1 220px; min-width: 0; }
 .kpick__colors { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.kpick .kpick__sw { position: relative; width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c, transparent); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); cursor: pointer; }
-.kpick .kpick__sw[aria-checked='true'], .kpick .kpick__own.is-on { border-color: var(--strong); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.7); }
-.kpick .kpick__sw:focus-visible, .kpick .kpick__own:focus-within { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
+:is(.kpick, .dcol) .kpick__sw { position: relative; width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c, transparent); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); cursor: pointer; }
+:is(.kpick, .dcol) .kpick__sw[aria-checked='true'], :is(.kpick, .dcol) .kpick__own.is-on { border-color: var(--strong); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.7); }
+:is(.kpick, .dcol) .kpick__sw:focus-visible, :is(.kpick, .dcol) .kpick__own:focus-within { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
 /* eigene Farbe: Regenbogenring, solange keine gemischt ist; „+“ mittig */
-.kpick .kpick__own { display: inline-grid; place-items: center; background: conic-gradient(#e5484d, #f5d90a, #30a46c, #0b6e75, #1d5fd1, #6b3fc4, #a3245f, #e5484d); }
-.kpick .kpick__own.is-on { background: var(--c); }
+:is(.kpick, .dcol) .kpick__own { display: inline-grid; place-items: center; background: conic-gradient(#e5484d, #f5d90a, #30a46c, #0b6e75, #1d5fd1, #6b3fc4, #a3245f, #e5484d); }
+:is(.kpick, .dcol) .kpick__own.is-on { background: var(--c); }
 .kpick__own input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .kpick__own span { font-weight: 800; font-size: 15px; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); pointer-events: none; }
 .kpick__photo { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
 .kpick__label { font-size: 13px; color: var(--muted); }
 .kpick__said { margin: 0; min-height: 1.2em; font-size: 12px; }
 @media (forced-colors: active) {
-  .kpick .kpick__sw { forced-color-adjust: none; border-color: CanvasText; }
-  .kpick .kpick__sw[aria-checked='true'], .kpick .kpick__own.is-on { outline: 3px solid Highlight; }
+  :is(.kpick, .dcol) .kpick__sw { forced-color-adjust: none; border-color: CanvasText; }
+  :is(.kpick, .dcol) .kpick__sw[aria-checked='true'], :is(.kpick, .dcol) .kpick__own.is-on { outline: 3px solid Highlight; }
 }
 
 /* V305 (Enrico V303 09:42 „innere Rundung stört“, „innen eckig“): Inhaltsfläche in Pads und Slots ohne eigene Rundung –
@@ -14226,3 +14226,37 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
    die Leiste geht optisch bis an den Rand. */
 .cardwin__box .note,
 .pad .nblock__main > .note { scrollbar-width: thin; scrollbar-color: rgba(var(--tint), 0.45) transparent; }
+
+/* V313 (F-275, Doc V312): Farbe und Symbol je Dokumentart – --dc = Farbe der Art, für die Darstellung angepasst
+   (Rand und Symbol ≥ 3 : 1), --dcf = leicht getönte Fläche. Schrift bleibt in Schriftfarbe; Farbe nie allein. */
+.dkind { display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--dc, currentColor); }
+.dkind--big .icon { width: 18px; height: 18px; }
+.ndocs__chip--kind { border: 2px solid var(--dc); background: var(--dcf); }
+.ndocs__chip--kind .ndocs__open { padding: 4px 10px 4px 7px; gap: 6px; }
+.ndocs__chip--kind .ndocs__name { font-weight: 600; color: var(--strong); }
+.ndocs__chip--kind .ndocs__kind { color: var(--text); }
+.ndocs__chip--kind .ndocs__x { border-left: 1px solid var(--dc); }
+.ndocs__chip--kind .ndocs__open:focus-visible, .ndocs__chip--kind .ndocs__x:focus-visible { outline: 2px solid var(--dc); outline-offset: -3px; }
+.ndocs__colors { padding: 3px 10px; border-radius: 999px; font-size: var(--fs-aside); }
+.sign--doc { border-color: var(--dc); background: var(--dcf); color: var(--text); }
+.sign--doc .icon { color: var(--dc); }
+.note__detbtn .sign--doc { margin-left: 6px; }
+.search__icon .dkind { vertical-align: -3px; }
+.pad__tab .dkind, .docv__bar .dkind { margin-right: 2px; }
+.dcol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dcol__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 8px; border-left: 4px solid var(--dc); border-radius: 6px; background: var(--dcf); }
+.dcol__name { display: inline-flex; align-items: center; gap: 8px; min-width: 15em; color: var(--strong); }
+.dcol__state { font-size: var(--fs-aside); color: var(--text); }
+.dcol__sws { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.dcol__foot { display: flex; align-items: center; gap: 10px; }
+.dcol__said { font-size: var(--fs-aside); color: var(--strong); }
+@media (forced-colors: active) {
+  .ndocs__chip--kind, .sign--doc, .dcol__row { border-color: CanvasText; background: Canvas; }
+  .dkind, .sign--doc .icon { color: CanvasText; }
+}
+
+/* V313 (Kontrast hell, Messung über die echte Einstellung): allgemeine Regel „Ampelfarbe als Schrift lesbar“ –
+   Ampel- und Linienfarben, die als Schrift oder Zeichen dienen (Knopf „+“ für neuen Tab, Größenanzeige am Lineal),
+   kommen als --fx; auf hellen Flächen wird der Farbton abgedunkelt (≥ 3 : 1 auch auf NeXTSTEP-Grau), auf dunklen bleibt er. */
+.has-fx { color: var(--fx); }
+:root:is([data-theme='light'], [data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='atari'], [data-theme='ubuntu']) .has-fx { color: color-mix(in srgb, var(--fx) 45%, #000); }

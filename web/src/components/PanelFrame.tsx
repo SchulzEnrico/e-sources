@@ -1760,12 +1760,13 @@ export function PanelFrame(p: Props) {
           <button
             type="button"
             data-ovf-keep=""
-            className="tabs__add"
+            className={`tabs__add${p.fx && tabCount < TAB_MAX ? ' has-fx' : ''}`}
             onClick={addTab}
             disabled={tabCount >= TAB_MAX}
             title={tabCount >= TAB_MAX ? H.tabMax(TAB_MAX) : `${H.newTab}${p.fx ? ` – ${p.fx.tab.text}` : ''}`}
             aria-label={`${H.newTab}${p.fx && tabCount < TAB_MAX ? `, ${p.fx.tab.text}` : ''}`}
-            style={p.fx && tabCount < TAB_MAX ? { color: p.fx.tab.color } : undefined}
+            // V313: Ampelfarbe als Variable – auf hellen Flächen dunkelt CSS sie ab (Regel „Ampel als Schrift lesbar“)
+            style={p.fx && tabCount < TAB_MAX ? ({ '--fx': p.fx.tab.color } as CSSProperties) : undefined}
             onDragOver={(e) => dragTab.current && e.preventDefault()}
             onDrop={(e) => dropTab(e, tabCount - 1)}
           >

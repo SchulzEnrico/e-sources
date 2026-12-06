@@ -114,10 +114,10 @@ describe('V312 Antworten auf Kommentare', () => {
 import * as Pl from './pruefliste';
 import { APP_VERSION } from './feedback';
 describe('V312 Prüfliste und Version', () => {
-  it('neue Punkte 162–170 am Ende', () => {
+  it('neue Punkte 162–170 (V313: Liste wächst weiter)', () => {
     const neu = Pl.PRUEFLISTE.slice(161, 170);
     expect(neu.map((p) => p.nr)).toEqual([162, 163, 164, 165, 166, 167, 168, 169, 170]);
-    expect(Pl.PRUEFLISTE.length).toBe(170);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(170);
   });
-  it('Version V312', () => expect(APP_VERSION).toBe('V312'));
+  it('Version ab V312', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(312));
 });

@@ -35,6 +35,7 @@ import { PeopleRow } from './PersonChips';
 import { mentionPersons } from '../workspace/mentionScope';
 import { recentPlaces } from '../workspace/remind';
 import { Icon } from './Icon';
+import { DocSign } from './DocLook';
 import { PrepareLine } from './ProjectDecisions';
 import { FOCUS_TIMER_TEXT, NOTE_DETAILS_TEXT as DET } from '../workspace/terms';
 import { detailLine, NOTE_DETAILS_NARROW } from '../workspace/noteDetails';
@@ -339,6 +340,8 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
           <Icon name={detOpen ? 'chevronUp' : 'chevronDown'} size={12} className="icon icon--inline" />
           <span className="note__detlabel">{DET.label}</span>
           <span className="note__detline">{detailLine(ws, n)}</span>
+          {/* V313 (F-275): bei zugeklappten Details sieht man trotzdem, dass Dokumente dranhängen */}
+          {raw && <DocSign ws={ws} n={raw} quiet />}
         </button>
       )}
       {det(<div className="note__bar">

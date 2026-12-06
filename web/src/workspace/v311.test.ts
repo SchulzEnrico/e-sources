@@ -33,7 +33,7 @@ describe('V311 Prüfliste', () => {
     const p4 = Pl.PRUEFLISTE.find((p) => p.nr === 4)!;
     expect(p4.schritte.join(' ')).toContain('„+ Notiz“');
     expect(Pl.PRUEF_ALT[4]).toHaveLength(2);
-    expect(Pl.PRUEF_REV).toBe(8);
+    expect(Pl.PRUEF_REV).toBeGreaterThanOrEqual(8); // V313: 9
   });
   it('neue Punkte 158–161 am Ende', () => {
     const neu = Pl.PRUEFLISTE.slice(157, 161);

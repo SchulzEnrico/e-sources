@@ -95,6 +95,25 @@ const tasksEn = <V,>(v: V): V =>
   (typeof v === 'string' ? toTasksEn(v) : typeof v === 'function' ? (...a: unknown[]) => tasksEn((v as (...x: unknown[]) => unknown)(...a)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tasksEn(x)])) : v) as V;
 
 export const EN: EnglishTerms = {
+  DOC_LOOK_TEXT: {
+    head: 'Document colours',
+    intro: 'Each kind of document has a colour and an icon of its own – on a note’s document, on rows and cards, in the library and in the document list. The colours apply on all devices. In each look, a colour that would be too pale is lightened or darkened just enough to stay clearly visible.',
+    own: (kind: string) => `Choose colour for ${kind}`,
+    isOwn: 'own colour',
+    isStd: 'standard',
+    tuned: 'adjusted here',
+    tunedHint: (shown: string) => `In this look the colour is shown as ${shown} so that border and icon have at least 3 : 1 contrast.`,
+    resetOne: (kind: string) => `${kind} to standard`,
+    reset: 'Reset to standard',
+    resetHint: 'All kinds of document get their standard colour back',
+    said: (kind: string, hex: string) => `${kind}: colour ${hex}.`,
+    saidStd: (kind: string) => `${kind}: standard colour again.`,
+    resetDone: 'All document colours are back to standard.',
+    chip: (kind: string, name: string) => `Document, ${kind}: ${name}`,
+    sign: (n: number, kinds: string) => `${n === 1 ? '1 document' : `${n} documents`} (${kinds})`,
+    toSettings: 'Colours …',
+    toSettingsHint: 'Change the colours of document kinds – gear › Design › Document colours',
+  },
   ROW_SIGN_TEXT: {
     comments: (n: number) => (n === 1 ? '1 comment' : `${n} comments`),
     mentions: (names: string[]) => `mentioned in comments: ${names.join(', ')}`,

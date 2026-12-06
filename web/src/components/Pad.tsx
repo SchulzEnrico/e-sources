@@ -63,6 +63,7 @@ import { openWorkPad } from './WorkPadOpen';
 import { DECISION_TEXT, DUE_TEXT } from '../workspace/terms';
 import { SaveTemplateBar, TemplatePick } from './BoardTemplates';
 import { Icon } from './Icon';
+import { DocKindIcon } from './DocLook';
 import { boardTags } from '../workspace/tags';
 import { avoidStage, overlaps } from '../workspace/stage';
 import type { FRect } from '../workspace/tree';
@@ -840,7 +841,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                       onTabKey(e, i);
                     }}
                   >
-                    <Icon name="doc" size={13} />
+                    <DocKindIcon ws={ws} kind={d.kind} size={13} />
                     <span className="pad__tabname">{d.name}</span>
                   </button>
                   <button type="button" tabIndex={-1} className="pad__tabx" title={PAD_TEXT.closeDocTab(d.name)} aria-label={PAD_TEXT.closeDocTab(d.name)} onClick={() => closeSheet(id)}>

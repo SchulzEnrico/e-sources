@@ -335,6 +335,8 @@ export interface Workspace {
   noteViews?: NoteView[];
   /** V189 (F-248/F-148): Dokumente (Word, Excel, PDF, Bild, Text) – nur Verweise, Inhalt im Gerätespeicher (docs.ts). */
   docs?: DocFile[];
+  /** V313 (F-275): eigene Farben je Dokumentart (Word, Excel …); fehlt = Standard (docLook.ts). */
+  docColors?: Partial<Record<DocFile['kind'], string>>;
   /** F-206 (v8): Pads je Desk; fehlt = keine. */
   pads?: Pad[];
   /** F-206 (v8): Pad-Plätze und Dock je Desk – geräteeigen (DEVICE_FIELDS). */

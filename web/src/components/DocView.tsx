@@ -20,6 +20,7 @@ import { MoreLine } from './MoreLine';
 import { canWriteOriginal, download, saveInApp, saveOriginal, versionBlob } from './docSave';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { DocKindIcon } from './DocLook';
 import { focusUndo } from './keepFocus';
 
 /**
@@ -463,7 +464,7 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
   return (
     <div ref={box} className={`docv${editing ? ' is-editing' : ''}`} onKeyDown={onKey}>
       <div className="docv__bar">
-        <Icon name="doc" size={16} />
+        <DocKindIcon kind={doc.kind} size={18} />
         {naming !== null ? (
           // V272 (F-267): Dokument umbenennen – am Ort, Endung bleibt, Enter übernimmt, Esc bricht ab
           <span className="docv__rename">

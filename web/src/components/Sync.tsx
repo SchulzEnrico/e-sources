@@ -111,6 +111,12 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
                   Trotzdem von dort holen
                 </button>
               )}
+              {/* V332: nur hier vorhandene Notizen/Sheets – bewusst den Stand dieses Geräts senden */}
+              {st.status === 'error' && st.error?.startsWith('Nicht abgeglichen') && (
+                <button type="button" onClick={() => void syncNow('local')}>
+                  Von hier senden
+                </button>
+              )}
               {cfg.gistId && (
                 <a href={`https://gist.github.com/${cfg.gistId}`} target="_blank" rel="noopener noreferrer">
                   {S.view}

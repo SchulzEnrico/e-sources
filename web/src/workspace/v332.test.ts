@@ -81,9 +81,25 @@ describe('V332 Word-Export', () => {
 });
 
 describe('V332 Prüfliste und Fassung', () => {
-  it('Punkt 215 Unterlisten', () => {
-    expect(Pl.PRUEFLISTE.slice(214, 215).map((p) => p.nr)).toEqual([215]);
-    expect(Pl.PRUEFLISTE.length).toBe(215);
+  it('Punkte 215 Unterlisten, 216 Abgleich', () => {
+    expect(Pl.PRUEFLISTE.slice(214, 216).map((p) => p.nr)).toEqual([215, 216]);
+    expect(Pl.PRUEFLISTE.length).toBe(216);
   });
   it('APP_VERSION V332', () => expect(APP_VERSION).toBe('V332'));
+});
+
+// V332 (Datenverlust 07.12., 4. Mal): Was es nur auf diesem Gerät gibt, geht beim Abgleich nie still verloren.
+import { onlyHere } from './gist';
+describe('V332 Abgleich – nur hier vorhanden', () => {
+  const ws = (notes: string[], views: string[] = []) => ({ notes: notes.map((id) => ({ id, title: id === 'n3' ? '' : `T ${id}`, text: '# Kundenbindung\nmehr' })), noteViews: views.map((id) => ({ id, name: `Sheet ${id}` })) }) as never;
+  it('zählt Notizen und Sheets, die dort fehlen – schon eine einzige', () => {
+    expect(onlyHere(ws(['n1', 'n2']), ws(['n1', 'n2']))).toEqual({ notes: 0, sheets: 0, names: [] });
+    const o = onlyHere(ws(['n1', 'n2', 'n3'], ['kam']), ws(['n1'], []));
+    expect(o.notes).toBe(2);
+    expect(o.sheets).toBe(1);
+    expect(o.names).toEqual(['Sheet kam', 'T n2', 'Kundenbindung']);
+  });
+  it('was nur dort steht, zählt nicht (dort Neues darf kommen)', () => {
+    expect(onlyHere(ws(['n1']), ws(['n1', 'n9'], ['x']))).toEqual({ notes: 0, sheets: 0, names: [] });
+  });
 });

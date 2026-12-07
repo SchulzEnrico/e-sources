@@ -95,6 +95,22 @@ export function planSync(localChangedAt: number, c: Pick<GistConfig, 'seen' | 's
  */
 export const conflictShrinks = (here: Workspace, there: Workspace): boolean => (here.notes ?? []).length < (there.notes ?? []).length;
 
+/**
+ * V332 (Datenverlust 07.12., 4. Mal – Notizblock „Key Account Management“ mit zwei Notizen; Enrico: „Das muss nachhaltig
+ * verbessert werden“). Allgemeine Regel „Was es nur auf diesem Gerät gibt, geht nie still verloren“: Notizen und Sheets,
+ * die hier stehen, im Abgleich aber nicht. Haben beide Seiten geändert und würde geholt, fragt der Abgleich nach, statt
+ * sie zu ersetzen – egal wie klein der Unterschied ist (die Schwelle „weniger als die Hälfte“ ließ zwei Notizen durch).
+ */
+export function onlyHere(here: Workspace, there: Workspace): { notes: number; sheets: number; names: string[] } {
+  const tn = new Set((there.notes ?? []).map((n) => n.id));
+  const tv = new Set((there.noteViews ?? []).map((v) => v.id));
+  const notes = (here.notes ?? []).filter((n) => !tn.has(n.id));
+  const sheets = (here.noteViews ?? []).filter((v) => !tv.has(v.id));
+  const nameOf = (n: { title?: string; text?: string }) => (n.title || (n.text ?? '').split('\n')[0].replace(/^[#\s*-]+/, '')).trim().slice(0, 40) || '…';
+  const names = [...sheets.map((v) => v.name || '…'), ...notes.map(nameOf)];
+  return { notes: notes.length, sheets: sheets.length, names: [...new Set(names)].slice(0, 5) };
+}
+
 /** Beide Seiten haben geändert: der neuere Stand gewinnt (bei Gleichstand dieses Gerät). */
 export function newerWins(localChangedAt: number, remoteSavedAt: string): 'push' | 'pull' {
   return Date.parse(remoteSavedAt) > localChangedAt ? 'pull' : 'push';

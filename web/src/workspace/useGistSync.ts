@@ -5,7 +5,7 @@
  */
 import { loadFailed } from './loadGuard';
 import { useEffect, useRef, useSyncExternalStore, type Dispatch } from 'react';
-import { GistError, conflictShrinks, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
+import { GistError, conflictShrinks, onlyHere, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
 import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, reseedPruefliste, storeImported } from './storage';
 import { deviceLabel } from './transfer';
 import type { Workspace } from './types';
@@ -82,6 +82,9 @@ export const shrinks = (here: Workspace, there: Workspace): boolean => countNote
  */
 const CONFLICT_TEXT = (here: number, there: number) =>
   `Nicht abgeglichen: Beide Seiten wurden geändert, hier stehen ${here} Notizen, im Abgleich ${there}. Damit nichts verloren geht, entscheide im Abgleich: „Trotzdem von dort holen“ (der Stand hier bleibt für „Rückgängig“) oder „Frühere Fassungen …“.`;
+/** V332: Text, wenn beim Holen Notizen/Sheets verloren gingen, die es nur hier gibt. */
+export const ONLY_HERE_TEXT = (o: { notes: number; sheets: number; names: string[] }) =>
+  `Nicht abgeglichen: Beide Seiten wurden geändert, und nur hier stehen ${[o.sheets ? `${o.sheets} ${o.sheets === 1 ? 'Sheet' : 'Sheets'}` : '', o.notes ? `${o.notes} ${o.notes === 1 ? 'Notiz' : 'Notizen'}` : ''].filter(Boolean).join(' und ')} (${o.names.map((x) => `„${x}“`).join(', ')}). Holen würde sie ersetzen. Entscheide im Abgleich: „Von hier senden“ (dein Stand gilt, Änderungen dort gehen verloren) oder „Trotzdem von dort holen“ (der Stand hier bleibt für „Rückgängig“).`;
 const SHRINK_TEXT = (here: number, there: number) =>
   `Nicht übernommen: Im Abgleich stehen nur ${there} Notizen, hier ${here}. Nur wenn das so gewollt ist: im Abgleich „Trotzdem von dort holen“.`;
 
@@ -135,6 +138,11 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         // V329: bei Änderungen auf beiden Seiten nie den kleineren Stand still hochladen
         if (both && plan === 'push' && force !== 'local' && conflictShrinks(wsRef.current, remote!.workspace)) {
           return set({ status: 'error', at: state.at, error: CONFLICT_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });
+        }
+        // V332: bei Änderungen auf beiden Seiten nie still ersetzen, was es nur hier gibt (Notizen, Sheets)
+        if (both && plan === 'pull' && force !== 'remote') {
+          const o = onlyHere(wsRef.current, remote!.workspace);
+          if (o.notes || o.sheets) return set({ status: 'error', at: state.at, error: ONLY_HERE_TEXT(o) });
         }
         // V304 (Datenverlust 06.12.): ein Stand mit viel weniger Notizen wird nicht still übernommen
         if (plan === 'pull' && force !== 'remote' && shrinks(wsRef.current, remote!.workspace)) {

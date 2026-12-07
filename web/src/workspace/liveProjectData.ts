@@ -181,6 +181,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-267", "title": "Startklar für die Testphase ab 07.12.2026", "state": "part", "group": "Fokus und Timer", "chats": 17, "day": "2026-12-07", "base": false},
   {"f": "F-268", "title": "Notizen verknüpfen (Recherche) – Entscheidung Doc V282 (https://claude.ai/artifact/C8L3kQn", "state": "done", "group": "Fokus und Timer", "chats": 10, "day": "2026-12-05", "base": false},
   {"f": "F-277", "title": "**Unterlisten in Notizen** (Enrico 07.12.2026 11:52, Chat V332", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-07", "base": false},
+  {"f": "F-278", "title": "**Abgleich auf mehreren Geräten – Zusammenführen statt Ersetzen** (Enrico 07.12.2026 12:59", "state": "open", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-07", "base": false},
   {"f": "F-269", "title": "Prüfliste als Aufgaben in E-Sources (Enrico 05.12.2026, 18:17/18:19", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-05", "base": false},
   {"f": "F-270", "title": "Sheet wählt, ob es in „Alle Aufgaben“ steht (Vorschlag Claude V286, offen aus V285", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
   {"f": "F-271", "title": "Wiederkehrende Aufgaben (Vorschlag Claude V287, Schwerpunkt Tasks; wie Todoist/Things – bi", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
@@ -300,5 +301,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 52, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254", "F-255", "F-256", "F-257", "F-258", "F-259", "F-260", "F-261", "F-262", "F-263", "F-265", "F-266", "F-264"], "title": "Fokus und Timer: 14 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 72, "done": 13},
   {"no": 53, "day": "2026-12-01", "group": "Toolbox und Integrationen", "fs": ["F-116"], "title": "F-116 Drei Ebenen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 22, "done": 1},
   {"no": 54, "day": "2026-12-05", "group": "Fokus und Timer", "fs": ["F-268", "F-269"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 24, "done": 2},
-  {"no": 55, "day": "2026-12-07", "group": "Fokus und Timer", "fs": ["F-267", "F-277"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 36, "done": 1},
+  {"no": 55, "day": "2026-12-07", "group": "Fokus und Timer", "fs": ["F-267", "F-277", "F-278"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 40, "done": 1},
 ];

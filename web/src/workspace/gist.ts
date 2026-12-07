@@ -12,6 +12,7 @@
  */
 import { FILE_NAME, readTransferFile, toTransferFile, type TransferFile } from './transfer';
 import { PROBE } from './probe';
+import { DEMO } from './demoMode';
 import type { Workspace } from './types';
 import { loadFailed } from './loadGuard';
 
@@ -43,7 +44,8 @@ export interface GistConfig {
  * der Online-Fassung; localhost ist Testumgebung. In den Tests (MODE „test“) bleibt der Abgleich prüfbar.
  */
 export const LOCAL_DEV = import.meta.env?.DEV === true && import.meta.env?.MODE !== 'test';
-const OFF = (typeof window !== 'undefined' && window.self !== window.top) || PROBE || LOCAL_DEV;
+// V334: der Demo-Bereich „Beispiel-CRM“ gleicht nie ab
+const OFF = (typeof window !== 'undefined' && window.self !== window.top) || PROBE || DEMO || LOCAL_DEV;
 
 export function loadGist(): GistConfig | null {
   if (OFF) return null;

@@ -78,6 +78,7 @@ import * as Psp from './psp';
 import * as Sc from './schedule';
 import * as Gt from './gantt';
 import * as Fb from './feedback';
+import * as Crm from './crm';
 import * as Dc from './decisions';
 import * as Pr from './prepare';
 /** V108 (F-222 E2): Namen für vorbereitete Entscheidungen – als Listen, damit die Aktion nur Daten trägt. */
@@ -382,6 +383,8 @@ export type Action =
   /* F-221 (V102): Feedback */
   | { type: 'fbAdd'; id: string; v: Fb.NewFeedback; at: string }
   | { type: 'fbEdit'; id: string; patch: Fb.FeedbackPatch }
+  /** V334 (P-01 B1–B4): Kundenfeedback – Absender, NPS, Thema, Rückmeldung, Themen und Paarvergleich */
+  | { type: 'crm'; o: Crm.CrmOp; at: string }
   | { type: 'fbState'; id: string; state: Fb.FeedbackStateName; why?: string; by?: string }
   | { type: 'fbMark'; id: string; kind: 'note' | 'decision' | 'ref'; text: string; by?: string }
   | { type: 'fbTo'; id: string; to: string; from: string; toName: string; by?: string }
@@ -902,6 +905,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return Fb.addFeedback(ws, a.v, { id: a.id, now: new Date(a.at) })?.ws ?? ws;
     case 'fbEdit':
       return Fb.editFeedback(ws, a.id, a.patch);
+    case 'crm':
+      return Crm.crmEdit(ws, a.o, new Date(a.at));
     case 'dcAdd':
       return Dc.addDecision(ws, { title: a.title, projectId: a.projectId }, { id: a.id, ids: a.ids, now: new Date(a.at), names: { criterion: (n) => a.names.criterion[n - 1] ?? `${n}`, option: (n) => a.names.option[n - 1] ?? `${n}` } })?.ws ?? ws;
     case 'dcExample': {

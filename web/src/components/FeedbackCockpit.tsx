@@ -15,6 +15,20 @@ import { FEEDBACK_CARD_TEXT as C, FEEDBACK_COCKPIT_TEXT as K, FEEDBACK_TEXT as T
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 import { FeedbackCard, loadTriage, saveTriage } from './FeedbackCard';
+import { CrmView } from './CrmView';
+import { CRM_TEXT as R } from '../workspace/terms';
+import { DEMO } from '../workspace/demoMode';
+
+// V334 (Doc P-01 B1–B4): Sicht „Meldungen“ oder „Kunden (CRM)“ – je Gerät gemerkt, im Demo-Bereich ab Werk CRM
+const VIEW_KEY = 'esource.fbView.v1';
+function loadView(): 'board' | 'crm' {
+  try {
+    const v = localStorage.getItem(DEMO ? `${VIEW_KEY}.demo` : VIEW_KEY);
+    return v === 'board' || v === 'crm' ? v : DEMO ? 'crm' : 'board';
+  } catch {
+    return DEMO ? 'crm' : 'board';
+  }
+}
 
 const ALL = 'all';
 
@@ -40,6 +54,15 @@ export function FeedbackCockpit(props: { ws: Workspace; dispatch: Dispatch<Actio
   const [card, setCard] = useState<string | null>(props.startId ?? null);
   const [onlyNew, setOnlyNew] = useState(false);
   const [triageOn, setTriageRaw] = useState(loadTriage);
+  const [view, setViewRaw] = useState(loadView);
+  const setView = (v: 'board' | 'crm') => {
+    setViewRaw(v);
+    try {
+      localStorage.setItem(DEMO ? `${VIEW_KEY}.demo` : VIEW_KEY, v);
+    } catch {
+      /* nur bis zum Neuladen */
+    }
+  };
   // V105 (F-224 R1–R3): „Bearbeitung“ nur mit der Befugnis „Feedback bearbeiten“ – ohne sie gibt es den Schalter nicht
   const may = canTriage(ws);
   const triage = may && triageOn;
@@ -174,6 +197,21 @@ export function FeedbackCockpit(props: { ws: Workspace; dispatch: Dispatch<Actio
   return (
     <section className="fbb" aria-label={K.region}>
       {!props.project && <p className="fbb__intro">{triage ? K.intro : K.introUser}</p>}
+      {!props.project && (
+        <div className="fbb__view fbc__wheel">
+          <span className="fbq__label">{R.viewLabel}</span>
+          <ModeWheel
+            label={R.viewWheel}
+            options={[{ id: 'board', name: R.viewBoard, hint: R.viewBoardHint }, { id: 'crm', name: R.viewCrm, hint: R.viewCrmHint }]}
+            value={view}
+            onChange={(v) => setView(v as 'board' | 'crm')}
+          />
+        </div>
+      )}
+      {view === 'crm' && !props.project ? (
+        <CrmView ws={ws} dispatch={dispatch} say={say} onOpen={setCard} />
+      ) : (
+        <>
       <div className="fbb__bar">
         <div className="fbc__wheel">
           <span className="fbq__label">{K.kindFilter}</span>
@@ -362,6 +400,8 @@ export function FeedbackCockpit(props: { ws: Workspace; dispatch: Dispatch<Actio
       
       </div>}
       <p id="fbb-keys" className="fbb__keys">{triage ? K.keys : K.keysUser}</p>
+        </>
+      )}
       {card && (
         <FeedbackCard
           ws={ws}

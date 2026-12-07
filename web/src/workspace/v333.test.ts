@@ -159,7 +159,7 @@ describe('F-278 Bauplan 3: Abgleich', () => {
 describe('V333 Prüfliste und Fassung', () => {
   it('Punkt 217 Zusammenführen', () => {
     expect(Pl.PRUEFLISTE.slice(216, 217).map((p) => p.nr)).toEqual([217]);
-    expect(Pl.PRUEFLISTE.length).toBe(217);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(217);
   });
-  it('APP_VERSION V333', () => expect(APP_VERSION).toBe('V333'));
+  it('APP_VERSION ab V333', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(333));
 });

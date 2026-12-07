@@ -18,7 +18,7 @@ import { unionTrail } from './staleMerge';
 import type { NoteEvent, SyncStamps, Workspace } from './types';
 
 /** Listen, deren Einträge einzeln zusammengeführt werden (Notizen, Sheets, Dokumente, Projekte mit Vorgängen, Personen, Meldungen, Entscheidungen). */
-export const SYNC_LISTS = ['notes', 'noteViews', 'docs', 'projects', 'persons', 'feedback', 'decisions'] as const;
+export const SYNC_LISTS = ['notes', 'noteViews', 'docs', 'projects', 'persons', 'feedback', 'decisions', 'topics'] as const;
 export type SyncList = (typeof SYNC_LISTS)[number];
 
 /** Z5: Löschvermerke und Zeitstempel gelten 30 Tage. */

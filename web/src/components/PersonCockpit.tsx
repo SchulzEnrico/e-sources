@@ -8,6 +8,9 @@
  * Tastatur (NF-03): Pfeile/Pos1/Ende wandern in der Tabelle, Enter springt in die Ressourceninformationen.
  */
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import * as Crm from '../workspace/crm';
+import { FILE_LABELS } from '../workspace/feedback';
+import { CRM_TEXT } from '../workspace/terms';
 import type { Action } from '../workspace/useWorkspace';
 import type { Person, PersonRight, Workspace } from '../workspace/types';
 import * as Ps from '../workspace/persons';
@@ -358,6 +361,33 @@ function ResourceInfo({ ws, p, day, dispatch, say, boxRef, onRename, onRemove }:
             ))}
           </select>
         </label>
+        {/* V334 (Doc P-01 B1): Kunde der Person – ihre Rückmeldungen zählen im Cockpit „Feedback“ › „Kunden (CRM)“ für ihn */}
+        {p.kind !== 'team' && p.kind !== 'assistant' && (
+          <label className="layouts__label" title={CRM_TEXT.customerHint}>
+            {CRM_TEXT.customer}
+            <input
+              key={`cust-${p.id}-${p.customer ?? ''}`}
+              defaultValue={p.customer ?? ''}
+              maxLength={120}
+              placeholder={CRM_TEXT.customerPh}
+              onBlur={(e) => e.target.value.trim() !== (p.customer ?? '') && edit({ customer: e.target.value.trim() || undefined })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())}
+            />
+          </label>
+        )}
+        {Crm.feedbackFrom(ws, p.id).length > 0 && (
+          <div className="pc__fb">
+            <span className="layouts__label">{CRM_TEXT.theirs(Crm.feedbackFrom(ws, p.id).length)}</span>
+            <ul>
+              {Crm.feedbackFrom(ws, p.id).map((f) => (
+                <li key={f.id}>
+                  {f.title}
+                  {f.nps !== undefined ? ` · ${CRM_TEXT.npsShort(f.nps)}` : ''} · {FILE_LABELS.state[f.state]}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <label className="layouts__label" title={explain(TERMS.capacity)}>
           {T.capacity}
           <input

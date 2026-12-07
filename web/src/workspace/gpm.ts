@@ -491,9 +491,9 @@ export function parseRiskGpm(o: Record<string, unknown>): Pick<NoteRisk, 'chance
   return tidy({ chance: o.chance === true ? true : undefined, ew: pct(o.ew), impact: money(o.impact), measures: parseMeasures(o.measures) });
 }
 /** Felder an Personen. */
-export function parsePersonGpm(r: Record<string, unknown>): Pick<Person, 'rate' | 'org' | 'qual' | 'group' | 'surcharge'> {
+export function parsePersonGpm(r: Record<string, unknown>): Pick<Person, 'rate' | 'org' | 'qual' | 'group' | 'surcharge' | 'customer'> {
   const s = typeof r.surcharge === 'number' && Number.isFinite(r.surcharge) && r.surcharge >= 0 && r.surcharge <= 1000 ? Math.round(r.surcharge * 100) / 100 : undefined;
-  return tidy({ rate: money(r.rate), org: txt(r.org, 200), qual: txt(r.qual, 300), group: txt(r.group, 100), surcharge: s });
+  return tidy({ rate: money(r.rate), org: txt(r.org, 200), qual: txt(r.qual, 300), group: txt(r.group, 100), surcharge: s, customer: txt(r.customer, 120) }); // V334 (P-01 B1): Kunde
 }
 /** V268 (F-253 Schritt 5, Doc V225 R7): Verrechnungssatz = Stundensatz × (1 + Zuschläge %); damit rechnen alle Kosten. */
 export function billRate(x: Pick<Person, 'rate' | 'surcharge'> | undefined): number | undefined {

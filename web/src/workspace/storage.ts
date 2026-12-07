@@ -14,6 +14,7 @@ import { parseDocColors } from './docLook';
 import { parseDeskProjects } from './deskProject';
 import { parseBoardTemplates } from './boardTemplates';
 import { parseFeedback, parseFeedbackPrefs, parseWheels } from './feedback';
+import { parseTopics } from './crm';
 import { parseDecisions } from './decisions';
 import { cleanGpmRefs } from './gpm';
 import { parseFormTemplates } from './formKit';
@@ -32,6 +33,8 @@ import { type FocusRule, fixRule } from './focus';
 import { RELOAD_STEPS, RULER_COLORS, RULER_DEFAULT, defaultWorkspace, isArrangement, newId } from './workspace';
 import { demoWorkspace } from './demo';
 import { PROBE, probeWorkspace } from './probe';
+import { DEMO, DEMO_KEY } from './demoMode';
+import { crmDemoWorkspace } from './crmDemo';
 import { parseLayoutKey } from './screen';
 import { fixDelegated, parseNoteViews, parseNotes } from './notes';
 import type { DeskLayout, DeskLayouts } from './deskLayouts';
@@ -51,7 +54,8 @@ import { cleanSortRename } from './sortHelp';
  * umgewandelt: v6 bekommt `areas`, v5 eine leere Sammlung; bei v4 bleiben Panels und Seiten, die
  * Anordnung entsteht neu.
  */
-const KEY = 'esource.workspace.v8';
+// V334 (P-01 C1/P5): der Demo-Bereich „Beispiel-CRM“ (?demo=crm) hat einen eigenen Speicherplatz – nie die echte Arbeitsfläche
+const KEY = DEMO ? DEMO_KEY : 'esource.workspace.v8';
 /** F-27: Schlüssel, auf dessen Änderung andere Fenster hören (storage-Ereignis). */
 export const WORKSPACE_KEY = KEY;
 const OLD_KEYS = ['esource.workspace.v7', 'esource.workspace.v6', 'esource.workspace.v5', 'esource.workspace.v4'];
@@ -416,6 +420,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const boardTemplates = parseBoardTemplates(data.boardTemplates);
   // F-221 / F-220 (Dateiformat 11): Feedback, Einstellung „War das Melden einfach?“, Ordnung der Räder
   const feedback = parseFeedback(data.feedback);
+  const topics = parseTopics(data.topics); // V334 (P-01 B4)
   const feedbackPrefs = parseFeedbackPrefs(data.feedbackPrefs);
   const wheels = parseWheels(data.wheels);
   // V116 (K7): Arbeitskalender
@@ -449,6 +454,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(formTemplates.length ? { formTemplates } : {}),
     ...(caseTemplates.length ? { caseTemplates } : {}),
     ...(feedback.length ? { feedback } : {}),
+    ...(topics.length ? { topics } : {}),
     ...(feedbackPrefs ? { feedbackPrefs } : {}),
     ...(wheels ? { wheels } : {}),
     ...(calendar ? { calendar } : {}),
@@ -513,6 +519,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
 
 export function loadWorkspace(): Workspace {
   if (PROBE) return probeWorkspace();
+  if (DEMO) return loadDemo();
   try {
     let raw = localStorage.getItem(KEY);
     HOLD.known = raw;
@@ -535,6 +542,18 @@ export function loadWorkspace(): Workspace {
   } catch (e) {
     markLoadFailed(e, null);
     return defaultWorkspace();
+  }
+}
+
+/** V334: Demo-Bereich – gespeicherter Demo-Stand oder der Ausgangsstand; ohne Prüfliste, ohne alte Schlüssel. */
+function loadDemo(): Workspace {
+  try {
+    const raw = localStorage.getItem(KEY);
+    HOLD.known = raw;
+    const parsed = raw ? parseWorkspace(JSON.parse(raw)) : null;
+    return parsed ?? crmDemoWorkspace();
+  } catch {
+    return crmDemoWorkspace();
   }
 }
 
@@ -591,7 +610,8 @@ const EMBEDDED = (typeof window !== 'undefined' && window.self !== window.top) |
 
 /** V157: Darf diese Seite speichern und den Gerätespeicher aufräumen? Nein in der Testbelegung und eingebettet. */
 export function mayStore(): boolean {
-  return !EMBEDDED;
+  // V334: auch nicht im Demo-Bereich – er kennt die echten Bilder, Töne und Tinte nicht
+  return !EMBEDDED && !DEMO;
 }
 
 /** Zeitpunkte für die Abgleich-Regel (F-121), in Millisekunden. */
@@ -722,7 +742,7 @@ export function saveWorkspace(ws: Workspace): Workspace {
     // Der allererste Stand (leeres Gerät) zählt nicht als Änderung, sonst fragt der erste Import unnötig.
     // V58: Nur geräteeigene Felder geändert (Bildschirm-Einstellung je Fenster) zählt ebenfalls nicht –
     // sonst hält jedes Gerät beim Öffnen seinen Stand für neuer und überschreibt beim Abgleich die anderen.
-    if (prev !== null && !onlyDeviceChanged(prev, out)) saveSyncMeta({ ...loadSyncMeta(), changedAt: Date.now() });
+    if (!DEMO && prev !== null && !onlyDeviceChanged(prev, out)) saveSyncMeta({ ...loadSyncMeta(), changedAt: Date.now() });
     return out;
   } catch {
     // Speicher voll oder gesperrt (z. B. privater Modus): Arbeitsfläche läuft weiter, nur ohne Speichern.

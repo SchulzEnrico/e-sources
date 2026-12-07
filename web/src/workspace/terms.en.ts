@@ -6998,8 +6998,8 @@ export const EN: EnglishTerms = {
     titleLabel: 'Title',
     kindLabel: 'Kind',
     stateLabel: 'State',
-    stateHints: { new: 'Just reported, not looked at yet', seen: 'Looked at and understood', planned: 'Comes in one of the next chats', done: 'Implemented or answered', dropped: 'Will not be implemented – with a reason' },
-    states: { new: 'New', seen: 'Reviewed', planned: 'Planned', done: 'Done', dropped: 'Rejected' },
+    stateHints: { new: 'Just reported, not looked at yet', seen: 'Looked at and understood', planned: 'Comes in one of the next chats', done: 'Implemented or answered', dropped: 'Will not be implemented – with a reason', replied: 'The sender was told what came of it – the loop is closed' },
+    states: { new: 'New', seen: 'Reviewed', planned: 'Planned', done: 'Done', dropped: 'Rejected', replied: 'Replied' },
     dropWhy: 'Why rejected?',
     dropWhyPh: 'e.g. duplicate, intended, later',
     dropOk: 'Reject',
@@ -7510,7 +7510,7 @@ export const EN: EnglishTerms = {
   },
   FEEDBACK_LABEL_TEXT: {
     kind: { bug: 'Bug', wish: 'Wish', question: 'Question', praise: 'Praise' },
-    state: { new: 'New', seen: 'Reviewed', planned: 'Planned', done: 'Done', dropped: 'Rejected' },
+    state: { new: 'New', seen: 'Reviewed', planned: 'Planned', done: 'Done', dropped: 'Rejected', replied: 'Replied' },
     severity: { minor: 'hardly disturbs', hinders: 'hinders', blocks: 'blocks' },
     field: {
       what: 'What happens or is missing',

@@ -1,0 +1,306 @@
+/**
+ * V334 (Doc P-01 V333, Präsentation 18.12.2026 „Kundenfeedback im CRM“): Kundenfeedback als Kreislauf –
+ * B1 Absender (Person mit Kunde), B2 NPS je Kunde und gesamt, B3 „Zurückgemeldet“ mit offenen Schleifen,
+ * B4 Themen mit Paarvergleich (2 · 1 · 0 wie F-222) und Rangfolge mit Pfeilen, Eisenhower als zweite Sicht.
+ * Alles reine Funktionen auf der Arbeitsfläche; der Reducer ruft `crmEdit` auf.
+ */
+import type { Feedback, FeedbackTopic, Person, Workspace } from './types';
+import { feedbackById, feedbackOf } from './feedback';
+
+export const TOPICS_MAX = 60;
+export const TOPIC_NAME_MAX = 80;
+export const REPLY_MAX = 4000;
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const isIso = (v: unknown): v is string => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+const clean = (s: string, max: number) => s.replace(/\s+/g, ' ').trim().slice(0, max);
+
+// ---------- B1: Absender und Kunde ----------
+
+export const personOf = (ws: Workspace, id: string | undefined): Person | undefined => (id ? (ws.persons ?? []).find((p) => p.id === id) : undefined);
+
+/** Kunde einer Meldung: Feld „Kunde“ der Person, sonst ihr Name; ohne Absender `null`. */
+export function customerOf(ws: Workspace, f: Feedback): string | null {
+  const p = personOf(ws, f.from);
+  if (!p) return null;
+  return p.customer?.trim() || p.name;
+}
+
+/** „Ihre Rückmeldungen (n)“ an der Person – neueste zuerst. */
+export const feedbackFrom = (ws: Workspace, personId: string): Feedback[] =>
+  feedbackOf(ws)
+    .filter((f) => f.from === personId)
+    .sort((a, b) => b.at.localeCompare(a.at));
+
+// ---------- B2: NPS ----------
+
+export interface NpsValue {
+  /** NPS −100 … +100 (gerundet); `null` ohne Werte */
+  nps: number | null;
+  n: number;
+  promoters: number;
+  passives: number;
+  detractors: number;
+}
+
+/** NPS = Anteil 9–10 minus Anteil 0–6, in Prozentpunkten. */
+export function npsOf(scores: readonly number[]): NpsValue {
+  const v = scores.filter((x) => Number.isInteger(x) && x >= 0 && x <= 10);
+  const promoters = v.filter((x) => x >= 9).length;
+  const detractors = v.filter((x) => x <= 6).length;
+  const n = v.length;
+  return { nps: n ? Math.round(((promoters - detractors) / n) * 100) : null, n, promoters, passives: n - promoters - detractors, detractors };
+}
+
+/** Vorzeichen immer zeigen: „+11“, „0“, „−20“. */
+export const npsText = (n: number | null): string => (n === null ? '–' : n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
+export interface CustomerRow {
+  customer: string;
+  persons: Person[];
+  items: Feedback[];
+  nps: NpsValue;
+}
+
+/** Je Kunde (alphabetisch) und gesamt – nur Meldungen mit Absender zählen; im Projekt nur dessen Meldungen. */
+export function npsBoard(ws: Workspace, project: string | null = null): { total: NpsValue; customers: CustomerRow[] } {
+  const items = feedbackOf(ws).filter((f) => (f.project ?? null) === project);
+  const by = new Map<string, CustomerRow>();
+  for (const f of items) {
+    const c = customerOf(ws, f);
+    if (!c) continue;
+    const row = by.get(c) ?? { customer: c, persons: [], items: [], nps: npsOf([]) };
+    row.items.push(f);
+    const p = personOf(ws, f.from)!;
+    if (!row.persons.includes(p)) row.persons.push(p);
+    by.set(c, row);
+  }
+  const customers = [...by.values()].map((r) => ({ ...r, nps: npsOf(r.items.map((f) => f.nps).filter((x): x is number => x !== undefined)) })).sort((a, b) => a.customer.localeCompare(b.customer, 'de'));
+  const total = npsOf(items.filter((f) => f.from).map((f) => f.nps).filter((x): x is number => x !== undefined));
+  return { total, customers };
+}
+
+// ---------- B3: Rückmeldung ----------
+
+/** Offene Schleifen: erledigt oder verworfen, aber dem Geber noch nicht zurückgemeldet. */
+export const openLoops = (ws: Workspace, project: string | null = null): Feedback[] =>
+  feedbackOf(ws).filter((f) => (f.project ?? null) === project && (f.state === 'done' || f.state === 'dropped') && !f.reply);
+
+// ---------- B4: Themen ----------
+
+export const topicsOf = (ws: Workspace): FeedbackTopic[] => ws.topics ?? [];
+export const topicById = (ws: Workspace, id: string | undefined): FeedbackTopic | undefined => (id ? topicsOf(ws).find((t) => t.id === id) : undefined);
+
+/** Ist `a` jünger als `b`? Dann steht das Paar an `a`. Gleich alt: die größere Id. */
+const younger = (a: FeedbackTopic, b: FeedbackTopic) => (a.at === b.at ? a.id > b.id : a.at > b.at);
+
+/** Punkte von `a` gegen `b` (2 = a wichtiger, 1 = gleich, 0 = b wichtiger); `undefined` = noch nicht verglichen. */
+export function pairOf(ws: Workspace, a: string, b: string): 0 | 1 | 2 | undefined {
+  const ta = topicById(ws, a);
+  const tb = topicById(ws, b);
+  if (!ta || !tb || a === b) return undefined;
+  if (younger(ta, tb)) return ta.vs?.[b];
+  const v = tb.vs?.[a];
+  return v === undefined ? undefined : ((2 - v) as 0 | 1 | 2);
+}
+
+/** Fehlende Vergleiche eines Themas (Ids der anderen) – ein neues Thema braucht n−1. */
+export const missingPairs = (ws: Workspace, id: string): string[] => topicsOf(ws).filter((t) => t.id !== id && pairOf(ws, id, t.id) === undefined).map((t) => t.id);
+
+export interface TopicRow {
+  topic: FeedbackTopic;
+  /** Punkte aus allen Vergleichen (fehlende zählen als „gleich“) */
+  points: number;
+  rank: number;
+  /** Rang vor der letzten Runde; `undefined` = neu */
+  was?: number;
+  /** >0 = gestiegen (Pfeil ↑), <0 = gefallen (↓) */
+  move: number;
+  items: Feedback[];
+  nps: NpsValue;
+  missing: number;
+}
+
+/** Rangfolge: mehr Punkte zuerst; gleich viele – älteres Thema zuerst (stabile Reihenfolge). */
+export function topicRank(ws: Workspace): TopicRow[] {
+  const list = topicsOf(ws);
+  const all = feedbackOf(ws);
+  const rows = list.map((t) => {
+    let points = 0;
+    let missing = 0;
+    for (const o of list) {
+      if (o.id === t.id) continue;
+      const v = pairOf(ws, t.id, o.id);
+      if (v === undefined) missing++;
+      points += v ?? 1;
+    }
+    const items = all.filter((f) => f.topic === t.id);
+    return { topic: t, points, rank: 0, move: 0, items, nps: npsOf(items.map((f) => f.nps).filter((x): x is number => x !== undefined)), missing, ...(t.was ? { was: t.was } : {}) };
+  });
+  rows.sort((a, b) => b.points - a.points || a.topic.at.localeCompare(b.topic.at) || a.topic.id.localeCompare(b.topic.id));
+  rows.forEach((r, i) => {
+    r.rank = i + 1;
+    r.move = r.was ? r.was - r.rank : 0;
+  });
+  return rows;
+}
+
+/** Eisenhower: Themen nach dringend/wichtig (in der Reihenfolge des Rangs). */
+export function eisenhower(ws: Workspace): Record<'do' | 'plan' | 'delegate' | 'drop', TopicRow[]> {
+  const out: Record<'do' | 'plan' | 'delegate' | 'drop', TopicRow[]> = { do: [], plan: [], delegate: [], drop: [] };
+  for (const r of topicRank(ws)) {
+    const u = !!r.topic.urgent;
+    const i = !!r.topic.important;
+    out[u && i ? 'do' : i ? 'plan' : u ? 'delegate' : 'drop'].push(r);
+  }
+  return out;
+}
+
+/** Aktuellen Rang als „vorher“ merken – Beginn einer Vergleichsrunde. */
+function snapshot(ws: Workspace): Workspace {
+  if (!topicsOf(ws).length) return ws;
+  const rank = new Map(topicRank(ws).map((r) => [r.topic.id, r.rank]));
+  return { ...ws, topics: topicsOf(ws).map((t) => ({ ...t, was: rank.get(t.id) })) };
+}
+
+export type CrmOp =
+  | { op: 'from'; id: string; person: string | null }
+  | { op: 'nps'; id: string; value: number | null }
+  | { op: 'topic'; id: string; topic: string | null }
+  | { op: 'reply'; id: string; text: string; by?: string }
+  | { op: 'unreply'; id: string; state: Feedback['state']; reply?: Feedback['reply'] }
+  | { op: 'topicAdd'; topic: string; name: string }
+  | { op: 'topicName'; topic: string; name: string }
+  | { op: 'topicRemove'; topic: string }
+  | { op: 'topicRestore'; item: FeedbackTopic; index: number; feedback: string[] }
+  | { op: 'pair'; a: string; b: string; score: 0 | 1 | 2 }
+  | { op: 'round'; topic?: string }
+  | { op: 'flags'; topic: string; urgent?: boolean; important?: boolean };
+
+function patchFb(ws: Workspace, id: string, fn: (f: Feedback) => Feedback, now: Date): Workspace {
+  const f = feedbackById(ws, id);
+  if (!f) return ws;
+  const g = { ...fn(f), changed: now.toISOString() };
+  return { ...ws, feedback: feedbackOf(ws).map((x) => (x.id === id ? g : x)) };
+}
+function without<K extends keyof Feedback>(f: Feedback, k: K): Feedback {
+  const g = { ...f };
+  delete g[k];
+  return g;
+}
+
+/** Eine Änderung am Kundenfeedback; unbekannte Ziele lassen den Stand unverändert. */
+export function crmEdit(ws: Workspace, o: CrmOp, now = new Date()): Workspace {
+  switch (o.op) {
+    case 'from':
+      if (o.person && !personOf(ws, o.person)) return ws;
+      return patchFb(ws, o.id, (f) => (o.person ? { ...f, from: o.person } : without(f, 'from')), now);
+    case 'nps':
+      if (o.value !== null && !(Number.isInteger(o.value) && o.value >= 0 && o.value <= 10)) return ws;
+      return patchFb(ws, o.id, (f) => (o.value === null ? without(f, 'nps') : { ...f, nps: o.value }), now);
+    case 'topic':
+      if (o.topic && !topicById(ws, o.topic)) return ws;
+      return patchFb(ws, o.id, (f) => (o.topic ? { ...f, topic: o.topic } : without(f, 'topic')), now);
+    case 'reply': {
+      const text = o.text.trim().slice(0, REPLY_MAX);
+      if (!text) return ws;
+      const at = now.toISOString();
+      return patchFb(ws, o.id, (f) => ({ ...f, reply: { text, at }, state: 'replied', marks: [...(f.marks ?? []), { at, kind: 'state', text: 'Zurückgemeldet', ...(o.by ? { by: o.by } : {}) }] }), now);
+    }
+    case 'unreply':
+      return patchFb(ws, o.id, (f) => {
+        const g = without(f, 'reply');
+        return { ...g, state: o.state, ...(o.reply ? { reply: o.reply } : {}) };
+      }, now);
+    case 'topicAdd': {
+      const name = clean(o.name, TOPIC_NAME_MAX);
+      if (!name || topicsOf(ws).length >= TOPICS_MAX || topicById(ws, o.topic)) return ws;
+      const s = snapshot(ws);
+      return { ...s, topics: [...topicsOf(s), { id: o.topic, name, at: now.toISOString() }] };
+    }
+    case 'topicName': {
+      const name = clean(o.name, TOPIC_NAME_MAX);
+      if (!name || !topicById(ws, o.topic)) return ws;
+      return { ...ws, topics: topicsOf(ws).map((t) => (t.id === o.topic ? { ...t, name } : t)) };
+    }
+    case 'topicRemove': {
+      if (!topicById(ws, o.topic)) return ws;
+      const topics = topicsOf(ws)
+        .filter((t) => t.id !== o.topic)
+        .map((t) => {
+          if (!t.vs || !(o.topic in t.vs)) return t;
+          const vs = { ...t.vs };
+          delete vs[o.topic];
+          return Object.keys(vs).length ? { ...t, vs } : without2(t);
+        });
+      const feedback = feedbackOf(ws).map((f) => (f.topic === o.topic ? without(f, 'topic') : f));
+      return withTopics({ ...ws, ...(feedbackOf(ws).length ? { feedback } : {}) }, topics);
+    }
+    case 'topicRestore': {
+      if (topicById(ws, o.item.id)) return ws;
+      const list = [...topicsOf(ws)];
+      list.splice(Math.min(o.index, list.length), 0, o.item);
+      const ids = new Set(o.feedback);
+      return { ...ws, topics: list, ...(feedbackOf(ws).length ? { feedback: feedbackOf(ws).map((f) => (ids.has(f.id) && !f.topic ? { ...f, topic: o.item.id } : f)) } : {}) };
+    }
+    case 'pair': {
+      const ta = topicById(ws, o.a);
+      const tb = topicById(ws, o.b);
+      if (!ta || !tb || o.a === o.b || ![0, 1, 2].includes(o.score)) return ws;
+      const [holder, other, v] = younger(ta, tb) ? [ta, tb.id, o.score] : [tb, ta.id, (2 - o.score) as 0 | 1 | 2];
+      return { ...ws, topics: topicsOf(ws).map((t) => (t.id === holder.id ? { ...t, vs: { ...(t.vs ?? {}), [other]: v } } : t)) };
+    }
+    case 'round':
+      return snapshot(ws);
+    case 'flags':
+      return {
+        ...ws,
+        topics: topicsOf(ws).map((t) => {
+          if (t.id !== o.topic) return t;
+          const g = { ...t, ...(o.urgent !== undefined ? { urgent: o.urgent } : {}), ...(o.important !== undefined ? { important: o.important } : {}) };
+          if (!g.urgent) delete g.urgent;
+          if (!g.important) delete g.important;
+          return g;
+        }),
+      };
+  }
+}
+function without2(t: FeedbackTopic): FeedbackTopic {
+  const g = { ...t };
+  delete g.vs;
+  return g;
+}
+function withTopics(ws: Workspace, topics: FeedbackTopic[]): Workspace {
+  if (topics.length) return { ...ws, topics };
+  const g = { ...ws };
+  delete g.topics;
+  return g;
+}
+
+/** Themen aus dem gespeicherten Stand – Paare nur auf vorhandene Themen. */
+export function parseTopics(v: unknown): FeedbackTopic[] {
+  if (!Array.isArray(v)) return [];
+  const out: FeedbackTopic[] = [];
+  for (const r of v) {
+    if (out.length >= TOPICS_MAX) break;
+    if (!isObj(r) || typeof r.id !== 'string' || !r.id || out.some((t) => t.id === r.id) || !isIso(r.at)) continue;
+    const name = typeof r.name === 'string' ? clean(r.name, TOPIC_NAME_MAX) : '';
+    if (!name) continue;
+    const t: FeedbackTopic = { id: r.id, name, at: r.at };
+    if (isObj(r.vs)) {
+      const vs: Record<string, 0 | 1 | 2> = {};
+      for (const [k, x] of Object.entries(r.vs)) if (x === 0 || x === 1 || x === 2) vs[k] = x;
+      if (Object.keys(vs).length) t.vs = vs;
+    }
+    if (typeof r.was === 'number' && Number.isInteger(r.was) && r.was >= 1 && r.was <= TOPICS_MAX) t.was = r.was;
+    if (r.urgent === true) t.urgent = true;
+    if (r.important === true) t.important = true;
+    out.push(t);
+  }
+  const ids = new Set(out.map((t) => t.id));
+  return out.map((t) => {
+    if (!t.vs) return t;
+    const vs = Object.fromEntries(Object.entries(t.vs).filter(([k]) => ids.has(k) && k !== t.id)) as Record<string, 0 | 1 | 2>;
+    return Object.keys(vs).length ? { ...t, vs } : without2(t);
+  });
+}

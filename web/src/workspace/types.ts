@@ -359,6 +359,8 @@ export interface Workspace {
   boardTemplates?: BoardTemplate[];
   /** F-221 (V102, Dateiformat 11, FB11): Feedback – Fehler, Wünsche, Fragen, Lob; fehlt = keine. */
   feedback?: Feedback[];
+  /** V334 (P-01 B4): Themen der Rückmeldungen mit Paarvergleich. */
+  topics?: FeedbackTopic[];
   /** F-221 (FB12): `askEase: false` = „War das Melden einfach?“ nicht mehr fragen. */
   feedbackPrefs?: { askEase?: false };
   /**
@@ -403,7 +405,8 @@ export interface WheelPrefs {
 /** F-221 (FB2): Art der Meldung. */
 export type FeedbackKind = 'bug' | 'wish' | 'question' | 'praise';
 /** F-221 (FB8): Zustand – Spalten des Feedback-Boards. */
-export type FeedbackState = 'new' | 'seen' | 'planned' | 'done' | 'dropped';
+/** V334 (P-01 B3): 'replied' = „Zurückgemeldet“ – der Geber hat erfahren, was aus seiner Rückmeldung wurde. */
+export type FeedbackState = 'new' | 'seen' | 'planned' | 'done' | 'dropped' | 'replied';
 /** F-221 (FB3): Schweregrad – stört kaum · behindert · blockiert. */
 export type FeedbackSeverity = 'minor' | 'hinders' | 'blocks';
 
@@ -524,6 +527,33 @@ export interface Feedback {
   /** F-225 P8 (V107, R7): wurde zu Risiko bzw. Änderungsantrag (Notiz-Id) */
   /** F-225 P8 (R7) – V108 (F-222 E2): auch 'decision', dann ist `note` die Id der Entscheidung. */
   became?: { note: string; type: 'risk' | 'change' | 'decision' };
+  /** V334 (P-01 B1): Absender – Id einer Person aus dem Cockpit „Personen“ (ihr Kunde steht an der Person). */
+  from?: string;
+  /** V334 (P-01 B2): „Wie wahrscheinlich empfehlen Sie uns weiter?“ 0–10 (NPS). */
+  nps?: number;
+  /** V334 (P-01 B4): Thema (Id aus `Workspace.topics`). */
+  topic?: string;
+  /** V334 (P-01 B3): Rückmeldung an den Geber – Text und ISO-Zeitpunkt; mit ihr wird der Zustand „Zurückgemeldet“. */
+  reply?: { text: string; at: string };
+}
+
+/**
+ * V334 (P-01 B4): Thema, an dem Rückmeldungen hängen. Themen werden paarweise verglichen (2 · 1 · 0 wie F-222).
+ * Jedes Paar steht genau einmal – am jüngeren Thema (`vs`: Punkte dieses Themas gegen das ältere, 2 = wichtiger).
+ * So braucht ein neues Thema nur n−1 Vergleiche, und der Abgleich (F-278) führt je Thema zusammen.
+ */
+export interface FeedbackTopic {
+  id: string;
+  name: string;
+  /** ISO-Zeitpunkt des Anlegens – bestimmt, an welchem Thema ein Paar steht. */
+  at: string;
+  /** Punkte gegen ältere Themen (Id → 0 · 1 · 2). */
+  vs?: Record<string, 0 | 1 | 2>;
+  /** Rang vor der letzten Vergleichsrunde (1 = oben) – für die Pfeile ↑↓. */
+  was?: number;
+  /** Eisenhower als zweite Sicht. */
+  urgent?: boolean;
+  important?: boolean;
 }
 
 /** V88 (BL1): Spalte einer Board-Vorlage – Name, Bedeutung, WIP-Limit, ohne Karten. */
@@ -1662,6 +1692,8 @@ export interface Person {
   /** F-226 (L2/L13): Firma bzw. Funktion, Qualifikation. */
   org?: string;
   qual?: string;
+  /** V334 (P-01 B1): Kunde (Organisation), für den diese Person Rückmeldungen gibt. */
+  customer?: string;
   /** V268 (F-253 Schritt 5, Doc V225 R7): Ressourcengruppe für den Verrechnungssatz (leer = Firma/Funktion). */
   group?: string;
   /** V268: Zuschläge in Prozent auf den Stundensatz (Gemeinkosten, Lohnnebenkosten …) → Verrechnungssatz. */

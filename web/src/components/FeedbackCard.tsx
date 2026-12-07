@@ -29,6 +29,7 @@ import { FEEDBACK_LABEL_TEXT } from '../workspace/terms';
 const NONE = '__none';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { CrmFields } from './CrmView';
 import { placeText } from './FeedbackQuick';
 import { SpotFlash, findSpot } from './FeedbackSpot';
 import { backdropClose } from '../workspace/backdrop';
@@ -811,6 +812,8 @@ export function FeedbackCard(props: {
           <MarkTrail f={f} />
         </fieldset>
         )}
+
+        {!f.project && <CrmFields ws={ws} dispatch={dispatch} f={f} triage={!!props.triage} />}
 
         <div className="fbc__meta">
           <span className="fbq__label">{C.placeLabel}</span>

@@ -73,6 +73,7 @@ import { MAIN_NAME, collectedDesks, deskGone, deskRing, deskSaid, nextWindowName
 import { openAppWindow, useOpenWindows, windowTarget } from './workspace/useWindows';
 import { type MoveTarget, fetchPanels, moveTargets, setupOfWindow } from './workspace/move';
 import { PROBE, PROBE_KIND } from './workspace/probe';
+import { DemoBar } from './components/CrmView';
 import { greetClosed, greetOnStart, greetToday, localDay, markGreeted } from './workspace/greetDay';
 import { Help } from './components/Help';
 import { ShowMe } from './components/ShowMe';
@@ -5199,6 +5200,8 @@ function DeskApp(props: DeskProps) {
 
   return (
     <div className={display.compact ? 'app app--compact' : 'app'} style={{ '--pad-opacity': display.padOpacity / 100, '--dock-opacity': display.dockOpacity / 100 } as CSSProperties}>
+      {/* V334 (Doc P-01 C1/P5): Leiste des Demo-Bereichs „Beispiel-CRM“ (nur mit ?demo=crm) */}
+      <DemoBar ws={ws} dispatch={dispatch} />
       <header className="toolbar" ref={toolbarRef}>
         {/* F-154: Logo und Name des Desks teilen sich die linke Spalte; der Main Desk heißt fest so, weitere Desks lassen sich umbenennen */}
         <div className="brand">

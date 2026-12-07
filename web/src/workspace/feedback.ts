@@ -21,7 +21,7 @@ import type {
 } from './types';
 
 /** App-Stand für die Meldung (FB6) – bei jedem Chat mitzählen. */
-export const APP_VERSION = 'V333';
+export const APP_VERSION = 'V334';
 export const FEEDBACK_MAX = 2000;
 export const TITLE_MAX = 200;
 export const TEXT_MAX = 8000;
@@ -31,7 +31,8 @@ export const PICS_MAX = 6;
 export type FeedbackStateName = FeedbackState;
 export const FEEDBACK_KINDS: readonly FeedbackKind[] = ['bug', 'wish', 'question', 'praise'];
 /** Reihenfolge wie die Spalten des Boards. */
-export const FEEDBACK_STATES: readonly FeedbackState[] = ['new', 'seen', 'planned', 'done', 'dropped'];
+/** V334 (P-01 B3): „Zurückgemeldet“ steht hinter Erledigt und Verworfen – der Kreislauf ist erst dann geschlossen. */
+export const FEEDBACK_STATES: readonly FeedbackState[] = ['new', 'seen', 'planned', 'done', 'dropped', 'replied'];
 export const FEEDBACK_SEVERITIES: readonly FeedbackSeverity[] = ['minor', 'hinders', 'blocks'];
 
 /** Textfelder der Stufe „Ausarbeiten“ in der Reihenfolge der Problemstellung. */
@@ -639,7 +640,7 @@ export function setAskEase(ws: Workspace, on: boolean): Workspace {
 /** Beschriftungen für die Datei (nicht für die Oberfläche – die Texte stehen in terms.ts). */
 export const FILE_LABELS = {
   kind: { bug: 'Fehler', wish: 'Wunsch', question: 'Frage', praise: 'Lob' } as Record<FeedbackKind, string>,
-  state: { new: 'Neu', seen: 'Gesichtet', planned: 'Geplant', done: 'Erledigt', dropped: 'Verworfen' } as Record<FeedbackState, string>,
+  state: { new: 'Neu', seen: 'Gesichtet', planned: 'Geplant', done: 'Erledigt', dropped: 'Verworfen', replied: 'Zurückgemeldet' } as Record<FeedbackState, string>,
   severity: { minor: 'stört kaum', hinders: 'behindert', blocks: 'blockiert' } as Record<FeedbackSeverity, string>,
   field: {
     what: 'Was passiert bzw. fehlt',
@@ -907,6 +908,11 @@ export function parseFeedback(v: unknown): Feedback[] {
     // F-225 P8 (V107): Meldung wurde zu Risiko bzw. Änderungsantrag
     if (isObj(r.became) && typeof r.became.note === 'string' && r.became.note && (r.became.type === 'risk' || r.became.type === 'change' || r.became.type === 'decision'))
       f.became = { note: r.became.note, type: r.became.type };
+    // V334 (P-01 B1–B3): Absender, Empfehlung 0–10, Thema, Rückmeldung an den Geber
+    if (typeof r.from === 'string' && r.from) f.from = r.from;
+    if (typeof r.nps === 'number' && Number.isInteger(r.nps) && r.nps >= 0 && r.nps <= 10) f.nps = r.nps;
+    if (typeof r.topic === 'string' && r.topic) f.topic = r.topic;
+    if (isObj(r.reply) && isIso(r.reply.at) && str(r.reply.text, TEXT_MAX)) f.reply = { text: str(r.reply.text, TEXT_MAX)!, at: r.reply.at as string };
     out.push(f);
   }
   // „ähnlich“ nur auf vorhandene Meldungen

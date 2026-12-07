@@ -6613,7 +6613,7 @@ describe('F-221 Feedback (V102, FB1–FB12)', () => {
     expect(Fb.similarFeedback(ws, 'Pfeile verschwinden', 'd').map((f) => f.id)).toEqual(['a']);
     expect(Fb.similarFeedback(ws, 'ab')).toEqual([]);
     const board = Fb.feedbackBoard(ws);
-    expect(board.map((c) => c.state)).toEqual(['new', 'seen', 'planned', 'done', 'dropped']);
+    expect(board.map((c) => c.state)).toEqual(['new', 'seen', 'planned', 'done', 'dropped', 'replied']); // V334: „Zurückgemeldet“
     expect(board[0].items.map((f) => f.id)).toEqual(['b', 'd', 'a', 'c']);
     expect(Fb.feedbackBoard(ws, { kinds: ['wish'] })[0].items.map((f) => f.id)).toEqual(['c']);
     expect(Fb.feedbackBoard(ws, { severities: ['blocks'] })[0].items.map((f) => f.id)).toEqual(['b']);

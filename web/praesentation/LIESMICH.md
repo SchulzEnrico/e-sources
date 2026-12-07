@@ -1,0 +1,19 @@
+# Präsentation 18.12. – eigene Kopie (Doc P-03 V337, Option B)
+
+Dieser Ordner **ist** die Präsentation unter https://schulzenrico.github.io/e-sources/praesentation/.
+
+- Abgezweigt vom Stand **V337** (Commit `fca05be`): `src` und `index.html`, ohne Testdateien.
+- Startet immer als Präsentation (nur „Kundenfeedback im CRM“, gelbe Leiste) – `VITE_PRAES` steht fest in `vite.config.ts`.
+- Eigene Daten: Speicher `esource.praes.crm.v1`, kein Abgleich. „Demo zurücksetzen“ legt den Ausgangsstand an.
+- „Ganze Anwendung zeigen“ zeigt die ganze Anwendung dieser Kopie (Stand V337) mit denselben Beispieldaten.
+- Der Baulauf baut den Ordner nach `dist/praesentation/` (`web/praesentation.sh`), mit denselben Paketen wie die App.
+- Änderungen an E-Sources kommen **nicht** hierher; Fehler aus der App werden nur auf Zuruf übertragen.
+- Anpassungen aus den Übungen: direkt hier ändern, ein cpo genügt. Letzter Stand So 14.12., danach nur auf Zuruf.
+
+## Abweichungen vom Stand V337
+
+| Chat | Datei | Was | Warum |
+|---|---|---|---|
+| V338 | `src/components/ProjectForms.tsx` | Pfad zu pagedjs eine Ebene höher (`../../../node_modules/…`) | Die Kopie liegt eine Ebene tiefer als `web/src` – sonst scheitert der Bau. |
+| V338 | `src/components/CrmView.tsx` | Während „Vergleichen“ bleibt die Reihenfolge der Themen stehen (Rang und Pfeil zählen sofort mit, neu sortiert wird bei „Fertig“); danach Fokus zurück auf „Vergleichen“ | Beim Fotografieren gefunden: Das offene Feld wanderte nach jedem Klick bis zu 134 px nach oben – live hätte die Maus über der falschen Zeile gestanden (Lehre 77, 85). In der App noch nicht übertragen (nur auf Zuruf). |
+| V338 | `tsconfig.json` | nur für die Typprüfung von Hand: `npx tsc -p praesentation` | Der Baulauf prüft die Kopie nicht. |

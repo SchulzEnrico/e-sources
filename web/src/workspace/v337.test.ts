@@ -55,16 +55,11 @@ describe('Präsentationsfassung', () => {
     expect(css).toMatch(/\.praes__zoom \{ zoom: 1\.2; \}/);
     expect(css).toMatch(/\.praes__zoom \.guest \{ zoom: calc\(1 \/ 1\.2\); \}/);
   });
-  it('Baulauf baut /praesentation/ aus praesentation.ref, ohne die Online-Demo zu gefährden', async () => {
+  it('Baulauf baut /praesentation/ (seit V338 aus der eigenen Kopie), ohne die Online-Demo zu gefährden', async () => {
     const wf = await src('../.github/workflows/pages.yml');
-    expect(wf).toContain('fetch-depth: 0');
     expect(wf).toMatch(/continue-on-error: true\s+run: bash praesentation\.sh/);
     const sh = await src('praesentation.sh');
-    expect(sh).toContain('VITE_PRAES=1 npx vite build --base=/e-sources/praesentation/');
-    expect(sh).toContain('git worktree add --detach /tmp/praes "$REF"');
-    const ref = (await src('praesentation.ref')).split('\n').filter((l) => l && !l.startsWith('#'));
-    expect(ref.length).toBe(1);
-    expect(ref[0]).toMatch(/^(HEAD|[0-9a-f]{7,40})$/);
+    expect(sh).toContain('VITE_PRAES=1 npx vite build');
   });
   it('Texte de und en', () => {
     const en = (EN as any).CRM_TEXT ?? EN;
@@ -79,7 +74,7 @@ describe('V337 Prüfliste und Fassung', () => {
   it('Punkt 222', async () => {
     const Pl = await import('./pruefliste');
     expect(Pl.PRUEFLISTE.slice(221, 222).map((p) => p.nr)).toEqual([222]);
-    expect(Pl.PRUEFLISTE.length).toBe(222);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(222);
   });
-  it('APP_VERSION V337', () => expect(APP_VERSION).toBe('V337'));
+  it('APP_VERSION ≥ V337', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(337));
 });

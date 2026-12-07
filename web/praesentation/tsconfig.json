@@ -1,0 +1,5 @@
+{
+  "//": "V338 (Doc P-03): nur für die Typprüfung der Kopie von Hand (npx tsc -p praesentation) – der Baulauf prüft die Kopie nicht",
+  "extends": "../tsconfig.json",
+  "include": ["src"]
+}

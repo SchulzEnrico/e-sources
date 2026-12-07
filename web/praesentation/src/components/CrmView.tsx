@@ -1,0 +1,573 @@
+/**
+ * V334 (Doc P-01 V333): Kundenfeedback im CRM – Sicht „Kunden (CRM)“ im Cockpit „Feedback“.
+ * B1 Kunden mit Ansprechpartnern, B2 NPS je Kunde und gesamt, B3 offene Schleifen mit „Zurückmelden“ am Ort,
+ * B4 Themen nach Rang (Paarvergleich 2 · 1 · 0, Pfeile ↑↓) und Eisenhower als zweite Sicht.
+ * Dazu die Felder in der Karte (`CrmFields`), die Kundenansicht „Feedback geben“ (`GuestView`) und die Leiste des
+ * Demo-Bereichs (`DemoBar`). Alles mit Tastatur bedienbar (native Knöpfe, Auswahlen, Optionsfelder);
+ * Meldungen stehen am Ort und verschwinden nach 2 Sekunden.
+ */
+import { type Dispatch, useEffect, useRef, useState } from 'react';
+import type { Action } from '../workspace/useWorkspace';
+import type { Feedback, FeedbackTopic, Workspace } from '../workspace/types';
+import * as Crm from '../workspace/crm';
+import * as Fb from '../workspace/feedback';
+import { DEMO, FICTIVE, demoUrl, realUrl } from '../workspace/demoMode';
+import { DEMO_GUEST, crmDemoWorkspace } from '../workspace/crmDemo';
+import { newId } from '../workspace/workspace';
+import { CRM_TEXT as R } from '../workspace/terms';
+import { ModeWheel } from './ModeWheel';
+
+const MSG_MS = 2000;
+const at = () => new Date().toISOString();
+const dmy = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+/** Meldung am Ort, nach 2 s weg (mit optionalem Rückgängig). */
+function useFlash() {
+  const [m, setM] = useState<{ key: string; text: string; undo?: () => void } | null>(null);
+  useEffect(() => {
+    if (!m) return;
+    const t = window.setTimeout(() => setM(null), MSG_MS);
+    return () => window.clearTimeout(t);
+  }, [m]);
+  return [m, setM] as const;
+}
+
+function Flash(props: { m: { text: string; undo?: () => void } | null; focus?: boolean }) {
+  if (!props.m) return null;
+  return (
+    <span className="crm__flash" role="status">
+      {props.m.text}
+      {props.m.undo && (
+        // V336: focus – wenn die bediente Zeile gerade verschwunden ist, landet die Tastatur hier statt im Leeren
+        <button type="button" autoFocus={props.focus} onClick={props.m.undo}>
+          {R.undo}
+        </button>
+      )}
+    </span>
+  );
+}
+
+function NpsBadge(props: { v: Crm.NpsValue; big?: boolean }) {
+  const n = props.v.nps;
+  const tone = n === null ? '' : n > 0 ? ' is-up' : n < 0 ? ' is-down' : ' is-zero';
+  return <span className={`crm__nps${props.big ? ' crm__nps--big' : ''}${tone}`}>{Crm.npsText(n)}</span>;
+}
+
+export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say: (t: string) => void; onOpen: (id: string) => void }) {
+  const { ws, dispatch, say } = props;
+  const board = Crm.npsBoard(ws);
+  const loops = Crm.openLoops(ws);
+  const rows = Crm.topicRank(ws);
+  const [cmp, setCmp] = useState<string | null>(null);
+  // V338 (Präsentation, Lehre 77): Während einer Vergleichsrunde bleibt die Reihenfolge der Themen stehen – sonst
+  // wandert das offene Feld nach jedem Klick nach oben und die Maus steht über der falschen Zeile. Rang und Pfeile
+  // zählen sofort mit; neu sortiert wird erst bei „Fertig“.
+  const [roundOrder, setRoundOrder] = useState<string[] | null>(null);
+  const pos = (id: string) => {
+    const i = roundOrder ? roundOrder.indexOf(id) : -1;
+    return i < 0 ? 999 : i;
+  };
+  const shown = cmp && roundOrder ? [...rows].sort((a, b) => pos(a.topic.id) - pos(b.topic.id)) : rows;
+  // Lehre 85: nach „Fertig“ (oder Esc) steht die Tastatur wieder auf „Vergleichen“ dieses Themas
+  const closeCompare = (id: string) => {
+    setCmp(null);
+    setRoundOrder(null);
+    window.setTimeout(() => document.querySelector<HTMLButtonElement>(`[data-cmp-open="${id}"]`)?.focus(), 0);
+  };
+  const [rankView, setRankView] = useState<'list' | 'matrix'>('list');
+  const [newName, setNewName] = useState('');
+  const [topicMsg, setTopicMsg] = useFlash();
+  // V336: Die Bestätigung „Zurückgemeldet“ steht an der Überschrift – die Zeile der Schleife verschwindet ja gerade
+  const [loopMsg, setLoopMsg] = useFlash();
+  const loopsHead = useRef<HTMLHeadingElement>(null);
+  // Läuft die Meldung ab, während die Tastatur auf „Rückgängig“ stand, geht der Fokus zur Überschrift (nie ins Leere)
+  const hadLoopMsg = useRef(false);
+  useEffect(() => {
+    if (loopMsg) hadLoopMsg.current = true;
+    else if (hadLoopMsg.current && (hadLoopMsg.current = false, document.activeElement === document.body)) loopsHead.current?.focus();
+  }, [loopMsg]);
+  const [guest, setGuest] = useState(false);
+  // V337: Nach der Kundenansicht steht die Tastatur wieder auf ihrem Knopf (nicht in der Demo-Leiste)
+  const guestBtn = useRef<HTMLButtonElement>(null);
+  const closeGuest = () => {
+    setGuest(false);
+    window.setTimeout(() => guestBtn.current?.focus(), 0);
+  };
+  const crm = (o: Crm.CrmOp) => dispatch({ type: 'crm', o, at: at() });
+
+  const addTopic = () => {
+    const name = newName.trim();
+    if (!name) return;
+    const id = newId();
+    crm({ op: 'topicAdd', topic: id, name });
+    setNewName('');
+    setRoundOrder(rows.map((r) => r.topic.id)); // das neue Thema steht während seiner Runde unten
+    setCmp(id); // ein neues Thema braucht seine n−1 Vergleiche
+  };
+  const removeTopic = (t: FeedbackTopic) => {
+    const index = Crm.topicsOf(ws).findIndex((x) => x.id === t.id);
+    const fb = Fb.feedbackOf(ws).filter((f) => f.topic === t.id).map((f) => f.id);
+    crm({ op: 'topicRemove', topic: t.id });
+    if (cmp === t.id) setCmp(null);
+    const text = R.topicRemoved(t.name);
+    setTopicMsg({ key: 'rm', text, undo: () => (crm({ op: 'topicRestore', item: t, index, feedback: fb }), setTopicMsg(null)) });
+    say(text);
+  };
+  const openCompare = (id: string) => {
+    if (cmp === id) return closeCompare(id);
+    crm({ op: 'round', topic: id });
+    setRoundOrder(rows.map((r) => r.topic.id));
+    setCmp(id);
+  };
+
+  return (
+    <section className="crm" aria-label={R.region}>
+      <div className="crm__kpis">
+        <div className="crm__kpi">
+          <span className="fbq__label" title={R.npsTerm}>{R.npsTotal}</span>
+          <NpsBadge v={board.total} big />
+          <span className="crm__sub">{board.total.n ? R.npsParts(board.total.promoters, board.total.passives, board.total.detractors, board.total.n) : R.npsNone}</span>
+        </div>
+        <div className="crm__kpi">
+          <span className="fbq__label" title={R.loopsTerm}>{R.loops}</span>
+          <span className={`crm__count${loops.length ? ' is-open' : ''}`}>{loops.length}</span>
+          <span className="crm__sub">{R.loopsTerm}</span>
+        </div>
+        <div className="crm__kpi crm__kpi--act">
+          <button type="button" className="crm__guestbtn" ref={guestBtn} title={R.guestOpenTip} onClick={() => setGuest(true)}>
+            {R.guestOpen}
+          </button>
+          {!DEMO && (
+            <a className="crm__demolink" href={demoUrl(window.location.href)} target="_blank" rel="noopener" title={R.demoOpenTip}>
+              {R.demoOpen}
+            </a>
+          )}
+        </div>
+      </div>
+
+      <h3 className="crm__h">{R.customers}</h3>
+      {board.customers.length ? (
+        <table className="crm__table">
+          <thead>
+            <tr>
+              <th scope="col">{R.colCustomer}</th>
+              <th scope="col">{R.colPersons}</th>
+              <th scope="col" className="crm__num">{R.colCount}</th>
+              <th scope="col" className="crm__num" title={R.npsTerm}>{R.colNps}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {board.customers.map((c) => (
+              <tr key={c.customer}>
+                <th scope="row">
+                  {c.customer}
+                  {DEMO && <span className="crm__fictive">{FICTIVE}</span>}
+                </th>
+                <td>{c.persons.map((p) => `${p.name} (${Crm.feedbackFrom(ws, p.id).length})`).join(', ')}</td>
+                <td className="crm__num">{c.items.length}</td>
+                <td className="crm__num">
+                  <NpsBadge v={c.nps} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="fbq__hint">{R.noCustomers}</p>
+      )}
+
+      <div className="crm__topichead">
+        <h3 className="crm__h" title={R.topicsTerm}>{R.topics}</h3>
+        <div className="fbc__wheel">
+          <ModeWheel
+            label={R.rankWheel}
+            options={[{ id: 'list', name: R.rankList }, { id: 'matrix', name: R.rankMatrix }]}
+            value={rankView}
+            onChange={(v) => setRankView(v as 'list' | 'matrix')}
+          />
+        </div>
+        <Flash m={topicMsg} />
+      </div>
+      <p className="fbq__hint crm__term">{R.topicsTerm}</p>
+      {!rows.length && <p className="fbq__hint">{R.topicNone}</p>}
+      {rankView === 'list' && rows.length > 0 && (
+        <ol className="crm__ranks">
+          {shown.map((r) => (
+            <li key={r.topic.id} className={`crm__rank${cmp === r.topic.id ? ' is-open' : ''}`}>
+              <div className="crm__rankrow">
+                <span className="crm__pos" aria-hidden="true">{r.rank}.</span>
+                <span className="crm__move" aria-label={r.move > 0 ? R.moveUpSr(r.move) : r.move < 0 ? R.moveDownSr(-r.move) : undefined}>
+                  {r.move > 0 ? <span className="is-up">{R.moveUp(r.move)}</span> : r.move < 0 ? <span className="is-down">{R.moveDown(-r.move)}</span> : r.was === undefined && rows.some((x) => x.was) ? <span>{R.moveNew}</span> : null}
+                </span>
+                <span className="crm__tname">{r.topic.name}</span>
+                <span className="crm__meta">
+                  {R.colPoints} {r.points} · {R.count(r.items.length)} · NPS <NpsBadge v={r.nps} />
+                  {r.missing ? <span className="crm__missing"> · {R.missing(r.missing)}</span> : null}
+                </span>
+                <label className="crm__flag">
+                  <input type="checkbox" checked={!!r.topic.urgent} onChange={(e) => crm({ op: 'flags', topic: r.topic.id, urgent: e.target.checked })} /> {R.urgent}
+                </label>
+                <label className="crm__flag">
+                  <input type="checkbox" checked={!!r.topic.important} onChange={(e) => crm({ op: 'flags', topic: r.topic.id, important: e.target.checked })} /> {R.important}
+                </label>
+                <button type="button" data-cmp-open={r.topic.id} aria-expanded={cmp === r.topic.id} title={R.compareTip} onClick={() => openCompare(r.topic.id)}>
+                  {R.compare}
+                </button>
+                <button type="button" className="crm__x" title={R.topicRemove} aria-label={`${R.topicRemove}: ${r.topic.name}`} onClick={() => removeTopic(r.topic)}>
+                  ×
+                </button>
+              </div>
+              {cmp === r.topic.id && <Compare ws={ws} id={r.topic.id} crm={crm} onClose={() => closeCompare(r.topic.id)} />}
+            </li>
+          ))}
+        </ol>
+      )}
+      {rankView === 'matrix' && rows.length > 0 && <Matrix ws={ws} />}
+      <form
+        className="crm__add"
+        onSubmit={(e) => {
+          e.preventDefault();
+          addTopic();
+        }}
+      >
+        <label>
+          <span className="fbq__label">{R.topicAdd}</span>
+          <input type="text" value={newName} maxLength={Crm.TOPIC_NAME_MAX} placeholder={R.topicAddPh} onChange={(e) => setNewName(e.target.value)} />
+        </label>
+        <button type="submit" disabled={!newName.trim()}>
+          {R.topicAddBtn}
+        </button>
+      </form>
+
+      <h3 className="crm__h" title={R.loopsTerm} ref={loopsHead} tabIndex={-1}>
+        {R.loops}
+      </h3>
+      <Flash m={loopMsg} focus />
+      {loops.length ? (
+        <ul className="crm__loops">
+          {loops.map((f) => (
+            <LoopItem
+              key={f.id}
+              ws={ws}
+              f={f}
+              crm={crm}
+              say={say}
+              onOpen={props.onOpen}
+              onReplied={(state) => setLoopMsg({ key: 'reply', text: R.replied, undo: () => (crm({ op: 'unreply', id: f.id, state }), setLoopMsg(null)) })}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="fbq__hint">{R.loopsNone}</p>
+      )}
+      {guest && <GuestView ws={ws} dispatch={dispatch} onClose={closeGuest} />}
+    </section>
+  );
+}
+
+function Compare(props: { ws: Workspace; id: string; crm: (o: Crm.CrmOp) => void; onClose: () => void }) {
+  const { ws, id } = props;
+  const me = Crm.topicById(ws, id)!;
+  // Reihenfolge bleibt während der Runde stehen (Rang vom Rundenbeginn) – sonst springen die Zeilen beim Entscheiden weg
+  const list = Crm.topicsOf(ws);
+  const others = list.filter((t) => t.id !== id).sort((a, b) => (a.was ?? 999) - (b.was ?? 999) || list.indexOf(a) - list.indexOf(b));
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector<HTMLInputElement>('input')?.focus();
+  }, []);
+  return (
+    <div className="crm__cmp" ref={box} role="group" aria-label={R.compareHead(me.name)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), props.onClose())}>
+      <p className="fbq__label">{R.compareHead(me.name)}</p>
+      {others.map((o) => {
+        const v = Crm.pairOf(ws, id, o.id);
+        const name = `crm-${id}-${o.id}`;
+        const opt = (score: 0 | 1 | 2, text: string) => (
+          <label className={`crm__opt${v === score ? ' is-on' : ''}`}>
+            <input type="radio" name={name} checked={v === score} onChange={() => props.crm({ op: 'pair', a: id, b: o.id, score })} /> {text}
+          </label>
+        );
+        return (
+          <fieldset key={o.id} className="crm__pair">
+            <legend className="sr-only">{R.compareRow(me.name, o.name)}</legend>
+            {opt(2, R.more(me.name))}
+            {opt(1, R.same)}
+            {opt(0, R.more(o.name))}
+          </fieldset>
+        );
+      })}
+      <button type="button" onClick={props.onClose}>
+        {R.compareClose}
+      </button>
+    </div>
+  );
+}
+
+function Matrix(props: { ws: Workspace }) {
+  const e = Crm.eisenhower(props.ws);
+  return (
+    <div className="crm__matrix">
+      {(['do', 'plan', 'delegate', 'drop'] as const).map((q) => (
+        <section key={q} className={`crm__quad is-${q}`} aria-label={R.quad[q]}>
+          <h4>{R.quad[q]}</h4>
+          {e[q].length ? (
+            <ol>
+              {e[q].map((r) => (
+                <li key={r.topic.id}>
+                  {r.rank}. {r.topic.name}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="fbq__hint">{R.quadEmpty}</p>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function LoopItem(props: { ws: Workspace; f: Feedback; crm: (o: Crm.CrmOp) => void; say: (t: string) => void; onOpen: (id: string) => void; onReplied: (state: Feedback['state']) => void }) {
+  const { f } = props;
+  const [text, setText] = useState('');
+  const [miss, setMiss] = useState(false);
+  const who = Crm.personOf(props.ws, f.from);
+  const cust = Crm.customerOf(props.ws, f);
+  const send = () => {
+    if (!text.trim()) return (setMiss(true), props.say(R.replyMiss));
+    const state = f.state;
+    props.crm({ op: 'reply', id: f.id, text });
+    props.onReplied(state);
+    props.say(R.replied);
+  };
+  return (
+    <li className="crm__loop">
+      <div className="crm__loophead">
+        <span className="crm__state">{Fb.FILE_LABELS.state[f.state]}</span>
+        <span className="crm__tname">{f.title}</span>
+        {who && <span className="crm__sub">{cust && cust !== who.name ? `${who.name} · ${cust}` : who.name}</span>}
+        <button type="button" onClick={() => props.onOpen(f.id)}>
+          {R.open}
+        </button>
+      </div>
+      <label className="crm__reply">
+        <span className="sr-only">{R.replyLabel(f.title)}</span>
+        <textarea rows={2} value={text} placeholder={R.replyPh} aria-invalid={miss || undefined} onChange={(e) => (setText(e.target.value), setMiss(false))} onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && (e.preventDefault(), send())} />
+      </label>
+      <button type="button" className="crm__replybtn" onClick={send}>
+        {R.reply}
+      </button>
+      {miss && <span className="crm__flash" role="alert">{R.replyMiss}</span>}
+    </li>
+  );
+}
+
+/** Felder „Kunde“ in der Karte einer Meldung: Von, Empfehlung 0–10, Thema, Rückmeldung an den Geber. */
+export function CrmFields(props: { ws: Workspace; dispatch: Dispatch<Action>; f: Feedback; say?: (t: string) => void }) {
+  const { ws, f } = props;
+  const crm = (o: Crm.CrmOp) => props.dispatch({ type: 'crm', o, at: at() });
+  const persons = (ws.persons ?? []).filter((p) => p.kind === 'person' || p.kind === 'role');
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useFlash();
+  // V336: dieselbe Regel wie in der CRM-Sicht – nicht mehr an „Bearbeitung“ gebunden
+  const canReply = Crm.canReply(f);
+  const send = () => {
+    if (!text.trim()) return setMsg({ key: 'miss', text: R.replyMiss });
+    const before = { state: f.state, reply: f.reply };
+    crm({ op: 'reply', id: f.id, text });
+    setText('');
+    setMsg({ key: 'ok', text: R.replied, undo: () => (crm({ op: 'unreply', id: f.id, state: before.state, ...(before.reply ? { reply: before.reply } : {}) }), setMsg(null)) });
+    props.say?.(R.replied);
+  };
+  return (
+    <fieldset className="fbc__crm">
+      <legend className="fbq__label">{R.cardGroup}</legend>
+      <label title={R.fromHint}>
+        <span className="fbq__label">{R.from}</span>
+        <select value={f.from ?? ''} onChange={(e) => crm({ op: 'from', id: f.id, person: e.target.value || null })}>
+          <option value="">{R.fromNone}</option>
+          {persons.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.customer ? `${p.name} · ${p.customer}` : p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label title={R.npsHint}>
+        <span className="fbq__label">{R.nps}</span>
+        <select value={f.nps ?? ''} onChange={(e) => crm({ op: 'nps', id: f.id, value: e.target.value === '' ? null : Number(e.target.value) })}>
+          <option value="">{R.npsNoneOpt}</option>
+          {Array.from({ length: 11 }, (_, i) => (
+            <option key={i} value={i}>
+              {i}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span className="fbq__label">{R.topic}</span>
+        <select value={f.topic ?? ''} onChange={(e) => crm({ op: 'topic', id: f.id, topic: e.target.value || null })}>
+          <option value="">{R.topicNoneOpt}</option>
+          {Crm.topicsOf(ws).map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {f.reply && (
+        <p className="crm__replied">
+          <span className="fbq__label">{R.replyShown(dmy(f.reply.at))}</span> {f.reply.text}
+        </p>
+      )}
+      {canReply && (
+        <div className="crm__replyrow">
+          <label className="crm__reply">
+            <span className="fbq__label">{R.replyLabel(f.title)}</span>
+            <textarea rows={2} value={text} placeholder={R.replyPh} onChange={(e) => setText(e.target.value)} />
+          </label>
+          <button type="button" onClick={send}>
+            {R.reply}
+          </button>
+          <Flash m={msg} />
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+/** Kundenansicht „Feedback geben“: große Schrift, nur Thema, 0–10, Text, Senden – sonst nichts von E-Sources. */
+export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; onClose: () => void }) {
+  const { ws } = props;
+  const persons = (ws.persons ?? []).filter((p) => !p.me && (p.kind === 'person' || p.kind === 'role'));
+  const [as, setAs] = useState(() => (persons.some((p) => p.id === DEMO_GUEST) ? DEMO_GUEST : persons[0]?.id ?? ''));
+  const [topic, setTopic] = useState('');
+  const [nps, setNps] = useState<number | null>(null);
+  const [text, setText] = useState('');
+  const [miss, setMiss] = useState(false);
+  const [thanks, setThanks] = useState(false);
+  const dlg = useRef<HTMLDialogElement>(null);
+  const who = persons.find((p) => p.id === as);
+  useEffect(() => {
+    const d = dlg.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  useEffect(() => {
+    if (!thanks) return;
+    const t = window.setTimeout(props.onClose, MSG_MS);
+    return () => window.clearTimeout(t);
+  }, [thanks, props.onClose]);
+  const send = () => {
+    if (nps === null || !text.trim()) return setMiss(true);
+    const id = newId();
+    const now = at();
+    const title = text.trim().replace(/\s+/g, ' ').slice(0, Fb.TITLE_MAX);
+    props.dispatch({ type: 'fbAdd', id, at: now, v: { kind: 'wish', title, what: text.trim() } });
+    if (as) props.dispatch({ type: 'crm', o: { op: 'from', id, person: as }, at: now });
+    props.dispatch({ type: 'crm', o: { op: 'nps', id, value: nps }, at: now });
+    if (topic) props.dispatch({ type: 'crm', o: { op: 'topic', id, topic }, at: now });
+    setThanks(true);
+  };
+  return (
+    <dialog ref={dlg} className="guest" aria-labelledby="guest-title" onCancel={(e) => (e.preventDefault(), props.onClose())} onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), props.onClose())}>
+      <button type="button" className="guest__x" aria-label={R.guestClose} title={R.guestClose} onClick={props.onClose}>
+        ×
+      </button>
+      {thanks ? (
+        <p className="guest__thanks" role="status">
+          {R.guestThanks}
+        </p>
+      ) : (
+        <form
+          className="guest__form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <h2 id="guest-title">{R.guestTitle}</h2>
+          <label className="guest__as">
+            <span>{R.guestAs}</span>
+            <select value={as} onChange={(e) => setAs(e.target.value)}>
+              {persons.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.customer ? `${p.name} · ${p.customer}` : p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {who?.customer && <p className="guest__for">{R.guestFor(who.customer)}{DEMO ? ` · ${FICTIVE}` : ''}</p>}
+          <label className="guest__field">
+            <span>{R.guestTopic}</span>
+            <select value={topic} onChange={(e) => setTopic(e.target.value)}>
+              <option value="">{R.guestTopicNone}</option>
+              {Crm.topicsOf(ws).map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="guest__nps">
+            <legend>{R.guestNps}</legend>
+            <div className="guest__scale">
+              {Array.from({ length: 11 }, (_, i) => (
+                <label key={i} className={nps === i ? 'is-on' : ''}>
+                  <input type="radio" name="guest-nps" checked={nps === i} onChange={() => (setNps(i), setMiss(false))} />
+                  <span>{i}</span>
+                </label>
+              ))}
+            </div>
+            <div className="guest__ends">
+              <span>{R.guestNpsLow}</span>
+              <span>{R.guestNpsHigh}</span>
+            </div>
+          </fieldset>
+          <label className="guest__field">
+            <span>{R.guestText}</span>
+            <textarea rows={4} value={text} onChange={(e) => (setText(e.target.value), setMiss(false))} />
+          </label>
+          {miss && (
+            <p className="guest__miss" role="alert">
+              {R.guestMiss}
+            </p>
+          )}
+          <button type="submit" className="guest__send">
+            {R.guestSend}
+          </button>
+        </form>
+      )}
+    </dialog>
+  );
+}
+
+/** Leiste des Demo-Bereichs: Kennzeichnung, „Demo zurücksetzen“ (mit Rückgängig am Ort), zurück zu den echten Daten. */
+export function DemoBar(props: {
+  ws: Workspace;
+  dispatch: Dispatch<Action>;
+  /** V337 (Doc P-02 Q3): Wechsel zwischen Präsentation (nur CRM-Sicht) und ganzer Anwendung */
+  praes?: { full: boolean; onToggle: () => void };
+}) {
+  const [msg, setMsg] = useFlash();
+  if (!DEMO) return null;
+  const reset = () => {
+    const before = props.ws;
+    props.dispatch({ type: 'replace', ws: crmDemoWorkspace() });
+    setMsg({ key: 'reset', text: R.demoResetDone, undo: () => (props.dispatch({ type: 'replace', ws: before }), setMsg(null)) });
+  };
+  return (
+    <div className="demobar" role="region" aria-label={R.demoBar}>
+      <strong>{R.demoBar}</strong>
+      <span>{R.demoNote}</span>
+      <button type="button" title={R.demoResetTip} onClick={reset}>
+        {R.demoReset}
+      </button>
+      <Flash m={msg} />
+      {props.praes && (
+        <button type="button" className="demobar__link" data-praes-toggle title={props.praes.full ? R.praesBackTip : R.praesFullTip} onClick={props.praes.onToggle}>
+          {props.praes.full ? R.praesBack : R.praesFull}
+        </button>
+      )}
+      <a href={realUrl(window.location.href)}>{R.demoLeave}</a>
+    </div>
+  );
+}

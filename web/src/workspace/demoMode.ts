@@ -1,8 +1,9 @@
 /** V334 (Doc P-01 V333): Schalter des Demo-Bereichs „Beispiel-CRM“ – eigene Datei ohne Abhängigkeiten, damit Speicher und Abgleich sie ohne Kreis laden. */
 const Q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
 /**
- * V337 (F-280, Doc P-02 V336 Option D): eingefrorene Präsentationsfassung unter /e-sources/praesentation/ – beim Bauen
- * mit VITE_PRAES=1 (siehe web/praesentation.sh). Sie ist immer der Demo-Bereich, braucht also kein ?demo=crm.
+ * V337 (F-280, Doc P-02 V336 Option D): Präsentationsfassung unter /e-sources/praesentation/ – mit VITE_PRAES=1 ist sie
+ * immer der Demo-Bereich, braucht also kein ?demo=crm. Seit V338 (Doc P-03 V337 Option B) ist sie eine eigene Kopie in
+ * web/praesentation/ (Stand V337), die mit diesem Schalter gebaut wird; die App selbst baut ohne ihn.
  */
 export const PRAES_FROZEN = import.meta.env?.VITE_PRAES === '1';
 /** Läuft diese Seite im Demo-Bereich „Beispiel-CRM“? */

@@ -6,6 +6,7 @@
  */
 import { SWEEP_AGE_MS, sweepable } from './audioStore';
 import { samplePic } from './samplePics';
+import { readableImage } from './heic';
 
 const DB = 'esource.images';
 const STORE = 'pics';
@@ -95,7 +96,8 @@ export { SWEEP_AGE_MS };
  * Bild aus Datei, Kamera, Zwischenablage oder Ziehen verkleinern (B3). Im Browser: createImageBitmap + Canvas.
  * PNG ohne Verkleinerungsbedarf und unter 400 KB bleibt wie es ist (Bildschirmfotos mit Schrift bleiben scharf).
  */
-export async function shrinkImage(file: Blob): Promise<{ blob: Blob; mime: string; w: number; h: number } | null> {
+export async function shrinkImage(input: Blob): Promise<{ blob: Blob; mime: string; w: number; h: number } | null> {
+  const file = await readableImage(input); // V331: HEIC (iPhone) wird zuerst JPEG
   let bmp: ImageBitmap;
   try {
     bmp = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);

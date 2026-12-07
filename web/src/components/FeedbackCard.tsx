@@ -20,6 +20,7 @@ import { openDecision, prepareNames } from './ProjectDecisions';
 import * as Dc from '../workspace/decisions';
 import * as Pr from '../workspace/prepare';
 import { getPic, putPic, shrinkImage } from '../workspace/imageStore';
+import { isImageFile, withHeic } from '../workspace/heic';
 import { newId } from '../workspace/workspace';
 import { DECISION_TEXT as DT, FEEDBACK_CARD_TEXT as C, FEEDBACK_TEXT as T, PROJECT_FEEDBACK_TEXT as PF, STEER_TEXT as ST } from '../workspace/terms';
 import { FEEDBACK_LABEL_TEXT } from '../workspace/terms';
@@ -87,7 +88,7 @@ export async function storePics(have: string[], files: Blob[]): Promise<{ pics?:
   const room = Fb.PICS_MAX - have.length;
   if (room <= 0) return { msg: C.picsFull(Fb.PICS_MAX) };
   const refs: string[] = [];
-  for (const file of files.filter((x) => x.type.startsWith('image/')).slice(0, room)) {
+  for (const file of files.filter(isImageFile).slice(0, room)) {
     const sm = await shrinkImage(file);
     if (!sm) continue;
     const pid = newId();
@@ -408,7 +409,7 @@ export function FeedbackCard(props: {
     if (r.pics) edit({ pics: r.pics }, 'pics');
   };
   const onPaste = (e: ClipboardEvent) => {
-    const files = [...e.clipboardData.files].filter((x) => x.type.startsWith('image/'));
+    const files = [...e.clipboardData.files].filter(isImageFile);
     if (!files.length) return;
     e.preventDefault();
     void addPics(files);
@@ -773,7 +774,7 @@ export function FeedbackCard(props: {
               <Icon name="plus" size={12} /> {C.picsAdd}
               <input
                 type="file"
-                accept="image/*"
+                accept={withHeic('image/*')}
                 multiple
                 className="sr-only"
                 onChange={(e) => {

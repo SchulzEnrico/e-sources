@@ -4,9 +4,10 @@
  * Arbeitsfläche liegt und mit dem Abgleich mitreisen kann (3–8 KB statt Megabytes). Nur im Browser.
  */
 import { cleanPhoto } from './profile';
+import { HEIC_ACCEPT, readableImage } from './heic';
 
 export const PHOTO_PX = 96;
-export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/heic';
+export const PHOTO_ACCEPT = `image/jpeg,image/png,image/webp,image/gif,${HEIC_ACCEPT}`;
 
 /** Zuschnitt: mittiges Quadrat der kürzeren Seite. */
 export function squareCrop(w: number, h: number): { sx: number; sy: number; s: number } {
@@ -15,8 +16,9 @@ export function squareCrop(w: number, h: number): { sx: number; sy: number; s: n
 }
 
 /** Datei → verkleinerte data-URL; null, wenn der Browser das Bild nicht lesen kann. */
-export async function photoFromFile(file: File): Promise<string | null> {
+export async function photoFromFile(input: File): Promise<string | null> {
   if (typeof document === 'undefined') return null;
+  const file = await readableImage(input); // V331: HEIC (iPhone) wird zuerst JPEG
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();

@@ -67,7 +67,7 @@ describe('V330 Laufband bestimmt nie die Breite seines Behälters', () => {
 describe('V330 Prüfliste und Version', () => {
   it('neue Punkte 211–212 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(210, 212).map((p) => p.nr)).toEqual([211, 212]);
-    expect(Pl.PRUEFLISTE.length).toBe(212);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(212);
   });
-  it('APP_VERSION V330', () => expect(APP_VERSION).toBe('V330'));
+  it('APP_VERSION ab V330', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(330));
 });

@@ -77,6 +77,7 @@ import { useDisplay } from './SiteIcon';
 import { KNOB_OP_MIN, OPACITY_MIN, OPACITY_STEP, setDockOpacity, setKnobOpacity, setKnobX, setPadOpacity, setVoice } from '../workspace/display';
 import type { IconName } from '../workspace/icons';
 import { useNoticeTimer } from './useNoticeTimer';
+import { withHeic } from '../workspace/heic';
 
 const KIND_ICON: Record<NoteViewKind, IconName> = { block: 'note', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
 const KINDS: NoteViewKind[] = ['block', 'todo', 'kanban', 'eisenhower'];
@@ -1314,8 +1315,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
           </button>
         </div>
       )}
-      <input ref={camRef} type="file" accept="image/*" capture="environment" hidden tabIndex={-1} onChange={onFiles} />
-      <input ref={fileRef} type="file" accept="image/*" multiple hidden tabIndex={-1} onChange={onFiles} />
+      <input ref={camRef} type="file" accept={withHeic('image/*')} capture="environment" hidden tabIndex={-1} onChange={onFiles} />
+      <input ref={fileRef} type="file" accept={withHeic('image/*')} multiple hidden tabIndex={-1} onChange={onFiles} />
       {hint && (
         <p className="padfoot__hint" role="status">
           {hint}

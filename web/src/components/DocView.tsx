@@ -23,6 +23,7 @@ import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
 import { DocKindIcon } from './DocLook';
 import { focusUndo } from './keepFocus';
+import { HEIC_ACCEPT, isHeicFile, readableImage } from '../workspace/heic';
 
 /**
  * V189 (F-148 Stufe D1, Doc „V188 – Word und Excel im Portal“, W4–W11, W27): Dokument ansehen – Word als Blatt Papier
@@ -95,7 +96,8 @@ const lookOf = (p: WPara, ed?: WordEdit): WPara => {
 };
 const PROP_KEY: Record<string, RunProp> = { b: 'b', i: 'i', u: 'u' };
 /** V194 (D3): Bild aus einer Datei – Bytes, Endung, Größe. */
-async function picOf(file: File): Promise<NewPic & { url: string }> {
+async function picOf(input: File): Promise<NewPic & { url: string }> {
+  const file = await readableImage(input); // V331: HEIC (iPhone) wird zuerst JPEG
   const ext = (/\.([a-z0-9]+)$/i.exec(file.name)?.[1] ?? file.type.split('/')[1] ?? '').toLowerCase();
   if (!IMAGE_MIME[ext]) throw new Error(DT.picKind);
   if (file.size > 10 * 1024 * 1024) throw new Error(DT.picBig);
@@ -157,7 +159,10 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
       const stored = await getDoc(doc.id);
       if (!alive) return;
       if (!stored) return setState({ st: 'missing' });
-      const url = make(stored.blob);
+      // V331: Ein HEIC-Dokument (iPhone-Foto) zeigt Chrome nur als JPEG – das Original bleibt gespeichert, wie es ist
+      const heic = doc.kind === 'image' && isHeicFile({ type: stored.blob.type, name: doc.name });
+      const url = make(heic ? await readableImage(new File([stored.blob], doc.name, { type: stored.blob.type })) : stored.blob);
+      if (!alive) return;
       try {
         if (doc.kind === 'word' || doc.kind === 'excel') {
           const z = readZip(await stored.blob.arrayBuffer());
@@ -623,7 +628,7 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
           <>
             {wordEdit && <WordTools edit={wordEdit} />}
             <WordSheet d={state.doc} pics={state.pics} edit={wordEdit} />
-            <input ref={picIn} type="file" accept="image/png,image/jpeg,image/gif" hidden tabIndex={-1} aria-hidden="true" onChange={(e) => void onPicFile(e.target.files)} />
+            <input ref={picIn} type="file" accept={`image/png,image/jpeg,image/gif,${HEIC_ACCEPT}`} hidden tabIndex={-1} aria-hidden="true" onChange={(e) => void onPicFile(e.target.files)} />
           </>
         ) : state.st === 'excel' ? (
           <ExcelBook wb={state.wb} editing={editing} pending={pending} setPending={setPending} say={say} onShift={dispatch ? (si, axis, at, k) => void shift(si, axis, at, k) : undefined} busy={busy} />

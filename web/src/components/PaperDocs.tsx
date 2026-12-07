@@ -26,6 +26,7 @@ import { DECISION_TEXT as DT } from '../workspace/terms';
 import { newId } from '../workspace/workspace';
 import { FEEDBACK_LABEL_TEXT } from '../workspace/terms';
 import { useNoticeTimer } from './useNoticeTimer';
+import { withHeic } from '../workspace/heic';
 
 const de = (n: number) => n.toLocaleString(uiLocale(), { maximumFractionDigits: 1 });
 const dmy = (iso?: string) => {
@@ -274,7 +275,7 @@ function FeedbackSheet({ f, p, ws, dispatch, say }: { f: Feedback; p: Project; w
                     <Icon name="plus" size={12} /> {C.picsAdd}
                     <input
                       type="file"
-                      accept="image/*"
+                      accept={withHeic('image/*')}
                       multiple
                       className="sr-only"
                       onChange={(e) => {

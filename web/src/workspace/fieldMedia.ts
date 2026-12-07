@@ -8,6 +8,7 @@
  * Im Eingabefeld erscheinen diese Zeilen nicht; sie stehen als Vorschau darunter (Bild, PDF-Vorschau, Abspieler).
  */
 import type { Workspace } from './types';
+import { HEIC_ACCEPT } from './heic';
 
 export type MediaKind = 'img' | 'pdf' | 'audio' | 'video' | 'file';
 export interface FieldMedia {
@@ -22,8 +23,8 @@ export const MEDIA_PER_FIELD = 12;
 /** Größte Datei für PDF, Ton, Video (Bilder werden ohnehin verkleinert) */
 export const MEDIA_MAX_BYTES = 50 * 1024 * 1024;
 /** Dateiauswahl: welche Arten angeboten werden */
-export const MEDIA_ACCEPT = 'image/png,image/jpeg,image/svg+xml,image/webp,image/gif,application/pdf,audio/*,video/*';
-export const LOGO_ACCEPT = 'image/png,image/jpeg,image/svg+xml,image/webp';
+export const MEDIA_ACCEPT = `image/png,image/jpeg,image/svg+xml,image/webp,image/gif,${HEIC_ACCEPT},application/pdf,audio/*,video/*`;
+export const LOGO_ACCEPT = `image/png,image/jpeg,image/svg+xml,image/webp,${HEIC_ACCEPT}`;
 
 const LINE = /^(!?)\[((?:[^\]\\]|\\.)*)\]\((es-img|es-file):([A-Za-z0-9_-]+)\)\s*$/;
 const ANY = /es-(?:img|file):([A-Za-z0-9_-]+)/g;
@@ -41,7 +42,7 @@ export const mediaName = (s: string): string =>
 export function mediaKindOf(mime: string, name = ''): MediaKind {
   const m = mime.toLowerCase();
   const ext = name.toLowerCase().split('.').pop() ?? '';
-  if (m.startsWith('image/') || ['png', 'jpg', 'jpeg', 'svg', 'webp', 'gif'].includes(ext)) return 'img';
+  if (m.startsWith('image/') || ['png', 'jpg', 'jpeg', 'svg', 'webp', 'gif', 'heic', 'heif'].includes(ext)) return 'img';
   if (m === 'application/pdf' || ext === 'pdf') return 'pdf';
   if (m.startsWith('audio/') || ['mp3', 'm4a', 'wav', 'ogg', 'aac', 'flac'].includes(ext)) return 'audio';
   if (m.startsWith('video/') || ['mp4', 'mov', 'webm', 'm4v'].includes(ext)) return 'video';

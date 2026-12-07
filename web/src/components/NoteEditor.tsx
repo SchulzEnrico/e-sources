@@ -12,6 +12,7 @@ import { FIXED_TEXT } from '../workspace/terms';
 import { Fragment, type FormEvent, type KeyboardEvent as RKeyboardEvent, type MouseEvent as RMouseEvent, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as ND from '../workspace/noteDoc';
 import { getPic, putPic, shrinkImage } from '../workspace/imageStore';
+import { isImageFile } from '../workspace/heic';
 import { newId } from '../workspace/workspace';
 import { PicView } from './PicView';
 import { NOTE_TEXT } from '../workspace/terms';
@@ -390,7 +391,7 @@ export interface UninsertDetail { after: string; ok?: boolean }
 /** V80 (F-215 B1/B2): Bilder einfügen – an der Schreibmarke (sonst am Ende); detail.done = Zahl der eingefügten Bilder */
 export const IMG_EVENT = 'esource:img';
 export interface ImgDetail { files: Blob[]; done?: Promise<number> }
-const isPic = (f: Blob) => /^image\//.test(f.type);
+const isPic = (f: Blob) => isImageFile(f as File); // V331: auch HEIC mit leerem Typ
 export type FmtTool = 'task' | 'li' | 'bold' | 'h1' | 'h2' | 'h3' | 'task-new' | NoteTpl;
 /** V71 (Wunsch Enrico): Vorlagen beim Anlegen per Wischen – alle beginnen mit einem Titel als H1 */
 export type NoteTpl = 'tpl-note' | 'tpl-todo' | 'tpl-list' | 'tpl-remind';

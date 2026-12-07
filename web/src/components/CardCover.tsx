@@ -16,6 +16,7 @@ import { getPic, putPic, shrinkImage } from '../workspace/imageStore';
 import { COVER_TEXT as C, NOTE_TEXT, PAUSE_TEXT } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
+import { withHeic } from '../workspace/heic';
 
 /** Adressen der Bilder einmal je Sitzung (viele Karten, selbes Bild) – `null` = liegt nicht auf diesem Gerät */
 const urls = new Map<string, Promise<string | null>>();
@@ -135,7 +136,7 @@ export function CardCover(props: { ws: Workspace; dispatch: Dispatch<Action>; no
         <button type="button" className="note__undo kcov__up" title={C.uploadHint} onClick={() => file.current?.click()}>
           <Icon name="plus" size={11} /> {C.upload}
         </button>
-        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => (void upload(e.target.files?.[0]), (e.target.value = ''))} />
+        <input ref={file} type="file" accept={withHeic('image/*')} hidden onChange={(e) => (void upload(e.target.files?.[0]), (e.target.value = ''))} />
       </div>
       {!choices.length && <p className="lc__muted kcov__hint">{C.picsNone}</p>}
       {cur?.img && curUrl === null && <p className="lc__muted kcov__hint">{C.missing}</p>}

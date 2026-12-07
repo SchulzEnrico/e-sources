@@ -387,18 +387,9 @@ export function TaskDesk(p: TaskDeskProps) {
           {due.overdue.length > 0 && <span className="tdk__pill tdk__pill--late">{TX.overdue(due.overdue.length)}</span>}
           {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
         </h2>
-        {showWheel}
-        {sortWheel}
-        {pickTools}
-        {spreadDlg}
-        {dueList.length === 0 && !msg ? (
-          <p className="tdk__none tdk__stripnone">{noneText}</p>
-        ) : (
-          <ul className="tdk__duelist tdk__striplist" aria-label={`${TX.all} – ${TX.shows[show]}`}>
-            {/* V284: auch die schmale Leiste zeigt erst DUE_MAX und „n weitere zeigen“ (gleicher Aufbau) */}
-            {dueItems(true)}
-          </ul>
-        )}
+        {/* V329 (Enrico 07.12. „Diese Auflistung brauchen wir da eigentlich nicht. Gleiches gibt es doch auch im Cockpit.
+            Hier nimmt sie nur Platz weg“): im Streifen nur noch Titel und Zahlen – die Liste steht im Cockpit „Aufgaben“
+            (Knopf „Übersicht“, Alt/⌥+B). Die Pads darunter bekommen die Höhe. */}
         <div className="tdk__new tdk__stripnew" role="group" aria-label={TX.newGroup}>
           {(['todo', 'kanban', 'eisenhower'] as NoteViewKind[]).map((k) => (
             <button key={k} type="button" className="tdk__newbtn" onClick={() => p.onNew(k)} title={TX.newOne(TX.kind[k])} aria-label={TX.newOne(TX.kind[k])}>

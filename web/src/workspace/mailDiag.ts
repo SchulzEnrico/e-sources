@@ -51,6 +51,11 @@ export interface DiagPlan {
   plan?: { von: string; bis: string; modus: string; aufgaben: number; erledigt: number; heute: number; hinterher: number; nachgefuehrt?: string };
   /** vorhandene Tagesboards (Name, Karten, davon offen) – neueste zuerst, höchstens 7 */
   boards: { name: string; tag: string; karten: number; offen: number }[];
+  /** V327: Einträge im Sheet insgesamt und offene ohne Termin (fallen aus dem Plan) – zeigt, ob nachgelegte Punkte angekommen sind */
+  eintraege?: number;
+  offenOhneTermin?: number;
+  /** die letzten (höchstens 3) offenen Einträge ohne Termin – Titel */
+  ohneTerminTitel?: string[];
 }
 
 export interface DiagSeen extends Omit<DiagTask, 'faellig'> {
@@ -134,9 +139,14 @@ export function taskDiag(ws: Workspace, show: TaskShow, now = Date.now(), seen: 
         const ids = (b.cols ?? []).flatMap((c) => c.ids);
         return { name: b.name, tag: b.dayOf!.date, karten: ids.length, offen: ids.filter((id) => { const x = all.find((n) => n.id === id); return !!x && isOpenTask(x); }).length };
       });
+      const inView = idsIn(v).map((id) => all.find((n) => n.id === id)).filter((n): n is Note => !!n);
+      const noDue = inView.filter((n) => isOpenTask(n) && !n.due);
       return {
         sheet: v.name,
         tagesboard: !!v.dayBoards,
+        eintraege: inView.length,
+        offenOhneTermin: noDue.length,
+        ...(noDue.length ? { ohneTerminTitel: noDue.slice(-3).map((n) => titleOf(n).slice(0, 60)) } : {}),
         ...(v.plan && st ? { plan: { von: v.plan.from, bis: v.plan.to, modus: String(v.plan.mode ?? 'push'), aufgaben: st.total, erledigt: st.done, heute: st.today, hinterher: st.behind, ...(v.plan.followed ? { nachgefuehrt: v.plan.followed } : {}) } } : {}),
         boards,
       };

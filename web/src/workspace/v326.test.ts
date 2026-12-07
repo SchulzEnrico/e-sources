@@ -63,5 +63,5 @@ describe('V326 Prüfliste und Version', () => {
     expect(Pl.PRUEFLISTE.slice(207, 208).map((p) => p.nr)).toEqual([208]);
     expect(Pl.PRUEFLISTE.length).toBe(208);
   });
-  it('APP_VERSION V326', () => expect(APP_VERSION).toBe('V326'));
+  it('APP_VERSION ab V326', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(326));
 });

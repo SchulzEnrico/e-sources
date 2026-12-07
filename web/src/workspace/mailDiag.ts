@@ -12,6 +12,7 @@ import { isOpenTask, isTaskSheet, projectLive, taskList, type TaskShow } from '.
 import { isOff, offFilter, shownWs, spaceById, spaceOfNote } from './afterWork';
 import { planState } from './plan';
 import { dayBoardsOf } from './dayBoards';
+import { PRUEFLISTE, pruefId } from './pruefliste';
 
 /** Höchstens so viele Notizen im Block (die nächsten Termine zuerst). */
 export const DIAG_MAX = 40;
@@ -40,6 +41,8 @@ export interface Diag {
   aufgaben: DiagTask[];
   /** V323: Sheets mit Plan oder Tagesboards – ob ein Plan übernommen wurde und welche Tagesboards entstanden */
   plaene?: DiagPlan[];
+  /** V328: Prüfliste im Stand – Zahl der Punkte, fehlende (als Bereiche „203–208“) und am Stand als gelöscht vermerkte. */
+  pruef?: { punkte: number; imStand: number; fehlen?: string; weg?: string };
   /** Aufgaben, an denen gerade Erwähnungen offen sind – mit Entwurf, Zustand und Erinnerung (worüber Enrico schreibt) */
   erwaehnt?: DiagSeen[];
 }
@@ -153,6 +156,15 @@ export function taskDiag(ws: Workspace, show: TaskShow, now = Date.now(), seen: 
     });
   const draftOnly = all.filter((n) => !n.due && !!n.draft?.fields.due);
   const doneToday = all.filter((n) => n.due === today && !isOpenTask(n));
+  const missing = PRUEFLISTE.filter((p) => !all.some((n) => n.id === pruefId(p.nr))).map((p) => p.nr);
+  const pruef = ws.pruef?.view
+    ? {
+        punkte: PRUEFLISTE.length,
+        imStand: PRUEFLISTE.length - missing.length,
+        ...(missing.length ? { fehlen: nrRanges(missing) } : {}),
+        ...(ws.pruef.weg?.length ? { weg: nrRanges(ws.pruef.weg) } : {}),
+      }
+    : undefined;
   return {
     heute: today,
     feierabend: off,
@@ -162,6 +174,20 @@ export function taskDiag(ws: Workspace, show: TaskShow, now = Date.now(), seen: 
     ...(doneToday.length ? { erledigtHeute: doneToday.slice(0, 10).map((n) => `${titleOf(n).slice(0, 60)} (${n.id})`) } : {}),
     aufgaben,
     ...(plaene.length ? { plaene } : {}),
+    ...(pruef ? { pruef } : {}),
     ...(erwaehnt.length ? { erwaehnt } : {}),
   };
+}
+
+/** V328: Nummern als kurze Bereiche – [1, 2, 3, 7, 9, 10] → „1–3, 7, 9–10“. */
+export function nrRanges(nrs: readonly number[]): string {
+  const out: string[] = [];
+  const s = [...new Set(nrs)].sort((a, b) => a - b);
+  for (let i = 0; i < s.length; ) {
+    let j = i;
+    while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++;
+    out.push(i === j ? `${s[i]}` : `${s[i]}–${s[j]}`);
+    i = j + 1;
+  }
+  return out.join(', ');
 }

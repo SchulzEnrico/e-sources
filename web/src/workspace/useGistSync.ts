@@ -6,7 +6,7 @@
 import { loadFailed } from './loadGuard';
 import { useEffect, useRef, useSyncExternalStore, type Dispatch } from 'react';
 import { GistError, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
-import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, storeImported } from './storage';
+import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, reseedPruefliste, storeImported } from './storage';
 import { deviceLabel } from './transfer';
 import type { Workspace } from './types';
 import type { Action } from './useWorkspace';
@@ -138,7 +138,8 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
               // ohne Platz kein Rückgängig
             }
           }
-          const next = keepDeviceFields(remote!.workspace, wsRef.current); // Bildschirm-Einstellung bleibt die dieses Geräts
+          // Bildschirm-Einstellung bleibt die dieses Geräts; V328: danach die Prüfliste wie beim Laden prüfen
+          const next = reseedPruefliste(keepDeviceFields(remote!.workspace, wsRef.current));
           collectNews(wsRef.current, next); // V132 (F-231 K10d): Neuigkeiten aus dem Unterschied
           storeImported(next);
           dispatch({ type: 'replace', ws: next });

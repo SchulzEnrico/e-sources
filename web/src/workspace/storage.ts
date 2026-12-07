@@ -547,6 +547,16 @@ export function takePruefNew(): boolean {
   return was;
 }
 function withPruefliste(ws: Workspace): Workspace {
+  return pruefSeed(ws, true);
+}
+/**
+ * V328: Nach einem übernommenen Stand (Gist-Abgleich) die Prüfliste wie beim Laden prüfen – fehlende Punkte ohne
+ * Lösch-Vermerk kommen wieder. Speichert nicht selbst (der Aufrufer speichert den übernommenen Stand).
+ */
+export function reseedPruefliste(ws: Workspace): Workspace {
+  return pruefSeed(ws, false);
+}
+function pruefSeed(ws: Workspace, save: boolean): Workspace {
   if (!mayStore()) return ws;
   try {
     // V309 (Vorschlag b): Merker am Arbeitsstand; der alte Gerätemerker wird einmal hineinvereinigt (nichts geht verloren)
@@ -560,7 +570,7 @@ function withPruefliste(ws: Workspace): Workspace {
     const r = seedPruefliste(ws, seen);
     const out: Workspace = JSON.stringify(ws.pruef ?? null) === JSON.stringify(r.seen) && r.ws === ws ? ws : { ...r.ws, pruef: r.seen };
     // erst die Arbeitsfläche mit der Liste (und dem Merker) speichern, dann den Gerätemerker – nie umgekehrt
-    if (out !== ws) saveWorkspace(out);
+    if (save && out !== ws) saveWorkspace(out);
     // eben (wieder) angelegt – App öffnet sie einmal als Pad (V304: auch nach Verschwinden)
     if (!(ws.noteViews ?? []).some((v) => v.id === PRUEFLISTE_VIEW) && (r.ws.noteViews ?? []).some((v) => v.id === PRUEFLISTE_VIEW)) pruefNew = true;
     localStorage.setItem(PRUEF_KEY, JSON.stringify(r.seen));

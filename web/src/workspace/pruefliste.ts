@@ -220,7 +220,8 @@ export const PRUEFLISTE: readonly PruefPunkt[] = [
   { nr: 205, titel: "Tagesboard: „Nächste holen“ und Rückgängig mit der Tastatur", schritte: ["Ein Tagesboard öffnen (z. B. „Prüfliste Testphase · Mo 07.12.“).", "Mit Tab auf „Nächste holen“ gehen und Enter drücken.", "Gleich danach noch einmal Enter drücken (der Fokus steht auf „Rückgängig“)."], erwartet: "Nach dem Holen steht die Meldung „… geholt.“ mit „Rückgängig“ direkt in der Zeile über dem Board, und eine Karte mehr liegt auf dem Board. Nach „Rückgängig“ ist die Karte wieder weg und der Fokus steht wieder auf „Nächste holen“ (nicht auf einer Karte); ein Bildschirmleser sagt „… zurückgelegt – wieder an ihrem Plan-Tag.“" },
   { nr: 206, titel: "Import-Meldung am neuen Desk verschwindet von selbst", schritte: ["Project Desk öffnen, in der Projektliste „Importieren …“ wählen.", "Eine CSV- oder XML-Datei wählen (es entsteht ein neues Projekt mit eigenem Desk).", "Nichts anklicken und kurz warten."], erwartet: "Die Meldung „… importiert …“ mit „Rückgängig“ erscheint oben am Projekt-Knopf des neuen Desks und verschwindet nach etwa 2 Sekunden von selbst (vorher blieb sie stehen)." },
   { nr: 207, titel: "Gedankenparkplatz: Meldung verschwindet nach 2 Sekunden", schritte: ["Alt/⌥+E drücken (Gedankenparkplatz).", "Einen kurzen Gedanken tippen und Enter drücken.", "Nichts anklicken und die Maus nicht auf die Meldung legen."], erwartet: "Die Meldung „… liegt im Eingang (…)“ verschwindet nach etwa 2 Sekunden von selbst (vorher stand sie rund 2,6 Sekunden). Zeigt die Maus darauf oder steht der Fokus darin, bleibt sie, bis du weggehst." },
-  { nr: 208, titel: "Online-Fassung: Prüfliste vollständig", schritte: ["Die Online-Fassung (schulzenrico.github.io/e-sources) öffnen.", "Im Task Desk die „Prüfliste Testphase“ öffnen und ganz nach unten rollen."], erwartet: "Die Liste reicht bis zum höchsten Punkt (jetzt 208), auch wenn vorher ein älterer Stand im Browser lag. Einen Punkt, den du selbst löschst, bringt E-Sources nicht wieder." }
+  { nr: 208, titel: "Online-Fassung: Prüfliste vollständig", schritte: ["Die Online-Fassung (schulzenrico.github.io/e-sources) öffnen.", "Im Task Desk die „Prüfliste Testphase“ öffnen und ganz nach unten rollen."], erwartet: "Die Liste reicht bis zum höchsten Punkt (jetzt 208), auch wenn vorher ein älterer Stand im Browser lag. Einen Punkt, den du selbst löschst, bringt E-Sources nicht wieder." },
+  { nr: 209, titel: "Prüfliste nach dem Abgleich vollständig", schritte: ["Auf einem Gerät die Seite neu laden (Cmd+R) oder im Abgleich „Jetzt abgleichen“ wählen.", "Im Task Desk die „Prüfliste Testphase“ öffnen und ganz nach unten rollen."], erwartet: "Die Liste reicht bis Punkt 209 – auch direkt nach einem Abgleich, der einen älteren Stand von einem anderen Gerät geholt hat. Einen Punkt ab 201, den du selbst löschst, merkt sich E-Sources am Stand und bringt ihn auf keinem Gerät wieder." }
 ];
 
 /** V303: frühere Fassungen einzelner Punkte – steht eine Aufgabe noch genau in so einer Fassung da (von Enrico nicht
@@ -235,7 +236,14 @@ export const PRUEFLISTE_VIEW = 'pruefliste-testphase';
 export const PRUEFLISTE_NAME = 'Prüfliste Testphase';
 export const pruefId = (nr: number) => `pruef-${nr}`;
 /** Was schon einmal angelegt wurde (je Gerät gemerkt) – Gelöschtes kommt nicht wieder. `rev`: Stand der Texte. */
-export type PruefSeen = { view: boolean; nrs: number[]; rev?: number; again?: number[] };
+export type PruefSeen = { view: boolean; nrs: number[]; rev?: number; again?: number[]; weg?: number[] };
+/**
+ * V328: Ab diesem Punkt entscheidet nur noch `weg` (ausdrücklich gelöscht, am Arbeitsstand vermerkt), ob ein fehlender
+ * Punkt wiederkommt – nie der Merker „schon angelegt“ allein. Grund: Ein Gist-Abgleich ersetzt den ganzen Stand; der
+ * vereinigte Merker meldete 203–208 als angelegt, obwohl der übernommene Stand sie nie hatte (Enricos Stand 07.12.).
+ * Ältere Punkte (bis 200) behalten die alte Regel – dort ist Gelöschtes nicht vermerkt.
+ */
+export const PRUEF_WEG_AB = 201;
 
 /** V309: Merker aus einer Datei oder dem Gerätespeicher lesen; Unbrauchbares = `null`. */
 export function parsePruefSeen(raw: unknown): PruefSeen | null {
@@ -247,6 +255,7 @@ export function parsePruefSeen(raw: unknown): PruefSeen | null {
     nrs: nums(r.nrs),
     ...(typeof r.rev === 'number' && Number.isInteger(r.rev) && r.rev > 0 ? { rev: r.rev } : {}),
     ...(Array.isArray(r.again) ? { again: nums(r.again) } : {}),
+    ...(Array.isArray(r.weg) && nums(r.weg).length ? { weg: nums(r.weg) } : {}),
   };
 }
 
@@ -261,7 +270,25 @@ export function unionPruefSeen(a: PruefSeen | null | undefined, b: PruefSeen | n
   const nrs = [...new Set([...a.nrs, ...b.nrs])].sort((x, y) => x - y);
   const again = [...new Set([...(a.again ?? []), ...(b.again ?? [])])].sort((x, y) => x - y);
   const revs = [a.rev, b.rev].filter((r): r is number => typeof r === 'number');
-  return { view: a.view || b.view, nrs, ...(revs.length ? { rev: Math.min(...revs) } : {}), ...(a.again || b.again ? { again } : {}) };
+  const weg = [...new Set([...(a.weg ?? []), ...(b.weg ?? [])])].sort((x, y) => x - y);
+  return { view: a.view || b.view, nrs, ...(revs.length ? { rev: Math.min(...revs) } : {}), ...(a.again || b.again ? { again } : {}), ...(weg.length ? { weg } : {}) };
+}
+
+/**
+ * V328: Allgemeine Regel „Ein Merker sagt nie allein, dass etwas gelöscht ist“ – verschwindet ein Prüfpunkt durch eine
+ * Bedienung (nicht durch Abgleich oder Laden), wird er am Arbeitsstand in `pruef.weg` vermerkt; nur dann bleibt er weg.
+ */
+export function markPruefGone(prev: Workspace, next: Workspace): Workspace {
+  if (prev.notes === next.notes) return next;
+  const have = new Set((next.notes ?? []).map((n) => n.id));
+  const gone = (prev.notes ?? [])
+    .map((n) => /^pruef-(\d+)$/.exec(n.id))
+    .filter((m): m is RegExpExecArray => !!m && !have.has(m[0]))
+    .map((m) => Number(m[1]));
+  if (!gone.length) return next;
+  const base: PruefSeen = next.pruef ? { ...next.pruef } : { view: true, nrs: [] };
+  const weg = [...new Set([...(base.weg ?? []), ...gone])].sort((x, y) => x - y);
+  return { ...next, pruef: { ...base, weg } };
 }
 /**
  * V307: Punkte, die als „schon angelegt“ gemerkt sein können, obwohl ihre Aufgabe verloren ging (Dev-Server lud
@@ -290,7 +317,12 @@ const OLD_V1 = /^# \d+\. [^\n]*\n\nErwartet: [^\n]*$/;
 /** Legt die Liste (einmal) und fehlende Punkte an; bringt unveränderte ältere Fassungen auf den neuen Text; rein, für Tests. */
 export function seedPruefliste(ws: Workspace, seen: PruefSeen, list: readonly PruefPunkt[] = PRUEFLISTE): { ws: Workspace; seen: PruefSeen; added: number } {
   let next = ws;
-  const s: PruefSeen = { view: seen.view, nrs: [...seen.nrs], rev: PRUEF_REV, ...(seen.again ? { again: [...seen.again] } : {}) };
+  const s: PruefSeen = { view: seen.view, nrs: [...seen.nrs], rev: PRUEF_REV, ...(seen.again ? { again: [...seen.again] } : {}), ...(seen.weg?.length ? { weg: [...seen.weg] } : {}) };
+  // V328: ab PRUEF_WEG_AB zählt für „fehlt, also gelöscht“ nur `weg` – fehlt ein Punkt ohne diesen Vermerk, kommt er wieder
+  for (const p of list) {
+    if (p.nr < PRUEF_WEG_AB || s.weg?.includes(p.nr) || No.noteById(ws, pruefId(p.nr))) continue;
+    s.nrs = s.nrs.filter((x) => x !== p.nr);
+  }
   for (const nr of PRUEF_AGAIN) {
     if (s.again?.includes(nr) || !list.some((p) => p.nr === nr)) continue;
     s.again = [...(s.again ?? []), nr];

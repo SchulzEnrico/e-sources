@@ -13,6 +13,7 @@ import { useEffect, useReducer, useRef } from 'react';
 import * as LU from './layoutUndo';
 import type { Lines, Orientation, ScreenClassId, ScreenSetup } from './screen';
 import { WORKSPACE_KEY, loadWorkspace, newerStored, noteKnown, parseWorkspace, saveWorkspace } from './storage';
+import * as PL from './pruefliste';
 import { PROBE } from './probe';
 import { type Profile, setProfile } from './profile';
 import * as Win from './windows';
@@ -657,8 +658,12 @@ export function reducer(ws: Workspace, a: Action): Workspace {
   const done = a.type === 'remote' || next === ws ? next : RR.carryRun(next, Win.syncWindows(DL.rescueEmptyDesks(next)));
   // F-235 (V136): Live-Projekt in der Online-Demo nur zum Ansehen – zentral hier abgewiesen (Abgleich, Laden und
   // „Live-Projekt aktualisieren“ ausgenommen); beim Entwickeln ist der Schutz aus
-  return LIVE_FREE.has(a.type) ? done : Lv.keepLive(ws, done);
+  const kept = LIVE_FREE.has(a.type) ? done : Lv.keepLive(ws, done);
+  // V328: gelöschte Prüfpunkte am Stand vermerken – nur bei Bedienung, nie beim Abgleich oder Laden eines Stands
+  return GONE_SKIP.has(a.type) ? kept : PL.markPruefGone(ws, kept);
 }
+/** V328: Aktionen, die einen ganzen Stand übernehmen – dort fehlende Prüfpunkte sind nicht gelöscht. */
+const GONE_SKIP = new Set<Action['type']>(['remote', 'replace', 'exchange']);
 /** F-235 (V136): Aktionen, die das Live-Projekt trotz Schreibschutz ändern dürfen. */
 // V303 (Regel: online muss alles richtig funktionieren; Kommentare gehören immer dem Anwender): Kommentare am
 // Live-Projekt sind nie gesperrt – sie bleiben auch beim Aktualisieren (refreshLiveProject).

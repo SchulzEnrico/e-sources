@@ -37,5 +37,5 @@ describe('V327 Lage: Einträge und offene ohne Termin', () => {
     expect(p.offenOhneTermin).toBe(0);
     expect(p.ohneTerminTitel).toBeUndefined();
   });
-  it('APP_VERSION V327', () => expect(APP_VERSION).toBe('V327'));
+  it('APP_VERSION ≥ V327', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(327));
 });

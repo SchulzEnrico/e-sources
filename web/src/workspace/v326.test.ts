@@ -35,17 +35,18 @@ describe('V326 verlorene Prüfpunkte am Ende', () => {
     const b = Pl.seedPruefliste(lost, a.seen);
     for (let nr = 201; nr <= n; nr++) expect(No.noteById(b.ws, Pl.pruefId(nr))).toBeTruthy();
     expect(b.added).toBe(n - 200);
-    for (const x of [201, n]) expect(b.seen.again?.includes(x)).toBe(true);
-    const gone = { ...b.ws, notes: (b.ws.notes ?? []).filter((x) => x.id !== Pl.pruefId(n)) };
-    const c = Pl.seedPruefliste(gone, b.seen);
+    // V328: ab 201 entscheidet der Lösch-Vermerk `weg`, nicht mehr `again`
+    // V328: Löschen ab 201 zählt nur mit Vermerk am Stand (`weg`)
+    const gone = Pl.markPruefGone(b.ws, { ...b.ws, notes: (b.ws.notes ?? []).filter((x) => x.id !== Pl.pruefId(n)) });
+    const c = Pl.seedPruefliste(gone, { ...b.seen, weg: gone.pruef!.weg });
     expect(No.noteById(c.ws, Pl.pruefId(n))).toBeFalsy();
     expect(c.added).toBe(0);
   });
   it('ein selbst gelöschter letzter Punkt bleibt weg (Liste nicht auf 200)', () => {
     const a = fresh();
     const n = Pl.PRUEFLISTE.length;
-    const gone = { ...a.ws, notes: (a.ws.notes ?? []).filter((x) => x.id !== Pl.pruefId(n)) };
-    const b = Pl.seedPruefliste(gone, a.seen);
+    const gone = Pl.markPruefGone(a.ws, { ...a.ws, notes: (a.ws.notes ?? []).filter((x) => x.id !== Pl.pruefId(n)) });
+    const b = Pl.seedPruefliste(gone, { ...a.seen, weg: gone.pruef!.weg });
     expect(No.noteById(b.ws, Pl.pruefId(n))).toBeFalsy();
     expect(b.added).toBe(0);
   });
@@ -61,7 +62,7 @@ describe('V326 verlorene Prüfpunkte am Ende', () => {
 describe('V326 Prüfliste und Version', () => {
   it('neuer Punkt 208 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(207, 208).map((p) => p.nr)).toEqual([208]);
-    expect(Pl.PRUEFLISTE.length).toBe(208);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(208);
   });
   it('APP_VERSION ab V326', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(326));
 });

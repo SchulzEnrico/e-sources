@@ -1502,6 +1502,7 @@ export const SYNC_TEXT = {
     error: 'Abgleich gestört',
   } as Record<string, string>,
   unavailable: 'Im Testmodus und in eingebetteten E-Sources gibt es keinen Abgleich.',
+  localDev: 'Auf localhost gibt es keinen Abgleich – hier nur Testdaten. Deine echten Daten und der Abgleich liegen in der Online-Fassung (schulzenrico.github.io/e-sources/).',
   // F-169 (f), V59: Tour „Abgleich einrichten“
   tourBtn: 'Tour',
   tourTitle: 'Kurze Einführung: Abgleich Schritt für Schritt einrichten',

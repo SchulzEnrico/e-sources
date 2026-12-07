@@ -221,7 +221,8 @@ export const PRUEFLISTE: readonly PruefPunkt[] = [
   { nr: 206, titel: "Import-Meldung am neuen Desk verschwindet von selbst", schritte: ["Project Desk öffnen, in der Projektliste „Importieren …“ wählen.", "Eine CSV- oder XML-Datei wählen (es entsteht ein neues Projekt mit eigenem Desk).", "Nichts anklicken und kurz warten."], erwartet: "Die Meldung „… importiert …“ mit „Rückgängig“ erscheint oben am Projekt-Knopf des neuen Desks und verschwindet nach etwa 2 Sekunden von selbst (vorher blieb sie stehen)." },
   { nr: 207, titel: "Gedankenparkplatz: Meldung verschwindet nach 2 Sekunden", schritte: ["Alt/⌥+E drücken (Gedankenparkplatz).", "Einen kurzen Gedanken tippen und Enter drücken.", "Nichts anklicken und die Maus nicht auf die Meldung legen."], erwartet: "Die Meldung „… liegt im Eingang (…)“ verschwindet nach etwa 2 Sekunden von selbst (vorher stand sie rund 2,6 Sekunden). Zeigt die Maus darauf oder steht der Fokus darin, bleibt sie, bis du weggehst." },
   { nr: 208, titel: "Online-Fassung: Prüfliste vollständig", schritte: ["Die Online-Fassung (schulzenrico.github.io/e-sources) öffnen.", "Im Task Desk die „Prüfliste Testphase“ öffnen und ganz nach unten rollen."], erwartet: "Die Liste reicht bis zum höchsten Punkt (jetzt 208), auch wenn vorher ein älterer Stand im Browser lag. Einen Punkt, den du selbst löschst, bringt E-Sources nicht wieder." },
-  { nr: 209, titel: "Prüfliste nach dem Abgleich vollständig", schritte: ["Auf einem Gerät die Seite neu laden (Cmd+R) oder im Abgleich „Jetzt abgleichen“ wählen.", "Im Task Desk die „Prüfliste Testphase“ öffnen und ganz nach unten rollen."], erwartet: "Die Liste reicht bis Punkt 209 – auch direkt nach einem Abgleich, der einen älteren Stand von einem anderen Gerät geholt hat. Einen Punkt ab 201, den du selbst löschst, merkt sich E-Sources am Stand und bringt ihn auf keinem Gerät wieder." }
+  { nr: 209, titel: "Prüfliste nach dem Abgleich vollständig", schritte: ["Auf einem Gerät die Seite neu laden (Cmd+R) oder im Abgleich „Jetzt abgleichen“ wählen.", "Im Task Desk die „Prüfliste Testphase“ öffnen und ganz nach unten rollen."], erwartet: "Die Liste reicht bis Punkt 209 – auch direkt nach einem Abgleich, der einen älteren Stand von einem anderen Gerät geholt hat. Einen Punkt ab 201, den du selbst löschst, merkt sich E-Sources am Stand und bringt ihn auf keinem Gerät wieder." },
+  { nr: 210, titel: "Echte Daten nur online, localhost nur Testdaten", schritte: ["In der Online-Fassung (schulzenrico.github.io/e-sources/) die „Prüfliste Testphase“ öffnen und durchrollen.", "Auf localhost Zahnrad › „Abgleich zwischen Geräten …“ öffnen."], erwartet: "Online reicht die Prüfliste lückenlos von 1 bis 210 – 121–127 stehen wieder an ihrer Stelle zwischen 120 und 128. Auf localhost steht im Abgleich: kein Abgleich, hier nur Testdaten. Haben zwei Geräte geändert und hat eines weniger Notizen, lädt es nie still hoch, sondern fragt im Abgleich." }
 ];
 
 /** V303: frühere Fassungen einzelner Punkte – steht eine Aufgabe noch genau in so einer Fassung da (von Enrico nicht
@@ -241,9 +242,10 @@ export type PruefSeen = { view: boolean; nrs: number[]; rev?: number; again?: nu
  * V328: Ab diesem Punkt entscheidet nur noch `weg` (ausdrücklich gelöscht, am Arbeitsstand vermerkt), ob ein fehlender
  * Punkt wiederkommt – nie der Merker „schon angelegt“ allein. Grund: Ein Gist-Abgleich ersetzt den ganzen Stand; der
  * vereinigte Merker meldete 203–208 als angelegt, obwohl der übernommene Stand sie nie hatte (Enricos Stand 07.12.).
- * Ältere Punkte (bis 200) behalten die alte Regel – dort ist Gelöschtes nicht vermerkt.
+ * V329 (Enricos Stand 07.12.: 121–127 fehlten nach dem Zurückholen der Fassung von 05:58, um 06:02 waren alle 209
+ * da – also nie selbst gelöscht): Die Regel gilt jetzt für **alle** Punkte. Weg bleibt nur, was in `weg` steht.
  */
-export const PRUEF_WEG_AB = 201;
+export const PRUEF_WEG_AB = 1;
 
 /** V309: Merker aus einer Datei oder dem Gerätespeicher lesen; Unbrauchbares = `null`. */
 export function parsePruefSeen(raw: unknown): PruefSeen | null {
@@ -377,7 +379,15 @@ export function seedPruefliste(ws: Workspace, seen: PruefSeen, list: readonly Pr
       s.nrs.push(p.nr);
       continue;
     }
-    const r = Sh.addTask(next, PRUEFLISTE_VIEW, `${p.nr}. ${p.titel}`, { id: pruefId(p.nr) });
+    // V329: an seine Stelle in der Nummernfolge (hinter den nächstkleineren vorhandenen Punkt), nicht ans Ende
+    const ids = No.viewById(next, PRUEFLISTE_VIEW)?.ids ?? [];
+    let at = -1;
+    ids.forEach((id, i) => {
+      const m = /^pruef-(\d+)$/.exec(id);
+      if (m && Number(m[1]) < p.nr) at = i;
+    });
+    const index = at >= 0 && at < ids.length - 1 ? at + 1 : undefined;
+    const r = Sh.addTask(next, PRUEFLISTE_VIEW, `${p.nr}. ${p.titel}`, { id: pruefId(p.nr), ...(index !== undefined ? { index } : {}) });
     // V326: nur merken, was wirklich in der Liste steht – sonst gälte ein nie angelegter Punkt als gelöscht
     if (!r) continue;
     s.nrs.push(p.nr);

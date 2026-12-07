@@ -7,7 +7,7 @@ import { uiLocale } from '../workspace/lang';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { GIST_VERSIONS_TEXT as GV, SYNC_TEXT as S } from '../workspace/terms';
-import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
+import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, LOCAL_DEV, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
 import { gistOff, gistState, restoreVersion, syncNow, useGistState } from '../workspace/useGistSync';
 import { backdropClose } from '../workspace/backdrop';
 
@@ -91,7 +91,7 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
         <p id="sync-intro">{S.intro}</p>
         <p className="sync__note">{S.what}</p>
         {!gistAvailable ? (
-          <p role="status">{S.unavailable}</p>
+          <p role="status">{LOCAL_DEV ? S.localDev : S.unavailable}</p>
         ) : cfg ? (
           <>
             <p className="sync__ok">
@@ -106,7 +106,7 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
                 <Icon name="sync" size={14} /> {S.syncNow}
               </button>
               {/* V304: Schutz vor einem viel kleineren Stand – nur bewusst übernehmen */}
-              {st.status === 'error' && st.error?.startsWith('Nicht übernommen') && (
+              {st.status === 'error' && (st.error?.startsWith('Nicht übernommen') || st.error?.startsWith('Nicht abgeglichen')) && (
                 <button type="button" onClick={() => void syncNow('remote')}>
                   Trotzdem von dort holen
                 </button>

@@ -5,7 +5,7 @@
  */
 import { loadFailed } from './loadGuard';
 import { useEffect, useRef, useSyncExternalStore, type Dispatch } from 'react';
-import { GistError, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
+import { GistError, conflictShrinks, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
 import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, reseedPruefliste, storeImported } from './storage';
 import { deviceLabel } from './transfer';
 import type { Workspace } from './types';
@@ -75,6 +75,13 @@ const device = () => deviceLabel(navigator.userAgent, navigator.maxTouchPoints >
 export const countNotes = (w: Workspace): number => (w.notes ?? []).length;
 /** Würde der Abgleich viele Notizen verlieren? (mindestens 10 hier und weniger als die Hälfte dort) */
 export const shrinks = (here: Workspace, there: Workspace): boolean => countNotes(here) >= 10 && countNotes(there) < countNotes(here) / 2;
+/**
+ * V329 (Datenverlust 07.12., 3. Mal): Haben beide Seiten geändert und der Stand dieses Geräts hat weniger Notizen als
+ * der im Abgleich, wird er nie still hochgeladen – auch wenn er neuer ist. So überschrieb ein Browser mit altem Stand
+ * (403 Notizen; morgens nur von E-Sources selbst geändert) den echten Stand (566). Rückfrage statt Gewinner.
+ */
+const CONFLICT_TEXT = (here: number, there: number) =>
+  `Nicht abgeglichen: Beide Seiten wurden geändert, hier stehen ${here} Notizen, im Abgleich ${there}. Damit nichts verloren geht, entscheide im Abgleich: „Trotzdem von dort holen“ (der Stand hier bleibt für „Rückgängig“) oder „Frühere Fassungen …“.`;
 const SHRINK_TEXT = (here: number, there: number) =>
   `Nicht übernommen: Im Abgleich stehen nur ${there} Notizen, hier ${here}. Nur wenn das so gewollt ist: im Abgleich „Trotzdem von dort holen“.`;
 
@@ -125,6 +132,10 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         let plan = force === 'local' ? 'push' : force === 'remote' && remote ? 'pull' : planSync(changedAt, c, remote?.savedAt ?? null);
         const both = plan === 'conflict';
         if (both) plan = newerWins(changedAt, remote!.savedAt);
+        // V329: bei Änderungen auf beiden Seiten nie den kleineren Stand still hochladen
+        if (both && plan === 'push' && force !== 'local' && conflictShrinks(wsRef.current, remote!.workspace)) {
+          return set({ status: 'error', at: state.at, error: CONFLICT_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });
+        }
         // V304 (Datenverlust 06.12.): ein Stand mit viel weniger Notizen wird nicht still übernommen
         if (plan === 'pull' && force !== 'remote' && shrinks(wsRef.current, remote!.workspace)) {
           return set({ status: 'error', at: state.at, error: SHRINK_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });

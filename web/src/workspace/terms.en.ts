@@ -1098,6 +1098,7 @@ export const EN: EnglishTerms = {
     backupLabel: 'Back up',
     badge: { idle: 'Sync active', busy: 'Syncing …', error: 'Sync disrupted' },
     unavailable: 'There is no sync in test mode or in embedded E-Sources.',
+    localDev: 'There is no sync on localhost – test data only. Your real data and the sync live in the online version (schulzenrico.github.io/e-sources/).',
     tourBtn: 'Tour',
     tourTitle: 'Short introduction: set up sync step by step',
     tourLabel: 'Start tour “Set up sync”',

@@ -37,7 +37,13 @@ export interface GistConfig {
   syncedAt: number;
 }
 
-const OFF = (typeof window !== 'undefined' && window.self !== window.top) || PROBE;
+/**
+ * V329 (Enrico 07.12.2026 „localhost nur mit Dummydaten, die Onlineversion mit dem Gist“ – nach dem dritten
+ * Datenverlust durch den Abgleich zweier Browser): Der lokale Dev-Server gleicht nie ab. Echte Daten liegen nur in
+ * der Online-Fassung; localhost ist Testumgebung. In den Tests (MODE „test“) bleibt der Abgleich prüfbar.
+ */
+export const LOCAL_DEV = import.meta.env?.DEV === true && import.meta.env?.MODE !== 'test';
+const OFF = (typeof window !== 'undefined' && window.self !== window.top) || PROBE || LOCAL_DEV;
 
 export function loadGist(): GistConfig | null {
   if (OFF) return null;
@@ -81,6 +87,13 @@ export function planSync(localChangedAt: number, c: Pick<GistConfig, 'seen' | 's
   if (local) return 'push';
   return 'none';
 }
+
+/**
+ * V329 (Datenverlust 07.12., 3. Mal): Haben beide Seiten geändert und der Stand dieses Geräts hat weniger Notizen als
+ * der im Abgleich, wird er nie still hochgeladen – auch wenn er neuer ist (Browser mit altem Stand, 403 Notizen, morgens
+ * nur von E-Sources selbst geändert, überschrieb den echten Stand mit 566). Rückfrage statt Gewinner (useGistSync).
+ */
+export const conflictShrinks = (here: Workspace, there: Workspace): boolean => (here.notes ?? []).length < (there.notes ?? []).length;
 
 /** Beide Seiten haben geändert: der neuere Stand gewinnt (bei Gleichstand dieses Gerät). */
 export function newerWins(localChangedAt: number, remoteSavedAt: string): 'push' | 'pull' {

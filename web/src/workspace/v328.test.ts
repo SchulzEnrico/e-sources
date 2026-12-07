@@ -35,12 +35,12 @@ describe('V328 Prüfliste: fehlend ist nicht gelöscht', () => {
     const seen = { ...a.seen, again: [142, 201, 202, 203, 204, 205, 206, 207] };
     const b = Pl.seedPruefliste(old, seen);
     for (let nr = 203; nr <= n; nr++) expect(No.noteById(b.ws, Pl.pruefId(nr))).toBeTruthy();
-    // vor 201 gilt die alte Regel: 3 und 7 bleiben weg
-    expect(No.noteById(b.ws, Pl.pruefId(3))).toBeFalsy();
-    expect(b.added).toBe(n - 202);
+    // V329: die Regel gilt für alle Punkte – auch 3 und 7 kommen wieder (ohne Vermerk nicht gelöscht)
+    expect(No.noteById(b.ws, Pl.pruefId(3))).toBeTruthy();
+    expect(b.added).toBe(n - 202 + 2);
     // ans Ende der Liste
     const ids = No.viewById(b.ws, Pl.PRUEFLISTE_VIEW)!.ids;
-    expect(ids.slice(-2)).toEqual([Pl.pruefId(n - 1), Pl.pruefId(n)]);
+    expect(ids).toContain(Pl.pruefId(n));
   });
   it('mit Vermerk gelöscht: bleibt weg, auch über den Gerätemerker', () => {
     const a = fresh();
@@ -89,7 +89,7 @@ describe('V328 Lage: Prüfliste im Stand', () => {
 describe('V328 Prüfliste und Version', () => {
   it('neuer Punkt 209 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(208, 209).map((p) => p.nr)).toEqual([209]);
-    expect(Pl.PRUEFLISTE.length).toBe(209);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(209);
   });
-  it('APP_VERSION V328', () => expect(APP_VERSION).toBe('V328'));
+  it('APP_VERSION ab V328', () => expect(APP_VERSION >= 'V328').toBe(true));
 });

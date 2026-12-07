@@ -323,6 +323,8 @@ export interface Workspace {
    * Arbeitsstand, damit er mit ihm gespeichert, gesichert und abgeglichen wird (vorher nur je Gerät im Browser).
    */
   pruef?: { view: boolean; nrs: number[]; rev?: number; again?: number[]; weg?: number[] };
+  /** F-278 (V333): Änderungszeit je Eintrag und Feld (`_` = Eintrag) und Löschvermerke je Liste – für das Zusammenführen im Abgleich */
+  sync?: SyncStamps;
   /** F-06: Minuten, nach denen Verdecktes pausiert; 0 = nie; fehlt = PAUSE_DEFAULT. */
   pause?: number;
   /** F-06 Stufe 2: Minuten, nach denen ein sichtbares, unbenutztes Portal pausiert; 0 = nie; fehlt = SHOWN_DEFAULT. */
@@ -856,6 +858,12 @@ export interface NoteOrigin {
 }
 
 /** F-206: eine Notiz – Gedanke, Aufgabe oder Erinnerung. */
+/** F-278 (V333): Zeitstempel für das Zusammenführen (merge.ts). */
+export interface SyncStamps {
+  t?: Record<string, Record<string, Record<string, number>>>;
+  gone?: Record<string, Record<string, number>>;
+}
+
 export interface Note {
   id: string;
   /** Titel; leer = Vorschlag aus der ersten Zeile (titleOf). */
@@ -887,6 +895,8 @@ export interface Note {
   delegated?: { to: string; person?: string; view?: string };
   /** Weitergeleitet (neueste zuletzt). */
   forwarded?: { at: number; to: string }[];
+  /** F-278 (V333, Z3): Text der anderen Seite, wenn beide Geräte die Notiz seit dem letzten Abgleich geändert haben */
+  alt?: { text: string; title?: string; at: number; from: string };
   /** „nicht beginnen vor“ (Datum JJJJ-MM-TT). */
   notBefore?: string;
   /** „fällig am“ (Datum JJJJ-MM-TT). */

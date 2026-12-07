@@ -1,3 +1,4 @@
+import { parseSyncStamps } from './merge';
 import { parseDeskGroups, parseGroupMode, parseGroupOn } from './groups';
 import { mergeStale } from './staleMerge';
 import { PRUEFLISTE_VIEW, parsePruefSeen, seedPruefliste, unionPruefSeen } from './pruefliste';
@@ -467,6 +468,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(isObj(data.focus) ? { focus: fixRule(data.focus as Partial<FocusRule>) } : {}),
     ...(parseProfile(data.profile) ? { profile: parseProfile(data.profile) } : {}),
     ...(parsePruefSeen(data.pruef) ? { pruef: parsePruefSeen(data.pruef)! } : {}),
+    ...(parseSyncStamps(data.sync) ? { sync: parseSyncStamps(data.sync)! } : {}),
     panels: panels as PanelMeta[],
     layouts: arrangements(data.layouts),
     preferred: arrangements(data.preferred),

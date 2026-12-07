@@ -6,6 +6,7 @@
 import { loadFailed } from './loadGuard';
 import { useEffect, useRef, useSyncExternalStore, type Dispatch } from 'react';
 import { GistError, conflictShrinks, onlyHere, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
+import { mergeWorkspaces } from './merge';
 import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, reseedPruefliste, storeImported } from './storage';
 import { deviceLabel } from './transfer';
 import type { Workspace } from './types';
@@ -22,7 +23,31 @@ export interface GistState {
   /** Beim Holen wurden Änderungen dieses Geräts ersetzt – „Rückgängig“ möglich. */
   undo?: boolean;
   /** Kurze Meldung zum letzten Schritt (geholt/gesendet), für Ansage und Anzeige. */
-  last?: 'pulled' | 'pushed' | 'same';
+  last?: 'pulled' | 'pushed' | 'same' | 'merged';
+  /** F-278 (V333, Z8): beim Zusammenführen übernommene Änderungen und woher (Gerät) */
+  merged?: { n: number; from: string; alts: number };
+}
+
+/** F-278 (Z8): Geräte, die zuletzt gesendet haben (Name → Zeit, ms), nur auf diesem Gerät gemerkt. */
+const DEVICES = 'esource.gist.devices';
+export function loadDevices(): { name: string; at: number }[] {
+  try {
+    const m = JSON.parse(localStorage.getItem(DEVICES) ?? '{}') as Record<string, number>;
+    return Object.entries(m).filter(([, at]) => typeof at === 'number').map(([name, at]) => ({ name, at })).sort((a, b) => b.at - a.at);
+  } catch {
+    return [];
+  }
+}
+function noteDevice(name: string, at: number): void {
+  if (!name || !at) return;
+  try {
+    const m = JSON.parse(localStorage.getItem(DEVICES) ?? '{}') as Record<string, number>;
+    if ((m[name] ?? 0) >= at) return;
+    m[name] = at;
+    localStorage.setItem(DEVICES, JSON.stringify(m));
+  } catch {
+    // ohne Speicher keine Geräteliste
+  }
 }
 
 let state: GistState = { status: loadGist() ? 'idle' : 'off' };
@@ -50,7 +75,9 @@ export const syncNow = (force?: Force) => (runner ? runner(force) : Promise.reso
 /** Nach „Trennen“: Anzeige zurücksetzen. */
 export const gistOff = () => set({ status: 'off' });
 
-const QUIET = 30_000;
+/** F-278 (V333, Z7): senden 5 s nach der letzten Änderung, holen alle 60 s, solange sichtbar. */
+const QUIET = 5_000;
+const POLL = 60_000;
 const BACKUP = 'esource.gist.backup';
 
 /** „Rückgängig“ nach dem Holen: Stand dieses Geräts von vorher zurück; er wird danach gesendet. */
@@ -134,6 +161,32 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         const changedAt = loadSyncMeta().changedAt;
         let plan = force === 'local' ? 'push' : force === 'remote' && remote ? 'pull' : planSync(changedAt, c, remote?.savedAt ?? null);
         const both = plan === 'conflict';
+        if (remote) noteDevice(remote.device, Date.parse(remote.savedAt));
+        // F-278 (V333, Bauplan 3): Änderungen auf beiden Seiten – zusammenführen und senden, statt einen Stand zu ersetzen
+        if (both && !force) {
+          let merged: ReturnType<typeof mergeWorkspaces> | null = null;
+          try {
+            merged = mergeWorkspaces(wsRef.current, remote!.workspace, { hereNewer: newerWins(changedAt, remote!.savedAt) === 'push', syncedAt: c.syncedAt, device: remote!.device });
+          } catch {
+            merged = null; // Z9: geht Zusammenführen nicht, gelten die Rückfragen unten
+          }
+          if (merged) {
+            try {
+              localStorage.setItem(BACKUP, localStorage.getItem(WORKSPACE_KEY) ?? '');
+            } catch {
+              // ohne Platz kein Rückgängig
+            }
+            const next = reseedPruefliste(keepDeviceFields(merged.ws, wsRef.current));
+            collectNews(wsRef.current, next);
+            storeImported(next);
+            dispatch({ type: 'replace', ws: next });
+            const t0 = Date.now();
+            const r = await pushRemote(c, next, device());
+            saveGist({ ...(loadGist() ?? c), gistId: r.gistId, seen: r.savedAt, syncedAt: t0 });
+            noteDevice(device(), t0);
+            return set({ status: 'idle', at: Date.now(), last: 'merged', undo: true, merged: { n: merged.fromThere, from: remote!.device, alts: merged.alts } });
+          }
+        }
         if (both) plan = newerWins(changedAt, remote!.savedAt);
         // V329: bei Änderungen auf beiden Seiten nie den kleineren Stand still hochladen
         if (both && plan === 'push' && force !== 'local' && conflictShrinks(wsRef.current, remote!.workspace)) {
@@ -173,6 +226,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
           const t0 = Date.now(); // Änderungen während des Sendens zählen danach als neu
           const r = await pushRemote(c, wsRef.current, device());
           saveGist({ ...(loadGist() ?? c), gistId: r.gistId, seen: r.savedAt, syncedAt: t0 });
+          noteDevice(device(), t0);
           return set({ status: 'idle', at: Date.now(), last: 'pushed' });
         }
         set({ status: 'idle', at: Date.now(), last: 'same' });
@@ -200,11 +254,18 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
       last = Date.now();
       void locked();
     }, 1500);
+    // F-278 (Z7): solange sichtbar alle 60 s holen
+    const poll = setInterval(() => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < POLL - 1000) return;
+      last = Date.now();
+      void locked();
+    }, POLL);
     document.addEventListener('visibilitychange', back);
     document.addEventListener('visibilitychange', leave);
     window.addEventListener('focus', back);
     return () => {
       clearTimeout(first);
+      clearInterval(poll);
       document.removeEventListener('visibilitychange', back);
       document.removeEventListener('visibilitychange', leave);
       window.removeEventListener('focus', back);
@@ -212,7 +273,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
     };
   }, [dispatch]);
 
-  // nach Änderungen: 30 s Ruhe, dann senden (run prüft selbst, ob es etwas zu senden gibt)
+  // nach Änderungen: 5 s Ruhe (F-278 Z7, vorher 30 s), dann senden (run prüft selbst, ob es etwas zu senden gibt)
   useEffect(() => {
     if (state.status === 'off') return;
     const t = setTimeout(() => void syncNow(), QUIET);

@@ -900,6 +900,8 @@ function parseNote(v: unknown, catIds: Set<string>): Note | null {
   const draft = parseDraft(v.draft);
   if (draft) n.draft = draft;
   if (v.unsaved === true) n.unsaved = true;
+  // F-278 (V333, Z3): andere Fassung aus dem Abgleich
+  if (isObj(v.alt) && typeof v.alt.text === 'string' && isNum(v.alt.at)) n.alt = { text: v.alt.text, at: v.alt.at as number, from: typeof v.alt.from === 'string' ? v.alt.from : 'dort', ...(typeof v.alt.title === 'string' && v.alt.title ? { title: v.alt.title } : {}) };
   return { ...n, ...parseNoteExtras(v) };
 }
 

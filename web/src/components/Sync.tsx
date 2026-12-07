@@ -8,7 +8,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { GIST_VERSIONS_TEXT as GV, SYNC_TEXT as S } from '../workspace/terms';
 import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, LOCAL_DEV, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
-import { gistOff, gistState, restoreVersion, syncNow, useGistState } from '../workspace/useGistSync';
+import { gistOff, gistState, loadDevices, restoreVersion, syncNow, useGistState } from '../workspace/useGistSync';
 import { backdropClose } from '../workspace/backdrop';
 
 const fmt = (ms: number) => new Date(ms).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
@@ -126,6 +126,19 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
                 {S.disconnect}
               </button>
             </div>
+            {/* F-278 (V333, Z8): welche Geräte wann gesendet haben */}
+            {loadDevices().length > 0 && (
+              <div className="sync__devices">
+                <p className="sync__note">
+                  <strong>{S.devices}</strong>
+                </p>
+                <ul className="sync__vlist">
+                  {loadDevices().map((d) => (
+                    <li key={d.name}>{S.deviceLine(d.name, fmt(d.at))}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Versions say={say} />
           </>
         ) : (

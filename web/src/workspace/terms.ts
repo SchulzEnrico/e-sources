@@ -1490,6 +1490,17 @@ export const SYNC_TEXT = {
   pulled: 'Neuer Stand von einem anderen Gerät übernommen (Abgleich).',
   pushedFirst: 'Verbunden – dein Stand liegt jetzt geheim in deinem GitHub-Konto.',
   pulledOver: 'Neuerer Stand von einem anderen Gerät übernommen – deine letzten Änderungen hier waren älter und wurden ersetzt.',
+  /** F-278 (V333, Z8): Hinweis am Abgleich-Knopf nach dem Zusammenführen */
+  merged: (n: number, from: string, alts: number) =>
+    `${n ? `${n} ${n === 1 ? 'Änderung' : 'Änderungen'} vom ${from || 'anderen Gerät'} übernommen` : 'Abgeglichen'}${alts ? ` · ${alts === 1 ? 'eine Notiz hat' : `${alts} Notizen haben`} eine andere Fassung` : ''}`,
+  /** F-278 (Z8): Geräte im Abgleich */
+  devices: 'Geräte',
+  deviceLine: (name: string, at: string) => `${name} – zuletzt gesendet ${at}`,
+  /** F-278 (Z3): andere Fassung an der Notiz */
+  altHead: (from: string, at: string) => `Andere Fassung (${from === 'hier' ? 'von diesem Gerät' : `vom ${from}`}, ${at})`,
+  altHint: 'Beide Geräte haben diese Notiz geändert. Oben steht die neuere Fassung; hier die andere – nichts ging verloren.',
+  altTake: 'Diese Fassung übernehmen',
+  altDrop: 'Verwerfen',
   undo: 'Rückgängig',
   undone: 'Stand dieses Geräts zurückgeholt – er wird jetzt an die anderen Geräte gesendet.',
   undoGone: 'Der vorherige Stand ist nicht mehr da.',

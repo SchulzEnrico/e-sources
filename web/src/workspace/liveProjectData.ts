@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "V332", day: "2026-12-07" };
+export const LIVE_STAND = { chat: "V333", day: "2026-12-07" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -181,7 +181,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-267", "title": "Startklar für die Testphase ab 07.12.2026", "state": "part", "group": "Fokus und Timer", "chats": 17, "day": "2026-12-07", "base": false},
   {"f": "F-268", "title": "Notizen verknüpfen (Recherche) – Entscheidung Doc V282 (https://claude.ai/artifact/C8L3kQn", "state": "done", "group": "Fokus und Timer", "chats": 10, "day": "2026-12-05", "base": false},
   {"f": "F-277", "title": "**Unterlisten in Notizen** (Enrico 07.12.2026 11:52, Chat V332", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-07", "base": false},
-  {"f": "F-278", "title": "**Abgleich auf mehreren Geräten – Zusammenführen statt Ersetzen** (Enrico 07.12.2026 12:59", "state": "open", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-07", "base": false},
+  {"f": "F-278", "title": "**Abgleich auf mehreren Geräten – Zusammenführen statt Ersetzen** (Enrico 07.12.2026 12:59", "state": "part", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-07", "base": false},
   {"f": "F-269", "title": "Prüfliste als Aufgaben in E-Sources (Enrico 05.12.2026, 18:17/18:19", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-05", "base": false},
   {"f": "F-270", "title": "Sheet wählt, ob es in „Alle Aufgaben“ steht (Vorschlag Claude V286, offen aus V285", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
   {"f": "F-271", "title": "Wiederkehrende Aufgaben (Vorschlag Claude V287, Schwerpunkt Tasks; wie Todoist/Things – bi", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},

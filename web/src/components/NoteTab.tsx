@@ -4,7 +4,7 @@
  * Ansichten (To-do, Kanban, Eisenhower) zeigen hier vorerst nur einen Platzhalter.
  */
 import { uiLocale } from '../workspace/lang';
-import { FIXED_TEXT } from '../workspace/terms';
+import { FIXED_TEXT, SYNC_TEXT } from '../workspace/terms';
 import { NoteDocChips } from './NoteDocs';
 import { NoteTaskOut } from './NoteTaskOut';
 import { type Dispatch, type KeyboardEvent, type ReactNode, useEffect, useRef, useState, type DragEvent } from 'react';
@@ -537,6 +537,27 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
       {/* F-206 Schritt 6 (V93, Q1): Quellen der Notiz – wirken sofort, nicht Teil des Entwurfs */}
       <SourceChips ws={ws} note={raw} dispatch={dispatch} by={by} />
         </>,
+      )}
+      {/* F-278 (V333, Z3/Z8): andere Fassung aus dem Abgleich – sichtbar über dem Text, bis übernommen oder verworfen */}
+      {raw.alt && (
+        <div className="note__alt" role="group" aria-label={SYNC_TEXT.altHead(raw.alt.from, new Date(raw.alt.at).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' }))}>
+          <p className="note__althead">
+            <strong>{SYNC_TEXT.altHead(raw.alt.from, new Date(raw.alt.at).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' }))}</strong>
+          </p>
+          <p className="note__althint">{SYNC_TEXT.altHint}</p>
+          <details>
+            <summary>{raw.alt.title || raw.alt.text.split('\n')[0].slice(0, 60) || '…'}</summary>
+            <pre className="note__alttext">{raw.alt.text}</pre>
+          </details>
+          <div className="note__altbtns">
+            <button type="button" onClick={() => dispatch({ type: 'noteAlt', id: raw.id, take: true })}>
+              {SYNC_TEXT.altTake}
+            </button>
+            <button type="button" onClick={() => dispatch({ type: 'noteAlt', id: raw.id, take: false })}>
+              {SYNC_TEXT.altDrop}
+            </button>
+          </div>
+        </div>
       )}
       {/* V312 (F-274): eine neue Notiz mit Zitat (Markierung) bekommt den Fokus in der leeren ersten Zeile; ein eingefügter
           „Link zu Markierung“ wird Quelle + Stelle, in den Text kommt der markierte Wortlaut */}

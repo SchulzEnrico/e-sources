@@ -14449,3 +14449,12 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
   user-select: none;
 }
 .nedit__tools button[aria-disabled='true'] { opacity: 0.55; }
+
+/* F-278 (V333, Z3): andere Fassung aus dem Abgleich – auf der Fensterfarbe, Akzent nur als Rand */
+.note__alt { margin: 6px 0; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 10px; background: rgba(var(--accent-rgb), 0.06); color: var(--text); font-size: 13px; display: grid; gap: 6px; }
+.note__althead, .note__althint { margin: 0; }
+.note__althint { font-size: 12px; }
+.note__alttext { margin: 4px 0 0; max-height: 30vh; overflow: auto; white-space: pre-wrap; font: inherit; }
+.note__altbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.note__alt button:focus-visible, .note__alt summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sync__devices { display: grid; gap: 4px; }

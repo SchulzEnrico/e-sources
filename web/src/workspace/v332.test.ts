@@ -83,9 +83,9 @@ describe('V332 Word-Export', () => {
 describe('V332 Prüfliste und Fassung', () => {
   it('Punkte 215 Unterlisten, 216 Abgleich', () => {
     expect(Pl.PRUEFLISTE.slice(214, 216).map((p) => p.nr)).toEqual([215, 216]);
-    expect(Pl.PRUEFLISTE.length).toBe(216);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(216);
   });
-  it('APP_VERSION V332', () => expect(APP_VERSION).toBe('V332'));
+  it('APP_VERSION ab V332', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(332));
 });
 
 // V332 (Datenverlust 07.12., 4. Mal): Was es nur auf diesem Gerät gibt, geht beim Abgleich nie still verloren.

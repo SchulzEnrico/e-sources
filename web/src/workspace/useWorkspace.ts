@@ -1,3 +1,4 @@
+import { resolveAlt, stampChanges } from './merge';
 import * as TMR from './timers';
 import * as DLook from './docLook';
 import * as AW from './afterWork';
@@ -243,6 +244,8 @@ export type Action =
   | { type: 'restoreTints'; snap: TintSnapshot }
   /** F-121: ganze Arbeitsfläche durch eine importierte ersetzen. */
   | { type: 'replace'; ws: Workspace }
+  /** F-278 (V333, Z3): andere Fassung einer Notiz übernehmen oder verwerfen */
+  | { type: 'noteAlt'; id: string; take: boolean }
   /** F-27: Stand aus einem anderen Fenster übernehmen (wird hier nicht erneut gespeichert). */
   | { type: 'remote'; ws: Workspace }
   | { type: 'layoutUndo'; snap: LU.LayoutSnap }
@@ -660,7 +663,10 @@ export function reducer(ws: Workspace, a: Action): Workspace {
   // „Live-Projekt aktualisieren“ ausgenommen); beim Entwickeln ist der Schutz aus
   const kept = LIVE_FREE.has(a.type) ? done : Lv.keepLive(ws, done);
   // V328: gelöschte Prüfpunkte am Stand vermerken – nur bei Bedienung, nie beim Abgleich oder Laden eines Stands
-  return GONE_SKIP.has(a.type) ? kept : PL.markPruefGone(ws, kept);
+  // F-278 (V333, Bauplan 1): Änderungszeit je Eintrag und Feld, Löschvermerke – nur bei Bedienung
+  if (GONE_SKIP.has(a.type)) return kept;
+  const marked = PL.markPruefGone(ws, kept);
+  return RR.carryRun(marked, stampChanges(ws, marked, Date.now())); // die Spur eines Knopf-/Regel-Laufs hängt am Stand
 }
 /** V328: Aktionen, die einen ganzen Stand übernehmen – dort fehlende Prüfpunkte sind nicht gelöscht. */
 const GONE_SKIP = new Set<Action['type']>(['remote', 'replace', 'exchange']);
@@ -1590,6 +1596,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return ensureAll(a.ws); // V140 (F-237 H8): ältere Dateien bekommen ihre Matrix wie Abb. 17
     case 'remote':
       return a.ws;
+    case 'noteAlt':
+      return resolveAlt(ws, a.id, a.take);
     case 'toWindow':
       return Win.moveToWindow(ws, a.ids, a.win);
     case 'addDesk':

@@ -90,8 +90,11 @@ export interface Notice {
 export const freshNotes = new Set<string>();
 const coarsePointer = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-/** V272: „Details“ auf/zu merkt sich das Gerät (gilt für alle Notizen in schmalen Pads). */
+/** V272: „Details“ auf/zu merkt sich das Gerät (gilt für alle Notizen in schmalen Pads).
+ *  V331 (Enrico 10:03 „Irgendwie kann ich die Details der Notiz nicht mehr ausblenden“): Die Zeile „Details“ steht in
+ *  jedem Pad – gleicher Aufbau überall. Schmal anfangs zu, breit anfangs offen; das Gerät merkt sich beides getrennt. */
 const DET_KEY = 'esource.noteDetails.v1';
+const DET_WIDE_KEY = 'esource.noteDetailsWide.v1';
 const loadDetOpen = (): boolean => {
   try {
     return localStorage.getItem(DET_KEY) === '1';
@@ -99,9 +102,17 @@ const loadDetOpen = (): boolean => {
     return false;
   }
 };
-const saveDetOpen = (open: boolean) => {
+const loadDetWideOpen = (): boolean => {
   try {
-    if (open) localStorage.setItem(DET_KEY, '1');
+    return localStorage.getItem(DET_WIDE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+};
+const saveDetOpen = (open: boolean, wide = false) => {
+  try {
+    if (wide) localStorage.setItem(DET_WIDE_KEY, open ? '1' : '0');
+    else if (open) localStorage.setItem(DET_KEY, '1');
     else localStorage.removeItem(DET_KEY);
   } catch {
     // ohne Speicher: gilt bis zum Neuladen
@@ -128,7 +139,10 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
   const rootEl = useRef<HTMLDivElement>(null);
   const detBtn = useRef<HTMLButtonElement>(null);
   const [narrow, setNarrow] = useState(false);
-  const [detOpen, setDetOpen] = useState(loadDetOpen);
+  const [detNarrowOpen, setDetNarrowOpen] = useState(loadDetOpen);
+  const [detWideOpen, setDetWideOpen] = useState(loadDetWideOpen);
+  const detOpen = narrow ? detNarrowOpen : detWideOpen;
+  const setDetOpen = (open: boolean) => (narrow ? setDetNarrowOpen(open) : setDetWideOpen(open));
   useEffect(() => {
     const el = rootEl.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -320,11 +334,11 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
   };
 
   // V272 (F-267 Schritt 3): im schmalen Pad stehen die Angaben zugeklappt in einer Zeile „Details“
-  const folded = narrow && !detOpen;
+  const folded = !detOpen;
   const toggleDet = () => {
     const open = !detOpen;
     setDetOpen(open);
-    saveDetOpen(open);
+    saveDetOpen(open, !narrow);
     if (!open && rootEl.current?.querySelector('.note__det')?.contains(document.activeElement)) detBtn.current?.focus({ preventScroll: true });
   };
   const det = (node: ReactNode) => (
@@ -335,7 +349,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
   const meta = `${raw.unsaved ? DRAFT_TEXT.neverSaved : `${NOTE_TEXT.created(when(n.created))} · ${NOTE_TEXT.changed(when(n.changed))}`}${n.origin?.by ? ` · ${n.origin.by}` : ''}`;
   return (
     <div ref={rootEl} className={`note${draft ? ' note--draft' : ''}${narrow ? ' is-narrow' : ''}`} data-note-id={n.id} role="region" aria-label={FIXED_TEXT.noteRegion(`${title || NOTE_TEXT.untitled}${dirty ? ` (${DRAFT_TEXT.badge})` : ''}`)} onKeyDownCapture={onRootKey} onKeyDown={onRootEsc} onDragEnter={onRootDrag} onDragOver={onRootOver} onDrop={onRootDrop}>
-      {narrow && (
+      {(
         <button ref={detBtn} type="button" className="note__detbtn" aria-expanded={detOpen} onClick={toggleDet} title={detOpen ? DET.hide : DET.show}>
           <Icon name={detOpen ? 'chevronUp' : 'chevronDown'} size={12} className="icon icon--inline" />
           <span className="note__detlabel">{DET.label}</span>

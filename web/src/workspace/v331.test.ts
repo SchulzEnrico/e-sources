@@ -92,10 +92,21 @@ describe('V331 alle Eingänge laufen durch die Regel', () => {
   });
 });
 
+describe('V331 Details in jedem Pad', () => {
+  it('Zeile „Details“ ohne Bedingung „schmal“, breit eigener Merker (anfangs offen)', async () => {
+    const t = await src('components/NoteTab.tsx');
+    expect(t).not.toContain('{narrow && (\n        <button ref={detBtn}');
+    expect(t).toContain("const DET_WIDE_KEY = 'esource.noteDetailsWide.v1';");
+    expect(t).toContain("localStorage.getItem(DET_WIDE_KEY) !== '0'");
+    expect(t).toContain('const folded = !detOpen;');
+    expect(t).toContain('saveDetOpen(open, !narrow);');
+  });
+});
+
 describe('V331 Prüfliste und Version', () => {
-  it('Punkt 213 am Ende', () => {
-    expect(Pl.PRUEFLISTE.slice(212, 213).map((p) => p.nr)).toEqual([213]);
-    expect(Pl.PRUEFLISTE.length).toBe(213);
+  it('Punkte 213–214 am Ende', () => {
+    expect(Pl.PRUEFLISTE.slice(212, 214).map((p) => p.nr)).toEqual([213, 214]);
+    expect(Pl.PRUEFLISTE.length).toBe(214);
   });
   it('APP_VERSION V331', () => expect(APP_VERSION).toBe('V331'));
 });

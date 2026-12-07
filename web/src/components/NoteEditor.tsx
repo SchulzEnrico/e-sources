@@ -167,6 +167,8 @@ function blockEl(b: Block): HTMLElement {
   el.setAttribute('data-b', '');
   el.dataset.k = b.k;
   if (b.level) el.dataset.level = String(b.level);
+  // V332 (Unterlisten): Ebene des Listenpunkts
+  if (ND.isListy(b.k) && b.ind) el.dataset.ind = String(b.ind);
   if (b.k === 'task') {
     const box = document.createElement('input');
     box.type = 'checkbox';
@@ -194,7 +196,9 @@ const GROUP: Partial<Record<ND.BlockKind, string>> = { li: 'ul', task: 'ul', ol:
 function render(root: HTMLElement, blocks: Block[]) {
   const out: Node[] = [];
   let group: HTMLElement | null = null;
-  for (const b of blocks) {
+  // V332 (Wunsch Enrico „Unterlisten 1.1 usw.“): Nummern als Gliederung – „1.“, darunter „1.1“, „1.1.1“ …
+  const nums = ND.listNums(blocks);
+  for (const [i, b] of blocks.entries()) {
     const g = GROUP[b.k];
     if (!g) {
       group = null;
@@ -207,7 +211,10 @@ function render(root: HTMLElement, blocks: Block[]) {
       if (b.k === 'task') group.className = 'nedit__tasks';
       out.push(group);
     }
-    group.append(blockEl(b));
+    const li = blockEl(b);
+    const nm = nums[i];
+    if (nm) li.dataset.num = nm.label.includes('.') ? nm.label : `${nm.label}.`;
+    group.append(li);
   }
   root.replaceChildren(...out);
 }
@@ -260,6 +267,8 @@ function readBlock(el: HTMLElement): Block {
   const b: Block = { k, text: inlineOf(el) };
   if (k === 'h') b.level = (Number(el.dataset.level) || 1) as ND.HLevel;
   if (k === 'task') b.done = !!el.querySelector<HTMLInputElement>('input[type=checkbox]')?.checked;
+  const ind = Number(el.dataset.ind) || 0;
+  if (ND.isListy(k) && ind > 0) b.ind = Math.min(ND.IND_MAX, ind);
   return b;
 }
 
@@ -379,7 +388,7 @@ const asPara = (b: Block): Block[] => (b.k === 'img' ? [b] : b.k === 'code' ? b.
 
 // ---------- Leiste ----------
 
-type Tool = 'task' | 'li' | 'h' | 'bold' | 'ref';
+type Tool = 'task' | 'li' | 'in' | 'out' | 'h' | 'bold' | 'ref';
 /** V71 (F-215): Formatieren von außen, z. B. per Wischen am Knopf der Fußleiste – Ereignis am Editor-Element */
 export const FMT_EVENT = 'esource:fmt';
 /** V77 (F-215 Schritt 3): Sprachnotiz – Text an der Schreibmarke einfügen (detail.after = Stand danach) bzw. das
@@ -400,6 +409,9 @@ const H_LABELS = [1, 2, 3, 4, 5, 6].map((n) => `${NOTE_TEXT.toolHeading} H${n}`)
 const TOOLS: { id: Tool; icon: IconName; label: string; keys?: string }[] = [
   { id: 'task', icon: 'task', label: NOTE_TEXT.toolTask, keys: FIXED_TEXT.keyTask },
   { id: 'li', icon: 'list', label: NOTE_TEXT.toolList },
+  // V332 (Wunsch Enrico „Unterlisten 1.1 usw.“): Ebene eines Listenpunkts – auch ohne Tastatur (iPhone/iPad)
+  { id: 'in', icon: 'indent', label: NOTE_TEXT.toolIndent, keys: FIXED_TEXT.keyTab },
+  { id: 'out', icon: 'outdent', label: NOTE_TEXT.toolOutdent, keys: FIXED_TEXT.keyShiftTab },
   { id: 'h', icon: 'heading', label: NOTE_TEXT.toolHeading },
   { id: 'bold', icon: 'bold', label: NOTE_TEXT.toolBold, keys: FIXED_TEXT.keyBold },
   // V283 (F-268, V2): Knopf „Verweis“ – setzt „[[“ an die Schreibmarke, die Auswahl geht auf
@@ -760,13 +772,21 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
     if (b.k === 'h' && c.off === plainLen(b) && below && (below.k === 'li' || below.k === 'task' || below.k === 'ol') && plainLen(below) === 0) {
       return apply(blocks, { i: c.i + 1, off: 0 });
     }
+    if (listy && plainLen(b) === 0 && (b.ind ?? 0) > 0) {
+      // V332: Enter in leerem eingerücktem Punkt – eine Ebene höher (wie in Word/Docs), erst ganz oben endet die Liste
+      const up = ND.shiftList(blocks, c.i, c.i, -1);
+      if (up) {
+        setSay(NOTE_TEXT.indLevel((up[c.i].ind ?? 0) + 1));
+        return apply(up, { i: c.i, off: 0 });
+      }
+    }
     if (listy && plainLen(b) === 0) {
       // Enter in leerer Aufgabe/Liste beendet sie
       blocks[c.i] = { k: 'p', text: '' };
       setSay(NOTE_TEXT.listEnd);
       return apply(blocks, { i: c.i, off: 0 });
     }
-    const next: Block = listy ? { k: b.k, text: '' } : { k: 'p', text: '' };
+    const next: Block = listy ? { k: b.k, text: '', ...(b.ind ? { ind: b.ind } : {}) } : { k: 'p', text: '' };
     if (b.k === 'task') next.done = false;
     if (c.off === 0 && plainLen(b) > 0) {
       blocks.splice(c.i, 0, { ...next });
@@ -805,6 +825,15 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
     }
     if (b.k === 'img') return true;
     remember();
+    if (ND.isListy(b.k) && (b.ind ?? 0) > 0) {
+      // V332: Rückschritt am Anfang eines eingerückten Punkts – erst eine Ebene höher, ganz oben wird er Text
+      const up = ND.shiftList(blocks, c.i, c.i, -1);
+      if (up) {
+        setSay(NOTE_TEXT.indLevel((up[c.i].ind ?? 0) + 1));
+        apply(up, { i: c.i, off: 0 });
+        return true;
+      }
+    }
     if (b.k !== 'p') {
       // aus Aufgabe, Liste, Überschrift … wird wieder Text
       blocks.splice(c.i, 1, ...asPara(b));
@@ -1015,11 +1044,45 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
       if (b.k === 'img') return [b];
       if (all) return [{ k: 'p', text: b.text }];
       const base = b.k === 'code' ? asPara(b) : [b];
-      return base.map((x) => ({ k, text: x.text, ...(k === 'task' ? { done: x.k === 'task' ? x.done : false } : {}), ...(k === 'h' ? { level } : {}) }));
+      return base.map((x) => ({ k, text: x.text, ...(k === 'task' ? { done: x.k === 'task' ? x.done : false } : {}), ...(k === 'h' ? { level } : {}), ...(k !== 'h' && x.ind ? { ind: x.ind } : {}) }));
     });
     blocks.splice(c.i, pick.length, ...out);
     setSay(all ? NOTE_TEXT.toText : NOTE_TEXT.became(NOTE_TEXT.kinds[k]));
     apply(blocks, c);
+  };
+
+  /**
+   * V332 (Wunsch Enrico „Unterlisten 1.1 usw.“): Listenpunkt(e) an der Schreibmarke bzw. in der Markierung eine Ebene
+   * tiefer (1) oder höher (-1), Unterpunkte wandern mit. Gibt zurück, ob sich etwas geändert hat.
+   */
+  const shift = (dir: 1 | -1): boolean => {
+    const el = root.current!;
+    const sel = document.getSelection();
+    const c = caretOf(el);
+    if (!c) return false;
+    let to = c.i;
+    if (sel?.rangeCount && !sel.isCollapsed) {
+      const r = sel.getRangeAt(0);
+      const endEl = (r.endContainer instanceof Element ? r.endContainer : r.endContainer.parentElement)?.closest<HTMLElement>('[data-b]');
+      const j = endEl ? blockEls(el).indexOf(endEl) : -1;
+      if (j >= c.i) to = j;
+    }
+    const { blocks } = read(el);
+    const out = ND.shiftList(blocks, c.i, to, dir);
+    if (!out) return false;
+    remember();
+    const at = out.slice(c.i, to + 1).find((b) => ND.isListy(b.k));
+    setSay(NOTE_TEXT.indLevel((at?.ind ?? 0) + 1));
+    apply(out, c);
+    return true;
+  };
+  /** V332: Knopf „Einrücken“/„Ausrücken“ – geht es nicht, sagt die Meldung warum */
+  const runShift = (dir: 1 | -1) => {
+    restore();
+    const el = root.current!;
+    const b = blockEls(el)[caretOf(el)?.i ?? -1];
+    if (!b || !ND.isListy((b.dataset.k as ND.BlockKind) ?? 'p')) return setSay(NOTE_TEXT.indNoList);
+    if (!shift(dir)) setSay(dir === 1 ? NOTE_TEXT.indNoDeeper : NOTE_TEXT.indTop);
   };
 
   /** V78 (F-215 Schritt 4, „Neue Aufgabe“ im Halbkreis): legt immer eine neue, leere Aufgabe an – nie zurück zu Text.
@@ -1097,6 +1160,7 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
     }
     // V75: an/aus – in einer Überschrift wird die Zeile wieder Text, sonst Überschrift in der eingestellten Stufe
     if (t === 'h') return setKind('h', (levelHere() || hLevel) as ND.HLevel);
+    if (t === 'in' || t === 'out') return runShift(t === 'in' ? 1 : -1);
     if (t === 'bold') {
       restore();
       remember();
@@ -1420,6 +1484,16 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
         return setRefPick(null);
       }
     }
+    // V332 (Unterlisten): Tab/Umschalt+Tab in einer Liste rückt ein bzw. aus. Geht es nicht (erster Punkt, schon oben,
+    // kein Listenpunkt), bleibt Tab beim Wechsel zum nächsten Bedienelement – die Tastatur kommt immer aus dem Feld heraus.
+    if (e.key === 'Tab' && !pickRef.current && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const el = root.current!;
+      const b = blockEls(el)[caretOf(el)?.i ?? -1];
+      if (b && ND.isListy((b.dataset.k as ND.BlockKind) ?? 'p') && shift(e.shiftKey ? -1 : 1)) {
+        e.preventDefault();
+        return;
+      }
+    }
     const pk = pickRef.current;
     if (pk) {
       if (e.key === 'Backspace' || e.key === 'Delete') {
@@ -1527,7 +1601,7 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
     (e.currentTarget.querySelectorAll('button')[i] as HTMLButtonElement | undefined)?.focus();
   };
 
-  const pressed = (t: Tool) => (t === 'bold' ? cur.bold : cur.k === t || (t === 'li' && cur.k === 'ol'));
+  const pressed = (t: Tool) => (t === 'in' || t === 'out' ? undefined : t === 'bold' ? cur.bold : cur.k === t || (t === 'li' && cur.k === 'ol'));
 
   return (
     <div className="nedit-wrap" ref={wrap}>
@@ -1539,7 +1613,8 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
             tabIndex={i === tool ? 0 : -1}
             aria-pressed={pressed(t.id)}
             title={t.keys ? `${t.label} (${t.keys})` : t.label}
-            aria-keyshortcuts={t.id === 'bold' ? 'Control+B Meta+B' : t.id === 'task' ? 'Control+Enter Meta+Enter' : undefined}
+            aria-keyshortcuts={t.id === 'bold' ? 'Control+B Meta+B' : t.id === 'task' ? 'Control+Enter Meta+Enter' : t.id === 'in' ? 'Tab' : t.id === 'out' ? 'Shift+Tab' : undefined}
+            aria-disabled={(t.id === 'in' || t.id === 'out') && !(cur.k && ND.isListy(cur.k)) ? true : undefined}
             aria-haspopup={t.id === 'ref' ? 'listbox' : undefined}
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => run(t.id)}

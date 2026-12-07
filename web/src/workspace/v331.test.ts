@@ -106,7 +106,7 @@ describe('V331 Details in jedem Pad', () => {
 describe('V331 Prüfliste und Version', () => {
   it('Punkte 213–214 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(212, 214).map((p) => p.nr)).toEqual([213, 214]);
-    expect(Pl.PRUEFLISTE.length).toBe(214);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(214);
   });
-  it('APP_VERSION V331', () => expect(APP_VERSION).toBe('V331'));
+  it('APP_VERSION ab V331', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(331));
 });

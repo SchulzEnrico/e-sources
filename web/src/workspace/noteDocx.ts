@@ -47,8 +47,10 @@ class Body {
     this.links.push(r.href);
     return `<w:hyperlink r:id="rIdL${this.links.length}">${t}</w:hyperlink>`;
   }
-  para(rs: Run[], p: { style?: string; prefix?: string; indent?: boolean } = {}) {
-    const ppr = `${p.style ? `<w:pStyle w:val="${p.style}"/>` : ''}${p.indent ? '<w:ind w:left="360" w:hanging="360"/>' : ''}`;
+  /** `indent`: true bzw. 0 = erste Listenebene, Zahl = tiefere Ebene (V332, Unterlisten) */
+  para(rs: Run[], p: { style?: string; prefix?: string; indent?: boolean | number } = {}) {
+    const lv = p.indent === true ? 0 : typeof p.indent === 'number' ? p.indent : -1;
+    const ppr = `${p.style ? `<w:pStyle w:val="${p.style}"/>` : ''}${lv >= 0 ? `<w:ind w:left="${360 * (lv + 1)}" w:hanging="360"/>` : ''}`;
     const all = p.prefix ? [{ text: p.prefix }, ...rs] : rs;
     this.xml.push(`<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ''}${all.map((r) => this.runXml(r)).join('')}</w:p>`);
   }
@@ -75,15 +77,17 @@ function addNote(b: Body, n: NoteLike, tx: NoteDocxText, title: (id: string) => 
   const pre = mark ? `${mark} ` : undefined;
   if (head && !titleBlock) b.para([{ text: head }], { style: hTop, prefix: pre });
   else if (!head && !titleBlock && untitled) b.para([{ text: untitled }], { style: hTop, prefix: pre });
-  let num = 0;
-  for (const x of blocks) {
-    if (x.k !== 'ol') num = 0;
+  // V332 (Unterlisten): Ebenen eingerückt, Nummern als Gliederung wie im Editor (1. / 1.1 / 1.1.1)
+  const nums = ND.listNums(blocks);
+  for (const [i, x] of blocks.entries()) {
+    const lv = x.ind ?? 0;
+    const lab = nums[i]?.label ?? '1';
     const rs = x.k === 'code' ? [{ text: x.text, code: true }] : runs(ND.parseInline(x.text), title);
     if (x === titleBlock) b.para(rs.map((r) => ({ ...r, b: false })), { style: hTop, prefix: pre });
     else if (x.k === 'h') b.para(rs, { style: `Heading${Math.min(4, (x.level ?? 1) + top - 1)}` });
-    else if (x.k === 'li') b.para(rs, { prefix: '•\t', indent: true });
-    else if (x.k === 'ol') b.para(rs, { prefix: `${++num}.\t`, indent: true });
-    else if (x.k === 'task') b.para(rs, { prefix: `${x.done ? '☑︎' : '☐'}\t`, indent: true });
+    else if (x.k === 'li') b.para(rs, { prefix: `${['•', '◦', '▪\uFE0E'][lv % 3]}\t`, indent: lv });
+    else if (x.k === 'ol') b.para(rs, { prefix: `${lab.includes('.') ? lab : `${lab}.`}\t`, indent: lv });
+    else if (x.k === 'task') b.para(rs, { prefix: `${x.done ? '☑︎' : '☐'}\t`, indent: lv });
     else if (x.k === 'quote') b.para(rs, { style: 'Quote' });
     else if (x.k === 'img') b.para([{ text: tx.image(x.text), i: true }]);
     else b.para(rs);

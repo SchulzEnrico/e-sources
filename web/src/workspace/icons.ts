@@ -62,6 +62,9 @@ export const ICONS = {
   // F-206 Notiz-Leiste
   task: { d: ['M2.5 3.5h4v4h-4z', 'M3.4 5.5l.9.9 1.4-1.6', 'M9 5.5h5', 'M2.5 10h4v4h-4z', 'M9 12h5'] },
   list: { d: ['M6 4h8', 'M6 8h8', 'M6 12h8', 'M2.5 4h.01', 'M2.5 8h.01', 'M2.5 12h.01'], w: 1.6 },
+  /** V332 (Unterlisten): Listenpunkt eine Ebene tiefer bzw. höher */
+  indent: { d: ['M7 4h7', 'M7 8h7', 'M7 12h7', 'M2 5.5 4.5 8 2 10.5'], w: 1.6 },
+  outdent: { d: ['M7 4h7', 'M7 8h7', 'M7 12h7', 'M4.5 5.5 2 8l2.5 2.5'], w: 1.6 },
   heading: { d: ['M4 3v10', 'M12 3v10', 'M4 8h8'], w: 1.6 },
   bold: { d: ['M4.5 2.5h4a2.75 2.75 0 0 1 0 5.5h-4z', 'M4.5 8h4.8a2.75 2.75 0 0 1 0 5.5H4.5z'], w: 1.7 },
   trash: { d: ['M2.5 4.5h11', 'M6 4.5V2.5h4v2', 'M4 4.5l.8 9.5h6.4l.8-9.5', 'M6.6 7v4.5', 'M9.4 7v4.5'] },

@@ -14426,3 +14426,26 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .planbar__btn { font-size: var(--fs-aside); padding: 2px 9px; min-height: 24px; }
 .planbar__msg { margin: 4px 0 0; font-size: 13px; color: var(--text); }
 :root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari'], [data-theme='ubuntu'], [data-theme='terminal']) .spreaddlg { background: var(--panel); }
+
+/* V332 (Wunsch Enrico „Unterlisten 1.1 usw.“): Ebenen in Listen und Aufgaben, Nummern als Gliederung 1. / 1.1 / 1.1.1 */
+.nedit li[data-ind='1'] { margin-left: 1.6em; }
+.nedit li[data-ind='2'] { margin-left: 3.2em; }
+.nedit li[data-ind='3'] { margin-left: 4.8em; }
+.nedit li[data-ind='4'] { margin-left: 6.4em; }
+.nedit li[data-ind='5'] { margin-left: 8em; }
+.nedit ul:not(.nedit__tasks) > li[data-ind='1'],
+.nedit ul:not(.nedit__tasks) > li[data-ind='4'] { list-style-type: circle; }
+.nedit ul:not(.nedit__tasks) > li[data-ind='2'],
+.nedit ul:not(.nedit__tasks) > li[data-ind='5'] { list-style-type: square; }
+.nedit ol[data-g] { list-style: none; padding-left: 0; }
+.nedit ol[data-g] > li { position: relative; padding-left: 2.4em; }
+.nedit ol[data-g] > li::before {
+  content: attr(data-num);
+  position: absolute;
+  right: calc(100% - 2em);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+.nedit__tools button[aria-disabled='true'] { opacity: 0.55; }

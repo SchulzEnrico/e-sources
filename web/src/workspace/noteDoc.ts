@@ -17,6 +17,9 @@ export interface Block {
   level?: HLevel;
   /** V79 (F-215 B1): Bild im Text – Schlüssel im Gerätespeicher (imageStore); `text` = Beschreibung (alt). */
   ref?: string;
+  /** V332 (Wunsch Enrico „Unterlisten 1.1 usw.“): Ebene eines Listenpunkts/einer Aufgabe (0 = oben, höchstens IND_MAX).
+   *  Gespeichert als 4 Leerzeichen je Ebene vor dem Zeichen. */
+  ind?: number;
 }
 export type HLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -42,14 +45,29 @@ export function imgRefs(md: string): string[] {
   return out;
 }
 
+/** V332: tiefste Ebene einer Liste (0–5 = sechs Ebenen, wie Überschriften H1–H6). */
+export const IND_MAX = 5;
+/** V332: Listen-Arten, die Ebenen haben. */
+export const isListy = (k: BlockKind) => k === 'li' || k === 'ol' || k === 'task';
+/** V332: Ebene aus der Einrückung vorn (Tab = 4 Leerzeichen; 2 oder 4 Leerzeichen je Ebene werden verstanden). */
+function indOf(line: string): number | undefined {
+  const w = (/^[ \t]*/.exec(line)?.[0] ?? '').replace(/\t/g, '    ').length;
+  const n = Math.min(IND_MAX, Math.ceil(w / 4));
+  return n || undefined;
+}
+const withInd = (b: Block, line: string): Block => {
+  const n = indOf(line);
+  return n ? { ...b, ind: n } : b;
+};
+
 /** Eine Markdown-Zeile → Block (ohne Codeblock). */
 export function parseLine(line: string): Block {
   let m: RegExpExecArray | null;
   if ((m = IMG.exec(line))) return { k: 'img', text: m[1].replace(/\\(.)/g, '$1'), ref: m[2] };
-  if ((m = TASK.exec(line))) return { k: 'task', text: line.slice(m[0].length), done: m[1] !== ' ' };
+  if ((m = TASK.exec(line))) return withInd({ k: 'task', text: line.slice(m[0].length), done: m[1] !== ' ' }, line);
   if ((m = /^(#{1,6})\s+/.exec(line))) return { k: 'h', text: line.slice(m[0].length), level: Math.min(6, m[1].length) as HLevel };
-  if ((m = LIST.exec(line))) return { k: 'li', text: line.slice(m[0].length) };
-  if ((m = NUM.exec(line))) return { k: 'ol', text: line.slice(m[0].length) };
+  if ((m = LIST.exec(line))) return withInd({ k: 'li', text: line.slice(m[0].length) }, line);
+  if ((m = NUM.exec(line))) return withInd({ k: 'ol', text: line.slice(m[0].length) }, line);
   if ((m = /^>\s?/.exec(line))) return { k: 'quote', text: line.slice(m[0].length) };
   // „\“ vorn schützt Text, der sonst wie ein Zeichen oben aussähe
   return { k: 'p', text: /^\\[-*+#>\d!]/.test(line) ? line.slice(1) : line };
@@ -75,20 +93,51 @@ export function parseDoc(md: string): Block[] {
 /** Absatz-Text, der als Zeichen gelesen würde, bekommt ein „\“ davor. */
 const guard = (t: string) => (/^(\s*([-*+]\s|\d+[.)]\s|#{1,6}\s|>)|```)/.test(t) || IMG.test(t) ? `\\${t}` : t);
 
-/** Blöcke → Markdown. Nummerierte Listen werden je Lauf neu gezählt. */
+/**
+ * V332: Nummern der Listenpunkte. `n` = Zahl in ihrer Ebene (fürs Markdown), `label` = Gliederung wie „1.2.3“
+ * (steht eine nummerierte Ebene unter einer nummerierten, setzt sie deren Nummer fort; unter einem Punkt • zählt sie neu).
+ * Jede andere Zeile beendet alle Zählungen.
+ */
+export function listNums(blocks: Block[]): ({ n: number; label: string } | undefined)[] {
+  const cnt: number[] = [];
+  const lab: (string | undefined)[] = [];
+  return blocks.map((b) => {
+    if (!isListy(b.k)) {
+      cnt.length = 0;
+      lab.length = 0;
+      return undefined;
+    }
+    const L = Math.min(IND_MAX, b.ind ?? 0);
+    if (cnt.length > L + 1) cnt.length = L + 1;
+    if (lab.length > L + 1) lab.length = L + 1;
+    if (b.k !== 'ol') {
+      cnt[L] = 0;
+      lab[L] = undefined;
+      return undefined;
+    }
+    const n = (cnt[L] ?? 0) + 1;
+    cnt[L] = n;
+    const up = L > 0 ? lab[L - 1] : undefined;
+    const label = up ? `${up}.${n}` : String(n);
+    lab[L] = label;
+    return { n, label };
+  });
+}
+
+/** Blöcke → Markdown. Nummerierte Listen werden je Lauf und Ebene neu gezählt. */
 export function serializeDoc(blocks: Block[]): string {
-  let n = 0;
-  const lines = blocks.map((b) => {
-    n = b.k === 'ol' ? n + 1 : 0;
+  const nums = listNums(blocks);
+  const lines = blocks.map((b, i) => {
+    const pad = isListy(b.k) && b.ind ? '    '.repeat(Math.min(IND_MAX, b.ind)) : '';
     switch (b.k) {
       case 'h':
         return `${'#'.repeat(b.level ?? 1)} ${b.text}`;
       case 'li':
-        return `- ${b.text}`;
+        return `${pad}- ${b.text}`;
       case 'ol':
-        return `${n}. ${b.text}`;
+        return `${pad}${nums[i]?.n ?? 1}. ${b.text}`;
       case 'task':
-        return `- [${b.done ? 'x' : ' '}] ${b.text}`;
+        return `${pad}- [${b.done ? 'x' : ' '}] ${b.text}`;
       case 'quote':
         return `> ${b.text}`;
       case 'code':
@@ -236,4 +285,33 @@ export function mergeSpans(spans: Span[]): Span[] {
 export function taskCount(md: string): { done: number; all: number } {
   const t = parseDoc(md).filter((b) => b.k === 'task');
   return { done: t.filter((b) => b.done).length, all: t.length };
+}
+
+/**
+ * V332 (Wunsch Enrico „Unterlisten“): Listenpunkte `from`–`to` eine Ebene tiefer (`dir` 1) oder höher (-1) – ihre
+ * Unterpunkte wandern mit. Tiefer geht nur bis eine Ebene unter den Punkt davor (der erste Punkt einer Liste bleibt oben).
+ * Gibt neue Blöcke zurück oder null, wenn sich nichts ändert.
+ */
+export function shiftList(blocks: Block[], from: number, to: number, dir: 1 | -1): Block[] | null {
+  if (!blocks.slice(from, to + 1).some((b) => isListy(b.k))) return null;
+  const out = blocks.map((b) => ({ ...b }));
+  // Unterpunkte des letzten gewählten Punkts gehören dazu
+  let end = to;
+  const lastInd = out[to] && isListy(out[to].k) ? out[to].ind ?? 0 : -1;
+  if (lastInd >= 0) while (end + 1 < out.length && isListy(out[end + 1].k) && (out[end + 1].ind ?? 0) > lastInd) end++;
+  const first = out.findIndex((b, i) => i >= from && i <= to && isListy(b.k));
+  const prev = out[first - 1];
+  const base = out[first].ind ?? 0;
+  if (dir === 1) {
+    const cap = prev && isListy(prev.k) ? (prev.ind ?? 0) + 1 : 0;
+    if (base + 1 > cap || base >= IND_MAX) return null;
+  } else if (base === 0) return null;
+  for (let i = first; i <= end; i++) {
+    const b = out[i];
+    if (!isListy(b.k)) continue;
+    const n = Math.max(0, Math.min(IND_MAX, (b.ind ?? 0) + dir));
+    if (n) b.ind = n;
+    else delete b.ind;
+  }
+  return out;
 }

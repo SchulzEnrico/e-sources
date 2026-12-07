@@ -9211,6 +9211,14 @@ export const CRM_TEXT = {
   demoResetTip: 'Legt den Ausgangsstand der Beispieldaten neu an (für jede Probe)',
   demoResetDone: 'Ausgangsstand wiederhergestellt.',
   demoLeave: 'Zu meinen Daten',
+  // V337 (F-280, Doc P-02): Präsentationsfassung
+  praesTitle: 'Kundenfeedback im CRM',
+  praesRegion: 'Präsentation: Kundenfeedback im CRM',
+  praesSay: 'Präsentation: Kundenfeedback im CRM – nur die CRM-Sicht.',
+  praesFull: 'Ganze Anwendung zeigen',
+  praesFullTip: 'Zeigt E-Sources mit allen Desks und Leisten – mit denselben Beispieldaten',
+  praesBack: 'Zurück zur Präsentation',
+  praesBackTip: 'Zeigt wieder nur die CRM-Sicht über den ganzen Bildschirm',
 };
 
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.

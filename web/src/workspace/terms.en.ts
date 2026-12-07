@@ -8689,5 +8689,12 @@ export const EN: EnglishTerms = {
     demoResetTip: 'Restores the starting state of the example data (for every rehearsal)',
     demoResetDone: 'Starting state restored.',
     demoLeave: 'To my data',
+    praesTitle: 'Customer feedback in the CRM',
+    praesRegion: 'Presentation: customer feedback in the CRM',
+    praesSay: 'Presentation: customer feedback in the CRM – CRM view only.',
+    praesFull: 'Show the whole app',
+    praesFullTip: 'Shows E-Sources with all desks and bars – with the same example data',
+    praesBack: 'Back to the presentation',
+    praesBackTip: 'Shows only the CRM view across the whole screen again',
   },
 };

@@ -74,6 +74,8 @@ import { openAppWindow, useOpenWindows, windowTarget } from './workspace/useWind
 import { type MoveTarget, fetchPanels, moveTargets, setupOfWindow } from './workspace/move';
 import { PROBE, PROBE_KIND } from './workspace/probe';
 import { DemoBar } from './components/CrmView';
+import { Praesentation } from './components/Praesentation';
+import { DEMO, PRAES_START, fullUrl } from './workspace/demoMode';
 import { greetClosed, greetOnStart, greetToday, localDay, markGreeted } from './workspace/greetDay';
 import { Help } from './components/Help';
 import { ShowMe } from './components/ShowMe';
@@ -841,6 +843,18 @@ function DeskApp(props: DeskProps) {
   }, []);
   /** F-23: Ansage nach Tab-/Portal-Wechsel per Kürzel (eigene, immer vorhandene Live-Region). */
   const [cycleSaid, setCycleSaid] = useState('');
+  // V337 (F-280, Doc P-02 Q2/Q3): Im Demo-Bereich zuerst die Präsentation (nur CRM-Sicht), auf Wunsch die ganze Anwendung
+  const [praes, setPraes] = useState(PRAES_START);
+  const praesSwitched = useRef(false);
+  const togglePraes = () => {
+    praesSwitched.current = true;
+    window.history.replaceState(window.history.state, '', fullUrl(window.location.href, praes));
+    setPraes(!praes);
+  };
+  useEffect(() => {
+    // Nach dem Wechsel landet die Tastatur auf dem Gegenstück in der Demo-Leiste – nie im Leeren
+    if (praesSwitched.current) document.querySelector<HTMLElement>('[data-praes-toggle]')?.focus();
+  }, [praes]);
   /** Text in die immer vorhandene Live-Region (gleicher Text zweimal wird erneut angesagt). */
   const sayLive = (text: string) => setCycleSaid((old) => (old === text ? `${text}\u00a0` : text));
   // V85 (F-206 N13, P7/D11): F6 reihum Kopfleiste → Slots → Dock → Pads, Umschalt+F6 rückwärts
@@ -5198,10 +5212,11 @@ function DeskApp(props: DeskProps) {
   };
 
 
+  if (praes) return <Praesentation ws={ws} dispatch={dispatch} onFull={togglePraes} />;
   return (
     <div className={display.compact ? 'app app--compact' : 'app'} style={{ '--pad-opacity': display.padOpacity / 100, '--dock-opacity': display.dockOpacity / 100 } as CSSProperties}>
       {/* V334 (Doc P-01 C1/P5): Leiste des Demo-Bereichs „Beispiel-CRM“ (nur mit ?demo=crm) */}
-      <DemoBar ws={ws} dispatch={dispatch} />
+      <DemoBar ws={ws} dispatch={dispatch} praes={DEMO ? { full: true, onToggle: togglePraes } : undefined} />
       <header className="toolbar" ref={toolbarRef}>
         {/* F-154: Logo und Name des Desks teilen sich die linke Spalte; der Main Desk heißt fest so, weitere Desks lassen sich umbenennen */}
         <div className="brand">

@@ -1,0 +1,4 @@
+# V337 (F-280, Doc P-02 V336): Stand der eingefrorenen Präsentationsfassung (schulzenrico.github.io/e-sources/praesentation/).
+# Eine Commit-Kennung friert ein; HEAD = immer der neueste Stand (nur bis zum ersten Einfrieren).
+# Neu einfrieren: Kennung des gewünschten Commits hier eintragen (letzter Stand So 14.12.).
+HEAD

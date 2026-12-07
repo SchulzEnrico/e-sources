@@ -24,6 +24,9 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+        with:
+          # V337 (F-280): ganze Geschichte – die Präsentationsfassung wird aus einem früheren Stand gebaut
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -32,6 +35,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # V337 (F-280, Doc P-02 V336): eingefrorene Präsentationsfassung unter /e-sources/praesentation/ – gebaut aus dem
+      # Stand in web/praesentation.ref. Scheitert dieser Schritt, geht die normale Online-Demo trotzdem raus.
+      - name: Präsentationsfassung (eingefroren)
+        continue-on-error: true
+        run: bash praesentation.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

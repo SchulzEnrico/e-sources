@@ -89,7 +89,7 @@ describe('V336 Prüfliste und Fassung', () => {
   it('Punkt 221', async () => {
     const Pl = await import('./pruefliste');
     expect(Pl.PRUEFLISTE.slice(220, 221).map((p) => p.nr)).toEqual([221]);
-    expect(Pl.PRUEFLISTE.length).toBe(221);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(221);
   });
-  it('APP_VERSION V336', () => expect(APP_VERSION).toBe('V336'));
+  it('APP_VERSION ≥ V336', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(336));
 });

@@ -72,6 +72,12 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
     else if (hadLoopMsg.current && (hadLoopMsg.current = false, document.activeElement === document.body)) loopsHead.current?.focus();
   }, [loopMsg]);
   const [guest, setGuest] = useState(false);
+  // V337: Nach der Kundenansicht steht die Tastatur wieder auf ihrem Knopf (nicht in der Demo-Leiste)
+  const guestBtn = useRef<HTMLButtonElement>(null);
+  const closeGuest = () => {
+    setGuest(false);
+    window.setTimeout(() => guestBtn.current?.focus(), 0);
+  };
   const crm = (o: Crm.CrmOp) => dispatch({ type: 'crm', o, at: at() });
 
   const addTopic = () => {
@@ -111,7 +117,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
           <span className="crm__sub">{R.loopsTerm}</span>
         </div>
         <div className="crm__kpi crm__kpi--act">
-          <button type="button" className="crm__guestbtn" title={R.guestOpenTip} onClick={() => setGuest(true)}>
+          <button type="button" className="crm__guestbtn" ref={guestBtn} title={R.guestOpenTip} onClick={() => setGuest(true)}>
             {R.guestOpen}
           </button>
           {!DEMO && (
@@ -237,7 +243,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
       ) : (
         <p className="fbq__hint">{R.loopsNone}</p>
       )}
-      {guest && <GuestView ws={ws} dispatch={dispatch} onClose={() => setGuest(false)} />}
+      {guest && <GuestView ws={ws} dispatch={dispatch} onClose={closeGuest} />}
     </section>
   );
 }
@@ -518,7 +524,12 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
 }
 
 /** Leiste des Demo-Bereichs: Kennzeichnung, „Demo zurücksetzen“ (mit Rückgängig am Ort), zurück zu den echten Daten. */
-export function DemoBar(props: { ws: Workspace; dispatch: Dispatch<Action> }) {
+export function DemoBar(props: {
+  ws: Workspace;
+  dispatch: Dispatch<Action>;
+  /** V337 (Doc P-02 Q3): Wechsel zwischen Präsentation (nur CRM-Sicht) und ganzer Anwendung */
+  praes?: { full: boolean; onToggle: () => void };
+}) {
   const [msg, setMsg] = useFlash();
   if (!DEMO) return null;
   const reset = () => {
@@ -534,6 +545,11 @@ export function DemoBar(props: { ws: Workspace; dispatch: Dispatch<Action> }) {
         {R.demoReset}
       </button>
       <Flash m={msg} />
+      {props.praes && (
+        <button type="button" className="demobar__link" data-praes-toggle title={props.praes.full ? R.praesBackTip : R.praesFullTip} onClick={props.praes.onToggle}>
+          {props.praes.full ? R.praesBack : R.praesFull}
+        </button>
+      )}
       <a href={realUrl(window.location.href)}>{R.demoLeave}</a>
     </div>
   );

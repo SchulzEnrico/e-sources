@@ -14543,3 +14543,15 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .demobar { position: relative; z-index: 72; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 4px 12px; font-size: 13px; background: var(--bg); color: var(--text); border-bottom: 2px solid var(--warn-text); }
 .demobar a { color: inherit; }
 .pc__fb ul { margin: 2px 0 0; padding-left: 18px; font-size: 13px; }
+
+/* V337 (F-280, Doc P-02 V336): Präsentationsfassung – nur die CRM-Sicht über den ganzen Bildschirm, Schrift ca. 120 % (Q6).
+   zoom am inneren Block ohne feste Breite: die Breite folgt dem Fenster, nichts läuft seitlich über. */
+.praes { min-height: 100vh; display: flex; flex-direction: column; color: var(--text); }
+.praes__main { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding: 10px 24px 32px; box-sizing: border-box; }
+.praes__zoom { zoom: 1.2; }
+.praes__h { margin: 6px 0 12px; font-size: 22px; font-weight: 600; }
+.praes .crm { max-width: none; }
+.demobar__link { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.demobar__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Die Kundenansicht hat schon große Schrift – in der Präsentation nicht noch einmal vergrößern (passt so auf 1280 × 720) */
+.praes__zoom .guest { zoom: calc(1 / 1.2); }

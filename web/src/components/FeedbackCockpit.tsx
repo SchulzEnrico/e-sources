@@ -196,7 +196,8 @@ export function FeedbackCockpit(props: { ws: Workspace; dispatch: Dispatch<Actio
 
   return (
     <section className="fbb" aria-label={K.region}>
-      {!props.project && <p className="fbb__intro">{triage ? K.intro : K.introUser}</p>}
+      {/* V336: Die Einleitung passt zur gewählten Sicht – in „Kunden (CRM)“ nicht der Text der Meldungsliste */}
+      {!props.project && <p className="fbb__intro">{view === 'crm' ? R.viewCrmHint : triage ? K.intro : K.introUser}</p>}
       {!props.project && (
         <div className="fbb__view fbc__wheel">
           <span className="fbq__label">{R.viewLabel}</span>

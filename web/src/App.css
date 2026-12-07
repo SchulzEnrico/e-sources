@@ -14539,6 +14539,7 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .guest__miss { margin: 0; font-size: 18px; color: var(--danger-text, #a00); }
 .guest__send { align-self: flex-start; font-size: 24px; padding: 10px 28px; border-radius: 10px; }
 .guest__thanks { margin: 40px 0; font-size: 30px; text-align: center; }
-.demobar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 4px 12px; font-size: 13px; background: var(--bg); color: var(--text); border-bottom: 2px solid var(--warn-text); }
+/* V336: Die Demo-Leiste bleibt über der Abdunklung des Cockpits (z 70/71) bedienbar – „Demo zurücksetzen“ geht immer. */
+.demobar { position: relative; z-index: 72; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 4px 12px; font-size: 13px; background: var(--bg); color: var(--text); border-bottom: 2px solid var(--warn-text); }
 .demobar a { color: inherit; }
 .pc__fb ul { margin: 2px 0 0; padding-left: 18px; font-size: 13px; }

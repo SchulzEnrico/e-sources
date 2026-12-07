@@ -9106,15 +9106,7 @@ export const SPREAD_TEXT = {
   dayShort,
 };
 
-// NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
-// Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
-import * as SELF from './terms';
-import { EN } from './terms.en';
-import { isEnglish, overlay } from './lang';
-if (isEnglish()) overlay(SELF as unknown as Record<string, unknown>, EN as unknown as Record<string, unknown>);
-
-
-/** V334 (Doc P-01 V333, B1–B4): Kundenfeedback im CRM – Sicht „Kunden“ im Cockpit „Feedback“, Kundenansicht, Demo-Bereich. */
+/** V334 (Doc P-01 V333, B1–B4) – V336: vor dem Überlagern, sonst bleibt die englische Wortliste wirkungslos.: Kundenfeedback im CRM – Sicht „Kunden“ im Cockpit „Feedback“, Kundenansicht, Demo-Bereich. */
 export const CRM_TEXT = {
   viewLabel: 'Sicht',
   viewWheel: 'Sicht im Cockpit „Feedback“',
@@ -9220,3 +9212,10 @@ export const CRM_TEXT = {
   demoResetDone: 'Ausgangsstand wiederhergestellt.',
   demoLeave: 'Zu meinen Daten',
 };
+
+// NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
+// Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
+import * as SELF from './terms';
+import { EN } from './terms.en';
+import { isEnglish, overlay } from './lang';
+if (isEnglish()) overlay(SELF as unknown as Record<string, unknown>, EN as unknown as Record<string, unknown>);

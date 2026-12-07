@@ -153,13 +153,13 @@ describe('Speichern, Laden, Abgleich', () => {
 });
 
 describe('V334 Fassung', () => {
-  it('APP_VERSION V334', () => expect(APP_VERSION).toBe('V334'));
+  it('APP_VERSION ≥ V334', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(334));
 });
 
 describe('V334 Prüfliste', () => {
   it('Punkte 218–220', async () => {
     const Pl = await import('./pruefliste');
     expect(Pl.PRUEFLISTE.slice(217, 220).map((p) => p.nr)).toEqual([218, 219, 220]);
-    expect(Pl.PRUEFLISTE.length).toBe(220);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(220);
   });
 });

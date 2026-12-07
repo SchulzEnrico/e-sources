@@ -813,7 +813,7 @@ export function FeedbackCard(props: {
         </fieldset>
         )}
 
-        {!f.project && <CrmFields ws={ws} dispatch={dispatch} f={f} triage={!!props.triage} />}
+        {!f.project && <CrmFields ws={ws} dispatch={dispatch} f={f} />}
 
         <div className="fbc__meta">
           <span className="fbq__label">{C.placeLabel}</span>

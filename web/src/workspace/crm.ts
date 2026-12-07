@@ -83,8 +83,18 @@ export function npsBoard(ws: Workspace, project: string | null = null): { total:
 // ---------- B3: Rückmeldung ----------
 
 /** Offene Schleifen: erledigt oder verworfen, aber dem Geber noch nicht zurückgemeldet. */
+/** V336: Eine Schleife ist offen, wenn eine Meldung erledigt oder verworfen ist und noch keine Rückmeldung hat. */
+export const isOpenLoop = (f: Feedback): boolean => (f.state === 'done' || f.state === 'dropped') && !f.reply;
+
+/**
+ * V336 – eine Regel für „Zurückmelden“ an jeder Stelle (CRM-Sicht und Karte, Leitsatz „gleicher Aufbau“):
+ * erlaubt, sobald die Schleife offen ist oder schon zurückgemeldet wurde (dann als Nachtrag) – unabhängig
+ * vom Schalter „Bearbeitung“. So geht es auch im Demo-Bereich, wo niemand die Befugnis „Feedback bearbeiten“ hat.
+ */
+export const canReply = (f: Feedback): boolean => !f.project && (isOpenLoop(f) || f.state === 'replied');
+
 export const openLoops = (ws: Workspace, project: string | null = null): Feedback[] =>
-  feedbackOf(ws).filter((f) => (f.project ?? null) === project && (f.state === 'done' || f.state === 'dropped') && !f.reply);
+  feedbackOf(ws).filter((f) => (f.project ?? null) === project && isOpenLoop(f));
 
 // ---------- B4: Themen ----------
 

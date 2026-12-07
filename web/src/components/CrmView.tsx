@@ -32,13 +32,14 @@ function useFlash() {
   return [m, setM] as const;
 }
 
-function Flash(props: { m: { text: string; undo?: () => void } | null }) {
+function Flash(props: { m: { text: string; undo?: () => void } | null; focus?: boolean }) {
   if (!props.m) return null;
   return (
     <span className="crm__flash" role="status">
       {props.m.text}
       {props.m.undo && (
-        <button type="button" onClick={props.m.undo}>
+        // V336: focus – wenn die bediente Zeile gerade verschwunden ist, landet die Tastatur hier statt im Leeren
+        <button type="button" autoFocus={props.focus} onClick={props.m.undo}>
           {R.undo}
         </button>
       )}
@@ -61,6 +62,15 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
   const [rankView, setRankView] = useState<'list' | 'matrix'>('list');
   const [newName, setNewName] = useState('');
   const [topicMsg, setTopicMsg] = useFlash();
+  // V336: Die Bestätigung „Zurückgemeldet“ steht an der Überschrift – die Zeile der Schleife verschwindet ja gerade
+  const [loopMsg, setLoopMsg] = useFlash();
+  const loopsHead = useRef<HTMLHeadingElement>(null);
+  // Läuft die Meldung ab, während die Tastatur auf „Rückgängig“ stand, geht der Fokus zur Überschrift (nie ins Leere)
+  const hadLoopMsg = useRef(false);
+  useEffect(() => {
+    if (loopMsg) hadLoopMsg.current = true;
+    else if (hadLoopMsg.current && (hadLoopMsg.current = false, document.activeElement === document.body)) loopsHead.current?.focus();
+  }, [loopMsg]);
   const [guest, setGuest] = useState(false);
   const crm = (o: Crm.CrmOp) => dispatch({ type: 'crm', o, at: at() });
 
@@ -206,11 +216,22 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
         </button>
       </form>
 
-      <h3 className="crm__h" title={R.loopsTerm}>{R.loops}</h3>
+      <h3 className="crm__h" title={R.loopsTerm} ref={loopsHead} tabIndex={-1}>
+        {R.loops}
+      </h3>
+      <Flash m={loopMsg} focus />
       {loops.length ? (
         <ul className="crm__loops">
           {loops.map((f) => (
-            <LoopItem key={f.id} ws={ws} f={f} crm={crm} say={say} onOpen={props.onOpen} />
+            <LoopItem
+              key={f.id}
+              ws={ws}
+              f={f}
+              crm={crm}
+              say={say}
+              onOpen={props.onOpen}
+              onReplied={(state) => setLoopMsg({ key: 'reply', text: R.replied, undo: () => (crm({ op: 'unreply', id: f.id, state }), setLoopMsg(null)) })}
+            />
           ))}
         </ul>
       ) : (
@@ -282,7 +303,7 @@ function Matrix(props: { ws: Workspace }) {
   );
 }
 
-function LoopItem(props: { ws: Workspace; f: Feedback; crm: (o: Crm.CrmOp) => void; say: (t: string) => void; onOpen: (id: string) => void }) {
+function LoopItem(props: { ws: Workspace; f: Feedback; crm: (o: Crm.CrmOp) => void; say: (t: string) => void; onOpen: (id: string) => void; onReplied: (state: Feedback['state']) => void }) {
   const { f } = props;
   const [text, setText] = useState('');
   const [miss, setMiss] = useState(false);
@@ -290,7 +311,9 @@ function LoopItem(props: { ws: Workspace; f: Feedback; crm: (o: Crm.CrmOp) => vo
   const cust = Crm.customerOf(props.ws, f);
   const send = () => {
     if (!text.trim()) return (setMiss(true), props.say(R.replyMiss));
+    const state = f.state;
     props.crm({ op: 'reply', id: f.id, text });
+    props.onReplied(state);
     props.say(R.replied);
   };
   return (
@@ -316,13 +339,14 @@ function LoopItem(props: { ws: Workspace; f: Feedback; crm: (o: Crm.CrmOp) => vo
 }
 
 /** Felder „Kunde“ in der Karte einer Meldung: Von, Empfehlung 0–10, Thema, Rückmeldung an den Geber. */
-export function CrmFields(props: { ws: Workspace; dispatch: Dispatch<Action>; f: Feedback; triage: boolean; say?: (t: string) => void }) {
+export function CrmFields(props: { ws: Workspace; dispatch: Dispatch<Action>; f: Feedback; say?: (t: string) => void }) {
   const { ws, f } = props;
   const crm = (o: Crm.CrmOp) => props.dispatch({ type: 'crm', o, at: at() });
   const persons = (ws.persons ?? []).filter((p) => p.kind === 'person' || p.kind === 'role');
   const [text, setText] = useState('');
   const [msg, setMsg] = useFlash();
-  const canReply = props.triage && (f.state === 'done' || f.state === 'dropped' || f.state === 'replied');
+  // V336: dieselbe Regel wie in der CRM-Sicht – nicht mehr an „Bearbeitung“ gebunden
+  const canReply = Crm.canReply(f);
   const send = () => {
     if (!text.trim()) return setMsg({ key: 'miss', text: R.replyMiss });
     const before = { state: f.state, reply: f.reply };

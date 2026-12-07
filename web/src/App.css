@@ -13941,7 +13941,7 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
    --bg die Schreibtischfarbe (Aero blau, Ubuntu aubergine, XP grün …), die Schrift ist für --panel gemacht – das
    Feedback-Fenster maß dort 1,0–2,4 : 1. Hell, Dunkel und Terminal bleiben, wie sie sind (gemessen). Neue Fenster,
    die auf --bg liegen, kommen in diese Liste (Test v293). */
-:root[data-theme]:not([data-theme='light'], [data-theme='dark'], [data-theme='terminal']) :is(dialog.fbq, dialog.fbc, .fbb__card, dialog.inkdlg, .tour__card, .zoompanel, .greeting, .update) {
+:root[data-theme]:not([data-theme='light'], [data-theme='dark'], [data-theme='terminal']) :is(dialog.fbq, dialog.fbc, .fbb__card, dialog.inkdlg, .tour__card, .zoompanel, .greeting, .update, .crm__kpi, .guest, .demobar) {
   background: var(--panel);
 }
 

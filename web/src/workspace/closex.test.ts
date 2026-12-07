@@ -26,6 +26,7 @@ const WINDOWS: [file: string, head: string, x: string][] = [
   ['Overview', 'overview__pick-head', 'overview__x'],
   ['Inspector', 'insp__head', 'insp__close'],
   ['DeskClock', 'clk-sheet__head', 'clk-sheet__x'],
+  ['FeedbackQuick', 'fbq__head', 'help__x'],
 ];
 
 describe('V244: Schließen-X oben links in allen Fenstern', () => {

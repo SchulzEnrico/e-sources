@@ -250,11 +250,11 @@ export function FeedbackQuick(props: {
       {...backdropClose(props.onClose)}
     >
       <header className="fbq__head">
-        <Icon name="feedback" size={16} />
-        <h2 id="fbq-head">{T.head}</h2>
         <button type="button" className="help__x" onClick={props.onClose} title={T.closeEsc} aria-label={T.close}>
           ×
         </button>
+        <Icon name="feedback" size={16} />
+        <h2 id="fbq-head">{T.head}</h2>
       </header>
       {!saved ? (
         <div className="fbq__body">

@@ -384,8 +384,19 @@ export function TaskDesk(p: TaskDeskProps) {
       <section className="tdk tdk--strip" aria-label={TX.all}>
         <h2 className="tdk__striptitle" title={TX.headHint}>
           <Icon name="todo" size={14} /> {TX.all}
-          {due.overdue.length > 0 && <span className="tdk__pill tdk__pill--late">{TX.overdue(due.overdue.length)}</span>}
-          {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
+          {/* V330: ohne Liste führen die Zahlen per Klick/Enter direkt ins Cockpit „Aufgaben“ */}
+          {(due.overdue.length > 0 || due.today.length > 0) &&
+            (p.onOverview ? (
+              <button type="button" className="tdk__pillbtn" onClick={p.onOverview} title={TX.overviewHint}>
+                {due.overdue.length > 0 && <span className="tdk__pill tdk__pill--late">{TX.overdue(due.overdue.length)}</span>}
+                {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
+              </button>
+            ) : (
+              <>
+                {due.overdue.length > 0 && <span className="tdk__pill tdk__pill--late">{TX.overdue(due.overdue.length)}</span>}
+                {due.today.length > 0 && <span className="tdk__pill">{TX.today(due.today.length)}</span>}
+              </>
+            ))}
         </h2>
         {/* V329 (Enrico 07.12. „Diese Auflistung brauchen wir da eigentlich nicht. Gleiches gibt es doch auch im Cockpit.
             Hier nimmt sie nur Platz weg“): im Streifen nur noch Titel und Zahlen – die Liste steht im Cockpit „Aufgaben“

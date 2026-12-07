@@ -53,7 +53,7 @@ describe('V309 Claude hakt aus dem Briefkasten ab', () => {
   });
 });
 
-import { parsePruefSeen, unionPruefSeen, seedPruefliste, PRUEF_REV } from './pruefliste';
+import { parsePruefSeen, unionPruefSeen, seedPruefliste, markPruefGone, PRUEF_REV } from './pruefliste';
 import { parseWorkspace } from './storage';
 import { mergeStale } from './staleMerge';
 import { PART_OF } from './transferParts';
@@ -85,8 +85,9 @@ describe('V309 Prüflisten-Merker im Arbeitsstand (Vorschlag b)', () => {
   it('ein im Arbeitsstand gemerkter, gelöschter Punkt kommt auf einem neuen Gerät nicht wieder', () => {
     const ws = defaultWorkspace();
     const first = seedPruefliste(ws, { view: false, nrs: [] }, [{ nr: 1, titel: 'A', schritte: ['x'], erwartet: 'y' }, { nr: 2, titel: 'B', schritte: ['x'], erwartet: 'y' }]);
-    const gone = { ...first.ws, notes: (first.ws.notes ?? []).filter((n) => n.id !== 'pruef-2') };
-    const again = seedPruefliste(gone, unionPruefSeen(null, first.seen)!, [{ nr: 1, titel: 'A', schritte: ['x'], erwartet: 'y' }, { nr: 2, titel: 'B', schritte: ['x'], erwartet: 'y' }]);
+    // V329: gelöscht = mit Lösch-Vermerk am Stand; der Vermerk reist mit dem Arbeitsstand
+    const gone = markPruefGone(first.ws, { ...first.ws, notes: (first.ws.notes ?? []).filter((n) => n.id !== 'pruef-2') });
+    const again = seedPruefliste(gone, unionPruefSeen(gone.pruef, first.seen)!, [{ nr: 1, titel: 'A', schritte: ['x'], erwartet: 'y' }, { nr: 2, titel: 'B', schritte: ['x'], erwartet: 'y' }]);
     expect(again.added).toBe(0);
   });
 });

@@ -171,7 +171,7 @@ describe('V296 Mehrfachauswahl in „Alle Aufgaben“', () => {
     expect(s).toContain("tell({ id: 'many', at: 0, text: TX.checkedMany(r.before.length, r.locked.length), many: r.before })");
     expect(s).toContain('p.onUncheckMany?.(msg.many)');
     expect(s).toContain("p.onCheck && !pick && e.key === 'Enter'");
-    expect(s.match(/\{pickTools\}/g)?.length).toBe(2);
+    expect(s.match(/\{pickTools\}/g)?.length).toBe(1); // V330: Streifen ohne „Mehrere …“
     const app = await src('App.tsx');
     expect(app.match(/onCheckMany=\{checkDueTasks\} onPostponeMany=\{postponeDueTasks\} onUncheckMany=\{uncheckDueTasks\}/g)?.length).toBe(2);
     const ov = await src('components/Overview.tsx');

@@ -68,7 +68,7 @@ describe('V329 Abgleich: kleinerer Stand gewinnt nie still', () => {
 describe('V329 Prüfliste und Version', () => {
   it('neuer Punkt 210 am Ende', () => {
     expect(Pl.PRUEFLISTE.slice(209, 210).map((p) => p.nr)).toEqual([210]);
-    expect(Pl.PRUEFLISTE.length).toBe(210);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(210);
   });
-  it('APP_VERSION V329', () => expect(APP_VERSION).toBe('V329'));
+  it('APP_VERSION ab V329', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(329));
 });

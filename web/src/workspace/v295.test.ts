@@ -166,7 +166,7 @@ describe('V295 Abhaken in „Alle Aufgaben“', () => {
     expect(s).toContain("e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), check(t, at))");
     expect(s).toContain('role="status"');
     expect(s).toContain('rows.splice(Math.min(msg!.at, rows.length), 0, m)');
-    expect(s.match(/dueList\.length === 0 && !msg/g)?.length).toBe(2);
+    expect(s.match(/dueList\.length === 0 && !msg/g)?.length).toBe(1); // V330: Streifen ohne Liste
     const app = await src('App.tsx');
     expect(app.match(/onCheck=\{checkDueTask\} onUncheck=\{uncheckDueTask\}/g)?.length).toBe(2);
     const ov = await src('components/Overview.tsx');

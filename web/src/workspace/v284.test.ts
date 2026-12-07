@@ -99,7 +99,8 @@ describe('V284 Rückgängig nach dem Verschieben setzt an die alte Stelle', () =
 describe('V284 Nach „mehr zeigen“ geht es beim ersten neuen Eintrag weiter', () => {
   it('Task Desk: beide Ansichten begrenzen gleich, Fokus auf den ersten neuen Eintrag', async () => {
     const src = await read('components/TaskDesk.tsx');
-    expect((src.match(/\{dueItems\((true|false)\)\}/g) ?? []).length).toBe(2);
+    // V330: der Streifen „Alle Aufgaben“ hat keine Liste mehr – nur der Task Desk
+    expect((src.match(/\{dueItems\((true|false)\)\}/g) ?? []).length).toBe(1);
     expect(src.includes("querySelectorAll<HTMLElement>('.tdk__duebtn')[DUE_MAX]?.focus()")).toBe(true);
     expect(src.includes('dueList.map((t) => dueRow(t, true))')).toBe(false);
   });

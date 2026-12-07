@@ -59,9 +59,9 @@ describe('V307 „Alle Aufgaben“ sortieren', () => {
     }
     expect(en.sortWheelTasks).toBeTruthy();
   });
-  it('Task Desk zeigt das Rad in beiden Ansichten', async () => {
+  it('Task Desk zeigt das Rad (V330: der Streifen hat keine Liste mehr)', async () => {
     const d = await src('components/TaskDesk.tsx');
-    expect(d.split('{sortWheel}').length - 1).toBe(2);
+    expect(d.split('{sortWheel}').length - 1).toBe(1);
     expect(d).toContain('sortTasks(taskList(');
   });
 });
@@ -77,8 +77,9 @@ describe('V307 Prüfpunkt 142 kommt einmal wieder', () => {
     const again = Pl.seedPruefliste(lost, { view: true, nrs: all, rev: Pl.PRUEF_REV });
     expect(No.noteById(again.ws, Pl.pruefId(142))).toBeTruthy();
     expect(again.seen.again).toEqual([142]);
-    const gone = { ...again.ws, notes: (again.ws.notes ?? []).filter((n) => n.id !== Pl.pruefId(142)) };
-    const later = Pl.seedPruefliste(gone, again.seen);
+    // V329: „gelöscht“ heißt Lösch-Vermerk am Stand (markPruefGone), sonst kommt der Punkt wieder
+    const gone = Pl.markPruefGone(again.ws, { ...again.ws, notes: (again.ws.notes ?? []).filter((n) => n.id !== Pl.pruefId(142)) });
+    const later = Pl.seedPruefliste(gone, Pl.unionPruefSeen(again.seen, gone.pruef)!);
     expect(No.noteById(later.ws, Pl.pruefId(142))).toBeFalsy();
   });
   it('der zuletzt gesehene Stand überlebt das Neuladen des Moduls', async () => {

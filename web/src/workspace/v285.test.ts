@@ -84,7 +84,7 @@ describe('V285 Lesbare Mindestgröße', () => {
     const css = await read('App.css');
     expect(css).toContain('--fs-name: 13px; --fs-aside: 12px;');
     expect(css).toContain('.stack__item, .stack__input { font-size: var(--fs-name); }');
-    expect(css).toContain('.tdk__striplist > li { flex: none; }');
+    // V330: Der Streifen „Alle Aufgaben“ zeigt keine Liste mehr (Prüfung in v330.test.ts)
   });
 });
 
@@ -110,8 +110,10 @@ describe('V285 Prüfliste als To-do-Liste', () => {
     const b = Pl.seedPruefliste(a.ws, a.seen, list);
     expect(b.added).toBe(1);
     expect(No.viewById(b.ws, Pl.PRUEFLISTE_VIEW)!.ids).toEqual(['pruef-1', 'pruef-2']);
-    const gone = { ...b.ws, notes: (b.ws.notes ?? []).filter((n) => n.id !== 'pruef-1') };
-    expect(Pl.seedPruefliste(gone, b.seen, list).added).toBe(0);
+    // V329: „gelöscht“ heißt Lösch-Vermerk am Stand – ohne Vermerk kommt ein fehlender Punkt wieder
+    expect(Pl.seedPruefliste({ ...b.ws, notes: (b.ws.notes ?? []).filter((n) => n.id !== 'pruef-1') }, b.seen, list).added).toBe(1);
+    const gone = Pl.markPruefGone(b.ws, { ...b.ws, notes: (b.ws.notes ?? []).filter((n) => n.id !== 'pruef-1') });
+    expect(Pl.seedPruefliste(gone, Pl.unionPruefSeen(b.seen, gone.pruef)!, list).added).toBe(0);
     const noView = { ...b.ws, noteViews: (b.ws.noteViews ?? []).filter((v) => v.id !== Pl.PRUEFLISTE_VIEW) };
     // V304 (Enrico 10:20): fehlt die Liste, kommt sie mit ihren Punkten wieder – vorhandene bleiben, fehlende neu
     expect(No.viewById(Pl.seedPruefliste(noView, b.seen, list).ws, Pl.PRUEFLISTE_VIEW)!.ids).toEqual(['pruef-1', 'pruef-2']);

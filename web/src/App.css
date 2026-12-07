@@ -12154,10 +12154,13 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 /* V191 (F-250, L2): Leiste „Alle Aufgaben“ schmal über den Kacheln des Task Desks */
 .tdk--strip { max-width: none; margin: 0; flex: none; flex-direction: row; align-items: center; gap: 10px; padding: 4px 10px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
 .tdk__striptitle { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--strong); white-space: nowrap; flex: none; }
-.tdk__striplist { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
-.tdk__striplist .tdk__duebtn { max-width: 16em; flex: none; }
-.tdk__stripnone { flex: 1; min-width: 0; font-size: 12px; }
 .tdk__stripnew { flex: none; flex-wrap: nowrap; }
+/* V330 (Enrico V329 „Diese Auflistung brauchen wir da eigentlich nicht“): der Streifen zeigt nur Titel und Zahlen,
+   die Knöpfe stehen rechts; Liste, Sortieren und „Mehrere …“ gibt es im Task Desk und im Cockpit „Aufgaben“ */
+.tdk--strip > .tdk__stripnew { margin-left: auto; }
+.tdk__pillbtn { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 999px; }
+.tdk__pillbtn:hover .tdk__pill, .tdk__pillbtn:focus-visible .tdk__pill { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.8); }
+.tdk__pillbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 1100px) { .tdk__stripnew .tdk__newlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 
 /* ---------------------------------------------------------------- V192 (F-250 L6): Main Stage im Task Desk */
@@ -13879,11 +13882,6 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .kcol__state, .kcol__over { font-size: var(--fs-aside); }
 .sign, .nblock__draft { font-size: var(--fs-aside); }
 
-/* V285 (allgemeine Regel „Chips in einer Leiste behalten ihre Breite“): in der schmalen Task-Desk-Leiste (Pad über dem
-   Task Desk) schrumpften die Listenpunkte und brachen nach jedem Buchstaben um. Die Leiste scrollt, der Chip bleibt eine Zeile. */
-.tdk__striplist > li { flex: none; }
-.tdk__striplist .tdk__duebtn { max-width: 16em; }
-.tdk__striplist :is(.tdk__duetitle, .tdk__duewhere) { display: block; max-width: 15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .tdk__duewhere { font-size: var(--fs-aside); }
 .kcard__msgrow, .kcard__moverow { list-style: none; margin: 0; }
 .kcard__msgrow > .sheet__msg, .kcard__moverow > .sheet__move { width: 100%; box-sizing: border-box; margin: 0; }
@@ -13953,7 +13951,6 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .tdk__row .tdk__duebtn { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .tdk__check:hover, .tdk__check:focus-visible { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.8); }
 .tdk__duelist > .tdk__msg { position: static; flex: none; max-width: 22em; width: auto; }
-.tdk__striplist > .tdk__msg { max-width: 22em; white-space: normal; }
 
 /* V295: „→ Morgen“ rechts an überfälligen und heute fälligen Zeilen (gleiche Form wie der Haken links) */
 .tdk__later { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; font-size: 12px; border-radius: 0 8px 8px 0; margin-left: -1px; cursor: pointer; white-space: nowrap; }
@@ -13966,13 +13963,6 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .tdk__pickbar button:disabled { opacity: 0.6; cursor: default; }
 .tdk__row.is-picked .tdk__duebtn, .tdk__row.is-picked .tdk__pick { box-shadow: inset 0 0 0 2px var(--accent); }
 .tdk__row.is-picked .tdk__duetitle { font-weight: 700; }
-.tdk--strip .tdk__pickbtn, .tdk--strip .tdk__pickbar { margin: 4px 0; }
-/* V323 (Übergabe V322 e): in der schmalen Leiste überdeckte die Auswahl-Leiste die Zeilen (eine Zeile ohne Umbruch,
-   Auswahl-Leiste mit 100 % Breite drückte die Liste zusammen) – während der Auswahl bricht die Leiste um, die
-   Auswahl-Leiste steht in einer eigenen Zeile darunter, die Liste behält ihre Breite und bleibt anklickbar */
-.tdk--strip:has(> .tdk__pickbar) { flex-wrap: wrap; row-gap: 2px; }
-.tdk--strip:has(> .tdk__pickbar) > .tdk__striplist { flex: 1 1 0; }
-.tdk--strip > .tdk__pickbar { order: 10; flex: 1 1 100%; min-width: 0; }
 /* V297: „Fällig am …“ und „Zuständig“ für mehrere – Feld wie in der Notiz (Mulde), Beschriftung sichtbar */
 .todo__pick { margin: 4px 0 6px; }
 .todo__row.is-picked .todo__title, .todo__row.is-picked .tdk__pick { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 6px; }
@@ -14042,6 +14032,10 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .tick__win.is-still { -webkit-mask-image: none; mask-image: none; }
 .tick__win.is-still .tick__run { animation: none; }
 .tick__win.is-still .tick__one { padding-right: 0; }
+/* V330 (Enrico 08:08 „Die Laufbänder funktionieren in der Online Version nicht“): allgemeine Regel „Ein Laufband bestimmt nie
+   die Breite seines Behälters“ – der ungebrochene Text ging als Mindestbreite in Kanban-Spalte, Zeile und Pad ein (Spalte
+   1810 statt 248 px); dann passte er immer „hinein“ und lief nie. Ohne eigene Breite misst das Fenster den echten Platz. */
+.tick__win { contain: inline-size; }
 @keyframes tick-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 :is(li, .kcard, button):hover .tick__run, :is(li, .kcard, button):focus-within .tick__run, button:focus .tick__run { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {

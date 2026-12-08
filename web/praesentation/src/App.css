@@ -14557,7 +14557,8 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
    bei 1280 × 720 auf zwei Zeilen um (38 → 62 px), die ganze Seite rutschte für 2 s um 24 px. Jetzt bleibt sie einzeilig,
    nur die Erklärung kürzt sich (ganzer Text im Tooltip). Unter 1000 px (iPad hochkant) bricht sie wie bisher um – einzeilig liefe sie dort mit Meldung seitlich über. */
 @media (min-width: 1000px) {
-  .demobar { flex-wrap: nowrap; }
+  /* min-height: „Rückgängig“ ist 2 px höher als die übrigen Knöpfe – ohne feste Höhe zuckte die Leiste noch 36 → 38 px (V339 online gemessen) */
+  .demobar { flex-wrap: nowrap; box-sizing: border-box; min-height: 38px; }
   .demobar > * { flex: none; white-space: nowrap; }
   .demobar > .demobar__note { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }

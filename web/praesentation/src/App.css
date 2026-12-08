@@ -14553,5 +14553,13 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .praes .crm { max-width: none; }
 .demobar__link { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .demobar__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* V339 (Präsentation, Lehre 87): „Demo zurücksetzen“ zeigt seine Meldung in der Leiste – bisher brach die Leiste dabei
+   bei 1280 × 720 auf zwei Zeilen um (38 → 62 px), die ganze Seite rutschte für 2 s um 24 px. Jetzt bleibt sie einzeilig,
+   nur die Erklärung kürzt sich (ganzer Text im Tooltip). Unter 1000 px (iPad hochkant) bricht sie wie bisher um – einzeilig liefe sie dort mit Meldung seitlich über. */
+@media (min-width: 1000px) {
+  .demobar { flex-wrap: nowrap; }
+  .demobar > * { flex: none; white-space: nowrap; }
+  .demobar > .demobar__note { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
 /* Die Kundenansicht hat schon große Schrift – in der Präsentation nicht noch einmal vergrößern (passt so auf 1280 × 720) */
 .praes__zoom .guest { zoom: calc(1 / 1.2); }

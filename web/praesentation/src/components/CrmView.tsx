@@ -557,7 +557,8 @@ export function DemoBar(props: {
   return (
     <div className="demobar" role="region" aria-label={R.demoBar}>
       <strong>{R.demoBar}</strong>
-      <span>{R.demoNote}</span>
+      {/* V339 (Präsentation): kürzt sich, wenn eine Meldung Platz braucht – die Leiste bricht nicht um */}
+      <span className="demobar__note" title={R.demoNote}>{R.demoNote}</span>
       <button type="button" title={R.demoResetTip} onClick={reset}>
         {R.demoReset}
       </button>

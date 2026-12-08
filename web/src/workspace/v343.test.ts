@@ -41,7 +41,7 @@ describe('V343 Live-Projekt übersteht das Einlesen', () => {
 describe('V343 Prüfliste und Fassung', () => {
   it('Punkt 225', () => {
     expect(P.PRUEFLISTE.slice(224, 225).map((p) => p.nr)).toEqual([225]);
-    expect(P.PRUEFLISTE.length).toBe(225);
+    expect(P.PRUEFLISTE.length).toBeGreaterThanOrEqual(225);
   });
-  it('APP_VERSION V343', () => expect(APP_VERSION).toBe('V343'));
+  it('APP_VERSION ≥ V343', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(343));
 });

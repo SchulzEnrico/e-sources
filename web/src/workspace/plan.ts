@@ -405,7 +405,8 @@ export interface PlanUndo {
   view?: string;
   plan?: SheetPlan;
   dayBoards?: boolean;
-  notes: { id: string; due?: string; assignee?: string }[];
+  /** V340: dueTime nur bei „Termine entfernen“ gemerkt */
+  notes: { id: string; due?: string; dueTime?: string; assignee?: string }[];
 }
 
 /** Gehört die Aufgabe (noch) zum Plan? – Termin, den der Plan gesetzt hat, unverändert. */
@@ -482,6 +483,7 @@ export function undoApply(ws: Workspace, u: PlanUndo, act: No.Act = {}): Workspa
     const patch: No.NotePatch = {};
     if (n.due !== x.due) patch.due = x.due ?? '';
     if (n.assignee !== x.assignee) patch.assignee = x.assignee ?? '';
+    if (x.dueTime !== undefined && n.dueTime !== x.dueTime) patch.dueTime = x.dueTime;
     if (Object.keys(patch).length) out = No.updateNote(out, x.id, patch, act);
   }
   if (u.view) {
@@ -510,6 +512,37 @@ export function dropPlan(ws: Workspace, view: string): Workspace {
       return rest;
     }),
   };
+}
+
+/**
+ * V340 (Enrico 08.12.2026: „Nimm bei den Aufgaben der Prüfliste bitte wieder alle Termine raus … Lass sie in dem Kanban
+ * aber alle stehen … Ich arbeite sie immer dann ab, sobald ich die Zeit dafür habe“) – allgemein für jedes Sheet mit Plan:
+ * Plan beenden **und** die Termine aller unerledigten Aufgaben des Sheets entfernen; es kommen keine neuen Tagesboards
+ * mehr. Die Karten bleiben, wo sie sind (im Sheet und auf vorhandenen Tagesboards). Erledigte behalten ihren Termin,
+ * wiederkehrende auch (ihre Serie hängt am Termin). Rückgängig über `undoApply` (Termin, Uhrzeit, Plan, Tagesboard).
+ */
+export function clearDates(ws: Workspace, viewId: string, act: No.Act = {}): { ws: Workspace; undo: PlanUndo; count: number } {
+  const v = No.viewById(ws, viewId);
+  const undo: PlanUndo = { view: viewId, ...(v?.plan ? { plan: v.plan } : {}), ...(v?.dayBoards ? { dayBoards: true } : {}), notes: [] };
+  if (!v) return { ws, undo, count: 0 };
+  let out = ws;
+  for (const id of No.activeIdsIn(v)) {
+    const n = No.noteById(out, id);
+    if (!n || n.parent || No.isFinished(n.state) || n.repeat || !n.due) continue;
+    undo.notes.push({ id, due: n.due, dueTime: n.dueTime ?? '', ...(n.assignee ? { assignee: n.assignee } : {}) });
+    out = No.updateNote(out, id, { due: '', dueTime: '' }, act);
+  }
+  out = {
+    ...out,
+    noteViews: No.viewsOf(out).map((x) => {
+      if (x.id !== viewId) return x;
+      const { plan: _p, dayBoards: _d, ...rest } = x;
+      void _p;
+      void _d;
+      return rest;
+    }),
+  };
+  return { ws: out, undo, count: undo.notes.length };
 }
 
 /** Wahlen eines gespeicherten Plans (ohne die Aufgabenliste). */

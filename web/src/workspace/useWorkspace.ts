@@ -587,6 +587,8 @@ export type Action =
   | { type: 'planApply'; view?: string; ids: string[]; settings: Pn.PlanSettings; save: boolean; now: number; today: string; by?: string }
   | { type: 'planUndo'; undo: Pn.PlanUndo; by?: string }
   | { type: 'planDrop'; view: string }
+  /** V340: Plan beenden und alle Termine des Sheets entfernen (Karten bleiben) */
+  | { type: 'planClear'; view: string; by?: string }
   /** V322 (F-276 B9): „Nächste holen“ am Tagesboard und Rückgängig */
   | { type: 'dayPull'; board: string; now: number; by?: string }
   | { type: 'dayPullUndo'; undo: Db.PullUndo; by?: string }
@@ -1150,6 +1152,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return Pn.undoApply(ws, a.undo, { by: a.by });
     case 'planDrop':
       return Pn.dropPlan(ws, a.view);
+    case 'planClear':
+      return Pn.clearDates(ws, a.view, { by: a.by }).ws;
     case 'dayPull':
       return Db.pullNext(ws, a.board, { now: a.now, ...(a.by ? { by: a.by } : {}) })?.ws ?? ws;
     case 'dayPullUndo':

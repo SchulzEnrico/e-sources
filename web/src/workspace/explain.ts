@@ -55,6 +55,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'planLine', sel: '.planbar__line--plan', help: 'spread' },
   { id: 'planRedo', sel: '.planbar__redo', help: 'spread' },
   { id: 'planDrop', sel: '.planbar__drop', help: 'spread' },
+  { id: 'planClear', sel: '.planbar__clear', help: 'spread' },
   { id: 'dayPull', sel: '.planbar__pull', help: 'spread' },
   { id: 'personDays', sel: '.pc__days', help: 'spread' },
   { id: 'deskMode', sel: '.toolbar .tb-mode', affects: ['main'], help: 'deskMode' },

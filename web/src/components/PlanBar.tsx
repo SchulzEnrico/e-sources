@@ -418,6 +418,14 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
     const keep = plan;
     tell(T.dropped, () => (dispatch({ type: 'planUndo', undo: { view: view.id, plan: keep, dayBoards: !!view.dayBoards, notes: [] } }), say(T.undone)), '.planbar__drop');
   };
+  // V340: Plan beenden und alle Termine entfernen – Karten bleiben (Sheet und Tagesboards); Rückgängig am Ort
+  const clear = () => {
+    if (!plan) return;
+    const by = ws.profile?.name || undefined;
+    const { undo, count } = Pn.clearDates(ws, view.id);
+    dispatch({ type: 'planClear', view: view.id, by });
+    tell(T.cleared(count), () => (dispatch({ type: 'planUndo', undo, by }), say(T.undone)), '.planbar__clear');
+  };
   // V322 (F-276 Abschnitt 5, B9 Pull): am Tagesboard eine eigene Zeile mit „Nächste holen“ – holt die nächste Aufgabe
   // aus dem Plan des Sheets (bzw. nach Termin) aufs Board; Meldung am Ort mit Rückgängig
   const daySrc = view.dayOf ? No.viewById(ws, view.dayOf.sheet) : undefined;
@@ -466,6 +474,9 @@ export function PlanBar({ ws, dispatch, view, say, openTick, pick }: { ws: Works
             </button>
             <button type="button" className="planbar__btn planbar__drop" title={T.dropHint} onClick={drop}>
               {T.drop}
+            </button>
+            <button type="button" className="planbar__btn planbar__clear" title={T.clearHint} onClick={clear}>
+              {T.clear}
             </button>
           </span>
         </p>

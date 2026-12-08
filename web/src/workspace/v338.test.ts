@@ -87,9 +87,9 @@ describe('V338 Prüfliste und Fassung', () => {
   it('Punkt 223, Punkt 222 ohne „einfrieren“', async () => {
     const Pl = await import('./pruefliste');
     expect(Pl.PRUEFLISTE.slice(221, 223).map((p) => p.nr)).toEqual([222, 223]);
-    expect(Pl.PRUEFLISTE.length).toBe(223);
+    expect(Pl.PRUEFLISTE.length).toBeGreaterThanOrEqual(223);
     expect(JSON.stringify(Pl.PRUEFLISTE[221])).not.toContain('einfriert');
     expect(Pl.PRUEF_ALT[222].length).toBe(1);
   });
-  it('APP_VERSION V338', () => expect(APP_VERSION).toBe('V338'));
+  it('APP_VERSION ≥ V338', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(338));
 });

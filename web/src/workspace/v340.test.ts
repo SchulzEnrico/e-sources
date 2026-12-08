@@ -72,7 +72,7 @@ describe('V340 Prüfliste und Fassung', () => {
   it('Punkt 224', async () => {
     const P = await import('./pruefliste');
     expect(P.PRUEFLISTE.slice(222, 224).map((p) => p.nr)).toEqual([223, 224]);
-    expect(P.PRUEFLISTE.length).toBe(224);
+    expect(P.PRUEFLISTE.length).toBeGreaterThanOrEqual(224);
   });
-  it('APP_VERSION V340', () => expect(APP_VERSION).toBe('V340'));
+  it('APP_VERSION ≥ V340', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(340));
 });

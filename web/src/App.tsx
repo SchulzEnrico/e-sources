@@ -7045,8 +7045,12 @@ export default function App(props: { sent?: string }) {
     flash({ text: [KIT_TEXT.ran(r.names, r.cards, !!r.cut, r.made, r.late), ...r.texts].join(' '), ms: 6000, action: { label: KIT_TEXT.undo, run: () => dispatch({ type: 'exchange', ws: r.before }) } });
   }, [ws, dispatch]);
   // F-235 (V136): Online-Demo – Live-Projekt E-Sources von selbst anlegen bzw. auf den Stand dieser Fassung bringen
+  // V343: höchstens einmal je Tab – ein zweiter Tab mit einer anderen Fassung darf keine Schleife auslösen
+  const liveDone = useRef(false);
   useEffect(() => {
-    if (liveLocked() && liveStale(ws)) dispatch({ type: 'liveProject', at: Date.now() });
+    if (liveDone.current || !liveLocked() || !liveStale(ws)) return;
+    liveDone.current = true;
+    dispatch({ type: 'liveProject', at: Date.now() });
   }, [ws, dispatch]);
   // F-218 A1 (V92): Dauer der Meldungen am Ort für alle Bauteile
   setNoticeMs(noticeMs(ws));

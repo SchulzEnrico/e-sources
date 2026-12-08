@@ -213,6 +213,9 @@ export function parseProjects(v: unknown, scopeIds: ReadonlySet<string>): Projec
       changed: isNum(r.changed) ? r.changed : isNum(r.created) ? r.created : now,
     };
     if (typeof r.scope === 'string' && scopeIds.has(r.scope)) p.scope = r.scope;
+    // V343: Fassung des Live-Projekts behalten – ging sie beim Einlesen verloren, frischte jeder Tab das Live-Projekt nach
+    // jedem Empfang neu auf, und zwei offene Tabs schrieben sich endlos gegenseitig den Stand zu (Schreibmarke sprang)
+    if (typeof r.live === 'string' && /^V\d{1,5}$/.test(r.live)) p.live = r.live;
     if (typeof r.parent === 'string' && r.parent !== p.id) p.parent = r.parent;
     if (isObj(r.psp)) {
       const psp = {

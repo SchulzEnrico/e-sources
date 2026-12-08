@@ -7,8 +7,8 @@
 import { caretScroll, visibleBand, type Band } from '../workspace/caretPlan';
 
 const TEXT_TYPES = new Set(['', 'text', 'search', 'email', 'url', 'tel', 'password', 'number']);
-/** Tasten, die die Schreibmarke ohne Eingabe bewegen. */
-const NAV = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
+/** Reine Umschalttasten bewegen nichts. */
+const MODS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape']);
 const MIRROR = ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth',
   'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderStyle', 'fontFamily', 'fontSize', 'fontWeight',
   'fontStyle', 'fontVariant', 'letterSpacing', 'lineHeight', 'textTransform', 'wordSpacing', 'textIndent', 'tabSize'] as const;
@@ -111,11 +111,19 @@ export function keepCaret(el: HTMLElement): void {
 
 export function installCaretKeep(doc: Document = document): void {
   let raf = 0;
+  let late = 0;
   const later = (el: HTMLElement | null) => {
     if (!el) return;
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => el.isConnected && keepCaret(el));
+    clearTimeout(late);
+    const run = () => el.isConnected && keepCaret(el);
+    raf = requestAnimationFrame(run);
+    // V344 (Nachtrag nach dem Online-Test): ein Editor, der etwas später umbaut, wird noch einmal nachgemessen
+    late = window.setTimeout(run, 80);
   };
   doc.addEventListener('input', (e) => later(editableOf(e.target)), true);
-  doc.addEventListener('keydown', (e) => NAV.has(e.key) && later(editableOf(doc.activeElement)), true);
+  // V344 (Nachtrag): Enter, Tab, Einfügen … legt der Notiz-Editor selbst an – dabei kommt kein `input`.
+  // Deshalb jede Taste (außer reinen Umschalttasten) sowie Einfügen, Ausschneiden und Ablegen.
+  doc.addEventListener('keydown', (e) => !MODS.has(e.key) && later(editableOf(doc.activeElement)), true);
+  for (const t of ['paste', 'cut', 'drop']) doc.addEventListener(t, () => later(editableOf(doc.activeElement)), true);
 }

@@ -9223,6 +9223,7 @@ export const CRM_TEXT = {
   demoNote: 'Beispiel – fiktiv · eigener Speicher · kein Abgleich · deine echten Daten bleiben unberührt',
   demoReset: 'Demo zurücksetzen',
   freshTag: 'neu',
+  explainDot: 'Erklär-Modus',
   explainDotTip: 'Erklär-Modus ist an – Klick oder Esc beendet ihn',
   demoExplain: 'Erklären',
   demoExplainTip: 'Erklär-Modus: auf einen Bereich klicken – er wird erklärt (Alt/⌥+?, Esc beendet)',

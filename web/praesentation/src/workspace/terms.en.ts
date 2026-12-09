@@ -8701,6 +8701,7 @@ export const EN: EnglishTerms = {
     demoNote: 'Example – fictitious · own storage · no sync · your real data stays untouched',
     demoReset: 'Reset demo',
     freshTag: 'new',
+    explainDot: 'Explain mode',
     explainDotTip: 'Explain mode is on – click or Esc ends it',
     demoExplain: 'Explain',
     demoExplainTip: 'Explain mode: click an area to have it explained (Alt/⌥+?, Esc ends)',

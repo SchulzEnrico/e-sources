@@ -12,7 +12,7 @@ import type { Action } from '../workspace/useWorkspace';
 import type { Feedback, FeedbackTopic, Workspace } from '../workspace/types';
 import * as Crm from '../workspace/crm';
 import * as Fb from '../workspace/feedback';
-import { DEMO, FICTIVE, demoUrl, realUrl } from '../workspace/demoMode';
+import { DEMO, FICTIVE, PRAES_FROZEN, demoUrl, realUrl } from '../workspace/demoMode';
 import { DEMO_GUEST, crmDemoWorkspace } from '../workspace/crmDemo';
 import { newId } from '../workspace/workspace';
 import { CRM_TEXT as R } from '../workspace/terms';
@@ -588,7 +588,9 @@ export function DemoBar(props: {
           {props.praes.full ? R.praesBack : R.praesFull}
         </button>
       )}
-      <a href={realUrl(window.location.href)}>{R.demoLeave}</a>
+      {/* V348 (Enrico 18:09): „Zu meinen Daten“ entfällt in der Präsentationsfassung – am fremden Rechner und für
+          Teilnehmende, die den Link bekommen, gibt es hier nur das Beispiel-CRM. Außerhalb der Präsentation bleibt der Link. */}
+      {!PRAES_FROZEN && <a href={realUrl(window.location.href)}>{R.demoLeave}</a>}
     </div>
   );
 }

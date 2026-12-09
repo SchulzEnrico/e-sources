@@ -23,6 +23,14 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 - **Lehre 97:** Neue CSS-Regeln mit Schrift in Akzentfarbe immer `--accent-ink`; vor jedem cpo mindestens die CSS-Tests (`akzent*`, `knopfschrift`, `signalschrift`, `kartenflaeche`, `ebenen`) aus `web/` laufen lassen.
 - Der „vorbereitete Desk“ (Schritt 5, Knopf „Weiterbildung einrichten“) ist **noch nicht gebaut**.
 
+## Nachtrag 09:15 – Ordner-Tab sprang bei Enrico sofort zurück (online, Lauf 391)
+
+- **Befund Enrico 08:32** (App-Fenster „E-Sources“, Main Desk, Portal 11 als Stage): Rad „Ordner“ › „Zeigen“ – nur Millisekunden sichtbar, dann wieder der leere Tab. In Testbelegung und frischem Browser **nicht** nachstellbar (Ordner bleibt).
+- **Diagnose über die Konsole in Enricos Fenster** (`setItem` mitgeschnitten + `storage`-Ereignisse): Nach jedem eigenen Speichern (MIT Ordner) schreibt sofort **ein anderes Dokument** `esource.workspace.v8` und `esource.sync.v1` – ohne Ordner. Über `BroadcastChannel('esource.windows')` (hello) meldet sich **kein** anderes Fenster. Wer es ist, ist noch offen (vermutlich ein Fenster/Tab mit sehr altem Stand; Enrico: im Browser kein Tab offen). **Heute Abend mit Enrico suchen** (Chrome › Fenster-Menü, Chrome-Apps, anderes Gerät mit derselben Chrome-Anmeldung ist es nicht – localStorage ist je Browser).
+- **Allgemeine Regel gebaut – „Ein älteres Fenster löscht nichts, was es nicht kennt“** (`storage.ts`): Jeder Speicherstand trägt oben `_w: 1` (`stampWs`, auch `storeImported`); `sharedPart` lässt `_w` weg (zählt nicht als Änderung). Kommt per `storage`-Ereignis oder beim Aufwachen ein Stand **ohne** `_w` (`fromOldWriter`), übernimmt `useWorkspace` ihn mit `keepNewTabFields`: Ist ein Tab dort leer, hier aber nicht, bleiben die hiesigen Felder (z. B. `folder`); gelöschte Tabs/Portale bleiben gelöscht; **nicht** zurückgeschrieben (keine Schreib-Schleife). Konsole warnt einmal je Ereignis. `v348.test.ts` (3). Ganze Testreihe **188 Dateien grün**, `tsc` sauber.
+- **Grenze:** Im Speicher steht weiter der Stand des alten Fensters – nach einem Neuladen von Enricos Fenster ist der Ordner-Tab wieder leer, bis das alte Fenster gefunden und geschlossen ist.
+- **Lehre 98:** Bei „springt sofort zurück“ zuerst in der Konsole `setItem` und `storage`-Ereignisse mitschneiden (Zeilen im Chat V348) – zeigt sofort, ob ein anderes Dokument zurückschreibt.
+
 ## Was in V348 geschah
 
 1. **Lauf 389 geprüft:** `completed/success`, alle Schritte grün, auch „Präsentation (eigene Kopie)“. V347 (Ordner-Tab) online, App-Kennung noch V344.

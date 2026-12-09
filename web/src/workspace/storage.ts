@@ -653,7 +653,7 @@ export function storeImported(ws: Workspace): void {
   // ein bewusster Import ist wieder ein gewollter Stand
   clearLoadFailed();
   try {
-    HOLD.known = JSON.stringify(ws);
+    HOLD.known = stampWs(ws);
     localStorage.setItem(KEY, HOLD.known);
     const now = Date.now();
     saveSyncMeta({ changedAt: now, syncedAt: now });
@@ -673,6 +673,7 @@ export const DEVICE_FIELDS = ['winSetup', 'padDesks', 'clock', 'groupOn', 'after
 export function sharedPart(ws: Workspace): string {
   const copy: Record<string, unknown> = { ...ws };
   for (const k of DEVICE_FIELDS) delete copy[k];
+  delete copy[WRITER_MARK];
   return JSON.stringify(copy);
 }
 
@@ -683,6 +684,51 @@ export function onlyDeviceChanged(prevJson: string, ws: Workspace): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * V348 (Regel „Ein älteres Fenster löscht nichts, was es nicht kennt“, Befund Enrico 09.12. 08:32 – Ordner-Tab sprang
+ * sofort zurück, weil ein Fenster mit älterem Stand jede Änderung ohne das neue Tab-Feld zurückschrieb):
+ * Jeder Speicherstand dieser Fassung trägt oben die Kennung `_w`. Fehlt sie, kommt der Stand von einer älteren Fassung.
+ */
+export const WRITER_MARK = '_w';
+export const stampWs = (ws: Workspace): string => JSON.stringify({ ...ws, [WRITER_MARK]: 1 });
+/** Kommt dieser gespeicherte Stand von einer älteren Fassung (ohne Kennung)? */
+export function fromOldWriter(raw: string | null): boolean {
+  try {
+    const v: unknown = raw ? JSON.parse(raw) : null;
+    return isObj(v) && !(WRITER_MARK in v);
+  } catch {
+    return false;
+  }
+}
+/** Was ein Tab zeigt – hat der fremde Tab nichts davon, hat die ältere Fassung es womöglich nur nicht gekannt. */
+const TAB_SHOWS = ['url', 'note', 'view', 'project', 'doc', 'folder'] as const;
+/**
+ * V348: Stand einer älteren Fassung übernehmen, ohne Tab-Inhalte zu verlieren, die sie nicht kennt: Ist ein Tab dort leer
+ * (zeigt nichts), hier aber nicht, bleiben die hiesigen Felder, die dort fehlen. Gelöschte Tabs und Portale bleiben gelöscht.
+ */
+export function keepNewTabFields(mine: Workspace, theirs: Workspace): Workspace {
+  const mp = new Map(mine.panels.map((p) => [p.id, p]));
+  let changed = false;
+  const panels = theirs.panels.map((p) => {
+    const m = mp.get(p.id);
+    if (!m) return p;
+    const mt = new Map(m.tabs.map((t) => [t.id, t]));
+    let hit = false;
+    const tabs = p.tabs.map((t) => {
+      const own = mt.get(t.id);
+      if (!own || TAB_SHOWS.some((k) => t[k] !== undefined)) return t;
+      const extra = Object.fromEntries(Object.entries(own).filter(([k]) => !(k in t)));
+      if (!Object.keys(extra).length || !TAB_SHOWS.some((k) => k in extra)) return t;
+      hit = true;
+      return { ...t, ...extra };
+    });
+    if (!hit) return p;
+    changed = true;
+    return { ...p, tabs };
+  });
+  return changed ? { ...theirs, panels } : theirs;
 }
 
 /** Geholter Stand mit den geräteeigenen Feldern dieses Geräts (F-169). */
@@ -727,7 +773,7 @@ export function saveWorkspace(ws: Workspace): Workspace {
   if (loadFailed()) return ws;
   try {
     let out = ws;
-    let next = JSON.stringify(ws);
+    let next = stampWs(ws);
     const prev = localStorage.getItem(KEY);
     if (prev === next) return ((HOLD.known = prev), ws); // nichts geändert (z. B. direkt nach dem Laden)
     if (prev !== null && HOLD.known !== null && prev !== HOLD.known) {
@@ -735,7 +781,7 @@ export function saveWorkspace(ws: Workspace): Workspace {
       const theirs = parseWorkspace(JSON.parse(prev));
       if (base && theirs) {
         out = mergeStale(base, ws, theirs);
-        next = JSON.stringify(out);
+        next = stampWs(out);
         if (next === prev) return ((HOLD.known = prev), out);
       }
     }

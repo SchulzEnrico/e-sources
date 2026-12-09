@@ -1131,4 +1131,4 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 | V343 | 08.12.2026 | 5 | Zwei offene Tabs schreiben sich nicht mehr endlos gegenseitig den Stand zu (Fassung des Live-Projekts bleibt beim Einlesen, Auffrischen höchstens einmal je Tab) – Schreibmarke springt nicht mehr, Dock und Notiz zur Webseite bleiben |
 | V344 | 08.12.2026 | 5 | Beim Schreiben läuft der Text überall mit – die Schreibmarke bleibt sichtbar, auch hinter klebenden Leisten (Notiz, Kommentar, Textfelder, Formulare; auch mit Pfeiltasten) |
 | V347 | 09.12.2026 | 3 | Weiterbildungsordner im Tab (F-281 Schritt 1–2, noch nicht online): Rad „Zeigen“ › „Ordner“, nur lesen, Baum mit „neu“, PDF im Tab, Rad „Fassung“ Dunkel · Hell, Drucken, Herunterladen |
-| V348 | 09.12.2026 | 3 | Library-Kategorie „Weiterbildung KAM“ mit Suche (F-281 Schritt 3, noch nicht online) |
+| V348 | 09.12.2026 | 3 | Library-Kategorie „Weiterbildung KAM“ mit Suche (F-281 Schritt 3). Schutz: Ein Fenster mit älterem Stand setzt gezeigte Tabs (z. B. Ordner) nicht mehr zurück |

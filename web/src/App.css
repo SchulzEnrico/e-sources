@@ -14582,3 +14582,48 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .wb__printframe { position: fixed; width: 0; height: 0; border: 0; opacity: 0; pointer-events: none; }
 .ppick__fixed { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; color: var(--text); }
 @media (forced-colors: active) { .wb__new { border-color: CanvasText; } }
+
+/* V348 (F-281 Schritt 3): Kategorie „Weiterbildung KAM“ in der Library – nur lesen. Keine Schatten/Verläufe (Regelwerk 6.0). */
+.wb-lib .bm-cat {
+  justify-content: space-between;
+}
+.wb-lib__all {
+  font: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.wb-lib__all:focus-visible,
+.wb-lib__item .bm-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.wb-lib__connect {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 4px;
+}
+.wb-lib__item .bm-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wb-lib__more {
+  margin: 4px 4px 0;
+}
+.wb-lib__msg:empty {
+  display: none;
+}
+.wb-lib__msg {
+  margin: 4px;
+  font-size: 0.85em;
+  color: var(--muted);
+}

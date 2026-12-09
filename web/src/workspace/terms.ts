@@ -9283,4 +9283,10 @@ export const WB_TEXT = {
   saveHint: 'Die gezeigte Datei herunterladen',
   loading: 'Wird geladen …',
   otherKind: 'Diese Art zeigt der Tab nicht – „Herunterladen“ holt sie aufs Gerät.',
+  // V348 (F-281 Schritt 3): Kategorie „Weiterbildung KAM“ in der Library
+  libLabel: 'Weiterbildung KAM – Dateien aus dem Weiterbildungsordner, nur lesen',
+  libAll: (n: number) => `Ganzer Ordner (${n})`,
+  libAllHint: 'Den ganzen Weiterbildungsordner als Baum im Tab zeigen',
+  libOpenHint: 'Im Tab zeigen (zeigt der Tab eine Seite: in einem neuen Tab)',
+  libNewest: 'Die neuesten Dateien – die Suche oben findet alle (Umlaute egal, z. B. „pruefung“).',
 };

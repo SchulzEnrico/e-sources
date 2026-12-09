@@ -718,7 +718,17 @@ function step(ws: Workspace, a: Action): Workspace {
       return No.leaveTab(ws, a.id, a.tab);
     case 'tabShow':
       if (a.doc) return No.showInTab(ws, a.id, a.tab, { doc: a.doc });
-      if (a.folder) return No.showInTab(ws, a.id, a.tab, { folder: a.folder });
+      if (a.folder) {
+        // V348 (F-281 Schritt 3): aus der Library – zeigt der Tab eine Seite, kommt der Ordner in einen neuen Tab
+        const pan = ws.panels.find((x) => x.id === a.id);
+        const cur = pan?.tabs.find((x) => x.id === a.tab);
+        if (pan && cur?.url) {
+          const added = W.addTab(ws, a.id);
+          const nt = added.panels.find((x) => x.id === a.id)?.activeTab;
+          return added === ws || !nt ? ws : No.showInTab(added, a.id, nt, { folder: a.folder });
+        }
+        return No.showInTab(ws, a.id, a.tab, { folder: a.folder });
+      }
       return a.view ? No.showInTab(ws, a.id, a.tab, { view: a.view }) : a.project ? No.showInTab(ws, a.id, a.tab, { project: a.project, projectView: a.projectView }) : ws;
     case 'tabProjectView':
       return No.tabProjectView(ws, a.id, a.tab, a.view);

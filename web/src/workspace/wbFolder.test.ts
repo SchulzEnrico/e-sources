@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTree, darkOf, dirsWithNew, fileKind, isHidden, lightOf, newSince, niceName, type WbEntry } from './wbFolder';
+import { buildTree, darkOf, dirOf, searchWb, dirsWithNew, fileKind, isHidden, lightOf, newSince, niceName, type WbEntry } from './wbFolder';
 
 /**
  * V347 (F-281, Doc V346 W1–W12): Weiterbildungsordner nur lesend – reine Regeln des Baums.
@@ -94,5 +94,23 @@ describe('V347 Ordner im Tab (F-281)', () => {
     const p = parsePanel2({ id: 'p', name: 'P', tabs: [{ id: 'a', folder: '06_Pruefung/M01_CRM/Lernplan.pdf' }, { id: 'b', folder: '../geheim' }], activeTab: 'a' });
     expect(p?.tabs[0]).toEqual({ id: 'a', folder: '06_Pruefung/M01_CRM/Lernplan.pdf' });
     expect(p?.tabs[1]).toEqual({ id: 'b' });
+  });
+});
+
+// V348 (F-281 Schritt 3): Library-Kategorie „Weiterbildung KAM“ – Suche
+describe('V348 Suche im Weiterbildungsordner (F-281)', () => {
+  it('findet über Umlaute und Unterstriche, ohne _alt_ und ohne doppelte helle Fassung', () => {
+    const r = searchWb(LIST, 'prüfung').map((e) => e.path);
+    expect(r).toContain('eigene Handouts/M01_CRM/00_Begleitdokument_Pruefungsfragen.pdf');
+    expect(r).toContain('06_Pruefung/M01_CRM/Lernplan.pdf');
+    const m = searchWb(LIST, 'expeditives milieu').map((e) => e.path);
+    expect(m).toEqual(['eigene Handouts/M01_CRM/2026-12-08_Tag-02_Expeditives_Milieu_Handout.pdf']);
+    expect(searchWb(LIST, 'kpis').map((e) => e.path)).toEqual(['eigene Handouts/M01_CRM/2026-12-07_Tag-01_KPIs_Gruppe2_Handout.pdf']);
+  });
+  it('leere Suche: neueste zuerst, höchstens max, nichts Ausgeblendetes', () => {
+    const r = searchWb(LIST, '', 3).map((e) => e.path);
+    expect(r).toEqual(['eigene Handouts/M01_CRM/00_Begleitdokument_Pruefungsfragen.pdf', '06_Pruefung/M01_CRM/Lernplan.pdf', '04_Lernmaterial/M01_CRM/T01-00_Tageskarte.pdf']);
+    expect(searchWb(LIST, '').some((e) => e.path.includes('_alt') || e.path.endsWith('.DS_Store'))).toBe(false);
+    expect(dirOf('06_Pruefung/M01_CRM/Lernplan.pdf')).toBe('06_Pruefung/M01_CRM');
   });
 });

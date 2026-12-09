@@ -296,3 +296,31 @@ export function wbMarkSeen(at = Date.now()): void {
 
 /** Wurzel-Pfad im Tab: der ganze Ordner als Baum. */
 export const WB_ROOT = '.';
+
+/** Groß/klein, Umlaute und Unterstriche egal – „pruefung“ findet „Prüfung“. */
+const foldWb = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[_\-./]+/g, ' ');
+
+/**
+ * V348 (F-281 Schritt 3): Suche im Weiterbildungsordner für die Library-Kategorie „Weiterbildung KAM“.
+ * Jedes Wort muss im Pfad vorkommen; helle Druckfassungen nur, wenn es keine dunkle gibt (sie hängen am Rad „Fassung“).
+ * Leere Suche: die neuesten Dateien. Sortierung wie im Baum (datiert absteigend, sonst neueste Änderung).
+ */
+export function searchWb(entries: WbEntry[], query: string, max = 30): WbEntry[] {
+  const words = foldWb(query).split(/\s+/).filter(Boolean);
+  const own = entries.filter((e) => !isHidden(e.path) && !(e.path.startsWith(`${WB_LIGHT_DIR}/`) && darkOf(e.path, entries)));
+  const hit = words.length ? own.filter((e) => { const f = foldWb(e.path); return words.every((w) => f.includes(w)); }) : own;
+  return [...hit].sort(words.length ? fileOrder : (a, b) => b.at - a.at).slice(0, max);
+}
+
+/** Ordner, in dem die Datei liegt (für die Zeile in der Library). */
+export const dirOf = (path: string) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
+

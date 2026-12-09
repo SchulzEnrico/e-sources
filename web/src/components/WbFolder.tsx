@@ -315,3 +315,82 @@ function WbFile(p: { st: Extract<Wb.WbState, { kind: 'ok' }>; path: string; onTr
     </div>
   );
 }
+
+/**
+ * V348 (F-281 Schritt 3, Doc V346 W1–W12): Library-Kategorie „Weiterbildung KAM“ – in den Sources, nur lesen.
+ * Steht unter den eigenen Kategorien, gehört aber nicht zu den Lesezeichen (nichts wird gespeichert, nichts geändert).
+ * Die Suche der Library sucht mit (Umlaute und Unterstriche egal); leer: die neuesten Dateien.
+ * Klick öffnet die Datei als Tab-Art „Ordner“ – zeigt der Tab eine Seite, in einem neuen Tab.
+ */
+export function WbLibraryGroup(p: { query: string; onShow: (path: string) => void }) {
+  const s = useWb();
+  const [msg, say] = useMsg();
+  const q = p.query.trim();
+  const hits = useMemo(() => (s.kind === 'ok' ? Wb.searchWb(s.entries, q, q ? 30 : 8) : []), [s, q]);
+  if (s.kind === 'unsupported') return q ? null : <section className="bm-group wb-lib"><div className="bm-cat"><span className="bm-cat__name"><Icon name="catFolder" size={14} className="icon bm-cat__icon" />{Wb.WB_NAME}</span></div><p className="bm-hint">{T.unsupported}</p></section>;
+  if (q && s.kind === 'ok' && hits.length === 0) return null;
+  if (q && s.kind !== 'ok') return null;
+  const connect = async () => {
+    try {
+      const r = await Wb.connectWb();
+      if (r.kind === 'ok') say(T.connected(r.entries.length));
+    } catch {
+      say(T.cancelled);
+    }
+  };
+  return (
+    <section className="bm-group wb-lib" aria-label={T.libLabel}>
+      <div className="bm-cat">
+        <span className="bm-cat__name">
+          <Icon name="catFolder" size={14} className="icon bm-cat__icon" />
+          {Wb.WB_NAME}
+        </span>
+        {s.kind === 'ok' && (
+          <button type="button" className="wb-lib__all" onClick={() => p.onShow(Wb.WB_ROOT)} title={T.libAllHint}>
+            {T.libAll(s.entries.length)}
+          </button>
+        )}
+      </div>
+      {s.kind === 'none' && (
+        <div className="wb-lib__connect">
+          <p className="bm-hint">{T.noneHint}</p>
+          <button type="button" className="drawer__primary" onClick={() => void connect()} title={T.pickBtnHint}>
+            {T.pickBtn}
+          </button>
+        </div>
+      )}
+      {s.kind === 'ask' && (
+        <div className="wb-lib__connect">
+          <p className="bm-hint">{T.askHint(s.name)}</p>
+          <button type="button" className="drawer__primary" onClick={() => void connect()} title={T.askBtnHint}>
+            {T.askBtn}
+          </button>
+        </div>
+      )}
+      {s.kind === 'ok' && (
+        <ul className="bm-list">
+          {hits.map((e) => {
+            const k = Wb.fileKind(e.path);
+            return (
+              <li key={e.path} className="bm-item wb-lib__item">
+                <button type="button" className="bm-open" onClick={() => p.onShow(e.path)} title={`${e.path}\n${T.libOpenHint}`}>
+                  <span className="bm-title">
+                    <Icon name={k === 'other' ? 'download' : k === 'pdf' ? 'docPdf' : k === 'image' ? 'image' : 'doc'} size={14} />
+                    {Wb.niceName(e.path)}
+                  </span>
+                  <span className="bm-host">{Wb.dirOf(e.path) || s.name}</span>
+                </button>
+              </li>
+            );
+          })}
+          {!q && hits.length === 0 && <li className="bm-empty">{T.empty}</li>}
+        </ul>
+      )}
+      {!q && s.kind === 'ok' && <p className="bm-hint wb-lib__more">{T.libNewest}</p>}
+      <p className="wb-lib__msg" role="status" aria-live="polite">
+        {msg}
+      </p>
+    </section>
+  );
+}
+

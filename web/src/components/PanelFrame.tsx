@@ -1980,6 +1980,10 @@ export function PanelFrame(p: Props) {
               }}
               onEdit={(b) => setDrawer({ kind: 'edit', bookmark: b, isNew: false, back: true })}
               onSaveCurrent={url ? () => editCurrent(true) : undefined}
+              onShowFolder={(path) => {
+                p.dispatch({ type: 'tabShow', id: p.panel.id, tab: tab.id, folder: path });
+                setDrawer(null);
+              }}
               onImport={
                 p.onImportBookmarks
                   ? () => {

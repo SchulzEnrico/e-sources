@@ -11,6 +11,7 @@ import { type CheckEvery, type CheckMemo, type LinkState, checkDue, checkLinks, 
 import { PROBE } from '../workspace/probe';
 import { SiteIcon, useDisplay } from './SiteIcon';
 import { categoryIcon } from '../workspace/icons';
+import { WbLibraryGroup } from './WbFolder';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import type { Bookmark, Workspace } from '../workspace/types';
@@ -339,6 +340,8 @@ export function CollectionDrawer(props: {
   /** F-36: Lesezeichen aus dem Browser übernehmen. */
   onImport?: () => void;
   onClose: () => void;
+  /** V348 (F-281 Schritt 3): Datei bzw. ganzen Weiterbildungsordner im Tab zeigen */
+  onShowFolder?: (path: string) => void;
 }) {
   const { ws, panelId } = props;
   const own = collectionSize(ws, panelId);
@@ -674,6 +677,8 @@ export function CollectionDrawer(props: {
           </section>
         );
       })}
+      {/* V348 (F-281 Schritt 3): Kategorie „Weiterbildung KAM“ – nur lesen, nicht bei „Notizen von …“ */}
+      {props.onShowFolder && !fromIds && <WbLibraryGroup query={query} onShow={props.onShowFolder} />}
       </>
       )}
     </Drawer>

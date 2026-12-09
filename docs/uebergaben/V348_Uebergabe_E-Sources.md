@@ -1,0 +1,39 @@
+# V348 – Übergabe E-Sources (Zwischenstand 09.12.2026 morgens)
+
+Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend geht es in diesem Chat (V348) weiter**; falls ein neuer Chat nötig ist: **V349 E-Sources**.
+
+## Startanweisung (falls neuer Chat)
+
+> Das ist Chat **V349 E-Sources**. Zuerst Regelwerk der Weiterbildung lesen (`~/Desktop/WB Key Account Manager/00_Steuerung/00_LIESMICH_ZUERST.md`, R7), offene Einträge „an V“ und „an alle“ in `03_Austausch.md`, `01_Basis_Weiterbildung.md`. Dann diese Datei, `V347_…` (Was in V347 geschah), `V346_…` (Startanweisung mit **Dauerregeln** und Schritten 1–7 von F-281), `V344_…`/`V343_…`/`V340_…` wie dort beschrieben.
+>
+> **Korrektur zu V347:** V347 ist **doch online** – Enrico hat per cpo hochgeladen (Commit **936d41d**, **Lauf 389 grün**: build, `npm test`, „Präsentation (eigene Kopie)“, deploy alle `success`). F-281 Schritt 1–2 (Tab-Art „Ordner“) ist also online; **APP_VERSION steht aber noch auf V344** und es gibt **noch keine Prüfpunkte** für F-281. Alle „nur lokal“-Stellen in V347 sind überholt.
+>
+> **V348:** F-281 **Schritt 3** gebaut (siehe unten). Enrico hat um 06:53 gefragt, ob doch cpo – **falls er hochgeladen hat:** zuerst den Lauf zum V348-Commit (**390** erwartet) prüfen (`completed/success`, Schritt „Präsentation (eigene Kopie)“ `success`, `npm test` grün – die ganze Testreihe lief lokal nicht). Ist der Lauf rot, bleibt online V347 (deploy läuft dann nicht) → Fehler beheben, erneut cpo. Falls nicht hochgeladen: alles lokal, wie unten.
+>
+> **Heute Abend mit Enrico, Reihenfolge:**
+> 1. **Ordner-Tab in Chrome prüfen** (der eingebaute Browser kann keine Ordner lesen): online `https://schulzenrico.github.io/e-sources/` (V347-Stand) oder lokal Dev-Server: leerer Tab › Rad „Zeigen“ › Ordner › Zeigen › „Ordner wählen …“ › `WB Key Account Manager` → Baum, PDF öffnen, Fassung Hell, Drucken, Zum Ordner, Neu einlesen, Browser neu starten → „Freigabe bestätigen“.
+> 2. Schritt 3 lokal zeigen: Library (Rad „Sources“) › unten **„Weiterbildung KAM“** – 8 neueste Dateien, Suche „pruefung“, Klick auf Datei (Tab mit Seite → neuer Tab), „Ganzer Ordner (n)“.
+> 3. **Schritte 4–7** (V346): 4 Notizen aus einer Datei → Notizblock „Key Account Manager“ (fehlt er: einmal anlegen), Datei als Quelle · 5 Knopf „Weiterbildung einrichten“ (Source Desk: links Slot mit Ordner-Tab, rechts 2 Slots, schwebendes Pad mit Notizblock; Rückgängig am Ort; Enrico drückt selbst, Lehre 91) · 6 iPad/Safari „Datei wählen …“ · 7 Abnahme online Taste für Taste (Checkliste im Doc V346).
+> 4. Dann **APP_VERSION** (auf V348/V349), **Prüfpunkte hinter 226** (Ordner-Tab, Library-Kategorie, Notizen, Einrichten, iPad), `v344.test.ts` auf „≥“, ganze Testreihe (187 + Dateien: `head -94` / `tail -n +95`), Handbuch, Lastenheft, Live-Projekt, Austausch-Eintrag 04:40 (L04 an V) `[x]`, `04_Status_Anwendung.md`.
+
+## Was in V348 geschah
+
+1. **Lauf 389 geprüft:** `completed/success`, alle Schritte grün, auch „Präsentation (eigene Kopie)“. V347 (Ordner-Tab) online, App-Kennung noch V344.
+2. **F-281 Schritt 3 – Library-Kategorie „Weiterbildung KAM“ + Suche:**
+   - `workspace/wbFolder.ts`: `searchWb(entries, query, max)` – jedes Wort muss im Pfad stehen (Groß/klein, Umlaute, `_ - . /` egal), `_alt_` nie, helle Fassung aus `Druckversionen hell/` nur, wenn es keine dunkle gibt; leer = neueste zuerst. `dirOf(path)`.
+   - `components/WbFolder.tsx`: `WbLibraryGroup` – Kopf „Weiterbildung KAM“ mit Knopf „Ganzer Ordner (n)“; nicht verbunden: „Ordner wählen …“ bzw. „Freigabe bestätigen“ mit Hinweis, Meldung am Ort (≤ 2 s); Safari: Hinweis „kann keine Ordner lesen“; bei Suche ohne Treffer verschwindet die Gruppe.
+   - `components/Bookmarks.tsx` (`CollectionDrawer`): neue Eigenschaft `onShowFolder`, Gruppe unter den Kategorien (nicht bei „Notizen von …“). `PanelFrame.tsx` übergibt `tabShow` mit `folder` und schließt die Library.
+   - `workspace/useWorkspace.ts` (`tabShow`): Zeigt der Tab eine Seite, legt der Reducer **einen neuen Tab** an und zeigt dort den Ordner/die Datei (vorher passierte nichts).
+   - Texte `WB_TEXT.libLabel/libAll/libAllHint/libOpenHint/libNewest`, CSS `.wb-lib…` (keine Schatten, Fokusrahmen).
+   - Tests: `wbFolder.test.ts` 9 grün (2 neu), `explain.test.ts` 14 grün; `tsc --noEmit` sauber. **Ganze Testreihe noch nicht gelaufen** (Zeit) – heute Abend zuerst.
+   - Handbuch Kap. 3 (neuer Absatz + Änderungsverzeichnis V348), Lastenheft F-281 (Stand) + „Gebaut V348“.
+3. **Nicht angefasst:** APP_VERSION (V344), Prüfliste (226), Live-Projekt, `web/praesentation/`.
+
+## Offen
+
+- F-281 Schritte 4–7, Prüfpunkte, APP_VERSION, Abnahme (siehe oben). Reducer-Regel „neuer Tab, wenn der Tab eine Seite zeigt“ ist noch ohne eigenen Test (Abend: in `wbFolder.test.ts` über `reducer` ergänzen).
+- Prüfpunkt 224 („Termine entfernen“) bei Enrico. F-278 Bauplan 5 (Punkt 217) nur mit Enrico.
+
+## Prüfliste für Enrico
+
+226 Punkte (unverändert). Neue Punkte für F-281 kommen mit der Abnahme.

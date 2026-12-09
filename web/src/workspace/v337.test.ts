@@ -52,8 +52,8 @@ describe('Präsentationsfassung', () => {
   });
   it('Schrift ca. 120 %, Kundenansicht nicht doppelt vergrößert', async () => {
     const css = await src('src/App.css');
-    expect(css).toMatch(/\.praes__zoom \{ zoom: 1\.2; \}/);
-    expect(css).toMatch(/\.praes__zoom \.guest \{ zoom: calc\(1 \/ 1\.2\); \}/);
+    expect(css).toMatch(/\.praes__zoom \{ zoom: 1\.5; \}/); // V348: 120 % → 150 % (Beamer)
+    expect(css).toMatch(/\.praes__zoom \.guest \{ zoom: calc\(1\.2 \/ 1\.5\); \}/);
   });
   it('Baulauf baut /praesentation/ (seit V338 aus der eigenen Kopie), ohne die Online-Demo zu gefährden', async () => {
     const wf = await src('../.github/workflows/pages.yml');

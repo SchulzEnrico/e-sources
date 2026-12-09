@@ -6,6 +6,7 @@
  * Demo-Bereichs (`DemoBar`). Alles mit Tastatur bedienbar (native Knöpfe, Auswahlen, Optionsfelder);
  * Meldungen stehen am Ort und verschwinden nach 2 Sekunden.
  */
+import { toggleExplain } from './ExplainMode';
 import { type Dispatch, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { Feedback, FeedbackTopic, Workspace } from '../workspace/types';
@@ -543,6 +544,10 @@ export function DemoBar(props: {
       <span>{R.demoNote}</span>
       <button type="button" title={R.demoResetTip} onClick={reset}>
         {R.demoReset}
+      </button>
+      {/* V348 (Enrico 17:40): Erklär-Modus wie in der Tour – Bereich anklicken, er wird erklärt */}
+      <button type="button" className="demobar__explain" title={R.demoExplainTip} onClick={() => window.setTimeout(() => toggleExplain(true), 0)}>
+        {R.demoExplain}
       </button>
       <Flash m={msg} />
       {props.praes && (

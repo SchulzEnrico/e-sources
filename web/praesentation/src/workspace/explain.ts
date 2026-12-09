@@ -23,6 +23,20 @@ export const HERE = 'data-explain-here';
 export const HERE_SEL = `[${HERE}]`;
 
 export const EXPLAIN: ExplainEntry[] = [
+  // V348 (Enrico 09.12. 17:40): Kundenfeedback im CRM – Erklär-Modus auch in der Präsentation (Beamer)
+  { id: 'crmNps', sel: '.crm__kpis > .crm__kpi:first-child', affects: ['.crm__table'] },
+  { id: 'crmLoopsKpi', sel: '.crm__kpis > .crm__kpi:nth-child(2)', affects: ['.crm__loops'] },
+  { id: 'crmGuest', sel: '.crm__guestbtn', affects: ['.crm__kpis > .crm__kpi:first-child', '.crm__ranks, .crm__matrix'] },
+  { id: 'crmCustomers', sel: '.crm__table' },
+  { id: 'crmTopicWheel', sel: '.crm__topichead .fbc__wheel', affects: ['.crm__ranks, .crm__matrix'] },
+  { id: 'crmRanks', sel: '.crm__ranks' },
+  { id: 'crmPair', sel: '.crm__pair' },
+  { id: 'crmMatrix', sel: '.crm__matrix' },
+  { id: 'crmLoops', sel: '.crm__loops', affects: ['.crm__kpis > .crm__kpi:nth-child(2)'] },
+  { id: 'crmReply', sel: '.crm__replyrow', affects: ['.crm__kpis > .crm__kpi:nth-child(2)'] },
+  { id: 'crmGuestForm', sel: '.guest__form', affects: ['.crm__kpis > .crm__kpi:first-child'] },
+  { id: 'crmCard', sel: '.fbc__crm' },
+  { id: 'demoBar', sel: '.demobar' },
   // Kopfleiste
   { id: 'deskName', sel: '.toolbar .tb-win', help: 'desk' },
   { id: 'projectFilter', sel: '.dpj__chip', affects: ['.toolbar .search-tab', '.toolbar .focus-meter'], help: 'projectDesk', tour: 'projects' },

@@ -10,6 +10,7 @@ import type { Workspace } from '../workspace/types';
 import { CRM_TEXT as R } from '../workspace/terms';
 import { CrmView, DemoBar } from './CrmView';
 import { FeedbackCard } from './FeedbackCard';
+import { ExplainMode } from './ExplainMode';
 
 export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>; onFull: () => void }) {
   const { ws, dispatch } = props;
@@ -19,6 +20,11 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
   useEffect(() => {
     // Statuszeile für Bildschirmleser: sagt, was hier zu sehen ist (nicht „Cockpit: Feedback …“)
     say(R.praesSay);
+  }, []);
+  // V348 (Enrico 17:40): große Schrift für Erklär-Karten am Beamer – nur solange die Präsentationsansicht offen ist
+  useEffect(() => {
+    document.documentElement.classList.add('praes-big');
+    return () => document.documentElement.classList.remove('praes-big');
   }, []);
   // Nach dem Schließen der Karte geht die Tastatur zurück auf den Knopf, der sie geöffnet hat (nie in die Leiste)
   const opener = useRef<HTMLElement | null>(null);
@@ -40,6 +46,8 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
         </div>
       </main>
       {card && <FeedbackCard ws={ws} dispatch={dispatch} id={card} onOpen={setCard} onClose={closeCard} />}
+      {/* V348: Erklär-Modus (Knopf „Erklären“ in der Demo-Leiste, Alt/⌥+?) – ohne Hilfe-Seite, die Karte erklärt alles */}
+      <ExplainMode onHelp={() => undefined} say={say} />
       <span className="sr-only" role="status" aria-live="polite">
         {said}
       </span>

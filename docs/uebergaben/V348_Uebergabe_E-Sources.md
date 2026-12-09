@@ -50,6 +50,14 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 - `WbFolder.tsx`: Baum mit Pfeil (dreht beim Aufklappen), Ordnersymbol in Akzent-Tinte, Zähl-Etikett, Führungslinien, Hauptordner oben + „Weitere Ordner“; Datei-Zeile mit `DocKindIcon` (Farben F-275), Titel + Meta-Zeile, Etikett „Hell“, „neu“; Kopfzeile „n Dateien · m neu · eingelesen HH:MM Uhr“. Library-Gruppe nutzt dieselben Namen. CSS `.wb__…` ohne Schatten/Verläufe.
 - Vorschau als Nachbildung geprüft (Bauen in der VM geht nicht – Mac-Module); `v348.test.ts` 9, Testreihe 188 grün, `tsc` sauber.
 
+## Nachtrag 17:50 – Präsentation: Erklär-Modus und größere Schrift (Enrico 17:40/17:45, direkter Auftrag)
+
+- Prüfung für P (P01 10:30): `/praesentation/` und „Ganze Anwendung zeigen“ nur Beispieldaten, eigener Speicher – Antwort an P 17:35. Offen bei P: Link „Zu meinen Daten“ ausblenden?
+- **Erklär-Modus in der Präsentation** (beide Codestände `src/` und `praesentation/src/` gleich): 13 Katalog-Einträge `crm…`/`demoBar` in `explain.ts`, Texte DE (`terms.ts`) und EN (`terms.en.ts`), Knopf „Erklären“ in `DemoBar` (`CrmView.tsx`), `<ExplainMode>` in `Praesentation.tsx` (ohne Hilfe-Seite), Klasse `praes-big` am `<html>` → Erklär-Karten/Streifen/Schild in Beamer-Schrift.
+- **Präsentationsansicht 150 %** (`.praes__zoom`, vorher 1.2; `.guest` = 1.2/1.5; `.praes__main` max. 1800 px), Eisenhower-Einträge `.praes .crm__quad` 17 px (× 1,5). `v337.test.ts` angepasst. Bei 1280 × 720 scrollt die Seite jetzt – Beamer im Raum ist vermutlich größer; bei der Probe mit Enrico prüfen.
+- Bruhn-Seiten entfallen (BESCHLUSS 17:50 an alle).
+- Testreihe 188 grün, `tsc` sauber (beide Fassungen). **Online nach cpo: Lauf prüfen inkl. „Präsentation (eigene Kopie)“.**
+
 ## Was in V348 geschah
 
 1. **Lauf 389 geprüft:** `completed/success`, alle Schritte grün, auch „Präsentation (eigene Kopie)“. V347 (Ordner-Tab) online, App-Kennung noch V344.

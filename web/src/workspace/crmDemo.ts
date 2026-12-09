@@ -1,5 +1,5 @@
 /**
- * V334 (Doc P-01 V333, C1/P5/P11): Demo-Bereich „Beispiel-CRM“ für die Präsentation am 18.12.2026.
+ * V334 (Doc P-01 V333, C1/P5/P11): Demo-Bereich „Beispiel-CRM“ für die Präsentation am 17.12.2026.
  * Adresse mit `?demo=crm`: eigener Speicher (nie Enricos echte Arbeitsfläche), kein Abgleich (wie LOCAL_DEV),
  * kein Aufräumen des Gerätespeichers, keine Prüfliste. „Demo zurücksetzen“ legt den Ausgangsstand neu an.
  * Beispieldaten aus Abschnitt D: 9 widersprüchliche Rückmeldungen von 6 Beispielkunden zu 6 Themen,

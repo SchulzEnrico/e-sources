@@ -33,8 +33,9 @@ import { DOC_TEXT } from '../workspace/terms';
 import { DocView, FileName } from './DocView';
 import { DocsList } from './NoteDocs';
 
-type Kind = 'page' | 'notes' | 'project' | 'doc';
-const KINDS: Kind[] = ['page', 'notes', 'project', 'doc'];
+type Kind = 'page' | 'notes' | 'project' | 'doc' | 'folder';
+// V347 (F-281, Doc V346 W2): fünfte Stellung „Ordner“ – der Weiterbildungsordner, nur lesend
+const KINDS: Kind[] = ['page', 'notes', 'project', 'doc', 'folder'];
 const KIND_ICON: Record<NoteViewKind, IconName> = { block: 'note', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
 
 /** Letzte Wahl je Gerät (Rad „Zeigen“, Sheet, Projekt, Ansicht) – damit ein neuer leerer Tab gleich passend steht. */
@@ -140,7 +141,10 @@ export function PortalPick(p: {
     const view = (over.view && VIEWS.includes(over.view as ProjectView) ? over.view : view0) as ProjectView;
     const docNow = (over.doc === DOCS_ALL && docs.length ? listAll : over.doc && docs.find((d) => d.id === over.doc)) || docNow0;
     if (Object.keys(over).length) remember({ sheet: sheetNow?.id, project: projectNow?.id, view, doc: docNow?.id });
-    if (kind === 'doc' && docNow) {
+    if (kind === 'folder') {
+      carryPortalMsg(p.tabId, T.shown(T.folderPick));
+      p.dispatch({ type: 'tabShow', id: p.panelId, tab: p.tabId, folder: '.' });
+    } else if (kind === 'doc' && docNow) {
       carryPortalMsg(p.tabId, T.shown(docNow.name));
       p.dispatch({ type: 'tabShow', id: p.panelId, tab: p.tabId, doc: docNow.id });
     } else if (kind === 'notes' && sheetNow) {
@@ -173,7 +177,7 @@ export function PortalPick(p: {
     go(kind === 'notes' ? { sheet: at('sheet') } : kind === 'doc' ? { doc: at('doc') } : { project: at('project'), view: at('view') });
   };
   const msg = useCarried(p.tabId);
-  const what = kind === 'notes' ? sheetNow?.name : kind === 'doc' ? docNow?.name : kind === 'project' && projectNow ? `${projectNow.name} · ${PSP_TEXT.views[view]}` : '';
+  const what = kind === 'folder' ? T.folderPick : kind === 'notes' ? sheetNow?.name : kind === 'doc' ? docNow?.name : kind === 'project' && projectNow ? `${projectNow.name} · ${PSP_TEXT.views[view]}` : '';
 
   return (
     <div className="ppick">
@@ -210,6 +214,11 @@ export function PortalPick(p: {
                 options={[{ id: DOCS_ALL, name: T.docsAll, hint: T.docsAllHint(docs.length) }, ...docs.map((d) => ({ id: d.id, name: d.name, hint: [DOC_TEXT.kinds[d.kind] ?? d.kind, sizeText(d.size)].filter(Boolean).join(' · ') }))]}
               />
             </Wheel>
+          ) : kind === 'folder' ? (
+            <span className="layouts__label pj__wheel ppick__wheel ppick__wheel--fixed" title={T.folderPickHint}>
+              <span aria-hidden="true">{T.pickLabel.folder}</span>
+              <span className="ppick__fixed">{T.folderPick}</span>
+            </span>
           ) : (
             <Empty label={T.pickLabel[kind]} hint={kind === 'page' ? T.pickPageHint : T.pickNone} />
           )}
@@ -271,8 +280,8 @@ export function PortalPick(p: {
             </form>
           )
         ) : (
-          <MoreLine store={kind === 'notes' ? 'portalNew' : kind === 'project' ? 'portalNewProject' : 'portalDoc'} className="win__hint ppick__more">
-            {`${kind === 'notes' && !sheets.length ? `${T.noSheets} ` : kind === 'project' && !projects.length ? `${T.noProjects} ` : kind === 'doc' && !docs.length ? `${T.noDocs} ` : ''}${kind === 'notes' ? T.newInPadMore : kind === 'project' ? T.newProjectMore : doc === DOCS_ALL ? T.docsAllHint(docs.length) : T.docMore}`}
+          <MoreLine store={kind === 'notes' ? 'portalNew' : kind === 'project' ? 'portalNewProject' : kind === 'folder' ? 'portalFolder' : 'portalDoc'} className="win__hint ppick__more">
+            {kind === 'folder' ? T.folderMore : `${kind === 'notes' && !sheets.length ? `${T.noSheets} ` : kind === 'project' && !projects.length ? `${T.noProjects} ` : kind === 'doc' && !docs.length ? `${T.noDocs} ` : ''}${kind === 'notes' ? T.newInPadMore : kind === 'project' ? T.newProjectMore : doc === DOCS_ALL ? T.docsAllHint(docs.length) : T.docMore}`}
           </MoreLine>
         )}
       </div>
@@ -318,7 +327,8 @@ export function PortalPick(p: {
   );
 }
 
-/** Kopfzeile über Sheet bzw. Projekt im Tab: Name, ggf. Rad „Ansicht“, „Andere Auswahl“. */
+/** Kopfzeile über Sheet bzw. Projekt im Tab: Name, ggf. Rad „Ansicht“, „Andere Auswahl“. V347: auch für den Ordner-Tab. */
+export const PortalHead = (p: Parameters<typeof Head>[0]) => Head(p);
 function Head(p: { tab: string; icon: IconName; name: string; file?: boolean; onBack: () => void; children?: React.ReactNode }) {
   const msg = useCarried(p.tab);
   return (

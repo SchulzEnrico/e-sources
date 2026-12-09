@@ -1262,9 +1262,9 @@ export function dropIfEmpty(ws: Workspace, noteId: string | undefined, exceptTab
  */
 export function leaveTab(ws: Workspace, panelId: string, tabId: string): Workspace {
   const t = ws.panels.find((p) => p.id === panelId)?.tabs.find((x) => x.id === tabId);
-  if (!t || t.url || (!t.note && !t.view && !t.project && !t.doc)) return ws;
+  if (!t || t.url || (!t.note && !t.view && !t.project && !t.doc && !t.folder)) return ws;
   const cleared = { ...ws, panels: ws.panels.map((p) => (p.id !== panelId ? p : { ...p, tabs: p.tabs.map((x) => (x.id === tabId ? { id: x.id } : x)) })) };
-  if (t.project || t.doc) return cleared;
+  if (t.project || t.doc || t.folder) return cleared;
   if (t.note) return dropIfEmpty(cleared, t.note);
   // V167 (Fehler, Entscheidung V159 „Portale zeigen nur“): Leeren löscht nie ein Sheet – auch kein leeres ohne Pad.
   // Vorher fiel z. B. die (leere) Eisenhower-Matrix eines Projekts weg, wenn ein Tab sie gezeigt hatte.
@@ -1279,7 +1279,7 @@ export function showInTab(
   ws: Workspace,
   panelId: string,
   tabId: string,
-  what: { view: string } | { project: string; projectView?: string } | { doc: string },
+  what: { view: string } | { project: string; projectView?: string } | { doc: string } | { folder: string },
 ): Workspace {
   const t = ws.panels.find((p) => p.id === panelId)?.tabs.find((x) => x.id === tabId);
   if (!t || t.url) return ws;
@@ -1287,7 +1287,13 @@ export function showInTab(
   if ('project' in what && !(ws.projects ?? []).some((p) => p.id === what.project)) return ws;
   // V193 (F-148 D1, Doc V188 W8): Dokument im Tab – nur Verweis
   if ('doc' in what && what.doc !== DOCS_ALL && !(ws.docs ?? []).some((d) => d.id === what.doc)) return ws;
-  const base = t.note || t.view || t.project || t.doc ? leaveTab(ws, panelId, tabId) : ws;
+  // V347 (F-281): Weiterbildungsordner – Pfad wechseln, ohne den Tab erst zu leeren
+  if ('folder' in what) {
+    if (!what.folder || what.folder.split('/').includes('..')) return ws;
+    const base0 = t.note || t.view || t.project || t.doc ? leaveTab(ws, panelId, tabId) : ws;
+    return { ...base0, panels: base0.panels.map((p) => (p.id !== panelId ? p : { ...p, tabs: p.tabs.map((x) => (x.id === tabId ? { id: tabId, folder: what.folder } : x)) })) };
+  }
+  const base = t.note || t.view || t.project || t.doc || t.folder ? leaveTab(ws, panelId, tabId) : ws;
   const next: Tab =
     'view' in what
       ? { id: tabId, view: what.view }

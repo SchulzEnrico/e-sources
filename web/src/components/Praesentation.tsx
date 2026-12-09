@@ -1,5 +1,5 @@
 /**
- * V337 (F-280, Doc P-02 V336 Option D): Präsentationsfassung für den 18.12. – nur die CRM-Sicht über den ganzen
+ * V337 (F-280, Doc P-02 V336 Option D): Präsentationsfassung für den 17.12. – nur die CRM-Sicht über den ganzen
  * Bildschirm, ohne Desks, Leisten und Tour. Oben die gelbe Demo-Leiste („Demo zurücksetzen“, „Ganze Anwendung zeigen“),
  * in der Sicht „Kundenansicht“ und „Meldung öffnen“ als Karte (Kunde an der Meldung). Schrift ca. 120 % (Q6), damit
  * die letzte Reihe NPS und Ränge lesen kann. Derselbe Code wie E-Sources – kein Nachbau.

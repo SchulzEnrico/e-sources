@@ -1,5 +1,5 @@
 /**
- * V334 (Doc P-01 V333, Präsentation 18.12.2026 „Kundenfeedback im CRM“): Kundenfeedback als Kreislauf –
+ * V334 (Doc P-01 V333, Präsentation 17.12.2026 „Kundenfeedback im CRM“): Kundenfeedback als Kreislauf –
  * B1 Absender (Person mit Kunde), B2 NPS je Kunde und gesamt, B3 „Zurückgemeldet“ mit offenen Schleifen,
  * B4 Themen mit Paarvergleich (2 · 1 · 0 wie F-222) und Rangfolge mit Pfeilen, Eisenhower als zweite Sicht.
  * Alles reine Funktionen auf der Arbeitsfläche; der Reducer ruft `crmEdit` auf.

@@ -6,7 +6,7 @@ import { APP_VERSION } from './feedback';
 import { EN } from './terms.en';
 import { CRM_TEXT } from './terms';
 
-// V336: Präsentation 18.12. – Kleinigkeiten nach dem Durchspielen in 1280 × 720 (Ersatzfotos):
+// V336: Präsentation 17.12. – Kleinigkeiten nach dem Durchspielen in 1280 × 720 (Ersatzfotos):
 // „Zurückmelden“ an jeder Stelle nach derselben Regel, Bestätigung an der Überschrift, Demo-Leiste über dem Cockpit,
 // Einleitung passend zur Sicht, englische Texte für CRM_TEXT.
 

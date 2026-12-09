@@ -33,6 +33,7 @@ import { inkOn, rgbOf } from '../workspace/look';
 import { Icon } from './Icon';
 import { StagePanel } from './StagePanel';
 import { PortalDoc, PortalNote, PortalPick, PortalProject, PortalSheet, carryPortalMsg } from './PortalShow';
+import { PortalFolder } from './WbFolder';
 import { DRAG_NOTE, noteForPage, openNote, openSheet, setDragUrl } from './SourceChips';
 import { researchView } from '../workspace/research';
 import { scopeProject } from '../workspace/deskProject';
@@ -781,7 +782,7 @@ export function PanelFrame(p: Props) {
   /** F-150: Ein Link wird gerade über das leere Panel gezogen. */
   const [linkOver, setLinkOver] = useState(false);
   const linkDrag = (e: DragEvent<HTMLDivElement>) =>
-    !url && !tab.note && !tab.view && !tab.project && !tab.doc && !dragTab.current && [...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain');
+    !url && !tab.note && !tab.view && !tab.project && !tab.doc && !tab.folder && !dragTab.current && [...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain');
   const linkDrop = (e: DragEvent<HTMLDivElement>) => {
     if (!linkDrag(e)) return;
     e.preventDefault();
@@ -1918,6 +1919,9 @@ export function PanelFrame(p: Props) {
           ) : !url && tab.doc ? (
             // V193 (F-148 D1, Doc V188 W8): Dokument im Tab wie im Dokument-Fenster
             <PortalDoc ws={p.ws} dispatch={p.dispatch} tabId={tab.id} docId={tab.doc} onBack={leaveShown} say={p.notify} />
+          ) : !url && tab.folder ? (
+            // V347 (F-281, Doc V346): Weiterbildungsordner nur lesend – Baum oder Datei
+            <PortalFolder ws={p.ws} dispatch={p.dispatch} panelId={p.panel.id} tabId={tab.id} path={tab.folder} onBack={leaveShown} />
           ) : !url ? (
             // V160 (Option B, P1–P8): leerer Tab zeigt statt anzulegen – ES-Zeichen frei oben, Leiste wie die Kopfleiste darunter
             <PortalPick

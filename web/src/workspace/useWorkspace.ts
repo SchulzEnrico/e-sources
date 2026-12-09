@@ -164,7 +164,7 @@ export type Action =
   | { type: 'openNote'; panel: string; ref: No.NoteRef }
   | { type: 'tabLeave'; id: string; tab: string }
   /** V160 (Entscheidung V159 „Portale“): leerer Tab zeigt ein vorhandenes Sheet bzw. ein Projekt mit Ansicht */
-  | { type: 'tabShow'; id: string; tab: string; view?: string; project?: string; projectView?: string; doc?: string }
+  | { type: 'tabShow'; id: string; tab: string; view?: string; project?: string; projectView?: string; doc?: string; folder?: string }
   | { type: 'tabProjectView'; id: string; tab: string; view: string }
   | { type: 'newNote'; panel: string; kind: 'note' | NoteViewKind; by?: string }
   /** F-189 Stufe 2: gesendete Seite in einem neuen Slot öffnen. */
@@ -718,6 +718,7 @@ function step(ws: Workspace, a: Action): Workspace {
       return No.leaveTab(ws, a.id, a.tab);
     case 'tabShow':
       if (a.doc) return No.showInTab(ws, a.id, a.tab, { doc: a.doc });
+      if (a.folder) return No.showInTab(ws, a.id, a.tab, { folder: a.folder });
       return a.view ? No.showInTab(ws, a.id, a.tab, { view: a.view }) : a.project ? No.showInTab(ws, a.id, a.tab, { project: a.project, projectView: a.projectView }) : ws;
     case 'tabProjectView':
       return No.tabProjectView(ws, a.id, a.tab, a.view);
@@ -744,7 +745,7 @@ function step(ws: Workspace, a: Action): Workspace {
     }
     case 'tabNote': {
       const tab = ws.panels.find((p) => p.id === a.id)?.tabs.find((x) => x.id === a.tab);
-      if (!tab || tab.url || tab.note || tab.view || tab.project || tab.doc) return ws;
+      if (!tab || tab.url || tab.note || tab.view || tab.project || tab.doc || tab.folder) return ws;
       const made =
         a.kind === 'note'
           ? No.createNote(ws, {}, { by: a.by, ...(a.noteId ? { id: a.noteId } : {}) })

@@ -90,6 +90,8 @@ function parseTab(v: unknown): Tab | null {
   }
   // V193 (F-148 D1, W8): Dokument im Tab
   else if (!tab.url && typeof v.doc === 'string' && v.doc) tab.doc = v.doc;
+  // V347 (F-281): Weiterbildungsordner im Tab – nur der Pfad, ohne `..`
+  else if (!tab.url && typeof v.folder === 'string' && v.folder && v.folder.length < 400 && !v.folder.split('/').includes('..')) tab.folder = v.folder;
   return tab;
 }
 

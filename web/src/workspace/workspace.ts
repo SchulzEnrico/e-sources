@@ -492,6 +492,8 @@ export function tabLabel(t: Tab, ws?: Workspace): string {
   if (!t.url && t.project) return ws?.projects?.find((x) => x.id === t.project)?.name ?? R.project;
   if (!t.url && t.doc === DOCS_ALL) return 'Dokumente';
   if (!t.url && t.doc) return ws?.docs?.find((x) => x.id === t.doc)?.name ?? 'Dokument';
+  // V347 (F-281): Weiterbildungsordner – ganzer Ordner oder Dateiname
+  if (!t.url && t.folder) return t.folder === '.' ? 'Weiterbildung KAM' : (t.folder.split('/').pop() ?? '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
   if (!t.url) return 'Neuer Tab';
   try {
     return new URL(t.url).hostname.replace(/^www\./, '') || t.url;

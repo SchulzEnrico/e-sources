@@ -1,4 +1,4 @@
-# Präsentation 18.12. – eigene Kopie (Doc P-03 V337, Option B)
+# Präsentation 17.12. – eigene Kopie (Doc P-03 V337, Option B)
 
 Dieser Ordner **ist** die Präsentation unter https://schulzenrico.github.io/e-sources/praesentation/.
 

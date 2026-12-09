@@ -1,0 +1,298 @@
+/**
+ * V347 (F-281, Doc „V346 – Weiterbildungs-Dokumente in E-Sources“, W1–W12, Enrico 09.12. 05:34–05:49):
+ * Weiterbildungsordner **nur lesend** in den Sources.
+ *
+ * Der Ordner `~/Desktop/WB Key Account Manager` wird einmal per „Ordner wählen …“ verbunden (`showDirectoryPicker`
+ * mit `mode: 'read'`, eigene `id`) – Technik wie der Briefkasten (`mailbox.ts`): Zugriff in IndexedDB, nach einem
+ * Neustart des Browsers ein Klick zum Bestätigen. **Nichts wird in den Ordner geschrieben.** Der Gist trägt nur Tab und
+ * Pfad, nie Dateien. Safari/iPad kennen keinen Ordnerzugriff – dort „Datei wählen …“ (Schritt 6).
+ *
+ * Reine Funktionen (testbar): `isHidden`, `buildTree`, `lightOf`, `newSince`, `fileKind`.
+ * Regeln (W-Antworten):
+ * - `_alt_`-Dateien und Ordner `_alt/` sind **immer** ausgeblendet (kein Schalter), dazu Systemdateien (`.DS_Store`, `.*`).
+ * - Oben stehen Handouts, Lernmaterial, Prüfung; dann die übrigen Ordner in Namensfolge; Dateien darunter.
+ * - Dateien **Neuestes zuerst**: Namen beginnen mit Datum/Tag (`JJJJ-MM-TT_…`) – absteigend nach Name; ohne Datum
+ *   nach Änderungszeit, neueste zuerst.
+ * - Rad „Fassung“ Dunkel · Hell: die helle Fassung ist die gleichnamige Datei in `Druckversionen hell/`.
+ */
+
+/** Eine Datei im Ordner – `path` relativ zum Ordner, mit `/` getrennt. */
+export interface WbEntry {
+  path: string;
+  size: number;
+  /** Änderungszeit (ms) */
+  at: number;
+}
+export interface WbDir {
+  name: string;
+  path: string;
+  dirs: WbDir[];
+  files: WbEntry[];
+  /** Dateien darin (alle Ebenen) */
+  count: number;
+}
+
+export const WB_LIGHT_DIR = 'Druckversionen hell';
+/** Ordner, die oben stehen (in dieser Folge). */
+export const WB_TOP = ['eigene Handouts', '04_Lernmaterial', '06_Pruefung'];
+export const WB_NAME = 'Weiterbildung KAM';
+/** Notizblock, in den Notizen aus Weiterbildungs-Dateien gehen (Schritt 4). */
+export const WB_NOTEBOOK = 'Key Account Manager';
+
+const base = (p: string) => p.slice(p.lastIndexOf('/') + 1);
+
+/** Ausgeblendet: `_alt_` im Dateinamen, Ordner `_alt`, versteckte und Systemdateien. */
+export function isHidden(path: string): boolean {
+  const parts = path.split('/');
+  if (parts.some((x) => x === '_alt' || x.startsWith('.') || x === '__MACOSX')) return true;
+  const b = parts[parts.length - 1] ?? '';
+  return /_alt_/i.test(b) || b === 'Thumbs.db' || b === 'desktop.ini';
+}
+
+/** Name beginnt mit einem Datum `JJJJ-MM-TT`. */
+const dated = (name: string) => /^\d{4}-\d{2}-\d{2}/.test(name);
+
+/** Reihenfolge der Dateien: datierte zuerst, absteigend nach Name; sonst neueste Änderung zuerst, dann Name. */
+export function fileOrder(a: WbEntry, b: WbEntry): number {
+  const na = base(a.path);
+  const nb = base(b.path);
+  const da = dated(na);
+  const db = dated(nb);
+  if (da !== db) return da ? -1 : 1;
+  if (da) return nb.localeCompare(na, 'de', { numeric: true });
+  return b.at - a.at || na.localeCompare(nb, 'de', { numeric: true });
+}
+
+const dirRank = (name: string) => {
+  const i = WB_TOP.indexOf(name);
+  return i < 0 ? WB_TOP.length : i;
+};
+
+/** Baum aus den Einträgen (ausgeblendete fallen weg). Leere Ordner erscheinen nicht. */
+export function buildTree(entries: WbEntry[], rootName = ''): WbDir {
+  const root: WbDir = { name: rootName, path: '', dirs: [], files: [], count: 0 };
+  for (const e of entries) {
+    if (!e.path || isHidden(e.path)) continue;
+    const parts = e.path.split('/');
+    let d = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const name = parts[i];
+      let next = d.dirs.find((x) => x.name === name);
+      if (!next) {
+        next = { name, path: parts.slice(0, i + 1).join('/'), dirs: [], files: [], count: 0 };
+        d.dirs.push(next);
+      }
+      d = next;
+    }
+    d.files.push(e);
+  }
+  const fin = (d: WbDir, top: boolean): number => {
+    d.files.sort(fileOrder);
+    d.dirs.sort((a, b) => (top ? dirRank(a.name) - dirRank(b.name) : 0) || a.name.localeCompare(b.name, 'de', { numeric: true }));
+    d.count = d.files.length + d.dirs.reduce((s, x) => s + fin(x, false), 0);
+    return d.count;
+  };
+  fin(root, true);
+  return root;
+}
+
+/** Helle Fassung zu einer Datei: gleicher Dateiname irgendwo unter `Druckversionen hell/` (sonst `null`). */
+export function lightOf(path: string, entries: WbEntry[]): string | null {
+  if (path.startsWith(`${WB_LIGHT_DIR}/`)) return path;
+  const b = base(path);
+  const hit = entries.find((e) => e.path.startsWith(`${WB_LIGHT_DIR}/`) && base(e.path) === b && !isHidden(e.path));
+  return hit ? hit.path : null;
+}
+
+/** Dunkle Fassung zu einer hellen (umgekehrt): gleicher Name außerhalb von `Druckversionen hell/`. */
+export function darkOf(path: string, entries: WbEntry[]): string | null {
+  if (!path.startsWith(`${WB_LIGHT_DIR}/`)) return path;
+  const b = base(path);
+  const hit = entries.find((e) => !e.path.startsWith(`${WB_LIGHT_DIR}/`) && base(e.path) === b && !isHidden(e.path));
+  return hit ? hit.path : null;
+}
+
+/** Pfade, die seit dem letzten Öffnen neu oder geändert sind (ohne letztes Öffnen: keine – beim ersten Mal ist nichts „neu“). */
+export function newSince(entries: WbEntry[], last: number | null | undefined): Set<string> {
+  if (!last) return new Set();
+  return new Set(entries.filter((e) => !isHidden(e.path) && e.at > last).map((e) => e.path));
+}
+
+/** Ordner, in denen etwas Neues liegt (für den Punkt am zugeklappten Ordner). */
+export function dirsWithNew(fresh: Set<string>): Set<string> {
+  const out = new Set<string>();
+  for (const p of fresh) {
+    const parts = p.split('/');
+    for (let i = 1; i < parts.length; i++) out.add(parts.slice(0, i).join('/'));
+  }
+  return out;
+}
+
+export type WbKind = 'pdf' | 'image' | 'text' | 'other';
+export function fileKind(path: string): WbKind {
+  const x = base(path).toLowerCase().split('.').pop() ?? '';
+  if (x === 'pdf') return 'pdf';
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(x)) return 'image';
+  if (['md', 'txt', 'csv', 'json'].includes(x)) return 'text';
+  return 'other';
+}
+export const MIME: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', md: 'text/plain;charset=utf-8', txt: 'text/plain;charset=utf-8', csv: 'text/plain;charset=utf-8', json: 'text/plain;charset=utf-8' };
+export const mimeOf = (path: string) => MIME[base(path).toLowerCase().split('.').pop() ?? ''] ?? 'application/octet-stream';
+
+/** Anzeigename ohne Endung, Unterstriche als Leerzeichen. */
+export const niceName = (path: string) => base(path).replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+
+// ---------------------------------------------------------------- Zugriff (nur lesen)
+
+type FileH = { kind: 'file'; name: string; getFile(): Promise<File> };
+type DirH = {
+  kind: 'directory';
+  name: string;
+  values(): AsyncIterable<FileH | DirH>;
+  getDirectoryHandle(name: string): Promise<DirH>;
+  getFileHandle(name: string): Promise<FileH>;
+  queryPermission?(o: { mode: 'read' }): Promise<PermissionState>;
+  requestPermission?(o: { mode: 'read' }): Promise<PermissionState>;
+};
+type PickWin = { showDirectoryPicker?: (o: { id?: string; mode?: 'read'; startIn?: string }) => Promise<DirH> };
+
+export const canWbFolder = (): boolean => typeof window !== 'undefined' && typeof (window as unknown as PickWin).showDirectoryPicker === 'function';
+
+const DB = 'esource-weiterbildung';
+const ST = 'h';
+function idb(): Promise<IDBDatabase> {
+  return new Promise((ok, fail) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.objectStoreNames.contains(ST) || r.result.createObjectStore(ST);
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error ?? new Error('IndexedDB'));
+  });
+}
+async function idbDo<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const d = await idb();
+  return new Promise((ok, fail) => {
+    const q = fn(d.transaction(ST, mode).objectStore(ST));
+    q.onsuccess = () => ok(q.result);
+    q.onerror = () => fail(q.error);
+  });
+}
+
+export const WB_EVENT = 'esource:wbfolder';
+export type WbState = { kind: 'none' } | { kind: 'unsupported' } | { kind: 'ask'; name: string } | { kind: 'ok'; name: string; entries: WbEntry[]; at: number; error?: string };
+
+// Regel „Ein Neuladen von Modulen vergisst nichts“ (V307): am globalThis
+const G = globalThis as { __esWb?: { state: WbState; handle: DirH | null; restored: boolean } };
+const S = (G.__esWb ??= { state: { kind: canWbFolder() ? 'none' : 'unsupported' }, handle: null, restored: false });
+
+const tell = (s: WbState) => {
+  S.state = s;
+  try {
+    window.dispatchEvent(new CustomEvent(WB_EVENT));
+  } catch {
+    /* ohne Fenster */
+  }
+};
+export const wbState = (): WbState => S.state;
+
+/** Alle Dateien einlesen (nur Namen, Größe, Zeit – kein Inhalt). Ausgeblendete Ordner werden gar nicht betreten. */
+async function walk(d: DirH, prefix: string, out: WbEntry[], depth = 0): Promise<void> {
+  if (depth > 12 || out.length > 20000) return;
+  for await (const h of d.values()) {
+    const p = prefix ? `${prefix}/${h.name}` : h.name;
+    if (isHidden(p)) continue;
+    if (h.kind === 'directory') await walk(h, p, out, depth + 1);
+    else {
+      try {
+        const f = await h.getFile();
+        out.push({ path: p, size: f.size, at: f.lastModified });
+      } catch {
+        /* nicht lesbar (z. B. nur in iCloud) – trotzdem zeigen */
+        out.push({ path: p, size: 0, at: 0 });
+      }
+    }
+  }
+}
+
+/** Ordner neu einlesen (bei verbundenem Ordner). */
+export async function rescanWb(): Promise<WbState> {
+  const h = S.handle;
+  if (!h) return S.state;
+  try {
+    const out: WbEntry[] = [];
+    await walk(h, '', out);
+    tell({ kind: 'ok', name: h.name, entries: out, at: Date.now() });
+  } catch (e) {
+    tell({ kind: 'ok', name: h.name, entries: S.state.kind === 'ok' ? S.state.entries : [], at: Date.now(), error: e instanceof Error ? e.message : String(e) });
+  }
+  return S.state;
+}
+
+/** Beim Start: gespeicherten Ordner holen; nach einem Neustart des Browsers ist meist ein Klick nötig. */
+export async function restoreWb(): Promise<WbState> {
+  if (S.restored || !canWbFolder()) return S.state;
+  S.restored = true;
+  try {
+    const h = (await idbDo<DirH | undefined>('readonly', (s) => s.get('dir') as IDBRequest<DirH | undefined>)) ?? null;
+    if (!h) return S.state;
+    S.handle = h;
+    const p = (await h.queryPermission?.({ mode: 'read' })) ?? 'prompt';
+    if (p === 'granted') return rescanWb();
+    tell({ kind: 'ask', name: h.name });
+  } catch {
+    /* kein gespeicherter Ordner */
+  }
+  return S.state;
+}
+
+/** Ordner wählen (Klick) bzw. Freigabe bestätigen – immer nur lesen. */
+export async function connectWb(pickNew = false): Promise<WbState> {
+  if (!canWbFolder()) return S.state;
+  if (S.handle && !pickNew) {
+    const p = (await S.handle.requestPermission?.({ mode: 'read' })) ?? 'granted';
+    if (p === 'granted') return rescanWb();
+    tell({ kind: 'ask', name: S.handle.name });
+    return S.state;
+  }
+  const h = await (window as unknown as PickWin).showDirectoryPicker!({ id: 'esource-weiterbildung', mode: 'read', startIn: 'desktop' });
+  S.handle = h;
+  await idbDo('readwrite', (s) => s.put(h, 'dir')).catch(() => undefined);
+  return rescanWb();
+}
+
+/** Verbindung vergessen (der Ordner selbst bleibt unberührt). */
+export async function forgetWb(): Promise<void> {
+  S.handle = null;
+  await idbDo('readwrite', (s) => s.delete('dir')).catch(() => undefined);
+  tell({ kind: canWbFolder() ? 'none' : 'unsupported' });
+}
+
+/** Eine Datei lesen (Pfad relativ zum Ordner). */
+export async function readWbFile(path: string): Promise<File> {
+  let d = S.handle;
+  if (!d) throw new Error('Ordner nicht verbunden');
+  if (isHidden(path)) throw new Error('ausgeblendet');
+  const parts = path.split('/');
+  for (const name of parts.slice(0, -1)) d = await d.getDirectoryHandle(name);
+  return (await d.getFileHandle(parts[parts.length - 1])).getFile();
+}
+
+/** Zuletzt geöffnet (je Gerät) – für den Punkt „neu“. */
+const SEEN = 'esource.wbSeen.v1';
+export function wbLastSeen(): number | null {
+  try {
+    const v = Number(localStorage.getItem(SEEN));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+export function wbMarkSeen(at = Date.now()): void {
+  try {
+    localStorage.setItem(SEEN, String(at));
+  } catch {
+    /* nur bis zum Neuladen */
+  }
+}
+
+/** Wurzel-Pfad im Tab: der ganze Ordner als Baum. */
+export const WB_ROOT = '.';

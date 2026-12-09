@@ -45,7 +45,8 @@ describe('V234 Einführungstour und leerer Tab', () => {
     expect(last.id).toBe('explain');
     expect(last.text).toContain('Zahnrad › Touren');
     expect(last.action).toBe('Jetzt ausprobieren');
-    expect(Object.keys(PORTAL_SHOW_TEXT.pickLabel)).toEqual(['page', 'notes', 'project', 'doc']);
+    // V347 (F-281): fünfte Stellung „Ordner“
+    expect(Object.keys(PORTAL_SHOW_TEXT.pickLabel)).toEqual(['page', 'notes', 'project', 'doc', 'folder']);
   });
   it('leerer Tab hat Katalog-Einträge für alle vier Plätze', () => {
     for (const id of ['tabKind', 'tabPick', 'tabView', 'tabGo']) expect([id, !!EXPLAIN.find((e) => e.id === id)]).toEqual([id, true]);

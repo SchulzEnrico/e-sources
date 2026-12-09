@@ -16,6 +16,13 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 > 3. **Schritte 4–7** (V346): 4 Notizen aus einer Datei → Notizblock „Key Account Manager“ (fehlt er: einmal anlegen), Datei als Quelle · 5 Knopf „Weiterbildung einrichten“ (Source Desk: links Slot mit Ordner-Tab, rechts 2 Slots, schwebendes Pad mit Notizblock; Rückgängig am Ort; Enrico drückt selbst, Lehre 91) · 6 iPad/Safari „Datei wählen …“ · 7 Abnahme online Taste für Taste (Checkliste im Doc V346).
 > 4. Dann **APP_VERSION** (auf V348/V349), **Prüfpunkte hinter 226** (Ordner-Tab, Library-Kategorie, Notizen, Einrichten, iPad), `v344.test.ts` auf „≥“, ganze Testreihe (187 + Dateien: `head -94` / `tail -n +95`), Handbuch, Lastenheft, Live-Projekt, Austausch-Eintrag 04:40 (L04 an V) `[x]`, `04_Status_Anwendung.md`.
 
+## Nachtrag 08:30 – Lauf 390 rot, behoben
+
+- Lauf 390 (a6e9ca7) **rot** bei `npm test`, online blieb V347. Ursache: `akzenttinte.test.ts` (Regel V258) – `.wb-lib__all` hatte `color: var(--accent)`; jetzt `var(--accent-ink)`.
+- Danach **ganze Testreihe lokal grün** (187 Dateien, 0 rot; Aufruf aus `web/` mit `NODE_PATH=$HOME/vt2/node_modules:$PWD/node_modules`). Nächster Lauf nach cpo: **391** erwartet.
+- **Lehre 97:** Neue CSS-Regeln mit Schrift in Akzentfarbe immer `--accent-ink`; vor jedem cpo mindestens die CSS-Tests (`akzent*`, `knopfschrift`, `signalschrift`, `kartenflaeche`, `ebenen`) aus `web/` laufen lassen.
+- Der „vorbereitete Desk“ (Schritt 5, Knopf „Weiterbildung einrichten“) ist **noch nicht gebaut**.
+
 ## Was in V348 geschah
 
 1. **Lauf 389 geprüft:** `completed/success`, alle Schritte grün, auch „Präsentation (eigene Kopie)“. V347 (Ordner-Tab) online, App-Kennung noch V344.

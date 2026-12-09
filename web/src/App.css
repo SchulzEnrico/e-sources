@@ -14592,7 +14592,7 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
   text-transform: none;
   letter-spacing: 0;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-ink);
   background: none;
   border: 1px solid var(--line);
   border-radius: 6px;

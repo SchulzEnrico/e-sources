@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as W from './workspace';
-import { fromOldWriter, keepNewTabFields, onlyDeviceChanged, stampWs } from './storage';
+import { fromOldWriter, keepNewTabFields, onlyDeviceChanged, ownPruefDevice, stampWs } from './storage';
+import { PRUEFLISTE_VIEW } from './pruefliste';
 import type { Workspace } from './types';
 
 /**
@@ -35,5 +36,31 @@ describe('V348 ältere Fassung schreibt mit', () => {
     const mine = base([{ id: 't1' }]);
     const theirs = base([{ id: 't1', url: 'https://example.org/' }]);
     expect(keepNewTabFields(mine, theirs)).toBe(theirs);
+  });
+});
+
+// V348 (Befund Enrico 10:20): Prüfliste nur auf eigenen Geräten – nicht als erste Anzeige auf einem fremden Rechner
+describe('V348 Prüfliste nur auf eigenen Geräten', () => {
+  const mem = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => (mem.has(k) ? mem.get(k)! : null),
+    setItem: (k: string, v: string) => void mem.set(k, String(v)),
+    removeItem: (k: string) => void mem.delete(k),
+  };
+  it('frischer fremder Browser: keine Prüfliste', () => {
+    mem.clear();
+    expect(ownPruefDevice(base([{ id: 't1' }]))).toBe(false);
+  });
+  it('eigenes Gerät: Prüfliste schon da, Merker da oder Abgleich verbunden', () => {
+    mem.clear();
+    const ws = base([{ id: 't1' }]);
+    expect(ownPruefDevice({ ...ws, noteViews: [{ id: PRUEFLISTE_VIEW } as never] })).toBe(true);
+    mem.set('esource.pruefliste.v2', '{}');
+    expect(ownPruefDevice(ws)).toBe(true);
+    mem.clear();
+    mem.set('esource.gist.v1', JSON.stringify({ token: 'x' }));
+    expect(ownPruefDevice(ws)).toBe(true);
+    mem.set('esource.gist.v1', JSON.stringify({ token: '' }));
+    expect(ownPruefDevice(ws)).toBe(false);
   });
 });

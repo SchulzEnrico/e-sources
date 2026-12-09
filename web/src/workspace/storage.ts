@@ -579,8 +579,25 @@ function withPruefliste(ws: Workspace): Workspace {
 export function reseedPruefliste(ws: Workspace): Workspace {
   return pruefSeed(ws, false);
 }
+/**
+ * V348 (Befund Enrico 09.12. 10:20 – am Rechner der Dozentin war die Prüfliste die erste Anzeige): Die Prüfliste gehört
+ * nur auf Enricos eigene Geräte. Beim Laden kommt sie nur dazu, wenn dieser Browser schon eine hatte (Merker oder Sheet)
+ * oder mit dem Abgleich (Gist) verbunden ist; ein fremder, frischer Browser bekommt sie nicht. Nach einem Abgleich
+ * (`reseedPruefliste`) gilt das Gerät als eigenes.
+ */
+export function ownPruefDevice(ws: Workspace): boolean {
+  if ((ws.noteViews ?? []).some((v) => v.id === PRUEFLISTE_VIEW) || ws.pruef) return true;
+  try {
+    if (localStorage.getItem(PRUEF_KEY) !== null) return true;
+    const g: unknown = JSON.parse(localStorage.getItem('esource.gist.v1') ?? 'null');
+    return isObj(g) && typeof g.token === 'string' && g.token !== '';
+  } catch {
+    return false;
+  }
+}
 function pruefSeed(ws: Workspace, save: boolean): Workspace {
   if (!mayStore()) return ws;
+  if (save && !ownPruefDevice(ws)) return ws;
   try {
     // V309 (Vorschlag b): Merker am Arbeitsstand; der alte Gerätemerker wird einmal hineinvereinigt (nichts geht verloren)
     let device: unknown = null;

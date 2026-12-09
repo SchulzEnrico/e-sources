@@ -31,6 +31,13 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 - **Grenze:** Im Speicher steht weiter der Stand des alten Fensters – nach einem Neuladen von Enricos Fenster ist der Ordner-Tab wieder leer, bis das alte Fenster gefunden und geschlossen ist.
 - **Lehre 98:** Bei „springt sofort zurück“ zuerst in der Konsole `setItem` und `storage`-Ereignisse mitschneiden (Zeilen im Chat V348) – zeigt sofort, ob ein anderes Dokument zurückschreibt.
 
+## Nachtrag 10:30 – Prüfliste war am Rechner der Dozentin die erste Anzeige
+
+- Austausch L04 10:15 (DRINGEND Datenschutz) geprüft: **keine privaten Daten öffentlich** (Info V348 10:25 an alle). Ein frischer Browser zeigte aber die fest eingebaute Prüfliste (226 Punkte) und öffnete sie als Pad.
+- **Regel gebaut:** `ownPruefDevice` (`storage.ts`) – beim Laden kommt die Prüfliste nur noch dazu, wenn der Browser schon eine hatte (Sheet, `ws.pruef`, Merker `esource.pruefliste.v2`) oder mit dem Gist verbunden ist. Abgleich (`reseedPruefliste`) unverändert. `v348.test.ts` jetzt 5, Testreihe 188 grün, `tsc` sauber.
+- **Achtung:** Der Browser der Dozentin hat die Prüfliste schon (Merker gesetzt) – dort bleibt sie, bis sie gelöscht wird; für den Vortrag ohnehin `/e-sources/praesentation/` nutzen.
+- Offen als Angebot: Gastmodus auch ohne Live-Projekt „E-Sources“ (nur auf Bestellung).
+
 ## Was in V348 geschah
 
 1. **Lauf 389 geprüft:** `completed/success`, alle Schritte grün, auch „Präsentation (eigene Kopie)“. V347 (Ordner-Tab) online, App-Kennung noch V344.

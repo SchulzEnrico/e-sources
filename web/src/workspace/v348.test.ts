@@ -64,3 +64,32 @@ describe('V348 Prüfliste nur auf eigenen Geräten', () => {
     expect(ownPruefDevice(ws)).toBe(false);
   });
 });
+
+// V348 (Enrico 16:39 „Hübsch ist das nicht“): Ordneransicht zeigt Namen statt Dateinamen
+import { dirLabel, fileInfo, sizeText } from './wbFolder';
+describe('V348 lesbare Namen im Ordner-Tab', () => {
+  it('Ordner: Nummer und Unterstriche weg, Umlaute zurück', () => {
+    expect(dirLabel('04_Lernmaterial')).toBe('Lernmaterial');
+    expect(dirLabel('06_Pruefung')).toBe('Prüfung');
+    expect(dirLabel('07_Praesentationen')).toBe('Präsentationen');
+    expect(dirLabel('03_Keine_Quelle')).toBe('Keine Quelle');
+    expect(dirLabel('M01_CRM')).toBe('M01 CRM');
+    expect(dirLabel('eigene Handouts')).toBe('Eigene Handouts');
+  });
+  it('Handout: Titel, Art, Tag, Datum, Format', () => {
+    expect(fileInfo('eigene Handouts/M01_CRM/2026-12-09_Tag-03_Datenschutz_DSGVO_Handout.pdf')).toEqual({ title: 'Datenschutz DSGVO', kind: 'Handout', day: 'Tag 3', date: '09.12.2026', ext: 'PDF' });
+  });
+  it('Tageszusammenfassung, Lerneinheit, Begleitdokument, Foto, schlichter Name', () => {
+    expect(fileInfo('x/T03_Tageszusammenfassung_2026-12-09.pdf')).toMatchObject({ title: 'Tageszusammenfassung', day: 'Tag 3', date: '09.12.2026' });
+    expect(fileInfo('x/T03-06_Datenschutz_DSGVO.md')).toMatchObject({ title: 'Datenschutz DSGVO', day: 'Tag 3', ext: 'MD' });
+    expect(fileInfo('x/00_Begleitdokument_Pruefungsfragen.pdf').title).toBe('Begleitdokument Prüfungsfragen');
+    expect(fileInfo('x/Bild-20261209-083523-02b0cb3d_5834.jpeg')).toMatchObject({ title: 'Foto 08:35', date: '09.12.2026', ext: 'JPEG' });
+    expect(fileInfo('x/Lernplan.md').title).toBe('Lernplan');
+    expect(fileInfo('x/Quelle_Quellen.txt').title).toBe('Quelle Quellen');
+  });
+  it('Größe lesbar', () => {
+    expect(sizeText(0)).toBe('');
+    expect(sizeText(240_000)).toBe('234 KB');
+    expect(sizeText(1_933_378)).toBe('1,8 MB');
+  });
+});

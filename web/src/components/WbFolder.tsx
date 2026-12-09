@@ -18,6 +18,8 @@ import { useNoticeTimer } from './useNoticeTimer';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { PortalHead } from './PortalShow';
+import { DocKindIcon } from './DocLook';
+import { docKindOf } from '../workspace/docs';
 
 type Fassung = 'dunkel' | 'hell';
 const FKEY = 'esource.wbFassung.v1';
@@ -103,7 +105,7 @@ export function PortalFolder(p: { ws: Workspace; dispatch: Dispatch<Action>; pan
     }
   };
   const isRoot = p.path === Wb.WB_ROOT;
-  const name = isRoot ? Wb.WB_NAME : Wb.niceName(p.path);
+  const name = isRoot ? Wb.WB_NAME : Wb.fileInfo(p.path).title;
 
   let body: React.ReactNode;
   if (st.kind === 'unsupported') body = <p className="win__hint wb__hint">{T.unsupported}</p>;
@@ -117,7 +119,7 @@ export function PortalFolder(p: { ws: Workspace; dispatch: Dispatch<Action>; pan
         </button>
       </div>
     );
-  else if (isRoot) body = <WbTree st={st} onOpen={show} say={say} />;
+  else if (isRoot) body = <WbTree ws={p.ws} st={st} onOpen={show} say={say} />;
   else body = <WbFile st={st} path={p.path} onTree={() => show(Wb.WB_ROOT)} say={say} />;
 
   return (
@@ -151,12 +153,14 @@ export function PortalFolder(p: { ws: Workspace; dispatch: Dispatch<Action>; pan
   );
 }
 
-function WbTree(p: { st: Extract<Wb.WbState, { kind: 'ok' }>; onOpen: (path: string) => void; say: (t: string) => void }) {
+function WbTree(p: { ws: Workspace; st: Extract<Wb.WbState, { kind: 'ok' }>; onOpen: (path: string) => void; say: (t: string) => void }) {
   const tree = useMemo(() => Wb.buildTree(p.st.entries, p.st.name), [p.st.entries, p.st.name]);
   // „neu“ seit dem letzten Öffnen – einmal beim Öffnen festhalten, dann als gesehen merken
   const [fresh] = useState(() => Wb.newSince(p.st.entries, Wb.wbLastSeen()));
   useEffect(() => Wb.wbMarkSeen(), []);
   const freshDirs = useMemo(() => Wb.dirsWithNew(fresh), [fresh]);
+  // V348: welche Dateien eine helle Druckfassung haben (Etikett „Hell“)
+  const lights = useMemo(() => new Set(p.st.entries.filter((e) => e.path.startsWith(`${Wb.WB_LIGHT_DIR}/`)).map((e) => e.path.slice(e.path.lastIndexOf('/') + 1))), [p.st.entries]);
   const open = async (path: string) => {
     if (Wb.fileKind(path) !== 'other') return p.onOpen(path);
     try {
@@ -167,38 +171,86 @@ function WbTree(p: { st: Extract<Wb.WbState, { kind: 'ok' }>; onOpen: (path: str
     }
   };
   if (!tree.count) return <p className="win__hint wb__hint">{T.empty}</p>;
+  const ctx: TreeCtx = { ws: p.ws, fresh, freshDirs, lights, onOpen: (x) => void open(x) };
   return (
     <div className="wb__tree" role="group" aria-label={T.treeLabel}>
+      <p className="wb__summary">
+        {T.summary(tree.count, fresh.size, p.st.at)}
+      </p>
       {p.st.error && <p className="win__hint wb__hint">{T.error(p.st.error)}</p>}
-      <WbDirView d={tree} top fresh={fresh} freshDirs={freshDirs} onOpen={(x) => void open(x)} />
+      <WbDirView d={tree} top ctx={ctx} />
     </div>
   );
 }
 
-function WbDirView(p: { d: Wb.WbDir; top?: boolean; fresh: Set<string>; freshDirs: Set<string>; onOpen: (path: string) => void }) {
+type TreeCtx = { ws: Workspace; fresh: Set<string>; freshDirs: Set<string>; lights: Set<string>; onOpen: (path: string) => void };
+
+function WbDirRow(p: { d: Wb.WbDir; open?: boolean; ctx: TreeCtx }) {
   return (
-    <ul className="wb__list">
-      {p.d.dirs.map((d) => (
-        <li key={d.path}>
-          <details className="wb__dir" open={(p.top && Wb.WB_TOP.includes(d.name)) || undefined}>
-            <summary title={T.dirHint(d.count)}>
-              <Icon name="catFolder" size={14} />
-              <span className="wb__dirname">{d.name}</span>
-              <span className="wb__count">{d.count}</span>
-              {p.freshDirs.has(d.path) && <span className="wb__new" title={T.newDirHint}>{T.newMark}</span>}
-            </summary>
-            <WbDirView d={d} fresh={p.fresh} freshDirs={p.freshDirs} onOpen={p.onOpen} />
-          </details>
+    <li>
+      <details className="wb__dir" open={p.open || undefined}>
+        <summary title={`${p.d.name} – ${T.dirHint(p.d.count)}`}>
+          <span className="wb__chev" aria-hidden="true">
+            <Icon name="chevronRight" size={14} />
+          </span>
+          <span className="wb__dicon" aria-hidden="true">
+            <Icon name="catFolder" size={16} />
+          </span>
+          <span className="wb__dirname">{Wb.dirLabel(p.d.name)}</span>
+          <span className="wb__count" aria-label={T.dirHint(p.d.count)}>
+            {p.d.count}
+          </span>
+          {p.ctx.freshDirs.has(p.d.path) && (
+            <span className="wb__new" title={T.newDirHint}>
+              {T.newMark}
+            </span>
+          )}
+        </summary>
+        <WbDirView d={p.d} ctx={p.ctx} />
+      </details>
+    </li>
+  );
+}
+
+function WbDirView(p: { d: Wb.WbDir; top?: boolean; ctx: TreeCtx }) {
+  const main = p.top ? p.d.dirs.filter((d) => Wb.WB_TOP.includes(d.name)) : p.d.dirs;
+  const rest = p.top ? p.d.dirs.filter((d) => !Wb.WB_TOP.includes(d.name)) : [];
+  return (
+    <ul className={p.top ? 'wb__list wb__list--top' : 'wb__list'}>
+      {main.map((d) => (
+        <WbDirRow key={d.path} d={d} open={p.top} ctx={p.ctx} />
+      ))}
+      {rest.length > 0 && (
+        <li className="wb__sep" aria-hidden="true">
+          {T.moreDirs}
         </li>
+      )}
+      {rest.map((d) => (
+        <WbDirRow key={d.path} d={d} ctx={p.ctx} />
       ))}
       {p.d.files.map((f) => {
         const k = Wb.fileKind(f.path);
+        const info = Wb.fileInfo(f.path);
+        const file = f.path.slice(f.path.lastIndexOf('/') + 1);
+        const light = !f.path.startsWith(`${Wb.WB_LIGHT_DIR}/`) && p.ctx.lights.has(file);
+        const meta = [info.kind, info.day, info.date, info.ext, Wb.sizeText(f.size)].filter(Boolean).join(' · ');
         return (
           <li key={f.path}>
-            <button type="button" className="wb__file" data-kind={k} onClick={() => p.onOpen(f.path)} title={k === 'other' ? T.downloadHint : T.openHint}>
-              <Icon name={k === 'other' ? 'download' : k === 'pdf' ? 'docPdf' : k === 'image' ? 'image' : 'doc'} size={14} />
-              <span className="wb__fname">{f.path.split('/').pop()}</span>
-              {p.fresh.has(f.path) && <span className="wb__new">{T.newMark}</span>}
+            <button type="button" className="wb__file" data-kind={k} onClick={() => p.ctx.onOpen(f.path)} title={`${file}\n${k === 'other' ? T.downloadHint : T.openHint}`}>
+              <span className="wb__ficon">
+                <DocKindIcon ws={p.ctx.ws} kind={docKindOf(file)} size={18} />
+              </span>
+              <span className="wb__ftext">
+                <span className="wb__fname">{info.title}</span>
+                {meta && <span className="wb__fmeta">{meta}</span>}
+              </span>
+              {light && (
+                <span className="wb__tag" title={T.lightHint}>
+                  {T.light}
+                </span>
+              )}
+              {k === 'other' && <Icon name="download" size={14} />}
+              {p.ctx.fresh.has(f.path) && <span className="wb__new">{T.newMark}</span>}
             </button>
           </li>
         );
@@ -376,9 +428,9 @@ export function WbLibraryGroup(p: { query: string; onShow: (path: string) => voi
                 <button type="button" className="bm-open" onClick={() => p.onShow(e.path)} title={`${e.path}\n${T.libOpenHint}`}>
                   <span className="bm-title">
                     <Icon name={k === 'other' ? 'download' : k === 'pdf' ? 'docPdf' : k === 'image' ? 'image' : 'doc'} size={14} />
-                    {Wb.niceName(e.path)}
+                    {Wb.fileInfo(e.path).title}
                   </span>
-                  <span className="bm-host">{Wb.dirOf(e.path) || s.name}</span>
+                  <span className="bm-host">{[Wb.fileInfo(e.path).day, Wb.fileInfo(e.path).date, Wb.dirOf(e.path).split('/').map(Wb.dirLabel).join(' › ') || s.name].filter(Boolean).join(' · ')}</span>
                 </button>
               </li>
             );

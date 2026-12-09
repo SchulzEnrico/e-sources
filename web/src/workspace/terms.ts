@@ -9283,6 +9283,9 @@ export const WB_TEXT = {
   saveHint: 'Die gezeigte Datei herunterladen',
   loading: 'Wird geladen …',
   otherKind: 'Diese Art zeigt der Tab nicht – „Herunterladen“ holt sie aufs Gerät.',
+  // V348 (Enrico 16:39): Ordneransicht lesbarer
+  summary: (n: number, fresh: number, at: number) => `${n} ${n === 1 ? 'Datei' : 'Dateien'}${fresh ? ` · ${fresh} neu` : ''} · eingelesen ${new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`,
+  moreDirs: 'Weitere Ordner',
   // V348 (F-281 Schritt 3): Kategorie „Weiterbildung KAM“ in der Library
   libLabel: 'Weiterbildung KAM – Dateien aus dem Weiterbildungsordner, nur lesen',
   libAll: (n: number) => `Ganzer Ordner (${n})`,

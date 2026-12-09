@@ -324,3 +324,82 @@ export function searchWb(entries: WbEntry[], query: string, max = 30): WbEntry[]
 /** Ordner, in dem die Datei liegt (für die Zeile in der Library). */
 export const dirOf = (path: string) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
 
+/* ---------------------------------------------------------------------------------------------------------------
+ * V348 (Enrico 09.12. 16:39 „Hübsch ist das nicht“): lesbare Anzeige im Baum – Namen statt Dateinamen.
+ * Allgemeine Regeln (gelten für jeden Ordner, nicht nur für die Weiterbildung): Nummern vorn und Unterstriche fallen weg,
+ * Datum und Unterrichtstag wandern in eine kleine Zeile darunter, häufige Wörter bekommen ihre Umlaute zurück.
+ * ------------------------------------------------------------------------------------------------------------- */
+const UMLAUT: Record<string, string> = {
+  Pruefung: 'Prüfung', Pruefungen: 'Prüfungen', Pruefungsfragen: 'Prüfungsfragen', Praesentation: 'Präsentation',
+  Praesentationen: 'Präsentationen', Uebergabe: 'Übergabe', Uebergaben: 'Übergaben', Uebung: 'Übung', Uebungen: 'Übungen',
+  Erklaerung: 'Erklärung', Loesung: 'Lösung', Loesungen: 'Lösungen', fuer: 'für', Fuer: 'Für', ueber: 'über',
+  Ueberblick: 'Überblick', Schueler: 'Schüler', Mitschueler: 'Mitschüler', Kundenbeziehungsmanagement: 'Kundenbeziehungsmanagement',
+};
+const umlauts = (t: string) => t.replace(/[A-Za-zÄÖÜäöüß]+/g, (w) => UMLAUT[w] ?? w);
+const tidy = (t: string) => umlauts(t.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim());
+
+/** Ordnername lesbar: „04_Lernmaterial“ → „Lernmaterial“, „06_Pruefung“ → „Prüfung“. */
+export function dirLabel(name: string): string {
+  const t = tidy(name.replace(/^\d{1,3}[_\s-]+/, ''));
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : name;
+}
+
+export interface WbInfo {
+  /** Titel ohne Datum, Tag, Nummern und Endung */
+  title: string;
+  /** „Handout“ usw., wenn der Name damit endet */
+  kind?: string;
+  /** „Tag 3“ */
+  day?: string;
+  /** „09.12.2026“ */
+  date?: string;
+  /** „PDF“ */
+  ext?: string;
+}
+const KIND_WORDS = ['Handout', 'Lernplan', 'Uebergabe', 'Vorlage', 'Notizen', 'Inhaltsnotizen', 'Foto', 'Druckversion'];
+
+/** Dateiname lesbar zerlegen, z. B. „2026-12-09_Tag-03_Datenschutz_DSGVO_Handout.pdf“ → Datenschutz DSGVO · Handout · Tag 3 · 09.12.2026 · PDF. */
+export function fileInfo(path: string): WbInfo {
+  const file = base(path);
+  const dot = file.lastIndexOf('.');
+  const ext = dot > 0 ? file.slice(dot + 1).toUpperCase() : undefined;
+  let t = dot > 0 ? file.slice(0, dot) : file;
+  const info: WbInfo = { title: '', ext };
+  let m = /(\d{4})-(\d{2})-(\d{2})/.exec(t);
+  if (m) {
+    info.date = `${m[3]}.${m[2]}.${m[1]}`;
+    t = t.replace(m[0], ' ');
+  }
+  // Foto aus Teams/Kamera: „Bild-20261209-083523-…“ → Foto 08:35
+  m = /^(?:Bild|IMG|Foto)[-_](\d{4})(\d{2})(\d{2})[-_](\d{2})(\d{2})\d{2}/i.exec(t);
+  if (m) {
+    info.date = `${m[3]}.${m[2]}.${m[1]}`;
+    return { ...info, title: `Foto ${m[4]}:${m[5]}` };
+  }
+  m = /(?:^|[_\s-])Tag[-_ ]?0*(\d{1,2})(?=$|[_\s-])/i.exec(t);
+  if (m) {
+    info.day = `Tag ${Number(m[1])}`;
+    t = t.replace(m[0], ' ');
+  } else if ((m = /^T0*(\d{1,2})(?:-\d+)?(?=[_\s-])/.exec(t))) {
+    info.day = `Tag ${Number(m[1])}`;
+    t = t.slice(m[0].length);
+  }
+  t = t.replace(/^[\s_-]*\d{1,3}(?=[_\s])/, '');
+  const words = t.split(/[_\s]+/).filter(Boolean);
+  const last = words[words.length - 1];
+  if (words.length > 1 && last && KIND_WORDS.includes(last)) {
+    info.kind = umlauts(last);
+    words.pop();
+  }
+  info.title = tidy(words.join(' ')) || niceName(path);
+  return info;
+}
+
+/** Größe lesbar: 241 KB, 1,9 MB. */
+export function sizeText(bytes: number): string {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+}
+

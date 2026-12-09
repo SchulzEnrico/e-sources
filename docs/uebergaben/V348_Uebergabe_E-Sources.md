@@ -38,6 +38,18 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 - **Achtung:** Der Browser der Dozentin hat die Prüfliste schon (Merker gesetzt) – dort bleibt sie, bis sie gelöscht wird; für den Vortrag ohnehin `/e-sources/praesentation/` nutzen.
 - Offen als Angebot: Gastmodus auch ohne Live-Projekt „E-Sources“ (nur auf Bestellung).
 
+## Nachtrag 16:35 – Wunsch: weitere Ordner (F-105)
+
+- Enrico 16:21–16:33: Zugriff auf **weitere Ordner auf dem Mac** und **von anderen Rechnern**. Konkret: Ordner **`~/Desktop/Wissen`** (angelegt, noch leer) für Wissensdokumente (z. B. Programmierbücher) – wie der Weiterbildungsordner nur lesend, eigene Library-Kategorie, Suche, Notizen in einen eigenen Notizblock.
+- Weiterbildungsordner **nicht** in „Wissen“ verschieben, solange die Weiterbildung läuft (Regelwerk, alle vier Chats und die Ordnerfreigaben hängen am Pfad `~/Desktop/WB Key Account Manager`).
+- **Zu tun (V349):** Entscheidungs-Doc „F-105 Mehrere Ordner und andere Rechner“ an der Seite (Optionen: mehrere lokale Ordner je mit Name/Kategorie/Notizblock · Cloud-Ordner über iCloud auf eigenen Geräten · Cloud-Anbieter mit Anmeldung (Google Drive, OneDrive, Dropbox) · wenige Dateien verschlüsselt im Gist), erst nach Enricos Antwort bauen; Reihenfolge nach F-281 Schritt 4–7.
+
+## Nachtrag 17:00 – Ordneransicht lesbarer (Enrico 16:39 „Hübsch ist das nicht“)
+
+- `wbFolder.ts`: `dirLabel` (Nummer/Unterstriche weg, Umlaut-Wörter, Großbuchstabe), `fileInfo` (Titel, Art z. B. Handout, Tag, Datum, Format; Fotos „Foto 08:35“), `sizeText`. Allgemeine Regeln für jeden Ordner (auch künftig „Wissen“).
+- `WbFolder.tsx`: Baum mit Pfeil (dreht beim Aufklappen), Ordnersymbol in Akzent-Tinte, Zähl-Etikett, Führungslinien, Hauptordner oben + „Weitere Ordner“; Datei-Zeile mit `DocKindIcon` (Farben F-275), Titel + Meta-Zeile, Etikett „Hell“, „neu“; Kopfzeile „n Dateien · m neu · eingelesen HH:MM Uhr“. Library-Gruppe nutzt dieselben Namen. CSS `.wb__…` ohne Schatten/Verläufe.
+- Vorschau als Nachbildung geprüft (Bauen in der VM geht nicht – Mac-Module); `v348.test.ts` 9, Testreihe 188 grün, `tsc` sauber.
+
 ## Was in V348 geschah
 
 1. **Lauf 389 geprüft:** `completed/success`, alle Schritte grün, auch „Präsentation (eigene Kopie)“. V347 (Ordner-Tab) online, App-Kennung noch V344.

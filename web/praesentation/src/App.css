@@ -14594,4 +14594,14 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .crm__table tr.is-fresh > * { background: rgba(var(--accent-rgb), 0.16); }
 .crm__freshtag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; border: 1.5px solid rgb(var(--accent-rgb)); color: var(--accent-ink); font-size: 0.8em; font-weight: 700; line-height: 1.5; vertical-align: middle; }
 @media (forced-colors: active) { .crm .is-fresh, .crm__table tr.is-fresh { outline-color: Highlight; } .crm__freshtag { border-color: CanvasText; } }
+/* V348 (Enrico 18:04): In der Präsentation kein roter Balken – nur ein roter Kreis neben „Kundenansicht“, solange der
+   Erklär-Modus an ist. Der Balken bleibt für Bildschirmleser da (Ansage), ist aber unsichtbar. Erklär-Karte deckend. */
+:root.praes-big .explain__strip { position: fixed; top: 0; left: 0; translate: none; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; }
+.crm__explaindot { display: none; }
+body.is-explaining .crm__explaindot { display: inline-block; width: 30px; height: 30px; min-width: 30px; padding: 0; margin-left: 14px; border-radius: 50%; border: 3px solid #fff; background: #d93025; vertical-align: middle; cursor: pointer; }
+body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+:root.praes-big .tour__card { background: #17181c; border-color: rgba(255, 255, 255, 0.35); }
+:root.praes-big .tour__title, :root.praes-big .tour__text { color: #f2f3f5; }
+:root.praes-big .tour__count { color: #b9bcc4; }
+@media (forced-colors: active) { body.is-explaining .crm__explaindot { border-color: CanvasText; background: Highlight; } }
 

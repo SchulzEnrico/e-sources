@@ -145,6 +145,10 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
           <button type="button" className="crm__guestbtn" ref={guestBtn} title={R.guestOpenTip} onClick={() => setGuest(true)}>
             {R.guestOpen}
           </button>
+          {/* V348 (Enrico 18:04): statt des roten Balkens ein roter Kreis – sichtbar nur, solange der Erklär-Modus an ist */}
+          {DEMO && (
+            <button type="button" className="crm__explaindot" title={R.explainDotTip} aria-label={R.explainDotTip} onClick={() => toggleExplain(false)} />
+          )}
           {!DEMO && (
             <a className="crm__demolink" href={demoUrl(window.location.href)} target="_blank" rel="noopener" title={R.demoOpenTip}>
               {R.demoOpen}

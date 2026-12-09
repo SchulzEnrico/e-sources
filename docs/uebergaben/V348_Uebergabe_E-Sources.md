@@ -57,6 +57,8 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 - **Präsentationsansicht 150 %** (`.praes__zoom`, vorher 1.2; `.guest` = 1.2/1.5; `.praes__main` max. 1800 px), Eisenhower-Einträge `.praes .crm__quad` 17 px (× 1,5). `v337.test.ts` angepasst. Bei 1280 × 720 scrollt die Seite jetzt – Beamer im Raum ist vermutlich größer; bei der Probe mit Enrico prüfen.
 - Lauf 395 grün, online geprüft (1920 × 1080): „Erklären“ › NPS → Karte in Beamer-Schrift. Danach: roter Streifen unten statt Mitte (überdeckte die Karte), Demo-Leiste 18 px.
 - **Neue Rückmeldung hervorgehoben** (Enrico 17:58, nur `praesentation/src`): nach „Absenden“ in der Kundenansicht `is-fresh` + Etikett „neu“ an NPS-Kachel, Kundenzeile, Thema in Rangfolge und Eisenhower (`GuestView.onSent`, Zustand `fresh` in `CrmView`, bleibt bis zur nächsten Rückmeldung/Reset). Hergang und Darstellung an P (Austausch 18:05); neue Ersatzfotos bei 1920 × 1080 macht V auf Bestellung.
+- Lauf 396 grün, online durchgespielt: NPS +11 → 0, Kundenzeile und T1 mit „neu“. **T1 bleibt nach dem Absenden auf Rang 5** – Rang 1 erst über „Vergleichen“ (5× T1 wichtiger, ↑4); Korrektur an P 18:15.
+- Enrico 18:04: Erklär-Karte deckend (`:root.praes-big .tour__card`), roter Balken in der Präsentation unsichtbar (bleibt für Bildschirmleser), dafür roter Kreis `.crm__explaindot` neben „Kundenansicht“ (nur bei `body.is-explaining`, Klick beendet; in `OWN` von ExplainMode).
 - Bruhn-Seiten entfallen (BESCHLUSS 17:50 an alle).
 - Testreihe 188 grün, `tsc` sauber (beide Fassungen). **Online nach cpo: Lauf prüfen inkl. „Präsentation (eigene Kopie)“.**
 

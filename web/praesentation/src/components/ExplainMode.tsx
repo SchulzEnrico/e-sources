@@ -17,7 +17,8 @@ let toggleHandler: ((on?: boolean) => void) | null = null;
 export const toggleExplain = (on?: boolean) => toggleHandler?.(on);
 
 export type Pick = { el: Element; entry: ExplainEntry | null; name: string };
-const OWN = '.explain__strip, .explain__tag';
+// V348: der rote Kreis in der Präsentation (CrmView) beendet den Modus wie „Beenden (Esc)“ – er wird nicht erklärt
+const OWN = '.explain__strip, .explain__tag, .crm__explaindot';
 
 /** Sichtbarer Teil des Elements – an Vorfahren mit `overflow` beschnitten (z. B. die Suchlasche unter der Kopfleiste). */
 export function visibleRect(el: Element): DOMRect {

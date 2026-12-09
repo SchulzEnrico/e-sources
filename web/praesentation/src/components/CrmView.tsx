@@ -88,6 +88,10 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
     else if (hadLoopMsg.current && (hadLoopMsg.current = false, document.activeElement === document.body)) loopsHead.current?.focus();
   }, [loopMsg]);
   const [guest, setGuest] = useState(false);
+  // V348 (Enrico 17:58): die neue Rückmeldung aus der Kundenansicht farbig hervorheben – Kunde, Thema, NPS –,
+  // damit die Teilnehmer am Beamer sehen, wo sie gelandet ist. Bleibt bis zur nächsten Rückmeldung oder „Demo zurücksetzen“.
+  const [fresh, setFresh] = useState<{ id: string; person: string; topic: string } | null>(null);
+  const freshOn = !!fresh && Fb.feedbackOf(ws).some((f) => f.id === fresh.id);
   // V337: Nach der Kundenansicht steht die Tastatur wieder auf ihrem Knopf (nicht in der Demo-Leiste)
   const guestBtn = useRef<HTMLButtonElement>(null);
   const closeGuest = () => {
@@ -124,8 +128,11 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
   return (
     <section className="crm" aria-label={R.region}>
       <div className="crm__kpis">
-        <div className="crm__kpi">
-          <span className="fbq__label" title={R.npsTerm}>{R.npsTotal}</span>
+        <div className={`crm__kpi${freshOn ? ' is-fresh' : ''}`}>
+          <span className="fbq__label" title={R.npsTerm}>
+            {R.npsTotal}
+            {freshOn && <span className="crm__freshtag">{R.freshTag}</span>}
+          </span>
           <NpsBadge v={board.total} big />
           <span className="crm__sub">{board.total.n ? R.npsParts(board.total.promoters, board.total.passives, board.total.detractors, board.total.n) : R.npsNone}</span>
         </div>
@@ -159,9 +166,10 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
           </thead>
           <tbody>
             {board.customers.map((c) => (
-              <tr key={c.customer}>
+              <tr key={c.customer} className={freshOn && c.persons.some((p) => p.id === fresh!.person) ? 'is-fresh' : undefined}>
                 <th scope="row">
                   {c.customer}
+                  {freshOn && c.persons.some((p) => p.id === fresh!.person) && <span className="crm__freshtag">{R.freshTag}</span>}
                   {DEMO && <span className="crm__fictive">{FICTIVE}</span>}
                 </th>
                 <td>{c.persons.map((p) => `${p.name} (${Crm.feedbackFrom(ws, p.id).length})`).join(', ')}</td>
@@ -194,13 +202,14 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
       {rankView === 'list' && rows.length > 0 && (
         <ol className="crm__ranks">
           {shown.map((r) => (
-            <li key={r.topic.id} className={`crm__rank${cmp === r.topic.id ? ' is-open' : ''}`}>
+            <li key={r.topic.id} className={`crm__rank${cmp === r.topic.id ? ' is-open' : ''}${freshOn && fresh!.topic === r.topic.id ? ' is-fresh' : ''}`}>
               <div className="crm__rankrow">
                 <span className="crm__pos" aria-hidden="true">{r.rank}.</span>
                 <span className="crm__move" aria-label={r.move > 0 ? R.moveUpSr(r.move) : r.move < 0 ? R.moveDownSr(-r.move) : undefined}>
                   {r.move > 0 ? <span className="is-up">{R.moveUp(r.move)}</span> : r.move < 0 ? <span className="is-down">{R.moveDown(-r.move)}</span> : r.was === undefined && rows.some((x) => x.was) ? <span>{R.moveNew}</span> : null}
                 </span>
                 <span className="crm__tname">{r.topic.name}</span>
+                {freshOn && fresh!.topic === r.topic.id && <span className="crm__freshtag">{R.freshTag}</span>}
                 <span className="crm__meta">
                   {R.colPoints} {r.points} · {R.count(r.items.length)} · NPS <NpsBadge v={r.nps} />
                   {r.missing ? <span className="crm__missing"> · {R.missing(r.missing)}</span> : null}
@@ -223,7 +232,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
           ))}
         </ol>
       )}
-      {rankView === 'matrix' && rows.length > 0 && <Matrix ws={ws} />}
+      {rankView === 'matrix' && rows.length > 0 && <Matrix ws={ws} fresh={freshOn ? fresh!.topic : ''} />}
       <form
         className="crm__add"
         onSubmit={(e) => {
@@ -261,7 +270,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
       ) : (
         <p className="fbq__hint">{R.loopsNone}</p>
       )}
-      {guest && <GuestView ws={ws} dispatch={dispatch} onClose={closeGuest} />}
+      {guest && <GuestView ws={ws} dispatch={dispatch} onClose={closeGuest} onSent={setFresh} />}
     </section>
   );
 }
@@ -303,7 +312,7 @@ function Compare(props: { ws: Workspace; id: string; crm: (o: Crm.CrmOp) => void
   );
 }
 
-function Matrix(props: { ws: Workspace }) {
+function Matrix(props: { ws: Workspace; fresh?: string }) {
   const e = Crm.eisenhower(props.ws);
   return (
     <div className="crm__matrix">
@@ -313,8 +322,9 @@ function Matrix(props: { ws: Workspace }) {
           {e[q].length ? (
             <ol>
               {e[q].map((r) => (
-                <li key={r.topic.id}>
+                <li key={r.topic.id} className={props.fresh && props.fresh === r.topic.id ? 'is-fresh' : undefined}>
                   {r.rank}. {r.topic.name}
+                  {props.fresh === r.topic.id && <span className="crm__freshtag">{R.freshTag}</span>}
                 </li>
               ))}
             </ol>
@@ -437,7 +447,7 @@ export function CrmFields(props: { ws: Workspace; dispatch: Dispatch<Action>; f:
 }
 
 /** Kundenansicht „Feedback geben“: große Schrift, nur Thema, 0–10, Text, Senden – sonst nichts von E-Sources. */
-export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; onClose: () => void }) {
+export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; onClose: () => void; onSent?: (f: { id: string; person: string; topic: string }) => void }) {
   const { ws } = props;
   const persons = (ws.persons ?? []).filter((p) => !p.me && (p.kind === 'person' || p.kind === 'role'));
   const [as, setAs] = useState(() => (persons.some((p) => p.id === DEMO_GUEST) ? DEMO_GUEST : persons[0]?.id ?? ''));
@@ -466,6 +476,7 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
     if (as) props.dispatch({ type: 'crm', o: { op: 'from', id, person: as }, at: now });
     props.dispatch({ type: 'crm', o: { op: 'nps', id, value: nps }, at: now });
     if (topic) props.dispatch({ type: 'crm', o: { op: 'topic', id, topic }, at: now });
+    props.onSent?.({ id, person: as, topic });
     setThanks(true);
   };
   return (

@@ -14582,3 +14582,16 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .praes .crm__quad { font-size: 17px; padding: 10px 14px; }
 .praes .crm__quad h4 { font-size: 17px; margin-bottom: 6px; }
 .praes .crm__quad li { padding: 2px 0; }
+/* V348 (online geprüft 17:55): Streifen in der Präsentation unten statt in der Mitte – sonst überdeckt er die Erklär-Karte;
+   Demo-Leiste oben ebenfalls in Beamer-Schrift */
+:root.praes-big .explain__strip { top: auto; bottom: 20px; translate: -50% 0; }
+:root.praes-big .demobar { font-size: 18px; }
+:root.praes-big .demobar button { font-size: 18px; padding: 4px 14px; }
+/* V348 (Enrico 17:58): neue Rückmeldung aus der Kundenansicht farbig hervorheben – Kunde, Thema, NPS (bleibt bis zur
+   nächsten Rückmeldung oder „Demo zurücksetzen“). Farbe nie allein: Etikett „neu“ dazu. Keine Schatten/Verläufe. */
+.crm .is-fresh { outline: 3px solid rgb(var(--accent-rgb)); outline-offset: 2px; border-radius: 8px; background: rgba(var(--accent-rgb), 0.14); }
+.crm__table tr.is-fresh { outline: 3px solid rgb(var(--accent-rgb)); outline-offset: -3px; }
+.crm__table tr.is-fresh > * { background: rgba(var(--accent-rgb), 0.16); }
+.crm__freshtag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; border: 1.5px solid rgb(var(--accent-rgb)); color: var(--accent-ink); font-size: 0.8em; font-weight: 700; line-height: 1.5; vertical-align: middle; }
+@media (forced-colors: active) { .crm .is-fresh, .crm__table tr.is-fresh { outline-color: Highlight; } .crm__freshtag { border-color: CanvasText; } }
+

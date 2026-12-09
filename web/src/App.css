@@ -14659,3 +14659,8 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .praes .crm__quad { font-size: 17px; padding: 10px 14px; }
 .praes .crm__quad h4 { font-size: 17px; margin-bottom: 6px; }
 .praes .crm__quad li { padding: 2px 0; }
+/* V348 (online geprüft 17:55): Streifen in der Präsentation unten statt in der Mitte – sonst überdeckt er die Erklär-Karte;
+   Demo-Leiste oben ebenfalls in Beamer-Schrift */
+:root.praes-big .explain__strip { top: auto; bottom: 20px; translate: -50% 0; }
+:root.praes-big .demobar { font-size: 18px; }
+:root.praes-big .demobar button { font-size: 18px; padding: 4px 14px; }

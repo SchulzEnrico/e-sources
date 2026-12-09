@@ -9222,6 +9222,7 @@ export const CRM_TEXT = {
   demoBar: 'Demo-Bereich „Beispiel-CRM“',
   demoNote: 'Beispiel – fiktiv · eigener Speicher · kein Abgleich · deine echten Daten bleiben unberührt',
   demoReset: 'Demo zurücksetzen',
+  freshTag: 'neu',
   demoExplain: 'Erklären',
   demoExplainTip: 'Erklär-Modus: auf einen Bereich klicken – er wird erklärt (Alt/⌥+?, Esc beendet)',
   demoResetTip: 'Legt den Ausgangsstand der Beispieldaten neu an (für jede Probe)',

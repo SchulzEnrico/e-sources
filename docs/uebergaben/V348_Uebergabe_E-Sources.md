@@ -60,6 +60,7 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 - Lauf 396 grün, online durchgespielt: NPS +11 → 0, Kundenzeile und T1 mit „neu“. **T1 bleibt nach dem Absenden auf Rang 5** – Rang 1 erst über „Vergleichen“ (5× T1 wichtiger, ↑4); Korrektur an P 18:15.
 - Enrico 18:04: Erklär-Karte deckend (`:root.praes-big .tour__card`), roter Balken in der Präsentation unsichtbar (bleibt für Bildschirmleser), dafür roter Kreis `.crm__explaindot` neben der Kachel „Kundenansicht“ (18:22: eigenes Element in `.crm__kpis`, 116 px × Zoom 1,5, Aufschrift „Erklär-Modus“, Weiß auf #c5221f) (nur bei `body.is-explaining`, Klick beendet; in `OWN` von ExplainMode).
 - Enrico 18:09: Link „Zu meinen Daten“ in der Präsentationsfassung entfernt (`!PRAES_FROZEN`); Idee: Teilnehmende bekommen den Link `/e-sources/praesentation/` (unbedenklich, Info an P 18:20, QR-Code auf Bestellung).
+- 10.12. 07:50: kein QR-Code (BESCHLUSS an alle). 07:53: NPS-Rechnung live unter „NPS gesamt“ (`R.npsCalc`, `.crm__npscalc`, nur Präsentationsfassung); Erklärtext für den Gesprächsleitfaden an P (Austausch 08:00).
 - Bruhn-Seiten entfallen (BESCHLUSS 17:50 an alle).
 - Testreihe 188 grün, `tsc` sauber (beide Fassungen). **Online nach cpo: Lauf prüfen inkl. „Präsentation (eigene Kopie)“.**
 

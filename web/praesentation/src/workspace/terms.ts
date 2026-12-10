@@ -9223,6 +9223,11 @@ export const CRM_TEXT = {
   demoNote: 'Beispiel – fiktiv · eigener Speicher · kein Abgleich · deine echten Daten bleiben unberührt',
   demoReset: 'Demo zurücksetzen',
   freshTag: 'neu',
+  npsCalc: (p: number, d: number, n: number) => {
+    const pct = (x: number) => `${((x / n) * 100).toFixed(1).replace('.', ',').replace(',0', '')} %`;
+    const v = Math.round(((p - d) / n) * 100);
+    return `Förderer ${pct(p)} − Kritiker ${pct(d)} = ${v > 0 ? '+' : ''}${v}`;
+  },
   explainDot: 'Erklär-Modus',
   explainDotTip: 'Erklär-Modus ist an – Klick oder Esc beendet ihn',
   demoExplain: 'Erklären',

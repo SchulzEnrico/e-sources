@@ -8701,6 +8701,11 @@ export const EN: EnglishTerms = {
     demoNote: 'Example – fictitious · own storage · no sync · your real data stays untouched',
     demoReset: 'Reset demo',
     freshTag: 'new',
+    npsCalc: (p: number, d: number, n: number) => {
+      const pct = (x: number) => `${((x / n) * 100).toFixed(1).replace(/\.0$/, '')} %`;
+      const v = Math.round(((p - d) / n) * 100);
+      return `Promoters ${pct(p)} − detractors ${pct(d)} = ${v > 0 ? '+' : ''}${v}`;
+    },
     explainDot: 'Explain mode',
     explainDotTip: 'Explain mode is on – click or Esc ends it',
     demoExplain: 'Explain',

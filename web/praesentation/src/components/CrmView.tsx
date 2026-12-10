@@ -135,6 +135,8 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
           </span>
           <NpsBadge v={board.total} big />
           <span className="crm__sub">{board.total.n ? R.npsParts(board.total.promoters, board.total.passives, board.total.detractors, board.total.n) : R.npsNone}</span>
+          {/* V348 (Enrico 10.12. 07:53): Rechnung zum Mitrechnen – Anteil Förderer minus Anteil Kritiker */}
+          {board.total.n > 0 && <span className="crm__sub crm__npscalc">{R.npsCalc(board.total.promoters, board.total.detractors, board.total.n)}</span>}
         </div>
         <div className="crm__kpi">
           <span className="fbq__label" title={R.loopsTerm}>{R.loops}</span>

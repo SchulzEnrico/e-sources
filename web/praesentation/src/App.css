@@ -14604,4 +14604,5 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 :root.praes-big .tour__title, :root.praes-big .tour__text { color: #f2f3f5; }
 :root.praes-big .tour__count { color: #b9bcc4; }
 @media (forced-colors: active) { body.is-explaining .crm__explaindot { border-color: CanvasText; background: Highlight; } }
-
+/* V348 (Enrico 10.12.): Rechnung unter NPS gesamt – zum Mitrechnen am Beamer */
+.crm__npscalc { font-weight: 600; color: var(--text); }

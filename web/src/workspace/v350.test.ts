@@ -1,11 +1,16 @@
 // V350 (Lehre 99): Präsentation – ältere, unsichtbar weiterlaufende Präsentations-Dokumente schreiben nicht mehr mit.
 // Online gefunden (Lauf 409): unter esource.praes.crm.v1 schrieben zwei fremde Dokumente im Wechsel (Rückmeldungen 9 und 10 im Wechsel),
 // der Paarvergleich sprang dadurch zurück. Abhilfe: eigener Speicherplatz v2 + Bau-Kennung je Stand.
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { fromThisBuild } from '../../praesentation/src/workspace/storage';
 
-const src = (p: string) => readFile(new URL(`../../${p}`, import.meta.url), 'utf8');
+// wie v338.test.ts: node:fs nur dynamisch laden – sonst scheitert tsc beim Bauen (keine Node-Typen in der App)
+async function src(name: string): Promise<string> {
+  const fsName = 'node:fs';
+  const fs: any = await import(/* @vite-ignore */ fsName);
+  const root = String((globalThis as any).process.cwd()).replace(/\/src\/?.*$/, '');
+  return String(fs.readFileSync(root + '/' + name, 'utf8'));
+}
 
 describe('V350 Präsentation: eine andere Fassung schreibt nicht mit', () => {
   it('Stand derselben Fassung wird übernommen, fremde und ungestempelte nicht', () => {

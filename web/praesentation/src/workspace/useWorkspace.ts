@@ -13,7 +13,7 @@ import { openInNewSlot } from './send';
 import { useEffect, useReducer, useRef } from 'react';
 import * as LU from './layoutUndo';
 import type { Lines, Orientation, ScreenClassId, ScreenSetup } from './screen';
-import { WORKSPACE_KEY, loadWorkspace, newerStored, noteKnown, parseWorkspace, saveWorkspace } from './storage';
+import { WORKSPACE_KEY, fromThisBuild, loadWorkspace, newerStored, noteKnown, parseWorkspace, saveWorkspace, warnForeign } from './storage';
 import * as PL from './pruefliste';
 import { PROBE } from './probe';
 import { type Profile, setProfile } from './profile';
@@ -1693,6 +1693,8 @@ export function useWorkspace() {
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (PROBE || e.key !== WORKSPACE_KEY || !e.newValue) return;
+      // V350 (Lehre 99): Stand einer anderen Fassung nicht übernehmen
+      if (!fromThisBuild(e.newValue)) return warnForeign();
       try {
         const next = parseWorkspace(JSON.parse(e.newValue));
         if (!next) return;

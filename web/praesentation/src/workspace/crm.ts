@@ -81,6 +81,34 @@ export function promoterTurn(items: readonly Feedback[], person: string): { from
   return from <= 6 && to >= 9 ? { from, to } : null;
 }
 
+/**
+ * V350 (Enrico 10:34): Ampel für den NPS gesamt – färbt die Akzente der CRM-Sicht und der Kundenansicht.
+ * Schema: 0 und darunter rot (mindestens so viele Kritiker wie Förderer), +1 bis +29 gelb (mehr Förderer, aber noch
+ * keine starke Empfehlungsbasis), ab +20 grün (Enrico 10:46; über +20 gilt ein NPS gemeinhin als gut). Ohne Bewertungen gelb.
+ */
+export type NpsTone = 'bad' | 'mid' | 'good';
+export const npsTone = (n: number | null): NpsTone => (n === null ? 'mid' : n <= 0 ? 'bad' : n < 20 ? 'mid' : 'good');
+
+/** V350: NPS-Gruppe einer Bewertung – Förderer (Promotor) 9–10, Neutrale 7–8, Kritiker (Opponent) 0–6. */
+export type NpsGroup = 'p' | 'n' | 'k';
+export const npsGroup = (n: number): NpsGroup => (n >= 9 ? 'p' : n >= 7 ? 'n' : 'k');
+/**
+ * V350 (Enrico 11:00): Wechsel der Gruppe zwischen den letzten beiden Bewertungen einer Person (z. B. Kritiker → Förderer
+ * „Vom Opponenten zum Promotor“, Förderer → Neutral …). Ohne Gruppenwechsel oder mit weniger als zwei Bewertungen: null.
+ */
+export function groupTurn(items: readonly Feedback[], person: string): { from: number; to: number; g0: NpsGroup; g1: NpsGroup } | null {
+  const own = items.filter((f) => f.from === person && f.nps !== undefined).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  if (own.length < 2) return null;
+  const from = own[own.length - 2].nps as number;
+  const to = own[own.length - 1].nps as number;
+  const g0 = npsGroup(from);
+  const g1 = npsGroup(to);
+  return g0 === g1 ? null : { from, to, g0, g1 };
+}
+
+/** V350 (Enrico 11:08): Ampel für offene Schleifen – bis 3 grün, 4 bis 8 gelb, ab 9 rot. */
+export const loopTone = (n: number): NpsTone => (n <= 3 ? 'good' : n <= 8 ? 'mid' : 'bad');
+
 /** Vorzeichen immer zeigen: „+11“, „0“, „−20“. */
 export const npsText = (n: number | null): string => (n === null ? '–' : n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
@@ -111,9 +139,12 @@ export function npsBoard(ws: Workspace, project: string | null = null): { total:
 
 // ---------- B3: Rückmeldung ----------
 
-/** Offene Schleifen: erledigt oder verworfen, aber dem Geber noch nicht zurückgemeldet. */
-/** V336: Eine Schleife ist offen, wenn eine Meldung erledigt oder verworfen ist und noch keine Rückmeldung hat. */
-export const isOpenLoop = (f: Feedback): boolean => (f.state === 'done' || f.state === 'dropped') && !f.reply;
+/**
+ * V350 (Enrico 12.12. 09:50/09:57, Fachbegriff „Closing the loop“): Eine Schleife ist offen, sobald eine Rückmeldung
+ * da ist und der Geber noch keine Antwort bekommen hat – sie schließt sich mit „Zurückmelden“. (Vorher V336: erst
+ * offen, wenn erledigt oder verworfen.) Bestätigt eine neue Bewertung die Wirkung (7–10), ist sie keine neue Schleife.
+ */
+export const isOpenLoop = (f: Feedback): boolean => !f.reply && f.state !== 'replied';
 
 /**
  * V336 – eine Regel für „Zurückmelden“ an jeder Stelle (CRM-Sicht und Karte, Leitsatz „gleicher Aufbau“):
@@ -122,8 +153,60 @@ export const isOpenLoop = (f: Feedback): boolean => (f.state === 'done' || f.sta
  */
 export const canReply = (f: Feedback): boolean => !f.project && (isOpenLoop(f) || f.state === 'replied');
 
+/**
+ * V350 (Enrico 11:43): Eine Schleife ist erst geschlossen, wenn der Fall abgeschlossen ist – offen bleibt sie, solange
+ * der Geber noch keine Antwort hat (und die Rückmeldung keine Wirkung bestätigt) oder nach der Antwort die
+ * Nachbefragung aussteht (Wirkungsprüfung offen). Förderer (9–10) brauchen keine Nachbefragung.
+ */
 export const openLoops = (ws: Workspace, project: string | null = null): Feedback[] =>
-  feedbackOf(ws).filter((f) => (f.project ?? null) === project && isOpenLoop(f));
+  feedbackOf(ws).filter((f) => (f.project ?? null) === project && ((isOpenLoop(f) && !confirms(ws, f)) || checkOf(ws, f) === 'open'));
+/** V350: offene Schleifen, die schon beantwortet sind und nur noch auf die Nachbefragung warten. */
+export const waitingLoops = (ws: Workspace, project: string | null = null): Feedback[] => openLoops(ws, project).filter((f) => !!f.reply);
+
+// ---------- V350: Wirkungsprüfung (Erfolgskontrolle durch Nachbefragung) ----------
+
+/** Ein Fall = alle Rückmeldungen derselben Person zum selben Thema, ältste zuerst; jede weitere ist eine neue Runde. */
+export function caseChain(ws: Workspace, f: Feedback): Feedback[] {
+  if (!f.from || !f.topic) return [f];
+  return feedbackOf(ws)
+    .filter((g) => g.from === f.from && g.topic === f.topic && !g.project)
+    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+}
+/** Ergebnis der Wirkungsprüfung nach dieser Rückmeldung: offen (wartet auf neue Bewertung), bestätigt (9–10), verbessert (7–8), neue Runde (0–6). */
+export type CheckState = 'open' | 'ok' | 'better' | 'again';
+export function checkOf(ws: Workspace, f: Feedback): CheckState | null {
+  if (!f.reply?.check) return null;
+  const chain = caseChain(ws, f);
+  const next = chain[chain.indexOf(f) + 1];
+  if (!next) return 'open';
+  if (next.nps === undefined) return 'open';
+  return next.nps >= 9 ? 'ok' : next.nps >= 7 ? 'better' : 'again';
+}
+/** Schließt diese Rückmeldung eine Wirkungsprüfung positiv ab (7–10)? Dann ist sie keine neue offene Schleife. */
+export function confirms(ws: Workspace, f: Feedback): boolean {
+  const chain = caseChain(ws, f);
+  const prev = chain[chain.indexOf(f) - 1];
+  const c = prev ? checkOf(ws, prev) : null;
+  return c === 'ok' || c === 'better';
+}
+/** Laufende Wirkungsprüfungen (zurückgemeldet, neue Bewertung steht aus). */
+export const openChecks = (ws: Workspace): Feedback[] => feedbackOf(ws).filter((f) => !f.project && checkOf(ws, f) === 'open');
+/** Kurzzeichen des Themas („T1“ aus „T1 Einfacher“), sonst die Platznummer. */
+function topicCode(ws: Workspace, id: string): string {
+  const i = topicsOf(ws).findIndex((t) => t.id === id);
+  const m = /^T\d+/.exec(topicsOf(ws)[i]?.name ?? '');
+  return m ? m[0] : `T${i + 1}`;
+}
+/** Fallnummer und Runde, z. B. { code: 'T1.3', round: 2 }: Thema · Fall (Reihenfolge der Fälle im Thema) · Runde im Fall. */
+export function caseLabel(ws: Workspace, f: Feedback): { code: string; round: number } | null {
+  if (!f.topic || !f.from) return null;
+  const firsts = new Map<string, Feedback>();
+  for (const g of feedbackOf(ws).filter((x) => x.topic === f.topic && x.from && !x.project).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)))
+    if (!firsts.has(g.from!)) firsts.set(g.from!, g);
+  const n = [...firsts.keys()].indexOf(f.from) + 1;
+  const chain = caseChain(ws, f);
+  return { code: `${topicCode(ws, f.topic)}.${n}`, round: chain.indexOf(f) + 1 };
+}
 
 // ---------- B4: Themen ----------
 
@@ -246,7 +329,8 @@ export function crmEdit(ws: Workspace, o: CrmOp, now = new Date()): Workspace {
       const text = o.text.trim().slice(0, REPLY_MAX);
       if (!text) return ws;
       const at = now.toISOString();
-      return patchFb(ws, o.id, (f) => ({ ...f, reply: { text, at }, state: 'replied', marks: [...(f.marks ?? []), { at, kind: 'state', text: 'Zurückgemeldet', ...(o.by ? { by: o.by } : {}) }] }), now);
+      // V350: Wer nicht Förderer war (0–8), bekommt nach dem Zurückmelden eine Wirkungsprüfung
+      return patchFb(ws, o.id, (f) => ({ ...f, reply: { text, at, ...(f.nps !== undefined && f.nps <= 8 ? { check: true as const } : {}) }, state: 'replied', marks: [...(f.marks ?? []), { at, kind: 'state', text: 'Zurückgemeldet', ...(o.by ? { by: o.by } : {}) }] }), now);
     }
     case 'unreply':
       return patchFb(ws, o.id, (f) => {
@@ -297,7 +381,8 @@ export function crmEdit(ws: Workspace, o: CrmOp, now = new Date()): Workspace {
       if (!topicById(ws, o.topic)) return ws;
       const at = now.toISOString();
       const feedback = feedbackOf(ws).map((f) =>
-        f.topic === o.topic && f.state !== 'replied' && f.state !== 'done'
+        // V350 (P03 09:45): nur wer noch keine Rückmeldung erhalten hat – Zurückgemeldete bleiben geschlossen
+        f.topic === o.topic && f.state !== 'replied' && f.state !== 'done' && !f.reply
           ? { ...f, state: 'done' as const, changed: at, marks: [...(f.marks ?? []), { at, kind: 'state' as const, text: 'Erledigt – Thema umgesetzt' }] }
           : f,
       );

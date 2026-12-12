@@ -9135,8 +9135,15 @@ export const CRM_TEXT = {
   npsParts: (p: number, n: number, d: number, all: number) => `${p} Förderer · ${n} Neutrale · ${d} Kritiker von ${all}`,
   npsNone: 'Noch keine Empfehlung 0–10 erfasst.',
   loops: 'Offene Schleifen',
-  loopsTerm: 'Offene Schleife = Rückmeldung ist erledigt oder verworfen, aber der Geber hat noch nicht erfahren, was daraus wurde.',
-  loopsNone: 'Keine offenen Schleifen – jeder Geber hat eine Rückmeldung bekommen.',
+  loopsTerm: 'Offene Schleife = Fall noch nicht abgeschlossen: noch keine Antwort an den Geber oder die Nachbefragung steht aus.',
+  /** V350 (Enrico 12.12. 09:57): Wirkungsprüfung = Erfolgskontrolle durch Nachbefragung */
+  checks: 'Wirkungsprüfung',
+  checksTerm: 'Wirkungsprüfung (Erfolgskontrolle) = nach dem Zurückmelden wartet der Fall auf die Nachbefragung (Re-Survey) des Gebers: 9–10 Wirkung bestätigt, 7–8 verbessert, 0–6 neue Runde.',
+  checksMore: (n: number) => `+ ${n} weitere Fälle bei anderen Kunden (hier ausgeblendet)`,
+  checksCount: (n: number) => `${n} ${n === 1 ? 'wartet' : 'warten'} auf Nachbefragung`,
+  checkState: { open: 'wartet auf Nachbefragung', ok: 'Wirkung bestätigt', better: 'verbessert', again: 'neue Runde' } as Record<'open' | 'ok' | 'better' | 'again', string>,
+  caseCode: (code: string, round: number) => `${code} · Runde ${round}`,
+  loopsNone: 'Keine offenen Schleifen – jeder Geber hat eine Antwort und hat neu bewertet.',
   customers: 'Kunden',
   colCustomer: 'Kunde',
   colPersons: 'Ansprechpartner',
@@ -9201,6 +9208,10 @@ export const CRM_TEXT = {
   scoreCalc: (name: string, calc: string) => `Rechenweg Platz 1 (${name}): ${calc}`,
   matrixRule: 'dringend = Ø Anzahl + NPS-Wirkung · wichtig = Ø Kundenwert + Aufwand · hoch ab 3,0',
   quadParts: (u: string, i: string) => `dringend ${u} · wichtig ${i}`,
+  /** V350 (Enrico 10:15): Begründung am neuen Thema im Feld */
+  quadBefore: (q: string) => `vorher: ${q}`,
+  whyUrgent: (u: string, c: number, n: number) => `dringend ${u} = Ø(${c} + ${n})`,
+  whyImportant: (i: string, v: number, e: number) => `wichtig ${i} = Ø(${v} + ${e})`,
   axUrgent: 'dringend',
   axNotUrgent: 'nicht dringend',
   axImportant: 'wichtig',
@@ -9209,6 +9220,14 @@ export const CRM_TEXT = {
   replyLabel: (t: string) => `Rückmeldung an den Geber zu „${t}“`,
   replyPh: 'Was ist aus der Rückmeldung geworden?',
   replied: 'Zurückgemeldet.',
+  /** V350 (P03 09:45): letzte offene Schleife zurückgemeldet */
+  repliedAll: 'Zurückgemeldet – alle Schleifen geschlossen.',
+  repliedAllDemo: (n: number) => `Zurückgemeldet – auch an ${n} weitere Geber. Jetzt fehlt nur noch die Nachbefragung.`,
+  loopsWaiting: (n: number) => `davon ${n} beantwortet – Nachbefragung offen`,
+  loopWaitingState: 'beantwortet – wartet auf Nachbefragung',
+  replyGeneric: 'Danke für Ihre Rückmeldung – wir haben sie bearbeitet.',
+  loopsHidden: (n: number) => `${n} offene Schleifen bei anderen Kunden – hier ausgeblendet, sie gehen mit der nächsten Rückmeldung raus.`,
+  loopsMore: (n: number) => `+ ${n} weitere offene Schleifen bei anderen Kunden (hier ausgeblendet)`,
   replyMiss: 'Bitte schreib, was daraus geworden ist.',
   replyShown: (d: string) => `Zurückgemeldet am ${d}`,
   open: 'Öffnen',
@@ -9229,10 +9248,21 @@ export const CRM_TEXT = {
   topic: 'Thema',
   topicNoneOpt: '– ohne Thema –',
   // Kundenansicht
-  guestOpen: 'Kundenansicht',
+  /** V350 (Enrico 10:24): „Kundenansicht“ passte nicht – der Knopf öffnet das Feedback-Formular des Kunden */
+  guestOpen: 'Feedback geben',
+  guestHintFirst: 'Hier klicken, um Feedback zu geben',
+  guestHintAgain: 'Hier klicken, um die Antwort zu lesen und neu zu bewerten',
   guestOpenTip: 'Große Ansicht „Feedback geben“ für einen Kunden – zeigt sonst nichts von E-Sources',
   guestAs: 'Feedback geben als',
   guestTitle: 'Ihre Meinung zählt',
+  scaleNps: [['bad', 'bis 0'], ['mid', '+1 bis +19'], ['good', 'ab +20']] as const,
+  scaleNpsLabel: 'Farben des NPS: rot bis 0, gelb +1 bis +19, grün ab +20',
+  scaleLoops: [['good', '0 bis 3'], ['mid', '4 bis 8'], ['bad', 'ab 9']] as const,
+  scaleLoopsLabel: 'Farben der offenen Schleifen: grün 0 bis 3, gelb 4 bis 8, rot ab 9',
+  toneTip: 'Farbe der Akzente = NPS gesamt: rot bis 0, gelb +1 bis +19, grün ab +20',
+  guestBack: 'Schließen – zurück ins CRM',
+  guestViewHead: (name: string) => `Bildschirm der Kundin${name ? ` (${name})` : ''}:`,
+  guestViewNote: 'Sie sieht nur dieses Formular – das CRM mit NPS, Scoring und Schleifen bleibt intern.',
   guestFor: (c: string) => `Für ${c}`,
   guestTopic: 'Worum geht es?',
   guestTopicNone: 'Etwas anderes',
@@ -9242,7 +9272,8 @@ export const CRM_TEXT = {
   guestText: 'Ihre Rückmeldung',
   guestSend: 'Senden',
   guestHintClick: 'Hier klicken',
-  guestHintSend: 'Jetzt senden →',
+  guestHintSend: '← Jetzt senden',
+  guestTyping: (name: string) => `${name || 'Die Kundin'} gibt gerade ihr Feedback ein …`,
   guestMiss: 'Bitte wählen Sie eine Zahl von 0 bis 10 und schreiben Sie ein paar Worte.',
   guestThanks: 'Vielen Dank! Ihre Rückmeldung ist angekommen.',
   guestClose: 'Kundenansicht schließen',
@@ -9265,6 +9296,13 @@ export const CRM_TEXT = {
   guestAnswerAt: (d: string) => `empfangen am ${d}`,
   npsBefore: (v: string) => `vorher ${v}`,
   promoter: 'Vom Opponenten zum Promotor',
+  /** V350: alle Gruppenwechsel als Etikett (Opponent = Kritiker 0–6, Neutral 7–8, Promotor = Förderer 9–10) */
+  turnLabel: { kp: 'Vom Opponenten zum Promotor', kn: 'Vom Opponenten zum Neutralen', np: 'Vom Neutralen zum Promotor', pn: 'Vom Promotor zum Neutralen', nk: 'Vom Neutralen zum Opponenten', pk: 'Vom Promotor zum Opponenten' } as Record<string, string>,
+  turnLine: (name: string, from: number, to: number, g0: 'p' | 'n' | 'k', g1: 'p' | 'n' | 'k') => {
+    const f = /^Frau\b/.test(name);
+    const w = { p: f ? 'Förderin' : 'Förderer', n: f ? 'Neutrale' : 'Neutraler', k: f ? 'Kritikerin' : 'Kritiker' };
+    return `${name}: ${from} → ${to} · ${w[g0]} → ${w[g1]}`;
+  },
   promoterTurn: (name: string, from: number, to: number) => (/^Frau\b/.test(name) ? `${name}: ${from} → ${to} · Kritikerin → Förderin` : `${name}: ${from} → ${to} · Kritiker → Förderer`),
   npsCalc: (p: number, d: number, n: number) => {
     const pct = (x: number) => `${((x / n) * 100).toFixed(1).replace('.', ',').replace(',0', '')} %`;

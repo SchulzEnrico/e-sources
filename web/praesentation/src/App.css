@@ -14779,7 +14779,7 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .guest__arrow { font-size: 22px; font-weight: 800; color: #f26a42; animation: guest-nudge 0.9s ease-in-out infinite; }
 .guest__send.is-hint { box-shadow: 0 0 0 4px rgba(228, 82, 44, 0.45), 0 0 26px rgba(228, 82, 44, 0.45); border-color: #e4522c; }
 @keyframes guest-pulse { 50% { box-shadow: 0 0 0 9px rgba(228, 82, 44, 0.12); } }
-@keyframes guest-nudge { 50% { transform: translateX(8px); } }
+@keyframes guest-nudge { 50% { transform: translateX(-8px); } }
 @media (prefers-reduced-motion: reduce) { .guest__scale label.is-hint, .guest__arrow { animation: none; } }
 .guest__nps { overflow: visible; padding-top: 30px; }
 
@@ -14830,3 +14830,193 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 /* V349: Die Kundenansicht steht im vergrößerten Bereich (150 % × 0,8 = 1,2) – 96vh wurden dadurch 115 % der Fensterhöhe,
    der Kopf „Ihre Meinung zählt“ lag oben außerhalb. Jetzt passt der Dialog ins Fenster und rollt innen. */
 .praes__zoom .guest { max-height: 80vh; }
+
+/* V350 (Enrico 09:57): Wirkungsprüfung – Fallnummer und Zustand der Nachbefragung */
+.crm__case { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line, #3a3a42); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.crm__checkline { display: block; margin-top: 4px; }
+.crm__h4 { margin: 18px 0 6px; font-size: 18px; font-weight: 700; }
+.crm__checks { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.crm__check { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line, #3a3a42); }
+.crm__checkstate { margin-left: auto; font-weight: 700; }
+.crm__check.is-ok .crm__checkstate, .crm__check.is-better .crm__checkstate { padding: 2px 10px; border-radius: 999px; background: #1f6f3a; color: #fff; }
+.crm__check.is-again .crm__checkstate { color: var(--accent-ink, #f26a42); }
+:root:not([data-theme='light']) .praes .crm__h4 { font-size: 22px; color: var(--pf-title); }
+
+/* V350 (Enrico 10:02): Scoring | Eisenhower besser verteilt – keine Karte wird künstlich gestreckt (vorher leere Fläche
+   unter der Tabelle), die Eisenhower-Felder wachsen nur mit ihrem Inhalt (leere Felder klein), beide als gleiche Karte. */
+.praes .crm__evalbox--score, .praes .crm__evalbox--matrix { align-self: start; }
+.praes .crm__mx, .praes .crm__mx > .crm__matrix { grid-template-rows: auto; grid-auto-rows: auto; }
+.praes .crm__mx { grid-template-rows: auto auto auto; }
+.praes .crm__mx > .crm__matrix { grid-template-rows: auto auto; }
+.praes .crm__evalbox--matrix .crm__quad { min-height: 5.2em; }
+:root:not([data-theme='light']) .praes .crm__evalbox--matrix {
+  background: linear-gradient(145deg, var(--pf-top), var(--pf-bottom));
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 22px;
+  box-shadow: var(--pf-raised);
+  padding: 14px 18px;
+}
+:root:not([data-theme='light']) .praes .crm__evalbox--matrix .crm__quad { box-shadow: none; background: rgba(255, 255, 255, 0.035); border-radius: 16px; padding: 10px 14px; }
+/* breite Fenster: Eisenhower bekommt mehr Breite, damit die Themen einzeilig bleiben und beide Karten etwa gleich hoch sind */
+@media (min-width: 1400px) { .praes .crm__eval { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+/* V350 (Enrico 10:04): Eisenhower größer (halbe Breite) und Scoring genau so hoch wie Eisenhower – beide Karten
+   gleich hoch, die vier Felder teilen sich die Höhe gleichmäßig, der Rechenweg steht unten in der Scoring-Karte. */
+.praes .crm__eval { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (min-width: 1400px) { .praes .crm__eval { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 720px) { .praes .crm__eval { grid-template-columns: minmax(0, 1fr); } }
+.praes .crm__evalbox--score, .praes .crm__evalbox--matrix { align-self: stretch; display: flex; flex-direction: column; }
+.praes .crm__evalbox--matrix > .crm__mx { flex: 1 1 auto; grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
+.praes .crm__mx > .crm__matrix { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.praes .crm__evalbox--score .crm__calc { margin-top: auto; padding-top: 12px; }
+/* V350 (Enrico 10:08): „Kundenansicht“ markiert wie die anderen Klickwege */
+.crm__guestbtn.is-hint { border-color: #e4522c; box-shadow: 0 0 0 4px rgba(228, 82, 44, 0.35); animation: guest-pulse 1.2s ease-in-out infinite; }
+.crm__kpi--act:has(.crm__guestbtn.is-hint) { padding-top: 40px; }
+@media (prefers-reduced-motion: reduce) { .crm__guestbtn.is-hint { animation: none; } }
+@media (forced-colors: active) { .crm__guestbtn.is-hint { outline: 3px solid Highlight; } }
+/* schmalere Fenster: Scoring etwas breiter, damit die Score-Spalte nicht abgeschnitten wird – beide Karten bleiben gleich hoch */
+@media (min-width: 721px) and (max-width: 1399px) { .praes .crm__eval { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .praes .crm__score th, .praes .crm__score td { padding: 5px 4px; } }
+/* V350 (Enrico 10:09): Änderung im Scoring als „alt → neu“, alter Wert grau, nicht durchgestrichen */
+.crm__from { margin-right: 6px; font-weight: 400; color: var(--muted, #b4b4bc); white-space: nowrap; }
+:root:not([data-theme='light']) .praes .crm__from { color: var(--pf-muted); }
+.crm__score .crm__from { display: block; margin: 0; font-size: 0.8em; line-height: 1.1; }
+/* V350 (Enrico 10:13/10:15): „Umsetzen“ im Feld Sofort; Begründung am neuen Thema */
+.crm__why { display: block; font-size: 0.78em; opacity: 0.85; margin-top: 2px; }
+.crm__why > span { display: block; }
+.crm__wasq { display: block; font-size: 0.78em; opacity: 0.85; }
+.crm__dowrap { display: flex; margin-top: 6px; }
+.crm__dowrap:has(.crm__dobtn.is-hint) { margin-top: 36px; }
+.praes .crm__quad .crm__dobtn { padding: 2px 12px; font-size: 0.85em; }
+/* V350 (Enrico 10:21): „Frau K. gibt gerade ihr Feedback ein …“ – Hinweis über dem Textfeld, Punkte blinken leicht */
+.guest__typing { display: block; margin: 2px 0 6px; font-size: 15px; font-style: italic; color: var(--accent-ink); animation: guest-typing 1.2s ease-in-out infinite; }
+@keyframes guest-typing { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .guest__typing { animation: none; } }
+/* V350 (Enrico 10:24): längerer Hinweis am Knopf „Feedback geben“ – darf zweizeilig sein */
+.crm__kpi--act .crm__hint { white-space: normal; width: max-content; max-width: 15em; text-align: center; line-height: 1.25; }
+.crm__kpi--act:has(.crm__guestbtn.is-hint) { padding-top: 70px; }
+/* V350 (Enrico 10:26): Kundenansicht ist ein eigener Bildschirm – das CRM dahinter ist nicht zu sehen */
+.praes .guest::backdrop { background: #070709; }
+.guest__view { margin: -8px 0 14px 44px; padding: 8px 14px; border-radius: 12px; border: 1px dashed rgba(242, 106, 66, 0.7); font-size: 15px; line-height: 1.35; color: var(--muted, #b4b4bc); }
+.guest__view strong { color: var(--accent-ink); }
+/* V350 (Enrico 10:28): Senden-Zeile bleibt unten im Fenster sichtbar, Fehlermeldung daneben */
+.guest__sendrow { position: sticky; bottom: -32px; z-index: 1; margin: 14px -36px -32px; padding: 12px 36px 18px; background: var(--bg); }
+.guest__sendrow .guest__miss { margin: 0; font-size: 16px; line-height: 1.3; }
+/* V350 (Enrico 10:32): Dank bleibt stehen, Knopf zum Schließen darunter */
+.guest__thanksbox { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.guest__back { margin-top: 34px; }
+/* V350 (Enrico 10:34): Akzente nach NPS gesamt – rot bis 0, gelb +1 bis +29, grün ab +30 (Crm.npsTone).
+   Gilt für CRM-Sicht und Kundenansicht; „neu“ und „Hier klicken“ bleiben rot (Signal, keine Akzentfarbe). */
+:root:not([data-theme='light']) .praes .is-nps-bad { --pf-accent: #e4522c; --tone-bg: #c5341a; --tone-ink: #fff; }
+:root:not([data-theme='light']) .praes .is-nps-mid { --pf-accent: #e0b23a; --tone-bg: #e0b23a; --tone-ink: #111; }
+:root:not([data-theme='light']) .praes .is-nps-good { --pf-accent: #3fbf6a; --tone-bg: #2f9e57; --tone-ink: #fff; }
+.praes .crm[class*='is-nps-'] .crm__stepnum { background: var(--tone-bg); color: var(--tone-ink); }
+.praes .crm[class*='is-nps-'] .crm__evalbox--matrix .crm__quad li::marker { color: var(--pf-accent); }
+.praes .crm[class*='is-nps-'] .crm__quad h4, .praes .crm[class*='is-nps-'] .crm__score thead .crm__w { color: var(--pf-accent); }
+.praes .crm, .praes .guest { transition: border-color 0.4s; }
+/* V350 (Enrico 10:36): Zahlen in der Ampel (NPS je Kunde/gesamt, offene Schleifen) */
+.crm__nps.is-tone-bad, .crm__count.is-tone-bad { color: #f26a42; }
+.crm__nps.is-tone-mid, .crm__count.is-tone-mid { color: #e0b23a; }
+.crm__nps.is-tone-good, .crm__count.is-tone-good { color: #4cc26e; }
+:root[data-theme='light'] .crm__nps.is-tone-bad, :root[data-theme='light'] .crm__count.is-tone-bad { color: #b3321a; }
+:root[data-theme='light'] .crm__nps.is-tone-mid, :root[data-theme='light'] .crm__count.is-tone-mid { color: #8a6400; }
+:root[data-theme='light'] .crm__nps.is-tone-good, :root[data-theme='light'] .crm__count.is-tone-good { color: #1f7a3e; }
+/* V350 (Enrico 10:37): Rahmen der Bereiche in der Ampelfarbe; jede Kachel oben trägt ihre eigene Ampel
+   (NPS gesamt nach NPS, Offene Schleifen nach Anzahl: 0 grün, 1–2 gelb, ab 3 rot) – Überschrift und Rahmen */
+:root:not([data-theme='light']) .praes .is-nps-bad { --tone-rgb: 228, 82, 44; }
+:root:not([data-theme='light']) .praes .is-nps-mid { --tone-rgb: 224, 178, 58; }
+:root:not([data-theme='light']) .praes .is-nps-good { --tone-rgb: 63, 191, 106; }
+/* Enrico 10:38: nicht der Rahmen, sondern ein leuchtender Schatten in der Ampelfarbe hinter den Bereichen
+   (nur am Bildschirm – PDFs dieser Ansicht gibt es nicht, Regel 6.0 betrifft PDFs) */
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__kpi:not(.is-fresh):not(.crm__kpi--act),
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__evalbox--score,
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__evalbox--matrix,
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__table,
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__loops > li:not(.is-fresh),
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__checks > li:not(.is-fresh) { box-shadow: var(--pf-raised), 0 0 12px rgba(var(--tone-rgb), 0.45), 0 0 42px 4px rgba(var(--tone-rgb), 0.38); }
+/* Enrico 10:38: Kachel „Feedback geben“ ganz rechts */
+.praes .crm__kpi--act { margin-left: auto; }
+:root:not([data-theme='light']) .praes .crm .crm__kpi[class*='is-nps-'] .fbq__label { color: var(--pf-accent); }
+
+/* V350 (Enrico 10:40): Kachel „Feedback geben“ steht ganz rechts – Hinweis rechtsbündig, damit nichts aus dem Bild läuft */
+.crm__kpi--act .crm__hint { left: auto; right: 0; transform: none; max-width: 12em; }
+.crm__kpi--act .crm__hint::after { left: auto; right: 64px; }
+
+/* V350 (Enrico 10:41): Leuchten deutlicher und nicht mehr eckig abgeschnitten – die CRM-Sicht rollt selbst
+   (overflow: auto) und schnitt den Schein am Rand ab; mehr Innenabstand gibt ihm Platz */
+.praes .crm { padding: 40px 44px 56px; }
+/* V350 (Enrico 10:43): mehr Abstand zwischen den Bereichen, damit die leuchtenden Schatten nicht ineinanderlaufen */
+.praes .crm { gap: 34px; }
+.praes .crm__kpis { gap: 44px; }
+.praes .crm__eval { column-gap: 52px; row-gap: 44px; }
+/* V350 (Enrico 10:44): Hinweis am Knopf „Feedback geben“ luftiger – breiter, mehr Innenabstand, weniger rund */
+.crm__kpi--act .crm__hint { max-width: 18em; padding: 8px 16px; border-radius: 14px; line-height: 1.4; font-size: 14px; }
+.crm__kpi--act:has(.crm__guestbtn.is-hint) { padding-top: 78px; }
+/* bei 1280 px Breite: weniger Rand und Lücke, damit Scoring und Eisenhower nebeneinander Platz haben */
+@media (max-width: 1399px) {
+  .praes .crm { padding-left: 26px; padding-right: 26px; }
+  .praes .crm__eval { column-gap: 36px; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+  .praes .crm__evalbox--score, :root:not([data-theme='light']) .praes .crm__evalbox--score { padding: 12px 10px; }
+  :root:not([data-theme='light']) .praes .crm__evalbox--matrix { padding: 12px 12px; }
+  .praes .crm__score { font-size: 13px; }
+  .praes .crm__score th, .praes .crm__score td, :root:not([data-theme='light']) .praes .crm__score th, :root:not([data-theme='light']) .praes .crm__score td { padding: 5px 3px; }
+}
+
+/* V350 (Enrico 10:46): Ampel-Schwelle grün ab +20 (crm.ts); „neu“-Markierungen und Ränder der neuen Rückmeldung in der
+   Ampelfarbe – bei gutem NPS alles grün. „Hier klicken“ bleibt rot (Handlungsaufforderung). */
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] { --accent-rgb: var(--tone-rgb); --accent-ink: var(--pf-accent); --pf-glow: 0 0 0 1px rgba(var(--tone-rgb), 0.5), 0 0 34px rgba(var(--tone-rgb), 0.4); }
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__freshtag { border-color: var(--pf-accent); background: rgba(var(--tone-rgb), 0.35); color: #fff; }
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__table tr.is-fresh > *, :root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__score tr.is-fresh > * { background: rgba(var(--tone-rgb), 0.12); }
+:root:not([data-theme='light']) .praes .crm[class*='is-nps-'] .crm__score td.is-changed { color: var(--pf-accent); }
+/* V350 (Enrico 10:46): Kachel „Feedback geben“ bleibt immer neutral – kein Ampel-Schein, neutraler Fokusring */
+:root:not([data-theme='light']) .praes .crm .crm__kpi--act { --pf-accent: #b4b4bc; --tone-rgb: 180, 180, 188; }
+.praes .crm__kpi--act .crm__guestbtn:focus-visible { outline: 3px solid #d8d8de; outline-offset: 3px; }
+/* die Kundenansicht liegt im DOM unter der CRM-Sicht – Ampel-Variablen dort zurücksetzen (bleibt neutral) */
+:root:not([data-theme='light']) .praes .crm .guest { --pf-accent: #e4522c; --accent-rgb: 228, 82, 44; --accent-ink: #f26a42; --tone-rgb: 228, 82, 44; }
+/* V350 (Enrico 10:47): auch der Hinweis an „Feedback geben“ neutral – helle Sprechblase statt Rot */
+.crm__kpi--act .crm__hint { background: #e6e6ea; color: #121214; }
+.crm__kpi--act .crm__hint::after { border-top-color: #e6e6ea; }
+.crm__guestbtn.is-hint { border-color: #d8d8de; box-shadow: 0 0 0 4px rgba(216, 216, 222, 0.3); animation: guest-pulse-neutral 1.2s ease-in-out infinite; }
+@keyframes guest-pulse-neutral { 50% { box-shadow: 0 0 0 9px rgba(216, 216, 222, 0.1); } }
+@media (prefers-reduced-motion: reduce) { .crm__guestbtn.is-hint { animation: none; } }
+/* jede Kachel leuchtet als „neu“ in ihrer eigenen Ampelfarbe */
+:root:not([data-theme='light']) .praes .crm .crm__kpi[class*='is-nps-'] { --accent-rgb: var(--tone-rgb); --pf-glow: 0 0 0 1px rgba(var(--tone-rgb), 0.5), 0 0 34px rgba(var(--tone-rgb), 0.4); }
+/* Umsetzen an jedem Thema der Matrix: dezent, nur im Feld Sofort und mit Hinweis kräftig */
+.praes .crm__quad:not(.is-do) .crm__dobtn { opacity: 0.7; font-size: 0.75em; padding: 1px 10px; }
+.praes .crm__quad .crm__dowrap { margin-top: 4px; }
+/* V350 (Enrico 10:51): „Hier klicken“ am Umsetzen-Knopf in der Matrix rechts daneben – verdeckt keinen Text */
+.crm__dowrap .crm__hint { bottom: auto; top: 50%; left: calc(100% + 10px); transform: translateY(-50%); }
+.crm__dowrap .crm__hint::after { top: 50%; left: auto; right: 100%; margin: -6px 0 0; border-top-color: transparent; border-right-color: #c5341a; }
+.praes .crm__quad .crm__dowrap:has(.crm__dobtn.is-hint) { margin-top: 6px; }
+/* V350 (10:52): Hinweis unter dem Knopf (darunter steht nichts mehr); Umsetzen außerhalb von „Sofort“ erst beim Zeigen/Fokus */
+.crm__dowrap .crm__hint { top: calc(100% + 10px); bottom: auto; left: 50%; transform: translateX(-50%); }
+.crm__dowrap .crm__hint::after { top: auto; bottom: 100%; left: 50%; right: auto; margin: 0 0 0 -6px; border-right-color: transparent; border-top-color: transparent; border-bottom-color: #c5341a; }
+.praes .crm__quad .crm__dowrap:has(.crm__dobtn.is-hint) { margin-bottom: 44px; }
+.praes .crm__quad:not(.is-do) li .crm__dowrap { height: 0; overflow: hidden; margin: 0; opacity: 0; }
+.praes .crm__quad:not(.is-do) li:hover .crm__dowrap, .praes .crm__quad:not(.is-do) li:focus-within .crm__dowrap { height: auto; overflow: visible; margin-top: 4px; opacity: 1; }
+/* V350 (Enrico 10:53): Hinweis doch rechts, aber direkt am Knopf – die Hülle ist nur so breit wie der Knopf */
+.praes .crm__quad .crm__dowrap { display: inline-flex; }
+.crm__dowrap .crm__hint { top: 50%; bottom: auto; left: calc(100% + 12px); transform: translateY(-50%); }
+.crm__dowrap .crm__hint::after { top: 50%; bottom: auto; left: auto; right: 100%; margin: -6px 0 0; border-color: transparent; border-right-color: #c5341a; }
+.praes .crm__quad .crm__dowrap:has(.crm__dobtn.is-hint) { margin-bottom: 0; z-index: 3; }
+/* Umsetzen außerhalb von „Sofort“: ohne Lücke ausgeblendet, per Maus oder Tastatur (Fokus) sichtbar */
+.praes .crm__quad:not(.is-do) li { position: relative; }
+.praes .crm__quad:not(.is-do) li .crm__dowrap { position: absolute; height: auto; overflow: visible; opacity: 0; pointer-events: none; }
+.praes .crm__quad:not(.is-do) li:hover .crm__dowrap, .praes .crm__quad:not(.is-do) li:focus-within .crm__dowrap { position: static; opacity: 1; pointer-events: auto; }
+/* V350 (Enrico 11:00): Etikett nach der Zielgruppe – Promotor grün, Neutral gelb, Opponent rot */
+.crm__promoter.is-to-n { background: #8a6a12; }
+.crm__promoter.is-to-k { background: #9b2a14; }
+.crm__promoterline + .crm__promoterline { margin-top: 2px; }
+/* V350 (Enrico 11:12): Ampel-Skala unter den Kacheln */
+.crm__kpiwrap { display: flex; flex-direction: column; gap: 10px; }
+.crm__scale { list-style: none; margin: 0; padding: 0 0 0 8px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: #d8d8de; }
+.crm__scale li { display: inline-flex; align-items: center; gap: 7px; }
+.crm__dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.crm__dot.is-tone-bad { background: #f26a42; }
+.crm__dot.is-tone-mid { background: #e0b23a; }
+.crm__dot.is-tone-good { background: #4cc26e; }
+.praes .crm__kpis { align-items: stretch; }
+.crm__kpiwrap > .crm__kpi { flex: 1 1 auto; }
+/* V350 (Enrico 11:15): Umsetzen beim Zeigen schwebt rechts über dem Thema – nichts verspringt, der Bereich wächst nicht */
+.praes .crm__quad:not(.is-do) li .crm__dowrap,
+.praes .crm__quad:not(.is-do) li:hover .crm__dowrap,
+.praes .crm__quad:not(.is-do) li:focus-within .crm__dowrap { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin: 0; z-index: 2; }
+.praes .crm__quad:not(.is-do) li .crm__dobtn { background: var(--pf-bottom, #0d0d10); opacity: 1; }

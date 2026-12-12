@@ -7,8 +7,12 @@ const Q = typeof window !== 'undefined' ? new URLSearchParams(window.location.se
 export const PRAES_FROZEN = import.meta.env?.VITE_PRAES === '1';
 /** Läuft diese Seite im Demo-Bereich „Beispiel-CRM“? */
 export const DEMO = PRAES_FROZEN || Q?.get('demo') === 'crm';
-/** Eigener Speicherplatz des Demo-Bereichs (die eingefrorene Fassung hat ihren eigenen – ihr Datenstand ändert sich nicht mit). */
-export const DEMO_KEY = PRAES_FROZEN ? 'esource.praes.crm.v1' : 'esource.demo.crm.v1';
+/**
+ * Eigener Speicherplatz des Demo-Bereichs (die eingefrorene Fassung hat ihren eigenen – ihr Datenstand ändert sich nicht mit).
+ * V350 (Lehre 99): Präsentation jetzt `v2` – unter `v1` schrieben ältere, unsichtbar weiterlaufende Präsentations-Dokumente
+ * (andere Chats im eingebauten Browser) im Wechsel hin und her; mit neuem Platz erreicht ihr alter Code den Stand nicht mehr.
+ */
+export const DEMO_KEY = PRAES_FROZEN ? 'esource.praes.crm.v2' : 'esource.demo.crm.v1';
 /** V337 (Doc P-02 Q2/Q3): Der Demo-Bereich startet abgespeckt – nur die CRM-Sicht; mit ?voll gleich die ganze Anwendung. */
 export const PRAES_START = DEMO && !Q?.has('voll');
 /** Kennzeichnung an allem Erfundenen. */

@@ -49,9 +49,12 @@ export function scoreRows(ws: Workspace): ScoreRow[] {
   const all = feedbackOf(ws);
   const pairRank = new Map(topicRank(ws).map((r) => [r.topic.id, r.rank]));
   const rows = topicsOf(ws).map((t) => {
-    const items = all.filter((f) => f.topic === t.id);
+    const allItems = all.filter((f) => f.topic === t.id);
+    // V350: Anzahl und Kundenwert zählen Fälle (je Person einer), nicht jede Bewertung – eine Nachbefragung ist kein neues Feedback
+    const seen = new Set<string>();
+    const items = allItems.filter((f) => (f.from ? (seen.has(f.from) ? false : (seen.add(f.from), true)) : true));
     // V349: Kritiker nach der letzten Bewertung je Person (wie der NPS) – wer zum Förderer wurde, zählt nicht mehr
-    const critics = lastScores(items).filter((x) => x <= 6).length;
+    const critics = lastScores(allItems).filter((x) => x <= 6).length;
     const vals = items.map((f) => ABC_POINTS[DEMO_ABC[customerOf(ws, f) ?? ''] ?? 'C']);
     // Durchschnitt kaufmännisch gerundet: (Summe·2 + n) div (2n)
     const pValue = vals.length ? clamp(Math.floor((2 * vals.reduce((a, b) => a + b, 0) + vals.length) / (2 * vals.length))) : 1;

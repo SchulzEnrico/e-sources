@@ -50,7 +50,7 @@ describe('Präsentation als eigene Kopie', () => {
     expect(cfg).toContain("outDir: '../dist/praesentation'");
     expect(cfg).toContain("publicDir: '../public'");
     const dm = await src('praesentation/src/workspace/demoMode.ts');
-    expect(dm).toContain("PRAES_FROZEN ? 'esource.praes.crm.v1' : 'esource.demo.crm.v1'");
+    expect(dm).toContain("PRAES_FROZEN ? 'esource.praes.crm.v2' : 'esource.demo.crm.v1'");
   });
   it('Pfade zu Paketen gehen eine Ebene höher als in der App (web/node_modules)', async () => {
     const pf = await src('praesentation/src/components/ProjectForms.tsx');

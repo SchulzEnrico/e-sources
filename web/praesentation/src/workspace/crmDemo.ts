@@ -3,7 +3,7 @@
  * Adresse mit `?demo=crm`: eigener Speicher (nie Enricos echte Arbeitsfläche), kein Abgleich (wie LOCAL_DEV),
  * kein Aufräumen des Gerätespeichers, keine Prüfliste. „Demo zurücksetzen“ legt den Ausgangsstand neu an.
  * Beispieldaten aus Abschnitt D: 9 widersprüchliche Rückmeldungen von 6 Beispielkunden zu 6 Themen,
- * NPS +11, Rangfolge T2 · T4 · T3 · T6 · T1 · T5. Alles „Beispiel – fiktiv“.
+ * NPS +11, Rangfolge T2 · T4 · T3 · T1 · T6 · T5 (seit V350: T6 = Einfacher, T1 = Outlook-Kalender). Alles „Beispiel – fiktiv“.
  */
 import type { Feedback, Person, Workspace } from './types';
 import { crmEdit } from './crm';
@@ -29,28 +29,58 @@ export const DEMO_PERSONS: readonly (Pick<Person, 'id' | 'name' | 'customer'>)[]
 export const DEMO_GUEST = 'dp-k';
 
 export const DEMO_TOPICS: readonly { id: string; name: string }[] = [
-  { id: 'dt-1', name: 'T1 Einfacher' },
+  // V350 (Enrico 10:54): „Einfacher“ kam zuletzt dazu und trägt die letzte Ordnungszahl (T6); Outlook-Kalender wird T1
+  { id: 'dt-6', name: 'T1 Outlook-Kalender' },
   { id: 'dt-2', name: 'T2 Mehr im Notizblock' },
   { id: 'dt-3', name: 'T3 Offline unterwegs' },
   { id: 'dt-4', name: 'T4 Team-Daten' },
   { id: 'dt-5', name: 'T5 Nur auf dem Gerät' },
-  { id: 'dt-6', name: 'T6 Outlook-Kalender' },
+  { id: 'dt-1', name: 'T6 Einfacher' },
 ];
 /** Vorbereitete Rangfolge (oben zuerst) – jedes höhere Thema gewinnt seinen Vergleich (2 · 0). */
 const ORDER = ['dt-2', 'dt-4', 'dt-3', 'dt-6', 'dt-1', 'dt-5'];
 
-type Row = { from: string; topic: string; text: string; nps: number; kind: Feedback['kind']; state: Feedback['state']; reply?: string };
-/** Die 9 Rückmeldungen aus Abschnitt D – mit Zuständen, damit Board und „offene Schleifen“ etwas zeigen. */
+type Row = { from: string; topic: string; text: string; nps: number; kind: Feedback['kind']; state: Feedback['state']; reply?: string; check?: true; d?: number };
+/**
+ * V350 (Enrico 11:00/11:05): Ausgangsstand mit offenen Schleifen – die älteren Rückmeldungen sind bearbeitet, die Antwort
+ * an den Geber ist vorbereitet (DEMO_REPLIES), aber noch nicht raus. „Zurückmelden“ bei Frau K. schickt alle mit.
+ * Drei frühere Fälle zeigen schon eine Nachbefragung (Pendant zu „Vom Opponenten zum Promotor“): Herr I. 4 → 9,
+ * Frau C. 7 → 5, Herr H. 9 → 7. NPS gesamt bleibt +11 (4 Förderer · 2 Neutrale · 3 Kritiker von 9).
+ */
 export const DEMO_FEEDBACK: readonly Row[] = [
   { from: 'dp-a', topic: 'dt-1', text: 'Zu viele Knöpfe – neue Kollegen finden sich nicht zurecht.', nps: 6, kind: 'wish', state: 'seen' },
   { from: 'dp-b', topic: 'dt-2', text: 'Ich brauche Tabellen und Vorlagen direkt in Notizen.', nps: 9, kind: 'wish', state: 'done' },
-  { from: 'dp-c', topic: 'dt-4', text: 'Wir wollen Kundendaten im Team teilen.', nps: 7, kind: 'wish', state: 'planned' },
+  { from: 'dp-c', topic: 'dt-4', text: 'Wir wollen Kundendaten im Team teilen.', nps: 7, kind: 'wish', state: 'replied', reply: 'Danke! Eine erste gemeinsame Kundenliste ist da – Team-Daten folgen.', check: true },
   { from: 'dp-d', topic: 'dt-5', text: 'Kundendaten dürfen unser Gerät nicht verlassen.', nps: 8, kind: 'wish', state: 'seen' },
-  { from: 'dp-e', topic: 'dt-3', text: 'Im Außendienst habe ich oft kein Netz – trotzdem arbeiten.', nps: 10, kind: 'wish', state: 'replied', reply: 'Danke! ESources arbeitet ohne Netz weiter und gleicht ab, sobald wieder Verbindung besteht.' },
+  { from: 'dp-e', topic: 'dt-3', text: 'Im Außendienst habe ich oft kein Netz – trotzdem arbeiten.', nps: 10, kind: 'wish', state: 'done' },
   { from: 'dp-f', topic: 'dt-1', text: 'Schön gestaltet, aber zu viele Einstellungen.', nps: 5, kind: 'wish', state: 'dropped' },
-  { from: 'dp-g', topic: 'dt-6', text: 'Termine aus Outlook sollen von selbst erscheinen.', nps: 9, kind: 'wish', state: 'new' },
-  { from: 'dp-h', topic: 'dt-2', text: 'Mehr Ansichten für Projekte, gern noch eine Zeitleiste.', nps: 9, kind: 'wish', state: 'done' },
-  { from: 'dp-i', topic: 'dt-4', text: 'Eine gemeinsame Kundenliste statt Excel-Dateien.', nps: 4, kind: 'bug', state: 'new' },
+  { from: 'dp-g', topic: 'dt-6', text: 'Termine aus Outlook sollen von selbst erscheinen.', nps: 9, kind: 'wish', state: 'planned' },
+  { from: 'dp-h', topic: 'dt-2', text: 'Mehr Ansichten für Projekte, gern noch eine Zeitleiste.', nps: 9, kind: 'wish', state: 'replied', reply: 'Danke! Die Zeitleiste für Projekte ist da.' },
+  { from: 'dp-i', topic: 'dt-4', text: 'Eine gemeinsame Kundenliste statt Excel-Dateien.', nps: 4, kind: 'bug', state: 'replied', reply: 'Danke! Eine erste gemeinsame Kundenliste ist ab sofort da.', check: true },
+  // Nachbefragungen (zweite Bewertung derselben Person zum selben Thema)
+  { from: 'dp-i', topic: 'dt-4', text: 'Die gemeinsame Kundenliste hilft uns schon jetzt sehr.', nps: 9, kind: 'wish', state: 'replied', reply: 'Danke, Herr I.! Das freut uns.', d: 2 },
+  { from: 'dp-c', topic: 'dt-4', text: 'Für unser Team reicht das noch nicht – Team-Daten fehlen weiter.', nps: 5, kind: 'wish', state: 'seen', d: 2 },
+  { from: 'dp-h', topic: 'dt-2', text: 'Die Zeitleiste ist da, aber noch etwas umständlich.', nps: 7, kind: 'wish', state: 'seen', d: 1 },
+];
+/** V350: vorbereitete Antworten für die offenen Schleifen – gehen mit „Zurückmelden“ bei Frau K. raus (Schlüssel = Absender + Thema). */
+export const DEMO_REPLIES: Record<string, string> = {
+  'dp-a:dt-1': 'Danke, Frau A.! Die Ansicht ist aufgeräumt – weniger Knöpfe, das Wichtige auf einen Blick.',
+  'dp-b:dt-2': 'Danke, Herr B.! Tabellen und Vorlagen im Notizblock sind eingeplant – wir melden uns, sobald sie da sind.',
+  'dp-c:dt-4': 'Danke, Frau C.! Team-Daten sind als Nächstes dran – wir melden uns zum Start.',
+  'dp-d:dt-5': 'Danke, Herr D.! Ihre Kundendaten bleiben auf Ihrem Gerät – das gilt weiter.',
+  'dp-e:dt-3': 'Danke, Herr E.! Arbeiten ohne Netz ist eingeplant – wir melden uns zum Start.',
+  'dp-f:dt-1': 'Danke, Frau F.! Wir haben aufgeräumt – weniger Einstellungen, das Wichtige auf einen Blick.',
+  'dp-g:dt-6': 'Danke, Frau G.! Outlook-Termine sind eingeplant.',
+  'dp-h:dt-2': 'Danke, Herr H.! Wir machen die Zeitleiste einfacher.',
+};
+/** V350 (Enrico 11:05): Nachbefragung am Ende – mit dem zweiten Feedback von Frau K. bewerten auch Frau A. und Frau F. neu. */
+export const DEMO_RESURVEY_END: readonly { from: string; topic: string; nps: number; text: string }[] = [
+  { from: 'dp-a', topic: 'dt-1', nps: 9, text: 'Endlich weniger Knöpfe – neue Kollegen kommen jetzt gut zurecht.' },
+  { from: 'dp-f', topic: 'dt-1', nps: 8, text: 'Schon besser – ein paar Einstellungen sind mir noch zu viel.' },
+  // V350 (Enrico 11:43): nebenbei kommen auch die übrigen Nachbefragungen an – danach sind alle Schleifen geschlossen
+  { from: 'dp-d', topic: 'dt-5', nps: 9, text: 'Gut zu wissen, dass unsere Daten auf dem Gerät bleiben.' },
+  { from: 'dp-c', topic: 'dt-4', nps: 7, text: 'Danke für die klare Auskunft – wir warten auf die Team-Daten.' },
+  { from: 'dp-h', topic: 'dt-2', nps: 8, text: 'Schön, dass die Zeitleiste einfacher wird.' },
 ];
 
 /**
@@ -99,9 +129,9 @@ export function crmDemoWorkspace(now = new Date()): Workspace {
   let ws: Workspace = { ...base, persons, topics: DEMO_TOPICS.map((t, i) => ({ ...t, at: day(30 - i) })) };
   for (let i = 0; i < ORDER.length; i++) for (let j = i + 1; j < ORDER.length; j++) ws = crmEdit(ws, { op: 'pair', a: ORDER[i], b: ORDER[j], score: 2 }, now);
   const feedback: Feedback[] = DEMO_FEEDBACK.map((r, i) => {
-    const at = day(20 - i * 2, 10);
+    const at = r.d !== undefined ? day(r.d, 10) : day(20 - i * 2, 10);
     const f: Feedback = { id: `df-${i + 1}`, kind: r.kind, title: r.text, state: r.state, at, from: r.from, nps: r.nps, topic: r.topic, what: r.text };
-    if (r.reply) f.reply = { text: r.reply, at: day(3, 11) };
+    if (r.reply) f.reply = { text: r.reply, at: r.d !== undefined ? day(r.d - 0.5, 11) : day(3, 11), ...(r.check ? { check: true as const } : {}) };
     return f;
   });
   return { ...ws, feedback };

@@ -912,7 +912,7 @@ export function parseFeedback(v: unknown): Feedback[] {
     if (typeof r.from === 'string' && r.from) f.from = r.from;
     if (typeof r.nps === 'number' && Number.isInteger(r.nps) && r.nps >= 0 && r.nps <= 10) f.nps = r.nps;
     if (typeof r.topic === 'string' && r.topic) f.topic = r.topic;
-    if (isObj(r.reply) && isIso(r.reply.at) && str(r.reply.text, TEXT_MAX)) f.reply = { text: str(r.reply.text, TEXT_MAX)!, at: r.reply.at as string };
+    if (isObj(r.reply) && isIso(r.reply.at) && str(r.reply.text, TEXT_MAX)) f.reply = { text: str(r.reply.text, TEXT_MAX)!, at: r.reply.at as string, ...(r.reply.check === true ? { check: true as const } : {}) };
     out.push(f);
   }
   // „ähnlich“ nur auf vorhandene Meldungen

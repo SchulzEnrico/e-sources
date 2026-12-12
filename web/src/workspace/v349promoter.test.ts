@@ -2,7 +2,7 @@
 // letzte Bewertung je Person, „Umsetzen“ (Thema umgesetzt, Schleifen offen), Rückmeldung, zweites Feedback (9).
 import { describe, expect, it } from 'vitest';
 import { DEMO_GUEST, DEMO_GUEST_CARD, DEMO_GUEST_CARD2, DEMO_GUEST_REPLY, crmDemoWorkspace } from '../../praesentation/src/workspace/crmDemo';
-import { crmEdit, lastScores, npsBoard, openLoops, parseTopics, promoterTurn, topicsOf } from '../../praesentation/src/workspace/crm';
+import { caseLabel, checkOf, waitingLoops, crmEdit, lastScores, npsBoard, openChecks, openLoops, parseTopics, promoterTurn, topicsOf } from '../../praesentation/src/workspace/crm';
 import { scoreMatrix, scoreRows, tenths } from '../../praesentation/src/workspace/scoring';
 import type { Feedback, Workspace } from '../../praesentation/src/workspace/types';
 
@@ -35,21 +35,43 @@ describe('V349 Vom Opponenten zum Promotor', () => {
     expect(promoterTurn(S4.feedback ?? [], DEMO_GUEST)).toEqual({ from: 3, to: 9 });
     expect(promoterTurn(S1.feedback ?? [], DEMO_GUEST)).toBeNull();
   });
-  it('Umsetzen: T1 umgesetzt, Schleifen 3 → 5, nach dem Zurückmelden 4', () => {
-    expect(openLoops(S1).length).toBe(3);
-    expect(openLoops(S2).length).toBe(5);
-    expect(openLoops(S3).length).toBe(4);
+  // V350 (Enrico 11:02–11:08): Ausgangsstand 8 offene Schleifen (ältere Fälle, Antworten vorbereitet), die Kundin kommt dazu
+  // V350 (Enrico 11:43): die Schleife schließt erst die Nachbefragung – nach „Zurückmelden“ wartet sie noch
+  it('Schleifen: Start 8, mit der Kundin 9; ihre Schleife bleibt offen bis zur Nachbefragung', () => {
+    expect(openLoops(WS).length).toBe(8);
+    expect(openLoops(S1).length).toBe(9);
+    expect(openLoops(S2).some((f) => f.id === 'dz1')).toBe(true);
+    expect(waitingLoops(S3).some((f) => f.id === 'dz1')).toBe(true);
+    expect(openLoops(S4).some((f) => f.id === 'dz1')).toBe(false);
+    expect(openLoops(S4).some((f) => f.id === 'dz2')).toBe(false);
     expect(topicsOf(S2).find((t) => t.id === 'dt-1')?.done).toBe(true);
     expect(parseTopics(JSON.parse(JSON.stringify(topicsOf(S2)))).find((t) => t.id === 'dt-1')?.done).toBe(true);
   });
-  it('Scoring/Eisenhower: T1 raus aus Rang und Matrix, grau mit 3,5 bzw. 3,6', () => {
+  it('Scoring/Eisenhower: T6 raus aus Rang und Matrix, grau mit 3,5 bzw. 3,3 (V350: Anzahl zählt Fälle, die Nachbefragung ist keiner)', () => {
     const r2 = scoreRows(S2);
-    expect(r2.map((r) => `${r.rank}:${r.name.slice(0, 2)} ${tenths(r.score10)}`).join(' · ')).toBe('1:T2 3,3 · 2:T4 3,1 · 3:T3 3,0 · 4:T6 2,8 · 5:T5 1,8 · 0:T1 3,5');
+    expect(r2.map((r) => `${r.rank}:${r.name.slice(0, 2)} ${tenths(r.score10)}`).join(' · ')).toBe('1:T2 3,3 · 2:T4 3,1 · 3:T3 3,0 · 4:T1 2,8 · 5:T5 1,8 · 0:T6 3,5');
     expect(scoreMatrix(r2).do).toEqual([]);
     const t1 = scoreRows(S4).find((r) => r.id === 'dt-1')!;
-    expect([t1.pCount, t1.pValue, t1.pNps, t1.pEffort, tenths(t1.score10), t1.done]).toEqual([4, 4, 3, 3, '3,6', true]);
+    expect([t1.pCount, t1.pValue, t1.pNps, t1.pEffort, tenths(t1.score10), t1.done]).toEqual([3, 4, 3, 3, '3,3', true]);
   });
   it('Texte heißen „ESources“, nicht „E-Sources“', () => {
     expect(`${DEMO_GUEST_CARD.text} ${DEMO_GUEST_CARD2.text} ${DEMO_GUEST_REPLY}`).not.toMatch(/E-Sources/);
+  });
+  // V350 (Enrico 09:57–10:00): Wirkungsprüfung (Erfolgskontrolle durch Nachbefragung)
+  it('Wirkungsprüfung: nach Zurückmelden offen, die 9 bestätigt, Fall T6.3 Runde 1/2', () => {
+    const fk = (ws: Workspace, id: string) => (ws.feedback ?? []).find((f) => f.id === id)!;
+    expect(openChecks(S2).some((f) => f.id === 'dz1')).toBe(false);
+    expect(checkOf(S3, fk(S3, 'dz1'))).toBe('open');
+    expect(openChecks(S3).some((f) => f.id === 'dz1')).toBe(true);
+    expect(checkOf(S4, fk(S4, 'dz1'))).toBe('ok');
+    expect(openChecks(S4).some((f) => f.id === 'dz1')).toBe(false);
+    expect(caseLabel(S4, fk(S4, 'dz1'))).toEqual({ code: 'T6.3', round: 1 });
+    expect(caseLabel(S4, fk(S4, 'dz2'))).toEqual({ code: 'T6.3', round: 2 });
+    const S4b = add(S3, 'dz2', '2026-12-17T09:10:00Z', 7, 'besser');
+    expect(checkOf(S4b, fk(S4b, 'dz1'))).toBe('better');
+    expect(openLoops(S4b).some((f) => f.id === 'dz2')).toBe(false);
+    const S4c = add(S3, 'dz2', '2026-12-17T09:10:00Z', 4, 'immer noch zu viel');
+    expect(checkOf(S4c, fk(S4c, 'dz1'))).toBe('again');
+    expect(openLoops(S4c).some((f) => f.id === 'dz2')).toBe(true);
   });
 });

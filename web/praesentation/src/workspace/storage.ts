@@ -33,7 +33,7 @@ import { type FocusRule, fixRule } from './focus';
 import { RELOAD_STEPS, RULER_COLORS, RULER_DEFAULT, defaultWorkspace, isArrangement, newId } from './workspace';
 import { demoWorkspace } from './demo';
 import { PROBE, probeWorkspace } from './probe';
-import { DEMO, DEMO_KEY } from './demoMode';
+import { DEMO, DEMO_KEY, PRAES_FROZEN } from './demoMode';
 import { crmDemoWorkspace, refreshDemoPersons } from './crmDemo';
 import { parseLayoutKey } from './screen';
 import { fixDelegated, parseNoteViews, parseNotes } from './notes';
@@ -550,6 +550,8 @@ function loadDemo(): Workspace {
   try {
     const raw = localStorage.getItem(KEY);
     HOLD.known = raw;
+    // V350 (Enrico 12.12. 09:45): die Präsentation erscheint nach jedem Laden/Neuladen im Ausgangsstand
+    if (PRAES_FROZEN) return crmDemoWorkspace();
     const parsed = raw ? parseWorkspace(JSON.parse(raw)) : null;
     return parsed ? refreshDemoPersons(parsed) : crmDemoWorkspace();
   } catch {
@@ -651,7 +653,7 @@ export function storeImported(ws: Workspace): void {
   // ein bewusster Import ist wieder ein gewollter Stand
   clearLoadFailed();
   try {
-    HOLD.known = JSON.stringify(ws);
+    HOLD.known = stampBuild(ws);
     localStorage.setItem(KEY, HOLD.known);
     const now = Date.now();
     saveSyncMeta({ changedAt: now, syncedAt: now });
@@ -699,6 +701,34 @@ export function keepDeviceFields(remote: Workspace, local: Workspace): Workspace
  * führte dann nicht mehr zusammen, sondern überschrieb, was ein anderes Fenster inzwischen gespeichert hatte
  * (so ging Prüfpunkt 142 verloren). Jetzt hängt er an `globalThis` und überlebt das Neuladen.
  */
+/**
+ * V350 (Lehre 99, Regel „Eine andere Fassung schreibt nicht mit“): In der Präsentation trägt jeder gespeicherte Stand die
+ * Bau-Kennung (`_b`). Stände einer anderen Fassung (älteres Dokument, das unbemerkt weiterläuft) werden weder übernommen
+ * noch zusammengeführt – sonst schaukeln sich zwei Fassungen gegenseitig hoch und die neue Rückmeldung geht verloren.
+ * Gleiche Fassung in zwei Fenstern gleicht sich weiter ab.
+ */
+export const PRAES_BUILD: string = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : 'dev';
+/** Gespeicherter Stand mit Bau-Kennung (nur Präsentation). */
+export function stampBuild(ws: Workspace): string {
+  return JSON.stringify(DEMO ? { ...ws, _b: PRAES_BUILD } : ws);
+}
+/** Stammt der gespeicherte Stand von dieser Fassung? Außerhalb der Präsentation immer ja. */
+export function fromThisBuild(raw: string | null, build: string = PRAES_BUILD, demo: boolean = DEMO): boolean {
+  if (!demo || raw === null) return true;
+  try {
+    return (JSON.parse(raw) as { _b?: unknown })._b === build;
+  } catch {
+    return false;
+  }
+}
+let warnedForeign = false;
+/** Einmal je Dokument in der Konsole melden, dass eine andere Fassung mitschreibt (Lehre 98/99). */
+export function warnForeign(): void {
+  if (warnedForeign) return;
+  warnedForeign = true;
+  console.warn('[E-Sources] Ein anderes Präsentations-Dokument (andere Fassung) schreibt mit – wird nicht übernommen. Alte Fenster/Tabs schließen.');
+}
+
 const HOLD = ((globalThis as { __esStoreHold?: { known: string | null } }).__esStoreHold ??= { known: null });
 /** V303: ein anderes Fenster hat gespeichert und dieses hat es übernommen (storage-Ereignis, Aufwachen). */
 export function noteKnown(raw: string | null): void {
@@ -708,6 +738,7 @@ export function noteKnown(raw: string | null): void {
 export function newerStored(): string | null {
   try {
     const cur = localStorage.getItem(KEY);
+    if (cur !== null && !fromThisBuild(cur)) return (warnForeign(), null);
     return cur !== null && HOLD.known !== null && cur !== HOLD.known ? cur : null;
   } catch {
     return null;
@@ -725,15 +756,16 @@ export function saveWorkspace(ws: Workspace): Workspace {
   if (loadFailed()) return ws;
   try {
     let out = ws;
-    let next = JSON.stringify(ws);
+    let next = stampBuild(ws);
     const prev = localStorage.getItem(KEY);
     if (prev === next) return ((HOLD.known = prev), ws); // nichts geändert (z. B. direkt nach dem Laden)
-    if (prev !== null && HOLD.known !== null && prev !== HOLD.known) {
+    // V350: Stand einer anderen Fassung nie zusammenführen – dieser Stand gilt
+    if (prev !== null && HOLD.known !== null && prev !== HOLD.known && fromThisBuild(prev)) {
       const base = parseWorkspace(JSON.parse(HOLD.known));
       const theirs = parseWorkspace(JSON.parse(prev));
       if (base && theirs) {
         out = mergeStale(base, ws, theirs);
-        next = JSON.stringify(out);
+        next = stampBuild(out);
         if (next === prev) return ((HOLD.known = prev), out);
       }
     }

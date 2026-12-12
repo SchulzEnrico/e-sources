@@ -13,7 +13,7 @@ import type { Feedback, FeedbackTopic, Workspace } from '../workspace/types';
 import * as Crm from '../workspace/crm';
 import * as Fb from '../workspace/feedback';
 import { DEMO, FICTIVE, PRAES_FROZEN, demoUrl, realUrl } from '../workspace/demoMode';
-import { DEMO_GUEST, DEMO_GUEST_CARD, DEMO_GUEST_CARD2, DEMO_GUEST_REPLY, DEMO_REAL, crmDemoWorkspace } from '../workspace/crmDemo';
+import { DEMO_GUEST, DEMO_GUEST_CARD, DEMO_GUEST_CARD2, DEMO_GUEST_REPLY, DEMO_REAL, DEMO_REPLIES, DEMO_RESURVEY_END, crmDemoWorkspace } from '../workspace/crmDemo';
 import { newId } from '../workspace/workspace';
 import { CRM_TEXT as R } from '../workspace/terms';
 import * as Sc from '../workspace/scoring';
@@ -48,9 +48,24 @@ function Flash(props: { m: { text: string; undo?: () => void } | null; focus?: b
   );
 }
 
+/** V350 (Enrico 11:12): Ampel-Skala unter einer Kachel – Punkt in der Ampelfarbe, Wert in heller Schrift. */
+function Scale(props: { items: readonly (readonly [Crm.NpsTone, string])[]; label: string }) {
+  return (
+    <ul className="crm__scale" aria-label={props.label}>
+      {props.items.map(([tone, text]) => (
+        <li key={tone}>
+          <span className={`crm__dot is-tone-${tone}`} aria-hidden="true" />
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function NpsBadge(props: { v: Crm.NpsValue; big?: boolean }) {
   const n = props.v.nps;
-  const tone = n === null ? '' : n > 0 ? ' is-up' : n < 0 ? ' is-down' : ' is-zero';
+  // V350 (Enrico 10:36): jede NPS-Zahl in der Ampel der Akzente – rot bis 0, gelb +1 bis +29, grün ab +30
+  const tone = n === null ? '' : ` is-tone-${Crm.npsTone(n)}`;
   return <span className={`crm__nps${props.big ? ' crm__nps--big' : ''}${tone}`}>{Crm.npsText(n)}</span>;
 }
 
@@ -58,6 +73,13 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
   const { ws, dispatch, say } = props;
   const board = Crm.npsBoard(ws);
   const loops = Crm.openLoops(ws);
+  const guestOwn = DEMO ? Fb.feedbackOf(ws).filter((f) => f.from === DEMO_GUEST) : [];
+  const guestHint = DEMO && (ws.persons ?? []).some((p) => p.id === DEMO_GUEST) && (guestOwn.length === 0 || guestOwn.some((f) => Crm.checkOf(ws, f) === 'open'));
+  const waiting = Crm.waitingLoops(ws);
+  // V350: alle Fälle mit Wirkungsprüfung (offen und entschieden), neueste zuerst
+  const checkedAll = Fb.feedbackOf(ws).filter((f) => !f.project && Crm.checkOf(ws, f)).sort((a, b) => (b.reply?.at ?? '').localeCompare(a.reply?.at ?? ''));
+  // V350 (Enrico 11:18): im Demo unten nur die Fälle der Kundin – die übrigen zählen oben mit, verwirren hier aber
+  const checked = DEMO ? checkedAll.filter((f) => f.from === DEMO_GUEST) : checkedAll;
   const rows = Crm.topicRank(ws);
   const [cmp, setCmp] = useState<string | null>(null);
   // V338 (Präsentation, Lehre 77): Während einer Vergleichsrunde bleibt die Reihenfolge der Themen stehen – sonst
@@ -103,13 +125,13 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
   };
   const freshOn = !!fresh && Fb.feedbackOf(ws).some((f) => f.id === fresh.id);
   // V349 (Bestellung P02 09:10): „Vom Opponenten zum Promotor“ – die letzte Bewertung der Person springt von 0–6 auf 9–10
-  const turn = freshOn ? Crm.promoterTurn(Fb.feedbackOf(ws), fresh!.person) : null;
-  const turnName = turn ? Crm.personOf(ws, fresh!.person)?.name ?? '' : '';
   const oldNps = (now: number | null, was: number | null | undefined) =>
-    freshOn && npsBefore && was !== undefined && was !== now ? <span className="crm__was">{Crm.npsText(was)}</span> : null;
+    // V350: ohne alten Wert (Kunde war neu) kein durchgestrichener Strich
+    freshOn && npsBefore && was !== undefined && was !== null && was !== now ? <span className="crm__was">{Crm.npsText(was)}</span> : null;
   // V349: „Umsetzen“ steht am obersten noch nicht umgesetzten Thema der Rangfolge; im Demo markiert, wenn die Kundin dort Feedback gab
-  const doRow = rows.find((r) => !r.topic.done);
-  const doHint = DEMO && !cmp && !!doRow && doRow.rank === 1 && doRow.items.some((f) => f.from === DEMO_GUEST);
+  // V350 (Enrico 10:13): „Umsetzen“ steht an jedem Thema im Feld „Sofort“ – dringend und wichtig heißt jetzt umsetzen,
+  // nicht erst, wenn alle Themen davor erledigt sind. Im Demo markiert, wenn die Kundin zu dem Thema Feedback gab.
+  const doHintId = DEMO && !cmp ? scores.find((r) => r.quad === 'do' && !r.done && Fb.feedbackOf(ws).some((f) => f.topic === r.id && f.from === DEMO_GUEST && !f.reply))?.id ?? '' : '';
   const doTopic = (t: FeedbackTopic) => {
     const prev = ws;
     crm({ op: 'topicDone', topic: t.id });
@@ -117,8 +139,19 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
     setTopicMsg({ key: 'done', text, undo: () => (dispatch({ type: 'replace', ws: prev }), setTopicMsg(null)) });
     say(text);
   };
-  // V349: im Demo steht die vorbereitete Schleife der Kundin oben
-  const shownLoops = DEMO ? [...loops].sort((a, b) => Number(b.from === DEMO_GUEST) - Number(a.from === DEMO_GUEST)) : loops;
+  // V350 (Enrico 11:02/11:05): im Demo stehen unten nur die Schleifen der Kundin (Hanse College) – die übrigen zählen oben
+  // mit, werden hier aber nicht gezeigt; „Zurückmelden“ bei der Kundin schickt die vorbereiteten Antworten an alle mit
+  const shownLoops = DEMO ? loops.filter((f) => f.from === DEMO_GUEST) : loops;
+  const hiddenLoops = loops.length - shownLoops.length;
+  const replied = (f: Feedback, state: Feedback['state']) => {
+    if (DEMO && f.from === DEMO_GUEST) {
+      const prev = ws;
+      const others = loops.filter((g) => g.id !== f.id && !g.reply);
+      for (const g of others) crm({ op: 'reply', id: g.id, text: DEMO_REPLIES[`${g.from}:${g.topic}`] ?? R.replyGeneric });
+      return setLoopMsg({ key: 'reply', text: R.repliedAllDemo(others.length), undo: () => (dispatch({ type: 'replace', ws: prev }), setLoopMsg(null)) });
+    }
+    setLoopMsg({ key: 'reply', text: loops.length <= 1 ? R.repliedAll : R.replied, undo: () => (crm({ op: 'unreply', id: f.id, state }), setLoopMsg(null)) });
+  };
   // V337: Nach der Kundenansicht steht die Tastatur wieder auf ihrem Knopf (nicht in der Demo-Leiste)
   const guestBtn = useRef<HTMLButtonElement>(null);
   const closeGuest = () => {
@@ -153,9 +186,10 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
   };
 
   return (
-    <section className="crm" aria-label={R.region}>
+    <section className={`crm is-nps-${Crm.npsTone(board.total.nps)}`} aria-label={R.region}>
       <div className="crm__kpis">
-        <div className={`crm__kpi${freshOn ? ' is-fresh' : ''}`}>
+        <div className="crm__kpiwrap">
+        <div className={`crm__kpi is-nps-${Crm.npsTone(board.total.nps)}${freshOn ? ' is-fresh' : ''}`}>
           <span className="fbq__label" title={R.npsTerm}>
             {R.npsTotal}
             {freshOn && <span className="crm__freshtag">{R.freshTag}</span>}
@@ -165,20 +199,42 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
             {/* durchgestrichen sieht eine große 0 aus wie θ – an der Kachel deshalb „vorher …“ */}
             {freshOn && npsBefore && npsBefore.total !== board.total.nps && <span className="crm__wasplain">{R.npsBefore(Crm.npsText(npsBefore.total))}</span>}
           </span>
-          {turn && <span className="crm__promoter">{R.promoter}</span>}
+          {/* V350 (Enrico 10:55): „Vom Opponenten zum Promotor“ nur noch in der Kundenliste, nicht an der NPS-Kachel */}
           <span className="crm__sub">{board.total.n ? R.npsParts(board.total.promoters, board.total.passives, board.total.detractors, board.total.n) : R.npsNone}</span>
           {/* V348 (Enrico 10.12. 07:53): Rechnung zum Mitrechnen – Anteil Förderer minus Anteil Kritiker */}
           {board.total.n > 0 && <span className="crm__sub crm__npscalc">{R.npsCalc(board.total.promoters, board.total.detractors, board.total.n)}</span>}
         </div>
-        <div className="crm__kpi">
-          <span className="fbq__label" title={R.loopsTerm}>{R.loops}</span>
-          <span className={`crm__count${loops.length ? ' is-open' : ''}`}>{loops.length}</span>
+        {/* V350 (Enrico 11:12): Skala unter der Kachel – Punkt in der Farbe, Werte in heller Schrift */}
+        <Scale items={R.scaleNps} label={R.scaleNpsLabel} />
+        </div>
+        <div className="crm__kpiwrap">
+        <div className={`crm__kpi is-nps-${Crm.loopTone(loops.length)}${freshOn && loops.some((f) => f.id === fresh!.id) ? ' is-fresh' : ''}`}>
+          <span className="fbq__label" title={R.loopsTerm}>
+            {R.loops}
+            {freshOn && loops.some((f) => f.id === fresh!.id) && <span className="crm__freshtag">{R.freshTag}</span>}
+          </span>
+          {/* V350 (Enrico 11:08): Ampel der offenen Schleifen – bis 3 grün, 4–8 gelb, ab 9 rot (Crm.loopTone) */}
+          <span className={`crm__count is-tone-${Crm.loopTone(loops.length)}`}>{loops.length}</span>
           <span className="crm__sub">{R.loopsTerm}</span>
+          {/* V350: Wirkungsprüfung – Fälle, die nach dem Zurückmelden auf die neue Bewertung warten */}
+          {/* V350 (Enrico 11:43): beantwortet, aber Nachbefragung offen – zählt noch als offene Schleife */}
+          {waiting.length > 0 && (
+            <span className="crm__sub crm__checkline" title={R.checksTerm}>
+              <strong>{R.loopsWaiting(waiting.length)}</strong>
+            </span>
+          )}
+        </div>
+        <Scale items={R.scaleLoops} label={R.scaleLoopsLabel} />
         </div>
         <div className="crm__kpi crm__kpi--act">
-          <button type="button" className="crm__guestbtn" ref={guestBtn} title={R.guestOpenTip} onClick={() => setGuest(true)}>
-            {R.guestOpen}
-          </button>
+          {/* V350 (Enrico 10:08): Klickweg vorgegeben – „Kundenansicht“ ist markiert, wenn die Kundin als Nächstes bewertet:
+              am Anfang (erste Bewertung) und nach dem Zurückmelden (Nachbefragung der Wirkungsprüfung) */}
+          <span className="crm__hintwrap">
+            {guestHint && <em className="crm__hint" aria-hidden="true">{guestOwn.length ? R.guestHintAgain : R.guestHintFirst}</em>}
+            <button type="button" className={`crm__guestbtn${guestHint ? ' is-hint' : ''}`} ref={guestBtn} title={R.guestOpenTip} onClick={() => setGuest(true)}>
+              {R.guestOpen}
+            </button>
+          </span>
           {!DEMO && (
             <a className="crm__demolink" href={demoUrl(window.location.href)} target="_blank" rel="noopener" title={R.demoOpenTip}>
               {R.demoOpen}
@@ -212,13 +268,18 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
                   {c.customer}
                   {freshOn && c.persons.some((p) => p.id === fresh!.person) && <span className="crm__freshtag">{R.freshTag}</span>}
                   {DEMO && !DEMO_REAL.has(c.customer) && <span className="crm__fictive">{FICTIVE}</span>}
-                  {turn && c.persons.some((p) => p.id === fresh!.person) && (
-                    <span className="crm__promoterline">
-                      <span className="crm__promoter">{R.promoter}</span> {R.promoterTurn(turnName, turn.from, turn.to)}
-                    </span>
-                  )}
+                  {/* V350 (Enrico 11:00): jeder Gruppenwechsel einer Person nach der Nachbefragung – auch im Ausgangsstand */}
+                  {c.persons.map((p) => {
+                    const t = Crm.groupTurn(Fb.feedbackOf(ws), p.id);
+                    return t ? (
+                      <span key={p.id} className="crm__promoterline">
+                        <span className={`crm__promoter is-to-${t.g1}`}>{R.turnLabel[t.g0 + t.g1]}</span> {R.turnLine(p.name, t.from, t.to, t.g0, t.g1)}
+                      </span>
+                    ) : null;
+                  })}
                 </th>
-                <td>{c.persons.map((p) => `${p.name} (${Crm.feedbackFrom(ws, p.id).length})`).join(', ')}</td>
+                {/* V350 (Enrico 10:30): ohne „(1)“ – die Zahl der Rückmeldungen steht schon in der eigenen Spalte */}
+                <td>{c.persons.map((p) => p.name).join(', ')}</td>
                 <td className="crm__num">{c.items.length}</td>
                 <td className="crm__num">
                   <NpsBadge v={c.nps} />
@@ -234,7 +295,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
 
       <div className="crm__topichead">
         <h3 className="crm__h" title={R.topicsTerm}>{R.topics}</h3>
-        <Flash m={topicMsg} />
+        <Flash m={topicMsg?.key === 'done' ? null : topicMsg} />
       </div>
       <p className="fbq__hint crm__term">{R.topicsTerm}</p>
       {!rows.length && <p className="fbq__hint">{R.topicNone}</p>}
@@ -266,14 +327,6 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
                   {R.colPoints} {r.points} · NPS <NpsBadge v={r.nps} />
                   {r.missing ? <span className="crm__missing"> · {R.missing(r.missing)}</span> : null}
                 </span>
-                {doRow === r && (
-                  <span className="crm__hintwrap">
-                    {doHint && <em className="crm__hint crm__hint--below" aria-hidden="true">{R.hintClick}</em>}
-                    <button type="button" className={`crm__dobtn${doHint ? ' is-hint' : ''}`} title={R.topicDoTip} onClick={() => doTopic(r.topic)}>
-                      {R.topicDo}
-                    </button>
-                  </span>
-                )}
                 <button type="button" data-cmp-open={r.topic.id} aria-expanded={cmp === r.topic.id} title={R.compareTip} onClick={() => openCompare(r.topic.id)}>
                   {R.compare}
                 </button>
@@ -287,7 +340,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
         </ol>
         </section>
         <ScoreTable rows={scores} fresh={freshOn ? fresh!.topic : ''} before={freshOn ? before : null} />
-        <Matrix rows={scores} fresh={freshOn ? fresh!.topic : ''} before={freshOn ? before : null} />
+        <Matrix rows={scores} fresh={freshOn ? fresh!.topic : ''} before={freshOn ? before : null} hintId={doHintId} onDo={(id) => { const t = Crm.topicById(ws, id); if (t) doTopic(t); }} msg={topicMsg?.key === 'done' ? topicMsg : null} />
         </div>
       )}
       <form
@@ -310,22 +363,57 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
         {R.loops}
       </h3>
       <Flash m={loopMsg} focus />
-      {loops.length ? (
+      {shownLoops.length ? (
         <ul className="crm__loops">
-          {shownLoops.map((f) => (
+          {shownLoops.map((f) => f.reply ? (
+            <li key={f.id} className="crm__loop is-waiting">
+              <div className="crm__loophead">
+                {(() => { const lab = Crm.caseLabel(ws, f); return lab ? <span className="crm__case">{R.caseCode(lab.code, lab.round)}</span> : null; })()}
+                <span className="crm__tname">{f.title}</span>
+                <span className="crm__sub">{R.loopWaitingState}</span>
+              </div>
+            </li>
+          ) : (
             <LoopItem
               key={f.id}
               ws={ws}
               f={f}
+              fresh={freshOn && fresh!.id === f.id}
               crm={crm}
               say={say}
               onOpen={props.onOpen}
-              onReplied={(state) => setLoopMsg({ key: 'reply', text: R.replied, undo: () => (crm({ op: 'unreply', id: f.id, state }), setLoopMsg(null)) })}
+              onReplied={(state) => replied(f, state)}
             />
           ))}
         </ul>
       ) : (
-        <p className="fbq__hint">{R.loopsNone}</p>
+        <p className="fbq__hint">{loops.length ? R.loopsHidden(loops.length) : R.loopsNone}</p>
+      )}
+      {shownLoops.length > 0 && hiddenLoops > 0 && <p className="crm__sub">{R.loopsMore(hiddenLoops)}</p>}
+      {checked.length > 0 && (
+        <>
+          <h4 className="crm__h4" title={R.checksTerm}>
+            {R.checks}
+          </h4>
+          <ul className="crm__checks">
+            {checked.map((f) => {
+              const c = Crm.checkOf(ws, f)!;
+              const lab = Crm.caseLabel(ws, f);
+              const who = Crm.personOf(ws, f.from);
+              const cust = Crm.customerOf(ws, f);
+              return (
+                <li key={f.id} className={`crm__check is-${c}${freshOn && Crm.caseChain(ws, f).some((g) => g.id === fresh!.id) ? ' is-fresh' : ''}`}>
+                  {freshOn && Crm.caseChain(ws, f).some((g) => g.id === fresh!.id) && <span className="crm__freshtag">{R.freshTag}</span>}
+                  {lab && <span className="crm__case">{R.caseCode(lab.code, lab.round)}</span>}
+                  {who && <span className="crm__sub">{cust && cust !== who.name ? `${who.name} · ${cust}` : who.name}</span>}
+                  <span className="crm__checkstate">{R.checkState[c]}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {checkedAll.length > checked.length && <p className="crm__sub">{R.checksMore(checkedAll.length - checked.length)}</p>}
+          <p className="crm__sub">{R.checksTerm}</p>
+        </>
       )}
       {guest && <GuestView ws={ws} dispatch={dispatch} onClose={closeGuest} onSent={onSent} />}
     </section>
@@ -405,8 +493,9 @@ function ScoreTable(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<str
             const b = isNew ? props.before?.get(r.id) : undefined;
             const cell = (v: number, old?: number) => (
               <td className={`crm__num${b && old !== undefined && old !== v ? ' is-changed' : ''}`}>
+                {/* V350 (Enrico 10:09): alter Wert als „2 → 3“ statt klein durchgestrichen (sah aus wie ein Sonderzeichen) */}
+                {b && old !== undefined && old !== v && <span className="crm__from">{old} →</span>}
                 {v}
-                {b && old !== undefined && old !== v && <span className="crm__was">{old}</span>}
               </td>
             );
             return (
@@ -422,8 +511,8 @@ function ScoreTable(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<str
                 {cell(r.pNps, b?.pNps)}
                 {cell(r.pEffort, b?.pEffort)}
                 <td className={`crm__num crm__scoreval${b && b.score10 !== r.score10 ? ' is-changed' : ''}`}>
+                  {b && b.score10 !== r.score10 && <span className="crm__from">{Sc.tenths(b.score10)} →</span>}
                   {Sc.tenths(r.score10)}
-                  {b && b.score10 !== r.score10 && <span className="crm__was">{Sc.tenths(b.score10)}</span>}
                 </td>
               </tr>
             );
@@ -436,7 +525,7 @@ function ScoreTable(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<str
 }
 
 /** V348: Eisenhower aus den Teil-Scores (dringend = Ø Anzahl + NPS-Wirkung, wichtig = Ø Kundenwert + Aufwand, hoch ab 3,0). */
-function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string, Sc.ScoreRow> | null }) {
+function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string, Sc.ScoreRow> | null; hintId: string; onDo: (id: string) => void; msg: { text: string; undo?: () => void } | null }) {
   const e = Sc.scoreMatrix(props.rows);
   return (
     <section className="crm__evalbox crm__evalbox--matrix" aria-label={R.evalMatrix}>
@@ -463,7 +552,23 @@ function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string,
                     <li key={r.id} className={isNew ? 'is-fresh' : undefined} title={R.quadParts(Sc.tenths(r.urgent10), Sc.tenths(r.important10))}>
                       {r.name}
                       {isNew && <span className="crm__freshtag">{R.freshTag}</span>}
-                      {b && b.quad !== r.quad && <span className="crm__was">{R.quad[b.quad].split(' ')[0]}</span>}
+                      {b && b.quad !== r.quad && <span className="crm__wasq">{R.quadBefore(R.quad[b.quad].split(' ')[0])}</span>}
+                      {/* V350 (Enrico 10:15): sichtbar machen, warum das Thema in diesem Feld steht */}
+                      {isNew && (
+                        <span className="crm__why">
+                          <span>{R.whyUrgent(Sc.tenths(r.urgent10), r.pCount, r.pNps)}</span>
+                          <span>{R.whyImportant(Sc.tenths(r.important10), r.pValue, r.pEffort)}</span>
+                        </span>
+                      )}
+                      {/* V350 (Enrico 10:49): „Umsetzen“ an jedem Thema der Matrix – „Sofort“ zuerst, die anderen bei Bedarf */}
+                      {!r.done && (
+                        <span className="crm__hintwrap crm__dowrap">
+                          {props.hintId === r.id && <em className="crm__hint" aria-hidden="true">{R.hintClick}</em>}
+                          <button type="button" className={`crm__dobtn${props.hintId === r.id ? ' is-hint' : ''}`} title={R.topicDoTip} onClick={() => props.onDo(r.id)}>
+                            {R.topicDo}
+                          </button>
+                        </span>
+                      )}
                     </li>
                   );
                 })}
@@ -475,6 +580,7 @@ function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string,
         ))}
       </div>
       </div>
+      <Flash m={props.msg} />
       {props.rows.some((r) => r.done) && (
         <p className="crm__mxdone">
           <span className="crm__donetag">{R.doneHead}</span>{' '}
@@ -490,11 +596,16 @@ function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string,
   );
 }
 
-function LoopItem(props: { ws: Workspace; f: Feedback; crm: (o: Crm.CrmOp) => void; say: (t: string) => void; onOpen: (id: string) => void; onReplied: (state: Feedback['state']) => void }) {
+function LoopItem(props: { ws: Workspace; f: Feedback; fresh?: boolean; crm: (o: Crm.CrmOp) => void; say: (t: string) => void; onOpen: (id: string) => void; onReplied: (state: Feedback['state']) => void }) {
   const { f } = props;
   // V349 (Bestellung P02 09:10): im Demo ist die Antwort an die Kundin vorbereitet – nur noch „Zurückmelden“ klicken
-  const prepared = DEMO && f.from === DEMO_GUEST;
+  // V350: erst nach „Umsetzen“ – die Antwort sagt, was umgesetzt wurde
+  const prepared = DEMO && f.from === DEMO_GUEST && !!Crm.topicById(props.ws, f.topic)?.done;
   const [text, setText] = useState(prepared ? DEMO_GUEST_REPLY : '');
+  useEffect(() => {
+    if (prepared) setText((t) => t || DEMO_GUEST_REPLY);
+  }, [prepared]);
+  const lab = Crm.caseLabel(props.ws, f);
   const [miss, setMiss] = useState(false);
   const who = Crm.personOf(props.ws, f.from);
   const cust = Crm.customerOf(props.ws, f);
@@ -506,9 +617,12 @@ function LoopItem(props: { ws: Workspace; f: Feedback; crm: (o: Crm.CrmOp) => vo
     props.say(R.replied);
   };
   return (
-    <li className="crm__loop">
+    <li className={`crm__loop${props.fresh ? ' is-fresh' : ''}`}>
       <div className="crm__loophead">
+        {/* V350 (Enrico 10:05): die neue Schleife trägt „neu“ wie alle Stellen, die die neue Rückmeldung verändert */}
+        {props.fresh && <span className="crm__freshtag">{R.freshTag}</span>}
         <span className="crm__state">{Fb.FILE_LABELS.state[f.state]}</span>
+        {lab && <span className="crm__case">{R.caseCode(lab.code, lab.round)}</span>}
         <span className="crm__tname">{f.title}</span>
         {who && <span className="crm__sub">{cust && cust !== who.name ? `${who.name} · ${cust}` : who.name}</span>}
         <button type="button" onClick={() => props.onOpen(f.id)}>
@@ -623,7 +737,25 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
   const cardNow = second ? DEMO_GUEST_CARD2 : DEMO_GUEST_CARD;
   const [topic, setTopic] = useState(() => (DEMO && persons.some((p) => p.id === DEMO_GUEST) && Crm.topicById(ws, cardNow.topic) ? cardNow.topic : ''));
   const [nps, setNps] = useState<number | null>(null);
-  const [text, setText] = useState(() => (DEMO && persons.some((p) => p.id === DEMO_GUEST) ? cardNow.text : ''));
+  // V350 (Enrico 10:21): Der vorbereitete Text erscheint, als würde Frau K. ihn gerade eintippen; erst danach steht die
+  // Bewertung darunter mit „Hier klicken“. Mit reduzierter Bewegung (Systemeinstellung) steht der Text sofort da.
+  const [typing, setTyping] = useState(() => DEMO && persons.some((p) => p.id === DEMO_GUEST) && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const [text, setText] = useState(() => (DEMO && persons.some((p) => p.id === DEMO_GUEST) && !typing ? cardNow.text : ''));
+  useEffect(() => {
+    if (!typing) return;
+    // Enrico 10:23 „zu schnell“: wie echtes Tippen – etwa 70 ms je Zeichen, kurze Pause nach Satzzeichen
+    let i = 0;
+    let t = 0;
+    const step = () => {
+      i += 1;
+      setText(cardNow.text.slice(0, i));
+      if (i >= cardNow.text.length) return setTyping(false);
+      t = window.setTimeout(step, /[.,!?–]/.test(cardNow.text[i - 1]) ? 320 : 70);
+    };
+    t = window.setTimeout(step, 400);
+    return () => window.clearTimeout(t);
+  }, [typing, cardNow.text]);
+  const skipTyping = () => typing && (setText(cardNow.text), setTyping(false));
   const [miss, setMiss] = useState(false);
   const [thanks, setThanks] = useState(false);
   const dlg = useRef<HTMLDialogElement>(null);
@@ -633,7 +765,8 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
     if (d && !d.open) d.showModal();
   }, []);
   useEffect(() => {
-    if (!thanks) return;
+    // V350 (Enrico 10:32): in der Präsentation bleibt der Dank stehen, bis man ihn schließt – Zeit zum Erzählen
+    if (!thanks || DEMO) return;
     const t = window.setTimeout(props.onClose, MSG_MS);
     return () => window.clearTimeout(t);
   }, [thanks, props.onClose]);
@@ -646,18 +779,38 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
     if (as) props.dispatch({ type: 'crm', o: { op: 'from', id, person: as }, at: now });
     props.dispatch({ type: 'crm', o: { op: 'nps', id, value: nps }, at: now });
     if (topic) props.dispatch({ type: 'crm', o: { op: 'topic', id, topic }, at: now });
+    // V350 (Enrico 11:05): mit dem zweiten Feedback der Kundin kommen die Nachbefragungen der anderen Geber zum Thema an
+    if (DEMO && second && as === DEMO_GUEST)
+      for (const r of DEMO_RESURVEY_END) {
+        const rid = newId();
+        props.dispatch({ type: 'fbAdd', id: rid, at: now, v: { kind: 'wish', title: r.text, what: r.text } });
+        props.dispatch({ type: 'crm', o: { op: 'from', id: rid, person: r.from }, at: now });
+        props.dispatch({ type: 'crm', o: { op: 'nps', id: rid, value: r.nps }, at: now });
+        props.dispatch({ type: 'crm', o: { op: 'topic', id: rid, topic: r.topic }, at: now });
+      }
     props.onSent?.({ id, person: as, topic });
     setThanks(true);
   };
   return (
+    // V350 (Enrico 10:39): die Kundenansicht bleibt neutral – die Ampel ist intern
     <dialog ref={dlg} className="guest" aria-labelledby="guest-title" onCancel={(e) => (e.preventDefault(), props.onClose())} onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), e.stopPropagation(), props.onClose())}>
       <button type="button" className="guest__x" aria-label={R.guestClose} title={R.guestClose} onClick={props.onClose}>
         ×
       </button>
       {thanks ? (
-        <p className="guest__thanks" role="status">
-          {R.guestThanks}
-        </p>
+        <div className="guest__thanksbox">
+          <p className="guest__thanks" role="status">
+            {R.guestThanks}
+          </p>
+          {DEMO && (
+            <span className="crm__hintwrap guest__back">
+              <em className="crm__hint" aria-hidden="true">{R.hintClick}</em>
+              <button type="button" className="crm__dobtn is-hint" autoFocus onClick={props.onClose}>
+                {R.guestBack}
+              </button>
+            </span>
+          )}
+        </div>
       ) : (
         <form
           className="guest__form"
@@ -666,6 +819,12 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
             send();
           }}
         >
+          {/* V350 (Enrico 10:26): klar machen, dass die Kundin nur dieses Formular sieht – nicht das CRM dahinter */}
+          {DEMO && (
+            <p className="guest__view">
+              <strong>{R.guestViewHead(who?.name ?? '')}</strong> {R.guestViewNote}
+            </p>
+          )}
           <h2 id="guest-title">{R.guestTitle}</h2>
           {answer && (
             <div className="guest__answer" role="note">
@@ -698,44 +857,53 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
               ))}
             </select>
           </label>
-          <fieldset className="guest__nps">
-            <legend>{R.guestNps}</legend>
-            <div className="guest__scale">
-              {Array.from({ length: 11 }, (_, i) => (
-                <label key={i} className={`${nps === i ? 'is-on' : ''}${card && nps === null && i === cardNow.nps ? ' is-hint' : ''}`}>
-                  <input type="radio" name="guest-nps" checked={nps === i} onChange={() => (setNps(i), setMiss(false))} />
-                  <span>{i}</span>
-                  {card && nps === null && i === cardNow.nps && (
-                    <em className="guest__hint" aria-hidden="true">
-                      {R.guestHintClick}
-                    </em>
-                  )}
-                </label>
-              ))}
-            </div>
-            <div className="guest__ends">
-              <span>{R.guestNpsLow}</span>
-              <span>{R.guestNpsHigh}</span>
-            </div>
-          </fieldset>
           <label className="guest__field">
             <span>{R.guestText}</span>
-            <textarea rows={4} value={text} onChange={(e) => (setText(e.target.value), setMiss(false))} />
+            {typing && (
+              <span className="guest__typing" role="status">
+                {R.guestTyping(who?.name ?? '')}
+              </span>
+            )}
+            <textarea rows={4} value={text} readOnly={typing} onPointerDown={skipTyping} onKeyDown={skipTyping} onChange={(e) => (setText(e.target.value), setMiss(false))} />
           </label>
-          {miss && (
-            <p className="guest__miss" role="alert">
-              {R.guestMiss}
-            </p>
+          {!typing && (
+            <fieldset className="guest__nps">
+              <legend>{R.guestNps}</legend>
+              <div className="guest__scale">
+                {Array.from({ length: 11 }, (_, i) => (
+                  <label key={i} className={`${nps === i ? 'is-on' : ''}${card && nps === null && i === cardNow.nps ? ' is-hint' : ''}`}>
+                    <input type="radio" name="guest-nps" checked={nps === i} onChange={() => (setNps(i), setMiss(false))} />
+                    <span>{i}</span>
+                    {card && nps === null && i === cardNow.nps && (
+                      <em className="guest__hint" aria-hidden="true">
+                        {R.guestHintClick}
+                      </em>
+                    )}
+                  </label>
+                ))}
+              </div>
+              <div className="guest__ends">
+                <span>{R.guestNpsLow}</span>
+                <span>{R.guestNpsHigh}</span>
+              </div>
+            </fieldset>
           )}
+          {/* V350 (Enrico 09:49): Hinweis rechts vom Knopf – „Senden“ springt nicht mehr */}
           <div className="guest__sendrow">
-            {card && nps !== null && (
+            <button type="submit" className={`guest__send${card && nps !== null ? ' is-hint' : ''}`}>
+              {R.guestSend}
+            </button>
+            {/* V350 (Enrico 10:28): Hinweis „bitte Zahl wählen …“ steht neben dem Knopf – der Knopf rutscht nicht weg */}
+            {miss && (
+              <span className="guest__miss" role="alert">
+                {R.guestMiss}
+              </span>
+            )}
+            {card && nps !== null && !miss && (
               <span className="guest__arrow" aria-hidden="true">
                 {R.guestHintSend}
               </span>
             )}
-            <button type="submit" className={`guest__send${card && nps !== null ? ' is-hint' : ''}`}>
-              {R.guestSend}
-            </button>
           </div>
         </form>
       )}

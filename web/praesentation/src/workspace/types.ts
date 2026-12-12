@@ -534,7 +534,8 @@ export interface Feedback {
   /** V334 (P-01 B4): Thema (Id aus `Workspace.topics`). */
   topic?: string;
   /** V334 (P-01 B3): Rückmeldung an den Geber – Text und ISO-Zeitpunkt; mit ihr wird der Zustand „Zurückgemeldet“. */
-  reply?: { text: string; at: string };
+  /** V350: `check` = mit dem Zurückmelden beginnt die Wirkungsprüfung (Geber war nicht Förderer, 0–8) */
+  reply?: { text: string; at: string; check?: true };
 }
 
 /**

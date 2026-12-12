@@ -400,10 +400,19 @@ function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string,
   return (
     <section className="crm__evalbox crm__evalbox--matrix" aria-label={R.evalMatrix}>
       <StepHead n={3} name={R.evalMatrix} to={R.evalMatrixTo} />
+      {/* V348 (Bestellung P02 07:40/07:46): beide Achsen beschriftet – waagerecht dringend | nicht dringend,
+          senkrecht wichtig | nicht wichtig; Themen untereinander mit Aufzählungspunkt, nach Score sortiert */}
+      <div className="crm__mx">
+        <span className="crm__ax crm__ax--corner" aria-hidden="true" />
+        <span className="crm__ax crm__ax--top">{R.axUrgent}</span>
+        <span className="crm__ax crm__ax--top">{R.axNotUrgent}</span>
+        <span className="crm__ax crm__ax--side crm__ax--r1">{R.axImportant}</span>
+        <span className="crm__ax crm__ax--side crm__ax--r2">{R.axNotImportant}</span>
       <div className="crm__matrix">
         {(['do', 'plan', 'delegate', 'drop'] as const).map((q) => (
           <section key={q} className={`crm__quad is-${q}`} aria-label={R.quad[q]}>
-            <h4>{R.quad[q]}</h4>
+            {/* Achsen sind beschriftet – im Feld reicht der Name (Sofort, Planen …), die Klammer steht im aria-label */}
+            <h4>{R.quad[q].split(' (')[0]}</h4>
             {e[q].length ? (
               <ol>
                 {e[q].map((r) => {
@@ -423,6 +432,7 @@ function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string,
             )}
           </section>
         ))}
+      </div>
       </div>
       <p className="crm__sub crm__calc">{R.matrixRule}</p>
     </section>

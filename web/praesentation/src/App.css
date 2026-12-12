@@ -14787,3 +14787,14 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .crm__givers { font-size: 12px; color: var(--muted, #b4b4bc); opacity: 0.85; }
 .crm__eval .crm__givers { grid-column: 2; grid-row: 2; }
 :root:not([data-theme='light']) .praes .crm__eval .crm__givers { color: var(--pf-muted); font-size: 13px; }
+/* V348 (Bestellung P02 07:40/07:46): Eisenhower mit Achsen – oben dringend | nicht dringend, links wichtig | nicht wichtig;
+   Themen untereinander mit Aufzählungspunkt */
+.crm__mx { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; flex: 1 1 auto; }
+.crm__mx > .crm__matrix { grid-column: 2 / 4; grid-row: 2 / 4; }
+.crm__ax { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted, #b4b4bc); text-align: center; align-self: end; }
+.crm__ax--side { writing-mode: vertical-rl; transform: rotate(180deg); align-self: center; justify-self: center; }
+.crm__ax--r1 { grid-column: 1; grid-row: 2; }
+.crm__ax--r2 { grid-column: 1; grid-row: 3; }
+.praes .crm__evalbox--matrix .crm__quad ol { list-style: disc; padding-left: 1.2em; columns: 1; }
+.praes .crm__evalbox--matrix .crm__quad li::marker { color: #e4522c; }
+.praes .crm__mx > .crm__matrix { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }

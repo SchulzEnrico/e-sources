@@ -15072,3 +15072,6 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .praes--live .praes__main { padding-bottom: 72px; }
 /* Überschrift bekommt beim Wechsel die Tastatur – ohne Rahmen (sie ist kein Bedienelement) */
 .praes__h[tabindex='-1']:focus { outline: none; }
+/* Schmale Fenster (z. B. Ansicht 150 % an kleinen Bildschirmen): Leiste kürzt sich, statt links abgeschnitten zu werden */
+@media (max-width: 1240px) { .praesdock kbd { display: none; } .praesdock { gap: 6px; padding: 0 10px; } }
+@media (max-width: 1080px) { .praesdock__soll { display: none; } }

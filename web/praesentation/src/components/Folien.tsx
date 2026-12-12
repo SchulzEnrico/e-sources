@@ -26,6 +26,35 @@ const onControl = (e: KeyboardEvent) => {
   return !!t && /^(BUTTON|A)$/.test(t.tagName);
 };
 
+/** Vollbild (Enrico 12.12. 17:50): Browserfenster unsichtbar – nur auf Klick/Taste erlaubt; Safari mit webkit-Vorsatz */
+type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+export const isFullscreen = () => !!(document.fullscreenElement ?? (document as FsDoc).webkitFullscreenElement);
+export function setFullscreen(on: boolean) {
+  try {
+    const d = document as FsDoc;
+    const el = document.documentElement as FsEl;
+    if (on && !isFullscreen()) void (el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.())?.catch?.(() => undefined);
+    if (!on && isFullscreen()) void (d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.())?.catch?.(() => undefined);
+  } catch {
+    /* Browser lässt kein Vollbild zu (z. B. im eingebetteten Fenster) – die Präsentation läuft normal weiter */
+  }
+}
+export function useFullscreen() {
+  const [on, setOn] = useState(isFullscreen);
+  useEffect(() => {
+    const f = () => setOn(isFullscreen());
+    document.addEventListener('fullscreenchange', f);
+    document.addEventListener('webkitfullscreenchange', f);
+    return () => {
+      document.removeEventListener('fullscreenchange', f);
+      document.removeEventListener('webkitfullscreenchange', f);
+    };
+  }, []);
+  return on;
+}
+export const canFullscreen = () => !!(document.fullscreenEnabled ?? (document.documentElement as FsEl).webkitRequestFullscreen);
+
 /** Alle Bilder vorab laden – der Wechsel soll am Beamer nie auf das Netz warten */
 function usePreload(urls: string[]) {
   useEffect(() => {
@@ -84,6 +113,7 @@ export function FolienView(props: {
       else if (k === 'r' || k === 'R') props.onReserve();
       else if (k === 't' || k === 'T') props.onTimer();
       else if (k === 'n' || k === 'N') props.onRestart();
+      else if (k === 'v' || k === 'V') setFullscreen(!isFullscreen());
       else return;
       e.preventDefault();
     };
@@ -212,9 +242,10 @@ export function PraesDock(props: {
   const soll = props.soll !== null ? F.SOLL[props.soll] : undefined;
   const minute = F.minuteOf(t, now);
   const label = on ? 'Pause' : begun ? 'Weiter' : 'Start';
+  const fs = useFullscreen();
   return (
     <div className={`praesdock${props.live ? ' is-live' : ''}`} role="region" aria-label="Vortrag: Timer und Wechsel">
-      <button type="button" className="praesdock__restart" onClick={props.onRestart} title="Präsentation neu starten: Folie 1, Timer 30:00, Beispieldaten im Ausgangsstand (Taste N)">
+      <button type="button" className="praesdock__restart" onClick={props.onRestart} title="Präsentation neu starten: Folie 1, Timer 30:00, Beispieldaten im Ausgangsstand, Vollbild (Taste N)">
         ↺ Neu starten <kbd>N</kbd>
       </button>
       {props.flash && (
@@ -266,6 +297,11 @@ export function PraesDock(props: {
       <button type="button" onClick={props.onReserve} title="Reservefolien (Taste R)">
         Reserve <kbd>R</kbd>
       </button>
+      {canFullscreen() && (
+        <button type="button" className="praesdock__fs" onClick={() => setFullscreen(!fs)} aria-pressed={fs} title={fs ? 'Vollbild beenden (Taste V oder Esc)' : 'Vollbild – Browserfenster ausblenden (Taste V)'}>
+          {fs ? '⤡ Fenster' : '⤢ Vollbild'} <kbd>V</kbd>
+        </button>
+      )}
     </div>
   );
 }

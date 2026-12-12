@@ -11,7 +11,7 @@ import { CRM_TEXT as R } from '../workspace/terms';
 import { CrmView, DemoBar } from './CrmView';
 import { FeedbackCard } from './FeedbackCard';
 import { ExplainMode } from './ExplainMode';
-import { DECK, FolienView, PraesDock, ReserveView, keyBusy, useTimer } from './Folien';
+import { DECK, FolienView, PraesDock, ReserveView, isFullscreen, keyBusy, setFullscreen, useTimer } from './Folien';
 import * as Fo from '../workspace/folien';
 import { crmDemoWorkspace } from '../workspace/crmDemo';
 
@@ -71,6 +71,7 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
   }, [flash]);
   const restart = () => {
     const before = { ws, fol, t: timer.t };
+    setFullscreen(true); // Enrico 17:50: Neu starten = Knopf vor dem Vortrag → gleich ins Vollbild
     timer.set(Fo.TIMER_IDLE);
     setFol(Fo.FOLIEN_START);
     dispatch({ type: 'replace', ws: crmDemoWorkspace() });
@@ -111,6 +112,7 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
       if (k === 'f') toSlides();
       else if (k === 't') timer.toggle();
       else if (k === 'n') restart();
+      else if (k === 'v') setFullscreen(!isFullscreen());
       else if (k === 'r') openReserve();
       else return;
       e.preventDefault();

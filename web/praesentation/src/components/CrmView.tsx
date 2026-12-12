@@ -13,7 +13,7 @@ import type { Feedback, FeedbackTopic, Workspace } from '../workspace/types';
 import * as Crm from '../workspace/crm';
 import * as Fb from '../workspace/feedback';
 import { DEMO, FICTIVE, PRAES_FROZEN, demoUrl, realUrl } from '../workspace/demoMode';
-import { DEMO_GUEST, crmDemoWorkspace } from '../workspace/crmDemo';
+import { DEMO_GUEST, DEMO_GUEST_CARD, DEMO_REAL, crmDemoWorkspace } from '../workspace/crmDemo';
 import { newId } from '../workspace/workspace';
 import { CRM_TEXT as R } from '../workspace/terms';
 import * as Sc from '../workspace/scoring';
@@ -186,7 +186,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
                 <th scope="row">
                   {c.customer}
                   {freshOn && c.persons.some((p) => p.id === fresh!.person) && <span className="crm__freshtag">{R.freshTag}</span>}
-                  {DEMO && <span className="crm__fictive">{FICTIVE}</span>}
+                  {DEMO && !DEMO_REAL.has(c.customer) && <span className="crm__fictive">{FICTIVE}</span>}
                 </th>
                 <td>{c.persons.map((p) => `${p.name} (${Crm.feedbackFrom(ws, p.id).length})`).join(', ')}</td>
                 <td className="crm__num">{c.items.length}</td>
@@ -537,9 +537,12 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
   const { ws } = props;
   const persons = (ws.persons ?? []).filter((p) => !p.me && (p.kind === 'person' || p.kind === 'role'));
   const [as, setAs] = useState(() => (persons.some((p) => p.id === DEMO_GUEST) ? DEMO_GUEST : persons[0]?.id ?? ''));
-  const [topic, setTopic] = useState('');
+  // V348 (Enrico 08:09): im Demo-Bereich ist die Karte der Dozentin schon ausgefüllt (Thema + Text) – im Live-Teil
+  // wird nur noch der NPS gewählt; die 3 ist markiert („Hier klicken“), danach zeigt ein Pfeil auf „Senden“.
+  const card = DEMO && as === DEMO_GUEST;
+  const [topic, setTopic] = useState(() => (DEMO && persons.some((p) => p.id === DEMO_GUEST) && Crm.topicById(ws, DEMO_GUEST_CARD.topic) ? DEMO_GUEST_CARD.topic : ''));
   const [nps, setNps] = useState<number | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => (DEMO && persons.some((p) => p.id === DEMO_GUEST) ? DEMO_GUEST_CARD.text : ''));
   const [miss, setMiss] = useState(false);
   const [thanks, setThanks] = useState(false);
   const dlg = useRef<HTMLDialogElement>(null);
@@ -593,7 +596,7 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
               ))}
             </select>
           </label>
-          {who?.customer && <p className="guest__for">{R.guestFor(who.customer)}{DEMO ? ` · ${FICTIVE}` : ''}</p>}
+          {who?.customer && <p className="guest__for">{R.guestFor(who.customer)}{DEMO && !DEMO_REAL.has(who.customer) ? ` · ${FICTIVE}` : ''}</p>}
           <label className="guest__field">
             <span>{R.guestTopic}</span>
             <select value={topic} onChange={(e) => setTopic(e.target.value)}>
@@ -609,9 +612,14 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
             <legend>{R.guestNps}</legend>
             <div className="guest__scale">
               {Array.from({ length: 11 }, (_, i) => (
-                <label key={i} className={nps === i ? 'is-on' : ''}>
+                <label key={i} className={`${nps === i ? 'is-on' : ''}${card && nps === null && i === DEMO_GUEST_CARD.nps ? ' is-hint' : ''}`}>
                   <input type="radio" name="guest-nps" checked={nps === i} onChange={() => (setNps(i), setMiss(false))} />
                   <span>{i}</span>
+                  {card && nps === null && i === DEMO_GUEST_CARD.nps && (
+                    <em className="guest__hint" aria-hidden="true">
+                      {R.guestHintClick}
+                    </em>
+                  )}
                 </label>
               ))}
             </div>
@@ -629,9 +637,16 @@ export function GuestView(props: { ws: Workspace; dispatch: Dispatch<Action>; on
               {R.guestMiss}
             </p>
           )}
-          <button type="submit" className="guest__send">
-            {R.guestSend}
-          </button>
+          <div className="guest__sendrow">
+            {card && nps !== null && (
+              <span className="guest__arrow" aria-hidden="true">
+                {R.guestHintSend}
+              </span>
+            )}
+            <button type="submit" className={`guest__send${card && nps !== null ? ' is-hint' : ''}`}>
+              {R.guestSend}
+            </button>
+          </div>
         </form>
       )}
     </dialog>

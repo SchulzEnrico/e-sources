@@ -22,7 +22,8 @@ export const DEMO_PERSONS: readonly (Pick<Person, 'id' | 'name' | 'customer'>)[]
   { id: 'dp-g', name: 'Frau G. Beispiel', customer: 'Beispielkontor KG' },
   { id: 'dp-h', name: 'Herr H. Probe', customer: 'Probehandel Speicherstadt GmbH' },
   { id: 'dp-i', name: 'Herr I. Probe', customer: 'Testwerk Elbe AG' },
-  { id: 'dp-k', name: 'Dozentin (Rolle im Live-Teil)', customer: 'Bildungswerk Beispiel e. V.' },
+  // V348 (Enrico 12.12. 08:09): im Live-Teil gibt die Dozentin Feedback – als Ansprechpartnerin, nicht „Dozentin“; Firma Hanse College Hamburg
+  { id: 'dp-k', name: 'Frau K. Beispiel', customer: 'Hanse College Hamburg' },
 ];
 /** Die Person, als die im Live-Teil Feedback gegeben wird. */
 export const DEMO_GUEST = 'dp-k';
@@ -63,9 +64,12 @@ export const DEMO_ABC: Readonly<Record<string, 'A' | 'B' | 'C'>> = {
   'Musterhaus Alster GmbH': 'B',
   'Beispielflotte e. K.': 'C',
   'Probehandel Speicherstadt GmbH': 'A',
-  'Bildungswerk Beispiel e. V.': 'A',
+  'Hanse College Hamburg': 'A',
 };
 export const DEMO_EFFORT: Readonly<Record<string, number>> = { 'dt-1': 3, 'dt-2': 5, 'dt-3': 5, 'dt-4': 3, 'dt-5': 2, 'dt-6': 4 };
+
+/** Echte (nicht erfundene) Kunden in den Beispieldaten – bekommen kein „Beispiel – fiktiv“. */
+export const DEMO_REAL: ReadonlySet<string> = new Set(['Hanse College Hamburg']);
 
 /** Das vorbereitete Feedback der Dozentin (Karte zum Vorlesen). */
 export const DEMO_GUEST_CARD = {

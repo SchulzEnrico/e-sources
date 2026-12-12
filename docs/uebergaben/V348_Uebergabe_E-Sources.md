@@ -100,3 +100,9 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 - Zahlen weichen von E-P01 ab (an P gemeldet 07:55): T1 2,7 → 3,5, Rang 5 → 1, planen → sofort.
 - Test `src/workspace/v348scoring.test.ts` (4). Volle Suite 188 grün + 4.
 - Offen: nach cpo online prüfen (1280 × 720, 150 %), Ersatzfotos, Meldung an P, P02-Einträge erledigt markieren.
+
+## Nachtrag 12.12. 08:10 – Präsentation Feinschliff (Läufe 403–405)
+- Portfolio-Design (Neumorph-Karten, rote Eyebrows, Pillen-Knöpfe), Schritt-Köpfe 1–2–3 nach Folie 7, oben Paarvergleich volle Breite, darunter Scoring | Eisenhower (1,6 : 1); unter 1100 px untereinander.
+- Ersatzfotos: 13 Bilder (2560 × 1440) aus lokalem esbuild-Bau im Cloud-Arbeitsbereich (`/opt/npm-tools/node_modules/@esbuild/linux-x64/bin/esbuild`, react/formulajs per tgz vom Gerät, pagedjs-`?url` gestubbt) + Playwright/Chrome, `locale de-DE`, `color_scheme dark`. Alte Fassungen in `_alt_2026-12-12/` und `_alt_2026-12-12_0805/`.
+- Austausch: P02 07:08/07:10 erledigt; an P 07:55 (Zahlen), 07:50 (Folie 7 „Gewichte“), 08:20 (Fotos).
+- 08:15 Kundenansicht (Enrico 08:09): im Demo-Bereich vorausgefüllt (Thema T1 + Text der Karte), nur noch NPS wählen; die 3 pulsiert mit „Hier klicken“, danach Pfeil „Jetzt senden →“ an „Senden“. Geber jetzt „Frau K. Beispiel · Hanse College Hamburg“ (statt „Dozentin … · Bildungswerk“), ohne „Beispiel – fiktiv“ (`DEMO_REAL`). Neuer Eintrag bleibt überall markiert (NPS, Kundentabelle, Rang, Scoring, Eisenhower).

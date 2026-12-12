@@ -8715,6 +8715,8 @@ export const EN: EnglishTerms = {
     guestNpsHigh: '10 = definitely',
     guestText: 'Your feedback',
     guestSend: 'Send',
+    guestHintClick: 'Click here',
+    guestHintSend: 'Now send →',
     guestMiss: 'Please choose a number from 0 to 10 and write a few words.',
     guestThanks: 'Thank you! Your feedback has arrived.',
     guestClose: 'Close customer view',

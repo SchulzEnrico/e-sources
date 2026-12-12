@@ -9237,6 +9237,8 @@ export const CRM_TEXT = {
   guestNpsHigh: '10 = auf jeden Fall',
   guestText: 'Ihre Rückmeldung',
   guestSend: 'Senden',
+  guestHintClick: 'Hier klicken',
+  guestHintSend: 'Jetzt senden →',
   guestMiss: 'Bitte wählen Sie eine Zahl von 0 bis 10 und schreiben Sie ein paar Worte.',
   guestThanks: 'Vielen Dank! Ihre Rückmeldung ist angekommen.',
   guestClose: 'Kundenansicht schließen',

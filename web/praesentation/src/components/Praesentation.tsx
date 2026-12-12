@@ -13,6 +13,7 @@ import { FeedbackCard } from './FeedbackCard';
 import { ExplainMode } from './ExplainMode';
 import { DECK, FolienView, PraesDock, ReserveView, keyBusy, useTimer } from './Folien';
 import * as Fo from '../workspace/folien';
+import { crmDemoWorkspace } from '../workspace/crmDemo';
 
 export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>; onFull: () => void }) {
   const { ws, dispatch } = props;
@@ -61,6 +62,41 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
     setFol({ pos: fol.pos, live: true, from: fol.pos });
     say('Live-Anwendung. Zurück zu den Folien mit F.');
   };
+  // Enrico 12.12. 17:31: „Neu starten“ – Folie 1, Timer 30:00 (angehalten), Beispieldaten im Ausgangsstand; 2 s Rückgängig
+  const [flash, setFlash] = useState<{ text: string; undo?: () => void } | null>(null);
+  useEffect(() => {
+    if (!flash) return;
+    const id = window.setTimeout(() => setFlash(null), 2000);
+    return () => window.clearTimeout(id);
+  }, [flash]);
+  const restart = () => {
+    const before = { ws, fol, t: timer.t };
+    timer.set(Fo.TIMER_IDLE);
+    setFol(Fo.FOLIEN_START);
+    dispatch({ type: 'replace', ws: crmDemoWorkspace() });
+    say('Präsentation neu gestartet: Folie 1, Timer 30:00.');
+    setFlash({
+      text: 'Neu gestartet',
+      undo: () => {
+        timer.set(before.t);
+        setFol(before.fol);
+        dispatch({ type: 'replace', ws: before.ws });
+        setFlash(null);
+      },
+    });
+  };
+  // Zurück aus der Live-Anwendung: auf die Folie, von der man kam (fertig aufgebaut)
+  const backToFrom = () => {
+    const pos = fol.from ?? fol.pos;
+    setFol({ pos, live: false, from: null });
+    say(`Folie ${DECK.slides[pos.i]?.no ?? ''}`);
+  };
+  const goNext = () => {
+    const n = Fo.next(DECK, fol.pos);
+    if (n.live) toLive();
+    else setFol({ pos: n.pos, live: false, from: null });
+  };
+  const goPrev = () => setFol({ pos: Fo.prev(DECK, fol.pos), live: false, from: null });
   const toSlides = () => {
     const pos = fol.from ? Fo.backFromLive(DECK, fol.from) : fol.pos;
     setFol({ pos, live: false, from: null });
@@ -74,6 +110,7 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
       const k = e.key.toLowerCase();
       if (k === 'f') toSlides();
       else if (k === 't') timer.toggle();
+      else if (k === 'n') restart();
       else if (k === 'r') openReserve();
       else return;
       e.preventDefault();
@@ -98,6 +135,12 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
       hintLive={!fol.live && Fo.isLive(DECK, fol.pos.i)}
       onSwitch={fol.live ? toSlides : toLive}
       onReserve={openReserve}
+      onPrev={fol.live ? backToFrom : goPrev}
+      onNext={fol.live ? toSlides : goNext}
+      onRestart={restart}
+      canPrev={fol.live || fol.pos.i > 0 || fol.pos.step > 0}
+      canNext={fol.live || !Fo.atEnd(DECK, fol.pos)}
+      flash={flash}
     />
   );
   const reserveView = reserve.open && <ReserveView shown={reserve.shown} onShow={(n) => setReserve({ open: true, shown: n })} onClose={closeReserve} />;
@@ -107,12 +150,9 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
         <FolienView
           pos={fol.pos}
           active={!reserve.open}
-          onNext={() => {
-            const n = Fo.next(DECK, fol.pos);
-            if (n.live) toLive();
-            else setFol({ pos: n.pos, live: false, from: null });
-          }}
-          onPrev={() => setFol({ pos: Fo.prev(DECK, fol.pos), live: false, from: null })}
+          onNext={goNext}
+          onPrev={goPrev}
+          onRestart={restart}
           onGo={(p) => setFol({ pos: p, live: false, from: null })}
           onLive={toLive}
           onReserve={openReserve}

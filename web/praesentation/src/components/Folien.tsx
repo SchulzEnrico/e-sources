@@ -7,7 +7,7 @@
  * Bedienung (Live):     F = zurück zu den Folien (Folie nach der, von der man kam) · T = Timer · R = Reserve
  * Reserve:              1–6 wählen · ← → blättern · Esc oder R = zurück
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as F from '../workspace/folien';
 
 const FILES = import.meta.glob('../assets/folien/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -61,6 +61,7 @@ export function FolienView(props: {
   onLive: () => void;
   onReserve: () => void;
   onTimer: () => void;
+  onRestart: () => void;
   active: boolean;
 }) {
   usePreload(ALL_URLS);
@@ -82,6 +83,7 @@ export function FolienView(props: {
       else if (k === 'l' || k === 'L') props.onLive();
       else if (k === 'r' || k === 'R') props.onReserve();
       else if (k === 't' || k === 'T') props.onTimer();
+      else if (k === 'n' || k === 'N') props.onRestart();
       else return;
       e.preventDefault();
     };
@@ -187,7 +189,7 @@ export function useTimer() {
   return { t, now, set, toggle };
 }
 
-/** Schwebendes Dock unten rechts – gleiches Element in Folien und Live-Anwendung */
+/** Leiste ganz unten – gleiches Element in Folien und Live-Anwendung */
 export function PraesDock(props: {
   timer: ReturnType<typeof useTimer>;
   live: boolean;
@@ -195,31 +197,37 @@ export function PraesDock(props: {
   hintLive: boolean;
   onSwitch: () => void;
   onReserve: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onRestart: () => void;
+  canPrev: boolean;
+  canNext: boolean;
+  flash: { text: string; undo?: () => void } | null;
 }) {
-  const { t, now, set, toggle } = props.timer;
+  const { t, now, toggle } = props.timer;
   const rest = F.remaining(t, now);
   const tone = F.timerTone(rest);
   const on = F.running(t);
   const begun = F.started(t);
-  const [undo, setUndo] = useState<F.Timer | null>(null);
-  useEffect(() => {
-    if (!undo) return;
-    const id = window.setTimeout(() => setUndo(null), 2000);
-    return () => window.clearTimeout(id);
-  }, [undo]);
   const soll = props.soll !== null ? F.SOLL[props.soll] : undefined;
   const minute = F.minuteOf(t, now);
-  const label = useMemo(() => (on ? 'Pause' : begun ? 'Weiter' : 'Start'), [on, begun]);
+  const label = on ? 'Pause' : begun ? 'Weiter' : 'Start';
   return (
     <div className={`praesdock${props.live ? ' is-live' : ''}`} role="region" aria-label="Vortrag: Timer und Wechsel">
-      {undo && (
+      <button type="button" className="praesdock__restart" onClick={props.onRestart} title="Präsentation neu starten: Folie 1, Timer 30:00, Beispieldaten im Ausgangsstand (Taste N)">
+        ↺ Neu starten <kbd>N</kbd>
+      </button>
+      {props.flash && (
         <span className="praesdock__flash" role="status">
-          Timer zurückgesetzt
-          <button type="button" autoFocus onClick={() => (set(undo), setUndo(null))}>
-            Rückgängig
-          </button>
+          {props.flash.text}
+          {props.flash.undo && (
+            <button type="button" autoFocus onClick={props.flash.undo}>
+              Rückgängig
+            </button>
+          )}
         </span>
       )}
+      <span className="praesdock__gap" />
       {soll && (
         <span className="praesdock__soll">
           Folie {props.soll} · Soll Min. {soll}
@@ -236,23 +244,18 @@ export function PraesDock(props: {
       <button type="button" className={begun ? undefined : 'is-hint'} onClick={toggle} title={`Timer ${label} (Taste T)`}>
         {on ? '⏸' : '▶'} {label} <kbd>T</kbd>
       </button>
-      {begun && (
-        <button
-          type="button"
-          onClick={() => {
-            setUndo(t);
-            set(F.TIMER_IDLE);
-          }}
-          title="Timer zurücksetzen auf 30:00"
-          aria-label="Timer zurücksetzen auf 30:00"
-        >
-          ↺
+      <span className="praesdock__nav" role="group" aria-label="Folien blättern">
+        <button type="button" onClick={props.onPrev} disabled={!props.canPrev} aria-label={props.live ? 'Zurück zur Folie, von der du kamst' : 'Einen Schritt zurück (Pfeil links)'} title={props.live ? 'Zurück zur Folie, von der du kamst' : 'Zurück (Pfeil links)'}>
+          ‹
         </button>
-      )}
-      <button type="button" className={`praesdock__switch${props.hintLive ? ' is-hint' : ''}`} onClick={props.onSwitch} data-praes-switch title={props.live ? 'Zurück zu den Folien (Taste F)' : 'Live-Anwendung öffnen (Taste L)'}>
+        <button type="button" onClick={props.onNext} disabled={!props.canNext} aria-label={props.live ? 'Weiter zur nächsten Folie' : 'Weiter (Pfeil rechts)'} title={props.live ? 'Weiter zur nächsten Folie (F)' : 'Weiter (Pfeil rechts)'}>
+          ›
+        </button>
+      </span>
+      <button type="button" className={`praesdock__switch${props.hintLive ? ' is-hint' : ''}`} onClick={props.onSwitch} data-praes-switch title={props.live ? 'Weiter zu den Folien (Taste F)' : 'Live-Anwendung öffnen (Taste L)'}>
         {props.live ? (
           <>
-            ← Folien <kbd>F</kbd>
+            Folien → <kbd>F</kbd>
           </>
         ) : (
           <>

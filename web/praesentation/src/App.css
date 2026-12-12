@@ -15064,7 +15064,11 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 @keyframes praesdockPulse { 50% { border-color: #ffb199; } }
 @media (prefers-reduced-motion: reduce) { .praesdock button.is-hint { animation: none; } }
 .praesdock kbd { font: inherit; font-size: 11px; padding: 0 5px; margin-left: 4px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.35); color: #b4b4bc; }
-.praesdock__flash { margin-right: auto; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.praesdock__flash { font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.praesdock__gap { flex: 1; }
+.praesdock__nav { display: inline-flex; gap: 4px; }
+.praesdock__nav button { font-size: 20px; line-height: 1; padding: 3px 12px 5px; }
+.praesdock button:disabled { opacity: 0.35; cursor: default; }
 .praes--live .praes__main { padding-bottom: 72px; }
 /* Überschrift bekommt beim Wechsel die Tastatur – ohne Rahmen (sie ist kein Bedienelement) */
 .praes__h[tabindex='-1']:focus { outline: none; }

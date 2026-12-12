@@ -14755,3 +14755,17 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .praes .crm__score thead th { hyphens: manual; }
 /* Kopf der Scoring-Tabelle schmal: Kriterium zweizeilig, Gewicht darunter */
 .praes .crm__evalbox--score > .crm__evalh { margin-top: 0; }
+/* V348 (Enrico 07:50): Scoring und Eisenhower nebeneinander – oben 1 Paarvergleich über die volle Breite,
+   darunter 2 Scoring | 3 Eisenhower (1,6 : 1). Tabellenkopf zweizeilig (Kunden-wert, Auf-wand), Themen dürfen umbrechen. */
+.praes .crm__eval { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-areas: 'rank rank' 'score matrix'; }
+@media (max-width: 720px) { .praes .crm__eval { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'rank' 'score' 'matrix'; } }
+.praes .crm__evalbox--score, .praes .crm__evalbox--matrix { align-self: stretch; }
+.praes .crm__evalbox--matrix .crm__quad ol { columns: 1; }
+.praes .crm__evalbox--score { padding: 12px 12px; }
+.praes .crm__score th, .praes .crm__score td { padding: 5px 5px; }
+.praes .crm__score { font-size: 14px; }
+.praes .crm__score thead th.crm__num { white-space: normal; width: 1%; max-width: 4.2em; hyphens: manual; }
+.praes .crm__score td.crm__num { width: 1%; }
+.praes .crm__evalbox--matrix .crm__quad { font-size: 15px; }
+:root:not([data-theme='light']) .praes .crm__evalbox--matrix .crm__quad h4 { letter-spacing: 0.08em; font-size: 11px; }
+:root:not([data-theme='light']) .praes .crm__evalbox--matrix .crm__quad { padding: 10px 12px; }

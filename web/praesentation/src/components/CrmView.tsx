@@ -219,8 +219,10 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
                 <span className="crm__move" aria-label={r.move > 0 ? R.moveUpSr(r.move) : r.move < 0 ? R.moveDownSr(-r.move) : undefined}>
                   {r.move > 0 ? <span className="is-up">{R.moveUp(r.move)}</span> : r.move < 0 ? <span className="is-down">{R.moveDown(-r.move)}</span> : r.was === undefined && rows.some((x) => x.was) ? <span>{R.moveNew}</span> : null}
                 </span>
-                <span className="crm__tname">{r.topic.name}</span>
-                {freshOn && fresh!.topic === r.topic.id && <span className="crm__freshtag">{R.freshTag}</span>}
+                <span className="crm__tname">
+                  {r.topic.name}
+                  {freshOn && fresh!.topic === r.topic.id && <span className="crm__freshtag">{R.freshTag}</span>}
+                </span>
                 <span className="crm__meta">
                   {R.colPoints} {r.points} · {R.count(r.items.length)} · NPS <NpsBadge v={r.nps} />
                   {r.missing ? <span className="crm__missing"> · {R.missing(r.missing)}</span> : null}

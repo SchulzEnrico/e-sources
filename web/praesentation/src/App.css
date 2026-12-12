@@ -14629,3 +14629,89 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .praes .crm__evalh { font-size: 17px; }
 .praes .crm__score { font-size: 17px; }
 .praes .crm__rank { padding: 4px 8px; }
+/* V348: Rangzeile in der Auswertung kompakt – Name mit Punkten darunter, Knöpfe rechts (spart bei 150 % die halbe Höhe) */
+.crm__eval .crm__rankrow { display: grid; grid-template-columns: 1.8em 2.6em minmax(0, 1fr) auto auto; gap: 0 8px; align-items: center; }
+.crm__eval .crm__pos { grid-column: 1; grid-row: 1 / span 2; width: auto; }
+.crm__eval .crm__move { grid-column: 2; grid-row: 1 / span 2; width: auto; }
+.crm__eval .crm__tname { grid-column: 3; grid-row: 1; }
+.crm__eval .crm__meta { grid-column: 3; grid-row: 2; opacity: 0.85; }
+.crm__eval .crm__rankrow > button:not(.crm__x) { grid-column: 4; grid-row: 1 / span 2; }
+.crm__eval .crm__rankrow > .crm__x { grid-column: 5; grid-row: 1 / span 2; }
+.crm__eval .crm__ranks { gap: 3px; }
+.praes .crm__eval .crm__rank { padding: 3px 8px; }
+.praes .crm__eval .crm__quad { font-size: 16px; padding: 8px 12px; }
+.praes .crm__eval .crm__quad h4 { font-size: 16px; }
+
+/* V348 (Enrico 12.12. 07:29): Präsentation im Design der Portfolio-Webseite (schulzenrico.github.io) –
+   Neumorph-Karten (Verlauf #17171c → #0d0d10, Radius 22 px, erhabener Schatten), Eyebrow-Überschriften in Rot
+   (#e4522c, Versalien, Sperrung .22em), große graue Titel und Ziffern, Knöpfe als erhabene Pillen. Nur dunkles Schema. */
+:root:not([data-theme='light']) .praes {
+  --pf-accent: #e4522c;
+  --pf-muted: #b4b4bc;
+  --pf-title: #9c9ca4;
+  --pf-top: #17171c;
+  --pf-bottom: #0d0d10;
+  --pf-raised: -9px -9px 22px rgba(255, 255, 255, 0.045), 12px 12px 28px rgba(0, 0, 0, 0.75), inset 1px 1px 0 rgba(255, 255, 255, 0.06), inset -1px -1px 0 rgba(0, 0, 0, 0.4);
+  --pf-raised-sm: -4px -4px 10px rgba(255, 255, 255, 0.045), 6px 6px 14px rgba(0, 0, 0, 0.75), inset 1px 1px 0 rgba(255, 255, 255, 0.07);
+  --pf-glow: 0 0 0 1px rgba(228, 82, 44, 0.45), 0 0 30px rgba(228, 82, 44, 0.3);
+  background: #0c0c0f;
+}
+:root:not([data-theme='light']) .praes .crm__h { font-size: 30px; font-weight: 800; color: var(--pf-title); letter-spacing: -0.01em; margin: 26px 0 8px; }
+:root:not([data-theme='light']) .praes .crm__evalh { color: var(--pf-accent); font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; opacity: 1; margin: 0 0 12px; }
+:root:not([data-theme='light']) .praes .crm__term { color: var(--pf-muted); }
+/* Karten */
+:root:not([data-theme='light']) .praes .crm__kpi,
+:root:not([data-theme='light']) .praes .crm__quad,
+:root:not([data-theme='light']) .praes .crm__evalbox--score,
+:root:not([data-theme='light']) .praes .crm__table,
+:root:not([data-theme='light']) .praes .crm__loops > li {
+  background: linear-gradient(145deg, var(--pf-top), var(--pf-bottom));
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 22px;
+  box-shadow: var(--pf-raised);
+}
+:root:not([data-theme='light']) .praes .crm__table { border-collapse: separate; border-spacing: 0; overflow: hidden; }
+:root:not([data-theme='light']) .praes .crm__table th, :root:not([data-theme='light']) .praes .crm__table td { padding: 8px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+:root:not([data-theme='light']) .praes .crm__table tbody tr:last-child > * { border-bottom: 0; }
+:root:not([data-theme='light']) .praes .crm__kpi { padding: 16px 20px; }
+:root:not([data-theme='light']) .praes .crm__kpi .fbq__label { color: var(--pf-accent); font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+:root:not([data-theme='light']) .praes .crm__evalbox--score { padding: 14px 18px; }
+:root:not([data-theme='light']) .praes .crm__evalbox--score > .crm__evalh { margin-top: 2px; }
+:root:not([data-theme='light']) .praes .crm__score th, :root:not([data-theme='light']) .praes .crm__score td { border-bottom-color: rgba(255, 255, 255, 0.06); padding: 6px 10px; }
+:root:not([data-theme='light']) .praes .crm__w { color: var(--pf-accent); opacity: 1; font-weight: 600; }
+:root:not([data-theme='light']) .praes .crm__quad { padding: 12px 16px; }
+:root:not([data-theme='light']) .praes .crm__quad h4 { color: var(--pf-accent); font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 8px; }
+:root:not([data-theme='light']) .praes .crm__matrix { gap: 14px; }
+:root:not([data-theme='light']) .praes .crm__calc { color: var(--pf-muted); }
+/* Rangzeilen: Karte mit großer grauer Ziffer, Name hell, Punkte gedämpft, Knöpfe rechts bündig */
+:root:not([data-theme='light']) .praes .crm__eval .crm__rank {
+  background: linear-gradient(145deg, var(--pf-top), var(--pf-bottom));
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 18px;
+  box-shadow: var(--pf-raised-sm);
+  padding: 8px 12px 8px 16px;
+}
+:root:not([data-theme='light']) .praes .crm__eval .crm__ranks { gap: 10px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow { grid-template-columns: 1.6em 2.4em minmax(0, 1fr) 9.5em 2.6em; gap: 0 10px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__pos { font-size: 28px; font-weight: 800; color: var(--pf-title); line-height: 1; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__tname { font-size: 18px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__meta { color: var(--pf-muted); font-size: 13px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > button:not(.crm__x) { justify-self: stretch; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > .crm__x { justify-self: end; width: 2.4em; height: 2.4em; min-width: 0; padding: 0; }
+/* Knöpfe als erhabene Pillen */
+:root:not([data-theme='light']) .praes .crm button:not(.crm__explaindot) {
+  background: linear-gradient(145deg, #222228, #18181d);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  box-shadow: var(--pf-raised-sm);
+  color: var(--text);
+}
+:root:not([data-theme='light']) .praes .crm button:not(.crm__explaindot):hover { box-shadow: var(--pf-raised-sm), 0 0 22px rgba(228, 82, 44, 0.3); }
+:root:not([data-theme='light']) .praes .crm button:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 3px; }
+/* Hervorhebung „neu“ wie die aktive Station der Webseite: roter Rand mit Glühen */
+:root:not([data-theme='light']) .praes .crm .is-fresh { outline: 0; background: linear-gradient(145deg, var(--pf-top), var(--pf-bottom)); box-shadow: var(--pf-raised), var(--pf-glow); }
+:root:not([data-theme='light']) .praes .crm__table tr.is-fresh > *, :root:not([data-theme='light']) .praes .crm__score tr.is-fresh > * { background: rgba(228, 82, 44, 0.12); }
+:root:not([data-theme='light']) .praes .crm__table tr.is-fresh, :root:not([data-theme='light']) .praes .crm__score tr.is-fresh { outline: 2px solid var(--pf-accent); outline-offset: -2px; box-shadow: none; }
+:root:not([data-theme='light']) .praes .crm__freshtag { border-color: var(--pf-accent); color: #fff; background: #7d2209; }
+:root:not([data-theme='light']) .praes .crm__score td.is-changed { color: #f26a42; }
+:root:not([data-theme='light']) .praes .crm__quad li.is-fresh { border-radius: 12px; padding: 4px 8px; margin: 2px -8px; }

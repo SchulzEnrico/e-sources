@@ -15020,3 +15020,51 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .praes .crm__quad:not(.is-do) li:hover .crm__dowrap,
 .praes .crm__quad:not(.is-do) li:focus-within .crm__dowrap { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin: 0; z-index: 2; }
 .praes .crm__quad:not(.is-do) li .crm__dobtn { background: var(--pf-bottom, #0d0d10); opacity: 1; }
+
+/* ---------- V351 (Bestellung P03 14:35 / Freigabe P04 16:45): Vortragsfolien + Countdown ---------- */
+.praes--folien { background: #0c0c0f; min-height: 100vh; }
+.folien { position: fixed; inset: 0; background: #0c0c0f; display: flex; align-items: center; justify-content: center; cursor: pointer; outline: none; z-index: 1; }
+/* Die Folie ist der ganze Bildschirm – kein Fokusrahmen am Beamer (Tasten wirken ohnehin überall) */
+.folien:focus, .folien:focus-visible { outline: none; box-shadow: none; }
+.folien__frame { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
+.folien__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+/* Die Folienbilder (Stand P04) haben rechts eine weiße Pixelspalte – ausblenden (allgemein, auch für neue Bilder) */
+.folien__img, .folien__group button img { clip-path: inset(0 calc(100% / 640) 0 0); }
+.folien__img.is-fade { animation: folienFade 450ms ease both; }
+@keyframes folienFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .folien__img.is-fade { animation: none; } }
+.folien__empty { padding: 40px; color: #f2f3f5; }
+.folien--reserve { z-index: 60; cursor: default; }
+.folien__x { position: absolute; top: 12px; left: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); background: #17181c; color: #f2f3f5; font-size: 24px; line-height: 1; cursor: pointer; }
+.folien__x:focus-visible { outline: 3px solid var(--pf-accent, #e4522c); outline-offset: 2px; }
+.folien__menu { position: fixed; inset: 0; z-index: 60; background: rgba(13, 13, 16, 0.96); color: #f2f3f5; padding: 70px 48px 40px; overflow: auto; }
+.folien__menu h2 { margin: 0 0 6px; font-size: 30px; }
+.folien__menuhint { margin: 0 0 18px; color: #b4b4bc; font-size: 18px; }
+.folien__group { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-bottom: 22px; }
+.folien__group h3 { flex-basis: 100%; margin: 0; font-size: 15px; letter-spacing: 0.18em; text-transform: uppercase; color: #e4522c; }
+.folien__group button { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25); background: #17181c; color: #f2f3f5; font-size: 18px; font-weight: 700; cursor: pointer; }
+.folien__group button img { width: 300px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.folien__group button:hover, .folien__group button:focus-visible { border-color: #e4522c; outline: none; }
+
+/* Leiste ganz unten – in Folien und Live-Anwendung an derselben Stelle, verdeckt nichts (Folien und Seite lassen Platz) */
+.folien { bottom: 48px; }
+.folien__frame { width: min(100vw, calc((100vh - 48px) * 16 / 9)); }
+.praesdock { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; z-index: 50; box-sizing: border-box; display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 0 16px; background: #0d0d10; border-top: 1px solid rgba(255, 255, 255, 0.12); color: #f2f3f5; font-size: 14px; }
+.praesdock__clock { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; min-width: 4.2ch; text-align: right; }
+.praesdock__clock.is-tone-ok { color: #4cc26e; }
+.praesdock__clock.is-tone-mid { color: #e0b23a; }
+.praesdock__clock.is-tone-bad { color: #f26a42; }
+.praesdock__clock.is-tone-idle { color: #b4b4bc; }
+.praesdock__clock.is-paused:not(.is-tone-idle) { opacity: 0.7; }
+.praesdock__soll { font-size: 13px; color: #b4b4bc; white-space: nowrap; }
+.praesdock button { font: inherit; font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.28); background: #222329; color: #f2f3f5; cursor: pointer; white-space: nowrap; }
+.praesdock button:hover { border-color: rgba(255, 255, 255, 0.55); }
+.praesdock button:focus-visible { outline: 3px solid #e4522c; outline-offset: 2px; }
+.praesdock button.is-hint { border-color: #e4522c; background: #7d2209; animation: praesdockPulse 1.6s ease-in-out infinite; }
+@keyframes praesdockPulse { 50% { border-color: #ffb199; } }
+@media (prefers-reduced-motion: reduce) { .praesdock button.is-hint { animation: none; } }
+.praesdock kbd { font: inherit; font-size: 11px; padding: 0 5px; margin-left: 4px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.35); color: #b4b4bc; }
+.praesdock__flash { margin-right: auto; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.praes--live .praes__main { padding-bottom: 72px; }
+/* Überschrift bekommt beim Wechsel die Tastatur – ohne Rahmen (sie ist kein Bedienelement) */
+.praes__h[tabindex='-1']:focus { outline: none; }

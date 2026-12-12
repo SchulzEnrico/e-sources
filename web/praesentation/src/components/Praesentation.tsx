@@ -11,6 +11,8 @@ import { CRM_TEXT as R } from '../workspace/terms';
 import { CrmView, DemoBar } from './CrmView';
 import { FeedbackCard } from './FeedbackCard';
 import { ExplainMode } from './ExplainMode';
+import { DECK, FolienView, PraesDock, ReserveView, keyBusy, useTimer } from './Folien';
+import * as Fo from '../workspace/folien';
 
 export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>; onFull: () => void }) {
   const { ws, dispatch } = props;
@@ -36,18 +38,109 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
     setCard(null);
     window.setTimeout(() => opener.current?.isConnected && opener.current.focus(), 0);
   };
+  // V351 (Bestellung P03 14:35 / Freigabe P04 16:45): Folien und Live-Anwendung auf einem Bildschirm, ein Timer.
+  // Stand der Folien bleibt beim Wechsel und beim Neuladen erhalten (eigener Speicher, „Demo zurücksetzen“ berührt ihn nicht).
+  const hasDeck = DECK.slides.length > 0;
+  const [fol, setFolRaw] = useState<Fo.FolienState>(() => (hasDeck ? Fo.loadFolien(DECK) : { ...Fo.FOLIEN_START, live: true }));
+  const setFol = (f: Fo.FolienState) => {
+    Fo.saveFolien(f);
+    setFolRaw(f);
+  };
+  const timer = useTimer();
+  const [reserve, setReserve] = useState<{ open: boolean; shown: number | null }>({ open: false, shown: null });
+  const reserveOpener = useRef<HTMLElement | null>(null);
+  const openReserve = () => {
+    reserveOpener.current = document.activeElement as HTMLElement | null;
+    setReserve({ open: true, shown: null });
+  };
+  const closeReserve = () => {
+    setReserve({ open: false, shown: null });
+    window.setTimeout(() => reserveOpener.current?.isConnected && reserveOpener.current.focus(), 0);
+  };
+  const toLive = () => {
+    setFol({ pos: fol.pos, live: true, from: fol.pos });
+    say('Live-Anwendung. Zurück zu den Folien mit F.');
+  };
+  const toSlides = () => {
+    const pos = fol.from ? Fo.backFromLive(DECK, fol.from) : fol.pos;
+    setFol({ pos, live: false, from: null });
+    say(`Folie ${DECK.slides[pos.i]?.no ?? ''}`);
+  };
+  // Live: F zurück zu den Folien, T Timer, R Reserve – nur wenn niemand tippt und kein Fenster offen ist
+  useEffect(() => {
+    if (!fol.live || !hasDeck) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (keyBusy(e) || card || reserve.open || document.querySelector('dialog[open], [role="dialog"], .explain__strip')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'f') toSlides();
+      else if (k === 't') timer.toggle();
+      else if (k === 'r') openReserve();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  // Beim Wechsel in die Live-Anwendung oben beginnen und die Tastatur auf die Überschrift setzen
+  const liveHead = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (fol.live && hasDeck) {
+      window.scrollTo({ top: 0 });
+      liveHead.current?.focus({ preventScroll: true });
+    }
+  }, [fol.live]);
+  const soll = fol.live ? (fol.from ? DECK.slides[fol.from.i]?.no ?? null : null) : DECK.slides[fol.pos.i]?.no ?? null;
+  const dock = hasDeck && (
+    <PraesDock
+      timer={timer}
+      live={fol.live}
+      soll={soll}
+      hintLive={!fol.live && Fo.isLive(DECK, fol.pos.i)}
+      onSwitch={fol.live ? toSlides : toLive}
+      onReserve={openReserve}
+    />
+  );
+  const reserveView = reserve.open && <ReserveView shown={reserve.shown} onShow={(n) => setReserve({ open: true, shown: n })} onClose={closeReserve} />;
+  if (!fol.live)
+    return (
+      <div className="praes praes--folien">
+        <FolienView
+          pos={fol.pos}
+          active={!reserve.open}
+          onNext={() => {
+            const n = Fo.next(DECK, fol.pos);
+            if (n.live) toLive();
+            else setFol({ pos: n.pos, live: false, from: null });
+          }}
+          onPrev={() => setFol({ pos: Fo.prev(DECK, fol.pos), live: false, from: null })}
+          onGo={(p) => setFol({ pos: p, live: false, from: null })}
+          onLive={toLive}
+          onReserve={openReserve}
+          onTimer={timer.toggle}
+        />
+        {dock}
+        {reserveView}
+        <span className="sr-only" role="status" aria-live="polite">
+          {said}
+        </span>
+      </div>
+    );
   return (
-    <div className="praes">
+    <div className={`praes${hasDeck ? ' praes--live' : ''}`}>
       <DemoBar ws={ws} dispatch={dispatch} praes={{ full: false, onToggle: props.onFull }} />
       <main className="praes__main" aria-label={R.praesRegion}>
         <div className="praes__zoom">
-          <h1 className="praes__h">{R.praesTitle}</h1>
+          <h1 className="praes__h" ref={liveHead} tabIndex={-1}>
+            {R.praesTitle}
+          </h1>
           <CrmView ws={ws} dispatch={dispatch} say={say} onOpen={openCard} />
         </div>
       </main>
       {card && <FeedbackCard ws={ws} dispatch={dispatch} id={card} onOpen={setCard} onClose={closeCard} />}
       {/* V348: Erklär-Modus (Knopf „Erklären“ in der Demo-Leiste, Alt/⌥+?) – ohne Hilfe-Seite, die Karte erklärt alles */}
       <ExplainMode onHelp={() => undefined} say={say} />
+      {dock}
+      {reserveView}
       <span className="sr-only" role="status" aria-live="polite">
         {said}
       </span>

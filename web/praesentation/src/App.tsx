@@ -75,7 +75,7 @@ import { type MoveTarget, fetchPanels, moveTargets, setupOfWindow } from './work
 import { PROBE, PROBE_KIND } from './workspace/probe';
 import { DemoBar } from './components/CrmView';
 import { Praesentation } from './components/Praesentation';
-import { DEMO, PRAES_START, fullUrl } from './workspace/demoMode';
+import { DEMO, PRAES_FROZEN, PRAES_START, fullUrl } from './workspace/demoMode';
 import { greetClosed, greetOnStart, greetToday, localDay, markGreeted } from './workspace/greetDay';
 import { Help } from './components/Help';
 import { ShowMe } from './components/ShowMe';
@@ -487,7 +487,8 @@ function DeskApp(props: DeskProps) {
     window.addEventListener('storage', on);
     return () => window.removeEventListener('storage', on);
   }, []);
-  const shownTheme = resolveTheme(look.theme, systemDark);
+  // V351 (Enrico 12.12. 21:18, Windows-Rechner im hellen Modus): die Präsentationsfassung ist immer dunkel – wie Folien und Fotos
+  const shownTheme = PRAES_FROZEN ? 'dark' : resolveTheme(look.theme, systemDark);
   // V267: Designfarben für die Akzent-Schriften – auch Portale mit eigener Akzentfarbe rechnen damit (accentVars)
   const [inkBase, setInkBase] = useState<InkBase | undefined>(undefined);
   useEffect(() => {

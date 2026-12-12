@@ -210,7 +210,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
       {rows.length > 0 && (
         <div className="crm__eval">
         <section className="crm__evalbox crm__evalbox--rank" aria-label={R.evalRank}>
-        <h4 className="crm__evalh">{R.evalRank}</h4>
+        <StepHead n={1} name={R.evalRank} to={R.evalRankTo} />
         <ol className="crm__ranks">
           {shown.map((r) => (
             <li key={r.topic.id} className={`crm__rank${cmp === r.topic.id ? ' is-open' : ''}${freshOn && fresh!.topic === r.topic.id ? ' is-fresh' : ''}`}>
@@ -224,7 +224,8 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
                   {freshOn && fresh!.topic === r.topic.id && <span className="crm__freshtag">{R.freshTag}</span>}
                 </span>
                 <span className="crm__meta">
-                  {R.colPoints} {r.points} · {R.count(r.items.length)} · NPS <NpsBadge v={r.nps} />
+                  {/* V348: Anzahl steht im Scoring – hier nur Punkte und NPS, damit die Zeile bei 150 % einzeilig bleibt */}
+                  {R.colPoints} {r.points} · NPS <NpsBadge v={r.nps} />
                   {r.missing ? <span className="crm__missing"> · {R.missing(r.missing)}</span> : null}
                 </span>
                 <button type="button" data-cmp-open={r.topic.id} aria-expanded={cmp === r.topic.id} title={R.compareTip} onClick={() => openCompare(r.topic.id)}>
@@ -322,13 +323,24 @@ function Compare(props: { ws: Workspace; id: string; crm: (o: Crm.CrmOp) => void
   );
 }
 
+/** V348 (Enrico 07:40, Folie 7): Schritt-Kopf wie im Schema „Paarvergleich → Scoring → Eisenhower“ – rote Ziffer, Name, Ergebnis. */
+function StepHead(props: { n: number; name: string; to: string }) {
+  return (
+    <h4 className="crm__evalh crm__stephead">
+      <span className="crm__stepnum" aria-hidden="true">{props.n}</span>
+      <span className="crm__stepname">{props.name}</span>
+      <span className="crm__stepto">{props.to}</span>
+    </h4>
+  );
+}
+
 /** V348: Scoring-Tabelle – Punkte je Kriterium, Score, Rang nach Score; das Thema der neuen Rückmeldung zeigt „vorher“. */
 function ScoreTable(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string, Sc.ScoreRow> | null }) {
   const { rows } = props;
   const top = rows[0];
   return (
     <section className="crm__evalbox crm__evalbox--score" aria-label={R.evalScore}>
-      <h4 className="crm__evalh">{R.evalScore}</h4>
+      <StepHead n={2} name={R.evalScore} to={R.evalScoreTo} />
       <table className="crm__score">
         <thead>
           <tr>
@@ -381,7 +393,7 @@ function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string,
   const e = Sc.scoreMatrix(props.rows);
   return (
     <section className="crm__evalbox crm__evalbox--matrix" aria-label={R.evalMatrix}>
-      <h4 className="crm__evalh">{R.evalMatrix}</h4>
+      <StepHead n={3} name={R.evalMatrix} to={R.evalMatrixTo} />
       <div className="crm__matrix">
         {(['do', 'plan', 'delegate', 'drop'] as const).map((q) => (
           <section key={q} className={`crm__quad is-${q}`} aria-label={R.quad[q]}>

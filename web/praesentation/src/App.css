@@ -14692,9 +14692,21 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
   padding: 8px 12px 8px 16px;
 }
 :root:not([data-theme='light']) .praes .crm__eval .crm__ranks { gap: 10px; }
-:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow { grid-template-columns: 1.6em 2.4em minmax(0, 1fr) 9.5em 2.6em; gap: 0 10px; }
+/* V348 (Enrico 07:38): Eisenhower-Felder alle gleich groß und über die ganze Höhe des Bereichs (so hoch wie die Rangliste) */
+.praes .crm__evalbox--matrix { align-self: stretch; display: flex; flex-direction: column; }
+.praes .crm__evalbox--matrix > .crm__matrix { flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.praes .crm__evalbox--matrix .crm__quad { min-height: 0; }
+.praes .crm__evalbox--matrix .crm__quad li { padding: 1px 0; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > button:not(.crm__x) { padding: 6px 14px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow { grid-template-columns: 1.7em minmax(0, 1fr) auto auto; gap: 0 12px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__pos { grid-column: 1; grid-row: 1; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__move { grid-column: 1; grid-row: 2; font-size: 12px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__tname { grid-column: 2; grid-row: 1; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__meta { grid-column: 2; grid-row: 2; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > button:not(.crm__x) { grid-column: 3; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > .crm__x { grid-column: 4; }
 :root:not([data-theme='light']) .praes .crm__eval .crm__pos { font-size: 28px; font-weight: 800; color: var(--pf-title); line-height: 1; }
-:root:not([data-theme='light']) .praes .crm__eval .crm__tname { font-size: 18px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__tname { font-size: 17px; }
 :root:not([data-theme='light']) .praes .crm__eval .crm__meta { color: var(--pf-muted); font-size: 13px; }
 :root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > button:not(.crm__x) { justify-self: stretch; }
 :root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > .crm__x { justify-self: end; width: 2.4em; height: 2.4em; min-width: 0; padding: 0; }
@@ -14715,3 +14727,31 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 :root:not([data-theme='light']) .praes .crm__freshtag { border-color: var(--pf-accent); color: #fff; background: #7d2209; }
 :root:not([data-theme='light']) .praes .crm__score td.is-changed { color: #f26a42; }
 :root:not([data-theme='light']) .praes .crm__quad li.is-fresh { border-radius: 12px; padding: 4px 8px; margin: 2px -8px; }
+
+/* V348 (Enrico 07:40): Aufbau nach dem Schema der Folie 7 – 1 Paarvergleich → 2 Scoring → 3 Eisenhower in Leserichtung
+   untereinander, jeder Schritt über die volle Breite. Nebeneinander passt es bei 1280 × 720 und 150 % nicht (Namen brechen
+   in drei Zeilen um, Tabelle wird höher als der Bildschirm) – untereinander ist jede Zeile einzeilig. */
+.praes .crm__eval { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'rank' 'score' 'matrix'; gap: 22px; }
+.praes .crm__evalbox--rank, .praes .crm__evalbox--score, .praes .crm__evalbox--matrix { align-self: start; }
+.praes .crm__evalbox--matrix > .crm__matrix { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.praes .crm__evalbox--matrix .crm__quad ol { columns: 2; column-gap: 24px; }
+.praes .crm__evalbox--matrix .crm__quad li { break-inside: avoid; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow { grid-template-columns: 1.7em minmax(0, 1fr) auto auto auto; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rank { padding: 6px 12px 6px 16px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__ranks { gap: 8px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__tname { grid-column: 2; grid-row: 1; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__meta { grid-column: 3; grid-row: 1; justify-self: end; font-size: 15px; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__move { grid-column: 1; grid-row: 2; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > button:not(.crm__x) { grid-column: 4; grid-row: 1; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__rankrow > .crm__x { grid-column: 5; grid-row: 1; }
+.crm__stephead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.crm__stepnum { display: inline-grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; background: #c5341a; color: #fff; font-weight: 800; letter-spacing: 0; font-size: 15px; }
+.crm__stepname { font-weight: 800; }
+.crm__stepto { font-weight: 400; text-transform: none; letter-spacing: 0; opacity: 0.85; }
+:root:not([data-theme='light']) .praes .crm__evalh.crm__stephead { color: var(--text); font-size: 20px; letter-spacing: 0; text-transform: none; margin: 0 0 12px; }
+:root:not([data-theme='light']) .praes .crm__stepto { color: var(--pf-muted); font-size: 16px; }
+.praes .crm__evalbox--score { padding: 14px 16px; }
+.praes .crm__score { font-size: 15px; }
+.praes .crm__score thead th { hyphens: manual; }
+/* Kopf der Scoring-Tabelle schmal: Kriterium zweizeilig, Gewicht darunter */
+.praes .crm__evalbox--score > .crm__evalh { margin-top: 0; }

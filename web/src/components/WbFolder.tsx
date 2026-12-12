@@ -160,7 +160,8 @@ function WbTree(p: { ws: Workspace; st: Extract<Wb.WbState, { kind: 'ok' }>; onO
   useEffect(() => Wb.wbMarkSeen(), []);
   const freshDirs = useMemo(() => Wb.dirsWithNew(fresh), [fresh]);
   // V348: welche Dateien eine helle Druckfassung haben (Etikett „Hell“)
-  const lights = useMemo(() => new Set(p.st.entries.filter((e) => e.path.startsWith(`${Wb.WB_LIGHT_DIR}/`)).map((e) => e.path.slice(e.path.lastIndexOf('/') + 1))), [p.st.entries]);
+  // V348 (R8): helle Fassung über den gleichen relativen Pfad (auch unter „Ukrainisch/“)
+  const lights = useMemo(() => new Set(p.st.entries.filter((e) => !Wb.isLightPath(e.path) && Wb.lightOf(e.path, p.st.entries)).map((e) => e.path)), [p.st.entries]);
   const open = async (path: string) => {
     if (Wb.fileKind(path) !== 'other') return p.onOpen(path);
     try {
@@ -232,7 +233,7 @@ function WbDirView(p: { d: Wb.WbDir; top?: boolean; ctx: TreeCtx }) {
         const k = Wb.fileKind(f.path);
         const info = Wb.fileInfo(f.path);
         const file = f.path.slice(f.path.lastIndexOf('/') + 1);
-        const light = !f.path.startsWith(`${Wb.WB_LIGHT_DIR}/`) && p.ctx.lights.has(file);
+        const light = p.ctx.lights.has(f.path);
         const meta = [info.kind, info.day, info.date, info.ext, Wb.sizeText(f.size)].filter(Boolean).join(' · ');
         return (
           <li key={f.path}>

@@ -88,7 +88,8 @@ export function buildTree(entries: WbEntry[], rootName = ''): WbDir {
   }
   const fin = (d: WbDir, top: boolean): number => {
     d.files.sort(fileOrder);
-    d.dirs.sort((a, b) => (top ? dirRank(a.name) - dirRank(b.name) : 0) || a.name.localeCompare(b.name, 'de', { numeric: true }));
+    // V348 (R8): datierte Ordner (Tagesordner) neueste zuerst, sonst alphabetisch
+    d.dirs.sort((a, b) => (top ? dirRank(a.name) - dirRank(b.name) : 0) || (dated(a.name) && dated(b.name) ? b.name.localeCompare(a.name, 'de', { numeric: true }) : a.name.localeCompare(b.name, 'de', { numeric: true })));
     d.count = d.files.length + d.dirs.reduce((s, x) => s + fin(x, false), 0);
     return d.count;
   };
@@ -96,20 +97,56 @@ export function buildTree(entries: WbEntry[], rootName = ''): WbDir {
   return root;
 }
 
-/** Helle Fassung zu einer Datei: gleicher Dateiname irgendwo unter `Druckversionen hell/` (sonst `null`). */
+/**
+ * V348 (BESCHLUSS L06 10.12., Regelwerk R8): Die helle Fassung liegt unter dem **gleichen relativen Pfad** in
+ * `Druckversionen hell/` – auch innerhalb von Unterordnern wie `Ukrainisch/` (gleicher Aufbau wie die deutschen Ordner):
+ * `eigene Handouts/M01_CRM/2026-12-10_Tag-04/x.pdf` zu `Druckversionen hell/M01_CRM/2026-12-10_Tag-04/x.pdf`,
+ * `Ukrainisch/eigene Handouts/M01_CRM/…/y.pdf` zu `Ukrainisch/Druckversionen hell/M01_CRM/…/y.pdf`.
+ * Ältere flache Ablage: gleicher Dateiname unter demselben `Druckversionen hell/` (Rückfall). Kyrillische Namen sind normale Pfade.
+ */
+const LIGHT_SEG = `/${WB_LIGHT_DIR}/`;
+/** Liegt die Datei in einem `Druckversionen hell/` (auf irgendeiner Ebene)? */
+export const isLightPath = (path: string) => path.startsWith(`${WB_LIGHT_DIR}/`) || path.includes(LIGHT_SEG);
+/** Zerlegt einen hellen Pfad in Vorspann (z. B. `Ukrainisch/`) und Rest nach `Druckversionen hell/`. */
+function splitLight(path: string): { pre: string; rest: string } {
+  const at = path.startsWith(`${WB_LIGHT_DIR}/`) ? -1 : path.indexOf(LIGHT_SEG);
+  const pre = at < 0 ? '' : path.slice(0, at + 1);
+  return { pre, rest: path.slice(pre.length + WB_LIGHT_DIR.length + 1) };
+}
+/** Helle Fassung zu einer Datei (sonst `null`); eine helle Datei ist ihre eigene helle Fassung. */
 export function lightOf(path: string, entries: WbEntry[]): string | null {
-  if (path.startsWith(`${WB_LIGHT_DIR}/`)) return path;
+  if (isLightPath(path)) return path;
+  const all = new Set(entries.filter((e) => !isHidden(e.path)).map((e) => e.path));
+  const parts = path.split('/');
+  // Jede Ebene als möglichen Vorspann prüfen: '' (Wurzel), 'Ukrainisch/', … – der längste Treffer gewinnt
+  for (let k = parts.length - 2; k >= 0; k--) {
+    const pre = parts.slice(0, k).join('/');
+    const p = pre ? `${pre}/` : '';
+    const rest = parts.slice(k + 1).join('/');
+    const exact = `${p}${WB_LIGHT_DIR}/${rest}`;
+    if (all.has(exact)) return exact;
+  }
+  // Rückfall (ältere flache Ablage): gleicher Dateiname im nächstgelegenen `Druckversionen hell/`
   const b = base(path);
-  const hit = entries.find((e) => e.path.startsWith(`${WB_LIGHT_DIR}/`) && base(e.path) === b && !isHidden(e.path));
-  return hit ? hit.path : null;
+  for (let k = parts.length - 2; k >= 0; k--) {
+    const pre = parts.slice(0, k).join('/');
+    const p = `${pre ? `${pre}/` : ''}${WB_LIGHT_DIR}/`;
+    const hit = entries.find((e) => e.path.startsWith(p) && base(e.path) === b && !isHidden(e.path));
+    if (hit) return hit.path;
+  }
+  return null;
 }
 
-/** Dunkle Fassung zu einer hellen (umgekehrt): gleicher Name außerhalb von `Druckversionen hell/`. */
+/** Dunkle Fassung zu einer hellen (umgekehrt): gleicher relativer Pfad außerhalb von `Druckversionen hell/`. */
 export function darkOf(path: string, entries: WbEntry[]): string | null {
-  if (!path.startsWith(`${WB_LIGHT_DIR}/`)) return path;
+  if (!isLightPath(path)) return path;
+  const { pre, rest } = splitLight(path);
+  const own = entries.filter((e) => !isHidden(e.path) && !isLightPath(e.path) && e.path.startsWith(pre));
+  const hit = own.find((e) => e.path.slice(pre.length).split('/').slice(1).join('/') === rest);
+  if (hit) return hit.path;
   const b = base(path);
-  const hit = entries.find((e) => !e.path.startsWith(`${WB_LIGHT_DIR}/`) && base(e.path) === b && !isHidden(e.path));
-  return hit ? hit.path : null;
+  const flat = own.find((e) => base(e.path) === b);
+  return flat ? flat.path : null;
 }
 
 /** Pfade, die seit dem letzten Öffnen neu oder geändert sind (ohne letztes Öffnen: keine – beim ersten Mal ist nichts „neu“). */
@@ -316,7 +353,7 @@ const foldWb = (t: string) =>
  */
 export function searchWb(entries: WbEntry[], query: string, max = 30): WbEntry[] {
   const words = foldWb(query).split(/\s+/).filter(Boolean);
-  const own = entries.filter((e) => !isHidden(e.path) && !(e.path.startsWith(`${WB_LIGHT_DIR}/`) && darkOf(e.path, entries)));
+  const own = entries.filter((e) => !isHidden(e.path) && !(isLightPath(e.path) && darkOf(e.path, entries)));
   const hit = words.length ? own.filter((e) => { const f = foldWb(e.path); return words.every((w) => f.includes(w)); }) : own;
   return [...hit].sort(words.length ? fileOrder : (a, b) => b.at - a.at).slice(0, max);
 }
@@ -340,6 +377,9 @@ const tidy = (t: string) => umlauts(t.replace(/_+/g, ' ').replace(/\s+/g, ' ').t
 
 /** Ordnername lesbar: „04_Lernmaterial“ → „Lernmaterial“, „06_Pruefung“ → „Prüfung“. */
 export function dirLabel(name: string): string {
+  // V348 (R8): Tagesordner „2026-12-10_Tag-04“ → „Tag 4 · 10.12.2026“
+  const day = /^(\d{4})-(\d{2})-(\d{2})[_ -]+Tag[-_ ]?0*(\d{1,2})$/i.exec(name);
+  if (day) return `Tag ${Number(day[4])} · ${day[3]}.${day[2]}.${day[1]}`;
   const t = tidy(name.replace(/^\d{1,3}[_\s-]+/, ''));
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : name;
 }

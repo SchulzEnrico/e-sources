@@ -1133,3 +1133,5 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 | V344 | 08.12.2026 | 5 | Beim Schreiben läuft der Text überall mit – die Schreibmarke bleibt sichtbar, auch hinter klebenden Leisten (Notiz, Kommentar, Textfelder, Formulare; auch mit Pfeiltasten) |
 | V347 | 09.12.2026 | 3 | Weiterbildungsordner im Tab (F-281 Schritt 1–2, noch nicht online): Rad „Zeigen“ › „Ordner“, nur lesen, Baum mit „neu“, PDF im Tab, Rad „Fassung“ Dunkel · Hell, Drucken, Herunterladen |
 | V348 | 09.12.2026 | 3 | Library-Kategorie „Weiterbildung KAM“ mit Suche (F-281 Schritt 3). Schutz: Ein Fenster mit älterem Stand setzt gezeigte Tabs (z. B. Ordner) nicht mehr zurück. Ordneransicht lesbar (Namen statt Dateinamen, Symbole, Etiketten). Präsentation: Knopf „Erklären“ in der Demo-Leiste (Erklär-Modus mit Beamer-Schrift), Ansicht 150 %, Eisenhower-Einträge größer |
+
+- V348 (11.12.): Weiterbildungsordner zeigt Tagesordner der Handouts als „Tag N · Datum“ (neueste zuerst) und den Ordner „Ukrainisch“ im gleichen Aufbau. Das Kennzeichen „Hell“ findet die Druckfassung im gleichnamigen Pfad unter „Druckversionen hell“ – auch innerhalb von „Ukrainisch“.

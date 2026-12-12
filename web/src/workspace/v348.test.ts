@@ -93,3 +93,42 @@ describe('V348 lesbare Namen im Ordner-Tab', () => {
     expect(sizeText(1_933_378)).toBe('1,8 MB');
   });
 });
+
+// V348 (BESCHLUSS L06 10.12., R8): Tagesordner und „Ukrainisch/“ – helle Fassung über den gleichen relativen Pfad
+import { darkOf as darkOf2, isLightPath, lightOf as lightOf2, searchWb as searchWb2, buildTree as buildTree2 } from './wbFolder';
+describe('V348 Tagesordner und Ukrainisch', () => {
+  const E = (path: string, at = 1) => ({ path, size: 10, at });
+  const L = [
+    E('eigene Handouts/M01_CRM/2026-12-10_Tag-04/2026-12-10_Tag-04_1_Kampagnenmanagement_Handout.pdf', 4),
+    E('Druckversionen hell/M01_CRM/2026-12-10_Tag-04/2026-12-10_Tag-04_1_Kampagnenmanagement_Handout.pdf', 4),
+    E('eigene Handouts/M01_CRM/2026-12-07_Tag-01/2026-12-07_Tag-01_1_Erfolgskette_Handout.pdf', 1),
+    E('Ukrainisch/eigene Handouts/M01_CRM/2026-12-10_Tag-04/2026-12-10_Tag-04_1_Управління_кампаніями.pdf', 4),
+    E('Ukrainisch/Druckversionen hell/M01_CRM/2026-12-10_Tag-04/2026-12-10_Tag-04_1_Управління_кампаніями.pdf', 4),
+    E('Ukrainisch/06_Pruefung/M01_CRM/Каталог_питань_M01_CRM.pdf', 3),
+    E('06_Pruefung/M01_CRM/Lernplan_M01_CRM.pdf', 2),
+    E('Druckversionen hell/M01_CRM/Lernplan_M01_CRM.pdf', 2),
+  ];
+  it('hell/dunkel: gleicher relativer Pfad, auch unter Ukrainisch und mit kyrillischen Namen', () => {
+    expect(lightOf2(L[0].path, L)).toBe(L[1].path);
+    expect(darkOf2(L[1].path, L)).toBe(L[0].path);
+    expect(lightOf2(L[3].path, L)).toBe(L[4].path);
+    expect(darkOf2(L[4].path, L)).toBe(L[3].path);
+    expect(lightOf2(L[2].path, L)).toBeNull();
+    expect(lightOf2(L[5].path, L)).toBeNull();
+    expect(isLightPath(L[4].path)).toBe(true);
+    expect(isLightPath(L[3].path)).toBe(false);
+  });
+  it('ältere flache Ablage findet die helle Fassung weiter', () => {
+    expect(lightOf2('06_Pruefung/M01_CRM/Lernplan_M01_CRM.pdf', L)).toBe('Druckversionen hell/M01_CRM/Lernplan_M01_CRM.pdf');
+  });
+  it('Suche: helle Fassungen nicht doppelt, kyrillisch findbar', () => {
+    const r = searchWb2(L, 'кампаніями').map((e) => e.path);
+    expect(r).toEqual([L[3].path]);
+  });
+  it('Tagesordner lesbar und neueste zuerst', () => {
+    expect(dirLabel('2026-12-10_Tag-04')).toBe('Tag 4 · 10.12.2026');
+    const t = buildTree2(L);
+    const crm = t.dirs.find((d) => d.name === 'eigene Handouts')!.dirs[0];
+    expect(crm.dirs.map((d) => d.name)).toEqual(['2026-12-10_Tag-04', '2026-12-07_Tag-01']);
+  });
+});

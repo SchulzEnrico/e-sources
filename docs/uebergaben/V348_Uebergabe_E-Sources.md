@@ -85,3 +85,10 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 ## Prüfliste für Enrico
 
 226 Punkte (unverändert). Neue Punkte für F-281 kommen mit der Abnahme.
+
+## Nachtrag 11.12. 19:10 – Update R10, BESCHLUSS R8 (Tagesordner + Ukrainisch)
+- `wbFolder.ts`: helle Fassung = **gleicher relativer Pfad** unter `Druckversionen hell/` – auch innerhalb von `Ukrainisch/` (`Ukrainisch/eigene Handouts/…` zu `Ukrainisch/Druckversionen hell/…`); ältere flache Ablage bleibt als Rückfall. Neu `isLightPath()` (hell auf jeder Ebene). Kyrillische Namen getestet (Suche „кампаніями“).
+- Tagesordner `2026-12-10_Tag-04` heißen in der Ansicht „Tag 4 · 10.12.2026“, datierte Ordner neueste zuerst.
+- `WbFolder.tsx`: „Hell“-Kennzeichen über `lightOf` je Pfad statt Dateiname.
+- Tests: v348.test.ts +4 (13). Volle Suite 188 Dateien grün (textzeichen: Pfeil ↔ im Kommentar entfernt, Regel V180).
+- Austausch: 13:50 und 14:05 (L06) → erledigt V348.

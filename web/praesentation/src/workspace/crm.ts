@@ -52,6 +52,35 @@ export function npsOf(scores: readonly number[]): NpsValue {
   return { nps: n ? Math.round(((promoters - detractors) / n) * 100) : null, n, promoters, passives: n - promoters - detractors, detractors };
 }
 
+/**
+ * V349 (Bestellung P02 12.12. „Vom Opponenten zum Promotor“): Es zählt die **letzte Bewertung je Person** – wer nach
+ * einer Rückmeldung erneut bewertet, wird nicht doppelt gezählt, sondern mit seiner neuen Zahl. Meldungen ohne
+ * Absender zählen je für sich. Allgemeine Regel für NPS gesamt, je Kunde und je Thema.
+ */
+export function lastScores(items: readonly Feedback[]): number[] {
+  const last = new Map<string, Feedback>();
+  const loose: number[] = [];
+  for (const f of items) {
+    if (f.nps === undefined) continue;
+    if (!f.from) {
+      loose.push(f.nps);
+      continue;
+    }
+    const o = last.get(f.from);
+    if (!o || f.at > o.at || (f.at === o.at && f.id > o.id)) last.set(f.from, f);
+  }
+  return [...[...last.values()].map((f) => f.nps as number), ...loose];
+}
+
+/** V349: Hat sich eine Person mit ihrer letzten Bewertung vom Kritiker (0–6) zum Förderer (9–10) entwickelt? */
+export function promoterTurn(items: readonly Feedback[], person: string): { from: number; to: number } | null {
+  const own = items.filter((f) => f.from === person && f.nps !== undefined).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  if (own.length < 2) return null;
+  const from = own[own.length - 2].nps as number;
+  const to = own[own.length - 1].nps as number;
+  return from <= 6 && to >= 9 ? { from, to } : null;
+}
+
 /** Vorzeichen immer zeigen: „+11“, „0“, „−20“. */
 export const npsText = (n: number | null): string => (n === null ? '–' : n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
@@ -75,8 +104,8 @@ export function npsBoard(ws: Workspace, project: string | null = null): { total:
     if (!row.persons.includes(p)) row.persons.push(p);
     by.set(c, row);
   }
-  const customers = [...by.values()].map((r) => ({ ...r, nps: npsOf(r.items.map((f) => f.nps).filter((x): x is number => x !== undefined)) })).sort((a, b) => a.customer.localeCompare(b.customer, 'de'));
-  const total = npsOf(items.filter((f) => f.from).map((f) => f.nps).filter((x): x is number => x !== undefined));
+  const customers = [...by.values()].map((r) => ({ ...r, nps: npsOf(lastScores(r.items)) })).sort((a, b) => a.customer.localeCompare(b.customer, 'de'));
+  const total = npsOf(lastScores(items.filter((f) => f.from)));
   return { total, customers };
 }
 
@@ -145,7 +174,7 @@ export function topicRank(ws: Workspace): TopicRow[] {
       points += v ?? 1;
     }
     const items = all.filter((f) => f.topic === t.id);
-    return { topic: t, points, rank: 0, move: 0, items, nps: npsOf(items.map((f) => f.nps).filter((x): x is number => x !== undefined)), missing, ...(t.was ? { was: t.was } : {}) };
+    return { topic: t, points, rank: 0, move: 0, items, nps: npsOf(lastScores(items)), missing, ...(t.was ? { was: t.was } : {}) };
   });
   rows.sort((a, b) => b.points - a.points || a.topic.at.localeCompare(b.topic.at) || a.topic.id.localeCompare(b.topic.id));
   rows.forEach((r, i) => {
@@ -185,7 +214,9 @@ export type CrmOp =
   | { op: 'topicRestore'; item: FeedbackTopic; index: number; feedback: string[] }
   | { op: 'pair'; a: string; b: string; score: 0 | 1 | 2 }
   | { op: 'round'; topic?: string }
-  | { op: 'flags'; topic: string; urgent?: boolean; important?: boolean };
+  | { op: 'flags'; topic: string; urgent?: boolean; important?: boolean }
+  /** V349: Thema umgesetzt – alle noch nicht zurückgemeldeten Rückmeldungen dazu werden „Erledigt“ (Schleife offen) */
+  | { op: 'topicDone'; topic: string };
 
 function patchFb(ws: Workspace, id: string, fn: (f: Feedback) => Feedback, now: Date): Workspace {
   const f = feedbackById(ws, id);
@@ -262,6 +293,16 @@ export function crmEdit(ws: Workspace, o: CrmOp, now = new Date()): Workspace {
     }
     case 'round':
       return snapshot(ws);
+    case 'topicDone': {
+      if (!topicById(ws, o.topic)) return ws;
+      const at = now.toISOString();
+      const feedback = feedbackOf(ws).map((f) =>
+        f.topic === o.topic && f.state !== 'replied' && f.state !== 'done'
+          ? { ...f, state: 'done' as const, changed: at, marks: [...(f.marks ?? []), { at, kind: 'state' as const, text: 'Erledigt – Thema umgesetzt' }] }
+          : f,
+      );
+      return { ...ws, ...(feedbackOf(ws).length ? { feedback } : {}), topics: topicsOf(ws).map((t) => (t.id === o.topic ? { ...t, done: true } : t)) };
+    }
     case 'flags':
       return {
         ...ws,
@@ -305,6 +346,7 @@ export function parseTopics(v: unknown): FeedbackTopic[] {
     if (typeof r.was === 'number' && Number.isInteger(r.was) && r.was >= 1 && r.was <= TOPICS_MAX) t.was = r.was;
     if (r.urgent === true) t.urgent = true;
     if (r.important === true) t.important = true;
+    if (r.done === true) t.done = true;
     out.push(t);
   }
   const ids = new Set(out.map((t) => t.id));

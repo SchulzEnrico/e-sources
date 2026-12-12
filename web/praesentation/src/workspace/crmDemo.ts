@@ -46,7 +46,7 @@ export const DEMO_FEEDBACK: readonly Row[] = [
   { from: 'dp-b', topic: 'dt-2', text: 'Ich brauche Tabellen und Vorlagen direkt in Notizen.', nps: 9, kind: 'wish', state: 'done' },
   { from: 'dp-c', topic: 'dt-4', text: 'Wir wollen Kundendaten im Team teilen.', nps: 7, kind: 'wish', state: 'planned' },
   { from: 'dp-d', topic: 'dt-5', text: 'Kundendaten dürfen unser Gerät nicht verlassen.', nps: 8, kind: 'wish', state: 'seen' },
-  { from: 'dp-e', topic: 'dt-3', text: 'Im Außendienst habe ich oft kein Netz – trotzdem arbeiten.', nps: 10, kind: 'wish', state: 'replied', reply: 'Danke! E-Sources arbeitet ohne Netz weiter und gleicht ab, sobald wieder Verbindung besteht.' },
+  { from: 'dp-e', topic: 'dt-3', text: 'Im Außendienst habe ich oft kein Netz – trotzdem arbeiten.', nps: 10, kind: 'wish', state: 'replied', reply: 'Danke! ESources arbeitet ohne Netz weiter und gleicht ab, sobald wieder Verbindung besteht.' },
   { from: 'dp-f', topic: 'dt-1', text: 'Schön gestaltet, aber zu viele Einstellungen.', nps: 5, kind: 'wish', state: 'dropped' },
   { from: 'dp-g', topic: 'dt-6', text: 'Termine aus Outlook sollen von selbst erscheinen.', nps: 9, kind: 'wish', state: 'new' },
   { from: 'dp-h', topic: 'dt-2', text: 'Mehr Ansichten für Projekte, gern noch eine Zeitleiste.', nps: 9, kind: 'wish', state: 'done' },
@@ -75,7 +75,19 @@ export const DEMO_REAL: ReadonlySet<string> = new Set(['Hanse College Hamburg'])
 export const DEMO_GUEST_CARD = {
   topic: 'dt-1',
   nps: 3,
-  text: 'Für meine Teilnehmenden ist E-Sources zu überladen. Ich würde lieber weniger, dafür sofort verständliche Funktionen sehen.',
+  text: 'Für meine Teilnehmenden ist ESources zu überladen. Ich würde lieber weniger, dafür sofort verständliche Funktionen sehen.',
+};
+
+/**
+ * V349 (Bestellung P02 12.12. 09:10 „Vom Opponenten zum Promotor“): vorbereitete Antwort an Frau K. (Schritt 1)
+ * und ihr zweites Feedback (Schritt 2) – im Live-Teil wird nur ausgewählt und gesendet, nichts getippt.
+ */
+export const DEMO_GUEST_REPLY =
+  'Danke, Frau K.! Sie hatten recht – wir haben die Ansicht aufgeräumt: weniger Knöpfe, das Wichtige auf einen Blick. Würden Sie uns jetzt weiterempfehlen?';
+export const DEMO_GUEST_CARD2 = {
+  topic: 'dt-1',
+  nps: 9,
+  text: 'Mein Feedback kam zurück – und wurde umgesetzt. Jetzt ist es übersichtlich. So empfehle ich ESources gern weiter.',
 };
 
 /** Ausgangsstand des Demo-Bereichs – immer gleich, damit jede Probe gleich beginnt. `now` = Zeitpunkt des Zurücksetzens. */

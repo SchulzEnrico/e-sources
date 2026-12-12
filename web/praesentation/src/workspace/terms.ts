@@ -9253,6 +9253,19 @@ export const CRM_TEXT = {
   demoNote: 'Beispiel – fiktiv · eigener Speicher · kein Abgleich · deine echten Daten bleiben unberührt',
   demoReset: 'Demo zurücksetzen',
   freshTag: 'neu',
+  // V349 (Bestellung P02 12.12. „Vom Opponenten zum Promotor“)
+  topicDo: 'Umsetzen',
+  topicDoTip: 'Thema umsetzen: alle Rückmeldungen dazu werden „Erledigt“ – danach den Gebern zurückmelden (offene Schleifen)',
+  topicDoneTag: 'umgesetzt',
+  topicDoneMsg: (name: string) => `„${name}“ umgesetzt – jetzt den Gebern zurückmelden.`,
+  hintClick: 'Hier klicken',
+  doneHead: 'Umgesetzt',
+  doneHint: 'zählt nicht mehr im Rang',
+  guestAnswerHead: 'Antwort von ESources',
+  guestAnswerAt: (d: string) => `empfangen am ${d}`,
+  npsBefore: (v: string) => `vorher ${v}`,
+  promoter: 'Vom Opponenten zum Promotor',
+  promoterTurn: (name: string, from: number, to: number) => (/^Frau\b/.test(name) ? `${name}: ${from} → ${to} · Kritikerin → Förderin` : `${name}: ${from} → ${to} · Kritiker → Förderer`),
   npsCalc: (p: number, d: number, n: number) => {
     const pct = (x: number) => `${((x / n) * 100).toFixed(1).replace('.', ',').replace(',0', '')} %`;
     const v = Math.round(((p - d) / n) * 100);

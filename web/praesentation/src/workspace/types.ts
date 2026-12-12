@@ -554,6 +554,8 @@ export interface FeedbackTopic {
   /** Eisenhower als zweite Sicht. */
   urgent?: boolean;
   important?: boolean;
+  /** V349 (Bestellung P02 12.12. „Vom Opponenten zum Promotor“): Thema ist umgesetzt – raus aus Scoring-Rang und Eisenhower. */
+  done?: boolean;
 }
 
 /** V88 (BL1): Spalte einer Board-Vorlage – Name, Bedeutung, WIP-Limit, ohne Karten. */

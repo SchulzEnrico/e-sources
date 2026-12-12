@@ -14798,3 +14798,35 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .praes .crm__evalbox--matrix .crm__quad ol { list-style: disc; padding-left: 1.2em; columns: 1; }
 .praes .crm__evalbox--matrix .crm__quad li::marker { color: #e4522c; }
 .praes .crm__mx > .crm__matrix { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+/* V349 (Bestellung P02 12.12. „Vom Opponenten zum Promotor“): markierte Knöpfe „Umsetzen“ und „Zurückmelden“ mit
+   „Hier klicken“ wie in der Kundenansicht; umgesetzte Themen grau mit Etikett; Antwort von ESources als Nachricht */
+.crm__hintwrap { position: relative; display: inline-flex; }
+.crm__hint { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: #c5341a; color: #fff; font-style: normal; font-size: 14px; font-weight: 700; pointer-events: none; z-index: 2; }
+.crm__hint::after { content: ''; position: absolute; top: 100%; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: #c5341a; }
+.crm__dobtn.is-hint, .crm__replybtn.is-hint { border-color: #e4522c; box-shadow: 0 0 0 4px rgba(228, 82, 44, 0.35); animation: guest-pulse 1.2s ease-in-out infinite; }
+.crm__loop:has(.crm__replybtn.is-hint) { padding-top: 34px; }
+.crm__donetag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; border: 1.5px solid currentColor; font-size: 0.8em; font-weight: 700; line-height: 1.5; vertical-align: middle; opacity: 0.85; }
+.crm__mxdone .crm__donetag { margin-left: 0; }
+.crm__rank.is-done .crm__tname, .crm__score tr.is-done th, .crm__score tr.is-done td { opacity: 0.6; }
+.crm__score tr.is-done.is-fresh th, .crm__score tr.is-done.is-fresh td { opacity: 0.85; }
+.crm__mxdone { margin: 10px 0 0; }
+.crm__npsrow { display: inline-flex; align-items: baseline; gap: 10px; }
+.crm__npsrow .crm__was { font-size: 1.4em; }
+.crm__promoter { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #1f6f3a; color: #fff; font-size: 0.85em; font-weight: 700; letter-spacing: 0.02em; animation: crm-promo 0.6s ease-out 1; }
+.crm__promoterline { display: block; margin-top: 4px; font-weight: 400; font-size: 0.85em; }
+@keyframes crm-promo { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.guest__answer { margin: 0 0 18px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid rgba(255, 255, 255, 0.25); background: rgba(31, 111, 58, 0.22); }
+.guest__answerhead { display: block; font-size: 15px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 4px; }
+.guest__answer p { margin: 0; font-size: 18px; line-height: 1.45; }
+:root[data-theme='light'] .guest__answer { border-color: rgba(0, 0, 0, 0.2); background: #e6f3ea; }
+@media (prefers-reduced-motion: reduce) { .crm__dobtn.is-hint, .crm__replybtn.is-hint, .crm__promoter { animation: none; } }
+@media (forced-colors: active) { .crm__promoter { border: 1px solid CanvasText; } .crm__dobtn.is-hint, .crm__replybtn.is-hint { outline: 3px solid Highlight; } }
+.guest__mail { font-size: 1.25em; margin-right: 4px; }
+/* V349: am „Umsetzen“ in der Rangzeile steht „Hier klicken“ darunter – darüber stünde es auf Punkten und NPS */
+.crm__hint--below { bottom: auto; top: calc(100% + 8px); }
+.crm__hint--below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #c5341a; }
+.crm__rank:has(.crm__dobtn.is-hint) { padding-bottom: 44px; }
+.crm__wasplain { font-size: 0.95em; opacity: 0.75; }
+/* V349: Die Kundenansicht steht im vergrößerten Bereich (150 % × 0,8 = 1,2) – 96vh wurden dadurch 115 % der Fensterhöhe,
+   der Kopf „Ihre Meinung zählt“ lag oben außerhalb. Jetzt passt der Dialog ins Fenster und rollt innen. */
+.praes__zoom .guest { max-height: 80vh; }

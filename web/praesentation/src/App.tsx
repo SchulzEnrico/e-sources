@@ -7046,7 +7046,9 @@ export default function App(props: { sent?: string }) {
   }, [ws, dispatch]);
   // F-235 (V136): Online-Demo – Live-Projekt E-Sources von selbst anlegen bzw. auf den Stand dieser Fassung bringen
   useEffect(() => {
-    if (liveLocked() && liveStale(ws)) dispatch({ type: 'liveProject', at: Date.now() });
+    // V349 (Fehler P03 12.12.): nie im Demo-Bereich – zwei Fenster mit verschiedenem Stand hielten das Live-Projekt
+    // des anderen für veraltet, bauten es abwechselnd neu und überschrieben dabei jede neue Rückmeldung (Endlos-Schreiben)
+    if (!DEMO && liveLocked() && liveStale(ws)) dispatch({ type: 'liveProject', at: Date.now() });
   }, [ws, dispatch]);
   // F-218 A1 (V92): Dauer der Meldungen am Ort für alle Bauteile
   setNoticeMs(noticeMs(ws));

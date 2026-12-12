@@ -12,7 +12,7 @@
  * Allgemeine Regeln (Regel V248): gelten für jedes Thema und jede neue Rückmeldung ohne Nacharbeit.
  */
 import type { Workspace } from './types';
-import { customerOf, topicRank, topicsOf } from './crm';
+import { customerOf, lastScores, topicRank, topicsOf } from './crm';
 import { feedbackOf } from './feedback';
 import { DEMO_ABC, DEMO_EFFORT } from './crmDemo';
 
@@ -39,6 +39,8 @@ export interface ScoreRow {
   urgent10: number;
   important10: number;
   quad: Quad;
+  /** V349: Thema umgesetzt – steht unter der Tabelle (grau), zählt nicht im Rang und nicht in der Matrix */
+  done: boolean;
 }
 
 const clamp = (n: number) => Math.max(1, Math.min(5, n));
@@ -48,7 +50,8 @@ export function scoreRows(ws: Workspace): ScoreRow[] {
   const pairRank = new Map(topicRank(ws).map((r) => [r.topic.id, r.rank]));
   const rows = topicsOf(ws).map((t) => {
     const items = all.filter((f) => f.topic === t.id);
-    const critics = items.filter((f) => typeof f.nps === 'number' && f.nps <= 6).length;
+    // V349: Kritiker nach der letzten Bewertung je Person (wie der NPS) – wer zum Förderer wurde, zählt nicht mehr
+    const critics = lastScores(items).filter((x) => x <= 6).length;
     const vals = items.map((f) => ABC_POINTS[DEMO_ABC[customerOf(ws, f) ?? ''] ?? 'C']);
     // Durchschnitt kaufmännisch gerundet: (Summe·2 + n) div (2n)
     const pValue = vals.length ? clamp(Math.floor((2 * vals.reduce((a, b) => a + b, 0) + vals.length) / (2 * vals.length))) : 1;
@@ -61,10 +64,12 @@ export function scoreRows(ws: Workspace): ScoreRow[] {
     const u = urgent10 >= 30;
     const i = important10 >= 30;
     const quad: Quad = u && i ? 'do' : i ? 'plan' : u ? 'delegate' : 'drop';
-    return { id: t.id, name: t.name, count: items.length, critics, pCount, pValue, pNps, pEffort, score10, rank: 0, urgent10, important10, quad };
+    return { id: t.id, name: t.name, count: items.length, critics, pCount, pValue, pNps, pEffort, score10, rank: 0, urgent10, important10, quad, done: !!t.done };
   });
-  rows.sort((a, b) => b.score10 - a.score10 || (pairRank.get(a.id) ?? 99) - (pairRank.get(b.id) ?? 99));
-  rows.forEach((r, i) => (r.rank = i + 1));
+  // V349: umgesetzte Themen stehen hinter den offenen und bekommen keinen Rang (0)
+  rows.sort((a, b) => Number(a.done) - Number(b.done) || b.score10 - a.score10 || (pairRank.get(a.id) ?? 99) - (pairRank.get(b.id) ?? 99));
+  let n = 0;
+  rows.forEach((r) => (r.rank = r.done ? 0 : ++n));
   return rows;
 }
 
@@ -77,6 +82,6 @@ export const calcText = (r: ScoreRow): string =>
 
 export function scoreMatrix(rows: ScoreRow[]): Record<Quad, ScoreRow[]> {
   const out: Record<Quad, ScoreRow[]> = { do: [], plan: [], delegate: [], drop: [] };
-  for (const r of rows) out[r.quad].push(r);
+  for (const r of rows) if (!r.done) out[r.quad].push(r);
   return out;
 }

@@ -36,3 +36,16 @@ describe('V348 Scoring der Präsentation', () => {
     expect([r.pCount, r.pValue, r.pNps, r.pEffort, tenths(r.score10)]).toEqual([1, 1, 1, 3, '1,4']);
   });
 });
+
+// V348 (Enrico 08:49): gespeicherter alter Demo-Stand bekommt beim Laden die neuen Namen – nirgends „Dozentin“
+import { refreshDemoPersons } from '../../praesentation/src/workspace/crmDemo';
+describe('V348 Beispielpersonen auffrischen', () => {
+  it('alter Stand „Dozentin · Bildungswerk“ wird zu „Frau K. Beispiel · Hanse College Hamburg“', () => {
+    const old = { ...WS, persons: (WS.persons ?? []).map((p) => (p.id === DEMO_GUEST ? { ...p, name: 'Dozentin (Rolle im Live-Teil)', customer: 'Bildungswerk Beispiel e. V.' } : p)) };
+    const ws = refreshDemoPersons(old);
+    const k = (ws.persons ?? []).find((p) => p.id === DEMO_GUEST)!;
+    expect([k.name, k.customer]).toEqual(['Frau K. Beispiel', 'Hanse College Hamburg']);
+    expect(JSON.stringify(ws.persons)).not.toContain('Dozentin');
+    expect(refreshDemoPersons(ws)).toBe(ws);
+  });
+});

@@ -94,3 +94,20 @@ export function crmDemoWorkspace(now = new Date()): Workspace {
   });
   return { ...ws, feedback };
 }
+
+/**
+ * V348 (Enrico 12.12. 08:49): Ein schon gespeicherter Demo-Stand behält sonst die alten Beispielpersonen
+ * („Dozentin (Rolle im Live-Teil) · Bildungswerk Beispiel e. V.“). Beim Laden werden Name und Firma der
+ * Beispielpersonen deshalb immer auf den aktuellen Stand gebracht – Rückmeldungen, NPS und Vergleiche bleiben.
+ */
+export function refreshDemoPersons(ws: Workspace): Workspace {
+  const want = new Map(DEMO_PERSONS.map((p) => [p.id, p]));
+  let changed = false;
+  const persons = (ws.persons ?? []).map((p) => {
+    const w = want.get(p.id);
+    if (!w || (p.name === w.name && p.customer === w.customer)) return p;
+    changed = true;
+    return { ...p, name: w.name, customer: w.customer };
+  });
+  return changed ? { ...ws, persons } : ws;
+}

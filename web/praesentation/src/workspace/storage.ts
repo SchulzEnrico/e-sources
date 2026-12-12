@@ -34,7 +34,7 @@ import { RELOAD_STEPS, RULER_COLORS, RULER_DEFAULT, defaultWorkspace, isArrangem
 import { demoWorkspace } from './demo';
 import { PROBE, probeWorkspace } from './probe';
 import { DEMO, DEMO_KEY } from './demoMode';
-import { crmDemoWorkspace } from './crmDemo';
+import { crmDemoWorkspace, refreshDemoPersons } from './crmDemo';
 import { parseLayoutKey } from './screen';
 import { fixDelegated, parseNoteViews, parseNotes } from './notes';
 import type { DeskLayout, DeskLayouts } from './deskLayouts';
@@ -551,7 +551,7 @@ function loadDemo(): Workspace {
     const raw = localStorage.getItem(KEY);
     HOLD.known = raw;
     const parsed = raw ? parseWorkspace(JSON.parse(raw)) : null;
-    return parsed ?? crmDemoWorkspace();
+    return parsed ? refreshDemoPersons(parsed) : crmDemoWorkspace();
   } catch {
     return crmDemoWorkspace();
   }

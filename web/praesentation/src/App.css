@@ -14782,3 +14782,8 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 @keyframes guest-nudge { 50% { transform: translateX(8px); } }
 @media (prefers-reduced-motion: reduce) { .guest__scale label.is-hint, .guest__arrow { animation: none; } }
 .guest__nps { overflow: visible; padding-top: 30px; }
+
+/* V348 (Enrico 08:50): Feedbackgeber klein und grau unter dem Thema */
+.crm__givers { font-size: 12px; color: var(--muted, #b4b4bc); opacity: 0.85; }
+.crm__eval .crm__givers { grid-column: 2; grid-row: 2; }
+:root:not([data-theme='light']) .praes .crm__eval .crm__givers { color: var(--pf-muted); font-size: 13px; }

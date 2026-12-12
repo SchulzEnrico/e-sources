@@ -223,6 +223,12 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
                   {r.topic.name}
                   {freshOn && fresh!.topic === r.topic.id && <span className="crm__freshtag">{R.freshTag}</span>}
                 </span>
+                {/* V348 (Enrico 08:50): klein und grau, wer zu diesem Thema Feedback gegeben hat (Kunden, ohne Doppelte) */}
+                {r.items.length > 0 && (
+                  <span className="crm__givers">
+                    {[...new Set(r.items.map((f) => Crm.customerOf(ws, f)).filter((c): c is string => !!c))].join(' · ')}
+                  </span>
+                )}
                 <span className="crm__meta">
                   {/* V348: Anzahl steht im Scoring – hier nur Punkte und NPS, damit die Zeile bei 150 % einzeilig bleibt */}
                   {R.colPoints} {r.points} · NPS <NpsBadge v={r.nps} />

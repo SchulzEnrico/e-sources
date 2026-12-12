@@ -52,6 +52,21 @@ export const DEMO_FEEDBACK: readonly Row[] = [
   { from: 'dp-i', topic: 'dt-4', text: 'Eine gemeinsame Kundenliste statt Excel-Dateien.', nps: 4, kind: 'bug', state: 'new' },
 ];
 
+/**
+ * V348 (BESTELLUNG P02 12.12., Doc E-P01): feste Beispieldaten für das Scoring – Kundenwert je Beispielkunde (ABC)
+ * und Aufwand je Thema (5 = wenig Aufwand). „Anzahl“ und „NPS-Wirkung“ rechnet scoring.ts aus den Rückmeldungen.
+ */
+export const DEMO_ABC: Readonly<Record<string, 'A' | 'B' | 'C'>> = {
+  'Musterlogistik Nord GmbH': 'A',
+  'Beispielkontor KG': 'A',
+  'Testwerk Elbe AG': 'A',
+  'Musterhaus Alster GmbH': 'B',
+  'Beispielflotte e. K.': 'C',
+  'Probehandel Speicherstadt GmbH': 'A',
+  'Bildungswerk Beispiel e. V.': 'A',
+};
+export const DEMO_EFFORT: Readonly<Record<string, number>> = { 'dt-1': 3, 'dt-2': 5, 'dt-3': 5, 'dt-4': 3, 'dt-5': 2, 'dt-6': 4 };
+
 /** Das vorbereitete Feedback der Dozentin (Karte zum Vorlesen). */
 export const DEMO_GUEST_CARD = {
   topic: 'dt-1',

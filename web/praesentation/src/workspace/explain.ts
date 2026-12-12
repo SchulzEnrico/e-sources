@@ -26,12 +26,13 @@ export const EXPLAIN: ExplainEntry[] = [
   // V348 (Enrico 09.12. 17:40): Kundenfeedback im CRM – Erklär-Modus auch in der Präsentation (Beamer)
   { id: 'crmNps', sel: '.crm__kpis > .crm__kpi:first-child', affects: ['.crm__table'] },
   { id: 'crmLoopsKpi', sel: '.crm__kpis > .crm__kpi:nth-child(2)', affects: ['.crm__loops'] },
-  { id: 'crmGuest', sel: '.crm__guestbtn', affects: ['.crm__kpis > .crm__kpi:first-child', '.crm__ranks, .crm__matrix'] },
+  { id: 'crmGuest', sel: '.crm__guestbtn', affects: ['.crm__kpis > .crm__kpi:first-child', '.crm__ranks, .crm__score, .crm__matrix'] },
   { id: 'crmCustomers', sel: '.crm__table' },
-  { id: 'crmTopicWheel', sel: '.crm__topichead .fbc__wheel', affects: ['.crm__ranks, .crm__matrix'] },
   { id: 'crmRanks', sel: '.crm__ranks' },
   { id: 'crmPair', sel: '.crm__pair' },
-  { id: 'crmMatrix', sel: '.crm__matrix' },
+  // V348 (BESTELLUNG P02 12.12.): Scoring und Eisenhower aus den Teil-Scores – Rechenweg in der Erklär-Karte
+  { id: 'crmScore', sel: '.crm__score', affects: ['.crm__matrix'] },
+  { id: 'crmMatrix', sel: '.crm__matrix', affects: ['.crm__score'] },
   { id: 'crmLoops', sel: '.crm__loops', affects: ['.crm__kpis > .crm__kpi:nth-child(2)'] },
   { id: 'crmReply', sel: '.crm__replyrow', affects: ['.crm__kpis > .crm__kpi:nth-child(2)'] },
   { id: 'crmGuestForm', sel: '.guest__form', affects: ['.crm__kpis > .crm__kpi:first-child'] },

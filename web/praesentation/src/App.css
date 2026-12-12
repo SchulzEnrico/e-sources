@@ -14606,3 +14606,26 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 @media (forced-colors: active) { body.is-explaining .crm__explaindot { border-color: CanvasText; background: Highlight; } }
 /* V348 (Enrico 10.12.): Rechnung unter NPS gesamt – zum Mitrechnen am Beamer */
 .crm__npscalc { font-weight: 600; color: var(--text); }
+
+/* V348 (BESTELLUNG P02 12.12., Doc E-P01): drei Auswertungen gleichzeitig – Rang | Eisenhower oben, Scoring darunter */
+.crm__eval { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'rank matrix' 'score score'; gap: 10px 14px; align-items: start; }
+.crm__evalbox--rank { grid-area: rank; }
+.crm__evalbox--matrix { grid-area: matrix; }
+.crm__evalbox--score { grid-area: score; }
+.crm__evalbox { min-width: 0; }
+.crm__evalh { margin: 0 0 6px; font-size: 13px; font-weight: 600; opacity: 0.85; }
+.crm__score { width: 100%; border-collapse: collapse; font-size: 13px; }
+.crm__score th, .crm__score td { padding: 3px 6px; border-bottom: 1px solid rgba(var(--tint), 0.12); text-align: left; }
+.crm__score .crm__num { text-align: right; }
+.crm__score thead th { font-weight: 600; vertical-align: bottom; }
+.crm__w { display: block; font-weight: 400; opacity: 0.7; font-size: 0.85em; }
+.crm__scoreval { font-weight: 700; }
+.crm__score tr.is-fresh { outline: 3px solid rgb(var(--accent-rgb)); outline-offset: -3px; }
+.crm__score tr.is-fresh > * { background: rgba(var(--accent-rgb), 0.16); }
+.crm__score td.is-changed { color: var(--accent-ink); font-weight: 700; }
+.crm__was { margin-left: 6px; font-weight: 400; font-size: 0.8em; opacity: 0.75; text-decoration: line-through; color: inherit; }
+.crm__calc { margin: 4px 0 0; }
+@media (max-width: 720px) { .crm__eval { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'rank' 'matrix' 'score'; } }
+.praes .crm__evalh { font-size: 17px; }
+.praes .crm__score { font-size: 17px; }
+.praes .crm__rank { padding: 4px 8px; }

@@ -92,3 +92,11 @@ Stand: 09.12.2026 ~06:45 · Enrico ist mit dem Rechner unterwegs. **Heute Abend 
 - `WbFolder.tsx`: „Hell“-Kennzeichen über `lightOf` je Pfad statt Dateiname.
 - Tests: v348.test.ts +4 (13). Volle Suite 188 Dateien grün (textzeichen: Pfeil ↔ im Kommentar entfernt, Regel V180).
 - Austausch: 13:50 und 14:05 (L06) → erledigt V348.
+
+## Nachtrag 12.12. 07:55 – Bestellung P02: Scoring + Eisenhower aus den Teil-Scores (nur web/praesentation/)
+- Neu `praesentation/src/workspace/scoring.ts` (Regeln siehe Kopf), `crmDemo.ts`: `DEMO_ABC` (Kunde → A/B/C), `DEMO_EFFORT` (Thema → 1–5).
+- `CrmView.tsx` (Präsentation): Rad „Darstellung der Themen“ und Häkchen dringend/wichtig entfernt; `.crm__eval` mit Rang | Eisenhower oben, Scoring-Tabelle darunter; nach der Kundenansicht „neu“ + alter Wert (`before`-Stand beim Absenden).
+- Erklär-Modus: `crmTopicWheel` raus, `crmScore` neu, `crmMatrix` neu getextet (DE+EN).
+- Zahlen weichen von E-P01 ab (an P gemeldet 07:55): T1 2,7 → 3,5, Rang 5 → 1, planen → sofort.
+- Test `src/workspace/v348scoring.test.ts` (4). Volle Suite 188 grün + 4.
+- Offen: nach cpo online prüfen (1280 × 720, 150 %), Ersatzfotos, Meldung an P, P02-Einträge erledigt markieren.

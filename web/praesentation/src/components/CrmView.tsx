@@ -16,7 +16,7 @@ import { DEMO, FICTIVE, PRAES_FROZEN, demoUrl, realUrl } from '../workspace/demo
 import { DEMO_GUEST, crmDemoWorkspace } from '../workspace/crmDemo';
 import { newId } from '../workspace/workspace';
 import { CRM_TEXT as R } from '../workspace/terms';
-import { ModeWheel } from './ModeWheel';
+import * as Sc from '../workspace/scoring';
 
 const MSG_MS = 2000;
 const at = () => new Date().toISOString();
@@ -75,7 +75,8 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
     setRoundOrder(null);
     window.setTimeout(() => document.querySelector<HTMLButtonElement>(`[data-cmp-open="${id}"]`)?.focus(), 0);
   };
-  const [rankView, setRankView] = useState<'list' | 'matrix'>('list');
+  // V348 (BESTELLUNG P02 12.12., Doc E-P01): Rang, Scoring und Eisenhower stehen immer gleichzeitig da – kein Rad.
+  const scores = Sc.scoreRows(ws);
   const [newName, setNewName] = useState('');
   const [topicMsg, setTopicMsg] = useFlash();
   // V336: Die Bestätigung „Zurückgemeldet“ steht an der Überschrift – die Zeile der Schleife verschwindet ja gerade
@@ -91,6 +92,12 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
   // V348 (Enrico 17:58): die neue Rückmeldung aus der Kundenansicht farbig hervorheben – Kunde, Thema, NPS –,
   // damit die Teilnehmer am Beamer sehen, wo sie gelandet ist. Bleibt bis zur nächsten Rückmeldung oder „Demo zurücksetzen“.
   const [fresh, setFresh] = useState<{ id: string; person: string; topic: string } | null>(null);
+  // Stand vor der neuen Rückmeldung – Scoring und Eisenhower zeigen am Thema „vorher“, damit die Änderung sichtbar ist
+  const [before, setBefore] = useState<Map<string, Sc.ScoreRow> | null>(null);
+  const onSent = (f: { id: string; person: string; topic: string }) => {
+    setBefore(new Map(scores.map((r) => [r.id, r])));
+    setFresh(f);
+  };
   const freshOn = !!fresh && Fb.feedbackOf(ws).some((f) => f.id === fresh.id);
   // V337: Nach der Kundenansicht steht die Tastatur wieder auf ihrem Knopf (nicht in der Demo-Leiste)
   const guestBtn = useRef<HTMLButtonElement>(null);
@@ -196,19 +203,14 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
 
       <div className="crm__topichead">
         <h3 className="crm__h" title={R.topicsTerm}>{R.topics}</h3>
-        <div className="fbc__wheel">
-          <ModeWheel
-            label={R.rankWheel}
-            options={[{ id: 'list', name: R.rankList }, { id: 'matrix', name: R.rankMatrix }]}
-            value={rankView}
-            onChange={(v) => setRankView(v as 'list' | 'matrix')}
-          />
-        </div>
         <Flash m={topicMsg} />
       </div>
       <p className="fbq__hint crm__term">{R.topicsTerm}</p>
       {!rows.length && <p className="fbq__hint">{R.topicNone}</p>}
-      {rankView === 'list' && rows.length > 0 && (
+      {rows.length > 0 && (
+        <div className="crm__eval">
+        <section className="crm__evalbox crm__evalbox--rank" aria-label={R.evalRank}>
+        <h4 className="crm__evalh">{R.evalRank}</h4>
         <ol className="crm__ranks">
           {shown.map((r) => (
             <li key={r.topic.id} className={`crm__rank${cmp === r.topic.id ? ' is-open' : ''}${freshOn && fresh!.topic === r.topic.id ? ' is-fresh' : ''}`}>
@@ -223,12 +225,6 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
                   {R.colPoints} {r.points} · {R.count(r.items.length)} · NPS <NpsBadge v={r.nps} />
                   {r.missing ? <span className="crm__missing"> · {R.missing(r.missing)}</span> : null}
                 </span>
-                <label className="crm__flag">
-                  <input type="checkbox" checked={!!r.topic.urgent} onChange={(e) => crm({ op: 'flags', topic: r.topic.id, urgent: e.target.checked })} /> {R.urgent}
-                </label>
-                <label className="crm__flag">
-                  <input type="checkbox" checked={!!r.topic.important} onChange={(e) => crm({ op: 'flags', topic: r.topic.id, important: e.target.checked })} /> {R.important}
-                </label>
                 <button type="button" data-cmp-open={r.topic.id} aria-expanded={cmp === r.topic.id} title={R.compareTip} onClick={() => openCompare(r.topic.id)}>
                   {R.compare}
                 </button>
@@ -240,8 +236,11 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
             </li>
           ))}
         </ol>
+        </section>
+        <ScoreTable rows={scores} fresh={freshOn ? fresh!.topic : ''} before={freshOn ? before : null} />
+        <Matrix rows={scores} fresh={freshOn ? fresh!.topic : ''} before={freshOn ? before : null} />
+        </div>
       )}
-      {rankView === 'matrix' && rows.length > 0 && <Matrix ws={ws} fresh={freshOn ? fresh!.topic : ''} />}
       <form
         className="crm__add"
         onSubmit={(e) => {
@@ -279,7 +278,7 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
       ) : (
         <p className="fbq__hint">{R.loopsNone}</p>
       )}
-      {guest && <GuestView ws={ws} dispatch={dispatch} onClose={closeGuest} onSent={setFresh} />}
+      {guest && <GuestView ws={ws} dispatch={dispatch} onClose={closeGuest} onSent={onSent} />}
     </section>
   );
 }
@@ -321,28 +320,92 @@ function Compare(props: { ws: Workspace; id: string; crm: (o: Crm.CrmOp) => void
   );
 }
 
-function Matrix(props: { ws: Workspace; fresh?: string }) {
-  const e = Crm.eisenhower(props.ws);
+/** V348: Scoring-Tabelle – Punkte je Kriterium, Score, Rang nach Score; das Thema der neuen Rückmeldung zeigt „vorher“. */
+function ScoreTable(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string, Sc.ScoreRow> | null }) {
+  const { rows } = props;
+  const top = rows[0];
   return (
-    <div className="crm__matrix">
-      {(['do', 'plan', 'delegate', 'drop'] as const).map((q) => (
-        <section key={q} className={`crm__quad is-${q}`} aria-label={R.quad[q]}>
-          <h4>{R.quad[q]}</h4>
-          {e[q].length ? (
-            <ol>
-              {e[q].map((r) => (
-                <li key={r.topic.id} className={props.fresh && props.fresh === r.topic.id ? 'is-fresh' : undefined}>
-                  {r.rank}. {r.topic.name}
-                  {props.fresh === r.topic.id && <span className="crm__freshtag">{R.freshTag}</span>}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="fbq__hint">{R.quadEmpty}</p>
-          )}
-        </section>
-      ))}
-    </div>
+    <section className="crm__evalbox crm__evalbox--score" aria-label={R.evalScore}>
+      <h4 className="crm__evalh">{R.evalScore}</h4>
+      <table className="crm__score">
+        <thead>
+          <tr>
+            <th scope="col" className="crm__num">#</th>
+            <th scope="col">{R.colTopic}</th>
+            <th scope="col" className="crm__num" title={R.scCountTip}>{R.colScCount}<span className="crm__w">{R.wCount}</span></th>
+            <th scope="col" className="crm__num" title={R.scValueTip}>{R.colScValue}<span className="crm__w">{R.wValue}</span></th>
+            <th scope="col" className="crm__num" title={R.scNpsTip}>{R.colScNps}<span className="crm__w">{R.wNps}</span></th>
+            <th scope="col" className="crm__num" title={R.scEffortTip}>{R.colScEffort}<span className="crm__w">{R.wEffort}</span></th>
+            <th scope="col" className="crm__num">{R.colScore}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const isNew = props.fresh === r.id;
+            const b = isNew ? props.before?.get(r.id) : undefined;
+            const cell = (v: number, old?: number) => (
+              <td className={`crm__num${b && old !== undefined && old !== v ? ' is-changed' : ''}`}>
+                {v}
+                {b && old !== undefined && old !== v && <span className="crm__was">{old}</span>}
+              </td>
+            );
+            return (
+              <tr key={r.id} className={isNew ? 'is-fresh' : undefined}>
+                <td className="crm__num">{r.rank}.</td>
+                <th scope="row">
+                  {r.name}
+                  {isNew && <span className="crm__freshtag">{R.freshTag}</span>}
+                </th>
+                {cell(r.pCount, b?.pCount)}
+                {cell(r.pValue, b?.pValue)}
+                {cell(r.pNps, b?.pNps)}
+                {cell(r.pEffort, b?.pEffort)}
+                <td className={`crm__num crm__scoreval${b && b.score10 !== r.score10 ? ' is-changed' : ''}`}>
+                  {Sc.tenths(r.score10)}
+                  {b && b.score10 !== r.score10 && <span className="crm__was">{Sc.tenths(b.score10)}</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {top && <p className="crm__sub crm__calc">{R.scoreCalc(top.name, Sc.calcText(top))}</p>}
+    </section>
+  );
+}
+
+/** V348: Eisenhower aus den Teil-Scores (dringend = Ø Anzahl + NPS-Wirkung, wichtig = Ø Kundenwert + Aufwand, hoch ab 3,0). */
+function Matrix(props: { rows: Sc.ScoreRow[]; fresh: string; before: Map<string, Sc.ScoreRow> | null }) {
+  const e = Sc.scoreMatrix(props.rows);
+  return (
+    <section className="crm__evalbox crm__evalbox--matrix" aria-label={R.evalMatrix}>
+      <h4 className="crm__evalh">{R.evalMatrix}</h4>
+      <div className="crm__matrix">
+        {(['do', 'plan', 'delegate', 'drop'] as const).map((q) => (
+          <section key={q} className={`crm__quad is-${q}`} aria-label={R.quad[q]}>
+            <h4>{R.quad[q]}</h4>
+            {e[q].length ? (
+              <ol>
+                {e[q].map((r) => {
+                  const isNew = props.fresh === r.id;
+                  const b = isNew ? props.before?.get(r.id) : undefined;
+                  return (
+                    <li key={r.id} className={isNew ? 'is-fresh' : undefined} title={R.quadParts(Sc.tenths(r.urgent10), Sc.tenths(r.important10))}>
+                      {r.name}
+                      {isNew && <span className="crm__freshtag">{R.freshTag}</span>}
+                      {b && b.quad !== r.quad && <span className="crm__was">{R.quad[b.quad].split(' ')[0]}</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="fbq__hint">{R.quadEmpty}</p>
+            )}
+          </section>
+        ))}
+      </div>
+      <p className="crm__sub crm__calc">{R.matrixRule}</p>
+    </section>
   );
 }
 

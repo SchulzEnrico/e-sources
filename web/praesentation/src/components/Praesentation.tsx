@@ -15,6 +15,11 @@ import { DECK, FolienView, PraesDock, ReserveView, isFullscreen, keyBusy, setFul
 import * as Fo from '../workspace/folien';
 import { crmDemoWorkspace } from '../workspace/crmDemo';
 
+/** Platz, den die CRM-Sicht mindestens braucht (CSS-Pixel vor der Vergrößerung) */
+export const PRAES_LAYOUT = 1000;
+/** Vergrößerung der CRM-Sicht aus der Fensterbreite: 1 … 1,5, auf zwei Stellen gerundet */
+export const praesZoom = (width: number) => Math.round(Math.min(1.5, Math.max(1, (width - 48) / PRAES_LAYOUT)) * 100) / 100;
+
 export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>; onFull: () => void }) {
   const { ws, dispatch } = props;
   const [card, setCard] = useState<string | null>(null);
@@ -28,6 +33,21 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
   useEffect(() => {
     document.documentElement.classList.add('praes-big');
     return () => document.documentElement.classList.remove('praes-big');
+  }, []);
+  // V351 (Enrico 21:27, Windows-Laptop mit 150 % Skalierung): feste Vergrößerung 1,5 ließ der CRM-Sicht nur ~840 px –
+  // Tabellenköpfe stießen aneinander, „Hier klicken“ lag über „Planen“. Jetzt passt sie sich der Fensterbreite an:
+  // die Sicht hat immer mindestens PRAES_LAYOUT px Platz, vergrößert wird bis höchstens 1,5 (ab 1500 px Breite).
+  useEffect(() => {
+    const fit = () => {
+      const w = document.documentElement.clientWidth || window.innerWidth; // ohne Scrollleiste (Windows 17 px)
+      document.documentElement.style.setProperty('--praes-zoom', String(praesZoom(w)));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      document.documentElement.style.removeProperty('--praes-zoom');
+    };
   }, []);
   // Nach dem Schließen der Karte geht die Tastatur zurück auf den Knopf, der sie geöffnet hat (nie in die Leiste)
   const opener = useRef<HTMLElement | null>(null);

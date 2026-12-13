@@ -101,3 +101,34 @@ describe('V351 Countdown', () => {
     expect(F.SOLL[9]).toBe('17–24');
   });
 });
+
+// A352 (Enrico 13.12.): Timer zählt vorwärts wie der Spickzettel; Soll-Anzeige sagt die Regel „Happen erzählen / weglassen“
+describe('A352 Timer vorwärts', () => {
+  it('zeigt die vergangene Zeit, läuft über 30:00 hinaus weiter', () => {
+    let t = F.TIMER_IDLE;
+    expect(F.clockUp(F.used(t, 0))).toBe('0:00');
+    t = F.toggle(t, 1000);
+    expect(F.clockUp(F.used(t, 1000 + 90_000))).toBe('1:30');
+    expect(F.clockUp(F.used(t, 1000 + 999))).toBe('0:00');
+    expect(F.clockUp(F.used(t, 1000 + 31 * 60_000 + 15_000))).toBe('31:15');
+    expect(F.clockUp(-5)).toBe('0:00');
+  });
+  it('Ampel grün bis 25:00, gelb bis 28:00, rot danach', () => {
+    expect(F.elapsedTone(0)).toBe('ok');
+    expect(F.elapsedTone(25 * 60_000 - 1)).toBe('ok');
+    expect(F.elapsedTone(25 * 60_000)).toBe('mid');
+    expect(F.elapsedTone(28 * 60_000 - 1)).toBe('mid');
+    expect(F.elapsedTone(28 * 60_000)).toBe('bad');
+    expect(F.elapsedTone(40 * 60_000)).toBe('bad');
+  });
+  it('Regel vom Spickzettel: vor dem Soll → Happen, im Soll → im Plan, danach → weglassen', () => {
+    expect(F.sollRange('11–13')).toEqual([11, 13]);
+    expect(F.pace(F.SOLL[6], 9)).toBe('vor');
+    expect(F.pace(F.SOLL[6], 11)).toBe('im');
+    expect(F.pace(F.SOLL[6], 12)).toBe('im');
+    expect(F.pace(F.SOLL[6], 13)).toBe('hinter');
+    expect(F.pace(F.SOLL[1], 0)).toBe('im');
+    expect(F.pace('kaputt', 3)).toBeNull();
+    for (const no of Object.keys(F.SOLL)) expect(F.sollRange(F.SOLL[Number(no)])).not.toBeNull();
+  });
+});

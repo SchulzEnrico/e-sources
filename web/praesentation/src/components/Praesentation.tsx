@@ -95,7 +95,7 @@ export function Praesentation(props: { ws: Workspace; dispatch: Dispatch<Action>
     timer.set(Fo.TIMER_IDLE);
     setFol(Fo.FOLIEN_START);
     dispatch({ type: 'replace', ws: crmDemoWorkspace() });
-    say('Präsentation neu gestartet: Folie 1, Timer 30:00.');
+    say('Präsentation neu gestartet: Folie 1, Timer 0:00.');
     setFlash({
       text: 'Neu gestartet',
       undo: () => {

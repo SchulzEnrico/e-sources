@@ -235,17 +235,19 @@ export function PraesDock(props: {
   flash: { text: string; undo?: () => void } | null;
 }) {
   const { t, now, toggle } = props.timer;
-  const rest = F.remaining(t, now);
-  const tone = F.timerTone(rest);
+  // A352: vorwärts wie der Spickzettel (vergangene Zeit statt Restzeit)
+  const spent = F.used(t, now);
+  const tone = F.elapsedTone(spent);
   const on = F.running(t);
   const begun = F.started(t);
   const soll = props.soll !== null ? F.SOLL[props.soll] : undefined;
   const minute = F.minuteOf(t, now);
+  const p = soll && begun ? F.pace(soll, minute) : null;
   const label = on ? 'Pause' : begun ? 'Weiter' : 'Start';
   const fs = useFullscreen();
   return (
     <div className={`praesdock${props.live ? ' is-live' : ''}`} role="region" aria-label="Vortrag: Timer und Wechsel">
-      <button type="button" className="praesdock__restart" onClick={props.onRestart} title="Präsentation neu starten: Folie 1, Timer 30:00, Beispieldaten im Ausgangsstand, Vollbild (Taste N)">
+      <button type="button" className="praesdock__restart" onClick={props.onRestart} title="Präsentation neu starten: Folie 1, Timer 0:00, Beispieldaten im Ausgangsstand, Vollbild (Taste N)">
         ↺ Neu starten <kbd>N</kbd>
       </button>
       {props.flash && (
@@ -260,17 +262,27 @@ export function PraesDock(props: {
       )}
       <span className="praesdock__gap" />
       {soll && (
-        <span className="praesdock__soll">
-          Folie {props.soll} · Soll Min. {soll}
-          {begun && <> · jetzt Min. {minute}</>}
+        <span className="praesdock__soll" aria-label={`Folie ${props.soll}, Soll Minute ${soll}${begun ? `, jetzt Minute ${minute}` : ''}${p ? `, ${F.PACE_TEXT[p].sag}` : ''}`}>
+          {/* A352 (P05 18:25): bei schmaler Leiste Kurzform statt ausblenden – Enrico steuert seine Zeit über diese Anzeige */}
+          <span className="praesdock__soll-lang" aria-hidden="true">
+            Folie {props.soll} · Soll Min. {soll}
+            {begun && <> · jetzt Min. {minute}</>}
+            {p && <b className={`praesdock__pace is-${p}`}>{F.PACE_TEXT[p].lang}</b>}
+          </span>
+          <span className="praesdock__soll-kurz" aria-hidden="true">
+            Soll {soll}
+            {begun && <> · jetzt {minute}</>}
+            {p && <b className={`praesdock__pace is-${p}`}>{F.PACE_TEXT[p].kurz}</b>}
+          </span>
         </span>
       )}
       <span
         className={`praesdock__clock is-tone-${begun ? tone : 'idle'}${on ? '' : ' is-paused'}`}
         role="timer"
-        aria-label={`Restzeit ${F.clock(rest)}${on ? '' : begun ? ', angehalten' : ', noch nicht gestartet'}`}
+        aria-label={`Vergangene Zeit ${F.clockUp(spent)} von 30 Minuten${on ? '' : begun ? ', angehalten' : ', noch nicht gestartet'}`}
+        title="Vergangene Zeit seit dem Start – wie das Soll auf dem Spickzettel"
       >
-        {F.clock(rest)}
+        {F.clockUp(spent)}
       </span>
       <button type="button" className={begun ? undefined : 'is-hint'} onClick={toggle} title={`Timer ${label} (Taste T)`}>
         {on ? '⏸' : '▶'} {label} <kbd>T</kbd>

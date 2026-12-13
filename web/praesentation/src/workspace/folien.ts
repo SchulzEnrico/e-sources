@@ -136,6 +136,44 @@ export function timerTone(ms: number): 'ok' | 'mid' | 'bad' {
 /** Laufende Minute im Vortrag (für den Vergleich mit dem Soll) */
 export const minuteOf = (t: Timer, now: number) => Math.floor(used(t, now) / 60000);
 
+// ---------- A352 (Enrico 13.12.): Timer zählt vorwärts – passend zum Spickzettel ----------
+// Der Spickzettel nennt das Soll als Minuten ab Beginn („Folie 6 · 11–13“). Deshalb zeigt die Uhr die vergangene Zeit
+// (0:00 → 30:00, danach weiter: 31:15) statt der Restzeit. Gespeichert wird weiter derselbe Timer (start/acc) – nichts geht verloren.
+
+/** Vergangene Zeit als m:ss, ganze Sekunden abgerundet (0:00 beim Start, 0:01 nach einer Sekunde) */
+export function clockUp(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+/** Ampel der Uhr: grün bis 25:00, gelb 25:00–28:00, rot ab 28:00 (gleiche Grenzen wie früher 5:00/2:00 Rest) */
+export function elapsedTone(ms: number): 'ok' | 'mid' | 'bad' {
+  if (ms < 25 * 60 * 1000) return 'ok';
+  if (ms < 28 * 60 * 1000) return 'mid';
+  return 'bad';
+}
+/** „11–13“ → [11, 13] */
+export function sollRange(soll: string): [number, number] | null {
+  const m = /(\d+)\s*[–-]\s*(\d+)/.exec(soll);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+/**
+ * Regel vom Spickzettel: jetzt kleiner als Soll → Happen erzählen („vor“), größer → weglassen („hinter“).
+ * Im Soll ist die laufende Minute ab Beginn bis vor dem Ende (Folie 6, 11–13: Minute 11 und 12).
+ */
+export type Pace = 'vor' | 'im' | 'hinter';
+export function pace(soll: string, minute: number): Pace | null {
+  const r = sollRange(soll);
+  if (!r) return null;
+  if (minute < r[0]) return 'vor';
+  if (minute >= r[1]) return 'hinter';
+  return 'im';
+}
+export const PACE_TEXT: Record<Pace, { lang: string; kurz: string; sag: string }> = {
+  vor: { lang: '→ Happen erzählen', kurz: 'Happen', sag: 'vor dem Soll, Zeit für einen Happen' },
+  im: { lang: 'im Plan', kurz: 'im Plan', sag: 'im Plan' },
+  hinter: { lang: '→ weglassen', kurz: 'weglassen', sag: 'hinter dem Soll, Happen weglassen' },
+};
+
 // ---------- Speicher ----------
 // Eigene Schlüssel – „Demo zurücksetzen“ und Neuladen berühren sie nicht; nur „Timer zurücksetzen“ setzt den Timer zurück.
 export const TIMER_KEY = 'esource.praes.timer.v1';

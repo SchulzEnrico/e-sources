@@ -88,7 +88,7 @@ export function EntrySheet(props: Props) {
   };
 
   return (
-    <Sheet title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}>
+    <Sheet place={entry ? 'Eintrag ändern' : 'Eintragen'} title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}>
       {!sleep && units.length > 1 && <ModeDial small label="Womit zählst du?" options={units.map((u) => ({ id: u, name: unitName(u) }))} value={unit} onChange={changeUnit} />}
       {sleep ? (
         <>

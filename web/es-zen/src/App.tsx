@@ -9,6 +9,8 @@ import { Avatar } from './ui/Looks';
 import { update, useProblem, useZen } from './model/store';
 import { type Cat, CATS, EFFORT, qty } from './model/units';
 import { EntrySheet, SLEEP } from './ui/EntrySheet';
+import { FeedbackHost } from './ui/Feedback';
+import { askFeedback } from './ui/fbTools';
 import { GrowText } from './ui/GrowText';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
 import { Sheet } from './ui/Sheet';
@@ -31,6 +33,9 @@ const catName = (c: Cat) => CATS.find((x) => x.id === c)!.name;
 
 const DARK = '(prefers-color-scheme: dark)';
 const subDark = (f: () => void) => { const m = matchMedia(DARK); m.addEventListener('change', f); return () => m.removeEventListener('change', f); };
+
+/** iPhone/iPad im Browser statt über das Symbol: eigener Speicher (Befund Enrico 16.12. 17:19) */
+const inSafari = (/iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !matchMedia('(display-mode: standalone)').matches && !(navigator as { standalone?: boolean }).standalone;
 
 function useToday(): string {
   const [t, set] = useState(() => D.dayKey(new Date()));
@@ -66,13 +71,15 @@ export default function App() {
   }, [profile?.id, profile?.plain]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="app">
+      <FeedbackHost />
       {problem && <p className="alarm" role="alert">{problem === 'full' ? 'Der Speicher dieses Browsers ist voll – neue Einträge werden gerade nicht gesichert. Sichere im Menü eine Datei.' : 'Dieser Browser erlaubt kein Speichern (z. B. privates Fenster) – Einträge gehen beim Schließen verloren.'}</p>}
       {profile ? <Day key={profile.id} state={state} profile={profile} /> : (
         <main className="pad pad--start">
-          <div className="pad__head pad__head--main"><Logo alt="ES-zen" /></div>
+          <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
           <div className="pad__body">
             <h1>Willkommen</h1>
             <p>Hier trägst du ein, was du isst und trinkst, wie du dich bewegst und wie es dir geht. Alles bleibt auf diesem Gerät.</p>
+            {inSafari && <div className="install" role="note"><p><b>Zuerst auf den Home-Bildschirm legen?</b></p><p>Tippe auf Teilen und „Zum Home-Bildschirm“ und öffne ES-zen dann über das Symbol. Das iPhone speichert Symbol und Safari getrennt – was du hier anlegst, steht dort nicht. Mitnehmen geht später über eine Datei.</p></div>}
             <NewProfile state={state} onDone={() => undefined} onAccent={setTrial} />
             <h3>Schon eine Datei?</h3>
             <LoadFile state={state} />
@@ -130,7 +137,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <h1 className="sr">ES-zen</h1>
         <Logo alt="" />
         <span className="grow1" />
-        <button type="button" className="btn who" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
+        <button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button>
+        <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
       </div>
       <nav className="days" aria-label="Tag wählen">
         <button type="button" className="round" aria-label="Einen Tag zurück" title="Einen Tag zurück" onClick={() => setDay(D.addDays(day, -1))}><Icon name="arrowLeft" size={20} /></button>
@@ -146,7 +154,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
           <ModeDial label="Was möchtest du eintragen?" options={CATS} value={cat} onChange={setCat} />
           <div className="tiles" role="group" aria-label={`Kacheln ${catName(cat)}`}>
             {tiles.map((t) => <TileButton key={t.id} tile={t} onOpen={() => setOpen({ kind: 'entry', tile: t })} onMenu={t === SLEEP_TILE ? undefined : () => setOpen({ kind: 'tile', tile: t })} />)}
-            {lost && lost.tile.cat === cat && <button type="button" className="tile tile--undo" onClick={() => { update((s) => D.insertTile(s, profile.id, lost.tile, lost.at)); setLost(null); }}><Icon name="undo" size={18} />„{lost.tile.name}“ zurück</button>}
+            {lost && lost.tile.cat === cat && <button type="button" className="tile tile--undo" data-fb="Kachel zurückholen" onClick={() => { update((s) => D.insertTile(s, profile.id, lost.tile, lost.at)); setLost(null); }}><Icon name="undo" size={18} />„{lost.tile.name}“ zurück</button>}
           </div>
           {profile.tiles.some((t) => t.cat === cat) && <button type="button" className="link link--tiles" onClick={() => setOpen({ kind: 'order' })}>Kacheln ordnen oder entfernen</button>}
           {profile.tiles.some((t) => t.cat === cat) && <p className="hint hint--tight">Oder eine Kachel lange drücken (Maus: Rechtsklick)</p>}
@@ -158,7 +166,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         </section>
         <section className="pad__body" aria-label="Tagesansicht">
           <h3>Das steht drin</h3>
-          <ul className="rows">
+          <ul className="rows" data-fb="Eintrag in der Tagesansicht">
             {list.map((e, i) => (
               <FragmentRow key={e.id} before={gone?.index === i ? goneRow : null}>
                 <li className={e.id === fresh ? 'row is-fresh' : 'row'} id={`e-${e.id}`}>
@@ -177,7 +185,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
           {past.length > 0 && (
             <>
               <h3>Andere Tage</h3>
-              <ul className="rows">{past.map((d) => <li key={d} className="row"><button type="button" onClick={() => { setDay(d); window.scrollTo({ top: 0 }); }}><span className="row__time row__time--day">{D.dayName(d, today, false)}</span><span className="row__what"><small>{[...new Set(D.entriesOf(profile, d).map((e) => e.name))].join(', ') || 'Kurznotiz'}</small></span></button></li>)}</ul>
+              <ul className="rows" data-fb="Andere Tage">{past.map((d) => <li key={d} className="row"><button type="button" onClick={() => { setDay(d); window.scrollTo({ top: 0 }); }}><span className="row__time row__time--day">{D.dayName(d, today, false)}</span><span className="row__what"><small>{[...new Set(D.entriesOf(profile, d).map((e) => e.name))].join(', ') || 'Kurznotiz'}</small></span></button></li>)}</ul>
             </>
           )}
         </section>

@@ -21,7 +21,7 @@ export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: (
     t.current = window.setTimeout(() => { held.current = true; navigator.vibrate?.(10); props.onMenu!(); }, HOLD_MS);
   };
   return (
-    <button type="button" className="tile" aria-haspopup={props.onMenu ? 'dialog' : undefined} onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+    <button type="button" className="tile" data-fb="Kachel" aria-haspopup={props.onMenu ? 'dialog' : undefined} onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
       onPointerMove={(e) => { if (Math.hypot(e.clientX - at.current[0], e.clientY - at.current[1]) > 10) stop(); }}
       onContextMenu={(e) => { if (!props.onMenu) return; e.preventDefault(); stop(); if (!held.current) { held.current = true; props.onMenu(); } }}
       onKeyDown={(e) => { held.current = false; if (props.onMenu && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); props.onMenu(); } }}
@@ -37,7 +37,7 @@ export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () 
   const i = mine.findIndex((t) => t.id === tile.id);
   const move = (d: -1 | 1) => update((s) => D.moveTile(s, props.profile.id, tile.id, d));
   return (
-    <Sheet title={tile.name} sub={`Kachel ${i + 1} von ${mine.length}`} onClose={props.onClose}>
+    <Sheet place="Kachel-Menü" title={tile.name} sub={`Kachel ${i + 1} von ${mine.length}`} onClose={props.onClose}>
       <button type="button" className="btn btn--wide" onClick={props.onOpen}><Icon name="plus" size={18} /> Eintragen</button>
       <button type="button" className="btn btn--wide" onClick={props.onEdit}><Icon name="rename" size={18} /> Anpassen – Name, Größe, Nährwerte</button>
       <button type="button" className="btn btn--wide" aria-disabled={i === 0} onClick={() => move(-1)}><Icon name="arrowLeft" size={18} /> Nach vorn</button>

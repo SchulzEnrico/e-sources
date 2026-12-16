@@ -7,7 +7,7 @@ import { Icon } from '../../../src/components/Icon';
 import { joinSpeech } from '../../../src/workspace/voice';
 import { canDictate, useDictate } from './useDictate';
 
-export function GrowText(props: { label: string; value: string; onChange: (t: string) => void; hint?: string; rows?: number; tell?: boolean }) {
+export function GrowText(props: { label: string; value: string; onChange: (t: string) => void; hint?: string; rows?: number; tell?: boolean; /** sofort melden – in Formularen mit Hinweisen, damit beim Verlassen des Felds nichts verrutscht */ instant?: boolean }) {
   const id = useId();
   const el = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(props.value);
@@ -18,7 +18,7 @@ export function GrowText(props: { label: string; value: string; onChange: (t: st
   const save = useRef(props.onChange);
   save.current = props.onChange;
   const flush = () => { window.clearTimeout(wait.current); if (open.current !== null) { const t = open.current; open.current = null; save.current(t); if (props.tell) { setSaved(true); window.clearTimeout(savedT.current); savedT.current = window.setTimeout(() => setSaved(false), 2000); } } };
-  const type = (t: string) => { setText(t); open.current = t; window.clearTimeout(wait.current); wait.current = window.setTimeout(flush, 250); };
+  const type = (t: string) => { setText(t); open.current = t; window.clearTimeout(wait.current); if (props.instant) flush(); else wait.current = window.setTimeout(flush, 250); };
   useEffect(() => { if (open.current === null) setText(props.value); }, [props.value]);
   useEffect(() => {
     window.addEventListener('pagehide', flush);

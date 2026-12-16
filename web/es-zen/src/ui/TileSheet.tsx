@@ -153,7 +153,7 @@ export function OrderSheet(props: { profile: D.Profile; cat: Cat; onClose: () =>
   return (
     <Sheet title="Kacheln ordnen und entfernen" sub="Einträge bleiben, auch wenn die Kachel weg ist" onClose={props.onClose}>
       <ModeDial small label="Bereich" options={CATS} value={cat} onChange={setCat} />
-      <ul className="order">
+      <ul className="order" data-fb="Kacheln ordnen: Zeile">
         {tiles.map((t, i) => (
           <li key={t.id}>
             <span>{t.name}</span>

@@ -97,8 +97,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .add .icon { color: var(--accent-ink); } .add:hover { border-color: rgba(var(--accent-rgb), 0.6); } .add b { display: block; font-weight: 600; line-height: 1.3; } .add small { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; }
 .rows, .order, .group ul, .phones { list-style: none; margin: 0; padding: 0; }
 .row { border-top: 1px solid var(--line); } .rows .row:last-child { border-bottom: 1px solid var(--line); }
-.row > button:not(.btn) { width: 100%; display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: start; padding: 10px 4px; text-align: left; background: none; border: 0; }
-.row > button:not(.btn):hover { background: rgba(var(--tint), 0.06); }
+.row > button:not(.btn, .round) { width: 100%; display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: start; padding: 10px 4px; text-align: left; background: none; border: 0; }
+.row > button:not(.btn, .round):hover { background: rgba(var(--tint), 0.06); }
 .row > button:focus-visible { outline-offset: -3px; }
 .row__time { font-variant-numeric: tabular-nums; } .row__time--day { white-space: nowrap; }
 .row:has(.row__time--day) > button { grid-template-columns: 92px 1fr; }
@@ -208,3 +208,14 @@ button { cursor: pointer; touch-action: manipulation; }
 .lookrow .avatar { --s: 64px !important; width: 64px !important; height: 64px !important; font-size: 26px !important; }
 .help__run { min-height: 44px; padding: 6px 14px; border: 1px solid transparent; border-radius: 12px; font-weight: 600; background: linear-gradient(145deg, var(--btn-a), var(--btn-b)); box-shadow: var(--raised-sm); } .kpick__said { font-size: 14px; color: var(--muted); } .kpick__label { font-size: 14px; }
 .took { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; } .took .icon { color: var(--accent-ink); }
+
+/* ---- Feedback (Aufbau wie E-Sources) ---- */
+.pad__head .fb-own.round { margin-left: auto; } .pad__title { flex: 1; }
+@media (max-width: 480px) { .fb-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .fb-open { padding: 0; width: 44px; border-radius: 50%; } .who { max-width: 48%; } }
+.fb-row { display: flex; flex-wrap: wrap; gap: 10px; } .fb-spot { margin-top: 10px; } .fb-pics { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; padding: 0; margin: 14px 0 0; } .fb-pics li { position: relative; } .fb-pics img { display: block; height: 110px; max-width: 160px; object-fit: cover; border-radius: 12px; } .fb-pics .round { position: absolute; top: -10px; right: -10px; }
+.fb-steps { margin: 4px 0 0; padding: 10px 12px; border-radius: 12px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); font: 14px/1.5 'Open Sans', sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-item { display: flex; align-items: center; gap: 6px; } .fb-item > button:first-child { display: block !important; flex: 1; } .fb-list { margin-top: 16px; }
+.fb-strip { position: fixed; z-index: 50; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 640px; margin: auto; padding: 10px 14px; border-radius: 16px; background: #111214; color: #fff; border: 2px solid var(--accent-ink); font-weight: 600; }
+.fb-ring { position: fixed; z-index: 49; border: 3px solid var(--accent-ink); border-radius: 14px; pointer-events: none; box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.6); }
+
+.install { margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed), 0 0 0 2px rgba(var(--accent-rgb), 0.75); } .install p + p { margin-top: 6px; }

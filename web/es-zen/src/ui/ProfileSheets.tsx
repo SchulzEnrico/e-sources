@@ -75,7 +75,7 @@ function BaseFields(props: { base: D.Base; today: string; onChange: (f: (b: D.Ba
       </div>
       {b.weights.some((w) => w.day !== today) && (
         <details className="more"><summary>Gewicht bisher ({b.weights.length})</summary>
-          <ul className="order">{[...b.weights].reverse().map((w) => <li key={w.day}><span>{D.dayName(w.day, today)}: {de(w.kg)} kg</span><button type="button" className="round" aria-label={`Gewicht vom ${D.dayName(w.day, today)} entfernen`} title="Entfernen" onClick={() => props.onChange((x) => D.setWeight(x, w.day, null))}><Icon name="trash" size={18} /></button></li>)}</ul>
+          <ul className="order" data-fb="Gewicht bisher">{[...b.weights].reverse().map((w) => <li key={w.day}><span>{D.dayName(w.day, today)}: {de(w.kg)} kg</span><button type="button" className="round" aria-label={`Gewicht vom ${D.dayName(w.day, today)} entfernen`} title="Entfernen" onClick={() => props.onChange((x) => D.setWeight(x, w.day, null))}><Icon name="trash" size={18} /></button></li>)}</ul>
         </details>
       )}
       <Chips label="Geschlecht (nur für die Formel)" options={['Weiblich', 'Männlich']} value={b.sex === 'w' ? 'Weiblich' : b.sex === 'm' ? 'Männlich' : ''} onChange={(v) => set({ sex: v === 'Weiblich' ? 'w' : v ? 'm' : undefined })} />
@@ -184,9 +184,9 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <button type="button" className="btn btn--wide" onClick={() => props.go('new')}><Icon name="plus" size={18} /> Neues Profil für eine andere Person</button>
       <h3>Einträge und Kacheln</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
-      {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
+      {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Zuletzt gelöschtes zurückholen" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
       <h3>Sichern</h3>
-      <p className="hint hint--left">Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Löschst du die Browserdaten, sind sie weg – sichere deshalb ab und zu eine Datei. Sie ist nicht verschlüsselt.</p>
+      <p className="hint hint--left">Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher – mit einer Datei nimmst du alles mit. Löschst du die Browserdaten, sind sie weg – sichere deshalb ab und zu eine Datei. Sie ist nicht verschlüsselt.</p>
       <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>
       <p className="sr" role="status">{msg}</p>
       <LoadFile state={state} />

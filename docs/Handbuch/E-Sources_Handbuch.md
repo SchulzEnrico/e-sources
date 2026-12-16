@@ -918,6 +918,10 @@ ES-zen ist eine eigene kleine App neben E-Sources (ab A353, Stufe 1 von 5). Adre
 
 **Menü (oben rechts):** Profil und Grunddaten (alles freiwillig, noch ohne Auswertung; der normale Tag in fünf Stufen mit Beispielen, von „Fast nur sitzen oder liegen“ bis „Körperlich schwere Arbeit“ – ohne Sport; **„Speichern“** steht immer unten im Fenster), Profil wechseln, neues Profil, Kacheln ordnen, **Als Datei sichern**, Datei laden (ergänzen oder ersetzen), Darstellung (Dunkel ab Werk, Hell, wie das Gerät), Avatar und Akzentfarbe wie in E-Sources mit Farbmischer und Bild (unter „Profil und Grunddaten“), „Wenn es zu viel wird“ mit Notruf und Telefonseelsorge.
 
+**Feedback:** Der Knopf mit der Sprechblase steht oben rechts auf der Hauptseite und in jedem Fenster, am Rechner auch **Alt/⌥+F**. Aufbau wie in E-Sources: Art (Wunsch · Fehler · Frage · Lob), Titel und die Felder mit *. **„Stelle zeigen …“** lässt dich die Stelle antippen, ohne etwas auszulösen; dazu Bildschirmfotos (bis 4, am Rechner auch mit Strg/⌘+V) und bei Fehlern die letzten Schritte. Angefangenes bleibt beim Schließen erhalten. Aus deinen Einträgen geht nichts von selbst mit. Unter **„Meldungen“** stehen alle zum Ändern, Löschen und Senden: auf dem Telefon „An Claude senden …“ (Teilen-Menü) oder „Als Text kopieren“. Auf dem eigenen Rechner unter localhost liegen sie von selbst im Projektordner.
+
+**iPhone und iPad:** Safari und das Symbol auf dem Home-Bildschirm haben getrennte Speicher. Leg dein Profil deshalb über das Symbol an. Schon in Safari Eingetragenes nimmst du mit: dort Menü › „Als Datei sichern“, dann über das Symbol öffnen und „Datei laden …“.
+
 **Wichtig:** Die Einträge liegen nur in diesem Browser auf diesem Gerät, bis der Abgleich kommt (Stufe 5). Sichere ab und zu eine Datei. Sie ist nicht verschlüsselt.
 
 ## 14. Änderungsverzeichnis

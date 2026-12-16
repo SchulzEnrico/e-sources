@@ -44,5 +44,8 @@ if (typeof window !== 'undefined') {
   void navigator.storage?.persist?.().catch(() => undefined);
 }
 const sub = (f: () => void) => { subs.add(f); return () => void subs.delete(f); };
+/** A356: für den Abgleich – Stand und Änderungen außerhalb der Oberfläche */
+export const current = (): State => pull();
+export const onChange = sub;
 export const useZen = (): State => useSyncExternalStore(sub, () => state);
 export const useProblem = (): 'full' | 'off' | null => useSyncExternalStore(sub, () => problem);

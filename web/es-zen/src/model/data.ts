@@ -218,7 +218,7 @@ export const insertTile = (s: State, pid: string, t: Tile, at: number): State =>
 // ---------------------------------------------------------------- Datei (P2, N9)
 export interface ZenFile { app: 'es-zen'; v: 1; saved: string; profile: Profile; foods: Food[]; /** nur Einträge für das offene Profil, z. B. aus „Mein Tag“ (Ü1) */ into?: true }
 export const fileOf = (s: State, p: Profile, at = new Date()): ZenFile => {
-  const refs = new Set([...p.tiles.map((t) => t.ref), ...p.entries.map((e) => e.ref)]);
+  const refs = new Set([...p.tiles.map((t) => t.ref), ...p.entries.map((e) => e.ref), ...p.entries.flatMap((e) => (e.adds ?? []).map((a) => a.ref))]);
   return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: p, foods: s.foods.filter((f) => refs.has(f.id)) };
 };
 export const fileName = (p: Profile, at = new Date()): string => `ES-zen_${p.name.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'Profil'}_${dayKey(at)}.json`;
@@ -252,7 +252,7 @@ export function cleanProfile(x: unknown): Profile | null {
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
   };
 }
-const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]) : []);
+export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]) : []);
 export function readFile(text: string): ZenFile | null {
   try {
     const x: unknown = JSON.parse(text);

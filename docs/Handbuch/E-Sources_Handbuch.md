@@ -934,7 +934,9 @@ ES-zen ist eine eigene kleine App neben E-Sources (ab A353; seit A355 mit Workbo
 
 **iPhone und iPad:** Safari und das Symbol auf dem Home-Bildschirm haben getrennte Speicher. Leg dein Profil deshalb über das Symbol an. Schon in Safari Eingetragenes nimmst du mit: dort Menü › „Als Datei sichern“, dann über das Symbol öffnen und „Datei laden …“.
 
-**Wichtig:** Die Einträge liegen nur in diesem Browser auf diesem Gerät, bis der Abgleich kommt (Stufe 5). Sichere ab und zu eine Datei. Sie ist nicht verschlüsselt.
+**Abgleich zwischen deinen Geräten:** Menü › „Auf allen meinen Geräten“. Du brauchst einen Schlüssel von GitHub (Link im Fenster; ist E-Sources im selben Browser verbunden, reicht „Schlüssel aus E-Sources nehmen“) und ein **eigenes Kennwort** (mindestens 10 Zeichen). Alles wird auf dem Gerät verschlüsselt und liegt dann in einem eigenen, geheimen Gist „ES-zen Abgleich“. Auf dem nächsten Gerät: ES-zen öffnen, „Ich nutze ES-zen schon auf einem anderen Gerät“, Schlüssel einfügen („Schlüssel kopieren“ steht auf dem ersten Gerät), Kennwort eingeben. Gibt es dort schon ein eigenes Profil, legt ES-zen beide auf Wunsch zusammen. Danach läuft es von selbst: beim Öffnen, kurz nach jeder Änderung und jede Minute. Ändern zwei Geräte gleichzeitig, wird beides zusammengeführt; haben beide denselben Text geändert, stehen beide Fassungen untereinander. „Stand vor dem letzten Abgleich zurückholen“ macht das Letzte rückgängig. Kennwort vergessen: auf einem verbundenen Gerät ein neues festlegen. Andere Profile auf dem Gerät werden nicht mitgeschickt.
+
+**Wichtig:** Ohne Abgleich liegen die Einträge nur in diesem Browser auf diesem Gerät. Sichere dann ab und zu eine Datei. Sie ist nicht verschlüsselt.
 
 ## 14. Änderungsverzeichnis
 
@@ -1182,4 +1184,4 @@ ES-zen ist eine eigene kleine App neben E-Sources (ab A353; seit A355 mit Workbo
 - A353 (16.12.): **ES-zen** Stufe 1 als eigene App (Kapitel 15): Profile, Eintragen mit Scrollrad, Pool mit über 300 Lebensmitteln, Tagesansicht, Datei sichern und laden. E-Sources: ES-zen in den Beispiel-Sources (Kategorie „Gesundheit“).
 - A354 (16.12.): Präsentationsfassung: neuer Bildersatz (53 Schrittbilder, Folien 5, 8 und 9 mit je einem Schritt weniger, Folien 8 und 10 mit neuem Inhalt); die Soll-Anzeige sagt jetzt „→ Extra-Satz“ · „im Plan“ · „→ Extra-Satz weglassen“.
 - A355 (16.12.): **ES-zen** (Kapitel 15): Seiten Tag · Workbooks · Überblick; zehn Vorlagen, Baukasten, Kritzelfläche, Spielregeln, Halteplan; Überblick mit Zeitraum und Kategorien; Bericht als PDF, Tabellen für Excel, Workbooks als PDF; ruhiger Timer; viel mehr Aktivitäten und Befinden zum Aufklappen. Präsentationsfassung: Die Markierung der neuen Rückmeldung bleibt beim Wechsel zu den Folien stehen; die Scoring-Tabelle passt auch bei 1400 bis 1610 px Breite in ihren Kasten.
-- A356 (16.12.): **ES-zen** (Kapitel 15): vorhandene Workbook-Einträge und Spielregeln per Übernahme-Datei laden; Einträge ohne Datum.
+- A356 (16.12.): **ES-zen** (Kapitel 15): vorhandene Workbook-Einträge und Spielregeln per Übernahme-Datei laden; Einträge ohne Datum; verschlüsselter Abgleich zwischen den Geräten über ein eigenes Gist.

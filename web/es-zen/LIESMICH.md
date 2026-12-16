@@ -1,10 +1,10 @@
 # ES-zen – Ernährung und mentale Balance
 
-Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezifikation“). Stufe 1 gebaut in A353; in A355 dazu Workbooks (aus Stufe 3) sowie Überblick und Exporte (Stufe 4). Offen: Stufe 2 (Ziele mit Schutzregeln), Nährwerte für den Pool.
+Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezifikation“). Stufe 1 gebaut in A353; in A355 dazu Workbooks (aus Stufe 3) sowie Überblick und Exporte (Stufe 4). In A356 der verschlüsselte Abgleich (aus Stufe 5). Offen: Stufe 2 (Ziele mit Schutzregeln), Nährwerte für den Pool.
 
 - **Online:** https://schulzenrico.github.io/e-sources/es-zen/ (gebaut von `../es-zen.sh`, Schritt „ES-zen (eigene App)“ im Lauf)
 - **Beim Entwickeln:** läuft mit `npm run dev` von E-Sources unter http://localhost:2910/es-zen/ – oder allein mit `npx vite es-zen` unter http://localhost:2912/
-- **Speicher:** `esource.zen.v1` (Profile, Einträge, eigene Produkte), `esource.zen.draft.v1` (angefangene Notizen). Getrennt von E-Sources.
+- **Speicher:** `esource.zen.v1` (Profile, Einträge, eigene Produkte), `esource.zen.draft.v1` (angefangene Notizen), `esource.zen.sync.v1` (Verbindung zum Gist je Profil: Schlüssel, abgeleiteter Schlüssel, Prüfsummen – nie in der Sicherungsdatei), `esource.zen.sync.backup` (Stand vor dem letzten Zusammenführen). Getrennt von E-Sources.
 - **Aus `web/src`** kommen nur: `Icon`, `voice.ts` (Einsprechen), `fileOut.ts` (Datei sichern), `KennPick` (Avatar), `look.ts`/`profile.ts` (Farben), Schriften. Dadurch kommen alle Texte von E-Sources mit (App 540 KB gepackt) – später verkleinern.
 
 | Datei | Inhalt |
@@ -14,6 +14,9 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/poolValues.json` | Nährwerte je 100 g/ml zum Pool (Quelle: Schweizer Nährwertdatenbank, BLV) – **noch leer** |
 | `src/model/data.ts` | Datenmodell und alle Änderungen als reine Funktionen, Datei sichern/laden |
 | `src/model/store.ts` | Speichern im Browser, zwei Fenster, voller Speicher |
+| `src/model/sync.ts` | Abgleich über das Gist „ES-zen Abgleich“: einrichten, holen, zusammenführen, senden |
+| `src/model/merge.ts` | Zusammenführen Zelle für Zelle mit Prüfsummen vom letzten Abgleich |
+| `src/model/cipher.ts` | Verschlüsselung (PBKDF2 + AES-GCM) |
 | `src/model/books.ts` | Momente und Workbooks: 10 Vorlagen, Baukasten, Einträge, Spielregeln |
 | `src/model/stats.ts` | Auswertung je Zeitraum und Kategorie – eine Rechnung für Überblick, Bericht und Tabellen |
 | `src/model/pdf.ts`, `report.ts` | eigener kleiner PDF-Schreiber (Open Sans eingebettet) und die Berichte |
@@ -26,6 +29,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` entsteht beim Bauen.
 
 ## Regeln
+- Abgleich: immer zusammenführen, nie einen Stand ersetzen. Jede neue Angabe im Profil wandert von selbst mit (`s/…` in `merge.ts`); was je Gerät bleiben soll, gehört in `LOCAL`. Der Entwicklungs-Server gleicht nie ab.
 - Nährwerte sind ab Werk ausgeblendet. Ziele, Bewertungen und Schutzregeln kommen erst in Stufe 2 – zusammen, nicht einzeln.
 - Werte ohne Quelle werden nicht eingetragen: lieber leer als geschätzt. Portionsgewichte im Pool sind gerundete übliche Mengen.
 - Notizen und Workbooks sind in Überblick, Bericht und Tabellen nur dabei, wenn man sie ausdrücklich antippt (W7). Leere Tage heißen überall „nichts eingetragen“, nie 0.

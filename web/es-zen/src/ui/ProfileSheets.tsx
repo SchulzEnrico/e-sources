@@ -10,7 +10,9 @@ import { type Cat, CATS, de } from '../model/units';
 import { type FromES, fromES } from '../model/esources';
 import { clearProfileDrafts } from './drafts';
 import { AccentPick, Avatar, AvatarPick } from './Looks';
+import { disconnect } from '../model/sync';
 import { HoldPlan } from './Books';
+import { useSync, when } from './SyncSheet';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 
@@ -131,7 +133,7 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
         <div className="ask" role="group" aria-label="Profil wirklich löschen?">
           <p>„{p.name}“ mit {p.entries.length} {p.entries.length === 1 ? 'Eintrag' : 'Einträgen'} löschen? Das lässt sich nicht zurückholen. Sichere vorher eine Datei, wenn du unsicher bist.</p>
           <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button>
-          <button type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
+          <button type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); disconnect(p.id); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
         </div>
       ) : <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" size={18} /> Dieses Profil löschen …</button>}
     </Sheet>
@@ -187,8 +189,9 @@ export function HelpSheet(props: { profile: D.Profile; onPlan: (p: Page) => void
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync') => void }) {
   const { state, profile } = props;
+  const sync = useSync(profile.id);
   const [msg, setMsg] = useState('');
   const save = async () => {
     const how = await shareOrDownload(new Blob([JSON.stringify(D.fileOf(state, profile), null, 1)], { type: 'application/json' }), D.fileName(profile));
@@ -209,8 +212,10 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
       {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Zuletzt gelöschtes zurückholen" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
       {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}
+      <h3>Abgleich</h3>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('sync')}><Icon name="sync" size={18} /> <span>Auf allen meinen Geräten<small className="soft">{sync.status === 'off' ? 'Noch nicht eingerichtet' : sync.status === 'error' ? 'Braucht deinen Blick' : sync.at ? `Zuletzt abgeglichen ${when(sync.at)}` : 'Wird abgeglichen …'}</small></span></button>
       <h3>Sichern</h3>
-      <p className="hint hint--left">Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher – mit einer Datei nimmst du alles mit. Löschst du die Browserdaten, sind sie weg – sichere deshalb ab und zu eine Datei. Sie enthält alles, auch Workbooks und Notizen, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
+      <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein.' : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks und Notizen, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
       <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>
       <p className="sr" role="status">{msg}</p>
       <LoadFile state={state} />

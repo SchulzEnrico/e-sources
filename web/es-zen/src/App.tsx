@@ -17,11 +17,12 @@ import { askFeedback } from './ui/fbTools';
 import { GrowText } from './ui/GrowText';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
 import { Sheet } from './ui/Sheet';
+import { SyncSheet } from './ui/SyncSheet';
 import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' } | null;
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {
@@ -62,6 +63,7 @@ export default function App() {
   const sys = useSyncExternalStore(subDark, () => matchMedia(DARK).matches);
   const shown = state.look === 'auto' ? (sys ? 'dark' : 'light') : state.look;
   const accent = profile?.accent ?? trial;
+  const [joining, setJoining] = useState(false);
   useLayoutEffect(() => {
     const r = document.documentElement;
     r.dataset.theme = shown;
@@ -84,8 +86,10 @@ export default function App() {
           <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
           <div className="pad__body">
             <h1>Willkommen</h1>
-            <p>Hier trägst du ein, was du isst und trinkst, wie du dich bewegst und wie es dir geht. Alles bleibt auf diesem Gerät.</p>
+            <p>Hier trägst du ein, was du isst und trinkst, wie du dich bewegst und wie es dir geht. Alles bleibt auf diesem Gerät, solange du keinen Abgleich einrichtest.</p>
             {inSafari && <div className="install" role="note"><p><b>Zuerst auf den Home-Bildschirm legen?</b></p><p>Tippe auf Teilen und „Zum Home-Bildschirm“ und öffne ES-zen dann über das Symbol. Das iPhone speichert Symbol und Safari getrennt – was du hier anlegst, steht dort nicht. Mitnehmen geht später über eine Datei.</p></div>}
+            <button type="button" className="btn btn--wide" onClick={() => setJoining(true)}><Icon name="sync" size={18} /> <span>Ich nutze ES-zen schon auf einem anderen Gerät<small className="soft">Profil und alle Einträge über den Abgleich holen</small></span></button>
+            {joining && <SyncSheet onClose={() => setJoining(false)} />}
             <NewProfile state={state} onDone={() => undefined} onAccent={setTrial} />
             <h3>Schon eine Datei?</h3>
             <LoadFile state={state} />
@@ -227,6 +231,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'order' && <OrderSheet profile={profile} cat={cat} onClose={close} onAdd={(c) => { setCat(c); setOpen({ kind: 'tiles' }); }} />}
       {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen({ kind })} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'new' && <Sheet title="Neues Profil" onClose={close} onBack={() => setOpen({ kind: 'menu' })}><NewProfile state={state} onDone={close} /></Sheet>}
       {open?.kind === 'help' && <HelpSheet profile={profile} onPlan={(page) => { close(); setWin({ k: 'page', page }); }} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       <p className="sr" role="status">{fresh ? 'Eingetragen' : ''}</p>

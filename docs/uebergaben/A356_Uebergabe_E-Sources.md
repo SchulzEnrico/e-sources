@@ -1,0 +1,46 @@
+# A356 – Übergabe E-Sources (ES-zen: Übernahme der Workbooks · Abgleich über das Gist)
+
+Stand: 16.12.2026 ~19:50 · Chat A356 · Nächster Chat: **A357 E-Sources**
+
+## Startanweisung für den neuen Chat
+> Das ist Chat **A357 E-Sources**. Zuerst diese Datei, dann `web/es-zen/LIESMICH.md` und Lastenheft **F-282**. Zuerst den **Lauf zum zweiten A356-Commit** prüfen (427 erwartet; `add_repo` mit `access: push`, dann `gh api "repos/SchulzEnrico/e-sources/actions/runs?per_page=3"`). Danach `docs/Briefkasten/an-Claude-ES-zen.json` lesen. Befunde zur Präsentation (Do 17.12.) gehen vor.
+
+## Was in A356 geschah
+Läufe 425 und 426 grün.
+1. **Übernahme in die Workbooks (erster Commit, 1c8c3e8):** Datei mit `"into": true` bringt auch `books`, `pages`, `rules` mit. `adopt` in `books.ts` sortiert in vorhandene Workbooks ein. `Page.undated` = ohne bekanntes Datum. Die Datei liegt nur lokal: `docs/Arbeitspakete/MeinTag/ES-zen_Import_Workbooks.json`.
+2. **Abgleich über das Gist (zweiter Commit)** – Enrico 19:31 „Das soll aber über das Gist laufen“, aus Stufe 5 vorgezogen:
+   - `model/cipher.ts`: PBKDF2 (SHA-256, 600.000 Runden) → AES-GCM, vorher gepackt. Kennwort wird nie gespeichert, nur der abgeleitete Schlüssel auf dem eigenen Gerät.
+   - `model/merge.ts`: Profil in Zellen, Prüfsummen vom letzten Abgleich. Nur eine Seite geändert → gilt (auch Löschen); beide → Ändern schlägt Löschen, zwei Texte bleiben beide, sonst der neuere. Würde mehr als die Hälfte verschwinden, wird nur ergänzt.
+   - `model/sync.ts`: je Profil eine Verbindung, eigenes Gist „ES-zen Abgleich“, Datei `es-zen.json`. Jeder Stand nennt seine Vorgänger-Fassung (`from`); wurde eine übersprungen (zwei Geräte gleichzeitig), wird sie nachgeholt. Alte Antworten von GitHub werden erkannt.
+   - `ui/SyncSheet.tsx`: Menü › „Auf allen meinen Geräten“, auch auf der Startseite; Schlüssel aus E-Sources, neues Kennwort, Rückgängig, Beenden.
+   - `fileOf` nimmt jetzt auch eigene Produkte mit, die nur unter „Dazu“ stehen.
+
+## Geprüft (Cloud-Arbeitsbereich, Chromium, gebaute Fassung)
+- 2308 Tests grün, 13 davon neu (`a356.test.ts`, `a356sync.test.ts`).
+- Drei Geräte gegen ein nachgebautes GitHub: einrichten, falscher Schlüssel, falsches Kennwort, gleichzeitiges Senden, Löschen, ohne Netz, neues Kennwort, zwei Profile zusammenlegen, beenden. Kein Klartext im Gist.
+- **Nicht geprüft:** echtes GitHub, iPhone/Safari, Zwischenablage Mac ↔ iPhone.
+
+## Offen
+1. **Enrico richtet ein:** Mac (Datei laden, Abgleich einrichten), dann iPhone und iPad. Rückmeldung abwarten.
+2. **Stufe 2 in einem Schritt** (Bauplan unten).
+3. Nährwerte für den Pool: `poolValues.json` leer, Excel-Datei lag am 16.12. 19:33 noch nicht in `docs/Arbeitspakete/MeinTag/`.
+4. N4 Gerichte, E6, PIN, Gast-Modus am fremden Gerät, Strichcode, App kleiner machen.
+5. Aus A355 weiter: Punkte 6 und 7 dort (Weiterbildungsordner `04_Status_Anwendung.md` und Austausch – Ordner war auch in A356 nicht verbunden; F-281 Schritte 4–7; Aufräumen).
+
+## Bauplan Stufe 2 (Z1–Z9, noch nichts davon gebaut)
+**Dateien:** `model/guard.ts` (Schutzregeln, Ausnahmesituation), `model/goals.ts` (Ziele, Auswertung), `ui/Goals.tsx`; Feld `goals` am Profil (wandert im Abgleich von selbst mit). Ab Werk ist alles aus.
+- **Vor jedem Standardwert** eine Pflichtfrage: Schwangerschaft/Stillzeit, Krankheit mit Einfluss auf Essen oder Trinken, Essstörung jetzt oder früher? Ja oder unbeantwortet → keine Standards, nur ärztliche Werte. Ebenso unter 19 Jahren oder ohne Geburtsjahr.
+- **Abnehmen nicht wählbar:** Pflichtfrage offen oder ja, Grunddaten fehlen, Gewicht älter als 3 Monate, BMI unter 20 (strenger als Z6 mit 18,5 – sonst führte das Ziel geradewegs ins Untergewicht; Enrico sagen), starker Verlust, Ausnahmesituation an oder vor weniger als 3 Monaten.
+- **Energie:** nie unter Grundumsatz, Minus höchstens für etwa 0,5 kg je Woche; gilt auch für eigene Werte und geladene Dateien. Nur ärztliche Werte gehen darüber hinaus.
+- **Starker Verlust** (aus dem Gewichtsverlauf berechnet, nicht gespeichert): ≥ 5 % in rund einem Monat, ≥ 10 % in 6 Monaten oder BMI unter 20 und ≥ 5 % in 6 Monaten. Hinweis „Bitte mit dem Arzt besprechen“, nie Lob. Ausnahme nur bei gewähltem langsamem Abnehmen ab BMI 25.
+- **Ausnahmesituation:** selbst wählbar (auch wenn Ziele aus sind) oder automatisch bei starkem Verlust bzw. BMI unter 18,5. Keine Zahlen, keine Serien: „etwas gegessen“ morgens/mittags/abends, „etwas getrunken“. Fester Refeeding-Hinweis (Essen nur mit ärztlicher Begleitung steigern), Hausarztpraxis, 116 117, bei Alarmzeichen 112. Ärztlicher Energiewert ersetzt die Schritte. Verlassen per Klick; kommt nur bei weiter gesunkenem Gewicht von selbst wieder.
+- **Ärztlicher Wert:** Wert, Art (mindestens · etwa · höchstens), Datum, wer, Notiz.
+- **Bewertung:** erreicht · fast · offen · „über dem Wert“, neutral formuliert. Zu wenig essen ist nie „erreicht“; Höchstwerte (Salz) zählen nur an Tagen mit genug Energie. Fehlen Nährwerte, gibt es keine Bewertung. Keine Serie für Energie beim Abnehmen. Eine gerissene Serie wird nicht gezeigt.
+- **Überblick/Bericht:** Kategorien „Ziele“ und „Ärztliche Werte“; im PDF nur ärztliche Werte im Kopf, ohne Serien und Bewertungen.
+
+**Quellen (am 16.12. nachgeschlagen, in der App nennen):** Grundumsatz Mifflin-St Jeor: 10 × kg + 6,25 × cm − 5 × Jahre, + 5 (m) / − 161 (w). Alltagsaktivität: `ACTIVITY[].pal`. Eiweiß DGE 0,8 g/kg, ab 65 Jahren 1,0; Muskelaufbau 1,2–2,0 nur ab etwa 5 Stunden Training je Woche (DGE-Positionspapier Sport 2020). Fett rund 30 % der Energie, Kohlenhydrate über 50 %, Ballaststoffe mindestens 30 g, Salz höchstens 6 g (DGE). Getränke DGE: 1470 ml (19–24), 1410 (25–50), 1230 (51–64), 1310 (ab 65). Bewegung WHO 150–300 Min. je Woche. Schlaf 7–9 Std., ab 65 Jahren 7–8. Zucker: kein Standard (die 10 % gelten für freien Zucker, auf Packungen steht Gesamtzucker). Schritte und Meditation: kein Standard. Refeeding- und Verlust-Schwellen: NICE CG32.
+
+## Lehren
+- **115:** Zusammenführen braucht den letzten gemeinsamen Stand. Mit Prüfsummen je Zelle ist Löschen von „noch nicht angekommen“ unterscheidbar, ganz ohne Löschvermerke.
+- **116:** Zwischen Holen und Senden kann ein anderes Gerät senden. Das Gist hat keine Sperre – die Vorgänger-Fassung im Stand macht die Lücke sichtbar.
+- **117:** `device_commit_files` überschreibt vorhandene Dateien nur nach `device_stage_files` mit `expectedMtimeMs`.

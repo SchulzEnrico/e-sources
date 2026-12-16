@@ -372,28 +372,146 @@ Sekt|gl=100`,
 };
 /** A1/A2: je Aktivität nur die passenden Angaben */
 const MOVE: Record<string, string> = {
-  'Draußen': `Spazieren|min,km,steps
+  'Gehen und draußen': `Spazieren|min,km,steps
 Gehen|km,min,steps
 Wandern|km,min
+Nordic Walking|km,min
+Bergsteigen|min,km
+Mit dem Hund gehen|min,km
+Gartenarbeit|min
+Holz machen|min
+Reiten|min
+Inlineskaten|min,km
+Skateboard|min
+Geocaching|min,km`,
+  'Laufen und Rad': `Laufen|km,min
+Joggen|km,min
+Intervalltraining|min,km
 Radfahren|km,min
-Laufen|km,min
-Schwimmen|min
-Gartenarbeit|min`,
-  'Drinnen': `Krafttraining|min
+E-Bike|km,min
+Mountainbike|km,min
+Rennrad|km,min
+Triathlon|min,km`,
+  'Kraft und Geräte': `Krafttraining|min
 Kraftübungen|min
-Dehnen|min
+Kraftgeräte|min
+Hanteltraining|min
+Kettlebell|min
+Liegestütze|min
+Functional Training|min
+CrossFit|min
+Laufband|min,km
+Ergometer|min,km
+Crosstrainer|min,km
+Rudergerät|min,km
+Stepper|min
+Treppensteigen|min
+Seilspringen|min
+Trampolin|min`,
+  'Kurse und Beweglichkeit': `Dehnen|min
 Yoga|min
 Pilates|min
+Faszientraining|min
+Rückengymnastik|min
 Krankengymnastik|min
-Ergometer|min,km
-Tanzen|min
-Treppensteigen|min`,
+Reha-Sport|min
+Gymnastik|min
+Aerobic|min
+Zumba|min
+Spinning|min,km
+HIIT|min
+Bauch, Beine, Po|min
+Balance-Übungen|min
+Qigong|min
+Tai-Chi|min`,
+  'Ballsport und Schläger': `Fußball|min
+Handball|min
+Basketball|min
+Volleyball|min
+Beachvolleyball|min
+Hockey|min
+Football|min
+Rugby|min
+Baseball|min
+Tennis|min
+Tischtennis|min
+Badminton|min
+Squash|min
+Padel|min
+Golf|min
+Minigolf|min
+Bowling|min
+Kegeln|min
+Boule|min
+Frisbee|min`,
+  'Wasser': `Schwimmen|min
+Aquafitness|min
+Rudern|min,km
+Kanu oder Kajak|min,km
+Stand-up-Paddling|min,km
+Segeln|min
+Surfen|min
+Windsurfen|min
+Kitesurfen|min
+Tauchen|min
+Schnorcheln|min`,
+  'Kampfsport': `Boxen|min
+Kickboxen|min
+Judo|min
+Karate|min
+Taekwondo|min
+Jiu-Jitsu|min
+Aikido|min
+Ringen|min
+Selbstverteidigung|min
+Fechten|min`,
+  'Winter': `Skifahren|min
+Langlauf|km,min
+Snowboard|min
+Schlittschuhlaufen|min
+Eishockey|min
+Schlittenfahren|min
+Schneeschuhwandern|min,km`,
+  'Tanzen, Klettern und mehr': `Tanzen|min
+Ballett|min
+Hip-Hop|min
+Klettern|min
+Bouldern|min
+Turnen|min
+Leichtathletik|min
+Bogenschießen|min
+Billard|min
+Dart|min`,
+  'Alltag in Bewegung': `Schritte am Tag|steps
+Hausarbeit|min
+Einkaufen zu Fuß|min,km
+Mit Kindern toben|min
+Heimwerken|min
+Umzug oder Schleppen|min
+Schwere Arbeit|min`,
   'Zur Ruhe kommen': `Meditation|min
 Atemübung|min
-Schritte am Tag|steps`,
+Body-Scan|min
+Progressive Muskelentspannung|min
+Autogenes Training|min
+Achtsamkeitsübung|min
+Sauna|min
+Entspannungsbad|min
+Mittagsruhe|min
+Musik hören|min
+Lesen|min`,
 };
 /** M1: Befinden – ohne Wertung, Stärke etwas · deutlich · stark */
-const MOOD = ['ruhig', 'klar', 'zufrieden', 'zuversichtlich', 'dankbar', 'müde', 'erschöpft', 'angespannt', 'unruhig', 'traurig', 'ängstlich', 'gereizt', 'einsam', 'überfordert', 'antriebslos', 'abgelenkt'];
+const MOOD: Record<string, string> = {
+  'Ruhe und Kraft': 'ruhig|klar|zufrieden|zuversichtlich|dankbar|gelassen|entspannt|ausgeglichen|erleichtert|wach|voller Energie|motiviert|stolz|mutig',
+  'Freude und Nähe': 'fröhlich|glücklich|verbunden|geborgen|geliebt|verliebt|neugierig|begeistert|berührt|hoffnungsvoll',
+  'Müde und schwer': 'müde|erschöpft|antriebslos|leer|schwer|kraftlos|lustlos|gelangweilt',
+  'Unruhe und Druck': 'angespannt|unruhig|überfordert|abgelenkt|gestresst|nervös|rastlos|grübelnd|unter Druck|überreizt',
+  'Traurig und allein': 'traurig|einsam|enttäuscht|sehnsüchtig|verletzt|hilflos|hoffnungslos|niedergeschlagen',
+  'Angst und Unsicherheit': 'ängstlich|besorgt|unsicher|misstrauisch|erschrocken|beschämt|schuldig',
+  'Ärger': 'gereizt|wütend|genervt|frustriert|ungeduldig|eifersüchtig',
+  'Körper': 'Kopfschmerzen|Bauchschmerzen|Rückenschmerzen|verspannt|übel|schwindelig|appetitlos|hungrig|satt|frierend|Herzklopfen',
+};
 
 const slug = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const rows = (src: Record<string, string>, cat: Cat, base: 'g' | 'ml'): PoolItem[] =>
@@ -410,7 +528,7 @@ export const POOL: PoolItem[] = [
     const [name, units] = line.split('|') as [string, string];
     return { id: `bewegung-${slug(name)}`, name, cat: 'bewegung', group, units: units.split(','), per: {} };
   })),
-  ...MOOD.map((name): PoolItem => ({ id: `befinden-${slug(name)}`, name, cat: 'befinden', group: 'Befinden', units: ['stufe'], per: {} })),
+  ...Object.entries(MOOD).flatMap(([group, text]) => text.split('|').map((name): PoolItem => ({ id: `befinden-${slug(name)}`, name, cat: 'befinden', group, units: ['stufe'], per: {} }))),
 ];
 export const poolById = (id: string | undefined): PoolItem | undefined => (id ? POOL.find((p) => p.id === id) : undefined);
 

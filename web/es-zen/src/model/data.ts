@@ -3,6 +3,7 @@
  * Profile sind getrennt (P1); eigene Produkte (`foods`) gelten für alle Profile auf diesem Gerät (N8).
  */
 import { parseProfile } from '../../../src/workspace/profile';
+import { type Book, NO_RULES, type Page, type Rule, type Rules, cleanBooks, cleanPages, cleanRules } from './books';
 import { type PoolItem, poolById } from './pool';
 import values from './poolValues.json';
 import { type Cat, UNITS, type Val, qty } from './units';
@@ -59,9 +60,15 @@ export interface Profile {
   notes: Record<string, string>;
   /** Nährwerte beim Eintragen zeigen – ab Werk aus */
   numbers?: boolean;
+  /** A355: Momente und Workbooks (W1–W8) */
+  books: Book[]; pages: Page[]; rules: Rules;
+  /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
+  view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
+/** Zuletzt Gelöschtes aus den Workbooks: Eintrag, ganzes Workbook mit Einträgen oder Regel */
+export interface Bin { profile: string; name: string; book?: Book; at?: number; pages?: Page[]; rule?: Rule; ruleAt?: number }
 export type Look = 'auto' | 'light' | 'dark';
-export interface State { v: 1; active: string | null; profiles: Profile[]; foods: Food[]; look: Look; changed: number; trash?: { profile: string; entry: Entry } }
+export interface State { v: 1; active: string | null; profiles: Profile[]; foods: Food[]; look: Look; changed: number; trash?: { profile: string; entry: Entry }; bin?: Bin }
 
 export const EMPTY: State = { v: 1, active: null, profiles: [], foods: [], look: 'dark', changed: 0 };
 export const ACCENT_DEFAULT = '#e4522c'; // Rot des Portfolios
@@ -98,19 +105,19 @@ export function lastOf(p: Profile, name: string, cat: Cat): Entry | null {
   return last;
 }
 /** Tage mit Einträgen oder Kurznotiz, neueste zuerst */
-export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
+export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.map((x) => x.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
 
 // ---------------------------------------------------------------- Ändern
 const now = () => Date.now();
 const touch = (s: State, part: Partial<State>): State => ({ ...s, ...part, changed: now() });
 export const editProfile = (s: State, id: string, f: (p: Profile) => Profile): State => touch(s, { profiles: s.profiles.map((p) => (p.id === id ? f(p) : p)) });
 export function addProfile(s: State, name: string, face: { kenn: Kenn; accent: string }, tiles: Tile[] = [], base: Base = { weights: [] }): State {
-  const p: Profile = { id: newId(), name: name.trim(), ...face, created: now(), base, tiles, entries: [], notes: {} };
+  const p: Profile = { id: newId(), name: name.trim(), ...face, created: now(), base, tiles, entries: [], notes: {}, books: [], pages: [], rules: NO_RULES };
   return touch(s, { profiles: [...s.profiles, p], active: p.id });
 }
 export function removeProfile(s: State, id: string): State {
   const profiles = s.profiles.filter((p) => p.id !== id);
-  return touch(s, { profiles, active: s.active === id ? (profiles[0]?.id ?? null) : s.active, ...(s.trash?.profile === id ? { trash: undefined } : {}) });
+  return touch(s, { profiles, active: s.active === id ? (profiles[0]?.id ?? null) : s.active, ...(s.trash?.profile === id ? { trash: undefined } : {}), ...(s.bin?.profile === id ? { bin: undefined } : {}) });
 }
 export const putEntry = (s: State, pid: string, e: Entry): State =>
   editProfile(s, pid, (p) => ({ ...p, entries: p.entries.some((x) => x.id === e.id) ? p.entries.map((x) => (x.id === e.id ? { ...e, changed: now() } : x)) : [...p.entries, e] }));
@@ -124,6 +131,28 @@ export function undoDrop(s: State): State {
   const t = s.trash;
   if (!t || !s.profiles.some((p) => p.id === t.profile)) return s;
   return { ...putEntry(s, t.profile, t.entry), trash: undefined };
+}
+/** A355: aus den Workbooks löschen – alles liegt zusammen im Korb und kommt genau so zurück */
+export function dropPage(s: State, pid: string, id: string): State {
+  const p = s.profiles.find((x) => x.id === pid); const page = p?.pages.find((x) => x.id === id);
+  if (!p || !page) return s;
+  return { ...editProfile(s, pid, (x) => ({ ...x, pages: x.pages.filter((y) => y.id !== id) })), bin: { profile: pid, name: `Eintrag „${p.books.find((b) => b.id === page.book)?.name ?? ''}“`, pages: [page] } };
+}
+export function dropBook(s: State, pid: string, id: string): State {
+  const p = s.profiles.find((x) => x.id === pid); const at = p?.books.findIndex((x) => x.id === id) ?? -1;
+  if (!p || at < 0) return s;
+  return { ...editProfile(s, pid, (x) => ({ ...x, books: x.books.filter((b) => b.id !== id), pages: x.pages.filter((y) => y.book !== id) })), bin: { profile: pid, name: `Workbook „${p.books[at]!.name}“`, book: p.books[at]!, at, pages: p.pages.filter((y) => y.book === id) } };
+}
+export function dropRule(s: State, pid: string, id: string): State {
+  const list = s.profiles.find((x) => x.id === pid)?.rules.list ?? []; const ruleAt = list.findIndex((r) => r.id === id);
+  if (ruleAt < 0) return s;
+  return { ...editProfile(s, pid, (x) => ({ ...x, rules: { ...x.rules, list: x.rules.list.filter((r) => r.id !== id) } })), bin: { profile: pid, name: 'Regel', rule: list[ruleAt]!, ruleAt } };
+}
+export function undoBin(s: State): State {
+  const b = s.bin;
+  if (!b || !s.profiles.some((p) => p.id === b.profile)) return s;
+  const put = <T extends { id: string }>(l: T[], x: T | undefined, at = l.length) => (!x || l.some((y) => y.id === x.id) ? l : [...l.slice(0, at), x, ...l.slice(at)]);
+  return { ...editProfile(s, b.profile, (p) => ({ ...p, books: put(p.books, b.book, b.at), pages: (b.pages ?? []).reduce((l, x) => put(l, x), p.pages), rules: { ...p.rules, list: put(p.rules.list, b.rule, b.ruleAt) } })), bin: undefined };
 }
 export const tileFromPool = (i: PoolItem): Tile => ({ id: newId(), cat: i.cat, name: i.name, units: i.units, ref: i.id });
 export const foodUnits = (f: Food): string[] => [...(f.portion ? [f.portion.unit] : []), f.base];
@@ -187,7 +216,7 @@ export const editTile = (s: State, pid: string, t: Tile): State => editProfile(s
 export const insertTile = (s: State, pid: string, t: Tile, at: number): State => editProfile(s, pid, (p) => (p.tiles.some((x) => sameTile(x, t)) ? p : { ...p, tiles: [...p.tiles.slice(0, at), t, ...p.tiles.slice(at)] }));
 
 // ---------------------------------------------------------------- Datei (P2, N9)
-export interface ZenFile { app: 'es-zen'; v: 1; saved: string; profile: Profile; foods: Food[] }
+export interface ZenFile { app: 'es-zen'; v: 1; saved: string; profile: Profile; foods: Food[]; /** nur Einträge für das offene Profil, z. B. aus „Mein Tag“ (Ü1) */ into?: true }
 export const fileOf = (s: State, p: Profile, at = new Date()): ZenFile => {
   const refs = new Set([...p.tiles.map((t) => t.ref), ...p.entries.map((e) => e.ref)]);
   return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: p, foods: s.foods.filter((f) => refs.has(f.id)) };
@@ -219,6 +248,7 @@ export function cleanProfile(x: unknown): Profile | null {
     entries: list(x.entries).filter((e) => str(e.id) && isDay(e.day) && CAT_IDS.includes(str(e.cat)) && str(e.name)
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
+    books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
   };
 }
@@ -228,14 +258,15 @@ export function readFile(text: string): ZenFile | null {
     const x: unknown = JSON.parse(text);
     if (!isObj(x) || x.app !== 'es-zen') return null;
     const profile = cleanProfile(x.profile);
-    return profile ? { app: 'es-zen', v: 1, saved: str(x.saved), profile, foods: cleanFoods(x.foods) } : null;
+    return profile ? { app: 'es-zen', v: 1, saved: str(x.saved), profile, foods: cleanFoods(x.foods), ...(x.into === true ? { into: true as const } : {}) } : null;
   } catch { return null; }
 }
 export function cleanState(x: unknown): State {
   if (!isObj(x)) return EMPTY;
   const profiles = (Array.isArray(x.profiles) ? x.profiles : []).map(cleanProfile).filter((p): p is Profile => !!p);
   const trash = isObj(x.trash) && isObj(x.trash.entry) ? (x.trash as unknown as State['trash']) : undefined;
-  return { v: 1, profiles, foods: cleanFoods(x.foods), active: profiles.some((p) => p.id === x.active) ? str(x.active) : (profiles[0]?.id ?? null), look: x.look === 'light' || x.look === 'auto' ? x.look : 'dark', changed: Number(x.changed) || 0, ...(trash ? { trash } : {}) };
+  const bin = isObj(x.bin) && str(x.bin.profile) ? ({ ...x.bin, name: str(x.bin.name), book: cleanBooks([x.bin.book])[0], pages: cleanPages(x.bin.pages), rule: cleanRules({ list: [x.bin.rule] }).list[0] } as Bin) : undefined;
+  return { v: 1, profiles, foods: cleanFoods(x.foods), active: profiles.some((p) => p.id === x.active) ? str(x.active) : (profiles[0]?.id ?? null), look: x.look === 'light' || x.look === 'auto' ? x.look : 'dark', changed: Number(x.changed) || 0, ...(trash ? { trash } : {}), ...(bin ? { bin } : {}) };
 }
 
 const age = (x: { created: number; changed?: number }) => x.changed ?? x.created;
@@ -262,6 +293,9 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
     base: { ...f.profile.base, ...old.base, weights: [...old.base.weights, ...f.profile.base.weights.filter((w) => !days.has(w.day))].sort((x, y) => x.day.localeCompare(y.day)) },
     entries: mergeBy(old.entries, f.profile.entries, (y, x) => age(y) > age(x)),
     tiles: [...old.tiles, ...f.profile.tiles.filter((t) => !old.tiles.some((x) => x.id === t.id || sameTile(x, t)))],
+    books: mergeBy(old.books, f.profile.books, (y, x) => age(y) > age(x)),
+    pages: mergeBy(old.pages, f.profile.pages, (y, x) => age(y) > age(x)),
+    rules: { name: old.rules.name === NO_RULES.name ? f.profile.rules.name : old.rules.name, list: mergeBy(old.rules.list, f.profile.rules.list, (y, x) => age(y) > age(x)) },
     notes,
   };
   return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? merged : p)), active: old.id });

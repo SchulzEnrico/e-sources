@@ -27,7 +27,8 @@ export function GrowText(props: { label: string; value: string; onChange: (t: st
   }, []);
   const fit = () => { const t = el.current; if (!t) return; t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
   useLayoutEffect(fit, [text]);
-  useEffect(() => { window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit); }, []);
+  // Das Feld entsteht, bevor sein Fenster offen bzw. sein Teil aufgeklappt ist – erst mit einer Breite stimmt die Höhe (wie Lehre 105)
+  useEffect(() => { let w = 0; const o = new ResizeObserver(() => { const n = el.current?.clientWidth ?? 0; if (n && n !== w) { w = n; fit(); } }); o.observe(el.current!); return () => o.disconnect(); }, []);
 
   const dict = useDictate((said) => {
     const t = el.current;

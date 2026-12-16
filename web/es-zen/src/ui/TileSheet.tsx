@@ -1,5 +1,5 @@
 /** A353 (F-282, N6/N7/N1b, F3): „+ Kachel“ – aus dem Pool, neu von Hand; Kacheln ordnen und entfernen. */
-import { type ChangeEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { POOL, searchPool } from '../model/pool';
@@ -33,11 +33,10 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
   return (
     <Sheet title="Kachel hinzufügen" sub={`Bereich ${name} · ${profile.name}`} onClose={props.onClose}>
       <label className="field">Suchen<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={eat ? 'z. B. Brot, Joghurt, Tee' : ''} autoComplete="off" enterKeyHint="search" /></label>
-      <button type="button" className="btn btn--wide" onClick={() => setForm({ name: q.trim() })}><Icon name="plus" size={18} /> {q.trim() ? `„${q.trim()}“ neu anlegen – per Foto oder von Hand` : 'Neu anlegen – per Foto oder von Hand'}</button>
+      <button type="button" className="btn btn--wide" onClick={() => setForm({ name: q.trim() })}><Icon name="plus" size={18} /> {q.trim() ? `„${q.trim()}“ neu anlegen` : 'Neu anlegen'}{eat ? ' – per Foto oder von Hand' : ''}</button>
       <p className="sr" role="status">{query.trim() ? `${hits.length} Treffer` : ''}</p>
       {groups.map(([g, list]) => (
-        <section key={g} className="group" aria-label={g}>
-          <h3>{g}</h3>
+        <Group key={g} name={g} open={!!query.trim() || groups.length === 1 || g.startsWith('Eigene')} count={list.length} chosen={list.filter((r) => mine(r.name)).length}>
           <ul>
             {list.map((r) => {
               const t = mine(r.name);
@@ -51,11 +50,17 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
               );
             })}
           </ul>
-        </section>
+        </Group>
       ))}
       {query.trim() && !hits.length && <p className="hint">Nichts gefunden. Du kannst es oben neu anlegen.</p>}
     </Sheet>
   );
+}
+
+/** A355: Gruppen zum Auf- und Zuklappen, mit Anzahl; Treffer der Suche stehen immer offen */
+function Group(props: { name: string; open: boolean; count: number; chosen: number; children: ReactNode }) {
+  if (props.open) return <section className="group" aria-label={props.name}><h3>{props.name}</h3>{props.children}</section>;
+  return <details className="group more"><summary>{props.name} ({props.count}){props.chosen ? ` · ${props.chosen} ${props.chosen === 1 ? 'Kachel' : 'Kacheln'}` : ''}</summary>{props.children}</details>;
 }
 
 function PlainForm(props: { name: string; cat: Cat; profile: D.Profile; onBack?: () => void; onClose: () => void }) {

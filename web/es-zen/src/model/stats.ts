@@ -1,0 +1,140 @@
+/**
+ * A355 (F-282, E1/E2, M9): Auswertung für Überblick, Bericht und Tabellen – eine Rechnung für alle drei, damit überall
+ * dieselben Zahlen stehen. Nur was eingetragen ist: keine Ziele, keine Bewertung; leere Tage sind „nichts eingetragen“, nie 0.
+ */
+import { bookOf, fieldsOf, filled, isInk, pagesOn, type Page } from './books';
+import * as D from './data';
+import { poolById } from './pool';
+import { EFFORT, LEVELS, de, qty } from './units';
+
+export const CATEGORIES = [
+  { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'aktiv', name: 'Aktivitäten' },
+  { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' },
+] as const;
+export type CatId = (typeof CATEGORIES)[number]['id'];
+/** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
+const PRIVATE: CatId[] = ['notizen', 'momente'];
+export const SPANS = [{ id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'q', name: '3 Monate', days: 91 }, { id: 'frei', name: 'Frei wählen', days: 0 }] as const;
+export type SpanId = (typeof SPANS)[number]['id'];
+export const MAX_DAYS = 731;
+
+export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => c.id !== 'naehr' || p.numbers);
+export const isOn = (p: D.Profile, c: CatId): boolean => catsFor(p).some((x) => x.id === c) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
+export function toggleCat(p: D.Profile, c: CatId): D.Profile {
+  const key = PRIVATE.includes(c) ? 'on' : 'off';
+  const l = p.view?.[key] ?? [];
+  return { ...p, view: { ...p.view, [key]: l.includes(c) ? l.filter((x) => x !== c) : [...l, c] } };
+}
+/** Alle Tage des Zeitraums, älteste zuerst; „Woche“ sind die letzten 7 Tage mit heute */
+export function daysOf(view: D.Profile['view'], today: string): string[] {
+  const span = SPANS.find((s) => s.id === view?.span) ?? SPANS[0];
+  let from = D.addDays(today, 1 - span.days); let to = today;
+  if (span.id === 'frei') { from = view?.from ?? D.addDays(today, -6); to = view?.to ?? today; if (from > to) [from, to] = [to, from]; }
+  const out: string[] = [];
+  for (let d = from; d <= to && out.length < MAX_DAYS; d = D.addDays(d, 1)) out.push(d);
+  return out;
+}
+const short = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+export const spanText = (days: string[]): string => (days.length === 1 ? short(days[0]!) : `${short(days[0]!)} bis ${short(days.at(-1)!)}`);
+
+/** `values` je Tag des Zeitraums; null = nichts eingetragen */
+export interface Chart { name: string; kind: 'bar' | 'line'; values: (number | null)[]; show: (n: number) => string }
+export interface DotRow { name: string; values: (number | null)[] }
+export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[] }
+
+const CALM = new Set(['Meditation', 'Atemübung']);
+/** Ruhe-Aktivitäten: die Gruppe „Zur Ruhe kommen“ im Pool, ohne „Schritte am Tag“ */
+export const isCalm = (e: Pick<D.Entry, 'cat' | 'unit' | 'name' | 'ref'>): boolean => e.cat === 'bewegung' && e.unit !== 'steps' && (CALM.has(e.name) || poolById(e.ref)?.group === 'Zur Ruhe kommen');
+export function mlOf(s: Pick<D.State, 'foods'>, e: D.Entry): number | null {
+  if (e.amount == null) return null;
+  const g = e.unit === 'ml' ? 1 : (e.per ?? D.foodInfo(s, e.ref)?.gram(e.unit) ?? null);
+  return g == null ? null : Math.round(g * e.amount);
+}
+const most = (names: string[], max = 6): string => { const m = new Map<string, number>(); for (const n of names) m.set(n, (m.get(n) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).slice(0, max).map(([n, c]) => `${n} ${c}×`).join(' · '); };
+const sum = (l: number[]): number | null => (l.length ? +l.reduce((a, b) => a + b, 0).toFixed(2) : null);
+
+export const amountText = (e: D.Entry): string => (e.sleep ? D.hours(D.sleepMinutes(e.sleep)) : qty(e.amount, e.unit));
+export function entryText(e: D.Entry, notes: boolean): string {
+  return [e.time || e.label, `${e.name}${e.sleep ? `: ${e.sleep.to} bis ${e.sleep.up},` : ','} ${amountText(e)}${e.adds ? ` ${D.addsText(e.adds)}` : ''}`].filter(Boolean).join('  ')
+    + [e.how, e.effort && `Anstrengung ${EFFORT[e.effort - 1]}`, notes && e.note?.trim()].filter(Boolean).map((x) => ` – ${x}`).join('');
+}
+/** Nährwerte eines Tages: Summe der bekannten Werte und wie viele Einträge ohne Werte sind */
+export function dayNutrients(s: Pick<D.State, 'foods'>, list: D.Entry[]): { sum: Partial<Record<D.NutrientId, number>>; missing: number; total: number } {
+  const eat = list.filter((e) => e.cat === 'essen' || e.cat === 'trinken');
+  let missing = 0; const out: Partial<Record<D.NutrientId, number>> = {};
+  for (const e of eat) {
+    const g = e.amount == null ? null : e.unit === 'g' || e.unit === 'ml' ? e.amount : (() => { const u = e.per ?? D.foodInfo(s, e.ref)?.gram(e.unit); return u == null ? null : u * e.amount!; })();
+    const n = D.sumNutrients(D.partsOf(s, e.ref, g, e.adds ?? []));
+    if (n.kcal === undefined) { missing++; continue; }
+    for (const [id] of D.NUTRIENTS) if (n[id] !== undefined) out[id] = +((out[id] ?? 0) + n[id]!).toFixed(2);
+  }
+  return { sum: out, missing, total: eat.length };
+}
+export const nutText = (n: ReturnType<typeof dayNutrients>): string => {
+  const t = D.NUTRIENTS.filter(([id]) => n.sum[id] !== undefined).map(([id, name, u]) => `${name} ${de(Math.round(n.sum[id]! * 10) / 10)} ${u}`).join(' · ');
+  return `${t || 'keine Werte'}${n.missing ? ` (${n.missing} von ${n.total} Einträgen ohne Nährwerte, nicht mitgerechnet)` : ''}`;
+};
+/** Antworten eines Workbook-Eintrags als Zeilen „Frage: Antwort“ */
+export function answers(p: D.Profile, x: Page): { q: string; a: string }[] {
+  const b = bookOf(p, x.book);
+  return (b ? fieldsOf(b) : []).flatMap((f) => {
+    const v = x.values[f.id];
+    if (!filled(v)) return [];
+    let a = Array.isArray(v) ? v.filter((t) => t.trim()).join('\n') : isInk(v) ? '(Gekritzeltes)' : f.kind === 'skala' ? `${v} von 10` : String(v).trim();
+    if (f.kind === 'zeit') a = `${short(a.slice(0, 10))}, ${a.slice(11, 16)}`;
+    if (f.kind === 'link') { const [k, id] = a.split(':'); const e = k === 'e' ? p.entries.find((y) => y.id === id) : undefined; const g = k === 'p' ? p.pages.find((y) => y.id === id) : undefined; a = e ? `${short(e.day)} ${entryText(e, false)}` : g ? `${short(g.day)} ${g.time} ${bookOf(p, g.book)?.name ?? ''}` : 'Der verbundene Eintrag ist gelöscht.'; }
+    return [{ q: f.name, a }];
+  });
+}
+
+export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean = (c) => isOn(p, c)): Section[] {
+  const per = new Map(days.map((d) => [d, [] as D.Entry[]]));
+  for (const e of p.entries) per.get(e.day)?.push(e);
+  const all = days.map((d) => [d, [...per.get(d)!].sort((a, b) => (a.time || a.sort || '99').localeCompare(b.time || b.sort || '99') || a.created - b.created)] as const);
+  const notes = want('notizen');
+  const out: Section[] = [];
+  const entries = (id: CatId, test: (e: D.Entry) => boolean, rest: (day: (readonly [string, D.Entry[]])[], flat: D.Entry[]) => Partial<Section>) => {
+    if (!want(id)) return;
+    const l = all.map(([d, x]) => [d, x.filter(test)] as const);
+    const flat = l.flatMap(([, x]) => x);
+    if (!flat.length) return;
+    const how = most(flat.flatMap((e) => (e.how ? [e.how] : [])));
+    const more = rest(l, flat);
+    out.push({ id, name: CATEGORIES.find((c) => c.id === id)!.name, used: l.filter(([, x]) => x.length).length, charts: [], rows: l.filter(([, x]) => x.length).map(([day, x]) => ({ day, lines: x.map((e) => entryText(e, notes)) })), ...more, facts: [...(more.facts ?? []), ...(how ? [`Wie es ging: ${how}`] : [])] });
+  };
+  entries('essen', (e) => e.cat === 'essen', (l, flat) => ({ charts: [{ name: 'Einträge zum Essen am Tag', kind: 'bar', values: l.map(([, x]) => x.length || null), show: (n) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}` }], facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`] }));
+  entries('trinken', (e) => e.cat === 'trinken', (l, flat) => {
+    const open = flat.filter((e) => mlOf(s, e) === null).length;
+    const values = l.map(([, x]) => sum(x.flatMap((e) => mlOf(s, e) ?? [])));
+    return { charts: values.some((v) => v !== null) ? [{ name: 'Getrunken am Tag', kind: 'bar', values, show: (n) => `${de(n)} ml` }] : [], facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`, ...(open ? [`${open === 1 ? '1 Eintrag' : `${open} Einträge`} ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den ml nicht enthalten.`] : [])] };
+  });
+  if (want('naehr')) {
+    const l = all.map(([d, x]) => [d, dayNutrients(s, x)] as const).filter(([, n]) => n.total);
+    if (l.some(([, n]) => n.sum.kcal !== undefined)) out.push({ id: 'naehr', name: 'Nährwerte', used: l.length, charts: [], facts: ['Summen aus den Einträgen mit hinterlegten Nährwerten, gerundet.'], rows: l.map(([day, n]) => ({ day, lines: [nutText(n)] })) });
+  }
+  if (want('gewicht')) {
+    const w = p.base.weights.filter((x) => per.has(x.day));
+    if (w.length) out.push({ id: 'gewicht', name: 'Gewicht', used: w.length, facts: w.length === 1 ? [`${de(w[0]!.kg)} kg am ${short(w[0]!.day)}`] : [], charts: w.length > 1 ? [{ name: 'Verlauf', kind: 'line', values: days.map((d) => w.find((x) => x.day === d)?.kg ?? null), show: (n) => `${de(n)} kg` }] : [], rows: w.map((x) => ({ day: x.day, lines: [`${de(x.kg)} kg`] })) });
+  }
+  const moves = (l: (readonly [string, D.Entry[]])[]): Chart[] => ([['min', 'Minuten am Tag', 'Min.'], ['km', 'Kilometer am Tag', 'km'], ['steps', 'Schritte am Tag', 'Schritte']] as const).flatMap(([u, name, word]): Chart[] => {
+    const values = l.map(([, x]) => sum(x.filter((e) => e.unit === u && e.amount != null).map((e) => e.amount!)));
+    return values.some((v) => v !== null) ? [{ name, kind: 'bar', values, show: (n) => `${de(n)} ${word}` }] : [];
+  });
+  entries('aktiv', (e) => e.cat === 'bewegung' && !isCalm(e), (l, flat) => ({ charts: moves(l), facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`] }));
+  entries('medi', isCalm, (l) => ({ charts: moves(l) }));
+  entries('befinden', (e) => e.cat === 'befinden' && !e.sleep, (l, flat) => {
+    const names = [...new Set(flat.map((e) => e.name))].sort((a, b) => flat.filter((e) => e.name === b).length - flat.filter((e) => e.name === a).length || a.localeCompare(b, 'de'));
+    return { dots: names.map((name) => ({ name, values: l.map(([, x]) => { const v = x.filter((e) => e.name === name).map((e) => e.amount ?? 1); return v.length ? Math.max(...v) : null; }) })) };
+  });
+  entries('schlaf', (e) => !!e.sleep, (l) => ({ charts: [{ name: 'Schlaf in der Nacht zu diesem Tag', kind: 'bar', values: l.map(([, x]) => { const m = sum(x.map((e) => D.sleepMinutes(e.sleep!))); return m === null ? null : +(m / 60).toFixed(2); }), show: (n) => D.hours(Math.round(n * 60)) }] }));
+  if (notes) {
+    const rows = days.filter((d) => p.notes[d]?.trim()).map((day) => ({ day, lines: p.notes[day]!.trim().split('\n') }));
+    if (rows.length) out.push({ id: 'notizen', name: 'Kurznotizen zum Tag', used: rows.length, charts: [], facts: [], rows });
+  }
+  if (want('momente')) {
+    const rows = days.map((day) => ({ day, lines: pagesOn(p, day).flatMap((x) => [`${x.time ? `${x.time}  ` : ''}${bookOf(p, x.book)?.name ?? 'Workbook'}`, ...answers(p, x).map((a) => `${a.q}: ${a.a.replace(/\n/g, ', ')}`)]) })).filter((r) => r.lines.length);
+    if (rows.length) out.push({ id: 'momente', name: 'Workbooks', used: rows.length, charts: [], facts: [], rows });
+  }
+  return out;
+}
+export const levelText = (n: number): string => LEVELS[n - 1] ?? '';

@@ -1,0 +1,61 @@
+/** A355 (F-282, E4): Tabellen für Excel – je Kategorie eine CSV-Datei (Strichpunkt, Komma als Dezimalzeichen, UTF-8 mit Kennung), mehrere als ZIP. */
+import { STATUS, bookOf, pagesOn } from './books';
+import * as D from './data';
+import { type CatId, answers, dayNutrients, isCalm, mlOf } from './stats';
+import { EFFORT, LEVELS, unitName } from './units';
+
+type Cell = string | number | null | undefined;
+/** Text, den Excel als Formel ausführen würde, bekommt ein Hochkomma davor */
+const cell = (c: Cell): string => {
+  if (c == null) return '';
+  if (typeof c === 'number') return String(c).replace('.', ',');
+  const t = /^[=+\-@\t]/.test(c) ? `'${c}` : c;
+  return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+const csv = (rows: Cell[][]): string => `﻿${rows.map((r) => r.map(cell).join(';')).join('\r\n')}\r\n`;
+const date = (k: string) => k.split('-').reverse().join('.');
+
+export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean): { name: string; text: string }[] {
+  const all = days.flatMap((d) => D.entriesOf(p, d));
+  const notes = want('notizen');
+  const out: { name: string; text: string }[] = [];
+  const add = (id: CatId, name: string, head: string[], rows: Cell[][]) => { if (want(id) && rows.length) out.push({ name: `${name}.csv`, text: csv([head, ...rows]) }); };
+  const n = (e: D.Entry) => (notes ? [e.note] : []);
+  const N = notes ? ['Notiz'] : [];
+  add('essen', 'Essen', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'Dazu', 'Wie es ging', ...N], all.filter((e) => e.cat === 'essen').map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.adds && D.addsText(e.adds), e.how, ...n(e)]));
+  add('trinken', 'Trinken', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'ml', 'Dazu', 'Wie es ging', ...N], all.filter((e) => e.cat === 'trinken').map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), mlOf(s, e), e.adds && D.addsText(e.adds), e.how, ...n(e)]));
+  add('naehr', 'Naehrwerte', ['Datum', ...D.NUTRIENTS.map(([, name, u]) => `${name} (${u})`), 'Einträge ohne Nährwerte'], days.map((d) => [d, dayNutrients(s, D.entriesOf(p, d))] as const).filter(([, x]) => x.sum.kcal !== undefined).map(([d, x]) => [date(d), ...D.NUTRIENTS.map(([id]) => x.sum[id]), x.missing]));
+  add('gewicht', 'Gewicht', ['Datum', 'kg'], p.base.weights.filter((w) => days.includes(w.day)).map((w) => [date(w.day), w.kg]));
+  const move = (l: D.Entry[]) => l.map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.effort ? EFFORT[e.effort - 1] : '', e.how, ...n(e)]);
+  const MOVE = ['Datum', 'Uhrzeit', 'Aktivität', 'Menge', 'Einheit', 'Anstrengung', 'Wie es war', ...N];
+  add('aktiv', 'Aktivitaeten', MOVE, move(all.filter((e) => e.cat === 'bewegung' && !isCalm(e))));
+  add('medi', 'Meditation_und_Ruhe', MOVE, move(all.filter(isCalm)));
+  add('befinden', 'Befinden', ['Datum', 'Uhrzeit', 'Befinden', 'Stärke', ...N], all.filter((e) => e.cat === 'befinden' && !e.sleep).map((e) => [date(e.day), e.time || e.label, e.name, e.amount ? LEVELS[e.amount - 1] : '', ...n(e)]));
+  add('schlaf', 'Schlaf', ['Datum', 'Zu Bett', 'Auf', 'Stunden', 'Wie es war', ...N], all.filter((e) => e.sleep).map((e) => [date(e.day), e.sleep!.to, e.sleep!.up, +(D.sleepMinutes(e.sleep!) / 60).toFixed(2), e.how, ...n(e)]));
+  add('notizen', 'Kurznotizen', ['Datum', 'Kurznotiz'], days.filter((d) => p.notes[d]?.trim()).map((d) => [date(d), p.notes[d]]));
+  add('momente', 'Workbooks', ['Datum', 'Uhrzeit', 'Workbook', 'Stand', 'Frage', 'Antwort'], days.flatMap((d) => pagesOn(p, d)).flatMap((x) => answers(p, x).map((a) => [date(x.day), x.time, bookOf(p, x.book)?.name, STATUS.find((t) => t.id === x.status)!.name, a.q, a.a])));
+  return out;
+}
+
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = (b: Uint8Array): number => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255]! ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+/** ZIP ohne Kompression – die Tabellen sind klein, jedes Gerät öffnet sie */
+export function zip(files: { name: string; text: string }[], at = new Date()): Uint8Array<ArrayBuffer> {
+  const enc = new TextEncoder();
+  const time = (at.getHours() << 11) | (at.getMinutes() << 5) | (at.getSeconds() >> 1);
+  const day = ((at.getFullYear() - 1980) << 9) | ((at.getMonth() + 1) << 5) | at.getDate();
+  const parts: Uint8Array[] = []; const dir: Uint8Array[] = []; let pos = 0;
+  const head = (sig: number, fields: [number, 2 | 4][], name: Uint8Array) => { const b = new Uint8Array(4 + fields.reduce((a, [, n]) => a + n, 0) + name.length); const v = new DataView(b.buffer); v.setUint32(0, sig, true); let o = 4; for (const [x, n] of fields) { if (n === 2) v.setUint16(o, x, true); else v.setUint32(o, x, true); o += n; } b.set(name, o); return b; };
+  for (const f of files) {
+    const name = enc.encode(f.name); const data = enc.encode(f.text); const crc = crc32(data);
+    const core: [number, 2 | 4][] = [[20, 2], [0x800, 2], [0, 2], [time, 2], [day, 2], [crc, 4], [data.length, 4], [data.length, 4], [name.length, 2], [0, 2]];
+    const local = head(0x04034b50, core, name);
+    dir.push(head(0x02014b50, [[20, 2], ...core, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]], name));
+    parts.push(local, data); pos += local.length + data.length;
+  }
+  const size = dir.reduce((a, x) => a + x.length, 0);
+  const end = head(0x06054b50, [[0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [pos, 4], [0, 2]], new Uint8Array());
+  const all = [...parts, ...dir, end]; const out = new Uint8Array(pos + size + end.length); let o = 0;
+  for (const x of all) { out.set(x, o); o += x.length; }
+  return out;
+}

@@ -1,9 +1,12 @@
 /** A353 (F-282, F1/F2, A2, M1/M2): Eintragen und Ändern – Menge und Uhrzeit per Scrollrad. */
 import { useMemo, useState } from 'react';
+import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { update } from '../model/store';
 import { EFFORT, EFFORT_HINT, UNITS, nearest, qty, range, unitName } from '../model/units';
+import { isCalm } from '../model/stats';
 import { AddsEdit } from './AddsEdit';
+import { CalmTimer } from './CalmTimer';
 import { clearDraft, draft, setDraft } from './drafts';
 import { GrowText } from './GrowText';
 import { Chips, Choices, Sheet } from './Sheet';
@@ -63,12 +66,13 @@ export function EntrySheet(props: Props) {
   const nut = info ? D.sumNutrients(D.partsOf(props.state, tile.ref, gram == null ? null : gram * amount, adds)) : {};
   const nutText = D.NUTRIENTS.filter(([id]) => nut[id] !== undefined).map(([id, n, u]) => `${n} ${nut[id]!.toLocaleString('de-DE')} ${u}`).join(' · ');
 
-  const save = () => {
+  const save = (run?: { minutes: number; from: string }) => {
     if (done) return;
     const e: D.Entry = {
       id: entry?.id ?? D.newId(), day, cat: tile.cat, name: tile.name, created: entry?.created ?? Date.now(),
       ...(sleep
         ? { unit: 'schlaf', amount: D.sleepMinutes(bed), time: bed.up, sleep: bed }
+        : run ? { unit: 'min', amount: run.minutes, time: run.from }
         : { unit, amount: entry && entry.amount === null && !touched ? null : amount, time: timed ? time : isNow ? D.clock(new Date()) : '' }),
       ...(entry?.label && !timed ? { label: entry.label, sort: entry.sort } : {}),
       ...(adds.length ? { adds } : {}), ...(own ? { per: own } : {}), ...(how ? { how } : {}), ...(effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}), ...(note.trim() ? { note } : {}), ...(tile.ref ? { ref: tile.ref } : {}),
@@ -78,6 +82,9 @@ export function EntrySheet(props: Props) {
     setDone(true);
     window.setTimeout(() => props.onSaved(e.id), 450);
   };
+  // A3: ruhiger Timer – nur bei Ruhe-Aktivitäten, beim neuen Eintrag von heute
+  const [calm, setCalm] = useState('');
+  const canTime = !entry && isNow && unit === 'min' && isCalm({ cat: tile.cat, name: tile.name, unit, ref: tile.ref });
   const changeUnit = (u: string) => {
     const g = tile.ref ? D.foodInfo(props.state, tile.ref) : null;
     const a = tile.per?.[unit] ?? g?.gram(unit);
@@ -104,13 +111,15 @@ export function EntrySheet(props: Props) {
           <p className="hint">{timeHint}{timed && <button type="button" className="link" onClick={() => setTimed(false)}>{isNow ? 'auf jetzt stellen' : 'ohne Uhrzeit'}</button>}</p>
         </>
       )}
+      {canTime && <button type="button" className="btn btn--wide" onClick={() => setCalm(D.clock(new Date()))}><Icon name="play" size={18} /> Timer für {qty(amount, 'min')} starten<small className="soft">trägt am Ende von selbst ein</small></button>}
+      {calm && <CalmTimer name={tile.name} minutes={amount} onClose={() => setCalm('')} onDone={(minutes) => { save({ minutes, from: calm }); setCalm(''); }} />}
       {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} />}
       {nutText && <p className="hint">Etwa: {nutText}</p>}
       {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
         : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={(t) => { setNote(t); setDraft(key, t); }} rows={1} />
-      <button type="button" className="go" onClick={save}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button>
+      <button type="button" className="go" onClick={() => save()}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button>
       {entry && <button type="button" className="link link--wide" onClick={() => { clearDraft(key); props.onDeleted(entry.id); }}>Eintrag löschen</button>}
     </Sheet>
   );

@@ -7,7 +7,10 @@ import * as D from './model/data';
 import { fromES, sameName } from './model/esources';
 import { Avatar } from './ui/Looks';
 import { update, useProblem, useZen } from './model/store';
+import { type Page, pagesOn } from './model/books';
 import { type Cat, CATS, EFFORT, qty } from './model/units';
+import { BookWindows, PageRow, type Win, Workbooks, blankPage } from './ui/Books';
+import { Overview } from './ui/Overview';
 import { EntrySheet, SLEEP } from './ui/EntrySheet';
 import { FeedbackHost } from './ui/Feedback';
 import { askFeedback } from './ui/fbTools';
@@ -28,6 +31,9 @@ const OWN: Record<Cat, [string, string]> = {
   befinden: ['Eigenes Befinden anlegen', 'Ein Wort, das zu dir passt'],
 };
 const LIST: Record<Cat, string> = { essen: 'Lebensmittel mit Suche', trinken: 'Getränke mit Suche', bewegung: 'Aktivitäten mit Suche', befinden: 'Befinden mit Suche' };
+/** A355: die drei Hauptseiten */
+type Main = 'tag' | 'books' | 'over';
+const MAINS: { id: Main; name: string }[] = [{ id: 'tag', name: 'Tag' }, { id: 'books', name: 'Workbooks' }, { id: 'over', name: 'Überblick' }];
 const amountOf = (e: D.Entry) => (e.sleep ? D.hours(D.sleepMinutes(e.sleep)) : qty(e.amount, e.unit));
 const catName = (c: Cat) => CATS.find((x) => x.id === c)!.name;
 
@@ -95,6 +101,10 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const [picked, setPicked] = useState<string | null>(null); // null = heute, läuft über Mitternacht mit
   const day = picked ?? today;
   const setDay = (d: string) => setPicked(d >= today ? null : d);
+  const [main, setMain] = useState<Main>('tag');
+  const [win, setWin] = useState<Win>(null);
+  const [binned, setBinned] = useState(false);
+  const binT = useRef(0);
   const [cat, setCat] = useState<Cat>('essen');
   const [open, setOpen] = useState<Open>(null);
   const [fresh, setFresh] = useState('');
@@ -104,6 +114,11 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const lostT = useRef(0);
   const close = () => setOpen(null);
   const list = D.entriesOf(profile, day);
+  const dayBooks = profile.books.filter((b) => b.from !== 'halt');
+  const pages = pagesOn(profile, day);
+  // Einträge und Workbook-Seiten in einer Liste nach Uhrzeit (W6)
+  const rows: ({ e: D.Entry; i: number } | { p: Page })[] = list.map((e, i) => ({ e, i }));
+  for (const p of pages) { const at = p.time ? rows.findIndex((r) => ('e' in r ? r.e.time || r.e.sort || '99' : r.p.time || '99') > p.time) : -1; rows.splice(at < 0 ? rows.length : at, 0, { p }); }
   const tiles = [...(cat === 'befinden' ? [SLEEP_TILE] : []), ...profile.tiles.filter((t) => t.cat === cat)];
   const past = D.usedDays(profile).filter((d) => d !== day).slice(0, 7);
 
@@ -117,7 +132,10 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
     window.clearTimeout(goneT.current);
     goneT.current = window.setTimeout(() => setGone(null), 2000);
   };
-  const undo = () => { update(D.undoDrop); window.clearTimeout(goneT.current); setGone(null); if (gone) setFresh(gone.entry.id); };
+  const undoBin = () => { update(D.undoBin); window.clearTimeout(binT.current); setBinned(false); };
+  const onGone = () => { setBinned(true); window.clearTimeout(binT.current); binT.current = window.setTimeout(() => setBinned(false), 2000); };
+  const binNote = binned && state.bin?.profile === profile.id && <div className="row row--gone row--bin" role="status"><span>{state.bin.name} gelöscht</span><button type="button" className="btn" onClick={undoBin}><Icon name="undo" size={16} /> Rückgängig</button></div>;
+  const undo = () => { if (binned) { undoBin(); return; } update(D.undoDrop); window.clearTimeout(goneT.current); setGone(null); if (gone) setFresh(gone.entry.id); };
   useEffect(() => () => window.clearTimeout(goneT.current), []);
   // Strg/⌘+Z holt den zuletzt gelöschten Eintrag zurück – nicht, während man in ein Feld schreibt
   useEffect(() => {
@@ -140,6 +158,10 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button>
         <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
       </div>
+      <div className="mains"><ModeDial label="Seite" options={MAINS} value={main} onChange={setMain} /></div>
+      {main === 'books' && <>{binNote}<Workbooks state={state} profile={profile} today={today} open={setWin} /></>}
+      {main === 'over' && <Overview state={state} profile={profile} today={today} onDay={(d) => { setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
+      {main === 'tag' && <>
       <nav className="days" aria-label="Tag wählen">
         <button type="button" className="round" aria-label="Einen Tag zurück" title="Einen Tag zurück" onClick={() => setDay(D.addDays(day, -1))}><Icon name="arrowLeft" size={20} /></button>
         <div className="days__now">
@@ -167,7 +189,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <section className="pad__body" aria-label="Tagesansicht">
           <h3>Das steht drin</h3>
           <ul className="rows" data-fb="Eintrag in der Tagesansicht">
-            {list.map((e, i) => (
+            {rows.map((r) => ('p' in r ? <li key={r.p.id} className="row"><PageRow inDay profile={profile} page={r.p} today={today} onOpen={() => setWin({ k: 'page', page: r.p })} /></li> : (({ e, i }) => (
               <FragmentRow key={e.id} before={gone?.index === i ? goneRow : null}>
                 <li className={e.id === fresh ? 'row is-fresh' : 'row'} id={`e-${e.id}`}>
                   <button type="button" onClick={() => setOpen({ kind: 'entry', tile: tileFor(e), entry: e })} aria-label={`${e.time || e.label || 'ohne Uhrzeit'}, ${catName(e.cat)}: ${e.name}, ${amountOf(e)}${e.adds ? `, ${D.addsText(e.adds)}` : ''}${e.how ? `, ${e.how}` : ''} – ändern`}>
@@ -177,19 +199,27 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
                   </button>
                 </li>
               </FragmentRow>
-            ))}
+            ))(r)))}
             {gone && gone.index >= list.length && goneRow}
           </ul>
-          {!list.length && !gone && <p className="hint hint--left">Noch nichts eingetragen.</p>}
+          {main === 'tag' && binNote}
+          {!rows.length && !gone && !binned && <p className="hint hint--left">Noch nichts eingetragen.</p>}
+          {dayBooks.length > 0 && (
+            <fieldset className="chips chips--day"><legend>Etwas festhalten</legend>
+              {dayBooks.slice(0, 4).map((b) => <button key={b.id} type="button" className="chip" data-fb="Neuer Eintrag im Workbook" onClick={() => setWin({ k: 'page', page: blankPage(b.id, day) })}><Icon name="plus" size={14} />{b.name}</button>)}
+            </fieldset>
+          )}
           <GrowText key={day} tell label="Kurznotiz zum Tag" hint="Was sonst noch war" value={profile.notes[day] ?? ''} onChange={(t) => update((s) => D.editProfile(s, profile.id, (p) => { const notes = { ...p.notes }; if (t) notes[day] = t; else delete notes[day]; return { ...p, notes }; }))} />
           {past.length > 0 && (
             <>
               <h3>Andere Tage</h3>
-              <ul className="rows" data-fb="Andere Tage">{past.map((d) => <li key={d} className="row"><button type="button" onClick={() => { setDay(d); window.scrollTo({ top: 0 }); }}><span className="row__time row__time--day">{D.dayName(d, today, false)}</span><span className="row__what"><small>{[...new Set(D.entriesOf(profile, d).map((e) => e.name))].join(', ') || 'Kurznotiz'}</small></span></button></li>)}</ul>
+              <ul className="rows" data-fb="Andere Tage">{past.map((d) => <li key={d} className="row"><button type="button" onClick={() => { setDay(d); window.scrollTo({ top: 0 }); }}><span className="row__time row__time--day">{D.dayName(d, today, false)}</span><span className="row__what"><small>{[...new Set(D.entriesOf(profile, d).map((e) => e.name)), ...new Set(pagesOn(profile, d).map((x) => profile.books.find((b) => b.id === x.book)?.name ?? 'Workbook'))].join(', ') || 'Kurznotiz'}</small></span></button></li>)}</ul>
             </>
           )}
         </section>
       </div>
+      </>}
+      <BookWindows state={state} profile={profile} today={today} win={win} set={setWin} onGone={onGone} />
       {open?.kind === 'entry' && <EntrySheet state={state} profile={profile} day={open.entry?.day ?? day} today={today} tile={open.tile} entry={open.entry} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={drop} onPhoto={() => setOpen({ kind: 'tiles', make: true })} />}
       {open?.kind === 'tiles' && <TileSheet state={state} profile={profile} cat={cat} make={open.make} food={open.food} onClose={close} />}
       {open?.kind === 'tile' && <TileMenu profile={profile} tile={open.tile} onClose={close} onOpen={() => setOpen({ kind: 'entry', tile: profile.tiles.find((t) => t.id === open.tile.id) ?? open.tile })} onEdit={() => { const food = state.foods.find((f) => f.id === open.tile.ref); setOpen(food ? { kind: 'tiles', food } : { kind: 'edit', tile: open.tile }); }} onGone={(tile, at) => { close(); setLost({ tile, at }); window.clearTimeout(lostT.current); lostT.current = window.setTimeout(() => setLost(null), 2000); }} />}
@@ -198,7 +228,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen({ kind })} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'new' && <Sheet title="Neues Profil" onClose={close} onBack={() => setOpen({ kind: 'menu' })}><NewProfile state={state} onDone={close} /></Sheet>}
-      {open?.kind === 'help' && <HelpSheet onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'help' && <HelpSheet profile={profile} onPlan={(page) => { close(); setWin({ k: 'page', page }); }} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       <p className="sr" role="status">{fresh ? 'Eingetragen' : ''}</p>
     </main>
   );

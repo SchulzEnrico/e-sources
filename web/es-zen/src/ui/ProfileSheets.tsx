@@ -3,12 +3,14 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { shareOrDownload } from '../../../src/workspace/fileOut';
 import * as D from '../model/data';
-import { STARTERS } from '../model/pool';
+import type { Page } from '../model/books';
+import { POOL, STARTERS } from '../model/pool';
 import { update } from '../model/store';
-import { CATS, de } from '../model/units';
+import { type Cat, CATS, de } from '../model/units';
 import { type FromES, fromES } from '../model/esources';
 import { clearProfileDrafts } from './drafts';
 import { AccentPick, Avatar, AvatarPick } from './Looks';
+import { HoldPlan } from './Books';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 
@@ -25,8 +27,9 @@ export function NewProfile(props: { state: D.State; onDone: () => void; onAccent
   const [base, setBase] = useState<D.Base>({ weights: [] });
   const today = D.dayKey(new Date());
   const [tried, setTried] = useState(false);
+  const flip = (id: string) => setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); const form = e.currentTarget; if (!name.trim()) { form.querySelector('input')?.focus(); return; } if (stopAtBad(form)) return; update((s) => D.addProfile(s, name, { kenn, accent }, STARTERS.filter((i) => picked.includes(i.id)).map(D.tileFromPool), base)); props.onDone(); }}>
+    <form noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); const form = e.currentTarget; if (!name.trim()) { form.querySelector('input')?.focus(); return; } if (stopAtBad(form)) return; update((s) => D.addProfile(s, name, { kenn, accent }, [...STARTERS, ...POOL.filter((i) => !STARTERS.includes(i))].filter((i) => picked.includes(i.id)).map(D.tileFromPool), base)); props.onDone(); }}>
       <label className="field">Dein Name<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" aria-invalid={tried && !name.trim()} /></label>
       {tried && !name.trim() && <p className="err" role="alert">Bitte einen Namen eingeben.</p>}
       {es && <p className="took"><Icon name="check" size={18} /> Name, Avatar und Farben kommen aus deinem E-Sources-Profil. Du kannst alles ändern.</p>}
@@ -39,11 +42,25 @@ export function NewProfile(props: { state: D.State; onDone: () => void; onAccent
       <p className="hint hint--left">Tippe an, was du oft einträgst. Du kannst auch ohne Kacheln beginnen und sie später anlegen.</p>
       {CATS.map((c) => (
         <fieldset key={c.id} className="chips"><legend>{c.name}</legend>
-          {STARTERS.filter((i) => i.cat === c.id).map((i) => <button key={i.id} type="button" className="chip" aria-pressed={picked.includes(i.id)} onClick={() => setPicked(picked.includes(i.id) ? picked.filter((x) => x !== i.id) : [...picked, i.id])}>{i.name}</button>)}
+          {STARTERS.filter((i) => i.cat === c.id).map((i) => <button key={i.id} type="button" className="chip" aria-pressed={picked.includes(i.id)} onClick={() => flip(i.id)}>{i.name}</button>)}
+          <MoreTiles cat={c.id} picked={picked} onFlip={flip} />
         </fieldset>
       ))}
       <button className="go">{picked.length ? `Beginnen mit ${picked.length} ${picked.length === 1 ? 'Kachel' : 'Kacheln'}` : 'Ohne Kacheln beginnen'}</button>
     </form>
+  );
+}
+
+/** A355 (Enrico 16.12. 16:39): unter den häufigsten alles Übrige, nach Gruppen zum Aufklappen */
+function MoreTiles(props: { cat: Cat; picked: string[]; onFlip: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const rest = POOL.filter((i) => i.cat === props.cat && !STARTERS.includes(i));
+  const groups = [...new Set(rest.map((i) => i.group))];
+  const n = rest.filter((i) => props.picked.includes(i.id)).length;
+  return (
+    <details className="more more--tiles" onToggle={(e) => { if (e.target === e.currentTarget) setOpen(e.currentTarget.open); }}><summary>Mehr zur Auswahl ({rest.length}){n ? ` · ${n} gewählt` : ''}</summary>
+      {open && groups.map((g) => { const l = rest.filter((i) => i.group === g); const k = l.filter((i) => props.picked.includes(i.id)).length; return <details key={g} className="more"><summary>{g} ({l.length}){k ? ` · ${k} gewählt` : ''}</summary><div className="chipset">{l.map((i) => <button key={i.id} type="button" className="chip" aria-pressed={props.picked.includes(i.id)} onClick={() => props.onFlip(i.id)}>{i.name}</button>)}</div></details>; })}
+    </details>
   );
 }
 
@@ -134,6 +151,11 @@ export function LoadFile(props: { state: D.State; onDone?: () => void }) {
     const x = D.readFile(await f.text());
     if (!x) { setFile(null); setMsg('Das ist keine Datei aus ES-zen. Es wurde nichts geändert.'); return; }
     setMsg('');
+    if (x.into) {
+      const me = D.activeProfile(props.state);
+      if (!me) { setMsg('Diese Datei enthält nur Einträge. Leg zuerst dein Profil an und lade sie dann im Menü.'); return; }
+      setFile({ ...x, profile: { ...x.profile, id: me.id, name: me.name } }); return;
+    }
     if (props.state.profiles.some((p) => p.id === x.profile.id)) setFile(x); else take(x, 'add');
   };
   return (
@@ -142,9 +164,9 @@ export function LoadFile(props: { state: D.State; onDone?: () => void }) {
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => void pick(e)} />
       {file && (
         <div className="ask" role="group" aria-label="Wie laden?">
-          <p>Das Profil „{file.profile.name}“ gibt es hier schon. Die Datei hat {file.profile.entries.length} Einträge.</p>
-          <button type="button" className="btn" autoFocus onClick={() => take(file, 'add')}>Ergänzen – nichts geht verloren</button>
-          <button type="button" className="btn" onClick={() => take(file, 'replace')}>Ersetzen – der Stand der Datei gilt</button>
+          <p>{file.into ? `${file.profile.entries.length} Einträge in dein Profil „${file.profile.name}“ übernehmen? Was schon da ist, bleibt.` : `Das Profil „${file.profile.name}“ gibt es hier schon. Die Datei hat ${file.profile.entries.length} Einträge.`}</p>
+          <button type="button" className="btn" autoFocus onClick={() => take(file, 'add')}>{file.into ? 'Übernehmen' : 'Ergänzen – nichts geht verloren'}</button>
+          {!file.into && <button type="button" className="btn" onClick={() => take(file, 'replace')}>Ersetzen – der Stand der Datei gilt</button>}
           <button type="button" className="btn btn--quiet" onClick={() => setFile(null)}>Nicht laden</button>
         </div>
       )}
@@ -154,11 +176,12 @@ export function LoadFile(props: { state: D.State; onDone?: () => void }) {
 }
 
 const PHONES = [['112', 'Notruf', 'bei akuter Gefahr, überall und kostenlos'], ['0800 1110111', 'Telefonseelsorge', 'kostenlos, rund um die Uhr, anonym'], ['0800 1110222', 'Telefonseelsorge, zweite Nummer', 'kostenlos, rund um die Uhr, anonym']] as const;
-export function HelpSheet(props: { onClose: () => void; onBack: () => void }) {
+export function HelpSheet(props: { profile: D.Profile; onPlan: (p: Page) => void; onClose: () => void; onBack: () => void }) {
   return (
     <Sheet title="Wenn es zu viel wird" onClose={props.onClose} onBack={props.onBack}>
       <p>Du musst das nicht allein tragen. Hier erreichst du sofort einen Menschen:</p>
       <ul className="phones">{PHONES.map(([n, who, what]) => <li key={n}><a href={`tel:${n.replace(/ /g, '')}`}><b>{n}</b><span>{who}</span><small>{what}</small></a></li>)}</ul>
+      <HoldPlan profile={props.profile} onOpen={props.onPlan} />
       <p className="hint hint--left">Die Nummern gelten in Deutschland. ES-zen ersetzt keine ärztliche oder therapeutische Behandlung.</p>
     </Sheet>
   );
@@ -185,8 +208,9 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <h3>Einträge und Kacheln</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
       {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Zuletzt gelöschtes zurückholen" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
+      {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}
       <h3>Sichern</h3>
-      <p className="hint hint--left">Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher – mit einer Datei nimmst du alles mit. Löschst du die Browserdaten, sind sie weg – sichere deshalb ab und zu eine Datei. Sie ist nicht verschlüsselt.</p>
+      <p className="hint hint--left">Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher – mit einer Datei nimmst du alles mit. Löschst du die Browserdaten, sind sie weg – sichere deshalb ab und zu eine Datei. Sie enthält alles, auch Workbooks und Notizen, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
       <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>
       <p className="sr" role="status">{msg}</p>
       <LoadFile state={state} />

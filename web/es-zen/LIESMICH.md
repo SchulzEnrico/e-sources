@@ -1,6 +1,6 @@
 # ES-zen – Ernährung und mentale Balance
 
-Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezifikation“). Stufe 1 gebaut in A353.
+Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezifikation“). Stufe 1 gebaut in A353; in A355 dazu Workbooks (aus Stufe 3) sowie Überblick und Exporte (Stufe 4). Offen: Stufe 2 (Ziele mit Schutzregeln), Nährwerte für den Pool.
 
 - **Online:** https://schulzenrico.github.io/e-sources/es-zen/ (gebaut von `../es-zen.sh`, Schritt „ES-zen (eigene App)“ im Lauf)
 - **Beim Entwickeln:** läuft mit `npm run dev` von E-Sources unter http://localhost:2910/es-zen/ – oder allein mit `npx vite es-zen` unter http://localhost:2912/
@@ -14,6 +14,10 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/poolValues.json` | Nährwerte je 100 g/ml zum Pool (Quelle: Schweizer Nährwertdatenbank, BLV) – **noch leer** |
 | `src/model/data.ts` | Datenmodell und alle Änderungen als reine Funktionen, Datei sichern/laden |
 | `src/model/store.ts` | Speichern im Browser, zwei Fenster, voller Speicher |
+| `src/model/books.ts` | Momente und Workbooks: 10 Vorlagen, Baukasten, Einträge, Spielregeln |
+| `src/model/stats.ts` | Auswertung je Zeitraum und Kategorie – eine Rechnung für Überblick, Bericht und Tabellen |
+| `src/model/pdf.ts`, `report.ts` | eigener kleiner PDF-Schreiber (Open Sans eingebettet) und die Berichte |
+| `src/model/table.ts` | CSV je Kategorie, mehrere als ZIP |
 | `src/model/label.ts` | Text der Nährwerttabelle → Werte (mehrere Lesarten, Abgleich mit der Energie) |
 | `src/model/esources.ts` | Profil, Avatar und Farben aus E-Sources lesen (nur lesen) |
 | `src/vendor/ocr/` | Texterkennung tesseract.js 7, fest mitgeliefert (5,4 MB), lädt erst beim ersten Foto |
@@ -24,4 +28,8 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 ## Regeln
 - Nährwerte sind ab Werk ausgeblendet. Ziele, Bewertungen und Schutzregeln kommen erst in Stufe 2 – zusammen, nicht einzeln.
 - Werte ohne Quelle werden nicht eingetragen: lieber leer als geschätzt. Portionsgewichte im Pool sind gerundete übliche Mengen.
+- Notizen und Workbooks sind in Überblick, Bericht und Tabellen nur dabei, wenn man sie ausdrücklich antippt (W7). Leere Tage heißen überall „nichts eingetragen“, nie 0.
+- Im Baukasten werden Fragen mit Antworten nur ausgeblendet, nie gelöscht.
+- PDFs: hell, Zeilen abwechselnd grau/weiß, keine Schatten und Verläufe.
+- Datei mit `"into": true` enthält nur Einträge und geht in das offene Profil (Übernahme aus „Mein Tag“, Ü1).
 - Das Hilfsangebot „Wenn es zu viel wird“ bleibt immer im Menü.

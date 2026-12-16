@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import * as F from '../../praesentation/src/workspace/folien';
 
-// Bildersatz wie in Folienbilder_fuer_Anwendung (Stand P04 16:40): 12 Folien, 56 Bilder mit Reserve
-const STEPS: Record<number, number> = { 1: 1, 2: 1, 3: 4, 4: 4, 5: 6, 6: 8, 7: 5, 8: 6, 9: 6, 10: 4, 11: 4, 12: 1 };
+// Bildersatz wie in Folienbilder_fuer_Anwendung (Stand P05 16.12. 17:20): 12 Folien, 53 Bilder mit Reserve
+const STEPS: Record<number, number> = { 1: 1, 2: 1, 3: 4, 4: 4, 5: 5, 6: 8, 7: 5, 8: 5, 9: 5, 10: 4, 11: 4, 12: 1 };
 function files(): Record<string, string> {
   const o: Record<string, string> = {};
   for (const [no, n] of Object.entries(STEPS)) {
@@ -24,7 +24,7 @@ describe('V351 Folienplan aus den Dateinamen', () => {
     expect(deck.slides[2].steps[0]).toBe('/a/Folie_03_0.png');
     expect(deck.slides[2].steps[3]).toBe('/a/Folie_03_3.png');
     expect(deck.reserves.map((r) => r.no)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(deck.slides.reduce((a, s) => a + s.steps.length, 0) + deck.reserves.length).toBe(56);
+    expect(deck.slides.reduce((a, s) => a + s.steps.length, 0) + deck.reserves.length).toBe(53);
   });
   it('gehashte Adressen von Vite stören nicht', () => {
     const d = F.buildDeck({ '/x/Folie_02_1.png?url': 'b', '/x/Folie_02_0.png': 'a' });
@@ -47,12 +47,12 @@ describe('V351 weiter / zurück / Live-Sprünge', () => {
     expect(F.prev(deck, { i: 0, step: 0 })).toEqual({ i: 0, step: 0 });
   });
   it('Folie 5 (Live A) → Live-Anwendung, zurück auf Folie 6; Folie 9 (Live B–D) → zurück auf Folie 10', () => {
-    const last5 = { i: 4, step: 5 };
-    expect(F.next(deck, { i: 4, step: 4 }).live).toBe(false);
+    const last5 = { i: 4, step: 4 };
+    expect(F.next(deck, { i: 4, step: 3 }).live).toBe(false);
     expect(F.next(deck, last5).live).toBe(true);
     expect(F.backFromLive(deck, last5)).toEqual({ i: 5, step: 0 });
-    expect(deck.slides[F.backFromLive(deck, { i: 8, step: 5 }).i].no).toBe(10);
-    expect(F.next(deck, { i: 8, step: 5 }).live).toBe(true);
+    expect(deck.slides[F.backFromLive(deck, { i: 8, step: 4 }).i].no).toBe(10);
+    expect(F.next(deck, { i: 8, step: 4 }).live).toBe(true);
   });
   it('allgemein: Rücksprung = Folie nach der, von der man kam; auf der letzten bleibt man', () => {
     expect(F.backFromLive(deck, { i: 1, step: 0 })).toEqual({ i: 2, step: 0 });
@@ -62,7 +62,7 @@ describe('V351 weiter / zurück / Live-Sprünge', () => {
   it('Pos1/Ende und kaputte Stände', () => {
     expect(F.gotoSlide(deck, 1)).toEqual({ i: 0, step: 0 });
     expect(F.gotoSlide(deck, 6, true)).toEqual({ i: 5, step: 7 });
-    expect(F.parseFolien('{"pos":{"i":99,"step":99},"live":true,"from":{"i":4,"step":5}}', deck)).toEqual({ pos: { i: 11, step: 0 }, live: true, from: { i: 4, step: 5 } });
+    expect(F.parseFolien('{"pos":{"i":99,"step":99},"live":true,"from":{"i":4,"step":5}}', deck)).toEqual({ pos: { i: 11, step: 0 }, live: true, from: { i: 4, step: 4 } }); // gemerkter alter Schritt 5 → letzter vorhandener Schritt
     expect(F.parseFolien('kaputt', deck)).toEqual(F.FOLIEN_START);
   });
 });
@@ -102,7 +102,7 @@ describe('V351 Countdown', () => {
   });
 });
 
-// A352 (Enrico 13.12.): Timer zählt vorwärts wie der Spickzettel; Soll-Anzeige sagt die Regel „Happen erzählen / weglassen“
+// A352 (Enrico 13.12.): Timer zählt vorwärts wie der Spickzettel; Soll-Anzeige sagt die Regel „Extra-Satz / Extra-Satz weglassen“
 describe('A352 Timer vorwärts', () => {
   it('zeigt die vergangene Zeit, läuft über 30:00 hinaus weiter', () => {
     let t = F.TIMER_IDLE;
@@ -121,13 +121,16 @@ describe('A352 Timer vorwärts', () => {
     expect(F.elapsedTone(28 * 60_000)).toBe('bad');
     expect(F.elapsedTone(40 * 60_000)).toBe('bad');
   });
-  it('Regel vom Spickzettel: vor dem Soll → Happen, im Soll → im Plan, danach → weglassen', () => {
+  it('Regel vom Spickzettel: vor dem Soll → Extra-Satz, im Soll → im Plan, danach → Extra-Satz weglassen', () => {
     expect(F.sollRange('11–13')).toEqual([11, 13]);
     expect(F.pace(F.SOLL[6], 9)).toBe('vor');
     expect(F.pace(F.SOLL[6], 11)).toBe('im');
     expect(F.pace(F.SOLL[6], 12)).toBe('im');
     expect(F.pace(F.SOLL[6], 13)).toBe('hinter');
     expect(F.pace(F.SOLL[1], 0)).toBe('im');
+    expect(F.PACE_TEXT.vor.lang).toBe('→ Extra-Satz');
+    expect(F.PACE_TEXT.im.lang).toBe('im Plan');
+    expect(F.PACE_TEXT.hinter.lang).toBe('→ Extra-Satz weglassen');
     expect(F.pace('kaputt', 3)).toBeNull();
     for (const no of Object.keys(F.SOLL)) expect(F.sollRange(F.SOLL[Number(no)])).not.toBeNull();
   });

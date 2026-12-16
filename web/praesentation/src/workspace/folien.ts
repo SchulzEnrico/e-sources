@@ -157,7 +157,7 @@ export function sollRange(soll: string): [number, number] | null {
   return m ? [Number(m[1]), Number(m[2])] : null;
 }
 /**
- * Regel vom Spickzettel: jetzt kleiner als Soll → Happen erzählen („vor“), größer → weglassen („hinter“).
+ * Regel vom Spickzettel: jetzt kleiner als Soll → Extra-Satz („vor“), größer → Extra-Satz weglassen („hinter“). Wortlaut A354 (P05 13.12. 10:25).
  * Im Soll ist die laufende Minute ab Beginn bis vor dem Ende (Folie 6, 11–13: Minute 11 und 12).
  */
 export type Pace = 'vor' | 'im' | 'hinter';
@@ -169,9 +169,9 @@ export function pace(soll: string, minute: number): Pace | null {
   return 'im';
 }
 export const PACE_TEXT: Record<Pace, { lang: string; kurz: string; sag: string }> = {
-  vor: { lang: '→ Happen erzählen', kurz: 'Happen', sag: 'vor dem Soll, Zeit für einen Happen' },
+  vor: { lang: '→ Extra-Satz', kurz: '→ Extra-Satz', sag: 'vor dem Soll, Zeit für den Extra-Satz' },
   im: { lang: 'im Plan', kurz: 'im Plan', sag: 'im Plan' },
-  hinter: { lang: '→ weglassen', kurz: 'weglassen', sag: 'hinter dem Soll, Happen weglassen' },
+  hinter: { lang: '→ Extra-Satz weglassen', kurz: '→ Extra-Satz weglassen', sag: 'hinter dem Soll, Extra-Satz weglassen' },
 };
 
 // ---------- Speicher ----------

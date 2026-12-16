@@ -15075,11 +15075,13 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .praes__h[tabindex='-1']:focus { outline: none; }
 /* Schmale Fenster (z. B. Ansicht 150 % an kleinen Bildschirmen): Leiste kürzt sich, statt links abgeschnitten zu werden */
 @media (max-width: 1240px) { .praesdock kbd { display: none; } .praesdock { gap: 6px; padding: 0 10px; } }
-/* A352 (P05 18:25): Soll-Anzeige nie ausblenden – unter 960 px Kurzform „Soll 11–13 · jetzt 4“ (1024 px hat Platz für die Langform) */
+/* A352 (P05 18:25): Soll-Anzeige nie ausblenden – in schmalen Fenstern Kurzform „Soll 11–13 · jetzt 4“ */
 .praesdock__soll-kurz { display: none; }
-/* A352 (Enrico 13.12.): Regel vom Spickzettel direkt an der Anzeige – vor dem Soll → Happen erzählen, hinter dem Soll → weglassen */
+/* A352 (Enrico 13.12.): Regel vom Spickzettel direkt an der Anzeige – vor dem Soll → Extra-Satz, hinter dem Soll → Extra-Satz weglassen */
 .praesdock__pace { font-weight: 400; margin-left: 6px; color: #f2f3f5; }
-@media (max-width: 960px) { .praesdock__soll-lang { display: none; } .praesdock__soll-kurz { display: inline; } }
+/* A354: „→ Extra-Satz weglassen“ ist länger – Kurzform schon unter 1120 px, unter 960 px engere Knöpfe, sonst ragt „Neu starten“ links hinaus */
+@media (max-width: 1120px) { .praesdock__soll-lang { display: none; } .praesdock__soll-kurz { display: inline; } }
+@media (max-width: 960px) { .praesdock { gap: 4px; } .praesdock button { font-size: 13px; padding: 4px 6px; } }
 /* V351 (Enrico 21:27, Windows-Laptop): „Hier klicken“ am Umsetzen-Knopf ragte rechts aus „Sofort“ über „Planen“ –
    jetzt direkt unter dem Knopf, im Feld Sofort ist darunter Platz; die Zeile macht dafür Raum (nichts wird verdeckt) */
 .praes .crm__quad .crm__dowrap .crm__hint { top: calc(100% + 10px); bottom: auto; left: 0; transform: none; }

@@ -3,7 +3,7 @@
  * Profile sind getrennt (P1); eigene Produkte (`foods`) gelten für alle Profile auf diesem Gerät (N8).
  */
 import { parseProfile } from '../../../src/workspace/profile';
-import { type Book, NO_RULES, type Page, type Rule, type Rules, cleanBooks, cleanPages, cleanRules } from './books';
+import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBooks, cleanPages, cleanRules } from './books';
 import { type PoolItem, poolById } from './pool';
 import values from './poolValues.json';
 import { type Cat, UNITS, type Val, qty } from './units';
@@ -105,7 +105,7 @@ export function lastOf(p: Profile, name: string, cat: Cat): Entry | null {
   return last;
 }
 /** Tage mit Einträgen oder Kurznotiz, neueste zuerst */
-export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.map((x) => x.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
+export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
 
 // ---------------------------------------------------------------- Ändern
 const now = () => Date.now();
@@ -288,14 +288,18 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
     else if (!mine.includes(t)) notes[d] = `${mine}\n\n${t}`;
   }
   const days = new Set(old.base.weights.map((w) => w.day));
+  // Übernahme (`into`): Workbooks einsortieren; Sätze, die schon dastehen, nicht noch einmal
+  const own = f.into ? adopt(old.books, f.profile.books, f.profile.pages) : { books: mergeBy(old.books, f.profile.books, (y, x) => age(y) > age(x)), pages: f.profile.pages };
+  const known = new Set(old.rules.list.map((r) => r.text.trim()));
+  const rules = f.into ? f.profile.rules.list.filter((r) => !known.has(r.text.trim())) : f.profile.rules.list;
   const merged: Profile = {
     ...old,
     base: { ...f.profile.base, ...old.base, weights: [...old.base.weights, ...f.profile.base.weights.filter((w) => !days.has(w.day))].sort((x, y) => x.day.localeCompare(y.day)) },
     entries: mergeBy(old.entries, f.profile.entries, (y, x) => age(y) > age(x)),
     tiles: [...old.tiles, ...f.profile.tiles.filter((t) => !old.tiles.some((x) => x.id === t.id || sameTile(x, t)))],
-    books: mergeBy(old.books, f.profile.books, (y, x) => age(y) > age(x)),
-    pages: mergeBy(old.pages, f.profile.pages, (y, x) => age(y) > age(x)),
-    rules: { name: old.rules.name === NO_RULES.name ? f.profile.rules.name : old.rules.name, list: mergeBy(old.rules.list, f.profile.rules.list, (y, x) => age(y) > age(x)) },
+    books: own.books,
+    pages: mergeBy(old.pages, own.pages, (y, x) => age(y) > age(x)),
+    rules: { name: old.rules.name === NO_RULES.name ? f.profile.rules.name : old.rules.name, list: mergeBy(old.rules.list, rules, (y, x) => age(y) > age(x)) },
     notes,
   };
   return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? merged : p)), active: old.id });

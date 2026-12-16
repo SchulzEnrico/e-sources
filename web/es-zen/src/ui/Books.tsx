@@ -15,7 +15,7 @@ export type Win = { k: 'page'; page: B.Page } | { k: 'book'; id: string } | { k:
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const entries = (n: number) => many(n, 'Eintrag', 'Einträge');
 export const blankPage = (book: string, day?: string): B.Page => { const t = new Date(); return B.newPage(book, day ?? D.dayKey(t), D.clock(t)); };
-const when = (x: { day: string; time: string }, today: string) => `${D.dayName(x.day, today, false)}${x.time ? `, ${x.time}` : ''}`;
+const when = (x: { day: string; time: string; undated?: true }, today: string) => x.undated ? 'Ohne Datum' : `${D.dayName(x.day, today, false)}${x.time ? `, ${x.time}` : ''}`;
 
 /** Zeile eines Eintrags – in der Tagesansicht, in der Übersicht und im Workbook gleich */
 export function PageRow(props: { profile: D.Profile; page: B.Page; today: string; onOpen: () => void; inDay?: boolean; noBook?: boolean }) {
@@ -24,7 +24,7 @@ export function PageRow(props: { profile: D.Profile; page: B.Page; today: string
   const text = B.excerpt(profile, x);
   return (
     <button type="button" data-fb="Eintrag im Workbook" onClick={props.onOpen} aria-label={`${when(x, today)}: ${name}${text ? `, ${text}` : ''} – öffnen`}>
-      <span className={props.inDay ? 'row__time' : 'row__time row__time--day'}>{props.inDay ? x.time || '–' : <>{D.dayName(x.day, today, false)}<small>{x.time}</small></>}</span>
+      <span className={props.inDay ? 'row__time' : 'row__time row__time--day'}>{props.inDay ? x.time || '–' : x.undated ? <small>ohne Datum</small> : <>{D.dayName(x.day, today, false)}<small>{x.time}</small></>}</span>
       <span className="row__what">{!props.noBook && <b>{name}</b>}<small className="row__note">{text || 'Noch ohne Text'}</small></span>
       {props.inDay && <span className="row__qty"><Icon name="doc" size={18} /></span>}
     </button>
@@ -171,7 +171,7 @@ function PageSheet(props: { profile: D.Profile; page: B.Page; today: string; onC
     <Sheet place="Eintrag im Workbook" title={book.name} sub={started ? `Eintrag · ${when(page, today)}` : 'Neuer Eintrag'} onClose={props.onClose} foot={<><p className="hint foot__say" role="status">{saved ? 'Alles gespeichert ✓' : 'Wird gespeichert, sobald du schreibst'}</p><button type="button" className="go" onClick={props.onClose}>Fertig</button></>}>
       {!started && book.about && <p className="hint hint--left">{book.about}</p>}
       <div className="nutri">
-        <label className="field">Tag<input type="date" value={page.day} max={today} onChange={(e) => e.target.value && stamp({ day: e.target.value })} /></label>
+        <label className="field">Tag<input type="date" value={page.undated ? '' : page.day} max={today} onChange={(e) => e.target.value && stamp({ day: e.target.value, undated: undefined })} /></label>
         <label className="field">Uhrzeit<input type="time" value={page.time} onChange={(e) => stamp({ time: e.target.value })} /></label>
       </div>
       {book.parts.map((part) => {

@@ -30,7 +30,7 @@ export const INKS = ['', '#d8452a', '#2f7fd6', '#2e9457'];
 export type Value = string | number | string[] | Ink;
 export type Status = 'neu' | 'abstand' | 'fertig';
 export const STATUS: { id: Status; name: string }[] = [{ id: 'neu', name: 'Neu' }, { id: 'abstand', name: 'Mit Abstand betrachtet' }, { id: 'fertig', name: 'Übernommen' }];
-export interface Page { id: string; book: string; day: string; time: string; status: Status; values: Record<string, Value>; created: number; changed?: number }
+export interface Page { id: string; book: string; day: string; time: string; /** A356: ohne bekanntes Datum (übernommen) – steht im Workbook, aber an keinem Tag */ undated?: true; status: Status; values: Record<string, Value>; created: number; changed?: number }
 export interface Rule { id: string; text: string; /** woher: Eintrag, aus dem die Regel stammt */ page?: string; created: number; changed?: number }
 export interface Rules { name: string; list: Rule[] }
 export const NO_RULES: Rules = { name: 'Meine Spielregeln', list: [] };
@@ -98,9 +98,9 @@ export const filled = (v: Value | undefined): boolean => (typeof v === 'string' 
 export const fieldsOf = (b: Book): Field[] => b.parts.flatMap((x) => x.fields);
 /** Ausgeblendete Felder erscheinen im Eintrag nur, wenn dort etwas steht */
 export const shownFields = (part: Part, page?: Page): Field[] => part.fields.filter((f) => !f.off || filled(page?.values[f.id]));
-export const newestFirst = (a: Page, b: Page): number => b.day.localeCompare(a.day) || b.time.localeCompare(a.time) || b.created - a.created;
+export const newestFirst = (a: Page, b: Page): number => a.undated && b.undated ? a.created - b.created : Number(!!a.undated) - Number(!!b.undated) || b.day.localeCompare(a.day) || b.time.localeCompare(a.time) || b.created - a.created;
 export const pagesOf = (p: Profile, book?: string, status?: Status): Page[] => p.pages.filter((x) => (!book || x.book === book) && (!status || x.status === status)).sort(newestFirst);
-export const pagesOn = (p: Profile, day: string): Page[] => p.pages.filter((x) => x.day === day).sort((a, b) => a.time.localeCompare(b.time) || a.created - b.created);
+export const pagesOn = (p: Profile, day: string): Page[] => p.pages.filter((x) => x.day === day && !x.undated).sort((a, b) => a.time.localeCompare(b.time) || a.created - b.created);
 /** Erste Worte eines Eintrags – damit man ihn in der Liste wiedererkennt */
 export function excerpt(p: Profile, page: Page, max = 90): string {
   const b = bookOf(p, page.book);
@@ -200,6 +200,28 @@ export function takeRule(p: Profile, page: Page, text: string): Profile {
 export const putRule = (p: Profile, r: Rule): Profile => ({ ...p, rules: { ...p.rules, list: p.rules.list.some((x) => x.id === r.id) ? p.rules.list.map((x) => (x.id === r.id ? { ...r, changed: now() } : x)) : [r, ...p.rules.list] } });
 export const newRule = (text: string): Rule => ({ id: nid(), text, created: now() });
 
+/**
+ * A356: Workbooks aus einer Übernahme-Datei in vorhandene einsortieren. Dasselbe Workbook (gleiche Id, gleiche Vorlage oder
+ * gleicher Name) gibt es danach nur einmal; Fragen finden sich über ihren Namen wieder, fehlende kommen in den passenden Teil dazu.
+ */
+export function adopt(old: Book[], add: Book[], pages: Page[]): { books: Book[]; pages: Page[] } {
+  const books = [...old]; let moved = pages;
+  for (const b of add) {
+    const at = [books.findIndex((x) => x.id === b.id), books.findIndex((x) => !!b.from && x.from === b.from), books.findIndex((x) => x.name.trim() === b.name.trim())].find((i) => i >= 0) ?? -1;
+    if (at < 0) { books.push(b); continue; }
+    let to = books[at]!; const used = new Set<string>(); const map: Record<string, string> = {};
+    b.parts.forEach((part, pi) => part.fields.forEach((f) => {
+      const all = fieldsOf(to).filter((x) => !used.has(x.id));
+      const same = all.find((x) => x.id === f.id) ?? all.find((x) => x.name.trim() === f.name.trim() && x.kind === f.kind);
+      if (!same) { const home = to.parts.find((x) => !!x.later === !!part.later) ?? to.parts[Math.min(pi, to.parts.length - 1)]; to = home ? editPart(to, home.id, (x) => ({ ...x, fields: [...x.fields, f] })) : { ...to, parts: [part] }; }
+      map[f.id] = same?.id ?? f.id; used.add(map[f.id]!);
+    }));
+    books[at] = to;
+    moved = moved.map((x) => (x.book === b.id ? { ...x, book: to.id, values: Object.fromEntries(Object.entries(x.values).map(([k, v]) => [map[k] ?? k, v])) } : x));
+  }
+  return { books, pages: moved };
+}
+
 // ---------------------------------------------------------------- Prüfen (Datei und Speicher)
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const str = (x: unknown): string => (typeof x === 'string' ? x : '');
@@ -211,7 +233,7 @@ export const cleanBooks = (x: unknown): Book[] => (Array.isArray(x) ? x : []).fi
   parts: (b.parts as unknown[]).filter((p) => isObj(p) && str(p.id)).map((p) => { const q = p as Record<string, unknown>; return { ...q, name: str(q.name), fields: (Array.isArray(q.fields) ? q.fields : []).filter((f) => isObj(f) && str(f.id) && KIND_IDS.includes(str(f.kind))).map((f) => ({ ...f, name: str(f.name), ...(f.options !== undefined ? { options: (Array.isArray(f.options) ? f.options : []).filter((o: unknown) => typeof o === 'string') } : {}) })) }; }),
 })) as Book[];
 export const cleanPages = (x: unknown): Page[] => (Array.isArray(x) ? x : []).filter((p) => isObj(p) && str(p.id) && str(p.book) && /^\d{4}-\d{2}-\d{2}$/.test(str(p.day))).map((p) => ({
-  ...p, time: /^\d{2}:\d{2}$/.test(str(p.time)) ? p.time : '', status: STATUS.some((s) => s.id === p.status) ? p.status : 'neu', created: Number(p.created) || 0,
+  ...p, time: /^\d{2}:\d{2}$/.test(str(p.time)) ? p.time : '', undated: p.undated === true ? true : undefined, status: STATUS.some((s) => s.id === p.status) ? p.status : 'neu', created: Number(p.created) || 0,
   values: Object.fromEntries(Object.entries(isObj(p.values) ? p.values : {}).flatMap(([k, v]) => { const c = cleanValue(v); return c === null ? [] : [[k, c]]; })),
 })) as Page[];
 export const cleanRules = (x: unknown): Rules => (isObj(x) ? { name: str(x.name) || NO_RULES.name, list: (Array.isArray(x.list) ? x.list : []).filter((r) => isObj(r) && str(r.id) && str(r.text)) as unknown as Rule[] } : NO_RULES);

@@ -31,5 +31,6 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Notizen und Workbooks sind in Überblick, Bericht und Tabellen nur dabei, wenn man sie ausdrücklich antippt (W7). Leere Tage heißen überall „nichts eingetragen“, nie 0.
 - Im Baukasten werden Fragen mit Antworten nur ausgeblendet, nie gelöscht.
 - PDFs: hell, Zeilen abwechselnd grau/weiß, keine Schatten und Verläufe.
-- Datei mit `"into": true` enthält nur Einträge und geht in das offene Profil (Übernahme aus „Mein Tag“, Ü1).
+- Datei mit `"into": true` enthält nur Einträge und geht in das offene Profil (Übernahme aus „Mein Tag“, Ü1). Seit A356 auch Workbooks und Sätze: `adopt` in `books.ts` sortiert sie in vorhandene Workbooks ein (gleiche Vorlage oder gleicher Name), doppelt laden schadet nicht.
+- Workbook-Einträge mit `undated` haben kein bekanntes Datum: Sie stehen im Workbook, aber an keinem Tag und in keinem Zeitraum (Bericht, Tabellen).
 - Das Hilfsangebot „Wenn es zu viel wird“ bleibt immer im Menü.

@@ -119,7 +119,7 @@ export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profil
     doc.page(); doc.title('Tag für Tag', 'Alle Einträge zum Nachlesen');
     for (const x of list) { doc.head(x.name, 90); if (x.id === 'naehr') doc.para(x.facts.join(' '), 10.5, SOFT); doc.rows(x.rows); }
   }
-  const pages = want('momente') ? p.pages.filter((x) => x.day >= days[0]! && x.day <= days.at(-1)!).sort((a, c) => a.day.localeCompare(c.day) || a.time.localeCompare(c.time)) : [];
+  const pages = want('momente') ? p.pages.filter((x) => !x.undated && x.day >= days[0]! && x.day <= days.at(-1)!).sort((a, c) => a.day.localeCompare(c.day) || a.time.localeCompare(c.time)) : [];
   if (pages.length) { doc.head('Workbooks'); for (const x of pages) pageOut(doc, p, x, true); }
   if (!list.length && !pages.length) { doc.gap(10); doc.para('In diesem Zeitraum ist in den gewählten Kategorien nichts eingetragen.'); }
   return doc.out(`ES-zen_Bericht_${safe(p.name)}_${days[0]}_bis_${days.at(-1)}.pdf`, title, `ES-zen · erstellt am ${stampOf(now)}`);
@@ -129,7 +129,7 @@ function pageOut(doc: Doc, p: D.Profile, x: Page, withBook: boolean) {
   const b = bookOf(p, x.book); if (!b) return;
   doc.need(90); doc.gap(8);
   doc.pdf.rect(L, doc.y, R - L, 22, GREY); doc.pdf.rect(L, doc.y, 3, 22, doc.accent);
-  doc.pdf.text(L + 10, doc.y + 15, `${dayLong(x.day)}${x.time ? `, ${x.time}` : ''}${withBook ? ` · ${b.name}` : ''}`, 12, { bold: true });
+  doc.pdf.text(L + 10, doc.y + 15, `${x.undated ? 'Ohne Datum' : dayLong(x.day)}${x.time ? `, ${x.time}` : ''}${withBook ? ` · ${b.name}` : ''}`, 12, { bold: true });
   doc.pdf.text(R - 8, doc.y + 15, STATUS.find((s) => s.id === x.status)!.name, 9.5, { color: SOFT, align: 'right' });
   doc.y += 28;
   for (const part of b.parts) {
@@ -156,7 +156,7 @@ export async function pagesPdf(kit: Kit, p: D.Profile, pages: Page[], title: str
   const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent));
   doc.title(title, [p.name, pages.length > 1 ? `${pages.length} Einträge` : ''].filter(Boolean).join(' · '));
   for (const x of pages) pageOut(doc, p, x, false);
-  return doc.out(`ES-zen_${safe(title)}_${pages.length === 1 ? pages[0]!.day : D.dayKey(now)}.pdf`, title, `ES-zen · erstellt am ${stampOf(now)}`);
+  return doc.out(`ES-zen_${safe(title)}_${pages.length === 1 && !pages[0]!.undated ? pages[0]!.day : D.dayKey(now)}.pdf`, title, `ES-zen · erstellt am ${stampOf(now)}`);
 }
 export async function rulesPdf(kit: Kit, p: D.Profile): Promise<Out> {
   const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent));

@@ -31,3 +31,23 @@ Stand: 13.12.2026 ~09:10 · Chat A352 (Anwendungs-Chat heißt seit BESCHLUSS 12.
 
 ## Prüfliste für Enrico
 226 Punkte (unverändert). Präsentation: N → Folie 1, Timer 0:00 + Vollbild · T → Timer zählt hoch · Soll-Anzeige zeigt „→ Happen erzählen / im Plan / → weglassen“ · Windows-Laptop: Leiste vollständig, nichts überlappt.
+
+---
+
+# Nachtrag A352 (16.12.2026 ~16:00) – ES-zen: Spezifikation fertig, Bau ab A353
+
+**Startanweisung A353:** Das ist Chat **A353 E-Sources**. Zuerst diese Datei (beide Teile), dann Lastenheft **F-282**, das Doc „A352 – ES-zen: Ernährung und mentale Balance – Spezifikation“ (https://claude.ai/artifact/2do2XFuUiC9U8FK64e6i6v, mit Claude-Docs-Werkzeugen lesen; alle Antworten „io“ = Vorschlag gilt) und `docs/Arbeitspakete/MeinTag/` (Übergabe „Mein Tag“ v1, Prototyp `Mein_Tag_Prototyp.html`, 4 Testfotos Nährwerttabellen). Weiterbildungs-Regelwerk nur lesen, wenn Enrico es nennt – ES-zen gehört nicht zur Weiterbildung.
+
+**Was A352 gemacht hat:**
+1. Präsentation: Timer zählt vorwärts (0:00 → 30:00), ohne Farben, Soll-Anzeige mit „→ Happen erzählen / im Plan / → weglassen“ (Lauf 419 grün, online).
+2. ES-zen spezifiziert (Doc oben, Lastenheft F-282). Entscheidungen Enrico 16.12.: Name **ES-zen**, Ernährung + mentale Balance, eigene Seite `web/es-zen/` wie die Präsentation, Aussehen wie Notiz-Pads, Logo wie E-Sources mit „ES-zen“, ohne Apple-Entwicklerkonto, Profile für mehrere Menschen, Gist **verschlüsselt** mit Kennwort, Ziele/Serien/Bewertungen eingebaut (Enrico testet mit seinen Werten, richtet sich aber nicht danach), Schutzregeln + Ausnahmesituation (Z6/Z9, Refeeding-Hinweis fest), Lebensmittel-Pool + Foto + von Hand, Aktivitäten, Workbooks mit 10 Vorlagen (Aufbau aus Enricos „Moment betrachten“ / „Situation betrachten“, **keine persönlichen Inhalte übernehmen**), Dashboard/Arzt-Bericht, Textfelder ohne Grenze, überall Einsprechen (`web/src/workspace/voice.ts`, `components/useVoice.ts`).
+3. Unterlagen in `docs/Arbeitspakete/MeinTag/` (gitignore).
+
+**Offen für A353 (Reihenfolge):**
+1. Doc als PDF nach `docs/Arbeitspakete/A352_ES-zen_Spezifikation.pdf` (Claude-Docs `export`, format pdf – in A352 aus Platzgründen nicht gemacht).
+2. **Stufe 1 bauen:** Ordner `web/es-zen/` (eigener `vite.config.ts`, base `/e-sources/es-zen/`, eigener Speicher `esource.zen.v1`), in `praesentation.sh`/Workflow mitbauen; Profil + Grunddaten, Eintragen (Essen · Trinken · Bewegung · Befinden, Schlaf), Lebensmittel-Pool (Werte aus Schweizer Nährwertdatenbank – **Nutzungsbedingungen vorher prüfen**, sonst USDA), Kacheln, Tagesansicht, frühere Tage, Export/Import JSON, Logo, Einsprechen, Textfelder ohne Grenze; Library-Eintrag in E-Sources. Tests wie gewohnt, Handbuch-Kapitel „ES-zen“.
+3. Stufen 2–5 laut F-282.
+4. Prototyp-Einträge übernehmen (Stufe 5): Artefakt „Mein Tag“ https://claude.ai/artifact/C9pj8kTK7scXjk7VZeTo88, Datenbank `entries` + `items` mit `db_list` auslesen.
+5. Weiter offen aus A352: Befunde Enrico zur Präsentation (17.12.), Verdacht „altes Fenster“ (Lehre 99), F-281 Schritte 4–7.
+
+**Dauerregeln aus dem ES-zen-Doc:** Enrico antwortet per Kommentar „@Claude …“ im Doc – Antwort immer im Thread; „io“ = Vorschlag übernehmen.

@@ -69,6 +69,14 @@ function NpsBadge(props: { v: Crm.NpsValue; big?: boolean }) {
   return <span className={`crm__nps${props.big ? ' crm__nps--big' : ''}${tone}`}>{Crm.npsText(n)}</span>;
 }
 
+/**
+ * A355 (Befund Enrico 16.12. 18:28): Die Live-Ansicht wird beim Wechsel zu den Folien abgebaut – damit war die Markierung der
+ * neuen Rückmeldung („neu“, farbige Zeile, „vorher“) weg. Sie bleibt jetzt hier gemerkt, bis die Seite neu geladen wird (dann
+ * beginnt ohnehin alles im Ausgangsstand, V350). Sie zählt nur, solange es die Rückmeldung gibt (`freshOn`): „Neu starten“
+ * und „Demo zurücksetzen“ nehmen sie mit weg.
+ */
+let keptMark: { fresh: { id: string; person: string; topic: string }; before: Map<string, Sc.ScoreRow>; npsBefore: { total: number | null; customers: Map<string, number | null> } } | null = null;
+
 export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say: (t: string) => void; onOpen: (id: string) => void }) {
   const { ws, dispatch, say } = props;
   const board = Crm.npsBoard(ws);
@@ -113,15 +121,18 @@ export function CrmView(props: { ws: Workspace; dispatch: Dispatch<Action>; say:
   const [guest, setGuest] = useState(false);
   // V348 (Enrico 17:58): die neue Rückmeldung aus der Kundenansicht farbig hervorheben – Kunde, Thema, NPS –,
   // damit die Teilnehmer am Beamer sehen, wo sie gelandet ist. Bleibt bis zur nächsten Rückmeldung oder „Demo zurücksetzen“.
-  const [fresh, setFresh] = useState<{ id: string; person: string; topic: string } | null>(null);
+  const [kept] = useState(keptMark);
+  const [fresh, setFresh] = useState<{ id: string; person: string; topic: string } | null>(kept?.fresh ?? null);
   // Stand vor der neuen Rückmeldung – Scoring und Eisenhower zeigen am Thema „vorher“, damit die Änderung sichtbar ist
-  const [before, setBefore] = useState<Map<string, Sc.ScoreRow> | null>(null);
+  const [before, setBefore] = useState<Map<string, Sc.ScoreRow> | null>(kept?.before ?? null);
   // V349: NPS vor der neuen Rückmeldung (gesamt und je Kunde) – der alte Wert steht durchgestrichen daneben
-  const [npsBefore, setNpsBefore] = useState<{ total: number | null; customers: Map<string, number | null> } | null>(null);
+  const [npsBefore, setNpsBefore] = useState<{ total: number | null; customers: Map<string, number | null> } | null>(kept?.npsBefore ?? null);
   const onSent = (f: { id: string; person: string; topic: string }) => {
-    setBefore(new Map(scores.map((r) => [r.id, r])));
-    setNpsBefore({ total: board.total.nps, customers: new Map(board.customers.map((c) => [c.customer, c.nps.nps])) });
+    const mark = { fresh: f, before: new Map(scores.map((r) => [r.id, r])), npsBefore: { total: board.total.nps, customers: new Map(board.customers.map((c) => [c.customer, c.nps.nps])) } };
+    setBefore(mark.before);
+    setNpsBefore(mark.npsBefore);
     setFresh(f);
+    keptMark = mark;
   };
   const freshOn = !!fresh && Fb.feedbackOf(ws).some((f) => f.id === fresh.id);
   // V349 (Bestellung P02 09:10): „Vom Opponenten zum Promotor“ – die letzte Bewertung der Person springt von 0–6 auf 9–10

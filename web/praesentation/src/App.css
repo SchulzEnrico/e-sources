@@ -15089,3 +15089,14 @@ body.is-explaining .crm__explaindot:focus-visible { outline: 3px solid #fff; out
 .praes .crm__quad .crm__dowrap:has(.crm__dobtn.is-hint) { margin-bottom: 40px; }
 /* Tabellenköpfe der Scoring-Tabelle stießen aneinander („Wirkungwand“) – Abstand zwischen den Spalten */
 :root:not([data-theme='light']) .praes .crm__score thead th + th { padding-left: 18px; }
+/* A355 (Enrico 16.12. 18:38, Bildschirmfoto): Zwischen 1400 und 1610 px Breite – übliche Laptops, auch Windows mit 125 % –
+   ragte die Scoring-Tabelle bis zu 33 px aus ihrem Kasten. Dort gilt jetzt dieselbe engere Einstellung wie unter 1400 px.
+   Dazu überall: „Kunden-“ und „NPS-“ stoßen im Tabellenkopf nicht mehr aneinander (Spalte so breit wie ihr längstes Wort). */
+:root:not([data-theme='light']) .praes .crm__score thead th.crm__num { max-width: none; padding-left: 10px; }
+@media (min-width: 1400px) and (max-width: 1799px) {
+  .praes .crm__eval { column-gap: 36px; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+  .praes .crm__evalbox--score, :root:not([data-theme='light']) .praes .crm__evalbox--score { padding: 12px 12px; }
+  .praes .crm__score { font-size: 13px; }
+  .praes .crm__score th, .praes .crm__score td, :root:not([data-theme='light']) .praes .crm__score th, :root:not([data-theme='light']) .praes .crm__score td { padding: 5px 4px; }
+  :root:not([data-theme='light']) .praes .crm__score thead th.crm__num { padding-left: 8px; }
+}

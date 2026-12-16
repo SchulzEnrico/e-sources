@@ -48,7 +48,8 @@ describe('V323 Briefkasten: Zuordnung sichtbar', () => {
     ws = m.ws;
     ws = Cm.addComment(ws, 'p1', '@Hr. Meier bitte ansehen', { by: 'Ich' })!.ws;
     const p = Pe.personById(ws, m.id)!;
-    const out = Mb.outboxFor(ws, p, 'V323');
+    // A353: fester Zeitpunkt statt echter Uhr (Lauf 420 rot)
+    const out = Mb.outboxFor(ws, p, 'V323', Date.parse('2026-12-06T10:00:00.000Z'));
     expect(out.offen[0]).toMatchObject({ art: 'Erwähnung', erkannt: ['Hr. Meier'] });
     expect(out.offen[0]!.fremd).toBeUndefined();
     const prev = { offen: [{ art: 'Erwähnung', aufgabe: 'p1', titel: 'x', kommentar: 'unbekannt-1', von: 'Enrico', zeit: '2026-12-06T09:12:55.639Z', text: '@enrico test' }] };

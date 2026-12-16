@@ -59,7 +59,9 @@ describe('V308 Kein Fenster löscht, was es nicht kennt', () => {
       { art: 'Prüfliste', aufgabe: 'pruef-7', titel: '7.', kommentar: 'c-fremd', von: 'Enrico', zeit: '2026-12-06T11:00:00.000Z', text: 'aus dem anderen Fenster' },
       { art: 'Prüfliste', aufgabe: 'pruef-5', titel: '5.', kommentar: r.cid, von: 'Enrico', zeit: '2026-12-06T10:00:00.000Z', text: 'kenne ich' },
     ] };
-    const out = Mb.keepForeign(ws, Mb.outboxFor(ws, claude(ws), 'V308'), prev);
+    // A353: fester Zeitpunkt – mit der echten Uhr fiel der fremde Eintrag nach FOREIGN_KEEP_DAYS weg (Lauf 420 rot)
+    const now = Date.parse('2026-12-06T12:00:00.000Z');
+    const out = Mb.keepForeign(ws, Mb.outboxFor(ws, claude(ws), 'V308', now), prev);
     expect(out.offen.map((x) => x.kommentar)).toEqual(['c-fremd']);
     expect(Mb.keepForeign(ws, Mb.outboxFor(ws, claude(ws), 'V308'), null).offen).toEqual([]);
   });

@@ -38,6 +38,11 @@ jobs:
       - name: Präsentation (eigene Kopie)
         continue-on-error: true
         run: bash praesentation.sh
+      # A353 (F-282): ES-zen unter /e-sources/es-zen/ – eigener Ordner web/es-zen/, gleiche Pakete. Scheitert der Schritt,
+      # gehen App und Präsentation trotzdem raus – nach jedem cpo den Schritt selbst prüfen (Lehre 83).
+      - name: ES-zen (eigene App)
+        continue-on-error: true
+        run: bash es-zen.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

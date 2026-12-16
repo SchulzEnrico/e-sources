@@ -1,0 +1,171 @@
+/** A353 (F-282, N6/N7/N1b, F3): „+ Kachel“ – aus dem Pool, neu von Hand; Kacheln ordnen und entfernen. */
+import { type ChangeEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../../../src/components/Icon';
+import * as D from '../model/data';
+import { POOL, searchPool } from '../model/pool';
+import { update } from '../model/store';
+import { type Cat, CATS, UNITS, parseVal, showVal, unitName } from '../model/units';
+import { Chips, Sheet } from './Sheet';
+import { ModeDial } from './Wheel';
+
+const PLAIN: Record<Cat, string[]> = { essen: ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'g'], trinken: ['gl', 'ta', 'fl', 'do', 'dr', 'ml'], bewegung: ['min', 'km', 'steps'], befinden: ['stufe'] };
+type Row = { key: string; name: string; group: string; tile: () => D.Tile; food?: D.Food };
+
+export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat; make?: boolean; food?: D.Food; onClose: () => void }) {
+  const { profile, cat, state } = props;
+  const [q, setQ] = useState('');
+  const query = useDeferredValue(q);
+  const [form, setForm] = useState<{ food?: D.Food; name?: string } | null>(props.food ? { food: props.food } : props.make ? {} : null);
+  const eat = cat === 'essen' || cat === 'trinken';
+  const rows = useMemo<Row[]>(() => [
+    ...state.foods.filter((f) => f.cat === cat).map((f) => ({ key: f.id, name: f.name, group: 'Eigene Produkte auf diesem Gerät', tile: () => D.tileFromFood(f), food: f })),
+    ...POOL.filter((p) => p.cat === cat).map((p) => ({ key: p.id, name: p.name, group: p.group, tile: () => D.tileFromPool(p) })),
+  ], [state.foods, cat]);
+  const hits = searchPool(rows, query);
+  const groups = query.trim() ? [['Treffer', hits] as const] : [...new Set(hits.map((h) => h.group))].map((g) => [g, hits.filter((h) => h.group === g)] as const);
+  const mine = (name: string) => profile.tiles.find((t) => D.sameTile(t, { name, cat }));
+  const name = CATS.find((c) => c.id === cat)!.name;
+
+  const back = props.make || props.food ? undefined : () => setForm(null); // direkt geöffnet: X und Esc schließen, kein Umweg über die Liste
+  if (form) return eat
+    ? <FoodForm {...form} cat={cat} profile={profile} onBack={back} onClose={props.onClose} />
+    : <PlainForm name={form.name ?? ''} cat={cat} profile={profile} onBack={back} onClose={props.onClose} />;
+  return (
+    <Sheet title="Kachel hinzufügen" sub={`Bereich ${name} · ${profile.name}`} onClose={props.onClose}>
+      <label className="field">Suchen<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={eat ? 'z. B. Brot, Joghurt, Tee' : ''} autoComplete="off" enterKeyHint="search" /></label>
+      <button type="button" className="btn btn--wide" onClick={() => setForm({ name: q.trim() })}><Icon name="plus" size={18} /> {q.trim() ? `„${q.trim()}“ neu anlegen – per Foto oder von Hand` : 'Neu anlegen – per Foto oder von Hand'}</button>
+      <p className="sr" role="status">{query.trim() ? `${hits.length} Treffer` : ''}</p>
+      {groups.map(([g, list]) => (
+        <section key={g} className="group" aria-label={g}>
+          <h3>{g}</h3>
+          <ul>
+            {list.map((r) => {
+              const t = mine(r.name);
+              return (
+                <li key={r.key}>
+                  <button type="button" className="pick" aria-pressed={!!t} onClick={() => update((s) => (t ? D.removeTile(s, profile.id, t.id) : D.addTile(s, profile.id, r.tile())))}>
+                    <span>{r.name}</span><span className="pick__state">{t ? <><Icon name="check" size={16} /> Kachel</> : <Icon name="plus" size={16} />}</span>
+                  </button>
+                  {r.food && <button type="button" className="round" aria-label={`${r.name} ändern`} title="Ändern" onClick={() => setForm({ food: r.food })}><Icon name="rename" size={16} /></button>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {query.trim() && !hits.length && <p className="hint">Nichts gefunden. Du kannst es oben neu anlegen.</p>}
+    </Sheet>
+  );
+}
+
+function PlainForm(props: { name: string; cat: Cat; profile: D.Profile; onBack?: () => void; onClose: () => void }) {
+  const [name, setName] = useState(props.name);
+  const [unit, setUnit] = useState(PLAIN[props.cat][0]!);
+  return (
+    <Sheet title={props.cat === 'bewegung' ? 'Eigene Aktivität' : 'Eigenes Befinden'} onClose={props.onClose} onBack={props.onBack}>
+      <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; update((s) => D.addTile(s, props.profile.id, { id: D.newId(), cat: props.cat, name: name.trim(), units: [unit] })); props.onClose(); }}>
+        <label className="field">Name<input value={name} onChange={(e) => setName(e.target.value)} required data-first="" autoComplete="off" /></label>
+        {PLAIN[props.cat].length > 1 && <Chips label="Womit zählst du es?" options={PLAIN[props.cat].map(unitName)} value={unitName(unit)} onChange={(v) => setUnit(PLAIN[props.cat].find((u) => unitName(u) === v) ?? unit)} />}
+        <button className="go">Kachel anlegen</button>
+      </form>
+    </Sheet>
+  );
+}
+
+function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void }) {
+  const f = props.food;
+  const [name, setName] = useState(f?.name ?? props.name ?? '');
+  const [base, setBase] = useState<'g' | 'ml'>(f?.base ?? (props.cat === 'essen' ? 'g' : 'ml'));
+  const [unit, setUnit] = useState(f?.portion?.unit ?? '');
+  const [amount, setAmount] = useState(f?.portion ? String(f.portion.amount).replace('.', ',') : '');
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, showVal(f?.per100?.[id])])));
+  const [tried, setTried] = useState(false);
+  const [look, setLook] = useState<{ busy?: boolean; msg: string; url?: string; check: string[] }>({ msg: '', check: [] });
+  const shot = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (look.url) URL.revokeObjectURL(look.url); }, [look.url]);
+  const read = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setLook({ busy: true, msg: 'Wird gelesen – das dauert ein paar Sekunden …', url, check: [] });
+    try {
+      const { readLabel } = await import('./ocr');
+      const l = await readLabel(file);
+      const got = Object.keys(l.values).length;
+      if (got < 3) { setLook({ msg: 'Die Tabelle war nicht gut zu lesen. Bitte noch einmal: nah heran, gerade, ohne Spiegelung – oder unten von Hand eintragen.', url, check: [] }); return; }
+      setVals(Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, showVal(l.values[id])])));
+      setBase(l.base);
+      if (l.portion && !amount.trim()) { setAmount(String(l.portion)); if (!unit) setUnit(l.base === 'ml' ? (l.portion >= 400 ? 'do' : 'fl') : 'st'); }
+      setLook({ msg: `${got} von ${D.NUTRIENTS.length} Werten gelesen. Bitte mit dem Foto vergleichen${l.check.length ? ' – vor allem die markierten Felder' : ''}.`, url, check: l.check });
+    } catch { setLook({ msg: 'Die Texterkennung ließ sich nicht starten. Du kannst die Werte unten von Hand eintragen.', url, check: [] }); }
+  };
+  const units = PLAIN[props.cat].filter((u) => u !== 'g' && u !== 'ml');
+  const bad = D.NUTRIENTS.filter(([id]) => vals[id]!.trim() && !parseVal(vals[id]!)).map(([id]) => id);
+  const portion = parseVal(amount);
+  const portionBad = !!amount.trim() && (!portion || !portion.v);
+  const save = () => {
+    setTried(true);
+    if (!name.trim() || bad.length || portionBad) return;
+    const per100 = Object.fromEntries(D.NUTRIENTS.flatMap(([id]) => { const v = parseVal(vals[id]!); return v ? [[id, v]] : []; })) as D.Nutrients;
+    const food: D.Food = { id: f?.id ?? D.newId(), name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(Object.keys(per100).length ? { per100 } : {}), ...(unit && portion ? { portion: { unit, amount: portion.v } } : {}) };
+    // Einheit ohne Gewicht: die Kachel zählt trotzdem damit, nur ohne Umrechnung (N5)
+    const tile = D.tileFromFood(food);
+    if (unit && !portion) tile.units = [unit, base];
+    update((s) => { const t = D.putFood(s, food); return f ? t : D.addTile(t, props.profile.id, tile); });
+    if (f && props.onBack) props.onBack(); else props.onClose();
+  };
+  const word = UNITS[unit]?.one;
+  return (
+    <Sheet title={f ? 'Produkt ändern' : props.cat === 'essen' ? 'Eigenes Produkt' : 'Eigenes Getränk'} sub="Nährwerttabelle fotografieren oder von Hand eintragen" onClose={props.onClose} onBack={props.onBack}>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void read(e)} />
+        <button type="button" className="shoot" aria-busy={look.busy} onClick={() => !look.busy && shot.current?.click()}><Icon name="catPhoto" size={26} /><span><b>{look.busy ? 'Wird gelesen …' : look.url ? 'Noch einmal fotografieren' : 'Nährwerttabelle fotografieren'}</b><small>Die Werte werden daraus ausgefüllt. Das Foto bleibt auf deinem Gerät und wird nicht gespeichert.</small></span></button>
+        {look.url && <a href={look.url} target="_blank" rel="noreferrer" aria-label="Foto groß ansehen"><img src={look.url} alt="Dein Foto der Nährwerttabelle" className="shot" /></a>}
+        <p className="looked" role="status">{look.msg}</p>
+        <label className="field">Name<input value={name} onChange={(e) => setName(e.target.value)} data-first={f ? undefined : ''} autoComplete="off" aria-invalid={tried && !name.trim()} /></label>
+        {tried && !name.trim() && <p className="err" role="alert">Bitte einen Namen eingeben.</p>}
+        <Chips label="Womit zählst du es?" options={units.map((u) => UNITS[u]!.one)} value={word ?? ''} onChange={(v) => setUnit(units.find((u) => UNITS[u]!.one === v) ?? '')} />
+        {word && <label className="field">1 {word} wiegt etwa ({base})<input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" aria-invalid={portionBad} placeholder="darf leer bleiben" /></label>}
+        {portionBad && <p className="err" role="alert">Bitte eine Zahl eingeben, zum Beispiel 35.</p>}
+        <details className="more" open={!!f?.per100 || !!look.url}>
+          <summary>Nährwerte von der Packung</summary>
+          <Chips label="Die Werte gelten für" options={['100 g', '100 ml']} value={`100 ${base}`} onChange={(v) => v && setBase(v === '100 g' ? 'g' : 'ml')} />
+          <div className="nutri">
+            {D.NUTRIENTS.map(([id, n, u]) => (
+              <label key={id} className={look.check.includes(id) ? 'field is-check' : 'field'}>{n} ({u}){look.check.includes(id) && <em> bitte prüfen</em>}<input value={vals[id]} onChange={(e) => { setVals({ ...vals, [id]: e.target.value }); setLook({ ...look, check: look.check.filter((x) => x !== id) }); }} inputMode="text" autoComplete="off" aria-invalid={bad.includes(id)} /></label>
+            ))}
+          </div>
+          <p className="hint">So schreiben, wie es auf der Packung steht – auch „&lt;0,5“. Fehlt etwas auf der Packung, bleibt das Feld leer.</p>
+        </details>
+        {bad.length > 0 && <p className="err" role="alert">Bitte prüfen: {D.NUTRIENTS.filter(([id]) => bad.includes(id)).map(([, n]) => n).join(', ')}</p>}
+        <button className="go">{f ? 'Speichern' : 'Anlegen und als Kachel zeigen'}</button>
+      </form>
+    </Sheet>
+  );
+}
+
+export function OrderSheet(props: { profile: D.Profile; cat: Cat; onClose: () => void; onAdd: (cat: Cat) => void }) {
+  const { profile } = props;
+  const [cat, setCat] = useState(props.cat);
+  const tiles = profile.tiles.filter((t) => t.cat === cat);
+  const [gone, setGone] = useState<D.Tile[]>([]);
+  return (
+    <Sheet title="Kacheln ordnen und entfernen" sub="Einträge bleiben, auch wenn die Kachel weg ist" onClose={props.onClose}>
+      <ModeDial small label="Bereich" options={CATS} value={cat} onChange={setCat} />
+      <ul className="order">
+        {tiles.map((t, i) => (
+          <li key={t.id}>
+            <span>{t.name}</span>
+            <button type="button" className="round" aria-label={`${t.name} nach vorn`} title="Nach vorn" aria-disabled={i === 0} onClick={() => update((s) => D.moveTile(s, profile.id, t.id, -1))}><Icon name="chevronUp" size={18} /></button>
+            <button type="button" className="round" aria-label={`${t.name} nach hinten`} title="Nach hinten" aria-disabled={i === tiles.length - 1} onClick={() => update((s) => D.moveTile(s, profile.id, t.id, 1))}><Icon name="chevronDown" size={18} /></button>
+            <button type="button" className="round" aria-label={`Kachel ${t.name} entfernen`} title="Kachel entfernen" onClick={() => { setGone([t, ...gone]); update((s) => D.removeTile(s, profile.id, t.id)); }}><Icon name="trash" size={18} /></button>
+          </li>
+        ))}
+      </ul>
+      {gone.filter((t) => t.cat === cat).map((t) => <button key={t.id} type="button" className="btn btn--wide" onClick={() => { setGone(gone.filter((x) => x !== t)); update((s) => D.addTile(s, profile.id, t)); }}><Icon name="undo" size={18} /> „{t.name}“ zurückholen</button>)}
+      {!tiles.length && <p className="hint">Hier gibt es noch keine Kacheln.</p>}
+      <button type="button" className="btn btn--wide" onClick={() => props.onAdd(cat)}><Icon name="plus" size={18} /> Kachel hinzufügen</button>
+    </Sheet>
+  );
+}

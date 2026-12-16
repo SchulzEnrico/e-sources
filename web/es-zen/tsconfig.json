@@ -1,0 +1,5 @@
+{
+  "//": "A353 (F-282): Typprüfung von ES-zen – npx tsc -p es-zen; läuft in es-zen.sh vor dem Bauen mit",
+  "extends": "../tsconfig.json",
+  "include": ["src"]
+}

@@ -1,0 +1,199 @@
+/** A353 (F-282, P1/P1b, Z1, P2, M6): Profil anlegen und ändern, Grunddaten, Datei sichern und laden, Menü, Hilfe. */
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Icon } from '../../../src/components/Icon';
+import { shareOrDownload } from '../../../src/workspace/fileOut';
+import * as D from '../model/data';
+import { STARTERS } from '../model/pool';
+import { update } from '../model/store';
+import { CATS, de } from '../model/units';
+import { type FromES, fromES } from '../model/esources';
+import { clearProfileDrafts } from './drafts';
+import { AccentPick, Avatar, AvatarPick } from './Looks';
+import { Chips, Choices, Sheet } from './Sheet';
+import { ModeDial } from './Wheel';
+
+/** Erstes Öffnen und „Neues Profil“ */
+export function NewProfile(props: { state: D.State; onDone: () => void; onAccent?: (hex: string) => void }) {
+  // Erstes Profil auf diesem Gerät: gibt es eins in E-Sources, kommt alles von dort (Enrico 16:48)
+  const [es] = useState<FromES | null>(() => (props.state.profiles.length ? null : fromES()));
+  const [name, setName] = useState(es?.name ?? '');
+  const [kenn, setKenn] = useState<D.Kenn>(es?.kenn ?? { color: props.state.profiles.length % 8 });
+  const [accent, setAccent] = useState(es?.accent ?? D.ACCENT_DEFAULT);
+  useEffect(() => { props.onAccent?.(accent); }, [accent]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (es) update((s) => ({ ...s, look: es.look })); }, [es]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [base, setBase] = useState<D.Base>({ weights: [] });
+  const today = D.dayKey(new Date());
+  const [tried, setTried] = useState(false);
+  return (
+    <form noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); const form = e.currentTarget; if (!name.trim()) { form.querySelector('input')?.focus(); return; } if (stopAtBad(form)) return; update((s) => D.addProfile(s, name, { kenn, accent }, STARTERS.filter((i) => picked.includes(i.id)).map(D.tileFromPool), base)); props.onDone(); }}>
+      <label className="field">Dein Name<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" aria-invalid={tried && !name.trim()} /></label>
+      {tried && !name.trim() && <p className="err" role="alert">Bitte einen Namen eingeben.</p>}
+      {es && <p className="took"><Icon name="check" size={18} /> Name, Avatar und Farben kommen aus deinem E-Sources-Profil. Du kannst alles ändern.</p>}
+      <AvatarPick name={name} kenn={kenn} onChange={setKenn} />
+      <AccentPick value={accent} onChange={setAccent} />
+      <h3>Über dich</h3>
+      <p className="hint hint--left">Freiwillig und jederzeit im Menü zu ändern. Daraus rechnet ES-zen später deine Grundwerte aus; noch wertet die App nichts aus.</p>
+      <BaseFields base={base} today={today} onChange={setBase} />
+      <h3>Kacheln zum Start</h3>
+      <p className="hint hint--left">Tippe an, was du oft einträgst. Du kannst auch ohne Kacheln beginnen und sie später anlegen.</p>
+      {CATS.map((c) => (
+        <fieldset key={c.id} className="chips"><legend>{c.name}</legend>
+          {STARTERS.filter((i) => i.cat === c.id).map((i) => <button key={i.id} type="button" className="chip" aria-pressed={picked.includes(i.id)} onClick={() => setPicked(picked.includes(i.id) ? picked.filter((x) => x !== i.id) : [...picked, i.id])}>{i.name}</button>)}
+        </fieldset>
+      ))}
+      <button className="go">{picked.length ? `Beginnen mit ${picked.length} ${picked.length === 1 ? 'Kachel' : 'Kacheln'}` : 'Ohne Kacheln beginnen'}</button>
+    </form>
+  );
+}
+
+const num = (t: string): number | null => { const n = Number(t.replace(',', '.').replace(/[^\d.]/g, '')); return t.trim() && Number.isFinite(n) && n > 0 ? n : null; };
+/** Zahl, die beim Verlassen des Felds gespeichert wird; Unpassendes wird gezeigt und nicht übernommen */
+function NumField(props: { label: string; value: number | undefined; min: number; max: number; unit: string; onChange: (n: number | undefined) => void }) {
+  const show = props.value === undefined ? '' : String(props.value).replace('.', ',');
+  const [text, setText] = useState(show);
+  const n = num(text);
+  const bad = !!text.trim() && (n === null || n < props.min || n > props.max);
+  return (
+    <div>
+      <label className="field">{props.label}<input value={text} inputMode="decimal" autoComplete="off" aria-invalid={bad} onChange={(e) => { const t = e.target.value; setText(t); const x = num(t); if (!t.trim()) props.onChange(undefined); else if (x !== null && x >= props.min && x <= props.max) props.onChange(x); }} /></label>
+      {bad && <p className="err" role="alert">Bitte eine Zahl zwischen {props.min} und {props.max} {props.unit}.</p>}
+    </div>
+  );
+}
+
+/** Grunddaten (Z1) – dieselben Fragen beim ersten Öffnen und im Profil */
+function BaseFields(props: { base: D.Base; today: string; onChange: (f: (b: D.Base) => D.Base) => void }) {
+  const { base: b, today } = props;
+  const set = (part: Partial<D.Base>) => props.onChange((x) => ({ ...x, ...part }));
+  return (
+    <>
+      <div className="nutri">
+        <NumField label="Geburtsjahr" value={b.birthYear} min={1900} max={Number(today.slice(0, 4))} unit="" onChange={(birthYear) => set({ birthYear })} />
+        <NumField label="Größe (cm)" value={b.height} min={50} max={250} unit="cm" onChange={(height) => set({ height })} />
+        <NumField key={today} label="Gewicht heute (kg)" value={b.weights.find((w) => w.day === today)?.kg} min={20} max={400} unit="kg" onChange={(kg) => props.onChange((x) => D.setWeight(x, today, kg ?? null))} />
+      </div>
+      {b.weights.some((w) => w.day !== today) && (
+        <details className="more"><summary>Gewicht bisher ({b.weights.length})</summary>
+          <ul className="order">{[...b.weights].reverse().map((w) => <li key={w.day}><span>{D.dayName(w.day, today)}: {de(w.kg)} kg</span><button type="button" className="round" aria-label={`Gewicht vom ${D.dayName(w.day, today)} entfernen`} title="Entfernen" onClick={() => props.onChange((x) => D.setWeight(x, w.day, null))}><Icon name="trash" size={18} /></button></li>)}</ul>
+        </details>
+      )}
+      <Chips label="Geschlecht (nur für die Formel)" options={['Weiblich', 'Männlich']} value={b.sex === 'w' ? 'Weiblich' : b.sex === 'm' ? 'Männlich' : ''} onChange={(v) => set({ sex: v === 'Weiblich' ? 'w' : v ? 'm' : undefined })} />
+      <Choices label="Wie sieht ein normaler Tag bei dir aus?" sub="Ohne Sport und Spaziergänge – die trägst du unter „Bewegung“ ein. Nimm, was am ehesten passt." options={D.ACTIVITY} value={b.activity} onChange={(activity) => set({ activity })} />
+    </>
+  );
+}
+/** Steht in einem Feld etwas Unpassendes? Dann dorthin springen statt es still wegzulassen. */
+function stopAtBad(root: ParentNode | null | undefined): boolean {
+  const bad = root?.querySelector<HTMLElement>('input[aria-invalid="true"]');
+  bad?.focus();
+  return !!bad;
+}
+
+export function ProfileSheet(props: { profile: D.Profile; today: string; onClose: () => void; onBack: () => void }) {
+  const { profile: p, today } = props;
+  const edit = (f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, p.id, f));
+  const [name, setName] = useState(p.name);
+  const [sure, setSure] = useState(false);
+  const es = fromES();
+  const [done, setDone] = useState(false);
+  const save = () => { if (done || stopAtBad(document.querySelector('dialog.sheet'))) return; setDone(true); window.setTimeout(props.onClose, 600); };
+  return (
+    <Sheet title="Profil und Grunddaten" onClose={props.onClose} onBack={props.onBack} foot={<button type="button" className="go" onClick={save}>{done ? 'Gespeichert ✓' : 'Speichern'}</button>}>
+      <label className="field">Name<input value={name} autoComplete="off" onChange={(e) => { setName(e.target.value); if (e.target.value.trim()) edit((x) => ({ ...x, name: e.target.value.trim() })); }} onBlur={() => setName(p.name)} /></label>
+      <AvatarPick name={p.name} kenn={p.kenn} onChange={(kenn) => edit((x) => ({ ...x, kenn }))} />
+      <AccentPick value={p.accent} onChange={(accent) => edit((x) => ({ ...x, accent }))} />
+      {es && <button type="button" className="btn btn--wide" onClick={() => { update((s) => ({ ...D.editProfile(s, p.id, (x) => ({ ...x, kenn: es.kenn, accent: es.accent })), look: es.look })); }}><Icon name="import" size={18} /> Avatar und Farben aus E-Sources übernehmen</button>}
+      <h3>Grunddaten</h3>
+      <p className="hint hint--left">Alles ist freiwillig. Noch wertet die App nichts aus; die Angaben braucht erst der Teil „Ziele“.</p>
+      <BaseFields base={p.base} today={today} onChange={(f) => edit((x) => ({ ...x, base: f(x.base) }))} />
+      <h3>Anzeige</h3>
+      <label className="check"><input type="checkbox" checked={!!p.numbers} onChange={(e) => edit((x) => ({ ...x, numbers: e.target.checked }))} /> Nährwerte beim Eintragen zeigen, wenn welche hinterlegt sind</label>
+      <h3>Profil löschen</h3>
+      {sure ? (
+        <div className="ask" role="group" aria-label="Profil wirklich löschen?">
+          <p>„{p.name}“ mit {p.entries.length} {p.entries.length === 1 ? 'Eintrag' : 'Einträgen'} löschen? Das lässt sich nicht zurückholen. Sichere vorher eine Datei, wenn du unsicher bist.</p>
+          <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button>
+          <button type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
+        </div>
+      ) : <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" size={18} /> Dieses Profil löschen …</button>}
+    </Sheet>
+  );
+}
+
+/** Datei wählen und laden; bei vorhandenem Profil erst fragen */
+export function LoadFile(props: { state: D.State; onDone?: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<D.ZenFile | null>(null);
+  const [msg, setMsg] = useState('');
+  const take = (f: D.ZenFile, how: 'add' | 'replace') => { update((s) => D.loadFile(s, f, how)); setFile(null); setMsg(`„${f.profile.name}“ ist geladen.`); props.onDone?.(); };
+  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    const x = D.readFile(await f.text());
+    if (!x) { setFile(null); setMsg('Das ist keine Datei aus ES-zen. Es wurde nichts geändert.'); return; }
+    setMsg('');
+    if (props.state.profiles.some((p) => p.id === x.profile.id)) setFile(x); else take(x, 'add');
+  };
+  return (
+    <div>
+      <button type="button" className="btn btn--wide" onClick={() => input.current?.click()}><Icon name="import" size={18} /> Datei laden …</button>
+      <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => void pick(e)} />
+      {file && (
+        <div className="ask" role="group" aria-label="Wie laden?">
+          <p>Das Profil „{file.profile.name}“ gibt es hier schon. Die Datei hat {file.profile.entries.length} Einträge.</p>
+          <button type="button" className="btn" autoFocus onClick={() => take(file, 'add')}>Ergänzen – nichts geht verloren</button>
+          <button type="button" className="btn" onClick={() => take(file, 'replace')}>Ersetzen – der Stand der Datei gilt</button>
+          <button type="button" className="btn btn--quiet" onClick={() => setFile(null)}>Nicht laden</button>
+        </div>
+      )}
+      <p className="hint hint--left" role="status">{msg}</p>
+    </div>
+  );
+}
+
+const PHONES = [['112', 'Notruf', 'bei akuter Gefahr, überall und kostenlos'], ['0800 1110111', 'Telefonseelsorge', 'kostenlos, rund um die Uhr, anonym'], ['0800 1110222', 'Telefonseelsorge, zweite Nummer', 'kostenlos, rund um die Uhr, anonym']] as const;
+export function HelpSheet(props: { onClose: () => void; onBack: () => void }) {
+  return (
+    <Sheet title="Wenn es zu viel wird" onClose={props.onClose} onBack={props.onBack}>
+      <p>Du musst das nicht allein tragen. Hier erreichst du sofort einen Menschen:</p>
+      <ul className="phones">{PHONES.map(([n, who, what]) => <li key={n}><a href={`tel:${n.replace(/ /g, '')}`}><b>{n}</b><span>{who}</span><small>{what}</small></a></li>)}</ul>
+      <p className="hint hint--left">Die Nummern gelten in Deutschland. ES-zen ersetzt keine ärztliche oder therapeutische Behandlung.</p>
+    </Sheet>
+  );
+}
+
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help') => void }) {
+  const { state, profile } = props;
+  const [msg, setMsg] = useState('');
+  const save = async () => {
+    const how = await shareOrDownload(new Blob([JSON.stringify(D.fileOf(state, profile), null, 1)], { type: 'application/json' }), D.fileName(profile));
+    setMsg(how === 'saved' ? 'Datei gesichert ✓' : '');
+    window.setTimeout(() => setMsg(''), 2000);
+  };
+  return (
+    <Sheet title="Menü" sub={profile.name} onClose={props.onClose}>
+      <h3>Profil</h3>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('profile')}><Icon name="profile" size={18} /> Profil und Grunddaten</button>
+      {state.profiles.length > 1 && (
+        <fieldset className="chips"><legend>Profil wechseln</legend>
+          {state.profiles.map((p) => <button key={p.id} type="button" className="chip" aria-pressed={p.id === profile.id} onClick={() => update((s) => ({ ...s, active: p.id }))}><Avatar p={p} size={24} />{p.name}</button>)}
+        </fieldset>
+      )}
+      <button type="button" className="btn btn--wide" onClick={() => props.go('new')}><Icon name="plus" size={18} /> Neues Profil für eine andere Person</button>
+      <h3>Einträge und Kacheln</h3>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
+      {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
+      <h3>Sichern</h3>
+      <p className="hint hint--left">Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Löschst du die Browserdaten, sind sie weg – sichere deshalb ab und zu eine Datei. Sie ist nicht verschlüsselt.</p>
+      <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>
+      <p className="sr" role="status">{msg}</p>
+      <LoadFile state={state} />
+      <h3>Darstellung</h3>
+      <ModeDial small label="Darstellung" options={[{ id: 'auto', name: 'Wie das Gerät' }, { id: 'light', name: 'Hell' }, { id: 'dark', name: 'Dunkel' }]} value={state.look} onChange={(look) => update((s) => ({ ...s, look }))} />
+      <h3>Hilfe</h3>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('help')}><Icon name="help" size={18} /> Wenn es zu viel wird</button>
+    </Sheet>
+  );
+}

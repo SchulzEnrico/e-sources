@@ -22,6 +22,7 @@ E-Sources ist ein Source Desk aus Fenstern (Desks, Slots, Portale) für Quellen,
 12. Bedienung mit der Tastatur
 13. Begriffe
 14. Änderungsverzeichnis
+15. ES-zen – Ernährung und mentale Balance (eigene App)
 
 ## 1. Erste Schritte
 
@@ -897,6 +898,28 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 
 **Abb. 12 – Netzplan mit Puffer (ab V177):** 1 Netzplan – Vorgänge als Kästen (oben frühester Anfang, Dauer, frühestes Ende; unten spätester Anfang, Puffer, spätestes Ende) mit Pfeilen zu den Nachfolgern · 2 Kritischer Pfad – Kästen ohne Puffer · 3 Puffer im Kasten eines nicht kritischen Vorgangs.
 
+## 15. ES-zen – Ernährung und mentale Balance (eigene App)
+
+ES-zen ist eine eigene kleine App neben E-Sources (ab A353, Stufe 1 von 5). Adresse: `schulzenrico.github.io/e-sources/es-zen/`. In E-Sources legst du sie als Source in die Library (Adresse einfügen, oder Einstellungen › Profil & Beispiele › „Beispiel-Sources“) und öffnest sie in einem Portal. Die Daten sind getrennt: ES-zen hat einen eigenen Speicher.
+
+**Als App aufs Gerät:** iPhone und iPad: Seite in Safari öffnen, Teilen › „Zum Home-Bildschirm“. Mac: in Safari Ablage › „Zum Dock hinzufügen“, in Chrome über das Installieren-Symbol in der Adresszeile. Nach dem ersten Öffnen läuft ES-zen auch ohne Internet.
+
+**Erstes Öffnen:** Gibt es in E-Sources im selben Browser schon ein Profil, sind Name, Avatar, Akzentfarbe und Hell/Dunkel von dort übernommen – alles änderbar, später auch über Menü › Profil › „Avatar und Farben aus E-Sources übernehmen“. Dazu Angaben über dich (Geburtsjahr, Größe, Gewicht, Geschlecht für die Formel, normaler Tag – alles freiwillig) und, wenn du magst, ein paar Kacheln zum Start. Ohne Auswahl beginnst du mit leeren Bereichen. Hast du schon eine Datei, lädst du sie ganz unten.
+
+**Eintragen:** Das Umschalt-Rad wählt den Bereich **Essen · Trinken · Bewegung · Befinden** (wischen, klicken, Mausrad oder Pfeiltasten). Kachel antippen, Menge und Uhrzeit am Scrollrad einstellen, „Eintragen“. Die Uhrzeit steht auf jetzt, die letzte Menge wird vorgeschlagen. Hat eine Kachel mehrere Einheiten (Scheiben oder Gramm, Kilometer oder Minuten), wählst du sie am oberen Rad; die Menge wird umgerechnet, wo das geht. „Wie ging es?“, Anstrengung (leicht: Singen ginge noch · mittel: Reden geht, Singen nicht · stark: nur einzelne Wörter) und Notiz sind freiwillig. **Schlaf** steht unter Befinden: zu Bett, auf, Dauer.
+
+**„Dazu“ (Essen und Trinken):** Chips mit Dip, Brot mit Butter, Kaffee mit Hafermilch. Vorschläge antippen oder „Anderes suchen“; eigene Produkte stehen vorn. Jedes „Dazu“ hat seine eigene Menge; Getränk in Getränk stellst du als Anteil ein, von „ein kleiner Schuss“ bis „drei Viertel“. Beim nächsten Mal ist es wieder so vorgeschlagen.
+
+**Kacheln:** Unter den Kacheln stehen in jedem Bereich zwei Knöpfe. **„Aus der Liste wählen“** öffnet den Pool mit über 300 Lebensmitteln und Getränken, Aktivitäten und Befinden, mit Suche. Noch einmal tippen nimmt die Kachel weg – Einträge bleiben. **„Eigenes Produkt anlegen“** (bei den anderen Bereichen: Getränk, Aktivität, Befinden) öffnet direkt das Formular. **„Nährwerttabelle fotografieren“** füllt die Werte aus dem Foto (etwa 5 Sekunden, beim ersten Mal länger; das Foto bleibt auf dem Gerät und wird nicht gespeichert). Vergleiche sie mit dem Foto: Unsicheres ist mit „bitte prüfen“ markiert, nicht Lesbares bleibt leer. Von Hand geht es ebenso. Eigene Produkte stehen allen Profilen auf dem Gerät zur Auswahl. **Kachel lange drücken** (Maus: Rechtsklick) öffnet ihr Menü: Eintragen, Anpassen (Name, Größe deiner Tasse oder Scheibe, Nährwerte), nach vorn, nach hinten, Entfernen. Alle auf einmal: „Kacheln ordnen oder entfernen“ unter den Kacheln – das ist auch der Weg ohne Maus und Finger.
+
+**Tagesansicht:** Alles vom Tag nach Uhrzeit. Antippen ändert oder löscht; „Rückgängig“ steht 2 Sekunden an der Stelle, danach geht es über das Menü oder Strg/⌘+Z. Die Pfeile oder der Kalender wechseln den Tag, auch zum Nachtragen. Die **Kurznotiz zum Tag** speichert beim Tippen.
+
+**Textfelder** haben keine Längengrenze und wachsen mit. **„Einsprechen“** schreibt an die Schreibmarke; erkannt wird nur auf dem Gerät (derzeit Chrome am Rechner). Wo der Browser das nicht kann, steht es am Knopf – auf iPhone und iPad nimmst du das Mikrofon der Tastatur.
+
+**Menü (oben rechts):** Profil und Grunddaten (alles freiwillig, noch ohne Auswertung; der normale Tag in fünf Stufen mit Beispielen, von „Fast nur sitzen oder liegen“ bis „Körperlich schwere Arbeit“ – ohne Sport; **„Speichern“** steht immer unten im Fenster), Profil wechseln, neues Profil, Kacheln ordnen, **Als Datei sichern**, Datei laden (ergänzen oder ersetzen), Darstellung (Dunkel ab Werk, Hell, wie das Gerät), Avatar und Akzentfarbe wie in E-Sources mit Farbmischer und Bild (unter „Profil und Grunddaten“), „Wenn es zu viel wird“ mit Notruf und Telefonseelsorge.
+
+**Wichtig:** Die Einträge liegen nur in diesem Browser auf diesem Gerät, bis der Abgleich kommt (Stufe 5). Sichere ab und zu eine Datei. Sie ist nicht verschlüsselt.
+
 ## 14. Änderungsverzeichnis
 
 | Version | Datum | Abschnitt | Änderung |
@@ -1140,3 +1163,4 @@ Die Bilder in der App und hier im Handbuch kommen aus derselben Zeichnung (in de
 - V348 (12.12.): Präsentationsfassung, CRM-Sicht: Rang (Paarvergleich), Scoring-Tabelle und Eisenhower-Matrix stehen immer gleichzeitig da. Scoring: Anzahl Rückmeldungen 0,3 · Kundenwert der Geber (A = 5, B = 3, C = 1) 0,3 · Wirkung auf den NPS (1 + Zahl der Kritiker) 0,2 · Aufwand (5 = wenig) 0,2; Score = Summe aus Punkte × Gewicht. Eisenhower rechnet aus den Teil-Scores (dringend = Ø Anzahl + NPS-Wirkung, wichtig = Ø Kundenwert + Aufwand, hoch ab 3,0). Nach einer neuen Rückmeldung zeigt das Thema „neu“ und den alten Wert.
 - V351 (12.12.): Präsentationsfassung: Vortragsfolien (Schrittbilder mit Verblassen) und Countdown 30:00 auf einem Bildschirm, Wechsel Folien ↔ Live mit L/F (Rücksprung auf die Folie danach), Reservefolien R1–R6 über R. Timer übersteht Neuladen und „Demo zurücksetzen“. „↺ Neu starten“ (N) setzt Folien, Timer und Beispieldaten zurück und schaltet ins Vollbild (V); ‹ › zum Blättern mit der Maus.
 - A352 (13.12.): Präsentationsfassung: Timer zählt vorwärts (0:00 → 30:00 und weiter) wie der Spickzettel; die Soll-Anzeige sagt die Regel dazu („→ Happen erzählen“ · „im Plan“ · „→ weglassen“) und verschwindet in schmalen Fenstern nicht mehr, sondern steht dort als Kurzform (Beamer mit 1024 Pixeln, Laptops mit 150 %).
+- A353 (16.12.): **ES-zen** Stufe 1 als eigene App (Kapitel 15): Profile, Eintragen mit Scrollrad, Pool mit über 300 Lebensmitteln, Tagesansicht, Datei sichern und laden. E-Sources: ES-zen in den Beispiel-Sources (Kategorie „Gesundheit“).

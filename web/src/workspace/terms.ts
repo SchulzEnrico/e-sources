@@ -7580,7 +7580,7 @@ export const MENU_TEXT = {
   sortHelp: 'Sortierhilfe …',
   profile: 'Profil …',
   samples: 'Beispiel-Sources anlegen',
-  samplesAdded: (n: number) => `${n} Beispiel-Sources in 5 Kategorien angelegt – zu finden in der Library unter „Alle“.`,
+  samplesAdded: (n: number) => `${n} Beispiel-Sources in 6 Kategorien angelegt – zu finden in der Library unter „Alle“.`,
   samplesAll: 'Die Beispiel-Sources sind schon alle da.',
   tourStart: 'Tour starten',
   tourBasics: 'Tour „Bedienung im Detail“',

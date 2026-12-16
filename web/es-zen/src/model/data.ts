@@ -1,0 +1,269 @@
+/**
+ * A353 (F-282): Datenmodell von ES-zen – reine Funktionen, kein Browser. Alles ist unveränderlich (neuer Stand je Schritt).
+ * Profile sind getrennt (P1); eigene Produkte (`foods`) gelten für alle Profile auf diesem Gerät (N8).
+ */
+import { parseProfile } from '../../../src/workspace/profile';
+import { type PoolItem, poolById } from './pool';
+import values from './poolValues.json';
+import { type Cat, UNITS, type Val, qty } from './units';
+
+export const NUTRIENTS = [
+  ['kcal', 'Energie', 'kcal'], ['fett', 'Fett', 'g'], ['gesf', 'davon gesättigte Fettsäuren', 'g'], ['kh', 'Kohlenhydrate', 'g'],
+  ['zucker', 'davon Zucker', 'g'], ['ballast', 'Ballaststoffe', 'g'], ['eiweiss', 'Eiweiß', 'g'], ['salz', 'Salz', 'g'],
+] as const;
+export type NutrientId = (typeof NUTRIENTS)[number][0];
+export type Nutrients = Partial<Record<NutrientId, Val>>;
+
+/** Eigenes Produkt (N1b/N3): Werte je 100 g bzw. 100 ml, jedes Feld darf fehlen */
+export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; portion?: { unit: string; amount: number }; created: number; changed?: number }
+/** Kachel eines Profils; `ref` = Lebensmittel aus dem Pool oder eigenes Produkt */
+export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number> }
+/** `part` = Anteil in Prozent am ganzen Getränk (Getränk in Getränk), sonst eigene Menge */
+export interface Add { name: string; ref?: string; part?: number; amount?: number; unit?: string }
+/** Anteile fürs Rad (in Prozent) – in Worten, wie man es einschenkt */
+export const PARTS: [number, string][] = [[5, 'ein kleiner Schuss'], [10, 'ein Schuss'], [25, 'ein Viertel'], [33, 'ein Drittel'], [40, 'knapp die Hälfte'], [50, 'die Hälfte'], [67, 'zwei Drittel'], [75, 'drei Viertel']];
+export const partName = (part: number): string => PARTS.find(([p]) => p === part)?.[1] ?? `${part} %`;
+const DATIVE: Record<string, string> = { 'ein kleiner Schuss': 'einem kleinen Schuss', 'die Hälfte': 'der Hälfte', 'knapp die Hälfte': 'knapp der Hälfte', 'zwei Drittel': 'zwei Dritteln', 'drei Viertel': 'drei Vierteln' };
+export const addText = (a: Add): string => (a.part !== undefined ? `${DATIVE[partName(a.part)] ?? partName(a.part).replace(/^ein /, 'einem ')} ${a.name}` : `${a.name} (${qty(a.amount, a.unit ?? '')})`);
+export const addsText = (l: Add[]): string => `mit ${l.map(addText).join(' und ')}`;
+export interface Sleep { to: string; up: string; how?: string }
+export interface Entry {
+  id: string; day: string; cat: Cat; name: string; unit: string; amount: number | null; time: string;
+  /** Tageszeit in Worten statt Uhrzeit (aus dem Prototyp) und ihre Sortierung */
+  label?: string; sort?: string;
+  /** „Dazu“: Chips mit Dip, Brot mit Butter, Kaffee mit Hafermilch */
+  adds?: Add[];
+  /** g bzw. ml je Einheit, wenn die Kachel angepasst ist (z. B. große Tasse) */
+  per?: number;
+  how?: string; effort?: number; note?: string; ref?: string; sleep?: Sleep; created: number; changed?: number;
+}
+export interface Weight { day: string; kg: number }
+export interface Base { birthYear?: number; height?: number; weights: Weight[]; sex?: 'w' | 'm'; activity?: ActivityId }
+/**
+ * Alltagsaktivität in fünf Stufen nach den PAL-Werten der DGE (Physical Activity Level). `pal` ist die untere Grenze der
+ * Spanne und wird erst mit den Zielen (Stufe 2) benutzt. Ohne Sport – der zählt über die Einträge unter „Bewegung“.
+ */
+export const ACTIVITY = [
+  { id: 'ruhend', name: 'Fast nur sitzen oder liegen', hint: 'z. B. krank, bettlägerig oder kaum unterwegs', pal: 1.2 },
+  { id: 'sitzend', name: 'Überwiegend sitzen', hint: 'z. B. Büro oder Kurs am Schreibtisch, kurze Wege', pal: 1.4 },
+  { id: 'gemischt', name: 'Sitzen, dazwischen gehen und stehen', hint: 'z. B. Schreibtisch und Termine, Labor, viel mit dem Auto unterwegs', pal: 1.6 },
+  { id: 'stehend', name: 'Überwiegend gehen und stehen', hint: 'z. B. Verkauf, Pflege, Gastronomie, Handwerk, Haushalt mit Kindern', pal: 1.8 },
+  { id: 'schwer', name: 'Körperlich schwere Arbeit', hint: 'z. B. Bau, Landwirtschaft, Umzüge', pal: 2.0 },
+] as const;
+export type ActivityId = (typeof ACTIVITY)[number]['id'];
+/** Avatar wie in E-Sources: Kennfarbe (fest oder gemischt) oder Bild */
+export interface Kenn { color?: number; hex?: string; photo?: string }
+export interface Profile {
+  id: string; name: string; kenn: Kenn; accent: string; /** angelegt, bevor es den Avatar gab */ plain?: true; created: number; base: Base; tiles: Tile[]; entries: Entry[];
+  /** Kurznotiz je Tag (M3) */
+  notes: Record<string, string>;
+  /** Nährwerte beim Eintragen zeigen – ab Werk aus */
+  numbers?: boolean;
+}
+export type Look = 'auto' | 'light' | 'dark';
+export interface State { v: 1; active: string | null; profiles: Profile[]; foods: Food[]; look: Look; changed: number; trash?: { profile: string; entry: Entry } }
+
+export const EMPTY: State = { v: 1, active: null, profiles: [], foods: [], look: 'dark', changed: 0 };
+export const ACCENT_DEFAULT = '#e4522c'; // Rot des Portfolios
+export const newId = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// ---------------------------------------------------------------- Tage und Uhrzeiten (Ortszeit)
+const p2 = (n: number) => String(n).padStart(2, '0');
+export const dayKey = (d: Date): string => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+/** 12 Uhr mittags – so verschiebt die Zeitumstellung keinen Tag */
+export const dayDate = (k: string): Date => { const [a, b, c] = k.split('-').map(Number) as [number, number, number]; return new Date(a, b - 1, c, 12); };
+export const addDays = (k: string, n: number): string => { const d = dayDate(k); d.setDate(d.getDate() + n); return dayKey(d); };
+export const clock = (d: Date): string => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+export function dayName(k: string, today: string, long = true): string {
+  if (k === today) return 'Heute';
+  if (k === addDays(today, -1)) return 'Gestern';
+  return dayDate(k).toLocaleDateString('de-DE', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'numeric' });
+}
+/** Schlafdauer in Minuten; über Mitternacht hinweg */
+export function sleepMinutes(s: Sleep): number {
+  const m = (t: string) => { const [h, n] = t.split(':').map(Number) as [number, number]; return h * 60 + n; };
+  return (m(s.up) - m(s.to) + 1440) % 1440;
+}
+export const hours = (min: number): string => `${Math.floor(min / 60)} Std.${min % 60 ? ` ${min % 60} Min.` : ''}`;
+
+// ---------------------------------------------------------------- Lesen
+export const activeProfile = (s: State): Profile | null => s.profiles.find((p) => p.id === s.active) ?? null;
+/** Nach Uhrzeit; ohne Uhrzeit ans Ende, bei Gleichstand wie angelegt */
+export const entriesOf = (p: Profile, day: string): Entry[] =>
+  p.entries.filter((e) => e.day === day).sort((a, b) => (a.time || a.sort || '99').localeCompare(b.time || b.sort || '99') || a.created - b.created);
+/** Letzter Eintrag derselben Kachel – seine Menge und Einheit werden vorgeschlagen (F1) */
+export function lastOf(p: Profile, name: string, cat: Cat): Entry | null {
+  let last: Entry | null = null;
+  for (const e of p.entries) if (e.name === name && e.cat === cat && e.amount != null && (!last || e.created > last.created)) last = e;
+  return last;
+}
+/** Tage mit Einträgen oder Kurznotiz, neueste zuerst */
+export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
+
+// ---------------------------------------------------------------- Ändern
+const now = () => Date.now();
+const touch = (s: State, part: Partial<State>): State => ({ ...s, ...part, changed: now() });
+export const editProfile = (s: State, id: string, f: (p: Profile) => Profile): State => touch(s, { profiles: s.profiles.map((p) => (p.id === id ? f(p) : p)) });
+export function addProfile(s: State, name: string, face: { kenn: Kenn; accent: string }, tiles: Tile[] = [], base: Base = { weights: [] }): State {
+  const p: Profile = { id: newId(), name: name.trim(), ...face, created: now(), base, tiles, entries: [], notes: {} };
+  return touch(s, { profiles: [...s.profiles, p], active: p.id });
+}
+export function removeProfile(s: State, id: string): State {
+  const profiles = s.profiles.filter((p) => p.id !== id);
+  return touch(s, { profiles, active: s.active === id ? (profiles[0]?.id ?? null) : s.active, ...(s.trash?.profile === id ? { trash: undefined } : {}) });
+}
+export const putEntry = (s: State, pid: string, e: Entry): State =>
+  editProfile(s, pid, (p) => ({ ...p, entries: p.entries.some((x) => x.id === e.id) ? p.entries.map((x) => (x.id === e.id ? { ...e, changed: now() } : x)) : [...p.entries, e] }));
+/** Löschen merkt sich den letzten Eintrag – „Rückgängig“ geht am Ort (2 s) und später über das Menü */
+export function dropEntry(s: State, pid: string, id: string): State {
+  const e = s.profiles.find((p) => p.id === pid)?.entries.find((x) => x.id === id);
+  if (!e) return s;
+  return { ...editProfile(s, pid, (p) => ({ ...p, entries: p.entries.filter((x) => x.id !== id) })), trash: { profile: pid, entry: e } };
+}
+export function undoDrop(s: State): State {
+  const t = s.trash;
+  if (!t || !s.profiles.some((p) => p.id === t.profile)) return s;
+  return { ...putEntry(s, t.profile, t.entry), trash: undefined };
+}
+export const tileFromPool = (i: PoolItem): Tile => ({ id: newId(), cat: i.cat, name: i.name, units: i.units, ref: i.id });
+export const foodUnits = (f: Food): string[] => [...(f.portion ? [f.portion.unit] : []), f.base];
+export const tileFromFood = (f: Food): Tile => ({ id: newId(), cat: f.cat, name: f.name, units: foodUnits(f), ref: f.id });
+export const sameTile = (a: Tile, b: { name: string; cat: Cat }): boolean => a.cat === b.cat && a.name === b.name;
+export const addTile = (s: State, pid: string, t: Tile): State => editProfile(s, pid, (p) => (p.tiles.some((x) => sameTile(x, t)) ? p : { ...p, tiles: [...p.tiles, t] }));
+export const removeTile = (s: State, pid: string, id: string): State => editProfile(s, pid, (p) => ({ ...p, tiles: p.tiles.filter((t) => t.id !== id) }));
+/** Kachel innerhalb ihres Bereichs verschieben (F3) */
+export function moveTile(s: State, pid: string, id: string, dir: -1 | 1): State {
+  return editProfile(s, pid, (p) => {
+    const t = p.tiles.find((x) => x.id === id);
+    if (!t) return p;
+    const mine = p.tiles.filter((x) => x.cat === t.cat);
+    const other = mine[mine.indexOf(t) + dir];
+    if (!other) return p;
+    return { ...p, tiles: p.tiles.map((x) => (x === t ? other : x === other ? t : x)) };
+  });
+}
+/** Eigenes Produkt anlegen oder ändern; Kacheln, die darauf zeigen, ziehen mit */
+export function putFood(s: State, f: Food): State {
+  const foods = s.foods.some((x) => x.id === f.id) ? s.foods.map((x) => (x.id === f.id ? { ...f, changed: now() } : x)) : [...s.foods, f];
+  return touch(s, { foods, profiles: s.profiles.map((p) => ({ ...p, tiles: p.tiles.map((t) => (t.ref === f.id ? { ...t, name: f.name, cat: f.cat, units: foodUnits(f) } : t)) })) });
+}
+export function setWeight(b: Base, day: string, kg: number | null): Base {
+  const rest = b.weights.filter((w) => w.day !== day);
+  return { ...b, weights: kg == null ? rest : [...rest, { day, kg }].sort((x, y) => x.day.localeCompare(y.day)) };
+}
+
+// ---------------------------------------------------------------- Nährwerte
+/** Werte je 100 g/ml und Gewicht je Einheit zu einer Kachel bzw. einem Eintrag */
+export function foodInfo(s: Pick<State, 'foods'>, ref: string | undefined): { per100?: Nutrients; gram: (unit: string) => number | null } | null {
+  const f = s.foods.find((x) => x.id === ref);
+  if (f) return { per100: f.per100, gram: (u) => (u === f.base ? 1 : f.portion?.unit === u ? f.portion.amount : null) };
+  const p = poolById(ref);
+  if (!p?.base) return null;
+  return { per100: (values as Record<string, Nutrients>)[p.name], gram: (u) => (u === p.base ? 1 : (p.per[u] ?? null)) };
+}
+/** Nährwerte einer Menge; „unter“-Werte zählen als 0, fehlende bleiben weg (nicht 0) */
+export function nutrientsOf(per100: Nutrients | undefined, grams: number | null): Partial<Record<NutrientId, number>> {
+  const out: Partial<Record<NutrientId, number>> = {};
+  if (!per100 || grams == null) return out;
+  for (const [id] of NUTRIENTS) { const x = per100[id]; if (x) out[id] = Math.round((x.lt ? 0 : x.v) * grams) / 100; }
+  return out;
+}
+
+/** Summe mit allem „Dazu“. Fehlt ein Wert bei einem Teil, bleibt er weg – lieber keine Zahl als eine zu niedrige. */
+export function sumNutrients(parts: { per100?: Nutrients; grams: number | null }[]): Partial<Record<NutrientId, number>> {
+  const each = parts.map((p) => nutrientsOf(p.per100, p.grams));
+  return Object.fromEntries(NUTRIENTS.flatMap(([id]) => (each.length && each.every((e) => e[id] !== undefined) ? [[id, Math.round(each.reduce((a, e) => a + e[id]!, 0) * 100) / 100]] : [])));
+}
+/** Hauptteil und „Dazu“ mit Gewicht: ein Anteil geht vom Getränk ab, eine eigene Menge kommt hinzu */
+export function partsOf(s: Pick<State, 'foods'>, ref: string | undefined, grams: number | null, adds: Add[]): { per100?: Nutrients; grams: number | null }[] {
+  const share = adds.reduce((a, x) => a + (x.part ?? 0), 0);
+  return [
+    { per100: foodInfo(s, ref)?.per100, grams: grams == null ? null : (grams * Math.max(0, 100 - share)) / 100 },
+    ...adds.map((a) => { const i = foodInfo(s, a.ref); const g = a.part !== undefined ? (grams == null ? null : (grams * a.part) / 100) : (i?.gram(a.unit ?? '') ?? null); return { per100: i?.per100, grams: a.part !== undefined || g == null ? g : g * (a.amount ?? 0) }; }),
+  ];
+}
+export const editTile = (s: State, pid: string, t: Tile): State => editProfile(s, pid, (p) => ({ ...p, tiles: p.tiles.map((x) => (x.id === t.id ? t : x)) }));
+/** Gelöschte Kachel an ihre alte Stelle zurück */
+export const insertTile = (s: State, pid: string, t: Tile, at: number): State => editProfile(s, pid, (p) => (p.tiles.some((x) => sameTile(x, t)) ? p : { ...p, tiles: [...p.tiles.slice(0, at), t, ...p.tiles.slice(at)] }));
+
+// ---------------------------------------------------------------- Datei (P2, N9)
+export interface ZenFile { app: 'es-zen'; v: 1; saved: string; profile: Profile; foods: Food[] }
+export const fileOf = (s: State, p: Profile, at = new Date()): ZenFile => {
+  const refs = new Set([...p.tiles.map((t) => t.ref), ...p.entries.map((e) => e.ref)]);
+  return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: p, foods: s.foods.filter((f) => refs.has(f.id)) };
+};
+export const fileName = (p: Profile, at = new Date()): string => `ES-zen_${p.name.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'Profil'}_${dayKey(at)}.json`;
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const str = (x: unknown): string => (typeof x === 'string' ? x : '');
+const CAT_IDS = ['essen', 'trinken', 'bewegung', 'befinden'];
+const isDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+const isTime = (x: unknown): x is string => typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+
+const cleanAdds = (x: unknown): Add[] | undefined => { const l = (Array.isArray(x) ? x : []).filter((a) => isObj(a) && str(a.name) && (a.part === undefined ? typeof a.amount === 'number' && str(a.unit) : Number(a.part) > 0 && Number(a.part) < 100)) as Add[]; return l.length ? l : undefined; };
+const cleanKenn = (x: unknown): Kenn => { const k = parseProfile(x); return { color: k?.color ?? 5, ...(k?.hex ? { hex: k.hex } : {}), ...(k?.photo ? { photo: k.photo } : {}) }; };
+/** Profil aus Datei oder Speicher prüfen: Unlesbares fällt weg, nichts stürzt ab */
+export function cleanProfile(x: unknown): Profile | null {
+  if (!isObj(x) || !str(x.id) || !str(x.name)) return null;
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter(isObj) : []);
+  const base = isObj(x.base) ? x.base : {};
+  return {
+    ...(x as unknown as Profile),
+    kenn: cleanKenn(x.kenn),
+    accent: /^#[0-9a-f]{6}$/i.test(str(x.accent)) ? str(x.accent).toLowerCase() : ACCENT_DEFAULT,
+    plain: isObj(x.kenn) ? undefined : true,
+    created: Number(x.created) || now(),
+    // „wenig/mittel/viel“ aus den ersten Stunden fällt weg: war uneindeutig, wird nicht geraten
+    base: { ...(base as unknown as Base), activity: ACTIVITY.find((a) => a.id === base.activity)?.id, weights: list(base.weights).filter((w) => isDay(w.day) && Number.isFinite(w.kg)) as unknown as Weight[] },
+    tiles: list(x.tiles).filter((t) => str(t.id) && str(t.name) && CAT_IDS.includes(str(t.cat)) && Array.isArray(t.units) && t.units.length > 0) as unknown as Tile[],
+    entries: list(x.entries).filter((e) => str(e.id) && isDay(e.day) && CAT_IDS.includes(str(e.cat)) && str(e.name)
+      && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
+      .map((e) => ({ ...e, adds: cleanAdds(e.adds), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
+    notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
+  };
+}
+const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]) : []);
+export function readFile(text: string): ZenFile | null {
+  try {
+    const x: unknown = JSON.parse(text);
+    if (!isObj(x) || x.app !== 'es-zen') return null;
+    const profile = cleanProfile(x.profile);
+    return profile ? { app: 'es-zen', v: 1, saved: str(x.saved), profile, foods: cleanFoods(x.foods) } : null;
+  } catch { return null; }
+}
+export function cleanState(x: unknown): State {
+  if (!isObj(x)) return EMPTY;
+  const profiles = (Array.isArray(x.profiles) ? x.profiles : []).map(cleanProfile).filter((p): p is Profile => !!p);
+  const trash = isObj(x.trash) && isObj(x.trash.entry) ? (x.trash as unknown as State['trash']) : undefined;
+  return { v: 1, profiles, foods: cleanFoods(x.foods), active: profiles.some((p) => p.id === x.active) ? str(x.active) : (profiles[0]?.id ?? null), look: x.look === 'light' || x.look === 'auto' ? x.look : 'dark', changed: Number(x.changed) || 0, ...(trash ? { trash } : {}) };
+}
+
+const age = (x: { created: number; changed?: number }) => x.changed ?? x.created;
+/** Ergänzen: gleiche Id → der neuere Stand gilt, Fehlendes kommt dazu, nichts geht verloren */
+function mergeBy<T extends { id: string }>(a: T[], b: T[], newer: (x: T, y: T) => boolean): T[] {
+  const inA = new Map(a.map((x) => [x.id, x]));
+  return [...a.map((x) => { const y = b.find((z) => z.id === x.id); return y && newer(y, x) ? y : x; }), ...b.filter((x) => !inA.has(x.id))];
+}
+/** Datei laden: neues Profil anlegen, vorhandenes ergänzen oder ersetzen (Frage stellt die Oberfläche) */
+export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
+  const old = s.profiles.find((p) => p.id === f.profile.id);
+  const foods = mergeBy(s.foods, f.foods, (y, x) => age(y) > age(x));
+  if (!old) return touch(s, { foods, profiles: [...s.profiles, f.profile], active: f.profile.id });
+  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? f.profile : p)), active: old.id });
+  const notes = { ...old.notes };
+  for (const [d, t] of Object.entries(f.profile.notes)) {
+    const mine = notes[d];
+    if (!mine?.trim() || t.includes(mine)) notes[d] = t;
+    else if (!mine.includes(t)) notes[d] = `${mine}\n\n${t}`;
+  }
+  const days = new Set(old.base.weights.map((w) => w.day));
+  const merged: Profile = {
+    ...old,
+    base: { ...f.profile.base, ...old.base, weights: [...old.base.weights, ...f.profile.base.weights.filter((w) => !days.has(w.day))].sort((x, y) => x.day.localeCompare(y.day)) },
+    entries: mergeBy(old.entries, f.profile.entries, (y, x) => age(y) > age(x)),
+    tiles: [...old.tiles, ...f.profile.tiles.filter((t) => !old.tiles.some((x) => x.id === t.id || sameTile(x, t)))],
+    notes,
+  };
+  return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? merged : p)), active: old.id });
+}
+export const knownUnit = (u: string): boolean => u in UNITS;

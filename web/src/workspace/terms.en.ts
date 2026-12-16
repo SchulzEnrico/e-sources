@@ -390,7 +390,7 @@ export const EN: EnglishTerms = {
     sortHelp: 'Sorting assistant …',
     profile: 'Profile …',
     samples: 'Create sample sources',
-    samplesAdded: (n: number) => `${n} sample sources created in 5 categories – find them in the library under “All”.`,
+    samplesAdded: (n: number) => `${n} sample sources created in 6 categories – find them in the library under “All”.`,
     samplesAll: 'The sample sources are all there already.',
     tourStart: 'Start tour',
     tourBasics: 'Tour “Controls in detail”',

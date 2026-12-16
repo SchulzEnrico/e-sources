@@ -1,0 +1,120 @@
+/**
+ * A353 (F-282): Scrollrad für Mengen und Uhrzeiten (aus dem Prototyp „Mein Tag“) und Umschalt-Rad als Glasknopf.
+ * Bedienung überall gleich: wischen, Mausrad, Klick auf einen Wert, Pfeiltasten, Bild hoch/runter (5), Pos1/Ende.
+ */
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from 'react';
+
+const ROW = 44;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function useBand(count: number, index: number, onIndex: (i: number) => void) {
+  const box = useRef<HTMLDivElement>(null);
+  const at = useRef(index);
+  const lock = useRef(0);
+  const cb = useRef(onIndex);
+  cb.current = onIndex;
+  const clamp = (i: number) => Math.max(0, Math.min(count - 1, i));
+  const go = (i: number, smooth: boolean) => {
+    const n = clamp(i);
+    const same = n === at.current;
+    at.current = n;
+    lock.current = Date.now() + (smooth ? 380 : 90);
+    box.current?.scrollTo({ top: n * ROW, behavior: smooth && !calm() ? 'smooth' : 'instant' });
+    if (!same) cb.current(n);
+  };
+  // Wert oder Werte von außen: Rad nachstellen, ohne etwas zu melden
+  useLayoutEffect(() => {
+    if (at.current === index && box.current && Math.abs(box.current.scrollTop - index * ROW) < 2) return;
+    if (at.current === index && Date.now() < lock.current) return;
+    at.current = clamp(index);
+    lock.current = Date.now() + 90;
+    if (box.current) box.current.scrollTop = at.current * ROW;
+  }, [index, count]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const b = box.current;
+    if (!b) return;
+    let acc = 0;
+    let last = 0;
+    const scroll = () => {
+      if (Date.now() < lock.current) return;
+      const n = clamp(Math.round(b.scrollTop / ROW));
+      if (n !== at.current) { at.current = n; cb.current(n); }
+    };
+    // Mausrad: eine Raste je Klick; Trackpad: feiner Weg wird gesammelt
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      const t = Date.now();
+      if (t - last > 250) acc = 0;
+      last = t;
+      const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      if (Math.abs(d) >= 80) { acc = 0; go(at.current + Math.sign(d), false); return; }
+      acc += d;
+      const s = Math.trunc(acc / 24);
+      if (s) { acc -= s * 24; go(at.current + s, false); }
+    };
+    // Das Rad entsteht, bevor sein Fenster offen ist – erst mit einer Höhe lässt es sich auf den Wert stellen
+    const size = new ResizeObserver(() => { if (!b.clientHeight) return; lock.current = Date.now() + 90; b.scrollTop = at.current * ROW; });
+    size.observe(b);
+    b.addEventListener('scroll', scroll, { passive: true });
+    b.addEventListener('wheel', wheel, { passive: false });
+    return () => { size.disconnect(); b.removeEventListener('scroll', scroll); b.removeEventListener('wheel', wheel); };
+  }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return false;
+    const s = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: 5, PageUp: -5, Home: -1e5, End: 1e5 } as Record<string, number>)[e.key];
+    if (!s) return false;
+    e.preventDefault();
+    go(at.current + s, false);
+    return true;
+  };
+  return { box, go, key, at };
+}
+
+export function Wheel(props: { label: string; values: number[]; value: number; format: (v: number) => string; onChange: (v: number) => void; autoFocus?: boolean; short?: boolean }) {
+  const { values, value, format } = props;
+  const index = Math.max(0, values.indexOf(value));
+  const { box, go, key } = useBand(values.length, index, (i) => props.onChange(values[i]!));
+  return (
+    <div className={props.short ? 'wheel wheel--short' : 'wheel'}>
+      <span className="wheel__label" aria-hidden="true">{props.label}</span>
+      <div className="wheel__win">
+        <div ref={box} className="wheel__band" role="spinbutton" tabIndex={0} data-first={props.autoFocus ? '' : undefined} aria-label={props.label} aria-valuemin={values[0]} aria-valuemax={values.at(-1)} aria-valuenow={value} aria-valuetext={format(value)} onKeyDown={key}>
+          {values.map((v, i) => (
+            <div key={v} className={i === index ? 'wheel__item is-on' : 'wheel__item'} aria-hidden="true" onClick={() => go(i, true)}>{format(v)}</div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Umschalt-Rad als Glasknopf (Regel aus E-Sources): drehen oder klicken = nächster; darunter stehen alle Stellungen. */
+export function ModeDial<T extends string>(props: { label: string; options: { id: T; name: string }[]; value: T; onChange: (id: T) => void; small?: boolean }) {
+  const { options, value } = props;
+  const index = Math.max(0, options.findIndex((o) => o.id === value));
+  const { box, go, key, at } = useBand(options.length, index, (i) => props.onChange(options[i]!.id));
+  const next = (dir: 1 | -1) => go((at.current + dir + options.length) % options.length, true);
+  return (
+    <div className={props.small ? 'dial dial--small' : 'dial'}>
+      <div
+        className="dial__glass"
+        role="slider"
+        tabIndex={0}
+        aria-label={props.label}
+        aria-valuemin={1}
+        aria-valuemax={options.length}
+        aria-valuenow={index + 1}
+        aria-valuetext={`${options[index]!.name}, ${index + 1} von ${options.length}`}
+        onClick={(e) => next(e.shiftKey ? -1 : 1)}
+        onKeyDown={(e) => { if (!key(e) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(e.shiftKey ? -1 : 1); } }}
+      >
+        <div ref={box} className="dial__band">
+          {options.map((o) => <div key={o.id} className="dial__item">{o.name}</div>)}
+        </div>
+        <span className="dial__turn" aria-hidden="true">▴<br />▾</span>
+      </div>
+      <p className="dial__all" aria-hidden="true">{options.map((o, i) => <span key={o.id} className={i === index ? 'is-on' : ''}>{o.name}</span>)}</p>
+    </div>
+  );
+}

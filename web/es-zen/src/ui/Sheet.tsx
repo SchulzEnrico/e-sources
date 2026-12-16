@@ -1,0 +1,62 @@
+/** A353 (F-282): Fenster wie die Pads in E-Sources – X oben links, Esc schließt, Fokus kehrt zum Auslöser zurück. */
+import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import { Icon } from '../../../src/components/Icon';
+
+export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const down = useRef(false);
+  useLayoutEffect(() => {
+    const d = ref.current!;
+    if (!d.open) d.showModal();
+    d.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); // z. B. das Rad „Menge“ statt X
+    return () => d.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-labelledby={id}
+      onCancel={(e) => { if (e.target !== ref.current) return; e.preventDefault(); (props.onBack ?? props.onClose)(); }}
+      onPointerDown={(e) => { down.current = e.target === ref.current; }}
+      onClick={(e) => { if (e.target === ref.current && down.current) props.onClose(); }}
+    >
+      <div className="sheet__in">
+        <header className="pad__head">
+          <button type="button" className="round" aria-label="Schließen" title="Schließen (Esc)" onClick={props.onClose}><Icon name="close" size={18} /></button>
+          {props.onBack && <button type="button" className="round" aria-label="Zurück" title="Zurück" onClick={props.onBack}><Icon name="arrowLeft" size={18} /></button>}
+          <div className="pad__title"><h2 id={id}>{props.title}</h2>{props.sub && <p>{props.sub}</p>}</div>
+        </header>
+        <div className="sheet__body">{props.children}</div>
+        {props.foot && <div className="sheet__foot">{props.foot}</div>}
+      </div>
+    </dialog>
+  );
+}
+
+/** Auswahl mit Erklärung je Möglichkeit – für alles, was ohne Beispiel jeder anders versteht */
+export function Choices<T extends string>(props: { label: string; sub?: string; options: readonly { id: T; name: string; hint: string }[]; value: T | undefined; onChange: (v: T | undefined) => void }) {
+  return (
+    <fieldset className="choices">
+      <legend>{props.label}</legend>
+      {props.sub && <p className="hint hint--left">{props.sub}</p>}
+      {props.options.map((o) => (
+        <button key={o.id} type="button" className="pick" aria-pressed={props.value === o.id} onClick={() => props.onChange(props.value === o.id ? undefined : o.id)}>
+          <span>{o.name}<small>{o.hint}</small></span>{props.value === o.id && <Icon name="check" size={18} />}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Auswahl aus wenigen Möglichkeiten; noch einmal tippen nimmt sie zurück */
+export function Chips(props: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <fieldset className="chips">
+      <legend>{props.label}</legend>
+      {props.options.map((o) => (
+        <button key={o} type="button" className="chip" aria-pressed={props.value === o} onClick={() => props.onChange(props.value === o ? '' : o)}>{o}</button>
+      ))}
+    </fieldset>
+  );
+}

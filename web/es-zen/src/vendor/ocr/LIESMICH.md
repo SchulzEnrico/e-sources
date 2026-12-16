@@ -1,0 +1,1 @@
+Texterkennung auf dem Gerät, fest mitgeliefert (kein npm-Paket nötig, läuft ohne Internet): tesseract.js 7.0.0 und tesseract.js-core (Apache-2.0, siehe LICENSE.txt), deutsche Sprachdaten @tesseract.js-data/deu 4.0.0_best_int. Wird erst geladen, wenn jemand eine Nährwerttabelle fotografiert.

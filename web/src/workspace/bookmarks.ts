@@ -360,6 +360,11 @@ export const SAMPLES: { category: string; links: { title: string; url: string; t
       { title: 'Scrum Guide', url: 'https://scrumguides.org/', tags: ['scrum'] },
     ],
   },
+  {
+    // A353 (F-282): eigene App im selben Repo (web/es-zen) – öffnet im Portal, Daten bleiben getrennt von E-Sources
+    category: 'Gesundheit',
+    links: [{ title: 'ES-zen – Ernährung und mentale Balance', url: 'https://schulzenrico.github.io/e-sources/es-zen/', tags: ['es-zen'] }],
+  },
 ];
 
 /**

@@ -1,0 +1,117 @@
+/** A353 (F-282, F1/F2, A2, M1/M2): Eintragen und Ändern – Menge und Uhrzeit per Scrollrad. */
+import { useMemo, useState } from 'react';
+import * as D from '../model/data';
+import { update } from '../model/store';
+import { EFFORT, EFFORT_HINT, UNITS, nearest, qty, range, unitName } from '../model/units';
+import { AddsEdit } from './AddsEdit';
+import { clearDraft, draft, setDraft } from './drafts';
+import { GrowText } from './GrowText';
+import { Chips, Choices, Sheet } from './Sheet';
+import { ModeDial, Wheel } from './Wheel';
+
+const HOW: Record<string, string[]> = {
+  essen: ['Ging gut', 'Ging schwer', 'Mir wurde übel', 'Nicht geschafft'],
+  trinken: ['Ging gut', 'Ging schwer', 'Mir wurde übel', 'Nicht geschafft'],
+  bewegung: ['Tat gut', 'War anstrengend', 'Musste abbrechen'],
+};
+const SLEEP_HOW = ['Durchgeschlafen', 'Oft wach', 'Kaum geschlafen'];
+export const SLEEP = 'Schlaf';
+const H = range(0, 23, 1);
+const M = range(0, 59, 1);
+const p2 = (n: number) => String(n).padStart(2, '0');
+const split = (t: string) => t.split(':').map(Number) as [number, number];
+
+function Clock(props: { first?: boolean; name: string; value: string; onChange: (t: string) => void }) {
+  const [h, m] = split(props.value);
+  return (
+    <>
+      <Wheel autoFocus={props.first} label={`${props.name}Stunde`} values={H} value={h} format={p2} onChange={(x) => props.onChange(`${p2(x)}:${p2(m)}`)} />
+      <Wheel label={`${props.name}Minute`} values={M} value={m} format={p2} onChange={(x) => props.onChange(`${p2(h)}:${p2(x)}`)} />
+    </>
+  );
+}
+
+interface Props { state: D.State; profile: D.Profile; day: string; today: string; tile: D.Tile; entry?: D.Entry; onClose: () => void; onSaved: (id: string) => void; onDeleted: (id: string) => void; onPhoto?: () => void }
+
+export function EntrySheet(props: Props) {
+  const { profile, tile, entry, day } = props;
+  const sleep = tile.name === SLEEP && tile.cat === 'befinden';
+  const key = entry ? `e:${entry.id}` : `n:${profile.id}:${day}:${tile.cat}:${tile.name}`;
+  const last = useMemo(() => D.lastOf(profile, tile.name, tile.cat), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const units = useMemo(() => [...new Set([...tile.units, ...(entry?.unit ? [entry.unit] : [])])].filter(D.knownUnit), [tile, entry]);
+  const start = (u: string, want?: number | null) => { const v = UNITS[u]?.values ?? [1]; return v[nearest(v, want ?? (last?.unit === u ? last.amount! : UNITS[u]?.start ?? 1))]!; };
+  const [unit, setUnit] = useState(entry?.unit || (last && units.includes(last.unit) ? last.unit : units[0] ?? 'st'));
+  const [amount, setAmount] = useState(() => entry?.amount ?? start(unit));
+  const [touched, setTouched] = useState(false);
+  const [time, setTime] = useState(entry?.time || D.clock(new Date()));
+  const [timed, setTimed] = useState(!!entry?.time);
+  const [bed, setBed] = useState<D.Sleep>(entry?.sleep ?? { to: last?.sleep?.to ?? '23:00', up: last?.sleep?.up ?? '07:00' });
+  const [how, setHow] = useState(entry?.how ?? '');
+  const [effort, setEffort] = useState(entry?.effort ? EFFORT[entry.effort - 1]! : '');
+  const [note, setNote] = useState(draft(key) ?? entry?.note ?? '');
+  const [adds, setAdds] = useState<D.Add[]>((entry ? entry.adds : last?.adds) ?? []); // einmal eingestellt, beim nächsten Mal wieder so
+  const [done, setDone] = useState(false);
+
+  // Werte, die nicht auf einer Raste liegen (z. B. aus einer Datei), bleiben als eigene Raste erhalten
+  const values = useMemo(() => { const v = UNITS[unit]?.values ?? [1]; return v.includes(amount) ? v : [...v, amount].sort((a, b) => a - b); }, [unit, amount]);
+  const isNow = !entry && day === props.today;
+  const timeHint = timed ? `Uhrzeit: ${time}` : entry ? (entry.label ? `Uhrzeit: ${entry.label}` : 'Ohne Uhrzeit') : isNow ? 'Uhrzeit: jetzt' : 'Ohne Uhrzeit – oder am Rad einstellen';
+
+  const info = profile.numbers && tile.ref ? D.foodInfo(props.state, tile.ref) : null;
+  const own = entry?.per && entry.unit === unit ? entry.per : tile.per?.[unit]; // deine Tasse, deine Scheibe
+  const gram = own ?? info?.gram(unit);
+  const nut = info ? D.sumNutrients(D.partsOf(props.state, tile.ref, gram == null ? null : gram * amount, adds)) : {};
+  const nutText = D.NUTRIENTS.filter(([id]) => nut[id] !== undefined).map(([id, n, u]) => `${n} ${nut[id]!.toLocaleString('de-DE')} ${u}`).join(' · ');
+
+  const save = () => {
+    if (done) return;
+    const e: D.Entry = {
+      id: entry?.id ?? D.newId(), day, cat: tile.cat, name: tile.name, created: entry?.created ?? Date.now(),
+      ...(sleep
+        ? { unit: 'schlaf', amount: D.sleepMinutes(bed), time: bed.up, sleep: bed }
+        : { unit, amount: entry && entry.amount === null && !touched ? null : amount, time: timed ? time : isNow ? D.clock(new Date()) : '' }),
+      ...(entry?.label && !timed ? { label: entry.label, sort: entry.sort } : {}),
+      ...(adds.length ? { adds } : {}), ...(own ? { per: own } : {}), ...(how ? { how } : {}), ...(effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}), ...(note.trim() ? { note } : {}), ...(tile.ref ? { ref: tile.ref } : {}),
+    };
+    update((s) => D.putEntry(s, profile.id, e));
+    clearDraft(key);
+    setDone(true);
+    window.setTimeout(() => props.onSaved(e.id), 450);
+  };
+  const changeUnit = (u: string) => {
+    const g = tile.ref ? D.foodInfo(props.state, tile.ref) : null;
+    const a = tile.per?.[unit] ?? g?.gram(unit);
+    const b = tile.per?.[u] ?? g?.gram(u);
+    setUnit(u);
+    setTouched(true);
+    setAmount(start(u, a != null && b ? (amount * a) / b : null)); // 2 Scheiben Brot → etwa 90 g
+  };
+
+  return (
+    <Sheet title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}>
+      {!sleep && units.length > 1 && <ModeDial small label="Womit zählst du?" options={units.map((u) => ({ id: u, name: unitName(u) }))} value={unit} onChange={changeUnit} />}
+      {sleep ? (
+        <>
+          <div className="wheels wheels--sleep"><Clock first name="Zu Bett, " value={bed.to} onChange={(to) => setBed({ ...bed, to })} /><Clock name="Auf, " value={bed.up} onChange={(up) => setBed({ ...bed, up })} /></div>
+          <p className="hint" role="status">{bed.to} bis {bed.up} – {D.hours(D.sleepMinutes(bed))}</p>
+        </>
+      ) : (
+        <>
+          <div className="wheels">
+            <Wheel autoFocus label={unit === 'stufe' ? 'Wie stark' : 'Menge'} values={values} value={amount} format={(v) => qty(v, unit)} onChange={(v) => { setTouched(true); setAmount(v); }} />
+            <Clock name="" value={time} onChange={(t) => { setTimed(true); setTime(t); }} />
+          </div>
+          <p className="hint">{timeHint}{timed && <button type="button" className="link" onClick={() => setTimed(false)}>{isNow ? 'auf jetzt stellen' : 'ohne Uhrzeit'}</button>}</p>
+        </>
+      )}
+      {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} />}
+      {nutText && <p className="hint">Etwa: {nutText}</p>}
+      {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
+        : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
+      {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}
+      <GrowText label="Notiz (wenn du magst)" value={note} onChange={(t) => { setNote(t); setDraft(key, t); }} rows={1} />
+      <button type="button" className="go" onClick={save}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button>
+      {entry && <button type="button" className="link link--wide" onClick={() => { clearDraft(key); props.onDeleted(entry.id); }}>Eintrag löschen</button>}
+    </Sheet>
+  );
+}

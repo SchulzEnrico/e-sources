@@ -8,7 +8,7 @@ import { Sheet } from './Sheet';
 
 export const useSync = (pid: string): Y.SyncState => useSyncExternalStore(Y.subSync, () => Y.syncState(pid));
 export const when = (ms: number): string => { const d = new Date(ms); const t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `heute um ${t}` : `am ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })} um ${t}`; };
-const MIN = 10;
+const MIN = 8;
 
 /** Formular mit einer Aufgabe: Fehler steht am Knopf, währenddessen ist er gesperrt */
 function Step(props: { go: string; wait: string; run: () => Promise<void>; children: ReactNode }) {

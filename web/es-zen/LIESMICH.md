@@ -18,6 +18,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/merge.ts` | Zusammenführen Zelle für Zelle mit Prüfsummen vom letzten Abgleich |
 | `src/model/cipher.ts` | Verschlüsselung (PBKDF2 + AES-GCM) |
 | `src/model/books.ts` | Momente und Workbooks: 10 Vorlagen, Baukasten, Einträge, Spielregeln |
+| `src/model/bookLook.ts`, `src/ui/BookLook.tsx` | Überblick je Workbook (A367): alle Antworten nach Fragen oder nach Einträgen, Verlauf der Skalen |
 | `src/model/aims.ts`, `src/ui/Aims.tsx` | Tagesziele: nur selbst gewählte Mindestziele, Satz zum Weitermachen, wie oft geschafft |
 | `src/model/folder.ts`, `folderData.ts` | Verbundener Ordner am Rechner (File System Access): holen, sichern; die Rechnung dazu getrennt und testbar |
 | `src/model/stats.ts` | Auswertung je Zeitraum und Kategorie – eine Rechnung für Überblick, Bericht und Tabellen |
@@ -81,4 +82,6 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - PDFs: hell, Zeilen abwechselnd grau/weiß, keine Schatten und Verläufe.
 - Datei mit `"into": true` enthält nur Einträge und geht in das offene Profil (Übernahme aus „Mein Tag“, Ü1). Seit A356 auch Workbooks und Sätze: `adopt` in `books.ts` sortiert sie in vorhandene Workbooks ein (gleiche Vorlage oder gleicher Name), doppelt laden schadet nicht.
 - Workbook-Einträge mit `undated` haben kein bekanntes Datum: Sie stehen im Workbook, aber an keinem Tag und in keinem Zeitraum (Bericht, Tabellen).
+- Überblick je Workbook zeigt nur, was dasteht: kein Schnitt, keine Ampelfarben, keine Rangliste, keine Vermutung. Hinweise aus Workbooks erst nach T1–T9. Der Eintrag liegt als zweites Fenster darüber (`win.page`), damit Stelle und Suche erhalten bleiben.
+- Anteile (`SHARES` in `units.ts`): Drittel sind als 0,333 und 0,667 gespeichert, `qty` schreibt sie als „1/3“ und „2/3“. Neue Einheiten zum Zählen gehören auch in `SHARE_OF`.
 - Das Hilfsangebot „Wenn es zu viel wird“ bleibt immer im Menü.

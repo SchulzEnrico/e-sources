@@ -4,7 +4,7 @@ import { Icon } from '../../../src/components/Icon';
 import { askFeedback } from './fbTools';
 import { GuideButton } from './guideTools';
 
-export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; children: ReactNode }) {
+export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; /** breiter, zum Lesen am Rechner */ wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const down = useRef(false);
@@ -17,7 +17,7 @@ export function Sheet(props: { title: string; sub?: string; onClose: () => void;
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={props.wide ? 'sheet sheet--wide' : 'sheet'}
       data-place={props.own ? undefined : (props.place ?? props.title)}
       aria-labelledby={id}
       onCancel={(e) => { if (e.target !== ref.current) return; e.preventDefault(); (props.onBack ?? props.onClose)(); }}

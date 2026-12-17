@@ -12,7 +12,7 @@ import { ModeDial } from './Wheel';
 const PLAIN: Record<Cat, string[]> = { essen: ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'g'], trinken: ['gl', 'ta', 'fl', 'do', 'dr', 'ml'], bewegung: ['min', 'km', 'steps'], befinden: ['stufe'] };
 type Row = { key: string; name: string; group: string; tile: () => D.Tile; food?: D.Food };
 
-export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat; make?: boolean; food?: D.Food; onClose: () => void }) {
+export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat; make?: boolean; food?: D.Food; onClose: () => void; /** nach dem Anlegen gleich Menge und Uhrzeit einstellen */ onEat?: (t: D.Tile) => void }) {
   const { profile, cat, state } = props;
   const [q, setQ] = useState('');
   const query = useDeferredValue(q);
@@ -29,7 +29,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
 
   const back = props.make || props.food ? undefined : () => setForm(null); // direkt geöffnet: X und Esc schließen, kein Umweg über die Liste
   if (form) return eat
-    ? <FoodForm {...form} cat={cat} profile={profile} onBack={back} onClose={props.onClose} />
+    ? <FoodForm {...form} cat={cat} profile={profile} onBack={back} onClose={props.onClose} onEat={props.onEat} />
     : <PlainForm name={form.name ?? ''} cat={cat} profile={profile} onBack={back} onClose={props.onClose} />;
   return (
     <Sheet title="Kachel hinzufügen" sub={`Bereich ${name} · ${profile.name}`} onClose={props.onClose}>
@@ -79,7 +79,7 @@ function PlainForm(props: { name: string; cat: Cat; profile: D.Profile; onBack?:
   );
 }
 
-function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void }) {
+function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void }) {
   const f = props.food;
   const [name, setName] = useState(f?.name ?? props.name ?? '');
   const [base, setBase] = useState<'g' | 'ml'>(f?.base ?? (props.cat === 'essen' ? 'g' : 'ml'));
@@ -150,7 +150,7 @@ function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken
   const one = size ? D.shortNutrients(D.nutrientsOf(per100, size)) : '';
   const hundred = free ? '' : D.shortNutrients(D.nutrientsOf(per100, 100));
   const put = (id: string, v: string) => { if (!perPortion && !look.url) setBasis(true); setVals((x) => ({ ...x, [id]: v })); setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) })); };
-  const save = () => {
+  const save = (eat?: boolean) => {
     setTried(true);
     if (!name.trim() || bad.length || badExtra.length || portionBad || (noSize && D.NUTRIENTS.some(([id]) => vals[id]!.trim()))) return;
     const more = extra.flatMap(({ text, ...x }) => { const val = parseVal(text); return val ? [{ ...x, val: to100(val) }] : []; });
@@ -161,6 +161,7 @@ function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken
     const tile = D.tileFromFood(food);
     if (unit && !portion && !counted) tile.units = [unit, base];
     update((s) => { const t = D.putFood(s, food); return f ? t : D.addTile(t, props.profile.id, tile); });
+    if (eat && props.onEat) { props.onEat(tile); return; }
     if (f && props.onBack) props.onBack(); else props.onClose();
   };
   return (
@@ -190,6 +191,7 @@ function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken
         </details>
         {bad.length + badExtra.length > 0 && <p className="err" role="alert">Bitte prüfen: {[...D.NUTRIENTS.filter(([id]) => bad.includes(id)).map(([, n]) => n), ...extra.filter((x) => badExtra.includes(x.id)).map((x) => x.name)].join(', ')}</p>}
         <button className="go">{f ? 'Speichern' : 'Anlegen und als Kachel zeigen'}</button>
+        {!f && props.onEat && <button type="button" className="btn btn--wide" onClick={() => save(true)}><Icon name={props.cat === 'essen' ? 'catFood' : 'drop'} size={18} /> <span>Anlegen und gleich eintragen<small className="soft">Danach wählst du, wie viel du davon {props.cat === 'essen' ? 'gegessen' : 'getrunken'} hast</small></span></button>}
       </form>
     </Sheet>
   );

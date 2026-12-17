@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { update } from '../model/store';
-import { EFFORT, EFFORT_HINT, UNITS, de, nearest, qty, range, typedNumber, unitName } from '../model/units';
+import { EFFORT, EFFORT_HINT, SHARES, UNITS, canShare, shareName, de, nearest, qty, range, typedNumber, unitName } from '../model/units';
 import { extraAmount, sumExtras } from '../model/extras';
 import { isCalm } from '../model/stats';
 import { AddsEdit } from './AddsEdit';
@@ -133,6 +133,7 @@ export function EntrySheet(props: Props) {
             <Clock name="" value={time} onChange={(t) => { setTimed(true); setTime(t); }} />
           </div>
           {unit !== 'stufe' && <p className="hint">Menge drehen oder in der Mitte antippen und die Zahl tippen</p>}
+          {(tile.cat === 'essen' || tile.cat === 'trinken') && canShare(unit) && <Chips label={`Nur ein Teil von 1 ${UNITS[unit]!.one}?`} options={SHARES.map(([, n]) => n)} value={shareName(amount)} onChange={(n) => { setTouched(true); setAmount(SHARES.find(([, x]) => x === n)?.[0] ?? 1); }} />}
           <p className="hint">{timeHint}{timed && <button type="button" className="link" onClick={() => setTimed(false)}>{isNow ? 'auf jetzt stellen' : 'ohne Uhrzeit'}</button>}</p>
         </>
       )}

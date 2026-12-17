@@ -42,6 +42,18 @@ export const EFFORT = ['leicht', 'mittel', 'stark'];
 /** Sprechprobe – so ist die Stufe für jeden eindeutig */
 export const EFFORT_HINT = ['Singen ginge noch', 'Reden geht, Singen nicht', 'nur einzelne Wörter'];
 
+/** A367 (Enrico 17.12. 18:16): Teil eines Stücks, Tellers, Glases … zum Antippen */
+export const SHARES: [number, string][] = [[0.25, 'Ein Viertel'], [0.333, 'Ein Drittel'], [0.5, 'Die Hälfte'], [0.667, 'Zwei Drittel'], [0.75, 'Drei Viertel'], [1, 'Alles']];
+const SHARE_OF = ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'gl', 'ta', 'dr', 'fl', 'do'];
+export const canShare = (unit: string): boolean => SHARE_OF.includes(unit);
+export const shareName = (n: number): string => SHARES.find(([v]) => Math.abs(v - n) < 0.004)?.[1] ?? '';
+/** Drittel lassen sich als Kommazahl schlecht lesen: 0.667 → „2/3“, 1.333 → „1 1/3“ */
+function counted(n: number, unit: string): string {
+  const whole = Math.floor(n); const rest = n - whole;
+  const part = !canShare(unit) ? '' : Math.abs(rest - 1 / 3) < 0.004 ? '1/3' : Math.abs(rest - 2 / 3) < 0.004 ? '2/3' : '';
+  return part ? `${whole ? `${de(whole)} ` : ''}${part}` : de(n);
+}
+
 /** Zahl deutsch: 0.5 → „0,5“, 2000 → „2.000“ */
 export const de = (n: number): string => n.toLocaleString('de-DE', { maximumFractionDigits: 3 });
 /** Menge mit Einheit: „1,5 Scheiben“, „Menge offen“, „deutlich“ */
@@ -49,7 +61,7 @@ export function qty(n: number | null | undefined, unit: string): string {
   if (unit === 'stufe') return n == null ? '' : (LEVELS[n - 1] ?? '');
   if (n == null) return 'Menge offen';
   const u = UNITS[unit];
-  return `${de(n)} ${u ? (n <= 1 ? u.one : u.many) : unit}`;
+  return `${counted(n, unit)} ${u ? (n <= 1 ? u.one : u.many) : unit}`;
 }
 export const unitName = (unit: string): string => UNITS[unit]?.many ?? unit;
 /** Getippte Menge: deutsche oder englische Schreibweise, höchstens zwei Nachkommastellen; außerhalb der Grenzen → null */

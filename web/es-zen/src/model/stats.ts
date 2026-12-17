@@ -2,7 +2,7 @@
  * A355 (F-282, E1/E2, M9): Auswertung für Überblick, Bericht und Tabellen – eine Rechnung für alle drei, damit überall
  * dieselben Zahlen stehen. Nur was eingetragen ist: keine Ziele, keine Bewertung; leere Tage sind „nichts eingetragen“, nie 0.
  */
-import { bookOf, fieldsOf, filled, isInk, pagesOn, type Page } from './books';
+import { bookOf, type Field, fieldsOf, filled, isInk, pagesOn, type Page, type Value } from './books';
 import * as D from './data';
 import { type ExtraSum, addExtras, extraAmount } from './extras';
 import { type Use, gramsIn, habitAmount, sizeText, usesOf, weedText } from './habitRate';
@@ -109,12 +109,15 @@ export function answers(p: D.Profile, x: Page): { q: string; a: string }[] {
   const b = bookOf(p, x.book);
   return (b ? fieldsOf(b) : []).flatMap((f) => {
     const v = x.values[f.id];
-    if (!filled(v)) return [];
-    let a = Array.isArray(v) ? v.filter((t) => t.trim()).join('\n') : isInk(v) ? '(Gekritzeltes)' : f.kind === 'skala' ? `${v} von 10` : String(v).trim();
-    if (f.kind === 'zeit') a = `${short(a.slice(0, 10))}, ${a.slice(11, 16)}`;
-    if (f.kind === 'link') { const [k, id] = a.split(':'); const e = k === 'e' ? p.entries.find((y) => y.id === id) : undefined; const g = k === 'p' ? p.pages.find((y) => y.id === id) : undefined; a = e ? `${short(e.day)} ${entryText(e, false)}` : g ? `${short(g.day)} ${g.time} ${bookOf(p, g.book)?.name ?? ''}` : 'Der verbundene Eintrag ist gelöscht.'; }
-    return [{ q: f.name, a }];
+    return v === undefined || !filled(v) ? [] : [{ q: f.name, a: answerText(p, f, v) }];
   });
+}
+/** Eine Antwort als Text – auch für den Überblick je Workbook */
+export function answerText(p: D.Profile, f: Field, v: Value): string {
+  let a = Array.isArray(v) ? v.filter((t) => t.trim()).join('\n') : isInk(v) ? '(Gekritzeltes)' : f.kind === 'skala' ? `${v} von 10` : String(v).trim();
+  if (f.kind === 'zeit') a = `${short(a.slice(0, 10))}, ${a.slice(11, 16)}`;
+  if (f.kind === 'link') { const [k, id] = a.split(':'); const e = k === 'e' ? p.entries.find((y) => y.id === id) : undefined; const g = k === 'p' ? p.pages.find((y) => y.id === id) : undefined; a = e ? `${short(e.day)} ${entryText(e, false)}` : g ? `${short(g.day)} ${g.time} ${bookOf(p, g.book)?.name ?? ''}` : 'Der verbundene Eintrag ist gelöscht.'; }
+  return a;
 }
 
 export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean = (c) => isOn(p, c)): Section[] {

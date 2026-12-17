@@ -9,12 +9,13 @@ import { qty } from '../model/units';
 import { useFolder } from './FolderSheet';
 import { GrowText } from './GrowText';
 import { bookTables } from '../model/table';
+import { BookLook } from './BookLook';
 import { FileButton, PdfButton, tableFile } from './PdfButton';
 import { InkView, ScribbleSheet } from './Scribble';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial, Wheel } from './Wheel';
 
-export type Win = { k: 'page'; page: B.Page } | { k: 'book'; id: string } | { k: 'build'; id: string } | { k: 'tpl' } | { k: 'rules' } | null;
+export type Win = { k: 'page'; page: B.Page } | { k: 'book'; id: string } | { k: 'look'; id: string; /** Eintrag, der gerade darüber offen ist */ page?: B.Page } | { k: 'build'; id: string } | { k: 'tpl' } | { k: 'rules' } | null;
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const entries = (n: number) => many(n, 'Eintrag', 'Einträge');
 export const blankPage = (book: string, day?: string): B.Page => { const t = new Date(); return B.newPage(book, day ?? D.dayKey(t), D.clock(t)); };
@@ -98,6 +99,11 @@ export function BookWindows(props: { state: D.State; profile: D.Profile; today: 
   if (win.k === 'rules') return <RulesSheet profile={profile} state={props.state} today={today} onClose={close} onOpen={(page) => set({ k: 'page', page })} />;
   const book = B.bookOf(profile, win.id);
   if (!book) return null;
+  if (win.k === 'look') { // Der Überblick bleibt unter dem Eintrag offen: Stelle, Suche und Aufgeklapptes sind danach noch da
+    const back = () => set({ k: 'look', id: book.id });
+    return <><BookLook key={book.id} state={props.state} profile={profile} book={book} today={today} onClose={close} onBack={() => set({ k: 'book', id: book.id })} onOpen={(page) => set({ k: 'look', id: book.id, page })} open={win.page?.id} />
+      {win.page && <PageSheet key={win.page.id} profile={profile} page={win.page} today={today} onClose={back} onBack={back} onOpen={(page) => set({ k: 'look', id: book.id, page })} onGone={back} />}</>;
+  }
   if (win.k === 'build') return <BuildSheet key={book.id} profile={profile} book={book} onClose={close} onBack={() => set({ k: 'book', id: book.id })} />;
   return <BookSheet key={book.id} profile={profile} book={book} today={today} onClose={close} set={set} onGone={() => { close(); props.onGone(); }} />;
 }
@@ -110,6 +116,7 @@ function BookSheet(props: { profile: D.Profile; book: B.Book; today: string; onC
     <Sheet place="Workbook" title={b.name} sub={entries(all.length)} onClose={props.onClose}>
       {b.about && <p className="hint hint--left">{b.about}</p>}
       <button type="button" className="go" data-first="" onClick={() => props.set({ k: 'page', page: blankPage(b.id) })}>Neuer Eintrag</button>
+      {all.length > 0 && <button type="button" className="btn btn--wide" onClick={() => props.set({ k: 'look', id: b.id })}><Icon name="spread" size={18} /> <span>Überblick über alle Einträge<small className="soft">Alles auf einer Seite lesen, nach Fragen oder nach Einträgen</small></span></button>}
       {B.STATUS.map((s) => { const l = all.filter((x) => x.status === s.id); return l.length > 0 && <section key={s.id} aria-label={s.name}><h3>{s.name} ({l.length})</h3><ul className="rows">{l.map((x) => <li key={x.id} className="row"><PageRow noBook profile={p} page={x} today={props.today} onOpen={() => props.set({ k: 'page', page: x })} /></li>)}</ul></section>; })}
       <h3>Dieses Workbook</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.set({ k: 'build', id: b.id })}><Icon name="rename" size={18} /> Name, Teile und Fragen ändern</button>
@@ -146,7 +153,7 @@ function TemplateSheet(props: { profile: D.Profile; onClose: () => void; onTaken
 }
 
 // ================================================================ Eintrag
-function PageSheet(props: { profile: D.Profile; page: B.Page; today: string; onClose: () => void; onOpen: (p: B.Page) => void; onGone: () => void }) {
+function PageSheet(props: { profile: D.Profile; page: B.Page; today: string; onClose: () => void; onBack?: () => void; onOpen: (p: B.Page) => void; onGone: () => void }) {
   const { profile: p, today } = props;
   const [blank, setBlank] = useState(props.page);
   const saved = p.pages.find((x) => x.id === blank.id);
@@ -184,7 +191,7 @@ function PageSheet(props: { profile: D.Profile; page: B.Page; today: string; onC
     );
   });
   return (
-    <Sheet place="Eintrag im Workbook" title={book.name} sub={started ? `Eintrag · ${when(page, today)}` : 'Neuer Eintrag'} onClose={props.onClose} foot={<><p className="hint foot__say" role="status">{saved ? 'Alles gespeichert ✓' : 'Wird gespeichert, sobald du schreibst'}</p><button type="button" className="go" onClick={props.onClose}>Fertig</button></>}>
+    <Sheet place="Eintrag im Workbook" title={book.name} sub={started ? `Eintrag · ${when(page, today)}` : 'Neuer Eintrag'} onClose={props.onClose} onBack={props.onBack} foot={<><p className="hint foot__say" role="status">{saved ? 'Alles gespeichert ✓' : 'Wird gespeichert, sobald du schreibst'}</p><button type="button" className="go" onClick={props.onClose}>Fertig</button></>}>
       {!started && book.about && <p className="hint hint--left">{book.about}</p>}
       <div className="nutri">
         <label className="field">Tag<input type="date" value={page.undated ? '' : page.day} max={today} onChange={(e) => e.target.value && stamp({ day: e.target.value, undated: undefined })} /></label>

@@ -120,10 +120,11 @@ function usePick(days: S.Col[], has: (i: number) => boolean) {
 }
 const Ticks = ({ days }: { days: S.Col[] }) => { const step = Math.max(1, Math.ceil(days.length / 4)); return <div className="plot__x" aria-hidden="true">{days.map((d, i) => (i % step === 0 ? <span key={d.key} style={{ left: `${((i + 0.5) / days.length) * 100}%` }}>{d.tick}</span> : null))}</div>; };
 
-function DayChart({ chart, cols: days, aim }: { chart: S.Chart; cols: S.Col[]; aim?: number }) {
+/** `each` und `range` nutzt der Überblick je Workbook: eine Spalte ist dort ein Eintrag, die Skala geht immer von 0 bis 10 */
+export function DayChart({ chart, cols: days, aim, each, range }: { chart: S.Chart; cols: S.Col[]; aim?: number; each?: string; range?: ReturnType<typeof scale> }) {
   const month = days.some((d) => d.at.length > 1);
   const c = month ? { ...chart, values: S.perCol(days, chart.values) } : chart;
-  const { lo, hi, marks } = scale(aim ? { ...c, values: [...c.values, aim] } : c);
+  const { lo, hi, marks } = range ?? scale(aim ? { ...c, values: [...c.values, aim] } : c);
   const pick = usePick(days, (i) => c.values[i] != null);
   const y = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const x = (i: number) => ((i + 0.5) / days.length) * 100;
@@ -135,7 +136,7 @@ function DayChart({ chart, cols: days, aim }: { chart: S.Chart; cols: S.Col[]; a
       <figcaption><b>{c.name}{month ? <small className="soft">Tagesschnitt je Monat</small> : null}{aim ? <small className="soft">Linie: dein Ziel, {c.show(aim)}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
       <div className="plot">
         <div className="plot__y" aria-hidden="true">{marks.map((m) => <span key={m} style={{ bottom: `${y(m)}%` }}>{(c.axis ?? c.show)(m)}</span>)}</div>
-        <div className="plot__in" {...pick.props} aria-label={`${c.name}. Mit den Pfeiltasten ${month ? 'Monat für Monat' : 'Tag für Tag'}.`} aria-valuetext={read}>
+        <div className="plot__in" {...pick.props} aria-label={`${c.name}. Mit den Pfeiltasten ${each ?? (month ? 'Monat für Monat' : 'Tag für Tag')}.`} aria-valuetext={read}>
           {marks.map((m) => <i key={m} className="plot__line" style={{ bottom: `${y(m)}%` }} />)}
           {aim ? <i className="plot__aim" style={{ bottom: `${y(aim)}%` }} /> : null}
           {pick.i >= 0 && <i className="plot__at" style={{ left: `${(pick.i / days.length) * 100}%`, width: `${100 / days.length}%` }} />}

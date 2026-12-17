@@ -60,11 +60,20 @@ Läufe 425 und 426 grün.
 
 **A359, gepusht (`e4b7859`, Lauf 435 grün), Screenshot von Enrico bestätigt:** Werte je Stück ohne Gewicht (`noSize` in `data.ts`), Nährwerte aus Screenshot und Fließtext (`prose.ts`, `darkToLight` in `light.ts`), Knopf „Bild oder Screenshot wählen“. 2350 Tests, in Chromium mit Enricos Screenshot durchgespielt, frühere Packungsfotos erneut gelesen. **Nicht geprüft:** iPhone. Dazu im Portfolio-Repo ein einzelner Knopf zu ES-zen in der Kopfleiste (DE/EN), online.
 
-**A360 und A361, noch nicht gepusht (17.12. 12:20):** feste Kopfzeile (`data-stuck` in `App.tsx`, `zen.css`); Zeitraum-Rad und Seiten-Knöpfe (`MAINS`, `turn` in `App.tsx`; `ModeDial bare`; `colsOf`, `perCol` in `stats.ts`); Hinweis „Neue Fassung da“ (`fresh.ts`, `FreshBar.tsx`); Bereich „Körper“ und Essen mit Bewegung verbunden (`vitals.ts`, `ui/Body.tsx`, dazu `data`, `merge`, `stats`, `table`, `report`, `EntrySheet`, `Overview`, `App`). 2362 Tests grün, in Chromium an der gebauten Fassung durchgespielt (hell, dunkel, 320 bis 1200 Punkte, PDF-Bericht). **Nicht geprüft:** iPhone, Abgleich zwischen zwei echten Geräten. Entscheidungen K1–K9: Doc https://claude.ai/artifact/LiDpU9skzZYEV1LcWaGNYN, PDF `docs/Arbeitspakete/A361_ES-zen_Essen_Bewegung_Koerperwerte.pdf`.
+**A360 und A361, gepusht (`09f6d85`, Lauf 436 grün):** feste Kopfzeile (`data-stuck` in `App.tsx`, `zen.css`); Zeitraum-Rad und Seiten-Knöpfe (`MAINS`, `turn` in `App.tsx`; `ModeDial bare`; `colsOf`, `perCol` in `stats.ts`); Hinweis „Neue Fassung da“ (`fresh.ts`, `FreshBar.tsx`); Bereich „Körper“ und Essen mit Bewegung verbunden (`vitals.ts`, `ui/Body.tsx`, dazu `data`, `merge`, `stats`, `table`, `report`, `EntrySheet`, `Overview`, `App`). 2363 Tests grün, in Chromium an der gebauten Fassung durchgespielt (hell, dunkel, 320 bis 1200 Punkte, PDF-Bericht). **Nicht geprüft:** iPhone, Abgleich zwischen zwei echten Geräten. Entscheidungen K1–K9: Doc https://claude.ai/artifact/LiDpU9skzZYEV1LcWaGNYN, PDF `docs/Arbeitspakete/A361_ES-zen_Essen_Bewegung_Koerperwerte.pdf`.
 
 **Aus dem Doc noch offen:** Werte aus Screenshot oder Foto lesen · Kurzbefehl fürs iPhone (mit Enrico ausprobieren, ob er eine Apple Watch hat, ist noch offen) · Hinweise zusammen mit T1–T9 · geschätzter Bedarf (Weg B) erst mit Zielen und Schutzregeln.
 
-**Als Nächstes, in dieser Reihenfolge:** Tour und Hilfe mit Klick-Erklärung (Vorbild `web/src/components/Tour.tsx`, `ExplainMode.tsx`, `SpotPick` in `ui/Feedback.tsx`; „?“ in der Kopfzeile und in jedem Fenster, Karte als eigener `dialog`, damit sie über offenen Fenstern liegt) · Überblick je Workbook · Dashboard mit Erkenntnissen (ins Doc W11 aufnehmen) · Feedback vom iPhone über den Abgleich in den verbundenen Ordner.
+**Als Nächstes zuerst: A362 „Gewohnheiten“ (Enrico 17.12., alle Antworten S1–S10 da, noch nichts gebaut).** Doc https://claude.ai/artifact/5JKw4rF3ZuJoyETSrVtuC8, PDF `docs/Arbeitspakete/A362_ES-zen_Gewohnheiten_einschaetzen.pdf`. Reihenfolge wie im Doc:
+1. Datenschutzerklärung im Menü, Einwilligung vor dem ersten Eintrag, Löschen nur dieses Bereichs (auch ältere Stände im Gist, dessen Verlauf sonst bleibt)
+2. Bereich mit Kacheln, Zählen und Warnung beim Mischen (gleicher Tag oder Vortag, auch bei Verordnetem)
+3. Einordnung mit Quelle, frühe Hinweise, alkoholfreie Tage, Hilfe-Nummern
+4. Fragebögen – vorher klären, ob AUDIT und ASSIST wörtlich in die App dürfen, sonst verlinken und nur Punkte eintragen
+5. Bericht und Excel, ab Werk aus
+6. Zucker und gesättigte Fette (erst ab 5 von 7 Tagen mit Essen, ohne Kalorien), danach „Arbeit und Erholung“ (Arbeitszeitgesetz vorher neu prüfen, Reform läuft)
+Technik: eigenes Profilfeld wie `vitals` (nicht unter `entries`, sonst verwerfen ältere Fassungen es beim Abgleich); Muster ist `vitals.ts` mit `ui/Body.tsx`. Bier und Kaffee unter „Trinken“ zählen mit, nie doppelt. Beim Medikament ist nur die Gruppe Pflicht.
+
+**Danach, in dieser Reihenfolge:** Tour und Hilfe mit Klick-Erklärung (Vorbild `web/src/components/Tour.tsx`, `ExplainMode.tsx`, `SpotPick` in `ui/Feedback.tsx`; „?“ in der Kopfzeile und in jedem Fenster, Karte als eigener `dialog`, damit sie über offenen Fenstern liegt) · Überblick je Workbook · Dashboard mit Erkenntnissen (ins Doc W11 aufnehmen) · Feedback vom iPhone über den Abgleich in den verbundenen Ordner.
 
 **Austausch mit dem Auswertungs-Chat:** Ordner `Schreibtisch/privat/Briefe an Maike/ES-zen Austausch` (LIESMICH dort). `1 Für ES-zen` = Dateien zum Laden, `2 Aus ES-zen` = Sicherungen von Enrico, `Wunsch_*.md` = Wünsche an die App: dort nachsehen.
 

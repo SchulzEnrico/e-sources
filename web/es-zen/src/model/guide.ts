@@ -20,6 +20,7 @@ const VIT = ['Körperwert eintragen', 'Körperwert ändern'];
 const HAB = ['Gewohnheit eintragen', 'Gewohnheit ändern'];
 const WORK = ['Arbeitszeit eintragen', 'Arbeitszeit ändern'];
 const FOOD = ['Eigenes Produkt', 'Eigenes Getränk', 'Produkt ändern'];
+const DISH = ['Neues Gericht', 'Neue Mischung', 'Gericht ändern', 'Mischung ändern'];
 const PLAIN = ['Eigene Aktivität', 'Eigenes Befinden'];
 const TAG = ['p:tag']; const BOOKS = ['p:books']; const OVER = ['p:over']; const MAINS = ['p:tag', 'p:books', 'p:over'];
 
@@ -49,6 +50,10 @@ export const PLACES: Record<string, Place> = {
   'Eigenes Produkt': { g: 'kachel', name: 'Eigenes Produkt', about: 'Leg ein Lebensmittel mit seinen Nährwerten an, am schnellsten mit einem Foto der Packung. Von Hand geht es genauso.' },
   'Eigenes Getränk': { g: 'kachel', name: 'Eigenes Getränk', about: 'Leg ein Getränk mit seinen Nährwerten an, am schnellsten mit einem Foto der Packung. Von Hand geht es genauso.' },
   'Produkt ändern': { g: 'kachel', name: 'Produkt ändern', about: 'Ändere Name, Größe oder Nährwerte. Das gilt auch für Einträge, die es schon gibt.' },
+  'Neues Gericht': { g: 'kachel', name: 'Neues Gericht', about: 'Fass mehrere Lebensmittel zu einem Gericht zusammen, zum Beispiel Kartoffeln mit Steak und Bohnen. Danach trägst du es mit einem Tipp ein.' },
+  'Neue Mischung': { g: 'kachel', name: 'Neue Mischung', about: 'Misch ein Getränk aus mehreren Zutaten, zum Beispiel Pulver und Hafermilch. Die Trinkmenge kommt aus den Getränken darin.' },
+  'Gericht ändern': { g: 'kachel', name: 'Gericht ändern', about: 'Ändere Name, Zutaten oder Portionen. Das gilt ab dem nächsten Eintrag, alte Einträge bleiben, wie sie waren.' },
+  'Mischung ändern': { g: 'kachel', name: 'Mischung ändern', about: 'Ändere Name, Zutaten oder Menge. Das gilt ab dem nächsten Eintrag, alte Einträge bleiben, wie sie waren.' },
   'Kacheln ordnen und entfernen': { g: 'kachel', name: 'Kacheln ordnen und entfernen', about: 'Bring deine Kacheln in die Reihenfolge, die dir passt. Was du entfernst, verschwindet nur als Kachel.' },
   Workbook: { g: 'books', name: 'Workbook', about: 'Alle Einträge dieses Workbooks, sortiert nach ihrem Stand. Oben beginnst du einen neuen.' },
   'Überblick im Workbook': { g: 'books', name: 'Überblick im Workbook', about: 'Hier liest du alle Einträge dieses Workbooks an einer Stelle. Es steht nur da, was du selbst geschrieben hast.' },
@@ -95,6 +100,7 @@ export const TOPICS: Topic[] = [
   { id: 'ein-tile', g: 'ein', in: TAG, at: '[data-fb="Kachel"]', name: 'Kachel', what: 'Was du oft einträgst, steht hier zum Antippen.', how: 'Antippen öffnet das Fenster für Menge und Uhrzeit. Langes Drücken (Maus: Rechtsklick) öffnet das Menü der Kachel mit Anpassen, Verschieben und Entfernen.' },
   { id: 'ein-order', g: 'kachel', in: TAG, at: 'button', n: /^Kacheln ordnen/, name: 'Kacheln ordnen oder entfernen', what: 'Öffnet die Liste deiner Kacheln.', how: 'Dort schiebst du sie nach vorn oder hinten und entfernst, was du nicht brauchst. Deine Einträge bleiben.' },
   { id: 'ein-own', g: 'kachel', in: TAG, at: '.add', n: /^Eigene?s? .*anlegen/, name: 'Eigenes anlegen', what: 'Legt etwas an, das in der Liste fehlt.', how: 'Bei Essen und Trinken kannst du die Nährwerttabelle der Packung fotografieren. Danach steht es hier als Kachel.' },
+  { id: 'ein-dish', g: 'kachel', in: TAG, at: '.add', n: /^(Gericht zusammenstellen|Getränk mischen)/, name: 'Gericht oder Mischung', what: 'Fasst mehrere Zutaten zu einer Kachel zusammen. Die Nährwerte rechnet ES-zen aus den Zutaten.', how: 'Einmal anlegen und immer wieder nehmen. War an einem Tag etwas anderes drin, änderst du es beim Eintragen.' },
   { id: 'ein-list', g: 'kachel', in: TAG, at: '.add', n: /^Aus der Liste/, name: 'Aus der Liste wählen', what: 'Über 300 Lebensmittel und Getränke, über 120 Aktivitäten und über 70 Wörter für dein Befinden.', how: 'Suchen oder blättern und antippen. Was einen Haken hat, steht als Kachel bereit.' },
   { id: 'ko-setup', g: 'koerper', in: TAG, at: 'button.add, button.link, button.btn', n: /Werte auswählen/, name: 'Werte auswählen', what: 'Hier schaltest du weitere Werte dazu, zum Beispiel Blutdruck oder Blutzucker.', how: 'Dort stehen auch eigene Grenzen aus deiner Praxis und wie ES-zen Essen und Bewegung verbindet.' },
   { id: 'ar-tips', g: 'arbeit', in: TAG, at: '.add', n: /Hinweise/, name: 'Hinweise zu Arbeit und Schlaf', what: 'Hier stellst du ein, ob ES-zen dich auf lange Arbeitstage, kurze Pausen oder weniger Schlaf aufmerksam macht.' },
@@ -124,6 +130,8 @@ export const TOPICS: Topic[] = [
   { id: 'me-share', g: 'menge', in: NEW, at: 'fieldset', n: /^Nur ein Teil/, name: 'Nur ein Teil davon', what: 'Stellt die Menge auf die Hälfte, ein Drittel und so weiter. Die Nährwerte rechnen mit.', how: 'Für „anderthalb“ oder mehr drehst du am Rad oder tippst die Zahl ein.' },
   { id: 'me-size', g: 'menge', in: NEW, at: '.sizeask', name: 'Gewicht nachtragen', what: 'Für dieses Produkt fehlt noch, wie viel ein Stück oder eine Portion wiegt.', how: 'Trag es ein, dann stimmen die Nährwerte für deine Menge, auch beim nächsten Mal.' },
   { id: 'me-timer', g: 'menge', in: NEW, at: '.btn', n: /^Timer für/, name: 'Ruhiger Timer', what: 'Startet einen Timer und trägt die Minuten am Ende von selbst ein.' },
+  { id: 'me-same', g: 'menge', in: NEW, at: '.dishbox .btn--wide', n: /^Beim nächsten Mal/, name: 'Beim nächsten Mal auch so', what: 'Merkt sich die geänderten Zutaten für das Gericht. Alte Einträge bleiben, wie sie waren.' },
+  { id: 'me-dish', g: 'menge', in: NEW, at: '.dishbox', name: 'Das ist drin', what: 'Die Zutaten deines Gerichts. Hier änderst du, was heute anders war.', how: 'Das gilt nur für diesen Eintrag. Die Mengen meinen das ganze Gericht, nicht nur deinen Teil.' },
   { id: 'me-adds', g: 'menge', in: NEW, at: '.adds-edit', name: 'Dazu', what: 'Was zusammen mit dem Eintrag zählt: Butter aufs Brot, Milch in den Kaffee, Wasser ins Pulver.', how: 'Antippen, Menge oder Anteil einstellen und „Übernehmen“. Über „Anderes suchen“ findest du alles aus der Liste. Beim nächsten Mal ist es schon vorgeschlagen.' },
   { id: 'me-nut', g: 'menge', in: NEW, at: 'details.more', n: /Nährwerte/, name: 'Alle Nährwerte dieser Menge', what: 'Die Werte für genau deine Menge und woher sie kommen.', how: 'Es sind Richtwerte. Ausblenden kannst du sie im Menü unter „Profil und Grunddaten“, Anzeige.' },
   { id: 'me-how', g: 'menge', in: NEW, at: 'fieldset', n: /^Wie (ging es|war der Schlaf)/, name: 'Wie ging es?', what: 'Ein Wort dazu, wie es dir dabei ging. Freiwillig.', how: 'Noch einmal antippen nimmt die Wahl zurück.' },
@@ -179,11 +187,12 @@ export const TOPICS: Topic[] = [
   { id: 'ka-move', g: 'kachel', in: ['Kachel-Menü'], at: '.btn', n: /nach (vorn|hinten)/i, name: 'Nach vorn, nach hinten', what: 'Verschiebt die Kachel um einen Platz.' },
   { id: 'ka-drop', g: 'kachel', in: ['Kachel-Menü'], at: '.btn', n: /entfernen/i, name: 'Kachel entfernen', what: 'Nimmt nur die Kachel weg. Deine Einträge bleiben, und zurückholen geht sofort danach oder über die Liste.' },
   { id: 'ka-size', g: 'kachel', in: ['Kachel anpassen'], at: 'label', n: /^Meine/, name: 'Deine Größe', what: 'Wie viel in deine Tasse passt oder was deine Scheibe wiegt. Damit rechnet ES-zen ab jetzt.' },
-  { id: 'ka-name', g: 'kachel', in: ['Kachel anpassen', ...PLAIN, ...FOOD], at: 'label', n: /^Name/, name: 'Name', what: 'So heißt es auf der Kachel und in der Tagesansicht.' },
+  { id: 'ka-name', g: 'kachel', in: ['Kachel anpassen', ...PLAIN, ...FOOD, ...DISH], at: 'label', n: /^Name/, name: 'Name', what: 'So heißt es auf der Kachel und in der Tagesansicht.' },
   { id: 'ka-search', g: 'kachel', in: ['Kachel hinzufügen'], at: 'label', n: /^Suchen/, name: 'Suchen', what: 'Tippe die ersten Buchstaben. Fehlt etwas, legst du es gleich darunter selbst an.' },
   { id: 'ka-pick', g: 'kachel', in: ['Kachel hinzufügen'], at: '.pick', name: 'Auswählen', what: 'Antippen macht daraus eine Kachel. Noch einmal antippen nimmt sie wieder weg, deine Einträge bleiben.' },
   { id: 'ka-foodedit', g: 'kachel', in: ['Kachel hinzufügen'], at: '.round', n: /ändern$/, name: 'Eigenes Produkt ändern', what: 'Öffnet dein Produkt, um Name, Größe oder Nährwerte zu ändern.' },
-  { id: 'ka-new', g: 'kachel', in: ['Kachel hinzufügen'], at: '.btn', name: 'Eigenes anlegen', what: 'Öffnet das Formular für etwas, das in der Liste fehlt.' },
+  { id: 'ka-new', g: 'kachel', in: ['Kachel hinzufügen'], at: '.btn', n: /neu anlegen|^Neu anlegen/, name: 'Eigenes anlegen', what: 'Öffnet das Formular für etwas, das in der Liste fehlt.' },
+  { id: 'ka-dish', g: 'kachel', in: ['Kachel hinzufügen'], at: '.btn', n: /Zutaten$/, name: 'Gericht oder Mischung', what: 'Fasst mehrere Zutaten zu einer Kachel zusammen.' },
   { id: 'ka-group', g: 'kachel', in: ['Kachel hinzufügen'], at: 'summary', name: 'Gruppe', what: 'Antippen klappt die Gruppe auf und wieder zu.' },
   { id: 'ka-count', g: 'kachel', in: [...PLAIN, ...FOOD], at: 'fieldset', n: /^Womit zählst du/, name: 'Womit zählst du es?', what: 'Stück, Scheibe, Portion, Minuten: was du beim Eintragen einstellen möchtest.' },
   { id: 'ka-eat', g: 'kachel', in: FOOD, at: '.btn', n: /^Anlegen und gleich/, name: 'Anlegen und gleich eintragen', what: 'Speichert das Produkt und öffnet sofort das Eintragen. Dort wählst du, wie viel du davon hattest, auch die Hälfte oder ein Drittel.' },
@@ -193,6 +202,12 @@ export const TOPICS: Topic[] = [
   { id: 'ka-more', g: 'kachel', in: FOOD, at: 'button, .nutadd, details details', n: /^Feld hinzufügen|^(Vitamine|Mineral|Spuren|Eigenes Feld|Fette)/, name: 'Feld hinzufügen', what: 'Für Vitamine, Mineralstoffe, einzelne Fette oder ein eigenes Feld.' },
   { id: 'ka-lt', g: 'kachel', in: FOOD, at: '.lt__btn', name: 'Weniger als', what: 'Für Packungen, auf denen vor der Zahl ein „<“ steht.' },
   { id: 'ka-nut', g: 'kachel', in: FOOD, at: 'details', name: 'Nährwerte von der Packung', what: 'Trag ein, was auf der Packung steht. Was fehlt, bleibt einfach leer.' },
+  { id: 'di-find', g: 'kachel', in: DISH, at: '.chip--find', name: 'Zutat suchen', what: 'Findet alles aus der Liste und deine eigenen Produkte. Fehlt etwas, legst du es hier gleich an.' },
+  { id: 'di-parts', g: 'kachel', in: DISH, at: '.adds-edit', name: 'Zutaten', what: 'Tippe an, was hineinkommt, stell die Menge ein und tippe auf „Übernehmen“.', how: 'Vorgeschlagen ist, was du als Kachel hast. Stell die Mengen für alles zusammen ein, auch wenn es für mehrere Portionen reicht.' },
+  { id: 'di-makes', g: 'kachel', in: DISH, at: '.makes', name: 'Wie viele werden daraus?', what: 'Für wie viele Portionen, Teller oder Gläser die Zutaten reichen.', how: 'Beim Eintragen wählst du dann, wie viel du davon hattest.' },
+  { id: 'di-count', g: 'kachel', in: DISH, at: 'fieldset', n: /^Womit zählst du/, name: 'Womit zählst du es?', what: 'Portion, Teller, Stück oder Glas: was du beim Eintragen einstellen möchtest.' },
+  { id: 'di-sum', g: 'kachel', in: DISH, at: '.percalc', name: 'Nährwerte', what: 'Gerechnet aus den Zutaten. Fehlt ein Wert, steht hier lieber keine Summe als eine falsche.' },
+  { id: 'di-eat', g: 'kachel', in: DISH, at: '.btn', n: /^Anlegen und gleich/, name: 'Anlegen und gleich eintragen', what: 'Speichert und öffnet sofort das Eintragen.' },
   { id: 'or-area', g: 'kachel', in: ['Kacheln ordnen und entfernen'], at: '.dial', name: 'Bereich', what: 'Wählt, welche Kacheln du ordnest.' },
   { id: 'or-row', g: 'kachel', in: ['Kacheln ordnen und entfernen'], at: '[data-fb="Kacheln ordnen: Zeile"], .order li', name: 'Kachel verschieben oder entfernen', what: 'Die Pfeile schieben die Kachel nach vorn oder hinten, der Papierkorb entfernt sie.', how: 'Solange das Fenster offen ist, holst du Entferntes unten zurück.' },
   { id: 'or-add', g: 'kachel', in: ['Kacheln ordnen und entfernen'], at: '.btn--wide', name: 'Kachel dazunehmen', what: 'Öffnet die Liste oder holt eine eben entfernte Kachel zurück.' },
@@ -304,7 +319,7 @@ export const TOPICS: Topic[] = [
   { id: 'al-back', g: 'alle', top: true, at: '.pad__head button', n: /^Zurück/, name: 'Zurück', what: 'Geht einen Schritt zurück, dorthin, wo du herkommst.' },
   { id: 'al-mic', g: 'alle', top: true, at: '.grow__foot .btn', name: 'Einsprechen', what: 'Schreibt, was du sagst, an die Stelle der Schreibmarke. Erkannt wird nur auf deinem Gerät.', how: 'Auf iPhone und iPad nimmst du das Mikrofon der Tastatur.' },
   { id: 'al-note', g: 'alle', at: '.grow', name: 'Textfeld', what: 'Schreib so viel du magst. Das Feld wächst mit.' },
-  { id: 'al-go', g: 'alle', at: '.sheet__foot .go, .sheet .go', name: 'Zum Schluss', what: 'Der große Knopf speichert, was du eingestellt hast, und schließt das Fenster.' },
+  { id: 'al-go', g: 'alle', at: '.sheet__foot .go, .sheet .go:not(.go--take)', name: 'Zum Schluss', what: 'Der große Knopf speichert, was du eingestellt hast, und schließt das Fenster.' },
   { id: 'al-del', g: 'alle', at: '.link--wide', n: /löschen/, name: 'Löschen', what: 'Entfernt den Eintrag. Direkt danach kannst du es rückgängig machen.' },
   { id: 'al-wheel', g: 'alle', at: '.wheel', name: 'Scrollrad', what: 'Drehen durch Wischen, Mausrad oder Pfeiltasten.', how: 'Bei Mengen kannst du in der Mitte antippen und die Zahl tippen.' },
   { id: 'al-dial', g: 'alle', at: '.dial', name: 'Umschalt-Rad', what: 'Wechselt zwischen mehreren Möglichkeiten.', how: 'Wischen oder antippen, am Rechner auch Mausrad und Pfeiltasten.' },
@@ -320,7 +335,7 @@ export const TOPICS: Topic[] = [
 /** Reihenfolge im Rundgang einer Seite; in Fenstern zählt die Reihenfolge auf dem Bildschirm */
 export const TOURS: Record<PageId, string[]> = {
   'p:start': ['st-install', 'st-sync', 'st-name', 'st-avatar', 'st-body', 'st-tiles', 'pr-num', 'st-go', 'mn-load', 'al-help'],
-  'p:tag': ['st-menu', 'st-span', 'tag-nav', 'ein-area', 'ein-tile', 'ein-vital', 'ein-work', 'ein-habit', 'ge-ask', 'ein-own', 'ein-list', 'ko-setup', 'ge-setup', 'tag-rows', 'tag-note', 'sy-bar', 'al-menu', 'al-help'],
+  'p:tag': ['st-menu', 'st-span', 'tag-nav', 'ein-area', 'ein-tile', 'ein-vital', 'ein-work', 'ein-habit', 'ge-ask', 'ein-own', 'ein-dish', 'ein-list', 'ko-setup', 'ge-setup', 'tag-rows', 'tag-note', 'sy-bar', 'al-menu', 'al-help'],
   'p:books': ['st-menu', 'wo-book', 'wo-new', 'wo-tpl', 'wo-build', 'wo-rules', 'wo-stand', 'wo-search', 'wo-list', 'wo-out', 'al-help'],
   'p:over': ['st-span', 'ov-nav', 'ov-free', 'ov-aims', 'ov-days', 'ov-tips', 'ov-card', 'ov-chart', 'ov-what', 'ov-set', 'ov-pdf', 'ov-csv', 'al-help'],
 };

@@ -396,3 +396,5 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .look__text { white-space: pre-wrap; } .look__list { margin: 0; padding-left: 20px; overflow-wrap: anywhere; } .look__q .ink--view, .look__page .ink--view { border: 1px solid var(--line); border-radius: 14px; background: var(--well-b); padding: 8px; }
 .look__page { margin-top: 18px; padding: 6px 16px 16px; border: 1px solid var(--line); border-radius: 18px; } .look__page > div { margin-top: 12px; }
 .look__gone { position: sticky; z-index: 3; top: -12px; background: var(--neu-top); border-bottom: 1px solid var(--line); }
+/* A369: Gericht */
+.makes { margin-top: 18px; } .makes .qname { margin-bottom: 8px; } .dishbox summary span { display: inline-block; vertical-align: top; max-width: calc(100% - 24px); overflow-wrap: anywhere; }

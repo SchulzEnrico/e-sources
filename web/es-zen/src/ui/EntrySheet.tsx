@@ -15,6 +15,7 @@ import { ModeDial, Wheel } from './Wheel';
 import { putVital } from '../model/vitals';
 import type { Mix } from '../model/habitRate';
 import { MixNote } from './Habits';
+import { DishGaps, Ingredients } from './DishSheet';
 import { AroundNote, type Extra, MoveVitals, readExtras } from './Body';
 
 const HOW: Record<string, string[]> = {
@@ -41,7 +42,7 @@ export function Clock(props: { first?: boolean; name: string; value: string; onC
   );
 }
 
-interface Props { state: D.State; profile: D.Profile; day: string; today: string; tile: D.Tile; entry?: D.Entry; onClose: () => void; onSaved: (id: string) => void; onDeleted: (id: string) => void; onPhoto?: () => void; /** Alkohol zu Beruhigungsmitteln, Opioiden oder GHB (habitRate.ts) */ mixing?: (e: D.Entry) => Mix | null }
+interface Props { state: D.State; profile: D.Profile; day: string; today: string; tile: D.Tile; entry?: D.Entry; onClose: () => void; onSaved: (id: string) => void; onDeleted: (id: string) => void; onPhoto?: (cat: 'essen' | 'trinken') => void; /** Alkohol zu Beruhigungsmitteln, Opioiden oder GHB (habitRate.ts) */ mixing?: (e: D.Entry) => Mix | null }
 
 export function EntrySheet(props: Props) {
   const { profile, tile, entry, day } = props;
@@ -71,16 +72,21 @@ export function EntrySheet(props: Props) {
   const isNow = !entry && day === props.today;
   const timeHint = timed ? `Uhrzeit: ${time}` : entry ? (entry.label ? `Uhrzeit: ${entry.label}` : 'Ohne Uhrzeit') : isNow ? 'Uhrzeit: jetzt' : 'Ohne Uhrzeit – oder am Rad einstellen';
 
+  // Gericht: eine eigene Abschrift der Zutaten – ändern gilt nur für diesen Eintrag, außer man merkt es sich fürs nächste Mal
+  const food = props.state.foods.find((f) => f.id === tile.ref);
+  const [dish, setDish] = useState<D.Dish | undefined>(entry ? (entry.dish ?? food?.dish) : food?.dish);
+  const differs = !!dish && !!food?.dish && JSON.stringify(dish.parts) !== JSON.stringify(food.dish.parts);
+  const [kept, setKept] = useState(false);
+  const at = { cat: tile.cat, ...(dish ? { dish } : {}) };
   const info = tile.ref ? D.foodInfo(props.state, tile.ref) : null;
   const own = entry?.per && entry.unit === unit ? entry.per : tile.per?.[unit]; // deine Tasse, deine Scheibe
-  const total = D.gramsOf(props.state, { ref: tile.ref, unit, amount, ...(own ? { per: own } : {}) });
-  const nut = info && D.showsNumbers(profile) ? D.sumNutrients(D.partsOf(props.state, tile.ref, total, adds)) : {};
+  const total = D.gramsOf(props.state, { ref: tile.ref, unit, amount, ...(own ? { per: own } : {}), ...at });
+  const nut = info && D.showsNumbers(profile) ? D.sumNutrients(D.partsOf(props.state, tile.ref, total, adds, at)) : {};
   const all = D.NUTRIENTS.filter(([id]) => nut[id] !== undefined).map(([id, n, u]) => [n, `${de(Math.round(nut[id]! * 10) / 10)} ${u}`] as const);
-  const extra = info && D.showsNumbers(profile) ? sumExtras(D.partsOf(props.state, tile.ref, total, adds)).map((x) => [x.name, extraAmount(x)] as const) : [];
+  const extra = info && D.showsNumbers(profile) ? sumExtras(D.partsOf(props.state, tile.ref, total, adds, at)).map((x) => [x.name, extraAmount(x)] as const) : [];
   const source = D.sourceOf(tile.ref);
 
   // Eigenes Produkt ohne Gewicht je Portion: hier gleich nachtragen, sonst gibt es keine Nährwerte
-  const food = props.state.foods.find((f) => f.id === tile.ref);
   const sizeless = !!food?.per100 && !food.portion && !own && !!unit && unit !== food.base && D.showsNumbers(profile);
   const [size, setSize] = useState('');
   const sizeOk = typedNumber(size, 0.1, 5000);
@@ -92,7 +98,7 @@ export function EntrySheet(props: Props) {
         : run ? { unit: 'min', amount: run.minutes, time: run.from }
         : { unit, amount: entry && entry.amount === null && !touched ? null : amount, time: timed ? time : isNow ? D.clock(new Date()) : '' }),
       ...(entry?.label && !timed ? { label: entry.label, sort: entry.sort } : {}),
-      ...(adds.length ? { adds } : {}), ...(own ? { per: own } : {}), ...(how ? { how } : {}), ...(effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}), ...(note.trim() ? { note } : {}), ...(tile.ref ? { ref: tile.ref } : {}),
+      ...(dish ? { dish } : {}), ...(adds.length ? { adds } : {}), ...(own ? { per: own } : {}), ...(how ? { how } : {}), ...(effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}), ...(note.trim() ? { note } : {}), ...(tile.ref ? { ref: tile.ref } : {}),
   });
   const save = (run?: { minutes: number; from: string }) => {
     if (!vit) { document.querySelector<HTMLElement>('.movevit [aria-invalid=true]')?.focus(); return; }
@@ -137,11 +143,21 @@ export function EntrySheet(props: Props) {
           <p className="hint">{timeHint}{timed && <button type="button" className="link" onClick={() => setTimed(false)}>{isNow ? 'auf jetzt stellen' : 'ohne Uhrzeit'}</button>}</p>
         </>
       )}
+      {dish && (tile.cat === 'essen' || tile.cat === 'trinken') && (
+        <details className="more dishbox" data-fb="Das ist drin">
+          <summary><span>Das ist drin<small className="soft">{D.dishText(dish).slice(4)}</small></span></summary>
+          <Ingredients state={props.state} profile={profile} cat={tile.cat} foodId={tile.ref} keepOne label={dish.makes === 1 ? `Für 1 ${UNITS[food?.portion?.unit ?? unit]?.one ?? 'Portion'}` : `Für ${qty(dish.makes, food?.portion?.unit ?? unit)} zusammen`} parts={dish.parts} onChange={(parts) => { setKept(false); setDish({ ...dish, parts }); }} />
+          {D.showsNumbers(profile) && <DishGaps state={props.state} dish={dish} />}
+          <p className="hint hint--left">Was du hier änderst, gilt nur für diesen Eintrag.</p>
+          {differs && food && <button type="button" className="btn btn--wide" onClick={() => { update((s) => D.putFood(s, D.dishFood(s, { id: food.id, name: food.name, cat: food.cat, unit: food.portion!.unit, dish, created: food.created }))); setKept(true); }}><Icon name="sync" size={18} /> Beim nächsten Mal auch so</button>}
+          <p className="took" role="status">{kept && !differs ? <><Icon name="check" size={18} /> Fürs nächste Mal gemerkt</> : ''}</p>
+        </details>
+      )}
       {sizeless && <div className="sizeask"><label className="field">Wie viel {food.base} {food.base === 'g' ? 'wiegt' : 'hat'} 1 {UNITS[unit]?.one}?<input value={size} inputMode="decimal" autoComplete="off" onChange={(e) => setSize(e.target.value)} placeholder={food.base === 'g' ? 'z. B. 35' : 'z. B. 250'} /></label><button type="button" className="btn" aria-disabled={sizeOk === null} onClick={() => sizeOk !== null && update((s) => D.putFood(s, { ...food, portion: { unit, amount: sizeOk } }))}>Übernehmen</button><p className="hint hint--left">Dann stimmen die Nährwerte für deine Menge, auch beim nächsten Mal.</p></div>}
       {canTime && <button type="button" className="btn btn--wide" onClick={() => setCalm(D.clock(new Date()))}><Icon name="play" size={18} /> Timer für {qty(amount, 'min')} starten<small className="soft">trägt am Ende von selbst ein</small></button>}
       {calm && <CalmTimer name={tile.name} minutes={amount} onClose={() => setCalm('')} onDone={(minutes) => { save({ minutes, from: calm }); setCalm(''); }} />}
       {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} total={tile.cat === 'trinken' ? total : null} ask={ask} onTake={entry ? () => update((s) => D.putEntry(s, profile.id, build())) : undefined} numbers={D.showsNumbers(profile)} />}
-      {all.length + extra.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{[...all, ...extra].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{source && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}, „{source}“.</p>}</details>}
+      {all.length + extra.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{[...all, ...extra].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{source && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}, „{source}“.</p>}{dish && <p className="hint hint--left">Gerechnet aus den Zutaten. Richtwerte für Zutaten aus der Liste: {D.SOURCE}.</p>}</details>}
       {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
         : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}

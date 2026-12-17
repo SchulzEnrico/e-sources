@@ -554,6 +554,10 @@ export function suggestAdds(ref: string | undefined, cat: Cat): PoolItem[] {
   return names.split('|').map((n) => POOL.find((p) => p.name === n)!).filter((p) => p && p.id !== me?.id);
 }
 
+/** A369: übliche Zutaten für ein Gericht bzw. eine Mischung – was man als Kachel hat, steht davor */
+const COOK = { essen: 'Kartoffeln, gekocht|Reis, gekocht|Nudeln, gekocht|Ei|Käse|Zwiebel|Tomate|Olivenöl|Butter', trinken: 'Hafermilch|Milch 1,5 %|Wasser|Banane|Haferflocken|Honig' };
+export const suggestParts = (cat: Cat): PoolItem[] => (cat === 'trinken' ? COOK.trinken : COOK.essen).split('|').flatMap((n) => POOL.find((p) => p.name === n && p.base) ?? []);
+
 const fold = (s: string) => slug(s).replace(/-/g, ' ');
 /** Suche: alle Wörter müssen vorkommen; Treffer am Wortanfang zuerst */
 export function searchPool<T extends { name: string; group: string }>(items: T[], query: string): T[] {

@@ -45,6 +45,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/extras.ts` | Liste der weiteren Nährwerte, eigene Felder, Summen „soweit angegeben“ |
 | `src/model/esources.ts` | Profil, Avatar und Farben aus E-Sources lesen (nur lesen) |
 | `src/vendor/ocr/` | Texterkennung tesseract.js 7, fest mitgeliefert (5,4 MB), lädt erst beim ersten Foto |
+| `src/ui/DishSheet.tsx`, `FoodForm.tsx`, `AddsEdit.tsx` | Gericht und Mischung (A369), eigenes Produkt, Auswahl für „Dazu“ und Zutaten |
 | `src/ui/` | Scrollrad, Umschalt-Rad, Textfeld mit Einsprechen, Fenster |
 
 Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` entsteht beim Bauen.
@@ -58,6 +59,8 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Feedback im Ordner (`post.ts`): Der Rechner mit dem Ordner legt das Gist an und nennt es in `profile.post`; erst dann schicken andere Geräte etwas los. Nie in das Haupt-Gist legen (dessen Verlauf steuert das Zusammenführen) und nie in das Konto eines anderen Profils (`ownerOf`). Im Ordner wird nichts gelöscht, nur als zurückgezogen gekennzeichnet. `profile.post` gehört in keine Datei.
 - Seit A368 verlassen Ort, Stelle und letzte Schritte das Gerät von selbst: Jeder Knopf, dessen Beschriftung Inhalte nennt (Lebensmittel, eigene Fragen, Namen), braucht ein `data-fb` mit neutralem Namen oder liegt in einem Element damit.
 - Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
+- Gerichte (A369): `dish` am Produkt, gerechnet wird immer aus den Zutaten (`dishPieces`), `per100` am Gericht ist nur für ältere Fassungen. Jeder Eintrag trägt eine Abschrift (`entry.dish`), die geht vor: Alte Tage ändern sich nie mit dem Rezept. Wer mit einem Eintrag rechnet, gibt ihn an `gramsOf` und `partsOf` mit. Zutaten sind nie selbst Gerichte und nie Einträge aus `MIXED`. `fileOf` muss die Zutaten mitnehmen.
+- Gericht unter „Essen“: gezählt nur in Portionen, nie in Gramm (gekocht wiegt es anders als roh); Flüssiges darin ist keine Trinkmenge. Alkohol darin zählt mit (Warnung beim Mischen).
 - Hilfe: Jedes neue Fenster braucht einen Eintrag in `PLACES` (Schlüssel = `place`, sonst `title`), sonst schlägt `guide.test.ts` fehl. Neue Bedienelemente bekommen ein Thema in `TOPICS`; ändert sich eine Beschriftung, `n` mitziehen. Der Rundgang überspringt, was nicht zu sehen ist. Die Schutzregeln gelten auch für jeden Hilfetext.
 - Der Merker `esource.zen.guide.v1` (Rundgang angeboten) gilt je Gerät und geht nie in Abgleich oder Datei.
 - Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.

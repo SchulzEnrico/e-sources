@@ -8,7 +8,7 @@ import { bogenOf, maxOf, subOf, testsOf } from './screen';
 import { type CatId, answers, dayNutrients, drinkName, isCalm, habitOn, isDrink, mlOf, vitalOn } from './stats';
 import { workDay, workOf, workedOf } from './work';
 import { kindOf, toShown, unitOf, vitalsOf } from './vitals';
-import { EFFORT, LEVELS, unitName } from './units';
+import { EFFORT, LEVELS, qty, unitName } from './units';
 
 type Cell = string | number | null | undefined;
 /** Text, den Excel als Formel ausführen würde, bekommt ein Hochkomma davor */
@@ -28,8 +28,9 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   const add = (id: CatId, name: string, head: string[], rows: Cell[][]) => { if (want(id) && rows.length) out.push({ name: `${name}.csv`, text: csv([head, ...rows]) }); };
   const n = (e: D.Entry) => (notes ? [e.note] : []);
   const N = notes ? ['Notiz'] : [];
-  add('essen', 'Essen', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'Dazu', 'Wie es ging', ...N], all.filter((e) => e.cat === 'essen').map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.adds && D.addsText(e.adds), e.how, ...n(e)]));
-  add('trinken', 'Trinken', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'ml', 'Dazu', 'Wie es ging', ...N], all.filter((e) => isDrink(s, e)).map((e) => (e.cat === 'trinken' ? [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), mlOf(s, e), e.adds && D.addsText(e.adds), e.how, ...n(e)] : [date(e.day), e.time || e.label, drinkName(s, e), mlOf(s, e), 'ml', mlOf(s, e), `mit ${e.name}`, e.how, ...n(e)])));
+  const inside = (e: D.Entry) => e.dish && `${e.dish.parts.map((a) => `${a.name} (${qty(a.amount, a.unit ?? '')})`).join(', ')}${e.dish.makes === 1 ? '' : ` für ${qty(e.dish.makes, e.unit)}`}`;
+  add('essen', 'Essen', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'Dazu', 'Wie es ging', ...N, 'Zutaten'], all.filter((e) => e.cat === 'essen').map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.adds && D.addsText(e.adds), e.how, ...n(e), inside(e)]));
+  add('trinken', 'Trinken', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'ml', 'Dazu', 'Wie es ging', ...N, 'Zutaten'], all.filter((e) => isDrink(s, e)).map((e) => (e.cat === 'trinken' ? [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), mlOf(s, e), e.adds && D.addsText(e.adds), e.how, ...n(e), inside(e)] : [date(e.day), e.time || e.label, drinkName(s, e), mlOf(s, e), 'ml', mlOf(s, e), `mit ${e.name}`, e.how, ...n(e)])));
   const nut = days.map((d) => [d, dayNutrients(s, D.entriesOf(p, d))] as const).filter(([, x]) => x.sum.kcal !== undefined || x.extra.length);
   const more = addExtras(nut.map(([, x]) => x.extra));
   add('naehr', 'Naehrwerte', ['Datum', ...D.NUTRIENTS.map(([, name, u]) => `${name} (${u})`), 'Einträge ohne Nährwerte', ...more.map((x) => `${x.name} (${x.unit}, soweit angegeben)`)], nut.map(([d, x]) => [date(d), ...D.NUTRIENTS.map(([id]) => x.sum[id]), x.missing, ...more.map((m) => { const v = x.extra.find((y) => y.id === m.id)?.v; return v === undefined ? undefined : +v.toFixed(3); })]));

@@ -31,9 +31,12 @@ function partsIn(s: S, e: D.Entry): { name: string; ref?: string; ml: number | n
   const total = e.cat === 'trinken' ? D.gramsOf(s, e) : null;
   const adds = D.mixOpen(e) ? [...(e.adds ?? []), ...(D.mixedOf(e.ref) ?? [])] : (e.adds ?? []);
   const share = adds.reduce((a, x) => a + (x.part ?? 0), 0);
+  // Gericht oder Mischung: Es zählt, welche Getränke drin sind, nicht der Name. Wein in der Soße zählt mit, beim Kochen verfliegt nicht alles.
+  const mixed = e.dish ?? s.foods.find((f) => f.id === e.ref)?.dish;
+  const inside = (l: D.Piece[]) => l.filter((x) => x.wet).map((x) => ({ name: x.name!, ref: x.ref, ml: x.grams }));
   return [
-    ...(e.cat === 'trinken' ? [{ name: e.name, ref: e.ref, ml: total === null ? null : (total * Math.max(0, 100 - share)) / 100 }] : []),
-    ...adds.map((a) => { const one = a.part === undefined ? (a.unit === 'ml' ? 1 : (D.foodInfo(s, a.ref)?.gram(a.unit ?? '') ?? null)) : null; return { name: a.name, ref: a.ref, ml: a.part !== undefined ? (total === null ? null : (total * a.part) / 100) : one === null ? null : one * (a.amount ?? 0) }; }),
+    ...(mixed ? inside(D.partsOf(s, e.ref, D.gramsOf(s, e), adds, e).slice(0, mixed.parts.length)) : e.cat === 'trinken' ? [{ name: e.name, ref: e.ref, ml: total === null ? null : (total * Math.max(0, 100 - share)) / 100 }] : []),
+    ...adds.flatMap((a) => { if (s.foods.some((f) => f.id === a.ref && f.dish)) return inside(D.partsOf(s, undefined, total, [a]).slice(1)); const one = a.part === undefined ? (a.unit === 'ml' ? 1 : (D.foodInfo(s, a.ref)?.gram(a.unit ?? '') ?? null)) : null; return [{ name: a.name, ref: a.ref, ml: a.part !== undefined ? (total === null ? null : (total * a.part) / 100) : one === null ? null : one * (a.amount ?? 0) }]; }),
   ];
 }
 const DRINKS = new Set(['essen', 'trinken']);

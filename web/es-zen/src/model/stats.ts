@@ -73,8 +73,8 @@ export function liquids(s: Pick<D.State, 'foods'>, e: Pick<D.Entry, 'adds'>): { 
 export function mlOf(s: Pick<D.State, 'foods'>, e: D.Entry): number | null {
   if (e.cat !== 'trinken') { const l = liquids(s, e); return l.length ? l.reduce((a, x) => a + x.ml, 0) : null; }
   if (e.amount == null) return null;
-  const g = e.unit === 'ml' ? 1 : (e.per ?? D.foodInfo(s, e.ref)?.gram(e.unit) ?? null);
-  return g == null ? null : Math.round(g * e.amount) + liquids(s, e).reduce((a, x) => a + x.ml, 0);
+  const ml = D.gramsOf(s, e);
+  return ml == null ? null : Math.round(ml) + liquids(s, e).reduce((a, x) => a + x.ml, 0);
 }
 /** Zählt zum Trinken: Getränke und Essen, das mit einer Flüssigkeit angerührt ist */
 export const isDrink = (s: Pick<D.State, 'foods'>, e: D.Entry): boolean => e.cat === 'trinken' || (e.cat === 'essen' && liquids(s, e).length > 0);
@@ -84,7 +84,7 @@ const sum = (l: number[]): number | null => (l.length ? +l.reduce((a, b) => a + 
 
 export const amountText = (e: D.Entry): string => (e.sleep ? D.hours(D.sleepMinutes(e.sleep)) : qty(e.amount, e.unit));
 export function entryText(e: D.Entry, notes: boolean): string {
-  return [e.time || e.label, `${e.name}${e.sleep ? `: ${e.sleep.to} bis ${e.sleep.up},` : ','} ${amountText(e)}${e.adds ? ` ${D.addsText(e.adds)}` : ''}`].filter(Boolean).join('  ')
+  return [e.time || e.label, `${e.name}${e.sleep ? `: ${e.sleep.to} bis ${e.sleep.up},` : ','} ${amountText(e)}${e.dish ? ` ${D.dishText(e.dish)}` : ''}${e.adds ? ` ${D.addsText(e.adds)}` : ''}`].filter(Boolean).join('  ')
     + [e.how, e.effort && `Anstrengung ${EFFORT[e.effort - 1]}`, notes && e.note?.trim()].filter(Boolean).map((x) => ` – ${x}`).join('');
 }
 /** Nährwerte eines Tages: Summe der bekannten Werte und wie viele Einträge ohne Werte sind */

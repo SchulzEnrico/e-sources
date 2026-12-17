@@ -36,10 +36,9 @@ export function naturalSugar(s: S, ref: string | undefined, name: string): numbe
 interface Part { name: string; kcal: number; zucker: number; gesf: number }
 /** Teile eines Eintrags mit bekannten Werten */
 function partsIn(s: S, e: D.Entry): Part[] {
-  const adds = e.adds ?? []; const names = [{ name: e.name, ref: e.ref }, ...adds];
-  return D.partsOf(s, e.ref, D.gramsOf(s, e), adds).flatMap((x, i) => {
+  return D.partsOf(s, e.ref, D.gramsOf(s, e), e.adds ?? [], e).flatMap((x) => {
     const n = D.nutrientsOf(x.per100, x.grams); if (n.kcal === undefined || x.grams === null) return [];
-    const at = names[i]!; const z = n.zucker ?? 0;
+    const at = x.name ? { name: x.name, ref: x.ref } : { name: e.name, ref: e.ref }; const z = n.zucker ?? 0;
     return [{ name: at.name, kcal: n.kcal, zucker: Math.max(0, z - (naturalSugar(s, at.ref, at.name) * x.grams) / 100), gesf: n.gesf ?? 0 }];
   });
 }

@@ -46,6 +46,8 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/esources.ts` | Profil, Avatar und Farben aus E-Sources lesen (nur lesen) |
 | `src/vendor/ocr/` | Texterkennung tesseract.js 7, fest mitgeliefert (5,4 MB), lädt erst beim ersten Foto |
 | `src/ui/DishSheet.tsx`, `FoodForm.tsx`, `AddsEdit.tsx` | Gericht und Mischung (A369), eigenes Produkt, Auswahl für „Dazu“ und Zutaten |
+| `src/ui/Show.tsx`, `useAwake.ts` | Ansicht beim Arzttermin (A370): Bericht im Vollbild; Bildschirm anlassen (auch im ruhigen Timer) |
+| `src/ui/Charts.tsx` | Kartenkopf und Grafiken für Überblick, Überblick je Workbook und Arzttermin |
 | `src/ui/` | Scrollrad, Umschalt-Rad, Textfeld mit Einsprechen, Fenster |
 
 Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` entsteht beim Bauen.
@@ -60,7 +62,7 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Seit A368 verlassen Ort, Stelle und letzte Schritte das Gerät von selbst: Jeder Knopf, dessen Beschriftung Inhalte nennt (Lebensmittel, eigene Fragen, Namen), braucht ein `data-fb` mit neutralem Namen oder liegt in einem Element damit.
 - Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
 - Gerichte (A369): `dish` am Produkt, gerechnet wird immer aus den Zutaten (`dishPieces`), `per100` am Gericht ist nur für ältere Fassungen. Jeder Eintrag trägt eine Abschrift (`entry.dish`), die geht vor: Alte Tage ändern sich nie mit dem Rezept. Wer mit einem Eintrag rechnet, gibt ihn an `gramsOf` und `partsOf` mit. Zutaten sind nie selbst Gerichte und nie Einträge aus `MIXED`. `fileOf` muss die Zutaten mitnehmen.
-- Gericht unter „Essen“: gezählt nur in Portionen, nie in Gramm (gekocht wiegt es anders als roh); Flüssiges darin ist keine Trinkmenge. Alkohol darin zählt mit (Warnung beim Mischen).
+- Gericht unter „Essen“: gezählt nur in Portionen, nie in Gramm (gekocht wiegt es anders als roh); Flüssiges darin ist keine Trinkmenge. Alkohol darin zählt nirgends mit, auch nicht für die Warnung beim Mischen (Enrico 17.12. 19:21: nach dem Kochen nicht bestimmbar; `meal` in `habitRate.ts`), Koffein schon. In Mischungen unter „Trinken“ zählt beides.
 - Hilfe: Jedes neue Fenster braucht einen Eintrag in `PLACES` (Schlüssel = `place`, sonst `title`), sonst schlägt `guide.test.ts` fehl. Neue Bedienelemente bekommen ein Thema in `TOPICS`; ändert sich eine Beschriftung, `n` mitziehen. Der Rundgang überspringt, was nicht zu sehen ist. Die Schutzregeln gelten auch für jeden Hilfetext.
 - Der Merker `esource.zen.guide.v1` (Rundgang angeboten) gilt je Gerät und geht nie in Abgleich oder Datei.
 - Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.
@@ -72,6 +74,7 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - In den verbundenen Ordner kommen Gewohnheiten nie (`outFile`). In Bericht und Tabellen nur angetippt (`PRIVATE` in `stats.ts`), je Stoff abwählbar (`g:…` in `view.off`), ohne Einordnung.
 - Fragebögen: Wortlaut des AUDIT in `screen.ts` nie ändern. ASSIST und Fagerström nie wörtlich aufnehmen, solange die Erlaubnis fehlt. Gespeichert werden nur Tag und Punkte in `habitSet.tests`, Gelöschtes bleibt als `gone` stehen.
 - Das Ziel „Tage ohne Alkohol“ steht in `habitSet.free`, nicht in `aims` (sonst bliebe es nach dem Zurücknehmen stehen und käme in den Ordner). `freeGate` entscheidet, ob es gilt.
+- Ansicht beim Arzttermin: derselbe Inhalt wie das PDF (`reportHead`, `sections`, `atGlance`), nie Hinweise, Einordnungen oder Ziele, kein Knopf außer dem X. `show.test.ts` prüft das. Immer hell: `.show` bekommt die hellen Farben in `zen.css` und `data-theme="light"` am Fenster.
 - Auf Kacheln steht nie eine Menge (Enrico 17.12.). Größen in `SIZES`, alte Namen zieht `tilesOf` um.
 - Fast reines CBD (`isCbd`: THC angegeben, höchstens 0,3 %, CBD höher) bekommt keinen Hinweis zur Abhängigkeit.
 - Hinweise zu Zucker und Fett (Doc A362) gelten fest: erst ab 5 von 7 Tagen mit Essen, immer „geschätzt“, nie Kalorien nennen, nie zu weniger Essen raten, einzeln abschaltbar. Ein Hinweis kommt nur, wenn Anteil **und** Menge über dem Richtwert liegen: Der Anteil allein träfe Menschen, die wenig essen. Unter 1.500 kcal im Schnitt, bei Untergewicht, unter 19 und ohne sichtbare Nährwerte schweigt ES-zen. Die Ausnahmesituation (Stufe 2) muss sie ebenfalls ausblenden. Nie am Essenseintrag zeigen, nur im Überblick.

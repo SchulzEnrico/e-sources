@@ -5,6 +5,8 @@
 import { useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
+import { volOf } from '../model/habitRate';
+import { agreed } from '../model/habits';
 import { update } from '../model/store';
 import { UNITS, qty, range } from '../model/units';
 import { AddsEdit } from './AddsEdit';
@@ -48,6 +50,7 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
   const word = UNITS[unit]!;
   const one = parts.length ? D.shortNutrients(D.dishNutrients(state, dish, 1)) : ''; const all = parts.length ? D.shortNutrients(D.dishNutrients(state, dish, makes)) : '';
   const wet = eat && parts.some((a) => (state.foods.find((x) => x.id === a.ref)?.cat ?? D.poolCat(a.ref)) === 'trinken');
+  const boozy = wet && agreed(profile) && parts.some((a) => volOf(a.name) > 0);
   const save = (now?: boolean) => {
     setTried(true);
     if (bad) { window.setTimeout(() => [...document.querySelectorAll('dialog[open]')].at(-1)?.querySelector('.err')?.scrollIntoView({ block: 'center' })); return; } // steht weiter oben als der Knopf
@@ -65,6 +68,7 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
       {tried && !parts.length && <p className="err" role="alert">Bitte mindestens eine Zutat dazunehmen.</p>}
       {dry && <p className={tried ? 'err' : 'hint hint--left'} role={tried ? 'alert' : undefined}>Es fehlt noch ein Getränk, zum Beispiel Wasser oder Milch. Daraus ergibt sich die Trinkmenge.</p>}
       {wet && <p className="hint hint--left">Flüssiges im Gericht zählt nicht zur Trinkmenge. Für einen Shake nimm im Bereich „Trinken“ den Knopf „Getränk mischen“.</p>}
+      {boozy && <p className="hint hint--left">Alkohol im Gericht zählt bei den Gewohnheiten nicht mit. Beim Kochen verfliegt ein Teil, und wie viel übrig bleibt, lässt sich nicht bestimmen. Kommt er ungekocht hinein, zum Beispiel im Rumtopf, trag ihn unter „Trinken“ ein.</p>}
       <Chips label="Womit zählst du es?" options={units.map((u) => UNITS[u]!.one)} value={word.one} onChange={(v) => setUnit(units.find((u) => UNITS[u]!.one === v) ?? unit)} />
       <div className="makes"><p className="qname" aria-hidden="true">Wie viele {word.many} werden daraus?</p><Wheel short label={`Wie viele ${word.many} werden daraus?`} values={values} value={makes} format={(v) => qty(v, unit)} onChange={setMakes} type={{ max: 100, done: setMakes }} /></div>
       <p className="hint hint--left">Kochst du für mehrere oder für mehrere Tage, stell hier alles zusammen ein. Beim Eintragen wählst du, wie viel du davon hattest.</p>

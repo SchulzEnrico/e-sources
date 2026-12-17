@@ -63,6 +63,7 @@ export const PLACES: Record<string, Place> = {
   Baukasten: { g: 'books', name: 'Baukasten', about: 'Stell dein Workbook zusammen: Teile, Fragen und wie du antwortest. Jede Änderung ist sofort gespeichert.' },
   Spielregeln: { g: 'books', name: 'Spielregeln', about: 'Hier sammelst du die Sätze, die du dir merken willst.' },
   'Raum zum Kritzeln': { g: 'books', name: 'Raum zum Kritzeln', about: 'Eine Fläche für Finger, Stift oder Maus. Es muss nichts Schönes werden.' },
+  'Beim Arzttermin zeigen': { g: 'over', name: 'Beim Arzttermin zeigen', about: 'Dein Bericht groß und hell auf dem ganzen Bildschirm. Er enthält dasselbe wie das PDF. Das X oben links schließt ihn.' },
   Tagesziele: { g: 'over', name: 'Tagesziele', about: 'Wähle, was du an einem Tag mindestens schaffen möchtest. Es ist keins voreingestellt.' },
   'Hinweise einstellen': { g: 'over', name: 'Hinweise einstellen', about: 'Entscheide einzeln, worauf ES-zen dich aufmerksam machen darf.' },
   Menü: { g: 'menu', name: 'Menü', about: 'Profil, Abgleich, Sichern, Darstellung und Hilfe an einer Stelle.' },
@@ -270,6 +271,8 @@ export const TOPICS: Topic[] = [
   { id: 'ov-card', g: 'over', in: OVER, at: '.card', name: 'Karte', what: 'Ein Bereich im gewählten Zeitraum: an wie vielen Tagen etwas eingetragen ist, der Verlauf und die wichtigsten Zahlen.' },
   { id: 'ov-what', g: 'over', in: OVER, at: 'fieldset', n: /^(Was soll dabei sein|Welche Körperwerte|Welche Gewohnheiten)/, name: 'Was soll dabei sein?', what: 'Gilt für den Überblick, den Bericht und die Tabellen gleich.', how: 'Notizen, Workbooks und Gewohnheiten sind nur dabei, wenn du sie antippst.' },
   { id: 'ov-set', g: 'over', in: OVER, at: '.btn', n: /^Hinweise einstellen/, name: 'Hinweise einstellen', what: 'Schaltet jeden Hinweis einzeln an oder ab.' },
+  { id: 'ov-show', g: 'over', in: OVER, at: '.show-open', name: 'Beim Arzttermin zeigen', what: 'Öffnet den Bericht im Vollbild, groß, hell und ohne Knöpfe. Er enthält genau das, was darüber gewählt ist.', how: 'Wähl vorher den Zeitraum, zum Beispiel seit dem letzten Termin. Gibst du iPhone oder iPad aus der Hand, hält der „Geführte Zugriff“ es auf dieser Ansicht. Den schaltest du in den Einstellungen des Geräts unter „Bedienungshilfen“ ein.' },
+  { id: 'sh-body', g: 'over', in: ['Beim Arzttermin zeigen'], at: '.show__body', name: 'Bericht zum Zeigen', what: 'Oben steht alles auf einen Blick, darunter Tag für Tag. Hinweise und Einordnungen von ES-zen stehen hier nicht.', how: 'In eine Grafik tippen zeigt den Wert eines Tages.' },
   { id: 'ov-pdf', g: 'over', in: OVER, at: '.files .btn', n: /PDF/, name: 'Bericht als PDF', what: 'Für dich oder den Arzttermin: vorn alles auf einen Blick, hinten Tag für Tag.', how: 'Er enthält genau das, was darüber gewählt ist. Die Datei ist nicht verschlüsselt.' },
   { id: 'ov-csv', g: 'over', in: OVER, at: '.files .btn', n: /Excel/, name: 'Tabellen für Excel', what: 'Je Bereich eine Tabelle mit denselben Daten wie im Überblick.' },
   { id: 'zi-one', g: 'over', in: ['Tagesziele'], at: '.aimset', name: 'Ziel wählen', what: 'Mit dem Haken schaltest du ein Ziel ein, am Rad stellst du ein, wie viel es mindestens sein soll.', how: 'Fang lieber klein an. Hat dir deine Praxis etwas anderes gesagt, gilt das.' },
@@ -315,7 +318,7 @@ export const TOPICS: Topic[] = [
   { id: 'al-menu', g: 'alle', in: MAINS, at: '.who', name: 'Menü', what: 'Profil, Abgleich, Sichern, Darstellung und Hilfe.', how: 'Hier steht auch „Wenn es zu viel wird“ mit Nummern, die rund um die Uhr erreichbar sind.' },
   { id: 'al-help', g: 'alle', top: true, at: '.gd-open', name: 'Hilfe', what: 'Das Fragezeichen öffnet die Hilfe zu genau der Seite oder dem Fenster, in dem du bist.', how: 'Am Rechner geht auch Alt/⌥+H.' },
   { id: 'al-fb', g: 'alle', top: true, at: '.fb-own', n: /^Feedback/, name: 'Feedback', what: 'Melde hier Wünsche, Fehler, Fragen oder Lob. Aus deinen Einträgen geht dabei nichts von selbst mit.', how: 'Mit Abgleich und verbundenem Ordner kommt es von selbst am Rechner an. Dort öffnet auch Alt/⌥+F das Feedback.' },
-  { id: 'al-close', g: 'alle', top: true, at: '.pad__head button', n: /^Schließen/, name: 'Schließen', what: 'Schließt das Fenster. Was noch nicht eingetragen oder gespeichert ist, wird nicht übernommen.', how: 'Esc macht dasselbe.' },
+  { id: 'al-close', g: 'alle', top: true, at: '.pad__head button, .show__head button', n: /^Schließen/, name: 'Schließen', what: 'Schließt das Fenster. Was noch nicht eingetragen oder gespeichert ist, wird nicht übernommen.', how: 'Esc macht dasselbe.' },
   { id: 'al-back', g: 'alle', top: true, at: '.pad__head button', n: /^Zurück/, name: 'Zurück', what: 'Geht einen Schritt zurück, dorthin, wo du herkommst.' },
   { id: 'al-mic', g: 'alle', top: true, at: '.grow__foot .btn', name: 'Einsprechen', what: 'Schreibt, was du sagst, an die Stelle der Schreibmarke. Erkannt wird nur auf deinem Gerät.', how: 'Auf iPhone und iPad nimmst du das Mikrofon der Tastatur.' },
   { id: 'al-note', g: 'alle', at: '.grow', name: 'Textfeld', what: 'Schreib so viel du magst. Das Feld wächst mit.' },
@@ -337,7 +340,7 @@ export const TOURS: Record<PageId, string[]> = {
   'p:start': ['st-install', 'st-sync', 'st-name', 'st-avatar', 'st-body', 'st-tiles', 'pr-num', 'st-go', 'mn-load', 'al-help'],
   'p:tag': ['st-menu', 'st-span', 'tag-nav', 'ein-area', 'ein-tile', 'ein-vital', 'ein-work', 'ein-habit', 'ge-ask', 'ein-own', 'ein-dish', 'ein-list', 'ko-setup', 'ge-setup', 'tag-rows', 'tag-note', 'sy-bar', 'al-menu', 'al-help'],
   'p:books': ['st-menu', 'wo-book', 'wo-new', 'wo-tpl', 'wo-build', 'wo-rules', 'wo-stand', 'wo-search', 'wo-list', 'wo-out', 'al-help'],
-  'p:over': ['st-span', 'ov-nav', 'ov-free', 'ov-aims', 'ov-days', 'ov-tips', 'ov-card', 'ov-chart', 'ov-what', 'ov-set', 'ov-pdf', 'ov-csv', 'al-help'],
+  'p:over': ['st-span', 'ov-nav', 'ov-free', 'ov-aims', 'ov-days', 'ov-tips', 'ov-card', 'ov-chart', 'ov-what', 'ov-set', 'ov-show', 'ov-pdf', 'ov-csv', 'al-help'],
 };
 export const isPage = (p: string): p is PageId => p in TOURS;
 export const topicOf = (id: string): Topic | undefined => TOPICS.find((t) => t.id === id);

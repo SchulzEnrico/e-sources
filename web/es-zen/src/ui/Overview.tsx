@@ -1,32 +1,20 @@
 /** A355 (F-282, E1/E2/E4/E5, M9): Überblick – Zeitraum und Kategorien gelten für Ansicht, Bericht und Tabellen gleich. */
 import { Icon } from '../../../src/components/Icon';
-import type { IconName } from '../../../src/workspace/icons';
 import type { Aims } from '../model/aims';
 import { AimBoard, AimDays } from './Aims';
 import { HabitCard } from './Habits';
 import { TipCard, TipSheet } from './Tips';
-import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useState } from 'react';
+import { CardHead, DayChart, DotChart } from './Charts';
+import { Show } from './Show';
+import { useEffect, useMemo, useState } from 'react';
 import * as D from '../model/data';
-import { scale } from '../model/report';
 import * as S from '../model/stats';
 import { tables } from '../model/table';
 import { update } from '../model/store';
 import { KINDS } from '../model/vitals';
 import { FileButton, PdfButton, tableFile } from './PdfButton';
 
-/** Zeichen je Bereich; die Farbe kommt aus der Klasse `c-…` (zen.css) und bleibt überall dieselbe */
-const LOOK: Record<S.CatId, IconName> = { essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock' };
 const AIM_AT: Record<string, keyof Aims> = { 'Getrunken am Tag': 'trinken', 'Minuten am Tag': 'bewegung' };
-/** Die eine Zahl je Karte: Summe bei Bewegung, sonst der Schnitt der Tage mit Eintrag */
-function big(x: S.Section): [string, string] | null {
-  const c = x.charts[0]; const l = (c?.values ?? []).filter((v): v is number => v !== null);
-  if (!c || !l.length || x.id === 'essen') return null;
-  if (x.id === 'koerper') return null; // mehrere Werte: keine gemeinsame Zahl
-  if (x.id === 'gewicht') return [c.show(l.at(-1)!), 'zuletzt'];
-  const all = l.reduce((a, b) => a + b, 0);
-  if (c.values.length === 1) return [c.show(all), 'an diesem Tag'];
-  return x.id === 'aktiv' || x.id === 'medi' || x.id === 'arbeit' ? [c.show(+all.toFixed(2)), 'insgesamt'] : [c.show(+(all / l.length).toFixed(x.id === 'schlaf' ? 2 : 0)), 'im Schnitt'];
-}
 
 const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Einen Monat', j: 'Ein Jahr' };
 const LAST: Record<string, string> = { w: 'Letzte 7 Tage', m: 'Letzte 30 Tage', j: 'Letzte 12 Monate' };
@@ -44,7 +32,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   const cols = useMemo(() => S.colsOf(days), [days]);
   const want = (c: S.CatId) => S.isOn(p, c);
   const set = (v: Partial<NonNullable<D.Profile['view']>>) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, view: { ...x.view, ...v } })));
-  const [setup, setSetup] = useState(false);
+  const [setup, setSetup] = useState(false); const [show, setShow] = useState(false);
   const empty = !all.length; const habits = want('gewohn'); const parts = habits ? S.habitParts(state, p) : []; const kinds = KINDS.filter((k) => p.vitals?.some((v) => v.kind === k.id));
   const csv = async () => {
     const t = tables(state, p, days, want);
@@ -71,7 +59,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
       <div className="cards">
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
-            <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name={LOOK[x.id]} size={22} /></span><h3>{x.name}</h3>{big(x) && <p className="card__big"><b>{big(x)![0]}</b><small>{big(x)![1]}</small></p>}</header>
+            <CardHead x={x} />
             {days.length === 1 ? <OneDay x={x} onDay={props.onDay} /> : <>
             <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>
             {x.charts.map((c) => <DayChart key={c.name} chart={c} cols={cols} aim={AIM_AT[c.name] && (c.name !== 'Minuten am Tag' || x.id === 'aktiv' || x.id === 'medi') ? p.aims?.[x.id === 'medi' ? 'ruhe' : AIM_AT[c.name]!] : undefined} />)}
@@ -91,11 +79,13 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         {parts.length > 1 && <fieldset className="chips"><legend>Welche Gewohnheiten?</legend>{parts.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.habitOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleHabit(x, k.id)))}>{k.name}</button>)}</fieldset>}
       <button type="button" className="btn btn--wide" onClick={() => setSetup(true)}><Icon name="sliders" size={18} /> <span>Hinweise einstellen<small className="soft">Zucker, Fette, Arbeitszeit und Schlaf einzeln abschalten</small></span></button>
       {setup && <TipSheet profile={p} onClose={() => setSetup(false)} />}
+      {show && <Show state={state} profile={p} days={days} want={want} onClose={() => setShow(false)} />}
+      <button type="button" className="btn btn--wide show-open" aria-haspopup="dialog" aria-disabled={empty || undefined} onClick={() => !empty && setShow(true)}><Icon name="maximize" size={18} /> <span>Beim Arzttermin zeigen<small className="soft">{habits ? 'Mit Gewohnheiten. ' : ''}Groß, hell und ohne Knöpfe, zum Vorlegen auf diesem Gerät</small></span></button>
       <div className="files" role="group" aria-label="Mitnehmen">
         <PdfButton label={one ? 'Tagesbericht als PDF' : 'Bericht als PDF'} hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Zum Beispiel für den Arzttermin. Nicht verschlüsselt.'} off={empty} make={(m) => m.healthPdf(state, p, days, want)} />
         <FileButton label="Tabellen für Excel" hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Je Bereich eine CSV-Datei. Nicht verschlüsselt.'} icon="table" what="Datei" off={empty} make={csv} />
       </div>
-      <p className="hint hint--left">Bericht und Tabellen enthalten genau das, was hier gewählt ist. Notizen, Workbooks und Gewohnheiten sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>
+      <p className="hint hint--left">Ansicht, Bericht und Tabellen enthalten genau das, was hier gewählt ist. Notizen, Workbooks und Gewohnheiten sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>
     </div>
   );
 }
@@ -104,72 +94,4 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
 function OneDay({ x, onDay }: { x: S.Section; onDay: (d: string) => void }) {
   const r = x.rows[0];
   return <>{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}{r && <ul className="oneday__list">{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}{r && <button type="button" className="link" onClick={() => onDay(r.day)}>Diesen Tag öffnen</button>}</>;
-}
-/** Zeiger und Pfeiltasten wählen einen Tag; sein Wert steht darunter (kein schwebendes Fenster, geht auch mit dem Finger) */
-function usePick(days: S.Col[], has: (i: number) => boolean) {
-  const [at, setAt] = useState(-1);
-  const i = at < days.length ? at : -1;
-  const point = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(days.length - 1, Math.floor(((e.clientX - r.left) / r.width) * days.length)))); };
-  const key = (e: KeyboardEvent) => {
-    const step = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[e.key];
-    const to = e.key === 'Home' ? 0 : e.key === 'End' ? days.length - 1 : step ? Math.max(0, Math.min(days.length - 1, (i < 0 ? (step > 0 ? -1 : days.length) : i) + step)) : -1;
-    if (to >= 0) { e.preventDefault(); setAt(to); }
-  };
-  const last = days.reduce((a, _, k) => (has(k) ? k : a), -1);
-  return { i: i < 0 ? last : i, props: { tabIndex: 0, role: 'slider' as const, 'aria-valuemin': 1, 'aria-valuemax': days.length, 'aria-valuenow': (i < 0 ? last : i) + 1, onPointerDown: point, onPointerMove: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse' || e.buttons) point(e); }, onKeyDown: key } };
-}
-const Ticks = ({ days }: { days: S.Col[] }) => { const step = Math.max(1, Math.ceil(days.length / 4)); return <div className="plot__x" aria-hidden="true">{days.map((d, i) => (i % step === 0 ? <span key={d.key} style={{ left: `${((i + 0.5) / days.length) * 100}%` }}>{d.tick}</span> : null))}</div>; };
-
-/** `each` und `range` nutzt der Überblick je Workbook: eine Spalte ist dort ein Eintrag, die Skala geht immer von 0 bis 10 */
-export function DayChart({ chart, cols: days, aim, each, range }: { chart: S.Chart; cols: S.Col[]; aim?: number; each?: string; range?: ReturnType<typeof scale> }) {
-  const month = days.some((d) => d.at.length > 1);
-  const c = month ? { ...chart, values: S.perCol(days, chart.values) } : chart;
-  const { lo, hi, marks } = range ?? scale(aim ? { ...c, values: [...c.values, aim] } : c);
-  const pick = usePick(days, (i) => c.values[i] != null);
-  const y = (v: number) => ((v - lo) / (hi - lo)) * 100;
-  const x = (i: number) => ((i + 0.5) / days.length) * 100;
-  const v = c.values[pick.i];
-  const read = pick.i < 0 ? '' : `${days[pick.i]!.long}: ${v == null ? 'nichts eingetragen' : c.show(v)}`;
-  const pts = c.values.flatMap((n, i) => (n === null ? [] : [[x(i), 100 - y(n)] as const]));
-  return (
-    <figure className="chart">
-      <figcaption><b>{c.name}{month ? <small className="soft">Tagesschnitt je Monat</small> : null}{aim ? <small className="soft">Linie: dein Ziel, {c.show(aim)}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
-      <div className="plot">
-        <div className="plot__y" aria-hidden="true">{marks.map((m) => <span key={m} style={{ bottom: `${y(m)}%` }}>{(c.axis ?? c.show)(m)}</span>)}</div>
-        <div className="plot__in" {...pick.props} aria-label={`${c.name}. Mit den Pfeiltasten ${each ?? (month ? 'Monat für Monat' : 'Tag für Tag')}.`} aria-valuetext={read}>
-          {marks.map((m) => <i key={m} className="plot__line" style={{ bottom: `${y(m)}%` }} />)}
-          {aim ? <i className="plot__aim" style={{ bottom: `${y(aim)}%` }} /> : null}
-          {pick.i >= 0 && <i className="plot__at" style={{ left: `${(pick.i / days.length) * 100}%`, width: `${100 / days.length}%` }} />}
-          {c.kind === 'bar'
-            ? c.values.map((n, i) => (n ? <i key={days[i]!.key} className={aim && n < aim ? 'plot__bar is-part' : 'plot__bar'} style={{ left: `${x(i)}%`, height: `${y(n)}%`, width: `min(24px, ${72 / days.length}%)` }} /> : null))
-            : <><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={pts.map((q) => q.join(',')).join(' ')} /></svg>{pts.map((q) => <i key={q[0]} className="plot__dot" style={{ left: `${q[0]}%`, top: `${q[1]}%` }} />)}</>}
-        </div>
-      </div>
-      <Ticks days={days} />
-    </figure>
-  );
-}
-
-function DotChart({ rows: raw, cols: days }: { rows: S.DotRow[]; cols: S.Col[] }) {
-  const month = days.some((d) => d.at.length > 1);
-  const rows = month ? raw.map((r) => ({ ...r, values: S.perCol(days, r.values, true) })) : raw;
-  const [all, setAll] = useState(false);
-  const pick = usePick(days, (i) => rows.some((r) => r.values[i]));
-  const read = pick.i < 0 ? '' : `${days[pick.i]!.long}: ${rows.filter((r) => r.values[pick.i]).map((r) => `${r.name} (${S.levelText(r.values[pick.i]!)})`).join(', ') || 'nichts eingetragen'}`;
-  const shown = all ? rows : rows.slice(0, 8);
-  return (
-    <figure className="chart chart--dots">
-      <figcaption><b>Wann war was</b><span aria-hidden="true">{read}</span></figcaption>
-      <p className="hint hint--left">Je größer der Punkt, desto stärker: etwas · deutlich · stark{month ? '. Je Monat zählt der stärkste Tag.' : ''}</p>
-      <div className="dots">
-        <div className="dots__names" aria-hidden="true">{shown.map((r) => <span key={r.name}>{r.name}</span>)}</div>
-        <div className="dots__in" {...pick.props} aria-label={`Befinden. Mit den Pfeiltasten ${month ? 'Monat für Monat' : 'Tag für Tag'}.`} aria-valuetext={read}>
-          {pick.i >= 0 && <i className="plot__at" style={{ left: `${(pick.i / days.length) * 100}%`, width: `${100 / days.length}%` }} />}
-          {shown.map((r) => <div key={r.name} className="dots__row">{r.values.map((v, i) => (v ? <i key={days[i]!.key} data-v={v} style={{ left: `${((i + 0.5) / days.length) * 100}%` }} /> : null))}</div>)}
-        </div>
-      </div>
-      <Ticks days={days} />
-      {rows.length > 8 && <button type="button" className="link link--wide" onClick={() => setAll(!all)}>{all ? 'Weniger zeigen' : `Alle ${rows.length} zeigen`}</button>}
-    </figure>
-  );
 }

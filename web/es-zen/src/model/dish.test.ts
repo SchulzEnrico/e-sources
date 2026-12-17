@@ -58,6 +58,9 @@ describe('A369 ES-zen: Gerichte aus mehreren Lebensmitteln (N4)', () => {
     const { s } = make(base, d, 'trinken', 'gl'); const e = entry({ name: 'Bierwein-Schnaps', cat: 'trinken', unit: 'gl', amount: 0.5, dish: d });
     const alk = fromEntry(s, e).filter((x) => x.group === 'alk'); expect(alk).toHaveLength(1); expect(alk[0]!.g).toBeCloseTo((100 * 12 * 0.8) / 100, 1);
     expect(fromEntry(s, entry({ name: 'Weinsoße', dish: dish([add('Brot', 100, 'g')]) }))).toEqual([]);
+    const sauce = entry({ name: 'Soße', dish: d }); expect(fromEntry({ foods: [] }, sauce)).toEqual([]); // Wein im Gericht: nicht bestimmbar, zählt nicht (Enrico 17.12.)
+    const meal = make(base, d).s; expect(fromEntry(meal, entry({}))).toEqual([]); expect(fromEntry(meal, entry({ ref: id('Brot'), name: 'Brot', unit: 'sch', adds: [{ name: 'Soße', ref: 'g', amount: 1, unit: 'por' }] }))).toEqual([]);
+    expect(fromEntry({ foods: [] }, entry({ dish: dish([add('Espresso', 60, 'ml')]) })).map((y) => y.group)).toEqual(['koff']); // Koffein verfliegt nicht
     const asAdd = fromEntry(s, entry({ ref: id('Brot'), name: 'Brot', unit: 'sch', adds: [{ name: 'x', ref: 'g', amount: 1, unit: 'gl' }] })); expect(asAdd[0]!.g).toBeCloseTo((200 * 12 * 0.8) / 100, 1);
   });
   it('Zucker aus Obst im Gericht ist kein freier Zucker', () => {

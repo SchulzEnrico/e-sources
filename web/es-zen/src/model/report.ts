@@ -117,18 +117,28 @@ const sectionOut = (doc: Doc, x: Section, days: string[]) => {
 };
 
 const dayFull = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+export interface Head { title: string; span: string; facts: string; note: string }
+/** Kopf des Berichts – im PDF und in der Ansicht beim Arzttermin derselbe */
+export function reportHead(p: D.Profile, days: string[], want: (c: CatId) => boolean): Head {
+  const one = days.length === 1; const b = p.base; const last = b.weights.filter((w) => w.day <= days.at(-1)!).at(-1);
+  return {
+    title: `${one ? 'Tagesbericht' : 'Bericht'} ${p.name}`, span: one ? dayFull(days[0]!) : spanText(days),
+    facts: [b.birthYear && `Geburtsjahr ${b.birthYear}`, b.height && `Größe ${de(b.height)} cm`, want('gewicht') && last && `Gewicht zuletzt ${de(last.kg)} kg (${dayLong(last.day)})`].filter(Boolean).join(' · '),
+    note: one ? 'Alle Angaben sind selbst eingetragen.' : 'Alle Angaben sind selbst eingetragen. Ein leerer Tag heißt: nichts eingetragen – nicht, dass nichts war.',
+  };
+}
+/** Bereiche, die nur unter „Tag für Tag“ stehen: lange Texte und Nährwerte passen nicht auf einen Blick */
+export const atGlance = (x: Section): boolean => x.id !== 'notizen' && x.id !== 'naehr' && x.id !== 'momente';
 /** Bericht über einen Zeitraum mit den angehakten Kategorien (E3) */
 export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean): Promise<Out> {
-  const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent)); const one = days.length === 1; const title = `${one ? 'Tagesbericht' : 'Bericht'} ${p.name}`;
-  doc.title(title, one ? dayFull(days[0]!) : spanText(days));
-  const b = p.base; const last = b.weights.filter((w) => w.day <= days.at(-1)!).at(-1);
-  const facts = [b.birthYear && `Geburtsjahr ${b.birthYear}`, b.height && `Größe ${de(b.height)} cm`, want('gewicht') && last && `Gewicht zuletzt ${de(last.kg)} kg (${dayLong(last.day)})`].filter(Boolean).join(' · ');
+  const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent)); const one = days.length === 1; const { title, span, facts, note } = reportHead(p, days, want);
+  doc.title(title, span);
   if (facts) doc.para(facts);
-  doc.para(one ? 'Alle Angaben sind selbst eingetragen.' : 'Alle Angaben sind selbst eingetragen. Ein leerer Tag heißt: nichts eingetragen – nicht, dass nichts war.', 10.5, SOFT);
+  doc.para(note, 10.5, SOFT);
   const list = sections(s, p, days, want).filter((x) => x.id !== 'momente');
   // Erst alles auf einen Blick, danach die Einträge zum Nachlesen – beim Termin reichen die ersten Seiten
   if (one) for (const x of list) { doc.head(x.name, 60); for (const f of dayFacts(x)) doc.para(f, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? []); }
-  else for (const x of list.filter((y) => y.id !== 'notizen' && y.id !== 'naehr')) sectionOut(doc, x, days);
+  else for (const x of list.filter(atGlance)) sectionOut(doc, x, days);
   if (list.length && !one) {
     doc.page(); doc.title('Tag für Tag', 'Alle Einträge zum Nachlesen');
     for (const x of list) { doc.head(x.name, 90); if (x.id === 'naehr') doc.para(x.facts.join(' '), 10.5, SOFT); doc.rows(x.rows); }

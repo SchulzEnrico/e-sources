@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Sheet } from './Sheet';
+import { useAwake } from './useAwake';
 
 type AC = typeof AudioContext;
 /** Weicher Klang: zwei leise Sinustöne, die langsam ausklingen */
@@ -31,17 +32,15 @@ export function CalmTimer(props: { name: string; minutes: number; onClose: () =>
   const spent = run.before + (run.since ? Math.max(0, now - run.since) : 0);
   const left = Math.max(0, Math.ceil((total - spent) / 1000));
   const done = left === 0;
+  useAwake(); // sonst hört der Ton mit dem Sperren auf
   useEffect(() => {
     const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: AC }).webkitAudioContext;
     try { ctx.current = C ? new C() : null; } catch { ctx.current = null; }
     bell(ctx.current);
-    // Bildschirm anlassen, wo der Browser es kann – sonst hört der Ton mit dem Sperren auf
-    let lock: { release: () => Promise<void> } | null = null; let gone = false;
-    const keep = () => { if (document.visibilityState === 'visible' && !gone) void (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request('screen').then((l) => { if (gone) void l.release(); else lock = l; }).catch(() => undefined); setNow(Date.now()); };
-    keep();
-    document.addEventListener('visibilitychange', keep);
+    const back = () => setNow(Date.now());
+    document.addEventListener('visibilitychange', back);
     const i = window.setInterval(() => setNow(Date.now()), 250);
-    return () => { gone = true; window.clearInterval(i); document.removeEventListener('visibilitychange', keep); void lock?.release().catch(() => undefined); const c = ctx.current; window.setTimeout(() => void c?.close().catch(() => undefined), 4500); };
+    return () => { window.clearInterval(i); document.removeEventListener('visibilitychange', back); const c = ctx.current; window.setTimeout(() => void c?.close().catch(() => undefined), 4500); };
   }, []);
   useEffect(() => { if (!done || over.current) return; over.current = true; if (loud.current) bell(ctx.current); const t = window.setTimeout(() => props.onDone(props.minutes), 1200); return () => window.clearTimeout(t); }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const minutes = Math.round(spent / 60_000);

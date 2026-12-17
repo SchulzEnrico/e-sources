@@ -5,7 +5,7 @@ import * as B from '../model/books';
 import * as L from '../model/bookLook';
 import * as D from '../model/data';
 import { update } from '../model/store';
-import { DayChart } from './Overview';
+import { DayChart } from './Charts';
 import { InkView } from './Scribble';
 import { Sheet } from './Sheet';
 import { ModeDial } from './Wheel';

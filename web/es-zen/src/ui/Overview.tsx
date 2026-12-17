@@ -4,9 +4,9 @@ import { type KeyboardEvent, type PointerEvent, useMemo, useState } from 'react'
 import * as D from '../model/data';
 import { scale } from '../model/report';
 import * as S from '../model/stats';
-import { tables, zip } from '../model/table';
+import { tables } from '../model/table';
 import { update } from '../model/store';
-import { FileButton, PdfButton } from './PdfButton';
+import { FileButton, PdfButton, tableFile } from './PdfButton';
 import { ModeDial } from './Wheel';
 
 const dm = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
@@ -25,8 +25,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   const empty = !list.length;
   const csv = async () => {
     const t = tables(state, p, days, want);
-    const name = `ES-zen_Tabellen_${days[0]}${days.length > 1 ? `_bis_${days.at(-1)}` : ''}`;
-    return t.length === 1 ? { name: `${name}_${t[0]!.name}`, blob: new Blob([t[0]!.text], { type: 'text/csv' }) } : { name: `${name}.zip`, blob: new Blob([zip(t)], { type: 'application/zip' }) };
+    return tableFile(t, `ES-zen_Tabellen_${days[0]}${days.length > 1 ? `_bis_${days.at(-1)}` : ''}`);
   };
   return (
     <div className="pad__body over">

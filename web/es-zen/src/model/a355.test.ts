@@ -3,9 +3,9 @@ import * as B from './books';
 import * as D from './data';
 import { readFont } from './pdf';
 import { POOL } from './pool';
-import { healthPdf, pagesPdf, scale } from './report';
+import { booksPdf, healthPdf, pagesPdf, scale } from './report';
 import * as S from './stats';
-import { tables, zip } from './table';
+import { bookTables, tables, zip } from './table';
 
 const T = '2026-12-16';
 const make = () => { const s = D.addProfile(D.EMPTY, 'Probe', { kenn: { color: 2 }, accent: '#e4522c' }); const b = B.copyBook(B.TEMPLATES[0]!); return { s: D.editProfile(s, s.active!, (p) => B.putBook(p, b)), pid: s.active!, b }; };
@@ -104,5 +104,15 @@ describe('A355 Überblick und Export', () => {
     expect(a.name).toBe('ES-zen_Bericht_Probe_2026-11-17_bis_2026-12-16.pdf'); expect(new TextDecoder('latin1').decode(a.bytes.slice(0, 8))).toBe('%PDF-1.5');
     const b = p.books[0]!; const q = B.setValue(p, p.pages[0]!, f(b, 'Auslöser'), 'Sehr lang. 🙂 '.repeat(3000)); const l = await pagesPdf(kit, q, q.pages, 'Moment');
     expect(Number(/\/Count (\d+)/.exec(new TextDecoder('latin1').decode(l.bytes))![1])).toBeGreaterThan(5);
+    const w = await booksPdf(kit, { ...q, rules: { name: 'Meine Spielregeln', list: [B.newRule('Erst atmen')] } }); expect(w.name).toBe('ES-zen_Workbooks_Probe_2026-12-16.pdf'); expect(Number(/\/Count (\d+)/.exec(new TextDecoder('latin1').decode(w.bytes))![1])).toBeGreaterThan(7);
+  });
+  it('Workbooks als Tabellen: je Workbook eine Datei, auch ohne Datum, Skala als Zahl, gleiche Namen überschreiben sich nicht', () => {
+    const { s, b } = make(); const c = { ...B.copyBook(B.TEMPLATES[0]!), name: 'Moment: betrachten' }; let p = B.putBook(prof(s), c);
+    p = B.setValue(p, B.newPage(b.id, T, '10:00'), f(b, 'Wie laut'), 7); p = B.putPage(p, { ...B.newPage(b.id, T, ''), undated: true, values: { [f(b, 'Auslöser').id]: '=Anruf' } }); p = B.setValue(p, B.newPage(c.id, T, '11:00'), f(c, 'Auslöser'), 'zwei');
+    p = { ...p, rules: { name: 'Meine Spielregeln', list: [{ ...B.newRule('Erst atmen'), page: p.pages[0]!.id }] } };
+    const l = bookTables(p); expect(l.map((x) => x.name)).toEqual(['Moment_betrachten.csv', 'Moment_betrachten_2.csv', 'Meine_Spielregeln.csv']);
+    expect(l[0]!.text).toContain('Raum zum Kritzeln (Mit etwas Abstand)'); expect(l[0]!.text).toContain("ohne Datum;;Neu;'=Anruf;"); expect(l[0]!.text).toContain('16.12.2026;10:00;Neu;;;7;'); expect(l[2]!.text).toContain('Erst atmen;Moment betrachten, 16.12.2026');
+    const pg = (id: string, o: Partial<B.Page>): B.Page => ({ ...B.newPage(b.id, T, ''), id, ...o }); expect(B.inOrder([pg('u2', { undated: true, created: 2 }), pg('u1', { undated: true, created: 1 }), pg('spät', {}), pg('früh', { day: '2026-12-01' })]).map((x) => x.id)).toEqual(['früh', 'spät', 'u1', 'u2']);
+    expect(bookTables(p, c)).toHaveLength(1); expect(bookTables(prof(s))).toEqual([]);
   });
 });

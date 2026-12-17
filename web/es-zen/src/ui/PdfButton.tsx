@@ -6,9 +6,10 @@ import type { Page } from '../model/books';
 import type { Profile, State } from '../model/data';
 import type { Glyph } from '../model/pdf';
 import type { CatId } from '../model/stats';
+import { zip } from '../model/table';
 
 export interface FileOut { name: string; blob: Blob }
-export interface Maker { pagesPdf: (p: Profile, pages: Page[], title: string) => Promise<FileOut>; rulesPdf: (p: Profile) => Promise<FileOut>; healthPdf: (s: State, p: Profile, days: string[], want: (c: CatId) => boolean) => Promise<FileOut> }
+export interface Maker { pagesPdf: (p: Profile, pages: Page[], title: string) => Promise<FileOut>; rulesPdf: (p: Profile) => Promise<FileOut>; booksPdf: (p: Profile) => Promise<FileOut>; healthPdf: (s: State, p: Profile, days: string[], want: (c: CatId) => boolean) => Promise<FileOut> }
 
 /** Zeichen, die Open Sans nicht hat, als Bild (Emoji, andere Schriften) */
 function draw(ch: string, bold: boolean): Glyph | null {
@@ -26,7 +27,7 @@ function maker(): Promise<Maker> {
     const load = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return F.readFont(await r.arrayBuffer()); };
     const kit = { fonts: [await load(a.default), await load(b.default)] as [Awaited<ReturnType<typeof F.readFont>>, Awaited<ReturnType<typeof F.readFont>>], draw };
     const wrap = async (x: Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }>) => { const o = await x; return { name: o.name, blob: new Blob([o.bytes], { type: 'application/pdf' }) }; };
-    return { pagesPdf: (p, l, t) => wrap(R.pagesPdf(kit, p, l, t)), rulesPdf: (p) => wrap(R.rulesPdf(kit, p)), healthPdf: (s, p, d, w) => wrap(R.healthPdf(kit, s, p, d, w)) } satisfies Maker;
+    return { pagesPdf: (p, l, t) => wrap(R.pagesPdf(kit, p, l, t)), rulesPdf: (p) => wrap(R.rulesPdf(kit, p)), booksPdf: (p) => wrap(R.booksPdf(kit, p)), healthPdf: (s, p, d, w) => wrap(R.healthPdf(kit, s, p, d, w)) } satisfies Maker;
   })();
   ready.catch(() => { ready = null; });
   return ready;
@@ -51,4 +52,6 @@ export function FileButton(props: { label: string; hint?: string; icon?: 'docPdf
     </div>
   );
 }
+/** Eine Tabelle als CSV, mehrere zusammen als ZIP */
+export const tableFile = (t: { name: string; text: string }[], name: string): FileOut => (t.length === 1 ? { name: `${name}_${t[0]!.name}`, blob: new Blob([t[0]!.text], { type: 'text/csv' }) } : { name: `${name}.zip`, blob: new Blob([zip(t)], { type: 'application/zip' }) });
 export const PdfButton = (props: { label: string; hint?: string; off?: boolean; make: (m: Maker) => Promise<FileOut> }) => <FileButton {...props} what="PDF" make={async () => props.make(await maker())} />;

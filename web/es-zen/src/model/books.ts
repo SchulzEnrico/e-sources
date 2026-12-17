@@ -100,6 +100,8 @@ export const fieldsOf = (b: Book): Field[] => b.parts.flatMap((x) => x.fields);
 export const shownFields = (part: Part, page?: Page): Field[] => part.fields.filter((f) => !f.off || filled(page?.values[f.id]));
 export const newestFirst = (a: Page, b: Page): number => a.undated && b.undated ? a.created - b.created : Number(!!a.undated) - Number(!!b.undated) || b.day.localeCompare(a.day) || b.time.localeCompare(a.time) || b.created - a.created;
 export const pagesOf = (p: Profile, book?: string, status?: Status): Page[] => p.pages.filter((x) => (!book || x.book === book) && (!status || x.status === status)).sort(newestFirst);
+/** Zum Nachlesen (PDF, Tabellen): ältester Tag zuerst, danach die ohne Datum in ihrer ursprünglichen Reihenfolge */
+export const inOrder = (l: Page[]): Page[] => [...l].sort((a, b) => a.undated && b.undated ? a.created - b.created : Number(!!a.undated) - Number(!!b.undated) || a.day.localeCompare(b.day) || a.time.localeCompare(b.time) || a.created - b.created);
 export const pagesOn = (p: Profile, day: string): Page[] => p.pages.filter((x) => x.day === day && !x.undated).sort((a, b) => a.time.localeCompare(b.time) || a.created - b.created);
 /** Erste Worte eines Eintrags – damit man ihn in der Liste wiedererkennt */
 export function excerpt(p: Profile, page: Page, max = 90): string {

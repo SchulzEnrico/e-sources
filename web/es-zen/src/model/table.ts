@@ -1,5 +1,5 @@
 /** A355 (F-282, E4): Tabellen für Excel – je Kategorie eine CSV-Datei (Strichpunkt, Komma als Dezimalzeichen, UTF-8 mit Kennung), mehrere als ZIP. */
-import { STATUS, bookOf, pagesOn } from './books';
+import { type Book, STATUS, bookOf, fieldsOf, filled, inOrder, isInk, pagesOf, pagesOn } from './books';
 import * as D from './data';
 import { addExtras } from './extras';
 import { type CatId, answers, dayNutrients, drinkName, isCalm, isDrink, mlOf } from './stats';
@@ -37,6 +37,29 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   add('schlaf', 'Schlaf', ['Datum', 'Zu Bett', 'Auf', 'Stunden', 'Wie es war', ...N], all.filter((e) => e.sleep).map((e) => [date(e.day), e.sleep!.to, e.sleep!.up, +(D.sleepMinutes(e.sleep!) / 60).toFixed(2), e.how, ...n(e)]));
   add('notizen', 'Kurznotizen', ['Datum', 'Kurznotiz'], days.filter((d) => p.notes[d]?.trim()).map((d) => [date(d), p.notes[d]]));
   add('momente', 'Workbooks', ['Datum', 'Uhrzeit', 'Workbook', 'Stand', 'Frage', 'Antwort'], days.flatMap((d) => pagesOn(p, d)).flatMap((x) => answers(p, x).map((a) => [date(x.day), x.time, bookOf(p, x.book)?.name, STATUS.find((t) => t.id === x.status)!.name, a.q, a.a])));
+  return out;
+}
+
+/**
+ * Workbooks als Tabellen (17.12.): je Workbook eine Datei, je Eintrag eine Zeile, je Frage eine Spalte – mit allen Einträgen, auch ohne
+ * Datum. Ohne `only` alle Workbooks und die Spielregeln.
+ */
+export function bookTables(p: D.Profile, only?: Book): { name: string; text: string }[] {
+  const out: { name: string; text: string }[] = [];
+  const add = (title: string, rows: Cell[][]) => {
+    const base = title.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'Workbook';
+    let name = base; for (let i = 2; out.some((x) => x.name.toLowerCase() === `${name}.csv`.toLowerCase()); i++) name = `${base}_${i}`;
+    out.push({ name: `${name}.csv`, text: csv(rows) });
+  };
+  for (const b of only ? [only] : p.books) {
+    const pages = inOrder(pagesOf(p, b.id));
+    if (!pages.length) continue;
+    const fields = fieldsOf(b).filter((f) => !f.off || pages.some((x) => filled(x.values[f.id])));
+    const twice = (n: string) => fields.filter((f) => f.name === n).length > 1;
+    const head = fields.map((f) => (twice(f.name) ? `${f.name} (${b.parts.find((x) => x.fields.includes(f))?.name ?? ''})` : f.name));
+    add(b.name, [['Datum', 'Uhrzeit', 'Stand', ...head], ...pages.map((x) => [x.undated ? 'ohne Datum' : date(x.day), x.time, STATUS.find((t) => t.id === x.status)!.name, ...fields.map((f) => { const v = x.values[f.id]; return !filled(v) ? null : typeof v === 'number' ? v : isInk(v) ? '(Gekritzeltes)' : answers(p, { ...x, values: { [f.id]: v! } })[0]?.a; })])]);
+  }
+  if (!only && p.rules.list.length) add(p.rules.name, [['Satz', 'Aus'], ...p.rules.list.map((r) => { const from = p.pages.find((x) => x.id === r.page); return [r.text, from && `${bookOf(p, from.book)?.name ?? ''}${from.undated ? '' : `, ${date(from.day)}`}`]; })]);
   return out;
 }
 

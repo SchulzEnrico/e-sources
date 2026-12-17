@@ -48,11 +48,17 @@ Läufe 425 und 426 grün.
 ## Nachtrag 17.12.2026, 06:20 – gilt vor allem, was oben steht
 **Seit dem 16.12. dazu gebaut und gepusht:** A357 (Synchronisieren-Knopf, Nährwerte, Anteile bestätigen), Kennwort ab 8 Zeichen, Tagesbericht, Gewicht, Zahlen tippen, „Flüssigkeit wählen“, weitere Nährwerte (letzter Commit `2d0c478`). Der Punkt „Nährwerte für den Pool“ oben ist damit erledigt (Schweizer Nährwertdatenbank 7.1).
 
-**Neu, noch nicht gepusht – Vitamine und Spurenelemente aus dem Foto:**
+**Gepusht (`f56e61c`, Lauf 432 grün) – Vitamine und Spurenelemente aus dem Foto:**
 - `model/labelExtras.ts` (Auslesen, Gegenprobe über % NRV), `model/light.ts` (Schatten ausgleichen), `rowsOf` in `model/label.ts` (Zeilen nach Lage), `ui/ocr.ts`, `ui/TileSheet.tsx`, `ui/NutFields.tsx`, `zen.css`; 13 neue Tests (`labelExtras.test.ts`).
 - Geprüft in Chromium an der gebauten Fassung: vier echte Fotos (jetzt alle aufgedruckten Werte gelesen, beim Maxi King vorher nur vier) und sechs nachgebaute Packungen mit Vitaminen. 2–5 Sekunden je Foto.
 - **Nicht geprüft:** echte Packung mit Vitamintabelle, iPhone/Safari.
 - **Grenze:** Steht die Spalte „je Portion“ vor „je 100 g“, wird die falsche Spalte gelesen (auch bei den acht üblichen Werten, schon immer so).
+
+**Danach, noch nicht gepusht – Export aller Workbooks:** `booksPdf` (`report.ts`), `bookTables` (`table.ts`), `inOrder` (`books.ts`, zum Nachlesen: Tag aufsteigend, dann ohne Datum), Knöpfe auf der Seite „Workbooks“ und im einzelnen Workbook. An der gebauten Fassung geprüft.
+
+**Austausch mit dem Auswertungs-Chat:** Ordner `Schreibtisch/privat/Briefe an Maike/ES-zen Austausch` (LIESMICH dort). `1 Für ES-zen` = Dateien zum Laden, `2 Aus ES-zen` = Sicherungen von Enrico, `Wunsch_*.md` = Wünsche an die App: dort nachsehen.
+
+**Wartet auf Enrico:** Antworten T1–T9 im Doc „ES-zen – Workbooks verbinden und Hinweise geben“ (https://claude.ai/artifact/WRWMapob464MMzeWgsFXEZ). Erst danach bauen, PDF davon nach `docs/Arbeitspakete/`.
 
 **Offen:** Enricos Rückmeldung zum Foto einer echten Vitamintabelle · Stufe 2 (Bauplan oben) · N4 Gerichte, E6, PIN, Gast-Modus, Strichcode, App kleiner machen.
 

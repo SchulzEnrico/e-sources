@@ -2,7 +2,7 @@
  * A355 (F-282, E3/W8): Berichte als PDF – für Arzt oder Therapeut und zum Ausdrucken. Nur Zahlen und Einträge, keine Bewertung.
  * Aufbau nach Enricos Regeln für Papier: hell, Zeilen abwechselnd grau und weiß, keine Schatten oder Verläufe.
  */
-import { INKS, INK_W, STATUS, type Page, bookOf, filled, inkSpan, isInk, shownFields } from './books';
+import { INKS, INK_W, STATUS, type Page, bookOf, filled, inOrder, inkSpan, isInk, shownFields, pagesOf } from './books';
 import * as D from './data';
 import { type DrawGlyph, type Font, H, Pdf, type Rgb, W, rgb } from './pdf';
 import { type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText } from './stats';
@@ -171,9 +171,21 @@ export async function pagesPdf(kit: Kit, p: D.Profile, pages: Page[], title: str
   for (const x of pages) pageOut(doc, p, x, false);
   return doc.out(`ES-zen_${safe(title)}_${pages.length === 1 && !pages[0]!.undated ? pages[0]!.day : D.dayKey(now)}.pdf`, title, `ES-zen · erstellt am ${stampOf(now)}`);
 }
+const rulesOut = (doc: Doc, p: D.Profile) => p.rules.list.forEach((r, i) => { doc.need(30); doc.pdf.text(L + 18, doc.y + 11.4, `${i + 1}.`, 12, { bold: true, align: 'right', color: doc.accent }); doc.para(r.text.trim(), 12, INK, L + 28, R - L - 28); doc.gap(8); });
+/** Alle Workbooks mit allen Einträgen, auch ohne Datum, danach die Spielregeln – jedes beginnt auf einer neuen Seite */
+export async function booksPdf(kit: Kit, p: D.Profile): Promise<Out> {
+  const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent));
+  const n = (k: number) => `${k} ${k === 1 ? 'Eintrag' : 'Einträge'}`;
+  const list = p.books.map((b) => ({ b, pages: inOrder(pagesOf(p, b.id)) })).filter((x) => x.pages.length);
+  doc.title('Workbooks', p.name);
+  doc.lines([...list.map((x) => `${x.b.name}: ${n(x.pages.length)}`), ...(p.rules.list.length ? [`${p.rules.name}: ${p.rules.list.length} ${p.rules.list.length === 1 ? 'Satz' : 'Sätze'}`] : [])]);
+  for (const { b, pages } of list) { doc.page(); doc.title(b.name, n(pages.length)); for (const x of pages) pageOut(doc, p, x, false); }
+  if (p.rules.list.length) { doc.page(); doc.title(p.rules.name, ''); rulesOut(doc, p); }
+  return doc.out(`ES-zen_Workbooks_${safe(p.name)}_${D.dayKey(now)}.pdf`, 'Workbooks', `ES-zen · erstellt am ${stampOf(now)}`);
+}
 export async function rulesPdf(kit: Kit, p: D.Profile): Promise<Out> {
   const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent));
   doc.title(p.rules.name, p.name);
-  p.rules.list.forEach((r, i) => { doc.need(30); doc.pdf.text(L + 18, doc.y + 11.4, `${i + 1}.`, 12, { bold: true, align: 'right', color: doc.accent }); doc.para(r.text.trim(), 12, INK, L + 28, R - L - 28); doc.gap(8); });
+  rulesOut(doc, p);
   return doc.out(`ES-zen_${safe(p.rules.name)}_${D.dayKey(now)}.pdf`, p.rules.name, `ES-zen · erstellt am ${stampOf(now)}`);
 }

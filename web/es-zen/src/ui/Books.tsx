@@ -6,7 +6,8 @@ import * as D from '../model/data';
 import { update } from '../model/store';
 import { qty } from '../model/units';
 import { GrowText } from './GrowText';
-import { PdfButton } from './PdfButton';
+import { bookTables } from '../model/table';
+import { FileButton, PdfButton, tableFile } from './PdfButton';
 import { InkView, ScribbleSheet } from './Scribble';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial, Wheel } from './Wheel';
@@ -60,6 +61,10 @@ export function Workbooks(props: { state: D.State; profile: D.Profile; today: st
         {p.pages.length ? <details className="more"><summary>Vorhandene Einträge aus einer Datei holen</summary>{props.load}</details> : <><h3>Schon woanders geschrieben?</h3><p className="hint hint--left">Vorhandene Einträge kommen aus einer Datei in die passenden Workbooks. Danach liest und änderst du sie hier.</p>{props.load}</>}
         <h3>Was ich mir merken will</h3>
         <button type="button" className="pick pick--full" data-fb="Spielregeln" onClick={() => props.open({ k: 'rules' })}><span>{p.rules.name}<small>{p.rules.list.length ? many(p.rules.list.length, 'Satz', 'Sätze') : 'Sammelt deine Erkenntnisse aus den Einträgen'}</small></span><Icon name="chevronRight" size={18} /></button>
+        {(p.pages.length > 0 || p.rules.list.length > 0) && <><h3>Alles mitnehmen</h3>
+          <p className="hint hint--left">Alle Workbooks mit allen Einträgen, auch ohne Datum, dazu „{p.rules.name}“. Ein einzelnes Workbook gibt es dort, wo du es öffnest.</p>
+          <PdfButton label="Alle Workbooks als PDF" make={(m) => m.booksPdf(p)} />
+          <FileButton label="Alle Workbooks für Excel" hint="Je Workbook eine CSV-Datei" icon="table" what="Datei" make={async () => tableFile(bookTables(p), `ES-zen_Workbooks_${D.dayKey(new Date())}`)} /></>}
       </section>
       <section className="pad__body" aria-label="Einträge">
         <h3 className="first">Einträge</h3>
@@ -100,7 +105,8 @@ function BookSheet(props: { profile: D.Profile; book: B.Book; today: string; onC
       <h3>Dieses Workbook</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.set({ k: 'build', id: b.id })}><Icon name="rename" size={18} /> Name, Teile und Fragen ändern</button>
       <button type="button" className="btn btn--wide" onClick={() => { const c = B.copyBook(b, B.freeName(p, b.name)); update((s) => D.editProfile(s, p.id, (x) => B.putBook(x, c))); props.set({ k: 'build', id: c.id }); }}><Icon name="copy" size={18} /> Kopieren – nur die Fragen, ohne Einträge</button>
-      {all.length > 0 && <PdfButton label={`Alle Einträge als PDF (${all.length})`} make={(m) => m.pagesPdf(p, [...all].reverse(), b.name)} />}
+      {all.length > 0 && <PdfButton label={`Alle Einträge als PDF (${all.length})`} make={(m) => m.pagesPdf(p, B.inOrder(all), b.name)} />}
+      {all.length > 0 && <FileButton label="Als Tabelle für Excel" hint="Je Eintrag eine Zeile, je Frage eine Spalte" icon="table" what="Tabelle" make={async () => tableFile(bookTables(p, b), `ES-zen_${D.dayKey(new Date())}`)} />}
       {sure ? (
         <div className="ask" role="group" aria-label="Workbook wirklich entfernen?"><p>Mit dem Workbook {all.length === 1 ? 'verschwindet 1 Eintrag' : `verschwinden ${all.length} Einträge`}. Zurückholen geht, solange du danach nichts anderes löschst.</p>
           <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button><button type="button" className="btn" onClick={() => { update((s) => D.dropBook(s, p.id, b.id)); props.onGone(); }}>Entfernen</button></div>

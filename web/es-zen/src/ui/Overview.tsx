@@ -4,6 +4,7 @@ import type { IconName } from '../../../src/workspace/icons';
 import type { Aims } from '../model/aims';
 import { AimBoard, AimDays } from './Aims';
 import { HabitCard } from './Habits';
+import { TipCard, TipSheet } from './Tips';
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useState } from 'react';
 import * as D from '../model/data';
 import { scale } from '../model/report';
@@ -14,7 +15,7 @@ import { KINDS } from '../model/vitals';
 import { FileButton, PdfButton, tableFile } from './PdfButton';
 
 /** Zeichen je Bereich; die Farbe kommt aus der Klasse `c-…` (zen.css) und bleibt überall dieselbe */
-const LOOK: Record<S.CatId, IconName> = { essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', notizen: 'note', momente: 'doc', gewohn: 'catClock' };
+const LOOK: Record<S.CatId, IconName> = { essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock' };
 const AIM_AT: Record<string, keyof Aims> = { 'Getrunken am Tag': 'trinken', 'Minuten am Tag': 'bewegung' };
 /** Die eine Zahl je Karte: Summe bei Bewegung, sonst der Schnitt der Tage mit Eintrag */
 function big(x: S.Section): [string, string] | null {
@@ -24,7 +25,7 @@ function big(x: S.Section): [string, string] | null {
   if (x.id === 'gewicht') return [c.show(l.at(-1)!), 'zuletzt'];
   const all = l.reduce((a, b) => a + b, 0);
   if (c.values.length === 1) return [c.show(all), 'an diesem Tag'];
-  return x.id === 'aktiv' || x.id === 'medi' ? [c.show(+all.toFixed(2)), 'insgesamt'] : [c.show(+(all / l.length).toFixed(x.id === 'schlaf' ? 2 : 0)), 'im Schnitt'];
+  return x.id === 'aktiv' || x.id === 'medi' || x.id === 'arbeit' ? [c.show(+all.toFixed(2)), 'insgesamt'] : [c.show(+(all / l.length).toFixed(x.id === 'schlaf' ? 2 : 0)), 'im Schnitt'];
 }
 
 const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Einen Monat', j: 'Ein Jahr' };
@@ -43,6 +44,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   const cols = useMemo(() => S.colsOf(days), [days]);
   const want = (c: S.CatId) => S.isOn(p, c);
   const set = (v: Partial<NonNullable<D.Profile['view']>>) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, view: { ...x.view, ...v } })));
+  const [setup, setSetup] = useState(false);
   const empty = !all.length; const habits = want('gewohn'); const parts = habits ? S.habitParts(state, p) : []; const kinds = KINDS.filter((k) => p.vitals?.some((v) => v.kind === k.id));
   const csv = async () => {
     const t = tables(state, p, days, want);
@@ -65,6 +67,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         : <button type="button" className="link link--tiles" onClick={() => set({ span: 'frei', from: days[0], to: days.at(-1) })}>Eigenen Zeitraum wählen</button>}
       <AimBoard state={state} profile={p} day={one || today} today={today} label={one ? undefined : 'Heute'} />
       {!one && <AimDays state={state} profile={p} days={days} show={wd} />}
+      <TipCard state={state} profile={p} day={days.at(-1)!} today={today} onSetup={() => setSetup(true)} />
       <div className="cards">
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
@@ -86,6 +89,8 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         </fieldset>
         {want('koerper') && kinds.length > 1 && <fieldset className="chips"><legend>Welche Körperwerte?</legend>{kinds.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.vitalOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleVital(x, k.id)))}>{k.name}</button>)}</fieldset>}
         {parts.length > 1 && <fieldset className="chips"><legend>Welche Gewohnheiten?</legend>{parts.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.habitOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleHabit(x, k.id)))}>{k.name}</button>)}</fieldset>}
+      <button type="button" className="btn btn--wide" onClick={() => setSetup(true)}><Icon name="sliders" size={18} /> <span>Hinweise einstellen<small className="soft">Zucker, Fette, Arbeitszeit und Schlaf einzeln abschalten</small></span></button>
+      {setup && <TipSheet profile={p} onClose={() => setSetup(false)} />}
       <div className="files" role="group" aria-label="Mitnehmen">
         <PdfButton label={one ? 'Tagesbericht als PDF' : 'Bericht als PDF'} hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Zum Beispiel für den Arzttermin. Nicht verschlüsselt.'} off={empty} make={(m) => m.healthPdf(state, p, days, want)} />
         <FileButton label="Tabellen für Excel" hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Je Bereich eine CSV-Datei. Nicht verschlüsselt.'} icon="table" what="Datei" off={empty} make={csv} />

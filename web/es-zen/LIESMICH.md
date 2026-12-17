@@ -31,6 +31,9 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/habits.ts` | Gewohnheiten (A363): Gruppen, Einwilligung, Löschmarke, Prüfen, Zusammenführen, Laden aus Dateien |
 | `src/model/habitRate.ts` | Zählen (auch aus „Trinken“), Warnung beim Mischen, Einordnung mit Quelle, frühe Hinweise |
 | `src/model/screen.ts`, `src/ui/Screen.tsx` | Fragebögen (A364): AUDIT wörtlich, Fagerström und ASSIST nur Punkte; Rechte, Grenzen, Angebot alle 92 Tage, Sperre fürs Ziel |
+| `src/model/foodHints.ts` | Hinweise zu Zucker und gesättigten Fetten (A365): freier Zucker geschätzt, Schnitt der 7 Tage bis gestern |
+| `src/model/work.ts`, `src/ui/Work.tsx` | „Arbeit und Erholung“ (A365): Arbeitszeit, Pausen, Ruhezeit, Woche, Schlaf im Vergleich |
+| `src/model/tips.ts`, `src/ui/Tips.tsx` | Alle Hinweise gesammelt im Überblick, einzeln abschaltbar, nach „Gelesen“ vier Wochen Ruhe |
 | `src/ui/Habits.tsx`, `src/ui/Privacy.tsx` | Bereich „Gewohnheiten“ und Karte im Überblick; Datenschutzerklärung |
 | `src/model/prose.ts` | Nährwerte aus einem Satz (Screenshot, Webseite) statt aus einer Tabelle |
 | `src/model/light.ts` | Schatten auf dem Foto ausgleichen, vor der Texterkennung |
@@ -59,6 +62,10 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Das Ziel „Tage ohne Alkohol“ steht in `habitSet.free`, nicht in `aims` (sonst bliebe es nach dem Zurücknehmen stehen und käme in den Ordner). `freeGate` entscheidet, ob es gilt.
 - Auf Kacheln steht nie eine Menge (Enrico 17.12.). Größen in `SIZES`, alte Namen zieht `tilesOf` um.
 - Fast reines CBD (`isCbd`: THC angegeben, höchstens 0,3 %, CBD höher) bekommt keinen Hinweis zur Abhängigkeit.
+- Hinweise zu Zucker und Fett (Doc A362) gelten fest: erst ab 5 von 7 Tagen mit Essen, immer „geschätzt“, nie Kalorien nennen, nie zu weniger Essen raten, einzeln abschaltbar. Ein Hinweis kommt nur, wenn Anteil **und** Menge über dem Richtwert liegen: Der Anteil allein träfe Menschen, die wenig essen. Unter 1.500 kcal im Schnitt, bei Untergewicht, unter 19 und ohne sichtbare Nährwerte schweigt ES-zen. Die Ausnahmesituation (Stufe 2) muss sie ebenfalls ausblenden. Nie am Essenseintrag zeigen, nur im Überblick.
+- Arbeit steht in `profile.work`, nie unter `entries`. Gelöschtes bleibt als `gone` stehen, Rückgängig legt deshalb eine neue Kennung an. Bericht und Tabellen ohne Einordnung.
+- Arbeitszeitgesetz: §§ 3 bis 5 am 17.12.2026 geprüft, Reform noch nicht beschlossen. Tritt sie in Kraft: `LAW`, `WORK_SOURCES.law` und die Sätze in `workNotes` anpassen.
+- Neue Hinweise gehören in `tipsOf` mit Kategorie, Quelle und eigenem Schalter in `SWITCHES`.
 - Ausfüllbare PDFs: `pdf.fields` in `pdf.ts` (Text und Auswahl), Beispiel `auditPdf`. Die Summe rechnet nur, wo das Programm JavaScript in PDFs kann.
 - `ui/Privacy.tsx` beschreibt, was der Code tut. Neue Netzzugriffe oder Speicherorte dort sofort nachtragen und `PRIVACY_DATE` ändern.
 - `noSize` am Produkt: Das Gewicht der Einheit ist unbekannt, `portion.amount` ist dann nur rechnerisch 100. Solche Produkte nie in Gramm zählen oder „je 100 g“ zeigen.

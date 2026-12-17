@@ -9,12 +9,13 @@ import { type Use, gramsIn, habitAmount, sizeText, usesOf, weedText } from './ha
 import { GROUPS, agreed, groupOf, habitsOf } from './habits';
 import { poolById } from './pool';
 import { maxOf, testName, testsOf } from './screen';
+import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 
 export const CATEGORIES = [
   { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' },
-  { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' }, { id: 'gewohn', name: 'Gewohnheiten' },
+  { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' }, { id: 'gewohn', name: 'Gewohnheiten' },
 ] as const;
 export type CatId = (typeof CATEGORIES)[number]['id'];
 /** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
@@ -170,6 +171,16 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     return { dots: names.map((name) => ({ name, values: l.map(([, x]) => { const v = x.filter((e) => e.name === name).map((e) => e.amount ?? 1); return v.length ? Math.max(...v) : null; }) })) };
   });
   entries('schlaf', (e) => !!e.sleep, (l) => ({ charts: [{ name: 'Schlaf in der Nacht zu diesem Tag', kind: 'bar', values: l.map(([, x]) => { const m = sum(x.map((e) => D.sleepMinutes(e.sleep!))); return m === null ? null : +(m / 60).toFixed(2); }), show: (n) => D.hours(Math.round(n * 60)) }] }));
+  if (want('arbeit')) {
+    const l = days.map((d) => [d, workDay(p, d)] as const); const on = l.flatMap(([, x]) => x ?? []);
+    if (on.length) {
+      const all = on.reduce((a, x) => a + x.worked, 0); const rest = on.flatMap((x) => x.rest ?? []);
+      out.push({ id: 'arbeit', name: 'Arbeit und Erholung', used: on.length,
+        charts: [{ name: 'Arbeitszeit am Tag', kind: 'bar', values: l.map(([, x]) => (x ? +(x.worked / 60).toFixed(2) : null)), show: (n) => D.hours(Math.round(n * 60)), axis: (n) => `${de(n)} Std.` }],
+        facts: [...(days.length > 1 ? [`Zusammen ${D.hours(all)}, im Schnitt ${D.hours(Math.round(all / on.length))} je Arbeitstag`] : []), `Pausen: ${days.length > 1 ? 'im Schnitt ' : ''}${de(Math.round(on.reduce((a, x) => a + x.pause, 0) / on.length))} Min.${days.length > 1 ? ' je Arbeitstag' : ''}`, ...(rest.length ? [`${days.length > 1 ? 'Kürzeste Zeit' : 'Zeit'} zwischen Feierabend und Arbeitsbeginn: ${D.hours(Math.min(...rest))}`] : [])],
+        rows: l.filter(([, x]) => x).map(([day]) => ({ day, lines: workOf(p, day).map((x) => workLine(x, notes)) })) });
+    }
+  }
   if (notes) {
     const rows = days.filter((d) => p.notes[d]?.trim()).map((day) => ({ day, lines: p.notes[day]!.trim().split('\n') }));
     if (rows.length) out.push({ id: 'notizen', name: 'Kurznotizen zum Tag', used: rows.length, charts: [], facts: [], rows });

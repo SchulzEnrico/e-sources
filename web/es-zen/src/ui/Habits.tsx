@@ -239,7 +239,7 @@ export function HabitCard(props: { state: D.State; profile: D.Profile; day: stri
   const drunk = R.daysWith(l, 'alk', day, 7); const used = l.some((x) => x.group === 'alk');
   const rates = groups.map((g) => [g, R.rateOf(p, l, g, day)] as const);
   return (
-    <section className="card c-habits" aria-label="Gewohnheiten">
+    <section className="card c-habits" tabIndex={-1} aria-label="Gewohnheiten">
       <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name="catClock" size={22} /></span><h3>Gewohnheiten</h3></header>
       <p className="hint hint--left">{day === props.today ? 'Stand heute' : `Stand am ${D.dayName(day, props.today)}`}. Nur was du eingetragen hast, Mengen geschätzt.</p>
       <MixNote mix={R.mixOf(l, day)} />

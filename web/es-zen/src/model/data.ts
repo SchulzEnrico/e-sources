@@ -8,6 +8,8 @@ import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBook
 import { cleanAims } from './aims';
 import { type Habit, type HabitSet, cleanHabits, cleanSet, takeHabits } from './habits';
 import { type Extra, cleanExtra, sumExtras } from './extras';
+import { type Shift, cleanWork, mergeWork } from './work';
+import { type Tips, cleanTips } from './tips';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
 import { type Cat, UNITS, type Val, de, qty } from './units';
@@ -72,6 +74,8 @@ export interface Profile {
   got?: string[];
   /** Körperwerte und ihre Einstellungen (vitals.ts) */
   vitals?: Vital[]; body?: Body;
+  /** Arbeit und Erholung (work.ts); abgeschaltete und gelesene Hinweise (tips.ts) */
+  work?: Shift[]; tips?: Tips;
   /** Gewohnheiten samt Einwilligung (habits.ts) */
   habits?: Habit[]; habitSet?: HabitSet;
   /** Tagesziele (aims.ts) – nur selbst gewählte Mindestziele */
@@ -119,7 +123,7 @@ export function lastOf(p: Profile, name: string, cat: Cat): Entry | null {
   return last;
 }
 /** Tage mit Einträgen oder Kurznotiz, neueste zuerst */
-export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...(p.vitals ?? []).map((v) => v.day), ...(p.habits ?? []).map((v) => v.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
+export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...(p.vitals ?? []).map((v) => v.day), ...(p.habits ?? []).map((v) => v.day), ...(p.work ?? []).filter((v) => !v.gone).map((v) => v.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
 
 // ---------------------------------------------------------------- Ändern
 const now = () => Date.now();
@@ -303,7 +307,7 @@ export function cleanProfile(x: unknown): Profile | null {
     entries: list(x.entries).filter((e) => str(e.id) && isDay(e.day) && CAT_IDS.includes(str(e.cat)) && str(e.name)
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
-    aims: cleanAims(x.aims), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), habitSet, habits: cleanHabits(x.habits, habitSet),
+    aims: cleanAims(x.aims), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
@@ -359,6 +363,7 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
     rules: { name: old.rules.name === NO_RULES.name ? f.profile.rules.name : old.rules.name, list: mergeBy(old.rules.list, rules, (y, x) => age(y) > age(x)) },
     notes,
     ...(old.vitals || f.profile.vitals ? { vitals: mergeVitals(old.vitals ?? [], f.profile.vitals ?? []) } : {}),
+    ...(old.work || f.profile.work ? { work: mergeWork(old.work, f.profile.work) } : {}),
   };
   return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? takeHabits(merged, old, f.profile) : p)), active: old.id });
 }

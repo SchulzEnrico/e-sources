@@ -155,7 +155,7 @@ export function oftener(l: Use[], g: GroupId, day: string): { now: number; befor
   const now = daysWith(mine, g, day, 7); const before = daysWith(mine, g, D.addDays(day, -7), 28) / 4;
   return now >= 3 && now >= before + 2 ? { now, before } : null;
 }
-const gapDays = (a: string, b: string) => Math.round((D.dayDate(b).getTime() - D.dayDate(a).getTime()) / 864e5);
+export const gapDays = (a: string, b: string) => Math.round((D.dayDate(b).getTime() - D.dayDate(a).getTime()) / 864e5);
 export function hintsOf(p: D.Profile, all: Use[], day: string): Hint[] {
   const l = all.filter((x) => !x.cbd);
   if (p.habitSet?.plain || young(p)) return [];

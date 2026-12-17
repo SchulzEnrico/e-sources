@@ -355,3 +355,14 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .habit__go { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 8px; }
 .nutri--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nutri--3 .field { margin-top: 4px; }
 .nutri--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sheet__body .plain a { display: inline; min-height: 0; }
+
+/* ---- Arbeit und Erholung, gesammelte Hinweise (A365): kein Rot, kein Grün ---- */
+.c-arbeit { --c: #2fa3a0; } [data-theme='light'] .c-arbeit { --c: #1d7371; }
+.tips { margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); border-left: 4px solid #c98500; } .tips h3 { margin: 0; font-size: 18px; } .tips ul { list-style: none; margin: 6px 0 0; padding: 0; } .tips li + li { border-top: 1px solid var(--line); } .tips a { color: var(--accent-ink); } .tips > .link { padding: 0; min-height: 36px; font-size: 14px; }
+.tips summary, .tips__go { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 6px 2px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; } .tips summary { list-style: none; } .tips summary::-webkit-details-marker { display: none; } .tips summary::after { content: '▾'; flex: none; width: 24px; text-align: center; color: var(--muted); } .tips details[open] > summary::after { content: '▴'; }
+.tips :is(summary, .tips__go) :is(small, b) { display: block; } .tips small { color: var(--muted); font-size: 14px; } .tips b { color: var(--strong); } .tips__go em { flex: none; font-style: normal; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; } .tips details p + p { margin-top: 4px; } .tips details > div { margin: 10px 0 14px; }
+.tipset { padding: 6px 0 12px; border-bottom: 1px solid var(--line); }
+/* „Arbeit und Erholung“ passt ganz ins Rad */
+.cols .dial__glass { width: min(254px, 100%); } .cols .dial__item { padding: 0 36px; }
+/* langer Name und lange Zahl: die Zahl rutscht darunter, statt den Namen zu zerdrücken */
+.card.c-arbeit .card__head { flex-wrap: wrap; } .card.c-arbeit .card__head h3 { flex: 1 0 160px; hyphens: manual; } .card.c-arbeit .card__big { margin-left: auto; }

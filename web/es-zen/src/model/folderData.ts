@@ -49,7 +49,7 @@ export function outFile(s: D.State, p: D.Profile, all: boolean, at = new Date())
   const full = D.fileOf(s, rest, at);
   const base = D.fileName(p, at);
   if (all) return { name: base, text: JSON.stringify(full, null, 1) };
-  const { photo: _p, ...kenn } = p.kenn; const { vitals: _a, body: _b, aims: _c, numbers: _d, ...few } = rest;
+  const { photo: _p, ...kenn } = p.kenn; const { vitals: _a, body: _b, work: _w, tips: _t, aims: _c, numbers: _d, ...few } = rest;
   return { name: base.replace(/^ES-zen_/, 'ES-zen_Workbooks_'), text: JSON.stringify({ ...full, into: true, foods: [], profile: { ...few, kenn, base: { weights: [] }, tiles: [], entries: [], notes: {} } }, null, 1) };
 }
 /** Was sich ändern muss, damit neu geschrieben wird (der Zeitpunkt allein zählt nicht) */

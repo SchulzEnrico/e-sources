@@ -6,6 +6,7 @@ import { fromEntry, gramsIn, thcIn } from './habitRate';
 import { agreed, groupOf, habitsOf } from './habits';
 import { bogenOf, maxOf, subOf, testsOf } from './screen';
 import { type CatId, answers, dayNutrients, drinkName, isCalm, habitOn, isDrink, mlOf, vitalOn } from './stats';
+import { workDay, workOf, workedOf } from './work';
 import { kindOf, toShown, unitOf, vitalsOf } from './vitals';
 import { EFFORT, LEVELS, unitName } from './units';
 
@@ -40,6 +41,7 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   add('medi', 'Meditation_und_Ruhe', MOVE, move(all.filter(isCalm)));
   add('befinden', 'Befinden', ['Datum', 'Uhrzeit', 'Befinden', 'Stärke', ...N], all.filter((e) => e.cat === 'befinden' && !e.sleep).map((e) => [date(e.day), e.time || e.label, e.name, e.amount ? LEVELS[e.amount - 1] : '', ...n(e)]));
   add('schlaf', 'Schlaf', ['Datum', 'Zu Bett', 'Auf', 'Stunden', 'Wie es war', ...N], all.filter((e) => e.sleep).map((e) => [date(e.day), e.sleep!.to, e.sleep!.up, +(D.sleepMinutes(e.sleep!) / 60).toFixed(2), e.how, ...n(e)]));
+  add('arbeit', 'Arbeit_und_Erholung', ['Datum', 'Beginn', 'Ende', 'Pause (Min.)', 'Arbeitszeit (Std.)', 'Ruhezeit davor (Std.)', ...N], days.flatMap((d) => workOf(p, d).map((x, i) => { const rest = i ? null : workDay(p, d)!.rest; return [date(d), x.from, x.to, x.pause, +(workedOf(x) / 60).toFixed(2), rest === null ? undefined : +(rest / 60).toFixed(2), ...(notes ? [x.note] : [])]; })));
   if (agreed(p)) {
     const round = (x: number | null | undefined) => (x == null ? undefined : +x.toFixed(1));
     add('gewohn', 'Gewohnheiten', ['Datum', 'Uhrzeit', 'Gruppe', 'Bezeichnung', 'Anzahl', 'Größe (ml)', 'Alkohol (%)', 'Alkohol (g, geschätzt)', 'Koffein (mg, geschätzt)', 'Menge in eigenen Worten', 'Wie genommen', 'Cannabis (g)', 'THC (%)', 'CBD (%)', 'THC (mg, geschätzt)', 'Ärztlich verordnet', 'Steht unter Trinken', ...N], days.flatMap((d) => [

@@ -2,7 +2,8 @@
  * A353 (F-282): Scrollrad für Mengen und Uhrzeiten (aus dem Prototyp „Mein Tag“) und Umschalt-Rad als Glasknopf.
  * Bedienung überall gleich: wischen, Mausrad, Klick auf einen Wert, Pfeiltasten, Bild hoch/runter (5), Pos1/Ende.
  */
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { typedNumber } from '../model/units';
 
 const ROW = 44;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -71,19 +72,25 @@ function useBand(count: number, index: number, onIndex: (i: number) => void) {
   return { box, go, key, at };
 }
 
-export function Wheel(props: { label: string; values: number[]; value: number; format: (v: number) => string; onChange: (v: number) => void; autoFocus?: boolean; short?: boolean }) {
-  const { values, value, format } = props;
+export function Wheel(props: { label: string; values: number[]; value: number; format: (v: number) => string; onChange: (v: number) => void; autoFocus?: boolean; short?: boolean;
+  /** Mitte antippen (oder eine Ziffer tippen) öffnet das Zahlenfeld – auch für Werte zwischen den Rasten (Enrico 17.12. 05:46) */ type?: { max: number; now?: string; done: (v: number) => void } }) {
+  const { values, value, format, type } = props;
+  const [text, setText] = useState<string | null>(null);
+  const dropped = useRef(false); // Esc: das Feld verliert beim Verschwinden den Fokus – dann nichts übernehmen
   const index = Math.max(0, values.indexOf(value));
   const { box, go, key } = useBand(values.length, index, (i) => props.onChange(values[i]!));
+  const bad = !!text && !!type && typedNumber(text, 0.01, type.max) === null;
+  const finish = (back: boolean) => { if (dropped.current) { dropped.current = false; return; } const n = text && type ? typedNumber(text, 0.01, type.max) : null; setText(null); if (n !== null) type!.done(n); if (back) box.current?.focus({ preventScroll: true }); };
   return (
     <div className={props.short ? 'wheel wheel--short' : 'wheel'}>
       <span className="wheel__label" aria-hidden="true">{props.label}</span>
-      <div className="wheel__win">
-        <div ref={box} className="wheel__band" role="spinbutton" tabIndex={0} data-first={props.autoFocus ? '' : undefined} aria-label={props.label} aria-valuemin={values[0]} aria-valuemax={values.at(-1)} aria-valuenow={value} aria-valuetext={format(value)} onKeyDown={key}>
+      <div className={type ? 'wheel__win wheel__win--type' : 'wheel__win'}>
+        <div ref={box} className="wheel__band" role="spinbutton" tabIndex={0} data-first={props.autoFocus ? '' : undefined} aria-label={props.label} aria-valuemin={values[0]} aria-valuemax={values.at(-1)} aria-valuenow={value} aria-valuetext={format(value)} onKeyDown={(e) => { if (type && /^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setText(e.key); } else if (type && e.key === 'Enter') { e.preventDefault(); setText(''); } else key(e); }}>
           {values.map((v, i) => (
-            <div key={v} className={i === index ? 'wheel__item is-on' : 'wheel__item'} aria-hidden="true" onClick={() => go(i, true)}>{format(v)}</div>
+            <div key={v} className={i === index ? 'wheel__item is-on' : 'wheel__item'} aria-hidden="true" onClick={() => (type && i === index ? setText('') : go(i, true))}>{format(v)}</div>
           ))}
         </div>
+        {text !== null && type && <input className="wheel__type" autoFocus inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={`${props.label} eintippen`} aria-invalid={bad} placeholder={type.now ?? String(value).replace('.', ',')} value={text} onFocus={() => { dropped.current = false; }} onChange={(e) => setText(e.target.value)} onBlur={() => finish(false)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!bad) finish(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dropped.current = true; setText(null); box.current?.focus({ preventScroll: true }); } }} />}
       </div>
     </div>
   );

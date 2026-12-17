@@ -52,6 +52,12 @@ export function qty(n: number | null | undefined, unit: string): string {
   return `${de(n)} ${u ? (n <= 1 ? u.one : u.many) : unit}`;
 }
 export const unitName = (unit: string): string => UNITS[unit]?.many ?? unit;
+/** Getippte Menge: deutsche oder englische Schreibweise, höchstens zwei Nachkommastellen; außerhalb der Grenzen → null */
+export function typedNumber(text: string, min: number, max: number): number | null {
+  const t = text.trim().replace(/\s/g, ''); if (!/^\d{1,6}([.,]\d{1,3})?$/.test(t)) return null;
+  const n = Math.round(Number(t.replace(',', '.')) * 100) / 100;
+  return n >= min && n <= max ? n : null;
+}
 /** Nächste Raste zu einem Wert (z. B. letzte Menge) */
 export function nearest(values: number[], want: number): number {
   let best = 0;

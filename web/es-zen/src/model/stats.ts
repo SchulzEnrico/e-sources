@@ -4,6 +4,7 @@
  */
 import { bookOf, fieldsOf, filled, isInk, pagesOn, type Page } from './books';
 import * as D from './data';
+import { type ExtraSum, addExtras, extraAmount } from './extras';
 import { poolById } from './pool';
 import { EFFORT, LEVELS, de, qty } from './units';
 
@@ -14,7 +15,7 @@ export const CATEGORIES = [
 export type CatId = (typeof CATEGORIES)[number]['id'];
 /** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
 const PRIVATE: CatId[] = ['notizen', 'momente'];
-export const SPANS = [{ id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'q', name: '3 Monate', days: 91 }, { id: 'frei', name: 'Frei wählen', days: 0 }] as const;
+export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'q', name: '3 Monate', days: 91 }, { id: 'frei', name: 'Frei wählen', days: 0 }] as const;
 export type SpanId = (typeof SPANS)[number]['id'];
 export const MAX_DAYS = 731;
 
@@ -26,8 +27,10 @@ export function toggleCat(p: D.Profile, c: CatId): D.Profile {
   return { ...p, view: { ...p.view, [key]: l.includes(c) ? l.filter((x) => x !== c) : [...l, c] } };
 }
 /** Alle Tage des Zeitraums, älteste zuerst; „Woche“ sind die letzten 7 Tage mit heute */
-export function daysOf(view: D.Profile['view'], today: string): string[] {
-  const span = SPANS.find((s) => s.id === view?.span) ?? SPANS[0];
+/** `day` = gewählter Tag beim Zeitraum „Tag“; leer = heute */
+export function daysOf(view: D.Profile['view'], today: string, day = ''): string[] {
+  const span = SPANS.find((s) => s.id === view?.span) ?? SPANS[1];
+  if (span.id === 't') return [day && day < today ? day : today];
   let from = D.addDays(today, 1 - span.days); let to = today;
   if (span.id === 'frei') { from = view?.from ?? D.addDays(today, -6); to = view?.to ?? today; if (from > to) [from, to] = [to, from]; }
   const out: string[] = [];
@@ -45,11 +48,24 @@ export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used
 const CALM = new Set(['Meditation', 'Atemübung']);
 /** Ruhe-Aktivitäten: die Gruppe „Zur Ruhe kommen“ im Pool, ohne „Schritte am Tag“ */
 export const isCalm = (e: Pick<D.Entry, 'cat' | 'unit' | 'name' | 'ref'>): boolean => e.cat === 'bewegung' && e.unit !== 'steps' && (CALM.has(e.name) || poolById(e.ref)?.group === 'Zur Ruhe kommen');
+/** Flüssigkeiten unter „Dazu“ mit eigener Menge, z. B. 300 ml Hafermilch zum Pulver (Enrico 17.12. 05:47) */
+export function liquids(s: Pick<D.State, 'foods'>, e: Pick<D.Entry, 'adds'>): { name: string; ml: number }[] {
+  return (e.adds ?? []).flatMap((a) => {
+    if (a.amount === undefined || (s.foods.find((f) => f.id === a.ref)?.cat ?? poolById(a.ref)?.cat) !== 'trinken') return [];
+    const g = a.unit === 'ml' ? 1 : (D.foodInfo(s, a.ref)?.gram(a.unit ?? '') ?? null);
+    return g == null ? [] : [{ name: a.name, ml: Math.round(g * a.amount) }];
+  });
+}
+/** ml eines Getränks samt dem, was in eigener Menge dazukommt */
 export function mlOf(s: Pick<D.State, 'foods'>, e: D.Entry): number | null {
+  if (e.cat !== 'trinken') { const l = liquids(s, e); return l.length ? l.reduce((a, x) => a + x.ml, 0) : null; }
   if (e.amount == null) return null;
   const g = e.unit === 'ml' ? 1 : (e.per ?? D.foodInfo(s, e.ref)?.gram(e.unit) ?? null);
-  return g == null ? null : Math.round(g * e.amount);
+  return g == null ? null : Math.round(g * e.amount) + liquids(s, e).reduce((a, x) => a + x.ml, 0);
 }
+/** Zählt zum Trinken: Getränke und Essen, das mit einer Flüssigkeit angerührt ist */
+export const isDrink = (s: Pick<D.State, 'foods'>, e: D.Entry): boolean => e.cat === 'trinken' || (e.cat === 'essen' && liquids(s, e).length > 0);
+export const drinkName = (s: Pick<D.State, 'foods'>, e: D.Entry): string => (e.cat === 'trinken' ? e.name : liquids(s, e).map((x) => x.name).join(' und '));
 const most = (names: string[], max = 6): string => { const m = new Map<string, number>(); for (const n of names) m.set(n, (m.get(n) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).slice(0, max).map(([n, c]) => `${n} ${c}×`).join(' · '); };
 const sum = (l: number[]): number | null => (l.length ? +l.reduce((a, b) => a + b, 0).toFixed(2) : null);
 
@@ -59,7 +75,7 @@ export function entryText(e: D.Entry, notes: boolean): string {
     + [e.how, e.effort && `Anstrengung ${EFFORT[e.effort - 1]}`, notes && e.note?.trim()].filter(Boolean).map((x) => ` – ${x}`).join('');
 }
 /** Nährwerte eines Tages: Summe der bekannten Werte und wie viele Einträge ohne Werte sind */
-export function dayNutrients(s: Pick<D.State, 'foods'>, list: D.Entry[]): { sum: Partial<Record<D.NutrientId, number>>; missing: number; total: number } {
+export function dayNutrients(s: Pick<D.State, 'foods'>, list: D.Entry[]): { sum: Partial<Record<D.NutrientId, number>>; missing: number; total: number; extra: ExtraSum[] } {
   const eat = list.filter((e) => e.cat === 'essen' || e.cat === 'trinken');
   let missing = 0; const out: Partial<Record<D.NutrientId, number>> = {};
   for (const e of eat) {
@@ -67,12 +83,14 @@ export function dayNutrients(s: Pick<D.State, 'foods'>, list: D.Entry[]): { sum:
     if (n.kcal === undefined) { missing++; continue; }
     for (const [id] of D.NUTRIENTS) if (n[id] !== undefined) out[id] = +((out[id] ?? 0) + n[id]!).toFixed(2);
   }
-  return { sum: out, missing, total: eat.length };
+  return { sum: out, missing, total: eat.length, extra: addExtras(eat.map((e) => D.entryExtras(s, e))) };
 }
 export const nutText = (n: ReturnType<typeof dayNutrients>): string => {
   const t = D.NUTRIENTS.filter(([id]) => n.sum[id] !== undefined).map(([id, name, u]) => `${name} ${de(Math.round(n.sum[id]! * 10) / 10)} ${u}`).join(' · ');
   return `${t || 'keine Werte'}${n.missing ? ` (${n.missing} von ${n.total} Einträgen ohne Nährwerte, nicht mitgerechnet)` : ''}`;
 };
+/** Vitamine & Co. eines Tages – nur, was auf Packungen angegeben war */
+export const extraText = (n: { extra: ExtraSum[] }): string => (n.extra.length ? `Soweit angegeben: ${n.extra.map((x) => `${x.name} ${extraAmount(x)}`).join(' · ')}` : '');
 /** Antworten eines Workbook-Eintrags als Zeilen „Frage: Antwort“ */
 export function answers(p: D.Profile, x: Page): { q: string; a: string }[] {
   const b = bookOf(p, x.book);
@@ -102,14 +120,14 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     out.push({ id, name: CATEGORIES.find((c) => c.id === id)!.name, used: l.filter(([, x]) => x.length).length, charts: [], rows: l.filter(([, x]) => x.length).map(([day, x]) => ({ day, lines: x.map((e) => entryText(e, notes)) })), ...more, facts: [...(more.facts ?? []), ...(how ? [`Wie es ging: ${how}`] : [])] });
   };
   entries('essen', (e) => e.cat === 'essen', (l, flat) => ({ charts: [{ name: 'Einträge zum Essen am Tag', kind: 'bar', values: l.map(([, x]) => x.length || null), show: (n) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}` }], facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`] }));
-  entries('trinken', (e) => e.cat === 'trinken', (l, flat) => {
+  entries('trinken', (e) => isDrink(s, e), (l, flat) => {
     const open = flat.filter((e) => mlOf(s, e) === null).length;
     const values = l.map(([, x]) => sum(x.flatMap((e) => mlOf(s, e) ?? [])));
-    return { charts: values.some((v) => v !== null) ? [{ name: 'Getrunken am Tag', kind: 'bar', values, show: (n) => `${de(n)} ml` }] : [], facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`, ...(open ? [`${open === 1 ? '1 Eintrag' : `${open} Einträge`} ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den ml nicht enthalten.`] : [])] };
+    return { rows: l.filter(([, x]) => x.length).map(([day, x]) => ({ day, lines: x.map((e) => (e.cat === 'trinken' ? entryText(e, notes) : `${[e.time || e.label, drinkName(s, e)].filter(Boolean).join('  ')}, ${de(mlOf(s, e)!)} ml (mit ${e.name})`)) })), charts: values.some((v) => v !== null) ? [{ name: 'Getrunken am Tag', kind: 'bar', values, show: (n) => `${de(n)} ml` }] : [], facts: [`Am häufigsten: ${most(flat.map((e) => drinkName(s, e)))}`, ...(open ? [`${open === 1 ? '1 Eintrag' : `${open} Einträge`} ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den ml nicht enthalten.`] : [])] };
   });
   if (want('naehr')) {
     const l = all.map(([d, x]) => [d, dayNutrients(s, x)] as const).filter(([, n]) => n.total);
-    if (l.some(([, n]) => n.sum.kcal !== undefined)) out.push({ id: 'naehr', name: 'Nährwerte', used: l.length, charts: [], facts: [`Summen aus den Einträgen mit hinterlegten Nährwerten, gerundet. Quelle der Werte aus der Liste: ${D.SOURCE}.`], rows: l.map(([day, n]) => ({ day, lines: [nutText(n)] })) });
+    if (l.some(([, n]) => n.sum.kcal !== undefined || n.extra.length)) out.push({ id: 'naehr', name: 'Nährwerte', used: l.length, charts: [], facts: [`Summen aus den Einträgen mit hinterlegten Nährwerten, gerundet. Quelle der Werte aus der Liste: ${D.SOURCE}.`], rows: l.map(([day, n]) => ({ day, lines: [nutText(n), extraText(n)].filter(Boolean) })) });
   }
   if (want('gewicht')) {
     const w = p.base.weights.filter((x) => per.has(x.day));
@@ -136,4 +154,6 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   }
   return out;
 }
+/** Ein einzelner Tag braucht keine Grafik und kein „am häufigsten“ – nur seine Summen */
+export const dayFacts = (x: Section): string[] => (x.id === 'gewicht' ? [] : [...x.charts.flatMap((c) => (c.values[0] == null || x.id === 'essen' ? [] : [`${c.name}: ${c.show(c.values[0])}`])), ...x.facts.filter((f) => !/^(Am häufigsten|Wie es ging)/.test(f))]);
 export const levelText = (n: number): string => LEVELS[n - 1] ?? '';

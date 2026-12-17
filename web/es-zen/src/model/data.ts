@@ -4,6 +4,7 @@
  */
 import { parseProfile } from '../../../src/workspace/profile';
 import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBooks, cleanPages, cleanRules } from './books';
+import { type Extra, cleanExtra, sumExtras } from './extras';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
 import { type Cat, UNITS, type Val, de, qty } from './units';
@@ -16,7 +17,7 @@ export type NutrientId = (typeof NUTRIENTS)[number][0];
 export type Nutrients = Partial<Record<NutrientId, Val>>;
 
 /** Eigenes Produkt (N1b/N3): Werte je 100 g bzw. 100 ml, jedes Feld darf fehlen */
-export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; portion?: { unit: string; amount: number }; created: number; changed?: number }
+export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; created: number; changed?: number }
 /** Kachel eines Profils; `ref` = Lebensmittel aus dem Pool oder eigenes Produkt */
 export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number> }
 /** `part` = Anteil in Prozent am ganzen Getränk (Getränk in Getränk), sonst eigene Menge */
@@ -205,9 +206,9 @@ const MIXED: Record<string, { base: string; add: string; part: number }> = {
 export const mixedOf = (ref: string | undefined): Add[] | null => { const m = MIXED[poolById(ref)?.name ?? '']; const add = m && POOL.find((p) => p.name === m.add); return m && add ? [{ name: add.name, ref: add.id, part: m.part }] : null; };
 /** Mischung, bei der noch nicht steht, wie viel drin ist */
 export const mixOpen = (e: { ref?: string; adds?: Add[] }): boolean => !!mixedOf(e.ref) && !e.adds?.some((a) => a.part !== undefined || a.unit === 'ml');
-export function foodInfo(s: Pick<State, 'foods'>, ref: string | undefined): { per100?: Nutrients; gram: (unit: string) => number | null } | null {
+export function foodInfo(s: Pick<State, 'foods'>, ref: string | undefined): { per100?: Nutrients; extra?: Extra[]; gram: (unit: string) => number | null } | null {
   const f = s.foods.find((x) => x.id === ref);
-  if (f) return { per100: f.per100, gram: (u) => (u === f.base ? 1 : f.portion?.unit === u ? f.portion.amount : null) };
+  if (f) return { per100: f.per100, extra: f.extra, gram: (u) => (u === f.base ? 1 : f.portion?.unit === u ? f.portion.amount : null) };
   const p = poolById(ref);
   if (!p?.base) return null;
   return { per100: poolValues.get(MIXED[p.name]?.base ?? p.name)?.per100, gram: (u) => (u === p.base ? 1 : (p.per[u] ?? null)) };
@@ -226,11 +227,11 @@ export function sumNutrients(parts: { per100?: Nutrients; grams: number | null }
   return Object.fromEntries(NUTRIENTS.flatMap(([id]) => (each.length && each.every((e) => e[id] !== undefined) ? [[id, Math.round(each.reduce((a, e) => a + e[id]!, 0) * 100) / 100]] : [])));
 }
 /** Hauptteil und „Dazu“ mit Gewicht: ein Anteil geht vom Getränk ab, eine eigene Menge kommt hinzu */
-export function partsOf(s: Pick<State, 'foods'>, ref: string | undefined, grams: number | null, adds: Add[]): { per100?: Nutrients; grams: number | null }[] {
+export function partsOf(s: Pick<State, 'foods'>, ref: string | undefined, grams: number | null, adds: Add[]): { per100?: Nutrients; extra?: Extra[]; grams: number | null }[] {
   const share = adds.reduce((a, x) => a + (x.part ?? 0), 0);
   return [
-    { per100: mixOpen({ ref, adds }) ? undefined : foodInfo(s, ref)?.per100, grams: grams == null ? null : (grams * Math.max(0, 100 - share)) / 100 },
-    ...adds.map((a) => { const i = foodInfo(s, a.ref); const g = a.part !== undefined ? (grams == null ? null : (grams * a.part) / 100) : (i?.gram(a.unit ?? '') ?? null); return { per100: i?.per100, grams: a.part !== undefined || g == null ? g : g * (a.amount ?? 0) }; }),
+    { per100: mixOpen({ ref, adds }) ? undefined : foodInfo(s, ref)?.per100, extra: foodInfo(s, ref)?.extra, grams: grams == null ? null : (grams * Math.max(0, 100 - share)) / 100 },
+    ...adds.map((a) => { const i = foodInfo(s, a.ref); const g = a.part !== undefined ? (grams == null ? null : (grams * a.part) / 100) : (i?.gram(a.unit ?? '') ?? null); return { per100: i?.per100, extra: i?.extra, grams: a.part !== undefined || g == null ? g : g * (a.amount ?? 0) }; }),
   ];
 }
 /** g bzw. ml eines Eintrags; null, wenn die Größe der Einheit nicht bekannt ist */
@@ -239,6 +240,7 @@ export function gramsOf(s: Pick<State, 'foods'>, e: Pick<Entry, 'ref' | 'unit' |
   const u = e.unit === 'g' || e.unit === 'ml' ? 1 : (e.per ?? foodInfo(s, e.ref)?.gram(e.unit));
   return u == null ? null : u * e.amount;
 }
+export const entryExtras = (s: Pick<State, 'foods'>, e: Entry) => sumExtras(partsOf(s, e.ref, gramsOf(s, e), e.adds ?? []));
 export const entryNutrients = (s: Pick<State, 'foods'>, e: Entry) => sumNutrients(partsOf(s, e.ref, gramsOf(s, e), e.adds ?? []));
 /** Kurz für Listen: „105 kcal · Fett 2 g · Kohlenhydrate 8,5 g · Eiweiß 1 g“ */
 export const shortNutrients = (n: Partial<Record<NutrientId, number>>): string =>
@@ -290,7 +292,7 @@ export function cleanProfile(x: unknown): Profile | null {
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
   };
 }
-export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]) : []);
+export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]).map((f) => (f.extra === undefined ? f : { ...f, extra: cleanExtra(f.extra) })) : []);
 export function readFile(text: string): ZenFile | null {
   try {
     const x: unknown = JSON.parse(text);

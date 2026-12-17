@@ -8,9 +8,12 @@ import { fromES, sameName } from './model/esources';
 import { Avatar } from './ui/Looks';
 import { update, useProblem, useZen } from './model/store';
 import { type Page, pagesOn } from './model/books';
-import { type Cat, CATS, EFFORT, qty } from './model/units';
+import { type Cat, CATS, EFFORT, de, qty } from './model/units';
 import { BookWindows, PageRow, type Win, Workbooks, blankPage } from './ui/Books';
 import { Overview } from './ui/Overview';
+import { PdfButton } from './ui/PdfButton';
+import { WeightSheet, weightOn } from './ui/WeightSheet';
+import { isOn } from './model/stats';
 import { EntrySheet, SLEEP } from './ui/EntrySheet';
 import { FeedbackHost } from './ui/Feedback';
 import { askFeedback } from './ui/fbTools';
@@ -22,7 +25,7 @@ import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'weight' } | null;
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {
@@ -118,6 +121,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const lostT = useRef(0);
   const close = () => setOpen(null);
   const list = D.entriesOf(profile, day);
+  const kg = weightOn(profile, day);
   const dayBooks = profile.books.filter((b) => b.from !== 'halt');
   const pages = pagesOn(profile, day);
   // Einträge und Workbook-Seiten in einer Liste nach Uhrzeit (W6)
@@ -217,7 +221,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
               {dayBooks.slice(0, 4).map((b) => <button key={b.id} type="button" className="chip" data-fb="Neuer Eintrag im Workbook" onClick={() => setWin({ k: 'page', page: blankPage(b.id, day) })}><Icon name="plus" size={14} />{b.name}</button>)}
             </fieldset>
           )}
+          <button type="button" className="btn btn--wide btn--kg" onClick={() => setOpen({ kind: 'weight' })}><Icon name={kg === undefined ? 'plus' : 'check'} size={18} /> {kg === undefined ? 'Gewicht eintragen' : `Gewicht: ${de(kg)} kg`}</button>
           <GrowText key={day} tell label="Kurznotiz zum Tag" hint="Was sonst noch war" value={profile.notes[day] ?? ''} onChange={(t) => update((s) => D.editProfile(s, profile.id, (p) => { const notes = { ...p.notes }; if (t) notes[day] = t; else delete notes[day]; return { ...p, notes }; }))} />
+          {(rows.length > 0 || kg !== undefined) && <PdfButton label="Diesen Tag als PDF" hint="Mit den Bereichen, die im Überblick gewählt sind" make={(m) => m.healthPdf(state, profile, [day], (c) => isOn(profile, c))} />}
           {past.length > 0 && (
             <>
               <h3>Andere Tage</h3>
@@ -235,6 +241,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'order' && <OrderSheet profile={profile} cat={cat} onClose={close} onAdd={(c) => { setCat(c); setOpen({ kind: 'tiles' }); }} />}
       {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen({ kind })} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'weight' && <WeightSheet profile={profile} day={day} today={today} onClose={close} />}
       {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'new' && <Sheet title="Neues Profil" onClose={close} onBack={() => setOpen({ kind: 'menu' })}><NewProfile state={state} onDone={close} /></Sheet>}
       {open?.kind === 'help' && <HelpSheet profile={profile} onPlan={(page) => { close(); setWin({ k: 'page', page }); }} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}

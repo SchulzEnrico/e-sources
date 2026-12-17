@@ -1,7 +1,8 @@
 /** A355 (F-282, E4): Tabellen für Excel – je Kategorie eine CSV-Datei (Strichpunkt, Komma als Dezimalzeichen, UTF-8 mit Kennung), mehrere als ZIP. */
 import { STATUS, bookOf, pagesOn } from './books';
 import * as D from './data';
-import { type CatId, answers, dayNutrients, isCalm, mlOf } from './stats';
+import { addExtras } from './extras';
+import { type CatId, answers, dayNutrients, drinkName, isCalm, isDrink, mlOf } from './stats';
 import { EFFORT, LEVELS, unitName } from './units';
 
 type Cell = string | number | null | undefined;
@@ -23,8 +24,10 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   const n = (e: D.Entry) => (notes ? [e.note] : []);
   const N = notes ? ['Notiz'] : [];
   add('essen', 'Essen', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'Dazu', 'Wie es ging', ...N], all.filter((e) => e.cat === 'essen').map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.adds && D.addsText(e.adds), e.how, ...n(e)]));
-  add('trinken', 'Trinken', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'ml', 'Dazu', 'Wie es ging', ...N], all.filter((e) => e.cat === 'trinken').map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), mlOf(s, e), e.adds && D.addsText(e.adds), e.how, ...n(e)]));
-  add('naehr', 'Naehrwerte', ['Datum', ...D.NUTRIENTS.map(([, name, u]) => `${name} (${u})`), 'Einträge ohne Nährwerte'], days.map((d) => [d, dayNutrients(s, D.entriesOf(p, d))] as const).filter(([, x]) => x.sum.kcal !== undefined).map(([d, x]) => [date(d), ...D.NUTRIENTS.map(([id]) => x.sum[id]), x.missing]));
+  add('trinken', 'Trinken', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'ml', 'Dazu', 'Wie es ging', ...N], all.filter((e) => isDrink(s, e)).map((e) => (e.cat === 'trinken' ? [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), mlOf(s, e), e.adds && D.addsText(e.adds), e.how, ...n(e)] : [date(e.day), e.time || e.label, drinkName(s, e), mlOf(s, e), 'ml', mlOf(s, e), `mit ${e.name}`, e.how, ...n(e)])));
+  const nut = days.map((d) => [d, dayNutrients(s, D.entriesOf(p, d))] as const).filter(([, x]) => x.sum.kcal !== undefined || x.extra.length);
+  const more = addExtras(nut.map(([, x]) => x.extra));
+  add('naehr', 'Naehrwerte', ['Datum', ...D.NUTRIENTS.map(([, name, u]) => `${name} (${u})`), 'Einträge ohne Nährwerte', ...more.map((x) => `${x.name} (${x.unit}, soweit angegeben)`)], nut.map(([d, x]) => [date(d), ...D.NUTRIENTS.map(([id]) => x.sum[id]), x.missing, ...more.map((m) => { const v = x.extra.find((y) => y.id === m.id)?.v; return v === undefined ? undefined : +v.toFixed(3); })]));
   add('gewicht', 'Gewicht', ['Datum', 'kg'], p.base.weights.filter((w) => days.includes(w.day)).map((w) => [date(w.day), w.kg]));
   const move = (l: D.Entry[]) => l.map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.effort ? EFFORT[e.effort - 1] : '', e.how, ...n(e)]);
   const MOVE = ['Datum', 'Uhrzeit', 'Aktivität', 'Menge', 'Einheit', 'Anstrengung', 'Wie es war', ...N];

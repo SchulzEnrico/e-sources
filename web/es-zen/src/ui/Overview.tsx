@@ -1,4 +1,5 @@
 /** A355 (F-282, E1/E2/E4/E5, M9): Überblick – Zeitraum und Kategorien gelten für Ansicht, Bericht und Tabellen gleich. */
+import { Icon } from '../../../src/components/Icon';
 import { type KeyboardEvent, type PointerEvent, useMemo, useState } from 'react';
 import * as D from '../model/data';
 import { scale } from '../model/report';
@@ -15,14 +16,16 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   const { state, profile: p, today } = props;
   const view = p.view;
   const span = S.SPANS.find((s) => s.id === view?.span)?.id ?? 'w';
-  const days = useMemo(() => S.daysOf(view, today), [view, today]);
+  const [pick, setPick] = useState(''); // Zeitraum „Tag“: beginnt immer bei heute
+  const days = useMemo(() => S.daysOf(view, today, pick), [view, today, pick]);
+  const one = span === 't' ? days[0]! : '';
   const list = useMemo(() => S.sections(state, p, days), [state, p, days]);
   const want = (c: S.CatId) => S.isOn(p, c);
   const set = (v: Partial<NonNullable<D.Profile['view']>>) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, view: { ...x.view, ...v } })));
   const empty = !list.length;
   const csv = async () => {
     const t = tables(state, p, days, want);
-    const name = `ES-zen_Tabellen_${days[0]}_bis_${days.at(-1)}`;
+    const name = `ES-zen_Tabellen_${days[0]}${days.length > 1 ? `_bis_${days.at(-1)}` : ''}`;
     return t.length === 1 ? { name: `${name}_${t[0]!.name}`, blob: new Blob([t[0]!.text], { type: 'text/csv' }) } : { name: `${name}.zip`, blob: new Blob([zip(t)], { type: 'application/zip' }) };
   };
   return (
@@ -30,28 +33,31 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
       <div className="over__top">
         <div>
           <ModeDial small label="Zeitraum" options={S.SPANS.map((s) => ({ id: s.id, name: s.name }))} value={span} onChange={(id) => set({ span: id, ...(id === 'frei' && !view?.from ? { from: days[0], to: days.at(-1) } : {}) })} />
+          {one && <div className="oneday"><button type="button" className="round" aria-label="Einen Tag zurück" title="Einen Tag zurück" onClick={() => setPick(D.addDays(one, -1))}><Icon name="arrowLeft" size={20} /></button><label className="field">Welcher Tag?<input type="date" max={today} value={one} onChange={(e) => e.target.value && setPick(e.target.value)} /></label><button type="button" className="round" aria-label="Einen Tag vor" title="Einen Tag vor" aria-disabled={one >= today} onClick={() => one < today && setPick(D.addDays(one, 1))}><Icon name="arrowRight" size={20} /></button></div>}
           {span === 'frei' && <div className="nutri"><label className="field">Von<input type="date" max={today} value={days[0]} onChange={(e) => e.target.value && set({ from: e.target.value })} /></label><label className="field">Bis<input type="date" max={today} value={days.at(-1)} onChange={(e) => e.target.value && set({ to: e.target.value })} /></label></div>}
-          <p className="hint" role="status">{S.spanText(days)}</p>
+          <p className="hint" role="status">{one ? D.dayName(one, today) : S.spanText(days)}</p>
         </div>
         <fieldset className="chips"><legend>Was soll dabei sein?</legend>
           {S.catsFor(p).map((c) => <button key={c.id} type="button" className="chip" aria-pressed={want(c.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleCat(x, c.id)))}>{c.name}</button>)}
         </fieldset>
       </div>
       <div className="files" role="group" aria-label="Mitnehmen">
-        <PdfButton label="Bericht als PDF" hint="Zum Beispiel für den Arzttermin" off={empty} make={(m) => m.healthPdf(state, p, days, want)} />
+        <PdfButton label={one ? 'Tagesbericht als PDF' : 'Bericht als PDF'} hint="Zum Beispiel für den Arzttermin" off={empty} make={(m) => m.healthPdf(state, p, days, want)} />
         <FileButton label="Tabellen für Excel" hint="Je Bereich eine CSV-Datei" icon="table" what="Datei" off={empty} make={csv} />
       </div>
       <p className="hint hint--left">Bericht und Tabellen enthalten genau das, was oben gewählt ist. Notizen und Workbooks sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>
-      {empty && <p className="over__none">In diesem Zeitraum ist hier nichts eingetragen.</p>}
+      {empty && <p className="over__none">{one ? 'An diesem Tag ist hier nichts eingetragen.' : 'In diesem Zeitraum ist hier nichts eingetragen.'}</p>}
       <div className="cards">
         {list.map((x) => (
           <section key={x.id} className="card" aria-label={x.name}>
             <h3>{x.name}</h3>
+            {days.length === 1 ? <OneDay x={x} onDay={props.onDay} /> : <>
             <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>
             {x.charts.map((c) => <DayChart key={c.name} chart={c} days={days} />)}
             {x.dots && <DotChart rows={x.dots} days={days} />}
             {x.facts.map((f) => <p key={f} className="fact">{f}</p>)}
             <details className="more"><summary>Tag für Tag</summary><ul className="rows" data-fb="Überblick: Tag">{[...x.rows].reverse().map((r) => <li key={r.day} className="row"><button type="button" aria-label={`${wd(r.day)} öffnen: ${r.lines.join(', ')}`} onClick={() => props.onDay(r.day)}><span className="row__time row__time--day">{wd(r.day)}</span><span className="row__what">{r.lines.map((l, i) => <small key={i}>{l}</small>)}</span></button></li>)}</ul></details>
+            </>}
           </section>
         ))}
       </div>
@@ -59,6 +65,11 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   );
 }
 
+/** Zeitraum „Tag“: Summen und alle Zeilen, ohne Grafik */
+function OneDay({ x, onDay }: { x: S.Section; onDay: (d: string) => void }) {
+  const r = x.rows[0];
+  return <>{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}{r && <ul className="oneday__list">{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}{r && <button type="button" className="link" onClick={() => onDay(r.day)}>Diesen Tag öffnen</button>}</>;
+}
 /** Zeiger und Pfeiltasten wählen einen Tag; sein Wert steht darunter (kein schwebendes Fenster, geht auch mit dem Finger) */
 function usePick(days: string[], has: (i: number) => boolean) {
   const [at, setAt] = useState(-1);

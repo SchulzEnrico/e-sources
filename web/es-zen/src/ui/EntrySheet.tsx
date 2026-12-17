@@ -4,6 +4,7 @@ import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { update } from '../model/store';
 import { EFFORT, EFFORT_HINT, UNITS, de, nearest, qty, range, unitName } from '../model/units';
+import { extraAmount, sumExtras } from '../model/extras';
 import { isCalm } from '../model/stats';
 import { AddsEdit } from './AddsEdit';
 import { CalmTimer } from './CalmTimer';
@@ -22,6 +23,8 @@ export const SLEEP = 'Schlaf';
 const H = range(0, 23, 1);
 const M = range(0, 59, 1);
 const p2 = (n: number) => String(n).padStart(2, '0');
+/** Getippt darf es mehr sein als am Rad, aber kein Vertipper mit einer Null zu viel */
+const TYPE_MAX = (u: string) => Math.max(100, (UNITS[u]?.values.at(-1) ?? 100) * 2);
 const split = (t: string) => t.split(':').map(Number) as [number, number];
 
 function Clock(props: { first?: boolean; name: string; value: string; onChange: (t: string) => void }) {
@@ -68,6 +71,7 @@ export function EntrySheet(props: Props) {
   const total = D.gramsOf(props.state, { ref: tile.ref, unit, amount, ...(own ? { per: own } : {}) });
   const nut = info && D.showsNumbers(profile) ? D.sumNutrients(D.partsOf(props.state, tile.ref, total, adds)) : {};
   const all = D.NUTRIENTS.filter(([id]) => nut[id] !== undefined).map(([id, n, u]) => [n, `${de(Math.round(nut[id]! * 10) / 10)} ${u}`] as const);
+  const extra = info && D.showsNumbers(profile) ? sumExtras(D.partsOf(props.state, tile.ref, total, adds)).map((x) => [x.name, extraAmount(x)] as const) : [];
   const source = D.sourceOf(tile.ref);
 
   const build = (run?: { minutes: number; from: string }): D.Entry => ({
@@ -111,16 +115,17 @@ export function EntrySheet(props: Props) {
       ) : (
         <>
           <div className="wheels">
-            <Wheel autoFocus label={unit === 'stufe' ? 'Wie stark' : 'Menge'} values={values} value={amount} format={(v) => qty(v, unit)} onChange={(v) => { setTouched(true); setAmount(v); }} />
+            <Wheel autoFocus label={unit === 'stufe' ? 'Wie stark' : 'Menge'} values={values} value={amount} format={(v) => qty(v, unit)} onChange={(v) => { setTouched(true); setAmount(v); }} type={unit === 'stufe' ? undefined : { max: TYPE_MAX(unit), done: (v) => { setTouched(true); setAmount(v); } }} />
             <Clock name="" value={time} onChange={(t) => { setTimed(true); setTime(t); }} />
           </div>
+          {unit !== 'stufe' && <p className="hint">Menge drehen oder in der Mitte antippen und die Zahl tippen</p>}
           <p className="hint">{timeHint}{timed && <button type="button" className="link" onClick={() => setTimed(false)}>{isNow ? 'auf jetzt stellen' : 'ohne Uhrzeit'}</button>}</p>
         </>
       )}
       {canTime && <button type="button" className="btn btn--wide" onClick={() => setCalm(D.clock(new Date()))}><Icon name="play" size={18} /> Timer für {qty(amount, 'min')} starten<small className="soft">trägt am Ende von selbst ein</small></button>}
       {calm && <CalmTimer name={tile.name} minutes={amount} onClose={() => setCalm('')} onDone={(minutes) => { save({ minutes, from: calm }); setCalm(''); }} />}
       {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} total={tile.cat === 'trinken' ? total : null} ask={ask} onTake={entry ? () => update((s) => D.putEntry(s, profile.id, build())) : undefined} numbers={D.showsNumbers(profile)} />}
-      {all.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{all.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{source && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}, „{source}“.</p>}</details>}
+      {all.length + extra.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{[...all, ...extra].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{source && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}, „{source}“.</p>}</details>}
       {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
         : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}

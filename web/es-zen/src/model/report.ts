@@ -5,7 +5,7 @@
 import { INKS, INK_W, STATUS, type Page, bookOf, filled, inkSpan, isInk, shownFields } from './books';
 import * as D from './data';
 import { type DrawGlyph, type Font, H, Pdf, type Rgb, W, rgb } from './pdf';
-import { type CatId, type Chart, type DotRow, type Section, answers, sections, spanText } from './stats';
+import { type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText } from './stats';
 import { de } from './units';
 
 const L = 51, R = W - 51, TOP = 64, END = H - 62;
@@ -46,6 +46,17 @@ class Doc {
         for (let k = 0; k < n; k++) this.pdf.text(x2, this.y + 14.5 + k * lh, lines[at + k]!, size);
         this.y += h; at += n;
       }
+    });
+  }
+  /** Zeilen eines einzelnen Tags – ohne das Datum jedes Mal davor */
+  lines(list: string[]) {
+    const size = 10.5, lh = 15;
+    list.forEach((t, i) => {
+      const l = this.pdf.wrap(t, size, R - L - 12); const h = l.length * lh + 7;
+      if (h < END - TOP) this.need(h);
+      if (i % 2 === 0 && h < END - TOP) this.pdf.rect(L, this.y, R - L, h, GREY);
+      for (const x of l) { this.need(lh); this.pdf.text(L + 6, this.y + 14.5, x, size); this.y += lh; }
+      this.y += 7;
     });
   }
   ticks(days: string[], x0: number, w: number, y: number) {
@@ -104,25 +115,27 @@ const sectionOut = (doc: Doc, x: Section, days: string[]) => {
   if (x.dots) doc.dots(x.dots, days);
 };
 
+const dayFull = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 /** Bericht über einen Zeitraum mit den angehakten Kategorien (E3) */
 export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean): Promise<Out> {
-  const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent)); const title = `Bericht ${p.name}`;
-  doc.title(title, spanText(days));
+  const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent)); const one = days.length === 1; const title = `${one ? 'Tagesbericht' : 'Bericht'} ${p.name}`;
+  doc.title(title, one ? dayFull(days[0]!) : spanText(days));
   const b = p.base; const last = b.weights.filter((w) => w.day <= days.at(-1)!).at(-1);
   const facts = [b.birthYear && `Geburtsjahr ${b.birthYear}`, b.height && `Größe ${de(b.height)} cm`, want('gewicht') && last && `Gewicht zuletzt ${de(last.kg)} kg (${dayLong(last.day)})`].filter(Boolean).join(' · ');
   if (facts) doc.para(facts);
-  doc.para('Alle Angaben sind selbst eingetragen. Ein leerer Tag heißt: nichts eingetragen – nicht, dass nichts war.', 10.5, SOFT);
+  doc.para(one ? 'Alle Angaben sind selbst eingetragen.' : 'Alle Angaben sind selbst eingetragen. Ein leerer Tag heißt: nichts eingetragen – nicht, dass nichts war.', 10.5, SOFT);
   const list = sections(s, p, days, want).filter((x) => x.id !== 'momente');
   // Erst alles auf einen Blick, danach die Einträge zum Nachlesen – beim Termin reichen die ersten Seiten
-  for (const x of list.filter((y) => y.id !== 'notizen' && y.id !== 'naehr')) sectionOut(doc, x, days);
-  if (list.length) {
+  if (one) for (const x of list) { doc.head(x.name, 60); for (const f of dayFacts(x)) doc.para(f, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? []); }
+  else for (const x of list.filter((y) => y.id !== 'notizen' && y.id !== 'naehr')) sectionOut(doc, x, days);
+  if (list.length && !one) {
     doc.page(); doc.title('Tag für Tag', 'Alle Einträge zum Nachlesen');
     for (const x of list) { doc.head(x.name, 90); if (x.id === 'naehr') doc.para(x.facts.join(' '), 10.5, SOFT); doc.rows(x.rows); }
   }
   const pages = want('momente') ? p.pages.filter((x) => !x.undated && x.day >= days[0]! && x.day <= days.at(-1)!).sort((a, c) => a.day.localeCompare(c.day) || a.time.localeCompare(c.time)) : [];
   if (pages.length) { doc.head('Workbooks'); for (const x of pages) pageOut(doc, p, x, true); }
-  if (!list.length && !pages.length) { doc.gap(10); doc.para('In diesem Zeitraum ist in den gewählten Kategorien nichts eingetragen.'); }
-  return doc.out(`ES-zen_Bericht_${safe(p.name)}_${days[0]}_bis_${days.at(-1)}.pdf`, title, `ES-zen · erstellt am ${stampOf(now)}`);
+  if (!list.length && !pages.length) { doc.gap(10); doc.para(one ? 'An diesem Tag ist in den gewählten Kategorien nichts eingetragen.' : 'In diesem Zeitraum ist in den gewählten Kategorien nichts eingetragen.'); }
+  return doc.out(`ES-zen_${one ? 'Tagesbericht' : 'Bericht'}_${safe(p.name)}_${days[0]}${one ? '' : `_bis_${days.at(-1)}`}.pdf`, title, `ES-zen · erstellt am ${stampOf(now)}`);
 }
 
 function pageOut(doc: Doc, p: D.Profile, x: Page, withBook: boolean) {

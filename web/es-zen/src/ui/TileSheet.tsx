@@ -43,7 +43,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
               return (
                 <li key={r.key}>
                   <button type="button" className="pick" aria-pressed={!!t} onClick={() => update((s) => (t ? D.removeTile(s, profile.id, t.id) : D.addTile(s, profile.id, r.tile())))}>
-                    <span>{r.name}</span><span className="pick__state">{t ? <><Icon name="check" size={16} /> Kachel</> : <Icon name="plus" size={16} />}</span>
+                    <span>{r.name}{eat && D.showsNumbers(profile) && <small>{D.per100Text(state, r.key)}</small>}</span><span className="pick__state">{t ? <><Icon name="check" size={16} /> Kachel</> : <Icon name="plus" size={16} />}</span>
                   </button>
                   {r.food && <button type="button" className="round" aria-label={`${r.name} ändern`} title="Ändern" onClick={() => setForm({ food: r.food })}><Icon name="rename" size={16} /></button>}
                 </li>
@@ -52,6 +52,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
           </ul>
         </Group>
       ))}
+      {eat && D.showsNumbers(profile) && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}. Wo nichts steht, gibt es dort keinen passenden Eintrag.</p>}
       {query.trim() && !hits.length && <p className="hint">Nichts gefunden. Du kannst es oben neu anlegen.</p>}
     </Sheet>
   );

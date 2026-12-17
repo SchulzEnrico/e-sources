@@ -18,7 +18,7 @@ export const SPANS = [{ id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Mon
 export type SpanId = (typeof SPANS)[number]['id'];
 export const MAX_DAYS = 731;
 
-export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => c.id !== 'naehr' || p.numbers);
+export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => c.id !== 'naehr' || D.showsNumbers(p));
 export const isOn = (p: D.Profile, c: CatId): boolean => catsFor(p).some((x) => x.id === c) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
 export function toggleCat(p: D.Profile, c: CatId): D.Profile {
   const key = PRIVATE.includes(c) ? 'on' : 'off';
@@ -63,8 +63,7 @@ export function dayNutrients(s: Pick<D.State, 'foods'>, list: D.Entry[]): { sum:
   const eat = list.filter((e) => e.cat === 'essen' || e.cat === 'trinken');
   let missing = 0; const out: Partial<Record<D.NutrientId, number>> = {};
   for (const e of eat) {
-    const g = e.amount == null ? null : e.unit === 'g' || e.unit === 'ml' ? e.amount : (() => { const u = e.per ?? D.foodInfo(s, e.ref)?.gram(e.unit); return u == null ? null : u * e.amount!; })();
-    const n = D.sumNutrients(D.partsOf(s, e.ref, g, e.adds ?? []));
+    const n = D.entryNutrients(s, e);
     if (n.kcal === undefined) { missing++; continue; }
     for (const [id] of D.NUTRIENTS) if (n[id] !== undefined) out[id] = +((out[id] ?? 0) + n[id]!).toFixed(2);
   }
@@ -110,7 +109,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   });
   if (want('naehr')) {
     const l = all.map(([d, x]) => [d, dayNutrients(s, x)] as const).filter(([, n]) => n.total);
-    if (l.some(([, n]) => n.sum.kcal !== undefined)) out.push({ id: 'naehr', name: 'Nährwerte', used: l.length, charts: [], facts: ['Summen aus den Einträgen mit hinterlegten Nährwerten, gerundet.'], rows: l.map(([day, n]) => ({ day, lines: [nutText(n)] })) });
+    if (l.some(([, n]) => n.sum.kcal !== undefined)) out.push({ id: 'naehr', name: 'Nährwerte', used: l.length, charts: [], facts: [`Summen aus den Einträgen mit hinterlegten Nährwerten, gerundet. Quelle der Werte aus der Liste: ${D.SOURCE}.`], rows: l.map(([day, n]) => ({ day, lines: [nutText(n)] })) });
   }
   if (want('gewicht')) {
     const w = p.base.weights.filter((x) => per.has(x.day));

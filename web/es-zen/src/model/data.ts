@@ -4,9 +4,9 @@
  */
 import { parseProfile } from '../../../src/workspace/profile';
 import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBooks, cleanPages, cleanRules } from './books';
-import { type PoolItem, poolById } from './pool';
-import values from './poolValues.json';
-import { type Cat, UNITS, type Val, qty } from './units';
+import { POOL, type PoolItem, poolById } from './pool';
+import rawValues from './poolValues.json';
+import { type Cat, UNITS, type Val, de, qty } from './units';
 
 export const NUTRIENTS = [
   ['kcal', 'Energie', 'kcal'], ['fett', 'Fett', 'g'], ['gesf', 'davon gesättigte Fettsäuren', 'g'], ['kh', 'Kohlenhydrate', 'g'],
@@ -25,8 +25,10 @@ export interface Add { name: string; ref?: string; part?: number; amount?: numbe
 export const PARTS: [number, string][] = [[5, 'ein kleiner Schuss'], [10, 'ein Schuss'], [25, 'ein Viertel'], [33, 'ein Drittel'], [40, 'knapp die Hälfte'], [50, 'die Hälfte'], [67, 'zwei Drittel'], [75, 'drei Viertel']];
 export const partName = (part: number): string => PARTS.find(([p]) => p === part)?.[1] ?? `${part} %`;
 const DATIVE: Record<string, string> = { 'ein kleiner Schuss': 'einem kleinen Schuss', 'die Hälfte': 'der Hälfte', 'knapp die Hälfte': 'knapp der Hälfte', 'zwei Drittel': 'zwei Dritteln', 'drei Viertel': 'drei Vierteln' };
-export const addText = (a: Add): string => (a.part !== undefined ? `${DATIVE[partName(a.part)] ?? partName(a.part).replace(/^ein /, 'einem ')} ${a.name}` : `${a.name} (${qty(a.amount, a.unit ?? '')})`);
-export const addsText = (l: Add[]): string => `mit ${l.map(addText).join(' und ')}`;
+/** Anteil in ml, auf 5 gerundet – nur mit bekannter Gesamtmenge */
+export const partMl = (part: number, total: number | null | undefined): string => (total ? `etwa ${Math.max(5, Math.round((total * part) / 500) * 5)} ml` : '');
+export const addText = (a: Add, total?: number | null): string => (a.part !== undefined ? `${DATIVE[partName(a.part)] ?? partName(a.part).replace(/^ein /, 'einem ')} ${a.name}${total ? ` (${partMl(a.part, total)})` : ''}` : `${a.name} (${qty(a.amount, a.unit ?? '')})`);
+export const addsText = (l: Add[], total?: number | null): string => `mit ${l.map((a) => addText(a, total)).join(' und ')}`;
 export interface Sleep { to: string; up: string; how?: string }
 export interface Entry {
   id: string; day: string; cat: Cat; name: string; unit: string; amount: number | null; time: string;
@@ -58,7 +60,7 @@ export interface Profile {
   id: string; name: string; kenn: Kenn; accent: string; /** angelegt, bevor es den Avatar gab */ plain?: true; created: number; base: Base; tiles: Tile[]; entries: Entry[];
   /** Kurznotiz je Tag (M3) */
   notes: Record<string, string>;
-  /** Nährwerte beim Eintragen zeigen – ab Werk aus */
+  /** Nährwerte zeigen – seit A357 ab Werk an (Enrico 17.12.: „immer … direkt mit angezeigt“), im Profil abschaltbar */
   numbers?: boolean;
   /** A355: Momente und Workbooks (W1–W8) */
   books: Book[]; pages: Page[]; rules: Rules;
@@ -183,12 +185,32 @@ export function setWeight(b: Base, day: string, kg: number | null): Base {
 
 // ---------------------------------------------------------------- Nährwerte
 /** Werte je 100 g/ml und Gewicht je Einheit zu einer Kachel bzw. einem Eintrag */
+export const showsNumbers = (p: Pick<Profile, 'numbers'>): boolean => p.numbers !== false;
+/** poolValues.json: Name → [Eintrag in der Schweizer Nährwertdatenbank, Werte in der Reihenfolge von NUTRIENTS]; „<0.5“ = unter */
+const poolValues = new Map(Object.entries(rawValues as Record<string, (string | number)[]>).map(([name, [src, ...v]]) => [name, {
+  src: String(src),
+  per100: Object.fromEntries(NUTRIENTS.map(([id], i) => [id, typeof v[i] === 'string' ? { v: Number(v[i].slice(1)), lt: true } : { v: v[i] }])) as Nutrients,
+}]));
+export const SOURCE = 'Schweizer Nährwertdatenbank, Version 7.1 (BLV)';
+export const sourceOf = (ref: string | undefined): string => { const p = poolById(ref); return (p && poolValues.get(MIXED[p.name]?.base ?? p.name)?.src) ?? ''; };
+/**
+ * Fertige Mischungen aus der Liste: gerechnet wird mit dem, was drin ist. `base` ist das Getränk, `add` kommt als Anteil dazu und
+ * ist beim ersten Eintragen vorgeschlagen. Ohne Anteil gibt es keine Nährwerte – die Milch macht hier fast alles aus.
+ */
+const MIXED: Record<string, { base: string; add: string; part: number }> = {
+  'Kaffee mit Milch': { base: 'Kaffee, schwarz', add: 'Milch 3,5 %', part: 10 },
+  'Kaffee mit Hafermilch': { base: 'Kaffee, schwarz', add: 'Hafermilch', part: 10 },
+  Milchkaffee: { base: 'Kaffee, schwarz', add: 'Milch 3,5 %', part: 50 },
+};
+export const mixedOf = (ref: string | undefined): Add[] | null => { const m = MIXED[poolById(ref)?.name ?? '']; const add = m && POOL.find((p) => p.name === m.add); return m && add ? [{ name: add.name, ref: add.id, part: m.part }] : null; };
+/** Mischung, bei der noch nicht steht, wie viel drin ist */
+export const mixOpen = (e: { ref?: string; adds?: Add[] }): boolean => !!mixedOf(e.ref) && !e.adds?.some((a) => a.part !== undefined || a.unit === 'ml');
 export function foodInfo(s: Pick<State, 'foods'>, ref: string | undefined): { per100?: Nutrients; gram: (unit: string) => number | null } | null {
   const f = s.foods.find((x) => x.id === ref);
   if (f) return { per100: f.per100, gram: (u) => (u === f.base ? 1 : f.portion?.unit === u ? f.portion.amount : null) };
   const p = poolById(ref);
   if (!p?.base) return null;
-  return { per100: (values as Record<string, Nutrients>)[p.name], gram: (u) => (u === p.base ? 1 : (p.per[u] ?? null)) };
+  return { per100: poolValues.get(MIXED[p.name]?.base ?? p.name)?.per100, gram: (u) => (u === p.base ? 1 : (p.per[u] ?? null)) };
 }
 /** Nährwerte einer Menge; „unter“-Werte zählen als 0, fehlende bleiben weg (nicht 0) */
 export function nutrientsOf(per100: Nutrients | undefined, grams: number | null): Partial<Record<NutrientId, number>> {
@@ -207,9 +229,25 @@ export function sumNutrients(parts: { per100?: Nutrients; grams: number | null }
 export function partsOf(s: Pick<State, 'foods'>, ref: string | undefined, grams: number | null, adds: Add[]): { per100?: Nutrients; grams: number | null }[] {
   const share = adds.reduce((a, x) => a + (x.part ?? 0), 0);
   return [
-    { per100: foodInfo(s, ref)?.per100, grams: grams == null ? null : (grams * Math.max(0, 100 - share)) / 100 },
+    { per100: mixOpen({ ref, adds }) ? undefined : foodInfo(s, ref)?.per100, grams: grams == null ? null : (grams * Math.max(0, 100 - share)) / 100 },
     ...adds.map((a) => { const i = foodInfo(s, a.ref); const g = a.part !== undefined ? (grams == null ? null : (grams * a.part) / 100) : (i?.gram(a.unit ?? '') ?? null); return { per100: i?.per100, grams: a.part !== undefined || g == null ? g : g * (a.amount ?? 0) }; }),
   ];
+}
+/** g bzw. ml eines Eintrags; null, wenn die Größe der Einheit nicht bekannt ist */
+export function gramsOf(s: Pick<State, 'foods'>, e: Pick<Entry, 'ref' | 'unit' | 'amount' | 'per'>): number | null {
+  if (e.amount == null) return null;
+  const u = e.unit === 'g' || e.unit === 'ml' ? 1 : (e.per ?? foodInfo(s, e.ref)?.gram(e.unit));
+  return u == null ? null : u * e.amount;
+}
+export const entryNutrients = (s: Pick<State, 'foods'>, e: Entry) => sumNutrients(partsOf(s, e.ref, gramsOf(s, e), e.adds ?? []));
+/** Kurz für Listen: „105 kcal · Fett 2 g · Kohlenhydrate 8,5 g · Eiweiß 1 g“ */
+export const shortNutrients = (n: Partial<Record<NutrientId, number>>): string =>
+  ([['kcal', '', 'kcal'], ['fett', 'Fett ', 'g'], ['kh', 'Kohlenhydrate ', 'g'], ['eiweiss', 'Eiweiß ', 'g']] as const).flatMap(([id, w, u]) => { const v = n[id]; return v === undefined ? [] : [`${w}${de(u === 'kcal' || v >= 10 ? Math.round(v) : Math.round(v * 10) / 10)} ${u}`.replace(/ /g, '\u00a0')]; }).join(' · '); // Zahl und Einheit bleiben in einer Zeile
+/** Zeile in der Auswahl; leer, wenn es keine Werte gibt */
+export function per100Text(s: Pick<State, 'foods'>, ref: string): string {
+  const base = s.foods.find((f) => f.id === ref)?.base ?? poolById(ref)?.base;
+  const t = base ? shortNutrients(sumNutrients(partsOf(s, ref, 100, mixedOf(ref) ?? []))) : '';
+  return t ? `je 100 ${base}: ${t}` : '';
 }
 export const editTile = (s: State, pid: string, t: Tile): State => editProfile(s, pid, (p) => ({ ...p, tiles: p.tiles.map((x) => (x.id === t.id ? t : x)) }));
 /** Gelöschte Kachel an ihre alte Stelle zurück */

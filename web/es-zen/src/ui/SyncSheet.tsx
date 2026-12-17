@@ -61,15 +61,17 @@ function Setup({ profile: p }: { profile?: Profile }) {
   }
   if (found?.box) return (
     <Step go="Verbinden" wait="Wird geöffnet …" run={async () => { const j = await Y.unlock(found, pass); if (p && p.id !== j.side.profile.id) setJoined(j); else await Y.join(found, j, p?.id); }}>
+      <p className="step">Schritt 2 von 2: Kennwort</p>
       <p>Verbunden mit GitHub als <b>{found.login}</b>. Dort liegt schon ein Stand von dir.</p>
       <input type="text" name="username" autoComplete="username" value="ES-zen Abgleich" readOnly hidden />
       <Secret first label="Dein Kennwort für den Abgleich" value={pass} onChange={setPass} />
       <p className="hint hint--left">Das hast du auf dem ersten Gerät festgelegt.</p>
     </Step>
   );
-  if (found && p) return <><p>Verbunden mit GitHub als <b>{found.login}</b>. Jetzt fehlt nur noch dein Kennwort – damit wird alles verschlüsselt, bevor es dieses Gerät verlässt.</p><NewPassword go="Verschlüsseln und senden" run={(x) => Y.begin(p.id, found, x)} /></>;
+  if (found && p) return <><p className="step">Schritt 2 von 2: Kennwort</p><p>Verbunden mit GitHub als <b>{found.login}</b>. Jetzt fehlt nur noch dein Kennwort – damit wird alles verschlüsselt, bevor es dieses Gerät verlässt.</p><NewPassword go="Verschlüsseln und senden" run={(x) => Y.begin(p.id, found, x)} /></>;
   return (
     <>
+      <p className="step">Schritt 1 von 2: Verbinden</p>
       <p>Was du einträgst, steht danach auf jedem Gerät, das du verbindest – auch Workbooks und Spielregeln. Es liegt verschlüsselt in einem eigenen, geheimen Gist in deinem GitHub-Konto. Ohne dein Kennwort steht dort nur Zeichensalat.</p>
       {es && <Step go="Schlüssel aus E-Sources nehmen" wait="Wird geprüft …" run={() => check(es)}><p className="hint hint--left">E-Sources ist in diesem Browser schon mit GitHub verbunden. ES-zen legt damit ein eigenes Gist an, getrennt von E-Sources.</p></Step>}
       {es ? <details className="more"><summary>Anderen Schlüssel verwenden</summary><TokenForm value={token} onChange={setToken} run={() => check(token)} /></details> : <TokenForm value={token} onChange={setToken} run={() => check(token)} />}
@@ -83,6 +85,20 @@ function TokenForm(props: { value: string; onChange: (t: string) => void; run: (
       <p><b>Noch keins?</b> <a href={Y.TOKEN_PAGE} target="_blank" rel="noopener noreferrer">Schlüssel bei GitHub anlegen</a>: ganz unten „Generate token“ tippen und den Schlüssel kopieren. Das Recht „gist“ ist schon angehakt. Ohne Konto: <a href={SIGNUP_URL} target="_blank" rel="noopener noreferrer">kostenlos anlegen</a>.</p>
       <label className="field">Schlüssel von GitHub<input type="password" value={props.value} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="ghp_…" onChange={(e) => props.onChange(e.target.value)} /></label>
     </Step>
+  );
+}
+
+/** A357 (Enrico 17.12. „Bau da irgendwo einen synchronisieren Button ein“): steht auf allen drei Seiten oben und sagt immer, wie es gerade steht */
+export function SyncBar(props: { pid: string; onSetup: () => void }) {
+  const st = useSync(props.pid);
+  const [fine, setFine] = useState(false);
+  const off = st.status === 'off'; const bad = st.status === 'error';
+  const go = () => { if (off || st.kind === 'password') { props.onSetup(); return; } if (st.status === 'busy') return; void Y.syncNow(props.pid).then(() => { if (Y.syncState(props.pid).status !== 'idle') return; setFine(true); window.setTimeout(() => setFine(false), 2000); }); };
+  return (
+    <div className="syncbar" data-fb="Synchronisieren">
+      <button type="button" className={st.status === 'busy' ? 'btn is-busy' : 'btn'} aria-disabled={st.status === 'busy'} onClick={go}><Icon name="sync" size={20} /> Synchronisieren</button>
+      <p role="status" className={bad ? 'err' : undefined}>{off ? 'Noch nicht eingerichtet' : st.status === 'busy' ? 'Wird abgeglichen …' : bad ? st.error : fine ? 'Alles auf dem neuesten Stand ✓' : st.at ? `Zuletzt ${when(st.at)}` : 'Noch nicht abgeglichen'}</p>
+    </div>
   );
 }
 

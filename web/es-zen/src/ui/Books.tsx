@@ -32,7 +32,7 @@ export function PageRow(props: { profile: D.Profile; page: B.Page; today: string
 }
 
 // ================================================================ Hauptseite „Workbooks“
-export function Workbooks(props: { state: D.State; profile: D.Profile; today: string; open: (w: Win) => void }) {
+export function Workbooks(props: { state: D.State; profile: D.Profile; today: string; open: (w: Win) => void; /** Vorhandene Einträge aus einer Datei holen */ load: ReactNode }) {
   const { profile: p, today } = props;
   const [stand, setStand] = useState<'alle' | B.Status>('alle');
   const [q, setQ] = useState('');
@@ -57,6 +57,7 @@ export function Workbooks(props: { state: D.State; profile: D.Profile; today: st
           <button type="button" className="add" onClick={() => props.open({ k: 'tpl' })}><Icon name="collect" size={22} /><span><b>Vorlage nehmen</b><small>10 Vorlagen, z. B. „Moment betrachten“</small></span></button>
           <button type="button" className="add" onClick={() => { const b = B.emptyBook(B.freeName(p, 'Mein Workbook')); update((s) => D.editProfile(s, p.id, (x) => B.putBook(x, b))); props.open({ k: 'build', id: b.id }); }}><Icon name="rename" size={20} /><span><b>Eigenes Workbook bauen</b><small>Teile und Fragen frei zusammenstellen</small></span></button>
         </div>
+        {p.pages.length ? <details className="more"><summary>Vorhandene Einträge aus einer Datei holen</summary>{props.load}</details> : <><h3>Schon woanders geschrieben?</h3><p className="hint hint--left">Vorhandene Einträge kommen aus einer Datei in die passenden Workbooks. Danach liest und änderst du sie hier.</p>{props.load}</>}
         <h3>Was ich mir merken will</h3>
         <button type="button" className="pick pick--full" data-fb="Spielregeln" onClick={() => props.open({ k: 'rules' })}><span>{p.rules.name}<small>{p.rules.list.length ? many(p.rules.list.length, 'Satz', 'Sätze') : 'Sammelt deine Erkenntnisse aus den Einträgen'}</small></span><Icon name="chevronRight" size={18} /></button>
       </section>

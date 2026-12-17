@@ -114,7 +114,8 @@ export function ModeDial<T extends string>(props: { label: string; options: { id
         </div>
         <span className="dial__turn" aria-hidden="true">▴<br />▾</span>
       </div>
-      <p className="dial__all" aria-hidden="true">{options.map((o, i) => <span key={o.id} className={i === index ? 'is-on' : ''}>{o.name}</span>)}</p>
+      {/* A357 (Enrico 17.12.: „viel zu klein auf dem Handy“): jede Stellung ist ein eigener Knopf. Tastatur geht über das Rad. */}
+      <div className="dial__all" role="group" aria-label={props.label}>{options.map((o, i) => <button key={o.id} type="button" tabIndex={-1} aria-pressed={i === index} onClick={() => go(i, true)}>{o.name}</button>)}</div>
     </div>
   );
 }

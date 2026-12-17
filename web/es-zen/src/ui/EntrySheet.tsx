@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { update } from '../model/store';
-import { EFFORT, EFFORT_HINT, UNITS, nearest, qty, range, unitName } from '../model/units';
+import { EFFORT, EFFORT_HINT, UNITS, de, nearest, qty, range, unitName } from '../model/units';
 import { isCalm } from '../model/stats';
 import { AddsEdit } from './AddsEdit';
 import { CalmTimer } from './CalmTimer';
@@ -52,7 +52,10 @@ export function EntrySheet(props: Props) {
   const [how, setHow] = useState(entry?.how ?? '');
   const [effort, setEffort] = useState(entry?.effort ? EFFORT[entry.effort - 1]! : '');
   const [note, setNote] = useState(draft(key) ?? entry?.note ?? '');
-  const [adds, setAdds] = useState<D.Add[]>((entry ? entry.adds : last?.adds) ?? []); // einmal eingestellt, beim nächsten Mal wieder so
+  // einmal eingestellt, beim nächsten Mal wieder so; fertige Mischungen (Kaffee mit Hafermilch) fragen sonst nach dem Anteil
+  const known = entry ? entry.adds : last?.adds;
+  const ask = !known?.length && !!D.mixedOf(tile.ref);
+  const [adds, setAdds] = useState<D.Add[]>(known ?? D.mixedOf(tile.ref) ?? []);
   const [done, setDone] = useState(false);
 
   // Werte, die nicht auf einer Raste liegen (z. B. aus einer Datei), bleiben als eigene Raste erhalten
@@ -60,15 +63,14 @@ export function EntrySheet(props: Props) {
   const isNow = !entry && day === props.today;
   const timeHint = timed ? `Uhrzeit: ${time}` : entry ? (entry.label ? `Uhrzeit: ${entry.label}` : 'Ohne Uhrzeit') : isNow ? 'Uhrzeit: jetzt' : 'Ohne Uhrzeit – oder am Rad einstellen';
 
-  const info = profile.numbers && tile.ref ? D.foodInfo(props.state, tile.ref) : null;
+  const info = tile.ref ? D.foodInfo(props.state, tile.ref) : null;
   const own = entry?.per && entry.unit === unit ? entry.per : tile.per?.[unit]; // deine Tasse, deine Scheibe
-  const gram = own ?? info?.gram(unit);
-  const nut = info ? D.sumNutrients(D.partsOf(props.state, tile.ref, gram == null ? null : gram * amount, adds)) : {};
-  const nutText = D.NUTRIENTS.filter(([id]) => nut[id] !== undefined).map(([id, n, u]) => `${n} ${nut[id]!.toLocaleString('de-DE')} ${u}`).join(' · ');
+  const total = D.gramsOf(props.state, { ref: tile.ref, unit, amount, ...(own ? { per: own } : {}) });
+  const nut = info && D.showsNumbers(profile) ? D.sumNutrients(D.partsOf(props.state, tile.ref, total, adds)) : {};
+  const all = D.NUTRIENTS.filter(([id]) => nut[id] !== undefined).map(([id, n, u]) => [n, `${de(Math.round(nut[id]! * 10) / 10)} ${u}`] as const);
+  const source = D.sourceOf(tile.ref);
 
-  const save = (run?: { minutes: number; from: string }) => {
-    if (done) return;
-    const e: D.Entry = {
+  const build = (run?: { minutes: number; from: string }): D.Entry => ({
       id: entry?.id ?? D.newId(), day, cat: tile.cat, name: tile.name, created: entry?.created ?? Date.now(),
       ...(sleep
         ? { unit: 'schlaf', amount: D.sleepMinutes(bed), time: bed.up, sleep: bed }
@@ -76,7 +78,10 @@ export function EntrySheet(props: Props) {
         : { unit, amount: entry && entry.amount === null && !touched ? null : amount, time: timed ? time : isNow ? D.clock(new Date()) : '' }),
       ...(entry?.label && !timed ? { label: entry.label, sort: entry.sort } : {}),
       ...(adds.length ? { adds } : {}), ...(own ? { per: own } : {}), ...(how ? { how } : {}), ...(effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}), ...(note.trim() ? { note } : {}), ...(tile.ref ? { ref: tile.ref } : {}),
-    };
+  });
+  const save = (run?: { minutes: number; from: string }) => {
+    if (done) return;
+    const e = build(run);
     update((s) => D.putEntry(s, profile.id, e));
     clearDraft(key);
     setDone(true);
@@ -95,7 +100,8 @@ export function EntrySheet(props: Props) {
   };
 
   return (
-    <Sheet place={entry ? 'Eintrag ändern' : 'Eintragen'} title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}>
+    <Sheet place={entry ? 'Eintrag ändern' : 'Eintragen'} title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
+      foot={<>{all.length > 0 && <p className="foot__nut">{D.shortNutrients(nut)}</p>}<button type="button" className="go" onClick={() => save()}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button></>}>
       {!sleep && units.length > 1 && <ModeDial small label="Womit zählst du?" options={units.map((u) => ({ id: u, name: unitName(u) }))} value={unit} onChange={changeUnit} />}
       {sleep ? (
         <>
@@ -113,13 +119,12 @@ export function EntrySheet(props: Props) {
       )}
       {canTime && <button type="button" className="btn btn--wide" onClick={() => setCalm(D.clock(new Date()))}><Icon name="play" size={18} /> Timer für {qty(amount, 'min')} starten<small className="soft">trägt am Ende von selbst ein</small></button>}
       {calm && <CalmTimer name={tile.name} minutes={amount} onClose={() => setCalm('')} onDone={(minutes) => { save({ minutes, from: calm }); setCalm(''); }} />}
-      {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} />}
-      {nutText && <p className="hint">Etwa: {nutText}</p>}
+      {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} total={tile.cat === 'trinken' ? total : null} ask={ask} onTake={entry ? () => update((s) => D.putEntry(s, profile.id, build())) : undefined} numbers={D.showsNumbers(profile)} />}
+      {all.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{all.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{source && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}, „{source}“.</p>}</details>}
       {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
         : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={(t) => { setNote(t); setDraft(key, t); }} rows={1} />
-      <button type="button" className="go" onClick={() => save()}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button>
       {entry && <button type="button" className="link link--wide" onClick={() => { clearDraft(key); props.onDeleted(entry.id); }}>Eintrag löschen</button>}
     </Sheet>
   );

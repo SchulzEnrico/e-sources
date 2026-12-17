@@ -1,6 +1,6 @@
 # ES-zen – Ernährung und mentale Balance
 
-Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezifikation“). Stufe 1 gebaut in A353; in A355 dazu Workbooks (aus Stufe 3) sowie Überblick und Exporte (Stufe 4). In A356 der verschlüsselte Abgleich (aus Stufe 5). Offen: Stufe 2 (Ziele mit Schutzregeln), Nährwerte für den Pool.
+Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezifikation“). Stufe 1 gebaut in A353; in A355 dazu Workbooks (aus Stufe 3) sowie Überblick und Exporte (Stufe 4). In A356 der verschlüsselte Abgleich (aus Stufe 5). In A357 Nährwerte für den Pool und der Knopf „Synchronisieren“. Offen: Stufe 2 (Ziele mit Schutzregeln).
 
 - **Online:** https://schulzenrico.github.io/e-sources/es-zen/ (gebaut von `../es-zen.sh`, Schritt „ES-zen (eigene App)“ im Lauf)
 - **Beim Entwickeln:** läuft mit `npm run dev` von E-Sources unter http://localhost:2910/es-zen/ – oder allein mit `npx vite es-zen` unter http://localhost:2912/
@@ -11,7 +11,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | --- | --- |
 | `src/model/units.ts` | Einheiten, Rasten der Scrollräder, Zahlen |
 | `src/model/pool.ts` | Lebensmittel-Pool mit Portionen, Aktivitäten, Befinden, Auswahl zum Start |
-| `src/model/poolValues.json` | Nährwerte je 100 g/ml zum Pool (Quelle: Schweizer Nährwertdatenbank, BLV) – **noch leer** |
+| `src/model/poolValues.json` | Nährwerte je 100 g/ml zum Pool: Name → [Eintrag in der Quelle, kcal, Fett, ges. Fettsäuren, Kohlenhydrate, Zucker, Ballaststoffe, Eiweiß, Salz]. Schweizer Nährwertdatenbank 7.1 (BLV), Nutzung mit Quellenangabe erlaubt (naehrwertdaten.ch › Downloads). Die Quelle nennt Werte je 100 g; Getränke sind mit ihrer Dichte auf 100 ml umgerechnet (Kakao ohne Dichteangabe: unverändert) |
 | `src/model/data.ts` | Datenmodell und alle Änderungen als reine Funktionen, Datei sichern/laden |
 | `src/model/store.ts` | Speichern im Browser, zwei Fenster, voller Speicher |
 | `src/model/sync.ts` | Abgleich über das Gist „ES-zen Abgleich“: einrichten, holen, zusammenführen, senden |
@@ -30,7 +30,9 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 
 ## Regeln
 - Abgleich: immer zusammenführen, nie einen Stand ersetzen. Jede neue Angabe im Profil wandert von selbst mit (`s/…` in `merge.ts`); was je Gerät bleiben soll, gehört in `LOCAL`. Der Entwicklungs-Server gleicht nie ab.
-- Nährwerte sind ab Werk ausgeblendet. Ziele, Bewertungen und Schutzregeln kommen erst in Stufe 2 – zusammen, nicht einzeln.
+- Nährwerte sind seit A357 ab Werk sichtbar und je Profil abschaltbar (`showsNumbers`); die Ausnahmesituation in Stufe 2 muss sie ausblenden. Ziele, Bewertungen und Schutzregeln kommen erst in Stufe 2 – zusammen, nicht einzeln.
+- Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
+- Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.
 - Werte ohne Quelle werden nicht eingetragen: lieber leer als geschätzt. Portionsgewichte im Pool sind gerundete übliche Mengen.
 - Notizen und Workbooks sind in Überblick, Bericht und Tabellen nur dabei, wenn man sie ausdrücklich antippt (W7). Leere Tage heißen überall „nichts eingetragen“, nie 0.
 - Im Baukasten werden Fragen mit Antworten nur ausgeblendet, nie gelöscht.

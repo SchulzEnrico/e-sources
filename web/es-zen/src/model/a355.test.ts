@@ -77,14 +77,14 @@ describe('A355 Überblick und Export', () => {
   });
   it('zählt nur Eingetragenes; leere Tage sind null; Unbekanntes wird genannt statt geschätzt', () => {
     const { s } = data(); const l = S.sections(s, prof(s), S.daysOf(undefined, T)); const by = (id: string) => l.find((x) => x.id === id)!;
-    expect(l.map((x) => x.id)).toEqual(['essen', 'trinken', 'gewicht', 'aktiv', 'medi', 'befinden', 'schlaf']);
+    expect(l.map((x) => x.id)).toEqual(['essen', 'trinken', 'naehr', 'gewicht', 'aktiv', 'medi', 'befinden', 'schlaf']);
     expect(by('essen').charts[0]!.values).toEqual([null, null, null, null, null, null, 2]); expect(by('trinken').charts[0]!.values.at(-1)).toBe(400); expect(by('trinken').facts.join()).toContain('1 Eintrag ohne bekannte Größe');
     expect(by('schlaf').charts[0]!.values.at(-1)).toBe(7.5); expect(by('befinden').dots![0]).toEqual({ name: 'müde', values: [null, null, null, null, null, null, 3] });
   });
   it('Notizen und Workbooks nur ausdrücklich; Nährwerte nur, wenn Zahlen an sind', () => {
     const { s } = data(); const p = prof(s); const days = S.daysOf(undefined, T);
     expect(JSON.stringify(S.sections(s, p, days))).not.toMatch(/geheim|privat/); expect(JSON.stringify(tables(s, p, days, (c) => S.isOn(p, c)))).not.toMatch(/geheim|privat/);
-    const q = S.toggleCat(S.toggleCat(p, 'notizen'), 'momente'); expect(JSON.stringify(S.sections(s, q, days))).toMatch(/geheim.*privat/); expect(S.isOn(p, 'naehr')).toBe(false);
+    const q = S.toggleCat(S.toggleCat(p, 'notizen'), 'momente'); expect(JSON.stringify(S.sections(s, q, days))).toMatch(/geheim.*privat/); expect(S.isOn({ ...p, numbers: false }, 'naehr')).toBe(false);
     expect(S.isOn(S.toggleCat(p, 'essen'), 'essen')).toBe(false);
   });
   it('CSV: Kennung, Strichpunkt, Komma, Anführungszeichen, keine Formeln', () => {

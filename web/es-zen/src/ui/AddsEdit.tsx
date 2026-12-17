@@ -6,11 +6,15 @@ import { POOL, poolById, searchPool, suggestAdds } from '../model/pool';
 import { type Cat, UNITS, qty } from '../model/units';
 import { Wheel } from './Wheel';
 
+const keyOf = (a: D.Add) => a.ref ?? a.name;
 interface Opt { name: string; ref: string; cat: Cat; units: string[]; group: string; own?: boolean }
-export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; onChange: (a: D.Add[]) => void; onPhoto?: () => void }) {
+export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; onChange: (a: D.Add[]) => void; onPhoto?: () => void; /** ganze Menge in ml */ total?: number | null; /** beim Öffnen schon aufgeklappt, z. B. der vorgeschlagene Anteil */ ask?: boolean; /** Übernehmen speichert gleich mit (beim Ändern) */ onTake?: () => void; numbers?: boolean }) {
   const { adds, tile } = props;
   const [find, setFind] = useState(false);
   const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string[]>(() => (props.ask ? adds.map(keyOf) : []));
+  const [took, setTook] = useState('');
+  const take = (k: string) => { setOpen((l) => l.filter((x) => x !== k)); setTook(k); window.setTimeout(() => setTook((x) => (x === k ? '' : x)), 2000); props.onTake?.(); };
   const own: Opt[] = props.state.foods.filter((f) => f.id !== tile.ref).map((f) => ({ name: f.name, ref: f.id, cat: f.cat, units: D.foodUnits(f), group: 'Eigene Produkte', own: true }));
   const pool = (l: typeof POOL): Opt[] => l.filter((p) => p.base && p.id !== tile.ref).map((p) => ({ name: p.name, ref: p.id, cat: p.cat, units: p.units, group: p.group }));
   const has = (o: { ref?: string; name: string }) => adds.some((a) => (a.ref ? a.ref === o.ref : a.name === o.name));
@@ -23,7 +27,7 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
     const left = 95 - adds.reduce((a, x) => a + (x.part ?? 0), 0);
     if (share && left < 5) return;
     props.onChange([...adds, share ? { name: o.name, ref: o.ref, part: left >= 33 ? 33 : 5 } : { name: o.name, ref: o.ref, unit, amount: UNITS[unit]?.start ?? 1 }]);
-    setQ(''); setFind(false);
+    setOpen((l) => [...l, o.ref]); setQ(''); setFind(false);
   };
   const set = (i: number, a: D.Add) => props.onChange(adds.map((x, k) => (k === i ? a : x)));
   return (
@@ -33,15 +37,26 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
         const others = adds.reduce((s, x, k) => s + (k === i ? 0 : (x.part ?? 0)), 0);
         const parts = [...new Set([...D.PARTS.map(([p]) => p), a.part ?? 5])].filter((p) => p + others <= 95 || p === a.part).sort((x, y) => x - y);
         const unit = a.unit ?? '';
+        const share = tile.cat === 'trinken' && (poolById(a.ref)?.cat ?? own.find((o) => o.ref === a.ref)?.cat) === 'trinken' && others <= 90;
         const vals = UNITS[unit]?.values ?? [1];
         const units = [...new Set([unit, ...(poolById(a.ref)?.units ?? own.find((o) => o.ref === a.ref)?.units ?? [])])].filter((u) => u && D.knownUnit(u));
+        const k = keyOf(a);
+        const much = a.part !== undefined ? `${D.partName(a.part)}${props.total ? ` (${D.partMl(a.part, props.total)})` : ''}` : qty(a.amount, unit);
+        if (!open.includes(k)) return (
+          <div key={k} className="addrow addrow--set">
+            <span><b>{a.name}</b><small role="status">{took === k ? `${props.onTake ? 'Gespeichert' : 'Übernommen'} ✓ ` : ''}{much}</small></span>
+            <button type="button" className="btn" aria-label={`Menge ${a.name} ändern`} onClick={() => setOpen([...open, k])}>Ändern</button>
+            <button type="button" className="round" aria-label={`${a.name} weglassen`} title="Weglassen" onClick={() => props.onChange(adds.filter((_, j) => j !== i))}><Icon name="close" size={16} /></button>
+          </div>
+        );
         return (
-          <div key={a.ref ?? a.name} className="addrow">
-            <div className="addrow__head"><b>{a.name}</b><button type="button" className="round" aria-label={`${a.name} weglassen`} title="Weglassen" onClick={() => props.onChange(adds.filter((_, k) => k !== i))}><Icon name="close" size={16} /></button></div>
+          <div key={k} className="addrow">
+            <div className="addrow__head"><b>Wie viel {a.name}?</b><button type="button" className="round" aria-label={`${a.name} weglassen`} title="Weglassen" onClick={() => props.onChange(adds.filter((_, j) => j !== i))}><Icon name="close" size={16} /></button></div>
             {a.part !== undefined
               ? <Wheel short label={`Anteil ${a.name}`} values={parts} value={a.part} format={D.partName} onChange={(part) => set(i, { ...a, part })} />
               : <Wheel short label={`Menge ${a.name}`} values={vals.includes(a.amount!) ? vals : [...vals, a.amount!].sort((x, y) => x - y)} value={a.amount!} format={(v) => qty(v, unit)} onChange={(amount) => set(i, { ...a, amount })} />}
-            {units.length > 1 && <div className="addrow__units">{units.map((u) => <button key={u} type="button" className="link" aria-pressed={u === unit} onClick={() => u !== unit && set(i, { ...a, unit: u, amount: UNITS[u]!.start })}>{UNITS[u]!.many}</button>)}</div>}
+            {(units.length > 1 || (share && units.length > 0)) && <div className="dial__all" role="group" aria-label={`${a.name}: womit zählst du?`}>{share && <button type="button" aria-pressed={a.part !== undefined} onClick={() => a.part === undefined && set(i, { name: a.name, ref: a.ref, part: 95 - others >= 33 ? 33 : 5 })}>Anteil</button>}{units.map((u) => <button key={u} type="button" aria-pressed={u === unit} onClick={() => u !== unit && set(i, { name: a.name, ref: a.ref, unit: u, amount: UNITS[u]!.start })}>{UNITS[u]!.many}</button>)}</div>}
+            <button type="button" className="go go--take" onClick={() => take(k)}>Übernehmen: {much}</button>
           </div>
         );
       })}
@@ -50,7 +65,7 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
       {find && (
         <div className="addfind">
           <label className="field">Was kommt dazu?<input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); add(hits[0]); } }} placeholder="z. B. Dip, Butter, Sahne" autoComplete="off" /></label>
-          {hits.map((o) => <button key={o.ref} type="button" className="pick" onClick={() => add(o)}><span>{o.name}<small>{o.group}</small></span><Icon name="plus" size={16} /></button>)}
+          {hits.map((o) => <button key={o.ref} type="button" className="pick" onClick={() => add(o)}><span>{o.name}<small>{(props.numbers && D.per100Text(props.state, o.ref)) || o.group}</small></span><Icon name="plus" size={16} /></button>)}
           {q.trim() && !hits.length && <p className="hint hint--left">Nicht in der Liste.</p>}
           {props.onPhoto && <button type="button" className="btn btn--wide" onClick={props.onPhoto}><Icon name="catPhoto" size={18} /> Neues Produkt per Foto anlegen</button>}
         </div>

@@ -17,7 +17,7 @@ import { askFeedback } from './ui/fbTools';
 import { GrowText } from './ui/GrowText';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
 import { Sheet } from './ui/Sheet';
-import { SyncSheet } from './ui/SyncSheet';
+import { SyncBar, SyncSheet } from './ui/SyncSheet';
 import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
@@ -126,6 +126,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const tiles = [...(cat === 'befinden' ? [SLEEP_TILE] : []), ...profile.tiles.filter((t) => t.cat === cat)];
   const past = D.usedDays(profile).filter((d) => d !== day).slice(0, 7);
 
+  const mlIn = (e: D.Entry) => (e.cat === 'trinken' ? D.gramsOf(state, e) : null);
+  const nutOf = (e: D.Entry) => ((e.cat === 'essen' || e.cat === 'trinken') && D.showsNumbers(profile) ? D.shortNutrients(D.entryNutrients(state, e)) : '');
+
   const drop = (id: string) => {
     const index = list.findIndex((e) => e.id === id);
     const entry = list[index];
@@ -163,7 +166,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
       </div>
       <div className="mains"><ModeDial label="Seite" options={MAINS} value={main} onChange={setMain} /></div>
-      {main === 'books' && <>{binNote}<Workbooks state={state} profile={profile} today={today} open={setWin} /></>}
+      <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />
+      {main === 'books' && <>{binNote}<Workbooks state={state} profile={profile} today={today} open={setWin} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>}
       {main === 'over' && <Overview state={state} profile={profile} today={today} onDay={(d) => { setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
       {main === 'tag' && <>
       <nav className="days" aria-label="Tag wählen">
@@ -196,9 +200,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
             {rows.map((r) => ('p' in r ? <li key={r.p.id} className="row"><PageRow inDay profile={profile} page={r.p} today={today} onOpen={() => setWin({ k: 'page', page: r.p })} /></li> : (({ e, i }) => (
               <FragmentRow key={e.id} before={gone?.index === i ? goneRow : null}>
                 <li className={e.id === fresh ? 'row is-fresh' : 'row'} id={`e-${e.id}`}>
-                  <button type="button" onClick={() => setOpen({ kind: 'entry', tile: tileFor(e), entry: e })} aria-label={`${e.time || e.label || 'ohne Uhrzeit'}, ${catName(e.cat)}: ${e.name}, ${amountOf(e)}${e.adds ? `, ${D.addsText(e.adds)}` : ''}${e.how ? `, ${e.how}` : ''} – ändern`}>
+                  <button type="button" onClick={() => setOpen({ kind: 'entry', tile: tileFor(e), entry: e })} aria-label={`${e.time || e.label || 'ohne Uhrzeit'}, ${catName(e.cat)}: ${e.name}, ${amountOf(e)}${e.adds ? `, ${D.addsText(e.adds, mlIn(e))}` : ''}${nutOf(e) ? `, ${nutOf(e)}` : ''}${e.how ? `, ${e.how}` : ''} – ändern`}>
                     <span className="row__time">{e.time || e.label || '–'}</span>
-                    <span className="row__what"><b>{e.name}</b><small>{[catName(e.cat), e.sleep && `${e.sleep.to} bis ${e.sleep.up}`, e.adds && D.addsText(e.adds), e.how, e.effort && `Anstrengung ${EFFORT[e.effort - 1]}`].filter(Boolean).join(' · ')}</small>{e.note && <small className="row__note">{e.note}</small>}</span>
+                    <span className="row__what"><b>{e.name}</b><small>{[catName(e.cat), e.sleep && `${e.sleep.to} bis ${e.sleep.up}`, e.adds && D.addsText(e.adds, mlIn(e)), e.how, e.effort && `Anstrengung ${EFFORT[e.effort - 1]}`].filter(Boolean).join(' · ')}</small>{nutOf(e) && <small className="row__nut">{nutOf(e)}</small>}{D.mixOpen(e) && <small className="row__nut">Wie viel {D.mixedOf(e.ref)![0]!.name} drin ist, steht noch nicht fest. Antippen und einstellen.</small>}{e.note && <small className="row__note">{e.note}</small>}</span>
                     <span className="row__qty">{amountOf(e)}</span>
                   </button>
                 </li>

@@ -530,7 +530,8 @@ export const POOL: PoolItem[] = [
   })),
   ...Object.entries(MOOD).flatMap(([group, text]) => text.split('|').map((name): PoolItem => ({ id: `befinden-${slug(name)}`, name, cat: 'befinden', group, units: ['stufe'], per: {} }))),
 ];
-export const poolById = (id: string | undefined): PoolItem | undefined => (id ? POOL.find((p) => p.id === id) : undefined);
+const BY_ID = new Map(POOL.map((p) => [p.id, p]));
+export const poolById = (id: string | undefined): PoolItem | undefined => (id ? BY_ID.get(id) : undefined);
 
 /** F11: kleine neutrale Auswahl fürs erste Öffnen – nichts ist vorab angehakt */
 export const STARTERS = ['Brot', 'Müsli', 'Joghurt', 'Ei', 'Käse', 'Obst', 'Gemüse', 'Suppe', 'Warme Mahlzeit', 'Nüsse', 'Wasser', 'Tee', 'Kaffee, schwarz', 'Saft', 'Gehen', 'Spazieren', 'Radfahren', 'Dehnen', 'Meditation', 'ruhig', 'müde', 'angespannt']

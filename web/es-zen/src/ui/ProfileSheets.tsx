@@ -29,9 +29,10 @@ export function NewProfile(props: { state: D.State; onDone: () => void; onAccent
   const [base, setBase] = useState<D.Base>({ weights: [] });
   const today = D.dayKey(new Date());
   const [tried, setTried] = useState(false);
+  const [numbers, setNumbers] = useState(true);
   const flip = (id: string) => setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); const form = e.currentTarget; if (!name.trim()) { form.querySelector('input')?.focus(); return; } if (stopAtBad(form)) return; update((s) => D.addProfile(s, name, { kenn, accent }, [...STARTERS, ...POOL.filter((i) => !STARTERS.includes(i))].filter((i) => picked.includes(i.id)).map(D.tileFromPool), base)); props.onDone(); }}>
+    <form noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); const form = e.currentTarget; if (!name.trim()) { form.querySelector('input')?.focus(); return; } if (stopAtBad(form)) return; update((s) => { const n = D.addProfile(s, name, { kenn, accent }, [...STARTERS, ...POOL.filter((i) => !STARTERS.includes(i))].filter((i) => picked.includes(i.id)).map(D.tileFromPool), base); return numbers ? n : D.editProfile(n, n.active!, (p) => ({ ...p, numbers: false })); }); props.onDone(); }}>
       <label className="field">Dein Name<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" aria-invalid={tried && !name.trim()} /></label>
       {tried && !name.trim() && <p className="err" role="alert">Bitte einen Namen eingeben.</p>}
       {es && <p className="took"><Icon name="check" size={18} /> Name, Avatar und Farben kommen aus deinem E-Sources-Profil. Du kannst alles ändern.</p>}
@@ -48,6 +49,8 @@ export function NewProfile(props: { state: D.State; onDone: () => void; onAccent
           <MoreTiles cat={c.id} picked={picked} onFlip={flip} />
         </fieldset>
       ))}
+      <h3>Anzeige</h3>
+      <label className="check"><input type="checkbox" checked={numbers} onChange={(e) => setNumbers(e.target.checked)} /> Nährwerte (kcal, Fett, Kohlenhydrate, Eiweiß) bei Essen und Trinken zeigen. Das lässt sich jederzeit im Profil ändern.</label>
       <button className="go">{picked.length ? `Beginnen mit ${picked.length} ${picked.length === 1 ? 'Kachel' : 'Kacheln'}` : 'Ohne Kacheln beginnen'}</button>
     </form>
   );
@@ -127,7 +130,7 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
       <p className="hint hint--left">Alles ist freiwillig. Noch wertet die App nichts aus; die Angaben braucht erst der Teil „Ziele“.</p>
       <BaseFields base={p.base} today={today} onChange={(f) => edit((x) => ({ ...x, base: f(x.base) }))} />
       <h3>Anzeige</h3>
-      <label className="check"><input type="checkbox" checked={!!p.numbers} onChange={(e) => edit((x) => ({ ...x, numbers: e.target.checked }))} /> Nährwerte beim Eintragen zeigen, wenn welche hinterlegt sind</label>
+      <label className="check"><input type="checkbox" checked={D.showsNumbers(p)} onChange={(e) => edit((x) => ({ ...x, numbers: e.target.checked }))} /> Nährwerte (kcal, Fett, Kohlenhydrate, Eiweiß) bei Essen und Trinken zeigen</label>
       <h3>Profil löschen</h3>
       {sure ? (
         <div className="ask" role="group" aria-label="Profil wirklich löschen?">
@@ -141,7 +144,7 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
 }
 
 /** Datei wählen und laden; bei vorhandenem Profil erst fragen */
-export function LoadFile(props: { state: D.State; onDone?: () => void }) {
+export function LoadFile(props: { state: D.State; onDone?: () => void; label?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<D.ZenFile | null>(null);
   const [msg, setMsg] = useState('');
@@ -162,7 +165,7 @@ export function LoadFile(props: { state: D.State; onDone?: () => void }) {
   };
   return (
     <div>
-      <button type="button" className="btn btn--wide" onClick={() => input.current?.click()}><Icon name="import" size={18} /> Datei laden …</button>
+      <button type="button" className="btn btn--wide" onClick={() => input.current?.click()}><Icon name="import" size={18} /> {props.label ?? 'Datei laden …'}</button>
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => void pick(e)} />
       {file && (
         <div className="ask" role="group" aria-label="Wie laden?">

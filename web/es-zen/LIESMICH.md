@@ -21,6 +21,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/bookLook.ts`, `src/ui/BookLook.tsx` | Überblick je Workbook (A367): alle Antworten nach Fragen oder nach Einträgen, Verlauf der Skalen |
 | `src/model/aims.ts`, `src/ui/Aims.tsx` | Tagesziele: nur selbst gewählte Mindestziele, Satz zum Weitermachen, wie oft geschafft |
 | `src/model/folder.ts`, `folderData.ts` | Verbundener Ordner am Rechner (File System Access): holen, sichern; die Rechnung dazu getrennt und testbar |
+| `src/model/post.ts` | Feedback von selbst in den Ordner (A368): eigenes Gist „ES-zen Feedback“, je Meldung eine Datei, Quittung, Ablage als Text und Bilder |
 | `src/model/stats.ts` | Auswertung je Zeitraum und Kategorie – eine Rechnung für Überblick, Bericht und Tabellen |
 | `src/model/pdf.ts`, `report.ts` | eigener kleiner PDF-Schreiber (Open Sans eingebettet) und die Berichte |
 | `src/model/table.ts` | CSV je Kategorie, mehrere als ZIP |
@@ -54,6 +55,8 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Nährwerte eigener Produkte sind immer je 100 g/ml gespeichert; `by: 'portion'` merkt nur, wie sie getippt wurden.
 - Farbe je Bereich: Klassen `c-…` in `zen.css`, geprüft auf Kontrast und Farbsehschwäche. Nicht neu mischen, der Name steht immer daneben.
 - Verbundener Ordner: jede Datei nur einmal (`got` im Profil, wandert im Abgleich mit), nur Dateien mit `into`, vorher sichern, nie löschen.
+- Feedback im Ordner (`post.ts`): Der Rechner mit dem Ordner legt das Gist an und nennt es in `profile.post`; erst dann schicken andere Geräte etwas los. Nie in das Haupt-Gist legen (dessen Verlauf steuert das Zusammenführen) und nie in das Konto eines anderen Profils (`ownerOf`). Im Ordner wird nichts gelöscht, nur als zurückgezogen gekennzeichnet. `profile.post` gehört in keine Datei.
+- Seit A368 verlassen Ort, Stelle und letzte Schritte das Gerät von selbst: Jeder Knopf, dessen Beschriftung Inhalte nennt (Lebensmittel, eigene Fragen, Namen), braucht ein `data-fb` mit neutralem Namen oder liegt in einem Element damit.
 - Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
 - Hilfe: Jedes neue Fenster braucht einen Eintrag in `PLACES` (Schlüssel = `place`, sonst `title`), sonst schlägt `guide.test.ts` fehl. Neue Bedienelemente bekommen ein Thema in `TOPICS`; ändert sich eine Beschriftung, `n` mitziehen. Der Rundgang überspringt, was nicht zu sehen ist. Die Schutzregeln gelten auch für jeden Hilfetext.
 - Der Merker `esource.zen.guide.v1` (Rundgang angeboten) gilt je Gerät und geht nie in Abgleich oder Datei.

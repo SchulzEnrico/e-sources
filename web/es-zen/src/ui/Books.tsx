@@ -304,7 +304,7 @@ function BuildSheet(props: { profile: D.Profile; book: B.Book; onClose: () => vo
         </section>
       ))}
       <button type="button" className="btn btn--wide" onClick={() => edit((x) => ({ ...x, parts: [...x.parts, B.newPart()] }))}><Icon name="plus" size={18} /> Teil hinzufügen</button>
-      {hidden.length > 0 && <details className="more"><summary>Entfernte Fragen mit Antworten ({hidden.length})</summary><p className="hint hint--left">In alten Einträgen stehen sie weiter. Hier holst du sie zurück.</p>{hidden.map((f) => <button key={f.id} type="button" className="btn btn--wide" onClick={() => edit((x) => B.editField(x, f.id, ({ off: _o, ...y }) => y))}><Icon name="undo" size={18} /> „{f.name}“ zurückholen</button>)}</details>}
+      {hidden.length > 0 && <details className="more"><summary>Entfernte Fragen mit Antworten ({hidden.length})</summary><p className="hint hint--left">In alten Einträgen stehen sie weiter. Hier holst du sie zurück.</p>{hidden.map((f) => <button key={f.id} type="button" className="btn btn--wide" data-fb="Entfernte Frage zurückholen" onClick={() => edit((x) => B.editField(x, f.id, ({ off: _o, ...y }) => y))}><Icon name="undo" size={18} /> „{f.name}“ zurückholen</button>)}</details>}
     </Sheet>
   );
 }

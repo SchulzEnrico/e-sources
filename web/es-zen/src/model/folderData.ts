@@ -8,6 +8,7 @@ import * as D from './data';
 export const IN = '1 Für ES-zen';
 export const OUT = '2 Aus ES-zen';
 export const BEFORE = 'Vor dem Übernehmen';
+export const FEEDBACK = 'Feedback';
 const KEEP = 80;
 
 /** Kennung des Inhalts (cyrb53) – derselbe Text ergibt überall dieselbe */
@@ -45,7 +46,7 @@ export const takenText = (t: Omit<Taken, 'state'>): string => {
  * etwas ersetzen kann, was darin fehlt.
  */
 export function outFile(s: D.State, p: D.Profile, all: boolean, at = new Date()): { name: string; text: string } {
-  const { got: _g, view: _v, habits: _h, habitSet: _s, ...rest } = p;
+  const { got: _g, post: _o, view: _v, habits: _h, habitSet: _s, ...rest } = p;
   const full = D.fileOf(s, rest, at);
   const base = D.fileName(p, at);
   if (all) return { name: base, text: JSON.stringify(full, null, 1) };

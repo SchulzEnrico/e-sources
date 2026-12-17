@@ -1,10 +1,14 @@
 /** A353 (Enrico 17:12): Feedback-Fenster – Aufbau wie in E-Sources (Art, Titel, Pflichtfelder *, Stelle zeigen, letzte Schritte, Bilder). */
-import { type ClipboardEvent, useEffect, useRef, useState } from 'react';
+import { type ClipboardEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../../../src/components/Icon';
-import { newId } from '../model/data';
-import { EMPTY_FORM, type FbField, type FbForm, type FbKind, type Feedback as Fb, KINDS, LABEL, MUST, PICS_MAX, SEVERITY, envText, makeFeedback, markdown, missing } from '../model/feedback';
+import { activeProfile, newId } from '../model/data';
+import { EMPTY_FORM, type FbField, type FbForm, type FbKind, type Feedback as Fb, KINDS, LABEL, MUST, PICS_MAX, SEVERITY, envText, makeFeedback, markdown, missing, stampOf } from '../model/feedback';
 import { setFeedback, toBox, useBoxed, useFeedback } from '../model/feedbackStore';
+import { useFolder } from './FolderSheet';
+import { ownerOf, postProblem, sendAll, subPost } from '../model/post';
+import { useZen } from '../model/store';
+import { useSync } from './SyncSheet';
 import { OPEN_EVENT, nameOf, placeNow, shrink, startTrail, trailNow } from './fbTools';
 import { GrowText } from './GrowText';
 import { Chips, Sheet } from './Sheet';
@@ -15,6 +19,13 @@ const DRAFT = 'esource.zen.fbdraft.v1';
 const loadDraft = (): FbForm => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Partial<FbForm> | null; return d && KINDS.some((k) => k.id === d.kind) ? { ...EMPTY_FORM, ...d, pics: Array.isArray(d.pics) ? d.pics : [] } : EMPTY_FORM; } catch { return EMPTY_FORM; } };
 const keepDraft = (f: FbForm) => { try { if (JSON.stringify(f) === JSON.stringify(EMPTY_FORM)) localStorage.removeItem(DRAFT); else localStorage.setItem(DRAFT, JSON.stringify(f)); } catch { /* Bilder zu groß – der Text steht noch im Fenster */ } };
 const env = () => envText({ ua: navigator.userAgent, w: innerWidth, h: innerHeight, theme: document.documentElement.dataset.theme ?? 'dark', app: matchMedia('(display-mode: standalone)').matches, host: location.hostname });
+
+/** Kommt das Feedback von selbst im Ordner am Rechner an? `own` = dieser Rechner hat den Ordner */
+function useWay(): { on: boolean; own: boolean; by: string; pid?: string; auto: (f: Fb) => boolean } {
+  const s = useZen(); const p = activeProfile(s); const folder = useFolder(p?.id ?? ''); const sync = useSync(p?.id ?? '');
+  const own = folder.status !== 'off' && folder.fb; const on = own || (sync.status !== 'off' && !!p?.post?.on);
+  return { on, own, by: p?.post?.by ?? '', pid: p?.id, auto: (f) => on && !!p && ownerOf(f.pid, s.profiles) === p.id && !(f.sent && !f.pid) };
+}
 
 /** Immer da: hört auf den Knopf und Alt/⌥+F, merkt sich still die letzten Schritte */
 export function FeedbackHost() {
@@ -32,7 +43,7 @@ export function FeedbackHost() {
 }
 
 function Window(props: { place: string; steps: string; onClose: () => void }) {
-  const all = useFeedback();
+  const all = useFeedback(); const way = useWay();
   const [view, setView] = useState<'new' | 'list'>('new');
   const [edit, setEdit] = useState<Fb | null>(null);
   const [form, setForm] = useState<FbForm>(loadDraft);
@@ -57,6 +68,7 @@ function Window(props: { place: string; steps: string; onClose: () => void }) {
     const m = missing(form);
     if (m.length) { requestAnimationFrame(() => body.current?.querySelector<HTMLElement>(`[data-f="${m[0]}"] :is(input, textarea, button)`)?.focus()); return; }
     const f = makeFeedback(form, edit ? { id: edit.id, at: edit.at, place: edit.place, env: edit.env, steps: edit.steps || props.steps } : { id: newId(), at: new Date().toISOString(), place: props.place, env: env(), steps: props.steps });
+    Object.assign(f, { pid: edit?.pid ?? way.pid, arrived: edit?.arrived });
     const ok = setFeedback((l) => (edit ? l.map((x) => (x.id === edit.id ? { ...f, changed: new Date().toISOString() } : x)) : [...l, f]));
     if (!ok) { setSaid('Der Speicher ist voll – bitte Bilder weglassen oder alte Meldungen löschen.'); return; }
     if (!edit) keepDraft(EMPTY_FORM);
@@ -93,6 +105,7 @@ function Window(props: { place: string; steps: string; onClose: () => void }) {
               <p className="err" role="status">{said}</p>
               {form.kind === 'bug' && (edit?.steps || props.steps) && <><label className="check"><input type="checkbox" checked={form.useSteps} onChange={(e) => set({ useSteps: e.target.checked })} /> Meine letzten Schritte mitgeben</label><pre className="fb-steps">{edit?.steps || props.steps}</pre></>}
               <p className="hint hint--left">Kommt automatisch mit: {edit ? `${edit.place} · ${edit.env}` : `${props.place} · ${env()}`}. Aus deinen Einträgen geht nichts von selbst mit – auf Bildschirmfotos und in deinem Text steht nur, was du selbst mitgibst.</p>
+              {way.on && <p className="hint hint--left">{way.own ? 'Nach dem Speichern liegt die Meldung in deinem verbundenen Ordner.' : `Nach dem Speichern geht die Meldung verschlüsselt an deinen Rechner${way.by ? ` (${way.by})` : ''} und liegt dort in deinem verbundenen Ordner.`} Im Ordner ist sie nicht verschlüsselt.</p>}
             </>
           )}
         </div>
@@ -104,12 +117,14 @@ function Window(props: { place: string; steps: string; onClose: () => void }) {
 const toFile = (url: string, name: string): File => { const b = atob(url.split(',')[1]!); return new File([Uint8Array.from(b, (c) => c.charCodeAt(0))], name, { type: 'image/jpeg' }); };
 function List(props: { all: Fb[]; open: number; onEdit: (f: Fb) => void }) {
   const { all } = props;
-  const boxed = useBoxed();
+  const boxed = useBoxed(); const way = useWay(); const bad = useSyncExternalStore(subPost, postProblem);
+  useEffect(() => { if (way.on) void sendAll(); }, [way.on]);
+  const there = (f: Fb) => f.arrived === stampOf(f); const going = all.filter((f) => way.auto(f) && !there(f)).length;
   const [said, setSaid] = useState('');
   const [gone, setGone] = useState<{ f: Fb; i: number } | null>(null);
   const t = useRef(0);
   useEffect(() => () => window.clearTimeout(t.current), []);
-  const fresh = all.filter((f) => !f.sent);
+  const fresh = all.filter((f) => !f.sent && !there(f));
   const send = fresh.length ? fresh : all;
   const say = (s: string) => { setSaid(s); window.clearTimeout(t.current); t.current = window.setTimeout(() => setSaid(''), 2000); };
   const mark = () => { const ids = new Set(send.map((f) => f.id)); const at = new Date().toISOString(); setFeedback((l) => l.map((f) => (ids.has(f.id) ? { ...f, sent: at } : f))); };
@@ -120,23 +135,27 @@ function List(props: { all: Fb[]; open: number; onEdit: (f: Fb) => void }) {
     const data: ShareData = { title: 'Feedback zu ES-zen', text: markdown(send), ...(files.length && navigator.canShare?.({ files }) ? { files } : {}) };
     try { await navigator.share(data); mark(); } catch { /* abgebrochen – bleibt „noch nicht gesendet“ */ }
   };
+  const manual = (
+    <>
+      <p className="hint hint--left">{fresh.length ? `${fresh.length} noch nicht gesendet.` : 'Alle gesendet.'} Gesammelt senden reicht: in den Chat mit Claude einfügen.</p>
+      {!way.on && <p className="hint hint--left">Soll es von selbst ankommen? Richte im Menü „Auf allen meinen Geräten“ ein und verbinde am Rechner den Ordner.</p>}
+      {canShare && <button type="button" className="btn btn--wide" onClick={() => void share()}><Icon name="share" size={18} /> {fresh.length ? 'An Claude senden …' : 'Noch einmal senden …'}{files.length ? ` (mit ${files.length} ${files.length === 1 ? 'Bild' : 'Bildern'})` : ''}</button>}
+      <button type="button" className="btn btn--wide" onClick={() => void copy()}><Icon name="copy" size={18} /> {said || 'Als Text kopieren'}</button>
+      {files.length > 0 && <p className="hint hint--left">Beim Kopieren kommen Bilder nicht mit.</p>}
+    </>
+  );
   if (!all.length && !gone) return <p className="hint">Noch keine Meldungen.</p>;
   return (
     <>
-      {!all.length ? null : boxed ? <p className="took"><Icon name="check" size={18} /> Alle Meldungen liegen schon im Projektordner – Claude liest sie dort. Du musst nichts senden.</p> : (
-        <>
-          <p className="hint hint--left">{fresh.length ? `${fresh.length} noch nicht gesendet.` : 'Alle gesendet.'} Gesammelt senden reicht: in den Chat mit Claude einfügen.</p>
-          {canShare && <button type="button" className="btn btn--wide" onClick={() => void share()}><Icon name="share" size={18} /> {fresh.length ? 'An Claude senden …' : 'Noch einmal senden …'}{files.length ? ` (mit ${files.length} ${files.length === 1 ? 'Bild' : 'Bildern'})` : ''}</button>}
-          <button type="button" className="btn btn--wide" onClick={() => void copy()}><Icon name="copy" size={18} /> {said || 'Als Text kopieren'}</button>
-          {files.length > 0 && <p className="hint hint--left">Beim Kopieren kommen Bilder nicht mit.</p>}
-        </>
-      )}
+      {way.on && !boxed && all.some(way.auto) && <p className="took" role="status"><Icon name={going ? 'sync' : 'check'} size={18} /> <span>{!going ? 'Deine Meldungen sind im Ordner am Rechner angekommen. Du musst nichts senden.' : way.own ? `${going} ${going === 1 ? 'Meldung wird' : 'Meldungen werden'} gleich im Ordner abgelegt.` : `${going === 1 ? '1 Meldung ist unterwegs. Sie kommt' : `${going} Meldungen sind unterwegs. Sie kommen`} an, sobald ES-zen am Rechner offen ist.`}</span></p>}
+      {way.on && going > 0 && bad && <p className="err" role="alert">{bad}</p>}
+      {!all.length ? null : way.on && !boxed && all.every((f) => way.auto(f) || f.sent) ? <details className="more"><summary>Lieber selbst senden</summary>{manual}</details> : boxed ? <p className="took"><Icon name="check" size={18} /> Alle Meldungen liegen schon im Projektordner – Claude liest sie dort. Du musst nichts senden.</p> : manual}
       <p className="sr" role="status">{said}</p>
       <ul className="rows fb-list">
         {gone && <li className="row row--gone"><span>„{gone.f.title}“ gelöscht</span><button type="button" className="btn" onClick={() => { const g = gone; setGone(null); setFeedback((l) => [...l.slice(0, g.i), { ...g.f }, ...l.slice(g.i)]); }}><Icon name="undo" size={16} /> Rückgängig</button></li>}
         {[...all].reverse().map((f) => (
           <li key={f.id} className="row fb-item">
-            <button type="button" onClick={() => props.onEdit(f)} aria-label={`${f.title} ändern`}><span className="row__what"><b>{f.title}</b><small>{KINDS.find((k) => k.id === f.kind)!.name} · {f.place}{f.pics.length ? ` · ${f.pics.length} ${f.pics.length === 1 ? 'Bild' : 'Bilder'}` : ''}{boxed ? '' : f.sent ? ' · gesendet' : ' · noch nicht gesendet'}</small></span></button>
+            <button type="button" onClick={() => props.onEdit(f)} aria-label={`${f.title} ändern`}><span className="row__what"><b>{f.title}</b><small>{KINDS.find((k) => k.id === f.kind)!.name} · {f.place}{f.pics.length ? ` · ${f.pics.length} ${f.pics.length === 1 ? 'Bild' : 'Bilder'}` : ''}{boxed ? '' : there(f) ? ' · liegt im Ordner ✓' : way.auto(f) ? ' · unterwegs' : f.sent ? ' · gesendet' : ' · noch nicht gesendet'}</small></span></button>
             <button type="button" className="round" aria-label={`${f.title} löschen`} title="Löschen" onClick={() => { const i = all.findIndex((x) => x.id === f.id); setFeedback((l) => l.filter((x) => x.id !== f.id)); setGone({ f, i }); window.setTimeout(() => setGone((g) => (g?.f.id === f.id ? null : g)), 2000); }}><Icon name="trash" size={16} /></button>
           </li>
         ))}

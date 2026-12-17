@@ -72,6 +72,8 @@ export interface Profile {
   books: Book[]; pages: Page[]; rules: Rules;
   /** Kennungen der übernommenen Dateien – jede wird nur einmal übernommen */
   got?: string[];
+  /** Weg der Meldungen in den verbundenen Ordner (post.ts) – wandert im Abgleich mit, nie in eine Datei */
+  post?: Post;
   /** Körperwerte und ihre Einstellungen (vitals.ts) */
   vitals?: Vital[]; body?: Body;
   /** Arbeit und Erholung (work.ts); abgeschaltete und gelesene Hinweise (tips.ts) */
@@ -83,6 +85,9 @@ export interface Profile {
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
+/** Steht im Profil: wohin Meldungen gehen. `on: false` = Ordner getrennt oder abgewählt, das Gist bleibt für später */
+export interface Post { gist: string; on: boolean; /** Gerät mit dem Ordner */ by: string; changed: number }
+export const cleanPost = (x: unknown): Post | undefined => { const p = x as Partial<Post> | null; return p && typeof p === 'object' && typeof p.gist === 'string' && /^[\w-]{1,80}$/.test(p.gist) ? { gist: p.gist, on: p.on === true, by: typeof p.by === 'string' ? p.by : '', changed: Number(p.changed) || 0 } : undefined; };
 /** Zuletzt Gelöschtes aus den Workbooks: Eintrag, ganzes Workbook mit Einträgen oder Regel */
 export interface Bin { profile: string; name: string; book?: Book; at?: number; pages?: Page[]; rule?: Rule; ruleAt?: number }
 export type Look = 'auto' | 'light' | 'dark';
@@ -278,7 +283,7 @@ export const insertTile = (s: State, pid: string, t: Tile, at: number): State =>
 export interface ZenFile { app: 'es-zen'; v: 1; saved: string; profile: Profile; foods: Food[]; /** nur Einträge für das offene Profil, z. B. aus „Mein Tag“ (Ü1) */ into?: true }
 export const fileOf = (s: State, p: Profile, at = new Date()): ZenFile => {
   const refs = new Set([...p.tiles.map((t) => t.ref), ...p.entries.map((e) => e.ref), ...p.entries.flatMap((e) => (e.adds ?? []).map((a) => a.ref))]);
-  return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: p, foods: s.foods.filter((f) => refs.has(f.id)) };
+  return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: { ...p, post: undefined }, foods: s.foods.filter((f) => refs.has(f.id)) };
 };
 export const fileName = (p: Profile, at = new Date()): string => `ES-zen_${p.name.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'Profil'}_${dayKey(at)}.json`;
 
@@ -308,6 +313,7 @@ export function cleanProfile(x: unknown): Profile | null {
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
     aims: cleanAims(x.aims), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
+    post: cleanPost(x.post),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
@@ -341,7 +347,7 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
   const old = s.profiles.find((p) => p.id === f.profile.id);
   const foods = mergeBy(s.foods, f.foods, (y, x) => age(y) > age(x));
   if (!old) return touch(s, { foods, profiles: [...s.profiles, f.profile], active: f.profile.id });
-  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? takeHabits(f.profile, old, f.profile) : p)), active: old.id });
+  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? { ...takeHabits(f.profile, old, f.profile), post: old.post } : p)), active: old.id });
   const notes = { ...old.notes };
   for (const [d, t] of Object.entries(f.profile.notes)) {
     const mine = notes[d];

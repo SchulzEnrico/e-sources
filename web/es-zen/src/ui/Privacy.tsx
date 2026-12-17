@@ -17,15 +17,17 @@ export function PrivacySheet(props: { onClose: () => void; onBack?: () => void }
         <h3>Wer verantwortlich ist</h3>
         <p>Enrico Schulz, Hamburg. Anschrift und E-Mail stehen im <A href={IMPRESSUM}>Impressum</A>.</p>
         <h3>Was auf deinem Gerät liegt</h3>
-        <p>Dein Profil, deine Einträge, Workbooks, Notizen und Einstellungen stehen im Speicher dieses Browsers, dazu ein Merker, ob du den Rundgang schon angeboten bekommen hast. Das ist nötig, damit die App überhaupt funktioniert (§ 25 Abs. 2 Nr. 2 TDDDG). Auch Feedback bleibt dort, bis du es selbst verschickst.</p>
+        <p>Dein Profil, deine Einträge, Workbooks, Notizen und Einstellungen stehen im Speicher dieses Browsers, dazu ein Merker, ob du den Rundgang schon angeboten bekommen hast. Das ist nötig, damit die App überhaupt funktioniert (§ 25 Abs. 2 Nr. 2 TDDDG). Auch Feedback bleibt dort, bis du es selbst verschickst oder es über deinen eigenen Abgleich an deinen Rechner geht (siehe unten).</p>
         <p>Die Einträge sind auf dem Gerät nicht zusätzlich verschlüsselt. Wer dein entsperrtes Gerät in der Hand hat, kann sie lesen.</p>
         <h3>Beim Öffnen der Seite</h3>
         <p>ES-zen liegt bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. Beim Laden der App und beim Nachsehen, ob es eine neue Fassung gibt, erhält GitHub deine IP-Adresse und übliche Angaben wie Uhrzeit und Browser. GitHub speichert die IP-Adresse aus Sicherheitsgründen. Deine Einträge sind nicht dabei.</p>
         <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, das Interesse an einer sicheren und zuverlässigen Seite. Mehr steht in der <A href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</A>.</p>
         <h3>Abgleich mit deinen Geräten (freiwillig)</h3>
         <p>Richtest du ihn ein, legt ES-zen alle Einträge des Profils in ein geheimes Gist in <b>deinem eigenen</b> GitHub-Konto. Sie werden vorher auf deinem Gerät mit deinem Kennwort verschlüsselt. Das Kennwort wird nirgends gespeichert, und GitHub sieht nur Zeichensalat. Schlüssel und Verbindung bleiben auf dem Gerät. Beenden kannst du den Abgleich jederzeit im Menü.</p>
+        <h3>Feedback an deinen Rechner (freiwillig)</h3>
+        <p>Hast du den Abgleich eingerichtet und am Rechner einen Ordner verbunden, gehen Meldungen aus „Feedback“ samt Bildschirmfotos von selbst dorthin. Unterwegs liegen sie verschlüsselt in einem zweiten geheimen Gist in <b>deinem eigenen</b> GitHub-Konto. Sobald sie im Ordner sind, nimmt ES-zen sie dort heraus; verschlüsselte ältere Stände bleiben im Verlauf des Gists, bis du es löschst. Im Ordner sind sie nicht verschlüsselt. Löschst du eine Meldung in ES-zen, bleibt ihre Datei im Ordner und wird als zurückgezogen gekennzeichnet. Abschalten kannst du das am Rechner unter „Ordner verbinden“. Ich bekomme davon nichts, außer du schickst es mir.</p>
         <h3>Fotos und Einsprechen</h3>
-        <p>Fotos und Screenshots liest ES-zen auf deinem Gerät, sie werden nicht hochgeladen. Auch das Einsprechen über den Knopf der App läuft auf dem Gerät, gespeichert wird nur der Text. Nimmst du das Mikrofon deiner Tastatur, gelten die Regeln deines Geräts.</p>
+        <p>Fotos und Screenshots von Packungen liest ES-zen auf deinem Gerät, sie werden nicht hochgeladen. Auch das Einsprechen über den Knopf der App läuft auf dem Gerät, gespeichert wird nur der Text. Nimmst du das Mikrofon deiner Tastatur, gelten die Regeln deines Geräts.</p>
         <h3>Ordner, Datei, PDF und Tabelle</h3>
         <p>Das entsteht nur, wenn du es auslöst oder einen Ordner verbindest. Diese Dateien sind nicht verschlüsselt. Wohin du sie legst oder wem du sie schickst, entscheidest du.</p>
         <h3>Gesundheitsdaten und „Gewohnheiten“</h3>
@@ -35,7 +37,7 @@ export function PrivacySheet(props: { onClose: () => void; onBack?: () => void }
         <h3>Links nach draußen</h3>
         <p>Quellen und die Fragebögen Fagerström und ASSIST stehen auf anderen Webseiten. Erst wenn du einen solchen Link antippst, erfährt deren Betreiber deine IP-Adresse und was du dort eingibst. ES-zen schickt nichts mit.</p>
         <h3>Löschen und mitnehmen</h3>
-        <p>Jeden Eintrag und das ganze Profil kannst du selbst löschen. Mitnehmen kannst du alles im Menü unter „Als Datei sichern“. Löschst du ein Profil oder beendest den Abgleich, bleibt das Gist in deinem GitHub-Konto, bis du es dort löschst. Wie lange GitHub Gelöschtes noch in eigenen Sicherungen hält, steht in dessen Datenschutzerklärung.</p>
+        <p>Jeden Eintrag und das ganze Profil kannst du selbst löschen. Mitnehmen kannst du alles im Menü unter „Als Datei sichern“. Löschst du ein Profil oder beendest den Abgleich, bleiben die Gists in deinem GitHub-Konto, bis du sie dort löschst. Wie lange GitHub Gelöschtes noch in eigenen Sicherungen hält, steht in dessen Datenschutzerklärung.</p>
         <h3>Deine Rechte</h3>
         <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO). Deine Einträge liegen nur bei dir, deshalb kann ich sie weder einsehen noch für dich herausgeben. Beschweren kannst du dich bei einer Aufsichtsbehörde, zum Beispiel beim <A href="https://datenschutz-hamburg.de/">Hamburgischen Beauftragten für Datenschutz und Informationsfreiheit</A>.</p>
       </div>

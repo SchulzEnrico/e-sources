@@ -4,7 +4,7 @@
  */
 import { browserOf } from '../../../src/workspace/feedback';
 
-export const ZEN_VERSION = 'A367';
+export const ZEN_VERSION = 'A368';
 export type FbKind = 'bug' | 'wish' | 'question' | 'praise';
 export type FbField = 'what' | 'expected' | 'goals' | 'severity';
 export const KINDS: { id: FbKind; name: string; title: string }[] = [
@@ -18,7 +18,9 @@ export const LABEL: Record<FbKind, Partial<Record<FbField, string>>> = {
 };
 export const SEVERITY = ['stört kaum', 'behindert', 'blockiert'];
 export interface FbForm { kind: FbKind; title: string; what: string; expected: string; goals: string; severity: string; spot: string; pics: string[]; useSteps: boolean }
-export interface Feedback extends Omit<FbForm, 'useSteps'> { id: string; at: string; place: string; env: string; steps: string; sent?: string; changed?: string }
+export interface Feedback extends Omit<FbForm, 'useSteps'> { id: string; at: string; place: string; env: string; steps: string; sent?: string; changed?: string; /** Profil, aus dem gemeldet wurde */ pid?: string; /** Fassung, die im verbundenen Ordner liegt (post.ts) */ arrived?: string }
+/** Fassung einer Meldung */
+export const stampOf = (f: Feedback): string => f.changed ?? f.at;
 export const EMPTY_FORM: FbForm = { kind: 'wish', title: '', what: '', expected: '', goals: '', severity: '', spot: '', pics: [], useSteps: true };
 export const PICS_MAX = 4;
 
@@ -32,15 +34,16 @@ export const envText = (o: { ua: string; w: number; h: number; theme: string; ap
   [`ES-zen ${ZEN_VERSION}`, /iPhone/.test(o.ua) ? 'iPhone' : /iPad/.test(o.ua) || (/Macintosh/.test(o.ua) && /Mobile/.test(o.ua)) ? 'iPad' : /Android/.test(o.ua) ? 'Android' : /Mac/.test(o.ua) ? 'Mac' : /Windows/.test(o.ua) ? 'Windows' : '', browserOf(o.ua) ?? '', `${o.w} × ${o.h}`, o.theme === 'light' ? 'hell' : 'dunkel', o.app ? 'als App' : '', /^(localhost|127\.|192\.168\.)/.test(o.host) ? 'lokal' : 'online'].filter(Boolean).join(' · ');
 
 const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-export function markdown(list: Feedback[]): string {
-  const one = (f: Feedback, i: number) => [
-    `## ${i + 1}. ${KINDS.find((k) => k.id === f.kind)!.name}: ${f.title}`,
+const head = (f: Feedback) => `${KINDS.find((k) => k.id === f.kind)!.name}: ${f.title}`;
+/** `pics` = Dateinamen der Bilder, wenn sie daneben liegen */
+const body = (f: Feedback, pics?: string[]): string => [
     `- Gemeldet: ${when(f.at)}${f.changed ? `, geändert ${when(f.changed)}` : ''}`, `- Ort: ${f.place}${f.spot ? ` · Stelle „${f.spot}“` : ''}`, `- Gerät: ${f.env}`,
     ...(['what', 'expected', 'goals', 'severity'] as const).filter((k) => f[k]).map((k) => (f[k].includes('\n') ? `\n**${(LABEL[f.kind][k] ?? '').replace(/ \(.*/, '')}**\n\n${f[k]}` : `- ${(LABEL[f.kind][k] ?? '').replace(/ \(.*/, '')} ${f[k]}`)),
-    ...(f.steps ? [`\n**Letzte Schritte**\n\n${f.steps}`] : []), ...(f.pics.length ? [`- Bilder: ${f.pics.length}`] : []), `- Kennung: ${f.id}`,
+    ...(f.steps ? [`\n**Letzte Schritte**\n\n${f.steps}`] : []), ...(f.pics.length ? [pics ? `\n**Bilder**\n\n${pics.map((p) => `- ${p}`).join('\n')}\n` : `- Bilder: ${f.pics.length}`] : []), `- Kennung: ${f.id}`,
   ].join('\n');
-  return `# Feedback zu ES-zen (${list.length})\n\n${list.map(one).join('\n\n')}\n`;
-}
+export const markdown = (list: Feedback[]): string => `# Feedback zu ES-zen (${list.length})\n\n${list.map((f, i) => `## ${i + 1}. ${head(f)}\n${body(f)}`).join('\n\n')}\n`;
+/** Eine Meldung als eigene Datei */
+export const oneText = (f: Feedback, pics: string[]): string => `# ${head(f)}\n\n${body(f, pics)}\n`;
 const isFb = (x: unknown): x is Feedback => { const f = x as Feedback | null; return !!f && typeof f === 'object' && typeof f.id === 'string' && typeof f.title === 'string' && KINDS.some((k) => k.id === f.kind); };
 export const cleanList = (x: unknown): Feedback[] => (Array.isArray(x) ? x.filter(isFb).map((f) => ({ ...f, what: f.what ?? '', expected: f.expected ?? '', goals: f.goals ?? '', severity: f.severity ?? '', spot: f.spot ?? '', steps: f.steps ?? '', place: f.place ?? '', env: f.env ?? '', at: f.at ?? new Date(0).toISOString(), pics: Array.isArray(f.pics) ? f.pics.filter((p) => typeof p === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(p)) : [] })) : []);
 /** Briefkasten-Datei: Meldungen anderer Browser bleiben stehen, die eigenen gelten in ihrer neuen Fassung */

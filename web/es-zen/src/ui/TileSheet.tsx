@@ -46,7 +46,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
                   <button type="button" className="pick" aria-pressed={!!t} onClick={() => update((s) => (t ? D.removeTile(s, profile.id, t.id) : D.addTile(s, profile.id, r.tile())))}>
                     <span>{r.name}{eat && D.showsNumbers(profile) && <small>{D.per100Text(state, r.key)}</small>}</span><span className="pick__state">{t ? <><Icon name="check" size={16} /> Kachel</> : <Icon name="plus" size={16} />}</span>
                   </button>
-                  {r.food && <button type="button" className="round" aria-label={`${r.name} ändern`} title="Ändern" onClick={() => setForm({ food: r.food })}><Icon name="rename" size={16} /></button>}
+                  {r.food && <button type="button" className="round" data-fb="Eigenes Produkt ändern" aria-label={`${r.name} ändern`} title="Ändern" onClick={() => setForm({ food: r.food })}><Icon name="rename" size={16} /></button>}
                 </li>
               );
             })}
@@ -215,7 +215,7 @@ export function OrderSheet(props: { profile: D.Profile; cat: Cat; onClose: () =>
           </li>
         ))}
       </ul>
-      {gone.filter((t) => t.cat === cat).map((t) => <button key={t.id} type="button" className="btn btn--wide" onClick={() => { setGone(gone.filter((x) => x !== t)); update((s) => D.addTile(s, profile.id, t)); }}><Icon name="undo" size={18} /> „{t.name}“ zurückholen</button>)}
+      {gone.filter((t) => t.cat === cat).map((t) => <button key={t.id} type="button" className="btn btn--wide" data-fb="Kachel zurückholen" onClick={() => { setGone(gone.filter((x) => x !== t)); update((s) => D.addTile(s, profile.id, t)); }}><Icon name="undo" size={18} /> „{t.name}“ zurückholen</button>)}
       {!tiles.length && <p className="hint">Hier gibt es noch keine Kacheln.</p>}
       <button type="button" className="btn btn--wide" onClick={() => props.onAdd(cat)}><Icon name="plus" size={18} /> Kachel hinzufügen</button>
     </Sheet>

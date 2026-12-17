@@ -7,6 +7,7 @@
  */
 import { type Box, type Secret, makeSecret, readBox, seal, unseal } from './cipher';
 import { type Food, type Profile, type State, cleanFoods, cleanProfile, editProfile, fileOf, loadFile } from './data';
+import { retag } from './feedbackStore';
 import { keepWiped, takeHabits, wipe } from './habits';
 import { type Marks, type Side, marksOf, mergeSides, sameMarks, toCells } from './merge';
 import { current, onChange, update } from './store';
@@ -33,19 +34,22 @@ export const connOf = (pid: string): Conn | null => load()[pid] ?? null;
 const setConn = (pid: string, c: Conn | null) => { const l = load(); if (c) l[pid] = c; else delete l[pid]; store(l); };
 
 // ---------------------------------------------------------------- GitHub
-async function gh(token: string, path: string, init: RequestInit = {}): Promise<Response> {
+export async function gh(token: string, path: string, init: RequestInit = {}): Promise<Response> {
   let r: Response;
-  try { r = await fetch(API + path, { ...init, cache: 'no-store', headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(init.body ? { 'Content-Type': 'application/json' } : {}) } }); } catch { throw new SyncError('Keine Verbindung zu GitHub. Es wird später von selbst abgeglichen.'); }
+  try { r = await fetch(API + path, { ...init, cache: 'no-store', headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(init.headers as Record<string, string> | undefined) } }); } catch { throw new SyncError('Keine Verbindung zu GitHub. Es wird später von selbst abgeglichen.'); }
   if (r.status === 401) throw new SyncError('GitHub kennt diesen Schlüssel nicht (falsch kopiert, abgelaufen oder gelöscht).');
   if (r.status === 403 || r.status === 429) throw new SyncError('GitHub lässt das gerade nicht zu (Recht „gist“ fehlt oder zu viele Anfragen). Später noch einmal versuchen.');
-  if (!r.ok && r.status !== 404) throw new SyncError(`GitHub antwortet mit Fehler ${r.status}.`);
+  if (!r.ok && r.status !== 404 && r.status !== 304) throw new SyncError(`GitHub antwortet mit Fehler ${r.status}.`);
   return r;
 }
-interface GistJson { id: string; updated_at?: string; files: Record<string, { content?: string; truncated?: boolean; raw_url?: string } | null>; history?: { version: string }[] }
+export interface GistJson { id: string; updated_at?: string; files: Record<string, { content?: string; truncated?: boolean; raw_url?: string } | null>; history?: { version: string }[] }
+/** Große Dateien kürzt GitHub; dann steht der ganze Inhalt unter `raw_url` */
+export async function textOf(f: GistJson['files'][string] | undefined): Promise<string> {
+  if (f?.truncated && f.raw_url) { try { return await (await fetch(f.raw_url, { cache: 'no-store' })).text(); } catch { throw new SyncError('Keine Verbindung zu GitHub. Es wird später von selbst abgeglichen.'); } }
+  return f?.content ?? '';
+}
 async function boxOf(g: GistJson): Promise<Box> {
-  const f = g.files?.[FILE]; let text = f?.content ?? '';
-  if (f?.truncated && f.raw_url) { try { text = await (await fetch(f.raw_url, { cache: 'no-store' })).text(); } catch { throw new SyncError('Keine Verbindung zu GitHub. Es wird später von selbst abgeglichen.'); } }
-  const box = readBox(text);
+  const box = readBox(await textOf(g.files?.[FILE]));
   if (!box) throw new SyncError('Der Stand auf GitHub ist nicht lesbar. Hier ist nichts geändert.');
   if (box.v > 1) throw new SyncError('Ein anderes Gerät nutzt schon eine neuere Fassung von ES-zen. Bitte hier neu laden.');
   return box;
@@ -231,6 +235,7 @@ export async function join(f: Found, j: Joined, pid?: string): Promise<string> {
       const both = loadFile({ ...s, profiles: [...rest, { ...j.side.profile, view: mine.view }], foods: foodsIn(s, j.side.foods), active: id }, { app: 'es-zen', v: 1, saved: '', profile: { ...mine, id }, foods: [], into: true }, 'add');
       return { ...editProfile(both, id, (p) => takeHabits(p, j.side.profile, mine, true)), active: id };
     });
+    retag(pid, id);
   } else if (!profileOf(id)) update((s) => ({ ...s, profiles: [...s.profiles, j.side.profile], foods: foodsIn(s, j.side.foods), active: id, changed: Date.now() }));
   setConn(id, fresh(f, j.secret));
   await syncNow(id);
@@ -261,7 +266,7 @@ export function undoSync(pid: string): boolean {
   try {
     const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid: string; profile: unknown } | null; const x = b?.pid === pid ? cleanProfile(b.profile) : null; const p = x && keepWiped(x, profileOf(pid)?.habitSet?.wiped);
     if (!p) return false;
-    update((s) => editProfile(s, pid, () => p)); localStorage.removeItem(BACKUP); show(pid, { ...syncState(pid), undo: false }); return true;
+    update((s) => editProfile(s, pid, (y) => ({ ...p, post: y.post }))); localStorage.removeItem(BACKUP); show(pid, { ...syncState(pid), undo: false }); return true;
   } catch { return false; }
 }
 

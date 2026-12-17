@@ -18,6 +18,8 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/merge.ts` | Zusammenführen Zelle für Zelle mit Prüfsummen vom letzten Abgleich |
 | `src/model/cipher.ts` | Verschlüsselung (PBKDF2 + AES-GCM) |
 | `src/model/books.ts` | Momente und Workbooks: 10 Vorlagen, Baukasten, Einträge, Spielregeln |
+| `src/model/aims.ts`, `src/ui/Aims.tsx` | Tagesziele: nur selbst gewählte Mindestziele, Satz zum Weitermachen, wie oft geschafft |
+| `src/model/folder.ts`, `folderData.ts` | Verbundener Ordner am Rechner (File System Access): holen, sichern; die Rechnung dazu getrennt und testbar |
 | `src/model/stats.ts` | Auswertung je Zeitraum und Kategorie – eine Rechnung für Überblick, Bericht und Tabellen |
 | `src/model/pdf.ts`, `report.ts` | eigener kleiner PDF-Schreiber (Open Sans eingebettet) und die Berichte |
 | `src/model/table.ts` | CSV je Kategorie, mehrere als ZIP |
@@ -33,7 +35,10 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 
 ## Regeln
 - Abgleich: immer zusammenführen, nie einen Stand ersetzen. Jede neue Angabe im Profil wandert von selbst mit (`s/…` in `merge.ts`); was je Gerät bleiben soll, gehört in `LOCAL`. Der Entwicklungs-Server gleicht nie ab.
-- Nährwerte sind seit A357 ab Werk sichtbar und je Profil abschaltbar (`showsNumbers`); die Ausnahmesituation in Stufe 2 muss sie ausblenden. Ziele, Bewertungen und Schutzregeln kommen erst in Stufe 2 – zusammen, nicht einzeln.
+- Nährwerte sind seit A357 ab Werk sichtbar und je Profil abschaltbar (`showsNumbers`); die Ausnahmesituation in Stufe 2 muss sie ausblenden. Ziele zu Energie und Gewicht, Bewertungen und Schutzregeln kommen erst in Stufe 2 – zusammen, nicht einzeln. Ausnahme seit A358 sind die Tagesziele (`aims.ts`): nur „mindestens“, ab Werk aus, nie Kalorien, Gewicht oder Höchstwerte, kein Vorwurf an vergangenen Tagen. Die Ausnahmesituation muss auch sie ausblenden.
+- Nährwerte eigener Produkte sind immer je 100 g/ml gespeichert; `by: 'portion'` merkt nur, wie sie getippt wurden.
+- Farbe je Bereich: Klassen `c-…` in `zen.css`, geprüft auf Kontrast und Farbsehschwäche. Nicht neu mischen, der Name steht immer daneben.
+- Verbundener Ordner: jede Datei nur einmal (`got` im Profil, wandert im Abgleich mit), nur Dateien mit `into`, vorher sichern, nie löschen.
 - Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
 - Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.
 - Foto: lieber ein leeres Feld als ein falscher Wert. Weitere Nährwerte nur mit lesbarer Einheit oder passender Prozentangabe; was nicht doppelt belegt ist, bekommt „bitte prüfen“. Ist die Neigung des Fotos nicht messbar, verbindet `rowsOf` nichts.

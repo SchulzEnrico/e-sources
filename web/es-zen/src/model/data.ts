@@ -4,6 +4,7 @@
  */
 import { parseProfile } from '../../../src/workspace/profile';
 import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBooks, cleanPages, cleanRules } from './books';
+import { cleanAims } from './aims';
 import { type Extra, cleanExtra, sumExtras } from './extras';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
@@ -17,7 +18,7 @@ export type NutrientId = (typeof NUTRIENTS)[number][0];
 export type Nutrients = Partial<Record<NutrientId, Val>>;
 
 /** Eigenes Produkt (N1b/N3): Werte je 100 g bzw. 100 ml, jedes Feld darf fehlen */
-export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; created: number; changed?: number }
+export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; created: number; changed?: number }
 /** Kachel eines Profils; `ref` = Lebensmittel aus dem Pool oder eigenes Produkt */
 export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number> }
 /** `part` = Anteil in Prozent am ganzen Getränk (Getränk in Getränk), sonst eigene Menge */
@@ -65,6 +66,10 @@ export interface Profile {
   numbers?: boolean;
   /** A355: Momente und Workbooks (W1–W8) */
   books: Book[]; pages: Page[]; rules: Rules;
+  /** Kennungen der übernommenen Dateien – jede wird nur einmal übernommen */
+  got?: string[];
+  /** Tagesziele (aims.ts) – nur selbst gewählte Mindestziele */
+  aims?: Partial<Record<'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books', number>>;
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
@@ -213,6 +218,9 @@ export function foodInfo(s: Pick<State, 'foods'>, ref: string | undefined): { pe
   if (!p?.base) return null;
   return { per100: poolValues.get(MIXED[p.name]?.base ?? p.name)?.per100, gram: (u) => (u === p.base ? 1 : (p.per[u] ?? null)) };
 }
+/** Wert je Portion ↔ je 100 g bzw. ml. Zurück auf drei Stellen gerundet steht wieder da, was getippt wurde. */
+export const toPer100 = (x: Val, grams: number): Val => ({ ...x, v: (x.v * 100) / grams });
+export const fromPer100 = (x: Val, grams: number): Val => ({ ...x, v: +((x.v * grams) / 100).toFixed(3) });
 /** Nährwerte einer Menge; „unter“-Werte zählen als 0, fehlende bleiben weg (nicht 0) */
 export function nutrientsOf(per100: Nutrients | undefined, grams: number | null): Partial<Record<NutrientId, number>> {
   const out: Partial<Record<NutrientId, number>> = {};
@@ -288,6 +296,8 @@ export function cleanProfile(x: unknown): Profile | null {
     entries: list(x.entries).filter((e) => str(e.id) && isDay(e.day) && CAT_IDS.includes(str(e.cat)) && str(e.name)
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
+    aims: cleanAims(x.aims),
+    got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
   };

@@ -5,6 +5,7 @@ import { Logo } from './ui/Logo';
 import { accentVars } from '../../src/workspace/look';
 import * as D from './model/data';
 import { fromES, sameName } from './model/esources';
+import { AimBoard } from './ui/Aims';
 import { Avatar } from './ui/Looks';
 import { update, useProblem, useZen } from './model/store';
 import { type Page, pagesOn } from './model/books';
@@ -20,12 +21,13 @@ import { askFeedback } from './ui/fbTools';
 import { GrowText } from './ui/GrowText';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
 import { Sheet } from './ui/Sheet';
+import { FolderBar, FolderSheet } from './ui/FolderSheet';
 import { SyncBar, SyncSheet } from './ui/SyncSheet';
 import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'weight' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' } | null;
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {
@@ -171,7 +173,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       </div>
       <div className="mains"><ModeDial label="Seite" options={MAINS} value={main} onChange={setMain} /></div>
       <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />
-      {main === 'books' && <>{binNote}<Workbooks state={state} profile={profile} today={today} open={setWin} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>}
+      <FolderBar pid={profile.id} onOpen={() => setOpen({ kind: 'folder' })} />
+      {main === 'books' && <>{binNote}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>}
       {main === 'over' && <Overview state={state} profile={profile} today={today} onDay={(d) => { setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
       {main === 'tag' && <>
       <nav className="days" aria-label="Tag wählen">
@@ -183,6 +186,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         </div>
         <button type="button" className="round" aria-label="Einen Tag vor" title="Einen Tag vor" aria-disabled={day >= today} onClick={() => setDay(D.addDays(day, 1))}><Icon name="arrowRight" size={20} /></button>
       </nav>
+      <AimBoard small state={state} profile={profile} day={day} today={today} />
       <div className="cols">
         <section className="pad__body" aria-label="Eintragen">
           <ModeDial label="Was möchtest du eintragen?" options={CATS} value={cat} onChange={setCat} />
@@ -243,6 +247,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'weight' && <WeightSheet profile={profile} day={day} today={today} onClose={close} />}
       {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'folder' && <FolderSheet profile={profile} onClose={close} />}
       {open?.kind === 'new' && <Sheet title="Neues Profil" onClose={close} onBack={() => setOpen({ kind: 'menu' })}><NewProfile state={state} onDone={close} /></Sheet>}
       {open?.kind === 'help' && <HelpSheet profile={profile} onPlan={(page) => { close(); setWin({ k: 'page', page }); }} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       <p className="sr" role="status">{fresh ? 'Eingetragen' : ''}</p>

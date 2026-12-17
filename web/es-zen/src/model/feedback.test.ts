@@ -5,7 +5,7 @@ const opt = { id: 'a', at: '2026-12-16T16:20:00.000Z', place: 'Hauptseite · Tri
 const form = (o: Partial<F.FbForm>): F.FbForm => ({ ...F.EMPTY_FORM, title: 'T', ...o });
 describe('A353 ES-zen: Feedback wie in E-Sources', () => {
   it('Pflichtfelder je Art', () => {
-    expect(F.missing(form({ kind: 'bug', title: ' ' }))).toEqual(['title', 'what', 'expected', 'severity']); expect(F.missing(form({ kind: 'wish', what: 'x' }))).toEqual(['goals']);
+    expect(F.missing(form({ kind: 'bug', title: ' ' }))).toEqual(['title', 'what', 'severity']); expect(F.missing(form({ kind: 'wish', what: 'x' }))).toEqual(['goals']);
     expect(F.missing(form({ kind: 'praise' }))).toEqual([]);
   });
   it('nur Felder der Art gehen mit; Schritte nur bei Fehler und mit Haken', () => {

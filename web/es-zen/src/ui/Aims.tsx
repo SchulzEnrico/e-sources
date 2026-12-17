@@ -1,0 +1,90 @@
+/** Tagesziele zeigen und wählen (Feedback Enrico 17.12. 07:16: hervorgehoben, farbig, „noch bis“, motivierend) */
+import { useState } from 'react';
+import { Icon } from '../../../src/components/Icon';
+import * as A from '../model/aims';
+import * as D from '../model/data';
+import { update } from '../model/store';
+import { Sheet } from './Sheet';
+import { Wheel } from './Wheel';
+
+const R = 42; const LEN = 2 * Math.PI * R;
+function Ring({ x }: { x: A.Step }) {
+  return (
+    <li className={`ring c-${x.aim.id}${x.done ? ' is-done' : ''}`} aria-label={`${x.aim.name}: ${x.aim.show(x.has)} von ${x.aim.show(x.want)}, ${x.left}`}>
+      <span className="ring__pic" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={R} className="ring__track" />{x.part > 0 && <circle cx="50" cy="50" r={R} className="ring__arc" strokeDasharray={`${LEN * x.part} ${LEN}`} />}</svg>
+        {x.done ? <Icon name="check" size={34} /> : <b>{Math.floor(x.part * 100)}<small>%</small></b>}
+      </span>
+      <span aria-hidden="true"><b>{x.aim.name}</b><small>{x.aim.show(x.has)} von {x.aim.show(x.want)}</small><em>{x.left}</em></span>
+    </li>
+  );
+}
+/** Großer Kasten oben im Überblick, schmal auf der Seite „Tag“ */
+export function AimBoard(props: { state: D.State; profile: D.Profile; day: string; today: string; small?: boolean; /** in Woche, Monat …: dazusagen, dass die Ringe für heute gelten */ label?: string }) {
+  const { profile: p, day } = props;
+  const [edit, setEdit] = useState(false);
+  const l = A.steps(props.state, p, day);
+  const now = day === props.today;
+  const all = l.length > 0 && l.every((x) => x.done);
+  if (props.small && !l.length) return null;
+  return (
+    <section className={`aims${props.small ? ' aims--small' : ''}${all ? ' is-all' : ''}`} aria-label="Tagesziele">
+      {l.length ? (
+        <>
+          {props.label && <p className="aims__day">{props.label}</p>}
+          <p className="aims__say" role="status">{A.cheer(l, now)}</p>
+          <ul className="rings">{l.map((x) => <Ring key={x.aim.id} x={x} />)}</ul>
+          {!props.small && <button type="button" className="btn" onClick={() => setEdit(true)}><Icon name="sliders" size={18} /> Ziele ändern</button>}
+        </>
+      ) : (
+        <>
+          <p className="aims__say">Was möchtest du heute schaffen?</p>
+          <p className="hint hint--left">Wähle ein oder mehrere Tagesziele. Du siehst dann auf einen Blick, wie weit du bist und was noch fehlt.</p>
+          <button type="button" className="go" onClick={() => setEdit(true)}>Tagesziele wählen</button>
+        </>
+      )}
+      {edit && <AimsSheet profile={p} onClose={() => setEdit(false)} />}
+    </section>
+  );
+}
+
+export function AimsSheet(props: { profile: D.Profile; onClose: () => void }) {
+  const p = props.profile;
+  const set = (id: A.AimId, n: number | undefined) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, aims: A.cleanAims({ ...x.aims, [id]: n }) })));
+  return (
+    <Sheet title="Tagesziele" sub="Du bestimmst, was zählt" onClose={props.onClose} foot={<button type="button" className="go" onClick={props.onClose}>Fertig</button>}>
+      <p className="hint hint--left">Jedes Ziel ist ein „mindestens“. Fang lieber klein an, ändern geht jederzeit. Hat dir dein Arzt etwas anderes gesagt, gilt das.</p>
+      {A.AIMS.map((a) => {
+        const n = p.aims?.[a.id];
+        return (
+          <div key={a.id} className={`aimset c-${a.id}`}>
+            <label className="check"><input type="checkbox" checked={!!n} onChange={(e) => set(a.id, e.target.checked ? a.start : undefined)} /> <b>{a.name}</b></label>
+            <p className="hint hint--left">{a.hint}</p>
+            {n && <Wheel short label={a.ask} values={a.values.includes(n) ? a.values : [...a.values, n].sort((x, y) => x - y)} value={n} format={(v) => `mindestens ${a.show(v)}`} onChange={(v) => set(a.id, v)} />}
+          </div>
+        );
+      })}
+    </Sheet>
+  );
+}
+
+/** Woche, Monat …: je Ziel die Tage, an denen es erreicht ist */
+export function AimDays(props: { state: D.State; profile: D.Profile; days: string[]; show: (d: string) => string }) {
+  const { profile: p, days } = props;
+  const on = A.AIMS.filter((a) => p.aims?.[a.id]);
+  if (!on.length) return null;
+  return (
+    <section className="aimdays" aria-label="Ziele im Zeitraum">
+      <h3>So oft geschafft</h3>
+      {on.map((a) => {
+        const r = A.reached(props.state, p, days, a.id);
+        return (
+          <div key={a.id} className={`aimday c-${a.id}`}>
+            <p><b>{a.name}</b><span>{r.days} von {days.length} Tagen{r.more ? ` · ${r.more} mehr als davor` : ''}</span></p>
+            <div className="aimday__row" aria-hidden="true">{days.length <= 31 ? r.parts.map((x, i) => <i key={days[i]} title={`${props.show(days[i]!)}: ${x >= 1 ? 'geschafft' : `${Math.floor(x * 100)} %`}`} className={x >= 1 ? 'is-done' : undefined}><i style={{ height: `${x * 100}%` }} /></i>) : <span className="aimday__bar"><i style={{ width: `${(r.days / days.length) * 100}%` }} /></span>}</div>
+          </div>
+        );
+      })}
+    </section>
+  );
+}

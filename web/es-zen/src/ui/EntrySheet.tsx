@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { update } from '../model/store';
-import { EFFORT, EFFORT_HINT, UNITS, de, nearest, qty, range, unitName } from '../model/units';
+import { EFFORT, EFFORT_HINT, UNITS, de, nearest, qty, range, typedNumber, unitName } from '../model/units';
 import { extraAmount, sumExtras } from '../model/extras';
 import { isCalm } from '../model/stats';
 import { AddsEdit } from './AddsEdit';
@@ -74,6 +74,12 @@ export function EntrySheet(props: Props) {
   const extra = info && D.showsNumbers(profile) ? sumExtras(D.partsOf(props.state, tile.ref, total, adds)).map((x) => [x.name, extraAmount(x)] as const) : [];
   const source = D.sourceOf(tile.ref);
 
+  // Eigenes Produkt ohne Gewicht je Portion: hier gleich nachtragen, sonst gibt es keine Nährwerte
+  const food = props.state.foods.find((f) => f.id === tile.ref);
+  const sizeless = !!food?.per100 && !food.portion && !own && !!unit && unit !== food.base && D.showsNumbers(profile);
+  const [size, setSize] = useState('');
+  const sizeOk = typedNumber(size, 0.1, 5000);
+
   const build = (run?: { minutes: number; from: string }): D.Entry => ({
       id: entry?.id ?? D.newId(), day, cat: tile.cat, name: tile.name, created: entry?.created ?? Date.now(),
       ...(sleep
@@ -122,6 +128,7 @@ export function EntrySheet(props: Props) {
           <p className="hint">{timeHint}{timed && <button type="button" className="link" onClick={() => setTimed(false)}>{isNow ? 'auf jetzt stellen' : 'ohne Uhrzeit'}</button>}</p>
         </>
       )}
+      {sizeless && <div className="sizeask"><label className="field">Wie viel {food.base} {food.base === 'g' ? 'wiegt' : 'hat'} 1 {UNITS[unit]?.one}?<input value={size} inputMode="decimal" autoComplete="off" onChange={(e) => setSize(e.target.value)} placeholder={food.base === 'g' ? 'z. B. 35' : 'z. B. 250'} /></label><button type="button" className="btn" aria-disabled={sizeOk === null} onClick={() => sizeOk !== null && update((s) => D.putFood(s, { ...food, portion: { unit, amount: sizeOk } }))}>Übernehmen</button><p className="hint hint--left">Dann stimmen die Nährwerte für deine Menge, auch beim nächsten Mal.</p></div>}
       {canTime && <button type="button" className="btn btn--wide" onClick={() => setCalm(D.clock(new Date()))}><Icon name="play" size={18} /> Timer für {qty(amount, 'min')} starten<small className="soft">trägt am Ende von selbst ein</small></button>}
       {calm && <CalmTimer name={tile.name} minutes={amount} onClose={() => setCalm('')} onDone={(minutes) => { save({ minutes, from: calm }); setCalm(''); }} />}
       {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} total={tile.cat === 'trinken' ? total : null} ask={ask} onTake={entry ? () => update((s) => D.putEntry(s, profile.id, build())) : undefined} numbers={D.showsNumbers(profile)} />}

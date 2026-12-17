@@ -1,0 +1,119 @@
+/**
+ * Verbundener Ordner am Rechner: einmal wählen, danach holt ES-zen neue Dateien aus „1 Für ES-zen“ und legt die Sicherung in
+ * „2 Aus ES-zen“ ab – beim Öffnen, beim Zurückkehren, jede Minute und nach Änderungen. Technik wie der Briefkasten in E-Sources
+ * (Zugriff in IndexedDB). Safari, iPhone und iPad kennen keinen Ordnerzugriff; dort kommt alles über den Abgleich.
+ * Gelöscht wird im Ordner nie etwas.
+ */
+import { BEFORE, IN, OUT, outFile, outMark, takeFile, takenText } from './folderData';
+import { current, onChange, update } from './store';
+
+interface FileH { kind: 'file'; name: string; getFile(): Promise<File>; createWritable(): Promise<{ write(t: string): Promise<void>; close(): Promise<void> }> }
+type Ask = { mode: 'readwrite' };
+export interface DirH { kind: 'directory'; name: string; values(): AsyncIterable<FileH | DirH>; getDirectoryHandle(n: string, o?: { create?: boolean }): Promise<DirH>; getFileHandle(n: string, o?: { create?: boolean }): Promise<FileH>; queryPermission?(o: Ask): Promise<PermissionState>; requestPermission?(o: Ask): Promise<PermissionState> }
+type PickWin = { showDirectoryPicker?: (o: { id?: string; mode?: 'readwrite'; startIn?: string }) => Promise<DirH> };
+export const canFolder = (): boolean => typeof window !== 'undefined' && typeof (window as unknown as PickWin).showDirectoryPicker === 'function';
+
+export interface FolderState { status: 'off' | 'ask' | 'on' | 'error'; name?: string; /** auch Essen, Trinken, Gewicht und Befinden sichern */ all: boolean; say?: string; error?: string; out?: number }
+interface Saved { pid: string; dir: DirH; all: boolean }
+let link: Saved | null = null;
+let st: FolderState = { status: 'off', all: false };
+const subs = new Set<() => void>();
+const set = (x: Partial<FolderState>) => { st = { ...st, ...x }; subs.forEach((f) => f()); };
+export const subFolder = (f: () => void) => { subs.add(f); return () => void subs.delete(f); };
+const NONE: FolderState = { status: 'off', all: false };
+/** Der Ordner gehört zu einem Profil – in einem anderen Profil ist er nicht verbunden */
+export const folderState = (pid: string): FolderState => (link?.pid === pid ? st : NONE);
+
+const db = (): Promise<IDBDatabase> => new Promise((ok, no) => { const r = indexedDB.open('esource-zen-ordner', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function idb<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest): Promise<T> { const d = await db(); try { return await new Promise<T>((ok, no) => { const r = f(d.transaction('h', mode).objectStore('h')); r.onsuccess = () => ok(r.result as T); r.onerror = () => no(r.error); }); } finally { d.close(); } }
+const keep = () => idb('readwrite', (s) => (link ? s.put(link, 'ordner') : s.delete('ordner')));
+
+/** Unterordner finden – der Mac schreibt „ü“ manchmal aus zwei Zeichen */
+async function sub(dir: DirH, name: string): Promise<DirH> {
+  for await (const x of dir.values()) if (x.kind === 'directory' && x.name.normalize('NFC') === name.normalize('NFC')) return x;
+  return dir.getDirectoryHandle(name, { create: true });
+}
+async function put(dir: DirH, name: string, text: string) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
+
+let busy: Promise<void> | null = null;
+let again = false;
+let wrote = '';
+let sayT = 0;
+const tell = (say: string) => { set({ say }); window.clearTimeout(sayT); sayT = window.setTimeout(() => set({ say: undefined }), 2000); };
+/** Alles Neue holen, danach die Sicherung schreiben. Läuft nie doppelt. */
+export function runFolder(): Promise<void> {
+  if (busy) { again = true; return busy; }
+  busy = (async () => {
+    do { again = false; await once(); } while (again);
+  })().finally(() => { busy = null; });
+  return busy;
+}
+async function once() {
+  if (!link || (st.status !== 'on' && st.status !== 'error')) return;
+  const { pid, dir, all } = link;
+  try {
+    const ok = (await dir.queryPermission?.({ mode: 'readwrite' })) ?? 'granted';
+    if (ok !== 'granted') { set({ status: 'ask' }); return; }
+    const files: FileH[] = [];
+    for await (const x of (await sub(dir, IN)).values()) if (x.kind === 'file' && /\.json$/i.test(x.name) && !x.name.startsWith('.')) files.push(x);
+    const out = await sub(dir, OUT);
+    const sum = { pages: 0, entries: 0, books: 0, rules: 0 };
+    for (const f of files.sort((a, b) => a.name.localeCompare(b.name))) {
+      const text = await (await f.getFile()).text();
+      const t = takeFile(current(), pid, text);
+      if (!t) continue;
+      if (t.pages + t.entries + t.books + t.rules > 0) { // erst sichern, dann übernehmen
+        const me = current().profiles.find((p) => p.id === pid)!;
+        const o = outFile(current(), me, true);
+        await put(await sub(out, BEFORE), o.name.replace(/\.json$/, `_${new Date().toTimeString().slice(0, 8).replace(/:/g, '-')}.json`), o.text);
+      }
+      update((s) => takeFile(s, pid, text)?.state ?? s);
+      sum.pages += t.pages; sum.entries += t.entries; sum.books += t.books; sum.rules += t.rules;
+    }
+    const me = current().profiles.find((p) => p.id === pid);
+    if (!me) return;
+    const m = outMark(current(), me, all);
+    if (m !== wrote) { const o = outFile(current(), me, all); await put(out, o.name, o.text); wrote = m; set({ out: Date.now() }); }
+    set({ status: 'on', error: undefined });
+    const t = takenText(sum);
+    if (t) tell(t);
+  } catch (e) {
+    const n = (e as { name?: string }).name;
+    if (n === 'NotAllowedError') set({ status: 'ask' });
+    else set({ status: 'error', error: n === 'NotFoundError' ? 'Der Ordner ist nicht mehr da. Wähle ihn neu.' : 'Der Ordner ließ sich gerade nicht lesen. Ich versuche es wieder.' });
+  }
+}
+
+/** Ordner wählen – nur nach einem Klick möglich. `false` = abgebrochen */
+export async function pickFolder(pid: string): Promise<boolean> {
+  let dir: DirH;
+  try { dir = await (window as unknown as PickWin).showDirectoryPicker!({ id: 'es-zen', mode: 'readwrite', startIn: 'desktop' }); } catch (e) { if ((e as { name?: string }).name === 'AbortError') return false; throw e; }
+  link = { pid, dir, all: link?.all ?? false }; wrote = '';
+  st = { status: 'on', name: dir.name, all: link.all };
+  await keep().catch(() => undefined);
+  await runFolder();
+  return true;
+}
+export async function allowFolder(): Promise<void> {
+  if (!link) return;
+  if (((await link.dir.requestPermission?.({ mode: 'readwrite' })) ?? 'granted') === 'granted') { set({ status: 'on', error: undefined }); await runFolder(); }
+}
+export async function folderAll(all: boolean): Promise<void> { if (!link) return; link = { ...link, all }; set({ all }); await keep().catch(() => undefined); await runFolder(); }
+export async function dropFolder(): Promise<void> { link = null; wrote = ''; st = NONE; subs.forEach((f) => f()); await keep().catch(() => undefined); }
+
+let timer = 0;
+export function startFolder(): void {
+  if (!canFolder()) return;
+  const soon = (ms: number) => { window.clearTimeout(timer); timer = window.setTimeout(() => void runFolder(), ms); };
+  void idb<Saved | undefined>('readonly', (s) => s.get('ordner')).then(async (x) => {
+    if (!x || link) return;
+    link = x;
+    const ok = (await x.dir.queryPermission?.({ mode: 'readwrite' })) ?? 'granted';
+    set({ status: ok === 'granted' ? 'on' : 'ask', name: x.dir.name, all: x.all });
+    await runFolder();
+  }).catch(() => undefined);
+  onChange(() => soon(4000));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void runFolder(); });
+  window.addEventListener('focus', () => soon(300));
+  window.setInterval(() => { if (!document.hidden) void runFolder(); }, 60_000);
+}

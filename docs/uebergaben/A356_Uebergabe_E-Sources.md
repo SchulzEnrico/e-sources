@@ -54,7 +54,11 @@ Läufe 425 und 426 grün.
 - **Nicht geprüft:** echte Packung mit Vitamintabelle, iPhone/Safari.
 - **Grenze:** Steht die Spalte „je Portion“ vor „je 100 g“, wird die falsche Spalte gelesen (auch bei den acht üblichen Werten, schon immer so).
 
-**Danach, noch nicht gepusht – Export aller Workbooks:** `booksPdf` (`report.ts`), `bookTables` (`table.ts`), `inOrder` (`books.ts`, zum Nachlesen: Tag aufsteigend, dann ohne Datum), Knöpfe auf der Seite „Workbooks“ und im einzelnen Workbook. An der gebauten Fassung geprüft.
+**Gepusht (`5c0a48f`, Lauf 433 grün) – Export aller Workbooks:** `booksPdf` (`report.ts`), `bookTables` (`table.ts`), `inOrder` (`books.ts`, zum Nachlesen: Tag aufsteigend, dann ohne Datum), Knöpfe auf der Seite „Workbooks“ und im einzelnen Workbook. An der gebauten Fassung geprüft.
+
+**A358, noch nicht gepusht (17.12. 08:20):** drei iPhone-Meldungen behoben und Ordner verbinden, Einzelheiten im Lastenheft F-282. 2342 Tests grün, in Chromium an der gebauten Fassung durchgespielt (Ordner im nachgestellten Dateisystem). **Nicht geprüft:** Safari auf dem iPhone (Datumsfelder), echter Ordner am Mac.
+
+**Als Nächstes, in dieser Reihenfolge:** Tour und Hilfe mit Klick-Erklärung (Vorbild `web/src/components/Tour.tsx`, `ExplainMode.tsx`, `SpotPick` in `ui/Feedback.tsx`; „?“ in der Kopfzeile und in jedem Fenster, Karte als eigener `dialog`, damit sie über offenen Fenstern liegt) · Überblick je Workbook · Dashboard mit Erkenntnissen (ins Doc W11 aufnehmen) · Feedback vom iPhone über den Abgleich in den verbundenen Ordner.
 
 **Austausch mit dem Auswertungs-Chat:** Ordner `Schreibtisch/privat/Briefe an Maike/ES-zen Austausch` (LIESMICH dort). `1 Für ES-zen` = Dateien zum Laden, `2 Aus ES-zen` = Sicherungen von Enrico, `Wunsch_*.md` = Wünsche an die App: dort nachsehen.
 

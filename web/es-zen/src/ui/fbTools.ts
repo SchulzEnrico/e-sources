@@ -18,8 +18,9 @@ export function nameOf(t: EventTarget | null): { el: HTMLElement; name: string }
 }
 export function placeNow(): string {
   const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open][data-place]')].at(-1);
-  const area = document.querySelector('.dial__all .is-on')?.textContent;
-  return d ? `Fenster „${d.dataset.place}“` : area ? `Hauptseite · ${area}` : 'Startseite';
+  const on = (sel: string) => document.querySelector(`${sel} .dial__all [aria-pressed="true"]`)?.textContent;
+  const page = on('.mains'); const area = page === 'Tag' ? on('[aria-label="Eintragen"]') : undefined;
+  return d ? `Fenster „${d.dataset.place}“` : page ? `Seite „${page}“${area ? ` · ${area}` : ''}` : 'Startseite';
 }
 let trail: TrailStep[] = [];
 let started = false;

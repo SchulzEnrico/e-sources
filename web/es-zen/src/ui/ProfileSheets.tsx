@@ -3,6 +3,8 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { shareOrDownload } from '../../../src/workspace/fileOut';
 import * as D from '../model/data';
+import { canFolder } from '../model/folder';
+import { mark, remember } from '../model/folderData';
 import type { Page } from '../model/books';
 import { POOL, STARTERS } from '../model/pool';
 import { update } from '../model/store';
@@ -12,6 +14,7 @@ import { clearProfileDrafts } from './drafts';
 import { AccentPick, Avatar, AvatarPick } from './Looks';
 import { disconnect } from '../model/sync';
 import { HoldPlan } from './Books';
+import { useFolder } from './FolderSheet';
 import { useSync, when } from './SyncSheet';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
@@ -147,13 +150,15 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
 export function LoadFile(props: { state: D.State; onDone?: () => void; label?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<D.ZenFile | null>(null);
+  const text = useRef('');
   const [msg, setMsg] = useState('');
-  const take = (f: D.ZenFile, how: 'add' | 'replace') => { update((s) => D.loadFile(s, f, how)); setFile(null); setMsg(`„${f.profile.name}“ ist geladen.`); props.onDone?.(); };
+  const take = (f: D.ZenFile, how: 'add' | 'replace') => { update((s) => { const n = D.loadFile(s, f, how); return f.into ? D.editProfile(n, f.profile.id, (p) => remember(p, mark(text.current))) : n; }); setFile(null); setMsg(`„${f.profile.name}“ ist geladen.`); props.onDone?.(); };
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f) return;
-    const x = D.readFile(await f.text());
+    text.current = await f.text();
+    const x = D.readFile(text.current);
     if (!x) { setFile(null); setMsg('Das ist keine Datei aus ES-zen. Es wurde nichts geändert.'); return; }
     setMsg('');
     if (x.into) {
@@ -192,9 +197,10 @@ export function HelpSheet(props: { profile: D.Profile; onPlan: (p: Page) => void
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync' | 'folder') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
+  const folder = useFolder(profile.id);
   const [msg, setMsg] = useState('');
   const save = async () => {
     const how = await shareOrDownload(new Blob([JSON.stringify(D.fileOf(state, profile), null, 1)], { type: 'application/json' }), D.fileName(profile));
@@ -217,6 +223,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}
       <h3>Abgleich</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('sync')}><Icon name="sync" size={18} /> <span>Auf allen meinen Geräten<small className="soft">{sync.status === 'off' ? 'Noch nicht eingerichtet' : sync.status === 'error' ? 'Braucht deinen Blick' : sync.at ? `Zuletzt abgeglichen ${when(sync.at)}` : 'Wird abgeglichen …'}</small></span></button>
+      {canFolder() && <button type="button" className="btn btn--wide" onClick={() => props.go('folder')}><Icon name="inbox" size={18} /> <span>Mit einem Ordner auf diesem Rechner<small className="soft">{folder.status === 'off' ? 'Dateien von selbst holen und sichern' : folder.status === 'ask' ? 'Braucht dein Ja' : `„${folder.name}“ ist verbunden`}</small></span></button>}
       <h3>Sichern</h3>
       <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein.' : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks und Notizen, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
       <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>

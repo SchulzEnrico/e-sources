@@ -3,8 +3,10 @@ import { Fragment, type PointerEvent, type ReactNode, useEffect, useRef, useStat
 import { Icon } from '../../../src/components/Icon';
 import * as B from '../model/books';
 import * as D from '../model/data';
+import { canFolder } from '../model/folder';
 import { update } from '../model/store';
 import { qty } from '../model/units';
+import { useFolder } from './FolderSheet';
 import { GrowText } from './GrowText';
 import { bookTables } from '../model/table';
 import { FileButton, PdfButton, tableFile } from './PdfButton';
@@ -33,13 +35,20 @@ export function PageRow(props: { profile: D.Profile; page: B.Page; today: string
 }
 
 // ================================================================ Hauptseite „Workbooks“
-export function Workbooks(props: { state: D.State; profile: D.Profile; today: string; open: (w: Win) => void; /** Vorhandene Einträge aus einer Datei holen */ load: ReactNode }) {
+export function Workbooks(props: { state: D.State; profile: D.Profile; today: string; open: (w: Win) => void; /** Vorhandene Einträge aus einer Datei holen */ load: ReactNode; onFolder: () => void }) {
   const { profile: p, today } = props;
   const [stand, setStand] = useState<'alle' | B.Status>('alle');
   const [q, setQ] = useState('');
   const [max, setMax] = useState(30);
   const list = B.findPages(p, B.pagesOf(p, undefined, stand === 'alle' ? undefined : stand), q);
   const fresh = B.pagesOf(p, undefined, 'neu').length;
+  const folder = useFolder(p.id);
+  const nothing = !p.pages.length && !p.rules.list.length;
+  const load = <>
+    {canFolder() && folder.status === 'off' && <button type="button" className="btn btn--wide" onClick={props.onFolder}><Icon name="inbox" size={18} /> <span>Ordner verbinden<small className="soft">Einmal wählen, danach kommen neue Dateien von selbst</small></span></button>}
+    {props.load}
+    <p className="hint hint--left">Gemeint ist eine Datei für ES-zen mit der Endung „.json“, zum Beispiel aus dem Ordner „1 Für ES-zen“. Bilder und andere Dateien sind im Fenster grau.</p>
+  </>;
   return (
     <div className="cols">
       <section className="pad__body" aria-label="Meine Workbooks">
@@ -58,13 +67,13 @@ export function Workbooks(props: { state: D.State; profile: D.Profile; today: st
           <button type="button" className="add" onClick={() => props.open({ k: 'tpl' })}><Icon name="collect" size={22} /><span><b>Vorlage nehmen</b><small>10 Vorlagen, z. B. „Moment betrachten“</small></span></button>
           <button type="button" className="add" onClick={() => { const b = B.emptyBook(B.freeName(p, 'Mein Workbook')); update((s) => D.editProfile(s, p.id, (x) => B.putBook(x, b))); props.open({ k: 'build', id: b.id }); }}><Icon name="rename" size={20} /><span><b>Eigenes Workbook bauen</b><small>Teile und Fragen frei zusammenstellen</small></span></button>
         </div>
-        {p.pages.length ? <details className="more"><summary>Vorhandene Einträge aus einer Datei holen</summary>{props.load}</details> : <><h3>Schon woanders geschrieben?</h3><p className="hint hint--left">Vorhandene Einträge kommen aus einer Datei in die passenden Workbooks. Danach liest und änderst du sie hier.</p>{props.load}</>}
+        {p.pages.length ? <details className="more"><summary>Vorhandene Einträge aus einer Datei holen</summary>{load}</details> : <><h3>Schon woanders geschrieben?</h3><p className="hint hint--left">Vorhandene Einträge kommen aus einer Datei in die passenden Workbooks. Danach liest und änderst du sie hier.</p>{load}</>}
         <h3>Was ich mir merken will</h3>
         <button type="button" className="pick pick--full" data-fb="Spielregeln" onClick={() => props.open({ k: 'rules' })}><span>{p.rules.name}<small>{p.rules.list.length ? many(p.rules.list.length, 'Satz', 'Sätze') : 'Sammelt deine Erkenntnisse aus den Einträgen'}</small></span><Icon name="chevronRight" size={18} /></button>
-        {(p.pages.length > 0 || p.rules.list.length > 0) && <><h3>Alles mitnehmen</h3>
-          <p className="hint hint--left">Alle Workbooks mit allen Einträgen, auch ohne Datum, dazu „{p.rules.name}“. Ein einzelnes Workbook gibt es dort, wo du es öffnest.</p>
-          <PdfButton label="Alle Workbooks als PDF" make={(m) => m.booksPdf(p)} />
-          <FileButton label="Alle Workbooks für Excel" hint="Je Workbook eine CSV-Datei" icon="table" what="Datei" make={async () => tableFile(bookTables(p), `ES-zen_Workbooks_${D.dayKey(new Date())}`)} /></>}
+        <><h3>Alles mitnehmen</h3>
+          <p className="hint hint--left">{nothing ? 'Das geht, sobald es einen Eintrag oder einen Satz zum Merken gibt.' : `Alle Workbooks mit allen Einträgen, auch ohne Datum, dazu „${p.rules.name}“. Ein einzelnes Workbook gibt es dort, wo du es öffnest.`}</p>
+          <PdfButton label="Alle Workbooks als PDF" off={nothing} make={(m) => m.booksPdf(p)} />
+          <FileButton label="Alle Workbooks für Excel" hint="Je Workbook eine CSV-Datei" icon="table" what="Datei" off={nothing} make={async () => tableFile(bookTables(p), `ES-zen_Workbooks_${D.dayKey(new Date())}`)} /></>
       </section>
       <section className="pad__body" aria-label="Einträge">
         <h3 className="first">Einträge</h3>

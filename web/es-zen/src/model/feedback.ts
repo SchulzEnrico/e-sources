@@ -4,16 +4,16 @@
  */
 import { browserOf } from '../../../src/workspace/feedback';
 
-export const ZEN_VERSION = 'A357';
+export const ZEN_VERSION = 'A358';
 export type FbKind = 'bug' | 'wish' | 'question' | 'praise';
 export type FbField = 'what' | 'expected' | 'goals' | 'severity';
 export const KINDS: { id: FbKind; name: string; title: string }[] = [
   { id: 'wish', name: 'Wunsch', title: 'z. B. Mehr Sportarten' }, { id: 'bug', name: 'Fehler', title: 'z. B. Rad springt zurück' },
   { id: 'question', name: 'Frage', title: 'z. B. Was heißt Anteil?' }, { id: 'praise', name: 'Lob', title: 'z. B. Foto geht schnell' },
 ];
-export const MUST: Record<FbKind, FbField[]> = { bug: ['what', 'expected', 'severity'], wish: ['what', 'goals'], question: ['what'], praise: [] };
+export const MUST: Record<FbKind, FbField[]> = { bug: ['what', 'severity'], wish: ['what', 'goals'], question: ['what'], praise: [] };
 export const LABEL: Record<FbKind, Partial<Record<FbField, string>>> = {
-  bug: { what: 'Was ist passiert?', expected: 'Was hättest du erwartet?', severity: 'Wie stark stört es?' },
+  bug: { what: 'Was ist passiert?', expected: 'Was hättest du erwartet? (wenn du magst)', severity: 'Wie stark stört es?' },
   wish: { what: 'Was fehlt dir?', goals: 'Was soll die Lösung leisten?' }, question: { what: 'Was ist unklar?' }, praise: { what: 'Was gefällt dir? (wenn du magst)' },
 };
 export const SEVERITY = ['stört kaum', 'behindert', 'blockiert'];
@@ -25,7 +25,7 @@ export const PICS_MAX = 4;
 export const missing = (f: FbForm): ('title' | FbField)[] => [...(f.title.trim() ? [] : ['title' as const]), ...MUST[f.kind].filter((k) => !f[k].trim())];
 /** Nur die Felder der gewählten Art – was beim Umschalten in anderen Feldern stand, geht nicht mit */
 export function makeFeedback(f: FbForm, o: { id: string; at: string; place: string; env: string; steps: string }): Feedback {
-  const on = (k: FbField) => (k === 'what' || MUST[f.kind].includes(k) ? f[k].trim() : '');
+  const on = (k: FbField) => (k === 'what' || LABEL[f.kind][k] ? f[k].trim() : '');
   return { ...o, kind: f.kind, title: f.title.trim(), what: on('what'), expected: on('expected'), goals: on('goals'), severity: on('severity'), spot: f.spot, pics: f.pics.slice(0, PICS_MAX), steps: f.kind === 'bug' && f.useSteps ? o.steps : '' };
 }
 export const envText = (o: { ua: string; w: number; h: number; theme: string; app: boolean; host: string }): string =>

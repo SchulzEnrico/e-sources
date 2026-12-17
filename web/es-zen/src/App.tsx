@@ -1,5 +1,5 @@
 /** A353 (F-282, Stufe 1): ES-zen – ein Pad mit Eintragen (Umschalt-Rad, Kacheln) und Tagesansicht. */
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../../src/components/Icon';
 import { Logo } from './ui/Logo';
 import { accentVars } from '../../src/workspace/look';
@@ -15,6 +15,10 @@ import { Overview } from './ui/Overview';
 import { PdfButton } from './ui/PdfButton';
 import { AroundNote, aroundLines, BodySetup, BodyTiles, FedAsk, VitalSheet } from './ui/Body';
 import * as V from './model/vitals';
+import * as H from './model/habits';
+import { fromEntry, hintsOf, mixOf } from './model/habitRate';
+import { HabitAsk, HabitRow, HabitSetup, HabitSheet, HabitTiles, HintRow, MixNote, useUses, WIPED } from './ui/Habits';
+import { PrivacySheet } from './ui/Privacy';
 import { WeightSheet, weightOn } from './ui/WeightSheet';
 import { isOn, type SpanId, SPANS } from './model/stats';
 import { EntrySheet, SLEEP } from './ui/EntrySheet';
@@ -31,10 +35,10 @@ import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
 import type { IconName } from '../../src/workspace/icons';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' | 'body' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' | 'body' | 'habits' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
-type Area = Cat | 'koerper';
-const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }];
+type Area = Cat | 'koerper' | 'gewohnheit';
+const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {
@@ -75,7 +79,7 @@ export default function App() {
   const sys = useSyncExternalStore(subDark, () => matchMedia(DARK).matches);
   const shown = state.look === 'auto' ? (sys ? 'dark' : 'light') : state.look;
   const accent = profile?.accent ?? trial;
-  const [joining, setJoining] = useState(false);
+  const [joining, setJoining] = useState(false); const [legal, setLegal] = useState(false);
   useLayoutEffect(() => {
     const r = document.documentElement;
     r.dataset.theme = shown;
@@ -110,6 +114,8 @@ export default function App() {
             <NewProfile state={state} onDone={() => undefined} onAccent={setTrial} />
             <h3>Schon eine Datei?</h3>
             <LoadFile state={state} />
+            <button type="button" className="link link--wide" onClick={() => setLegal(true)}>Datenschutz</button>
+            {legal && <PrivacySheet onClose={() => setLegal(false)} />}
           </div>
         </main>
       )}
@@ -135,8 +141,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const [binned, setBinned] = useState(false);
   const binT = useRef(0);
   const [area, setArea] = useState<Area>('essen');
-  const cat: Cat = area === 'koerper' ? 'bewegung' : area; const setCat = (c: Cat) => setArea(c);
+  const cat: Cat = area === 'koerper' || area === 'gewohnheit' ? 'bewegung' : area; const setCat = (c: Cat) => setArea(c);
   const [vGone, setVGone] = useState<V.Vital | null>(null); const vT = useRef(0); useEffect(() => () => window.clearTimeout(vT.current), []);
+  const [hGone, setHGone] = useState<H.Habit | null>(null); const hT = useRef(0); const [wiped, setWiped] = useState(''); useEffect(() => () => window.clearTimeout(hT.current), []);
   const [open, setOpen] = useState<Open>(null);
   const [fresh, setFresh] = useState('');
   const [gone, setGone] = useState<{ entry: D.Entry; index: number } | null>(null);
@@ -149,12 +156,15 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const dayBooks = profile.books.filter((b) => b.from !== 'halt');
   const pages = pagesOn(profile, day);
   // Einträge und Workbook-Seiten in einer Liste nach Uhrzeit (W6)
-  const rows: ({ e: D.Entry; i: number } | { p: Page } | { v: V.Vital })[] = list.map((e, i) => ({ e, i }));
-  const timeOf = (r: (typeof rows)[number]) => ('e' in r ? r.e.time || r.e.sort || '99' : 'v' in r ? r.v.time || '99' : r.p.time || '99');
+  const rows: ({ e: D.Entry; i: number } | { p: Page } | { v: V.Vital } | { h: H.Habit })[] = list.map((e, i) => ({ e, i }));
+  const timeOf = (r: (typeof rows)[number]) => ('e' in r ? r.e.time || r.e.sort || '99' : 'v' in r ? r.v.time || '99' : 'h' in r ? r.h.time || '99' : r.p.time || '99');
   // Körperwerte auf derselben Zeitleiste (K1); gleiche Uhrzeit wie die Bewegung: direkt darunter
   for (const v of V.vitalsOf(profile, day)) { const at = v.time ? rows.findIndex((r) => timeOf(r) > v.time) : -1; rows.splice(at < 0 ? rows.length : at, 0, { v }); }
+  for (const h of H.habitsOf(profile, day)) { const at = h.time ? rows.findIndex((r) => timeOf(r) > h.time) : -1; rows.splice(at < 0 ? rows.length : at, 0, { h }); }
   for (const p of pages) { const at = p.time ? rows.findIndex((r) => timeOf(r) > p.time!) : -1; rows.splice(at < 0 ? rows.length : at, 0, { p }); }
   const tiles = [...(cat === 'befinden' ? [SLEEP_TILE] : []), ...profile.tiles.filter((t) => t.cat === cat)];
+  const uses = useUses(state, profile); const mix = mixOf(uses, day); const hints = useMemo(() => (day === today ? hintsOf(profile, uses, day) : []), [profile, uses, day, today]);
+  const hintAt = (id: string) => hints.filter((x) => x.at === id).map((x) => <HintRow key={x.key} profile={profile} hint={x} day={day} onHelp={() => setOpen({ kind: 'help' })} />);
   const past = D.usedDays(profile).filter((d) => d !== day).slice(0, 7);
 
   const mlIn = (e: D.Entry) => (e.cat === 'trinken' ? D.gramsOf(state, e) : null);
@@ -181,7 +191,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
     window.addEventListener('keydown', f);
     return () => window.removeEventListener('keydown', f);
   });
-  useEffect(() => { if (!fresh) return; document.getElementById(`e-${fresh}`)?.scrollIntoView({ block: 'nearest' }); const t = window.setTimeout(() => setFresh(''), 2000); return () => window.clearTimeout(t); }, [fresh]);
+  useEffect(() => { if (!fresh) return; const row = document.getElementById(`e-${fresh}`); const hint = row?.nextElementSibling; (hint?.matches('.row--hint') ? hint : row)?.scrollIntoView({ block: 'nearest' }); const t = window.setTimeout(() => setFresh(''), 2000); return () => window.clearTimeout(t); }, [fresh]);
 
   const tileFor = (e: D.Entry): D.Tile => (e.sleep ? SLEEP_TILE : profile.tiles.find((t) => D.sameTile(t, e)) ?? { id: '', cat: e.cat, name: e.name, units: e.unit ? [e.unit] : ['st'], ...(e.ref ? { ref: e.ref } : {}) });
   const goneRow = gone && gone.entry.day === day && (
@@ -204,7 +214,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />
       <FolderBar pid={profile.id} onOpen={() => setOpen({ kind: 'folder' })} />
       {main === 'books' && <>{binNote}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>}
-      {main === 'over' && <Overview state={state} profile={profile} today={today} onDay={(d) => { via.current = false; setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
+      {main === 'over' && <Overview state={state} profile={profile} today={today} onHelp={() => setOpen({ kind: 'help' })} onDay={(d) => { via.current = false; setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
       {main === 'tag' && <>
       <nav className="days" aria-label="Tag wählen">
         <button type="button" className="round" aria-label="Einen Tag zurück" title="Einen Tag zurück" onClick={() => setDay(D.addDays(day, -1))}><Icon name="arrowLeft" size={20} /></button>
@@ -219,7 +229,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       <div className="cols">
         <section className="pad__body" aria-label="Eintragen">
           <ModeDial bare label="Was möchtest du eintragen?" options={AREAS} value={area} onChange={setArea} />
-          {area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} /> : <>
+          {area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} /> : area === 'gewohnheit' ? (H.agreed(profile)
+            ? <HabitTiles profile={profile} onOpen={(tile) => setOpen({ kind: 'habit', tile })} onSetup={() => setOpen({ kind: 'habits' })} onHelp={() => setOpen({ kind: 'help' })} />
+            : <>{wiped && <p className="took" role="status"><Icon name="check" size={18} /> {wiped}</p>}<HabitAsk profile={profile} onPrivacy={() => setOpen({ kind: 'privacy' })} onNo={() => setArea('essen')} /></>) : <>
           <div className="tiles" role="group" aria-label={`Kacheln ${catName(cat)}`}>
             {tiles.map((t) => <TileButton key={t.id} tile={t} onOpen={() => setOpen({ kind: 'entry', tile: t })} onMenu={t === SLEEP_TILE ? undefined : () => setOpen({ kind: 'tile', tile: t })} />)}
             {lost && lost.tile.cat === cat && <button type="button" className="tile tile--undo" data-fb="Kachel zurückholen" onClick={() => { update((s) => D.insertTile(s, profile.id, lost.tile, lost.at)); setLost(null); }}><Icon name="undo" size={18} />„{lost.tile.name}“ zurück</button>}
@@ -236,8 +248,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <section className="pad__body" aria-label="Tagesansicht">
           <h3>Das steht drin</h3>
           {day === today && <FedAsk profile={profile} today={today} onEat={() => { setArea('essen'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
+          <MixNote mix={mix} />
           <ul className="rows" data-fb="Eintrag in der Tagesansicht">
-            {rows.map((r) => ('v' in r ? <VitalRow key={r.v.id} p={profile} v={r.v} fresh={r.v.id === fresh} onOpen={() => setOpen({ kind: 'vital', of: r.v.kind, vital: r.v })} /> : 'p' in r ? <li key={r.p.id} className="row"><PageRow inDay profile={profile} page={r.p} today={today} onOpen={() => setWin({ k: 'page', page: r.p })} /></li> : (({ e, i }) => (
+            {rows.map((r) => ('h' in r ? <FragmentRow key={r.h.id} before={null}><HabitRow habit={r.h} fresh={r.h.id === fresh} onOpen={() => setOpen({ kind: 'habit', tile: { id: '', group: r.h.group, name: r.h.name, ml: r.h.ml, vol: r.h.vol, mg: r.h.mg }, habit: r.h })} />{hintAt(r.h.id)}</FragmentRow> : 'v' in r ? <VitalRow key={r.v.id} p={profile} v={r.v} fresh={r.v.id === fresh} onOpen={() => setOpen({ kind: 'vital', of: r.v.kind, vital: r.v })} /> : 'p' in r ? <li key={r.p.id} className="row"><PageRow inDay profile={profile} page={r.p} today={today} onOpen={() => setWin({ k: 'page', page: r.p })} /></li> : (({ e, i }) => (
               <FragmentRow key={e.id} before={gone?.index === i ? goneRow : null}>
                 <li className={e.id === fresh ? 'row is-fresh' : 'row'} id={`e-${e.id}`}>
                   <button type="button" onClick={() => setOpen({ kind: 'entry', tile: tileFor(e), entry: e })} aria-label={`${e.time || e.label || 'ohne Uhrzeit'}, ${catName(e.cat)}: ${e.name}, ${amountOf(e)}${e.adds ? `, ${D.addsText(e.adds, mlIn(e))}` : ''}${nutOf(e) ? `, ${nutOf(e)}` : ''}${e.how ? `, ${e.how}` : ''}${e.cat === 'bewegung' ? aroundLines(state, profile, e).map((t) => `. ${t}`).join('') : ''} – ändern`}>
@@ -246,40 +259,45 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
                     <span className="row__qty">{amountOf(e)}</span>
                   </button>
                 </li>
+                {hintAt(e.id)}
               </FragmentRow>
             ))(r)))}
             {gone && gone.index >= list.length && goneRow}
             {vGone && vGone.day === day && <li className="row row--gone" role="status"><span>„{V.kindOf(vGone.kind).name}“ gelöscht</span><button type="button" className="btn" onClick={() => { update((s) => D.editProfile(s, profile.id, (x) => V.putVital(x, vGone))); setVGone(null); setFresh(vGone.id); }}><Icon name="undo" size={16} /> Rückgängig</button></li>}
+            {hGone && hGone.day === day && <li className="row row--gone" role="status"><span>„{hGone.name}“ gelöscht</span><button type="button" className="btn" onClick={() => { update((s) => D.editProfile(s, profile.id, (x) => H.putHabit(x, hGone))); setHGone(null); setFresh(hGone.id); }}><Icon name="undo" size={16} /> Rückgängig</button></li>}
             {kg !== undefined && <li className="row"><button type="button" onClick={() => setOpen({ kind: 'weight' })} aria-label={`Körper: Gewicht, ${de(kg)} kg – ändern`}><span className="row__time">–</span><span className="row__what"><b>Gewicht</b><small>Körper</small></span><span className="row__qty">{de(kg)} kg</span></button></li>}
           </ul>
           {main === 'tag' && binNote}
-          {!rows.length && !gone && !vGone && kg === undefined && !binned && <p className="hint hint--left">Noch nichts eingetragen.</p>}
+          {!rows.length && !gone && !vGone && !hGone && kg === undefined && !binned && <p className="hint hint--left">Noch nichts eingetragen.</p>}
           {dayBooks.length > 0 && (
             <fieldset className="chips chips--day"><legend>Etwas festhalten</legend>
               {dayBooks.slice(0, 4).map((b) => <button key={b.id} type="button" className="chip" data-fb="Neuer Eintrag im Workbook" onClick={() => setWin({ k: 'page', page: blankPage(b.id, day) })}><Icon name="plus" size={14} />{b.name}</button>)}
             </fieldset>
           )}
           <GrowText key={day} tell label="Kurznotiz zum Tag" hint="Was sonst noch war" value={profile.notes[day] ?? ''} onChange={(t) => update((s) => D.editProfile(s, profile.id, (p) => { const notes = { ...p.notes }; if (t) notes[day] = t; else delete notes[day]; return { ...p, notes }; }))} />
-          {(rows.length > 0 || kg !== undefined) && <PdfButton label="Diesen Tag als PDF" hint="Mit den Bereichen, die im Überblick gewählt sind" make={(m) => m.healthPdf(state, profile, [day], (c) => isOn(profile, c))} />}
+          {(rows.some((r) => !('h' in r)) || kg !== undefined) && <PdfButton label="Diesen Tag als PDF" hint="Mit den Bereichen, die im Überblick gewählt sind" make={(m) => m.healthPdf(state, profile, [day], (c) => isOn(profile, c))} />}
           {past.length > 0 && (
             <>
               <h3>Andere Tage</h3>
-              <ul className="rows" data-fb="Andere Tage">{past.map((d) => <li key={d} className="row"><button type="button" onClick={() => { setDay(d); window.scrollTo({ top: 0 }); }}><span className="row__time row__time--day">{D.dayName(d, today, false)}</span><span className="row__what"><small>{[...new Set(D.entriesOf(profile, d).map((e) => e.name)), ...new Set(pagesOn(profile, d).map((x) => profile.books.find((b) => b.id === x.book)?.name ?? 'Workbook'))].join(', ') || 'Kurznotiz'}</small></span></button></li>)}</ul>
+              <ul className="rows" data-fb="Andere Tage">{past.map((d) => <li key={d} className="row"><button type="button" onClick={() => { setDay(d); window.scrollTo({ top: 0 }); }}><span className="row__time row__time--day">{D.dayName(d, today, false)}</span><span className="row__what"><small>{[...new Set(D.entriesOf(profile, d).map((e) => e.name)), ...new Set(pagesOn(profile, d).map((x) => profile.books.find((b) => b.id === x.book)?.name ?? 'Workbook')), ...(H.habitsOf(profile, d).length ? ['Gewohnheiten'] : [])].join(', ') || 'Kurznotiz'}</small></span></button></li>)}</ul>
             </>
           )}
         </section>
       </div>
       </>}
       <BookWindows state={state} profile={profile} today={today} win={win} set={setWin} onGone={onGone} />
-      {open?.kind === 'entry' && <EntrySheet state={state} profile={profile} day={open.entry?.day ?? day} today={today} tile={open.tile} entry={open.entry} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={drop} onPhoto={() => setOpen({ kind: 'tiles', make: true })} />}
+      {open?.kind === 'entry' && <EntrySheet mixing={(e) => (H.agreed(profile) && fromEntry(state, e).some((x) => x.group === 'alk') ? mixOf(uses.filter((x) => x.id !== e.id), e.day, { group: 'alk' }) : null)} state={state} profile={profile} day={open.entry?.day ?? day} today={today} tile={open.tile} entry={open.entry} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={drop} onPhoto={() => setOpen({ kind: 'tiles', make: true })} />}
       {open?.kind === 'tiles' && <TileSheet state={state} profile={profile} cat={cat} make={open.make} food={open.food} onClose={close} />}
       {open?.kind === 'tile' && <TileMenu profile={profile} tile={open.tile} onClose={close} onOpen={() => setOpen({ kind: 'entry', tile: profile.tiles.find((t) => t.id === open.tile.id) ?? open.tile })} onEdit={() => { const food = state.foods.find((f) => f.id === open.tile.ref); setOpen(food ? { kind: 'tiles', food } : { kind: 'edit', tile: open.tile }); }} onGone={(tile, at) => { close(); setLost({ tile, at }); window.clearTimeout(lostT.current); lostT.current = window.setTimeout(() => setLost(null), 2000); }} />}
       {open?.kind === 'edit' && <TileEdit profile={profile} tile={open.tile} onClose={close} onBack={() => setOpen({ kind: 'tile', tile: open.tile })} />}
       {open?.kind === 'order' && <OrderSheet profile={profile} cat={cat} onClose={close} onAdd={(c) => { setCat(c); setOpen({ kind: 'tiles' }); }} />}
-      {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen({ kind })} />}
+      {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen(kind === 'privacy' ? { kind, from: 'menu' } : { kind })} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'body' && <BodySetup profile={profile} onClose={close} />}
       {open?.kind === 'vital' && <VitalSheet profile={profile} kind={open.of} vital={open.vital} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(v) => { close(); setVGone(v); window.clearTimeout(vT.current); vT.current = window.setTimeout(() => setVGone(null), 2000); }} />}
+      {open?.kind === 'habit' && <HabitSheet state={state} profile={profile} tile={open.tile} habit={open.habit} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(h) => { close(); setHGone(h); window.clearTimeout(hT.current); hT.current = window.setTimeout(() => setHGone(null), 2000); }} />}
+      {open?.kind === 'habits' && <HabitSetup profile={profile} onClose={close} onPrivacy={() => setOpen({ kind: 'privacy', from: 'habits' })} onWiped={(how) => { close(); setHGone(null); setWiped(WIPED[how]); }} />}
+      {open?.kind === 'privacy' && <PrivacySheet onClose={close} onBack={open.from ? () => setOpen({ kind: open.from! }) : undefined} />}
       {open?.kind === 'weight' && <WeightSheet profile={profile} day={day} today={today} onClose={close} />}
       {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'folder' && <FolderSheet profile={profile} onClose={close} />}

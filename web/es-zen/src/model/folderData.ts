@@ -40,16 +40,17 @@ export const takenText = (t: Omit<Taken, 'state'>): string => {
 };
 
 /**
- * Sicherung für den Ordner. Ohne `all` nur Workbooks und Spielregeln – als Übernahme-Datei (`into`), damit sie beim Laden nie
+ * Sicherung für den Ordner. Gewohnheiten sind nie dabei (Doc A362: „Privat ab Werk“; der Ordner ist unverschlüsselt und für andere
+ * gedacht) – sie stehen nur in „Als Datei sichern“. Ohne `all` nur Workbooks und Spielregeln – als Übernahme-Datei (`into`), damit sie beim Laden nie
  * etwas ersetzen kann, was darin fehlt.
  */
 export function outFile(s: D.State, p: D.Profile, all: boolean, at = new Date()): { name: string; text: string } {
-  const { got: _g, view: _v, ...rest } = p;
+  const { got: _g, view: _v, habits: _h, habitSet: _s, ...rest } = p;
   const full = D.fileOf(s, rest, at);
   const base = D.fileName(p, at);
   if (all) return { name: base, text: JSON.stringify(full, null, 1) };
-  const { photo: _p, ...kenn } = p.kenn;
-  return { name: base.replace(/^ES-zen_/, 'ES-zen_Workbooks_'), text: JSON.stringify({ ...full, into: true, foods: [], profile: { ...rest, kenn, base: { weights: [] }, tiles: [], entries: [], notes: {} } }, null, 1) };
+  const { photo: _p, ...kenn } = p.kenn; const { vitals: _a, body: _b, aims: _c, numbers: _d, ...few } = rest;
+  return { name: base.replace(/^ES-zen_/, 'ES-zen_Workbooks_'), text: JSON.stringify({ ...full, into: true, foods: [], profile: { ...few, kenn, base: { weights: [] }, tiles: [], entries: [], notes: {} } }, null, 1) };
 }
 /** Was sich ändern muss, damit neu geschrieben wird (der Zeitpunkt allein zählt nicht) */
 export const outMark = (s: D.State, p: D.Profile, all: boolean): string => mark(outFile(s, p, all, new Date(0)).text);

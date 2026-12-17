@@ -4,6 +4,7 @@ import { Icon } from '../../../src/components/Icon';
 import { shareOrDownload } from '../../../src/workspace/fileOut';
 import * as D from '../model/data';
 import { canFolder } from '../model/folder';
+import { agreed } from '../model/habits';
 import { mark, remember } from '../model/folderData';
 import type { Page } from '../model/books';
 import { POOL, STARTERS } from '../model/pool';
@@ -152,7 +153,7 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
   const [file, setFile] = useState<D.ZenFile | null>(null);
   const text = useRef('');
   const [msg, setMsg] = useState('');
-  const take = (f: D.ZenFile, how: 'add' | 'replace') => { update((s) => { const n = D.loadFile(s, f, how); return f.into ? D.editProfile(n, f.profile.id, (p) => remember(p, mark(text.current))) : n; }); setFile(null); setMsg(`„${f.profile.name}“ ist geladen.`); props.onDone?.(); };
+  const take = (f: D.ZenFile, how: 'add' | 'replace') => { update((s) => { const n = D.loadFile(s, f, how); return f.into ? D.editProfile(n, f.profile.id, (p) => remember(p, mark(text.current))) : n; }); const here = props.state.profiles.find((p) => p.id === f.profile.id); setFile(null); setMsg(`„${f.profile.name}“ ist geladen.${here && f.profile.habits?.length && !agreed(here) ? ' Die Gewohnheiten aus der Datei sind nicht dabei: Dafür fehlt hier dein Ja. Gib es im Bereich „Gewohnheiten“ und lade die Datei dann noch einmal.' : ''}`); props.onDone?.(); };
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
@@ -185,19 +186,20 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
   );
 }
 
-const PHONES = [['112', 'Notruf', 'bei akuter Gefahr, überall und kostenlos'], ['0800 1110111', 'Telefonseelsorge', 'kostenlos, rund um die Uhr, anonym'], ['0800 1110222', 'Telefonseelsorge, zweite Nummer', 'kostenlos, rund um die Uhr, anonym']] as const;
+const PHONES = [['112', 'Notruf', 'bei akuter Gefahr, überall und kostenlos'], ['01806 313031', 'Sucht- und Drogen-Hotline', 'rund um die Uhr, 20 Cent je Anruf, mobil bis 60 Cent'], ['0800 1110111', 'Telefonseelsorge', 'kostenlos, rund um die Uhr, anonym'], ['0800 1110222', 'Telefonseelsorge, zweite Nummer', 'kostenlos, rund um die Uhr, anonym']] as const;
 export function HelpSheet(props: { profile: D.Profile; onPlan: (p: Page) => void; onClose: () => void; onBack: () => void }) {
   return (
     <Sheet title="Wenn es zu viel wird" onClose={props.onClose} onBack={props.onBack}>
       <p>Du musst das nicht allein tragen. Hier erreichst du sofort einen Menschen:</p>
       <ul className="phones">{PHONES.map(([n, who, what]) => <li key={n}><a href={`tel:${n.replace(/ /g, '')}`}><b>{n}</b><span>{who}</span><small>{what}</small></a></li>)}</ul>
+      <p><a href="https://www.dhs.de/service/suchthilfeverzeichnis/" target="_blank" rel="noreferrer">Suchtberatung in deiner Nähe finden</a> (Verzeichnis der Deutschen Hauptstelle für Suchtfragen)</p>
       <HoldPlan profile={props.profile} onOpen={props.onPlan} />
       <p className="hint hint--left">Die Nummern gelten in Deutschland. ES-zen ersetzt keine ärztliche oder therapeutische Behandlung.</p>
     </Sheet>
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync' | 'folder') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync' | 'folder' | 'privacy') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
@@ -225,7 +227,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <button type="button" className="btn btn--wide" onClick={() => props.go('sync')}><Icon name="sync" size={18} /> <span>Auf allen meinen Geräten<small className="soft">{sync.status === 'off' ? 'Noch nicht eingerichtet' : sync.status === 'error' ? 'Braucht deinen Blick' : sync.at ? `Zuletzt abgeglichen ${when(sync.at)}` : 'Wird abgeglichen …'}</small></span></button>
       {canFolder() && <button type="button" className="btn btn--wide" onClick={() => props.go('folder')}><Icon name="inbox" size={18} /> <span>Mit einem Ordner auf diesem Rechner<small className="soft">{folder.status === 'off' ? 'Dateien von selbst holen und sichern' : folder.status === 'ask' ? 'Braucht dein Ja' : `„${folder.name}“ ist verbunden`}</small></span></button>}
       <h3>Sichern</h3>
-      <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein.' : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks und Notizen, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
+      <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein.' : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks, Notizen und Gewohnheiten, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
       <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>
       <p className="sr" role="status">{msg}</p>
       <LoadFile state={state} />
@@ -233,6 +235,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <ModeDial small label="Darstellung" options={[{ id: 'auto', name: 'Wie das Gerät' }, { id: 'light', name: 'Hell' }, { id: 'dark', name: 'Dunkel' }]} value={state.look} onChange={(look) => update((s) => ({ ...s, look }))} />
       <h3>Hilfe</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('help')}><Icon name="help" size={18} /> Wenn es zu viel wird</button>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('privacy')}><Icon name="lock" size={18} /> Datenschutz</button>
     </Sheet>
   );
 }

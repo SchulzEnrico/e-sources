@@ -6,6 +6,7 @@ import { type Body, type Vital, cleanBody, cleanVitals, mergeVitals } from './vi
 import { parseProfile } from '../../../src/workspace/profile';
 import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBooks, cleanPages, cleanRules } from './books';
 import { cleanAims } from './aims';
+import { type Habit, type HabitSet, cleanHabits, cleanSet, takeHabits } from './habits';
 import { type Extra, cleanExtra, sumExtras } from './extras';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
@@ -71,6 +72,8 @@ export interface Profile {
   got?: string[];
   /** Körperwerte und ihre Einstellungen (vitals.ts) */
   vitals?: Vital[]; body?: Body;
+  /** Gewohnheiten samt Einwilligung (habits.ts) */
+  habits?: Habit[]; habitSet?: HabitSet;
   /** Tagesziele (aims.ts) – nur selbst gewählte Mindestziele */
   aims?: Partial<Record<'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books', number>>;
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
@@ -116,7 +119,7 @@ export function lastOf(p: Profile, name: string, cat: Cat): Entry | null {
   return last;
 }
 /** Tage mit Einträgen oder Kurznotiz, neueste zuerst */
-export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...(p.vitals ?? []).map((v) => v.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
+export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...(p.vitals ?? []).map((v) => v.day), ...(p.habits ?? []).map((v) => v.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
 
 // ---------------------------------------------------------------- Ändern
 const now = () => Date.now();
@@ -287,7 +290,7 @@ const cleanKenn = (x: unknown): Kenn => { const k = parseProfile(x); return { co
 export function cleanProfile(x: unknown): Profile | null {
   if (!isObj(x) || !str(x.id) || !str(x.name)) return null;
   const list = (v: unknown) => (Array.isArray(v) ? v.filter(isObj) : []);
-  const base = isObj(x.base) ? x.base : {};
+  const base = isObj(x.base) ? x.base : {}; const habitSet = cleanSet(x.habitSet);
   return {
     ...(x as unknown as Profile),
     kenn: cleanKenn(x.kenn),
@@ -300,7 +303,7 @@ export function cleanProfile(x: unknown): Profile | null {
     entries: list(x.entries).filter((e) => str(e.id) && isDay(e.day) && CAT_IDS.includes(str(e.cat)) && str(e.name)
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
-    aims: cleanAims(x.aims), vitals: cleanVitals(x.vitals), body: cleanBody(x.body),
+    aims: cleanAims(x.aims), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), habitSet, habits: cleanHabits(x.habits, habitSet),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
@@ -334,7 +337,7 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
   const old = s.profiles.find((p) => p.id === f.profile.id);
   const foods = mergeBy(s.foods, f.foods, (y, x) => age(y) > age(x));
   if (!old) return touch(s, { foods, profiles: [...s.profiles, f.profile], active: f.profile.id });
-  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? f.profile : p)), active: old.id });
+  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? takeHabits(f.profile, old, f.profile) : p)), active: old.id });
   const notes = { ...old.notes };
   for (const [d, t] of Object.entries(f.profile.notes)) {
     const mine = notes[d];
@@ -357,6 +360,6 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
     notes,
     ...(old.vitals || f.profile.vitals ? { vitals: mergeVitals(old.vitals ?? [], f.profile.vitals ?? []) } : {}),
   };
-  return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? merged : p)), active: old.id });
+  return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? takeHabits(merged, old, f.profile) : p)), active: old.id });
 }
 export const knownUnit = (u: string): boolean => u in UNITS;

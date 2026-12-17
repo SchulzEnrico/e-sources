@@ -13,6 +13,8 @@ import { GrowText } from './GrowText';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial, Wheel } from './Wheel';
 import { putVital } from '../model/vitals';
+import type { Mix } from '../model/habitRate';
+import { MixNote } from './Habits';
 import { AroundNote, type Extra, MoveVitals, readExtras } from './Body';
 
 const HOW: Record<string, string[]> = {
@@ -39,7 +41,7 @@ export function Clock(props: { first?: boolean; name: string; value: string; onC
   );
 }
 
-interface Props { state: D.State; profile: D.Profile; day: string; today: string; tile: D.Tile; entry?: D.Entry; onClose: () => void; onSaved: (id: string) => void; onDeleted: (id: string) => void; onPhoto?: () => void }
+interface Props { state: D.State; profile: D.Profile; day: string; today: string; tile: D.Tile; entry?: D.Entry; onClose: () => void; onSaved: (id: string) => void; onDeleted: (id: string) => void; onPhoto?: () => void; /** Alkohol zu Beruhigungsmitteln, Opioiden oder GHB (habitRate.ts) */ mixing?: (e: D.Entry) => Mix | null }
 
 export function EntrySheet(props: Props) {
   const { profile, tile, entry, day } = props;
@@ -117,6 +119,7 @@ export function EntrySheet(props: Props) {
   return (
     <Sheet place={entry ? 'Eintrag ändern' : 'Eintragen'} title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
       foot={<>{all.length > 0 && <p className="foot__nut">{D.shortNutrients(nut)}</p>}<button type="button" className="go" onClick={() => save()}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button></>}>
+      <MixNote mix={sleep ? null : (props.mixing?.(build()) ?? null)} />
       {!sleep && units.length > 1 && <ModeDial small label="Womit zählst du?" options={units.map((u) => ({ id: u, name: unitName(u) }))} value={unit} onChange={changeUnit} />}
       {sleep ? (
         <>

@@ -4,7 +4,7 @@
  */
 import { browserOf } from '../../../src/workspace/feedback';
 
-export const ZEN_VERSION = 'A358';
+export const ZEN_VERSION = 'A363';
 export type FbKind = 'bug' | 'wish' | 'question' | 'praise';
 export type FbField = 'what' | 'expected' | 'goals' | 'severity';
 export const KINDS: { id: FbKind; name: string; title: string }[] = [

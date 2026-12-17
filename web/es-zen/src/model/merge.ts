@@ -9,6 +9,7 @@
  */
 import { type Ink, type Page, isInk } from './books';
 import { type Food, type Profile, cleanFoods, cleanProfile } from './data';
+import { type Habit, type HabitSet, mergeSet } from './habits';
 import { type Vital, mergeVitals } from './vitals';
 
 export type Cells = Map<string, unknown>;
@@ -50,7 +51,8 @@ export function toCells(p: Profile, foods: Food[]): Cells {
   for (const [d, t] of Object.entries(p.notes)) if (t) put(`n/${d}`, t);
   for (const [k, v] of Object.entries(p.base)) if (k !== 'weights') put(`b/${k}`, v);
   for (const w of p.base.weights) put(`w/${w.day}`, w.kg);
-  for (const [k, v] of Object.entries(p)) if (!LOCAL.has(k) && !['tiles', 'entries', 'books', 'pages', 'rules', 'notes', 'base'].includes(k)) put(`s/${k}`, v);
+  for (const [k, v] of Object.entries(p)) if (!LOCAL.has(k) && !['tiles', 'entries', 'books', 'pages', 'rules', 'notes', 'base', 'habits'].includes(k)) put(`s/${k}`, v);
+  for (const h of p.habits ?? []) put(`h/${h.id}`, h);
   for (const f of foods) put(`f/${f.id}`, f);
   return c;
 }
@@ -68,6 +70,7 @@ function both(key: string, a: unknown, b: unknown, bNewer: boolean): unknown {
   if (key[0] === 'v' && Array.isArray(a) && Array.isArray(b)) { const [x, y] = (bNewer ? [b, a] : [a, b]) as [string[], string[]]; return [...x, ...y.filter((t) => !x.includes(t))]; }
   if (key[0] === 'v' && isInk(a) && isInk(b)) { const [x, y] = (bNewer ? [b, a] : [a, b]) as [Ink, Ink]; const known = new Set(x.s.map(stable)); return { s: [...x.s, ...y.s.filter((s) => !known.has(stable(s)))] }; }
   if (key === 's/vitals' && Array.isArray(a) && Array.isArray(b)) return mergeVitals(a as Vital[], b as Vital[]);
+  if (key === 's/habitSet') return mergeSet(a as HabitSet, b as HabitSet);
   if (key[0] === 'o') { const [x, y] = (bNewer ? [b, a] : [a, b]) as [string[], string[]]; return [...x, ...y.filter((t) => !x.includes(t))]; }
   return bNewer ? b : a;
 }
@@ -94,7 +97,7 @@ export function mergeCells(here: Cells, there: Cells, marks: Marks, hereAt: numb
 export function fromCells(like: Profile, c: Cells): { profile: Profile; foods: Food[] } {
   const raw: Record<string, unknown> = { id: like.id, created: like.created, view: like.view, notes: {}, base: {} };
   const lists: Record<string, { id: string }[]> = { tiles: [], entries: [], books: [], pages: [], rules: [] };
-  const weights: { day: string; kg: unknown }[] = []; const foods: unknown[] = [];
+  const weights: { day: string; kg: unknown }[] = []; const foods: unknown[] = []; const habits: Habit[] = [];
   for (const [k, v] of c) {
     const at = k.indexOf('/', 2); const a = k.slice(2);
     if (k[0] === 'l') lists[k.slice(2, at)]?.push((k.startsWith('l/pages/') ? { ...(v as Page), values: {} } : v) as { id: string });
@@ -103,6 +106,7 @@ export function fromCells(like: Profile, c: Cells): { profile: Profile; foods: F
     else if (k[0] === 'w') weights.push({ day: a, kg: v });
     else if (k[0] === 's') raw[a] = v;
     else if (k[0] === 'f') foods.push(v);
+    else if (k[0] === 'h') habits.push(v as Habit);
   }
   const pages = new Map((lists.pages as Page[]).map((x) => [x.id, x]));
   for (const [k, v] of c) if (k[0] === 'v') { const at = k.indexOf('/', 2); const page = pages.get(k.slice(2, at)); if (page) page.values[k.slice(at + 1)] = v as Page['values'][string]; }
@@ -110,6 +114,7 @@ export function fromCells(like: Profile, c: Cells): { profile: Profile; foods: F
   // Einträge in der Reihenfolge, in der sie entstanden sind – auf jedem Gerät gleich
   for (const l of ['entries', 'pages']) lists[l]!.sort((a, b) => ((a as Page).created ?? 0) - ((b as Page).created ?? 0) || (a.id < b.id ? -1 : 1));
   (raw.base as Record<string, unknown>).weights = weights.sort((a, b) => a.day.localeCompare(b.day));
+  if (habits.length) raw.habits = habits.sort((a, b) => a.created - b.created || (a.id < b.id ? -1 : 1));
   const profile = cleanProfile({ ...raw, name: raw.name ?? like.name, tiles: lists.tiles, entries: lists.entries, books: lists.books, pages: lists.pages, rules: { name: c.get('r/name'), list: lists.rules } })!;
   return { profile: keepAsked(profile, like), foods: cleanFoods(foods) };
 }

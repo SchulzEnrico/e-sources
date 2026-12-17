@@ -46,8 +46,9 @@ export function FolderSheet(props: { profile: Profile; onClose: () => void; onBa
           {f.status === 'ask' ? <button type="button" className="go" onClick={() => void F.allowFolder()}>Ordner freigeben</button> : <button type="button" className="btn btn--wide" onClick={() => void F.runFolder()}><Icon name="sync" size={18} /> Jetzt nachsehen</button>}
           <h3>Was gesichert wird</h3>
           <p className="hint hint--left">Workbooks und Spielregeln, je Tag eine Datei. Die Dateien sind nicht verschlüsselt.</p>
-          <label className="check"><input type="checkbox" checked={f.all} onChange={(e) => void F.folderAll(e.target.checked)} /> Auch Essen, Trinken, Gewicht, Befinden und Notizen sichern</label>
-          <p className="hint hint--left">Bevor eine Datei etwas ändert, legt ES-zen den ganzen Stand davor unter „{OUT}“ › „{BEFORE}“ ab.</p>
+          <label className="check"><input type="checkbox" checked={f.all} onChange={(e) => void F.folderAll(e.target.checked)} /> Auch Essen, Trinken, Körperwerte, Befinden und Notizen sichern</label>
+          <p className="hint hint--left">Der Bereich „Gewohnheiten“ kommt nie in diesen Ordner.</p>
+          <p className="hint hint--left">Bevor eine Datei etwas ändert, legt ES-zen den Stand davor unter „{OUT}“ › „{BEFORE}“ ab.</p>
           <h3>Verbindung</h3>
           <button type="button" className="btn btn--wide" onClick={pick}><Icon name="inbox" size={18} /> Anderen Ordner wählen …</button>
           <button type="button" className="btn btn--wide" onClick={() => void F.dropFolder()}><Icon name="close" size={18} /> Verbindung trennen – die Dateien bleiben</button>

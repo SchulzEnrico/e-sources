@@ -28,6 +28,9 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/fresh.ts` | Erkennt eine neu veröffentlichte Fassung. Fragt mit Zusatz in der Adresse, weil `sw.js` „./“ sonst aus dem Speicher beantwortet |
 | `src/model/vitals.ts` | Körperwerte, Einordnung mit Quelle, eigene Grenzen, „davor und danach“ |
 | `src/ui/Body.tsx` | Bereich „Körper“, Einstellungen dazu, Körperwerte bei der Bewegung |
+| `src/model/habits.ts` | Gewohnheiten (A363): Gruppen, Einwilligung, Löschmarke, Prüfen, Zusammenführen, Laden aus Dateien |
+| `src/model/habitRate.ts` | Zählen (auch aus „Trinken“), Warnung beim Mischen, Einordnung mit Quelle, frühe Hinweise |
+| `src/ui/Habits.tsx`, `src/ui/Privacy.tsx` | Bereich „Gewohnheiten“ und Karte im Überblick; Datenschutzerklärung |
 | `src/model/prose.ts` | Nährwerte aus einem Satz (Screenshot, Webseite) statt aus einer Tabelle |
 | `src/model/light.ts` | Schatten auf dem Foto ausgleichen, vor der Texterkennung |
 | `src/model/extras.ts` | Liste der weiteren Nährwerte, eigene Felder, Summen „soweit angegeben“ |
@@ -47,6 +50,11 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.
 - Körperwerte stehen in `profile.vitals`, nicht unter `entries`: Ältere Fassungen werfen Einträge aus unbekannten Bereichen weg, der Abgleich hielte das für gelöscht. Neue Bereiche deshalb immer als eigenes Feld anlegen.
 - Einordnung in `rate()`: nur Werte in Ruhe, nur Erwachsene, Gewicht nie. Grenzen nur mit Quelle ändern.
+- Gewohnheiten stehen in `profile.habits` und `habitSet`. Ohne gültige Einwilligung (`agreed`) wird nichts gespeichert und nichts gerechnet; `cleanProfile` wirft dann alles weg. Ändert sich der Einwilligungstext inhaltlich, `CONSENT` erhöhen.
+- Zurücknehmen setzt mit Abgleich `habitSet.wiped`: Was davor entstand, verschwindet auf jedem Gerät, auch wenn es dort geändert wurde. `sync.ts` legt dann ein neues Gist an und löscht das alte samt Verlauf (`renew`, `old` an der Verbindung; ohne Netz später). Andere Geräte finden das neue über `findGist`. Ist gar keins da, erst nach zwei Minuten neu anlegen.
+- Schutzregeln für Gewohnheiten (Doc A362) gelten fest: nie zum plötzlichen Aufhören raten, Verordnetes nie einordnen, keine Menge bei illegalen Drogen, kein Lob und kein „noch … übrig“, kein Rot, Warnung beim Mischen nicht abschaltbar. Grenzen nur mit Quelle ändern.
+- In den verbundenen Ordner kommen Gewohnheiten nie (`outFile`), in Bericht und Tabellen erst mit Schritt 5, ab Werk aus.
+- `ui/Privacy.tsx` beschreibt, was der Code tut. Neue Netzzugriffe oder Speicherorte dort sofort nachtragen und `PRIVACY_DATE` ändern.
 - `noSize` am Produkt: Das Gewicht der Einheit ist unbekannt, `portion.amount` ist dann nur rechnerisch 100. Solche Produkte nie in Gramm zählen oder „je 100 g“ zeigen.
 - Foto: lieber ein leeres Feld als ein falscher Wert. Weitere Nährwerte nur mit lesbarer Einheit oder passender Prozentangabe; was nicht doppelt belegt ist, bekommt „bitte prüfen“. Ist die Neigung des Fotos nicht messbar, verbindet `rowsOf` nichts.
 - Werte ohne Quelle werden nicht eingetragen: lieber leer als geschätzt. Portionsgewichte im Pool sind gerundete übliche Mengen.

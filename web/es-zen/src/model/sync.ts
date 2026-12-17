@@ -7,6 +7,7 @@
  */
 import { type Box, type Secret, makeSecret, readBox, seal, unseal } from './cipher';
 import { type Food, type Profile, type State, cleanFoods, cleanProfile, editProfile, fileOf, loadFile } from './data';
+import { keepWiped, takeHabits, wipe } from './habits';
 import { type Marks, type Side, marksOf, mergeSides, sameMarks, toCells } from './merge';
 import { current, onChange, update } from './store';
 import { cleanToken } from '../../../src/workspace/gist';
@@ -21,7 +22,7 @@ const BACKUP = 'esource.zen.sync.backup';
 /** Regel aus E-Sources (V329): der Entwicklungs-Server gleicht nie ab – dort stehen nur Testdaten */
 export const SYNC_OFF = import.meta.env.DEV && import.meta.env.MODE !== 'test';
 
-export interface Conn { token: string; login: string; gist: string; secret: Secret; /** Fassung des letzten Abgleichs und ihre Zeit */ seen: string; seenAt: string; marks: Marks; at: number }
+export interface Conn { token: string; login: string; gist: string; secret: Secret; /** Fassung des letzten Abgleichs und ihre Zeit */ seen: string; seenAt: string; marks: Marks; at: number; /** Gewohnheiten gelöscht: neues Gist anlegen, das alte samt Verlauf löschen */ renew?: true; /** noch zu löschende alte Gists */ old?: string[]; /** seit wann das Gist nicht zu finden ist (ms) */ lost?: number }
 export class SyncError extends Error { constructor(text: string, readonly kind: 'text' | 'password' = 'text') { super(text); } }
 
 // ---------------------------------------------------------------- Verbindungen (nur auf diesem Gerät, nie in der Sicherungsdatei)
@@ -40,7 +41,7 @@ async function gh(token: string, path: string, init: RequestInit = {}): Promise<
   if (!r.ok && r.status !== 404) throw new SyncError(`GitHub antwortet mit Fehler ${r.status}.`);
   return r;
 }
-interface GistJson { id: string; files: Record<string, { content?: string; truncated?: boolean; raw_url?: string } | null>; history?: { version: string }[] }
+interface GistJson { id: string; updated_at?: string; files: Record<string, { content?: string; truncated?: boolean; raw_url?: string } | null>; history?: { version: string }[] }
 async function boxOf(g: GistJson): Promise<Box> {
   const f = g.files?.[FILE]; let text = f?.content ?? '';
   if (f?.truncated && f.raw_url) { try { text = await (await fetch(f.raw_url, { cache: 'no-store' })).text(); } catch { throw new SyncError('Keine Verbindung zu GitHub. Es wird später von selbst abgeglichen.'); } }
@@ -51,6 +52,17 @@ async function boxOf(g: GistJson): Promise<Box> {
 }
 const getGist = async (token: string, id: string, version = ''): Promise<GistJson | null> => { const r = await gh(token, `/gists/${id}${version ? `/${version}` : ''}`); return r.status === 404 ? null : ((await r.json()) as GistJson); };
 
+/** Das Gist des Abgleichs in diesem Konto; liegen kurz zwei nebeneinander (Umzug nach dem Löschen), gilt das neuere */
+async function findGist(token: string, not: string[] = []): Promise<string> {
+  const hits: GistJson[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const list = (await (await gh(token, `/gists?per_page=100&page=${page}`)).json()) as (GistJson & { description: string | null })[];
+    hits.push(...list.filter((g) => g.description === DESC && g.files && FILE in g.files && !not.includes(g.id)));
+    if (list.length < 100) break;
+  }
+  return hits.sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''))[0]?.id ?? '';
+}
+
 export interface Found { token: string; login: string; gist: string; box: Box | null }
 /** Schlüssel prüfen und nachsehen, ob ein anderes Gerät schon etwas abgelegt hat */
 export async function look(input: string): Promise<Found> {
@@ -60,12 +72,8 @@ export async function look(input: string): Promise<Found> {
   const scopes = u.headers.get('x-oauth-scopes');
   if (scopes !== null && !scopes.split(',').map((s) => s.trim()).includes('gist')) throw new SyncError('Dem Schlüssel fehlt das Recht „gist“. Leg über den Link einen neuen an – dort ist es schon angehakt.');
   const login = String(((await u.json()) as { login?: string }).login ?? '');
-  for (let page = 1; page <= 10; page++) {
-    const list = (await (await gh(token, `/gists?per_page=100&page=${page}`)).json()) as (GistJson & { description: string | null })[];
-    const hit = list.find((g) => g.description === DESC && g.files && FILE in g.files);
-    if (hit) { const g = await getGist(token, hit.id); return { token, login, gist: hit.id, box: g ? await boxOf(g) : null }; }
-    if (list.length < 100) break;
-  }
+  const id = await findGist(token);
+  if (id) { const g = await getGist(token, id); return { token, login, gist: id, box: g ? await boxOf(g) : null }; }
   return { token, login, gist: '', box: null };
 }
 
@@ -81,7 +89,7 @@ async function open(secret: Secret, box: Box): Promise<Side & { device: string }
   return { profile, foods: cleanFoods(x.foods), at: Date.parse(box.saved) || 0, device: String(x.device ?? '') };
 }
 /** Neuester Stand im Gist – samt Fassungen, die ein gleichzeitiges Senden übersprungen hat */
-async function fetchSide(c: Pick<Conn, 'token' | 'gist' | 'secret'>): Promise<(Side & { device: string; version: string; versions: string[]; saved: string; healed: boolean }) | null> {
+async function fetchSide(c: Pick<Conn, 'token' | 'gist' | 'secret'>): Promise<(Side & { device: string; version: string; versions: string[]; saved: string; healed: boolean; from: string }) | null> {
   const g = c.gist ? await getGist(c.token, c.gist) : null;
   if (!g) return null;
   const box = await boxOf(g); const top = await open(c.secret, box);
@@ -93,7 +101,7 @@ async function fetchSide(c: Pick<Conn, 'token' | 'gist' | 'secret'>): Promise<(S
     const base = await read(box.from);
     for (const v of versions.slice(1, at).reverse()) { const x = base && (await read(v)); if (x) { const m = mergeSides({ ...side, at: top.at }, x, marksOf(toCells(base!.profile, base!.foods))); side = { profile: m.profile, foods: m.foods, at: top.at }; healed = true; } }
   }
-  return { ...side, at: top.at, device: top.device, version, versions, saved: box.saved, healed };
+  return { ...side, at: top.at, device: top.device, version, versions, saved: box.saved, healed, from: box.from };
 }
 
 // ---------------------------------------------------------------- Zustand für die Anzeige
@@ -110,11 +118,12 @@ const foodsIn = (s: State, foods: Food[]): Food[] => { const m = new Map(foods.m
 const sideOf = (s: State, p: Profile): Side => ({ profile: p, foods: fileOf(s, p).foods, at: s.changed });
 const profileOf = (pid: string) => current().profiles.find((p) => p.id === pid);
 
-async function push(c: Conn, text: string, from: string): Promise<{ gist: string; version: string; before: string; saved: string }> {
+/** `null` = das Gist gibt es nicht mehr; nur ohne `c.gist` entsteht ein neues */
+async function push(c: Conn, text: string, from: string): Promise<{ gist: string; version: string; before: string; saved: string } | null> {
   const saved = new Date().toISOString();
   const body = { description: DESC, files: { [FILE]: { content: JSON.stringify(await seal(c.secret, text, { saved, from })) } } };
-  let r = c.gist ? await gh(c.token, `/gists/${c.gist}`, { method: 'PATCH', body: JSON.stringify(body) }) : null;
-  if (!r || r.status === 404) r = await gh(c.token, '/gists', { method: 'POST', body: JSON.stringify({ ...body, public: false }) });
+  const r = c.gist ? await gh(c.token, `/gists/${c.gist}`, { method: 'PATCH', body: JSON.stringify(body) }) : await gh(c.token, '/gists', { method: 'POST', body: JSON.stringify({ ...body, public: false }) });
+  if (r.status === 404 && c.gist) return null;
   if (!r.ok) throw new SyncError(`GitHub antwortet mit Fehler ${r.status}.`);
   const g = (await r.json()) as GistJson;
   return { gist: g.id, version: g.history?.[0]?.version ?? '', before: g.history?.[1]?.version ?? '', saved };
@@ -122,9 +131,21 @@ async function push(c: Conn, text: string, from: string): Promise<{ gist: string
 
 async function run(pid: string): Promise<void> {
   for (let turn = 0; turn < 4; turn++) {
-    const c = connOf(pid);
+    let c = connOf(pid);
     if (!c || !profileOf(pid)) return;
-    const there = await fetchSide(c);
+    let there = await fetchSide(c);
+    if (!there && c.gist) {
+      // Ein anderes Gerät hat die Gewohnheiten gelöscht und ist mit dem Abgleich in ein neues Gist umgezogen
+      const moved = await findGist(c.token, [c.gist]);
+      if (moved) {
+        there = await fetchSide({ ...c, gist: moved }); if (!there) continue;
+        // Baut der Umzug nicht auf unserer letzten Fassung auf, nur ergänzen – sonst gälte zuletzt Gesendetes von hier als gelöscht
+        c = { ...c, gist: moved, lost: undefined, seen: '', seenAt: '', marks: there.from === c.seen ? c.marks : {} }; setConn(pid, c);
+      }
+      // Nirgends: erst nach zwei Minuten neu anlegen – die Liste bei GitHub hinkt manchmal nach, zwei Gists wären zwei getrennte Stände
+      else if (!c.lost || Date.now() - c.lost < 120_000) { setConn(pid, { ...c, lost: c.lost ?? Date.now() }); throw new SyncError('Der Abgleich ist bei GitHub gerade nicht zu finden. Es wird in zwei Minuten noch einmal versucht.'); }
+      else c = { ...c, gist: '', lost: undefined };
+    }
     // GitHub liefert kurz nach dem Senden manchmal noch die alte Fassung: dann nichts daraus schließen
     if (there && c.seen && there.version !== c.seen && !there.versions.includes(c.seen) && there.saved < c.seenAt) return;
     const s = current(); const p = profileOf(pid);
@@ -133,7 +154,7 @@ async function run(pid: string): Promise<void> {
     if (there && (there.version !== c.seen || there.healed)) {
       const m = mergeSides(sideOf(s, p), there, c.marks);
       if (!sameMarks(marksOf(cells), marksOf(m.cells))) {
-        try { localStorage.setItem(BACKUP, JSON.stringify({ pid, at: Date.now(), profile: p })); } catch { /* kein Platz: kein Rückgängig */ }
+        try { localStorage.setItem(BACKUP, JSON.stringify({ pid, at: Date.now(), profile: keepWiped(p, m.profile.habitSet?.wiped) })); } catch { /* kein Platz: kein Rückgängig */ }
         // synchron zwischen Lesen und Schreiben – was man gerade tippt, ist enthalten
         update((x) => ({ ...editProfile(x, pid, (y) => ({ ...m.profile, view: y.view })), foods: foodsIn(x, m.foods) }));
         show(pid, { ...syncState(pid), undo: true, from: there.device });
@@ -141,25 +162,48 @@ async function run(pid: string): Promise<void> {
       cells = m.cells;
     }
     const marks = marksOf(cells);
-    if (there && !there.healed && sameMarks(marks, marksOf(toCells(there.profile, there.foods)))) { setConn(pid, { ...c, seen: there.version, seenAt: there.saved, marks, at: Date.now() }); return; }
+    if (there && !there.healed && sameMarks(marks, marksOf(toCells(there.profile, there.foods)))) { setConn(pid, { ...c, seen: there.version, seenAt: there.saved, marks, at: Date.now(), lost: undefined }); return; }
     const now = profileOf(pid);
     if (!now) return;
     const sent = marksOf(toCells(now, fileOf(current(), now).foods));
     const r = await push(c, payload(current(), now), there?.version ?? '');
     const still = connOf(pid);
     if (!still) return; // inzwischen getrennt
-    setConn(pid, { ...still, gist: r.gist, seen: r.version, seenAt: r.saved, marks: sent, at: Date.now() });
+    if (!r) continue; // dazwischen umgezogen
+    setConn(pid, { ...still, lost: undefined, gist: r.gist, seen: r.version, seenAt: r.saved, marks: sent, at: Date.now() });
     if (!there || r.before === there.version) return;
     // dazwischen hat ein anderes Gerät gesendet: gleich noch einmal, fetchSide nimmt dessen Fassung dazu
   }
 }
+/** Nach dem Löschen der Gewohnheiten: neues Gist mit dem bereinigten Stand, dann das alte weg – samt aller früheren Fassungen */
+async function renew(pid: string): Promise<void> {
+  const c = connOf(pid); const p = profileOf(pid);
+  if (c?.renew && p) {
+    const marks = marksOf(toCells(p, fileOf(current(), p).foods));
+    const r = (await push({ ...c, gist: '' }, payload(current(), p), c.seen))!;
+    setConn(pid, { ...c, gist: r.gist, seen: r.version, seenAt: r.saved, marks, at: Date.now(), renew: undefined, old: [...(c.old ?? []), ...(c.gist ? [c.gist] : [])] });
+  }
+  for (const id of connOf(pid)?.old ?? []) { await gh(c!.token, `/gists/${id}`, { method: 'DELETE' }); const now = connOf(pid); if (now) setConn(pid, { ...now, old: now.old!.length > 1 ? now.old!.filter((x) => x !== id) : undefined }); }
+}
+/** Einwilligung zurücknehmen und alles löschen: sofort hier, beim Abgleich überall. `later` = GitHub war gerade nicht erreichbar, es wird nachgeholt */
+export async function wipeHabits(pid: string): Promise<'here' | 'all' | 'later'> {
+  const c = connOf(pid);
+  if (c) setConn(pid, { ...c, renew: true });
+  update((s) => editProfile(s, pid, (p) => wipe(p, !!c)));
+  try { const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) localStorage.removeItem(BACKUP); } catch { /* nichts da */ }
+  if (!c) return 'here';
+  await syncNow(pid); await idle(pid);
+  const now = connOf(pid); return now && !now.renew && !now.old ? 'all' : 'later';
+}
+const idle = async (pid: string) => { while (busy.has(pid)) await new Promise((ok) => setTimeout(ok, 150)); };
+
 const busy = new Set<string>(); const again = new Set<string>();
 export async function syncNow(pid: string): Promise<void> {
   if (SYNC_OFF || !connOf(pid)) return;
   if (busy.has(pid)) { again.add(pid); return; }
   busy.add(pid); show(pid, { ...syncState(pid), status: 'busy', error: undefined, kind: undefined });
   try {
-    const job = () => run(pid);
+    const job = async () => { await run(pid); await renew(pid); };
     if (navigator.locks?.request) await navigator.locks.request('es-zen-gist', job); else await job();
     show(pid, connOf(pid) ? { ...syncState(pid), status: 'idle', at: connOf(pid)!.at } : OFF);
   } catch (e) {
@@ -185,7 +229,7 @@ export async function join(f: Found, j: Joined, pid?: string): Promise<string> {
       if (!mine) return s;
       const rest = s.profiles.filter((p) => p.id !== pid && p.id !== id);
       const both = loadFile({ ...s, profiles: [...rest, { ...j.side.profile, view: mine.view }], foods: foodsIn(s, j.side.foods), active: id }, { app: 'es-zen', v: 1, saved: '', profile: { ...mine, id }, foods: [], into: true }, 'add');
-      return { ...both, active: id };
+      return { ...editProfile(both, id, (p) => takeHabits(p, j.side.profile, mine, true)), active: id };
     });
   } else if (!profileOf(id)) update((s) => ({ ...s, profiles: [...s.profiles, j.side.profile], foods: foodsIn(s, j.side.foods), active: id, changed: Date.now() }));
   setConn(id, fresh(f, j.secret));
@@ -207,6 +251,7 @@ export async function newPassword(pid: string, password: string): Promise<void> 
   if (!c || !p || syncState(pid).status === 'error') throw new SyncError(syncState(pid).error ?? 'Das geht gerade nicht.');
   const next = { ...c, secret: await makeSecret(password) };
   const r = await push(next, payload(current(), p), c.seen);
+  if (!r) throw new SyncError('Der Abgleich ist gerade umgezogen. Bitte noch einmal versuchen.');
   setConn(pid, { ...next, gist: r.gist, seen: r.version, seenAt: r.saved, marks: marksOf(toCells(p, fileOf(current(), p).foods)), at: Date.now() });
   show(pid, { ...syncState(pid), status: 'idle', at: Date.now() });
 }
@@ -214,7 +259,7 @@ export function disconnect(pid: string): void { setConn(pid, null); show(pid, OF
 /** Stand von vor dem letzten Zusammenführen zurück; er wird danach als Änderung gesendet */
 export function undoSync(pid: string): boolean {
   try {
-    const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid: string; profile: unknown } | null; const p = b?.pid === pid ? cleanProfile(b.profile) : null;
+    const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid: string; profile: unknown } | null; const x = b?.pid === pid ? cleanProfile(b.profile) : null; const p = x && keepWiped(x, profileOf(pid)?.habitSet?.wiped);
     if (!p) return false;
     update((s) => editProfile(s, pid, () => p)); localStorage.removeItem(BACKUP); show(pid, { ...syncState(pid), undo: false }); return true;
   } catch { return false; }

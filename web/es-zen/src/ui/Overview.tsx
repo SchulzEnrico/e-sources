@@ -3,6 +3,7 @@ import { Icon } from '../../../src/components/Icon';
 import type { IconName } from '../../../src/workspace/icons';
 import type { AimId } from '../model/aims';
 import { AimBoard, AimDays } from './Aims';
+import { HabitCard } from './Habits';
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useState } from 'react';
 import * as D from '../model/data';
 import { scale } from '../model/report';
@@ -30,7 +31,7 @@ const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Eine
 const LAST: Record<string, string> = { w: 'Letzte 7 Tage', m: 'Letzte 30 Tage', j: 'Letzte 12 Monate' };
 const wd = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
-export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void }) {
+export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void; onHelp: () => void }) {
   const { state, profile: p, today } = props;
   const view = p.view;
   const span = S.SPANS.find((s) => s.id === view?.span)?.id ?? 'w';
@@ -64,7 +65,6 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         : <button type="button" className="link link--tiles" onClick={() => set({ span: 'frei', from: days[0], to: days.at(-1) })}>Eigenen Zeitraum wählen</button>}
       <AimBoard state={state} profile={p} day={one || today} today={today} label={one ? undefined : 'Heute'} />
       {!one && <AimDays state={state} profile={p} days={days} show={wd} />}
-      {empty && <p className="over__none">{one ? 'An diesem Tag ist hier nichts eingetragen.' : 'In diesem Zeitraum ist hier nichts eingetragen.'}</p>}
       <div className="cards">
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
@@ -78,6 +78,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
             </>}
           </section>
         ))}
+        <HabitCard state={state} profile={p} day={days.at(-1)!} today={today} onHelp={props.onHelp} none={empty && <p className="over__none">{one ? 'An diesem Tag ist hier nichts eingetragen.' : 'In diesem Zeitraum ist hier nichts eingetragen.'}</p>} />
       </div>
       <h3 className="over__more">Auswahl und Mitnehmen</h3>
         <fieldset className="chips"><legend>Was soll dabei sein?</legend>

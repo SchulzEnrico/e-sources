@@ -44,3 +44,18 @@ Läufe 425 und 426 grün.
 - **115:** Zusammenführen braucht den letzten gemeinsamen Stand. Mit Prüfsummen je Zelle ist Löschen von „noch nicht angekommen“ unterscheidbar, ganz ohne Löschvermerke.
 - **116:** Zwischen Holen und Senden kann ein anderes Gerät senden. Das Gist hat keine Sperre – die Vorgänger-Fassung im Stand macht die Lücke sichtbar.
 - **117:** `device_commit_files` überschreibt vorhandene Dateien nur nach `device_stage_files` mit `expectedMtimeMs`.
+
+## Nachtrag 17.12.2026, 06:20 – gilt vor allem, was oben steht
+**Seit dem 16.12. dazu gebaut und gepusht:** A357 (Synchronisieren-Knopf, Nährwerte, Anteile bestätigen), Kennwort ab 8 Zeichen, Tagesbericht, Gewicht, Zahlen tippen, „Flüssigkeit wählen“, weitere Nährwerte (letzter Commit `2d0c478`). Der Punkt „Nährwerte für den Pool“ oben ist damit erledigt (Schweizer Nährwertdatenbank 7.1).
+
+**Neu, noch nicht gepusht – Vitamine und Spurenelemente aus dem Foto:**
+- `model/labelExtras.ts` (Auslesen, Gegenprobe über % NRV), `model/light.ts` (Schatten ausgleichen), `rowsOf` in `model/label.ts` (Zeilen nach Lage), `ui/ocr.ts`, `ui/TileSheet.tsx`, `ui/NutFields.tsx`, `zen.css`; 13 neue Tests (`labelExtras.test.ts`).
+- Geprüft in Chromium an der gebauten Fassung: vier echte Fotos (jetzt alle aufgedruckten Werte gelesen, beim Maxi King vorher nur vier) und sechs nachgebaute Packungen mit Vitaminen. 2–5 Sekunden je Foto.
+- **Nicht geprüft:** echte Packung mit Vitamintabelle, iPhone/Safari.
+- **Grenze:** Steht die Spalte „je Portion“ vor „je 100 g“, wird die falsche Spalte gelesen (auch bei den acht üblichen Werten, schon immer so).
+
+**Offen:** Enricos Rückmeldung zum Foto einer echten Vitamintabelle · Stufe 2 (Bauplan oben) · N4 Gerichte, E6, PIN, Gast-Modus, Strichcode, App kleiner machen.
+
+## Lehren (Nachtrag)
+- **118:** Verstreuter Text (PSM 11) nennt Name und Wert nicht immer in der richtigen Reihenfolge. Nach der Lage ordnen, Neigung aus den Grundlinien messen – „möglichst wenige Zeilen“ als Maß verrutscht um genau eine Zeile.
+- **119:** Schatten nimmt der Texterkennung die Namen, nicht die Zahlen. Licht örtlich ausgleichen hilft mehr als jede Nachbearbeitung des Texts.

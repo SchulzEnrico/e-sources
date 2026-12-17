@@ -21,7 +21,10 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/stats.ts` | Auswertung je Zeitraum und Kategorie – eine Rechnung für Überblick, Bericht und Tabellen |
 | `src/model/pdf.ts`, `report.ts` | eigener kleiner PDF-Schreiber (Open Sans eingebettet) und die Berichte |
 | `src/model/table.ts` | CSV je Kategorie, mehrere als ZIP |
-| `src/model/label.ts` | Text der Nährwerttabelle → Werte (mehrere Lesarten, Abgleich mit der Energie) |
+| `src/model/label.ts` | Text der Nährwerttabelle → Werte (mehrere Lesarten, Abgleich mit der Energie); `rowsOf` verbindet Name und Wert nach ihrer Lage auf dem Foto |
+| `src/model/labelExtras.ts` | Vitamine, Mineralstoffe, Spurenelemente, Fette, Koffein aus demselben Text; Gegenprobe über % NRV |
+| `src/model/light.ts` | Schatten auf dem Foto ausgleichen, vor der Texterkennung |
+| `src/model/extras.ts` | Liste der weiteren Nährwerte, eigene Felder, Summen „soweit angegeben“ |
 | `src/model/esources.ts` | Profil, Avatar und Farben aus E-Sources lesen (nur lesen) |
 | `src/vendor/ocr/` | Texterkennung tesseract.js 7, fest mitgeliefert (5,4 MB), lädt erst beim ersten Foto |
 | `src/ui/` | Scrollrad, Umschalt-Rad, Textfeld mit Einsprechen, Fenster |
@@ -33,6 +36,7 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Nährwerte sind seit A357 ab Werk sichtbar und je Profil abschaltbar (`showsNumbers`); die Ausnahmesituation in Stufe 2 muss sie ausblenden. Ziele, Bewertungen und Schutzregeln kommen erst in Stufe 2 – zusammen, nicht einzeln.
 - Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
 - Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.
+- Foto: lieber ein leeres Feld als ein falscher Wert. Weitere Nährwerte nur mit lesbarer Einheit oder passender Prozentangabe; was nicht doppelt belegt ist, bekommt „bitte prüfen“. Ist die Neigung des Fotos nicht messbar, verbindet `rowsOf` nichts.
 - Werte ohne Quelle werden nicht eingetragen: lieber leer als geschätzt. Portionsgewichte im Pool sind gerundete übliche Mengen.
 - Notizen und Workbooks sind in Überblick, Bericht und Tabellen nur dabei, wenn man sie ausdrücklich antippt (W7). Leere Tage heißen überall „nichts eingetragen“, nie 0.
 - Im Baukasten werden Fragen mit Antworten nur ausgeblendet, nie gelöscht.

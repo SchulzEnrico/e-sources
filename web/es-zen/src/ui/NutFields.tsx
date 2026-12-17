@@ -9,7 +9,7 @@ export function NutField(props: { label: string; unit: string; value: string; ba
   const lt = /^\s*(<|unter)/i.test(props.value); const bare = props.value.replace(/^\s*(<|unter)\s*/i, '');
   const name = `${props.label} (${props.unit})`;
   return (
-    <div className={lt ? 'lt is-lt' : 'lt'}>
+    <div className={`lt${lt ? ' is-lt' : ''}${props.onDrop ? ' lt--drop' : ''}`}>
       <label className={props.check ? 'field is-check' : 'field'}>{name}{props.check && <em> bitte prüfen</em>}<input ref={input} value={bare} inputMode="decimal" autoComplete="off" aria-invalid={props.bad} onChange={(e) => { const t = e.target.value; props.onChange(/^\s*</.test(t) ? t : `${lt ? '<' : ''}${t}`); }} /></label>
       {lt && <span className="lt__sign" aria-hidden="true">&lt;</span>}
       <button type="button" className="lt__btn" aria-label={`${props.label}: weniger als`} title="Auf der Packung steht ein < davor" aria-pressed={lt} onClick={() => { props.onChange(lt ? bare : `<${bare}`); input.current?.focus(); }}>&lt;</button>
@@ -19,13 +19,13 @@ export function NutField(props: { label: string; unit: string; value: string; ba
 }
 
 export type ExtraDraft = Omit<Extra, 'val'> & { text: string };
-export function ExtraFields(props: { list: ExtraDraft[]; bad: string[]; onChange: (l: ExtraDraft[]) => void }) {
+export function ExtraFields(props: { list: ExtraDraft[]; bad: string[]; /** aus dem Foto, unsicher gelesen */ check?: string[]; onTouch?: (id: string) => void; onChange: (l: ExtraDraft[]) => void }) {
   const { list } = props;
   const [open, setOpen] = useState(false); const [name, setName] = useState(''); const [unit, setUnit] = useState('mg');
   const add = (x: Omit<Extra, 'val'>) => { if (!list.some((y) => y.id === x.id)) props.onChange([...list, { ...x, text: '' }]); };
   return (
     <>
-      {list.length > 0 && <div className="nutri">{list.map((x) => <NutField key={x.id} label={x.name} unit={x.unit} value={x.text} bad={props.bad.includes(x.id)} onChange={(text) => props.onChange(list.map((y) => (y.id === x.id ? { ...y, text } : y)))} onDrop={() => props.onChange(list.filter((y) => y.id !== x.id))} />)}</div>}
+      {list.length > 0 && <div className="nutri">{list.map((x) => <NutField key={x.id} label={x.name} unit={x.unit} value={x.text} bad={props.bad.includes(x.id)} check={props.check?.includes(x.id)} onChange={(text) => { props.onTouch?.(x.id); props.onChange(list.map((y) => (y.id === x.id ? { ...y, text } : y))); }} onDrop={() => props.onChange(list.filter((y) => y.id !== x.id))} />)}</div>}
       <button type="button" className="btn btn--wide" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={open ? 'check' : 'plus'} size={18} /> <span>{open ? 'Fertig ausgewählt' : 'Feld hinzufügen'}{!open && <small className="soft">Vitamine, Mineralstoffe, Spurenelemente oder ein eigenes</small>}</span></button>
       {open && (
         <div className="ask ask--fields" role="group" aria-label="Feld hinzufügen">

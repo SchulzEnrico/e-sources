@@ -96,17 +96,25 @@ function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken
     e.target.value = '';
     if (!file) return;
     const url = URL.createObjectURL(file);
-    setLook({ busy: true, msg: 'Wird gelesen – das dauert ein paar Sekunden …', url, check: [] });
+    const before = look.check; // noch nicht geprüfte Felder bleiben markiert, solange das neue Foto sie nicht ersetzt
+    setLook({ busy: true, msg: 'Wird gelesen – das dauert ein paar Sekunden …', url, check: before });
     try {
       const { readLabel } = await import('./ocr');
       const l = await readLabel(file);
       const got = Object.keys(l.values).length;
-      if (got < 3) { setLook({ msg: 'Die Tabelle war nicht gut zu lesen. Bitte noch einmal: nah heran, gerade, ohne Spiegelung – oder unten von Hand eintragen.', url, check: [] }); return; }
-      setVals(Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, showVal(l.values[id])])));
-      setBase(l.base);
-      if (l.portion && !amount.trim()) { setAmount(String(l.portion)); if (!unit) setUnit(l.base === 'ml' ? (l.portion >= 400 ? 'do' : 'fl') : 'st'); }
-      setLook({ msg: `${got} von ${D.NUTRIENTS.length} Werten gelesen. Bitte mit dem Foto vergleichen${l.check.length ? ' – vor allem die markierten Felder' : ''}.`, url, check: l.check });
-    } catch { setLook({ msg: 'Die Texterkennung ließ sich nicht starten. Du kannst die Werte unten von Hand eintragen.', url, check: [] }); }
+      const more = l.more.extra;
+      // Vitamine stehen oft in einer eigenen Tabelle: Ein Foto nur davon ergänzt, was schon da ist
+      const onlyMore = got < 3 && more.length > 0;
+      const dose = l.more.dose ? ' Vitamine und Mineralstoffe stehen dort nur je Tagesdosis oder Portion, gerechnet wird hier je 100 g. Sie sind deshalb nicht übernommen.' : '';
+      if (got < 3 && !more.length && dose) { setLook({ msg: dose.trim(), url, check: before }); return; }
+      if (got < 3 && !onlyMore) { setLook({ msg: 'Die Tabelle war nicht gut zu lesen. Bitte noch einmal: nah heran, gerade, ohne Spiegelung – oder unten von Hand eintragen.', url, check: before }); return; }
+      if (more.length) setExtra((old) => [...old.map((x) => { const n = more.find((y) => y.id === x.id); return n ? { ...x, unit: n.unit, text: showVal(n.val) } : x; }), ...more.filter((n) => !old.some((x) => x.id === n.id)).map(({ val, ...x }) => ({ ...x, text: showVal(val) }))]);
+      const check = [...before.filter((id) => !more.some((x) => x.id === id) && (onlyMore || !D.NUTRIENTS.some(([n]) => n === id))), ...(onlyMore ? [] : l.check), ...l.more.check];
+      const names = `${more.length === 1 ? '1 weiterer Wert' : `${more.length} weitere Werte`}: ${more.map((x) => x.name).join(', ')}`;
+      if (!onlyMore) { setVals(Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, showVal(l.values[id])]))); setBase(l.base); } else if (l.more.litre) setBase('ml');
+      if (!onlyMore && l.portion && !amount.trim()) { setAmount(String(l.portion)); if (!unit) setUnit(l.base === 'ml' ? (l.portion >= 400 ? 'do' : 'fl') : 'st'); }
+      setLook({ msg: `${onlyMore ? `${names}.` : `${got} von ${D.NUTRIENTS.length} Werten gelesen${more.length ? `, dazu ${names}` : ''}.`}${l.more.litre ? ' Die Angaben je Liter sind auf 100 ml umgerechnet.' : ''}${dose} Bitte mit dem Foto vergleichen${check.length ? ' – vor allem die markierten Felder' : ''}.`, url, check });
+    } catch { setLook({ msg: 'Die Texterkennung ließ sich nicht starten. Du kannst die Werte unten von Hand eintragen.', url, check: before }); }
   };
   const units = PLAIN[props.cat].filter((u) => u !== 'g' && u !== 'ml');
   const bad = D.NUTRIENTS.filter(([id]) => vals[id]!.trim() && !parseVal(vals[id]!)).map(([id]) => id);
@@ -145,7 +153,7 @@ function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken
           <div className="nutri">
             {D.NUTRIENTS.map(([id, n, u]) => <NutField key={id} label={n} unit={u} value={vals[id]!} bad={bad.includes(id)} check={look.check.includes(id)} onChange={(v) => put(id, v)} />)}
           </div>
-          <ExtraFields list={extra} bad={badExtra} onChange={setExtra} />
+          <ExtraFields list={extra} bad={badExtra} check={look.check} onTouch={(id) => setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) }))} onChange={setExtra} />
           <p className="hint">So schreiben, wie es auf der Packung steht. Steht dort „&lt;0,5“, tippe auf das „&lt;“ im Feld. Fehlt etwas auf der Packung, bleibt das Feld leer.</p>
         </details>
         {bad.length + badExtra.length > 0 && <p className="err" role="alert">Bitte prüfen: {[...D.NUTRIENTS.filter(([id]) => bad.includes(id)).map(([, n]) => n), ...extra.filter((x) => badExtra.includes(x.id)).map((x) => x.name)].join(', ')}</p>}

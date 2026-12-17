@@ -356,22 +356,24 @@ function RulesSheet(props: { state: D.State; profile: D.Profile; today: string; 
 }
 
 /** Halteplan im Hilfe-Fenster: zeigt den neuesten ausgefüllten Plan, Telefonnummern zum Antippen */
-export function HoldPlan(props: { profile: D.Profile; onOpen: (p: B.Page) => void }) {
+export function HoldPlan(props: { profile: D.Profile; onOpen?: (p: B.Page) => void }) {
   const { profile: p } = props;
   const book = p.books.find((b) => b.from === 'halt');
   const page = book && B.pagesOf(p, book.id)[0];
+  const go = props.onOpen;
   const open = () => {
-    if (page) return props.onOpen(page);
+    if (!go) return;
+    if (page) return go(page);
     let id = book?.id;
     if (!id) { const b = B.copyBook(B.TEMPLATES.find((t) => t.id === 'halt')!); id = b.id; update((s) => D.editProfile(s, p.id, (x) => B.putBook(x, b))); }
-    props.onOpen(blankPage(id));
+    go(blankPage(id));
   };
   return (
     <section aria-label="Mein Halteplan" data-fb="Halteplan">
       <h3>Mein Halteplan</h3>
       {page && book ? B.fieldsOf(book).filter((f) => B.filled(page.values[f.id])).map((f) => { const v = page.values[f.id]; const l = Array.isArray(v) ? v.filter((x) => x.trim()) : B.isInk(v) ? [] : [String(v)]; return l.length > 0 && <div key={f.id}><p className="qname">{f.name}</p><ul className="plain">{l.map((t, i) => <li key={i}><Dialable text={t} /></li>)}</ul></div>; })
         : <p className="hint hint--left">In ruhigen Zeiten aufschreiben, was dir hilft und wen du anrufen kannst. Danach steht es hier.</p>}
-      <button type="button" className="btn btn--wide" onClick={open}><Icon name="rename" size={18} /> {page ? 'Plan ändern' : 'Plan anlegen'}</button>
+      {go ? <button type="button" className="btn btn--wide" onClick={open}><Icon name="rename" size={18} /> {page ? 'Plan ändern' : 'Plan anlegen'}</button> : <p className="hint hint--left">{page ? 'Ändern' : 'Anlegen'} kannst du ihn im Menü unter „Wenn es zu viel wird“.</p>}
     </section>
   );
 }

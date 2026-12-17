@@ -15,6 +15,7 @@ import { clearProfileDrafts } from './drafts';
 import { AccentPick, Avatar, AvatarPick } from './Looks';
 import { disconnect } from '../model/sync';
 import { HoldPlan } from './Books';
+import { askGuide } from './guideTools';
 import { useFolder } from './FolderSheet';
 import { useSync, when } from './SyncSheet';
 import { Chips, Choices, Sheet } from './Sheet';
@@ -187,13 +188,13 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
 }
 
 const PHONES = [['112', 'Notruf', 'bei akuter Gefahr, überall und kostenlos'], ['01806 313031', 'Sucht- und Drogen-Hotline', 'rund um die Uhr, 20 Cent je Anruf, mobil bis 60 Cent'], ['0800 1110111', 'Telefonseelsorge', 'kostenlos, rund um die Uhr, anonym'], ['0800 1110222', 'Telefonseelsorge, zweite Nummer', 'kostenlos, rund um die Uhr, anonym']] as const;
-export function HelpSheet(props: { profile: D.Profile; onPlan: (p: Page) => void; onClose: () => void; onBack: () => void }) {
+export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | undefined; /** fehlt, wenn darunter noch ein Fenster offen ist */ onPlan?: (p: Page) => void; onClose: () => void; onBack: () => void }) {
   return (
-    <Sheet title="Wenn es zu viel wird" onClose={props.onClose} onBack={props.onBack}>
+    <Sheet title="Wenn es zu viel wird" plain={props.plain} onClose={props.onClose} onBack={props.onBack}>
       <p>Du musst das nicht allein tragen. Hier erreichst du sofort einen Menschen:</p>
       <ul className="phones">{PHONES.map(([n, who, what]) => <li key={n}><a href={`tel:${n.replace(/ /g, '')}`}><b>{n}</b><span>{who}</span><small>{what}</small></a></li>)}</ul>
       <p><a href="https://www.dhs.de/service/suchthilfeverzeichnis/" target="_blank" rel="noreferrer">Suchtberatung in deiner Nähe finden</a> (Verzeichnis der Deutschen Hauptstelle für Suchtfragen)</p>
-      <HoldPlan profile={props.profile} onOpen={props.onPlan} />
+      {props.profile && <HoldPlan profile={props.profile} onOpen={props.onPlan} />}
       <p className="hint hint--left">Die Nummern gelten in Deutschland. ES-zen ersetzt keine ärztliche oder therapeutische Behandlung.</p>
     </Sheet>
   );
@@ -234,7 +235,8 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <h3>Darstellung</h3>
       <ModeDial small label="Darstellung" options={[{ id: 'auto', name: 'Wie das Gerät' }, { id: 'light', name: 'Hell' }, { id: 'dark', name: 'Dunkel' }]} value={state.look} onChange={(look) => update((s) => ({ ...s, look }))} />
       <h3>Hilfe</h3>
-      <button type="button" className="btn btn--wide" onClick={() => props.go('help')}><Icon name="help" size={18} /> Wenn es zu viel wird</button>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('help')}><Icon name="catHeart" size={18} /> Wenn es zu viel wird</button>
+      <button type="button" className="btn btn--wide" onClick={() => { props.onClose(); requestAnimationFrame(() => askGuide()); }}><Icon name="help" size={18} /> <span>Hilfe zu ES-zen<small className="soft">Rundgang, Erklären durch Antippen, alle Themen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => props.go('privacy')}><Icon name="lock" size={18} /> Datenschutz</button>
     </Sheet>
   );

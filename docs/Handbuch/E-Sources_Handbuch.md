@@ -948,7 +948,9 @@ ES-zen ist eine eigene kleine App neben E-Sources (ab A353; seit A355 mit Workbo
 
 **Datenschutz:** Menü › „Datenschutz“, auch auf der Startseite.
 
-**Kopfzeile:** Logo, Feedback und Menü bleiben beim Scrollen oben stehen.
+**Hilfe, Rundgang und Erklären durch Antippen:** Das **Fragezeichen** steht oben rechts auf jeder Seite und in jedem Fenster (am Rechner auch **Alt/⌥+H**, im Menü „Hilfe zu ES-zen“). Es öffnet die Hilfe zu genau der Stelle, an der du bist. **„Rundgang starten“** zeigt Schritt für Schritt, was es dort gibt; mit „Weiter“, „Zurück“ oder den Pfeiltasten gehst du durch, „Beenden“ oder Esc hört auf. **„Erklären durch Antippen“**: Du tippst auf eine Stelle und liest, was sie tut. Ausgelöst wird dabei nichts, und was du schon eingegeben hast, bleibt stehen. „Mehr dazu“ springt zum Thema in der Hilfe. Darunter stehen alle Themen zum Aufklappen und eine **Suche** („geraet“ findet auch „Gerät“). „Wenn es zu viel wird“ ist von dort immer mit einem Tipp erreichbar. Beim ersten Mal bietet ES-zen auf der Seite „Eintragen“ einen Rundgang an, von selbst läuft keiner los.
+
+**Kopfzeile:** Logo, Hilfe, Feedback und Menü bleiben beim Scrollen oben stehen.
 
 **Neue Fassung:** Ist eine neue Fassung von ES-zen veröffentlicht, erscheint oben „Neue Fassung da“ mit dem Knopf „Jetzt laden“. Deine Einträge bleiben erhalten.
 
@@ -1239,3 +1241,4 @@ ES-zen ist eine eigene kleine App neben E-Sources (ab A353; seit A355 mit Workbo
 - 17.12. (A361): **ES-zen** (Kapitel 15): Bereich „Körper“ mit Herzfrequenz, Blutsauerstoff, Blutdruck und mehr, Einordnung mit Quelle und eigene Grenzen; Essen und Bewegung verbunden; Hinweis „Neue Fassung da“; die Kopfzeile bleibt beim Scrollen stehen; Seiten Eintragen · Workbooks · Überblick als Knöpfe, das Rad wählt nur noch Tag · Woche · Monat · Jahr; Knöpfe und Räder kleiner.
 - 17.12. (A364): **ES-zen** (Kapitel 15): Fragebögen AUDIT (auch als ausfüllbares PDF), Fagerström und ASSIST; Ziel „Tage ohne Alkohol“; Gewohnheiten auf Wunsch in Bericht und Tabellen; Größe und Alkoholgehalt erst im Fenster, Kachel „Schnaps“; Cannabis mit Art, Menge, THC und CBD.
 - 17.12. (A365): **ES-zen** (Kapitel 15): Bereich „Arbeit und Erholung“ mit Arbeitszeit, Pausen und Schlaf; Hinweise zu Zucker und gesättigten Fetten; alle Hinweise gesammelt im Überblick und einzeln abschaltbar.
+- 17.12. (A366): **ES-zen** (Kapitel 15): Fragezeichen auf jeder Seite und in jedem Fenster mit Rundgang, „Erklären durch Antippen“ und allen Themen mit Suche; Feedback nennt wieder die richtige Seite.

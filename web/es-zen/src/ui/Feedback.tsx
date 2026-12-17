@@ -9,6 +9,7 @@ import { OPEN_EVENT, nameOf, placeNow, shrink, startTrail, trailNow } from './fb
 import { GrowText } from './GrowText';
 import { Chips, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
+import { usePickMode, useTopLayer } from './pickMode';
 
 const DRAFT = 'esource.zen.fbdraft.v1';
 const loadDraft = (): FbForm => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Partial<FbForm> | null; return d && KINDS.some((k) => k.id === d.kind) ? { ...EMPTY_FORM, ...d, pics: Array.isArray(d.pics) ? d.pics : [] } : EMPTY_FORM; } catch { return EMPTY_FORM; } };
@@ -147,23 +148,14 @@ function List(props: { all: Fb[]; open: number; onEdit: (f: Fb) => void }) {
 /** Stelle zeigen: das Formular tritt zur Seite, der nächste Klick übernimmt nur den Namen – nichts wird ausgelöst. */
 function SpotPick(props: { onPick: (n: string) => void; onCancel: () => void }) {
   const [hit, setHit] = useState<{ r: DOMRect; name: string } | null>(null);
-  const cb = useRef(props);
-  cb.current = props;
-  const [host] = useState<Element>(() => [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body);
-  useEffect(() => {
-    const own = (e: Event) => e.target instanceof Element && !!e.target.closest('.fb-own');
-    const block = (e: Event) => { if (own(e)) return; e.preventDefault(); e.stopImmediatePropagation(); };
-    const show = (e: Event) => { const p = nameOf(e.target); setHit(p ? { r: p.el.getBoundingClientRect(), name: p.name } : null); };
-    const click = (e: Event) => { if (own(e)) return; block(e); const p = nameOf(e.target); if (p) cb.current.onPick(p.name); };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { block(e); cb.current.onCancel(); }
-      else if ((e.key === 'Enter' || e.key === ' ') && !own(e)) { block(e); const p = nameOf(document.activeElement); if (p) cb.current.onPick(p.name); }
-    };
-    const evs: [string, (e: never) => void][] = [['pointerdown', block], ['mousedown', block], ['pointerup', block], ['mouseup', block], ['contextmenu', block], ['cancel', block], ['click', click], ['pointermove', show], ['focusin', show], ['keydown', key]];
-    for (const [n, f] of evs) window.addEventListener(n, f as EventListener, true);
-    return () => { for (const [n, f] of evs) window.removeEventListener(n, f as EventListener, true); };
-  }, []);
-  return createPortal(
+  const host = useTopLayer();
+  usePickMode(true, {
+    own: '.fb-own',
+    show: (t) => { const p = nameOf(t); setHit(p ? { r: p.el.getBoundingClientRect(), name: p.name } : null); },
+    pick: (t) => { const p = nameOf(t); if (p) props.onPick(p.name); },
+    cancel: props.onCancel,
+  });
+  return host && createPortal(
     <>
       <div className="fb-own fb-strip" role="region" aria-label="Stelle zeigen"><span role="status">{hit ? hit.name : 'Tippe auf die Stelle, um die es geht – nichts wird ausgelöst.'}</span><button type="button" className="btn" onClick={props.onCancel}>Abbrechen</button></div>
       {hit && <div className="fb-ring" aria-hidden="true" style={{ left: hit.r.left - 4, top: hit.r.top - 4, width: hit.r.width + 8, height: hit.r.height + 8 }} />}

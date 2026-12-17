@@ -30,6 +30,8 @@ import { EntrySheet, SLEEP } from './ui/EntrySheet';
 import { FeedbackHost } from './ui/Feedback';
 import { askFeedback } from './ui/fbTools';
 import { GrowText } from './ui/GrowText';
+import { GuideHost, GuideInvite } from './ui/Guide';
+import { GuideButton } from './ui/guideTools';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
 import { Sheet } from './ui/Sheet';
 import { FreshBar } from './ui/FreshBar';
@@ -109,14 +111,14 @@ export default function App() {
       {problem && <p className="alarm" role="alert">{problem === 'full' ? 'Der Speicher dieses Browsers ist voll – neue Einträge werden gerade nicht gesichert. Sichere im Menü eine Datei.' : 'Dieser Browser erlaubt kein Speichern (z. B. privates Fenster) – Einträge gehen beim Schließen verloren.'}</p>}
       {profile ? <Day key={profile.id} state={state} profile={profile} /> : (
         <main className="pad pad--start">
-          <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
+          <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><GuideButton size={20} /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
           <div className="pad__body">
             <h1>Willkommen</h1>
             <p>Hier trägst du ein, was du isst und trinkst, wie du dich bewegst und wie es dir geht. Alles bleibt auf diesem Gerät, solange du keinen Abgleich einrichtest.</p>
             {inSafari && <div className="install" role="note"><p><b>Zuerst auf den Home-Bildschirm legen?</b></p><p>Tippe auf Teilen und „Zum Home-Bildschirm“ und öffne ES-zen dann über das Symbol. Das iPhone speichert Symbol und Safari getrennt – was du hier anlegst, steht dort nicht. Mitnehmen geht später über eine Datei.</p></div>}
             <button type="button" className="btn btn--wide" onClick={() => setJoining(true)}><Icon name="sync" size={18} /> <span>Ich nutze ES-zen schon auf einem anderen Gerät<small className="soft">Profil und alle Einträge über den Abgleich holen</small></span></button>
             {joining && <SyncSheet onClose={() => setJoining(false)} />}
-            <NewProfile state={state} onDone={() => undefined} onAccent={setTrial} />
+            <NewProfile state={state} onDone={() => window.scrollTo({ top: 0, behavior: 'instant' })} onAccent={setTrial} />
             <h3>Schon eine Datei?</h3>
             <LoadFile state={state} />
             <button type="button" className="link link--wide" onClick={() => setLegal(true)}>Datenschutz</button>
@@ -124,6 +126,7 @@ export default function App() {
           </div>
         </main>
       )}
+      <GuideHost />
     </div>
   );
 }
@@ -211,11 +214,12 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <h1 className="sr">ES-zen</h1>
         <Logo alt="" />
         <span className="grow1" />
+        <GuideButton size={20} />
         <button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button>
         <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
       </div>
       <div className="mains">
-        <nav className="mains__all" aria-label="Seite">{MAINS.map((m) => <button key={m.id} type="button" aria-current={main === m.id ? 'page' : undefined} onClick={() => goMain(m.id)}><Icon name={m.icon} size={16} />{m.name}</button>)}</nav>
+        <nav className="mains__all" aria-label="Seite">{MAINS.map((m) => <button key={m.id} type="button" data-page={m.id} aria-current={main === m.id ? 'page' : undefined} onClick={() => goMain(m.id)}><Icon name={m.icon} size={16} />{m.name}</button>)}</nav>
         {main !== 'books' && <ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} />}
       </div>
       <FreshBar />
@@ -233,6 +237,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         </div>
         <button type="button" className="round" aria-label="Einen Tag vor" title="Einen Tag vor" aria-disabled={day >= today} onClick={() => setDay(D.addDays(day, 1))}><Icon name="arrowRight" size={20} /></button>
       </nav>
+      <GuideInvite />
       <AimBoard small state={state} profile={profile} day={day} today={today} />
       <div className="cols">
         <section className="pad__body" aria-label="Eintragen">

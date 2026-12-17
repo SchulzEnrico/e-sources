@@ -366,3 +366,22 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .cols .dial__glass { width: min(254px, 100%); } .cols .dial__item { padding: 0 36px; }
 /* langer Name und lange Zahl: die Zahl rutscht darunter, statt den Namen zu zerdrücken */
 .card.c-arbeit .card__head { flex-wrap: wrap; } .card.c-arbeit .card__head h3 { flex: 1 0 160px; hyphens: manual; } .card.c-arbeit .card__big { margin-left: auto; }
+
+/* ---- Hilfe, Rundgang, Erklären durch Antippen (A366) ---- */
+.pad__head .gd-open { margin-left: auto; } .pad__head .gd-open + .fb-own.round { margin-left: 0; }
+.gd { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--text); overflow: hidden; } .gd::backdrop { background: none; }
+.gd__dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.62); }
+.gd__ring { position: absolute; border: 3px solid var(--accent-ink); border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.62); pointer-events: none; }
+.gd__card { position: absolute; width: min(380px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px 18px; border: 2px solid var(--accent-ink); border-radius: 20px; background: linear-gradient(145deg, var(--neu-top), var(--neu-bottom)); }
+.gd__card h2 { color: var(--strong); margin-bottom: 6px; } .gd__card p + p { margin-top: 8px; } .gd__card .soft { display: block; color: var(--muted); font-size: 15px; } .gd__at { color: var(--muted); font-size: 14px; font-weight: 600; }
+.gd__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; } .gd__foot .go { width: auto; margin: 0; padding: 6px 18px; min-height: 44px; font-size: 16px; } .gd__foot .btn { min-height: 44px; } .gd__foot .link { padding-left: 0; }
+.gd-strip { position: fixed; z-index: 50; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 640px; margin: auto; padding: 8px 14px; border-radius: 16px; background: #111214; color: #fff; border: 2px solid var(--accent-ink); font-weight: 600; } .gd-strip[hidden] { display: none; }
+.gd-strip--low { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); } .gd-strip .btn { flex: none; min-height: 44px; }
+:root[data-picking] :is(.dial__band, .wheel__band) { overflow: hidden; } :root[data-picking] .app * { cursor: help; } @media (pointer: coarse) { :root[data-picking] .app * { cursor: pointer; } } :root[data-picking] .app .gd-strip * { cursor: pointer; } :root[data-picking] .app > .pad { margin-bottom: 96px; }
+.invite { margin: 10px 14px 4px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); border-left: 4px solid var(--accent-ink); } .invite div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+.topics { list-style: none; margin: 0; padding: 0; } .topics li { padding: 10px 0; border-bottom: 1px solid var(--line); } .topics li:last-child { border-bottom: 0; } .topics b { color: var(--strong); } .topics small { display: block; color: var(--muted); font-size: 14px; } .topics .soft { color: var(--muted); margin-top: 4px; }
+@media (forced-colors: active) { .gd__ring, .gd__card, .gd-strip { border-color: Highlight; } }
+/* Streifen über einem Fenster: Das Fenster macht oben Platz, damit auch seine Kopfzeile antippbar bleibt */
+:root[data-picking] .sheet__in { max-height: calc(100dvh - 88px); } @media (min-width: 601px) { :root[data-picking] .sheet { margin-top: 88px; } }
+.topics li:focus { outline: none; }
+@media (max-width: 350px) { .pad__head--main { padding-inline: 12px 10px; } .pad__head--main .logo img { height: 42px; } .pad__head--main .who { padding-inline: 8px; } .who__name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); } .pad__head--main .round, .fb-open { flex: none; } .gd__card { padding-inline: 14px; } .gd__foot .btn { padding-inline: 10px; } .gd__foot .go { padding-inline: 14px; } }

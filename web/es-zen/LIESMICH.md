@@ -4,7 +4,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 
 - **Online:** https://schulzenrico.github.io/e-sources/es-zen/ (gebaut von `../es-zen.sh`, Schritt „ES-zen (eigene App)“ im Lauf)
 - **Beim Entwickeln:** läuft mit `npm run dev` von E-Sources unter http://localhost:2910/es-zen/ – oder allein mit `npx vite es-zen` unter http://localhost:2912/
-- **Speicher:** `esource.zen.v1` (Profile, Einträge, eigene Produkte), `esource.zen.draft.v1` (angefangene Notizen), `esource.zen.sync.v1` (Verbindung zum Gist je Profil: Schlüssel, abgeleiteter Schlüssel, Prüfsummen – nie in der Sicherungsdatei), `esource.zen.sync.backup` (Stand vor dem letzten Zusammenführen). Getrennt von E-Sources.
+- **Speicher:** `esource.zen.v1` (Profile, Einträge, eigene Produkte), `esource.zen.draft.v1` (angefangene Notizen), `esource.zen.sync.v1` (Verbindung zum Gist je Profil: Schlüssel, abgeleiteter Schlüssel, Prüfsummen – nie in der Sicherungsdatei), `esource.zen.sync.backup` (Stand vor dem letzten Zusammenführen), `esource.zen.guide.v1` (Rundgang angeboten). Getrennt von E-Sources.
 - **Aus `web/src`** kommen nur: `Icon`, `voice.ts` (Einsprechen), `fileOut.ts` (Datei sichern), `KennPick` (Avatar), `look.ts`/`profile.ts` (Farben), Schriften. Dadurch kommen alle Texte von E-Sources mit (App 540 KB gepackt) – später verkleinern.
 
 | Datei | Inhalt |
@@ -35,6 +35,9 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/work.ts`, `src/ui/Work.tsx` | „Arbeit und Erholung“ (A365): Arbeitszeit, Pausen, Ruhezeit, Woche, Schlaf im Vergleich |
 | `src/model/tips.ts`, `src/ui/Tips.tsx` | Alle Hinweise gesammelt im Überblick, einzeln abschaltbar, nach „Gelesen“ vier Wochen Ruhe |
 | `src/ui/Habits.tsx`, `src/ui/Privacy.tsx` | Bereich „Gewohnheiten“ und Karte im Überblick; Datenschutzerklärung |
+| `src/model/guide.ts` | Hilfe (A366): alle Texte für Rundgang, Erklären und Themenliste, Suche, welche Stelle zu welchem Thema gehört |
+| `src/ui/Guide.tsx`, `guideTools.tsx` | Hilfe-Fenster, Karte mit Rahmen, „Erklären durch Antippen“, Angebot beim ersten Mal; das Fragezeichen |
+| `src/ui/pickMode.ts` | „Antippen, ohne auszulösen“ für Erklären und „Stelle zeigen“ im Feedback |
 | `src/model/prose.ts` | Nährwerte aus einem Satz (Screenshot, Webseite) statt aus einer Tabelle |
 | `src/model/light.ts` | Schatten auf dem Foto ausgleichen, vor der Texterkennung |
 | `src/model/extras.ts` | Liste der weiteren Nährwerte, eigene Felder, Summen „soweit angegeben“ |
@@ -51,6 +54,8 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Farbe je Bereich: Klassen `c-…` in `zen.css`, geprüft auf Kontrast und Farbsehschwäche. Nicht neu mischen, der Name steht immer daneben.
 - Verbundener Ordner: jede Datei nur einmal (`got` im Profil, wandert im Abgleich mit), nur Dateien mit `into`, vorher sichern, nie löschen.
 - Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
+- Hilfe: Jedes neue Fenster braucht einen Eintrag in `PLACES` (Schlüssel = `place`, sonst `title`), sonst schlägt `guide.test.ts` fehl. Neue Bedienelemente bekommen ein Thema in `TOPICS`; ändert sich eine Beschriftung, `n` mitziehen. Der Rundgang überspringt, was nicht zu sehen ist. Die Schutzregeln gelten auch für jeden Hilfetext.
+- Der Merker `esource.zen.guide.v1` (Rundgang angeboten) gilt je Gerät und geht nie in Abgleich oder Datei.
 - Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.
 - Körperwerte stehen in `profile.vitals`, nicht unter `entries`: Ältere Fassungen werfen Einträge aus unbekannten Bereichen weg, der Abgleich hielte das für gelöscht. Neue Bereiche deshalb immer als eigenes Feld anlegen.
 - Einordnung in `rate()`: nur Werte in Ruhe, nur Erwachsene, Gewicht nie. Grenzen nur mit Quelle ändern.

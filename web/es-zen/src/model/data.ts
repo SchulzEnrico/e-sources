@@ -2,6 +2,7 @@
  * A353 (F-282): Datenmodell von ES-zen – reine Funktionen, kein Browser. Alles ist unveränderlich (neuer Stand je Schritt).
  * Profile sind getrennt (P1); eigene Produkte (`foods`) gelten für alle Profile auf diesem Gerät (N8).
  */
+import { type Body, type Vital, cleanBody, cleanVitals, mergeVitals } from './vitals';
 import { parseProfile } from '../../../src/workspace/profile';
 import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBooks, cleanPages, cleanRules } from './books';
 import { cleanAims } from './aims';
@@ -68,6 +69,8 @@ export interface Profile {
   books: Book[]; pages: Page[]; rules: Rules;
   /** Kennungen der übernommenen Dateien – jede wird nur einmal übernommen */
   got?: string[];
+  /** Körperwerte und ihre Einstellungen (vitals.ts) */
+  vitals?: Vital[]; body?: Body;
   /** Tagesziele (aims.ts) – nur selbst gewählte Mindestziele */
   aims?: Partial<Record<'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books', number>>;
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
@@ -113,7 +116,7 @@ export function lastOf(p: Profile, name: string, cat: Cat): Entry | null {
   return last;
 }
 /** Tage mit Einträgen oder Kurznotiz, neueste zuerst */
-export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
+export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...(p.vitals ?? []).map((v) => v.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
 
 // ---------------------------------------------------------------- Ändern
 const now = () => Date.now();
@@ -297,7 +300,7 @@ export function cleanProfile(x: unknown): Profile | null {
     entries: list(x.entries).filter((e) => str(e.id) && isDay(e.day) && CAT_IDS.includes(str(e.cat)) && str(e.name)
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
-    aims: cleanAims(x.aims),
+    aims: cleanAims(x.aims), vitals: cleanVitals(x.vitals), body: cleanBody(x.body),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
@@ -352,6 +355,7 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
     pages: mergeBy(old.pages, own.pages, (y, x) => age(y) > age(x)),
     rules: { name: old.rules.name === NO_RULES.name ? f.profile.rules.name : old.rules.name, list: mergeBy(old.rules.list, rules, (y, x) => age(y) > age(x)) },
     notes,
+    ...(old.vitals || f.profile.vitals ? { vitals: mergeVitals(old.vitals ?? [], f.profile.vitals ?? []) } : {}),
   };
   return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? merged : p)), active: old.id });
 }

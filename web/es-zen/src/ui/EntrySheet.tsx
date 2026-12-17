@@ -12,6 +12,8 @@ import { clearDraft, draft, setDraft } from './drafts';
 import { GrowText } from './GrowText';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial, Wheel } from './Wheel';
+import { putVital } from '../model/vitals';
+import { AroundNote, type Extra, MoveVitals, readExtras } from './Body';
 
 const HOW: Record<string, string[]> = {
   essen: ['Ging gut', 'Ging schwer', 'Mir wurde übel', 'Nicht geschafft'],
@@ -27,7 +29,7 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 const TYPE_MAX = (u: string) => Math.max(100, (UNITS[u]?.values.at(-1) ?? 100) * 2);
 const split = (t: string) => t.split(':').map(Number) as [number, number];
 
-function Clock(props: { first?: boolean; name: string; value: string; onChange: (t: string) => void }) {
+export function Clock(props: { first?: boolean; name: string; value: string; onChange: (t: string) => void }) {
   const [h, m] = split(props.value);
   return (
     <>
@@ -54,6 +56,7 @@ export function EntrySheet(props: Props) {
   const [bed, setBed] = useState<D.Sleep>(entry?.sleep ?? { to: last?.sleep?.to ?? '23:00', up: last?.sleep?.up ?? '07:00' });
   const [how, setHow] = useState(entry?.how ?? '');
   const [effort, setEffort] = useState(entry?.effort ? EFFORT[entry.effort - 1]! : '');
+  const [extras, setExtras] = useState<Extra[]>([]); const vit = readExtras(extras, profile.body?.mmol);
   const [note, setNote] = useState(draft(key) ?? entry?.note ?? '');
   // einmal eingestellt, beim nächsten Mal wieder so; fertige Mischungen (Kaffee mit Hafermilch) fragen sonst nach dem Anteil
   const known = entry ? entry.adds : last?.adds;
@@ -90,9 +93,11 @@ export function EntrySheet(props: Props) {
       ...(adds.length ? { adds } : {}), ...(own ? { per: own } : {}), ...(how ? { how } : {}), ...(effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}), ...(note.trim() ? { note } : {}), ...(tile.ref ? { ref: tile.ref } : {}),
   });
   const save = (run?: { minutes: number; from: string }) => {
+    if (!vit) { document.querySelector<HTMLElement>('.movevit [aria-invalid=true]')?.focus(); return; }
     if (done) return;
     const e = build(run);
-    update((s) => D.putEntry(s, profile.id, e));
+    // Körperwerte zur Bewegung: „dabei“ und „danach“ liegen hinter dem Beginn, gemerkt wird die Uhrzeit des Eintrags
+    update((s) => D.editProfile(D.putEntry(s, profile.id, e), profile.id, (p) => vit.reduce((x, v, i) => putVital(x, { id: D.newId(), day, time: e.time, entry: e.id, created: Date.now() + i, ...v }), p)));
     clearDraft(key);
     setDone(true);
     window.setTimeout(() => props.onSaved(e.id), 450);
@@ -136,6 +141,8 @@ export function EntrySheet(props: Props) {
       {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
         : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}
+      {entry && tile.cat === 'bewegung' && <AroundNote state={props.state} profile={profile} entry={entry} />}
+      {tile.cat === 'bewegung' && <MoveVitals profile={profile} entry={entry} list={extras} onChange={setExtras} />}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={(t) => { setNote(t); setDraft(key, t); }} rows={1} />
       {entry && <button type="button" className="link link--wide" onClick={() => { clearDraft(key); props.onDeleted(entry.id); }}>Eintrag löschen</button>}
     </Sheet>

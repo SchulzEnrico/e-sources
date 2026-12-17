@@ -7,20 +7,24 @@ import * as D from './data';
 import { type ExtraSum, addExtras, extraAmount } from './extras';
 import { poolById } from './pool';
 import { EFFORT, LEVELS, de, qty } from './units';
+import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 
 export const CATEGORIES = [
-  { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'aktiv', name: 'Aktivitäten' },
+  { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' },
   { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' },
 ] as const;
 export type CatId = (typeof CATEGORIES)[number]['id'];
 /** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
 const PRIVATE: CatId[] = ['notizen', 'momente'];
-export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'q', name: '3 Monate', days: 91 }, { id: 'frei', name: 'Frei wählen', days: 0 }] as const;
+export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'j', name: 'Jahr', days: 365 }, { id: 'frei', name: 'Eigener Zeitraum', days: 0 }] as const;
 export type SpanId = (typeof SPANS)[number]['id'];
 export const MAX_DAYS = 731;
 
 export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => c.id !== 'naehr' || D.showsNumbers(p));
 export const isOn = (p: D.Profile, c: CatId): boolean => catsFor(p).some((x) => x.id === c) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
+/** K9: jeder Körperwert ist einzeln abwählbar */
+export const vitalOn = (p: D.Profile, k: string): boolean => !p.view?.off?.includes(`k:${k}`);
+export const toggleVital = (p: D.Profile, k: string): D.Profile => { const l = p.view?.off ?? []; const id = `k:${k}`; return { ...p, view: { ...p.view, off: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] } }; };
 export function toggleCat(p: D.Profile, c: CatId): D.Profile {
   const key = PRIVATE.includes(c) ? 'on' : 'off';
   const l = p.view?.[key] ?? [];
@@ -28,10 +32,10 @@ export function toggleCat(p: D.Profile, c: CatId): D.Profile {
 }
 /** Alle Tage des Zeitraums, älteste zuerst; „Woche“ sind die letzten 7 Tage mit heute */
 /** `day` = gewählter Tag beim Zeitraum „Tag“; leer = heute */
+/** `day` = letzter Tag des Zeitraums (leer = heute) – so lassen sich alle Zeiträume zurückblättern */
 export function daysOf(view: D.Profile['view'], today: string, day = ''): string[] {
   const span = SPANS.find((s) => s.id === view?.span) ?? SPANS[1];
-  if (span.id === 't') return [day && day < today ? day : today];
-  let from = D.addDays(today, 1 - span.days); let to = today;
+  let to = day && day < today ? day : today; let from = D.addDays(to, 1 - span.days);
   if (span.id === 'frei') { from = view?.from ?? D.addDays(today, -6); to = view?.to ?? today; if (from > to) [from, to] = [to, from]; }
   const out: string[] = [];
   for (let d = from; d <= to && out.length < MAX_DAYS; d = D.addDays(d, 1)) out.push(d);
@@ -41,7 +45,7 @@ const short = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: '2-
 export const spanText = (days: string[]): string => (days.length === 1 ? short(days[0]!) : `${short(days[0]!)} bis ${short(days.at(-1)!)}`);
 
 /** `values` je Tag des Zeitraums; null = nichts eingetragen */
-export interface Chart { name: string; kind: 'bar' | 'line'; values: (number | null)[]; show: (n: number) => string }
+export interface Chart { name: string; kind: 'bar' | 'line'; values: (number | null)[]; show: (n: number) => string; /** Achse ohne Einheit, wenn sie zu lang ist */ axis?: (n: number) => string }
 export interface DotRow { name: string; values: (number | null)[] }
 export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[] }
 
@@ -119,7 +123,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     const more = rest(l, flat);
     out.push({ id, name: CATEGORIES.find((c) => c.id === id)!.name, used: l.filter(([, x]) => x.length).length, charts: [], rows: l.filter(([, x]) => x.length).map(([day, x]) => ({ day, lines: x.map((e) => entryText(e, notes)) })), ...more, facts: [...(more.facts ?? []), ...(how ? [`Wie es ging: ${how}`] : [])] });
   };
-  entries('essen', (e) => e.cat === 'essen', (l, flat) => ({ charts: [{ name: 'Einträge zum Essen am Tag', kind: 'bar', values: l.map(([, x]) => x.length || null), show: (n) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}` }], facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`] }));
+  entries('essen', (e) => e.cat === 'essen', (l, flat) => ({ charts: [{ name: 'Einträge zum Essen am Tag', kind: 'bar', values: l.map(([, x]) => x.length || null), show: (n) => `${de(n)} ${n === 1 ? 'Eintrag' : 'Einträge'}` }], facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`] }));
   entries('trinken', (e) => isDrink(s, e), (l, flat) => {
     const open = flat.filter((e) => mlOf(s, e) === null).length;
     const values = l.map(([, x]) => sum(x.flatMap((e) => mlOf(s, e) ?? [])));
@@ -132,6 +136,20 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   if (want('gewicht')) {
     const w = p.base.weights.filter((x) => per.has(x.day));
     if (w.length) out.push({ id: 'gewicht', name: 'Gewicht', used: w.length, facts: w.length === 1 ? [`${de(w[0]!.kg)} kg am ${short(w[0]!.day)}`] : [], charts: w.length > 1 ? [{ name: 'Verlauf', kind: 'line', values: days.map((d) => w.find((x) => x.day === d)?.kg ?? null), show: (n) => `${de(n)} kg` }] : [], rows: w.map((x) => ({ day: x.day, lines: [`${de(x.kg)} kg`] })) });
+  }
+  if (want('koerper')) {
+    const l = days.map((d) => [d, vitalsOf(p, d).filter((x) => vitalOn(p, x.kind))] as const); const flat = l.flatMap(([, x]) => x); const mmol = p.body?.mmol;
+    if (flat.length) {
+      // Ruhepuls und Puls beim Laufen gehören nicht in einen Schnitt: Der Verlauf zeigt nur Werte in Ruhe bzw. nüchtern
+      const calmly = (k: Kind, y: Vital) => !k.rest.length || k.rest.includes(y.when ?? '');
+      const line = (k: Kind, name: string, get: (x: Vital) => number): Chart => ({ name, kind: 'line', values: l.map(([, x]) => { const v = x.filter((y) => y.kind === k.id && calmly(k, y)).map(get); return v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null; }), show: (n) => `${de(n)} ${unitOf(k, mmol)}`, axis: de });
+      const has = KINDS.filter((k) => flat.some((x) => x.kind === k.id));
+      const span = (v: number[]) => (Math.min(...v) === Math.max(...v) ? de(v[0]!) : `${de(Math.min(...v))} bis ${de(Math.max(...v))}`);
+      out.push({ id: 'koerper', name: 'Körperwerte', used: l.filter(([, x]) => x.length).length,
+        charts: has.flatMap((k) => { const c = k.id === 'rr' ? [line(k, 'Blutdruck in Ruhe, oberer Wert', (x) => x.v), line(k, 'Blutdruck in Ruhe, unterer Wert', (x) => x.v2!)] : [line(k, [k.name, ...k.rest].join(' '), (x) => toShown(k.id, x.v, mmol))]; return c.filter((y) => y.values.filter((v) => v !== null).length > 1); }),
+        facts: has.flatMap((k) => [...k.when, ''].map((w) => [k, w, flat.filter((y) => y.kind === k.id && (y.when ?? '') === w)] as const)).filter(([, , x]) => x.length).map(([k, w, x]) => { return `${[k.name, w].filter(Boolean).join(' ')}: ${span(x.map((y) => toShown(k.id, y.v, mmol)))}${k.id === 'rr' ? ` zu ${span(x.map((y) => y.v2!))}` : ''} ${unitOf(k, mmol)} (${x.length} ${x.length === 1 ? 'Messung' : 'Messungen'})`; }),
+        rows: l.filter(([, x]) => x.length).map(([day, x]) => ({ day, lines: x.map((y) => vitalLine(y, mmol, notes)) })) });
+    }
   }
   const moves = (l: (readonly [string, D.Entry[]])[]): Chart[] => ([['min', 'Minuten am Tag', 'Min.'], ['km', 'Kilometer am Tag', 'km'], ['steps', 'Schritte am Tag', 'Schritte']] as const).flatMap(([u, name, word]): Chart[] => {
     const values = l.map(([, x]) => sum(x.filter((e) => e.unit === u && e.amount != null).map((e) => e.amount!)));
@@ -155,5 +173,24 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   return out;
 }
 /** Ein einzelner Tag braucht keine Grafik und kein „am häufigsten“ – nur seine Summen */
-export const dayFacts = (x: Section): string[] => (x.id === 'gewicht' ? [] : [...x.charts.flatMap((c) => (c.values[0] == null || x.id === 'essen' ? [] : [`${c.name}: ${c.show(c.values[0])}`])), ...x.facts.filter((f) => !/^(Am häufigsten|Wie es ging)/.test(f))]);
+export const dayFacts = (x: Section): string[] => (x.id === 'gewicht' || x.id === 'koerper' ? [] : [...x.charts.flatMap((c) => (c.values[0] == null || x.id === 'essen' ? [] : [`${c.name}: ${c.show(c.values[0])}`])), ...x.facts.filter((f) => !/^(Am häufigsten|Wie es ging)/.test(f))]);
 export const levelText = (n: number): string => LEVELS[n - 1] ?? '';
+
+/** Eine Spalte der Grafiken: ein Tag, bei langen Zeiträumen ein Monat */
+export interface Col { key: string; long: string; tick: string; at: number[] }
+export const BY_MONTH = 100;
+export function colsOf(days: string[]): Col[] {
+  const f = (d: string, o: Intl.DateTimeFormatOptions) => D.dayDate(d).toLocaleDateString('de-DE', o);
+  if (days.length <= BY_MONTH) return days.map((d, i) => ({ key: d, long: f(d, { weekday: 'short', day: 'numeric', month: 'numeric' }), tick: f(d, { day: 'numeric', month: 'numeric' }), at: [i] }));
+  const out: Col[] = [];
+  days.forEach((d, i) => { const key = d.slice(0, 7); const l = out.at(-1); if (l?.key === key) l.at.push(i); else out.push({ key, long: f(d, { month: 'long', year: 'numeric' }), tick: f(d, { month: 'short' }), at: [i] }); });
+  return out;
+}
+/** Werte je Spalte: Schnitt der Tage mit Eintrag (beim Befinden der stärkste Tag); ohne Eintrag null, nie 0 */
+export const perCol = (cols: Col[], values: (number | null)[], top = false): (number | null)[] => cols.map((c) => {
+  const v = c.at.map((i) => values[i]).filter((x): x is number => x != null);
+  if (!v.length) return null;
+  if (v.length === 1 || top) return Math.max(...v);
+  const n = v.reduce((a, b) => a + b, 0) / v.length;
+  return Math.abs(n) >= 100 ? Math.round(n) : +n.toFixed(1);
+});

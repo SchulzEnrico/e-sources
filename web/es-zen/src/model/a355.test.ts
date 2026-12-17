@@ -71,9 +71,14 @@ describe('A355 Einträge aus „Mein Tag“', () => {
 
 describe('A355 Überblick und Export', () => {
   const data = () => { const { s, pid, b } = make(); const t = add(s, pid, [{}, { time: '12:00', how: 'Ging schwer', note: 'geheim' }, { cat: 'trinken', name: 'Wasser', unit: 'gl', amount: 2 }, { cat: 'trinken', name: 'Fremd', unit: 'gl', amount: 1, ref: undefined }, { cat: 'bewegung', name: 'Spazieren', unit: 'min', amount: 20 }, { cat: 'bewegung', name: 'Meditation', unit: 'min', amount: 10 }, { cat: 'befinden', name: 'müde', unit: 'stufe', amount: 3 }, { cat: 'befinden', name: 'Schlaf', unit: 'schlaf', amount: 450, sleep: { to: '23:00', up: '06:30' } }, { day: '2026-12-01' }]); return { pid, s: D.editProfile(t, pid, (p) => ({ ...B.setValue(p, B.newPage(b.id, T, '10:00'), f(b, 'Auslöser'), 'privat'), base: { weights: [{ day: T, kg: 80 }] } })) }; };
-  it('Zeitraum: 7, 30, 91 Tage mit heute; frei auch verkehrt herum', () => {
-    expect(S.daysOf(undefined, T)).toEqual(Array.from({ length: 7 }, (_, i) => D.addDays(T, i - 6))); expect(S.daysOf({ span: 'm' }, T)).toHaveLength(30); expect(S.daysOf({ span: 'q' }, T)).toHaveLength(91);
+  it('Zeitraum: 7, 30, 365 Tage mit heute; frei auch verkehrt herum', () => {
+    expect(S.daysOf(undefined, T)).toEqual(Array.from({ length: 7 }, (_, i) => D.addDays(T, i - 6))); expect(S.daysOf({ span: 'm' }, T)).toHaveLength(30); expect(S.daysOf({ span: 'j' }, T)).toHaveLength(365);
+    expect(S.daysOf({ span: 'w' }, T, D.addDays(T, -7)).at(-1)).toBe(D.addDays(T, -7)); expect(S.daysOf({ span: 'w' }, T, D.addDays(T, 5)).at(-1)).toBe(T);
     expect(S.daysOf({ span: 'frei', from: T, to: '2026-12-14' }, T)).toEqual(['2026-12-14', '2026-12-15', T]);
+  });
+  it('Jahr: je Monat eine Spalte mit dem Schnitt der Tage mit Eintrag; leere Monate bleiben leer', () => {
+    const days = S.daysOf({ span: 'j' }, T); const cols = S.colsOf(days); expect(cols).toHaveLength(13); expect(cols.flatMap((c) => c.at)).toHaveLength(365); expect(S.colsOf(days.slice(0, 30))).toHaveLength(30);
+    const v: (number | null)[] = days.map(() => null); v[364] = 900; v[363] = 1800; const m = S.perCol(cols, v); expect(m.at(-1)).toBe(1350); expect(m.slice(0, -1).every((x) => x === null)).toBe(true); expect(S.perCol(cols, v, true).at(-1)).toBe(1800);
   });
   it('zählt nur Eingetragenes; leere Tage sind null; Unbekanntes wird genannt statt geschätzt', () => {
     const { s } = data(); const l = S.sections(s, prof(s), S.daysOf(undefined, T)); const by = (id: string) => l.find((x) => x.id === id)!;

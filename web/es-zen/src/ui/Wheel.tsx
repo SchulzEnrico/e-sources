@@ -6,9 +6,10 @@ import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from
 import { typedNumber } from '../model/units';
 
 const ROW = 44;
+const DIAL = 34; // Umschalt-Rad: flacher als das Mengen-Rad (Enrico 17.12. 12:19), Höhe wie `.dial__band` in zen.css
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function useBand(count: number, index: number, onIndex: (i: number) => void) {
+function useBand(count: number, index: number, onIndex: (i: number) => void, row = ROW) {
   const box = useRef<HTMLDivElement>(null);
   const at = useRef(index);
   const lock = useRef(0);
@@ -20,16 +21,16 @@ function useBand(count: number, index: number, onIndex: (i: number) => void) {
     const same = n === at.current;
     at.current = n;
     lock.current = Date.now() + (smooth ? 380 : 90);
-    box.current?.scrollTo({ top: n * ROW, behavior: smooth && !calm() ? 'smooth' : 'instant' });
+    box.current?.scrollTo({ top: n * row, behavior: smooth && !calm() ? 'smooth' : 'instant' });
     if (!same) cb.current(n);
   };
   // Wert oder Werte von außen: Rad nachstellen, ohne etwas zu melden
   useLayoutEffect(() => {
-    if (at.current === index && box.current && Math.abs(box.current.scrollTop - index * ROW) < 2) return;
+    if (at.current === index && box.current && Math.abs(box.current.scrollTop - index * row) < 2) return;
     if (at.current === index && Date.now() < lock.current) return;
     at.current = clamp(index);
     lock.current = Date.now() + 90;
-    if (box.current) box.current.scrollTop = at.current * ROW;
+    if (box.current) box.current.scrollTop = at.current * row;
   }, [index, count]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const b = box.current;
@@ -38,7 +39,7 @@ function useBand(count: number, index: number, onIndex: (i: number) => void) {
     let last = 0;
     const scroll = () => {
       if (Date.now() < lock.current) return;
-      const n = clamp(Math.round(b.scrollTop / ROW));
+      const n = clamp(Math.round(b.scrollTop / row));
       if (n !== at.current) { at.current = n; cb.current(n); }
     };
     // Mausrad: eine Raste je Klick; Trackpad: feiner Weg wird gesammelt
@@ -55,7 +56,7 @@ function useBand(count: number, index: number, onIndex: (i: number) => void) {
       if (s) { acc -= s * 24; go(at.current + s, false); }
     };
     // Das Rad entsteht, bevor sein Fenster offen ist – erst mit einer Höhe lässt es sich auf den Wert stellen
-    const size = new ResizeObserver(() => { if (!b.clientHeight) return; lock.current = Date.now() + 90; b.scrollTop = at.current * ROW; });
+    const size = new ResizeObserver(() => { if (!b.clientHeight) return; lock.current = Date.now() + 90; b.scrollTop = at.current * row; });
     size.observe(b);
     b.addEventListener('scroll', scroll, { passive: true });
     b.addEventListener('wheel', wheel, { passive: false });
@@ -97,10 +98,10 @@ export function Wheel(props: { label: string; values: number[]; value: number; f
 }
 
 /** Umschalt-Rad als Glasknopf (Regel aus E-Sources): drehen oder klicken = nächster; darunter stehen alle Stellungen. */
-export function ModeDial<T extends string>(props: { label: string; options: { id: T; name: string }[]; value: T; onChange: (id: T) => void; small?: boolean }) {
+export function ModeDial<T extends string>(props: { label: string; options: { id: T; name: string }[]; value: T; onChange: (id: T) => void; small?: boolean; /** nur das Rad, ohne Knöpfe darunter */ bare?: boolean }) {
   const { options, value } = props;
   const index = Math.max(0, options.findIndex((o) => o.id === value));
-  const { box, go, key, at } = useBand(options.length, index, (i) => props.onChange(options[i]!.id));
+  const { box, go, key, at } = useBand(options.length, index, (i) => props.onChange(options[i]!.id), DIAL);
   const next = (dir: 1 | -1) => go((at.current + dir + options.length) % options.length, true);
   return (
     <div className={props.small ? 'dial dial--small' : 'dial'}>
@@ -122,7 +123,7 @@ export function ModeDial<T extends string>(props: { label: string; options: { id
         <span className="dial__turn" aria-hidden="true">▴<br />▾</span>
       </div>
       {/* A357 (Enrico 17.12.: „viel zu klein auf dem Handy“): jede Stellung ist ein eigener Knopf. Tastatur geht über das Rad. */}
-      <div className="dial__all" role="group" aria-label={props.label}>{options.map((o, i) => <button key={o.id} type="button" tabIndex={-1} aria-pressed={i === index} onClick={() => go(i, true)}>{o.name}</button>)}</div>
+      {!props.bare && <div className="dial__all" role="group" aria-label={props.label}>{options.map((o, i) => <button key={o.id} type="button" tabIndex={-1} aria-pressed={i === index} onClick={() => go(i, true)}>{o.name}</button>)}</div>}
     </div>
   );
 }

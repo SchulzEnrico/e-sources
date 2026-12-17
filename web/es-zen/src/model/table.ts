@@ -2,7 +2,8 @@
 import { type Book, STATUS, bookOf, fieldsOf, filled, inOrder, isInk, pagesOf, pagesOn } from './books';
 import * as D from './data';
 import { addExtras } from './extras';
-import { type CatId, answers, dayNutrients, drinkName, isCalm, isDrink, mlOf } from './stats';
+import { type CatId, answers, dayNutrients, drinkName, isCalm, isDrink, mlOf, vitalOn } from './stats';
+import { kindOf, toShown, unitOf, vitalsOf } from './vitals';
 import { EFFORT, LEVELS, unitName } from './units';
 
 type Cell = string | number | null | undefined;
@@ -29,6 +30,7 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   const more = addExtras(nut.map(([, x]) => x.extra));
   add('naehr', 'Naehrwerte', ['Datum', ...D.NUTRIENTS.map(([, name, u]) => `${name} (${u})`), 'Einträge ohne Nährwerte', ...more.map((x) => `${x.name} (${x.unit}, soweit angegeben)`)], nut.map(([d, x]) => [date(d), ...D.NUTRIENTS.map(([id]) => x.sum[id]), x.missing, ...more.map((m) => { const v = x.extra.find((y) => y.id === m.id)?.v; return v === undefined ? undefined : +v.toFixed(3); })]));
   add('gewicht', 'Gewicht', ['Datum', 'kg'], p.base.weights.filter((w) => days.includes(w.day)).map((w) => [date(w.day), w.kg]));
+  add('koerper', 'Koerperwerte', ['Datum', 'Uhrzeit', 'Wert', 'Messung', 'Unterer Wert', 'Einheit', 'Wann', ...N], days.flatMap((d) => vitalsOf(p, d)).filter((x) => vitalOn(p, x.kind)).map((x) => [date(x.day), x.time, kindOf(x.kind).name, toShown(x.kind, x.v, p.body?.mmol), x.v2, unitOf(kindOf(x.kind), p.body?.mmol), x.when, ...(notes ? [x.note] : [])]));
   const move = (l: D.Entry[]) => l.map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.effort ? EFFORT[e.effort - 1] : '', e.how, ...n(e)]);
   const MOVE = ['Datum', 'Uhrzeit', 'Aktivität', 'Menge', 'Einheit', 'Anstrengung', 'Wie es war', ...N];
   add('aktiv', 'Aktivitaeten', MOVE, move(all.filter((e) => e.cat === 'bewegung' && !isCalm(e))));

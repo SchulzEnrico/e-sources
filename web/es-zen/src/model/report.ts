@@ -68,7 +68,7 @@ class Doc {
     this.need(h + 48);
     this.pdf.text(L, this.y + 11, c.name, 11, { bold: true }); this.y += 22;
     const { lo, hi, marks } = scale(c); const Y = (v: number) => this.y + h - ((v - lo) / (hi - lo)) * h;
-    for (const m of marks) { this.pdf.path([x0, Y(m), R, Y(m)], 0.5, LINE); this.pdf.text(x0 - 6, Y(m) + 3, c.show(m), 9, { color: SOFT, align: 'right' }); }
+    for (const m of marks) { this.pdf.path([x0, Y(m), R, Y(m)], 0.5, LINE); this.pdf.text(x0 - 6, Y(m) + 3, (c.axis ?? c.show)(m), 9, { color: SOFT, align: 'right' }); }
     const cw = w / days.length;
     if (c.kind === 'bar') c.values.forEach((v, i) => { if (v !== null && v > 0) { const bw = Math.min(22, cw * 0.72); this.pdf.rect(x0 + cw * (i + 0.5) - bw / 2, Y(v), bw, this.y + h - Y(v), this.accent); } });
     else { const pts = c.values.flatMap((v, i) => (v === null ? [] : [x0 + cw * (i + 0.5), Y(v)])); this.pdf.path(pts, 1.6, this.accent); for (let i = 0; i < pts.length; i += 2) this.pdf.circle(pts[i]!, pts[i + 1]!, 2.6, this.accent); }

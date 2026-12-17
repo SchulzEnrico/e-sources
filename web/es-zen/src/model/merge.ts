@@ -9,6 +9,7 @@
  */
 import { type Ink, type Page, isInk } from './books';
 import { type Food, type Profile, cleanFoods, cleanProfile } from './data';
+import { type Vital, mergeVitals } from './vitals';
 
 export type Cells = Map<string, unknown>;
 export type Marks = Record<string, string>;
@@ -66,6 +67,7 @@ function both(key: string, a: unknown, b: unknown, bNewer: boolean): unknown {
   }
   if (key[0] === 'v' && Array.isArray(a) && Array.isArray(b)) { const [x, y] = (bNewer ? [b, a] : [a, b]) as [string[], string[]]; return [...x, ...y.filter((t) => !x.includes(t))]; }
   if (key[0] === 'v' && isInk(a) && isInk(b)) { const [x, y] = (bNewer ? [b, a] : [a, b]) as [Ink, Ink]; const known = new Set(x.s.map(stable)); return { s: [...x.s, ...y.s.filter((s) => !known.has(stable(s)))] }; }
+  if (key === 's/vitals' && Array.isArray(a) && Array.isArray(b)) return mergeVitals(a as Vital[], b as Vital[]);
   if (key[0] === 'o') { const [x, y] = (bNewer ? [b, a] : [a, b]) as [string[], string[]]; return [...x, ...y.filter((t) => !x.includes(t))]; }
   return bNewer ? b : a;
 }

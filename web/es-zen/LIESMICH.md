@@ -25,6 +25,9 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/table.ts` | CSV je Kategorie, mehrere als ZIP |
 | `src/model/label.ts` | Text der Nährwerttabelle → Werte (mehrere Lesarten, Abgleich mit der Energie); `rowsOf` verbindet Name und Wert nach ihrer Lage auf dem Foto |
 | `src/model/labelExtras.ts` | Vitamine, Mineralstoffe, Spurenelemente, Fette, Koffein aus demselben Text; Gegenprobe über % NRV |
+| `src/model/fresh.ts` | Erkennt eine neu veröffentlichte Fassung. Fragt mit Zusatz in der Adresse, weil `sw.js` „./“ sonst aus dem Speicher beantwortet |
+| `src/model/vitals.ts` | Körperwerte, Einordnung mit Quelle, eigene Grenzen, „davor und danach“ |
+| `src/ui/Body.tsx` | Bereich „Körper“, Einstellungen dazu, Körperwerte bei der Bewegung |
 | `src/model/prose.ts` | Nährwerte aus einem Satz (Screenshot, Webseite) statt aus einer Tabelle |
 | `src/model/light.ts` | Schatten auf dem Foto ausgleichen, vor der Texterkennung |
 | `src/model/extras.ts` | Liste der weiteren Nährwerte, eigene Felder, Summen „soweit angegeben“ |
@@ -42,6 +45,8 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Verbundener Ordner: jede Datei nur einmal (`got` im Profil, wandert im Abgleich mit), nur Dateien mit `into`, vorher sichern, nie löschen.
 - Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
 - Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.
+- Körperwerte stehen in `profile.vitals`, nicht unter `entries`: Ältere Fassungen werfen Einträge aus unbekannten Bereichen weg, der Abgleich hielte das für gelöscht. Neue Bereiche deshalb immer als eigenes Feld anlegen.
+- Einordnung in `rate()`: nur Werte in Ruhe, nur Erwachsene, Gewicht nie. Grenzen nur mit Quelle ändern.
 - `noSize` am Produkt: Das Gewicht der Einheit ist unbekannt, `portion.amount` ist dann nur rechnerisch 100. Solche Produkte nie in Gramm zählen oder „je 100 g“ zeigen.
 - Foto: lieber ein leeres Feld als ein falscher Wert. Weitere Nährwerte nur mit lesbarer Einheit oder passender Prozentangabe; was nicht doppelt belegt ist, bekommt „bitte prüfen“. Ist die Neigung des Fotos nicht messbar, verbindet `rowsOf` nichts.
 - Werte ohne Quelle werden nicht eingetragen: lieber leer als geschätzt. Portionsgewichte im Pool sind gerundete übliche Mengen.

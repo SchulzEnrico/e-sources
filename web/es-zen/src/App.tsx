@@ -13,21 +13,28 @@ import { type Cat, CATS, EFFORT, de, qty } from './model/units';
 import { BookWindows, PageRow, type Win, Workbooks, blankPage } from './ui/Books';
 import { Overview } from './ui/Overview';
 import { PdfButton } from './ui/PdfButton';
+import { AroundNote, aroundLines, BodySetup, BodyTiles, FedAsk, VitalSheet } from './ui/Body';
+import * as V from './model/vitals';
 import { WeightSheet, weightOn } from './ui/WeightSheet';
-import { isOn } from './model/stats';
+import { isOn, type SpanId, SPANS } from './model/stats';
 import { EntrySheet, SLEEP } from './ui/EntrySheet';
 import { FeedbackHost } from './ui/Feedback';
 import { askFeedback } from './ui/fbTools';
 import { GrowText } from './ui/GrowText';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
 import { Sheet } from './ui/Sheet';
+import { FreshBar } from './ui/FreshBar';
 import { FolderBar, FolderSheet } from './ui/FolderSheet';
 import { SyncBar, SyncSheet } from './ui/SyncSheet';
 import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
+import type { IconName } from '../../src/workspace/icons';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' | 'body' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | null;
+/** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
+type Area = Cat | 'koerper';
+const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }];
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {
@@ -37,9 +44,9 @@ const OWN: Record<Cat, [string, string]> = {
   befinden: ['Eigenes Befinden anlegen', 'Ein Wort, das zu dir passt'],
 };
 const LIST: Record<Cat, string> = { essen: 'Lebensmittel mit Suche', trinken: 'Getränke mit Suche', bewegung: 'Aktivitäten mit Suche', befinden: 'Befinden mit Suche' };
-/** A355: die drei Hauptseiten */
+/** A355: die drei Hauptseiten. Seit A361 (Enrico 17.12. 12:19) wählt das Rad nur noch den Zeitraum, die Seiten sind Knöpfe. */
 type Main = 'tag' | 'books' | 'over';
-const MAINS: { id: Main; name: string }[] = [{ id: 'tag', name: 'Tag' }, { id: 'books', name: 'Workbooks' }, { id: 'over', name: 'Überblick' }];
+const MAINS: { id: Main; name: string; icon: IconName }[] = [{ id: 'tag', name: 'Eintragen', icon: 'plus' }, { id: 'books', name: 'Workbooks', icon: 'doc' }, { id: 'over', name: 'Überblick', icon: 'catChart' }];
 const amountOf = (e: D.Entry) => (e.sleep ? D.hours(D.sleepMinutes(e.sleep)) : qty(e.amount, e.unit));
 const catName = (c: Cat) => CATS.find((x) => x.id === c)!.name;
 
@@ -82,6 +89,11 @@ export default function App() {
     const mine = es && sameName(es.name, profile.name) ? es : null;
     update((s) => ({ ...D.editProfile(s, profile.id, ({ plain: _p, ...x }) => ({ ...x, ...(mine ? { kenn: mine.kenn, accent: mine.accent } : {}) })), ...(mine ? { look: mine.look } : {}) }));
   }, [profile?.id, profile?.plain]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // Kopfzeile bleibt oben stehen; klebt sie am Rand, fallen die runden Ecken weg (sonst schiene der Inhalt dahinter durch)
+    const on = () => document.documentElement.toggleAttribute('data-stuck', window.scrollY > 18);
+    on(); window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
   return (
     <div className="app">
       <FeedbackHost />
@@ -111,10 +123,20 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const day = picked ?? today;
   const setDay = (d: string) => setPicked(d >= today ? null : d);
   const [main, setMain] = useState<Main>('tag');
+  const via = useRef(false); // vom Eintragen aus auf Woche, Monat, Jahr gedreht: zurück auf „Tag“ führt wieder dorthin
+  const goMain = (m: Main) => { via.current = false; if (m === 'tag' && main !== 'tag') setPicked(null); setMain(m); window.scrollTo({ top: 0 }); };
+  const span: SpanId = main === 'tag' ? 't' : SPANS.find((x) => x.id === profile.view?.span)?.id ?? 'w';
+  const turn = (id: SpanId) => {
+    if (id === 't' && (main === 'tag' || via.current)) { via.current = false; setMain('tag'); return; }
+    if (main === 'tag') { via.current = true; setMain('over'); }
+    update((s) => D.editProfile(s, profile.id, (x) => ({ ...x, view: { ...x.view, span: id } })));
+  };
   const [win, setWin] = useState<Win>(null);
   const [binned, setBinned] = useState(false);
   const binT = useRef(0);
-  const [cat, setCat] = useState<Cat>('essen');
+  const [area, setArea] = useState<Area>('essen');
+  const cat: Cat = area === 'koerper' ? 'bewegung' : area; const setCat = (c: Cat) => setArea(c);
+  const [vGone, setVGone] = useState<V.Vital | null>(null); const vT = useRef(0); useEffect(() => () => window.clearTimeout(vT.current), []);
   const [open, setOpen] = useState<Open>(null);
   const [fresh, setFresh] = useState('');
   const [gone, setGone] = useState<{ entry: D.Entry; index: number } | null>(null);
@@ -127,8 +149,11 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const dayBooks = profile.books.filter((b) => b.from !== 'halt');
   const pages = pagesOn(profile, day);
   // Einträge und Workbook-Seiten in einer Liste nach Uhrzeit (W6)
-  const rows: ({ e: D.Entry; i: number } | { p: Page })[] = list.map((e, i) => ({ e, i }));
-  for (const p of pages) { const at = p.time ? rows.findIndex((r) => ('e' in r ? r.e.time || r.e.sort || '99' : r.p.time || '99') > p.time) : -1; rows.splice(at < 0 ? rows.length : at, 0, { p }); }
+  const rows: ({ e: D.Entry; i: number } | { p: Page } | { v: V.Vital })[] = list.map((e, i) => ({ e, i }));
+  const timeOf = (r: (typeof rows)[number]) => ('e' in r ? r.e.time || r.e.sort || '99' : 'v' in r ? r.v.time || '99' : r.p.time || '99');
+  // Körperwerte auf derselben Zeitleiste (K1); gleiche Uhrzeit wie die Bewegung: direkt darunter
+  for (const v of V.vitalsOf(profile, day)) { const at = v.time ? rows.findIndex((r) => timeOf(r) > v.time) : -1; rows.splice(at < 0 ? rows.length : at, 0, { v }); }
+  for (const p of pages) { const at = p.time ? rows.findIndex((r) => timeOf(r) > p.time!) : -1; rows.splice(at < 0 ? rows.length : at, 0, { p }); }
   const tiles = [...(cat === 'befinden' ? [SLEEP_TILE] : []), ...profile.tiles.filter((t) => t.cat === cat)];
   const past = D.usedDays(profile).filter((d) => d !== day).slice(0, 7);
 
@@ -171,11 +196,15 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button>
         <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
       </div>
-      <div className="mains"><ModeDial label="Seite" options={MAINS} value={main} onChange={setMain} /></div>
+      <div className="mains">
+        <nav className="mains__all" aria-label="Seite">{MAINS.map((m) => <button key={m.id} type="button" aria-current={main === m.id ? 'page' : undefined} onClick={() => goMain(m.id)}><Icon name={m.icon} size={16} />{m.name}</button>)}</nav>
+        {main !== 'books' && <ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} />}
+      </div>
+      <FreshBar />
       <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />
       <FolderBar pid={profile.id} onOpen={() => setOpen({ kind: 'folder' })} />
       {main === 'books' && <>{binNote}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>}
-      {main === 'over' && <Overview state={state} profile={profile} today={today} onDay={(d) => { setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
+      {main === 'over' && <Overview state={state} profile={profile} today={today} onDay={(d) => { via.current = false; setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
       {main === 'tag' && <>
       <nav className="days" aria-label="Tag wählen">
         <button type="button" className="round" aria-label="Einen Tag zurück" title="Einen Tag zurück" onClick={() => setDay(D.addDays(day, -1))}><Icon name="arrowLeft" size={20} /></button>
@@ -189,7 +218,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       <AimBoard small state={state} profile={profile} day={day} today={today} />
       <div className="cols">
         <section className="pad__body" aria-label="Eintragen">
-          <ModeDial label="Was möchtest du eintragen?" options={CATS} value={cat} onChange={setCat} />
+          <ModeDial bare label="Was möchtest du eintragen?" options={AREAS} value={area} onChange={setArea} />
+          {area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} /> : <>
           <div className="tiles" role="group" aria-label={`Kacheln ${catName(cat)}`}>
             {tiles.map((t) => <TileButton key={t.id} tile={t} onOpen={() => setOpen({ kind: 'entry', tile: t })} onMenu={t === SLEEP_TILE ? undefined : () => setOpen({ kind: 'tile', tile: t })} />)}
             {lost && lost.tile.cat === cat && <button type="button" className="tile tile--undo" data-fb="Kachel zurückholen" onClick={() => { update((s) => D.insertTile(s, profile.id, lost.tile, lost.at)); setLost(null); }}><Icon name="undo" size={18} />„{lost.tile.name}“ zurück</button>}
@@ -201,31 +231,34 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles' })}><Icon name="search" size={20} /><span><b>Aus der Liste wählen</b><small>{LIST[cat]}</small></span></button>
           </div>
           {!profile.tiles.some((t) => t.cat === cat) && <p className="hint">Was du anlegst oder auswählst, steht danach hier oben als Kachel zum Antippen.</p>}
+          </>}
         </section>
         <section className="pad__body" aria-label="Tagesansicht">
           <h3>Das steht drin</h3>
+          {day === today && <FedAsk profile={profile} today={today} onEat={() => { setArea('essen'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
           <ul className="rows" data-fb="Eintrag in der Tagesansicht">
-            {rows.map((r) => ('p' in r ? <li key={r.p.id} className="row"><PageRow inDay profile={profile} page={r.p} today={today} onOpen={() => setWin({ k: 'page', page: r.p })} /></li> : (({ e, i }) => (
+            {rows.map((r) => ('v' in r ? <VitalRow key={r.v.id} p={profile} v={r.v} fresh={r.v.id === fresh} onOpen={() => setOpen({ kind: 'vital', of: r.v.kind, vital: r.v })} /> : 'p' in r ? <li key={r.p.id} className="row"><PageRow inDay profile={profile} page={r.p} today={today} onOpen={() => setWin({ k: 'page', page: r.p })} /></li> : (({ e, i }) => (
               <FragmentRow key={e.id} before={gone?.index === i ? goneRow : null}>
                 <li className={e.id === fresh ? 'row is-fresh' : 'row'} id={`e-${e.id}`}>
-                  <button type="button" onClick={() => setOpen({ kind: 'entry', tile: tileFor(e), entry: e })} aria-label={`${e.time || e.label || 'ohne Uhrzeit'}, ${catName(e.cat)}: ${e.name}, ${amountOf(e)}${e.adds ? `, ${D.addsText(e.adds, mlIn(e))}` : ''}${nutOf(e) ? `, ${nutOf(e)}` : ''}${e.how ? `, ${e.how}` : ''} – ändern`}>
+                  <button type="button" onClick={() => setOpen({ kind: 'entry', tile: tileFor(e), entry: e })} aria-label={`${e.time || e.label || 'ohne Uhrzeit'}, ${catName(e.cat)}: ${e.name}, ${amountOf(e)}${e.adds ? `, ${D.addsText(e.adds, mlIn(e))}` : ''}${nutOf(e) ? `, ${nutOf(e)}` : ''}${e.how ? `, ${e.how}` : ''}${e.cat === 'bewegung' ? aroundLines(state, profile, e).map((t) => `. ${t}`).join('') : ''} – ändern`}>
                     <span className="row__time">{e.time || e.label || '–'}</span>
-                    <span className="row__what"><b>{e.name}</b><small>{[catName(e.cat), e.sleep && `${e.sleep.to} bis ${e.sleep.up}`, e.adds && D.addsText(e.adds, mlIn(e)), e.how, e.effort && `Anstrengung ${EFFORT[e.effort - 1]}`].filter(Boolean).join(' · ')}</small>{nutOf(e) && <small className="row__nut">{nutOf(e)}</small>}{D.mixOpen(e) && <small className="row__nut">Wie viel {D.mixedOf(e.ref)![0]!.name} drin ist, steht noch nicht fest. Antippen und einstellen.</small>}{e.note && <small className="row__note">{e.note}</small>}</span>
+                    <span className="row__what"><b>{e.name}</b><small>{[catName(e.cat), e.sleep && `${e.sleep.to} bis ${e.sleep.up}`, e.adds && D.addsText(e.adds, mlIn(e)), e.how, e.effort && `Anstrengung ${EFFORT[e.effort - 1]}`].filter(Boolean).join(' · ')}</small>{nutOf(e) && <small className="row__nut">{nutOf(e)}</small>}{e.cat === 'bewegung' && <AroundNote state={state} profile={profile} entry={e} />}{D.mixOpen(e) && <small className="row__nut">Wie viel {D.mixedOf(e.ref)![0]!.name} drin ist, steht noch nicht fest. Antippen und einstellen.</small>}{e.note && <small className="row__note">{e.note}</small>}</span>
                     <span className="row__qty">{amountOf(e)}</span>
                   </button>
                 </li>
               </FragmentRow>
             ))(r)))}
             {gone && gone.index >= list.length && goneRow}
+            {vGone && vGone.day === day && <li className="row row--gone" role="status"><span>„{V.kindOf(vGone.kind).name}“ gelöscht</span><button type="button" className="btn" onClick={() => { update((s) => D.editProfile(s, profile.id, (x) => V.putVital(x, vGone))); setVGone(null); setFresh(vGone.id); }}><Icon name="undo" size={16} /> Rückgängig</button></li>}
+            {kg !== undefined && <li className="row"><button type="button" onClick={() => setOpen({ kind: 'weight' })} aria-label={`Körper: Gewicht, ${de(kg)} kg – ändern`}><span className="row__time">–</span><span className="row__what"><b>Gewicht</b><small>Körper</small></span><span className="row__qty">{de(kg)} kg</span></button></li>}
           </ul>
           {main === 'tag' && binNote}
-          {!rows.length && !gone && !binned && <p className="hint hint--left">Noch nichts eingetragen.</p>}
+          {!rows.length && !gone && !vGone && kg === undefined && !binned && <p className="hint hint--left">Noch nichts eingetragen.</p>}
           {dayBooks.length > 0 && (
             <fieldset className="chips chips--day"><legend>Etwas festhalten</legend>
               {dayBooks.slice(0, 4).map((b) => <button key={b.id} type="button" className="chip" data-fb="Neuer Eintrag im Workbook" onClick={() => setWin({ k: 'page', page: blankPage(b.id, day) })}><Icon name="plus" size={14} />{b.name}</button>)}
             </fieldset>
           )}
-          <button type="button" className="btn btn--wide btn--kg" onClick={() => setOpen({ kind: 'weight' })}><Icon name={kg === undefined ? 'plus' : 'check'} size={18} /> {kg === undefined ? 'Gewicht eintragen' : `Gewicht: ${de(kg)} kg`}</button>
           <GrowText key={day} tell label="Kurznotiz zum Tag" hint="Was sonst noch war" value={profile.notes[day] ?? ''} onChange={(t) => update((s) => D.editProfile(s, profile.id, (p) => { const notes = { ...p.notes }; if (t) notes[day] = t; else delete notes[day]; return { ...p, notes }; }))} />
           {(rows.length > 0 || kg !== undefined) && <PdfButton label="Diesen Tag als PDF" hint="Mit den Bereichen, die im Überblick gewählt sind" make={(m) => m.healthPdf(state, profile, [day], (c) => isOn(profile, c))} />}
           {past.length > 0 && (
@@ -245,6 +278,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'order' && <OrderSheet profile={profile} cat={cat} onClose={close} onAdd={(c) => { setCat(c); setOpen({ kind: 'tiles' }); }} />}
       {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen({ kind })} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'body' && <BodySetup profile={profile} onClose={close} />}
+      {open?.kind === 'vital' && <VitalSheet profile={profile} kind={open.of} vital={open.vital} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(v) => { close(); setVGone(v); window.clearTimeout(vT.current); vT.current = window.setTimeout(() => setVGone(null), 2000); }} />}
       {open?.kind === 'weight' && <WeightSheet profile={profile} day={day} today={today} onClose={close} />}
       {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'folder' && <FolderSheet profile={profile} onClose={close} />}
@@ -253,5 +288,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       <p className="sr" role="status">{fresh ? 'Eingetragen' : ''}</p>
     </main>
   );
+}
+function VitalRow({ p, v, fresh, onOpen }: { p: D.Profile; v: V.Vital; fresh: boolean; onOpen: () => void }) {
+  const name = V.kindOf(v.kind).name; const text = V.vitalText(v, p.body?.mmol); const word = V.ratingWord(V.rate(p, v));
+  return <li className={fresh ? 'row is-fresh' : 'row'} id={`e-${v.id}`}><button type="button" onClick={onOpen} aria-label={`${v.time || 'ohne Uhrzeit'}, Körper: ${name}, ${text}${v.when ? `, ${v.when}` : ''}${word ? `, ${word}` : ''} – ändern`}><span className="row__time">{v.time || '–'}</span><span className="row__what"><b>{name}</b><small>{['Körper', v.when, word].filter(Boolean).join(' · ')}</small></span><span className="row__qty">{text}</span></button></li>;
 }
 function FragmentRow(props: { before: React.ReactNode; children: React.ReactNode }) { return <>{props.before}{props.children}</>; }

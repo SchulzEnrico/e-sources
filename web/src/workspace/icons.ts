@@ -181,6 +181,8 @@ export const ICONS = {
   /** V118 (F-230): Importieren */
   upload: { d: ['M8 10V2', 'M5 5l3-3 3 3', 'M2.5 11v2.5h11V11'] },
   // V80 (F-215 B5): Bild im Text
+  /** A361: Pulslinie für Körperwerte in ES-zen */
+  pulse: { d: ['M1.5 8.6h2.9l1.7-4.8 3 8.6 1.7-3.8h3.7'] },
   image: { d: ['M2 3h12v10H2z', 'M2 11l3.5-3.5 3 3 2-2L14 12', 'M10.5 5.8h.01'], w: 1.4 },
   share: { d: ['M8 1.8v8.4', 'M5.2 4.6 8 1.8l2.8 2.8', 'M5 7H3.5v7h9V7H11'] },
   recent: { d: [ring(8, 8, 6), 'M8 4.6V8l2.4 1.6'] },

@@ -35,3 +35,13 @@ export function evenLight(d: Uint8ClampedArray, w: number, h: number): void {
     }
   }
 }
+/** Helle Schrift auf dunklem Grund (Screenshot im Dunkelmodus, schwarze Packung) umkehren – sonst gilt die Schrift als Papier */
+export function darkToLight(d: Uint8ClampedArray): boolean {
+  const hist = new Uint32Array(256); let n = 0;
+  for (let p = 0; p < d.length; p += 16) { hist[d[p]!]!++; n++; }
+  const at = (part: number) => { let k = 0; for (let v = 0; v < 256; v++) { k += hist[v]!; if (k >= n * part) return v; } return 255; };
+  // dunkel im Ganzen und nur wenig Helles: Schrift füllt selten mehr als ein Viertel der Fläche
+  if (at(0.5) > 90 || at(0.75) > 140) return false;
+  for (let p = 0; p < d.length; p += 4) d[p] = d[p + 1] = d[p + 2] = 255 - d[p]!;
+  return true;
+}

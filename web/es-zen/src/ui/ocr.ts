@@ -7,7 +7,7 @@ import coreUrl from '../vendor/ocr/tesseract-core-simd-lstm.wasm.js?url';
 import langUrl from '../vendor/ocr/deu.traineddata.gz?url';
 import workerUrl from '../vendor/ocr/worker.min.js?url';
 import { type Label, parseLabel, type Piece, rowsOf } from '../model/label';
-import { evenLight } from '../model/light';
+import { darkToLight, evenLight } from '../model/light';
 
 const EDGE = 2000;
 async function canvasOf(file: Blob): Promise<HTMLCanvasElement> {
@@ -20,6 +20,7 @@ async function canvasOf(file: Blob): Promise<HTMLCanvasElement> {
   bmp.close();
   const d = x.getImageData(0, 0, c.width, c.height);
   for (let i = 0; i < d.data.length; i += 4) d.data[i] = d.data[i + 1] = d.data[i + 2] = 0.3 * d.data[i]! + 0.59 * d.data[i + 1]! + 0.11 * d.data[i + 2]!;
+  darkToLight(d.data);
   evenLight(d.data, c.width, c.height);
   x.putImageData(d, 0, 0);
   return c;

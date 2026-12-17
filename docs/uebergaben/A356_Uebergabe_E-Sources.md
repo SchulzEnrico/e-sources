@@ -56,7 +56,9 @@ Läufe 425 und 426 grün.
 
 **Gepusht (`5c0a48f`, Lauf 433 grün) – Export aller Workbooks:** `booksPdf` (`report.ts`), `bookTables` (`table.ts`), `inOrder` (`books.ts`, zum Nachlesen: Tag aufsteigend, dann ohne Datum), Knöpfe auf der Seite „Workbooks“ und im einzelnen Workbook. An der gebauten Fassung geprüft.
 
-**A358, noch nicht gepusht (17.12. 08:20):** drei iPhone-Meldungen behoben und Ordner verbinden, Einzelheiten im Lastenheft F-282. 2342 Tests grün, in Chromium an der gebauten Fassung durchgespielt (Ordner im nachgestellten Dateisystem). **Nicht geprüft:** Safari auf dem iPhone (Datumsfelder), echter Ordner am Mac.
+**A358, gepusht (`fe229b4`, Lauf 434 grün):** drei iPhone-Meldungen behoben und Ordner verbinden, Einzelheiten im Lastenheft F-282. 2342 Tests grün, in Chromium an der gebauten Fassung durchgespielt (Ordner im nachgestellten Dateisystem). **Nicht geprüft:** Safari auf dem iPhone (Datumsfelder), echter Ordner am Mac.
+
+**A359, noch nicht gepusht (17.12. 10:25):** Werte je Stück ohne Gewicht (`noSize` in `data.ts`), Nährwerte aus Screenshot und Fließtext (`prose.ts`, `darkToLight` in `light.ts`), Knopf „Bild oder Screenshot wählen“. 2350 Tests, in Chromium mit Enricos Screenshot durchgespielt, frühere Packungsfotos erneut gelesen. **Nicht geprüft:** iPhone. Dazu im Portfolio-Repo ein einzelner Knopf zu ES-zen in der Kopfleiste (DE/EN), ebenfalls noch nicht gepusht.
 
 **Als Nächstes, in dieser Reihenfolge:** Tour und Hilfe mit Klick-Erklärung (Vorbild `web/src/components/Tour.tsx`, `ExplainMode.tsx`, `SpotPick` in `ui/Feedback.tsx`; „?“ in der Kopfzeile und in jedem Fenster, Karte als eigener `dialog`, damit sie über offenen Fenstern liegt) · Überblick je Workbook · Dashboard mit Erkenntnissen (ins Doc W11 aufnehmen) · Feedback vom iPhone über den Abgleich in den verbundenen Ordner.
 

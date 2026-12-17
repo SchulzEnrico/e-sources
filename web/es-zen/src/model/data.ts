@@ -18,7 +18,7 @@ export type NutrientId = (typeof NUTRIENTS)[number][0];
 export type Nutrients = Partial<Record<NutrientId, Val>>;
 
 /** Eigenes Produkt (N1b/N3): Werte je 100 g bzw. 100 ml, jedes Feld darf fehlen */
-export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; created: number; changed?: number }
+export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; /** Gewicht der Einheit unbekannt: gezählt wird nur in ihr, `amount` ist dann rechnerisch 100 */ noSize?: true; created: number; changed?: number }
 /** Kachel eines Profils; `ref` = Lebensmittel aus dem Pool oder eigenes Produkt */
 export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number> }
 /** `part` = Anteil in Prozent am ganzen Getränk (Getränk in Getränk), sonst eigene Menge */
@@ -163,7 +163,7 @@ export function undoBin(s: State): State {
   return { ...editProfile(s, b.profile, (p) => ({ ...p, books: put(p.books, b.book, b.at), pages: (b.pages ?? []).reduce((l, x) => put(l, x), p.pages), rules: { ...p.rules, list: put(p.rules.list, b.rule, b.ruleAt) } })), bin: undefined };
 }
 export const tileFromPool = (i: PoolItem): Tile => ({ id: newId(), cat: i.cat, name: i.name, units: i.units, ref: i.id });
-export const foodUnits = (f: Food): string[] => [...(f.portion ? [f.portion.unit] : []), f.base];
+export const foodUnits = (f: Food): string[] => [...(f.portion ? [f.portion.unit] : []), ...(f.portion && f.noSize ? [] : [f.base])];
 export const tileFromFood = (f: Food): Tile => ({ id: newId(), cat: f.cat, name: f.name, units: foodUnits(f), ref: f.id });
 export const sameTile = (a: Tile, b: { name: string; cat: Cat }): boolean => a.cat === b.cat && a.name === b.name;
 export const addTile = (s: State, pid: string, t: Tile): State => editProfile(s, pid, (p) => (p.tiles.some((x) => sameTile(x, t)) ? p : { ...p, tiles: [...p.tiles, t] }));
@@ -213,7 +213,7 @@ export const mixedOf = (ref: string | undefined): Add[] | null => { const m = MI
 export const mixOpen = (e: { ref?: string; adds?: Add[] }): boolean => !!mixedOf(e.ref) && !e.adds?.some((a) => a.part !== undefined || a.unit === 'ml');
 export function foodInfo(s: Pick<State, 'foods'>, ref: string | undefined): { per100?: Nutrients; extra?: Extra[]; gram: (unit: string) => number | null } | null {
   const f = s.foods.find((x) => x.id === ref);
-  if (f) return { per100: f.per100, extra: f.extra, gram: (u) => (u === f.base ? 1 : f.portion?.unit === u ? f.portion.amount : null) };
+  if (f) return { per100: f.per100, extra: f.extra, gram: (u) => (u === f.base ? (f.noSize ? null : 1) : f.portion?.unit === u ? f.portion.amount : null) };
   const p = poolById(ref);
   if (!p?.base) return null;
   return { per100: poolValues.get(MIXED[p.name]?.base ?? p.name)?.per100, gram: (u) => (u === p.base ? 1 : (p.per[u] ?? null)) };
@@ -245,7 +245,7 @@ export function partsOf(s: Pick<State, 'foods'>, ref: string | undefined, grams:
 /** g bzw. ml eines Eintrags; null, wenn die Größe der Einheit nicht bekannt ist */
 export function gramsOf(s: Pick<State, 'foods'>, e: Pick<Entry, 'ref' | 'unit' | 'amount' | 'per'>): number | null {
   if (e.amount == null) return null;
-  const u = e.unit === 'g' || e.unit === 'ml' ? 1 : (e.per ?? foodInfo(s, e.ref)?.gram(e.unit));
+  const u = (e.unit === 'g' || e.unit === 'ml') && !s.foods.find((f) => f.id === e.ref)?.noSize ? 1 : (e.per ?? foodInfo(s, e.ref)?.gram(e.unit));
   return u == null ? null : u * e.amount;
 }
 export const entryExtras = (s: Pick<State, 'foods'>, e: Entry) => sumExtras(partsOf(s, e.ref, gramsOf(s, e), e.adds ?? []));
@@ -255,9 +255,10 @@ export const shortNutrients = (n: Partial<Record<NutrientId, number>>): string =
   ([['kcal', '', 'kcal'], ['fett', 'Fett ', 'g'], ['kh', 'Kohlenhydrate ', 'g'], ['eiweiss', 'Eiweiß ', 'g']] as const).flatMap(([id, w, u]) => { const v = n[id]; return v === undefined ? [] : [`${w}${de(u === 'kcal' || v >= 10 ? Math.round(v) : Math.round(v * 10) / 10)} ${u}`.replace(/ /g, '\u00a0')]; }).join(' · '); // Zahl und Einheit bleiben in einer Zeile
 /** Zeile in der Auswahl; leer, wenn es keine Werte gibt */
 export function per100Text(s: Pick<State, 'foods'>, ref: string): string {
-  const base = s.foods.find((f) => f.id === ref)?.base ?? poolById(ref)?.base;
+  const own = s.foods.find((f) => f.id === ref);
+  const base = own?.base ?? poolById(ref)?.base;
   const t = base ? shortNutrients(sumNutrients(partsOf(s, ref, 100, mixedOf(ref) ?? []))) : '';
-  return t ? `je 100 ${base}: ${t}` : '';
+  return t ? `je ${own?.noSize && own.portion ? `1 ${UNITS[own.portion.unit]?.one ?? 'Portion'}` : `100 ${base}`}: ${t}` : '';
 }
 export const editTile = (s: State, pid: string, t: Tile): State => editProfile(s, pid, (p) => ({ ...p, tiles: p.tiles.map((x) => (x.id === t.id ? t : x)) }));
 /** Gelöschte Kachel an ihre alte Stelle zurück */

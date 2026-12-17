@@ -5,9 +5,10 @@
  */
 import type { NutrientId, Nutrients } from './data';
 import { type LabelExtras, parseExtras } from './labelExtras';
+import { parseProse, type Prose } from './prose';
 import type { Val } from './units';
 
-export interface Label { base: 'g' | 'ml'; values: Nutrients; /** unsicher gelesen – bitte besonders prüfen */ check: NutrientId[]; portion?: number; /** passt die Energie zu den Werten? */ fits: boolean; /** Vitamine und Co. */ more: LabelExtras }
+export interface Label { base: 'g' | 'ml'; values: Nutrients; /** unsicher gelesen – bitte besonders prüfen */ check: NutrientId[]; portion?: number; /** passt die Energie zu den Werten? */ fits: boolean; /** Vitamine und Co. */ more: LabelExtras; /** aus einem Satz gelesen, nicht aus einer Tabelle */ prose?: Prose }
 interface Cand { v: number; lt: boolean; cost: number }
 
 const ROWS: [Exclude<NutrientId, 'kcal'>, RegExp][] = [
@@ -64,6 +65,8 @@ function energies(lines: string[]): { v: number; cost: number }[] {
 /** Einzelne Fette stehen in eigenen Feldern und dürfen nicht als „gesättigte Fettsäuren“ zählen – auch nicht umgebrochen */
 const onlyMain = (t: string) => t.replace(/(unges[äa]tt\S*)\s*\n+(\s*fetts)/gi, '$1 $2').replace(/\W*(?:davon\s+)?(?:(?:einfach|mehrfach)\W+unges[äa]tt|unges[äa]tt|omega\W*\d|trans\W*fetts).*/gi, '');
 export function parseLabel(texts: string[]): Label {
+  const prose = parseProse(texts);
+  if (prose) return { base: prose.base ?? 'g', values: prose.values, check: prose.check, fits: !prose.check.length, more: parseExtras(texts), prose };
   const found = new Map<string, { cands: Cand[]; /** Werte mit Komma und Einheit gelesen */ sure: Set<number> }>();
   const all: string[] = [];
   for (const text of texts) {

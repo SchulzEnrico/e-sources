@@ -25,6 +25,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/table.ts` | CSV je Kategorie, mehrere als ZIP |
 | `src/model/label.ts` | Text der Nährwerttabelle → Werte (mehrere Lesarten, Abgleich mit der Energie); `rowsOf` verbindet Name und Wert nach ihrer Lage auf dem Foto |
 | `src/model/labelExtras.ts` | Vitamine, Mineralstoffe, Spurenelemente, Fette, Koffein aus demselben Text; Gegenprobe über % NRV |
+| `src/model/prose.ts` | Nährwerte aus einem Satz (Screenshot, Webseite) statt aus einer Tabelle |
 | `src/model/light.ts` | Schatten auf dem Foto ausgleichen, vor der Texterkennung |
 | `src/model/extras.ts` | Liste der weiteren Nährwerte, eigene Felder, Summen „soweit angegeben“ |
 | `src/model/esources.ts` | Profil, Avatar und Farben aus E-Sources lesen (nur lesen) |
@@ -41,6 +42,7 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Verbundener Ordner: jede Datei nur einmal (`got` im Profil, wandert im Abgleich mit), nur Dateien mit `into`, vorher sichern, nie löschen.
 - Mischgetränke (`MIXED` in `data.ts`) haben keine eigenen Werte: gerechnet wird mit Kaffee und dem eingestellten Anteil Milch. Ohne Anteil keine Zahl.
 - Auswahlknöpfe sind mindestens 52 px hoch; jede Stellung eines Umschalt-Rads ist zusätzlich ein Knopf.
+- `noSize` am Produkt: Das Gewicht der Einheit ist unbekannt, `portion.amount` ist dann nur rechnerisch 100. Solche Produkte nie in Gramm zählen oder „je 100 g“ zeigen.
 - Foto: lieber ein leeres Feld als ein falscher Wert. Weitere Nährwerte nur mit lesbarer Einheit oder passender Prozentangabe; was nicht doppelt belegt ist, bekommt „bitte prüfen“. Ist die Neigung des Fotos nicht messbar, verbindet `rowsOf` nichts.
 - Werte ohne Quelle werden nicht eingetragen: lieber leer als geschätzt. Portionsgewichte im Pool sind gerundete übliche Mengen.
 - Notizen und Workbooks sind in Überblick, Bericht und Tabellen nur dabei, wenn man sie ausdrücklich antippt (W7). Leere Tage heißen überall „nichts eingetragen“, nie 0.

@@ -16,9 +16,16 @@ function Step(props: { go: string; wait: string; run: () => Promise<void>; child
   const send = async (e: FormEvent) => { e.preventDefault(); if (busy) return; setBusy(true); setErr(''); try { await props.run(); } catch (x) { setErr(x instanceof Y.SyncError ? x.message : 'Das hat nicht geklappt. Hier ist nichts geändert.'); } setBusy(false); };
   return <form noValidate onSubmit={(e) => void send(e)}>{props.children}{err && <p className="err" role="alert">{err}</p>}<button className="go" aria-disabled={busy}>{busy ? props.wait : props.go}</button></form>;
 }
-function Secret(props: { label: string; value: string; onChange: (t: string) => void; fresh?: boolean; first?: boolean }) {
-  const [show, setShow] = useState(false);
-  return <div className="secret"><label className="field">{props.label}<input type={show ? 'text' : 'password'} value={props.value} autoFocus={props.first} autoComplete={props.fresh ? 'new-password' : 'current-password'} autoCapitalize="off" spellCheck={false} onChange={(e) => props.onChange(e.target.value)} /></label><button type="button" className="btn" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Verbergen' : 'Zeigen'}</button></div>;
+const Eye = ({ off }: { off: boolean }) => <svg className="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{off && <path d="M4 20 20 4" />}</svg>;
+/** Ein oder zwei Kennwort-Felder. Mit Tab erst durch alle Felder, danach zum Auge – es zeigt beide. (Enrico 17.12. 05:30) */
+function Secrets(props: { fresh?: boolean; first?: boolean; fields: { label: string; value: string; onChange: (t: string) => void }[] }) {
+  const [show, setShow] = useState(false); const name = `Kennwort ${show ? 'verbergen' : 'zeigen'}`;
+  return (
+    <div className="secrets">
+      {props.fields.map((f, i) => <label key={f.label} className="field">{f.label}<input type={show ? 'text' : 'password'} value={f.value} autoFocus={props.first && i === 0} autoComplete={props.fresh ? 'new-password' : 'current-password'} autoCapitalize="off" spellCheck={false} onChange={(e) => f.onChange(e.target.value)} /></label>)}
+      <button type="button" className="eye" aria-label={name} title={name} onClick={() => setShow(!show)}><Eye off={show} /></button>
+    </div>
+  );
 }
 /** Neues Kennwort, zweimal – mit dem Hinweis, dass es niemand zurückholen kann */
 function NewPassword(props: { go: string; run: (p: string) => Promise<void> }) {
@@ -26,8 +33,7 @@ function NewPassword(props: { go: string; run: (p: string) => Promise<void> }) {
   return (
     <Step go={props.go} wait="Wird verschlüsselt …" run={async () => { if (a.length < MIN) throw new Y.SyncError(`Bitte mindestens ${MIN} Zeichen. Drei, vier Wörter hintereinander sind gut zu merken.`); if (a !== b) throw new Y.SyncError('Die beiden Eingaben sind nicht gleich.'); await props.run(a); }}>
       <input type="text" name="username" autoComplete="username" value="ES-zen Abgleich" readOnly hidden />
-      <Secret first fresh label="Kennwort festlegen" value={a} onChange={setA} />
-      <Secret fresh label="Noch einmal" value={b} onChange={setB} />
+      <Secrets first fresh fields={[{ label: 'Kennwort festlegen', value: a, onChange: setA }, { label: 'Noch einmal', value: b, onChange: setB }]} />
       <p className="hint hint--left">Schreib es dir auf oder speichere es in deinem Passwort-Manager. Niemand kann es zurückholen. Auf deinen Geräten bleibt trotzdem alles da.</p>
     </Step>
   );
@@ -64,7 +70,7 @@ function Setup({ profile: p }: { profile?: Profile }) {
       <p className="step">Schritt 2 von 2: Kennwort</p>
       <p>Verbunden mit GitHub als <b>{found.login}</b>. Dort liegt schon ein Stand von dir.</p>
       <input type="text" name="username" autoComplete="username" value="ES-zen Abgleich" readOnly hidden />
-      <Secret first label="Dein Kennwort für den Abgleich" value={pass} onChange={setPass} />
+      <Secrets first fields={[{ label: 'Dein Kennwort für den Abgleich', value: pass, onChange: setPass }]} />
       <p className="hint hint--left">Das hast du auf dem ersten Gerät festgelegt.</p>
     </Step>
   );
@@ -111,7 +117,7 @@ function Connected({ profile: p, st }: { profile: Profile; st: Y.SyncState }) {
       <p className="took"><Icon name="check" size={18} /> Verbunden mit GitHub als {c?.login}</p>
       <p role="status">{st.status === 'busy' ? 'Wird abgeglichen …' : st.at ? `Zuletzt abgeglichen ${when(st.at)}${st.from ? ` – mit Änderungen von: ${st.from}` : ''}` : 'Noch nicht abgeglichen'}</p>
       {st.status === 'error' && <p className="err" role="alert">{st.error}</p>}
-      {st.kind === 'password' && <Step go="Kennwort übernehmen" wait="Wird geprüft …" run={async () => { await Y.relock(p.id, pass); setPass(''); }}><Secret label="Dein Kennwort für den Abgleich" value={pass} onChange={setPass} /></Step>}
+      {st.kind === 'password' && <Step go="Kennwort übernehmen" wait="Wird geprüft …" run={async () => { await Y.relock(p.id, pass); setPass(''); }}><Secrets fields={[{ label: 'Dein Kennwort für den Abgleich', value: pass, onChange: setPass }]} /></Step>}
       <button type="button" className="btn btn--wide" aria-disabled={st.status === 'busy'} onClick={() => void Y.syncNow(p.id)}><Icon name="sync" size={18} /> Jetzt abgleichen</button>
       <p className="hint hint--left">Das passiert auch von selbst: beim Öffnen, kurz nach jeder Änderung und jede Minute. Ändern zwei Geräte gleichzeitig etwas, wird beides zusammengeführt.</p>
       {st.undo && <button type="button" className="btn btn--wide" onClick={() => say(Y.undoSync(p.id) ? 'Der Stand von vorher ist zurück ✓' : 'Es gibt nichts zurückzuholen.')}><Icon name="undo" size={18} /> Stand vor dem letzten Abgleich zurückholen</button>}

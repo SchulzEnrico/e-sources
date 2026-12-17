@@ -1,7 +1,7 @@
 /** A355 (F-282, E1/E2/E4/E5, M9): Überblick – Zeitraum und Kategorien gelten für Ansicht, Bericht und Tabellen gleich. */
 import { Icon } from '../../../src/components/Icon';
 import type { IconName } from '../../../src/workspace/icons';
-import type { AimId } from '../model/aims';
+import type { Aims } from '../model/aims';
 import { AimBoard, AimDays } from './Aims';
 import { HabitCard } from './Habits';
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useState } from 'react';
@@ -14,8 +14,8 @@ import { KINDS } from '../model/vitals';
 import { FileButton, PdfButton, tableFile } from './PdfButton';
 
 /** Zeichen je Bereich; die Farbe kommt aus der Klasse `c-…` (zen.css) und bleibt überall dieselbe */
-const LOOK: Record<S.CatId, IconName> = { essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', notizen: 'note', momente: 'doc' };
-const AIM_AT: Record<string, AimId> = { 'Getrunken am Tag': 'trinken', 'Minuten am Tag': 'bewegung' };
+const LOOK: Record<S.CatId, IconName> = { essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', notizen: 'note', momente: 'doc', gewohn: 'catClock' };
+const AIM_AT: Record<string, keyof Aims> = { 'Getrunken am Tag': 'trinken', 'Minuten am Tag': 'bewegung' };
 /** Die eine Zahl je Karte: Summe bei Bewegung, sonst der Schnitt der Tage mit Eintrag */
 function big(x: S.Section): [string, string] | null {
   const c = x.charts[0]; const l = (c?.values ?? []).filter((v): v is number => v !== null);
@@ -31,7 +31,7 @@ const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Eine
 const LAST: Record<string, string> = { w: 'Letzte 7 Tage', m: 'Letzte 30 Tage', j: 'Letzte 12 Monate' };
 const wd = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
-export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void; onHelp: () => void }) {
+export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void; onHelp: () => void; onTests: () => void }) {
   const { state, profile: p, today } = props;
   const view = p.view;
   const span = S.SPANS.find((s) => s.id === view?.span)?.id ?? 'w';
@@ -39,11 +39,11 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   useEffect(() => setPick(''), [span]);
   const days = useMemo(() => S.daysOf(view, today, pick), [view, today, pick]);
   const one = span === 't' ? days[0]! : '';
-  const list = useMemo(() => S.sections(state, p, days), [state, p, days]);
+  const all = useMemo(() => S.sections(state, p, days), [state, p, days]); const list = all.filter((x) => x.id !== 'gewohn'); // die Gewohnheiten haben oben immer ihre eigene Karte
   const cols = useMemo(() => S.colsOf(days), [days]);
   const want = (c: S.CatId) => S.isOn(p, c);
   const set = (v: Partial<NonNullable<D.Profile['view']>>) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, view: { ...x.view, ...v } })));
-  const empty = !list.length; const kinds = KINDS.filter((k) => p.vitals?.some((v) => v.kind === k.id));
+  const empty = !all.length; const habits = want('gewohn'); const parts = habits ? S.habitParts(state, p) : []; const kinds = KINDS.filter((k) => p.vitals?.some((v) => v.kind === k.id));
   const csv = async () => {
     const t = tables(state, p, days, want);
     return tableFile(t, `ES-zen_Tabellen_${days[0]}${days.length > 1 ? `_bis_${days.at(-1)}` : ''}`);
@@ -78,18 +78,19 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
             </>}
           </section>
         ))}
-        <HabitCard state={state} profile={p} day={days.at(-1)!} today={today} onHelp={props.onHelp} none={empty && <p className="over__none">{one ? 'An diesem Tag ist hier nichts eingetragen.' : 'In diesem Zeitraum ist hier nichts eingetragen.'}</p>} />
+        <HabitCard state={state} profile={p} day={days.at(-1)!} today={today} onHelp={props.onHelp} onTests={props.onTests} none={!list.length && <p className="over__none">{one ? 'An diesem Tag ist hier nichts eingetragen.' : 'In diesem Zeitraum ist hier nichts eingetragen.'}</p>} />
       </div>
       <h3 className="over__more">Auswahl und Mitnehmen</h3>
         <fieldset className="chips"><legend>Was soll dabei sein?</legend>
           {S.catsFor(p).map((c) => <button key={c.id} type="button" className="chip" aria-pressed={want(c.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleCat(x, c.id)))}>{c.name}</button>)}
         </fieldset>
         {want('koerper') && kinds.length > 1 && <fieldset className="chips"><legend>Welche Körperwerte?</legend>{kinds.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.vitalOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleVital(x, k.id)))}>{k.name}</button>)}</fieldset>}
+        {parts.length > 1 && <fieldset className="chips"><legend>Welche Gewohnheiten?</legend>{parts.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.habitOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleHabit(x, k.id)))}>{k.name}</button>)}</fieldset>}
       <div className="files" role="group" aria-label="Mitnehmen">
-        <PdfButton label={one ? 'Tagesbericht als PDF' : 'Bericht als PDF'} hint="Zum Beispiel für den Arzttermin" off={empty} make={(m) => m.healthPdf(state, p, days, want)} />
-        <FileButton label="Tabellen für Excel" hint="Je Bereich eine CSV-Datei" icon="table" what="Datei" off={empty} make={csv} />
+        <PdfButton label={one ? 'Tagesbericht als PDF' : 'Bericht als PDF'} hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Zum Beispiel für den Arzttermin. Nicht verschlüsselt.'} off={empty} make={(m) => m.healthPdf(state, p, days, want)} />
+        <FileButton label="Tabellen für Excel" hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Je Bereich eine CSV-Datei. Nicht verschlüsselt.'} icon="table" what="Datei" off={empty} make={csv} />
       </div>
-      <p className="hint hint--left">Bericht und Tabellen enthalten genau das, was hier gewählt ist. Notizen und Workbooks sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>
+      <p className="hint hint--left">Bericht und Tabellen enthalten genau das, was hier gewählt ist. Notizen, Workbooks und Gewohnheiten sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>
     </div>
   );
 }

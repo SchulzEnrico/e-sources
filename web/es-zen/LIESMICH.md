@@ -30,6 +30,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/ui/Body.tsx` | Bereich „Körper“, Einstellungen dazu, Körperwerte bei der Bewegung |
 | `src/model/habits.ts` | Gewohnheiten (A363): Gruppen, Einwilligung, Löschmarke, Prüfen, Zusammenführen, Laden aus Dateien |
 | `src/model/habitRate.ts` | Zählen (auch aus „Trinken“), Warnung beim Mischen, Einordnung mit Quelle, frühe Hinweise |
+| `src/model/screen.ts`, `src/ui/Screen.tsx` | Fragebögen (A364): AUDIT wörtlich, Fagerström und ASSIST nur Punkte; Rechte, Grenzen, Angebot alle 92 Tage, Sperre fürs Ziel |
 | `src/ui/Habits.tsx`, `src/ui/Privacy.tsx` | Bereich „Gewohnheiten“ und Karte im Überblick; Datenschutzerklärung |
 | `src/model/prose.ts` | Nährwerte aus einem Satz (Screenshot, Webseite) statt aus einer Tabelle |
 | `src/model/light.ts` | Schatten auf dem Foto ausgleichen, vor der Texterkennung |
@@ -53,7 +54,12 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Gewohnheiten stehen in `profile.habits` und `habitSet`. Ohne gültige Einwilligung (`agreed`) wird nichts gespeichert und nichts gerechnet; `cleanProfile` wirft dann alles weg. Ändert sich der Einwilligungstext inhaltlich, `CONSENT` erhöhen.
 - Zurücknehmen setzt mit Abgleich `habitSet.wiped`: Was davor entstand, verschwindet auf jedem Gerät, auch wenn es dort geändert wurde. `sync.ts` legt dann ein neues Gist an und löscht das alte samt Verlauf (`renew`, `old` an der Verbindung; ohne Netz später). Andere Geräte finden das neue über `findGist`. Ist gar keins da, erst nach zwei Minuten neu anlegen.
 - Schutzregeln für Gewohnheiten (Doc A362) gelten fest: nie zum plötzlichen Aufhören raten, Verordnetes nie einordnen, keine Menge bei illegalen Drogen, kein Lob und kein „noch … übrig“, kein Rot, Warnung beim Mischen nicht abschaltbar. Grenzen nur mit Quelle ändern.
-- In den verbundenen Ordner kommen Gewohnheiten nie (`outFile`), in Bericht und Tabellen erst mit Schritt 5, ab Werk aus.
+- In den verbundenen Ordner kommen Gewohnheiten nie (`outFile`). In Bericht und Tabellen nur angetippt (`PRIVATE` in `stats.ts`), je Stoff abwählbar (`g:…` in `view.off`), ohne Einordnung.
+- Fragebögen: Wortlaut des AUDIT in `screen.ts` nie ändern. ASSIST und Fagerström nie wörtlich aufnehmen, solange die Erlaubnis fehlt. Gespeichert werden nur Tag und Punkte in `habitSet.tests`, Gelöschtes bleibt als `gone` stehen.
+- Das Ziel „Tage ohne Alkohol“ steht in `habitSet.free`, nicht in `aims` (sonst bliebe es nach dem Zurücknehmen stehen und käme in den Ordner). `freeGate` entscheidet, ob es gilt.
+- Auf Kacheln steht nie eine Menge (Enrico 17.12.). Größen in `SIZES`, alte Namen zieht `tilesOf` um.
+- Fast reines CBD (`isCbd`: THC angegeben, höchstens 0,3 %, CBD höher) bekommt keinen Hinweis zur Abhängigkeit.
+- Ausfüllbare PDFs: `pdf.fields` in `pdf.ts` (Text und Auswahl), Beispiel `auditPdf`. Die Summe rechnet nur, wo das Programm JavaScript in PDFs kann.
 - `ui/Privacy.tsx` beschreibt, was der Code tut. Neue Netzzugriffe oder Speicherorte dort sofort nachtragen und `PRIVACY_DATE` ändern.
 - `noSize` am Produkt: Das Gewicht der Einheit ist unbekannt, `portion.amount` ist dann nur rechnerisch 100. Solche Produkte nie in Gramm zählen oder „je 100 g“ zeigen.
 - Foto: lieber ein leeres Feld als ein falscher Wert. Weitere Nährwerte nur mit lesbarer Einheit oder passender Prozentangabe; was nicht doppelt belegt ist, bekommt „bitte prüfen“. Ist die Neigung des Fotos nicht messbar, verbindet `rowsOf` nichts.

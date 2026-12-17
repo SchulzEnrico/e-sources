@@ -2,7 +2,10 @@
 import { type Book, STATUS, bookOf, fieldsOf, filled, inOrder, isInk, pagesOf, pagesOn } from './books';
 import * as D from './data';
 import { addExtras } from './extras';
-import { type CatId, answers, dayNutrients, drinkName, isCalm, isDrink, mlOf, vitalOn } from './stats';
+import { fromEntry, gramsIn, thcIn } from './habitRate';
+import { agreed, groupOf, habitsOf } from './habits';
+import { bogenOf, maxOf, subOf, testsOf } from './screen';
+import { type CatId, answers, dayNutrients, drinkName, isCalm, habitOn, isDrink, mlOf, vitalOn } from './stats';
 import { kindOf, toShown, unitOf, vitalsOf } from './vitals';
 import { EFFORT, LEVELS, unitName } from './units';
 
@@ -37,6 +40,14 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   add('medi', 'Meditation_und_Ruhe', MOVE, move(all.filter(isCalm)));
   add('befinden', 'Befinden', ['Datum', 'Uhrzeit', 'Befinden', 'Stärke', ...N], all.filter((e) => e.cat === 'befinden' && !e.sleep).map((e) => [date(e.day), e.time || e.label, e.name, e.amount ? LEVELS[e.amount - 1] : '', ...n(e)]));
   add('schlaf', 'Schlaf', ['Datum', 'Zu Bett', 'Auf', 'Stunden', 'Wie es war', ...N], all.filter((e) => e.sleep).map((e) => [date(e.day), e.sleep!.to, e.sleep!.up, +(D.sleepMinutes(e.sleep!) / 60).toFixed(2), e.how, ...n(e)]));
+  if (agreed(p)) {
+    const round = (x: number | null | undefined) => (x == null ? undefined : +x.toFixed(1));
+    add('gewohn', 'Gewohnheiten', ['Datum', 'Uhrzeit', 'Gruppe', 'Bezeichnung', 'Anzahl', 'Größe (ml)', 'Alkohol (%)', 'Alkohol (g, geschätzt)', 'Koffein (mg, geschätzt)', 'Menge in eigenen Worten', 'Wie genommen', 'Cannabis (g)', 'THC (%)', 'CBD (%)', 'THC (mg, geschätzt)', 'Ärztlich verordnet', 'Steht unter Trinken', ...N], days.flatMap((d) => [
+      ...habitsOf(p, d).filter((h) => habitOn(p, h.group)).map((h): Cell[] => [date(d), h.time, groupOf(h.group).name, h.name, h.n, h.ml, h.vol, round(gramsIn(h)), h.mg ? round(h.mg * (h.n ?? 1)) : undefined, h.dose, h.way, h.gr, h.thc, h.cbd, round(thcIn(h)), h.rx ? 'ja' : '', '', ...(notes ? [h.note] : [])]),
+      ...D.entriesOf(p, d).flatMap((e) => fromEntry(s, e)).filter((x) => habitOn(p, x.group)).map((x): Cell[] => [date(d), x.time, groupOf(x.group).name, x.name, undefined, undefined, undefined, round(x.g), round(x.mg), undefined, undefined, undefined, undefined, undefined, undefined, '', 'ja', ...(notes ? [''] : [])]),
+    ]));
+    add('gewohn', 'Frageboegen', ['Datum', 'Fragebogen', 'Stoff', 'Punkte', 'Höchstens'], habitOn(p, 'tests') ? testsOf(p).filter((t) => days.includes(t.day)).reverse().map((t) => [date(t.day), bogenOf(t.kind).name, t.kind === 'assist' ? subOf(t.sub)?.name : bogenOf(t.kind).about, t.points, maxOf(t.kind, t.sub)]) : []);
+  }
   add('notizen', 'Kurznotizen', ['Datum', 'Kurznotiz'], days.filter((d) => p.notes[d]?.trim()).map((d) => [date(d), p.notes[d]]));
   add('momente', 'Workbooks', ['Datum', 'Uhrzeit', 'Workbook', 'Stand', 'Frage', 'Antwort'], days.flatMap((d) => pagesOn(p, d)).flatMap((x) => answers(p, x).map((a) => [date(x.day), x.time, bookOf(p, x.book)?.name, STATUS.find((t) => t.id === x.status)!.name, a.q, a.a])));
   return out;

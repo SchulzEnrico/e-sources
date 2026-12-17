@@ -53,8 +53,12 @@ const split = (s: string): string[] => (typeof Intl !== 'undefined' && 'Segmente
 /** Zeichen ohne eigene Breite und andere Leerzeichen */
 const tidy = (s: string) => s.normalize('NFC').replace(/[​-‍︎﻿](?![\p{Extended_Pictographic}])/gu, '').replace(/[\t -   ]/g, ' ').replace(/[\u0000-\u001f\u007f]/g, '');
 
+/** Felder zum Ausfüllen (A364). Maße von oben links wie bei `rect`. `value` ist schon eingetragen und bleibt änderbar. */
+export type Field = { name: string; tip: string; page: number } & ({ kind: 'text'; x: number; y: number; w: number; h: number; value?: string; /** rechnet die Summe dieser Auswahlfelder, wo das Programm es kann */ sum?: string[] } | { kind: 'pick'; spots: { x: number; y: number; d: number; value: string }[]; value?: string });
+
 export class Pdf {
   pages: string[] = [];
+  fields: Field[] = [];
   private used: [Map<number, number>, Map<number, number>] = [new Map(), new Map()];
   private imgs = new Map<string, { id: number; g: Glyph } | null>();
   constructor(private fonts: [Font, Font], private draw: DrawGlyph = () => null) {}
@@ -120,7 +124,11 @@ export class Pdf {
     const imgs = [...this.imgs.values()].filter((x): x is { id: number; g: Glyph } => !!x);
     const F = 4, I = F + 10, P = I + imgs.length * 2; // 1 Katalog, 2 Seiten, 3 Info, je Schrift 5 Objekte, je Bild 2, je Seite 2
     push('%PDF-1.5\n'); push(new Uint8Array([37, 226, 227, 207, 211, 10]));
-    obj(1, '<< /Type /Catalog /Pages 2 0 R /Lang (de-DE) /ViewerPreferences << /DisplayDocTitle true >> >>');
+    const A = P + this.pages.length * 2; const ids: number[] = []; let next = A + 2; // Formular: Schrift, Haken-Schrift, dann je Feld seine Objekte
+    const kids = new Map<number, number[]>(); const onPage = (p: number, id: number) => kids.set(p, [...(kids.get(p) ?? []), id]);
+    const form = this.fields.map((f) => { const id = next++; ids.push(id); if (f.kind === 'text') { onPage(f.page, id); const look = next++; return { f, id, look, spots: [] as { id: number; on: number; off: number }[] }; } return { f, id, look: 0, spots: f.spots.map(() => { const s = { id: next++, on: next++, off: next++ }; onPage(f.page, s.id); return s; }) }; });
+    const sums = form.filter((x) => x.f.kind === 'text' && x.f.sum).map((x) => `${x.id} 0 R`);
+    obj(1, `<< /Type /Catalog /Pages 2 0 R /Lang (de-DE) /ViewerPreferences << /DisplayDocTitle true >>${form.length ? ` /AcroForm << /Fields [${ids.map((i) => `${i} 0 R`).join(' ')}] /DR << /Font << /Helv ${A} 0 R /ZaDb ${A + 1} 0 R >> >> /DA (/Helv 11 Tf 0.1 0.1 0.12 rg)${sums.length ? ` /CO [${sums.join(' ')}]` : ''} >>` : ''} >>`);
     obj(2, `<< /Type /Pages /Count ${this.pages.length} /Kids [${this.pages.map((_, i) => `${P + i * 2} 0 R`).join(' ')}] >>`);
     obj(3, `<< /Title ${hex(title)} /Creator (ES-zen) >>`);
     for (const k of [0, 1] as const) {
@@ -139,10 +147,31 @@ export class Pdf {
       await stream(I + id * 2 + 1, `${dict} /ColorSpace /DeviceGray`, g.alpha);
     }
     for (const [i, c] of this.pages.entries()) {
-      obj(P + i * 2, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents ${P + i * 2 + 1} 0 R /Resources << /Font << /F0 ${F} 0 R /F1 ${F + 5} 0 R >>${imgs.length ? ` /XObject << ${imgs.map((x) => `/I${x.id} ${I + x.id * 2} 0 R`).join(' ')} >>` : ''} >> >>`);
+      obj(P + i * 2, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents ${P + i * 2 + 1} 0 R /Resources << /Font << /F0 ${F} 0 R /F1 ${F + 5} 0 R >>${imgs.length ? ` /XObject << ${imgs.map((x) => `/I${x.id} ${I + x.id * 2} 0 R`).join(' ')} >>` : ''} >>${kids.has(i) ? ` /Annots [${kids.get(i)!.map((k) => `${k} 0 R`).join(' ')}] /Tabs /S` : ''} >>`);
       await stream(P + i * 2 + 1, '', enc.encode(c) as Bytes);
     }
-    const count = P + this.pages.length * 2; const start = len;
+    if (form.length) {
+      obj(A, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); obj(A + 1, '<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>');
+      const ring = (r: number, dot: boolean) => { const c = (q: number) => { const k = q * 0.5523, m = r; return `${n2(m + q)} ${n2(m)} m ${[[q, k, k, q, 0, q], [-k, q, -q, k, -q, 0], [-q, -k, -k, -q, 0, -q], [k, -q, q, -k, q, 0]].map((a) => `${a.map((v) => n2(m + v)).join(' ')} c`).join(' ')}`; }; return `1 1 1 rg 0.25 0.26 0.3 RG 1 w ${c(r - 0.8)} b${dot ? ` 0.1 0.1 0.12 rg ${c(r * 0.52)} f` : ''}`; };
+      const latin = (t: string) => Array.from(t).map((c) => (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 63).toString(16).padStart(2, '0')).join('');
+      for (const { f, id, look, spots } of form) {
+        const page = `${P + f.page * 2} 0 R`;
+        if (f.kind === 'text') {
+          const js = f.sum ? ` /AA << /C << /S /JavaScript /JS ${hex(`var l = ${JSON.stringify(f.sum)}, n = 0, ok = true; for (var i = 0; i < l.length; i++) { var v = this.getField(l[i]).value; if (v === "Off" || v === "") { if (this.getField(l[0]).value != "0" || i === 0 || i > 7) ok = false; } else if (this.getField(l[0]).value != "0" || i === 0 || i > 7) n += Number(v); } event.value = ok ? n : "";`)} >> >>` : '';
+          obj(id, `<< /Type /Annot /Subtype /Widget /FT /Tx /T ${hex(f.name)} /TU ${hex(f.tip)} /F 4 /P ${page} /Rect [${[f.x, H - f.y - f.h, f.x + f.w, H - f.y].map(n2).join(' ')}] /DA (/Helv 11 Tf 0.1 0.1 0.12 rg) /MK << /BC [0.45 0.46 0.5] /BG [1 1 1] >> /BS << /W 0.8 /S /S >> /V ${hex(f.value ?? '')} /AP << /N ${look} 0 R >>${js} >>`);
+          await stream(look, `/Type /XObject /Subtype /Form /BBox [0 0 ${n2(f.w)} ${n2(f.h)}] /Resources << /Font << /Helv ${A} 0 R >> >>`, enc.encode(`1 1 1 rg 0.45 0.46 0.5 RG 0.8 w 0.4 0.4 ${n2(f.w - 0.8)} ${n2(f.h - 0.8)} re B /Tx BMC q BT /Helv 11 Tf 0.1 0.1 0.12 rg 4 ${n2(f.h / 2 - 3.8)} Td <${latin(f.value ?? '')}> Tj ET Q EMC`) as Bytes);
+          continue;
+        }
+        const v = f.spots.some((s) => s.value === f.value) ? f.value! : 'Off';
+        obj(id, `<< /FT /Btn /Ff 32768 /T ${hex(f.name)} /TU ${hex(f.tip)} /V /${v} /DV /Off /Kids [${spots.map((s) => `${s.id} 0 R`).join(' ')}] >>`);
+        for (const [i, s] of spots.entries()) {
+          const p = f.spots[i]!; const r = p.d / 2; const box = `/Type /XObject /Subtype /Form /BBox [0 0 ${n2(p.d)} ${n2(p.d)}]`;
+          obj(s.id, `<< /Type /Annot /Subtype /Widget /Parent ${id} 0 R /F 4 /P ${page} /Rect [${[p.x, H - p.y - p.d, p.x + p.d, H - p.y].map(n2).join(' ')}] /AS /${v === p.value ? v : 'Off'} /MK << /CA (l) >> /DA (/ZaDb 0 Tf 0.1 0.1 0.12 rg) /AP << /N << /${p.value} ${s.on} 0 R /Off ${s.off} 0 R >> >> >>`);
+          await stream(s.on, box, enc.encode(ring(r, true)) as Bytes); await stream(s.off, box, enc.encode(ring(r, false)) as Bytes);
+        }
+      }
+    }
+    const count = form.length ? next : A; const start = len;
     push(`xref\n0 ${count}\n0000000000 65535 f \n${Array.from({ length: count - 1 }, (_, i) => `${String(at[i + 1]).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${count} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${start}\n%%EOF\n`);
     const out = new Uint8Array(len); let o = 0; for (const x of parts) { out.set(x, o); o += x.length; }
     return out;

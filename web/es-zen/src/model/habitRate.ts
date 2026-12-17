@@ -4,12 +4,13 @@
  * Grenzen nur mit Quelle ändern. Quellen nachgeschlagen am 17.12.2026.
  */
 import * as D from './data';
+import type * as H from './habits';
 import { type GroupId, type Habit, agreed, groupOf } from './habits';
 
 import { de } from './units';
 
 type S = Pick<D.State, 'foods'>;
-export interface Use { id: string; day: string; time: string; group: GroupId; name: string; /** g reiner Alkohol; null = Größe unbekannt */ g?: number | null; mg?: number; n?: number; rx?: true; /** steht unter „Trinken“ */ drink?: true }
+export interface Use { id: string; day: string; time: string; group: GroupId; name: string; /** g reiner Alkohol; null = Größe unbekannt */ g?: number | null; mg?: number; n?: number; rx?: true; /** Cannabis fast ohne THC */ cbd?: true; /** steht unter „Trinken“ */ drink?: true }
 
 /** g reiner Alkohol: ml × % × 0,8 */
 export const grams = (ml: number, vol: number): number => (ml * vol * 0.8) / 100;
@@ -48,7 +49,12 @@ export function fromEntry(s: S, e: D.Entry): Use[] {
   return out;
 }
 export const gramsIn = (h: Pick<Habit, 'ml' | 'vol' | 'n'>): number | null => (h.ml && h.vol ? grams(h.ml, h.vol) * (h.n ?? 1) : null);
-const fromHabit = (h: Habit): Use => ({ id: h.id, day: h.day, time: h.time, group: h.group, name: h.name, ...(h.n !== undefined ? { n: h.n } : {}), ...(h.rx ? { rx: true as const } : {}), ...(h.group === 'alk' ? { g: gramsIn(h) } : {}), ...(h.group === 'koff' ? { mg: (h.mg ?? 0) * (h.n ?? 1) } : {}) });
+/**
+ * Fast reines CBD (Enrico 17.12. 16:57): THC angegeben und höchstens 0,3 %, die Grenze für Nutzhanf im Konsumcannabisgesetz (§ 1 Nr. 9 KCanG), dazu CBD.
+ * CBD macht nach der WHO (40. Expertenausschuss 2018) nicht abhängig – also kein Hinweis und kein ASSIST. Ohne Angabe zum THC gilt es als normales Cannabis.
+ */
+export const isCbd = (h: Pick<Habit, 'group'> & H.Weed): boolean => h.group === 'can' && h.thc !== undefined && h.thc <= 0.3 && (h.cbd ?? 0) > h.thc;
+const fromHabit = (h: Habit): Use => ({ id: h.id, day: h.day, time: h.time, group: h.group, name: h.name, ...(h.n !== undefined ? { n: h.n } : {}), ...(h.rx ? { rx: true as const } : {}), ...(isCbd(h) ? { cbd: true as const } : {}), ...(h.group === 'alk' ? { g: gramsIn(h) } : {}), ...(h.group === 'koff' ? { mg: (h.mg ?? 0) * (h.n ?? 1) } : {}) });
 /** Alles, was zählt. Ohne Einwilligung: nichts. */
 export const usesOf = (s: S, p: D.Profile): Use[] => (agreed(p) ? [...(p.habits ?? []).map(fromHabit), ...p.entries.flatMap((e) => fromEntry(s, e))] : []);
 
@@ -76,13 +82,14 @@ export const SOURCES = {
   free: { name: 'Ärztekammer Nordrhein nach DHS', url: 'https://www.aekno.de/fileadmin/user_upload/aekno/downloads/2026/flyer-alkohol-praevention-2026-01.pdf' },
   koff: { name: 'BfR und EFSA', url: 'https://www.bfr.bund.de/fragen-und-antworten/thema/fragen-und-antworten-zu-koffein-und-koffeinhaltigen-lebensmitteln-einschliesslich-energy-drinks/' },
   can: { name: 'BZgA, Tipps zur Risikominderung', url: 'https://shop.bzga.de/pdf/33222001.pdf' },
+  cbd: { name: 'WHO 2018', url: 'https://www.who.int/news/item/13-09-2018-40th-ecdd-news-briefing' },
   schmerz: ABDA, kombi: ABDA, opi: ABDA, nase: ABDA,
   benzo: { name: 'Deutsches Ärzteblatt', url: 'https://www.aerzteblatt.de/archiv/benzodiazepine-hohes-abhaengigkeitsrisiko-0aa6712d-4694-4b3c-b44e-60a5d4a8de1f' },
 } satisfies Record<string, Source>;
 /** `level` 0 = nur Auskunft, ab 1 ein Hinweis, 2 = deutlicher */
 export interface Rate { level: 0 | 1 | 2 | 3; word: string; text: string; source?: Source }
 export const ASK = 'Sprich mit deiner Praxis oder Apotheke.';
-const NOT_SUDDEN = { alk: 'Hör nach längerem, starkem Trinken nicht plötzlich auf, das kann lebensgefährlich werden. Aufhören nur mit ärztlicher Begleitung. Bei Krampfanfall, starker Verwirrtheit oder Halluzinationen 112 rufen.', benzo: 'Setz es nicht plötzlich ab. Aufhören nur mit ärztlicher Begleitung. Bei Krampfanfall, starker Verwirrtheit oder Halluzinationen 112 rufen.', opi: 'Setz es nicht plötzlich ab. Aufhören nur mit ärztlicher Begleitung.' };
+export const NOT_SUDDEN = { alk: 'Hör nach längerem, starkem Trinken nicht plötzlich auf, das kann lebensgefährlich werden. Aufhören nur mit ärztlicher Begleitung. Bei Krampfanfall, starker Verwirrtheit oder Halluzinationen 112 rufen.', benzo: 'Setz es nicht plötzlich ab. Aufhören nur mit ärztlicher Begleitung. Bei Krampfanfall, starker Verwirrtheit oder Halluzinationen 112 rufen.', opi: 'Setz es nicht plötzlich ab. Aufhören nur mit ärztlicher Begleitung.' };
 export const LESS = 'Weniger ist immer besser.';
 
 const back = (day: string, n: number) => D.addDays(day, 1 - n);
@@ -110,7 +117,7 @@ export function rateOf(p: D.Profile, l: Use[], g: GroupId, day: string): Rate | 
   if (!month.length) return null;
   if (groupOf(g).med && month.some((x) => x.rx)) return { level: 0, word: '', text: `Ärztlich verordnet: ${ASK}` };
   if (p.habitSet?.plain) return null;
-  if (g === 'ghb' || g === 'droge') return { level: 1, word: '', text: 'Eine sichere Menge gibt es nicht, deshalb nennt ES-zen auch keine.' };
+  if (g === 'ghb' || g === 'droge') return { level: 1, word: '', text: 'Eine sichere Menge gibt es nicht, deshalb nennt ES-zen auch keine. Zum Einschätzen gibt es den Fragebogen ASSIST.' };
   if (young(p)) return { level: 0, word: '', text: g === 'alk' ? 'Die Stufen gelten nur für Erwachsene. Jugendliche sollen nach der DGE ganz auf Alkohol verzichten.' : 'Die Grenzen gelten nur für Erwachsene.', ...(g === 'alk' ? { source: SOURCES.alk } : {}) };
   switch (g) {
     case 'alk': {
@@ -134,7 +141,7 @@ export function rateOf(p: D.Profile, l: Use[], g: GroupId, day: string): Rate | 
     case 'nase': { const n = streak(l, g, day); return n > 7 ? { level: 1, word: 'länger als empfohlen', text: `${de(n)} Tage am Stück. Abschwellende Sprays sind für höchstens 7 Tage gedacht, danach kann die Nase ohne Spray verstopfen. ${ASK}`, source: ABDA } : { level: 0, word: '', text: often(daysWith(l, g, day, 30), 30) }; }
     case 'benzo': { const n = streak(l, g, day); return n >= 14 ? { level: 2, word: 'Gewöhnung möglich', text: `${de(n)} Tage am Stück. Etwa ab 14 Tagen gewöhnt sich der Körper daran. ${ASK} ${NOT_SUDDEN.benzo}`, source: SOURCES.benzo } : { level: 0, word: '', text: `${often(daysWith(l, g, day, 30), 30)} Für Dosis und Dauer gilt die Packungsbeilage.` }; }
     case 'nik': case 'vape': { const w = within(l, g, day, 7); if (!w.length) return null; const n = w.reduce((a, x) => a + (x.n ?? 1), 0); return { level: 0, word: '', text: `${de(n)} in 7 Tagen. ${g === 'nik' ? 'Eine unbedenkliche Menge gibt es beim Rauchen nicht.' : 'Eine amtliche Grenze gibt es dafür nicht.'}` }; }
-    case 'can': return { level: 0, word: '', text: `An ${daysWith(l, g, day, 7)} von 7 Tagen eingetragen. Eine amtliche Grenze gibt es nicht. Je häufiger, desto größer das Risiko.`, source: SOURCES.can };
+    case 'can': if (month.every((x) => x.cbd)) return { level: 0, word: '', text: 'Nur Cannabis mit höchstens 0,3 % THC, also fast reines CBD. Das macht nach der WHO nicht abhängig. Nimmst du Medikamente, frag in der Apotheke, ob es sich verträgt.', source: SOURCES.cbd }; l = l.filter((x) => !x.cbd); return { level: 0, word: '', text: `An ${daysWith(l, g, day, 7)} von 7 Tagen eingetragen. Eine amtliche Grenze gibt es nicht. Je häufiger, desto größer das Risiko.`, source: SOURCES.can };
     default: return { level: 0, word: '', text: often(daysWith(l, g, day, 30), 30) };
   }
 }
@@ -149,7 +156,8 @@ export function oftener(l: Use[], g: GroupId, day: string): { now: number; befor
   return now >= 3 && now >= before + 2 ? { now, before } : null;
 }
 const gapDays = (a: string, b: string) => Math.round((D.dayDate(b).getTime() - D.dayDate(a).getTime()) / 864e5);
-export function hintsOf(p: D.Profile, l: Use[], day: string): Hint[] {
+export function hintsOf(p: D.Profile, all: Use[], day: string): Hint[] {
+  const l = all.filter((x) => !x.cbd);
   if (p.habitSet?.plain || young(p)) return [];
   const seen = p.habitSet?.seen ?? {}; const out: Hint[] = [];
   for (const g of new Set(l.filter((x) => x.day === day).map((x) => x.group))) {
@@ -172,6 +180,11 @@ export function hintsOf(p: D.Profile, l: Use[], day: string): Hint[] {
 export const ack = (p: D.Profile, h: Hint, day: string): Record<string, string> => { const [g, n] = h.key.split(':'); const l = Number(n); return { ...p.habitSet?.seen, [h.key]: day, ...(l ? Object.fromEntries(Array.from({ length: l }, (_, i) => [`${g}:${i + 1}`, day])) : {}) }; };
 
 // ---------------------------------------------------------------- Text
+/** Was an THC drin ist, in mg; wie viel davon wirkt, hängt davon ab, wie man es nimmt */
+export const thcIn = (h: H.Weed & Pick<Habit, 'n'>): number | null => (h.gr && h.thc ? h.gr * h.thc * 10 * (h.n ?? 1) : null);
+export const weedText = (h: H.Weed & Pick<Habit, 'n'>): string => { const mg = thcIn(h); return [h.gr ? `je ${de(h.gr)} g` : '', h.thc !== undefined ? `THC ${de(h.thc)} %` : '', h.cbd !== undefined ? `CBD ${de(h.cbd)} %` : '', mg ? `rund ${de(Math.round(mg))} mg THC` : ''].filter(Boolean).join(', '); };
+/** 330 → „0,33 l“, 20 → „2 cl“ */
+export const sizeText = (ml: number): string => (ml < 100 ? `${de(ml / 10)} cl` : `${de(ml / 1000)} l`);
 export function habitAmount(h: Habit): string {
   const g = groupOf(h.group);
   if (h.dose?.trim()) return h.dose.trim();

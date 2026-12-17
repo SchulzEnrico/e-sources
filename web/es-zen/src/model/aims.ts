@@ -5,21 +5,33 @@
  */
 import { pagesOn } from './books';
 import * as D from './data';
+import { usesOf } from './habitRate';
+import { agreed } from './habits';
+import { freeGate } from './screen';
 import { isCalm, isDrink, mlOf } from './stats';
 import { de, range } from './units';
 
-export type AimId = 'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books';
-export type Aims = Partial<Record<AimId, number>>;
+export type AimId = 'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books' | 'frei';
+export type Aims = Partial<Record<Exclude<AimId, 'frei'>, number>>;
 export interface Aim { id: AimId; name: string; ask: string; hint: string; start: number; values: number[]; show: (n: number) => string; left: (n: number) => string }
 const min = (n: number) => `${de(n)} Min.`;
-export const AIMS: Aim[] = [
+export const AIMS: (Aim & { id: Exclude<AimId, 'frei'> })[] = [
   { id: 'essen', name: 'Mahlzeiten', ask: 'Wie oft möchtest du essen?', hint: 'Was innerhalb einer Stunde steht, zählt als eine Mahlzeit. Auch eine kleine zählt.', start: 3, values: range(1, 8, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Mahlzeit' : `noch ${de(n)} Mahlzeiten`) },
   { id: 'trinken', name: 'Trinken', ask: 'Wie viel möchtest du trinken?', hint: 'Rund 1,5 Liter am Tag empfiehlt die Deutsche Gesellschaft für Ernährung.', start: 1500, values: range(500, 3000, 100), show: (n) => `${de(n)} ml`, left: (n) => `noch ${de(n)} ml` },
   { id: 'bewegung', name: 'Bewegung', ask: 'Wie lange möchtest du dich bewegen?', hint: 'Zählt alles, was in Minuten eingetragen ist. Auch ein kurzer Weg zählt.', start: 20, values: range(5, 120, 5), show: min, left: (n) => `noch ${min(n)}` },
   { id: 'ruhe', name: 'Ruhe', ask: 'Wie lange möchtest du zur Ruhe kommen?', hint: 'Meditation, Atemübung und alles unter „Zur Ruhe kommen“.', start: 10, values: range(5, 60, 5), show: min, left: (n) => `noch ${min(n)}` },
   { id: 'books', name: 'Workbooks', ask: 'Wie viel möchtest du festhalten?', hint: 'Jeder Eintrag in einem Workbook zählt, auch ein kurzer.', start: 1, values: range(1, 5, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Eintrag' : `noch ${de(n)} Einträge`) },
 ];
-export const aimOf = (id: AimId): Aim => AIMS.find((a) => a.id === id)!;
+/**
+ * A364 (Doc A362): alkoholfreie Tage, ein Wochenziel. Steht in `habitSet.free`, nicht in `aims`: So verschwindet es mit der Einwilligung und kommt
+ * nie in den verbundenen Ordner. Gezählt werden die letzten 7 abgeschlossenen Tage, an denen etwas eingetragen ist, aber kein Alkohol.
+ */
+export const FREE: Aim = { id: 'frei', name: 'Tage ohne Alkohol', ask: 'Wie viele Tage ohne Alkohol möchtest du?', hint: 'Zählt die letzten 7 Tage bis gestern. Ein Tag zählt, wenn etwas eingetragen ist, aber kein Alkohol. Empfohlen sind mindestens zwei bis drei.', start: 2, values: range(1, 7, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Tag' : `noch ${de(n)} Tage`) };
+/** Das gewählte Ziel, solange es gilt: nur mit Einwilligung, nicht, wenn zuerst die Praxis gefragt ist */
+export const wantOf = (s: Pick<D.State, 'foods'>, p: D.Profile, id: AimId, today = D.dayKey(new Date())): number => (id !== 'frei' ? (p.aims?.[id] ?? 0) : p.habitSet?.free && agreed(p) && freeGate(p, usesOf(s, p), today) === 'ok' ? p.habitSet.free : 0);
+/** Je Tag: 1 = etwas eingetragen und kein Alkohol */
+const freeOn = (s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]): number[] => { const wet = new Set(usesOf(s, p).filter((x) => x.group === 'alk').map((x) => x.day)); const used = new Set(D.usedDays(p)); return days.map((d) => (used.has(d) && !wet.has(d) ? 1 : 0)); };
+export const aimOf = (id: AimId): Aim => (id === 'frei' ? FREE : AIMS.find((a) => a.id === id)!);
 export const cleanAims = (x: unknown): Aims | undefined => {
   const o = x && typeof x === 'object' ? (x as Record<string, unknown>) : {};
   const l = AIMS.flatMap((a) => { const n = o[a.id]; return typeof n === 'number' && Number.isFinite(n) && n > 0 ? [[a.id, Math.min(a.values.at(-1)!, Math.max(a.values[0]!, n))] as const] : []; });
@@ -33,7 +45,8 @@ function meals(l: D.Entry[]): number {
   for (const t of l.filter((e) => e.time).map((e) => m(e.time)).sort((a, b) => a - b)) if (t - from > 60) { n++; from = t; }
   return n + new Set(l.filter((e) => !e.time).map((e) => e.label ?? e.id)).size;
 }
-export function have(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, id: AimId): number {
+export function have(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, id: AimId, today = D.dayKey(new Date())): number {
+  if (id === 'frei') { const to = day < today ? day : D.addDays(today, -1); return freeOn(s, p, Array.from({ length: 7 }, (_, i) => D.addDays(to, -i))).reduce((a, b) => a + b, 0); }
   if (id === 'books') return pagesOn(p, day).length;
   const l = p.entries.filter((e) => e.day === day);
   if (id === 'essen') return meals(l.filter((e) => e.cat === 'essen'));
@@ -41,25 +54,25 @@ export function have(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, id: A
   return l.filter((e) => e.cat === 'bewegung' && e.unit === 'min' && isCalm(e) === (id === 'ruhe')).reduce((a, e) => a + (e.amount ?? 0), 0);
 }
 export interface Step { aim: Aim; want: number; has: number; done: boolean; /** 0 bis 1 */ part: number; left: string }
-export const steps = (s: Pick<D.State, 'foods'>, p: D.Profile, day: string): Step[] => AIMS.flatMap((aim) => {
-  const want = p.aims?.[aim.id]; if (!want) return [];
-  const has = have(s, p, day, aim.id); const done = has >= want;
+export const steps = (s: Pick<D.State, 'foods'>, p: D.Profile, day: string, today?: string): Step[] => [...AIMS, FREE].flatMap((aim) => {
+  const want = wantOf(s, p, aim.id, today); if (!want) return [];
+  const has = have(s, p, day, aim.id, today); const done = has >= want;
   return [{ aim, want, has, done, part: Math.min(1, has / want), left: done ? 'geschafft' : aim.left(want - has) }];
 });
 /** Ein Satz, der zum Weitermachen einlädt – für heute mit dem, was am nächsten liegt; für früher ohne Vorwurf */
 export function cheer(l: Step[], today: boolean): string {
   if (!l.length) return '';
   const done = l.filter((x) => x.done).length;
-  if (done === l.length) return l.length === 1 ? 'Geschafft! Dein Tagesziel ist erreicht.' : `Geschafft! Alle ${l.length} Tagesziele sind erreicht.`;
+  if (done === l.length) return l.length === 1 ? 'Geschafft! Dein Ziel ist erreicht.' : `Geschafft! Alle ${l.length} Ziele sind erreicht.`;
   if (!today) return done ? `${done} von ${l.length} geschafft.` : 'Fehlt hier etwas? Nachtragen geht jederzeit.';
   const next = l.filter((x) => !x.done).sort((a, b) => b.part - a.part)[0]!;
   if (l.every((x) => !x.has)) return `Dein Tag kann losgehen. Jeder kleine Schritt zählt.`;
-  return `${done ? `${done} von ${l.length} geschafft. ` : 'Du bist dran. '}Am nächsten: ${next.left}${next.aim.id === 'trinken' ? ' trinken' : next.aim.id === 'bewegung' ? ' bewegen' : next.aim.id === 'ruhe' ? ' Ruhe' : next.aim.id === 'books' ? ' im Workbook' : ''}.`;
+  return `${done ? `${done} von ${l.length} geschafft. ` : 'Du bist dran. '}Am nächsten: ${next.left}${next.aim.id === 'trinken' ? ' trinken' : next.aim.id === 'bewegung' ? ' bewegen' : next.aim.id === 'ruhe' ? ' Ruhe' : next.aim.id === 'books' ? ' im Workbook' : next.aim.id === 'frei' ? ' ohne Alkohol' : ''}.`;
 }
 /** An wie vielen Tagen erreicht, dazu derselbe Zeitraum davor – verglichen wird nur, wenn es mehr geworden ist */
 export function reached(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], id: AimId): { parts: number[]; days: number; more: number } {
-  const want = p.aims?.[id] ?? 0; if (!want) return { parts: [], days: 0, more: 0 };
-  const part = (d: string) => Math.min(1, have(s, p, d, id) / want);
+  const want = wantOf(s, p, id); if (!want) return { parts: [], days: 0, more: 0 };
+  const today = D.dayKey(new Date()); const part = (d: string) => (id === 'frei' ? (d < today ? freeOn(s, p, [d])[0]! : 0) : Math.min(1, have(s, p, d, id) / want));
   const parts = days.map(part); const n = parts.filter((x) => x >= 1).length;
   const before = days.map((d) => part(D.addDays(d, -days.length))).filter((x) => x >= 1).length;
   return { parts, days: n, more: before ? Math.max(0, n - before) : 0 };

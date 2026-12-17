@@ -5,26 +5,34 @@
 import { bookOf, fieldsOf, filled, isInk, pagesOn, type Page } from './books';
 import * as D from './data';
 import { type ExtraSum, addExtras, extraAmount } from './extras';
+import { type Use, gramsIn, habitAmount, sizeText, usesOf, weedText } from './habitRate';
+import { GROUPS, agreed, groupOf, habitsOf } from './habits';
 import { poolById } from './pool';
+import { maxOf, testName, testsOf } from './screen';
 import { EFFORT, LEVELS, de, qty } from './units';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 
 export const CATEGORIES = [
   { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' },
-  { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' },
+  { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' }, { id: 'gewohn', name: 'Gewohnheiten' },
 ] as const;
 export type CatId = (typeof CATEGORIES)[number]['id'];
 /** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
-const PRIVATE: CatId[] = ['notizen', 'momente'];
+const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn'];
 export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'j', name: 'Jahr', days: 365 }, { id: 'frei', name: 'Eigener Zeitraum', days: 0 }] as const;
 export type SpanId = (typeof SPANS)[number]['id'];
 export const MAX_DAYS = 731;
 
-export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => c.id !== 'naehr' || D.showsNumbers(p));
+export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => (c.id !== 'naehr' || D.showsNumbers(p)) && (c.id !== 'gewohn' || agreed(p)));
 export const isOn = (p: D.Profile, c: CatId): boolean => catsFor(p).some((x) => x.id === c) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
 /** K9: jeder Körperwert ist einzeln abwählbar */
 export const vitalOn = (p: D.Profile, k: string): boolean => !p.view?.off?.includes(`k:${k}`);
 export const toggleVital = (p: D.Profile, k: string): D.Profile => { const l = p.view?.off ?? []; const id = `k:${k}`; return { ...p, view: { ...p.view, off: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] } }; };
+/** Gewohnheiten im Bericht: jeder Stoff einzeln abwählbar, dazu die Fragebögen (`tests`) */
+export const habitOn = (p: D.Profile, g: string): boolean => !p.view?.off?.includes(`g:${g}`);
+export const toggleHabit = (p: D.Profile, g: string): D.Profile => { const l = p.view?.off ?? []; const id = `g:${g}`; return { ...p, view: { ...p.view, off: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] } }; };
+/** Was es zum Abwählen gibt */
+export const habitParts = (s: Pick<D.State, 'foods'>, p: D.Profile): { id: string; name: string }[] => { const has = new Set<string>(usesOf(s, p).map((x) => x.group)); return [...GROUPS.filter((g) => has.has(g.id)).map((g) => ({ id: g.id as string, name: g.name })), ...(testsOf(p).length ? [{ id: 'tests', name: 'Fragebögen' }] : [])]; };
 export function toggleCat(p: D.Profile, c: CatId): D.Profile {
   const key = PRIVATE.includes(c) ? 'on' : 'off';
   const l = p.view?.[key] ?? [];
@@ -165,6 +173,22 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   if (notes) {
     const rows = days.filter((d) => p.notes[d]?.trim()).map((day) => ({ day, lines: p.notes[day]!.trim().split('\n') }));
     if (rows.length) out.push({ id: 'notizen', name: 'Kurznotizen zum Tag', used: rows.length, charts: [], facts: [], rows });
+  }
+  if (want('gewohn') && agreed(p)) {
+    const inSpan = new Set(days); const uses = usesOf(s, p).filter((x) => inSpan.has(x.day) && habitOn(p, x.group)); const tests = habitOn(p, 'tests') ? testsOf(p).filter((t) => inSpan.has(t.day)) : [];
+    if (uses.length || tests.length) {
+      const bar = (g: string, name: string, show: (n: number) => string, get: (x: Use) => number | null): Chart[] => { const values = days.map((d) => sum(uses.filter((x) => x.group === g && x.day === d).flatMap((x) => get(x) ?? []))); return values.some((v) => v) ? [{ name, kind: 'bar', values: values.map((v) => (v === null ? null : Math.round(v))), show }] : []; };
+      const groups = GROUPS.filter((g) => uses.some((x) => x.group === g.id)); const open = uses.filter((x) => x.group === 'alk' && x.g === null).length;
+      const line = (d: string): string[] => [
+        ...habitsOf(p, d).filter((h) => habitOn(p, h.group)).map((h) => { const g = gramsIn(h); return [h.time, [h.name !== groupOf(h.group).name && groupOf(h.group).med ? `${h.name} (${groupOf(h.group).name})` : h.name, habitAmount(h), h.way ?? '', weedText(h), h.ml ? `je ${sizeText(h.ml)}` : '', h.mg ? `je ${de(h.mg)} mg Koffein` : '', g ? `rund ${de(Math.round(g))} g Alkohol` : '', h.rx ? 'ärztlich verordnet' : ''].filter(Boolean).join(', ')].filter(Boolean).join('  ') + (notes && h.note?.trim() ? ` – ${h.note.trim()}` : ''); }),
+        ...uses.filter((x) => x.drink && x.day === d).map((x) => `${x.time ? `${x.time}  ` : ''}${x.name}, ${x.group === 'alk' ? (x.g === null ? 'Alkohol, Größe unbekannt' : `rund ${de(Math.round(x.g!))} g Alkohol`) : `rund ${de(Math.round(x.mg!))} mg Koffein`} (steht unter Trinken)`),
+        ...tests.filter((t) => t.day === d).map((t) => `Fragebogen ${testName(t)}: ${t.points} von ${maxOf(t.kind, t.sub)} Punkten`),
+      ];
+      const rows = days.map((day) => ({ day, lines: line(day) })).filter((r) => r.lines.length);
+      out.push({ id: 'gewohn', name: 'Gewohnheiten', used: rows.length, rows,
+        charts: [...bar('alk', 'Reiner Alkohol am Tag, geschätzt', (n) => `${de(n)} g`, (x) => x.g ?? null), ...bar('nik', 'Zigaretten am Tag', (n) => `${de(n)} Stück`, (x) => x.n ?? 1), ...bar('koff', 'Koffein am Tag, geschätzt', (n) => `${de(n)} mg`, (x) => x.mg ?? null)],
+        facts: [...(days.length > 1 ? groups.map((g) => `${g.name}: an ${new Set(uses.filter((x) => x.group === g.id).map((x) => x.day)).size} von ${days.length} Tagen`) : []), ...(open ? [`${open === 1 ? '1 Getränk' : `${open} Getränke`} mit Alkohol ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den Gramm nicht enthalten.`] : []), ...(days.length > 1 ? tests.map((t) => `Fragebogen ${testName(t)} am ${short(t.day)}: ${t.points} von ${maxOf(t.kind, t.sub)} Punkten`) : [])] });
+    }
   }
   if (want('momente')) {
     const rows = days.map((day) => ({ day, lines: pagesOn(p, day).flatMap((x) => [`${x.time ? `${x.time}  ` : ''}${bookOf(p, x.book)?.name ?? 'Workbook'}`, ...answers(p, x).map((a) => `${a.q}: ${a.a.replace(/\n/g, ', ')}`)]) })).filter((r) => r.lines.length);

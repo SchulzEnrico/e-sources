@@ -5,6 +5,7 @@
 import { INKS, INK_W, STATUS, type Page, bookOf, filled, inOrder, inkSpan, isInk, shownFields, pagesOf } from './books';
 import * as D from './data';
 import { type DrawGlyph, type Font, H, Pdf, type Rgb, W, rgb } from './pdf';
+import { AUDIT, ONLY, askedIn, resultOf, sumOf } from './screen';
 import { type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText } from './stats';
 import { de } from './units';
 
@@ -170,6 +171,40 @@ export async function pagesPdf(kit: Kit, p: D.Profile, pages: Page[], title: str
   doc.title(title, [p.name, pages.length > 1 ? `${pages.length} Einträge` : ''].filter(Boolean).join(' · '));
   for (const x of pages) pageOut(doc, p, x, false);
   return doc.out(`ES-zen_${safe(title)}_${pages.length === 1 && !pages[0]!.undated ? pages[0]!.day : D.dayKey(now)}.pdf`, title, `ES-zen · erstellt am ${stampOf(now)}`);
+}
+/**
+ * AUDIT als ausfüllbares PDF (Enrico 17.12. 16:39): leer zum Ausfüllen oder mit den Antworten aus der App, beides bleibt änderbar. Der Wortlaut ist
+ * der aus `screen.ts`; als Hinweis reicht, dass es ein WHO-Instrument ist (auditscreen.org). Die Punkte zählt Acrobat von selbst zusammen,
+ * Vorschau und iPhone können das nicht – deshalb stehen sie an jeder Antwort.
+ */
+export async function auditPdf(kit: Kit, o: { name?: string; day?: string; answers?: (number | null)[] } = {}): Promise<Out> {
+  const now = kit.now ?? new Date(); const doc = new Doc(kit, [0.2, 0.24, 0.32]); const a = o.answers ?? []; const pdf = doc.pdf; const at = () => pdf.pages.length - 1;
+  doc.title('AUDIT – Fragebogen zum Alkohol', 'Ausfüllbar am Bildschirm oder auf Papier');
+  doc.para('Bitte zu jeder Frage eine Antwort wählen. Rechts stehen die Punkte. Wer bei Frage 1 „Niemals“ wählt, macht mit Frage 9 weiter.', 10.5); doc.gap(6);
+  pdf.text(L, doc.y + 15, 'Name (freiwillig)', 10.5); pdf.fields.push({ kind: 'text', name: 'Name', tip: 'Name, freiwillig', page: at(), x: L + 92, y: doc.y, w: 220, h: 22, value: o.name });
+  pdf.text(L + 336, doc.y + 15, 'Datum', 10.5); pdf.fields.push({ kind: 'text', name: 'Datum', tip: 'Datum', page: at(), x: L + 376, y: doc.y, w: R - L - 376, h: 22, value: o.day ? o.day.split('-').reverse().join('.') : undefined }); doc.y += 32;
+  AUDIT.forEach((f, i) => {
+    const q = pdf.wrap(f.q, 11, R - L - 26, true); const s = f.sub ? pdf.wrap(f.sub, 10, R - L - 26) : []; const row = 18;
+    doc.need(q.length * 15 + s.length * 14 + f.a.length * row + 16); const p = at();
+    q.forEach((t, k) => { if (!k) pdf.text(L, doc.y + 11, `${i + 1}.`, 11, { bold: true }); pdf.text(L + 22, doc.y + 11, t, 11, { bold: true }); doc.y += 15; });
+    s.forEach((t) => { pdf.text(L + 22, doc.y + 10, t, 10, { color: SOFT }); doc.y += 14; }); doc.y += 3;
+    const skip = !askedIn(a[0]).includes(i);
+    pdf.fields.push({ kind: 'pick', name: `Frage ${i + 1}`, tip: `Frage ${i + 1}: ${f.q} Antworten: ${f.a.map(([t, n]) => `${t} (${n})`).join(', ')}`, page: p, value: skip || a[i] == null ? undefined : String(a[i]), spots: f.a.map(([t, n], k) => {
+      const y = doc.y + k * row; if (k % 2 === 0) pdf.rect(L + 18, y, R - L - 18, row, GREY);
+      pdf.text(L + 46, y + 12.8, t, 10.5); pdf.text(R - 8, y + 12.8, String(n), 10.5, { bold: true, align: 'right' });
+      return { x: L + 25, y: y + 2.5, d: 13, value: String(n) };
+    }) });
+    doc.y += f.a.length * row + 9;
+  });
+  const sum = a.length ? sumOf(a) : null;
+  doc.need(220); doc.gap(4); pdf.text(L, doc.y + 17, 'Punkte zusammen', 12, { bold: true }); pdf.fields.push({ kind: 'text', name: 'Punkte', tip: 'Summe der Punkte aus allen Fragen', page: at(), x: L + 120, y: doc.y, w: 64, h: 24, value: sum === null ? undefined : String(sum), sum: AUDIT.map((_, i) => `Frage ${i + 1}`) }); doc.y += 32;
+  doc.para('Rechnet dein Programm nicht mit, zähl die Punkte bitte selbst zusammen.', 10, SOFT); doc.gap(4);
+  const safe = resultOf({ kind: 'audit', points: 15 }).safe!;
+  for (const [t, n] of [['1 bis 7 Punkte', 1], ['8 bis 14 Punkte', 8], ['15 bis 40 Punkte', 15]] as const) { const r = resultOf({ kind: 'audit', points: n }); doc.need(44); pdf.text(L, doc.y + 11, `${t}: ${r.word}`, 10.5, { bold: true }); doc.y += 15; doc.para(r.text, 10.5); doc.gap(4); }
+  doc.need(60); doc.para(safe, 10.5); doc.gap(4);
+  doc.para(`${ONLY} Sucht- und Drogen-Hotline 01806 313031, rund um die Uhr (20 Cent je Anruf, mobil bis 60 Cent).`, 10.5); doc.gap(6);
+  doc.para('AUDIT: Alcohol Use Disorders Identification Test der Weltgesundheitsorganisation (WHO). Als WHO-Instrument ist er gemeinfrei. Deutsche Fassung Lübeck, Einteilung nach auditscreen.org. Saunders, Aasland, Babor, de la Fuente, Grant: Addiction 1993; 88: 791–804.', 9, SOFT);
+  return doc.out(`AUDIT_Fragebogen${o.day && a.length ? `_${o.day}` : '_leer'}.pdf`, 'AUDIT – Fragebogen zum Alkohol', `ES-zen · erstellt am ${stampOf(now)}`);
 }
 const rulesOut = (doc: Doc, p: D.Profile) => p.rules.list.forEach((r, i) => { doc.need(30); doc.pdf.text(L + 18, doc.y + 11.4, `${i + 1}.`, 12, { bold: true, align: 'right', color: doc.accent }); doc.para(r.text.trim(), 12, INK, L + 28, R - L - 28); doc.gap(8); });
 /** Alle Workbooks mit allen Einträgen, auch ohne Datum, danach die Spielregeln – jedes beginnt auf einer neuen Seite */

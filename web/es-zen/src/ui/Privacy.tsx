@@ -30,7 +30,9 @@ export function PrivacySheet(props: { onClose: () => void; onBack?: () => void }
         <p>Das entsteht nur, wenn du es auslöst oder einen Ordner verbindest. Diese Dateien sind nicht verschlüsselt. Wohin du sie legst oder wem du sie schickst, entscheidest du.</p>
         <h3>Gesundheitsdaten und „Gewohnheiten“</h3>
         <p>Vieles in ES-zen sagt etwas über deine Gesundheit und ist deshalb besonders geschützt (Art. 9 DSGVO). Du trägst es freiwillig und für dich selbst ein.</p>
-        <p>Für den Bereich „Gewohnheiten“ fragt ES-zen vorher ausdrücklich nach deiner Einwilligung (Art. 9 Abs. 2 lit. a DSGVO). Du kannst sie jederzeit zurücknehmen: im Bereich unter „Einstellen“. Dann wird alles aus diesem Bereich gelöscht, mit Abgleich auch auf deinen anderen Geräten und in allen älteren Ständen bei GitHub. Was bis dahin geschah, bleibt rechtmäßig.</p>
+        <p>Für den Bereich „Gewohnheiten“ fragt ES-zen vorher ausdrücklich nach deiner Einwilligung (Art. 9 Abs. 2 lit. a DSGVO). Du kannst sie jederzeit zurücknehmen: im Bereich unter „Einstellen“. Von Fragebögen merkt sich ES-zen nur Tag und Punkte, nie die Antworten. Nimmst du die Einwilligung zurück, wird alles aus diesem Bereich gelöscht, mit Abgleich auch auf deinen anderen Geräten und in allen älteren Ständen bei GitHub. Was bis dahin geschah, bleibt rechtmäßig.</p>
+        <h3>Links nach draußen</h3>
+        <p>Quellen und die Fragebögen Fagerström und ASSIST stehen auf anderen Webseiten. Erst wenn du einen solchen Link antippst, erfährt deren Betreiber deine IP-Adresse und was du dort eingibst. ES-zen schickt nichts mit.</p>
         <h3>Löschen und mitnehmen</h3>
         <p>Jeden Eintrag und das ganze Profil kannst du selbst löschen. Mitnehmen kannst du alles im Menü unter „Als Datei sichern“. Löschst du ein Profil oder beendest den Abgleich, bleibt das Gist in deinem GitHub-Konto, bis du es dort löschst. Wie lange GitHub Gelöschtes noch in eigenen Sicherungen hält, steht in dessen Datenschutzerklärung.</p>
         <h3>Deine Rechte</h3>

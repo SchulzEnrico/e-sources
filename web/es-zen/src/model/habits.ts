@@ -11,7 +11,7 @@ import type { Profile } from './data';
 export type GroupId = 'alk' | 'nik' | 'vape' | 'koff' | 'can' | 'schmerz' | 'kombi' | 'opi' | 'benzo' | 'nase' | 'med' | 'ghb' | 'droge' | 'eigen';
 export interface Group { id: GroupId; name: string; hint: string; /** gezählt wird in … ; ohne = keine Menge */ unit?: [string, string]; max?: number; step?: number; /** Medikament: nur die Gruppe ist Pflicht (S6) */ med?: true }
 export const GROUPS: Group[] = [
-  { id: 'alk', name: 'Alkohol', hint: 'Bier, Wein, Sekt, Schnaps', unit: ['Getränk', 'Getränke'], max: 20, step: 0.5 },
+  { id: 'alk', name: 'Alkohol', hint: 'Bier, Wein, Sekt, Schnaps und andere Spirituosen', unit: ['Getränk', 'Getränke'], max: 20, step: 0.5 },
   { id: 'nik', name: 'Zigaretten', hint: 'auch selbst gedreht', unit: ['Stück', 'Stück'], max: 80 },
   { id: 'vape', name: 'Vape', hint: 'E-Zigarette, Nikotinbeutel', unit: ['Mal', 'Mal'], max: 80 },
   { id: 'koff', name: 'Koffein', hint: 'zum Beispiel Tabletten oder Pulver', unit: ['Portion', 'Portionen'], max: 20, step: 0.5 },
@@ -28,23 +28,49 @@ export const GROUPS: Group[] = [
 ];
 export const groupOf = (id: string): Group => GROUPS.find((g) => g.id === id)!;
 
+/** Übliche Werte bei Cannabis, beim Eintragen schon ausgefüllt */
+export type Weed = Pick<Habit, 'gr' | 'thc' | 'cbd'>;
+export const cleanWeed = (x: unknown): Weed | undefined => { if (!isObj(x)) return undefined; const gr = num(x.gr, 0.01, 50), thc = num(x.thc, 0, 100), cbd = num(x.cbd, 0, 100); const o = { ...(gr !== undefined ? { gr } : {}), ...(thc !== undefined ? { thc } : {}), ...(cbd !== undefined ? { cbd } : {}) }; return Object.keys(o).length ? o : undefined; };
+export const WAYS = ['geraucht', 'vaporisiert', 'gegessen'] as const;
+export type Way = (typeof WAYS)[number];
+/** Ergebnis eines Fragebogens: nur Tag und Punkte, nie die Antworten. `gone` = gelöscht, nur die Kennung bleibt */
+export type TestId = 'audit' | 'fager' | 'assist';
+export interface Test { id: string; kind: TestId; day: string; points: number; /** Stoff beim ASSIST */ sub?: string; created: number; changed?: number; gone?: true }
+
 /** `ml`/`vol` je Getränk bei Alkohol, `mg` je Portion bei Koffein */
 export interface HabitTile { id: string; group: GroupId; name: string; ml?: number; vol?: number; mg?: number }
-export interface Habit { id: string; day: string; time: string; group: GroupId; name: string; /** Anzahl; fehlt bei Medikamenten und Drogen */ n?: number; ml?: number; vol?: number; mg?: number; /** Menge in eigenen Worten (nur Medikamente) */ dose?: string; /** ärztlich verordnet */ rx?: true; note?: string; created: number; changed?: number }
-export interface HabitSet { /** Einwilligung: wann und zu welchem Text */ ok?: { at: number; v: number }; /** alles bis hierhin ist gelöscht (ms) */ wiped?: number; tiles?: HabitTile[]; /** Einordnung und Hinweise aus – die Warnung beim Mischen bleibt */ plain?: true; /** gelesene Hinweise: Schlüssel → Tag */ seen?: Record<string, string>; changed?: number }
+export interface Habit { id: string; day: string; time: string; group: GroupId; name: string; /** Anzahl; fehlt bei Medikamenten und Drogen */ n?: number; ml?: number; vol?: number; mg?: number; /** Menge in eigenen Worten (nur Medikamente) */ dose?: string; /** Cannabis: wie genommen (Enrico 17.12. 16:53) */ way?: Way; /** Cannabis: Gramm je Mal, THC und CBD in % (Enrico 17.12. 16:56) */ gr?: number; thc?: number; cbd?: number; /** ärztlich verordnet */ rx?: true; note?: string; created: number; changed?: number }
+export interface HabitSet { /** Einwilligung: wann und zu welchem Text */ ok?: { at: number; v: number }; /** alles bis hierhin ist gelöscht (ms) */ wiped?: number; tiles?: HabitTile[]; /** Einordnung und Hinweise aus – die Warnung beim Mischen bleibt */ plain?: true; /** gelesene Hinweise und angebotene Fragebögen: Schlüssel → Tag */ seen?: Record<string, string>; /** Ergebnisse der Fragebögen (screen.ts) */ tests?: Test[]; /** Ziel: so viele Tage ohne Alkohol in 7 Tagen */ free?: number; /** übliche Werte bei Cannabis */ weed?: Weed; changed?: number }
 /** Ändert sich der Text der Einwilligung inhaltlich, steigt die Zahl – dann wird neu gefragt */
 export const CONSENT = 1;
 
 const t = (id: string, group: GroupId, name: string, o: Partial<HabitTile> = {}): HabitTile => ({ id, group, name, ...o });
 export const PRESETS: HabitTile[] = [
-  t('bier', 'alk', 'Bier 0,33 l', { ml: 330, vol: 5 }), t('wein', 'alk', 'Wein 0,15 l', { ml: 150, vol: 12 }), t('zig', 'nik', 'Zigarette'), t('vape', 'vape', 'Vape'), t('koff', 'koff', 'Koffein 100 mg', { mg: 100 }),
+  t('bier', 'alk', 'Bier', { ml: 330, vol: 5 }), t('wein', 'alk', 'Wein', { ml: 150, vol: 12 }), t('schnaps', 'alk', 'Schnaps', { ml: 20, vol: 38 }), t('zig', 'nik', 'Zigarette'), t('vape', 'vape', 'Vape'), t('koff', 'koff', 'Koffein', { mg: 100 }),
   t('can', 'can', 'Cannabis'), t('schmerz', 'schmerz', 'Schmerzmittel'), t('benzo', 'benzo', 'Schlaf- und Beruhigungsmittel'), t('nase', 'nase', 'Nasenspray'),
-  t('bier5', 'alk', 'Bier 0,5 l', { ml: 500, vol: 5 }), t('sekt', 'alk', 'Sekt 0,1 l', { ml: 100, vol: 11 }), t('schnaps', 'alk', 'Schnaps 2 cl', { ml: 20, vol: 38 }),
+  t('sekt', 'alk', 'Sekt', { ml: 100, vol: 11 }),
   t('kombi', 'kombi', 'Kombinierte Schmerzmittel'), t('opi', 'opi', 'Opioide'), t('med', 'med', 'Anderes Medikament'), t('ghb', 'ghb', 'GHB oder GBL'), t('droge', 'droge', 'Andere Droge'),
 ];
-/** S3: das steht ab Werk bereit */
-export const START = PRESETS.slice(0, 9);
-export const tilesOf = (p: Pick<Profile, 'habitSet'>): HabitTile[] => p.habitSet?.tiles ?? START;
+/** S3: das steht ab Werk bereit; Schnaps seit A364 (Enrico 17.12. 16:52) */
+export const START = PRESETS.slice(0, 10);
+/**
+ * A364 (Enrico 17.12. 16:50): Auf der Kachel steht nur der Name, Größe und Stärke wählt man erst im Fenster. Gespeicherte Kacheln aus A363 („Bier
+ * 0,33 l“) bekommen hier den neuen Namen; „Bier 0,5 l“ ist jetzt eine Größe von „Bier“.
+ */
+export function tilesOf(p: Pick<Profile, 'habitSet'>): HabitTile[] {
+  const l = (p.habitSet?.tiles ?? START).map((x) => PRESETS.find((y) => y.id === (x.id === 'bier5' ? 'bier' : x.id)) ?? x);
+  return l.filter((x, i) => l.findIndex((y) => y.id === x.id) === i);
+}
+/** Übliche Größen (ml, beim Koffein mg) zum Antippen */
+const SIZES: Record<string, number[]> = { bier: [200, 330, 500, 1000], wein: [100, 150, 200, 250], sekt: [100, 200], schnaps: [20, 40], koff: [50, 80, 100, 200] };
+/** Fertige Kachel zu einer Kachel oder einem Eintrag, auch zu alten Namen mit Größe; eigene Kacheln haben ihre feste Größe */
+export const presetOf = (x: Pick<HabitTile, 'id' | 'group' | 'name'>): HabitTile | undefined => PRESETS.find((y) => y.id === x.id) ?? (x.id ? undefined : PRESETS.find((y) => SIZES[y.id] && y.group === x.group && (x.name === y.name || x.name.startsWith(`${y.name} `))));
+export const sizesOf = (x: Pick<HabitTile, 'id' | 'group' | 'name'>): number[] => SIZES[presetOf(x)?.id ?? ''] ?? [];
+/** Zuletzt gewählte Größe und Stärke – beim nächsten Mal schon eingestellt */
+export function lastSize(p: Pick<Profile, 'habits'>, x: HabitTile): Pick<HabitTile, 'ml' | 'vol' | 'mg'> {
+  const h = (p.habits ?? []).filter((y) => presetOf({ id: '', group: y.group, name: y.name })?.id === x.id && (y.ml || y.mg)).sort((a, b) => b.created - a.created)[0];
+  return h ? { ml: h.ml, vol: h.vol, mg: h.mg } : { ml: x.ml, vol: x.vol, mg: x.mg };
+}
 export const agreed = (p: Pick<Profile, 'habitSet'>): boolean => p.habitSet?.ok?.v === CONSENT;
 
 const setOf = (x: HabitSet): HabitSet | undefined => { const y = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined)) as HabitSet; return Object.keys(y).length ? y : undefined; };
@@ -66,6 +92,10 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 const num = (x: unknown, lo: number, hi: number): number | undefined => (typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi ? x : undefined);
 const known = (x: unknown): boolean => GROUPS.some((g) => g.id === x);
 const amounts = (x: Record<string, unknown>) => { const ml = num(x.ml, 1, 5000), vol = num(x.vol, 0.1, 96), mg = num(x.mg, 1, 2000); return { ...(ml && vol ? { ml, vol } : {}), ...(mg ? { mg } : {}) }; };
+const cleanTests = (x: unknown, wiped = 0): Test[] | undefined => {
+  const l = (Array.isArray(x) ? x : []).filter((t) => isObj(t) && typeof t.id === 'string' && ['audit', 'fager', 'assist'].includes(String(t.kind)) && num(t.points, 0, 40) !== undefined && (Number(t.created) || 0) > wiped && (t.gone === true || /^\d{4}-\d{2}-\d{2}$/.test(String(t.day))) && (t.gone === true || t.kind !== 'assist' || typeof t.sub === 'string')) as unknown as Test[];
+  return l.length ? l : undefined;
+};
 export function cleanSet(x: unknown): HabitSet | undefined {
   if (!isObj(x)) return undefined;
   const wiped = num(x.wiped, 1, 1e14); const ok = isObj(x.ok) && num(x.ok.at, 1, 1e14) && num(x.ok.v, 1, 99) ? { at: Number(x.ok.at), v: Number(x.ok.v) } : undefined;
@@ -73,20 +103,22 @@ export function cleanSet(x: unknown): HabitSet | undefined {
   if (!valid) return setOf({ wiped }); // ohne Einwilligung bleibt nur die Löschmarke
   const tiles = Array.isArray(x.tiles) ? x.tiles.filter((y) => isObj(y) && typeof y.id === 'string' && typeof y.name === 'string' && known(y.group)).map((y) => ({ id: y.id, group: y.group, name: y.name, ...amounts(y) }) as HabitTile) : undefined;
   const seen = isObj(x.seen) ? (Object.fromEntries(Object.entries(x.seen).filter(([, v]) => typeof v === 'string')) as Record<string, string>) : undefined;
-  return setOf({ ok: valid, wiped, tiles, plain: x.plain === true ? true : undefined, seen: seen && Object.keys(seen).length ? seen : undefined, changed: num(x.changed, 1, 1e14) });
+  return setOf({ ok: valid, wiped, tiles, plain: x.plain === true ? true : undefined, seen: seen && Object.keys(seen).length ? seen : undefined, tests: cleanTests(x.tests, wiped), free: num(x.free, 1, 7), weed: cleanWeed(x.weed), changed: num(x.changed, 1, 1e14) });
 }
 /** Braucht die geprüften Einstellungen: ohne Einwilligung und vor der Löschmarke bleibt nichts */
 export function cleanHabits(x: unknown, set: HabitSet | undefined): Habit[] | undefined {
   if (!set?.ok || !Array.isArray(x)) return undefined;
   const l = x.filter((h) => isObj(h) && typeof h.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(String(h.day)) && known(h.group) && typeof h.name === 'string' && (Number(h.created) || 0) > (set.wiped ?? 0)) as Record<string, unknown>[];
-  return l.length ? l.map(({ ml: _a, vol: _b, mg: _c, n, rx, ...h }) => ({ ...h, ...amounts({ ml: _a, vol: _b, mg: _c }), ...(num(n, 0.01, 1000) ? { n } : {}), ...(rx === true ? { rx } : {}), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h.time)) ? h.time : '', created: Number(h.created) || 0 }) as Habit) : undefined;
+  return l.length ? l.map(({ ml: _a, vol: _b, mg: _c, n, rx, way, gr, thc, cbd, ...h }) => ({ ...h, ...amounts({ ml: _a, vol: _b, mg: _c }), ...(num(n, 0.01, 1000) ? { n } : {}), ...(rx === true ? { rx } : {}), ...(h.group === 'can' && WAYS.includes(way as Way) ? { way } : {}), ...(h.group === 'can' ? cleanWeed({ gr, thc, cbd }) : {}), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h.time)) ? h.time : '', created: Number(h.created) || 0 }) as Habit) : undefined;
 }
+/** Je Ergebnis gilt der neuere Stand; ein gelöschtes kommt nicht zurück */
+export function mergeTests(a: Test[] = [], b: Test[] = []): Test[] { const m = new Map(a.map((t) => [t.id, t])); for (const t of b) { const o = m.get(t.id); if (!o || (!o.gone && (t.changed ?? t.created) > (o.changed ?? o.created))) m.set(t.id, t); } return [...m.values()].sort((x, y) => x.created - y.created || (x.id < y.id ? -1 : 1)); }
 /** Beide Geräte haben die Einstellungen geändert: die spätere Löschung gilt immer, sonst der neuere Stand */
 export function mergeSet(a: HabitSet, b: HabitSet): HabitSet {
   const wiped = Math.max(a.wiped ?? 0, b.wiped ?? 0) || undefined;
   const [x, y] = (b.changed ?? 0) > (a.changed ?? 0) ? [b, a] : [a, b];
   const ok = [x.ok, y.ok].filter((o) => o && o.at > (wiped ?? 0)).sort((m, n) => n!.at - m!.at)[0];
-  return cleanSet({ ...y, ...x, ok, wiped, seen: { ...y.seen, ...x.seen } }) ?? {};
+  return cleanSet({ ...y, ...x, plain: x.plain, free: x.free, weed: x.weed, ok, wiped, seen: { ...y.seen, ...x.seen }, tests: mergeTests(x.tests, y.tests) }) ?? {};
 }
 /**
  * Datei laden oder Profile zusammenlegen: Gewohnheiten kommen nur mit, wenn hier eine Einwilligung gilt (`trust`: beide Seiten
@@ -101,8 +133,9 @@ export function takeHabits(into: Profile, here: Profile, file: Pick<Profile, 'ha
   // Wer Gelöschtes bewusst wieder lädt, bekommt es zurück: neu datiert, damit die Löschmarke es nicht gleich wieder nimmt
   const after = p.habitSet!.wiped ?? 0; const m = new Map((p.habits ?? []).map((x) => [x.id, x])); const at = (x: Habit) => x.changed ?? x.created;
   for (const x of file.habits ?? []) { const y = m.get(x.id); if (!y || at(x) > at(y)) m.set(x.id, x.created > after ? x : { ...x, created: after + 1 }); }
-  const tiles = [...tilesOf(p), ...(file.habitSet?.tiles ?? []).filter((x) => !tilesOf(p).some((y) => y.id === x.id))];
-  return { ...p, ...(m.size ? { habits: [...m.values()] } : {}), habitSet: { ...p.habitSet, ...(p.habitSet!.tiles || file.habitSet?.tiles ? { tiles } : {}) } };
+  const tests = mergeTests(p.habitSet!.tests, (file.habitSet?.tests ?? []).filter((t) => !t.gone).map((t) => (t.created > after ? t : { ...t, created: after + 1 })));
+  const tiles = [...tilesOf(p), ...(file.habitSet?.tiles ? tilesOf(file) : []).filter((x) => !tilesOf(p).some((y) => y.id === x.id))];
+  return { ...p, ...(m.size ? { habits: [...m.values()] } : {}), habitSet: { ...p.habitSet, ...(tests.length ? { tests } : {}), ...(p.habitSet!.tiles || file.habitSet?.tiles ? { tiles } : {}) } };
 }
 /** Alter Stand kommt zurück (Rückgängig beim Abgleich): Gelöschtes bleibt trotzdem gelöscht */
 export function keepWiped(old: Profile, wiped: number | undefined): Profile {

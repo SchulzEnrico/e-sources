@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as A from '../model/aims';
 import * as D from '../model/data';
+import { usesOf } from '../model/habitRate';
+import { agreed, editSet } from '../model/habits';
+import { GATE, freeGate } from '../model/screen';
 import { update } from '../model/store';
 import { Sheet } from './Sheet';
 import { Wheel } from './Wheel';
@@ -10,12 +13,12 @@ import { Wheel } from './Wheel';
 const R = 42; const LEN = 2 * Math.PI * R;
 function Ring({ x }: { x: A.Step }) {
   return (
-    <li className={`ring c-${x.aim.id}${x.done ? ' is-done' : ''}`} aria-label={`${x.aim.name}: ${x.aim.show(x.has)} von ${x.aim.show(x.want)}, ${x.left}`}>
+    <li className={`ring c-${x.aim.id === 'frei' ? 'habits' : x.aim.id}${x.done ? ' is-done' : ''}`} aria-label={`${x.aim.name}: ${x.aim.show(x.has)} von ${x.aim.show(x.want)}, ${x.left}`}>
       <span className="ring__pic" aria-hidden="true">
         <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={R} className="ring__track" />{x.part > 0 && <circle cx="50" cy="50" r={R} className="ring__arc" strokeDasharray={`${LEN * x.part} ${LEN}`} />}</svg>
         {x.done ? <Icon name="check" size={34} /> : <b>{Math.floor(x.part * 100)}<small>%</small></b>}
       </span>
-      <span aria-hidden="true"><b>{x.aim.name}</b><small>{x.aim.show(x.has)} von {x.aim.show(x.want)}</small><em>{x.left}</em></span>
+      <span aria-hidden="true"><b>{x.aim.name}</b><small>{x.aim.show(x.has)} von {x.aim.show(x.want)}{x.aim.id === 'frei' ? ' in 7 Tagen' : ''}</small><em>{x.left}</em></span>
     </li>
   );
 }
@@ -23,7 +26,7 @@ function Ring({ x }: { x: A.Step }) {
 export function AimBoard(props: { state: D.State; profile: D.Profile; day: string; today: string; small?: boolean; /** in Woche, Monat …: dazusagen, dass die Ringe für heute gelten */ label?: string }) {
   const { profile: p, day } = props;
   const [edit, setEdit] = useState(false);
-  const l = A.steps(props.state, p, day);
+  const l = A.steps(props.state, p, day, props.today);
   const now = day === props.today;
   const all = l.length > 0 && l.every((x) => x.done);
   if (props.small && !l.length) return null;
@@ -43,14 +46,15 @@ export function AimBoard(props: { state: D.State; profile: D.Profile; day: strin
           <button type="button" className="go" onClick={() => setEdit(true)}>Tagesziele wählen</button>
         </>
       )}
-      {edit && <AimsSheet profile={p} onClose={() => setEdit(false)} />}
+      {edit && <AimsSheet state={props.state} profile={p} today={props.today} onClose={() => setEdit(false)} />}
     </section>
   );
 }
 
-export function AimsSheet(props: { profile: D.Profile; onClose: () => void }) {
-  const p = props.profile;
-  const set = (id: A.AimId, n: number | undefined) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, aims: A.cleanAims({ ...x.aims, [id]: n }) })));
+export function AimsSheet(props: { state: D.State; profile: D.Profile; today: string; onClose: () => void }) {
+  const p = props.profile; const gate = agreed(p) ? freeGate(p, usesOf(props.state, p), props.today) : null; const free = p.habitSet?.free;
+  const setFree = (n: number | undefined) => update((s) => D.editProfile(s, p.id, (x) => editSet(x, { free: n })));
+  const set = (id: keyof A.Aims, n: number | undefined) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, aims: A.cleanAims({ ...x.aims, [id]: n }) })));
   return (
     <Sheet title="Tagesziele" sub="Du bestimmst, was zählt" onClose={props.onClose} foot={<button type="button" className="go" onClick={props.onClose}>Fertig</button>}>
       <p className="hint hint--left">Jedes Ziel ist ein „mindestens“. Fang lieber klein an, ändern geht jederzeit. Hat dir dein Arzt etwas anderes gesagt, gilt das.</p>
@@ -64,6 +68,14 @@ export function AimsSheet(props: { profile: D.Profile; onClose: () => void }) {
           </div>
         );
       })}
+      {gate && (
+        <div className="aimset c-habits">
+          {gate === 'ok' ? <label className="check"><input type="checkbox" checked={!!free} onChange={(e) => setFree(e.target.checked ? A.FREE.start : undefined)} /> <b>{A.FREE.name}</b></label> : <p><b>{A.FREE.name}</b></p>}
+          <p className="hint hint--left">{gate === 'ok' ? A.FREE.hint : GATE[gate]}</p>
+          {gate === 'ok' && free && <Wheel short label={A.FREE.ask} values={A.FREE.values} value={free} format={(v) => `mindestens ${v} von 7 Tagen`} onChange={setFree} />}
+          {gate === 'ok' && <p className="hint hint--left">Trinkst du seit Längerem viel, hör nicht plötzlich auf. Sprich vorher mit deiner Praxis.</p>}
+        </div>
+      )}
     </Sheet>
   );
 }
@@ -71,7 +83,7 @@ export function AimsSheet(props: { profile: D.Profile; onClose: () => void }) {
 /** Woche, Monat …: je Ziel die Tage, an denen es erreicht ist */
 export function AimDays(props: { state: D.State; profile: D.Profile; days: string[]; show: (d: string) => string }) {
   const { profile: p, days } = props;
-  const on = A.AIMS.filter((a) => p.aims?.[a.id]);
+  const on = [...A.AIMS, A.FREE].filter((a) => A.wantOf(props.state, p, a.id));
   if (!on.length) return null;
   return (
     <section className="aimdays" aria-label="Ziele im Zeitraum">
@@ -79,9 +91,9 @@ export function AimDays(props: { state: D.State; profile: D.Profile; days: strin
       {on.map((a) => {
         const r = A.reached(props.state, p, days, a.id);
         return (
-          <div key={a.id} className={`aimday c-${a.id}`}>
+          <div key={a.id} className={`aimday c-${a.id === 'frei' ? 'habits' : a.id}`}>
             <p><b>{a.name}</b><span>{r.days} von {days.length} Tagen{r.more ? ` · ${r.more} mehr als davor` : ''}</span></p>
-            <div className="aimday__row" aria-hidden="true">{days.length <= 31 ? r.parts.map((x, i) => <i key={days[i]} title={`${props.show(days[i]!)}: ${x >= 1 ? 'geschafft' : `${Math.floor(x * 100)} %`}`} className={x >= 1 ? 'is-done' : undefined}><i style={{ height: `${x * 100}%` }} /></i>) : <span className="aimday__bar"><i style={{ width: `${(r.days / days.length) * 100}%` }} /></span>}</div>
+            <div className="aimday__row" aria-hidden="true">{days.length <= 31 ? r.parts.map((x, i) => <i key={days[i]} title={`${props.show(days[i]!)}: ${x >= 1 ? (a.id === 'frei' ? 'ohne Alkohol' : 'geschafft') : a.id === 'frei' ? '' : `${Math.floor(x * 100)} %`}`} className={x >= 1 ? 'is-done' : undefined}><i style={{ height: `${x * 100}%` }} /></i>) : <span className="aimday__bar"><i style={{ width: `${(r.days / days.length) * 100}%` }} /></span>}</div>
           </div>
         );
       })}

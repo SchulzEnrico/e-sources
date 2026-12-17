@@ -4,12 +4,14 @@ import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import * as R from '../model/habitRate';
 import * as H from '../model/habits';
+import * as T from '../model/screen';
 import { update } from '../model/store';
 import { connOf, wipeHabits } from '../model/sync';
 import { de, range, typedNumber } from '../model/units';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
-import { Sheet } from './Sheet';
+import type { Ask } from './Screen';
+import { Chips, Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
@@ -29,19 +31,21 @@ export function MixNote({ mix }: { mix: R.Mix | null }) {
   );
 }
 /** Früher Hinweis (S7), einmal, unter dem Eintrag, der ihn auslöst */
-export function HintRow(props: { profile: D.Profile; hint: R.Hint; day: string; onHelp: () => void }) {
-  const { hint: h } = props;
+export function HintRow(props: { profile: D.Profile; hint: R.Hint; day: string; onHelp: () => void; onTest: (a: Ask) => void }) {
+  const { hint: h } = props; const test = T.offer(props.profile, h.group, props.day);
+  const read = () => edit(props.profile.id, (p) => H.editSet(p, { seen: test ? T.offered(R.ack(p, h, props.day), h.group, props.day) : R.ack(p, h, props.day) }));
   return (
     <li className="row row--hint" role="note" data-fb="Hinweis Gewohnheiten">
       <p><b>{h.title}</b></p><p>{h.text}</p>
       {h.source && <p className="hint hint--left">Quelle: <Src s={h.source} />. Ob jemand abhängig ist, stellt nur eine Ärztin oder ein Arzt fest.</p>}
-      <div><button type="button" className="btn" onClick={() => edit(props.profile.id, (p) => H.editSet(p, { seen: R.ack(p, h, props.day) }))}><Icon name="check" size={16} /> Gelesen</button>{h.help && <button type="button" className="link" onClick={props.onHelp}>Hilfe und Beratung</button>}</div>
+      {test && <p>Möchtest du es genauer wissen? Der {T.bogenOf(test.id).name} hilft beim Einschätzen.</p>}
+      <div><button type="button" className="btn" onClick={read}><Icon name="check" size={16} /> Gelesen</button>{test && <button type="button" className="btn" onClick={() => { read(); props.onTest(test); }}>Fragebogen ansehen</button>}{h.help && <button type="button" className="link" onClick={props.onHelp}>Hilfe und Beratung</button>}</div>
     </li>
   );
 }
 export function HabitRow(props: { habit: H.Habit; fresh: boolean; onOpen: () => void }) {
   const { habit: h } = props; const g = R.gramsIn(h); const much = R.habitAmount(h);
-  const small = ['Gewohnheiten', h.name !== H.groupOf(h.group).name && H.groupOf(h.group).med ? H.groupOf(h.group).name : '', h.rx && 'ärztlich verordnet', g ? `rund ${de(Math.round(g))} g Alkohol` : ''].filter(Boolean).join(' · ');
+  const small = ['Gewohnheiten', h.name !== H.groupOf(h.group).name && H.groupOf(h.group).med ? H.groupOf(h.group).name : '', h.way, R.weedText(h), h.rx && 'ärztlich verordnet', h.ml && !/\d (l|cl)$/.test(h.name) ? `je ${R.sizeText(h.ml)}` : '', h.mg && !/mg$/.test(h.name) ? `je ${de(h.mg)} mg` : '', g ? `rund ${de(Math.round(g))} g Alkohol` : ''].filter(Boolean).join(' · ');
   return <li className={props.fresh ? 'row is-fresh' : 'row'} id={`e-${h.id}`}><button type="button" onClick={props.onOpen} aria-label={`${h.time || 'ohne Uhrzeit'}, ${h.name}${much ? `, ${much}` : ''}, ${small} – ändern`}><span className="row__time">{h.time || '–'}</span><span className="row__what"><b>{h.name}</b><small>{small}</small>{h.note && <small className="row__note">{h.note}</small>}</span><span className="row__qty">{much}</span></button></li>;
 }
 
@@ -54,9 +58,9 @@ export function HabitAsk(props: { profile: D.Profile; onPrivacy: () => void; onN
       <p>Hier kannst du festhalten, was sonst leicht untergeht: Alkohol, Zigaretten, Koffein, Medikamente und anderes. ES-zen zählt mit und sagt dir früh, ab wann es ungesund werden kann.</p>
       <p>Das sind besonders geschützte Gesundheitsdaten. Deshalb braucht ES-zen vorher dein Ja.</p>
       <ul className="plain">
-        <li><b>Was gespeichert wird:</b> was du einträgst, mit Tag, und wenn du magst mit Uhrzeit, Menge und Notiz. Bei Medikamenten reicht die Gruppe. Nach Grund oder Diagnose fragt ES-zen nie. Bier, Wein und Kaffee aus „Trinken“ zählen hier mit.</li>
+        <li><b>Was gespeichert wird:</b> was du einträgst, mit Tag, und wenn du magst mit Uhrzeit, Menge und Notiz. Bei Medikamenten reicht die Gruppe. Nach Grund oder Diagnose fragt ES-zen nie. Von Fragebögen nur Tag und Punkte, und nur, wenn du „Merken“ antippst. Bier, Wein und Kaffee aus „Trinken“ zählen hier mit.</li>
         <li><b>Wo:</b> {sync ? 'auf deinen Geräten, dazu verschlüsselt im Abgleich in deinem eigenen GitHub-Konto.' : 'nur auf diesem Gerät. Richtest du später den Abgleich ein, auch verschlüsselt in deinem eigenen GitHub-Konto.'}</li>
-        <li><b>Wer es sieht:</b> nur du. In einen verbundenen Ordner kommt dieser Bereich nie.</li>
+        <li><b>Wer es sieht:</b> nur du. In einen verbundenen Ordner kommt dieser Bereich nie, in Bericht und Tabellen nur, wenn du ihn dort antippst.</li>
         <li><b>Zurücknehmen:</b> jederzeit unter „Einstellen“. Dann wird alles aus diesem Bereich gelöscht.</li>
       </ul>
       <p className="hint hint--left">Das ist freiwillig, alles andere in ES-zen geht auch ohne. Bist du unter 16, müssen deine Eltern mit einverstanden sein.</p>
@@ -67,7 +71,7 @@ export function HabitAsk(props: { profile: D.Profile; onPrivacy: () => void; onN
 }
 
 // ---------------------------------------------------------------- Kacheln
-export function HabitTiles(props: { profile: D.Profile; onOpen: (t: H.HabitTile) => void; onSetup: () => void; onHelp: () => void }) {
+export function HabitTiles(props: { profile: D.Profile; onOpen: (t: H.HabitTile) => void; onSetup: () => void; onHelp: () => void; onTests: () => void }) {
   const l = H.tilesOf(props.profile);
   return (
     <>
@@ -78,6 +82,7 @@ export function HabitTiles(props: { profile: D.Profile; onOpen: (t: H.HabitTile)
       <p className="hint">Was schon unter „Trinken“ steht, zählt hier mit. Trag es nur einmal ein.</p>
       <div className="adds" role="group" aria-label="Gewohnheiten einstellen">
         <button type="button" className="add" onClick={props.onSetup}><Icon name="sliders" size={22} /><span><b>Einstellen</b><small>Kacheln wählen, eigene anlegen, Einwilligung und Löschen</small></span></button>
+        <button type="button" className="add" onClick={props.onTests}><Icon name="doc" size={22} /><span><b>Fragebögen</b><small>Einschätzen, ob etwas zur Abhängigkeit wird</small></span></button>
         <button type="button" className="add" onClick={props.onHelp}><Icon name="help" size={22} /><span><b>Hilfe und Beratung</b><small>Nummern, die rund um die Uhr erreichbar sind</small></span></button>
       </div>
     </>
@@ -90,24 +95,47 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   const steps = useMemo(() => { const l = g.unit ? range(g.step ?? 1, g.max ?? 20, g.step ?? 1) : []; return x?.n !== undefined && g.unit && !l.includes(x.n) ? [...l, x.n].sort((a, b) => a - b) : l; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [n, setN] = useState(x?.n ?? 1);
   const [time, setTime] = useState(x?.time || D.clock(new Date())); const [timed, setTimed] = useState(!!x?.time || (!x && day === props.today && !g.med));
-  const [name, setName] = useState(x && x.name !== g.name ? x.name : ''); const [dose, setDose] = useState(x?.dose ?? ''); const [rx, setRx] = useState(!!x?.rx);
+  const [name, setName] = useState(x && x.name !== g.name ? x.name : ''); const [dose, setDose] = useState(x?.dose ?? ''); const [rx, setRx] = useState(!!x?.rx); const [way, setWay] = useState<string>(x?.way ?? '');
   const [note, setNote] = useState(x?.note ?? ''); const [done, setDone] = useState(false);
-  const free = !!g.med || g.id === 'droge'; const size = { ...(tile.ml ? { ml: tile.ml, vol: tile.vol } : {}), ...(tile.mg ? { mg: tile.mg } : {}) };
+  const free = !!g.med || g.id === 'droge'; const sizes = H.sizesOf(tile); const koff = tile.group === 'koff';
+  // Größe und Alkoholgehalt stehen immer offen da (Enrico 17.12. 16:52); die Knöpfe füllen nur das Feld
+  const [first] = useState(() => (x || !sizes.length ? tile : H.lastSize(p, tile)));
+  const [many, setMany] = useState(() => { const v = koff ? first.mg : first.ml; return v ? de(v) : ''; }); const [vol, setVol] = useState(first.vol ? de(first.vol) : '');
+  const va = many.trim() ? typedNumber(many, 1, koff ? 2000 : 5000) : undefined; const vb = vol.trim() ? typedNumber(vol, 0.1, 96) : undefined;
+  const isAlk = tile.group === 'alk'; const half = isAlk && (va === undefined) !== (vb === undefined); const bad = (isAlk || koff) && (va === null || (isAlk && (vb === null || half)));
+  const size = bad ? {} : { ...(isAlk && va && vb ? { ml: va, vol: vb } : {}), ...(koff && va ? { mg: va } : {}) };
+  const isCan = g.id === 'can'; const [weed, setWeed] = useState<WeedText>(() => weedIn(x ?? p.habitSet?.weed ?? {})); const wv = weedOut(weed); const usual = p.habitSet?.weed;
+  const title = H.presetOf(tile)?.name ?? tile.name;
   const others = useUses(props.state, p).filter((u) => u.id !== x?.id);
   const mix = R.mixOf(others, day, { group: tile.group, rx });
   const alk = tile.group === 'alk' ? R.gramsIn({ ...size, n }) : null;
   const save = () => {
-    if (done) return; const id = x?.id ?? D.newId();
-    edit(p.id, (y) => H.putHabit(y, { id, day, group: tile.group, created: x?.created ?? Date.now(), name: free && name.trim() ? name.trim() : tile.name, ...size, ...(g.unit ? { n } : {}), ...(g.med && dose.trim() ? { dose: dose.trim() } : {}), ...(g.med && rx ? { rx: true as const } : {}), time: timed ? time : '', ...(note.trim() ? { note } : {}) }));
+    if (done) return; const bad = document.querySelector<HTMLElement>('dialog.sheet input[aria-invalid=true]'); if (bad) { bad.focus(); return; } const id = x?.id ?? D.newId();
+    edit(p.id, (y) => H.putHabit(y, { id, day, group: tile.group, created: x?.created ?? Date.now(), name: free && name.trim() ? name.trim() : sizes.length ? title : tile.name, ...size, ...(g.unit ? { n } : {}), ...(g.med && dose.trim() ? { dose: dose.trim() } : {}), ...(g.med && rx ? { rx: true as const } : {}), ...(isCan && way ? { way: way as H.Way } : {}), ...(isCan ? wv.v : {}), time: timed ? time : '', ...(note.trim() ? { note } : {}) }));
     setDone(true); window.setTimeout(() => props.onSaved(id), 450);
   };
   return (
-    <Sheet place={x ? 'Gewohnheit ändern' : 'Gewohnheit eintragen'} title={tile.name} sub={`${x ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
+    <Sheet place={x ? 'Gewohnheit ändern' : 'Gewohnheit eintragen'} title={title} sub={`${x ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
       foot={<button type="button" className="go" onClick={save}>{done ? (x ? 'Gespeichert ✓' : 'Eingetragen ✓') : x ? 'Speichern' : 'Eintragen'}</button>}>
       <MixNote mix={mix} />
-      {g.unit && <div className="wheels wheels--one"><Wheel autoFocus label="Menge" values={steps} value={n} format={(v) => `${de(v)} ${v <= 1 ? g.unit![0] : g.unit![1]}`} onChange={setN} type={{ max: g.max ?? 20, done: (v) => setN(g.step ? v : Math.max(1, Math.round(v))) }} /></div>}
-      {alk !== null && <p className="hint">Rund {de(Math.round(alk))} g reiner Alkohol, gerechnet mit {de(tile.vol!)} %</p>}
-      {tile.group === 'alk' && alk === null && <p className="hint">Ohne Größe und Stärke zählt nur, dass es Alkohol war, nicht wie viel.</p>}
+      {(isAlk || koff) && (
+        <fieldset className="chips chips--size"><legend>{koff ? 'Wie viel Koffein je Portion?' : 'Wie groß und wie stark?'}</legend>
+          {sizes.map((v) => <button key={v} type="button" className="chip" aria-pressed={va === v} onClick={() => setMany(de(v))}>{koff ? `${de(v)} mg` : R.sizeText(v)}</button>)}
+          <div className="nutri nutri--2">
+            <label className="field">{koff ? 'Koffein in mg' : 'Größe in ml'}<input inputMode="decimal" autoComplete="off" value={many} aria-invalid={va === null || (half && va === undefined)} placeholder={koff ? 'steht auf der Packung' : 'z. B. 330'} onChange={(e) => setMany(e.target.value)} /></label>
+            {isAlk && <label className="field">Alkohol in %<input inputMode="decimal" autoComplete="off" value={vol} aria-invalid={vb === null || (half && vb === undefined)} placeholder="steht auf der Flasche" onChange={(e) => setVol(e.target.value)} /></label>}
+          </div>
+          {bad && <p className="err" role="alert">{half ? 'Bitte beides angeben oder beides leer lassen.' : 'Bitte prüfen: Diese Zahl ist nicht möglich.'}</p>}
+        </fieldset>
+      )}
+      {g.unit && <div className="wheels wheels--one"><Wheel autoFocus label={g.unit[0] === 'Mal' ? 'Wie oft' : 'Menge'} values={steps} value={n} format={(v) => `${de(v)} ${v <= 1 ? g.unit![0] : g.unit![1]}`} onChange={setN} type={{ max: g.max ?? 20, done: (v) => setN(g.step ? v : Math.max(1, Math.round(v))) }} /></div>}
+      {alk !== null && <p className="hint">Rund {de(Math.round(alk))} g reiner Alkohol</p>}
+      {isAlk && !bad && alk === null && <p className="hint">Ohne Größe und Stärke zählt nur, dass es Alkohol war, nicht wie viel.</p>}
+      {g.id === 'can' && <Chips label="Wie hast du es genommen? (wenn du magst)" options={[...H.WAYS]} value={way} onChange={setWay} />}
+      {isCan && <WeedFields value={weed} onChange={setWeed} legend="Menge und Gehalt (wenn du magst)" />}
+      {isCan && R.thcIn({ ...wv.v, n }) !== null && <p className="hint">Darin sind rund {de(Math.round(R.thcIn({ ...wv.v, n })!))} mg THC</p>}
+      {isCan && !wv.bad && Object.keys(wv.v).length > 0 && (['gr', 'thc', 'cbd'] as const).some((k) => wv.v[k] !== usual?.[k]) && <button type="button" className="link link--wide" onClick={() => edit(p.id, (y) => H.editSet(y, { weed: wv.v }))}>Als meine üblichen Werte merken</button>}
+      {g.id === 'can' && way === 'gegessen' && !R.isCbd({ group: 'can', ...wv.v }) && <p className="hint hint--left">Gegessen wirkt es erst viel später und dann länger. Spürst du noch nichts, nimm nicht nach.</p>}
       {g.med && <p className="hint hint--left">Mehr als die Gruppe braucht es nicht. Alles Weitere ist freiwillig.</p>}
       {free && <label className="field">Name (wenn du magst)<input data-first="" value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>}
       {g.med && <label className="field">Menge (wenn du magst)<input value={dose} autoComplete="off" placeholder="so, wie du es nennst" onChange={(e) => setDose(e.target.value)} /></label>}
@@ -120,6 +148,31 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   );
 }
 
+type WeedText = Record<'gr' | 'thc' | 'cbd', string>;
+const WEED = [['gr', 'Menge in g', 0.01, 50], ['thc', 'THC in %', 0, 100], ['cbd', 'CBD in %', 0, 100]] as const;
+const weedIn = (w: H.Weed): WeedText => ({ gr: w.gr === undefined ? '' : de(w.gr), thc: w.thc === undefined ? '' : de(w.thc), cbd: w.cbd === undefined ? '' : de(w.cbd) });
+const weedOut = (t: WeedText): { v: H.Weed; bad: boolean } => { const l = WEED.map(([k, , lo, hi]) => [k, t[k].trim() ? typedNumber(t[k], lo, hi) : undefined] as const); return { v: Object.fromEntries(l.filter(([, n]) => n != null)) as H.Weed, bad: l.some(([, n]) => n === null) }; };
+/** Cannabis: Gramm, THC, CBD. Nur festhalten – ES-zen nennt dazu keine Grenze. */
+function WeedFields(props: { value: WeedText; onChange: (t: WeedText) => void; legend: string }) {
+  const bad = weedOut(props.value).bad;
+  return (
+    <fieldset className="chips"><legend>{props.legend}</legend>
+      <div className="nutri nutri--3">{WEED.map(([k, name, lo, hi]) => <label key={k} className="field">{name}<input inputMode="decimal" autoComplete="off" value={props.value[k]} aria-invalid={!!props.value[k].trim() && typedNumber(props.value[k], lo, hi) === null} onChange={(e) => props.onChange({ ...props.value, [k]: e.target.value })} /></label>)}</div>
+      {bad && <p className="err" role="alert">Bitte prüfen: Diese Zahl ist nicht möglich.</p>}
+    </fieldset>
+  );
+}
+function UsualWeed({ profile: p }: { profile: D.Profile }) {
+  const [t, setT] = useState(() => weedIn(p.habitSet?.weed ?? {}));
+  return (
+    <>
+      <h3>Cannabis: deine üblichen Werte</h3>
+      <p className="hint hint--left">Sie stehen beim Eintragen schon da und lassen sich dort jedes Mal ändern. THC und CBD stehen auf der Packung.</p>
+      <WeedFields legend="Je Mal" value={t} onChange={(n) => { setT(n); const o = weedOut(n); if (!o.bad) edit(p.id, (x) => H.editSet(x, { weed: Object.keys(o.v).length ? o.v : undefined })); }} />
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- Einstellen
 export function HabitSetup(props: { profile: D.Profile; onClose: () => void; onPrivacy: () => void; onWiped: (how: 'here' | 'all' | 'later') => void }) {
   const { profile: p } = props; const shown = H.tilesOf(p); const own = shown.filter((t) => !H.PRESETS.some((x) => x.id === t.id));
@@ -128,10 +181,11 @@ export function HabitSetup(props: { profile: D.Profile; onClose: () => void; onP
   return (
     <Sheet title="Gewohnheiten einstellen" sub="Was du mitzählst und wie ES-zen damit umgeht" onClose={props.onClose}>
       <fieldset className="choices"><legend>Was möchtest du mitzählen?</legend>
-        {H.PRESETS.map((t) => { const on = shown.some((x) => x.id === t.id); const g = H.groupOf(t.group); return <button key={t.id} type="button" className="pick" aria-pressed={on} onClick={() => flip(t)}><span>{t.name}<small>{t.vol ? `gerechnet mit ${de(t.vol)} % Alkohol` : g.hint}</small></span>{on && <Icon name="check" size={18} />}</button>; })}
+        {H.PRESETS.map((t) => { const on = shown.some((x) => x.id === t.id); const g = H.groupOf(t.group); return <button key={t.id} type="button" className="pick" aria-pressed={on} onClick={() => flip(t)}><span>{t.name}<small>{t.vol ? `Größe und Stärke wählst du beim Eintragen, voreingestellt ${de(t.vol)} %` : g.hint}</small></span>{on && <Icon name="check" size={18} />}</button>; })}
       </fieldset>
       {own.length > 0 && <><h3>Deine eigenen</h3><ul className="order" data-fb="Eigene Kacheln Gewohnheiten">{own.map((t) => <li key={t.id}><span>{t.name}{t.vol ? `, ${de(t.ml!)} ml mit ${de(t.vol)} %` : ''}</span><button type="button" className="round" aria-label={`Kachel ${t.name} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => set(shown.filter((x) => x.id !== t.id))}><Icon name="trash" size={18} /></button></li>)}</ul></>}
       <OwnTile onAdd={(t) => set([...shown, t])} />
+      {shown.some((t) => t.group === 'can') && <UsualWeed profile={p} />}
       <h3>Einordnung</h3>
       <label className="check"><input type="checkbox" checked={!p.habitSet?.plain} onChange={(e) => edit(p.id, (x) => H.editSet(x, { plain: e.target.checked ? undefined : true }))} /> Nach amtlichen Grenzen einordnen und früh darauf hinweisen</label>
       <p className="hint hint--left">Ausgeschaltet zählt ES-zen nur. Die Warnung beim Mischen bleibt immer an, weil sie Leben schützen kann.</p>
@@ -164,7 +218,7 @@ function OwnTile(props: { onAdd: (t: H.HabitTile) => void }) {
 }
 /** Einwilligung zurücknehmen = alles löschen; mit Abgleich überall */
 function Wipe(props: { profile: D.Profile; onDone: (how: 'here' | 'all' | 'later') => void }) {
-  const { profile: p } = props; const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false); const sync = !!connOf(p.id); const n = p.habits?.length ?? 0;
+  const { profile: p } = props; const [sure, setSure] = useState(false); const [busy, setBusy] = useState(false); const sync = !!connOf(p.id); const n = (p.habits?.length ?? 0) + T.testsOf(p).length;
   if (!sure) return <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" size={18} /> Zurücknehmen und alles löschen …</button>;
   return (
     <div className="ask" role="group" aria-label="Gewohnheiten wirklich löschen?">
@@ -179,9 +233,9 @@ function Wipe(props: { profile: D.Profile; onDone: (how: 'here' | 'all' | 'later
 export const WIPED = { here: 'Auf diesem Gerät ist alles aus „Gewohnheiten“ gelöscht.', all: 'Hier und bei GitHub ist alles aus „Gewohnheiten“ gelöscht. Deine anderen Geräte löschen es beim nächsten Abgleich.', later: 'Hier ist alles gelöscht. GitHub war gerade nicht erreichbar, dort und auf deinen anderen Geräten wird es beim nächsten Abgleich nachgeholt.' } as const;
 
 // ---------------------------------------------------------------- Überblick
-export function HabitCard(props: { state: D.State; profile: D.Profile; day: string; today: string; onHelp: () => void; /** steht da, wenn es hier nichts gibt */ none?: ReactNode }) {
+export function HabitCard(props: { state: D.State; profile: D.Profile; day: string; today: string; onHelp: () => void; onTests: () => void; /** steht da, wenn es hier nichts gibt */ none?: ReactNode }) {
   const { profile: p, day } = props; const l = useUses(props.state, p);
-  const groups = R.groupsIn(l, day, H.GROUPS.map((g) => g.id)); if (!groups.length) return props.none ?? null;
+  const groups = R.groupsIn(l, day, H.GROUPS.map((g) => g.id)); const tests = T.testsOf(p).filter((t, i, all) => t.day <= day && all.findIndex((x) => x.day <= day && x.kind === t.kind && x.sub === t.sub) === i); if (!groups.length && !tests.length) return props.none ?? null;
   const drunk = R.daysWith(l, 'alk', day, 7); const used = l.some((x) => x.group === 'alk');
   const rates = groups.map((g) => [g, R.rateOf(p, l, g, day)] as const);
   return (
@@ -197,10 +251,16 @@ export function HabitCard(props: { state: D.State; profile: D.Profile; day: stri
           {r?.source && <p className="hint hint--left">Quelle: <Src s={r.source} />{g === 'alk' && <>; „weniger ist besser“: <Src s={R.SOURCES.dhs} /></>}</p>}
         </div>
       ))}
+      {tests.length > 0 && (
+        <div className="habit">
+          <p className="habit__head"><b>Fragebögen</b></p>
+          {tests.map((t) => { const r = T.resultOf(t); return <p key={t.id}>{T.testName(t)} ({D.dayName(t.day, props.today, false)}): {t.points} von {T.maxOf(t.kind, t.sub)} Punkten{!p.habitSet?.plain && r.word ? `, ${r.word}` : ''}.{r.level && r.safe ? ` ${r.safe}` : ''}</p>; })}
+        </div>
+      )}
       {used && l.some((x) => x.drink) && <p className="hint hint--left">Getränke aus „Trinken“ sind mitgezählt.</p>}
       {!p.habitSet?.plain && <p className="hint hint--left">Das ersetzt keine Ärztin und keinen Arzt. Ob jemand abhängig ist, lässt sich nur dort feststellen.</p>}
-      <button type="button" className="btn" onClick={props.onHelp}><Icon name="help" size={16} /> Hilfe und Beratung</button>
-      <p className="hint hint--left">Nur hier zu sehen: In Bericht und Tabellen ist dieser Bereich nicht dabei.</p>
+      <div className="habit__go"><button type="button" className="btn" onClick={props.onTests}><Icon name="doc" size={16} /> Fragebögen</button><button type="button" className="btn" onClick={props.onHelp}><Icon name="help" size={16} /> Hilfe und Beratung</button></div>
+      <p className="hint hint--left">In Bericht und Tabellen ist dieser Bereich nur dabei, wenn du ihn unter „Was soll dabei sein?“ antippst.</p>
     </section>
   );
 }

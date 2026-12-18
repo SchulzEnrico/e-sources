@@ -11,6 +11,7 @@ import { poolById } from './pool';
 import { maxOf, testName, testsOf } from './screen';
 import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
+import { shut } from './pin';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 
 export const CATEGORIES = [
@@ -18,6 +19,7 @@ export const CATEGORIES = [
   { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' }, { id: 'gewohn', name: 'Gewohnheiten' },
 ] as const;
 export type CatId = (typeof CATEGORIES)[number]['id'];
+/** A374 (W7): gesperrte Workbooks erscheinen nirgends */
 /** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
 const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn'];
 export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'j', name: 'Jahr', days: 365 }, { id: 'frei', name: 'Eigener Zeitraum', days: 0 }] as const;
@@ -25,7 +27,7 @@ export type SpanId = (typeof SPANS)[number]['id'];
 export const MAX_DAYS = 731;
 
 export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => (c.id !== 'naehr' || D.showsNumbers(p)) && (c.id !== 'gewohn' || agreed(p)));
-export const isOn = (p: D.Profile, c: CatId): boolean => catsFor(p).some((x) => x.id === c) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
+export const isOn = (p: D.Profile, c: CatId): boolean => catsFor(p).some((x) => x.id === c) && !(c === 'momente' && shut(p)) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
 /** K9: jeder Körperwert ist einzeln abwählbar */
 export const vitalOn = (p: D.Profile, k: string): boolean => !p.view?.off?.includes(`k:${k}`);
 export const toggleVital = (p: D.Profile, k: string): D.Profile => { const l = p.view?.off ?? []; const id = `k:${k}`; return { ...p, view: { ...p.view, off: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] } }; };
@@ -39,7 +41,7 @@ export const habitParts = (s: Pick<D.State, 'foods'>, p: D.Profile): { id: strin
  * Einwilligung – dann steht dort nur „nicht eingerichtet“, gespeichert wird nichts. Ab Werk bleiben sie aus (Doc A362), wie Notizen und Workbooks.
  */
 export const reportCats = (p: D.Profile) => CATEGORIES.filter((c) => c.id !== 'naehr' || D.showsNumbers(p));
-export const inReport = (p: D.Profile, c: CatId): boolean => reportCats(p).some((x) => x.id === c) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
+export const inReport = (p: D.Profile, c: CatId): boolean => reportCats(p).some((x) => x.id === c) && !(c === 'momente' && shut(p)) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
 /** Alle Stoffe zum Wählen, auch ohne Eintrag: Medikamente getrennt vom Rest, die Fragebögen dazu */
 export const habitChoices = (): { meds: { id: string; name: string }[]; rest: { id: string; name: string }[] } => ({
   meds: GROUPS.filter((g) => g.med).map((g) => ({ id: g.id as string, name: g.name })),

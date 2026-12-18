@@ -3,7 +3,9 @@
  * - Standard nur aus offizieller Quelle (F1): Trinken (DGE), Bewegung (WHO), Koffein (EFSA), Alkohol (DGE 2024), Arbeitszeit (ArbZG).
  *   Mahlzeiten, Ruhe und Workbooks haben keinen Standard, nur ein eigenes Tagesziel (`aims`).
  * - Reihenfolge: ärztlich festgelegt › eigenes Tagesziel › offizieller Standard (F10). Ärztlich geht immer vor, auch als Höchstwert.
- * - Kein Soll für Kalorien, Gewicht oder Essensmenge (Stufe 2). Kein Rot, kein Lob, kein „noch … übrig“ bei Grenzen; vergangene Tage nie als verfehlt.
+ * - A374 (Enrico 18.12. 08:29 „die sollen aber überall zu sehen sein. Ich brauche das“): dazu Ballaststoffe, Salz, Eiweiß (DGE) und Schlaf (AASM/SRS).
+ *   Kalorien und Gewicht nur ärztlich festgelegt (`ARZT_ONLY`), nie mit Standard oder eigenem Ziel – das bleibt bei Stufe 2 mit den Schutzregeln.
+ * - Kein eigenes Soll für Kalorien, Gewicht oder Essensmenge (Stufe 2). Kein Rot, kein Lob, kein „noch … übrig“ bei Grenzen; vergangene Tage nie als verfehlt.
  * - Warnfarbe (Bernstein) nur über einer Grenze mit Quelle oder einer ärztlichen Grenze, immer mit Wort.
  * - Bericht und Arzttermin zeigen keine Ringe (F8). Die Ausnahmesituation in Stufe 2 muss `ringsOf` leer lassen.
  */
@@ -20,6 +22,10 @@ export type { SollId } from './sollData';
 export const SOLL_SOURCES = {
   trinken: { name: 'DGE, 10 Regeln', url: 'https://www.dge.de/gesunde-ernaehrung/gut-essen-und-trinken/dge-ernaehrungskreis/getraenke/' },
   bewegung: { name: 'WHO 2020', url: 'https://www.who.int/news-room/fact-sheets/detail/physical-activity' },
+  ballast: { name: 'DGE, Referenzwert Ballaststoffe', url: 'https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Ballaststoffe-2021.pdf' },
+  salz: { name: 'DGE, Orientierungswert Speisesalz', url: 'https://www.dge.de/fileadmin/dok/presse/meldungen/2011-2018/Speisesalz_FAQs.pdf' },
+  eiweiss: { name: 'DGE, Referenzwerte Protein', url: 'https://www.dge.de/fileadmin/dok/presse/meldungen/2011-2018/DGE-Pressemeldung-aktuell-08-2017-Referenzwert-Protein.pdf' },
+  schlaf: { name: 'AASM und SRS 2015', url: 'https://aasm.org/resources/pdf/adultsleepdurationconsensus.pdf' },
 } satisfies Record<string, Source>;
 
 export interface Std { v: number; week?: true; max?: true; source: Source; say: string }
@@ -30,8 +36,23 @@ export const STANDARDS: Partial<Record<SollId, Std>> = {
   koff: { v: 400, max: true, source: SOURCES.koff, say: 'Bis 400 mg über den Tag verteilt gelten für gesunde Erwachsene als unbedenklich (EFSA).' },
   alk: { v: 27, week: true, max: true, source: SOURCES.alk, say: 'Unter 27 g reinem Alkohol in der Woche gilt das Risiko nach der DGE als gering, aber nicht als null.' },
   arbeit: { v: 480, max: true, source: WORK_SOURCES.law, say: 'Das Arbeitszeitgesetz erlaubt 8 Stunden am Werktag, mit Ausgleich bis 10.' },
+  // A374, geprüft am 18.12.2026
+  ballast: { v: 30, source: SOLL_SOURCES.ballast, say: 'Mindestens 30 g Ballaststoffe am Tag empfiehlt die DGE Erwachsenen.' },
+  salz: { v: 6, max: true, source: SOLL_SOURCES.salz, say: 'Bis 6 g Speisesalz am Tag ist der Orientierungswert der DGE für Erwachsene.' },
+  schlaf: { v: 420, source: SOLL_SOURCES.schlaf, say: 'Erwachsene sollten regelmäßig 7 Stunden oder mehr schlafen (AASM und SRS, für 18 bis 60 Jahre).' },
 };
-export interface Kind { id: SollId; name: string; unit: string; show: (n: number) => string; /** Rasten fürs Eintippen beim ärztlichen Wert (nur Vorschlag) */ step: number }
+/** Eiweiß hängt vom Gewicht ab: 0,8 g je kg (19 bis unter 65), ab 65 Jahren 1,0 g je kg (DGE). Ohne Gewicht kein Standard. */
+export function eiweissStd(p: Pick<D.Profile, 'base'>, year = new Date().getFullYear()): Std | null {
+  const kg = p.base.weights.at(-1)?.kg; if (!kg) return null;
+  const old = !!p.base.birthYear && year - p.base.birthYear >= 65; const per = old ? 1 : 0.8;
+  return { v: Math.round(kg * per), source: SOLL_SOURCES.eiweiss, say: `${de(per)} g Eiweiß je kg Körpergewicht am Tag empfiehlt die DGE ${old ? 'ab 65 Jahren' : 'Erwachsenen bis 64'} – bei deinem letzten Gewicht (${de(kg)} kg) rund ${de(Math.round(kg * per))} g.` };
+}
+/** Der Standard für ein Profil (beim Eiweiß abhängig vom Gewicht) */
+export const stdOf = (p: Pick<D.Profile, 'base'>, id: SollId): Std | null => (id === 'eiweiss' ? eiweissStd(p) : STANDARDS[id] ?? null);
+/** Nur ärztlich festlegbar: kein Standard, kein eigenes Ziel (Stufe 2) */
+export const ARZT_ONLY: SollId[] = ['kcal', 'gewicht'];
+const NUT: SollId[] = ['ballast', 'salz', 'eiweiss', 'kcal'];
+export interface Kind { id: SollId; name: string; unit: string; show: (n: number) => string; /** Rasten fürs Eintippen beim ärztlichen Wert (nur Vorschlag) */ step: number; /** in Stunden gezeigt, gespeichert in Minuten */ clock?: true }
 const min = (n: number) => `${de(Math.round(n))} Min.`;
 export const KINDS: Kind[] = [
   { id: 'trinken', name: 'Trinken', unit: 'ml', show: (n) => `${de(Math.round(n))} ml`, step: 100 },
@@ -41,7 +62,13 @@ export const KINDS: Kind[] = [
   { id: 'books', name: 'Workbooks', unit: 'Einträge', show: (n) => de(Math.round(n * 10) / 10), step: 1 },
   { id: 'koff', name: 'Koffein', unit: 'mg', show: (n) => `${de(Math.round(n))} mg`, step: 10 },
   { id: 'alk', name: 'Alkohol', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 1 },
-  { id: 'arbeit', name: 'Arbeitszeit', unit: 'Min.', show: (n) => D.hours(Math.round(n)), step: 15 },
+  { id: 'arbeit', name: 'Arbeitszeit', unit: 'Min.', show: (n) => D.hours(Math.round(n)), step: 15, clock: true },
+  { id: 'ballast', name: 'Ballaststoffe', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 1 },
+  { id: 'salz', name: 'Salz', unit: 'g', show: (n) => `${de(Math.round(n * 10) / 10)} g`, step: 0.5 },
+  { id: 'eiweiss', name: 'Eiweiß', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 5 },
+  { id: 'schlaf', name: 'Schlaf', unit: 'Min.', show: (n) => D.hours(Math.round(n)), step: 15, clock: true },
+  { id: 'kcal', name: 'Energie', unit: 'kcal', show: (n) => `${de(Math.round(n))} kcal`, step: 50 },
+  { id: 'gewicht', name: 'Gewicht', unit: 'kg', show: (n) => `${de(Math.round(n * 10) / 10)} kg`, step: 0.5 },
 ];
 export const kindOf = (id: SollId): Kind => KINDS.find((k) => k.id === id)!;
 const HABIT: SollId[] = ['koff', 'alk'];
@@ -50,13 +77,14 @@ const AIM: SollId[] = ['trinken', 'bewegung', 'essen', 'ruhe', 'books'];
 export interface Soll { id: SollId; v: number; week: boolean; max: boolean; from: 'arzt' | 'eigen' | 'standard'; source?: Source; arzt?: Arzt }
 /** Das gültige Soll, ohne zu fragen, ob es gezeigt wird */
 export function sollOf(p: D.Profile, id: SollId): Soll | null {
-  const a = arztOf(p, id); const std = STANDARDS[id];
+  const a = arztOf(p, id); const std = ARZT_ONLY.includes(id) ? null : stdOf(p, id);
   // Ärztlich gilt je Tag, außer der Standard zählt die Woche (Alkohol, Bewegung ohne eigenes Ziel): dann ebenso je Woche
   if (a) return { id, v: a.v, week: !!std?.week && !(id === 'bewegung' && p.aims?.bewegung), max: !!a.max, from: 'arzt', arzt: a };
   const own = AIM.includes(id) ? p.aims?.[id as 'trinken'] : undefined;
   if (own) return { id, v: own, week: false, max: false, from: 'eigen' };
   if (!std) return null;
-  if ((HABIT.includes(id) || id === 'arbeit') && young(p)) return null; // Grenzen gelten nur für Erwachsene
+  if ((HABIT.includes(id) || id === 'arbeit' || NUT.includes(id) || id === 'schlaf') && young(p)) return null; // gelten nur für Erwachsene
+  if (id === 'schlaf' && p.base.birthYear && new Date().getFullYear() - p.base.birthYear > 60) return null; // AASM/SRS: 18 bis 60 Jahre
   return { id, v: std.v, week: !!std.week, max: !!std.max, from: 'standard', source: std.source };
 }
 /** Ab Werk an, sobald ein Ziel gesetzt ist oder der Bereich in den letzten 30 Tagen benutzt wurde (F6) */
@@ -66,6 +94,8 @@ export function inUse(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, today
   if (id === 'arbeit') return (p.work ?? []).some((x) => !x.gone && recent(x.day));
   if (id === 'trinken') return p.entries.some((e) => e.cat === 'trinken' && recent(e.day));
   if (id === 'bewegung') return p.entries.some((e) => e.cat === 'bewegung' && !isCalm(e) && recent(e.day));
+  if (NUT.includes(id)) return D.showsNumbers(p) && p.entries.some((e) => (e.cat === 'essen' || e.cat === 'trinken') && recent(e.day));
+  if (id === 'schlaf') return p.entries.some((e) => !!e.sleep && recent(e.day));
   return false;
 }
 
@@ -75,9 +105,14 @@ export function amount(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, day:
   if (id === 'koff') { const l = usesOf(s, p); return back.reduce((a, d) => a + koffDay(l, d).day, 0); }
   if (id === 'alk') { const l = usesOf(s, p); return week ? alkWeek(l, day).g : l.filter((x) => x.group === 'alk' && x.day === day).reduce((a, x) => a + (x.g ?? 0), 0); }
   if (id === 'arbeit') return back.reduce((a, d) => a + (workDay(p, d)?.worked ?? 0), 0);
+  if (NUT.includes(id)) return back.reduce((a, d) => a + D.entriesOf(p, d).filter((e) => e.cat === 'essen' || e.cat === 'trinken').reduce((b, e) => b + (D.entryNutrients(s, e)[id as 'salz'] ?? 0), 0), 0);
+  if (id === 'schlaf') return back.reduce((a, d) => a + D.entriesOf(p, d).filter((e) => e.sleep).reduce((b, e) => b + D.sleepMinutes(e.sleep!), 0), 0);
+  if (id === 'gewicht') return weightUpTo(p, day) ?? 0;
   return back.reduce((a, d) => a + have(s, p, d, id as 'trinken'), 0);
 }
 
+/** Letztes Gewicht bis einschließlich `day` */
+export const weightUpTo = (p: Pick<D.Profile, 'base'>, day: string): number | null => p.base.weights.filter((w) => w.day <= day).at(-1)?.kg ?? null;
 export type Look = 'unterwegs' | 'geschafft' | 'darueber' | 'grenze';
 export interface Ring {
   id: SollId; name: string; soll: Soll; has: number; /** 0 bis 1 für den ersten Umlauf */ part: number; /** 0 bis 1 für den zweiten, dünnen Umlauf (nur Mindestziele) */ more: number;
@@ -92,19 +127,20 @@ export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days
   const x = sollOf(p, id); if (!x) return null;
   const k = kindOf(id); const one = days.length === 1;
   let has: number;
-  if (one) has = amount(s, p, id, days[0]!, x.week);
+  if (id === 'gewicht') { const w = weightUpTo(p, days.at(-1)!); if (w == null) return null; has = w; }
+  else if (one) has = amount(s, p, id, days[0]!, x.week);
   else if (x.week) has = (days.reduce((a, d) => a + amount(s, p, id, d, false), 0) / days.length) * 7;
   else { const l = days.map((d) => amount(s, p, id, d, false)).filter((n) => n > 0); has = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; }
   const ratio = has / x.v; const over = ratio > 1 + 1e-9;
-  const per = x.week ? (one ? ' in 7 Tagen' : ' je 7 Tage im Schnitt') : one ? '' : ' im Schnitt';
+  const per = id === 'gewicht' ? '' : x.week ? (one ? ' in 7 Tagen' : ' je 7 Tage im Schnitt') : one ? '' : ' im Schnitt';
   // F7: „1.100 von 1.500 ml“ – die Einheit nur einmal; Stunden und Minuten bleiben ausgeschrieben
-  const a = k.show(has); const unit = ` ${k.unit}`; const text = `${id !== 'arbeit' && a.endsWith(unit) ? a.slice(0, -unit.length) : a} von ${k.show(x.v)}${per}`;
+  const a = k.show(has); const unit = ` ${k.unit}`; const text = id === 'gewicht' ? `${a}, ${x.max ? 'höchstens' : 'mindestens'} ${k.show(x.v)}` : `${!k.clock && a.endsWith(unit) ? a.slice(0, -unit.length) : a} von ${k.show(x.v)}${per}`;
   let look: Look; let word: string;
   if (x.max) {
     look = over ? 'grenze' : 'unterwegs';
     word = !over ? '' : x.from === 'arzt' ? 'über deinem ärztlichen Wert' : id === 'arbeit' && has > 600 ? 'über der Höchstgrenze von 10 Stunden' : 'über dem Richtwert';
   } else { look = ratio >= 1 - 1e-9 ? (over ? 'darueber' : 'geschafft') : 'unterwegs'; word = ratio >= 1 - 1e-9 ? 'erreicht' : ''; }
-  return { id, name: k.name, soll: x, has, part: Math.min(1, Math.max(0, ratio)), more: !x.max && over ? Math.min(1, ratio - 1) : 0, look, text, word, from: fromText(x) };
+  return { id, name: k.name, soll: x, has, part: Math.min(1, Math.max(0, ratio)), more: !x.max && over && id !== 'gewicht' ? Math.min(1, ratio - 1) : 0, look, text, word, from: fromText(x) };
 }
 /** Die Ringe, die gezeigt werden: abschaltbar (F6), Standard nur bei benutztem Bereich, Mindestziele nur mit Wert */
 export function ringsOf(s: Pick<D.State, 'foods'>, p: D.Profile, ids: SollId[], days: string[], today: string): Ring[] {
@@ -116,6 +152,12 @@ export function ringsOf(s: Pick<D.State, 'foods'>, p: D.Profile, ids: SollId[], 
     const r = ringOf(s, p, id, days); return r ? [r] : [];
   });
 }
+/**
+ * A374: Bereiche ohne Soll, für die man eines festlegen kann – der Ring erscheint dann als leerer Platzhalter
+ * „Ziel festlegen“ (eigenes Tagesziel) bzw. „ärztlich festlegen“ (Gewicht). Kalorien bekommen keinen Platzhalter (Stufe 2).
+ */
+export const OPEN_IDS: SollId[] = ['essen', 'ruhe', 'books', 'gewicht'];
+export function openOf(p: D.Profile, ids: SollId[]): SollId[] { return p.soll?.off ? [] : ids.filter((id) => OPEN_IDS.includes(id) && !sollOf(p, id)); }
 /** Für die Balken im Verlauf (F5): Mindestwert je Tag bzw. Grenze je Tag; Wochenwerte haben keine Tageslinie */
 export function lineOf(p: D.Profile, id: SollId): { aim?: number; limit?: number } {
   if (p.soll?.off) return {};

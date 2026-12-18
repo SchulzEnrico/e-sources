@@ -1,4 +1,5 @@
 /** A353 (F-282, P1/P1b, Z1, P2, M6): Profil anlegen und ändern, Grunddaten, Datei sichern und laden, Menü, Hilfe. */
+import { hasPin } from '../model/pin';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { shareOrDownload } from '../../../src/workspace/fileOut';
@@ -200,7 +201,7 @@ export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | 
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync' | 'folder' | 'privacy') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
@@ -213,6 +214,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
   return (
     <Sheet title="Menü" sub={profile.name} onClose={props.onClose}>
       <h3>Profil</h3>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('arzt')}><Icon name="catHeart" size={18} /> <span>Ärztliche Empfehlungen<small className="soft">Alle Werte deiner Praxis auf einmal eintragen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => props.go('profile')}><Icon name="profile" size={18} /> Profil und Grunddaten</button>
       {state.profiles.length > 1 && (
         <fieldset className="chips"><legend>Profil wechseln</legend>
@@ -220,6 +222,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
         </fieldset>
       )}
       <button type="button" className="btn btn--wide" onClick={() => props.go('new')}><Icon name="plus" size={18} /> Neues Profil für eine andere Person</button>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('pin')}><Icon name="lock" size={18} /> <span>PIN für Workbooks<small className="soft">{hasPin(profile) ? 'Eingeschaltet' : 'Aus – auf Wunsch eigene PIN nur für Workbooks'}</small></span></button>
       <h3>Einträge und Kacheln</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
       {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Zuletzt gelöschtes zurückholen" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}

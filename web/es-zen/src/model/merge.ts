@@ -13,6 +13,7 @@ import { type Habit, type HabitSet, mergeSet } from './habits';
 import { type Vital, mergeVitals } from './vitals';
 import type { Tips } from './tips';
 import { type Shift, mergeWork } from './work';
+import { type PinSet, mergePin } from './pin';
 
 export type Cells = Map<string, unknown>;
 export type Marks = Record<string, string>;
@@ -75,6 +76,7 @@ function both(key: string, a: unknown, b: unknown, bNewer: boolean): unknown {
   if (key === 's/work' && Array.isArray(a) && Array.isArray(b)) return mergeWork(a as Shift[], b as Shift[]);
   if (key === 's/tips') { const [x, y] = (bNewer ? [b, a] : [a, b]) as [Tips, Tips]; return { ...x, seen: { ...y.seen, ...x.seen } }; }
   if (key === 's/habitSet') return mergeSet(a as HabitSet, b as HabitSet);
+  if (key === 's/pin') return mergePin(a as PinSet, b as PinSet);
   if (key[0] === 'o') { const [x, y] = (bNewer ? [b, a] : [a, b]) as [string[], string[]]; return [...x, ...y.filter((t) => !x.includes(t))]; }
   return bNewer ? b : a;
 }

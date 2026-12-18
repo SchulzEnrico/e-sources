@@ -9,6 +9,8 @@ import * as S from '../model/stats';
 import { update } from '../model/store';
 import { KINDS } from '../model/vitals';
 import { PdfButton } from './PdfButton';
+import { shut } from '../model/pin';
+import { askPin } from './Pin';
 import { Sheet } from './Sheet';
 
 export function ReportSheet(props: { state: D.State; profile: D.Profile; days: string[]; go: 'pdf' | 'show'; onShow: () => void; onClose: () => void }) {
@@ -28,7 +30,7 @@ export function ReportSheet(props: { state: D.State; profile: D.Profile; days: s
   return (
     <Sheet title="Was soll in den Bericht?" sub={`${name} · ${S.spanText(days)}`} place="Bericht wählen" onClose={props.onClose} foot={foot}>
       <p className="hint hint--left">Was hier gewählt ist, steht im Bericht, auch ohne Eintrag. Dann steht dort „nichts eingetragen“. Deine Auswahl bleibt für das nächste Mal.</p>
-      {chips('Bereiche', cats, (id) => want(id as S.CatId), (id) => edit((x) => S.toggleCat(x, id as S.CatId)))}
+      {chips('Bereiche', cats, (id) => want(id as S.CatId), (id) => { const go = () => edit((x) => S.toggleCat(x, id as S.CatId)); if (id === 'momente' && shut(p)) askPin(() => { if (!p.view?.on?.includes('momente')) go(); }); else go(); })}
       {want('koerper') && kinds.length > 1 && chips('Welche Körperwerte?', kinds, (id) => S.vitalOn(p, id), (id) => edit((x) => S.toggleVital(x, id)))}
       {want('gewohn') && (agreed(p) ? <>
         {chips('Welche Medikamente?', meds, (id) => S.habitOn(p, id), (id) => edit((x) => S.toggleHabit(x, id)))}

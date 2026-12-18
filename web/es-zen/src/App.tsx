@@ -6,7 +6,9 @@ import { accentVars } from '../../src/workspace/look';
 import * as D from './model/data';
 import { fromES, sameName } from './model/esources';
 import { AimBoard } from './ui/Aims';
-import { SollRow } from './ui/Soll';
+import { SollRow, SollSheet } from './ui/Soll';
+import { PinGate, PinHost, PinSheet, askPin, useAutoLock, useShut } from './ui/Pin';
+import { hasPin, shutAll } from './model/pin';
 import type { SollId } from './model/sollData';
 import { Avatar } from './ui/Looks';
 import { update, useProblem, useZen } from './model/store';
@@ -44,12 +46,12 @@ import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
 import type { IconName } from '../../src/workspace/icons';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' | 'body' | 'habits' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
 /** A373 (F3): Ringe zum Soll klein bei den Kacheln des Bereichs */
-const SOLL_AT: Partial<Record<Area, SollId[]>> = { essen: ['essen'], trinken: ['trinken'], bewegung: ['bewegung', 'ruhe'], arbeit: ['arbeit'], gewohnheit: ['alk', 'koff'] };
+const SOLL_AT: Partial<Record<Area, SollId[]>> = { essen: ['essen', 'ballast', 'salz', 'eiweiss'], trinken: ['trinken'], befinden: ['schlaf'], bewegung: ['bewegung', 'ruhe'], arbeit: ['arbeit'], gewohnheit: ['alk', 'koff'] };
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {
@@ -167,8 +169,10 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const close = () => setOpen(null);
   const list = D.entriesOf(profile, day);
   const kg = weightOn(profile, day);
-  const dayBooks = profile.books.filter((b) => b.from !== 'halt');
-  const pages = pagesOn(profile, day);
+  useAutoLock(profile.id); const locked = useShut(profile); // A374 (W7): PIN für Workbooks
+  const dayBooks = locked ? [] : profile.books.filter((b) => b.from !== 'halt');
+  const hidden = locked ? pagesOn(profile, day).length : 0;
+  const pages = locked ? [] : pagesOn(profile, day);
   // Einträge und Workbook-Seiten in einer Liste nach Uhrzeit (W6)
   const rows: ({ e: D.Entry; i: number } | { p: Page } | { v: V.Vital } | { h: H.Habit } | { w: W.Shift })[] = list.map((e, i) => ({ e, i }));
   const timeOf = (r: (typeof rows)[number]) => ('e' in r ? r.e.time || r.e.sort || '99' : 'v' in r ? r.v.time || '99' : 'h' in r ? r.h.time || '99' : 'w' in r ? r.w.from : r.p.time || '99');
@@ -230,7 +234,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       <FreshBar />
       <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />
       <FolderBar pid={profile.id} onOpen={() => setOpen({ kind: 'folder' })} />
-      {main === 'books' && <>{binNote}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>}
+      {main === 'books' && (locked ? <PinGate profile={profile} onForgot={() => setOpen({ kind: 'pin' })} /> : <>{binNote}{hasPin(profile) && <button type="button" className="btn btn--wide" onClick={shutAll}><Icon name="lock" size={18} /> Workbooks sperren</button>}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>)}
       {main === 'over' && <Overview state={state} profile={profile} today={today} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} onDay={(d) => { via.current = false; setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
       {main === 'tag' && <>
       <nav className="days" aria-label="Tag wählen">
@@ -288,6 +292,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
             {hGone && hGone.day === day && <li className="row row--gone" role="status"><span>„{hGone.name}“ gelöscht</span><button type="button" className="btn" onClick={() => { update((s) => D.editProfile(s, profile.id, (x) => H.putHabit(x, hGone))); setHGone(null); setFresh(hGone.id); }}><Icon name="undo" size={16} /> Rückgängig</button></li>}
             {wGone && wGone.day === day && <li className="row row--gone" role="status"><span>„Arbeitszeit“ gelöscht</span><button type="button" className="btn" onClick={() => { const id = D.newId(); update((s) => D.editProfile(s, profile.id, (x) => W.putShift(x, { ...wGone, id }))); setWGone(null); setFresh(id); }}><Icon name="undo" size={16} /> Rückgängig</button></li>}
             {kg !== undefined && <li className="row"><button type="button" onClick={() => setOpen({ kind: 'weight' })} aria-label={`Körper: Gewicht, ${de(kg)} kg – ändern`}><span className="row__time">–</span><span className="row__what"><b>Gewicht</b><small>Körper</small></span><span className="row__qty">{de(kg)} kg</span></button></li>}
+            {hidden > 0 && <li className="row"><button type="button" data-fb="Gesperrte Workbook-Einträge" onClick={() => askPin()}><span className="row__time"><Icon name="lock" size={16} /></span><span className="row__what">{hidden === 1 ? '1 Workbook-Eintrag' : `${hidden} Workbook-Einträge`}<small>gesperrt, zum Entsperren antippen</small></span></button></li>}
           </ul>
           {main === 'tag' && binNote}
           {!rows.length && !gone && !vGone && !hGone && !wGone && kg === undefined && !binned && <p className="hint hint--left">Noch nichts eingetragen.</p>}
@@ -302,13 +307,17 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
           {past.length > 0 && (
             <>
               <h3>Andere Tage</h3>
-              <ul className="rows" data-fb="Andere Tage">{past.map((d) => <li key={d} className="row"><button type="button" onClick={() => { setDay(d); window.scrollTo({ top: 0 }); }}><span className="row__time row__time--day">{D.dayName(d, today, false)}</span><span className="row__what"><small>{[...new Set(D.entriesOf(profile, d).map((e) => e.name)), ...new Set(pagesOn(profile, d).map((x) => profile.books.find((b) => b.id === x.book)?.name ?? 'Workbook')), ...(W.workOf(profile, d).length ? ['Arbeit'] : []), ...(H.habitsOf(profile, d).length ? ['Gewohnheiten'] : [])].join(', ') || 'Kurznotiz'}</small></span></button></li>)}</ul>
+              <ul className="rows" data-fb="Andere Tage">{past.map((d) => <li key={d} className="row"><button type="button" onClick={() => { setDay(d); window.scrollTo({ top: 0 }); }}><span className="row__time row__time--day">{D.dayName(d, today, false)}</span><span className="row__what"><small>{[...new Set(D.entriesOf(profile, d).map((e) => e.name)), ...new Set(pagesOn(profile, d).map((x) => (locked ? 'Workbook' : profile.books.find((b) => b.id === x.book)?.name ?? 'Workbook'))), ...(W.workOf(profile, d).length ? ['Arbeit'] : []), ...(H.habitsOf(profile, d).length ? ['Gewohnheiten'] : [])].join(', ') || 'Kurznotiz'}</small></span></button></li>)}</ul>
             </>
           )}
         </section>
       </div>
       </>}
-      <BookWindows state={state} profile={profile} today={today} win={win} set={setWin} onGone={onGone} />
+      {/* „Wenn es zu viel wird“ bleibt ohne PIN erreichbar */}
+      {(!locked || (win?.k === 'page' && profile.books.find((b) => b.id === win.page.book)?.from === 'halt')) && <BookWindows state={state} profile={profile} today={today} win={win} set={setWin} onGone={onGone} />}
+      <PinHost profile={profile} />
+      {open?.kind === 'arzt' && <SollSheet arzt state={state} profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'pin' && <PinSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'entry' && <EntrySheet mixing={(e) => (H.agreed(profile) && fromEntry(state, e).some((x) => x.group === 'alk') ? mixOf(uses.filter((x) => x.id !== e.id), e.day, { group: 'alk' }) : null)} state={state} profile={profile} day={open.entry?.day ?? day} today={today} tile={open.tile} entry={open.entry} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={drop} onPhoto={() => setOpen({ kind: 'tiles', make: true })} />}
       {open?.kind === 'tiles' && <TileSheet state={state} profile={profile} cat={cat} make={open.make} dish={open.dish} food={open.food} scan={open.scan} onClose={close} onEat={(tile) => setOpen({ kind: 'entry', tile })} />}
       {open?.kind === 'tile' && <TileMenu profile={profile} tile={open.tile} onClose={close} onOpen={() => setOpen({ kind: 'entry', tile: profile.tiles.find((t) => t.id === open.tile.id) ?? open.tile })} onEdit={() => { const food = state.foods.find((f) => f.id === open.tile.ref); setOpen(food ? { kind: 'tiles', food } : { kind: 'edit', tile: open.tile }); }} onGone={(tile, at) => { close(); setLost({ tile, at }); window.clearTimeout(lostT.current); lostT.current = window.setTimeout(() => setLost(null), 2000); }} />}

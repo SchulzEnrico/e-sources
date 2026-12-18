@@ -420,6 +420,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .soll:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 .soll__pic { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; } .soll__pic svg:not(.icon) { position: absolute; inset: 0; transform: rotate(-90deg); }
 .soll__pic > b { font-size: 18px; font-weight: 800; color: var(--amber); }
+.soll--free .soll__track--free { stroke-dasharray: 8 8; } .soll--free .soll__pic { color: var(--muted); }
 .soll circle { fill: none; } .soll__track { stroke: rgba(var(--tint), 0.13); stroke-width: 11; } .soll__arc { stroke: var(--c); stroke-width: 11; stroke-linecap: round; opacity: 0.55; } .soll__more { stroke: var(--c); stroke-width: 4; stroke-linecap: round; }
 .soll:is(.is-geschafft, .is-darueber) .soll__arc { opacity: 1; } .soll:is(.is-geschafft, .is-darueber) .soll__pic { color: var(--c); }
 .soll.is-grenze .soll__arc { stroke: var(--amber); opacity: 1; } .soll.is-grenze.is-calm .soll__arc { stroke: var(--c); } .soll.is-grenze.is-calm .soll__pic > b { color: var(--strong); }

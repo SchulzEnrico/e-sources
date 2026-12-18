@@ -45,6 +45,7 @@ import { FreshBar } from './ui/FreshBar';
 import { FolderBar, FolderSheet } from './ui/FolderSheet';
 import { SyncBar, SyncSheet } from './ui/SyncSheet';
 import { ScanAll, ScanBar } from './ui/ScanAll';
+import { GET_SUB, GET_TITLE, GetShare } from './ui/GetShare';
 import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { SwapSheet } from './ui/Swap';
 import { ManyShareSheet, ReceiveSheet, ShareSheet, useReceived } from './ui/Share';
@@ -55,7 +56,7 @@ import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from 
 import { askedGuest, justLeft } from './model/guest';
 import { isGuest } from './model/keep';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'good'; from?: 'help' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
@@ -286,6 +287,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
           <div className="adds" role="group" aria-label="Neue Kachel">
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', make: true })}><Icon name={cat === 'essen' || cat === 'trinken' ? 'catPhoto' : 'rename'} size={22} /><span><b>{OWN[cat][0]}</b><small>{OWN[cat][1]}</small></span></button>
             {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', dish: true })}><Icon name="stack" size={20} /><span><b>{cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'}</b><small>{cat === 'essen' ? 'Aus mehreren Lebensmitteln, einmal anlegen und immer wieder nehmen' : 'Zum Beispiel Pulver und Hafermilch'}</small></span></button>}
+            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'getshare' })}><Icon name="import" size={22} /><span><b>{GET_TITLE}</b><small>{GET_SUB}</small></span></button>}
             {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'code' })}><Icon name="barcode" size={22} /><span><b>Strichcode</b><small>Wiederfinden oder neu anlegen, auch mit Open Food Facts – Essen, Trinken oder Genussmittel</small></span></button>}
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles' })}><Icon name="search" size={20} /><span><b>Aus der Liste wählen</b><small>{LIST[cat]}</small></span></button>
           </div>
@@ -352,7 +354,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'order' && <OrderSheet profile={profile} cat={cat} onClose={close} onAdd={(c) => { setCat(c); setOpen({ kind: 'tiles' }); }} />}
       {open?.kind === 'share' && <ShareSheet state={state} profile={profile} tiles={open.tiles} onClose={close} onBack={open.tiles.length === 1 ? () => setOpen({ kind: 'tile', tile: open.tiles[0]! }) : undefined} />}
       {open?.kind === 'shares' && <ManyShareSheet state={state} profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
-      {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen(kind === 'privacy' ? { kind, from: 'menu' } : { kind })} />}
+      {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen(kind === 'privacy' || kind === 'getshare' ? { kind, from: 'menu' } : { kind })} />}
+      {open?.kind === 'getshare' && <GetShare onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : undefined} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'body' && <BodySetup profile={profile} onClose={close} />}
       {open?.kind === 'vital' && <VitalSheet profile={profile} kind={open.of} vital={open.vital} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(v) => { close(); setVGone(v); window.clearTimeout(vT.current); vT.current = window.setTimeout(() => setVGone(null), 2000); }} />}

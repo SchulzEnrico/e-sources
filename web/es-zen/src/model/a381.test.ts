@@ -11,6 +11,7 @@ import good from '../ui/Good.tsx?raw';
 import help from '../ui/ProfileSheets.tsx?raw';
 import meds from '../ui/Meds.tsx?raw';
 import guide from './guide.ts?raw';
+import getShare from '../ui/GetShare.tsx?raw';
 
 const T = '2026-12-18';
 const base = (): D.Profile => D.cleanProfile({ id: 'p1', name: 'Enrico', tiles: [], entries: [], books: [], pages: [], rules: { name: 'Meine Spielregeln', list: [] }, notes: {}, base: { weights: [] } })!;
@@ -142,8 +143,9 @@ describe('A381 Geteilte Kachel in den eigenen Pool (Enrico 15:09)', () => {
     expect(codeFromText('https://example.com/')).toBeNull();
   });
   it('ohne Profil: Knopf „In meinen Kachelpool übernehmen“ kopiert den Link; im Menü „Geteilte Kachel einfügen“ zeigt erst die Vorschau', () => {
-    expect(shareUi).toContain('In meinen Kachelpool übernehmen'); expect(shareUi).toContain('navigator.clipboard.writeText(link)');
-    expect(help).toContain('Geteilte Kachel einfügen'); expect(help).toContain('offerShare(sh)');
+    // A382 (KT2, KT4): Knopf heißt jetzt „In ES-zen öffnen – Link kopieren“, Einfügen sitzt im Fenster „Geteilte Kachel“ (GetShare.tsx)
+    expect(shareUi).toContain('S.TO_APP'); expect(shareUi).toContain('navigator.clipboard.writeText(link)');
+    expect(help).toContain("props.go('getshare')"); expect(getShare).toContain('offerShare(sh)'); expect(getShare).toContain('navigator.clipboard.readText()');
     expect(guide).toContain("id: 'rc-app'"); expect(guide).toContain("id: 'mn-paste'");
   });
 });

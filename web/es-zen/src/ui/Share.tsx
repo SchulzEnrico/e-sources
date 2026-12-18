@@ -30,7 +30,7 @@ export function ShareSheet(props: { state: D.State; profile: D.Profile; tiles: D
   const title = one ? sh.tiles[0]!.name : `${sh.tiles.length} Kacheln`;
   const file = async () => { const how = await shareOrDownload(new Blob([JSON.stringify(sh, null, 1)], { type: 'application/json' }), S.shareFileName(sh)); if (how === 'saved') said(setMsg, 'Datei gesichert ✓'); };
   const link = async () => {
-    if (canLinkShare()) { try { await navigator.share({ title: `ES-zen: ${title}`, url }); } catch { /* abgebrochen */ } return; }
+    if (canLinkShare()) { try { await navigator.share({ title: `ES-zen: ${title}`, text: S.SHARE_HOWTO, url }); } catch { /* abgebrochen */ } return; }
     await copy();
   };
   const copy = () => navigator.clipboard.writeText(url).then(() => said(setMsg, 'Link kopiert ✓'), () => said(setMsg, 'Kopieren geht in diesem Browser nicht.'));
@@ -42,9 +42,9 @@ export function ShareSheet(props: { state: D.State; profile: D.Profile; tiles: D
       <p className="hint hint--left sharenote" role="note"><Icon name="lock" size={16} /> {one ? S.SHARE_NOTE : S.SHARE_NOTE_MANY}</p>
       {!url ? <p className="hint hint--left">Wird vorbereitet …</p> : asLink ? (
         <>
-          <button type="button" className="btn btn--wide" autoFocus onClick={() => void link()}><Icon name="share" size={18} /> <span>{canLinkShare() ? 'Teilen …' : 'Link kopieren'}<small className="soft">{canLinkShare() ? 'Als Link über Nachrichten, AirDrop, Mail …' : 'Dieser Browser hat kein Teilen-Menü'}</small></span></button>
+          <button type="button" className="btn btn--wide" autoFocus onClick={() => void link()}><Icon name="share" size={18} /> <span>{canLinkShare() ? 'Teilen …' : 'Link kopieren'}<small className="soft">{canLinkShare() ? 'Als Link über Nachrichten, AirDrop, Mail … – mit einem Satz, wie man sie übernimmt' : 'Dieser Browser hat kein Teilen-Menü'}</small></span></button>
           <div className="guestqr" role="img" aria-label={`QR-Code für die Kachel „${title}“`} data-fb="QR-Code der Kachel" dangerouslySetInnerHTML={{ __html: qrSvg(url, 200, `QR-Code: ${title}`) }} />
-          <p className="hint">Mit der Kamera des anderen Geräts abscannen.</p>
+          <p className="hint hint--left">{S.QR_HOWTO}</p>
           {canLinkShare() && <button type="button" className="btn btn--wide" onClick={() => void copy()}><Icon name="copy" size={18} /> Link kopieren</button>}
         </>
       ) : (
@@ -109,7 +109,8 @@ export function ReceiveSheet(props: { state: D.State; share: S.Share; onClose: (
   // A381 (Enrico 15:09 „In eigenen Kachelpool aufnehmen“): Auf dem iPhone hat die App vom Home-Bildschirm einen eigenen Speicher, getrennt von Safari.
   // Ohne Profil hier: Link kopieren, in der App unter Menü › „Geteilte Kachel einfügen“ – dann kommt die Kachel in den eigenen Pool.
   const link = S.codeFromHash(location.hash) ? location.href : ''; const [copied, setCopied] = useState('');
-  const toApp = async () => { try { await navigator.clipboard.writeText(link); setCopied('Link kopiert ✓ Öffne jetzt ES-zen vom Home-Bildschirm › Menü › „Geteilte Kachel einfügen“.'); } catch { setCopied('Kopieren ging nicht. Halte die Adresse oben gedrückt, kopiere sie und füge sie in ES-zen unter Menü › „Geteilte Kachel einfügen“ ein.'); } };
+  // A382 (KT4): großer Knopf und zwei kurze Schritte als Bild; Schritt 1 bekommt nach dem Kopieren seinen Haken
+  const toApp = async () => { try { await navigator.clipboard.writeText(link); setCopied('ok'); } catch { setCopied('Kopieren ging nicht. Halte die Adresse oben gedrückt › „Kopieren“ – dann weiter mit Schritt 2.'); } };
   const clashes = pid ? S.clashesOf(state, pid, share) : [];
   const take = () => {
     if (!pid || done) return;
@@ -141,8 +142,13 @@ export function ReceiveSheet(props: { state: D.State; share: S.Share; onClose: (
       {!profiles.length ? (
         <>
           <p className="hint hint--left">Hier gibt es kein Profil. Auf dem iPhone und iPad hat die App vom Home-Bildschirm einen eigenen Speicher, getrennt von Safari.</p>
-          {link && <button type="button" className="btn btn--wide" autoFocus onClick={() => void toApp()}><Icon name="import" size={18} /> <span>In meinen Kachelpool übernehmen<small className="soft">Kopiert den Link für deine ES-zen-App auf diesem Gerät</small></span></button>}
-          {copied && <p className="took" role="status">{copied}</p>}
+          {link && <button type="button" className="shoot" autoFocus onClick={() => void toApp()}><Icon name="copy" size={26} /><span><b>{S.TO_APP}</b><small>Für deine ES-zen-App vom Home-Bildschirm – dort kommt die Kachel in deinen Kachelpool</small></span></button>}
+          <ol className="steps" aria-label="So geht es weiter">
+            <li data-done={copied === 'ok' || undefined}><b>1</b> <span>Link kopieren{copied === 'ok' ? ' ✓' : ''}</span></li>
+            <li><b>2</b> <span>ES-zen vom Home-Bildschirm öffnen › „Neue Kachel“ › „Geteilte Kachel einfügen oder scannen“ › „Link einfügen“</span></li>
+          </ol>
+          {copied && copied !== 'ok' && <p className="took" role="status">{copied}</p>}
+          <p className="hint hint--left soft">Noch kein ES-zen auf dem Home-Bildschirm? In Safari „Teilen“ › „Zum Home-Bildschirm“ – oder unten „Als Gast übernehmen“.</p>
         </>
       ) : !guest && profiles.length > 1 && (
         <fieldset className="chips"><legend>In welches Profil?</legend>

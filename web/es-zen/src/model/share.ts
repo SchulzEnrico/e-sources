@@ -168,3 +168,17 @@ const subs = new Set<() => void>();
 export const offerShare = (sh: Share | null) => { offered = sh; subs.forEach((f) => f()); };
 export const offeredShare = (): Share | null => offered;
 export const subOffered = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+
+/**
+ * A382 (Doc A381 KT3, KT6): Text aus einem QR-Code, gescannt in ES-zen. Nur ein Kachel-Link (`#kachel=…`) zählt – alles andere
+ * ist „fremd“, ES-zen öffnet nie eine fremde Adresse und geht nicht ins Netz. Übernommen wird weiter nur in der Vorschau.
+ */
+export const qrShare = (text: string): string | 'fremd' => codeFromText(text) ?? 'fremd';
+/** A382 (KT5): Satz für die Person, die die Kachel bekommt – geht mit der Nachricht mit */
+export const SHARE_HOWTO = 'Eine Kachel für ES-zen. Tippe auf den Link. Hast du ES-zen auf dem Home-Bildschirm: Link kopieren, ES-zen öffnen › „Geteilte Kachel einfügen oder scannen“. Du siehst erst eine Vorschau.';
+/** A382 (KT3): unter dem QR-Code im Teilen-Fenster */
+export const QR_HOWTO = 'Am schnellsten, wenn ihr zusammen seid: Die andere Person öffnet ES-zen › „Strichcode“ (oben neben „Synchronisieren“) und hält die Kamera auf diesen QR-Code. Sie sieht erst eine Vorschau. Ohne ES-zen geht auch die normale Kamera.';
+/** A382 (KT4): großer Knopf in der Vorschau ohne Profil (Safari) */
+export const TO_APP = 'In ES-zen öffnen – Link kopieren';
+export const QR_FOREIGN = 'Das ist ein QR-Code, aber keiner einer geteilten Kachel aus ES-zen. ES-zen öffnet keine fremden Adressen.';
+export const QR_BROKEN = 'Der QR-Code ist von ES-zen, ließ sich aber nicht ganz lesen. Halte die Kamera ruhig und etwas näher – oder lass dir den Link schicken.';

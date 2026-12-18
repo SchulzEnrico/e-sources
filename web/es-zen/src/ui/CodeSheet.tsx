@@ -1,6 +1,8 @@
 /**
  * A371 (F-282, N2): Strichcode – ein eigenes Produkt wiederfinden oder ein neues anlegen, auf Wunsch mit den Werten von
  * Open Food Facts. Fotografieren, ein Bild wählen oder die Ziffern eintippen führt zum selben Ergebnis.
+ * A382 (Doc A381 KT3): Kamera und Bild lesen auch den QR-Code einer geteilten Kachel und öffnen die Vorschau „Geteilte Kachel“ –
+ * ohne Safari, ohne Kopieren, ohne Netz. Übernommen wird nur dort, nach Antippen.
  */
 import { type ChangeEvent, type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
@@ -9,6 +11,7 @@ import * as D from '../model/data';
 import { askOff, OFF_CREDIT, OFF_NAME, type OffFood, offWhy } from '../model/openFood';
 import { isGuest } from '../model/keep';
 import { artName, artOfFood } from '../model/scanArt';
+import { decodeShare, offerShare, QR_BROKEN, QR_FOREIGN, qrShare } from '../model/share';
 import { LiveScan } from './LiveScan';
 import { canLive } from './scan';
 import { Sheet } from './Sheet';
@@ -30,6 +33,12 @@ export function CodeSheet(props: { state: D.State; profile: D.Profile; /** A380:
   const problem = codeProblem(typed);
 
   const take = (c: string, how: string) => { setCode(c); setTyped(showCode(c)); setTried(false); setLook({ msg: `${how} ${showCode(c)}.` }); };
+  /** A382: Kachel aus dem QR-Code – Fenster zu, Vorschau auf */
+  const openShare = async (c: string) => {
+    const sh = await decodeShare(c);
+    if (!sh) { setLook({ msg: QR_BROKEN }); return; }
+    props.onClose(); offerShare(sh);
+  };
   const chosen = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; e.target.value = '';
     if (!file) return;
@@ -37,8 +46,11 @@ export function CodeSheet(props: { state: D.State; profile: D.Profile; /** A380:
     try {
       const { readCodes } = await import('./scan');
       const list = await readCodes(file);
-      if (list.length) take(list[0]!, list.length > 1 ? `Mehrere Strichcodes im Bild, genommen ist der deutlichste:` : 'Gelesen:');
-      else setLook({ msg: 'Im Bild war kein Strichcode zu lesen. Es hilft: nah heran, gerade halten, ohne Spiegelung, die Striche ganz im Bild. Du kannst die Ziffern auch unten eintippen.' });
+      if (list.length) { take(list[0]!, list.length > 1 ? `Mehrere Strichcodes im Bild, genommen ist der deutlichste:` : 'Gelesen:'); return; }
+      const { readQrFile } = await import('./scan');
+      const text = await readQrFile(file);
+      if (text) { const q = qrShare(text); if (q !== 'fremd') { await openShare(q); return; } setLook({ msg: QR_FOREIGN }); return; }
+      setLook({ msg: 'Im Bild war kein Strichcode zu lesen. Es hilft: nah heran, gerade halten, ohne Spiegelung, die Striche ganz im Bild. Du kannst die Ziffern auch unten eintippen.' });
     } catch { setLook({ msg: 'Das Bild ließ sich nicht lesen. Du kannst die Ziffern unten eintippen.' }); }
   };
   const submit = (e: FormEvent) => {
@@ -58,10 +70,10 @@ export function CodeSheet(props: { state: D.State; profile: D.Profile; /** A380:
     <Sheet place="Strichcode" title="Strichcode" sub={props.cat ? 'Wiederfinden oder neu anlegen' : 'Essen, Trinken oder Genussmittel – wiederfinden oder neu anlegen'} onClose={props.onClose} onBack={props.onBack}>
       <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void chosen(e)} />
       <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => void chosen(e)} />
-      {live ? <LiveScan onCode={(c) => { setLive(false); take(c, 'Gelesen:'); }} onEnd={(m) => { setLive(false); setLook({ msg: m ?? '' }); }} /> : (<>
-        {cam && <button type="button" className="shoot" aria-disabled={!!look.busy} onClick={() => { if (look.busy) return; setCode(null); setLook({ msg: '' }); setLive(true); }}><Icon name="barcode" size={26} /><span><b>{code ? 'Anderen Strichcode mit der Kamera lesen' : 'Strichcode mit der Kamera lesen'}</b><small>{isGuest() ? 'Live, ohne Foto. Als Gast: Fragt der Browser, wähle „Nur dieses Mal“, sonst merkt er sich die Freigabe.' : 'Live, ohne Foto – liest von selbst. Das Bild bleibt auf dem Gerät.'}</small></span></button>}
+      {live ? <LiveScan onShare={(c) => { setLive(false); setLook({ msg: 'Geteilte Kachel erkannt …' }); void openShare(c); }} onCode={(c) => { setLive(false); take(c, 'Gelesen:'); }} onEnd={(m) => { setLive(false); setLook({ msg: m ?? '' }); }} /> : (<>
+        {cam && <button type="button" className="shoot" aria-disabled={!!look.busy} onClick={() => { if (look.busy) return; setCode(null); setLook({ msg: '' }); setLive(true); }}><Icon name="barcode" size={26} /><span><b>{code ? 'Anderen Strichcode mit der Kamera lesen' : 'Strichcode mit der Kamera lesen'}</b><small>{isGuest() ? 'Live, ohne Foto, auch QR-Codes geteilter Kacheln. Als Gast: Fragt der Browser, wähle „Nur dieses Mal“, sonst merkt er sich die Freigabe.' : 'Live, ohne Foto – liest von selbst, auch den QR-Code einer geteilten Kachel. Das Bild bleibt auf dem Gerät.'}</small></span></button>}
         <button type="button" className={cam ? 'btn btn--wide' : 'shoot'} aria-busy={look.busy === 'foto'} onClick={() => !look.busy && shot.current?.click()}><Icon name={cam ? 'catPhoto' : 'barcode'} size={cam ? 18 : 26} /> <span>{cam ? '' : <b>{look.busy === 'foto' ? 'Wird gelesen …' : code ? 'Anderen Strichcode fotografieren' : 'Strichcode fotografieren'}</b>}{cam && (look.busy === 'foto' ? 'Wird gelesen …' : 'Strichcode fotografieren')}<small className={cam ? 'soft' : undefined}>Nah heran, die Striche ganz im Bild. Das Foto bleibt auf deinem Gerät und wird nicht gespeichert.</small></span></button>
-        <button type="button" className="btn btn--wide" aria-disabled={!!look.busy} onClick={() => !look.busy && pick.current?.click()}><Icon name="image" size={18} /> <span>Bild oder Screenshot wählen<small className="soft">zum Beispiel ein Foto, das du schon gemacht hast</small></span></button>
+        <button type="button" className="btn btn--wide" aria-disabled={!!look.busy} onClick={() => !look.busy && pick.current?.click()}><Icon name="image" size={18} /> <span>Bild oder Screenshot wählen<small className="soft">zum Beispiel ein Foto, das du schon gemacht hast, oder ein Bild vom QR-Code einer geteilten Kachel</small></span></button>
       </>)}
       {!live && <p className="looked" role="status">{look.msg}</p>}
       <form noValidate onSubmit={submit}>

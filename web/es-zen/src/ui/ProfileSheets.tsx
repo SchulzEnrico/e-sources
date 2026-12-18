@@ -24,7 +24,8 @@ import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 import { isGuest } from '../model/keep';
 import { leaveGuest } from '../model/guest';
-import { codeFromText, decodeShare, offerShare, readShare } from '../model/share';
+import { offerShare, readShare } from '../model/share';
+import { GET_SUB, GET_TITLE } from './GetShare';
 
 /** Erstes Öffnen und „Neues Profil“ */
 export function NewProfile(props: { state: D.State; onDone: () => void; onAccent?: (hex: string) => void }) {
@@ -207,19 +208,11 @@ export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | 
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
   const [msg, setMsg] = useState('');
-  // A381: geteilte Kachel aus der Zwischenablage (Link aus Safari, iMessage …) – erst die Vorschau, nichts geschieht von selbst
-  const [paste, setPaste] = useState<string | null>(null); const [pasteMsg, setPasteMsg] = useState('');
-  const takeLink = async (text: string) => {
-    const c = codeFromText(text); const sh = c ? await decodeShare(c) : null;
-    if (!sh) { setPasteMsg('Das ist kein Link einer geteilten Kachel. Es wurde nichts geändert.'); window.setTimeout(() => setPasteMsg(''), 2000); return false; }
-    props.onClose(); offerShare(sh); return true;
-  };
-  const fromClip = async () => { try { const t = await navigator.clipboard.readText(); if (await takeLink(t)) return; } catch { /* nicht erlaubt: Feld zum Einfügen */ } setPaste(''); };
   const save = async () => {
     const how = await shareOrDownload(new Blob([JSON.stringify(D.fileOf(state, profile), null, 1)], { type: 'application/json' }), D.fileName(profile));
     setMsg(how === 'saved' ? 'Datei gesichert ✓' : '');
@@ -241,9 +234,8 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <button type="button" className="btn btn--wide" onClick={() => props.go('pin')}><Icon name="lock" size={18} /> <span>PIN für Workbooks<small className="soft">{hasPin(profile) ? 'Eingeschaltet' : 'Aus – auf Wunsch eigene PIN nur für Workbooks'}</small></span></button>
       <h3>Einträge und Kacheln</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
-      <button type="button" className="btn btn--wide" onClick={() => void fromClip()}><Icon name="import" size={18} /> <span>Geteilte Kachel einfügen<small className="soft">Link aus der Zwischenablage, z. B. aus Safari kopiert – erst die Vorschau</small></span></button>
-      {paste !== null && <div className="field" role="group" aria-label="Link einfügen"><label htmlFor="paste-link">Link hier einfügen</label><input id="paste-link" autoFocus value={paste} placeholder="https://…#kachel=…" onChange={(e) => setPaste(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void takeLink(paste); }} /><button type="button" className="btn" disabled={!paste.trim()} onClick={() => void takeLink(paste)}><Icon name="check" size={16} /> Vorschau zeigen</button></div>}
-      {pasteMsg && <p className="took" role="status">{pasteMsg}</p>}
+      {/* A382 (KT2): dasselbe Fenster wie unter „Neue Kachel“ – Link einfügen, QR-Code scannen, Bild wählen */}
+      <button type="button" className="btn btn--wide" onClick={() => props.go('getshare')}><Icon name="import" size={18} /> <span>{GET_TITLE}<small className="soft">{GET_SUB}</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => props.go('shares')}><Icon name="share" size={18} /> <span>Mehrere Kacheln teilen<small className="soft">Eigene Produkte, Gerichte, Mischungen – als Datei</small></span></button>
       {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Zuletzt gelöschtes zurückholen" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
       {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}

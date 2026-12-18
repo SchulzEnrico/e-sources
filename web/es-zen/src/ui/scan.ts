@@ -63,3 +63,43 @@ export async function readFrame(v: HTMLVideoElement, c: HTMLCanvasElement, near 
   if (fast.length) return fast;
   return findCodes(grayOf(x.getImageData(0, 0, r.w, r.h).data, r.w, r.h), r.w, r.h, 64);
 }
+
+/**
+ * A382 (Doc A381 KT3, Enrico 18.12. 15:27 „QR-Code in der App zuerst“): QR-Code einer geteilten Kachel lesen – ohne Safari,
+ * ohne Kopieren, ohne Netz. Erst der Leser des Browsers (`qr_code`), sonst jsQR aus `vendor/qr` (lädt erst beim ersten Mal).
+ * Gibt nur den Text zurück; was damit geschieht, entscheidet `qrShare` in model/share.ts – eine fremde Adresse wird nie geöffnet.
+ */
+async function nativeQr(src: ImageBitmapSource): Promise<string | null> {
+  const D = (globalThis as unknown as { BarcodeDetector?: DetectorClass }).BarcodeDetector;
+  if (!D) return null;
+  try { const hits = await new D({ formats: ['qr_code'] }).detect(src); return hits.find((h) => h.rawValue)?.rawValue ?? null; } catch { return null; }
+}
+type JsQr = (d: Uint8ClampedArray, w: number, h: number, o?: { inversionAttempts?: 'dontInvert' | 'attemptBoth' }) => { data: string } | null;
+let jsqr: Promise<JsQr> | null = null;
+const loadQr = (): Promise<JsQr> => (jsqr ??= import('../vendor/qr/jsqr.esm.min.js').then((m) => m.default as JsQr));
+
+/** Größe zum Lesen: ein QR-Code mit rund 1.000 Zeichen hat 77 Module, bei 900 Punkten sind das noch gut 4 Punkte je Modul im Rahmen */
+export const qrSize = (w: number, h: number, max = 900): { w: number; h: number } => { const k = Math.min(1, max / Math.max(w, h)); return { w: Math.round(w * k), h: Math.round(h * k) }; };
+
+async function qrOn(src: CanvasImageSource & ImageBitmapSource, sw: number, sh: number, c: HTMLCanvasElement, max: number, both: boolean): Promise<string | null> {
+  const fast = await nativeQr(src);
+  if (fast) return fast;
+  const r = qrSize(sw, sh, max); c.width = r.w; c.height = r.h;
+  const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.drawImage(src, 0, 0, r.w, r.h);
+  const read = await loadQr();
+  return read(x.getImageData(0, 0, r.w, r.h).data, r.w, r.h, { inversionAttempts: both ? 'attemptBoth' : 'dontInvert' })?.data ?? null;
+}
+/** A382: QR-Code aus der laufenden Kamera, nichts wird gespeichert */
+export async function readQrFrame(v: HTMLVideoElement, c: HTMLCanvasElement): Promise<string | null> {
+  if (!v.videoWidth || !v.videoHeight) return null;
+  return qrOn(v, v.videoWidth, v.videoHeight, c, 900, false);
+}
+/** A382: QR-Code aus einem Foto oder Screenshot (z. B. per Nachricht bekommen), auch hell auf dunkel */
+export async function readQrFile(file: Blob): Promise<string | null> {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  try {
+    for (const edge of [1200, 700]) { const t = await qrOn(bmp, bmp.width, bmp.height, document.createElement('canvas'), edge, true); if (t) return t; }
+    return null;
+  } finally { bmp.close(); }
+}

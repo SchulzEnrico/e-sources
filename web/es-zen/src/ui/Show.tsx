@@ -43,7 +43,7 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
             <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
               <CardHead x={x} />
               {x.empty ? x.facts.map((f) => <p key={f} className="fact">{f}</p>) : one ? <>{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}<ul className="show__rows">{x.rows[0]?.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></> : <>
-                <p className="show__note">Eingetragen an {x.used} von {days.length} Tagen</p>
+                <p className="show__note">{S.usedText(x, days.length)}</p>
                 {x.charts.map((c) => <DayChart key={c.name} chart={c} cols={cols} />)}
                 {x.dots && <DotChart full rows={x.dots} cols={cols} />}
                 {x.facts.map((f) => <p key={f} className="fact">{f}</p>)}

@@ -14,21 +14,25 @@ import { EFFORT, LEVELS, de, qty } from './units';
 import { shut } from './pin';
 import { medsOf, medsOk, planText, praxisName, ticked } from './meds';
 import { fuerLong } from './medLabel';
+import { HELP, type Hit, RISKY_NOTE, allHits, kindName } from './good';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 
 export const CATEGORIES = [
   { id: 'medikation', name: 'Medikamente' }, { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' },
   { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' }, { id: 'gewohn', name: 'Gewohnheiten' },
+  { id: 'guttut', name: 'Was mir guttut' },
 ] as const;
 export type CatId = (typeof CATEGORIES)[number]['id'];
 /** A374 (W7): gesperrte Workbooks erscheinen nirgends */
 /** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
-const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn', 'medikation'];
+const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn', 'medikation', 'guttut'];
+/** A385 (Doc A380 GT7: „Bericht nur angetippt“): nur in Bericht und Ansicht beim Arzttermin wählbar, nicht im Überblick und nicht in den Tabellen */
+export const REPORT_ONLY: CatId[] = ['guttut'];
 export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'j', name: 'Jahr', days: 365 }, { id: 'frei', name: 'Eigener Zeitraum', days: 0 }] as const;
 export type SpanId = (typeof SPANS)[number]['id'];
 export const MAX_DAYS = 731;
 
-export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => (c.id !== 'naehr' || D.showsNumbers(p)) && (c.id !== 'gewohn' || agreed(p)) && (c.id !== 'medikation' || medsOk(p)));
+export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => !REPORT_ONLY.includes(c.id) && (c.id !== 'naehr' || D.showsNumbers(p)) && (c.id !== 'gewohn' || agreed(p)) && (c.id !== 'medikation' || medsOk(p)));
 export const isOn = (p: D.Profile, c: CatId): boolean => catsFor(p).some((x) => x.id === c) && !(c === 'momente' && shut(p)) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
 /** K9: jeder Körperwert ist einzeln abwählbar */
 export const vitalOn = (p: D.Profile, k: string): boolean => !p.view?.off?.includes(`k:${k}`);
@@ -55,9 +59,14 @@ function habitGaps(p: D.Profile, has: Set<string>): string[] {
   const m = gap(meds); const r = gap(rest);
   return [...(m ? [`Medikamente ohne Eintrag: ${m}`] : []), ...(r ? [`Ohne Eintrag: ${r}`] : [])];
 }
-const ORDER: CatId[] = ['medikation', 'essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'momente'];
+const ORDER: CatId[] = ['medikation', 'essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'guttut', 'momente'];
 /** Schnitt auf die Stufe der Messung gerundet (A373) */
 const mean = (v: number[], step: number): string => { const m = v.reduce((a, b) => a + b, 0) / v.length; const d = step < 1 ? Math.min(2, Math.max(0, -Math.floor(Math.log10(step)))) : 0; return de(+m.toFixed(d)); };
+/** A385: Kopfsatz und Leerfall für „Was mir guttut“ im Bericht – die Sammlung hat kein Datum, nur die Erfahrungen */
+export const GOOD_NOTE = 'Selbst gesammelt, in eigenen Worten. ES-zen sagt nie, dass etwas hilft.';
+export const GOOD_EMPTY = 'Noch nichts gesammelt.';
+/** Zeile unter der Überschrift: bei „Was mir guttut“ zählen nur die Erfahrungen, die Sammlung selbst hat kein Datum */
+export const usedText = (x: Pick<Section, 'id' | 'used'>, n: number): string => `${x.id === 'guttut' ? 'Erfahrungen eingetragen' : 'Eingetragen'} an ${x.used} von ${n} ${n === 1 ? 'Tag' : 'Tagen'}`;
 export const NOTHING = (days: string[]) => (days.length === 1 ? 'An diesem Tag nichts eingetragen.' : 'In diesem Zeitraum nichts eingetragen.');
 export function toggleCat(p: D.Profile, c: CatId): D.Profile {
   const key = PRIVATE.includes(c) ? 'on' : 'off';
@@ -251,6 +260,18 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
         facts: [...(days.length > 1 ? groups.flatMap((g) => habitCount(p, g, uses.filter((x) => x.group === g.id), days.length)) : []), ...(open ? [`${open === 1 ? '1 Getränk' : `${open} Getränke`} mit Alkohol ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den Gramm nicht enthalten.`] : []), ...(days.length > 1 ? tests.map((t) => `Fragebogen ${testName(t)} am ${short(t.day)}: ${t.points} von ${maxOf(t.kind, t.sub)} Punkten`) : []), ...(full ? habitGaps(p, new Set([...uses.map((x) => x.group), ...(tests.length ? ['tests'] : [])])) : [])] });
     }
   }
+  // A385 (Doc A380, GT3/GT7: „Bericht nur angetippt“): nur deine Worte mit Datum, bei Mitteln Name, Stärke und „Wofür“ mit Quelle – nie eine Menge.
+  // Reihenfolge wie in der Suche (`allHits`, GT5); Mittel nur mit Medikamenten-Einwilligung; abhängig machende immer mit `RISKY_NOTE`
+  if (want('guttut')) {
+    const hits = allHits(p);
+    const label = (h: Hit) => (h.kind === 'good' ? `${h.item.name} (${kindName(h.item.kind)})` : [h.med.name, h.med.strength].filter(Boolean).join(' '));
+    const facts = hits.map((h) => {
+      const tags = (h.kind === 'good' ? h.item.tags : h.med.tags) ?? [];
+      return `${label(h)}${h.kind === 'med' && h.med.fuer ? `. Wofür (${fuerLong(h.med.fuer.src)}): ${h.med.fuer.text}` : ''}${tags.length ? `. Hilft mir bei: ${tags.join(', ')}` : ''}${h.kind === 'med' && h.risky ? `. ${RISKY_NOTE}` : ''}`;
+    });
+    const rows = days.map((day) => ({ day, lines: hits.flatMap((h) => h.exps.filter((e) => e.day === day).map((e) => `${label(h)}: ${e.text.replace(/\s*\n\s*/g, ' ')}${e.help ? ` (${HELP.find((x) => x.id === e.help)!.name})` : ''}`)) })).filter((r) => r.lines.length);
+    if (hits.length) out.push({ id: 'guttut', name: 'Was mir guttut', used: rows.length, charts: [], facts: [GOOD_NOTE, ...facts], rows });
+  }
   if (want('momente')) {
     const rows = days.map((day) => ({ day, lines: pagesOn(p, day).flatMap((x) => [`${x.time ? `${x.time}  ` : ''}${bookOf(p, x.book)?.name ?? 'Workbook'}`, ...answers(p, x).map((a) => `${a.q}: ${a.a.replace(/\n/g, ', ')}`)]) })).filter((r) => r.lines.length);
     if (rows.length) out.push({ id: 'momente', name: 'Workbooks', used: rows.length, charts: [], facts: [], rows });
@@ -258,7 +279,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   if (full) {
     for (const c of reportCats(p)) {
       if (!want(c.id) || out.some((x) => x.id === c.id)) continue;
-      const facts = c.id === 'medikation' ? (medsOk(p) ? [NOTHING(days)] : ['In ES-zen nicht eingerichtet, deshalb gibt es dazu keine Angaben.']) : c.id !== 'gewohn' ? [NOTHING(days)] : agreed(p) ? [NOTHING(days), ...habitGaps(p, new Set())] : ['In ES-zen nicht eingerichtet, deshalb gibt es dazu keine Angaben.'];
+      const facts = c.id === 'guttut' ? [GOOD_EMPTY] : c.id === 'medikation' ? (medsOk(p) ? [NOTHING(days)] : ['In ES-zen nicht eingerichtet, deshalb gibt es dazu keine Angaben.']) : c.id !== 'gewohn' ? [NOTHING(days)] : agreed(p) ? [NOTHING(days), ...habitGaps(p, new Set())] : ['In ES-zen nicht eingerichtet, deshalb gibt es dazu keine Angaben.'];
       out.push({ id: c.id, name: c.id === 'notizen' ? 'Kurznotizen zum Tag' : c.id === 'medikation' ? 'Aktuelle Medikation' : c.name, used: 0, charts: [], facts, rows: [], empty: true });
     }
     out.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));

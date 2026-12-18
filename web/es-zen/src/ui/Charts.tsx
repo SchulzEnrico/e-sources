@@ -6,7 +6,7 @@ import { scale } from '../model/report';
 import * as S from '../model/stats';
 
 /** Zeichen je Bereich; die Farbe kommt aus der Klasse `c-…` (zen.css) und bleibt überall dieselbe */
-const LOOK: Record<S.CatId, IconName> = { medikation: 'catHealth', essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock' };
+const LOOK: Record<S.CatId, IconName> = { medikation: 'catHealth', essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock', guttut: 'catGift' };
 /** Die eine Zahl je Karte: Summe bei Bewegung, sonst der Schnitt der Tage mit Eintrag */
 function big(x: S.Section): [string, string] | null {
   const c = x.charts[0]; const l = (c?.values ?? []).filter((v): v is number => v !== null);

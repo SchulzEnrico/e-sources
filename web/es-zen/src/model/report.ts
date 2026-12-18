@@ -6,7 +6,7 @@ import { INKS, INK_W, STATUS, type Page, bookOf, filled, inOrder, inkSpan, isInk
 import * as D from './data';
 import { type DrawGlyph, type Font, H, Pdf, type Rgb, W, rgb } from './pdf';
 import { AUDIT, ONLY, askedIn, resultOf, sumOf } from './screen';
-import { type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText } from './stats';
+import { type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText, usedText } from './stats';
 import { de } from './units';
 
 const L = 51, R = W - 51, TOP = 64, END = H - 62;
@@ -114,7 +114,7 @@ const sectionOut = (doc: Doc, x: Section, days: string[]) => {
   const tall = 60 + [`Eingetragen`, ...x.facts].reduce((a, f) => a + doc.pdf.wrap(f, 10.5, R - L).length * 15.3, 0) + x.charts.length * 140 + (x.dots ? 60 + x.dots.length * 19 : 0);
   if (tall <= END - TOP) doc.need(tall);
   doc.head(x.name, x.charts.length || x.dots ? 190 : 90);
-  doc.para(`Eingetragen an ${x.used} von ${days.length} Tagen.`, 10.5, SOFT);
+  doc.para(`${usedText(x, days.length)}.`, 10.5, SOFT);
   for (const f of x.facts) doc.para(f, 10.5);
   doc.gap(6);
   for (const c of x.charts) doc.chart(c, days);

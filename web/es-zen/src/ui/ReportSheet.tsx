@@ -36,7 +36,7 @@ export function ReportSheet(props: { state: D.State; profile: D.Profile; days: s
         {chips('Welche Medikamente?', meds, (id) => S.habitOn(p, id), (id) => edit((x) => S.toggleHabit(x, id)))}
         {chips('Welche Gewohnheiten?', rest, (id) => S.habitOn(p, id), (id) => edit((x) => S.toggleHabit(x, id)))}
       </> : <p className="hint hint--left">Gewohnheiten und Medikamente sind in ES-zen noch nicht eingerichtet. Im Bericht steht dann „nicht eingerichtet“. Einrichten kannst du sie unter Eintragen › Gewohnheiten.</p>)}
-      <p className="hint hint--left">Notizen, Workbooks und Gewohnheiten sind ab Werk nicht dabei. Sie kommen nur in den Bericht, wenn du sie hier antippst.</p>
+      <p className="hint hint--left">Notizen, Workbooks, Gewohnheiten und „Was mir guttut“ sind ab Werk nicht dabei. Sie kommen nur in den Bericht, wenn du sie hier antippst.</p>
     </Sheet>
   );
 }

@@ -1,7 +1,8 @@
 /** A363 (F-282, Doc A362 „Datenschutz nach DSGVO“): Datenschutzerklärung. Jeder Satz muss zum Code passen – ändert sich dort etwas, hier mitziehen. */
+import { OFF_CREDIT, OFF_PRIVACY } from '../model/openFood';
 import { Sheet } from './Sheet';
 
-export const PRIVACY_DATE = '17.12.2026';
+export const PRIVACY_DATE = '18.12.2026';
 const IMPRESSUM = 'https://schulzenrico.github.io/impressum.html';
 const A = (p: { href: string; children: string }) => <a href={p.href} target="_blank" rel="noopener noreferrer">{p.children}</a>;
 export function PrivacySheet(props: { onClose: () => void; onBack?: () => void }) {
@@ -27,7 +28,10 @@ export function PrivacySheet(props: { onClose: () => void; onBack?: () => void }
         <h3>Feedback an deinen Rechner (freiwillig)</h3>
         <p>Hast du den Abgleich eingerichtet und am Rechner einen Ordner verbunden, gehen Meldungen aus „Feedback“ samt Bildschirmfotos von selbst dorthin. Unterwegs liegen sie verschlüsselt in einem zweiten geheimen Gist in <b>deinem eigenen</b> GitHub-Konto. Sobald sie im Ordner sind, nimmt ES-zen sie dort heraus; verschlüsselte ältere Stände bleiben im Verlauf des Gists, bis du es löschst. Im Ordner sind sie nicht verschlüsselt. Löschst du eine Meldung in ES-zen, bleibt ihre Datei im Ordner und wird als zurückgezogen gekennzeichnet. Abschalten kannst du das am Rechner unter „Ordner verbinden“. Ich bekomme davon nichts, außer du schickst es mir.</p>
         <h3>Fotos und Einsprechen</h3>
-        <p>Fotos und Screenshots von Packungen liest ES-zen auf deinem Gerät, sie werden nicht hochgeladen. Auch das Einsprechen über den Knopf der App läuft auf dem Gerät, gespeichert wird nur der Text. Nimmst du das Mikrofon deiner Tastatur, gelten die Regeln deines Geräts.</p>
+        <p>Fotos und Screenshots von Packungen und Strichcodes liest ES-zen auf deinem Gerät, sie werden nicht hochgeladen. Auch das Einsprechen über den Knopf der App läuft auf dem Gerät, gespeichert wird nur der Text. Nimmst du das Mikrofon deiner Tastatur, gelten die Regeln deines Geräts.</p>
+        <h3>Strichcode bei Open Food Facts nachsehen (freiwillig)</h3>
+        <p>Tippst du auf „Bei Open Food Facts nachsehen“ oder „Leere Felder von Open Food Facts füllen“, fragt ES-zen die freie Datenbank Open Food Facts nach diesem einen Strichcode. Betrieben wird sie von einem gemeinnützigen Verein in Frankreich. Dorthin gehen nur die Nummer, deine IP-Adresse und übliche Angaben wie Uhrzeit und Browser. Name, Profil und Einträge gehen nicht mit, ES-zen schickt keine Anmeldedaten und keine Herkunftsseite. Gefragt wird nur, wenn du tippst, jedes Mal neu.</p>
+        <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO, deine Einwilligung durch das Antippen. Ohne Antippen bleibt der Strichcode auf deinem Gerät. Mehr steht in der <A href={OFF_PRIVACY}>Datenschutzerklärung von Open Food Facts</A>. Die Daten stehen unter der Open Database License: {OFF_CREDIT}.</p>
         <h3>Ordner, Datei, PDF und Tabelle</h3>
         <p>Das entsteht nur, wenn du es auslöst oder einen Ordner verbindest. Diese Dateien sind nicht verschlüsselt. Wohin du sie legst oder wem du sie schickst, entscheidest du.</p>
         <h3>Gesundheitsdaten und „Gewohnheiten“</h3>

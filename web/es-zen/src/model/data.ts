@@ -2,6 +2,7 @@
  * A353 (F-282): Datenmodell von ES-zen – reine Funktionen, kein Browser. Alles ist unveränderlich (neuer Stand je Schritt).
  * Profile sind getrennt (P1); eigene Produkte (`foods`) gelten für alle Profile auf diesem Gerät (N8).
  */
+import { cleanCode } from './barcode';
 import { type Body, type Vital, cleanBody, cleanVitals, mergeVitals } from './vitals';
 import { parseProfile } from '../../../src/workspace/profile';
 import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBooks, cleanPages, cleanRules } from './books';
@@ -22,7 +23,7 @@ export type NutrientId = (typeof NUTRIENTS)[number][0];
 export type Nutrients = Partial<Record<NutrientId, Val>>;
 
 /** Eigenes Produkt (N1b/N3): Werte je 100 g bzw. 100 ml, jedes Feld darf fehlen */
-export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; /** Gewicht der Einheit unbekannt: gezählt wird nur in ihr, `amount` ist dann rechnerisch 100 */ noSize?: true; /** Gericht oder Mischung (N4): Werte kommen aus den Zutaten, `per100` ist nur der Stand beim Speichern für ältere Fassungen */ dish?: Dish; created: number; changed?: number }
+export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; /** Gewicht der Einheit unbekannt: gezählt wird nur in ihr, `amount` ist dann rechnerisch 100 */ noSize?: true; /** Gericht oder Mischung (N4): Werte kommen aus den Zutaten, `per100` ist nur der Stand beim Speichern für ältere Fassungen */ dish?: Dish; /** A371 (N2): Strichcode, 8 oder 13 Ziffern – zum Wiederfinden */ code?: string; /** Werte stammen aus Open Food Facts (vor dem Speichern geprüft) */ from?: 'off'; created: number; changed?: number }
 /** Kachel eines Profils; `ref` = Lebensmittel aus dem Pool oder eigenes Produkt */
 export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number> }
 /** `part` = Anteil in Prozent am ganzen Getränk (Getränk in Getränk), sonst eigene Menge */
@@ -364,7 +365,9 @@ export function cleanProfile(x: unknown): Profile | null {
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
   };
 }
-export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]).map((f) => ({ ...f, ...(f.extra === undefined ? {} : { extra: cleanExtra(f.extra) }), ...(f.dish === undefined ? {} : { dish: cleanDish(f.dish) }) })) : []);
+export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]).map((f) => { const { code, from, ...g } = f; const c = typeof code === 'string' ? cleanCode(code) : null; return { ...g, ...(f.extra === undefined ? {} : { extra: cleanExtra(f.extra) }), ...(f.dish === undefined ? {} : { dish: cleanDish(f.dish) }), ...(c && !f.dish ? { code: c } : {}), ...(from === 'off' ? { from } : {}) }; }) : []);
+/** A371: eigenes Produkt mit diesem Strichcode (Gerichte haben keinen) */
+export const foodByCode = (s: Pick<State, 'foods'>, code: string, but?: string): Food | undefined => s.foods.find((f) => f.code === code && !f.dish && f.id !== but);
 export function readFile(text: string): ZenFile | null {
   try {
     const x: unknown = JSON.parse(text);

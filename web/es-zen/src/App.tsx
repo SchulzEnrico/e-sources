@@ -42,7 +42,7 @@ import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
 import type { IconName } from '../../src/workspace/icons';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' | 'body' | 'habits' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' | 'body' | 'habits' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
@@ -254,6 +254,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
           <div className="adds" role="group" aria-label="Neue Kachel">
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', make: true })}><Icon name={cat === 'essen' || cat === 'trinken' ? 'catPhoto' : 'rename'} size={22} /><span><b>{OWN[cat][0]}</b><small>{OWN[cat][1]}</small></span></button>
             {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', dish: true })}><Icon name="stack" size={20} /><span><b>{cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'}</b><small>{cat === 'essen' ? 'Aus mehreren Lebensmitteln, einmal anlegen und immer wieder nehmen' : 'Zum Beispiel Pulver und Hafermilch'}</small></span></button>}
+            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', scan: true })}><Icon name="barcode" size={22} /><span><b>Strichcode</b><small>Produkt wiederfinden oder neu anlegen, auch mit Open Food Facts</small></span></button>}
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles' })}><Icon name="search" size={20} /><span><b>Aus der Liste wählen</b><small>{LIST[cat]}</small></span></button>
           </div>
           {!profile.tiles.some((t) => t.cat === cat) && <p className="hint">Was du anlegst oder auswählst, steht danach hier oben als Kachel zum Antippen.</p>}
@@ -302,7 +303,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       </>}
       <BookWindows state={state} profile={profile} today={today} win={win} set={setWin} onGone={onGone} />
       {open?.kind === 'entry' && <EntrySheet mixing={(e) => (H.agreed(profile) && fromEntry(state, e).some((x) => x.group === 'alk') ? mixOf(uses.filter((x) => x.id !== e.id), e.day, { group: 'alk' }) : null)} state={state} profile={profile} day={open.entry?.day ?? day} today={today} tile={open.tile} entry={open.entry} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={drop} onPhoto={() => setOpen({ kind: 'tiles', make: true })} />}
-      {open?.kind === 'tiles' && <TileSheet state={state} profile={profile} cat={cat} make={open.make} dish={open.dish} food={open.food} onClose={close} onEat={(tile) => setOpen({ kind: 'entry', tile })} />}
+      {open?.kind === 'tiles' && <TileSheet state={state} profile={profile} cat={cat} make={open.make} dish={open.dish} food={open.food} scan={open.scan} onClose={close} onEat={(tile) => setOpen({ kind: 'entry', tile })} />}
       {open?.kind === 'tile' && <TileMenu profile={profile} tile={open.tile} onClose={close} onOpen={() => setOpen({ kind: 'entry', tile: profile.tiles.find((t) => t.id === open.tile.id) ?? open.tile })} onEdit={() => { const food = state.foods.find((f) => f.id === open.tile.ref); setOpen(food ? { kind: 'tiles', food } : { kind: 'edit', tile: open.tile }); }} onGone={(tile, at) => { close(); setLost({ tile, at }); window.clearTimeout(lostT.current); lostT.current = window.setTimeout(() => setLost(null), 2000); }} />}
       {open?.kind === 'edit' && <TileEdit profile={profile} tile={open.tile} onClose={close} onBack={() => setOpen({ kind: 'tile', tile: open.tile })} />}
       {open?.kind === 'order' && <OrderSheet profile={profile} cat={cat} onClose={close} onAdd={(c) => { setCat(c); setOpen({ kind: 'tiles' }); }} />}

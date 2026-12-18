@@ -2,27 +2,37 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
-import { update } from '../model/store';
+import { cleanCode, codeProblem, showCode } from '../model/barcode';
+import { askOff, OFF_CREDIT, OFF_NAME, type OffFood, offWhy } from '../model/openFood';
+import { update, useZen } from '../model/store';
 import { type Cat, UNITS, type Val, parseVal, showVal } from '../model/units';
 import { type ExtraDraft, ExtraFields, NutField } from './NutFields';
 import { Chips, Sheet } from './Sheet';
 
 export const PLAIN: Record<Cat, string[]> = { essen: ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'g'], trinken: ['gl', 'ta', 'fl', 'do', 'dr', 'ml'], bewegung: ['min', 'km', 'steps'], befinden: ['stufe'] };
 
-export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void; /** als Zutat angelegt: keine Kachel, das Produkt geht zurück ans Gericht */ onMade?: (f: D.Food) => void }) {
+export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void; /** als Zutat angelegt: keine Kachel, das Produkt geht zurück ans Gericht */ onMade?: (f: D.Food) => void; /** A371: vom Strichcode */ code?: string; off?: OffFood }) {
   const f = props.food;
+  const off = props.off;
+  const foods = useZen().foods;
   const [name, setName] = useState(f?.name ?? props.name ?? '');
-  const [base, setBase] = useState<'g' | 'ml'>(f?.base ?? (props.cat === 'essen' ? 'g' : 'ml'));
-  const [unit, setUnit] = useState(f?.portion?.unit ?? '');
-  const [amount, setAmount] = useState(f?.portion && !f.noSize ? String(f.portion.amount).replace('.', ',') : '');
+  const [base, setBase] = useState<'g' | 'ml'>(f?.base ?? off?.base ?? (props.cat === 'essen' ? 'g' : 'ml'));
+  const offUnit = off?.portion ? (off.portion.drink ? (off.portion.amount >= 400 ? 'do' : 'fl') : 'por') : '';
+  const [unit, setUnit] = useState(f?.portion?.unit ?? offUnit);
+  const [amount, setAmount] = useState(f?.portion && !f.noSize ? String(f.portion.amount).replace('.', ',') : off?.portion ? String(off.portion.amount).replace('.', ',') : '');
   // Viele Packungen nennen die Werte je Portion: so eintragen, gespeichert wird je 100 (Feedback Enrico 17.12. 07:59)
   const [perPortion, setPerPortion] = useState(f?.by === 'portion' && !!f.portion);
-  const [basis, setBasis] = useState(!!f); // steht fest, wofür die Werte gelten (selbst gewählt oder vom Foto)?
+  const [basis, setBasis] = useState(!!f || !!off); // steht fest, wofür die Werte gelten (selbst gewählt oder vom Foto)?
   const typed = (v: Val | undefined) => showVal(v && f?.by === 'portion' && f.portion ? D.fromPer100(v, f.portion.amount) : v);
-  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, typed(f?.per100?.[id])])));
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, f ? typed(f.per100?.[id]) : showVal(off?.values[id])])));
+  // A371 (N2): Strichcode zum Wiederfinden; `from` merkt, dass Werte von Open Food Facts kamen
+  const [codeText, setCodeText] = useState(() => { const c = f?.code ?? props.code; return c ? showCode(c) : ''; });
+  const [from, setFrom] = useState<'off' | undefined>(f?.from ?? (off && Object.keys(off.values).length ? 'off' : undefined));
+  const [asking, setAsking] = useState(false);
   const [extra, setExtra] = useState<ExtraDraft[]>(() => (f?.extra ?? []).map(({ val, ...x }) => ({ ...x, text: typed(val) })));
   const [tried, setTried] = useState(false);
-  const [look, setLook] = useState<{ busy?: boolean; msg: string; url?: string; check: string[] }>({ msg: '', check: [] });
+  const offMsg = (n: number) => `${n} von ${D.NUTRIENTS.length} Werten von ${OFF_NAME}. Dort tragen Menschen sie selbst ein – bitte mit der Packung vergleichen, vor allem die markierten Felder.`;
+  const [look, setLook] = useState<{ busy?: boolean; msg: string; url?: string; check: string[] }>(() => (off && !f ? { msg: Object.keys(off.values).length ? offMsg(Object.keys(off.values).length) : `${OFF_NAME} kennt das Produkt, nennt aber keine Nährwerte. Du kannst die Nährwerttabelle fotografieren oder sie von Hand eintragen.`, check: Object.keys(off.values) } : { msg: '', check: [] }));
   const shot = useRef<HTMLInputElement>(null);
   const pickImg = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (look.url) URL.revokeObjectURL(look.url); }, [look.url]);
@@ -33,7 +43,11 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
     setLook({ busy: true, msg: 'Wird gelesen – das dauert ein paar Sekunden …', url, check: before });
     try {
       const { readLabel } = await import('./ocr');
+      // A371: Steht der Strichcode mit im Bild, wird er gleich übernommen (Spezifikation A352: „gleich mit erfassen“)
+      const codeHit = !codeText.trim() ? import('./scan').then((m) => m.readCodes(file)).catch(() => [] as string[]) : Promise.resolve([] as string[]);
       const l = await readLabel(file);
+      const [seen] = await codeHit;
+      const codeNote = seen && !D.foodByCode({ foods }, seen, f?.id) ? (setCodeText(showCode(seen)), ` Der Strichcode ${showCode(seen)} stand mit im Bild und ist eingetragen.`) : '';
       const got = Object.keys(l.values).length;
       if (l.prose) { // ein Satz statt einer Tabelle: Was nicht dabeisteht, bleibt leer und wird gesagt
         const p = l.prose;
@@ -45,7 +59,8 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
         if (l.more.extra.length) setExtra((old) => [...old.filter((x) => !l.more.extra.some((n) => n.id === x.id)), ...l.more.extra.map(({ val, ...x }) => ({ ...x, text: showVal(val) }))]);
         const gone = D.NUTRIENTS.filter(([id]) => !l.values[id]).map(([, n]) => n);
         const check = [...l.check, ...l.more.check];
-        setLook({ url, check, msg: [`${got} von ${D.NUTRIENTS.length} Werten aus dem Text gelesen.`, gone.length ? `Nicht gefunden: ${gone.join(', ')}.` : '', p.fat ? `Zur Energie würden etwa ${p.fat} g Fett passen.` : '', p.per ? '' : `Im Bild steht nicht, wofür die Werte gelten – eingestellt ist ${each ? `1 ${word}` : `100 ${p.base ?? base}`}.`, 'Bitte mit dem Bild vergleichen.'].filter(Boolean).join(' ') });
+        setLook({ url, check, msg: [`${got} von ${D.NUTRIENTS.length} Werten aus dem Text gelesen.`, gone.length ? `Nicht gefunden: ${gone.join(', ')}.` : '', p.fat ? `Zur Energie würden etwa ${p.fat} g Fett passen.` : '', p.per ? '' : `Im Bild steht nicht, wofür die Werte gelten – eingestellt ist ${each ? `1 ${word}` : `100 ${p.base ?? base}`}.`, 'Bitte mit dem Bild vergleichen.'].filter(Boolean).join(' ') + codeNote });
+        setFrom(undefined);
         return;
       }
       const more = l.more.extra;
@@ -60,12 +75,28 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
       if (!onlyMore) { setVals(Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, showVal(l.values[id])]))); setBase(l.base); setPerPortion(false); } else { if (l.more.litre) setBase('ml'); setPerPortion(false); }
       setBasis(true);
       if (!onlyMore && l.portion && !amount.trim()) { setAmount(String(l.portion)); if (!unit) setUnit(l.base === 'ml' ? (l.portion >= 400 ? 'do' : 'fl') : 'st'); }
-      setLook({ msg: `${onlyMore ? `${names}.` : `${got} von ${D.NUTRIENTS.length} Werten gelesen${more.length ? `, dazu ${names}` : ''}.`}${l.more.litre ? ' Die Angaben je Liter sind auf 100 ml umgerechnet.' : ''}${dose} Bitte mit dem Foto vergleichen${check.length ? ' – vor allem die markierten Felder' : ''}.`, url, check });
+      setLook({ msg: `${onlyMore ? `${names}.` : `${got} von ${D.NUTRIENTS.length} Werten gelesen${more.length ? `, dazu ${names}` : ''}.`}${l.more.litre ? ' Die Angaben je Liter sind auf 100 ml umgerechnet.' : ''}${dose} Bitte mit dem Foto vergleichen${check.length ? ' – vor allem die markierten Felder' : ''}.${codeNote}`, url, check });
+      if (!onlyMore) setFrom(undefined);
     } catch { setLook({ msg: 'Die Texterkennung ließ sich nicht starten. Du kannst die Werte unten von Hand eintragen.', url, check: before }); }
   };
   const units = PLAIN[props.cat].filter((u) => u !== 'g' && u !== 'ml');
   const bad = D.NUTRIENTS.filter(([id]) => vals[id]!.trim() && !parseVal(vals[id]!)).map(([id]) => id);
   const badExtra = extra.filter((x) => x.text.trim() && !parseVal(x.text)).map((x) => x.id);
+  const code = cleanCode(codeText);
+  const codeBad = codeProblem(codeText);
+  const twin = code ? D.foodByCode({ foods }, code, f?.id) : undefined;
+  const fillOff = async () => {
+    if (!code || asking) return;
+    setAsking(true); setLook((l) => ({ ...l, msg: `Frage bei ${OFF_NAME} nach …` }));
+    const r = await askOff(code);
+    setAsking(false);
+    if (!r.ok) { setLook((l) => ({ ...l, msg: offWhy[r.why] })); return; }
+    // nur leere Felder füllen: was schon dasteht, hat Vorrang
+    const empty: string[] = D.NUTRIENTS.filter(([id]) => !vals[id]!.trim() && r.food.values[id]).map(([id]) => id);
+    if (!name.trim() && r.food.name) setName(r.food.name);
+    if (empty.length) { setVals((x) => ({ ...x, ...Object.fromEntries(empty.map((id) => [id, showVal(r.food.values[id])])) })); setFrom('off'); if (!basis) { setBasis(true); setPerPortion(false); setBase(r.food.base); } }
+    setLook((l) => ({ ...l, msg: empty.length ? `${empty.length} leere ${empty.length === 1 ? 'Feld' : 'Felder'} mit Werten von ${OFF_NAME} gefüllt. Bitte mit der Packung vergleichen.` : `${OFF_NAME} hat keine Werte für die leeren Felder.`, check: [...l.check.filter((x) => !empty.includes(x)), ...empty] }));
+  };
   const portion = parseVal(amount);
   const portionBad = !!amount.trim() && (!portion || !portion.v);
   const word = UNITS[unit]?.one ?? (props.cat === 'essen' ? 'Portion' : 'Glas');
@@ -82,11 +113,11 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const put = (id: string, v: string) => { if (!perPortion && !look.url) setBasis(true); setVals((x) => ({ ...x, [id]: v })); setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) })); };
   const save = (eat?: boolean) => {
     setTried(true);
-    if (!name.trim() || bad.length || badExtra.length || portionBad || (noSize && D.NUTRIENTS.some(([id]) => vals[id]!.trim()))) return;
+    if (!name.trim() || bad.length || badExtra.length || portionBad || codeBad || twin || (noSize && D.NUTRIENTS.some(([id]) => vals[id]!.trim()))) return;
     const more = extra.flatMap(({ text, ...x }) => { const val = parseVal(text); return val ? [{ ...x, val: to100(val) }] : []; });
     const count = unit || (portion || free ? first : '');
     const counted = free && (Object.keys(per100).length > 0 || more.length > 0);
-    const food: D.Food = { id: f?.id ?? D.newId(), name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
+    const food: D.Food = { id: f?.id ?? D.newId(), name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(code ? { code } : {}), ...(from && Object.keys(per100).length ? { from } : {}), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
     // Einheit ohne Gewicht: die Kachel zählt trotzdem damit, nur ohne Umrechnung (N5)
     const tile = D.tileFromFood(food);
     if (unit && !portion && !counted) tile.units = [unit, base];
@@ -106,6 +137,10 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
         <p className="looked" role="status">{look.msg}</p>
         <label className="field">Name<input value={name} onChange={(e) => setName(e.target.value)} data-first={f ? undefined : ''} autoComplete="off" aria-invalid={tried && !name.trim()} /></label>
         {tried && !name.trim() && <p className="err" role="alert">Bitte einen Namen eingeben.</p>}
+        <label className="field">Strichcode <small className="soft">freiwillig, zum Wiederfinden</small><input value={codeText} onChange={(e) => setCodeText(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="die Ziffern unter den Strichen" aria-invalid={(tried && !!codeBad) || !!twin} /></label>
+        {tried && codeBad && <p className="err" role="alert">{codeBad}</p>}
+        {twin && <p className="err" role="alert">Diesen Strichcode hat schon <b data-fb="Strichcode: anderes Produkt">„{twin.name}“</b>. Ein Strichcode gehört zu genau einem Produkt.</p>}
+        {code && !twin && D.NUTRIENTS.some(([id]) => !vals[id]!.trim()) && <button type="button" className="btn btn--wide" aria-busy={asking} onClick={() => void fillOff()}><Icon name="search" size={18} /> <span>{asking ? 'Frage nach …' : `Leere Felder von ${OFF_NAME} füllen`}<small className="soft">Dabei geht nur die Nummer ins Internet</small></span></button>}
         <Chips label="Womit zählst du es?" options={units.map((u) => UNITS[u]!.one)} value={UNITS[unit]?.one ?? ''} onChange={(v) => { const u = units.find((x) => UNITS[x]!.one === v) ?? ''; setUnit(u); if (!basis && props.cat === 'essen') setPerPortion(!!u); }} />
         <label className="field">Wie viel {base} {base === 'g' ? 'wiegt' : 'hat'} 1 {word}?<input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" aria-invalid={portionBad || (tried && noSize)} placeholder={base === 'g' ? 'z. B. 35' : 'z. B. 250'} /></label>
         {!portionBad && !grams && <p className={tried && noSize ? 'err' : 'hint hint--left'} role={tried && noSize ? 'alert' : undefined}>{noSize ? `Bitte eintragen – sonst lassen sich die Werte je ${word} nicht umrechnen.` : free ? `Darf leer bleiben – dann zählst du nur in ${UNITS[unit || first]?.many ?? word}. Mit dem Gewicht geht es auch in Gramm.` : `Damit rechnet ES-zen später die Nährwerte für 1 ${word} aus.`}</p>}
@@ -118,6 +153,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
           </div>
           <ExtraFields list={extra} bad={badExtra} check={look.check} onTouch={(id) => setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) }))} onChange={setExtra} />
           {(one || hundred) && <div className="percalc" role="status">{one && <p><b>1 {word}{grams ? ` (${showVal({ v: grams })} ${base})` : ''}</b>{one}</p>}{hundred && <p><b>100 {base}</b>{hundred}</p>}</div>}
+          {from === 'off' && <p className="hint hint--left soft">Werte ganz oder teilweise von {OFF_NAME} · {OFF_CREDIT}</p>}
           <p className="hint">So schreiben, wie es auf der Packung steht. Steht dort „&lt;0,5“, tippe auf das „&lt;“ im Feld. Fehlt etwas auf der Packung, bleibt das Feld leer.</p>
         </details>
         {bad.length + badExtra.length > 0 && <p className="err" role="alert">Bitte prüfen: {[...D.NUTRIENTS.filter(([id]) => bad.includes(id)).map(([, n]) => n), ...extra.filter((x) => badExtra.includes(x.id)).map((x) => x.name)].join(', ')}</p>}

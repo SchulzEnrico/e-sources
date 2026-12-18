@@ -5,6 +5,9 @@ import * as D from '../model/data';
 import { POOL, searchPool } from '../model/pool';
 import { update } from '../model/store';
 import { type Cat, CATS, unitName } from '../model/units';
+import { cleanCode } from '../model/barcode';
+import { type OffFood } from '../model/openFood';
+import { CodeSheet } from './CodeSheet';
 import { DishForm } from './DishSheet';
 import { FoodForm, PLAIN } from './FoodForm';
 import { Chips, Sheet } from './Sheet';
@@ -12,22 +15,32 @@ import { ModeDial } from './Wheel';
 
 type Row = { key: string; name: string; group: string; tile: () => D.Tile; food?: D.Food };
 
-export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat; make?: boolean; /** gleich ein neues Gericht bzw. eine Mischung */ dish?: boolean; food?: D.Food; onClose: () => void; /** nach dem Anlegen gleich Menge und Uhrzeit einstellen */ onEat?: (t: D.Tile) => void }) {
+export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat; make?: boolean; /** gleich ein neues Gericht bzw. eine Mischung */ dish?: boolean; food?: D.Food; /** A371: gleich das Fenster „Strichcode“ */ scan?: boolean; onClose: () => void; /** nach dem Anlegen gleich Menge und Uhrzeit einstellen */ onEat?: (t: D.Tile) => void }) {
   const { profile, cat, state } = props;
   const [q, setQ] = useState('');
   const query = useDeferredValue(q);
-  const [form, setForm] = useState<{ food?: D.Food; name?: string; dish?: boolean } | null>(props.food ? { food: props.food } : props.dish ? { dish: true } : props.make ? {} : null);
+  const [scan, setScan] = useState(!!props.scan);
+  const [form, setForm] = useState<{ food?: D.Food; name?: string; dish?: boolean; code?: string; off?: OffFood } | null>(props.food ? { food: props.food } : props.dish ? { dish: true } : props.make ? {} : null);
   const eat = cat === 'essen' || cat === 'trinken';
   const rows = useMemo<Row[]>(() => [
     ...state.foods.filter((f) => f.cat === cat).sort((a, b) => Number(!a.dish) - Number(!b.dish)).map((f) => ({ key: f.id, name: f.name, group: !f.dish ? 'Eigene Produkte auf diesem Gerät' : cat === 'essen' ? 'Eigene Gerichte' : 'Eigene Mischungen', tile: () => D.tileFromFood(f), food: f })),
     ...POOL.filter((p) => p.cat === cat).map((p) => ({ key: p.id, name: p.name, group: p.group, tile: () => D.tileFromPool(p) })),
   ], [state.foods, cat]);
-  const hits = searchPool(rows, query);
+  // A371: Ziffern eines Strichcodes finden das eigene Produkt dazu
+  const asCode = cleanCode(query);
+  const byCode = asCode ? rows.filter((r) => r.food?.code === asCode) : [];
+  const hits = byCode.length ? byCode : searchPool(rows, query);
   const groups = query.trim() ? [['Treffer', hits] as const] : [...new Set(hits.map((h) => h.group))].map((g) => [g, hits.filter((h) => h.group === g)] as const);
   const mine = (name: string) => profile.tiles.find((t) => D.sameTile(t, { name, cat }));
   const name = CATS.find((c) => c.id === cat)!.name;
 
-  const back = props.make || props.dish || props.food ? undefined : () => setForm(null); // direkt geöffnet: X und Esc schließen, kein Umweg über die Liste
+  const back = (props.make || props.dish || props.food) && !scan ? undefined : () => setForm(null); // direkt geöffnet: X und Esc schließen, kein Umweg über die Liste
+  if (scan && eat && !form) return (
+    <CodeSheet state={state} profile={profile} cat={cat} onBack={props.scan ? undefined : () => setScan(false)} onClose={props.onClose}
+      onEat={props.onEat ? (f) => props.onEat!(profile.tiles.find((t) => t.ref === f.id) ?? D.tileFromFood(f)) : undefined}
+      onTile={(f) => update((s) => { const t = profile.tiles.find((x) => x.ref === f.id); return t ? D.removeTile(s, profile.id, t.id) : D.addTile(s, profile.id, D.tileFromFood(f)); })}
+      onEdit={(f) => setForm({ food: f })} onNew={(code, off) => setForm({ code, ...(off ? { off, name: off.name } : {}) })} />
+  );
   if (form && eat && (form.dish || form.food?.dish)) return <DishForm state={state} food={form.food} name={form.name} cat={cat} profile={profile} onBack={back} onClose={props.onClose} onEat={props.onEat} />;
   if (form) return eat
     ? <FoodForm {...form} cat={cat} profile={profile} onBack={back} onClose={props.onClose} onEat={props.onEat} />
@@ -36,6 +49,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
     <Sheet title="Kachel hinzufügen" sub={`Bereich ${name} · ${profile.name}`} onClose={props.onClose}>
       <label className="field">Suchen<input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={eat ? 'z. B. Brot, Joghurt, Tee' : ''} autoComplete="off" enterKeyHint="search" /></label>
       <button type="button" className="btn btn--wide" onClick={() => setForm({ name: q.trim() })}><Icon name="plus" size={18} /> {q.trim() ? `„${q.trim()}“ neu anlegen` : 'Neu anlegen'}{eat ? ' – per Foto oder von Hand' : ''}</button>
+      {eat && <button type="button" className="btn btn--wide" onClick={() => setScan(true)}><Icon name="barcode" size={18} /> Strichcode – wiederfinden oder neu anlegen</button>}
       {eat && <button type="button" className="btn btn--wide" onClick={() => setForm({ name: q.trim(), dish: true })}><Icon name="stack" size={18} /> {cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'} – aus mehreren Zutaten</button>}
       <p className="sr" role="status">{query.trim() ? `${hits.length} Treffer` : ''}</p>
       {groups.map(([g, list]) => (

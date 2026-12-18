@@ -47,6 +47,9 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/vendor/ocr/` | Texterkennung tesseract.js 7, fest mitgeliefert (5,4 MB), lädt erst beim ersten Foto |
 | `src/ui/DishSheet.tsx`, `FoodForm.tsx`, `AddsEdit.tsx` | Gericht und Mischung (A369), eigenes Produkt, Auswahl für „Dazu“ und Zutaten |
 | `src/ui/Show.tsx`, `useAwake.ts` | Ansicht beim Arzttermin (A370): Bericht im Vollbild; Bildschirm anlassen (auch im ruhigen Timer) |
+| `src/model/barcode.ts` | Strichcode (A371): EAN-13, EAN-8, UPC-A aus Graustufen lesen, ohne Bibliothek; Prüfziffer, Eintippen. Prüffälle in `model/testdata/` (Ausschnitte aus dem Dosenfoto) |
+| `src/model/openFood.ts` | Open Food Facts: Abfrage nur auf Antippen, Antwort → Werte je 100 g/ml, Hinweis auf Lizenz (ODbL) |
+| `src/ui/scan.ts`, `src/ui/CodeSheet.tsx` | Strichcode aus einem Foto (erst `BarcodeDetector` des Browsers, sonst `findCodes`), Fenster „Strichcode“ |
 | `src/ui/Charts.tsx` | Kartenkopf und Grafiken für Überblick, Überblick je Workbook und Arzttermin |
 | `src/ui/` | Scrollrad, Umschalt-Rad, Textfeld mit Einsprechen, Fenster |
 
@@ -94,3 +97,5 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Überblick je Workbook zeigt nur, was dasteht: kein Schnitt, keine Ampelfarben, keine Rangliste, keine Vermutung. Hinweise aus Workbooks erst nach T1–T9. Der Eintrag liegt als zweites Fenster darüber (`win.page`), damit Stelle und Suche erhalten bleiben.
 - Anteile (`SHARES` in `units.ts`): Drittel sind als 0,333 und 0,667 gespeichert, `qty` schreibt sie als „1/3“ und „2/3“. Neue Einheiten zum Zählen gehören auch in `SHARE_OF`.
 - Das Hilfsangebot „Wenn es zu viel wird“ bleibt immer im Menü.
+- Strichcode (A371): `food.code` nur mit gültiger Prüfziffer (`cleanCode`), 8 oder 13 Ziffern, UPC-A mit führender 0; Gerichte haben keinen. Ein Code gehört zu genau einem Produkt (`foodByCode`). Ein Code gilt beim Lesen erst, wenn mindestens zwei Linien ihn gleich lesen: lieber nichts als eine falsche Nummer.
+- Open Food Facts: nie von selbst fragen, nur auf Antippen und jedes Mal neu (deren Regel: eine Abfrage je echtem Scan). Nur die Nummer, ohne Anmeldedaten und Herkunftsseite. Werte nie ungeprüft speichern: Sie kommen markiert ins Formular. `food.from = 'off'` zeigt die Quelle samt `OFF_CREDIT` an. In `Privacy.tsx` beschrieben.

@@ -267,6 +267,8 @@ export const ICONS = {
   catSport: { d: ['M1.5 8h13', 'M3.5 5v6', 'M5.5 4v8', 'M10.5 4v8', 'M12.5 5v6'] },
   catWeather: { d: ['M5 1.8v1', 'M1.8 5.2h1', 'M2.7 2.9l.7.7', 'M8.1 2.9l-.7.7', 'M3.4 7.4a2.5 2.5 0 1 1 4.2-2.6', 'M6 13.5h5.8a2.3 2.3 0 0 0 .2-4.6 3.2 3.2 0 0 0-6-.4 2.5 2.5 0 0 0 0 5z'] },
   catPlant: { d: ['M8 14.5V7', 'M8 9c0-3 2-5 5.5-5 0 3.5-2 5-5.5 5z', 'M8 10.5C8 8 6.5 6.5 3 6.5c0 3 1.5 4 5 4z'] },
+  // A371 (ES-zen, Strichcode): Striche ungleich breit wie auf einer Packung
+  barcode: { d: ['M2 3v10', 'M4 3v10', 'M5.4 3v10', 'M7.6 3v10', 'M10 3v10', 'M11.4 3v10', 'M14 3v10'] },
   catGift: { d: ['M2 6h12v3H2z', 'M3 9v5h10V9', 'M8 6v8', 'M8 6C7 4 4 3 4 5c0 1 2 1 4 1z', 'M8 6c1-2 4-3 4-1 0 1-2 1-4 1z'] },
 } satisfies Record<string, IconDef>;
 

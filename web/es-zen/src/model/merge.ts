@@ -14,6 +14,7 @@ import { type Vital, mergeVitals } from './vitals';
 import type { Tips } from './tips';
 import { type Shift, mergeWork } from './work';
 import { type PinSet, mergePin } from './pin';
+import { type MedArea, type Praxis, type Rat, mergeById, mergeMeds } from './meds';
 
 export type Cells = Map<string, unknown>;
 export type Marks = Record<string, string>;
@@ -77,6 +78,8 @@ function both(key: string, a: unknown, b: unknown, bNewer: boolean): unknown {
   if (key === 's/tips') { const [x, y] = (bNewer ? [b, a] : [a, b]) as [Tips, Tips]; return { ...x, seen: { ...y.seen, ...x.seen } }; }
   if (key === 's/habitSet') return mergeSet(a as HabitSet, b as HabitSet);
   if (key === 's/pin') return mergePin(a as PinSet, b as PinSet);
+  if (key === 's/meds') return mergeMeds(a as MedArea, b as MedArea);
+  if ((key === 's/praxen' || key === 's/rats') && Array.isArray(a) && Array.isArray(b)) return mergeById(a as (Praxis | Rat)[], b as (Praxis | Rat)[]);
   if (key[0] === 'o') { const [x, y] = (bNewer ? [b, a] : [a, b]) as [string[], string[]]; return [...x, ...y.filter((t) => !x.includes(t))]; }
   return bNewer ? b : a;
 }

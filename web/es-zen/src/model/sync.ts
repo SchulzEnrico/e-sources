@@ -9,6 +9,7 @@ import { type Box, type Secret, makeSecret, readBox, seal, unseal } from './ciph
 import { type Food, type Profile, type State, cleanFoods, cleanProfile, editProfile, fileOf, loadFile } from './data';
 import { retag } from './feedbackStore';
 import { keepWiped, takeHabits, wipe } from './habits';
+import { keepMedsBack, wipeMeds } from './meds';
 import { type Marks, type Side, marksOf, mergeSides, sameMarks, toCells } from './merge';
 import { current, onChange, update } from './store';
 import { cleanToken } from '../../../src/workspace/gist';
@@ -158,7 +159,7 @@ async function run(pid: string): Promise<void> {
     if (there && (there.version !== c.seen || there.healed)) {
       const m = mergeSides(sideOf(s, p), there, c.marks);
       if (!sameMarks(marksOf(cells), marksOf(m.cells))) {
-        try { localStorage.setItem(BACKUP, JSON.stringify({ pid, at: Date.now(), profile: keepWiped(p, m.profile.habitSet?.wiped) })); } catch { /* kein Platz: kein Rückgängig */ }
+        try { localStorage.setItem(BACKUP, JSON.stringify({ pid, at: Date.now(), profile: keepMedsBack(keepWiped(p, m.profile.habitSet?.wiped), m.profile.meds?.wiped) })); } catch { /* kein Platz: kein Rückgängig */ }
         // synchron zwischen Lesen und Schreiben – was man gerade tippt, ist enthalten
         update((x) => ({ ...editProfile(x, pid, (y) => ({ ...m.profile, view: y.view })), foods: foodsIn(x, m.foods) }));
         show(pid, { ...syncState(pid), undo: true, from: there.device });
@@ -194,6 +195,16 @@ export async function wipeHabits(pid: string): Promise<'here' | 'all' | 'later'>
   const c = connOf(pid);
   if (c) setConn(pid, { ...c, renew: true });
   update((s) => editProfile(s, pid, (p) => wipe(p, !!c)));
+  try { const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) localStorage.removeItem(BACKUP); } catch { /* nichts da */ }
+  if (!c) return 'here';
+  await syncNow(pid); await idle(pid);
+  const now = connOf(pid); return now && !now.renew && !now.old ? 'all' : 'later';
+}
+/** A375 (M1): Medikamente zurücknehmen – wie bei den Gewohnheiten: neues Gist, das alte samt Verlauf weg */
+export async function wipeMedsAll(pid: string): Promise<'here' | 'all' | 'later'> {
+  const c = connOf(pid);
+  if (c) setConn(pid, { ...c, renew: true });
+  update((s) => editProfile(s, pid, (p) => wipeMeds(p, !!c)));
   try { const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) localStorage.removeItem(BACKUP); } catch { /* nichts da */ }
   if (!c) return 'here';
   await syncNow(pid); await idle(pid);
@@ -264,7 +275,7 @@ export function disconnect(pid: string): void { setConn(pid, null); show(pid, OF
 /** Stand von vor dem letzten Zusammenführen zurück; er wird danach als Änderung gesendet */
 export function undoSync(pid: string): boolean {
   try {
-    const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid: string; profile: unknown } | null; const x = b?.pid === pid ? cleanProfile(b.profile) : null; const p = x && keepWiped(x, profileOf(pid)?.habitSet?.wiped);
+    const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid: string; profile: unknown } | null; const x = b?.pid === pid ? cleanProfile(b.profile) : null; const p = x && keepMedsBack(keepWiped(x, profileOf(pid)?.habitSet?.wiped), profileOf(pid)?.meds?.wiped);
     if (!p) return false;
     update((s) => editProfile(s, pid, (y) => ({ ...p, post: y.post }))); localStorage.removeItem(BACKUP); show(pid, { ...syncState(pid), undo: false }); return true;
   } catch { return false; }

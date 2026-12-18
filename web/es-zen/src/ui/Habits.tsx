@@ -17,6 +17,8 @@ import { Wheel } from './Wheel';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 export const useUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.usesOf(s, p), [s.foods, p.habits, p.habitSet, p.entries]); // eslint-disable-line react-hooks/exhaustive-deps
+/** A375 (M6): für die Warnung beim Mischen – dazu die abgehakten Medikamente */
+export const useMixUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.mixUses(s, p), [s.foods, p.habits, p.habitSet, p.entries, p.meds]); // eslint-disable-line react-hooks/exhaustive-deps
 const Src = ({ s }: { s: R.Source }) => <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>;
 
 /** Kein Vorwurf, kein Rot, aber nicht zu übersehen. Lässt sich nicht abschalten. */
@@ -107,7 +109,7 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   const size = bad ? {} : { ...(isAlk && va && vb ? { ml: va, vol: vb } : {}), ...(koff && va ? { mg: va } : {}) };
   const isCan = g.id === 'can'; const [weed, setWeed] = useState<WeedText>(() => weedIn(x ?? p.habitSet?.weed ?? {})); const wv = weedOut(weed); const usual = p.habitSet?.weed;
   const title = H.presetOf(tile)?.name ?? tile.name;
-  const others = useUses(props.state, p).filter((u) => u.id !== x?.id);
+  const others = useMixUses(props.state, p).filter((u) => u.id !== x?.id);
   const mix = R.mixOf(others, day, { group: tile.group, rx });
   const alk = tile.group === 'alk' ? R.gramsIn({ ...size, n }) : null;
   const save = () => {
@@ -235,7 +237,7 @@ export const WIPED = { here: 'Auf diesem Gerät ist alles aus „Gewohnheiten“
 
 // ---------------------------------------------------------------- Überblick
 export function HabitCard(props: { state: D.State; profile: D.Profile; day: string; today: string; onHelp: () => void; onTests: () => void; /** steht da, wenn es hier nichts gibt */ none?: ReactNode }) {
-  const { profile: p, day } = props; const l = useUses(props.state, p);
+  const { profile: p, day } = props; const l = useUses(props.state, p); const mixL = useMixUses(props.state, p);
   const groups = R.groupsIn(l, day, H.GROUPS.map((g) => g.id)); const tests = T.testsOf(p).filter((t, i, all) => t.day <= day && all.findIndex((x) => x.day <= day && x.kind === t.kind && x.sub === t.sub) === i); if (!groups.length && !tests.length) return props.none ?? null;
   const drunk = R.daysWith(l, 'alk', day, 7); const used = l.some((x) => x.group === 'alk');
   const rates = groups.map((g) => [g, R.rateOf(p, l, g, day)] as const);
@@ -244,7 +246,7 @@ export function HabitCard(props: { state: D.State; profile: D.Profile; day: stri
       <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name="catClock" size={22} /></span><h3>Gewohnheiten</h3></header>
       <SollRow state={props.state} profile={p} ids={['alk', 'koff']} days={[day]} today={props.today} small />
       <p className="hint hint--left">{day === props.today ? 'Stand heute' : `Stand am ${D.dayName(day, props.today)}`}. Nur was du eingetragen hast, Mengen geschätzt.</p>
-      <MixNote mix={R.mixOf(l, day)} />
+      <MixNote mix={R.mixOf(mixL, day)} />
       {rates.map(([g, r]) => (
         <div key={g} className="habit">
           <p className="habit__head"><b>{H.groupOf(g).name}</b><span>{R.daysWith(l, g, day, 7)} von 7 Tagen · {R.daysWith(l, g, day, 30)} von 30</span></p>

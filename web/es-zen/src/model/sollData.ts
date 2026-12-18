@@ -5,7 +5,8 @@
 export const SOLL_IDS = ['trinken', 'bewegung', 'essen', 'ruhe', 'books', 'koff', 'alk', 'arbeit', 'ballast', 'salz', 'eiweiss', 'schlaf', 'kcal', 'gewicht'] as const;
 export type SollId = (typeof SOLL_IDS)[number];
 /** Ärztlich festgelegt: Wert in der Einheit des Bereichs (ml, Min., mg, g, Min. Arbeit), Mindest- oder Höchstwert, seit wann, freiwilliger Vermerk */
-export interface Arzt { v: number; max?: true; day: string; note?: string }
+export interface Arzt { v: number; max?: true; day: string; note?: string; /** A375 (M11): Kennung aus „Meine Praxen“ */ praxis?: string; /** frühere Angaben, gültig bis `until` */ was?: OldArzt[]; /** Widerspruch zweier Praxen geklärt */ clear?: true }
+export type OldArzt = Omit<Arzt, 'was' | 'clear'> & { until: string };
 export interface SollSet {
   arzt?: Partial<Record<SollId, Arzt>>;
   /** Ringe zum Soll aus (F6) */
@@ -22,7 +23,9 @@ export function cleanSoll(x: unknown, habits = true): SollSet | undefined {
   const arzt = Object.fromEntries(SOLL_IDS.filter((id) => habits || !HABIT_SOLL.includes(id)).flatMap((id) => {
     const y = a[id] as Partial<Arzt> | undefined;
     if (!y || typeof y.v !== 'number' || !Number.isFinite(y.v) || y.v <= 0 || y.v > 1e6 || !isDay(y.day)) return [];
-    return [[id, { v: y.v, ...(y.max === true ? { max: true as const } : {}), day: y.day, ...(typeof y.note === 'string' && y.note.trim() ? { note: y.note.slice(0, 300) } : {}) }]];
+    const one = (z: Partial<OldArzt>) => ({ v: z.v!, ...(z.max === true ? { max: true as const } : {}), day: z.day!, ...(typeof z.note === 'string' && z.note.trim() ? { note: z.note.slice(0, 300) } : {}), ...(typeof z.praxis === 'string' && z.praxis ? { praxis: z.praxis.slice(0, 40) } : {}) });
+    const was = (Array.isArray(y.was) ? y.was : []).filter((z) => z && typeof z.v === 'number' && Number.isFinite(z.v) && z.v > 0 && isDay(z.day) && isDay(z.until)).map((z) => ({ ...one(z), until: z.until }));
+    return [[id, { ...one(y), ...(was.length ? { was } : {}), ...(y.clear === true ? { clear: true as const } : {}) }]];
   }));
   const out: SollSet = { ...(Object.keys(arzt).length ? { arzt } : {}), ...(o.off === true ? { off: true as const } : {}), ...(o.calm === true ? { calm: true as const } : {}) };
   return Object.keys(out).length ? out : undefined;

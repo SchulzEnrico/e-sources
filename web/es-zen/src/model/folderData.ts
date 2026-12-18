@@ -47,13 +47,13 @@ export const takenText = (t: Omit<Taken, 'state'>): string => {
  * etwas ersetzen kann, was darin fehlt.
  */
 export function outFile(s: D.State, p: D.Profile, all: boolean, at = new Date()): { name: string; text: string } {
-  const { got: _g, post: _o, view: _v, habits: _h, habitSet: _s, soll: soll0, ...rest0 } = p;
+  const { got: _g, post: _o, view: _v, habits: _h, habitSet: _s, soll: soll0, meds: _m, ...rest0 } = p; // A375: Medikamente (Art. 9) nie in den Ordner
   // A373: ärztliche Werte zu Alkohol und Koffein sind Gewohnheiten und kommen nie in den Ordner
   const soll = cleanSoll(soll0, false); const rest = { ...rest0, ...(soll ? { soll } : {}) };
   const full = D.fileOf(s, rest, at);
   const base = D.fileName(p, at);
   if (all) return { name: base, text: JSON.stringify(full, null, 1) };
-  const { photo: _p, ...kenn } = p.kenn; const { vitals: _a, body: _b, work: _w, tips: _t, aims: _c, numbers: _d, soll: _e, ...few } = rest;
+  const { photo: _p, ...kenn } = p.kenn; const { vitals: _a, body: _b, work: _w, tips: _t, aims: _c, numbers: _d, soll: _e, praxen: _f, rats: _g2, ...few } = rest;
   return { name: base.replace(/^ES-zen_/, 'ES-zen_Workbooks_'), text: JSON.stringify({ ...full, into: true, foods: [], profile: { ...few, kenn, base: { weights: [] }, tiles: [], entries: [], notes: {} } }, null, 1) };
 }
 /** Was sich ändern muss, damit neu geschrieben wird (der Zeitpunkt allein zählt nicht) */

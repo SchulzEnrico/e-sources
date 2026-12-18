@@ -6,7 +6,8 @@ import { accentVars } from '../../src/workspace/look';
 import * as D from './model/data';
 import { fromES, sameName } from './model/esources';
 import { AimBoard } from './ui/Aims';
-import { SollRow, SollSheet } from './ui/Soll';
+import { DayRings, SollRow, SollSheet } from './ui/Soll';
+import { MedDay, RatsDay } from './ui/Meds';
 import { PinGate, PinHost, PinSheet, askPin, useAutoLock, useShut } from './ui/Pin';
 import { hasPin, shutAll } from './model/pin';
 import type { SollId } from './model/sollData';
@@ -23,7 +24,7 @@ import * as H from './model/habits';
 import * as W from './model/work';
 import { workTips } from './model/tips';
 import { fromEntry, hintsOf, mixOf } from './model/habitRate';
-import { HabitAsk, HabitRow, HabitSetup, HabitSheet, HabitTiles, HintRow, MixNote, useUses, WIPED } from './ui/Habits';
+import { HabitAsk, HabitRow, HabitSetup, HabitSheet, HabitTiles, HintRow, MixNote, useMixUses, useUses, WIPED } from './ui/Habits';
 import { WorkRow, WorkSheet, WorkTiles } from './ui/Work';
 import { TipRow, TipSheet } from './ui/Tips';
 import { PrivacySheet } from './ui/Privacy';
@@ -183,7 +184,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   for (const w of shifts) { const at = rows.findIndex((r) => timeOf(r) > w.from); rows.splice(at < 0 ? rows.length : at, 0, { w }); }
   for (const p of pages) { const at = p.time ? rows.findIndex((r) => timeOf(r) > p.time!) : -1; rows.splice(at < 0 ? rows.length : at, 0, { p }); }
   const tiles = [...(cat === 'befinden' ? [SLEEP_TILE] : []), ...profile.tiles.filter((t) => t.cat === cat)];
-  const uses = useUses(state, profile); const mix = mixOf(uses, day); const hints = useMemo(() => (day === today ? hintsOf(profile, uses, day) : []), [profile, uses, day, today]);
+  const uses = useUses(state, profile); const mixL = useMixUses(state, profile); const mix = mixOf(mixL, day); const hints = useMemo(() => (day === today ? hintsOf(profile, uses, day) : []), [profile, uses, day, today]);
   const hintAt = (id: string) => hints.filter((x) => x.at === id).map((x) => <HintRow key={x.key} profile={profile} hint={x} day={day} onHelp={() => setOpen({ kind: 'help' })} onTest={(start) => setOpen({ kind: 'tests', start })} />);
   const past = D.usedDays(profile).filter((d) => d !== day).slice(0, 7);
 
@@ -231,6 +232,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <nav className="mains__all" aria-label="Seite">{MAINS.map((m) => <button key={m.id} type="button" data-page={m.id} aria-current={main === m.id ? 'page' : undefined} onClick={() => goMain(m.id)}><Icon name={m.icon} size={16} />{m.name}</button>)}</nav>
         {main !== 'books' && <ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} />}
       </div>
+      <DayRings state={state} profile={profile} day={main === 'tag' ? day : today} today={today} />
       <FreshBar />
       <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />
       <FolderBar pid={profile.id} onOpen={() => setOpen({ kind: 'folder' })} />
@@ -252,7 +254,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <section className="pad__body" aria-label="Eintragen">
           <ModeDial bare label="Was möchtest du eintragen?" options={AREAS} value={area} onChange={setArea} />
           {SOLL_AT[area] && <SollRow small state={state} profile={profile} ids={SOLL_AT[area]!} days={[day]} today={today} />}
-          {area === 'arbeit' ? <WorkTiles profile={profile} day={day} today={today} onWork={() => setOpen({ kind: 'work' })} onSleep={() => setOpen({ kind: 'entry', tile: SLEEP_TILE })} onSetup={() => setOpen({ kind: 'tips' })} /> : area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} /> : area === 'gewohnheit' ? (H.agreed(profile)
+          {area === 'arbeit' ? <WorkTiles profile={profile} day={day} today={today} onWork={() => setOpen({ kind: 'work' })} onSleep={() => setOpen({ kind: 'entry', tile: SLEEP_TILE })} onSetup={() => setOpen({ kind: 'tips' })} /> : area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onArzt={() => setOpen({ kind: 'arzt' })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} /> : area === 'gewohnheit' ? (H.agreed(profile)
             ? <HabitTiles profile={profile} onOpen={(tile) => setOpen({ kind: 'habit', tile })} onSetup={() => setOpen({ kind: 'habits' })} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} />
             : <>{wiped && <p className="took" role="status"><Icon name="check" size={18} /> {wiped}</p>}<HabitAsk profile={profile} onPrivacy={() => setOpen({ kind: 'privacy' })} onNo={() => setArea('essen')} /></>) : <>
           <div className="tiles" role="group" aria-label={`Kacheln ${catName(cat)}`}>
@@ -273,7 +275,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <section className="pad__body" aria-label="Tagesansicht">
           <h3>Das steht drin</h3>
           {day === today && <FedAsk profile={profile} today={today} onEat={() => { setArea('essen'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
+          <RatsDay profile={profile} day={day} onOpen={() => setOpen({ kind: 'arzt' })} />
           <MixNote mix={mix} />
+          <MedDay profile={profile} day={day} today={today} />
           <ul className="rows" data-fb="Eintrag in der Tagesansicht">
             {rows.map((r) => ('w' in r ? <FragmentRow key={r.w.id} before={null}><WorkRow shift={r.w} fresh={r.w.id === fresh} onOpen={() => setOpen({ kind: 'work', shift: r.w })} />{r.w === shifts.at(-1) && notes.map((n) => <TipRow key={n.id} profile={profile} note={n} today={today} />)}</FragmentRow> : 'h' in r ? <FragmentRow key={r.h.id} before={null}><HabitRow habit={r.h} fresh={r.h.id === fresh} onOpen={() => setOpen({ kind: 'habit', tile: { id: '', group: r.h.group, name: r.h.name, ml: r.h.ml, vol: r.h.vol, mg: r.h.mg }, habit: r.h })} />{hintAt(r.h.id)}</FragmentRow> : 'v' in r ? <VitalRow key={r.v.id} p={profile} v={r.v} fresh={r.v.id === fresh} onOpen={() => setOpen({ kind: 'vital', of: r.v.kind, vital: r.v })} /> : 'p' in r ? <li key={r.p.id} className="row"><PageRow inDay profile={profile} page={r.p} today={today} onOpen={() => setWin({ k: 'page', page: r.p })} /></li> : (({ e, i }) => (
               <FragmentRow key={e.id} before={gone?.index === i ? goneRow : null}>
@@ -316,9 +320,9 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {/* „Wenn es zu viel wird“ bleibt ohne PIN erreichbar */}
       {(!locked || (win?.k === 'page' && profile.books.find((b) => b.id === win.page.book)?.from === 'halt')) && <BookWindows state={state} profile={profile} today={today} win={win} set={setWin} onGone={onGone} />}
       <PinHost profile={profile} />
-      {open?.kind === 'arzt' && <SollSheet arzt state={state} profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'arzt' && <SollSheet arzt state={state} profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} onPrivacy={() => setOpen({ kind: 'privacy' })} />}
       {open?.kind === 'pin' && <PinSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
-      {open?.kind === 'entry' && <EntrySheet mixing={(e) => (H.agreed(profile) && fromEntry(state, e).some((x) => x.group === 'alk') ? mixOf(uses.filter((x) => x.id !== e.id), e.day, { group: 'alk' }) : null)} state={state} profile={profile} day={open.entry?.day ?? day} today={today} tile={open.tile} entry={open.entry} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={drop} onPhoto={() => setOpen({ kind: 'tiles', make: true })} />}
+      {open?.kind === 'entry' && <EntrySheet mixing={(e) => (H.agreed(profile) && fromEntry(state, e).some((x) => x.group === 'alk') ? mixOf(mixL.filter((x) => x.id !== e.id), e.day, { group: 'alk' }) : null)} state={state} profile={profile} day={open.entry?.day ?? day} today={today} tile={open.tile} entry={open.entry} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={drop} onPhoto={() => setOpen({ kind: 'tiles', make: true })} />}
       {open?.kind === 'tiles' && <TileSheet state={state} profile={profile} cat={cat} make={open.make} dish={open.dish} food={open.food} scan={open.scan} onClose={close} onEat={(tile) => setOpen({ kind: 'entry', tile })} />}
       {open?.kind === 'tile' && <TileMenu profile={profile} tile={open.tile} onClose={close} onOpen={() => setOpen({ kind: 'entry', tile: profile.tiles.find((t) => t.id === open.tile.id) ?? open.tile })} onEdit={() => { const food = state.foods.find((f) => f.id === open.tile.ref); setOpen(food ? { kind: 'tiles', food } : { kind: 'edit', tile: open.tile }); }} onGone={(tile, at) => { close(); setLost({ tile, at }); window.clearTimeout(lostT.current); lostT.current = window.setTimeout(() => setLost(null), 2000); }} />}
       {open?.kind === 'edit' && <TileEdit profile={profile} tile={open.tile} onClose={close} onBack={() => setOpen({ kind: 'tile', tile: open.tile })} />}

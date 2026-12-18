@@ -14,6 +14,7 @@ import * as D from './data';
 import { type Source, SOURCES, alkWeek, koffDay, usesOf, young } from './habitRate';
 import { agreed } from './habits';
 import { type Arzt, type SollId, arztOf } from './sollData';
+import { type Clash, clashOf, plusDays, praxisName, CLARIFY } from './meds';
 import { isCalm } from './stats';
 import { WORK_SOURCES, workDay } from './work';
 import { de } from './units';
@@ -140,7 +141,7 @@ export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days
     look = over ? 'grenze' : 'unterwegs';
     word = !over ? '' : x.from === 'arzt' ? 'über deinem ärztlichen Wert' : id === 'arbeit' && has > 600 ? 'über der Höchstgrenze von 10 Stunden' : 'über dem Richtwert';
   } else { look = ratio >= 1 - 1e-9 ? (over ? 'darueber' : 'geschafft') : 'unterwegs'; word = ratio >= 1 - 1e-9 ? 'erreicht' : ''; }
-  return { id, name: k.name, soll: x, has, part: Math.min(1, Math.max(0, ratio)), more: !x.max && over && id !== 'gewicht' ? Math.min(1, ratio - 1) : 0, look, text, word, from: fromText(x) };
+  return { id, name: k.name, soll: x, has, part: Math.min(1, Math.max(0, ratio)), more: !x.max && over && id !== 'gewicht' ? Math.min(1, ratio - 1) : 0, look, text, word, from: x.from === 'arzt' ? [fromText(x), praxisName(p, x.arzt?.praxis)].filter(Boolean).join(', ') + (arztClash(x.arzt) ? `. ${CLARIFY}` : '') : fromText(x) };
 }
 /** Die Ringe, die gezeigt werden: abschaltbar (F6), Standard nur bei benutztem Bereich, Mindestziele nur mit Wert */
 export function ringsOf(s: Pick<D.State, 'foods'>, p: D.Profile, ids: SollId[], days: string[], today: string): Ring[] {
@@ -173,7 +174,29 @@ export function setArzt(p: D.Profile, id: SollId, a: Arzt | undefined): D.Profil
   const { arzt: _old, ...keep } = p.soll ?? {}; const soll = { ...keep, ...(Object.keys(arzt).length ? { arzt } : {}) };
   return { ...p, soll: Object.keys(soll).length ? soll : undefined };
 }
+/**
+ * A375 (M11): Neue Angabe – etwa von einer anderen Praxis. Der bisherige Wert bleibt mit Datum und Praxis im Verlauf (bis zum Vortag),
+ * der neue gilt ab `day`. Am selben Tag wird nur ersetzt (Korrektur).
+ */
+export function renewArzt(p: D.Profile, id: SollId, a: Arzt): D.Profile {
+  const old = arztOf(p, id); if (!old || old.day >= a.day) return setArzt(p, id, { ...a, ...(old?.was ? { was: old.was } : {}) });
+  const { was, clear: _c, ...prev } = old;
+  return setArzt(p, id, { ...a, was: [...(was ?? []), { ...prev, until: plusDays(a.day, -1) }] });
+}
+/** Hat eine andere Praxis den Wert anders festgelegt? Dann stehen beide da, bis „Geklärt“ */
+export const arztClash = (a: Arzt | undefined): Clash | null => (a ? clashOf(a, (x, y) => x.v !== y.v || !!x.max !== !!y.max) : null);
 export function setSwitch(p: D.Profile, key: 'off' | 'calm', on: boolean): D.Profile {
   const soll = { ...p.soll }; if (on) soll[key] = true; else delete soll[key];
   return { ...p, soll: Object.keys(soll).length ? soll : undefined };
+}
+
+/**
+ * A375 (Enrico 18.12. 09:04 „oben unter dem Header die Ringe für den Tag auch klein … Essen, trinken, Schlaf, Bewegung. Sollten Gewohnheiten zu
+ * viel werden, werden diese auch mit angezeigt … ab 80%“): kleine Ringe für den Tag. Alkohol und Koffein nur ab 80 % ihrer Grenze.
+ */
+export const DAY_IDS: SollId[] = ['essen', 'trinken', 'schlaf', 'bewegung'];
+export const HABIT_AT = 0.8;
+export function dayRingsOf(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, today: string): { rings: Ring[]; free: SollId[] } {
+  const rings = ringsOf(s, p, [...DAY_IDS, ...HABIT], [day], today).filter((r) => !HABIT.includes(r.id) || r.has / r.soll.v >= HABIT_AT - 1e-9);
+  return { rings, free: openOf(p, DAY_IDS) };
 }

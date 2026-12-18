@@ -1,0 +1,222 @@
+/**
+ * A375 (F-282, Doc A374 „Ärztliche Empfehlungen und Medikamente“, M1–M11) – reine Logik, kein Browser.
+ * - M1: eigener Bereich „Medikamente“ mit eigener Einwilligung (Gesundheitsdaten, Art. 9 DSGVO). Zurücknehmen löscht nur diesen Bereich;
+ *   `wiped` sagt den anderen Geräten, was bei ihnen wegmuss (wie bei den Gewohnheiten).
+ * - M2: Plan je Medikament: Name, Stärke, Menge je Einnahme, Uhrzeiten und Wochentage oder „bei Bedarf“, seit/bis, Praxis, Vermerk.
+ * - M3/M5: Einnahmen werden abgehakt. Nie bewerten: kein Rot, kein „verpasst“, nur „nicht abgehakt“, kein Rat zum Nachholen.
+ * - M11 (Enrico 18.12. 08:59 „passen an, wenn ein Arzt was anders sagt (mehrere Ärzte)“): Liste „Meine Praxen“; Medikamente, ärztliche Werte
+ *   und Empfehlungen nennen die Praxis. Neues gilt, das Alte bleibt mit Datum und Praxis im Verlauf (`was`). Ersetzt eine andere Praxis etwas
+ *   anders, stehen beide da mit „Bitte mit beiden Praxen klären“, bis man „Geklärt“ antippt (`clear`). Es gilt der zuletzt eingetragene.
+ * Praxen und Empfehlungen ohne Zahl (M10) gehören wie die ärztlichen Werte zum Fenster „Ärztliche Empfehlungen“ und brauchen keine Einwilligung.
+ * Keine Laufzeit-Abhängigkeit zu `data.ts` (das prüft hiermit die Profile).
+ */
+export const MED_CONSENT = 1;
+/** Art des Medikaments – dieselben Gruppen wie bei den Gewohnheiten, damit die Warnung beim Mischen sie kennt (M6) */
+export const MED_GROUPS = [
+  { id: 'med', name: 'Anderes Medikament' }, { id: 'schmerz', name: 'Schmerzmittel' }, { id: 'kombi', name: 'Kombinierte Schmerzmittel' },
+  { id: 'opi', name: 'Opioide' }, { id: 'benzo', name: 'Schlaf- und Beruhigungsmittel' }, { id: 'nase', name: 'Nasenspray' },
+] as const;
+export type MedGroup = (typeof MED_GROUPS)[number]['id'];
+export const WEEK = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
+
+export interface Praxis { id: string; name: string; fach?: string; tel?: string; created: number; changed?: number; gone?: true }
+export interface Plan {
+  strength?: string; /** Menge je Einnahme in eigenen Worten, z. B. „1 Tablette“ */ dose: string; times: string[]; /** 1 = Montag … 7 = Sonntag; fehlt = jeden Tag */ days?: number[];
+  need?: true; from: string; to?: string; praxis?: string; note?: string; group?: MedGroup;
+}
+/** Ein früherer Stand des Plans, gültig bis `until` */
+export type OldPlan = Plan & { until: string };
+export interface Med extends Plan { id: string; name: string; created: number; changed?: number; gone?: true; was?: OldPlan[]; clear?: true }
+export interface Take { id: string; med: string; day: string; time: string; /** geplante Uhrzeit, fehlt bei „bei Bedarf“ */ slot?: string; dose?: string; created: number; changed?: number; gone?: true }
+export interface Rat { id: string; text: string; from: string; to?: string; praxis?: string; created: number; changed?: number; gone?: true }
+export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; changed?: number }
+interface P { meds?: MedArea; praxen?: Praxis[]; rats?: Rat[] }
+
+// ---------------------------------------------------------------- Tage
+const p2 = (n: number) => String(n).padStart(2, '0');
+const at = (d: string) => { const [y, m, t] = d.split('-').map(Number); return new Date(y!, m! - 1, t!, 12); };
+const fmt = (x: Date) => `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}`;
+export const plusDays = (d: string, n: number): string => { const x = at(d); x.setDate(x.getDate() + n); return fmt(x); };
+/** 1 = Montag … 7 = Sonntag */
+export const weekday = (d: string): number => ((at(d).getDay() + 6) % 7) + 1;
+const isDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+const isTime = (x: unknown): x is string => typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+const str = (x: unknown, n: number): string | undefined => (typeof x === 'string' && x.trim() ? x.trim().slice(0, n) : undefined);
+const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const pick = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+// ---------------------------------------------------------------- Einwilligung (M1)
+export const medsOk = (p: P): boolean => p.meds?.ok?.v === MED_CONSENT;
+export const agreeMeds = <T extends P>(p: T): T => ({ ...p, meds: pick({ ...p.meds, ok: { at: Math.max(Date.now(), (p.meds?.wiped ?? 0) + 1), v: MED_CONSENT }, changed: Date.now() }) });
+/** Zurücknehmen: nur dieser Bereich. `everywhere` hinterlässt die Löschmarke für die anderen Geräte */
+export function wipeMeds<T extends P>(p: T, everywhere: boolean): T {
+  const { meds, ...rest } = p; const when = Math.max(Date.now(), meds?.wiped ?? 0, ...(meds?.list ?? []).map((x) => x.created), ...(meds?.takes ?? []).map((x) => x.created));
+  return { ...rest, ...(everywhere || meds?.wiped ? { meds: { wiped: everywhere ? when : meds!.wiped! } } : {}) } as T;
+}
+const area = <T extends P>(p: T, part: Partial<MedArea>): T => (medsOk(p) ? { ...p, meds: pick({ ...p.meds, ...part, changed: Date.now() }) } : p);
+
+// ---------------------------------------------------------------- Plan (M2, M11)
+export const medsOf = (p: P): Med[] => (p.meds?.list ?? []).filter((x) => !x.gone).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+export const medOf = (p: P, id: string): Med | undefined => p.meds?.list?.find((x) => x.id === id);
+/** Gilt der Plan an diesem Tag? */
+export const activeOn = (m: { from: string; to?: string }, day: string): boolean => m.from <= day && (!m.to || m.to >= day);
+export const PLAN_KEYS = ['strength', 'dose', 'times', 'days', 'need', 'from', 'to', 'praxis', 'note', 'group'] as const;
+const planOf = (m: Plan): Plan => pick(Object.fromEntries(PLAN_KEYS.map((k) => [k, m[k]])) as unknown as Plan);
+const sameDose = (a: Plan, b: Plan) => (a.strength ?? '') === (b.strength ?? '') && a.dose === b.dose && !!a.need === !!b.need && a.times.join() === b.times.join() && (a.days ?? []).join() === (b.days ?? []).join();
+/**
+ * Speichern. Steht bei „Seit“ ein anderes Datum als bisher und hat sich der Plan geändert, ist es eine neue Verordnung:
+ * Der alte Stand bleibt bis zum Vortag im Verlauf (M11). Sonst ist es eine Korrektur.
+ */
+export function putMed<T extends P>(p: T, m: Med): T {
+  if (!medsOk(p)) return p;
+  const l = p.meds?.list ?? []; const old = l.find((x) => x.id === m.id);
+  if (!old) return area(p, { list: [...l, { ...m, created: Math.max(m.created, (p.meds?.wiped ?? 0) + 1) }] });
+  let next: Med = { ...m, changed: Date.now() };
+  if (m.from !== old.from && m.from > old.from && !sameDose(old, m)) {
+    const was = [...(old.was ?? []), { ...planOf(old), until: plusDays(m.from, -1) }];
+    next = pick({ ...next, was, clear: undefined });
+  } else next = pick({ ...next, was: old.was, clear: old.clear });
+  return area(p, { list: l.map((x) => (x.id === m.id ? next : x)) });
+}
+/** Gelöscht bleibt als Vermerk stehen, damit es im Abgleich auf den anderen Geräten ankommt; die Einnahmen bleiben (sie sind geschehen) */
+export const dropMed = <T extends P>(p: T, id: string): T => area(p, { list: (p.meds?.list ?? []).map((x) => (x.id === id ? { id: x.id, name: x.name, dose: '', times: [], from: x.from, created: x.created, changed: Date.now(), gone: true as const } : x)) });
+export const clearMed = <T extends P>(p: T, id: string): T => area(p, { list: (p.meds?.list ?? []).map((x) => (x.id === id ? { ...x, clear: true as const, changed: Date.now() } : x)) });
+
+// ---------------------------------------------------------------- Widerspruch zweier Praxen (M11)
+export interface Clash { old: { praxis: string; day: string; until: string }; now: { praxis: string; day: string } }
+/** Hat eine andere Praxis den Stand ersetzt, und zwar anders? Dann bitte klären – bis „Geklärt“ */
+type Stamp = { praxis?: string; day?: string; from?: string };
+export function clashOf<X extends Stamp & { clear?: true; was?: (Stamp & { until: string })[] }>(x: X, differs: (a: NonNullable<X['was']>[number], b: X) => boolean): Clash | null {
+  const last = x.was?.at(-1) as (Stamp & { until: string }) | undefined;
+  if (x.clear || !last || !last.praxis || !x.praxis || last.praxis === x.praxis || !differs(last as NonNullable<X['was']>[number], x)) return null;
+  return { old: { praxis: last.praxis, day: (last.day ?? last.from)!, until: last.until }, now: { praxis: x.praxis, day: (x.day ?? x.from)! } };
+}
+export const medClash = (m: Med): Clash | null => clashOf(m, (a, b) => !sameDose(a, b));
+export const CLARIFY = 'Bitte mit beiden Praxen klären.';
+
+// ---------------------------------------------------------------- Einnahmen (M3, M5)
+export const takesOn = (p: P, day: string): Take[] => (p.meds?.takes ?? []).filter((x) => !x.gone && x.day === day);
+export interface DueRow { med: Med; slot?: string; take?: Take; /** bei Bedarf: alle Einnahmen des Tages */ takes?: Take[] }
+/** Was an einem Tag auf der Seite „Tag“ steht: geplante Einnahmen je Uhrzeit, darunter „bei Bedarf“ */
+export function dueOf(p: P, day: string): DueRow[] {
+  if (!medsOk(p)) return [];
+  const t = takesOn(p, day); const out: DueRow[] = []; const need: DueRow[] = [];
+  for (const m of medsOf(p)) {
+    if (!activeOn(m, day)) continue;
+    if (m.need) { need.push({ med: m, takes: t.filter((x) => x.med === m.id) }); continue; }
+    if (m.days?.length && !m.days.includes(weekday(day))) continue;
+    for (const slot of m.times) out.push({ med: m, slot, take: t.find((x) => x.med === m.id && x.slot === slot) });
+  }
+  out.sort((a, b) => a.slot!.localeCompare(b.slot!) || a.med.name.localeCompare(b.med.name, 'de'));
+  return [...out, ...need];
+}
+export function takeMed<T extends P>(p: T, x: Take): T {
+  if (!medsOk(p)) return p;
+  const l = p.meds?.takes ?? [];
+  return area(p, { takes: l.some((y) => y.id === x.id) ? l.map((y) => (y.id === x.id ? { ...x, changed: Date.now() } : y)) : [...l, { ...x, created: Math.max(x.created, (p.meds?.wiped ?? 0) + 1) }] });
+}
+/** Abhaken zurücknehmen – als Vermerk, damit es im Abgleich ankommt */
+export const untake = <T extends P>(p: T, id: string): T => area(p, { takes: (p.meds?.takes ?? []).map((x) => (x.id === id ? { ...x, gone: true as const, changed: Date.now() } : x)) });
+/** M5: Satz unter nicht abgehakten Einnahmen – kein Rat zum Nachholen */
+export const NOT_TICKED = 'Was zu tun ist, wenn eine Einnahme vergessen wurde, steht im Beipackzettel. Sonst frag deine Praxis oder Apotheke.';
+
+/** M7: an wie vielen Tagen mit geplanter Einnahme alles abgehakt ist (nur Tage, an denen der Plan galt) */
+export function ticked(p: P, m: Med, days: string[]): { x: number; y: number } | null {
+  if (m.need) return null;
+  let x = 0, y = 0; const t = (p.meds?.takes ?? []).filter((z) => !z.gone && z.med === m.id);
+  for (const d of days) {
+    const plan = [m, ...(m.was ?? [])].find((q) => activeOn({ ...q, to: 'until' in q ? (q as OldPlan).until : q.to }, d)); if (!plan || plan.need || !plan.times.length) continue;
+    if (plan.days?.length && !plan.days.includes(weekday(d))) continue;
+    y++; if (plan.times.every((s) => t.some((z) => z.day === d && z.slot === s))) x++;
+  }
+  return y ? { x, y } : null;
+}
+
+// ---------------------------------------------------------------- Praxen und Empfehlungen ohne Zahl (M10, M11)
+export const praxenOf = (p: P): Praxis[] => (p.praxen ?? []).filter((x) => !x.gone);
+export const praxisName = (p: P, id: string | undefined): string => { const x = id ? p.praxen?.find((y) => y.id === id) : undefined; return x ? (x.fach ? `${x.name} (${x.fach})` : x.name) : ''; };
+const putIn = <X extends { id: string; created: number; changed?: number }>(l: X[] = [], x: X): X[] => (l.some((y) => y.id === x.id) ? l.map((y) => (y.id === x.id ? { ...x, changed: Date.now() } : y)) : [...l, x]);
+export const putPraxis = <T extends P>(p: T, x: Praxis): T => ({ ...p, praxen: putIn(p.praxen, x) });
+export const dropPraxis = <T extends P>(p: T, id: string): T => ({ ...p, praxen: (p.praxen ?? []).map((x) => (x.id === id ? { ...x, gone: true as const, changed: Date.now() } : x)) });
+export const ratsOf = (p: P): Rat[] => (p.rats ?? []).filter((x) => !x.gone).sort((a, b) => b.from.localeCompare(a.from));
+/** M10: gilt an diesem Tag – steht dann oben auf der Seite „Tag“ */
+export const ratsOn = (p: P, day: string): Rat[] => ratsOf(p).filter((x) => activeOn(x, day));
+export const putRat = <T extends P>(p: T, x: Rat): T => ({ ...p, rats: putIn(p.rats, x) });
+export const dropRat = <T extends P>(p: T, id: string): T => ({ ...p, rats: (p.rats ?? []).map((x) => (x.id === id ? { ...x, gone: true as const, changed: Date.now() } : x)) });
+
+/** M9: Namen aus den Gewohnheiten (Medikamente und Verordnetes) zum Übernehmen – nichts zieht um */
+export function fromHabits(p: P & { habits?: { group: string; name: string; rx?: true }[] }, med: (g: string) => boolean): string[] {
+  const have = new Set(medsOf(p).map((m) => m.name.toLowerCase()));
+  return [...new Set((p.habits ?? []).filter((h) => med(h.group) || h.rx).map((h) => h.name.trim()))].filter((n) => n && !have.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+/** Kurz für Zeilen und Bericht: „Ramipril 5 mg, 1 Tablette, 08:00 und 20:00, Mo, Mi, Fr“ */
+export function planText(m: Plan & { name?: string }): string {
+  const when = m.need ? 'bei Bedarf' : [m.times.join(' und '), m.days?.length && m.days.length < 7 ? m.days.map((d) => WEEK[d - 1]).join(', ') : ''].filter(Boolean).join(', ');
+  return [m.name && [m.name, m.strength].filter(Boolean).join(' '), !m.name && m.strength, m.dose, when].filter(Boolean).join(', ');
+}
+
+// ---------------------------------------------------------------- Kalender (M4)
+const ics = (t: string) => t.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
+const fold = (l: string) => { const out: string[] = []; let x = l; while (x.length > 74) { out.push(x.slice(0, 74)); x = ` ${x.slice(74)}`; } return [...out, x].join('\r\n'); };
+/** Datei für den Kalender (iPhone, Mac): je Medikament und Uhrzeit ein Termin mit Wiederholung und Erinnerung. Ortszeit ohne Zeitzone. */
+export function icsOf(l: Med[], today: string, stamp = new Date()): string {
+  const dt = (d: string, t = '000000') => `${d.replace(/-/g, '')}T${t}`;
+  const now = `${stamp.getUTCFullYear()}${p2(stamp.getUTCMonth() + 1)}${p2(stamp.getUTCDate())}T${p2(stamp.getUTCHours())}${p2(stamp.getUTCMinutes())}00Z`;
+  const ev = l.filter((m) => !m.gone && !m.need && m.times.length && (!m.to || m.to >= today)).flatMap((m) => m.times.map((s) => {
+    const start = m.from > today ? m.from : today;
+    const rule = ['RRULE:FREQ=' + (m.days?.length && m.days.length < 7 ? `WEEKLY;BYDAY=${m.days.map((d) => ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'][d - 1]).join(',')}` : 'DAILY'), m.to ? `;UNTIL=${dt(m.to, '235959')}` : ''].join('');
+    return ['BEGIN:VEVENT', `UID:${m.id}-${s.replace(':', '')}@es-zen`, `DTSTAMP:${now}`, `DTSTART:${dt(start, `${s.replace(':', '')}00`)}`, 'DURATION:PT5M', rule, `SUMMARY:${ics(`${[m.name, m.strength].filter(Boolean).join(' ')}: ${m.dose}`)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${ics(m.name)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT'];
+  })).flat();
+  return [...['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ES-zen//Medikamente//DE', 'CALSCALE:GREGORIAN'], ...ev, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+
+// ---------------------------------------------------------------- Prüfen und Zusammenführen
+const cleanPlan = (o: Record<string, unknown>): Plan | null => {
+  if (!isDay(o.from)) return null;
+  const times = Array.isArray(o.times) ? [...new Set(o.times.filter(isTime))].sort() : [];
+  const days = Array.isArray(o.days) ? [...new Set(o.days.filter((d) => Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 7) as number[])].sort() : [];
+  return pick({ strength: str(o.strength, 60), dose: str(o.dose, 80) ?? '', times, days: days.length && days.length < 7 ? days : undefined, need: o.need === true ? (true as const) : undefined, from: o.from, to: isDay(o.to) && o.to >= o.from ? o.to : undefined, praxis: str(o.praxis, 40), note: str(o.note, 300), group: MED_GROUPS.some((g) => g.id === o.group) ? (o.group as MedGroup) : undefined });
+};
+export function cleanMeds(x: unknown): MedArea | undefined {
+  if (!isObj(x)) return undefined;
+  const wiped = num(x.wiped) > 0 ? num(x.wiped) : undefined;
+  const ok = isObj(x.ok) && num(x.ok.at) > (wiped ?? 0) && num(x.ok.v) > 0 ? { at: num(x.ok.at), v: num(x.ok.v) } : undefined;
+  if (!ok) return wiped ? { wiped } : undefined; // ohne Einwilligung bleibt nur die Löschmarke
+  const after = (o: Record<string, unknown>) => num(o.created) > (wiped ?? 0);
+  const list = (Array.isArray(x.list) ? x.list : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && after(o) && !!str(o.name, 80)).flatMap((o) => {
+    const plan = cleanPlan(o); if (!plan) return [];
+    const was = (Array.isArray(o.was) ? o.was : []).filter(isObj).flatMap((w) => { const q = cleanPlan(w); return q && isDay(w.until) ? [{ ...q, until: w.until }] : []; });
+    return [pick({ ...plan, id: o.id as string, name: str(o.name, 80)!, created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined, was: was.length ? was : undefined, clear: o.clear === true ? (true as const) : undefined }) as Med];
+  });
+  const takes = (Array.isArray(x.takes) ? x.takes : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && typeof o.med === 'string' && isDay(o.day) && after(o))
+    .map((o) => pick({ id: o.id as string, med: o.med as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', slot: isTime(o.slot) ? (o.slot as string) : undefined, dose: str(o.dose, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Take);
+  return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, changed: num(x.changed) || undefined });
+}
+export function cleanPraxen(x: unknown): Praxis[] | undefined {
+  const l = (Array.isArray(x) ? x : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && !!str(o.name, 80))
+    .map((o) => pick({ id: o.id as string, name: str(o.name, 80)!, fach: str(o.fach, 60), tel: str(o.tel, 40), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Praxis);
+  return l.length ? l : undefined;
+}
+export function cleanRats(x: unknown): Rat[] | undefined {
+  const l = (Array.isArray(x) ? x : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && !!str(o.text, 500) && isDay(o.from))
+    .map((o) => pick({ id: o.id as string, text: str(o.text, 500)!, from: o.from as string, to: isDay(o.to) && (o.to as string) >= (o.from as string) ? (o.to as string) : undefined, praxis: str(o.praxis, 40), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Rat);
+  return l.length ? l : undefined;
+}
+const time = (x: { created: number; changed?: number }) => x.changed ?? x.created;
+/** Je Kennung gilt der neuere Stand; Gelöschtes bleibt gelöscht */
+export function mergeById<X extends { id: string; created: number; changed?: number; gone?: true }>(a: X[] = [], b: X[] = []): X[] {
+  const m = new Map(a.map((x) => [x.id, x]));
+  for (const x of b) { const o = m.get(x.id); if (!o || (!o.gone && (x.gone || time(x) > time(o)))) m.set(x.id, x); }
+  return [...m.values()].sort((x, y) => x.created - y.created || (x.id < y.id ? -1 : 1));
+}
+/** Beide Geräte haben den Bereich geändert: die spätere Löschung gilt immer, sonst Stück für Stück der neuere Stand */
+export function mergeMeds(a: MedArea, b: MedArea): MedArea {
+  const wiped = Math.max(a.wiped ?? 0, b.wiped ?? 0) || undefined;
+  const ok = [a.ok, b.ok].filter((o) => o && o.at > (wiped ?? 0)).sort((m, n) => n!.at - m!.at)[0];
+  return cleanMeds({ ok, wiped, list: mergeById(a.list, b.list), takes: mergeById(a.takes, b.takes), changed: Math.max(a.changed ?? 0, b.changed ?? 0) || undefined }) ?? {};
+}
+/** Alter Stand kommt zurück (Rückgängig beim Abgleich): Gelöschtes bleibt gelöscht */
+export const keepMedsWiped = (old: MedArea | undefined, wiped: number | undefined): MedArea | undefined => (wiped ? cleanMeds({ ...old, wiped: Math.max(wiped, old?.wiped ?? 0) }) : old);
+export const keepMedsBack = <T extends P>(old: T, wiped: number | undefined): T => (wiped ? { ...old, meds: keepMedsWiped(old.meds, wiped) } : old);

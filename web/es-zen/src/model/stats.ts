@@ -12,21 +12,22 @@ import { maxOf, testName, testsOf } from './screen';
 import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
 import { shut } from './pin';
+import { medsOf, medsOk, planText, praxisName, ticked } from './meds';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 
 export const CATEGORIES = [
-  { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' },
+  { id: 'medikation', name: 'Medikamente' }, { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' },
   { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' }, { id: 'gewohn', name: 'Gewohnheiten' },
 ] as const;
 export type CatId = (typeof CATEGORIES)[number]['id'];
 /** A374 (W7): gesperrte Workbooks erscheinen nirgends */
 /** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
-const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn'];
+const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn', 'medikation'];
 export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'j', name: 'Jahr', days: 365 }, { id: 'frei', name: 'Eigener Zeitraum', days: 0 }] as const;
 export type SpanId = (typeof SPANS)[number]['id'];
 export const MAX_DAYS = 731;
 
-export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => (c.id !== 'naehr' || D.showsNumbers(p)) && (c.id !== 'gewohn' || agreed(p)));
+export const catsFor = (p: D.Profile) => CATEGORIES.filter((c) => (c.id !== 'naehr' || D.showsNumbers(p)) && (c.id !== 'gewohn' || agreed(p)) && (c.id !== 'medikation' || medsOk(p)));
 export const isOn = (p: D.Profile, c: CatId): boolean => catsFor(p).some((x) => x.id === c) && !(c === 'momente' && shut(p)) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
 /** K9: jeder Körperwert ist einzeln abwählbar */
 export const vitalOn = (p: D.Profile, k: string): boolean => !p.view?.off?.includes(`k:${k}`);
@@ -53,7 +54,7 @@ function habitGaps(p: D.Profile, has: Set<string>): string[] {
   const m = gap(meds); const r = gap(rest);
   return [...(m ? [`Medikamente ohne Eintrag: ${m}`] : []), ...(r ? [`Ohne Eintrag: ${r}`] : [])];
 }
-const ORDER: CatId[] = ['essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'momente'];
+const ORDER: CatId[] = ['medikation', 'essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'momente'];
 /** Schnitt auf die Stufe der Messung gerundet (A373) */
 const mean = (v: number[], step: number): string => { const m = v.reduce((a, b) => a + b, 0) / v.length; const d = step < 1 ? Math.min(2, Math.max(0, -Math.floor(Math.log10(step)))) : 0; return de(+m.toFixed(d)); };
 export const NOTHING = (days: string[]) => (days.length === 1 ? 'An diesem Tag nichts eingetragen.' : 'In diesem Zeitraum nichts eingetragen.');
@@ -163,6 +164,14 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   const all = days.map((d) => [d, [...per.get(d)!].sort((a, b) => (a.time || a.sort || '99').localeCompare(b.time || b.sort || '99') || a.created - b.created)] as const);
   const notes = want('notizen');
   const out: Section[] = [];
+  // A375 (Doc A374, M7): „Aktuelle Medikation“ ganz oben – Plan mit Praxis, dazu „an x von y Tagen abgehakt“; nie eingeordnet
+  if (want('medikation') && medsOk(p)) {
+    const first = days[0]!, last = days.at(-1)!; const l = medsOf(p).filter((m) => m.from <= last && (!m.to || m.to >= first));
+    const facts = l.map((m) => { const t = ticked(p, m, days); return `${planText(m)}${m.praxis ? `, verordnet von ${praxisName(p, m.praxis)}` : ''}, seit ${short(m.from)}${m.to ? ` bis ${short(m.to)}` : ''}${t ? `. An ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'} abgehakt` : ''}`; });
+    const takes = (p.meds?.takes ?? []).filter((x) => !x.gone && days.includes(x.day));
+    const rows = days.map((day) => ({ day, lines: takes.filter((x) => x.day === day).sort((a, b) => (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = medsOf(p).find((y) => y.id === x.med) ?? p.meds?.list?.find((y) => y.id === x.med); return `${x.time ? `${x.time}  ` : ''}${[m?.name, m?.strength].filter(Boolean).join(' ')}${x.dose ? `, ${x.dose}` : ''}${x.slot ? ` (geplant ${x.slot})` : ' (bei Bedarf)'}`; }) })).filter((r) => r.lines.length);
+    if (l.length || rows.length) out.push({ id: 'medikation', name: 'Aktuelle Medikation', used: rows.length, charts: [], facts, rows });
+  }
   const entries = (id: CatId, test: (e: D.Entry) => boolean, rest: (day: (readonly [string, D.Entry[]])[], flat: D.Entry[]) => Partial<Section>) => {
     if (!want(id)) return;
     const l = all.map(([d, x]) => [d, x.filter(test)] as const);
@@ -248,8 +257,8 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   if (full) {
     for (const c of reportCats(p)) {
       if (!want(c.id) || out.some((x) => x.id === c.id)) continue;
-      const facts = c.id !== 'gewohn' ? [NOTHING(days)] : agreed(p) ? [NOTHING(days), ...habitGaps(p, new Set())] : ['In ES-zen nicht eingerichtet, deshalb gibt es dazu keine Angaben.'];
-      out.push({ id: c.id, name: c.id === 'notizen' ? 'Kurznotizen zum Tag' : c.name, used: 0, charts: [], facts, rows: [], empty: true });
+      const facts = c.id === 'medikation' ? (medsOk(p) ? [NOTHING(days)] : ['In ES-zen nicht eingerichtet, deshalb gibt es dazu keine Angaben.']) : c.id !== 'gewohn' ? [NOTHING(days)] : agreed(p) ? [NOTHING(days), ...habitGaps(p, new Set())] : ['In ES-zen nicht eingerichtet, deshalb gibt es dazu keine Angaben.'];
+      out.push({ id: c.id, name: c.id === 'notizen' ? 'Kurznotizen zum Tag' : c.id === 'medikation' ? 'Aktuelle Medikation' : c.name, used: 0, charts: [], facts, rows: [], empty: true });
     }
     out.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   }

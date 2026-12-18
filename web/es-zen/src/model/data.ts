@@ -9,6 +9,7 @@ import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBook
 import { cleanAims } from './aims';
 import { type SollSet, cleanSoll } from './sollData';
 import { type PinSet, cleanPin } from './pin';
+import { type MedArea, type Praxis, type Rat, cleanMeds, cleanPraxen, cleanRats } from './meds';
 import { CONSENT, type Habit, type HabitSet, cleanHabits, cleanSet, takeHabits } from './habits';
 import { type Extra, cleanExtra, sumExtras } from './extras';
 import { type Shift, cleanWork, mergeWork } from './work';
@@ -96,6 +97,8 @@ export interface Profile {
   soll?: SollSet;
   /** A374 (W7): PIN nur für Workbooks – Prüfwert oder Vermerk „abgeschaltet“ (pin.ts) */
   pin?: PinSet;
+  /** A375 (Doc A374, M1–M11): Medikamente mit eigener Einwilligung, „Meine Praxen“, Empfehlungen ohne Zahl (meds.ts) */
+  meds?: MedArea; praxen?: Praxis[]; rats?: Rat[];
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
@@ -365,7 +368,7 @@ export function cleanProfile(x: unknown): Profile | null {
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
     aims: cleanAims(x.aims), soll: cleanSoll(x.soll, habitSet?.ok?.v === CONSENT), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
-    post: cleanPost(x.post), pin: cleanPin(x.pin),
+    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},

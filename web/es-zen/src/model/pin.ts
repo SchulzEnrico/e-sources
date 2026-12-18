@@ -5,6 +5,7 @@
  * Entsperrt ist je Gerät nur im Arbeitsspeicher: Neu laden, Profil wechseln, „Sperren“ oder eine Minute im Hintergrund sperrt wieder.
  */
 import { makeSecret } from './cipher';
+import { keep } from './keep';
 
 export interface Pin { salt: string; hash: string; rounds: number; changed: number }
 /** Abgeschaltet bleibt als Vermerk stehen, damit das Abschalten im Abgleich auf die anderen Geräte kommt */
@@ -50,8 +51,8 @@ export const shut = (p: { id: string; pin?: PinSet }): boolean => hasPin(p) && !
 // ---------------------------------------------------------------- falsche Versuche (je Gerät, nie im Abgleich oder in einer Datei)
 const TRIES = 'esource.zen.pin.v1';
 type Tries = Record<string, { fails: number; until: number }>;
-const readTries = (): Tries => { try { return JSON.parse(localStorage.getItem(TRIES) ?? '{}') as Tries; } catch { return {}; } };
-const writeTries = (t: Tries) => { try { localStorage.setItem(TRIES, JSON.stringify(t)); } catch { /* ohne Speicher zählt nur diese Sitzung */ } };
+const readTries = (): Tries => { try { return JSON.parse(keep.get(TRIES) ?? '{}') as Tries; } catch { return {}; } };
+const writeTries = (t: Tries) => { try { keep.set(TRIES, JSON.stringify(t)); } catch { /* ohne Speicher zählt nur diese Sitzung */ } };
 /** Nach 5 falschen Versuchen 30 Sekunden warten, danach jeweils doppelt so lange, höchstens 15 Minuten */
 export const waitAfter = (fails: number): number => (fails < 5 ? 0 : Math.min(30_000 * 2 ** (fails - 5), 900_000));
 export const waitLeft = (pid: string, at = Date.now()): number => Math.max(0, (readTries()[pid]?.until ?? 0) - at);

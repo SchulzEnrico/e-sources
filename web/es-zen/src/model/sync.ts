@@ -14,6 +14,7 @@ import { type Marks, type Side, marksOf, mergeSides, sameMarks, toCells } from '
 import { current, onChange, update } from './store';
 import { cleanToken } from '../../../src/workspace/gist';
 import { deviceLabel } from '../../../src/workspace/transfer';
+import { isGuest, keep } from './keep';
 
 export const DESC = 'ES-zen Abgleich';
 export const FILE = 'es-zen.json';
@@ -29,8 +30,8 @@ export class SyncError extends Error { constructor(text: string, readonly kind: 
 
 // ---------------------------------------------------------------- Verbindungen (nur auf diesem Gerät, nie in der Sicherungsdatei)
 type Conns = Record<string, Conn>;
-const load = (): Conns => { try { return (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Conns) ?? {}; } catch { return {}; } };
-const store = (c: Conns) => { try { if (Object.keys(c).length) localStorage.setItem(KEY, JSON.stringify(c)); else localStorage.removeItem(KEY); } catch { throw new SyncError('Der Speicher dieses Browsers ist voll – der Abgleich lässt sich nicht merken.'); } };
+const load = (): Conns => { try { return (JSON.parse(keep.get(KEY) ?? '{}') as Conns) ?? {}; } catch { return {}; } };
+const store = (c: Conns) => { try { if (Object.keys(c).length) keep.set(KEY, JSON.stringify(c)); else keep.remove(KEY); } catch { throw new SyncError('Der Speicher dieses Browsers ist voll – der Abgleich lässt sich nicht merken.'); } };
 export const connOf = (pid: string): Conn | null => load()[pid] ?? null;
 const setConn = (pid: string, c: Conn | null) => { const l = load(); if (c) l[pid] = c; else delete l[pid]; store(l); };
 
@@ -159,7 +160,7 @@ async function run(pid: string): Promise<void> {
     if (there && (there.version !== c.seen || there.healed)) {
       const m = mergeSides(sideOf(s, p), there, c.marks);
       if (!sameMarks(marksOf(cells), marksOf(m.cells))) {
-        try { localStorage.setItem(BACKUP, JSON.stringify({ pid, at: Date.now(), profile: keepMedsBack(keepWiped(p, m.profile.habitSet?.wiped), m.profile.meds?.wiped) })); } catch { /* kein Platz: kein Rückgängig */ }
+        try { keep.set(BACKUP, JSON.stringify({ pid, at: Date.now(), profile: keepMedsBack(keepWiped(p, m.profile.habitSet?.wiped), m.profile.meds?.wiped) })); } catch { /* kein Platz: kein Rückgängig */ }
         // synchron zwischen Lesen und Schreiben – was man gerade tippt, ist enthalten
         update((x) => ({ ...editProfile(x, pid, (y) => ({ ...m.profile, view: y.view })), foods: foodsIn(x, m.foods) }));
         show(pid, { ...syncState(pid), undo: true, from: there.device });
@@ -195,7 +196,7 @@ export async function wipeHabits(pid: string): Promise<'here' | 'all' | 'later'>
   const c = connOf(pid);
   if (c) setConn(pid, { ...c, renew: true });
   update((s) => editProfile(s, pid, (p) => wipe(p, !!c)));
-  try { const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) localStorage.removeItem(BACKUP); } catch { /* nichts da */ }
+  try { const b = JSON.parse(keep.get(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) keep.remove(BACKUP); } catch { /* nichts da */ }
   if (!c) return 'here';
   await syncNow(pid); await idle(pid);
   const now = connOf(pid); return now && !now.renew && !now.old ? 'all' : 'later';
@@ -205,12 +206,12 @@ export async function wipeMedsAll(pid: string): Promise<'here' | 'all' | 'later'
   const c = connOf(pid);
   if (c) setConn(pid, { ...c, renew: true });
   update((s) => editProfile(s, pid, (p) => wipeMeds(p, !!c)));
-  try { const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) localStorage.removeItem(BACKUP); } catch { /* nichts da */ }
+  try { const b = JSON.parse(keep.get(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) keep.remove(BACKUP); } catch { /* nichts da */ }
   if (!c) return 'here';
   await syncNow(pid); await idle(pid);
   const now = connOf(pid); return now && !now.renew && !now.old ? 'all' : 'later';
 }
-const idle = async (pid: string) => { while (busy.has(pid)) await new Promise((ok) => setTimeout(ok, 150)); };
+export const idle = async (pid: string) => { while (busy.has(pid)) await new Promise((ok) => setTimeout(ok, 150)); };
 
 const busy = new Set<string>(); const again = new Set<string>();
 export async function syncNow(pid: string): Promise<void> {
@@ -275,9 +276,9 @@ export function disconnect(pid: string): void { setConn(pid, null); show(pid, OF
 /** Stand von vor dem letzten Zusammenführen zurück; er wird danach als Änderung gesendet */
 export function undoSync(pid: string): boolean {
   try {
-    const b = JSON.parse(localStorage.getItem(BACKUP) ?? 'null') as { pid: string; profile: unknown } | null; const x = b?.pid === pid ? cleanProfile(b.profile) : null; const p = x && keepMedsBack(keepWiped(x, profileOf(pid)?.habitSet?.wiped), profileOf(pid)?.meds?.wiped);
+    const b = JSON.parse(keep.get(BACKUP) ?? 'null') as { pid: string; profile: unknown } | null; const x = b?.pid === pid ? cleanProfile(b.profile) : null; const p = x && keepMedsBack(keepWiped(x, profileOf(pid)?.habitSet?.wiped), profileOf(pid)?.meds?.wiped);
     if (!p) return false;
-    update((s) => editProfile(s, pid, (y) => ({ ...p, post: y.post }))); localStorage.removeItem(BACKUP); show(pid, { ...syncState(pid), undo: false }); return true;
+    update((s) => editProfile(s, pid, (y) => ({ ...p, post: y.post }))); keep.remove(BACKUP); show(pid, { ...syncState(pid), undo: false }); return true;
   } catch { return false; }
 }
 
@@ -285,6 +286,8 @@ export function undoSync(pid: string): boolean {
 let timer = 0; let last = 0;
 const all = () => { last = Date.now(); for (const pid of Object.keys(load())) void syncNow(pid); };
 const dirty = (): string[] => { const s = current(); return Object.entries(load()).filter(([pid, c]) => { const p = s.profiles.find((x) => x.id === pid); return p && !sameMarks(marksOf(toCells(p, fileOf(s, p).foods)), c.marks); }).map(([pid]) => pid); };
+/** A376: Gibt es hier Änderungen, die noch nicht im Gist sind? */
+export const unsent = (pid: string): boolean => dirty().includes(pid);
 export function startSync(): void {
   if (SYNC_OFF) return;
   for (const [pid, c] of Object.entries(load())) show(pid, { status: 'idle', at: c.at || undefined });
@@ -292,5 +295,6 @@ export function startSync(): void {
   window.setTimeout(all, 800);
   window.setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - last > 55_000) all(); }, 60_000);
   document.addEventListener('visibilitychange', back); window.addEventListener('focus', back); window.addEventListener('online', all);
-  onChange(() => { window.clearTimeout(timer); timer = window.setTimeout(() => dirty().forEach((p) => void syncNow(p)), 5000); });
+  // Als Gast (A376, G3) schon nach 3 s: dort geht Ungesendetes mit dem Tab verloren
+  onChange(() => { window.clearTimeout(timer); timer = window.setTimeout(() => dirty().forEach((p) => void syncNow(p)), isGuest() ? 3000 : 5000); });
 }

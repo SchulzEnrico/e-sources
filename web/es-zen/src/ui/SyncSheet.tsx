@@ -5,20 +5,22 @@ import { SIGNUP_URL, loadGist } from '../../../src/workspace/gist';
 import type { Profile } from '../model/data';
 import * as Y from '../model/sync';
 import { Sheet } from './Sheet';
+import { isGuest } from '../model/keep';
+import { GuestQr } from './Guest';
 
 export const useSync = (pid: string): Y.SyncState => useSyncExternalStore(Y.subSync, () => Y.syncState(pid));
 export const when = (ms: number): string => { const d = new Date(ms); const t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `heute um ${t}` : `am ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })} um ${t}`; };
 const MIN = 8;
 
 /** Formular mit einer Aufgabe: Fehler steht am Knopf, währenddessen ist er gesperrt */
-function Step(props: { go: string; wait: string; run: () => Promise<void>; children: ReactNode }) {
+export function Step(props: { go: string; wait: string; run: () => Promise<void>; children: ReactNode }) {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const send = async (e: FormEvent) => { e.preventDefault(); if (busy) return; setBusy(true); setErr(''); try { await props.run(); } catch (x) { setErr(x instanceof Y.SyncError ? x.message : 'Das hat nicht geklappt. Hier ist nichts geändert.'); } setBusy(false); };
   return <form noValidate onSubmit={(e) => void send(e)}>{props.children}{err && <p className="err" role="alert">{err}</p>}<button className="go" aria-disabled={busy}>{busy ? props.wait : props.go}</button></form>;
 }
 const Eye = ({ off }: { off: boolean }) => <svg className="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{off && <path d="M4 20 20 4" />}</svg>;
 /** Ein oder zwei Kennwort-Felder. Mit Tab erst durch alle Felder, danach zum Auge – es zeigt beide. (Enrico 17.12. 05:30) */
-function Secrets(props: { fresh?: boolean; first?: boolean; fields: { label: string; value: string; onChange: (t: string) => void }[] }) {
+export function Secrets(props: { fresh?: boolean; first?: boolean; fields: { label: string; value: string; onChange: (t: string) => void }[] }) {
   const [show, setShow] = useState(false); const name = `Kennwort ${show ? 'verbergen' : 'zeigen'}`;
   return (
     <div className="secrets">
@@ -45,7 +47,7 @@ export function SyncSheet(props: { profile?: Profile; onClose: () => void; onBac
   const on = !!p && st.status !== 'off';
   return (
     <Sheet title="Auf allen meinen Geräten" sub={p ? `Profil „${p.name}“` : undefined} onClose={props.onClose} onBack={props.onBack}>
-      {Y.SYNC_OFF ? <p>Auf dem Entwicklungs-Server gibt es keinen Abgleich – hier stehen nur Testdaten.</p> : on ? <Connected profile={p} st={st} /> : <Setup profile={p} />}
+      {Y.SYNC_OFF ? <p>Auf dem Entwicklungs-Server gibt es keinen Abgleich – hier stehen nur Testdaten.</p> : on ? (isGuest() ? <GuestConnected profile={p} st={st} /> : <Connected profile={p} st={st} />) : <Setup profile={p} />}
     </Sheet>
   );
 }
@@ -121,6 +123,7 @@ function Connected({ profile: p, st }: { profile: Profile; st: Y.SyncState }) {
       <button type="button" className="btn btn--wide" aria-disabled={st.status === 'busy'} onClick={() => void Y.syncNow(p.id)}><Icon name="sync" size={18} /> Jetzt abgleichen</button>
       <p className="hint hint--left">Das passiert auch von selbst: beim Öffnen, kurz nach jeder Änderung und jede Minute. Ändern zwei Geräte gleichzeitig etwas, wird beides zusammengeführt.</p>
       {st.undo && <button type="button" className="btn btn--wide" onClick={() => say(Y.undoSync(p.id) ? 'Der Stand von vorher ist zurück ✓' : 'Es gibt nichts zurückzuholen.')}><Icon name="undo" size={18} /> Stand vor dem letzten Abgleich zurückholen</button>}
+      <GuestQr />
       <h3>Nächstes Gerät verbinden</h3>
       <p className="hint hint--left">ES-zen dort öffnen, auf iPhone und iPad über das Symbol. Dann „Ich nutze ES-zen schon auf einem anderen Gerät“ antippen, oder im Menü „Auf allen meinen Geräten“. Du brauchst den Schlüssel und dein Kennwort.</p>
       <button type="button" className="btn btn--wide" onClick={() => void navigator.clipboard.writeText(c?.token ?? '').then(() => say('Schlüssel kopiert ✓'), () => say('Kopieren geht in diesem Browser nicht.'))}><Icon name="copy" size={18} /> Schlüssel kopieren</button>
@@ -128,6 +131,19 @@ function Connected({ profile: p, st }: { profile: Profile; st: Y.SyncState }) {
       <details className="more"><summary>Neues Kennwort festlegen</summary><p className="hint hint--left">Das geht auch, wenn du das alte vergessen hast. Deine anderen Geräte fragen danach einmal nach dem neuen.</p><NewPassword key={round} go="Neues Kennwort verwenden" run={async (x) => { await Y.newPassword(p.id, x); setRound(round + 1); say('Neues Kennwort gilt ✓'); }} /></details>
       {sure ? <div className="ask" role="group" aria-label="Abgleich beenden?"><p>Auf diesem Gerät bleibt alles stehen, es gleicht nur nicht mehr ab. Das Gist in deinem GitHub-Konto bleibt, bis du es dort löschst.</p><button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Weiter abgleichen</button><button type="button" className="btn" onClick={() => Y.disconnect(p.id)}>Beenden</button></div>
         : <button type="button" className="btn btn--wide" onClick={() => setSure(true)}><Icon name="close" size={18} /> Abgleich auf diesem Gerät beenden …</button>}
+    </>
+  );
+}
+
+/** A376: als Gast nur Stand und „Jetzt abgleichen“ – Schlüssel kopieren, Kennwort ändern oder beenden nur am eigenen Gerät */
+function GuestConnected({ profile: p, st }: { profile: Profile; st: Y.SyncState }) {
+  return (
+    <>
+      <p className="took"><Icon name="check" size={18} /> Als Gast verbunden mit GitHub als {Y.connOf(p.id)?.login}</p>
+      <p role="status">{st.status === 'busy' ? 'Wird abgeglichen …' : st.at ? `Zuletzt abgeglichen ${when(st.at)}` : 'Noch nicht abgeglichen'}</p>
+      {st.status === 'error' && <p className="err" role="alert">{st.error}</p>}
+      <button type="button" className="btn btn--wide" aria-disabled={st.status === 'busy'} onClick={() => void Y.syncNow(p.id)}><Icon name="sync" size={18} /> Jetzt abgleichen</button>
+      <p className="hint hint--left">Als Gast geht jede Änderung nach wenigen Sekunden in deinen Abgleich. Schlüssel kopieren, Kennwort ändern und den Abgleich beenden gehen nur an deinem eigenen Gerät.</p>
     </>
   );
 }

@@ -4,13 +4,14 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
-import { shareOrDownload } from '../../../src/workspace/fileOut';
+import { shareOrDownload } from './out';
 import * as D from '../model/data';
 import * as M from '../model/meds';
 import { GROUPS } from '../model/habits';
 import { update } from '../model/store';
 import { connOf, wipeMedsAll } from '../model/sync';
 import { Sheet } from './Sheet';
+import { isGuest } from '../model/keep';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const short = (d: string) => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
@@ -96,7 +97,7 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
       {!ask ? <button type="button" className="link" onClick={() => setAsk(true)}>Einwilligung zurücknehmen</button> : (
         <div className="clash" role="group" aria-label="Einwilligung zurücknehmen">
           <p>Damit werden Plan und alle abgehakten Einnahmen gelöscht{connOf(p.id) ? ', auf allen Geräten und im Abgleich' : ''}. Praxen, ärztliche Werte und Empfehlungen bleiben.</p>
-          <div className="consent__more"><button type="button" className="btn" onClick={() => setAsk(false)}>Abbrechen</button><button type="button" className="go" onClick={() => { setAsk(false); void wipeMedsAll(p.id); }}>Löschen und zurücknehmen</button></div>
+          <div className="consent__more"><button type="button" className="btn" onClick={() => setAsk(false)}>Abbrechen</button>{isGuest() ? <p className="hint hint--left">Das geht nur am eigenen Gerät: Als Gast würde dabei der Abgleich neu angelegt.</p> : <button type="button" className="go" onClick={() => { setAsk(false); void wipeMedsAll(p.id); }}>Löschen und zurücknehmen</button>}</div>
         </div>
       )}
       {open && <MedForm profile={p} today={today} med={open === 'new' ? undefined : open} onClose={() => setOpen(null)} onDropped={(m) => { setOpen(null); setLost(m); window.setTimeout(() => setLost(null), 2000); }} />}

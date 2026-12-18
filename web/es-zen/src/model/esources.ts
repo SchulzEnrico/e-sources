@@ -5,6 +5,7 @@
 import { LOOK_DEFAULT, parseLook } from '../../../src/workspace/look';
 import { parseProfile } from '../../../src/workspace/profile';
 import type { Kenn, Look } from './data';
+import { isGuest } from './keep';
 
 export const ES_KEY = 'esource.workspace.v8';
 export interface FromES { name: string; kenn: Kenn; accent: string; look: Look }
@@ -17,6 +18,6 @@ export function readES(raw: string | null): FromES | null {
     return { name: p.name, kenn: { color: p.color, ...(p.hex ? { hex: p.hex } : {}), ...(p.photo ? { photo: p.photo } : {}) }, accent: l.accent, look: l.theme === 'light' || l.theme === 'dark' ? l.theme : l.theme === 'system' ? 'auto' : 'dark' };
   } catch { return null; }
 }
-export const fromES = (): FromES | null => { try { return readES(localStorage.getItem(ES_KEY)); } catch { return null; } };
+export const fromES = (): FromES | null => { if (isGuest()) return null; /* A376: am fremden Gerät nie das E-Sources-Profil des Besitzers */ try { return readES(localStorage.getItem(ES_KEY)); } catch { return null; } };
 /** Dieselbe Person? „Enrico“ und „Enrico Schulz“ ja – für Profile, die vor dem Avatar angelegt wurden */
 export const sameName = (a: string, b: string): boolean => { const f = (s: string) => s.trim().toLocaleLowerCase('de').split(/\s+/)[0] ?? ''; return !!f(a) && f(a) === f(b); };

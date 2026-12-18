@@ -2,7 +2,7 @@
 import { hasPin } from '../model/pin';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
-import { shareOrDownload } from '../../../src/workspace/fileOut';
+import { shareOrDownload } from './out';
 import * as D from '../model/data';
 import { canFolder } from '../model/folder';
 import { agreed } from '../model/habits';
@@ -21,6 +21,8 @@ import { useFolder } from './FolderSheet';
 import { useSync, when } from './SyncSheet';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
+import { isGuest } from '../model/keep';
+import { leaveGuest } from '../model/guest';
 
 /** Erstes Öffnen und „Neues Profil“ */
 export function NewProfile(props: { state: D.State; onDone: () => void; onAccent?: (hex: string) => void }) {
@@ -201,7 +203,7 @@ export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | 
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
@@ -216,12 +218,12 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <h3>Profil</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('arzt')}><Icon name="catHeart" size={18} /> <span>Ärztliche Empfehlungen<small className="soft">Alle Werte deiner Praxis auf einmal eintragen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => props.go('profile')}><Icon name="profile" size={18} /> Profil und Grunddaten</button>
-      {state.profiles.length > 1 && (
+      {state.profiles.length > 1 && !isGuest() && (
         <fieldset className="chips"><legend>Profil wechseln</legend>
           {state.profiles.map((p) => <button key={p.id} type="button" className="chip" aria-pressed={p.id === profile.id} onClick={() => update((s) => ({ ...s, active: p.id }))}><Avatar p={p} size={24} />{p.name}</button>)}
         </fieldset>
       )}
-      <button type="button" className="btn btn--wide" onClick={() => props.go('new')}><Icon name="plus" size={18} /> Neues Profil für eine andere Person</button>
+      {!isGuest() && <button type="button" className="btn btn--wide" onClick={() => props.go('new')}><Icon name="plus" size={18} /> Neues Profil für eine andere Person</button>}
       <button type="button" className="btn btn--wide" onClick={() => props.go('pin')}><Icon name="lock" size={18} /> <span>PIN für Workbooks<small className="soft">{hasPin(profile) ? 'Eingeschaltet' : 'Aus – auf Wunsch eigene PIN nur für Workbooks'}</small></span></button>
       <h3>Einträge und Kacheln</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
@@ -229,7 +231,9 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}
       <h3>Abgleich</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('sync')}><Icon name="sync" size={18} /> <span>Auf allen meinen Geräten<small className="soft">{sync.status === 'off' ? 'Noch nicht eingerichtet' : sync.status === 'error' ? 'Braucht deinen Blick' : sync.at ? `Zuletzt abgeglichen ${when(sync.at)}` : 'Wird abgeglichen …'}</small></span></button>
-      {canFolder() && <button type="button" className="btn btn--wide" onClick={() => props.go('folder')}><Icon name="inbox" size={18} /> <span>Mit einem Ordner auf diesem Rechner<small className="soft">{folder.status === 'off' ? 'Dateien von selbst holen und sichern' : folder.status === 'ask' ? 'Braucht dein Ja' : `„${folder.name}“ ist verbunden`}</small></span></button>}
+      {isGuest() ? <button type="button" className="btn btn--wide" onClick={() => { props.onClose(); void leaveGuest(); }}><Icon name="close" size={18} /> <span>Als Gast abmelden<small className="soft">Erst senden, dann ist hier nichts mehr</small></span></button>
+        : <button type="button" className="btn btn--wide" onClick={() => props.go('guest')}><Icon name="lock" size={18} /> <span>Am fremden Gerät: als Gast öffnen<small className="soft">Nur für eine Sitzung, danach bleibt dort nichts</small></span></button>}
+      {canFolder() && !isGuest() && <button type="button" className="btn btn--wide" onClick={() => props.go('folder')}><Icon name="inbox" size={18} /> <span>Mit einem Ordner auf diesem Rechner<small className="soft">{folder.status === 'off' ? 'Dateien von selbst holen und sichern' : folder.status === 'ask' ? 'Braucht dein Ja' : `„${folder.name}“ ist verbunden`}</small></span></button>}
       <h3>Sichern</h3>
       <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein.' : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks, Notizen und Gewohnheiten, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
       <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>

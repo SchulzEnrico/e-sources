@@ -1,3 +1,4 @@
+import { isGuest, keep } from './keep';
 /**
  * A366 (F-282, Wunsch Enrico 17.12. 06:42): Texte für Rundgang, Hilfe und „Erklären durch Antippen“ – eine Quelle für alle drei.
  * `at` ist ein CSS-Ausdruck für die Stelle, `n` prüft zusätzlich ihre Beschriftung. `in` nennt Fenster (`data-place`) oder Seiten (`p:…`).
@@ -78,6 +79,8 @@ export const PLACES: Record<string, Place> = {
   Menü: { g: 'menu', name: 'Menü', about: 'Profil, Abgleich, Sichern, Darstellung und Hilfe an einer Stelle.' },
   'Profil und Grunddaten': { g: 'menu', name: 'Profil und Grunddaten', about: 'Dein Name, dein Aussehen in der App und freiwillige Angaben über dich.' },
   'Neues Profil': { g: 'menu', name: 'Neues Profil', about: 'Für eine andere Person auf diesem Gerät. Jedes Profil hat eigene Einträge und Kacheln.' },
+  'Als Gast öffnen': { g: 'menu', name: 'Als Gast öffnen', about: 'Am fremden Gerät dein Profil nur für diese Sitzung öffnen: mit Schlüssel und Kennwort, alles bleibt im Arbeitsspeicher und geht sofort in deinen Abgleich. Nach dem Abmelden bleibt dort nichts.' },
+  'Datei auf diesem Gerät?': { g: 'menu', name: 'Datei auf diesem Gerät?', about: 'Als Gast fragt ES-zen vor jeder Datei, weil sie im Ordner „Downloads“ des fremden Geräts liegen bleiben würde. Am Bildschirm zeigen geht ohne Datei.' },
   'Auf allen meinen Geräten': { g: 'menu', name: 'Auf allen meinen Geräten', about: 'Der Abgleich bringt dieses Profil auf alle deine Geräte. Alles wird vorher mit deinem Kennwort verschlüsselt.' },
   'Ordner verbinden': { g: 'menu', name: 'Ordner verbinden', about: 'Verbindet ES-zen mit einem Ordner auf diesem Rechner. Neue Dateien kommen dann von selbst herein, und deine Workbooks werden dort gesichert. Auch dein Feedback kommt dort an.' },
   'Wenn es zu viel wird': { g: 'menu', name: 'Wenn es zu viel wird', about: 'Nummern, unter denen du sofort einen Menschen erreichst, und dein eigener Halteplan.' },
@@ -324,6 +327,11 @@ export const TOPICS: Topic[] = [
   { id: 'pr-num', g: 'menu', in: ['Profil und Grunddaten', 'p:start', 'Neues Profil'], at: '.check', n: /^Nährwerte/, name: 'Nährwerte zeigen', what: 'Blendet kcal, Fett und die anderen Werte überall ein oder aus.', how: 'Tun dir Zahlen beim Essen nicht gut, lass sie aus. Eintragen geht genauso.' },
   { id: 'pr-kg', g: 'menu', in: ['Profil und Grunddaten'], at: 'details', name: 'Gewicht bisher', what: 'Alle eingetragenen Gewichte. Einzelne kannst du entfernen.' },
   { id: 'pr-del', g: 'menu', in: ['Profil und Grunddaten'], at: '.ask, .btn', n: /löschen|^Behalten/i, name: 'Profil löschen', what: 'Löscht dieses Profil mit allen Einträgen von diesem Gerät. ES-zen fragt vorher.', how: 'Sichere vorher eine Datei, wenn du etwas behalten möchtest.' },
+  { id: 'gs-open', g: 'menu', in: ['p:start', 'Menü'], at: '.btn', n: /als Gast öffnen/, name: 'Als Gast öffnen', what: 'Öffnet dein Profil an einem fremden Gerät nur für diese Sitzung. Auf dem Gerät bleibt danach nichts.', how: 'Du brauchst den Schlüssel von GitHub und dein Kennwort für den Abgleich. Am eigenen Gerät steht unter „Auf allen meinen Geräten“ ein QR-Code, der die Anmeldung direkt öffnet.' },
+  { id: 'gs-key', g: 'menu', in: ['Als Gast öffnen'], at: 'label, .hint', n: /Schlüssel/, name: 'Gast-Schlüssel', what: 'Mit dem Schlüssel holt ES-zen deinen verschlüsselten Stand aus GitHub. Er wird nicht gespeichert.', how: 'Am sichersten ist ein eigener Gast-Schlüssel mit nur dem Recht „gist“ und 7 Tagen Ablauf. Danach bei GitHub löschen.' },
+  { id: 'gs-min', g: 'menu', in: ['Als Gast öffnen'], at: '.dial, fieldset', n: /Abmelden nach/, name: 'Abmelden nach … ohne Eingabe', what: 'So lange darf das Gerät ohne Eingabe liegen, dann meldet ES-zen dich ab. Eine Minute vorher kommt ein Hinweis mit „Weiter“.' },
+  { id: 'gs-bar', g: 'menu', in: MAINS, at: '.guestbar', name: 'Gast-Leiste', what: 'Zeigt, dass du als Gast angemeldet bist und ob alles gesendet ist.', how: '„Abmelden“ sendet zuerst und leert dann alles. Ohne Verbindung fragt ES-zen, bevor etwas verloren geht.' },
+  { id: 'gs-qr', g: 'menu', in: ['Auf allen meinen Geräten'], at: '.guestqr, .btn', n: /Adresse kopieren|QR/, name: 'QR-Code für den Gast-Modus', what: 'Öffnet am fremden Gerät gleich die Gast-Anmeldung. Er enthält nur die Adresse, keinen Schlüssel und kein Kennwort.' },
   { id: 'sy-bar', g: 'menu', in: MAINS, at: '.syncbar:not(.syncbar--folder, .syncbar--fresh)', name: 'Synchronisieren', what: 'Gleicht sofort mit deinen anderen Geräten ab. Daneben steht, wann zuletzt.', how: 'Ist der Abgleich eingerichtet, läuft er auch von selbst. Beim ersten Antippen öffnet sich die Einrichtung.' },
   { id: 'sy-folder', g: 'menu', in: MAINS, at: '.syncbar--folder', name: 'Verbundener Ordner', what: 'Zeigt, ob der Ordner auf diesem Rechner verbunden ist und wann zuletzt gesichert wurde.' },
   { id: 'sy-fresh', g: 'menu', in: MAINS, at: '.syncbar--fresh', name: 'Neue Fassung', what: 'Es gibt eine neuere Fassung von ES-zen. „Jetzt laden“ holt sie, deine Einträge bleiben.' },
@@ -405,5 +413,5 @@ export function findTopics(q: string): Topic[] {
 
 // ---------------------------------------------------------------- Einladung zum Rundgang: je Gerät, nie in den Einträgen
 const KEY = 'esource.zen.guide.v1';
-export const wasInvited = (): boolean => { try { return !!localStorage.getItem(KEY); } catch { return true; } };
-export const setInvited = () => { try { localStorage.setItem(KEY, '1'); } catch { /* ohne Speicher fragt ES-zen beim nächsten Öffnen nicht noch einmal */ } };
+export const wasInvited = (): boolean => { if (isGuest()) return true; /* A376: Rundgang am fremden Gerät nicht anbieten */ try { return !!keep.get(KEY); } catch { return true; } };
+export const setInvited = () => { try { keep.set(KEY, '1'); } catch { /* ohne Speicher fragt ES-zen beim nächsten Öffnen nicht noch einmal */ } };

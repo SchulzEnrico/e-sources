@@ -9,6 +9,7 @@ import { subFeedback } from './feedbackStore';
 import { SyncError } from './sync';
 import { type Shelf, postHere, stopPost, takePost } from './post';
 import { current, onChange, update } from './store';
+import { isGuest } from './keep';
 
 interface FileH { kind: 'file'; name: string; getFile(): Promise<File>; createWritable(): Promise<{ write(t: string | Blob): Promise<void>; close(): Promise<void> }> }
 type Ask = { mode: 'readwrite' };
@@ -54,6 +55,7 @@ let sayT = 0;
 const tell = (say: string) => { set({ say }); window.clearTimeout(sayT); sayT = window.setTimeout(() => set({ say: undefined }), 2000); };
 /** Alles Neue holen, danach die Sicherung schreiben. Läuft nie doppelt. */
 export function runFolder(): Promise<void> {
+  if (isGuest()) return Promise.resolve(); // A376: als Gast nie in einen Ordner des Geräts
   if (busy) { again = true; return busy; }
   busy = (async () => {
     do { again = false; await once(); } while (again);
@@ -124,10 +126,12 @@ export async function dropFolder(): Promise<void> { if (link) stopPost(link.pid)
 
 let timer = 0;
 export function startFolder(): void {
-  if (!canFolder()) return;
+  if (!canFolder() || isGuest()) return;
   const soon = (ms: number) => { window.clearTimeout(timer); timer = window.setTimeout(() => void runFolder(), ms); };
-  void idb<Saved | undefined>('readonly', (s) => s.get('ordner')).then(async (x) => {
-    if (!x || link) return;
+  // A376 (G7): Speicher nur öffnen, wenn es ihn schon gibt – bloßes Öffnen legt ihn an, das wäre am fremden Gerät eine Spur
+  const there = async () => { try { const l = await indexedDB.databases?.(); return !l || l.some((d) => d.name === 'esource-zen-ordner'); } catch { return true; } };
+  void there().then((yes) => (yes ? idb<Saved | undefined>('readonly', (s) => s.get('ordner')) : undefined)).then(async (x) => {
+    if (!x || link || isGuest()) return;
     link = x; postHere(x.fb === false ? null : x.pid);
     const ok = (await x.dir.queryPermission?.({ mode: 'readwrite' })) ?? 'granted';
     set({ status: ok === 'granted' ? 'on' : 'ask', name: x.dir.name, all: x.all, fb: x.fb !== false });

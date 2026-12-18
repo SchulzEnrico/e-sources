@@ -1,7 +1,7 @@
 /** A355 (F-282, E3/E5/W8): Knopf, der eine Datei baut und weitergibt – Teilen-Menü auf Telefon und Tablet, sonst Download. Meldung steht im Knopf. */
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
-import { shareOrDownload } from '../../../src/workspace/fileOut';
+import { shareOrDownload } from './out';
 import type { Page } from '../model/books';
 import type { Profile, State } from '../model/data';
 import type { Glyph } from '../model/pdf';

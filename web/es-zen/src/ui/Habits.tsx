@@ -14,6 +14,7 @@ import { GrowText } from './GrowText';
 import type { Ask } from './Screen';
 import { Chips, Sheet } from './Sheet';
 import { Wheel } from './Wheel';
+import { isGuest } from '../model/keep';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 export const useUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.usesOf(s, p), [s.foods, p.habits, p.habitSet, p.entries]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -229,7 +230,7 @@ function Wipe(props: { profile: D.Profile; onDone: (how: 'here' | 'all' | 'later
       <p>{sync ? 'Gelöscht wird auch auf deinen anderen Geräten, sobald sie das nächste Mal abgleichen. Das Gist bei GitHub wird mit allen älteren Ständen gelöscht und neu angelegt. Soll es nur auf diesem Gerät weg, beende hier zuerst den Abgleich.' : 'Auf diesem Gerät gibt es keinen Abgleich, also wird nur hier gelöscht.'}</p>
       <p>Dateien, die du selbst gesichert hast, kann ES-zen nicht löschen.</p>
       <button type="button" className="btn" autoFocus aria-disabled={busy} onClick={() => !busy && setSure(false)}>Behalten</button>
-      <button type="button" className="btn" aria-disabled={busy} onClick={() => { if (busy) return; setBusy(true); void wipeHabits(p.id).then(props.onDone); }}>{busy ? 'Wird gelöscht …' : sync ? 'Überall löschen' : 'Endgültig löschen'}</button>
+      {isGuest() ? <p className="hint hint--left">Das geht nur am eigenen Gerät: Als Gast würde dabei der Abgleich neu angelegt.</p> : <button type="button" className="btn" aria-disabled={busy} onClick={() => { if (busy) return; setBusy(true); void wipeHabits(p.id).then(props.onDone); }}>{busy ? 'Wird gelöscht …' : sync ? 'Überall löschen' : 'Endgültig löschen'}</button>}
     </div>
   );
 }

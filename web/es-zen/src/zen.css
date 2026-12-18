@@ -448,3 +448,9 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .dayrings { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 10px; } .dayrings .soll { min-height: 48px; padding: 2px 10px 2px 2px; gap: 6px; } .dayrings .soll__pic { width: 34px; height: 34px; } .dayrings .soll__pic .icon { width: 14px; height: 14px; }
 .dayrings .soll__text b { font-size: 12px; font-weight: 700; } .dayrings .soll__text small { font-size: 11px; }
 .c-medikation { --c: #6f9bb3; } [data-theme='light'] .c-medikation { --c: #3d6a82; }
+/* A376: Gast-Modus – Leiste unter dem Kopf, QR-Code am eigenen Gerät (ohne Rot, ohne Schatten auf Farbe) */
+.guestbar { padding: 10px 16px; border-bottom: 1px solid var(--line); background: rgba(var(--accent-rgb), 0.1); }
+.guestbar__row { display: flex; align-items: center; gap: 12px; } .guestbar__row p { flex: 1; margin: 0; } .guestbar__row small { display: block; color: var(--muted); font-size: 13px; }
+.guestbar__row .btn { flex: none; min-height: 48px; }
+.guestqr { display: flex; justify-content: center; margin: 8px 0; } .guestqr svg { border-radius: 8px; }
+.guestqr__url { text-align: center; font-size: 13px; color: var(--muted); word-break: break-all; margin: 0 0 6px; }

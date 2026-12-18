@@ -46,8 +46,11 @@ import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { OrderSheet, TileSheet } from './ui/TileSheet';
 import { ModeDial } from './ui/Wheel';
 import type { IconName } from '../../src/workspace/icons';
+import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from './ui/Guest';
+import { askedGuest, justLeft } from './model/guest';
+import { isGuest } from './model/keep';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit'; tile: D.Tile } | { kind: 'order' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
@@ -93,7 +96,8 @@ export default function App() {
   const sys = useSyncExternalStore(subDark, () => matchMedia(DARK).matches);
   const shown = state.look === 'auto' ? (sys ? 'dark' : 'light') : state.look;
   const accent = profile?.accent ?? trial;
-  const [joining, setJoining] = useState(false); const [legal, setLegal] = useState(false);
+  const [joining, setJoining] = useState(false); const [legal, setLegal] = useState(false); const [guesting, setGuesting] = useState(false);
+  const guest = useGuest(); // A376: Gast-Sitzung am fremden Gerät
   useLayoutEffect(() => {
     const r = document.documentElement;
     r.dataset.theme = shown;
@@ -116,7 +120,8 @@ export default function App() {
     <div className="app">
       <FeedbackHost />
       {problem && <p className="alarm" role="alert">{problem === 'full' ? 'Der Speicher dieses Browsers ist voll – neue Einträge werden gerade nicht gesichert. Sichere im Menü eine Datei.' : 'Dieser Browser erlaubt kein Speichern (z. B. privates Fenster) – Einträge gehen beim Schließen verloren.'}</p>}
-      {profile ? <Day key={profile.id} state={state} profile={profile} /> : (
+      <OutAskHost />
+      {!guest && justLeft() ? <LeftPage /> : !guest && askedGuest() ? <GuestPage /> : profile ? <Day key={profile.id} state={state} profile={profile} /> : (
         <main className="pad pad--start">
           <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><GuideButton size={20} /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
           <div className="pad__body">
@@ -125,6 +130,8 @@ export default function App() {
             {inSafari && <div className="install" role="note"><p><b>Zuerst auf den Home-Bildschirm legen?</b></p><p>Tippe auf Teilen und „Zum Home-Bildschirm“ und öffne ES-zen dann über das Symbol. Das iPhone speichert Symbol und Safari getrennt – was du hier anlegst, steht dort nicht. Mitnehmen geht später über eine Datei.</p></div>}
             <button type="button" className="btn btn--wide" onClick={() => setJoining(true)}><Icon name="sync" size={18} /> <span>Ich nutze ES-zen schon auf einem anderen Gerät<small className="soft">Profil und alle Einträge über den Abgleich holen</small></span></button>
             {joining && <SyncSheet onClose={() => setJoining(false)} />}
+            <button type="button" className="btn btn--wide" onClick={() => setGuesting(true)}><Icon name="lock" size={18} /> <span>Am fremden Gerät: als Gast öffnen<small className="soft">Nur für diese Sitzung, danach bleibt hier nichts</small></span></button>
+            {guesting && <GuestSheet onClose={() => setGuesting(false)} />}
             <NewProfile state={state} onDone={() => window.scrollTo({ top: 0, behavior: 'instant' })} onAccent={setTrial} />
             <h3>Schon eine Datei?</h3>
             <LoadFile state={state} />
@@ -228,13 +235,14 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button>
         <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
       </div>
+      <GuestBar />
       <div className="mains">
         <nav className="mains__all" aria-label="Seite">{MAINS.map((m) => <button key={m.id} type="button" data-page={m.id} aria-current={main === m.id ? 'page' : undefined} onClick={() => goMain(m.id)}><Icon name={m.icon} size={16} />{m.name}</button>)}</nav>
         {main !== 'books' && <ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} />}
       </div>
       <DayRings state={state} profile={profile} day={main === 'tag' ? day : today} today={today} />
       <FreshBar />
-      <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />
+      {!isGuest() && <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />}
       <FolderBar pid={profile.id} onOpen={() => setOpen({ kind: 'folder' })} />
       {main === 'books' && (locked ? <PinGate profile={profile} onForgot={() => setOpen({ kind: 'pin' })} /> : <>{binNote}{hasPin(profile) && <button type="button" className="btn btn--wide" onClick={shutAll}><Icon name="lock" size={18} /> Workbooks sperren</button>}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>)}
       {main === 'over' && <Overview state={state} profile={profile} today={today} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} onDay={(d) => { via.current = false; setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
@@ -338,6 +346,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'work' && <WorkSheet profile={profile} shift={open.shift} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(w) => { close(); setWGone(w); window.clearTimeout(wT.current); wT.current = window.setTimeout(() => setWGone(null), 2000); }} />}
       {open?.kind === 'tips' && <TipSheet state={state} profile={profile} onClose={close} />}
       {open?.kind === 'weight' && <WeightSheet profile={profile} day={day} today={today} onClose={close} />}
+      {open?.kind === 'guest' && <GuestSheet onClose={close} />}
       {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'folder' && <FolderSheet profile={profile} onClose={close} />}
       {open?.kind === 'new' && <Sheet title="Neues Profil" onClose={close} onBack={() => setOpen({ kind: 'menu' })}><NewProfile state={state} onDone={close} /></Sheet>}

@@ -14,10 +14,11 @@ import { GrowText } from './GrowText';
 import { Chips, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 import { usePickMode, useTopLayer } from './pickMode';
+import { keep } from '../model/keep';
 
 const DRAFT = 'esource.zen.fbdraft.v1';
-const loadDraft = (): FbForm => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Partial<FbForm> | null; return d && KINDS.some((k) => k.id === d.kind) ? { ...EMPTY_FORM, ...d, pics: Array.isArray(d.pics) ? d.pics : [] } : EMPTY_FORM; } catch { return EMPTY_FORM; } };
-const keepDraft = (f: FbForm) => { try { if (JSON.stringify(f) === JSON.stringify(EMPTY_FORM)) localStorage.removeItem(DRAFT); else localStorage.setItem(DRAFT, JSON.stringify(f)); } catch { /* Bilder zu groß – der Text steht noch im Fenster */ } };
+const loadDraft = (): FbForm => { try { const d = JSON.parse(keep.get(DRAFT) ?? 'null') as Partial<FbForm> | null; return d && KINDS.some((k) => k.id === d.kind) ? { ...EMPTY_FORM, ...d, pics: Array.isArray(d.pics) ? d.pics : [] } : EMPTY_FORM; } catch { return EMPTY_FORM; } };
+const keepDraft = (f: FbForm) => { try { if (JSON.stringify(f) === JSON.stringify(EMPTY_FORM)) keep.remove(DRAFT); else keep.set(DRAFT, JSON.stringify(f)); } catch { /* Bilder zu groß – der Text steht noch im Fenster */ } };
 const env = () => envText({ ua: navigator.userAgent, w: innerWidth, h: innerHeight, theme: document.documentElement.dataset.theme ?? 'dark', app: matchMedia('(display-mode: standalone)').matches, host: location.hostname });
 
 /** Kommt das Feedback von selbst im Ordner am Rechner an? `own` = dieser Rechner hat den Ordner */

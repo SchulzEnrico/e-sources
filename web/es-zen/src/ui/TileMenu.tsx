@@ -3,6 +3,7 @@ import { type PointerEvent, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { poolById } from '../model/pool';
+import { canShare } from '../model/share';
 import { update } from '../model/store';
 import { UNITS, parseVal } from '../model/units';
 import { Sheet } from './Sheet';
@@ -31,7 +32,7 @@ export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: (
   );
 }
 
-export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () => void; onOpen: () => void; onEdit: () => void; onGone: (t: D.Tile, at: number) => void }) {
+export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () => void; onOpen: () => void; onEdit: () => void; /** A378: Teilen-Menü (nur eigene Produkte, Gerichte, Mischungen, Kacheln mit eigener Größe) */ onShare?: () => void; state?: Pick<D.State, 'foods'>; onGone: (t: D.Tile, at: number) => void }) {
   const tile = props.profile.tiles.find((t) => t.id === props.tile.id) ?? props.tile;
   const mine = props.profile.tiles.filter((t) => t.cat === tile.cat);
   const i = mine.findIndex((t) => t.id === tile.id);
@@ -40,6 +41,7 @@ export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () 
     <Sheet place="Kachel-Menü" title={tile.name} sub={`Kachel ${i + 1} von ${mine.length}`} onClose={props.onClose}>
       <button type="button" className="btn btn--wide" onClick={props.onOpen}><Icon name="plus" size={18} /> Eintragen</button>
       <button type="button" className="btn btn--wide" onClick={props.onEdit}><Icon name="rename" size={18} /> Anpassen – Name, Größe, Nährwerte</button>
+      {props.onShare && props.state && canShare(props.state, tile) && <button type="button" className="btn btn--wide" onClick={props.onShare}><Icon name="share" size={18} /> <span>Teilen …<small className="soft">Als Link mit QR-Code, ohne deine Einträge</small></span></button>}
       <button type="button" className="btn btn--wide" aria-disabled={i === 0} onClick={() => move(-1)}><Icon name="arrowLeft" size={18} /> Nach vorn</button>
       <button type="button" className="btn btn--wide" aria-disabled={i === mine.length - 1} onClick={() => move(1)}><Icon name="arrowRight" size={18} /> Nach hinten</button>
       <button type="button" className="btn btn--wide" onClick={() => { const at = props.profile.tiles.findIndex((t) => t.id === tile.id); update((s) => D.removeTile(s, props.profile.id, tile.id)); props.onGone(tile, at); }}><Icon name="trash" size={18} /> Entfernen – Einträge bleiben</button>

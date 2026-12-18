@@ -23,6 +23,7 @@ import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 import { isGuest } from '../model/keep';
 import { leaveGuest } from '../model/guest';
+import { offerShare, readShare } from '../model/share';
 
 /** Erstes Öffnen und „Neues Profil“ */
 export function NewProfile(props: { state: D.State; onDone: () => void; onAccent?: (hex: string) => void }) {
@@ -164,7 +165,7 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
     if (!f) return;
     text.current = await f.text();
     const x = D.readFile(text.current);
-    if (!x) { setFile(null); setMsg('Das ist keine Datei aus ES-zen. Es wurde nichts geändert.'); return; }
+    if (!x) { setFile(null); const sh = readShare(text.current); if (sh) { setMsg(''); offerShare(sh); return; } setMsg('Das ist keine Datei aus ES-zen. Es wurde nichts geändert.'); return; }
     setMsg('');
     if (x.into) {
       const me = D.activeProfile(props.state);
@@ -203,7 +204,7 @@ export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | 
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
@@ -229,6 +230,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <button type="button" className="btn btn--wide" onClick={() => props.go('pin')}><Icon name="lock" size={18} /> <span>PIN für Workbooks<small className="soft">{hasPin(profile) ? 'Eingeschaltet' : 'Aus – auf Wunsch eigene PIN nur für Workbooks'}</small></span></button>
       <h3>Einträge und Kacheln</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('shares')}><Icon name="share" size={18} /> <span>Mehrere Kacheln teilen<small className="soft">Eigene Produkte, Gerichte, Mischungen – als Datei</small></span></button>
       {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Zuletzt gelöschtes zurückholen" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
       {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}
       <h3>Abgleich</h3>

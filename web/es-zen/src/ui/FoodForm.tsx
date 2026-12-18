@@ -9,7 +9,7 @@ import { type Cat, UNITS, type Val, parseVal, showVal } from '../model/units';
 import { type ExtraDraft, ExtraFields, NutField } from './NutFields';
 import { Chips, Sheet } from './Sheet';
 
-export const PLAIN: Record<Cat, string[]> = { essen: ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'g'], trinken: ['gl', 'ta', 'fl', 'do', 'dr', 'ml'], bewegung: ['min', 'km', 'steps'], befinden: ['stufe'] };
+export const PLAIN: Record<Cat, string[]> = { essen: ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'pk', 'g'], trinken: ['gl', 'ta', 'be', 'fl', 'do', 'pk', 'dr', 'ml'], bewegung: ['min', 'km', 'steps'], befinden: ['stufe'] };
 
 export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void; /** als Zutat angelegt: keine Kachel, das Produkt geht zurück ans Gericht */ onMade?: (f: D.Food) => void; /** A371: vom Strichcode */ code?: string; off?: OffFood }) {
   const f = props.food;
@@ -17,7 +17,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const foods = useZen().foods;
   const [name, setName] = useState(f?.name ?? props.name ?? '');
   const [base, setBase] = useState<'g' | 'ml'>(f?.base ?? off?.base ?? (props.cat === 'essen' ? 'g' : 'ml'));
-  const offUnit = off?.portion ? (off.portion.drink ? (off.portion.amount >= 400 ? 'do' : 'fl') : 'por') : '';
+  const offUnit = off?.portion ? (off.portion.drink ? (off.portion.amount >= 750 ? 'pk' : off.portion.amount >= 400 ? 'do' : 'fl') : 'por') : '';
   const [unit, setUnit] = useState(f?.portion?.unit ?? offUnit);
   const [amount, setAmount] = useState(f?.portion && !f.noSize ? String(f.portion.amount).replace('.', ',') : off?.portion ? String(off.portion.amount).replace('.', ',') : '');
   // Viele Packungen nennen die Werte je Portion: so eintragen, gespeichert wird je 100 (Feedback Enrico 17.12. 07:59)
@@ -76,7 +76,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
       const names = `${more.length === 1 ? '1 weiterer Wert' : `${more.length} weitere Werte`}: ${more.map((x) => x.name).join(', ')}`;
       if (!onlyMore) { setVals(Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, showVal(l.values[id])]))); setBase(l.base); setPerPortion(false); } else { if (l.more.litre) setBase('ml'); setPerPortion(false); }
       setBasis(true);
-      if (!onlyMore && l.portion && !amount.trim()) { setAmount(String(l.portion)); if (!unit) setUnit(l.base === 'ml' ? (l.portion >= 400 ? 'do' : 'fl') : 'st'); }
+      if (!onlyMore && l.portion && !amount.trim()) { setAmount(String(l.portion)); if (!unit) setUnit(l.base === 'ml' ? (l.portion >= 750 ? 'pk' : l.portion >= 400 ? 'do' : 'fl') : 'st'); }
       setLook({ msg: `${onlyMore ? `${names}.` : `${got} von ${D.NUTRIENTS.length} Werten gelesen${more.length ? `, dazu ${names}` : ''}.`}${l.more.litre ? ' Die Angaben je Liter sind auf 100 ml umgerechnet.' : ''}${dose} Bitte mit dem Foto vergleichen${check.length ? ' – vor allem die markierten Felder' : ''}.${codeNote}`, url, check });
       if (!onlyMore) setFrom(undefined);
     } catch { setLook({ msg: 'Die Texterkennung ließ sich nicht starten. Du kannst die Werte unten von Hand eintragen.', url, check: before }); }
@@ -121,7 +121,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
     const more = extra.flatMap(({ text, ...x }) => { const val = parseVal(text); return val ? [{ ...x, val: to100(val) }] : []; });
     const count = unit || (portion || free ? first : '');
     const counted = free && (Object.keys(per100).length > 0 || more.length > 0);
-    const food: D.Food = { id: f?.id ?? D.newId(), name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(code ? { code } : {}), ...(from && Object.keys(per100).length ? { from } : {}), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(vol && !volBad ? { vol } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
+    const food: D.Food = { id: f?.id ?? D.newId(), name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(f?.shared ? { shared: f.shared } : {}), ...(code ? { code } : {}), ...(from && Object.keys(per100).length ? { from } : {}), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(vol && !volBad ? { vol } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
     // Einheit ohne Gewicht: die Kachel zählt trotzdem damit, nur ohne Umrechnung (N5)
     const tile = D.tileFromFood(food);
     if (unit && !portion && !counted) tile.units = [unit, base];
@@ -159,6 +159,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
           <p className="hint hint--left">{volBad ? 'Bitte eine Zahl von 0 bis 100 eingeben, zum Beispiel 0,4.' : 'So, wie es auf der Packung steht. „Alkoholfrei“ heißt in Deutschland unter 0,5 % vol: dann „<“ antippen und 0,5 eintragen, bei 0,0 eine 0. Leer: ES-zen schätzt aus dem Namen (zum Beispiel Bier 5 %, alkoholfrei 0).'}</p>
           <ExtraFields list={extra} bad={badExtra} check={look.check} onTouch={(id) => setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) }))} onChange={setExtra} />
           {(one || hundred) && <div className="percalc" role="status">{one && <p><b>1 {word}{grams ? ` (${showVal({ v: grams })} ${base})` : ''}</b>{one}</p>}{hundred && <p><b>100 {base}</b>{hundred}</p>}</div>}
+          {f?.shared && <p className="hint hint--left soft">Als geteilte Kachel erhalten {((d) => (/^(Heute|Gestern)$/.test(d) ? d.toLowerCase() : `am ${d}`))(D.dayName(f.shared, D.dayKey(new Date())))} – eine eigene Kopie, bitte Werte prüfen.</p>}
           {from === 'off' && <p className="hint hint--left soft">Werte ganz oder teilweise von {OFF_NAME} · {OFF_CREDIT}</p>}
           <p className="hint">So schreiben, wie es auf der Packung steht. Steht dort „&lt;0,5“, tippe auf das „&lt;“ im Feld. Fehlt etwas auf der Packung, bleibt das Feld leer.</p>
         </details>

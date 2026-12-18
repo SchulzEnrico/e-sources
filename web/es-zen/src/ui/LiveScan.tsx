@@ -8,14 +8,14 @@ import { Icon } from '../../../src/components/Icon';
 import { steady } from '../model/barcode';
 import { readFrame } from './scan';
 
-export const LIVE_TIP = 'Noch nichts erkannt. Es hilft: etwa 15 cm Abstand, die Striche quer im Rahmen, gutes Licht ohne Spiegelung. Du kannst auch fotografieren oder die Ziffern eintippen.';
+export const LIVE_TIP = 'Noch nichts erkannt. Es hilft: etwa 20 cm Abstand, bis das Bild scharf ist, die Striche quer im Rahmen, gutes Licht ohne Spiegelung. Du kannst auch fotografieren oder die Ziffern eintippen.';
 
 export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const cb = useRef(props); cb.current = props;
   const [msg, setMsg] = useState('Kamera wird gestartet …');
   useEffect(() => {
-    let stream: MediaStream | null = null; let stop = false; let timer = 0; let tipped = false;
+    let stream: MediaStream | null = null; let stop = false; let timer = 0; let tipped = false; let turn = 0;
     const t0 = Date.now(); const ok = steady(2); const canvas = document.createElement('canvas');
     const end = () => { stop = true; window.clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); stream = null; };
     const loop = async () => {
@@ -23,7 +23,7 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
       const v = video.current;
       if (v && v.readyState >= 2) {
         let codes: string[] = [];
-        try { codes = await readFrame(v, canvas); } catch { /* ein Bild ging nicht – das nächste */ }
+        try { codes = await readFrame(v, canvas, turn++ % 2 === 0); } catch { /* ein Bild ging nicht – das nächste */ }
         if (stop) return;
         const c = ok(codes);
         if (c) { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onCode(c); return; }
@@ -32,7 +32,7 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
       timer = window.setTimeout(() => void loop(), 200);
     };
     const away = () => { if (document.hidden && !stop) { end(); cb.current.onEnd('Die Kamera ist aus, weil ES-zen in den Hintergrund ging.'); } };
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }).then((s) => {
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }).then((s) => {
       if (stop) { s.getTracks().forEach((t) => t.stop()); return; }
       stream = s; const v = video.current!; v.srcObject = s; void v.play().catch(() => undefined);
       setMsg('Halte den Strichcode in den Rahmen. ES-zen liest von selbst.'); void loop();
@@ -49,7 +49,7 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
   return (
     <div className="live">
       <div className="live__view">
-        <video ref={video} playsInline muted aria-label="Kamerabild für den Strichcode" />
+        <video ref={video} autoPlay playsInline muted aria-label="Kamerabild für den Strichcode" />
         <div className="live__frame" aria-hidden="true" />
       </div>
       <p className="looked" role="status">{msg}</p>

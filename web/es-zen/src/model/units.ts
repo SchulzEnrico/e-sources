@@ -30,6 +30,8 @@ export const UNITS: Record<string, Unit> = {
   dr: { one: 'Drink', many: 'Drinks', values: range(0.25, 4, 0.25), start: 1 },
   fl: { one: 'Flasche', many: 'Flaschen', values: range(0.25, 4, 0.25), start: 1 },
   do: { one: 'Dose', many: 'Dosen', values: range(0.25, 4, 0.25), start: 1 },
+  /** A378 (Enrico 18.12. 13:39): Tetrapak, Karton, Beutel – „Packung“ für Getränke und Essen */
+  pk: { one: 'Packung', many: 'Packungen', values: range(0.25, 4, 0.25), start: 1 },
   g: { one: 'g', many: 'g', values: GRAMS, start: 100 },
   ml: { one: 'ml', many: 'ml', values: ML, start: 200 },
   km: { one: 'km', many: 'km', values: [...range(0.1, 2, 0.1), ...range(2.25, 10, 0.25), ...range(10.5, 60, 0.5)], start: 1 },
@@ -44,7 +46,7 @@ export const EFFORT_HINT = ['Singen ginge noch', 'Reden geht, Singen nicht', 'nu
 
 /** A367 (Enrico 17.12. 18:16): Teil eines Stücks, Tellers, Glases … zum Antippen */
 export const SHARES: [number, string][] = [[0.25, 'Ein Viertel'], [0.333, 'Ein Drittel'], [0.5, 'Die Hälfte'], [0.667, 'Zwei Drittel'], [0.75, 'Drei Viertel'], [1, 'Alles']];
-const SHARE_OF = ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'gl', 'ta', 'dr', 'fl', 'do'];
+const SHARE_OF = ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'gl', 'ta', 'dr', 'fl', 'do', 'pk'];
 export const canShare = (unit: string): boolean => SHARE_OF.includes(unit);
 export const shareName = (n: number): string => SHARES.find(([v]) => Math.abs(v - n) < 0.004)?.[1] ?? '';
 /** Drittel lassen sich als Kommazahl schlecht lesen: 0.667 → „2/3“, 1.333 → „1 1/3“ */

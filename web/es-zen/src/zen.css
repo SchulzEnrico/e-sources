@@ -461,3 +461,6 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 @media (max-width: 350px) { .pad__head .gs-head { padding-inline: 10px; gap: 4px; } }
 .live__view { position: relative; overflow: hidden; border-radius: 18px; background: #000; aspect-ratio: 4 / 3; max-height: 52vh; margin-inline: auto; } .live video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .live__frame { position: absolute; inset: 28% 8%; border: 3px solid rgba(var(--accent-rgb), 0.95); border-radius: 12px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); pointer-events: none; }
+/* A378: Kacheln teilen */
+.sharecard { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .sharecard h3 { margin: 0; } .sharecard h3 .soft { font-size: 14px; font-weight: 400; }
+.sharenote { display: flex; gap: 8px; align-items: flex-start; } .sharenote svg { flex: none; margin-top: 3px; }

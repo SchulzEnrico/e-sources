@@ -15,5 +15,6 @@ startPost(); // A368: Feedback von selbst in diesen Ordner
 startGuest(); // A376: automatisches Abmelden als Gast
 if (import.meta.env.PROD) startFresh(); // Hinweis, sobald eine neue Fassung veröffentlicht ist
 // Ohne Internet nutzbar (G2b) – nur in der gebauten Fassung
+// A378: Ein geteilter Link (#kachel=…) richtet ihn ebenfalls nicht ein – er wird oft an fremden Geräten geöffnet
 // A376 (G7): erst merken, ob es ES-zen hier schon gab – kommt jemand als Gast (?gast), gar nicht erst einrichten
-if (import.meta.env.PROD && 'serviceWorker' in navigator) window.addEventListener('load', () => void noteServiceWorker().then(() => { if (!askedGuest()) void navigator.serviceWorker.register('./sw.js').catch(() => undefined); }));
+if (import.meta.env.PROD && 'serviceWorker' in navigator) window.addEventListener('load', () => void noteServiceWorker().then(() => { if (!askedGuest() && !location.hash.startsWith('#kachel=')) void navigator.serviceWorker.register('./sw.js').catch(() => undefined); }));

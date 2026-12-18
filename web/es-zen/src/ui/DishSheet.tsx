@@ -54,7 +54,7 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
   const save = (now?: boolean) => {
     setTried(true);
     if (bad) { window.setTimeout(() => [...document.querySelectorAll('dialog[open]')].at(-1)?.querySelector('.err')?.scrollIntoView({ block: 'center' })); return; } // steht weiter oben als der Knopf
-    const food = D.dishFood(state, { id: f?.id ?? D.newId(), name: name.trim(), cat, unit, dish, created: f?.created ?? Date.now() }); const tile = D.tileFromFood(food);
+    const food = D.dishFood(state, { id: f?.id ?? D.newId(), name: name.trim(), cat, unit, dish, created: f?.created ?? Date.now(), ...(f?.shared ? { shared: f.shared } : {}) }); const tile = D.tileFromFood(food);
     update((s) => { const t = D.putFood(s, food); return f ? t : D.addTile(t, profile.id, tile); });
     if (now && props.onEat) { props.onEat(tile); return; }
     if (f && props.onBack) props.onBack(); else props.onClose();

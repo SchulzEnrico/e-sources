@@ -36,6 +36,7 @@ export const PLACES: Record<string, Place> = {
   'Körperwert eintragen': { g: 'koerper', name: 'Körperwert eintragen', about: 'Stell den gemessenen Wert ein und wähle, wann du gemessen hast.' },
   'Körperwert ändern': { g: 'koerper', name: 'Körperwert ändern', about: 'Ändere den Wert und tippe unten auf „Speichern“.' },
   'Körperwerte einstellen': { g: 'koerper', name: 'Körperwerte einstellen', about: 'Hier wählst du, was du messen kannst und ob ES-zen die Werte einordnet.' },
+  'Werte aus Bild': { g: 'koerper', name: 'Werte aus Bild', about: 'ES-zen liest Körperwerte aus einem Screenshot oder Foto. Alles ist nur ein Vorschlag: Vergleiche jede Zeile mit dem Bild, bevor du einträgst.' },
   Gewicht: { g: 'koerper', name: 'Gewicht', about: 'Stell dein Gewicht für diesen Tag ein. ES-zen ordnet es nie ein, der Verlauf steht im Überblick.' },
   'Arbeitszeit eintragen': { g: 'arbeit', name: 'Arbeitszeit eintragen', about: 'Stell Beginn, Ende und alle Pausen zusammen ein. Niemand außer dir sieht das, auch kein Arbeitgeber.' },
   'Arbeitszeit ändern': { g: 'arbeit', name: 'Arbeitszeit ändern', about: 'Ändere Beginn, Ende oder Pause und tippe unten auf „Speichern“.' },
@@ -181,6 +182,9 @@ export const TOPICS: Topic[] = [
   { id: 'ko-unit', g: 'koerper', in: ['Körperwerte einstellen'], at: 'fieldset', n: /^Blutzucker in/, name: 'Einheit beim Blutzucker', what: 'Nimm die Einheit, die dein Messgerät anzeigt.' },
   { id: 'ko-limits', g: 'koerper', in: ['Körperwerte einstellen'], at: 'details', n: /^Eigene Grenzen/, name: 'Eigene Grenzen', what: 'Grenzen, die du mit deiner Praxis festgelegt hast. Sie gelten dann statt der Richtwerte.', how: 'Dazu kannst du einen Satz schreiben, der dann erscheint, zum Beispiel „Praxis anrufen“.' },
   { id: 'ko-link', g: 'koerper', in: ['Körperwerte einstellen'], at: 'details', n: /^Essen und Bewegung/, name: 'Essen und Bewegung verbinden', what: 'Legt fest, wie viele Stunden vor und nach einer Bewegung mitzählen und ob ES-zen nach einer Mahlzeit fragt.' },
+  { id: 'ko-scan', g: 'koerper', in: TAG, at: 'button.add', n: /Werte aus Bild/, name: 'Werte aus Bild', what: 'Liest Herzfrequenz, Blutsauerstoff, Blutdruck, Temperatur, Atemfrequenz, Blutzucker und Gewicht aus einem Screenshot (zum Beispiel Apple Health) oder einem Foto vom Messgerät.', how: 'Das Bild bleibt auf deinem Gerät. Eingetragen wird erst, wenn du geprüft und unten getippt hast.' },
+  { id: 'ko-scan-pick', g: 'koerper', in: ['Werte aus Bild'], at: '.vitread__pick', name: 'Bild wählen', what: 'Wähle einen Screenshot oder fotografiere das Messgerät. Wert und Bezeichnung sollten zusammen im Bild sein.', how: 'Spannen, Durchschnitte und Ziele liest ES-zen absichtlich nicht, nur einzelne Messwerte.' },
+  { id: 'ko-scan-list', g: 'koerper', in: ['Werte aus Bild'], at: '.vitread', name: 'Gefundene Werte', what: 'Jede Zeile ist ein Vorschlag mit „bitte prüfen“. Ändere Zahl, Tag und Uhrzeit, wenn etwas nicht stimmt, oder nimm den Haken weg.', how: 'Eine Einordnung gibt es erst, wenn du „Wann gemessen?“ wählst, zum Beispiel „in Ruhe“.' },
   { id: 'ko-del', g: 'koerper', in: [...VIT, 'Gewicht'], at: '.link--wide', name: 'Wert löschen', what: 'Entfernt diesen Wert.' },
 
   // ------------------------------------------------ Arbeit und Erholung
@@ -440,7 +444,7 @@ export const TOPICS: Topic[] = [
 /** Reihenfolge im Rundgang einer Seite; in Fenstern zählt die Reihenfolge auf dem Bildschirm */
 export const TOURS: Record<PageId, string[]> = {
   'p:start': ['st-install', 'st-sync', 'st-name', 'st-avatar', 'st-body', 'st-tiles', 'pr-num', 'st-go', 'mn-load', 'al-help'],
-  'p:tag': ['st-menu', 'st-span', 'tag-nav', 'ein-area', 'ein-tile', 'ein-vital', 'ein-work', 'ein-habit', 'ge-ask', 'ein-own', 'ein-dish', 'ein-get', 'ein-code', 'ein-list', 'ko-setup', 'ge-setup', 'tag-rows', 'tag-note', 'sy-bar', 'al-menu', 'al-help'],
+  'p:tag': ['st-menu', 'st-span', 'tag-nav', 'ein-area', 'ein-tile', 'ein-vital', 'ein-work', 'ein-habit', 'ge-ask', 'ein-own', 'ein-dish', 'ein-get', 'ein-code', 'ein-list', 'ko-setup', 'ko-scan', 'ge-setup', 'tag-rows', 'tag-note', 'sy-bar', 'al-menu', 'al-help'],
   'p:books': ['st-menu', 'wo-book', 'wo-new', 'wo-tpl', 'wo-build', 'wo-rules', 'wo-stand', 'wo-search', 'wo-list', 'wo-out', 'al-help'],
   'p:over': ['st-span', 'ov-nav', 'ov-free', 'ov-aims', 'ov-days', 'ov-tips', 'ov-card', 'ov-chart', 'ov-what', 'ov-set', 'ov-show', 'ov-pdf', 'ov-csv', 'al-help'],
 };

@@ -20,6 +20,7 @@ import { BookWindows, PageRow, type Win, Workbooks, blankPage } from './ui/Books
 import { Overview } from './ui/Overview';
 import { ReportSheet } from './ui/ReportSheet';
 import { AroundNote, aroundLines, BodySetup, BodyTiles, FedAsk, VitalSheet } from './ui/Body';
+import { VitalScan } from './ui/VitalScan';
 import * as V from './model/vitals';
 import * as H from './model/habits';
 import * as W from './model/work';
@@ -58,7 +59,7 @@ import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from 
 import { askedGuest, justLeft } from './model/guest';
 import { isGuest } from './model/keep';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' | 'vitscan' } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
@@ -279,7 +280,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
         <section className="pad__body" aria-label="Eintragen">
           <ModeDial bare label="Was möchtest du eintragen?" options={AREAS} value={area} onChange={setArea} />
           {SOLL_AT[area] && <SollRow small state={state} profile={profile} ids={SOLL_AT[area]!} days={[day]} today={today} />}
-          {area === 'arbeit' ? <WorkTiles profile={profile} day={day} today={today} onWork={() => setOpen({ kind: 'work' })} onSleep={() => setOpen({ kind: 'entry', tile: SLEEP_TILE })} onSetup={() => setOpen({ kind: 'tips' })} /> : area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onArzt={() => setOpen({ kind: 'arzt' })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} /> : area === 'gewohnheit' ? (H.agreed(profile)
+          {area === 'arbeit' ? <WorkTiles profile={profile} day={day} today={today} onWork={() => setOpen({ kind: 'work' })} onSleep={() => setOpen({ kind: 'entry', tile: SLEEP_TILE })} onSetup={() => setOpen({ kind: 'tips' })} /> : area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onArzt={() => setOpen({ kind: 'arzt' })} onScan={() => setOpen({ kind: 'vitscan' })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} /> : area === 'gewohnheit' ? (H.agreed(profile)
             ? <HabitTiles profile={profile} onOpen={(tile) => setOpen({ kind: 'habit', tile })} onSetup={() => setOpen({ kind: 'habits' })} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} />
             : <>{wiped && <p className="took" role="status"><Icon name="check" size={18} /> {wiped}</p>}<HabitAsk profile={profile} onPrivacy={() => setOpen({ kind: 'privacy' })} onNo={() => setArea('essen')} /></>) : <>
           <div className="tiles" role="group" aria-label={`Kacheln ${catName(cat)}`}>
@@ -363,6 +364,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'friends' && <FriendsSheet profile={profile} start={open.start} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : open.from === 'get' ? () => setOpen({ kind: 'getshare' }) : undefined} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'body' && <BodySetup profile={profile} onClose={close} />}
+      {open?.kind === 'vitscan' && <VitalScan profile={profile} day={day} today={today} onClose={close} onSaved={(id) => { close(); if (id) setFresh(id); }} />}
       {open?.kind === 'vital' && <VitalSheet profile={profile} kind={open.of} vital={open.vital} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(v) => { close(); setVGone(v); window.clearTimeout(vT.current); vT.current = window.setTimeout(() => setVGone(null), 2000); }} />}
       {open?.kind === 'habit' && <HabitSheet state={state} profile={profile} tile={open.tile} habit={open.habit} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(h) => { close(); setHGone(h); window.clearTimeout(hT.current); hT.current = window.setTimeout(() => setHGone(null), 2000); }} />}
       {open?.kind === 'tests' && <ScreenSheet profile={profile} today={today} start={open.start} onHelp={() => setOpen({ kind: 'help' })} onClose={close} />}

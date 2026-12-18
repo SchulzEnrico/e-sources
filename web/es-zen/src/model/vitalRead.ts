@@ -27,7 +27,7 @@ const WORDS: Record<ReadKind, RegExp> = {
   gewicht: /gewicht|weight/i,
 };
 /** Zeilen mit diesen Wörtern zeigen keinen gemessenen Wert, sondern Spanne, Schnitt oder Ziel */
-const NOT_A_VALUE = /bereich|durchschnitt|schnitt|mittelwert|\bø|spanne|range|average|(?:^|\s)min\.?\s*\d|\bmax|ziel|grenze|trend|variabilit|hrv|cholesterin|hdl|ldl|triglycerid|kreatinin|hba1c|muskel|fett|knochen|wasser|\bbmi\b|masse/i;
+export const NOT_A_VALUE = /bereich|durchschnitt|schnitt|mittelwert|\bø|spanne|range|average|(?:^|\s)min\.?\s*\d|\bmax|ziel|grenze|trend|variabilit|hrv|cholesterin|hdl|ldl|triglycerid|kreatinin|hba1c|muskel|fett|knochen|wasser|\bbmi\b|masse/i;
 
 const MONTHS = ['jan', 'feb', 'm[äa]r', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'];
 const pad = (n: number) => String(n).padStart(2, '0');

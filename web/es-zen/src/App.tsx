@@ -20,7 +20,7 @@ import { BookWindows, PageRow, type Win, Workbooks, blankPage } from './ui/Books
 import { Overview } from './ui/Overview';
 import { ReportSheet } from './ui/ReportSheet';
 import { AroundNote, aroundLines, BodySetup, BodyTiles, FedAsk, VitalSheet } from './ui/Body';
-import { VitalScan } from './ui/VitalScan';
+import { VitalLinkSheet, VitalScan, useVitalLink } from './ui/VitalScan';
 import * as V from './model/vitals';
 import * as H from './model/habits';
 import * as W from './model/work';
@@ -59,7 +59,7 @@ import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from 
 import { askedGuest, justLeft } from './model/guest';
 import { isGuest } from './model/keep';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' | 'vitscan' } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'vitscan'; seed?: string } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
@@ -109,6 +109,7 @@ export default function App() {
   const guest = useGuest(); // A376: Gast-Sitzung am fremden Gerät
   const [received, dropReceived] = useReceived(); // A378: geteilte Kachel (Link oder Datei)
   const [friendLink, dropFriendLink] = useFriendLink(); // A384: Freundes-Code, von der Kamera-App in Safari geöffnet
+  const [vitLink, dropVitLink] = useVitalLink(); // A387: Körperwerte vom Kurzbefehl (#werte=…)
   const [held, setHeld] = useState(false); // „Als Gast übernehmen“: Vorschau wartet, bis die Gast-Sitzung steht
   useLayoutEffect(() => {
     const r = document.documentElement;
@@ -136,7 +137,8 @@ export default function App() {
       {received && (!held || guest) && <ReceiveSheet state={state} share={received} onClose={() => { if (received.from) seen(received.from); setHeld(false); dropReceived(); }} onGuest={() => setHeld(true)} />}
       {received && held && !guest && <GuestSheet onClose={() => setHeld(false)} />}
       {friendLink && !received && <FriendLinkSheet profile={profile} invite={friendLink} onClose={dropFriendLink} />}
-      {!guest && justLeft() ? <LeftPage /> : !guest && askedGuest() ? <GuestPage /> : profile ? <Day key={profile.id} state={state} profile={profile} /> : (
+      {vitLink && !profile && <VitalLinkSheet text={vitLink} onClose={dropVitLink} />}
+      {!guest && justLeft() ? <LeftPage /> : !guest && askedGuest() ? <GuestPage /> : profile ? <Day key={profile.id} state={state} profile={profile} vitLink={vitLink} onVitLink={dropVitLink} /> : (
         <main className="pad pad--start">
           <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><GuideButton size={20} /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
           <div className="pad__body">
@@ -160,7 +162,7 @@ export default function App() {
   );
 }
 
-function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
+function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: D.Profile; vitLink?: string | null; onVitLink?: () => void }) {
   const today = useToday();
   const [picked, setPicked] = useState<string | null>(null); // null = heute, läuft über Mitternacht mit
   const day = picked ?? today;
@@ -190,6 +192,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
   const [lost, setLost] = useState<{ tile: D.Tile; at: number } | null>(null);
   const lostT = useRef(0);
   const close = () => setOpen(null);
+  // A387: Werte vom Kurzbefehl (Link #werte=…) öffnen „Werte aus Bild“ mit den Zeilen „bitte prüfen“ – nie von selbst eingetragen
+  useEffect(() => { if (vitLink) { setOpen({ kind: 'vitscan', seed: vitLink }); onVitLink?.(); } }, [vitLink]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = D.entriesOf(profile, day);
   const kg = weightOn(profile, day);
   useAutoLock(profile.id); const locked = useShut(profile); // A374 (W7): PIN für Workbooks
@@ -364,7 +368,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'friends' && <FriendsSheet profile={profile} start={open.start} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : open.from === 'get' ? () => setOpen({ kind: 'getshare' }) : undefined} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'body' && <BodySetup profile={profile} onClose={close} />}
-      {open?.kind === 'vitscan' && <VitalScan profile={profile} day={day} today={today} onClose={close} onSaved={(id) => { close(); if (id) setFresh(id); }} />}
+      {open?.kind === 'vitscan' && <VitalScan profile={profile} day={day} today={today} seed={open.seed} onClose={close} onSaved={(id) => { close(); if (id) setFresh(id); }} />}
       {open?.kind === 'vital' && <VitalSheet profile={profile} kind={open.of} vital={open.vital} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(v) => { close(); setVGone(v); window.clearTimeout(vT.current); vT.current = window.setTimeout(() => setVGone(null), 2000); }} />}
       {open?.kind === 'habit' && <HabitSheet state={state} profile={profile} tile={open.tile} habit={open.habit} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(h) => { close(); setHGone(h); window.clearTimeout(hT.current); hT.current = window.setTimeout(() => setHGone(null), 2000); }} />}
       {open?.kind === 'tests' && <ScreenSheet profile={profile} today={today} start={open.start} onHelp={() => setOpen({ kind: 'help' })} onClose={close} />}

@@ -7,7 +7,8 @@ import { type Body, type Vital, cleanBody, cleanVitals, mergeVitals } from './vi
 import { parseProfile } from '../../../src/workspace/profile';
 import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBooks, cleanPages, cleanRules } from './books';
 import { cleanAims } from './aims';
-import { type Habit, type HabitSet, cleanHabits, cleanSet, takeHabits } from './habits';
+import { type SollSet, cleanSoll } from './sollData';
+import { CONSENT, type Habit, type HabitSet, cleanHabits, cleanSet, takeHabits } from './habits';
 import { type Extra, cleanExtra, sumExtras } from './extras';
 import { type Shift, cleanWork, mergeWork } from './work';
 import { type Tips, cleanTips } from './tips';
@@ -90,6 +91,8 @@ export interface Profile {
   habits?: Habit[]; habitSet?: HabitSet;
   /** Tagesziele (aims.ts) – nur selbst gewählte Mindestziele */
   aims?: Partial<Record<'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books', number>>;
+  /** A373: Ringe zum Soll – ärztlich Festgelegtes und die zwei Schalter (sollData.ts) */
+  soll?: SollSet;
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
@@ -358,7 +361,7 @@ export function cleanProfile(x: unknown): Profile | null {
     entries: list(x.entries).filter((e) => str(e.id) && isDay(e.day) && CAT_IDS.includes(str(e.cat)) && str(e.name)
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
-    aims: cleanAims(x.aims), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
+    aims: cleanAims(x.aims), soll: cleanSoll(x.soll, habitSet?.ok?.v === CONSENT), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
     post: cleanPost(x.post),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,

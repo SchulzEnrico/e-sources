@@ -411,3 +411,24 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 
 /* ---- Strichcode (A371): Ergebnis direkt unter dem Feld, wie „sizeask“ umrandet ---- */
 .codehit { margin-top: 14px; padding: 4px 14px 12px; border-radius: 16px; border: 2px solid var(--accent-ink); } .codehit > * + * { margin-top: 10px; } .codehit .go { width: 100%; }
+
+/* A373 (Doc A372): Ringe zum Soll. Unterwegs gedämpft, erreicht volle Farbe mit Haken, darüber ein zweiter dünner Umlauf, über einer Grenze Bernstein mit Wort */
+.solls { display: flex; flex-wrap: wrap; gap: 8px; } .solls--small { margin: 10px 0 4px; }
+.card__head:has(.solls) { flex-wrap: wrap; } .card .card__head:has(.solls) h3 { flex: 1 0 140px; } .card__head .solls { margin-left: auto; justify-content: flex-end; }
+.soll { --amber: #e3a008; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: 30px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+[data-theme='light'] .soll { --amber: #9a6700; }
+.soll:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+.soll__pic { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; } .soll__pic svg:not(.icon) { position: absolute; inset: 0; transform: rotate(-90deg); }
+.soll__pic > b { font-size: 18px; font-weight: 800; color: var(--amber); }
+.soll circle { fill: none; } .soll__track { stroke: rgba(var(--tint), 0.13); stroke-width: 11; } .soll__arc { stroke: var(--c); stroke-width: 11; stroke-linecap: round; opacity: 0.55; } .soll__more { stroke: var(--c); stroke-width: 4; stroke-linecap: round; }
+.soll:is(.is-geschafft, .is-darueber) .soll__arc { opacity: 1; } .soll:is(.is-geschafft, .is-darueber) .soll__pic { color: var(--c); }
+.soll.is-grenze .soll__arc { stroke: var(--amber); opacity: 1; } .soll.is-grenze.is-calm .soll__arc { stroke: var(--c); } .soll.is-grenze.is-calm .soll__pic > b { color: var(--strong); }
+.soll__text { display: flex; flex-direction: column; line-height: 1.25; } .soll__text b { font-size: 15px; } .soll__text em { font-style: normal; font-weight: 700; font-size: 13px; } .soll.is-grenze:not(.is-calm) .soll__text em { color: var(--amber); } .soll__text small { font-size: 12px; color: var(--muted); }
+.card .plot__bar.is-done::after { content: '✓'; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: var(--strong); }
+.card .plot__bar.is-over:not(.is-calm) { background: var(--amber, #e3a008); } [data-theme='light'] .card .plot__bar.is-over:not(.is-calm) { background: #9a6700; } .card .plot__bar.is-over::after { content: '!'; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-size: 12px; font-weight: 800; color: var(--strong); }
+.plot__in .plot__aim--limit { border-top-style: dotted; }
+.sollset { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); } .sollset__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; } .sollset__head b { color: var(--c); } .sollset__arzt { display: grid; gap: 10px; margin-top: 10px; }
+.tipset__group { margin: 20px 0 0; font-size: 17px; }
+@media (forced-colors: active) { .soll circle { forced-color-adjust: none; } .soll__arc, .soll__more { stroke: CanvasText; } .soll__track { stroke: GrayText; } }
+@media (prefers-reduced-motion: no-preference) { .soll__arc { animation: ring 0.7s ease-out; } }
+.soll__name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--c); }

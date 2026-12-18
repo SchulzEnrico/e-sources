@@ -64,6 +64,7 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
           <div key={a.id} className={`aimset c-${a.id}`}>
             <label className="check"><input type="checkbox" checked={!!n} onChange={(e) => set(a.id, e.target.checked ? a.start : undefined)} /> <b>{a.name}</b></label>
             <p className="hint hint--left">{a.hint}</p>
+            {p.soll?.arzt?.[a.id] && <p className="hint hint--left"><b>Ärztlich festgelegt: {p.soll.arzt[a.id]!.max ? 'höchstens' : 'mindestens'} {a.show(p.soll.arzt[a.id]!.v)}.</b> Das gilt vor deinem Ziel{p.soll.arzt[a.id]!.max ? '. Als Höchstwert steht es nicht bei den Tageszielen, sondern als Ring auf der Karte' : ''}. Ändern unter „Hinweise einstellen“ › „Soll und Grenzen“.</p>}
             {n && <Wheel short label={a.ask} values={a.values.includes(n) ? a.values : [...a.values, n].sort((x, y) => x - y)} value={n} format={(v) => `mindestens ${a.show(v)}`} onChange={(v) => set(a.id, v)} />}
           </div>
         );

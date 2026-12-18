@@ -107,8 +107,12 @@ export function scale(c: Pick<Chart, 'kind' | 'values'>): { lo: number; hi: numb
 
 const safe = (s: string) => s.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'ES-zen';
 const stampOf = (d: Date) => `${D.dayKey(d).split('-').reverse().join('.')}, ${D.clock(d)} Uhr`;
+const GAP = /^(Medikamente ohne Eintrag|Ohne Eintrag):/;
 const sectionOut = (doc: Doc, x: Section, days: string[]) => {
   if (x.empty) { doc.head(x.name, 60); for (const f of x.facts) doc.para(f, 10.5, SOFT); doc.gap(4); return; } // A372: gewählt, nichts eingetragen
+  // A373: Ein Bereich, der auf eine leere Seite passt, wird nicht zerrissen (sonst stand eine Grafik allein auf der nächsten Seite)
+  const tall = 60 + [`Eingetragen`, ...x.facts].reduce((a, f) => a + doc.pdf.wrap(f, 10.5, R - L).length * 15.3, 0) + x.charts.length * 140 + (x.dots ? 60 + x.dots.length * 19 : 0);
+  if (tall <= END - TOP) doc.need(tall);
   doc.head(x.name, x.charts.length || x.dots ? 190 : 90);
   doc.para(`Eingetragen an ${x.used} von ${days.length} Tagen.`, 10.5, SOFT);
   for (const f of x.facts) doc.para(f, 10.5);
@@ -141,7 +145,8 @@ export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profil
   // A372: Gewähltes steht immer da, ohne Eintrag mit „nichts eingetragen“ – auch die Workbooks
   const all = sections(s, p, days, want, true); const list = all.filter((x) => x.id !== 'momente' || x.empty);
   // Erst alles auf einen Blick, danach die Einträge zum Nachlesen – beim Termin reichen die ersten Seiten
-  if (one) for (const x of list) { doc.head(x.name, 60); for (const f of x.empty ? x.facts : dayFacts(x)) doc.para(f, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? []); }
+  // A373: „ohne Eintrag“ kommt nach den Einträgen – erst, was war, dann, was nicht war
+  if (one) for (const x of list) { const f = x.empty ? x.facts : dayFacts(x); const gap = (t: string) => !x.empty && GAP.test(t); doc.head(x.name, 60); for (const t of f.filter((t) => !gap(t))) doc.para(t, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? []); for (const t of f.filter(gap)) doc.para(t, 10.5, SOFT); if (f.some(gap)) doc.gap(4); }
   else for (const x of list.filter(atGlance)) sectionOut(doc, x, days);
   const read = dayByDay(list);
   if (read.length && !one) {

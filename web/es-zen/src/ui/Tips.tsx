@@ -1,4 +1,6 @@
 /** A365 (F-282, Doc A362, Schritt 6): Hinweise gesammelt im Überblick, jeder mit seiner Kategorie; einzeln abschaltbar. */
+import { useState } from 'react';
+import { SollSheet, SollSwitches } from './Soll';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { type Source } from '../model/habitRate';
@@ -40,8 +42,8 @@ export function TipCard(props: { state: D.State; profile: D.Profile; day: string
     </section>
   );
 }
-export function TipSheet(props: { profile: D.Profile; onClose: () => void }) {
-  const { profile: p } = props; const numbers = D.showsNumbers(p);
+export function TipSheet(props: { state: D.State; profile: D.Profile; onClose: () => void }) {
+  const { profile: p } = props; const numbers = D.showsNumbers(p); const [soll, setSoll] = useState(false);
   return (
     <Sheet title="Hinweise einstellen" sub="Was ES-zen dir sagen darf" onClose={props.onClose} foot={<button type="button" className="go" onClick={props.onClose}>Fertig</button>}>
       <p className="hint hint--left">Jeder Hinweis nennt seine Quelle. Nach „Gelesen“ ruht er vier Wochen. Die Einträge selbst bleiben, auch wenn du hier etwas abschaltest.</p>
@@ -51,6 +53,10 @@ export function TipSheet(props: { profile: D.Profile; onClose: () => void }) {
           <p className="hint hint--left">{x.hint}{food && !numbers ? ' Gerade ruht er, weil die Nährwerte in deinem Profil ausgeblendet sind.' : ''}</p>
         </div>
       ); })}
+      <h3 className="tipset__group">Ringe zum Soll</h3>
+      <SollSwitches profile={p} />
+      <button type="button" className="btn btn--wide" aria-haspopup="dialog" onClick={() => setSoll(true)}><Icon name="sliders" size={18} /> <span>Soll und Grenzen<small className="soft">Offizielle Werte mit Quelle, ärztlich festlegen</small></span></button>
+      {soll && <SollSheet state={props.state} profile={p} today={D.dayKey(new Date())} onClose={() => setSoll(false)} />}
       {agreed(p) && (
         <div className="tipset">
           <label className="check"><input type="checkbox" checked={!p.habitSet?.plain} onChange={(e) => edit(p.id, (y) => editSet(y, { plain: e.target.checked ? undefined : true }))} /> <b>Gewohnheiten</b></label>

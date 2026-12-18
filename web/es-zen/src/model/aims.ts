@@ -4,6 +4,7 @@
  * bemängelt. Ziele zu Energie und Gewicht kommen mit den Schutzregeln in Stufe 2; deren Ausnahmesituation muss auch diese ausblenden.
  */
 import { pagesOn } from './books';
+import { arztOf } from './sollData';
 import * as D from './data';
 import { usesOf } from './habitRate';
 import { agreed } from './habits';
@@ -28,7 +29,11 @@ export const AIMS: (Aim & { id: Exclude<AimId, 'frei'> })[] = [
  */
 export const FREE: Aim = { id: 'frei', name: 'Tage ohne Alkohol', ask: 'Wie viele Tage ohne Alkohol möchtest du?', hint: 'Zählt die letzten 7 Tage bis gestern. Ein Tag zählt, wenn etwas eingetragen ist, aber kein Alkohol. Empfohlen sind mindestens zwei bis drei.', start: 2, values: range(1, 7, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Tag' : `noch ${de(n)} Tage`) };
 /** Das gewählte Ziel, solange es gilt: nur mit Einwilligung, nicht, wenn zuerst die Praxis gefragt ist */
-export const wantOf = (s: Pick<D.State, 'foods'>, p: D.Profile, id: AimId, today = D.dayKey(new Date())): number => (id !== 'frei' ? (p.aims?.[id] ?? 0) : p.habitSet?.free && agreed(p) && freeGate(p, usesOf(s, p), today) === 'ok' ? p.habitSet.free : 0);
+/**
+ * A373 (F10): Ärztlich Festgelegtes geht vor. Ein ärztlicher Mindestwert ersetzt das eigene Ziel; ein Höchstwert ist kein Tagesziel (A358: nur
+ * „mindestens“) – dann zeigt nur der Ring auf der Karte ihn als Grenze.
+ */
+export const wantOf = (s: Pick<D.State, 'foods'>, p: D.Profile, id: AimId, today = D.dayKey(new Date())): number => (id !== 'frei' ? ((a) => (a ? (a.max || !p.aims?.[id] ? 0 : a.v) : (p.aims?.[id] ?? 0)))(arztOf(p, id)) : p.habitSet?.free && agreed(p) && freeGate(p, usesOf(s, p), today) === 'ok' ? p.habitSet.free : 0);
 /** Je Tag: 1 = etwas eingetragen und kein Alkohol */
 const freeOn = (s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]): number[] => { const wet = new Set(usesOf(s, p).filter((x) => x.group === 'alk').map((x) => x.day)); const used = new Set(D.usedDays(p)); return days.map((d) => (used.has(d) && !wet.has(d) ? 1 : 0)); };
 export const aimOf = (id: AimId): Aim => (id === 'frei' ? FREE : AIMS.find((a) => a.id === id)!);

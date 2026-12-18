@@ -6,6 +6,8 @@ import { accentVars } from '../../src/workspace/look';
 import * as D from './model/data';
 import { fromES, sameName } from './model/esources';
 import { AimBoard } from './ui/Aims';
+import { SollRow } from './ui/Soll';
+import type { SollId } from './model/sollData';
 import { Avatar } from './ui/Looks';
 import { update, useProblem, useZen } from './model/store';
 import { type Page, pagesOn } from './model/books';
@@ -46,6 +48,8 @@ type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; 
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
+/** A373 (F3): Ringe zum Soll klein bei den Kacheln des Bereichs */
+const SOLL_AT: Partial<Record<Area, SollId[]>> = { essen: ['essen'], trinken: ['trinken'], bewegung: ['bewegung', 'ruhe'], arbeit: ['arbeit'], gewohnheit: ['alk', 'koff'] };
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {
@@ -243,6 +247,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       <div className="cols">
         <section className="pad__body" aria-label="Eintragen">
           <ModeDial bare label="Was möchtest du eintragen?" options={AREAS} value={area} onChange={setArea} />
+          {SOLL_AT[area] && <SollRow small state={state} profile={profile} ids={SOLL_AT[area]!} days={[day]} today={today} />}
           {area === 'arbeit' ? <WorkTiles profile={profile} day={day} today={today} onWork={() => setOpen({ kind: 'work' })} onSleep={() => setOpen({ kind: 'entry', tile: SLEEP_TILE })} onSetup={() => setOpen({ kind: 'tips' })} /> : area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} /> : area === 'gewohnheit' ? (H.agreed(profile)
             ? <HabitTiles profile={profile} onOpen={(tile) => setOpen({ kind: 'habit', tile })} onSetup={() => setOpen({ kind: 'habits' })} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} />
             : <>{wiped && <p className="took" role="status"><Icon name="check" size={18} /> {wiped}</p>}<HabitAsk profile={profile} onPrivacy={() => setOpen({ kind: 'privacy' })} onNo={() => setArea('essen')} /></>) : <>
@@ -318,7 +323,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'habits' && <HabitSetup profile={profile} onClose={close} onPrivacy={() => setOpen({ kind: 'privacy', from: 'habits' })} onWiped={(how) => { close(); setHGone(null); setWiped(WIPED[how]); }} />}
       {open?.kind === 'privacy' && <PrivacySheet onClose={close} onBack={open.from ? () => setOpen({ kind: open.from! }) : undefined} />}
       {open?.kind === 'work' && <WorkSheet profile={profile} shift={open.shift} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(w) => { close(); setWGone(w); window.clearTimeout(wT.current); wT.current = window.setTimeout(() => setWGone(null), 2000); }} />}
-      {open?.kind === 'tips' && <TipSheet profile={profile} onClose={close} />}
+      {open?.kind === 'tips' && <TipSheet state={state} profile={profile} onClose={close} />}
       {open?.kind === 'weight' && <WeightSheet profile={profile} day={day} today={today} onClose={close} />}
       {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'folder' && <FolderSheet profile={profile} onClose={close} />}

@@ -1,0 +1,111 @@
+/**
+ * A373 (Doc A372, F1–F10): Ringe zum Soll und das Fenster „Soll und Grenzen“.
+ * Ein Ring schließt sich zum Soll hin. Unterwegs gedämpft, erreicht in voller Farbe mit Haken, darüber ein zweiter dünner Umlauf.
+ * Über einer Grenze Bernstein mit Wort – nie Rot, nie Farbe allein, nie „noch … übrig“. In Bericht und Arzttermin gibt es keine Ringe.
+ */
+import { useId, useState } from 'react';
+import { Icon } from '../../../src/components/Icon';
+import * as D from '../model/data';
+import type { Source } from '../model/habitRate';
+import { agreed } from '../model/habits';
+import * as R from '../model/soll';
+import { type Arzt, HABIT_SOLL } from '../model/sollData';
+import { update } from '../model/store';
+import { Sheet } from './Sheet';
+
+const RAD = 42; const LEN = 2 * Math.PI * RAD;
+const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
+const Src = ({ s }: { s: Source }) => <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>;
+/** Farbe je Ring wie die Bereiche (zen.css); Alkohol und Koffein wie die Gewohnheiten */
+const CLASS: Record<R.SollId, string> = { trinken: 'c-trinken', bewegung: 'c-bewegung', essen: 'c-essen', ruhe: 'c-ruhe', books: 'c-books', koff: 'c-habits', alk: 'c-habits', arbeit: 'c-arbeit' };
+
+export function SollRing({ r, calm, named, onOpen }: { r: R.Ring; calm: boolean; /** Name dazuschreiben, wenn mehrere Ringe nebeneinander stehen */ named?: boolean; onOpen: () => void }) {
+  const done = r.look === 'geschafft' || r.look === 'darueber';
+  const say = [r.name, r.text, r.word, r.from].filter(Boolean).join(', ');
+  return (
+    <button type="button" className={`soll ${CLASS[r.id]} is-${r.look}${calm ? ' is-calm' : ''}`} data-fb="Ring zum Soll" aria-label={`${say}. Soll und Grenzen öffnen`} title="Soll und Grenzen" onClick={onOpen}>
+      <span className="soll__pic" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r={RAD} className="soll__track" />
+          {r.part > 0 && <circle cx="50" cy="50" r={RAD} className="soll__arc" strokeDasharray={`${LEN * r.part} ${LEN}`} />}
+          {r.more > 0 && <circle cx="50" cy="50" r={RAD - 11} className="soll__more" strokeDasharray={`${2 * Math.PI * (RAD - 11) * r.more} ${LEN}`} />}
+        </svg>
+        {done ? <Icon name="check" size={22} /> : r.look === 'grenze' ? <b>!</b> : null}
+      </span>
+      <span className="soll__text" aria-hidden="true">{named && <span className="soll__name">{r.name}</span>}<b>{r.text}</b>{r.word && <em>{r.word}</em>}<small>{r.from}</small></span>
+    </button>
+  );
+}
+
+/** Ringe für die genannten Bereiche; `small` = Seite „Tag“ */
+export function SollRow(props: { state: D.State; profile: D.Profile; ids: R.SollId[]; days: string[]; today: string; small?: boolean }) {
+  const [open, setOpen] = useState<R.SollId | null>(null);
+  const l = R.ringsOf(props.state, props.profile, props.ids, props.days, props.today);
+  if (!l.length) return null;
+  return (
+    <div className={`solls${props.small ? ' solls--small' : ''}`} role="group" aria-label="Ringe zum Soll">
+      {l.map((r) => <SollRing key={r.id} r={r} calm={R.calmOf(props.profile)} named={props.ids.length > 1} onOpen={() => setOpen(r.id)} />)}
+      {open && <SollSheet state={props.state} profile={props.profile} focus={open} today={props.today} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+/** Die zwei Schalter (F6) – stehen auch unter „Hinweise einstellen“ */
+export function SollSwitches({ profile: p }: { profile: D.Profile }) {
+  return (
+    <>
+      <div className="tipset">
+        <label className="check"><input type="checkbox" checked={!p.soll?.off} onChange={(e) => edit(p.id, (y) => R.setSwitch(y, 'off', !e.target.checked))} /> <b>Ringe zum Soll zeigen</b></label>
+        <p className="hint hint--left">Ein Ring je Bereich, der sich zum Soll hin schließt. Ab Werk an, sobald du ein Ziel hast oder den Bereich benutzt. Im Bericht und beim Arzttermin gibt es keine Ringe.</p>
+      </div>
+      <div className="tipset">
+        <label className="check"><input type="checkbox" checked={!p.soll?.calm} disabled={!!p.soll?.off} onChange={(e) => edit(p.id, (y) => R.setSwitch(y, 'calm', !e.target.checked))} /> <b>Warnfarbe über Grenzen</b></label>
+        <p className="hint hint--left">Bernstein, wenn Koffein, Alkohol oder Arbeitszeit über dem Richtwert oder deinem ärztlichen Wert liegen. Ohne Haken bleibt das Wort „über dem Richtwert“ stehen. Die Warnung beim Mischen bleibt immer an.</p>
+      </div>
+    </>
+  );
+}
+
+/** F10: Je Soll und Grenze der offizielle Standard mit Quelle, dein Ziel und „Ärztlich festgelegt“ */
+export function SollSheet(props: { state: D.State; profile: D.Profile; today: string; focus?: R.SollId; onClose: () => void }) {
+  const p = props.profile;
+  // Vom Ring aus geöffnet: dieser Bereich steht oben, damit er ohne Suchen zu sehen ist
+  const ids = R.KINDS.map((k) => k.id).filter((id) => !HABIT_SOLL.includes(id) || agreed(p)).sort((a, b) => Number(b === props.focus) - Number(a === props.focus));
+  return (
+    <Sheet title="Soll und Grenzen" sub="Offizielle Werte, deine Ziele, ärztlicher Rat" onClose={props.onClose} foot={<button type="button" className="go" onClick={props.onClose}>Fertig</button>}>
+      <p className="hint hint--left">Der Standard kommt immer aus einer offiziellen Quelle. Hat deine Ärztin oder dein Arzt etwas anderes gesagt, trag es hier ein: Das geht immer vor, auch außerhalb der üblichen Werte und auch als Höchstwert.</p>
+      <SollSwitches profile={p} />
+      {ids.map((id) => <SollBlock key={id} profile={p} id={id} today={props.today} first={id === props.focus} />)}
+    </Sheet>
+  );
+}
+
+function SollBlock({ profile: p, id, today, first }: { profile: D.Profile; id: R.SollId; today: string; first: boolean }) {
+  const k = R.kindOf(id); const std = R.STANDARDS[id]; const a = p.soll?.arzt?.[id]; const now = R.sollOf(p, id); const uid = useId();
+  const own = id in (p.aims ?? {}) ? p.aims?.[id as 'trinken'] : undefined;
+  const [text, setText] = useState(a ? String(a.v).replace('.', ',') : '');
+  const set = (x: Partial<Arzt>) => edit(p.id, (y) => { const old = y.soll?.arzt?.[id]; const v = x.v ?? old?.v; return v ? R.setArzt(y, id, { day: today, ...old, ...x, v }) : y; });
+  const typed = (t: string) => { setText(t); const v = Number(t.replace(/\./g, '').replace(',', '.')); if (Number.isFinite(v) && v > 0) set({ v }); };
+  const unitWord = id === 'arbeit' ? 'Minuten' : k.unit;
+  return (
+    <div className={`sollset ${CLASS[id]}`} data-first={first ? '' : undefined} tabIndex={first ? -1 : undefined}>
+      <p className="sollset__head"><b>{k.name}</b>{now && <span>{now.max ? 'höchstens' : 'mindestens'} {k.show(now.v)}{now.week ? ' in 7 Tagen' : ' am Tag'}</span>}</p>
+      {std ? <p className="hint hint--left">Standard: {std.say} Quelle: <Src s={std.source} />.</p> : <p className="hint hint--left">Dafür gibt es keinen offiziellen Standard. Ein Ring erscheint, wenn du unter „Tagesziele“ ein Ziel wählst{own ? ` (gerade: mindestens ${k.show(own)})` : ''} oder hier einen ärztlichen Wert einträgst.</p>}
+      {own && std && <p className="hint hint--left">Dein Tagesziel: mindestens {k.show(own)}. Es gilt vor dem Standard{a ? ', der ärztliche Wert gilt vor beiden' : ''}.</p>}
+      <label className="check"><input type="checkbox" checked={!!a} onChange={(e) => { if (e.target.checked) { const v = now?.v ?? std?.v ?? k.step; setText(String(v)); edit(p.id, (y) => R.setArzt(y, id, { v, day: today, ...(now?.max ? { max: true as const } : {}) })); } else { setText(''); edit(p.id, (y) => R.setArzt(y, id, undefined)); } }} /> <b>Ärztlich festgelegt</b></label>
+      {a && (
+        <div className="sollset__arzt">
+          <div className="chips" role="group" aria-label={`${k.name}: Mindest- oder Höchstwert`}>
+            <button type="button" className="chip" aria-pressed={!a.max} onClick={() => set({ max: undefined })}>Mindestens</button>
+            <button type="button" className="chip" aria-pressed={!!a.max} onClick={() => set({ max: true })}>Höchstens</button>
+          </div>
+          <label className="field" htmlFor={`${uid}-v`}>Wert in {unitWord}{std?.week ? ' in 7 Tagen' : ' am Tag'}<input id={`${uid}-v`} inputMode="decimal" value={text} onChange={(e) => typed(e.target.value)} aria-describedby={`${uid}-h`} /></label>
+          <p id={`${uid}-h`} className="hint hint--left">Frei eintippen, auch außerhalb der üblichen Werte.{id === 'arbeit' ? ' Zum Beispiel 360 für 6 Stunden.' : ''}</p>
+          <label className="field" htmlFor={`${uid}-d`}>Seit<input id={`${uid}-d`} type="date" max={today} value={a.day} onChange={(e) => e.target.value && set({ day: e.target.value })} /></label>
+          <label className="field" htmlFor={`${uid}-n`}>Vermerk (freiwillig)<input id={`${uid}-n`} value={a.note ?? ''} maxLength={300} placeholder="z. B. Praxis Dr. …, wegen …" onChange={(e) => set({ note: e.target.value || undefined })} /></label>
+          <button type="button" className="btn" onClick={() => { setText(''); edit(p.id, (y) => R.setArzt(y, id, undefined)); }}><Icon name="undo" size={16} /> {own ? 'Zurück auf dein Tagesziel' : std ? 'Zurück auf den offiziellen Standard' : 'Ärztlichen Wert entfernen'}</button>
+        </div>
+      )}
+    </div>
+  );
+}

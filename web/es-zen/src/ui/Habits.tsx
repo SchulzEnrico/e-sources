@@ -1,4 +1,5 @@
 /** A363 (F-282, Doc A362, S1–S10): Bereich „Gewohnheiten“ – Einwilligung, Kacheln, Eintragen, Warnung beim Mischen, Hinweise, Überblick. */
+import { SollRow } from './Soll';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
@@ -241,6 +242,7 @@ export function HabitCard(props: { state: D.State; profile: D.Profile; day: stri
   return (
     <section className="card c-habits" tabIndex={-1} aria-label="Gewohnheiten">
       <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name="catClock" size={22} /></span><h3>Gewohnheiten</h3></header>
+      <SollRow state={props.state} profile={p} ids={['alk', 'koff']} days={[day]} today={props.today} small />
       <p className="hint hint--left">{day === props.today ? 'Stand heute' : `Stand am ${D.dayName(day, props.today)}`}. Nur was du eingetragen hast, Mengen geschätzt.</p>
       <MixNote mix={R.mixOf(l, day)} />
       {rates.map(([g, r]) => (

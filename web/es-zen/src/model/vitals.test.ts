@@ -70,7 +70,7 @@ describe('Überblick', () => {
     const days = ['2026-12-16', '2026-12-17']; const all = () => true;
     const s = sections({ foods: [] }, p, days, all).find((x) => x.id === 'koerper')!;
     expect(s.charts.map((c) => [c.name, c.values])).toEqual([['Herzfrequenz in Ruhe', [70, 64]]]);
-    expect(s.facts).toEqual(['Herzfrequenz in Ruhe: 64 bis 70 Schläge/min (2 Messungen)', 'Herzfrequenz bei Bewegung: 130 Schläge/min (1 Messung)', 'Blutsauerstoff in Ruhe: 97 % (1 Messung)']);
+    expect(s.facts).toEqual(['Herzfrequenz in Ruhe: 64 bis 70 Schläge/min (2 Messungen, im Schnitt 67)', 'Herzfrequenz bei Bewegung: 130 Schläge/min (1 Messung)', 'Blutsauerstoff in Ruhe: 97 % (1 Messung)']);
     const q = toggleVital(p, 'puls');
     expect(sections({ foods: [] }, q, days, all).find((x) => x.id === 'koerper')!.facts).toHaveLength(1);
     expect(tables({ foods: [] }, q, days, (c) => c === 'koerper')[0]!.text).toContain('17.12.2026;08:00;Blutsauerstoff;97;;%;in Ruhe');

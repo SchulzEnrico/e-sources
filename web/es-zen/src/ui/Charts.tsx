@@ -1,5 +1,5 @@
 /** Karten und Grafiken für Überblick, Überblick je Workbook und die Ansicht beim Arzttermin (A370 aus Overview.tsx herausgelöst). */
-import { type KeyboardEvent, type PointerEvent, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import type { IconName } from '../../../src/workspace/icons';
 import { scale } from '../model/report';
@@ -18,9 +18,10 @@ function big(x: S.Section): [string, string] | null {
   return x.id === 'aktiv' || x.id === 'medi' || x.id === 'arbeit' ? [c.show(+all.toFixed(2)), 'insgesamt'] : [c.show(+(all / l.length).toFixed(x.id === 'schlaf' ? 2 : 0)), 'im Schnitt'];
 }
 /** Kopf einer Karte: Zeichen, Name und die eine Zahl */
-export function CardHead({ x }: { x: S.Section }) {
-  const n = big(x);
-  return <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name={LOOK[x.id]} size={22} /></span><h3>{x.name}</h3>{n && <p className="card__big"><b>{n[0]}</b><small>{n[1]}</small></p>}</header>;
+/** A373 (F3): Steht ein Ring zum Soll da, nimmt er den Platz der einen Zahl ein – er nennt sie selbst */
+export function CardHead({ x, ring }: { x: S.Section; ring?: ReactNode }) {
+  const n = ring ? null : big(x);
+  return <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name={LOOK[x.id]} size={22} /></span><h3>{x.name}</h3>{n && <p className="card__big"><b>{n[0]}</b><small>{n[1]}</small></p>}{ring}</header>;
 }
 
 /** Zeiger und Pfeiltasten wählen einen Tag; sein Wert steht darunter (kein schwebendes Fenster, geht auch mit dem Finger) */
@@ -39,10 +40,15 @@ function usePick(days: S.Col[], has: (i: number) => boolean) {
 const Ticks = ({ days }: { days: S.Col[] }) => { const step = Math.max(1, Math.ceil(days.length / 4)); return <div className="plot__x" aria-hidden="true">{days.map((d, i) => (i % step === 0 ? <span key={d.key} style={{ left: `${((i + 0.5) / days.length) * 100}%` }}>{d.tick}</span> : null))}</div>; };
 
 /** `each` und `range` nutzt der Überblick je Workbook: eine Spalte ist dort ein Eintrag, die Skala geht immer von 0 bis 10 */
-export function DayChart({ chart, cols: days, aim, each, range }: { chart: S.Chart; cols: S.Col[]; aim?: number; each?: string; range?: ReturnType<typeof scale> }) {
+/**
+ * A373 (F5): `aim` = Mindest-Soll je Tag, `limit` = Grenze je Tag. Tage mit erreichtem Soll bekommen einen Haken; blass werden Tage nur bei einem
+ * eigenen Ziel (`pale`, wie seit A358) – nie beim offiziellen Standard. Über einer Grenze Bernstein (abschaltbar mit `calm`), immer mit Linie und Wort.
+ */
+export function DayChart({ chart, cols: days, aim, limit, pale = true, calm, say, each, range }: { chart: S.Chart; cols: S.Col[]; aim?: number; limit?: number; pale?: boolean; calm?: boolean; /** Wort zur Linie, z. B. „Soll (DGE)“ */ say?: string; each?: string; range?: ReturnType<typeof scale> }) {
   const month = days.some((d) => d.at.length > 1);
   const c = month ? { ...chart, values: S.perCol(days, chart.values) } : chart;
-  const { lo, hi, marks } = range ?? scale(aim ? { ...c, values: [...c.values, aim] } : c);
+  const line = aim ?? limit;
+  const { lo, hi, marks } = range ?? scale(line ? { ...c, values: [...c.values, line] } : c);
   const pick = usePick(days, (i) => c.values[i] != null);
   const y = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const x = (i: number) => ((i + 0.5) / days.length) * 100;
@@ -51,15 +57,15 @@ export function DayChart({ chart, cols: days, aim, each, range }: { chart: S.Cha
   const pts = c.values.flatMap((n, i) => (n === null ? [] : [[x(i), 100 - y(n)] as const]));
   return (
     <figure className="chart">
-      <figcaption><b>{c.name}{month ? <small className="soft">Tagesschnitt je Monat</small> : null}{aim ? <small className="soft">Linie: dein Ziel, {c.show(aim)}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
+      <figcaption><b>{c.name}{month ? <small className="soft">Tagesschnitt je Monat</small> : null}{line ? <small className="soft">Linie: {say ?? 'dein Ziel'}, {limit ? 'höchstens' : 'mindestens'} {c.show(line).replace(/\.$/, '')}{limit ? '. Darüber mit Ausrufezeichen' : '. Erreicht mit Haken'}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
       <div className="plot">
         <div className="plot__y" aria-hidden="true">{marks.map((m) => <span key={m} style={{ bottom: `${y(m)}%` }}>{(c.axis ?? c.show)(m)}</span>)}</div>
         <div className="plot__in" {...pick.props} aria-label={`${c.name}. Mit den Pfeiltasten ${each ?? (month ? 'Monat für Monat' : 'Tag für Tag')}.`} aria-valuetext={read}>
           {marks.map((m) => <i key={m} className="plot__line" style={{ bottom: `${y(m)}%` }} />)}
-          {aim ? <i className="plot__aim" style={{ bottom: `${y(aim)}%` }} /> : null}
+          {line ? <i className={limit ? 'plot__aim plot__aim--limit' : 'plot__aim'} style={{ bottom: `${y(line)}%` }} /> : null}
           {pick.i >= 0 && <i className="plot__at" style={{ left: `${(pick.i / days.length) * 100}%`, width: `${100 / days.length}%` }} />}
           {c.kind === 'bar'
-            ? c.values.map((n, i) => (n ? <i key={days[i]!.key} className={aim && n < aim ? 'plot__bar is-part' : 'plot__bar'} style={{ left: `${x(i)}%`, height: `${y(n)}%`, width: `min(24px, ${72 / days.length}%)` }} /> : null))
+            ? c.values.map((n, i) => (n ? <i key={days[i]!.key} className={`plot__bar${aim && n < aim && pale ? ' is-part' : ''}${aim && n >= aim ? ' is-done' : ''}${limit && n > limit ? ` is-over${calm ? ' is-calm' : ''}` : ''}`} style={{ left: `${x(i)}%`, height: `${y(n)}%`, width: `min(24px, ${72 / days.length}%)` }} /> : null))
             : <><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={pts.map((q) => q.join(',')).join(' ')} /></svg>{pts.map((q) => <i key={q[0]} className="plot__dot" style={{ left: `${q[0]}%`, top: `${q[1]}%` }} />)}</>}
         </div>
       </div>

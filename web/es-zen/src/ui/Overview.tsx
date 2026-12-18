@@ -1,10 +1,12 @@
 /** A355 (F-282, E1/E2/E4/E5, M9): Überblick – Zeitraum und Kategorien gelten für Ansicht, Bericht und Tabellen gleich. */
 import { Icon } from '../../../src/components/Icon';
-import type { Aims } from '../model/aims';
 import { AimBoard, AimDays } from './Aims';
 import { HabitCard } from './Habits';
 import { TipCard, TipSheet } from './Tips';
 import { CardHead, DayChart, DotChart } from './Charts';
+import { SollRow } from './Soll';
+import * as R from '../model/soll';
+import type { SollId } from '../model/sollData';
 import { Show } from './Show';
 import { ReportSheet } from './ReportSheet';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,7 +17,9 @@ import { update } from '../model/store';
 import { KINDS } from '../model/vitals';
 import { FileButton, tableFile } from './PdfButton';
 
-const AIM_AT: Record<string, keyof Aims> = { 'Getrunken am Tag': 'trinken', 'Minuten am Tag': 'bewegung' };
+/** A373: welcher Ring zu welcher Karte gehört und an welcher Grafik seine Linie steht (Arbeitszeit in Stunden) */
+const RING_OF: Partial<Record<S.CatId, SollId>> = { essen: 'essen', trinken: 'trinken', aktiv: 'bewegung', medi: 'ruhe', arbeit: 'arbeit' };
+const LINE_AT: Record<string, number> = { 'Getrunken am Tag': 1, 'Minuten am Tag': 1, 'Arbeitszeit am Tag': 1 / 60 };
 
 const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Einen Monat', j: 'Ein Jahr' };
 const LAST: Record<string, string> = { w: 'Letzte 7 Tage', m: 'Letzte 30 Tage', j: 'Letzte 12 Monate' };
@@ -60,10 +64,10 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
       <div className="cards">
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
-            <CardHead x={x} />
+            <CardHead x={x} ring={RING_OF[x.id] && R.ringsOf(state, p, [RING_OF[x.id]!], days, today).length ? <SollRow state={state} profile={p} ids={[RING_OF[x.id]!]} days={days} today={today} /> : undefined} />
             {days.length === 1 ? <OneDay x={x} onDay={props.onDay} /> : <>
             <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>
-            {x.charts.map((c) => <DayChart key={c.name} chart={c} cols={cols} aim={AIM_AT[c.name] && (c.name !== 'Minuten am Tag' || x.id === 'aktiv' || x.id === 'medi') ? p.aims?.[x.id === 'medi' ? 'ruhe' : AIM_AT[c.name]!] : undefined} />)}
+            {x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; return <DayChart key={c.name} chart={c} cols={cols} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
             {x.dots && <DotChart rows={x.dots} cols={cols} />}
             {x.facts.map((f) => <p key={f} className="fact">{f}</p>)}
             <details className="more"><summary>Tag für Tag</summary><ul className="rows" data-fb="Überblick: Tag">{[...x.rows].reverse().map((r) => <li key={r.day} className="row"><button type="button" aria-label={`${wd(r.day)} öffnen: ${r.lines.join(', ')}`} onClick={() => props.onDay(r.day)}><span className="row__time row__time--day">{wd(r.day)}</span><span className="row__what">{r.lines.map((l, i) => <small key={i}>{l}</small>)}</span></button></li>)}</ul></details>
@@ -78,8 +82,8 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         </fieldset>
         {want('koerper') && kinds.length > 1 && <fieldset className="chips"><legend>Welche Körperwerte?</legend>{kinds.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.vitalOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleVital(x, k.id)))}>{k.name}</button>)}</fieldset>}
         {parts.length > 1 && <fieldset className="chips"><legend>Welche Gewohnheiten?</legend>{parts.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.habitOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleHabit(x, k.id)))}>{k.name}</button>)}</fieldset>}
-      <button type="button" className="btn btn--wide" onClick={() => setSetup(true)}><Icon name="sliders" size={18} /> <span>Hinweise einstellen<small className="soft">Zucker, Fette, Arbeitszeit und Schlaf einzeln abschalten</small></span></button>
-      {setup && <TipSheet profile={p} onClose={() => setSetup(false)} />}
+      <button type="button" className="btn btn--wide" onClick={() => setSetup(true)}><Icon name="sliders" size={18} /> <span>Hinweise einstellen<small className="soft">Zucker, Fette, Arbeitszeit, Schlaf und Ringe zum Soll einzeln abschalten</small></span></button>
+      {setup && <TipSheet state={state} profile={p} onClose={() => setSetup(false)} />}
       {ask && <ReportSheet state={state} profile={p} days={days} go={ask} onShow={() => { setAsk(''); setShow(true); }} onClose={() => setAsk('')} />}
       {show && <Show state={state} profile={p} days={days} want={(c) => S.inReport(p, c)} onClose={() => setShow(false)} />}
       <button type="button" className="btn btn--wide show-open" aria-haspopup="dialog" onClick={() => setAsk('show')}><Icon name="maximize" size={18} /> <span>Beim Arzttermin zeigen<small className="soft">Erst wählen, was dabei ist. Dann groß, hell und ohne Knöpfe, zum Vorlegen auf diesem Gerät</small></span></button>

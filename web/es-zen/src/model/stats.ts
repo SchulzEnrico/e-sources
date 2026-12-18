@@ -52,6 +52,8 @@ function habitGaps(p: D.Profile, has: Set<string>): string[] {
   return [...(m ? [`Medikamente ohne Eintrag: ${m}`] : []), ...(r ? [`Ohne Eintrag: ${r}`] : [])];
 }
 const ORDER: CatId[] = ['essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'momente'];
+/** Schnitt auf die Stufe der Messung gerundet (A373) */
+const mean = (v: number[], step: number): string => { const m = v.reduce((a, b) => a + b, 0) / v.length; const d = step < 1 ? Math.min(2, Math.max(0, -Math.floor(Math.log10(step)))) : 0; return de(+m.toFixed(d)); };
 export const NOTHING = (days: string[]) => (days.length === 1 ? 'An diesem Tag nichts eingetragen.' : 'In diesem Zeitraum nichts eingetragen.');
 export function toggleCat(p: D.Profile, c: CatId): D.Profile {
   const key = PRIVATE.includes(c) ? 'on' : 'off';
@@ -118,7 +120,7 @@ export function dayNutrients(s: Pick<D.State, 'foods'>, list: D.Entry[]): { sum:
   return { sum: out, missing, total: eat.length, extra: addExtras(eat.map((e) => D.entryExtras(s, e))) };
 }
 export const nutText = (n: ReturnType<typeof dayNutrients>): string => {
-  const t = D.NUTRIENTS.filter(([id]) => n.sum[id] !== undefined).map(([id, name, u]) => `${name} ${de(Math.round(n.sum[id]! * 10) / 10)} ${u}`).join(' · ');
+  const t = D.NUTRIENTS.filter(([id]) => n.sum[id] !== undefined).map(([id, name, u]) => `${name} ${de(id === 'kcal' ? Math.round(n.sum[id]!) : Math.round(n.sum[id]! * 10) / 10)} ${u}`).join(' · ');
   return `${t || 'keine Werte'}${n.missing ? ` (${n.missing} von ${n.total} Einträgen ohne Nährwerte, nicht mitgerechnet)` : ''}`;
 };
 /** Vitamine & Co. eines Tages – nur, was auf Packungen angegeben war */
@@ -140,6 +142,19 @@ export function answerText(p: D.Profile, f: Field, v: Value): string {
 }
 
 /** `full` (Bericht und Ansicht beim Arzttermin): Gewähltes ohne Eintrag steht trotzdem da, mit „nichts eingetragen“ */
+/**
+ * A373: Je Stoff „an … von … Tagen“. Medikamente einzeln mit Namen und Menge (Enrico 18.12.: Bericht als Beispiel zum Arzt) – „Anderes Medikament“
+ * allein sagt in der Praxis nichts. Verordnetes wird nur so benannt, nie eingeordnet.
+ */
+export function habitCount(p: D.Profile, g: (typeof GROUPS)[number], l: Use[], n: number): string[] {
+  const on = (x: Use[]) => `an ${new Set(x.map((y) => y.day)).size} von ${n} Tagen`;
+  if (!g.med) return [`${g.name}: ${on(l)}`];
+  return [...new Set(l.map((x) => x.name))].map((name) => {
+    const ids = new Set(l.filter((x) => x.name === name).map((x) => x.id)); const hs = (p.habits ?? []).filter((h) => ids.has(h.id));
+    const doses = [...new Set(hs.map(habitAmount).filter(Boolean))];
+    return `${name === g.name ? name : `${name} (${g.name})`}${doses.length === 1 ? `, ${doses[0]}` : ''}${hs.length && hs.every((h) => h.rx) ? ', ärztlich verordnet' : ''}: ${on(l.filter((x) => x.name === name))}`;
+  });
+}
 export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean = (c) => isOn(p, c), full = false): Section[] {
   const per = new Map(days.map((d) => [d, [] as D.Entry[]]));
   for (const e of p.entries) per.get(e.day)?.push(e);
@@ -179,7 +194,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
       const span = (v: number[]) => (Math.min(...v) === Math.max(...v) ? de(v[0]!) : `${de(Math.min(...v))} bis ${de(Math.max(...v))}`);
       out.push({ id: 'koerper', name: 'Körperwerte', used: l.filter(([, x]) => x.length).length,
         charts: has.flatMap((k) => { const c = k.id === 'rr' ? [line(k, 'Blutdruck in Ruhe, oberer Wert', (x) => x.v), line(k, 'Blutdruck in Ruhe, unterer Wert', (x) => x.v2!)] : [line(k, [k.name, ...k.rest].join(' '), (x) => toShown(k.id, x.v, mmol))]; return c.filter((y) => y.values.filter((v) => v !== null).length > 1); }),
-        facts: has.flatMap((k) => [...k.when, ''].map((w) => [k, w, flat.filter((y) => y.kind === k.id && (y.when ?? '') === w)] as const)).filter(([, , x]) => x.length).map(([k, w, x]) => { return `${[k.name, w].filter(Boolean).join(' ')}: ${span(x.map((y) => toShown(k.id, y.v, mmol)))}${k.id === 'rr' ? ` zu ${span(x.map((y) => y.v2!))}` : ''} ${unitOf(k, mmol)} (${x.length} ${x.length === 1 ? 'Messung' : 'Messungen'})`; }),
+        facts: has.flatMap((k) => [...k.when, ''].map((w) => [k, w, flat.filter((y) => y.kind === k.id && (y.when ?? '') === w)] as const)).filter(([, , x]) => x.length).map(([k, w, x]) => { return `${[k.name, w].filter(Boolean).join(' ')}: ${span(x.map((y) => toShown(k.id, y.v, mmol)))}${k.id === 'rr' ? ` zu ${span(x.map((y) => y.v2!))}` : ''} ${unitOf(k, mmol)} (${x.length} ${x.length === 1 ? 'Messung' : 'Messungen'}${x.length > 1 ? `, im Schnitt ${mean(x.map((y) => toShown(k.id, y.v, mmol)), k.step)}${k.id === 'rr' ? ` zu ${mean(x.map((y) => y.v2!), 1)}` : ''}` : ''})`; }),
         rows: l.filter(([, x]) => x.length).map(([day, x]) => ({ day, lines: x.map((y) => vitalLine(y, mmol, notes)) })) });
     }
   }
@@ -221,7 +236,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
       const rows = days.map((day) => ({ day, lines: line(day) })).filter((r) => r.lines.length);
       out.push({ id: 'gewohn', name: 'Gewohnheiten', used: rows.length, rows,
         charts: [...bar('alk', 'Reiner Alkohol am Tag, geschätzt', (n) => `${de(n)} g`, (x) => x.g ?? null), ...bar('nik', 'Zigaretten am Tag', (n) => `${de(n)} Stück`, (x) => x.n ?? 1), ...bar('koff', 'Koffein am Tag, geschätzt', (n) => `${de(n)} mg`, (x) => x.mg ?? null)],
-        facts: [...(days.length > 1 ? groups.map((g) => `${g.name}: an ${new Set(uses.filter((x) => x.group === g.id).map((x) => x.day)).size} von ${days.length} Tagen`) : []), ...(open ? [`${open === 1 ? '1 Getränk' : `${open} Getränke`} mit Alkohol ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den Gramm nicht enthalten.`] : []), ...(days.length > 1 ? tests.map((t) => `Fragebogen ${testName(t)} am ${short(t.day)}: ${t.points} von ${maxOf(t.kind, t.sub)} Punkten`) : []), ...(full ? habitGaps(p, new Set([...uses.map((x) => x.group), ...(tests.length ? ['tests'] : [])])) : [])] });
+        facts: [...(days.length > 1 ? groups.flatMap((g) => habitCount(p, g, uses.filter((x) => x.group === g.id), days.length)) : []), ...(open ? [`${open === 1 ? '1 Getränk' : `${open} Getränke`} mit Alkohol ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den Gramm nicht enthalten.`] : []), ...(days.length > 1 ? tests.map((t) => `Fragebogen ${testName(t)} am ${short(t.day)}: ${t.points} von ${maxOf(t.kind, t.sub)} Punkten`) : []), ...(full ? habitGaps(p, new Set([...uses.map((x) => x.group), ...(tests.length ? ['tests'] : [])])) : [])] });
     }
   }
   if (want('momente')) {

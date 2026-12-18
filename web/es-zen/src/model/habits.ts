@@ -7,6 +7,7 @@
  * unter der Grenze kein Lob und kein „noch … übrig“ · die Warnung beim Mischen ist nicht abschaltbar.
  */
 import type { Profile } from './data';
+import { cleanSoll } from './sollData';
 
 export type GroupId = 'alk' | 'nik' | 'vape' | 'koff' | 'can' | 'schmerz' | 'kombi' | 'opi' | 'benzo' | 'nase' | 'med' | 'ghb' | 'droge' | 'eigen';
 export interface Group { id: GroupId; name: string; hint: string; /** gezählt wird in … ; ohne = keine Menge */ unit?: [string, string]; max?: number; step?: number; /** Medikament: nur die Gruppe ist Pflicht (S6) */ med?: true }
@@ -80,7 +81,8 @@ export const agree = (p: Profile): Profile => editSet(p, { ok: { at: Math.max(Da
 export function wipe(p: Profile, everywhere: boolean): Profile {
   const { habits, habitSet, ...rest } = p;
   const at = Math.max(Date.now(), habitSet?.wiped ?? 0, ...(habits ?? []).map((x) => x.created));
-  return { ...rest, ...(everywhere || habitSet?.wiped ? { habitSet: { wiped: everywhere ? at : habitSet!.wiped! } } : {}) };
+  // A373: ärztliche Werte zu Alkohol und Koffein gehen mit
+  return { ...rest, soll: cleanSoll(p.soll, false), ...(everywhere || habitSet?.wiped ? { habitSet: { wiped: everywhere ? at : habitSet!.wiped! } } : {}) };
 }
 export const habitsOf = (p: Profile, day: string): Habit[] => (p.habits ?? []).filter((x) => x.day === day).sort((a, b) => (a.time || '99').localeCompare(b.time || '99') || a.created - b.created);
 /** Ohne Einwilligung wird nichts gespeichert */
@@ -141,5 +143,5 @@ export function takeHabits(into: Profile, here: Profile, file: Pick<Profile, 'ha
 export function keepWiped(old: Profile, wiped: number | undefined): Profile {
   if (!wiped) return old;
   const set = cleanSet({ ...old.habitSet, wiped: Math.max(wiped, old.habitSet?.wiped ?? 0) });
-  return { ...old, habitSet: set, habits: cleanHabits(old.habits, set) };
+  return { ...old, habitSet: set, habits: cleanHabits(old.habits, set), soll: cleanSoll(old.soll, set?.ok?.v === CONSENT) };
 }

@@ -466,3 +466,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .sharenote { display: flex; gap: 8px; align-items: flex-start; } .sharenote svg { flex: none; margin-top: 3px; }
 /* A379: Kachel austauschen */
 .swaplist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; } .swaplist .btn { justify-content: flex-start; text-align: left; }
+
+/* A380 (SC2/SC6): Strichcode übergeordnet neben „Synchronisieren“; Bereich mit drei großen Knöpfen */
+.topbars { display: flex; flex-wrap: wrap; } .topbars > .syncbar { flex: 1 1 320px; } .scanbar .btn .icon { color: var(--accent-ink); }
+.arts .chip { min-height: 52px; text-align: left; } .arts .chip small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }

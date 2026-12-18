@@ -7,7 +7,8 @@ import * as D from './model/data';
 import { fromES, sameName } from './model/esources';
 import { AimBoard } from './ui/Aims';
 import { DayRings, SollRow, SollSheet } from './ui/Soll';
-import { MedDay, RatsDay } from './ui/Meds';
+import { MedDay, MedNew, RatsDay } from './ui/Meds';
+import type { Med } from './model/meds';
 import { PinGate, PinHost, PinSheet, askPin, useAutoLock, useShut } from './ui/Pin';
 import { hasPin, shutAll } from './model/pin';
 import type { SollId } from './model/sollData';
@@ -42,6 +43,7 @@ import { Sheet } from './ui/Sheet';
 import { FreshBar } from './ui/FreshBar';
 import { FolderBar, FolderSheet } from './ui/FolderSheet';
 import { SyncBar, SyncSheet } from './ui/SyncSheet';
+import { ScanAll, ScanBar } from './ui/ScanAll';
 import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { SwapSheet } from './ui/Swap';
 import { ManyShareSheet, ReceiveSheet, ShareSheet, useReceived } from './ui/Share';
@@ -52,7 +54,7 @@ import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from 
 import { askedGuest, justLeft } from './model/guest';
 import { isGuest } from './model/keep';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
@@ -248,7 +250,10 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       </div>
       <DayRings state={state} profile={profile} day={main === 'tag' ? day : today} today={today} />
       <FreshBar />
+      <div className="topbars">
       {!isGuest() && <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />}
+      <ScanBar onOpen={() => setOpen({ kind: 'code' })} />
+      </div>
       <FolderBar pid={profile.id} onOpen={() => setOpen({ kind: 'folder' })} />
       {main === 'books' && (locked ? <PinGate profile={profile} onForgot={() => setOpen({ kind: 'pin' })} /> : <>{binNote}{hasPin(profile) && <button type="button" className="btn btn--wide" onClick={shutAll}><Icon name="lock" size={18} /> Workbooks sperren</button>}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>)}
       {main === 'over' && <Overview state={state} profile={profile} today={today} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} onDay={(d) => { via.current = false; setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
@@ -280,7 +285,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
           <div className="adds" role="group" aria-label="Neue Kachel">
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', make: true })}><Icon name={cat === 'essen' || cat === 'trinken' ? 'catPhoto' : 'rename'} size={22} /><span><b>{OWN[cat][0]}</b><small>{OWN[cat][1]}</small></span></button>
             {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', dish: true })}><Icon name="stack" size={20} /><span><b>{cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'}</b><small>{cat === 'essen' ? 'Aus mehreren Lebensmitteln, einmal anlegen und immer wieder nehmen' : 'Zum Beispiel Pulver und Hafermilch'}</small></span></button>}
-            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', scan: true })}><Icon name="barcode" size={22} /><span><b>Strichcode</b><small>Produkt wiederfinden oder neu anlegen, auch mit Open Food Facts</small></span></button>}
+            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'code' })}><Icon name="barcode" size={22} /><span><b>Strichcode</b><small>Wiederfinden oder neu anlegen, auch mit Open Food Facts – Essen, Trinken oder Genussmittel</small></span></button>}
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles' })}><Icon name="search" size={20} /><span><b>Aus der Liste wählen</b><small>{LIST[cat]}</small></span></button>
           </div>
           {!profile.tiles.some((t) => t.cat === cat) && <p className="hint">Was du anlegst oder auswählst, steht danach hier oben als Kachel zum Antippen.</p>}
@@ -337,6 +342,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'arzt' && <SollSheet arzt state={state} profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} onPrivacy={() => setOpen({ kind: 'privacy' })} />}
       {open?.kind === 'pin' && <PinSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'entry' && <EntrySheet mixing={(e) => (H.agreed(profile) && fromEntry(state, e).some((x) => x.group === 'alk') ? mixOf(mixL.filter((x) => x.id !== e.id), e.day, { group: 'alk' }) : null)} state={state} profile={profile} day={open.entry?.day ?? day} today={today} tile={open.tile} entry={open.entry} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={drop} onPhoto={() => setOpen({ kind: 'tiles', make: true })} />}
+      {open?.kind === 'code' && <ScanAll state={state} profile={profile} onClose={close} onEat={(tile) => { if (tile.cat === 'essen' || tile.cat === 'trinken') setArea(tile.cat); setOpen({ kind: 'entry', tile }); }} onHabit={(tile) => { setArea('gewohnheit'); setOpen({ kind: 'habit', tile }); }} onSetup={() => setOpen({ kind: 'habits' })} onMed={(seed) => setOpen({ kind: 'med', seed })} />}
+      {open?.kind === 'med' && <MedNew profile={profile} today={today} seed={open.seed} onClose={close} />}
       {open?.kind === 'tiles' && <TileSheet state={state} profile={profile} cat={cat} make={open.make} dish={open.dish} food={open.food} scan={open.scan} onClose={close} onEat={(tile) => setOpen({ kind: 'entry', tile })} />}
       {open?.kind === 'tile' && <TileMenu profile={profile} state={state} tile={open.tile} onClose={close} onOpen={() => setOpen({ kind: 'entry', tile: profile.tiles.find((t) => t.id === open.tile.id) ?? open.tile })} onEdit={() => { const food = state.foods.find((f) => f.id === open.tile.ref); setOpen(food ? { kind: 'tiles', food } : { kind: 'edit', tile: open.tile }); }} onSwap={() => setOpen({ kind: 'swap', tile: open.tile })} onShare={() => setOpen({ kind: 'share', tiles: [profile.tiles.find((t) => t.id === open.tile.id) ?? open.tile] })} onGone={(tile, at) => { close(); setLost({ tile, at }); window.clearTimeout(lostT.current); lostT.current = window.setTimeout(() => setLost(null), 2000); }} />}
       {open?.kind === 'swap' && <SwapSheet state={state} profile={profile} tile={profile.tiles.find((t) => t.id === open.tile.id) ?? open.tile} onClose={close} onBack={() => setOpen({ kind: 'tile', tile: open.tile })} />}

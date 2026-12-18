@@ -9,7 +9,7 @@ import { type Val } from './units';
 export const OFF_NAME = 'Open Food Facts';
 export const OFF_CREDIT = '© Open Food Facts contributors, Lizenz ODbL';
 export const OFF_PRIVACY = 'https://world.openfoodfacts.org/privacy';
-const FIELDS = 'product_name,product_name_de,brands,nutriments,quantity,product_quantity,product_quantity_unit,serving_quantity,serving_quantity_unit';
+const FIELDS = 'product_name,product_name_de,brands,nutriments,quantity,product_quantity,product_quantity_unit,serving_quantity,serving_quantity_unit,categories_tags';
 export const offUrl = (code: string): string => `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${FIELDS}`;
 /** Produktseite zum Nachlesen (Link, öffnet nur auf Antippen) */
 export const offPage = (code: string): string => `https://world.openfoodfacts.org/product/${code}`;
@@ -23,6 +23,8 @@ export interface OffFood {
   portion?: { amount: number; drink: boolean };
   /** A377: Alkohol in % vol, wenn dort angegeben */
   vol?: number;
+  /** A380 (SC1): Kategorien dort, z. B. „en:beverages“ – von Freiwilligen eingetragen, nur zum Vorschlagen der Art */
+  cats?: string[];
 }
 
 const num = (x: unknown): number | null => {
@@ -62,7 +64,8 @@ export function parseOff(json: unknown): OffFood | null {
   const portion = base === 'ml' && pack && pack <= 2000 ? { amount: round(pack, 0), drink: true } : servingOk ? { amount: round(serving!, 1), drink: false } : undefined;
   if (!name && !Object.keys(values).length) return null;
   const vol = get('alcohol');
-  return { name, base, values, ...(portion ? { portion } : {}), ...(vol !== null && vol <= 100 ? { vol: round(vol, 1) } : {}) };
+  const cats = (Array.isArray(p.categories_tags) ? p.categories_tags : []).filter((c): c is string => typeof c === 'string' && /^[a-z]{2}:[a-z0-9-]{1,80}$/.test(c)).slice(0, 60);
+  return { name, base, values, ...(portion ? { portion } : {}), ...(vol !== null && vol <= 100 ? { vol: round(vol, 1) } : {}), ...(cats.length ? { cats } : {}) };
 }
 
 export type OffResult = { ok: true; food: OffFood } | { ok: false; why: 'missing' | 'offline' | 'error' };

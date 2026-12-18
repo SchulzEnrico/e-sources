@@ -2,17 +2,19 @@
  * A371 (F-282, N2): Strichcode – ein eigenes Produkt wiederfinden oder ein neues anlegen, auf Wunsch mit den Werten von
  * Open Food Facts. Fotografieren, ein Bild wählen oder die Ziffern eintippen führt zum selben Ergebnis.
  */
-import { type ChangeEvent, type FormEvent, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { cleanCode, codeProblem, showCode } from '../model/barcode';
 import * as D from '../model/data';
 import { askOff, OFF_CREDIT, OFF_NAME, type OffFood, offWhy } from '../model/openFood';
 import { isGuest } from '../model/keep';
+import { artName, artOfFood } from '../model/scanArt';
 import { LiveScan } from './LiveScan';
 import { canLive } from './scan';
 import { Sheet } from './Sheet';
 
-export function CodeSheet(props: { state: D.State; profile: D.Profile; cat: 'essen' | 'trinken'; onBack?: () => void; onClose: () => void;
+export function CodeSheet(props: { state: D.State; profile: D.Profile; /** A380: ohne = übergeordnet (Essen, Trinken oder Genussmittel) */ cat?: 'essen' | 'trinken'; onBack?: () => void; onClose: () => void;
+  /** A380 (SC6): unter dem Treffer – Bereich von Hand wählen */ art?: (f: D.Food) => ReactNode; /** A380: anderer Treffer (Gewohnheits-Kachel) statt „noch kein eigenes Produkt“ */ other?: (code: string) => ReactNode | null;
   /** eigenes Produkt gefunden und gewählt: eintragen */ onEat?: (f: D.Food) => void; /** gefunden: Kachel an oder aus */ onTile: (f: D.Food) => void;
   onEdit: (f: D.Food) => void; /** neu anlegen, mit Werten von Open Food Facts, wenn geholt */ onNew: (code: string, off?: OffFood) => void }) {
   const [typed, setTyped] = useState('');
@@ -53,7 +55,7 @@ export function CodeSheet(props: { state: D.State; profile: D.Profile; cat: 'ess
   };
 
   return (
-    <Sheet place="Strichcode" title="Strichcode" sub="Wiederfinden oder neu anlegen" onClose={props.onClose} onBack={props.onBack}>
+    <Sheet place="Strichcode" title="Strichcode" sub={props.cat ? 'Wiederfinden oder neu anlegen' : 'Essen, Trinken oder Genussmittel – wiederfinden oder neu anlegen'} onClose={props.onClose} onBack={props.onBack}>
       <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void chosen(e)} />
       <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => void chosen(e)} />
       {live ? <LiveScan onCode={(c) => { setLive(false); take(c, 'Gelesen:'); }} onEnd={(m) => { setLive(false); setLook({ msg: m ?? '' }); }} /> : (<>
@@ -69,13 +71,15 @@ export function CodeSheet(props: { state: D.State; profile: D.Profile; cat: 'ess
       </form>
       {code && found && (
         <div className="codehit" role="status">
-          <p>Das ist <b data-fb="Strichcode: Produkt">{found.name}</b>{found.cat !== props.cat ? ` (unter ${found.cat === 'essen' ? 'Essen' : 'Trinken'})` : ''}.</p>
+          <p>Das ist <b data-fb="Strichcode: Produkt">{found.name}</b>{!props.cat ? ` (${artName(artOfFood(found))})` : found.cat !== props.cat ? ` (unter ${found.cat === 'essen' ? 'Essen' : 'Trinken'})` : ''}.</p>
+          {props.art?.(found)}
           {props.onEat && <button type="button" className="go" data-fb="Strichcode: eintragen" onClick={() => props.onEat!(found)}>Eintragen</button>}
           <button type="button" className="btn btn--wide" data-fb="Strichcode: Kachel" aria-pressed={!!isTile} onClick={() => props.onTile(found)}><Icon name={isTile ? 'check' : 'plus'} size={18} /> {isTile ? 'Steht als Kachel – antippen nimmt sie weg' : 'Als Kachel zeigen'}</button>
           <button type="button" className="btn btn--wide" data-fb="Strichcode: Produkt ändern" onClick={() => props.onEdit(found)}><Icon name="rename" size={18} /> Produkt ansehen oder ändern</button>
         </div>
       )}
-      {code && !found && (
+      {code && !found && props.other?.(code)}
+      {code && !found && !props.other?.(code) && (
         <div className="codehit" role="status">
           <p>Zu dieser Nummer hast du noch kein eigenes Produkt.</p>
           <button type="button" className="go" aria-busy={look.busy === 'off'} onClick={() => void ask()}>{look.busy === 'off' ? 'Frage nach …' : `Bei ${OFF_NAME} nachsehen`}</button>

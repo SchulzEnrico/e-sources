@@ -8,6 +8,7 @@
  */
 import type { Profile } from './data';
 import { cleanSoll } from './sollData';
+import { cleanCode } from './barcode';
 
 export type GroupId = 'alk' | 'nik' | 'vape' | 'koff' | 'can' | 'schmerz' | 'kombi' | 'opi' | 'benzo' | 'nase' | 'med' | 'ghb' | 'droge' | 'eigen';
 export interface Group { id: GroupId; name: string; hint: string; /** gezählt wird in … ; ohne = keine Menge */ unit?: [string, string]; max?: number; step?: number; /** Medikament: nur die Gruppe ist Pflicht (S6) */ med?: true }
@@ -39,7 +40,7 @@ export type TestId = 'audit' | 'fager' | 'assist';
 export interface Test { id: string; kind: TestId; day: string; points: number; /** Stoff beim ASSIST */ sub?: string; created: number; changed?: number; gone?: true }
 
 /** `ml`/`vol` je Getränk bei Alkohol, `mg` je Portion bei Koffein */
-export interface HabitTile { id: string; group: GroupId; name: string; ml?: number; vol?: number; mg?: number }
+export interface HabitTile { id: string; group: GroupId; name: string; ml?: number; vol?: number; mg?: number; /** A380 (SC5): Strichcode, wenn die Kachel darüber angelegt wurde – ein Code gehört zu genau einer Kachel oder einem Produkt */ code?: string }
 export interface Habit { id: string; day: string; time: string; group: GroupId; name: string; /** Anzahl; fehlt bei Medikamenten und Drogen */ n?: number; ml?: number; vol?: number; mg?: number; /** Menge in eigenen Worten (nur Medikamente) */ dose?: string; /** Cannabis: wie genommen (Enrico 17.12. 16:53) */ way?: Way; /** Cannabis: Gramm je Mal, THC und CBD in % (Enrico 17.12. 16:56) */ gr?: number; thc?: number; cbd?: number; /** ärztlich verordnet */ rx?: true; note?: string; created: number; changed?: number }
 export interface HabitSet { /** Einwilligung: wann und zu welchem Text */ ok?: { at: number; v: number }; /** alles bis hierhin ist gelöscht (ms) */ wiped?: number; tiles?: HabitTile[]; /** Einordnung und Hinweise aus – die Warnung beim Mischen bleibt */ plain?: true; /** gelesene Hinweise und angebotene Fragebögen: Schlüssel → Tag */ seen?: Record<string, string>; /** Ergebnisse der Fragebögen (screen.ts) */ tests?: Test[]; /** Ziel: so viele Tage ohne Alkohol in 7 Tagen */ free?: number; /** übliche Werte bei Cannabis */ weed?: Weed; changed?: number }
 /** Ändert sich der Text der Einwilligung inhaltlich, steigt die Zahl – dann wird neu gefragt */
@@ -103,7 +104,7 @@ export function cleanSet(x: unknown): HabitSet | undefined {
   const wiped = num(x.wiped, 1, 1e14); const ok = isObj(x.ok) && num(x.ok.at, 1, 1e14) && num(x.ok.v, 1, 99) ? { at: Number(x.ok.at), v: Number(x.ok.v) } : undefined;
   const valid = ok && ok.at > (wiped ?? 0) ? ok : undefined;
   if (!valid) return setOf({ wiped }); // ohne Einwilligung bleibt nur die Löschmarke
-  const tiles = Array.isArray(x.tiles) ? x.tiles.filter((y) => isObj(y) && typeof y.id === 'string' && typeof y.name === 'string' && known(y.group)).map((y) => ({ id: y.id, group: y.group, name: y.name, ...amounts(y) }) as HabitTile) : undefined;
+  const tiles = Array.isArray(x.tiles) ? x.tiles.filter((y) => isObj(y) && typeof y.id === 'string' && typeof y.name === 'string' && known(y.group)).map((y) => { const code = typeof y.code === 'string' ? cleanCode(y.code) : null; return { id: y.id, group: y.group, name: y.name, ...amounts(y), ...(code ? { code } : {}) } as HabitTile; }) : undefined;
   const seen = isObj(x.seen) ? (Object.fromEntries(Object.entries(x.seen).filter(([, v]) => typeof v === 'string')) as Record<string, string>) : undefined;
   return setOf({ ok: valid, wiped, tiles, plain: x.plain === true ? true : undefined, seen: seen && Object.keys(seen).length ? seen : undefined, tests: cleanTests(x.tests, wiped), free: num(x.free, 1, 7), weed: cleanWeed(x.weed), changed: num(x.changed, 1, 1e14) });
 }
@@ -145,3 +146,10 @@ export function keepWiped(old: Profile, wiped: number | undefined): Profile {
   const set = cleanSet({ ...old.habitSet, wiped: Math.max(wiped, old.habitSet?.wiped ?? 0) });
   return { ...old, habitSet: set, habits: cleanHabits(old.habits, set), soll: cleanSoll(old.soll, set?.ok?.v === CONSENT) };
 }
+
+/** A380 (SC4/SC5): eigene Gewohnheits-Kachel zu einem Strichcode */
+export const habitByCode = (p: Pick<Profile, 'habitSet'>, code: string): HabitTile | undefined => (p.habitSet?.tiles ?? []).find((t) => t.code === code);
+/** A380: neue Kachel mit Strichcode anlegen (nur mit Einwilligung) – steht danach unter „Gewohnheiten“ */
+export const addHabitTile = (p: Profile, t: HabitTile): Profile => (agreed(p) ? editSet(p, { tiles: [...tilesOf(p), t] }) : p);
+/** A380: Strichcode von der Kachel nehmen (er wandert zu einem Produkt unter Essen oder Trinken) */
+export const dropHabitCode = (p: Profile, code: string): Profile => (p.habitSet?.tiles?.some((t) => t.code === code) ? editSet(p, { tiles: tilesOf(p).map(({ code: c, ...t }) => (c === code ? t : { ...t, ...(c ? { code: c } : {}) })) }) : p);

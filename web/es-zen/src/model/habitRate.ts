@@ -8,7 +8,7 @@ import type * as H from './habits';
 import { type GroupId, type Habit, agreed, groupOf } from './habits';
 
 import { de } from './units';
-import { medOf, medsOk } from './meds';
+import { medOf, medsOk, NOT_MIXED } from './meds';
 
 type S = Pick<D.State, 'foods'>;
 export interface Use { id: string; day: string; time: string; group: GroupId; name: string; /** g reiner Alkohol; null = Größe unbekannt */ g?: number | null; mg?: number; n?: number; rx?: true; /** Cannabis fast ohne THC */ cbd?: true; /** steht unter „Trinken“ */ drink?: true }
@@ -72,7 +72,7 @@ export const usesOf = (s: S, p: D.Profile): Use[] => (agreed(p) ? [...(p.habits 
  */
 export function mixUses(s: S, p: D.Profile): Use[] {
   if (!medsOk(p)) return usesOf(s, p);
-  const meds = (p.meds?.takes ?? []).filter((x) => !x.gone).flatMap((x): Use[] => { const m = medOf(p, x.med); return m ? [{ id: x.id, day: x.day, time: x.time, group: m.group ?? 'med', name: m.name, rx: true }] : []; });
+  const meds = (p.meds?.takes ?? []).filter((x) => !x.gone).flatMap((x): Use[] => { const m = medOf(p, x.med); return m && !NOT_MIXED.includes(m.group ?? '') ? [{ id: x.id, day: x.day, time: x.time, group: (m.group ?? 'med') as GroupId, name: m.name, rx: true }] : []; });
   return [...(agreed(p) ? usesOf(s, p) : p.entries.flatMap((e) => fromEntry(s, e)).filter((x) => x.group === 'alk')), ...meds];
 }
 

@@ -10,12 +10,17 @@
  * Praxen und Empfehlungen ohne Zahl (M10) gehören wie die ärztlichen Werte zum Fenster „Ärztliche Empfehlungen“ und brauchen keine Einwilligung.
  * Keine Laufzeit-Abhängigkeit zu `data.ts` (das prüft hiermit die Profile).
  */
-export const MED_CONSENT = 1;
+/** A380: 2 – neu dabei „Wofür“ (freiwillig, von Packung, Beipackzettel oder Praxis), Wirkstoff, PZN, Hersteller: deshalb neu fragen. Die Einträge bleiben. */
+export const MED_CONSENT = 2;
 /** Art des Medikaments – dieselben Gruppen wie bei den Gewohnheiten, damit die Warnung beim Mischen sie kennt (M6) */
 export const MED_GROUPS = [
   { id: 'med', name: 'Anderes Medikament' }, { id: 'schmerz', name: 'Schmerzmittel' }, { id: 'kombi', name: 'Kombinierte Schmerzmittel' },
   { id: 'opi', name: 'Opioide' }, { id: 'benzo', name: 'Schlaf- und Beruhigungsmittel' }, { id: 'nase', name: 'Nasenspray' },
+  // A380 (MD2): keine Gruppe der Gewohnheiten – zählen nicht für die Warnung beim Mischen
+  { id: 'erg', name: 'Nahrungsergänzung' }, { id: 'homoe', name: 'Homöopathisch' },
 ] as const;
+/** A380: Arten ohne Gruppe bei den Gewohnheiten */
+export const NOT_MIXED: readonly string[] = ['erg', 'homoe'];
 export type MedGroup = (typeof MED_GROUPS)[number]['id'];
 export const WEEK = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
 
@@ -26,7 +31,9 @@ export interface Plan {
 }
 /** Ein früherer Stand des Plans, gültig bis `until` */
 export type OldPlan = Plan & { until: string };
-export interface Med extends Plan { id: string; name: string; created: number; changed?: number; gone?: true; was?: OldPlan[]; clear?: true }
+/** A380 (MD3/MD4): Angaben zum Mittel selbst – nur was auf Packung oder Beipackzettel steht oder man selbst einträgt; ES-zen erklärt nichts */
+export interface MedInfo { /** wofür, wörtlich, mit Quelle */ fuer?: { text: string; src: 'packung' | 'beipack' | 'praxis' | 'selbst' }; wirk?: string; form?: string; pzn?: string; herst?: string; /** Strichcode (Nahrungsergänzung über Open Food Facts) */ code?: string }
+export interface Med extends Plan, MedInfo { id: string; name: string; created: number; changed?: number; gone?: true; was?: OldPlan[]; clear?: true }
 export interface Take { id: string; med: string; day: string; time: string; /** geplante Uhrzeit, fehlt bei „bei Bedarf“ */ slot?: string; dose?: string; created: number; changed?: number; gone?: true }
 export interface Rat { id: string; text: string; from: string; to?: string; praxis?: string; created: number; changed?: number; gone?: true }
 export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; changed?: number }
@@ -179,6 +186,13 @@ const cleanPlan = (o: Record<string, unknown>): Plan | null => {
   const days = Array.isArray(o.days) ? [...new Set(o.days.filter((d) => Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 7) as number[])].sort() : [];
   return pick({ strength: str(o.strength, 60), dose: str(o.dose, 80) ?? '', times, days: days.length && days.length < 7 ? days : undefined, need: o.need === true ? (true as const) : undefined, from: o.from, to: isDay(o.to) && o.to >= o.from ? o.to : undefined, praxis: str(o.praxis, 40), note: str(o.note, 300), group: MED_GROUPS.some((g) => g.id === o.group) ? (o.group as MedGroup) : undefined });
 };
+const SRC = ['packung', 'beipack', 'praxis', 'selbst'];
+const cleanInfo = (o: Record<string, unknown>): MedInfo => {
+  const f = isObj(o.fuer) && str(o.fuer.text, 600) && SRC.includes(String(o.fuer.src)) ? { text: str(o.fuer.text, 600)!, src: o.fuer.src as NonNullable<MedInfo['fuer']>['src'] } : undefined;
+  const pzn = typeof o.pzn === 'string' && /^\d{8}$/.test(o.pzn) ? o.pzn : undefined;
+  const code = typeof o.code === 'string' && /^\d{8}$|^\d{13}$/.test(o.code) ? o.code : undefined;
+  return pick({ fuer: f, wirk: str(o.wirk, 120), form: str(o.form, 60), pzn, herst: str(o.herst, 80), code });
+};
 export function cleanMeds(x: unknown): MedArea | undefined {
   if (!isObj(x)) return undefined;
   const wiped = num(x.wiped) > 0 ? num(x.wiped) : undefined;
@@ -188,7 +202,7 @@ export function cleanMeds(x: unknown): MedArea | undefined {
   const list = (Array.isArray(x.list) ? x.list : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && after(o) && !!str(o.name, 80)).flatMap((o) => {
     const plan = cleanPlan(o); if (!plan) return [];
     const was = (Array.isArray(o.was) ? o.was : []).filter(isObj).flatMap((w) => { const q = cleanPlan(w); return q && isDay(w.until) ? [{ ...q, until: w.until }] : []; });
-    return [pick({ ...plan, id: o.id as string, name: str(o.name, 80)!, created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined, was: was.length ? was : undefined, clear: o.clear === true ? (true as const) : undefined }) as Med];
+    return [pick({ ...plan, ...cleanInfo(o), id: o.id as string, name: str(o.name, 80)!, created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined, was: was.length ? was : undefined, clear: o.clear === true ? (true as const) : undefined }) as Med];
   });
   const takes = (Array.isArray(x.takes) ? x.takes : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && typeof o.med === 'string' && isDay(o.day) && after(o))
     .map((o) => pick({ id: o.id as string, med: o.med as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', slot: isTime(o.slot) ? (o.slot as string) : undefined, dose: str(o.dose, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Take);

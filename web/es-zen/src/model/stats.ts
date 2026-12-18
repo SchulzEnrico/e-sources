@@ -13,6 +13,7 @@ import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
 import { shut } from './pin';
 import { medsOf, medsOk, planText, praxisName, ticked } from './meds';
+import { fuerLong } from './medLabel';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 
 export const CATEGORIES = [
@@ -167,7 +168,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   // A375 (Doc A374, M7): „Aktuelle Medikation“ ganz oben – Plan mit Praxis, dazu „an x von y Tagen abgehakt“; nie eingeordnet
   if (want('medikation') && medsOk(p)) {
     const first = days[0]!, last = days.at(-1)!; const l = medsOf(p).filter((m) => m.from <= last && (!m.to || m.to >= first));
-    const facts = l.map((m) => { const t = ticked(p, m, days); return `${planText(m)}${m.praxis ? `, verordnet von ${praxisName(p, m.praxis)}` : ''}, seit ${short(m.from)}${m.to ? ` bis ${short(m.to)}` : ''}${t ? `. An ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'} abgehakt` : ''}`; });
+    const facts = l.map((m) => { const t = ticked(p, m, days); return `${planText(m)}${m.praxis ? `, verordnet von ${praxisName(p, m.praxis)}` : ''}, seit ${short(m.from)}${m.to ? ` bis ${short(m.to)}` : ''}${t ? `. An ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'} abgehakt` : ''}${m.fuer ? `. Wofür (${fuerLong(m.fuer.src)}): ${m.fuer.text}` : ''}`; }); // A380 (MD5): nur wie dort eingetragen, nie erklärt
     const takes = (p.meds?.takes ?? []).filter((x) => !x.gone && days.includes(x.day));
     const rows = days.map((day) => ({ day, lines: takes.filter((x) => x.day === day).sort((a, b) => (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = medsOf(p).find((y) => y.id === x.med) ?? p.meds?.list?.find((y) => y.id === x.med); return `${x.time ? `${x.time}  ` : ''}${[m?.name, m?.strength].filter(Boolean).join(' ')}${x.dose ? `, ${x.dose}` : ''}${x.slot ? ` (geplant ${x.slot})` : ' (bei Bedarf)'}`; }) })).filter((r) => r.lines.length);
     if (l.length || rows.length) out.push({ id: 'medikation', name: 'Aktuelle Medikation', used: rows.length, charts: [], facts, rows });

@@ -2,7 +2,7 @@
  * A375 (F-282, Doc A374, M1–M11): Medikamente, „Meine Praxen“ und Empfehlungen ohne Zahl im Fenster „Ärztliche Empfehlungen“,
  * dazu die Zeilen auf der Seite „Tag“. Nie bewerten: kein Rot, kein „verpasst“, kein Rat zum Nachholen (M5).
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { shareOrDownload } from './out';
 import * as D from '../model/data';
@@ -12,6 +12,11 @@ import { update } from '../model/store';
 import { connOf, wipeMedsAll } from '../model/sync';
 import { Sheet } from './Sheet';
 import { isGuest } from '../model/keep';
+import { cleanCode } from '../model/barcode';
+import { AMICE_URL, ASK_THERE, cleanPzn, FUER_SRC, type FuerSrc, type MedRead, pznOfEan, readMedLabel } from '../model/medLabel';
+import { askOff, OFF_NAME, offWhy } from '../model/openFood';
+import { LiveScan } from './LiveScan';
+import { canLive } from './scan';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const short = (d: string) => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
@@ -60,7 +65,8 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
       <p>Hier legst du deinen Einnahmeplan an: was, wie viel, wann und von welcher Praxis. Auf der Seite „Tag“ hakst du jede Einnahme mit einem Tippen ab.</p>
       <p>Das sind besonders geschützte Gesundheitsdaten. Deshalb braucht ES-zen vorher dein Ja, getrennt von den Gewohnheiten.</p>
       <ul className="plain">
-        <li><b>Was gespeichert wird:</b> Name, Stärke, Menge, Uhrzeiten, seit und bis, Praxis, dein Vermerk und wann du eine Einnahme abgehakt hast. Nach Grund oder Diagnose fragt ES-zen nie.</li>
+        <li><b>Was gespeichert wird:</b> Name, Art, Stärke, Menge, Uhrzeiten, seit und bis, Praxis, dein Vermerk und wann du eine Einnahme abgehakt hast. Freiwillig dazu: wofür das Mittel laut Packung, Beipackzettel oder Praxis ist, Wirkstoff, Form, Hersteller und PZN. Nach Grund oder Diagnose fragt ES-zen nie.</li>
+        <li><b>Fotos:</b> Ein Foto von Packung oder Beipackzettel wird nur auf dem Gerät gelesen und nicht gespeichert.</li>
         <li><b>Wo:</b> {connOf(p.id) ? 'auf deinen Geräten, dazu verschlüsselt im Abgleich in deinem eigenen GitHub-Konto.' : 'nur auf diesem Gerät. Richtest du später den Abgleich ein, auch verschlüsselt in deinem eigenen GitHub-Konto.'}</li>
         <li><b>Wer es sieht:</b> nur du. In einen verbundenen Ordner kommt dieser Bereich nie, in Bericht und Tabellen nur, wenn du ihn dort antippst.</li>
         <li><b>Warnung beim Mischen:</b> Sie liest dafür abgehakte Medikamente und Getränke mit Alkohol unter „Trinken“, nur für diese Warnung.</li>
@@ -106,27 +112,91 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
 }
 
 const T0 = '08:00';
-function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; onClose: () => void; onDropped: (m: M.Med) => void }) {
-  const { profile: p, today, med: m } = props; const uid = useId();
-  const [name, setName] = useState(m?.name ?? ''); const [strength, setStrength] = useState(m?.strength ?? ''); const [dose, setDose] = useState(m?.dose ?? '');
+/** A380: neues Medikament mit Vorgaben (vom Strichcode) – ohne Einwilligung erst die Einwilligung */
+export function MedNew(props: { profile: D.Profile; today: string; seed: Partial<M.Med>; onClose: () => void }) {
+  if (!M.medsOk(props.profile)) return <Sheet title="Medikamente" place="Medikamente einrichten" sub="Zuerst dein Ja" onClose={props.onClose}><MedsPart profile={props.profile} today={props.today} /></Sheet>;
+  return <MedForm profile={props.profile} today={props.today} seed={props.seed} onClose={props.onClose} onDropped={props.onClose} />;
+}
+
+function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A380: vorausgefüllt (bitte prüfen) */ seed?: Partial<M.Med>; onClose: () => void; onDropped: (m: M.Med) => void }) {
+  const { profile: p, today, med: m, seed } = props; const uid = useId();
+  const [name, setName] = useState(m?.name ?? seed?.name ?? ''); const [strength, setStrength] = useState(m?.strength ?? ''); const [dose, setDose] = useState(m?.dose ?? '');
   const [need, setNeed] = useState(!!m?.need); const [times, setTimes] = useState<string[]>(m?.times.length ? m.times : [T0]); const [days, setDays] = useState<number[]>(m?.days ?? []);
-  const [from, setFrom] = useState(m?.from ?? today); const [to, setTo] = useState(m?.to ?? ''); const [praxis, setPraxis] = useState(m?.praxis); const [note, setNote] = useState(m?.note ?? ''); const [group, setGroup] = useState<M.MedGroup>(m?.group ?? 'med');
+  const [from, setFrom] = useState(m?.from ?? today); const [to, setTo] = useState(m?.to ?? ''); const [praxis, setPraxis] = useState(m?.praxis); const [note, setNote] = useState(m?.note ?? ''); const [group, setGroup] = useState<M.MedGroup>(m?.group ?? seed?.group ?? 'med');
+  // A380 (Doc A379 MD1–MD4): Angaben zum Mittel – vom Foto, vom Strichcode oder von Hand; Vorausgefülltes ist markiert
+  const [fuer, setFuer] = useState(m?.fuer?.text ?? seed?.fuer?.text ?? ''); const [fuerSrc, setFuerSrc] = useState<FuerSrc | ''>(m?.fuer?.src ?? seed?.fuer?.src ?? '');
+  const [wirk, setWirk] = useState(m?.wirk ?? seed?.wirk ?? ''); const [form, setForm] = useState(m?.form ?? seed?.form ?? ''); const [herst, setHerst] = useState(m?.herst ?? seed?.herst ?? '');
+  const [pzn, setPzn] = useState(m?.pzn ?? seed?.pzn ?? ''); const [code, setCode] = useState(m?.code ?? seed?.code ?? '');
+  const [check, setCheck] = useState<string[]>(() => (seed ? Object.keys(seed).map((k) => (k === 'fuer' ? 'fuer' : k)) : []));
+  const [look, setLook] = useState<{ busy?: 'foto' | 'off'; msg: string }>({ msg: seed && Object.keys(seed).length ? 'Vorausgefüllt – bitte mit der Packung vergleichen, vor allem die markierten Felder.' : '' });
+  const [live, setLive] = useState(false); const shot = useRef<HTMLInputElement>(null); const pickImg = useRef<HTMLInputElement>(null);
+  const [said, say2] = useNote();
+  const pznBad = !!pzn.trim() && !cleanPzn(pzn);
+  const seen = (k: string) => setCheck((c) => c.filter((x) => x !== k));
+  const fill = (r: MedRead) => {
+    const got: string[] = [];
+    const put = (k: string, now: string, v: string | undefined, set: (x: string) => void) => { if (v && !now.trim()) { set(v); got.push(k); } };
+    put('name', name, r.name, setName); put('strength', strength, r.strength, setStrength); put('form', form, r.form, setForm); put('wirk', wirk, r.wirk, setWirk); put('herst', herst, r.herst, setHerst); put('pzn', pzn, r.pzn, setPzn);
+    if (r.fuer && !fuer.trim()) { setFuer(r.fuer.text); setFuerSrc(r.fuer.src); got.push('fuer'); }
+    if (r.kind && !m && group === 'med') { setGroup(r.kind); got.push('group'); }
+    setCheck((c) => [...new Set([...c, ...got])]);
+    return got.length;
+  };
+  const photo = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; e.target.value = ''; if (!file || look.busy) return;
+    setLook({ busy: 'foto', msg: 'Wird gelesen … das dauert beim ersten Mal etwas.' });
+    try {
+      const { readTexts } = await import('./ocr');
+      const texts = await Promise.race([readTexts(file), new Promise<never>((_, no) => window.setTimeout(() => no(new Error('Zeit')), 60_000))]);
+      const n = fill(readMedLabel(texts));
+      setLook({ msg: n ? `${n} ${n === 1 ? 'Angabe' : 'Angaben'} vom Foto übernommen. Bitte mit der Packung vergleichen, vor allem die markierten Felder.` : 'Auf dem Foto war nichts sicher zu lesen. Es hilft: nah heran, gerade, ohne Spiegelung. Du kannst alles auch von Hand eintragen.' });
+    } catch { setLook({ msg: 'Das Foto ließ sich nicht lesen. Du kannst alles von Hand eintragen.' }); }
+  };
+  const onCode = async (c: string) => {
+    setLive(false);
+    const fromEan = pznOfEan(c);
+    if (fromEan) { if (!pzn.trim()) { setPzn(fromEan); setCheck((x) => [...x, 'pzn']); } setLook({ msg: `Das ist eine PZN (${fromEan}) – ein Arzneimittel. Name und Angaben stehen auf der Packung, oder du siehst beim BfArM nach.` }); return; }
+    setCode(c); setLook({ busy: 'off', msg: `Strichcode ${c}. Frage bei ${OFF_NAME} nach …` });
+    const r = await askOff(c);
+    if (!r.ok) { setLook({ msg: offWhy[r.why] }); return; }
+    const n = fill({ name: r.food.name || undefined, kind: 'erg' });
+    setLook({ msg: n ? `Von ${OFF_NAME}: ${r.food.name}. Dort tragen Menschen die Angaben selbst ein, bitte mit der Packung vergleichen.` : `${OFF_NAME} kennt es als ${r.food.name || 'Produkt ohne Namen'}. Deine Angaben bleiben, wie sie sind.` });
+  };
+  const bfarm = () => {
+    const c = cleanPzn(pzn);
+    if (c) void navigator.clipboard?.writeText(c).then(() => say2(`PZN ${c} kopiert, dort ins Feld PZN einfügen`), () => say2(`Dort die PZN ${c} eintragen`));
+    window.open(AMICE_URL, '_blank', 'noopener,noreferrer');
+  };
   const [tried, setTried] = useState(false);
   const offer = m ? [] : M.fromHabits(p, isMedGroup).slice(0, 8);
-  const bad = !name.trim() || !dose.trim() || (!need && !times.some(Boolean)) || (!!to && to < from);
+  const bad = !name.trim() || !dose.trim() || (!need && !times.some(Boolean)) || (!!to && to < from) || pznBad;
   const save = () => {
     if (bad) { setTried(true); return; }
-    const x: M.Med = { id: m?.id ?? D.newId(), name: name.trim(), created: m?.created ?? Date.now(), strength: strength.trim() || undefined, dose: dose.trim(), times: need ? [] : [...new Set(times.filter(Boolean))].sort(), days: need || !days.length || days.length === 7 ? undefined : [...days].sort(), need: need ? true : undefined, from, to: to || undefined, praxis, note: note.trim() || undefined, group: group === 'med' ? undefined : group };
+    const x: M.Med = { id: m?.id ?? D.newId(), name: name.trim(), created: m?.created ?? Date.now(), strength: strength.trim() || undefined, dose: dose.trim(), times: need ? [] : [...new Set(times.filter(Boolean))].sort(), days: need || !days.length || days.length === 7 ? undefined : [...days].sort(), need: need ? true : undefined, from, to: to || undefined, praxis, note: note.trim() || undefined, group: group === 'med' ? undefined : group,
+      fuer: fuer.trim() ? { text: fuer.trim().slice(0, 600), src: fuerSrc || 'selbst' } : undefined, wirk: wirk.trim() || undefined, form: form.trim() || undefined, herst: herst.trim() || undefined, pzn: cleanPzn(pzn) ?? undefined, code: cleanCode(code) ?? undefined };
     edit(p.id, (y) => M.putMed(y, x)); props.onClose();
   };
   const renew = !!m && from !== m.from && from > m.from;
   return (
     <Sheet title={m ? m.name : 'Medikament'} place="Medikament" sub={m ? 'Plan ändern' : 'Neu im Plan'} onClose={props.onClose} foot={<button type="button" className="go" onClick={save}>Speichern</button>}>
       {m && <ClashNote profile={p} clash={M.medClash(m)} onClear={() => edit(p.id, (y) => M.clearMed(y, m.id))} />}
-      <label className="field" htmlFor={`${uid}-n`}>Name<input id={`${uid}-n`} data-first="" value={name} maxLength={80} aria-invalid={tried && !name.trim()} onChange={(e) => setName(e.target.value)} /></label>
+      <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void photo(e)} />
+      <input ref={pickImg} type="file" accept="image/*" hidden onChange={(e) => void photo(e)} />
+      {live ? <LiveScan onCode={(c) => void onCode(c)} onEnd={(msg) => { setLive(false); setLook({ msg: msg ?? '' }); }} /> : (
+        <div className="adds medread" role="group" aria-label="Von der Packung lesen">
+          <button type="button" className="add" aria-busy={look.busy === 'foto'} onClick={() => !look.busy && shot.current?.click()}><Icon name="catPhoto" size={22} /><span><b>{look.busy === 'foto' ? 'Wird gelesen …' : 'Packung oder Beipackzettel fotografieren'}</b><small>Liest Name, Stärke, Form, Wirkstoff, PZN und wofür, nur was klar dasteht. Das Foto bleibt auf dem Gerät.</small></span></button>
+          <button type="button" className="btn btn--wide" onClick={() => !look.busy && pickImg.current?.click()}><Icon name="image" size={18} /> Bild oder Screenshot wählen</button>
+          {canLive() && <button type="button" className="btn btn--wide" aria-busy={look.busy === 'off'} onClick={() => { if (!look.busy) { setLook({ msg: '' }); setLive(true); } }}><Icon name="barcode" size={18} /> <span>Strichcode lesen<small className="soft">Nahrungsergänzung: Name von {OFF_NAME}. Arzneimittel: PZN.</small></span></button>}
+        </div>
+      )}
+      {!live && <p className="looked" role="status">{look.msg}</p>}
+      <label className={check.includes('name') ? 'field is-check' : 'field'} htmlFor={`${uid}-n`}>Name{check.includes('name') && <em> bitte prüfen</em>}<input id={`${uid}-n`} data-first="" value={name} maxLength={80} aria-invalid={tried && !name.trim()} onChange={(e) => { setName(e.target.value); seen('name'); }} /></label>
       {offer.length > 0 && <fieldset className="chips"><legend>Aus „Gewohnheiten“ übernehmen</legend>{offer.map((n) => <button key={n} type="button" className="chip" data-fb="Name aus Gewohnheiten" aria-pressed={name === n} onClick={() => setName(n)}>{n}</button>)}</fieldset>}
-      <fieldset className="chips"><legend>Art (für die Warnung beim Mischen)</legend>{M.MED_GROUPS.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>{g.name}</button>)}</fieldset>
-      <label className="field" htmlFor={`${uid}-s`}>Stärke (freiwillig)<input id={`${uid}-s`} value={strength} maxLength={60} placeholder="z. B. 5 mg" onChange={(e) => setStrength(e.target.value)} /></label>
+      <fieldset className="chips"><legend>Art{check.includes('group') && <em> bitte prüfen</em>}<small className="soft"> – auch für die Warnung beim Mischen</small></legend>{M.MED_GROUPS.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); seen('group'); }}>{g.name}</button>)}</fieldset>
+      <label className={check.includes('fuer') ? 'field is-check' : 'field'} htmlFor={`${uid}-w`}>Wofür (freiwillig){check.includes('fuer') && <em> bitte prüfen</em>}<textarea id={`${uid}-w`} rows={3} value={fuer} maxLength={600} placeholder="so, wie es auf Packung, Beipackzettel oder bei der Praxis steht" onChange={(e) => { setFuer(e.target.value); seen('fuer'); }} /></label>
+      {fuer.trim() && <fieldset className="chips"><legend>Woher steht das?</legend>{FUER_SRC.map((x) => <button key={x.id} type="button" className="chip" aria-pressed={(fuerSrc || 'selbst') === x.id} onClick={() => setFuerSrc(x.id)}>{x.name}</button>)}</fieldset>}
+      <p className="hint hint--left">{ASK_THERE}</p>
+      <label className={check.includes('strength') ? 'field is-check' : 'field'} htmlFor={`${uid}-s`}>Stärke (freiwillig){check.includes('strength') && <em> bitte prüfen</em>}<input id={`${uid}-s`} value={strength} maxLength={60} placeholder="z. B. 5 mg" onChange={(e) => { setStrength(e.target.value); seen('strength'); }} /></label>
       <label className="field" htmlFor={`${uid}-d`}>Menge je Einnahme<input id={`${uid}-d`} value={dose} maxLength={80} placeholder="z. B. 1 Tablette" aria-invalid={tried && !dose.trim()} onChange={(e) => setDose(e.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={need} onChange={(e) => setNeed(e.target.checked)} /> <b>Bei Bedarf</b> (ohne feste Uhrzeit)</label>
       {!need && <>
@@ -144,6 +214,14 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; onClos
       <label className="field" htmlFor={`${uid}-t`}>Bis (freiwillig)<input id={`${uid}-t`} type="date" min={from} value={to} aria-invalid={tried && !!to && to < from} onChange={(e) => setTo(e.target.value)} /></label>
       <PraxisPick profile={p} value={praxis} onChange={setPraxis} label="Verordnet von" />
       <label className="field" htmlFor={`${uid}-v`}>Vermerk (freiwillig)<input id={`${uid}-v`} value={note} maxLength={300} placeholder="z. B. zum Essen" onChange={(e) => setNote(e.target.value)} /></label>
+      <details className="more" open={['wirk', 'form', 'herst', 'pzn'].some((k) => check.includes(k)) || pznBad}><summary>Mehr zum Mittel (freiwillig): Wirkstoff, Form, Hersteller, PZN</summary>
+        {([['wirk', 'Wirkstoff', wirk, setWirk, 'z. B. Ibuprofen'], ['form', 'Form', form, setForm, 'z. B. Filmtabletten, Globuli'], ['herst', 'Hersteller', herst, setHerst, '']] as const).map(([k, label, v, set, ph]) => <label key={k} className={check.includes(k) ? 'field is-check' : 'field'}>{label}{check.includes(k) && <em> bitte prüfen</em>}<input value={v} maxLength={120} placeholder={ph} onChange={(e) => { set(e.target.value); seen(k); }} /></label>)}
+        <label className={check.includes('pzn') ? 'field is-check' : 'field'}>PZN (Pharmazentralnummer){check.includes('pzn') && <em> bitte prüfen</em>}<input value={pzn} inputMode="numeric" autoComplete="off" maxLength={14} placeholder="8 Ziffern, z. B. 03752864" aria-invalid={pznBad} onChange={(e) => { setPzn(e.target.value); seen('pzn'); }} /></label>
+        {pznBad && <p className="err" role="alert">Die PZN hat 8 Ziffern, die letzte ist eine Prüfziffer. Bitte noch einmal von der Packung abschreiben.</p>}
+        <button type="button" className="btn btn--wide" onClick={bfarm}><Icon name="search" size={18} /> <span>Beim BfArM nachsehen<small className="soft">Öffnet die amtliche Arzneimittel-Datenbank (AMIce) im Browser{cleanPzn(pzn) ? ' und kopiert die PZN' : ''}. ES-zen übernimmt von dort nichts von selbst.</small></span></button>
+        {said && <p className="took" role="status"><Icon name="check" size={18} /> {said}</p>}
+        {code && <p className="hint hint--left">Strichcode: {code}</p>}
+      </details>
       {tried && bad && <p className="hint hint--left" role="alert">Bitte Name, Menge je Einnahme und {need ? '' : 'mindestens eine Uhrzeit '}ausfüllen{to && to < from ? '; „Bis“ liegt vor „Seit“' : ''}.</p>}
       {!!m?.was?.length && <History rows={[...m.was].reverse().map((w) => ({ key: w.until, text: `${short(w.from)} bis ${short(w.until)}: ${M.planText(w)}`, praxis: M.praxisName(p, w.praxis) }))} />}
       {m && <button type="button" className="btn" onClick={() => { edit(p.id, (y) => M.dropMed(y, m.id)); props.onDropped(m); }}><Icon name="trash" size={16} /> Aus dem Plan entfernen</button>}

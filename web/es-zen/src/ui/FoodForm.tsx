@@ -11,7 +11,7 @@ import { Chips, Sheet } from './Sheet';
 
 export const PLAIN: Record<Cat, string[]> = { essen: ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'pk', 'g'], trinken: ['gl', 'ta', 'be', 'fl', 'do', 'pk', 'dr', 'ml'], bewegung: ['min', 'km', 'steps'], befinden: ['stufe'] };
 
-export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void; /** als Zutat angelegt: keine Kachel, das Produkt geht zurück ans Gericht */ onMade?: (f: D.Food) => void; /** A371: vom Strichcode */ code?: string; off?: OffFood }) {
+export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void; /** als Zutat angelegt: keine Kachel, das Produkt geht zurück ans Gericht */ onMade?: (f: D.Food) => void; /** A379: Beschriftung zu `onMade` (Kachel austauschen) */ madeText?: string; /** A371: vom Strichcode */ code?: string; off?: OffFood }) {
   const f = props.food;
   const off = props.off;
   const foods = useZen().foods;
@@ -164,7 +164,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
           <p className="hint">So schreiben, wie es auf der Packung steht. Steht dort „&lt;0,5“, tippe auf das „&lt;“ im Feld. Fehlt etwas auf der Packung, bleibt das Feld leer.</p>
         </details>
         {bad.length + badExtra.length > 0 && <p className="err" role="alert">Bitte prüfen: {[...D.NUTRIENTS.filter(([id]) => bad.includes(id)).map(([, n]) => n), ...extra.filter((x) => badExtra.includes(x.id)).map((x) => x.name)].join(', ')}</p>}
-        <button className="go">{f ? 'Speichern' : props.onMade ? 'Anlegen und dazunehmen' : 'Anlegen und als Kachel zeigen'}</button>
+        <button className="go">{f ? 'Speichern' : props.onMade ? (props.madeText ?? 'Anlegen und dazunehmen') : 'Anlegen und als Kachel zeigen'}</button>
         {!f && props.onEat && <button type="button" className="btn btn--wide" onClick={() => save(true)}><Icon name={props.cat === 'essen' ? 'catFood' : 'drop'} size={18} /> <span>Anlegen und gleich eintragen<small className="soft">Danach wählst du, wie viel du davon {props.cat === 'essen' ? 'gegessen' : 'getrunken'} hast</small></span></button>}
       </form>
     </Sheet>

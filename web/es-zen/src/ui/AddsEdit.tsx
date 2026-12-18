@@ -35,10 +35,14 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
   const hits = (q.trim() ? searchPool(from, q) : find === 'drink' ? [...wet(own), ...mine, ...pool(suggestAdds(undefined, 'trinken')).filter((o) => o.cat === 'trinken' && !mine.some((m) => m.ref === o.ref))] : []).filter((o) => !has(o)).slice(0, 8);
   const add = (o: Opt) => {
     const share = mix && o.cat === 'trinken'; // Getränk in Getränk: Anteil; sonst eigene Menge
-    const unit = share ? '' : o.cat === 'trinken' ? 'ml' : o.units[0]!;
     const left = 95 - adds.reduce((a, x) => a + (x.part ?? 0), 0);
     if (share && left < 5) return;
-    props.onChange([...adds, share ? { name: o.name, ref: o.ref, part: left >= 33 ? 33 : 5 } : { name: o.name, ref: o.ref, unit, amount: UNITS[unit]?.start ?? 1 }]);
+    // A379 (Enrico 13:59): Einheit und Menge wie beim letzten Mal – ml bleibt ml, statt auf die erste Einheit zurückzuspringen
+    const me = D.activeProfile(props.state); const prev = me ? D.lastAdd(me, o.ref) : null;
+    const was = prev && !share && prev.part === undefined && prev.unit && prev.amount && (o.units.includes(prev.unit) || (o.cat === 'trinken' && prev.unit === 'ml')) ? prev : null;
+    const unit = was ? was.unit! : share ? '' : o.cat === 'trinken' ? 'ml' : o.units[0]!;
+    const part = share && prev?.part && prev.part <= left ? prev.part : left >= 33 ? 33 : 5;
+    props.onChange([...adds, share ? { name: o.name, ref: o.ref, part } : { name: o.name, ref: o.ref, unit, amount: was ? was.amount! : UNITS[unit]?.start ?? 1 }]);
     setOpen((l) => (props.dish ? [o.ref] : [...l, o.ref])); setQ(''); setFind('');
   };
   const set = (i: number, a: D.Add) => props.onChange(adds.map((x, k) => (k === i ? a : x)));

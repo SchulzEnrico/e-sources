@@ -48,7 +48,7 @@ export function EntrySheet(props: Props) {
   const { profile, tile, entry, day } = props;
   const sleep = tile.name === SLEEP && tile.cat === 'befinden';
   const key = entry ? `e:${entry.id}` : `n:${profile.id}:${day}:${tile.cat}:${tile.name}`;
-  const last = useMemo(() => D.lastOf(profile, tile.name, tile.cat), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const last = useMemo(() => D.lastOf(profile, tile), []); // eslint-disable-line react-hooks/exhaustive-deps
   const units = useMemo(() => [...new Set([...tile.units, ...(entry?.unit ? [entry.unit] : [])])].filter(D.knownUnit), [tile, entry]);
   const start = (u: string, want?: number | null) => { const v = UNITS[u]?.values ?? [1]; return v[nearest(v, want ?? (last?.unit === u ? last.amount! : UNITS[u]?.start ?? 1))]!; };
   const [unit, setUnit] = useState(entry?.unit || (last && units.includes(last.unit) ? last.unit : units[0] ?? 'st'));

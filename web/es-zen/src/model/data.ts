@@ -28,7 +28,7 @@ export type Nutrients = Partial<Record<NutrientId, Val>>;
 /** Eigenes Produkt (N1b/N3): Werte je 100 g bzw. 100 ml, jedes Feld darf fehlen */
 export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; /** Gewicht der Einheit unbekannt: gezählt wird nur in ihr, `amount` ist dann rechnerisch 100 */ noSize?: true; /** Gericht oder Mischung (N4): Werte kommen aus den Zutaten, `per100` ist nur der Stand beim Speichern für ältere Fassungen */ dish?: Dish; /** A371 (N2): Strichcode, 8 oder 13 Ziffern – zum Wiederfinden */ code?: string; /** Werte stammen aus Open Food Facts (vor dem Speichern geprüft) */ from?: 'off'; /** A377: Alkoholgehalt in % vol laut Packung, `lt` = „<“ (z. B. alkoholfrei < 0,5); geht vor der Schätzung aus dem Namen */ vol?: Val; /** A378: als geteilte Kachel empfangen am (Tag) – Kopie ohne Verbindung zum Absender */ shared?: string; created: number; changed?: number }
 /** Kachel eines Profils; `ref` = Lebensmittel aus dem Pool oder eigenes Produkt */
-export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number> }
+export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number>; /** A379: frühere Produkte dieser Kachel (Austauschen) – damit Menge und Einheit vom letzten Mal bleiben */ was?: string[] }
 /** `part` = Anteil in Prozent am ganzen Getränk (Getränk in Getränk), sonst eigene Menge */
 export interface Add { name: string; ref?: string; part?: number; amount?: number; unit?: string }
 /**
@@ -139,10 +139,26 @@ export const activeProfile = (s: State): Profile | null => s.profiles.find((p) =
 export const entriesOf = (p: Profile, day: string): Entry[] =>
   p.entries.filter((e) => e.day === day).sort((a, b) => (a.time || a.sort || '99').localeCompare(b.time || b.sort || '99') || a.created - b.created);
 /** Letzter Eintrag derselben Kachel – seine Menge und Einheit werden vorgeschlagen (F1) */
-export function lastOf(p: Profile, name: string, cat: Cat): Entry | null {
+/**
+ * Letzter Eintrag zu einer Kachel – für Menge und Einheit beim nächsten Mal. A379 (Enrico 18.12. 13:59 „dass er sich das merkt und nicht
+ * immer auf Tasse zurück springt … Das Ding soll meine Gewohnheiten unterstützen“): über die Kennung des Produkts (auch frühere, `was`),
+ * nicht nur über den Namen – sonst geht die Gewohnheit beim Umbenennen oder Austauschen verloren. Einträge ohne Kennung zählen über den Namen.
+ */
+export function lastOf(p: Profile, tile: Pick<Tile, 'name' | 'cat' | 'ref' | 'was'>): Entry | null {
+  const refs = new Set([...(tile.ref ? [tile.ref] : []), ...(tile.was ?? [])]);
   let last: Entry | null = null;
-  for (const e of p.entries) if (e.name === name && e.cat === cat && e.amount != null && (!last || e.created > last.created)) last = e;
+  for (const e of p.entries) if (e.cat === tile.cat && (e.ref ? refs.has(e.ref) || (!refs.size && e.name === tile.name) : e.name === tile.name) && e.amount != null && (!last || e.created > last.created)) last = e;
   return last;
+}
+/** A379: Wie viel davon zuletzt unter „Dazu“ oder als Zutat eines Eintrags – Einheit und Menge bzw. Anteil fürs nächste Mal */
+export function lastAdd(p: Profile, ref: string): Add | null {
+  let best: Add | null = null; let at = -1;
+  for (const e of p.entries) {
+    if (e.created <= at) continue;
+    const a = [...(e.adds ?? []), ...(e.dish?.parts ?? [])].find((x) => x.ref === ref);
+    if (a) { best = a; at = e.created; }
+  }
+  return best;
 }
 /** Tage mit Einträgen oder Kurznotiz, neueste zuerst */
 export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...(p.vitals ?? []).map((v) => v.day), ...(p.habits ?? []).map((v) => v.day), ...(p.work ?? []).filter((v) => !v.gone).map((v) => v.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
@@ -328,6 +344,20 @@ export function per100Text(s: Pick<State, 'foods'>, ref: string): string {
   const t = base ? shortNutrients(sumNutrients(partsOf(s, ref, 100, mixedOf(ref) ?? []))) : '';
   return t ? `je ${own?.noSize && own.portion ? `1 ${UNITS[own.portion.unit]?.one ?? 'Portion'}` : `100 ${base}`}: ${t}` : '';
 }
+/**
+ * A379 (Enrico 18.12. 13:55 „eine neue Hafermilch, die ich schon angelegt habe … wieder die alte Hafermilch drin“): Kachel gegen ein eigenes
+ * Produkt austauschen – an derselben Stelle. Die alte Kennung wandert nach `was`, alte Einträge bleiben unverändert. Hat das Produkt schon
+ * eine eigene Kachel, geht diese weg (sonst stünde es doppelt da).
+ */
+export const swapTile = (s: State, pid: string, id: string, f: Food): State => editProfile(s, pid, (p) => ({
+  ...p,
+  tiles: p.tiles.filter((t) => t.id === id || t.ref !== f.id).map((t) => {
+    if (t.id !== id || t.ref === f.id) return t;
+    const { per: _per, was: _was, ...rest } = t;
+    const was = [...new Set([...(t.ref ? [t.ref] : []), ...(t.was ?? [])])].filter((r) => r !== f.id).slice(0, 8);
+    return { ...rest, name: f.name, cat: f.cat, units: foodUnits(f), ref: f.id, ...(was.length ? { was } : {}) };
+  }),
+}));
 export const editTile = (s: State, pid: string, t: Tile): State => editProfile(s, pid, (p) => ({ ...p, tiles: p.tiles.map((x) => (x.id === t.id ? t : x)) }));
 /** Gelöschte Kachel an ihre alte Stelle zurück */
 export const insertTile = (s: State, pid: string, t: Tile, at: number): State => editProfile(s, pid, (p) => (p.tiles.some((x) => sameTile(x, t)) ? p : { ...p, tiles: [...p.tiles.slice(0, at), t, ...p.tiles.slice(at)] }));

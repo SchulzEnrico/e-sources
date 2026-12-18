@@ -51,7 +51,7 @@ describe('A353 ES-zen: Tage und Einträge', () => {
     const { s, pid } = setup();
     let t = D.putEntry(s, pid, entry({ id: 'a', time: '' })); t = D.putEntry(t, pid, entry({ id: 'b', time: '12:00', amount: 2, created: 5 })); t = D.putEntry(t, pid, entry({ id: 'c', time: '07:00', created: 3 }));
     expect(D.entriesOf(prof(t), '2026-12-16').map((e) => e.id)).toEqual(['c', 'b', 'a']);
-    expect(D.lastOf(prof(t), 'Brot', 'essen')!.amount).toBe(2);
+    expect(D.lastOf(prof(t), { name: 'Brot', cat: 'essen' })!.amount).toBe(2);
   });
   it('Löschen und Rückgängig', () => {
     const { s, pid } = setup();

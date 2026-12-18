@@ -32,7 +32,7 @@ export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: (
   );
 }
 
-export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () => void; onOpen: () => void; onEdit: () => void; /** A378: Teilen-Menü (nur eigene Produkte, Gerichte, Mischungen, Kacheln mit eigener Größe) */ onShare?: () => void; state?: Pick<D.State, 'foods'>; onGone: (t: D.Tile, at: number) => void }) {
+export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () => void; onOpen: () => void; onEdit: () => void; /** A378: Teilen-Menü (nur eigene Produkte, Gerichte, Mischungen, Kacheln mit eigener Größe) */ onShare?: () => void; /** A379: gegen ein anderes eigenes Produkt oder eine neue Sorte tauschen (Essen, Trinken) */ onSwap?: () => void; state?: Pick<D.State, 'foods'>; onGone: (t: D.Tile, at: number) => void }) {
   const tile = props.profile.tiles.find((t) => t.id === props.tile.id) ?? props.tile;
   const mine = props.profile.tiles.filter((t) => t.cat === tile.cat);
   const i = mine.findIndex((t) => t.id === tile.id);
@@ -41,6 +41,7 @@ export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () 
     <Sheet place="Kachel-Menü" title={tile.name} sub={`Kachel ${i + 1} von ${mine.length}`} onClose={props.onClose}>
       <button type="button" className="btn btn--wide" onClick={props.onOpen}><Icon name="plus" size={18} /> Eintragen</button>
       <button type="button" className="btn btn--wide" onClick={props.onEdit}><Icon name="rename" size={18} /> Anpassen – Name, Größe, Nährwerte</button>
+      {props.onSwap && (tile.cat === 'essen' || tile.cat === 'trinken') && <button type="button" className="btn btn--wide" onClick={props.onSwap}><Icon name="sync" size={18} /> <span>Austauschen – andere Sorte<small className="soft">Gegen ein eigenes Produkt, an derselben Stelle</small></span></button>}
       {props.onShare && props.state && canShare(props.state, tile) && <button type="button" className="btn btn--wide" onClick={props.onShare}><Icon name="share" size={18} /> <span>Teilen …<small className="soft">Als Link mit QR-Code, ohne deine Einträge</small></span></button>}
       <button type="button" className="btn btn--wide" aria-disabled={i === 0} onClick={() => move(-1)}><Icon name="arrowLeft" size={18} /> Nach vorn</button>
       <button type="button" className="btn btn--wide" aria-disabled={i === mine.length - 1} onClick={() => move(1)}><Icon name="arrowRight" size={18} /> Nach hinten</button>

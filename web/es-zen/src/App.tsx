@@ -39,6 +39,7 @@ import { GrowText } from './ui/GrowText';
 import { GuideHost, GuideInvite } from './ui/Guide';
 import { GuideButton } from './ui/guideTools';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
+import { GoodSheet } from './ui/Good';
 import { Sheet } from './ui/Sheet';
 import { FreshBar } from './ui/FreshBar';
 import { FolderBar, FolderSheet } from './ui/FolderSheet';
@@ -54,7 +55,7 @@ import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from 
 import { askedGuest, justLeft } from './model/guest';
 import { isGuest } from './model/keep';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'good'; from?: 'help' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
@@ -366,7 +367,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'folder' && <FolderSheet profile={profile} onClose={close} />}
       {open?.kind === 'new' && <Sheet title="Neues Profil" onClose={close} onBack={() => setOpen({ kind: 'menu' })}><NewProfile state={state} onDone={close} /></Sheet>}
-      {open?.kind === 'help' && <HelpSheet profile={profile} onPlan={(page) => { close(); setWin({ k: 'page', page }); }} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'help' && <HelpSheet profile={profile} onPlan={(page) => { close(); setWin({ k: 'page', page }); }} onGood={() => setOpen({ kind: 'good', from: 'help' })} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
+      {open?.kind === 'good' && <GoodSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: open.from ?? 'menu' })} onMeds={() => setOpen({ kind: 'arzt' })} />}
       <p className="sr" role="status">{fresh ? 'Eingetragen' : ''}</p>
     </main>
   );

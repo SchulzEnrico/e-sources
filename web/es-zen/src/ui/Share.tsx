@@ -106,6 +106,10 @@ export function ReceiveSheet(props: { state: D.State; share: S.Share; onClose: (
   const [pid, setPid] = useState<string | null>(guest || profiles.length === 1 ? (profiles[0]?.id ?? null) : null);
   const [pick, setPick] = useState<Record<number, S.Choice>>({});
   const [done, setDone] = useState('');
+  // A381 (Enrico 15:09 „In eigenen Kachelpool aufnehmen“): Auf dem iPhone hat die App vom Home-Bildschirm einen eigenen Speicher, getrennt von Safari.
+  // Ohne Profil hier: Link kopieren, in der App unter Menü › „Geteilte Kachel einfügen“ – dann kommt die Kachel in den eigenen Pool.
+  const link = S.codeFromHash(location.hash) ? location.href : ''; const [copied, setCopied] = useState('');
+  const toApp = async () => { try { await navigator.clipboard.writeText(link); setCopied('Link kopiert ✓ Öffne jetzt ES-zen vom Home-Bildschirm › Menü › „Geteilte Kachel einfügen“.'); } catch { setCopied('Kopieren ging nicht. Halte die Adresse oben gedrückt, kopiere sie und füge sie in ES-zen unter Menü › „Geteilte Kachel einfügen“ ein.'); } };
   const clashes = pid ? S.clashesOf(state, pid, share) : [];
   const take = () => {
     if (!pid || done) return;
@@ -135,7 +139,11 @@ export function ReceiveSheet(props: { state: D.State; share: S.Share; onClose: (
         );
       })}
       {!profiles.length ? (
-        <p className="hint hint--left">Auf diesem Gerät gibt es noch kein Profil. Leg eines an oder öffne ES-zen als Gast – der Link bleibt solange offen.</p>
+        <>
+          <p className="hint hint--left">Hier gibt es kein Profil. Auf dem iPhone und iPad hat die App vom Home-Bildschirm einen eigenen Speicher, getrennt von Safari.</p>
+          {link && <button type="button" className="btn btn--wide" autoFocus onClick={() => void toApp()}><Icon name="import" size={18} /> <span>In meinen Kachelpool übernehmen<small className="soft">Kopiert den Link für deine ES-zen-App auf diesem Gerät</small></span></button>}
+          {copied && <p className="took" role="status">{copied}</p>}
+        </>
       ) : !guest && profiles.length > 1 && (
         <fieldset className="chips"><legend>In welches Profil?</legend>
           {profiles.map((p) => <button key={p.id} type="button" className="chip" data-fb="Profil wählen" aria-pressed={pid === p.id} onClick={() => setPid(p.id)}>{p.name}</button>)}

@@ -135,7 +135,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .chip[aria-pressed='true'], .pick[aria-pressed='true'] { background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed), 0 0 0 2px var(--accent-ink), 0 0 16px rgba(var(--accent-rgb), 0.25) !important; font-weight: 700; }
 .chip[aria-pressed='true']::after { content: '✓'; }
 .field { display: block; font-weight: 600; margin-top: 12px; }
-.field input, .grow textarea { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 10px 12px; font-size: 16px; font-weight: 400; border: 1px solid var(--field); border-radius: 14px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); color: var(--text); }
+.field input, .field textarea, .grow textarea { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 10px 12px; font-size: 16px; font-weight: 400; border: 1px solid var(--field); border-radius: 14px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); color: var(--text); }
 :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 [aria-invalid='true'] { border-color: var(--danger) !important; border-width: 2px !important; }
 .grow { margin-top: 18px; } .grow label { font-weight: 600; } .grow textarea { resize: none; overflow: hidden; line-height: 1.5; }
@@ -470,3 +470,17 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* A380 (SC2/SC6): Strichcode übergeordnet neben „Synchronisieren“; Bereich mit drei großen Knöpfen */
 .topbars { display: flex; flex-wrap: wrap; } .topbars > .syncbar { flex: 1 1 320px; } .scanbar .btn .icon { color: var(--accent-ink); }
 .arts .chip { min-height: 52px; text-align: left; } .arts .chip small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+/* A381 (Doc A380 GT1–GT9): „Was mir guttut“ – nur eigene Worte, keine Farbe für „hilft“, kein Rot */
+.good { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); } .good h3 { font-size: 19px; margin: 0 0 8px; }
+.good__hits { list-style: none; margin: 10px 0 0; padding: 0; }
+.good__hit { padding: 12px 14px; margin-top: 10px; border: 1px solid var(--edge); border-radius: 12px; } .good__hit p + p, .good__hit p + ul { margin-top: 6px; }
+.good__tags, .good__fuer { font-size: 14px; color: var(--muted); }
+.good__exps li { margin-top: 4px; } .good__day { font-weight: 600; margin-right: 4px; } .good__exps em { color: var(--muted); font-style: normal; }
+.good__risky { margin-top: 8px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--edge); font-size: 14px; }
+.good__hit--risky { border-style: dashed; }
+.good__own { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.good__own input { min-height: 44px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--field); background: var(--well-b); color: var(--text); font: inherit; }
+.good__exp { margin-top: 14px; } .good__exp h4 { font-size: 16px; margin: 0 0 6px; }
+.good__row { display: flex; gap: 6px; align-items: center; } .good__row > button:first-child { flex: 1; min-width: 0; grid-template-columns: 1fr; } .good__row .row__what small { white-space: pre-wrap; }
+.good__new { margin-top: 10px; } .good__meds { margin-top: 18px; } .good__meds h3 { font-size: 19px; margin: 0 0 8px; }
+.field textarea { resize: vertical; line-height: 1.5; } /* A381: Textfelder in Feldern (Wofür, Meine Erfahrung) wie die übrigen */

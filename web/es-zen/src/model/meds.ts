@@ -10,8 +10,11 @@
  * Praxen und Empfehlungen ohne Zahl (M10) gehören wie die ärztlichen Werte zum Fenster „Ärztliche Empfehlungen“ und brauchen keine Einwilligung.
  * Keine Laufzeit-Abhängigkeit zu `data.ts` (das prüft hiermit die Profile).
  */
-/** A380: 2 – neu dabei „Wofür“ (freiwillig, von Packung, Beipackzettel oder Praxis), Wirkstoff, PZN, Hersteller: deshalb neu fragen. Die Einträge bleiben. */
-export const MED_CONSENT = 2;
+/**
+ * A380: 2 – neu dabei „Wofür“ (freiwillig, von Packung, Beipackzettel oder Praxis), Wirkstoff, PZN, Hersteller: deshalb neu fragen. Die Einträge bleiben.
+ * A381: 3 – neu dabei „Meine Erfahrung“ (eigene Worte mit Datum, Stichworte, Doc A380 GT1–GT9): deshalb noch einmal neu fragen.
+ */
+export const MED_CONSENT = 3;
 /** Art des Medikaments – dieselben Gruppen wie bei den Gewohnheiten, damit die Warnung beim Mischen sie kennt (M6) */
 export const MED_GROUPS = [
   { id: 'med', name: 'Anderes Medikament' }, { id: 'schmerz', name: 'Schmerzmittel' }, { id: 'kombi', name: 'Kombinierte Schmerzmittel' },
@@ -32,11 +35,16 @@ export interface Plan {
 /** Ein früherer Stand des Plans, gültig bis `until` */
 export type OldPlan = Plan & { until: string };
 /** A380 (MD3/MD4): Angaben zum Mittel selbst – nur was auf Packung oder Beipackzettel steht oder man selbst einträgt; ES-zen erklärt nichts */
-export interface MedInfo { /** wofür, wörtlich, mit Quelle */ fuer?: { text: string; src: 'packung' | 'beipack' | 'praxis' | 'selbst' }; wirk?: string; form?: string; pzn?: string; herst?: string; /** Strichcode (Nahrungsergänzung über Open Food Facts) */ code?: string }
+/**
+ * A381 (Doc A380 „Was mir guttut“, GT1–GT9): eigene Erfahrung mit Datum, nur in deinen Worten. `of` = Mittel oder Eintrag in „Was mir guttut“.
+ * `help` ist freiwillig und nur Text (GT6: keine Sterne, keine Punkte).
+ */
+export interface Exp { id: string; of: string; day: string; text: string; help?: 'ja' | 'nein'; created: number; changed?: number; gone?: true }
+export interface MedInfo { /** A381: Stichworte „hilft mir bei …“ (eigene Erfahrung) */ tags?: string[]; /** wofür, wörtlich, mit Quelle */ fuer?: { text: string; src: 'packung' | 'beipack' | 'praxis' | 'selbst' }; wirk?: string; form?: string; pzn?: string; herst?: string; /** Strichcode (Nahrungsergänzung über Open Food Facts) */ code?: string }
 export interface Med extends Plan, MedInfo { id: string; name: string; created: number; changed?: number; gone?: true; was?: OldPlan[]; clear?: true }
 export interface Take { id: string; med: string; day: string; time: string; /** geplante Uhrzeit, fehlt bei „bei Bedarf“ */ slot?: string; dose?: string; created: number; changed?: number; gone?: true }
 export interface Rat { id: string; text: string; from: string; to?: string; praxis?: string; created: number; changed?: number; gone?: true }
-export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; changed?: number }
+export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; /** A381: eigene Erfahrungen mit Mitteln */ exps?: Exp[]; changed?: number }
 interface P { meds?: MedArea; praxen?: Praxis[]; rats?: Rat[] }
 
 // ---------------------------------------------------------------- Tage
@@ -58,7 +66,7 @@ export const medsOk = (p: P): boolean => p.meds?.ok?.v === MED_CONSENT;
 export const agreeMeds = <T extends P>(p: T): T => ({ ...p, meds: pick({ ...p.meds, ok: { at: Math.max(Date.now(), (p.meds?.wiped ?? 0) + 1), v: MED_CONSENT }, changed: Date.now() }) });
 /** Zurücknehmen: nur dieser Bereich. `everywhere` hinterlässt die Löschmarke für die anderen Geräte */
 export function wipeMeds<T extends P>(p: T, everywhere: boolean): T {
-  const { meds, ...rest } = p; const when = Math.max(Date.now(), meds?.wiped ?? 0, ...(meds?.list ?? []).map((x) => x.created), ...(meds?.takes ?? []).map((x) => x.created));
+  const { meds, ...rest } = p; const when = Math.max(Date.now(), meds?.wiped ?? 0, ...(meds?.list ?? []).map((x) => x.created), ...(meds?.takes ?? []).map((x) => x.created), ...(meds?.exps ?? []).map((x) => x.created));
   return { ...rest, ...(everywhere || meds?.wiped ? { meds: { wiped: everywhere ? when : meds!.wiped! } } : {}) } as T;
 }
 const area = <T extends P>(p: T, part: Partial<MedArea>): T => (medsOk(p) ? { ...p, meds: pick({ ...p.meds, ...part, changed: Date.now() }) } : p);
@@ -187,11 +195,23 @@ const cleanPlan = (o: Record<string, unknown>): Plan | null => {
   return pick({ strength: str(o.strength, 60), dose: str(o.dose, 80) ?? '', times, days: days.length && days.length < 7 ? days : undefined, need: o.need === true ? (true as const) : undefined, from: o.from, to: isDay(o.to) && o.to >= o.from ? o.to : undefined, praxis: str(o.praxis, 40), note: str(o.note, 300), group: MED_GROUPS.some((g) => g.id === o.group) ? (o.group as MedGroup) : undefined });
 };
 const SRC = ['packung', 'beipack', 'praxis', 'selbst'];
+/** A381: Stichworte – höchstens 12, je 30 Zeichen, ohne doppelte */
+export function cleanTags(x: unknown): string[] | undefined {
+  const seen = new Set<string>(); const out: string[] = [];
+  for (const t of Array.isArray(x) ? x : []) { const v = str(t, 30); if (!v) continue; const k = v.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(v); if (out.length >= 12) break; }
+  return out.length ? out : undefined;
+}
+/** A381: eigene Erfahrungen prüfen; `after` = Löschmarke des Bereichs */
+export function cleanExps(x: unknown, after = 0): Exp[] | undefined {
+  const l = (Array.isArray(x) ? x : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && typeof o.of === 'string' && isDay(o.day) && !!str(o.text, 2000) && num(o.created) > after)
+    .map((o) => pick({ id: o.id as string, of: o.of as string, day: o.day as string, text: str(o.text, 2000)!, help: o.help === 'ja' || o.help === 'nein' ? (o.help as 'ja' | 'nein') : undefined, created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Exp);
+  return l.length ? l : undefined;
+}
 const cleanInfo = (o: Record<string, unknown>): MedInfo => {
   const f = isObj(o.fuer) && str(o.fuer.text, 600) && SRC.includes(String(o.fuer.src)) ? { text: str(o.fuer.text, 600)!, src: o.fuer.src as NonNullable<MedInfo['fuer']>['src'] } : undefined;
   const pzn = typeof o.pzn === 'string' && /^\d{8}$/.test(o.pzn) ? o.pzn : undefined;
   const code = typeof o.code === 'string' && /^\d{8}$|^\d{13}$/.test(o.code) ? o.code : undefined;
-  return pick({ fuer: f, wirk: str(o.wirk, 120), form: str(o.form, 60), pzn, herst: str(o.herst, 80), code });
+  return pick({ tags: cleanTags(o.tags), fuer: f, wirk: str(o.wirk, 120), form: str(o.form, 60), pzn, herst: str(o.herst, 80), code });
 };
 export function cleanMeds(x: unknown): MedArea | undefined {
   if (!isObj(x)) return undefined;
@@ -206,7 +226,7 @@ export function cleanMeds(x: unknown): MedArea | undefined {
   });
   const takes = (Array.isArray(x.takes) ? x.takes : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && typeof o.med === 'string' && isDay(o.day) && after(o))
     .map((o) => pick({ id: o.id as string, med: o.med as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', slot: isTime(o.slot) ? (o.slot as string) : undefined, dose: str(o.dose, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Take);
-  return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, changed: num(x.changed) || undefined });
+  return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), changed: num(x.changed) || undefined });
 }
 export function cleanPraxen(x: unknown): Praxis[] | undefined {
   const l = (Array.isArray(x) ? x : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && !!str(o.name, 80))
@@ -229,7 +249,7 @@ export function mergeById<X extends { id: string; created: number; changed?: num
 export function mergeMeds(a: MedArea, b: MedArea): MedArea {
   const wiped = Math.max(a.wiped ?? 0, b.wiped ?? 0) || undefined;
   const ok = [a.ok, b.ok].filter((o) => o && o.at > (wiped ?? 0)).sort((m, n) => n!.at - m!.at)[0];
-  return cleanMeds({ ok, wiped, list: mergeById(a.list, b.list), takes: mergeById(a.takes, b.takes), changed: Math.max(a.changed ?? 0, b.changed ?? 0) || undefined }) ?? {};
+  return cleanMeds({ ok, wiped, list: mergeById(a.list, b.list), takes: mergeById(a.takes, b.takes), exps: mergeById(a.exps, b.exps), changed: Math.max(a.changed ?? 0, b.changed ?? 0) || undefined }) ?? {};
 }
 /** Alter Stand kommt zurück (Rückgängig beim Abgleich): Gelöschtes bleibt gelöscht */
 export const keepMedsWiped = (old: MedArea | undefined, wiped: number | undefined): MedArea | undefined => (wiped ? cleanMeds({ ...old, wiped: Math.max(wiped, old?.wiped ?? 0) }) : old);

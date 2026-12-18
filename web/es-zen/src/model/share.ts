@@ -85,6 +85,8 @@ export async function decodeShare(code: string): Promise<Share | null> {
 }
 /** Adresse ohne Suche und alten Anker, dazu `#kachel=…` */
 export const shareUrl = (code: string, here = typeof location !== 'undefined' ? location.href : ''): string => `${here.split(/[?#]/)[0]}#${SHARE_HASH}=${code}`;
+/** A381 (Enrico 15:09): ein kopierter Link (oder nur der Teil ab „#“) aus der Zwischenablage oder einem Feld */
+export const codeFromText = (text: string): string | null => { const m = new RegExp(`#${SHARE_HASH}=([A-Za-z0-9_-]+)`).exec(text.trim()); return m ? m[1]! : null; };
 export const codeFromHash = (hash: string): string | null => { const m = new RegExp(`^#${SHARE_HASH}=([A-Za-z0-9_-]+)$`).exec(hash); return m ? m[1]! : null; };
 export const shareFileName = (sh: Share, at = new Date()): string => `ES-zen_Kachel${sh.tiles.length > 1 ? 'n' : ''}_${sh.tiles.length === 1 ? sh.tiles[0]!.name.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'Kachel' : sh.tiles.length}_${D.dayKey(at)}.json`;
 

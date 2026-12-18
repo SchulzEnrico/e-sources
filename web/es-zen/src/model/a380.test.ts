@@ -144,7 +144,7 @@ describe('A380 Medikamente: neue Arten und Felder (MD2–MD6)', () => {
     expect(bad.list![0]!.fuer).toBeUndefined(); expect(bad.list![0]!.pzn).toBeUndefined();
   });
   it('neue Einwilligung (Wofür ist neu), Einträge bleiben erhalten', () => {
-    expect(M.MED_CONSENT).toBe(2);
+    expect(M.MED_CONSENT).toBeGreaterThanOrEqual(2); // A381: 3 („Meine Erfahrung“)
     const old = { ok: { at: 1, v: 1 }, list: [med()] };
     expect(M.medsOk({ meds: old })).toBe(false);
     expect(M.cleanMeds(old)!.list).toHaveLength(1);

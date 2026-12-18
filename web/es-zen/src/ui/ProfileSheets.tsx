@@ -16,6 +16,7 @@ import { clearProfileDrafts } from './drafts';
 import { AccentPick, Avatar, AvatarPick } from './Looks';
 import { disconnect } from '../model/sync';
 import { HoldPlan } from './Books';
+import { GoodFind } from './Good';
 import { askGuide } from './guideTools';
 import { useFolder } from './FolderSheet';
 import { useSync, when } from './SyncSheet';
@@ -23,7 +24,7 @@ import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 import { isGuest } from '../model/keep';
 import { leaveGuest } from '../model/guest';
-import { offerShare, readShare } from '../model/share';
+import { codeFromText, decodeShare, offerShare, readShare } from '../model/share';
 
 /** Erstes Öffnen und „Neues Profil“ */
 export function NewProfile(props: { state: D.State; onDone: () => void; onAccent?: (hex: string) => void }) {
@@ -192,23 +193,33 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
 }
 
 const PHONES = [['112', 'Notruf', 'bei akuter Gefahr, überall und kostenlos'], ['01806 313031', 'Sucht- und Drogen-Hotline', 'rund um die Uhr, 20 Cent je Anruf, mobil bis 60 Cent'], ['0800 1110111', 'Telefonseelsorge', 'kostenlos, rund um die Uhr, anonym'], ['0800 1110222', 'Telefonseelsorge, zweite Nummer', 'kostenlos, rund um die Uhr, anonym']] as const;
-export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | undefined; /** fehlt, wenn darunter noch ein Fenster offen ist */ onPlan?: (p: Page) => void; onClose: () => void; onBack: () => void }) {
+export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | undefined; /** fehlt, wenn darunter noch ein Fenster offen ist */ onPlan?: (p: Page) => void; /** A381: Sammlung „Was mir guttut“ öffnen */ onGood?: () => void; onClose: () => void; onBack: () => void }) {
   return (
     <Sheet title="Wenn es zu viel wird" plain={props.plain} onClose={props.onClose} onBack={props.onBack}>
       <p>Du musst das nicht allein tragen. Hier erreichst du sofort einen Menschen:</p>
       <ul className="phones">{PHONES.map(([n, who, what]) => <li key={n}><a href={`tel:${n.replace(/ /g, '')}`}><b>{n}</b><span>{who}</span><small>{what}</small></a></li>)}</ul>
       <p><a href="https://www.dhs.de/service/suchthilfeverzeichnis/" target="_blank" rel="noreferrer">Suchtberatung in deiner Nähe finden</a> (Verzeichnis der Deutschen Hauptstelle für Suchtfragen)</p>
       {props.profile && <HoldPlan profile={props.profile} onOpen={props.onPlan} />}
+      {/* A381 (Doc A380 GT2, GT8): Nummern bleiben oben, die Suche darunter */}
+      {props.profile && <GoodFind profile={props.profile} onOpen={props.onGood} />}
       <p className="hint hint--left">Die Nummern gelten in Deutschland. ES-zen ersetzt keine ärztliche oder therapeutische Behandlung.</p>
     </Sheet>
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
   const [msg, setMsg] = useState('');
+  // A381: geteilte Kachel aus der Zwischenablage (Link aus Safari, iMessage …) – erst die Vorschau, nichts geschieht von selbst
+  const [paste, setPaste] = useState<string | null>(null); const [pasteMsg, setPasteMsg] = useState('');
+  const takeLink = async (text: string) => {
+    const c = codeFromText(text); const sh = c ? await decodeShare(c) : null;
+    if (!sh) { setPasteMsg('Das ist kein Link einer geteilten Kachel. Es wurde nichts geändert.'); window.setTimeout(() => setPasteMsg(''), 2000); return false; }
+    props.onClose(); offerShare(sh); return true;
+  };
+  const fromClip = async () => { try { const t = await navigator.clipboard.readText(); if (await takeLink(t)) return; } catch { /* nicht erlaubt: Feld zum Einfügen */ } setPaste(''); };
   const save = async () => {
     const how = await shareOrDownload(new Blob([JSON.stringify(D.fileOf(state, profile), null, 1)], { type: 'application/json' }), D.fileName(profile));
     setMsg(how === 'saved' ? 'Datei gesichert ✓' : '');
@@ -230,6 +241,9 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <button type="button" className="btn btn--wide" onClick={() => props.go('pin')}><Icon name="lock" size={18} /> <span>PIN für Workbooks<small className="soft">{hasPin(profile) ? 'Eingeschaltet' : 'Aus – auf Wunsch eigene PIN nur für Workbooks'}</small></span></button>
       <h3>Einträge und Kacheln</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
+      <button type="button" className="btn btn--wide" onClick={() => void fromClip()}><Icon name="import" size={18} /> <span>Geteilte Kachel einfügen<small className="soft">Link aus der Zwischenablage, z. B. aus Safari kopiert – erst die Vorschau</small></span></button>
+      {paste !== null && <div className="field" role="group" aria-label="Link einfügen"><label htmlFor="paste-link">Link hier einfügen</label><input id="paste-link" autoFocus value={paste} placeholder="https://…#kachel=…" onChange={(e) => setPaste(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void takeLink(paste); }} /><button type="button" className="btn" disabled={!paste.trim()} onClick={() => void takeLink(paste)}><Icon name="check" size={16} /> Vorschau zeigen</button></div>}
+      {pasteMsg && <p className="took" role="status">{pasteMsg}</p>}
       <button type="button" className="btn btn--wide" onClick={() => props.go('shares')}><Icon name="share" size={18} /> <span>Mehrere Kacheln teilen<small className="soft">Eigene Produkte, Gerichte, Mischungen – als Datei</small></span></button>
       {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Zuletzt gelöschtes zurückholen" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
       {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}
@@ -245,6 +259,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <ModeDial small label="Darstellung" options={[{ id: 'auto', name: 'Wie das Gerät' }, { id: 'light', name: 'Hell' }, { id: 'dark', name: 'Dunkel' }]} value={state.look} onChange={(look) => update((s) => ({ ...s, look }))} />
       <h3>Hilfe</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('help')}><Icon name="catHeart" size={18} /> Wenn es zu viel wird</button>
+      <button type="button" className="btn btn--wide" onClick={() => props.go('good')}><Icon name="rename" size={18} /> <span>Was mir guttut<small className="soft">Sammeln, was dir selbst guttut – mit Stichworten und Erfahrungen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => { props.onClose(); requestAnimationFrame(() => askGuide()); }}><Icon name="help" size={18} /> <span>Hilfe zu ES-zen<small className="soft">Rundgang, Erklären durch Antippen, alle Themen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => props.go('privacy')}><Icon name="lock" size={18} /> Datenschutz</button>
     </Sheet>

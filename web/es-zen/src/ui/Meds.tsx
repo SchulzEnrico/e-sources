@@ -17,6 +17,7 @@ import { AMICE_URL, ASK_THERE, cleanPzn, FUER_SRC, type FuerSrc, type MedRead, p
 import { askOff, OFF_NAME, offWhy } from '../model/openFood';
 import { LiveScan } from './LiveScan';
 import { canLive } from './scan';
+import { MedGood } from './Good';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const short = (d: string) => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
@@ -65,7 +66,7 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
       <p>Hier legst du deinen Einnahmeplan an: was, wie viel, wann und von welcher Praxis. Auf der Seite „Tag“ hakst du jede Einnahme mit einem Tippen ab.</p>
       <p>Das sind besonders geschützte Gesundheitsdaten. Deshalb braucht ES-zen vorher dein Ja, getrennt von den Gewohnheiten.</p>
       <ul className="plain">
-        <li><b>Was gespeichert wird:</b> Name, Art, Stärke, Menge, Uhrzeiten, seit und bis, Praxis, dein Vermerk und wann du eine Einnahme abgehakt hast. Freiwillig dazu: wofür das Mittel laut Packung, Beipackzettel oder Praxis ist, Wirkstoff, Form, Hersteller und PZN. Nach Grund oder Diagnose fragt ES-zen nie.</li>
+        <li><b>Was gespeichert wird:</b> Name, Art, Stärke, Menge, Uhrzeiten, seit und bis, Praxis, dein Vermerk und wann du eine Einnahme abgehakt hast. Freiwillig dazu: wofür das Mittel laut Packung, Beipackzettel oder Praxis ist, Wirkstoff, Form, Hersteller und PZN, und unter „Meine Erfahrung“ in deinen Worten, wobei es dir hilft, mit Datum. Nach Grund oder Diagnose fragt ES-zen nie.</li>
         <li><b>Fotos:</b> Ein Foto von Packung oder Beipackzettel wird nur auf dem Gerät gelesen und nicht gespeichert.</li>
         <li><b>Wo:</b> {connOf(p.id) ? 'auf deinen Geräten, dazu verschlüsselt im Abgleich in deinem eigenen GitHub-Konto.' : 'nur auf diesem Gerät. Richtest du später den Abgleich ein, auch verschlüsselt in deinem eigenen GitHub-Konto.'}</li>
         <li><b>Wer es sieht:</b> nur du. In einen verbundenen Ordner kommt dieser Bereich nie, in Bericht und Tabellen nur, wenn du ihn dort antippst.</li>
@@ -102,7 +103,7 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
       {old.length > 0 && <details className="medset__old"><summary>Beendet ({old.length})</summary><ul className="rows">{old.map(row)}</ul></details>}
       {!ask ? <button type="button" className="link" onClick={() => setAsk(true)}>Einwilligung zurücknehmen</button> : (
         <div className="clash" role="group" aria-label="Einwilligung zurücknehmen">
-          <p>Damit werden Plan und alle abgehakten Einnahmen gelöscht{connOf(p.id) ? ', auf allen Geräten und im Abgleich' : ''}. Praxen, ärztliche Werte und Empfehlungen bleiben.</p>
+          <p>Damit werden Plan, alle abgehakten Einnahmen und deine Erfahrungen mit Mitteln gelöscht{connOf(p.id) ? ', auf allen Geräten und im Abgleich' : ''}. Praxen, ärztliche Werte und Empfehlungen bleiben.</p>
           <div className="consent__more"><button type="button" className="btn" onClick={() => setAsk(false)}>Abbrechen</button>{isGuest() ? <p className="hint hint--left">Das geht nur am eigenen Gerät: Als Gast würde dabei der Abgleich neu angelegt.</p> : <button type="button" className="go" onClick={() => { setAsk(false); void wipeMedsAll(p.id); }}>Löschen und zurücknehmen</button>}</div>
         </div>
       )}
@@ -174,7 +175,8 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A3
     if (bad) { setTried(true); return; }
     const x: M.Med = { id: m?.id ?? D.newId(), name: name.trim(), created: m?.created ?? Date.now(), strength: strength.trim() || undefined, dose: dose.trim(), times: need ? [] : [...new Set(times.filter(Boolean))].sort(), days: need || !days.length || days.length === 7 ? undefined : [...days].sort(), need: need ? true : undefined, from, to: to || undefined, praxis, note: note.trim() || undefined, group: group === 'med' ? undefined : group,
       fuer: fuer.trim() ? { text: fuer.trim().slice(0, 600), src: fuerSrc || 'selbst' } : undefined, wirk: wirk.trim() || undefined, form: form.trim() || undefined, herst: herst.trim() || undefined, pzn: cleanPzn(pzn) ?? undefined, code: cleanCode(code) ?? undefined };
-    edit(p.id, (y) => M.putMed(y, x)); props.onClose();
+    // A381: Stichworte („Meine Erfahrung“) werden direkt gespeichert und bleiben beim Speichern des Plans erhalten
+    edit(p.id, (y) => M.putMed(y, { ...x, tags: m ? M.medOf(y, m.id)?.tags : undefined })); props.onClose();
   };
   const renew = !!m && from !== m.from && from > m.from;
   return (
@@ -222,6 +224,7 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A3
         {said && <p className="took" role="status"><Icon name="check" size={18} /> {said}</p>}
         {code && <p className="hint hint--left">Strichcode: {code}</p>}
       </details>
+      {m && <MedGood profile={p} med={M.medOf(p, m.id) ?? m} today={today} />}
       {tried && bad && <p className="hint hint--left" role="alert">Bitte Name, Menge je Einnahme und {need ? '' : 'mindestens eine Uhrzeit '}ausfüllen{to && to < from ? '; „Bis“ liegt vor „Seit“' : ''}.</p>}
       {!!m?.was?.length && <History rows={[...m.was].reverse().map((w) => ({ key: w.until, text: `${short(w.from)} bis ${short(w.until)}: ${M.planText(w)}`, praxis: M.praxisName(p, w.praxis) }))} />}
       {m && <button type="button" className="btn" onClick={() => { edit(p.id, (y) => M.dropMed(y, m.id)); props.onDropped(m); }}><Icon name="trash" size={16} /> Aus dem Plan entfernen</button>}

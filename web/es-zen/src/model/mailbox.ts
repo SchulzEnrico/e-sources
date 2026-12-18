@@ -6,7 +6,7 @@
  * - Angekommenes wird nie von selbst übernommen: Es steht in `waiting()` und öffnet erst auf Antippen die Vorschau (CD6).
  */
 import * as D from './data';
-import { BOX_DESC, BOX_INFO, BOX_INFO_TEXT, type Friend, type FriendArea, LOOK_MS, type Letter, markEnded, markGot, msgName, newMid, openLetter, planOf, sealLetter } from './friends';
+import { BOX_DESC, BOX_INFO, BOX_INFO_TEXT, type Friend, type FriendArea, LOOK_MS, type Letter, linked, loseBox, markEnded, markGot, msgName, newMid, newShort, openLetter, openShort, planOf, sealLetter, sealShort, shortFind, shortHash, shortName } from './friends';
 import { isGuest } from './keep';
 import type { Share } from './share';
 import { current, update } from './store';
@@ -51,15 +51,23 @@ export async function ensureBox(pid: string): Promise<string | undefined> {
   const r = await gh(c.token, '/gists', { method: 'POST', body: JSON.stringify({ description: BOX_DESC, public: false, files: { [BOX_INFO]: { content: BOX_INFO_TEXT } } }) });
   if (!r.ok) throw new SyncError(`GitHub antwortet mit Fehler ${r.status}.`);
   const id = ((await r.json()) as GistJson).id;
-  setArea(pid, (a) => ({ ...(a ?? { list: [] }), box: id, boxAt: Date.now() }));
+  // A384: Gab es schon Freunde, kennen sie nur den alten Briefkasten – Hinweis im Fenster „Freunde“ (`needsAnswer`)
+  setArea(pid, (a) => ({ ...(a ?? { list: [] }), box: id, boxAt: Date.now(), ...(linked(a).length ? { boxNew: Date.now() } : {}) }));
   return id;
 }
-/** Abgleich zurückgenommen (CD: „löscht auch den Briefkasten“) */
-export async function dropBox(pid: string, token: string): Promise<void> {
-  const id = area(pid)?.box; if (!id) return;
-  try { await gh(token, `/gists/${id}`, { method: 'DELETE' }); } catch { /* später nicht mehr erreichbar – bleibt leer liegen */ }
-  setArea(pid, (a) => (a ? { ...a, box: undefined, boxAt: Date.now() } : a));
+/**
+ * Abgleich zurückgenommen (Doc A382: „Zurücknehmen des Abgleichs muss auch den Briefkasten löschen“). A384: aufgerufen beim
+ * Beenden des Abgleichs mit „… und Briefkasten löschen“ und beim Löschen des Profils. Ohne Netz bleibt er liegen (GitHub hat
+ * dann noch ein leeres oder abgelaufenes Gist); die Nummer verschwindet trotzdem aus dem Profil. `true` = bei GitHub gelöscht.
+ */
+export async function dropBox(pid: string, token: string): Promise<boolean> {
+  const id = area(pid)?.box; if (!id) return true;
+  let ok = false;
+  try { const r = await gh(token, `/gists/${id}`, { method: 'DELETE' }); ok = r.ok || r.status === 404; } catch { /* später nicht mehr erreichbar */ }
+  setArea(pid, (a) => { if (!a) return a; const { box: _b, boxNew: _n, ...x } = a; return { ...x, boxAt: Date.now() }; });
+  return ok;
 }
+export const hasBox = (pid: string): boolean => !!area(pid)?.box;
 
 // ---------------------------------------------------------------- Senden
 export async function sendTo(pid: string, friendId: string, share: Share): Promise<void> {
@@ -71,6 +79,37 @@ export async function sendTo(pid: string, friendId: string, share: Share): Promi
     const at = Date.now();
     await patch(c.token, box!, { [msgName(f.tag, newMid(at))]: { content: await sealLetter(f.key, { share, at }) } });
   });
+}
+
+// ---------------------------------------------------------------- A384 (Doc A382 C1): kurzer Code zwischen Freunden
+/** Kennzeichen an `from.mid`, damit `seen` keine Quittung anlegt */
+export const SHORT = 'kurz:';
+/** Legt die Kachel unter einem neuen Code in den eigenen Briefkasten und gibt den Code zurück */
+export async function sendShort(pid: string, share: Share): Promise<string> {
+  const c = connOf(pid);
+  if (!c || offline()) throw new SyncError('Einen kurzen Code gibt es erst mit eingerichtetem Abgleich.');
+  if (!linked(area(pid)).length) throw new SyncError('Einen kurzen Code können nur Menschen einlösen, mit denen du verbunden bist.');
+  return lock(pid, async () => {
+    const box = await ensureBox(pid);
+    const code = newShort(); const at = Date.now();
+    await patch(c.token, box!, { [shortName(await shortHash(code), newMid(at))]: { content: await sealShort(code, { share, at }) } });
+    return code;
+  });
+}
+export type ShortHit = { letter: Letter; from: { name: string; pid: string; friend: string; mid: string } };
+/** Sucht in den Briefkästen der verbundenen Freunde (ohne Anmeldung). null = nichts gefunden */
+export async function findShort(pid: string, code: string): Promise<ShortHit | null> {
+  if (offline()) throw new SyncError('Einen kurzen Code einlösen geht hier nicht (als Gast oder ohne Netz).');
+  const list = linked(area(pid)).filter((f) => f.gist);
+  if (!list.length) throw new SyncError('Einen kurzen Code kannst du nur von Menschen einlösen, mit denen du verbunden bist – und die dir schon etwas schicken können.');
+  const hash = await shortHash(code); const names: Record<string, string[]> = {}; const gists: Record<string, GistJson> = {};
+  for (const f of list) { const g = await readOpen(f.gist!); if (g) { gists[f.id] = g; names[f.id] = Object.keys(g.files); } }
+  for (const hit of shortFind(names, hash)) {
+    const f = list.find((x) => x.id === hit.friend)!;
+    const letter = await openShort(code, await textOf(gists[hit.friend]!.files[hit.name] ?? undefined));
+    if (letter) return { letter, from: { name: f.name, pid, friend: f.id, mid: SHORT + hit.mid } };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- Nachsehen
@@ -92,12 +131,13 @@ export async function lookNow(pid: string, force = false): Promise<void> {
   await lock(pid, async () => {
     const c = connOf(pid);
     const mineG = c && a.box ? await mineOf(c.token, a.box) : null;
-    const theirs: Record<string, string[]> = {}; const gists: Record<string, GistJson> = {};
+    const theirs: Record<string, string[]> = {}; const gists: Record<string, GistJson> = {}; const lost: string[] = [];
     for (const f of friends) {
       if (f.gone || !f.gist) continue;
       const g = await readOpen(f.gist);
-      if (g) { gists[f.id] = g; theirs[f.id] = Object.keys(g.files); } else theirs[f.id] = [];
+      if (g) { gists[f.id] = g; theirs[f.id] = Object.keys(g.files); } else { theirs[f.id] = []; lost.push(f.id); }
     }
+    if (lost.length) setArea(pid, (x) => loseBox(x, lost, at));
     const plan = planOf(area(pid), mineG ? Object.keys(mineG.files) : null, theirs, at);
     const found: Waiting[] = [];
     for (const r of plan.read) {
@@ -118,6 +158,7 @@ export async function lookNow(pid: string, force = false): Promise<void> {
 }
 /** Angesehen (übernommen oder nicht): nicht noch einmal anbieten; die Quittung geht beim nächsten Nachsehen los */
 export function seen(w: { pid: string; friend: string; mid: string }): void {
+  if (w.mid.startsWith(SHORT)) return; // A384: kurzer Code – keine Quittung, er läuft nach einem Tag ab
   setArea(w.pid, (a) => markGot(a, w.friend, w.mid));
   wait = wait.filter((x) => !(x.pid === w.pid && x.mid === w.mid)); ping();
   lastLook.delete(w.pid);

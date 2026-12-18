@@ -494,3 +494,6 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .friends__list { list-style: none; padding: 0; margin: 0; } .friends__list li { padding: 10px 12px; border-radius: 12px; } .friends__list li:nth-child(odd) { background: var(--soft, rgba(127,127,127,.08)); }
 .friends__list .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .friends__list .row .btn { min-height: 52px; }
 .friends__in { margin: 8px 0; }
+/* A384 (C1): kurzer Code groß und gut lesbar, Zeichen mit Abstand zum Diktieren */
+.shortcode { margin: 8px 0; } .shortcode__code { font-size: 2.2rem; font-weight: 700; letter-spacing: .18em; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0; user-select: all; }
+#get-short { font-size: 1.4rem; letter-spacing: .12em; text-transform: uppercase; }

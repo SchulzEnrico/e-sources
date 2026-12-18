@@ -12,7 +12,7 @@
  * Was mitgeht, entscheidet allein `shareOf` (share.ts) – nie Einträge, Profil, Gewohnheiten, Medikamente.
  * Die Freundesliste ist ein eigenes Feld im Profil (`friends`), wandert verschlüsselt im Abgleich mit, nie in Datei oder Ordner.
  */
-import { type Box, b64, readBox, seal, unb64, unseal } from './cipher';
+import { type Box, b64, makeSecret, readBox, seal, unb64, unseal } from './cipher';
 import { type Share, cleanShare } from './share';
 
 export const FRIEND_HASH = 'freund';
@@ -34,7 +34,7 @@ export interface Friend {
   /** die andere Seite hat die Freundschaft beendet */ ended?: number;
   /** angesehene Kacheln (Nummern) – daraus entstehen die Quittungen */ got?: string[];
 }
-export interface FriendArea { list: Friend[]; /** eigener Briefkasten */ box?: string; boxAt?: number; /** CD9: Hinweis „Verstanden“ */ told?: number }
+export interface FriendArea { list: Friend[]; /** eigener Briefkasten */ box?: string; boxAt?: number; /** A384: Briefkasten neu angelegt, obwohl es schon Freunde gab – bis „Verstanden“ */ boxNew?: number; /** CD9: Hinweis „Verstanden“ */ told?: number }
 
 // ---------------------------------------------------------------- Schlüssel und Marke
 const rnd = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -122,6 +122,13 @@ export const renameFriend = (a: FriendArea | undefined, id: string, name: string
 export const removeFriend = (a: FriendArea | undefined, id: string, at = Date.now()): FriendArea => edit(a, id, (x) => ({ id: x.id, name: '', key: '', tag: x.tag, made: x.made, changed: at, gone: at }), at);
 export const markGot = (a: FriendArea | undefined, id: string, mid: string, at = Date.now()): FriendArea => edit(a, id, (x) => ({ ...x, got: [...(x.got ?? []).filter((m) => m !== mid), mid].slice(-GOT_MAX) }), at);
 export const markEnded = (a: FriendArea | undefined, id: string, at = Date.now()): FriendArea => edit(a, id, (x) => ({ ...x, ended: at }), at);
+/**
+ * A384 (D1): Der Briefkasten der anderen Seite ist weg (sie hat ihn beim Beenden des Abgleichs gelöscht). Die Freundschaft bleibt,
+ * nur die Nummer fällt weg – Stand „kann dir noch nichts schicken“, bis sie ihren neuen Antwort-Code zeigt.
+ */
+export const loseBox = (a: FriendArea | undefined, ids: string[], at = Date.now()): FriendArea | undefined => (ids.length ? ids.reduce<FriendArea>((y, id) => edit(y, id, ({ gist: _g, ...x }) => x, at), a ?? { list: [] }) : a);
+/** A384: Mein Briefkasten ist neu – verbundene Freunde kennen nur den alten und brauchen meinen Antwort-Code noch einmal */
+export const needsAnswer = (a: FriendArea | undefined): boolean => !!a?.box && !!a.boxNew && linked(a).length > 0;
 
 /** Abgleich: je Freund die neuere Änderung; entfernt bleibt entfernt; angesehene Kacheln von beiden Seiten */
 export function mergeFriends(a: FriendArea | undefined, b: FriendArea | undefined): FriendArea | undefined {
@@ -135,18 +142,19 @@ export function mergeFriends(a: FriendArea | undefined, b: FriendArea | undefine
     by.set(f.id, gone ? { ...(n.gone ? n : old), gone } : { ...n, got: [...new Set([...(old.got ?? []), ...(n.got ?? [])])].slice(-GOT_MAX), ...(n.ended ?? old.ended ? { ended: n.ended ?? old.ended } : {}) });
   }
   const [nb, ob] = (b.boxAt ?? 0) > (a.boxAt ?? 0) ? [b, a] : [a, b];
-  return { list: [...by.values()], ...(nb.box ?? ob.box ? { box: nb.box ?? ob.box, boxAt: nb.box ? nb.boxAt : ob.boxAt } : {}), ...(Math.max(a.told ?? 0, b.told ?? 0) ? { told: Math.max(a.told ?? 0, b.told ?? 0) } : {}) };
+  const bn = nb.box ? nb.boxNew : nb.boxAt ? undefined : ob.boxNew;
+  return { list: [...by.values()], ...(nb.box ?? ob.box ? { box: nb.box ?? ob.box, boxAt: nb.box ? nb.boxAt : ob.boxAt } : {}), ...(bn ? { boxNew: bn } : {}), ...(Math.max(a.told ?? 0, b.told ?? 0) ? { told: Math.max(a.told ?? 0, b.told ?? 0) } : {}) };
 }
 export function cleanFriends(x: unknown): FriendArea | undefined {
   const o = x as Partial<FriendArea> | null;
   if (!o || typeof o !== 'object' || !Array.isArray(o.list)) return undefined;
   const list = o.list.filter((f): f is Friend => !!f && typeof f === 'object' && typeof f.id === 'string' && ID.test(f.id) && typeof f.tag === 'string' && /^[0-9a-f]{16}$/.test(f.tag) && typeof f.key === 'string')
     .map((f) => ({ ...f, name: String(f.name ?? '').slice(0, 40), made: Number(f.made) || 0, changed: Number(f.changed) || 0, ...(f.gist && GIST.test(f.gist) ? { gist: f.gist } : { gist: undefined }), got: Array.isArray(f.got) ? f.got.filter((m): m is string => typeof m === 'string').slice(-GOT_MAX) : undefined }));
-  return { list, ...(typeof o.box === 'string' && GIST.test(o.box) ? { box: o.box, boxAt: Number(o.boxAt) || 0 } : {}), ...(Number(o.told) ? { told: Number(o.told) } : {}) };
+  return { list, ...(typeof o.box === 'string' && GIST.test(o.box) ? { box: o.box, boxAt: Number(o.boxAt) || 0, ...(Number(o.boxNew) ? { boxNew: Number(o.boxNew) } : {}) } : {}), ...(Number(o.told) ? { told: Number(o.told) } : {}) };
 }
 
 // ---------------------------------------------------------------- Dateien im Briefkasten
-export type BoxFile = { kind: 'm' | 'r'; tag: string; mid: string } | { kind: 'bye'; tag: string };
+export type BoxFile = { kind: 'm' | 'r'; tag: string; mid: string } | { kind: 'bye'; tag: string } | { kind: 'c'; hash: string; mid: string };
 export const msgName = (tag: string, mid: string): string => `${tag}_m_${mid}.json`;
 export const gotName = (tag: string, mid: string): string => `${tag}_r_${mid}.json`;
 export const byeName = (tag: string): string => `${tag}_bye.json`;
@@ -154,7 +162,9 @@ export function nameOf(n: string): BoxFile | null {
   const m = /^([0-9a-f]{16})_(m|r)_([0-9a-z][\w-]{5,40})\.json$/.exec(n);
   if (m) return { kind: m[2] as 'm' | 'r', tag: m[1]!, mid: m[3]! };
   const b = /^([0-9a-f]{16})_bye\.json$/.exec(n);
-  return b ? { kind: 'bye', tag: b[1]! } : null;
+  if (b) return { kind: 'bye', tag: b[1]! };
+  const c = /^c_([0-9a-f]{16})_([0-9a-z][\w-]{5,40})\.json$/.exec(n);
+  return c ? { kind: 'c', hash: c[1]!, mid: c[2]! } : null;
 }
 const secretOf = (key: string) => ({ key, salt: 'freund', rounds: 1 });
 export interface Letter { share: Share; at: number }
@@ -178,7 +188,7 @@ export function planOf(a: FriendArea | undefined, mine: string[] | null, theirs:
   for (const f of list) {
     const there = theirs[f.id];
     if (!there || f.gone) continue;
-    const files = there.map(nameOf).filter((x): x is BoxFile => !!x && x.tag === f.tag);
+    const files = there.map(nameOf).filter((x): x is Exclude<BoxFile, { kind: 'c' }> => !!x && x.kind !== 'c' && x.tag === f.tag);
     if (files.some((x) => x.kind === 'bye') && !f.ended) plan.ended.push(f.id);
     const theyGot = new Set(files.filter((x) => x.kind === 'r').map((x) => (x as { mid: string }).mid));
     // meine Kacheln an f, die f quittiert hat: wegräumen
@@ -193,10 +203,53 @@ export function planOf(a: FriendArea | undefined, mine: string[] | null, theirs:
   for (const n of mineSet) {
     const x = nameOf(n);
     if (!x) continue;
+    if (x.kind === 'c') { if (at - timeOfMid(x.mid) > CODE_MS) plan.drop.push(n); continue; } // A384: kurzer Code nach einem Tag weg
     const f = byTag.get(x.tag);
     if (x.kind === 'bye') { if (f && !f.gone) plan.drop.push(n); else if (f?.gone && at - f.gone > KEEP_MS) plan.drop.push(n); continue; }
     if (!f || f.gone || at - timeOfMid(x.mid) > KEEP_MS) { if (!plan.drop.includes(n)) plan.drop.push(n); }
   }
   if (mine !== null) for (const f of list) if (f.gone && at - f.gone <= KEEP_MS && !mineSet.has(byeName(f.tag))) plan.write.push({ name: byeName(f.tag), friend: f.id });
   return plan;
+}
+
+// ---------------------------------------------------------------- A384 (Doc A382 C1): kurzer Code zwischen Freunden
+/**
+ * „K7P-4QX“ zum Diktieren, z. B. am Telefon. Ohne Server gibt es kein Verzeichnis: Der Code sagt nicht, wo die Kachel liegt.
+ * Deshalb sucht die andere Seite nur in den Briefkästen der Menschen, mit denen sie verbunden ist (die Nummern kennt nur sie).
+ * Datei `c_<Prüfsumme des Codes>_<Nummer>.json`, verschlüsselt mit einem Schlüssel aus dem Code (PBKDF2, eigenes Salz) – GitHub
+ * und alle ohne Code sehen nur Zeichen. Gilt einen Tag, mehrere Freunde können ihn einlösen; danach räumt `planOf` ihn weg.
+ */
+export const CODE_MS = 86_400_000;
+/** ohne 0/O, 1/I/L, damit man sich nicht verhört oder verliest */
+export const CODE_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const CODE_ROUNDS = 150_000;
+export function newShort(): string {
+  const r = rnd(6); const t = [...r].map((x) => CODE_ABC[x % CODE_ABC.length]).join('');
+  return `${t.slice(0, 3)}-${t.slice(3)}`;
+}
+/** Getipptes oder Diktiertes → „K7P-4QX“: Groß- und Kleinschreibung, Leerzeichen und Striche egal; sonst null */
+export function shortOf(text: string): string | null {
+  const t = text.toUpperCase().replace(/[\s\-–—_.]/g, '');
+  if (t.length !== 6 || [...t].some((c) => !CODE_ABC.includes(c))) return null;
+  return `${t.slice(0, 3)}-${t.slice(3)}`;
+}
+export async function shortHash(code: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`es-zen-code:${code}`)));
+  return [...h.slice(0, 8)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+export const shortName = (hash: string, mid: string): string => `c_${hash}_${mid}.json`;
+export async function sealShort(code: string, l: Letter): Promise<string> {
+  const s = await makeSecret(code, undefined, CODE_ROUNDS);
+  return JSON.stringify(await seal(s, JSON.stringify(l), { saved: new Date(l.at).toISOString(), from: '' }));
+}
+export async function openShort(code: string, text: string): Promise<Letter | null> {
+  const box = readBox(text); if (!box) return null;
+  const t = await unseal(await makeSecret(code, box.salt, box.rounds), box); if (t === null) return null;
+  try { const x = JSON.parse(t) as { share?: unknown; at?: unknown }; const share = cleanShare(x.share); return share ? { share, at: Number(x.at) || 0 } : null; } catch { return null; }
+}
+/** Wo liegt die Kachel zu diesem Code? Nur in Briefkästen verbundener Freunde, nur nicht abgelaufen; die neueste zuerst */
+export function shortFind(names: Record<string, string[]>, hash: string, at = Date.now()): { friend: string; name: string; mid: string }[] {
+  const out: { friend: string; name: string; mid: string }[] = [];
+  for (const [friend, list] of Object.entries(names)) for (const n of list) { const x = nameOf(n); if (x?.kind === 'c' && x.hash === hash && at - timeOfMid(x.mid) <= CODE_MS) out.push({ friend, name: n, mid: x.mid }); }
+  return out.sort((a, b) => timeOfMid(b.mid) - timeOfMid(a.mid));
 }

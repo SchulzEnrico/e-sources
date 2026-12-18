@@ -45,7 +45,7 @@ import { FreshBar } from './ui/FreshBar';
 import { FolderBar, FolderSheet } from './ui/FolderSheet';
 import { SyncBar, SyncSheet } from './ui/SyncSheet';
 import { ScanAll, ScanBar } from './ui/ScanAll';
-import { FriendsSheet } from './ui/Friends';
+import { FriendLinkSheet, FriendsSheet, useFriendLink } from './ui/Friends';
 import { seen } from './model/mailbox';
 import { GET_SUB, GET_TITLE, GetShare } from './ui/GetShare';
 import { TileButton, TileEdit, TileMenu } from './ui/TileMenu';
@@ -58,7 +58,7 @@ import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from 
 import { askedGuest, justLeft } from './model/guest';
 import { isGuest } from './model/keep';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get' } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
@@ -107,6 +107,7 @@ export default function App() {
   const [joining, setJoining] = useState(false); const [legal, setLegal] = useState(false); const [guesting, setGuesting] = useState(false);
   const guest = useGuest(); // A376: Gast-Sitzung am fremden Gerät
   const [received, dropReceived] = useReceived(); // A378: geteilte Kachel (Link oder Datei)
+  const [friendLink, dropFriendLink] = useFriendLink(); // A384: Freundes-Code, von der Kamera-App in Safari geöffnet
   const [held, setHeld] = useState(false); // „Als Gast übernehmen“: Vorschau wartet, bis die Gast-Sitzung steht
   useLayoutEffect(() => {
     const r = document.documentElement;
@@ -133,6 +134,7 @@ export default function App() {
       <OutAskHost />
       {received && (!held || guest) && <ReceiveSheet state={state} share={received} onClose={() => { if (received.from) seen(received.from); setHeld(false); dropReceived(); }} onGuest={() => setHeld(true)} />}
       {received && held && !guest && <GuestSheet onClose={() => setHeld(false)} />}
+      {friendLink && !received && <FriendLinkSheet profile={profile} invite={friendLink} onClose={dropFriendLink} />}
       {!guest && justLeft() ? <LeftPage /> : !guest && askedGuest() ? <GuestPage /> : profile ? <Day key={profile.id} state={state} profile={profile} /> : (
         <main className="pad pad--start">
           <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><GuideButton size={20} /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
@@ -357,8 +359,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
       {open?.kind === 'share' && <ShareSheet state={state} profile={profile} tiles={open.tiles} onClose={close} onBack={open.tiles.length === 1 ? () => setOpen({ kind: 'tile', tile: open.tiles[0]! }) : undefined} />}
       {open?.kind === 'shares' && <ManyShareSheet state={state} profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen(kind === 'privacy' || kind === 'getshare' || kind === 'friends' ? { kind, from: 'menu' } : { kind })} />}
-      {open?.kind === 'getshare' && <GetShare pid={profile.id} onFriends={() => setOpen({ kind: 'friends', from: 'get' })} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : undefined} />}
-      {open?.kind === 'friends' && <FriendsSheet profile={profile} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : open.from === 'get' ? () => setOpen({ kind: 'getshare' }) : undefined} />}
+      {open?.kind === 'getshare' && <GetShare pid={profile.id} onFriends={(start) => setOpen({ kind: 'friends', from: 'get', start })} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : undefined} />}
+      {open?.kind === 'friends' && <FriendsSheet profile={profile} start={open.start} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : open.from === 'get' ? () => setOpen({ kind: 'getshare' }) : undefined} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'body' && <BodySetup profile={profile} onClose={close} />}
       {open?.kind === 'vital' && <VitalSheet profile={profile} kind={open.of} vital={open.vital} day={day} today={today} onClose={close} onSaved={(id) => { close(); setFresh(id); }} onDeleted={(v) => { close(); setVGone(v); window.clearTimeout(vT.current); vT.current = window.setTimeout(() => setVGone(null), 2000); }} />}

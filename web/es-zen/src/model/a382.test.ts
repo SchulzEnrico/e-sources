@@ -128,7 +128,7 @@ describe('A382 A: Fenster „Geteilte Kachel“ – einfügen oder scannen (KT2,
 describe('A382 Leitfaden: Hilfe und Rundgang', () => {
   it('neues Fenster hat einen Ort, jeder Weg ein Thema; Rundgang „Tag“ zeigt den Knopf', () => {
     expect(G.PLACES['Geteilte Kachel holen']).toBeTruthy();
-    expect(G.topicsAt('Geteilte Kachel holen').map((t) => t.id)).toEqual(['gk-link', 'gk-scan', 'gk-pic', 'gk-friends']);
+    expect(G.topicsAt('Geteilte Kachel holen').map((t) => t.id)).toEqual(['gk-link', 'gk-scan', 'gk-pic', 'gk-friends', 'gk-short']); // A384: kurzer Code
     expect(G.TOURS['p:tag']).toContain('ein-get');
     expect(G.TOURS['p:tag'].indexOf('ein-get')).toBeLessThan(G.TOURS['p:tag'].indexOf('ein-code'));
     for (const id of ['rc-app', 'rc-steps', 'mn-paste', 'sh-qr', 'code-live']) expect(G.topicOf(id)?.what ?? '').not.toBe('');

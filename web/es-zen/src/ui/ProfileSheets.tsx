@@ -16,7 +16,7 @@ import { type Cat, CATS, de } from '../model/units';
 import { type FromES, fromES } from '../model/esources';
 import { clearProfileDrafts } from './drafts';
 import { AccentPick, Avatar, AvatarPick } from './Looks';
-import { disconnect } from '../model/sync';
+import { connOf, disconnect } from '../model/sync';
 import { HoldPlan } from './Books';
 import { GoodFind } from './Good';
 import { askGuide } from './guideTools';
@@ -149,7 +149,7 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
         <div className="ask" role="group" aria-label="Profil wirklich löschen?">
           <p>„{p.name}“ mit {p.entries.length} {p.entries.length === 1 ? 'Eintrag' : 'Einträgen'} löschen? Das lässt sich nicht zurückholen. Sichere vorher eine Datei, wenn du unsicher bist.</p>
           <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button>
-          <button type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); disconnect(p.id); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
+          <button type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); { const t = connOf(p.id)?.token; if (t) void M.dropBox(p.id, t); } /* A384: Briefkasten mit löschen */ disconnect(p.id); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
         </div>
       ) : <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" size={18} /> Dieses Profil löschen …</button>}
     </Sheet>

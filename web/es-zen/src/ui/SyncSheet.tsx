@@ -1,5 +1,5 @@
 /** A356 (F-282, G3/P3): Abgleich einrichten und ansehen – Schlüssel, Kennwort, danach läuft alles von selbst. */
-import { lookNow } from '../model/mailbox';
+import { dropBox, hasBox, lookNow } from '../model/mailbox';
 import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { SIGNUP_URL, loadGist } from '../../../src/workspace/gist';
@@ -111,6 +111,9 @@ export function SyncBar(props: { pid: string; onSetup: () => void }) {
   );
 }
 
+/** A384: Text im Fenster „Abgleich beenden?“, wenn es einen Briefkasten für Freunde gibt */
+export const BOX_END = 'Du hast einen Briefkasten für Freunde. „Beenden und Briefkasten löschen“ löscht ihn bei GitHub mit allem, was darin noch nicht abgeholt ist. Nur wählen, wenn du auf keinem anderen Gerät mehr abgleichst. Deine Freunde bleiben verbunden, sehen aber „kann dir noch nichts schicken“, bis du ihnen deinen neuen Antwort-Code zeigst.';
+
 function Connected({ profile: p, st }: { profile: Profile; st: Y.SyncState }) {
   const c = Y.connOf(p.id);
   const [pass, setPass] = useState(''); const [said, setSaid] = useState(''); const [sure, setSure] = useState(false); const [round, setRound] = useState(0);
@@ -130,7 +133,11 @@ function Connected({ profile: p, st }: { profile: Profile; st: Y.SyncState }) {
       <button type="button" className="btn btn--wide" onClick={() => void navigator.clipboard.writeText(c?.token ?? '').then(() => say('Schlüssel kopiert ✓'), () => say('Kopieren geht in diesem Browser nicht.'))}><Icon name="copy" size={18} /> Schlüssel kopieren</button>
       <p className="hint hint--left" role="status">{said}</p>
       <details className="more"><summary>Neues Kennwort festlegen</summary><p className="hint hint--left">Das geht auch, wenn du das alte vergessen hast. Deine anderen Geräte fragen danach einmal nach dem neuen.</p><NewPassword key={round} go="Neues Kennwort verwenden" run={async (x) => { await Y.newPassword(p.id, x); setRound(round + 1); say('Neues Kennwort gilt ✓'); }} /></details>
-      {sure ? <div className="ask" role="group" aria-label="Abgleich beenden?"><p>Auf diesem Gerät bleibt alles stehen, es gleicht nur nicht mehr ab. Das Gist in deinem GitHub-Konto bleibt, bis du es dort löschst.</p><button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Weiter abgleichen</button><button type="button" className="btn" onClick={() => Y.disconnect(p.id)}>Beenden</button></div>
+      {sure ? <div className="ask" role="group" aria-label="Abgleich beenden?" data-fb="Abgleich beenden"><p>Auf diesem Gerät bleibt alles stehen, es gleicht nur nicht mehr ab. Das Gist in deinem GitHub-Konto bleibt, bis du es dort löschst.</p>
+        {/* A384 (Doc A382, D1): Zurücknehmen des Abgleichs löscht auch den Briefkasten – aber nur auf Wunsch, andere Geräte brauchen ihn vielleicht noch */}
+        {hasBox(p.id) && <p className="hint hint--left">{BOX_END}</p>}
+        <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Weiter abgleichen</button><button type="button" className="btn" onClick={() => Y.disconnect(p.id)}>Beenden</button>
+        {hasBox(p.id) && <button type="button" className="btn" onClick={() => { const t = c?.token; void (t ? dropBox(p.id, t) : Promise.resolve(false)).finally(() => Y.disconnect(p.id)); }}>Beenden und Briefkasten löschen</button>}</div>
         : <button type="button" className="btn btn--wide" onClick={() => setSure(true)}><Icon name="close" size={18} /> Abgleich auf diesem Gerät beenden …</button>}
     </>
   );

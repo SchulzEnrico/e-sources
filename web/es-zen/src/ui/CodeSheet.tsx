@@ -7,6 +7,9 @@ import { Icon } from '../../../src/components/Icon';
 import { cleanCode, codeProblem, showCode } from '../model/barcode';
 import * as D from '../model/data';
 import { askOff, OFF_CREDIT, OFF_NAME, type OffFood, offWhy } from '../model/openFood';
+import { isGuest } from '../model/keep';
+import { LiveScan } from './LiveScan';
+import { canLive } from './scan';
 import { Sheet } from './Sheet';
 
 export function CodeSheet(props: { state: D.State; profile: D.Profile; cat: 'essen' | 'trinken'; onBack?: () => void; onClose: () => void;
@@ -16,6 +19,8 @@ export function CodeSheet(props: { state: D.State; profile: D.Profile; cat: 'ess
   const [tried, setTried] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [look, setLook] = useState<{ busy?: 'foto' | 'off'; msg: string }>({ msg: '' });
+  const [live, setLive] = useState(false);
+  const cam = canLive();
   const shot = useRef<HTMLInputElement>(null);
   const pick = useRef<HTMLInputElement>(null);
   const found = code ? D.foodByCode(props.state, code) : undefined;
@@ -51,9 +56,12 @@ export function CodeSheet(props: { state: D.State; profile: D.Profile; cat: 'ess
     <Sheet place="Strichcode" title="Strichcode" sub="Wiederfinden oder neu anlegen" onClose={props.onClose} onBack={props.onBack}>
       <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void chosen(e)} />
       <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => void chosen(e)} />
-      <button type="button" className="shoot" aria-busy={look.busy === 'foto'} onClick={() => !look.busy && shot.current?.click()}><Icon name="barcode" size={26} /><span><b>{look.busy === 'foto' ? 'Wird gelesen …' : code ? 'Anderen Strichcode fotografieren' : 'Strichcode fotografieren'}</b><small>Nah heran, die Striche ganz im Bild. Das Foto bleibt auf deinem Gerät und wird nicht gespeichert.</small></span></button>
-      <button type="button" className="btn btn--wide" aria-disabled={!!look.busy} onClick={() => !look.busy && pick.current?.click()}><Icon name="image" size={18} /> <span>Bild oder Screenshot wählen<small className="soft">zum Beispiel ein Foto, das du schon gemacht hast</small></span></button>
-      <p className="looked" role="status">{look.msg}</p>
+      {live ? <LiveScan onCode={(c) => { setLive(false); take(c, 'Gelesen:'); }} onEnd={(m) => { setLive(false); setLook({ msg: m ?? '' }); }} /> : (<>
+        {cam && <button type="button" className="shoot" aria-disabled={!!look.busy} onClick={() => { if (look.busy) return; setCode(null); setLook({ msg: '' }); setLive(true); }}><Icon name="barcode" size={26} /><span><b>{code ? 'Anderen Strichcode mit der Kamera lesen' : 'Strichcode mit der Kamera lesen'}</b><small>{isGuest() ? 'Live, ohne Foto. Als Gast: Fragt der Browser, wähle „Nur dieses Mal“, sonst merkt er sich die Freigabe.' : 'Live, ohne Foto – liest von selbst. Das Bild bleibt auf dem Gerät.'}</small></span></button>}
+        <button type="button" className={cam ? 'btn btn--wide' : 'shoot'} aria-busy={look.busy === 'foto'} onClick={() => !look.busy && shot.current?.click()}><Icon name={cam ? 'catPhoto' : 'barcode'} size={cam ? 18 : 26} /> <span>{cam ? '' : <b>{look.busy === 'foto' ? 'Wird gelesen …' : code ? 'Anderen Strichcode fotografieren' : 'Strichcode fotografieren'}</b>}{cam && (look.busy === 'foto' ? 'Wird gelesen …' : 'Strichcode fotografieren')}<small className={cam ? 'soft' : undefined}>Nah heran, die Striche ganz im Bild. Das Foto bleibt auf deinem Gerät und wird nicht gespeichert.</small></span></button>
+        <button type="button" className="btn btn--wide" aria-disabled={!!look.busy} onClick={() => !look.busy && pick.current?.click()}><Icon name="image" size={18} /> <span>Bild oder Screenshot wählen<small className="soft">zum Beispiel ein Foto, das du schon gemacht hast</small></span></button>
+      </>)}
+      {!live && <p className="looked" role="status">{look.msg}</p>}
       <form noValidate onSubmit={submit}>
         <label className="field">Oder die Ziffern unter den Strichen eintippen<input value={typed} onChange={(e) => { setTyped(e.target.value); setCode(null); }} inputMode="numeric" autoComplete="off" enterKeyHint="go" placeholder="z. B. 4 337256 949842" aria-invalid={tried && !!problem} /></label>
         {tried && problem && <p className="err" role="alert">{problem}</p>}

@@ -8,7 +8,7 @@ import { cleanCode, findCodes, grayOf } from '../model/barcode';
 type Detector = { detect: (src: ImageBitmapSource) => Promise<{ rawValue: string }[]> };
 type DetectorClass = new (o: { formats: string[] }) => Detector;
 
-async function native(bmp: ImageBitmap): Promise<string[]> {
+async function native(bmp: ImageBitmapSource): Promise<string[]> {
   const D = (globalThis as unknown as { BarcodeDetector?: DetectorClass }).BarcodeDetector;
   if (!D) return [];
   try {
@@ -36,4 +36,19 @@ export async function readCodes(file: Blob): Promise<string[]> {
     }
     return [];
   } finally { bmp.close(); }
+}
+
+/** A377: Kann dieser Browser die Kamera live zeigen? (nur über https bzw. localhost) */
+export const canLive = (): boolean => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && globalThis.isSecureContext !== false;
+
+/** A377: ein Bild aus der laufenden Kamera lesen – verkleinert auf höchstens 1000 Punkte, nichts wird gespeichert */
+export async function readFrame(v: HTMLVideoElement, c: HTMLCanvasElement): Promise<string[]> {
+  const k = Math.min(1, 1000 / Math.max(v.videoWidth, v.videoHeight));
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  if (!c.width || !c.height) return [];
+  const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.drawImage(v, 0, 0, c.width, c.height);
+  const fast = await native(c);
+  if (fast.length) return fast;
+  return findCodes(grayOf(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height), c.width, c.height, 48);
 }

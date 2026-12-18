@@ -157,3 +157,17 @@ export function grayOf(rgba: ArrayLike<number>, w: number, h: number): Uint8Arra
   for (let i = 0; i < w * h; i++) g[i] = Math.round(0.3 * rgba[4 * i]! + 0.59 * rgba[4 * i + 1]! + 0.11 * rgba[4 * i + 2]!);
   return g;
 }
+
+/**
+ * A377 (F-282, N2): Live-Kamera – eine Nummer gilt erst, wenn `need` Bilder hintereinander denselben Code zeigen
+ * (lieber nichts als eine falsche Nummer). Bilder ohne Code dazwischen stören nicht, ein anderer Code fängt neu an.
+ */
+export function steady(need = 2): (codes: readonly string[]) => string | null {
+  let last = '', n = 0;
+  return (codes) => {
+    const c = codes[0];
+    if (!c) return null;
+    n = c === last ? n + 1 : 1; last = c;
+    return n >= need ? c : null;
+  };
+}

@@ -22,6 +22,8 @@ const VOL: [RegExp, number][] = [
   [/wein\b|riesling|merlot|chardonnay|rosé/i, 12], [/likör|baileys/i, 20], [/schnaps|wodka|vodka|\bgin\b|\brum\b|whisk|\bkorn\b|tequila|cognac|weinbrand|obstler|grappa|ouzo|raki\b/i, 38], [/cocktail|long ?drink|mojito|caipirinha/i, 10],
 ];
 export const volOf = (name: string): number => VOL.find(([r]) => r.test(name))?.[1] ?? 0;
+/** A377: Steht am eigenen Produkt ein Alkoholgehalt, gilt er (bei „< 0,5“ gerechnet mit 0,5 – lieber zu viel als zu wenig); sonst die Schätzung aus dem Namen */
+export const volFor = (s: S, name: string, ref?: string): number => { const f = ref ? s.foods.find((x) => x.id === ref) : undefined; return f?.vol ? f.vol.v : volOf(name); };
 // mg Koffein je ml: BfR (Kaffee, Espresso, Schwarztee, Cola, Energydrink) und AGES (Grüntee, Eistee); Cappuccino und Latte mit einem Espresso zu 30 ml
 const KOFF: [RegExp, number][] = [
   [/koffeinfrei|entkoffeiniert|ohne koffein|malzkaffee|getreidekaffee/i, 0], [/espresso|ristretto/i, 80 / 60], [/cappuccino|flat white/i, 40 / 180], [/latte/i, 40 / 300], [/kaffee|coffee/i, 90 / 200],
@@ -36,18 +38,20 @@ function partsIn(s: S, e: D.Entry): { name: string; ref?: string; ml: number | n
   const mixed = e.dish ?? s.foods.find((f) => f.id === e.ref)?.dish;
   const inside = (l: D.Piece[], meal: boolean) => l.filter((x) => x.wet).map((x) => ({ name: x.name!, ref: x.ref, ml: x.grams, meal }));
   return [
-    ...(mixed ? inside(D.partsOf(s, e.ref, D.gramsOf(s, e), adds, e).slice(0, mixed.parts.length), e.cat === 'essen') : e.cat === 'trinken' ? [{ name: e.name, ref: e.ref, ml: total === null ? null : (total * Math.max(0, 100 - share)) / 100 }] : []),
+    ...(mixed ? inside(D.partsOf(s, e.ref, D.gramsOf(s, e), adds, e).slice(0, mixed.parts.length), e.cat === 'essen') : e.cat === 'trinken' ? [{ name: e.name, ref: e.ref, ml: total === null ? null : (total * Math.max(0, 100 - share)) / 100 }] : declared(s, e.ref) ? [{ name: e.name, ref: e.ref, ml: D.gramsOf(s, e) }] : []),
     ...adds.flatMap((a) => { const sub = s.foods.find((f) => f.id === a.ref && f.dish); if (sub) return inside(D.partsOf(s, undefined, total, [a]).slice(1), sub.cat === 'essen'); const one = a.part === undefined ? (a.unit === 'ml' ? 1 : (D.foodInfo(s, a.ref)?.gram(a.unit ?? '') ?? null)) : null; return [{ name: a.name, ref: a.ref, ml: a.part !== undefined ? (total === null ? null : (total * a.part) / 100) : one === null ? null : one * (a.amount ?? 0) }]; }),
   ];
 }
 const DRINKS = new Set(['essen', 'trinken']);
+/** A377: Essen mit Alkohol laut Packung (z. B. Weinbrandbohnen) zählt – anders als Wein in einer selbst gekochten Soße */
+function declared(s: S, ref: string | undefined): boolean { const f = ref ? s.foods.find((x) => x.id === ref) : undefined; return !!f && !f.dish && (f.vol?.v ?? 0) > 0; }
 /** Was ein Eintrag unter „Essen“ oder „Trinken“ an Alkohol und Koffein enthält */
 export function fromEntry(s: S, e: D.Entry): Use[] {
   if (!DRINKS.has(e.cat)) return [];
   const parts = partsIn(s, e); const at = { id: e.id, day: e.day, time: e.time, name: e.name, drink: true as const };
   // Wein in der Soße zählt nicht (Enrico 17.12. 19:21): Wie viel nach dem Kochen übrig ist, lässt sich nicht bestimmen. Gemischte Getränke zählen.
-  const alk = parts.filter((x) => !x.meal && volOf(x.name) > 0); const out: Use[] = [];
-  if (alk.length) out.push({ ...at, group: 'alk', g: alk.some((x) => x.ml === null) ? null : alk.reduce((a, x) => a + grams(x.ml!, volOf(x.name)), 0) });
+  const alk = parts.filter((x) => !x.meal && volFor(s, x.name, x.ref) > 0); const out: Use[] = [];
+  if (alk.length) out.push({ ...at, group: 'alk', g: alk.some((x) => x.ml === null) ? null : alk.reduce((a, x) => a + grams(x.ml!, volFor(s, x.name, x.ref)), 0) });
   const own = D.entryExtras(s, e).find((x) => x.id === 'koffein' && x.unit === 'mg')?.v;
   const mg = own ?? parts.reduce((a, x) => a + (x.ml ?? 0) * (KOFF.find(([r]) => r.test(x.name))?.[1] ?? 0), 0);
   if (mg >= 1) out.push({ ...at, group: 'koff', mg });

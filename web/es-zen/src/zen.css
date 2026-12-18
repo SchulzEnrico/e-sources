@@ -454,3 +454,10 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .guestbar__row .btn { flex: none; min-height: 48px; }
 .guestqr { display: flex; justify-content: center; margin: 8px 0; } .guestqr svg { border-radius: 8px; }
 .guestqr__url { text-align: center; font-size: 13px; color: var(--muted); word-break: break-all; margin: 0 0 6px; }
+
+/* A377: Knopf „Als Gast“ bzw. „Abmelden“ im Kopf des Menüs, vor Fragezeichen und Feedback */
+.pad__head .gs-head { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 22px; padding: 4px 14px; white-space: nowrap; font-weight: 600; }
+.pad__head .gs-head + .gd-open { margin-left: 0; }
+@media (max-width: 350px) { .pad__head .gs-head { padding-inline: 10px; gap: 4px; } }
+.live__view { position: relative; overflow: hidden; border-radius: 18px; background: #000; aspect-ratio: 4 / 3; max-height: 52vh; margin-inline: auto; } .live video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.live__frame { position: absolute; inset: 28% 8%; border: 3px solid rgba(var(--accent-rgb), 0.95); border-radius: 12px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); pointer-events: none; }

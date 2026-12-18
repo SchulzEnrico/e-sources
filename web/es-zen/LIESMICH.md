@@ -24,7 +24,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/post.ts` | Feedback von selbst in den Ordner (A368): eigenes Gist „ES-zen Feedback“, je Meldung eine Datei, Quittung, Ablage als Text und Bilder |
 | `src/model/stats.ts` | Auswertung je Zeitraum und Kategorie – eine Rechnung für Überblick, Bericht und Tabellen |
 | `src/model/pdf.ts`, `report.ts` | eigener kleiner PDF-Schreiber (Open Sans eingebettet) und die Berichte |
-| `src/model/table.ts` | CSV je Kategorie, mehrere als ZIP |
+| `src/model/table.ts` | CSV je Kategorie, mehrere als ZIP; Medikamente (A377) als Plan und Einnahmen, nur mit Einwilligung und angetippt |
 | `src/model/label.ts` | Text der Nährwerttabelle → Werte (mehrere Lesarten, Abgleich mit der Energie); `rowsOf` verbindet Name und Wert nach ihrer Lage auf dem Foto |
 | `src/model/labelExtras.ts` | Vitamine, Mineralstoffe, Spurenelemente, Fette, Koffein aus demselben Text; Gegenprobe über % NRV |
 | `src/model/fresh.ts` | Erkennt eine neu veröffentlichte Fassung. Fragt mit Zusatz in der Adresse, weil `sw.js` „./“ sonst aus dem Speicher beantwortet |
@@ -51,12 +51,14 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/barcode.ts` | Strichcode (A371): EAN-13, EAN-8, UPC-A aus Graustufen lesen, ohne Bibliothek; Prüfziffer, Eintippen. Prüffälle in `model/testdata/` (Ausschnitte aus dem Dosenfoto) |
 | `src/model/openFood.ts` | Open Food Facts: Abfrage nur auf Antippen, Antwort → Werte je 100 g/ml, Hinweis auf Lizenz (ODbL) |
 | `src/ui/scan.ts`, `src/ui/CodeSheet.tsx` | Strichcode aus einem Foto (erst `BarcodeDetector` des Browsers, sonst `findCodes`), Fenster „Strichcode“ |
+| `src/ui/LiveScan.tsx` | Strichcode live mit der Kamera (A377): `readFrame` in `scan.ts`, `steady` in `barcode.ts` (zwei gleiche Bilder hintereinander), Kamera aus nach dem Lesen, beim Beenden, Schließen und im Hintergrund |
 | `src/ui/ReportSheet.tsx` | „Was soll in den Bericht?“ (A372): Auswahl vor Bericht, Tagesbericht und Arzttermin; Medikamente und Gewohnheiten einzeln |
 | `src/model/soll.ts`, `sollData.ts`, `src/ui/Soll.tsx` | Ringe zum Soll (A373, Doc A372 F1–F10): Standard mit Quelle, eigenes Ziel, ärztlich festgelegt; Ring, Fenster „Soll und Grenzen“, Schalter |
 | `src/model/pin.ts`, `src/ui/Pin.tsx` | PIN für Workbooks (A374, W7): Prüfwert im Profil (`pin`), entsperrt nur im Arbeitsspeicher, Sperre nach 60 s im Hintergrund, Wartezeit nach falschen Versuchen (`esource.zen.pin.v1`, je Gerät) |
 | `src/model/meds.ts`, `src/ui/Meds.tsx` | Medikamente, Meine Praxen, Empfehlungen ohne Zahl (A375, Doc A374 M1–M11): Einwilligung, Plan mit Verlauf, Einnahmen, Widerspruch zweier Praxen, Kalender-Datei (.ics), Prüfen und Zusammenführen |
 | `src/model/keep.ts` | Speicher-Baustein (A376): am eigenen Gerät der Browser-Speicher, als Gast nur der Arbeitsspeicher. Nie direkt `localStorage` (prüft `guest.test.ts`; Ausnahme `esources.ts`, nur lesen) |
-| `src/model/guest.ts`, `src/ui/Guest.tsx`, `src/ui/out.ts` | Gast-Modus (A376, Doc A376 G1–G13): Anmelden, Senden nach 3 s, automatisch abmelden, Abmelden ohne Spuren, Gast-Leiste, `?gast` und `?abgemeldet`, QR-Code; `out.ts` ist der einzige Weg für Dateien (als Gast nur nach Rückfrage) |
+| `src/model/guest.ts`, `src/ui/Guest.tsx`, `src/ui/out.ts` | Gast-Modus (A376, Doc A376 G1–G13): Anmelden, Senden nach 3 s, automatisch abmelden, Abmelden ohne Spuren, Gast-Leiste, `?gast` und `?abgemeldet`, QR-Code; `out.ts` ist der einzige Weg für Dateien (als Gast nur nach Rückfrage). Im Menü sitzt der Knopf „Als Gast“ bzw. „Abmelden“ im Kopf (`head` an `Sheet`, A377) |
+| `src/ui/Sheet.tsx` | Fenster wie die Pads: X oben links, Fragezeichen und Feedback rechts; `head` setzt einen Knopf davor (A377: „Als Gast“ im Menü) |
 | `src/ui/Charts.tsx` | Kartenkopf und Grafiken für Überblick, Überblick je Workbook und Arzttermin |
 | `src/ui/` | Scrollrad, Umschalt-Rad, Textfeld mit Einsprechen, Fenster |
 
@@ -105,6 +107,8 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Anteile (`SHARES` in `units.ts`): Drittel sind als 0,333 und 0,667 gespeichert, `qty` schreibt sie als „1/3“ und „2/3“. Neue Einheiten zum Zählen gehören auch in `SHARE_OF`.
 - Das Hilfsangebot „Wenn es zu viel wird“ bleibt immer im Menü.
 - Strichcode (A371): `food.code` nur mit gültiger Prüfziffer (`cleanCode`), 8 oder 13 Ziffern, UPC-A mit führender 0; Gerichte haben keinen. Ein Code gehört zu genau einem Produkt (`foodByCode`). Ein Code gilt beim Lesen erst, wenn mindestens zwei Linien ihn gleich lesen: lieber nichts als eine falsche Nummer.
+- Alkohol am Produkt (A377): `food.vol` (% vol, `lt` = „<“) geht in `volFor` vor `volOf(name)`; „< 0,5“ zählt mit 0,5. Essen zählt nur mit `vol` laut Packung (`declared`), nie als Zutat eines Gerichts (`meal`). Wer Alkohol aus Namen liest, nimmt `volFor`, nie `volOf` direkt. `cleanFoods` lässt nur 0 bis 100 durch.
+- Live-Kamera (A377): Das Kamerabild bleibt im Arbeitsspeicher – nie in `keep`, Datei oder Netz (prüft `a377.test.ts`). Jeder Weg aus `LiveScan` muss die Spuren der Kamera stoppen (`getTracks().forEach(stop)`). Gilt nur mit zwei gleichen Bildern (`steady`).
 - Open Food Facts: nie von selbst fragen, nur auf Antippen und jedes Mal neu (deren Regel: eine Abfrage je echtem Scan). Nur die Nummer, ohne Anmeldedaten und Herkunftsseite. Werte nie ungeprüft speichern: Sie kommen markiert ins Formular. `food.from = 'off'` zeigt die Quelle samt `OFF_CREDIT` an. In `Privacy.tsx` beschrieben.
 - Andere Wörter (A372, `alias.ts`): nur feste Paare, nichts raten. Ziel mit „=“ nur als ganzes Wort („Wein“ soll keine Weintrauben finden). Ab 4 Buchstaben; ist das Getippte schon ein Wort aus einem Namen im Pool, nur bei genauer Gleichheit (sonst fände „Bohnen“ den Kaffee). Kein anderes Wort darf selbst ein Name im Pool sein. Ein neues Ziel muss im Pool stehen, das prüft `alias.test.ts`. Unter dem Treffer steht `foundAs`. Nicht verwechseln mit `slug` in `pool.ts`: daraus entstehen die Kennungen, das darf sich nie ändern.
 - Bericht (A372): Vorher fragt `ui/ReportSheet.tsx` („Was soll in den Bericht?“, gleiche Auswahl `view` wie im Überblick). Bericht und Arzttermin rechnen mit `sections(…, true)` und `inReport`: Gewähltes ohne Eintrag kommt als `empty` mit `NOTHING(days)`, bei Gewohnheiten dazu `habitGaps` (Medikamente getrennt). Der Überblick ruft `sections` ohne `true` und zeigt keine leeren Karten. Gewohnheiten bleiben ab Werk aus (Doc A362); ohne Einwilligung steht nur „nicht eingerichtet“, gerechnet und gespeichert wird nichts.

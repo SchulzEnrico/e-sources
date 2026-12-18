@@ -21,6 +21,8 @@ export interface OffFood {
   values: Record<string, Val>;
   /** Packungsgröße (Getränke) oder Portion laut Packung */
   portion?: { amount: number; drink: boolean };
+  /** A377: Alkohol in % vol, wenn dort angegeben */
+  vol?: number;
 }
 
 const num = (x: unknown): number | null => {
@@ -59,7 +61,8 @@ export function parseOff(json: unknown): OffFood | null {
   const servingOk = serving && String(p.serving_quantity_unit ?? (base === 'ml' ? 'ml' : 'g')).toLowerCase() === base;
   const portion = base === 'ml' && pack && pack <= 2000 ? { amount: round(pack, 0), drink: true } : servingOk ? { amount: round(serving!, 1), drink: false } : undefined;
   if (!name && !Object.keys(values).length) return null;
-  return { name, base, values, ...(portion ? { portion } : {}) };
+  const vol = get('alcohol');
+  return { name, base, values, ...(portion ? { portion } : {}), ...(vol !== null && vol <= 100 ? { vol: round(vol, 1) } : {}) };
 }
 
 export type OffResult = { ok: true; food: OffFood } | { ok: false; why: 'missing' | 'offline' | 'error' };

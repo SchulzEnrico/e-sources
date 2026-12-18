@@ -4,7 +4,7 @@ import { Icon } from '../../../src/components/Icon';
 import { askFeedback } from './fbTools';
 import { GuideButton } from './guideTools';
 
-export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; /** breiter, zum Lesen am Rechner */ wide?: boolean; children: ReactNode }) {
+export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; /** breiter, zum Lesen am Rechner */ wide?: boolean; /** Knopf im Kopf vor Fragezeichen und Feedback (A377, z. B. „Als Gast“ im Menü) */ head?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const down = useRef(false);
@@ -29,6 +29,7 @@ export function Sheet(props: { title: string; sub?: string; onClose: () => void;
           <button type="button" className="round" aria-label="Schließen" title="Schließen (Esc)" onClick={props.onClose}><Icon name="close" size={18} /></button>
           {props.onBack && <button type="button" className="round" aria-label="Zurück" title="Zurück" onClick={props.onBack}><Icon name="arrowLeft" size={18} /></button>}
           <div className="pad__title"><h2 id={id}>{props.title}</h2>{props.sub && <p>{props.sub}</p>}</div>
+          {props.head}
           {!props.own && !props.plain && <GuideButton />}
           {!props.own && <button type="button" className="round fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={18} /></button>}
         </header>

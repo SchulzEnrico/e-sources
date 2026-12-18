@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
-import { volOf } from '../model/habitRate';
+import { volFor } from '../model/habitRate';
 import { agreed } from '../model/habits';
 import { update } from '../model/store';
 import { UNITS, qty, range } from '../model/units';
@@ -50,7 +50,7 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
   const word = UNITS[unit]!;
   const one = parts.length ? D.shortNutrients(D.dishNutrients(state, dish, 1)) : ''; const all = parts.length ? D.shortNutrients(D.dishNutrients(state, dish, makes)) : '';
   const wet = eat && parts.some((a) => (state.foods.find((x) => x.id === a.ref)?.cat ?? D.poolCat(a.ref)) === 'trinken');
-  const boozy = wet && agreed(profile) && parts.some((a) => volOf(a.name) > 0);
+  const boozy = wet && agreed(profile) && parts.some((a) => volFor(state, a.name, a.ref) > 0);
   const save = (now?: boolean) => {
     setTried(true);
     if (bad) { window.setTimeout(() => [...document.querySelectorAll('dialog[open]')].at(-1)?.querySelector('.err')?.scrollIntoView({ block: 'center' })); return; } // steht weiter oben als der Knopf

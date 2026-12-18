@@ -214,7 +214,9 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
     window.setTimeout(() => setMsg(''), 2000);
   };
   return (
-    <Sheet title="Menü" sub={profile.name} onClose={props.onClose}>
+    <Sheet title="Menü" sub={profile.name} onClose={props.onClose} head={isGuest()
+      ? <button type="button" className="btn gs-head" title="Erst senden, dann ist hier nichts mehr" onClick={() => { props.onClose(); void leaveGuest(); }}><Icon name="close" size={18} /> Abmelden</button>
+      : <button type="button" className="btn gs-head" title="Am fremden Gerät: nur für eine Sitzung, danach bleibt dort nichts" onClick={() => props.go('guest')}><Icon name="lock" size={18} /> Als Gast</button>}>
       <h3>Profil</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('arzt')}><Icon name="catHeart" size={18} /> <span>Ärztliche Empfehlungen<small className="soft">Alle Werte deiner Praxis auf einmal eintragen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => props.go('profile')}><Icon name="profile" size={18} /> Profil und Grunddaten</button>
@@ -231,8 +233,6 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}
       <h3>Abgleich</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('sync')}><Icon name="sync" size={18} /> <span>Auf allen meinen Geräten<small className="soft">{sync.status === 'off' ? 'Noch nicht eingerichtet' : sync.status === 'error' ? 'Braucht deinen Blick' : sync.at ? `Zuletzt abgeglichen ${when(sync.at)}` : 'Wird abgeglichen …'}</small></span></button>
-      {isGuest() ? <button type="button" className="btn btn--wide" onClick={() => { props.onClose(); void leaveGuest(); }}><Icon name="close" size={18} /> <span>Als Gast abmelden<small className="soft">Erst senden, dann ist hier nichts mehr</small></span></button>
-        : <button type="button" className="btn btn--wide" onClick={() => props.go('guest')}><Icon name="lock" size={18} /> <span>Am fremden Gerät: als Gast öffnen<small className="soft">Nur für eine Sitzung, danach bleibt dort nichts</small></span></button>}
       {canFolder() && !isGuest() && <button type="button" className="btn btn--wide" onClick={() => props.go('folder')}><Icon name="inbox" size={18} /> <span>Mit einem Ordner auf diesem Rechner<small className="soft">{folder.status === 'off' ? 'Dateien von selbst holen und sichern' : folder.status === 'ask' ? 'Braucht dein Ja' : `„${folder.name}“ ist verbunden`}</small></span></button>}
       <h3>Sichern</h3>
       <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein.' : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks, Notizen und Gewohnheiten, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>

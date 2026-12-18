@@ -31,8 +31,10 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const [asking, setAsking] = useState(false);
   const [extra, setExtra] = useState<ExtraDraft[]>(() => (f?.extra ?? []).map(({ val, ...x }) => ({ ...x, text: typed(val) })));
   const [tried, setTried] = useState(false);
+  // A377 (Enrico 18.12. 13:18): Alkohol in % vol bei jedem Produkt, Essen wie Trinken – mit „<“ wie auf der Packung
+  const [volText, setVolText] = useState(() => (f?.vol ? showVal(f.vol) : off?.vol !== undefined && !f ? showVal({ v: off.vol }) : ''));
   const offMsg = (n: number) => `${n} von ${D.NUTRIENTS.length} Werten von ${OFF_NAME}. Dort tragen Menschen sie selbst ein – bitte mit der Packung vergleichen, vor allem die markierten Felder.`;
-  const [look, setLook] = useState<{ busy?: boolean; msg: string; url?: string; check: string[] }>(() => (off && !f ? { msg: Object.keys(off.values).length ? offMsg(Object.keys(off.values).length) : `${OFF_NAME} kennt das Produkt, nennt aber keine Nährwerte. Du kannst die Nährwerttabelle fotografieren oder sie von Hand eintragen.`, check: Object.keys(off.values) } : { msg: '', check: [] }));
+  const [look, setLook] = useState<{ busy?: boolean; msg: string; url?: string; check: string[] }>(() => (off && !f ? { msg: Object.keys(off.values).length ? offMsg(Object.keys(off.values).length) : `${OFF_NAME} kennt das Produkt, nennt aber keine Nährwerte. Du kannst die Nährwerttabelle fotografieren oder sie von Hand eintragen.`, check: [...Object.keys(off.values), ...(off.vol !== undefined ? ['vol'] : [])] } : { msg: '', check: [] }));
   const shot = useRef<HTMLInputElement>(null);
   const pickImg = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (look.url) URL.revokeObjectURL(look.url); }, [look.url]);
@@ -82,6 +84,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const units = PLAIN[props.cat].filter((u) => u !== 'g' && u !== 'ml');
   const bad = D.NUTRIENTS.filter(([id]) => vals[id]!.trim() && !parseVal(vals[id]!)).map(([id]) => id);
   const badExtra = extra.filter((x) => x.text.trim() && !parseVal(x.text)).map((x) => x.id);
+  const vol = parseVal(volText); const volBad = !!volText.trim() && (!vol || vol.v > 100);
   const code = cleanCode(codeText);
   const codeBad = codeProblem(codeText);
   const twin = code ? D.foodByCode({ foods }, code, f?.id) : undefined;
@@ -94,8 +97,9 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
     // nur leere Felder füllen: was schon dasteht, hat Vorrang
     const empty: string[] = D.NUTRIENTS.filter(([id]) => !vals[id]!.trim() && r.food.values[id]).map(([id]) => id);
     if (!name.trim() && r.food.name) setName(r.food.name);
+    const volNew = !volText.trim() && r.food.vol !== undefined; if (volNew) setVolText(showVal({ v: r.food.vol! }));
     if (empty.length) { setVals((x) => ({ ...x, ...Object.fromEntries(empty.map((id) => [id, showVal(r.food.values[id])])) })); setFrom('off'); if (!basis) { setBasis(true); setPerPortion(false); setBase(r.food.base); } }
-    setLook((l) => ({ ...l, msg: empty.length ? `${empty.length} leere ${empty.length === 1 ? 'Feld' : 'Felder'} mit Werten von ${OFF_NAME} gefüllt. Bitte mit der Packung vergleichen.` : `${OFF_NAME} hat keine Werte für die leeren Felder.`, check: [...l.check.filter((x) => !empty.includes(x)), ...empty] }));
+    setLook((l) => ({ ...l, msg: empty.length ? `${empty.length} leere ${empty.length === 1 ? 'Feld' : 'Felder'} mit Werten von ${OFF_NAME} gefüllt. Bitte mit der Packung vergleichen.` : `${OFF_NAME} hat keine Werte für die leeren Felder.`, check: [...l.check.filter((x) => !empty.includes(x)), ...empty, ...(volNew ? ['vol'] : [])] }));
   };
   const portion = parseVal(amount);
   const portionBad = !!amount.trim() && (!portion || !portion.v);
@@ -113,11 +117,11 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const put = (id: string, v: string) => { if (!perPortion && !look.url) setBasis(true); setVals((x) => ({ ...x, [id]: v })); setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) })); };
   const save = (eat?: boolean) => {
     setTried(true);
-    if (!name.trim() || bad.length || badExtra.length || portionBad || codeBad || twin || (noSize && D.NUTRIENTS.some(([id]) => vals[id]!.trim()))) return;
+    if (!name.trim() || volBad || bad.length || badExtra.length || portionBad || codeBad || twin || (noSize && D.NUTRIENTS.some(([id]) => vals[id]!.trim()))) return;
     const more = extra.flatMap(({ text, ...x }) => { const val = parseVal(text); return val ? [{ ...x, val: to100(val) }] : []; });
     const count = unit || (portion || free ? first : '');
     const counted = free && (Object.keys(per100).length > 0 || more.length > 0);
-    const food: D.Food = { id: f?.id ?? D.newId(), name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(code ? { code } : {}), ...(from && Object.keys(per100).length ? { from } : {}), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
+    const food: D.Food = { id: f?.id ?? D.newId(), name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(code ? { code } : {}), ...(from && Object.keys(per100).length ? { from } : {}), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(vol && !volBad ? { vol } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
     // Einheit ohne Gewicht: die Kachel zählt trotzdem damit, nur ohne Umrechnung (N5)
     const tile = D.tileFromFood(food);
     if (unit && !portion && !counted) tile.units = [unit, base];
@@ -151,6 +155,8 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
           <div className="nutri">
             {D.NUTRIENTS.map(([id, n, u]) => <NutField key={id} label={n} unit={u} value={vals[id]!} bad={bad.includes(id)} check={look.check.includes(id)} onChange={(v) => put(id, v)} />)}
           </div>
+          <NutField label="Alkohol" unit="% vol" value={volText} bad={volBad} check={look.check.includes('vol')} onChange={(v) => { setVolText(v); setLook((l) => ({ ...l, check: l.check.filter((x) => x !== 'vol') })); }} />
+          <p className="hint hint--left">{volBad ? 'Bitte eine Zahl von 0 bis 100 eingeben, zum Beispiel 0,4.' : 'So, wie es auf der Packung steht. „Alkoholfrei“ heißt in Deutschland unter 0,5 % vol: dann „<“ antippen und 0,5 eintragen, bei 0,0 eine 0. Leer: ES-zen schätzt aus dem Namen (zum Beispiel Bier 5 %, alkoholfrei 0).'}</p>
           <ExtraFields list={extra} bad={badExtra} check={look.check} onTouch={(id) => setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) }))} onChange={setExtra} />
           {(one || hundred) && <div className="percalc" role="status">{one && <p><b>1 {word}{grams ? ` (${showVal({ v: grams })} ${base})` : ''}</b>{one}</p>}{hundred && <p><b>100 {base}</b>{hundred}</p>}</div>}
           {from === 'off' && <p className="hint hint--left soft">Werte ganz oder teilweise von {OFF_NAME} · {OFF_CREDIT}</p>}

@@ -1,0 +1,59 @@
+/**
+ * A377 (F-282, N2): Strichcode live mit der Kamera – ohne Foto. Das Bild bleibt im Arbeitsspeicher, nichts wird gespeichert
+ * oder verschickt. Die Kamera geht aus, sobald ein Code sicher gelesen ist, beim Beenden, beim Schließen des Fensters und
+ * wenn ES-zen in den Hintergrund geht.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../../src/components/Icon';
+import { steady } from '../model/barcode';
+import { readFrame } from './scan';
+
+export const LIVE_TIP = 'Noch nichts erkannt. Es hilft: etwa 15 cm Abstand, die Striche quer im Rahmen, gutes Licht ohne Spiegelung. Du kannst auch fotografieren oder die Ziffern eintippen.';
+
+export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: string) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const cb = useRef(props); cb.current = props;
+  const [msg, setMsg] = useState('Kamera wird gestartet …');
+  useEffect(() => {
+    let stream: MediaStream | null = null; let stop = false; let timer = 0; let tipped = false;
+    const t0 = Date.now(); const ok = steady(2); const canvas = document.createElement('canvas');
+    const end = () => { stop = true; window.clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); stream = null; };
+    const loop = async () => {
+      if (stop) return;
+      const v = video.current;
+      if (v && v.readyState >= 2) {
+        let codes: string[] = [];
+        try { codes = await readFrame(v, canvas); } catch { /* ein Bild ging nicht – das nächste */ }
+        if (stop) return;
+        const c = ok(codes);
+        if (c) { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onCode(c); return; }
+        if (!tipped && Date.now() - t0 > 12000) { tipped = true; setMsg(LIVE_TIP); }
+      }
+      timer = window.setTimeout(() => void loop(), 200);
+    };
+    const away = () => { if (document.hidden && !stop) { end(); cb.current.onEnd('Die Kamera ist aus, weil ES-zen in den Hintergrund ging.'); } };
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }).then((s) => {
+      if (stop) { s.getTracks().forEach((t) => t.stop()); return; }
+      stream = s; const v = video.current!; v.srcObject = s; void v.play().catch(() => undefined);
+      setMsg('Halte den Strichcode in den Rahmen. ES-zen liest von selbst.'); void loop();
+    }, (e: unknown) => {
+      if (stop) return;
+      const name = (e as { name?: string })?.name;
+      cb.current.onEnd(name === 'NotAllowedError' || name === 'SecurityError'
+        ? 'Die Kamera ist für ES-zen nicht freigegeben. Du kannst sie in den Einstellungen des Browsers erlauben – oder fotografieren bzw. die Ziffern eintippen.'
+        : 'Die Kamera ließ sich nicht starten. Du kannst fotografieren oder die Ziffern eintippen.');
+    });
+    document.addEventListener('visibilitychange', away);
+    return () => { end(); document.removeEventListener('visibilitychange', away); };
+  }, []);
+  return (
+    <div className="live">
+      <div className="live__view">
+        <video ref={video} playsInline muted aria-label="Kamerabild für den Strichcode" />
+        <div className="live__frame" aria-hidden="true" />
+      </div>
+      <p className="looked" role="status">{msg}</p>
+      <button type="button" className="btn btn--wide" autoFocus onClick={() => cb.current.onEnd()}><Icon name="close" size={18} /> Kamera beenden</button>
+    </div>
+  );
+}

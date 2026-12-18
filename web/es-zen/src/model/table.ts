@@ -8,6 +8,7 @@ import { bogenOf, maxOf, subOf, testsOf } from './screen';
 import { type CatId, answers, dayNutrients, drinkName, isCalm, habitOn, isDrink, mlOf, vitalOn } from './stats';
 import { workDay, workOf, workedOf } from './work';
 import { kindOf, toShown, unitOf, vitalsOf } from './vitals';
+import { MED_GROUPS, WEEK, medsOf, medsOk, praxisName, ticked } from './meds';
 import { EFFORT, LEVELS, qty, unitName } from './units';
 
 type Cell = string | number | null | undefined;
@@ -29,6 +30,20 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   const n = (e: D.Entry) => (notes ? [e.note] : []);
   const N = notes ? ['Notiz'] : [];
   const inside = (e: D.Entry) => e.dish && `${e.dish.parts.map((a) => `${a.name} (${qty(a.amount, a.unit ?? '')})`).join(', ')}${e.dish.makes === 1 ? '' : ` für ${qty(e.dish.makes, e.unit)}`}`;
+  // A377 (Doc A374, M7): Medikamente als Tabelle – nur mit Einwilligung und nur angetippt (wie im Bericht), nie eingeordnet.
+  // Plan samt früheren Ständen (M11), dazu jede abgehakte Einnahme. Nicht Abgehaktes steht nicht als Zeile da (kein „verpasst“).
+  if (medsOk(p) && days.length) {
+    const first = days[0]!, last = days.at(-1)!;
+    const when = (x: { need?: true; times: string[]; days?: number[] }) => [x.need ? 'bei Bedarf' : x.times.join(', '), x.need ? '' : x.days?.length && x.days.length < 7 ? x.days.map((d) => WEEK[d - 1]).join(', ') : 'täglich'] as const;
+    const art = (g: string | undefined) => (g ? MED_GROUPS.find((x) => x.id === g)?.name : undefined);
+    add('medikation', 'Medikamente', ['Medikament', 'Stärke', 'Menge je Einnahme', 'Uhrzeiten', 'Wochentage', 'Art', 'Seit', 'Bis', 'Praxis', 'Vermerk', 'Stand', 'Abgehakt im Zeitraum'], medsOf(p).flatMap((m) => {
+      const now = m.from <= last && (!m.to || m.to >= first) ? [[m.name, m.strength, m.dose, ...when(m), art(m.group), date(m.from), m.to && date(m.to), praxisName(p, m.praxis), m.note, 'aktuell', ((t) => (t ? `an ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'}` : ''))(ticked(p, m, days))] as Cell[]] : [];
+      const old = (m.was ?? []).filter((w) => w.from <= last && w.until >= first).map((w): Cell[] => [m.name, w.strength, w.dose, ...when(w), art(w.group), date(w.from), date(w.until), praxisName(p, w.praxis), w.note, 'früherer Stand', '']);
+      return [...now, ...old];
+    }));
+    const byId = new Map((p.meds?.list ?? []).map((m) => [m.id, m] as const));
+    add('medikation', 'Medikamente_Einnahmen', ['Datum', 'Uhrzeit', 'Medikament', 'Stärke', 'Menge', 'Geplant'], (p.meds?.takes ?? []).filter((x) => !x.gone && days.includes(x.day)).sort((a, b) => a.day.localeCompare(b.day) || (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = byId.get(x.med); return [date(x.day), x.time, m?.name, m?.strength, x.dose ?? m?.dose, x.slot ? `geplant ${x.slot}` : 'bei Bedarf']; }));
+  }
   add('essen', 'Essen', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'Dazu', 'Wie es ging', ...N, 'Zutaten'], all.filter((e) => e.cat === 'essen').map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.adds && D.addsText(e.adds), e.how, ...n(e), inside(e)]));
   add('trinken', 'Trinken', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'ml', 'Dazu', 'Wie es ging', ...N, 'Zutaten'], all.filter((e) => isDrink(s, e)).map((e) => (e.cat === 'trinken' ? [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), mlOf(s, e), e.adds && D.addsText(e.adds), e.how, ...n(e), inside(e)] : [date(e.day), e.time || e.label, drinkName(s, e), mlOf(s, e), 'ml', mlOf(s, e), `mit ${e.name}`, e.how, ...n(e)])));
   const nut = days.map((d) => [d, dayNutrients(s, D.entriesOf(p, d))] as const).filter(([, x]) => x.sum.kcal !== undefined || x.extra.length);

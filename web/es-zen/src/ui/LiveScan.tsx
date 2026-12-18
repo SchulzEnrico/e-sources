@@ -2,18 +2,22 @@
  * A377 (F-282, N2): Strichcode live mit der Kamera – ohne Foto. Das Bild bleibt im Arbeitsspeicher, nichts wird gespeichert
  * oder verschickt. Die Kamera geht aus, sobald ein Code sicher gelesen ist, beim Beenden, beim Schließen des Fensters und
  * wenn ES-zen in den Hintergrund geht.
- * A382 (Doc A381 KT3): Mit `onShare` liest dieselbe Kamera auch den QR-Code einer geteilten Kachel (jedes zweite Bild) und öffnet
+ * A382 (Doc A381 KT3): Mit `onShare` liest dieselbe Kamera auch den QR-Code einer geteilten Kachel (seit A383 jedes dritte Bild ohne Strichcode) und öffnet
  * die Vorschau – ohne Safari und ohne Kopieren. Fremde QR-Codes werden nur genannt, nie geöffnet.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { steady } from '../model/barcode';
+import { inviteOf } from '../model/friends';
 import { QR_FOREIGN, qrShare } from '../model/share';
-import { readFrame, readQrFrame } from './scan';
+import { type CamCaps, liveTune, readFrame, readQrFrame } from './scan';
 
-export const LIVE_TIP = 'Noch nichts erkannt. Es hilft: etwa 20 cm Abstand, bis das Bild scharf ist, die Striche quer im Rahmen, gutes Licht ohne Spiegelung. Du kannst auch fotografieren oder die Ziffern eintippen.';
+export const LIVE_TIP = 'Noch nichts erkannt. Es hilft: nicht zu nah, etwa 25 cm Abstand, bis die Striche scharf sind, denn ganz nah stellt die Kamera nicht scharf. Die Striche quer im Rahmen, gutes Licht ohne Spiegelung. Du kannst auch fotografieren oder die Ziffern eintippen.';
 
-export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: string) => void; /** A382: Kachel-Code aus einem QR-Code */ onShare?: (code: string) => void }) {
+/** A383: Code zum Freund werden an der falschen Stelle gescannt */
+export const FRIEND_ELSEWHERE = 'Das ist ein Code zum Freund werden. Öffne dafür Menü › Freunde › „Code der anderen Person scannen“.';
+
+export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: string) => void; /** A382: Kachel-Code aus einem QR-Code */ onShare?: (code: string) => void; /** A383 (D1): Code zum Freund werden (ganzer Text) */ onFriend?: (text: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const cb = useRef(props); cb.current = props;
   const [msg, setMsg] = useState('Kamera wird gestartet …');
@@ -30,11 +34,15 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
         if (stop) return;
         const c = ok(codes);
         if (c) { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onCode(c); return; }
-        if (cb.current.onShare && !codes.length && qturn++ % 2 === 0) {
+        if ((cb.current.onShare || cb.current.onFriend) && !codes.length && qturn++ % 3 === 0) {
           let text: string | null = null;
           try { text = await readQrFrame(v, qcanvas); } catch { /* ein Bild ging nicht – das nächste */ }
           if (stop) return;
-          if (text) {
+          if (text && inviteOf(text)) {
+            if (cb.current.onFriend) { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onFriend(text); return; }
+            setMsg(FRIEND_ELSEWHERE); text = null;
+          }
+          if (text && cb.current.onShare) {
             const q = qrShare(text);
             if (q !== 'fremd') { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onShare(q); return; }
             setMsg(QR_FOREIGN);
@@ -48,7 +56,13 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
     navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }).then((s) => {
       if (stop) { s.getTracks().forEach((t) => t.stop()); return; }
       stream = s; const v = video.current!; v.srcObject = s; void v.play().catch(() => undefined);
-      setMsg(cb.current.onShare ? 'Halte den Strichcode – oder den QR-Code einer geteilten Kachel – in den Rahmen. ES-zen liest von selbst.' : 'Halte den Strichcode in den Rahmen. ES-zen liest von selbst.'); void loop();
+      // A383: Zoom und Dauer-Fokus, wo die Kamera sie kann – sonst bleibt alles wie es ist
+      try {
+        const track = s.getVideoTracks()[0];
+        const tune = liveTune(track?.getCapabilities?.() as CamCaps | undefined);
+        if (track && tune) void track.applyConstraints({ advanced: [tune as MediaTrackConstraintSet] }).catch(() => undefined);
+      } catch { /* nicht überall */ }
+      setMsg(cb.current.onFriend ? 'Halte die Kamera auf den Code am anderen Gerät. ES-zen liest von selbst.' : cb.current.onShare ? 'Halte den Strichcode – oder den QR-Code einer geteilten Kachel – aus etwa 25 cm in den Rahmen. ES-zen liest von selbst.' : 'Halte den Strichcode aus etwa 25 cm in den Rahmen, nicht zu nah. ES-zen liest von selbst.'); void loop();
     }, (e: unknown) => {
       if (stop) return;
       const name = (e as { name?: string })?.name;

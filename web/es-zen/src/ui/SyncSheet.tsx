@@ -1,4 +1,5 @@
 /** A356 (F-282, G3/P3): Abgleich einrichten und ansehen – Schlüssel, Kennwort, danach läuft alles von selbst. */
+import { lookNow } from '../model/mailbox';
 import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { SIGNUP_URL, loadGist } from '../../../src/workspace/gist';
@@ -101,7 +102,7 @@ export function SyncBar(props: { pid: string; onSetup: () => void }) {
   const st = useSync(props.pid);
   const [fine, setFine] = useState(false);
   const off = st.status === 'off'; const bad = st.status === 'error';
-  const go = () => { if (off || st.kind === 'password') { props.onSetup(); return; } if (st.status === 'busy') return; void Y.syncNow(props.pid).then(() => { if (Y.syncState(props.pid).status !== 'idle') return; setFine(true); window.setTimeout(() => setFine(false), 2000); }); };
+  const go = () => { if (off || st.kind === 'password') { props.onSetup(); return; } if (st.status === 'busy') return; void Y.syncNow(props.pid).finally(() => void lookNow(props.pid, true).catch(() => undefined)).then(() => { if (Y.syncState(props.pid).status !== 'idle') return; setFine(true); window.setTimeout(() => setFine(false), 2000); }); };
   return (
     <div className="syncbar" data-fb="Synchronisieren">
       <button type="button" className={st.status === 'busy' ? 'btn is-busy' : 'btn'} aria-disabled={st.status === 'busy'} onClick={go}><Icon name="sync" size={20} /> Synchronisieren</button>
@@ -120,7 +121,7 @@ function Connected({ profile: p, st }: { profile: Profile; st: Y.SyncState }) {
       <p role="status">{st.status === 'busy' ? 'Wird abgeglichen …' : st.at ? `Zuletzt abgeglichen ${when(st.at)}${st.from ? ` – mit Änderungen von: ${st.from}` : ''}` : 'Noch nicht abgeglichen'}</p>
       {st.status === 'error' && <p className="err" role="alert">{st.error}</p>}
       {st.kind === 'password' && <Step go="Kennwort übernehmen" wait="Wird geprüft …" run={async () => { await Y.relock(p.id, pass); setPass(''); }}><Secrets fields={[{ label: 'Dein Kennwort für den Abgleich', value: pass, onChange: setPass }]} /></Step>}
-      <button type="button" className="btn btn--wide" aria-disabled={st.status === 'busy'} onClick={() => void Y.syncNow(p.id)}><Icon name="sync" size={18} /> Jetzt abgleichen</button>
+      <button type="button" className="btn btn--wide" aria-disabled={st.status === 'busy'} onClick={() => { void Y.syncNow(p.id).finally(() => void lookNow(p.id, true).catch(() => undefined)); }}><Icon name="sync" size={18} /> Jetzt abgleichen</button>
       <p className="hint hint--left">Das passiert auch von selbst: beim Öffnen, kurz nach jeder Änderung und jede Minute. Ändern zwei Geräte gleichzeitig etwas, wird beides zusammengeführt.</p>
       {st.undo && <button type="button" className="btn btn--wide" onClick={() => say(Y.undoSync(p.id) ? 'Der Stand von vorher ist zurück ✓' : 'Es gibt nichts zurückzuholen.')}><Icon name="undo" size={18} /> Stand vor dem letzten Abgleich zurückholen</button>}
       <GuestQr />
@@ -142,7 +143,7 @@ function GuestConnected({ profile: p, st }: { profile: Profile; st: Y.SyncState 
       <p className="took"><Icon name="check" size={18} /> Als Gast verbunden mit GitHub als {Y.connOf(p.id)?.login}</p>
       <p role="status">{st.status === 'busy' ? 'Wird abgeglichen …' : st.at ? `Zuletzt abgeglichen ${when(st.at)}` : 'Noch nicht abgeglichen'}</p>
       {st.status === 'error' && <p className="err" role="alert">{st.error}</p>}
-      <button type="button" className="btn btn--wide" aria-disabled={st.status === 'busy'} onClick={() => void Y.syncNow(p.id)}><Icon name="sync" size={18} /> Jetzt abgleichen</button>
+      <button type="button" className="btn btn--wide" aria-disabled={st.status === 'busy'} onClick={() => { void Y.syncNow(p.id).finally(() => void lookNow(p.id, true).catch(() => undefined)); }}><Icon name="sync" size={18} /> Jetzt abgleichen</button>
       <p className="hint hint--left">Als Gast geht jede Änderung nach wenigen Sekunden in deinen Abgleich. Schlüssel kopieren, Kennwort ändern und den Abgleich beenden gehen nur an deinem eigenen Gerät.</p>
     </>
   );

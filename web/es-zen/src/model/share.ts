@@ -17,7 +17,7 @@ export const SHARE_NOTE_MANY = 'Wer die Datei hat, sieht Namen und Werte dieser 
 export const CHECK = 'von jemand anderem – bitte prüfen';
 
 export interface ShareTile { name: string; cat: 'essen' | 'trinken'; units: string[]; ref?: string; per?: Record<string, number> }
-export interface Share { app: typeof SHARE_APP; v: 1; tiles: ShareTile[]; foods: D.Food[] }
+export interface Share { app: typeof SHARE_APP; v: 1; tiles: ShareTile[]; foods: D.Food[]; /** A383 (CD6): von einem Freund – nur im Arbeitsspeicher, nie im Link, nie gespeichert */ from?: { name: string; pid: string; friend: string; mid: string } }
 
 const SHAREABLE = ['essen', 'trinken'];
 /** TL3: eigene Produkte, Gerichte, Mischungen; Pool-Kacheln nur mit angepasster Größe. Nie Bewegung, Befinden, Gewohnheiten, Medikamente */

@@ -489,3 +489,8 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); font-size: 15px; line-height: 1.4; }
 .steps li b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(var(--accent-rgb), 0.18); color: var(--accent-ink); font-size: 15px; }
 .steps li[data-done] b { background: rgba(var(--accent-rgb), 0.45); }
+
+/* A383 (D1): Freunde */
+.friends__list { list-style: none; padding: 0; margin: 0; } .friends__list li { padding: 10px 12px; border-radius: 12px; } .friends__list li:nth-child(odd) { background: var(--soft, rgba(127,127,127,.08)); }
+.friends__list .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .friends__list .row .btn { min-height: 52px; }
+.friends__in { margin: 8px 0; }

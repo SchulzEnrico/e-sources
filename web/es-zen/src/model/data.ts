@@ -11,6 +11,7 @@ import { type SollSet, cleanSoll } from './sollData';
 import { type PinSet, cleanPin } from './pin';
 import { type MedArea, type Praxis, type Rat, cleanMeds, cleanPraxen, cleanRats } from './meds';
 import { type GoodArea, cleanGood } from './good';
+import { type FriendArea, cleanFriends } from './friends';
 import { CONSENT, type Habit, type HabitSet, cleanHabits, cleanSet, takeHabits } from './habits';
 import { type Extra, cleanExtra, sumExtras } from './extras';
 import { type Shift, cleanWork, mergeWork } from './work';
@@ -102,6 +103,8 @@ export interface Profile {
   meds?: MedArea; praxen?: Praxis[]; rats?: Rat[];
   /** A381 (Doc A380 GT1–GT9): „Was mir guttut“ ohne Mittel – Mittel stehen in `meds` (good.ts) */
   good?: GoodArea;
+  /** A383 (Doc A382 D1): Freunde mit Briefkasten (friends.ts) – Schlüssel je Freundschaft; wandert im Abgleich mit, nie in eine Datei oder den Ordner */
+  friends?: FriendArea;
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
@@ -370,7 +373,7 @@ export interface ZenFile { app: 'es-zen'; v: 1; saved: string; profile: Profile;
 export const fileOf = (s: State, p: Profile, at = new Date()): ZenFile => {
   const refs = new Set([...p.tiles.map((t) => t.ref), ...p.entries.map((e) => e.ref), ...p.entries.flatMap((e) => [...(e.adds ?? []), ...(e.dish?.parts ?? [])].map((a) => a.ref))]);
   for (const f of s.foods) if (refs.has(f.id)) for (const a of f.dish?.parts ?? []) refs.add(a.ref); // Zutaten müssen mit, sonst fehlen drüben die Werte
-  return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: { ...p, post: undefined }, foods: s.foods.filter((f) => refs.has(f.id)) };
+  return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: { ...p, post: undefined, friends: undefined }, foods: s.foods.filter((f) => refs.has(f.id)) };
 };
 export const fileName = (p: Profile, at = new Date()): string => `ES-zen_${p.name.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'Profil'}_${dayKey(at)}.json`;
 
@@ -401,7 +404,7 @@ export function cleanProfile(x: unknown): Profile | null {
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
     aims: cleanAims(x.aims), soll: cleanSoll(x.soll, habitSet?.ok?.v === CONSENT), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
-    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good),
+    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
@@ -439,7 +442,7 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
   const old = s.profiles.find((p) => p.id === f.profile.id);
   const foods = mergeBy(s.foods, f.foods, (y, x) => age(y) > age(x));
   if (!old) return touch(s, { foods, profiles: [...s.profiles, f.profile], active: f.profile.id });
-  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? { ...takeHabits(f.profile, old, f.profile), post: old.post } : p)), active: old.id });
+  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? { ...takeHabits(f.profile, old, f.profile), post: old.post, friends: old.friends } : p)), active: old.id });
   const notes = { ...old.notes };
   for (const [d, t] of Object.entries(f.profile.notes)) {
     const mine = notes[d];

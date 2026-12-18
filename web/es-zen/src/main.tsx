@@ -1,3 +1,4 @@
+import { startBox } from './model/mailbox';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -12,6 +13,7 @@ createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictM
 startSync(); // A356: Abgleich über das Gist, nur für verbundene Profile
 if (!askedGuest()) startFolder(); // verbundener Ordner am Rechner (nie, wenn jemand als Gast kommt – A376)
 startPost(); // A368: Feedback von selbst in diesen Ordner
+startBox(); // A383 (D1): Briefkasten der Freunde – beim Öffnen, sonst höchstens alle 15 Minuten; als Gast nie
 startGuest(); // A376: automatisches Abmelden als Gast
 if (import.meta.env.PROD) startFresh(); // Hinweis, sobald eine neue Fassung veröffentlicht ist
 // Ohne Internet nutzbar (G2b) – nur in der gebauten Fassung

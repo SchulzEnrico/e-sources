@@ -8,6 +8,7 @@ import { type ChangeEvent, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { isGuest } from '../model/keep';
 import { codeFromText, decodeShare, offerShare, QR_BROKEN, QR_FOREIGN, qrShare } from '../model/share';
+import { FRIENDS_TITLE, useWaiting, waitText } from './Friends';
 import { LiveScan } from './LiveScan';
 import { canLive } from './scan';
 import { Sheet } from './Sheet';
@@ -17,7 +18,8 @@ export const GET_SUB = 'Von jemand anderem – per Link oder QR-Code, erst die V
 export const NOT_LINK = 'Das ist kein Link einer geteilten Kachel. Es wurde nichts geändert.';
 export const BAR_NOT_QR = 'Das war ein Strichcode, kein QR-Code einer Kachel. Für Produkte nimm „Strichcode“.';
 
-export function GetShare(props: { onClose: () => void; onBack?: () => void }) {
+export function GetShare(props: { onClose: () => void; onBack?: () => void; /** A383 (D1) */ pid?: string; onFriends?: () => void }) {
+  const waits = useWaiting(props.pid ?? '');
   const [paste, setPaste] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,6 +65,8 @@ export function GetShare(props: { onClose: () => void; onBack?: () => void }) {
       </>)}
       <p className="took" role="status">{msg}</p>
       <p className="hint hint--left soft">Mehrere Kacheln kommen als Datei: Menü › „Datei laden“.</p>
+      {/* A383 (D1, CD6): von Freunden – „1 Kachel von …“ */}
+      {props.onFriends && !isGuest() && <button type="button" className="btn btn--wide" data-fb="Freunde" onClick={props.onFriends}><Icon name="catPeople" size={18} /> <span>{waits.length ? waitText(waits) : FRIENDS_TITLE}<small className="soft">{waits.length ? 'Ansehen – erst die Vorschau' : 'Kacheln direkt von verbundenen Freunden, ohne Link'}</small></span></button>}
     </Sheet>
   );
 }

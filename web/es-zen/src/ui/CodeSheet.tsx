@@ -50,7 +50,7 @@ export function CodeSheet(props: { state: D.State; profile: D.Profile; /** A380:
       const { readQrFile } = await import('./scan');
       const text = await readQrFile(file);
       if (text) { const q = qrShare(text); if (q !== 'fremd') { await openShare(q); return; } setLook({ msg: QR_FOREIGN }); return; }
-      setLook({ msg: 'Im Bild war kein Strichcode zu lesen. Es hilft: nah heran, gerade halten, ohne Spiegelung, die Striche ganz im Bild. Du kannst die Ziffern auch unten eintippen.' });
+      setLook({ msg: 'Im Bild war kein Strichcode zu lesen. Es hilft: nicht zu nah, etwa 25 cm Abstand, damit die Striche scharf sind; gerade halten, ohne Spiegelung, die Striche ganz im Bild. Du kannst die Ziffern auch unten eintippen.' });
     } catch { setLook({ msg: 'Das Bild ließ sich nicht lesen. Du kannst die Ziffern unten eintippen.' }); }
   };
   const submit = (e: FormEvent) => {

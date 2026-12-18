@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../../../src/components/Icon';
+import { SendToFriends } from './Friends';
 import { qrSvg } from '../../../src/workspace/qr';
 import * as D from '../model/data';
 import { isGuest } from '../model/keep';
@@ -54,6 +55,7 @@ export function ShareSheet(props: { state: D.State; profile: D.Profile; tiles: D
         </>
       )}
       <p className="took" role="status">{msg}</p>
+      <SendToFriends profile={props.profile} share={sh} />
       {others.length > 0 && (
         <>
           <h3>An ein Profil auf diesem Gerät</h3>
@@ -120,7 +122,7 @@ export function ReceiveSheet(props: { state: D.State; share: S.Share; onClose: (
     window.setTimeout(props.onClose, 1600);
   };
   return (
-    <Sheet place="Geteilte Kachel" title={share.tiles.length === 1 ? 'Geteilte Kachel' : `${share.tiles.length} geteilte Kacheln`} sub={S.CHECK} onClose={props.onClose}>
+    <Sheet place="Geteilte Kachel" title={share.tiles.length === 1 ? 'Geteilte Kachel' : `${share.tiles.length} geteilte Kacheln`} sub={share.from ? `von ${share.from.name} – bitte prüfen` : S.CHECK} onClose={props.onClose}>
       <p className="hint hint--left sharenote" role="note"><Icon name="help" size={16} /> Diese Werte kommen {S.CHECK}. Übernommen wird erst, wenn du es antippst – als eigene Kopie.</p>
       {share.tiles.map((t, i) => {
         const f = share.foods.find((x) => x.id === t.ref);

@@ -108,6 +108,7 @@ export function scale(c: Pick<Chart, 'kind' | 'values'>): { lo: number; hi: numb
 const safe = (s: string) => s.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'ES-zen';
 const stampOf = (d: Date) => `${D.dayKey(d).split('-').reverse().join('.')}, ${D.clock(d)} Uhr`;
 const sectionOut = (doc: Doc, x: Section, days: string[]) => {
+  if (x.empty) { doc.head(x.name, 60); for (const f of x.facts) doc.para(f, 10.5, SOFT); doc.gap(4); return; } // A372: gewählt, nichts eingetragen
   doc.head(x.name, x.charts.length || x.dots ? 190 : 90);
   doc.para(`Eingetragen an ${x.used} von ${days.length} Tagen.`, 10.5, SOFT);
   for (const f of x.facts) doc.para(f, 10.5);
@@ -128,24 +129,28 @@ export function reportHead(p: D.Profile, days: string[], want: (c: CatId) => boo
   };
 }
 /** Bereiche, die nur unter „Tag für Tag“ stehen: lange Texte und Nährwerte passen nicht auf einen Blick */
-export const atGlance = (x: Section): boolean => x.id !== 'notizen' && x.id !== 'naehr' && x.id !== 'momente';
+export const atGlance = (x: Section): boolean => !!x.empty || (x.id !== 'notizen' && x.id !== 'naehr' && x.id !== 'momente');
+/** Was unter „Tag für Tag“ steht: nur Bereiche mit Einträgen */
+export const dayByDay = (l: Section[]): Section[] => l.filter((x) => !x.empty);
 /** Bericht über einen Zeitraum mit den angehakten Kategorien (E3) */
 export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean): Promise<Out> {
   const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent)); const one = days.length === 1; const { title, span, facts, note } = reportHead(p, days, want);
   doc.title(title, span);
   if (facts) doc.para(facts);
   doc.para(note, 10.5, SOFT);
-  const list = sections(s, p, days, want).filter((x) => x.id !== 'momente');
+  // A372: Gewähltes steht immer da, ohne Eintrag mit „nichts eingetragen“ – auch die Workbooks
+  const all = sections(s, p, days, want, true); const list = all.filter((x) => x.id !== 'momente' || x.empty);
   // Erst alles auf einen Blick, danach die Einträge zum Nachlesen – beim Termin reichen die ersten Seiten
-  if (one) for (const x of list) { doc.head(x.name, 60); for (const f of dayFacts(x)) doc.para(f, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? []); }
+  if (one) for (const x of list) { doc.head(x.name, 60); for (const f of x.empty ? x.facts : dayFacts(x)) doc.para(f, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? []); }
   else for (const x of list.filter(atGlance)) sectionOut(doc, x, days);
-  if (list.length && !one) {
+  const read = dayByDay(list);
+  if (read.length && !one) {
     doc.page(); doc.title('Tag für Tag', 'Alle Einträge zum Nachlesen');
-    for (const x of list) { doc.head(x.name, 90); if (x.id === 'naehr') doc.para(x.facts.join(' '), 10.5, SOFT); doc.rows(x.rows); }
+    for (const x of read) { doc.head(x.name, 90); if (x.id === 'naehr') doc.para(x.facts.join(' '), 10.5, SOFT); doc.rows(x.rows); }
   }
   const pages = want('momente') ? p.pages.filter((x) => !x.undated && x.day >= days[0]! && x.day <= days.at(-1)!).sort((a, c) => a.day.localeCompare(c.day) || a.time.localeCompare(c.time)) : [];
   if (pages.length) { doc.head('Workbooks'); for (const x of pages) pageOut(doc, p, x, true); }
-  if (!list.length && !pages.length) { doc.gap(10); doc.para(one ? 'An diesem Tag ist in den gewählten Kategorien nichts eingetragen.' : 'In diesem Zeitraum ist in den gewählten Kategorien nichts eingetragen.'); }
+  if (!all.length) { doc.gap(10); doc.para('Für diesen Bericht ist kein Bereich gewählt.'); }
   return doc.out(`ES-zen_${one ? 'Tagesbericht' : 'Bericht'}_${safe(p.name)}_${days[0]}${one ? '' : `_bis_${days.at(-1)}`}.pdf`, title, `ES-zen · erstellt am ${stampOf(now)}`);
 }
 

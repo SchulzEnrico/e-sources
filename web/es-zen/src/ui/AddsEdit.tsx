@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
-import { POOL, poolById, searchPool, suggestAdds, suggestParts } from '../model/pool';
+import { POOL, foundAs, poolById, searchPool, suggestAdds, suggestParts } from '../model/pool';
 import { type Cat, UNITS, qty } from '../model/units';
 import { Wheel } from './Wheel';
 
@@ -80,7 +80,7 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
         <div className="addfind">
           <label className="field">{find === 'drink' ? 'Womit angerührt oder gemischt?' : props.dish ? 'Welche Zutat?' : 'Was kommt dazu?'}<input type="search" autoFocus={find === 'all'} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); add(hits[0]); } }} placeholder={find === 'drink' ? 'Getränk suchen' : props.dish ? 'z. B. Kartoffeln, Ei, Butter' : 'z. B. Dip, Butter, Sahne'} autoComplete="off" /></label>
           {find === 'drink' && !q.trim() && <p className="hint hint--left">Deine Getränke stehen oben.</p>}
-          {hits.map((o) => <button key={o.ref} type="button" className="pick" onClick={() => add(o)}><span>{o.name}<small>{(props.numbers && D.per100Text(props.state, o.ref)) || o.group}</small></span><Icon name="plus" size={16} /></button>)}
+          {hits.map((o) => <button key={o.ref} type="button" className="pick" onClick={() => add(o)}><span>{o.name}{q.trim() && foundAs(o.name, q) && <small className="via">gefunden über „{foundAs(o.name, q)}“</small>}<small>{(props.numbers && D.per100Text(props.state, o.ref)) || o.group}</small></span><Icon name="plus" size={16} /></button>)}
           {q.trim() && !hits.length && <p className="hint hint--left">Nicht in der Liste.</p>}
           {props.onPhoto && <button type="button" className="btn btn--wide" onClick={() => props.onPhoto!(find === 'drink' ? 'trinken' : 'essen')}><Icon name="catPhoto" size={18} /> {props.dish ? 'Neues Produkt anlegen, per Foto oder von Hand' : 'Neues Produkt per Foto anlegen'}</button>}
         </div>

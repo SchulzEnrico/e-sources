@@ -5,7 +5,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 - **Online:** https://schulzenrico.github.io/e-sources/es-zen/ (gebaut von `../es-zen.sh`, Schritt „ES-zen (eigene App)“ im Lauf)
 - **Beim Entwickeln:** läuft mit `npm run dev` von E-Sources unter http://localhost:2910/es-zen/ – oder allein mit `npx vite es-zen` unter http://localhost:2912/
 - **Speicher:** `esource.zen.v1` (Profile, Einträge, eigene Produkte), `esource.zen.draft.v1` (angefangene Notizen), `esource.zen.sync.v1` (Verbindung zum Gist je Profil: Schlüssel, abgeleiteter Schlüssel, Prüfsummen – nie in der Sicherungsdatei), `esource.zen.sync.backup` (Stand vor dem letzten Zusammenführen), `esource.zen.guide.v1` (Rundgang angeboten). Getrennt von E-Sources.
-- **Aus `web/src`** kommen nur: `Icon`, `voice.ts` (Einsprechen), `fileOut.ts` (Datei sichern), `KennPick` (Avatar), `look.ts`/`profile.ts` (Farben), Schriften. Dadurch kommen alle Texte von E-Sources mit (App 540 KB gepackt) – später verkleinern.
+- **Aus `web/src`** kommen nur: `Icon`, `voice.ts` (Einsprechen), `fileOut.ts` (Datei sichern), `KennPick` (Avatar), `look.ts`/`profile.ts` (Farben), Schriften. Seit A372 kommt davon nur mit, was ES-zen nutzt (App 732 KB, gepackt 248 KB statt 2.130 KB und 719 KB): `germanOnly()` in `vite.config.ts` lässt die englische Überlagerung am Ende von `terms.ts` weg (ES-zen ist nur deutsch), und `moduleSideEffects` erlaubt, ungenutzte Teile aus `web/src` ganz wegzulassen. Ändert sich der englische Block in `terms.ts`, bricht das Bauen mit einem Hinweis ab. Was ES-zen aus `web/src` holt, darf nicht auf einen Seiteneffekt eines anderen Moduls dort angewiesen sein (etwa etwas, das beim Laden nur registriert wird) – sonst fehlt es in der gebauten App, obwohl die Tests grün sind.
 
 | Datei | Inhalt |
 | --- | --- |
@@ -47,9 +47,11 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/vendor/ocr/` | Texterkennung tesseract.js 7, fest mitgeliefert (5,4 MB), lädt erst beim ersten Foto |
 | `src/ui/DishSheet.tsx`, `FoodForm.tsx`, `AddsEdit.tsx` | Gericht und Mischung (A369), eigenes Produkt, Auswahl für „Dazu“ und Zutaten |
 | `src/ui/Show.tsx`, `useAwake.ts` | Ansicht beim Arzttermin (A370): Bericht im Vollbild; Bildschirm anlassen (auch im ruhigen Timer) |
+| `src/model/alias.ts` | Andere Wörter für dasselbe (A372): „Rotwein“ → Wein, „Möhre“ → Karotte; `fold` für die Suche (ohne Akzente, „sauce“ = „Soße“) |
 | `src/model/barcode.ts` | Strichcode (A371): EAN-13, EAN-8, UPC-A aus Graustufen lesen, ohne Bibliothek; Prüfziffer, Eintippen. Prüffälle in `model/testdata/` (Ausschnitte aus dem Dosenfoto) |
 | `src/model/openFood.ts` | Open Food Facts: Abfrage nur auf Antippen, Antwort → Werte je 100 g/ml, Hinweis auf Lizenz (ODbL) |
 | `src/ui/scan.ts`, `src/ui/CodeSheet.tsx` | Strichcode aus einem Foto (erst `BarcodeDetector` des Browsers, sonst `findCodes`), Fenster „Strichcode“ |
+| `src/ui/ReportSheet.tsx` | „Was soll in den Bericht?“ (A372): Auswahl vor Bericht, Tagesbericht und Arzttermin; Medikamente und Gewohnheiten einzeln |
 | `src/ui/Charts.tsx` | Kartenkopf und Grafiken für Überblick, Überblick je Workbook und Arzttermin |
 | `src/ui/` | Scrollrad, Umschalt-Rad, Textfeld mit Einsprechen, Fenster |
 
@@ -99,3 +101,5 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - Das Hilfsangebot „Wenn es zu viel wird“ bleibt immer im Menü.
 - Strichcode (A371): `food.code` nur mit gültiger Prüfziffer (`cleanCode`), 8 oder 13 Ziffern, UPC-A mit führender 0; Gerichte haben keinen. Ein Code gehört zu genau einem Produkt (`foodByCode`). Ein Code gilt beim Lesen erst, wenn mindestens zwei Linien ihn gleich lesen: lieber nichts als eine falsche Nummer.
 - Open Food Facts: nie von selbst fragen, nur auf Antippen und jedes Mal neu (deren Regel: eine Abfrage je echtem Scan). Nur die Nummer, ohne Anmeldedaten und Herkunftsseite. Werte nie ungeprüft speichern: Sie kommen markiert ins Formular. `food.from = 'off'` zeigt die Quelle samt `OFF_CREDIT` an. In `Privacy.tsx` beschrieben.
+- Andere Wörter (A372, `alias.ts`): nur feste Paare, nichts raten. Ziel mit „=“ nur als ganzes Wort („Wein“ soll keine Weintrauben finden). Ab 4 Buchstaben; ist das Getippte schon ein Wort aus einem Namen im Pool, nur bei genauer Gleichheit (sonst fände „Bohnen“ den Kaffee). Kein anderes Wort darf selbst ein Name im Pool sein. Ein neues Ziel muss im Pool stehen, das prüft `alias.test.ts`. Unter dem Treffer steht `foundAs`. Nicht verwechseln mit `slug` in `pool.ts`: daraus entstehen die Kennungen, das darf sich nie ändern.
+- Bericht (A372): Vorher fragt `ui/ReportSheet.tsx` („Was soll in den Bericht?“, gleiche Auswahl `view` wie im Überblick). Bericht und Arzttermin rechnen mit `sections(…, true)` und `inReport`: Gewähltes ohne Eintrag kommt als `empty` mit `NOTHING(days)`, bei Gewohnheiten dazu `habitGaps` (Medikamente getrennt). Der Überblick ruft `sections` ohne `true` und zeigt keine leeren Karten. Gewohnheiten bleiben ab Werk aus (Doc A362); ohne Einwilligung steht nur „nicht eingerichtet“, gerechnet und gespeichert wird nichts.

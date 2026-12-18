@@ -7,7 +7,7 @@ import { type CSSProperties, useLayoutEffect, useMemo, useRef } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { accentVars } from '../../../src/workspace/look';
 import * as D from '../model/data';
-import { atGlance, reportHead } from '../model/report';
+import { atGlance, dayByDay, reportHead } from '../model/report';
 import * as S from '../model/stats';
 import { CardHead, DayChart, DotChart } from './Charts';
 import { useAwake } from './useAwake';
@@ -26,7 +26,7 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
     return () => d.close(); // vor dem Abbau, sonst kehrt der Fokus nicht zum Knopf zurück
   }, []);
   const head = reportHead(p, days, want); const one = days.length === 1;
-  const list = useMemo(() => S.sections(state, p, days, want), [state, p, days]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list = useMemo(() => S.sections(state, p, days, want, true), [state, p, days]); // eslint-disable-line react-hooks/exhaustive-deps
   const cols = useMemo(() => S.colsOf(days), [days]);
   const glance = one ? list : list.filter(atGlance);
   return (
@@ -42,7 +42,7 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
           {glance.map((x) => (
             <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
               <CardHead x={x} />
-              {one ? <>{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}<ul className="show__rows">{x.rows[0]?.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></> : <>
+              {x.empty ? x.facts.map((f) => <p key={f} className="fact">{f}</p>) : one ? <>{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}<ul className="show__rows">{x.rows[0]?.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></> : <>
                 <p className="show__note">Eingetragen an {x.used} von {days.length} Tagen</p>
                 {x.charts.map((c) => <DayChart key={c.name} chart={c} cols={cols} />)}
                 {x.dots && <DotChart full rows={x.dots} cols={cols} />}
@@ -51,10 +51,10 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
             </section>
           ))}
         </div>
-        {!one && list.length > 0 && <>
+        {!one && dayByDay(list).length > 0 && <>
           <h2>Tag für Tag</h2>
           <p className="show__note">Alle Einträge zum Nachlesen, die neuesten zuerst</p>
-          {list.map((x) => (
+          {dayByDay(list).map((x) => (
             <section key={x.id} className={`show__days c-${x.id}`} aria-label={`${x.name}, Tag für Tag`}>
               <h3>{x.name}</h3>
               {x.id === 'naehr' && x.facts.map((f) => <p key={f} className="show__note">{f}</p>)}

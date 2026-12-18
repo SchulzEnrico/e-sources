@@ -12,7 +12,7 @@ import { type Page, pagesOn } from './model/books';
 import { type Cat, CATS, EFFORT, de, qty } from './model/units';
 import { BookWindows, PageRow, type Win, Workbooks, blankPage } from './ui/Books';
 import { Overview } from './ui/Overview';
-import { PdfButton } from './ui/PdfButton';
+import { ReportSheet } from './ui/ReportSheet';
 import { AroundNote, aroundLines, BodySetup, BodyTiles, FedAsk, VitalSheet } from './ui/Body';
 import * as V from './model/vitals';
 import * as H from './model/habits';
@@ -25,7 +25,7 @@ import { TipRow, TipSheet } from './ui/Tips';
 import { PrivacySheet } from './ui/Privacy';
 import { type Ask, ScreenSheet } from './ui/Screen';
 import { WeightSheet, weightOn } from './ui/WeightSheet';
-import { isOn, type SpanId, SPANS } from './model/stats';
+import { type SpanId, SPANS } from './model/stats';
 import { EntrySheet, SLEEP } from './ui/EntrySheet';
 import { FeedbackHost } from './ui/Feedback';
 import { askFeedback } from './ui/fbTools';
@@ -146,6 +146,7 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
     update((s) => D.editProfile(s, profile.id, (x) => ({ ...x, view: { ...x.view, span: id } })));
   };
   const [win, setWin] = useState<Win>(null);
+  const [report, setReport] = useState(''); // A372: Tag, für den das Fenster „Was soll in den Bericht?“ offen ist
   const [binned, setBinned] = useState(false);
   const binT = useRef(0);
   const [area, setArea] = useState<Area>('essen');
@@ -291,7 +292,8 @@ function Day({ state, profile }: { state: D.State; profile: D.Profile }) {
             </fieldset>
           )}
           <GrowText key={day} tell label="Kurznotiz zum Tag" hint="Was sonst noch war" value={profile.notes[day] ?? ''} onChange={(t) => update((s) => D.editProfile(s, profile.id, (p) => { const notes = { ...p.notes }; if (t) notes[day] = t; else delete notes[day]; return { ...p, notes }; }))} />
-          {(rows.some((r) => !('h' in r) || isOn(profile, 'gewohn')) || kg !== undefined) && <PdfButton label="Diesen Tag als PDF" hint="Mit den Bereichen, die im Überblick gewählt sind. Nicht verschlüsselt." make={(m) => m.healthPdf(state, profile, [day], (c) => isOn(profile, c))} />}
+          <button type="button" className="btn btn--wide" aria-haspopup="dialog" onClick={() => setReport(day)}><Icon name="docPdf" size={18} /> <span>Diesen Tag als PDF<small className="soft">Erst wählen, was hinein soll. Nicht verschlüsselt.</small></span></button>
+          {report && <ReportSheet state={state} profile={profile} days={[report]} go="pdf" onShow={() => undefined} onClose={() => setReport('')} />}
           {past.length > 0 && (
             <>
               <h3>Andere Tage</h3>

@@ -34,6 +34,25 @@ export const habitOn = (p: D.Profile, g: string): boolean => !p.view?.off?.inclu
 export const toggleHabit = (p: D.Profile, g: string): D.Profile => { const l = p.view?.off ?? []; const id = `g:${g}`; return { ...p, view: { ...p.view, off: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] } }; };
 /** Was es zum Abwählen gibt */
 export const habitParts = (s: Pick<D.State, 'foods'>, p: D.Profile): { id: string; name: string }[] => { const has = new Set<string>(usesOf(s, p).map((x) => x.group)); return [...GROUPS.filter((g) => has.has(g.id)).map((g) => ({ id: g.id as string, name: g.name })), ...(testsOf(p).length ? [{ id: 'tests', name: 'Fragebögen' }] : [])]; };
+/**
+ * A372 (Enrico 18.12. 07:54 „Bereiche dennoch mit aufgeführt … bis jetzt keine Angaben“): Was im Bericht wählbar ist. Gewohnheiten auch ohne
+ * Einwilligung – dann steht dort nur „nicht eingerichtet“, gespeichert wird nichts. Ab Werk bleiben sie aus (Doc A362), wie Notizen und Workbooks.
+ */
+export const reportCats = (p: D.Profile) => CATEGORIES.filter((c) => c.id !== 'naehr' || D.showsNumbers(p));
+export const inReport = (p: D.Profile, c: CatId): boolean => reportCats(p).some((x) => x.id === c) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
+/** Alle Stoffe zum Wählen, auch ohne Eintrag: Medikamente getrennt vom Rest, die Fragebögen dazu */
+export const habitChoices = (): { meds: { id: string; name: string }[]; rest: { id: string; name: string }[] } => ({
+  meds: GROUPS.filter((g) => g.med).map((g) => ({ id: g.id as string, name: g.name })),
+  rest: [...GROUPS.filter((g) => !g.med).map((g) => ({ id: g.id as string, name: g.name })), { id: 'tests', name: 'Fragebögen' }],
+});
+/** Gewählte Stoffe ohne Eintrag im Zeitraum – damit im Bericht steht, dass dazu nichts eingetragen ist */
+function habitGaps(p: D.Profile, has: Set<string>): string[] {
+  const { meds, rest } = habitChoices(); const gap = (l: { id: string; name: string }[]) => l.filter((x) => habitOn(p, x.id) && !has.has(x.id)).map((x) => x.name).join(', ');
+  const m = gap(meds); const r = gap(rest);
+  return [...(m ? [`Medikamente ohne Eintrag: ${m}`] : []), ...(r ? [`Ohne Eintrag: ${r}`] : [])];
+}
+const ORDER: CatId[] = ['essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'momente'];
+export const NOTHING = (days: string[]) => (days.length === 1 ? 'An diesem Tag nichts eingetragen.' : 'In diesem Zeitraum nichts eingetragen.');
 export function toggleCat(p: D.Profile, c: CatId): D.Profile {
   const key = PRIVATE.includes(c) ? 'on' : 'off';
   const l = p.view?.[key] ?? [];
@@ -56,7 +75,7 @@ export const spanText = (days: string[]): string => (days.length === 1 ? short(d
 /** `values` je Tag des Zeitraums; null = nichts eingetragen */
 export interface Chart { name: string; kind: 'bar' | 'line'; values: (number | null)[]; show: (n: number) => string; /** Achse ohne Einheit, wenn sie zu lang ist */ axis?: (n: number) => string }
 export interface DotRow { name: string; values: (number | null)[] }
-export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[] }
+export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true }
 
 const CALM = new Set(['Meditation', 'Atemübung']);
 /** Ruhe-Aktivitäten: die Gruppe „Zur Ruhe kommen“ im Pool, ohne „Schritte am Tag“ */
@@ -120,7 +139,8 @@ export function answerText(p: D.Profile, f: Field, v: Value): string {
   return a;
 }
 
-export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean = (c) => isOn(p, c)): Section[] {
+/** `full` (Bericht und Ansicht beim Arzttermin): Gewähltes ohne Eintrag steht trotzdem da, mit „nichts eingetragen“ */
+export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean = (c) => isOn(p, c), full = false): Section[] {
   const per = new Map(days.map((d) => [d, [] as D.Entry[]]));
   for (const e of p.entries) per.get(e.day)?.push(e);
   const all = days.map((d) => [d, [...per.get(d)!].sort((a, b) => (a.time || a.sort || '99').localeCompare(b.time || b.sort || '99') || a.created - b.created)] as const);
@@ -201,12 +221,20 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
       const rows = days.map((day) => ({ day, lines: line(day) })).filter((r) => r.lines.length);
       out.push({ id: 'gewohn', name: 'Gewohnheiten', used: rows.length, rows,
         charts: [...bar('alk', 'Reiner Alkohol am Tag, geschätzt', (n) => `${de(n)} g`, (x) => x.g ?? null), ...bar('nik', 'Zigaretten am Tag', (n) => `${de(n)} Stück`, (x) => x.n ?? 1), ...bar('koff', 'Koffein am Tag, geschätzt', (n) => `${de(n)} mg`, (x) => x.mg ?? null)],
-        facts: [...(days.length > 1 ? groups.map((g) => `${g.name}: an ${new Set(uses.filter((x) => x.group === g.id).map((x) => x.day)).size} von ${days.length} Tagen`) : []), ...(open ? [`${open === 1 ? '1 Getränk' : `${open} Getränke`} mit Alkohol ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den Gramm nicht enthalten.`] : []), ...(days.length > 1 ? tests.map((t) => `Fragebogen ${testName(t)} am ${short(t.day)}: ${t.points} von ${maxOf(t.kind, t.sub)} Punkten`) : [])] });
+        facts: [...(days.length > 1 ? groups.map((g) => `${g.name}: an ${new Set(uses.filter((x) => x.group === g.id).map((x) => x.day)).size} von ${days.length} Tagen`) : []), ...(open ? [`${open === 1 ? '1 Getränk' : `${open} Getränke`} mit Alkohol ohne bekannte Größe ${open === 1 ? 'ist' : 'sind'} in den Gramm nicht enthalten.`] : []), ...(days.length > 1 ? tests.map((t) => `Fragebogen ${testName(t)} am ${short(t.day)}: ${t.points} von ${maxOf(t.kind, t.sub)} Punkten`) : []), ...(full ? habitGaps(p, new Set([...uses.map((x) => x.group), ...(tests.length ? ['tests'] : [])])) : [])] });
     }
   }
   if (want('momente')) {
     const rows = days.map((day) => ({ day, lines: pagesOn(p, day).flatMap((x) => [`${x.time ? `${x.time}  ` : ''}${bookOf(p, x.book)?.name ?? 'Workbook'}`, ...answers(p, x).map((a) => `${a.q}: ${a.a.replace(/\n/g, ', ')}`)]) })).filter((r) => r.lines.length);
     if (rows.length) out.push({ id: 'momente', name: 'Workbooks', used: rows.length, charts: [], facts: [], rows });
+  }
+  if (full) {
+    for (const c of reportCats(p)) {
+      if (!want(c.id) || out.some((x) => x.id === c.id)) continue;
+      const facts = c.id !== 'gewohn' ? [NOTHING(days)] : agreed(p) ? [NOTHING(days), ...habitGaps(p, new Set())] : ['In ES-zen nicht eingerichtet, deshalb gibt es dazu keine Angaben.'];
+      out.push({ id: c.id, name: c.id === 'notizen' ? 'Kurznotizen zum Tag' : c.name, used: 0, charts: [], facts, rows: [], empty: true });
+    }
+    out.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   }
   return out;
 }

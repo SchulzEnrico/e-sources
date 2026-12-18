@@ -6,13 +6,14 @@ import { HabitCard } from './Habits';
 import { TipCard, TipSheet } from './Tips';
 import { CardHead, DayChart, DotChart } from './Charts';
 import { Show } from './Show';
+import { ReportSheet } from './ReportSheet';
 import { useEffect, useMemo, useState } from 'react';
 import * as D from '../model/data';
 import * as S from '../model/stats';
 import { tables } from '../model/table';
 import { update } from '../model/store';
 import { KINDS } from '../model/vitals';
-import { FileButton, PdfButton, tableFile } from './PdfButton';
+import { FileButton, tableFile } from './PdfButton';
 
 const AIM_AT: Record<string, keyof Aims> = { 'Getrunken am Tag': 'trinken', 'Minuten am Tag': 'bewegung' };
 
@@ -32,7 +33,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   const cols = useMemo(() => S.colsOf(days), [days]);
   const want = (c: S.CatId) => S.isOn(p, c);
   const set = (v: Partial<NonNullable<D.Profile['view']>>) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, view: { ...x.view, ...v } })));
-  const [setup, setSetup] = useState(false); const [show, setShow] = useState(false);
+  const [setup, setSetup] = useState(false); const [show, setShow] = useState(false); const [ask, setAsk] = useState<'pdf' | 'show' | ''>('');
   const empty = !all.length; const habits = want('gewohn'); const parts = habits ? S.habitParts(state, p) : []; const kinds = KINDS.filter((k) => p.vitals?.some((v) => v.kind === k.id));
   const csv = async () => {
     const t = tables(state, p, days, want);
@@ -79,13 +80,14 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         {parts.length > 1 && <fieldset className="chips"><legend>Welche Gewohnheiten?</legend>{parts.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.habitOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleHabit(x, k.id)))}>{k.name}</button>)}</fieldset>}
       <button type="button" className="btn btn--wide" onClick={() => setSetup(true)}><Icon name="sliders" size={18} /> <span>Hinweise einstellen<small className="soft">Zucker, Fette, Arbeitszeit und Schlaf einzeln abschalten</small></span></button>
       {setup && <TipSheet profile={p} onClose={() => setSetup(false)} />}
-      {show && <Show state={state} profile={p} days={days} want={want} onClose={() => setShow(false)} />}
-      <button type="button" className="btn btn--wide show-open" aria-haspopup="dialog" aria-disabled={empty || undefined} onClick={() => !empty && setShow(true)}><Icon name="maximize" size={18} /> <span>Beim Arzttermin zeigen<small className="soft">{habits ? 'Mit Gewohnheiten. ' : ''}Groß, hell und ohne Knöpfe, zum Vorlegen auf diesem Gerät</small></span></button>
+      {ask && <ReportSheet state={state} profile={p} days={days} go={ask} onShow={() => { setAsk(''); setShow(true); }} onClose={() => setAsk('')} />}
+      {show && <Show state={state} profile={p} days={days} want={(c) => S.inReport(p, c)} onClose={() => setShow(false)} />}
+      <button type="button" className="btn btn--wide show-open" aria-haspopup="dialog" onClick={() => setAsk('show')}><Icon name="maximize" size={18} /> <span>Beim Arzttermin zeigen<small className="soft">Erst wählen, was dabei ist. Dann groß, hell und ohne Knöpfe, zum Vorlegen auf diesem Gerät</small></span></button>
       <div className="files" role="group" aria-label="Mitnehmen">
-        <PdfButton label={one ? 'Tagesbericht als PDF' : 'Bericht als PDF'} hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Zum Beispiel für den Arzttermin. Nicht verschlüsselt.'} off={empty} make={(m) => m.healthPdf(state, p, days, want)} />
+        <button type="button" className="btn btn--wide" aria-haspopup="dialog" onClick={() => setAsk('pdf')}><Icon name="docPdf" size={18} /> <span>{one ? 'Tagesbericht als PDF' : 'Bericht als PDF'}<small className="soft">Erst wählen, was hinein soll. Zum Beispiel für den Arzttermin</small></span></button>
         <FileButton label="Tabellen für Excel" hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Je Bereich eine CSV-Datei. Nicht verschlüsselt.'} icon="table" what="Datei" off={empty} make={csv} />
       </div>
-      <p className="hint hint--left">Ansicht, Bericht und Tabellen enthalten genau das, was hier gewählt ist. Notizen, Workbooks und Gewohnheiten sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>
+      <p className="hint hint--left">Ansicht und Tabellen enthalten genau das, was hier gewählt ist. Bericht und Arzttermin fragen vorher noch einmal; gewählte Bereiche stehen dort auch ohne Eintrag. Notizen, Workbooks und Gewohnheiten sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>
     </div>
   );
 }

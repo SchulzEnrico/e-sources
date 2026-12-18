@@ -35,10 +35,34 @@ e.respondWith(caches.match(r).then(a=>a||fetch(r).then(n=>{if(n.ok&&new URL(r.ur
   };
 }
 
+/**
+ * A372: ES-zen ist nur deutsch. terms.ts legt am Ende die englische Fassung über alle Texte (`import * as SELF`) – dadurch
+ * kämen alle Texte von E-Sources samt Englisch in die App (über 1,5 MB). Für ES-zen fällt nur dieser Block weg; E-Sources
+ * selbst bleibt unverändert. Findet der Schritt den Block nicht mehr, bricht das Bauen ab, statt still wieder groß zu werden.
+ */
+function germanOnly(): Plugin {
+  const block = /import \* as SELF from '\.\/terms';\nimport \{ EN \} from '\.\/terms\.en';\nimport \{ isEnglish, overlay \} from '\.\/lang';\nif \(isEnglish\(\)\) overlay\(SELF as unknown as Record<string, unknown>, EN as unknown as Record<string, unknown>\);\n/;
+  return {
+    name: 'es-zen-german-only',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/[\\/]src[\\/]workspace[\\/]terms\.ts$/.test(id)) return null;
+      if (!block.test(code)) this.error('ES-zen: Der englische Block am Ende von terms.ts hat sich geändert – germanOnly() in es-zen/vite.config.ts anpassen.');
+      return { code: code.replace(block, ''), map: null };
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/e-sources/es-zen/' : '/',
   publicDir: 'public',
-  plugins: [react(), offline()],
-  build: { outDir: '../dist/es-zen', emptyOutDir: true },
+  plugins: [germanOnly(), react(), offline()],
+  build: {
+    outDir: '../dist/es-zen',
+    emptyOutDir: true,
+    // A372: Aus web/src kommt nur mit, was ES-zen wirklich nutzt. Sonst zöge z. B. `deviceLabel` aus transfer.ts den ganzen
+    // Speicher von E-Sources mit (storage, Projekte, Formulare). Stilvorlagen und Schriften bleiben immer dabei.
+    rollupOptions: { treeshake: { moduleSideEffects: (id: string) => !/[\\/]web[\\/]src[\\/]/.test(id) || /\.(css|woff2?|ttf)$/.test(id) } },
+  },
   server: { port: 2912, strictPort: true },
 }));

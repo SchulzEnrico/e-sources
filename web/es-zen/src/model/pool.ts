@@ -5,6 +5,7 @@
  * Nährwertdatenbank, BLV) und werden über den Namen zugeordnet; ohne Werte bleibt ein Lebensmittel nutzbar (N5).
  */
 import type { Cat } from './units';
+import { aliasHit, aliasStarts, fold } from './alias';
 
 export interface PoolItem { id: string; name: string; cat: Cat; group: string; units: string[]; per: Record<string, number>; base?: 'g' | 'ml' }
 
@@ -558,12 +559,23 @@ export function suggestAdds(ref: string | undefined, cat: Cat): PoolItem[] {
 const COOK = { essen: 'Kartoffeln, gekocht|Reis, gekocht|Nudeln, gekocht|Ei|Käse|Zwiebel|Tomate|Olivenöl|Butter', trinken: 'Hafermilch|Milch 1,5 %|Wasser|Banane|Haferflocken|Honig' };
 export const suggestParts = (cat: Cat): PoolItem[] => (cat === 'trinken' ? COOK.trinken : COOK.essen).split('|').flatMap((n) => POOL.find((p) => p.name === n && p.base) ?? []);
 
-const fold = (s: string) => slug(s).replace(/-/g, ' ');
-/** Suche: alle Wörter müssen vorkommen; Treffer am Wortanfang zuerst */
+/** Wörter aus allen Namen im Pool – für `aliasHit` */
+let KNOWN: Set<string> | undefined;
+const known = (w: string) => (KNOWN ??= new Set(POOL.flatMap((p) => fold(p.name).split(' ')))).has(w);
+/**
+ * Suche: alle Wörter müssen vorkommen – im Namen, in der Gruppe oder als anderes Wort für den Namen (A372: „Rotwein“ → Wein).
+ * Treffer am Wortanfang zuerst, dann im Namen, dann über ein anderes Wort, dann über die Gruppe.
+ */
 export function searchPool<T extends { name: string; group: string }>(items: T[], query: string): T[] {
   const words = fold(query).split(' ').filter(Boolean);
   if (!words.length) return items;
-  const hit = items.filter((i) => words.every((w) => fold(`${i.name} ${i.group}`).includes(w)));
-  const rank = (i: T) => (fold(i.name).startsWith(words[0]!) ? 0 : fold(i.name).includes(words[0]!) ? 1 : 2);
+  const hit = items.filter((i) => words.every((w) => fold(`${i.name} ${i.group}`).includes(w) || aliasHit(i.name, w, known)));
+  const rank = (i: T) => (fold(i.name).startsWith(words[0]!) ? 0 : fold(i.name).includes(words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
   return hit.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
+}
+/** Über welches andere Wort ein Treffer kam („Rotwein“) – zum Anzeigen unter dem Namen. Nichts, wenn der Name selbst passt */
+export function foundAs(name: string, query: string): string | undefined {
+  const n = fold(name);
+  for (const w of fold(query).split(' ').filter(Boolean)) if (!n.includes(w)) { const a = aliasHit(name, w, known); if (a) return a; }
+  return undefined;
 }

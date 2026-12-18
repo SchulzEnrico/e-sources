@@ -2,7 +2,7 @@
 import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
-import { POOL, searchPool } from '../model/pool';
+import { POOL, foundAs, searchPool } from '../model/pool';
 import { update } from '../model/store';
 import { type Cat, CATS, unitName } from '../model/units';
 import { cleanCode } from '../model/barcode';
@@ -60,7 +60,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
               return (
                 <li key={r.key}>
                   <button type="button" className="pick" aria-pressed={!!t} onClick={() => update((s) => (t ? D.removeTile(s, profile.id, t.id) : D.addTile(s, profile.id, r.tile())))}>
-                    <span>{r.name}{r.food?.dish && <small>{D.dishText(r.food.dish)}</small>}{eat && D.showsNumbers(profile) && <small>{D.per100Text(state, r.key)}</small>}</span><span className="pick__state">{t ? <><Icon name="check" size={16} /> Kachel</> : <Icon name="plus" size={16} />}</span>
+                    <span>{r.name}{query.trim() && foundAs(r.name, query) && <small className="via">gefunden über „{foundAs(r.name, query)}“</small>}{r.food?.dish && <small>{D.dishText(r.food.dish)}</small>}{eat && D.showsNumbers(profile) && <small>{D.per100Text(state, r.key)}</small>}</span><span className="pick__state">{t ? <><Icon name="check" size={16} /> Kachel</> : <Icon name="plus" size={16} />}</span>
                   </button>
                   {r.food && <button type="button" className="round" data-fb="Eigenes Produkt ändern" aria-label={`${r.name} ändern`} title="Ändern" onClick={() => setForm({ food: r.food })}><Icon name="rename" size={16} /></button>}
                 </li>

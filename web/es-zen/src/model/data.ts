@@ -17,6 +17,7 @@ import { type Extra, cleanExtra, sumExtras } from './extras';
 import { type Shift, cleanWork, mergeWork } from './work';
 import { type Tips, cleanTips } from './tips';
 import { type TrainArea, cleanTrain, mergeTrain } from './training';
+import { type EnergySet, cleanEnergy } from './energy';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
 import { type Cat, UNITS, type Val, de, qty } from './units';
@@ -108,6 +109,8 @@ export interface Profile {
   friends?: FriendArea;
   /** A391 (Doc A390 P1–P11): Trainingspläne und Trainings (training.ts) – eigenes Feld, nie unter `entries` */
   train?: TrainArea;
+  /** A392 (Doc A390 E1–E12): Energieziel – Anzeige, eigenes Ziel, Schwangerschaft, Ausnahmesituation (energy.ts). Nie in Datei oder Ordner */
+  energy?: EnergySet;
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
@@ -407,7 +410,7 @@ export function cleanProfile(x: unknown): Profile | null {
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
     aims: cleanAims(x.aims), soll: cleanSoll(x.soll, habitSet?.ok?.v === CONSENT), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
-    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends), train: cleanTrain(x.train),
+    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends), train: cleanTrain(x.train), energy: cleanEnergy(x.energy),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},

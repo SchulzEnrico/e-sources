@@ -17,9 +17,10 @@ import { fuerLong } from './medLabel';
 import { HELP, type Hit, RISKY_NOTE, allHits, kindName } from './good';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 import { type Curve, curvesOf } from './vitalCurve';
+import { sessionsOf, trainLine } from './training';
 
 export const CATEGORIES = [
-  { id: 'medikation', name: 'Medikamente' }, { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' },
+  { id: 'medikation', name: 'Medikamente' }, { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' }, { id: 'training', name: 'Training' },
   { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' }, { id: 'gewohn', name: 'Gewohnheiten' },
   { id: 'guttut', name: 'Was mir guttut' },
 ] as const;
@@ -60,7 +61,7 @@ function habitGaps(p: D.Profile, has: Set<string>): string[] {
   const m = gap(meds); const r = gap(rest);
   return [...(m ? [`Medikamente ohne Eintrag: ${m}`] : []), ...(r ? [`Ohne Eintrag: ${r}`] : [])];
 }
-const ORDER: CatId[] = ['medikation', 'essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'guttut', 'momente'];
+const ORDER: CatId[] = ['medikation', 'essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'training', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'guttut', 'momente'];
 /** Schnitt auf die Stufe der Messung gerundet (A373) */
 const mean = (v: number[], step: number): string => { const m = v.reduce((a, b) => a + b, 0) / v.length; const d = step < 1 ? Math.min(2, Math.max(0, -Math.floor(Math.log10(step)))) : 0; return de(+m.toFixed(d)); };
 /** A385: Kopfsatz und Leerfall für „Was mir guttut“ im Bericht – die Sammlung hat kein Datum, nur die Erfahrungen */
@@ -91,7 +92,7 @@ export const spanText = (days: string[]): string => (days.length === 1 ? short(d
 /** `values` je Tag des Zeitraums; null = nichts eingetragen */
 export interface Chart { name: string; kind: 'bar' | 'line'; values: (number | null)[]; show: (n: number) => string; /** Achse ohne Einheit, wenn sie zu lang ist */ axis?: (n: number) => string }
 export interface DotRow { name: string; values: (number | null)[] }
-export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true; /** A389: Körperwerte als Kurve je Messung (nur Überblick) */ curves?: Curve[] }
+export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true; /** A389: Körperwerte als Kurve je Messung (nur Überblick) */ curves?: Curve[]; /** A392: Pläne mit Training im Zeitraum – Tabelle wie das Blatt im Überblick */ plans?: string[] }
 
 const CALM = new Set(['Meditation', 'Atemübung']);
 /** Ruhe-Aktivitäten: die Gruppe „Zur Ruhe kommen“ im Pool, ohne „Schritte am Tag“ */
@@ -225,6 +226,18 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     return values.some((v) => v !== null) ? [{ name, kind: 'bar', values, show: (n) => `${de(n)} ${word}` }] : [];
   });
   entries('aktiv', (e) => e.cat === 'bewegung' && !isCalm(e), (l, flat) => ({ charts: moves(l), facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`] }));
+  // A392 (Doc A390 P5, Stufe 1): Training wie Bewegung – Dauer, jede Übung mit ihren Werten, nie bewertet, keine Serie
+  if (want('training')) {
+    const inSpan = new Set(days); const l = sessionsOf(p).filter((x) => inSpan.has(x.day));
+    if (l.length) {
+      const values = days.map((d) => sum(l.filter((x) => x.day === d && x.min).map((x) => x.min!))); const open = l.filter((x) => !x.min).length;
+      const plans = [...new Set(l.map((x) => x.plan))];
+      out.push({ id: 'training', name: 'Training', used: new Set(l.map((x) => x.day)).size, plans,
+        charts: values.some((v) => v !== null) ? [{ name: 'Trainingsdauer am Tag', kind: 'bar', values, show: (n) => `${de(n)} Min.` }] : [],
+        facts: [...(days.length > 1 ? plans.map((id) => { const x = l.filter((y) => y.plan === id); return `${x.at(-1)!.planName}: ${x.length} ${x.length === 1 ? 'Training' : 'Trainings'}`; }) : []), ...(open ? [`${open === 1 ? '1 Training' : `${open} Trainings`} ohne Dauer ${open === 1 ? 'ist' : 'sind'} in den Minuten nicht enthalten.`] : [])],
+        rows: days.map((day) => ({ day, lines: l.filter((x) => x.day === day).map((x) => trainLine(x, notes)) })).filter((r) => r.lines.length) });
+    }
+  }
   entries('medi', isCalm, (l) => ({ charts: moves(l) }));
   entries('befinden', (e) => e.cat === 'befinden' && !e.sleep, (l, flat) => {
     const names = [...new Set(flat.map((e) => e.name))].sort((a, b) => flat.filter((e) => e.name === b).length - flat.filter((e) => e.name === a).length || a.localeCompare(b, 'de'));

@@ -170,16 +170,17 @@ export const totalOf = (d: Done): number => (d.count === 'ok' ? 1 : d.v.reduce((
 
 export interface TableRow { ex: string; name: string; group?: string; off?: boolean; cells: (Done | null)[] }
 /** Tabelle wie das Blatt (P5): Übungen × Tage mit Training. Ausgeblendete Übungen nur, wenn sie in diesen Tagen Werte haben. */
-export function tableOf(p: P, planId: string, last = 14): { days: string[]; sessions: Session[]; rows: TableRow[] } {
-  const all = sessionsOf(p, planId); const sessions = all.slice(-last); const days = sessions.map((s) => s.day);
+/** A392: `only` = Tage des Zeitraums im Überblick; ohne alle Trainings */
+export function tableOf(p: P, planId: string, last = 14, only?: string[]): { days: string[]; sessions: Session[]; rows: TableRow[]; more: number } {
+  const set = only && new Set(only); const all = sessionsOf(p, planId).filter((s) => !set || set.has(s.day)); const sessions = all.slice(-last); const days = sessions.map((s) => s.day);
   const plan = (p.train?.plans ?? []).find((x) => x.id === planId);
   const rows: TableRow[] = (plan && !plan.gone ? [...shownEx(plan), ...plan.ex.filter((e) => e.off)] : []).map((e) => ({ ex: e.id, name: e.name, group: e.group, ...(e.off ? { off: true } : {}), cells: sessions.map((s) => s.done.find((d) => d.ex === e.id) ?? null) }));
   // Übungen, die es im Plan nicht mehr gibt: aus der Abschrift
   for (const s of sessions) for (const d of s.done) if (!rows.some((r) => r.ex === d.ex)) rows.push({ ex: d.ex, name: d.name, group: d.group, off: true, cells: sessions.map((t) => t.done.find((x) => x.ex === d.ex) ?? null) });
-  return { days, sessions, rows: rows.filter((r) => !r.off || r.cells.some(Boolean)) };
+  return { days, sessions, rows: rows.filter((r) => !r.off || r.cells.some(Boolean)), more: all.length - sessions.length };
 }
 /** Punkte je Übung für die Kurve: je Training die Summe, Tage ohne Wert fehlen (Lücke, keine 0) */
-export const pointsOf = (p: P, ex: string): { day: string; v: number; text: string }[] => sessionsOf(p).flatMap((s) => { const d = s.done.find((x) => x.ex === ex); return d ? [{ day: s.day, v: totalOf(d), text: doneText(d) }] : []; });
+export const pointsOf = (p: P, ex: string, only?: string[]): { day: string; v: number; text: string }[] => sessionsOf(p).filter((s) => !only || only.includes(s.day)).flatMap((s) => { const d = s.done.find((x) => x.ex === ex); return d ? [{ day: s.day, v: totalOf(d), text: doneText(d) }] : []; });
 
 /** Dauer von „Training starten“ bis „Fertig“ in Minuten, mindestens 1 */
 export const minutesBetween = (from: number, to: number): number => Math.max(1, Math.min(MAX.min, Math.round((to - from) / 60_000)));
@@ -187,3 +188,5 @@ export const sessionText = (s: Session): string => [`${s.done.length} ${s.done.l
 /** Tage mit Training in den letzten `n` Tagen bis `day` – nur Anzahl, keine Serie */
 export const trainDays = (p: P, day: string, n = 7): number => new Set(sessionsOf(p).filter((s) => s.day <= day && s.day > addDays(day, -n)).map((s) => s.day)).size;
 export const dayLabel = (k: string): string => dayDate(k).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+/** A392: ein Training als Zeile für Überblick, Bericht und Arzttermin – Uhrzeit, Plan, Dauer, jede Übung mit ihren Werten; nie bewertet */
+export const trainLine = (s: Session, notes = false): string => `${s.start ? `${s.start}  ` : ''}${s.planName}${s.min ? `, ${s.min} Min.` : ''}${s.done.length ? `: ${s.done.map((d) => `${d.name} ${doneText(d)}`).join(' · ')}` : ''}${notes && s.note ? ` – ${s.note}` : ''}`;

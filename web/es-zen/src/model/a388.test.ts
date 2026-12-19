@@ -1,5 +1,7 @@
 /** A388 (Doc A361 Schritt 4 am iPhone eingerichtet): Werte aus Health – Knopf ganz vorn, Kurzbefehl aus ES-zen starten, Doppelte erkennen */
 import { describe, expect, it } from 'vitest';
+// A392: Zeiten mit Zeitzone rechnet ES-zen in Ortszeit um – die Erwartungen hier sind Berliner Zeit (auch im Lauf bei GitHub in UTC)
+(globalThis as unknown as { process: { env: Record<string, string> } }).process.env.TZ = 'Europe/Berlin';
 import { PENDING_KEY, PENDING_MS, ROWS_MAX, SHORTCUT_NAME, knownIn, markPending, readShortcut, shortcutUrl, takePending } from './vitalLink';
 import sheet from '../ui/VitalScan.tsx?raw';
 import app from '../App.tsx?raw';

@@ -11,6 +11,7 @@ import { kindOf, toShown, unitOf, vitalsOf } from './vitals';
 import { MED_GROUPS, WEEK, medsOf, medsOk, praxisName, ticked } from './meds';
 import { fuerLong } from './medLabel';
 import { EFFORT, LEVELS, qty, unitName } from './units';
+import { COUNTS, sessionsOf, totalOf } from './training';
 
 type Cell = string | number | null | undefined;
 /** Text, den Excel als Formel ausführen würde, bekommt ein Hochkomma davor */
@@ -56,6 +57,9 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   const move = (l: D.Entry[]) => l.map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.effort ? EFFORT[e.effort - 1] : '', e.how, ...n(e)]);
   const MOVE = ['Datum', 'Uhrzeit', 'Aktivität', 'Menge', 'Einheit', 'Anstrengung', 'Wie es war', ...N];
   add('aktiv', 'Aktivitaeten', MOVE, move(all.filter((e) => e.cat === 'bewegung' && !isCalm(e))));
+  // A392 (Doc A390, Stufe 1): je Übung eines Trainings eine Zeile, wie die Abschrift an jenem Tag; leer heißt nicht gemacht (keine Zeile)
+  const inSpan = new Set(days);
+  add('training', 'Training', ['Datum', 'Uhrzeit', 'Plan', 'Dauer (Min.)', 'Übung', 'Gruppe', 'Zählart', 'Werte je Satz', 'Summe', 'kg', 'Band oder Hilfsmittel', 'Je Seite', ...N], sessionsOf(p).filter((x) => inSpan.has(x.day)).flatMap((x) => (x.done.length ? x.done : [null]).map((d): Cell[] => [date(x.day), x.start, x.planName, x.min, d?.name, d?.group, d && COUNTS.find((c) => c.id === d.count)!.name, d && d.count !== 'ok' ? d.v.join(' | ') : d ? 'erledigt' : '', d && d.count !== 'ok' ? totalOf(d) : undefined, d?.kg, d?.band, d?.side ? 'ja' : '', ...(notes ? [x.note] : [])])));
   add('medi', 'Meditation_und_Ruhe', MOVE, move(all.filter(isCalm)));
   add('befinden', 'Befinden', ['Datum', 'Uhrzeit', 'Befinden', 'Stärke', ...N], all.filter((e) => e.cat === 'befinden' && !e.sleep).map((e) => [date(e.day), e.time || e.label, e.name, e.amount ? LEVELS[e.amount - 1] : '', ...n(e)]));
   add('schlaf', 'Schlaf', ['Datum', 'Zu Bett', 'Auf', 'Stunden', 'Wie es war', ...N], all.filter((e) => e.sleep).map((e) => [date(e.day), e.sleep!.to, e.sleep!.up, +(D.sleepMinutes(e.sleep!) / 60).toFixed(2), e.how, ...n(e)]));

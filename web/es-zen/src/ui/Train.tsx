@@ -13,6 +13,7 @@ import { bell } from './CalmTimer';
 import { shareOrDownload } from './out';
 import { Chips, Sheet } from './Sheet';
 import { useAwake } from './useAwake';
+import { isGuest } from '../model/keep';
 import { Wheel } from './Wheel';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
@@ -196,6 +197,13 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   );
 }
 
+/** A392: Mitteilung nur, wenn der Browser sie kann und du sie erlaubt hast; bleibt auf dem Gerät. Als Gast nie fragen. */
+const canNotify = (): boolean => typeof window !== 'undefined' && 'Notification' in window && !isGuest();
+function notify(name: string) {
+  if (!canNotify() || Notification.permission !== 'granted') return;
+  const text = { body: `${name}: Zeit um`, tag: 'es-zen-timer', silent: false };
+  void navigator.serviceWorker?.getRegistration().then((r) => { if (r) return r.showNotification('ES-zen', text); new Notification('ES-zen', text); }).catch(() => { try { new Notification('ES-zen', text); } catch { /* dann eben nur beim Zurückkommen */ } });
+}
 /** Timer für Übungen auf Zeit und Satzpausen (P4): rechnet mit der Uhr, Ton und sichtbares Zeichen, ohne Ton nur das Zeichen */
 export function TrainTimer(props: { name: string; seconds: number; onClose: () => void }) {
   const [sec, setSec] = useState(props.seconds); const [since, setSince] = useState(() => Date.now()); const [now, setNow] = useState(Date.now);
@@ -207,7 +215,10 @@ export function TrainTimer(props: { name: string; seconds: number; onClose: () =
     const t = window.setInterval(() => setNow(Date.now()), 250);
     return () => { window.clearInterval(t); void ctx.current?.close().catch(() => undefined); };
   }, []);
-  useEffect(() => { if (over && !rang.current) { rang.current = true; if (sound) bell(ctx.current); navigator.vibrate?.([200, 100, 200]); } }, [over, sound]);
+  // A392: Im Hintergrund drosselt der Browser die Uhr – beim Zurückkommen sofort neu rechnen, damit das Zeichen gleich kommt
+  useEffect(() => { const back = () => { if (!document.hidden) setNow(Date.now()); }; document.addEventListener('visibilitychange', back); return () => document.removeEventListener('visibilitychange', back); }, []);
+  const [ask, setAsk] = useState(() => canNotify() && Notification.permission === 'default');
+  useEffect(() => { if (over && !rang.current) { rang.current = true; if (sound) bell(ctx.current); navigator.vibrate?.([200, 100, 200]); if (document.hidden) notify(props.name); } }, [over, sound]); // eslint-disable-line react-hooks/exhaustive-deps
   const again = () => { rang.current = false; setSince(Date.now()); setNow(Date.now()); void ctx.current?.resume().catch(() => undefined); };
   return (
     <div className={over ? 'ttimer is-over' : 'ttimer'} role="group" aria-label={`Timer ${props.name}`} data-fb="Timer im Training">
@@ -219,39 +230,47 @@ export function TrainTimer(props: { name: string; seconds: number; onClose: () =
         <button type="button" className="btn" aria-pressed={sound} onClick={() => setSound(!sound)}><Icon name="bell" size={18} /> Ton {sound ? 'an' : 'aus'}</button>
         <button type="button" className="go" onClick={props.onClose} autoFocus>{over ? 'OK' : 'Abbrechen'}</button>
       </div>
+      {ask && !over && <button type="button" className="link" onClick={() => void Notification.requestPermission().then(() => setAsk(false), () => setAsk(false))}>Mitteilung, wenn ES-zen im Hintergrund ist</button>}
     </div>
   );
 }
 
 // ---------------------------------------------------------------- Tabelle und Kurve (P5)
 function TrainTable(props: { profile: D.Profile; plan: string; today: string; onClose: () => void; onBack: () => void }) {
-  const p = props.profile; const plan = T.planOf(p, props.plan); const t = T.tableOf(p, props.plan); const [pick, setPick] = useState<string | null>(null);
-  const row = t.rows.find((r) => r.ex === pick);
+  const plan = T.planOf(props.profile, props.plan);
   return (
     <Sheet place="Trainingstabelle" title={plan?.name ?? 'Trainingsplan'} sub="Tabelle wie das Blatt" onClose={props.onClose} onBack={props.onBack}>
-      {!t.days.length ? <p className="hint">Noch kein Training eingetragen. Unter „Training heute“ geht es los.</p> : <>
-        <div className="ttable__wrap" tabIndex={0} aria-label="Tabelle, waagerecht scrollbar">
-          <table className="ttable" data-fb="Trainingstabelle">
-            <thead><tr><th scope="col">Übung</th>{t.sessions.map((s) => <th key={s.id} scope="col">{T.dayLabel(s.day)}</th>)}</tr></thead>
-            <tbody>{t.rows.map((r, i) => (
-              <tr key={r.ex} className={r.off ? 'is-off' : undefined}>
-                <th scope="row">{(i === 0 || t.rows[i - 1]!.group !== r.group) && r.group && <span className="ex__group">{r.group}</span>}<button type="button" className="ttable__ex" aria-pressed={pick === r.ex} onClick={() => setPick(pick === r.ex ? null : r.ex)}>{r.name}</button></th>
-                {r.cells.map((c, k) => <td key={k}>{c ? (c.count === 'ok' ? '✓' : T.doneText(c)) : ''}</td>)}
-              </tr>
-            ))}</tbody>
-            <tfoot><tr><th scope="row">Dauer</th>{t.sessions.map((s) => <td key={s.id}>{s.min ? `${s.min} Min.` : ''}</td>)}</tr></tfoot>
-          </table>
-        </div>
-        <p className="hint hint--left">Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve.</p>
-        {row && <ExCurve profile={p} ex={row.ex} name={row.name} />}
-      </>}
+      <PlanGrid profile={props.profile} plan={props.plan} />
     </Sheet>
   );
 }
+/** Tabelle wie das Blatt mit Kurve je Übung – im Fenster „Tabelle“ und (A392) auf der Karte „Training“ im Überblick, dort nur die Tage des Zeitraums */
+export function PlanGrid(props: { profile: D.Profile; plan: string; days?: string[]; title?: string }) {
+  const p = props.profile; const t = T.tableOf(p, props.plan, 14, props.days); const [pick, setPick] = useState<string | null>(null);
+  const row = t.rows.find((r) => r.ex === pick);
+  if (!t.days.length) return <p className="hint">Noch kein Training eingetragen. Unter „Training heute“ geht es los.</p>;
+  return <>
+    {props.title && <p className="fact"><b>{props.title}</b></p>}
+    <div className="ttable__wrap" tabIndex={0} aria-label={`Tabelle${props.title ? ` ${props.title}` : ''}, waagerecht scrollbar`}>
+      <table className="ttable" data-fb="Trainingstabelle">
+        <thead><tr><th scope="col">Übung</th>{t.sessions.map((s) => <th key={s.id} scope="col">{T.dayLabel(s.day)}</th>)}</tr></thead>
+        <tbody>{t.rows.map((r, i) => (
+          <tr key={r.ex} className={r.off ? 'is-off' : undefined}>
+            <th scope="row">{(i === 0 || t.rows[i - 1]!.group !== r.group) && r.group && <span className="ex__group">{r.group}</span>}<button type="button" className="ttable__ex" aria-pressed={pick === r.ex} onClick={() => setPick(pick === r.ex ? null : r.ex)}>{r.name}</button></th>
+            {r.cells.map((c, k) => <td key={k}>{c ? (c.count === 'ok' ? '✓' : T.doneText(c)) : ''}</td>)}
+          </tr>
+        ))}</tbody>
+        <tfoot><tr><th scope="row">Dauer</th>{t.sessions.map((s) => <td key={s.id}>{s.min ? `${s.min} Min.` : ''}</td>)}</tr></tfoot>
+      </table>
+    </div>
+    <p className="hint hint--left">{t.more ? `Die letzten 14 Trainings${props.days ? ' im Zeitraum' : ''}. ` : ''}Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve.</p>
+    {row && <ExCurve profile={p} ex={row.ex} name={row.name} days={props.days} />}
+  </>;
+}
 /** Kurve je Übung: Summe je Training über die Tage, nur Punkte mit Wert, ohne Farbe für mehr oder weniger */
-function ExCurve(props: { profile: D.Profile; ex: string; name: string }) {
-  const pts = T.pointsOf(props.profile, props.ex).slice(-30);
-  if (pts.length < 2) return <p className="hint">Für eine Kurve braucht es mindestens zwei Trainings mit „{props.name}“.</p>;
+function ExCurve(props: { profile: D.Profile; ex: string; name: string; days?: string[] }) {
+  const pts = T.pointsOf(props.profile, props.ex, props.days).slice(-30);
+  if (pts.length < 2) return <p className="hint">Für eine Kurve braucht es mindestens zwei Trainings mit „{props.name}“{props.days ? ' in diesem Zeitraum' : ''}.</p>;
   const lo = Math.min(...pts.map((x) => x.v)), hi = Math.max(...pts.map((x) => x.v)); const a = D.dayDate(pts[0]!.day).getTime(), b = D.dayDate(pts.at(-1)!.day).getTime();
   const X = (d: string) => 6 + ((D.dayDate(d).getTime() - a) / Math.max(1, b - a)) * 288; const Y = (v: number) => 90 - ((v - lo) / Math.max(1, hi - lo)) * 76;
   return (

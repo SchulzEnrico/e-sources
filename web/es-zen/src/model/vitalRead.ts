@@ -29,15 +29,16 @@ const WORDS: Record<ReadKind, RegExp> = {
 /** Zeilen mit diesen Wörtern zeigen keinen gemessenen Wert, sondern Spanne, Schnitt oder Ziel */
 export const NOT_A_VALUE = /bereich|durchschnitt|schnitt|mittelwert|\bø|spanne|range|average|(?:^|\s)min\.?\s*\d|\bmax|ziel|grenze|trend|variabilit|hrv|cholesterin|hdl|ldl|triglycerid|kreatinin|hba1c|muskel|fett|knochen|wasser|\bbmi\b|masse/i;
 
-const MONTHS = ['jan', 'feb', 'm[äa]r', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'];
+/** A392: auch englisch (Mar, May, Oct, Dec), wenn das iPhone so eingestellt ist */
+const MONTHS = ['jan', 'feb', 'm[äa]r', 'apr', 'ma[iy]', 'jun', 'jul', 'aug', 'sep', 'o[ck]t', 'nov', 'de[zc]'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoOf = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 function shift(day: string, by: number): string { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + by); return isoOf(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
 
 /** Datum aus dem Text: „gestern“, „heute“, 18.12.2026, 18.12., 18. Dez. 2026. Liegt es in der Zukunft, ist das Vorjahr gemeint. */
 export function dayIn(s: string, today: string): string | undefined {
-  if (/\bgestern\b/i.test(s)) return shift(today, -1);
-  if (/\bheute\b/i.test(s)) return today;
+  if (/\b(gestern|yesterday)\b/i.test(s)) return shift(today, -1);
+  if (/\b(heute|today)\b/i.test(s)) return today;
   const y0 = Number(today.slice(0, 4));
   const fix = (y: number | undefined, m: number, d: number): string | undefined => {
     if (m < 1 || m > 12 || d < 1 || d > 31) return undefined;
@@ -49,6 +50,9 @@ export function dayIn(s: string, today: string): string | undefined {
   if (a) return fix(a[3] ? (a[3].length === 2 ? 2000 + Number(a[3]) : Number(a[3])) : undefined, Number(a[2]), Number(a[1]));
   const b = new RegExp(`\\b(\\d{1,2})\\.?\\s*(${MONTHS.join('|')})[a-zä]*\\.?(?:\\s+(\\d{4}))?`, 'i').exec(s);
   if (b) return fix(b[3] ? Number(b[3]) : undefined, MONTHS.findIndex((m) => new RegExp(`^${m}`, 'i').test(b[2]!)) + 1, Number(b[1]));
+  // A392: englische Reihenfolge „Dec 17, 2026“
+  const c = new RegExp(`\\b(${MONTHS.join('|')})[a-z]*\\.?\\s+(\\d{1,2})(?!\\d)(?:,?\\s+(\\d{4}))?`, 'i').exec(s);
+  if (c) return fix(c[3] ? Number(c[3]) : undefined, MONTHS.findIndex((m) => new RegExp(`^${m}`, 'i').test(c[1]!)) + 1, Number(c[2]));
   return undefined;
 }
 export const timeIn = (s: string): string | undefined => { const m = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:uhr)?(?![.\d])/i.exec(s.replace(/\b\d{1,2}\.\d{1,2}\.\d{2,4}/g, ' ')); return m && /:|uhr/i.test(m[0]) ? `${pad(Number(m[1]))}:${m[2]}` : undefined; };

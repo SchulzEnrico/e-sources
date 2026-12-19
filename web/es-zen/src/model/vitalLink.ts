@@ -49,6 +49,12 @@ export function textOfLink(s: string): string | null {
 /** Tag und Uhrzeit: ISO wie vom Kurzbefehl (2026-12-18T20:15:00+01:00, Uhrzeit wie geschrieben) oder deutsch; nie in der Zukunft */
 function whenOf(s: string, today: string): { day?: string; time?: string; future?: true } {
   const iso = /\b(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(s);
+  // A392: Zeit mit Zeitzone („…Z“, „+01:00“, „+0100“) – in Ortszeit dieses Geräts umrechnen, sonst stimmen Stunde und um Mitternacht auch der Tag nicht
+  const zone = /\b(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})(?![\d:])/.exec(s);
+  if (zone) {
+    const z = zone[4] === 'Z' ? 'Z' : `${zone[4]!.slice(0, 3)}:${zone[4]!.slice(-2)}`; const t = new Date(`${zone[1]}T${zone[2]}:${zone[3] ?? '00'}${z}`);
+    if (!Number.isNaN(t.getTime())) { const day = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; return day > today ? { future: true } : { day, time: `${pad(t.getHours())}:${pad(t.getMinutes())}` }; }
+  }
   if (iso) {
     const day = `${iso[1]}-${iso[2]}-${iso[3]}`; const m = Number(iso[2]), d = Number(iso[3]);
     if (m < 1 || m > 12 || d < 1 || d > 31) return {};

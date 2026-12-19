@@ -23,6 +23,7 @@ const WORK = ['Arbeitszeit eintragen', 'Arbeitszeit ändern'];
 const FOOD = ['Eigenes Produkt', 'Eigenes Getränk', 'Produkt ändern'];
 const DISH = ['Neues Gericht', 'Neue Mischung', 'Gericht ändern', 'Mischung ändern'];
 const PLAIN = ['Eigene Aktivität', 'Eigenes Befinden'];
+const TR = ['Trainingspläne']; const TT = ['Training heute', 'Training ändern']; const TE = ['Trainingsplan ändern']; const TB = ['Trainingstabelle']; const TP = ['Plan übernehmen'];
 const TAG = ['p:tag']; const BOOKS = ['p:books']; const OVER = ['p:over']; const MAINS = ['p:tag', 'p:books', 'p:over'];
 
 /** Wofür eine Seite oder ein Fenster da ist – steht oben in der Hilfe */
@@ -436,6 +437,36 @@ export const TOPICS: Topic[] = [
   { id: 'sy-two', g: 'menu', name: 'Was passiert, wenn ich auf zwei Geräten gleichzeitig ändere?', what: 'ES-zen führt beides zusammen. Haben beide denselben Text geändert, stehen beide Fassungen untereinander.' },
 
   // ------------------------------------------------ Überall gleich (nur, wenn nichts Genaueres passt)
+  // A392 (Doc A390, Stufe 1): Rundgang in den Fenstern zum Training – keine Bewertung, kein Lob, keine Serie
+  { id: 'tr-plan', g: 'ein', in: TR, at: '.row.train', name: 'Ein Plan', what: 'Name des Plans, wie viele Übungen er hat und wann du zuletzt damit trainiert hast.' },
+  { id: 'tr-today', g: 'ein', in: TR, at: '.train__do .btn', n: /^Training/, name: 'Training eintragen', what: 'Öffnet „Training heute“ mit allen Übungen dieses Plans.', how: 'Auf der Seite „Tag“ eines früheren Tages trägst du für diesen Tag ein.' },
+  { id: 'tr-table', g: 'ein', in: TR, at: '.train__do .btn', n: /Tabelle/, name: 'Tabelle', what: 'Deine Trainings wie auf dem Blatt: Übungen untereinander, Tage nebeneinander.' },
+  { id: 'tr-edit', g: 'ein', in: TR, at: '.train__do .btn', n: /Plan ändern/, name: 'Plan ändern', what: 'Übungen hinzufügen, umbenennen, sortieren und Felder zuschalten.' },
+  { id: 'tr-new', g: 'ein', in: TR, at: '.add', n: /Plan anlegen/, name: 'Neuer Plan', what: 'Legt einen leeren Plan an. Die Übungen trägst du danach von Hand ein.' },
+  { id: 'tr-take', g: 'ein', in: TR, at: '.add', n: /Plan übernehmen/, name: 'Plan übernehmen', what: 'Liest einen Plan aus einem Foto deines Blatts, aus Text oder aus einer Datei. Du prüfst alles, bevor etwas gespeichert wird.' },
+  { id: 'td-start', g: 'ein', in: TT, at: '.train__top .btn', n: /Training starten/, name: 'Training starten', what: 'Ab jetzt misst ES-zen die Dauer bis „Fertig“. Der Bildschirm bleibt dabei an.' },
+  { id: 'td-run', g: 'ein', in: TT, at: '.train__top .took', name: 'Läuft seit', what: 'Seit wann das Training läuft und wie lange bisher. Schließt du das Fenster, bleibt es angefangen, bis du „Fertig“ tippst.' },
+  { id: 'td-rest', g: 'ein', in: TT, at: '.train__top .btn', n: /Satzpause/, name: 'Satzpause', what: 'Startet den Timer für die Pause zwischen zwei Sätzen. Die Länge stellst du unter „Plan ändern“ ein.' },
+  { id: 'td-all', g: 'ein', in: TT, at: '.train__top .btn', n: /Alle wie letztes Mal/, name: 'Alle wie letztes Mal', what: 'Setzt bei jeder Übung die Werte vom letzten Training ein. Danach kannst du alles ändern.' },
+  { id: 'td-ex', g: 'ein', in: TT, at: '.today__name', name: 'Übung', what: 'Name, dein Zielwert, Band oder Hilfsmittel und was beim letzten Mal eingetragen war.' },
+  { id: 'td-wheel', g: 'ein', in: TT, at: '.today__wheels', name: 'Wiederholungen oder Sekunden', what: 'Je Satz ein Rad. Leer heißt nicht gemacht.', how: 'Drehen oder in der Mitte antippen und die Zahl tippen.' },
+  { id: 'td-ok', g: 'ein', in: TT, at: '.today__ex .chip', n: /Erledigt/, name: 'Erledigt', what: 'Für Übungen, die nur abgehakt werden, zum Beispiel Dehnen. Noch einmal antippen nimmt den Haken weg.' },
+  { id: 'td-timer', g: 'ein', in: TT, at: '.today__do .btn', n: /Timer/, name: 'Timer', what: 'Zählt die Sekunden dieser Übung herunter. Am Ende kommen Ton, Vibration und ein Zeichen in deiner Akzentfarbe.' },
+  { id: 'td-last', g: 'ein', in: TT, at: '.today__do .btn', n: /^Wie letztes Mal/, name: 'Wie letztes Mal', what: 'Setzt die Werte dieser Übung vom letzten Training ein.' },
+  { id: 'td-min', g: 'ein', in: TT, at: '.wheels--one', name: 'Dauer des Trainings', what: 'Die gemessene Dauer. Du kannst sie von Hand ändern.' },
+  { id: 'td-clock', g: 'ein', in: TT, at: '.ttimer', name: 'Timer läuft', what: 'Zeigt die verbleibende Zeit. „+15 s“ verlängert, „Ton aus“ lässt nur das sichtbare Zeichen.', how: 'Ist ES-zen im Hintergrund, meldet es sich, sobald du zurückkommst. Am Rechner und auf Android auch mit einer Mitteilung, wenn du sie erlaubst.' },
+  { id: 'pe-rest', g: 'ein', in: TE, at: '.wheels--one', name: 'Satzpause', what: 'So lange läuft der Timer für die Pause zwischen zwei Sätzen.' },
+  { id: 'pe-list', g: 'ein', in: TE, at: '.exs', name: 'Übungen im Plan', what: 'Alle Übungen in der Reihenfolge des Trainings. Übungen einer Gruppe stehen zusammen.' },
+  { id: 'pe-move', g: 'ein', in: TE, at: '.ex__head .round', name: 'Sortieren', what: 'Schiebt die Übung nach oben oder unten.', how: 'Auch per Ziehen. Über eine Gruppe hinweg wechselt sie in die neue Gruppe.' },
+  { id: 'pe-fields', g: 'ein', in: TE, at: '.ex .more', name: 'Zählart und Felder', what: 'Wiederholungen, Sekunden oder nur erledigt. Dazu schaltbar: Sätze, Gewicht, je Seite, Band, Zielwert, Anleitung, Gruppe.' },
+  { id: 'pe-add', g: 'ein', in: TE, at: '.ex__add', name: 'Neue Übung', what: 'Name eintippen und hinzufügen. Sie kommt ans Ende.' },
+  { id: 'pe-off', g: 'ein', in: TE, at: '[data-fb="Ausgeblendete Übungen"]', name: 'Ausgeblendet', what: 'Übungen, die du entfernt hast, obwohl schon etwas eingetragen war. In der Tabelle stehen sie grau.', how: '„Wieder zeigen“ holt sie zurück in den Plan.' },
+  { id: 'tb-table', g: 'ein', in: TB, at: '.ttable__wrap', name: 'Tabelle', what: 'Übungen untereinander, Tage nebeneinander, unten die Dauer. Leer heißt nicht gemacht.', how: 'Waagerecht wischen, am Rechner Pfeiltasten.' },
+  { id: 'tb-ex', g: 'ein', in: [...TB, 'p:over'], at: '.ttable__ex', name: 'Kurve je Übung', what: 'Antippen zeigt, wie sich die Werte dieser Übung über die Trainings verändern. Ohne Bewertung.' },
+  { id: 'tp-from', g: 'ein', in: TP, at: '.adds', name: 'Woher', what: 'Ein Foto oder Bild deines Blatts, eine Datei (Strong, Hevy, ES-zen-Plan) oder eingefügter Text. Das Bild bleibt auf diesem Gerät.' },
+  { id: 'tp-check', g: 'ein', in: TP, at: '.ttable--take', name: 'Bitte prüfen', what: 'Vergleiche mit deiner Vorlage. Jede Zelle lässt sich ändern; was nicht sicher lesbar war, ist leer und markiert.' },
+  { id: 'tp-drop', g: 'ein', in: TP, at: '.ttable--take .round', name: 'Weglassen', what: 'Diese Zeile wird nicht übernommen. Noch einmal antippen nimmt sie wieder dazu.' },
+  { id: 'ov-train', g: 'over', in: OVER, at: '.card .ttable__wrap', name: 'Training im Überblick', what: 'Deine Trainings im gewählten Zeitraum, wie auf dem Blatt. Dazu die Dauer je Tag. Es gibt keine Bewertung und keine Serie.' },
   { id: 'al-tour', g: 'alle', in: TAG, at: '.invite', name: 'Angebot für den Rundgang', what: 'Steht nur hier, bis du dich entschieden hast. Danach findest du den Rundgang über das Fragezeichen.' },
   { id: 'al-menu', g: 'alle', in: MAINS, at: '.who', name: 'Menü', what: 'Profil, Abgleich, Sichern, Darstellung und Hilfe.', how: 'Hier steht auch „Wenn es zu viel wird“ mit Nummern, die rund um die Uhr erreichbar sind.' },
   { id: 'al-help', g: 'alle', top: true, at: '.gd-open', name: 'Hilfe', what: 'Das Fragezeichen öffnet die Hilfe zu genau der Seite oder dem Fenster, in dem du bist.', how: 'Am Rechner geht auch Alt/⌥+H.' },
@@ -462,7 +493,7 @@ export const TOURS: Record<PageId, string[]> = {
   'p:start': ['st-install', 'st-sync', 'st-name', 'st-avatar', 'st-body', 'st-tiles', 'pr-num', 'st-go', 'mn-load', 'al-help'],
   'p:tag': ['st-menu', 'st-span', 'tag-nav', 'ein-area', 'ein-tile', 'ein-vital', 'ein-work', 'ein-habit', 'ge-ask', 'ein-own', 'ein-dish', 'ein-get', 'ein-code', 'ein-list', 'ko-setup', 'ko-health', 'ko-scan', 'ge-setup', 'tag-rows', 'tag-note', 'sy-bar', 'al-menu', 'al-help'],
   'p:books': ['st-menu', 'wo-book', 'wo-new', 'wo-tpl', 'wo-build', 'wo-rules', 'wo-stand', 'wo-search', 'wo-list', 'wo-out', 'al-help'],
-  'p:over': ['st-span', 'ov-nav', 'ov-free', 'ov-aims', 'ov-days', 'ov-tips', 'ov-card', 'ov-chart', 'ov-what', 'ov-set', 'ov-show', 'ov-pdf', 'ov-csv', 'al-help'],
+  'p:over': ['st-span', 'ov-nav', 'ov-free', 'ov-aims', 'ov-days', 'ov-tips', 'ov-card', 'ov-chart', 'ov-train', 'ov-what', 'ov-set', 'ov-show', 'ov-pdf', 'ov-csv', 'al-help'],
 };
 export const isPage = (p: string): p is PageId => p in TOURS;
 export const topicOf = (id: string): Topic | undefined => TOPICS.find((t) => t.id === id);

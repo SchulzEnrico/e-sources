@@ -48,8 +48,9 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
   const show = (found: Found[], from = '') => {
     setDone(false);
     const vit = p.vitals ?? [];
-    setRows(found.map((f) => { const known = knownIn(vit, p.base.weights, { ...f, day: f.day ?? props.day }); return { id: D.newId(), on: !known, known, kind: f.kind, text: de(f.kind === 'gewicht' ? f.v : V.toShown(f.kind, f.v, mmol)), text2: f.v2 === undefined ? '' : String(f.v2), when: f.when ?? '', day: f.day ?? props.day, time: f.time ?? '', line: `${from}${f.line}` }; }));
-    return found.filter((f) => knownIn(vit, p.base.weights, { ...f, day: f.day ?? props.day })).length;
+    // A392 (Enrico 19.12. 11:33: Herzfrequenz aus mehreren Tagen stand komplett am heutigen Tag): kein Tag erkannt = Feld leer, nie still der geöffnete Tag
+    setRows(found.map((f) => { const known = !!f.day && knownIn(vit, p.base.weights, f as Found & { day: string }); return { id: D.newId(), on: !known, known, kind: f.kind, text: de(f.kind === 'gewicht' ? f.v : V.toShown(f.kind, f.v, mmol)), text2: f.v2 === undefined ? '' : String(f.v2), when: f.when ?? '', day: f.day ?? '', time: f.time ?? '', line: `${from}${f.line}` }; }));
+    return found.filter((f) => !!f.day && knownIn(vit, p.base.weights, f as Found & { day: string })).length;
   };
   // A387: Text vom Kurzbefehl (Zwischenablage, Feld oder Link) – erst das feste Format, sonst wie ein Bild gelesen
   const take = (text: string, how: 'link' | 'paste') => {
@@ -121,6 +122,10 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
         </div>
       )}
       <p className="looked" role="status">{msg}</p>
+      {rows.some((r) => !r.day) && <div className="vitread__noday" role="group" aria-label="Werte ohne Tag">
+        <p className="hint hint--left" role="alert">Bei {rows.filter((r) => !r.day).length === 1 ? '1 Wert' : `${rows.filter((r) => !r.day).length} Werten`} steht kein Tag dabei. Bitte in Apple Health nachsehen und den Tag eintragen – ES-zen rät ihn nicht.</p>
+        <button type="button" className="btn" onClick={() => setRows((l) => l.map((r) => (r.day ? r : { ...r, day: props.day })))}><Icon name="catCalendar" size={18} /> Alle ohne Tag: {D.dayName(props.day, today)}</button>
+      </div>}
       {rows.length > 0 && (
         <ul className="vitread" aria-label="Gefundene Werte">
           {rows.map((r) => {

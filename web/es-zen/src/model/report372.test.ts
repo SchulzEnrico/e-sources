@@ -11,7 +11,7 @@ describe('A372 ES-zen: Bericht – Gewähltes steht immer da', () => {
     const p = base(); const days = S.daysOf({ span: 'w' }, T);
     expect(S.sections({ foods: [] }, p, days)).toEqual([]); // der Überblick bleibt, wie er war
     const l = S.sections({ foods: [] }, p, days, (c) => S.inReport(p, c), true);
-    expect(l.map((x) => x.id)).toEqual(['essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'medi', 'befinden', 'schlaf', 'arbeit']);
+    expect(l.map((x) => x.id)).toEqual(['essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'training', 'medi', 'befinden', 'schlaf', 'arbeit']);
     expect(l.every((x) => x.empty && x.facts[0] === 'In diesem Zeitraum nichts eingetragen.')).toBe(true);
     expect(S.sections({ foods: [] }, p, [T], (c) => S.inReport(p, c), true)[0]!.facts).toEqual(['An diesem Tag nichts eingetragen.']);
   });

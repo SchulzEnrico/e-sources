@@ -47,7 +47,7 @@ export const takenText = (t: Omit<Taken, 'state'>): string => {
  * etwas ersetzen kann, was darin fehlt.
  */
 export function outFile(s: D.State, p: D.Profile, all: boolean, at = new Date()): { name: string; text: string } {
-  const { got: _g, post: _o, view: _v, habits: _h, habitSet: _s, soll: soll0, meds: _m, good: _gd, friends: _fr, ...rest0 } = p; // A375: Medikamente (Art. 9) nie in den Ordner; A381 (GT7): „Was mir guttut“ auch nicht
+  const { got: _g, post: _o, view: _v, habits: _h, habitSet: _s, soll: soll0, meds: _m, good: _gd, friends: _fr, energy: _en, ...rest0 } = p; // A392: Energieziel und Ausnahmesituation nie in den Ordner // A375: Medikamente (Art. 9) nie in den Ordner; A381 (GT7): „Was mir guttut“ auch nicht
   // A373: ärztliche Werte zu Alkohol und Koffein sind Gewohnheiten und kommen nie in den Ordner
   const soll = cleanSoll(soll0, false); const rest = { ...rest0, ...(soll ? { soll } : {}) };
   const full = D.fileOf(s, rest, at);

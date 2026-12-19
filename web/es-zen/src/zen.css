@@ -280,8 +280,8 @@ input:is([type='date'], [type='time'], [type='datetime-local']) { -webkit-appear
 .field input:is([type='date'], [type='time'], [type='datetime-local']) { width: 100%; } input::-webkit-date-and-time-value { text-align: left; }
 
 /* ---- Farbe je Bereich – überall dieselbe, geprüft auf Kontrast und Farbsehschwäche; der Name steht immer daneben ---- */
-.c-essen, .c-naehr { --c: #d95926; } .c-trinken { --c: #3987e5; } .c-bewegung, .c-aktiv { --c: #199e70; } .c-ruhe, .c-medi, .c-schlaf { --c: #c98500; } .c-books, .c-momente, .c-notizen, .c-befinden { --c: #9085e9; } .c-gewicht { --c: #9a9aa4; } .c-koerper { --c: #d55181; }
-[data-theme='light'] :is(.c-essen, .c-naehr) { --c: #c94f12; } [data-theme='light'] .c-trinken { --c: #2a6fc9; } [data-theme='light'] :is(.c-bewegung, .c-aktiv) { --c: #12805a; } [data-theme='light'] :is(.c-ruhe, .c-medi, .c-schlaf) { --c: #946200; } [data-theme='light'] :is(.c-books, .c-momente, .c-notizen, .c-befinden) { --c: #4a3aa7; } [data-theme='light'] .c-gewicht { --c: #5b5f6b; } [data-theme='light'] .c-koerper { --c: #b03062; }
+.c-essen, .c-naehr { --c: #d95926; } .c-trinken { --c: #3987e5; } .c-bewegung, .c-aktiv, .c-training { --c: #199e70; } .c-ruhe, .c-medi, .c-schlaf { --c: #c98500; } .c-books, .c-momente, .c-notizen, .c-befinden { --c: #9085e9; } .c-gewicht { --c: #9a9aa4; } .c-koerper { --c: #d55181; }
+[data-theme='light'] :is(.c-essen, .c-naehr) { --c: #c94f12; } [data-theme='light'] .c-trinken { --c: #2a6fc9; } [data-theme='light'] :is(.c-bewegung, .c-aktiv, .c-training) { --c: #12805a; } [data-theme='light'] :is(.c-ruhe, .c-medi, .c-schlaf) { --c: #946200; } [data-theme='light'] :is(.c-books, .c-momente, .c-notizen, .c-befinden) { --c: #4a3aa7; } [data-theme='light'] .c-gewicht { --c: #5b5f6b; } [data-theme='light'] .c-koerper { --c: #b03062; }
 
 /* ---- Tagesziele ---- */
 .aims { margin-top: 16px; padding: 18px 16px 16px; border-radius: 22px; background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.2), rgba(var(--accent-rgb), 0.05)); box-shadow: var(--raised-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.45); }

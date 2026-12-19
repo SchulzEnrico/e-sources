@@ -1,5 +1,7 @@
 /** A387 (Doc A361 Schritt 4 vorbereitet): Körperwerte als Text vom Kurzbefehl – lieber nichts als ein falscher Wert */
 import { describe, expect, it } from 'vitest';
+// A392: Zeiten mit Zeitzone rechnet ES-zen in Ortszeit um – die Erwartungen hier sind Berliner Zeit (auch im Lauf bei GitHub in UTC)
+(globalThis as unknown as { process: { env: Record<string, string> } }).process.env.TZ = 'Europe/Berlin';
 import { ROWS_MAX, VITALS_HASH, readPasted, readShortcut, textOfLink } from './vitalLink';
 import sheet from '../ui/VitalScan.tsx?raw';
 import app from '../App.tsx?raw';

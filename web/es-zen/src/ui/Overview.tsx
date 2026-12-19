@@ -18,6 +18,8 @@ import { tables } from '../model/table';
 import { update } from '../model/store';
 import { KINDS } from '../model/vitals';
 import { FileButton, tableFile } from './PdfButton';
+import { PlanGrid } from './Train';
+import { planOf, sessionsOf } from '../model/training';
 
 /** A373: welcher Ring zu welcher Karte gehört und an welcher Grafik seine Linie steht (Arbeitszeit in Stunden) */
 /** A374: Ringe auf jeder Karte, für die es ein Soll gibt oder geben kann (Enrico 18.12. 08:29) */
@@ -75,6 +77,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
             <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>
             {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; return <DayChart key={c.name} chart={c} cols={cols} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
             {x.dots && <DotChart rows={x.dots} cols={cols} />}
+            {x.plans?.map((id) => <PlanGrid key={id} profile={p} plan={id} days={days} title={x.plans!.length > 1 ? planOf(p, id)?.name ?? sessionsOf(p, id).at(-1)?.planName : undefined} />)}
             {x.facts.map((f) => <p key={f} className="fact">{f}</p>)}
             <details className="more"><summary>Tag für Tag</summary><ul className="rows" data-fb="Überblick: Tag">{[...x.rows].reverse().map((r) => <li key={r.day} className="row"><button type="button" aria-label={`${wd(r.day)} öffnen: ${r.lines.join(', ')}`} onClick={() => props.onDay(r.day)}><span className="row__time row__time--day">{wd(r.day)}</span><span className="row__what">{r.lines.map((l, i) => <small key={i}>{l}</small>)}</span></button></li>)}</ul></details>
             </>}

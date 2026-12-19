@@ -7,7 +7,7 @@ import * as S from '../model/stats';
 import { type Curve, pointText, spanOf } from '../model/vitalCurve';
 
 /** Zeichen je Bereich; die Farbe kommt aus der Klasse `c-…` (zen.css) und bleibt überall dieselbe */
-const LOOK: Record<S.CatId, IconName> = { medikation: 'catHealth', essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock', guttut: 'catGift' };
+const LOOK: Record<S.CatId, IconName> = { medikation: 'catHealth', essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', training: 'list', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock', guttut: 'catGift' };
 /** Die eine Zahl je Karte: Summe bei Bewegung, sonst der Schnitt der Tage mit Eintrag */
 function big(x: S.Section): [string, string] | null {
   const c = x.charts[0]; const l = (c?.values ?? []).filter((v): v is number => v !== null);
@@ -16,7 +16,7 @@ function big(x: S.Section): [string, string] | null {
   if (x.id === 'gewicht') return [c.show(l.at(-1)!), 'zuletzt'];
   const all = l.reduce((a, b) => a + b, 0);
   if (c.values.length === 1) return [c.show(all), 'an diesem Tag'];
-  return x.id === 'aktiv' || x.id === 'medi' || x.id === 'arbeit' ? [c.show(+all.toFixed(2)), 'insgesamt'] : [c.show(+(all / l.length).toFixed(x.id === 'schlaf' ? 2 : 0)), 'im Schnitt'];
+  return x.id === 'aktiv' || x.id === 'training' || x.id === 'medi' || x.id === 'arbeit' ? [c.show(+all.toFixed(2)), 'insgesamt'] : [c.show(+(all / l.length).toFixed(x.id === 'schlaf' ? 2 : 0)), 'im Schnitt'];
 }
 /** Kopf einer Karte: Zeichen, Name und die eine Zahl */
 /** A373 (F3): Steht ein Ring zum Soll da, nimmt er den Platz der einen Zahl ein – er nennt sie selbst */

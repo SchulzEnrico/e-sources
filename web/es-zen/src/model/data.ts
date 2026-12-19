@@ -187,7 +187,8 @@ const now = () => Date.now();
 const touch = (s: State, part: Partial<State>): State => ({ ...s, ...part, changed: now() });
 export const editProfile = (s: State, id: string, f: (p: Profile) => Profile): State => touch(s, { profiles: s.profiles.map((p) => (p.id === id ? f(p) : p)) });
 /** A396 (Selbstprüfung): Frage vor dem Löschen zählt Tage mit irgendeinem Eintrag – auch Gewicht, Körperwerte, Training (vorher nur `entries`, „mit 0 Einträgen“ trotz Gewicht und Training) */
-export const dropDays = (p: Profile): number => new Set([...usedDays(p), ...p.base.weights.map((w) => w.day)]).size;
+/** A403: auch der Bereich Medikamente (einmal genommen, Einnahmen nach Plan) zählt mit – sonst stünde „löschen?“ ohne Tage, obwohl dort etwas eingetragen ist */
+export const dropDays = (p: Profile): number => new Set([...usedDays(p), ...p.base.weights.map((w) => w.day), ...[...(p.meds?.once ?? []), ...(p.meds?.takes ?? [])].filter((x) => !x.gone).map((x) => x.day)]).size;
 export const dropText = (p: Profile): string => { const n = dropDays(p); return n ? `„${p.name}“ mit Einträgen an ${n} ${n === 1 ? 'Tag' : 'Tagen'} löschen?` : `„${p.name}“ löschen?`; };
 export function addProfile(s: State, name: string, face: { kenn: Kenn; accent: string }, tiles: Tile[] = [], base: Base = { weights: [] }): State {
   const p: Profile = { id: newId(), name: name.trim(), ...face, created: now(), base, tiles, entries: [], notes: {}, books: [], pages: [], rules: NO_RULES };

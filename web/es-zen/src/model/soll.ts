@@ -28,6 +28,7 @@ export const SOLL_SOURCES = {
   ballast: { name: 'DGE, Referenzwert Ballaststoffe', url: 'https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Ballaststoffe-2021.pdf' },
   salz: { name: 'DGE, Orientierungswert Speisesalz', url: 'https://www.dge.de/fileadmin/dok/presse/meldungen/2011-2018/Speisesalz_FAQs.pdf' },
   eiweiss: { name: 'DGE, Referenzwerte Protein', url: 'https://www.dge.de/fileadmin/dok/presse/meldungen/2011-2018/DGE-Pressemeldung-aktuell-08-2017-Referenzwert-Protein.pdf' },
+  kh: { name: 'DGE, Richtwerte Kohlenhydrate und Fett', url: 'https://www.dge.de/fileadmin/dok/wissenschaft/positionen/DGE-Positionspapier-Richtwerte-Energiezufuhr-KH-und-Fett.pdf' },
   schlaf: { name: 'AASM und SRS 2015', url: 'https://aasm.org/resources/pdf/adultsleepdurationconsensus.pdf' },
 } satisfies Record<string, Source>;
 
@@ -59,11 +60,22 @@ export function eiweissStd(p: Pick<D.Profile, 'base'> & { energy?: EnergySet; so
   if (aim === 'ab' && PROTEIN.ab > per) return { v: Math.round(kg * PROTEIN.ab), source: ALIGN_SOURCES.ab, say: `Beim Abnehmen ${de(PROTEIN.ab)} g Eiweiß je kg am Tag, damit Muskeln bleiben (0,8 bis 1,0 g) – bei deinem letzten Gewicht (${de(kg)} kg) rund ${g(PROTEIN.ab)} g.` };
   return { v: Math.round(kg * per), source: SOLL_SOURCES.eiweiss, say: `${de(per)} g Eiweiß je kg Körpergewicht am Tag empfiehlt die DGE ${old ? 'ab 65 Jahren' : 'Erwachsenen bis 64'} – bei deinem letzten Gewicht (${de(kg)} kg) rund ${g(per)} g.` };
 }
-/** Der Standard für ein Profil (beim Eiweiß abhängig vom Gewicht) */
-export const stdOf = (p: Pick<D.Profile, 'base'> & { energy?: EnergySet; soll?: D.Profile['soll'] }, id: SollId): Std | null => (id === 'eiweiss' ? eiweissStd(p) : STANDARDS[id] ?? null);
+/**
+ * A403 (Enrico 19.12. 19:50 „Wichtiger ist aber, dass dort auch Kohlenhydrate mit aufgeführt werden“): mehr als 50 % der Energie aus
+ * Kohlenhydraten (D-A-CH-Richtwert, DGE; BfR ebenso, geprüft 19.12.2026), 4 kcal je g. Gerechnet aus dem Energieziel des Tages
+ * (ärztlich › eigenes Ziel › Bedarf). Ohne Energieziel kein Standard – nie geraten. Die Ausnahmesituation leert die Ringe wie bei allen.
+ */
+export const KH_SHARE = 0.5;
+export function khStd(p: D.Profile, day = D.dayKey(new Date())): Std | null {
+  const e = sollOf(p, 'kcal', day); if (!e || e.max) return null;
+  const v = Math.round((e.v * KH_SHARE) / 4);
+  return { v, source: SOLL_SOURCES.kh, say: `Mehr als die Hälfte der Energie aus Kohlenhydraten empfehlen DGE und BfR Erwachsenen (4 kcal je g) – bei deinem Energieziel an diesem Tag (${de(Math.round(e.v))} kcal) mindestens rund ${de(v)} g.` };
+}
+/** Der Standard für ein Profil (beim Eiweiß abhängig vom Gewicht, bei Kohlenhydraten vom Energieziel des Tages) */
+export const stdOf = (p: Pick<D.Profile, 'base'> & { energy?: EnergySet; soll?: D.Profile['soll'] }, id: SollId, day?: string): Std | null => (id === 'eiweiss' ? eiweissStd(p) : id === 'kh' ? khStd(p as D.Profile, day) : STANDARDS[id] ?? null);
 /** Nur ärztlich festlegbar: kein Standard, kein eigenes Ziel (Stufe 2) */
 export const ARZT_ONLY: SollId[] = ENERGY_ON ? ['gewicht'] : ['kcal', 'gewicht']; // A393: Energie mit Stufe 2 (energy.ts)
-const NUT: SollId[] = ['ballast', 'salz', 'eiweiss', 'kcal'];
+const NUT: SollId[] = ['ballast', 'salz', 'eiweiss', 'kcal', 'kh'];
 export interface Kind { id: SollId; name: string; unit: string; show: (n: number) => string; /** Rasten fürs Eintippen beim ärztlichen Wert (nur Vorschlag) */ step: number; /** in Stunden gezeigt, gespeichert in Minuten */ clock?: true }
 const min = (n: number) => `${de(Math.round(n))} Min.`;
 export const KINDS: Kind[] = [
@@ -78,6 +90,7 @@ export const KINDS: Kind[] = [
   { id: 'ballast', name: 'Ballaststoffe', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 1 },
   { id: 'salz', name: 'Salz', unit: 'g', show: (n) => `${de(Math.round(n * 10) / 10)} g`, step: 0.5 },
   { id: 'eiweiss', name: 'Eiweiß', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 5 },
+  { id: 'kh', name: 'Kohlenhydrate', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 10 },
   { id: 'schlaf', name: 'Schlaf', unit: 'Min.', show: (n) => D.hours(Math.round(n)), step: 15, clock: true },
   { id: 'kraft', name: 'Kräftigen', unit: 'Tage', show: (n) => (Math.round(n) === 1 ? '1 Tag' : `${de(Math.round(n))} Tage`), step: 1 },
   { id: 'strecke', name: 'Strecke', unit: 'km', show: (n) => `${de(Math.round(n * 10) / 10)} km`, step: 1 },
@@ -91,7 +104,7 @@ const AIM: SollId[] = ['trinken', 'bewegung', 'essen', 'ruhe', 'books'];
 export interface Soll { id: SollId; v: number; week: boolean; max: boolean; from: 'arzt' | 'eigen' | 'standard'; source?: Source; arzt?: Arzt }
 /** Das gültige Soll, ohne zu fragen, ob es gezeigt wird */
 export function sollOf(p: D.Profile, id: SollId, day = D.dayKey(new Date())): Soll | null {
-  const a = arztOf(p, id); const std = ARZT_ONLY.includes(id) ? null : stdOf(p, id);
+  const a = arztOf(p, id); const std = ARZT_ONLY.includes(id) ? null : stdOf(p, id, day);
   // A393 (Doc A390 E5–E7): Energie je Tag aus Bedarf und Bewegung oder eigenem Ziel; ärztlich geht vor
   if (id === 'kcal' && !a) { const g = goalOf(p, day); return g ? { id, v: g.v, week: false, max: false, from: g.from, ...(g.from === 'standard' ? { source: ENERGY_SOURCE } : {}) } : null; }
   // Ärztlich gilt je Tag, außer der Standard zählt die Woche (Alkohol, Bewegung ohne eigenes Ziel): dann ebenso je Woche
@@ -229,7 +242,7 @@ export function ringsOf(s: Pick<D.State, 'foods'>, p: D.Profile, ids: SollId[], 
  * A374: Bereiche ohne Soll, für die man eines festlegen kann – der Ring erscheint dann als leerer Platzhalter
  * „Ziel festlegen“ (eigenes Tagesziel) bzw. „ärztlich festlegen“ (Gewicht). Kalorien bekommen keinen Platzhalter (Stufe 2).
  */
-export const OPEN_IDS: SollId[] = ['essen', 'ruhe', 'books', 'gewicht'];
+export const OPEN_IDS: SollId[] = ['ruhe', 'books', 'gewicht']; // A403: kein Platzhalter mehr für Mahlzeiten (Enrico 19.12. 19:50 „sagt gar nichts aus“), ein eigenes Ziel bleibt als Ring
 export function openOf(p: D.Profile, ids: SollId[]): SollId[] {
   if (p.soll?.off || inHalt(p)) return [];
   // A393: Energie bekommt den Platzhalter nur als Tagesziel (Rad „Energie“) – er führt ins Fenster „Energieziel“

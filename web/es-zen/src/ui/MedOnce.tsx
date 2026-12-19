@@ -31,10 +31,10 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
     <>
       <MoveOffer profile={p} today={props.today} />
       {plan.length > 0 && <div className="tiles" role="group" aria-label="Mittel aus deinem Plan">
-        {plan.map((m) => <button key={m.id} type="button" className="tile" data-fb="Mittel aus dem Plan" onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true })}><span>{M.onceTitle({ name: m.name, str: m.strength })}</span></button>)}
+        {plan.map((m) => <button key={m.id} type="button" className="tile" data-fb="Mittel aus dem Plan" onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true })}><span>{tileTitle({ name: m.name, str: m.strength })}</span></button>)}
       </div>}
       {own.length > 0 && <div className="tiles" role="group" aria-label="Deine Kacheln" data-fb="Eigene Kacheln Medikamente">
-        {own.map((x) => <button key={x.id} type="button" className="tile" onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.created ? { tile: x.id } : {}) })}><span>{M.onceTitle(x)}<small className="tile__sub">{M.MED_GROUPS.find((g) => g.id === x.group)?.name}</small></span></button>)}
+        {own.map((x) => <button key={x.id} type="button" className="tile" onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.created ? { tile: x.id } : {}) })}><span>{tileTitle(x)}{' '}<small className="tile__sub">{M.MED_GROUPS.find((g) => g.id === x.group)?.name}</small></span></button>)}
       </div>}
       <div className="adds" role="group" aria-label="Medikamente">
         <button type="button" className="add" data-fb="Etwas genommen" onClick={() => props.onOnce({})}><Icon name="plus" size={22} /><span><b>Etwas genommen</b><small>Ein Mittel ohne Plan, auch einmalig – mit „Zuletzt genommen“</small></span></button>
@@ -50,13 +50,20 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
  * A402 (Enrico 19.12. 19:16): „Eigene Kachel anlegen“ im Bereich Medikamente – Art, Name, Stärke; schon Eingetragenes zum Antippen
  * (nie zweimal tippen); eigene Kacheln mit ✕ entfernen, Rückgängig 2 s am Ort. Die Einträge bleiben immer.
  */
+/** A403: Auf Kacheln bricht die Stärke nicht um („7,5 mg“ bleibt zusammen) */
+const tileTitle = (x: { name: string; str?: string }): string => M.onceTitle({ name: x.name, ...(x.str ? { str: x.str.replace(/ /g, '\u00a0') } : {}) });
+const groupName = (g: string): string => M.MED_GROUPS.find((x) => x.id === g)?.name ?? '';
+
 function MedOwnTile(props: { profile: D.Profile }) {
   const p = props.profile; const [group, setGroup] = useState<M.MedGroup>('med'); const [name, setName] = useState(''); const [str, setStr] = useState(''); const [said, setSaid] = useState('');
   const [gone, setGone] = useState<M.OnceTile | null>(null); const t = useRef(0); useEffect(() => () => window.clearTimeout(t.current), []);
-  const seen = useMemo(() => M.untiledOnce(p, group), [p, group]); const own = M.tilesOfMeds(p);
+  const seen = useMemo(() => M.MED_GROUPS.flatMap((g) => M.untiledOnce(p, g.id).map((x) => ({ ...x, group: g.id }))), [p]); const own = M.tilesOfMeds(p);
+  /** A403: gibt es diese Kachel (Art, Name mit Stärke) schon? Dann nicht still nichts tun, sondern es sagen */
+  const twin = !!name.trim() && own.some((x) => x.group === group && M.onceTitle(x).toLocaleLowerCase('de') === M.onceTitle({ name: name.trim(), str: str.trim() }).toLocaleLowerCase('de'));
   const flash = (x: string) => { setSaid(x); window.clearTimeout(t.current); t.current = window.setTimeout(() => { setSaid(''); setGone(null); }, 2000); };
   const add = () => {
     if (!name.trim()) { document.querySelector<HTMLElement>('.medtile input')?.focus(); return; }
+    if (twin) { setGone(null); flash(`${M.onceTitle({ name: name.trim(), str: str.trim() })} gibt es schon als Kachel`); return; }
     edit(p.id, (y) => M.addOnceTile(y, { id: D.newId(), group, name, ...(str.trim() ? { str: str.trim() } : {}), created: Date.now() }));
     setName(''); setStr(''); setGone(null); flash('Kachel angelegt ✓');
   };
@@ -65,13 +72,13 @@ function MedOwnTile(props: { profile: D.Profile }) {
   return (
     <details className="more owntile medtile" data-fb="Eigene Kachel Medikamente"><summary>Eigene Kachel anlegen</summary>
       <label className="field">Was für ein Mittel?<select value={group} onChange={(e) => setGroup(e.target.value as M.MedGroup)}>{M.MED_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-      {seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt Name und Stärke</legend>
-        {seen.map((x) => { const k = M.onceTitle(x); return <button key={k} type="button" className="chip" aria-pressed={name.trim() === x.name && str.trim() === (x.str ?? '')} onClick={() => { setName(x.name); setStr(x.str ?? ''); }}>{k}</button>; })}
+      {seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt Art, Name und Stärke</legend>
+        {seen.map((x) => { const k = M.onceTitle(x); return <button key={`${x.group}|${k}`} type="button" className="chip" aria-label={`${k}, ${groupName(x.group)}`} aria-pressed={group === x.group && name.trim() === x.name && str.trim() === (x.str ?? '')} onClick={() => { setGroup(x.group); setName(x.name); setStr(x.str ?? ''); }}>{k}{seen.some((y) => y !== x && y.group !== x.group) && <small className="soft"> · {groupName(x.group)}</small>}</button>; })}
       </fieldset>}
       <label className="field">Name<input value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
       <label className="field">Stärke (wenn du magst)<input value={str} autoComplete="off" placeholder="z. B. 7,5 mg – steht auf der Packung" onChange={(e) => setStr(e.target.value)} /></label>
-      <button type="button" className="btn" aria-disabled={!name.trim()} onClick={add}><Icon name="plus" size={16} /> Anlegen</button> <span role="status">{said}{gone && <> <button type="button" className="link" onClick={undo}>Rückgängig</button></>}</span>
-      {own.length > 0 && <><h4>Deine Kacheln</h4><ul className="order" data-fb="Eigene Kacheln Medikamente">{own.map((x) => <li key={x.id}><span>{M.onceTitle(x)}<small className="tile__sub"> · {M.MED_GROUPS.find((g) => g.id === x.group)?.name}</small></span><button type="button" className="round" aria-label={`Kachel ${M.onceTitle(x)} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => drop(x)}><Icon name="trash" size={18} /></button></li>)}</ul></>}
+      <button type="button" className="btn" aria-disabled={!name.trim() || twin} onClick={add}><Icon name="plus" size={16} /> Anlegen</button> <span role="status">{said}{gone && <> <button type="button" className="link" onClick={undo}>Rückgängig</button></>}</span>
+      {own.length > 0 && <><h4>Deine Kacheln</h4><ul className="order" data-fb="Eigene Kacheln Medikamente">{own.map((x) => <li key={x.id}><span>{M.onceTitle(x)}<small className="tile__sub"> · {groupName(x.group)}</small></span><button type="button" className="round" aria-label={`Kachel ${M.onceTitle(x)} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => drop(x)}><Icon name="trash" size={18} /></button></li>)}</ul></>}
     </details>
   );
 }

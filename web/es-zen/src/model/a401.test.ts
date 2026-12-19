@@ -83,7 +83,7 @@ import guide from './guide.ts?raw';
 describe('A401 Tagesablauf (Enrico 19.12. 19:07/19:08)', () => {
   it('auf der Seite nur die letzten sechs, alles im Fenster zum Scrollen', () => {
     expect(app).toContain('const DAY_SHORT = 6;');
-    expect(app).toContain('(all ? rows : rows.slice(-DAY_SHORT)).map((r) =>');
+    expect(app).toContain('(all ? rows : rows.slice(-DAY_SHORT)).slice().reverse().map((r) =>');
     expect(app).toContain('<Sheet place="Tagesablauf" title="Tagesablauf"');
     expect(guide).toContain("id: 'tag-all'");
   });

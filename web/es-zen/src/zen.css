@@ -573,3 +573,6 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 
 /* A401: Tag in Kürze, ganzer Tagesablauf im Fenster */
 .daysum { margin: 6px 0 4px; font-size: 14px; color: var(--muted); } .daysum__all { margin: 10px 0 4px; }
+
+/* A403: Unterzeile auf Medikamenten-Kacheln (Art) als eigene, leise Zeile – vorher klebte sie an der Stärke („mgSchlaf-“) */
+.tile .tile__sub { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; font-weight: 400; }

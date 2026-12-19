@@ -44,8 +44,8 @@ describe('A374 Ringe überall (Enrico 18.12. 08:29)', () => {
   it('Gewicht nur ärztlich; Energie ohne Grunddaten ohne Ziel (A393: Stufe 2 an)', () => {
     const { s, p } = make([], weights(73.4));
     expect(R.sollOf(p, 'kcal')).toBeNull(); expect(R.sollOf(p, 'gewicht')).toBeNull();
-    expect(R.openOf(p, ['gewicht', 'kcal', 'essen', 'trinken'])).toEqual(['gewicht', 'kcal', 'essen']); // Energie-Platzhalter führt ins Fenster „Energieziel“
-    expect(R.openOf({ ...p, energy: { count: true } }, ['gewicht', 'kcal', 'essen'])).toEqual(['gewicht', 'essen']);
+    expect(R.openOf(p, ['gewicht', 'kcal', 'essen', 'trinken'])).toEqual(['gewicht', 'kcal']); // Energie-Platzhalter führt ins Fenster „Energieziel“
+    expect(R.openOf({ ...p, energy: { count: true } }, ['gewicht', 'kcal', 'essen'])).toEqual(['gewicht']); // A403: kein Platzhalter Mahlzeiten mehr
     const q = R.setArzt(p, 'gewicht', { v: 70, max: true, day: T });
     const r = R.ringOf(s, q, 'gewicht', [T])!;
     expect(r.text).toBe('73,4 kg, höchstens 70 kg'); expect(r.look).toBe('grenze'); expect(r.more).toBe(0);

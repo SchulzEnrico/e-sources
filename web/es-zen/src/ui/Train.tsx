@@ -48,7 +48,9 @@ export function TrainSheet(props: { profile: D.Profile; day: string; today: stri
   // A395 (Enrico 16:22 „neuer Plan, brauchen wir wohl nicht“): leere, nie benutzte Pläne verschwinden, sobald die Liste wieder zu sehen ist
   useEffect(() => { if (view.k === 'list') for (const x of T.emptyPlans(p)) edit(p.id, (q) => T.dropPlan(q, x.id)); }, [view.k, p]);
   if (view.k === 'edit') return <PlanEdit profile={p} plan={view.plan} onClose={props.onClose} onBack={back} />;
-  if (view.k === 'today') return <TrainToday profile={p} plan={view.plan} session={view.session} day={view.session?.day ?? props.day} today={props.today} onClose={props.onClose} onBack={props.session ? undefined : back} onSaved={props.onSaved} />;
+  // A398 (Selbstprüfung): Gibt es an dem Tag schon ein Training mit diesem Plan (etwa übernommen), öffnet es sich zum Ändern – vorher stand „Noch nichts eingetragen“ und Speichern legte ein zweites an
+  const there = view.k === 'today' && !view.session && !(running && running.plan === view.plan && running.day === props.day) ? T.sessionsOn(p, props.day).find((x) => x.plan === view.plan) : undefined;
+  if (view.k === 'today') return <TrainToday key={there?.id ?? 'neu'} profile={p} plan={view.plan} session={view.session ?? there} day={view.session?.day ?? props.day} today={props.today} onClose={props.onClose} onBack={props.session ? undefined : back} onSaved={props.onSaved} />;
   if (view.k === 'table') return <TrainTable profile={p} plan={view.plan} today={props.today} onClose={props.onClose} onBack={back} />;
   if (view.k === 'take') return <TakePlan profile={p} today={props.today} onClose={props.onClose} onBack={back} onDone={(plan) => setView({ k: 'table', plan })} />;
   const make = () => { const plan = T.newPlan(plans.length ? 'Neuer Plan' : 'Startplan'); edit(p.id, (x) => T.putPlan(x, plan)); setView({ k: 'edit', plan: plan.id }); };

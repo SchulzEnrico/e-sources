@@ -41,7 +41,7 @@ export interface Test { id: string; kind: TestId; day: string; points: number; /
 
 /** `ml`/`vol` je Getränk bei Alkohol, `mg` je Portion bei Koffein */
 export interface HabitTile { id: string; group: GroupId; name: string; ml?: number; vol?: number; mg?: number; /** A380 (SC5): Strichcode, wenn die Kachel darüber angelegt wurde – ein Code gehört zu genau einer Kachel oder einem Produkt */ code?: string }
-export interface Habit { id: string; day: string; time: string; group: GroupId; name: string; /** Anzahl; fehlt bei Medikamenten und Drogen */ n?: number; ml?: number; vol?: number; mg?: number; /** Menge in eigenen Worten (nur Medikamente) */ dose?: string; /** Cannabis: wie genommen (Enrico 17.12. 16:53) */ way?: Way; /** Cannabis: Gramm je Mal, THC und CBD in % (Enrico 17.12. 16:56) */ gr?: number; thc?: number; cbd?: number; /** ärztlich verordnet */ rx?: true; note?: string; created: number; changed?: number }
+export interface Habit { id: string; day: string; time: string; group: GroupId; name: string; /** Anzahl; fehlt bei Medikamenten und Drogen */ n?: number; ml?: number; vol?: number; mg?: number; /** Menge in eigenen Worten (nur Medikamente) */ dose?: string; /** A398 (Enrico 19.12. 18:09): Stärke, eigenes Feld statt im Namen, z. B. „7,5 mg“ (nur Medikamente) */ str?: string; /** Cannabis: wie genommen (Enrico 17.12. 16:53) */ way?: Way; /** Cannabis: Gramm je Mal, THC und CBD in % (Enrico 17.12. 16:56) */ gr?: number; thc?: number; cbd?: number; /** ärztlich verordnet */ rx?: true; note?: string; created: number; changed?: number }
 export interface HabitSet { /** Einwilligung: wann und zu welchem Text */ ok?: { at: number; v: number }; /** alles bis hierhin ist gelöscht (ms) */ wiped?: number; tiles?: HabitTile[]; /** Einordnung und Hinweise aus – die Warnung beim Mischen bleibt */ plain?: true; /** gelesene Hinweise und angebotene Fragebögen: Schlüssel → Tag */ seen?: Record<string, string>; /** Ergebnisse der Fragebögen (screen.ts) */ tests?: Test[]; /** Ziel: so viele Tage ohne Alkohol in 7 Tagen */ free?: number; /** übliche Werte bei Cannabis */ weed?: Weed; changed?: number }
 /** Ändert sich der Text der Einwilligung inhaltlich, steigt die Zahl – dann wird neu gefragt */
 export const CONSENT = 1;
@@ -108,11 +108,35 @@ export function cleanSet(x: unknown): HabitSet | undefined {
   const seen = isObj(x.seen) ? (Object.fromEntries(Object.entries(x.seen).filter(([, v]) => typeof v === 'string')) as Record<string, string>) : undefined;
   return setOf({ ok: valid, wiped, tiles, plain: x.plain === true ? true : undefined, seen: seen && Object.keys(seen).length ? seen : undefined, tests: cleanTests(x.tests, wiped), free: num(x.free, 1, 7), weed: cleanWeed(x.weed), changed: num(x.changed, 1, 1e14) });
 }
+/**
+ * A398 (Enrico 19.12. 18:09 „Mir fehlt eine Historie bei den Gewohnheiten … immer wieder den Namen eingeben … die Stärke gesondert“):
+ * Stärke am Ende eines Namens erkennen – so trennen sich auch alte Einträge wie „Zopiclon 7,5 mg“ in Name und Stärke.
+ */
+const STR_AT_END = /^(.*\S)\s+(\d+(?:[.,]\d+)?\s?(?:mg|µg|mcg|g|ml|%|i\.\s?e\.|ie))$/i;
+export function splitStr(text: string): { name: string; str?: string } {
+  const t = text.trim().replace(/\s+/g, ' '); const m = STR_AT_END.exec(t);
+  return m ? { name: m[1]!, str: m[2]! } : { name: t };
+}
+/** Name und Stärke zusammen, wie sie in Liste, Bericht und Historie stehen */
+export const habitTitle = (h: Pick<Habit, 'name' | 'str'>): string => [h.name, h.str].filter(Boolean).join(' ');
+export interface Recent { name: string; str?: string; dose?: string; rx?: true }
+/** Historie je Gruppe: zuletzt genutzte Namen mit Stärke, neueste zuerst, jeder einmal; der Gruppenname allein zählt nicht */
+export function recentOf(p: { habits?: Habit[] }, group: GroupId, max = 6): Recent[] {
+  const g = groupOf(group); const seen = new Set<string>(); const out: Recent[] = [];
+  for (const h of [...(p.habits ?? [])].filter((y) => y.group === group).sort((a, b) => (b.day + (b.time || '')).localeCompare(a.day + (a.time || '')) || b.created - a.created)) {
+    if (!h.name.trim() || h.name === g.name) continue;
+    const sp = h.str ? { name: h.name.trim(), str: h.str } : splitStr(h.name);
+    const key = habitTitle(sp).toLocaleLowerCase('de'); if (seen.has(key)) continue; seen.add(key);
+    out.push({ ...sp, ...(h.dose?.trim() ? { dose: h.dose.trim() } : {}), ...(h.rx ? { rx: true as const } : {}) });
+    if (out.length >= max) break;
+  }
+  return out;
+}
 /** Braucht die geprüften Einstellungen: ohne Einwilligung und vor der Löschmarke bleibt nichts */
 export function cleanHabits(x: unknown, set: HabitSet | undefined): Habit[] | undefined {
   if (!set?.ok || !Array.isArray(x)) return undefined;
   const l = x.filter((h) => isObj(h) && typeof h.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(String(h.day)) && known(h.group) && typeof h.name === 'string' && (Number(h.created) || 0) > (set.wiped ?? 0)) as Record<string, unknown>[];
-  return l.length ? l.map(({ ml: _a, vol: _b, mg: _c, n, rx, way, gr, thc, cbd, ...h }) => ({ ...h, ...amounts({ ml: _a, vol: _b, mg: _c }), ...(num(n, 0.01, 1000) ? { n } : {}), ...(rx === true ? { rx } : {}), ...(h.group === 'can' && WAYS.includes(way as Way) ? { way } : {}), ...(h.group === 'can' ? cleanWeed({ gr, thc, cbd }) : {}), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h.time)) ? h.time : '', created: Number(h.created) || 0 }) as Habit) : undefined;
+  return l.length ? l.map(({ ml: _a, vol: _b, mg: _c, n, rx, way, gr, thc, cbd, str, ...h }) => ({ ...h, ...(typeof str === 'string' && str.trim() ? { str: str.trim().slice(0, 40) } : {}), ...amounts({ ml: _a, vol: _b, mg: _c }), ...(num(n, 0.01, 1000) ? { n } : {}), ...(rx === true ? { rx } : {}), ...(h.group === 'can' && WAYS.includes(way as Way) ? { way } : {}), ...(h.group === 'can' ? cleanWeed({ gr, thc, cbd }) : {}), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(h.time)) ? h.time : '', created: Number(h.created) || 0 }) as Habit) : undefined;
 }
 /** Je Ergebnis gilt der neuere Stand; ein gelöschtes kommt nicht zurück */
 export function mergeTests(a: Test[] = [], b: Test[] = []): Test[] { const m = new Map(a.map((t) => [t.id, t])); for (const t of b) { const o = m.get(t.id); if (!o || (!o.gone && (t.changed ?? t.created) > (o.changed ?? o.created))) m.set(t.id, t); } return [...m.values()].sort((x, y) => x.created - y.created || (x.id < y.id ? -1 : 1)); }

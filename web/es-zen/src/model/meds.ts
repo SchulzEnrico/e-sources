@@ -161,9 +161,10 @@ export const putRat = <T extends P>(p: T, x: Rat): T => ({ ...p, rats: putIn(p.r
 export const dropRat = <T extends P>(p: T, id: string): T => ({ ...p, rats: (p.rats ?? []).map((x) => (x.id === id ? { ...x, gone: true as const, changed: Date.now() } : x)) });
 
 /** M9: Namen aus den Gewohnheiten (Medikamente und Verordnetes) zum Übernehmen – nichts zieht um */
-export function fromHabits(p: P & { habits?: { group: string; name: string; rx?: true }[] }, med: (g: string) => boolean): string[] {
-  const have = new Set(medsOf(p).map((m) => m.name.toLowerCase()));
-  return [...new Set((p.habits ?? []).filter((h) => med(h.group) || h.rx).map((h) => h.name.trim()))].filter((n) => n && !have.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b, 'de'));
+export function fromHabits(p: P & { habits?: { group: string; name: string; str?: string; rx?: true }[] }, med: (g: string) => boolean): string[] {
+  const have = new Set(medsOf(p).flatMap((m) => [m.name.toLowerCase(), [m.name, m.strength].filter(Boolean).join(' ').toLowerCase()]));
+  // A398: mit Stärke, wenn sie bei der Gewohnheit eigens steht – die Oberfläche trennt beim Übernehmen wieder in Name und Stärke
+  return [...new Set((p.habits ?? []).filter((h) => med(h.group) || h.rx).map((h) => [h.name.trim(), h.str?.trim()].filter(Boolean).join(' ')))].filter((n) => n && !have.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b, 'de'));
 }
 
 /** Kurz für Zeilen und Bericht: „Ramipril 5 mg, 1 Tablette, 08:00 und 20:00, Mo, Mi, Fr“ */

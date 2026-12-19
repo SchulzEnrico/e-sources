@@ -39,7 +39,9 @@ export function readPlanText(text: string, today: string): Draft {
   for (const line of lines) {
     const words = line.split(' ');
     const ds = words.map((w) => dayOf(w, today)).filter((d): d is string => !!d);
-    if (ds.length >= 2 && !dates.length) { dates = ds; continue; }
+    // A398 (Selbstprüfung): ein einzelner Tag zählt als Kopf, wenn sonst nur „Nr“/„Übung“ dasteht – vorher landeten die Werte dann auf heute
+    const headOnly = words.every((w) => dayOf(w, today) || /^(nr\.?|übung(en)?|uebung(en)?)$/i.test(w));
+    if ((ds.length >= 2 || (ds.length === 1 && headOnly)) && !dates.length) { dates = ds; continue; }
     // Werte von hinten: Zahlen und Haken
     const vals: string[] = []; let i = words.length;
     while (i > 0 && (VALUE.test(words[i - 1]!) || DONE.test(words[i - 1]!))) vals.unshift(words[--i]!);

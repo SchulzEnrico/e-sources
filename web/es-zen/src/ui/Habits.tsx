@@ -50,7 +50,7 @@ export function HintRow(props: { profile: D.Profile; hint: R.Hint; day: string; 
 export function HabitRow(props: { habit: H.Habit; fresh: boolean; onOpen: () => void }) {
   const { habit: h } = props; const g = R.gramsIn(h); const much = R.habitAmount(h);
   const small = ['Gewohnheiten', h.name !== H.groupOf(h.group).name && H.groupOf(h.group).med ? H.groupOf(h.group).name : '', h.way, R.weedText(h), h.rx && 'ärztlich verordnet', h.ml && !/\d (l|cl)$/.test(h.name) ? `je ${R.sizeText(h.ml)}` : '', h.mg && !/mg$/.test(h.name) ? `je ${de(h.mg)} mg` : '', g ? `rund ${de(Math.round(g))} g Alkohol` : ''].filter(Boolean).join(' · ');
-  return <li className={props.fresh ? 'row is-fresh' : 'row'} id={`e-${h.id}`}><button type="button" onClick={props.onOpen} aria-label={`${h.time || 'ohne Uhrzeit'}, ${h.name}${much ? `, ${much}` : ''}, ${small} – ändern`}><span className="row__time">{h.time || '–'}</span><span className="row__what"><b>{h.name}</b><small>{small}</small>{h.note && <small className="row__note">{h.note}</small>}</span><span className="row__qty">{much}</span></button></li>;
+  return <li className={props.fresh ? 'row is-fresh' : 'row'} id={`e-${h.id}`}><button type="button" onClick={props.onOpen} aria-label={`${h.time || 'ohne Uhrzeit'}, ${H.habitTitle(h)}${much ? `, ${much}` : ''}, ${small} – ändern`}><span className="row__time">{h.time || '–'}</span><span className="row__what"><b>{H.habitTitle(h)}</b><small>{small}</small>{h.note && <small className="row__note">{h.note}</small>}</span><span className="row__qty">{much}</span></button></li>;
 }
 
 // ---------------------------------------------------------------- Einwilligung
@@ -99,7 +99,9 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   const steps = useMemo(() => { const l = g.unit ? range(g.step ?? 1, g.max ?? 20, g.step ?? 1) : []; return x?.n !== undefined && g.unit && !l.includes(x.n) ? [...l, x.n].sort((a, b) => a - b) : l; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [n, setN] = useState(x?.n ?? 1);
   const [time, setTime] = useState(x?.time || D.clock(new Date())); const [timed, setTimed] = useState(!!x?.time || (!x && day === props.today && !g.med));
-  const [name, setName] = useState(x && x.name !== g.name ? x.name : ''); const [dose, setDose] = useState(x?.dose ?? ''); const [rx, setRx] = useState(!!x?.rx); const [way, setWay] = useState<string>(x?.way ?? '');
+  const [split] = useState(() => (x && x.name !== g.name ? (x.str || !g.med ? { name: x.name, str: x.str } : H.splitStr(x.name)) : { name: '' }));
+  const [name, setName] = useState(split.name); const [str, setStr] = useState(split.str ?? ''); const recent = useMemo(() => (g.med || g.id === 'droge' ? H.recentOf(p, tile.group) : []), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (r: H.Recent) => { setName(r.name); if (g.med) { setStr(r.str ?? ''); setDose(r.dose ?? ''); setRx(!!r.rx); } }; const [dose, setDose] = useState(x?.dose ?? ''); const [rx, setRx] = useState(!!x?.rx); const [way, setWay] = useState<string>(x?.way ?? '');
   const [note, setNote] = useState(x?.note ?? ''); const [done, setDone] = useState(false);
   const free = !!g.med || g.id === 'droge'; const sizes = H.sizesOf(tile); const koff = tile.group === 'koff';
   // Größe und Alkoholgehalt stehen immer offen da (Enrico 17.12. 16:52); die Knöpfe füllen nur das Feld
@@ -115,7 +117,9 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   const alk = tile.group === 'alk' ? R.gramsIn({ ...size, n }) : null;
   const save = () => {
     if (done) return; const bad = document.querySelector<HTMLElement>('dialog.sheet input[aria-invalid=true]'); if (bad) { bad.focus(); return; } const id = x?.id ?? D.newId();
-    edit(p.id, (y) => H.putHabit(y, { id, day, group: tile.group, created: x?.created ?? Date.now(), name: free && name.trim() ? name.trim() : sizes.length ? title : tile.name, ...size, ...(g.unit ? { n } : {}), ...(g.med && dose.trim() ? { dose: dose.trim() } : {}), ...(g.med && rx ? { rx: true as const } : {}), ...(isCan && way ? { way: way as H.Way } : {}), ...(isCan ? wv.v : {}), time: timed ? time : '', ...(note.trim() ? { note } : {}) }));
+    // A398: „Zopiclon 7,5 mg“ im Namen und Stärke leer → beim Speichern getrennt
+    const sp = g.med && !str.trim() && name.trim() ? H.splitStr(name) : { name: name.trim(), str: str.trim() };
+    edit(p.id, (y) => H.putHabit(y, { id, day, group: tile.group, created: x?.created ?? Date.now(), name: free && sp.name ? sp.name : sizes.length ? title : tile.name, ...size, ...(g.unit ? { n } : {}), ...(g.med && sp.str ? { str: sp.str } : {}), ...(g.med && dose.trim() ? { dose: dose.trim() } : {}), ...(g.med && rx ? { rx: true as const } : {}), ...(isCan && way ? { way: way as H.Way } : {}), ...(isCan ? wv.v : {}), time: timed ? time : '', ...(note.trim() ? { note } : {}) }));
     setDone(true); window.setTimeout(() => props.onSaved(id), 450);
   };
   return (
@@ -141,7 +145,11 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
       {isCan && !wv.bad && Object.keys(wv.v).length > 0 && (['gr', 'thc', 'cbd'] as const).some((k) => wv.v[k] !== usual?.[k]) && <button type="button" className="link link--wide" onClick={() => edit(p.id, (y) => H.editSet(y, { weed: wv.v }))}>Als meine üblichen Werte merken</button>}
       {g.id === 'can' && way === 'gegessen' && !R.isCbd({ group: 'can', ...wv.v }) && <p className="hint hint--left">Gegessen wirkt es erst viel später und dann länger. Spürst du noch nichts, nimm nicht nach.</p>}
       {g.med && <p className="hint hint--left">Mehr als die Gruppe braucht es nicht. Alles Weitere ist freiwillig.</p>}
+      {free && recent.length > 0 && <fieldset className="chips habit__recent" data-fb="Zuletzt genommen"><legend>Zuletzt genommen: antippen übernimmt {g.med ? 'Name, Stärke und Menge' : 'den Namen'}</legend>
+        {recent.map((r) => { const t = H.habitTitle(r); const on = name.trim() === r.name && (!g.med || str.trim() === (r.str ?? '')); return <button key={t} type="button" className="chip" aria-pressed={on} onClick={() => pick(r)}>{t}{r.dose ? <small> · {r.dose}</small> : null}</button>; })}
+      </fieldset>}
       {free && <label className="field">Name (wenn du magst)<input data-first="" value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>}
+      {g.med && <label className="field">Stärke (wenn du magst)<input value={str} autoComplete="off" placeholder="z. B. 7,5 mg – steht auf der Packung" onChange={(e) => setStr(e.target.value)} /></label>}
       {g.med && <label className="field">Menge (wenn du magst)<input value={dose} autoComplete="off" placeholder="so, wie du es nennst" onChange={(e) => setDose(e.target.value)} /></label>}
       {g.med && <label className="check"><input type="checkbox" checked={rx} onChange={(e) => setRx(e.target.checked)} /> Ärztlich verordnet</label>}
       {g.med && rx && <p className="hint hint--left">Dann ordnet ES-zen nichts ein. Fragen zu Dosis und Dauer klärst du mit deiner Praxis oder Apotheke.</p>}

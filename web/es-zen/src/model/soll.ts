@@ -158,14 +158,19 @@ export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days
   let x = sollOf(p, id, days.at(-1)); if (!x) return null;
   const k = kindOf(id); const one = days.length === 1; const who = id === 'bewegung' && x.from === 'standard';
   // A397 (B9): Pausentage zählen nicht – ein eigenes oder Standard-Wochenziel wird für die übrigen Tage anteilig kleiner (ärztliche Werte bleiben)
-  const paused = one && x.week && x.from !== 'arzt' && !x.max && (MV.SERIES_IDS as readonly string[]).includes(id) ? MV.pausedIn(p, days[0]!, D.addDays) : 0;
+  const canPause = x.from !== 'arzt' && !x.max && (MV.SERIES_IDS as readonly string[]).includes(id);
+  const paused = one && x.week && canPause ? MV.pausedIn(p, days[0]!, D.addDays) : 0;
+  // A398 (Selbstprüfung A397): im Zeitraum (Woche, Monat …) fallen Pausentage aus dem Schnitt – vorher zeigte der Überblick „30 von 150“ trotz Pause
+  const offDays = !one && canPause ? days.filter((d) => MV.pausedOn(p, d)) : [];
+  const useDays = offDays.length ? days.filter((d) => !offDays.includes(d)) : days;
   if (paused > 0 && paused < 7) { const v = (x.v * (7 - paused)) / 7; x = { ...x, v: id === 'kraft' ? Math.ceil(v - 1e-9) : id === 'strecke' ? Math.round(v * 10) / 10 : Math.round(v) }; }
-  const pauseNote = paused ? (paused >= 7 ? 'Pause, zählt nicht' : `${paused === 1 ? '1 Pausentag zählt' : `${paused} Pausentage zählen`} nicht mit`) : one && !x.week && MV.pausedOn(p, days[0]!) ? 'Pause, zählt nicht' : '';
+  const pauseCount = paused || offDays.length;
+  const pauseNote = pauseCount ? (paused >= 7 || (offDays.length && !useDays.length) ? 'Pause, zählt nicht' : `${pauseCount === 1 ? '1 Pausentag zählt' : `${pauseCount} Pausentage zählen`} nicht mit`) : one && !x.week && MV.pausedOn(p, days[0]!) ? 'Pause, zählt nicht' : '';
   let has: number;
   if (id === 'gewicht') { const w = weightUpTo(p, days.at(-1)!); if (w == null) return null; has = w; }
   else if (one) has = amount(s, p, id, days[0]!, x.week, who);
-  else if (x.week) has = (days.reduce((a, d) => a + amount(s, p, id, d, false, who), 0) / days.length) * 7;
-  else { const l = days.map((d) => amount(s, p, id, d, false, who)).filter((n) => n > 0); has = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; }
+  else if (x.week) has = useDays.length ? (useDays.reduce((a, d) => a + amount(s, p, id, d, false, who), 0) / useDays.length) * 7 : 0;
+  else { const l = useDays.map((d) => amount(s, p, id, d, false, who)).filter((n) => n > 0); has = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; }
   const kcal = id === 'kcal' && !x.max; // A393 (E8): Energie über dem Ziel voll und ruhig, ohne Wort; kein „übrig“
   if (kcal && !one && x.from !== 'arzt') { const l = days.filter((d) => amount(s, p, id, d, false) > 0).map((d) => sollOf(p, id, d)?.v ?? 0).filter((v) => v > 0); if (l.length) x = { ...x, v: l.reduce((a, b) => a + b, 0) / l.length }; }
   const ratio = has / x.v; const over = ratio > 1 + 1e-9;

@@ -12,7 +12,7 @@ import { freeGate } from './screen';
 import { isCalm, isDrink, mlOf } from './stats';
 import { de, range } from './units';
 import { byEnergy, inHalt } from './energy';
-import { trainMin } from './move';
+import { pausedOn, trainMin } from './move';
 
 export type AimId = 'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books' | 'frei';
 export type Aims = Partial<Record<Exclude<AimId, 'frei'>, number>>;
@@ -21,7 +21,7 @@ const min = (n: number) => `${de(n)} Min.`;
 export const AIMS: (Aim & { id: Exclude<AimId, 'frei'> })[] = [
   { id: 'essen', name: 'Mahlzeiten', ask: 'Wie oft möchtest du essen?', hint: 'Was innerhalb einer Stunde steht, zählt als eine Mahlzeit. Auch eine kleine zählt.', start: 3, values: range(1, 8, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Mahlzeit' : `noch ${de(n)} Mahlzeiten`) },
   { id: 'trinken', name: 'Trinken', ask: 'Wie viel möchtest du trinken?', hint: 'Rund 1,5 Liter am Tag empfiehlt die Deutsche Gesellschaft für Ernährung.', start: 1500, values: range(500, 3000, 100), show: (n) => `${de(n)} ml`, left: (n) => `noch ${de(n)} ml` },
-  { id: 'bewegung', name: 'Bewegung', ask: 'Wie lange möchtest du dich bewegen?', hint: 'Zählt alles, was in Minuten eingetragen ist. Auch ein kurzer Weg zählt.', start: 20, values: range(5, 120, 5), show: min, left: (n) => `noch ${min(n)}` },
+  { id: 'bewegung', name: 'Bewegung', ask: 'Wie lange möchtest du dich bewegen?', hint: 'Zählt alles, was in Minuten eingetragen ist, und Trainings mit Dauer. Auch ein kurzer Weg zählt.', start: 20, values: range(5, 120, 5), show: min, left: (n) => `noch ${min(n)}` },
   { id: 'ruhe', name: 'Ruhe', ask: 'Wie lange möchtest du zur Ruhe kommen?', hint: 'Meditation, Atemübung und alles unter „Zur Ruhe kommen“.', start: 10, values: range(5, 60, 5), show: min, left: (n) => `noch ${min(n)}` },
   { id: 'books', name: 'Workbooks', ask: 'Wie viel möchtest du festhalten?', hint: 'Jeder Eintrag in einem Workbook zählt, auch ein kurzer.', start: 1, values: range(1, 5, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Eintrag' : `noch ${de(n)} Einträge`) },
 ];
@@ -76,10 +76,13 @@ export function have(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, id: A
   return l.filter((e) => e.cat === 'bewegung' && e.unit === 'min' && isCalm(e) === (id === 'ruhe')).reduce((a, e) => a + (e.amount ?? 0), 0) + (id === 'bewegung' ? trainMin(p, day) : 0);
 }
 export interface Step { aim: Aim; want: number; has: number; done: boolean; /** 0 bis 1 */ part: number; left: string }
+/** A398: Tagesziel am Pausentag (wie der Ring: „Pause, zählt nicht“, kein Wort) */
+export const PAUSE_LEFT = 'Pause, zählt nicht';
 export const steps = (s: Pick<D.State, 'foods'>, p: D.Profile, day: string, today?: string): Step[] => [...AIMS, FREE].flatMap((aim) => {
   const want = wantOf(s, p, aim.id, today); if (!want) return [];
   const has = have(s, p, day, aim.id, today); const done = has >= want;
-  return [{ aim, want, has, done, part: Math.min(1, has / want), left: done ? 'geschafft' : aim.left(want - has) }];
+  // A398 (Selbstprüfung A397, B9): am Pausentag ohne „noch …“ – der Tag zählt nicht
+  return [{ aim, want, has, done, part: Math.min(1, has / want), left: done ? 'geschafft' : aim.id !== 'frei' && pausedOn(p, day) ? PAUSE_LEFT : aim.left(want - has) }];
 });
 /** Ein Satz, der zum Weitermachen einlädt – für heute mit dem, was am nächsten liegt; für früher ohne Vorwurf */
 export function cheer(l: Step[], today: boolean): string {

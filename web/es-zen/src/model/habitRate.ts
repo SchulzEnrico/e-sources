@@ -69,7 +69,7 @@ export const gramsIn = (h: Pick<Habit, 'ml' | 'vol' | 'n'>): number | null => (h
  * CBD macht nach der WHO (40. Expertenausschuss 2018) nicht abhängig – also kein Hinweis und kein ASSIST. Ohne Angabe zum THC gilt es als normales Cannabis.
  */
 export const isCbd = (h: Pick<Habit, 'group'> & H.Weed): boolean => h.group === 'can' && h.thc !== undefined && h.thc <= 0.3 && (h.cbd ?? 0) > h.thc;
-const fromHabit = (h: Habit): Use => ({ id: h.id, day: h.day, time: h.time, group: h.group, name: h.name, ...(h.n !== undefined ? { n: h.n } : {}), ...(h.rx ? { rx: true as const } : {}), ...(isCbd(h) ? { cbd: true as const } : {}), ...(h.group === 'alk' ? { g: gramsIn(h), ...(h.vol !== undefined && h.vol <= FREE_VOL ? { low: true as const } : {}) } : {}), ...(h.group === 'koff' ? { mg: (h.mg ?? 0) * (h.n ?? 1) } : {}) });
+const fromHabit = (h: Habit): Use => ({ id: h.id, day: h.day, time: h.time, group: h.group, name: h.str ? `${h.name} ${h.str}` : h.name, /* A398: Stärke gehört im Bericht zum Namen */ ...(h.n !== undefined ? { n: h.n } : {}), ...(h.rx ? { rx: true as const } : {}), ...(isCbd(h) ? { cbd: true as const } : {}), ...(h.group === 'alk' ? { g: gramsIn(h), ...(h.vol !== undefined && h.vol <= FREE_VOL ? { low: true as const } : {}) } : {}), ...(h.group === 'koff' ? { mg: (h.mg ?? 0) * (h.n ?? 1) } : {}) });
 /** Alles mit Alkohol, Koffein usw., auch Alkoholfreies. Ohne Einwilligung: nichts. */
 const allUses = (s: S, p: D.Profile): Use[] => (agreed(p) ? [...(p.habits ?? []).map(fromHabit), ...p.entries.flatMap((e) => fromEntry(s, e))] : []);
 /** Alles, was zählt – ohne Alkoholfreies (`low`, A390). Ohne Einwilligung: nichts. */

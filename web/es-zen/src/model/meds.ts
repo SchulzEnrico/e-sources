@@ -168,15 +168,18 @@ export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fu
   return (l.find((m) => (m.strength ?? '') === (x.str ?? '')) ?? l[0])?.fuer;
 }
 /**
- * A404 (Enrico 19.12. 20:04 „Mach das so, dass unterschiedliche Medikamente andere Akzentfarben haben“): jede Kachel bekommt eine eigene
- * Farbe aus den Akzentfarben (ohne Rot – Rot heißt nie etwas bei Medikamenten). Fest nach Anlegedatum, auch Entferntes zählt mit,
- * damit sich keine Farbe verschiebt, wenn eine Kachel wegkommt. Die Farbe sagt nichts über das Mittel.
+ * A404 (Enrico 19.12. 20:04): Kacheln bekommen eine Akzentfarbe (ohne Rot – Rot heißt nie etwas bei Medikamenten).
+ * A405 (Enrico 19.12. 20:28 „Bei den Medikamenten sollen es eine Farbe je Art sein“): fest je Art statt je Mittel – gleiche Art,
+ * gleiche Farbe, überall gleich (Kachel, Punkt in „Deine Kacheln“). Die Farbe sagt nichts über Wirkung oder Risiko.
  */
-export const TILE_COLORS = ['#66afe1', '#ecb85c', '#64a970', '#b064a6', '#e28a5b', '#7f8fd0', '#c8ccd6'] as const;
+export const GROUP_COLORS: Record<MedGroup, string> = {
+  med: '#66afe1', schmerz: '#ecb85c', kombi: '#e28a5b', opi: '#b064a6', benzo: '#7f8fd0', nase: '#4fb8b0', erg: '#64a970', homoe: '#c8ccd6',
+};
+export const TILE_COLORS = Object.values(GROUP_COLORS);
+export const groupColor = (g: string | undefined): string => GROUP_COLORS[(g ?? 'med') as MedGroup] ?? GROUP_COLORS.med;
+/** Farbe je Kachel-Kennung (Plan-Mittel und eigene Kacheln), nach ihrer Art */
 export function tileColors(p: P): Map<string, string> {
-  const all = [...(p.meds?.list ?? []).map((m) => ({ id: m.id, created: m.created })), ...(p.meds?.tiles ?? []).map((x) => ({ id: x.id, created: x.created }))]
-    .sort((a, b) => a.created - b.created || a.id.localeCompare(b.id));
-  return new Map(all.map((x, i) => [x.id, TILE_COLORS[i % TILE_COLORS.length]!]));
+  return new Map([...(p.meds?.list ?? []).map((m) => [m.id, groupColor(m.group)] as const), ...(p.meds?.tiles ?? []).map((x) => [x.id, groupColor(x.group)] as const)]);
 }
 /** A402: Schon Eingetragenes dieser Art ohne eigene Kachel (Name mit Stärke, neueste zuerst) – „nie zweimal tippen“ */
 export function untiledOnce(p: P & { habits?: Old[] }, group: MedGroup): { name: string; str?: string }[] {

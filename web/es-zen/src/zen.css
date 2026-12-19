@@ -579,8 +579,13 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* A404 (Enrico 19.12. 20:04): Medikamenten-Kacheln ohne Art, mit eigener Akzentfarbe und „Wofür“ – die Farbe sagt nichts über das Mittel */
 .tile--med { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 2px solid var(--med, transparent); hyphens: manual; }
 .tile--med .tile__name { display: block; }
-.tile--med .tile__fuer { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.25; }
+.tile--med .tile__fuer { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.25; hyphens: auto; overflow-wrap: break-word; } /* A405: eigener Block, deutsche Silbentrennung statt Bruch mitten im Wort */
 .order__med { flex-wrap: wrap; } .order li.order__med > span:nth-child(2) { flex: 1; min-width: 0; }
+.order__med .order__said { flex-basis: 100%; font-size: 13px; }
+.order__med .order__said:empty { display: none; }
+.medkey { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 6px 0 10px; font-size: 13px; }
+.medkey__item { display: inline-flex; align-items: center; }
+.medkey .order__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 .order li .order__dot { flex: none; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; align-self: center; }
 .order__med .tile__sub { display: block; }
 .tilefuer { flex-basis: 100%; padding: 8px 0 4px; }

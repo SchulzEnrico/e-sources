@@ -38,6 +38,7 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
       {own.length > 0 && <div className="tiles" role="group" aria-label="Deine Kacheln" data-fb="Eigene Kacheln Medikamente">
         {own.map((x) => <MedTile key={x.id} profile={p} colors={colors} x={x} onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.created ? { tile: x.id } : {}) })} />)}
       </div>}
+      <ColorKey groups={[...plan.map((m) => m.group ?? 'med'), ...own.map((x) => x.group)]} />
       <div className="adds" role="group" aria-label="Medikamente">
         <button type="button" className="add" data-fb="Etwas genommen" onClick={() => props.onOnce({})}><Icon name="plus" size={22} /><span><b>Etwas genommen</b><small>Ein Mittel ohne Plan, auch einmalig – mit „Zuletzt genommen“</small></span></button>
         <button type="button" className="add" data-fb="Medikamenten-Plan" onClick={props.onPlan}><Icon name="list" size={22} /><span><b>Medikamenten-Plan</b><small>Mittel mit Uhrzeiten oder bei Bedarf, Praxen, Verlauf</small></span></button>
@@ -58,11 +59,11 @@ const groupName = (g: string): string => M.MED_GROUPS.find((x) => x.id === g)?.n
 const srcLong = (f: NonNullable<M.MedInfo['fuer']>): string => FUER_SRC.find((y) => y.id === f.src)?.long ?? '';
 
 /**
- * A404 (Enrico 19.12. 20:04): Kachel eines Mittels – ohne die Art („Homöopathisch“ stand im Weg und klebte am Namen), dafür mit eigener
- * Akzentfarbe (`tileColors`) und „Wofür“ nur aus deinen Angaben mit Quelle (`fuerOf`). Die Art steht weiter im Vorlesetext.
+ * A404 (Enrico 19.12. 20:04): Kachel eines Mittels – ohne die Art („Homöopathisch“ stand im Weg und klebte am Namen), dafür mit der
+ * Akzentfarbe ihrer Art (`tileColors`, A405) und „Wofür“ nur aus deinen Angaben mit Quelle (`fuerOf`). Die Art steht weiter im Vorlesetext.
  */
 function MedTile(props: { profile: D.Profile; colors: Map<string, string>; x: { id: string; group: string; name: string; str?: string; fuer?: M.MedInfo['fuer'] }; fb?: string; onClick: () => void }) {
-  const { x } = props; const f = M.fuerOf(props.profile, x); const c = props.colors.get(x.id);
+  const { x } = props; const f = M.fuerOf(props.profile, x); const c = props.colors.get(x.id) ?? M.groupColor(x.group);
   const label = `${M.onceTitle(x)}, ${groupName(x.group)}${f ? `, wofür ${srcLong(f)}: ${f.text}` : ''}`;
   return (
     <button type="button" className="tile tile--med" style={c ? ({ '--med': c } as React.CSSProperties) : undefined} aria-label={label} title={f ? `Wofür (${srcLong(f)}): ${f.text}` : undefined} data-fb={props.fb ?? 'Eigene Kachel Medikament'} onClick={props.onClick}>
@@ -70,6 +71,13 @@ function MedTile(props: { profile: D.Profile; colors: Map<string, string>; x: { 
       {f && <small className="tile__fuer">{f.text}</small>}
     </button>
   );
+}
+
+/** A405 (Enrico 19.12. 20:28 „eine Farbe je Art“, Art nicht auf der Kachel): kleine Erklärung der Farben, nur für Arten mit Kachel */
+function ColorKey(props: { groups: string[] }) {
+  const ids = M.MED_GROUPS.filter((g) => props.groups.includes(g.id));
+  if (!ids.length) return null;
+  return <p className="medkey" data-fb="Farben der Arten"><span className="soft">Farbe = Art:</span>{ids.map((g) => <span key={g.id} className="medkey__item"><span className="order__dot" style={{ background: M.groupColor(g.id) }} aria-hidden="true" />{g.name}</span>)}</p>;
 }
 
 /** A404: „Wofür“ eintragen – wörtlich von Packung, Beipackzettel oder Praxis, mit Quelle; ES-zen erklärt nichts selbst */
@@ -97,7 +105,7 @@ function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: str
 
 function MedOwnTile(props: { profile: D.Profile }) {
   const p = props.profile; const [group, setGroup] = useState<M.MedGroup>('med'); const [name, setName] = useState(''); const [str, setStr] = useState(''); const [said, setSaid] = useState(''); const [fuer, setFuer] = useState(''); const [fuerSrc, setFuerSrc] = useState<FuerSrc | ''>(''); const [open, setOpen] = useState('');
-  const [gone, setGone] = useState<M.OnceTile | null>(null); const t = useRef(0); useEffect(() => () => window.clearTimeout(t.current), []);
+  const [gone, setGone] = useState<M.OnceTile | null>(null); const [at, setAt] = useState<{ id: string; text: string } | null>(null); const t = useRef(0); const t2 = useRef(0); useEffect(() => () => window.clearTimeout(t2.current), []); useEffect(() => () => window.clearTimeout(t.current), []);
   const seen = useMemo(() => M.MED_GROUPS.flatMap((g) => M.untiledOnce(p, g.id).map((x) => ({ ...x, group: g.id }))), [p]); const own = M.tilesOfMeds(p); const colors = M.tileColors(p);
   /** A403: gibt es diese Kachel (Art, Name mit Stärke) schon? Dann nicht still nichts tun, sondern es sagen */
   const twin = !!name.trim() && own.some((x) => x.group === group && M.onceTitle(x).toLocaleLowerCase('de') === M.onceTitle({ name: name.trim(), str: str.trim() }).toLocaleLowerCase('de'));
@@ -120,12 +128,13 @@ function MedOwnTile(props: { profile: D.Profile }) {
       <label className="field">Stärke (wenn du magst)<input value={str} autoComplete="off" placeholder="z. B. 7,5 mg – steht auf der Packung" onChange={(e) => setStr(e.target.value)} /></label>
       <FuerField id="fuer-neu" text={fuer} src={fuerSrc} onText={setFuer} onSrc={setFuerSrc} />
       <button type="button" className="btn" aria-disabled={!name.trim() || twin} onClick={add}><Icon name="plus" size={16} /> Anlegen</button> <span role="status">{said}{gone && <> <button type="button" className="link" onClick={undo}>Rückgängig</button></>}</span>
-      {own.length > 0 && <><h4>Deine Kacheln</h4><ul className="order" data-fb="Eigene Kacheln Medikamente">{own.map((x) => { const f = M.fuerOf(p, x); const c = colors.get(x.id); return <li key={x.id} className="order__med">
+      {own.length > 0 && <><h4>Deine Kacheln</h4><ul className="order" data-fb="Eigene Kacheln Medikamente">{own.map((x) => { const f = M.fuerOf(p, x); const c = colors.get(x.id) ?? M.groupColor(x.group); return <li key={x.id} className="order__med">
         <span className="order__dot" style={c ? { background: c } : undefined} aria-hidden="true" />
-        <span>{M.onceTitle(x)}<small className="tile__sub"> · {groupName(x.group)}</small>{f ? <small className="tile__sub">Wofür ({srcLong(f)}): {f.text}</small> : <small className="tile__sub soft">Wofür: noch nichts eingetragen</small>}</span>
-        <button type="button" className="round" aria-expanded={open === x.id} aria-label={`Wofür bei ${M.onceTitle(x)} ${f ? 'ändern' : 'eintragen'}`} title={f ? 'Wofür ändern' : 'Wofür eintragen'} onClick={() => setOpen(open === x.id ? '' : x.id)}><Icon name="pen" size={18} /></button>
+        <span>{M.onceTitle(x)}<small className="tile__sub">{groupName(x.group)}</small>{f ? <small className="tile__sub">Wofür ({srcLong(f)}): {f.text}</small> : <small className="tile__sub soft">Wofür: noch nichts eingetragen</small>}</span>
+        <button type="button" className="round" data-pen={x.id} aria-expanded={open === x.id} aria-label={`Wofür bei ${M.onceTitle(x)} ${f ? 'ändern' : 'eintragen'}`} title={f ? 'Wofür ändern' : 'Wofür eintragen'} onClick={() => setOpen(open === x.id ? '' : x.id)}><Icon name="pen" size={18} /></button>
         <button type="button" className="round" aria-label={`Kachel ${M.onceTitle(x)} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => drop(x)}><Icon name="trash" size={18} /></button>
-        {open === x.id && <TileFuer profile={p} x={x} onDone={(t) => { setOpen(''); setGone(null); flash(t); }} />}
+        {open === x.id && <TileFuer profile={p} x={x} onDone={(said) => { setOpen(''); setAt({ id: x.id, text: said }); window.clearTimeout(t2.current); t2.current = window.setTimeout(() => setAt(null), 2000); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pen="${x.id}"]`)?.focus(), 0); }} />}
+        <span role="status" className="order__said">{at?.id === x.id ? at.text : ''}</span>
       </li>; })}</ul></>}
     </details>
   );

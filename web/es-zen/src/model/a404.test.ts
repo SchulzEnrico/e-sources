@@ -28,13 +28,18 @@ describe('A404 Wofür an der eigenen Kachel', () => {
   });
 });
 
-describe('A404 Eigene Akzentfarbe je Mittel', () => {
-  it('nebeneinander verschiedene Farben, nie Rot', () => {
-    const p = { ...withOk(), meds: { ok: { at: 1, v: M.MED_CONSENT }, tiles: [tile('a', 1), tile('b', 2), tile('c', 3)] } } as D.Profile;
-    const c = M.tileColors(p); expect(new Set([c.get('a'), c.get('b'), c.get('c')]).size).toBe(3);
+describe('A405 Akzentfarbe je Art (Enrico 19.12. 20:28)', () => {
+  it('gleiche Art gleiche Farbe, andere Art andere Farbe, nie Rot', () => {
+    const p = { ...withOk(), meds: { ok: { at: 1, v: M.MED_CONSENT }, tiles: [tile('a', 1), tile('b', 2), tile('c', 3, { group: 'benzo' })] } } as D.Profile;
+    const c = M.tileColors(p); expect(c.get('a')).toBe(c.get('b')); expect(c.get('c')).not.toBe(c.get('a'));
+    expect(new Set(Object.values(M.GROUP_COLORS)).size).toBe(M.MED_GROUPS.length);
     expect(M.TILE_COLORS).not.toContain('#e4522c'); expect(M.TILE_COLORS).not.toContain('#d3514a');
   });
-  it('eine entfernte Kachel verschiebt die Farben der anderen nicht', () => {
+  it('Mittel aus dem Plan bekommen die Farbe ihrer Art, ohne Art die von „Anderes Medikament“', () => {
+    const p = { ...withOk(), meds: { ok: { at: 1, v: M.MED_CONSENT }, list: [{ id: 'm', name: 'X', dose: '1', times: [], from: '2026-12-01', created: 5, group: 'benzo' }, { id: 'n', name: 'Y', dose: '1', times: [], from: '2026-12-01', created: 6 }] } } as unknown as D.Profile;
+    const c = M.tileColors(p); expect(c.get('m')).toBe(M.GROUP_COLORS.benzo); expect(c.get('n')).toBe(M.GROUP_COLORS.med);
+  });
+  it('eine entfernte Kachel ändert keine andere Farbe', () => {
     const p = { ...withOk(), meds: { ok: { at: 1, v: M.MED_CONSENT }, tiles: [tile('a', 1), tile('b', 2), tile('c', 3)] } } as D.Profile;
     const before = M.tileColors(p).get('c'); const q = M.dropOnceTile(p, 'b'); expect(M.tileColors(q).get('c')).toBe(before);
   });

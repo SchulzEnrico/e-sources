@@ -562,3 +562,9 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 
 /* A396 (Stufe 4): Überschrift „Bewegung und Balance“ im Fenster „Tagesziele“ */
 .aims__head { margin: 1.2rem 0 0.4rem; font-size: 1rem; }
+
+/* A399 (Enrico 19.12. 18:30): einzelne aus „Zuletzt genommen“ entfernen – kleines ✕ direkt am Knopf */
+.recent__item { display: inline-flex; align-items: center; gap: 2px; }
+.recent__drop { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: 0.6; cursor: pointer; }
+.recent__drop:hover, .recent__drop:focus-visible { opacity: 1; background: rgba(var(--tint), 0.1); }
+.recent__drop:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 1px; }

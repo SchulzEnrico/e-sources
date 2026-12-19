@@ -92,6 +92,10 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
   const say = (t: string) => { setSaid(t); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(''), 2000); };
   const move = (id: string, to: number) => { put(T.moveEx(plan, id, to)); window.setTimeout(() => document.getElementById(`ex-${id}`)?.querySelector<HTMLButtonElement>('.ex__move')?.focus(), 0); };
   const addEx = () => { const n = add.trim(); if (!n) return; put({ ...plan, ex: [...plan.ex, T.newEx(n)] }); setAdd(''); };
+  // A399 (Regel A398): Übungen aus anderen Plänen, Gruppen und Bänder nie zweimal tippen
+  const others = T.otherEx(p, plan.id); const groups = T.usedOf(p, plan.id, 'group'); const bands = T.usedOf(p, plan.id, 'band');
+  const takeEx = (e: T.Exercise) => { put({ ...plan, ex: [...plan.ex, T.copyEx(e)] }); say(`„${e.name}“ hinzugefügt`); };
+  const used = (label: string, list: string[], now: string | undefined, set: (v: string) => void) => list.length > 0 && <fieldset className="chips ex__used"><legend>{label}</legend>{list.map((v) => <button key={v} type="button" className="chip" aria-pressed={now?.trim() === v} onClick={() => set(v)}>{v}</button>)}</fieldset>;
   return (
     <Sheet place="Trainingsplan ändern" title="Plan ändern" sub={plan.name} onClose={props.onClose} onBack={props.onBack}
       foot={<button type="button" className="go" onClick={props.onBack}>Fertig</button>}>
@@ -119,9 +123,11 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
                 <label className="check"><input type="checkbox" checked={!!e.kg} onChange={(ev) => setEx(e.id, ({ kg: _, ...x }) => (ev.target.checked ? { ...x, kg: true } : x))} /> Mit Gewicht (kg)</label>
                 <label className="check"><input type="checkbox" checked={!!e.side} onChange={(ev) => setEx(e.id, ({ side: _, ...x }) => (ev.target.checked ? { ...x, side: true } : x))} /> Je Seite (links und rechts gleich oft)</label>
               </>}
+              {used('Schon benutzt: antippen übernimmt', bands, e.band, (v) => setEx(e.id, (x) => ({ ...x, band: v })))}
               <label className="field">Band oder Hilfsmittel<input value={e.band ?? ''} autoComplete="off" maxLength={60} placeholder="z. B. rotes Band" onChange={(ev) => setEx(e.id, ({ band: _, ...x }) => (ev.target.value ? { ...x, band: ev.target.value } : x))} /></label>
               <label className="field">Zielwert (zur Erinnerung)<input value={e.goal ?? ''} autoComplete="off" maxLength={60} placeholder="z. B. 3 × 12" onChange={(ev) => setEx(e.id, ({ goal: _, ...x }) => (ev.target.value ? { ...x, goal: ev.target.value } : x))} /></label>
               <label className="field">Kurze Anleitung oder Link<input value={e.how ?? ''} autoComplete="off" maxLength={600} placeholder="z. B. Rücken gerade, langsam runter" onChange={(ev) => setEx(e.id, ({ how: _, ...x }) => (ev.target.value ? { ...x, how: ev.target.value } : x))} /></label>
+              {used('Vorhandene Gruppen: antippen übernimmt', groups, e.group, (v) => setEx(e.id, (x) => ({ ...x, group: v })))}
               <label className="field">Gruppe<input value={e.group ?? ''} autoComplete="off" maxLength={60} placeholder="z. B. Dehnen" onChange={(ev) => setEx(e.id, ({ group: _, ...x }) => (ev.target.value ? { ...x, group: ev.target.value } : x))} /></label>
               <button type="button" className="link" onClick={() => { edit(p.id, (y) => T.dropEx(y, plan.id, e.id)); say(`„${e.name}“ ${T.tableOf(p, plan.id, 1e6).rows.some((r) => r.ex === e.id && r.cells.some(Boolean)) ? 'ausgeblendet' : 'entfernt'}`); }}>Übung entfernen</button>
             </details>
@@ -129,6 +135,9 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
         ))}
       </ol>
       {said && <p className="took" role="status"><Icon name="check" size={18} /> {said}</p>}
+      {others.length > 0 && <fieldset className="chips ex__others" data-fb="Aus anderen Plänen"><legend>Aus anderen Plänen: antippen übernimmt die Übung mit Zählart und Feldern</legend>
+        {others.map((e) => <button key={e.id} type="button" className="chip" onClick={() => takeEx(e)}>{e.name}{e.group ? <small> · {e.group}</small> : null}</button>)}
+      </fieldset>}
       <form className="ex__add" onSubmit={(ev) => { ev.preventDefault(); addEx(); }}>
         <label className="field">Neue Übung<input value={add} autoComplete="off" maxLength={80} placeholder="z. B. Kniebeuge" onChange={(ev) => setAdd(ev.target.value)} /></label>
         <button type="submit" className="btn" aria-disabled={!add.trim()}><Icon name="plus" size={18} /> Hinzufügen</button>

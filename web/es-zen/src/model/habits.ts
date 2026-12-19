@@ -42,7 +42,7 @@ export interface Test { id: string; kind: TestId; day: string; points: number; /
 /** `ml`/`vol` je Getränk bei Alkohol, `mg` je Portion bei Koffein */
 export interface HabitTile { id: string; group: GroupId; name: string; ml?: number; vol?: number; mg?: number; /** A380 (SC5): Strichcode, wenn die Kachel darüber angelegt wurde – ein Code gehört zu genau einer Kachel oder einem Produkt */ code?: string }
 export interface Habit { id: string; day: string; time: string; group: GroupId; name: string; /** Anzahl; fehlt bei Medikamenten und Drogen */ n?: number; ml?: number; vol?: number; mg?: number; /** Menge in eigenen Worten (nur Medikamente) */ dose?: string; /** A398 (Enrico 19.12. 18:09): Stärke, eigenes Feld statt im Namen, z. B. „7,5 mg“ (nur Medikamente) */ str?: string; /** Cannabis: wie genommen (Enrico 17.12. 16:53) */ way?: Way; /** Cannabis: Gramm je Mal, THC und CBD in % (Enrico 17.12. 16:56) */ gr?: number; thc?: number; cbd?: number; /** ärztlich verordnet */ rx?: true; note?: string; created: number; changed?: number }
-export interface HabitSet { /** Einwilligung: wann und zu welchem Text */ ok?: { at: number; v: number }; /** alles bis hierhin ist gelöscht (ms) */ wiped?: number; tiles?: HabitTile[]; /** Einordnung und Hinweise aus – die Warnung beim Mischen bleibt */ plain?: true; /** gelesene Hinweise und angebotene Fragebögen: Schlüssel → Tag */ seen?: Record<string, string>; /** Ergebnisse der Fragebögen (screen.ts) */ tests?: Test[]; /** Ziel: so viele Tage ohne Alkohol in 7 Tagen */ free?: number; /** übliche Werte bei Cannabis */ weed?: Weed; changed?: number }
+export interface HabitSet { /** Einwilligung: wann und zu welchem Text */ ok?: { at: number; v: number }; /** alles bis hierhin ist gelöscht (ms) */ wiped?: number; tiles?: HabitTile[]; /** Einordnung und Hinweise aus – die Warnung beim Mischen bleibt */ plain?: true; /** gelesene Hinweise und angebotene Fragebögen: Schlüssel → Tag */ seen?: Record<string, string>; /** Ergebnisse der Fragebögen (screen.ts) */ tests?: Test[]; /** Ziel: so viele Tage ohne Alkohol in 7 Tagen */ free?: number; /** übliche Werte bei Cannabis */ weed?: Weed; /** A399 (Enrico 19.12. 18:30): aus „Zuletzt genommen“ entfernt – Schlüssel `recentKey` → wann (ms); die Einträge selbst bleiben */ hidden?: Record<string, number>; changed?: number }
 /** Ändert sich der Text der Einwilligung inhaltlich, steigt die Zahl – dann wird neu gefragt */
 export const CONSENT = 1;
 
@@ -106,7 +106,7 @@ export function cleanSet(x: unknown): HabitSet | undefined {
   if (!valid) return setOf({ wiped }); // ohne Einwilligung bleibt nur die Löschmarke
   const tiles = Array.isArray(x.tiles) ? x.tiles.filter((y) => isObj(y) && typeof y.id === 'string' && typeof y.name === 'string' && known(y.group)).map((y) => { const code = typeof y.code === 'string' ? cleanCode(y.code) : null; return { id: y.id, group: y.group, name: y.name, ...amounts(y), ...(code ? { code } : {}) } as HabitTile; }) : undefined;
   const seen = isObj(x.seen) ? (Object.fromEntries(Object.entries(x.seen).filter(([, v]) => typeof v === 'string')) as Record<string, string>) : undefined;
-  return setOf({ ok: valid, wiped, tiles, plain: x.plain === true ? true : undefined, seen: seen && Object.keys(seen).length ? seen : undefined, tests: cleanTests(x.tests, wiped), free: num(x.free, 1, 7), weed: cleanWeed(x.weed), changed: num(x.changed, 1, 1e14) });
+  return setOf({ ok: valid, wiped, tiles, plain: x.plain === true ? true : undefined, seen: seen && Object.keys(seen).length ? seen : undefined, tests: cleanTests(x.tests, wiped), hidden: cleanHidden(x.hidden), free: num(x.free, 1, 7), weed: cleanWeed(x.weed), changed: num(x.changed, 1, 1e14) });
 }
 /**
  * A398 (Enrico 19.12. 18:09 „Mir fehlt eine Historie bei den Gewohnheiten … immer wieder den Namen eingeben … die Stärke gesondert“):
@@ -121,12 +121,13 @@ export function splitStr(text: string): { name: string; str?: string } {
 export const habitTitle = (h: Pick<Habit, 'name' | 'str'>): string => [h.name, h.str].filter(Boolean).join(' ');
 export interface Recent { name: string; str?: string; dose?: string; rx?: true }
 /** Historie je Gruppe: zuletzt genutzte Namen mit Stärke, neueste zuerst, jeder einmal; der Gruppenname allein zählt nicht */
-export function recentOf(p: { habits?: Habit[] }, group: GroupId, max = 6): Recent[] {
-  const g = groupOf(group); const seen = new Set<string>(); const out: Recent[] = [];
+export function recentOf(p: { habits?: Habit[]; habitSet?: HabitSet }, group: GroupId, max = 6): Recent[] {
+  const g = groupOf(group); const seen = new Set<string>(); const out: Recent[] = []; const hid = p.habitSet?.hidden ?? {};
   for (const h of [...(p.habits ?? [])].filter((y) => y.group === group).sort((a, b) => (b.day + (b.time || '')).localeCompare(a.day + (a.time || '')) || b.created - a.created)) {
     if (!h.name.trim() || h.name === g.name) continue;
     const sp = h.str ? { name: h.name.trim(), str: h.str } : splitStr(h.name);
     const key = habitTitle(sp).toLocaleLowerCase('de'); if (seen.has(key)) continue; seen.add(key);
+    if ((hid[recentKey(group, habitTitle(sp))] ?? 0) >= (h.changed ?? h.created)) continue; // A399: entfernt – kommt erst mit einem neueren Eintrag wieder
     out.push({ ...sp, ...(h.dose?.trim() ? { dose: h.dose.trim() } : {}), ...(h.rx ? { rx: true as const } : {}) });
     if (out.length >= max) break;
   }
@@ -145,7 +146,7 @@ export function mergeSet(a: HabitSet, b: HabitSet): HabitSet {
   const wiped = Math.max(a.wiped ?? 0, b.wiped ?? 0) || undefined;
   const [x, y] = (b.changed ?? 0) > (a.changed ?? 0) ? [b, a] : [a, b];
   const ok = [x.ok, y.ok].filter((o) => o && o.at > (wiped ?? 0)).sort((m, n) => n!.at - m!.at)[0];
-  return cleanSet({ ...y, ...x, plain: x.plain, free: x.free, weed: x.weed, ok, wiped, seen: { ...y.seen, ...x.seen }, tests: mergeTests(x.tests, y.tests) }) ?? {};
+  return cleanSet({ ...y, ...x, plain: x.plain, free: x.free, weed: x.weed, ok, wiped, seen: { ...y.seen, ...x.seen }, hidden: mergeHidden(x.hidden, y.hidden), tests: mergeTests(x.tests, y.tests) }) ?? {};
 }
 /**
  * Datei laden oder Profile zusammenlegen: Gewohnheiten kommen nur mit, wenn hier eine Einwilligung gilt (`trust`: beide Seiten
@@ -177,3 +178,26 @@ export const habitByCode = (p: Pick<Profile, 'habitSet'>, code: string): HabitTi
 export const addHabitTile = (p: Profile, t: HabitTile): Profile => (agreed(p) ? editSet(p, { tiles: [...tilesOf(p), t] }) : p);
 /** A380: Strichcode von der Kachel nehmen (er wandert zu einem Produkt unter Essen oder Trinken) */
 export const dropHabitCode = (p: Profile, code: string): Profile => (p.habitSet?.tiles?.some((t) => t.code === code) ? editSet(p, { tiles: tilesOf(p).map(({ code: c, ...t }) => (c === code ? t : { ...t, ...(c ? { code: c } : {}) })) }) : p);
+/** A399: Für „Eigene Kachel anlegen“ – zuletzt Eingetragenes der Gruppe, das noch keine eigene Kachel ist (Name mit Stärke) */
+export function untiledOf(p: Pick<Profile, 'habitSet' | 'habits'>, group: GroupId, max = 6): string[] {
+  const have = new Set(tilesOf(p).filter((t) => t.group === group).map((t) => t.name.trim().toLocaleLowerCase('de')));
+  return recentOf(p, group, max + have.size).map(habitTitle).filter((t) => !have.has(t.toLocaleLowerCase('de'))).slice(0, max);
+}
+/** A399: Eigene Kachel mit Name und Stärke („Zopiclon 7,5 mg“) – beim Eintragen stehen beide schon da; fertige Kacheln und der Gruppenname allein nicht */
+export const fromOwnTile = (t: HabitTile): { name: string; str?: string } => (PRESETS.some((y) => y.id === t.id) || t.name.trim() === groupOf(t.group).name ? { name: '' } : splitStr(t.name));
+// ---------------------------------------------------------------- A399 (Enrico 19.12. 18:30): Einzelne aus „Zuletzt genommen“ entfernen
+/** Schlüssel je Gruppe und Name mit Stärke, unabhängig von Groß- und Kleinschreibung */
+export const recentKey = (group: GroupId, title: string): string => `${group}|${title.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de')}`;
+const HIDDEN_MAX = 200;
+function cleanHidden(x: unknown): Record<string, number> | undefined {
+  if (!isObj(x)) return undefined;
+  const l = Object.entries(x).filter(([k, v]) => k.length <= 200 && k.includes('|') && typeof v === 'number' && v > 0 && v < 1e14).sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, HIDDEN_MAX);
+  return l.length ? (Object.fromEntries(l) as Record<string, number>) : undefined;
+}
+function mergeHidden(a?: Record<string, number>, b?: Record<string, number>): Record<string, number> | undefined {
+  const m: Record<string, number> = { ...a }; for (const [k, v] of Object.entries(b ?? {})) m[k] = Math.max(m[k] ?? 0, v); return cleanHidden(m);
+}
+/** Nimmt einen Knopf aus „Zuletzt genommen“ – die Einträge bleiben, wie sie sind. Ein späterer Eintrag mit demselben Namen bringt ihn zurück. */
+export const hideRecent = (p: Profile, group: GroupId, title: string): Profile => (agreed(p) ? editSet(p, { hidden: { ...p.habitSet?.hidden, [recentKey(group, title)]: Date.now() } }) : p);
+/** Rückgängig: Knopf wieder zeigen */
+export const showRecent = (p: Profile, group: GroupId, title: string): Profile => { const { [recentKey(group, title)]: _, ...rest } = p.habitSet?.hidden ?? {}; return agreed(p) ? editSet(p, { hidden: Object.keys(rest).length ? rest : undefined }) : p; };

@@ -124,6 +124,27 @@ const withTrain = <X extends P>(p: X, t: TrainArea): X => ({ ...p, train: cleanT
 
 export const newPlan = (name = 'Startplan'): Plan => ({ id: newId(), name, ex: [], rest: REST_DEFAULT, created: Date.now() });
 export const newEx = (name: string, count: Count = 'wdh'): Exercise => ({ id: newId(), name: name.trim(), count });
+// ---------------------------------------------------------------- A399: Wiederkehrendes nie zweimal tippen (Regel A398, Enrico 19.12. 18:09/18:10)
+const low = (t: string): string => t.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
+const newestFirst = (p: P, first?: string): Plan[] => plansOf(p).sort((a, b) => (a.id === first ? -1 : b.id === first ? 1 : (b.changed ?? b.created) - (a.changed ?? a.created)));
+/** Übungen aus anderen Plänen, die in diesem Plan (auch ausgeblendet) noch nicht stehen – zuletzt geänderte Pläne zuerst, jeder Name einmal */
+export function otherEx(p: P, planId: string, max = 8): Exercise[] {
+  const here = new Set((planOf(p, planId)?.ex ?? []).map((e) => low(e.name))); const out: Exercise[] = [];
+  for (const pl of newestFirst(p).filter((x) => x.id !== planId)) for (const e of pl.ex) {
+    const k = low(e.name); if (e.off || !k || here.has(k)) continue; here.add(k); out.push(e); if (out.length >= max) return out;
+  }
+  return out;
+}
+/** Übernimmt eine Übung mit allen Feldern als neue Übung (eigene Kennung, nie ausgeblendet) – alte Tage bleiben beim anderen Plan */
+export const copyEx = (e: Exercise): Exercise => { const { id: _i, off: _o, ...r } = e; return { ...r, id: newId() }; };
+/** Schon benutzte Gruppen oder Bänder: dieser Plan zuerst, dann die übrigen, jedes einmal (Schreibweise wie zuerst gefunden) */
+export function usedOf(p: P, planId: string, field: 'group' | 'band', max = 6): string[] {
+  const seen = new Set<string>(); const out: string[] = [];
+  for (const pl of newestFirst(p, planId)) for (const e of pl.ex) {
+    const v = e[field]?.trim(); if (!v || seen.has(low(v))) continue; seen.add(low(v)); out.push(v); if (out.length >= max) return out;
+  }
+  return out;
+}
 export function putPlan<X extends P>(p: X, plan: Plan): X {
   const l = p.train?.plans ?? [];
   return withTrain(p, { ...p.train, plans: l.some((x) => x.id === plan.id) ? l.map((x) => (x.id === plan.id ? stamp(plan) : x)) : [...l, plan] });

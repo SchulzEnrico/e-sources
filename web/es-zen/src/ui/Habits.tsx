@@ -1,6 +1,6 @@
 /** A363 (F-282, Doc A362, S1–S10): Bereich „Gewohnheiten“ – Einwilligung, Kacheln, Eintragen, Warnung beim Mischen, Hinweise, Überblick. */
 import { SollRow } from './Soll';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import * as R from '../model/habitRate';
@@ -99,8 +99,9 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   const steps = useMemo(() => { const l = g.unit ? range(g.step ?? 1, g.max ?? 20, g.step ?? 1) : []; return x?.n !== undefined && g.unit && !l.includes(x.n) ? [...l, x.n].sort((a, b) => a - b) : l; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [n, setN] = useState(x?.n ?? 1);
   const [time, setTime] = useState(x?.time || D.clock(new Date())); const [timed, setTimed] = useState(!!x?.time || (!x && day === props.today && !g.med));
-  const [split] = useState(() => (x && x.name !== g.name ? (x.str || !g.med ? { name: x.name, str: x.str } : H.splitStr(x.name)) : { name: '' }));
-  const [name, setName] = useState(split.name); const [str, setStr] = useState(split.str ?? ''); const recent = useMemo(() => (g.med || g.id === 'droge' ? H.recentOf(p, tile.group) : []), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [split] = useState(() => (x ? (x.name !== g.name ? (x.str || !g.med ? { name: x.name, str: x.str } : H.splitStr(x.name)) : { name: '' }) : g.med || g.id === 'droge' ? H.fromOwnTile(tile) : { name: '' })); // A399: eigene Kachel „Zopiclon 7,5 mg“ füllt Name und Stärke
+  const [name, setName] = useState(split.name); const [str, setStr] = useState(split.str ?? ''); const recent = useMemo(() => (g.med || g.id === 'droge' ? H.recentOf(p, tile.group) : []), [p.habitSet?.hidden]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [gone, setGone] = useState(''); const goneT = useRef(0); useEffect(() => () => window.clearTimeout(goneT.current), []); // A399: entfernt, 2 s Rückgängig am Ort
   const pick = (r: H.Recent) => { setName(r.name); if (g.med) { setStr(r.str ?? ''); setDose(r.dose ?? ''); setRx(!!r.rx); } }; const [dose, setDose] = useState(x?.dose ?? ''); const [rx, setRx] = useState(!!x?.rx); const [way, setWay] = useState<string>(x?.way ?? '');
   const [note, setNote] = useState(x?.note ?? ''); const [done, setDone] = useState(false);
   const free = !!g.med || g.id === 'droge'; const sizes = H.sizesOf(tile); const koff = tile.group === 'koff';
@@ -146,8 +147,10 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
       {g.id === 'can' && way === 'gegessen' && !R.isCbd({ group: 'can', ...wv.v }) && <p className="hint hint--left">Gegessen wirkt es erst viel später und dann länger. Spürst du noch nichts, nimm nicht nach.</p>}
       {g.med && <p className="hint hint--left">Mehr als die Gruppe braucht es nicht. Alles Weitere ist freiwillig.</p>}
       {free && recent.length > 0 && <fieldset className="chips habit__recent" data-fb="Zuletzt genommen"><legend>Zuletzt genommen: antippen übernimmt {g.med ? 'Name, Stärke und Menge' : 'den Namen'}</legend>
-        {recent.map((r) => { const t = H.habitTitle(r); const on = name.trim() === r.name && (!g.med || str.trim() === (r.str ?? '')); return <button key={t} type="button" className="chip" aria-pressed={on} onClick={() => pick(r)}>{t}{r.dose ? <small> · {r.dose}</small> : null}</button>; })}
+        {recent.map((r) => { const t = H.habitTitle(r); const on = name.trim() === r.name && (!g.med || str.trim() === (r.str ?? '')); return <span key={t} className="recent__item"><button type="button" className="chip" aria-pressed={on} onClick={() => pick(r)}>{t}{r.dose ? <small> · {r.dose}</small> : null}</button><button type="button" className="recent__drop" aria-label={`„${t}“ aus „Zuletzt genommen“ entfernen`} title="Aus der Auswahl entfernen – deine Einträge bleiben" onClick={() => { edit(p.id, (y) => H.hideRecent(y, tile.group, t)); setGone(t); window.clearTimeout(goneT.current); goneT.current = window.setTimeout(() => setGone(''), 2000); }}><Icon name="close" size={14} /></button></span>; })}
+        {gone && <p className="took" role="status">„{gone}“ entfernt <button type="button" className="link" onClick={() => { edit(p.id, (y) => H.showRecent(y, tile.group, gone)); setGone(''); }}>Rückgängig</button></p>}
       </fieldset>}
+      {free && gone && recent.length === 0 && <p className="took" role="status">„{gone}“ entfernt <button type="button" className="link" onClick={() => { edit(p.id, (y) => H.showRecent(y, tile.group, gone)); setGone(''); }}>Rückgängig</button></p>}
       {free && <label className="field">Name (wenn du magst)<input data-first="" value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>}
       {g.med && <label className="field">Stärke (wenn du magst)<input value={str} autoComplete="off" placeholder="z. B. 7,5 mg – steht auf der Packung" onChange={(e) => setStr(e.target.value)} /></label>}
       {g.med && <label className="field">Menge (wenn du magst)<input value={dose} autoComplete="off" placeholder="so, wie du es nennst" onChange={(e) => setDose(e.target.value)} /></label>}
@@ -196,7 +199,7 @@ export function HabitSetup(props: { profile: D.Profile; onClose: () => void; onP
         {H.PRESETS.map((t) => { const on = shown.some((x) => x.id === t.id); const g = H.groupOf(t.group); return <button key={t.id} type="button" className="pick" aria-pressed={on} onClick={() => flip(t)}><span>{t.name}<small>{t.vol ? `Größe und Stärke wählst du beim Eintragen, voreingestellt ${de(t.vol)} %` : g.hint}</small></span>{on && <Icon name="check" size={18} />}</button>; })}
       </fieldset>
       {own.length > 0 && <><h3>Deine eigenen</h3><ul className="order" data-fb="Eigene Kacheln Gewohnheiten">{own.map((t) => <li key={t.id}><span>{t.name}{t.vol ? `, ${de(t.ml!)} ml mit ${de(t.vol)} %` : ''}</span><button type="button" className="round" aria-label={`Kachel ${t.name} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => set(shown.filter((x) => x.id !== t.id))}><Icon name="trash" size={18} /></button></li>)}</ul></>}
-      <OwnTile onAdd={(t) => set([...shown, t])} />
+      <OwnTile profile={p} onAdd={(t) => set([...shown, t])} />
       {shown.some((t) => t.group === 'can') && <UsualWeed profile={p} />}
       <h3>Einordnung</h3>
       <label className="check"><input type="checkbox" checked={!p.habitSet?.plain} onChange={(e) => edit(p.id, (x) => H.editSet(x, { plain: e.target.checked ? undefined : true }))} /> Nach amtlichen Grenzen einordnen und früh darauf hinweisen</label>
@@ -207,8 +210,9 @@ export function HabitSetup(props: { profile: D.Profile; onClose: () => void; onP
     </Sheet>
   );
 }
-function OwnTile(props: { onAdd: (t: H.HabitTile) => void }) {
+function OwnTile(props: { profile: D.Profile; onAdd: (t: H.HabitTile) => void }) {
   const [group, setGroup] = useState<H.GroupId>('alk'); const [name, setName] = useState(''); const [a, setA] = useState(''); const [b, setB] = useState(''); const [said, setSaid] = useState('');
+  const seen = useMemo(() => H.untiledOf(props.profile, group), [props.profile, group]); // A399: Wiederkehrendes nie zweimal tippen
   const alk = group === 'alk', koff = group === 'koff'; const va = a.trim() ? typedNumber(a, 1, alk ? 5000 : 2000) : undefined; const vb = b.trim() ? typedNumber(b, 0.1, 96) : undefined;
   const half = alk && (va === undefined) !== (vb === undefined); const bad = (alk || koff) && (va === null || (alk && (vb === null || half)));
   const add = () => {
@@ -220,6 +224,9 @@ function OwnTile(props: { onAdd: (t: H.HabitTile) => void }) {
     <details className="more owntile"><summary>Eigene Kachel anlegen</summary>
       <label className="field">Wozu gehört es?<select value={group} onChange={(e) => setGroup(e.target.value as H.GroupId)}>{H.GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
       <p className="hint hint--left">{H.groupOf(group).name}: {H.groupOf(group).hint}</p>
+      {(H.groupOf(group).med || group === 'droge') && seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt den Namen mit Stärke</legend>
+        {seen.map((t) => <button key={t} type="button" className="chip" aria-pressed={name.trim() === t} onClick={() => setName(t)}>{t}</button>)}
+      </fieldset>}
       <label className="field">Name<input value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
       {alk && <div className="nutri"><label className="field">Größe in ml<input inputMode="decimal" autoComplete="off" value={a} aria-invalid={va === null || (half && va === undefined)} placeholder="z. B. 200" onChange={(e) => setA(e.target.value)} /></label><label className="field">Alkohol in %<input inputMode="decimal" autoComplete="off" value={b} aria-invalid={vb === null || (half && vb === undefined)} placeholder="z. B. 5" onChange={(e) => setB(e.target.value)} /></label></div>}
       {koff && <label className="field">Koffein je Portion in mg<input inputMode="decimal" autoComplete="off" value={a} aria-invalid={va === null} placeholder="steht auf der Packung" onChange={(e) => setA(e.target.value)} /></label>}

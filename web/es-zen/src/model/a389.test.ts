@@ -49,6 +49,6 @@ describe('A389 Kurve je Körperwert', () => {
     expect(over).toMatch(/x\.curves\?\.length \? x\.curves\.map/);
     expect(over).toMatch(/<OneDay[^>]*curves=/);
     expect(charts).toMatch(/role="slider"/); expect(charts).toMatch(/Messung für Messung/);
-    expect(G.TOPICS.some((t) => t.id === 'ov-curve' && t.at === '.chart--time')).toBe(true);
+    expect(G.TOPICS.some((t) => t.id === 'ov-curve' && t.at === '.chart--time:not(.chart--energy)')).toBe(true); // A394: die Energie-Kurve hat ihr eigenes Thema
   });
 });

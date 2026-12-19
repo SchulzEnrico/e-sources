@@ -129,6 +129,8 @@ export function putPlan<X extends P>(p: X, plan: Plan): X {
   return withTrain(p, { ...p.train, plans: l.some((x) => x.id === plan.id) ? l.map((x) => (x.id === plan.id ? stamp(plan) : x)) : [...l, plan] });
 }
 /** Plan löschen: die Trainings bleiben mit ihrer Abschrift stehen */
+/** A395 (Enrico 16:22): Pläne ohne Übungen und ohne Training – entstehen, wenn man „Neuen Plan anlegen“ antippt und nichts einträgt */
+export const emptyPlans = (p: P): Plan[] => plansOf(p).filter((x) => !x.ex.length && !sessionsOf(p, x.id).length);
 export function dropPlan<X extends P>(p: X, id: string): X {
   return withTrain(p, { ...p.train, plans: (p.train?.plans ?? []).map((x) => (x.id === id ? { id, name: x.name, ex: [], created: x.created, changed: Date.now(), gone: true as const } : x)) });
 }

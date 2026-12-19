@@ -45,6 +45,8 @@ export function TrainSheet(props: { profile: D.Profile; day: string; today: stri
   const p = props.profile; const plans = T.plansOf(p);
   const [view, setView] = useState<View>(() => (props.session ? { k: 'today', plan: props.session.plan, session: props.session } : running ? { k: 'today', plan: running.plan } : props.plan ? { k: 'today', plan: props.plan } : { k: 'list' }));
   const back = () => setView({ k: 'list' });
+  // A395 (Enrico 16:22 „neuer Plan, brauchen wir wohl nicht“): leere, nie benutzte Pläne verschwinden, sobald die Liste wieder zu sehen ist
+  useEffect(() => { if (view.k === 'list') for (const x of T.emptyPlans(p)) edit(p.id, (q) => T.dropPlan(q, x.id)); }, [view.k, p]);
   if (view.k === 'edit') return <PlanEdit profile={p} plan={view.plan} onClose={props.onClose} onBack={back} />;
   if (view.k === 'today') return <TrainToday profile={p} plan={view.plan} session={view.session} day={view.session?.day ?? props.day} today={props.today} onClose={props.onClose} onBack={props.session ? undefined : back} onSaved={props.onSaved} />;
   if (view.k === 'table') return <TrainTable profile={p} plan={view.plan} today={props.today} onClose={props.onClose} onBack={back} />;

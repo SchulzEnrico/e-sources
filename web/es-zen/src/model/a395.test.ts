@@ -110,3 +110,12 @@ describe('A395 Training oben (Enrico 16:08)', () => {
     expect(app).toMatch(/m\.id === 'tag' && <button[^>]*className="mains__train"[^>]*onClick=\{\(\) => setOpen\(\{ kind: 'train', plan: TR\.currentPlan\(profile\)\?\.id \}\)\}/);
   });
 });
+
+describe('A395 leerer Plan (Enrico 16:22)', () => {
+  it('nur Pläne ohne Übungen und ohne Training gelten als leer', () => {
+    const a = { id: 'a', name: 'Neuer Plan', ex: [], created: 1 }, b = { id: 'b', name: 'Startplan', ex: [{ id: 'x', name: 'x', count: 'wdh' }], created: 1 }, c = { id: 'c', name: 'Alt', ex: [], created: 1 };
+    const p = { train: { plans: [a, b, c], sessions: [{ id: 's', plan: 'c', planName: 'Alt', day: '2026-12-06', done: [], created: 1 }] } } as unknown as Parameters<typeof TR.emptyPlans>[0];
+    expect(TR.emptyPlans(p).map((x) => x.id)).toEqual(['a']);
+    expect(train).toContain('T.emptyPlans(p)');
+  });
+});

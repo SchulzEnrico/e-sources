@@ -16,6 +16,7 @@ import { CONSENT, type Habit, type HabitSet, cleanHabits, cleanSet, takeHabits }
 import { type Extra, cleanExtra, sumExtras } from './extras';
 import { type Shift, cleanWork, mergeWork } from './work';
 import { type Tips, cleanTips } from './tips';
+import { type TrainArea, cleanTrain, mergeTrain } from './training';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
 import { type Cat, UNITS, type Val, de, qty } from './units';
@@ -105,6 +106,8 @@ export interface Profile {
   good?: GoodArea;
   /** A383 (Doc A382 D1): Freunde mit Briefkasten (friends.ts) – Schlüssel je Freundschaft; wandert im Abgleich mit, nie in eine Datei oder den Ordner */
   friends?: FriendArea;
+  /** A391 (Doc A390 P1–P11): Trainingspläne und Trainings (training.ts) – eigenes Feld, nie unter `entries` */
+  train?: TrainArea;
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
@@ -167,7 +170,7 @@ export function lastAdd(p: Profile, ref: string): Add | null {
   return best;
 }
 /** Tage mit Einträgen oder Kurznotiz, neueste zuerst */
-export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...(p.vitals ?? []).map((v) => v.day), ...(p.habits ?? []).map((v) => v.day), ...(p.work ?? []).filter((v) => !v.gone).map((v) => v.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
+export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map((e) => e.day), ...p.pages.filter((x) => !x.undated).map((x) => x.day), ...(p.vitals ?? []).map((v) => v.day), ...(p.habits ?? []).map((v) => v.day), ...(p.work ?? []).filter((v) => !v.gone).map((v) => v.day), ...(p.train?.sessions ?? []).filter((v) => !v.gone).map((v) => v.day), ...Object.keys(p.notes).filter((d) => p.notes[d]?.trim())])].sort().reverse();
 
 // ---------------------------------------------------------------- Ändern
 const now = () => Date.now();
@@ -404,7 +407,7 @@ export function cleanProfile(x: unknown): Profile | null {
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
     aims: cleanAims(x.aims), soll: cleanSoll(x.soll, habitSet?.ok?.v === CONSENT), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
-    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends),
+    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends), train: cleanTrain(x.train),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
@@ -465,6 +468,7 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
     notes,
     ...(old.vitals || f.profile.vitals ? { vitals: mergeVitals(old.vitals ?? [], f.profile.vitals ?? []) } : {}),
     ...(old.work || f.profile.work ? { work: mergeWork(old.work, f.profile.work) } : {}),
+    ...(old.train || f.profile.train ? { train: mergeTrain(old.train, f.profile.train) } : {}),
   };
   return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? takeHabits(merged, old, f.profile) : p)), active: old.id });
 }

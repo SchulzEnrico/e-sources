@@ -504,3 +504,37 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .vitread__row.is-known { border-color: var(--line); } .vitread__row.is-known .check em { color: var(--muted); }
 .vitread__health { display: grid; gap: 10px; } .vitread__short { flex-wrap: wrap; } .vitread__short small { flex-basis: 100%; font-size: 13px; font-weight: 400; }
 .vitread__short.is-next { box-shadow: var(--raised-sm), 0 0 0 3px rgba(var(--accent-rgb), 0.8); } .vitread__back { margin: 0; }
+
+/* A391 (Doc A390 P1–P11): Trainingspläne – Liste, Plan ändern, Training heute, Timer, Tabelle, Kurve */
+.trains .train { display: block; padding: 12px 0; } .train__do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .train__do .btn, .train__top .btn, .today__do .btn { min-height: 52px; }
+.exs, .today { list-style: none; margin: 8px 0 0; padding: 0; }
+.ex, .today__ex { padding: 10px 0 12px; border-bottom: 1px solid var(--line); } .ex.is-drag { opacity: 0.5; } .ex[draggable='true'] { cursor: grab; }
+.ex__head { display: flex; align-items: flex-end; gap: 8px; } .ex__name { flex: 1; margin-top: 0; } .ex__nr { min-width: 1.6em; padding-bottom: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ex__head .round[aria-disabled='true'] { opacity: 0.35; }
+.ex__group { margin: 14px 0 4px; font-weight: 700; color: var(--accent-ink); }
+.ex__add { display: flex; align-items: flex-end; gap: 8px; } .ex__add .field { flex: 1; } .ex__add .btn { min-height: 52px; }
+.train__top { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .train__top .took { margin: 0; flex-basis: 100%; }
+.today__name b { display: block; } .today__name small { display: block; color: var(--muted); }
+.today__wheels { grid-template-columns: repeat(auto-fill, minmax(120px, 160px)); } .today__ex > .chip { margin-top: 10px; min-height: 52px; }
+.today__do { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.ttimer { position: fixed; inset: auto 12px 12px; z-index: 50; max-width: 496px; margin: 0 auto; padding: 16px; border: 2px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--text); text-align: center; }
+.ttimer__name { margin: 0; color: var(--muted); } .ttimer__time { margin: 6px 0 10px; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; gap: 10px; justify-content: center; align-items: center; }
+.ttimer__do { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } .ttimer__do > * { min-height: 52px; }
+/* Sichtbares Zeichen auch ohne Ton (P4): Rahmen und Schrift in der Akzentfarbe, sanft pulsierend – kein Rot */
+.ttimer.is-over { border-color: rgb(var(--accent-rgb)); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.35); } .ttimer.is-over .ttimer__time { color: var(--accent-ink); }
+@media (prefers-reduced-motion: no-preference) { .ttimer.is-over { animation: tpulse 1.2s ease-in-out infinite; } }
+@keyframes tpulse { 50% { box-shadow: 0 0 0 10px rgba(var(--accent-rgb), 0.15); } }
+.ttable__wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.ttable__wrap:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.ttable { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ttable th, .ttable td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ttable th[scope='row'] { position: sticky; left: 0; z-index: 1; text-align: left; background: var(--bg); white-space: normal; min-width: 150px; }
+.ttable tbody tr:nth-child(even) td, .ttable tbody tr:nth-child(even) th { background: var(--tint); }
+.ttable tr.is-off th, .ttable tr.is-off td { color: var(--muted); } .ttable tr.is-check th { box-shadow: inset 4px 0 0 rgb(var(--accent-rgb)); }
+.ttable .ex__group { display: block; margin: 0 0 4px; font-size: 13px; }
+.ttable__ex { display: block; width: 100%; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline dotted; cursor: pointer; }
+.ttable__ex[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
+.ttable--take input, .ttable--take select { width: 100%; min-width: 70px; min-height: 44px; padding: 6px 8px; font-size: 16px; border: 1px solid var(--field); border-radius: 8px; background: transparent; color: inherit; }
+.ttable--take th input { min-width: 170px; } .ttable--take small { display: block; font-weight: 400; } .ttable--take input[aria-invalid='true'] { border-color: var(--amber); }
+.excurve { margin: 16px 0 0; } .excurve figcaption { margin-bottom: 6px; } .excurve svg { width: 100%; height: auto; }
+.excurve__axis { stroke: var(--line); stroke-width: 1; } .excurve__line { fill: none; stroke: var(--accent-ink); stroke-width: 2; } .excurve__dot { fill: var(--accent-ink); }

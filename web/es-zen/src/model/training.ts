@@ -1,0 +1,189 @@
+/**
+ * A391 (F-282, Doc A390 P1–P11, Stufe 1): Trainingspläne – reine Logik. Eigenes Feld `train` am Profil, nie unter `entries`
+ * (wie Körperwerte und Arbeit: ältere Fassungen würfen unbekannte Bereiche weg, der Abgleich hielte das für gelöscht).
+ *
+ * Ein Plan hat Übungen; ein Training ist ein Tag mit Werten je Übung. Jedes Training trägt eine Abschrift der Übung (Name,
+ * Zählart, Gruppe): Ändert sich der Plan, bleibt an alten Tagen stehen, was damals galt (wie bei Gerichten). Leer = nicht
+ * gemacht, nie 0. Keine Bewertung, kein Rot, keine Serie. Übungen mit Einträgen werden nur ausgeblendet, nie gelöscht.
+ */
+import { addDays, dayDate, newId } from './data';
+import { mergeById } from './meds';
+import { de } from './units';
+
+/** Wiederholungen · Sekunden · erledigt */
+export type Count = 'wdh' | 'sek' | 'ok';
+export const COUNTS: { id: Count; name: string; hint: string }[] = [
+  { id: 'wdh', name: 'Wiederholungen', hint: 'z. B. 12 Kniebeugen' },
+  { id: 'sek', name: 'Sekunden', hint: 'z. B. 30 Sekunden Plank, mit Timer' },
+  { id: 'ok', name: 'Erledigt', hint: 'nur abhaken, z. B. Dehnen' },
+];
+export interface Exercise {
+  id: string; name: string; count: Count;
+  /** zuschaltbar (P2): Anzahl Sätze, Gewicht in kg, Band oder Hilfsmittel, je Seite */
+  sets?: number; kg?: true; band?: string; side?: true;
+  /** Zielwert in eigenen Worten, z. B. „3 × 12“ – nur zur Erinnerung, nie bewertet */
+  goal?: string;
+  /** kurze Anleitung oder Link */
+  how?: string;
+  /** z. B. „Dehnen“ – Übungen derselben Gruppe stehen zusammen */
+  group?: string;
+  /** ausgeblendet: hat Einträge, bleibt deshalb stehen */
+  off?: true;
+}
+export interface Plan { id: string; name: string; ex: Exercise[]; /** Satzpause in Sekunden für den Timer */ rest?: number; created: number; changed?: number; gone?: true }
+/** Werte einer Übung an einem Tag. `v` je Satz (ohne Sätze genau einer); bei „erledigt“ [1]. Abschrift von Name, Zählart und Gruppe. */
+export interface Done { ex: string; name: string; count: Count; group?: string; side?: true; v: number[]; kg?: number; band?: string }
+export interface Session {
+  id: string; day: string; plan: string; /** Abschrift des Plan-Namens */ planName: string;
+  /** „Training starten“ (Uhrzeit) und Dauer in Minuten bis „Fertig“ – von Hand änderbar (P6) */
+  start?: string; min?: number;
+  done: Done[]; note?: string; created: number; changed?: number; gone?: true;
+}
+export interface TrainArea { plans?: Plan[]; sessions?: Session[] }
+
+export const REST_DEFAULT = 60;
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const str = (x: unknown, n: number): string | undefined => (typeof x === 'string' && x.trim() ? x.trim().slice(0, n) : undefined);
+const isDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+const isCount = (x: unknown): x is Count => x === 'wdh' || x === 'sek' || x === 'ok';
+const num = (x: unknown, lo: number, hi: number): number | undefined => (typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi ? Math.round(x * 10) / 10 : undefined);
+/** Höchstwerte: lieber nichts als Unsinn */
+export const MAX = { wdh: 9999, sek: 36000, kg: 1000, sets: 20, min: 1440 } as const;
+
+function cleanEx(x: unknown): Exercise | null {
+  if (!isObj(x) || typeof x.id !== 'string') return null;
+  const name = str(x.name, 80); if (!name) return null;
+  const e: Exercise = { id: x.id, name, count: isCount(x.count) ? x.count : 'wdh' };
+  const sets = num(x.sets, 1, MAX.sets); if (sets) e.sets = Math.round(sets);
+  if (x.kg === true) e.kg = true;
+  if (x.side === true) e.side = true;
+  for (const k of ['band', 'goal', 'group'] as const) { const v = str(x[k], 60); if (v) e[k] = v; }
+  const how = str(x.how, 600); if (how) e.how = how;
+  if (x.off === true) e.off = true;
+  return e;
+}
+function cleanDone(x: unknown): Done | null {
+  if (!isObj(x) || typeof x.ex !== 'string' || !isCount(x.count)) return null;
+  const name = str(x.name, 80); if (!name) return null;
+  const top = x.count === 'sek' ? MAX.sek : MAX.wdh;
+  const v = (Array.isArray(x.v) ? x.v : []).map((y) => num(y, 0, top)).filter((y): y is number => y !== undefined && y > 0).slice(0, MAX.sets);
+  if (!v.length) return null; // leer = nicht gemacht
+  const d: Done = { ex: x.ex, name, count: x.count, v: x.count === 'ok' ? [1] : v };
+  const g = str(x.group, 60); if (g) d.group = g;
+  if (x.side === true) d.side = true;
+  const kg = num(x.kg, 0, MAX.kg); if (kg) d.kg = kg;
+  const b = str(x.band, 60); if (b) d.band = b;
+  return d;
+}
+export function cleanTrain(x: unknown): TrainArea | undefined {
+  if (!isObj(x)) return undefined;
+  const plans = (Array.isArray(x.plans) ? x.plans : []).flatMap((p): Plan[] => {
+    if (!isObj(p) || typeof p.id !== 'string') return [];
+    const base = { id: p.id, created: Number(p.created) || 0, ...(typeof p.changed === 'number' ? { changed: p.changed } : {}) };
+    if (p.gone === true) return [{ ...base, name: str(p.name, 80) ?? 'Plan', ex: [], gone: true }];
+    const ex = (Array.isArray(p.ex) ? p.ex : []).map(cleanEx).filter((e): e is Exercise => !!e);
+    const seen = new Set<string>(); const uniq = ex.filter((e) => !seen.has(e.id) && !!seen.add(e.id));
+    const rest = num(p.rest, 5, 600);
+    return [{ ...base, name: str(p.name, 80) ?? 'Trainingsplan', ex: uniq, ...(rest ? { rest: Math.round(rest) } : {}) }];
+  });
+  const sessions = (Array.isArray(x.sessions) ? x.sessions : []).flatMap((s): Session[] => {
+    if (!isObj(s) || typeof s.id !== 'string' || !isDay(s.day) || typeof s.plan !== 'string') return [];
+    const base = { id: s.id, day: s.day, plan: s.plan, planName: str(s.planName, 80) ?? 'Training', created: Number(s.created) || 0, ...(typeof s.changed === 'number' ? { changed: s.changed } : {}) };
+    if (s.gone === true) return [{ ...base, done: [], gone: true }];
+    const done = (Array.isArray(s.done) ? s.done : []).map(cleanDone).filter((d): d is Done => !!d);
+    const o: Session = { ...base, done };
+    if (typeof s.start === 'string' && /^\d{2}:\d{2}$/.test(s.start)) o.start = s.start;
+    const min = num(s.min, 1, MAX.min); if (min) o.min = Math.round(min);
+    const note = str(s.note, 2000); if (note) o.note = note;
+    return [o];
+  });
+  return plans.length || sessions.length ? { ...(plans.length ? { plans } : {}), ...(sessions.length ? { sessions } : {}) } : undefined;
+}
+/** Beide Geräte haben geändert: alles bleibt, bei demselben Plan oder Training gilt der neuere, Gelöschtes bleibt gelöscht */
+export const mergeTrain = (a: TrainArea = {}, b: TrainArea = {}): TrainArea => cleanTrain({ plans: mergeById(a.plans, b.plans), sessions: mergeById(a.sessions, b.sessions) }) ?? {};
+
+type P = { train?: TrainArea };
+export const plansOf = (p: P): Plan[] => (p.train?.plans ?? []).filter((x) => !x.gone);
+export const planOf = (p: P, id: string): Plan | undefined => plansOf(p).find((x) => x.id === id);
+export const sessionsOf = (p: P, plan?: string): Session[] => (p.train?.sessions ?? []).filter((s) => !s.gone && (!plan || s.plan === plan)).sort((a, b) => a.day.localeCompare(b.day) || (a.start ?? '').localeCompare(b.start ?? '') || a.created - b.created);
+export const sessionsOn = (p: P, day: string): Session[] => sessionsOf(p).filter((s) => s.day === day);
+/** Übungen, die im Plan zu sehen sind – Gruppen zusammen, in der Reihenfolge ihres ersten Auftretens */
+export function shownEx(plan: Plan): Exercise[] {
+  const on = plan.ex.filter((e) => !e.off); const groups: (string | undefined)[] = [];
+  for (const e of on) if (!groups.includes(e.group)) groups.push(e.group);
+  return groups.flatMap((g) => on.filter((e) => e.group === g));
+}
+const used = (p: P, ex: string): boolean => sessionsOf(p).some((s) => s.done.some((d) => d.ex === ex));
+const stamp = <X extends { changed?: number }>(x: X): X => ({ ...x, changed: Date.now() });
+const withTrain = <X extends P>(p: X, t: TrainArea): X => ({ ...p, train: cleanTrain(t) });
+
+export const newPlan = (name = 'Startplan'): Plan => ({ id: newId(), name, ex: [], rest: REST_DEFAULT, created: Date.now() });
+export const newEx = (name: string, count: Count = 'wdh'): Exercise => ({ id: newId(), name: name.trim(), count });
+export function putPlan<X extends P>(p: X, plan: Plan): X {
+  const l = p.train?.plans ?? [];
+  return withTrain(p, { ...p.train, plans: l.some((x) => x.id === plan.id) ? l.map((x) => (x.id === plan.id ? stamp(plan) : x)) : [...l, plan] });
+}
+/** Plan löschen: die Trainings bleiben mit ihrer Abschrift stehen */
+export function dropPlan<X extends P>(p: X, id: string): X {
+  return withTrain(p, { ...p.train, plans: (p.train?.plans ?? []).map((x) => (x.id === id ? { id, name: x.name, ex: [], created: x.created, changed: Date.now(), gone: true as const } : x)) });
+}
+/** Übung entfernen: mit Einträgen nur ausblenden (P3) */
+export function dropEx<X extends P>(p: X, planId: string, ex: string): X {
+  const plan = planOf(p, planId); if (!plan) return p;
+  return putPlan(p, { ...plan, ex: used(p, ex) ? plan.ex.map((e) => (e.id === ex ? { ...e, off: true as const } : e)) : plan.ex.filter((e) => e.id !== ex) });
+}
+export const showEx = <X extends P>(p: X, planId: string, ex: string): X => { const plan = planOf(p, planId); return plan ? putPlan(p, { ...plan, ex: plan.ex.map((e) => (e.id === ex ? (({ off: _, ...r }) => r)(e) : e)) }) : p; };
+/** Verschieben um `by` Plätze unter den sichtbaren Übungen (Tastatur) oder an die Stelle `to` (Ziehen) */
+export function moveEx(plan: Plan, ex: string, to: number): Plan {
+  const shown = shownEx(plan); const from = shown.findIndex((e) => e.id === ex); if (from < 0) return plan;
+  const at = Math.max(0, Math.min(shown.length - 1, to)); if (at === from) return plan;
+  const l = shown.filter((e) => e.id !== ex); const moved = shown[from]!; l.splice(at, 0, moved);
+  // Wer über eine Gruppengrenze gezogen wird, wechselt in die Gruppe der neuen Nachbarn
+  const near = l[at - 1] ?? l[at + 1]; const fixed = near && near.group !== moved.group ? { ...moved, group: near.group } : moved;
+  if (!fixed.group) delete fixed.group;
+  return { ...plan, ex: [...l.map((e) => (e.id === ex ? fixed : e)), ...plan.ex.filter((e) => e.off)] };
+}
+
+export function putSession<X extends P>(p: X, s: Session): X {
+  const l = p.train?.sessions ?? [];
+  return withTrain(p, { ...p.train, sessions: l.some((x) => x.id === s.id) ? l.map((x) => (x.id === s.id ? stamp(s) : x)) : [...l, s] });
+}
+export function dropSession<X extends P>(p: X, id: string): X {
+  return withTrain(p, { ...p.train, sessions: (p.train?.sessions ?? []).map((x) => (x.id === id ? { id, day: x.day, plan: x.plan, planName: x.planName, done: [], created: x.created, changed: Date.now(), gone: true as const } : x)) });
+}
+/** Werte einer Übung beim letzten Mal vor `day` (über alle Pläne, gleiche Kennung) – für „wie letztes Mal“ */
+export function lastDone(p: P, ex: string, day: string): Done | undefined {
+  const l = sessionsOf(p).filter((s) => s.day < day); for (let i = l.length - 1; i >= 0; i--) { const d = l[i]!.done.find((x) => x.ex === ex); if (d) return d; }
+  return undefined;
+}
+/** Abschrift der Übung zum Speichern (P3: alte Tage behalten, was damals galt) */
+export const doneOf = (e: Exercise, v: number[], kg?: number, band?: string): Done | null => cleanDone({ ex: e.id, name: e.name, count: e.count, group: e.group, side: e.side, v, kg, band: band ?? e.band });
+
+/** Wie ein Wert dasteht: „12“, „10 · 12 · 8“, „30 s“, „erledigt“, „je Seite“, „+ 5 kg“ */
+export function doneText(d: Pick<Done, 'count' | 'v' | 'kg' | 'side'>): string {
+  if (d.count === 'ok') return 'erledigt';
+  const v = d.v.map((x) => de(x)).join(' · ');
+  return `${v}${d.count === 'sek' ? ' s' : ''}${d.side ? ' je Seite' : ''}${d.kg ? `, ${de(d.kg)} kg` : ''}`;
+}
+/** Summe für die Kurve: Wiederholungen bzw. Sekunden über alle Sätze; „erledigt“ = 1 */
+export const totalOf = (d: Done): number => (d.count === 'ok' ? 1 : d.v.reduce((a, x) => a + x, 0));
+
+export interface TableRow { ex: string; name: string; group?: string; off?: boolean; cells: (Done | null)[] }
+/** Tabelle wie das Blatt (P5): Übungen × Tage mit Training. Ausgeblendete Übungen nur, wenn sie in diesen Tagen Werte haben. */
+export function tableOf(p: P, planId: string, last = 14): { days: string[]; sessions: Session[]; rows: TableRow[] } {
+  const all = sessionsOf(p, planId); const sessions = all.slice(-last); const days = sessions.map((s) => s.day);
+  const plan = (p.train?.plans ?? []).find((x) => x.id === planId);
+  const rows: TableRow[] = (plan && !plan.gone ? [...shownEx(plan), ...plan.ex.filter((e) => e.off)] : []).map((e) => ({ ex: e.id, name: e.name, group: e.group, ...(e.off ? { off: true } : {}), cells: sessions.map((s) => s.done.find((d) => d.ex === e.id) ?? null) }));
+  // Übungen, die es im Plan nicht mehr gibt: aus der Abschrift
+  for (const s of sessions) for (const d of s.done) if (!rows.some((r) => r.ex === d.ex)) rows.push({ ex: d.ex, name: d.name, group: d.group, off: true, cells: sessions.map((t) => t.done.find((x) => x.ex === d.ex) ?? null) });
+  return { days, sessions, rows: rows.filter((r) => !r.off || r.cells.some(Boolean)) };
+}
+/** Punkte je Übung für die Kurve: je Training die Summe, Tage ohne Wert fehlen (Lücke, keine 0) */
+export const pointsOf = (p: P, ex: string): { day: string; v: number; text: string }[] => sessionsOf(p).flatMap((s) => { const d = s.done.find((x) => x.ex === ex); return d ? [{ day: s.day, v: totalOf(d), text: doneText(d) }] : []; });
+
+/** Dauer von „Training starten“ bis „Fertig“ in Minuten, mindestens 1 */
+export const minutesBetween = (from: number, to: number): number => Math.max(1, Math.min(MAX.min, Math.round((to - from) / 60_000)));
+export const sessionText = (s: Session): string => [`${s.done.length} ${s.done.length === 1 ? 'Übung' : 'Übungen'}`, s.min ? `${s.min} Min.` : ''].filter(Boolean).join(' · ');
+/** Tage mit Training in den letzten `n` Tagen bis `day` – nur Anzahl, keine Serie */
+export const trainDays = (p: P, day: string, n = 7): number => new Set(sessionsOf(p).filter((s) => s.day <= day && s.day > addDays(day, -n)).map((s) => s.day)).size;
+export const dayLabel = (k: string): string => dayDate(k).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });

@@ -100,6 +100,13 @@ export const PLACES: Record<string, Place> = {
   'Etwas, das mir guttut': { g: 'menu', name: 'Etwas, das mir guttut', about: 'Ein Eintrag in deiner Sammlung: Essen, Getränk, Bewegung, Schlaf und Ruhe, Menschen, ein Satz oder etwas anderes. Mit Stichworten und deinen Erfahrungen.' },
   'Meine Erfahrung mit einem Mittel': { g: 'menu', name: 'Meine Erfahrung mit einem Mittel', about: 'Deine eigene Erfahrung mit einem Mittel aus dem Medikamenten-Plan, getrennt von dem, was auf der Packung steht. Gehört zur Einwilligung für Medikamente.' },
   Datenschutz: { g: 'menu', name: 'Datenschutz', about: 'Was ES-zen speichert, wo es liegt und wer es sehen kann.' },
+  // A391 (Doc A390 P1–P11): Trainingspläne
+  'Trainingspläne': { g: 'ein', name: 'Trainingspläne', about: 'Deine Pläne mit Übungen. Von hier aus trägst du ein Training ein, siehst die Tabelle wie auf Papier oder änderst den Plan.' },
+  'Trainingsplan ändern': { g: 'ein', name: 'Plan ändern', about: 'Übungen hinzufügen, umbenennen, sortieren und Felder wie Sätze, Gewicht, Band, je Seite, Zielwert und Anleitung zuschalten. Was schon eingetragen ist, wird beim Entfernen nur ausgeblendet; alte Tage behalten, was damals galt.' },
+  'Training heute': { g: 'ein', name: 'Training heute', about: 'Alle Übungen untereinander. Am Rad drehen oder die Mitte antippen und tippen; leer heißt nicht gemacht. „Training starten“ misst die Dauer bis „Fertig“, der Bildschirm bleibt dabei an. Der Timer meldet sich mit Ton und einem sichtbaren Zeichen.' },
+  'Training ändern': { g: 'ein', name: 'Training ändern', about: 'Ändere Werte oder Dauer und tippe auf „Fertig“. Hier steht, was an diesem Tag galt, auch wenn sich der Plan inzwischen geändert hat.' },
+  'Trainingstabelle': { g: 'ein', name: 'Tabelle', about: 'Übungen untereinander, Tage nebeneinander, so wie auf deinem Blatt. Eine Übung antippen zeigt ihre Kurve über die Trainings. Es gibt keine Bewertung und keine Serie.' },
+  'Plan übernehmen': { g: 'ein', name: 'Plan übernehmen', about: 'Aus einem Foto deines Blatts, aus eingefügtem Text oder aus einer Datei (CSV aus Strong oder Hevy, ES-zen-Plan). Du siehst immer erst eine Vorschau zum Prüfen; was nicht sicher lesbar ist, bleibt leer. Das Bild bleibt auf diesem Gerät.' },
   'Ruhiger Timer': { g: 'ein', name: 'Ruhiger Timer', about: 'Zählt die Zeit für dich und trägt die Minuten am Ende von selbst ein.' },
 };
 
@@ -120,6 +127,7 @@ export const TOPICS: Topic[] = [
 
   // ------------------------------------------------ Seite „Eintragen“
   { id: 'ein-area', g: 'ein', in: TAG, at: 'section[aria-label="Eintragen"] > .dial', name: 'Bereich', what: 'Wählt, was du eintragen möchtest: Essen, Trinken, Bewegung, Befinden, Körper, Arbeit und Erholung oder Gewohnheiten.', how: 'Wischen oder antippen, bis der Bereich dasteht. Am Rechner gehen auch Mausrad und Pfeiltasten.' },
+  { id: 'ein-train', g: 'ein', in: TAG, at: '.add', n: /Trainingspläne/, name: 'Trainingspläne', what: 'Öffnet deine Trainingspläne unter „Bewegung“: Training eintragen, Tabelle wie auf Papier, Plan ändern oder übernehmen.', how: 'Antippen. Beim ersten Mal „Plan übernehmen“ mit einem Foto deines Blatts oder „Ersten Plan anlegen“.' },
   { id: 'ein-sleep', g: 'ein', in: TAG, at: '.tile', n: /^Schlaf/, name: 'Schlaf', what: 'Trägt ein, wann du ins Bett gegangen und aufgestanden bist.', how: 'Antippen und beide Zeiten einstellen. Unter „Befinden“ und unter „Arbeit und Erholung“ ist es derselbe Eintrag.' },
   { id: 'ein-work', g: 'arbeit', in: TAG, at: '[data-fb="Kachel Arbeitszeit"]', name: 'Arbeitszeit', what: 'Trägt einen Arbeitstag mit Beginn, Ende und Pause ein.', how: 'Hast du zweimal am Tag gearbeitet, trag beides einzeln ein.' },
   { id: 'ein-vital', g: 'koerper', in: TAG, at: '[data-fb="Kachel Körper"]', name: 'Kachel für einen Körperwert', what: 'Öffnet das Fenster zum Eintragen dieses Werts.', how: 'Welche Werte hier stehen, wählst du unter „Werte auswählen“.' },

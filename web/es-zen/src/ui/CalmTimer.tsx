@@ -8,7 +8,7 @@ import { useAwake } from './useAwake';
 
 type AC = typeof AudioContext;
 /** Weicher Klang: zwei leise Sinustöne, die langsam ausklingen */
-function bell(ctx: AudioContext | null) {
+export function bell(ctx: AudioContext | null) {
   if (!ctx) return;
   void ctx.resume().catch(() => undefined);
   const t = ctx.currentTime + 0.05;

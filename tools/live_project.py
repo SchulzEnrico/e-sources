@@ -32,8 +32,9 @@ for line in src[start:].splitlines():
     if mark in ('⇢', '✗'):  # V185: gestrichen (z. B. F-04) zählt wie ersetzt nicht mit
         continue
     state = 'done' if mark and mark in '✓●' else 'part' if mark == '◐' else 'open'
+    rest = re.sub(r'^(?:\\\[[^\]]*?\\\]\s*)+', '', rest)  # A396: weitere Vermerke vor dem Titel (z. B. F-282 „\[entschieden A352 …\]“)
     title = re.split(r'\s\(\d{1,2}\.\d{1,2}\.\d{4}|\. |: ', rest, maxsplit=1)[0].strip(' –-')[:90]
-    chats = len(set(re.findall(r'\bV(\d{1,3})\b', line)))
+    chats = len(set(re.findall(r'\b(V\d{1,3}|A[34]\d\d)\b', line)))  # A396: auch Chats „Axxx“ (ES-zen)
     seen.add(fid)
     d = re.search(r'\b(\d{1,2})\.(\d{1,2})\.(20\d\d)', line)
     day_f = f'{d.group(3)}-{int(d.group(2)):02d}-{int(d.group(1)):02d}' if d else BASE_DAY

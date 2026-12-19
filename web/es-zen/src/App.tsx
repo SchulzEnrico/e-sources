@@ -66,7 +66,7 @@ type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; 
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit';
 const AREAS: { id: Area; name: string }[] = [...CATS, { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
 /** A373 (F3): Ringe zum Soll klein bei den Kacheln des Bereichs */
-const SOLL_AT: Partial<Record<Area, SollId[]>> = { essen: ['essen', 'ballast', 'salz', 'eiweiss'], trinken: ['trinken'], befinden: ['schlaf'], bewegung: ['bewegung', 'ruhe'], arbeit: ['arbeit'], gewohnheit: ['alk', 'koff'] };
+const SOLL_AT: Partial<Record<Area, SollId[]>> = { essen: ['essen', 'ballast', 'salz', 'eiweiss'], trinken: ['trinken'], befinden: ['schlaf'], bewegung: ['bewegung', 'kraft', 'strecke', 'ruhe'], arbeit: ['arbeit'], gewohnheit: ['alk', 'koff'] };
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {

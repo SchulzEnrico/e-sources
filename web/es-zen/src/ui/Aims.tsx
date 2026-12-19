@@ -11,6 +11,8 @@ import { Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 import { ENERGY_ON, HALT_TEXT, byEnergy, inHalt } from '../model/energy';
 import { EnergyDial, EnergySheet } from './Energy';
+import { MoveAims, PerDial } from './Move';
+import * as MV from '../model/move';
 
 const R = 42; const LEN = 2 * Math.PI * R;
 function Ring({ x }: { x: A.Step }) {
@@ -71,19 +73,21 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
     <Sheet title="Tagesziele" sub="Du bestimmst, was zählt" onClose={props.onClose} foot={<button type="button" className="go" onClick={props.onClose}>Fertig</button>}>
       <p className="hint hint--left">Jedes Ziel ist ein „mindestens“. Fang lieber klein an, ändern geht jederzeit. Hat dir dein Arzt etwas anderes gesagt, gilt das.</p>
       {A.AIMS.map((a) => {
-        const n = p.aims?.[a.id];
+        const n = p.aims?.[a.id]; const wk = a.id === 'bewegung' || a.id === 'ruhe' ? p.move?.week?.[a.id] : undefined; // A396 (B5): auch je Woche
         return (
           <div key={a.id} className={`aimset c-${a.id}`}>
             {a.id === 'essen' && ENERGY_ON && <EnergyDial profile={p} />}
             {a.id === 'essen' && kc ? <><p><b>{a.name} als Energie</b></p><p className="hint hint--left">Dein Ziel ist dein Bedarf – er steigt mit jeder Bewegung. Rechnung, Quellen und eigenes Ziel stehen im Fenster „Energieziel“.</p><button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEnergy(true)}><Icon name="sliders" size={18} /> Energieziel öffnen</button></> : <>
-            <label className="check"><input type="checkbox" checked={!!n} onChange={(e) => set(a.id, e.target.checked ? a.start : undefined)} /> <b>{a.name}</b></label>
+            <label className="check"><input type="checkbox" checked={!!n || !!wk} onChange={(e) => { if (e.target.checked) set(a.id, a.start); else { set(a.id, undefined); if (wk) update((s) => D.editProfile(s, p.id, (x) => MV.editMove(x, (m) => ({ ...m, week: (({ [a.id as 'ruhe']: _, ...w }) => w)(m.week ?? {}) })))); } }} /> <b>{a.name}</b></label>
             <p className="hint hint--left">{a.hint}</p>
             {p.soll?.arzt?.[a.id] && <p className="hint hint--left"><b>Ärztlich festgelegt: {p.soll.arzt[a.id]!.max ? 'höchstens' : 'mindestens'} {a.show(p.soll.arzt[a.id]!.v)}.</b> Das gilt vor deinem Ziel{p.soll.arzt[a.id]!.max ? '. Als Höchstwert steht es nicht bei den Tageszielen, sondern als Ring auf der Karte' : ''}. Ändern unter „Hinweise einstellen“ › „Soll und Grenzen“.</p>}
+            {(n || wk) && (a.id === 'bewegung' || a.id === 'ruhe') && <PerDial profile={p} id={a.id} />}
             {n && <Wheel short label={a.ask} values={a.values.includes(n) ? a.values : [...a.values, n].sort((x, y) => x - y)} value={n} format={(v) => `mindestens ${a.show(v)}`} onChange={(v) => set(a.id, v)} />}
             </>}
           </div>
         );
       })}
+      <MoveAims profile={p} today={props.today} />
       {gate && (
         <div className="aimset c-habits">
           {gate === 'ok' ? <label className="check"><input type="checkbox" checked={!!free} onChange={(e) => setFree(e.target.checked ? A.FREE.start : undefined)} /> <b>{A.FREE.name}</b></label> : <p><b>{A.FREE.name}</b></p>}

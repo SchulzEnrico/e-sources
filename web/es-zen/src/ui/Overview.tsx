@@ -26,7 +26,7 @@ import { de } from '../model/units';
 
 /** A373: welcher Ring zu welcher Karte gehört und an welcher Grafik seine Linie steht (Arbeitszeit in Stunden) */
 /** A374: Ringe auf jeder Karte, für die es ein Soll gibt oder geben kann (Enrico 18.12. 08:29) */
-const RING_OF: Partial<Record<S.CatId, SollId[]>> = { essen: ['essen'], trinken: ['trinken'], naehr: ['ballast', 'salz', 'eiweiss', 'kcal'], gewicht: ['gewicht'], aktiv: ['bewegung'], medi: ['ruhe'], schlaf: ['schlaf'], arbeit: ['arbeit'], momente: ['books'] };
+const RING_OF: Partial<Record<S.CatId, SollId[]>> = { essen: ['essen'], trinken: ['trinken'], naehr: ['ballast', 'salz', 'eiweiss', 'kcal'], gewicht: ['gewicht'], aktiv: ['bewegung', 'kraft', 'strecke'], medi: ['ruhe'], schlaf: ['schlaf'], arbeit: ['arbeit'], momente: ['books'] };
 /** A393 (E5): Beim Rad „Energie“ trägt die Karte „Essen“ den Energie-Ring statt der Mahlzeiten; bei den Nährwerten fällt er dann weg */
 const ringIds = (p: D.Profile, id: S.CatId): SollId[] | undefined => (id === 'essen' ? R.eatIds(p) : id === 'naehr' && R.eatIds(p)[0] === 'kcal' ? RING_OF.naehr!.filter((x) => x !== 'kcal') : RING_OF[id]);
 /** A395 (G9): eigenes Zielgewicht als neutrale Linie – nie in der Ausnahmesituation, nie ohne Ausrichtung, kein Haken, kein „noch … kg“ */

@@ -18,6 +18,7 @@ import { type Clash, clashOf, plusDays, praxisName, CLARIFY } from './meds';
 import { isCalm } from './stats';
 import { WORK_SOURCES, workDay } from './work';
 import { de } from './units';
+import * as MV from './move';
 import { ALIGN_SOURCES, ENERGY_ON, ENERGY_SOURCE, type EnergySet, PROTEIN, aimOf, byEnergy, goalOf, inHalt } from './energy';
 
 export type { SollId } from './sollData';
@@ -41,6 +42,8 @@ export const STANDARDS: Partial<Record<SollId, Std>> = {
   // A374, geprüft am 18.12.2026
   ballast: { v: 30, source: SOLL_SOURCES.ballast, say: 'Mindestens 30 g Ballaststoffe am Tag empfiehlt die DGE Erwachsenen.' },
   salz: { v: 6, max: true, source: SOLL_SOURCES.salz, say: 'Bis 6 g Speisesalz am Tag ist der Orientierungswert der DGE für Erwachsene.' },
+  // A396 (Stufe 4, Doc A396 B4), geprüft am 19.12.2026
+  kraft: { v: 2, week: true, source: MV.WHO_SOURCE, say: 'An mindestens 2 Tagen in der Woche Muskeln kräftigen empfiehlt die WHO Erwachsenen. Ab 65 Jahren dazu Übungen für Gleichgewicht und Kraft an 3 Tagen.' },
   schlaf: { v: 420, source: SOLL_SOURCES.schlaf, say: 'Erwachsene sollten regelmäßig 7 Stunden oder mehr schlafen (AASM und SRS, für 18 bis 60 Jahre).' },
 };
 /**
@@ -76,6 +79,8 @@ export const KINDS: Kind[] = [
   { id: 'salz', name: 'Salz', unit: 'g', show: (n) => `${de(Math.round(n * 10) / 10)} g`, step: 0.5 },
   { id: 'eiweiss', name: 'Eiweiß', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 5 },
   { id: 'schlaf', name: 'Schlaf', unit: 'Min.', show: (n) => D.hours(Math.round(n)), step: 15, clock: true },
+  { id: 'kraft', name: 'Kräftigen', unit: 'Tage', show: (n) => (Math.round(n) === 1 ? '1 Tag' : `${de(Math.round(n))} Tage`), step: 1 },
+  { id: 'strecke', name: 'Strecke', unit: 'km', show: (n) => `${de(Math.round(n * 10) / 10)} km`, step: 1 },
   { id: 'kcal', name: 'Energie', unit: 'kcal', show: (n) => `${de(Math.round(n))} kcal`, step: 50 },
   { id: 'gewicht', name: 'Gewicht', unit: 'kg', show: (n) => `${de(Math.round(n * 10) / 10)} kg`, step: 0.5 },
 ];
@@ -91,10 +96,15 @@ export function sollOf(p: D.Profile, id: SollId, day = D.dayKey(new Date())): So
   if (id === 'kcal' && !a) { const g = goalOf(p, day); return g ? { id, v: g.v, week: false, max: false, from: g.from, ...(g.from === 'standard' ? { source: ENERGY_SOURCE } : {}) } : null; }
   // Ärztlich gilt je Tag, außer der Standard zählt die Woche (Alkohol, Bewegung ohne eigenes Ziel): dann ebenso je Woche
   if (a) return { id, v: a.v, week: !!std?.week && !(id === 'bewegung' && p.aims?.bewegung), max: !!a.max, from: 'arzt', arzt: a };
+  // A396 (Stufe 4, B5–B7): eigene Wochenziele, Kräftigen, Strecke, Schlafziel – nach ärztlich, vor dem Standard
+  const mv = p.move;
+  const wk = id === 'bewegung' || id === 'ruhe' ? mv?.week?.[id] : id === 'kraft' ? mv?.kraft : id === 'strecke' ? mv?.km : undefined;
+  if (wk) return { id, v: wk, week: true, max: false, from: 'eigen' };
+  if (id === 'schlaf' && mv?.schlaf) return { id, v: mv.schlaf, week: false, max: false, from: 'eigen' };
   const own = AIM.includes(id) ? p.aims?.[id as 'trinken'] : undefined;
   if (own) return { id, v: own, week: false, max: false, from: 'eigen' };
   if (!std) return null;
-  if ((HABIT.includes(id) || id === 'arbeit' || NUT.includes(id) || id === 'schlaf') && young(p)) return null; // gelten nur für Erwachsene
+  if ((HABIT.includes(id) || id === 'arbeit' || NUT.includes(id) || id === 'schlaf' || id === 'kraft') && young(p)) return null; // gelten nur für Erwachsene
   if (id === 'schlaf' && p.base.birthYear && new Date().getFullYear() - p.base.birthYear > 60) return null; // AASM/SRS: 18 bis 60 Jahre
   return { id, v: std.v, week: !!std.week, max: !!std.max, from: 'standard', source: std.source };
 }
@@ -107,12 +117,16 @@ export function inUse(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, today
   if (id === 'bewegung') return p.entries.some((e) => e.cat === 'bewegung' && !isCalm(e) && recent(e.day));
   if (NUT.includes(id)) return D.showsNumbers(p) && p.entries.some((e) => (e.cat === 'essen' || e.cat === 'trinken') && recent(e.day));
   if (id === 'schlaf') return p.entries.some((e) => !!e.sleep && recent(e.day));
+  if (id === 'kraft') return MV.kraftUsed(p, from, today);
   return false;
 }
 
-/** Stand an einem Tag; bei `week` die 7 Tage bis einschließlich `day` */
-export function amount(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, day: string, week: boolean): number {
+/** Stand an einem Tag; bei `week` die 7 Tage bis einschließlich `day`. `who` (A396 B2): kräftige Minuten zählen doppelt (nur beim WHO-Standard) */
+export function amount(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, day: string, week: boolean, who = false): number {
   const back = week ? Array.from({ length: 7 }, (_, i) => D.addDays(day, -i)) : [day];
+  if (id === 'kraft') return back.filter((d) => MV.kraftOn(p, d)).length;
+  if (id === 'strecke') return back.reduce((a, d) => a + MV.kmOn(p, d), 0);
+  if (id === 'bewegung' && who) return back.reduce((a, d) => a + have(s, p, d, 'bewegung') + MV.vigMin(p, d), 0);
   if (id === 'koff') { const l = usesOf(s, p); return back.reduce((a, d) => a + koffDay(l, d).day, 0); }
   if (id === 'alk') { const l = usesOf(s, p); return week ? alkWeek(l, day).g : l.filter((x) => x.group === 'alk' && x.day === day).reduce((a, x) => a + (x.g ?? 0), 0); }
   if (id === 'arbeit') return back.reduce((a, d) => a + (workDay(p, d)?.worked ?? 0), 0);
@@ -142,27 +156,55 @@ const fromText = (x: Soll): string => (x.from === 'arzt' ? 'ärztlich festgelegt
  */
 export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days: string[], today = D.dayKey(new Date())): Ring | null {
   let x = sollOf(p, id, days.at(-1)); if (!x) return null;
-  const k = kindOf(id); const one = days.length === 1;
+  const k = kindOf(id); const one = days.length === 1; const who = id === 'bewegung' && x.from === 'standard';
   let has: number;
   if (id === 'gewicht') { const w = weightUpTo(p, days.at(-1)!); if (w == null) return null; has = w; }
-  else if (one) has = amount(s, p, id, days[0]!, x.week);
-  else if (x.week) has = (days.reduce((a, d) => a + amount(s, p, id, d, false), 0) / days.length) * 7;
-  else { const l = days.map((d) => amount(s, p, id, d, false)).filter((n) => n > 0); has = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; }
+  else if (one) has = amount(s, p, id, days[0]!, x.week, who);
+  else if (x.week) has = (days.reduce((a, d) => a + amount(s, p, id, d, false, who), 0) / days.length) * 7;
+  else { const l = days.map((d) => amount(s, p, id, d, false, who)).filter((n) => n > 0); has = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; }
   const kcal = id === 'kcal' && !x.max; // A393 (E8): Energie über dem Ziel voll und ruhig, ohne Wort; kein „übrig“
   if (kcal && !one && x.from !== 'arzt') { const l = days.filter((d) => amount(s, p, id, d, false) > 0).map((d) => sollOf(p, id, d)?.v ?? 0).filter((v) => v > 0); if (l.length) x = { ...x, v: l.reduce((a, b) => a + b, 0) / l.length }; }
   const ratio = has / x.v; const over = ratio > 1 + 1e-9;
   const per = id === 'gewicht' ? '' : x.week ? (one ? ' in 7 Tagen' : ' je 7 Tage im Schnitt') : one ? '' : ' im Schnitt';
   // F7: „1.100 von 1.500 ml“ – die Einheit nur einmal; Stunden und Minuten bleiben ausgeschrieben
-  const a = k.show(has); const unit = ` ${k.unit}`; const text = id === 'gewicht' ? `${a}, ${x.max ? 'höchstens' : 'mindestens'} ${k.show(x.v)}` : `${!k.clock && a.endsWith(unit) ? a.slice(0, -unit.length) : a} von ${k.show(x.v)}${per}`;
+  const a = k.show(has); const unit = ` ${k.unit}`; const text = id === 'kraft' ? `${de(Math.round(has * 10) / 10)} von ${de(x.v)} Tagen${per}` : id === 'gewicht' ? `${a}, ${x.max ? 'höchstens' : 'mindestens'} ${k.show(x.v)}` : `${!k.clock && a.endsWith(unit) ? a.slice(0, -unit.length) : a} von ${k.show(x.v)}${per}`;
   let look: Look; let word: string;
   if (x.max) {
     look = over ? 'grenze' : 'unterwegs';
     word = !over ? '' : x.from === 'arzt' ? 'über deinem ärztlichen Wert' : id === 'arbeit' && has > 600 ? 'über der Höchstgrenze von 10 Stunden' : 'über dem Richtwert';
   } else if (kcal) { look = 'unterwegs'; word = ''; }
   else { look = ratio >= 1 - 1e-9 ? (over ? 'darueber' : 'geschafft') : 'unterwegs'; word = ratio >= 1 - 1e-9 ? 'erreicht' : ''; }
-  const note = id === 'kcal' ? noValuesText(noValues(s, p, days)) : '';
+  const note = [id === 'kcal' ? noValuesText(noValues(s, p, days)) : '', id === 'bewegung' ? moveNote(p, x, days) : '', seriesNote(s, p, id, today)].filter(Boolean).join(' · ');
   return { id, name: k.name, soll: x, has, part: Math.min(1, Math.max(0, ratio)), more: !x.max && over && id !== 'gewicht' && !kcal ? Math.min(1, ratio - 1) : 0, look, text: kcal && one && days[0] === today ? `bisher ${text}` : text, word, ...(note ? { note } : {}), from: x.from === 'arzt' ? [fromText(x), praxisName(p, x.arzt?.praxis)].filter(Boolean).join(', ') + (arztClash(x.arzt) ? `. ${CLARIFY}` : '') : fromText(x) };
 }
+/** A396 (B2, B3): kräftige Minuten beim WHO-Standard, Training ohne Dauer */
+function moveNote(p: D.Profile, x: Soll, days: string[]): string {
+  const back = x.week && days.length === 1 ? Array.from({ length: 7 }, (_, i) => D.addDays(days[0]!, -i)) : days;
+  const vig = x.from === 'standard' ? back.reduce((a, d) => a + MV.vigMin(p, d), 0) : 0;
+  const no = [...new Set(back.flatMap((d) => MV.trainNoMin(p, d)))];
+  return [vig ? `davon ${de(vig)} Min. kräftig, zählen doppelt` : '', no.length ? `Training ohne Dauer zählt nicht mit` : ''].filter(Boolean).join(' · ');
+}
+/** A396 (B8, B9): Serie – Tage bzw. Wochen (Mo–So) in Folge erreicht. Heute und die laufende Woche brechen nie etwas, Pausen zählen nicht und brechen nichts. */
+export function seriesOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, today: string): { n: number; week: boolean } {
+  const x = sollOf(p, id, today); if (!x || x.max || inHalt(p, today)) return { n: 0, week: false };
+  const first = D.usedDays(p).at(-1); if (!first) return { n: 0, week: x.week };
+  const who = id === 'bewegung' && x.from === 'standard';
+  const ok = (d: string) => { const y = sollOf(p, id, d); return !!y && amount(s, p, id, d, x.week, who) >= y.v - 1e-9; };
+  let n = 0;
+  if (!x.week) {
+    if (ok(today)) n++;
+    for (let d = D.addDays(today, -1), i = 0; d >= first && i < 800; d = D.addDays(d, -1), i++) { if (ok(d)) n++; else if (!MV.pausedOn(p, d)) break; }
+    return { n, week: false };
+  }
+  const sun = D.addDays(today, (7 - D.dayDate(today).getDay()) % 7); // Sonntag der laufenden Woche
+  const mon = D.addDays(sun, -6); let now = 0; for (let d = mon; d <= today; d = D.addDays(d, 1)) now += amount(s, p, id, d, false, who);
+  if (now >= x.v - 1e-9) n++; // die laufende Woche (Mo bis heute) zählt erst, wenn sie erreicht ist
+  for (let e = D.addDays(sun, -7), i = 0; D.addDays(e, -6) >= D.addDays(first, -6) && i < 200; e = D.addDays(e, -7), i++) {
+    if (ok(e)) n++; else if (!Array.from({ length: 7 }, (_, k) => D.addDays(e, -k)).some((d) => MV.pausedOn(p, d))) break;
+  }
+  return { n, week: true };
+}
+const seriesNote = (s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, today: string): string => ((MV.SERIES_IDS as readonly string[]).includes(id) && MV.seriesOn(p, id as MV.SeriesId) ? ((r) => MV.seriesText(r.n, r.week))(seriesOf(s, p, id, today)) : '');
 /** Die Ringe, die gezeigt werden: abschaltbar (F6), Standard nur bei benutztem Bereich, Mindestziele nur mit Wert */
 export function ringsOf(s: Pick<D.State, 'foods'>, p: D.Profile, ids: SollId[], days: string[], today: string): Ring[] {
   if (p.soll?.off || inHalt(p, today)) return []; // A393: Ausnahmesituation – keine Ringe

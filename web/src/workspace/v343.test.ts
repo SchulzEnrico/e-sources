@@ -30,8 +30,8 @@ describe('V343 Live-Projekt übersteht das Einlesen', () => {
     expect(liveStale(ws)).toBe(false);
   });
   it('unsinnige Fassungen fallen weg', () => {
-    const p = parseProjects([{ id: 'a', name: 'A', live: '<b>' }, { id: 'b', name: 'B', live: 42 }, { id: 'c', name: 'C', live: 'V12' }], new Set());
-    expect(p.map((x) => x.live)).toEqual([undefined, undefined, 'V12']);
+    const p = parseProjects([{ id: 'a', name: 'A', live: '<b>' }, { id: 'b', name: 'B', live: 42 }, { id: 'c', name: 'C', live: 'V12' }, { id: 'd', name: 'D', live: 'A395' }, { id: 'e', name: 'E', live: 'X1' }], new Set()); // A396: auch Chats „A…“
+    expect(p.map((x) => x.live)).toEqual([undefined, undefined, 'V12', 'A395', undefined]);
   });
   it('ohne Live-Projekt ist es veraltet (wird einmal angelegt)', () => {
     expect(liveStale(W.defaultWorkspace())).toBe(true);

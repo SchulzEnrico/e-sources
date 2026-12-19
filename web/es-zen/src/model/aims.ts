@@ -12,6 +12,7 @@ import { freeGate } from './screen';
 import { isCalm, isDrink, mlOf } from './stats';
 import { de, range } from './units';
 import { byEnergy, inHalt } from './energy';
+import { trainMin } from './move';
 
 export type AimId = 'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books' | 'frei';
 export type Aims = Partial<Record<Exclude<AimId, 'frei'>, number>>;
@@ -71,7 +72,8 @@ export function have(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, id: A
   const l = p.entries.filter((e) => e.day === day);
   if (id === 'essen') return meals(l.filter((e) => e.cat === 'essen'));
   if (id === 'trinken') return l.filter((e) => isDrink(s, e)).reduce((a, e) => a + (mlOf(s, e) ?? 0), 0);
-  return l.filter((e) => e.cat === 'bewegung' && e.unit === 'min' && isCalm(e) === (id === 'ruhe')).reduce((a, e) => a + (e.amount ?? 0), 0);
+  // A396 (B3): Trainings mit Dauer zählen als Bewegung
+  return l.filter((e) => e.cat === 'bewegung' && e.unit === 'min' && isCalm(e) === (id === 'ruhe')).reduce((a, e) => a + (e.amount ?? 0), 0) + (id === 'bewegung' ? trainMin(p, day) : 0);
 }
 export interface Step { aim: Aim; want: number; has: number; done: boolean; /** 0 bis 1 */ part: number; left: string }
 export const steps = (s: Pick<D.State, 'foods'>, p: D.Profile, day: string, today?: string): Step[] => [...AIMS, FREE].flatMap((aim) => {

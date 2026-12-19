@@ -18,6 +18,7 @@ import { type Shift, cleanWork, mergeWork } from './work';
 import { type Tips, cleanTips } from './tips';
 import { type TrainArea, cleanTrain, mergeTrain } from './training';
 import { type EnergySet, cleanEnergy, inHalt } from './energy';
+import { type MoveSet, cleanMove } from './move';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
 import { type Cat, UNITS, type Val, de, qty } from './units';
@@ -111,6 +112,8 @@ export interface Profile {
   train?: TrainArea;
   /** A392 (Doc A390 E1–E12): Energieziel – Anzeige, eigenes Ziel, Schwangerschaft, Ausnahmesituation (energy.ts). Nie in Datei oder Ordner */
   energy?: EnergySet;
+  /** A396 (Stufe 4, Doc A396 B4–B9): Wochenziele, Kräftigen, Strecke, Schlafziel, Serien, Pause (move.ts). Nie in den Ordner */
+  move?: MoveSet;
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
@@ -179,6 +182,9 @@ export const usedDays = (p: Profile): string[] => [...new Set([...p.entries.map(
 const now = () => Date.now();
 const touch = (s: State, part: Partial<State>): State => ({ ...s, ...part, changed: now() });
 export const editProfile = (s: State, id: string, f: (p: Profile) => Profile): State => touch(s, { profiles: s.profiles.map((p) => (p.id === id ? f(p) : p)) });
+/** A396 (Selbstprüfung): Frage vor dem Löschen zählt Tage mit irgendeinem Eintrag – auch Gewicht, Körperwerte, Training (vorher nur `entries`, „mit 0 Einträgen“ trotz Gewicht und Training) */
+export const dropDays = (p: Profile): number => new Set([...usedDays(p), ...p.base.weights.map((w) => w.day)]).size;
+export const dropText = (p: Profile): string => { const n = dropDays(p); return n ? `„${p.name}“ mit Einträgen an ${n} ${n === 1 ? 'Tag' : 'Tagen'} löschen?` : `„${p.name}“ löschen?`; };
 export function addProfile(s: State, name: string, face: { kenn: Kenn; accent: string }, tiles: Tile[] = [], base: Base = { weights: [] }): State {
   const p: Profile = { id: newId(), name: name.trim(), ...face, created: now(), base, tiles, entries: [], notes: {}, books: [], pages: [], rules: NO_RULES };
   return touch(s, { profiles: [...s.profiles, p], active: p.id });
@@ -411,7 +417,7 @@ export function cleanProfile(x: unknown): Profile | null {
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
     aims: cleanAims(x.aims), soll: cleanSoll(x.soll, habitSet?.ok?.v === CONSENT), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
-    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends), train: cleanTrain(x.train), energy: cleanEnergy(x.energy),
+    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends), train: cleanTrain(x.train), energy: cleanEnergy(x.energy), move: cleanMove(x.move),
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},

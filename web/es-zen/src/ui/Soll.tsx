@@ -21,7 +21,7 @@ const RAD = 42; const LEN = 2 * Math.PI * RAD;
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const Src = ({ s }: { s: Source }) => <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>;
 /** Farbe je Ring wie die Bereiche (zen.css); Alkohol und Koffein wie die Gewohnheiten */
-const CLASS: Record<R.SollId, string> = { trinken: 'c-trinken', bewegung: 'c-bewegung', essen: 'c-essen', ruhe: 'c-ruhe', books: 'c-books', koff: 'c-habits', alk: 'c-habits', arbeit: 'c-arbeit', ballast: 'c-naehr', salz: 'c-naehr', eiweiss: 'c-naehr', kcal: 'c-naehr', schlaf: 'c-schlaf', gewicht: 'c-gewicht' };
+const CLASS: Record<R.SollId, string> = { trinken: 'c-trinken', bewegung: 'c-bewegung', essen: 'c-essen', ruhe: 'c-ruhe', books: 'c-books', koff: 'c-habits', alk: 'c-habits', arbeit: 'c-arbeit', ballast: 'c-naehr', salz: 'c-naehr', eiweiss: 'c-naehr', kcal: 'c-naehr', schlaf: 'c-schlaf', gewicht: 'c-gewicht', kraft: 'c-bewegung', strecke: 'c-bewegung' };
 
 export function SollRing({ r, calm, named, onOpen }: { r: R.Ring; calm: boolean; /** Name dazuschreiben, wenn mehrere Ringe nebeneinander stehen */ named?: boolean; onOpen: () => void }) {
   const done = r.look === 'geschafft' || r.look === 'darueber';
@@ -106,7 +106,8 @@ export function SollSheet(props: { state: D.State; profile: D.Profile; today: st
 
 function SollBlock({ profile: p, id, today, first }: { profile: D.Profile; id: R.SollId; today: string; first: boolean }) {
   const k = R.kindOf(id); const only = R.ARZT_ONLY.includes(id); const std = only ? null : R.stdOf(p, id); const per = std?.week ? ' in 7 Tagen' : id === 'gewicht' ? '' : ' am Tag'; const a = p.soll?.arzt?.[id]; const now = R.sollOf(p, id); const uid = useId();
-  const own = id in (p.aims ?? {}) ? p.aims?.[id as 'trinken'] : undefined;
+  // A396: eigenes Ziel auch je Woche, Kräftigen, Strecke, Schlaf (move.ts) – ohne den ärztlichen Wert gerechnet
+  const mine = ((x) => (x?.from === 'eigen' ? x : null))(R.sollOf({ ...p, soll: undefined }, id)); const own = mine?.v;
   const [text, setText] = useState(a ? String(a.v).replace('.', ',') : '');
   const set = (x: Partial<Arzt>) => edit(p.id, (y) => { const old = y.soll?.arzt?.[id]; const v = x.v ?? old?.v; return v ? R.setArzt(y, id, { day: today, ...old, ...x, v }) : y; });
   const typed = (t: string) => { setText(t); const v = Number(t.replace(/\./g, '').replace(',', '.')); if (Number.isFinite(v) && v > 0) set({ v }); };
@@ -115,7 +116,7 @@ function SollBlock({ profile: p, id, today, first }: { profile: D.Profile; id: R
     <div className={`sollset ${CLASS[id]}`} data-first={first ? '' : undefined} tabIndex={first ? -1 : undefined}>
       <p className="sollset__head"><b>{k.name}</b>{now && <span>{now.max ? 'höchstens' : 'mindestens'} {k.show(now.v)}{now.week ? ' in 7 Tagen' : id === 'gewicht' ? '' : ' am Tag'}</span>}</p>
       {id === 'kcal' && ENERGY_ON ? <p className="hint hint--left">Standard: dein Bedarf aus Grundumsatz, Alltag und eingetragener Bewegung, mit Quellen im Fenster „Energieziel“ (Ring „Energie“ antippen oder unter „Tagesziele“). Dort legst du auch ein eigenes Ziel fest.{now && now.from !== 'arzt' ? ` Heute: ${k.show(now.v)}.` : ''}</p> : std ? <p className="hint hint--left">Standard: {std.say} Quelle: <Src s={std.source} />.</p> : only ? <p className="hint hint--left">{id === 'kcal' ? 'Für Energie' : 'Für das Gewicht'} gibt es in ES-zen keinen Standard und kein eigenes Ziel – das kommt erst zusammen mit den Schutzregeln. Hat deine Ärztin oder dein Arzt einen Wert genannt, trag ihn hier ein; dann zeigt ein Ring ihn an.</p> : <p className="hint hint--left">Dafür gibt es keinen offiziellen Standard. Ein Ring erscheint, wenn du unter „Tagesziele“ ein Ziel wählst{own ? ` (gerade: mindestens ${k.show(own)})` : ''} oder hier einen ärztlichen Wert einträgst.</p>}
-      {own && std && <p className="hint hint--left">Dein Tagesziel: mindestens {k.show(own)}. Es gilt vor dem Standard{a ? ', der ärztliche Wert gilt vor beiden' : ''}.</p>}
+      {own && std && <p className="hint hint--left">Dein {mine?.week ? 'Ziel' : 'Tagesziel'}: mindestens {k.show(own)}{mine?.week ? ' in 7 Tagen' : ''}. Es gilt vor dem Standard{a ? ', der ärztliche Wert gilt vor beiden' : ''}.</p>}
       <label className="check"><input type="checkbox" checked={!!a} onChange={(e) => { if (e.target.checked) { const v = now?.v ?? std?.v ?? k.step; setText(String(v)); edit(p.id, (y) => R.setArzt(y, id, { v, day: today, ...(now?.max ? { max: true as const } : {}) })); } else { setText(''); edit(p.id, (y) => R.setArzt(y, id, undefined)); } }} /> <b>Ärztlich festgelegt</b></label>
       {a && (
         <div className="sollset__arzt">

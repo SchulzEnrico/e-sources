@@ -42,15 +42,24 @@ export function AimBoard(props: { state: D.State; profile: D.Profile; day: strin
   );
   const now = day === props.today;
   const all = l.length > 0 && l.every((x) => x.done);
+  // A397 (Selbstprüfung Stufe 4): Pause am Tag ruhig nennen; Ziele nur je Woche oder für Bewegung und Balance sind auch Ziele
+  const pause = MV.pauseNow(p, day); const pauseText = pause ? MV.pauseText(pause) : '';
+  const balance = !!(p.move?.week?.bewegung || p.move?.week?.ruhe || p.move?.kraft || p.move?.km || p.move?.schlaf);
   if (props.small && !l.length) return null;
   return (
     <section className={`aims${props.small ? ' aims--small' : ''}${all ? ' is-all' : ''}`} aria-label="Tagesziele">
       {l.length ? (
         <>
           {props.label && <p className="aims__day">{props.label}</p>}
-          <p className="aims__say" role="status">{A.cheer(l, now)}</p>
+          <p className="aims__say" role="status">{pause ? pauseText : A.cheer(l, now)}</p>
           <ul className="rings">{l.map((x) => <Ring key={x.aim.id} x={x} />)}</ul>
           {!props.small && <button type="button" className="btn" onClick={() => setEdit(true)}><Icon name="sliders" size={18} /> Ziele ändern</button>}
+        </>
+      ) : pause || balance ? (
+        <>
+          <p className="aims__say" role="status">{pause ? pauseText : 'Deine Ziele gelten je Woche.'}</p>
+          <p className="hint hint--left">{balance ? 'Wie weit du bist, zeigen die Ringe auf den Karten hier im Überblick und unter „Eintragen“.' : 'Ein Tagesziel kannst du jederzeit dazunehmen.'}</p>
+          <button type="button" className="btn" onClick={() => setEdit(true)}><Icon name="sliders" size={18} /> Ziele ändern</button>
         </>
       ) : (
         <>
@@ -111,13 +120,15 @@ export function AimDays(props: { state: D.State; profile: D.Profile; days: strin
       <h3>So oft geschafft</h3>
       {on.map((a) => {
         const r = A.reached(props.state, p, days, a.id);
+        // A397 (B9): Pausentage zählen nicht – sie stehen als „Pause“ da und nicht als verfehlt
+        const pz = (d: string) => a.id !== 'frei' && MV.pausedOn(p, d) && !(r.parts[days.indexOf(d)]! >= 1); const nP = days.filter(pz).length;
         return (
           <div key={a.id} className={`aimday c-${a.id === 'frei' ? 'habits' : a.id}`}>
-            <p><b>{a.name}</b><span>{r.days} von {days.length} Tagen{r.more ? ` · ${r.more} mehr als davor` : ''}</span></p>
-            <div className="aimday__row" aria-hidden="true">{days.length <= 31 ? r.parts.map((x, i) => { const f = a.id === 'frei' ? A.freeDayOf(props.state, p, days[i]!, today) : null; return <i key={days[i]} title={`${props.show(days[i]!)}: ${f ? A.FREE_WORD[f] : x >= 1 ? 'geschafft' : `${Math.floor(x * 100)} %`}`} className={[x >= 1 && 'is-done', f && f !== 'frei' && `is-${f}`].filter(Boolean).join(' ') || undefined}><i style={{ height: `${x * 100}%` }} />{f === 'heute' && <small>heute</small>}</i>; }) : <span className="aimday__bar"><i style={{ width: `${(r.days / days.length) * 100}%` }} /></span>}</div>
+            <p><b>{a.name}</b><span>{r.days} von {days.length - nP} Tagen{nP ? ` · ${nP === 1 ? '1 Tag' : `${nP} Tage`} Pause` : ''}{r.more ? ` · ${r.more} mehr als davor` : ''}</span></p>
+            <div className="aimday__row" aria-hidden="true">{days.length <= 31 ? r.parts.map((x, i) => { const f = a.id === 'frei' ? A.freeDayOf(props.state, p, days[i]!, today) : null; const ps = pz(days[i]!); return <i key={days[i]} title={`${props.show(days[i]!)}: ${f ? A.FREE_WORD[f] : ps ? 'Pause' : x >= 1 ? 'geschafft' : `${Math.floor(x * 100)} %`}`} className={[x >= 1 && 'is-done', f && f !== 'frei' && `is-${f}`, ps && 'is-pause'].filter(Boolean).join(' ') || undefined}><i style={{ height: `${x * 100}%` }} />{f === 'heute' && <small>heute</small>}{ps && <small>Pause</small>}</i>; }) : <span className="aimday__bar"><i style={{ width: `${(r.days / days.length) * 100}%` }} /></span>}</div>
             {days.length <= 31 && <div className="aimday__names" aria-hidden="true">{days.map((d) => <span key={d}>{days.length <= 7 ? D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') : D.dayDate(d).getDate()}</span>)}</div>}
             {a.id === 'frei' && days.length <= 31 && <p className="hint hint--left aimday__key">Gefüllt: ohne Alkohol, auch an Tagen ohne Eintrag. Leer: Alkohol eingetragen. Heute zählt erst ab morgen.</p>}
-            <p className="sr-only">{days.length <= 31 ? days.map((d, i) => `${props.show(d)}: ${a.id === 'frei' ? A.FREE_WORD[A.freeDayOf(props.state, p, d, today)] : r.parts[i]! >= 1 ? 'geschafft' : `${Math.floor(r.parts[i]! * 100)} %`}`).join('; ') : ''}</p>
+            <p className="sr-only">{days.length <= 31 ? days.map((d, i) => `${props.show(d)}: ${a.id === 'frei' ? A.FREE_WORD[A.freeDayOf(props.state, p, d, today)] : pz(d) ? 'Pause' : r.parts[i]! >= 1 ? 'geschafft' : `${Math.floor(r.parts[i]! * 100)} %`}`).join('; ') : ''}</p>
           </div>
         );
       })}

@@ -13,7 +13,6 @@ import { ModeDial, Wheel } from './Wheel';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const hm = (m: number) => `${de(Math.floor(m / 60))}${m % 60 ? `,${m % 60 === 30 ? '5' : String(Math.round((m % 60) / 6))}` : ''} Std.`;
-const dayText = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 
 /** B5: Rad „je Tag · je Woche“ für Bewegung und Ruhe – ersetzt das andere Ziel desselben Bereichs */
 export function PerDial({ profile: p, id }: { profile: D.Profile; id: 'bewegung' | 'ruhe' }) {
@@ -73,7 +72,7 @@ function PausePart({ profile: p, today }: { profile: D.Profile; today: string })
       <p><b>Pause</b></p>
       {now ? (
         <>
-          <p className="hint hint--left" role="status">Pause seit {dayText(now.from)}{now.to ? ` bis ${dayText(now.to)}` : ''}{now.why ? ` (${now.why})` : ''}. Diese Tage zählen nicht und brechen keine Serie.</p>
+          <p className="hint hint--left" role="status">{MV.pauseText(now)}</p>
           <button type="button" className="btn" onClick={() => edit(p.id, (x) => MV.endPause(x, today, D.addDays(today, -1)))}><Icon name="undo" size={18} /> Weiter</button>
         </>
       ) : (

@@ -225,7 +225,9 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     const values = l.map(([, x]) => sum(x.filter((e) => e.unit === u && e.amount != null).map((e) => e.amount!)));
     return values.some((v) => v !== null) ? [{ name, kind: 'bar', values, show: (n) => `${de(n)} ${word}` }] : [];
   });
-  entries('aktiv', (e) => e.cat === 'bewegung' && !isCalm(e), (l, flat) => ({ charts: moves(l), facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`] }));
+  // A397: Trainings mit Dauer zählen im Ring Bewegung mit (Doc A396 B3), ihre Minuten stehen auf der Karte „Training“ – hier ein Satz dazu, damit Ring und Säulen nicht widersprüchlich wirken
+  const trainSpan = ((set) => sessionsOf(p).filter((x) => set.has(x.day) && x.min).reduce((a, x) => a + x.min!, 0))(new Set(days));
+  entries('aktiv', (e) => e.cat === 'bewegung' && !isCalm(e), (l, flat) => ({ charts: moves(l), facts: [`Am häufigsten: ${most(flat.map((e) => e.name))}`, ...(trainSpan ? [`Dazu ${de(trainSpan)} Min. Training, siehe „Training“.`] : [])] }));
   // A392 (Doc A390 P5, Stufe 1): Training wie Bewegung – Dauer, jede Übung mit ihren Werten, nie bewertet, keine Serie
   if (want('training')) {
     const inSpan = new Set(days); const l = sessionsOf(p).filter((x) => inSpan.has(x.day));

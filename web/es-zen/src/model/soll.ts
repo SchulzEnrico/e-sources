@@ -157,6 +157,10 @@ const fromText = (x: Soll): string => (x.from === 'arzt' ? 'ärztlich festgelegt
 export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days: string[], today = D.dayKey(new Date())): Ring | null {
   let x = sollOf(p, id, days.at(-1)); if (!x) return null;
   const k = kindOf(id); const one = days.length === 1; const who = id === 'bewegung' && x.from === 'standard';
+  // A397 (B9): Pausentage zählen nicht – ein eigenes oder Standard-Wochenziel wird für die übrigen Tage anteilig kleiner (ärztliche Werte bleiben)
+  const paused = one && x.week && x.from !== 'arzt' && !x.max && (MV.SERIES_IDS as readonly string[]).includes(id) ? MV.pausedIn(p, days[0]!, D.addDays) : 0;
+  if (paused > 0 && paused < 7) { const v = (x.v * (7 - paused)) / 7; x = { ...x, v: id === 'kraft' ? Math.ceil(v - 1e-9) : id === 'strecke' ? Math.round(v * 10) / 10 : Math.round(v) }; }
+  const pauseNote = paused ? (paused >= 7 ? 'Pause, zählt nicht' : `${paused === 1 ? '1 Pausentag zählt' : `${paused} Pausentage zählen`} nicht mit`) : one && !x.week && MV.pausedOn(p, days[0]!) ? 'Pause, zählt nicht' : '';
   let has: number;
   if (id === 'gewicht') { const w = weightUpTo(p, days.at(-1)!); if (w == null) return null; has = w; }
   else if (one) has = amount(s, p, id, days[0]!, x.week, who);
@@ -174,7 +178,8 @@ export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days
     word = !over ? '' : x.from === 'arzt' ? 'über deinem ärztlichen Wert' : id === 'arbeit' && has > 600 ? 'über der Höchstgrenze von 10 Stunden' : 'über dem Richtwert';
   } else if (kcal) { look = 'unterwegs'; word = ''; }
   else { look = ratio >= 1 - 1e-9 ? (over ? 'darueber' : 'geschafft') : 'unterwegs'; word = ratio >= 1 - 1e-9 ? 'erreicht' : ''; }
-  const note = [id === 'kcal' ? noValuesText(noValues(s, p, days)) : '', id === 'bewegung' ? moveNote(p, x, days) : '', seriesNote(s, p, id, today)].filter(Boolean).join(' · ');
+  if (pauseNote && look === 'unterwegs') word = '';
+  const note = [id === 'kcal' ? noValuesText(noValues(s, p, days)) : '', id === 'bewegung' ? moveNote(p, x, days) : '', pauseNote, seriesNote(s, p, id, today)].filter(Boolean).join(' · ');
   return { id, name: k.name, soll: x, has, part: Math.min(1, Math.max(0, ratio)), more: !x.max && over && id !== 'gewicht' && !kcal ? Math.min(1, ratio - 1) : 0, look, text: kcal && one && days[0] === today ? `bisher ${text}` : text, word, ...(note ? { note } : {}), from: x.from === 'arzt' ? [fromText(x), praxisName(p, x.arzt?.praxis)].filter(Boolean).join(', ') + (arztClash(x.arzt) ? `. ${CLARIFY}` : '') : fromText(x) };
 }
 /** A396 (B2, B3): kräftige Minuten beim WHO-Standard, Training ohne Dauer */

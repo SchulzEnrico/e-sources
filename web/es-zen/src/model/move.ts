@@ -91,6 +91,13 @@ export const pauseNow = (p: { move?: MoveSet }, today: string): Pause | undefine
 export const startPause = <X extends { move?: MoveSet }>(p: X, today: string, why?: Pause['why'], to?: string): X => editMove(p, (m) => ({ ...m, pause: [...(m.pause ?? []).filter((x) => !(today >= x.from && (!x.to || today <= x.to))), { from: today, ...(to && to >= today ? { to } : {}), ...(why ? { why } : {}) }] }));
 /** „Weiter“: endet gestern; begann sie heute, fällt sie weg */
 export const endPause = <X extends { move?: MoveSet }>(p: X, today: string, yesterday: string): X => editMove(p, (m) => ({ ...m, pause: (m.pause ?? []).flatMap((x) => (today >= x.from && (!x.to || today <= x.to) ? (x.from >= today ? [] : [{ ...x, to: yesterday }]) : [x])) }));
+/** A397: ruhiger Satz zur Pause – nie „verpasst“ */
+export const pauseText = (x: Pause): string => {
+  const d = (k: string) => `${Number(k.slice(8, 10))}.${Number(k.slice(5, 7))}.`;
+  return `Pause seit ${d(x.from)}${x.to ? ` bis ${d(x.to)}` : ''}${x.why ? ` (${x.why})` : ''}. Diese Tage zählen nicht und brechen keine Serie.`;
+};
+/** A397 (B9): Pausentage in den 7 Tagen bis `day` */
+export const pausedIn = (p: { move?: MoveSet }, day: string, addDays: (d: string, n: number) => string): number => Array.from({ length: 7 }, (_, i) => addDays(day, -i)).filter((d) => pausedOn(p, d)).length;
 export const seriesOn = (p: { move?: MoveSet }, id: SeriesId): boolean => !!p.move?.series?.includes(id);
 export const setSeries = <X extends { move?: MoveSet }>(p: X, id: SeriesId, on: boolean): X => editMove(p, (m) => ({ ...m, series: [...(m.series ?? []).filter((x) => x !== id), ...(on ? [id] : [])] }));
 /** B8: Serie als ruhiger Satz; unter 2 nichts */

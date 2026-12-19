@@ -8,13 +8,15 @@ import { type Source, type Use, gapDays, groupsIn, rateOf } from './habitRate';
 import { GROUPS, agreed, groupOf } from './habits';
 import { type WorkNote, type WorkTip, sleepNote, weekNotes, workNotes } from './work';
 
-export type TipSwitch = FoodTip | 'arbeit' | 'schlaf';
+export type TipSwitch = FoodTip | 'arbeit' | 'schlaf' | 'medrates';
 export interface Tips { off?: TipSwitch[]; seen?: Record<string, string> }
 export const SWITCHES: { id: TipSwitch; name: string; hint: string }[] = [
   { id: 'zucker', name: 'Zucker', hint: 'Wenn an mindestens 5 von 7 Tagen Essen eingetragen ist. Immer geschätzt, ohne Kalorien.' },
   { id: 'gesf', name: 'Gesättigte Fette', hint: 'Genauso. Für Fett insgesamt nennt die DGE rund 30 % der Energie als Richtwert, dazu gibt es keinen Hinweis.' },
   { id: 'arbeit', name: 'Arbeitszeit, Pausen und Ruhezeit', hint: 'Nach dem Arbeitszeitgesetz. Über 55 Stunden in der Woche nach WHO und ILO.' },
   { id: 'schlaf', name: 'Schlaf', hint: 'Wenn du mindestens eine Stunde weniger schläfst als in den vier Wochen davor.' },
+  /* A402 (Enrico 19.12. 19:15 „stört total und ist nicht wegschaltbar“) */
+  { id: 'medrates', name: 'So oft genommen (Medikamente)', hint: 'Karte im Überblick: an wie vielen Tagen Schlaf- und Beruhigungsmittel, Opioide, Schmerzmittel und Nasenspray eingetragen sind. Die Warnung beim Mischen bleibt immer an.' },
 ];
 export const REST = 28;
 const switchOf = (id: FoodTip | WorkTip): TipSwitch => (id === 'zucker' || id === 'gesf' || id === 'schlaf' ? id : 'arbeit');

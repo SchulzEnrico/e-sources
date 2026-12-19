@@ -146,6 +146,20 @@ export function moveFromHabits<T extends WithHabits>(p: T, preset: (t: OldTile) 
 /** „Nicht jetzt“: die Frage kommt nicht wieder von selbst; auf der Seite bleibt ein leiser Knopf, solange etwas umziehen könnte */
 export const askedMove = <T extends P>(p: T): T => area(p, { asked: Date.now() });
 export const tilesOfMeds = (p: P): OnceTile[] => (medsOk(p) ? (p.meds?.tiles ?? []).filter((x) => !x.gone) : []);
+/**
+ * A402 (Enrico 19.12. 19:16 „ich kann da gar keine Medikamente anlegen“): eigene Kachel direkt im Bereich „Medikamente“ anlegen –
+ * unter Gewohnheiten ging das, beim Umzug fehlte der Weg. Ein Name mit Stärke gibt es je Art nur einmal.
+ */
+export function addOnceTile<T extends P>(p: T, t: OnceTile): T {
+  const name = t.name.trim(); if (!name) return p; const key = onceTitle({ name, str: t.str?.trim() }).toLocaleLowerCase('de');
+  if (tilesOfMeds(p).some((x) => x.group === t.group && onceTitle(x).toLocaleLowerCase('de') === key)) return p;
+  return area(p, { tiles: [...(p.meds?.tiles ?? []), pick({ id: t.id, group: t.group, name, str: t.str?.trim() || undefined, created: t.created }) as OnceTile] });
+}
+/** A402: Schon Eingetragenes dieser Art ohne eigene Kachel (Name mit Stärke, neueste zuerst) – „nie zweimal tippen“ */
+export function untiledOnce(p: P & { habits?: Old[] }, group: MedGroup): { name: string; str?: string }[] {
+  const have = new Set(tilesOfMeds(p).filter((x) => x.group === group).map((x) => onceTitle(x).toLocaleLowerCase('de')));
+  return onceRecentOf({ ...p, meds: p.meds ? { ...p.meds, hidden: undefined } : p.meds }, group, 12).filter((x) => !have.has(onceTitle(x).toLocaleLowerCase('de'))).map((x) => pick({ name: x.name, str: x.str }) as { name: string; str?: string });
+}
 export const dropOnceTile = <T extends P>(p: T, id: string): T => area(p, { tiles: (p.meds?.tiles ?? []).map((x) => (x.id === id ? { ...x, gone: true as const, changed: Date.now() } : x)) });
 /** A401 (MB8): Steht diese Gruppe in Bericht und Tabellen unter „Medikamente“ statt unter „Gewohnheiten“? Ohne Medikamenten-Einwilligung bleibt alles dort */
 export const inMedsPart = (p: P, group: string): boolean => MEDS_PAGE && medsOk(p) && MOVE_GROUPS.includes(group);

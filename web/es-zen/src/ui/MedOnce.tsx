@@ -9,6 +9,7 @@ import * as D from '../model/data';
 import * as R from '../model/habitRate';
 import type { GroupId } from '../model/habits';
 import * as M from '../model/meds';
+import * as T from '../model/tips';
 import { update } from '../model/store';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
@@ -39,8 +40,39 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
         <button type="button" className="add" data-fb="Etwas genommen" onClick={() => props.onOnce({})}><Icon name="plus" size={22} /><span><b>Etwas genommen</b><small>Ein Mittel ohne Plan, auch einmalig – mit „Zuletzt genommen“</small></span></button>
         <button type="button" className="add" data-fb="Medikamenten-Plan" onClick={props.onPlan}><Icon name="list" size={22} /><span><b>Medikamenten-Plan</b><small>Mittel mit Uhrzeiten oder bei Bedarf, Praxen, Verlauf</small></span></button>
       </div>
-      <MedRates state={props.state} profile={p} day={props.day} today={props.today} onHelp={props.onHelp} onTests={props.onTests} />
+      <MedOwnTile profile={p} />
+      {/* A402 (Enrico 19.12. 19:15): „So oft genommen“ nicht mehr hier – nur im Überblick, dort abschaltbar */}
     </>
+  );
+}
+
+/**
+ * A402 (Enrico 19.12. 19:16): „Eigene Kachel anlegen“ im Bereich Medikamente – Art, Name, Stärke; schon Eingetragenes zum Antippen
+ * (nie zweimal tippen); eigene Kacheln mit ✕ entfernen, Rückgängig 2 s am Ort. Die Einträge bleiben immer.
+ */
+function MedOwnTile(props: { profile: D.Profile }) {
+  const p = props.profile; const [group, setGroup] = useState<M.MedGroup>('med'); const [name, setName] = useState(''); const [str, setStr] = useState(''); const [said, setSaid] = useState('');
+  const [gone, setGone] = useState<M.OnceTile | null>(null); const t = useRef(0); useEffect(() => () => window.clearTimeout(t.current), []);
+  const seen = useMemo(() => M.untiledOnce(p, group), [p, group]); const own = M.tilesOfMeds(p);
+  const flash = (x: string) => { setSaid(x); window.clearTimeout(t.current); t.current = window.setTimeout(() => { setSaid(''); setGone(null); }, 2000); };
+  const add = () => {
+    if (!name.trim()) { document.querySelector<HTMLElement>('.medtile input')?.focus(); return; }
+    edit(p.id, (y) => M.addOnceTile(y, { id: D.newId(), group, name, ...(str.trim() ? { str: str.trim() } : {}), created: Date.now() }));
+    setName(''); setStr(''); setGone(null); flash('Kachel angelegt ✓');
+  };
+  const drop = (x: M.OnceTile) => { edit(p.id, (y) => M.dropOnceTile(y, x.id)); setGone(x); flash(`${M.onceTitle(x)} entfernt`); };
+  const undo = () => { if (gone) edit(p.id, (y) => M.addOnceTile(y, { ...gone, id: D.newId(), created: Date.now() })); setGone(null); setSaid(''); };
+  return (
+    <details className="more owntile medtile" data-fb="Eigene Kachel Medikamente"><summary>Eigene Kachel anlegen</summary>
+      <label className="field">Was für ein Mittel?<select value={group} onChange={(e) => setGroup(e.target.value as M.MedGroup)}>{M.MED_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+      {seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt Name und Stärke</legend>
+        {seen.map((x) => { const k = M.onceTitle(x); return <button key={k} type="button" className="chip" aria-pressed={name.trim() === x.name && str.trim() === (x.str ?? '')} onClick={() => { setName(x.name); setStr(x.str ?? ''); }}>{k}</button>; })}
+      </fieldset>}
+      <label className="field">Name<input value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
+      <label className="field">Stärke (wenn du magst)<input value={str} autoComplete="off" placeholder="z. B. 7,5 mg – steht auf der Packung" onChange={(e) => setStr(e.target.value)} /></label>
+      <button type="button" className="btn" aria-disabled={!name.trim()} onClick={add}><Icon name="plus" size={16} /> Anlegen</button> <span role="status">{said}{gone && <> <button type="button" className="link" onClick={undo}>Rückgängig</button></>}</span>
+      {own.length > 0 && <><h4>Deine Kacheln</h4><ul className="order" data-fb="Eigene Kacheln Medikamente">{own.map((x) => <li key={x.id}><span>{M.onceTitle(x)}<small className="tile__sub"> · {M.MED_GROUPS.find((g) => g.id === x.group)?.name}</small></span><button type="button" className="round" aria-label={`Kachel ${M.onceTitle(x)} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => drop(x)}><Icon name="trash" size={18} /></button></li>)}</ul></>}
+    </details>
   );
 }
 
@@ -52,7 +84,7 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
 export function MedRates(props: { state: D.State; profile: D.Profile; day: string; today: string; onHelp: () => void; onTests: () => void }) {
   const { profile: p, day } = props; const all = useUses(props.state, p);
   const l = useMemo(() => all.filter((x) => H.groupOf(x.group).med), [all]);
-  const groups = R.groupsIn(l, day, R.MED_RATED); if (!groups.length) return null;
+  const groups = R.groupsIn(l, day, R.MED_RATED); if (!groups.length || !T.tipOn(p, 'medrates')) return null;
   const rates = groups.map((g) => [g, R.rateOf(p, l, g, day)] as const);
   return (
     <section className="card c-habits medrates" aria-label="Einordnung Medikamente" data-fb="Einordnung Medikamente">
@@ -66,7 +98,8 @@ export function MedRates(props: { state: D.State; profile: D.Profile; day: strin
         </div>
       ))}
       {!p.habitSet?.plain && <p className="hint hint--left">Das ersetzt keine Ärztin und keinen Arzt. Ob jemand abhängig ist, lässt sich nur dort feststellen.</p>}
-      <div className="habit__go">{H.agreed(p) && <button type="button" className="btn" onClick={props.onTests}><Icon name="doc" size={16} /> Fragebögen</button>}<button type="button" className="btn" onClick={props.onHelp}><Icon name="help" size={16} /> Hilfe und Beratung</button></div>
+      <div className="habit__go">{H.agreed(p) && <button type="button" className="btn" onClick={props.onTests}><Icon name="doc" size={16} /> Fragebögen</button>}<button type="button" className="btn" onClick={props.onHelp}><Icon name="help" size={16} /> Hilfe und Beratung</button><button type="button" className="btn" data-fb="So oft genommen ausblenden" onClick={() => edit(p.id, (y) => T.switchTip(y, 'medrates', false))}><Icon name="hide" size={16} /> Ausblenden</button></div>
+      <p className="hint hint--left">Wieder einschalten: unten im Überblick „Hinweise einstellen“.</p>
     </section>
   );
 }

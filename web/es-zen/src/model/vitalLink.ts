@@ -97,25 +97,54 @@ const restIn = (k: ReadKind, name: string): string | undefined => (k !== 'gewich
  * Blutdruck aus zwei Zeilen (systolisch, diastolisch) gilt nur, wenn beide dieselbe Zeit haben; ein einzelner Teil fällt weg.
  */
 export function readShortcut(text: string, today: string): Found[] {
-  const out = new Map<string, Found>(); const halves: { k: 'sys' | 'dia'; v: number; day?: string; time?: string; line: string }[] = [];
-  const put = (f: Found) => { const key = `${f.kind}|${f.v}|${f.v2 ?? ''}|${f.day ?? ''}|${f.time ?? ''}`; if (!out.has(key)) out.set(key, f); };
+  const out = new Map<string, Found>(); const halves: { k: 'sys' | 'dia'; v: number; day?: string; time?: string; line: string; sec: number; at: number }[] = [];
+  // A395: Sekunden und Reihenfolge merken – nur, um in einer Minute die letzte Messung zu finden (gespeichert wird auf die Minute)
+  const order = new Map<Found, { sec: number; at: number }>(); let at = 0;
+  const put = (f: Found, sec: number, n: number) => { const key = `${f.kind}|${f.v}|${f.v2 ?? ''}|${f.day ?? ''}|${f.time ?? ''}`; if (!out.has(key)) { out.set(key, f); order.set(f, { sec, at: n }); } };
   for (const raw of text.slice(0, TEXT_MAX).split(/\r?\n/)) {
+    at++;
     const parts = raw.split(/[;\t|]/).map((x) => x.replace(/\s+/g, ' ').trim()); const line = parts.filter(Boolean).join('; ');
     if (parts.length < 2 || NOT_A_VALUE.test(parts[0]!)) continue;
     const k = NAMES.find(([, re]) => re.test(parts[0]!))?.[0]; if (!k) continue;
-    const at = whenOf(parts.slice(2).join(' '), today); if (at.future) continue;
+    const when = whenOf(parts.slice(2).join(' '), today); if (when.future) continue;
     const val = valueOf(k, parts[1]!); if (!val) continue;
-    const base = { line: line.slice(0, 80), ...(at.day ? { day: at.day } : {}), ...(at.time ? { time: at.time } : {}) };
-    if (k === 'sys' || k === 'dia') { halves.push({ k, v: val.v, ...base }); continue; }
-    const when = restIn(k, parts[0]!);
-    put({ kind: k, ...val, ...base, ...(when ? { when } : {}) });
+    const sec = secIn(parts.slice(2).join(' '));
+    const base = { line: line.slice(0, 80), ...(when.day ? { day: when.day } : {}), ...(when.time ? { time: when.time } : {}) };
+    if (k === 'sys' || k === 'dia') { halves.push({ k, v: val.v, ...base, sec, at }); continue; }
+    const rest = restIn(k, parts[0]!);
+    put({ kind: k, ...val, ...base, ...(rest ? { when: rest } : {}) }, sec, at);
   }
   for (const s of halves.filter((h) => h.k === 'sys')) {
-    const d = halves.find((h) => h.k === 'dia' && h.day === s.day && h.time === s.time && h.v < s.v);
-    if (d && s.time && inKind('rr', s.v)) put({ kind: 'rr', v: s.v, v2: d.v, line: `${s.line.slice(0, 38)} · ${d.line.slice(0, 38)}`, ...(s.day ? { day: s.day } : {}), time: s.time });
+    const ok = (h: (typeof halves)[number]) => h.k === 'dia' && h.day === s.day && h.time === s.time && h.v < s.v;
+    const d = halves.find((h) => ok(h) && h.sec === s.sec) ?? halves.find(ok); // A395: in einer Minute erst die Hälfte derselben Sekunde
+    if (d && s.time && inKind('rr', s.v)) put({ kind: 'rr', v: s.v, v2: d.v, line: `${s.line.slice(0, 38)} · ${d.line.slice(0, 38)}`, ...(s.day ? { day: s.day } : {}), time: s.time }, s.sec, s.at);
   }
-  // A388: Bei mehr als ROWS_MAX Messungen bleiben die neuesten (vorher die ältesten)
-  return [...out.values()].sort((a, b) => `${a.day ?? ''}${a.time ?? ''}`.localeCompare(`${b.day ?? ''}${b.time ?? ''}`)).slice(-ROWS_MAX);
+  const all = sameMinute([...out.values()], (f) => order.get(f) ?? { sec: -1, at: 0 });
+  // A388: Bei mehr als ROWS_MAX Messungen bleiben die neuesten (vorher die ältesten); A395: in einer Minute steht die gewählte Messung zuletzt
+  return all.sort((a, b) => `${a.day ?? ''}${a.time ?? ''}`.localeCompare(`${b.day ?? ''}${b.time ?? ''}`) || Number(!a.same) - Number(!b.same)).slice(-ROWS_MAX);
+}
+
+/** Sekunden einer Uhrzeit („20:15:07“, „…T20:15:07+01:00“); -1 = nicht angegeben */
+export function secIn(s: string): number { const m = /(?<!\d)\d{1,2}:\d{2}:(\d{2})(?!\d)/.exec(s); return m ? Number(m[1]) : -1; }
+
+/**
+ * A395 (Enrico 19.12. 13:51: 10 Herzfrequenzen einer Messung kamen sekundenweise): je Art, Tag und Minute bleibt eine Messung vorgewählt –
+ * die letzte (höchste Sekunde; ohne Sekunden die erste Zeile, Apple Health liefert die neueste zuerst). Ruheherzfrequenz (`when`) ist eine eigene Art. Die übrigen bekommen `same`
+ * und stehen als „gleiche Minute“ da. Nie ein Schnitt, nichts gelöscht: man kann jede andere stattdessen wählen.
+ */
+export function sameMinute(found: Found[], meta: (f: Found) => { sec: number; at: number }): Found[] {
+  const best = new Map<string, Found>();
+  for (const f of found) {
+    if (!f.day || !f.time) continue;
+    const key = `${f.kind}|${f.when ?? ''}|${f.day}|${f.time}`; const b = best.get(key);
+    if (!b) { best.set(key, f); continue; }
+    const x = meta(f), y = meta(b);
+    if (x.sec > y.sec || (x.sec === y.sec && x.at < y.at)) best.set(key, f);
+  }
+  return found.map((f) => {
+    const { same: _, ...g } = f;
+    return !f.day || !f.time || best.get(`${f.kind}|${f.when ?? ''}|${f.day}|${f.time}`) === f ? g : { ...g, same: true as const };
+  });
 }
 
 /** Eingefügter Text oder Link: erst das feste Format, sonst wie ein Bild gelesen (z. B. aus Apple Health kopiert) */
@@ -145,6 +174,11 @@ export function takePending(now: number, st: Store | null = box()): boolean {
 }
 
 /** Steht dieser Wert schon so im Profil? (gleiche Art, Tag, Uhrzeit, Wert) – dann „schon eingetragen“, nicht vorgewählt */
+/** A395: Steht von dieser Art zu Tag und Minute schon ein anderer Wert im Profil? Dann auch „gleiche Minute“, nicht vorgewählt */
+export function minuteTaken(vitals: readonly { kind: string; day: string; time?: string }[], f: Found): boolean {
+  return f.kind !== 'gewicht' && !!f.day && !!f.time && vitals.some((x) => x.kind === f.kind && x.day === f.day && x.time === f.time);
+}
+
 export function knownIn(vitals: readonly { kind: string; day: string; time?: string; v: number; v2?: number }[], weights: readonly { day: string; kg: number }[], f: Found): boolean {
   if (f.kind === 'gewicht') return weights.some((w) => w.day === f.day && Math.abs(w.kg - f.v) < 0.05);
   return vitals.some((x) => x.kind === f.kind && x.day === f.day && (x.time ?? '') === (f.time ?? '') && Math.abs(x.v - f.v) < 0.05 && (f.v2 === undefined || x.v2 === f.v2));

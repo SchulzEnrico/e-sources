@@ -21,12 +21,16 @@ import { FileButton, tableFile } from './PdfButton';
 import { PlanGrid } from './Train';
 import { planOf, sessionsOf } from '../model/training';
 import { energyCurveOf } from '../model/energyCurve';
+import * as E from '../model/energy';
+import { de } from '../model/units';
 
 /** A373: welcher Ring zu welcher Karte gehört und an welcher Grafik seine Linie steht (Arbeitszeit in Stunden) */
 /** A374: Ringe auf jeder Karte, für die es ein Soll gibt oder geben kann (Enrico 18.12. 08:29) */
 const RING_OF: Partial<Record<S.CatId, SollId[]>> = { essen: ['essen'], trinken: ['trinken'], naehr: ['ballast', 'salz', 'eiweiss', 'kcal'], gewicht: ['gewicht'], aktiv: ['bewegung'], medi: ['ruhe'], schlaf: ['schlaf'], arbeit: ['arbeit'], momente: ['books'] };
 /** A393 (E5): Beim Rad „Energie“ trägt die Karte „Essen“ den Energie-Ring statt der Mahlzeiten; bei den Nährwerten fällt er dann weg */
 const ringIds = (p: D.Profile, id: S.CatId): SollId[] | undefined => (id === 'essen' ? R.eatIds(p) : id === 'naehr' && R.eatIds(p)[0] === 'kcal' ? RING_OF.naehr!.filter((x) => x !== 'kcal') : RING_OF[id]);
+/** A395 (G9): eigenes Zielgewicht als neutrale Linie – nie in der Ausnahmesituation, nie ohne Ausrichtung, kein Haken, kein „noch … kg“ */
+const zielOf = (p: D.Profile): { v: number; say: string } | undefined => (p.energy?.kg && p.energy.aim && !p.soll?.off && !E.inHalt(p) ? { v: p.energy.kg, say: `dein Zielgewicht ${de(p.energy.kg)} kg` } : undefined);
 const LINE_AT: Record<string, number> = { 'Getrunken am Tag': 1, 'Minuten am Tag': 1, 'Arbeitszeit am Tag': 1 / 60 };
 
 const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Einen Monat', j: 'Ein Jahr' };
@@ -81,7 +85,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
             {days.length === 1 ? <OneDay x={x} onDay={props.onDay} curves={curvesFor(x)?.map((c) => <TimeChart key={c.kind} curve={c} />)} /> : <>
             <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>
             {x.id === 'essen' && energy && <TimeChart curve={energy} />}
-            {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; return <DayChart key={c.name} chart={c} cols={cols} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
+            {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; const tk = x.id === 'gewicht' && !R.sollOf(p, 'gewicht') ? zielOf(p) : undefined; return <DayChart key={c.name} chart={c} cols={cols} mark={tk} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
             {x.dots && <DotChart rows={x.dots} cols={cols} />}
             {x.plans?.map((id) => <PlanGrid key={id} profile={p} plan={id} days={days} title={x.plans!.length > 1 ? planOf(p, id)?.name ?? sessionsOf(p, id).at(-1)?.planName : undefined} />)}
             {x.facts.map((f) => <p key={f} className="fact">{f}</p>)}

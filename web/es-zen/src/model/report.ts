@@ -8,6 +8,7 @@ import { type DrawGlyph, type Font, H, Pdf, type Rgb, W, rgb } from './pdf';
 import { AUDIT, ONLY, askedIn, resultOf, sumOf } from './screen';
 import { type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText, usedText } from './stats';
 import { de } from './units';
+import { AIMS, ENERGY_ON, aimOf, inHalt } from './energy';
 
 const L = 51, R = W - 51, TOP = 64, END = H - 62;
 const INK: Rgb = [0.1, 0.1, 0.12], SOFT: Rgb = [0.35, 0.36, 0.4], LINE: Rgb = [0.78, 0.79, 0.82], GREY: Rgb = [0.945, 0.948, 0.956];
@@ -124,11 +125,18 @@ const sectionOut = (doc: Doc, x: Section, days: string[]) => {
 const dayFull = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 export interface Head { title: string; span: string; facts: string; note: string }
 /** Kopf des Berichts – im PDF und in der Ansicht beim Arzttermin derselbe */
+/** A395 (Doc A395): Bericht und Arzttermin nennen nur die Stellung des Rads „Ausrichtung“ – keine Zahl, kein Zielgewicht, nie in der Ausnahmesituation */
+function alignFact(p: D.Profile, day: string, want: (c: CatId) => boolean): string | false {
+  if (!ENERGY_ON || !(want('essen') || want('gewicht')) || inHalt(p, day)) return false;
+  const a = aimOf(p, day); if (a === 'halten') return false;
+  const pace = a === 'zu' || a === 'ab' ? (p.energy?.pace === 'mittel' ? ' (mittel)' : ' (sanft)') : '';
+  return `Ausrichtung: ${AIMS.find((x) => x.id === a)!.name.toLowerCase()}${pace}`;
+}
 export function reportHead(p: D.Profile, days: string[], want: (c: CatId) => boolean): Head {
   const one = days.length === 1; const b = p.base; const last = b.weights.filter((w) => w.day <= days.at(-1)!).at(-1);
   return {
     title: `${one ? 'Tagesbericht' : 'Bericht'} ${p.name}`, span: one ? dayFull(days[0]!) : spanText(days),
-    facts: [b.birthYear && `Geburtsjahr ${b.birthYear}`, b.height && `Größe ${de(b.height)} cm`, want('gewicht') && last && `Gewicht zuletzt ${de(last.kg)} kg (${dayLong(last.day)})`].filter(Boolean).join(' · '),
+    facts: [b.birthYear && `Geburtsjahr ${b.birthYear}`, b.height && `Größe ${de(b.height)} cm`, want('gewicht') && last && `Gewicht zuletzt ${de(last.kg)} kg (${dayLong(last.day)})`, alignFact(p, days.at(-1)!, want)].filter(Boolean).join(' · '),
     note: one ? 'Alle Angaben sind selbst eingetragen.' : 'Alle Angaben sind selbst eingetragen. Ein leerer Tag heißt: nichts eingetragen – nicht, dass nichts war.',
   };
 }

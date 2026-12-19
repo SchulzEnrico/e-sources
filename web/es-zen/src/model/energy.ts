@@ -15,6 +15,7 @@
  */
 import * as D from './data';
 import { poolById } from './pool';
+import { arztOf } from './sollData';
 import { de } from './units';
 
 export const ENERGY_ON: boolean = true;
@@ -72,9 +73,12 @@ export interface EnergySet {
   /** schwanger oder stillend: kein Standard */ pregnant?: true;
   /** Ausnahmesituation selbst gewählt seit (Tag) */ halt?: string;
   /** starker Gewichtsverlust: mit der Praxis besprochen am (Tag) – zählt erst wieder bei neuem Verlust danach */ talked?: string;
+  /** A395 (Stufe 3, Z3): Ausrichtung; fehlt = halten */ aim?: 'zu' | 'ab' | 'muskel';
+  /** A395: Tempo; fehlt = sanft */ pace?: 'mittel';
+  /** A395: freiwilliges Zielgewicht in kg (nie unter BMI 18,5 beim Abnehmen) */ kg?: number;
   changed?: number;
 }
-type P = Pick<D.Profile, 'base' | 'entries'> & { energy?: EnergySet; train?: D.Profile['train'] };
+type P = Pick<D.Profile, 'base' | 'entries'> & { energy?: EnergySet; train?: D.Profile['train']; soll?: D.Profile['soll'] };
 
 const year = (day: string) => Number(day.slice(0, 4));
 export const weightOn = (p: Pick<D.Profile, 'base'>, day: string): number | null => p.base.weights.filter((w) => w.day <= day).at(-1)?.kg ?? null;
@@ -143,6 +147,9 @@ export function cleanEnergy(x: unknown): EnergySet | undefined {
   if (o.count === true) e.count = true;
   if (typeof o.own === 'number' && o.own >= 500 && o.own <= 10000) e.own = Math.round(o.own);
   if (o.pregnant === true) e.pregnant = true;
+  if (o.aim === 'zu' || o.aim === 'ab' || o.aim === 'muskel') e.aim = o.aim;
+  if (o.pace === 'mittel' && (e.aim === 'zu' || e.aim === 'ab')) e.pace = 'mittel';
+  if (typeof o.kg === 'number' && o.kg >= 20 && o.kg <= 300 && e.aim) e.kg = Math.round(o.kg * 10) / 10;
   for (const k of ['halt', 'talked'] as const) if (typeof o[k] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o[k] as string)) e[k] = o[k] as string;
   if (typeof o.changed === 'number') e.changed = o.changed;
   return Object.keys(e).filter((k) => k !== 'changed').length ? e : undefined;
@@ -158,11 +165,84 @@ export const ENERGY_SOURCE = { name: 'Mifflin-St Jeor, DGE (PAL) und Compendium 
  * Das Energieziel eines Tages ohne ärztlichen Wert (der geht in `soll.ts` vor): eigenes Ziel (nie unter der Untergrenze) oder der Bedarf.
  * Kein Standard bei `praxis` (unter 18, schwanger/stillend, BMI unter 18,5); fehlen Grunddaten, gibt es keins.
  */
-export function goalOf(p: P, day: string): { v: number; from: 'eigen' | 'standard'; need: Need } | null {
+export function goalOf(p: P, day: string): { v: number; from: 'eigen' | 'standard'; need: Need; /** A395: Ausrichtung */ aim?: Shift } | null {
   if (!ENERGY_ON) return null;
   const n = needOf(p, day); if (!isNeed(n)) return null;
   const own = ownGoal(p, n); if (own) return { v: own, from: 'eigen', need: n };
-  return n.praxis ? null : { v: n.total, from: 'standard', need: n };
+  // A395 (Stufe 3): Ausrichtung verschiebt nur den Bedarf; bei BMI unter 18,5 nur nach oben (zunehmen), unter 18/schwanger gar nicht
+  const sh = shiftOf(p, day, n);
+  if (n.praxis && !(n.praxis === 'untergewicht' && sh.kcal > 0)) return null;
+  return { v: sh.kcal ? Math.max(n.total + sh.kcal, sh.kcal < 0 ? n.bmr : 0) : n.total, from: 'standard', need: n, ...(sh.aim !== 'halten' ? { aim: sh } : {}) };
+}
+
+// ---------------------------------------------------------------- A395: Stufe 3 – Ausrichtung und Zielgewicht (Doc A395 G1–G10)
+
+export type Aim = 'halten' | 'zu' | 'ab' | 'muskel';
+export const AIMS: { id: Aim; name: string }[] = [{ id: 'halten', name: 'Halten' }, { id: 'zu', name: 'Zunehmen' }, { id: 'ab', name: 'Abnehmen' }, { id: 'muskel', name: 'Muskeln aufbauen' }];
+/** G3–G5: kcal je Tag. Abnehmen −250/−500 (S3-Leitlinie Adipositas 2024: 500–600), zunehmen +300/+500 (300–700), Muskeln +300 */
+export const SHIFT = { ab: { sanft: -250, mittel: -500 }, zu: { sanft: 300, mittel: 500 }, muskel: { sanft: 300, mittel: 300 } } as const;
+export const ALIGN_SOURCES = {
+  ab: { name: 'S3-Leitlinie Adipositas 2024 (Patienteninfo ernaehrung.de)', url: 'https://ernaehrung.de/wp-content/uploads/pdf/patinfo/de/patienteninfo-adipositas-uebergewicht.pdf' },
+  zu: { name: 'PTA heute: Bei Untergewicht – wie nimmt man gesund zu? (2024)', url: 'https://ptaheute.de/aktuelles/2024/08/26/bei-untergewicht-wie-nimmt-man-gesund-zu' },
+  muskel: { name: 'ISSN Position Stand: protein and exercise (2017)', url: 'https://pubmed.ncbi.nlm.nih.gov/28642676/' },
+} as const;
+/** G5/G6: Eiweiß je kg – beim Abnehmen 1,0 (ernaehrung.de: 0,8–1,0), Muskeln 1,4 (ISSN: 1,4–2,0, unterer Rand) */
+export const PROTEIN = { ab: 1, muskel: 1.4 } as const;
+export const PACE_WEEK = 0.5; export const PACE_DAYS = 28;
+export const PACE_TEXT = 'Dein Gewicht ist in den letzten vier Wochen im Schnitt um mehr als 0,5 kg je Woche gesunken. Bitte mit deiner Praxis besprechen.';
+export const REACHED_TEXT = 'Zielgewicht erreicht – ES-zen rechnet jetzt mit „halten“.';
+
+/** Kleinstes Zielgewicht beim Abnehmen: BMI 18,5, auf 0,1 kg aufgerundet */
+export const minKg = (cm: number): number => Math.ceil(18.5 * (cm / 100) ** 2 * 10) / 10;
+/** Welche Stellungen gelten? Unter 18 und schwanger/stillend keine; BMI unter 18,5 und Ausnahmesituation ohne „abnehmen“ (G10, Z6) */
+export function aimsFor(p: Pick<D.Profile, 'base'> & { energy?: EnergySet }, day: string): Aim[] {
+  const b = p.base; const kg = weightOn(p, day);
+  if (b.birthYear && year(day) - b.birthYear < 18) return [];
+  if (p.energy?.pregnant) return [];
+  if (inHalt(p, day)) return ['halten'];
+  if (kg != null && b.height && bmiOf(kg, b.height) < 18.5) return ['halten', 'zu'];
+  return ['halten', 'zu', 'ab', 'muskel'];
+}
+/** Zielgewicht: ärztlicher Wert geht vor (G7), sonst das eigene */
+export const targetKg = (p: { soll?: D.Profile['soll']; energy?: EnergySet }): { kg: number; arzt: boolean } | null => {
+  const a = arztOf(p, 'gewicht');
+  return a ? { kg: a.v, arzt: true } : p.energy?.kg ? { kg: p.energy.kg, arzt: false } : null;
+};
+/** G8: am Ziel? Abnehmen: Gewicht ≤ Ziel; zunehmen/Muskeln: Gewicht ≥ Ziel */
+export function reachedOf(p: Pick<D.Profile, 'base'> & { soll?: D.Profile['soll']; energy?: EnergySet }, day: string): boolean {
+  const a = p.energy?.aim; const t = targetKg(p); const w = weightOn(p, day);
+  if (!a || !t || w == null) return false;
+  return a === 'ab' ? w <= t.kg + 1e-9 : w >= t.kg - 1e-9;
+}
+/** Die wirksame Stellung an einem Tag – gesperrte Stellungen und ein erreichtes Ziel rechnen wie „halten“ */
+export function aimOf(p: Pick<D.Profile, 'base'> & { soll?: D.Profile['soll']; energy?: EnergySet }, day: string): Aim {
+  const a = p.energy?.aim ?? 'halten';
+  return aimsFor(p, day).includes(a) && !reachedOf(p, day) ? a : 'halten';
+}
+export interface Shift { aim: Aim; pace: 'sanft' | 'mittel'; kcal: number; /** beim Abnehmen auf den Grundumsatz begrenzt */ clipped?: true }
+export function shiftOf(p: Pick<D.Profile, 'base'> & { soll?: D.Profile['soll']; energy?: EnergySet }, day: string, n?: Need): Shift {
+  const aim = aimOf(p, day); const pace = p.energy?.pace === 'mittel' && (aim === 'zu' || aim === 'ab') ? 'mittel' : 'sanft';
+  if (aim === 'halten') return { aim, pace, kcal: 0 };
+  const kcal = SHIFT[aim][pace];
+  return { aim, pace, kcal, ...(n && kcal < 0 && n.total + kcal < n.bmr ? { clipped: true as const } : {}) };
+}
+/** G7: Was spricht gegen dieses Zielgewicht? null = passt */
+export function kgProblem(p: Pick<D.Profile, 'base'>, day: string, aim: Aim, kg: number): string | null {
+  const w = weightOn(p, day); const cm = p.base.height;
+  if (aim === 'halten') return 'Beim Halten gibt es kein Zielgewicht.';
+  if (w == null) return 'Erst ein Gewicht eintragen.';
+  if (aim === 'ab') {
+    if (cm && kg < minKg(cm)) return `Nie unter BMI 18,5 – bei deiner Größe also mindestens ${de(minKg(cm))} kg.`;
+    if (kg >= w) return `Zum Abnehmen liegt das Ziel unter deinem Gewicht (${de(w)} kg).`;
+  } else if (kg <= w) return `Zum Zunehmen liegt das Ziel über deinem Gewicht (${de(w)} kg).`;
+  return null;
+}
+/** G10: Sinkt das Gewicht über vier Wochen im Schnitt um mehr als 0,5 kg je Woche? Nur Hinweis, nie Rot, Rad bleibt */
+export function paceWarn(p: Pick<D.Profile, 'base'>, today: string): boolean {
+  const now = weightOn(p, today); const old = p.base.weights.filter((w) => w.day <= D.addDays(today, -PACE_DAYS)).at(-1);
+  if (now == null || !old) return false;
+  const weeks = (D.dayDate(today).getTime() - D.dayDate(old.day).getTime()) / (7 * 86_400_000);
+  return weeks > 0 && (old.kg - now) / weeks > PACE_WEEK + 1e-9;
 }
 /** Zeile zu fehlenden Grunddaten (nie raten) */
 export const lackText = (l: Lack[]): string => `Für ein Energieziel fehlen noch: ${l.join(', ')}. Du trägst sie unter „Profil und Grunddaten“ ein.`;

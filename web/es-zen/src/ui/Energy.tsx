@@ -86,7 +86,8 @@ function Reckon({ profile: p, day }: { profile: D.Profile; day: string }) {
               <ul>{need.skipped.map((x, i) => <li key={i}>{x}</li>)}</ul>
             </div>
           )}
-          {goal && !a && <p className="energy__goal"><b>Ziel {day === D.dayKey(new Date()) ? 'heute' : 'an diesem Tag'}: {kcal(goal.v)}</b> {goal.from === 'eigen' ? '(dein eigenes Ziel)' : ''}</p>}
+          {goal && !a && <p className="energy__goal"><b>Ziel {day === D.dayKey(new Date()) ? 'heute' : 'an diesem Tag'}: {kcal(goal.v)}</b> {goal.from === 'eigen' ? '(dein eigenes Ziel)' : goal.aim ? `(${E.AIMS.find((x) => x.id === goal.aim!.aim)!.name.toLowerCase()}, ${goal.aim.kcal > 0 ? '+' : '−'}${kcal(Math.abs(goal.aim.kcal))}${goal.aim.clipped ? ', begrenzt auf deinen Grundumsatz' : ''})` : ''}</p>}
+          <Align profile={p} day={day} need={need} />
           <h3>Eigenes Ziel</h3>
           {floor === null ? (
             <p className="hint hint--left">Ein eigenes Ziel legst du hier nicht fest. Bitte mit deiner Praxis festlegen und unter „Soll und Grenzen“ › „Ärztlich festgelegt“ eintragen.</p>
@@ -106,12 +107,58 @@ function Reckon({ profile: p, day }: { profile: D.Profile; day: string }) {
       <p className="hint hint--left">Dann zeigt ES-zen keine Kalorien, keine Ringe und keine Ziele – nur, was du einträgst. Du kannst das jederzeit hier beenden.</p>
       <h3>Quellen</h3>
       <ul className="energy__src">
+        <li>Abnehmen und Eiweiß dabei: <Src s={E.ALIGN_SOURCES.ab} /></li>
+        <li>Zunehmen: <Src s={E.ALIGN_SOURCES.zu} /></li>
+        <li>Eiweiß für Muskelaufbau: <Src s={E.ALIGN_SOURCES.muskel} /></li>
         <li>Grundumsatz: <Src s={E.SOURCES.bmr} /></li>
         <li>Alltag ohne Sport: <Src s={E.SOURCES.pal} /></li>
         <li>Bewegung (MET): <Src s={E.SOURCES.met} /> – Alltagswege und Schritte stecken schon im Alltag und zählen nicht noch einmal.</li>
         <li>Starker Gewichtsverlust: <Src s={E.SOURCES.glim} /></li>
       </ul>
-      <p className="hint hint--left">Gegessen zählt nur, wofür Nährwerte da sind – Einträge ohne Werte werden am Ring genannt. Im Bericht, in den Tabellen und beim Arzttermin steht das Energieziel nicht.</p>
+      <p className="hint hint--left">Gegessen zählt nur, wofür Nährwerte da sind – Einträge ohne Werte werden am Ring genannt. Im Bericht, in den Tabellen und beim Arzttermin steht das Energieziel nicht – nur die Ausrichtung, ohne Zahl.</p>
     </>
+  );
+}
+
+/**
+ * A395 (Stufe 3, Doc A395 G1–G10): Rad „Ausrichtung“ halten · zunehmen · abnehmen · Muskeln aufbauen, Tempo sanft · mittel, freiwilliges Zielgewicht.
+ * Schutz: „abnehmen“ nur ab 18, nicht schwanger, BMI ab 18,5, nie in der Ausnahmesituation; nie unter Grundumsatz; Zielgewicht nie unter BMI 18,5;
+ * kein „noch … kg“, kein Datum, keine Vorhersage, kein Lob am Ziel – nur ein ruhiger Satz.
+ */
+export function Align({ profile: p, day, need }: { profile: D.Profile; day: string; need: E.Need }) {
+  const allowed = E.aimsFor(p, day);
+  if (!allowed.length) return null;
+  const set = p.energy?.aim ?? 'halten'; const reached = E.reachedOf(p, day); const now = E.aimOf(p, day);
+  const opts = E.AIMS.filter((x) => allowed.includes(x.id)); const shown = allowed.includes(set) && !reached ? set : 'halten';
+  const t = E.targetKg(p); const w = E.weightOn(p, day); const cm = p.base.height;
+  const pick = (id: E.Aim) => edit(p.id, id === 'halten' ? { aim: undefined, pace: undefined, kg: undefined } : { aim: id, ...(id === 'muskel' ? { pace: undefined } : {}), ...(p.energy?.aim !== id ? { kg: undefined } : {}) });
+  const sh = E.shiftOf(p, day, need);
+  const lo = now === 'ab' && cm && w != null ? Math.ceil(E.minKg(cm) * 2) / 2 : w != null ? Math.floor(w * 2) / 2 + 0.5 : 40;
+  const hi = now === 'ab' && w != null ? Math.ceil(w * 2) / 2 - 0.5 : (w ?? 60) + 30;
+  const own = !!p.energy?.own;
+  return (
+    <div className="energy__align" data-fb="Ausrichtung">
+      <h3>Ausrichtung</h3>
+      <ModeDial label="Ausrichtung" options={opts} value={shown} onChange={pick} />
+      {!allowed.includes('ab') && <p className="hint hint--left">{E.inHalt(p, day) ? 'Gerade gibt es kein Abnehmen.' : 'Bei einem BMI unter 18,5 gibt es kein Abnehmen – nur halten oder zunehmen.'}</p>}
+      {reached && <div className="energy__reached" role="status"><p>{E.REACHED_TEXT}</p><button type="button" className="btn" onClick={() => edit(p.id, { kg: undefined })}><Icon name="undo" size={18} /> Weiter wie vorher, ohne Zielgewicht</button></div>}
+      {(now === 'zu' || now === 'ab') && (
+        <div className="energy__pace" data-fb="Tempo">
+          <p className="qname">Tempo</p>
+          <ModeDial small label="Tempo" options={[{ id: 'sanft' as const, name: 'Sanft' }, { id: 'mittel' as const, name: 'Mittel' }]} value={p.energy?.pace === 'mittel' ? 'mittel' : 'sanft'} onChange={(id) => edit(p.id, { pace: id === 'mittel' ? 'mittel' : undefined })} />
+        </div>
+      )}
+      {now !== 'halten' && <p className="hint hint--left">{now === 'ab' ? `${kcal(Math.abs(sh.kcal))} weniger als dein Bedarf${sh.pace === 'mittel' ? ' (etwa 0,5 kg je Woche)' : ' (etwa 0,25 kg je Woche)'} – nie unter deinem Grundumsatz (${kcal(need.bmr)}). Mehr nur mit einem Wert deiner Praxis.` : now === 'zu' ? `${kcal(sh.kcal)} mehr als dein Bedarf.` : `${kcal(sh.kcal)} mehr als dein Bedarf, dazu mehr Eiweiß (${de(E.PROTEIN.muskel)} g je kg).`}{own ? ' Dein eigenes Ziel geht vor – die Ausrichtung wirkt erst ohne eigenes Ziel.' : ''}</p>}
+      {now !== 'halten' && (t?.arzt ? (
+        <p className="hint hint--left"><b>Zielgewicht ärztlich festgelegt: {de(t.kg)} kg.</b> Ändern unter „Soll und Grenzen“.</p>
+      ) : (
+        <>
+          <label className="check"><input type="checkbox" checked={!!p.energy?.kg} disabled={w == null || lo > hi} onChange={(e) => edit(p.id, { kg: e.target.checked ? (now === 'ab' ? Math.max(lo, hi) : lo) : undefined })} /> <b>Zielgewicht festlegen</b> <span className="soft">(freiwillig)</span></label>
+          <p className="hint hint--left">{w == null ? 'Dafür erst ein Gewicht eintragen.' : lo > hi ? `Abnehmen geht hier nicht weiter: nie unter BMI 18,5${cm ? ` (${de(E.minKg(cm))} kg)` : ''}.` : `Am Ziel rechnet ES-zen von selbst mit „halten“.${now === 'ab' && cm ? ` Nie unter BMI 18,5 (${de(E.minKg(cm))} kg).` : ''}`}</p>
+          {p.energy?.kg && lo <= hi && <Wheel short type={{ max: 300, done: (v) => { const k = Math.min(hi, Math.max(lo, Math.round(v * 10) / 10)); if (!E.kgProblem(p, day, now, k)) edit(p.id, { kg: k }); } }} label="Zielgewicht" values={((l) => (l.includes(p.energy!.kg!) ? l : [...l, p.energy!.kg!].sort((x, y) => x - y)))(range(lo, hi, 0.5))} value={p.energy.kg} format={(v) => `${de(v)} kg`} onChange={(v) => edit(p.id, { kg: v })} />}
+        </>
+      ))}
+      {E.paceWarn(p, day) && <p className="energy__lack" role="status">{E.PACE_TEXT}</p>}
+    </div>
   );
 }

@@ -12,6 +12,7 @@ export interface Found {
   kind: ReadKind; v: number; /** unterer Blutdruckwert */ v2?: number;
   /** nur, wenn es dasteht (Ruhe, nüchtern, nachts …) – sonst keine Einordnung, bis man es wählt */ when?: string;
   time?: string; day?: string; /** woraus gelesen (für „bitte prüfen“) */ line: string;
+  /** A395: eine weitere Messung derselben Art in derselben Minute – nicht vorgewählt („gleiche Minute“) */ same?: true;
 }
 export const GEWICHT = { lo: 20, hi: 300 };
 /** Blutzucker wird immer in mg/dl gespeichert (wie in vitals.ts) */

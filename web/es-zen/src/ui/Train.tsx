@@ -321,7 +321,7 @@ function TakePlan(props: { profile: D.Profile; today: string; onClose: () => voi
       {err && <p className="err" role="alert">{err}</p>}
     </Sheet>
   );
-  const parsed = cells.map((r) => r.map(readCell)); const bad = parsed.some((r, i) => !drop.includes(i) && r.some((c) => c === false));
+  const parsed = cells.map((r) => r.map(readCell)); const badDay = !!draft && draft.days.some((d, k) => !d || d > props.today || draft.days.indexOf(d) !== k); const bad = badDay || parsed.some((r, i) => !drop.includes(i) && r.some((c) => c === false));
   const take = () => {
     if (bad) return;
     const d: Draft = { ...draft, ex: draft.ex.map((e, i) => ({ ...e, cells: parsed[i]!.map((c) => (c === false ? null : c)) })).filter((_, i) => !drop.includes(i)) };
@@ -330,27 +330,35 @@ function TakePlan(props: { profile: D.Profile; today: string; onClose: () => voi
     if (plan) props.onDone(plan);
   };
   const setName_ = (i: number, v: string) => setDraft({ ...draft, ex: draft.ex.map((e, j) => (j === i ? { ...e, name: v } : e)) });
-  const setCount = (i: number, v: T.Count) => setDraft({ ...draft, ex: draft.ex.map((e, j) => (j === i ? { ...e, count: v } : e)) });
+  const setCount = (i: number, v: T.Count) => {
+    setDraft({ ...draft, ex: draft.ex.map((e, j) => (j === i ? { ...e, count: v } : e)) });
+    // A395: Wird eine Zeile zu „erledigt“, gilt eine Zahl über 0 als gemacht, leer oder 0 als nicht gemacht – nichts Unlesbares bleibt stehen
+    if (v === 'ok') setCells(cells.map((r, j) => (j === i ? r.map((c) => { const x = readCell(c); return x === 'ok' || (x && x.v.some((n) => n > 0)) ? 'x' : ''; }) : r)));
+  };
   return (
     <Sheet place="Plan übernehmen" title="Bitte prüfen" sub={`${draft.ex.length - drop.length} Übungen${draft.days.length ? ` · ${draft.days.length} Tage mit Werten` : ''}`} onClose={props.onClose} onBack={() => setDraft(null)}
       foot={<button type="button" className="go" aria-disabled={bad} onClick={take}>Übernehmen</button>}>
-      <p className="hint hint--left">Vergleiche mit deiner Vorlage und ändere, was nicht stimmt. Werte: Zahl, mehrere Sätze mit „·“ oder Leerzeichen, „x“ für erledigt, leer für nicht gemacht.</p>
+      <p className="hint hint--left">Vergleiche mit deiner Vorlage und ändere, was nicht stimmt – auch die Tage oben in den Spalten. Werte: Zahl, mehrere Sätze mit „·“ oder Leerzeichen, „x“ für erledigt, leer für nicht gemacht.</p>
       {plans.length > 0 && <label className="field">Wohin<select value={into} onChange={(e) => setInto(e.target.value)}><option value="">Neuer Plan</option>{plans.map((x) => <option key={x.id} value={x.id}>In „{x.name}“ (gleiche Übungen werden zusammengelegt)</option>)}</select></label>}
       {!into && <label className="field">Name des Plans<input value={name} autoComplete="off" maxLength={80} onChange={(e) => setName(e.target.value)} /></label>}
       <div className="ttable__wrap" tabIndex={0} aria-label="Vorschau, waagerecht scrollbar">
         <table className="ttable ttable--take" data-fb="Vorschau Plan übernehmen">
-          <thead><tr><th scope="col">Übung</th><th scope="col">Gezählt in</th>{draft.days.map((d) => <th key={d} scope="col">{T.dayLabel(d)}</th>)}<th scope="col"><span className="sr-only">Weglassen</span></th></tr></thead>
+          <thead><tr><th scope="col">Übung</th><th scope="col">Gezählt in</th>{draft.days.map((d, k) => <th key={k} scope="col"><input type="date" className="ttable__day" aria-label={`Tag der Spalte ${k + 1}`} max={props.today} value={d} aria-invalid={!d || d > props.today || draft.days.indexOf(d) !== k} onChange={(ev) => setDraft({ ...draft, days: draft.days.map((x, m) => (m === k ? ev.target.value : x)) })} /></th>)}<th scope="col"><span className="sr-only">Weglassen</span></th></tr></thead>
           <tbody>{draft.ex.map((e, i) => (
             <tr key={i} className={drop.includes(i) ? 'is-off' : e.unsure ? 'is-check' : undefined}>
               <th scope="row"><input aria-label={`Übung ${i + 1}`} value={e.name} maxLength={80} onChange={(ev) => setName_(i, ev.target.value)} />{e.unsure && <small className="soft">bitte prüfen: Werte nicht eindeutig</small>}{e.band && <small className="soft">Hilfsmittel: {e.band}</small>}</th>
               <td><select aria-label={`${e.name}: gezählt in`} value={e.count} onChange={(ev) => setCount(i, ev.target.value as T.Count)}>{T.COUNTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
-              {draft.days.map((d, k) => <td key={d}><input aria-label={`${e.name}, ${T.dayLabel(d)}`} inputMode="text" value={cells[i]?.[k] ?? ''} aria-invalid={parsed[i]?.[k] === false} onChange={(ev) => setCells(cells.map((r, j) => (j === i ? r.map((c, m) => (m === k ? ev.target.value : c)) : r)))} /></td>)}
+              {draft.days.map((d, k) => { const put = (v: string) => setCells(cells.map((r, j) => (j === i ? r.map((c, m) => (m === k ? v : c)) : r))); const on = parsed[i]?.[k] === 'ok';
+                // A395 (Enrico 15:30 „Das Waden dehnen usw braucht einen Button, ob ich das gemacht habe, oder nicht“): Zählart „erledigt“ als Knopf statt „x“ im Textfeld
+                return <td key={k}>{e.count === 'ok'
+                  ? <button type="button" className="chip take__ok" aria-pressed={on} aria-label={`${e.name}, ${T.dayLabel(d)}: ${on ? 'gemacht' : 'nicht gemacht'}`} onClick={() => put(on ? '' : 'x')}>{on ? '✓ Gemacht' : 'Nicht gemacht'}</button>
+                  : <input aria-label={`${e.name}, ${T.dayLabel(d)}`} inputMode="text" value={cells[i]?.[k] ?? ''} aria-invalid={parsed[i]?.[k] === false} onChange={(ev) => put(ev.target.value)} />}</td>; })}
               <td><button type="button" className="round" aria-label={drop.includes(i) ? `${e.name} doch übernehmen` : `${e.name} weglassen`} title={drop.includes(i) ? 'Doch übernehmen' : 'Weglassen'} onClick={() => setDrop(drop.includes(i) ? drop.filter((x) => x !== i) : [...drop, i])}><Icon name={drop.includes(i) ? 'undo' : 'close'} size={16} /></button></td>
             </tr>
           ))}</tbody>
         </table>
       </div>
-      {bad && <p className="err" role="alert">Ein Wert ist keine Zahl. Bitte korrigieren oder leeren.</p>}
+      {bad && <p className="err" role="alert">{badDay ? 'Ein Tag fehlt, liegt in der Zukunft oder steht doppelt. Bitte oben in der Spalte korrigieren.' : 'Ein Wert ist keine Zahl. Bitte korrigieren oder leeren.'}</p>}
       {draft.left.length > 0 && <p className="hint hint--left">Nicht übernommen, weil keine Übung dabei steht: {draft.left.map((x) => `„${x}“`).join(', ')}. Ist das etwa dein Gewicht? Das trägst du unter „Körper“ ein.</p>}
       {draft.days.length > 0 && <label className="check"><input type="checkbox" checked={days} onChange={(e) => setDays(e.target.checked)} /> Die {draft.days.length} Tage mit Werten als Training eintragen (schon eingetragene Tage bleiben, wie sie sind)</label>}
     </Sheet>

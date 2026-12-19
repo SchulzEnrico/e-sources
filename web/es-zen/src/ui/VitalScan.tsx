@@ -10,7 +10,7 @@ import { update } from '../model/store';
 import { de, typedNumber } from '../model/units';
 import * as V from '../model/vitals';
 import { type Found, GEWICHT, type ReadKind, readVitals } from '../model/vitalRead';
-import { SHORTCUT_NAME, VITALS_HASH, knownIn, markPending, readPasted, shortcutUrl, textOfLink } from '../model/vitalLink';
+import { SHORTCUT_NAME, VITALS_HASH, knownIn, markPending, minuteTaken, readPasted, shortcutUrl, textOfLink } from '../model/vitalLink';
 import { Sheet } from './Sheet';
 import { type Workout, readWorkouts, stepsText, workoutKnown } from '../model/workoutRead';
 import { metOf } from '../model/energy';
@@ -19,7 +19,7 @@ import { metOf } from '../model/energy';
 interface MoveRow { id: string; on: boolean; known: boolean; name: string; ref?: string; from: string; min: string; day: string; time: string; line: string }
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
-interface Row { id: string; on: boolean; /** A388: steht schon so im Profil */ known: boolean; kind: ReadKind; text: string; text2: string; when: string; day: string; time: string; line: string }
+interface Row { id: string; on: boolean; /** A388: steht schon so im Profil */ known: boolean; /** A395: weitere Messung derselben Minute */ same: boolean; kind: ReadKind; text: string; text2: string; when: string; day: string; time: string; line: string }
 const nameOf = (k: ReadKind) => (k === 'gewicht' ? 'Gewicht' : V.kindOf(k).name);
 const unitOf = (k: ReadKind, mmol?: boolean) => (k === 'gewicht' ? 'kg' : V.unitOf(V.kindOf(k), mmol));
 
@@ -55,19 +55,21 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
     setDone(false);
     const vit = p.vitals ?? [];
     // A392 (Enrico 19.12. 11:33: Herzfrequenz aus mehreren Tagen stand komplett am heutigen Tag): kein Tag erkannt = Feld leer, nie still der geöffnete Tag
-    setRows(found.map((f) => { const known = !!f.day && knownIn(vit, p.base.weights, f as Found & { day: string }); return { id: D.newId(), on: !known, known, kind: f.kind, text: de(f.kind === 'gewicht' ? f.v : V.toShown(f.kind, f.v, mmol)), text2: f.v2 === undefined ? '' : String(f.v2), when: f.when ?? '', day: f.day ?? '', time: f.time ?? '', line: `${from}${f.line}` }; }));
-    return found.filter((f) => !!f.day && knownIn(vit, p.base.weights, f as Found & { day: string })).length;
+    // A395: je Art und Minute nur eine Messung vorgewählt – weitere derselben Minute (auch schon im Profil) stehen als „gleiche Minute“ da
+    setRows(found.map((f) => { const known = !!f.day && knownIn(vit, p.base.weights, f as Found & { day: string }); const same = !known && (!!f.same || minuteTaken(vit, f)); return { id: D.newId(), on: !known && !same, known, same, kind: f.kind, text: de(f.kind === 'gewicht' ? f.v : V.toShown(f.kind, f.v, mmol)), text2: f.v2 === undefined ? '' : String(f.v2), when: f.when ?? '', day: f.day ?? '', time: f.time ?? '', line: `${from}${f.line}` }; }));
+    const old = found.filter((f) => !!f.day && knownIn(vit, p.base.weights, f as Found & { day: string })).length;
+    return { old, same: found.filter((f) => !(f.day && knownIn(vit, p.base.weights, f as Found & { day: string })) && (f.same || minuteTaken(vit, f))).length };
   };
   // A387: Text vom Kurzbefehl (Zwischenablage, Feld oder Link) – erst das feste Format, sonst wie ein Bild gelesen
   const take = (text: string, how: 'link' | 'paste') => {
     const w = readWorkouts(textOfLink(text) ?? text, today); const sport = w.moves.length + w.steps.length > 0;
     const r = readPasted(text, today); const strict = r.strict || sport; const found = r.strict || !sport ? r.found : []; // A394: mit Workouts nie wie ein Bild lesen
-    const old = show(found, strict ? 'Kurzbefehl: ' : 'Eingefügt: '); const neu = found.length - old;
+    const { old, same } = show(found, strict ? 'Kurzbefehl: ' : 'Eingefügt: '); const neu = found.length - old - same;
     const mv = w.moves.map((x: Workout): MoveRow => { const known = !!x.day && workoutKnown(p.entries, x as Workout & { day: string }); return { id: D.newId(), on: !known, known, name: x.name, ...(x.ref ? { ref: x.ref } : {}), from: x.from, min: String(x.min), day: x.day ?? '', time: x.time ?? '', line: x.line }; });
     setMoves(mv); setStepInfo(stepsText(w.steps));
     const mOld = mv.filter((x) => x.known).length;
     setPaste(null);
-    setMsg(found.length || mv.length ? [found.length ? `${found.length} ${found.length === 1 ? 'Wert' : 'Werte'} ${how === 'link' || strict ? 'vom Kurzbefehl' : 'aus dem Text'}${old ? `: ${neu} neu, ${old} schon eingetragen (nicht ausgewählt)` : ''}.` : '', mv.length ? `${mv.length} ${mv.length === 1 ? 'Workout' : 'Workouts'}${mOld ? `: ${mv.length - mOld} neu, ${mOld} schon eingetragen (nicht ausgewählt)` : ''}.` : '', 'Bitte mit Apple Health vergleichen, bevor du einträgst.'].filter(Boolean).join(' ') : sport ? 'Nur Schritte gefunden – sie zählen nicht extra, siehe unten.' : 'In dem Text war kein Wert sicher zu lesen. Jede Zeile braucht Bezeichnung, Wert und Zeit, getrennt mit „;“ – zum Beispiel „Herzfrequenz; 72; 18.12.2026 20:15“.');
+    setMsg(found.length || mv.length ? [found.length ? `${found.length} ${found.length === 1 ? 'Wert' : 'Werte'} ${how === 'link' || strict ? 'vom Kurzbefehl' : 'aus dem Text'}${old || same ? `: ${[`${neu} neu`, old ? `${old} schon eingetragen` : '', same ? `${same} aus derselben Minute` : ''].filter(Boolean).join(', ')} (nicht ausgewählt)` : ''}.` : '', mv.length ? `${mv.length} ${mv.length === 1 ? 'Workout' : 'Workouts'}${mOld ? `: ${mv.length - mOld} neu, ${mOld} schon eingetragen (nicht ausgewählt)` : ''}.` : '', 'Bitte mit Apple Health vergleichen, bevor du einträgst.'].filter(Boolean).join(' ') : sport ? 'Nur Schritte gefunden – sie zählen nicht extra, siehe unten.' : 'In dem Text war kein Wert sicher zu lesen. Jede Zeile braucht Bezeichnung, Wert und Zeit, getrennt mit „;“ – zum Beispiel „Herzfrequenz; 72; 18.12.2026 20:15“.');
   };
   useEffect(() => { if (props.seed) take(props.seed, 'link'); }, [props.seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const fromClip = async () => {
@@ -134,7 +136,7 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
       {paste !== null && (
         <div className="vitread__paste">
           {/* A394 (Enrico 19.12. 12:44, Bildschirmfoto: Beispieltext im Feld sah wie echte Werte aus, „wie speichert er das jetzt?“): klare Anleitung, beim Einsetzen sofort lesen */}
-          <p className="hint hint--left" role="status">iOS hat die Zwischenablage nicht freigegeben. Tippe ins Feld, halte den Finger kurz und wähle „Einsetzen“ – ES-zen liest dann sofort.</p>
+          <p className="hint hint--left" role="status">Der Browser hat die Zwischenablage nicht freigegeben. Tippe ins Feld und setze den Text ein (iPhone: Finger kurz halten › „Einsetzen“, am Rechner: ⌘V oder Strg+V) – ES-zen liest dann sofort.</p>
           <label className="field">Hier einsetzen<textarea rows={3} autoFocus value={paste} placeholder="Finger halten › Einsetzen" onPaste={(e) => { const t = e.clipboardData.getData('text'); if (t.trim()) { e.preventDefault(); take(t, 'paste'); } }} onChange={(e) => setPaste(e.target.value)} /></label>
           <button type="button" className="btn btn--wide" aria-disabled={!paste.trim()} onClick={() => paste.trim() && take(paste, 'paste')}><Icon name="check" size={18} /> Werte lesen</button>
         </div>
@@ -152,8 +154,8 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
             const rate = r.on && val && k !== 'gewicht' ? V.ratingWord(V.rate(p, { kind: k, v: val.v, v2: val.v2, when: r.when || undefined })) : '';
             const hasW = k === 'gewicht' && p.base.weights.some((w) => w.day === r.day);
             return (
-              <li key={r.id} className={`vitread__row is-check${r.known ? ' is-known' : ''}`} data-fb="Wert aus Bild" role="group" aria-label={nameOf(k)}>
-                <label className="check"><input type="checkbox" checked={r.on} onChange={(e) => set(r.id, { on: e.target.checked })} /> <b>{nameOf(k)}</b><em>{r.known ? ' schon eingetragen' : ' bitte prüfen'}</em></label>
+              <li key={r.id} className={`vitread__row is-check${r.known || r.same ? ' is-known' : ''}`} data-fb="Wert aus Bild" role="group" aria-label={nameOf(k)}>
+                <label className="check"><input type="checkbox" checked={r.on} onChange={(e) => set(r.id, { on: e.target.checked })} /> <b>{nameOf(k)}</b><em>{r.known ? ' schon eingetragen' : r.same ? ` gleiche Minute${r.time ? ` (${r.time})` : ''}` : ' bitte prüfen'}</em></label>
                 <div className="nutri">
                   <label className="field">{k === 'rr' ? 'Oberer Wert' : unitOf(k, mmol)}<input inputMode="decimal" autoComplete="off" value={r.text} aria-invalid={wrong} onChange={(e) => set(r.id, { text: e.target.value })} /></label>
                   {k === 'rr' && <label className="field">Unterer Wert<input inputMode="decimal" autoComplete="off" value={r.text2} aria-invalid={wrong} onChange={(e) => set(r.id, { text2: e.target.value })} /></label>}

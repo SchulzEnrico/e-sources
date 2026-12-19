@@ -45,11 +45,11 @@ const Ticks = ({ days }: { days: S.Col[] }) => { const step = Math.max(1, Math.c
  * A373 (F5): `aim` = Mindest-Soll je Tag, `limit` = Grenze je Tag. Tage mit erreichtem Soll bekommen einen Haken; blass werden Tage nur bei einem
  * eigenen Ziel (`pale`, wie seit A358) – nie beim offiziellen Standard. Über einer Grenze Bernstein (abschaltbar mit `calm`), immer mit Linie und Wort.
  */
-export function DayChart({ chart, cols: days, aim, limit, pale = true, calm, say, each, range }: { chart: S.Chart; cols: S.Col[]; aim?: number; limit?: number; pale?: boolean; calm?: boolean; /** Wort zur Linie, z. B. „Soll (DGE)“ */ say?: string; each?: string; range?: ReturnType<typeof scale> }) {
+export function DayChart({ chart, cols: days, aim, limit, pale = true, calm, say, each, range, mark }: { chart: S.Chart; cols: S.Col[]; aim?: number; limit?: number; pale?: boolean; calm?: boolean; /** Wort zur Linie, z. B. „Soll (DGE)“ */ say?: string; each?: string; range?: ReturnType<typeof scale>; /** A395 (G9): neutrale gestrichelte Linie ohne Haken, z. B. Zielgewicht */ mark?: { v: number; say: string } }) {
   const month = days.some((d) => d.at.length > 1);
   const c = month ? { ...chart, values: S.perCol(days, chart.values) } : chart;
   const line = aim ?? limit;
-  const { lo, hi, marks } = range ?? scale(line ? { ...c, values: [...c.values, line] } : c);
+  const { lo, hi, marks } = range ?? scale(line || mark ? { ...c, values: [...c.values, ...(line ? [line] : []), ...(mark ? [mark.v] : [])] } : c);
   const pick = usePick(days, (i) => c.values[i] != null);
   const y = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const x = (i: number) => ((i + 0.5) / days.length) * 100;
@@ -58,12 +58,13 @@ export function DayChart({ chart, cols: days, aim, limit, pale = true, calm, say
   const pts = c.values.flatMap((n, i) => (n === null ? [] : [[x(i), 100 - y(n)] as const]));
   return (
     <figure className="chart">
-      <figcaption><b>{c.name}{month ? <small className="soft">Tagesschnitt je Monat</small> : null}{line ? <small className="soft">Linie: {say ?? 'dein Ziel'}, {limit ? 'höchstens' : 'mindestens'} {c.show(line).replace(/\.$/, '')}{limit ? '. Darüber mit Ausrufezeichen' : '. Erreicht mit Haken'}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
+      <figcaption><b>{c.name}{month ? <small className="soft">Tagesschnitt je Monat</small> : null}{line ? <small className="soft">Linie: {say ?? 'dein Ziel'}, {limit ? 'höchstens' : 'mindestens'} {c.show(line).replace(/\.$/, '')}{limit ? '. Darüber mit Ausrufezeichen' : '. Erreicht mit Haken'}</small> : null}{mark && !line ? <small className="soft">Gestrichelt: {mark.say}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
       <div className="plot">
         <div className="plot__y" aria-hidden="true">{marks.map((m) => <span key={m} style={{ bottom: `${y(m)}%` }}>{(c.axis ?? c.show)(m)}</span>)}</div>
         <div className="plot__in" {...pick.props} aria-label={`${c.name}. Mit den Pfeiltasten ${each ?? (month ? 'Monat für Monat' : 'Tag für Tag')}.`} aria-valuetext={read}>
           {marks.map((m) => <i key={m} className="plot__line" style={{ bottom: `${y(m)}%` }} />)}
           {line ? <i className={limit ? 'plot__aim plot__aim--limit' : 'plot__aim'} style={{ bottom: `${y(line)}%` }} /> : null}
+          {mark && !line ? <i className="plot__aim" style={{ bottom: `${y(mark.v)}%` }} /> : null}
           {pick.i >= 0 && <i className="plot__at" style={{ left: `${(pick.i / days.length) * 100}%`, width: `${100 / days.length}%` }} />}
           {c.kind === 'bar'
             ? c.values.map((n, i) => (n ? <i key={days[i]!.key} className={`plot__bar${aim && n < aim && pale ? ' is-part' : ''}${aim && n >= aim ? ' is-done' : ''}${limit && n > limit ? ` is-over${calm ? ' is-calm' : ''}` : ''}`} style={{ left: `${x(i)}%`, height: `${y(n)}%`, width: `min(24px, ${72 / days.length}%)` }} /> : null))

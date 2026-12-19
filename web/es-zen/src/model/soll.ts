@@ -18,7 +18,7 @@ import { type Clash, clashOf, plusDays, praxisName, CLARIFY } from './meds';
 import { isCalm } from './stats';
 import { WORK_SOURCES, workDay } from './work';
 import { de } from './units';
-import { ENERGY_ON, ENERGY_SOURCE, byEnergy, goalOf, inHalt } from './energy';
+import { ALIGN_SOURCES, ENERGY_ON, ENERGY_SOURCE, type EnergySet, PROTEIN, aimOf, byEnergy, goalOf, inHalt } from './energy';
 
 export type { SollId } from './sollData';
 export const SOLL_SOURCES = {
@@ -43,14 +43,21 @@ export const STANDARDS: Partial<Record<SollId, Std>> = {
   salz: { v: 6, max: true, source: SOLL_SOURCES.salz, say: 'Bis 6 g Speisesalz am Tag ist der Orientierungswert der DGE für Erwachsene.' },
   schlaf: { v: 420, source: SOLL_SOURCES.schlaf, say: 'Erwachsene sollten regelmäßig 7 Stunden oder mehr schlafen (AASM und SRS, für 18 bis 60 Jahre).' },
 };
-/** Eiweiß hängt vom Gewicht ab: 0,8 g je kg (19 bis unter 65), ab 65 Jahren 1,0 g je kg (DGE). Ohne Gewicht kein Standard. */
-export function eiweissStd(p: Pick<D.Profile, 'base'>, year = new Date().getFullYear()): Std | null {
+/**
+ * Eiweiß hängt vom Gewicht ab: 0,8 g je kg (19 bis unter 65), ab 65 Jahren 1,0 g je kg (DGE). Ohne Gewicht kein Standard.
+ * A395 (Doc A395 G5/G6): beim Abnehmen 1,0 g je kg (ernaehrung.de), bei „Muskeln aufbauen“ 1,4 g je kg (ISSN) – jeweils mit eigener Quelle.
+ */
+export function eiweissStd(p: Pick<D.Profile, 'base'> & { energy?: EnergySet; soll?: D.Profile['soll'] }, year = new Date().getFullYear()): Std | null {
   const kg = p.base.weights.at(-1)?.kg; if (!kg) return null;
   const old = !!p.base.birthYear && year - p.base.birthYear >= 65; const per = old ? 1 : 0.8;
-  return { v: Math.round(kg * per), source: SOLL_SOURCES.eiweiss, say: `${de(per)} g Eiweiß je kg Körpergewicht am Tag empfiehlt die DGE ${old ? 'ab 65 Jahren' : 'Erwachsenen bis 64'} – bei deinem letzten Gewicht (${de(kg)} kg) rund ${de(Math.round(kg * per))} g.` };
+  const aim = ENERGY_ON && p.energy?.aim ? aimOf(p, D.dayKey(new Date())) : 'halten';
+  const g = (x: number) => de(Math.round(kg * x));
+  if (aim === 'muskel') return { v: Math.round(kg * PROTEIN.muskel), source: ALIGN_SOURCES.muskel, say: `Zum Muskelaufbau ${de(PROTEIN.muskel)} g Eiweiß je kg am Tag (ISSN: 1,4 bis 2,0 g für Trainierende, unterer Rand) – bei deinem letzten Gewicht (${de(kg)} kg) rund ${g(PROTEIN.muskel)} g.` };
+  if (aim === 'ab' && PROTEIN.ab > per) return { v: Math.round(kg * PROTEIN.ab), source: ALIGN_SOURCES.ab, say: `Beim Abnehmen ${de(PROTEIN.ab)} g Eiweiß je kg am Tag, damit Muskeln bleiben (0,8 bis 1,0 g) – bei deinem letzten Gewicht (${de(kg)} kg) rund ${g(PROTEIN.ab)} g.` };
+  return { v: Math.round(kg * per), source: SOLL_SOURCES.eiweiss, say: `${de(per)} g Eiweiß je kg Körpergewicht am Tag empfiehlt die DGE ${old ? 'ab 65 Jahren' : 'Erwachsenen bis 64'} – bei deinem letzten Gewicht (${de(kg)} kg) rund ${g(per)} g.` };
 }
 /** Der Standard für ein Profil (beim Eiweiß abhängig vom Gewicht) */
-export const stdOf = (p: Pick<D.Profile, 'base'>, id: SollId): Std | null => (id === 'eiweiss' ? eiweissStd(p) : STANDARDS[id] ?? null);
+export const stdOf = (p: Pick<D.Profile, 'base'> & { energy?: EnergySet; soll?: D.Profile['soll'] }, id: SollId): Std | null => (id === 'eiweiss' ? eiweissStd(p) : STANDARDS[id] ?? null);
 /** Nur ärztlich festlegbar: kein Standard, kein eigenes Ziel (Stufe 2) */
 export const ARZT_ONLY: SollId[] = ENERGY_ON ? ['gewicht'] : ['kcal', 'gewicht']; // A393: Energie mit Stufe 2 (energy.ts)
 const NUT: SollId[] = ['ballast', 'salz', 'eiweiss', 'kcal'];

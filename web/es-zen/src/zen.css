@@ -500,3 +500,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* A386: Werte aus Bild – jede Zeile ein Vorschlag „bitte prüfen“ */
 .vitread { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; } .vitread__row { padding: 12px 14px; border-radius: 14px; border: 2px solid var(--accent-ink); } .vitread__row .check em { font-style: normal; font-size: 14px; color: var(--accent-ink); margin-left: 6px; } .vitread__row .nutri { margin-top: 8px; } .vitread__row .movevit__when { align-items: center; margin-top: 8px; } .vitread__row .hint { margin-top: 8px; overflow-wrap: anywhere; }
 .vitread__paste { display: grid; gap: 10px; margin-top: 12px; } .vitread__paste textarea { width: 100%; min-height: 96px; resize: vertical; }
+/* A388: Werte aus Health – schon Eingetragenes gedämpft, „Einfügen“ nach dem Zurückkommen hervorgehoben */
+.vitread__row.is-known { border-color: var(--line); } .vitread__row.is-known .check em { color: var(--muted); }
+.vitread__health { display: grid; gap: 10px; } .vitread__short { flex-wrap: wrap; } .vitread__short small { flex-basis: 100%; font-size: 13px; font-weight: 400; }
+.vitread__short.is-next { box-shadow: var(--raised-sm), 0 0 0 3px rgba(var(--accent-rgb), 0.8); } .vitread__back { margin: 0; }

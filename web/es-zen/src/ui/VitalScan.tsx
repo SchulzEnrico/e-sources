@@ -10,11 +10,11 @@ import { update } from '../model/store';
 import { de, typedNumber } from '../model/units';
 import * as V from '../model/vitals';
 import { type Found, GEWICHT, type ReadKind, readVitals } from '../model/vitalRead';
-import { SHORT_HEAD, VITALS_HASH, readPasted, textOfLink } from '../model/vitalLink';
+import { SHORTCUT_NAME, SHORT_HEAD, VITALS_HASH, knownIn, markPending, readPasted, shortcutUrl, textOfLink } from '../model/vitalLink';
 import { Sheet } from './Sheet';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
-interface Row { id: string; on: boolean; kind: ReadKind; text: string; text2: string; when: string; day: string; time: string; line: string }
+interface Row { id: string; on: boolean; /** A388: steht schon so im Profil */ known: boolean; kind: ReadKind; text: string; text2: string; when: string; day: string; time: string; line: string }
 const nameOf = (k: ReadKind) => (k === 'gewicht' ? 'Gewicht' : V.kindOf(k).name);
 const unitOf = (k: ReadKind, mmol?: boolean) => (k === 'gewicht' ? 'kg' : V.unitOf(V.kindOf(k), mmol));
 
@@ -30,22 +30,33 @@ function valueOf(r: Row, mmol?: boolean): { v: number; v2?: number } | null {
   return d !== null && d < f ? { v: f, v2: Math.round(d) } : null;
 }
 
-export const SHORT_BTN = 'Werte vom Kurzbefehl einfügen';
-export function VitalScan(props: { profile: D.Profile; day: string; today: string; /** A387: Text aus einem Link `#werte=…` */ seed?: string; onClose: () => void; onSaved: (id: string) => void }) {
+export const SHORT_BTN = 'Einfügen';
+export const HEALTH = 'Werte aus Health';
+export const GET_BTN = 'Werte aus Health holen';
+/** A388: Kurzbefehl „ES-zen Werte“ starten; beim Zurückkommen öffnet App.tsx „Werte aus Health“ von selbst */
+export function runShortcut() { markPending(Date.now()); window.location.href = shortcutUrl(); }
+
+/**
+ * A386/A388: „Werte aus Bild“ (Screenshot, Foto) und „Werte aus Health“ (Kurzbefehl, Zwischenablage, Link) – dasselbe Fenster,
+ * je nach `health` mit anderen Knöpfen oben. `back`: gerade vom Kurzbefehl zurück, „Einfügen“ ist hervorgehoben.
+ */
+export function VitalScan(props: { profile: D.Profile; day: string; today: string; /** A387: Text aus einem Link `#werte=…` */ seed?: string; health?: boolean; back?: boolean; onClose: () => void; onSaved: (id: string) => void }) {
   const { profile: p, today } = props; const mmol = p.body?.mmol;
   const shot = useRef<HTMLInputElement>(null); const pick = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [rows, setRows] = useState<Row[]>([]); const [done, setDone] = useState(false);
   const [paste, setPaste] = useState<string | null>(null); // Feld zum Einfügen, wenn der Browser die Zwischenablage nicht hergibt
   const show = (found: Found[], from = '') => {
     setDone(false);
-    setRows(found.map((f) => ({ id: D.newId(), on: true, kind: f.kind, text: de(f.kind === 'gewicht' ? f.v : V.toShown(f.kind, f.v, mmol)), text2: f.v2 === undefined ? '' : String(f.v2), when: f.when ?? '', day: f.day ?? props.day, time: f.time ?? '', line: `${from}${f.line}` })));
+    const vit = p.vitals ?? [];
+    setRows(found.map((f) => { const known = knownIn(vit, p.base.weights, { ...f, day: f.day ?? props.day }); return { id: D.newId(), on: !known, known, kind: f.kind, text: de(f.kind === 'gewicht' ? f.v : V.toShown(f.kind, f.v, mmol)), text2: f.v2 === undefined ? '' : String(f.v2), when: f.when ?? '', day: f.day ?? props.day, time: f.time ?? '', line: `${from}${f.line}` }; }));
+    return found.filter((f) => knownIn(vit, p.base.weights, { ...f, day: f.day ?? props.day })).length;
   };
   // A387: Text vom Kurzbefehl (Zwischenablage, Feld oder Link) – erst das feste Format, sonst wie ein Bild gelesen
   const take = (text: string, how: 'link' | 'paste') => {
     const { found, strict } = readPasted(text, today);
-    show(found, strict ? 'Kurzbefehl: ' : 'Eingefügt: ');
+    const old = show(found, strict ? 'Kurzbefehl: ' : 'Eingefügt: '); const neu = found.length - old;
     setPaste(null);
-    setMsg(found.length ? `${found.length} ${found.length === 1 ? 'Wert' : 'Werte'} ${how === 'link' ? 'vom Kurzbefehl' : 'aus dem Text'}. Bitte mit Apple Health vergleichen, bevor du einträgst.` : 'In dem Text war kein Wert sicher zu lesen. Jede Zeile braucht Bezeichnung, Wert und Zeit, getrennt mit „;“ – zum Beispiel „Herzfrequenz; 72; 18.12.2026 20:15“.');
+    setMsg(found.length ? `${found.length} ${found.length === 1 ? 'Wert' : 'Werte'} ${how === 'link' || strict ? 'vom Kurzbefehl' : 'aus dem Text'}${old ? `: ${neu} neu, ${old} schon eingetragen (nicht ausgewählt)` : ''}. Bitte mit Apple Health vergleichen, bevor du einträgst.` : 'In dem Text war kein Wert sicher zu lesen. Jede Zeile braucht Bezeichnung, Wert und Zeit, getrennt mit „;“ – zum Beispiel „Herzfrequenz; 72; 18.12.2026 20:15“.');
   };
   useEffect(() => { if (props.seed) take(props.seed, 'link'); }, [props.seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const fromClip = async () => {
@@ -87,15 +98,22 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
   };
   const n = chosen.length;
   return (
-    <Sheet place="Werte aus Bild" title="Werte aus Bild" sub="Screenshot, Foto vom Messgerät oder Kurzbefehl" onClose={props.onClose}
+    <Sheet place={props.health ? HEALTH : 'Werte aus Bild'} title={props.health ? HEALTH : 'Werte aus Bild'} sub={props.health ? `Vom Kurzbefehl „${SHORTCUT_NAME}“ auf dem iPhone` : 'Screenshot oder Foto vom Messgerät'} onClose={props.onClose}
       foot={rows.length > 0 && <button type="button" className="go" aria-disabled={bad || !n} onClick={save}>{done ? 'Eingetragen ✓' : n ? `${n} ${n === 1 ? 'Wert' : 'Werte'} eintragen` : 'Nichts ausgewählt'}</button>}>
       <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void read(e)} />
       <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => void read(e)} />
-      <div className="adds vitread__pick" role="group" aria-label="Bild wählen">
-        <button type="button" className="add" aria-busy={busy} onClick={() => !busy && pick.current?.click()}><Icon name="image" size={22} /><span><b>{busy ? 'Wird gelesen …' : 'Screenshot oder Bild wählen'}</b><small>Zum Beispiel aus Apple Health: Wert mit Bezeichnung und Uhrzeit im Bild</small></span></button>
-        <button type="button" className="btn btn--wide" onClick={() => !busy && shot.current?.click()}><Icon name="catPhoto" size={18} /> Messgerät fotografieren</button>
-        <button type="button" className="btn btn--wide vitread__short" onClick={() => void fromClip()}><Icon name="copy" size={18} /> {SHORT_BTN}</button>
-      </div>
+      {props.health ? (
+        <div className="adds vitread__health" role="group" aria-label={HEALTH}>
+          {props.back && !rows.length && <p className="looked vitread__back" role="status">Zurück vom Kurzbefehl. Die Werte liegen in der Zwischenablage – tippe auf „{SHORT_BTN}“.</p>}
+          <button type="button" className={`btn btn--wide vitread__short${props.back && !rows.length ? ' is-next' : ''}`} autoFocus={props.back} onClick={() => void fromClip()}><Icon name="copy" size={18} /> {SHORT_BTN}<small className="soft">Werte aus der Zwischenablage lesen</small></button>
+          <button type="button" className="add vitread__get" onClick={runShortcut}><Icon name="pulse" size={22} /><span><b>{GET_BTN}</b><small>Startet den Kurzbefehl „{SHORTCUT_NAME}“. Danach oben links mit „◀ ES-zen“ zurück und „{SHORT_BTN}“ tippen.</small></span></button>
+        </div>
+      ) : (
+        <div className="adds vitread__pick" role="group" aria-label="Bild wählen">
+          <button type="button" className="add" aria-busy={busy} onClick={() => !busy && pick.current?.click()}><Icon name="image" size={22} /><span><b>{busy ? 'Wird gelesen …' : 'Screenshot oder Bild wählen'}</b><small>Zum Beispiel aus Apple Health: Wert mit Bezeichnung und Uhrzeit im Bild</small></span></button>
+          <button type="button" className="btn btn--wide" onClick={() => !busy && shot.current?.click()}><Icon name="catPhoto" size={18} /> Messgerät fotografieren</button>
+        </div>
+      )}
       {paste !== null && (
         <div className="vitread__paste">
           <label className="field">Text vom Kurzbefehl hier einfügen<textarea rows={4} autoFocus value={paste} placeholder={`${SHORT_HEAD}\nHerzfrequenz; 72; 18.12.2026 20:15`} onChange={(e) => setPaste(e.target.value)} /></label>
@@ -111,8 +129,8 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
             const rate = r.on && val && k !== 'gewicht' ? V.ratingWord(V.rate(p, { kind: k, v: val.v, v2: val.v2, when: r.when || undefined })) : '';
             const hasW = k === 'gewicht' && p.base.weights.some((w) => w.day === r.day);
             return (
-              <li key={r.id} className="vitread__row is-check" data-fb="Wert aus Bild" role="group" aria-label={nameOf(k)}>
-                <label className="check"><input type="checkbox" checked={r.on} onChange={(e) => set(r.id, { on: e.target.checked })} /> <b>{nameOf(k)}</b><em> bitte prüfen</em></label>
+              <li key={r.id} className={`vitread__row is-check${r.known ? ' is-known' : ''}`} data-fb="Wert aus Bild" role="group" aria-label={nameOf(k)}>
+                <label className="check"><input type="checkbox" checked={r.on} onChange={(e) => set(r.id, { on: e.target.checked })} /> <b>{nameOf(k)}</b><em>{r.known ? ' schon eingetragen' : ' bitte prüfen'}</em></label>
                 <div className="nutri">
                   <label className="field">{k === 'rr' ? 'Oberer Wert' : unitOf(k, mmol)}<input inputMode="decimal" autoComplete="off" value={r.text} aria-invalid={wrong} onChange={(e) => set(r.id, { text: e.target.value })} /></label>
                   {k === 'rr' && <label className="field">Unterer Wert<input inputMode="decimal" autoComplete="off" value={r.text2} aria-invalid={wrong} onChange={(e) => set(r.id, { text2: e.target.value })} /></label>}
@@ -137,7 +155,7 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
  * Öffnet der Kurzbefehl ES-zen mit `#werte=…`, landet das in Safari. Die Adresse samt Werten wird sofort aus der Adresszeile
  * genommen (`replaceState`); ob Safari sie in seinem Verlauf behält, liegt nicht bei ES-zen (Datenschutz nennt das). Gibt es hier ein Profil, öffnet sich „Werte aus Bild“
  * mit den Zeilen „bitte prüfen“. Sonst (Safari und die App vom Home-Bildschirm haben auf iPhone/iPad getrennte Speicher, KT4):
- * Link kopieren und in der App unter Körper › „Werte aus Bild“ › „Werte vom Kurzbefehl einfügen“. Nichts geht ins Netz.
+ * Link kopieren und in der App oben „Werte aus Health“ › „Einfügen“ (A388). Nichts geht ins Netz.
  */
 export function useVitalLink(): [string | null, () => void] {
   const [v, setV] = useState<string | null>(null);
@@ -164,11 +182,21 @@ export function VitalLinkSheet(props: { text: string; onClose: () => void }) {
       <button type="button" className="shoot" autoFocus data-fb="Werte-Link: App" onClick={() => void toApp()}><Icon name="copy" size={26} /><span><b>{VITAL_TO_APP}</b><small>Kopiert die Werte, damit du sie in der App einfügen kannst</small></span></button>
       <ol className="steps" aria-label="So geht es weiter">
         <li data-done={copied === 'ok' || undefined}><b>1</b> <span>Werte kopieren{copied === 'ok' ? ' ✓' : ''}</span></li>
-        <li><b>2</b> <span>ES-zen vom Home-Bildschirm öffnen › Körper › „Werte aus Bild“ › „{SHORT_BTN}“</span></li>
+        <li><b>2</b> <span>ES-zen vom Home-Bildschirm öffnen › oben „{HEALTH}“ › „{SHORT_BTN}“</span></li>
       </ol>
       {copied && copied !== 'ok' && <p className="took" role="status">{copied}</p>}
       <p className="hint hint--left soft">Tipp: Lässt der Kurzbefehl die Werte gleich kopieren, statt ES-zen in Safari zu öffnen, entfällt dieser Umweg.</p>
       <button type="button" className="btn btn--wide btn--quiet" onClick={props.onClose}><Icon name="close" size={18} /> Schließen</button>
     </Sheet>
+  );
+}
+
+/** A388: Knopf ganz oben auf jeder Seite, neben „Synchronisieren“ und „Strichcode“ */
+export function HealthBar(props: { onOpen: () => void }) {
+  return (
+    <div className="syncbar scanbar healthbar" data-fb="Werte aus Health übergeordnet">
+      <button type="button" className="btn" onClick={props.onOpen}><Icon name="pulse" size={20} /> {HEALTH}</button>
+      <p>Puls und Blutsauerstoff vom Kurzbefehl – prüfen, dann eintragen</p>
+    </div>
   );
 }

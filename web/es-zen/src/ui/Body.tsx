@@ -15,7 +15,7 @@ const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.edi
 const setBody = (id: string, b: Partial<V.Body>) => edit(id, (p) => { const body = Object.fromEntries(Object.entries({ ...p.body, ...b }).filter(([, v]) => v !== undefined)) as V.Body; return { ...p, body: Object.keys(body).length ? body : undefined }; });
 const when = (d: string, today: string) => (d === today ? 'heute' : D.dayName(d, today, false));
 
-export function BodyTiles(props: { profile: D.Profile; today: string; day: string; onOpen: (k: V.VitalId | 'gewicht') => void; onSetup: () => void; /** A375 (M8): Medikamente und ärztliche Empfehlungen */ onArzt?: () => void; /** A386: Werte aus Screenshot oder Foto */ onScan?: () => void }) {
+export function BodyTiles(props: { profile: D.Profile; today: string; day: string; onOpen: (k: V.VitalId | 'gewicht') => void; onSetup: () => void; /** A375 (M8): Medikamente und ärztliche Empfehlungen */ onArzt?: () => void; /** A386: Werte aus Screenshot oder Foto */ onScan?: () => void; /** A388: Werte aus Health (Kurzbefehl), auf gleicher Ebene */ onHealth?: () => void }) {
   const { profile: p, today } = props;
   const last = (k: V.VitalId | 'gewicht'): string => {
     if (k === 'gewicht') { const w = p.base.weights.at(-1); return w ? `${de(w.kg)} kg, ${when(w.day, today)}` : ''; }
@@ -30,6 +30,7 @@ export function BodyTiles(props: { profile: D.Profile; today: string; day: strin
       {!list.length && <p className="hint">Wähle unten aus, welche Werte du messen kannst.</p>}
       <div className="adds" role="group" aria-label="Körperwerte einstellen">
         {props.onArzt && <button type="button" className="add" onClick={props.onArzt}><Icon name="catHealth" size={22} /><span><b>Medikamente und ärztliche Empfehlungen</b><small>Einnahmeplan, Praxen, Werte und Empfehlungen</small></span></button>}
+        {props.onHealth && <button type="button" className="add" onClick={props.onHealth}><Icon name="pulse" size={22} /><span><b>Werte aus Health</b><small>Puls und Blutsauerstoff vom Kurzbefehl „ES-zen Werte“</small></span></button>}
         {props.onScan && <button type="button" className="add" onClick={props.onScan}><Icon name="image" size={22} /><span><b>Werte aus Bild</b><small>Screenshot aus Apple Health oder Foto vom Messgerät</small></span></button>}
         <button type="button" className="add" onClick={props.onSetup}><Icon name="pulse" size={22} /><span><b>Werte auswählen</b><small>Blutdruck, Temperatur, Blutzucker und mehr, dazu eigene Grenzen</small></span></button>
       </div>

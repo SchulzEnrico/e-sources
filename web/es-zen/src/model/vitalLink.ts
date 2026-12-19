@@ -11,6 +11,7 @@
  *   Blutdruck diastolisch; 82; 18.12.2026 08:00
  *   Gewicht; 81,4 kg; 18. Dezember 2026 um 07:00
  */
+import { keep } from './keep';
 import { kindOf } from './vitals';
 import { type Found, GEWICHT, NOT_A_VALUE, type ReadKind, dayIn, readVitals, timeIn } from './vitalRead';
 
@@ -107,7 +108,8 @@ export function readShortcut(text: string, today: string): Found[] {
     const d = halves.find((h) => h.k === 'dia' && h.day === s.day && h.time === s.time && h.v < s.v);
     if (d && s.time && inKind('rr', s.v)) put({ kind: 'rr', v: s.v, v2: d.v, line: `${s.line.slice(0, 38)} · ${d.line.slice(0, 38)}`, ...(s.day ? { day: s.day } : {}), time: s.time });
   }
-  return [...out.values()].sort((a, b) => `${a.day ?? ''}${a.time ?? ''}`.localeCompare(`${b.day ?? ''}${b.time ?? ''}`)).slice(0, ROWS_MAX);
+  // A388: Bei mehr als ROWS_MAX Messungen bleiben die neuesten (vorher die ältesten)
+  return [...out.values()].sort((a, b) => `${a.day ?? ''}${a.time ?? ''}`.localeCompare(`${b.day ?? ''}${b.time ?? ''}`)).slice(-ROWS_MAX);
 }
 
 /** Eingefügter Text oder Link: erst das feste Format, sonst wie ein Bild gelesen (z. B. aus Apple Health kopiert) */
@@ -115,4 +117,29 @@ export function readPasted(s: string, today: string): { found: Found[]; strict: 
   const text = textOfLink(s) ?? s.slice(0, TEXT_MAX);
   const strict = readShortcut(text, today);
   return strict.length ? { found: strict, strict: true } : { found: readVitals([text], today), strict: false };
+}
+
+// ---------------------------------------------------------------- A388: Kurzbefehl aus ES-zen starten, Doppelte erkennen
+
+/** Name des Kurzbefehls aus dem Handbuch (Kap. 15) – so muss er in der Kurzbefehle-App heißen */
+export const SHORTCUT_NAME = 'ES-zen Werte';
+export const shortcutUrl = (name = SHORTCUT_NAME) => `shortcuts://run-shortcut?name=${encodeURIComponent(name)}`;
+/** Merker „Kurzbefehl gerade gestartet“: Kommt ES-zen innerhalb dieser Zeit zurück, öffnet sich „Werte aus Health“ von selbst */
+export const PENDING_KEY = 'esource.zen.short.v1';
+export const PENDING_MS = 10 * 60_000;
+type Store = { get: (k: string) => string | null; set: (k: string, v: string) => void; remove: (k: string) => void };
+const box = (): Store | null => keep; // über keep.ts: als Gast nur im Arbeitsspeicher
+export function markPending(now: number, st: Store | null = box()) { try { st?.set(PENDING_KEY, String(now)); } catch { /* ohne Speicher: dann eben nicht von selbst */ } }
+/** true = der Kurzbefehl wurde vor kurzem aus ES-zen gestartet; der Merker wird dabei gelöscht */
+export function takePending(now: number, st: Store | null = box()): boolean {
+  try {
+    const t = Number(st?.get(PENDING_KEY) ?? ''); if (!t) return false;
+    st?.remove(PENDING_KEY); return now >= t && now - t <= PENDING_MS;
+  } catch { return false; }
+}
+
+/** Steht dieser Wert schon so im Profil? (gleiche Art, Tag, Uhrzeit, Wert) – dann „schon eingetragen“, nicht vorgewählt */
+export function knownIn(vitals: readonly { kind: string; day: string; time?: string; v: number; v2?: number }[], weights: readonly { day: string; kg: number }[], f: Found): boolean {
+  if (f.kind === 'gewicht') return weights.some((w) => w.day === f.day && Math.abs(w.kg - f.v) < 0.05);
+  return vitals.some((x) => x.kind === f.kind && x.day === f.day && (x.time ?? '') === (f.time ?? '') && Math.abs(x.v - f.v) < 0.05 && (f.v2 === undefined || x.v2 === f.v2));
 }

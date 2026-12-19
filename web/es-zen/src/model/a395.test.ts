@@ -110,7 +110,7 @@ describe('A395 Tabelle und Rad (Enrico 16:06)', () => {
 describe('A395 Training oben (Enrico 16:08)', () => {
   it('Seiten-Rad rechts mit Training nach Eintragen, Zeitraum-Rad links (A395 16:39)', () => {
     expect(app).toMatch(/PAGES[^=]*= \[\{ id: 'tag', name: 'Eintragen' \}, \{ id: 'train', name: 'Training' \}, \{ id: 'books', name: 'Workbooks' \}, \{ id: 'over', name: 'Überblick' \}\]/);
-    expect(app).toMatch(/if \(id === 'train'\) \{ setTrainTick[^}]*setOpen\(\{ kind: 'train', plan: TR\.currentPlan\(profile\)\?\.id \}\)/);
+    expect(app).toMatch(/if \(id === 'train'\) \{ setTrainTick\(\(n\) => n \+ 1\); setOpen\(\{ kind: 'train' \}\);/); // A395 16:52: erst Workout wählen
     expect(app).toContain('className="mains__span"'); expect(app).toContain('className="mains__pages"');
   });
   it('Synchronisieren und Health im Menü, nicht mehr oben (16:39); Alkohol nicht auf „Eintragen“ (16:40)', () => {
@@ -126,5 +126,18 @@ describe('A395 leerer Plan (Enrico 16:22)', () => {
     const p = { train: { plans: [a, b, c], sessions: [{ id: 's', plan: 'c', planName: 'Alt', day: '2026-12-06', done: [], created: 1 }] } } as unknown as Parameters<typeof TR.emptyPlans>[0];
     expect(TR.emptyPlans(p).map((x) => x.id)).toEqual(['a']);
     expect(train).toContain('T.emptyPlans(p)');
+  });
+});
+
+import * as ST from './stats';
+import * as D from './data';
+describe('A395 Training im Überblick (Enrico 16:52)', () => {
+  const mk = () => { const s0 = D.addProfile(D.EMPTY, 'Probe', { kenn: { color: 1 }, accent: '#64a970' }, []); return D.editProfile(s0, s0.active!, (p) => ({ ...p, train: { plans: [{ id: 'a', name: 'Startplan', ex: [{ id: 'x', name: 'Liegestütz', count: 'wdh' }], created: 1 }], sessions: [{ id: 's', plan: 'a', planName: 'Startplan', day: '2026-12-06', done: [{ ex: 'x', name: 'Liegestütz', count: 'wdh', v: [10] }], created: 1 }] } } as D.Profile)); };
+  const week = Array.from({ length: 7 }, (_, i) => D.addDays('2026-12-19', i - 6));
+  it('ohne Training im Zeitraum: Karte mit dem letzten Training, nur im Überblick', () => {
+    const s = mk(); const p = s.profiles[0]!;
+    const x = ST.sections(s, p, week, (c) => c === 'training').find((y) => y.id === 'training')!;
+    expect(x.recent).toBe(true); expect(x.plans).toEqual(['a']); expect(x.facts[0]).toContain('Zuletzt am 6.12.');
+    expect(ST.sections(s, p, week, (c) => c === 'training', true).find((y) => y.id === 'training')?.recent).toBeUndefined();
   });
 });

@@ -269,7 +269,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
         {/* A395 (Enrico 16:39): Seiten als Umschalt-Rad rechts, Zeitraum links daneben. „Training“ ist keine Seite: es öffnet „Training heute“, das Rad bleibt auf der Seite */}
         <div className="mains__row">
           {main !== 'books' && <div className="mains__span"><ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} /></div>}
-          <div className="mains__pages" data-page={main} data-name={MAINS.find((m) => m.id === main)!.name}><ModeDial key={`${main}-${trainTick}`} bare label="Seite" options={PAGES} value={main} onChange={(id) => { if (id === 'train') { setTrainTick((n) => n + 1); setOpen({ kind: 'train', plan: TR.currentPlan(profile)?.id }); } else goMain(id); }} /></div>
+          <div className="mains__pages" data-page={main} data-name={MAINS.find((m) => m.id === main)!.name}><ModeDial key={`${main}-${trainTick}`} bare label="Seite" options={PAGES} value={main} onChange={(id) => { if (id === 'train') { setTrainTick((n) => n + 1); setOpen({ kind: 'train' }); /* A395 (Enrico 16:52): erst das Workout wählen, dort auch die Tabelle */ } else goMain(id); }} /></div>
         </div>
       </div>
       <DayRings state={state} profile={profile} day={main === 'tag' ? day : today} today={today} />

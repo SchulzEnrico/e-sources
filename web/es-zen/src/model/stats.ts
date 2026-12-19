@@ -17,7 +17,7 @@ import { fuerLong } from './medLabel';
 import { HELP, type Hit, RISKY_NOTE, allHits, kindName } from './good';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 import { type Curve, curvesOf } from './vitalCurve';
-import { sessionsOf, trainLine } from './training';
+import { dayLabel, sessionsOf, trainLine } from './training';
 
 export const CATEGORIES = [
   { id: 'medikation', name: 'Medikamente' }, { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' }, { id: 'training', name: 'Training' },
@@ -92,7 +92,7 @@ export const spanText = (days: string[]): string => (days.length === 1 ? short(d
 /** `values` je Tag des Zeitraums; null = nichts eingetragen */
 export interface Chart { name: string; kind: 'bar' | 'line'; values: (number | null)[]; show: (n: number) => string; /** Achse ohne Einheit, wenn sie zu lang ist */ axis?: (n: number) => string }
 export interface DotRow { name: string; values: (number | null)[] }
-export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true; /** A389: Körperwerte als Kurve je Messung (nur Überblick) */ curves?: Curve[]; /** A392: Pläne mit Training im Zeitraum – Tabelle wie das Blatt im Überblick */ plans?: string[] }
+export interface Section { /** A395: Training ohne Eintrag im Zeitraum – Tabelle der letzten Trainings */ recent?: true; id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true; /** A389: Körperwerte als Kurve je Messung (nur Überblick) */ curves?: Curve[]; /** A392: Pläne mit Training im Zeitraum – Tabelle wie das Blatt im Überblick */ plans?: string[] }
 
 const CALM = new Set(['Meditation', 'Atemübung']);
 /** Ruhe-Aktivitäten: die Gruppe „Zur Ruhe kommen“ im Pool, ohne „Schritte am Tag“ */
@@ -236,6 +236,10 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
         charts: values.some((v) => v !== null) ? [{ name: 'Trainingsdauer am Tag', kind: 'bar', values, show: (n) => `${de(n)} Min.` }] : [],
         facts: [...(days.length > 1 ? plans.map((id) => { const x = l.filter((y) => y.plan === id); return `${x.at(-1)!.planName}: ${x.length} ${x.length === 1 ? 'Training' : 'Trainings'}`; }) : []), ...(open ? [`${open === 1 ? '1 Training' : `${open} Trainings`} ohne Dauer ${open === 1 ? 'ist' : 'sind'} in den Minuten nicht enthalten.`] : [])],
         rows: days.map((day) => ({ day, lines: l.filter((x) => x.day === day).map((x) => trainLine(x, notes)) })).filter((r) => r.lines.length) });
+    } else if (!full) {
+      // A395 (Enrico 16:52 „Im Überblick sollte man auch etwas zum Training sehen können“): ohne Training im Zeitraum das letzte – nur im Überblick, nie im Bericht
+      const last = sessionsOf(p).at(-1);
+      if (last) out.push({ id: 'training', name: 'Training', used: 0, recent: true, plans: [last.plan], charts: [], facts: [`Kein Training in diesem Zeitraum. Zuletzt am ${dayLabel(last.day)} (${last.planName}).`], rows: [] });
     }
   }
   entries('medi', isCalm, (l) => ({ charts: moves(l) }));

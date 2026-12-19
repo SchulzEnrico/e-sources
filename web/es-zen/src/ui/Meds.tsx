@@ -63,14 +63,16 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
   if (!M.medsOk(p)) return (
     <section className="consent" aria-label="Einwilligung für den Bereich Medikamente" id="arzt-meds">
       <h3>Medikamente</h3>
-      <p>Hier legst du deinen Einnahmeplan an: was, wie viel, wann und von welcher Praxis. Auf der Seite „Tag“ hakst du jede Einnahme mit einem Tippen ab.</p>
+      <p>Hier legst du deinen Einnahmeplan an: was, wie viel, wann und von welcher Praxis. Auf der Seite „Tag“ hakst du jede Einnahme mit einem Tippen ab. Unter „Etwas genommen“ trägst du auch ein, was du ohne Plan oder nur einmal nimmst, zum Beispiel Schmerzmittel, Schlafmittel oder Nasenspray.</p>
+      {p.meds?.ok && <p className="hint hint--left">Der Text ist ergänzt, deshalb fragt ES-zen noch einmal. Deine Einträge bleiben.</p>}
       <p>Das sind besonders geschützte Gesundheitsdaten. Deshalb braucht ES-zen vorher dein Ja, getrennt von den Gewohnheiten.</p>
       <ul className="plain">
-        <li><b>Was gespeichert wird:</b> Name, Art, Stärke, Menge, Uhrzeiten, seit und bis, Praxis, dein Vermerk und wann du eine Einnahme abgehakt hast. Freiwillig dazu: wofür das Mittel laut Packung, Beipackzettel oder Praxis ist, Wirkstoff, Form, Hersteller und PZN, und unter „Meine Erfahrung“ in deinen Worten, wobei es dir hilft, mit Datum. Nach Grund oder Diagnose fragt ES-zen nie.</li>
+        <li><b>Was gespeichert wird:</b> Name, Art, Stärke, Menge, Uhrzeiten, seit und bis, Praxis, dein Vermerk und wann du eine Einnahme abgehakt hast. Bei „Etwas genommen“: Art, Tag, wenn du magst Uhrzeit, Name, Stärke, Menge, „ärztlich verordnet“ und Notiz; dazu eigene Kacheln. Freiwillig dazu: wofür das Mittel laut Packung, Beipackzettel oder Praxis ist, Wirkstoff, Form, Hersteller und PZN, und unter „Meine Erfahrung“ in deinen Worten, wobei es dir hilft, mit Datum. Nach Grund oder Diagnose fragt ES-zen nie.</li>
         <li><b>Fotos:</b> Ein Foto von Packung oder Beipackzettel wird nur auf dem Gerät gelesen und nicht gespeichert.</li>
         <li><b>Wo:</b> {connOf(p.id) ? 'auf deinen Geräten, dazu verschlüsselt im Abgleich in deinem eigenen GitHub-Konto.' : 'nur auf diesem Gerät. Richtest du später den Abgleich ein, auch verschlüsselt in deinem eigenen GitHub-Konto.'}</li>
         <li><b>Wer es sieht:</b> nur du. In einen verbundenen Ordner kommt dieser Bereich nie, in Bericht und Tabellen nur, wenn du ihn dort antippst.</li>
-        <li><b>Warnung beim Mischen:</b> Sie liest dafür abgehakte Medikamente und Getränke mit Alkohol unter „Trinken“, nur für diese Warnung.</li>
+        <li><b>Warnung beim Mischen:</b> Sie liest dafür abgehakte und eingetragene Medikamente und Getränke mit Alkohol unter „Trinken“, nur für diese Warnung.</li>
+        <li><b>Einordnung:</b> Bei Schlaf- und Beruhigungsmitteln, Opioiden, Schmerzmitteln und Nasenspray zählt ES-zen die Tage und nennt Hinweise aus amtlichen Quellen – nie bei ärztlich Verordnetem.</li>
         <li><b>Zurücknehmen:</b> jederzeit hier. Dann wird nur dieser Bereich gelöscht.</li>
       </ul>
       <button type="button" className="go" onClick={() => edit(p.id, M.agreeMeds)}>Ja, Medikamente einrichten</button>

@@ -2,6 +2,8 @@
 import { Icon } from '../../../src/components/Icon';
 import { AimBoard, AimDays } from './Aims';
 import { HabitCard } from './Habits';
+import { MedRates } from './MedOnce';
+import { MEDS_PAGE } from '../model/meds';
 import { TipCard, TipSheet } from './Tips';
 import { CardHead, DayChart, DotChart, TimeChart } from './Charts';
 import { SollRow, SollSheet } from './Soll';
@@ -9,7 +11,7 @@ import * as R from '../model/soll';
 import type { SollId } from '../model/sollData';
 import { Show } from './Show';
 import { ReportSheet } from './ReportSheet';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { shut } from '../model/pin';
 import { askPin } from './Pin';
 import * as D from '../model/data';
@@ -37,6 +39,24 @@ const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Eine
 const LAST: Record<string, string> = { w: 'Letzte 7 Tage', m: 'Letzte 30 Tage', j: 'Letzte 12 Monate' };
 const wd = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
+/**
+ * A401 (Enrico 19.12. 19:03 „Beim Überblick sollen dort keine Lücken zwischen den Containern sein“): Mauerwerk – Zeilen von 2 px, jede Karte
+ * spannt so viele, wie sie hoch ist. Reihenfolge im Quelltext (und damit Tab-Folge und Vorlesen) bleibt links → rechts. Eine Spalte: normal.
+ */
+export function useMason(): (el: HTMLDivElement | null) => void {
+  const obs = useRef<ResizeObserver | null>(null); const mo = useRef<MutationObserver | null>(null);
+  return useCallback((el: HTMLDivElement | null) => {
+    obs.current?.disconnect(); mo.current?.disconnect(); if (!el || typeof ResizeObserver === 'undefined') return;
+    const fit = () => {
+      const cols = getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length;
+      for (const c of Array.from(el.children) as HTMLElement[]) c.style.gridRowEnd = cols > 1 ? `span ${Math.ceil((c.getBoundingClientRect().height + 18) / 2)}` : '';
+      el.classList.toggle('is-mason', cols > 1);
+    };
+    const ro = new ResizeObserver(() => requestAnimationFrame(fit)); obs.current = ro; ro.observe(el);
+    const watch = () => { for (const c of Array.from(el.children)) ro.observe(c); };
+    const m = new MutationObserver(() => { watch(); requestAnimationFrame(fit); }); mo.current = m; m.observe(el, { childList: true }); watch(); fit();
+  }, []);
+}
 export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void; onHelp: () => void; onTests: () => void }) {
   const [arzt, setArzt] = useState(false); // A374
   const { state, profile: p, today } = props;
@@ -58,6 +78,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
     const t = tables(state, p, days, want);
     return tableFile(t, `ES-zen_Tabellen_${days[0]}${days.length > 1 ? `_bis_${days.at(-1)}` : ''}`);
   };
+  const mason = useMason();
   return (
     <div className="pad__body over">
       <nav className="days" aria-label="Zeitraum verschieben">
@@ -78,7 +99,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
       <TipCard state={state} profile={p} day={days.at(-1)!} today={today} onSetup={() => setSetup(true)} />
       <button type="button" className="btn btn--wide" data-fb="Ärztliche Empfehlungen" onClick={() => setArzt(true)}><Icon name="catHeart" size={18} /> <span>Ärztliche Empfehlungen<small className="soft">{Object.keys(p.soll?.arzt ?? {}).length ? `${Object.keys(p.soll!.arzt!).length} eingetragen – ändern oder ergänzen` : 'Alle Werte deiner Praxis auf einmal eintragen'}</small></span></button>
       {arzt && <SollSheet arzt state={state} profile={p} today={today} onClose={() => setArzt(false)} />}
-      <div className="cards">
+      <div className="cards cards--mason" ref={mason}>
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
             <CardHead x={x} ring={((ids) => ids && (R.ringsOf(state, p, ids, days, today).length || R.openOf(p, ids).length) ? <SollRow state={state} profile={p} ids={ids} days={days} today={today} /> : undefined)(ringIds(p, x.id))} />
@@ -93,6 +114,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
             </>}
           </section>
         ))}
+        {MEDS_PAGE && <MedRates state={state} profile={p} day={days.at(-1)!} today={today} onHelp={props.onHelp} onTests={props.onTests} />}
         <HabitCard state={state} profile={p} day={days.at(-1)!} today={today} onHelp={props.onHelp} onTests={props.onTests} none={!list.length && <p className="over__none">{one ? 'An diesem Tag ist hier nichts eingetragen.' : 'In diesem Zeitraum ist hier nichts eingetragen.'}</p>} />
       </div>
       <h3 className="over__more">Auswahl und Mitnehmen</h3>

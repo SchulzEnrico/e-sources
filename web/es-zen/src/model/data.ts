@@ -141,6 +141,10 @@ export function dayName(k: string, today: string, long = true): string {
   if (k === addDays(today, -1)) return 'Gestern';
   return dayDate(k).toLocaleDateString('de-DE', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'numeric' });
 }
+/** A401: mitten im Satz – „heute“/„gestern“ klein, sonst der Tag („Training gestern“, „zuletzt Do., 17.12.“) */
+export const dayLower = (k: string, today: string, long = false): string => (k === today ? 'heute' : k === addDays(today, -1) ? 'gestern' : dayName(k, today, long));
+/** A401: „heute“, „gestern“ oder „am Freitag, 18. Dezember“ – nie „am Gestern“ */
+export const dayAt = (k: string, today: string, long = true): string => (k === today || k === addDays(today, -1) ? dayLower(k, today) : `am ${dayName(k, today, long)}`);
 /** Schlafdauer in Minuten; über Mitternacht hinweg */
 export function sleepMinutes(s: Sleep): number {
   const m = (t: string) => { const [h, n] = t.split(':').map(Number) as [number, number]; return h * 60 + n; };

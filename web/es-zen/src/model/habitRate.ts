@@ -8,7 +8,7 @@ import type * as H from './habits';
 import { type GroupId, type Habit, agreed, groupOf } from './habits';
 
 import { de } from './units';
-import { medOf, medsOk, NOT_MIXED, onceOf } from './meds';
+import { medOf, medsOk, NOT_MIXED, onceOf, onceTitle } from './meds';
 
 type S = Pick<D.State, 'foods'>;
 export interface Use { id: string; day: string; time: string; group: GroupId; name: string; /** g reiner Alkohol; null = Größe unbekannt */ g?: number | null; mg?: number; n?: number; rx?: true; /** Cannabis fast ohne THC */ cbd?: true; /** steht unter „Trinken“ */ drink?: true; /** A390: alkoholfrei laut Kennzeichnung (bis 0,5 % vol) – zählt nirgends, nur für die Warnung beim Mischen */ low?: true }
@@ -72,8 +72,17 @@ export const isCbd = (h: Pick<Habit, 'group'> & H.Weed): boolean => h.group === 
 const fromHabit = (h: Habit): Use => ({ id: h.id, day: h.day, time: h.time, group: h.group, name: h.str ? `${h.name} ${h.str}` : h.name, /* A398: Stärke gehört im Bericht zum Namen */ ...(h.n !== undefined ? { n: h.n } : {}), ...(h.rx ? { rx: true as const } : {}), ...(isCbd(h) ? { cbd: true as const } : {}), ...(h.group === 'alk' ? { g: gramsIn(h), ...(h.vol !== undefined && h.vol <= FREE_VOL ? { low: true as const } : {}) } : {}), ...(h.group === 'koff' ? { mg: (h.mg ?? 0) * (h.n ?? 1) } : {}) });
 /** Alles mit Alkohol, Koffein usw., auch Alkoholfreies. Ohne Einwilligung: nichts. */
 const allUses = (s: S, p: D.Profile): Use[] => (agreed(p) ? [...(p.habits ?? []).map(fromHabit), ...p.entries.flatMap((e) => fromEntry(s, e))] : []);
-/** Alles, was zählt – ohne Alkoholfreies (`low`, A390). Ohne Einwilligung: nichts. */
-export const usesOf = (s: S, p: D.Profile): Use[] => allUses(s, p).filter((x) => !x.low);
+/**
+ * A401 (Doc A399 MB4/MB7): einmal Genommenes aus dem Bereich „Medikamente“ – nur mit der Medikamenten-Einwilligung, ohne `NOT_MIXED`.
+ * Eigene Kennungen, deshalb nie doppelt mit den Gewohnheiten (ein umgezogener Eintrag steht nur noch hier, MB6).
+ */
+export const onceUses = (p: D.Profile): Use[] => onceOf(p).filter((x) => !NOT_MIXED.includes(x.group)).map((x): Use => ({ id: x.id, day: x.day, time: x.time, group: x.group as GroupId, name: onceTitle(x) || groupOf(x.group).name, ...(x.rx ? { rx: true as const } : {}) }));
+/** Alles, was zählt – ohne Alkoholfreies (`low`, A390). Gewohnheiten nur mit ihrer, Medikamente nur mit ihrer Einwilligung (A401). */
+export const usesOf = (s: S, p: D.Profile): Use[] => [...allUses(s, p).filter((x) => !x.low), ...onceUses(p)];
+/** A401 (Doc A399 MB4): Medikamente mit derselben ruhigen Einordnung wie bisher bei den Gewohnheiten – nie Verordnetes (`rateOf`) */
+export const MED_RATED: GroupId[] = ['benzo', 'opi', 'kombi', 'schmerz', 'nase'];
+/** Alle Medikamente aus beiden Stellen (Gewohnheiten bis zum Umzug, Bereich „Medikamente“) */
+export const medUses = (s: S, p: D.Profile): Use[] => usesOf(s, p).filter((x) => groupOf(x.group).med);
 /**
  * A375 (Doc A374, M6): Die Warnung beim Mischen liest auch abgehakte Medikamente (mit ihrer Art, z. B. Schlafmittel). Mit der Einwilligung
  * für Medikamente liest sie dafür auch Alkohol unter „Trinken“ – nur für diese Warnung, gezählt oder gespeichert wird dabei nichts.
@@ -83,8 +92,7 @@ export function mixUses(s: S, p: D.Profile): Use[] {
   if (!medsOk(p)) return allUses(s, p);
   const meds = (p.meds?.takes ?? []).filter((x) => !x.gone).flatMap((x): Use[] => { const m = medOf(p, x.med); return m && !NOT_MIXED.includes(m.group ?? '') ? [{ id: x.id, day: x.day, time: x.time, group: (m.group ?? 'med') as GroupId, name: m.name, rx: true }] : []; });
   // A400 (Doc A399 MB7): einmal Genommenes aus dem Medikamenten-Bereich – immer dabei, auch während des Umzugs aus den Gewohnheiten
-  const once = onceOf(p).filter((x) => !NOT_MIXED.includes(x.group)).map((x): Use => ({ id: x.id, day: x.day, time: x.time, group: x.group as GroupId, name: x.name || x.group, ...(x.rx ? { rx: true } : {}) }));
-  return [...(agreed(p) ? allUses(s, p) : p.entries.flatMap((e) => fromEntry(s, e)).filter((x) => x.group === 'alk')), ...meds, ...once];
+  return [...(agreed(p) ? allUses(s, p) : p.entries.flatMap((e) => fromEntry(s, e)).filter((x) => x.group === 'alk')), ...meds, ...onceUses(p)];
 }
 
 // ---------------------------------------------------------------- Mischen (feste Schutzregel, nicht abschaltbar)

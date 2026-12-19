@@ -184,6 +184,8 @@ export function untiledOf(p: Pick<Profile, 'habitSet' | 'habits'>, group: GroupI
   return recentOf(p, group, max + have.size).map(habitTitle).filter((t) => !have.has(t.toLocaleLowerCase('de'))).slice(0, max);
 }
 /** A399: Eigene Kachel mit Name und Stärke („Zopiclon 7,5 mg“) – beim Eintragen stehen beide schon da; fertige Kacheln und der Gruppenname allein nicht */
+/** A401 (MB9): vorgegebene Kachel (zieht beim Umzug nicht mit) */
+export const isPresetTile = (t: { id: string }): boolean => PRESETS.some((y) => y.id === t.id);
 export const fromOwnTile = (t: HabitTile): { name: string; str?: string } => (PRESETS.some((y) => y.id === t.id) || t.name.trim() === groupOf(t.group).name ? { name: '' } : splitStr(t.name));
 // ---------------------------------------------------------------- A399 (Enrico 19.12. 18:30): Einzelne aus „Zuletzt genommen“ entfernen
 /** Schlüssel je Gruppe und Name mit Stärke, unabhängig von Groß- und Kleinschreibung */

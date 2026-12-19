@@ -42,8 +42,8 @@ describe('A381 Sammlung (GT1, E3) – auch Essen, Getränk, Bewegung, Schlaf (En
 });
 
 describe('A381 Mittel (GT1, GT7)', () => {
-  it('Einwilligung neu erfragt (MED_CONSENT 3), der Plan bleibt', () => {
-    expect(M.MED_CONSENT).toBe(3);
+  it('Einwilligung neu erfragt (MED_CONSENT ab 3, A401: 4), der Plan bleibt', () => {
+    expect(M.MED_CONSENT).toBeGreaterThanOrEqual(3);
     const p = withMeds(); const old = D.cleanProfile({ ...p, meds: { ...p.meds, ok: { at: 5, v: 2 } } })!;
     expect(M.medsOk(old)).toBe(false); expect(old.meds!.list).toHaveLength(3);
   });

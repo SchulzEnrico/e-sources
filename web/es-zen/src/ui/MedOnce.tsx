@@ -12,29 +12,90 @@ import * as M from '../model/meds';
 import { update } from '../model/store';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
-import { MixNote, useMixUses } from './Habits';
+import * as H from '../model/habits';
+import { MixNote, Src, useMixUses, useUses } from './Habits';
 import { MedsPart } from './Meds';
 import { Sheet } from './Sheet';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 /** Was ein Antippen vorausfüllt: aus dem Plan, aus „Zuletzt genommen“ oder leer */
-export type OnceSeed = Partial<Pick<M.Once, 'group' | 'name' | 'str' | 'dose' | 'rx'>>;
+export type OnceSeed = Partial<Pick<M.Once, 'group' | 'name' | 'str' | 'dose' | 'rx'>> & { /** A401: von einer eigenen Kachel (MB9) */ tile?: string };
 
 /** Inhalt der Seite: ohne Einwilligung nur die Einwilligung (MB5), sonst Kacheln aus dem Plan und „Etwas genommen“ */
-export function MedTiles(props: { profile: D.Profile; today: string; onOnce: (seed: OnceSeed) => void; onPlan: () => void; onPrivacy: () => void }) {
+export function MedTiles(props: { state: D.State; profile: D.Profile; day: string; today: string; onOnce: (seed: OnceSeed) => void; onPlan: () => void; onPrivacy: () => void; onHelp: () => void; onTests: () => void }) {
   const p = props.profile;
   if (!M.medsOk(p)) return <MedsPart profile={p} today={props.today} onPrivacy={props.onPrivacy} />;
-  const plan = M.medsOf(p).filter((m) => M.activeOn(m, props.today));
+  const plan = M.medsOf(p).filter((m) => M.activeOn(m, props.today)); const own: M.OnceTile[] = [...M.tilesOfMeds(p), ...M.movableOf(p, H.isPresetTile).tiles.map((x) => ({ id: x.id, group: x.group as M.MedGroup, name: x.name, created: 0 }))]; // noch nicht umgezogene eigene Kacheln stehen auch hier (MB9)
   return (
     <>
+      <MoveOffer profile={p} today={props.today} />
       {plan.length > 0 && <div className="tiles" role="group" aria-label="Mittel aus deinem Plan">
         {plan.map((m) => <button key={m.id} type="button" className="tile" data-fb="Mittel aus dem Plan" onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true })}><span>{M.onceTitle({ name: m.name, str: m.strength })}</span></button>)}
+      </div>}
+      {own.length > 0 && <div className="tiles" role="group" aria-label="Deine Kacheln" data-fb="Eigene Kacheln Medikamente">
+        {own.map((x) => <button key={x.id} type="button" className="tile" onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.created ? { tile: x.id } : {}) })}><span>{M.onceTitle(x)}<small className="tile__sub">{M.MED_GROUPS.find((g) => g.id === x.group)?.name}</small></span></button>)}
       </div>}
       <div className="adds" role="group" aria-label="Medikamente">
         <button type="button" className="add" data-fb="Etwas genommen" onClick={() => props.onOnce({})}><Icon name="plus" size={22} /><span><b>Etwas genommen</b><small>Ein Mittel ohne Plan, auch einmalig – mit „Zuletzt genommen“</small></span></button>
         <button type="button" className="add" data-fb="Medikamenten-Plan" onClick={props.onPlan}><Icon name="list" size={22} /><span><b>Medikamenten-Plan</b><small>Mittel mit Uhrzeiten oder bei Bedarf, Praxen, Verlauf</small></span></button>
       </div>
+      <MedRates state={props.state} profile={p} day={props.day} today={props.today} onHelp={props.onHelp} onTests={props.onTests} />
     </>
+  );
+}
+
+/**
+ * A401 (Doc A399 MB4): Schlaf- und Beruhigungsmittel, Opioide, kombinierte Schmerzmittel (`RISKY`) – und wie bisher Schmerzmittel und
+ * Nasenspray – bekommen hier dieselbe ruhige Einordnung wie früher bei den Gewohnheiten: Tage, an denen genommen, Hinweis nach amtlichen
+ * Quellen, Fragebogen-Angebot. Nie Rot, nie Vorwurf; Verordnetes wird nicht eingeordnet (`rateOf`). Liest beide Stellen (`medUses`).
+ */
+export function MedRates(props: { state: D.State; profile: D.Profile; day: string; today: string; onHelp: () => void; onTests: () => void }) {
+  const { profile: p, day } = props; const all = useUses(props.state, p);
+  const l = useMemo(() => all.filter((x) => H.groupOf(x.group).med), [all]);
+  const groups = R.groupsIn(l, day, R.MED_RATED); if (!groups.length) return null;
+  const rates = groups.map((g) => [g, R.rateOf(p, l, g, day)] as const);
+  return (
+    <section className="card c-habits medrates" aria-label="Einordnung Medikamente" data-fb="Einordnung Medikamente">
+      <h3>So oft genommen</h3>
+      <p className="hint hint--left">{`Stand ${D.dayAt(day, props.today)}`}. Nur was du eingetragen hast.</p>
+      {rates.map(([g, r]) => (
+        <div key={g} className="habit">
+          <p className="habit__head"><b>{H.groupOf(g).name}</b><span>{R.daysWith(l, g, day, 7)} von 7 Tagen · {R.daysWith(l, g, day, 30)} von 30</span></p>
+          {r && <p>{r.word && <b>{r.word}: </b>}{r.text}</p>}
+          {r?.source && <p className="hint hint--left">Quelle: <Src s={r.source} /></p>}
+        </div>
+      ))}
+      {!p.habitSet?.plain && <p className="hint hint--left">Das ersetzt keine Ärztin und keinen Arzt. Ob jemand abhängig ist, lässt sich nur dort feststellen.</p>}
+      <div className="habit__go">{H.agreed(p) && <button type="button" className="btn" onClick={props.onTests}><Icon name="doc" size={16} /> Fragebögen</button>}<button type="button" className="btn" onClick={props.onHelp}><Icon name="help" size={16} /> Hilfe und Beratung</button></div>
+    </section>
+  );
+}
+
+/**
+ * A401 (Doc A399 MB6/MB9): Nach dem Ja einmal „Deine X Einträge zu Medikamenten aus ‚Gewohnheiten‘ übernehmen?“ mit Vorschau –
+ * erst nach Antippen umziehen. „Nicht jetzt“ lässt alles, wo es ist; danach bleibt nur ein leiser Knopf, solange etwas umziehen könnte.
+ */
+export function MoveOffer(props: { profile: D.Profile; today: string }) {
+  const p = props.profile; const [open, setOpen] = useState(false); const [done, setDone] = useState(0);
+  const { habits, tiles } = M.movableOf(p, H.isPresetTile); const n = habits.length + tiles.length;
+  if (done) return <p className="took" role="status">{done === 1 ? '1 Eintrag steht' : `${done} Einträge stehen`} jetzt unter „Medikamente“.</p>;
+  if (!n) return null;
+  if (p.meds?.asked && !open) return <button type="button" className="link link--wide" data-fb="Aus Gewohnheiten übernehmen" onClick={() => setOpen(true)}>{habits.length === 1 ? '1 Eintrag' : `${habits.length} Einträge`} zu Medikamenten {tiles.length ? `und ${tiles.length === 1 ? '1 Kachel' : `${tiles.length} Kacheln`} ` : ''}aus „Gewohnheiten“ übernehmen …</button>;
+  const what = [habits.length ? (habits.length === 1 ? 'Deinen Eintrag' : `Deine ${habits.length} Einträge`) : '', tiles.length ? (tiles.length === 1 ? 'deine Kachel' : `deine ${tiles.length} Kacheln`) : ''].filter(Boolean).join(' und ');
+  const take = () => { edit(p.id, (y) => M.moveFromHabits(y, H.isPresetTile)); setDone(habits.length || n); };
+  return (
+    <section className="consent moveoffer" aria-label="Aus Gewohnheiten übernehmen" data-fb="Aus Gewohnheiten übernehmen">
+      <h3>{what} zu Medikamenten aus „Gewohnheiten“ übernehmen?</h3>
+      <p>Medikamente haben jetzt diesen eigenen Bereich. Übernommen wird alles mit Tag, Uhrzeit, Name, Stärke und Menge. Unter „Gewohnheiten“ steht es danach nicht mehr.</p>
+      <ul className="plain moveoffer__list">
+        {habits.slice(0, 8).map((h) => { const o = M.onceFromHabit(h); return <li key={h.id}>{D.dayName(h.day, props.today, false)}{h.time ? `, ${h.time}` : ''}: <b>{M.onceTitle(o) || M.MED_GROUPS.find((g) => g.id === h.group)?.name}</b>{o.dose ? `, ${o.dose}` : ''}{o.rx ? ', ärztlich verordnet' : ''}</li>; })}
+        {habits.length > 8 && <li>und {habits.length - 8} weitere</li>}
+        {tiles.map((x) => <li key={x.id}>Kachel <b>{x.name}</b></li>)}
+      </ul>
+      <button type="button" className="go" onClick={take}>Übernehmen</button>
+      <div className="consent__more"><button type="button" className="btn" onClick={() => { setOpen(false); if (!p.meds?.asked) edit(p.id, M.askedMove); }}>Nicht jetzt</button></div>
+      <p className="hint hint--left">Ohne „Übernehmen“ bleibt alles, wo es ist. Die Warnung beim Mischen liest beide Stellen.</p>
+    </section>
   );
 }
 
@@ -85,6 +146,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
       {timed ? <><div className="wheels wheels--time"><Clock name="" value={time} onChange={setTime} /></div><p className="hint">Uhrzeit: {time} <button type="button" className="link" onClick={() => setTimed(false)}>ohne Uhrzeit</button></p></> : <p className="hint">Ohne Uhrzeit <button type="button" className="link" onClick={() => setTimed(true)}>Uhrzeit angeben</button></p>}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
       {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => M.dropOnce(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
+      {!x && props.seed?.tile && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => M.dropOnceTile(y, props.seed!.tile!)); props.onClose(); }}>Diese Kachel entfernen (Einträge bleiben)</button>}
     </Sheet>
   );
 }

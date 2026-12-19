@@ -4,6 +4,9 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import * as R from '../model/habitRate';
+import { MEDS_PAGE, MOVE_GROUPS } from '../model/meds';
+/** A401 (Doc A399 MB2/MB9): Mit der Seite „Medikamente“ verlassen die sechs Medikamenten-Gruppen die Gewohnheiten; GHB und „Andere Droge“ bleiben */
+export const habitGroup = (g: string): boolean => !MEDS_PAGE || !MOVE_GROUPS.includes(g);
 import * as H from '../model/habits';
 import * as T from '../model/screen';
 import { update } from '../model/store';
@@ -17,10 +20,10 @@ import { Wheel } from './Wheel';
 import { isGuest } from '../model/keep';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
-export const useUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.usesOf(s, p), [s.foods, p.habits, p.habitSet, p.entries]); // eslint-disable-line react-hooks/exhaustive-deps
+export const useUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.usesOf(s, p), [s.foods, p.habits, p.habitSet, p.entries, p.meds]); // eslint-disable-line react-hooks/exhaustive-deps
 /** A375 (M6): für die Warnung beim Mischen – dazu die abgehakten Medikamente */
 export const useMixUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.mixUses(s, p), [s.foods, p.habits, p.habitSet, p.entries, p.meds]); // eslint-disable-line react-hooks/exhaustive-deps
-const Src = ({ s }: { s: R.Source }) => <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>;
+export const Src = ({ s }: { s: R.Source }) => <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>;
 
 /** Kein Vorwurf, kein Rot, aber nicht zu übersehen. Lässt sich nicht abschalten. */
 export function MixNote({ mix }: { mix: R.Mix | null }) {
@@ -59,10 +62,10 @@ export function HabitAsk(props: { profile: D.Profile; onPrivacy: () => void; onN
   return (
     <section className="consent" aria-label="Einwilligung für den Bereich Gewohnheiten">
       <h3>Bevor es losgeht</h3>
-      <p>Hier kannst du festhalten, was sonst leicht untergeht: Alkohol, Zigaretten, Koffein, Medikamente und anderes. ES-zen zählt mit und sagt dir früh, ab wann es ungesund werden kann.</p>
+      <p>Hier kannst du festhalten, was sonst leicht untergeht: Alkohol, Zigaretten, Koffein{MEDS_PAGE ? ', Cannabis und andere Drogen. Medikamente haben einen eigenen Bereich mit eigener Einwilligung.' : ', Medikamente und anderes.'} ES-zen zählt mit und sagt dir früh, ab wann es ungesund werden kann.</p>
       <p>Das sind besonders geschützte Gesundheitsdaten. Deshalb braucht ES-zen vorher dein Ja.</p>
       <ul className="plain">
-        <li><b>Was gespeichert wird:</b> was du einträgst, mit Tag, und wenn du magst mit Uhrzeit, Menge und Notiz. Bei Medikamenten reicht die Gruppe. Nach Grund oder Diagnose fragt ES-zen nie. Von Fragebögen nur Tag und Punkte, und nur, wenn du „Merken“ antippst. Bier, Wein und Kaffee aus „Trinken“ zählen hier mit.</li>
+        <li><b>Was gespeichert wird:</b> was du einträgst, mit Tag, und wenn du magst mit Uhrzeit, Menge und Notiz. {MEDS_PAGE ? '' : 'Bei Medikamenten reicht die Gruppe. '}Nach Grund oder Diagnose fragt ES-zen nie. Von Fragebögen nur Tag und Punkte, und nur, wenn du „Merken“ antippst. Bier, Wein und Kaffee aus „Trinken“ zählen hier mit.</li>
         <li><b>Wo:</b> {sync ? 'auf deinen Geräten, dazu verschlüsselt im Abgleich in deinem eigenen GitHub-Konto.' : 'nur auf diesem Gerät. Richtest du später den Abgleich ein, auch verschlüsselt in deinem eigenen GitHub-Konto.'}</li>
         <li><b>Wer es sieht:</b> nur du. In einen verbundenen Ordner kommt dieser Bereich nie, in Bericht und Tabellen nur, wenn du ihn dort antippst.</li>
         <li><b>Zurücknehmen:</b> jederzeit unter „Einstellen“. Dann wird alles aus diesem Bereich gelöscht.</li>
@@ -76,7 +79,7 @@ export function HabitAsk(props: { profile: D.Profile; onPrivacy: () => void; onN
 
 // ---------------------------------------------------------------- Kacheln
 export function HabitTiles(props: { profile: D.Profile; onOpen: (t: H.HabitTile) => void; onSetup: () => void; onHelp: () => void; onTests: () => void }) {
-  const l = H.tilesOf(props.profile);
+  const l = H.tilesOf(props.profile).filter((t) => habitGroup(t.group));
   return (
     <>
       <div className="tiles tiles--body" role="group" aria-label="Kacheln Gewohnheiten">
@@ -196,7 +199,7 @@ export function HabitSetup(props: { profile: D.Profile; onClose: () => void; onP
   return (
     <Sheet title="Gewohnheiten einstellen" sub="Was du mitzählst und wie ES-zen damit umgeht" onClose={props.onClose}>
       <fieldset className="choices"><legend>Was möchtest du mitzählen?</legend>
-        {H.PRESETS.map((t) => { const on = shown.some((x) => x.id === t.id); const g = H.groupOf(t.group); return <button key={t.id} type="button" className="pick" aria-pressed={on} onClick={() => flip(t)}><span>{t.name}<small>{t.vol ? `Größe und Stärke wählst du beim Eintragen, voreingestellt ${de(t.vol)} %` : g.hint}</small></span>{on && <Icon name="check" size={18} />}</button>; })}
+        {H.PRESETS.filter((t) => habitGroup(t.group)).map((t) => { const on = shown.some((x) => x.id === t.id); const g = H.groupOf(t.group); return <button key={t.id} type="button" className="pick" aria-pressed={on} onClick={() => flip(t)}><span>{t.name}<small>{t.vol ? `Größe und Stärke wählst du beim Eintragen, voreingestellt ${de(t.vol)} %` : g.hint}</small></span>{on && <Icon name="check" size={18} />}</button>; })}
       </fieldset>
       {own.length > 0 && <><h3>Deine eigenen</h3><ul className="order" data-fb="Eigene Kacheln Gewohnheiten">{own.map((t) => <li key={t.id}><span>{t.name}{t.vol ? `, ${de(t.ml!)} ml mit ${de(t.vol)} %` : ''}</span><button type="button" className="round" aria-label={`Kachel ${t.name} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => set(shown.filter((x) => x.id !== t.id))}><Icon name="trash" size={18} /></button></li>)}</ul></>}
       <OwnTile profile={p} onAdd={(t) => set([...shown, t])} />
@@ -222,7 +225,7 @@ function OwnTile(props: { profile: D.Profile; onAdd: (t: H.HabitTile) => void })
   };
   return (
     <details className="more owntile"><summary>Eigene Kachel anlegen</summary>
-      <label className="field">Wozu gehört es?<select value={group} onChange={(e) => setGroup(e.target.value as H.GroupId)}>{H.GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+      <label className="field">Wozu gehört es?<select value={group} onChange={(e) => setGroup(e.target.value as H.GroupId)}>{H.GROUPS.filter((g) => habitGroup(g.id)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
       <p className="hint hint--left">{H.groupOf(group).name}: {H.groupOf(group).hint}</p>
       {(H.groupOf(group).med || group === 'droge') && seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt den Namen mit Stärke</legend>
         {seen.map((t) => <button key={t} type="button" className="chip" aria-pressed={name.trim() === t} onClick={() => setName(t)}>{t}</button>)}
@@ -254,14 +257,14 @@ export const WIPED = { here: 'Auf diesem Gerät ist alles aus „Gewohnheiten“
 // ---------------------------------------------------------------- Überblick
 export function HabitCard(props: { state: D.State; profile: D.Profile; day: string; today: string; onHelp: () => void; onTests: () => void; /** steht da, wenn es hier nichts gibt */ none?: ReactNode }) {
   const { profile: p, day } = props; const l = useUses(props.state, p); const mixL = useMixUses(props.state, p);
-  const groups = R.groupsIn(l, day, H.GROUPS.map((g) => g.id)); const tests = T.testsOf(p).filter((t, i, all) => t.day <= day && all.findIndex((x) => x.day <= day && x.kind === t.kind && x.sub === t.sub) === i); if (!groups.length && !tests.length) return props.none ?? null;
+  const groups = R.groupsIn(l, day, H.GROUPS.filter((g) => habitGroup(g.id)).map((g) => g.id)); const tests = T.testsOf(p).filter((t, i, all) => t.day <= day && all.findIndex((x) => x.day <= day && x.kind === t.kind && x.sub === t.sub) === i); if (!groups.length && !tests.length) return props.none ?? null;
   const drunk = R.daysWith(l, 'alk', day, 7); const used = l.some((x) => x.group === 'alk');
   const rates = groups.map((g) => [g, R.rateOf(p, l, g, day)] as const);
   return (
     <section className="card c-habits" tabIndex={-1} aria-label="Gewohnheiten">
       <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name="catClock" size={22} /></span><h3>Gewohnheiten</h3></header>
       <SollRow state={props.state} profile={p} ids={['alk', 'koff']} days={[day]} today={props.today} small />
-      <p className="hint hint--left">{day === props.today ? 'Stand heute' : `Stand am ${D.dayName(day, props.today)}`}. Nur was du eingetragen hast, Mengen geschätzt.</p>
+      <p className="hint hint--left">{`Stand ${D.dayAt(day, props.today)}`}. Nur was du eingetragen hast, Mengen geschätzt.</p>
       <MixNote mix={R.mixOf(mixL, day)} />
       {rates.map(([g, r]) => (
         <div key={g} className="habit">

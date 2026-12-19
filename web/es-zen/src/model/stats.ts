@@ -12,7 +12,7 @@ import { maxOf, testName, testsOf } from './screen';
 import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
 import { shut } from './pin';
-import { medsOf, medsOk, planText, praxisName, ticked } from './meds';
+import { inMedsPart, medCount, medLineText, medLinesOf, medsOf, medsOk, planText, praxisName, ticked } from './meds';
 import { fuerLong } from './medLabel';
 import { HELP, type Hit, RISKY_NOTE, allHits, kindName } from './good';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
@@ -182,6 +182,11 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     const facts = l.map((m) => { const t = ticked(p, m, days); return `${planText(m)}${m.praxis ? `, verordnet von ${praxisName(p, m.praxis)}` : ''}, seit ${short(m.from)}${m.to ? ` bis ${short(m.to)}` : ''}${t ? `. An ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'} abgehakt` : ''}${m.fuer ? `. Wofür (${fuerLong(m.fuer.src)}): ${m.fuer.text}` : ''}`; }); // A380 (MD5): nur wie dort eingetragen, nie erklärt
     const takes = (p.meds?.takes ?? []).filter((x) => !x.gone && days.includes(x.day));
     const rows = days.map((day) => ({ day, lines: takes.filter((x) => x.day === day).sort((a, b) => (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = medsOf(p).find((y) => y.id === x.med) ?? p.meds?.list?.find((y) => y.id === x.med); return `${x.time ? `${x.time}  ` : ''}${[m?.name, m?.strength].filter(Boolean).join(' ')}${x.dose ? `, ${x.dose}` : ''}${x.slot ? ` (geplant ${x.slot})` : ' (bei Bedarf)'}`; }) })).filter((r) => r.lines.length);
+    // A401 (Doc A399 MB8): einmal Genommenes (und noch nicht umgezogene Medikamente aus den Gewohnheiten) im selben Abschnitt – einzeln, nie eingeordnet
+    const once = medLinesOf(p, days, (g) => habitOn(p, g));
+    for (const x of once) { const r = rows.find((y) => y.day === x.day); if (r) r.lines.push(medLineText(x)); else rows.push({ day: x.day, lines: [medLineText(x)] }); }
+    rows.sort((a, b) => a.day.localeCompare(b.day)); for (const r of rows) r.lines.sort((a, b) => (/^\d\d:\d\d/.test(a) ? a : '99').localeCompare(/^\d\d:\d\d/.test(b) ? b : '99'));
+    if (days.length > 1) facts.push(...medCount(once, days.length));
     if (l.length || rows.length) out.push({ id: 'medikation', name: 'Aktuelle Medikation', used: rows.length, charts: [], facts, rows });
   }
   const entries = (id: CatId, test: (e: D.Entry) => boolean, rest: (day: (readonly [string, D.Entry[]])[], flat: D.Entry[]) => Partial<Section>) => {
@@ -265,12 +270,12 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     if (rows.length) out.push({ id: 'notizen', name: 'Kurznotizen zum Tag', used: rows.length, charts: [], facts: [], rows });
   }
   if (want('gewohn') && agreed(p)) {
-    const inSpan = new Set(days); const uses = usesOf(s, p).filter((x) => inSpan.has(x.day) && habitOn(p, x.group)); const tests = habitOn(p, 'tests') ? testsOf(p).filter((t) => inSpan.has(t.day)) : [];
+    const inSpan = new Set(days); const uses = usesOf(s, p).filter((x) => inSpan.has(x.day) && habitOn(p, x.group) && !inMedsPart(p, x.group)); /* A401 (MB8): Medikamente stehen unter „Medikamente“ */ const tests = habitOn(p, 'tests') ? testsOf(p).filter((t) => inSpan.has(t.day)) : [];
     if (uses.length || tests.length) {
       const bar = (g: string, name: string, show: (n: number) => string, get: (x: Use) => number | null): Chart[] => { const values = days.map((d) => sum(uses.filter((x) => x.group === g && x.day === d).flatMap((x) => get(x) ?? []))); return values.some((v) => v) ? [{ name, kind: 'bar', values: values.map((v) => (v === null ? null : Math.round(v))), show }] : []; };
       const groups = GROUPS.filter((g) => uses.some((x) => x.group === g.id)); const open = uses.filter((x) => x.group === 'alk' && x.g === null).length;
       const line = (d: string): string[] => [
-        ...habitsOf(p, d).filter((h) => habitOn(p, h.group)).map((h) => { const g = gramsIn(h); return [h.time, [h.name !== groupOf(h.group).name && groupOf(h.group).med ? `${h.name} (${groupOf(h.group).name})` : h.name, habitAmount(h), h.way ?? '', weedText(h), h.ml ? `je ${sizeText(h.ml)}` : '', h.mg ? `je ${de(h.mg)} mg Koffein` : '', g ? `rund ${de(Math.round(g))} g Alkohol` : '', h.rx ? 'ärztlich verordnet' : ''].filter(Boolean).join(', ')].filter(Boolean).join('  ') + (notes && h.note?.trim() ? ` – ${h.note.trim()}` : ''); }),
+        ...habitsOf(p, d).filter((h) => habitOn(p, h.group) && !inMedsPart(p, h.group)).map((h) => { const g = gramsIn(h); return [h.time, [h.name !== groupOf(h.group).name && groupOf(h.group).med ? `${h.name} (${groupOf(h.group).name})` : h.name, habitAmount(h), h.way ?? '', weedText(h), h.ml ? `je ${sizeText(h.ml)}` : '', h.mg ? `je ${de(h.mg)} mg Koffein` : '', g ? `rund ${de(Math.round(g))} g Alkohol` : '', h.rx ? 'ärztlich verordnet' : ''].filter(Boolean).join(', ')].filter(Boolean).join('  ') + (notes && h.note?.trim() ? ` – ${h.note.trim()}` : ''); }),
         ...uses.filter((x) => x.drink && x.day === d).map((x) => `${x.time ? `${x.time}  ` : ''}${x.name}, ${x.group === 'alk' ? (x.g === null ? 'Alkohol, Größe unbekannt' : `rund ${de(Math.round(x.g!))} g Alkohol`) : `rund ${de(Math.round(x.mg!))} mg Koffein`} (steht unter Trinken)`),
         ...tests.filter((t) => t.day === d).map((t) => `Fragebogen ${testName(t)}: ${t.points} von ${maxOf(t.kind, t.sub)} Punkten`),
       ];

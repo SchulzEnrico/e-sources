@@ -31,7 +31,7 @@ export function TrainNow(props: { profile: D.Profile; day: string; today: string
   const on = !!running && running.plan === plan.id; const last = T.sessionsOf(props.profile, plan.id).at(-1);
   return (
     <button type="button" className="add add--now" data-fb="Training heute direkt" onClick={() => props.onOpen(plan.id)}>
-      <Icon name="play" size={22} /><span><b>{on ? 'Training läuft – weiter' : `Training ${props.day === props.today ? 'heute' : D.dayName(props.day, props.today, false)}`}</b><small>{plan.name}{last ? ` · zuletzt ${D.dayName(last.day, props.today, false)}` : ''}</small></span>
+      <Icon name="play" size={22} /><span><b>{on ? 'Training läuft – weiter' : `Training ${D.dayLower(props.day, props.today)}`}</b><small>{plan.name}{last ? ` · zuletzt ${D.dayLower(last.day, props.today)}` : ''}</small></span>
     </button>
   );
 }
@@ -55,7 +55,7 @@ export function TrainPage(props: { profile: D.Profile; day: string; today: strin
   useEffect(() => { if (!props.busy) for (const x of T.emptyPlans(p)) edit(p.id, (q) => T.dropPlan(q, x.id)); }, [props.busy]); // eslint-disable-line react-hooks/exhaustive-deps
   const make = () => { const plan = T.newPlan(plans.length ? 'Neuer Plan' : 'Startplan'); edit(p.id, (x) => T.putPlan(x, plan)); props.onOpen({ k: 'edit', plan: plan.id }); };
   const shown = plans.find((x) => x.id === props.shown) ?? T.currentPlan(p) ?? plans[0];
-  const dayWord = props.day === props.today ? 'heute' : D.dayName(props.day, props.today, false);
+  const dayWord = D.dayLower(props.day, props.today);
   const done = T.sessionsOn(p, props.day);
   const table = useRef<HTMLElement>(null);
   const show = (id: string) => { props.onShow(id); window.setTimeout(() => table.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 0); };
@@ -70,7 +70,7 @@ export function TrainPage(props: { profile: D.Profile; day: string; today: strin
             const n = T.shownEx(x).length; const last = T.sessionsOf(p, x.id).at(-1);
             return (
               <li key={x.id} className={x.id === shown?.id ? 'row train is-shown' : 'row train'} data-fb="Trainingsplan">
-                <div className="row__what"><b>{x.name}</b><small>{n} {n === 1 ? 'Übung' : 'Übungen'}{last ? ` · zuletzt ${D.dayName(last.day, props.today, false)}` : ''}</small></div>
+                <div className="row__what"><b>{x.name}</b><small>{n} {n === 1 ? 'Übung' : 'Übungen'}{last ? ` · zuletzt ${D.dayLower(last.day, props.today)}` : ''}</small></div>
                 <div className="train__do">
                   <button type="button" className="btn" disabled={!n} onClick={() => props.onOpen({ k: 'today', plan: x.id })}><Icon name="play" size={18} /> Training {dayWord}</button>
                   <button type="button" className="btn" aria-pressed={x.id === shown?.id} onClick={() => show(x.id)}><Icon name="table" size={18} /> Tabelle</button>

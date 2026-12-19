@@ -48,7 +48,7 @@ describe('A400 Medikamente: einmal genommen (Doc A399 MB3, MB7)', () => {
     expect(M.onceOn(q, '2026-12-19').map((x) => M.onceTitle(x))).toEqual(['Zopiclon 7,5 mg']);
     expect(M.onceOn(M.dropOnce(q, 'o1'), '2026-12-19')).toEqual([]);
   });
-  it('Seite bleibt aus, bis MB10 fertig ist', () => { expect(M.MEDS_PAGE).toBe(false); });
+  it('Seite ist an, seit MB10 fertig ist (A401)', () => { expect(M.MEDS_PAGE).toBe(true); });
   it('MB7: Warnung beim Mischen liest beide Stellen – Gewohnheiten und Medikamenten-Bereich', () => {
     const { s, p } = base();
     let q = M.putOnce(M.agreeMeds(H.agree(p)), once({}));

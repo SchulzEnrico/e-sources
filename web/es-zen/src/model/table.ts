@@ -8,7 +8,7 @@ import { bogenOf, maxOf, subOf, testsOf } from './screen';
 import { type CatId, answers, dayNutrients, drinkName, isCalm, habitOn, isDrink, mlOf, vitalOn } from './stats';
 import { workDay, workOf, workedOf } from './work';
 import { kindOf, toShown, unitOf, vitalsOf } from './vitals';
-import { MED_GROUPS, WEEK, medsOf, medsOk, praxisName, ticked } from './meds';
+import { MED_GROUPS, WEEK, inMedsPart, medLinesOf, medsOf, medsOk, praxisName, ticked } from './meds';
 import { fuerLong } from './medLabel';
 import { EFFORT, LEVELS, qty, unitName } from './units';
 import { COUNTS, sessionsOf, totalOf } from './training';
@@ -46,6 +46,8 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
     }));
     const byId = new Map((p.meds?.list ?? []).map((m) => [m.id, m] as const));
     add('medikation', 'Medikamente_Einnahmen', ['Datum', 'Uhrzeit', 'Medikament', 'Stärke', 'Menge', 'Geplant'], (p.meds?.takes ?? []).filter((x) => !x.gone && days.includes(x.day)).sort((a, b) => a.day.localeCompare(b.day) || (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = byId.get(x.med); return [date(x.day), x.time, m?.name, m?.strength, x.dose ?? m?.dose, x.slot ? `geplant ${x.slot}` : 'bei Bedarf']; }));
+    // A401 (Doc A399 MB8): einmal Genommenes – Art, Name mit Stärke, Menge, nie eingeordnet
+    add('medikation', 'Medikamente_ohne_Plan', ['Datum', 'Uhrzeit', 'Art', 'Medikament', 'Menge', 'Ärztlich verordnet'], medLinesOf(p, days, (g) => habitOn(p, g)).map((x) => [date(x.day), x.time, art(x.group), x.title, x.dose, x.rx ? 'ja' : '']));
   }
   add('essen', 'Essen', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'Dazu', 'Wie es ging', ...N, 'Zutaten'], all.filter((e) => e.cat === 'essen').map((e) => [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), e.adds && D.addsText(e.adds), e.how, ...n(e), inside(e)]));
   add('trinken', 'Trinken', ['Datum', 'Uhrzeit', 'Bezeichnung', 'Menge', 'Einheit', 'ml', 'Dazu', 'Wie es ging', ...N, 'Zutaten'], all.filter((e) => isDrink(s, e)).map((e) => (e.cat === 'trinken' ? [date(e.day), e.time || e.label, e.name, e.amount, unitName(e.unit), mlOf(s, e), e.adds && D.addsText(e.adds), e.how, ...n(e), inside(e)] : [date(e.day), e.time || e.label, drinkName(s, e), mlOf(s, e), 'ml', mlOf(s, e), `mit ${e.name}`, e.how, ...n(e)])));
@@ -67,7 +69,7 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
   if (agreed(p)) {
     const round = (x: number | null | undefined) => (x == null ? undefined : +x.toFixed(1));
     add('gewohn', 'Gewohnheiten', ['Datum', 'Uhrzeit', 'Gruppe', 'Bezeichnung', 'Stärke', 'Anzahl', 'Größe (ml)', 'Alkohol (%)', 'Alkohol (g, geschätzt)', 'Koffein (mg, geschätzt)', 'Menge in eigenen Worten', 'Wie genommen', 'Cannabis (g)', 'THC (%)', 'CBD (%)', 'THC (mg, geschätzt)', 'Ärztlich verordnet', 'Steht unter Trinken', ...N], days.flatMap((d) => [
-      ...habitsOf(p, d).filter((h) => habitOn(p, h.group)).map((h): Cell[] => [date(d), h.time, groupOf(h.group).name, h.name, h.str, h.n, h.ml, h.vol, round(gramsIn(h)), h.mg ? round(h.mg * (h.n ?? 1)) : undefined, h.dose, h.way, h.gr, h.thc, h.cbd, round(thcIn(h)), h.rx ? 'ja' : '', '', ...(notes ? [h.note] : [])]),
+      ...habitsOf(p, d).filter((h) => habitOn(p, h.group) && !inMedsPart(p, h.group)).map((h): Cell[] => [date(d), h.time, groupOf(h.group).name, h.name, h.str, h.n, h.ml, h.vol, round(gramsIn(h)), h.mg ? round(h.mg * (h.n ?? 1)) : undefined, h.dose, h.way, h.gr, h.thc, h.cbd, round(thcIn(h)), h.rx ? 'ja' : '', '', ...(notes ? [h.note] : [])]),
       ...D.entriesOf(p, d).flatMap((e) => fromEntry(s, e)).filter((x) => !x.low && habitOn(p, x.group)).map((x): Cell[] => [date(d), x.time, groupOf(x.group).name, x.name, undefined, undefined, undefined, undefined, round(x.g), round(x.mg), undefined, undefined, undefined, undefined, undefined, undefined, '', 'ja', ...(notes ? [''] : [])]),
     ]));
     add('gewohn', 'Frageboegen', ['Datum', 'Fragebogen', 'Stoff', 'Punkte', 'Höchstens'], habitOn(p, 'tests') ? testsOf(p).filter((t) => days.includes(t.day)).reverse().map((t) => [date(t.day), bogenOf(t.kind).name, t.kind === 'assist' ? subOf(t.sub)?.name : bogenOf(t.kind).about, t.points, maxOf(t.kind, t.sub)]) : []);

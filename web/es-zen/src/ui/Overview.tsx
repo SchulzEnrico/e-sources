@@ -3,13 +3,13 @@ import { Icon } from '../../../src/components/Icon';
 import { AimBoard, AimDays } from './Aims';
 import { HabitCard } from './Habits';
 import { TipCard, TipSheet } from './Tips';
-import { CardHead, DayChart, DotChart } from './Charts';
+import { CardHead, DayChart, DotChart, TimeChart } from './Charts';
 import { SollRow, SollSheet } from './Soll';
 import * as R from '../model/soll';
 import type { SollId } from '../model/sollData';
 import { Show } from './Show';
 import { ReportSheet } from './ReportSheet';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { shut } from '../model/pin';
 import { askPin } from './Pin';
 import * as D from '../model/data';
@@ -71,9 +71,9 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
             <CardHead x={x} ring={RING_OF[x.id] && (R.ringsOf(state, p, RING_OF[x.id]!, days, today).length || R.openOf(p, RING_OF[x.id]!).length) ? <SollRow state={state} profile={p} ids={RING_OF[x.id]!} days={days} today={today} /> : undefined} />
-            {days.length === 1 ? <OneDay x={x} onDay={props.onDay} /> : <>
+            {days.length === 1 ? <OneDay x={x} onDay={props.onDay} curves={x.curves?.map((c) => <TimeChart key={c.kind} curve={c} />)} /> : <>
             <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>
-            {x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; return <DayChart key={c.name} chart={c} cols={cols} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
+            {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; return <DayChart key={c.name} chart={c} cols={cols} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
             {x.dots && <DotChart rows={x.dots} cols={cols} />}
             {x.facts.map((f) => <p key={f} className="fact">{f}</p>)}
             <details className="more"><summary>Tag für Tag</summary><ul className="rows" data-fb="Überblick: Tag">{[...x.rows].reverse().map((r) => <li key={r.day} className="row"><button type="button" aria-label={`${wd(r.day)} öffnen: ${r.lines.join(', ')}`} onClick={() => props.onDay(r.day)}><span className="row__time row__time--day">{wd(r.day)}</span><span className="row__what">{r.lines.map((l, i) => <small key={i}>{l}</small>)}</span></button></li>)}</ul></details>
@@ -103,7 +103,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
 }
 
 /** Zeitraum „Tag“: Summen und alle Zeilen, ohne Grafik */
-function OneDay({ x, onDay }: { x: S.Section; onDay: (d: string) => void }) {
+function OneDay({ x, onDay, curves }: { x: S.Section; onDay: (d: string) => void; /** A389: Kurve je Körperwert auch am einzelnen Tag */ curves?: ReactNode }) {
   const r = x.rows[0];
-  return <>{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}{r && <ul className="oneday__list">{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}{r && <button type="button" className="link" onClick={() => onDay(r.day)}>Diesen Tag öffnen</button>}</>;
+  return <>{curves}{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}{r && <ul className="oneday__list">{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}{r && <button type="button" className="link" onClick={() => onDay(r.day)}>Diesen Tag öffnen</button>}</>;
 }

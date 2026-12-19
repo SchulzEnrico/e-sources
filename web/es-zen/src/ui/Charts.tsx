@@ -4,6 +4,7 @@ import { Icon } from '../../../src/components/Icon';
 import type { IconName } from '../../../src/workspace/icons';
 import { scale } from '../model/report';
 import * as S from '../model/stats';
+import { type Curve, pointText, spanOf } from '../model/vitalCurve';
 
 /** Zeichen je Bereich; die Farbe kommt aus der Klasse `c-…` (zen.css) und bleibt überall dieselbe */
 const LOOK: Record<S.CatId, IconName> = { medikation: 'catHealth', essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock', guttut: 'catGift' };
@@ -98,3 +99,44 @@ export function DotChart({ rows: raw, cols: days, full }: { rows: S.DotRow[]; co
     </figure>
   );
 }
+
+/**
+ * A389: Kurve je Körperwert – jede Messung an ihrer Uhrzeit. Voller Punkt = in Ruhe (bzw. nüchtern), leerer Punkt = bei Bewegung, danach,
+ * nachts oder ohne Angabe. Blutdruck: durchgezogen der obere, gestrichelt der untere Wert. Pfeiltasten gehen Messung für Messung.
+ */
+export function TimeChart({ curve: c }: { curve: Curve }) {
+  const [at, setAt] = useState(-1);
+  const n = c.points.length; const i = at >= 0 && at < n ? at : n - 1; const x = c.points[i]!;
+  const { lo, hi, marks } = scale({ kind: 'line', values: c.points.flatMap((q) => (q.v2 === undefined ? [q.v] : [q.v, q.v2])) });
+  const y = (v: number) => 100 - ((v - lo) / (hi - lo)) * 100;
+  const X = (q: { at: number }) => q.at * 100;
+  const near = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); const f = (e.clientX - r.left) / r.width; setAt(c.points.reduce((b, q, k) => (Math.abs(q.at - f) < Math.abs(c.points[b]!.at - f) ? k : b), 0)); };
+  const key = (e: KeyboardEvent) => {
+    const step = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[e.key];
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : step ? Math.max(0, Math.min(n - 1, i + step)) : -1;
+    if (to >= 0) { e.preventDefault(); setAt(to); }
+  };
+  const read = pointText(c, x); const two = c.kind === 'rr'; const mixed = !c.plain && c.points.some((q) => !q.rest);
+  const line = (get: (q: Curve['points'][number]) => number | undefined) => c.points.flatMap((q) => { const v = get(q); return v === undefined ? [] : [`${X(q)},${y(v)}`]; }).join(' ');
+  const dot = (q: Curve['points'][number], v: number, k: number, lower?: true) => <i key={`${k}${lower ? 'u' : 'o'}`} className={`plot__dot${q.rest ? '' : ' is-open'}${k === i ? ' is-at' : ''}`} style={{ left: `${X(q)}%`, top: `${y(v)}%` }} />;
+  return (
+    <figure className="chart chart--time">
+      <figcaption><b>{c.name}<small className="soft">{n} Messungen, {spanOf(c)}</small></b><span aria-hidden="true">{read}</span></figcaption>
+      {(mixed || two) && <p className="hint hint--left">{[two && 'Durchgezogen der obere, gestrichelt der untere Wert.', mixed && `Voller Punkt: ${c.kind === 'zucker' ? 'nüchtern' : 'in Ruhe'} gemessen. Leerer Punkt: ${c.kind === 'zucker' ? 'nach dem Essen, sonst' : 'bei Bewegung, danach, nachts'} oder ohne Angabe.`].filter(Boolean).join(' ')}</p>}
+      <div className="plot">
+        <div className="plot__y" aria-hidden="true">{marks.map((m) => <span key={m} style={{ bottom: `${100 - y(m)}%` }}>{de(m)}</span>)}</div>
+        <div className="plot__in" tabIndex={0} role="slider" aria-valuemin={1} aria-valuemax={n} aria-valuenow={i + 1} aria-valuetext={read}
+          aria-label={`${c.name} in ${c.unit}. Mit den Pfeiltasten Messung für Messung.`}
+          onPointerDown={near} onPointerMove={(e) => { if (e.pointerType === 'mouse' || e.buttons) near(e); }} onKeyDown={key}>
+          {marks.map((m) => <i key={m} className="plot__line" style={{ bottom: `${100 - y(m)}%` }} />)}
+          <i className="plot__at plot__at--thin" style={{ left: `${X(x)}%` }} />
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={line((q) => q.v)} />{two && <polyline className="is-lower" points={line((q) => q.v2)} />}</svg>
+          {c.points.map((q, k) => dot(q, q.v, k))}
+          {two && c.points.map((q, k) => (q.v2 === undefined ? null : dot(q, q.v2, k, true)))}
+        </div>
+      </div>
+      <div className="plot__x" aria-hidden="true">{c.ticks.map((t) => <span key={t.label + t.at} style={{ left: `${t.at * 100}%` }}>{t.label}</span>)}</div>
+    </figure>
+  );
+}
+const de = (v: number) => v.toLocaleString('de-DE');

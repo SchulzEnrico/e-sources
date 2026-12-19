@@ -16,6 +16,7 @@ import { medsOf, medsOk, planText, praxisName, ticked } from './meds';
 import { fuerLong } from './medLabel';
 import { HELP, type Hit, RISKY_NOTE, allHits, kindName } from './good';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
+import { type Curve, curvesOf } from './vitalCurve';
 
 export const CATEGORIES = [
   { id: 'medikation', name: 'Medikamente' }, { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' },
@@ -90,7 +91,7 @@ export const spanText = (days: string[]): string => (days.length === 1 ? short(d
 /** `values` je Tag des Zeitraums; null = nichts eingetragen */
 export interface Chart { name: string; kind: 'bar' | 'line'; values: (number | null)[]; show: (n: number) => string; /** Achse ohne Einheit, wenn sie zu lang ist */ axis?: (n: number) => string }
 export interface DotRow { name: string; values: (number | null)[] }
-export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true }
+export interface Section { id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true; /** A389: Körperwerte als Kurve je Messung (nur Überblick) */ curves?: Curve[] }
 
 const CALM = new Set(['Meditation', 'Atemübung']);
 /** Ruhe-Aktivitäten: die Gruppe „Zur Ruhe kommen“ im Pool, ohne „Schritte am Tag“ */
@@ -213,7 +214,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
       const line = (k: Kind, name: string, get: (x: Vital) => number): Chart => ({ name, kind: 'line', values: l.map(([, x]) => { const v = x.filter((y) => y.kind === k.id && calmly(k, y)).map(get); return v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null; }), show: (n) => `${de(n)} ${unitOf(k, mmol)}`, axis: de });
       const has = KINDS.filter((k) => flat.some((x) => x.kind === k.id));
       const span = (v: number[]) => (Math.min(...v) === Math.max(...v) ? de(v[0]!) : `${de(Math.min(...v))} bis ${de(Math.max(...v))}`);
-      out.push({ id: 'koerper', name: 'Körperwerte', used: l.filter(([, x]) => x.length).length,
+      out.push({ id: 'koerper', name: 'Körperwerte', used: l.filter(([, x]) => x.length).length, curves: curvesOf(p, days, (k) => vitalOn(p, k)),
         charts: has.flatMap((k) => { const c = k.id === 'rr' ? [line(k, 'Blutdruck in Ruhe, oberer Wert', (x) => x.v), line(k, 'Blutdruck in Ruhe, unterer Wert', (x) => x.v2!)] : [line(k, [k.name, ...k.rest].join(' '), (x) => toShown(k.id, x.v, mmol))]; return c.filter((y) => y.values.filter((v) => v !== null).length > 1); }),
         facts: has.flatMap((k) => [...k.when, ''].map((w) => [k, w, flat.filter((y) => y.kind === k.id && (y.when ?? '') === w)] as const)).filter(([, , x]) => x.length).map(([k, w, x]) => { return `${[k.name, w].filter(Boolean).join(' ')}: ${span(x.map((y) => toShown(k.id, y.v, mmol)))}${k.id === 'rr' ? ` zu ${span(x.map((y) => y.v2!))}` : ''} ${unitOf(k, mmol)} (${x.length} ${x.length === 1 ? 'Messung' : 'Messungen'}${x.length > 1 ? `, im Schnitt ${mean(x.map((y) => toShown(k.id, y.v, mmol)), k.step)}${k.id === 'rr' ? ` zu ${mean(x.map((y) => y.v2!), 1)}` : ''}` : ''})`; }),
         rows: l.filter(([, x]) => x.length).map(([day, x]) => ({ day, lines: x.map((y) => vitalLine(y, mmol, notes)) })) });

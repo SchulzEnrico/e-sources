@@ -105,6 +105,11 @@ export const mergeTrain = (a: TrainArea = {}, b: TrainArea = {}): TrainArea => c
 type P = { train?: TrainArea };
 export const plansOf = (p: P): Plan[] => (p.train?.plans ?? []).filter((x) => !x.gone);
 export const planOf = (p: P, id: string): Plan | undefined => plansOf(p).find((x) => x.id === id);
+/** A395 (Enrico 16:02 „Das Workout, was man gerade macht, wechselt man ja eher nie“): der Plan des letzten Trainings, sonst der zuletzt angelegte mit Übungen */
+export function currentPlan(p: P): Plan | undefined {
+  const plans = plansOf(p).filter((x) => shownEx(x).length); const last = sessionsOf(p).at(-1);
+  return (last && plans.find((x) => x.id === last.plan)) ?? plans.at(-1);
+}
 export const sessionsOf = (p: P, plan?: string): Session[] => (p.train?.sessions ?? []).filter((s) => !s.gone && (!plan || s.plan === plan)).sort((a, b) => a.day.localeCompare(b.day) || (a.start ?? '').localeCompare(b.start ?? '') || a.created - b.created);
 export const sessionsOn = (p: P, day: string): Session[] => sessionsOf(p).filter((s) => s.day === day);
 /** Übungen, die im Plan zu sehen sind – Gruppen zusammen, in der Reihenfolge ihres ersten Auftretens */

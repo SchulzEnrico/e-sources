@@ -79,3 +79,34 @@ describe('A395 Plan übernehmen (Enrico 15:27)', () => {
     expect(train).toContain('take__ok'); expect(train).toContain("'✓ Gemacht' : 'Nicht gemacht'");
   });
 });
+
+import app from '../App.tsx?raw';
+import * as TR from './training';
+describe('A395 Training direkt (Enrico 16:02)', () => {
+  it('aktueller Plan = Plan des letzten Trainings, sonst der letzte mit Übungen', () => {
+    const ex = (id: string) => ({ id, name: id, count: 'wdh' as const });
+    const a = { id: 'a', name: 'A', ex: [ex('x')] }, b = { id: 'b', name: 'B', ex: [ex('y')] };
+    const p = { train: { plans: [a, b], sessions: [{ id: 's', plan: 'a', planName: 'A', day: '2026-12-06', vals: {}, created: 1 }] } } as unknown as Parameters<typeof TR.currentPlan>[0];
+    expect(TR.currentPlan(p)?.id).toBe('a');
+    expect(TR.currentPlan({ train: { plans: [a, b], sessions: [] } } as unknown as Parameters<typeof TR.currentPlan>[0])?.id).toBe('b');
+  });
+  it('Knopf oben unter Bewegung, Kurve unter der Übung', () => {
+    expect(app).toMatch(/cat === 'bewegung' && <TrainNow[^\n]*\n\s*<div className="tiles"/);
+    expect(train).toContain('ttable__curve'); expect(train).not.toMatch(/\{row && <ExCurve/);
+    expect(G.TOPICS.find((x) => x.id === 'ein-now')).toBeTruthy();
+  });
+});
+
+describe('A395 Tabelle und Rad (Enrico 16:06)', () => {
+  it('Tage bleiben stehen (hohe Hülle), Rad startet beim letzten Wert ohne zu zählen', () => {
+    expect(train).toContain('ttable__wrap--tall'); expect(train).toContain('ttable--plan');
+    expect(train).toMatch(/value=\{x\?\.v\[k\] \?\? \(d && d\.count !== 'ok' \? d\.v\[k\]/);
+    expect(train).toContain("is-pending"); expect(train).toContain('Es zählt, sobald du drehst');
+  });
+});
+
+describe('A395 Training oben (Enrico 16:08)', () => {
+  it('Knopf „Training“ direkt nach „Eintragen“, vor „Workbooks“', () => {
+    expect(app).toMatch(/m\.id === 'tag' && <button[^>]*className="mains__train"[^>]*onClick=\{\(\) => setOpen\(\{ kind: 'train', plan: TR\.currentPlan\(profile\)\?\.id \}\)\}/);
+  });
+});

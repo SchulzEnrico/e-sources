@@ -2,7 +2,7 @@
  * A391 (F-282, Doc A390 P1–P11, Stufe 1): Trainingspläne – Pläne, „Training heute“ mit Timer, Tabelle wie das Blatt mit Kurve je
  * Übung und „Plan übernehmen“ (Foto, Text, Datei). Keine Bewertung, kein Rot, keine Serie; leer heißt nicht gemacht.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { type Cell, type Draft, PLAN_FILE, planFile, readPlanAny, readPlanText, takeDraft } from '../model/planRead';
@@ -25,15 +25,25 @@ type Vals = Record<string, { v: number[]; kg?: number }>;
 export function TrainAdd(props: { onOpen: () => void }) {
   return <button type="button" className="add" data-fb="Trainingspläne" onClick={props.onOpen}><Icon name="list" size={22} /><span><b>Trainingspläne</b><small>Übungen mit Wiederholungen oder Sekunden, Training heute, Tabelle wie auf Papier</small></span></button>;
 }
+/** A395: Schnellzugriff oben unter „Bewegung“ – „Training heute“ mit dem aktuellen Plan, ohne Umweg über „Trainingspläne“ */
+export function TrainNow(props: { profile: D.Profile; day: string; today: string; onOpen: (plan: string) => void }) {
+  const plan = T.currentPlan(props.profile); if (!plan) return null;
+  const on = !!running && running.plan === plan.id; const last = T.sessionsOf(props.profile, plan.id).at(-1);
+  return (
+    <button type="button" className="add add--now" data-fb="Training heute direkt" onClick={() => props.onOpen(plan.id)}>
+      <Icon name="play" size={22} /><span><b>{on ? 'Training läuft – weiter' : `Training ${props.day === props.today ? 'heute' : D.dayName(props.day, props.today, false)}`}</b><small>{plan.name}{last ? ` · zuletzt ${D.dayName(last.day, props.today, false)}` : ''}</small></span>
+    </button>
+  );
+}
 /** Zeile in der Tagesansicht */
 export function TrainRow(props: { session: T.Session; fresh: boolean; onOpen: () => void }) {
   const { session: s } = props; const small = `Training · ${T.sessionText(s)}`;
   return <li className={props.fresh ? 'row is-fresh' : 'row'} id={`e-${s.id}`}><button type="button" data-fb="Training in der Tagesansicht" onClick={props.onOpen} aria-label={`${s.start ?? 'ohne Uhrzeit'}, ${s.planName}, ${small} – ändern`}><span className="row__time">{s.start ?? '–'}</span><span className="row__what"><b>{s.planName}</b><small>{small}</small>{s.note && <small className="row__note">{s.note}</small>}</span></button></li>;
 }
 
-export function TrainSheet(props: { profile: D.Profile; day: string; today: string; session?: T.Session; onClose: () => void; onSaved: (id: string) => void }) {
+export function TrainSheet(props: { profile: D.Profile; day: string; today: string; session?: T.Session; /** A395: direkt „Training heute“ für diesen Plan */ plan?: string; onClose: () => void; onSaved: (id: string) => void }) {
   const p = props.profile; const plans = T.plansOf(p);
-  const [view, setView] = useState<View>(() => (props.session ? { k: 'today', plan: props.session.plan, session: props.session } : running ? { k: 'today', plan: running.plan } : { k: 'list' }));
+  const [view, setView] = useState<View>(() => (props.session ? { k: 'today', plan: props.session.plan, session: props.session } : running ? { k: 'today', plan: running.plan } : props.plan ? { k: 'today', plan: props.plan } : { k: 'list' }));
   const back = () => setView({ k: 'list' });
   if (view.k === 'edit') return <PlanEdit profile={p} plan={view.plan} onClose={props.onClose} onBack={back} />;
   if (view.k === 'today') return <TrainToday profile={p} plan={view.plan} session={view.session} day={view.session?.day ?? props.day} today={props.today} onClose={props.onClose} onBack={props.session ? undefined : back} onSaved={props.onSaved} />;
@@ -174,10 +184,12 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
               <div className="today__name"><b>{e.name}</b><small>{[e.goal && `Ziel ${e.goal}`, e.band, e.side && 'je Seite', d && `letztes Mal ${T.doneText(d)}`].filter(Boolean).join(' · ')}</small>{e.how && (/^https?:\/\//.test(e.how) ? <a className="link" href={e.how} target="_blank" rel="noreferrer noopener">Anleitung öffnen</a> : <small className="row__note">{e.how}</small>)}</div>
               {e.count === 'ok'
                 ? <button type="button" className="chip" aria-pressed={!!x?.v[0]} onClick={() => setVals((o) => { const { [e.id]: _, ...r } = o; return x?.v[0] ? r : { ...o, [e.id]: { v: [1] } }; })}>Erledigt</button>
-                : <div className={`wheels today__wheels${n > 1 ? ' today__wheels--sets' : ''}`}>
-                    {Array.from({ length: n }, (_, k) => <Wheel key={k} label={n > 1 ? `Satz ${k + 1}` : e.count === 'sek' ? 'Sekunden' : 'Wiederholungen'} values={e.count === 'sek' ? SECS : REPS} value={x?.v[k] ?? 0} format={(v) => (v ? de(v) : '–')} onChange={(v) => setV(e.id, k, v)} type={{ max: e.count === 'sek' ? T.MAX.sek : T.MAX.wdh, done: (v) => setV(e.id, k, Math.round(v)) }} />)}
+                : <div className={`wheels today__wheels${n > 1 ? ' today__wheels--sets' : ''}${!x && d ? ' is-pending' : ''}`}>
+                    {/* A395 (Enrico 16:06 „Beim Scrollrad sollte immer der Wert schon voreingestellt sein, der beim letzten Training erreicht wurde“): das Rad startet beim letzten Wert, zählt aber erst nach Drehen oder „wie letztes Mal“ – leer heißt weiter nicht gemacht */}
+                    {Array.from({ length: n }, (_, k) => <Wheel key={k} label={n > 1 ? `Satz ${k + 1}` : e.count === 'sek' ? 'Sekunden' : 'Wiederholungen'} values={e.count === 'sek' ? SECS : REPS} value={x?.v[k] ?? (d && d.count !== 'ok' ? d.v[k] ?? d.v.at(-1) ?? 0 : 0)} format={(v) => (v ? de(v) : '–')} onChange={(v) => setV(e.id, k, v)} type={{ max: e.count === 'sek' ? T.MAX.sek : T.MAX.wdh, done: (v) => setV(e.id, k, Math.round(v)) }} />)}
                     {e.kg && <Wheel label="kg" values={KGS} value={x?.kg ?? 0} format={(v) => (v ? de(v) : '–')} onChange={(v) => setVals((o) => ({ ...o, [e.id]: { v: o[e.id]?.v ?? [], kg: v } }))} type={{ max: T.MAX.kg, done: (v) => setVals((o) => ({ ...o, [e.id]: { v: o[e.id]?.v ?? [], kg: v } })) }} />}
                   </div>}
+              {!x && d && e.count !== 'ok' && <p className="hint hint--left today__pending">Das Rad steht auf deinem letzten Wert. Es zählt, sobald du drehst oder „Wie letztes Mal“ tippst.</p>}
               <div className="today__do">
                 {e.count === 'sek' && <button type="button" className="btn" onClick={() => setTimer({ name: e.name, sec: x?.v.find((v) => v > 0) ?? (Number(/\d+/.exec(e.goal ?? '')?.[0]) || 30) })}><Icon name="clock" size={18} /> Timer</button>}
                 {e.sets && e.count !== 'ok' && n > 1 && <button type="button" className="btn" onClick={() => setTimer({ name: 'Satzpause', sec: plan?.rest ?? T.REST_DEFAULT })}><Icon name="pause" size={18} /> Pause</button>}
@@ -251,20 +263,22 @@ export function PlanGrid(props: { profile: D.Profile; plan: string; days?: strin
   if (!t.days.length) return <p className="hint">Noch kein Training eingetragen. Unter „Training heute“ geht es los.</p>;
   return <>
     {props.title && <p className="fact"><b>{props.title}</b></p>}
-    <div className="ttable__wrap" tabIndex={0} aria-label={`Tabelle${props.title ? ` ${props.title}` : ''}, waagerecht scrollbar`}>
-      <table className="ttable" data-fb="Trainingstabelle">
+    <div className="ttable__wrap ttable__wrap--tall" tabIndex={0} aria-label={`Tabelle${props.title ? ` ${props.title}` : ''}, scrollbar`}>
+      <table className="ttable ttable--plan" data-fb="Trainingstabelle">
         <thead><tr><th scope="col">Übung</th>{t.sessions.map((s) => <th key={s.id} scope="col">{T.dayLabel(s.day)}</th>)}</tr></thead>
         <tbody>{t.rows.map((r, i) => (
-          <tr key={r.ex} className={r.off ? 'is-off' : undefined}>
-            <th scope="row">{(i === 0 || t.rows[i - 1]!.group !== r.group) && r.group && <span className="ex__group">{r.group}</span>}<button type="button" className="ttable__ex" aria-pressed={pick === r.ex} onClick={() => setPick(pick === r.ex ? null : r.ex)}>{r.name}</button></th>
+          <Fragment key={r.ex}><tr className={r.off ? 'is-off' : undefined}>
+            <th scope="row">{(i === 0 || t.rows[i - 1]!.group !== r.group) && r.group && <span className="ex__group">{r.group}</span>}<button type="button" className="ttable__ex" aria-pressed={pick === r.ex} aria-expanded={pick === r.ex} onClick={() => setPick(pick === r.ex ? null : r.ex)}>{r.name}</button></th>
             {r.cells.map((c, k) => <td key={k}>{c ? (c.count === 'ok' ? '✓' : T.doneText(c)) : ''}</td>)}
           </tr>
+          {/* A395 (Enrico 16:02 „Das sollte dann direkt unter Übung aufgehen“): Kurve klappt unter der angetippten Übung auf, nicht am Ende der Tabelle */}
+          {row?.ex === r.ex && <tr className="ttable__curve"><td colSpan={t.sessions.length + 1}><div className="ttable__curvein"><ExCurve profile={p} ex={r.ex} name={r.name} days={props.days} /></div></td></tr>}
+          </Fragment>
         ))}</tbody>
         <tfoot><tr><th scope="row">Dauer</th>{t.sessions.map((s) => <td key={s.id}>{s.min ? `${s.min} Min.` : ''}</td>)}</tr></tfoot>
       </table>
     </div>
-    <p className="hint hint--left">{t.more ? `Die letzten 14 Trainings${props.days ? ' im Zeitraum' : ''}. ` : ''}Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve.</p>
-    {row && <ExCurve profile={p} ex={row.ex} name={row.name} days={props.days} />}
+    <p className="hint hint--left">{t.more ? `Die letzten 14 Trainings${props.days ? ' im Zeitraum' : ''}. ` : ''}Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve direkt darunter.</p>
   </>;
 }
 /** Kurve je Übung: Summe je Training über die Tage, nur Punkte mit Wert, ohne Farbe für mehr oder weniger */

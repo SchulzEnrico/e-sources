@@ -1,0 +1,90 @@
+/**
+ * A400 (F-282, Doc A399 MB1–MB3, MB7): Seite „Medikamente“ im Rad „Was möchtest du eintragen?“ – Kacheln für die Mittel aus dem Plan
+ * und „Etwas genommen“ für alles ohne Plan, mit „Zuletzt genommen“ (✕, Rückgängig 2 s am Ort). Noch hinter `MEDS_PAGE` (MB10).
+ * ES-zen erklärt oder bewertet nie, wofür ein Mittel ist; kein Rot, kein Vorwurf. Die Warnung beim Mischen liest beide Stellen.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../../../src/components/Icon';
+import * as D from '../model/data';
+import * as R from '../model/habitRate';
+import type { GroupId } from '../model/habits';
+import * as M from '../model/meds';
+import { update } from '../model/store';
+import { Clock } from './EntrySheet';
+import { GrowText } from './GrowText';
+import { MixNote, useMixUses } from './Habits';
+import { MedsPart } from './Meds';
+import { Sheet } from './Sheet';
+
+const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
+/** Was ein Antippen vorausfüllt: aus dem Plan, aus „Zuletzt genommen“ oder leer */
+export type OnceSeed = Partial<Pick<M.Once, 'group' | 'name' | 'str' | 'dose' | 'rx'>>;
+
+/** Inhalt der Seite: ohne Einwilligung nur die Einwilligung (MB5), sonst Kacheln aus dem Plan und „Etwas genommen“ */
+export function MedTiles(props: { profile: D.Profile; today: string; onOnce: (seed: OnceSeed) => void; onPlan: () => void; onPrivacy: () => void }) {
+  const p = props.profile;
+  if (!M.medsOk(p)) return <MedsPart profile={p} today={props.today} onPrivacy={props.onPrivacy} />;
+  const plan = M.medsOf(p).filter((m) => M.activeOn(m, props.today));
+  return (
+    <>
+      {plan.length > 0 && <div className="tiles" role="group" aria-label="Mittel aus deinem Plan">
+        {plan.map((m) => <button key={m.id} type="button" className="tile" data-fb="Mittel aus dem Plan" onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true })}><span>{M.onceTitle({ name: m.name, str: m.strength })}</span></button>)}
+      </div>}
+      <div className="adds" role="group" aria-label="Medikamente">
+        <button type="button" className="add" data-fb="Etwas genommen" onClick={() => props.onOnce({})}><Icon name="plus" size={22} /><span><b>Etwas genommen</b><small>Ein Mittel ohne Plan, auch einmalig – mit „Zuletzt genommen“</small></span></button>
+        <button type="button" className="add" data-fb="Medikamenten-Plan" onClick={props.onPlan}><Icon name="list" size={22} /><span><b>Medikamenten-Plan</b><small>Mittel mit Uhrzeiten oder bei Bedarf, Praxen, Verlauf</small></span></button>
+      </div>
+    </>
+  );
+}
+
+/** Zeile in der Tagesansicht */
+export function OnceRow(props: { once: M.Once; fresh: boolean; onOpen: () => void }) {
+  const { once: x } = props; const art = M.MED_GROUPS.find((g) => g.id === x.group)?.name ?? 'Medikament';
+  const small = ['Medikamente', art, x.dose, x.rx && 'ärztlich verordnet'].filter(Boolean).join(' · ');
+  return <li className={props.fresh ? 'row is-fresh' : 'row'} id={`e-${x.id}`}><button type="button" data-fb="Medikament in der Tagesansicht" onClick={props.onOpen} aria-label={`${x.time || 'ohne Uhrzeit'}, ${M.onceTitle(x) || art}, ${small} – ändern`}><span className="row__time">{x.time || '–'}</span><span className="row__what"><b>{M.onceTitle(x) || art}</b><small>{small}</small>{x.note && <small className="row__note">{x.note}</small>}</span></button></li>;
+}
+
+export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.Once; seed?: OnceSeed; day: string; today: string; onClose: () => void; onSaved: (id: string) => void; onDeleted: (x: M.Once) => void }) {
+  const { profile: p, once: x } = props; const s0 = x ?? props.seed ?? {}; const day = x?.day ?? props.day;
+  const [group, setGroup] = useState<M.MedGroup | ''>(s0.group ?? '');
+  const [name, setName] = useState(s0.name ?? ''); const [str, setStr] = useState(s0.str ?? ''); const [dose, setDose] = useState(s0.dose ?? ''); const [rx, setRx] = useState(!!s0.rx);
+  const [time, setTime] = useState(x?.time || D.clock(new Date())); const [timed, setTimed] = useState(!!x?.time || (!x && day === props.today));
+  const [note, setNote] = useState(x?.note ?? ''); const [done, setDone] = useState(false); const [miss, setMiss] = useState(false);
+  const recent = useMemo(() => (group ? M.onceRecentOf(p, group) : []), [group, p.meds?.hidden, p.meds?.once, p.habits]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [gone, setGone] = useState(''); const goneT = useRef(0); useEffect(() => () => window.clearTimeout(goneT.current), []);
+  const others = useMixUses(props.state, p).filter((u) => u.id !== x?.id);
+  const mix = group && !M.NOT_MIXED.includes(group) ? R.mixOf(others, day, { group: group as GroupId, rx }) : null;
+  const pick = (r: M.OnceRecent) => { setName(r.name); setStr(r.str ?? ''); setDose(r.dose ?? ''); setRx(!!r.rx); };
+  const undo = () => { if (group) edit(p.id, (y) => M.showOnceRecent(y, group, gone)); setGone(''); };
+  const save = () => {
+    if (done) return; if (!group) { setMiss(true); document.querySelector<HTMLElement>('[data-fb="Art des Mittels"] button')?.focus(); return; }
+    const id = x?.id ?? D.newId();
+    edit(p.id, (y) => M.putOnce(y, { id, day, group, time: timed ? time : '', name: name.trim(), created: x?.created ?? Date.now(), ...(str.trim() ? { str: str.trim() } : {}), ...(dose.trim() ? { dose: dose.trim() } : {}), ...(rx ? { rx: true as const } : {}), ...(note.trim() ? { note } : {}) }));
+    setDone(true); window.setTimeout(() => props.onSaved(id), 450);
+  };
+  const goneNote = gone && <p className="took" role="status">„{gone}“ entfernt <button type="button" className="link" onClick={undo}>Rückgängig</button></p>;
+  return (
+    <Sheet place={x ? 'Medikament ändern' : 'Etwas genommen'} title={x ? M.onceTitle(x) || 'Medikament' : 'Etwas genommen'} sub={`${x ? 'Eintrag ändern' : 'Medikamente'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
+      foot={<button type="button" className="go" onClick={save}>{done ? (x ? 'Gespeichert ✓' : 'Eingetragen ✓') : x ? 'Speichern' : 'Eintragen'}</button>}>
+      <MixNote mix={mix} />
+      <fieldset className="chips" data-fb="Art des Mittels"><legend>Was für ein Mittel?</legend>
+        {M.MED_GROUPS.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); setMiss(false); }}>{g.name}</button>)}
+      </fieldset>
+      {miss && <p className="err" role="alert">Bitte zuerst die Art wählen. Mehr braucht es nicht, alles Weitere ist freiwillig.</p>}
+      {recent.length > 0 && <fieldset className="chips habit__recent" data-fb="Zuletzt genommen"><legend>Zuletzt genommen: antippen übernimmt Name, Stärke und Menge</legend>
+        {recent.map((r) => { const t = M.onceTitle(r); const on = name.trim() === r.name && str.trim() === (r.str ?? ''); return <span key={t} className="recent__item"><button type="button" className="chip" aria-pressed={on} onClick={() => pick(r)}>{t}{r.dose ? <small> · {r.dose}</small> : null}</button><button type="button" className="recent__drop" aria-label={`„${t}“ aus „Zuletzt genommen“ entfernen`} title="Aus der Auswahl entfernen – deine Einträge bleiben" onClick={() => { if (group) edit(p.id, (y) => M.hideOnceRecent(y, group, t)); setGone(t); window.clearTimeout(goneT.current); goneT.current = window.setTimeout(() => setGone(''), 2000); }}><Icon name="close" size={14} /></button></span>; })}
+        {goneNote}
+      </fieldset>}
+      {recent.length === 0 && goneNote}
+      <label className="field">Name (wenn du magst)<input data-first="" value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
+      <label className="field">Stärke (wenn du magst)<input value={str} autoComplete="off" placeholder="z. B. 7,5 mg – steht auf der Packung" onChange={(e) => setStr(e.target.value)} /></label>
+      <label className="field">Menge (wenn du magst)<input value={dose} autoComplete="off" placeholder="so, wie du es nennst" onChange={(e) => setDose(e.target.value)} /></label>
+      <label className="check"><input type="checkbox" checked={rx} onChange={(e) => setRx(e.target.checked)} /> Ärztlich verordnet</label>
+      {rx && <p className="hint hint--left">Dann ordnet ES-zen nichts ein. Fragen zu Dosis und Dauer klärst du mit deiner Praxis oder Apotheke.</p>}
+      {timed ? <><div className="wheels wheels--time"><Clock name="" value={time} onChange={setTime} /></div><p className="hint">Uhrzeit: {time} <button type="button" className="link" onClick={() => setTimed(false)}>ohne Uhrzeit</button></p></> : <p className="hint">Ohne Uhrzeit <button type="button" className="link" onClick={() => setTimed(true)}>Uhrzeit angeben</button></p>}
+      <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
+      {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => M.dropOnce(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
+    </Sheet>
+  );
+}

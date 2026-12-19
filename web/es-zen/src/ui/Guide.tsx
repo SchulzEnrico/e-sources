@@ -50,7 +50,7 @@ export function tourOf(place: string): Step[] {
     ? G.TOURS[place].flatMap((id) => on(G.topicOf(id)!))
     : [...G.topicsAt(place), G.topicOf('al-go')!].flatMap(on).filter((s, i, l) => l.findIndex((x) => x.el === s.el) === i).sort((a, b) => (a.el!.compareDocumentPosition(b.el!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   const first: Step = { name: about?.name ?? 'Hier', what: about?.about ?? 'Hier gibt es nichts weiter zu erklären.', ...(list.length ? { how: 'Mit „Weiter“ gehst du Schritt für Schritt durch. Beenden geht jederzeit.' } : {}) };
-  return place === 'p:tag' ? [first, ...list, { name: 'Das war es schon', what: 'Workbooks und Überblick haben einen eigenen Rundgang, jedes Fenster auch. Tippe dort auf das Fragezeichen.' }] : [first, ...list];
+  return place === 'p:tag' ? [first, ...list, { name: 'Das war es schon', what: 'Training, Workbooks und Überblick haben einen eigenen Rundgang, jedes Fenster auch. Tippe dort auf das Fragezeichen.' }] : [first, ...list];
 }
 
 // ---------------------------------------------------------------- Karte mit Rahmen

@@ -5,7 +5,7 @@ import { isGuest, keep } from './keep';
  * Ohne `in` gilt ein Thema überall, aber nur, wenn nichts Genaueres passt; `top` gilt überall und auch innerhalb genauerer Stellen.
  * Ohne `at` steht es nur in der Hilfe. Die Schutzregeln aus Doc A362 gelten auch für jeden Satz hier.
  */
-export type PageId = 'p:tag' | 'p:books' | 'p:over' | 'p:start';
+export type PageId = 'p:tag' | 'p:train' | 'p:books' | 'p:over' | 'p:start';
 export type GroupId = 'start' | 'ein' | 'kachel' | 'menge' | 'koerper' | 'arbeit' | 'gewohn' | 'tag' | 'books' | 'over' | 'menu' | 'alle';
 export interface Topic { id: string; g: GroupId; name: string; what: string; how?: string; at?: string; n?: RegExp; in?: string[]; top?: boolean }
 export interface Place { g: GroupId; name: string; about: string }
@@ -23,8 +23,8 @@ const WORK = ['Arbeitszeit eintragen', 'Arbeitszeit ändern'];
 const FOOD = ['Eigenes Produkt', 'Eigenes Getränk', 'Produkt ändern'];
 const DISH = ['Neues Gericht', 'Neue Mischung', 'Gericht ändern', 'Mischung ändern'];
 const PLAIN = ['Eigene Aktivität', 'Eigenes Befinden'];
-const TR = ['Trainingspläne']; const TT = ['Training heute', 'Training ändern']; const TE = ['Trainingsplan ändern']; const TB = ['Trainingstabelle']; const TP = ['Plan übernehmen'];
-const TAG = ['p:tag']; const BOOKS = ['p:books']; const OVER = ['p:over']; const MAINS = ['p:tag', 'p:books', 'p:over'];
+const TR = ['p:train']; const TT = ['Training heute', 'Training ändern']; const TE = ['Trainingsplan ändern']; const TB = ['p:train']; const TP = ['Plan übernehmen'];
+const TAG = ['p:tag']; const BOOKS = ['p:books']; const OVER = ['p:over']; const MAINS = ['p:tag', 'p:train', 'p:books', 'p:over'];
 
 /** Wofür eine Seite oder ein Fenster da ist – steht oben in der Hilfe */
 export const PLACES: Record<string, Place> = {
@@ -103,11 +103,13 @@ export const PLACES: Record<string, Place> = {
   'Meine Erfahrung mit einem Mittel': { g: 'menu', name: 'Meine Erfahrung mit einem Mittel', about: 'Deine eigene Erfahrung mit einem Mittel aus dem Medikamenten-Plan, getrennt von dem, was auf der Packung steht. Gehört zur Einwilligung für Medikamente.' },
   Datenschutz: { g: 'menu', name: 'Datenschutz', about: 'Was ES-zen speichert, wo es liegt und wer es sehen kann.' },
   // A391 (Doc A390 P1–P11): Trainingspläne
-  'Trainingspläne': { g: 'ein', name: 'Trainingspläne', about: 'Deine Pläne mit Übungen. Von hier aus trägst du ein Training ein, siehst die Tabelle wie auf Papier oder änderst den Plan.' },
+  // A400 (Doc A399 MB3): Seite „Medikamente“, noch hinter MEDS_PAGE
+  'Etwas genommen': { g: 'gewohn', name: 'Etwas genommen', about: 'Ein Medikament ohne Plan eintragen, auch einmalig. Nötig ist nur die Art. „Zuletzt genommen“ füllt Name, Stärke und Menge mit einem Tippen; das kleine Kreuz nimmt einen Namen aus dieser Auswahl, deine Einträge bleiben.' },
+  'Medikament ändern': { g: 'gewohn', name: 'Medikament ändern', about: 'Ändere, was nicht stimmt, und tippe unten auf „Speichern“. Ganz unten löschst du den Eintrag.' },
+  'p:train': { g: 'ein', name: 'Training', about: 'Deine Trainingspläne als eigene Seite, aufgebaut wie „Eintragen“: links die Pläne und was an diesem Tag trainiert wurde, rechts die Tabelle wie auf Papier. „Training heute“, „Plan ändern“ und „Plan übernehmen“ öffnen sich darüber.' },
   'Trainingsplan ändern': { g: 'ein', name: 'Plan ändern', about: 'Übungen hinzufügen, umbenennen, sortieren und Felder wie Sätze, Gewicht, Band, je Seite, Zielwert und Anleitung zuschalten. Was schon eingetragen ist, wird beim Entfernen nur ausgeblendet; alte Tage behalten, was damals galt.' },
   'Training heute': { g: 'ein', name: 'Training heute', about: 'Alle Übungen untereinander. Am Rad drehen oder die Mitte antippen und tippen; leer heißt nicht gemacht. „Training starten“ misst die Dauer bis „Fertig“, der Bildschirm bleibt dabei an. Der Timer meldet sich mit Ton und einem sichtbaren Zeichen.' },
   'Training ändern': { g: 'ein', name: 'Training ändern', about: 'Ändere Werte oder Dauer und tippe auf „Fertig“. Hier steht, was an diesem Tag galt, auch wenn sich der Plan inzwischen geändert hat.' },
-  'Trainingstabelle': { g: 'ein', name: 'Tabelle', about: 'Übungen untereinander, Tage nebeneinander, so wie auf deinem Blatt. Eine Übung antippen zeigt ihre Kurve direkt darunter, über die Trainings. Es gibt keine Bewertung und keine Serie.' },
   'Plan übernehmen': { g: 'ein', name: 'Plan übernehmen', about: 'Aus einem Foto deines Blatts, aus eingefügtem Text oder aus einer Datei (CSV aus Strong oder Hevy, ES-zen-Plan). Du siehst immer erst eine Vorschau zum Prüfen; was nicht sicher lesbar ist, bleibt leer. Das Bild bleibt auf diesem Gerät.' },
   'Ruhiger Timer': { g: 'ein', name: 'Ruhiger Timer', about: 'Zählt die Zeit für dich und trägt die Minuten am Ende von selbst ein.' },
 };
@@ -121,16 +123,16 @@ export const TOPICS: Topic[] = [
   { id: 'st-body', g: 'start', in: ['p:start', 'Neues Profil', 'Profil und Grunddaten'], at: 'label, fieldset, .choices', n: /Geburtsjahr|Größe|Gewicht|Geschlecht|normaler Tag/, name: 'Angaben über dich', what: 'Geburtsjahr, Größe, Gewicht, Geschlecht und dein normaler Tag. Alles ist freiwillig.', how: 'Das Geburtsjahr entscheidet mit, ob ES-zen Werte einordnet, denn die Richtwerte gelten für Erwachsene. Sport zählt beim normalen Tag nicht mit.' },
   { id: 'st-tiles', g: 'start', in: ['p:start', 'Neues Profil'], at: 'fieldset.chips, details', name: 'Kacheln zum Start', what: 'Was du hier antippst, steht nachher als Kachel bereit.', how: 'Unter „Mehr zur Auswahl“ klappt der Rest auf. Du kannst auch ohne Kacheln beginnen und sie später holen.' },
   { id: 'st-go', g: 'start', in: ['p:start', 'Neues Profil'], at: 'button.go', name: 'Beginnen', what: 'Legt das Profil an und öffnet die Seite „Eintragen“.', how: 'Nur der Name muss ausgefüllt sein.' },
-  { id: 'st-menu', g: 'start', in: MAINS, at: '.mains__pages', name: 'Seiten-Rad', what: 'Das Rad rechts wechselt zwischen „Eintragen“ für den Tag, „Workbooks“ für Gedanken und Fragen und „Überblick“ für Verläufe und Berichte. „Training“ öffnet deine Trainingspläne: Workout wählen, „Training heute“ starten oder die Tabelle ansehen.', how: 'Wischen oder antippen, am Rechner auch Mausrad und Pfeiltasten. „Eintragen“ führt immer zurück zu heute. Das Rad links wählt den Zeitraum.' },
-  { id: 'st-span', g: 'start', in: ['p:tag', 'p:over'], at: '.mains .dial', name: 'Zeitraum', what: 'Dieses Rad wählt Tag, Woche, Monat oder Jahr.', how: 'Wischen oder antippen, am Rechner auch Mausrad und Pfeiltasten. Weiter als „Tag“ öffnet den Überblick, zurück auf „Tag“ bringt dich wieder zum Eintragen.' },
+  { id: 'st-menu', g: 'start', in: MAINS, at: '.mains__pages', name: 'Seiten-Rad', what: 'Das Rad rechts wechselt zwischen „Eintragen“ für den Tag, „Training“ für deine Trainingspläne, „Workbooks“ für Gedanken und Fragen und „Überblick“ für Verläufe und Berichte.', how: 'Wischen oder antippen, am Rechner auch Mausrad und Pfeiltasten. „Eintragen“ führt immer zurück zu heute, zwischen „Eintragen“ und „Training“ bleibt der Tag. Das Rad links wählt den Zeitraum.' },
+  { id: 'st-span', g: 'start', in: ['p:tag', 'p:train', 'p:over'], at: '.mains .dial', name: 'Zeitraum', what: 'Dieses Rad wählt Tag, Woche, Monat oder Jahr.', how: 'Wischen oder antippen, am Rechner auch Mausrad und Pfeiltasten. Weiter als „Tag“ öffnet den Überblick, zurück auf „Tag“ bringt dich wieder zum Eintragen.' },
   { id: 'st-offline', g: 'start', name: 'Geht ES-zen ohne Internet?', what: 'Ja. Nach dem ersten Öffnen läuft alles auch ohne Netz. Nur der Abgleich wartet, bis wieder Internet da ist.' },
   { id: 'st-where', g: 'start', name: 'Wo liegen meine Einträge?', what: 'Nur in diesem Browser auf diesem Gerät, solange du keinen Abgleich einrichtest. Löschst du die Browserdaten, sind sie weg.', how: 'Sichere deshalb ab und zu eine Datei (Menü, „Als Datei sichern“) oder richte den Abgleich ein.' },
   { id: 'st-symbol', g: 'start', name: 'Warum fehlt auf dem iPhone, was ich in Safari eingetragen habe?', what: 'Safari und das Symbol auf dem Home-Bildschirm haben getrennte Speicher.', how: 'Öffne ES-zen in Safari, geh ins Menü und auf „Als Datei sichern“. Öffne danach das Symbol und nimm dort im Menü „Datei laden …“.' },
 
   // ------------------------------------------------ Seite „Eintragen“
   { id: 'ein-area', g: 'ein', in: TAG, at: 'section[aria-label="Eintragen"] > .dial', name: 'Bereich', what: 'Wählt, was du eintragen möchtest: Essen, Trinken, Bewegung, Befinden, Körper, Arbeit und Erholung oder Gewohnheiten.', how: 'Wischen oder antippen, bis der Bereich dasteht. Am Rechner gehen auch Mausrad und Pfeiltasten.' },
-  { id: 'ein-train', g: 'ein', in: TAG, at: '.add', n: /Trainingspläne/, name: 'Trainingspläne', what: 'Öffnet deine Trainingspläne unter „Bewegung“: Training eintragen, Tabelle wie auf Papier, Plan ändern oder übernehmen.', how: 'Antippen. Beim ersten Mal „Plan übernehmen“ mit einem Foto deines Blatts oder „Ersten Plan anlegen“.' },
-  { id: 'ein-now', g: 'ein', in: TAG, at: '.add--now', name: 'Training heute direkt', what: 'Öffnet gleich „Training heute“ mit deinem aktuellen Plan, also dem Plan deines letzten Trainings. Läuft ein Training, geht es dort weiter.', how: 'Einen anderen Plan wählst du unter „Trainingspläne“.' },
+  { id: 'ein-train', g: 'ein', in: TAG, at: '.add', n: /Trainingspläne/, name: 'Trainingspläne', what: 'Führt zur Seite „Training“: Training eintragen, Tabelle wie auf Papier, Plan ändern oder übernehmen.', how: 'Antippen. Dieselbe Seite erreichst du über das Seiten-Rad rechts oben.' },
+  { id: 'ein-now', g: 'ein', in: [...TAG, 'p:train'], at: '.add--now', name: 'Training heute direkt', what: 'Öffnet gleich „Training heute“ mit deinem aktuellen Plan, also dem Plan deines letzten Trainings. Läuft ein Training, geht es dort weiter.', how: 'Einen anderen Plan wählst du auf der Seite „Training“.' },
   { id: 'ein-sleep', g: 'ein', in: TAG, at: '.tile', n: /^Schlaf/, name: 'Schlaf', what: 'Trägt ein, wann du ins Bett gegangen und aufgestanden bist.', how: 'Antippen und beide Zeiten einstellen. Unter „Befinden“ und unter „Arbeit und Erholung“ ist es derselbe Eintrag.' },
   { id: 'ein-work', g: 'arbeit', in: TAG, at: '[data-fb="Kachel Arbeitszeit"]', name: 'Arbeitszeit', what: 'Trägt einen Arbeitstag mit Beginn, Ende und Pause ein.', how: 'Hast du zweimal am Tag gearbeitet, trag beides einzeln ein.' },
   { id: 'ein-vital', g: 'koerper', in: TAG, at: '[data-fb="Kachel Körper"]', name: 'Kachel für einen Körperwert', what: 'Öffnet das Fenster zum Eintragen dieses Werts.', how: 'Welche Werte hier stehen, wählst du unter „Werte auswählen“.' },
@@ -151,7 +153,7 @@ export const TOPICS: Topic[] = [
   { id: 'ein-fed', g: 'ein', in: TAG, at: '.fedask', name: 'Frage nach der Mahlzeit', what: 'Erscheint, wenn heute Bewegung, aber noch keine Mahlzeit eingetragen ist. Vielleicht fehlt nur der Eintrag.', how: 'Ganz ausschalten kannst du sie unter „Körper“, „Werte auswählen“, „Essen und Bewegung verbinden“.' },
 
   // ------------------------------------------------ Tagesansicht
-  { id: 'tag-nav', g: 'tag', in: TAG, at: '.days', name: 'Tag wählen', what: 'Zeigt, für welchen Tag du gerade einträgst.', how: 'Mit den Pfeilen gehst du einen Tag zurück oder vor, mit dem Datum öffnest du den Kalender. So trägst du auch etwas nach.' },
+  { id: 'tag-nav', g: 'tag', in: [...TAG, 'p:train'], at: '.days', name: 'Tag wählen', what: 'Zeigt, für welchen Tag du gerade einträgst.', how: 'Mit den Pfeilen gehst du einen Tag zurück oder vor, mit dem Datum öffnest du den Kalender. So trägst du auch etwas nach.' },
   { id: 'tag-aims', g: 'over', in: TAG, at: '.aims', name: 'Deine Tagesziele', what: 'Die Ringe zeigen, wie weit du heute bist und was noch fehlt.', how: 'Ändern kannst du die Ziele im Überblick.' },
   { id: 'tag-hint', g: 'tag', in: TAG, at: '.row--hint', name: 'Hinweis am Eintrag', what: 'ES-zen ist etwas aufgefallen. Darunter steht immer, woher der Maßstab kommt.', how: '„Gelesen“ blendet den Hinweis aus.' },
   { id: 'tag-mix', g: 'gewohn', in: ['p:tag', 'p:over', ...NEW, ...HAB], at: '.mix', name: 'Warnung beim Mischen', what: 'Erscheint, wenn am selben Tag oder am Vortag Mittel zusammenkommen, die sich gefährlich verstärken können.', how: 'Sie lässt sich nicht abschalten, weil sie Leben schützen kann. Bei Atemnot oder wenn jemand nicht aufwacht: sofort 112.' },
@@ -462,8 +464,9 @@ export const TOPICS: Topic[] = [
   // ------------------------------------------------ Überall gleich (nur, wenn nichts Genaueres passt)
   // A392 (Doc A390, Stufe 1): Rundgang in den Fenstern zum Training – keine Bewertung, kein Lob, keine Serie
   { id: 'tr-plan', g: 'ein', in: TR, at: '.row.train', name: 'Ein Plan', what: 'Name des Plans, wie viele Übungen er hat und wann du zuletzt damit trainiert hast.' },
-  { id: 'tr-today', g: 'ein', in: TR, at: '.train__do .btn', n: /^Training/, name: 'Training eintragen', what: 'Öffnet „Training heute“ mit allen Übungen dieses Plans.', how: 'Auf der Seite „Tag“ eines früheren Tages trägst du für diesen Tag ein.' },
-  { id: 'tr-table', g: 'ein', in: TR, at: '.train__do .btn', n: /Tabelle/, name: 'Tabelle', what: 'Deine Trainings wie auf dem Blatt: Übungen untereinander, Tage nebeneinander.' },
+  { id: 'tr-today', g: 'ein', in: TR, at: '.train__do .btn', n: /^Training/, name: 'Training eintragen', what: 'Öffnet „Training heute“ mit allen Übungen dieses Plans.', how: 'Ist oben ein früherer Tag gewählt, trägst du für diesen Tag ein, etwa „Training gestern“.' },
+  { id: 'tr-table', g: 'ein', in: TR, at: '.train__do .btn', n: /Tabelle/, name: 'Tabelle', what: 'Zeigt die Tabelle dieses Plans rechts auf der Seite (auf dem Handy darunter): Übungen untereinander, Tage nebeneinander.' },
+  { id: 'tr-day', g: 'ein', in: TR, at: '[data-fb="Training an diesem Tag"]', name: 'Training an diesem Tag', what: 'Was du am gewählten Tag trainiert hast. Antippen öffnet es zum Ändern.' },
   { id: 'tr-edit', g: 'ein', in: TR, at: '.train__do .btn', n: /Plan ändern/, name: 'Plan ändern', what: 'Übungen hinzufügen, umbenennen, sortieren und Felder zuschalten.' },
   { id: 'tr-new', g: 'ein', in: TR, at: '.add', n: /Plan anlegen/, name: 'Neuer Plan', what: 'Legt einen leeren Plan an. Die Übungen trägst du danach von Hand ein.' },
   { id: 'tr-take', g: 'ein', in: TR, at: '.add', n: /Plan übernehmen/, name: 'Plan übernehmen', what: 'Liest einen Plan aus einem Foto deines Blatts, aus Text oder aus einer Datei. Du prüfst alles, bevor etwas gespeichert wird.' },
@@ -518,6 +521,7 @@ export const TOURS: Record<PageId, string[]> = {
   'p:start': ['st-install', 'st-sync', 'st-name', 'st-avatar', 'st-body', 'st-tiles', 'pr-num', 'st-go', 'mn-load', 'al-help'],
   'p:tag': ['st-menu', 'st-span', 'tag-nav', 'ein-area', 'ein-tile', 'ein-vital', 'ein-work', 'ein-habit', 'ge-ask', 'ein-own', 'ein-dish', 'ein-get', 'ein-code', 'ein-list', 'ko-setup', 'ko-health', 'ko-scan', 'ge-setup', 'tag-rows', 'tag-note', 'sy-bar', 'al-menu', 'al-help'],
   'p:books': ['st-menu', 'wo-book', 'wo-new', 'wo-tpl', 'wo-build', 'wo-rules', 'wo-stand', 'wo-search', 'wo-list', 'wo-out', 'al-help'],
+  'p:train': ['st-menu', 'st-span', 'tag-nav', 'ein-now', 'tr-plan', 'tr-today', 'tr-table', 'tr-edit', 'tr-new', 'tr-take', 'tr-day', 'tb-table', 'tb-ex', 'al-menu', 'al-help'],
   'p:over': ['st-span', 'ov-nav', 'ov-free', 'ov-aims', 'ov-days', 'ov-tips', 'ov-card', 'ov-chart', 'ov-train', 'ov-what', 'ov-set', 'ov-show', 'ov-pdf', 'ov-csv', 'al-help'],
 };
 export const isPage = (p: string): p is PageId => p in TOURS;

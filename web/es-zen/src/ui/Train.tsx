@@ -17,13 +17,13 @@ import { isGuest } from '../model/keep';
 import { Wheel } from './Wheel';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
-type View = { k: 'list' } | { k: 'edit'; plan: string } | { k: 'today'; plan: string; session?: T.Session } | { k: 'table'; plan: string } | { k: 'take' };
 /** Ein angefangenes Training bleibt beim Schließen des Fensters im Arbeitsspeicher (nie gespeichert, bis „Fertig“) */
 let running: { plan: string; day: string; since: number | null; vals: Vals } | null = null;
 type Vals = Record<string, { v: number[]; kg?: number }>;
 
+/** A400 (Enrico 19.12. 18:32): öffnet die Seite „Training“ – kein Fenster mehr */
 export function TrainAdd(props: { onOpen: () => void }) {
-  return <button type="button" className="add" data-fb="Trainingspläne" onClick={props.onOpen}><Icon name="list" size={22} /><span><b>Trainingspläne</b><small>Übungen mit Wiederholungen oder Sekunden, Training heute, Tabelle wie auf Papier</small></span></button>;
+  return <button type="button" className="add" data-fb="Trainingspläne" onClick={props.onOpen}><Icon name="list" size={22} /><span><b>Trainingspläne</b><small>Seite „Training“: Training heute, Tabelle wie auf Papier, Pläne ändern</small></span></button>;
 }
 /** A395: Schnellzugriff oben unter „Bewegung“ – „Training heute“ mit dem aktuellen Plan, ohne Umweg über „Trainingspläne“ */
 export function TrainNow(props: { profile: D.Profile; day: string; today: string; onOpen: (plan: string) => void }) {
@@ -41,43 +41,70 @@ export function TrainRow(props: { session: T.Session; fresh: boolean; onOpen: ()
   return <li className={props.fresh ? 'row is-fresh' : 'row'} id={`e-${s.id}`}><button type="button" data-fb="Training in der Tagesansicht" onClick={props.onOpen} aria-label={`${s.start ?? 'ohne Uhrzeit'}, ${s.planName}, ${small} – ändern`}><span className="row__time">{s.start ?? '–'}</span><span className="row__what"><b>{s.planName}</b><small>{small}</small>{s.note && <small className="row__note">{s.note}</small>}</span></button></li>;
 }
 
-export function TrainSheet(props: { profile: D.Profile; day: string; today: string; session?: T.Session; /** A395: direkt „Training heute“ für diesen Plan */ plan?: string; onClose: () => void; onSaved: (id: string) => void }) {
+/** A400: Unteransichten der Seite „Training“ – je als Fenster über der Seite */
+export type TrainView = { k: 'edit'; plan: string } | { k: 'today'; plan: string; session?: T.Session } | { k: 'take' };
+
+/**
+ * A400 (Enrico 19.12. 18:32 „Das soll eine eigene Oberfläche wie auch Essen usw. sein“): Seite „Training“ im Seiten-Rad.
+ * Gleicher Aufbau wie „Eintragen“: links die Pläne und was an diesem Tag schon trainiert wurde, rechts die Tabelle direkt auf der Seite.
+ * „Training heute“, „Plan ändern“ und „Plan übernehmen“ liegen als Fenster darüber.
+ */
+export function TrainPage(props: { profile: D.Profile; day: string; today: string; /** Plan der Tabelle */ shown: string | null; onShow: (plan: string) => void; /** ein Fenster ist offen: leere Pläne erst danach wegräumen */ busy: boolean; fresh: string; onOpen: (v: TrainView) => void; onSession: (s: T.Session) => void }) {
   const p = props.profile; const plans = T.plansOf(p);
-  const [view, setView] = useState<View>(() => (props.session ? { k: 'today', plan: props.session.plan, session: props.session } : running ? { k: 'today', plan: running.plan } : props.plan ? { k: 'today', plan: props.plan } : { k: 'list' }));
-  const back = () => setView({ k: 'list' });
-  // A395 (Enrico 16:22 „neuer Plan, brauchen wir wohl nicht“): leere, nie benutzte Pläne verschwinden, sobald die Liste wieder zu sehen ist
-  useEffect(() => { if (view.k === 'list') for (const x of T.emptyPlans(p)) edit(p.id, (q) => T.dropPlan(q, x.id)); }, [view.k, p]);
+  // A395 (Enrico 16:22): leere, nie benutzte Pläne verschwinden, sobald die Seite ohne Fenster zu sehen ist (T.emptyPlans(p))
+  useEffect(() => { if (!props.busy) for (const x of T.emptyPlans(p)) edit(p.id, (q) => T.dropPlan(q, x.id)); }, [props.busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const make = () => { const plan = T.newPlan(plans.length ? 'Neuer Plan' : 'Startplan'); edit(p.id, (x) => T.putPlan(x, plan)); props.onOpen({ k: 'edit', plan: plan.id }); };
+  const shown = plans.find((x) => x.id === props.shown) ?? T.currentPlan(p) ?? plans[0];
+  const dayWord = props.day === props.today ? 'heute' : D.dayName(props.day, props.today, false);
+  const done = T.sessionsOn(p, props.day);
+  const table = useRef<HTMLElement>(null);
+  const show = (id: string) => { props.onShow(id); window.setTimeout(() => table.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 0); };
+  return (
+    <div className="cols">
+      <section className="pad__body" aria-label="Trainingspläne">
+        <h3>Trainingspläne</h3>
+        <TrainNow profile={p} day={props.day} today={props.today} onOpen={(plan) => props.onOpen({ k: 'today', plan })} />
+        {!plans.length && <p className="hint hint--left">Ein Plan hat deine Übungen. An jedem Tag trägst du unter „Training {dayWord}“ ein, wie viele es waren – wie auf einem Blatt Papier. Leer heißt nicht gemacht.</p>}
+        <ul className="rows trains">
+          {plans.map((x) => {
+            const n = T.shownEx(x).length; const last = T.sessionsOf(p, x.id).at(-1);
+            return (
+              <li key={x.id} className={x.id === shown?.id ? 'row train is-shown' : 'row train'} data-fb="Trainingsplan">
+                <div className="row__what"><b>{x.name}</b><small>{n} {n === 1 ? 'Übung' : 'Übungen'}{last ? ` · zuletzt ${D.dayName(last.day, props.today, false)}` : ''}</small></div>
+                <div className="train__do">
+                  <button type="button" className="btn" disabled={!n} onClick={() => props.onOpen({ k: 'today', plan: x.id })}><Icon name="play" size={18} /> Training {dayWord}</button>
+                  <button type="button" className="btn" aria-pressed={x.id === shown?.id} onClick={() => show(x.id)}><Icon name="table" size={18} /> Tabelle</button>
+                  <button type="button" className="btn" onClick={() => props.onOpen({ k: 'edit', plan: x.id })}><Icon name="rename" size={18} /> Plan ändern</button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="adds" role="group" aria-label="Neuer Plan">
+          <button type="button" className="add" onClick={make}><Icon name="plus" size={22} /><span><b>{plans.length ? 'Neuen Plan anlegen' : 'Ersten Plan anlegen'}</b><small>Übungen von Hand eintragen</small></span></button>
+          <button type="button" className="add" onClick={() => props.onOpen({ k: 'take' })}><Icon name="import" size={22} /><span><b>Plan übernehmen</b><small>Aus einem Foto deines Blatts, aus Text oder einer Datei (z. B. Strong, Hevy)</small></span></button>
+        </div>
+        <h3>Training {dayWord}</h3>
+        {done.length ? <ul className="rows" data-fb="Training an diesem Tag">{done.map((s) => <TrainRow key={s.id} session={s} fresh={s.id === props.fresh} onOpen={() => props.onSession(s)} />)}</ul> : <p className="hint hint--left">Noch nichts eingetragen.</p>}
+      </section>
+      <section className="pad__body" aria-label="Trainingstabelle" ref={table} data-fb="Trainingstabelle auf der Seite">
+        <h3>Tabelle{shown ? ` · ${shown.name}` : ''}</h3>
+        {shown ? <PlanGrid profile={p} plan={shown.id} /> : <p className="hint hint--left">Hier steht die Tabelle wie auf dem Blatt, sobald es einen Plan gibt.</p>}
+      </section>
+    </div>
+  );
+}
+
+/** Fenster über der Seite „Training“ (und von „Eintragen“ aus: „Training heute direkt“, Training in der Tagesansicht). „Zurück“ führt zur Seite. */
+export function TrainSheet(props: { profile: D.Profile; day: string; today: string; session?: T.Session; view?: TrainView; onClose: () => void; /** zur Seite „Training“ */ onPage: (plan?: string) => void; onSaved: (id: string) => void }) {
+  const p = props.profile;
+  const view: TrainView = props.session ? { k: 'today', plan: props.session.plan, session: props.session } : props.view ?? (running ? { k: 'today', plan: running.plan } : { k: 'take' });
+  const back = () => props.onPage();
   if (view.k === 'edit') return <PlanEdit profile={p} plan={view.plan} onClose={props.onClose} onBack={back} />;
   // A398 (Selbstprüfung): Gibt es an dem Tag schon ein Training mit diesem Plan (etwa übernommen), öffnet es sich zum Ändern – vorher stand „Noch nichts eingetragen“ und Speichern legte ein zweites an
   const there = view.k === 'today' && !view.session && !(running && running.plan === view.plan && running.day === props.day) ? T.sessionsOn(p, props.day).find((x) => x.plan === view.plan) : undefined;
   if (view.k === 'today') return <TrainToday key={there?.id ?? 'neu'} profile={p} plan={view.plan} session={view.session ?? there} day={view.session?.day ?? props.day} today={props.today} onClose={props.onClose} onBack={props.session ? undefined : back} onSaved={props.onSaved} />;
-  if (view.k === 'table') return <TrainTable profile={p} plan={view.plan} today={props.today} onClose={props.onClose} onBack={back} />;
-  if (view.k === 'take') return <TakePlan profile={p} today={props.today} onClose={props.onClose} onBack={back} onDone={(plan) => setView({ k: 'table', plan })} />;
-  const make = () => { const plan = T.newPlan(plans.length ? 'Neuer Plan' : 'Startplan'); edit(p.id, (x) => T.putPlan(x, plan)); setView({ k: 'edit', plan: plan.id }); };
-  return (
-    <Sheet place="Trainingspläne" title="Trainingspläne" sub="Teil von „Bewegung“" onClose={props.onClose}>
-      {!plans.length && <p className="hint hint--left">Ein Plan hat deine Übungen. An jedem Tag trägst du unter „Training heute“ ein, wie viele es waren – wie auf einem Blatt Papier. Leer heißt nicht gemacht.</p>}
-      <ul className="rows trains">
-        {plans.map((x) => {
-          const n = T.shownEx(x).length; const last = T.sessionsOf(p, x.id).at(-1);
-          return (
-            <li key={x.id} className="row train" data-fb="Trainingsplan">
-              <div className="row__what"><b>{x.name}</b><small>{n} {n === 1 ? 'Übung' : 'Übungen'}{last ? ` · zuletzt ${D.dayName(last.day, props.today, false)}` : ''}</small></div>
-              <div className="train__do">
-                <button type="button" className="btn" disabled={!n} onClick={() => setView({ k: 'today', plan: x.id })}><Icon name="play" size={18} /> Training {props.day === props.today ? 'heute' : D.dayName(props.day, props.today, false)}</button>
-                <button type="button" className="btn" onClick={() => setView({ k: 'table', plan: x.id })}><Icon name="table" size={18} /> Tabelle</button>
-                <button type="button" className="btn" onClick={() => setView({ k: 'edit', plan: x.id })}><Icon name="rename" size={18} /> Plan ändern</button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="adds" role="group" aria-label="Neuer Plan">
-        <button type="button" className="add" onClick={make}><Icon name="plus" size={22} /><span><b>{plans.length ? 'Neuen Plan anlegen' : 'Ersten Plan anlegen'}</b><small>Übungen von Hand eintragen</small></span></button>
-        <button type="button" className="add" onClick={() => setView({ k: 'take' })}><Icon name="import" size={22} /><span><b>Plan übernehmen</b><small>Aus einem Foto deines Blatts, aus Text oder einer Datei (z. B. Strong, Hevy)</small></span></button>
-      </div>
-    </Sheet>
-  );
+  return <TakePlan profile={p} today={props.today} onClose={props.onClose} onBack={back} onDone={(plan) => props.onPage(plan)} />;
 }
 
 // ---------------------------------------------------------------- Plan ändern (P2, P3)
@@ -261,14 +288,6 @@ export function TrainTimer(props: { name: string; seconds: number; onClose: () =
 }
 
 // ---------------------------------------------------------------- Tabelle und Kurve (P5)
-function TrainTable(props: { profile: D.Profile; plan: string; today: string; onClose: () => void; onBack: () => void }) {
-  const plan = T.planOf(props.profile, props.plan);
-  return (
-    <Sheet place="Trainingstabelle" title={plan?.name ?? 'Trainingsplan'} sub="Tabelle wie das Blatt" onClose={props.onClose} onBack={props.onBack}>
-      <PlanGrid profile={props.profile} plan={props.plan} />
-    </Sheet>
-  );
-}
 /** Tabelle wie das Blatt mit Kurve je Übung – im Fenster „Tabelle“ und (A392) auf der Karte „Training“ im Überblick, dort nur die Tage des Zeitraums */
 export function PlanGrid(props: { profile: D.Profile; plan: string; days?: string[]; title?: string }) {
   const p = props.profile; const t = T.tableOf(p, props.plan, 14, props.days); const [pick, setPick] = useState<string | null>(null);

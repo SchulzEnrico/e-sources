@@ -110,7 +110,8 @@ describe('A395 Tabelle und Rad (Enrico 16:06)', () => {
 describe('A395 Training oben (Enrico 16:08)', () => {
   it('Seiten-Rad rechts mit Training nach Eintragen, Zeitraum-Rad links (A395 16:39)', () => {
     expect(app).toMatch(/PAGES[^=]*= \[\{ id: 'tag', name: 'Eintragen' \}, \{ id: 'train', name: 'Training' \}, \{ id: 'books', name: 'Workbooks' \}, \{ id: 'over', name: 'Überblick' \}\]/);
-    expect(app).toMatch(/if \(id === 'train'\) \{ setTrainTick\(\(n\) => n \+ 1\); setOpen\(\{ kind: 'train' \}\);/); // A395 16:52: erst Workout wählen
+    // A400 (Enrico 19.12. 18:32): „Training“ ist eine eigene Seite, kein Fenster mehr – Entscheidung A395 16:52 aufgehoben
+    expect(app).toContain('<ModeDial bare label="Seite" options={PAGES} value={main} onChange={goMain} />');
     expect(app).toContain('className="mains__span"'); expect(app).toContain('className="mains__pages"');
   });
   it('Synchronisieren und Health im Menü, nicht mehr oben (16:39); Alkohol nicht auf „Eintragen“ (16:40)', () => {

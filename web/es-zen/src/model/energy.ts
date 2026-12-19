@@ -60,7 +60,7 @@ export const PRAXIS_TEXT: Record<Praxis, string> = {
   schwanger: 'In Schwangerschaft und Stillzeit gibt ES-zen keinen Standard. Bitte mit der Praxis festlegen.',
   untergewicht: 'Bei einem BMI unter 18,5 gibt ES-zen keinen Standard. Bitte mit der Praxis festlegen.',
 };
-export interface Move { name: string; min: number; met: number; code: string; kcal: number }
+export interface Move { name: string; min: number; met: number; code: string; kcal: number; /** A394 (E11): Uhrzeit des Eintrags bzw. Trainingsbeginn – für die Stufen der Bedarfslinie */ time?: string }
 export interface Need {
   bmr: number; pal: number; /** Bedarf ohne Sport */ base: number; moves: Move[]; /** zählt nicht, mit Grund */ skipped: string[]; total: number;
   kg: number; age: number; bmi: number; /** kein Standard, nur ärztlich */ praxis?: Praxis;
@@ -105,13 +105,13 @@ export function needOf(p: P, day: string): Need | { lack: Lack[] } {
     if (m === 'alltag') { if (poolById(e.ref)?.group === 'Alltag in Bewegung') skipped.push(`${e.name}: steckt schon in deiner Alltagsaktivität`); continue; }
     if (!m) { skipped.push(`${e.name}: kein Wert im Compendium`); continue; }
     if (e.unit !== 'min' || !e.amount) { skipped.push(`${e.name}: ohne Minuten`); continue; }
-    moves.push({ name: e.name, min: e.amount, met: m[0], code: m[1], kcal: moveKcal(m[0], kg, e.amount) });
+    moves.push({ name: e.name, min: e.amount, met: m[0], code: m[1], kcal: moveKcal(m[0], kg, e.amount), ...((e.time || e.sort) ? { time: e.time || e.sort } : {}) });
   }
   for (const s of p.train?.sessions ?? []) {
     if (s.gone || s.day !== day) continue;
     const name = `Training ${s.planName}`;
     if (!s.min) { skipped.push(`${name}: ohne Dauer`); continue; }
-    moves.push({ name, min: s.min, met: STRENGTH[0], code: STRENGTH[1], kcal: moveKcal(STRENGTH[0], kg, s.min) });
+    moves.push({ name, min: s.min, met: STRENGTH[0], code: STRENGTH[1], kcal: moveKcal(STRENGTH[0], kg, s.min), ...(s.start ? { time: s.start } : {}) });
   }
   const praxis: Praxis | undefined = age < 18 ? 'jung' : p.energy?.pregnant ? 'schwanger' : bmi < 18.5 ? 'untergewicht' : undefined;
   const base = bmr * pal;

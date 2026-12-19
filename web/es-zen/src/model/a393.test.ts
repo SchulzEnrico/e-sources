@@ -1,5 +1,4 @@
 /** A393 (F-282, Doc A390 E5–E10, Stufe 2): Energieziel in der Oberfläche, Ring „bisher … von … kcal“, Rad Energie · Anzahl, Ausnahmesituation überall */
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as A from './aims';
 import * as D from './data';
@@ -78,10 +77,10 @@ describe('A393 Energieziel in der Oberfläche', () => {
     expect(E.haltWhy(lost, T)).toBe('verlust'); expect(E.inHalt(lost, T)).toBe(true);
     const talked = E.setEnergy(lost, { talked: T }); expect(E.inHalt(talked, T)).toBe(false);
   });
-  it('Oberfläche: nie „verdient“, kein „noch … übrig“, Hilfe kennt das Fenster', () => {
-    const ui = readFileSync(new URL('../ui/Energy.tsx', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); // Kommentare nennen die Regel selbst
+  it('Oberfläche: nie „verdient“, kein „noch … übrig“, Hilfe kennt das Fenster', async () => {
+    const ui = (await import('../ui/Energy.tsx?raw')).default.replace(/\/\*[\s\S]*?\*\//g, ''); // Kommentare nennen die Regel selbst
     expect(ui).not.toMatch(/verdient|noch [^"\n]*übrig/); expect(ui).toContain('E.REFEED_TEXT'); expect(ui).toContain('place="Energieziel"');
     expect(G.PLACES.Energieziel).toBeTruthy(); expect(G.TOPICS.filter((t) => t.id.startsWith('en-')).length).toBeGreaterThanOrEqual(6);
-    const ov = readFileSync(new URL('../ui/Overview.tsx', import.meta.url), 'utf8'); expect(ov).toContain('R.eatIds(p)');
+    const ov = (await import('../ui/Overview.tsx?raw')).default; expect(ov).toContain('R.eatIds(p)');
   });
 });

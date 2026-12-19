@@ -20,6 +20,7 @@ import { KINDS } from '../model/vitals';
 import { FileButton, tableFile } from './PdfButton';
 import { PlanGrid } from './Train';
 import { planOf, sessionsOf } from '../model/training';
+import { energyCurveOf } from '../model/energyCurve';
 
 /** A373: welcher Ring zu welcher Karte gehört und an welcher Grafik seine Linie steht (Arbeitszeit in Stunden) */
 /** A374: Ringe auf jeder Karte, für die es ein Soll gibt oder geben kann (Enrico 18.12. 08:29) */
@@ -43,6 +44,8 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   const one = span === 't' ? days[0]! : '';
   const all = useMemo(() => S.sections(state, p, days), [state, p, days]); const list = all.filter((x) => x.id !== 'gewohn'); // die Gewohnheiten haben oben immer ihre eigene Karte
   const cols = useMemo(() => S.colsOf(days), [days]);
+  const energy = useMemo(() => energyCurveOf(state, p, days, today), [state, p, days, today]); // A394 (E11): gegessen und Bedarf, nie in der Ausnahmesituation
+  const curvesFor = (x: S.Section) => (x.id === 'essen' && energy ? [energy] : x.curves);
   const want = (c: S.CatId) => S.isOn(p, c);
   const set = (v: Partial<NonNullable<D.Profile['view']>>) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, view: { ...x.view, ...v } })));
   const [setup, setSetup] = useState(false); const [show, setShow] = useState(false); const [ask, setAsk] = useState<'pdf' | 'show' | ''>('');
@@ -75,8 +78,9 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
             <CardHead x={x} ring={((ids) => ids && (R.ringsOf(state, p, ids, days, today).length || R.openOf(p, ids).length) ? <SollRow state={state} profile={p} ids={ids} days={days} today={today} /> : undefined)(ringIds(p, x.id))} />
-            {days.length === 1 ? <OneDay x={x} onDay={props.onDay} curves={x.curves?.map((c) => <TimeChart key={c.kind} curve={c} />)} /> : <>
+            {days.length === 1 ? <OneDay x={x} onDay={props.onDay} curves={curvesFor(x)?.map((c) => <TimeChart key={c.kind} curve={c} />)} /> : <>
             <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>
+            {x.id === 'essen' && energy && <TimeChart curve={energy} />}
             {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; return <DayChart key={c.name} chart={c} cols={cols} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
             {x.dots && <DotChart rows={x.dots} cols={cols} />}
             {x.plans?.map((id) => <PlanGrid key={id} profile={p} plan={id} days={days} title={x.plans!.length > 1 ? planOf(p, id)?.name ?? sessionsOf(p, id).at(-1)?.planName : undefined} />)}

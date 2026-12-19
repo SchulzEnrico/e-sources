@@ -8,9 +8,15 @@ import type { Profile } from './data';
 import * as D from './data';
 import { KINDS, type Vital, type VitalId, toShown, unitOf } from './vitals';
 
-export interface CurvePoint { /** Lage 0…1 auf der Zeitachse der Kurve */ at: number; v: number; v2?: number; /** in Ruhe bzw. nüchtern (oder ohne solche Angabe beim Wert) */ rest: boolean; day: string; time: string; when?: string }
+export interface CurvePoint { /** Lage 0…1 auf der Zeitachse der Kurve */ at: number; v: number; v2?: number; /** in Ruhe bzw. nüchtern (oder ohne solche Angabe beim Wert) */ rest: boolean; day: string; time: string; when?: string; /** A394 (E11): eigener Text unter der Grafik statt `pointText` */ text?: string }
 export interface CurveTick { at: number; label: string }
-export interface Curve { kind: VitalId; name: string; unit: string; points: CurvePoint[]; /** Wert ohne Bezug zur Ruhe (Temperatur) */ plain: boolean; ticks: CurveTick[] }
+/** A394 (E11): eine gezeichnete Linie; `v: null` = Lücke. `step`: waagerecht bis zum nächsten Punkt, dann senkrecht. `soft`: gestrichelt und blass */
+export interface CurveLine { name: string; pts: { at: number; v: number | null }[]; step?: true; soft?: true }
+export interface Curve {
+  kind: VitalId | 'energie'; name: string; unit: string; points: CurvePoint[]; /** Wert ohne Bezug zur Ruhe (Temperatur) */ plain: boolean; ticks: CurveTick[];
+  /** A394 (E11): statt der Linie durch die Punkte diese Linien (die Punkte bleiben zum Auswählen) */ lines?: CurveLine[];
+  /** A394: Zeile unter dem Namen statt „n Messungen, …“; `hint` = Erklärung über der Grafik; `each` = „Eintrag für Eintrag“ */ sub?: string; hint?: string; each?: string;
+}
 
 const DAY_MIN = 1440;
 /** Ohne Uhrzeit steht ein Wert in der Mitte des Tages */
@@ -69,6 +75,7 @@ export function spanOf(c: Curve): string {
 
 /** Was unter der Grafik zum gewählten Punkt steht */
 export function pointText(c: Curve, x: CurvePoint): string {
+  if (x.text) return x.text;
   const d = D.dayDate(x.day).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
   const n = (v: number) => v.toLocaleString('de-DE');
   return `${d}, ${x.time || 'ohne Uhrzeit'}: ${n(x.v)}${x.v2 === undefined ? '' : ` zu ${n(x.v2)}`} ${c.unit}${x.when ? ` (${x.when})` : ''}`;

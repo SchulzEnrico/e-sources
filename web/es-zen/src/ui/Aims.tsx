@@ -99,7 +99,7 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
 /** Woche, Monat …: je Ziel die Tage, an denen es erreicht ist */
 export function AimDays(props: { state: D.State; profile: D.Profile; days: string[]; show: (d: string) => string }) {
   const { profile: p, days } = props;
-  const on = [...A.AIMS, A.FREE].filter((a) => A.wantOf(props.state, p, a.id));
+  const on = [...A.AIMS, A.FREE].filter((a) => A.wantOf(props.state, p, a.id)); const today = D.dayKey(new Date());
   if (!on.length) return null;
   return (
     <section className="aimdays" aria-label="Ziele im Zeitraum">
@@ -109,7 +109,10 @@ export function AimDays(props: { state: D.State; profile: D.Profile; days: strin
         return (
           <div key={a.id} className={`aimday c-${a.id === 'frei' ? 'habits' : a.id}`}>
             <p><b>{a.name}</b><span>{r.days} von {days.length} Tagen{r.more ? ` · ${r.more} mehr als davor` : ''}</span></p>
-            <div className="aimday__row" aria-hidden="true">{days.length <= 31 ? r.parts.map((x, i) => <i key={days[i]} title={`${props.show(days[i]!)}: ${x >= 1 ? (a.id === 'frei' ? 'ohne Alkohol' : 'geschafft') : a.id === 'frei' ? '' : `${Math.floor(x * 100)} %`}`} className={x >= 1 ? 'is-done' : undefined}><i style={{ height: `${x * 100}%` }} /></i>) : <span className="aimday__bar"><i style={{ width: `${(r.days / days.length) * 100}%` }} /></span>}</div>
+            <div className="aimday__row" aria-hidden="true">{days.length <= 31 ? r.parts.map((x, i) => { const f = a.id === 'frei' ? A.freeDayOf(props.state, p, days[i]!, today) : null; return <i key={days[i]} title={`${props.show(days[i]!)}: ${f ? A.FREE_WORD[f] : x >= 1 ? 'geschafft' : `${Math.floor(x * 100)} %`}`} className={[x >= 1 && 'is-done', f && f !== 'frei' && `is-${f}`].filter(Boolean).join(' ') || undefined}><i style={{ height: `${x * 100}%` }} />{f === 'heute' && <small>heute</small>}</i>; }) : <span className="aimday__bar"><i style={{ width: `${(r.days / days.length) * 100}%` }} /></span>}</div>
+            {days.length <= 31 && <div className="aimday__names" aria-hidden="true">{days.map((d) => <span key={d}>{days.length <= 7 ? D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') : D.dayDate(d).getDate()}</span>)}</div>}
+            {a.id === 'frei' && days.length <= 31 && <p className="hint hint--left aimday__key">Gefüllt: ohne Alkohol. Leer: Alkohol eingetragen. Gepunktet: nichts eingetragen, zählt nicht. Heute zählt erst ab morgen.</p>}
+            <p className="sr-only">{days.length <= 31 ? days.map((d, i) => `${props.show(d)}: ${a.id === 'frei' ? A.FREE_WORD[A.freeDayOf(props.state, p, d, today)] : r.parts[i]! >= 1 ? 'geschafft' : `${Math.floor(r.parts[i]! * 100)} %`}`).join('; ') : ''}</p>
           </div>
         );
       })}

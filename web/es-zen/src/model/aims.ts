@@ -35,6 +35,18 @@ export const FREE: Aim = { id: 'frei', name: 'Tage ohne Alkohol', ask: 'Wie viel
  * „mindestens“) – dann zeigt nur der Ring auf der Karte ihn als Grenze.
  */
 /** A393: In der Ausnahmesituation keine Tagesziele; beim Rad „Energie“ ersetzt das Energieziel die Anzahl der Mahlzeiten (E5) */
+/**
+ * A394 (Enrico 19.12. 12:26, Bildschirmfoto „Tage ohne Alkohol“: „warum der mir immer noch erzählt ich hätte gestern Alkohol getrunken? Ich hatte
+ * vorgestern ein 0,33 Bier“): In der Leiste sahen ein Tag mit Alkohol, ein Tag ohne jeden Eintrag und heute (zählt erst ab morgen) gleich aus.
+ * Jetzt hat jeder Tag seinen eigenen Zustand – sichtbar, ohne Farbe als Vorwurf.
+ */
+export type FreeDay = 'frei' | 'alk' | 'leer' | 'heute';
+export function freeDayOf(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, today: string): FreeDay {
+  if (day >= today) return 'heute';
+  if (usesOf(s, p).some((x) => x.group === 'alk' && x.day === day)) return 'alk';
+  return D.usedDays(p).includes(day) ? 'frei' : 'leer';
+}
+export const FREE_WORD: Record<FreeDay, string> = { frei: 'ohne Alkohol', alk: 'Alkohol eingetragen', leer: 'nichts eingetragen – zählt nicht', heute: 'heute – zählt erst ab morgen' };
 export const wantOf = (s: Pick<D.State, 'foods'>, p: D.Profile, id: AimId, today = D.dayKey(new Date())): number => inHalt(p, today) || (id === 'essen' && byEnergy(p)) ? 0 : (id !== 'frei' ? ((a) => (a ? (a.max || !p.aims?.[id] ? 0 : a.v) : (p.aims?.[id] ?? 0)))(arztOf(p, id)) : p.habitSet?.free && agreed(p) && freeGate(p, usesOf(s, p), today) === 'ok' ? p.habitSet.free : 0);
 /** Je Tag: 1 = etwas eingetragen und kein Alkohol */
 const freeOn = (s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]): number[] => { const wet = new Set(usesOf(s, p).filter((x) => x.group === 'alk').map((x) => x.day)); const used = new Set(D.usedDays(p)); return days.map((d) => (used.has(d) && !wet.has(d) ? 1 : 0)); };

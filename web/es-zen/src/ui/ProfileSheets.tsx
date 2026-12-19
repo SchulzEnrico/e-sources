@@ -1,4 +1,6 @@
 /** A353 (F-282, P1/P1b, Z1, P2, M6): Profil anlegen und ändern, Grunddaten, Datei sichern und laden, Menü, Hilfe. */
+import { SyncBar } from './SyncSheet';
+import { HealthBar } from './VitalScan';
 import * as M from '../model/mailbox';
 import { FRIENDS_SUB, FRIENDS_TITLE, waitText } from './Friends';
 import { hasPin } from '../model/pin';
@@ -215,7 +217,7 @@ export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | 
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare' | 'friends') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare' | 'friends' | 'health') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
@@ -229,6 +231,8 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
     <Sheet title="Menü" sub={profile.name} onClose={props.onClose} head={isGuest()
       ? <button type="button" className="btn gs-head" title="Erst senden, dann ist hier nichts mehr" onClick={() => { props.onClose(); void leaveGuest(); }}><Icon name="close" size={18} /> Abmelden</button>
       : <button type="button" className="btn gs-head" title="Am fremden Gerät: nur für eine Sitzung, danach bleibt dort nichts" onClick={() => props.go('guest')}><Icon name="lock" size={18} /> Als Gast</button>}>
+      {/* A395 (Enrico 16:39): Synchronisieren und Werte aus Health ganz oben im Menü statt auf jeder Seite */}
+      {!isGuest() && <div className="menu__top"><SyncBar pid={profile.id} onSetup={() => props.go('sync')} /><HealthBar onOpen={() => props.go('health')} /></div>}
       <h3>Profil</h3>
       <button type="button" className="btn btn--wide" onClick={() => props.go('arzt')}><Icon name="catHeart" size={18} /> <span>Ärztliche Empfehlungen<small className="soft">Alle Werte deiner Praxis auf einmal eintragen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => props.go('profile')}><Icon name="profile" size={18} /> Profil und Grunddaten</button>

@@ -19,14 +19,14 @@ export function nameOf(t: EventTarget | null): { el: HTMLElement; name: string }
 export function placeNow(): string {
   const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open][data-place]')].at(-1);
   // Seit A361 sind die Seiten Knöpfe und die Räder ohne Knöpfe darunter; bis A365 stand hier deshalb immer „Startseite“ (A366)
-  const at = document.querySelector<HTMLElement>('.mains__all [aria-current="page"]'); const page = at?.textContent;
+  const at = document.querySelector<HTMLElement>('.mains__pages'); const page = at?.dataset.name;
   const area = at?.dataset.page === 'tag' ? document.querySelector('section[aria-label="Eintragen"] > .dial [role="slider"]')?.getAttribute('aria-valuetext')?.split(',')[0] : undefined;
   return d ? `Fenster „${d.dataset.place}“` : page ? `Seite „${page}“${area ? ` · ${area}` : ''}` : 'Startseite';
 }
 /** Dasselbe für die Hilfe: Name des obersten Fensters oder Kennung der Seite (`PLACES` in guide.ts) */
 export function spotNow(): string {
   const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open][data-place]')].at(-1);
-  return d?.dataset.place ?? `p:${document.querySelector<HTMLElement>('.mains__all [aria-current="page"]')?.dataset.page ?? 'start'}`;
+  return d?.dataset.place ?? `p:${document.querySelector<HTMLElement>('.mains__pages')?.dataset.page ?? 'start'}`;
 }
 let trail: TrailStep[] = [];
 let started = false;

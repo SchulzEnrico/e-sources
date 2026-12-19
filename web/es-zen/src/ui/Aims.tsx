@@ -28,7 +28,8 @@ function Ring({ x }: { x: A.Step }) {
 export function AimBoard(props: { state: D.State; profile: D.Profile; day: string; today: string; small?: boolean; /** in Woche, Monat …: dazusagen, dass die Ringe für heute gelten */ label?: string }) {
   const { profile: p, day } = props;
   const [edit, setEdit] = useState(false); const [energy, setEnergy] = useState(false);
-  const l = A.steps(props.state, p, day, props.today);
+  // A395 (Enrico 16:40 „die Anzeige mit dem Alkohol soll nur im Überblick sein“): auf „Eintragen“ (small) ohne „Tage ohne Alkohol“
+  const l = A.steps(props.state, p, day, props.today).filter((x) => !props.small || x.aim.id !== 'frei');
   // A393 (Z9): Ausnahmesituation – keine Ziele, nur der ruhige Satz und der Weg ins Fenster „Energieziel“
   if (inHalt(p, props.today)) return props.small ? null : (
     <section className="aims aims--halt" aria-label="Tagesziele ruhen">

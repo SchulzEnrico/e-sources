@@ -1,5 +1,5 @@
 /** A353 (F-282, Stufe 1): ES-zen – ein Pad mit Eintragen (Umschalt-Rad, Kacheln) und Tagesansicht. */
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../../src/components/Icon';
 import { Logo } from './ui/Logo';
 import { accentVars } from '../../src/workspace/look';
@@ -20,7 +20,7 @@ import { BookWindows, PageRow, type Win, Workbooks, blankPage } from './ui/Books
 import { Overview } from './ui/Overview';
 import { ReportSheet } from './ui/ReportSheet';
 import { AroundNote, aroundLines, BodySetup, BodyTiles, FedAsk, VitalSheet } from './ui/Body';
-import { HealthBar, VitalLinkSheet, VitalScan, useVitalLink } from './ui/VitalScan';
+import { VitalLinkSheet, VitalScan, useVitalLink } from './ui/VitalScan';
 import { takePending } from './model/vitalLink';
 import * as V from './model/vitals';
 import * as H from './model/habits';
@@ -47,8 +47,8 @@ import { GoodSheet } from './ui/Good';
 import { Sheet } from './ui/Sheet';
 import { FreshBar } from './ui/FreshBar';
 import { FolderBar, FolderSheet } from './ui/FolderSheet';
-import { SyncBar, SyncSheet } from './ui/SyncSheet';
-import { ScanAll, ScanBar } from './ui/ScanAll';
+import { SyncSheet } from './ui/SyncSheet';
+import { ScanAll } from './ui/ScanAll';
 import { FriendLinkSheet, FriendsSheet, useFriendLink } from './ui/Friends';
 import { seen } from './model/mailbox';
 import { GET_SUB, GET_TITLE, GetShare } from './ui/GetShare';
@@ -60,7 +60,6 @@ import { ModeDial } from './ui/Wheel';
 import type { IconName } from '../../src/workspace/icons';
 import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from './ui/Guest';
 import { askedGuest, justLeft } from './model/guest';
-import { isGuest } from './model/keep';
 
 type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'vitscan'; seed?: string; health?: boolean; back?: boolean } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'train'; session?: TR.Session; plan?: string } | { kind: 'tips' } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
@@ -80,6 +79,7 @@ const LIST: Record<Cat, string> = { essen: 'Lebensmittel mit Suche', trinken: 'G
 /** A355: die drei Hauptseiten. Seit A361 (Enrico 17.12. 12:19) wählt das Rad nur noch den Zeitraum, die Seiten sind Knöpfe. */
 type Main = 'tag' | 'books' | 'over';
 const MAINS: { id: Main; name: string; icon: IconName }[] = [{ id: 'tag', name: 'Eintragen', icon: 'plus' }, { id: 'books', name: 'Workbooks', icon: 'doc' }, { id: 'over', name: 'Überblick', icon: 'catChart' }];
+const PAGES: { id: Main | 'train'; name: string }[] = [{ id: 'tag', name: 'Eintragen' }, { id: 'train', name: 'Training' }, { id: 'books', name: 'Workbooks' }, { id: 'over', name: 'Überblick' }];
 const amountOf = (e: D.Entry) => (e.sleep ? D.hours(D.sleepMinutes(e.sleep)) : qty(e.amount, e.unit));
 const catName = (c: Cat) => CATS.find((x) => x.id === c)!.name;
 
@@ -170,7 +170,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
   const [picked, setPicked] = useState<string | null>(null); // null = heute, läuft über Mitternacht mit
   const day = picked ?? today;
   const setDay = (d: string) => setPicked(d >= today ? null : d);
-  const [main, setMain] = useState<Main>('tag');
+  const [main, setMain] = useState<Main>('tag'); const [trainTick, setTrainTick] = useState(0);
   const via = useRef(false); // vom Eintragen aus auf Woche, Monat, Jahr gedreht: zurück auf „Tag“ führt wieder dorthin
   const goMain = (m: Main) => { via.current = false; if (m === 'tag' && main !== 'tag') setPicked(null); setMain(m); window.scrollTo({ top: 0 }); };
   const span: SpanId = main === 'tag' ? 't' : SPANS.find((x) => x.id === profile.view?.span)?.id ?? 'w';
@@ -266,18 +266,15 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       </div>
       <GuestBar />
       <div className="mains">
-        <nav className="mains__all" aria-label="Seite">{MAINS.map((m) => <Fragment key={m.id}><button type="button" data-page={m.id} aria-current={main === m.id ? 'page' : undefined} onClick={() => goMain(m.id)}><Icon name={m.icon} size={16} />{m.name}</button>
-          {/* A395 (Enrico 16:08 „Training sollte auch oben neben Eintragen und vor Workbooks stehen“): öffnet „Training heute“ mit dem aktuellen Plan, ohne Plan die Liste */}
-          {m.id === 'tag' && <button type="button" className="mains__train" data-fb="Training oben" onClick={() => setOpen({ kind: 'train', plan: TR.currentPlan(profile)?.id })}><Icon name="play" size={16} />Training</button>}</Fragment>)}</nav>
-        {main !== 'books' && <ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} />}
+        {/* A395 (Enrico 16:39): Seiten als Umschalt-Rad rechts, Zeitraum links daneben. „Training“ ist keine Seite: es öffnet „Training heute“, das Rad bleibt auf der Seite */}
+        <div className="mains__row">
+          {main !== 'books' && <div className="mains__span"><ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} /></div>}
+          <div className="mains__pages" data-page={main} data-name={MAINS.find((m) => m.id === main)!.name}><ModeDial key={`${main}-${trainTick}`} bare label="Seite" options={PAGES} value={main} onChange={(id) => { if (id === 'train') { setTrainTick((n) => n + 1); setOpen({ kind: 'train', plan: TR.currentPlan(profile)?.id }); } else goMain(id); }} /></div>
+        </div>
       </div>
       <DayRings state={state} profile={profile} day={main === 'tag' ? day : today} today={today} />
       <FreshBar />
-      <div className="topbars">
-      {!isGuest() && <SyncBar pid={profile.id} onSetup={() => setOpen({ kind: 'sync' })} />}
-      <ScanBar onOpen={() => setOpen({ kind: 'code' })} />
-      {!isGuest() && <HealthBar onOpen={() => setOpen({ kind: 'vitscan', health: true })} />}
-      </div>
+      {/* A395 (Enrico 16:39): Synchronisieren und „Werte aus Health“ stehen im Menü am Avatar, der Strichcode bei den Kacheln */}
       <FolderBar pid={profile.id} onOpen={() => setOpen({ kind: 'folder' })} />
       {main === 'books' && (locked ? <PinGate profile={profile} onForgot={() => setOpen({ kind: 'pin' })} /> : <>{binNote}{hasPin(profile) && <button type="button" className="btn btn--wide" onClick={shutAll}><Icon name="lock" size={18} /> Workbooks sperren</button>}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>)}
       {main === 'over' && <Overview state={state} profile={profile} today={today} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} onDay={(d) => { via.current = false; setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
@@ -303,6 +300,8 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
           {cat === 'bewegung' && <TrainNow profile={profile} day={day} today={today} onOpen={(plan) => setOpen({ kind: 'train', plan })} />}
           <div className="tiles" role="group" aria-label={`Kacheln ${catName(cat)}`}>
             {tiles.map((t) => <TileButton key={t.id} tile={t} onOpen={() => setOpen({ kind: 'entry', tile: t })} onMenu={t === SLEEP_TILE ? undefined : () => setOpen({ kind: 'tile', tile: t })} />)}
+            {/* A395 (Enrico 16:39 „der Strichcode Button soll bei den Kacheln hin“) */}
+            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="tile tile--code" data-fb="Strichcode bei den Kacheln" onClick={() => setOpen({ kind: 'code' })}><Icon name="barcode" size={22} /><span>Strichcode</span></button>}
             {lost && lost.tile.cat === cat && <button type="button" className="tile tile--undo" data-fb="Kachel zurückholen" onClick={() => { update((s) => D.insertTile(s, profile.id, lost.tile, lost.at)); setLost(null); }}><Icon name="undo" size={18} />„{lost.tile.name}“ zurück</button>}
           </div>
           {profile.tiles.some((t) => t.cat === cat) && <button type="button" className="link link--tiles" onClick={() => setOpen({ kind: 'order' })}>Kacheln ordnen oder entfernen</button>}
@@ -311,7 +310,6 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', make: true })}><Icon name={cat === 'essen' || cat === 'trinken' ? 'catPhoto' : 'rename'} size={22} /><span><b>{OWN[cat][0]}</b><small>{OWN[cat][1]}</small></span></button>
             {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', dish: true })}><Icon name="stack" size={20} /><span><b>{cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'}</b><small>{cat === 'essen' ? 'Aus mehreren Lebensmitteln, einmal anlegen und immer wieder nehmen' : 'Zum Beispiel Pulver und Hafermilch'}</small></span></button>}
             {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'getshare' })}><Icon name="import" size={22} /><span><b>{GET_TITLE}</b><small>{GET_SUB}</small></span></button>}
-            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'code' })}><Icon name="barcode" size={22} /><span><b>Strichcode</b><small>Wiederfinden oder neu anlegen, auch mit Open Food Facts – Essen, Trinken oder Genussmittel</small></span></button>}
             {cat === 'bewegung' && <TrainAdd onOpen={() => setOpen({ kind: 'train' })} />}
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles' })}><Icon name="search" size={20} /><span><b>Aus der Liste wählen</b><small>{LIST[cat]}</small></span></button>
           </div>
@@ -378,7 +376,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       {open?.kind === 'order' && <OrderSheet profile={profile} cat={cat} onClose={close} onAdd={(c) => { setCat(c); setOpen({ kind: 'tiles' }); }} />}
       {open?.kind === 'share' && <ShareSheet state={state} profile={profile} tiles={open.tiles} onClose={close} onBack={open.tiles.length === 1 ? () => setOpen({ kind: 'tile', tile: open.tiles[0]! }) : undefined} />}
       {open?.kind === 'shares' && <ManyShareSheet state={state} profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
-      {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen(kind === 'privacy' || kind === 'getshare' || kind === 'friends' ? { kind, from: 'menu' } : { kind })} />}
+      {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen(kind === 'health' ? { kind: 'vitscan', health: true } : kind === 'privacy' || kind === 'getshare' || kind === 'friends' ? { kind, from: 'menu' } : { kind })} />}
       {open?.kind === 'getshare' && <GetShare pid={profile.id} onFriends={(start) => setOpen({ kind: 'friends', from: 'get', start })} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : undefined} />}
       {open?.kind === 'friends' && <FriendsSheet profile={profile} start={open.start} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : open.from === 'get' ? () => setOpen({ kind: 'getshare' }) : undefined} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}

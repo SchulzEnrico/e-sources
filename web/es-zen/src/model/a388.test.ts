@@ -50,7 +50,8 @@ describe('A388 Werte aus Health', () => {
     expect(takePending(5, null)).toBe(false);
   });
   it('Oberfläche: Knopf ganz vorn, gleiche Ebene wie „Werte aus Bild“, nicht mehr darin; schon Eingetragenes nicht vorgewählt', () => {
-    expect(app).toMatch(/<HealthBar onOpen=\{\(\) => setOpen\(\{ kind: 'vitscan', health: true \}\)\} \/>/);
+    // A395 (Enrico 16:39): „Werte aus Health“ ganz oben im Menü am Avatar
+    expect(app).toContain("kind === 'health' ? { kind: 'vitscan', health: true }");
     expect(app).toMatch(/takePending\(Date\.now\(\)\)\) setOpen\(\{ kind: 'vitscan', health: true, back: true \}\)/);
     expect(body).toMatch(/onHealth && <button[^]*Werte aus Health[^]*onScan && <button/);
     expect(sheet).toMatch(/on: !known, known/);

@@ -76,9 +76,9 @@ describe('A380 Gewohnheits-Kachel mit Strichcode (SC5)', () => {
 });
 
 describe('A380 Oberfläche', () => {
-  it('Knopf „Strichcode“ übergeordnet neben „Synchronisieren“, auch als Gast (SC2)', () => {
-    expect(app).toMatch(/<div className="topbars">[\s\S]{0,200}<SyncBar[\s\S]{0,120}<ScanBar/);
-    expect(app).not.toMatch(/isGuest\(\) && <ScanBar/);
+  it('Knopf „Strichcode“ bei den Kacheln (A395, Enrico 16:39; vorher SC2 oben), auch als Gast', () => {
+    expect(app).toMatch(/\(cat === 'essen' \|\| cat === 'trinken'\) && <button type="button" className="tile tile--code"[^>]*onClick=\{\(\) => setOpen\(\{ kind: 'code' \}\)\}/);
+    expect(app).not.toContain('<ScanBar');
     expect(app).not.toContain("kind: 'tiles', scan: true");
   });
   it('drei Knöpfe, nicht erkannt → nichts vorgewählt (SC6)', () => {

@@ -81,6 +81,8 @@ describe('A395 Plan übernehmen (Enrico 15:27)', () => {
 });
 
 import app from '../App.tsx?raw';
+import menu from '../ui/ProfileSheets.tsx?raw';
+import aims from '../ui/Aims.tsx?raw';
 import * as TR from './training';
 describe('A395 Training direkt (Enrico 16:02)', () => {
   it('aktueller Plan = Plan des letzten Trainings, sonst der letzte mit Übungen', () => {
@@ -106,8 +108,15 @@ describe('A395 Tabelle und Rad (Enrico 16:06)', () => {
 });
 
 describe('A395 Training oben (Enrico 16:08)', () => {
-  it('Knopf „Training“ direkt nach „Eintragen“, vor „Workbooks“', () => {
-    expect(app).toMatch(/m\.id === 'tag' && <button[^>]*className="mains__train"[^>]*onClick=\{\(\) => setOpen\(\{ kind: 'train', plan: TR\.currentPlan\(profile\)\?\.id \}\)\}/);
+  it('Seiten-Rad rechts mit Training nach Eintragen, Zeitraum-Rad links (A395 16:39)', () => {
+    expect(app).toMatch(/PAGES[^=]*= \[\{ id: 'tag', name: 'Eintragen' \}, \{ id: 'train', name: 'Training' \}, \{ id: 'books', name: 'Workbooks' \}, \{ id: 'over', name: 'Überblick' \}\]/);
+    expect(app).toMatch(/if \(id === 'train'\) \{ setTrainTick[^}]*setOpen\(\{ kind: 'train', plan: TR\.currentPlan\(profile\)\?\.id \}\)/);
+    expect(app).toContain('className="mains__span"'); expect(app).toContain('className="mains__pages"');
+  });
+  it('Synchronisieren und Health im Menü, nicht mehr oben (16:39); Alkohol nicht auf „Eintragen“ (16:40)', () => {
+    expect(menu).toContain("<SyncBar pid={profile.id} onSetup={() => props.go('sync')} />"); expect(menu).toContain("<HealthBar onOpen={() => props.go('health')} />");
+    expect(app).not.toContain('<SyncBar'); expect(app).not.toContain('<HealthBar');
+    expect(aims).toContain("filter((x) => !props.small || x.aim.id !== 'frei')");
   });
 });
 

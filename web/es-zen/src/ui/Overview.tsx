@@ -24,6 +24,8 @@ import { planOf, sessionsOf } from '../model/training';
 /** A373: welcher Ring zu welcher Karte gehört und an welcher Grafik seine Linie steht (Arbeitszeit in Stunden) */
 /** A374: Ringe auf jeder Karte, für die es ein Soll gibt oder geben kann (Enrico 18.12. 08:29) */
 const RING_OF: Partial<Record<S.CatId, SollId[]>> = { essen: ['essen'], trinken: ['trinken'], naehr: ['ballast', 'salz', 'eiweiss', 'kcal'], gewicht: ['gewicht'], aktiv: ['bewegung'], medi: ['ruhe'], schlaf: ['schlaf'], arbeit: ['arbeit'], momente: ['books'] };
+/** A393 (E5): Beim Rad „Energie“ trägt die Karte „Essen“ den Energie-Ring statt der Mahlzeiten; bei den Nährwerten fällt er dann weg */
+const ringIds = (p: D.Profile, id: S.CatId): SollId[] | undefined => (id === 'essen' ? R.eatIds(p) : id === 'naehr' && R.eatIds(p)[0] === 'kcal' ? RING_OF.naehr!.filter((x) => x !== 'kcal') : RING_OF[id]);
 const LINE_AT: Record<string, number> = { 'Getrunken am Tag': 1, 'Minuten am Tag': 1, 'Arbeitszeit am Tag': 1 / 60 };
 
 const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Einen Monat', j: 'Ein Jahr' };
@@ -72,7 +74,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
       <div className="cards">
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
-            <CardHead x={x} ring={RING_OF[x.id] && (R.ringsOf(state, p, RING_OF[x.id]!, days, today).length || R.openOf(p, RING_OF[x.id]!).length) ? <SollRow state={state} profile={p} ids={RING_OF[x.id]!} days={days} today={today} /> : undefined} />
+            <CardHead x={x} ring={((ids) => ids && (R.ringsOf(state, p, ids, days, today).length || R.openOf(p, ids).length) ? <SollRow state={state} profile={p} ids={ids} days={days} today={today} /> : undefined)(ringIds(p, x.id))} />
             {days.length === 1 ? <OneDay x={x} onDay={props.onDay} curves={x.curves?.map((c) => <TimeChart key={c.kind} curve={c} />)} /> : <>
             <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>
             {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; return <DayChart key={c.name} chart={c} cols={cols} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}

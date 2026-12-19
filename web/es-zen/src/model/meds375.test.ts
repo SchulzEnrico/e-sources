@@ -80,7 +80,8 @@ describe('A375 Medikamente (Doc A374, M1–M11)', () => {
     const bier = (id: string, ml: number, vol: number): H.Habit => ({ id, day: T, time: '20:00', group: 'alk', name: 'Bier', n: 1, ml, vol, created: 50 });
     let { s, p } = make(); p = H.agree(p);
     const at = (q: D.Profile) => R.dayRingsOf(s, q, T, T);
-    expect(at(p).free).toEqual(['essen']);
+    expect(at(p).free).toEqual(['kcal']); // A393 (E5): Rad ab Werk „Energie“ – ohne Grunddaten der Platzhalter „Energieziel einrichten“
+    expect(at({ ...p, energy: { count: true } }).free).toEqual(['essen']);
     const a = H.putHabit(p, bier('b1', 500, 5)); expect(at(a).rings.some((r) => r.id === 'alk')).toBe(false); // 20 g von 27 g = 74 %
     const b = H.putHabit(p, bier('b1', 500, 5.5)); expect(at(b).rings.find((r) => r.id === 'alk')?.look).toBe('unterwegs'); // 22 g = 81 %
     expect(R.dayRingsOf(s, { ...b, soll: { off: true } }, T, T)).toEqual({ rings: [], free: [] });

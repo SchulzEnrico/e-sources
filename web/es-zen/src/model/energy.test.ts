@@ -56,7 +56,7 @@ describe('Schutzregeln', () => {
   it('Texte ohne Lob, Freibrief oder „übrig“', () => {
     expect(JSON.stringify([E.HALT_TEXT, E.REFEED_TEXT, E.PRAXIS_TEXT])).not.toMatch(/verdient|super|toll|übrig|belohn|zu viel/i);
   });
-  it('noch abgeschaltet, bis das Fenster „Energieziel“ steht', () => expect(E.ENERGY_ON).toBe(false));
+  it('A393: an – das Fenster „Energieziel“ und die Ausnahmesituation stehen', () => expect(E.ENERGY_ON).toBe(true));
   it('cleanEnergy lässt nur Gültiges durch', () => {
     expect(E.cleanEnergy({ own: 200, halt: 'gestern', count: true, x: 1 })).toEqual({ count: true });
     expect(E.cleanEnergy({})).toBeUndefined();

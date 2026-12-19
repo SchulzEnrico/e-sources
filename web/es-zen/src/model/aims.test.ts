@@ -19,7 +19,7 @@ describe('Tagesziele', () => {
     expect(A.cheer(A.steps(s, p, T), true)).toBe('1 von 3 geschafft. Am nächsten: noch 600 ml trinken.'); expect(A.cheer(A.steps(s, p, T), false)).toBe('1 von 3 geschafft.');
   });
   it('kein Vorwurf an leeren Tagen, Lob nur fürs Erreichen', () => {
-    const p = { ...base(), aims: { essen: 3 } }; expect(A.cheer(A.steps(s, p, T), true)).toContain('kann losgehen'); expect(A.cheer(A.steps(s, p, T), false)).toContain('Nachtragen');
+    const p = { ...base(), aims: { essen: 3 }, energy: { count: true as const } }; expect(A.cheer(A.steps(s, p, T), true)).toContain('kann losgehen'); expect(A.cheer(A.steps(s, p, T), false)).toContain('Nachtragen');
     const q = { ...p, pages: [] as B.Page[], entries: ['08:00', '12:00', '18:00'].map((time) => e({ time })) }; expect(A.cheer(A.steps(s, q, T), true)).toContain('Geschafft!'); expect(A.reached(s, q, ['2026-12-16', T], 'essen')).toEqual({ parts: [0, 1], days: 1, more: 0 });
   });
 });

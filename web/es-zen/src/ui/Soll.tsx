@@ -14,6 +14,8 @@ import { update } from '../model/store';
 import { Sheet } from './Sheet';
 import { ClashNote, History, MedsPart, PraxenPart, PraxisPick, RatsPart } from './Meds';
 import { praxisName } from '../model/meds';
+import { ENERGY_ON } from '../model/energy';
+import { EnergySheet } from './Energy';
 
 const RAD = 42; const LEN = 2 * Math.PI * RAD;
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
@@ -23,7 +25,7 @@ const CLASS: Record<R.SollId, string> = { trinken: 'c-trinken', bewegung: 'c-bew
 
 export function SollRing({ r, calm, named, onOpen }: { r: R.Ring; calm: boolean; /** Name dazuschreiben, wenn mehrere Ringe nebeneinander stehen */ named?: boolean; onOpen: () => void }) {
   const done = r.look === 'geschafft' || r.look === 'darueber';
-  const say = [r.name, r.text, r.word, r.from].filter(Boolean).join(', ');
+  const say = [r.name, r.text, r.word, r.note, r.from].filter(Boolean).join(', ');
   return (
     <button type="button" className={`soll ${CLASS[r.id]} is-${r.look}${calm ? ' is-calm' : ''}`} data-fb="Ring zum Soll" aria-label={`${say}. Soll und Grenzen öffnen`} title="Soll und Grenzen" onClick={onOpen}>
       <span className="soll__pic" aria-hidden="true">
@@ -34,18 +36,19 @@ export function SollRing({ r, calm, named, onOpen }: { r: R.Ring; calm: boolean;
         </svg>
         {done ? <Icon name="check" size={22} /> : r.look === 'grenze' ? <b>!</b> : null}
       </span>
-      <span className="soll__text" aria-hidden="true">{named && <span className="soll__name">{r.name}</span>}<b>{r.text}</b>{r.word && <em>{r.word}</em>}<small>{r.from}</small></span>
+      <span className="soll__text" aria-hidden="true">{named && <span className="soll__name">{r.name}</span>}<b>{r.text}</b>{r.word && <em>{r.word}</em>}{r.note && <small className="soll__note">{r.note}</small>}<small>{r.from}</small></span>
     </button>
   );
 }
 
 /** A374: Platzhalter, wo es keinen offiziellen Standard gibt – führt zum Festlegen */
 function FreeRing({ id, named, onOpen }: { id: R.SollId; named?: boolean; onOpen: () => void }) {
-  const k = R.kindOf(id); const doc = R.ARZT_ONLY.includes(id);
+  const k = R.kindOf(id); const doc = R.ARZT_ONLY.includes(id); const kc = id === 'kcal'; // A393: Energie – Grunddaten fehlen oder Praxis gefragt
+  const head = kc ? 'Noch kein Energieziel' : 'Kein offizieller Standard'; const act = kc ? 'Energieziel einrichten' : doc ? 'Ärztlichen Wert festlegen' : 'Eigenes Ziel festlegen';
   return (
-    <button type="button" className={`soll soll--free ${CLASS[id]}`} data-fb="Ring zum Soll festlegen" aria-label={`${k.name}: kein offizieller Standard. ${doc ? 'Ärztlichen Wert festlegen' : 'Eigenes Ziel festlegen'}`} title="Soll und Grenzen" onClick={onOpen}>
+    <button type="button" className={`soll soll--free ${CLASS[id]}`} data-fb="Ring zum Soll festlegen" aria-label={`${k.name}: ${head}. ${act}`} title={kc ? 'Energieziel' : 'Soll und Grenzen'} onClick={onOpen}>
       <span className="soll__pic" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={RAD} className="soll__track soll__track--free" /></svg><Icon name="plus" size={18} /></span>
-      <span className="soll__text" aria-hidden="true">{named && <span className="soll__name">{k.name}</span>}<b>Kein offizieller Standard</b><small>{doc ? 'Ärztlichen Wert festlegen' : 'Eigenes Ziel festlegen'}</small></span>
+      <span className="soll__text" aria-hidden="true">{named && <span className="soll__name">{k.name}</span>}<b>{head}</b><small>{act}</small></span>
     </button>
   );
 }
@@ -60,9 +63,14 @@ export function SollRow(props: { state: D.State; profile: D.Profile; ids: R.Soll
     <div className={`solls${props.small ? ' solls--small' : ''}`} role="group" aria-label="Ringe zum Soll">
       {l.map((r) => <SollRing key={r.id} r={r} calm={R.calmOf(props.profile)} named={props.ids.length > 1} onOpen={() => setOpen(r.id)} />)}
       {free.map((id) => <FreeRing key={id} id={id} named={props.ids.length > 1} onOpen={() => setOpen(id)} />)}
-      {open && <SollSheet state={props.state} profile={props.profile} focus={open} today={props.today} onClose={() => setOpen(null)} />}
+      {open && <OpenSoll state={props.state} profile={props.profile} id={open} day={props.days.length === 1 ? props.days[0] : undefined} today={props.today} onClose={() => setOpen(null)} />}
     </div>
   );
+}
+/** A393: Der Ring „Energie“ führt ins Fenster „Energieziel“ (Rechnung mit Quellen), alle anderen nach „Soll und Grenzen“ */
+function OpenSoll(props: { state: D.State; profile: D.Profile; id: R.SollId; day?: string; today: string; onClose: () => void }) {
+  if (props.id === 'kcal' && ENERGY_ON) return <EnergySheet profile={props.profile} day={props.day} today={props.today} onClose={props.onClose} />;
+  return <SollSheet state={props.state} profile={props.profile} focus={props.id} today={props.today} onClose={props.onClose} />;
 }
 
 /** Die zwei Schalter (F6) – stehen auch unter „Hinweise einstellen“ */
@@ -106,7 +114,7 @@ function SollBlock({ profile: p, id, today, first }: { profile: D.Profile; id: R
   return (
     <div className={`sollset ${CLASS[id]}`} data-first={first ? '' : undefined} tabIndex={first ? -1 : undefined}>
       <p className="sollset__head"><b>{k.name}</b>{now && <span>{now.max ? 'höchstens' : 'mindestens'} {k.show(now.v)}{now.week ? ' in 7 Tagen' : id === 'gewicht' ? '' : ' am Tag'}</span>}</p>
-      {std ? <p className="hint hint--left">Standard: {std.say} Quelle: <Src s={std.source} />.</p> : only ? <p className="hint hint--left">{id === 'kcal' ? 'Für Energie' : 'Für das Gewicht'} gibt es in ES-zen keinen Standard und kein eigenes Ziel – das kommt erst zusammen mit den Schutzregeln. Hat deine Ärztin oder dein Arzt einen Wert genannt, trag ihn hier ein; dann zeigt ein Ring ihn an.</p> : <p className="hint hint--left">Dafür gibt es keinen offiziellen Standard. Ein Ring erscheint, wenn du unter „Tagesziele“ ein Ziel wählst{own ? ` (gerade: mindestens ${k.show(own)})` : ''} oder hier einen ärztlichen Wert einträgst.</p>}
+      {id === 'kcal' && ENERGY_ON ? <p className="hint hint--left">Standard: dein Bedarf aus Grundumsatz, Alltag und eingetragener Bewegung, mit Quellen im Fenster „Energieziel“ (Ring „Energie“ antippen oder unter „Tagesziele“). Dort legst du auch ein eigenes Ziel fest.{now && now.from !== 'arzt' ? ` Heute: ${k.show(now.v)}.` : ''}</p> : std ? <p className="hint hint--left">Standard: {std.say} Quelle: <Src s={std.source} />.</p> : only ? <p className="hint hint--left">{id === 'kcal' ? 'Für Energie' : 'Für das Gewicht'} gibt es in ES-zen keinen Standard und kein eigenes Ziel – das kommt erst zusammen mit den Schutzregeln. Hat deine Ärztin oder dein Arzt einen Wert genannt, trag ihn hier ein; dann zeigt ein Ring ihn an.</p> : <p className="hint hint--left">Dafür gibt es keinen offiziellen Standard. Ein Ring erscheint, wenn du unter „Tagesziele“ ein Ziel wählst{own ? ` (gerade: mindestens ${k.show(own)})` : ''} oder hier einen ärztlichen Wert einträgst.</p>}
       {own && std && <p className="hint hint--left">Dein Tagesziel: mindestens {k.show(own)}. Es gilt vor dem Standard{a ? ', der ärztliche Wert gilt vor beiden' : ''}.</p>}
       <label className="check"><input type="checkbox" checked={!!a} onChange={(e) => { if (e.target.checked) { const v = now?.v ?? std?.v ?? k.step; setText(String(v)); edit(p.id, (y) => R.setArzt(y, id, { v, day: today, ...(now?.max ? { max: true as const } : {}) })); } else { setText(''); edit(p.id, (y) => R.setArzt(y, id, undefined)); } }} /> <b>Ärztlich festgelegt</b></label>
       {a && (
@@ -164,12 +172,12 @@ export function DayRings(props: { state: D.State; profile: D.Profile; day: strin
   const [open, setOpen] = useState<R.SollId | null>(null);
   const { rings, free } = dayRingsOf(props.state, props.profile, props.day, props.today);
   if (!rings.length && !free.length) return null;
-  const calm = R.calmOf(props.profile); const order = (id: R.SollId) => [...DAY_IDS, ...HABIT_SOLL].indexOf(id);
+  const calm = R.calmOf(props.profile); const order = (id: R.SollId) => [...DAY_IDS.flatMap((x) => (x === 'essen' ? ['essen', 'kcal'] : [x])), ...HABIT_SOLL].indexOf(id);
   const all = [...rings.map((r) => ({ id: r.id, r })), ...free.map((id) => ({ id, r: null }))].sort((a, b) => order(a.id) - order(b.id));
   return (
     <div className="solls dayrings" role="group" aria-label={props.day === props.today ? 'Ringe für heute' : 'Ringe für diesen Tag'}>
       {all.map(({ id, r }) => (r ? <MiniRing key={id} r={r} calm={calm} onOpen={() => setOpen(id)} /> : <MiniFree key={id} id={id} onOpen={() => setOpen(id)} />))}
-      {open && <SollSheet state={props.state} profile={props.profile} focus={open} today={props.today} onClose={() => setOpen(null)} />}
+      {open && <OpenSoll state={props.state} profile={props.profile} id={open} day={props.day} today={props.today} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -178,16 +186,16 @@ function MiniRing({ r, calm, onOpen }: { r: R.Ring; calm: boolean; onOpen: () =>
   return (
     <button type="button" className={`soll ${CLASS[r.id]} is-${r.look}${calm ? ' is-calm' : ''}`} data-fb="Kleiner Ring zum Soll" aria-label={`${[r.name, r.text, r.word, r.from].filter(Boolean).join(', ')}. Soll und Grenzen öffnen`} title={`${r.name}: ${r.text}`} onClick={onOpen}>
       <span className="soll__pic" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={RAD} className="soll__track" />{r.part > 0 && <circle cx="50" cy="50" r={RAD} className="soll__arc" strokeDasharray={`${LEN * r.part} ${LEN}`} />}{r.more > 0 && <circle cx="50" cy="50" r={RAD - 11} className="soll__more" strokeDasharray={`${2 * Math.PI * (RAD - 11) * r.more} ${LEN}`} />}</svg>{done ? <Icon name="check" size={14} /> : r.look === 'grenze' ? <b>!</b> : null}</span>
-      <span className="soll__text" aria-hidden="true"><b>{r.name}</b><small>{r.word || (r.soll.max ? r.text : `${Math.round(r.part * 100)} %`)}</small></span>
+      <span className="soll__text" aria-hidden="true"><b>{r.name}</b><small>{r.word || (r.soll.max || r.id === 'kcal' ? r.text : `${Math.round(r.part * 100)} %`)}</small></span>
     </button>
   );
 }
 function MiniFree({ id, onOpen }: { id: R.SollId; onOpen: () => void }) {
-  const k = R.kindOf(id);
+  const k = R.kindOf(id); const kc = id === 'kcal';
   return (
-    <button type="button" className={`soll soll--free ${CLASS[id]}`} data-fb="Kleiner Ring festlegen" aria-label={`${k.name}: kein offizieller Standard. Eigenes Ziel festlegen`} title={`${k.name}: Ziel festlegen`} onClick={onOpen}>
+    <button type="button" className={`soll soll--free ${CLASS[id]}`} data-fb="Kleiner Ring festlegen" aria-label={kc ? 'Energie: noch kein Energieziel. Energieziel einrichten' : `${k.name}: kein offizieller Standard. Eigenes Ziel festlegen`} title={`${k.name}: ${kc ? 'Energieziel einrichten' : 'Ziel festlegen'}`} onClick={onOpen}>
       <span className="soll__pic" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={RAD} className="soll__track soll__track--free" /></svg><Icon name="plus" size={14} /></span>
-      <span className="soll__text" aria-hidden="true"><b>{k.name}</b><small>Ziel festlegen</small></span>
+      <span className="soll__text" aria-hidden="true"><b>{k.name}</b><small>{kc ? 'einrichten' : 'Ziel festlegen'}</small></span>
     </button>
   );
 }

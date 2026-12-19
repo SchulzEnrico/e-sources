@@ -24,6 +24,8 @@ import { useFolder } from './FolderSheet';
 import { useSync, when } from './SyncSheet';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
+import { ENERGY_ON, inHalt } from '../model/energy';
+import { EnergySheet } from './Energy';
 import { isGuest } from '../model/keep';
 import { leaveGuest } from '../model/guest';
 import { offerShare, readShare } from '../model/share';
@@ -131,7 +133,7 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
   const [name, setName] = useState(p.name);
   const [sure, setSure] = useState(false);
   const es = fromES();
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(false); const [energy, setEnergy] = useState(false);
   const save = () => { if (done || stopAtBad(document.querySelector('dialog.sheet'))) return; setDone(true); window.setTimeout(props.onClose, 600); };
   return (
     <Sheet title="Profil und Grunddaten" onClose={props.onClose} onBack={props.onBack} foot={<button type="button" className="go" onClick={save}>{done ? 'Gespeichert ✓' : 'Speichern'}</button>}>
@@ -140,10 +142,13 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
       <AccentPick value={p.accent} onChange={(accent) => edit((x) => ({ ...x, accent }))} />
       {es && <button type="button" className="btn btn--wide" onClick={() => { update((s) => ({ ...D.editProfile(s, p.id, (x) => ({ ...x, kenn: es.kenn, accent: es.accent })), look: es.look })); }}><Icon name="import" size={18} /> Avatar und Farben aus E-Sources übernehmen</button>}
       <h3>Grunddaten</h3>
-      <p className="hint hint--left">Alles ist freiwillig. Noch wertet die App nichts aus; die Angaben braucht erst der Teil „Ziele“.</p>
+      <p className="hint hint--left">Alles ist freiwillig. Geburtsjahr, Größe, Gewicht, Geschlecht und Alltag braucht das Energieziel; fehlt etwas, sagt ES-zen das, statt zu raten.</p>
       <BaseFields base={p.base} today={today} onChange={(f) => edit((x) => ({ ...x, base: f(x.base) }))} />
       <h3>Anzeige</h3>
-      <label className="check"><input type="checkbox" checked={D.showsNumbers(p)} onChange={(e) => edit((x) => ({ ...x, numbers: e.target.checked }))} /> Nährwerte (kcal, Fett, Kohlenhydrate, Eiweiß) bei Essen und Trinken zeigen</label>
+      <label className="check"><input type="checkbox" checked={p.numbers !== false} onChange={(e) => edit((x) => ({ ...x, numbers: e.target.checked }))} /> Nährwerte (kcal, Fett, Kohlenhydrate, Eiweiß) bei Essen und Trinken zeigen</label>
+      {ENERGY_ON && inHalt(p, today) && <p className="hint hint--left">Gerade ruhen die Nährwerte, weil das Fenster „Energieziel“ auf „ohne Zahlen“ steht.</p>}
+      {ENERGY_ON && <button type="button" className="btn btn--wide" aria-haspopup="dialog" onClick={() => setEnergy(true)}><Icon name="sliders" size={18} /> <span>Energieziel<small className="soft">Bedarf mit Quellen, eigenes Ziel, „Ich esse gerade sehr wenig“</small></span></button>}
+      {energy && <EnergySheet profile={p} today={today} onClose={() => setEnergy(false)} onBack={() => setEnergy(false)} />}
       <h3>Profil löschen</h3>
       {sure ? (
         <div className="ask" role="group" aria-label="Profil wirklich löschen?">

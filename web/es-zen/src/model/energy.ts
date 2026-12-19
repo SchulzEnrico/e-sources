@@ -17,7 +17,7 @@ import * as D from './data';
 import { poolById } from './pool';
 import { de } from './units';
 
-export const ENERGY_ON = false;
+export const ENERGY_ON: boolean = true;
 
 export const SOURCES = {
   bmr: { name: 'Mifflin u. a. 1990 (Mifflin-St Jeor)', url: 'https://pubmed.ncbi.nlm.nih.gov/2305711/' },
@@ -146,4 +146,29 @@ export function cleanEnergy(x: unknown): EnergySet | undefined {
   for (const k of ['halt', 'talked'] as const) if (typeof o[k] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o[k] as string)) e[k] = o[k] as string;
   if (typeof o.changed === 'number') e.changed = o.changed;
   return Object.keys(e).filter((k) => k !== 'changed').length ? e : undefined;
+}
+
+/** A393: Ausnahmesituation aktiv? Nur mit `ENERGY_ON` – Ziel und Schutz kommen zusammen. Leert Ringe, Tagesziele, Nährwerte und Hinweise zu Zucker und Fett. */
+export const inHalt = (p: Pick<D.Profile, 'base'> & { energy?: EnergySet }, today = D.dayKey(new Date())): boolean => ENERGY_ON && haltWhy(p, today) !== null;
+/** E5: Tagesziel „Mahlzeiten“ als Energie (ab Werk, wenn Nährwerte sichtbar sind) oder als Anzahl (`energy.count`) */
+export const byEnergy = (p: Pick<D.Profile, 'numbers'> & { energy?: EnergySet }): boolean => ENERGY_ON && !p.energy?.count && p.numbers !== false;
+/** Woher das Energieziel kommt – im Ring und im Fenster mit Quelle */
+export const ENERGY_SOURCE = { name: 'Mifflin-St Jeor, DGE (PAL) und Compendium 2024', url: SOURCES.pal.url } as const;
+/**
+ * Das Energieziel eines Tages ohne ärztlichen Wert (der geht in `soll.ts` vor): eigenes Ziel (nie unter der Untergrenze) oder der Bedarf.
+ * Kein Standard bei `praxis` (unter 18, schwanger/stillend, BMI unter 18,5); fehlen Grunddaten, gibt es keins.
+ */
+export function goalOf(p: P, day: string): { v: number; from: 'eigen' | 'standard'; need: Need } | null {
+  if (!ENERGY_ON) return null;
+  const n = needOf(p, day); if (!isNeed(n)) return null;
+  const own = ownGoal(p, n); if (own) return { v: own, from: 'eigen', need: n };
+  return n.praxis ? null : { v: n.total, from: 'standard', need: n };
+}
+/** Zeile zu fehlenden Grunddaten (nie raten) */
+export const lackText = (l: Lack[]): string => `Für ein Energieziel fehlen noch: ${l.join(', ')}. Du trägst sie unter „Profil und Grunddaten“ ein.`;
+/** Eigenes Ziel ändern (E7): nie unter der Untergrenze speichern; `undefined` nimmt es zurück */
+export function setEnergy(p: D.Profile, x: Partial<EnergySet>): D.Profile {
+  const e = cleanEnergy({ ...p.energy, ...x, changed: Date.now() });
+  for (const [k, v] of Object.entries(x)) if (v === undefined && e) delete (e as Record<string, unknown>)[k];
+  return { ...p, energy: e && Object.keys(e).some((k) => k !== 'changed') ? e : undefined };
 }

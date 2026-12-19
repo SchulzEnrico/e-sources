@@ -538,3 +538,11 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .ttable--take th input { min-width: 170px; } .ttable--take small { display: block; font-weight: 400; } .ttable--take input[aria-invalid='true'] { border-color: var(--amber); }
 .excurve { margin: 16px 0 0; } .excurve figcaption { margin-bottom: 6px; } .excurve svg { width: 100%; height: auto; }
 .excurve__axis { stroke: var(--line); stroke-width: 1; } .excurve__line { fill: none; stroke: var(--accent-ink); stroke-width: 2; } .excurve__dot { fill: var(--accent-ink); }
+/* A393 Energieziel (Doc A390): ruhig, ohne Rot; Zeilen abwechselnd wie auf Papier */
+.ttable--energy { width: 100%; } .ttable--energy th[scope='row'] small { display: block; font-weight: 400; color: var(--muted); } .ttable--energy td { text-align: right; }
+.ttable--energy tr.is-sum th, .ttable--energy tr.is-sum td { font-weight: 700; border-top: 2px solid var(--line); }
+.energy__lack, .energy__halt { padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--tint); }
+.energy__halt p { margin: 0 0 10px; } .energy__goal { margin: 12px 0; }
+.energy__skip ul, .energy__src { margin: 4px 0 12px; padding-left: 20px; } .energy__skip li, .energy__src li { margin: 4px 0; }
+.energy__dial { margin: 6px 0 14px; } .soll__note { color: var(--muted); }
+.aims--halt .aims__say { font-weight: 600; }

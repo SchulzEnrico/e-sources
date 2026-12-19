@@ -11,6 +11,7 @@ import { agreed } from './habits';
 import { freeGate } from './screen';
 import { isCalm, isDrink, mlOf } from './stats';
 import { de, range } from './units';
+import { byEnergy, inHalt } from './energy';
 
 export type AimId = 'essen' | 'trinken' | 'bewegung' | 'ruhe' | 'books' | 'frei';
 export type Aims = Partial<Record<Exclude<AimId, 'frei'>, number>>;
@@ -33,7 +34,8 @@ export const FREE: Aim = { id: 'frei', name: 'Tage ohne Alkohol', ask: 'Wie viel
  * A373 (F10): Ärztlich Festgelegtes geht vor. Ein ärztlicher Mindestwert ersetzt das eigene Ziel; ein Höchstwert ist kein Tagesziel (A358: nur
  * „mindestens“) – dann zeigt nur der Ring auf der Karte ihn als Grenze.
  */
-export const wantOf = (s: Pick<D.State, 'foods'>, p: D.Profile, id: AimId, today = D.dayKey(new Date())): number => (id !== 'frei' ? ((a) => (a ? (a.max || !p.aims?.[id] ? 0 : a.v) : (p.aims?.[id] ?? 0)))(arztOf(p, id)) : p.habitSet?.free && agreed(p) && freeGate(p, usesOf(s, p), today) === 'ok' ? p.habitSet.free : 0);
+/** A393: In der Ausnahmesituation keine Tagesziele; beim Rad „Energie“ ersetzt das Energieziel die Anzahl der Mahlzeiten (E5) */
+export const wantOf = (s: Pick<D.State, 'foods'>, p: D.Profile, id: AimId, today = D.dayKey(new Date())): number => inHalt(p, today) || (id === 'essen' && byEnergy(p)) ? 0 : (id !== 'frei' ? ((a) => (a ? (a.max || !p.aims?.[id] ? 0 : a.v) : (p.aims?.[id] ?? 0)))(arztOf(p, id)) : p.habitSet?.free && agreed(p) && freeGate(p, usesOf(s, p), today) === 'ok' ? p.habitSet.free : 0);
 /** Je Tag: 1 = etwas eingetragen und kein Alkohol */
 const freeOn = (s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]): number[] => { const wet = new Set(usesOf(s, p).filter((x) => x.group === 'alk').map((x) => x.day)); const used = new Set(D.usedDays(p)); return days.map((d) => (used.has(d) && !wet.has(d) ? 1 : 0)); };
 export const aimOf = (id: AimId): Aim => (id === 'frei' ? FREE : AIMS.find((a) => a.id === id)!);

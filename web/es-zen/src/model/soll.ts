@@ -18,6 +18,7 @@ import { type Clash, clashOf, plusDays, praxisName, CLARIFY } from './meds';
 import { isCalm } from './stats';
 import { WORK_SOURCES, workDay } from './work';
 import { de } from './units';
+import { ENERGY_ON, ENERGY_SOURCE, byEnergy, goalOf, inHalt } from './energy';
 
 export type { SollId } from './sollData';
 export const SOLL_SOURCES = {
@@ -51,7 +52,7 @@ export function eiweissStd(p: Pick<D.Profile, 'base'>, year = new Date().getFull
 /** Der Standard für ein Profil (beim Eiweiß abhängig vom Gewicht) */
 export const stdOf = (p: Pick<D.Profile, 'base'>, id: SollId): Std | null => (id === 'eiweiss' ? eiweissStd(p) : STANDARDS[id] ?? null);
 /** Nur ärztlich festlegbar: kein Standard, kein eigenes Ziel (Stufe 2) */
-export const ARZT_ONLY: SollId[] = ['kcal', 'gewicht'];
+export const ARZT_ONLY: SollId[] = ENERGY_ON ? ['gewicht'] : ['kcal', 'gewicht']; // A393: Energie mit Stufe 2 (energy.ts)
 const NUT: SollId[] = ['ballast', 'salz', 'eiweiss', 'kcal'];
 export interface Kind { id: SollId; name: string; unit: string; show: (n: number) => string; /** Rasten fürs Eintippen beim ärztlichen Wert (nur Vorschlag) */ step: number; /** in Stunden gezeigt, gespeichert in Minuten */ clock?: true }
 const min = (n: number) => `${de(Math.round(n))} Min.`;
@@ -77,8 +78,10 @@ const AIM: SollId[] = ['trinken', 'bewegung', 'essen', 'ruhe', 'books'];
 
 export interface Soll { id: SollId; v: number; week: boolean; max: boolean; from: 'arzt' | 'eigen' | 'standard'; source?: Source; arzt?: Arzt }
 /** Das gültige Soll, ohne zu fragen, ob es gezeigt wird */
-export function sollOf(p: D.Profile, id: SollId): Soll | null {
+export function sollOf(p: D.Profile, id: SollId, day = D.dayKey(new Date())): Soll | null {
   const a = arztOf(p, id); const std = ARZT_ONLY.includes(id) ? null : stdOf(p, id);
+  // A393 (Doc A390 E5–E7): Energie je Tag aus Bedarf und Bewegung oder eigenem Ziel; ärztlich geht vor
+  if (id === 'kcal' && !a) { const g = goalOf(p, day); return g ? { id, v: g.v, week: false, max: false, from: g.from, ...(g.from === 'standard' ? { source: ENERGY_SOURCE } : {}) } : null; }
   // Ärztlich gilt je Tag, außer der Standard zählt die Woche (Alkohol, Bewegung ohne eigenes Ziel): dann ebenso je Woche
   if (a) return { id, v: a.v, week: !!std?.week && !(id === 'bewegung' && p.aims?.bewegung), max: !!a.max, from: 'arzt', arzt: a };
   const own = AIM.includes(id) ? p.aims?.[id as 'trinken'] : undefined;
@@ -118,20 +121,28 @@ export type Look = 'unterwegs' | 'geschafft' | 'darueber' | 'grenze';
 export interface Ring {
   id: SollId; name: string; soll: Soll; has: number; /** 0 bis 1 für den ersten Umlauf */ part: number; /** 0 bis 1 für den zweiten, dünnen Umlauf (nur Mindestziele) */ more: number;
   look: Look; /** Text im Ring, z. B. „1.100 von 1.500 ml“ */ text: string; /** Wort dazu – nie Farbe allein */ word: string; /** Woher das Soll kommt */ from: string;
+  /** A393 (E9): „soweit angegeben, 2 Einträge ohne Werte“ */ note?: string;
 }
+/** A393 (E9): Einträge unter Essen und Trinken ohne Energie – zählen nicht mit und werden genannt */
+export function noValues(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]): number {
+  return days.reduce((a, d) => a + D.entriesOf(p, d).filter((e) => (e.cat === 'essen' || e.cat === 'trinken') && D.entryNutrients(s, e).kcal == null).length, 0);
+}
+export const noValuesText = (n: number): string => (n ? `soweit angegeben, ${n === 1 ? '1 Eintrag' : `${de(n)} Einträge`} ohne Werte` : '');
 const fromText = (x: Soll): string => (x.from === 'arzt' ? 'ärztlich festgelegt' : x.from === 'eigen' ? 'dein Ziel' : `Quelle: ${x.source!.name}`);
 /**
  * Ein Ring. `days` = ein Tag oder ein Zeitraum (F5): Im Zeitraum zählt der Schnitt je Tag mit Eintrag (bzw. je 7 Tage bei einem Wochenwert),
  * damit leere Tage nichts „verfehlen“.
  */
-export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days: string[]): Ring | null {
-  const x = sollOf(p, id); if (!x) return null;
+export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days: string[], today = D.dayKey(new Date())): Ring | null {
+  let x = sollOf(p, id, days.at(-1)); if (!x) return null;
   const k = kindOf(id); const one = days.length === 1;
   let has: number;
   if (id === 'gewicht') { const w = weightUpTo(p, days.at(-1)!); if (w == null) return null; has = w; }
   else if (one) has = amount(s, p, id, days[0]!, x.week);
   else if (x.week) has = (days.reduce((a, d) => a + amount(s, p, id, d, false), 0) / days.length) * 7;
   else { const l = days.map((d) => amount(s, p, id, d, false)).filter((n) => n > 0); has = l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0; }
+  const kcal = id === 'kcal' && !x.max; // A393 (E8): Energie über dem Ziel voll und ruhig, ohne Wort; kein „übrig“
+  if (kcal && !one && x.from !== 'arzt') { const l = days.filter((d) => amount(s, p, id, d, false) > 0).map((d) => sollOf(p, id, d)?.v ?? 0).filter((v) => v > 0); if (l.length) x = { ...x, v: l.reduce((a, b) => a + b, 0) / l.length }; }
   const ratio = has / x.v; const over = ratio > 1 + 1e-9;
   const per = id === 'gewicht' ? '' : x.week ? (one ? ' in 7 Tagen' : ' je 7 Tage im Schnitt') : one ? '' : ' im Schnitt';
   // F7: „1.100 von 1.500 ml“ – die Einheit nur einmal; Stunden und Minuten bleiben ausgeschrieben
@@ -140,17 +151,19 @@ export function ringOf(s: Pick<D.State, 'foods'>, p: D.Profile, id: SollId, days
   if (x.max) {
     look = over ? 'grenze' : 'unterwegs';
     word = !over ? '' : x.from === 'arzt' ? 'über deinem ärztlichen Wert' : id === 'arbeit' && has > 600 ? 'über der Höchstgrenze von 10 Stunden' : 'über dem Richtwert';
-  } else { look = ratio >= 1 - 1e-9 ? (over ? 'darueber' : 'geschafft') : 'unterwegs'; word = ratio >= 1 - 1e-9 ? 'erreicht' : ''; }
-  return { id, name: k.name, soll: x, has, part: Math.min(1, Math.max(0, ratio)), more: !x.max && over && id !== 'gewicht' ? Math.min(1, ratio - 1) : 0, look, text, word, from: x.from === 'arzt' ? [fromText(x), praxisName(p, x.arzt?.praxis)].filter(Boolean).join(', ') + (arztClash(x.arzt) ? `. ${CLARIFY}` : '') : fromText(x) };
+  } else if (kcal) { look = 'unterwegs'; word = ''; }
+  else { look = ratio >= 1 - 1e-9 ? (over ? 'darueber' : 'geschafft') : 'unterwegs'; word = ratio >= 1 - 1e-9 ? 'erreicht' : ''; }
+  const note = id === 'kcal' ? noValuesText(noValues(s, p, days)) : '';
+  return { id, name: k.name, soll: x, has, part: Math.min(1, Math.max(0, ratio)), more: !x.max && over && id !== 'gewicht' && !kcal ? Math.min(1, ratio - 1) : 0, look, text: kcal && one && days[0] === today ? `bisher ${text}` : text, word, ...(note ? { note } : {}), from: x.from === 'arzt' ? [fromText(x), praxisName(p, x.arzt?.praxis)].filter(Boolean).join(', ') + (arztClash(x.arzt) ? `. ${CLARIFY}` : '') : fromText(x) };
 }
 /** Die Ringe, die gezeigt werden: abschaltbar (F6), Standard nur bei benutztem Bereich, Mindestziele nur mit Wert */
 export function ringsOf(s: Pick<D.State, 'foods'>, p: D.Profile, ids: SollId[], days: string[], today: string): Ring[] {
-  if (p.soll?.off) return [];
+  if (p.soll?.off || inHalt(p, today)) return []; // A393: Ausnahmesituation – keine Ringe
   return ids.flatMap((id) => {
-    const x = sollOf(p, id); if (!x) return [];
+    const x = sollOf(p, id, days.at(-1)); if (!x) return [];
     if (x.from === 'standard' && !inUse(s, p, id, today)) return [];
     if (HABIT.includes(id) && !agreed(p)) return [];
-    const r = ringOf(s, p, id, days); return r ? [r] : [];
+    const r = ringOf(s, p, id, days, today); return r ? [r] : [];
   });
 }
 /**
@@ -158,11 +171,17 @@ export function ringsOf(s: Pick<D.State, 'foods'>, p: D.Profile, ids: SollId[], 
  * „Ziel festlegen“ (eigenes Tagesziel) bzw. „ärztlich festlegen“ (Gewicht). Kalorien bekommen keinen Platzhalter (Stufe 2).
  */
 export const OPEN_IDS: SollId[] = ['essen', 'ruhe', 'books', 'gewicht'];
-export function openOf(p: D.Profile, ids: SollId[]): SollId[] { return p.soll?.off ? [] : ids.filter((id) => OPEN_IDS.includes(id) && !sollOf(p, id)); }
+export function openOf(p: D.Profile, ids: SollId[]): SollId[] {
+  if (p.soll?.off || inHalt(p)) return [];
+  // A393: Energie bekommt den Platzhalter nur als Tagesziel (Rad „Energie“) – er führt ins Fenster „Energieziel“
+  return ids.filter((id) => (OPEN_IDS.includes(id) || (id === 'kcal' && byEnergy(p))) && !sollOf(p, id));
+}
+/** A393 (E5): Beim Rad „Energie“ steht die Energie anstelle der Mahlzeiten (Karte „Essen“, kleine Ringe oben) */
+export const eatIds = (p: D.Profile): SollId[] => (byEnergy(p) ? ['kcal'] : ['essen']);
 /** Für die Balken im Verlauf (F5): Mindestwert je Tag bzw. Grenze je Tag; Wochenwerte haben keine Tageslinie */
 export function lineOf(p: D.Profile, id: SollId): { aim?: number; limit?: number } {
-  if (p.soll?.off) return {};
-  const x = sollOf(p, id); if (!x || x.week) return {};
+  if (p.soll?.off || inHalt(p)) return {};
+  const x = sollOf(p, id); if (!x || x.week || (id === 'kcal' && x.from !== 'arzt')) return {}; // Energie ändert sich je Tag – Linie erst mit E11
   return x.max ? { limit: x.v } : { aim: x.v };
 }
 /** Warnfarbe abgeschaltet? Das Wort bleibt trotzdem (F6) */
@@ -197,6 +216,7 @@ export function setSwitch(p: D.Profile, key: 'off' | 'calm', on: boolean): D.Pro
 export const DAY_IDS: SollId[] = ['essen', 'trinken', 'schlaf', 'bewegung'];
 export const HABIT_AT = 0.8;
 export function dayRingsOf(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, today: string): { rings: Ring[]; free: SollId[] } {
-  const rings = ringsOf(s, p, [...DAY_IDS, ...HABIT], [day], today).filter((r) => !HABIT.includes(r.id) || r.has / r.soll.v >= HABIT_AT - 1e-9);
-  return { rings, free: openOf(p, DAY_IDS) };
+  const ids = DAY_IDS.flatMap((id) => (id === 'essen' ? eatIds(p) : [id]));
+  const rings = ringsOf(s, p, [...ids, ...HABIT], [day], today).filter((r) => !HABIT.includes(r.id) || r.has / r.soll.v >= HABIT_AT - 1e-9);
+  return { rings, free: openOf(p, ids) };
 }

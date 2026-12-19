@@ -17,7 +17,7 @@ import { type Extra, cleanExtra, sumExtras } from './extras';
 import { type Shift, cleanWork, mergeWork } from './work';
 import { type Tips, cleanTips } from './tips';
 import { type TrainArea, cleanTrain, mergeTrain } from './training';
-import { type EnergySet, cleanEnergy } from './energy';
+import { type EnergySet, cleanEnergy, inHalt } from './energy';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
 import { type Cat, UNITS, type Val, de, qty } from './units';
@@ -251,7 +251,8 @@ export function setWeight(b: Base, day: string, kg: number | null): Base {
 
 // ---------------------------------------------------------------- Nährwerte
 /** Werte je 100 g/ml und Gewicht je Einheit zu einer Kachel bzw. einem Eintrag */
-export const showsNumbers = (p: Pick<Profile, 'numbers'>): boolean => p.numbers !== false;
+/** A393: In der Ausnahmesituation (energy.ts `inHalt`) sind Nährwerte immer aus – keine Kalorien, keine Hinweise zu Zucker und Fett */
+export const showsNumbers = (p: Pick<Profile, 'numbers'> & { base?: Profile['base']; energy?: EnergySet }): boolean => p.numbers !== false && !(p.base && inHalt({ base: p.base, energy: p.energy }));
 /** poolValues.json: Name → [Eintrag in der Schweizer Nährwertdatenbank, Werte in der Reihenfolge von NUTRIENTS]; „<0.5“ = unter */
 const poolValues = new Map(Object.entries(rawValues as Record<string, (string | number)[]>).map(([name, [src, ...v]]) => [name, {
   src: String(src),

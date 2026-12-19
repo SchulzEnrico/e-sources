@@ -41,10 +41,11 @@ describe('A374 Ringe überall (Enrico 18.12. 08:29)', () => {
     expect(r.soll).toMatchObject({ v: 420, from: 'standard' }); expect(r.text).toMatch(/von 7/); expect(r.look).toBe('unterwegs');
     expect(R.sollOf({ ...p, base: { weights: [], birthYear: 1950 } }, 'schlaf')).toBeNull();
   });
-  it('Kalorien und Gewicht nur ärztlich, nie Standard oder eigenes Ziel (Stufe 2)', () => {
+  it('Gewicht nur ärztlich; Energie ohne Grunddaten ohne Ziel (A393: Stufe 2 an)', () => {
     const { s, p } = make([], weights(73.4));
     expect(R.sollOf(p, 'kcal')).toBeNull(); expect(R.sollOf(p, 'gewicht')).toBeNull();
-    expect(R.openOf(p, ['gewicht', 'kcal', 'essen', 'trinken'])).toEqual(['gewicht', 'essen']);
+    expect(R.openOf(p, ['gewicht', 'kcal', 'essen', 'trinken'])).toEqual(['gewicht', 'kcal', 'essen']); // Energie-Platzhalter führt ins Fenster „Energieziel“
+    expect(R.openOf({ ...p, energy: { count: true } }, ['gewicht', 'kcal', 'essen'])).toEqual(['gewicht', 'essen']);
     const q = R.setArzt(p, 'gewicht', { v: 70, max: true, day: T });
     const r = R.ringOf(s, q, 'gewicht', [T])!;
     expect(r.text).toBe('73,4 kg, höchstens 70 kg'); expect(r.look).toBe('grenze'); expect(r.more).toBe(0);

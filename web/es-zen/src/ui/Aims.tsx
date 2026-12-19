@@ -9,6 +9,8 @@ import { GATE, freeGate } from '../model/screen';
 import { update } from '../model/store';
 import { Sheet } from './Sheet';
 import { Wheel } from './Wheel';
+import { ENERGY_ON, HALT_TEXT, byEnergy, inHalt } from '../model/energy';
+import { EnergyDial, EnergySheet } from './Energy';
 
 const R = 42; const LEN = 2 * Math.PI * R;
 function Ring({ x }: { x: A.Step }) {
@@ -25,8 +27,16 @@ function Ring({ x }: { x: A.Step }) {
 /** Großer Kasten oben im Überblick, schmal auf der Seite „Tag“ */
 export function AimBoard(props: { state: D.State; profile: D.Profile; day: string; today: string; small?: boolean; /** in Woche, Monat …: dazusagen, dass die Ringe für heute gelten */ label?: string }) {
   const { profile: p, day } = props;
-  const [edit, setEdit] = useState(false);
+  const [edit, setEdit] = useState(false); const [energy, setEnergy] = useState(false);
   const l = A.steps(props.state, p, day, props.today);
+  // A393 (Z9): Ausnahmesituation – keine Ziele, nur der ruhige Satz und der Weg ins Fenster „Energieziel“
+  if (inHalt(p, props.today)) return props.small ? null : (
+    <section className="aims aims--halt" aria-label="Tagesziele ruhen">
+      <p className="aims__say">{HALT_TEXT}</p>
+      <button type="button" className="btn" onClick={() => setEnergy(true)}><Icon name="sliders" size={18} /> Mehr dazu</button>
+      {energy && <EnergySheet profile={p} today={props.today} onClose={() => setEnergy(false)} />}
+    </section>
+  );
   const now = day === props.today;
   const all = l.length > 0 && l.every((x) => x.done);
   if (props.small && !l.length) return null;
@@ -55,6 +65,7 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
   const p = props.profile; const gate = agreed(p) ? freeGate(p, usesOf(props.state, p), props.today) : null; const free = p.habitSet?.free;
   const setFree = (n: number | undefined) => update((s) => D.editProfile(s, p.id, (x) => editSet(x, { free: n })));
   const set = (id: keyof A.Aims, n: number | undefined) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, aims: A.cleanAims({ ...x.aims, [id]: n }) })));
+  const [energy, setEnergy] = useState(false); const kc = byEnergy(p);
   return (
     <Sheet title="Tagesziele" sub="Du bestimmst, was zählt" onClose={props.onClose} foot={<button type="button" className="go" onClick={props.onClose}>Fertig</button>}>
       <p className="hint hint--left">Jedes Ziel ist ein „mindestens“. Fang lieber klein an, ändern geht jederzeit. Hat dir dein Arzt etwas anderes gesagt, gilt das.</p>
@@ -62,10 +73,13 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
         const n = p.aims?.[a.id];
         return (
           <div key={a.id} className={`aimset c-${a.id}`}>
+            {a.id === 'essen' && ENERGY_ON && <EnergyDial profile={p} />}
+            {a.id === 'essen' && kc ? <><p><b>{a.name} als Energie</b></p><p className="hint hint--left">Dein Ziel ist dein Bedarf – er steigt mit jeder Bewegung. Rechnung, Quellen und eigenes Ziel stehen im Fenster „Energieziel“.</p><button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEnergy(true)}><Icon name="sliders" size={18} /> Energieziel öffnen</button></> : <>
             <label className="check"><input type="checkbox" checked={!!n} onChange={(e) => set(a.id, e.target.checked ? a.start : undefined)} /> <b>{a.name}</b></label>
             <p className="hint hint--left">{a.hint}</p>
             {p.soll?.arzt?.[a.id] && <p className="hint hint--left"><b>Ärztlich festgelegt: {p.soll.arzt[a.id]!.max ? 'höchstens' : 'mindestens'} {a.show(p.soll.arzt[a.id]!.v)}.</b> Das gilt vor deinem Ziel{p.soll.arzt[a.id]!.max ? '. Als Höchstwert steht es nicht bei den Tageszielen, sondern als Ring auf der Karte' : ''}. Ändern unter „Hinweise einstellen“ › „Soll und Grenzen“.</p>}
             {n && <Wheel short label={a.ask} values={a.values.includes(n) ? a.values : [...a.values, n].sort((x, y) => x - y)} value={n} format={(v) => `mindestens ${a.show(v)}`} onChange={(v) => set(a.id, v)} />}
+            </>}
           </div>
         );
       })}
@@ -77,6 +91,7 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
           {gate === 'ok' && <p className="hint hint--left">Trinkst du seit Längerem viel, hör nicht plötzlich auf. Sprich vorher mit deiner Praxis.</p>}
         </div>
       )}
+      {energy && <EnergySheet profile={p} today={props.today} onClose={() => setEnergy(false)} onBack={() => setEnergy(false)} />}
     </Sheet>
   );
 }

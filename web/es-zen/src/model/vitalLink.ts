@@ -47,7 +47,7 @@ export function textOfLink(s: string): string | null {
 }
 
 /** Tag und Uhrzeit: ISO wie vom Kurzbefehl (2026-12-18T20:15:00+01:00, Uhrzeit wie geschrieben) oder deutsch; nie in der Zukunft */
-function whenOf(s: string, today: string): { day?: string; time?: string; future?: true } {
+export function whenOf(s: string, today: string): { day?: string; time?: string; future?: true } {
   const iso = /\b(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(s);
   // A392: Zeit mit Zeitzone („…Z“, „+01:00“, „+0100“) – in Ortszeit dieses Geräts umrechnen, sonst stimmen Stunde und um Mitternacht auch der Tag nicht
   const zone = /\b(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})(?![\d:])/.exec(s);

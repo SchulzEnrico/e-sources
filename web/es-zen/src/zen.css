@@ -546,3 +546,6 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .energy__skip ul, .energy__src { margin: 4px 0 12px; padding-left: 20px; } .energy__skip li, .energy__src li { margin: 4px 0; }
 .energy__dial { margin: 6px 0 14px; } .soll__note { color: var(--muted); }
 .aims--halt .aims__say { font-weight: 600; }
+
+/* A394: Medikamente am Tag – abgehakt bleibt „✓ Genommen 11:01“ sichtbar, bei Bedarf Einnahmen als Kästchen mit ✕ */
+.btn--take.is-done { background: var(--accent-ink); color: var(--on-accent, #fff); } .medday__takes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } .medday__takes .chip { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; }

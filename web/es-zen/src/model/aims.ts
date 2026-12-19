@@ -28,7 +28,7 @@ export const AIMS: (Aim & { id: Exclude<AimId, 'frei'> })[] = [
  * A364 (Doc A362): alkoholfreie Tage, ein Wochenziel. Steht in `habitSet.free`, nicht in `aims`: So verschwindet es mit der Einwilligung und kommt
  * nie in den verbundenen Ordner. Gezählt werden die letzten 7 abgeschlossenen Tage, an denen etwas eingetragen ist, aber kein Alkohol.
  */
-export const FREE: Aim = { id: 'frei', name: 'Tage ohne Alkohol', ask: 'Wie viele Tage ohne Alkohol möchtest du?', hint: 'Zählt die letzten 7 Tage bis gestern. Ein Tag zählt, wenn etwas eingetragen ist, aber kein Alkohol. Alkoholfreies bis 0,5 % vol zählt nicht als Alkohol – wer ganz verzichten muss, achtet auf 0,0 %. Empfohlen sind mindestens zwei bis drei.', start: 2, values: range(1, 7, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Tag' : `noch ${de(n)} Tage`) };
+export const FREE: Aim = { id: 'frei', name: 'Tage ohne Alkohol', ask: 'Wie viele Tage ohne Alkohol möchtest du?', hint: 'Zählt die letzten 7 Tage bis gestern. Jeder Tag ohne Alkohol zählt, auch ohne Eintrag – ab dem ersten Tag mit ES-zen. Alkoholfreies bis 0,5 % vol zählt nicht als Alkohol – wer ganz verzichten muss, achtet auf 0,0 %. Empfohlen sind mindestens zwei bis drei.', start: 2, values: range(1, 7, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Tag' : `noch ${de(n)} Tage`) };
 /** Das gewählte Ziel, solange es gilt: nur mit Einwilligung, nicht, wenn zuerst die Praxis gefragt ist */
 /**
  * A373 (F10): Ärztlich Festgelegtes geht vor. Ein ärztlicher Mindestwert ersetzt das eigene Ziel; ein Höchstwert ist kein Tagesziel (A358: nur
@@ -44,12 +44,13 @@ export type FreeDay = 'frei' | 'alk' | 'leer' | 'heute';
 export function freeDayOf(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, today: string): FreeDay {
   if (day >= today) return 'heute';
   if (usesOf(s, p).some((x) => x.group === 'alk' && x.day === day)) return 'alk';
-  return D.usedDays(p).includes(day) ? 'frei' : 'leer';
+  const first = D.usedDays(p).at(-1); return first && day >= first ? 'frei' : 'leer'; // Enrico 12:39: nichts eingetragen = kein Alkohol
 }
-export const FREE_WORD: Record<FreeDay, string> = { frei: 'ohne Alkohol', alk: 'Alkohol eingetragen', leer: 'nichts eingetragen – zählt nicht', heute: 'heute – zählt erst ab morgen' };
+export const FREE_WORD: Record<FreeDay, string> = { frei: 'ohne Alkohol', alk: 'Alkohol eingetragen', leer: 'vor dem ersten Tag mit ES-zen – zählt nicht', heute: 'heute – zählt erst ab morgen' };
 export const wantOf = (s: Pick<D.State, 'foods'>, p: D.Profile, id: AimId, today = D.dayKey(new Date())): number => inHalt(p, today) || (id === 'essen' && byEnergy(p)) ? 0 : (id !== 'frei' ? ((a) => (a ? (a.max || !p.aims?.[id] ? 0 : a.v) : (p.aims?.[id] ?? 0)))(arztOf(p, id)) : p.habitSet?.free && agreed(p) && freeGate(p, usesOf(s, p), today) === 'ok' ? p.habitSet.free : 0);
 /** Je Tag: 1 = etwas eingetragen und kein Alkohol */
-const freeOn = (s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]): number[] => { const wet = new Set(usesOf(s, p).filter((x) => x.group === 'alk').map((x) => x.day)); const used = new Set(D.usedDays(p)); return days.map((d) => (used.has(d) && !wet.has(d) ? 1 : 0)); };
+/** A394 (Enrico 19.12. 12:39 „Nichts eingetragen heißt doch wohl auch, dass es keinen Alkohol gab“): jeder Tag ohne Alkohol zählt – ab dem ersten Tag, an dem ES-zen benutzt wurde */
+const freeOn = (s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]): number[] => { const wet = new Set(usesOf(s, p).filter((x) => x.group === 'alk').map((x) => x.day)); const first = D.usedDays(p).at(-1); return days.map((d) => (first && d >= first && !wet.has(d) ? 1 : 0)); };
 export const aimOf = (id: AimId): Aim => (id === 'frei' ? FREE : AIMS.find((a) => a.id === id)!);
 export const cleanAims = (x: unknown): Aims | undefined => {
   const o = x && typeof x === 'object' ? (x as Record<string, unknown>) : {};

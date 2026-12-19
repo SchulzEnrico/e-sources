@@ -10,8 +10,13 @@ import { update } from '../model/store';
 import { de, typedNumber } from '../model/units';
 import * as V from '../model/vitals';
 import { type Found, GEWICHT, type ReadKind, readVitals } from '../model/vitalRead';
-import { SHORTCUT_NAME, SHORT_HEAD, VITALS_HASH, knownIn, markPending, readPasted, shortcutUrl, textOfLink } from '../model/vitalLink';
+import { SHORTCUT_NAME, VITALS_HASH, knownIn, markPending, readPasted, shortcutUrl, textOfLink } from '../model/vitalLink';
 import { Sheet } from './Sheet';
+import { type Workout, readWorkouts, stepsText, workoutKnown } from '../model/workoutRead';
+import { metOf } from '../model/energy';
+
+/** A394 (E12): Workout aus Health als Bewegung zum Prüfen */
+interface MoveRow { id: string; on: boolean; known: boolean; name: string; ref?: string; from: string; min: string; day: string; time: string; line: string }
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 interface Row { id: string; on: boolean; /** A388: steht schon so im Profil */ known: boolean; kind: ReadKind; text: string; text2: string; when: string; day: string; time: string; line: string }
@@ -44,6 +49,7 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
   const { profile: p, today } = props; const mmol = p.body?.mmol;
   const shot = useRef<HTMLInputElement>(null); const pick = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [rows, setRows] = useState<Row[]>([]); const [done, setDone] = useState(false);
+  const [moves, setMoves] = useState<MoveRow[]>([]); const [stepInfo, setStepInfo] = useState('');
   const [paste, setPaste] = useState<string | null>(null); // Feld zum Einfügen, wenn der Browser die Zwischenablage nicht hergibt
   const show = (found: Found[], from = '') => {
     setDone(false);
@@ -54,10 +60,14 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
   };
   // A387: Text vom Kurzbefehl (Zwischenablage, Feld oder Link) – erst das feste Format, sonst wie ein Bild gelesen
   const take = (text: string, how: 'link' | 'paste') => {
-    const { found, strict } = readPasted(text, today);
+    const w = readWorkouts(textOfLink(text) ?? text, today); const sport = w.moves.length + w.steps.length > 0;
+    const r = readPasted(text, today); const strict = r.strict || sport; const found = r.strict || !sport ? r.found : []; // A394: mit Workouts nie wie ein Bild lesen
     const old = show(found, strict ? 'Kurzbefehl: ' : 'Eingefügt: '); const neu = found.length - old;
+    const mv = w.moves.map((x: Workout): MoveRow => { const known = !!x.day && workoutKnown(p.entries, x as Workout & { day: string }); return { id: D.newId(), on: !known, known, name: x.name, ...(x.ref ? { ref: x.ref } : {}), from: x.from, min: String(x.min), day: x.day ?? '', time: x.time ?? '', line: x.line }; });
+    setMoves(mv); setStepInfo(stepsText(w.steps));
+    const mOld = mv.filter((x) => x.known).length;
     setPaste(null);
-    setMsg(found.length ? `${found.length} ${found.length === 1 ? 'Wert' : 'Werte'} ${how === 'link' || strict ? 'vom Kurzbefehl' : 'aus dem Text'}${old ? `: ${neu} neu, ${old} schon eingetragen (nicht ausgewählt)` : ''}. Bitte mit Apple Health vergleichen, bevor du einträgst.` : 'In dem Text war kein Wert sicher zu lesen. Jede Zeile braucht Bezeichnung, Wert und Zeit, getrennt mit „;“ – zum Beispiel „Herzfrequenz; 72; 18.12.2026 20:15“.');
+    setMsg(found.length || mv.length ? [found.length ? `${found.length} ${found.length === 1 ? 'Wert' : 'Werte'} ${how === 'link' || strict ? 'vom Kurzbefehl' : 'aus dem Text'}${old ? `: ${neu} neu, ${old} schon eingetragen (nicht ausgewählt)` : ''}.` : '', mv.length ? `${mv.length} ${mv.length === 1 ? 'Workout' : 'Workouts'}${mOld ? `: ${mv.length - mOld} neu, ${mOld} schon eingetragen (nicht ausgewählt)` : ''}.` : '', 'Bitte mit Apple Health vergleichen, bevor du einträgst.'].filter(Boolean).join(' ') : sport ? 'Nur Schritte gefunden – sie zählen nicht extra, siehe unten.' : 'In dem Text war kein Wert sicher zu lesen. Jede Zeile braucht Bezeichnung, Wert und Zeit, getrennt mit „;“ – zum Beispiel „Herzfrequenz; 72; 18.12.2026 20:15“.');
   };
   useEffect(() => { if (props.seed) take(props.seed, 'link'); }, [props.seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const fromClip = async () => {
@@ -79,10 +89,16 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
   };
   const set = (id: string, x: Partial<Row>) => setRows((l) => l.map((r) => (r.id === id ? { ...r, ...x } : r)));
   const chosen = rows.filter((r) => r.on);
-  const bad = chosen.some((r) => valueOf(r, mmol) === null || !r.day || r.day > today);
+  const setMove = (id: string, x: Partial<MoveRow>) => setMoves((l) => l.map((r) => (r.id === id ? { ...r, ...x } : r)));
+  const mins = (r: MoveRow) => { const n = typedNumber(r.min, 1, 1440); return n !== null ? Math.round(n) : null; };
+  const pickedMoves = moves.filter((r) => r.on); const badMove = (r: MoveRow) => mins(r) === null || !r.day || r.day > today;
+  const bad = chosen.some((r) => valueOf(r, mmol) === null || !r.day || r.day > today) || pickedMoves.some(badMove);
   const save = () => {
-    if (done || bad || !chosen.length) return;
+    if (done || bad || !(chosen.length + pickedMoves.length)) return;
     let last = '';
+    // A394 (E12): Workouts werden Bewegungseinträge – sie zählen dann mit MET wie von Hand eingetragen
+    for (const r of pickedMoves) update((st) => D.putEntry(st, p.id, { id: D.newId(), day: r.day, cat: 'bewegung', name: r.name, ...(r.ref ? { ref: r.ref } : {}), unit: 'min', amount: mins(r)!, time: r.time, note: 'aus Apple Health', created: Date.now() }));
+    if (!chosen.length) { setDone(true); window.setTimeout(() => props.onSaved(''), 450); return; }
     edit(p.id, (y) => {
       let q = y;
       for (const r of chosen) {
@@ -97,10 +113,10 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
     });
     setDone(true); window.setTimeout(() => props.onSaved(last), 450);
   };
-  const n = chosen.length;
+  const n = chosen.length + pickedMoves.length;
   return (
     <Sheet place={props.health ? HEALTH : 'Werte aus Bild'} title={props.health ? HEALTH : 'Werte aus Bild'} sub={props.health ? `Vom Kurzbefehl „${SHORTCUT_NAME}“ auf dem iPhone` : 'Screenshot oder Foto vom Messgerät'} onClose={props.onClose}
-      foot={rows.length > 0 && <button type="button" className="go" aria-disabled={bad || !n} onClick={save}>{done ? 'Eingetragen ✓' : n ? `${n} ${n === 1 ? 'Wert' : 'Werte'} eintragen` : 'Nichts ausgewählt'}</button>}>
+      foot={rows.length + moves.length > 0 && <button type="button" className="go" aria-disabled={bad || !n} onClick={save}>{done ? 'Eingetragen ✓' : n ? `${n} ${n === 1 ? 'Eintrag' : 'Einträge'} eintragen` : 'Nichts ausgewählt'}</button>}>
       <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void read(e)} />
       <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => void read(e)} />
       {props.health ? (
@@ -117,7 +133,9 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
       )}
       {paste !== null && (
         <div className="vitread__paste">
-          <label className="field">Text vom Kurzbefehl hier einfügen<textarea rows={4} autoFocus value={paste} placeholder={`${SHORT_HEAD}\nHerzfrequenz; 72; 18.12.2026 20:15`} onChange={(e) => setPaste(e.target.value)} /></label>
+          {/* A394 (Enrico 19.12. 12:44, Bildschirmfoto: Beispieltext im Feld sah wie echte Werte aus, „wie speichert er das jetzt?“): klare Anleitung, beim Einsetzen sofort lesen */}
+          <p className="hint hint--left" role="status">iOS hat die Zwischenablage nicht freigegeben. Tippe ins Feld, halte den Finger kurz und wähle „Einsetzen“ – ES-zen liest dann sofort.</p>
+          <label className="field">Hier einsetzen<textarea rows={3} autoFocus value={paste} placeholder="Finger halten › Einsetzen" onPaste={(e) => { const t = e.clipboardData.getData('text'); if (t.trim()) { e.preventDefault(); take(t, 'paste'); } }} onChange={(e) => setPaste(e.target.value)} /></label>
           <button type="button" className="btn btn--wide" aria-disabled={!paste.trim()} onClick={() => paste.trim() && take(paste, 'paste')}><Icon name="check" size={18} /> Werte lesen</button>
         </div>
       )}
@@ -150,7 +168,28 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
           })}
         </ul>
       )}
-      <p className="hint hint--left">ES-zen liest Bild und Text nur auf diesem Gerät und speichert sie nicht. Ohne „Wann gemessen?“ gibt es keine Einordnung. Was nicht dabei ist, trägst du an der Kachel von Hand ein.</p>
+      {moves.length > 0 && (
+        <ul className="vitread vitread--moves" aria-label="Workouts aus Health">
+          {moves.map((r) => {
+            const m = metOf({ name: r.name, ref: r.ref }); const counts = Array.isArray(m); const wrong = r.on && badMove(r);
+            return (
+              <li key={r.id} className={`vitread__row is-check${r.known ? ' is-known' : ''}`} data-fb="Workout aus Health" role="group" aria-label={`Workout ${r.name}`}>
+                <label className="check"><input type="checkbox" checked={r.on} onChange={(e) => setMove(r.id, { on: e.target.checked })} /> <b>{r.name}</b><em>{r.known ? ' schon eingetragen' : ' bitte prüfen'}</em></label>
+                <div className="nutri">
+                  <label className="field">Minuten<input inputMode="numeric" autoComplete="off" value={r.min} aria-invalid={r.on && mins(r) === null} onChange={(e) => setMove(r.id, { min: e.target.value })} /></label>
+                  <label className="field">Tag<input type="date" max={today} value={r.day} aria-invalid={r.on && (!r.day || r.day > today)} onChange={(e) => setMove(r.id, { day: e.target.value })} /></label>
+                  <label className="field">Beginn<input type="time" value={r.time} onChange={(e) => setMove(r.id, { time: e.target.value })} /></label>
+                </div>
+                <p className="hint hint--left">Aus: „{r.line}“{r.from !== r.name ? ` · in Health „${r.from}“` : ''} · {counts ? 'zählt beim Energieziel mit' : 'zählt beim Energieziel nicht mit: kein Wert im Compendium'}</p>
+                {wrong && <p className="err" role="alert">Bitte prüfen: Minuten oder Tag fehlen oder sind nicht möglich.</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {stepInfo && <p className="hint hint--left vitread__steps">{stepInfo}</p>}
+      {rows.length + moves.length > 0 && !done && <p className="hint hint--left vitread__save">Prüfen, Haken setzen oder wegnehmen – gespeichert wird mit dem Knopf ganz unten.</p>}
+      <p className="hint hint--left">ES-zen liest Bild und Text nur auf diesem Gerät und speichert sie erst, wenn du unten tippst. Ohne „Wann gemessen?“ gibt es keine Einordnung. Was nicht dabei ist, trägst du an der Kachel von Hand ein.</p>
     </Sheet>
   );
 }

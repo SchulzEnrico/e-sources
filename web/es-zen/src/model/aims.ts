@@ -27,7 +27,7 @@ export const AIMS: (Aim & { id: Exclude<AimId, 'frei'> })[] = [
  * A364 (Doc A362): alkoholfreie Tage, ein Wochenziel. Steht in `habitSet.free`, nicht in `aims`: So verschwindet es mit der Einwilligung und kommt
  * nie in den verbundenen Ordner. Gezählt werden die letzten 7 abgeschlossenen Tage, an denen etwas eingetragen ist, aber kein Alkohol.
  */
-export const FREE: Aim = { id: 'frei', name: 'Tage ohne Alkohol', ask: 'Wie viele Tage ohne Alkohol möchtest du?', hint: 'Zählt die letzten 7 Tage bis gestern. Ein Tag zählt, wenn etwas eingetragen ist, aber kein Alkohol. Empfohlen sind mindestens zwei bis drei.', start: 2, values: range(1, 7, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Tag' : `noch ${de(n)} Tage`) };
+export const FREE: Aim = { id: 'frei', name: 'Tage ohne Alkohol', ask: 'Wie viele Tage ohne Alkohol möchtest du?', hint: 'Zählt die letzten 7 Tage bis gestern. Ein Tag zählt, wenn etwas eingetragen ist, aber kein Alkohol. Alkoholfreies bis 0,5 % vol zählt nicht als Alkohol – wer ganz verzichten muss, achtet auf 0,0 %. Empfohlen sind mindestens zwei bis drei.', start: 2, values: range(1, 7, 1), show: (n) => de(n), left: (n) => (n === 1 ? 'noch 1 Tag' : `noch ${de(n)} Tage`) };
 /** Das gewählte Ziel, solange es gilt: nur mit Einwilligung, nicht, wenn zuerst die Praxis gefragt ist */
 /**
  * A373 (F10): Ärztlich Festgelegtes geht vor. Ein ärztlicher Mindestwert ersetzt das eigene Ziel; ein Höchstwert ist kein Tagesziel (A358: nur

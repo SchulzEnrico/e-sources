@@ -50,7 +50,7 @@ export interface Rat { id: string; text: string; from: string; to?: string; prax
 export interface Once { id: string; day: string; time: string; group: MedGroup; name: string; str?: string; dose?: string; rx?: true; note?: string; created: number; changed?: number; gone?: true }
 export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; /** A381: eigene Erfahrungen mit Mitteln */ exps?: Exp[]; /** A400: einmal Genommenes */ once?: Once[]; /** A400: aus „Zuletzt genommen“ entfernt (Schlüssel `recentKey` → ms), Einträge bleiben */ hidden?: Record<string, number>; /** A401 (MB9): eigene Kacheln */ tiles?: OnceTile[]; /** A401 (MB6): Umzug aus den Gewohnheiten angeboten (ms) – übernommen oder „Nicht jetzt“ */ asked?: number; changed?: number }
 /** A401 (MB9): eigene Kachel mit Medikament, z. B. „Zopiclon 7,5 mg“ */
-export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; created: number; changed?: number; gone?: true }
+export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; created: number; changed?: number; gone?: true }
 interface P { meds?: MedArea; praxen?: Praxis[]; rats?: Rat[] }
 
 // ---------------------------------------------------------------- Tage
@@ -153,7 +153,30 @@ export const tilesOfMeds = (p: P): OnceTile[] => (medsOk(p) ? (p.meds?.tiles ?? 
 export function addOnceTile<T extends P>(p: T, t: OnceTile): T {
   const name = t.name.trim(); if (!name) return p; const key = onceTitle({ name, str: t.str?.trim() }).toLocaleLowerCase('de');
   if (tilesOfMeds(p).some((x) => x.group === t.group && onceTitle(x).toLocaleLowerCase('de') === key)) return p;
-  return area(p, { tiles: [...(p.meds?.tiles ?? []), pick({ id: t.id, group: t.group, name, str: t.str?.trim() || undefined, created: t.created }) as OnceTile] });
+  const fuer = t.fuer?.text.trim() ? { text: t.fuer.text.trim().slice(0, 600), src: t.fuer.src } : undefined;
+  return area(p, { tiles: [...(p.meds?.tiles ?? []), pick({ id: t.id, group: t.group, name, str: t.str?.trim() || undefined, fuer, created: t.created }) as OnceTile] });
+}
+/** A404: „Wofür“ an einer eigenen Kachel nachtragen, ändern oder leeren (leer = weg) */
+export function setTileFuer<T extends P>(p: T, id: string, fuer: MedInfo['fuer'] | undefined): T {
+  const f = fuer?.text.trim() ? { text: fuer.text.trim().slice(0, 600), src: fuer.src } : undefined;
+  return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => { if (x.id !== id) return x; const { fuer: _old, ...rest } = x; return { ...rest, ...(f ? { fuer: f } : {}), changed: Date.now() }; }) });
+}
+/** A404: „Wofür“ zu einem Mittel – von der Kachel, sonst vom gleichnamigen Mittel im Plan (gleiche Stärke zuerst). Nie geraten. */
+export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fuer'] }): MedInfo['fuer'] | undefined {
+  if (x.fuer?.text) return x.fuer;
+  const k = x.name.trim().toLocaleLowerCase('de'); const l = (p.meds?.list ?? []).filter((m) => !m.gone && m.fuer?.text && m.name.trim().toLocaleLowerCase('de') === k);
+  return (l.find((m) => (m.strength ?? '') === (x.str ?? '')) ?? l[0])?.fuer;
+}
+/**
+ * A404 (Enrico 19.12. 20:04 „Mach das so, dass unterschiedliche Medikamente andere Akzentfarben haben“): jede Kachel bekommt eine eigene
+ * Farbe aus den Akzentfarben (ohne Rot – Rot heißt nie etwas bei Medikamenten). Fest nach Anlegedatum, auch Entferntes zählt mit,
+ * damit sich keine Farbe verschiebt, wenn eine Kachel wegkommt. Die Farbe sagt nichts über das Mittel.
+ */
+export const TILE_COLORS = ['#66afe1', '#ecb85c', '#64a970', '#b064a6', '#e28a5b', '#7f8fd0', '#c8ccd6'] as const;
+export function tileColors(p: P): Map<string, string> {
+  const all = [...(p.meds?.list ?? []).map((m) => ({ id: m.id, created: m.created })), ...(p.meds?.tiles ?? []).map((x) => ({ id: x.id, created: x.created }))]
+    .sort((a, b) => a.created - b.created || a.id.localeCompare(b.id));
+  return new Map(all.map((x, i) => [x.id, TILE_COLORS[i % TILE_COLORS.length]!]));
 }
 /** A402: Schon Eingetragenes dieser Art ohne eigene Kachel (Name mit Stärke, neueste zuerst) – „nie zweimal tippen“ */
 export function untiledOnce(p: P & { habits?: Old[] }, group: MedGroup): { name: string; str?: string }[] {
@@ -347,7 +370,7 @@ export function cleanMeds(x: unknown): MedArea | undefined {
   const once = (Array.isArray(x.once) ? x.once : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && isDay(o.day) && groups.includes(String(o.group)) && after(o))
     .map((o) => pick({ id: o.id as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', group: o.group as MedGroup, name: str(o.name, 80) ?? '', str: str(o.str, 40), dose: str(o.dose, 80), rx: o.rx === true ? (true as const) : undefined, note: str(o.note, 2000), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Once);
   const tiles = (Array.isArray(x.tiles) ? x.tiles : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && groups.includes(String(o.group)) && !!str(o.name, 80) && after(o))
-    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
+    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
   return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), once: once.length ? once : undefined, hidden: cleanHidden(x.hidden), tiles: tiles.length ? tiles : undefined, asked: num(x.asked) > (wiped ?? 0) ? num(x.asked) : undefined, changed: num(x.changed) || undefined });
 }
 export function cleanPraxen(x: unknown): Praxis[] | undefined {

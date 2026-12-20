@@ -9,6 +9,22 @@ const ROW = 44;
 const DIAL = 34; // Umschalt-Rad: flacher als das Mengen-Rad (Enrico 17.12. 12:19), Höhe wie `.dial__band` in zen.css
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/**
+ * A415 (Doc A415 R3, Enrico 20.12. 13:07 „io“): Scrollen, das außerhalb eines Rads begonnen hat, scrollt weiter die Seite –
+ * auch wenn der Zeiger dabei über ein Rad kommt. Erst ein neues Scrollen nach einer Pause (`PAGE_LATCH`) dreht das Rad.
+ * Gilt für alle Räder gleich (Werte und Umschalten).
+ */
+export const PAGE_LATCH = 350;
+let pageAt = 0;
+/** Läuft noch ein Scrollen der Seite? (rein, damit testbar) */
+export const pageLatched = (now: number, last: number) => now - last < PAGE_LATCH;
+if (typeof window !== 'undefined') window.addEventListener('wheel', (e) => { if (!(e.target instanceof Element && e.target.closest('.wheel__band, .dial__band'))) pageAt = Date.now(); }, { capture: true, passive: true });
+/** Nächster scrollbarer Vorfahre (Fenster oder Seite) – dorthin geht ein durchgereichtes Scrollen */
+function scrollerOf(el: HTMLElement): HTMLElement {
+  for (let x = el.parentElement; x; x = x.parentElement) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) return x; }
+  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
+}
+
 function useBand(count: number, index: number, onIndex: (i: number) => void, row = ROW) {
   const box = useRef<HTMLDivElement>(null);
   const at = useRef(index);
@@ -47,6 +63,8 @@ function useBand(count: number, index: number, onIndex: (i: number) => void, row
       if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
       e.preventDefault();
       const t = Date.now();
+      // A415 (R3): laufendes Scrollen der Seite geht weiter an die Seite, das Rad bleibt stehen
+      if (pageLatched(t, pageAt)) { pageAt = t; scrollerOf(b).scrollBy({ top: e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, behavior: 'instant' }); return; }
       if (t - last > 250) acc = 0;
       last = t;
       const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;

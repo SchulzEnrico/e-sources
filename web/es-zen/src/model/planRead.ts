@@ -9,7 +9,7 @@ import { type Count, type Done, type Exercise, MAX, type Plan, type Session, typ
 /** Ein Wert im Entwurf: Zahlen je Satz, „erledigt“ oder leer */
 export type Cell = { v: number[]; kg?: number } | 'ok' | null;
 export interface DraftEx { name: string; count: Count; group?: string; band?: string; sets?: number; kg?: true; goal?: string; how?: string; /** Werte dieser Zeile sind nicht eindeutig – bitte prüfen */ unsure?: true; cells: Cell[] }
-export interface Draft { name?: string; days: string[]; ex: DraftEx[]; /** z. B. Zahlen ohne Übung (Handschrift unter den Tagen) – nicht übernommen */ left: string[]; from: 'text' | 'csv' | 'file' }
+export interface Draft { name?: string; /** A415 (R2a): reine Namensliste – die erste Zeile könnte der Name des Plans sein; `headName` = Vorschlag für den Haken */ head?: true; headName?: boolean; days: string[]; ex: DraftEx[]; /** z. B. Zahlen ohne Übung (Handschrift unter den Tagen) – nicht übernommen */ left: string[]; from: 'text' | 'csv' | 'file' }
 
 /** „5.12.“ oder „05.12.2026“ → Tag; ohne Jahr der letzte solche Tag bis heute */
 export function dayOf(t: string, today: string): string | null {
@@ -65,9 +65,30 @@ export function readPlanText(text: string, today: string): Draft {
     else if (got.some((c) => c === 'ok')) e.cells = e.cells.map((c) => (c === 'ok' ? null : c)); // Haken neben Zahlen: unklar
     // Dehnen mit „0“ und „x“ auf dem Blatt: 0 heißt nicht gemacht – nichts zu tun, 0 ist schon leer
   }
+  if (!ex.length && !dates.length) { const l = readNameList(text); if (l.ex.length) return l; }
   // Tage ganz ohne Werte fallen weg
   const keep = days.map((_, k) => ex.some((e) => e.cells[k]));
   return { ...(name ? { name } : {}), days: days.filter((_, k) => keep[k]), ex: ex.map((e) => ({ ...e, cells: e.cells.filter((_, k) => keep[k]) })), left, from: 'text' };
+}
+
+/**
+ * A415 (Doc A415 R2, Enrico 20.12. 13:07 „io“): reine Liste von Übungen ohne Werte, z. B. aus Notizen oder einem Chat.
+ * Aufzählungszeichen fallen weg, eine Zeile mit Doppelpunkt am Ende („Kraft:“) ist die Gruppe der folgenden Übungen,
+ * doppelte Namen zählen einmal. Ob die erste Zeile der Name des Plans ist, entscheidet der Haken in der Vorschau (`head`).
+ * Zählart „Sekunden“ nur als Vorschlag bei Plank/Halten/Sek. Keine Tage, keine Werte.
+ */
+export const LIST_SEC = /\b(plank|unterarmstütz|halten|hold|sek(\.|unden)?)\b/i;
+export function readNameList(text: string): Draft {
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-–•*·>]+|\d{1,2}[.)]|\[[ xX]?\])\s*/u, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const ex: DraftEx[] = []; const seen = new Set<string>(); let group: string | undefined; let head: string | undefined;
+  lines.forEach((line, i) => {
+    const g = /^(.{2,40}?)\s*:$/.exec(line); if (g) { group = g[1]!.trim(); return; }
+    const name = line.slice(0, 80); if (!/\p{L}{3}/u.test(name)) return;
+    const k = name.toLocaleLowerCase('de'); if (seen.has(k)) return; seen.add(k);
+    if (i === 0) head = name;
+    ex.push({ name, count: LIST_SEC.test(name) ? 'sek' : /dehn/i.test(name) ? 'ok' : 'wdh', ...(group ? { group } : /dehn/i.test(name) ? { group: 'Dehnen' } : {}), ...(bandIn(name) ? { band: bandIn(name)! } : {}), cells: [] });
+  });
+  return { ...(head && ex.length > 1 ? { head: true as const, headName: /(plan|training|workout|routine)/i.test(head) } : {}), days: [], ex, left: [], from: 'text' };
 }
 
 /** CSV mit Komma oder Semikolon, Anführungszeichen erlaubt */

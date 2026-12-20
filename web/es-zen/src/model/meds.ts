@@ -195,12 +195,16 @@ export function setMedGroup<T extends P>(p: T, id: string, group: MedGroup): T {
  * Plan direkt aus dem Fenster „Etwas genommen“. Art und Name sind eine Korrektur; eine andere Stärke oder Menge ist ein neuer Stand ab heute,
  * der alte bleibt im Verlauf (M11, über `putMed`). Liegt „Seit“ schon heute, ist auch das eine Korrektur. Ohne Änderung dasselbe Objekt.
  */
-export function editPlanMed<T extends P>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string }, today: string): T {
+export function editPlanMed<T extends P>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string; herst?: string }, today: string): T {
   const m = medOf(p, id); const name = v.name.trim(); if (!m || m.gone || !name) return p;
   const strength = v.str?.trim() || undefined; const dose = v.dose?.trim() ?? m.dose;
   const doseNew = (m.strength ?? '') !== (strength ?? '') || (m.dose ?? '') !== dose;
-  if (!doseNew && (m.group ?? 'med') === v.group && m.name === name) return p;
-  return putMed(p, { ...m, group: v.group, name, strength, dose, from: doseNew && today > m.from ? today : m.from });
+  // A415 (Enrico 20.12. 13:07 „bei manchen Medikamenten keinen Hersteller angeben“): Hersteller ist Korrektur wie Art und Name – kein neuer Stand
+  const herst = v.herst !== undefined ? v.herst.trim().slice(0, 80) || undefined : m.herst;
+  if (!doseNew && (m.group ?? 'med') === v.group && m.name === name && (m.herst ?? '') === (herst ?? '')) return p;
+  const next = { ...m, group: v.group, name, strength, dose, from: doseNew && today > m.from ? today : m.from };
+  if (herst) next.herst = herst; else delete next.herst;
+  return putMed(p, next);
 }
 /** A404: „Wofür“ zu einem Mittel – von der Kachel, sonst vom gleichnamigen Mittel im Plan (gleiche Stärke zuerst). Nie geraten. */
 export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fuer'] }): MedInfo['fuer'] | undefined {

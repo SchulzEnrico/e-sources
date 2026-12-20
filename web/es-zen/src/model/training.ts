@@ -272,6 +272,19 @@ export function bandsOf(p: P, ex: string, max = 6): string[] {
 /** Reihenfolge und Gruppen der sichtbaren Übungen – gleich heißt: im Training nichts umsortiert */
 export const orderKey = (plan: Plan): string => shownEx(plan).map((e) => `${e.id}|${e.group ?? ''}`).join(',');
 /** Reihenfolge aus dem Training in den gespeicherten Plan: nur Stelle und Gruppe ändern sich, alle anderen Felder bleiben wie gespeichert */
+/**
+ * A415 (Doc A415 R1, Enrico 20.12. 13:07 „io“): Reihenfolge eines gespeicherten Trainings – die Übungen mit Werten stehen in der
+ * Reihenfolge, in der sie gespeichert sind (`s.done`), mit der Gruppe von damals; Übungen ohne Werte bleiben an ihrem Platz im Plan.
+ * Nur Stelle und Gruppe – die Tabelle folgt weiter dem Plan.
+ */
+export function sessionOrder(plan: Plan, s: Pick<Session, 'done'>): Plan {
+  const shown = shownEx(plan); const ids = new Set(shown.map((e) => e.id)); const by = new Map(shown.map((e) => [e.id, e]));
+  const done = s.done.filter((d) => ids.has(d.ex)); if (!done.length) return plan;
+  const slots = shown.flatMap((e, i) => (done.some((d) => d.ex === e.id) ? [i] : []));
+  const out = [...shown];
+  slots.forEach((at, k) => { const d = done[k]!; const y: Exercise = { ...by.get(d.ex)! }; if (d.group) y.group = d.group; else delete y.group; out[at] = y; });
+  return { ...plan, ex: [...out, ...plan.ex.filter((e) => e.off)] };
+}
 export function takeOrder(stored: Plan, local: Plan): Plan {
   const by = new Map(stored.ex.map((e) => [e.id, e])); const out: Exercise[] = [];
   for (const e of shownEx(local)) { const x = by.get(e.id); if (!x || x.off) continue; const y: Exercise = { ...x, ...(e.group ? { group: e.group } : {}) }; if (!e.group) delete y.group; out.push(y); by.delete(e.id); }

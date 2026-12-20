@@ -241,7 +241,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   const p = props.profile; const s = props.session; const plan = T.planOf(p, props.plan);
   const mine = running && !s && running.plan === props.plan && running.day === props.day ? running : null;
   // A413 (Enrico 20.12. 12:11): Reihenfolge im Training – eigener Stand des Plans (nur Stelle und Gruppe); in den Plan nur über „Änderungen übernehmen“
-  const [local, setLocal] = useState<T.Plan | undefined>(() => mine?.local ?? plan);
+  const [local, setLocal] = useState<T.Plan | undefined>(() => mine?.local ?? (s && plan ? T.sessionOrder(plan, s) : plan)); // A415 (R1): ein gespeichertes Training öffnet in seiner eigenen Reihenfolge
   const [moved, setMoved] = useState(() => !!mine?.local && !!plan && T.orderKey(mine.local) !== T.orderKey(plan));
   const ex = useMemo(() => {
     const byId = new Map((plan?.ex ?? []).map((e) => [e.id, e]));
@@ -371,7 +371,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
         })}
       </ol>
       {(moved || orderDiffers) && plan && <ApplyChanges label="Reihenfolge der Übungen" fb="Reihenfolge im Training" differs={orderDiffers} onApply={applyOrder}
-        hint="Die neue Reihenfolge gilt für dieses Training. Mit „Änderungen übernehmen“ gilt sie auch für den Plan." />}
+        hint={s && !moved ? 'Reihenfolge dieses Trainings. Die Tabelle zeigt die des Plans. Mit „Änderungen übernehmen“ gilt sie auch für den Plan.' : 'Die neue Reihenfolge gilt für dieses Training. Mit „Änderungen übernehmen“ gilt sie auch für den Plan.'} />}
       <div className="wheels wheels--one"><Wheel label={since && min === null ? `Dauer (läuft, bisher ${runMin} Min.)` : 'Dauer des Trainings'} values={range(0, 240, 5)} value={min ?? 0} format={(v) => (v ? `${de(v)} Min.` : since ? 'bis „Fertig“' : 'keine Angabe')} onChange={(v) => setMin(v || null)} type={{ max: T.MAX.min, done: (v) => setMin(Math.round(v) || null) }} /></div>
       <p className="hint hint--left">{since ? 'Die Dauer misst ES-zen bis „Fertig“ – du kannst sie ändern.' : 'Mit „Training starten“ misst ES-zen die Dauer selbst.'} Leer heißt nicht gemacht.</p>
       {unsaved.length > 0 && <p className="hint hint--left today__unsaved" role="status">Gedreht, aber nicht gespeichert – zählt nicht: {unsaved.map((e) => `„${e.name}“`).join(', ')}.</p>}
@@ -476,10 +476,13 @@ function readCell(t: string): Cell | false {
 function TakePlan(props: { profile: D.Profile; today: string; onClose: () => void; onBack: () => void; onDone: (plan: string) => void }) {
   const p = props.profile; const plans = T.plansOf(p);
   const [draft, setDraft] = useState<Draft | null>(null); const [text, setText] = useState(''); const [busy, setBusy] = useState(''); const [err, setErr] = useState('');
-  const [name, setName] = useState(''); const [into, setInto] = useState(''); const [days, setDays] = useState(true); const [cells, setCells] = useState<string[][]>([]); const [drop, setDrop] = useState<number[]>([]);
+  const [name, setName] = useState(''); const [into, setInto] = useState(''); const [days, setDays] = useState(true); const [cells, setCells] = useState<string[][]>([]); const [drop, setDrop] = useState<number[]>([]); const [headName, setHeadName] = useState(false);
+  const fresh = () => (plans.length ? 'Neuer Plan' : 'Startplan');
+  /** A415 (R2a): erste Zeile ist der Name des Plans – dann zählt sie nicht als Übung */
+  const skip = (i: number) => drop.includes(i) || (headName && i === 0);
   const open = (d: Draft) => {
     if (!d.ex.length) { setErr('Darin habe ich keine Übungen gefunden. Versuch es mit einem geraderen Foto oder füge den Text ein.'); return; }
-    setErr(''); setDraft(d); setName(d.name ?? (plans.length ? 'Neuer Plan' : 'Startplan')); setCells(d.ex.map((e) => e.cells.map(cellText))); setDrop([]); setDays(d.days.length > 0);
+    setErr(''); setDraft(d); const hn = !!d.head && !!d.headName; setHeadName(hn); setName(hn ? d.ex[0]!.name : d.name ?? fresh()); setCells(d.ex.map((e) => e.cells.map(cellText))); setDrop([]); setDays(d.days.length > 0);
   };
   const photo = async (f: File) => {
     setBusy('Ich lese das Bild auf diesem Gerät … das dauert bis zu einer Minute.'); setErr('');
@@ -489,7 +492,7 @@ function TakePlan(props: { profile: D.Profile; today: string; onClose: () => voi
   const file = async (f: File) => { try { open(readPlanAny(await f.text(), props.today)); } catch { setErr('Die Datei ließ sich nicht lesen.'); } };
   if (!draft) return (
     <Sheet place="Plan übernehmen" title="Plan übernehmen" sub="Foto, Text oder Datei" onClose={props.onClose} onBack={props.onBack}>
-      <p className="hint hint--left">Du siehst vorher alles und kannst es ändern. Was nicht sicher lesbar ist, bleibt leer. Das Bild bleibt auf diesem Gerät und wird nicht gespeichert.</p>
+      <p className="hint hint--left">Du siehst vorher alles und kannst es ändern. Was nicht sicher lesbar ist, bleibt leer. Das Bild bleibt auf diesem Gerät und wird nicht gespeichert. Auch eine reine Liste geht: eine Übung je Zeile, eine Zeile wie „Kraft:“ wird zur Gruppe.</p>
       <div className="adds" role="group" aria-label="Woher">
         <label className="add"><Icon name="catPhoto" size={22} /><span><b>Foto oder Bild</b><small>Dein Trainingsblatt, ein Bildschirmfoto</small></span><input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void photo(f); }} /></label>
         <label className="add"><Icon name="import" size={22} /><span><b>Datei</b><small>CSV (z. B. aus Strong oder Hevy), ES-zen-Plan oder Text</small></span><input type="file" accept=".csv,.json,.txt,text/csv,application/json,text/plain" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void file(f); }} /></label>
@@ -500,10 +503,10 @@ function TakePlan(props: { profile: D.Profile; today: string; onClose: () => voi
       {err && <p className="err" role="alert">{err}</p>}
     </Sheet>
   );
-  const parsed = cells.map((r) => r.map(readCell)); const badDay = !!draft && draft.days.some((d, k) => !d || d > props.today || draft.days.indexOf(d) !== k); const bad = badDay || parsed.some((r, i) => !drop.includes(i) && r.some((c) => c === false));
+  const parsed = cells.map((r) => r.map(readCell)); const badDay = !!draft && draft.days.some((d, k) => !d || d > props.today || draft.days.indexOf(d) !== k); const bad = badDay || parsed.some((r, i) => !skip(i) && r.some((c) => c === false));
   const take = () => {
     if (bad) return;
-    const d: Draft = { ...draft, ex: draft.ex.map((e, i) => ({ ...e, cells: parsed[i]!.map((c) => (c === false ? null : c)) })).filter((_, i) => !drop.includes(i)) };
+    const d: Draft = { ...draft, ex: draft.ex.map((e, i) => ({ ...e, cells: parsed[i]!.map((c) => (c === false ? null : c)) })).filter((_, i) => !skip(i)) };
     let plan = '';
     edit(p.id, (y) => { const r = takeDraft<D.Profile>(y, d, { name, ...(into ? { into } : {}), days }); plan = r.plan; return r.profile; });
     if (plan) props.onDone(plan);
@@ -515,17 +518,18 @@ function TakePlan(props: { profile: D.Profile; today: string; onClose: () => voi
     if (v === 'ok') setCells(cells.map((r, j) => (j === i ? r.map((c) => { const x = readCell(c); return x === 'ok' || (x && x.v.some((n) => n > 0)) ? 'x' : ''; }) : r)));
   };
   return (
-    <Sheet place="Plan übernehmen" title="Bitte prüfen" sub={`${draft.ex.length - drop.length} Übungen${draft.days.length ? ` · ${draft.days.length} Tage mit Werten` : ''}`} onClose={props.onClose} onBack={() => setDraft(null)}
+    <Sheet place="Plan übernehmen" title="Bitte prüfen" sub={`${draft.ex.filter((_, i) => !skip(i)).length} Übungen${draft.days.length ? ` · ${draft.days.length} Tage mit Werten` : ''}`} onClose={props.onClose} onBack={() => setDraft(null)}
       foot={<button type="button" className="go" aria-disabled={bad} onClick={take}>Übernehmen</button>}>
       <p className="hint hint--left">Vergleiche mit deiner Vorlage und ändere, was nicht stimmt – auch die Tage oben in den Spalten. Werte: Zahl, mehrere Sätze mit „·“ oder Leerzeichen, „x“ für erledigt, leer für nicht gemacht.</p>
       {plans.length > 0 && <label className="field">Wohin<select value={into} onChange={(e) => setInto(e.target.value)}><option value="">Neuer Plan</option>{plans.map((x) => <option key={x.id} value={x.id}>In „{x.name}“ (gleiche Übungen werden zusammengelegt)</option>)}</select></label>}
+      {draft.head && !into && <label className="check"><input type="checkbox" checked={headName} onChange={(e) => { setHeadName(e.target.checked); setName(e.target.checked ? draft.ex[0]!.name : fresh()); }} /> Erste Zeile ist der Name des Plans („{draft.ex[0]!.name}“)</label>}
       {!into && <label className="field">Name des Plans<input value={name} autoComplete="off" maxLength={80} onChange={(e) => setName(e.target.value)} /></label>}
       <div className="ttable__wrap" tabIndex={0} aria-label="Vorschau, waagerecht scrollbar">
         <table className="ttable ttable--take" data-fb="Vorschau Plan übernehmen">
           <thead><tr><th scope="col">Übung</th><th scope="col">Gezählt in</th>{draft.days.map((d, k) => <th key={k} scope="col"><input type="date" className="ttable__day" aria-label={`Tag der Spalte ${k + 1}`} max={props.today} value={d} aria-invalid={!d || d > props.today || draft.days.indexOf(d) !== k} onChange={(ev) => setDraft({ ...draft, days: draft.days.map((x, m) => (m === k ? ev.target.value : x)) })} /></th>)}<th scope="col"><span className="sr-only">Weglassen</span></th></tr></thead>
-          <tbody>{draft.ex.map((e, i) => (
+          <tbody>{draft.ex.map((e, i) => headName && i === 0 ? null : (
             <tr key={i} className={drop.includes(i) ? 'is-off' : e.unsure ? 'is-check' : undefined}>
-              <th scope="row"><input aria-label={`Übung ${i + 1}`} value={e.name} maxLength={80} onChange={(ev) => setName_(i, ev.target.value)} />{e.unsure && <small className="soft">bitte prüfen: Werte nicht eindeutig</small>}{e.band && <small className="soft">Hilfsmittel: {e.band}</small>}</th>
+              <th scope="row"><input aria-label={`Übung ${i + 1}`} value={e.name} maxLength={80} onChange={(ev) => setName_(i, ev.target.value)} />{e.unsure && <small className="soft">bitte prüfen: Werte nicht eindeutig</small>}{e.band && <small className="soft">Hilfsmittel: {e.band}</small>}{e.group && <small className="soft">Gruppe: {e.group}</small>}</th>
               <td><select aria-label={`${e.name}: gezählt in`} value={e.count} onChange={(ev) => setCount(i, ev.target.value as T.Count)}>{T.COUNTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
               {draft.days.map((d, k) => { const put = (v: string) => setCells(cells.map((r, j) => (j === i ? r.map((c, m) => (m === k ? v : c)) : r))); const on = parsed[i]?.[k] === 'ok';
                 // A395 (Enrico 15:30 „Das Waden dehnen usw braucht einen Button, ob ich das gemacht habe, oder nicht“): Zählart „erledigt“ als Knopf statt „x“ im Textfeld

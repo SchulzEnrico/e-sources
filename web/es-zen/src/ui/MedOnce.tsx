@@ -237,11 +237,11 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const [time, setTime] = useState(x?.time || D.clock(new Date())); const [timed, setTimed] = useState(!!x?.time || (!x && day === props.today));
   const [note, setNote] = useState(x?.note ?? ''); const [done, setDone] = useState(false); const [miss, setMiss] = useState(false);
   /** A406: Stand der Kachel bzw. des Plans, an dem „übernehmen“ misst; danach der neue Stand */
-  const seed = x ? undefined : props.seed; const [base, setBase] = useState({ group: seed?.group ?? '', name: seed?.name ?? '', str: seed?.str ?? '', dose: seed?.dose ?? '', rx: !!seed?.rx, herst: seed?.herst ?? '' }); const [herst, setHerst] = useState(seed?.herst ?? ''); 
+  const seed = x ? undefined : props.seed; const herst0 = seed?.herst ?? (seed?.plan && !seed.kachel ? M.medOf(p, seed.plan)?.herst : undefined) ?? ''; /* A415: Plan-Mittel bringen ihren Hersteller mit */ const [base, setBase] = useState({ group: seed?.group ?? '', name: seed?.name ?? '', str: seed?.str ?? '', dose: seed?.dose ?? '', rx: !!seed?.rx, herst: herst0 }); const [herst, setHerst] = useState(herst0); 
   const forTile = !!seed?.kachel; const forPlan = !forTile && !!seed?.plan;
   const seedFuer = forTile ? (() => { const t = M.tilesOfMeds(p).find((y) => y.id === seed!.kachel); return t ? M.fuerOf(p, t) : undefined; })() : forPlan ? M.medOf(p, seed!.plan!)?.fuer : undefined;
   // A408 (Enrico 20.12. 07:15): „Änderungen übernehmen“ für alle Angaben der Kachel – Art, Name, Stärke, Menge, bei eigenen Kacheln auch „ärztlich verordnet“
-  const changed = !!group && (group !== base.group || name.trim() !== base.name || str.trim() !== base.str || dose.trim() !== base.dose || (forTile && (rx !== base.rx || herst.trim() !== base.herst)));
+  const changed = !!group && (group !== base.group || name.trim() !== base.name || str.trim() !== base.str || dose.trim() !== base.dose || (forTile && rx !== base.rx) || ((forTile || forPlan) && herst.trim() !== base.herst));
   const differs = (forTile || forPlan) && changed && !!name.trim();
   const planDose = forPlan && (str.trim() !== base.str || dose.trim() !== base.dose);
   const [artOpen, setArtOpen] = useState(!s0.group); // A408 (Enrico 07:16 „Der Bereich Was für ein Mittel, soll einklappbar sein“): zu, wenn die Art schon feststeht
@@ -249,7 +249,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const apply = (): string => {
     if (!differs || !group) return 'Nichts geändert';
     const now = { group, name: name.trim(), str: str.trim(), dose: dose.trim(), rx, herst: herst.trim() };
-    if (forPlan) { let hit = false; edit(p.id, (y) => { const r = M.editPlanMed(y, seed!.plan!, now, props.today); hit = r !== y; return r; }); if (!hit) return 'Nicht übernommen: Mittel nicht gefunden. Bitte die Seite neu laden.'; setBase({ ...now, rx: base.rx, herst: base.herst }); return 'Im Plan übernommen ✓'; }
+    if (forPlan) { let hit = false; edit(p.id, (y) => { const r = M.editPlanMed(y, seed!.plan!, now, props.today); hit = r !== y; return r; }); if (!hit) return 'Nicht übernommen: Mittel nicht gefunden. Bitte die Seite neu laden.'; setBase({ ...now, rx: base.rx }); return 'Im Plan übernommen ✓'; }
     let twin = false; let hit = false; edit(p.id, (y) => { const r = M.editOnceTile(y, seed!.kachel!, now); if (r === 'twin') { twin = true; return y; } hit = r !== y; return r; });
     if (twin) return `${M.onceTitle({ name: name.trim(), str: str.trim() })} gibt es schon als Kachel`;
     if (!hit) return 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'; // A407: nie „geändert ✓“, wenn sich nichts geändert hat
@@ -293,7 +293,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
       <label className="field">Menge (wenn du magst)<input value={dose} autoComplete="off" placeholder="so, wie du es nennst" onChange={(e) => setDose(e.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={rx} onChange={(e) => setRx(e.target.checked)} /> Ärztlich verordnet</label>
       {rx && <p className="hint hint--left">Dann ordnet ES-zen nichts ein. Fragen zu Dosis und Dauer klärst du mit deiner Praxis oder Apotheke.</p>}
-      {forTile && <label className="field">Hersteller (wenn du magst)<input value={herst} autoComplete="off" maxLength={80} placeholder="steht auf der Packung" onChange={(e) => setHerst(e.target.value)} /></label>}
+      {(forTile || forPlan) && <label className="field">Hersteller (wenn du magst)<input value={herst} autoComplete="off" maxLength={80} placeholder="steht auf der Packung" onChange={(e) => setHerst(e.target.value)} /></label>}
       {(forTile || forPlan) && <ApplyChanges label={forTile ? 'Kachel ändern' : 'Mittel im Plan ändern'} differs={differs} onApply={apply}
         hint={forTile ? 'Änderst du oben etwas, ist der Knopf rot umrandet. „Änderungen übernehmen“ ändert nur die Kachel, eingetragen wird nichts.' : 'Änderst du oben etwas, ist der Knopf rot umrandet. „Änderungen übernehmen“ ändert das Mittel im Medikamenten-Plan, eingetragen wird nichts.'}>
         {planDose && <p className="hint hint--left" role="status">Eine andere Stärke oder Menge gilt ab heute – der bisherige Stand bleibt im Verlauf des Plans.</p>}

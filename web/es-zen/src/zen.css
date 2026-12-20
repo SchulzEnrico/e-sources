@@ -652,6 +652,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .exinfo textarea { width: 100%; }
 .today__head { display: flex; align-items: center; gap: 8px; } .today__head .today__name { flex: 1; min-width: 0; }
 .today__take { align-self: end; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; } /* A414: Haken neben „Wert speichern“, nicht darüber */
+.today__take { grid-column: 1 / -1; justify-self: start; white-space: nowrap; padding-inline: 18px; } /* A415: „Wert speichern“ in einer Zeile – eigene Rasterzeile, sonst bricht der Text in der 160-px-Spalte um */
 .today__shut { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .today__val { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; } .today__val .icon { color: var(--accent-ink); }
 .today__ex.is-shut { padding: 6px 0 8px; }

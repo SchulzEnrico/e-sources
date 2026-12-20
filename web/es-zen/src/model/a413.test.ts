@@ -140,7 +140,7 @@ describe('A413 Nur Gespeichertes zählt (Enrico 12:34)', () => {
   it('Fertig nimmt nur `saved`, Drehen allein zählt nicht, „Nicht gemacht“ nimmt heraus', () => {
     expect(train).toContain('const items = ex.flatMap((e) => { const x = saved[e.id];');
     expect(train).toMatch(/Gedreht, aber nicht gespeichert/);
-    expect(train).toMatch(/onClick=\{\(\) => drop\(e\.id\)\}>Nicht gemacht</);
+    expect(train).toMatch(/onClick=\{\(\) => skipIt\(e\.id\)\}>Nicht gemacht</); // A416: „Nicht gemacht“ klappt zu (skipIt), nimmt den Wert weiter heraus
   });
   it('Tag in der Tabelle öffnet das Training zum Ändern', () => {
     expect(train).toMatch(/aria-label=\{`Training am \$\{T\.dayLabel\(s\.day\)\} ändern`\}/);

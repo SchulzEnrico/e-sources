@@ -21,12 +21,16 @@ export interface Exercise {
   id: string; name: string; count: Count;
   /** zuschaltbar (P2): Anzahl Sätze, Gewicht in kg, Band oder Hilfsmittel, je Seite */
   sets?: number; kg?: true; band?: string; side?: true;
+  /** A416 (Enrico 20.12. 14:30 „Feld, in dem ich ein Gewicht mit angeben kann … beschweren … Hanteln“): Gewicht in kg als Vorgabe im Training – startet das Rad, solange es keinen letzten Wert gibt; nie bewertet */
+  kgStd?: number;
   /** Zielwert in eigenen Worten, z. B. „3 × 12“ – nur zur Erinnerung, nie bewertet */
   goal?: string;
   /** Übungsbeschreibung (A413: hinter dem „i“), Links darin werden anklickbar */
   how?: string;
   /** z. B. „Dehnen“ – Übungen derselben Gruppe stehen zusammen */
   group?: string;
+  /** A416 (Enrico 20.12. 14:32 „Mehrfachauswahl bei der Gruppe“, gewählt: eine Übung, mehrere Gruppen): weitere Gruppen; `group` bleibt die erste und bestimmt den Platz in Plan und Tabelle */
+  also?: string[];
   /** ausgeblendet: hat Einträge, bleibt deshalb stehen */
   off?: true;
   /** A409 (Doc A409 K9): ersetzt – `by` neue Übung (an der alten), `of` alte Übung (an der neuen), `day` Tag des Ersetzens. Werte bleiben getrennt */
@@ -60,8 +64,10 @@ function cleanEx(x: unknown): Exercise | null {
   const e: Exercise = { id: x.id, name, count: isCount(x.count) ? x.count : 'wdh' };
   const sets = num(x.sets, 1, MAX.sets); if (sets) e.sets = Math.round(sets);
   if (x.kg === true) e.kg = true;
+  const kgStd = num(x.kgStd, 0.5, MAX.kg); if (kgStd) e.kgStd = kgStd;
   if (x.side === true) e.side = true;
   for (const k of ['band', 'goal', 'group'] as const) { const v = str(x[k], 60); if (v) e[k] = v; }
+  if (Array.isArray(x.also) && e.group) { const seen = new Set([low(e.group)]); const also = x.also.flatMap((y): string[] => { const v = str(y, 60); if (!v || seen.has(low(v))) return []; seen.add(low(v)); return [v]; }).slice(0, ALSO_MAX); if (also.length) e.also = also; }
   const how = str(x.how, HOW_MAX); if (how) e.how = how;
   if (x.off === true) e.off = true;
   if (isObj(x.swap) && typeof x.swap.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.swap.day)) { const w = x.swap as Record<string, unknown>; e.swap = { day: x.swap.day as string, ...(typeof w.by === 'string' ? { by: w.by } : {}), ...(typeof w.of === 'string' ? { of: w.of } : {}) }; }
@@ -142,11 +148,28 @@ export function otherEx(p: P, planId: string, max = 8): Exercise[] {
 }
 /** Übernimmt eine Übung mit allen Feldern als neue Übung (eigene Kennung, nie ausgeblendet) – alte Tage bleiben beim anderen Plan */
 export const copyEx = (e: Exercise): Exercise => { const { id: _i, off: _o, ...r } = e; return { ...r, id: newId() }; };
+export const ALSO_MAX = 8;
+/** Alle Gruppen einer Übung, die erste zuerst */
+export const groupsOf = (e: Pick<Exercise, 'group' | 'also'>): string[] => (e.group ? [e.group, ...(e.also ?? [])] : []);
+/** A416: Gruppe an- oder abwählen – ohne Gruppe wird sie die erste; wird die erste abgewählt, rückt die nächste nach */
+export function toggleGroup<E extends Exercise>(e: E, v: string): E {
+  const t = v.trim(); if (!t) return e;
+  const l = groupsOf(e); const has = l.some((g) => low(g) === low(t));
+  const next = has ? l.filter((g) => low(g) !== low(t)) : [...l, t].slice(0, ALSO_MAX + 1);
+  const { group: _g, also: _a, ...r } = e;
+  return { ...r, ...(next[0] ? { group: next[0] } : {}), ...(next.length > 1 ? { also: next.slice(1) } : {}) } as E;
+}
+/** A416 (Enrico 14:34 „Die Historie ist nicht global … das muss überall anklickbar sein“): was im offenen Fenster schon eingetippt ist, zuerst – dann das Gespeicherte; jedes einmal (Schreibweise wie zuerst gefunden) */
+export function withOpen(open: (string | undefined)[], saved: string[], max = 12): string[] {
+  const seen = new Set<string>(); const out: string[] = [];
+  for (const v of [...open, ...saved]) { const t = v?.trim(); if (!t || seen.has(low(t))) continue; seen.add(low(t)); out.push(t); if (out.length >= max) break; }
+  return out;
+}
 /** Schon benutzte Gruppen oder Bänder: dieser Plan zuerst, dann die übrigen, jedes einmal (Schreibweise wie zuerst gefunden) */
 export function usedOf(p: P, planId: string, field: 'group' | 'band', max = 6): string[] {
   const seen = new Set<string>(); const out: string[] = [];
   for (const pl of newestFirst(p, planId)) for (const e of pl.ex) {
-    const v = e[field]?.trim(); if (!v || seen.has(low(v))) continue; seen.add(low(v)); out.push(v); if (out.length >= max) return out;
+    for (const w of field === 'group' ? groupsOf(e) : [e.band]) { const v = w?.trim(); if (!v || seen.has(low(v))) continue; seen.add(low(v)); out.push(v); if (out.length >= max) return out; }
   }
   return out;
 }

@@ -660,3 +660,21 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .today__band { margin-top: 8px; } .today__band .field { margin-top: 4px; }
 .today__saved { margin: 8px 0 0; font-size: 14px; } .today__unsaved { border-left: 3px solid var(--accent-ink); padding-left: 8px; }
 .ttable__dayopen { background: none; border: 0; padding: 4px 2px; color: inherit; font: inherit; text-decoration: underline dotted; cursor: pointer; }
+/* A416 (Enrico 20.12. 13:19 „immer alles in einer Flucht“): gleichartige Knöpfe gleich breit im Raster, nie nach Textlänge gestaffelt */
+.train__do, .train__top, .today__do, .habit__go { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); align-items: stretch; }
+.train__top > .btn--wide, .train__top > .took { grid-column: 1 / -1; }
+.today__do > .link { justify-self: start; align-self: center; }
+.train__do .btn, .train__top .btn, .today__do .btn { padding-inline: 8px; white-space: nowrap; }
+/* A416: Medikamente am Tag als Raster Uhrzeit | Name | Knopf (alle Zeilen in einer Flucht); Einnahmen darunter. Vorher schrumpfte der Name mit Einnahme-Chips auf 0 px (A394). Schmale Spalte: Knopf unter dem Namen */
+.medday { container-type: inline-size; }
+.medday__row { display: grid; grid-template-columns: 3.6em minmax(0, 1fr) 11.5em; gap: 6px 10px; align-items: center; }
+.medday__row .row__what { min-width: 0; hyphens: auto; overflow-wrap: break-word; }
+.medday__row .btn--take { width: 100%; white-space: nowrap; }
+.medday__takes { grid-column: 2 / -1; }
+.medday__takes .chip { min-width: 5.6em; justify-content: center; }
+@container (max-width: 440px) { .medday__row { grid-template-columns: 3.6em minmax(0, 1fr); } .medday__row .btn--take { grid-column: 2; width: auto; min-width: 12em; justify-self: start; } .medday__takes { grid-column: 2; justify-content: flex-start; } }
+/* A416 (Enrico 14:27): „Wert speichern“ und „Nicht gemacht“ gleich breit nebeneinander in eigener Rasterzeile */
+.today__acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; margin-top: 4px; }
+.today__acts .today__take { grid-column: auto; justify-self: stretch; }
+.today__acts .btn { min-height: 52px; white-space: nowrap; }
+.today__val--skip { color: var(--muted); } .today__val--skip .icon { color: var(--muted); }

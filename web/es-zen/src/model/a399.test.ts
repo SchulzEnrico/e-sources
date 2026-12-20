@@ -26,7 +26,7 @@ describe('A399: Übungen aus anderen Plänen', () => {
     expect(T.usedOf(P(plan('a', [ex('A', { group: 'Dehnen' })], 1), plan('b', [ex('B', { group: 'dehnen' }), ex('C', { group: 'Kraft' })], 2)), 'a', 'group')).toEqual(['Dehnen', 'Kraft']);
   });
   it('Fenster „Plan ändern“ zeigt die Knöpfe', () => {
-    expect(trainUi).toContain('ex__others'); expect(trainUi).toContain('T.otherEx('); expect(trainUi).toContain("T.usedOf(p, plan.id, 'group')");
+    expect(trainUi).toContain('ex__others'); expect(trainUi).toContain('T.otherEx('); expect(trainUi).toContain("T.usedOf(p, plan.id, 'group', 12)"); // A416: mit Entwurf (withOpen)
   });
 });
 

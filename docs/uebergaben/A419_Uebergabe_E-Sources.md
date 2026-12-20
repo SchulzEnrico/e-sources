@@ -1,0 +1,43 @@
+# A419 – Übergabe E-Sources (ES-zen: A418 online geprüft, BLS 4.0 als Datenquelle, Fenster „Nährwerte berechnen“, Zubereitung)
+
+Stand: 20.12.2026, Nachmittag · Chat A419 · Nächster Chat: **A420 E-Sources** · ein Commit nach Enricos „cpo“
+
+## Startanweisung für den neuen Chat
+> Das ist Chat **A420 E-Sources**. **Enrico ist nicht die ganze Zeit dabei – möglichst selbstständig arbeiten**, nur fragen, wo es nicht anders geht. Zuerst diese Datei, dann `web/es-zen/LIESMICH.md` (Regeln am Ende, Stand A419: BLS 4.0, Nährwerte berechnen, Zubereitung, weitere Reihen in einer Flucht) und Lastenheft F-282. **Online-Lauf zum letzten Commit prüfen (3030 Tests) – grün und „deploy“ nicht „skipped“** (Lehre 194), dazu die Anmerkungen (Lehre 188). In „Heilen und Wachsen/ES-zen Austausch/2 Aus ES-zen“ (unter `~/Desktop/privat/`) und im Briefkasten (`docs/Briefkasten/an-Claude.json`, `offen`) nachsehen – Meldungen zuerst. Prüflisten A379–A419 und P9 (76/75) kommen von Enrico – nicht danach fragen. Gemeinschaftspool zurückgestellt (erst mit Server). Dashboard mit Erkenntnissen erst nach T1–T9. Schutzregeln aus Doc A362 gelten fest. Tests in der VM wie in „Werkzeuge“ (Übergabe A395; `$HOME/lx` in A419 neu angelegt).
+
+## Auftrag A420
+1. **A419 online prüfen** (eingebauter Browser, Prüfprofil „Prüfung A420“, danach löschen, dunkel, breit und 390 px, Tastatur): Menü › „Nährwerte berechnen“ – Zutat suchen („Eigelb“ → Gruppe „Aus dem BLS 4.0 (Max Rubner-Institut)“ mit Quelle; der BLS lädt beim ersten Suchen, Hinweis „werden geladen …“), Gramm mit Komma tippen, Portionen, Fertiggewicht, Tabelle (Spalten in 390 px lesbar, kJ/kcal untereinander), fehlende Werte genannt, „Nährwerttabelle teilen“ (Bild), „Alles leeren“, Entwurf bleibt nach Schließen; „Als Gericht speichern“ mit **Zubereitung**; „Gericht zusammenstellen“ › „Nährwerttabelle wie auf der Packung“; „Aus der Liste wählen“ mit BLS-Treffern; BLS-Kachel eintragen, „Alle Nährwerte dieser Menge“ nennt BLS mit Lizenz; neu laden → Summen des Tags stimmen sofort (BLS lädt beim Start, `usesBlsIn`). Reihen von A419: Untergruppen „Mehr zur Auswahl“, „Was für ein Mittel?“, Feedback „Stelle zeigen … | Bildschirmfoto …“ gleich breit.
+2. **Richtgewichte** (Enrico 15:39, nach Vorschlag freigegeben): übliche Einheiten (Stück, EL, TL, Scheibe, Becher, Prise …) an BLS-Zutaten mit Richtgewicht **nur mit Quelle** (z. B. USDA FoodData Central Portionsgewichte, gemeinfrei – Zugriff aus VM/Container gesperrt, über WebFetch/eingebauten Browser recherchieren), im Rad „1 Eigelb (etwa … g)“; Zutaten mit Richtgewicht in der Tabelle mit „≈“ und Satz „… mit Richtgewicht, Wiegen macht es genauer“; eigenes gewogenes Gewicht je Zutat merken (geht vor Richtwert).
+3. **„Rezept übernehmen“** (Enrico 15:42, nach Vorschlag freigegeben) im Rechner: Foto, Bild, Text einfügen; Texterkennung auf dem Gerät (`ui/ocr.ts`), Zeilen „200 g Mehl“, „2 Eigelb“, „1 EL Öl“, „Portionen: 4“, Zubereitung als Text; Vorschlag je Zeile aus eigene › Liste › BLS; Vorschau „Bitte prüfen“ wie „Plan übernehmen“ (nichts raten, Unklares leer und genannt), erst „Übernehmen“ füllt den Rechner.
+4. Rückmeldungen von Enrico bearbeiten. Doc A409b W1–W8, A412 V1–V8, A415 R1–R3 bleiben nach Vorschlag – Widerspruch je Nummer anpassen.
+5. Am Ende: Übergabe A420, Commit-Text, Begrüßungstext mit Titel, Projektstand.
+
+## Geprüft in A419
+- **Online-Lauf zu `40b3656` (A418)**: build und deploy „success“, nur Node-20-Hinweise. „2 Aus ES-zen“ leer, Briefkasten `offen` leer.
+- **A418 online** (Prüfprofil „Prüfung A419“, danach gelöscht, dunkel, 390 px, Tastatur): Kacheln zum Start 4 × 145 px (breit) bzw. 2 × 164 px, „Mehr zur Auswahl“ volle Zeile ✓; „Plan ändern“ Gruppen 2 × 174 px, Haken oben rechts, „Gezählt in“ 3 × 174 × 44 (Wiederholungen einzeilig), Leertaste/Enter schalten, ohne Änderung kein roter Rahmen ✓; „Training heute“ › „Zuletzt benutzt“ (Band) 174 px ✓; „Zuletzt genommen“ 2 × 174 mit ✕, „Schon eingetragen“ 2 × 164 ✓; Bier-Größen 4 × 174 ✓; „Wohin gehört es?“ 3 × 174 × 67 ✓; „Etwas festhalten“ 3 × 164 ✓.
+- **Befunde und behoben:** Untergruppen in „Mehr zur Auswahl“ (z. B. „Kaffee (7)“) nach Textlänge → Raster 120 px; „Was für ein Mittel?“ (19 Arten) nach Textlänge → Raster 150 px; „Paracetamol 500 | mg“ brach in 390 px um → feste Leerzeichen; Haken ✓ wurde im Namen mitgelesen („Gummiband grün ✓“) → `content: '✓' / ''`.
+- **Auftrag 3 (Hinweiskästen) einzeln angesehen:** `.fb-row` (158/175 px) → gleich breit 173 px; `.friends__list .row` und `.row--hint > div` (mehrere Knöpfe) gleich breit, Links in eigener Zeile; `.fedask` und `.invite` bleiben (je ein Knopf und ein Link, nichts Gleichartiges).
+
+## Gebaut in A419
+- **BLS 4.0** (Doc A418 N2/N6): Nutzungsbedingungen geprüft – Open Data, **CC BY 4.0**, Max Rubner-Institut als Herausgeber nennen, Zitierweise mit DOI 10.25826/Data20251217-134202-0, App-Entwicklung ausdrücklich genannt. blsdb.de ist aus VM und Container gesperrt → ZIP über den eingebauten Browser geladen, Enrico hat sie in Downloads gespeichert (Lesezugriff auf `~/Downloads` erteilt). Prüfsumme der Excel-Datei = veröffentlichte (524bbefe…). `web/es-zen/bls/convert.py` → `src/model/blsData.json` (7.140 Einträge, Werte unverändert; „<LOD/<LOQ/TR“ = 0, „-“ = kein Wert; kJ, Big 7 + Ballaststoffe, 32 weitere Werte, µg → mg wo nötig; Gruppen nach Code-Buchstabe benannt). `model/bls.ts` (`loadBls` per `import('./blsData.json?raw')`, eigenes Paket 1,6 MB / 602 KB gepackt), `ui/useBls.ts`. In `data.ts`: `plainInfo`, `poolCat`, `sourceOf`, `per100Text` kennen BLS; `usesBlsIn` → App lädt beim Start. Suche: `AddsEdit` (Dazu/Zutaten) und `TileSheet` (Aus der Liste wählen) zeigen BLS als eigene Gruppe nach eigenen und Liste, Quelle am Treffer; „Alle Nährwerte“ (EntrySheet) nennt BLS mit Lizenz; Datenschutz „Nährwerte aus Datenbanken“.
+- **Nährwerte berechnen** (N3–N9): `model/nutriTable.ts` (ungerundet, Rundung `shownValue` nach EU-Leitfaden 2012 Tab. 4, kJ aus Quelle sonst × 4,184, Fertiggewicht, Lücken je Nährstoff), `ui/NutriCalc.tsx` (Menü › „Nährwerte berechnen“, Entwurf `calc:<Profil>`, Tabelle als PNG teilen mit „nicht für Verkaufsetiketten“ und BLS-Quelle, „Als Gericht speichern“ → `DishForm` mit Zutaten, „Alles leeren“, folgt `showsNumbers`), `NutriTableView` auch in „Gericht zusammenstellen“.
+- **Zubereitung** (Enrico 15:44): `Food.steps` an Gerichten (GrowText mit Einsprechen), `cleanFoods` behält sie nur bei Gerichten.
+- Hilfe (Ort „Nährwerte berechnen“, Themen mn-calc, nc-parts, nc-done, nc-tab, nc-more, di-steps), Handbuch Kap. 15 und Änderungsverzeichnis, LIESMICH, Lastenheft F-282, `live_project.py A419 2026-12-20`.
+- Test `src/a419.test.ts` (8). **Ganzer Lauf 3030 grün** (1420 + 829 + 781), E-Sources `src/workspace` nach `live_project.py` 2250 grün, Typprüfung sauber, Probebau gelungen.
+
+## Für Enrico
+ES-zen neu laden. **Erinnerung: ES-zen am Mac in Chrome als App installieren** (Menü ⋮ › „Streamen, speichern und teilen“ › „Seite als App installieren …“). Die BLS-ZIP in Downloads kann bleiben oder weg – sie wird nicht mehr gebraucht (die Daten stecken jetzt in ES-zen).
+
+## Prüfliste A419 für Enrico (wenn er Zeit hat)
+1. Menü › „Nährwerte berechnen“: „Eigelb“ suchen, 18 g, dazu Mehl 250 g → Tabelle je 100 g / gesamt verständlich?
+2. „Als Gericht speichern“ mit Zubereitung – Gericht später öffnen, Zubereitung noch da?
+3. „Mehr zur Auswahl“ › Untergruppe und „Was für ein Mittel?“: gleich breite Kästen?
+
+## Offen
+- Richtgewichte (Auftrag 2), Rezept per Foto (Auftrag 3). Danach denkbar: Richtgewichte auch beim normalen Eintragen von BLS-Kacheln (heute nur g bzw. ml).
+- Eigene Produkte geräteweit (Frage), E12 Kurzbefehl mit Workouts am iPhone (Signieren nur am Mac, Lehre 190), Foto-Lesung Trainingsblatt (zurückgestellt), Teilen von Plänen (später), P9 (76/75), Prüflisten A379–A419, Gemeinschaftspool zurückgestellt, Dashboard nach T1–T9. Hersteller bei einmaligen Einträgen ohne Kachel nur auf Enricos Wunsch.
+
+## Lehren
+- **268:** blsdb.de (und andere Datenquellen außerhalb der Paketquellen) ist aus VM und Container gesperrt. Weg: Seite im eingebauten Browser öffnen, Download-Link klicken – der Speichern-Dialog braucht Enrico –, danach `device_request_folder_access` (nur lesen) auf `~/Downloads`. Prüfsumme gegen eine veröffentlichte vergleichen.
+- **269:** Große Daten nie als `import x from './y.json'` (Typprüfung leitet riesige Typen ab, Start-Paket wächst) – `import('./y.json?raw')` + `JSON.parse` gibt ein eigenes, spät geladenes Paket.
+- **270:** Rechnungen, die „so genau wie möglich“ sein sollen, nicht über `sumNutrients`/`nutrientsOf` – die runden je Teil auf 2 Stellen. Erst in der Anzeige runden.

@@ -218,7 +218,7 @@ export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | 
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare' | 'friends' | 'health') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'calc' | 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare' | 'friends' | 'health') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
@@ -246,6 +246,8 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       {!isGuest() && <button type="button" className="btn btn--wide" onClick={() => props.go('new')}><Icon name="plus" size={18} /> Neues Profil für eine andere Person</button>}
       <button type="button" className="btn btn--wide" onClick={() => props.go('pin')}><Icon name="lock" size={18} /> <span>PIN für Workbooks<small className="soft">{hasPin(profile) ? 'Eingeschaltet' : 'Aus – auf Wunsch eigene PIN nur für Workbooks'}</small></span></button>
       <h3>Einträge und Kacheln</h3>
+      {/* A419 (Doc A418 N3): Rechner ohne Eintrag */}
+      <button type="button" className="btn btn--wide" onClick={() => props.go('calc')}><Icon name="catFood" size={18} /> <span>Nährwerte berechnen<small className="soft">Zutaten in Gramm, Tabelle wie auf der Packung – ohne etwas einzutragen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
       {/* A382 (KT2): dasselbe Fenster wie unter „Neue Kachel“ – Link einfügen, QR-Code scannen, Bild wählen */}
       <button type="button" className="btn btn--wide" onClick={() => props.go('getshare')}><Icon name="import" size={18} /> <span>{GET_TITLE}<small className="soft">{GET_SUB}</small></span></button>

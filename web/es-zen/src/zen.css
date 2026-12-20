@@ -135,7 +135,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 14px 0 0; } .chips legend { padding: 0 0 6px; font-weight: 600; }
 .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px; border-radius: 12px; }
 .chip[aria-pressed='true'], .pick[aria-pressed='true'] { background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed), 0 0 0 2px var(--accent-ink), 0 0 16px rgba(var(--accent-rgb), 0.25) !important; font-weight: 700; }
-.chip[aria-pressed='true']::after { content: '✓'; }
+.chip[aria-pressed='true']::after { content: '✓'; content: '✓' / ''; } /* A419: Haken nur zu sehen – aria-pressed sagt es dem Bildschirmleser schon */
 .field { display: block; font-weight: 600; margin-top: 12px; }
 .field input, .field textarea, .grow textarea { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 10px 12px; font-size: 16px; font-weight: 400; border: 1px solid var(--field); border-radius: 14px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); color: var(--text); }
 :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
@@ -696,3 +696,29 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .chips:is(.chips--start, .ex__used, .ex__others, .habit__recent, .owntile__recent, .chips--size, .chips--day, .arts) > :not(.chip, .recent__item, legend) { grid-column: 1 / -1; }
 .chips:is(.habit__recent, .owntile__recent) > .recent__item { display: flex; min-width: 0; } .chips:is(.habit__recent, .owntile__recent) > .recent__item > .chip { flex: 1; min-width: 0; justify-content: center; overflow-wrap: anywhere; }
 .chips:is(.chips--even, .adds-edit, .chips--start, .ex__used, .ex__others, .habit__recent, .owntile__recent, .chips--size, .chips--day) .chip[aria-pressed='true'] { position: relative; } .chips:is(.chips--even, .adds-edit, .chips--start, .ex__used, .ex__others, .habit__recent, .owntile__recent, .chips--size, .chips--day) .chip[aria-pressed='true']::after { position: absolute; top: 3px; right: 6px; font-size: 11px; line-height: 1; } /* Haken in der Ecke: sonst bricht „Wiederholungen ✓“ in 152 px um */
+/* A419: Untergruppen „Mehr zur Auswahl“ (Kacheln zum Start, Feld hinzufügen) und „Was für ein Mittel?“ in einer Flucht – vorher online per eingeschobenem Stil gemessen (Lehre 264) */
+.more > .chipset:not(.chipset--units), .artpick > .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); grid-auto-rows: minmax(44px, auto); gap: 8px; }
+.artpick > .chips { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+:is(.more > .chipset:not(.chipset--units), .artpick > .chips) > .chip { justify-content: center; text-align: center; min-width: 0; padding-inline: 8px; overflow-wrap: anywhere; hyphens: auto; position: relative; }
+:is(.more > .chipset:not(.chipset--units), .artpick > .chips) > .chip[aria-pressed='true']::after { position: absolute; top: 3px; right: 6px; font-size: 11px; line-height: 1; }
+.artpick > .chips > :not(.chip, legend) { grid-column: 1 / -1; }
+/* A419 (Auftrag 3): gleichartige Knöpfe in Hinweiskästen gleich breit; Textlinks („Hilfe und Beratung“) eigene Zeile. .fedask und .invite bleiben: dort stehen ein Knopf und ein Link, nichts Gleichartiges */
+.fb-row, .friends__list .row, .row--hint > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); align-items: stretch; }
+:is(.fb-row, .friends__list .row, .row--hint > div) > .btn { justify-content: center; min-width: 0; padding-inline: 10px; gap: 6px; }
+:is(.fb-row, .friends__list .row, .row--hint > div) > :not(.btn) { grid-column: 1 / -1; justify-self: start; }
+/* A419 (Doc A418): Nährwerttabelle wie auf der Packung – Zahlen rechtsbündig in gleich breiten Spalten, Unterzeilen eingerückt */
+.ntab { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); container-type: inline-size; }
+.ntab table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.ntab caption { text-align: left; font-weight: 700; padding-bottom: 8px; } .ntab caption small { font-weight: 400; opacity: 0.8; }
+.ntab th, .ntab td { padding: 6px 4px; border-bottom: 1px solid rgba(var(--tint), 0.12); vertical-align: top; }
+.ntab thead th { text-align: right; font-size: 13px; font-weight: 600; } .ntab thead th:first-child { width: 42%; }
+.ntab tbody th { text-align: left; font-weight: 600; } .ntab td { text-align: right; }
+.ntab__sub th { font-weight: 400; padding-left: 16px; }
+.ntab__e { display: block; white-space: nowrap; }
+@container (max-width: 380px) { .ntab th, .ntab td { font-size: 13px; padding-inline: 2px; } .ntab thead th:first-child { width: 36%; } }
+.ntab__more > summary { font-weight: 600; }
+.calc__more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-top: 10px; } .calc__more > .btn { justify-content: center; }
+.calc__said { margin: 6px 0 0; text-align: center; }
+/* A419: Treffer aus dem BLS 4.0 – eigene Überschrift, Quelle klein am Treffer */
+.pick__head { margin: 12px 0 4px; font-weight: 600; font-size: 14px; }
+.pick__src { opacity: 0.75; }

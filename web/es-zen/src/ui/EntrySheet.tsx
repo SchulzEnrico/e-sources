@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
+import { BLS_SHORT, BLS_SOURCE, isBls } from '../model/bls';
 import { update } from '../model/store';
 import { EFFORT, EFFORT_HINT, SHARES, UNITS, canShare, shareName, de, nearest, qty, range, typedNumber, unitName } from '../model/units';
 import { extraAmount, sumExtras } from '../model/extras';
@@ -166,7 +167,7 @@ export function EntrySheet(props: Props) {
       {canTime && <button type="button" className="btn btn--wide" onClick={() => setCalm(D.clock(new Date()))}><Icon name="play" size={18} /> Timer für {qty(amount, 'min')} starten<small className="soft">trägt am Ende von selbst ein</small></button>}
       {calm && <CalmTimer name={tile.name} minutes={amount} onClose={() => setCalm('')} onDone={(minutes) => { save({ minutes, from: calm }); setCalm(''); }} />}
       {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} total={tile.cat === 'trinken' ? total : null} ask={ask} onTake={entry ? () => update((s) => D.putEntry(s, profile.id, build())) : undefined} numbers={D.showsNumbers(profile)} />}
-      {all.length + extra.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{[...all, ...extra].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{source && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}, „{source}“.</p>}{dish && <p className="hint hint--left">Gerechnet aus den Zutaten. Richtwerte für Zutaten aus der Liste: {D.SOURCE}.</p>}</details>}
+      {all.length + extra.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{[...all, ...extra].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{source && <p className="hint hint--left">{isBls(tile.ref) ? <>Werte aus: {BLS_SOURCE.name} („{source.slice(BLS_SHORT.length + 2)}“), Lizenz <a href={BLS_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{BLS_SOURCE.license}</a>.</> : <>Richtwerte aus: {D.SOURCE}, „{source}“.</>}</p>}{dish && <p className="hint hint--left">Gerechnet aus den Zutaten. Richtwerte für Zutaten aus der Liste: {D.SOURCE}; aus dem BLS: {BLS_SOURCE.name} ({BLS_SOURCE.license}).</p>}</details>}
       {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
         : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}

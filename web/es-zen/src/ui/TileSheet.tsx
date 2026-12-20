@@ -12,6 +12,8 @@ import { DishForm } from './DishSheet';
 import { FoodForm, PLAIN } from './FoodForm';
 import { Chips, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
+import { BLS_ML, BLS_SHORT, BLS_SOURCE, blsAll } from '../model/bls';
+import { useBls } from './useBls';
 
 type Row = { key: string; name: string; group: string; tile: () => D.Tile; food?: D.Food };
 
@@ -30,7 +32,11 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
   const asCode = cleanCode(query);
   const byCode = asCode ? rows.filter((r) => r.food?.code === asCode) : [];
   const hits = byCode.length ? byCode : searchPool(rows, query);
-  const groups = query.trim() ? [['Treffer', hits] as const] : [...new Set(hits.map((h) => h.group))].map((g) => [g, hits.filter((h) => h.group === g)] as const);
+  // A419 (Doc A418 N6): danach der BLS 4.0 – lädt erst beim Suchen, eigene Gruppe mit Quelle
+  const blsOn = useBls(eat && query.trim().length >= 2);
+  const blsRows = useMemo<Row[]>(() => (blsOn ? blsAll().filter((b) => b.cat === cat).map((b) => ({ key: b.id, name: b.name, group: b.group, tile: () => ({ id: D.newId(), cat: b.cat, name: b.name, units: [b.base], ref: b.id }) })) : []), [blsOn, cat]);
+  const blsHits = eat && !byCode.length && query.trim().length >= 2 ? searchPool(blsRows, query).slice(0, 30) : [];
+  const groups = query.trim() ? [['Treffer', hits] as const, ...(blsHits.length ? [[`Aus dem ${BLS_SHORT} (Max Rubner-Institut)`, blsHits] as const] : [])] : [...new Set(hits.map((h) => h.group))].map((g) => [g, hits.filter((h) => h.group === g)] as const);
   // A410: Kachel einer Zeile über ihre Kennung erkennen, nicht über den Namen – sonst zeigte Pool-„Brot“ neben dem eigenen „Brot“ auch „✓ Kachel“,
   // und Antippen entfernte die Kachel des eigenen Produkts. Nur Kacheln ohne Kennung (alt) über den Namen.
   const mine = (r: Row) => profile.tiles.find((t) => t.cat === cat && (t.ref ? t.ref === r.key : D.sameTile(t, { name: r.name, cat })));
@@ -54,7 +60,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
       <button type="button" className="btn btn--wide" onClick={() => setForm({ name: q.trim() })}><Icon name="plus" size={18} /> {q.trim() ? `„${q.trim()}“ neu anlegen` : 'Neu anlegen'}{eat ? ' – per Foto oder von Hand' : ''}</button>
       {eat && <button type="button" className="btn btn--wide" onClick={() => setScan(true)}><Icon name="barcode" size={18} /> Strichcode – wiederfinden oder neu anlegen</button>}
       {eat && <button type="button" className="btn btn--wide" onClick={() => setForm({ name: q.trim(), dish: true })}><Icon name="stack" size={18} /> {cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'} – aus mehreren Zutaten</button>}
-      <p className="sr" role="status">{query.trim() ? `${hits.length} Treffer` : ''}</p>
+      <p className="sr" role="status">{query.trim() ? `${hits.length + blsHits.length} Treffer` : ''}</p>
       {groups.map(([g, list]) => (
         <Group key={g} name={g} open={!!query.trim() || groups.length === 1 || g.startsWith('Eigene')} count={list.length} chosen={list.filter((r) => mine(r)).length}>
           <ul>
@@ -72,8 +78,9 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
           </ul>
         </Group>
       ))}
-      {eat && D.showsNumbers(profile) && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}. Wo nichts steht, gibt es dort keinen passenden Eintrag.</p>}
-      {query.trim() && !hits.length && <p className="hint">Nichts gefunden. Du kannst es oben neu anlegen.</p>}
+      {eat && D.showsNumbers(profile) && <p className="hint hint--left">Richtwerte aus: {D.SOURCE}{blsHits.length ? <>; Gruppe „Aus dem {BLS_SHORT}“: {BLS_SOURCE.name}, Lizenz <a href={BLS_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{BLS_SOURCE.license}</a>{cat === 'trinken' ? `. ${BLS_ML}` : ''}</> : null}. Wo nichts steht, gibt es dort keinen passenden Eintrag.</p>}
+      {eat && query.trim().length >= 2 && !blsOn && <p className="hint hint--left" role="status">Weitere Lebensmittel aus dem {BLS_SHORT} werden geladen …</p>}
+      {query.trim() && !hits.length && !blsHits.length && (!eat || blsOn || query.trim().length < 2) && <p className="hint">Nichts gefunden. Du kannst es oben neu anlegen.</p>}
     </Sheet>
   );
 }

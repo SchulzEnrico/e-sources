@@ -48,6 +48,8 @@ import { GrowText } from './ui/GrowText';
 import { GuideHost, GuideInvite } from './ui/Guide';
 import { GuideButton } from './ui/guideTools';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
+import { NutriCalcSheet } from './ui/NutriCalc';
+import { useBls } from './ui/useBls';
 import { GoodSheet, MoodBox, type GoodOpen } from './ui/Good';
 import { SearchSheet } from './ui/Search';
 import type { Target } from './model/search';
@@ -68,7 +70,7 @@ import type { IconName } from '../../src/workspace/icons';
 import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from './ui/Guest';
 import { askedGuest, justLeft } from './model/guest';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'vitscan'; seed?: string; health?: boolean; back?: boolean } | { kind: 'good'; from?: 'help' | 'find'; start?: GoodOpen } | { kind: 'find' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'train'; session?: TR.Session; view?: TrainView } | { kind: 'tips' } | { kind: 'once'; once?: Once; seed?: OnceSeed } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'calc' | 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'vitscan'; seed?: string; health?: boolean; back?: boolean } | { kind: 'good'; from?: 'help' | 'find'; start?: GoodOpen } | { kind: 'find' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'train'; session?: TR.Session; view?: TrainView } | { kind: 'tips' } | { kind: 'once'; once?: Once; seed?: OnceSeed } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit' | 'medikamente';
 /** A400 (Doc A399 MB1); A401 (Enrico 19.12. 18:56 „Der Abschnitt Medikamente muss nach Trinken kommen“): direkt nach „Trinken“ – sichtbar erst mit `MEDS_PAGE` (MB10) */
@@ -125,6 +127,7 @@ export default function App() {
   const state = useZen();
   const problem = useProblem();
   const profile = D.activeProfile(state);
+  useBls(useMemo(() => D.usesBlsIn(state), [state])); // A419: BLS-Zutaten im Gerät → gleich laden, damit Summen stimmen
   const [trial, setTrial] = useState(D.ACCENT_DEFAULT); // Vorschau, solange das erste Profil entsteht
   const sys = useSyncExternalStore(subDark, () => matchMedia(DARK).matches);
   const shown = state.look === 'auto' ? (sys ? 'dark' : 'light') : state.look;
@@ -457,6 +460,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       {open?.kind === 'sync' && <SyncSheet profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'folder' && <FolderSheet profile={profile} onClose={close} />}
       {open?.kind === 'new' && <Sheet title="Neues Profil" onClose={close} onBack={() => setOpen({ kind: 'menu' })}><NewProfile state={state} onDone={close} /></Sheet>}
+      {open?.kind === 'calc' && <NutriCalcSheet state={state} profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'help' && <HelpSheet profile={profile} onPlan={(page) => { close(); setWin({ k: 'page', page }); }} onGood={() => setOpen({ kind: 'good', from: 'help' })} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
       {open?.kind === 'find' && <SearchSheet profile={profile} today={today} q={findQ} onQ={setFindQ} onPick={(t) => goTo(t, 'find')} onClose={close} />}
       {open?.kind === 'good' && <GoodSheet profile={profile} today={today} start={open.start} onClose={close} onBack={() => setOpen({ kind: open.from ?? 'menu' })} onMeds={() => setOpen({ kind: 'arzt' })} />}

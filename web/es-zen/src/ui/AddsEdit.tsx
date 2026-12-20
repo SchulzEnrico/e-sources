@@ -1,13 +1,15 @@
 /** A353 (Enrico 16:49–16:52): „Dazu“ – was mitgegessen oder eingemischt wird, jedes mit eigener Menge bzw. eigenem Anteil. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { POOL, foundAs, poolById, searchPool, suggestAdds, suggestParts } from '../model/pool';
 import { type Cat, UNITS, qty } from '../model/units';
 import { Wheel } from './Wheel';
+import { BLS_SHORT, blsAll } from '../model/bls';
+import { useBls } from './useBls';
 
 const keyOf = (a: D.Add) => a.ref ?? a.name;
-interface Opt { name: string; ref: string; cat: Cat; units: string[]; group: string; own?: boolean }
+interface Opt { name: string; ref: string; cat: Cat; units: string[]; group: string; own?: boolean; /** A419: aus dem BLS 4.0 */ bls?: true }
 export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; onChange: (a: D.Add[]) => void; onPhoto?: (cat: 'essen' | 'trinken') => void; /** Zutaten eines Gerichts (A369): Überschrift dazu, alles in eigener Menge, keine Gerichte darin */ dish?: string; /** die letzte Zutat bleibt */ keepOne?: boolean; /** eben neu angelegtes Produkt: Menge gleich einstellen */ fresh?: string; /** ganze Menge in ml */ total?: number | null; /** beim Öffnen schon aufgeklappt, z. B. der vorgeschlagene Anteil */ ask?: boolean; /** Übernehmen speichert gleich mit (beim Ändern) */ onTake?: () => void; numbers?: boolean }) {
   const { adds, tile } = props;
   const mix = tile.cat === 'trinken' && !props.dish; // nur „Dazu“ beim Getränk rechnet in Anteilen
@@ -32,6 +34,10 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
   const wet = (l: Opt[]) => l.filter((o) => o.cat === 'trinken');
   const mine = (D.activeProfile(props.state)?.tiles ?? []).flatMap((t) => { const p = t.cat === 'trinken' ? poolById(t.ref) : undefined; return p?.base ? pool([p]) : []; });
   const from = find === 'drink' ? wet([...own, ...pool(POOL)]) : [...own, ...pool(POOL)];
+  // A419 (Doc A418 N6): eigene › Liste (Schweizer Werte) › BLS 4.0 – der BLS lädt erst, wenn gesucht wird, und steht immer danach
+  const blsOn = useBls(!!find);
+  const blsOpts = useMemo((): Opt[] => (blsOn ? blsAll().map((b) => ({ name: b.name, ref: b.id, cat: b.cat, units: [b.base], group: b.group, bls: true as const })) : []), [blsOn]);
+  const blsHits: Opt[] = q.trim().length >= 2 ? searchPool(blsOpts.filter((b) => (find !== 'drink' || b.cat === 'trinken') && b.ref !== tile.ref), q).filter((o) => !has(o)).slice(0, 12) : [];
   const hits = (q.trim() ? searchPool(from, q) : find === 'drink' ? [...wet(own), ...mine, ...pool(suggestAdds(undefined, 'trinken')).filter((o) => o.cat === 'trinken' && !mine.some((m) => m.ref === o.ref))] : []).filter((o) => !has(o)).slice(0, 8);
   const add = (o: Opt) => {
     const share = mix && o.cat === 'trinken'; // Getränk in Getränk: Anteil; sonst eigene Menge
@@ -82,10 +88,13 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
       <button type="button" className="chip chip--find" aria-expanded={find === 'all'} onClick={() => { setQ(''); setFind(find === 'all' ? '' : 'all'); }}><Icon name="search" size={16} />{props.dish ? 'Zutat suchen' : 'Anderes suchen'}</button>
       {find && (
         <div className="addfind">
-          <label className="field">{find === 'drink' ? 'Womit angerührt oder gemischt?' : props.dish ? 'Welche Zutat?' : 'Was kommt dazu?'}<input type="search" autoFocus={find === 'all'} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); add(hits[0]); } }} placeholder={find === 'drink' ? 'Getränk suchen' : props.dish ? 'z. B. Kartoffeln, Ei, Butter' : 'z. B. Dip, Butter, Sahne'} autoComplete="off" /></label>
+          <label className="field">{find === 'drink' ? 'Womit angerührt oder gemischt?' : props.dish ? 'Welche Zutat?' : 'Was kommt dazu?'}<input type="search" autoFocus={find === 'all'} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { const first = hits[0] ?? blsHits[0]; if (e.key === 'Enter' && first) { e.preventDefault(); add(first); } }} placeholder={find === 'drink' ? 'Getränk suchen' : props.dish ? 'z. B. Kartoffeln, Ei, Butter' : 'z. B. Dip, Butter, Sahne'} autoComplete="off" /></label>
           {find === 'drink' && !q.trim() && <p className="hint hint--left">Deine Getränke stehen oben.</p>}
           {hits.map((o) => <button key={o.ref} type="button" className="pick" onClick={() => add(o)}><span>{o.name}{q.trim() && foundAs(o.name, q) && <small className="via">gefunden über „{foundAs(o.name, q)}“</small>}<small>{(props.numbers && D.per100Text(props.state, o.ref)) || o.group}</small></span><Icon name="plus" size={16} /></button>)}
-          {q.trim() && !hits.length && <p className="hint hint--left">Nicht in der Liste.</p>}
+          {blsHits.length > 0 && <p className="pick__head">Aus dem {BLS_SHORT} (Max Rubner-Institut)</p>}
+          {blsHits.map((o) => <button key={o.ref} type="button" className="pick" onClick={() => add(o)}><span>{o.name}<small>{(props.numbers && D.per100Text(props.state, o.ref)) || o.group}</small><small className="pick__src">{BLS_SHORT} · {o.group}</small></span><Icon name="plus" size={16} /></button>)}
+          {q.trim() && !blsOn && find && <p className="hint hint--left" role="status">Weitere Lebensmittel aus dem {BLS_SHORT} werden geladen …</p>}
+          {q.trim() && blsOn && !hits.length && !blsHits.length && <p className="hint hint--left">Nicht in der Liste und nicht im {BLS_SHORT}.</p>}
           {props.onPhoto && <button type="button" className="btn btn--wide" onClick={() => props.onPhoto!(find === 'drink' ? 'trinken' : 'essen')}><Icon name="catPhoto" size={18} /> {props.dish ? 'Neues Produkt anlegen, per Foto oder von Hand' : 'Neues Produkt per Foto anlegen'}</button>}
         </div>
       )}

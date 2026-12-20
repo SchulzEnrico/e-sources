@@ -21,6 +21,8 @@ import { type EnergySet, cleanEnergy, inHalt } from './energy';
 import { type MoveSet, cleanMove } from './move';
 import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
+import type { Part as CalcPart } from './nutriTable';
+import { BLS_SHORT, blsById, isBls } from './bls';
 import { type Cat, UNITS, type Val, de, qty } from './units';
 
 export const NUTRIENTS = [
@@ -31,7 +33,7 @@ export type NutrientId = (typeof NUTRIENTS)[number][0];
 export type Nutrients = Partial<Record<NutrientId, Val>>;
 
 /** Eigenes Produkt (N1b/N3): Werte je 100 g bzw. 100 ml, jedes Feld darf fehlen */
-export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; /** Gewicht der Einheit unbekannt: gezählt wird nur in ihr, `amount` ist dann rechnerisch 100 */ noSize?: true; /** Gericht oder Mischung (N4): Werte kommen aus den Zutaten, `per100` ist nur der Stand beim Speichern für ältere Fassungen */ dish?: Dish; /** A371 (N2): Strichcode, 8 oder 13 Ziffern – zum Wiederfinden */ code?: string; /** Werte stammen aus Open Food Facts (vor dem Speichern geprüft) */ from?: 'off'; /** A377: Alkoholgehalt in % vol laut Packung, `lt` = „<“ (z. B. alkoholfrei < 0,5); geht vor der Schätzung aus dem Namen */ vol?: Val; /** A378: als geteilte Kachel empfangen am (Tag) – Kopie ohne Verbindung zum Absender */ shared?: string; /** A409 (Doc A409 K5): Hersteller oder Marke, freiwillig */ maker?: string; /** A409 (K3): durch eine neue Fassung ersetzt – bleibt nur für alte Einträge, steht in keiner Liste */ next?: string; created: number; changed?: number }
+export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; /** Gewicht der Einheit unbekannt: gezählt wird nur in ihr, `amount` ist dann rechnerisch 100 */ noSize?: true; /** Gericht oder Mischung (N4): Werte kommen aus den Zutaten, `per100` ist nur der Stand beim Speichern für ältere Fassungen */ dish?: Dish; /** A371 (N2): Strichcode, 8 oder 13 Ziffern – zum Wiederfinden */ code?: string; /** Werte stammen aus Open Food Facts (vor dem Speichern geprüft) */ from?: 'off'; /** A377: Alkoholgehalt in % vol laut Packung, `lt` = „<“ (z. B. alkoholfrei < 0,5); geht vor der Schätzung aus dem Namen */ vol?: Val; /** A378: als geteilte Kachel empfangen am (Tag) – Kopie ohne Verbindung zum Absender */ shared?: string; /** A409 (Doc A409 K5): Hersteller oder Marke, freiwillig */ maker?: string; /** A409 (K3): durch eine neue Fassung ersetzt – bleibt nur für alte Einträge, steht in keiner Liste */ next?: string; /** A419 (Enrico 20.12. 15:44 „Rezepte sollen natürlich auch gespeichert werden können. Mit Zubereitung usw“): Zubereitung eines Gerichts, ohne Längengrenze */ steps?: string; created: number; changed?: number }
 /** Kachel eines Profils; `ref` = Lebensmittel aus dem Pool oder eigenes Produkt */
 export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number>; /** A379: frühere Produkte dieser Kachel (Austauschen) – damit Menge und Einheit vom letzten Mal bleiben */ was?: string[]; /** A409 (Doc A409 K1/K2): Vorgabe der Kachel – geht vor „wie letztes Mal“ */ use?: TileUse }
 /** A409 (K1/K2/K7): Einheit, Menge, „Dazu“ und Anstrengung, wie sie beim Antippen vorgeschlagen werden */
@@ -272,7 +274,7 @@ const poolValues = new Map(Object.entries(rawValues as Record<string, (string | 
   per100: Object.fromEntries(NUTRIENTS.map(([id], i) => [id, typeof v[i] === 'string' ? { v: Number(v[i].slice(1)), lt: true } : { v: v[i] }])) as Nutrients,
 }]));
 export const SOURCE = 'Schweizer Nährwertdatenbank, Version 7.1 (BLV)';
-export const sourceOf = (ref: string | undefined): string => { const p = poolById(ref); return (p && poolValues.get(MIXED[p.name]?.base ?? p.name)?.src) ?? ''; };
+export const sourceOf = (ref: string | undefined): string => { const p = poolById(ref); if (!p) { const b = blsById(ref); return b ? `${BLS_SHORT}: ${b.name}` : ''; } return poolValues.get(MIXED[p.name]?.base ?? p.name)?.src ?? ''; };
 /**
  * Fertige Mischungen aus der Liste: gerechnet wird mit dem, was drin ist. `base` ist das Getränk, `add` kommt als Anteil dazu und
  * ist beim ersten Eintragen vorgeschlagen. Ohne Anteil gibt es keine Nährwerte – die Milch macht hier fast alles aus.
@@ -285,17 +287,18 @@ const MIXED: Record<string, { base: string; add: string; part: number }> = {
 export const mixedOf = (ref: string | undefined): Add[] | null => { const m = MIXED[poolById(ref)?.name ?? '']; const add = m && POOL.find((p) => p.name === m.add); return m && add ? [{ name: add.name, ref: add.id, part: m.part }] : null; };
 /** Mischung, bei der noch nicht steht, wie viel drin ist */
 export const mixOpen = (e: { ref?: string; adds?: Add[] }): boolean => !!mixedOf(e.ref) && !e.adds?.some((a) => a.part !== undefined || a.unit === 'ml');
-interface Info { per100?: Nutrients; extra?: Extra[]; gram: (unit: string) => number | null }
+interface Info { per100?: Nutrients; extra?: Extra[]; /** kJ je 100, wenn die Quelle ihn nennt (BLS) */ kj?: number; gram: (unit: string) => number | null }
 /** Eigenes Produkt oder Lebensmittel aus der Liste, ohne in Gerichte hineinzusehen */
 function plainInfo(s: Pick<State, 'foods'>, ref: string | undefined): Info | null {
   const f = s.foods.find((x) => x.id === ref);
   if (f) return { per100: f.per100, extra: f.extra, gram: (u) => (u === f.base ? (f.noSize ? null : 1) : f.portion?.unit === u ? f.portion.amount : null) };
   const p = poolById(ref);
-  if (!p?.base) return null;
+  if (!p?.base) { const b = blsById(ref); return b ? { per100: b.per100, ...(b.extra ? { extra: b.extra } : {}), ...(b.kj !== undefined ? { kj: b.kj } : {}), gram: (u) => (u === b.base ? 1 : null) } : null; }
   return { per100: poolValues.get(MIXED[p.name]?.base ?? p.name)?.per100, gram: (u) => (u === p.base ? 1 : (p.per[u] ?? null)) };
 }
-const catOf = (s: Pick<State, 'foods'>, ref: string | undefined): Cat | undefined => s.foods.find((f) => f.id === ref)?.cat ?? poolById(ref)?.cat;
-export const poolCat = (ref: string | undefined): Cat | undefined => poolById(ref)?.cat;
+const catOf = (s: Pick<State, 'foods'>, ref: string | undefined): Cat | undefined => s.foods.find((f) => f.id === ref)?.cat ?? poolCat(ref);
+/** Liste oder BLS (A419) */
+export const poolCat = (ref: string | undefined): Cat | undefined => poolById(ref)?.cat ?? blsById(ref)?.cat;
 const weighPart = (s: Pick<State, 'foods'>, a: Add): number | null => { const g = plainInfo(s, a.ref)?.gram(a.unit ?? ''); return g == null || a.amount === undefined ? null : g * a.amount; };
 /** Eine Portion: beim Getränk die ml aller Getränke darin, beim Essen rechnerisch 100 – gekocht wiegt es anders als die Zutaten roh */
 export function dishSize(s: Pick<State, 'foods'>, d: Dish, cat: Cat): number | null {
@@ -315,10 +318,17 @@ export function foodInfo(s: Pick<State, 'foods'>, ref: string | undefined): Info
 /** Zutaten, deren Werte oder Gewicht fehlen – dann gibt es keine Summe, und das wird gesagt */
 export const dishGaps = (s: Pick<State, 'foods'>, d: Dish): string[] => dishPieces(s, d, 1).filter((x) => x.grams === null || !x.per100?.kcal).map((x) => x.name!);
 export const dishNutrients = (s: Pick<State, 'foods'>, d: Dish, times: number) => sumNutrients(dishPieces(s, d, times));
+/** A419: Zeigt irgendetwas im Gerät auf den BLS? Dann lädt die App ihn gleich, damit Summen stimmen */
+export const usesBlsIn = (s: Pick<State, 'foods' | 'profiles'>): boolean => {
+  const adds = (l: Add[] | undefined) => !!l?.some((a) => isBls(a.ref));
+  return s.foods.some((f) => adds(f.dish?.parts)) || s.profiles.some((p) => p.tiles.some((t) => isBls(t.ref) || adds(t.use?.adds)) || p.entries.some((e) => isBls(e.ref) || adds(e.adds) || adds(e.dish?.parts)));
+};
+/** A419 (Doc A418): Zutaten für „Nährwerte berechnen“ – Gewicht und Werte ungerundet, `kj` nur, wenn die Quelle ihn nennt */
+export const calcParts = (s: Pick<State, 'foods'>, adds: Add[]): CalcPart[] => adds.map((a) => { const i = plainInfo(s, a.ref); return { name: a.name, grams: weighPart(s, a), ...(i?.per100 ? { per100: i.per100 } : {}), ...(i?.kj !== undefined ? { kj: i.kj } : {}) }; });
 /** „aus Kartoffeln, Steak und Bohnen“ – Namen ohne Mengen, die gelten fürs ganze Gericht */
 export const dishText = (d: Dish): string => { const l = d.parts.map((a) => a.name); return `aus ${l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l.at(-1)}`}`; };
 /** Gericht zum Speichern. Größe und Werte stehen dabei, damit auch eine ältere Fassung auf einem anderen Gerät damit rechnen kann. */
-export function dishFood(s: Pick<State, 'foods'>, x: { id: string; name: string; cat: 'essen' | 'trinken'; unit: string; dish: Dish; created: number; shared?: string }): Food {
+export function dishFood(s: Pick<State, 'foods'>, x: { id: string; name: string; cat: 'essen' | 'trinken'; unit: string; dish: Dish; created: number; shared?: string; steps?: string }): Food {
   const { unit, ...rest } = x; const eat = x.cat === 'essen';
   const f: Food = { ...rest, base: eat ? 'g' : 'ml', portion: { unit, amount: Math.round((dishSize(s, x.dish, x.cat) ?? 100) * 10) / 10 }, ...(eat ? { by: 'portion' as const, noSize: true as const } : {}) };
   const per100 = foodInfo({ foods: [...s.foods.filter((y) => y.id !== x.id), f] }, x.id)?.per100;
@@ -366,7 +376,7 @@ export const shortNutrients = (n: Partial<Record<NutrientId, number>>): string =
 /** Zeile in der Auswahl; leer, wenn es keine Werte gibt */
 export function per100Text(s: Pick<State, 'foods'>, ref: string): string {
   const own = s.foods.find((f) => f.id === ref);
-  const base = own?.base ?? poolById(ref)?.base;
+  const base = own?.base ?? poolById(ref)?.base ?? blsById(ref)?.base;
   const t = base ? shortNutrients(sumNutrients(partsOf(s, ref, 100, mixedOf(ref) ?? []))) : '';
   return t ? `je ${own?.noSize && own.portion ? `1 ${UNITS[own.portion.unit]?.one ?? 'Portion'}` : `100 ${base}`}: ${t}` : '';
 }
@@ -475,7 +485,7 @@ export function cleanProfile(x: unknown): Profile | null {
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
   };
 }
-export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]).map((f) => { const { code, from, vol: _vol, shared, maker, next, ...g } = f; const c = typeof code === 'string' ? cleanCode(code) : null; return { ...g, ...(f.extra === undefined ? {} : { extra: cleanExtra(f.extra) }), ...(f.dish === undefined ? {} : { dish: cleanDish(f.dish) }), ...(c && !f.dish ? { code: c } : {}), ...(from === 'off' ? { from } : {}), ...(isDay(shared) ? { shared } : {}), ...(typeof maker === 'string' && maker.trim() ? { maker: maker.trim().slice(0, 120) } : {}), ...(typeof next === 'string' && next ? { next } : {}), ...cleanVol(f.vol) }; }) : []);
+export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]).map((f) => { const { code, from, vol: _vol, shared, maker, next, steps, ...g } = f; const c = typeof code === 'string' ? cleanCode(code) : null; return { ...g, ...(f.extra === undefined ? {} : { extra: cleanExtra(f.extra) }), ...(f.dish === undefined ? {} : { dish: cleanDish(f.dish) }), ...(c && !f.dish ? { code: c } : {}), ...(from === 'off' ? { from } : {}), ...(isDay(shared) ? { shared } : {}), ...(typeof maker === 'string' && maker.trim() ? { maker: maker.trim().slice(0, 120) } : {}), ...(typeof next === 'string' && next ? { next } : {}), ...(f.dish && typeof steps === 'string' && steps.trim() ? { steps } : {}), ...cleanVol(f.vol) }; }) : []);
 /** A377: Alkohol in % vol – nur 0 bis 100, sonst weg */
 const cleanVol = (x: unknown): { vol?: Val } => { if (!isObj(x) || typeof x.v !== 'number' || !Number.isFinite(x.v) || x.v < 0 || x.v > 100) return {}; return { vol: { v: x.v, ...(x.lt === true ? { lt: true as const } : {}) } }; };
 /** A371: eigenes Produkt mit diesem Strichcode (Gerichte haben keinen) */

@@ -27,6 +27,8 @@ export const MED_GROUPS = [
   { id: 'psych', name: 'Antidepressiva oder Neuroleptika' }, { id: 'husten', name: 'Husten und Erkältung' }, { id: 'asthma', name: 'Asthma und Inhalation' },
   { id: 'nase', name: 'Nasenspray' }, { id: 'auge', name: 'Augen- oder Ohrentropfen' }, { id: 'haut', name: 'Salbe oder Creme' },
   { id: 'abf', name: 'Abführmittel' }, { id: 'hormon', name: 'Hormone' },
+  // A419 (Enrico 20.12. 15:58 „Bei den Medikamenten fehlt noch eine Kategorie für z.B. Pantoprazol. Und was ist mit HErzmedikamenten?“)
+  { id: 'magen', name: 'Magen und Darm' }, { id: 'herz', name: 'Herz und Kreislauf' },
   // A380 (MD2): keine Gruppe der Gewohnheiten – zählen nicht für die Warnung beim Mischen
   { id: 'erg', name: 'Nahrungsergänzung' }, { id: 'homoe', name: 'Homöopathisch' },
   // A410 (Enrico 20.12. 08:17 „Es fehlt auch noch die Kategorie pflanzliches Arzneimittel“): wie Nahrungsergänzung ohne Gruppe bei den Gewohnheiten
@@ -122,7 +124,7 @@ export function onceRecentOf(p: P & { habits?: Old[] }, group: MedGroup, max = 6
 }
 // ---------------------------------------------------------------- Umzug aus den Gewohnheiten (A401, Doc A399 MB6/MB9)
 /** Die sechs Gruppen, die aus den Gewohnheiten umziehen (MB2) – GHB und „Andere Droge“ bleiben dort */
-export const MOVE_GROUPS: readonly string[] = ['schmerz', 'kombi', 'opi', 'benzo', 'nase', 'med', 'gaba', 'stim', 'antih', 'psych', 'husten', 'asthma', 'auge', 'haut', 'abf', 'hormon'];
+export const MOVE_GROUPS: readonly string[] = ['schmerz', 'kombi', 'opi', 'benzo', 'nase', 'med', 'gaba', 'stim', 'antih', 'psych', 'husten', 'asthma', 'auge', 'haut', 'abf', 'hormon', 'magen', 'herz'];
 type OldHabit = Old & { id: string; note?: string };
 type OldTile = { id: string; group: string; name: string };
 type WithHabits = P & { habits?: OldHabit[]; habitSet?: { tiles?: OldTile[] } };
@@ -226,6 +228,8 @@ export const GROUP_COLORS: Record<MedGroup, string> = {
   med: '#66afe1', schmerz: '#ecb85c', kombi: '#c84f3e', opi: '#b0123a', benzo: '#ff2b2b', nase: '#4fb8b0', erg: '#64a970', homoe: '#c8ccd6', pflanz: '#a5c23c',
   // A410 (Enrico 20.12. 08:25 „die Töne dürfen sich nicht zu sehr gleichen“): neue Farben je mindestens ΔE 29 (CIELAB) von jeder anderen
   gaba: '#64180c', stim: '#a04e60', antih: '#3030f2', psych: '#e530f2', husten: '#307ef2', asthma: '#30f230', auge: '#df91f2', haut: '#30f298', abf: '#f230a5', hormon: '#5f1c8c',
+  // A419: je mindestens ΔE 35 von allen anderen, kein Rot
+  magen: '#856b2c', herz: '#2c5085',
 };
 export const TILE_COLORS = Object.values(GROUP_COLORS);
 export const groupColor = (g: string | undefined): string => GROUP_COLORS[(g ?? 'med') as MedGroup] ?? GROUP_COLORS.med;

@@ -2,7 +2,7 @@
 import { OFF_CREDIT, OFF_PRIVACY } from '../model/openFood';
 import { Sheet } from './Sheet';
 
-export const PRIVACY_DATE = '19.12.2026';
+export const PRIVACY_DATE = '20.12.2026';
 const IMPRESSUM = 'https://schulzenrico.github.io/impressum.html';
 const A = (p: { href: string; children: string }) => <a href={p.href} target="_blank" rel="noopener noreferrer">{p.children}</a>;
 export function PrivacySheet(props: { onClose: () => void; onBack?: () => void }) {
@@ -36,6 +36,8 @@ export function PrivacySheet(props: { onClose: () => void; onBack?: () => void }
         <h3>Strichcode bei Open Food Facts nachsehen (freiwillig)</h3>
         <p>Tippst du auf „Bei Open Food Facts nachsehen“ oder „Leere Felder von Open Food Facts füllen“, fragt ES-zen die freie Datenbank Open Food Facts nach diesem einen Strichcode. Betrieben wird sie von einem gemeinnützigen Verein in Frankreich. Dorthin gehen nur die Nummer, deine IP-Adresse und übliche Angaben wie Uhrzeit und Browser. Name, Profil und Einträge gehen nicht mit, ES-zen schickt keine Anmeldedaten und keine Herkunftsseite. Gefragt wird nur, wenn du tippst, jedes Mal neu.</p>
         <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO, deine Einwilligung durch das Antippen. Ohne Antippen bleibt der Strichcode auf deinem Gerät. Mehr steht in der <A href={OFF_PRIVACY}>Datenschutzerklärung von Open Food Facts</A>. Die Daten stehen unter der Open Database License: {OFF_CREDIT}.</p>
+        <h3>Fragebögen zur seelischen Gesundheit (freiwillig)</h3>
+        <p>Füllst du unter Workbooks › „Fragebögen“ einen Bogen aus (WHO-5, Kurztest, PHQ-9, GAD-7), speichert ES-zen nur mit deiner eigenen Einwilligung Bogen, Tag, deine Antworten und die Summe in deinem Profil – auf dem Gerät und, wenn eingerichtet, verschlüsselt im Abgleich. Das sind Gesundheitsdaten. Sie kommen nie in den verbundenen Ordner, nie in die Suche, nie zum Teilen. ES-zen schätzt aus deinem Befinden nichts; der Anstoß zählt nur Tage mit bestimmten Wörtern und ist ab Werk aus. Die Links zu den Quellen öffnet erst dein Antippen. „Zurücknehmen“ löscht alles, mit Abgleich auch den alten Abgleich samt Verlauf.</p>
         <h3>Medikamente: Beim BfArM nachsehen (freiwillig)</h3>
         <p>Tippst du bei einem Medikament auf „Beim BfArM nachsehen“, öffnet dein Browser die öffentliche Arzneimittel-Datenbank des Bundesinstituts für Arzneimittel und Medizinprodukte (portal.bfarm.de). ES-zen kopiert dabei nur die PZN in deine Zwischenablage und schickt selbst nichts dorthin. Was du dort eingibst, regelt die Datenschutzerklärung des BfArM. Den Namen einer Nahrungsergänzung holt ES-zen auf Antippen wie bei Lebensmitteln von Open Food Facts.</p>
         <h3>Ordner, Datei, PDF und Tabelle</h3>

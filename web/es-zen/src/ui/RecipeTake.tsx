@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { BLS_SHORT, blsAll } from '../model/bls';
-import { POOL, searchPool } from '../model/pool';
+import { POOL, foundAs, searchPool, singulars } from '../model/pool';
 import { type RecipeDraft, readAmount, readRecipe } from '../model/recipe';
 import { UNITS, de } from '../model/units';
 import { Sheet } from './Sheet';
@@ -23,7 +23,9 @@ function hitsFor(state: D.State, name: string, blsOn: boolean): Opt[] {
   const own: Opt[] = D.shownFoods(state).filter((f) => !f.dish).map((f) => ({ name: f.name, ref: f.id, group: 'Eigene Produkte' }));
   const pool: Opt[] = POOL.filter((p) => p.base && !D.mixedOf(p.id)).map((p) => ({ name: p.name, ref: p.id, group: p.group }));
   const bls: Opt[] = blsOn ? blsAll().map((b) => ({ name: b.name, ref: b.id, group: `${BLS_SHORT} · ${b.group}` })) : [];
-  const find = (q: string) => [...searchPool(own, q).slice(0, 3), ...searchPool(pool, q).slice(0, 3), ...searchPool(bls, q).slice(0, 6)];
+  // A421 (beim Prüfen: „2 Eier“ schlug „Pfannkuchen“ vor): je Quelle erst die Einzahl mitsuchen („Eier“ → „Ei“), Treffer nur über ein anderes Wort nach hinten
+  const one = (l: Opt[], q: string) => { const seen = new Set<string>(); const all = singulars(q).flatMap((w) => searchPool(l, w)).filter((o) => (seen.has(o.ref) ? false : (seen.add(o.ref), true))); return [...all.filter((o) => !foundAs(o.name, q)), ...all.filter((o) => foundAs(o.name, q))]; };
+  const find = (q: string) => [...one(own, q).slice(0, 3), ...one(pool, q).slice(0, 3), ...one(bls, q).slice(0, 6)];
   const l = find(name); if (l.length) return l;
   const word = name.split(/\s+/).filter((w) => w.length >= 4).sort((a, b) => b.length - a.length)[0]; // sonst das längste Wort (ab 4 Buchstaben), z. B. „Weizenmehl glatt“ → „Weizenmehl“
   return word && word !== name ? find(word) : [];

@@ -573,8 +573,10 @@ export function searchPool<T extends { name: string; group: string }>(items: T[]
   const has = (t: string, w: string) => { const f = fold(t); return f.includes(w) || f.replace(/[\s,]+/g, '').includes(w); };
   const hit = items.filter((i) => words.every((w) => has(`${i.name} ${i.group}`, w) || aliasHit(i.name, w, known)));
   // A421: „Salz“ soll zuerst „Speisesalz/…/Tafelsalz“ finden, nicht „Salzstangen“ – ein Namensteil, der das Wort ist oder (ab 4 Buchstaben) darauf endet, ist eine Art davon (im Deutschen steht das Grundwort hinten)
-  const head = (i: T) => { const w = words[0]!; return fold(i.name).split(/[\s,/()]+/).some((x) => x === w || (w.length >= 4 && x.endsWith(w))); };
-  const rank = (i: T) => (fold(i.name) === words[0] ? -2 : head(i) ? -1 : fold(i.name).startsWith(words[0]!) || fold(i.name).replace(/[\s,]+/g, '').startsWith(words[0]!) ? 0 : has(i.name, words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
+  // A421: „Milch 3,5 %“ (beginnt mit dem Wort) vor „Buttermilch“ (Grundwort) – sonst rutschte die gewöhnliche Milch hinter jede Zusammensetzung
+  const parts = (i: T) => fold(i.name).split(/[\s,/()]+/).filter(Boolean);
+  const head = (i: T) => { const w = words[0]!; return parts(i).some((x) => x === w) ? -1.5 : parts(i).some((x) => w.length >= 4 && x.endsWith(w)) ? -1 : 0; };
+  const rank = (i: T) => (fold(i.name) === words[0] || parts(i)[0] === words[0] ? -2 : head(i) < 0 ? head(i) : fold(i.name).startsWith(words[0]!) || fold(i.name).replace(/[\s,]+/g, '').startsWith(words[0]!) ? 0 : has(i.name, words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
   return hit.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de', { numeric: true })); // A421: „Type 405“ vor „Type 1050“
 }
 /** Über welches andere Wort ein Treffer kam („Rotwein“) – zum Anzeigen unter dem Namen. Nichts, wenn der Name selbst passt */
@@ -583,3 +585,10 @@ export function foundAs(name: string, query: string): string | undefined {
   for (const w of fold(query).split(' ').filter(Boolean)) if (!n.includes(w)) { const a = aliasHit(name, w, known); if (a) return a; }
   return undefined;
 }
+/** A421: Einzahl mitsuchen – „Eier“ → „Ei“, „Tomaten“ → „Tomate“, „Zwiebeln“ → „Zwiebel“; das Wort selbst zuerst. Nur Endungen abschneiden, nichts raten */
+export function singulars(q: string): string[] {
+  const w = q.trim(); const l = [w];
+  for (const suf of ['er', 'en', 'n', 'e', 's']) if (w.length > suf.length + 1 && w.toLocaleLowerCase('de').endsWith(suf)) l.push(w.slice(0, -suf.length));
+  return [...new Set(l)];
+}
+

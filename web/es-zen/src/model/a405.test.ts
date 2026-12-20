@@ -11,7 +11,7 @@ describe('A405 Farbe je Art', () => {
   });
   it('unter den Kacheln steht „Farbe = Art“ nur für vorhandene Arten, die Kachel selbst ohne Art', () => {
     expect(ui).toContain('Farbe = Art:'); expect(ui).toContain('M.MED_GROUPS.filter((g) => props.groups.includes(g.id))');
-    expect(ui).toContain('<span className="tile__name">{tileTitle(x)}</span>');
+    expect(ui).toContain('<span className="tile__name">{twin ? tileTitle(x) : x.name}</span>'); // A421: Stärke nur bei gleichem Namen
   });
 });
 

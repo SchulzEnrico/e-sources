@@ -73,9 +73,12 @@ function MedTile(props: { profile: D.Profile; colors: Map<string, string>; x: { 
   // A409 (Enrico 20.12. 07:58 „Diese Angaben sollen nicht auf der Kachel zu sehen sein. Immer erst wenn man die Kachel öffnet“): nur Name und Stärke
   const { x } = props; const c = props.colors.get(x.id) ?? M.groupColor(x.group);
   const label = `${M.onceTitle(x)}, ${groupName(x.group)}`;
+  /** A421: gibt es den Namen zweimal (z. B. Ibuprofen 400 und 600), bleibt die Stärke stehen, sonst wären die Kacheln nicht zu unterscheiden */
+  const key = x.name.trim().toLocaleLowerCase('de'); const twin = !!x.str && [...M.tilesOfMeds(props.profile), ...M.medsOf(props.profile)].filter((y) => y.name.trim().toLocaleLowerCase('de') === key).length > 1;
   return (
     <button type="button" className={`tile tile--med${M.RED_GROUPS.includes(x.group as M.MedGroup) ? ' tile--red' : ''}`} style={c ? ({ '--med': c } as React.CSSProperties) : undefined} aria-label={label} data-fb={props.fb ?? 'Eigene Kachel Medikament'} onClick={props.onClick}>
-      <span className="tile__name">{tileTitle(x)}</span>
+      {/* A421 (Enrico 16:57 „Schreib mal die Wirkstoffmengen nicht mit auf die Kacheln“): nur der Name; die Stärke steht im Vorlesetext und im geöffneten Fenster */}
+      <span className="tile__name">{twin ? tileTitle(x) : x.name}</span>
     </button>
   );
 }
@@ -149,13 +152,13 @@ function MedOwnTile(props: { profile: D.Profile }) {
     <details className="more owntile medtile" data-fb="Eigene Kachel Medikamente">{/* A421 (Enrico 16:39 „überhaupt nicht auffällig genug. Das muss ich immer suchen“): groß wie „Neue Kachel“ bei Essen */}<summary className="add owntile__open"><Icon name="plus" size={22} /><span><b>Eigene Kachel anlegen</b><small>Mittel mit Name, Wirkstoff und Stärke – steht danach oben zum Antippen</small></span></summary>
       <label className="field">Was für ein Mittel?<select value={group} onChange={(e) => setGroup(e.target.value as M.MedGroup)}>{M.MED_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label><ArtHint group={group} />
       {seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt Art, Name und Stärke</legend>
-        {seen.map((x) => { const k = M.onceTitle(x); return <button key={`${x.group}|${k}`} type="button" className="chip" aria-label={`${k}, ${groupName(x.group)}`} aria-pressed={group === x.group && name.trim() === x.name && strNow === (x.str ?? '')} onClick={() => { setGroup(x.group); setName(x.name); const w = M.mergeStr(M.wirksOf(x as never), x.str); setWirks(w); setStr(M.strOfWirks(w) ? '' : x.str ?? ''); const f = M.fuerOf(p, x); if (f && !fuer.trim()) { setFuer(f.text); setFuerSrc(f.src); } }}>{k}{seen.some((y) => y !== x && y.group !== x.group) && <small className="soft"> · {groupName(x.group)}</small>}</button>; })}
+        {seen.map((x) => { const k = M.onceTitle(x); return <button key={`${x.group}|${k}`} type="button" className="chip" aria-label={`${k}, ${groupName(x.group)}`} aria-pressed={group === x.group && name.trim() === x.name && strNow === (x.str ?? '')} onClick={() => { setGroup(x.group); setName(x.name); const w = M.mergeStr(M.wirksOf(x as never), x.str); setWirks(w); setStr(M.strOfWirks(w) ? '' : x.str ?? ''); const f = M.fuerOf(p, x); if (f && !fuer.trim()) { setFuer(f.text); setFuerSrc(f.src); } }}>{k}{seen.some((y) => y !== x && y.group !== x.group) && <small className="soft">{groupName(x.group)}</small>}</button>; })}
       </fieldset>}
       <label className="field">Name<input value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
       {!!str.trim() && !M.strOfWirks(M.cleanWirks(wirks)) && <label className="field">Stärke (bisher, bitte bei den Wirkstoffen eintragen)<input value={str} autoComplete="off" onChange={(e) => setStr(e.target.value)} /></label>}
       <WirkList potenz={group === 'homoe'} value={wirks} onChange={setWirks} />
       <FuerField id="fuer-neu" text={fuer} src={fuerSrc} onText={setFuer} onSrc={setFuerSrc} />
-      <button type="button" className="btn" aria-disabled={!name.trim() || twin} onClick={add}><Icon name="plus" size={16} /> Anlegen</button> <span role="status">{said}{gone && <> <button type="button" className="link" onClick={undo}>Rückgängig</button></>}</span>
+      <button type="button" className="btn btn--go owntile__add" aria-disabled={!name.trim() || twin} onClick={add}><Icon name="plus" size={16} /> Kachel anlegen</button>{/* A421 (Enrico 17:03 „Da muss Kachel Anlegen hin. und das sollte dann auch farblich hervorgehoben werden“) */} <span role="status">{said}{gone && <> <button type="button" className="link" onClick={undo}>Rückgängig</button></>}</span>
       {own.length > 0 && <><h4>Deine Kacheln</h4><ul className="order" data-fb="Eigene Kacheln Medikamente">{own.map((x) => { const f = M.fuerOf(p, x); const c = colors.get(x.id) ?? M.groupColor(x.group); return <li key={x.id} className="order__med">
         <span className="order__dot" style={c ? { background: c } : undefined} aria-hidden="true" />
         <span>{M.onceTitle(x)}<small className="tile__sub">{groupName(x.group)}</small>{f ? <small className="tile__sub">Indikation ({srcLong(f)}): {f.text}</small> : <small className="tile__sub soft">Indikation: noch nichts eingetragen</small>}</span>

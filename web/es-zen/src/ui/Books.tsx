@@ -1,4 +1,6 @@
 /** A355 (F-282, W1–W8): Momente und Workbooks – Übersicht, Eintrag, Vorlagen, Baukasten, Spielregeln. */
+import { MindSheet } from './Mind';
+import { type MindId, formOf, testsOfMind } from '../model/mind';
 import { Fragment, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as B from '../model/books';
@@ -15,7 +17,7 @@ import { InkView, ScribbleSheet } from './Scribble';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial, Wheel } from './Wheel';
 
-export type Win = { k: 'page'; page: B.Page } | { k: 'book'; id: string } | { k: 'look'; id: string; /** Eintrag, der gerade darüber offen ist */ page?: B.Page } | { k: 'build'; id: string } | { k: 'tpl' } | { k: 'rules' } | null;
+export type Win = { k: 'page'; page: B.Page } | { k: 'book'; id: string } | { k: 'look'; id: string; /** Eintrag, der gerade darüber offen ist */ page?: B.Page } | { k: 'build'; id: string } | { k: 'tpl' } | { k: 'rules' } | /** A421: Fragebögen */ { k: 'mind'; form?: MindId } | null;
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const entries = (n: number) => many(n, 'Eintrag', 'Einträge');
 export const blankPage = (book: string, day?: string): B.Page => { const t = new Date(); return B.newPage(book, day ?? D.dayKey(t), D.clock(t)); };
@@ -69,6 +71,8 @@ export function Workbooks(props: { state: D.State; profile: D.Profile; today: st
           <button type="button" className="add" onClick={() => { const b = B.emptyBook(B.freeName(p, 'Mein Workbook')); update((s) => D.editProfile(s, p.id, (x) => B.putBook(x, b))); props.open({ k: 'build', id: b.id }); }}><Icon name="rename" size={20} /><span><b>Eigenes Workbook bauen</b><small>Teile und Fragen frei zusammenstellen</small></span></button>
         </div>
         {p.pages.length ? <details className="more"><summary>Vorhandene Einträge aus einer Datei holen</summary>{load}</details> : <><h3>Schon woanders geschrieben?</h3><p className="hint hint--left">Vorhandene Einträge kommen aus einer Datei in die passenden Workbooks. Danach liest und änderst du sie hier.</p>{load}</>}
+        <h3>Fragebögen</h3>
+        <button type="button" className="pick pick--full" data-fb="Fragebögen" onClick={() => props.open({ k: 'mind' })}><span>WHO-5, Kurztest, PHQ-9, GAD-7<small>{(() => { const t = testsOfMind(p)[0]; return t ? `Zuletzt ${formOf(t.kind).name} am ${Number(t.day.slice(8))}.${Number(t.day.slice(5, 7))}.` : 'Wohlbefinden, Niedergeschlagenheit und Angst – mit offizieller Auswertung'; })()}</small></span><Icon name="chevronRight" size={18} /></button>
         <h3>Was ich mir merken will</h3>
         <button type="button" className="pick pick--full" data-fb="Spielregeln" onClick={() => props.open({ k: 'rules' })}><span>{p.rules.name}<small>{p.rules.list.length ? many(p.rules.list.length, 'Satz', 'Sätze') : 'Sammelt deine Erkenntnisse aus den Einträgen'}</small></span><Icon name="chevronRight" size={18} /></button>
         <><h3>Alles mitnehmen</h3>
@@ -96,6 +100,7 @@ export function BookWindows(props: { state: D.State; profile: D.Profile; today: 
   if (!win) return null;
   if (win.k === 'page') return <PageSheet key={win.page.id} profile={profile} page={win.page} today={today} onClose={close} onOpen={(page) => set({ k: 'page', page })} onGone={() => { close(); props.onGone(); }} />;
   if (win.k === 'tpl') return <TemplateSheet profile={profile} onClose={close} onTaken={(id) => set({ k: 'book', id })} />;
+  if (win.k === 'mind') return <MindSheet profile={profile} today={today} start={win.form} onClose={close} onPlan={(page) => set({ k: 'page', page })} />;
   if (win.k === 'rules') return <RulesSheet profile={profile} state={props.state} today={today} onClose={close} onOpen={(page) => set({ k: 'page', page })} />;
   const book = B.bookOf(profile, win.id);
   if (!book) return null;

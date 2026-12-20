@@ -1,4 +1,5 @@
 /** A353 (F-282, Stufe 1): ES-zen – ein Pad mit Eintragen (Umschalt-Rad, Kacheln) und Tagesansicht. */
+import { MindNudge } from './ui/Mind';
 import { SAFE_TEXT, askSafe, markAsked } from './model/safe';
 import { useSync } from './ui/SyncSheet';
 import { takeHash } from './model/connect';
@@ -382,6 +383,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
           <MixNote mix={mix} />
           {!safeHide && day === today && askSafe(profile, syncSt.status !== 'off') && <section className="moodbox" aria-label="Einträge sichern" data-fb="Einträge sichern"><p className="moodbox__head">{SAFE_TEXT}</p><div className="moodbox__foot"><button type="button" className="btn" onClick={() => { markAsked(profile.id); setOpen({ kind: 'sync' }); }}><Icon name="sync" size={16} /> Abgleich einrichten</button><button type="button" className="btn" onClick={() => { markAsked(profile.id); setOpen({ kind: 'menu' }); }}><Icon name="export" size={16} /> Zum Sichern im Menü</button><button type="button" className="link" onClick={() => { markAsked(profile.id); setSafeHide(true); moodFocus(); }}>Nicht mehr fragen</button></div></section>}
           {moodOff && <p className="hint hint--left" role="status">Abgeschaltet. Wieder einschalten: Überblick › „Hinweise einstellen“.</p>}
+          {!locked && day === today && <MindNudge profile={profile} today={today} onOpen={() => setWin({ k: 'mind', form: 'who5' })} />}
           {showMood && <MoodBox profile={profile} mood={showMood.name} onOpen={(h) => goTo(h.kind === 'good' ? { k: 'good', id: h.item.id } : medsOf(profile).some((m) => m.id === h.med.id) ? { k: 'plan', id: h.med.id } : { k: 'medTile', id: h.med.id })} onHalt={() => setOpen({ kind: 'help' })} onHide={() => { setMoodSeen(showMood.id); moodFocus(); }} onOff={() => { moodFocus(); setMoodOff(true); window.setTimeout(() => setMoodOff(false), 2000); update((s) => D.editProfile(s, profile.id, (x) => T.switchTip(x, 'guttut', false))); setMoodSeen(showMood.id); }} />}
           <MedDay profile={profile} day={day} today={today} />
           {(() => { const dayList = (all: boolean) => <ul className="rows" data-fb="Eintrag in der Tagesansicht">

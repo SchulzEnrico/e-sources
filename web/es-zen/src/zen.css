@@ -731,8 +731,31 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .recipe__raw { margin: 0 0 6px; font-size: 14px; opacity: .8; overflow-wrap: anywhere; } .recipe__set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .recipe__set > .field, .recipe__row > .field { margin: 0 0 6px; }
 .recipe__row select, .recipe__set select { width: 100%; min-width: 0; } .recipe__left ul { margin: 6px 0 0; padding-left: 1.2em; }
 
-/* A421: „Eigene Kachel anlegen“ bei Medikamenten so sichtbar wie „Neue Kachel“ bei Essen */
-.owntile > summary.owntile__open { list-style: none; cursor: pointer; margin-block: 12px 4px; border-color: rgba(var(--accent-rgb), 0.45); }
-.owntile > summary.owntile__open::-webkit-details-marker { display: none; } .owntile > summary.owntile__open::marker { content: ''; }
-.owntile[open] > summary.owntile__open { border-color: rgba(var(--accent-rgb), 0.8); }
-.owntile > summary.owntile__open:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
+/* A421: „Eigene Kachel anlegen“ bei Medikamenten wie die Knöpfe „Etwas genommen“ und „Medikamenten-Plan“ darüber (Enrico 16:39, 16:50) */
+.more.owntile { container-type: inline-size; border-top: 0; margin-top: 10px; }
+.more.owntile > summary.owntile__open { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; font-weight: 400; list-style: none; cursor: pointer; border: 1px solid transparent; }
+.more.owntile > summary.owntile__open::-webkit-details-marker { display: none; } .more.owntile > summary.owntile__open::marker { content: ''; }
+.more.owntile > summary.owntile__open:hover, .more.owntile[open] > summary.owntile__open { border-color: rgba(var(--accent-rgb), 0.6); }
+.more.owntile > summary.owntile__open:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }
+@container (min-width: 450px) { .more.owntile > summary.owntile__open { width: calc(50% - 5px); } }
+/* A421: Fragebögen – ruhig, kein Rot */
+.mind__qs { list-style: decimal; padding-left: 1.4em; display: grid; gap: 14px; }
+.mind__q > legend { font-weight: 600; margin-bottom: 6px; }
+.chips.mind__q { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); grid-auto-rows: minmax(52px, auto); gap: 8px; }
+.chips.mind__q > .chip { justify-content: center; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.chips.mind__q > legend { grid-column: 1 / -1; }
+.mind__do { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; margin-block: 12px; }
+.mind__help { margin-block: 12px; padding: 12px 14px; border-radius: 16px; border: 2px solid rgba(var(--accent-rgb), 0.7); background: var(--well-b); }
+.mind__quote { margin: 10px 0; padding: 10px 14px; border-left: 3px solid rgba(var(--accent-rgb), 0.6); background: var(--well-b); border-radius: 0 12px 12px 0; }
+.mind__quote footer { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.mind__result h3:focus { outline: none; } .mind__result h3:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); }
+/* A421 (Enrico 17:03): Hauptknopf in der Akzentfarbe – „Kachel anlegen“, „Auswerten“ */
+.btn.btn--go { background: rgb(var(--accent-rgb)); color: var(--on-accent); border-color: rgb(var(--accent-rgb)); }
+.btn.btn--go:hover { filter: brightness(1.08); } .btn.btn--go[aria-disabled='true'] { opacity: 0.55; }
+.btn.btn--go .icon { color: var(--on-accent); }
+.owntile .btn.owntile__add { min-height: 52px; padding-inline: 20px; }
+/* A421 (Enrico 17:03 „sieht das hier irgendwie komisch aus“): „Schon eingetragen“ – Art unter dem Namen statt daneben, sonst schmale Spalten */
+.chips.owntile__recent { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+.chips.owntile__recent > .chip { flex-direction: column; gap: 2px; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.chips.owntile__recent > .chip small { display: block; }
+

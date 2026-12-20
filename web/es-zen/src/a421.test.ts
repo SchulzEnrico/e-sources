@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanWirks, mergeStr, strOfWirks, wirkText, wirksFromStr } from './model/meds';
 import { approxText } from './model/nutriTable';
-import { searchPool } from './model/pool';
+import { searchPool, singulars } from './model/pool';
 import onceSrc from './ui/MedOnce.tsx?raw';
 import medsSrc from './ui/Meds.tsx?raw';
 
@@ -62,6 +62,11 @@ describe('A421 Suche und „≈“', () => {
   it('findet die Art vor Wörtern, die nur damit beginnen', () => {
     expect(searchPool(items, 'Salz')[0]!.name).toBe('Speisesalz/Siedesalz/Tafelsalz');
     expect(searchPool(items, 'Wein')[0]!.name).toBe('Wein');
+  });
+  it('„Milch 3,5 %“ vor „Buttermilch“, Einzahl mitsuchen', () => {
+    const m = ['Buttermilch', 'Hafermilch', 'Milch 3,5 %'].map((name) => ({ name, group: 'x' }));
+    expect(searchPool(m, 'Milch')[0]!.name).toBe('Milch 3,5 %');
+    expect(singulars('Eier')).toContain('Ei'); expect(singulars('Zwiebeln')).toContain('Zwiebel'); expect(singulars('Eier')[0]).toBe('Eier');
   });
   it('sortiert Zahlen als Zahlen', () => {
     expect(searchPool(items, 'Weizenmehl').map((i) => i.name)).toEqual(['Weizen Mehl, Type 405', 'Weizen Mehl, Type 1050']);

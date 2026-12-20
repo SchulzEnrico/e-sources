@@ -69,6 +69,8 @@ export const PLACES: Record<string, Place> = {
   'Gericht ändern': { g: 'kachel', name: 'Gericht ändern', about: 'Ändere Name, Zutaten oder Portionen. Das gilt ab dem nächsten Eintrag, alte Einträge bleiben, wie sie waren.' },
   'Mischung ändern': { g: 'kachel', name: 'Mischung ändern', about: 'Ändere Name, Zutaten oder Menge. Das gilt ab dem nächsten Eintrag, alte Einträge bleiben, wie sie waren.' },
   'Kacheln ordnen und entfernen': { g: 'kachel', name: 'Kacheln ordnen und entfernen', about: 'Bring deine Kacheln in die Reihenfolge, die dir passt. Was du entfernst, verschwindet nur als Kachel.' },
+  'Fragebögen Befinden': { g: 'books', name: 'Fragebögen', about: 'Anerkannte Fragebögen zu Wohlbefinden, Niedergeschlagenheit und Angst mit ihrer offiziellen Auswertung. Ein Fragebogen ist ein Suchtest, keine Diagnose. Gespeichert wird nur mit deiner Einwilligung.' },
+  'Fragebogen ausfüllen': { g: 'books', name: 'Fragebogen ausfüllen', about: 'Die Fragen stehen so da wie im Original. Gespeichert wird erst mit „Auswerten“. Bei schweren Gedanken stehen sofort die Nummern, unter denen du einen Menschen erreichst.' },
   Workbook: { g: 'books', name: 'Workbook', about: 'Alle Einträge dieses Workbooks, sortiert nach ihrem Stand. Oben beginnst du einen neuen.' },
   'Überblick im Workbook': { g: 'books', name: 'Überblick im Workbook', about: 'Hier liest du alle Einträge dieses Workbooks an einer Stelle. Es steht nur da, was du selbst geschrieben hast.' },
   'Vorlage nehmen': { g: 'books', name: 'Vorlage nehmen', about: 'Zehn fertige Workbooks zur Auswahl. Nach dem Nehmen kannst du alles daran ändern.' },

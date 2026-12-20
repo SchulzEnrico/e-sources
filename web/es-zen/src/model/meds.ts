@@ -275,7 +275,7 @@ export const GROUP_COLORS: Record<MedGroup, string> = {
   // A410 (Enrico 20.12. 08:25 „die Töne dürfen sich nicht zu sehr gleichen“): neue Farben je mindestens ΔE 29 (CIELAB) von jeder anderen
   gaba: '#64180c', stim: '#a04e60', antih: '#3030f2', psych: '#e530f2', husten: '#307ef2', asthma: '#30f230', auge: '#df91f2', haut: '#30f298', abf: '#f230a5', hormon: '#5f1c8c',
   // A419: je mindestens ΔE 35 von allen anderen, kein Rot
-  magen: '#856b2c', herz: '#2c5085',
+  magen: '#f2e20c' /* A421 (Enrico 16:48 „Magen Darm und Schmerzmittel sind sich sehr ähnlich“): vorher #856b2c, gleicher Farbton wie Gold */, herz: '#2c5085',
 };
 export const TILE_COLORS = Object.values(GROUP_COLORS);
 export const groupColor = (g: string | undefined): string => GROUP_COLORS[(g ?? 'med') as MedGroup] ?? GROUP_COLORS.med;

@@ -67,7 +67,7 @@ export function Grip(props: { id: string; name: string; index: number; count: nu
   return (
     <button type="button" className="round grip" aria-label={`${props.name} verschieben, Platz ${props.index + 1} von ${props.count}: Pfeil hoch oder runter`} title="Ziehen zum Verschieben (oder Pfeiltasten hoch/runter)"
       onPointerDown={(ev) => props.begin(props.id, ev)} onKeyDown={key} onClick={(ev) => ev.preventDefault()}>
-      <Icon name="move" size={18} />
+      <Icon name="dragMove" size={18} />
     </button>
   );
 }

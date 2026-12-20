@@ -131,7 +131,7 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
   const replace = (e: T.Exercise) => { const n = swapName.trim(); if (!n || n === e.name) return; put(T.replaceEx(p, plan, e.id, n, D.dayKey(new Date()))); setSwapAt(''); setSwapName(''); say(`„${e.name}“ ersetzt durch „${n}“`); };
   const setEx = (id: string, f: (e: T.Exercise) => T.Exercise) => put({ ...plan, ex: plan.ex.map((e) => (e.id === id ? f(e) : e)) });
   const say = (t: string) => { setSaid(t); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(''), 2000); };
-  const move = (id: string, to: number) => put(T.moveEx(plan, id, to));
+  const move = (id: string, to: number) => put(T.moveEx(plan, id, to, T.homeGroup(stored, id)));
   const moveBtn = (id: string, to: number) => { move(id, to); window.setTimeout(() => document.getElementById(`ex-${id}`)?.querySelector<HTMLButtonElement>('.ex__move')?.focus(), 0); };
   moveRef.current = move;
   const addEx = () => { const n = add.trim(); if (!n) return; put({ ...plan, ex: [...plan.ex, T.newEx(n)] }); setAdd(''); };
@@ -146,7 +146,7 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
       <label className="field">Name des Plans (gilt auch für alle eingetragenen Trainings)<input value={plan.name} autoComplete="off" maxLength={80} onChange={(e) => put({ ...plan, name: e.target.value || ' ' })} /></label>
       <div className="wheels wheels--one"><Wheel label="Satzpause für den Timer" values={range(15, 300, 15)} value={plan.rest ?? T.REST_DEFAULT} format={(v) => `${de(v)} s`} onChange={(v) => put({ ...plan, rest: v })} type={{ max: 600, done: (v) => put({ ...plan, rest: Math.round(v) }) }} /></div>
       <h4>Übungen</h4>
-      <p className="hint hint--left">Zum Sortieren am Griff <Icon name="move" size={14} /> ziehen – mit Maus oder Finger – oder die Pfeile antippen. Per Tastatur: Griff wählen, dann Pfeil hoch oder runter. Das „i“ öffnet die Übungsbeschreibung. Was schon eingetragen ist, wird beim Entfernen nur ausgeblendet.</p>
+      <p className="hint hint--left">Zum Sortieren am Griff <Icon name="dragMove" size={14} /> ziehen – mit Maus oder Finger – oder die Pfeile antippen. Per Tastatur: Griff wählen, dann Pfeil hoch oder runter. Das „i“ öffnet die Übungsbeschreibung. Was schon eingetragen ist, wird beim Entfernen nur ausgeblendet.</p>
       <ol className="exs" data-fb="Übungen im Plan" data-sortlist>
         {shown.map((e, i) => (
           <li key={e.id} id={`ex-${e.id}`} data-sort={e.id} className={`ex${sort.rowClass(e.id, i)}`}>
@@ -251,7 +251,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
     return s ? [...l, ...s.done.filter((d) => !l.some((e) => e.id === d.ex)).map((d): T.Exercise => ({ id: d.ex, name: d.name, count: d.count, ...(d.group ? { group: d.group } : {}) }))] : l;
   }, [plan, s, local]);
   const sortN = local ? ex.filter((e) => local.ex.some((x) => x.id === e.id && !x.off)).length : 0;
-  const moveIt = (id: string, to: number) => { setLocal((l) => (l ? T.moveEx(l, id, to) : l)); setMoved(true); };
+  const moveIt = (id: string, to: number) => { setLocal((l) => (l ? T.moveEx(l, id, to, T.homeGroup(plan, id)) : l)); setMoved(true); };
   const sort = useDragSort(moveIt);
   const fromSession = (): Vals => Object.fromEntries((s?.done ?? []).map((d) => [d.ex, { v: d.v, ...(d.kg ? { kg: d.kg } : {}), ...(d.band ? { band: d.band } : {}) }]));
   // Räder = Entwurf (`vals`); A413 (Enrico 12:34 „Pull-ups habe ich heute gar nicht gemacht … er hat alle Werte aus den Scrollrädern übernommen“): es zählt nur, was mit „Wert speichern“ oder „Erledigt“ gespeichert ist (`saved`)
@@ -318,7 +318,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
         <button type="button" className="btn" onClick={() => setTimer({ name: 'Satzpause', sec: plan?.rest ?? T.REST_DEFAULT })}><Icon name="pause" size={18} /> Satzpause {plan?.rest ?? T.REST_DEFAULT} s</button>
         {ex.some((e) => last(e)) && <button type="button" className="btn" onClick={() => ex.forEach(asLast)}><Icon name="restore" size={18} /> Alle wie letztes Mal</button>}
       </div>}
-      {ex.length > 0 && <p className="hint hint--left">Es zählt nur, was du mit „Wert speichern“ (oder „Erledigt“) speicherst – Drehen allein zählt nicht. Die Übung klappt dann zu, „Ändern“ öffnet sie wieder, „Nicht gemacht“ nimmt sie heraus. Das Training ist gespeichert, sobald du „Fertig“ tippst. Zum Sortieren am Griff <Icon name="move" size={14} /> ziehen (oder Griff wählen und Pfeil hoch/runter); „i“ zeigt die Übungsbeschreibung.</p>}
+      {ex.length > 0 && <p className="hint hint--left">Es zählt nur, was du mit „Wert speichern“ (oder „Erledigt“) speicherst – Drehen allein zählt nicht. Die Übung klappt dann zu, „Ändern“ öffnet sie wieder, „Nicht gemacht“ nimmt sie heraus. Das Training ist gespeichert, sobald du „Fertig“ tippst. Zum Sortieren am Griff <Icon name="dragMove" size={14} /> ziehen (oder Griff wählen und Pfeil hoch/runter); „i“ zeigt die Übungsbeschreibung.</p>}
       {!ex.length && <p className="hint">Der Plan hat noch keine Übungen.</p>}
       <ol className="today" data-sortlist>
         {ex.map((e, i) => {

@@ -111,6 +111,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .row--gone { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 4px; }
 .hint { color: var(--muted); font-size: 14px; text-align: center; margin-top: 10px; } .hint--left { text-align: left; margin-top: 4px; }
 .hint .link { min-height: 32px; font-size: 14px; }
+/* A414: ein Symbol mitten im Hinweistext steht in der Zeile (vorher eigene Zeile wegen `.icon { display: block }`) */
+.hint .icon { display: inline-block; vertical-align: -2px; }
 .err { color: var(--danger); margin-top: 6px; font-weight: 600; }
 
 /* ---- Fenster ---- */
@@ -649,7 +651,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .exinfo__text { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .exinfo textarea { width: 100%; }
 .today__head { display: flex; align-items: center; gap: 8px; } .today__head .today__name { flex: 1; min-width: 0; }
-.today__take { align-self: end; min-height: 52px; }
+.today__take { align-self: end; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; } /* A414: Haken neben „Wert speichern“, nicht darüber */
 .today__shut { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .today__val { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; } .today__val .icon { color: var(--accent-ink); }
 .today__ex.is-shut { padding: 6px 0 8px; }

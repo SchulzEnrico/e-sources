@@ -156,6 +156,8 @@ export const ICONS = {
   newTab: { d: ['M1.5 13.5h7', 'M2.5 13.5V6h4.5l1-2.5h2', 'M12.5 8.5v5', 'M10 11h5'] },
   stackOn: { d: ['M5 5h9v9H5z', 'M2.5 11.5V2.5h9', 'M9.5 7.5v4', 'M7.5 9.5h4'] },
   move: { d: ['M2 8h10', 'M9 5l3 3-3 3', 'M14 3v10'] },
+  /** A414 (ES-zen): Griff zum Sortieren – vier Pfeile (Enrico: „am Griff (vier Pfeile) ziehen“); `move` ist „verschieben nach …“ (→|) */
+  dragMove: { d: ['M8 1.5v13', 'M1.5 8h13', 'M6 3.5l2-2 2 2', 'M6 12.5l2 2 2-2', 'M3.5 6l-2 2 2 2', 'M12.5 6l2 2-2 2'] },
   detach: { d: ['M2 6V2h4', 'M2 2l5 5', 'M9 2.5h4.5v11h-11V9'] },
   // V93 (Q10): Büroklammer = Quellen an Karten und Zeilen (wie Trello-Anhänge)
   /** V283 (F-268): Verweis auf eine Notiz – zwei Kettenglieder */

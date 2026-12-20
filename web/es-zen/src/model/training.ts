@@ -166,13 +166,27 @@ export function dropEx<X extends P>(p: X, planId: string, ex: string): X {
   return putPlan(p, { ...plan, ex: used(p, ex) ? plan.ex.map((e) => (e.id === ex ? { ...e, off: true as const } : e)) : plan.ex.filter((e) => e.id !== ex) });
 }
 export const showEx = <X extends P>(p: X, planId: string, ex: string): X => { const plan = planOf(p, planId); return plan ? putPlan(p, { ...plan, ex: plan.ex.map((e) => (e.id === ex ? (({ off: _, ...r }) => r)(e) : e)) }) : p; };
+/**
+ * Gruppe nach dem Verschieben. Wer über eine Gruppengrenze gezogen wird, wechselt in die Gruppe der neuen Nachbarn.
+ * A414 (beim Prüfen gefunden): `home` ist die Gruppe im gespeicherten Plan. Steht ein Nachbar in dieser Gruppe, gilt sie wieder;
+ * am Rand der Liste ohne Nachbar dieser Gruppe ebenfalls – sonst ging eine Gruppe mit nur einer Übung (z. B. „Rumpf“) beim
+ * Hin- und Zurückschieben (Pfeil hoch, Pfeil runter) für immer verloren.
+ */
+/** Gruppe einer Übung im gespeicherten Plan: '' = ohne Gruppe, undefined = dort noch nicht vorhanden */
+export const homeGroup = (plan: Plan | undefined, ex: string): string | undefined => { const e = plan?.ex.find((x) => x.id === ex); return e ? e.group ?? '' : undefined; };
+export function groupAt(prev: Exercise | undefined, next: Exercise | undefined, own: string | undefined, home?: string): string | undefined {
+  const back = home !== undefined ? home || undefined : own;
+  if ((prev && prev.group === back) || (next && next.group === back)) return back;
+  if ((!prev || !next) && home !== undefined && back !== own) return back;
+  if ((prev && prev.group === own) || (next && next.group === own)) return own;
+  return (prev ?? next)?.group;
+}
 /** Verschieben um `by` Plätze unter den sichtbaren Übungen (Tastatur) oder an die Stelle `to` (Ziehen) */
-export function moveEx(plan: Plan, ex: string, to: number): Plan {
+export function moveEx(plan: Plan, ex: string, to: number, home?: string): Plan {
   const shown = shownEx(plan); const from = shown.findIndex((e) => e.id === ex); if (from < 0) return plan;
   const at = Math.max(0, Math.min(shown.length - 1, to)); if (at === from) return plan;
   const l = shown.filter((e) => e.id !== ex); const moved = shown[from]!; l.splice(at, 0, moved);
-  // Wer über eine Gruppengrenze gezogen wird, wechselt in die Gruppe der neuen Nachbarn
-  const near = l[at - 1] ?? l[at + 1]; const fixed = near && near.group !== moved.group ? { ...moved, group: near.group } : moved;
+  const fixed: Exercise = { ...moved, group: groupAt(l[at - 1], l[at + 1], moved.group, home) };
   if (!fixed.group) delete fixed.group;
   return { ...plan, ex: [...l.map((e) => (e.id === ex ? fixed : e)), ...plan.ex.filter((e) => e.off)] };
 }

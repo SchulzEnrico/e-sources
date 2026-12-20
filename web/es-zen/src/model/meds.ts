@@ -161,6 +161,25 @@ export function setTileFuer<T extends P>(p: T, id: string, fuer: MedInfo['fuer']
   const f = fuer?.text.trim() ? { text: fuer.text.trim().slice(0, 600), src: fuer.src } : undefined;
   return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => { if (x.id !== id) return x; const { fuer: _old, ...rest } = x; return { ...rest, ...(f ? { fuer: f } : {}), changed: Date.now() }; }) });
 }
+/**
+ * A406 (Enrico 20.12. 06:13 „Das Ändern der Medikamentklasse in den Einstellungen der Kachel ist auch nicht möglich. Es fehlt ein Button,
+ * für Einstellungen übernehmen“): Art, Name und Stärke einer eigenen Kachel ändern, ohne etwas einzutragen. Steht die Kachel noch unter
+ * „Gewohnheiten“ (nicht umgezogen, MB9), zieht genau diese Kachel dabei in den Bereich „Medikamente“ um. Gibt es Art mit Name und Stärke
+ * schon als andere Kachel, bleibt alles, wie es ist (`'twin'`). Die Einträge bleiben immer, wie sie sind.
+ */
+export function editOnceTile<T extends WithHabits>(p: T, id: string, v: { group: MedGroup; name: string; str?: string }): T | 'twin' {
+  const name = v.name.trim(); if (!name || !medsOk(p)) return p; const str = v.str?.trim() || undefined; const key = onceTitle({ name, str }).toLocaleLowerCase('de');
+  if (tilesOfMeds(p).some((x) => x.id !== id && x.group === v.group && onceTitle(x).toLocaleLowerCase('de') === key)) return 'twin';
+  const mine = (p.meds?.tiles ?? []).find((x) => x.id === id && !x.gone);
+  if (mine) return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => (x.id === id ? pick({ ...x, group: v.group, name, str, changed: Date.now() }) as OnceTile : x)) });
+  const old = (p.habitSet?.tiles ?? []).find((x) => x.id === id); if (!old) return p; const now = Date.now();
+  const q = { ...p, habitSet: { ...p.habitSet, tiles: (p.habitSet?.tiles ?? []).filter((x) => x.id !== id), changed: now } } as T;
+  return area(q, { tiles: [...(p.meds?.tiles ?? []), pick({ id, group: v.group, name, str, created: now }) as OnceTile] });
+}
+/** A406: Art eines Mittels aus dem Plan ändern – eine Korrektur, kein neuer Stand im Verlauf (gleiches „Seit“) */
+export function setMedGroup<T extends P>(p: T, id: string, group: MedGroup): T {
+  const m = medOf(p, id); return m && !m.gone && m.group !== group ? putMed(p, { ...m, group }) : p;
+}
 /** A404: „Wofür“ zu einem Mittel – von der Kachel, sonst vom gleichnamigen Mittel im Plan (gleiche Stärke zuerst). Nie geraten. */
 export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fuer'] }): MedInfo['fuer'] | undefined {
   if (x.fuer?.text) return x.fuer;

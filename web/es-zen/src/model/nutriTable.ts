@@ -19,7 +19,7 @@ export const KJ_PER_KCAL = 4.184;
 export const ROUND_SOURCE = { name: 'Europäische Kommission: Leitfaden zu Toleranzen für die Nährwertkennzeichnung, Dezember 2012, Tabelle 4', url: 'https://archiv.gdch.de/fileadmin/downloads/Netzwerk_und_Strukturen/Fachgruppen/Lebensmittelchemiker/Arbeitsgruppen/fde/guidance_tolerances_december_2012_de.pdf' };
 
 /** Eine Zutat mit ihren Werten je 100 g bzw. ml und dem Gewicht in der Rechnung; `kj` je 100, wenn die Quelle ihn nennt (BLS) */
-export interface Part { name: string; grams: number | null; per100?: Nutrients; kj?: number }
+export interface Part { name: string; grams: number | null; per100?: Nutrients; kj?: number; /** A420: Gewicht aus einem Richtgewicht, nicht gewogen – Text für den Hinweis */ approx?: string }
 export interface NutriTable {
   /** Summe der Zutaten (Rohgewicht) in g bzw. ml; null, wenn bei einer Zutat das Gewicht fehlt */
   raw: number | null;
@@ -31,6 +31,8 @@ export interface NutriTable {
   gaps: Partial<Record<NutrientId, string[]>>;
   /** Zutaten ohne Gewicht */
   noWeight: string[];
+  /** A420: Zutaten mit Richtgewicht statt gewogen – dann steht „≈“ vor den Werten */
+  approx: string[];
 }
 const val = (n: Nutrients | undefined, id: NutrientId): number | undefined => { const x = n?.[id]; return x ? (x.lt ? 0 : x.v) : undefined; };
 
@@ -48,7 +50,7 @@ export function nutriTable(parts: Part[], o: { portions: number; done?: number |
     if (total.kcal !== undefined) total.kj = parts.reduce((a, p) => a + ((p.kj ?? val(p.per100, 'kcal')! * KJ_PER_KCAL) * p.grams!) / 100, 0);
   }
   const scale = (k: number | null) => (k == null ? {} : Object.fromEntries(Object.entries(total).map(([id, v]) => [id, v * k])));
-  return { raw, base, done, total, per100: scale(base ? 100 / base : null), portion: scale(o.portions > 0 ? 1 / o.portions : null), gaps, noWeight };
+  return { raw, base, done, total, per100: scale(base ? 100 / base : null), portion: scale(o.portions > 0 ? 1 / o.portions : null), gaps, noWeight, approx: parts.flatMap((p) => (p.approx ? [p.approx] : [])) };
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10; const r2 = (v: number) => Math.round(v * 100) / 100;

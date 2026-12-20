@@ -569,8 +569,10 @@ const known = (w: string) => (KNOWN ??= new Set(POOL.flatMap((p) => fold(p.name)
 export function searchPool<T extends { name: string; group: string }>(items: T[], query: string): T[] {
   const words = fold(query).split(' ').filter(Boolean);
   if (!words.length) return items;
-  const hit = items.filter((i) => words.every((w) => fold(`${i.name} ${i.group}`).includes(w) || aliasHit(i.name, w, known)));
-  const rank = (i: T) => (fold(i.name).startsWith(words[0]!) ? 0 : fold(i.name).includes(words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
+  // A420: „Weizenmehl“ findet auch „Weizen Mehl, Type 405“ (BLS schreibt Wörter oft getrennt) – derselbe Text ohne Leerzeichen
+  const has = (t: string, w: string) => { const f = fold(t); return f.includes(w) || f.replace(/[\s,]+/g, '').includes(w); };
+  const hit = items.filter((i) => words.every((w) => has(`${i.name} ${i.group}`, w) || aliasHit(i.name, w, known)));
+  const rank = (i: T) => (fold(i.name).startsWith(words[0]!) || fold(i.name).replace(/[\s,]+/g, '').startsWith(words[0]!) ? 0 : has(i.name, words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
   return hit.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
 }
 /** Über welches andere Wort ein Treffer kam („Rotwein“) – zum Anzeigen unter dem Namen. Nichts, wenn der Name selbst passt */

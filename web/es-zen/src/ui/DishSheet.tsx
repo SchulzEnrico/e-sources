@@ -37,7 +37,7 @@ export function DishGaps({ state, dish }: { state: D.State; dish: D.Dish }) {
   return gaps.length > 0 && <p className="hint hint--left">Ohne Nährwerte oder Gewicht: {gaps.join(', ')}. Deshalb steht hier keine Summe.</p>;
 }
 
-export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; food?: D.Food; name?: string; /** A419: aus „Nährwerte berechnen“ */ parts?: D.Add[]; makes?: number; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void }) {
+export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; food?: D.Food; name?: string; /** A419: aus „Nährwerte berechnen“ */ parts?: D.Add[]; makes?: number; /** A420: aus „Rezept übernehmen“ */ steps?: string; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void }) {
   const { state, profile, cat, food: f } = props; const eat = cat === 'essen';
   const [name, setName] = useState(f?.name ?? props.name ?? '');
   const [parts, setParts] = useState<D.Add[]>(f?.dish?.parts ?? props.parts ?? []);
@@ -45,7 +45,7 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
   const units = PLAIN[cat].filter((u) => !['g', 'ml', 'lo', 'hv'].includes(u));
   const [unit, setUnit] = useState(f?.portion?.unit ?? (eat ? 'por' : 'gl'));
   const [tried, setTried] = useState(false);
-  const [steps, setSteps] = useState(f?.steps ?? '');
+  const [steps, setSteps] = useState(f?.steps ?? props.steps ?? '');
   const dish: D.Dish = { parts, makes };
   const twin = profile.tiles.some((t) => D.sameTile(t, { name: name.trim(), cat }) && t.ref !== f?.id);
   const size = parts.length ? D.dishSize(state, dish, cat) : null;

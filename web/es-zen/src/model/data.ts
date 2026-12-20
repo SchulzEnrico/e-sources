@@ -23,6 +23,7 @@ import { POOL, type PoolItem, poolById } from './pool';
 import rawValues from './poolValues.json';
 import type { Part as CalcPart } from './nutriTable';
 import { BLS_SHORT, blsById, isBls } from './bls';
+import { richtOf } from './richt';
 import { type Cat, UNITS, type Val, de, qty } from './units';
 
 export const NUTRIENTS = [
@@ -39,7 +40,7 @@ export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref
 /** A409 (K1/K2/K7): Einheit, Menge, „Dazu“ und Anstrengung, wie sie beim Antippen vorgeschlagen werden */
 export interface TileUse { unit: string; amount: number; adds?: Add[]; effort?: number }
 /** `part` = Anteil in Prozent am ganzen Getränk (Getränk in Getränk), sonst eigene Menge */
-export interface Add { name: string; ref?: string; part?: number; amount?: number; unit?: string }
+export interface Add { name: string; ref?: string; part?: number; amount?: number; unit?: string; /** A420: selbst gewogen – g für 1 Einheit; geht vor dem Richtgewicht */ per?: number }
 /**
  * A369 (N4): Zutaten, jede mit eigener Menge, und wie viele Portionen (Teller, Gläser …) daraus werden. Steht am Gericht und als Abschrift an
  * jedem Eintrag: Ändert sich das Rezept, bleibt an alten Tagen stehen, was wirklich drin war. Zutaten sind nie selbst Gerichte.
@@ -293,13 +294,13 @@ function plainInfo(s: Pick<State, 'foods'>, ref: string | undefined): Info | nul
   const f = s.foods.find((x) => x.id === ref);
   if (f) return { per100: f.per100, extra: f.extra, gram: (u) => (u === f.base ? (f.noSize ? null : 1) : f.portion?.unit === u ? f.portion.amount : null) };
   const p = poolById(ref);
-  if (!p?.base) { const b = blsById(ref); return b ? { per100: b.per100, ...(b.extra ? { extra: b.extra } : {}), ...(b.kj !== undefined ? { kj: b.kj } : {}), gram: (u) => (u === b.base ? 1 : null) } : null; }
+  if (!p?.base) { const b = blsById(ref); return b ? { per100: b.per100, ...(b.extra ? { extra: b.extra } : {}), ...(b.kj !== undefined ? { kj: b.kj } : {}), gram: (u) => (u === b.base ? 1 : (richtOf(ref, u)?.g ?? null)) } : null; }
   return { per100: poolValues.get(MIXED[p.name]?.base ?? p.name)?.per100, gram: (u) => (u === p.base ? 1 : (p.per[u] ?? null)) };
 }
 const catOf = (s: Pick<State, 'foods'>, ref: string | undefined): Cat | undefined => s.foods.find((f) => f.id === ref)?.cat ?? poolCat(ref);
 /** Liste oder BLS (A419) */
 export const poolCat = (ref: string | undefined): Cat | undefined => poolById(ref)?.cat ?? blsById(ref)?.cat;
-const weighPart = (s: Pick<State, 'foods'>, a: Add): number | null => { const g = plainInfo(s, a.ref)?.gram(a.unit ?? ''); return g == null || a.amount === undefined ? null : g * a.amount; };
+const weighPart = (s: Pick<State, 'foods'>, a: Add): number | null => { const g = a.per && a.unit !== 'g' && a.unit !== 'ml' ? a.per : plainInfo(s, a.ref)?.gram(a.unit ?? ''); return g == null || a.amount === undefined ? null : g * a.amount; };
 /** Eine Portion: beim Getränk die ml aller Getränke darin, beim Essen rechnerisch 100 – gekocht wiegt es anders als die Zutaten roh */
 export function dishSize(s: Pick<State, 'foods'>, d: Dish, cat: Cat): number | null {
   if (cat !== 'trinken') return 100;
@@ -324,7 +325,14 @@ export const usesBlsIn = (s: Pick<State, 'foods' | 'profiles'>): boolean => {
   return s.foods.some((f) => adds(f.dish?.parts)) || s.profiles.some((p) => p.tiles.some((t) => isBls(t.ref) || adds(t.use?.adds)) || p.entries.some((e) => isBls(e.ref) || adds(e.adds) || adds(e.dish?.parts)));
 };
 /** A419 (Doc A418): Zutaten für „Nährwerte berechnen“ – Gewicht und Werte ungerundet, `kj` nur, wenn die Quelle ihn nennt */
-export const calcParts = (s: Pick<State, 'foods'>, adds: Add[]): CalcPart[] => adds.map((a) => { const i = plainInfo(s, a.ref); return { name: a.name, grams: weighPart(s, a), ...(i?.per100 ? { per100: i.per100 } : {}), ...(i?.kj !== undefined ? { kj: i.kj } : {}) }; });
+export const calcParts = (s: Pick<State, 'foods'>, adds: Add[]): CalcPart[] => adds.map((a) => { const i = plainInfo(s, a.ref); const approx = !a.per && !!richtOf(a.ref, a.unit); return { name: a.name, grams: weighPart(s, a), ...(i?.per100 ? { per100: i.per100 } : {}), ...(i?.kj !== undefined ? { kj: i.kj } : {}), ...(approx ? { approx: `${a.name} (1 ${UNITS[a.unit!]?.one ?? ''} etwa ${de(richtOf(a.ref, a.unit)!.g)} g)` } : {}) }; });
+/** A420: zuletzt selbst gewogenes Gewicht dieser Zutat in dieser Einheit – aus Einträgen (neueste zuerst), dann aus eigenen Gerichten */
+export function lastPer(s: Pick<State, 'foods'>, p: Profile | null | undefined, ref: string | undefined, unit: string): number | undefined {
+  if (!ref) return undefined;
+  let best: number | undefined; let at = -1;
+  for (const e of p?.entries ?? []) { if (e.created <= at) continue; const a = [...(e.adds ?? []), ...(e.dish?.parts ?? [])].find((x) => x.ref === ref && x.unit === unit && x.per); if (a) { best = a.per; at = e.created; } }
+  return best ?? s.foods.flatMap((f) => f.dish?.parts ?? []).find((x) => x.ref === ref && x.unit === unit && x.per)?.per;
+}
 /** „aus Kartoffeln, Steak und Bohnen“ – Namen ohne Mengen, die gelten fürs ganze Gericht */
 export const dishText = (d: Dish): string => { const l = d.parts.map((a) => a.name); return `aus ${l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l.at(-1)}`}`; };
 /** Gericht zum Speichern. Größe und Werte stehen dabei, damit auch eine ältere Fassung auf einem anderen Gerät damit rechnen kann. */
@@ -458,7 +466,7 @@ const CAT_IDS = ['essen', 'trinken', 'bewegung', 'befinden'];
 const isDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
 const isTime = (x: unknown): x is string => typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
 
-const cleanAdds = (x: unknown): Add[] | undefined => { const l = (Array.isArray(x) ? x : []).filter((a) => isObj(a) && str(a.name) && (a.part === undefined ? typeof a.amount === 'number' && str(a.unit) : Number(a.part) > 0 && Number(a.part) < 100)) as Add[]; return l.length ? l : undefined; };
+const cleanAdds = (x: unknown): Add[] | undefined => { const l = (Array.isArray(x) ? x : []).filter((a) => isObj(a) && str(a.name) && (a.part === undefined ? typeof a.amount === 'number' && str(a.unit) : Number(a.part) > 0 && Number(a.part) < 100)).map((a) => { const { per, ...rest } = a as Add & { per?: unknown }; return (typeof per === 'number' && per > 0 && per <= 10000 ? { ...rest, per } : rest) as Add; }); return l.length ? l : undefined; }; // A420: `per` nur als Zahl über 0
 export const cleanDish = (x: unknown): Dish | undefined => { const parts = isObj(x) ? cleanAdds(x.parts)?.filter((a) => a.part === undefined && a.amount! > 0) : undefined; const n = isObj(x) ? Number(x.makes) : 0; return parts?.length ? { parts, makes: n > 0 && Number.isFinite(n) ? n : 1 } : undefined; };
 const cleanKenn = (x: unknown): Kenn => { const k = parseProfile(x); return { color: k?.color ?? 5, ...(k?.hex ? { hex: k.hex } : {}), ...(k?.photo ? { photo: k.photo } : {}) }; };
 /** Profil aus Datei oder Speicher prüfen: Unlesbares fällt weg, nichts stürzt ab */

@@ -32,6 +32,10 @@ export const UNITS: Record<string, Unit> = {
   do: { one: 'Dose', many: 'Dosen', values: range(0.25, 4, 0.25), start: 1 },
   /** A378 (Enrico 18.12. 13:39): Tetrapak, Karton, Beutel – „Packung“ für Getränke und Essen */
   pk: { one: 'Packung', many: 'Packungen', values: range(0.25, 4, 0.25), start: 1 },
+  /** A420: Küchenmaße für Rezepte – in Gramm nur über ein Richtgewicht mit Quelle (model/richt.ts) oder selbst gewogen */
+  el: { one: 'EL', many: 'EL', values: range(0.5, 20, 0.5), start: 1 },
+  tl: { one: 'TL', many: 'TL', values: range(0.5, 20, 0.5), start: 1 },
+  pr: { one: 'Prise', many: 'Prisen', values: range(1, 10, 1), start: 1 },
   g: { one: 'g', many: 'g', values: GRAMS, start: 100 },
   ml: { one: 'ml', many: 'ml', values: ML, start: 200 },
   km: { one: 'km', many: 'km', values: [...range(0.1, 2, 0.1), ...range(2.25, 10, 0.25), ...range(10.5, 60, 0.5)], start: 1 },

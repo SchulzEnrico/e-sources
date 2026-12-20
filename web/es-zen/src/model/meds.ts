@@ -52,15 +52,19 @@ export type OldPlan = Plan & { until: string };
  * `help` ist freiwillig und nur Text (GT6: keine Sterne, keine Punkte).
  */
 export interface Exp { id: string; of: string; day: string; text: string; help?: 'ja' | 'nein'; created: number; changed?: number; gone?: true }
-export interface MedInfo { /** A410 (Doc A409b W1–W4): Indikation, Wirkung, „Hilft auch bei“ mit Verlauf (`medInfo.ts`) */ lists?: InfoLists; /** A381: Stichworte „hilft mir bei …“ (eigene Erfahrung) */ tags?: string[]; /** wofür, wörtlich, mit Quelle */ fuer?: { text: string; src: 'packung' | 'beipack' | 'praxis' | 'selbst' }; wirk?: string; form?: string; pzn?: string; herst?: string; /** Strichcode (Nahrungsergänzung über Open Food Facts) */ code?: string }
+/** A420 (Enrico 20.12. 16:08 „welcher, oder welche Wirkstoffe da drin sind … mehrere Felder für Wirkstoffe“): Wirkstoff mit Menge, z. B. „Paracetamol“ „500 mg“ */
+export interface Wirk { name: string; /** Stärke als Zahl wie auf der Packung, z. B. „500“ oder „0,5“ */ menge?: string; /** Einheit aus `WIRK_UNITS` (Enrico 16:17 „Auswahlfeld für mg … Auch % für z. B. Alkohol“) */ unit?: string }
+export const WIRK_MAX = 10;
+export const WIRK_UNITS = ['mg', 'µg', 'g', 'ml', '%', 'I.E.', 'mg/ml', 'mg/g', 'µg/Hub', 'mmol'] as const;
+export interface MedInfo { /** A420: Wirkstoffe einzeln; `wirk` bleibt als Text für ältere Fassungen und Tabellen */ wirks?: Wirk[]; /** A410 (Doc A409b W1–W4): Indikation, Wirkung, „Hilft auch bei“ mit Verlauf (`medInfo.ts`) */ lists?: InfoLists; /** A381: Stichworte „hilft mir bei …“ (eigene Erfahrung) */ tags?: string[]; /** wofür, wörtlich, mit Quelle */ fuer?: { text: string; src: 'packung' | 'beipack' | 'praxis' | 'selbst' }; wirk?: string; form?: string; pzn?: string; herst?: string; /** Strichcode (Nahrungsergänzung über Open Food Facts) */ code?: string }
 export interface Med extends Plan, MedInfo { id: string; name: string; created: number; changed?: number; gone?: true; was?: OldPlan[]; clear?: true }
 export interface Take { id: string; med: string; day: string; time: string; /** geplante Uhrzeit, fehlt bei „bei Bedarf“ */ slot?: string; dose?: string; created: number; changed?: number; gone?: true }
 export interface Rat { id: string; text: string; from: string; to?: string; praxis?: string; created: number; changed?: number; gone?: true }
 /** A400 (Doc A399 MB3): einmal genommen, ohne Plan – Art, Name, Stärke, Menge, Uhrzeit, ärztlich verordnet */
-export interface Once { id: string; day: string; time: string; group: MedGroup; name: string; str?: string; dose?: string; rx?: true; note?: string; created: number; changed?: number; gone?: true }
+export interface Once { id: string; day: string; time: string; group: MedGroup; name: string; str?: string; dose?: string; rx?: true; note?: string; /** A420: Wirkstoffe, wenn ohne Kachel oder Plan eingetragen */ wirks?: Wirk[]; created: number; changed?: number; gone?: true }
 export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; /** A381: eigene Erfahrungen mit Mitteln */ exps?: Exp[]; /** A400: einmal Genommenes */ once?: Once[]; /** A400: aus „Zuletzt genommen“ entfernt (Schlüssel `recentKey` → ms), Einträge bleiben */ hidden?: Record<string, number>; /** A401 (MB9): eigene Kacheln */ tiles?: OnceTile[]; /** A401 (MB6): Umzug aus den Gewohnheiten angeboten (ms) – übernommen oder „Nicht jetzt“ */ asked?: number; changed?: number }
 /** A401 (MB9): eigene Kachel mit Medikament, z. B. „Zopiclon 7,5 mg“ */
-export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; /** A408 (Enrico 20.12. 07:15 „Zählt für alle Angaben innerhalb der Kacheln“): Menge und „ärztlich verordnet“ der Kachel */ dose?: string; rx?: true; /** A409 (Doc A409 K5): Hersteller, freiwillig – nie geteilt */ herst?: string; /** A410 (Doc A409b W4): Listen mit Verlauf und „Hilft auch bei“ auch an eigenen Kacheln */ lists?: InfoLists; tags?: string[]; created: number; changed?: number; gone?: true }
+export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; /** A408 (Enrico 20.12. 07:15 „Zählt für alle Angaben innerhalb der Kacheln“): Menge und „ärztlich verordnet“ der Kachel */ dose?: string; rx?: true; /** A409 (Doc A409 K5): Hersteller, freiwillig – nie geteilt */ herst?: string; /** A420: Wirkstoffe */ wirks?: Wirk[]; /** A410 (Doc A409b W4): Listen mit Verlauf und „Hilft auch bei“ auch an eigenen Kacheln */ lists?: InfoLists; tags?: string[]; created: number; changed?: number; gone?: true }
 interface P { meds?: MedArea; praxen?: Praxis[]; rats?: Rat[] }
 
 // ---------------------------------------------------------------- Tage
@@ -75,6 +79,18 @@ const isTime = (x: unknown): x is string => typeof x === 'string' && /^([01]\d|2
 const str = (x: unknown, n: number): string | undefined => (typeof x === 'string' && x.trim() ? x.trim().slice(0, n) : undefined);
 const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+/** A420: Wirkstoffe prüfen – Name bis 120, Menge bis 40 Zeichen, leere weg, höchstens `WIRK_MAX` */
+export function cleanWirks(x: unknown): Wirk[] | undefined {
+  const l = (Array.isArray(x) ? x : []).flatMap((w): Wirk[] => { if (typeof w !== 'object' || !w) return []; const o = w as Record<string, unknown>; const name = typeof o.name === 'string' ? o.name.trim().slice(0, 120) : ''; const menge = typeof o.menge === 'string' ? o.menge.trim().slice(0, 40) : ''; const unit = typeof o.unit === 'string' && (WIRK_UNITS as readonly string[]).includes(o.unit) ? o.unit : ''; return name ? [{ name, ...(menge ? { menge } : {}), ...(menge && unit ? { unit } : {}) }] : []; }).slice(0, WIRK_MAX);
+  return l.length ? l : undefined;
+}
+/** Wirkstoffe eines Mittels; ältere Fassungen hatten nur den Text `wirk` */
+export const wirksOf = (x: { wirks?: Wirk[]; wirk?: string }): Wirk[] => (x.wirks?.length ? x.wirks : x.wirk?.trim() ? [{ name: x.wirk.trim() }] : []);
+/** „Paracetamol 500 mg, Coffein 50 mg“ */
+export const wirkText = (l: Wirk[]): string => l.map((w) => (w.menge ? `${w.name} ${w.menge}${w.unit ? (w.unit === '%' ? ' %' : ` ${w.unit}`) : ''}` : w.name)).join(', ');
+export const sameWirks = (a: Wirk[], b: Wirk[]): boolean => wirkText(a) === wirkText(b);
+/** Liste setzen und `wirk` (Text) mitführen – nie getrennt ändern */
+export const withWirks = <T extends { wirks?: Wirk[]; wirk?: string }>(x: T, l: Wirk[] | undefined): T => { const { wirks: _, wirk: __, ...rest } = x; return (l?.length ? { ...rest, wirks: l, wirk: wirkText(l).slice(0, 120) } : rest) as T; };
 const pick = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
 // ---------------------------------------------------------------- Einwilligung (M1)
@@ -178,9 +194,9 @@ export function setTileFuer<T extends P>(p: T, id: string, fuer: MedInfo['fuer']
  * „Gewohnheiten“ (nicht umgezogen, MB9), zieht genau diese Kachel dabei in den Bereich „Medikamente“ um. Gibt es Art mit Name und Stärke
  * schon als andere Kachel, bleibt alles, wie es ist (`'twin'`). Die Einträge bleiben immer, wie sie sind.
  */
-export function editOnceTile<T extends WithHabits>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string; rx?: boolean; herst?: string }): T | 'twin' {
+export function editOnceTile<T extends WithHabits>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string; rx?: boolean; herst?: string; wirks?: Wirk[] }): T | 'twin' {
   const name = v.name.trim(); if (!name || !medsOk(p)) return p; const str = v.str?.trim() || undefined; const key = onceTitle({ name, str }).toLocaleLowerCase('de');
-  const more = { dose: v.dose?.trim() || undefined, rx: v.rx ? (true as const) : undefined, ...(v.herst !== undefined ? { herst: v.herst.trim() || undefined } : {}) }; // A408: Menge und „ärztlich verordnet“ gehören mit zur Kachel
+  const more = { dose: v.dose?.trim() || undefined, rx: v.rx ? (true as const) : undefined, ...(v.herst !== undefined ? { herst: v.herst.trim() || undefined } : {}), ...(v.wirks !== undefined ? { wirks: cleanWirks(v.wirks) } : {}) }; // A408: Menge und „ärztlich verordnet“ gehören mit zur Kachel
   if (tilesOfMeds(p).some((x) => x.id !== id && x.group === v.group && onceTitle(x).toLocaleLowerCase('de') === key)) return 'twin';
   const mine = (p.meds?.tiles ?? []).find((x) => x.id === id && !x.gone);
   if (mine) return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => (x.id === id ? pick({ ...x, group: v.group, name, str, ...more, changed: Date.now() }) as OnceTile : x)) });
@@ -197,15 +213,17 @@ export function setMedGroup<T extends P>(p: T, id: string, group: MedGroup): T {
  * Plan direkt aus dem Fenster „Etwas genommen“. Art und Name sind eine Korrektur; eine andere Stärke oder Menge ist ein neuer Stand ab heute,
  * der alte bleibt im Verlauf (M11, über `putMed`). Liegt „Seit“ schon heute, ist auch das eine Korrektur. Ohne Änderung dasselbe Objekt.
  */
-export function editPlanMed<T extends P>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string; herst?: string }, today: string): T {
+export function editPlanMed<T extends P>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string; herst?: string; wirks?: Wirk[] }, today: string): T {
   const m = medOf(p, id); const name = v.name.trim(); if (!m || m.gone || !name) return p;
   const strength = v.str?.trim() || undefined; const dose = v.dose?.trim() ?? m.dose;
   const doseNew = (m.strength ?? '') !== (strength ?? '') || (m.dose ?? '') !== dose;
   // A415 (Enrico 20.12. 13:07 „bei manchen Medikamenten keinen Hersteller angeben“): Hersteller ist Korrektur wie Art und Name – kein neuer Stand
   const herst = v.herst !== undefined ? v.herst.trim().slice(0, 80) || undefined : m.herst;
-  if (!doseNew && (m.group ?? 'med') === v.group && m.name === name && (m.herst ?? '') === (herst ?? '')) return p;
+  const wirks = v.wirks !== undefined ? cleanWirks(v.wirks) : wirksOf(m).length ? wirksOf(m) : undefined; // A420: Wirkstoffe sind eine Korrektur wie der Hersteller
+  if (!doseNew && (m.group ?? 'med') === v.group && m.name === name && (m.herst ?? '') === (herst ?? '') && sameWirks(wirksOf(m), wirks ?? [])) return p;
   const next = { ...m, group: v.group, name, strength, dose, from: doseNew && today > m.from ? today : m.from };
   if (herst) next.herst = herst; else delete next.herst;
+  Object.assign(next, withWirks(next, wirks));
   return putMed(p, next);
 }
 /** A404: „Wofür“ zu einem Mittel – von der Kachel, sonst vom gleichnamigen Mittel im Plan (gleiche Stärke zuerst). Nie geraten. */
@@ -410,7 +428,7 @@ const cleanInfo = (o: Record<string, unknown>): MedInfo => {
   const f = isObj(o.fuer) && str(o.fuer.text, 600) && SRC.includes(String(o.fuer.src)) ? { text: str(o.fuer.text, 600)!, src: o.fuer.src as NonNullable<MedInfo['fuer']>['src'] } : undefined;
   const pzn = typeof o.pzn === 'string' && /^\d{8}$/.test(o.pzn) ? o.pzn : undefined;
   const code = typeof o.code === 'string' && /^\d{8}$|^\d{13}$/.test(o.code) ? o.code : undefined;
-  return pick({ lists: cleanLists(o.lists), tags: cleanTags(o.tags), fuer: f, wirk: str(o.wirk, 120), form: str(o.form, 60), pzn, herst: str(o.herst, 80), code });
+  return pick({ lists: cleanLists(o.lists), tags: cleanTags(o.tags), fuer: f, wirks: cleanWirks(o.wirks), wirk: str(o.wirk, 120), form: str(o.form, 60), pzn, herst: str(o.herst, 80), code });
 };
 export function cleanMeds(x: unknown): MedArea | undefined {
   if (!isObj(x)) return undefined;
@@ -427,9 +445,9 @@ export function cleanMeds(x: unknown): MedArea | undefined {
     .map((o) => pick({ id: o.id as string, med: o.med as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', slot: isTime(o.slot) ? (o.slot as string) : undefined, dose: str(o.dose, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Take);
   const groups: string[] = MED_GROUPS.map((g) => g.id);
   const once = (Array.isArray(x.once) ? x.once : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && isDay(o.day) && groups.includes(String(o.group)) && after(o))
-    .map((o) => pick({ id: o.id as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', group: o.group as MedGroup, name: str(o.name, 80) ?? '', str: str(o.str, 40), dose: str(o.dose, 80), rx: o.rx === true ? (true as const) : undefined, note: str(o.note, 2000), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Once);
+    .map((o) => pick({ id: o.id as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', group: o.group as MedGroup, name: str(o.name, 80) ?? '', str: str(o.str, 40), dose: str(o.dose, 80), rx: o.rx === true ? (true as const) : undefined, note: str(o.note, 2000), wirks: cleanWirks(o.wirks), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Once);
   const tiles = (Array.isArray(x.tiles) ? x.tiles : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && groups.includes(String(o.group)) && !!str(o.name, 80) && after(o))
-    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, lists: cleanInfo(o).lists, tags: cleanInfo(o).tags, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, herst: str(o.herst, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
+    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, lists: cleanInfo(o).lists, tags: cleanInfo(o).tags, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, herst: str(o.herst, 80), wirks: cleanWirks(o.wirks), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
   return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), once: once.length ? once : undefined, hidden: cleanHidden(x.hidden), tiles: tiles.length ? tiles : undefined, asked: num(x.asked) > (wiped ?? 0) ? num(x.asked) : undefined, changed: num(x.changed) || undefined });
 }
 export function cleanPraxen(x: unknown): Praxis[] | undefined {

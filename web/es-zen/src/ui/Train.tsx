@@ -16,11 +16,12 @@ import { Chips, Sheet } from './Sheet';
 import { useAwake } from './useAwake';
 import { isGuest } from '../model/keep';
 import { Wheel } from './Wheel';
+import { Grip, useDragSort } from './DragSort';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 /** Ein angefangenes Training bleibt beim Schließen des Fensters im Arbeitsspeicher (nie gespeichert, bis „Fertig“) */
-let running: { plan: string; day: string; since: number | null; vals: Vals } | null = null;
-type Vals = Record<string, { v: number[]; kg?: number }>;
+let running: { plan: string; day: string; since: number | null; vals: Vals; /** A413: Reihenfolge im Training */ local?: T.Plan; /** A413: zugeklappte Übungen */ shut?: string[]; /** A413: mit „Wert speichern“ gespeichert – nur das zählt */ saved?: Vals } | null = null;
+type Vals = Record<string, { v: number[]; kg?: number; /** A413: Band oder Hilfsmittel an diesem Tag */ band?: string }>;
 
 /** A400 (Enrico 19.12. 18:32): öffnet die Seite „Training“ – kein Fenster mehr */
 export function TrainAdd(props: { onOpen: () => void }) {
@@ -90,7 +91,7 @@ export function TrainPage(props: { profile: D.Profile; day: string; today: strin
       </section>
       <section className="pad__body" aria-label="Trainingstabelle" ref={table} data-fb="Trainingstabelle auf der Seite">
         <h3>Tabelle{shown ? ` · ${shown.name}` : ''}</h3>
-        {shown ? <PlanGrid profile={p} plan={shown.id} /> : <p className="hint hint--left">Hier steht die Tabelle wie auf dem Blatt, sobald es einen Plan gibt.</p>}
+        {shown ? <PlanGrid profile={p} plan={shown.id} onSession={props.onSession} /> : <p className="hint hint--left">Hier steht die Tabelle wie auf dem Blatt, sobald es einen Plan gibt.</p>}
       </section>
     </div>
   );
@@ -111,7 +112,9 @@ export function TrainSheet(props: { profile: D.Profile; day: string; today: stri
 // ---------------------------------------------------------------- Plan ändern (P2, P3)
 function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void; onBack: () => void }) {
   const p = props.profile; const stored = T.planOf(p, props.plan);
-  const [add, setAdd] = useState(''); const [drag, setDrag] = useState<string | null>(null); const [sure, setSure] = useState(false); const [said, setSaid] = useState('');
+  const [add, setAdd] = useState(''); const [info, setInfo] = useState(''); const [sure, setSure] = useState(false);
+  // A413: Ziehen am Griff (Maus, Finger, Tastatur) – der Hook steht vor dem frühen Zurückgeben
+  const moveRef = useRef<(id: string, to: number) => void>(() => undefined); const sort = useDragSort((id, to) => moveRef.current(id, to)); const [said, setSaid] = useState('');
   const sayT = useRef(0); useEffect(() => () => window.clearTimeout(sayT.current), []);
   // A409 (Doc A409 K8, Enrico 20.12. 07:46): Entwurf – gespeichert wird erst mit „Änderungen übernehmen“, wie in allen Kacheln
   const [draft, setDraft] = useState(stored); const [warn, setWarn] = useState(false); const [swapAt, setSwapAt] = useState(''); const [swapName, setSwapName] = useState('');
@@ -121,14 +124,16 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
   const put = (x: T.Plan) => setDraft(x);
   const bare = (x: T.Plan) => JSON.stringify({ ...x, changed: undefined });
   const differs = bare(plan) !== bare(stored) && !!plan.name.trim();
-  const apply = (): string => { if (!T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id)) return 'Nicht übernommen: Plan nicht gefunden. Bitte die Seite neu laden.'; edit(p.id, (y) => T.putPlan(y, plan)); setWarn(false);
+  const apply = (): string => { if (!T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id)) return 'Nicht übernommen: Plan nicht gefunden. Bitte die Seite neu laden.'; const renamed = plan.name.trim() !== stored.name.trim(); const n = T.sessionsOf(p, plan.id).length; edit(p.id, (y) => T.putPlanNamed(y, plan)); setWarn(false);
     // A410: Entwurf = gespeicherter Stand – sonst blieb der Knopf nach „Plan geändert ✓“ rot und „Fertig“ meldete „Noch nicht übernommen“
-    const saved = T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id); if (saved) setDraft(saved); return 'Plan geändert ✓'; };
+    const saved = T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id); if (saved) setDraft(saved); return renamed && n ? `Plan geändert ✓ – neuer Name auch in ${n === 1 ? '1 Training' : `${n} Trainings`}` : 'Plan geändert ✓'; };
   const done = () => { if (differs) { setWarn(true); focusApply(); return; } props.onBack(); };
   const replace = (e: T.Exercise) => { const n = swapName.trim(); if (!n || n === e.name) return; put(T.replaceEx(p, plan, e.id, n, D.dayKey(new Date()))); setSwapAt(''); setSwapName(''); say(`„${e.name}“ ersetzt durch „${n}“`); };
   const setEx = (id: string, f: (e: T.Exercise) => T.Exercise) => put({ ...plan, ex: plan.ex.map((e) => (e.id === id ? f(e) : e)) });
   const say = (t: string) => { setSaid(t); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(''), 2000); };
-  const move = (id: string, to: number) => { put(T.moveEx(plan, id, to)); window.setTimeout(() => document.getElementById(`ex-${id}`)?.querySelector<HTMLButtonElement>('.ex__move')?.focus(), 0); };
+  const move = (id: string, to: number) => put(T.moveEx(plan, id, to));
+  const moveBtn = (id: string, to: number) => { move(id, to); window.setTimeout(() => document.getElementById(`ex-${id}`)?.querySelector<HTMLButtonElement>('.ex__move')?.focus(), 0); };
+  moveRef.current = move;
   const addEx = () => { const n = add.trim(); if (!n) return; put({ ...plan, ex: [...plan.ex, T.newEx(n)] }); setAdd(''); };
   // A399 (Regel A398): Übungen aus anderen Plänen, Gruppen und Bänder nie zweimal tippen
   const others = T.otherEx(p, plan.id); const groups = T.usedOf(p, plan.id, 'group'); const bands = T.usedOf(p, plan.id, 'band');
@@ -138,34 +143,38 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
     <Sheet place="Trainingsplan ändern" title="Plan ändern" sub={plan.name} onClose={props.onClose} onBack={props.onBack}
       foot={<><ApplyChanges label="Plan ändern" fb="Plan ändern" differs={differs} onApply={apply} warn={warn} onDiscard={props.onBack} /><button type="button" className="go" onClick={done}>Fertig</button></>}>
       <p className="hint hint--left">Änderst du etwas, ist „Änderungen übernehmen“ unten rot umrandet. Erst damit wird der Plan gespeichert. Alte Tage behalten, was damals galt.</p>
-      <label className="field">Name des Plans<input value={plan.name} autoComplete="off" maxLength={80} onChange={(e) => put({ ...plan, name: e.target.value || ' ' })} /></label>
+      <label className="field">Name des Plans (gilt auch für alle eingetragenen Trainings)<input value={plan.name} autoComplete="off" maxLength={80} onChange={(e) => put({ ...plan, name: e.target.value || ' ' })} /></label>
       <div className="wheels wheels--one"><Wheel label="Satzpause für den Timer" values={range(15, 300, 15)} value={plan.rest ?? T.REST_DEFAULT} format={(v) => `${de(v)} s`} onChange={(v) => put({ ...plan, rest: v })} type={{ max: 600, done: (v) => put({ ...plan, rest: Math.round(v) }) }} /></div>
       <h4>Übungen</h4>
-      <p className="hint hint--left">Ziehen oder mit den Pfeilen sortieren (auch per Tastatur: Pfeil antippen, dann Enter). Was schon eingetragen ist, wird beim Entfernen nur ausgeblendet. Alte Tage behalten, was damals galt.</p>
-      <ol className="exs" data-fb="Übungen im Plan">
+      <p className="hint hint--left">Zum Sortieren am Griff <Icon name="move" size={14} /> ziehen – mit Maus oder Finger – oder die Pfeile antippen. Per Tastatur: Griff wählen, dann Pfeil hoch oder runter. Das „i“ öffnet die Übungsbeschreibung. Was schon eingetragen ist, wird beim Entfernen nur ausgeblendet.</p>
+      <ol className="exs" data-fb="Übungen im Plan" data-sortlist>
         {shown.map((e, i) => (
-          <li key={e.id} id={`ex-${e.id}`} className={drag === e.id ? 'ex is-drag' : 'ex'} draggable onDragStart={(ev) => { setDrag(e.id); ev.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}
-            onDragOver={(ev) => { if (drag) ev.preventDefault(); }} onDrop={(ev) => { ev.preventDefault(); if (drag && drag !== e.id) move(drag, i); setDrag(null); }}>
+          <li key={e.id} id={`ex-${e.id}`} data-sort={e.id} className={`ex${sort.rowClass(e.id, i)}`}>
             {(i === 0 || shown[i - 1]!.group !== e.group) && e.group && <p className="ex__group">{e.group}</p>}
             <div className="ex__head">
+              <Grip id={e.id} name={e.name} index={i} count={shown.length} begin={sort.begin} onMove={move} />
               <span className="ex__nr" aria-hidden="true">{i + 1}</span>
               <label className="field ex__name">Übung {i + 1}<input value={e.name} autoComplete="off" maxLength={80} onChange={(ev) => setEx(e.id, (x) => ({ ...x, name: ev.target.value || ' ' }))} /></label>
-              <button type="button" className="round ex__move" aria-label={`${e.name} nach oben`} title="Nach oben" aria-disabled={i === 0} onClick={() => i > 0 && move(e.id, i - 1)}><Icon name="chevronUp" size={18} /></button>
-              <button type="button" className="round" aria-label={`${e.name} nach unten`} title="Nach unten" aria-disabled={i === shown.length - 1} onClick={() => i < shown.length - 1 && move(e.id, i + 1)}><Icon name="chevronDown" size={18} /></button>
+              <InfoButton name={e.name} id={e.id} open={info === e.id} has={!!e.how} onClick={() => setInfo(info === e.id ? '' : e.id)} />
+              <button type="button" className="round ex__move" aria-label={`${e.name} nach oben`} title="Nach oben" aria-disabled={i === 0} onClick={() => i > 0 && moveBtn(e.id, i - 1)}><Icon name="chevronUp" size={18} /></button>
+              <button type="button" className="round" aria-label={`${e.name} nach unten`} title="Nach unten" aria-disabled={i === shown.length - 1} onClick={() => i < shown.length - 1 && moveBtn(e.id, i + 1)}><Icon name="chevronDown" size={18} /></button>
             </div>
+            {info === e.id && <div className="exinfo" id={`info-${e.id}`} data-fb="Übungsbeschreibung im Plan">
+              {e.how && <HowText text={e.how} />}
+              <label className="field">Übungsbeschreibung<textarea rows={4} maxLength={T.HOW_MAX} value={e.how ?? ''} placeholder="z. B. Rücken gerade, langsam runter – oder ein Link zu einem Video" onChange={(ev) => setEx(e.id, ({ how: _, ...x }) => (ev.target.value.trim() ? { ...x, how: ev.target.value } : x))} /></label>
+              <p className="hint hint--left">Gespeichert wird mit „Änderungen übernehmen“ unten.</p>
+            </div>}
             <details className="more">
-              <summary>Zählart und Felder: {T.COUNTS.find((c) => c.id === e.count)!.name}{e.sets ? `, ${e.sets} Sätze` : ''}{e.kg ? ', Gewicht' : ''}{e.band ? `, ${e.band}` : ''}{e.side ? ', je Seite' : ''}</summary>
+              <summary>Zählart und Felder: {T.COUNTS.find((c) => c.id === e.count)!.name}{e.sets ? `, ${e.sets} Sätze` : ''}{e.band ? `, ${e.band}` : ''}{e.side ? ', je Seite' : ''}</summary>
               <Chips label="Gezählt in" options={T.COUNTS.map((c) => c.name)} value={T.COUNTS.find((c) => c.id === e.count)!.name} onChange={(v) => { const c = T.COUNTS.find((x) => x.name === v); if (c) setEx(e.id, (x) => ({ ...x, count: c.id })); }} />
               {e.count !== 'ok' && <>
                 <label className="check"><input type="checkbox" checked={!!e.sets} onChange={(ev) => setEx(e.id, ({ sets: _, ...x }) => (ev.target.checked ? { ...x, sets: 3 } : x))} /> In Sätzen</label>
                 {e.sets && <div className="wheels wheels--one"><Wheel label="Wie viele Sätze" values={range(2, 10, 1)} value={e.sets} format={(v) => `${v} Sätze`} onChange={(v) => setEx(e.id, (x) => ({ ...x, sets: v }))} /></div>}
-                <label className="check"><input type="checkbox" checked={!!e.kg} onChange={(ev) => setEx(e.id, ({ kg: _, ...x }) => (ev.target.checked ? { ...x, kg: true } : x))} /> Mit Gewicht (kg)</label>
                 <label className="check"><input type="checkbox" checked={!!e.side} onChange={(ev) => setEx(e.id, ({ side: _, ...x }) => (ev.target.checked ? { ...x, side: true } : x))} /> Je Seite (links und rechts gleich oft)</label>
               </>}
               {used('Schon benutzt: antippen übernimmt', bands, e.band, (v) => setEx(e.id, (x) => ({ ...x, band: v })))}
-              <label className="field">Band oder Hilfsmittel<input value={e.band ?? ''} autoComplete="off" maxLength={60} placeholder="z. B. rotes Band" onChange={(ev) => setEx(e.id, ({ band: _, ...x }) => (ev.target.value ? { ...x, band: ev.target.value } : x))} /></label>
+              <label className="field">Band oder Hilfsmittel (Vorgabe im Training)<input value={e.band ?? ''} autoComplete="off" maxLength={60} placeholder="z. B. rotes Band" onChange={(ev) => setEx(e.id, ({ band: _, ...x }) => (ev.target.value ? { ...x, band: ev.target.value } : x))} /></label>
               <label className="field">Zielwert (zur Erinnerung)<input value={e.goal ?? ''} autoComplete="off" maxLength={60} placeholder="z. B. 3 × 12" onChange={(ev) => setEx(e.id, ({ goal: _, ...x }) => (ev.target.value ? { ...x, goal: ev.target.value } : x))} /></label>
-              <label className="field">Kurze Anleitung oder Link<input value={e.how ?? ''} autoComplete="off" maxLength={600} placeholder="z. B. Rücken gerade, langsam runter" onChange={(ev) => setEx(e.id, ({ how: _, ...x }) => (ev.target.value ? { ...x, how: ev.target.value } : x))} /></label>
               {used('Vorhandene Gruppen: antippen übernimmt', groups, e.group, (v) => setEx(e.id, (x) => ({ ...x, group: v })))}
               <label className="field">Gruppe<input value={e.group ?? ''} autoComplete="off" maxLength={60} placeholder="z. B. Dehnen" onChange={(ev) => setEx(e.id, ({ group: _, ...x }) => (ev.target.value ? { ...x, group: ev.target.value } : x))} /></label>
               {swapAt === e.id ? <form className="ex__swap" onSubmit={(ev) => { ev.preventDefault(); replace(e); }}>
@@ -197,23 +206,97 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
 // ---------------------------------------------------------------- Training heute (P4, P6)
 const REPS = range(0, 100, 1); const SECS = [...range(0, 60, 5), ...range(75, 600, 15)]; const KGS = [...range(0, 20, 0.5), ...range(21, 200, 1)];
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+/** A413: Wert, auf dem ein Rad steht, solange nichts gedreht wurde – der letzte Wert dieser Übung */
+const shownV = (d: T.Done | undefined, k: number): number => (d && d.count !== 'ok' ? d.v[k] ?? d.v.at(-1) ?? 0 : 0);
+/** A413: Knopf „i“ für die Übungsbeschreibung – gefüllt, wenn es eine gibt */
+function InfoButton(props: { name: string; id: string; open: boolean; has: boolean; onClick: () => void }) {
+  return <button type="button" className={`round ibtn${props.has ? ' has-info' : ''}`} aria-expanded={props.open} aria-controls={`info-${props.id}`} aria-label={`Übungsbeschreibung ${props.name}${props.has ? '' : ' (noch leer)'}`} title={props.has ? 'Übungsbeschreibung' : 'Übungsbeschreibung (noch leer)'} onClick={props.onClick}><span aria-hidden="true">i</span></button>;
+}
+/** Beschreibung mit anklickbaren Links (nur http/https), Zeilenumbrüche bleiben */
+function HowText(props: { text: string }) {
+  return <p className="exinfo__text">{T.howParts(props.text).map((x, i) => (x.url ? <a key={i} className="link" href={x.text} target="_blank" rel="noreferrer noopener">{x.text.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}</a> : <Fragment key={i}>{x.text}</Fragment>))}</p>;
+}
+/** A413: Beschreibung im Training – lesen und ändern, gespeichert über „Änderungen übernehmen“ direkt im Plan */
+function ExInfo(props: { profile: D.Profile; plan?: string; ex: T.Exercise }) {
+  const stored = props.plan ? T.planOf(props.profile, props.plan)?.ex.find((e) => e.id === props.ex.id) : undefined;
+  const [text, setText] = useState(stored?.how ?? '');
+  const differs = !!stored && text.trim() !== (stored.how ?? '');
+  const apply = (): string => {
+    const pl = props.plan ? T.planOf(current().profiles.find((y) => y.id === props.profile.id) ?? props.profile, props.plan) : undefined;
+    if (!pl || !pl.ex.some((e) => e.id === props.ex.id)) return 'Nicht übernommen: Übung im Plan nicht gefunden.';
+    const t = text.trim(); edit(props.profile.id, (y) => T.putPlan(y, { ...pl, ex: pl.ex.map((e) => (e.id !== props.ex.id ? e : t ? { ...e, how: t } : (({ how: _, ...r }) => r)(e))) }));
+    return t ? 'Beschreibung gespeichert ✓' : 'Beschreibung entfernt ✓';
+  };
+  const how = stored?.how ?? props.ex.how;
+  return (
+    <div className="exinfo" id={`info-${props.ex.id}`} data-fb="Übungsbeschreibung im Training">
+      {how ? <HowText text={how} /> : <p className="hint hint--left">Noch keine Beschreibung. Schreib hinein, worauf du achten willst – oder füge einen Link zu einem Video ein.</p>}
+      {stored ? <ApplyChanges label={`Beschreibung ${props.ex.name}`} fb="Übungsbeschreibung" differs={differs} onApply={apply}
+        lead={<label className="field">Übungsbeschreibung<textarea rows={3} maxLength={T.HOW_MAX} value={text} placeholder="z. B. Rücken gerade, langsam runter" onChange={(e) => setText(e.target.value)} /></label>} />
+        : <p className="hint hint--left">Diese Übung steht nicht mehr im Plan – die Beschreibung lässt sich hier nicht ändern.</p>}
+    </div>
+  );
+}
 function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Session; day: string; today: string; onClose: () => void; onBack?: () => void; onSaved: (id: string) => void }) {
   const p = props.profile; const s = props.session; const plan = T.planOf(p, props.plan);
-  const ex = useMemo(() => { const l = plan ? T.shownEx(plan) : []; return s ? [...l, ...s.done.filter((d) => !l.some((e) => e.id === d.ex)).map((d): T.Exercise => ({ id: d.ex, name: d.name, count: d.count, ...(d.group ? { group: d.group } : {}) }))] : l; }, [plan, s]);
   const mine = running && !s && running.plan === props.plan && running.day === props.day ? running : null;
-  const [vals, setVals] = useState<Vals>(() => mine?.vals ?? Object.fromEntries((s?.done ?? []).map((d) => [d.ex, { v: d.v, ...(d.kg ? { kg: d.kg } : {}) }])));
+  // A413 (Enrico 20.12. 12:11): Reihenfolge im Training – eigener Stand des Plans (nur Stelle und Gruppe); in den Plan nur über „Änderungen übernehmen“
+  const [local, setLocal] = useState<T.Plan | undefined>(() => mine?.local ?? plan);
+  const [moved, setMoved] = useState(() => !!mine?.local && !!plan && T.orderKey(mine.local) !== T.orderKey(plan));
+  const ex = useMemo(() => {
+    const byId = new Map((plan?.ex ?? []).map((e) => [e.id, e]));
+    const first = local ? T.shownEx(local).flatMap((e): T.Exercise[] => { const x = byId.get(e.id); if (!x || x.off) return []; const y: T.Exercise = { ...x }; if (e.group) y.group = e.group; else delete y.group; return [y]; }) : [];
+    const seen = new Set(first.map((e) => e.id));
+    const l = [...first, ...(plan ? T.shownEx(plan).filter((e) => !seen.has(e.id)) : [])];
+    return s ? [...l, ...s.done.filter((d) => !l.some((e) => e.id === d.ex)).map((d): T.Exercise => ({ id: d.ex, name: d.name, count: d.count, ...(d.group ? { group: d.group } : {}) }))] : l;
+  }, [plan, s, local]);
+  const sortN = local ? ex.filter((e) => local.ex.some((x) => x.id === e.id && !x.off)).length : 0;
+  const moveIt = (id: string, to: number) => { setLocal((l) => (l ? T.moveEx(l, id, to) : l)); setMoved(true); };
+  const sort = useDragSort(moveIt);
+  const fromSession = (): Vals => Object.fromEntries((s?.done ?? []).map((d) => [d.ex, { v: d.v, ...(d.kg ? { kg: d.kg } : {}), ...(d.band ? { band: d.band } : {}) }]));
+  // Räder = Entwurf (`vals`); A413 (Enrico 12:34 „Pull-ups habe ich heute gar nicht gemacht … er hat alle Werte aus den Scrollrädern übernommen“): es zählt nur, was mit „Wert speichern“ oder „Erledigt“ gespeichert ist (`saved`)
+  const [vals, setVals] = useState<Vals>(() => mine?.vals ?? fromSession());
+  const [saved, setSaved] = useState<Vals>(() => mine?.saved ?? fromSession());
+  // A413: übernommene Übungen klappen zu; ein gespeichertes Training öffnet zugeklappt
+  const [shut, setShut] = useState<string[]>(() => mine?.shut ?? (s?.done ?? []).map((d) => d.ex));
+  const [info, setInfo] = useState(''); const [said, setSaid] = useState<{ id: string; t: string } | null>(null); const sayT = useRef(0);
+  useEffect(() => () => window.clearTimeout(sayT.current), []);
+  const say = (id: string, t: string) => { setSaid({ id, t }); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(null), 2000); };
   const [since, setSince] = useState<number | null>(mine?.since ?? null);
   const [min, setMin] = useState<number | null>(s?.min ?? null);
   const [timer, setTimer] = useState<{ name: string; sec: number } | null>(null);
   const [done, setDone] = useState(false); const [now, setNow] = useState(Date.now);
   useAwake(); // P4: Bildschirm bleibt beim Training an
   useEffect(() => { if (!since) return; const t = window.setInterval(() => setNow(Date.now()), 15_000); return () => window.clearInterval(t); }, [since]);
-  useEffect(() => { if (!s && !done) running = { plan: props.plan, day: props.day, since, vals }; }, [vals, since, done]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!s && !done) running = { plan: props.plan, day: props.day, since, vals, saved, ...(local ? { local } : {}), shut }; }, [vals, saved, since, done, local, shut]); // eslint-disable-line react-hooks/exhaustive-deps
   const setV = (id: string, i: number, v: number) => setVals((o) => { const x = o[id] ?? { v: [] }; const l = [...x.v]; l[i] = v; return { ...o, [id]: { ...x, v: l } }; });
+  const setX = (id: string, f: (x: Vals[string]) => Vals[string]) => setVals((o) => ({ ...o, [id]: f(o[id] ?? { v: [] }) }));
   const last = (e: T.Exercise) => T.lastDone(p, e.id, props.day);
-  const asLast = (e: T.Exercise) => { const d = last(e); if (d) setVals((o) => ({ ...o, [e.id]: { v: [...d.v], ...(d.kg ? { kg: d.kg } : {}) } })); };
-  const items = ex.flatMap((e) => { const x = vals[e.id]; const d = x ? T.doneOf(e, x.v, x.kg) : null; return d ? [d] : []; });
+  const asLast = (e: T.Exercise) => { const d = last(e); if (d) setVals((o) => ({ ...o, [e.id]: { v: [...d.v], ...(d.kg ? { kg: d.kg } : {}), ...(d.band ? { band: d.band } : {}) } })); };
+  const items = ex.flatMap((e) => { const x = saved[e.id]; const d = x ? T.doneOf(e, x.v, x.kg, x.band) : null; return d ? [d] : []; });
+  /** gedreht, aber nicht gespeichert – zählt nicht, wird vor „Fertig“ genannt */
+  const unsaved = ex.filter((e) => e.count !== 'ok' && vals[e.id]?.v.some((v) => v > 0) && JSON.stringify(vals[e.id]) !== JSON.stringify(saved[e.id]));
+  const drop = (id: string) => { setSaved((o) => { const { [id]: _, ...r } = o; return r; }); setVals((o) => { const { [id]: _, ...r } = o; return r; }); setShut((l) => l.filter((x) => x !== id)); say(id, 'Nicht gemacht – zählt nicht ✓'); };
   const runMin = since ? T.minutesBetween(since, now) : null;
+  /** Fokus auf die nächste offene Übung (Lehre 248), sonst auf „Fertig“ */
+  const next = (id: string, shutNow: string[]) => window.setTimeout(() => {
+    const i = ex.findIndex((e) => e.id === id); const n = ex.slice(i + 1).find((e) => !shutNow.includes(e.id));
+    const li = n && document.getElementById(`tx-${n.id}`);
+    const el = li ? li.querySelector<HTMLElement>('.today__body [tabindex="0"], .today__body button, .today__body input') : document.querySelector<HTMLElement>('[data-fb="Training fertig"]');
+    li?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el?.focus({ preventScroll: !!li });
+  }, 0);
+  const close = (id: string) => { const l = shut.includes(id) ? shut : [...shut, id]; setShut(l); setInfo((x) => (x === id ? '' : x)); next(id, l); };
+  const reopen = (id: string) => { setShut(shut.filter((x) => x !== id)); window.setTimeout(() => document.getElementById(`tx-${id}`)?.querySelector<HTMLElement>('.today__body [tabindex="0"], .today__body button')?.focus(), 0); };
+  /** A413 „Wert speichern“: nimmt, was die Räder zeigen (auch den voreingestellten letzten Wert), Gewicht und Hilfsmittel – und klappt die Übung zu */
+  const take = (e: T.Exercise, n: number) => {
+    const x = vals[e.id]; const d = last(e);
+    const v = Array.from({ length: n }, (_, k) => x?.v[k] ?? shownV(d, k));
+    if (!v.some((y) => y > 0)) { say(e.id, 'Erst einen Wert einstellen.'); return; }
+    const kg = x?.kg ?? d?.kg; const band = x?.band ?? d?.band ?? e.band;
+    const val = { v, ...(kg ? { kg } : {}), ...(band !== undefined ? { band } : {}) };
+    setVals((o) => ({ ...o, [e.id]: val })); setSaved((o) => ({ ...o, [e.id]: val }));
+    close(e.id);
+  };
   const finish = () => {
     if (done || !items.length) return;
     const end = Date.now(); const m = min ?? (since ? T.minutesBetween(since, end) : undefined);
@@ -221,45 +304,78 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
     const out: T.Session = { id: s?.id ?? D.newId(), day: props.day, plan: props.plan, planName: s?.planName ?? plan?.name ?? 'Training', ...(start ? { start } : {}), ...(m ? { min: m } : {}), done: items, ...(s?.note ? { note: s.note } : {}), created: s?.created ?? Date.now() };
     edit(p.id, (y) => T.putSession(y, out)); running = null; setDone(true); window.setTimeout(() => props.onSaved(out.id), 450);
   };
+  const orderDiffers = !!local && !!plan && T.orderKey(local) !== T.orderKey(plan);
+  const applyOrder = (): string => {
+    const pl = T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, props.plan); if (!pl || !local) return 'Nicht übernommen: Plan nicht gefunden.';
+    edit(p.id, (y) => T.putPlan(y, T.takeOrder(pl, local))); return 'Reihenfolge im Plan gespeichert ✓';
+  };
   const title = plan?.name ?? s?.planName ?? 'Training';
   return (
     <Sheet place={s ? 'Training ändern' : 'Training heute'} title={title} sub={`${s ? 'Training ändern' : 'Training'} · ${D.dayName(props.day, props.today)}`} onClose={props.onClose} onBack={props.onBack}
-      foot={<button type="button" className="go" aria-disabled={!items.length} onClick={finish}>{done ? 'Gespeichert ✓' : 'Fertig'}</button>}>
+      foot={<button type="button" className="go" data-fb="Training fertig" aria-disabled={!items.length} onClick={finish}>{done ? 'Gespeichert ✓' : 'Fertig'}</button>}>
       {!s && <div className="train__top">
         {since ? <p className="took" role="status"><Icon name="clock" size={18} /> Läuft seit {D.clock(new Date(since))} · {runMin} Min.</p> : <button type="button" className="btn btn--wide" onClick={() => setSince(Date.now())}><Icon name="play" size={18} /> Training starten</button>}
         <button type="button" className="btn" onClick={() => setTimer({ name: 'Satzpause', sec: plan?.rest ?? T.REST_DEFAULT })}><Icon name="pause" size={18} /> Satzpause {plan?.rest ?? T.REST_DEFAULT} s</button>
         {ex.some((e) => last(e)) && <button type="button" className="btn" onClick={() => ex.forEach(asLast)}><Icon name="restore" size={18} /> Alle wie letztes Mal</button>}
       </div>}
+      {ex.length > 0 && <p className="hint hint--left">Es zählt nur, was du mit „Wert speichern“ (oder „Erledigt“) speicherst – Drehen allein zählt nicht. Die Übung klappt dann zu, „Ändern“ öffnet sie wieder, „Nicht gemacht“ nimmt sie heraus. Das Training ist gespeichert, sobald du „Fertig“ tippst. Zum Sortieren am Griff <Icon name="move" size={14} /> ziehen (oder Griff wählen und Pfeil hoch/runter); „i“ zeigt die Übungsbeschreibung.</p>}
       {!ex.length && <p className="hint">Der Plan hat noch keine Übungen.</p>}
-      <ol className="today">
+      <ol className="today" data-sortlist>
         {ex.map((e, i) => {
           const x = vals[e.id]; const d = last(e); const n = e.count === 'ok' ? 1 : e.sets ?? Math.max(1, x?.v.length ?? 0);
           const head = (i === 0 || ex[i - 1]!.group !== e.group) && e.group;
+          const sv = saved[e.id]; const item = sv ? T.doneOf(e, sv.v, sv.kg, sv.band) : null; const closed = shut.includes(e.id) && !!item;
+          const pending = !x?.v.length && !!d && e.count !== 'ok';
+          const band = x?.band ?? d?.band ?? e.band ?? '';
+          const bands = e.count === 'ok' ? [] : T.bandsOf(p, e.id);
+          const canSort = i < sortN;
           return (
-            <li key={e.id} className="today__ex" data-fb="Übung im Training">
+            <li key={e.id} id={`tx-${e.id}`} {...(canSort ? { 'data-sort': e.id } : {})} className={`today__ex${closed ? ' is-shut' : ''}${canSort ? sort.rowClass(e.id, i) : ''}`} data-fb="Übung im Training">
               {head && <p className="ex__group">{e.group}</p>}
-              <div className="today__name"><b>{e.name}</b><small>{[e.goal && `Ziel ${e.goal}`, e.band, e.side && 'je Seite', d && `letztes Mal ${T.doneText(d)}`].filter(Boolean).join(' · ')}</small>{e.how && (/^https?:\/\//.test(e.how) ? <a className="link" href={e.how} target="_blank" rel="noreferrer noopener">Anleitung öffnen</a> : <small className="row__note">{e.how}</small>)}</div>
-              {e.count === 'ok'
-                ? <button type="button" className="chip" aria-pressed={!!x?.v[0]} onClick={() => setVals((o) => { const { [e.id]: _, ...r } = o; return x?.v[0] ? r : { ...o, [e.id]: { v: [1] } }; })}>Erledigt</button>
-                : <div className={`wheels today__wheels${n > 1 ? ' today__wheels--sets' : ''}${!x && d ? ' is-pending' : ''}`} role="group" aria-label={e.name} aria-describedby={!x && d ? `pend-${e.id}` : undefined}>
-                    {/* A395 (Enrico 16:06 „Beim Scrollrad sollte immer der Wert schon voreingestellt sein, der beim letzten Training erreicht wurde“): das Rad startet beim letzten Wert, zählt aber erst nach Drehen oder „wie letztes Mal“ – leer heißt weiter nicht gemacht */}
-                    {Array.from({ length: n }, (_, k) => <Wheel key={k} label={n > 1 ? `Satz ${k + 1}` : e.count === 'sek' ? 'Sekunden' : 'Wiederholungen'} values={e.count === 'sek' ? SECS : REPS} value={x?.v[k] ?? (d && d.count !== 'ok' ? d.v[k] ?? d.v.at(-1) ?? 0 : 0)} format={(v) => (v ? de(v) : '–')} onChange={(v) => setV(e.id, k, v)} type={{ max: e.count === 'sek' ? T.MAX.sek : T.MAX.wdh, done: (v) => setV(e.id, k, Math.round(v)) }} />)}
-                    {e.kg && <Wheel label="kg" values={KGS} value={x?.kg ?? 0} format={(v) => (v ? de(v) : '–')} onChange={(v) => setVals((o) => ({ ...o, [e.id]: { v: o[e.id]?.v ?? [], kg: v } }))} type={{ max: T.MAX.kg, done: (v) => setVals((o) => ({ ...o, [e.id]: { v: o[e.id]?.v ?? [], kg: v } })) }} />}
-                  </div>}
-              {!x && d && e.count !== 'ok' && <p className="hint hint--left today__pending" id={`pend-${e.id}`}>Das Rad steht auf deinem letzten Wert und ist noch nicht gezählt. Es zählt, sobald du drehst oder „Wie letztes Mal“ tippst.</p>}
-              <div className="today__do">
-                {e.count === 'sek' && <button type="button" className="btn" onClick={() => setTimer({ name: e.name, sec: x?.v.find((v) => v > 0) ?? (Number(/\d+/.exec(e.goal ?? '')?.[0]) || 30) })}><Icon name="clock" size={18} /> Timer</button>}
-                {e.sets && e.count !== 'ok' && n > 1 && <button type="button" className="btn" onClick={() => setTimer({ name: 'Satzpause', sec: plan?.rest ?? T.REST_DEFAULT })}><Icon name="pause" size={18} /> Pause</button>}
-                {d && <button type="button" className="btn" onClick={() => asLast(e)}><Icon name="restore" size={18} /> Wie letztes Mal</button>}
-                {x && e.count !== 'ok' && <button type="button" className="link" onClick={() => setVals((o) => { const { [e.id]: _, ...r } = o; return r; })}>Leeren</button>}
+              <div className="today__head">
+                {canSort && <Grip id={e.id} name={e.name} index={i} count={sortN} begin={sort.begin} onMove={moveIt} />}
+                <div className="today__name"><b>{e.name}</b>{!closed && <small>{[e.goal && `Ziel ${e.goal}`, e.side && 'je Seite', d && `letztes Mal ${T.doneText(d)}${d.band ? `, ${d.band}` : ''}`].filter(Boolean).join(' · ')}</small>}</div>
+                <InfoButton name={e.name} id={e.id} open={info === e.id} has={!!e.how} onClick={() => setInfo(info === e.id ? '' : e.id)} />
               </div>
+              {info === e.id && <ExInfo key={e.id} profile={p} plan={plan?.id} ex={e} />}
+              {closed && item ? <div className="today__shut">
+                  <span className="today__val"><Icon name="check" size={16} /> {e.count === 'ok' ? 'erledigt' : T.doneText(item)}{item.band ? ` · ${item.band}` : ''}</span>
+                  <button type="button" className="btn" aria-label={`${e.name} ändern`} onClick={() => reopen(e.id)}><Icon name="rename" size={18} /> Ändern</button>
+                </div>
+                : <div className="today__body">
+                {e.count === 'ok'
+                  ? <button type="button" className="chip" aria-pressed={!!sv} onClick={() => { if (sv) drop(e.id); else { setVals((o) => ({ ...o, [e.id]: { v: [1] } })); setSaved((o) => ({ ...o, [e.id]: { v: [1] } })); close(e.id); } }}>Erledigt</button>
+                  : <div className={`wheels today__wheels${n > 1 ? ' today__wheels--sets' : ''}${pending ? ' is-pending' : ''}`} role="group" aria-label={e.name} aria-describedby={pending ? `pend-${e.id}` : undefined}>
+                      {/* A395: das Rad startet beim letzten Wert, zählt aber erst nach Drehen, „wie letztes Mal“ oder (A413) „Wert speichern“ – leer heißt weiter nicht gemacht */}
+                      {Array.from({ length: n }, (_, k) => <Wheel key={k} label={n > 1 ? `Satz ${k + 1}` : e.count === 'sek' ? 'Sekunden' : 'Wiederholungen'} values={e.count === 'sek' ? SECS : REPS} value={x?.v[k] ?? shownV(d, k)} format={(v) => (v ? de(v) : '–')} onChange={(v) => setV(e.id, k, v)} type={{ max: e.count === 'sek' ? T.MAX.sek : T.MAX.wdh, done: (v) => setV(e.id, k, Math.round(v)) }} />)}
+                      {/* A413 (Enrico 12:11 „ein Feld, bei dem man ein Gewicht angeben kann (Scrollrad)“): immer da, „–“ heißt ohne Gewicht */}
+                      <Wheel label="Gewicht kg" values={KGS} value={x?.kg ?? d?.kg ?? 0} format={(v) => (v ? `${de(v)} kg` : '–')} onChange={(v) => setX(e.id, (o) => ({ ...o, kg: v }))} type={{ max: T.MAX.kg, done: (v) => setX(e.id, (o) => ({ ...o, kg: v })) }} />
+                      <button type="button" className="go today__take" onClick={() => take(e, n)}><Icon name="check" size={18} /> Wert speichern</button>
+                    </div>}
+                {said?.id === e.id && <p className="took" role="status"><Icon name="check" size={18} /> {said.t}</p>}
+                {item && e.count !== 'ok' && <p className="today__saved">Gespeichert: <b>{T.doneText(item)}{item.band ? ` · ${item.band}` : ''}</b> <button type="button" className="link" onClick={() => drop(e.id)}>Nicht gemacht</button></p>}
+                {pending && <p className="hint hint--left today__pending" id={`pend-${e.id}`}>Die Räder stehen auf deinem letzten Wert und sind noch nicht gezählt. „Wert speichern“ nimmt sie so, Drehen ändert sie.</p>}
+                {e.count !== 'ok' && <div className="today__band">
+                  {bands.length > 0 && <fieldset className="chips ex__used"><legend>Zuletzt benutzt: antippen übernimmt</legend>{bands.map((v) => <button key={v} type="button" className="chip" aria-pressed={band.trim() === v} onClick={() => setX(e.id, (o) => ({ ...o, band: band.trim() === v ? '' : v }))}>{v}</button>)}</fieldset>}
+                  <label className="field">Band oder Hilfsmittel<input value={band} autoComplete="off" maxLength={60} placeholder="z. B. rotes Band, Matte" onChange={(ev) => setX(e.id, (o) => ({ ...o, band: ev.target.value }))} /></label>
+                </div>}
+                <div className="today__do">
+                  {e.count === 'sek' && <button type="button" className="btn" onClick={() => setTimer({ name: e.name, sec: x?.v.find((v) => v > 0) ?? (Number(/\d+/.exec(e.goal ?? '')?.[0]) || 30) })}><Icon name="clock" size={18} /> Timer</button>}
+                  {e.sets && e.count !== 'ok' && n > 1 && <button type="button" className="btn" onClick={() => setTimer({ name: 'Satzpause', sec: plan?.rest ?? T.REST_DEFAULT })}><Icon name="pause" size={18} /> Pause</button>}
+                  {d && <button type="button" className="btn" onClick={() => asLast(e)}><Icon name="restore" size={18} /> Wie letztes Mal</button>}
+                  {x && e.count !== 'ok' && <button type="button" className="link" onClick={() => setVals((o) => { const { [e.id]: _, ...r } = o; return r; })}>Leeren</button>}
+                </div>
+              </div>}
             </li>
           );
         })}
       </ol>
+      {(moved || orderDiffers) && plan && <ApplyChanges label="Reihenfolge der Übungen" fb="Reihenfolge im Training" differs={orderDiffers} onApply={applyOrder}
+        hint="Die neue Reihenfolge gilt für dieses Training. Mit „Änderungen übernehmen“ gilt sie auch für den Plan." />}
       <div className="wheels wheels--one"><Wheel label={since && min === null ? `Dauer (läuft, bisher ${runMin} Min.)` : 'Dauer des Trainings'} values={range(0, 240, 5)} value={min ?? 0} format={(v) => (v ? `${de(v)} Min.` : since ? 'bis „Fertig“' : 'keine Angabe')} onChange={(v) => setMin(v || null)} type={{ max: T.MAX.min, done: (v) => setMin(Math.round(v) || null) }} /></div>
       <p className="hint hint--left">{since ? 'Die Dauer misst ES-zen bis „Fertig“ – du kannst sie ändern.' : 'Mit „Training starten“ misst ES-zen die Dauer selbst.'} Leer heißt nicht gemacht.</p>
-      {!items.length && <p className="hint" role="status">Noch nichts eingetragen.</p>}
+      {unsaved.length > 0 && <p className="hint hint--left today__unsaved" role="status">Gedreht, aber nicht gespeichert – zählt nicht: {unsaved.map((e) => `„${e.name}“`).join(', ')}.</p>}
+      {!items.length && <p className="hint" role="status">Noch nichts gespeichert.</p>}
       {s && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => T.dropSession(y, s.id)); props.onClose(); }}>Training löschen</button>}
       {timer && <TrainTimer name={timer.name} seconds={timer.sec} onClose={() => setTimer(null)} />}
     </Sheet>
@@ -306,7 +422,7 @@ export function TrainTimer(props: { name: string; seconds: number; onClose: () =
 
 // ---------------------------------------------------------------- Tabelle und Kurve (P5)
 /** Tabelle wie das Blatt mit Kurve je Übung – im Fenster „Tabelle“ und (A392) auf der Karte „Training“ im Überblick, dort nur die Tage des Zeitraums */
-export function PlanGrid(props: { profile: D.Profile; plan: string; days?: string[]; title?: string }) {
+export function PlanGrid(props: { profile: D.Profile; plan: string; days?: string[]; title?: string; /** A413 (Enrico 12:34 „Tagespläne auch ändern, falls mir mal ein Fehler unterlaufen ist“): Tag oben antippen öffnet das Training zum Ändern */ onSession?: (s: T.Session) => void }) {
   const p = props.profile; const t = T.tableOf(p, props.plan, 14, props.days); const [pick, setPick] = useState<string | null>(null);
   const row = t.rows.find((r) => r.ex === pick);
   if (!t.days.length) return <p className="hint">Noch kein Training eingetragen. Unter „Training heute“ geht es los.</p>;
@@ -314,7 +430,7 @@ export function PlanGrid(props: { profile: D.Profile; plan: string; days?: strin
     {props.title && <p className="fact"><b>{props.title}</b></p>}
     <div className="ttable__wrap ttable__wrap--tall" tabIndex={0} aria-label={`Tabelle${props.title ? ` ${props.title}` : ''}, scrollbar`}>
       <table className="ttable ttable--plan" data-fb="Trainingstabelle">
-        <thead><tr><th scope="col">Übung</th>{t.sessions.map((s) => <th key={s.id} scope="col">{T.dayLabel(s.day)}</th>)}</tr></thead>
+        <thead><tr><th scope="col">Übung</th>{t.sessions.map((s) => <th key={s.id} scope="col">{props.onSession ? <button type="button" className="ttable__day ttable__dayopen" aria-label={`Training am ${T.dayLabel(s.day)} ändern`} title="Dieses Training ändern" onClick={() => props.onSession!(s)}>{T.dayLabel(s.day)}</button> : T.dayLabel(s.day)}</th>)}</tr></thead>
         <tbody>{t.rows.map((r, i) => (
           <Fragment key={r.ex}><tr className={r.off ? 'is-off' : undefined}>
             <th scope="row">{(i === 0 || t.rows[i - 1]!.group !== r.group) && r.group && <span className="ex__group">{r.group}</span>}<button type="button" className="ttable__ex" aria-pressed={pick === r.ex} aria-expanded={pick === r.ex} onClick={() => setPick(pick === r.ex ? null : r.ex)}>{r.name}</button></th>
@@ -327,7 +443,7 @@ export function PlanGrid(props: { profile: D.Profile; plan: string; days?: strin
         <tfoot><tr><th scope="row">Dauer</th>{t.sessions.map((s) => <td key={s.id}>{s.min ? `${s.min} Min.` : ''}</td>)}</tr></tfoot>
       </table>
     </div>
-    <p className="hint hint--left">{t.more ? `Die letzten 14 Trainings${props.days ? ' im Zeitraum' : ''}. ` : ''}Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve direkt darunter.</p>
+    <p className="hint hint--left">{t.more ? `Die letzten 14 Trainings${props.days ? ' im Zeitraum' : ''}. ` : ''}Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve direkt darunter.{props.onSession ? ' Einen Tag oben antippen öffnet dieses Training zum Ändern.' : ''}</p>
   </>;
 }
 /** Kurve je Übung: Summe je Training über die Tage, nur Punkte mit Wert, ohne Farbe für mehr oder weniger */

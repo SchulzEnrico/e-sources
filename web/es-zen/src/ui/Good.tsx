@@ -152,7 +152,10 @@ export function MedGood(props: { profile: D.Profile; med: M.Med; today: string }
 export type GoodOpen = { k: 'good'; id?: string } | { k: 'med'; id: string };
 type Open = GoodOpen | null;
 export function GoodSheet(props: { profile: D.Profile; today: string; /** A411 (W7): von einem Treffer der Suche direkt geöffnet */ start?: GoodOpen; onClose: () => void; onBack?: () => void; onMeds?: () => void }) {
-  const { profile: p, today } = props; const [open, setOpen] = useState<Open>(props.start ?? null); const [lost, setLost] = useState<G.Good | null>(null);
+  const { profile: p, today } = props; const [open, setOpen] = useState<Open>(null);
+  // A413 (beim Prüfen gefunden): den Eintrag aus der Suche erst nach dem eigenen Fenster öffnen – sonst öffnet sich das innere <dialog> zuerst und liegt unter der Liste (Lehre 251)
+  useEffect(() => { if (props.start) setOpen(props.start); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [lost, setLost] = useState<G.Good | null>(null);
   const hits = G.allHits(p);
   const inList = new Set(G.medsWithGood(p).map((m) => m.id));
   const more = M.medsOk(p) ? M.medsOf(p).filter((m) => !inList.has(m.id)) : [];

@@ -39,8 +39,8 @@ describe('A388 Werte aus Health', () => {
     expect(knownIn(vit, w, { kind: 'gewicht', v: 81.4, day: T, line: '' })).toBe(true);
   });
   it('startet den Kurzbefehl über seinen Namen und merkt sich das höchstens 10 Minuten', () => {
-    expect(SHORTCUT_NAME).toBe('ES-zen Werte');
-    expect(shortcutUrl()).toBe('shortcuts://run-shortcut?name=ES-zen%20Werte');
+    expect(SHORTCUT_NAME).toBe('ES-zen-Werte'); // A413: wie die Datei ES-zen-Werte.shortcut
+    expect(shortcutUrl()).toBe('shortcuts://run-shortcut?name=ES-zen-Werte');
     const st = mem(); markPending(1000, st);
     expect(st.m.get(PENDING_KEY)).toBe('1000');
     expect(takePending(1000 + 60_000, st)).toBe(true);

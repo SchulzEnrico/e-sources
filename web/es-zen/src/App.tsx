@@ -87,10 +87,13 @@ const OWN: Record<Cat, [string, string]> = {
 const LIST: Record<Cat, string> = { essen: 'Lebensmittel mit Suche', trinken: 'Getränke mit Suche', bewegung: 'Aktivitäten mit Suche', befinden: 'Befinden mit Suche' };
 /** A355: die Hauptseiten. Seit A361 (Enrico 17.12. 12:19) wählt das Rad links nur den Zeitraum. A400 (Enrico 19.12. 18:32): „Training“ ist eine eigene Seite wie „Eintragen“, kein Fenster mehr. */
 type Main = 'tag' | 'train' | 'books' | 'over';
-const MAINS: { id: Main; name: string; icon: IconName }[] = [{ id: 'tag', name: 'Eintragen', icon: 'plus' }, { id: 'train', name: 'Training', icon: 'list' }, { id: 'books', name: 'Workbooks', icon: 'doc' }, { id: 'over', name: 'Überblick', icon: 'catChart' }];
-const PAGES: { id: Main; name: string }[] = [{ id: 'tag', name: 'Eintragen' }, { id: 'train', name: 'Training' }, { id: 'books', name: 'Workbooks' }, { id: 'over', name: 'Überblick' }];
+// A413 (Enrico 20.12. 12:11 „Workbooks soll ans Ende der Liste nach Überblick“)
+const MAINS: { id: Main; name: string; icon: IconName }[] = [{ id: 'tag', name: 'Eintragen', icon: 'plus' }, { id: 'train', name: 'Training', icon: 'list' }, { id: 'over', name: 'Überblick', icon: 'catChart' }, { id: 'books', name: 'Workbooks', icon: 'doc' }];
+const PAGES: { id: Main; name: string }[] = MAINS.map(({ id, name }) => ({ id, name }));
 /** Seiten mit Tag-Auswahl (A400: „Training gestern“ geht wie auf „Eintragen“) */
 const DAYLY = (m: Main) => m === 'tag' || m === 'train';
+/** A413 (Enrico 12:11 „bei Workbooks verspringt es, weil dort der Scrollbutton mit dem Tag fehlt“): Workbooks zeigen das Zeitraum-Rad auf „Tag“ – Drehen auf Woche, Monat … führt wie von „Eintragen“ in den Überblick, zurück auf „Tag“ wieder zu den Workbooks */
+const ONDAY = (m: Main) => DAYLY(m) || m === 'books';
 const amountOf = (e: D.Entry) => (e.sleep ? D.hours(D.sleepMinutes(e.sleep)) : qty(e.amount, e.unit));
 const catName = (c: Cat) => CATS.find((x) => x.id === c)!.name;
 /** A401 (Enrico 19.12. 19:07 „Diese Liste ist auch ewig lang … Der Tagesablauf sollte gesondert anzeigbar sein“): auf der Seite nur die letzten, alles im Fenster „Tagesablauf“ */
@@ -193,10 +196,10 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
   const via = useRef<Main | null>(null); // von „Eintragen“ oder „Training“ aus auf Woche, Monat, Jahr gedreht: zurück auf „Tag“ führt wieder dorthin
   // „Eintragen“ führt immer zurück zu heute; zwischen „Eintragen“ und „Training“ bleibt der gewählte Tag
   const goMain = (m: Main) => { via.current = null; if (m === 'tag' && !DAYLY(main)) setPicked(null); setMain(m); window.scrollTo({ top: 0 }); };
-  const span: SpanId = DAYLY(main) ? 't' : SPANS.find((x) => x.id === profile.view?.span)?.id ?? 'w';
+  const span: SpanId = ONDAY(main) ? 't' : SPANS.find((x) => x.id === profile.view?.span)?.id ?? 'w';
   const turn = (id: SpanId) => {
     if (id === 't') { if (via.current) { setMain(via.current); via.current = null; } return; }
-    if (DAYLY(main)) { via.current = main; setMain('over'); }
+    if (ONDAY(main)) { via.current = main; setMain('over'); }
     update((s) => D.editProfile(s, profile.id, (x) => ({ ...x, view: { ...x.view, span: id } })));
   };
   const [win, setWin] = useState<Win>(null);
@@ -328,7 +331,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       <div className="mains">
         {/* A395 (Enrico 16:39): Seiten als Umschalt-Rad rechts, Zeitraum links daneben. A400: „Training“ ist eine eigene Seite */}
         <div className="mains__row">
-          {main !== 'books' && <div className="mains__span"><ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} /></div>}
+          {<div className="mains__span"><ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} /></div>}
           <div className="mains__pages" data-page={main} data-name={MAINS.find((m) => m.id === main)!.name}><ModeDial bare label="Seite" options={PAGES} value={main} onChange={goMain} /></div>
         </div>
       </div>

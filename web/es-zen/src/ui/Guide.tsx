@@ -50,7 +50,7 @@ export function tourOf(place: string): Step[] {
     ? G.TOURS[place].flatMap((id) => on(G.topicOf(id)!))
     : [...G.topicsAt(place), G.topicOf('al-go')!].flatMap(on).filter((s, i, l) => l.findIndex((x) => x.el === s.el) === i).sort((a, b) => (a.el!.compareDocumentPosition(b.el!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   const first: Step = { name: about?.name ?? 'Hier', what: about?.about ?? 'Hier gibt es nichts weiter zu erklären.', ...(list.length ? { how: 'Mit „Weiter“ gehst du Schritt für Schritt durch. Beenden geht jederzeit.' } : {}) };
-  return place === 'p:tag' ? [first, ...list, { name: 'Das war es schon', what: 'Training, Workbooks und Überblick haben einen eigenen Rundgang, jedes Fenster auch. Tippe dort auf das Fragezeichen.' }] : [first, ...list];
+  return place === 'p:tag' ? [first, ...list, { name: 'Das war es schon', what: 'Training, Überblick und Workbooks haben einen eigenen Rundgang, jedes Fenster auch. Tippe dort auf das Fragezeichen.' }] : [first, ...list];
 }
 
 // ---------------------------------------------------------------- Karte mit Rahmen
@@ -173,7 +173,7 @@ function GuideSheet(props: { place: string; /** hier gerade zu sehen */ here: st
       <button type="button" className="btn btn--wide" onClick={props.onExplain}><Icon name="spotlight" size={18} /> <span>Erklären durch Antippen<small className="soft">Tippe auf eine Stelle, dann steht da, was sie tut</small></span></button>
       <button type="button" className="btn btn--wide" onClick={props.onCrisis}><Icon name="catHeart" size={18} /> <span>Wenn es zu viel wird<small className="soft">Hier erreichst du sofort einen Menschen</small></span></button>
       <label className="field">Suchen<input type="search" value={q} autoComplete="off" placeholder="z. B. Foto, Abgleich, Kachel" onChange={(e) => setQ(e.target.value)} /></label>
-      <p className="sr" role="status">{q.trim() ? `${hits.length} $Treffer` : ''}</p>
+      <p className="sr" role="status">{q.trim() ? `${hits.length} Treffer` : ''}</p>
       {q.trim() ? (hits.length ? <ul className="topics">{hits.map((t) => <Item key={t.id} t={t} group />)}</ul> : <p className="hint hint--left">Dazu steht hier nichts. Versuch ein anderes Wort oder schick deine Frage über „Feedback“.</p>) : (
         <>
           {mine.length > 0 && !props.topic && <details className="more" open><summary>{G.isPage(props.place) ? 'Auf dieser Seite' : 'In diesem Fenster'} ({mine.length})</summary><ul className="topics">{mine.map((t) => <Item key={t.id} t={t} />)}</ul></details>}

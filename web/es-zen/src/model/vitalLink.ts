@@ -157,7 +157,8 @@ export function readPasted(s: string, today: string): { found: Found[]; strict: 
 // ---------------------------------------------------------------- A388: Kurzbefehl aus ES-zen starten, Doppelte erkennen
 
 /** Name des Kurzbefehls aus dem Handbuch (Kap. 15) – so muss er in der Kurzbefehle-App heißen */
-export const SHORTCUT_NAME = 'ES-zen Werte';
+/** A413 (Enrico 20.12. 12:27, Foto „Der Kurzbefehl „ES-zen Werte“ konnte nicht gefunden werden“): Das iPhone benennt den Kurzbefehl nach der Datei `ES-zen-Werte.shortcut` – also mit Bindestrich (Lehre 252). Die Kopfzeile des gelieferten Texts (`SHORT_HEAD`) bleibt „ES-zen Werte“. */
+export const SHORTCUT_NAME = 'ES-zen-Werte';
 export const shortcutUrl = (name = SHORTCUT_NAME) => `shortcuts://run-shortcut?name=${encodeURIComponent(name)}`;
 /** Merker „Kurzbefehl gerade gestartet“: Kommt ES-zen innerhalb dieser Zeit zurück, öffnet sich „Werte aus Health“ von selbst */
 export const PENDING_KEY = 'esource.zen.short.v1';

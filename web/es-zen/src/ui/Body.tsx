@@ -30,7 +30,7 @@ export function BodyTiles(props: { profile: D.Profile; today: string; day: strin
       {!list.length && <p className="hint">Wähle unten aus, welche Werte du messen kannst.</p>}
       <div className="adds" role="group" aria-label="Körperwerte einstellen">
         {props.onArzt && <button type="button" className="add" onClick={props.onArzt}><Icon name="catHealth" size={22} /><span><b>Medikamente und ärztliche Empfehlungen</b><small>Einnahmeplan, Praxen, Werte und Empfehlungen</small></span></button>}
-        {props.onHealth && <button type="button" className="add" onClick={props.onHealth}><Icon name="pulse" size={22} /><span><b>Werte aus Health</b><small>Puls und Blutsauerstoff vom Kurzbefehl „ES-zen Werte“</small></span></button>}
+        {props.onHealth && <button type="button" className="add" onClick={props.onHealth}><Icon name="pulse" size={22} /><span><b>Werte aus Health</b><small>Puls und Blutsauerstoff vom Kurzbefehl „ES-zen-Werte“</small></span></button>}
         {props.onScan && <button type="button" className="add" onClick={props.onScan}><Icon name="image" size={22} /><span><b>Werte aus Bild</b><small>Screenshot aus Apple Health oder Foto vom Messgerät</small></span></button>}
         <button type="button" className="add" onClick={props.onSetup}><Icon name="pulse" size={22} /><span><b>Werte auswählen</b><small>Blutdruck, Temperatur, Blutzucker und mehr, dazu eigene Grenzen</small></span></button>
       </div>

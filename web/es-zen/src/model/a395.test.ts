@@ -102,14 +102,18 @@ describe('A395 Training direkt (Enrico 16:02)', () => {
 describe('A395 Tabelle und Rad (Enrico 16:06)', () => {
   it('Tage bleiben stehen (hohe Hülle), Rad startet beim letzten Wert ohne zu zählen', () => {
     expect(train).toContain('ttable__wrap--tall'); expect(train).toContain('ttable--plan');
-    expect(train).toMatch(/value=\{x\?\.v\[k\] \?\? \(d && d\.count !== 'ok' \? d\.v\[k\]/);
-    expect(train).toContain("is-pending"); expect(train).toContain('Es zählt, sobald du drehst');
+    // A413: gleiche Regel über shownV (letzter Wert, nie gezählt ohne Drehen oder „Wert speichern“)
+    expect(train).toMatch(/value=\{x\?\.v\[k\] \?\? shownV\(d, k\)\}/);
+    expect(train).toMatch(/const shownV = \(d: T\.Done \| undefined, k: number\): number => \(d && d\.count !== 'ok' \? d\.v\[k\]/);
+    expect(train).toContain("is-pending"); expect(train).toContain('„Wert speichern“ nimmt sie so, Drehen ändert sie');
   });
 });
 
 describe('A395 Training oben (Enrico 16:08)', () => {
   it('Seiten-Rad rechts mit Training nach Eintragen, Zeitraum-Rad links (A395 16:39)', () => {
-    expect(app).toMatch(/PAGES[^=]*= \[\{ id: 'tag', name: 'Eintragen' \}, \{ id: 'train', name: 'Training' \}, \{ id: 'books', name: 'Workbooks' \}, \{ id: 'over', name: 'Überblick' \}\]/);
+    // A413 (Enrico 20.12. 12:11): Workbooks ans Ende nach Überblick; PAGES folgt MAINS
+    expect(app).toMatch(/MAINS[^=]*= \[\{ id: 'tag', name: 'Eintragen'[^\]]*\{ id: 'train', name: 'Training'[^\]]*\{ id: 'over', name: 'Überblick'[^\]]*\{ id: 'books', name: 'Workbooks'/);
+    expect(app).toContain('const PAGES: { id: Main; name: string }[] = MAINS.map(');
     // A400 (Enrico 19.12. 18:32): „Training“ ist eine eigene Seite, kein Fenster mehr – Entscheidung A395 16:52 aufgehoben
     expect(app).toContain('<ModeDial bare label="Seite" options={PAGES} value={main} onChange={goMain} />');
     expect(app).toContain('className="mains__span"'); expect(app).toContain('className="mains__pages"');

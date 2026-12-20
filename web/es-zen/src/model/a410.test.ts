@@ -53,7 +53,7 @@ describe('A410 Gewohnheiten: „Name der Kachel“ über dem Knopf', () => {
 
 describe('A410 Plan ändern: nach „Plan geändert ✓“ ist nichts mehr offen', () => {
   it('Entwurf wird auf den gespeicherten Plan gesetzt', () => {
-    expect(train).toMatch(/const saved = T\.planOf\(current\(\)[^;]*; if \(saved\) setDraft\(saved\); return 'Plan geändert ✓'/);
+    expect(train).toMatch(/const saved = T\.planOf\(current\(\)[^;]*; if \(saved\) setDraft\(saved\); return renamed && n \? /); // A413: Meldung nennt umbenannte Trainings
   });
 });
 

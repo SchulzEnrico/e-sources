@@ -510,14 +510,14 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* A391 (Doc A390 P1–P11): Trainingspläne – Liste, Plan ändern, Training heute, Timer, Tabelle, Kurve */
 .trains .train { display: block; padding: 12px 0; } .trains .train.is-shown { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; } .train__do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .train__do .btn, .train__top .btn, .today__do .btn { min-height: 52px; }
 .exs, .today { list-style: none; margin: 8px 0 0; padding: 0; }
-.ex, .today__ex { padding: 10px 0 12px; border-bottom: 1px solid var(--line); } .ex.is-drag { opacity: 0.5; } .ex[draggable='true'] { cursor: grab; }
+.ex, .today__ex { padding: 10px 0 12px; border-bottom: 1px solid var(--line); } .ex.is-drag, .today__ex.is-drag { opacity: 0.45; }
 .ex__head { display: flex; align-items: flex-end; gap: 8px; } .ex__name { flex: 1; margin-top: 0; } .ex__nr { min-width: 1.6em; padding-bottom: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ex__head .round[aria-disabled='true'] { opacity: 0.35; }
 .ex__group { margin: 14px 0 4px; font-weight: 700; color: var(--accent-ink); }
 .ex__add { display: flex; align-items: flex-end; gap: 8px; } .ex__add .field { flex: 1; } .ex__add .btn { min-height: 52px; }
 .train__top { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .train__top .took { margin: 0; flex-basis: 100%; }
 .today__name b { display: block; } .today__name small { display: block; color: var(--muted); }
-.today__wheels { grid-template-columns: repeat(auto-fill, minmax(120px, 160px)); } .today__ex > .chip { margin-top: 10px; min-height: 52px; }
+.today__wheels { grid-template-columns: repeat(auto-fill, minmax(120px, 160px)); } .today__body > .chip { margin-top: 10px; min-height: 52px; }
 .today__do { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .ttimer { position: fixed; inset: auto 12px 12px; z-index: 50; max-width: 496px; margin: 0 auto; padding: 16px; border: 2px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--text); text-align: center; }
 .ttimer__name { margin: 0; color: var(--muted); } .ttimer__time { margin: 6px 0 10px; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; gap: 10px; justify-content: center; align-items: center; }
@@ -639,3 +639,20 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .connect__paste { display: grid; gap: 8px; }
 .connectqr { display: grid; gap: 8px; margin: 8px 0; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--accent); }
 .connectqr h4 { margin: 0; }
+
+/* A413 (Enrico 20.12. 12:11): Sortieren am Griff, „i“ für die Beschreibung, Übung nach „Wert speichern“ zugeklappt */
+.grip { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; } .grip:active { cursor: grabbing; }
+.is-drop-before { box-shadow: inset 0 3px 0 var(--accent-ink); } .is-drop-after { box-shadow: inset 0 -3px 0 var(--accent-ink); }
+.ibtn span { font: italic 700 19px/1 Georgia, 'Times New Roman', serif; } .ibtn.has-info { border-color: var(--accent-ink); color: var(--accent-ink); }
+.ibtn[aria-expanded='true'] { background: rgba(var(--accent-rgb), 0.18); }
+.exinfo { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.exinfo__text { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.exinfo textarea { width: 100%; }
+.today__head { display: flex; align-items: center; gap: 8px; } .today__head .today__name { flex: 1; min-width: 0; }
+.today__take { align-self: end; min-height: 52px; }
+.today__shut { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.today__val { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; } .today__val .icon { color: var(--accent-ink); }
+.today__ex.is-shut { padding: 6px 0 8px; }
+.today__band { margin-top: 8px; } .today__band .field { margin-top: 4px; }
+.today__saved { margin: 8px 0 0; font-size: 14px; } .today__unsaved { border-left: 3px solid var(--accent-ink); padding-left: 8px; }
+.ttable__dayopen { background: none; border: 0; padding: 4px 2px; color: inherit; font: inherit; text-decoration: underline dotted; cursor: pointer; }

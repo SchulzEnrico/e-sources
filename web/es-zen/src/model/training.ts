@@ -23,7 +23,7 @@ export interface Exercise {
   sets?: number; kg?: true; band?: string; side?: true;
   /** Zielwert in eigenen Worten, z. B. „3 × 12“ – nur zur Erinnerung, nie bewertet */
   goal?: string;
-  /** kurze Anleitung oder Link */
+  /** Übungsbeschreibung (A413: hinter dem „i“), Links darin werden anklickbar */
   how?: string;
   /** z. B. „Dehnen“ – Übungen derselben Gruppe stehen zusammen */
   group?: string;
@@ -51,6 +51,8 @@ const isCount = (x: unknown): x is Count => x === 'wdh' || x === 'sek' || x === 
 const num = (x: unknown, lo: number, hi: number): number | undefined => (typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi ? Math.round(x * 10) / 10 : undefined);
 /** Höchstwerte: lieber nichts als Unsinn */
 export const MAX = { wdh: 9999, sek: 36000, kg: 1000, sets: 20, min: 1440 } as const;
+/** A413: Übungsbeschreibung darf länger sein (vorher 600 Zeichen „kurze Anleitung“) */
+export const HOW_MAX = 2000;
 
 function cleanEx(x: unknown): Exercise | null {
   if (!isObj(x) || typeof x.id !== 'string') return null;
@@ -60,7 +62,7 @@ function cleanEx(x: unknown): Exercise | null {
   if (x.kg === true) e.kg = true;
   if (x.side === true) e.side = true;
   for (const k of ['band', 'goal', 'group'] as const) { const v = str(x[k], 60); if (v) e[k] = v; }
-  const how = str(x.how, 600); if (how) e.how = how;
+  const how = str(x.how, HOW_MAX); if (how) e.how = how;
   if (x.off === true) e.off = true;
   if (isObj(x.swap) && typeof x.swap.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.swap.day)) { const w = x.swap as Record<string, unknown>; e.swap = { day: x.swap.day as string, ...(typeof w.by === 'string' ? { by: w.by } : {}), ...(typeof w.of === 'string' ? { of: w.of } : {}) }; }
   return e;
@@ -240,4 +242,43 @@ export function replaceEx(p: P, plan: Plan, ex: string, name: string, day: strin
   const rest = plan.ex.filter((e) => e.id !== ex);
   rest.splice(i, 0, nu);
   return { ...plan, ex: [...rest.filter((e) => !e.off), ...rest.filter((e) => e.off), { ...old, off: true, swap: { by: nu.id, day } }] };
+}
+
+// ---------------------------------------------------------------- A413 (Enrico 20.12. 12:11): Training wie auf dem Blatt – sortieren, Gewicht, Hilfsmittel, Beschreibung
+/** Band oder Hilfsmittel nie zweimal tippen: erst die dieser Übung (neueste zuerst), dann aus anderen Trainings, dann aus den Plänen – jedes einmal */
+export function bandsOf(p: P, ex: string, max = 6): string[] {
+  const seen = new Set<string>(); const out: string[] = [];
+  const add = (v?: string) => { const t = v?.trim(); if (!t || seen.has(low(t)) || out.length >= max) return; seen.add(low(t)); out.push(t); };
+  const ss = sessionsOf(p).slice().reverse();
+  for (const s of ss) for (const d of s.done) if (d.ex === ex) add(d.band);
+  for (const s of ss) for (const d of s.done) add(d.band);
+  for (const pl of newestFirst(p)) for (const e of pl.ex) add(e.band);
+  return out;
+}
+/** Reihenfolge und Gruppen der sichtbaren Übungen – gleich heißt: im Training nichts umsortiert */
+export const orderKey = (plan: Plan): string => shownEx(plan).map((e) => `${e.id}|${e.group ?? ''}`).join(',');
+/** Reihenfolge aus dem Training in den gespeicherten Plan: nur Stelle und Gruppe ändern sich, alle anderen Felder bleiben wie gespeichert */
+export function takeOrder(stored: Plan, local: Plan): Plan {
+  const by = new Map(stored.ex.map((e) => [e.id, e])); const out: Exercise[] = [];
+  for (const e of shownEx(local)) { const x = by.get(e.id); if (!x || x.off) continue; const y: Exercise = { ...x, ...(e.group ? { group: e.group } : {}) }; if (!e.group) delete y.group; out.push(y); by.delete(e.id); }
+  return { ...stored, ex: [...out, ...[...by.values()].filter((e) => !e.off), ...stored.ex.filter((e) => e.off)] };
+}
+/** Teile einer Beschreibung: Text und Links (nur http/https), damit Links anklickbar sind, ohne HTML zu bauen */
+export function howParts(t: string): { text: string; url?: true }[] {
+  const out: { text: string; url?: true }[] = []; const re = /https?:\/\/[^\s<>"]+/g; let at = 0; let m: RegExpExecArray | null;
+  while ((m = re.exec(t))) { const u = m[0].replace(/[.,;:!?)]+$/, ''); if (m.index > at) out.push({ text: t.slice(at, m.index) }); out.push({ text: u, url: true }); at = m.index + u.length; re.lastIndex = at; }
+  if (at < t.length) out.push({ text: t.slice(at) });
+  return out;
+}
+
+/**
+ * A413 (Enrico 20.12. 12:31 „Wenn der Name geändert wurde, soll das auch überall in der Eintragungshistorie der neue Name sein“):
+ * Plan speichern und den neuen Namen in alle Trainings dieses Plans übernehmen. Nur der Name – Übungen und Werte bleiben, wie sie damals waren.
+ */
+export function putPlanNamed<X extends P>(p: X, plan: Plan): X {
+  const name = plan.name.trim(); const q = putPlan(p, plan);
+  if (!name) return q;
+  const l = q.train?.sessions ?? [];
+  if (!l.some((s) => s.plan === plan.id && !s.gone && s.planName !== name)) return q;
+  return withTrain(q, { ...q.train, sessions: l.map((s) => (s.plan === plan.id && !s.gone && s.planName !== name ? stamp({ ...s, planName: name }) : s)) });
 }

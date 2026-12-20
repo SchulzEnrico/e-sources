@@ -18,7 +18,7 @@ describe('A400 Seite „Training“ (Enrico 19.12. 18:32)', () => {
   });
   it('Liste und Tabelle direkt auf der Seite, Unteransichten als Fenster mit Rückweg zur Seite', () => {
     expect(train).toContain('export function TrainPage(');
-    expect(train).toContain('<PlanGrid profile={p} plan={shown.id} />');
+    expect(train).toContain('<PlanGrid profile={p} plan={shown.id} onSession={props.onSession} />'); // A413: Tag antippen ändert das Training
     expect(train).not.toContain('function TrainTable(');
     expect(train).toMatch(/export type TrainView = \{ k: 'edit'; plan: string \} \| \{ k: 'today'; plan: string; session\?: T\.Session \} \| \{ k: 'take' \};/);
     expect(train).toContain('onDone={(plan) => props.onPage(plan)}');

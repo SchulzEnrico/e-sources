@@ -34,7 +34,7 @@ describe('A412 Suche: Zurück und Esc', () => {
     expect(app).toMatch(/from\?: 'help' \| 'find'/);
   });
   it('Esc im Suchfeld löscht das Suchwort nicht', () => {
-    expect(search).toMatch(/e\.key === 'Escape'\) e\.preventDefault\(\)/);
+    expect(search).toMatch(/e\.key === 'Escape'\) \{ e\.preventDefault\(\); props\.onClose\(\); \}/); // A413: schließt danach selbst
   });
 });
 describe('A412 Kasten beim Befinden', () => {

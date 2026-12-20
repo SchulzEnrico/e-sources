@@ -38,7 +38,7 @@ function valueOf(r: Row, mmol?: boolean): { v: number; v2?: number } | null {
 export const SHORT_BTN = 'Einfügen';
 export const HEALTH = 'Werte aus Health';
 export const GET_BTN = 'Werte aus Health holen';
-/** A388: Kurzbefehl „ES-zen Werte“ starten; beim Zurückkommen öffnet App.tsx „Werte aus Health“ von selbst */
+/** A388: Kurzbefehl „ES-zen-Werte“ starten; beim Zurückkommen öffnet App.tsx „Werte aus Health“ von selbst */
 export function runShortcut() { markPending(Date.now()); window.location.href = shortcutUrl(); }
 
 /**

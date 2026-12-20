@@ -120,7 +120,7 @@ describe('A396 B12 und Schutzregeln', () => {
     expect(D.cleanProfile(JSON.parse(JSON.stringify(p)))!.move).toMatchObject({ kraft: 2 });
   });
   it('Training: blasses Rad sagt dem Bildschirmleser „noch nicht gezählt“', () => {
-    expect(trainUi).toContain('aria-describedby={!x && d ? `pend-${e.id}` : undefined}'); expect(trainUi).toContain('noch nicht gezählt');
+    expect(trainUi).toContain('aria-describedby={pending ? `pend-${e.id}` : undefined}'); expect(trainUi).toContain("const pending = !x?.v.length && !!d && e.count !== 'ok';"); expect(trainUi).toContain('noch nicht gezählt');
   });
   it('Profil löschen zählt alle Tage mit Einträgen', () => {
     const p = prof({ base: { weights: [{ day: T, kg: 80 }] }, train: { sessions: [sess(D.addDays(T, -1))] } } as Partial<D.Profile>);

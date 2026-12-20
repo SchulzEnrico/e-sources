@@ -71,7 +71,7 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
   if (!M.medsOk(p)) return (
     <section className="consent" aria-label="Einwilligung für den Bereich Medikamente" id="arzt-meds">
       <h3>Medikamente</h3>
-      <p>Hier legst du deinen Einnahmeplan an: was, wie viel, wann und von welcher Praxis. Im Reiter „Oft genutzt“ am rechten Rand hakst du jede Einnahme mit einem Tippen ab. Unter „Etwas genommen“ trägst du auch ein, was du ohne Plan oder nur einmal nimmst, zum Beispiel Schmerzmittel, Schlafmittel oder Nasenspray.</p>
+      <p>Hier legst du deinen Einnahmeplan an: was, wie viel, wann und von welcher Praxis. Über den Knopf „Oft genutzt“ oben auf der Seite „Eintragen“ hakst du jede Einnahme mit einem Tippen ab. Unter „Etwas genommen“ trägst du auch ein, was du ohne Plan oder nur einmal nimmst, zum Beispiel Schmerzmittel, Schlafmittel oder Nasenspray.</p>
       {p.meds?.ok && <p className="hint hint--left">Der Text ist ergänzt, deshalb fragt ES-zen noch einmal. Deine Einträge bleiben.</p>}
       <p>Das sind besonders geschützte Gesundheitsdaten. Deshalb braucht ES-zen vorher dein Ja, getrennt von den Gewohnheiten.</p>
       <ul className="plain">
@@ -325,7 +325,7 @@ export function MedDay({ profile: p, day, today }: { profile: D.Profile; day: st
       <h3>Medikamente</h3>
       <ul className="rows">
         {l.map((r) => (
-          <li key={`${r.med.id}-${r.slot ?? 'b'}`} className="row medday__row">
+          <li key={`${r.med.id}-${r.slot ?? 'b'}`} className="row medday__row" data-medrow={r.med.id} data-slot={r.slot ?? ''}>
             <span className="row__time">{r.slot ?? 'Bedarf'}</span>
             <span className="row__what"><b>{[r.med.name, r.med.strength].filter(Boolean).join(' ')}</b><small>{[r.med.dose, r.slot && !r.take && (day < today || (day === today && r.slot < nowT)) ? 'nicht abgehakt' : ''].filter(Boolean).join(' · ')}</small></span>
             {/* A394 (Enrico 19.12. 12:42 „Warum sind da immer diese zurück Pfeile, oder das Zurück?“): abgehakt bleibt der Knopf als „✓ Genommen 11:01“ stehen, nochmal tippen hakt ab; bei Bedarf jede Einnahme als „11:05 ✕“ */}

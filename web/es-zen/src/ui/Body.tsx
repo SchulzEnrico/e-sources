@@ -10,6 +10,7 @@ import * as V from '../model/vitals';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
 import { PinMark, pinSay } from './Often';
+import { useHold } from './TileMenu';
 import { Chips, Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 
@@ -17,7 +18,7 @@ const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.edi
 const setBody = (id: string, b: Partial<V.Body>) => edit(id, (p) => { const body = Object.fromEntries(Object.entries({ ...p.body, ...b }).filter(([, v]) => v !== undefined)) as V.Body; return { ...p, body: Object.keys(body).length ? body : undefined }; });
 const when = (d: string, today: string) => (d === today ? 'heute' : D.dayName(d, today, false));
 
-export function BodyTiles(props: { profile: D.Profile; today: string; day: string; onOpen: (k: V.VitalId | 'gewicht') => void; onSetup: () => void; /** A375 (M8): Medikamente und ärztliche Empfehlungen */ onArzt?: () => void; /** A386: Werte aus Screenshot oder Foto */ onScan?: () => void; /** A388: Werte aus Health (Kurzbefehl), auf gleicher Ebene */ onHealth?: () => void }) {
+export function BodyTiles(props: { profile: D.Profile; today: string; day: string; onOpen: (k: V.VitalId | 'gewicht') => void; onSetup: () => void; /** A375 (M8): Medikamente und ärztliche Empfehlungen */ onArzt?: () => void; /** A386: Werte aus Screenshot oder Foto */ onScan?: () => void; /** A388: Werte aus Health (Kurzbefehl), auf gleicher Ebene */ onHealth?: () => void; /** A427: Kachel-Menü (lange drücken, Rechtsklick) */ onMenu?: (k: V.VitalId | 'gewicht') => void }) {
   const { profile: p, today } = props;
   const last = (k: V.VitalId | 'gewicht'): string => {
     if (k === 'gewicht') { const w = p.base.weights.at(-1); return w ? `${de(w.kg)} kg, ${when(w.day, today)}` : ''; }
@@ -27,7 +28,7 @@ export function BodyTiles(props: { profile: D.Profile; today: string; day: strin
   return (
     <>
       <div className="tiles tiles--body" role="group" aria-label="Kacheln Körper">
-        {list.map((k) => { const on = O.isPinned(p, `v:${k}`); return <button key={k} type="button" className="tile" data-fb="Kachel Körper" onClick={() => props.onOpen(k)}>{k === 'gewicht' ? 'Gewicht' : V.kindOf(k).name}<small>{last(k) || 'noch kein Wert'}</small><PinMark on={on} />{on && <span className="sr">{pinSay(true)}</span>}</button>; })}
+        {list.map((k) => <BodyTile key={k} k={k} on={O.isPinned(p, `v:${k}`)} last={last(k)} onOpen={() => props.onOpen(k)} onMenu={props.onMenu && (() => props.onMenu!(k))} />)}
       </div>
       {!list.length && <p className="hint">Wähle unten aus, welche Werte du messen kannst.</p>}
       <div className="adds" role="group" aria-label="Körperwerte einstellen">
@@ -39,6 +40,12 @@ export function BodyTiles(props: { profile: D.Profile; today: string; day: strin
     </>
   );
 }
+
+function BodyTile(props: { k: V.VitalId | 'gewicht'; on: boolean; last: string; onOpen: () => void; onMenu?: () => void }) {
+  const hold = useHold(props.onMenu, props.onOpen);
+  return <button type="button" className="tile" data-fb="Kachel Körper" {...hold}>{bodyName(props.k)}<small>{props.last || 'noch kein Wert'}</small><PinMark on={props.on} />{props.on && <span className="sr">{pinSay(true)}</span>}</button>;
+}
+export const bodyName = (k: V.VitalId | 'gewicht'): string => (k === 'gewicht' ? 'Gewicht' : V.kindOf(k).name);
 
 /** Wert einordnen: Text, Quelle und immer der Hinweis auf die Praxis (K6) */
 function Rated(props: { r: V.Rating | null; kind: V.Kind; hidden: string }) {

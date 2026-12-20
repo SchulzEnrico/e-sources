@@ -10,20 +10,23 @@ import * as W from '../model/work';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
 import { PinMark, pinSay } from './Often';
+import { useHold } from './TileMenu';
 import { Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const PAUSES = [...range(0, 120, 5), ...range(135, 300, 15)];
 
-export function WorkTiles(props: { profile: D.Profile; day: string; today: string; onWork: () => void; onSleep: () => void; onSetup: () => void }) {
+export function WorkTiles(props: { profile: D.Profile; day: string; today: string; onWork: () => void; onSleep: () => void; onSetup: () => void; /** A427: Kachel-Menü (lange drücken, Rechtsklick) */ onMenu?: (key: 'w:arbeit' | 't:schlaf') => void }) {
   const { profile: p, day } = props; const x = W.workDay(p, day); const w = W.workWeek(p, day);
   const slept = p.entries.filter((e) => e.sleep && e.day === day).reduce((a, e) => a + D.sleepMinutes(e.sleep!), 0); const on = day === props.today ? 'heute' : D.dayName(day, props.today, false);
+  const work = useHold(props.onMenu && (() => props.onMenu!('w:arbeit')), props.onWork);
+  const sleep = useHold(props.onMenu && (() => props.onMenu!('t:schlaf')), props.onSleep);
   return (
     <>
       <div className="tiles tiles--body" role="group" aria-label="Kacheln Arbeit und Erholung">
-        <button type="button" className="tile" data-fb="Kachel Arbeitszeit" onClick={props.onWork}>Arbeitszeit<small>{x ? `${D.hours(x.worked)}, ${on}` : 'mit Pause'}</small><PinMark on={O.isPinned(p, 'w:arbeit')} />{O.isPinned(p, 'w:arbeit') && <span className="sr">{pinSay(true)}</span>}</button>
-        <button type="button" className="tile" data-fb="Kachel Schlaf" onClick={props.onSleep}>Schlaf<small>{slept ? `${D.hours(slept)}, ${on}` : 'zu Bett und auf'}</small><PinMark on={O.isPinned(p, 't:schlaf')} />{O.isPinned(p, 't:schlaf') && <span className="sr">{pinSay(true)}</span>}</button>
+        <button type="button" className="tile" data-fb="Kachel Arbeitszeit" {...work}>Arbeitszeit<small>{x ? `${D.hours(x.worked)}, ${on}` : 'mit Pause'}</small><PinMark on={O.isPinned(p, 'w:arbeit')} />{O.isPinned(p, 'w:arbeit') && <span className="sr">{pinSay(true)}</span>}</button>
+        <button type="button" className="tile" data-fb="Kachel Schlaf" {...sleep}>Schlaf<small>{slept ? `${D.hours(slept)}, ${on}` : 'zu Bett und auf'}</small><PinMark on={O.isPinned(p, 't:schlaf')} />{O.isPinned(p, 't:schlaf') && <span className="sr">{pinSay(true)}</span>}</button>
       </div>
       {w.days > 0 && <p className="hint">In 7 Tagen: {D.hours(w.worked)} Arbeit an {w.days} {w.days === 1 ? 'Tag' : 'Tagen'}</p>}
       <div className="adds" role="group" aria-label="Arbeit und Erholung einstellen">

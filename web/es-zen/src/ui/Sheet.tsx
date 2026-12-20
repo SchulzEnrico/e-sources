@@ -12,7 +12,10 @@ export function Sheet(props: { title: string; sub?: string; onClose: () => void;
     const d = ref.current!;
     if (!d.open) d.showModal();
     d.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); // z. B. das Rad „Menge“ statt X
-    return () => d.close();
+    // A427 (Enrico 19:26 „an das x zum Schließen kommt man nicht dran … Am Besten bleibt der Header der Anwendung auch bestehen“): Fenster an der Seite beginnt unter dem Kopf der App
+    const top = () => { if (!props.side) return; const h = document.querySelector('.pad__head--main')?.getBoundingClientRect().bottom ?? 0; d.style.setProperty('--top', `${Math.max(0, Math.round(h))}px`); };
+    top(); window.addEventListener('resize', top);
+    return () => { window.removeEventListener('resize', top); d.close(); };
   }, []);
   return (
     <dialog

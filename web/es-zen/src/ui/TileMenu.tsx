@@ -1,5 +1,5 @@
 /** A353 (Enrico 16:51): Lange drücken auf eine Kachel – Menü mit Anpassen, Verschieben, Entfernen. Auch Rechtsklick und Kontextmenü-Taste. */
-import { type PointerEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { poolById } from '../model/pool';
@@ -13,26 +13,53 @@ import * as O from '../model/often';
 import { PinMark, pinSay } from './Often';
 
 const HOLD_MS = 480;
-export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: () => void; /** A425 (O8): in „Oft genutzt“ angeheftet */ pinned?: boolean }) {
+/**
+ * A427: Langes Drücken, Rechtsklick, Kontextmenü-Taste und Shift+F10 öffnen das Kachel-Menü – ein Baustein für alle Kacheln
+ * (eigene Kacheln, Körper, Arbeit und Erholung). `onClick` öffnet nur, wenn nicht gerade lange gedrückt wurde.
+ */
+export function useHold(onMenu: (() => void) | undefined, onOpen: () => void) {
   const t = useRef(0);
   const at = useRef<[number, number]>([0, 0]);
   const held = useRef(false);
   const stop = () => window.clearTimeout(t.current);
   const down = (e: PointerEvent) => {
     held.current = false;
-    if (!props.onMenu || e.button !== 0) return;
+    if (!onMenu || e.button !== 0) return;
     at.current = [e.clientX, e.clientY];
     stop();
-    t.current = window.setTimeout(() => { held.current = true; navigator.vibrate?.(10); props.onMenu!(); }, HOLD_MS);
+    t.current = window.setTimeout(() => { held.current = true; navigator.vibrate?.(10); onMenu(); }, HOLD_MS);
   };
+  return {
+    'aria-haspopup': onMenu ? ('dialog' as const) : undefined,
+    onPointerDown: down, onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+    onPointerMove: (e: PointerEvent) => { if (Math.hypot(e.clientX - at.current[0], e.clientY - at.current[1]) > 10) stop(); },
+    onContextMenu: (e: MouseEvent) => { if (!onMenu) return; e.preventDefault(); stop(); if (!held.current) { held.current = true; onMenu(); } },
+    onKeyDown: (e: KeyboardEvent) => { held.current = false; if (onMenu && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); onMenu(); } },
+    onClick: (e: MouseEvent) => { if (held.current && e.detail !== 0) { held.current = false; return; } held.current = false; onOpen(); },
+  };
+}
+
+export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: () => void; /** A425 (O8): in „Oft genutzt“ angeheftet */ pinned?: boolean }) {
+  const hold = useHold(props.onMenu, props.onOpen);
   return (
-    <button type="button" className="tile" data-fb="Kachel" aria-haspopup={props.onMenu ? 'dialog' : undefined} onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
-      onPointerMove={(e) => { if (Math.hypot(e.clientX - at.current[0], e.clientY - at.current[1]) > 10) stop(); }}
-      onContextMenu={(e) => { if (!props.onMenu) return; e.preventDefault(); stop(); if (!held.current) { held.current = true; props.onMenu(); } }}
-      onKeyDown={(e) => { held.current = false; if (props.onMenu && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); props.onMenu(); } }}
-      onClick={(e) => { if (held.current && e.detail !== 0) { held.current = false; return; } held.current = false; props.onOpen(); }}>
+    <button type="button" className="tile" data-fb="Kachel" {...hold}>
       {props.tile.name}<PinMark on={!!props.pinned} />{props.pinned && <span className="sr">{pinSay(true)}</span>}
     </button>
+  );
+}
+
+/**
+ * A427 (Offen aus A426): Kachel-Menü für feste Kacheln (Körper, Arbeit und Erholung) – sie lassen sich nicht umbenennen,
+ * verschieben oder entfernen, deshalb nur Eintragen, Anheften/Lösen und bei Körperwerten „Werte auswählen“.
+ */
+export function FixedMenu(props: { profile: D.Profile; pinKey: string; title: string; sub: string; onOpen: () => void; onClose: () => void; /** Körper: welche Werte als Kachel stehen */ onSetup?: () => void }) {
+  const on = O.isPinned(props.profile, props.pinKey);
+  return (
+    <Sheet place="Kachel-Menü" title={props.title} sub={props.sub} onClose={props.onClose}>
+      <button type="button" className="btn btn--wide" onClick={props.onOpen}><Icon name="plus" size={18} /> Eintragen</button>
+      <button type="button" className="btn btn--wide" aria-pressed={on} onClick={() => update((s) => D.editProfile(s, props.profile.id, (x) => O.togglePin(x, props.pinKey)))}><Icon name="pin" size={18} /> {on ? 'In „Oft genutzt“ angeheftet – lösen' : 'In „Oft genutzt“ anheften'}</button>
+      {props.onSetup && <button type="button" className="btn btn--wide" onClick={props.onSetup}><Icon name="pulse" size={18} /> <span>Werte auswählen<small className="soft">Welche Körperwerte hier als Kachel stehen</small></span></button>}
+    </Sheet>
   );
 }
 

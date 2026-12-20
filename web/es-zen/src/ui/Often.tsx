@@ -17,11 +17,14 @@ import { Sheet } from './Sheet';
 const SAID_MS = 2000;
 export const OFTEN_KEY = 'KeyO';
 
-/** O2: Reiter am rechten Rand, auf jeder Seite; Alt/⌥+O öffnet ihn auch */
-export function OftenTab(props: { open: boolean; onOpen: () => void }) {
+/**
+ * O2, A427 (Enrico 20.12. 19:26 „Der Reiter da an der Seite gefällt mir nicht. Er macht auch das Fenster kleiner. mach mal irgendwo auf den Startbildschirm einen neuen Button“):
+ * Knopf oben auf der Seite „Eintragen“ statt Reiter am Rand; Alt/⌥+O öffnet weiter von überall. `id="often-tab"` bleibt Rückweg für den Fokus.
+ */
+export function OftenButton(props: { open: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className="often-tab" id="often-tab" data-fb="Reiter Oft genutzt" aria-haspopup="dialog" aria-expanded={props.open} title="Oft genutzt (Alt/⌥+O)" onClick={props.onOpen}>
-      <Icon name="pin" size={16} /><span>Oft genutzt</span>
+    <button type="button" className="add often-open" id="often-tab" data-fb="Knopf Oft genutzt" aria-haspopup="dialog" aria-expanded={props.open} title="Oft genutzt (Alt/⌥+O)" onClick={props.onOpen}>
+      <Icon name="pin" size={22} /><span><b>Oft genutzt</b><small>Angeheftetes, Häufiges und der Medikamenten-Plan mit einem Tippen</small></span>
     </button>
   );
 }
@@ -33,12 +36,12 @@ export const pinSay = (on: boolean): string => (on ? ', angeheftet' : '');
 
 type Said = { key: string; text: string; undo?: () => void } | null;
 
-export function OftenSheet(props: { profile: D.Profile; today: string; /** gerade eingetragen (Schnelleintrag, O9) */ said?: string; /** A426: ohne Eintrag geschlossen – Fokus zurück auf diese Kachel */ back?: string; /** A425 (Enrico 18:28): Medikamenten-Plan des Tages mit „Genommen“ – stand vorher in der Tagesansicht */ plan?: React.ReactNode; onOpen: (key: string) => void; onClose: () => void }) {
+export function OftenSheet(props: { profile: D.Profile; today: string; /** gerade eingetragen (Schnelleintrag, O9) */ said?: string; /** A426: ohne Eintrag geschlossen – Fokus zurück auf diese Kachel */ back?: string; /** A427: aus der Zeile „aus dem Plan“ geöffnet – Fokus auf dieses Mittel im Plan oben (Kennung, Uhrzeit) */ med?: { id: string; slot?: string }; /** A425 (Enrico 18:28): Medikamenten-Plan des Tages mit „Genommen“ – stand vorher in der Tagesansicht */ plan?: React.ReactNode; onOpen: (key: string) => void; onClose: () => void }) {
   const p = props.profile; const o = O.oftenOf(p, props.today);
   const [said, setSaid] = useState<Said>(props.said ? { key: props.said, text: 'Eingetragen' } : null);
   const t = useRef(0);
   const say = (x: Said) => { setSaid(x); window.clearTimeout(t.current); if (x) t.current = window.setTimeout(() => setSaid(null), SAID_MS); };
-  useEffect(() => { if (props.said) { say({ key: props.said, text: 'Eingetragen' }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.said!)}"] .often__tile`)?.focus(), 30); } else if (props.back) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.back!)}"] .often__tile`)?.focus(), 30); return () => window.clearTimeout(t.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (props.said) { say({ key: props.said, text: 'Eingetragen' }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.said!)}"] .often__tile`)?.focus(), 30); } else if (props.med) window.setTimeout(() => { const rows = [...document.querySelectorAll<HTMLElement>(`[data-medrow="${CSS.escape(props.med!.id)}"]`)]; (rows.find((r) => r.dataset.slot === (props.med!.slot ?? '')) ?? rows[0])?.querySelector<HTMLElement>('.btn--take')?.focus(); }, 30); else if (props.back) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.back!)}"] .often__tile`)?.focus(), 30); return () => window.clearTimeout(t.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const edit = (f: (x: D.Profile) => D.Profile) => update((s) => D.editProfile(s, p.id, f));
   const head = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
   const shownPins = o.pinned.map((x) => x.key);

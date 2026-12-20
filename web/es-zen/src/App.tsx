@@ -69,7 +69,7 @@ type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit' | 'medikamente';
 const MEDS_AREA: { id: Area; name: string }[] = MEDS_PAGE ? [{ id: 'medikamente', name: 'Medikamente' }] : [];
 const AREAS: { id: Area; name: string }[] = [...CATS.flatMap((c) => (c.id === 'trinken' ? [c, ...MEDS_AREA] : [c])), { id: 'koerper', name: 'Körper' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'gewohnheit', name: 'Gewohnheiten' }];
 /** A373 (F3): Ringe zum Soll klein bei den Kacheln des Bereichs */
-const SOLL_AT: Partial<Record<Area, SollId[]>> = { essen: ['essen', 'eiweiss', 'kh', 'ballast', 'salz'], trinken: ['trinken'], befinden: ['schlaf'], bewegung: ['bewegung', 'kraft', 'strecke', 'ruhe'], arbeit: ['arbeit'], gewohnheit: ['alk', 'koff'] };
+const SOLL_AT: Partial<Record<Area, SollId[]>> = { essen: ['essen', 'eiweiss', 'kh', 'fett', 'ballast', 'salz'], trinken: ['trinken'], befinden: ['schlaf'], bewegung: ['bewegung', 'kraft', 'strecke', 'ruhe'], arbeit: ['arbeit'], gewohnheit: ['alk', 'koff'] };
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {

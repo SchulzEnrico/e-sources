@@ -2,7 +2,7 @@
  * A373 (Doc A372, F6 und F10): was zum Soll im Profil steht. Eigenes Modul ohne Abhängigkeiten, damit `data.ts`, `aims.ts` und `soll.ts`
  * es gleichermaßen nutzen können. Ärztlich Festgelegtes geht immer vor – auch außerhalb der Rasten und auch als Höchstwert.
  */
-export const SOLL_IDS = ['trinken', 'bewegung', 'essen', 'ruhe', 'books', 'koff', 'alk', 'arbeit', 'ballast', 'salz', 'eiweiss', 'schlaf', 'kcal', 'gewicht', 'kraft', 'strecke', 'kh'] as const; // A396 (Stufe 4): Kräftigen, Strecke
+export const SOLL_IDS = ['trinken', 'bewegung', 'essen', 'ruhe', 'books', 'koff', 'alk', 'arbeit', 'ballast', 'salz', 'eiweiss', 'schlaf', 'kcal', 'gewicht', 'kraft', 'strecke', 'kh', 'fett'] as const; // A396 (Stufe 4): Kräftigen, Strecke
 export type SollId = (typeof SOLL_IDS)[number];
 /** Ärztlich festgelegt: Wert in der Einheit des Bereichs (ml, Min., mg, g, Min. Arbeit), Mindest- oder Höchstwert, seit wann, freiwilliger Vermerk */
 export interface Arzt { v: number; max?: true; day: string; note?: string; /** A375 (M11): Kennung aus „Meine Praxen“ */ praxis?: string; /** frühere Angaben, gültig bis `until` */ was?: OldArzt[]; /** Widerspruch zweier Praxen geklärt */ clear?: true }

@@ -189,10 +189,15 @@ export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fu
 /**
  * A404 (Enrico 19.12. 20:04): Kacheln bekommen eine Akzentfarbe (ohne Rot – Rot heißt nie etwas bei Medikamenten).
  * A405 (Enrico 19.12. 20:28 „Bei den Medikamenten sollen es eine Farbe je Art sein“): fest je Art statt je Mittel – gleiche Art,
- * gleiche Farbe, überall gleich (Kachel, Punkt in „Deine Kacheln“). Die Farbe sagt nichts über Wirkung oder Risiko.
+ * gleiche Farbe, überall gleich (Kachel, Punkt in „Deine Kacheln“).
+ * A407 (Enrico 20.12. 06:57 „Schlafmittel und Opiate usw sollten alle eine rote Akzentfarbe haben. nicht alle gleich rot, aber rot“):
+ * die Arten, die abhängig machen können (`RED_GROUPS`, dieselben wie `RISKY` in good.ts), je ein eigener Rotton – als Erkennungszeichen
+ * auf Kachel, Punkt und „Farbe = Art:“. Nie auf Ringen, Einordnung oder Einträgen (Schutzregel Doc A362 „kein Rot“ bleibt dort),
+ * nie die Akzentfarbe Portfolio-Rot. Alle übrigen Arten ohne Rot.
  */
+export const RED_GROUPS: readonly MedGroup[] = ['benzo', 'opi', 'kombi'];
 export const GROUP_COLORS: Record<MedGroup, string> = {
-  med: '#66afe1', schmerz: '#ecb85c', kombi: '#e28a5b', opi: '#b064a6', benzo: '#7f8fd0', nase: '#4fb8b0', erg: '#64a970', homoe: '#c8ccd6',
+  med: '#66afe1', schmerz: '#ecb85c', kombi: '#b5473f', opi: '#de3b4b', benzo: '#ec7f8c', nase: '#4fb8b0', erg: '#64a970', homoe: '#c8ccd6',
 };
 export const TILE_COLORS = Object.values(GROUP_COLORS);
 export const groupColor = (g: string | undefined): string => GROUP_COLORS[(g ?? 'med') as MedGroup] ?? GROUP_COLORS.med;

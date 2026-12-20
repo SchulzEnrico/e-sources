@@ -29,7 +29,7 @@ describe('A404 Wofür an der eigenen Kachel', () => {
 });
 
 describe('A405 Akzentfarbe je Art (Enrico 19.12. 20:28)', () => {
-  it('gleiche Art gleiche Farbe, andere Art andere Farbe, nie Rot', () => {
+  it('gleiche Art gleiche Farbe, andere Art andere Farbe, nie Portfolio-Rot (Rot nur für abhängig machende Arten, A407)', () => {
     const p = { ...withOk(), meds: { ok: { at: 1, v: M.MED_CONSENT }, tiles: [tile('a', 1), tile('b', 2), tile('c', 3, { group: 'benzo' })] } } as D.Profile;
     const c = M.tileColors(p); expect(c.get('a')).toBe(c.get('b')); expect(c.get('c')).not.toBe(c.get('a'));
     expect(new Set(Object.values(M.GROUP_COLORS)).size).toBe(M.MED_GROUPS.length);

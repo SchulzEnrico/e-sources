@@ -1,7 +1,7 @@
 /**
  * A400 (F-282, Doc A399 MB1–MB3, MB7): Seite „Medikamente“ im Rad „Was möchtest du eintragen?“ – Kacheln für die Mittel aus dem Plan
  * und „Etwas genommen“ für alles ohne Plan, mit „Zuletzt genommen“ (✕, Rückgängig 2 s am Ort). Noch hinter `MEDS_PAGE` (MB10).
- * ES-zen erklärt oder bewertet nie, wofür ein Mittel ist; kein Rot, kein Vorwurf. Die Warnung beim Mischen liest beide Stellen.
+ * ES-zen erklärt oder bewertet nie, wofür ein Mittel ist; kein Vorwurf. Rot nur als Farbe der Art auf Kachel, Punkt und „Farbe = Art:“ (A407, `RED_GROUPS`). Die Warnung beim Mischen liest beide Stellen.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
@@ -27,7 +27,7 @@ export type OnceSeed = Partial<Pick<M.Once, 'group' | 'name' | 'str' | 'dose' | 
 export function MedTiles(props: { state: D.State; profile: D.Profile; day: string; today: string; onOnce: (seed: OnceSeed) => void; onPlan: () => void; onPrivacy: () => void; onHelp: () => void; onTests: () => void }) {
   const p = props.profile;
   if (!M.medsOk(p)) return <MedsPart profile={p} today={props.today} onPrivacy={props.onPrivacy} />;
-  const plan = M.medsOf(p).filter((m) => M.activeOn(m, props.today)); const own: M.OnceTile[] = [...M.tilesOfMeds(p), ...M.movableOf(p, H.isPresetTile).tiles.map((x) => ({ id: x.id, group: x.group as M.MedGroup, name: x.name, created: 0 }))]; // noch nicht umgezogene eigene Kacheln stehen auch hier (MB9)
+  const plan = M.medsOf(p).filter((m) => M.activeOn(m, props.today)); const own: M.OnceTile[] = [...M.tilesOfMeds(p), ...M.movableOf(p, H.isPresetTile).tiles.map((x) => { const sp = H.fromOwnTile(x as never); return { id: x.id, group: x.group as M.MedGroup, name: sp.name || x.name, ...(sp.str ? { str: sp.str } : {}), created: 0 }; })]; // noch nicht umgezogene eigene Kacheln stehen auch hier (MB9); A407: Stärke aus dem alten Namen getrennt, damit „Für die Kachel übernehmen“ Name und Stärke einzeln ändert
   const colors = M.tileColors(p);
   return (
     <>
@@ -100,9 +100,10 @@ function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: str
   const [group, setGroup] = useState<M.MedGroup>(x.group); const [name, setName] = useState(x.name); const [str, setStr] = useState(x.str ?? ''); const [err, setErr] = useState('');
   const save = () => {
     if (!name.trim()) { setErr('Bitte einen Namen eintragen.'); document.getElementById(`tname-${x.id}`)?.focus(); return; }
-    const art = group !== x.group || name.trim() !== x.name || str.trim() !== (x.str ?? ''); let twin = false;
-    edit(props.profile.id, (y) => { const r = art ? M.editOnceTile(y, x.id, { group, name, str }) : y; if (r === 'twin') { twin = true; return y; } return M.setTileFuer(r, x.id, text.trim() ? { text, src: src || 'selbst' } : undefined); });
+    const art = group !== x.group || name.trim() !== x.name || str.trim() !== (x.str ?? ''); let twin = false; let miss = false;
+    edit(props.profile.id, (y) => { const r = art ? M.editOnceTile(y, x.id, { group, name, str }) : y; if (r === 'twin') { twin = true; return y; } if (art && r === y) { miss = true; return y; } return M.setTileFuer(r, x.id, text.trim() ? { text, src: src || 'selbst' } : undefined); });
     if (twin) { setErr(`${M.onceTitle({ name: name.trim(), str: str.trim() })} gibt es schon als Kachel.`); return; }
+    if (miss) { setErr('Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'); return; } // A407: nie „geändert ✓“ ohne Änderung
     props.onDone(art ? 'Kachel geändert ✓' : text.trim() ? 'Wofür gespeichert ✓' : f ? 'Wofür entfernt' : 'Nichts geändert');
   };
   return (
@@ -231,8 +232,9 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const apply = () => {
     if (!differs || !group) return;
     if (forPlan) { edit(p.id, (y) => M.setMedGroup(y, seed!.plan!, group)); setBase({ ...base, group }); sayTook('Art im Plan geändert ✓'); return; }
-    let twin = false; edit(p.id, (y) => { const r = M.editOnceTile(y, seed!.kachel!, { group, name, str }); if (r === 'twin') { twin = true; return y; } return r; });
+    let twin = false; let hit = false; edit(p.id, (y) => { const r = M.editOnceTile(y, seed!.kachel!, { group, name, str }); if (r === 'twin') { twin = true; return y; } hit = r !== y; return r; });
     if (twin) { sayTook(`${M.onceTitle({ name: name.trim(), str: str.trim() })} gibt es schon als Kachel`); return; }
+    if (!hit) { sayTook('Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'); return; } // A407: nie „geändert ✓“, wenn sich nichts geändert hat
     setBase({ group, name: name.trim(), str: str.trim() }); sayTook('Kachel geändert ✓');
   };
   const recent = useMemo(() => (group ? M.onceRecentOf(p, group) : []), [group, p.meds?.hidden, p.meds?.once, p.habits]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -266,6 +268,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
       {(forTile || forPlan) && <div className="tileapply" role="group" aria-label={forTile ? 'Kachel ändern' : 'Art im Plan ändern'} data-fb="Kachel ändern">
         <button type="button" className="btn" aria-disabled={!differs} onClick={apply}><Icon name="check" size={16} /> {forTile ? 'Für die Kachel übernehmen' : 'Art im Plan übernehmen'}</button> <span role="status" className="order__said">{took}</span>
         <p className="hint hint--left">{forTile ? 'Art, Name oder Stärke ändern und hier übernehmen – dann ändert sich nur die Kachel, eingetragen wird nichts.' : 'Art ändern und hier übernehmen – dann ändert sich die Art im Medikamenten-Plan, eingetragen wird nichts.'}</p>
+        {forPlan && (name.trim() !== base.name || str.trim() !== base.str) && <p className="hint hint--left" role="status">Name und Stärke eines Mittels aus dem Plan änderst du im Medikamenten-Plan, dort bleibt der Verlauf erhalten. Hier lässt sich nur die Art übernehmen.</p>}
       </div>}
       <label className="field">Menge (wenn du magst)<input value={dose} autoComplete="off" placeholder="so, wie du es nennst" onChange={(e) => setDose(e.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={rx} onChange={(e) => setRx(e.target.checked)} /> Ärztlich verordnet</label>

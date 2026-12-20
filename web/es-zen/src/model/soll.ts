@@ -71,11 +71,22 @@ export function khStd(p: D.Profile, day = D.dayKey(new Date())): Std | null {
   const v = Math.round((e.v * KH_SHARE) / 4);
   return { v, source: SOLL_SOURCES.kh, say: `Mehr als die Hälfte der Energie aus Kohlenhydraten empfehlen DGE und BfR Erwachsenen (4 kcal je g) – bei deinem Energieziel an diesem Tag (${de(Math.round(e.v))} kcal) mindestens rund ${de(v)} g.` };
 }
-/** Der Standard für ein Profil (beim Eiweiß abhängig vom Gewicht, bei Kohlenhydraten vom Energieziel des Tages) */
-export const stdOf = (p: Pick<D.Profile, 'base'> & { energy?: EnergySet; soll?: D.Profile['soll'] }, id: SollId, day?: string): Std | null => (id === 'eiweiss' ? eiweissStd(p) : id === 'kh' ? khStd(p as D.Profile, day) : STANDARDS[id] ?? null);
+/**
+ * A407 (Enrico 20.12. „Ja, wie vorgeschlagen“): Fett als Grenze – etwa 30 % der Energie (D-A-CH-Richtwert, DGE-Positionspapier
+ * Kohlenhydrate und Fett, geprüft 20.12.2026; bei hoher Aktivität bis 35 %), 9 kcal je g. „bis … g“ wie beim Salz, nie „noch … übrig“.
+ * Ohne Energieziel kein Standard – nie geraten. Zucker bekommt keinen Ring.
+ */
+export const FETT_SHARE = 0.3;
+export function fettStd(p: D.Profile, day = D.dayKey(new Date())): Std | null {
+  const e = sollOf(p, 'kcal', day); if (!e || e.max) return null;
+  const v = Math.round((e.v * FETT_SHARE) / 9);
+  return { v, max: true, source: SOLL_SOURCES.kh, say: `Etwa 30 % der Energie aus Fett ist der Richtwert der DGE für Erwachsene (9 kcal je g, bei viel körperlicher Aktivität bis 35 %) – bei deinem Energieziel an diesem Tag (${de(Math.round(e.v))} kcal) bis rund ${de(v)} g.` };
+}
+/** Der Standard für ein Profil (beim Eiweiß abhängig vom Gewicht, bei Kohlenhydraten und Fett vom Energieziel des Tages) */
+export const stdOf = (p: Pick<D.Profile, 'base'> & { energy?: EnergySet; soll?: D.Profile['soll'] }, id: SollId, day?: string): Std | null => (id === 'eiweiss' ? eiweissStd(p) : id === 'kh' ? khStd(p as D.Profile, day) : id === 'fett' ? fettStd(p as D.Profile, day) : STANDARDS[id] ?? null);
 /** Nur ärztlich festlegbar: kein Standard, kein eigenes Ziel (Stufe 2) */
 export const ARZT_ONLY: SollId[] = ENERGY_ON ? ['gewicht'] : ['kcal', 'gewicht']; // A393: Energie mit Stufe 2 (energy.ts)
-const NUT: SollId[] = ['ballast', 'salz', 'eiweiss', 'kcal', 'kh'];
+const NUT: SollId[] = ['ballast', 'salz', 'eiweiss', 'kcal', 'kh', 'fett'];
 export interface Kind { id: SollId; name: string; unit: string; show: (n: number) => string; /** Rasten fürs Eintippen beim ärztlichen Wert (nur Vorschlag) */ step: number; /** in Stunden gezeigt, gespeichert in Minuten */ clock?: true }
 const min = (n: number) => `${de(Math.round(n))} Min.`;
 export const KINDS: Kind[] = [
@@ -91,6 +102,7 @@ export const KINDS: Kind[] = [
   { id: 'salz', name: 'Salz', unit: 'g', show: (n) => `${de(Math.round(n * 10) / 10)} g`, step: 0.5 },
   { id: 'eiweiss', name: 'Eiweiß', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 5 },
   { id: 'kh', name: 'Kohlenhydrate', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 10 },
+  { id: 'fett', name: 'Fett', unit: 'g', show: (n) => `${de(Math.round(n))} g`, step: 5 },
   { id: 'schlaf', name: 'Schlaf', unit: 'Min.', show: (n) => D.hours(Math.round(n)), step: 15, clock: true },
   { id: 'kraft', name: 'Kräftigen', unit: 'Tage', show: (n) => (Math.round(n) === 1 ? '1 Tag' : `${de(Math.round(n))} Tage`), step: 1 },
   { id: 'strecke', name: 'Strecke', unit: 'km', show: (n) => `${de(Math.round(n * 10) / 10)} km`, step: 1 },

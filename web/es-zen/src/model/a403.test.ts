@@ -59,7 +59,7 @@ describe('A403 Ringe zum Soll (Enrico 19.12. 19:50)', () => {
   });
   it('Ring zeigt die Quelle nicht mehr, nur ärztlich oder dein Ziel', () => {
     expect(soll).toContain("{r.soll.from !== 'standard' && <small>{r.from}</small>}");
-    expect(app).toContain("essen: ['essen', 'eiweiss', 'kh', 'ballast', 'salz']");
+    expect(app).toContain("essen: ['essen', 'eiweiss', 'kh', 'fett', 'ballast', 'salz']"); // A407: Fett dazu (Enrico 20.12.)
   });
 });
 describe('A403 Tagesablauf (Enrico 19.12. 19:54 „oben das letzte“)', () => {

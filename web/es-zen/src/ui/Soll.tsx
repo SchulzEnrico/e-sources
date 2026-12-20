@@ -21,7 +21,7 @@ const RAD = 42; const LEN = 2 * Math.PI * RAD;
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const Src = ({ s }: { s: Source }) => <a href={s.url} target="_blank" rel="noreferrer">{s.name}</a>;
 /** Farbe je Ring wie die Bereiche (zen.css); Alkohol und Koffein wie die Gewohnheiten */
-const CLASS: Record<R.SollId, string> = { trinken: 'c-trinken', bewegung: 'c-bewegung', essen: 'c-essen', ruhe: 'c-ruhe', books: 'c-books', koff: 'c-habits', alk: 'c-habits', arbeit: 'c-arbeit', ballast: 'c-naehr', salz: 'c-naehr', eiweiss: 'c-naehr', kcal: 'c-naehr', kh: 'c-naehr', schlaf: 'c-schlaf', gewicht: 'c-gewicht', kraft: 'c-bewegung', strecke: 'c-bewegung' };
+const CLASS: Record<R.SollId, string> = { trinken: 'c-trinken', bewegung: 'c-bewegung', essen: 'c-essen', ruhe: 'c-ruhe', books: 'c-books', koff: 'c-habits', alk: 'c-habits', arbeit: 'c-arbeit', ballast: 'c-naehr', salz: 'c-naehr', eiweiss: 'c-naehr', kcal: 'c-naehr', kh: 'c-naehr', fett: 'c-naehr', schlaf: 'c-schlaf', gewicht: 'c-gewicht', kraft: 'c-bewegung', strecke: 'c-bewegung' };
 
 export function SollRing({ r, calm, named, onOpen }: { r: R.Ring; calm: boolean; /** Name dazuschreiben, wenn mehrere Ringe nebeneinander stehen */ named?: boolean; onOpen: () => void }) {
   const done = r.look === 'geschafft' || r.look === 'darueber';

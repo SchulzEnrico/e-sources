@@ -578,6 +578,12 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .tile .tile__sub { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; font-weight: 400; }
 /* A404 (Enrico 19.12. 20:04): Medikamenten-Kacheln ohne Art, mit eigener Akzentfarbe und „Wofür“ – die Farbe sagt nichts über das Mittel */
 .tile--med { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 2px solid var(--med, transparent); hyphens: manual; }
+/* A410 (Enrico 20.12. 08:05 „die Schlafmittel sind mir weiterhin nicht rot genug“): ein 2-px-Rahmen war zu schwach – abhängig machende Arten (RED_GROUPS) tönen die ganze Kachel in ihrem Rot, ohne Verlauf; Schrift bleibt --text */
+.tile--med.tile--red { border-width: 3px; background: color-mix(in srgb, var(--med) 50%, var(--btn-b)); }
+.tile--med.tile--red:active { background: color-mix(in srgb, var(--med) 60%, var(--well-b)); }
+/* hell: kräftiger, sonst wirkt Signalrot lachsfarben; Schrift schwarz, Kontrast geprüft ≥ 5:1 (dunkel ≥ 7:1) */
+[data-theme="light"] .tile--med.tile--red { background: color-mix(in srgb, var(--med) 64%, var(--btn-b)); color: #000; }
+[data-theme="light"] .tile--med.tile--red:active { background: color-mix(in srgb, var(--med) 74%, var(--well-b)); }
 .tile--med .tile__name { display: block; hyphens: auto; overflow-wrap: break-word; } /* A406: „Magne-sium“ statt „Magnesiu|m“ in 390 px – eigener Block, Lehre 213 gilt nicht */
 .tile--med .tile__fuer { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.25; hyphens: auto; overflow-wrap: break-word; } /* A405: eigener Block, deutsche Silbentrennung statt Bruch mitten im Wort */
 .order__med { flex-wrap: wrap; } .order li.order__med > span:nth-child(2) { flex: 1; min-width: 0; }
@@ -598,3 +604,17 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .artpick { margin: 0 0 10px; } .artpick > summary { cursor: pointer; font-weight: 600; padding: 6px 0; min-height: 32px; }
 .artpick__now { font-weight: 400; opacity: 0.8; } .artpick__now::before { content: '· '; }
 .artpick > .chips { margin-top: 6px; }
+
+/* A410 (Doc A409b W5): „Über dieses Mittel“ im Fenster „Etwas genommen“ */
+.about { margin: 4px 0 12px; }
+.about > summary .about__sum { color: var(--muted); font-weight: 400; }
+.about__field { margin: 10px 0; padding: 0; border: 0; }
+.about__field > legend { font-weight: 600; padding: 0; }
+.about__now { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 6px 0; list-style: none; }
+.about__item { display: inline-flex; align-items: center; gap: 6px; }
+.about__item small { color: var(--muted); font-weight: 400; }
+.about__x { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.about__x:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; }
+.about__add { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.about__add .field { flex: 1 1 200px; margin: 0; }
+.about__note { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }

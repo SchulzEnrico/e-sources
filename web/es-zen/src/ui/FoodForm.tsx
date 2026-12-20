@@ -141,7 +141,9 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   // A409 (Doc A409 K1/K3/K4, Enrico 07:46 „mach es intuitiv“): Ändern ist überall „Änderungen übernehmen“ – das Fenster bleibt offen, „Fertig“ schließt
   const stored = f ?? props.seed;
   const now = stored ? build() : null;
-  const differs = !!stored && !!now && (!f || !D.sameFood(now, f));
+  // A410: aus einer Vorlage (K4) erst rot, wenn wirklich etwas anders ist als beim Öffnen – vorher war der Knopf sofort rot umrandet
+  const opened = useRef<D.Food | null>(null); if (!opened.current && now) opened.current = now;
+  const differs = !!stored && !!now && (f ? !D.sameFood(now, f) : !D.sameFood(now, opened.current!));
   const [warn, setWarn] = useState(false);
   const apply = (): string => {
     const food = build(); if (!food) return 'Bitte die markierten Felder prüfen.';

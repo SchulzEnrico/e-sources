@@ -14,7 +14,8 @@
  * ES-zen sagt selbst nie, dass etwas hilft: Es zeigt nur, was du eingetragen hast.
  */
 import { fold } from './alias';
-import { type Exp, type Med, type MedArea, NOT_MIXED, cleanExps, cleanTags, medsOk, mergeById } from './meds';
+import { type Exp, type Med, type MedArea, type OnceTile, NOT_MIXED, cleanExps, cleanTags, medsOk, mergeById } from './meds';
+import { syncInfo } from './medInfo';
 
 export const GOOD_KINDS = [
   { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Getränk' }, { id: 'bewegung', name: 'Bewegung und Aktivität' },
@@ -26,7 +27,7 @@ export const kindName = (k: string): string => GOOD_KINDS.find((x) => x.id === k
 export const TAG_SUGGEST = ['Schlaf', 'Unruhe', 'Angst', 'Traurigkeit', 'Stress', 'Grübeln', 'Erschöpfung', 'Kopfschmerz', 'Schmerz', 'Magen', 'Einsamkeit', 'Wut'] as const;
 export const HELP = [{ id: 'ja', name: 'hat geholfen' }, { id: 'nein', name: 'eher nicht' }] as const;
 /** GT4: Arten, die abhängig machen können – nie oben, immer mit festem Satz */
-export const RISKY: readonly string[] = ['benzo', 'opi', 'kombi'];
+export const RISKY: readonly string[] = ['benzo', 'opi', 'kombi', 'gaba', 'stim']; // A410: + Pregabalin/Gabapentin, Stimulanzien
 export const RISKY_NOTE = 'Nur so, wie es verordnet ist. Bei Unsicherheit: Praxis oder Apotheke.';
 /** Steht über der Suche – ES-zen bewertet nicht */
 export const ONLY_YOURS = 'Hier steht nur, was du selbst eingetragen hast. ES-zen sagt nie, dass etwas hilft.';
@@ -53,10 +54,12 @@ export const putGood = <T extends P>(p: T, x: Good): T => {
 export const dropGood = <T extends P>(p: T, id: string): T => ({ ...p, good: pick({ ...p.good, items: (p.good?.items ?? []).map((x) => (x.id === id ? { id: x.id, name: x.name, kind: x.kind, created: x.created, changed: Date.now(), gone: true as const } : x)) }) });
 
 // ---------------------------------------------------------------- Mittel: Stichworte am Mittel, Erfahrungen im Bereich Medikamente (GT7)
-const isMed = (p: P, of: string) => !!p.meds?.list?.some((m) => m.id === of);
+// A410 (Doc A409b W4): Erfahrungen und „Hilft auch bei“ auch an eigenen Medikamenten-Kacheln
+const isMed = (p: P, of: string) => !!p.meds?.list?.some((m) => m.id === of) || !!p.meds?.tiles?.some((t) => t.id === of);
 export function setMedTags<T extends P>(p: T, med: string, tags: string[]): T {
-  if (!medsOk(p) || !p.meds?.list) return p;
-  return { ...p, meds: { ...p.meds, list: p.meds.list.map((m) => (m.id === med ? pick({ ...m, tags: cleanTags(tags), changed: Date.now() }) : m)), changed: Date.now() } };
+  if (!medsOk(p) || (!p.meds?.list && !p.meds?.tiles)) return p;
+  const put = <X extends { id: string; tags?: string[] }>(m: X): X => (m.id === med ? pick({ ...syncInfo({ ...m, tags: cleanTags(tags) }), changed: Date.now() }) : m);
+  return { ...p, meds: { ...p.meds, ...(p.meds.list ? { list: p.meds.list.map(put) } : {}), ...(p.meds.tiles ? { tiles: p.meds.tiles.map(put) } : {}), changed: Date.now() } };
 }
 
 // ---------------------------------------------------------------- Erfahrungen (beide Arten)
@@ -85,7 +88,9 @@ export function dropExp<T extends P>(p: T, of: string, id: string): T {
 // ---------------------------------------------------------------- Suche (GT2–GT5)
 export type Hit = { kind: 'good'; item: Good; exps: Exp[]; rank: 0 } | { kind: 'med'; med: Med; exps: Exp[]; rank: 1 | 2 | 3; risky: boolean };
 /** Mittel mit eigener Erfahrung oder eigenen Stichworten – nur mit Einwilligung */
-export const medsWithGood = (p: P): Med[] => (medsOk(p) ? (p.meds?.list ?? []).filter((m) => !m.gone && (m.tags?.length || expsOf(p, m.id).length)) : []);
+/** A410 (W4): eigene Kachel wie ein Mittel lesen – ohne Menge und Uhrzeit (die zeigt „Was mir guttut“ nie) */
+export const tileMed = (t: OnceTile): Med => pick({ id: t.id, name: t.name, strength: t.str, group: t.group, fuer: t.fuer, tags: t.tags, lists: t.lists, herst: t.herst, dose: '', times: [], from: '', created: t.created, changed: t.changed }) as Med;
+export const medsWithGood = (p: P): Med[] => (medsOk(p) ? [...(p.meds?.list ?? []), ...(p.meds?.tiles ?? []).map(tileMed)].filter((m) => !m.gone && (m.tags?.length || expsOf(p, m.id).length)) : []);
 export const medRank = (m: Med): 1 | 2 | 3 => (m.group && RISKY.includes(m.group) ? 3 : m.group && NOT_MIXED.includes(m.group) ? 1 : 2);
 /** Alles, wonach man in der Suche greifen kann, in fester Reihenfolge (GT5) */
 export function allHits(p: P): Hit[] {

@@ -171,5 +171,5 @@ describe('A409 K5 – Hersteller an eigener Medikamenten-Kachel', () => {
 });
 
 describe('A409 Medikamenten-Kachel ohne „Wofür“ (Enrico 20.12. 07:58 „nicht auf der Kachel … erst wenn man die Kachel öffnet“)', () => {
-  it('auf der Kachel nur Name und Stärke, „Wofür“ im geöffneten Fenster', () => { expect(med).not.toContain('tile__fuer'); expect(med).not.toContain('wofür ${srcLong(f)}'); expect(med).toContain('Wofür ({srcLong(seedFuer)}): {seedFuer.text}'); });
+  it('auf der Kachel nur Name und Stärke, „Wofür“ im geöffneten Fenster', () => { expect(med).not.toContain('tile__fuer'); expect(med).not.toContain('wofür ${srcLong(f)}'); expect(med).toContain('Indikation ({srcLong(seedFuer)}): {seedFuer.text}'); });
 });

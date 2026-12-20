@@ -121,7 +121,9 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
   const put = (x: T.Plan) => setDraft(x);
   const bare = (x: T.Plan) => JSON.stringify({ ...x, changed: undefined });
   const differs = bare(plan) !== bare(stored) && !!plan.name.trim();
-  const apply = (): string => { if (!T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id)) return 'Nicht übernommen: Plan nicht gefunden. Bitte die Seite neu laden.'; edit(p.id, (y) => T.putPlan(y, plan)); setWarn(false); return 'Plan geändert ✓'; };
+  const apply = (): string => { if (!T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id)) return 'Nicht übernommen: Plan nicht gefunden. Bitte die Seite neu laden.'; edit(p.id, (y) => T.putPlan(y, plan)); setWarn(false);
+    // A410: Entwurf = gespeicherter Stand – sonst blieb der Knopf nach „Plan geändert ✓“ rot und „Fertig“ meldete „Noch nicht übernommen“
+    const saved = T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id); if (saved) setDraft(saved); return 'Plan geändert ✓'; };
   const done = () => { if (differs) { setWarn(true); focusApply(); return; } props.onBack(); };
   const replace = (e: T.Exercise) => { const n = swapName.trim(); if (!n || n === e.name) return; put(T.replaceEx(p, plan, e.id, n, D.dayKey(new Date()))); setSwapAt(''); setSwapName(''); say(`„${e.name}“ ersetzt durch „${n}“`); };
   const setEx = (id: string, f: (e: T.Exercise) => T.Exercise) => put({ ...plan, ex: plan.ex.map((e) => (e.id === id ? f(e) : e)) });

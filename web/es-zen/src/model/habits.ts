@@ -10,7 +10,7 @@ import type { Profile } from './data';
 import { cleanSoll } from './sollData';
 import { cleanCode } from './barcode';
 
-export type GroupId = 'alk' | 'nik' | 'vape' | 'koff' | 'can' | 'schmerz' | 'kombi' | 'opi' | 'benzo' | 'nase' | 'med' | 'ghb' | 'droge' | 'eigen';
+export type GroupId = 'alk' | 'nik' | 'vape' | 'koff' | 'can' | 'schmerz' | 'kombi' | 'opi' | 'benzo' | 'nase' | 'med' | 'gaba' | 'stim' | 'antih' | 'psych' | 'husten' | 'asthma' | 'auge' | 'haut' | 'abf' | 'hormon' | 'ghb' | 'droge' | 'eigen';
 export interface Group { id: GroupId; name: string; hint: string; /** gezählt wird in … ; ohne = keine Menge */ unit?: [string, string]; max?: number; step?: number; /** Medikament: nur die Gruppe ist Pflicht (S6) */ med?: true }
 export const GROUPS: Group[] = [
   { id: 'alk', name: 'Alkohol', hint: 'Bier, Wein, Sekt, Schnaps und andere Spirituosen', unit: ['Getränk', 'Getränke'], max: 20, step: 0.5 },
@@ -24,6 +24,17 @@ export const GROUPS: Group[] = [
   { id: 'benzo', name: 'Schlaf- und Beruhigungsmittel', hint: 'zum Beispiel Diazepam, Lorazepam oder Zopiclon', med: true },
   { id: 'nase', name: 'Nasenspray', hint: 'abschwellend, zum Beispiel mit Xylometazolin', med: true },
   { id: 'med', name: 'Anderes Medikament', hint: 'alles, was oben nicht passt', med: true },
+  // A410 (Enrico 20.12. 08:18 „fehlt da sonst noch was?“, 08:21 „mach sie mit rein. Was ist mit Asthma und Flüssigen Sachen wie Hustensaft“): nur im Bereich Medikamente
+  { id: 'gaba', name: 'Pregabalin oder Gabapentin', hint: 'können abhängig machen und dämpfen', med: true },
+  { id: 'stim', name: 'Stimulanzien', hint: 'zum Beispiel Methylphenidat oder Amphetamin auf Rezept', med: true },
+  { id: 'antih', name: 'Antihistaminika', hint: 'gegen Allergie, auch rezeptfreie Schlafhilfen wie Diphenhydramin oder Doxylamin', med: true },
+  { id: 'psych', name: 'Antidepressiva oder Neuroleptika', hint: 'Psychopharmaka, manche dämpfen', med: true },
+  { id: 'husten', name: 'Husten und Erkältung', hint: 'auch Säfte und Tropfen; mit Codein oder Dihydrocodein bitte unter „Opioide“', med: true },
+  { id: 'asthma', name: 'Asthma und Inhalation', hint: 'Sprays, Pulver oder Lösung zum Inhalieren', med: true },
+  { id: 'auge', name: 'Augen- oder Ohrentropfen', hint: 'auch Salben für Auge oder Ohr', med: true },
+  { id: 'haut', name: 'Salbe oder Creme', hint: 'zum Auftragen auf die Haut, auch Gel und Pflaster', med: true },
+  { id: 'abf', name: 'Abführmittel', hint: 'Tabletten, Pulver, Saft oder Zäpfchen', med: true },
+  { id: 'hormon', name: 'Hormone', hint: 'zum Beispiel Pille, Schilddrüse oder Insulin', med: true },
   { id: 'ghb', name: 'GHB oder GBL', hint: 'auch „Liquid Ecstasy“ genannt' },
   { id: 'droge', name: 'Andere Droge', hint: 'ohne Menge, denn eine sichere gibt es nicht' },
   { id: 'eigen', name: 'Etwas anderes', hint: 'eine Gewohnheit, die du mitzählen möchtest', unit: ['Mal', 'Mal'], max: 80 },

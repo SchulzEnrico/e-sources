@@ -50,7 +50,7 @@ describe('A385 Inhalt (GT3, GT5)', () => {
     expect(x.facts[0]).toBe(S.GOOD_NOTE);
     expect(x.facts.slice(1)).toEqual([
       'Spaziergang (Bewegung und Aktivität). Hilft mir bei: Grübeln',
-      `Baldrian. Wofür (${fuerLong('packung')}): Zur Beruhigung. Hilft mir bei: Unruhe`,
+      `Baldrian. Indikation (${fuerLong('packung')}): Zur Beruhigung. Hilft mir bei: Unruhe`,
       `Zopiclon 7,5 mg. Hilft mir bei: Schlaf. ${G.RISKY_NOTE}`,
     ]);
   });

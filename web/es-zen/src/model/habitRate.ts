@@ -97,7 +97,7 @@ export function mixUses(s: S, p: D.Profile): Use[] {
 
 // ---------------------------------------------------------------- Mischen (feste Schutzregel, nicht abschaltbar)
 /** Dämpfen alle die Atmung */
-const DAMP: GroupId[] = ['alk', 'benzo', 'opi', 'ghb'];
+const DAMP: GroupId[] = ['alk', 'benzo', 'opi', 'ghb', 'gaba', 'antih', 'psych']; // A410: dämpfende Arten dazu
 export interface Mix { names: string[]; rx: boolean }
 /** Zwei davon am selben Tag oder am Vortag; `add` = gerade im Fenster, auch der Tag danach zählt (nachgetragen) */
 export function mixOf(l: Use[], day: string, add?: { group: GroupId; rx?: boolean }): Mix | null {

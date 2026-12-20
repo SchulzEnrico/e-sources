@@ -31,7 +31,10 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
   const byCode = asCode ? rows.filter((r) => r.food?.code === asCode) : [];
   const hits = byCode.length ? byCode : searchPool(rows, query);
   const groups = query.trim() ? [['Treffer', hits] as const] : [...new Set(hits.map((h) => h.group))].map((g) => [g, hits.filter((h) => h.group === g)] as const);
-  const mine = (name: string) => profile.tiles.find((t) => D.sameTile(t, { name, cat }));
+  // A410: Kachel einer Zeile über ihre Kennung erkennen, nicht über den Namen – sonst zeigte Pool-„Brot“ neben dem eigenen „Brot“ auch „✓ Kachel“,
+  // und Antippen entfernte die Kachel des eigenen Produkts. Nur Kacheln ohne Kennung (alt) über den Namen.
+  const mine = (r: Row) => profile.tiles.find((t) => t.cat === cat && (t.ref ? t.ref === r.key : D.sameTile(t, { name: r.name, cat })));
+  const named = (r: Row) => !mine(r) && profile.tiles.some((t) => D.sameTile(t, { name: r.name, cat }));
   const name = CATS.find((c) => c.id === cat)!.name;
 
   const back = (props.make || props.dish || props.food) && !scan ? undefined : () => setForm(null); // direkt geöffnet: X und Esc schließen, kein Umweg über die Liste
@@ -53,14 +56,14 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
       {eat && <button type="button" className="btn btn--wide" onClick={() => setForm({ name: q.trim(), dish: true })}><Icon name="stack" size={18} /> {cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'} – aus mehreren Zutaten</button>}
       <p className="sr" role="status">{query.trim() ? `${hits.length} Treffer` : ''}</p>
       {groups.map(([g, list]) => (
-        <Group key={g} name={g} open={!!query.trim() || groups.length === 1 || g.startsWith('Eigene')} count={list.length} chosen={list.filter((r) => mine(r.name)).length}>
+        <Group key={g} name={g} open={!!query.trim() || groups.length === 1 || g.startsWith('Eigene')} count={list.length} chosen={list.filter((r) => mine(r)).length}>
           <ul>
             {list.map((r) => {
-              const t = mine(r.name);
+              const t = mine(r); const clash = named(r);
               return (
                 <li key={r.key}>
-                  <button type="button" className="pick" aria-pressed={!!t} onClick={() => update((s) => (t ? D.removeTile(s, profile.id, t.id) : D.addTile(s, profile.id, r.tile())))}>
-                    <span>{r.name}{query.trim() && foundAs(r.name, query) && <small className="via">gefunden über „{foundAs(r.name, query)}“</small>}{r.food?.dish && <small>{D.dishText(r.food.dish)}</small>}{eat && D.showsNumbers(profile) && <small>{D.per100Text(state, r.key)}</small>}</span><span className="pick__state">{t ? <><Icon name="check" size={16} /> Kachel</> : <Icon name="plus" size={16} />}</span>
+                  <button type="button" className="pick" aria-pressed={!!t} aria-disabled={clash || undefined} onClick={() => { if (clash) return; update((s) => (t ? D.removeTile(s, profile.id, t.id) : D.addTile(s, profile.id, r.tile()))); }}>
+                    <span>{r.name}{query.trim() && foundAs(r.name, query) && <small className="via">gefunden über „{foundAs(r.name, query)}“</small>}{r.food?.dish && <small>{D.dishText(r.food.dish)}</small>}{eat && D.showsNumbers(profile) && <small>{D.per100Text(state, r.key)}</small>}</span><span className="pick__state">{t ? <><Icon name="check" size={16} /> Kachel</> : clash ? <small>Name schon als Kachel</small> : <Icon name="plus" size={16} />}</span>
                   </button>
                   {r.food && <button type="button" className="round" data-fb="Eigenes Produkt ändern" aria-label={`${r.name} ändern`} title="Ändern" onClick={() => setForm({ food: r.food })}><Icon name="rename" size={16} /></button>}
                 </li>

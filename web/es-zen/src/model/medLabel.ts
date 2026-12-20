@@ -37,7 +37,7 @@ export interface MedRead {
   name?: string; strength?: string; form?: string; wirk?: string; herst?: string; pzn?: string;
   fuer?: { text: string; src: FuerSrc };
   /** Art laut Text: homöopathisch oder Nahrungsergänzung – nur Vorschlag */
-  kind?: 'homoe' | 'erg';
+  kind?: 'homoe' | 'erg' | 'pflanz';
 }
 
 const FORMS = ['Filmtabletten', 'Brausetabletten', 'Lutschtabletten', 'Kautabletten', 'Schmelztabletten', 'Retardtabletten', 'Tabletten', 'Hartkapseln', 'Weichkapseln', 'Kapseln', 'Dragées', 'Dragees', 'Globuli', 'Dilution', 'Tropfen', 'Lösung', 'Saft', 'Sirup', 'Suspension', 'Nasenspray', 'Spray', 'Salbe', 'Creme', 'Gel', 'Zäpfchen', 'Pflaster', 'Pulver', 'Granulat', 'Injektionslösung', 'Augentropfen', 'Inhalat'];
@@ -79,6 +79,7 @@ export function readMedLabel(texts: string | string[]): MedRead {
   for (const m of flat.matchAll(/PZN\s*[-:]?\s*([\d\s-]{7,10})/gi)) { const p = cleanPzn(m[1]!); if (p) { out.pzn = p; break; } }
   if (/hom[öo]opath/i.test(flat)) out.kind = 'homoe';
   else if (/nahrungserg[äa]nzung/i.test(flat)) out.kind = 'erg';
+  else if (/pflanzliches arzneimittel/i.test(flat)) out.kind = 'pflanz'; // A410: steht so auf der Packung („(traditionelles) pflanzliches Arzneimittel“)
   // Name: Zeile nach „Gebrauchsinformation: Information für …“
   const gi = all.findIndex((l) => /^gebrauchsinformation\b/i.test(l) || /^information f[uü]r (den |die )?(anwender|patient)/i.test(l));
   let nameLine = gi >= 0 ? all.slice(gi + 1, gi + 3).find((l) => !/^information f[uü]r/i.test(l) && /[a-zäöü]/i.test(l) && l.length <= 90) : undefined;

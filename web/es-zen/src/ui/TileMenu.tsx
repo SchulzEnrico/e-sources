@@ -1,5 +1,5 @@
 /** A353 (Enrico 16:51): Lange drücken auf eine Kachel – Menü mit Anpassen, Verschieben, Entfernen. Auch Rechtsklick und Kontextmenü-Taste. */
-import { type PointerEvent, useMemo, useRef, useState } from 'react';
+import { type PointerEvent, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { poolById } from '../model/pool';
@@ -67,7 +67,9 @@ export function TileEdit(props: { profile: D.Profile; tile: D.Tile; onClose: () 
   const [size, setSize] = useState<Record<string, string>>(() => sizeOf(live));
   const [warn, setWarn] = useState(false);
   // A409 (Doc A409 K4): Nährwerte, Packung oder Hersteller einer Kachel aus der Liste – daraus wird ein eigenes Produkt an derselben Stelle
-  const zen = useZen(); const seed = useMemo(() => D.poolSeed(zen, live), [zen, live]); const [own, setOwn] = useState(false);
+  // A410: Vorlage beim Öffnen festhalten – nach „Änderungen übernehmen“ zeigt die Kachel aufs eigene Produkt, `poolSeed` gäbe dann nichts mehr und das Fenster fiele samt Meldung zurück
+  const zen = useZen(); const [seed] = useState(() => D.poolSeed(zen, live)); const [own, setOwn] = useState(false);
+  const made = !poolById(live.ref); // schon eigenes Produkt: „Zurück“ schließt, statt die alte Vorlage noch einmal anzubieten
   const bad = (u: string) => !!size[u]!.trim() && !((parseVal(size[u]!)?.v ?? 0) > 0);
   const twin = props.profile.tiles.some((t) => t.id !== live.id && D.sameTile(t, { name: name.trim(), cat: live.cat }));
   const stored = sizeOf(live);
@@ -83,7 +85,7 @@ export function TileEdit(props: { profile: D.Profile; tile: D.Tile; onClose: () 
   };
   const done = () => { if (changed) { setWarn(true); focusApply(); return; } props.onClose(); };
   const discard = props.onClose; // „Fertig“ gedrückt, dann „Verwerfen“: ohne Übernehmen schließen
-  if (own && seed) return <FoodForm seed={seed} swapOf={live.id} cat={seed.cat as 'essen' | 'trinken'} profile={props.profile} onBack={() => setOwn(false)} onClose={props.onClose} />;
+  if (own && seed) return <FoodForm seed={seed} swapOf={live.id} cat={seed.cat as 'essen' | 'trinken'} profile={props.profile} onBack={() => (made ? props.onClose() : setOwn(false))} onClose={props.onClose} />;
   return (
     <Sheet place="Kachel anpassen" title="Kachel anpassen" sub={live.name} onClose={props.onClose} onBack={props.onBack} foot={<button type="button" className="go" onClick={done}>Fertig</button>}>
       <label className="field">Name<input data-first="" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" aria-invalid={!name.trim() || twin} /></label>
@@ -94,8 +96,8 @@ export function TileEdit(props: { profile: D.Profile; tile: D.Tile; onClose: () 
       ))}
       <ApplyChanges label="Kachel ändern" differs={differs} onApply={apply} warn={warn} onDiscard={discard}
         hint="Änderst du oben etwas, ist der Knopf rot umrandet. Eingetragenes bleibt, wie es war." />
-      {seed && <button type="button" className="btn btn--wide" onClick={() => { if (changed) { setWarn(true); focusApply(); return; } setOwn(true); }}><Icon name="rename" size={18} /> <span>Nährwerte, Packung oder Hersteller ändern<small className="soft">Hat sich etwas geändert? Daraus wird dein eigenes Produkt an derselben Stelle</small></span></button>}
-      <p className="hint hint--left">Einheit, Menge und „Dazu“ stellst du beim Antippen der Kachel ein. Unter „Kachel ändern“ merkst du sie als Vorgabe.</p>
+      {seed && !made && <button type="button" className="btn btn--wide" onClick={() => { if (changed) { setWarn(true); focusApply(); return; } setOwn(true); }}><Icon name="rename" size={18} /> <span>Nährwerte, Packung oder Hersteller ändern<small className="soft">Hat sich etwas geändert? Daraus wird dein eigenes Produkt an derselben Stelle</small></span></button>}
+      <p className="hint hint--left">Einheit, Menge und „Dazu“ stellst du beim Antippen der Kachel ein. Mit „Änderungen übernehmen“ dort merkst du sie als Vorgabe.</p>
     </Sheet>
   );
 }

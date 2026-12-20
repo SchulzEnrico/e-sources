@@ -179,7 +179,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   // A375 (Doc A374, M7): „Aktuelle Medikation“ ganz oben – Plan mit Praxis, dazu „an x von y Tagen abgehakt“; nie eingeordnet
   if (want('medikation') && medsOk(p)) {
     const first = days[0]!, last = days.at(-1)!; const l = medsOf(p).filter((m) => m.from <= last && (!m.to || m.to >= first));
-    const facts = l.map((m) => { const t = ticked(p, m, days); return `${planText(m)}${m.praxis ? `, verordnet von ${praxisName(p, m.praxis)}` : ''}, seit ${short(m.from)}${m.to ? ` bis ${short(m.to)}` : ''}${t ? `. An ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'} abgehakt` : ''}${m.fuer ? `. Wofür (${fuerLong(m.fuer.src)}): ${m.fuer.text}` : ''}`; }); // A380 (MD5): nur wie dort eingetragen, nie erklärt
+    const facts = l.map((m) => { const t = ticked(p, m, days); return `${planText(m)}${m.praxis ? `, verordnet von ${praxisName(p, m.praxis)}` : ''}, seit ${short(m.from)}${m.to ? ` bis ${short(m.to)}` : ''}${t ? `. An ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'} abgehakt` : ''}${m.fuer ? `. Indikation (${fuerLong(m.fuer.src)}): ${m.fuer.text}` : ''}`; }); // A380 (MD5): nur wie dort eingetragen, nie erklärt
     const takes = (p.meds?.takes ?? []).filter((x) => !x.gone && days.includes(x.day));
     const rows = days.map((day) => ({ day, lines: takes.filter((x) => x.day === day).sort((a, b) => (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = medsOf(p).find((y) => y.id === x.med) ?? p.meds?.list?.find((y) => y.id === x.med); return `${x.time ? `${x.time}  ` : ''}${[m?.name, m?.strength].filter(Boolean).join(' ')}${x.dose ? `, ${x.dose}` : ''}${x.slot ? ` (geplant ${x.slot})` : ' (bei Bedarf)'}`; }) })).filter((r) => r.lines.length);
     // A401 (Doc A399 MB8): einmal Genommenes (und noch nicht umgezogene Medikamente aus den Gewohnheiten) im selben Abschnitt – einzeln, nie eingeordnet
@@ -292,7 +292,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     const label = (h: Hit) => (h.kind === 'good' ? `${h.item.name} (${kindName(h.item.kind)})` : [h.med.name, h.med.strength].filter(Boolean).join(' '));
     const facts = hits.map((h) => {
       const tags = (h.kind === 'good' ? h.item.tags : h.med.tags) ?? [];
-      return `${label(h)}${h.kind === 'med' && h.med.fuer ? `. Wofür (${fuerLong(h.med.fuer.src)}): ${h.med.fuer.text}` : ''}${tags.length ? `. Hilft mir bei: ${tags.join(', ')}` : ''}${h.kind === 'med' && h.risky ? `. ${RISKY_NOTE}` : ''}`;
+      return `${label(h)}${h.kind === 'med' && h.med.fuer ? `. Indikation (${fuerLong(h.med.fuer.src)}): ${h.med.fuer.text}` : ''}${tags.length ? `. Hilft mir bei: ${tags.join(', ')}` : ''}${h.kind === 'med' && h.risky ? `. ${RISKY_NOTE}` : ''}`;
     });
     const rows = days.map((day) => ({ day, lines: hits.flatMap((h) => h.exps.filter((e) => e.day === day).map((e) => `${label(h)}: ${e.text.replace(/\s*\n\s*/g, ' ')}${e.help ? ` (${HELP.find((x) => x.id === e.help)!.name})` : ''}`)) })).filter((r) => r.lines.length);
     if (hits.length) out.push({ id: 'guttut', name: 'Was mir guttut', used: rows.length, charts: [], facts: [GOOD_NOTE, ...facts], rows });

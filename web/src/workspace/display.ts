@@ -101,11 +101,19 @@ const domain = (url: string) => {
   return (raw || hostOf(url) || '').toLowerCase().replace(/^www\./, '');
 };
 
+/** A410: eigene Apps mit eigenem Symbol – längster Pfad zuerst */
+export const OWN_HOST = 'schulzenrico.github.io';
+export const OWN_APPS = ['/e-sources/es-zen/', '/e-sources/'];
+
 /** Adresse des Seitensymbols – nur für http(s)-Seiten, sonst null. */
 export function faviconUrl(url: string): string | null {
   try {
     const u = new URL(url);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    // A410 (Enrico 20.12. 08:15 „die Icons immer das Favicon und App Symbol der jeweiligen Anwendung“): eigene Apps unter
+    // schulzenrico.github.io haben je ein eigenes Symbol – nicht das der Domain (Portfolio)
+    const own = OWN_APPS.find((a) => u.host === OWN_HOST && u.pathname.startsWith(a));
+    if (own) return `${u.protocol}//${u.host}${own}favicon.svg`;
     return `${u.protocol}//${u.host}/favicon.ico`;
   } catch {
     return null;

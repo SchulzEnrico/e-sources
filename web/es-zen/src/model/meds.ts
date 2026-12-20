@@ -16,16 +16,24 @@
  * A401: 4 – Doc A399 MB5: eine Einwilligung für alles zu Medikamenten, auch einmal Genommenes ohne Plan (bisher unter „Gewohnheiten“).
  */
 import { recentKey, splitStr } from './habits';
+import { type InfoLists, cleanLists, listsOf, splitList, setList, syncInfo, todayKey, withLists } from './medInfo';
 export const MED_CONSENT = 4;
 /** Art des Medikaments – dieselben Gruppen wie bei den Gewohnheiten, damit die Warnung beim Mischen sie kennt (M6) */
 export const MED_GROUPS = [
   { id: 'med', name: 'Anderes Medikament' }, { id: 'schmerz', name: 'Schmerzmittel' }, { id: 'kombi', name: 'Kombinierte Schmerzmittel' },
-  { id: 'opi', name: 'Opioide' }, { id: 'benzo', name: 'Schlaf- und Beruhigungsmittel' }, { id: 'nase', name: 'Nasenspray' },
+  { id: 'opi', name: 'Opioide' }, { id: 'benzo', name: 'Schlaf- und Beruhigungsmittel' },
+  // A410 (Enrico 20.12. 08:21 „mach sie mit rein … Asthma und Flüssigen Sachen wie Hustensaft“)
+  { id: 'gaba', name: 'Pregabalin oder Gabapentin' }, { id: 'stim', name: 'Stimulanzien' }, { id: 'antih', name: 'Antihistaminika' },
+  { id: 'psych', name: 'Antidepressiva oder Neuroleptika' }, { id: 'husten', name: 'Husten und Erkältung' }, { id: 'asthma', name: 'Asthma und Inhalation' },
+  { id: 'nase', name: 'Nasenspray' }, { id: 'auge', name: 'Augen- oder Ohrentropfen' }, { id: 'haut', name: 'Salbe oder Creme' },
+  { id: 'abf', name: 'Abführmittel' }, { id: 'hormon', name: 'Hormone' },
   // A380 (MD2): keine Gruppe der Gewohnheiten – zählen nicht für die Warnung beim Mischen
   { id: 'erg', name: 'Nahrungsergänzung' }, { id: 'homoe', name: 'Homöopathisch' },
+  // A410 (Enrico 20.12. 08:17 „Es fehlt auch noch die Kategorie pflanzliches Arzneimittel“): wie Nahrungsergänzung ohne Gruppe bei den Gewohnheiten
+  { id: 'pflanz', name: 'Pflanzliches Arzneimittel' },
 ] as const;
 /** A380: Arten ohne Gruppe bei den Gewohnheiten */
-export const NOT_MIXED: readonly string[] = ['erg', 'homoe'];
+export const NOT_MIXED: readonly string[] = ['erg', 'homoe', 'pflanz'];
 export type MedGroup = (typeof MED_GROUPS)[number]['id'];
 export const WEEK = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
 
@@ -42,7 +50,7 @@ export type OldPlan = Plan & { until: string };
  * `help` ist freiwillig und nur Text (GT6: keine Sterne, keine Punkte).
  */
 export interface Exp { id: string; of: string; day: string; text: string; help?: 'ja' | 'nein'; created: number; changed?: number; gone?: true }
-export interface MedInfo { /** A381: Stichworte „hilft mir bei …“ (eigene Erfahrung) */ tags?: string[]; /** wofür, wörtlich, mit Quelle */ fuer?: { text: string; src: 'packung' | 'beipack' | 'praxis' | 'selbst' }; wirk?: string; form?: string; pzn?: string; herst?: string; /** Strichcode (Nahrungsergänzung über Open Food Facts) */ code?: string }
+export interface MedInfo { /** A410 (Doc A409b W1–W4): Indikation, Wirkung, „Hilft auch bei“ mit Verlauf (`medInfo.ts`) */ lists?: InfoLists; /** A381: Stichworte „hilft mir bei …“ (eigene Erfahrung) */ tags?: string[]; /** wofür, wörtlich, mit Quelle */ fuer?: { text: string; src: 'packung' | 'beipack' | 'praxis' | 'selbst' }; wirk?: string; form?: string; pzn?: string; herst?: string; /** Strichcode (Nahrungsergänzung über Open Food Facts) */ code?: string }
 export interface Med extends Plan, MedInfo { id: string; name: string; created: number; changed?: number; gone?: true; was?: OldPlan[]; clear?: true }
 export interface Take { id: string; med: string; day: string; time: string; /** geplante Uhrzeit, fehlt bei „bei Bedarf“ */ slot?: string; dose?: string; created: number; changed?: number; gone?: true }
 export interface Rat { id: string; text: string; from: string; to?: string; praxis?: string; created: number; changed?: number; gone?: true }
@@ -50,7 +58,7 @@ export interface Rat { id: string; text: string; from: string; to?: string; prax
 export interface Once { id: string; day: string; time: string; group: MedGroup; name: string; str?: string; dose?: string; rx?: true; note?: string; created: number; changed?: number; gone?: true }
 export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; /** A381: eigene Erfahrungen mit Mitteln */ exps?: Exp[]; /** A400: einmal Genommenes */ once?: Once[]; /** A400: aus „Zuletzt genommen“ entfernt (Schlüssel `recentKey` → ms), Einträge bleiben */ hidden?: Record<string, number>; /** A401 (MB9): eigene Kacheln */ tiles?: OnceTile[]; /** A401 (MB6): Umzug aus den Gewohnheiten angeboten (ms) – übernommen oder „Nicht jetzt“ */ asked?: number; changed?: number }
 /** A401 (MB9): eigene Kachel mit Medikament, z. B. „Zopiclon 7,5 mg“ */
-export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; /** A408 (Enrico 20.12. 07:15 „Zählt für alle Angaben innerhalb der Kacheln“): Menge und „ärztlich verordnet“ der Kachel */ dose?: string; rx?: true; /** A409 (Doc A409 K5): Hersteller, freiwillig – nie geteilt */ herst?: string; created: number; changed?: number; gone?: true }
+export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; /** A408 (Enrico 20.12. 07:15 „Zählt für alle Angaben innerhalb der Kacheln“): Menge und „ärztlich verordnet“ der Kachel */ dose?: string; rx?: true; /** A409 (Doc A409 K5): Hersteller, freiwillig – nie geteilt */ herst?: string; /** A410 (Doc A409b W4): Listen mit Verlauf und „Hilft auch bei“ auch an eigenen Kacheln */ lists?: InfoLists; tags?: string[]; created: number; changed?: number; gone?: true }
 interface P { meds?: MedArea; praxen?: Praxis[]; rats?: Rat[] }
 
 // ---------------------------------------------------------------- Tage
@@ -114,7 +122,7 @@ export function onceRecentOf(p: P & { habits?: Old[] }, group: MedGroup, max = 6
 }
 // ---------------------------------------------------------------- Umzug aus den Gewohnheiten (A401, Doc A399 MB6/MB9)
 /** Die sechs Gruppen, die aus den Gewohnheiten umziehen (MB2) – GHB und „Andere Droge“ bleiben dort */
-export const MOVE_GROUPS: readonly string[] = ['schmerz', 'kombi', 'opi', 'benzo', 'nase', 'med'];
+export const MOVE_GROUPS: readonly string[] = ['schmerz', 'kombi', 'opi', 'benzo', 'nase', 'med', 'gaba', 'stim', 'antih', 'psych', 'husten', 'asthma', 'auge', 'haut', 'abf', 'hormon'];
 type OldHabit = Old & { id: string; note?: string };
 type OldTile = { id: string; group: string; name: string };
 type WithHabits = P & { habits?: OldHabit[]; habitSet?: { tiles?: OldTile[] } };
@@ -159,7 +167,8 @@ export function addOnceTile<T extends P>(p: T, t: OnceTile): T {
 /** A404: „Wofür“ an einer eigenen Kachel nachtragen, ändern oder leeren (leer = weg) */
 export function setTileFuer<T extends P>(p: T, id: string, fuer: MedInfo['fuer'] | undefined): T {
   const f = fuer?.text.trim() ? { text: fuer.text.trim().slice(0, 600), src: fuer.src } : undefined;
-  return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => { if (x.id !== id) return x; const { fuer: _old, ...rest } = x; return { ...rest, ...(f ? { fuer: f } : {}), changed: Date.now() }; }) });
+  // A410: „Wofür“ ist die aktuelle Indikation – mit Komma mehrere, Weggelassenes bleibt im Verlauf
+  return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => { if (x.id !== id) return x; const l = listsOf(x); return { ...withLists(x, { ...l, ind: setList(l.ind, splitList(f?.text ?? ''), todayKey(), f?.src) }), changed: Date.now() }; }) });
 }
 /**
  * A406 (Enrico 20.12. 06:13 „Das Ändern der Medikamentklasse in den Einstellungen der Kachel ist auch nicht möglich. Es fehlt ein Button,
@@ -208,9 +217,11 @@ export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fu
  * auf Kachel, Punkt und „Farbe = Art:“. Nie auf Ringen, Einordnung oder Einträgen (Schutzregel Doc A362 „kein Rot“ bleibt dort),
  * nie die Akzentfarbe Portfolio-Rot. Alle übrigen Arten ohne Rot.
  */
-export const RED_GROUPS: readonly MedGroup[] = ['benzo', 'opi', 'kombi'];
+export const RED_GROUPS: readonly MedGroup[] = ['benzo', 'opi', 'kombi', 'gaba', 'stim']; // A410: Pregabalin/Gabapentin und Stimulanzien können ebenfalls abhängig machen
 export const GROUP_COLORS: Record<MedGroup, string> = {
-  med: '#66afe1', schmerz: '#ecb85c', kombi: '#c84f3e', opi: '#b0123a', benzo: '#ff2b2b', nase: '#4fb8b0', erg: '#64a970', homoe: '#c8ccd6',
+  med: '#66afe1', schmerz: '#ecb85c', kombi: '#c84f3e', opi: '#b0123a', benzo: '#ff2b2b', nase: '#4fb8b0', erg: '#64a970', homoe: '#c8ccd6', pflanz: '#a5c23c',
+  // A410 (Enrico 20.12. 08:25 „die Töne dürfen sich nicht zu sehr gleichen“): neue Farben je mindestens ΔE 29 (CIELAB) von jeder anderen
+  gaba: '#64180c', stim: '#a04e60', antih: '#3030f2', psych: '#e530f2', husten: '#307ef2', asthma: '#30f230', auge: '#df91f2', haut: '#30f298', abf: '#f230a5', hormon: '#5f1c8c',
 };
 export const TILE_COLORS = Object.values(GROUP_COLORS);
 export const groupColor = (g: string | undefined): string => GROUP_COLORS[(g ?? 'med') as MedGroup] ?? GROUP_COLORS.med;
@@ -266,7 +277,7 @@ export function putMed<T extends P>(p: T, m: Med): T {
   if (!medsOk(p)) return p;
   const l = p.meds?.list ?? []; const old = l.find((x) => x.id === m.id);
   if (!old) return area(p, { list: [...l, { ...m, created: Math.max(m.created, (p.meds?.wiped ?? 0) + 1) }] });
-  let next: Med = { ...m, changed: Date.now() };
+  let next: Med = { ...syncInfo({ ...m, lists: m.lists ?? old.lists }), changed: Date.now() }; // A410: Listen bleiben und folgen „Wofür“
   if (m.from !== old.from && m.from > old.from && !sameDose(old, m)) {
     const was = [...(old.was ?? []), { ...planOf(old), until: plusDays(m.from, -1) }];
     next = pick({ ...next, was, clear: undefined });
@@ -391,7 +402,7 @@ const cleanInfo = (o: Record<string, unknown>): MedInfo => {
   const f = isObj(o.fuer) && str(o.fuer.text, 600) && SRC.includes(String(o.fuer.src)) ? { text: str(o.fuer.text, 600)!, src: o.fuer.src as NonNullable<MedInfo['fuer']>['src'] } : undefined;
   const pzn = typeof o.pzn === 'string' && /^\d{8}$/.test(o.pzn) ? o.pzn : undefined;
   const code = typeof o.code === 'string' && /^\d{8}$|^\d{13}$/.test(o.code) ? o.code : undefined;
-  return pick({ tags: cleanTags(o.tags), fuer: f, wirk: str(o.wirk, 120), form: str(o.form, 60), pzn, herst: str(o.herst, 80), code });
+  return pick({ lists: cleanLists(o.lists), tags: cleanTags(o.tags), fuer: f, wirk: str(o.wirk, 120), form: str(o.form, 60), pzn, herst: str(o.herst, 80), code });
 };
 export function cleanMeds(x: unknown): MedArea | undefined {
   if (!isObj(x)) return undefined;
@@ -410,7 +421,7 @@ export function cleanMeds(x: unknown): MedArea | undefined {
   const once = (Array.isArray(x.once) ? x.once : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && isDay(o.day) && groups.includes(String(o.group)) && after(o))
     .map((o) => pick({ id: o.id as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', group: o.group as MedGroup, name: str(o.name, 80) ?? '', str: str(o.str, 40), dose: str(o.dose, 80), rx: o.rx === true ? (true as const) : undefined, note: str(o.note, 2000), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Once);
   const tiles = (Array.isArray(x.tiles) ? x.tiles : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && groups.includes(String(o.group)) && !!str(o.name, 80) && after(o))
-    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, herst: str(o.herst, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
+    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, lists: cleanInfo(o).lists, tags: cleanInfo(o).tags, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, herst: str(o.herst, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
   return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), once: once.length ? once : undefined, hidden: cleanHidden(x.hidden), tiles: tiles.length ? tiles : undefined, asked: num(x.asked) > (wiped ?? 0) ? num(x.asked) : undefined, changed: num(x.changed) || undefined });
 }
 export function cleanPraxen(x: unknown): Praxis[] | undefined {
@@ -440,3 +451,13 @@ export function mergeMeds(a: MedArea, b: MedArea): MedArea {
 /** Alter Stand kommt zurück (Rückgängig beim Abgleich): Gelöschtes bleibt gelöscht */
 export const keepMedsWiped = (old: MedArea | undefined, wiped: number | undefined): MedArea | undefined => (wiped ? cleanMeds({ ...old, wiped: Math.max(wiped, old?.wiped ?? 0) }) : old);
 export const keepMedsBack = <T extends P>(old: T, wiped: number | undefined): T => (wiped ? { ...old, meds: keepMedsWiped(old.meds, wiped) } : old);
+
+/** A410 (Doc A409b W1–W4): Indikation, Wirkung, „Hilft auch bei“ eines Plan-Mittels oder einer eigenen Kachel speichern */
+export function setInfoLists<T extends P>(p: T, id: string, l: Required<InfoLists>): T {
+  const at = Date.now();
+  if ((p.meds?.tiles ?? []).some((x) => x.id === id)) return area(p, { tiles: p.meds!.tiles!.map((x) => (x.id === id ? { ...withLists(x, l), changed: at } : x)) });
+  if ((p.meds?.list ?? []).some((x) => x.id === id)) return area(p, { list: p.meds!.list!.map((x) => (x.id === id ? { ...withLists(x, l), changed: at } : x)) });
+  return p;
+}
+/** Plan-Mittel oder eigene Kachel – für Listen, Erfahrungen und „Was mir guttut“ */
+export const infoHolder = (p: P, id: string): Med | OnceTile | undefined => (p.meds?.list ?? []).find((x) => x.id === id && !x.gone) ?? (p.meds?.tiles ?? []).find((x) => x.id === id && !x.gone);

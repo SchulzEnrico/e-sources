@@ -19,6 +19,7 @@ import { MixNote, Src, useMixUses, useUses } from './Habits';
 import { MedsPart } from './Meds';
 import { APPLY, ApplyChanges } from './Apply';
 import { Sheet } from './Sheet';
+import { MedAbout } from './MedAbout';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 /** Was ein Antippen vorausfüllt: aus dem Plan, aus „Zuletzt genommen“ oder leer */
@@ -64,11 +65,12 @@ const srcLong = (f: NonNullable<M.MedInfo['fuer']>): string => FUER_SRC.find((y)
  * Akzentfarbe ihrer Art (`tileColors`, A405) und „Wofür“ nur aus deinen Angaben mit Quelle (`fuerOf`). Die Art steht weiter im Vorlesetext.
  */
 function MedTile(props: { profile: D.Profile; colors: Map<string, string>; x: { id: string; group: string; name: string; str?: string; fuer?: M.MedInfo['fuer'] }; fb?: string; onClick: () => void }) {
+  // A410 (Enrico 20.12. 08:05 „die Schlafmittel sind mir weiterhin nicht rot genug“): abhängig machende Arten tönen die ganze Kachel (`tile--red`), nicht nur den Rahmen
   // A409 (Enrico 20.12. 07:58 „Diese Angaben sollen nicht auf der Kachel zu sehen sein. Immer erst wenn man die Kachel öffnet“): nur Name und Stärke
   const { x } = props; const c = props.colors.get(x.id) ?? M.groupColor(x.group);
   const label = `${M.onceTitle(x)}, ${groupName(x.group)}`;
   return (
-    <button type="button" className="tile tile--med" style={c ? ({ '--med': c } as React.CSSProperties) : undefined} aria-label={label} data-fb={props.fb ?? 'Eigene Kachel Medikament'} onClick={props.onClick}>
+    <button type="button" className={`tile tile--med${M.RED_GROUPS.includes(x.group as M.MedGroup) ? ' tile--red' : ''}`} style={c ? ({ '--med': c } as React.CSSProperties) : undefined} aria-label={label} data-fb={props.fb ?? 'Eigene Kachel Medikament'} onClick={props.onClick}>
       <span className="tile__name">{tileTitle(x)}</span>
     </button>
   );
@@ -85,7 +87,7 @@ function ColorKey(props: { groups: string[] }) {
 function FuerField(props: { id: string; text: string; src: FuerSrc | ''; onText: (t: string) => void; onSrc: (s: FuerSrc) => void }) {
   return (
     <>
-      <label className="field" htmlFor={props.id}>Wofür (freiwillig)<textarea id={props.id} rows={2} maxLength={600} value={props.text} placeholder="so, wie es auf Packung, Beipackzettel oder bei der Praxis steht" onChange={(e) => props.onText(e.target.value)} /></label>
+      <label className="field" htmlFor={props.id}>Indikation (freiwillig, mehrere mit Komma)<textarea id={props.id} rows={2} maxLength={600} value={props.text} placeholder="so, wie es auf Packung, Beipackzettel oder bei der Praxis steht" onChange={(e) => props.onText(e.target.value)} /></label>
       <p className="soft">{ASK_THERE}</p>
       {props.text.trim() && <fieldset className="chips"><legend>Woher steht das?</legend>{FUER_SRC.map((y) => <button key={y.id} type="button" className="chip" aria-pressed={(props.src || 'selbst') === y.id} onClick={() => props.onSrc(y.id)}>{y.name}</button>)}</fieldset>}
     </>
@@ -107,7 +109,7 @@ function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: str
     edit(props.profile.id, (y) => { const r = art ? M.editOnceTile(y, x.id, { group, name, str }) : y; if (r === 'twin') { twin = true; return y; } if (art && r === y) { miss = true; return y; } return M.setTileFuer(r, x.id, text.trim() ? { text, src: src || 'selbst' } : undefined); });
     if (twin) { setErr(`${M.onceTitle({ name: name.trim(), str: str.trim() })} gibt es schon als Kachel.`); return; }
     if (miss) { setErr('Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'); return; } // A407: nie „geändert ✓“ ohne Änderung
-    props.onDone(art ? 'Kachel geändert ✓' : text.trim() ? 'Wofür gespeichert ✓' : f ? 'Wofür entfernt' : 'Nichts geändert');
+    props.onDone(art ? 'Kachel geändert ✓' : text.trim() ? 'Indikation gespeichert ✓' : f ? 'Indikation entfernt' : 'Nichts geändert');
   };
   return (
     <div className="tilefuer" role="group" aria-label={`Kachel ${M.onceTitle(x)} ändern`}>
@@ -148,8 +150,8 @@ function MedOwnTile(props: { profile: D.Profile }) {
       <button type="button" className="btn" aria-disabled={!name.trim() || twin} onClick={add}><Icon name="plus" size={16} /> Anlegen</button> <span role="status">{said}{gone && <> <button type="button" className="link" onClick={undo}>Rückgängig</button></>}</span>
       {own.length > 0 && <><h4>Deine Kacheln</h4><ul className="order" data-fb="Eigene Kacheln Medikamente">{own.map((x) => { const f = M.fuerOf(p, x); const c = colors.get(x.id) ?? M.groupColor(x.group); return <li key={x.id} className="order__med">
         <span className="order__dot" style={c ? { background: c } : undefined} aria-hidden="true" />
-        <span>{M.onceTitle(x)}<small className="tile__sub">{groupName(x.group)}</small>{f ? <small className="tile__sub">Wofür ({srcLong(f)}): {f.text}</small> : <small className="tile__sub soft">Wofür: noch nichts eingetragen</small>}</span>
-        <button type="button" className="round" data-pen={x.id} aria-expanded={open === x.id} aria-label={`Kachel ${M.onceTitle(x)} ändern: Art, Name, Stärke, Wofür`} title="Kachel ändern: Art, Name, Stärke, Wofür" onClick={() => setOpen(open === x.id ? '' : x.id)}><Icon name="pen" size={18} /></button>
+        <span>{M.onceTitle(x)}<small className="tile__sub">{groupName(x.group)}</small>{f ? <small className="tile__sub">Indikation ({srcLong(f)}): {f.text}</small> : <small className="tile__sub soft">Indikation: noch nichts eingetragen</small>}</span>
+        <button type="button" className="round" data-pen={x.id} aria-expanded={open === x.id} aria-label={`Kachel ${M.onceTitle(x)} ändern: Art, Name, Stärke, Indikation`} title="Kachel ändern: Art, Name, Stärke, Indikation" onClick={() => setOpen(open === x.id ? '' : x.id)}><Icon name="pen" size={18} /></button>
         <button type="button" className="round" aria-label={`Kachel ${M.onceTitle(x)} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => drop(x)}><Icon name="trash" size={18} /></button>
         {open === x.id && <TileFuer profile={p} x={x} onDone={(said) => { setOpen(''); setAt({ id: x.id, text: said }); window.clearTimeout(t2.current); t2.current = window.setTimeout(() => setAt(null), 2000); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pen="${x.id}"]`)?.focus(), 0); }} />}
         <span role="status" className="order__said">{at?.id === x.id ? at.text : ''}</span>
@@ -268,7 +270,8 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
       foot={<button type="button" className="go" onClick={save}>{done ? (x ? 'Gespeichert ✓' : 'Eingetragen ✓') : x ? 'Speichern' : 'Eintragen'}</button>}>
       <MixNote mix={mix} />
       {/* A409 (Enrico 20.12. 07:58 „Immer erst wenn man die Kachel öffnet“): „Wofür“ steht nicht auf der Kachel, sondern hier */}
-      {seedFuer && <p className="hint hint--left once__fuer" data-fb="Wofür">Wofür ({srcLong(seedFuer)}): {seedFuer.text}</p>}
+      {/* A410 (Doc A409b W5): „Über dieses Mittel“ – Indikation, Wirkung, „Hilft auch bei“, Erfahrung, frühere Notizen; ohne Kachel oder Plan nur die Zeile */}
+      {forTile || forPlan ? <MedAbout profile={p} id={forTile ? seed!.kachel! : seed!.plan!} today={props.today} /> : seedFuer && <p className="hint hint--left once__fuer" data-fb="Indikation">Indikation ({srcLong(seedFuer)}): {seedFuer.text}</p>}
       <details className="artpick" open={artOpen} onToggle={(e) => setArtOpen((e.target as HTMLDetailsElement).open)}>
         <summary>Was für ein Mittel?{group ? <>{' '}<span className="artpick__now">{M.MED_GROUPS.find((g) => g.id === group)?.name}</span></> : null}</summary>
         <fieldset className="chips" data-fb="Art des Mittels"><legend className="sr-only">Was für ein Mittel?</legend>

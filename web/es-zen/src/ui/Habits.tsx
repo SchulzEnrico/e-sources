@@ -172,10 +172,9 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
       {g.med && <label className="check"><input type="checkbox" checked={rx} onChange={(e) => setRx(e.target.checked)} /> Ärztlich verordnet</label>}
       {g.med && rx && <p className="hint hint--left">Dann ordnet ES-zen nichts ein. Fragen zu Dosis und Dauer klärst du mit deiner Praxis oder Apotheke.</p>}
       {timed ? <><div className="wheels wheels--time"><Clock name="" value={time} onChange={setTime} /></div><p className="hint">Uhrzeit: {time} <button type="button" className="link" onClick={() => setTimed(false)}>ohne Uhrzeit</button></p></> : <p className="hint">Ohne Uhrzeit <button type="button" className="link" onClick={() => setTimed(true)}>Uhrzeit angeben</button></p>}
-      {!g.med && H.agreed(p) && <ApplyChanges label="Kachel ändern" differs={kDiffers} onApply={applyTile} hint={`Änderst du ${kWhat}, ist der Knopf rot umrandet. „Änderungen übernehmen“ merkt das für die Kachel, beim nächsten Antippen ist es so eingestellt. Eingetragen wird erst unten.`}>
-        <label className="field">Name der Kachel<input value={kName} autoComplete="off" maxLength={80} onChange={(e) => setKName(e.target.value)} /></label>
-        {!kName.trim() && <p className="hint hint--left" role="status">Bitte einen Namen eintragen.</p>}
-      </ApplyChanges>}
+      {!g.med && H.agreed(p) && <ApplyChanges label="Kachel ändern" differs={kDiffers} onApply={applyTile} hint={`Änderst du ${kWhat}, ist der Knopf rot umrandet. „Änderungen übernehmen“ merkt das für die Kachel, beim nächsten Antippen ist es so eingestellt. Eingetragen wird erst unten.`}
+        lead={<><label className="field">Name der Kachel<input value={kName} autoComplete="off" maxLength={80} onChange={(e) => setKName(e.target.value)} /></label>
+        {!kName.trim() && <p className="hint hint--left" role="status">Bitte einen Namen eintragen.</p>}</>} />}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
       {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => H.dropHabit(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
     </Sheet>

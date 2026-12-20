@@ -44,7 +44,7 @@ export function GoodHit({ hit }: { hit: G.Hit }) {
   return (
     <li className={hit.risky ? 'good__hit good__hit--risky' : 'good__hit'} data-fb="Treffer Mittel">
       <p><b>{[m.name, m.strength].filter(Boolean).join(' ')}</b> <small className="soft">{groupName(m.group)}</small></p>
-      {m.fuer && <p className="good__fuer">Wofür ({src}): {m.fuer.text}</p>}
+      {m.fuer && <p className="good__fuer">Indikation ({src}): {m.fuer.text}</p>}
       {tags.length > 0 && <p className="good__tags">Hilft mir bei: {tags.join(', ')}</p>}
       <ExpLines exps={hit.exps} />
       {hit.risky && <p className="good__risky" role="note">{G.RISKY_NOTE}</p>}
@@ -176,11 +176,11 @@ export function GoodSheet(props: { profile: D.Profile; today: string; onClose: (
         <h3>Mittel</h3>
         {M.medsOk(p) ? (more.length ? <fieldset className="chips"><legend>Erfahrung zu einem Mittel aus deinem Plan eintragen</legend>{more.map((m) => <button key={m.id} type="button" className="chip" data-fb="Mittel aus dem Plan" onClick={() => setOpen({ k: 'med', id: m.id })}>{m.name}</button>)}</fieldset>
           : <p className="hint hint--left">{M.medsOf(p).length ? 'Alle Mittel aus deinem Plan stehen schon in der Sammlung.' : 'Mittel kommen aus deinem Medikamenten-Plan (Ärztliche Empfehlungen › Medikamente).'}</p>)
-          : <p className="hint hint--left">Mittel (Medikamente, Nahrungsergänzung, Homöopathisches) kommen aus deinem Medikamenten-Plan und brauchen dort dein Ja.{props.onMeds && <> <button type="button" className="link" onClick={props.onMeds}>Medikamente einrichten</button></>}</p>}
+          : <p className="hint hint--left">Mittel (Medikamente, Nahrungsergänzung, Homöopathisches, Pflanzliches) kommen aus deinem Medikamenten-Plan und brauchen dort dein Ja.{props.onMeds && <> <button type="button" className="link" onClick={props.onMeds}>Medikamente einrichten</button></>}</p>}
       </section>
       {open?.k === 'good' && <GoodForm profile={p} today={today} id={open.id} onClose={() => setOpen(null)} onDropped={(g) => { setOpen(null); setLost(g); window.setTimeout(() => setLost(null), 2000); }} />}
       {med && <Sheet title={med.name} place="Meine Erfahrung mit einem Mittel" sub="Meine Erfahrung" onClose={() => setOpen(null)}>
-        {med.fuer && <p className="good__fuer">Wofür ({FUER_SRC.find((x) => x.id === med.fuer!.src)?.long}): {med.fuer.text}</p>}
+        {med.fuer && <p className="good__fuer">Indikation ({FUER_SRC.find((x) => x.id === med.fuer!.src)?.long}): {med.fuer.text}</p>}
         <MedGood profile={p} med={med} today={today} />
       </Sheet>}
     </Sheet>

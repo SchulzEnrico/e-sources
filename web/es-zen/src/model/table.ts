@@ -38,7 +38,7 @@ export function tables(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], 
     const first = days[0]!, last = days.at(-1)!;
     const when = (x: { need?: true; times: string[]; days?: number[] }) => [x.need ? 'bei Bedarf' : x.times.join(', '), x.need ? '' : x.days?.length && x.days.length < 7 ? x.days.map((d) => WEEK[d - 1]).join(', ') : 'täglich'] as const;
     const art = (g: string | undefined) => (g ? MED_GROUPS.find((x) => x.id === g)?.name : undefined);
-    add('medikation', 'Medikamente', ['Medikament', 'Stärke', 'Menge je Einnahme', 'Uhrzeiten', 'Wochentage', 'Art', 'Seit', 'Bis', 'Praxis', 'Vermerk', 'Stand', 'Abgehakt im Zeitraum', 'Wofür', 'Quelle zu Wofür', 'Wirkstoff', 'Form', 'PZN'], medsOf(p).flatMap((m) => {
+    add('medikation', 'Medikamente', ['Medikament', 'Stärke', 'Menge je Einnahme', 'Uhrzeiten', 'Wochentage', 'Art', 'Seit', 'Bis', 'Praxis', 'Vermerk', 'Stand', 'Abgehakt im Zeitraum', 'Indikation', 'Quelle zu Indikation', 'Wirkstoff', 'Form', 'PZN'], medsOf(p).flatMap((m) => {
       const info = [m.fuer?.text, m.fuer && fuerLong(m.fuer.src), m.wirk, m.form, m.pzn] as Cell[]; // A380 (MD3/MD4)
       const now = m.from <= last && (!m.to || m.to >= first) ? [[m.name, m.strength, m.dose, ...when(m), art(m.group), date(m.from), m.to && date(m.to), praxisName(p, m.praxis), m.note, 'aktuell', ((t) => (t ? `an ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'}` : ''))(ticked(p, m, days)), ...info] as Cell[]] : [];
       const old = (m.was ?? []).filter((w) => w.from <= last && w.until >= first).map((w): Cell[] => [m.name, w.strength, w.dose, ...when(w), art(w.group), date(w.from), date(w.until), praxisName(p, w.praxis), w.note, 'früherer Stand', '', ...info]);

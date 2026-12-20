@@ -11419,7 +11419,10 @@ table.cover__kv .paper__in { font-weight: 700; }
 
 /* V159 (Enrico 14:41 „Als Hintergrund … das ES Logo“): ES-Zeichen (ohne „ources“, wie die Hintergrundbilder) mittig und
    dezent in leeren Portalen, Slots und Notizflächen; Inhalt davor bleibt bedienbar */
-.esmark { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url('./assets/es-mark.svg') center / min(42%, 220px) auto no-repeat; opacity: 0.22; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+/* A410 (Enrico 20.12. 08:15 „Der Hintergrund in den Portalen und Pads soll entgegen des einzelnen Logos dann das ESources Logo sein, was jetzt im Header zu sehen ist“):
+   ganzes Logo wie im Kopf (Würfel mit „ources“) statt nur des Würfels – löst V159 ab; im hellen Thema die helle Fassung */
+.esmark { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url('./assets/e-sources-logo.svg') center / min(64%, 420px) auto no-repeat; opacity: 0.22; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+[data-theme='light'] .esmark { background-image: url('./assets/e-sources-logo-light.svg'); }
 .esmark ~ * { position: relative; z-index: 1; }
 @media (forced-colors: active) { .esmark { display: none; } }
 
@@ -11489,7 +11492,7 @@ table.cover__kv .paper__in { font-weight: 700; }
      V162 (Enrico 15:39): Wird das Portal kleiner, schrumpft zuerst das Zeichen, damit Name, Leiste und Knöpfe sichtbar bleiben.
      V170: Das Zeichen füllt die freie Höhe (bis 292 px, Bild eingepasst); ist sie kleiner als 48 px, bleibt der Platz leer
      (FlowMark, `is-off`) – vorher blendete eine Container-Abfrage es auch in Portalen mit genug Platz aus. */
-  width: clamp(64px, 46cqw, 300px);
+  width: clamp(96px, 72cqw, 560px); /* A410: breiter, weil das ganze Logo etwa doppelt so breit wie hoch ist */
   flex: 1 1 0; min-height: 0; max-height: 292px;
   background-size: contain; background-repeat: no-repeat; background-position: center; opacity: 0.32;
   margin-top: auto; margin-bottom: clamp(4px, 6cqh, 56px);

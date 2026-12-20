@@ -31,7 +31,7 @@ import search from '../ui/Search.tsx?raw';
 describe('A412 Suche: Zurück und Esc', () => {
   it('Treffer aus der Suche merkt sich die Herkunft', () => {
     expect(app).toMatch(/onPick=\{\(t\) => goTo\(t, 'find'\)\}/);
-    expect(app).toMatch(/from\?: 'help' \| 'find'/);
+    expect(app).toMatch(/from\?: 'menu' \| 'help' \| 'find'/); // A431: auch aus dem Menü – Zurück nur, wenn es eine Herkunft gibt
   });
   it('Esc im Suchfeld löscht das Suchwort nicht', () => {
     expect(search).toMatch(/e\.key === 'Escape'\) \{ e\.preventDefault\(\); props\.onClose\(\); \}/); // A413: schließt danach selbst

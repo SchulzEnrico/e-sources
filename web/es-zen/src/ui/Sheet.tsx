@@ -4,6 +4,21 @@ import { Icon } from '../../../src/components/Icon';
 import { askFeedback } from './fbTools';
 import { GuideButton } from './guideTools';
 
+/**
+ * A431 (F-282, beim Prüfen von A430, Lehre 296/297): Öffnet ein Fenster ein anderes (Hilfe → „Was mir guttut“ →
+ * „Ärztliche Empfehlungen“, Kachel-Menü → Anpassen …), merkt `rememberFocus` den Knopf, von dem man kam – je Fenster
+ * (`data-place`). Kommt man mit Zurück wieder in dieses Fenster, setzt `Sheet` den Fokus auf genau diesen Knopf (nicht
+ * aufs X). `forgetFocus` beim Schließen, damit ein später frisch geöffnetes Fenster wieder beim X beginnt.
+ */
+const backAt = new Map<string, string>();
+const labelOf = (e: Element): string => (e.getAttribute('aria-label') ?? e.textContent ?? '').replace(/\s+/g, ' ').trim();
+export function rememberFocus(): void {
+  const a = document.activeElement;
+  const place = a?.closest<HTMLElement>('dialog.sheet[data-place]')?.dataset.place;
+  if (a && place) backAt.set(place, labelOf(a));
+}
+export function forgetFocus(): void { backAt.clear(); }
+
 export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; /** breiter, zum Lesen am Rechner */ wide?: boolean; /** A425: Fenster am rechten Rand („Oft genutzt“), auf dem Handy volle Breite */ side?: boolean; /** Knopf im Kopf vor Fragezeichen und Feedback (A377, z. B. „Als Gast“ im Menü) */ head?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -12,6 +27,12 @@ export function Sheet(props: { title: string; sub?: string; onClose: () => void;
     const d = ref.current!;
     if (!d.open) d.showModal();
     d.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); // z. B. das Rad „Menge“ statt X
+    const place = d.dataset.place; const want = place ? backAt.get(place) : undefined; // A431: Zurück aus einem Unterfenster
+    if (place && want) {
+      backAt.delete(place);
+      const t = [...d.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])')].find((e) => labelOf(e) === want);
+      if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'nearest' }); }
+    }
     // A427 (Enrico 19:26 „an das x zum Schließen kommt man nicht dran … Am Besten bleibt der Header der Anwendung auch bestehen“): Fenster an der Seite beginnt unter dem Kopf der App
     const top = () => { if (!props.side) return; const h = document.querySelector('.pad__head--main')?.getBoundingClientRect().bottom ?? 0; d.style.setProperty('--top', `${Math.max(0, Math.round(h))}px`); };
     top(); window.addEventListener('resize', top);

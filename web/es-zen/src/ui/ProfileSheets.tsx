@@ -204,7 +204,7 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
 }
 
 export const PHONES = [['112', 'Notruf', 'bei akuter Gefahr, überall und kostenlos'], ['01806 313031', 'Sucht- und Drogen-Hotline', 'rund um die Uhr, 20 Cent je Anruf, mobil bis 60 Cent'], ['0800 1110111', 'Telefonseelsorge', 'kostenlos, rund um die Uhr, anonym'], ['0800 1110222', 'Telefonseelsorge, zweite Nummer', 'kostenlos, rund um die Uhr, anonym']] as const;
-export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | undefined; /** fehlt, wenn darunter noch ein Fenster offen ist */ onPlan?: (p: Page) => void; /** A381: Sammlung „Was mir guttut“ öffnen */ onGood?: () => void; onClose: () => void; onBack: () => void }) {
+export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | undefined; /** fehlt, wenn darunter noch ein Fenster offen ist */ onPlan?: (p: Page) => void; /** A381: Sammlung „Was mir guttut“ öffnen */ onGood?: () => void; onClose: () => void; /** A431: nur, wenn die Hilfe aus einem anderen Fenster kam (Menü, Fragebögen) */ onBack?: () => void }) {
   return (
     <Sheet title="Wenn es zu viel wird" plain={props.plain} onClose={props.onClose} onBack={props.onBack}>
       <p>Du musst das nicht allein tragen. Hier erreichst du sofort einen Menschen:</p>

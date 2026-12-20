@@ -16,9 +16,9 @@ describe('A429 Schlaf unter „Befinden“', () => {
 
 describe('A429 „Ärztliche Empfehlungen“ – Zurück nur dorthin, woher es kam', () => {
   it('aus dem Menü und aus „Was mir guttut“ mit Zurück, sonst ohne (Esc/X führen zurück auf die Seite)', () => {
-    expect(app).toMatch(/\{ kind: 'arzt'; from\?: 'menu' \| 'good' \}/);
-    expect(app).toMatch(/kind === 'friends' \|\| kind === 'arzt' \? \{ kind, from: 'menu' \}/);
-    expect(app).toMatch(/onBack=\{open\.from === 'menu' \? \(\) => setOpen\(\{ kind: 'menu' \}\) : open\.from === 'good' \? \(\) => setOpen\(\{ kind: 'good' \}\) : undefined\}/);
-    expect(app).toMatch(/onMeds=\{\(\) => setOpen\(\{ kind: 'arzt', from: 'good' \}\)\}/);
+    expect(app).toMatch(/\{ kind: 'arzt'; from\?: 'menu' \| 'good'; up\?: Open \}/);
+    expect(app).toMatch(/kind === 'friends' \|\| kind === 'arzt' \|\| kind === 'help' \|\| kind === 'good' \? \{ kind, from: 'menu' \}/);
+    expect(app).toMatch(/onBack=\{open\.from === 'menu' \? \(\) => setOpen\(\{ kind: 'menu' \}\) : open\.from === 'good' \? \(\) => setOpen\(open\.up \?\? \{ kind: 'good' \}\) : undefined\}/);
+    expect(app).toMatch(/onMeds=\{\(\) => child\(\{ kind: 'arzt', from: 'good' \}\)\}/); // A431: child merkt den Knopf und nimmt den Rückweg mit (up)
   });
 });

@@ -37,7 +37,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
   const blsOn = useBls(eat && query.trim().length >= 2);
   const blsRows = useMemo<Row[]>(() => (blsOn ? blsAll().filter((b) => b.cat === cat).map((b) => ({ key: b.id, name: b.name, group: b.group, tile: () => { const r = richtUnits(b.id); return { id: D.newId(), cat: b.cat, name: b.name, units: r.includes('st') ? ['st', b.base, ...r.filter((u) => u !== 'st')] : [b.base, ...r], ref: b.id }; } })) : []), [blsOn, cat]);
   const blsHits = eat && !byCode.length && query.trim().length >= 2 ? searchPool(blsRows, query).slice(0, 30) : [];
-  const groups = query.trim() ? [['Treffer', hits] as const, ...(blsHits.length ? [[`Aus dem ${BLS_SHORT} (Max Rubner-Institut)`, blsHits] as const] : [])] : [...new Set(hits.map((h) => h.group))].map((g) => [g, hits.filter((h) => h.group === g)] as const);
+  const groups = query.trim() ? [...(hits.length || !blsHits.length ? [['Treffer', hits] as const] : []) /* A424: leere „Treffer“ nur, wenn auch der BLS nichts hat */, ...(blsHits.length ? [[`Aus dem ${BLS_SHORT} (Max Rubner-Institut)`, blsHits] as const] : [])] : [...new Set(hits.map((h) => h.group))].map((g) => [g, hits.filter((h) => h.group === g)] as const);
   // A410: Kachel einer Zeile über ihre Kennung erkennen, nicht über den Namen – sonst zeigte Pool-„Brot“ neben dem eigenen „Brot“ auch „✓ Kachel“,
   // und Antippen entfernte die Kachel des eigenen Produkts. Nur Kacheln ohne Kennung (alt) über den Namen.
   const mine = (r: Row) => profile.tiles.find((t) => t.cat === cat && (t.ref ? t.ref === r.key : D.sameTile(t, { name: r.name, cat })));

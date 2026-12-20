@@ -786,3 +786,12 @@ select option { background-color: var(--well-b); color: var(--text); }
 .chips--week > .chip { justify-content: center; min-width: 0; min-height: 44px; padding-inline: 2px; }
 .chips--week > .chip--all { grid-column: 1 / -1; }
 .chips--week .chip[aria-pressed='true'] { position: relative; } .chips--week .chip[aria-pressed='true']::after { position: absolute; top: 3px; right: 5px; font-size: 11px; line-height: 1; }
+
+/* A424: Indikation, Wirkung, „Hilft auch bei“ – eine Angabe je Zeile, alle gleich breit, X rechts in einer Flucht (vorher nach Textlänge gestaffelt) */
+.chips.about__now { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.about__now > .about__item { display: flex; justify-content: space-between; min-width: 0; } .about__now > .about__item > span { min-width: 0; overflow-wrap: anywhere; }
+.chips--even.about__src { grid-template-columns: repeat(4, minmax(0, 1fr)); } @media (max-width: 560px) { .chips--even.about__src { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* „Woher steht das?“: vier Quellen in einer Reihe, schmal 2 × 2 – nie 3 + 1 */
+/* A424: Körperwerte bei Bewegung – „+ Herzfrequenz“, „+ Blutsauerstoff“ über die volle Breite in gleich breiten Spalten (vorher schrumpfte die Reihe auf den längsten Knopf und stand untereinander); „Wann gemessen?“ mittig mit Haken in der Ecke wie in allen gleich breiten Chip-Rastern */
+.chips.movevit > .movevit__add { flex: 1 1 100%; width: 100%; }
+.movevit__when > .chip { justify-content: center; min-width: 0; } .movevit__when > .chip[aria-pressed='true'] { position: relative; } .movevit__when > .chip[aria-pressed='true']::after { position: absolute; top: 3px; right: 6px; font-size: 11px; line-height: 1; }
+.movevit__when { grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr)); } /* davor | dabei | danach auch in 390 px in einer Reihe */

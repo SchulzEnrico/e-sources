@@ -37,7 +37,7 @@ function InfoField(props: { k: I.InfoKey; items: I.InfoItem[]; today: string; on
         <label className="field" htmlFor={`${uid}-t`}>Neu (mehrere mit Komma)<input id={`${uid}-t`} value={text} autoComplete="off" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} /></label>
         <button type="button" className="btn" disabled={!I.splitList(text).length} onClick={add}><Icon name="plus" size={16} /> Hinzufügen</button>
       </div>
-      {k === 'ind' && <fieldset className="chips"><legend>Woher steht das?</legend>{FUER_SRC.map((s) => <button key={s.id} type="button" className="chip" aria-pressed={src === s.id} onClick={() => setSrc(s.id)}>{s.name}</button>)}</fieldset>}
+      {k === 'ind' && <fieldset className="chips chips--even about__src"><legend>Woher steht das?</legend>{FUER_SRC.map((s) => <button key={s.id} type="button" className="chip" aria-pressed={src === s.id} onClick={() => setSrc(s.id)}>{s.name}</button>)}</fieldset>}
       {k === 'ind' && <p className="hint hint--left">{ASK_THERE}</p>}
       {past.length > 0 && <details className="more about__past"><summary>Verlauf ({past.length})</summary>
         <ul className="rows">{past.map((i, n) => <li key={n} className="row"><span>{i.text}{i.from ? ` · seit ${short(i.from)}` : ''} · bis {short(i.to!)}</span></li>)}</ul></details>}

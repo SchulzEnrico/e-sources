@@ -571,7 +571,9 @@ const known = (w: string) => (KNOWN ??= new Set(POOL.flatMap((p) => fold(p.name)
  * im Handel meint, steht zuerst. Nur, wo es eindeutig ist; nur ein Vorschlag, der Name bleibt sichtbar. Weitere Einträge nur mit Begründung.
  * „Mehl“: Haushaltsmehl ist Weizenmehl Type 405.
  */
-export const PLAIN: Record<string, string> = { mehl: 'Weizen Mehl, Type 405', /* A423: „Salz“ ohne Angabe ist Speise- oder Kochsalz (BLS „Speisesalz/Siedesalz/Tafelsalz“) */ salz: 'Speisesalz/Siedesalz/Tafelsalz' };
+export const PLAIN: Record<string, string> = { mehl: 'Weizen Mehl, Type 405', /* A423: „Salz“ ohne Angabe ist Speise- oder Kochsalz (BLS „Speisesalz/Siedesalz/Tafelsalz“) */ salz: 'Speisesalz/Siedesalz/Tafelsalz', /* A424: „Ei“ ohne Angabe ist im Handel und in Rezepten das Hühnerei; Rezepte zählen roh (BLS „Hühnerei roh“, Richtgewicht 1 Stück) */ ei: 'Hühnerei roh' };
+/** A424: Endungen, die nur wie ein kurzes Wort aussehen – „-frei“ (glutenfrei, eifrei), „Brei“, „allerlei“ sind keine Eier, „Schwein“ ist kein Wein */
+const NOT_KIND = ['frei', 'brei', 'lei', 'schwein'];
 /** A423: Wörter, nach denen im Namen keine Grundwörter mehr kommen */
 const MODS = new Set(['mit', 'ohne', 'aus', 'und', 'in', 'im', 'auf', 'nach', 'von', 'vom', 'zum', 'zur', 'fur', 'für']);
 export function searchPool<T extends { name: string; group: string }>(items: T[], query: string): T[] {
@@ -584,12 +586,19 @@ export function searchPool<T extends { name: string; group: string }>(items: T[]
   // A421: „Milch 3,5 %“ (beginnt mit dem Wort) vor „Buttermilch“ (Grundwort) – sonst rutschte die gewöhnliche Milch hinter jede Zusammensetzung
   // A422 (online „Salz“ → „Auberginen gedünstet (mit Fett und Salz)“ vor Speisesalz): Klammerzusätze zählen nicht als Grundwort
   // A423 (online „Salz“ → „Gemüsesaft aus Tomate, mit Salz“ zuerst): Grundwort ist nur, was vor dem ersten Komma und vor „mit“, „aus“, „und“ … steht – dahinter sind es Zutaten oder Zusätze
-  const parts = (i: T) => { const l = fold(i.name.replace(/\([^)]*\)/g, ' ').split(',')[0]!).split(/[\s/()]+/).filter(Boolean); const k = l.findIndex((x, j) => j > 0 && MODS.has(x)); return k > 0 ? l.slice(0, k) : l; };
-  const head = (i: T) => { const w = words[0]!; return parts(i).some((x) => x === w) ? -1.5 : parts(i).some((x) => w.length >= 4 && x.endsWith(w)) ? -1 : 0; };
+  // A424: bei Bindestrich-Wörtern ist der letzte Teil das Grundwort („Ei-Einlauf“ ist ein Einlauf, „Mate-Tee“ ein Tee)
+  const parts = (i: T) => { const l = i.name.replace(/\([^)]*\)/g, ' ').split(',')[0]!.split(/[\s/()]+/).map((t) => fold(t.split('-').filter(Boolean).at(-1) ?? t)).filter(Boolean); const k = l.findIndex((x, j) => j > 0 && MODS.has(x)); return k > 0 ? l.slice(0, k) : l; };
+  // A424 (Offen aus A423: „Ei“ → „Ei-Einlauf“, „Öl“ → Fisch in Öl zuerst): kurze Wörter (2–3 Buchstaben) zählen als Grundwort am Ende, wenn mindestens drei Buchstaben davor stehen („Rapsöl“, „Hühnerei“) – außer `NOT_KIND`
+  const kind = (x: string, w: string) => x.endsWith(w) && (w.length >= 4 || x.length >= w.length + 3) && !NOT_KIND.some((n) => { const f = fold(n); return f.length > w.length && f.endsWith(w) && x.endsWith(f); });
+  const head = (i: T) => { const w = words[0]!; return parts(i).some((x) => x === w) ? -1.5 : parts(i).some((x) => kind(x, w)) ? -1 : 0; };
   /** A422: bei gleichem Rang das kürzere Grundwort zuerst („Speisesalz“ vor „Nitritpökelsalz“) */
-  const short = (i: T) => { const w = words[0]!; const l = parts(i).filter((x) => w.length >= 4 && x.endsWith(w)).map((x) => x.length); return l.length ? Math.min(...l) : 99; };
+  const short = (i: T) => { const w = words[0]!; const l = parts(i).filter((x) => kind(x, w)).map((x) => x.length); return l.length ? Math.min(...l) : 99; };
+  /** A424 (beim Prüfen: „2 Eigelb“ → „Hühnerei Eigelb, gebacken“): bei gleichem Rang die rohe Form zuerst – der Rechner zählt Rohgewicht */
+  /** A424: „Milch fettarm …“ vor „H-Milch …“ – wer mit dem Wort beginnt, geht bei gleichem Rang vor */
+  const lead = (i: T) => (fold(i.name).split(/[\s,]+/)[0] === words[0] ? 0 : 1);
+  const raw = (i: T) => (/(^|[\s,])roh($|[\s,])/.test(fold(i.name)) && !/^[^\s,]*-/.test(i.name) ? 0 : 1); // nicht für „Eier-Frischteigwaren … roh“: das Grundwort steht hinter dem Bindestrich
   const rank = (i: T) => (words.length === 1 && !!PLAIN[words[0]!] && fold(PLAIN[words[0]!]!) === fold(i.name) ? -3 : fold(i.name) === words[0] || parts(i)[0] === words[0] ? -2 : head(i) < 0 ? head(i) : fold(i.name).startsWith(words[0]!) || fold(i.name).replace(/[\s,]+/g, '').startsWith(words[0]!) ? 0 : has(i.name, words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
-  return hit.sort((a, b) => rank(a) - rank(b) || (rank(a) === -1 ? short(a) - short(b) : 0) || a.name.localeCompare(b.name, 'de', { numeric: true })); // A421: „Type 405“ vor „Type 1050“
+  return hit.sort((a, b) => rank(a) - rank(b) || (rank(a) === -1 ? short(a) - short(b) : 0) || (rank(a) <= -1 ? lead(a) - lead(b) || raw(a) - raw(b) : 0) || a.name.localeCompare(b.name, 'de', { numeric: true })); // A421: „Type 405“ vor „Type 1050“
 }
 /** Über welches andere Wort ein Treffer kam („Rotwein“) – zum Anzeigen unter dem Namen. Nichts, wenn der Name selbst passt */
 export function foundAs(name: string, query: string): string | undefined {

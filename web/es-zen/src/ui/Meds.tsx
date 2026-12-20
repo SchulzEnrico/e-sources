@@ -31,6 +31,13 @@ function useNote(): [string, (t: string) => void] {
 }
 
 /** Auswahl der Praxis – überall gleich (M11) */
+/** A424: nennt nur, was fehlt („Bitte Name und Menge je Einnahme ausfüllen.“) – vorher stand bei „Bei Bedarf“ „… und ausfüllen“ */
+export function missingText(l: (string | false)[], dates: boolean): string {
+  const m = l.filter((x): x is string => !!x);
+  const what = m.length < 2 ? m.join('') : `${m.slice(0, -1).join(', ')} und ${m.at(-1)}`;
+  return [m.length ? `Bitte ${what} ausfüllen` : '', dates ? '„Bis“ liegt vor „Seit“' : ''].filter(Boolean).join('; ') + (m.length || dates ? '.' : '');
+}
+
 export function PraxisPick({ profile: p, value, onChange, label = 'Praxis' }: { profile: D.Profile; value?: string; onChange: (id: string | undefined) => void; label?: string }) {
   const uid = useId(); const l = M.praxenOf(p); const gone = value && !l.some((x) => x.id === value);
   return (
@@ -230,7 +237,7 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A3
         {code && <p className="hint hint--left">Strichcode: {code}</p>}
       </details>
       {m && <MedGood profile={p} med={M.medOf(p, m.id) ?? m} today={today} />}
-      {tried && bad && <p className="hint hint--left" role="alert">Bitte Name, Menge je Einnahme und {need ? '' : 'mindestens eine Uhrzeit '}ausfüllen{to && to < from ? '; „Bis“ liegt vor „Seit“' : ''}.</p>}
+      {tried && bad && <p className="hint hint--left" role="alert">{missingText([!name.trim() && 'Name', !dose.trim() && 'Menge je Einnahme', !need && !times.some(Boolean) && 'mindestens eine Uhrzeit'], !!to && to < from)}</p>}
       {!!m?.was?.length && <History rows={[...m.was].reverse().map((w) => ({ key: w.until, text: `${short(w.from)} bis ${short(w.until)}: ${M.planText(w)}`, praxis: M.praxisName(p, w.praxis) }))} />}
       {m && <button type="button" className="btn" onClick={() => { edit(p.id, (y) => M.dropMed(y, m.id)); props.onDropped(m); }}><Icon name="trash" size={16} /> Aus dem Plan entfernen</button>}
     </Sheet>

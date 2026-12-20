@@ -8,6 +8,7 @@ import { type ExtraSum, addExtras, extraAmount } from './extras';
 import { type Use, gramsIn, habitAmount, sizeText, usesOf, weedText } from './habitRate';
 import { GROUPS, agreed, groupOf, habitsOf } from './habits';
 import { poolById } from './pool';
+import { BLS_SHORT, BLS_SOURCE, isBls } from './bls';
 import { maxOf, testName, testsOf } from './screen';
 import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
@@ -138,6 +139,14 @@ export function dayNutrients(s: Pick<D.State, 'foods'>, list: D.Entry[]): { sum:
   }
   return { sum: out, missing, total: eat.length, extra: addExtras(eat.map((e) => D.entryExtras(s, e))) };
 }
+/** A424: Woher die Werte stammen – Liste (BLV) und/oder BLS. Die Lizenz CC BY 4.0 verlangt die Quelle überall, wo BLS-Werte stehen */
+export function nutriSourceText(s: Pick<D.State, 'foods'>, list: D.Entry[]): string {
+  const deep = (r: string | undefined): (string | undefined)[] => [r, ...(s.foods.find((f) => f.id === r)?.dish?.parts.map((a) => a.ref) ?? [])];
+  const refs = list.flatMap((e) => [e.ref, ...(e.adds ?? []).map((a) => a.ref), ...(e.dish?.parts ?? []).map((a) => a.ref)].flatMap(deep));
+  const bls = refs.some((r) => isBls(r)); const pool = refs.some((r) => !!poolById(r));
+  const l = [...(pool || !bls ? [`aus der Liste: ${D.SOURCE}`] : []), ...(bls ? [`aus dem ${BLS_SHORT}: ${BLS_SOURCE.name}, Lizenz ${BLS_SOURCE.license}`] : [])];
+  return `Quelle der Werte ${l.join('; ')}.`;
+}
 export const nutText = (n: ReturnType<typeof dayNutrients>): string => {
   const t = D.NUTRIENTS.filter(([id]) => n.sum[id] !== undefined).map(([id, name, u]) => `${name} ${de(id === 'kcal' ? Math.round(n.sum[id]!) : Math.round(n.sum[id]! * 10) / 10)} ${u}`).join(' · ');
   return `${t || 'keine Werte'}${n.missing ? ` (${n.missing} von ${n.total} Einträgen ohne Nährwerte, nicht mitgerechnet)` : ''}`;
@@ -210,7 +219,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   });
   if (want('naehr')) {
     const l = all.map(([d, x]) => [d, dayNutrients(s, x)] as const).filter(([, n]) => n.total);
-    if (l.some(([, n]) => n.sum.kcal !== undefined || n.extra.length)) out.push({ id: 'naehr', name: 'Nährwerte', used: l.length, charts: [], facts: [`Summen aus den Einträgen mit hinterlegten Nährwerten, gerundet. Quelle der Werte aus der Liste: ${D.SOURCE}.`], rows: l.map(([day, n]) => ({ day, lines: [nutText(n), extraText(n)].filter(Boolean) })) });
+    if (l.some(([, n]) => n.sum.kcal !== undefined || n.extra.length)) out.push({ id: 'naehr', name: 'Nährwerte', used: l.length, charts: [], facts: [`Summen aus den Einträgen mit hinterlegten Nährwerten, gerundet. ${nutriSourceText(s, all.flatMap(([, x]) => x))}`], rows: l.map(([day, n]) => ({ day, lines: [nutText(n), extraText(n)].filter(Boolean) })) });
   }
   if (want('gewicht')) {
     const w = p.base.weights.filter((x) => per.has(x.day));

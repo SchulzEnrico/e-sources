@@ -62,7 +62,7 @@ export function NewProfile(props: { state: D.State; onDone: () => void; onAccent
       <h3>Kacheln zum Start</h3>
       <p className="hint hint--left">Tippe an, was du oft einträgst. Du kannst auch ohne Kacheln beginnen und sie später anlegen.</p>
       {CATS.map((c) => (
-        <fieldset key={c.id} className="chips"><legend>{c.name}</legend>
+        <fieldset key={c.id} className="chips chips--start"><legend>{c.name}</legend>
           {STARTERS.filter((i) => i.cat === c.id).map((i) => <button key={i.id} type="button" className="chip" aria-pressed={picked.includes(i.id)} onClick={() => flip(i.id)}>{i.name}</button>)}
           <MoreTiles cat={c.id} picked={picked} onFlip={flip} />
         </fieldset>

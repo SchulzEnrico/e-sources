@@ -2,12 +2,14 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
+import * as O from '../model/often';
 import { young } from '../model/habitRate';
 import { update } from '../model/store';
 import { de, range } from '../model/units';
 import * as W from '../model/work';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
+import { PinMark, pinSay } from './Often';
 import { Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 
@@ -20,8 +22,8 @@ export function WorkTiles(props: { profile: D.Profile; day: string; today: strin
   return (
     <>
       <div className="tiles tiles--body" role="group" aria-label="Kacheln Arbeit und Erholung">
-        <button type="button" className="tile" data-fb="Kachel Arbeitszeit" onClick={props.onWork}>Arbeitszeit<small>{x ? `${D.hours(x.worked)}, ${on}` : 'mit Pause'}</small></button>
-        <button type="button" className="tile" data-fb="Kachel Schlaf" onClick={props.onSleep}>Schlaf<small>{slept ? `${D.hours(slept)}, ${on}` : 'zu Bett und auf'}</small></button>
+        <button type="button" className="tile" data-fb="Kachel Arbeitszeit" onClick={props.onWork}>Arbeitszeit<small>{x ? `${D.hours(x.worked)}, ${on}` : 'mit Pause'}</small><PinMark on={O.isPinned(p, 'w:arbeit')} />{O.isPinned(p, 'w:arbeit') && <span className="sr">{pinSay(true)}</span>}</button>
+        <button type="button" className="tile" data-fb="Kachel Schlaf" onClick={props.onSleep}>Schlaf<small>{slept ? `${D.hours(slept)}, ${on}` : 'zu Bett und auf'}</small><PinMark on={O.isPinned(p, 't:schlaf')} />{O.isPinned(p, 't:schlaf') && <span className="sr">{pinSay(true)}</span>}</button>
       </div>
       {w.days > 0 && <p className="hint">In 7 Tagen: {D.hours(w.worked)} Arbeit an {w.days} {w.days === 1 ? 'Tag' : 'Tagen'}</p>}
       <div className="adds" role="group" aria-label="Arbeit und Erholung einstellen">

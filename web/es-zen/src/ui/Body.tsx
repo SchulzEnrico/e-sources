@@ -2,12 +2,14 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
+import * as O from '../model/often';
 import { update } from '../model/store';
 import { isCalm, mlOf } from '../model/stats';
 import { de, typedNumber } from '../model/units';
 import * as V from '../model/vitals';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
+import { PinMark, pinSay } from './Often';
 import { Chips, Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 
@@ -25,7 +27,7 @@ export function BodyTiles(props: { profile: D.Profile; today: string; day: strin
   return (
     <>
       <div className="tiles tiles--body" role="group" aria-label="Kacheln Körper">
-        {list.map((k) => <button key={k} type="button" className="tile" data-fb="Kachel Körper" onClick={() => props.onOpen(k)}>{k === 'gewicht' ? 'Gewicht' : V.kindOf(k).name}<small>{last(k) || 'noch kein Wert'}</small></button>)}
+        {list.map((k) => { const on = O.isPinned(p, `v:${k}`); return <button key={k} type="button" className="tile" data-fb="Kachel Körper" onClick={() => props.onOpen(k)}>{k === 'gewicht' ? 'Gewicht' : V.kindOf(k).name}<small>{last(k) || 'noch kein Wert'}</small><PinMark on={on} />{on && <span className="sr">{pinSay(true)}</span>}</button>; })}
       </div>
       {!list.length && <p className="hint">Wähle unten aus, welche Werte du messen kannst.</p>}
       <div className="adds" role="group" aria-label="Körperwerte einstellen">

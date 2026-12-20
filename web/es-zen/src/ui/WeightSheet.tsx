@@ -9,7 +9,7 @@ import { Wheel } from './Wheel';
 const KG = range(20, 400, 1); const TENTH = range(0, 9, 1);
 export const weightOn = (p: D.Profile, day: string): number | undefined => p.base.weights.find((w) => w.day === day)?.kg;
 
-export function WeightSheet(props: { profile: D.Profile; day: string; today: string; onClose: () => void }) {
+export function WeightSheet(props: { profile: D.Profile; day: string; today: string; onClose: () => void; /** A426: nach dem Eintragen – aus „Oft genutzt“ zurück mit „Eingetragen“ */ onSaved?: () => void }) {
   const { profile: p, day } = props;
   const now = weightOn(p, day);
   // Beginnt beim letzten bekannten Gewicht – dann sind es nur ein paar Rasten
@@ -17,7 +17,7 @@ export function WeightSheet(props: { profile: D.Profile; day: string; today: str
   const [t, setT] = useState(Math.round(start * 10)); // in Zehntel-Kilo, damit nichts ungenau wird
   const [done, setDone] = useState(false);
   const set = (kg: number | null) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, base: D.setWeight(x.base, day, kg) })));
-  const save = () => { if (done) return; set(t / 10); setDone(true); window.setTimeout(props.onClose, 450); };
+  const save = () => { if (done) return; set(t / 10); setDone(true); window.setTimeout(props.onSaved ?? props.onClose, 450); };
   return (
     <Sheet title="Gewicht" sub={D.dayName(day, props.today)} onClose={props.onClose}>
       <div className="wheels wheels--kg">

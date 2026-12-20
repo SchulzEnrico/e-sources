@@ -33,12 +33,12 @@ export const pinSay = (on: boolean): string => (on ? ', angeheftet' : '');
 
 type Said = { key: string; text: string; undo?: () => void } | null;
 
-export function OftenSheet(props: { profile: D.Profile; today: string; /** gerade eingetragen (Schnelleintrag, O9) */ said?: string; /** A425 (Enrico 18:28): Medikamenten-Plan des Tages mit „Genommen“ – stand vorher in der Tagesansicht */ plan?: React.ReactNode; onOpen: (key: string) => void; onClose: () => void }) {
+export function OftenSheet(props: { profile: D.Profile; today: string; /** gerade eingetragen (Schnelleintrag, O9) */ said?: string; /** A426: ohne Eintrag geschlossen – Fokus zurück auf diese Kachel */ back?: string; /** A425 (Enrico 18:28): Medikamenten-Plan des Tages mit „Genommen“ – stand vorher in der Tagesansicht */ plan?: React.ReactNode; onOpen: (key: string) => void; onClose: () => void }) {
   const p = props.profile; const o = O.oftenOf(p, props.today);
   const [said, setSaid] = useState<Said>(props.said ? { key: props.said, text: 'Eingetragen' } : null);
   const t = useRef(0);
   const say = (x: Said) => { setSaid(x); window.clearTimeout(t.current); if (x) t.current = window.setTimeout(() => setSaid(null), SAID_MS); };
-  useEffect(() => { if (props.said) { say({ key: props.said, text: 'Eingetragen' }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.said!)}"] .often__tile`)?.focus(), 30); } return () => window.clearTimeout(t.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (props.said) { say({ key: props.said, text: 'Eingetragen' }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.said!)}"] .often__tile`)?.focus(), 30); } else if (props.back) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.back!)}"] .often__tile`)?.focus(), 30); return () => window.clearTimeout(t.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const edit = (f: (x: D.Profile) => D.Profile) => update((s) => D.editProfile(s, p.id, f));
   const head = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
   const shownPins = o.pinned.map((x) => x.key);
@@ -101,7 +101,7 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
         <details className="more often__more">
           <summary>Hier nicht gezeigt</summary>
           <ul className="order" aria-label="Hier nicht gezeigt">
-            {o.hidden.map((x) => <li key={x.key}><span>{x.name}<small className="soft"> · {O.AREA_NAME[x.area]}</small></span><button type="button" className="btn" onClick={() => { head('often-auto-h'); edit((y) => O.showHere(y, x.key)); say({ key: 'auto', text: `„${x.name}“ wird wieder gezeigt` }); }}><Icon name="show" size={16} /> Wieder zeigen</button></li>)}
+            {o.hidden.map((x) => <li key={x.key}><span>{x.name}<small className="soft"> · {O.AREA_NAME[x.area]}</small></span><button type="button" className="btn" aria-label={`„${x.name}“ wieder zeigen`} onClick={() => { head('often-auto-h'); edit((y) => O.showHere(y, x.key)); say({ key: 'auto', text: `„${x.name}“ wird wieder gezeigt` }); }}><Icon name="show" size={16} /> Wieder zeigen</button></li>)}
           </ul>
         </details>
       )}

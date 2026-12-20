@@ -447,7 +447,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .medset__times { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 0; padding: 0; margin: 10px 0; } .medset__times legend { margin-bottom: 6px; } .medset__time { display: inline-flex; gap: 4px; align-items: center; }
 .medset__time input { min-height: 44px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--field); background: var(--well-b); color: var(--text); font: inherit; }
 .clash { margin: 10px 0; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); border-left: 4px solid var(--accent-ink); background: rgba(var(--tint), 0.06); } .clash p + p { margin-top: 6px; } .clash b { color: var(--strong); } .clash .btn { margin-top: 10px; }
-.medday { margin: 12px 0; } .medday h4 { margin: 0 0 6px; font-size: 15px; color: var(--muted); }
+.medday { margin: 12px 0; } .medday h3 { margin: 0 0 6px; font-size: 15px; color: var(--muted); }
 .medday__row { display: flex; align-items: center; gap: 10px; padding: 6px 0; } .medday__row .row__what { flex: 1; display: flex; flex-direction: column; } .medday__row .btn { min-height: 44px; flex: none; }
 .ratday { display: flex; gap: 10px; align-items: flex-start; width: 100%; margin: 10px 0; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent-ink); border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ratday > span { display: grid; gap: 6px; } .ratday > span > span { display: flex; flex-direction: column; } .ratday small { color: var(--muted); font-size: 13px; } .ratday:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }

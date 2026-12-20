@@ -124,12 +124,12 @@ export function MedNew(props: { profile: D.Profile; today: string; seed: Partial
 
 function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A380: vorausgefüllt (bitte prüfen) */ seed?: Partial<M.Med>; onClose: () => void; onDropped: (m: M.Med) => void }) {
   const { profile: p, today, med: m, seed } = props; const uid = useId();
-  const [name, setName] = useState(m?.name ?? seed?.name ?? ''); const [strength, setStrength] = useState(m?.strength ?? ''); const [dose, setDose] = useState(m?.dose ?? '');
+  const [name, setName] = useState(m?.name ?? seed?.name ?? ''); const [strength, setStrength] = useState(m?.strength ?? seed?.strength ?? ''); const [dose, setDose] = useState(m?.dose ?? '');
   const [need, setNeed] = useState(!!m?.need); const [times, setTimes] = useState<string[]>(m?.times.length ? m.times : [T0]); const [days, setDays] = useState<number[]>(m?.days ?? []);
   const [from, setFrom] = useState(m?.from ?? today); const [to, setTo] = useState(m?.to ?? ''); const [praxis, setPraxis] = useState(m?.praxis); const [note, setNote] = useState(m?.note ?? ''); const [group, setGroup] = useState<M.MedGroup>(m?.group ?? seed?.group ?? 'med');
   // A380 (Doc A379 MD1–MD4): Angaben zum Mittel – vom Foto, vom Strichcode oder von Hand; Vorausgefülltes ist markiert
   const [fuer, setFuer] = useState(m?.fuer?.text ?? seed?.fuer?.text ?? ''); const [fuerSrc, setFuerSrc] = useState<FuerSrc | ''>(m?.fuer?.src ?? seed?.fuer?.src ?? '');
-  const [wirks, setWirks] = useState<M.Wirk[]>(() => M.wirksOf(m ?? { wirk: seed?.wirk })); /* A420: mehrere Wirkstoffe */ const [form, setForm] = useState(m?.form ?? seed?.form ?? ''); const [herst, setHerst] = useState(m?.herst ?? seed?.herst ?? '');
+  const [wirks, setWirks] = useState<M.Wirk[]>(() => M.mergeStr(M.wirksOf(m ?? { wirk: seed?.wirk }), m?.strength ?? seed?.strength)); /* A420: mehrere Wirkstoffe; A421: die Stärke steht nur noch dort */ const [loose, setLoose] = useState(() => !!(m?.strength ?? seed?.strength)?.trim() && !M.strOfWirks(M.mergeStr(M.wirksOf(m ?? { wirk: seed?.wirk }), m?.strength ?? seed?.strength))); const strNow = M.strOfWirks(M.cleanWirks(wirks)) || (loose ? strength.trim() : ''); const [form, setForm] = useState(m?.form ?? seed?.form ?? ''); const [herst, setHerst] = useState(m?.herst ?? seed?.herst ?? '');
   const [pzn, setPzn] = useState(m?.pzn ?? seed?.pzn ?? ''); const [code, setCode] = useState(m?.code ?? seed?.code ?? '');
   const [check, setCheck] = useState<string[]>(() => (seed ? Object.keys(seed).map((k) => (k === 'fuer' ? 'fuer' : k)) : []));
   const [look, setLook] = useState<{ busy?: 'foto' | 'off'; msg: string }>({ msg: seed && Object.keys(seed).length ? 'Vorausgefüllt – bitte mit der Packung vergleichen, vor allem die markierten Felder.' : '' });
@@ -140,7 +140,7 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A3
   const fill = (r: MedRead) => {
     const got: string[] = [];
     const put = (k: string, now: string, v: string | undefined, set: (x: string) => void) => { if (v && !now.trim()) { set(v); got.push(k); } };
-    put('name', name, r.name, setName); put('strength', strength, r.strength, setStrength); put('form', form, r.form, setForm); put('wirk', M.wirkText(M.cleanWirks(wirks) ?? []), r.wirk, (v: string) => setWirks(v ? [{ name: v }] : [])); put('herst', herst, r.herst, setHerst); put('pzn', pzn, r.pzn, setPzn);
+    put('name', name, r.name, setName); put('form', form, r.form, setForm); { /* A421: Wirkstoff und Stärke vom Foto in die Wirkstoffe */ let w = wirks; if (r.wirk && !M.wirkText(M.cleanWirks(wirks) ?? [])) { w = [{ name: r.wirk }]; got.push('wirk'); } if (r.strength && !strNow) { const n = M.mergeStr(w, r.strength); if (n !== w) { w = n; got.push('wirk'); } else if (!strength.trim()) { setStrength(r.strength); setLoose(true); got.push('strength'); } } if (w !== wirks) setWirks(w); } put('herst', herst, r.herst, setHerst); put('pzn', pzn, r.pzn, setPzn);
     if (r.fuer && !fuer.trim()) { setFuer(r.fuer.text); setFuerSrc(r.fuer.src); got.push('fuer'); }
     if (r.kind && !m && group === 'med') { setGroup(r.kind); got.push('group'); }
     setCheck((c) => [...new Set([...c, ...got])]);
@@ -176,7 +176,7 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A3
   const bad = !name.trim() || !dose.trim() || (!need && !times.some(Boolean)) || (!!to && to < from) || pznBad;
   const save = () => {
     if (bad) { setTried(true); return; }
-    const x: M.Med = { id: m?.id ?? D.newId(), name: name.trim(), created: m?.created ?? Date.now(), strength: strength.trim() || undefined, dose: dose.trim(), times: need ? [] : [...new Set(times.filter(Boolean))].sort(), days: need || !days.length || days.length === 7 ? undefined : [...days].sort(), need: need ? true : undefined, from, to: to || undefined, praxis, note: note.trim() || undefined, group: group === 'med' ? undefined : group,
+    const x: M.Med = { id: m?.id ?? D.newId(), name: name.trim(), created: m?.created ?? Date.now(), strength: strNow || undefined, dose: dose.trim(), times: need ? [] : [...new Set(times.filter(Boolean))].sort(), days: need || !days.length || days.length === 7 ? undefined : [...days].sort(), need: need ? true : undefined, from, to: to || undefined, praxis, note: note.trim() || undefined, group: group === 'med' ? undefined : group,
       fuer: fuer.trim() ? { text: fuer.trim().slice(0, 600), src: fuerSrc || 'selbst' } : undefined, wirks: M.cleanWirks(wirks), wirk: M.cleanWirks(wirks) ? M.wirkText(M.cleanWirks(wirks)!).slice(0, 120) : undefined, form: form.trim() || undefined, herst: herst.trim() || undefined, pzn: cleanPzn(pzn) ?? undefined, code: cleanCode(code) ?? undefined };
     // A381: Stichworte („Meine Erfahrung“) werden direkt gespeichert und bleiben beim Speichern des Plans erhalten
     edit(p.id, (y) => M.putMed(y, { ...x, tags: m ? M.medOf(y, m.id)?.tags : undefined })); props.onClose();
@@ -196,12 +196,14 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A3
       )}
       {!live && <p className="looked" role="status">{look.msg}</p>}
       <label className={check.includes('name') ? 'field is-check' : 'field'} htmlFor={`${uid}-n`}>Name{check.includes('name') && <em> bitte prüfen</em>}<input id={`${uid}-n`} data-first="" value={name} maxLength={80} aria-invalid={tried && !name.trim()} onChange={(e) => { setName(e.target.value); seen('name'); }} /></label>
-      {offer.length > 0 && <fieldset className="chips"><legend>Aus „Gewohnheiten“ übernehmen</legend>{offer.map((n) => <button key={n} type="button" className="chip" data-fb="Name aus Gewohnheiten" aria-pressed={[name.trim(), strength.trim()].filter(Boolean).join(' ') === n} onClick={() => { const sp = splitStr(n); setName(sp.name); if (sp.str) setStrength(sp.str); }}>{n}</button>)}</fieldset>}
+      {offer.length > 0 && <fieldset className="chips"><legend>Aus „Gewohnheiten“ übernehmen</legend>{offer.map((n) => <button key={n} type="button" className="chip" data-fb="Name aus Gewohnheiten" aria-pressed={[name.trim(), strNow].filter(Boolean).join(' ') === n} onClick={() => { const sp = splitStr(n); setName(sp.name); if (sp.str) { const w = M.mergeStr(wirks, sp.str); if (w !== wirks) setWirks(w); else if (!strNow) { setStrength(sp.str); setLoose(true); } } }}>{n}</button>)}</fieldset>}
       <fieldset className="chips"><legend>Art{check.includes('group') && <em> bitte prüfen</em>}<small className="soft"> – auch für die Warnung beim Mischen</small></legend>{M.MED_GROUPS.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); seen('group'); }}>{g.name}</button>)}</fieldset>
       <label className={check.includes('fuer') ? 'field is-check' : 'field'} htmlFor={`${uid}-w`}>Indikation (freiwillig, mehrere mit Komma){check.includes('fuer') && <em> bitte prüfen</em>}<textarea id={`${uid}-w`} rows={3} value={fuer} maxLength={600} placeholder="so, wie es auf Packung, Beipackzettel oder bei der Praxis steht" onChange={(e) => { setFuer(e.target.value); seen('fuer'); }} /></label>
       {fuer.trim() && <fieldset className="chips"><legend>Woher steht das?</legend>{FUER_SRC.map((x) => <button key={x.id} type="button" className="chip" aria-pressed={(fuerSrc || 'selbst') === x.id} onClick={() => setFuerSrc(x.id)}>{x.name}</button>)}</fieldset>}
       <p className="hint hint--left">{ASK_THERE}</p>
-      <label className={check.includes('strength') ? 'field is-check' : 'field'} htmlFor={`${uid}-s`}>Stärke (freiwillig){check.includes('strength') && <em> bitte prüfen</em>}<input id={`${uid}-s`} value={strength} maxLength={60} placeholder="z. B. 5 mg" onChange={(e) => { setStrength(e.target.value); seen('strength'); }} /></label>
+      {loose && <label className={check.includes('strength') ? 'field is-check' : 'field'} htmlFor={`${uid}-s`}>Stärke (bisher, bitte bei den Wirkstoffen eintragen){check.includes('strength') && <em> bitte prüfen</em>}<input id={`${uid}-s`} value={strength} maxLength={60} onChange={(e) => { setStrength(e.target.value); seen('strength'); }} /></label>}
+      {check.includes('wirk') && <p className="hint hint--left is-check"><em>Wirkstoff und Stärke bitte prüfen</em> – vom Foto gelesen.</p>}
+      <WirkList potenz={group === 'homoe'} value={wirks} onChange={(l) => { setWirks(l); seen('wirk'); if (M.strOfWirks(M.cleanWirks(l))) setLoose(false); }} />
       <label className="field" htmlFor={`${uid}-d`}>Menge je Einnahme<input id={`${uid}-d`} value={dose} maxLength={80} placeholder="z. B. 1 Tablette" aria-invalid={tried && !dose.trim()} onChange={(e) => setDose(e.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={need} onChange={(e) => setNeed(e.target.checked)} /> <b>Bei Bedarf</b> (ohne feste Uhrzeit)</label>
       {!need && <>
@@ -219,9 +221,7 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A3
       <label className="field" htmlFor={`${uid}-t`}>Bis (freiwillig)<input id={`${uid}-t`} type="date" min={from} value={to} aria-invalid={tried && !!to && to < from} onChange={(e) => setTo(e.target.value)} /></label>
       <PraxisPick profile={p} value={praxis} onChange={setPraxis} label="Verordnet von" />
       <label className="field" htmlFor={`${uid}-v`}>Vermerk (freiwillig)<input id={`${uid}-v`} value={note} maxLength={300} placeholder="z. B. zum Essen" onChange={(e) => setNote(e.target.value)} /></label>
-      <details className="more" open={['wirk', 'form', 'herst', 'pzn'].some((k) => check.includes(k)) || pznBad}><summary>Mehr zum Mittel (freiwillig): Wirkstoffe, Form, Hersteller, PZN</summary>
-        {check.includes('wirk') && <p className="hint hint--left is-check"><em>Wirkstoff bitte prüfen</em> – vom Foto gelesen.</p>}
-        <WirkList value={wirks} onChange={(l) => { setWirks(l); seen('wirk'); }} />
+      <details className="more" open={['form', 'herst', 'pzn'].some((k) => check.includes(k)) || pznBad}><summary>Mehr zum Mittel (freiwillig): Form, Hersteller, PZN</summary>
         {([['form', 'Form', form, setForm, 'z. B. Filmtabletten, Globuli'], ['herst', 'Hersteller', herst, setHerst, '']] as const).map(([k, label, v, set, ph]) => <label key={k} className={check.includes(k) ? 'field is-check' : 'field'}>{label}{check.includes(k) && <em> bitte prüfen</em>}<input value={v} maxLength={120} placeholder={ph} onChange={(e) => { set(e.target.value); seen(k); }} /></label>)}
         <label className={check.includes('pzn') ? 'field is-check' : 'field'}>PZN (Pharmazentralnummer){check.includes('pzn') && <em> bitte prüfen</em>}<input value={pzn} inputMode="numeric" autoComplete="off" maxLength={14} placeholder="8 Ziffern, z. B. 03752864" aria-invalid={pznBad} onChange={(e) => { setPzn(e.target.value); seen('pzn'); }} /></label>
         {pznBad && <p className="err" role="alert">Die PZN hat 8 Ziffern, die letzte ist eine Prüfziffer. Bitte noch einmal von der Packung abschreiben.</p>}

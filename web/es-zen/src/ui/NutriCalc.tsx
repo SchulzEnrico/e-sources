@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { inHalt } from '../model/energy';
-import { type NutriTable, ROUND_SOURCE, TABLE_ROWS, energyText, nutriTable, shownValue } from '../model/nutriTable';
+import { type NutriTable, ROUND_SOURCE, TABLE_ROWS, approxText, energyText, nutriTable, shownValue } from '../model/nutriTable';
 import { de, qty, range } from '../model/units';
 import { DishForm, Ingredients } from './DishSheet';
 import { clearDraft, draft, setDraft } from './drafts';
@@ -39,7 +39,7 @@ export function NutriTableView(props: { t: NutriTable; unit: 'g' | 'ml'; portion
           {rows.map((r) => (
             <tr key={r.id} className={r.sub ? 'ntab__sub' : undefined}>
               <th scope="row">{r.name}</th>
-              {cols.map((c) => { const x = t[c.k]; const v = x[r.id]; return <td key={c.k}>{v === undefined ? <span aria-label="fehlt">–</span> : r.id === 'kcal' ? energyText(x).split(' / ').map((s, i) => <span key={i} className="ntab__e">{ap}{s}</span>) : ap + shownValue(r.id, v)}</td>; })}
+              {cols.map((c) => { const x = t[c.k]; const v = x[r.id]; return <td key={c.k}>{v === undefined ? <span aria-label="fehlt">–</span> : r.id === 'kcal' ? energyText(x).split(' / ').map((s, i) => <span key={i} className="ntab__e">{ap}{s}</span>) : approxText(ap, shownValue(r.id, v))}</td>; })}
             </tr>
           ))}
         </tbody>
@@ -65,7 +65,7 @@ async function tablePng(title: string, t: NutriTable, unit: 'g' | 'ml', portions
   g.fillRect(x0, y + 14, W - 72, 3);
   rows.forEach((r, k) => {
     y += 52; g.font = `${r.sub ? 400 : 600} 22px system-ui, sans-serif`; g.fillText(r.name, x0 + (r.sub ? 22 : 0), y);
-    const ap = t.approx.length ? '≈ ' : ''; keys.forEach((key, i) => { const x = t[key]; const v = x[r.id]; g.fillText(v === undefined ? '–' : ap + (r.id === 'kcal' ? energyText(x).replace(' / ', ' / ' + ap) : shownValue(r.id, v)), x0 + 330 + i * colW, y); });
+    const ap = t.approx.length ? '≈ ' : ''; keys.forEach((key, i) => { const x = t[key]; const v = x[r.id]; g.fillText(v === undefined ? '–' : (r.id === 'kcal' ? ap + energyText(x).replace(' / ', ' / ' + ap) : approxText(ap, shownValue(r.id, v))), x0 + 330 + i * colW, y); });
     if (k < rows.length - 1) { g.fillStyle = '#cccccc'; g.fillRect(x0, y + 16, W - 72, 1); g.fillStyle = '#111111'; }
   });
   g.font = '400 18px system-ui, sans-serif'; g.fillText(`Berechnet mit ES-zen${t.approx.length ? ', „≈“ mit Richtgewicht (USDA FoodData Central)' : ''}. Nur für dich und Freunde – nicht für Verkaufsetiketten.`, 36, H - 50);

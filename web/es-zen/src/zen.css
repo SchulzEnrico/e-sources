@@ -730,3 +730,9 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .recipe { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; } .recipe__row { border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; } .recipe__row.is-none { border-style: dashed; }
 .recipe__raw { margin: 0 0 6px; font-size: 14px; opacity: .8; overflow-wrap: anywhere; } .recipe__set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .recipe__set > .field, .recipe__row > .field { margin: 0 0 6px; }
 .recipe__row select, .recipe__set select { width: 100%; min-width: 0; } .recipe__left ul { margin: 6px 0 0; padding-left: 1.2em; }
+
+/* A421: „Eigene Kachel anlegen“ bei Medikamenten so sichtbar wie „Neue Kachel“ bei Essen */
+.owntile > summary.owntile__open { list-style: none; cursor: pointer; margin-block: 12px 4px; border-color: rgba(var(--accent-rgb), 0.45); }
+.owntile > summary.owntile__open::-webkit-details-marker { display: none; } .owntile > summary.owntile__open::marker { content: ''; }
+.owntile[open] > summary.owntile__open { border-color: rgba(var(--accent-rgb), 0.8); }
+.owntile > summary.owntile__open:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 2px; }

@@ -55,7 +55,14 @@ export interface Exp { id: string; of: string; day: string; text: string; help?:
 /** A420 (Enrico 20.12. 16:08 „welcher, oder welche Wirkstoffe da drin sind … mehrere Felder für Wirkstoffe“): Wirkstoff mit Menge, z. B. „Paracetamol“ „500 mg“ */
 export interface Wirk { name: string; /** Stärke als Zahl wie auf der Packung, z. B. „500“ oder „0,5“ */ menge?: string; /** Einheit aus `WIRK_UNITS` (Enrico 16:17 „Auswahlfeld für mg … Auch % für z. B. Alkohol“) */ unit?: string }
 export const WIRK_MAX = 10;
-export const WIRK_UNITS = ['mg', 'µg', 'g', 'ml', '%', 'I.E.', 'mg/ml', 'mg/g', 'µg/Hub', 'mmol'] as const;
+export const WIRK_UNITS = ['mg', 'µg', 'g', 'ml', '%', 'I.E.', 'mg/ml', 'mg/g', 'µg/Hub', 'mmol', 'D', 'C', 'LM', 'Q', 'Ø'] as const;
+/**
+ * A421 (Enrico 20.12. 16:32 „Bei den Globulis steht immer D12 und sowas drauf … schau mal, was die da noch verwenden“): homöopathische
+ * Potenzen nach dem Homöopathischen Arzneibuch (HAB) – D (Dezimal, 1:10), C (Centesimal, 1:100), LM bzw. Q (Fünfzigtausender) – stehen
+ * vor der Zahl („D12“, „C30“, „LM6“); Ø = Urtinktur, ohne Zahl. Nur zum Aufschreiben wie auf der Packung, nie bewertet oder umgerechnet.
+ */
+export const POT_UNITS: readonly string[] = ['D', 'C', 'LM', 'Q'];
+export const WIRK_UNIT_NAME: Record<string, string> = { D: 'D-Potenz', C: 'C-Potenz', LM: 'LM-Potenz', Q: 'Q-Potenz', 'Ø': 'Ø Urtinktur' };
 export interface MedInfo { /** A420: Wirkstoffe einzeln; `wirk` bleibt als Text für ältere Fassungen und Tabellen */ wirks?: Wirk[]; /** A410 (Doc A409b W1–W4): Indikation, Wirkung, „Hilft auch bei“ mit Verlauf (`medInfo.ts`) */ lists?: InfoLists; /** A381: Stichworte „hilft mir bei …“ (eigene Erfahrung) */ tags?: string[]; /** wofür, wörtlich, mit Quelle */ fuer?: { text: string; src: 'packung' | 'beipack' | 'praxis' | 'selbst' }; wirk?: string; form?: string; pzn?: string; herst?: string; /** Strichcode (Nahrungsergänzung über Open Food Facts) */ code?: string }
 export interface Med extends Plan, MedInfo { id: string; name: string; created: number; changed?: number; gone?: true; was?: OldPlan[]; clear?: true }
 export interface Take { id: string; med: string; day: string; time: string; /** geplante Uhrzeit, fehlt bei „bei Bedarf“ */ slot?: string; dose?: string; created: number; changed?: number; gone?: true }
@@ -81,13 +88,34 @@ const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x)
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 /** A420: Wirkstoffe prüfen – Name bis 120, Menge bis 40 Zeichen, leere weg, höchstens `WIRK_MAX` */
 export function cleanWirks(x: unknown): Wirk[] | undefined {
-  const l = (Array.isArray(x) ? x : []).flatMap((w): Wirk[] => { if (typeof w !== 'object' || !w) return []; const o = w as Record<string, unknown>; const name = typeof o.name === 'string' ? o.name.trim().slice(0, 120) : ''; const menge = typeof o.menge === 'string' ? o.menge.trim().slice(0, 40) : ''; const unit = typeof o.unit === 'string' && (WIRK_UNITS as readonly string[]).includes(o.unit) ? o.unit : ''; return name ? [{ name, ...(menge ? { menge } : {}), ...(menge && unit ? { unit } : {}) }] : []; }).slice(0, WIRK_MAX);
+  const l = (Array.isArray(x) ? x : []).flatMap((w): Wirk[] => { if (typeof w !== 'object' || !w) return []; const o = w as Record<string, unknown>; const name = typeof o.name === 'string' ? o.name.trim().slice(0, 120) : ''; const menge = typeof o.menge === 'string' ? o.menge.trim().slice(0, 40) : ''; const unit = typeof o.unit === 'string' && (WIRK_UNITS as readonly string[]).includes(o.unit) ? o.unit : ''; const ur = unit === 'Ø'; return name || menge || ur ? [{ name, ...(menge && !ur ? { menge } : {}), ...((menge || ur) && unit ? { unit } : {}) }] : []; /* A421: Stärke ohne Wirkstoffnamen bleibt (die obere „Stärke“ gibt es nicht mehr) */ }).slice(0, WIRK_MAX);
   return l.length ? l : undefined;
 }
 /** Wirkstoffe eines Mittels; ältere Fassungen hatten nur den Text `wirk` */
 export const wirksOf = (x: { wirks?: Wirk[]; wirk?: string }): Wirk[] => (x.wirks?.length ? x.wirks : x.wirk?.trim() ? [{ name: x.wirk.trim() }] : []);
 /** „Paracetamol 500 mg, Coffein 50 mg“ */
-export const wirkText = (l: Wirk[]): string => l.map((w) => (w.menge ? `${w.name} ${w.menge}${w.unit ? (w.unit === '%' ? ' %' : ` ${w.unit}`) : ''}` : w.name)).join(', ');
+const wirkStr = (w: Wirk): string => (w.unit === 'Ø' ? 'Urtinktur' : w.menge ? (w.unit && POT_UNITS.includes(w.unit) ? `${w.unit}${w.menge}` : `${w.menge}${w.unit ? (w.unit === '%' ? ' %' : ` ${w.unit}`) : ''}`) : '');
+export const wirkText = (l: Wirk[]): string => l.map((w) => [w.name, wirkStr(w)].filter(Boolean).join(' ')).filter(Boolean).join(', ');
+/**
+ * A421 (Enrico 20.12. 16:30 „Jetzt gibt es bei den Medikamenten 2 mal die Angabe der Stärke. Mach mal das … oben weg“): Die Stärke steht nur noch
+ * bei den Wirkstoffen. `str`/`strength` bleiben gespeichert (Kachelname, „Zuletzt genommen“, Verlauf im Plan) und werden daraus abgeleitet:
+ * „500 mg“, bei mehreren „500 mg + 50 mg“. Ohne Stärke bei den Wirkstoffen leer.
+ */
+export const strOfWirks = (l: Wirk[] | undefined): string => (l ?? []).map(wirkStr).filter(Boolean).join(' + ');
+const UNIT_READ: [RegExp, string][] = [[/^mg\/ml$/i, 'mg/ml'], [/^mg\/g$/i, 'mg/g'], [/^(µg|ug|mcg)\/hub$/i, 'µg/Hub'], [/^mg$/i, 'mg'], [/^(µg|ug|mcg)$/i, 'µg'], [/^g$/i, 'g'], [/^ml$/i, 'ml'], [/^%$/, '%'], [/^i\.?\s?e\.?$/i, 'I.E.'], [/^mmol$/i, 'mmol']];
+/** A421: alte Stärke („7,5 mg“, „500 mg + 50 mg“) in Zahl und Einheit – nur, wenn jeder Teil eindeutig ist, sonst [] (nichts raten) */
+export function wirksFromStr(s: string | undefined): Wirk[] {
+  const parts = (s ?? '').trim().split(/\s*\+\s*/).filter(Boolean); if (!parts.length) return [];
+  const l = parts.map((x) => { const pot = /^(D|C|LM|Q)\s?0*(\d+)$/i.exec(x.trim()); if (pot) return { name: '', menge: pot[2]!, unit: pot[1]!.toUpperCase() }; if (/^(ø|urtinktur)$/i.test(x.trim())) return { name: '', unit: 'Ø' }; const m = /^(\d+(?:[.,]\d+)?)\s*(\S+(?:\s?\S\.?)?)$/.exec(x.trim()); const u = m && UNIT_READ.find(([r]) => r.test(m[2]!.trim()))?.[1]; return m && u ? { name: '', menge: m[1]!, unit: u } : null; });
+  return l.every(Boolean) ? (l as Wirk[]) : [];
+}
+/** A421: alte Stärke in die Wirkstoffe legen – in Zeilen ohne Stärke der Reihe nach, sonst als neue Zeile ohne Namen. Nicht lesbar: unverändert */
+export function mergeStr(l: Wirk[], s: string | undefined): Wirk[] {
+  const add = wirksFromStr(s); if (!add.length || strOfWirks(l)) return l;
+  const out = l.map((w) => ({ ...w })); let i = 0;
+  for (const w of out) if (!w.menge && i < add.length) { w.menge = add[i]!.menge; w.unit = add[i]!.unit; i++; }
+  return [...out, ...add.slice(i)].slice(0, WIRK_MAX);
+}
 export const sameWirks = (a: Wirk[], b: Wirk[]): boolean => wirkText(a) === wirkText(b);
 /** Liste setzen und `wirk` (Text) mitführen – nie getrennt ändern */
 export const withWirks = <T extends { wirks?: Wirk[]; wirk?: string }>(x: T, l: Wirk[] | undefined): T => { const { wirks: _, wirk: __, ...rest } = x; return (l?.length ? { ...rest, wirks: l, wirk: wirkText(l).slice(0, 120) } : rest) as T; };
@@ -180,7 +208,7 @@ export function addOnceTile<T extends P>(p: T, t: OnceTile): T {
   const name = t.name.trim(); if (!name) return p; const key = onceTitle({ name, str: t.str?.trim() }).toLocaleLowerCase('de');
   if (tilesOfMeds(p).some((x) => x.group === t.group && onceTitle(x).toLocaleLowerCase('de') === key)) return p;
   const fuer = t.fuer?.text.trim() ? { text: t.fuer.text.trim().slice(0, 600), src: t.fuer.src } : undefined;
-  return area(p, { tiles: [...(p.meds?.tiles ?? []), pick({ id: t.id, group: t.group, name, str: t.str?.trim() || undefined, fuer, created: t.created }) as OnceTile] });
+  return area(p, { tiles: [...(p.meds?.tiles ?? []), pick({ id: t.id, group: t.group, name, str: t.str?.trim() || undefined, fuer, wirks: cleanWirks(t.wirks), herst: t.herst?.trim() || undefined, created: t.created }) as OnceTile] }); // A421: Wirkstoffe gleich beim Anlegen
 }
 /** A404: „Wofür“ an einer eigenen Kachel nachtragen, ändern oder leeren (leer = weg) */
 export function setTileFuer<T extends P>(p: T, id: string, fuer: MedInfo['fuer'] | undefined): T {

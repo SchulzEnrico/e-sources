@@ -61,6 +61,8 @@ export function shownValue(id: NutrientId | 'kj', v: number): string {
   if (id === 'gesf') return v >= 10 ? `${de(Math.round(v))} g` : v > 0.1 ? `${de(r1(v))} g` : v > 0 ? '< 0,1 g' : '0 g';
   return v >= 10 ? `${de(Math.round(v))} g` : v > 0.5 ? `${de(r1(v))} g` : v > 0 ? '< 0,5 g' : '0 g';
 }
+/** A421: „≈“ nur vor einer echten Zahl – nicht vor „< 0,5 g“ oder „0 g“ (liest sich sonst schief) */
+export const approxText = (ap: string, shown: string): string => (ap && !shown.startsWith('<') && !/^0 /.test(shown) ? ap + shown : shown);
 /** Energie wie auf der Packung: „1.046 kJ / 250 kcal“ */
 export const energyText = (x: Partial<Record<NutrientId | 'kj', number>>): string => (x.kcal === undefined ? '' : `${shownValue('kj', x.kj ?? x.kcal * KJ_PER_KCAL)} / ${shownValue('kcal', x.kcal)}`);
 /** Vitamine und Mineralstoffe: Vitamin A, Folsäure, Chlorid, Calcium, Phosphor, Magnesium, Jod, Kalium 3 Stellen, alle übrigen 2 (Tabelle 4) */

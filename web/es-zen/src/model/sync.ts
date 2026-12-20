@@ -10,6 +10,7 @@ import { type Food, type Profile, type State, cleanFoods, cleanProfile, editProf
 import { retag } from './feedbackStore';
 import { keepWiped, takeHabits, wipe } from './habits';
 import { keepMedsBack, wipeMeds } from './meds';
+import { wipeMind } from './mind';
 import { type Marks, type Side, marksOf, mergeSides, sameMarks, toCells } from './merge';
 import { current, onChange, update } from './store';
 import { cleanToken } from '../../../src/workspace/gist';
@@ -206,6 +207,16 @@ export async function wipeMedsAll(pid: string): Promise<'here' | 'all' | 'later'
   const c = connOf(pid);
   if (c) setConn(pid, { ...c, renew: true });
   update((s) => editProfile(s, pid, (p) => wipeMeds(p, !!c)));
+  try { const b = JSON.parse(keep.get(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) keep.remove(BACKUP); } catch { /* nichts da */ }
+  if (!c) return 'here';
+  await syncNow(pid); await idle(pid);
+  const now = connOf(pid); return now && !now.renew && !now.old ? 'all' : 'later';
+}
+/** A421 (Doc A420b F6): Fragebögen zurücknehmen – wie bei Medikamenten: neues Gist, das alte samt Verlauf weg */
+export async function wipeMindAll(pid: string): Promise<'here' | 'all' | 'later'> {
+  const c = connOf(pid);
+  if (c) setConn(pid, { ...c, renew: true });
+  update((s) => editProfile(s, pid, (p) => wipeMind(p)));
   try { const b = JSON.parse(keep.get(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) keep.remove(BACKUP); } catch { /* nichts da */ }
   if (!c) return 'here';
   await syncNow(pid); await idle(pid);

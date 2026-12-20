@@ -572,8 +572,10 @@ export function searchPool<T extends { name: string; group: string }>(items: T[]
   // A420: „Weizenmehl“ findet auch „Weizen Mehl, Type 405“ (BLS schreibt Wörter oft getrennt) – derselbe Text ohne Leerzeichen
   const has = (t: string, w: string) => { const f = fold(t); return f.includes(w) || f.replace(/[\s,]+/g, '').includes(w); };
   const hit = items.filter((i) => words.every((w) => has(`${i.name} ${i.group}`, w) || aliasHit(i.name, w, known)));
-  const rank = (i: T) => (fold(i.name).startsWith(words[0]!) || fold(i.name).replace(/[\s,]+/g, '').startsWith(words[0]!) ? 0 : has(i.name, words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
-  return hit.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
+  // A421: „Salz“ soll zuerst „Speisesalz/…/Tafelsalz“ finden, nicht „Salzstangen“ – ein Namensteil, der das Wort ist oder (ab 4 Buchstaben) darauf endet, ist eine Art davon (im Deutschen steht das Grundwort hinten)
+  const head = (i: T) => { const w = words[0]!; return fold(i.name).split(/[\s,/()]+/).some((x) => x === w || (w.length >= 4 && x.endsWith(w))); };
+  const rank = (i: T) => (fold(i.name) === words[0] ? -2 : head(i) ? -1 : fold(i.name).startsWith(words[0]!) || fold(i.name).replace(/[\s,]+/g, '').startsWith(words[0]!) ? 0 : has(i.name, words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
+  return hit.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de', { numeric: true })); // A421: „Type 405“ vor „Type 1050“
 }
 /** Über welches andere Wort ein Treffer kam („Rotwein“) – zum Anzeigen unter dem Namen. Nichts, wenn der Name selbst passt */
 export function foundAs(name: string, query: string): string | undefined {

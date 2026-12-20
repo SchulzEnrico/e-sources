@@ -14,6 +14,7 @@ import { Sheet } from './Sheet';
 import { HoldPlan } from './Books';
 import { PHONES } from './ProfileSheets';
 import { TimeChart } from './Charts';
+import { focusSoon } from './focusSoon';
 
 const edit = (pid: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, pid, f));
 const short = (day: string) => `${Number(day.slice(8))}.${Number(day.slice(5, 7))}.${day.slice(0, 4)}`;
@@ -90,7 +91,7 @@ export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi
       <p>Anerkannte Fragebögen mit ihrer offiziellen Auswertung: der <b>WHO-5</b> zum Wohlbefinden, ein <b>Kurztest</b> mit je zwei Fragen zu Niedergeschlagenheit und Angst, dazu <b>PHQ-9</b> und <b>GAD-7</b> zum Vertiefen. Jeder dauert ein bis drei Minuten.</p>
       <p className="hint hint--left">{Mi.ONLY}</p>
       <h3>Einwilligung</h3><p>{Mi.MIND_CONSENT_TEXT}</p>
-      <button type="button" className="btn btn--go btn--wide" onClick={() => { setSaid(''); edit(p.id, Mi.agreeMind); }}>Ja, einverstanden</button>
+      <button type="button" className="btn btn--go btn--wide" onClick={() => { setSaid(''); edit(p.id, Mi.agreeMind); focusSoon('dialog[open] h3[data-mind-start]'); }}>Ja, einverstanden</button>
       {said && <p className="took" role="status">{said}</p>}{/* A422: nach „Zurücknehmen“ steht hier die Bestätigung */}
     </Sheet>
   );
@@ -102,7 +103,7 @@ export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi
   return (
     <Sheet place="Fragebögen Befinden" title="Fragebögen" sub="Wohlbefinden, Niedergeschlagenheit und Angst" onClose={props.onClose}>
       {done && <Result profile={p} t={done} onNext={(id) => { setDone(null); setAsk(id); }} onPlan={props.onPlan} />}
-      <h3 className={done ? undefined : 'first'}>Zum Einstieg</h3>
+      <h3 className={done ? undefined : 'first'} data-mind-start>Zum Einstieg</h3>
       <div className="adds" role="group" aria-label="Zum Einstieg">{(['who5', 'kurz'] as const).map((id) => { const f = Mi.formOf(id); return <button key={id} type="button" className="add" onClick={() => { setDone(null); setAsk(id); }}><Icon name="rename" size={20} /><span><b>{f.name}</b><small>{f.long}, etwa {f.minutes} Minute</small></span></button>; })}</div>
       <h3>Zum Vertiefen</h3>
       <div className="adds" role="group" aria-label="Zum Vertiefen">{(['phq9', 'gad7'] as const).map((id) => { const f = Mi.formOf(id); return <button key={id} type="button" className="add" onClick={() => { setDone(null); setAsk(id); }}><Icon name="rename" size={20} /><span><b>{f.name}</b><small>{f.long}, etwa {f.minutes} Minuten</small></span></button>; })}</div>

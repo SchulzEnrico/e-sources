@@ -19,6 +19,7 @@ import { askOff, OFF_NAME, offWhy } from '../model/openFood';
 import { LiveScan } from './LiveScan';
 import { canLive } from './scan';
 import { MedGood } from './Good';
+import { focusSoon } from './focusSoon';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const short = (d: string) => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
@@ -83,7 +84,7 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
         <li><b>Einordnung:</b> Bei Schlaf- und Beruhigungsmitteln, Opioiden, Schmerzmitteln und Nasenspray zählt ES-zen die Tage und nennt Hinweise aus amtlichen Quellen – nie bei ärztlich Verordnetem.</li>
         <li><b>Zurücknehmen:</b> jederzeit hier. Dann wird nur dieser Bereich gelöscht.</li>
       </ul>
-      <button type="button" className="go" onClick={() => edit(p.id, M.agreeMeds)}>Ja, Medikamente einrichten</button>
+      <button type="button" className="go" onClick={() => { edit(p.id, M.agreeMeds); say('Eingerichtet'); focusSoon('section.medset > h3'); }}>Ja, Medikamente einrichten</button>
       {props.onPrivacy && <div className="consent__more"><button type="button" className="link" onClick={props.onPrivacy}>Datenschutz lesen</button></div>}
     </section>
   );

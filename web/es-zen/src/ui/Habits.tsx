@@ -21,6 +21,7 @@ import { Wheel } from './Wheel';
 import { isGuest } from '../model/keep';
 import * as O from '../model/often';
 import { PinMark, pinSay } from './Often';
+import { focusSoon } from './focusSoon';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 export const useUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.usesOf(s, p), [s.foods, p.habits, p.habitSet, p.entries, p.meds]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -74,7 +75,7 @@ export function HabitAsk(props: { profile: D.Profile; onPrivacy: () => void; onN
         <li><b>Zurücknehmen:</b> jederzeit unter „Einstellen“. Dann wird alles aus diesem Bereich gelöscht.</li>
       </ul>
       <p className="hint hint--left">Das ist freiwillig, alles andere in ES-zen geht auch ohne. Bist du unter 16, müssen deine Eltern mit einverstanden sein.</p>
-      <button type="button" className="go" onClick={() => edit(p.id, H.agree)}>Ja, ich bin einverstanden</button>
+      <button type="button" className="go" onClick={() => { edit(p.id, H.agree); focusSoon('[role="group"][aria-label="Gewohnheiten einstellen"] .add'); }}>Ja, ich bin einverstanden</button>
       <div className="consent__more"><button type="button" className="btn" onClick={props.onNo}>Nein, lieber nicht</button><button type="button" className="link" onClick={props.onPrivacy}>Datenschutz lesen</button></div>
     </section>
   );

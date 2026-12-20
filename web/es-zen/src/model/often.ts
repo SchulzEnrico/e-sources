@@ -52,7 +52,7 @@ export function itemsOf(p: P, today: string): Item[] {
     const c = counter(today); for (const e of p.entries) if (!e.sleep && e.cat === t.cat && e.name === t.name) c.add(e.day, e.time);
     out.push({ key: `t:${t.id}`, area: cat(t), name: t.name, use: c.use });
   }
-  { const c = counter(today); for (const e of p.entries) if (e.sleep) c.add(e.day, e.sleep.to); out.push({ key: 't:schlaf', area: 'befinden', name: 'Schlaf', use: c.use }); }
+  { const c = counter(today); for (const e of p.entries) if (e.sleep) c.add(e.day, e.sleep.to); out.push({ key: 't:schlaf', area: 'arbeit', name: 'Schlaf', use: c.use }); }
   // Medikamente – nur mit Einwilligung; Gleichnamige zählen mit Stärke (wie A423)
   if (M.medsOk(p)) {
     const plan = M.medsOf(p).filter((m) => M.activeOn(m, today)); const own = M.tilesOfMeds(p);

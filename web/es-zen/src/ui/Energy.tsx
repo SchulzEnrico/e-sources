@@ -3,6 +3,7 @@
  * „Schwanger oder stillend“ und die Ausnahmesituation (Z9, E10). Schutzregeln: nie „verdient“, nie „übrig“, kein Rot; fehlende Angaben werden
  * genannt, nie geraten. In der Ausnahmesituation steht hier keine Zahl – nur der feste Hinweis und der Weg zurück.
  */
+import { useEffect, useRef } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import * as E from '../model/energy';
@@ -40,8 +41,11 @@ export function EnergySheet(props: { profile: D.Profile; today: string; day?: st
 
 /** Ausnahmesituation (Z9): keine Kalorien, keine Ringe, keine Ziele – ruhige Sprache, fester Hinweis */
 function Halt({ profile: p, why, today }: { profile: D.Profile; why: 'selbst' | 'verlust'; today: string }) {
+  // A408: Wer „Ich esse gerade sehr wenig“ ankreuzt, verliert das Kästchen – der Fokus geht auf den Hinweis, nicht ins Leere
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const a = document.activeElement; if (!a || a === document.body) box.current?.focus(); }, []);
   return (
-    <div className="energy__halt" role="status">
+    <div className="energy__halt" role="status" tabIndex={-1} ref={box}>
       <p><b>{E.HALT_TEXT}</b></p>
       {why === 'verlust' && <p>Dein Gewicht ist in den letzten sechs Monaten um mehr als 5 % gesunken. Das sollte sich deine Praxis ansehen (GLIM-Kriterien, <Src s={E.SOURCES.glim} />).</p>}
       <p>{E.REFEED_TEXT}</p>

@@ -591,3 +591,10 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .tilefuer { flex-basis: 100%; padding: 8px 0 4px; }
 .tileapply { margin: 4px 0 10px; } /* A406: Kachel ändern im Dialog „Etwas genommen“ */
 .tileapply .order__said { display: inline; }
+/* A408 (Enrico 20.12. 07:15 „roten Rahmen bekommen sobald etwas geändert wurde“): Portfolio-Rot als Merker „noch nicht übernommen“ – keine Bewertung */
+.tileapply__go { border: 2px solid transparent; }
+.tileapply__go.is-changed { border-color: #e4522c; }
+/* A408 (Enrico 07:16): „Was für ein Mittel?“ einklappbar, die gewählte Art steht in der Zeile */
+.artpick { margin: 0 0 10px; } .artpick > summary { cursor: pointer; font-weight: 600; padding: 6px 0; min-height: 32px; }
+.artpick__now { font-weight: 400; opacity: 0.8; } .artpick__now::before { content: '· '; }
+.artpick > .chips { margin-top: 6px; }

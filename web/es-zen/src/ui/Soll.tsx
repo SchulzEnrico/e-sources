@@ -58,7 +58,8 @@ export function SollRow(props: { state: D.State; profile: D.Profile; ids: R.Soll
   const [open, setOpen] = useState<R.SollId | null>(null);
   const l = R.ringsOf(props.state, props.profile, props.ids, props.days, props.today);
   const free = R.openOf(props.profile, props.ids);
-  if (!l.length && !free.length) return null;
+  // A408: Verschwinden die Ringe (z. B. „Ich esse gerade sehr wenig“), bleibt ein offenes Fenster stehen
+  if (!l.length && !free.length) return open ? <OpenSoll state={props.state} profile={props.profile} id={open} day={props.days.length === 1 ? props.days[0] : undefined} today={props.today} onClose={() => setOpen(null)} /> : null;
   return (
     <div className={`solls${props.small ? ' solls--small' : ''}`} role="group" aria-label="Ringe zum Soll">
       {l.map((r) => <SollRing key={r.id} r={r} calm={R.calmOf(props.profile)} named={props.ids.length > 1} onOpen={() => setOpen(r.id)} />)}
@@ -172,7 +173,7 @@ const dayRingsOf = R.dayRingsOf;
 export function DayRings(props: { state: D.State; profile: D.Profile; day: string; today: string }) {
   const [open, setOpen] = useState<R.SollId | null>(null);
   const { rings, free } = dayRingsOf(props.state, props.profile, props.day, props.today);
-  if (!rings.length && !free.length) return null;
+  if (!rings.length && !free.length) return open ? <OpenSoll state={props.state} profile={props.profile} id={open} day={props.day} today={props.today} onClose={() => setOpen(null)} /> : null;
   const calm = R.calmOf(props.profile); const order = (id: R.SollId) => [...DAY_IDS.flatMap((x) => (x === 'essen' ? ['essen', 'kcal'] : [x])), ...HABIT_SOLL].indexOf(id);
   const all = [...rings.map((r) => ({ id: r.id, r })), ...free.map((id) => ({ id, r: null }))].sort((a, b) => order(a.id) - order(b.id));
   return (

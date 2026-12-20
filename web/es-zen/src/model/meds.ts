@@ -50,7 +50,7 @@ export interface Rat { id: string; text: string; from: string; to?: string; prax
 export interface Once { id: string; day: string; time: string; group: MedGroup; name: string; str?: string; dose?: string; rx?: true; note?: string; created: number; changed?: number; gone?: true }
 export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; /** A381: eigene Erfahrungen mit Mitteln */ exps?: Exp[]; /** A400: einmal Genommenes */ once?: Once[]; /** A400: aus „Zuletzt genommen“ entfernt (Schlüssel `recentKey` → ms), Einträge bleiben */ hidden?: Record<string, number>; /** A401 (MB9): eigene Kacheln */ tiles?: OnceTile[]; /** A401 (MB6): Umzug aus den Gewohnheiten angeboten (ms) – übernommen oder „Nicht jetzt“ */ asked?: number; changed?: number }
 /** A401 (MB9): eigene Kachel mit Medikament, z. B. „Zopiclon 7,5 mg“ */
-export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; created: number; changed?: number; gone?: true }
+export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; /** A408 (Enrico 20.12. 07:15 „Zählt für alle Angaben innerhalb der Kacheln“): Menge und „ärztlich verordnet“ der Kachel */ dose?: string; rx?: true; created: number; changed?: number; gone?: true }
 interface P { meds?: MedArea; praxen?: Praxis[]; rats?: Rat[] }
 
 // ---------------------------------------------------------------- Tage
@@ -167,18 +167,31 @@ export function setTileFuer<T extends P>(p: T, id: string, fuer: MedInfo['fuer']
  * „Gewohnheiten“ (nicht umgezogen, MB9), zieht genau diese Kachel dabei in den Bereich „Medikamente“ um. Gibt es Art mit Name und Stärke
  * schon als andere Kachel, bleibt alles, wie es ist (`'twin'`). Die Einträge bleiben immer, wie sie sind.
  */
-export function editOnceTile<T extends WithHabits>(p: T, id: string, v: { group: MedGroup; name: string; str?: string }): T | 'twin' {
+export function editOnceTile<T extends WithHabits>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string; rx?: boolean }): T | 'twin' {
   const name = v.name.trim(); if (!name || !medsOk(p)) return p; const str = v.str?.trim() || undefined; const key = onceTitle({ name, str }).toLocaleLowerCase('de');
+  const more = { dose: v.dose?.trim() || undefined, rx: v.rx ? (true as const) : undefined }; // A408: Menge und „ärztlich verordnet“ gehören mit zur Kachel
   if (tilesOfMeds(p).some((x) => x.id !== id && x.group === v.group && onceTitle(x).toLocaleLowerCase('de') === key)) return 'twin';
   const mine = (p.meds?.tiles ?? []).find((x) => x.id === id && !x.gone);
-  if (mine) return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => (x.id === id ? pick({ ...x, group: v.group, name, str, changed: Date.now() }) as OnceTile : x)) });
+  if (mine) return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => (x.id === id ? pick({ ...x, group: v.group, name, str, ...more, changed: Date.now() }) as OnceTile : x)) });
   const old = (p.habitSet?.tiles ?? []).find((x) => x.id === id); if (!old) return p; const now = Date.now();
   const q = { ...p, habitSet: { ...p.habitSet, tiles: (p.habitSet?.tiles ?? []).filter((x) => x.id !== id), changed: now } } as T;
-  return area(q, { tiles: [...(p.meds?.tiles ?? []), pick({ id, group: v.group, name, str, created: now }) as OnceTile] });
+  return area(q, { tiles: [...(p.meds?.tiles ?? []), pick({ id, group: v.group, name, str, ...more, created: now }) as OnceTile] });
 }
 /** A406: Art eines Mittels aus dem Plan ändern – eine Korrektur, kein neuer Stand im Verlauf (gleiches „Seit“) */
 export function setMedGroup<T extends P>(p: T, id: string, group: MedGroup): T {
   const m = medOf(p, id); return m && !m.gone && m.group !== group ? putMed(p, { ...m, group }) : p;
+}
+/**
+ * A408 (Enrico 20.12. 07:15 „Der Button … muss die Funktion haben ‚Änderungen übernehmen‘“): Art, Name, Stärke und Menge eines Mittels aus dem
+ * Plan direkt aus dem Fenster „Etwas genommen“. Art und Name sind eine Korrektur; eine andere Stärke oder Menge ist ein neuer Stand ab heute,
+ * der alte bleibt im Verlauf (M11, über `putMed`). Liegt „Seit“ schon heute, ist auch das eine Korrektur. Ohne Änderung dasselbe Objekt.
+ */
+export function editPlanMed<T extends P>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string }, today: string): T {
+  const m = medOf(p, id); const name = v.name.trim(); if (!m || m.gone || !name) return p;
+  const strength = v.str?.trim() || undefined; const dose = v.dose?.trim() ?? m.dose;
+  const doseNew = (m.strength ?? '') !== (strength ?? '') || (m.dose ?? '') !== dose;
+  if (!doseNew && (m.group ?? 'med') === v.group && m.name === name) return p;
+  return putMed(p, { ...m, group: v.group, name, strength, dose, from: doseNew && today > m.from ? today : m.from });
 }
 /** A404: „Wofür“ zu einem Mittel – von der Kachel, sonst vom gleichnamigen Mittel im Plan (gleiche Stärke zuerst). Nie geraten. */
 export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fuer'] }): MedInfo['fuer'] | undefined {
@@ -397,7 +410,7 @@ export function cleanMeds(x: unknown): MedArea | undefined {
   const once = (Array.isArray(x.once) ? x.once : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && isDay(o.day) && groups.includes(String(o.group)) && after(o))
     .map((o) => pick({ id: o.id as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', group: o.group as MedGroup, name: str(o.name, 80) ?? '', str: str(o.str, 40), dose: str(o.dose, 80), rx: o.rx === true ? (true as const) : undefined, note: str(o.note, 2000), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Once);
   const tiles = (Array.isArray(x.tiles) ? x.tiles : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && groups.includes(String(o.group)) && !!str(o.name, 80) && after(o))
-    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
+    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
   return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), once: once.length ? once : undefined, hidden: cleanHidden(x.hidden), tiles: tiles.length ? tiles : undefined, asked: num(x.asked) > (wiped ?? 0) ? num(x.asked) : undefined, changed: num(x.changed) || undefined });
 }
 export function cleanPraxen(x: unknown): Praxis[] | undefined {

@@ -33,7 +33,7 @@ export function AimBoard(props: { state: D.State; profile: D.Profile; day: strin
   // A395 (Enrico 16:40 „die Anzeige mit dem Alkohol soll nur im Überblick sein“): auf „Eintragen“ (small) ohne „Tage ohne Alkohol“
   const l = A.steps(props.state, p, day, props.today).filter((x) => !props.small || x.aim.id !== 'frei');
   // A393 (Z9): Ausnahmesituation – keine Ziele, nur der ruhige Satz und der Weg ins Fenster „Energieziel“
-  if (inHalt(p, props.today)) return props.small ? null : (
+  if (inHalt(p, props.today)) return props.small ? (energy ? <EnergySheet profile={p} today={props.today} onClose={() => setEnergy(false)} /> : null) : (
     <section className="aims aims--halt" aria-label="Tagesziele ruhen">
       <p className="aims__say">{HALT_TEXT}</p>
       <button type="button" className="btn" onClick={() => setEnergy(true)}><Icon name="sliders" size={18} /> Mehr dazu</button>

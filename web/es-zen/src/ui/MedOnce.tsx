@@ -36,7 +36,7 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
         {plan.map((m) => <MedTile key={m.id} profile={p} colors={colors} x={{ id: m.id, group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.fuer ? { fuer: m.fuer } : {}) }} fb="Mittel aus dem Plan" onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true, plan: m.id })} />)}
       </div>}
       {own.length > 0 && <div className="tiles" role="group" aria-label="Deine Kacheln" data-fb="Eigene Kacheln Medikamente">
-        {own.map((x) => <MedTile key={x.id} profile={p} colors={colors} x={x} onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.created ? { tile: x.id } : {}), kachel: x.id })} />)}
+        {own.map((x) => <MedTile key={x.id} profile={p} colors={colors} x={x} onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.dose ? { dose: x.dose } : {}), ...(x.rx ? { rx: true } : {}), ...(x.created ? { tile: x.id } : {}), kachel: x.id })} />)}
       </div>}
       <ColorKey groups={[...plan.map((m) => m.group ?? 'med'), ...own.map((x) => x.group)]} />
       <div className="adds" role="group" aria-label="Medikamente">
@@ -183,18 +183,22 @@ export function MedRates(props: { state: D.State; profile: D.Profile; day: strin
   );
 }
 
+/** A408: Was umzieht, richtig gezählt – auch wenn es nur Kacheln sind (vorher „0 Einträge … und 1 Kachel“ bzw. „1 Eintrag steht“) */
+export const movedText = (h: number, t: number): string => [h ? (h === 1 ? '1 Eintrag' : `${h} Einträge`) : '', t ? (t === 1 ? '1 Kachel' : `${t} Kacheln`) : ''].filter(Boolean).join(' und ');
+export const movedDone = (h: number, t: number): string => `${movedText(h, t)} ${h + t === 1 ? 'steht' : 'stehen'}`;
 /**
  * A401 (Doc A399 MB6/MB9): Nach dem Ja einmal „Deine X Einträge zu Medikamenten aus ‚Gewohnheiten‘ übernehmen?“ mit Vorschau –
  * erst nach Antippen umziehen. „Nicht jetzt“ lässt alles, wo es ist; danach bleibt nur ein leiser Knopf, solange etwas umziehen könnte.
  */
 export function MoveOffer(props: { profile: D.Profile; today: string }) {
-  const p = props.profile; const [open, setOpen] = useState(false); const [done, setDone] = useState(0);
+  const p = props.profile; const [open, setOpen] = useState(false); const [done, setDone] = useState('');
   const { habits, tiles } = M.movableOf(p, H.isPresetTile); const n = habits.length + tiles.length;
-  if (done) return <p className="took" role="status">{done === 1 ? '1 Eintrag steht' : `${done} Einträge stehen`} jetzt unter „Medikamente“.</p>;
+  if (done) return <p className="took" role="status">{done} jetzt unter „Medikamente“.</p>;
   if (!n) return null;
-  if (p.meds?.asked && !open) return <button type="button" className="link link--wide" data-fb="Aus Gewohnheiten übernehmen" onClick={() => setOpen(true)}>{habits.length === 1 ? '1 Eintrag' : `${habits.length} Einträge`} zu Medikamenten {tiles.length ? `und ${tiles.length === 1 ? '1 Kachel' : `${tiles.length} Kacheln`} ` : ''}aus „Gewohnheiten“ übernehmen …</button>;
-  const what = [habits.length ? (habits.length === 1 ? 'Deinen Eintrag' : `Deine ${habits.length} Einträge`) : '', tiles.length ? (tiles.length === 1 ? 'deine Kachel' : `deine ${tiles.length} Kacheln`) : ''].filter(Boolean).join(' und ');
-  const take = () => { edit(p.id, (y) => M.moveFromHabits(y, H.isPresetTile)); setDone(habits.length || n); };
+  if (p.meds?.asked && !open) return <button type="button" className="link link--wide" data-fb="Aus Gewohnheiten übernehmen" onClick={() => setOpen(true)}>{movedText(habits.length, tiles.length)} zu Medikamenten aus „Gewohnheiten“ übernehmen …</button>;
+  const w = [habits.length ? (habits.length === 1 ? 'deinen Eintrag' : `deine ${habits.length} Einträge`) : '', tiles.length ? (tiles.length === 1 ? 'deine Kachel' : `deine ${tiles.length} Kacheln`) : ''].filter(Boolean).join(' und ');
+  const what = w.charAt(0).toUpperCase() + w.slice(1); // A408: nur Kacheln → „Deine Kachel …“, nie klein am Satzanfang
+  const take = () => { const said = movedDone(habits.length, tiles.length); edit(p.id, (y) => M.moveFromHabits(y, H.isPresetTile)); setDone(said); };
   return (
     <section className="consent moveoffer" aria-label="Aus Gewohnheiten übernehmen" data-fb="Aus Gewohnheiten übernehmen">
       <h3>{what} zu Medikamenten aus „Gewohnheiten“ übernehmen?</h3>
@@ -225,17 +229,22 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const [time, setTime] = useState(x?.time || D.clock(new Date())); const [timed, setTimed] = useState(!!x?.time || (!x && day === props.today));
   const [note, setNote] = useState(x?.note ?? ''); const [done, setDone] = useState(false); const [miss, setMiss] = useState(false);
   /** A406: Stand der Kachel bzw. des Plans, an dem „übernehmen“ misst; danach der neue Stand */
-  const seed = x ? undefined : props.seed; const [base, setBase] = useState({ group: seed?.group ?? '', name: seed?.name ?? '', str: seed?.str ?? '' }); const [took, setTook] = useState(''); const tookT = useRef(0); useEffect(() => () => window.clearTimeout(tookT.current), []);
+  const seed = x ? undefined : props.seed; const [base, setBase] = useState({ group: seed?.group ?? '', name: seed?.name ?? '', str: seed?.str ?? '', dose: seed?.dose ?? '', rx: !!seed?.rx }); const [took, setTook] = useState(''); const tookT = useRef(0); useEffect(() => () => window.clearTimeout(tookT.current), []);
   const forTile = !!seed?.kachel; const forPlan = !forTile && !!seed?.plan;
-  const differs = forTile ? !!group && !!name.trim() && (group !== base.group || name.trim() !== base.name || str.trim() !== base.str) : forPlan ? !!group && group !== base.group : false;
+  // A408 (Enrico 20.12. 07:15): „Änderungen übernehmen“ für alle Angaben der Kachel – Art, Name, Stärke, Menge, bei eigenen Kacheln auch „ärztlich verordnet“
+  const changed = !!group && (group !== base.group || name.trim() !== base.name || str.trim() !== base.str || dose.trim() !== base.dose || (forTile && rx !== base.rx));
+  const differs = (forTile || forPlan) && changed && !!name.trim();
+  const planDose = forPlan && (str.trim() !== base.str || dose.trim() !== base.dose);
+  const [artOpen, setArtOpen] = useState(!s0.group); // A408 (Enrico 07:16 „Der Bereich Was für ein Mittel, soll einklappbar sein“): zu, wenn die Art schon feststeht
   const sayTook = (t: string) => { setTook(t); window.clearTimeout(tookT.current); tookT.current = window.setTimeout(() => setTook(''), 2000); };
   const apply = () => {
     if (!differs || !group) return;
-    if (forPlan) { edit(p.id, (y) => M.setMedGroup(y, seed!.plan!, group)); setBase({ ...base, group }); sayTook('Art im Plan geändert ✓'); return; }
-    let twin = false; let hit = false; edit(p.id, (y) => { const r = M.editOnceTile(y, seed!.kachel!, { group, name, str }); if (r === 'twin') { twin = true; return y; } hit = r !== y; return r; });
+    const now = { group, name: name.trim(), str: str.trim(), dose: dose.trim(), rx };
+    if (forPlan) { let hit = false; edit(p.id, (y) => { const r = M.editPlanMed(y, seed!.plan!, now, props.today); hit = r !== y; return r; }); if (!hit) { sayTook('Nicht übernommen: Mittel nicht gefunden. Bitte die Seite neu laden.'); return; } setBase({ ...now, rx: base.rx }); sayTook('Im Plan übernommen ✓'); return; }
+    let twin = false; let hit = false; edit(p.id, (y) => { const r = M.editOnceTile(y, seed!.kachel!, now); if (r === 'twin') { twin = true; return y; } hit = r !== y; return r; });
     if (twin) { sayTook(`${M.onceTitle({ name: name.trim(), str: str.trim() })} gibt es schon als Kachel`); return; }
     if (!hit) { sayTook('Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'); return; } // A407: nie „geändert ✓“, wenn sich nichts geändert hat
-    setBase({ group, name: name.trim(), str: str.trim() }); sayTook('Kachel geändert ✓');
+    setBase(now); sayTook('Kachel geändert ✓');
   };
   const recent = useMemo(() => (group ? M.onceRecentOf(p, group) : []), [group, p.meds?.hidden, p.meds?.once, p.habits]); // eslint-disable-line react-hooks/exhaustive-deps
   const [gone, setGone] = useState(''); const goneT = useRef(0); useEffect(() => () => window.clearTimeout(goneT.current), []);
@@ -244,7 +253,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const pick = (r: M.OnceRecent) => { setName(r.name); setStr(r.str ?? ''); setDose(r.dose ?? ''); setRx(!!r.rx); };
   const undo = () => { if (group) edit(p.id, (y) => M.showOnceRecent(y, group, gone)); setGone(''); };
   const save = () => {
-    if (done) return; if (!group) { setMiss(true); document.querySelector<HTMLElement>('[data-fb="Art des Mittels"] button')?.focus(); return; }
+    if (done) return; if (!group) { setMiss(true); setArtOpen(true); window.setTimeout(() => document.querySelector<HTMLElement>('[data-fb="Art des Mittels"] button')?.focus(), 0); return; }
     const id = x?.id ?? D.newId();
     edit(p.id, (y) => M.putOnce(y, { id, day, group, time: timed ? time : '', name: name.trim(), created: x?.created ?? Date.now(), ...(str.trim() ? { str: str.trim() } : {}), ...(dose.trim() ? { dose: dose.trim() } : {}), ...(rx ? { rx: true as const } : {}), ...(note.trim() ? { note } : {}) }));
     setDone(true); window.setTimeout(() => props.onSaved(id), 450);
@@ -254,9 +263,12 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
     <Sheet place={x ? 'Medikament ändern' : 'Etwas genommen'} title={x ? M.onceTitle(x) || 'Medikament' : 'Etwas genommen'} sub={`${x ? 'Eintrag ändern' : 'Medikamente'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
       foot={<button type="button" className="go" onClick={save}>{done ? (x ? 'Gespeichert ✓' : 'Eingetragen ✓') : x ? 'Speichern' : 'Eintragen'}</button>}>
       <MixNote mix={mix} />
-      <fieldset className="chips" data-fb="Art des Mittels"><legend>Was für ein Mittel?</legend>
-        {M.MED_GROUPS.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); setMiss(false); }}>{g.name}</button>)}
-      </fieldset>
+      <details className="artpick" open={artOpen} onToggle={(e) => setArtOpen((e.target as HTMLDetailsElement).open)}>
+        <summary>Was für ein Mittel?{group ? <span className="artpick__now"> {M.MED_GROUPS.find((g) => g.id === group)?.name}</span> : null}</summary>
+        <fieldset className="chips" data-fb="Art des Mittels"><legend className="sr-only">Was für ein Mittel?</legend>
+          {M.MED_GROUPS.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); setMiss(false); }}>{g.name}</button>)}
+        </fieldset>
+      </details>
       {miss && <p className="err" role="alert">Bitte zuerst die Art wählen. Mehr braucht es nicht, alles Weitere ist freiwillig.</p>}
       {recent.length > 0 && <fieldset className="chips habit__recent" data-fb="Zuletzt genommen"><legend>Zuletzt genommen: antippen übernimmt Name, Stärke und Menge</legend>
         {recent.map((r) => { const t = M.onceTitle(r); const on = name.trim() === r.name && str.trim() === (r.str ?? ''); return <span key={t} className="recent__item"><button type="button" className="chip" aria-pressed={on} onClick={() => pick(r)}>{t}{r.dose ? <small> · {r.dose}</small> : null}</button><button type="button" className="recent__drop" aria-label={`„${t}“ aus „Zuletzt genommen“ entfernen`} title="Aus der Auswahl entfernen – deine Einträge bleiben" onClick={() => { if (group) edit(p.id, (y) => M.hideOnceRecent(y, group, t)); setGone(t); window.clearTimeout(goneT.current); goneT.current = window.setTimeout(() => setGone(''), 2000); }}><Icon name="close" size={14} /></button></span>; })}
@@ -265,14 +277,15 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
       {recent.length === 0 && goneNote}
       <label className="field">Name (wenn du magst)<input data-first="" value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
       <label className="field">Stärke (wenn du magst)<input value={str} autoComplete="off" placeholder="z. B. 7,5 mg – steht auf der Packung" onChange={(e) => setStr(e.target.value)} /></label>
-      {(forTile || forPlan) && <div className="tileapply" role="group" aria-label={forTile ? 'Kachel ändern' : 'Art im Plan ändern'} data-fb="Kachel ändern">
-        <button type="button" className="btn" aria-disabled={!differs} onClick={apply}><Icon name="check" size={16} /> {forTile ? 'Für die Kachel übernehmen' : 'Art im Plan übernehmen'}</button> <span role="status" className="order__said">{took}</span>
-        <p className="hint hint--left">{forTile ? 'Art, Name oder Stärke ändern und hier übernehmen – dann ändert sich nur die Kachel, eingetragen wird nichts.' : 'Art ändern und hier übernehmen – dann ändert sich die Art im Medikamenten-Plan, eingetragen wird nichts.'}</p>
-        {forPlan && (name.trim() !== base.name || str.trim() !== base.str) && <p className="hint hint--left" role="status">Name und Stärke eines Mittels aus dem Plan änderst du im Medikamenten-Plan, dort bleibt der Verlauf erhalten. Hier lässt sich nur die Art übernehmen.</p>}
-      </div>}
       <label className="field">Menge (wenn du magst)<input value={dose} autoComplete="off" placeholder="so, wie du es nennst" onChange={(e) => setDose(e.target.value)} /></label>
       <label className="check"><input type="checkbox" checked={rx} onChange={(e) => setRx(e.target.checked)} /> Ärztlich verordnet</label>
       {rx && <p className="hint hint--left">Dann ordnet ES-zen nichts ein. Fragen zu Dosis und Dauer klärst du mit deiner Praxis oder Apotheke.</p>}
+      {(forTile || forPlan) && <div className="tileapply" role="group" aria-label={forTile ? 'Kachel ändern' : 'Mittel im Plan ändern'} data-fb="Kachel ändern">
+        <button type="button" className={`btn tileapply__go${differs ? ' is-changed' : ''}`} aria-disabled={!differs} onClick={apply}><Icon name="check" size={16} /> Änderungen übernehmen</button> <span role="status" className="order__said">{took}</span>
+        <p className="hint hint--left">{forTile ? 'Änderst du oben etwas, ist der Knopf rot umrandet. „Änderungen übernehmen“ ändert nur die Kachel, eingetragen wird nichts.' : 'Änderst du oben etwas, ist der Knopf rot umrandet. „Änderungen übernehmen“ ändert das Mittel im Medikamenten-Plan, eingetragen wird nichts.'}</p>
+        {planDose && <p className="hint hint--left" role="status">Eine andere Stärke oder Menge gilt ab heute – der bisherige Stand bleibt im Verlauf des Plans.</p>}
+        {differs ? null : changed && !name.trim() ? <p className="hint hint--left" role="status">Bitte einen Namen eintragen.</p> : null}
+      </div>}
       {timed ? <><div className="wheels wheels--time"><Clock name="" value={time} onChange={setTime} /></div><p className="hint">Uhrzeit: {time} <button type="button" className="link" onClick={() => setTimed(false)}>ohne Uhrzeit</button></p></> : <p className="hint">Ohne Uhrzeit <button type="button" className="link" onClick={() => setTimed(true)}>Uhrzeit angeben</button></p>}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
       {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => M.dropOnce(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}

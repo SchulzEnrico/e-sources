@@ -25,8 +25,8 @@ describe('A407 Name und Stärke einer Kachel', () => {
     const q = M.editOnceTile(q0, 'h1', { group: 'benzo', name: 'Zopiclon', str: '3,75 mg' }) as D.Profile;
     expect(M.tilesOfMeds(q).map((x) => [x.name, x.str])).toEqual([['Zopiclon', '3,75 mg']]);
   });
-  it('Mittel aus dem Plan: Hinweis, dass Name und Stärke im Plan geändert werden (Verlauf bleibt)', () => {
-    expect(ui).toContain('Name und Stärke eines Mittels aus dem Plan änderst du im Medikamenten-Plan, dort bleibt der Verlauf erhalten.');
+  it('Mittel aus dem Plan: seit A408 übernimmt der Dialog Name und Stärke selbst, der Verlauf bleibt (siehe a408.test.ts)', () => {
+    expect(ui).toContain('der bisherige Stand bleibt im Verlauf des Plans');
   });
 });
 

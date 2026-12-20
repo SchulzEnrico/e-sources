@@ -49,6 +49,6 @@ describe('A402 „So oft genommen“ abschaltbar', () => {
   });
   it('Hilfe: Karte nur im Überblick; Bericht nennt Medikamente bei „ab Werk nicht dabei“', () => {
     expect(G.TOPICS.find((x) => x.id === 'me-rate')?.in).toEqual(['p:over']);
-    expect(report).toContain('Medikamente, Notizen, Workbooks, Gewohnheiten und „Was mir guttut“ sind ab Werk nicht dabei');
+    expect(report).toContain('Medikamente, Notizen, Workbooks, Gewohnheiten, Fragebögen und „Was mir guttut“ sind ab Werk nicht dabei');
   });
 });

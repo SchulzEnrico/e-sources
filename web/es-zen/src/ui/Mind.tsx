@@ -13,6 +13,7 @@ import { wipeMindAll } from '../model/sync';
 import { Sheet } from './Sheet';
 import { HoldPlan } from './Books';
 import { PHONES } from './ProfileSheets';
+import { TimeChart } from './Charts';
 
 const edit = (pid: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, pid, f));
 const short = (day: string) => `${Number(day.slice(8))}.${Number(day.slice(5, 7))}.${day.slice(0, 4)}`;
@@ -81,12 +82,16 @@ export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi
   const [ask, setAsk] = useState<Mi.MindId | null>(ok ? props.start ?? null : null); const [done, setDone] = useState<Mi.MindTest | null>(null);
   const [wiping, setWiping] = useState(false); const [said, setSaid] = useState('');
   const tests = Mi.testsOfMind(p); const [gone, setGone] = useState<Mi.MindTest | null>(null);
+  const [curve, setCurve] = useState<Mi.MindId | null>(null);
+  const curves = Mi.FORMS.flatMap((f) => (Mi.testsOfMind(p, f.id).length >= 2 ? [f] : []));
+  const shown = curve ? Mi.mindCurve(p, curve) : null;
   if (!ok) return (
     <Sheet place="Fragebögen Befinden" title="Fragebögen" sub="Wohlbefinden, Niedergeschlagenheit und Angst" onClose={props.onClose}>
       <p>Anerkannte Fragebögen mit ihrer offiziellen Auswertung: der <b>WHO-5</b> zum Wohlbefinden, ein <b>Kurztest</b> mit je zwei Fragen zu Niedergeschlagenheit und Angst, dazu <b>PHQ-9</b> und <b>GAD-7</b> zum Vertiefen. Jeder dauert ein bis drei Minuten.</p>
       <p className="hint hint--left">{Mi.ONLY}</p>
       <h3>Einwilligung</h3><p>{Mi.MIND_CONSENT_TEXT}</p>
-      <button type="button" className="btn btn--go btn--wide" onClick={() => edit(p.id, Mi.agreeMind)}>Ja, einverstanden</button>
+      <button type="button" className="btn btn--go btn--wide" onClick={() => { setSaid(''); edit(p.id, Mi.agreeMind); }}>Ja, einverstanden</button>
+      {said && <p className="took" role="status">{said}</p>}{/* A422: nach „Zurücknehmen“ steht hier die Bestätigung */}
     </Sheet>
   );
   if (ask) { const f = Mi.formOf(ask); return (
@@ -103,7 +108,9 @@ export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi
       <div className="adds" role="group" aria-label="Zum Vertiefen">{(['phq9', 'gad7'] as const).map((id) => { const f = Mi.formOf(id); return <button key={id} type="button" className="add" onClick={() => { setDone(null); setAsk(id); }}><Icon name="rename" size={20} /><span><b>{f.name}</b><small>{f.long}, etwa {f.minutes} Minuten</small></span></button>; })}</div>
       <p className="hint hint--left">{Mi.ONLY}</p>
       <h3>Bisher ausgefüllt</h3>
-      {tests.length ? <ul className="rows" data-fb="Verlauf Fragebögen">{tests.map((t) => { const r = Mi.resultOf(t.kind, t.a); return <li key={t.id} className="row"><button type="button" className="row__go" onClick={() => setDone(t)}><span className="row__what"><b>{Mi.formOf(t.kind).name}</b><small>{short(t.day)} · {r ? `${r.sum} von ${r.max}` : ''}</small></span></button><button type="button" className="round" aria-label={`${Mi.formOf(t.kind).name} vom ${short(t.day)} löschen`} onClick={() => { edit(p.id, (x) => Mi.dropMindTest(x, t.id)); setGone(t); window.setTimeout(() => setGone(null), 2000); }}><Icon name="trash" size={18} /></button></li>; })}</ul> : <p className="hint hint--left">Noch keiner.</p>}
+      {tests.length ? <ul className="rows" data-fb="Verlauf Fragebögen">{tests.map((t) => { const r = Mi.resultOf(t.kind, t.a); return <li key={t.id} className="row mind__row"><button type="button" className="row__go" onClick={() => setDone(t)}><span className="row__what"><b>{Mi.formOf(t.kind).name}</b><small>{short(t.day)} · {r ? `${r.sum} von ${r.max}` : ''}</small></span></button><button type="button" className="round" aria-label={`${Mi.formOf(t.kind).name} vom ${short(t.day)} löschen`} onClick={() => { edit(p.id, (x) => Mi.dropMindTest(x, t.id)); setGone(t); window.setTimeout(() => setGone(null), 2000); }}><Icon name="trash" size={18} /></button></li>; })}</ul> : <p className="hint hint--left">Noch keiner.</p>}
+      {curves.length > 0 && <div className="mind__curves" role="group" aria-label="Verlauf als Kurve">{curves.map((f) => <button key={f.id} type="button" className="btn" aria-pressed={curve === f.id} aria-expanded={curve === f.id} onClick={() => setCurve(curve === f.id ? null : f.id)}><Icon name="stats" size={18} /> <span>{f.name} als Kurve</span></button>)}</div>}
+      {shown && <div className="mind__curve" data-fb="Kurve Fragebogen"><TimeChart curve={shown} /></div>}
       {gone && <p className="took" role="status">Gelöscht <button type="button" className="link" onClick={() => { edit(p.id, (x) => Mi.putMindTest(x, { ...gone, id: D.newId() })); setGone(null); }}>Rückgängig</button></p>}
       <h3>Anstoß aus deinem Befinden</h3>
       <label className="check"><input type="checkbox" checked={nudge} onChange={(e) => edit(p.id, (x) => Mi.setNudge(x, e.target.checked))} /> Fragebogen anbieten, wenn ich an {Mi.NUDGE_MIN} der letzten {Mi.NUDGE_DAYS} Tage eines dieser Wörter eingetragen habe: {Mi.NUDGE_WORDS.join(', ')}</label>
@@ -111,7 +118,7 @@ export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi
       <details className="more"><summary>Quellen (aufgerufen am {Mi.CHECKED})</summary><ul>{Object.values(Mi.SRC).map((s) => <SrcLine key={s.url + s.name} s={s} />)}</ul><p className="hint hint--left">Wortlaut, Antwortstufen und Auswertung stehen hier unverändert so wie in den Quellen. Der Kurztest besteht aus den ersten beiden Fragen von PHQ-9 und GAD-7 (PHQ-2 und GAD-2), je mit ihren eigenen Antwortstufen.</p></details>
       <details className="more"><summary>Einwilligung zurücknehmen</summary>
         <p>Löscht alle ausgefüllten Fragebögen auf allen Geräten. Mit Abgleich legt ES-zen dafür einen neuen Abgleich an und löscht den alten samt Verlauf.</p>
-        <button type="button" className="btn" aria-busy={wiping} onClick={async () => { if (wiping) return; setWiping(true); const r = await wipeMindAll(p.id); setWiping(false); setSaid(r === 'later' ? 'Hier gelöscht – auf den anderen Geräten beim nächsten Abgleich.' : 'Gelöscht.'); }}>Zurücknehmen und alles löschen</button>
+        <button type="button" className="btn" aria-busy={wiping} onClick={async () => { if (wiping) return; setWiping(true); const r = await wipeMindAll(p.id); setWiping(false); setSaid(r === 'later' ? 'Hier gelöscht – auf den anderen Geräten beim nächsten Abgleich.' : 'Gelöscht.'); window.setTimeout(() => setSaid(''), 2000); /* Meldungen höchstens 2 s */ }}>Zurücknehmen und alles löschen</button>
         {said && <p className="took" role="status">{said}</p>}
       </details>
     </Sheet>
@@ -126,7 +133,7 @@ export function MindNudge(props: { profile: D.Profile; today: string; onOpen: ()
       <p className="moodbox__head">{Mi.nudgeText(c)}</p>
       <div className="moodbox__foot">
         <button type="button" className="btn" onClick={() => { edit(props.profile.id, (x) => Mi.markAsked(x, props.today)); props.onOpen(); }}>WHO-5 ausfüllen</button>
-        <button type="button" className="btn" onClick={() => edit(props.profile.id, (x) => Mi.markAsked(x, props.today))}>Nicht jetzt</button>
+        <button type="button" className="btn" onClick={(e) => { const h = e.currentTarget.closest('section[aria-label="Fragebogen anbieten"]')?.parentElement?.querySelector<HTMLElement>('h3'); edit(props.profile.id, (x) => Mi.markAsked(x, props.today)); if (h) { h.tabIndex = -1; window.setTimeout(() => h.focus(), 0); } }}>Nicht jetzt</button>{/* A422: Fokus bleibt in der Tagesansicht, nicht auf body */}
       </div>
     </section>
   );

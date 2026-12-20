@@ -566,6 +566,12 @@ const known = (w: string) => (KNOWN ??= new Set(POOL.flatMap((p) => fold(p.name)
  * Suche: alle Wörter müssen vorkommen – im Namen, in der Gruppe oder als anderes Wort für den Namen (A372: „Rotwein“ → Wein).
  * Treffer am Wortanfang zuerst, dann im Namen, dann über ein anderes Wort, dann über die Gruppe.
  */
+/**
+ * A422 (beim Prüfen: „250 g Mehl“ → „Braunhirse Mehl“, alle Sorten gleich gewertet und dann alphabetisch): Was ein Wort ohne weitere Angabe
+ * im Handel meint, steht zuerst. Nur, wo es eindeutig ist; nur ein Vorschlag, der Name bleibt sichtbar. Weitere Einträge nur mit Begründung.
+ * „Mehl“: Haushaltsmehl ist Weizenmehl Type 405.
+ */
+export const PLAIN: Record<string, string> = { mehl: 'Weizen Mehl, Type 405' };
 export function searchPool<T extends { name: string; group: string }>(items: T[], query: string): T[] {
   const words = fold(query).split(' ').filter(Boolean);
   if (!words.length) return items;
@@ -574,10 +580,13 @@ export function searchPool<T extends { name: string; group: string }>(items: T[]
   const hit = items.filter((i) => words.every((w) => has(`${i.name} ${i.group}`, w) || aliasHit(i.name, w, known)));
   // A421: „Salz“ soll zuerst „Speisesalz/…/Tafelsalz“ finden, nicht „Salzstangen“ – ein Namensteil, der das Wort ist oder (ab 4 Buchstaben) darauf endet, ist eine Art davon (im Deutschen steht das Grundwort hinten)
   // A421: „Milch 3,5 %“ (beginnt mit dem Wort) vor „Buttermilch“ (Grundwort) – sonst rutschte die gewöhnliche Milch hinter jede Zusammensetzung
-  const parts = (i: T) => fold(i.name).split(/[\s,/()]+/).filter(Boolean);
+  // A422 (online „Salz“ → „Auberginen gedünstet (mit Fett und Salz)“ vor Speisesalz): Klammerzusätze zählen nicht als Grundwort
+  const parts = (i: T) => fold(i.name.replace(/\([^)]*\)/g, ' ')).split(/[\s,/()]+/).filter(Boolean);
   const head = (i: T) => { const w = words[0]!; return parts(i).some((x) => x === w) ? -1.5 : parts(i).some((x) => w.length >= 4 && x.endsWith(w)) ? -1 : 0; };
-  const rank = (i: T) => (fold(i.name) === words[0] || parts(i)[0] === words[0] ? -2 : head(i) < 0 ? head(i) : fold(i.name).startsWith(words[0]!) || fold(i.name).replace(/[\s,]+/g, '').startsWith(words[0]!) ? 0 : has(i.name, words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
-  return hit.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de', { numeric: true })); // A421: „Type 405“ vor „Type 1050“
+  /** A422: bei gleichem Rang das kürzere Grundwort zuerst („Speisesalz“ vor „Nitritpökelsalz“) */
+  const short = (i: T) => { const w = words[0]!; const l = parts(i).filter((x) => w.length >= 4 && x.endsWith(w)).map((x) => x.length); return l.length ? Math.min(...l) : 99; };
+  const rank = (i: T) => (words.length === 1 && !!PLAIN[words[0]!] && fold(PLAIN[words[0]!]!) === fold(i.name) ? -3 : fold(i.name) === words[0] || parts(i)[0] === words[0] ? -2 : head(i) < 0 ? head(i) : fold(i.name).startsWith(words[0]!) || fold(i.name).replace(/[\s,]+/g, '').startsWith(words[0]!) ? 0 : has(i.name, words[0]!) ? 1 : aliasStarts(i.name, words[0]!, known) ? 2 : aliasHit(i.name, words[0]!, known) ? 2.5 : 3);
+  return hit.sort((a, b) => rank(a) - rank(b) || (rank(a) === -1 ? short(a) - short(b) : 0) || a.name.localeCompare(b.name, 'de', { numeric: true })); // A421: „Type 405“ vor „Type 1050“
 }
 /** Über welches andere Wort ein Treffer kam („Rotwein“) – zum Anzeigen unter dem Namen. Nichts, wenn der Name selbst passt */
 export function foundAs(name: string, query: string): string | undefined {

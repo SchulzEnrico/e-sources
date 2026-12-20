@@ -18,6 +18,8 @@
  * Worte und die Zahl der Tage genannt. Eigenes Feld `profile.mind` mit eigener Einwilligung (`MIND_CONSENT`), nie in `outFile`, `shareOf`,
  * Suche oder Überblick. PHQ-9 Frage 9 (`Q9`): jede Antwort außer „Überhaupt nicht“ zeigt sofort die Hilfe-Nummern und den Halteplan.
  */
+import { type Curve, type CurvePoint, PAD, ticksOf } from './vitalCurve';
+
 export const CHECKED = '20.12.2026';
 export type MindId = 'who5' | 'kurz' | 'phq9' | 'gad7';
 export interface Src { name: string; url: string; note?: string }
@@ -195,3 +197,45 @@ export function nudgeOf(p: P & { entries: { day: string; cat: string; name: stri
 export const nudgeText = (c: { days: number; words: [string, number][] }): string => `Du hast an ${c.days} der letzten ${NUDGE_DAYS} Tage ${c.words.slice(0, 3).map(([w]) => `„${w}“`).join(', ').replace(/, ([^,]*)$/, ' oder $1')} eingetragen. Magst du den WHO-5 ausfüllen?`;
 export const setNudge = <T extends P>(p: T, on: boolean): T => (mindOk(p) ? area(p, { nudge: { on, at: Date.now() } }) : p);
 export const markAsked = <T extends P>(p: T, day: string): T => (mindOk(p) ? area(p, { asked: day }) : p);
+
+// ---------------------------------------------------------------- A422: Kurve auf Antippen (F4) – ohne Grenzlinien, ohne Einordnung
+/** Kurve der Summen eines Bogens; erst ab zwei ausgefüllten. Achse immer 0 bis Höchstwert, damit kleine Unterschiede nicht groß aussehen */
+export function mindCurve(p: P, kind: MindId): Curve | null {
+  const f = formOf(kind); const l = testsOfMind(p, kind).slice().reverse();
+  if (l.length < 2) return null;
+  const at = (day: string) => { const [y, m, d] = day.split('-').map(Number) as [number, number, number]; return Date.UTC(y, m - 1, d) / 60000 + 720; };
+  const a = at(l[0]!.day), b = at(l.at(-1)!.day); const w = Math.max(1, b - a);
+  const points: CurvePoint[] = l.flatMap((t, k) => { const r = resultOf(kind, t.a); if (!r) return []; const n = at(t.day) + k * 0.001; return [{ at: PAD + ((n - a) / w) * (1 - 2 * PAD), v: r.sum, rest: true, day: t.day, time: '', text: `${dayText(t.day)}: ${r.sum} von ${r.max} Punkten${r.percent !== undefined ? ` (${r.percent} %)` : ''}` }]; });
+  return { kind: 'mind', name: `${f.name}, Summe`, unit: 'Punkte', points, plain: true, ticks: ticksOf(a, b), range: [0, f.max],
+    sub: `${points.length}-mal ausgefüllt, ${dayText(l[0]!.day)} bis ${dayText(l.at(-1)!.day)}`, each: 'Bogen für Bogen', hint: MIND_CURVE_NOTE };
+}
+export const MIND_CURVE_NOTE = 'Jeder Punkt ist ein ausgefüllter Bogen. Nur deine Summen, ohne Grenzlinien und ohne Einordnung.';
+const dayText = (day: string): string => `${Number(day.slice(8))}.${Number(day.slice(5, 7))}.${day.slice(0, 4)}`;
+
+// ---------------------------------------------------------------- A422: Bericht und Arzttermin (F8) – nur auf Auswahl
+/** Einzelne Antworten nur mit eigenem Haken (in `view.on`) */
+export const MIND_ANSWERS = 'mind:a';
+export const MIND_REPORT_NOTE = 'Bogen, Tag und Summe wie ausgefüllt, dazu der Satz aus der Quelle. ES-zen ordnet nichts ein. ' + ONLY;
+export const mindAnswersOn = (p: { view?: { on?: string[] } }): boolean => !!p.view?.on?.includes(MIND_ANSWERS);
+export function toggleMindAnswers<T extends { view?: { on?: string[] } }>(p: T): T {
+  const l = p.view?.on ?? []; return { ...p, view: { ...p.view, on: l.includes(MIND_ANSWERS) ? l.filter((x) => x !== MIND_ANSWERS) : [...l, MIND_ANSWERS] } };
+}
+/** Zeilen je Tag: Bogen, Summe, Satz aus der Quelle mit Quelle; einzelne Antworten nur mit `answers` */
+export function mindRows(p: P, days: string[], answers: boolean): { day: string; lines: string[] }[] {
+  if (!mindOk(p)) return [];
+  const inside = new Set(days);
+  const l = testsOfMind(p).filter((t) => inside.has(t.day)).sort((a, b) => a.day.localeCompare(b.day) || a.created - b.created);
+  const by = new Map<string, string[]>();
+  for (const t of l) {
+    const f = formOf(t.kind); const r = resultOf(t.kind, t.a); if (!r) continue;
+    const out = [`${f.name} (${f.long}): ${r.sum} von ${r.max} Punkten${r.percent !== undefined ? ` (${r.percent} %)` : ''}${r.parts ? `; ${r.parts.map((x) => `${x.name} ${x.sum} von ${x.max}`).join(', ')}` : ''}`,
+      `Satz aus der Quelle: „${r.quote}“ (${r.src.name})`];
+    if (t.kind === 'who5') out.push(`Satz aus der Quelle: „${WHO5_QUOTE.cut}“ (${SRC.who2024.name})`);
+    if (answers) {
+      f.items.forEach((it, i) => { const a = it.scale.a.find(([, v]) => v === t.a[i]); out.push(`${i + 1}. ${f.stem ? `${f.stem} ` : ''}${it.q}: ${a ? a[0] : t.a[i]}`); });
+      if (f.extra && t.extra !== undefined) out.push(`${f.extra.q} ${f.extra.a[t.extra]}`);
+    }
+    by.set(t.day, [...(by.get(t.day) ?? []), ...out]);
+  }
+  return [...by.entries()].map(([day, lines]) => ({ day, lines }));
+}

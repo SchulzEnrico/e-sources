@@ -583,8 +583,9 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .tile--med { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 2px solid var(--med, transparent); hyphens: manual; }
 /* A410 (Enrico 20.12. 08:05 „nicht rot genug“) → A411 (Enrico 08:50 „viel zu rot … gerne einen dunkelroten Schatten nach innen oder einen allgemein dunkelroten Ton … bloß nicht so ein Alarmbutton“):
    abhängig machende Arten (RED_GROUPS) mit dunkelrotem Ton und dunkelrotem Schatten nach innen, Rahmen in ihrem Rot; ohne Verlauf, Schrift bleibt --text */
-.tile--med.tile--red { border-width: 2px; background: color-mix(in srgb, var(--med) 22%, #140507); box-shadow: inset 0 0 16px 2px color-mix(in srgb, var(--med) 40%, #000); }
-.tile--med.tile--red:active { background: color-mix(in srgb, var(--med) 28%, #140507); }
+/* A422 (Enrico 20.12. 17:17 „Mach die Füllfarbe von den Schlafmitteln dunkler rot“): Fläche 13 % statt 22 %, Grund fast schwarz */
+.tile--med.tile--red { border-width: 2px; background: color-mix(in srgb, var(--med) 13%, #0c0304); box-shadow: inset 0 0 16px 2px color-mix(in srgb, var(--med) 30%, #000); }
+.tile--med.tile--red:active { background: color-mix(in srgb, var(--med) 19%, #0c0304); }
 [data-theme="light"] .tile--med.tile--red { background: color-mix(in srgb, var(--med) 14%, var(--btn-b)); box-shadow: inset 0 0 14px 1px color-mix(in srgb, var(--med) 38%, transparent); }
 [data-theme="light"] .tile--med.tile--red:active { background: color-mix(in srgb, var(--med) 20%, var(--well-b)); }
 .tile--med .tile__name { display: block; hyphens: auto; overflow-wrap: break-word; } /* A406: „Magne-sium“ statt „Magnesiu|m“ in 390 px – eigener Block, Lehre 213 gilt nicht */
@@ -634,7 +635,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .moodbox__item small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .moodbox__item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .moodbox__foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.art__hint { margin-top: -4px; }
+.art__hint { margin-top: 6px; } /* A422: -4px schob den Hinweis unter das Auswahlfeld (Fokusrahmen deckte ihn ab) */
 
 /* A412 (Doc A412): Neues Gerät verbinden – Code zum Verbinden und Einstieg am neuen Gerät */
 .connect { margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
@@ -749,6 +750,10 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .mind__quote { margin: 10px 0; padding: 10px 14px; border-left: 3px solid rgba(var(--accent-rgb), 0.6); background: var(--well-b); border-radius: 0 12px 12px 0; }
 .mind__quote footer { margin-top: 6px; font-size: 14px; color: var(--muted); }
 .mind__result h3:focus { outline: none; } .mind__result h3:focus-visible { outline: 2px solid rgb(var(--accent-rgb)); }
+.mind__curves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px; margin-block: 10px; }
+.mind__curves > .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.mind__curves > .btn[aria-pressed="true"] { border-color: rgb(var(--accent-rgb)); }
+.mind__curve { margin-block: 8px 14px; }
 /* A421 (Enrico 17:03): Hauptknopf in der Akzentfarbe – „Kachel anlegen“, „Auswerten“ */
 .btn.btn--go { background: rgb(var(--accent-rgb)); color: var(--on-accent); border-color: rgb(var(--accent-rgb)); }
 .btn.btn--go:hover { filter: brightness(1.08); } .btn.btn--go[aria-disabled='true'] { opacity: 0.55; }
@@ -759,3 +764,17 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .chips.owntile__recent > .chip { flex-direction: column; gap: 2px; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 .chips.owntile__recent > .chip small { display: block; }
 
+/* A422 (Enrico 20.12. 17:12 „Wenn hier der Fokus drauf ist, sieht man die Schrift nicht“): Chrome am Mac zeigte die aufgeklappte Liste
+   als helles Systemmenü mit der hellen Schrift von ES-zen. Alle Auswahllisten öffnen jetzt im Look der App (anpassbare Auswahl);
+   wo der Browser das nicht kann, bekommen die Optionen wenigstens eigene Farben. */
+select option { background-color: var(--well-b); color: var(--text); }
+@supports (appearance: base-select) {
+  select { appearance: base-select; }
+  select::picker(select) { appearance: base-select; background: var(--well-b); color: var(--text); border: 1px solid var(--field); border-radius: 12px; padding: 4px; }
+  select option { padding: 8px 12px; border-radius: 8px; }
+  select option:hover, select option:focus-visible { background: rgba(var(--accent-rgb), 0.28); outline: none; }
+  select option:checked { font-weight: 600; }
+}
+/* A422 (beim Prüfen in 390 px): „Bisher ausgefüllt“ erbte das Raster der Tagesansicht (54 px für die Uhrzeit) – Name in der schmalen Spalte, Papierkorb darunter */
+.row.mind__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.row.mind__row > .row__go { grid-template-columns: minmax(0, 1fr); }

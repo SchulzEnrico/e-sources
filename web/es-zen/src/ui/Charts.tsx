@@ -7,7 +7,7 @@ import * as S from '../model/stats';
 import { type Curve, type CurveLine, pointText, spanOf } from '../model/vitalCurve';
 
 /** Zeichen je Bereich; die Farbe kommt aus der Klasse `c-…` (zen.css) und bleibt überall dieselbe */
-const LOOK: Record<S.CatId, IconName> = { medikation: 'catHealth', essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', training: 'list', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock', guttut: 'catGift' };
+const LOOK: Record<S.CatId, IconName> = { medikation: 'catHealth', essen: 'catFood', trinken: 'drop', naehr: 'catChart', gewicht: 'stats', koerper: 'pulse', aktiv: 'catSport', training: 'list', medi: 'catPlant', befinden: 'catHeart', schlaf: 'moon', arbeit: 'catJobs', notizen: 'note', momente: 'doc', gewohn: 'catClock', guttut: 'catGift', mind: 'catHeart' };
 /** Die eine Zahl je Karte: Summe bei Bewegung, sonst der Schnitt der Tage mit Eintrag */
 function big(x: S.Section): [string, string] | null {
   const c = x.charts[0]; const l = (c?.values ?? []).filter((v): v is number => v !== null);
@@ -108,7 +108,7 @@ export function DotChart({ rows: raw, cols: days, full }: { rows: S.DotRow[]; co
 export function TimeChart({ curve: c }: { curve: Curve }) {
   const [at, setAt] = useState(-1);
   const n = c.points.length; const i = at >= 0 && at < n ? at : n - 1; const x = c.points[i]!;
-  const { lo, hi, marks } = scale({ kind: 'line', values: [...c.points.flatMap((q) => (q.v2 === undefined ? [q.v] : [q.v, q.v2])), ...(c.lines ?? []).flatMap((l) => l.pts.flatMap((q) => (q.v === null ? [] : [q.v])))] });
+  const { lo, hi, marks } = scale({ kind: 'line', values: [...c.points.flatMap((q) => (q.v2 === undefined ? [q.v] : [q.v, q.v2])), ...(c.lines ?? []).flatMap((l) => l.pts.flatMap((q) => (q.v === null ? [] : [q.v]))), ...(c.range ?? [])] });
   const y = (v: number) => 100 - ((v - lo) / (hi - lo)) * 100;
   const X = (q: { at: number }) => q.at * 100;
   const near = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); const f = (e.clientX - r.left) / r.width; setAt(c.points.reduce((b, q, k) => (Math.abs(q.at - f) < Math.abs(c.points[b]!.at - f) ? k : b), 0)); };

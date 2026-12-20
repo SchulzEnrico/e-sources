@@ -19,9 +19,9 @@ describe('A403 Profil löschen', () => {
 import ui from '../ui/MedOnce.tsx?raw';
 import * as G from './guide';
 describe('A403 Eigene Kachel bei Medikamenten (online geprüft)', () => {
-  it('„Schon eingetragen“ zeigt alle Arten, Antippen setzt auch die Art', () => {
-    expect(ui).toContain('M.MED_GROUPS.flatMap((g) => M.untiledOnce(p, g.id)');
-    expect(ui).toContain('setGroup(x.group); setName(x.name)');
+  it('„Schon eingetragen“ gibt es seit A422 nicht mehr (Enrico 17:12 „braucht keiner“)', () => {
+    expect(ui).not.toContain('M.untiledOnce(');
+    expect(ui).not.toContain('owntile__recent');
   });
   it('doppelt anlegen sagt es am Ort und leert die Felder nicht', () => {
     expect(ui).toContain('gibt es schon als Kachel');
@@ -30,8 +30,8 @@ describe('A403 Eigene Kachel bei Medikamenten (online geprüft)', () => {
   it('auf der Kachel bricht die Stärke nicht um', () => {
     expect(ui).toContain("x.str.replace(/ /g, '\\u00a0')");
   });
-  it('Hilfe nennt „Schon eingetragen“ auf der Seite Medikamente', () => {
-    expect(JSON.stringify(G)).toContain('me-ownrecent');
+  it('Hilfe nennt „Schon eingetragen“ nicht mehr (A422)', () => {
+    expect(JSON.stringify(G)).not.toContain('me-ownrecent');
   });
 });
 

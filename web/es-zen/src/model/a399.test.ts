@@ -41,8 +41,9 @@ describe('A399: Eigene Kachel mit Name und Stärke', () => {
     expect(H.fromOwnTile(H.PRESETS[0]!)).toEqual({ name: '' });
   });
   it('Fenster nutzen die Funktionen, Hilfe kennt die Stellen', () => {
-    expect(habitUi).toContain('H.untiledOf('); expect(habitUi).toContain('H.fromOwnTile(tile)');
-    const ids = guideSrc; for (const id of ['pe-others', 'pe-used', 'ge-ownrecent']) expect(ids).toContain(id);
+    // A422 (Enrico 17:12): „Schon eingetragen“ beim Anlegen entfällt – untiledOf bleibt im Modell, das Fenster bietet es nicht mehr an
+    expect(habitUi).not.toContain('H.untiledOf('); expect(habitUi).toContain('H.fromOwnTile(tile)');
+    const ids = guideSrc; for (const id of ['pe-others', 'pe-used']) expect(ids).toContain(id); expect(ids).not.toContain('ge-ownrecent');
   });
 });
 

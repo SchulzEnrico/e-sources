@@ -230,7 +230,6 @@ export function HabitSetup(props: { profile: D.Profile; onClose: () => void; onP
 }
 function OwnTile(props: { profile: D.Profile; onAdd: (t: H.HabitTile) => void }) {
   const [group, setGroup] = useState<H.GroupId>('alk'); const [name, setName] = useState(''); const [a, setA] = useState(''); const [b, setB] = useState(''); const [said, setSaid] = useState('');
-  const seen = useMemo(() => H.untiledOf(props.profile, group), [props.profile, group]); // A399: Wiederkehrendes nie zweimal tippen
   const alk = group === 'alk', koff = group === 'koff'; const va = a.trim() ? typedNumber(a, 1, alk ? 5000 : 2000) : undefined; const vb = b.trim() ? typedNumber(b, 0.1, 96) : undefined;
   const half = alk && (va === undefined) !== (vb === undefined); const bad = (alk || koff) && (va === null || (alk && (vb === null || half)));
   const add = () => {
@@ -242,9 +241,7 @@ function OwnTile(props: { profile: D.Profile; onAdd: (t: H.HabitTile) => void })
     <details className="more owntile"><summary>Eigene Kachel anlegen</summary>
       <label className="field">Wozu gehört es?<select value={group} onChange={(e) => setGroup(e.target.value as H.GroupId)}>{H.GROUPS.filter((g) => habitGroup(g.id)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
       <p className="hint hint--left">{H.groupOf(group).name}: {H.groupOf(group).hint}</p>
-      {(H.groupOf(group).med || group === 'droge') && seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt den Namen mit Stärke</legend>
-        {seen.map((t) => <button key={t} type="button" className="chip" aria-pressed={name.trim() === t} onClick={() => setName(t)}>{t}</button>)}
-      </fieldset>}
+      {/* A422 (Enrico 17:12): „Schon eingetragen“ entfällt beim Anlegen */}
       <label className="field">Name<input value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
       {alk && <div className="nutri"><label className="field">Größe in ml<input inputMode="decimal" autoComplete="off" value={a} aria-invalid={va === null || (half && va === undefined)} placeholder="z. B. 200" onChange={(e) => setA(e.target.value)} /></label><label className="field">Alkohol in %<input inputMode="decimal" autoComplete="off" value={b} aria-invalid={vb === null || (half && vb === undefined)} placeholder="z. B. 5" onChange={(e) => setB(e.target.value)} /></label></div>}
       {koff && <label className="field">Koffein je Portion in mg<input inputMode="decimal" autoComplete="off" value={a} aria-invalid={va === null} placeholder="steht auf der Packung" onChange={(e) => setA(e.target.value)} /></label>}

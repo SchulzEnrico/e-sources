@@ -5,6 +5,7 @@
  */
 import * as D from '../model/data';
 import { agreed } from '../model/habits';
+import * as Mi from '../model/mind';
 import * as S from '../model/stats';
 import { update } from '../model/store';
 import { KINDS } from '../model/vitals';
@@ -30,13 +31,15 @@ export function ReportSheet(props: { state: D.State; profile: D.Profile; days: s
   return (
     <Sheet title="Was soll in den Bericht?" sub={`${name} · ${S.spanText(days)}`} place="Bericht wählen" onClose={props.onClose} foot={foot}>
       <p className="hint hint--left">Was hier gewählt ist, steht im Bericht, auch ohne Eintrag. Dann steht dort „nichts eingetragen“. Deine Auswahl bleibt für das nächste Mal.</p>
-      {chips('Bereiche', cats, (id) => want(id as S.CatId), (id) => { const go = () => edit((x) => S.toggleCat(x, id as S.CatId)); if (id === 'momente' && shut(p)) askPin(() => { if (!p.view?.on?.includes('momente')) go(); }); else go(); })}
+      {chips('Bereiche', cats, (id) => want(id as S.CatId), (id) => { const go = () => edit((x) => S.toggleCat(x, id as S.CatId)); if (S.isLocked(id as S.CatId) && shut(p)) askPin(() => { if (!p.view?.on?.includes(id)) go(); }); else go(); })}
+      {want('mind') && chips('Fragebögen zum Befinden', [{ id: Mi.MIND_ANSWERS, name: 'Einzelne Antworten mitnehmen' }], () => Mi.mindAnswersOn(p), () => edit(Mi.toggleMindAnswers))}
+      {want('mind') && <p className="hint hint--left">Ohne diesen Haken stehen nur Bogen, Tag, Summe und der Satz aus der Quelle im Bericht.</p>}
       {want('koerper') && kinds.length > 1 && chips('Welche Körperwerte?', kinds, (id) => S.vitalOn(p, id), (id) => edit((x) => S.toggleVital(x, id)))}
       {want('gewohn') && (agreed(p) ? <>
         {chips('Welche Medikamente?', meds, (id) => S.habitOn(p, id), (id) => edit((x) => S.toggleHabit(x, id)))}
         {chips('Welche Gewohnheiten?', rest, (id) => S.habitOn(p, id), (id) => edit((x) => S.toggleHabit(x, id)))}
       </> : <p className="hint hint--left">Gewohnheiten und Medikamente sind in ES-zen noch nicht eingerichtet. Im Bericht steht dann „nicht eingerichtet“. Einrichten kannst du sie unter Eintragen › Gewohnheiten.</p>)}
-      <p className="hint hint--left">Medikamente, Notizen, Workbooks, Gewohnheiten und „Was mir guttut“ sind ab Werk nicht dabei. Sie kommen nur in den Bericht, wenn du sie hier antippst.</p>
+      <p className="hint hint--left">Medikamente, Notizen, Workbooks, Gewohnheiten, Fragebögen und „Was mir guttut“ sind ab Werk nicht dabei. Sie kommen nur in den Bericht, wenn du sie hier antippst.</p>
     </Sheet>
   );
 }

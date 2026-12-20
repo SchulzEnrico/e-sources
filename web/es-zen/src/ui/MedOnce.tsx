@@ -136,7 +136,7 @@ function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: str
 function MedOwnTile(props: { profile: D.Profile }) {
   const p = props.profile; const [group, setGroup] = useState<M.MedGroup>('med'); const [name, setName] = useState(''); const [str, setStr] = useState(''); /* A421 (Enrico 16:37 „Ich will ein Schmerzmittel anlegen. Kann da aber die Stärke und den Wirkstoff nicht eingeben“): Wirkstoffe mit Stärke beim Anlegen */ const [wirks, setWirks] = useState<M.Wirk[]>([]); const strNow = M.strOfWirks(M.cleanWirks(wirks)) || str.trim(); const [said, setSaid] = useState(''); const [fuer, setFuer] = useState(''); const [fuerSrc, setFuerSrc] = useState<FuerSrc | ''>(''); const [open, setOpen] = useState('');
   const [gone, setGone] = useState<M.OnceTile | null>(null); const [at, setAt] = useState<{ id: string; text: string } | null>(null); const t = useRef(0); const t2 = useRef(0); useEffect(() => () => window.clearTimeout(t2.current), []); useEffect(() => () => window.clearTimeout(t.current), []);
-  const seen = useMemo(() => M.MED_GROUPS.flatMap((g) => M.untiledOnce(p, g.id).map((x) => ({ ...x, group: g.id }))), [p]); const own = M.tilesOfMeds(p); const colors = M.tileColors(p);
+  const own = M.tilesOfMeds(p); const colors = M.tileColors(p);
   /** A403: gibt es diese Kachel (Art, Name mit Stärke) schon? Dann nicht still nichts tun, sondern es sagen */
   const twin = !!name.trim() && own.some((x) => x.group === group && M.onceTitle(x).toLocaleLowerCase('de') === M.onceTitle({ name: name.trim(), str: strNow }).toLocaleLowerCase('de'));
   const flash = (x: string) => { setSaid(x); window.clearTimeout(t.current); t.current = window.setTimeout(() => { setSaid(''); setGone(null); }, 2000); };
@@ -151,9 +151,7 @@ function MedOwnTile(props: { profile: D.Profile }) {
   return (
     <details className="more owntile medtile" data-fb="Eigene Kachel Medikamente">{/* A421 (Enrico 16:39 „überhaupt nicht auffällig genug. Das muss ich immer suchen“): groß wie „Neue Kachel“ bei Essen */}<summary className="add owntile__open"><Icon name="plus" size={22} /><span><b>Eigene Kachel anlegen</b><small>Mittel mit Name, Wirkstoff und Stärke – steht danach oben zum Antippen</small></span></summary>
       <label className="field">Was für ein Mittel?<select value={group} onChange={(e) => setGroup(e.target.value as M.MedGroup)}>{M.MED_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label><ArtHint group={group} />
-      {seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt Art, Name und Stärke</legend>
-        {seen.map((x) => { const k = M.onceTitle(x); return <button key={`${x.group}|${k}`} type="button" className="chip" aria-label={`${k}, ${groupName(x.group)}`} aria-pressed={group === x.group && name.trim() === x.name && strNow === (x.str ?? '')} onClick={() => { setGroup(x.group); setName(x.name); const w = M.mergeStr(M.wirksOf(x as never), x.str); setWirks(w); setStr(M.strOfWirks(w) ? '' : x.str ?? ''); const f = M.fuerOf(p, x); if (f && !fuer.trim()) { setFuer(f.text); setFuerSrc(f.src); } }}>{k}{seen.some((y) => y !== x && y.group !== x.group) && <small className="soft">{groupName(x.group)}</small>}</button>; })}
-      </fieldset>}
+      {/* A422 (Enrico 20.12. 17:12 „diese Schon eingetragen braucht keiner. Mach die da weg“): keine Liste beim Anlegen */}
       <label className="field">Name<input value={name} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
       {!!str.trim() && !M.strOfWirks(M.cleanWirks(wirks)) && <label className="field">Stärke (bisher, bitte bei den Wirkstoffen eintragen)<input value={str} autoComplete="off" onChange={(e) => setStr(e.target.value)} /></label>}
       <WirkList potenz={group === 'homoe'} value={wirks} onChange={setWirks} />

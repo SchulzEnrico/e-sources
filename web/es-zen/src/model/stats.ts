@@ -18,18 +18,22 @@ import { HELP, type Hit, RISKY_NOTE, allHits, kindName } from './good';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
 import { type Curve, curvesOf } from './vitalCurve';
 import { dayLabel, sessionsOf, trainLine } from './training';
+import { MIND_REPORT_NOTE, mindAnswersOn, mindOk, mindRows } from './mind';
 
 export const CATEGORIES = [
   { id: 'medikation', name: 'Medikamente' }, { id: 'essen', name: 'Essen' }, { id: 'trinken', name: 'Trinken' }, { id: 'naehr', name: 'Nährwerte' }, { id: 'gewicht', name: 'Gewicht' }, { id: 'koerper', name: 'Körperwerte' }, { id: 'aktiv', name: 'Aktivitäten' }, { id: 'training', name: 'Training' },
   { id: 'medi', name: 'Meditation und Ruhe' }, { id: 'befinden', name: 'Befinden' }, { id: 'schlaf', name: 'Schlaf' }, { id: 'arbeit', name: 'Arbeit und Erholung' }, { id: 'notizen', name: 'Notizen' }, { id: 'momente', name: 'Workbooks' }, { id: 'gewohn', name: 'Gewohnheiten' },
-  { id: 'guttut', name: 'Was mir guttut' },
+  { id: 'guttut', name: 'Was mir guttut' }, { id: 'mind', name: 'Fragebögen zum Befinden' },
 ] as const;
 export type CatId = (typeof CATEGORIES)[number]['id'];
 /** A374 (W7): gesperrte Workbooks erscheinen nirgends */
 /** Persönliche Texte nur, wenn man sie ausdrücklich dazunimmt (W7) */
-const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn', 'medikation', 'guttut'];
+const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn', 'medikation', 'guttut', 'mind'];
 /** A385 (Doc A380 GT7: „Bericht nur angetippt“): nur in Bericht und Ansicht beim Arzttermin wählbar, nicht im Überblick und nicht in den Tabellen */
-export const REPORT_ONLY: CatId[] = ['guttut'];
+export const REPORT_ONLY: CatId[] = ['guttut', 'mind'];
+/** A422 (Doc A420b F8): Fragebögen zum Befinden nur mit ihrer Einwilligung wählbar, gesperrt wie die Workbooks (PIN) */
+const LOCKED: CatId[] = ['momente', 'mind'];
+export const isLocked = (c: CatId): boolean => LOCKED.includes(c);
 export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'j', name: 'Jahr', days: 365 }, { id: 'frei', name: 'Eigener Zeitraum', days: 0 }] as const;
 export type SpanId = (typeof SPANS)[number]['id'];
 export const MAX_DAYS = 731;
@@ -48,8 +52,8 @@ export const habitParts = (s: Pick<D.State, 'foods'>, p: D.Profile): { id: strin
  * A372 (Enrico 18.12. 07:54 „Bereiche dennoch mit aufgeführt … bis jetzt keine Angaben“): Was im Bericht wählbar ist. Gewohnheiten auch ohne
  * Einwilligung – dann steht dort nur „nicht eingerichtet“, gespeichert wird nichts. Ab Werk bleiben sie aus (Doc A362), wie Notizen und Workbooks.
  */
-export const reportCats = (p: D.Profile) => CATEGORIES.filter((c) => c.id !== 'naehr' || D.showsNumbers(p));
-export const inReport = (p: D.Profile, c: CatId): boolean => reportCats(p).some((x) => x.id === c) && !(c === 'momente' && shut(p)) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
+export const reportCats = (p: D.Profile) => CATEGORIES.filter((c) => (c.id !== 'naehr' || D.showsNumbers(p)) && (c.id !== 'mind' || mindOk(p)));
+export const inReport = (p: D.Profile, c: CatId): boolean => reportCats(p).some((x) => x.id === c) && !(isLocked(c) && shut(p)) && (PRIVATE.includes(c) ? !!p.view?.on?.includes(c) : !p.view?.off?.includes(c));
 /** Alle Stoffe zum Wählen, auch ohne Eintrag: Medikamente getrennt vom Rest, die Fragebögen dazu */
 export const habitChoices = (): { meds: { id: string; name: string }[]; rest: { id: string; name: string }[] } => ({
   meds: GROUPS.filter((g) => g.med).map((g) => ({ id: g.id as string, name: g.name })),
@@ -61,7 +65,7 @@ function habitGaps(p: D.Profile, has: Set<string>): string[] {
   const m = gap(meds); const r = gap(rest);
   return [...(m ? [`Medikamente ohne Eintrag: ${m}`] : []), ...(r ? [`Ohne Eintrag: ${r}`] : [])];
 }
-const ORDER: CatId[] = ['medikation', 'essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'training', 'medi', 'befinden', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'guttut', 'momente'];
+const ORDER: CatId[] = ['medikation', 'essen', 'trinken', 'naehr', 'gewicht', 'koerper', 'aktiv', 'training', 'medi', 'befinden', 'mind', 'schlaf', 'arbeit', 'notizen', 'gewohn', 'guttut', 'momente'];
 /** Schnitt auf die Stufe der Messung gerundet (A373) */
 const mean = (v: number[], step: number): string => { const m = v.reduce((a, b) => a + b, 0) / v.length; const d = step < 1 ? Math.min(2, Math.max(0, -Math.floor(Math.log10(step)))) : 0; return de(+m.toFixed(d)); };
 /** A385: Kopfsatz und Leerfall für „Was mir guttut“ im Bericht – die Sammlung hat kein Datum, nur die Erfahrungen */
@@ -296,6 +300,11 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     });
     const rows = days.map((day) => ({ day, lines: hits.flatMap((h) => h.exps.filter((e) => e.day === day).map((e) => `${label(h)}: ${e.text.replace(/\s*\n\s*/g, ' ')}${e.help ? ` (${HELP.find((x) => x.id === e.help)!.name})` : ''}`)) })).filter((r) => r.lines.length);
     if (hits.length) out.push({ id: 'guttut', name: 'Was mir guttut', used: rows.length, charts: [], facts: [GOOD_NOTE, ...facts], rows });
+  }
+  // A422 (Doc A420b F8): Fragebögen nur auf Auswahl – je Bogen Tag, Summe und Satz aus der Quelle; einzelne Antworten nur mit eigenem Haken
+  if (want('mind') && mindOk(p)) {
+    const rows = mindRows(p, days, mindAnswersOn(p));
+    if (rows.length) out.push({ id: 'mind', name: 'Fragebögen zum Befinden', used: rows.length, charts: [], facts: [MIND_REPORT_NOTE], rows });
   }
   if (want('momente')) {
     const rows = days.map((day) => ({ day, lines: pagesOn(p, day).flatMap((x) => [`${x.time ? `${x.time}  ` : ''}${bookOf(p, x.book)?.name ?? 'Workbook'}`, ...answers(p, x).map((a) => `${a.q}: ${a.a.replace(/\n/g, ', ')}`)]) })).filter((r) => r.lines.length);

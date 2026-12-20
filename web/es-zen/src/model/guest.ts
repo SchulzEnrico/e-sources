@@ -21,7 +21,9 @@ export const guestUrl = (here = typeof location !== 'undefined' ? location.href 
 export const GUEST_TOKEN_PAGE = 'https://github.com/settings/tokens/new?scopes=gist&description=ES-zen%20Gast';
 export const TOKENS_PAGE = 'https://github.com/settings/tokens';
 /** G5: Minuten ohne Eingabe bis zum Abmelden; 60 s vorher ein Hinweis */
-export const MINUTES = [5, 15, 30] as const;
+/** A412 (Enrico 20.12. 11:32 „länger als 30 min … eine Stunde und mehr … einen ganzen Arbeitstag“): bis zu 10 Stunden ohne Eingabe */
+export const MINUTES = [5, 15, 30, 60, 240, 600] as const;
+export const minutesName = (m: number): string => (m === 600 ? 'Arbeitstag (10 Stunden)' : m >= 60 ? `${m / 60} ${m === 60 ? 'Stunde' : 'Stunden'}` : `${m} Minuten`);
 export type Minutes = (typeof MINUTES)[number];
 export const WARN_MS = 60_000;
 

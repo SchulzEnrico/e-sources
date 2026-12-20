@@ -26,7 +26,7 @@ Stand: 20.12.2026, vormittags · Chat A411 · Nächster Chat: **A412 E-Sources**
 - **Z neu** (09:26 „Das Z ist aber nicht das gleiche wie vorhin … das muss das aus dem Screenshot sein“): drei Balken wie der Portfolio-Knopf vom 17.12. (Commit 828f7dd im Portfolio) statt des z aus dem Schriftzug – Favicon, 32 px, App-Symbole, Kopf. Alle Symbol-Adressen mit `?v=z2` (index.html, Manifest mit `id`, `Logo`, `faviconUrl`, Portfolio-Knopf DE/EN), damit Browser und iPhone nicht das alte behalten.
 - Kopf in Enricos ES-zen zeigte noch den Würfel: alte Fassung im Speicher („Jetzt laden“); online stand schon das Z.
 - „In App öffnen“ in Chrome zeigte das E: Chrome bietet die installierte App an, deren Bereich die Seite umfasst – am Mac ist nur E-Sources installiert (`/e-sources/` umfasst `/e-sources/es-zen/`). Abhilfe: ES-zen in Chrome als App installieren; den Bereich von E-Sources zu verengen würde die installierte App stören.
-- iPhone: Das Symbol auf dem Home-Bildschirm übernimmt iOS nur beim Hinzufügen – ES-zen einmal entfernen und neu hinzufügen.
+- iPhone: Das Symbol auf dem Home-Bildschirm übernimmt iOS nur beim Hinzufügen – ES-zen einmal entfernen und neu hinzufügen. **Warnung (A412, Lehre 246):** Entfernen löscht den Speicher der App – nur mit eingerichtetem Abgleich, Schlüssel und Kennwort bereit; ohne Abgleich vorher „Als Datei sichern“.
 - **E kleiner** (09:27 „ca. 15–20 % kleiner“): `.brand-logo--mark` 28 px (640 px: 23, 480 px: 18).
 - Lauf erneut 2952 grün, beide Typprüfungen, Probebau.
 
@@ -42,13 +42,13 @@ Stand: 20.12.2026, vormittags · Chat A411 · Nächster Chat: **A412 E-Sources**
 - Tests `es-zen/src/model/a411.test.ts` (10). Handbuch Kap. 15 und Änderungsliste, LIESMICH, Lastenheft F-282. **Ganzer Lauf 2952 grün**, beide Typprüfungen sauber, Probebau gelungen, `live_project.py A411 2026-12-20`.
 
 ## Für Enrico
-ES-zen und E-Sources neu laden. Oben die **Lupe** sucht in allem. Nach „angespannt“ & Co. steht ein ruhiger Kasten mit deinen eigenen Einträgen aus „Was mir guttut“. Im Kopf jetzt nur das Z bzw. E; das Symbol auf dem Home-Bildschirm aktualisiert iOS erst, wenn du ES-zen dort einmal entfernst und neu hinzufügst.
+ES-zen und E-Sources neu laden. Oben die **Lupe** sucht in allem. Nach „angespannt“ & Co. steht ein ruhiger Kasten mit deinen eigenen Einträgen aus „Was mir guttut“. Im Kopf jetzt nur das Z bzw. E; das Symbol auf dem Home-Bildschirm aktualisiert iOS erst, wenn du ES-zen dort einmal entfernst und neu hinzufügst. **Vorher:** Entfernen löscht alles, was ES-zen auf dem iPhone gespeichert hat – nur mit eingerichtetem Abgleich und mit Schlüssel (Menü › Abgleich › Auf allen meinen Geräten › „Schlüssel kopieren“) und Kennwort bereit; ohne Abgleich vorher „Als Datei sichern“.
 
 ## Prüfliste A411 für Enrico (wenn er Zeit hat)
 1. Schlafmittel-Kachel: dunkelrot mit Schatten nach innen – ruhig genug, aber noch erkennbar?
 2. Lupe › „Unruhe“: Treffer sinnvoll geordnet, Schlafmittel ganz unten?
 3. „angespannt“ eintragen: Kasten zeigt, was du unter „Was mir guttut“ dazu notiert hast?
-4. Z (drei Balken) im Kopf, im Tab, im Portfolio und auf dem Home-Bildschirm (nach neu Hinzufügen); E im E-Sources-Kopf jetzt passend groß?
+4. Z (drei Balken) im Kopf, im Tab, im Portfolio und auf dem Home-Bildschirm (nach neu Hinzufügen – **vorher Abgleich mit Schlüssel und Kennwort bereit oder „Als Datei sichern“**); E im E-Sources-Kopf jetzt passend groß?
 5. Am Mac: ES-zen in Chrome als App installieren, dann zeigt „In App öffnen“ das Z.
 
 ## Offen

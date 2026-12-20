@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { steady } from '../model/barcode';
 import { inviteOf } from '../model/friends';
+import { GUEST_NOT_CONNECT, NOT_CONNECT, readConnect } from '../model/connect';
 import { QR_FOREIGN, qrShare } from '../model/share';
 import { type CamCaps, liveTune, readFrame, readQrFrame } from './scan';
 
@@ -17,7 +18,7 @@ export const LIVE_TIP = 'Noch nichts erkannt. Es hilft: nicht zu nah, etwa 25 cm
 /** A383: Code zum Freund werden an der falschen Stelle gescannt */
 export const FRIEND_ELSEWHERE = 'Das ist ein Code zum Freund werden. Öffne dafür Menü › Freunde › „Code der anderen Person scannen“.';
 
-export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: string) => void; /** A382: Kachel-Code aus einem QR-Code */ onShare?: (code: string) => void; /** A383 (D1): Code zum Freund werden (ganzer Text) */ onFriend?: (text: string) => void }) {
+export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: string) => void; /** A382: Kachel-Code aus einem QR-Code */ onShare?: (code: string) => void; /** A412: Code zum Verbinden eines neuen Geräts (nur dieser, nie der Gast-Code) */ onConnect?: (payload: string) => void; /** A383 (D1): Code zum Freund werden (ganzer Text) */ onFriend?: (text: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const cb = useRef(props); cb.current = props;
   const [msg, setMsg] = useState('Kamera wird gestartet …');
@@ -34,10 +35,15 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
         if (stop) return;
         const c = ok(codes);
         if (c) { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onCode(c); return; }
-        if ((cb.current.onShare || cb.current.onFriend) && !codes.length && qturn++ % 3 === 0) {
+        if ((cb.current.onShare || cb.current.onFriend || cb.current.onConnect) && !codes.length && qturn++ % (cb.current.onConnect ? 1 : 3) === 0) {
           let text: string | null = null;
           try { text = await readQrFrame(v, qcanvas); } catch { /* ein Bild ging nicht – das nächste */ }
           if (stop) return;
+          if (text && cb.current.onConnect) {
+            const r = readConnect(text);
+            if (r.kind === 'connect') { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onConnect(r.payload); return; }
+            setMsg(r.kind === 'guest' ? GUEST_NOT_CONNECT : NOT_CONNECT); text = null;
+          }
           if (text && inviteOf(text)) {
             if (cb.current.onFriend) { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onFriend(text); return; }
             setMsg(FRIEND_ELSEWHERE); text = null;
@@ -62,7 +68,7 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
         const tune = liveTune(track?.getCapabilities?.() as CamCaps | undefined);
         if (track && tune) void track.applyConstraints({ advanced: [tune as MediaTrackConstraintSet] }).catch(() => undefined);
       } catch { /* nicht überall */ }
-      setMsg(cb.current.onFriend ? 'Halte die Kamera auf den Code am anderen Gerät. ES-zen liest von selbst.' : cb.current.onShare ? 'Halte den Strichcode – oder den QR-Code einer geteilten Kachel – aus etwa 25 cm in den Rahmen. ES-zen liest von selbst.' : 'Halte den Strichcode aus etwa 25 cm in den Rahmen, nicht zu nah. ES-zen liest von selbst.'); void loop();
+      setMsg(cb.current.onConnect ? 'Halte die Kamera auf den QR-Code zum Verbinden am anderen Gerät. ES-zen liest von selbst.' : cb.current.onFriend ? 'Halte die Kamera auf den Code am anderen Gerät. ES-zen liest von selbst.' : cb.current.onShare ? 'Halte den Strichcode – oder den QR-Code einer geteilten Kachel – aus etwa 25 cm in den Rahmen. ES-zen liest von selbst.' : 'Halte den Strichcode aus etwa 25 cm in den Rahmen, nicht zu nah. ES-zen liest von selbst.'); void loop();
     }, (e: unknown) => {
       if (stop) return;
       const name = (e as { name?: string })?.name;

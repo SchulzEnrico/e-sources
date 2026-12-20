@@ -626,9 +626,16 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* A411 (Doc A409b W8): ruhiger Kasten nach dem Befinden – keine Signalfarbe, keine Bewertung */
 .moodbox { margin: 8px 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--well-b, transparent); }
 .moodbox__head { margin: 0 0 8px; }
-.moodbox__list { display: grid; gap: 6px; margin: 0 0 6px; }
+.moodbox__list { display: grid; gap: 6px; margin: 0 0 6px; padding: 0; list-style: none; } /* A412: ohne Aufzählungspunkt */
 .moodbox__item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .moodbox__item small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .moodbox__item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .moodbox__foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .art__hint { margin-top: -4px; }
+
+/* A412 (Doc A412): Neues Gerät verbinden – Code zum Verbinden und Einstieg am neuen Gerät */
+.connect { margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
+.connect h3 { margin-top: 0; }
+.connect__paste { display: grid; gap: 8px; }
+.connectqr { display: grid; gap: 8px; margin: 8px 0; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--accent); }
+.connectqr h4 { margin: 0; }

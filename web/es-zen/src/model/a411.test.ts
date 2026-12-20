@@ -71,7 +71,7 @@ describe('A411 W7 globale Suche', () => {
     expect(S.findAll(world(), 'k', O)).toEqual([]);
     expect(app).toMatch(/className="round find-open"/);
     expect(app).toMatch(/e\.code === 'KeyS'/);
-    expect(app).toMatch(/const goTo = \(t: Target\)/);
+    expect(app).toMatch(/const goTo = \(t: Target(, from\?: 'find')?\)/); // A412: Herkunft „Suche“ dazu
     expect(GD.PLACES['Suchen']).toBeTruthy();
   });
 });

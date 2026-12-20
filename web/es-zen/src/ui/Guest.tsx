@@ -15,7 +15,7 @@ import { Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 
 export const useGuest = (): G.GuestState | null => useSyncExternalStore(G.subGuest, G.guestState);
-const MIN_OPTIONS = G.MINUTES.map((m) => ({ id: String(m) as `${G.Minutes}`, name: `${m} Minuten` }));
+const MIN_OPTIONS = G.MINUTES.map((m) => ({ id: String(m) as `${G.Minutes}`, name: G.minutesName(m) }));
 
 /** Schlüssel, Kennwort, Minuten – erst bei richtigem Kennwort wird umgeschaltet */
 function GuestForm(props: { onDone?: () => void }) {

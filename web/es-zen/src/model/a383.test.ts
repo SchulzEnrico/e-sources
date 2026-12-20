@@ -76,7 +76,7 @@ describe('A383 Live-Kamera: Zoom und Fokus', () => {
     expect(live).toMatch(/\.catch\(\(\) => undefined\)/);
   });
   it('QR-Code live nur in jedem dritten Bild ohne Strichcode – Strichcodes bleiben schnell', () => {
-    expect(live).toMatch(/!codes\.length && qturn\+\+ % 3 === 0/);
+    expect(live).toMatch(/!codes\.length && qturn\+\+ % \(cb\.current\.onConnect \? 1 : 3\) === 0/); // A412: beim Verbinden jedes Bild
   });
   it('kein „nah heran“ mehr beim Strichcode, sondern Abstand', () => {
     expect(codeSheet).not.toMatch(/nah heran/);

@@ -1,4 +1,5 @@
 /** A353 (F-282, P1/P1b, Z1, P2, M6): Profil anlegen und ändern, Grunddaten, Datei sichern und laden, Menü, Hilfe. */
+import { markSaved } from '../model/safe';
 import { SyncBar } from './SyncSheet';
 import { HealthBar } from './VitalScan';
 import * as M from '../model/mailbox';
@@ -23,7 +24,7 @@ import { HoldPlan } from './Books';
 import { GoodFind } from './Good';
 import { askGuide } from './guideTools';
 import { useFolder } from './FolderSheet';
-import { useSync, when } from './SyncSheet';
+import { REINSTALL_OFF, useSync, when } from './SyncSheet';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 import { ENERGY_ON, inHalt } from '../model/energy';
@@ -224,6 +225,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
   const [msg, setMsg] = useState('');
   const save = async () => {
     const how = await shareOrDownload(new Blob([JSON.stringify(D.fileOf(state, profile), null, 1)], { type: 'application/json' }), D.fileName(profile));
+    if (how === 'saved') markSaved(profile.id); // A412 (V6)
     setMsg(how === 'saved' ? 'Datei gesichert ✓' : '');
     window.setTimeout(() => setMsg(''), 2000);
   };
@@ -256,7 +258,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <button type="button" className="btn btn--wide" onClick={() => props.go('sync')}><Icon name="sync" size={18} /> <span>Auf allen meinen Geräten<small className="soft">{sync.status === 'off' ? 'Noch nicht eingerichtet' : sync.status === 'error' ? 'Braucht deinen Blick' : sync.at ? `Zuletzt abgeglichen ${when(sync.at)}` : 'Wird abgeglichen …'}</small></span></button>
       {canFolder() && !isGuest() && <button type="button" className="btn btn--wide" onClick={() => props.go('folder')}><Icon name="inbox" size={18} /> <span>Mit einem Ordner auf diesem Rechner<small className="soft">{folder.status === 'off' ? 'Dateien von selbst holen und sichern' : folder.status === 'ask' ? 'Braucht dein Ja' : `„${folder.name}“ ist verbunden`}</small></span></button>}
       <h3>Sichern</h3>
-      <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein.' : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks, Notizen und Gewohnheiten, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
+      <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein. ' + REINSTALL_OFF : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks, Notizen und Gewohnheiten, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
       <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>
       <p className="sr" role="status">{msg}</p>
       <LoadFile state={state} />

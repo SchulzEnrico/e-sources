@@ -22,7 +22,7 @@ export function SearchSheet(props: { profile: D.Profile; today: string; q: strin
   return (
     <Sheet title="Suchen" place="Suchen" sub="In allem, was du eingetragen hast" onClose={props.onClose}>
       <label className="field find__field" htmlFor={`${uid}-q`}>Wonach suchst du?
-        <input id={`${uid}-q`} data-first="" type="search" value={props.q} autoComplete="off" enterKeyHint="search" placeholder="z. B. Unruhe, Kamillentee, Zopiclon" aria-describedby={`${uid}-n`} onChange={(e) => props.onQ(e.target.value)} />
+        <input id={`${uid}-q`} data-first="" type="search" value={props.q} autoComplete="off" enterKeyHint="search" placeholder="z. B. Unruhe, Kamillentee, Zopiclon" aria-describedby={`${uid}-n`} onChange={(e) => props.onQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') e.preventDefault(); }} />
       </label>
       <p id={`${uid}-n`} className="hint hint--left" role="status">{props.q.trim() === '' ? S.FIND_HINT_EMPTY : short ? `Bitte mindestens ${S.FIND_MIN} Zeichen.` : found.length ? `${found.length} ${found.length === 1 ? 'Treffer' : 'Treffer'}` : 'Nichts gefunden.'}</p>
       {locked && <p className="hint hint--left">Workbooks sind gesperrt und werden nicht durchsucht – bis auf „Wenn es zu viel wird“.</p>}

@@ -14667,3 +14667,7 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root.praes-big .explain__strip { top: auto; bottom: 20px; translate: -50% 0; }
 :root.praes-big .demobar { font-size: 18px; }
 :root.praes-big .demobar button { font-size: 18px; padding: 4px 14px; }
+/* A411 (Enrico 20.12. 09:27 „Das E ist etwas zu groß. ca. 15–20 % kleiner“): im Kopf nur das App-Symbol E, rund 18 % kleiner als das frühere Logo */
+.toolbar .brand-logo--mark { height: 28px; width: 28px; }
+@media (max-width: 640px) { .toolbar .brand-logo--mark { height: 23px; width: 23px; } }
+@media (max-width: 480px) { .toolbar .brand-logo--mark { height: 18px; width: 18px; } }

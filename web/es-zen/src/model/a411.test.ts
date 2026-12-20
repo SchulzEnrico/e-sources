@@ -37,7 +37,7 @@ describe('A411 Hinweis zur Art stand im Bereich Medikamente nirgends (z. B. Code
 
 describe('A411 App-Symbol im Kopf (Enrico 08:54–08:57)', () => {
   it('ES-zen zeigt im Kopf das Z (Favicon), nicht mehr das ganze Logo', () => {
-    expect(logo).toMatch(/favicon\.svg/);
+    expect(logo).toMatch(/favicon\.svg\?v=z2/);
     expect(logo).not.toMatch(/es-zen-logo/);
   });
 });

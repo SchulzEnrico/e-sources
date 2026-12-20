@@ -4,7 +4,7 @@ import { faviconUrl } from './display';
 
 describe('A410 Symbole der eigenen Apps', () => {
   it('ES-zen und E-Sources bekommen ihr eigenes Favicon', () => {
-    expect(faviconUrl('https://schulzenrico.github.io/e-sources/es-zen/')).toBe('https://schulzenrico.github.io/e-sources/es-zen/favicon.svg');
+    expect(faviconUrl('https://schulzenrico.github.io/e-sources/es-zen/')).toBe('https://schulzenrico.github.io/e-sources/es-zen/favicon.svg?v=z2');
     expect(faviconUrl('https://schulzenrico.github.io/e-sources/')).toBe('https://schulzenrico.github.io/e-sources/favicon.svg');
     expect(faviconUrl('https://schulzenrico.github.io/')).toBe('https://schulzenrico.github.io/favicon.ico');
     expect(faviconUrl('https://example.org/x')).toBe('https://example.org/favicon.ico');

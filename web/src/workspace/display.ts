@@ -113,7 +113,8 @@ export function faviconUrl(url: string): string | null {
     // A410 (Enrico 20.12. 08:15 „die Icons immer das Favicon und App Symbol der jeweiligen Anwendung“): eigene Apps unter
     // schulzenrico.github.io haben je ein eigenes Symbol – nicht das der Domain (Portfolio)
     const own = OWN_APPS.find((a) => u.host === OWN_HOST && u.pathname.startsWith(a));
-    if (own) return `${u.protocol}//${u.host}${own}favicon.svg`;
+    // A411: Fassung am Symbol, sonst bleibt im Zwischenspeicher das alte (`?v=` mit ES-zen `Logo.tsx` hochzählen)
+    if (own) return `${u.protocol}//${u.host}${own}favicon.svg${own === OWN_APPS[0] ? "?v=z2" : ""}`;
     return `${u.protocol}//${u.host}/favicon.ico`;
   } catch {
     return null;

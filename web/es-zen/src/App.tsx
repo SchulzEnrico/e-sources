@@ -395,7 +395,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
             : <>{wiped && <p className="took" role="status"><Icon name="check" size={18} /> {wiped}</p>}<HabitAsk profile={profile} onPrivacy={() => setOpen({ kind: 'privacy' })} onNo={() => setArea('essen')} /></>) : <>
           {cat === 'bewegung' && <TrainNow profile={profile} day={day} today={today} onOpen={(plan) => setOpen({ kind: 'train', view: { k: 'today', plan } })} />}
           <div className="tiles" role="group" aria-label={`Kacheln ${catName(cat)}`}>
-            {tiles.map((t) => <TileButton key={t.id} tile={t} pinned={O.isPinned(profile, `t:${t.id}`)} onOpen={() => setOpen({ kind: 'entry', tile: t })} onMenu={t === SLEEP_TILE ? () => setOpen({ kind: 'fixmenu', key: 't:schlaf', sub: 'Kachel Befinden' }) : () => setOpen({ kind: 'tile', tile: t })} />)}
+            {tiles.map((t) => <TileButton key={t.id} tile={t} {...(t === SLEEP_TILE ? { fb: 'Kachel Schlaf' } : {})} pinned={O.isPinned(profile, `t:${t.id}`)} onOpen={() => setOpen({ kind: 'entry', tile: t })} onMenu={t === SLEEP_TILE ? () => setOpen({ kind: 'fixmenu', key: 't:schlaf', sub: 'Kachel Befinden' }) : () => setOpen({ kind: 'tile', tile: t })} />)}
             {/* A429: Schlaf unter „Befinden“ hat dasselbe Kachel-Menü wie unter „Arbeit und Erholung“ (FixedMenu, weitestgehend gleicher Aufbau) */}
             {/* A395 (Enrico 16:39 „der Strichcode Button soll bei den Kacheln hin“) */}
             {(cat === 'essen' || cat === 'trinken') && <button type="button" className="tile tile--code" data-fb="Strichcode bei den Kacheln" onClick={() => setOpen({ kind: 'code' })}><Icon name="barcode" size={22} /><span>Strichcode</span></button>}

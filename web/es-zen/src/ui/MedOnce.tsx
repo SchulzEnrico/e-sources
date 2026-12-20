@@ -17,7 +17,7 @@ import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
 import * as H from '../model/habits';
 import { MixNote, Src, useMixUses, useUses } from './Habits';
-import { MedsPart } from './Meds';
+import { MedsPart, useNote } from './Meds';
 import { APPLY, ApplyChanges } from './Apply';
 import { Sheet } from './Sheet';
 import { MedAbout } from './MedAbout';
@@ -33,8 +33,9 @@ export type OnceSeed = Partial<Pick<M.Once, 'group' | 'name' | 'str' | 'dose' | 
 
 /** Inhalt der Seite: ohne Einwilligung nur die Einwilligung (MB5), sonst Kacheln aus dem Plan und „Etwas genommen“ */
 export function MedTiles(props: { state: D.State; profile: D.Profile; day: string; today: string; onOnce: (seed: OnceSeed) => void; onPlan: () => void; onPrivacy: () => void; onHelp: () => void; onTests: () => void }) {
-  const p = props.profile;
-  if (!M.medsOk(p)) return <MedsPart profile={p} today={props.today} onPrivacy={props.onPrivacy} />;
+  const p = props.profile; const [said, say] = useNote();
+  // A432: nach dem Ja Fokus auf „Etwas genommen“ und „Eingerichtet“ hier am Ort (2 s) – vorher fiel der Fokus auf `body`
+  if (!M.medsOk(p)) return <MedsPart profile={p} today={props.today} onPrivacy={props.onPrivacy} focusTo='.adds[aria-label="Medikamente"] [data-fb="Etwas genommen"]' onAgreed={() => say('Eingerichtet')} />;
   const plan = M.medsOf(p).filter((m) => M.activeOn(m, props.today)); const own: M.OnceTile[] = [...M.tilesOfMeds(p), ...M.movableOf(p, H.isPresetTile).tiles.map((x) => { const sp = H.fromOwnTile(x as never); return { id: x.id, group: x.group as M.MedGroup, name: sp.name || x.name, ...(sp.str ? { str: sp.str } : {}), created: 0 }; })]; // noch nicht umgezogene eigene Kacheln stehen auch hier (MB9); A407: Stärke aus dem alten Namen getrennt, damit „Für die Kachel übernehmen“ Name und Stärke einzeln ändert
   const colors = M.tileColors(p);
   // A423 (Enrico 20.12. 17:27 „Die Medikamente sollen sich nach Häufigkeit der Anwendung sortieren“): Plan-Mittel und eigene Kacheln je für sich nach `byUse` (letzte 30 Tage, dann alle, dann zuletzt)
@@ -55,6 +56,7 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
         <button type="button" className="add" data-fb="Etwas genommen" onClick={() => props.onOnce({})}><Icon name="plus" size={22} /><span><b>Etwas genommen</b><small>Ein Mittel ohne Plan, auch einmalig – mit „Zuletzt genommen“</small></span></button>
         <button type="button" className="add" data-fb="Medikamenten-Plan" onClick={props.onPlan}><Icon name="list" size={22} /><span><b>Medikamenten-Plan</b><small>Mittel mit Uhrzeiten oder bei Bedarf, Praxen, Verlauf</small></span></button>
       </div>
+      {said && <p className="took" role="status"><Icon name="check" size={18} /> {said}</p>}
       <MedOwnTile profile={p} />
       {/* A402 (Enrico 19.12. 19:15): „So oft genommen“ nicht mehr hier – nur im Überblick, dort abschaltbar */}
     </>

@@ -39,10 +39,10 @@ export function useHold(onMenu: (() => void) | undefined, onOpen: () => void) {
   };
 }
 
-export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: () => void; /** A425 (O8): in „Oft genutzt“ angeheftet */ pinned?: boolean }) {
+export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: () => void; /** A425 (O8): in „Oft genutzt“ angeheftet */ pinned?: boolean; /** A432: Ortsname fürs Feedback (Schlaf an beiden Stellen „Kachel Schlaf“) */ fb?: string }) {
   const hold = useHold(props.onMenu, props.onOpen);
   return (
-    <button type="button" className="tile" data-fb="Kachel" {...hold}>
+    <button type="button" className="tile" data-fb={props.fb ?? 'Kachel'} {...hold}>
       {props.tile.name}<PinMark on={!!props.pinned} />{props.pinned && <span className="sr">{pinSay(true)}</span>}
     </button>
   );

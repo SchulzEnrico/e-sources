@@ -25,7 +25,7 @@ const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.edi
 const short = (d: string) => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
 const isMedGroup = (g: string) => !!GROUPS.find((x) => x.id === g)?.med;
 /** Meldung am Ort des Geschehens, höchstens 2 Sekunden */
-function useNote(): [string, (t: string) => void] {
+export function useNote(): [string, (t: string) => void] {
   const [t, setT] = useState(''); const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   return [t, (x) => { setT(x); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setT(''), 2000); }];
@@ -66,7 +66,10 @@ export function ClashNote({ profile: p, clash, onClear }: { profile: D.Profile; 
 }
 
 // ---------------------------------------------------------------- Medikamente im Fenster (M1, M2, M4, M8, M9)
-export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?: () => void }) {
+/** A432 (beim Prüfen gefunden: nach „Ja, Medikamente einrichten“ auf der Seite „Eintragen“ lag der Fokus auf `body`, Lehre 294/298):
+ * `focusTo` = Ziel der neuen Ansicht dort, wo die Einwilligung steht (ohne Angabe die Überschrift im Fenster); `onAgreed` meldet „Eingerichtet“ am neuen Ort,
+ * weil die Meldung hier mit der Einwilligung verschwindet. */
+export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?: () => void; focusTo?: string; onAgreed?: () => void }) {
   const { profile: p, today } = props; const [open, setOpen] = useState<M.Med | 'new' | null>(null); const [note, say] = useNote(); const [lost, setLost] = useState<M.Med | null>(null);
   const [ask, setAsk] = useState(false);
   if (!M.medsOk(p)) return (
@@ -84,7 +87,7 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
         <li><b>Einordnung:</b> Bei Schlaf- und Beruhigungsmitteln, Opioiden, Schmerzmitteln und Nasenspray zählt ES-zen die Tage und nennt Hinweise aus amtlichen Quellen – nie bei ärztlich Verordnetem.</li>
         <li><b>Zurücknehmen:</b> jederzeit hier. Dann wird nur dieser Bereich gelöscht.</li>
       </ul>
-      <button type="button" className="go" onClick={() => { edit(p.id, M.agreeMeds); say('Eingerichtet'); focusSoon('section.medset > h3'); }}>Ja, Medikamente einrichten</button>
+      <button type="button" className="go" onClick={() => { edit(p.id, M.agreeMeds); say('Eingerichtet'); props.onAgreed?.(); focusSoon(props.focusTo ?? 'section.medset > h3'); }}>Ja, Medikamente einrichten</button>
       {props.onPrivacy && <div className="consent__more"><button type="button" className="link" onClick={props.onPrivacy}>Datenschutz lesen</button></div>}
     </section>
   );

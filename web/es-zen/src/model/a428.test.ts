@@ -24,7 +24,7 @@ describe('A428 Fokus nach einer Einwilligung', () => {
     expect(focusUi).toMatch(/document\.activeElement !== document\.body\) return/);
   });
   it('Medikamente, Gewohnheiten und Fragebögen setzen den Fokus nach dem Ja', () => {
-    expect(medsUi).toMatch(/edit\(p\.id, M\.agreeMeds\); say\('Eingerichtet'\); focusSoon\('section\.medset > h3'\)/);
+    expect(medsUi).toMatch(/edit\(p\.id, M\.agreeMeds\); say\('Eingerichtet'\); props\.onAgreed\?\.\(\); focusSoon\(props\.focusTo \?\? 'section\.medset > h3'\)/); // A432: Ziel je Ort
     expect(habitsUi).toMatch(/edit\(p\.id, H\.agree\); focusSoon\(/);
     expect(mindUi).toMatch(/edit\(p\.id, Mi\.agreeMind\); focusSoon\('dialog\[open\] h3\[data-mind-start\]'\)/);
     expect(mindUi).toMatch(/<h3 className=\{done \? undefined : 'first'\} data-mind-start>Zum Einstieg<\/h3>/);

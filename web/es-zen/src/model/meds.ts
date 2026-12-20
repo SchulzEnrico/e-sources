@@ -328,9 +328,16 @@ export const medsOf = (p: P): Med[] => (p.meds?.list ?? []).filter((x) => !x.gon
 export const USE_DAYS = 30;
 export interface UseOf { n: number; all: number; last: string }
 const low = (s: string | undefined): string => (s ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
+/** A425 (Doc A424b O5): eine Zählung für alle Bereiche – „Oft genutzt“ (often.ts) nimmt dieselbe */
+export function useCounter(today: string): { use: UseOf; add: (day: string, time?: string) => void } {
+  const from = plusDays(today, -(USE_DAYS - 1)); const use: UseOf = { n: 0, all: 0, last: '' };
+  return { use, add: (day, time) => { if (day > today) return; use.all++; if (day >= from) use.n++; const t = `${day} ${time || '99'}`; if (t > use.last) use.last = t; } };
+}
+/** Reihenfolge: letzte 30 Tage, dann alle, dann die jüngste, dann der Name */
+export const useCompare = (x: UseOf, y: UseOf, a: string, b: string): number => y.n - x.n || y.all - x.all || y.last.localeCompare(x.last) || a.localeCompare(b, 'de');
 export function useOf(p: P & { habits?: Old[] }, x: { id: string; group: string; name: string; str?: string }, today: string, twin = false): UseOf {
-  const from = plusDays(today, -(USE_DAYS - 1)); const name = low(x.name); const str = low(x.str); const out: UseOf = { n: 0, all: 0, last: '' };
-  const count = (day: string, time: string) => { if (day > today) return; out.all++; if (day >= from) out.n++; const t = `${day} ${time || '99'}`; if (t > out.last) out.last = t; };
+  const name = low(x.name); const str = low(x.str); const c = useCounter(today); const out = c.use;
+  const count = (day: string, time: string) => c.add(day, time);
   for (const t of p.meds?.takes ?? []) if (!t.gone && t.med === x.id) count(t.day, t.time);
   const same = (g: string, n: string, s: string | undefined) => { if (g !== x.group) return false; const sp = s ? { name: n, str: s } : splitStr(n); return low(sp.name) === name && (!twin || low(sp.str) === str); };
   for (const o of onceOf(p)) if (same(o.group, o.name, o.str)) count(o.day, o.time);
@@ -340,7 +347,7 @@ export function useOf(p: P & { habits?: Old[] }, x: { id: string; group: string;
 /** Sortiert Kacheln nach `useOf`; `twins` = Schlüssel (Art|Name klein), die mehrfach vorkommen */
 export function byUse<X extends { id: string; group: string; name: string; str?: string }>(p: P & { habits?: Old[] }, l: X[], today: string, twins: Set<string> = new Set()): X[] {
   const u = new Map(l.map((x) => [x.id, useOf(p, x, today, twins.has(low(x.name)))]));
-  return [...l].sort((a, b) => { const x = u.get(a.id)!, y = u.get(b.id)!; return y.n - x.n || y.all - x.all || y.last.localeCompare(x.last) || a.name.localeCompare(b.name, 'de'); });
+  return [...l].sort((a, b) => useCompare(u.get(a.id)!, u.get(b.id)!, a.name, b.name));
 }
 export const medOf = (p: P, id: string): Med | undefined => p.meds?.list?.find((x) => x.id === id);
 /** Gilt der Plan an diesem Tag? */

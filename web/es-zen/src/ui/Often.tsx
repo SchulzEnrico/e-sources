@@ -1,0 +1,110 @@
+/**
+ * A425 (F-282, Doc A424b O1–O12): Reiter „Oft genutzt“ am rechten Rand und das Fenster dazu.
+ * Enrico 20.12. 18:12: „Mach das intuitiv, übersichtlich und leicht zu handhaben … wie ein Reiter irgendwo an der Seite, dass man das
+ * schnell aufmachen kann und dann einen Schnelleintrag machen kann.“
+ * Oben „Angeheftet“ (eigene Reihenfolge, ziehen oder Pfeiltasten am Griff), darunter „Oft genutzt“ (von selbst, höchstens 12).
+ * Keine Zahlen (O11). Meldungen am Ort, höchstens 2 Sekunden. Fokus fällt nie auf `body` (Lehre 287).
+ */
+import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../../src/components/Icon';
+import * as D from '../model/data';
+import * as M from '../model/meds';
+import * as O from '../model/often';
+import { update } from '../model/store';
+import { Grip, useDragSort } from './DragSort';
+import { Sheet } from './Sheet';
+
+const SAID_MS = 2000;
+export const OFTEN_KEY = 'KeyO';
+
+/** O2: Reiter am rechten Rand, auf jeder Seite; Alt/⌥+O öffnet ihn auch */
+export function OftenTab(props: { open: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" className="often-tab" id="often-tab" data-fb="Reiter Oft genutzt" aria-haspopup="dialog" aria-expanded={props.open} title="Oft genutzt (Alt/⌥+O)" onClick={props.onOpen}>
+      <Icon name="pin" size={16} /><span>Oft genutzt</span>
+    </button>
+  );
+}
+/** O8: kleine Stecknadel auf einer Kachel; der Vorlesetext steht in der Kachel selbst („angeheftet“) */
+export function PinMark(props: { on: boolean }) {
+  return props.on ? <span className="pinmark" aria-hidden="true"><Icon name="pin" size={12} /></span> : null;
+}
+export const pinSay = (on: boolean): string => (on ? ', angeheftet' : '');
+
+type Said = { key: string; text: string; undo?: () => void } | null;
+
+export function OftenSheet(props: { profile: D.Profile; today: string; /** gerade eingetragen (Schnelleintrag, O9) */ said?: string; /** A425 (Enrico 18:28): Medikamenten-Plan des Tages mit „Genommen“ – stand vorher in der Tagesansicht */ plan?: React.ReactNode; onOpen: (key: string) => void; onClose: () => void }) {
+  const p = props.profile; const o = O.oftenOf(p, props.today);
+  const [said, setSaid] = useState<Said>(props.said ? { key: props.said, text: 'Eingetragen' } : null);
+  const t = useRef(0);
+  const say = (x: Said) => { setSaid(x); window.clearTimeout(t.current); if (x) t.current = window.setTimeout(() => setSaid(null), SAID_MS); };
+  useEffect(() => { if (props.said) { say({ key: props.said, text: 'Eingetragen' }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.said!)}"] .often__tile`)?.focus(), 30); } return () => window.clearTimeout(t.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const edit = (f: (x: D.Profile) => D.Profile) => update((s) => D.editProfile(s, p.id, f));
+  const head = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
+  const shownPins = o.pinned.map((x) => x.key);
+  const move = (key: string, to: number) => edit((x) => O.movePin(x, key, to, shownPins));
+  const ds = useDragSort(move);
+  const pinIt = (x: O.Item) => { edit((y) => O.pin(y, x.key)); say({ key: x.key, text: `„${x.name}“ angeheftet`, undo: () => edit((y) => O.unpin(y, x.key)) }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(x.key)}"] .often__tile`)?.focus(), 0); };
+  const unpinIt = (x: O.Item) => { head('often-pinned-h'); edit((y) => O.unpin(y, x.key)); say({ key: 'pinned', text: `„${x.name}“ gelöst`, undo: () => edit((y) => O.pin(y, x.key)) }); };
+  const hideIt = (x: O.Item) => { head('often-auto-h'); edit((y) => O.hideHere(y, x.key)); say({ key: 'auto', text: `„${x.name}“ wird hier nicht mehr gezeigt`, undo: () => edit((y) => O.showHere(y, x.key)) }); };
+  const note = (k: string) => (said && said.key === k ? <p className="took often__said" role="status"><Icon name="check" size={16} /> {said.text}{said.undo && <button type="button" className="link" onClick={() => { said.undo!(); say(null); }}>Rückgängig</button>}</p> : null);
+
+  const row = (x: O.Item, pinned: boolean, i: number) => {
+    const med = x.area === 'medikamente'; const red = med && M.RED_GROUPS.includes(x.group as M.MedGroup);
+    const color = med ? M.groupColor(x.group) : O.AREA_COLOR[x.area];
+    return (
+      <li key={x.key} data-often={x.key} {...(pinned ? { 'data-sort': x.key } : {})} className={`often__row${pinned ? ds.rowClass(x.key, i) : ''}`}>
+        {pinned && <Grip id={x.key} name={x.name} index={i} count={o.pinned.length} begin={ds.begin} onMove={move} />}
+        <button type="button" className={`tile often__tile${med ? ' tile--med' : ''}${red ? ' tile--red' : ''}`} style={{ '--area': color, ...(med ? { '--med': color } : {}) } as React.CSSProperties} data-fb="Kachel in Oft genutzt"
+          aria-label={`${x.name}, ${O.AREA_NAME[x.area]}${pinned ? ', angeheftet' : ''} – eintragen`} onClick={() => props.onOpen(x.key)}>
+          <span className="tile__name">{x.name}</span><small className="often__area">{O.AREA_NAME[x.area]}</small>
+        </button>
+        {pinned
+          ? <button type="button" className="round often__act is-on" aria-label={`„${x.name}“ lösen`} title="Lösen" onClick={() => unpinIt(x)}><Icon name="pin" size={18} /></button>
+          : <>
+            <button type="button" className="round often__act" aria-label={`„${x.name}“ anheften`} title="Anheften" onClick={() => pinIt(x)}><Icon name="pin" size={18} /></button>
+            <button type="button" className="round often__act" aria-label={`„${x.name}“ hier nicht zeigen`} title="Hier nicht zeigen" onClick={() => hideIt(x)}><Icon name="hide" size={18} /></button>
+          </>}
+        {note(x.key)}
+      </li>
+    );
+  };
+  // „Weitere anheften“: alles, was weder angeheftet noch oben steht, nach Bereichen
+  const areas = (Object.keys(O.AREA_NAME) as O.OftenArea[]).map((a) => ({ a, l: o.rest.filter((x) => x.area === a && !O.isHidden(p, x.key)) })).filter((x) => x.l.length);
+  return (
+    <Sheet side place="Oft genutzt" title="Oft genutzt" sub="Antippen und eintragen" onClose={props.onClose}>
+      {props.plan}
+      {o.pinned.length > 0 && <>
+        <h3 id="often-pinned-h" tabIndex={-1}>Angeheftet</h3>
+        {note('pinned')}
+        <ul className="often__list" data-sortlist="" aria-labelledby="often-pinned-h">{o.pinned.map((x, i) => row(x, true, i))}</ul>
+      </>}
+      {o.pinned.length === 0 && note('pinned')}
+      <h3 id="often-auto-h" tabIndex={-1}>Oft genutzt</h3>
+      <p className="hint hint--left">Von selbst nach deinen Einträgen der letzten 30 Tage.</p>
+      {note('auto')}
+      {o.auto.length > 0
+        ? <ul className="often__list" aria-labelledby="often-auto-h">{o.auto.map((x, i) => row(x, false, i))}</ul>
+        : <p className="hint hint--left">Noch nichts. Was du öfter einträgst, steht danach hier. Anheften kannst du unten oder an jeder Kachel (lange drücken, Maus: Rechtsklick).</p>}
+      {areas.length > 0 && (
+        <details className="more often__more">
+          <summary>Weitere Kacheln anheften</summary>
+          {areas.map(({ a, l }) => (
+            <fieldset key={a} className="chips chips--even often__pick"><legend>{O.AREA_NAME[a]}</legend>
+              {l.map((x) => <button key={x.key} type="button" className="chip" aria-label={`„${x.name}“ anheften`} onClick={() => pinIt(x)}><Icon name="pin" size={14} />{x.name}</button>)}
+            </fieldset>
+          ))}
+          <p className="hint hint--left">Schlaf- und Beruhigungsmittel, Opioide, Pregabalin oder Gabapentin, Stimulanzien, kombinierte Schmerzmittel und Drogen erscheinen hier nie von selbst – nur, wenn du sie anheftest.</p>
+        </details>
+      )}
+      {o.hidden.length > 0 && (
+        <details className="more often__more">
+          <summary>Hier nicht gezeigt</summary>
+          <ul className="order" aria-label="Hier nicht gezeigt">
+            {o.hidden.map((x) => <li key={x.key}><span>{x.name}<small className="soft"> · {O.AREA_NAME[x.area]}</small></span><button type="button" className="btn" onClick={() => { head('often-auto-h'); edit((y) => O.showHere(y, x.key)); say({ key: 'auto', text: `„${x.name}“ wird wieder gezeigt` }); }}><Icon name="show" size={16} /> Wieder zeigen</button></li>)}
+          </ul>
+        </details>
+      )}
+    </Sheet>
+  );
+}

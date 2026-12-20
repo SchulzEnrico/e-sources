@@ -9,9 +9,11 @@ import { FoodForm } from './FoodForm';
 import { UNITS, parseVal } from '../model/units';
 import { ApplyChanges, focusApply } from './Apply';
 import { Sheet } from './Sheet';
+import * as O from '../model/often';
+import { PinMark, pinSay } from './Often';
 
 const HOLD_MS = 480;
-export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: () => void }) {
+export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: () => void; /** A425 (O8): in „Oft genutzt“ angeheftet */ pinned?: boolean }) {
   const t = useRef(0);
   const at = useRef<[number, number]>([0, 0]);
   const held = useRef(false);
@@ -29,7 +31,7 @@ export function TileButton(props: { tile: D.Tile; onOpen: () => void; onMenu?: (
       onContextMenu={(e) => { if (!props.onMenu) return; e.preventDefault(); stop(); if (!held.current) { held.current = true; props.onMenu(); } }}
       onKeyDown={(e) => { held.current = false; if (props.onMenu && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); props.onMenu(); } }}
       onClick={(e) => { if (held.current && e.detail !== 0) { held.current = false; return; } held.current = false; props.onOpen(); }}>
-      {props.tile.name}
+      {props.tile.name}<PinMark on={!!props.pinned} />{props.pinned && <span className="sr">{pinSay(true)}</span>}
     </button>
   );
 }
@@ -45,6 +47,8 @@ export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () 
       <button type="button" className="btn btn--wide" onClick={props.onEdit}><Icon name="rename" size={18} /> Anpassen – Name, Größe, Nährwerte, Hersteller</button>
       {props.onSwap && (tile.cat === 'essen' || tile.cat === 'trinken') && <button type="button" className="btn btn--wide" onClick={props.onSwap}><Icon name="sync" size={18} /> <span>Austauschen – andere Sorte<small className="soft">Gegen ein eigenes Produkt, an derselben Stelle</small></span></button>}
       {props.onShare && props.state && canShare(props.state, tile) && <button type="button" className="btn btn--wide" onClick={props.onShare}><Icon name="share" size={18} /> <span>Teilen …<small className="soft">Als Link mit QR-Code, ohne deine Einträge</small></span></button>}
+      {/* A425 (O8): anheften oder lösen auch hier */}
+      <button type="button" className="btn btn--wide" aria-pressed={O.isPinned(props.profile, `t:${tile.id}`)} onClick={() => update((s) => D.editProfile(s, props.profile.id, (x) => O.togglePin(x, `t:${tile.id}`)))}><Icon name="pin" size={18} /> {O.isPinned(props.profile, `t:${tile.id}`) ? 'In „Oft genutzt“ angeheftet – lösen' : 'In „Oft genutzt“ anheften'}</button>
       <button type="button" className="btn btn--wide" aria-disabled={i === 0} onClick={() => move(-1)}><Icon name="arrowLeft" size={18} /> Nach vorn</button>
       <button type="button" className="btn btn--wide" aria-disabled={i === mine.length - 1} onClick={() => move(1)}><Icon name="arrowRight" size={18} /> Nach hinten</button>
       <button type="button" className="btn btn--wide" onClick={() => { const at = props.profile.tiles.findIndex((t) => t.id === tile.id); update((s) => D.removeTile(s, props.profile.id, tile.id)); props.onGone(tile, at); }}><Icon name="trash" size={18} /> Entfernen – Einträge bleiben</button>

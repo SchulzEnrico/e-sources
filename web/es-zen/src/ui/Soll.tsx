@@ -59,6 +59,7 @@ export function SollRow(props: { state: D.State; profile: D.Profile; ids: R.Soll
   const l = R.ringsOf(props.state, props.profile, props.ids, props.days, props.today);
   const free = R.openOf(props.profile, props.ids);
   // A408: Verschwinden die Ringe (z. B. „Ich esse gerade sehr wenig“), bleibt ein offenes Fenster stehen
+  if (!l.length && !free.length && props.more) return <div className={`solls${props.small ? ' solls--small' : ''}`}>{props.more}</div>; // A425: der Knopf bleibt auch ohne Ringe
   if (!l.length && !free.length) return open ? <OpenSoll state={props.state} profile={props.profile} id={open} day={props.days.length === 1 ? props.days[0] : undefined} today={props.today} onClose={() => setOpen(null)} /> : null;
   return (
     <div className={`solls${props.small ? ' solls--small' : ''}`} role="group" aria-label="Ringe zum Soll">

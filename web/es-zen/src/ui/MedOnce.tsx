@@ -21,6 +21,8 @@ import { MedsPart } from './Meds';
 import { APPLY, ApplyChanges } from './Apply';
 import { Sheet } from './Sheet';
 import { MedAbout } from './MedAbout';
+import * as O from '../model/often';
+import { PinMark, pinSay } from './Often';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 /** Was ein Antippen vorausfüllt: aus dem Plan, aus „Zuletzt genommen“ oder leer */
@@ -43,10 +45,10 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
     <>
       <MoveOffer profile={p} today={props.today} />
       {plan.length > 0 && <div className="tiles" role="group" aria-label="Mittel aus deinem Plan">
-        {planS.map((m) => <MedTile key={m.id} profile={p} colors={colors} x={{ id: m.id, group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.fuer ? { fuer: m.fuer } : {}) }} fb="Mittel aus dem Plan" onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true, plan: m.id })} />)}
+        {planS.map((m) => <MedTile key={m.id} profile={p} colors={colors} x={{ id: m.id, group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.fuer ? { fuer: m.fuer } : {}) }} fb="Mittel aus dem Plan" pin={`p:${m.id}`} onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true, plan: m.id })} />)}
       </div>}
       {own.length > 0 && <div className="tiles" role="group" aria-label="Deine Kacheln" data-fb="Eigene Kacheln Medikamente">
-        {ownS.map((x) => <MedTile key={x.id} profile={p} colors={colors} x={x} onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.dose ? { dose: x.dose } : {}), ...(x.rx ? { rx: true } : {}), ...((x as M.OnceTile).herst ? { herst: (x as M.OnceTile).herst } : {}), ...(x.created ? { tile: x.id } : {}), kachel: x.id })} />)}
+        {ownS.map((x) => <MedTile key={x.id} profile={p} colors={colors} x={x} pin={`m:${x.id}`} onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.dose ? { dose: x.dose } : {}), ...(x.rx ? { rx: true } : {}), ...((x as M.OnceTile).herst ? { herst: (x as M.OnceTile).herst } : {}), ...(x.created ? { tile: x.id } : {}), kachel: x.id })} />)}
       </div>}
       <ColorKey groups={[...plan.map((m) => m.group ?? 'med'), ...own.map((x) => x.group)]} />
       <div className="adds" role="group" aria-label="Medikamente">
@@ -72,17 +74,17 @@ const srcLong = (f: NonNullable<M.MedInfo['fuer']>): string => FUER_SRC.find((y)
  * A404 (Enrico 19.12. 20:04): Kachel eines Mittels – ohne die Art („Homöopathisch“ stand im Weg und klebte am Namen), dafür mit der
  * Akzentfarbe ihrer Art (`tileColors`, A405) und „Wofür“ nur aus deinen Angaben mit Quelle (`fuerOf`). Die Art steht weiter im Vorlesetext.
  */
-function MedTile(props: { profile: D.Profile; colors: Map<string, string>; x: { id: string; group: string; name: string; str?: string; fuer?: M.MedInfo['fuer'] }; fb?: string; onClick: () => void }) {
+function MedTile(props: { profile: D.Profile; colors: Map<string, string>; x: { id: string; group: string; name: string; str?: string; fuer?: M.MedInfo['fuer'] }; fb?: string; /** A425 (O8) */ pin?: string; onClick: () => void }) {
   // A410 (Enrico 20.12. 08:05 „die Schlafmittel sind mir weiterhin nicht rot genug“): abhängig machende Arten tönen die ganze Kachel (`tile--red`), nicht nur den Rahmen
   // A409 (Enrico 20.12. 07:58 „Diese Angaben sollen nicht auf der Kachel zu sehen sein. Immer erst wenn man die Kachel öffnet“): nur Name und Stärke
   const { x } = props; const c = props.colors.get(x.id) ?? M.groupColor(x.group);
-  const label = `${M.onceTitle(x)}, ${groupName(x.group)}`;
+  const pinned = !!props.pin && O.isPinned(props.profile, props.pin); const label = `${M.onceTitle(x)}, ${groupName(x.group)}${pinSay(pinned)}`;
   /** A421: gibt es den Namen zweimal (z. B. Ibuprofen 400 und 600), bleibt die Stärke stehen, sonst wären die Kacheln nicht zu unterscheiden */
   const key = x.name.trim().toLocaleLowerCase('de'); const twin = !!x.str && [...M.tilesOfMeds(props.profile), ...M.medsOf(props.profile)].filter((y) => y.name.trim().toLocaleLowerCase('de') === key).length > 1;
   return (
     <button type="button" className={`tile tile--med${M.RED_GROUPS.includes(x.group as M.MedGroup) ? ' tile--red' : ''}`} style={c ? ({ '--med': c } as React.CSSProperties) : undefined} aria-label={label} data-fb={props.fb ?? 'Eigene Kachel Medikament'} onClick={props.onClick}>
       {/* A421 (Enrico 16:57 „Schreib mal die Wirkstoffmengen nicht mit auf die Kacheln“): nur der Name; die Stärke steht im Vorlesetext und im geöffneten Fenster */}
-      <span className="tile__name">{twin ? tileTitle(x) : x.name}</span>
+      <span className="tile__name">{twin ? tileTitle(x) : x.name}</span><PinMark on={pinned} />
     </button>
   );
 }

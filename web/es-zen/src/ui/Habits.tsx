@@ -19,6 +19,8 @@ import { ApplyChanges } from './Apply';
 import { Chips, Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 import { isGuest } from '../model/keep';
+import * as O from '../model/often';
+import { PinMark, pinSay } from './Often';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 export const useUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.usesOf(s, p), [s.foods, p.habits, p.habitSet, p.entries, p.meds]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,7 +86,7 @@ export function HabitTiles(props: { profile: D.Profile; onOpen: (t: H.HabitTile)
   return (
     <>
       <div className="tiles tiles--body" role="group" aria-label="Kacheln Gewohnheiten">
-        {l.map((t) => <button key={t.id} type="button" className="tile" data-fb="Kachel Gewohnheiten" onClick={() => props.onOpen(t)}>{t.name}</button>)}
+        {l.map((t) => <button key={t.id} type="button" className="tile" data-fb="Kachel Gewohnheiten" onClick={() => props.onOpen(t)}>{t.name}<PinMark on={O.isPinned(props.profile, `h:${t.id}`)} />{O.isPinned(props.profile, `h:${t.id}`) && <span className="sr">{pinSay(true)}</span>}</button>)}
       </div>
       {!l.length && <p className="hint">Wähle unten aus, was du mitzählen möchtest.</p>}
       <p className="hint">Was schon unter „Trinken“ steht, zählt hier mit. Trag es nur einmal ein.</p>

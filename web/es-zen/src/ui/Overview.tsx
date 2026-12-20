@@ -148,6 +148,7 @@ function OneDay({ x, onDay, curves }: { x: S.Section; onDay: (d: string) => void
  * ein Element fehlt? Der Button sollte dann aber eine andere Farbe haben. Damit man ihn auch als Button erkennt.“): letztes Feld im Raster der
  * Ringe, gleich groß wie ein Ring („in einer Flucht“), aber in Akzentfarbe gefüllt wie die Hauptknöpfe (`.btn--go`).
  */
-function CalcButton(props: { onClick: () => void }) {
-  return <button type="button" className="soll soll--go" data-fb="Nährwerte berechnen (Karte)" onClick={props.onClick}><span className="soll__pic" aria-hidden="true"><Icon name="catFood" size={22} /></span><span className="soll__text"><b>Nährwerte berechnen</b><small>Zutaten in Gramm</small></span></button>;
+/** A423; A425 (Enrico 20.12. 18:23 „nur im Überblick verfügbar, aber nicht unter Eintragen beim Essen“): auch an den Ringen unter Eintragen › Essen */
+export function CalcButton(props: { onClick: () => void; fb?: string }) {
+  return <button type="button" className="soll soll--go" data-fb={props.fb ?? 'Nährwerte berechnen (Karte)'} onClick={props.onClick}><span className="soll__pic" aria-hidden="true"><Icon name="catFood" size={22} /></span><span className="soll__text"><b>Nährwerte berechnen</b><small>Zutaten in Gramm</small></span></button>;
 }

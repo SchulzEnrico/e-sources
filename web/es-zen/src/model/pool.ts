@@ -581,7 +581,6 @@ export function searchPool<T extends { name: string; group: string }>(items: T[]
   if (!words.length) return items;
   // A420: „Weizenmehl“ findet auch „Weizen Mehl, Type 405“ (BLS schreibt Wörter oft getrennt) – derselbe Text ohne Leerzeichen
   const has = (t: string, w: string) => { const f = fold(t); return f.includes(w) || f.replace(/[\s,]+/g, '').includes(w); };
-  const hit = items.filter((i) => words.every((w) => has(`${i.name} ${i.group}`, w) || aliasHit(i.name, w, known)));
   // A421: „Salz“ soll zuerst „Speisesalz/…/Tafelsalz“ finden, nicht „Salzstangen“ – ein Namensteil, der das Wort ist oder (ab 4 Buchstaben) darauf endet, ist eine Art davon (im Deutschen steht das Grundwort hinten)
   // A421: „Milch 3,5 %“ (beginnt mit dem Wort) vor „Buttermilch“ (Grundwort) – sonst rutschte die gewöhnliche Milch hinter jede Zusammensetzung
   // A422 (online „Salz“ → „Auberginen gedünstet (mit Fett und Salz)“ vor Speisesalz): Klammerzusätze zählen nicht als Grundwort
@@ -590,6 +589,9 @@ export function searchPool<T extends { name: string; group: string }>(items: T[]
   const parts = (i: T) => { const l = i.name.replace(/\([^)]*\)/g, ' ').split(',')[0]!.split(/[\s/()]+/).map((t) => fold(t.split('-').filter(Boolean).at(-1) ?? t)).filter(Boolean); const k = l.findIndex((x, j) => j > 0 && MODS.has(x)); return k > 0 ? l.slice(0, k) : l; };
   // A424 (Offen aus A423: „Ei“ → „Ei-Einlauf“, „Öl“ → Fisch in Öl zuerst): kurze Wörter (2–3 Buchstaben) zählen als Grundwort am Ende, wenn mindestens drei Buchstaben davor stehen („Rapsöl“, „Hühnerei“) – außer `NOT_KIND`
   const kind = (x: string, w: string) => x.endsWith(w) && (w.length >= 4 || x.length >= w.length + 3) && !NOT_KIND.some((n) => { const f = fold(n); return f.length > w.length && f.endsWith(w) && x.endsWith(f); });
+  // A425 (beim Prüfen: „Ei“ → Feige, Grießbrei, Heidelbeeren, Schweinebraten, Seitan): kurze Wörter (2–3 Buchstaben) nur am Wortanfang oder als Grundwort am Ende (`kind`), nie mittendrin
+  const short3 = (t: string, w: string) => fold(t).split(/[^\p{L}\d]+/u).filter(Boolean).some((x) => x.startsWith(w) || kind(x, w) || (x.endsWith(`${w}er`) && x.length >= w.length + 5)); // „Wachteleier“
+  const hit = items.filter((i) => words.every((w) => (w.length <= 3 ? short3(i.name, w) /* nur der Name: die Gruppe „Milchprodukte und Ei“ zog sonst Grießbrei mit */ : has(`${i.name} ${i.group}`, w)) || aliasHit(i.name, w, known)));
   const head = (i: T) => { const w = words[0]!; return parts(i).some((x) => x === w) ? -1.5 : parts(i).some((x) => kind(x, w)) ? -1 : 0; };
   /** A422: bei gleichem Rang das kürzere Grundwort zuerst („Speisesalz“ vor „Nitritpökelsalz“) */
   const short = (i: T) => { const w = words[0]!; const l = parts(i).filter((x) => kind(x, w)).map((x) => x.length); return l.length ? Math.min(...l) : 99; };

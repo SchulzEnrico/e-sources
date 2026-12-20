@@ -795,3 +795,29 @@ select option { background-color: var(--well-b); color: var(--text); }
 .chips.movevit > .movevit__add { flex: 1 1 100%; width: 100%; }
 .movevit__when > .chip { justify-content: center; min-width: 0; } .movevit__when > .chip[aria-pressed='true'] { position: relative; } .movevit__when > .chip[aria-pressed='true']::after { position: absolute; top: 3px; right: 6px; font-size: 11px; line-height: 1; }
 .movevit__when { grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr)); } /* davor | dabei | danach auch in 390 px in einer Reihe */
+
+/* A425 (Doc A424b O1–O12): „Oft genutzt“ – Reiter am rechten Rand, Fenster an der Seite */
+.app:has(.often-tab) { padding-right: calc(max(8px, env(safe-area-inset-right)) + 34px); }
+.often-tab { position: fixed; z-index: 30; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; writing-mode: vertical-rl; padding: 16px 7px; border: 1px solid rgb(var(--accent-rgb)); border-right: 0; border-radius: 14px 0 0 14px; background: rgb(var(--accent-rgb)); color: var(--on-accent); font: 600 14px/1 'Open Sans', system-ui, sans-serif; letter-spacing: 0.02em; box-shadow: -4px 0 18px rgba(0, 0, 0, 0.35); cursor: pointer; }
+.often-tab .icon { color: var(--on-accent); transform: rotate(90deg); }
+.often-tab:focus-visible { outline-offset: -5px; outline-color: var(--on-accent); }
+@media (max-width: 600px) { .app:has(.often-tab) { padding-right: calc(max(6px, env(safe-area-inset-right)) + 26px); } .often-tab { padding: 12px 4px; font-size: 13px; gap: 6px; } }
+.sheet--side { width: min(440px, 100%); height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; }
+.sheet--side .sheet__in { height: 100dvh; max-height: 100dvh; border-radius: 24px 0 0 24px; border-right: 0; }
+@media (max-width: 600px) { .sheet--side { width: 100%; } .sheet--side .sheet__in { border-radius: 0; border: 0; } }
+.often__list { display: grid; gap: 8px; margin: 6px 0 14px; padding: 0; list-style: none; }
+.often__row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, 44px); align-items: center; gap: 6px; }
+.often__row[data-sort] { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.often__row .often__said { grid-column: 1 / -1; margin: 0; }
+.often__row.is-drag { opacity: 0.55; } .often__row.is-drop-before { box-shadow: 0 -3px 0 rgb(var(--accent-rgb)); } .often__row.is-drop-after { box-shadow: 0 3px 0 rgb(var(--accent-rgb)); }
+.often__tile { min-height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 12px; text-align: left; border-left: 6px solid var(--area); }
+.often__tile.tile--med { border: 2px solid var(--med); border-left-width: 6px; align-items: flex-start; }
+.often__area { color: var(--muted); font-size: 12px; font-weight: 400; }
+.round.is-on, .often__act.is-on { color: var(--on-accent); background: rgb(var(--accent-rgb)); }
+.round.is-on .icon { color: var(--on-accent); }
+.often__more { margin-top: 10px; }
+.often__pick { margin-top: 8px; }
+.often__pick .chip { display: inline-flex; align-items: center; gap: 6px; }
+.tile { position: relative; }
+.pinmark { position: absolute; top: 5px; right: 6px; line-height: 0; color: var(--accent-ink); }
+.pinmark .icon { display: inline-block; }

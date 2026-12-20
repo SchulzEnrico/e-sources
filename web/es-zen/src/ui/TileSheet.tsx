@@ -15,6 +15,7 @@ import { Chips, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 import { BLS_ML, BLS_SHORT, BLS_SOURCE, blsAll } from '../model/bls';
 import { useBls } from './useBls';
+import * as O from '../model/often';
 
 type Row = { key: string; name: string; group: string; tile: () => D.Tile; food?: D.Food };
 
@@ -120,6 +121,9 @@ export function OrderSheet(props: { profile: D.Profile; cat: Cat; onClose: () =>
             <span>{t.name}</span>
             <button type="button" className="round" aria-label={`${t.name} nach vorn`} title="Nach vorn" aria-disabled={i === 0} onClick={() => update((s) => D.moveTile(s, profile.id, t.id, -1))}><Icon name="chevronUp" size={18} /></button>
             <button type="button" className="round" aria-label={`${t.name} nach hinten`} title="Nach hinten" aria-disabled={i === tiles.length - 1} onClick={() => update((s) => D.moveTile(s, profile.id, t.id, 1))}><Icon name="chevronDown" size={18} /></button>
+            {/* A425 (O8, O10): Stecknadel für „Oft genutzt“; dort Ausgeblendetes wieder zeigen */}
+            <button type="button" className={`round${O.isPinned(profile, `t:${t.id}`) ? ' is-on' : ''}`} aria-pressed={O.isPinned(profile, `t:${t.id}`)} aria-label={`${t.name} in „Oft genutzt“ anheften`} title="In „Oft genutzt“ anheften" onClick={() => update((s) => D.editProfile(s, profile.id, (x) => O.togglePin(x, `t:${t.id}`)))}><Icon name="pin" size={18} /></button>
+            {O.isHidden(profile, `t:${t.id}`) && <button type="button" className="round" aria-label={`${t.name} in „Oft genutzt“ wieder zeigen`} title="In „Oft genutzt“ wieder zeigen" onClick={() => update((s) => D.editProfile(s, profile.id, (x) => O.showHere(x, `t:${t.id}`)))}><Icon name="show" size={18} /></button>}
             <button type="button" className="round" aria-label={`Kachel ${t.name} entfernen`} title="Kachel entfernen" onClick={() => { setGone([t, ...gone]); update((s) => D.removeTile(s, profile.id, t.id)); }}><Icon name="trash" size={18} /></button>
           </li>
         ))}

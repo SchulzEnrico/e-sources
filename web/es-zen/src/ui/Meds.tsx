@@ -71,7 +71,7 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
   if (!M.medsOk(p)) return (
     <section className="consent" aria-label="Einwilligung für den Bereich Medikamente" id="arzt-meds">
       <h3>Medikamente</h3>
-      <p>Hier legst du deinen Einnahmeplan an: was, wie viel, wann und von welcher Praxis. Auf der Seite „Tag“ hakst du jede Einnahme mit einem Tippen ab. Unter „Etwas genommen“ trägst du auch ein, was du ohne Plan oder nur einmal nimmst, zum Beispiel Schmerzmittel, Schlafmittel oder Nasenspray.</p>
+      <p>Hier legst du deinen Einnahmeplan an: was, wie viel, wann und von welcher Praxis. Im Reiter „Oft genutzt“ am rechten Rand hakst du jede Einnahme mit einem Tippen ab. Unter „Etwas genommen“ trägst du auch ein, was du ohne Plan oder nur einmal nimmst, zum Beispiel Schmerzmittel, Schlafmittel oder Nasenspray.</p>
       {p.meds?.ok && <p className="hint hint--left">Der Text ist ergänzt, deshalb fragt ES-zen noch einmal. Deine Einträge bleiben.</p>}
       <p>Das sind besonders geschützte Gesundheitsdaten. Deshalb braucht ES-zen vorher dein Ja, getrennt von den Gewohnheiten.</p>
       <ul className="plain">

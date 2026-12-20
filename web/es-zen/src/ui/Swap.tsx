@@ -17,14 +17,14 @@ export function SwapSheet(props: { state: D.State; profile: D.Profile; tile: D.T
   const [make, setMake] = useState(false);
   const [done, setDone] = useState('');
   const [q, setQ] = useState('');
-  const list = props.state.foods.filter((f) => f.cat === cat && f.id !== tile.ref && (!q.trim() || fold(f.name).includes(fold(q.trim())))).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const list = D.shownFoods(props.state).filter((f) => f.cat === cat && f.id !== tile.ref && (!q.trim() || fold(f.name).includes(fold(q.trim())))).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const swap = (f: D.Food) => { if (done) return; update((s) => D.swapTile(s, profile.id, tile.id, f)); setDone(f.id); window.setTimeout(props.onClose, 600); };
   if (make) return <FoodForm cat={cat} profile={profile} name="" onBack={() => setMake(false)} onClose={props.onClose} madeText="Anlegen und Kachel austauschen" onMade={(f) => { update((s) => D.swapTile(s, profile.id, tile.id, f)); props.onClose(); }} />;
   return (
     <Sheet place="Kachel austauschen" title="Kachel austauschen" sub={tile.name} onClose={props.onClose} onBack={props.onBack}>
       <p className="hint hint--left">Die Kachel bleibt an ihrem Platz. Einträge von früher bleiben, wie sie waren. Menge und Einheit vom letzten Mal werden wieder vorgeschlagen.</p>
       <button type="button" className="btn btn--wide" data-first="" onClick={() => setMake(true)}><Icon name="catPhoto" size={18} /> <span>Neue Sorte anlegen<small className="soft">Nährwerttabelle fotografieren, Strichcode oder von Hand</small></span></button>
-      {props.state.foods.some((f) => f.cat === cat && f.id !== tile.ref) ? <>
+      {D.shownFoods(props.state).some((f) => f.cat === cat && f.id !== tile.ref) ? <>
         <label className="field">Eigenes Produkt suchen<input type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" enterKeyHint="search" /></label>
         <ul className="swaplist" aria-label="Eigene Produkte">
           {list.map((f) => {

@@ -29,6 +29,8 @@ export interface Exercise {
   group?: string;
   /** ausgeblendet: hat Einträge, bleibt deshalb stehen */
   off?: true;
+  /** A409 (Doc A409 K9): ersetzt – `by` neue Übung (an der alten), `of` alte Übung (an der neuen), `day` Tag des Ersetzens. Werte bleiben getrennt */
+  swap?: { by?: string; of?: string; day: string };
 }
 export interface Plan { id: string; name: string; ex: Exercise[]; /** Satzpause in Sekunden für den Timer */ rest?: number; created: number; changed?: number; gone?: true }
 /** Werte einer Übung an einem Tag. `v` je Satz (ohne Sätze genau einer); bei „erledigt“ [1]. Abschrift von Name, Zählart und Gruppe. */
@@ -60,6 +62,7 @@ function cleanEx(x: unknown): Exercise | null {
   for (const k of ['band', 'goal', 'group'] as const) { const v = str(x[k], 60); if (v) e[k] = v; }
   const how = str(x.how, 600); if (how) e.how = how;
   if (x.off === true) e.off = true;
+  if (isObj(x.swap) && typeof x.swap.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.swap.day)) { const w = x.swap as Record<string, unknown>; e.swap = { day: x.swap.day as string, ...(typeof w.by === 'string' ? { by: w.by } : {}), ...(typeof w.of === 'string' ? { of: w.of } : {}) }; }
   return e;
 }
 function cleanDone(x: unknown): Done | null {
@@ -218,3 +221,23 @@ export const trainDays = (p: P, day: string, n = 7): number => new Set(sessionsO
 export const dayLabel = (k: string): string => dayDate(k).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 /** A392: ein Training als Zeile für Überblick, Bericht und Arzttermin – Uhrzeit, Plan, Dauer, jede Übung mit ihren Werten; nie bewertet */
 export const trainLine = (s: Session, notes = false): string => `${s.start ? `${s.start}  ` : ''}${s.planName}${s.min ? `, ${s.min} Min.` : ''}${s.done.length ? `: ${s.done.map((d) => `${d.name} ${doneText(d)}`).join(' · ')}` : ''}${notes && s.note ? ` – ${s.note}` : ''}`;
+
+// ---------------------------------------------------------------- A409 (Doc A409 K8/K9, Enrico 20.12. 07:46)
+/** Übung im Entwurf entfernen: mit Einträgen nur ausblenden (wie `dropEx`, aber ohne zu speichern) */
+export const dropExIn = (p: P, plan: Plan, ex: string): Plan => ({ ...plan, ex: used(p, ex) ? plan.ex.map((e) => (e.id === ex ? { ...e, off: true as const } : e)) : plan.ex.filter((e) => e.id !== ex) });
+export const showExIn = (plan: Plan, ex: string): Plan => ({ ...plan, ex: plan.ex.map((e) => (e.id === ex ? (({ off: _, ...r }) => r)(e) : e)) });
+/**
+ * K9 „Übung ersetzen“: die neue Übung steht an derselben Stelle mit Zählart und Feldern der alten. Hat die alte Einträge, wird sie
+ * ausgeblendet und bleibt mit ihren Werten getrennt (Kurve, Tabelle) – beide tragen `swap` mit dem Tag. Ohne Einträge geht die alte einfach weg.
+ */
+export function replaceEx(p: P, plan: Plan, ex: string, name: string, day: string): Plan {
+  const old = plan.ex.find((e) => e.id === ex); const n = name.trim(); if (!old || !n || n === old.name) return plan;
+  const { id: _i, off: _o, swap: _s, goal: _g, how: _h, ...keep } = old;
+  const nu: Exercise = { ...keep, id: newId(), name: n.slice(0, 80) };
+  if (!used(p, ex)) return { ...plan, ex: plan.ex.map((e) => (e.id === ex ? nu : e)) };
+  nu.swap = { of: ex, day };
+  const i = plan.ex.findIndex((e) => e.id === ex);
+  const rest = plan.ex.filter((e) => e.id !== ex);
+  rest.splice(i, 0, nu);
+  return { ...plan, ex: [...rest.filter((e) => !e.off), ...rest.filter((e) => e.off), { ...old, off: true, swap: { by: nu.id, day } }] };
+}

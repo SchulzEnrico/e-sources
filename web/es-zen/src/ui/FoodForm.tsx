@@ -4,37 +4,40 @@ import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { cleanCode, codeProblem, showCode } from '../model/barcode';
 import { askOff, OFF_CREDIT, OFF_NAME, type OffFood, offWhy } from '../model/openFood';
-import { update, useZen } from '../model/store';
+import { current, update, useZen } from '../model/store';
 import { type Cat, UNITS, type Val, parseVal, showVal } from '../model/units';
 import { type ExtraDraft, ExtraFields, NutField } from './NutFields';
+import { ApplyChanges, focusApply } from './Apply';
 import { Chips, Sheet } from './Sheet';
 
 export const PLAIN: Record<Cat, string[]> = { essen: ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'pk', 'g'], trinken: ['gl', 'ta', 'be', 'fl', 'do', 'pk', 'dr', 'ml'], bewegung: ['min', 'km', 'steps'], befinden: ['stufe'] };
 
-export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void; /** als Zutat angelegt: keine Kachel, das Produkt geht zurück ans Gericht */ onMade?: (f: D.Food) => void; /** A379: Beschriftung zu `onMade` (Kachel austauschen) */ madeText?: string; /** A371: vom Strichcode */ code?: string; off?: OffFood }) {
-  const f = props.food;
+export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | 'trinken'; profile: D.Profile; onBack?: () => void; onClose: () => void; onEat?: (t: D.Tile) => void; /** als Zutat angelegt: keine Kachel, das Produkt geht zurück ans Gericht */ onMade?: (f: D.Food) => void; /** A379: Beschriftung zu `onMade` (Kachel austauschen) */ madeText?: string; /** A409 (K4): Vorlage aus einer Kachel der Liste – gespeichert wird erst mit „Änderungen übernehmen“, dann tauscht Kachel `swapOf` aus */ seed?: D.Food; swapOf?: string; /** A371: vom Strichcode */ code?: string; off?: OffFood }) {
+  // A409 (Doc A409 K3/K4): `cur` ist das gespeicherte Produkt – nach einer neuen Fassung die neue; `seed` füllt ein neues Produkt vor (Kachel aus der Liste)
+  const [cur, setCur] = useState(props.food); const f = cur; const init = props.food ?? props.seed; const [freshId] = useState(() => D.newId());
   const off = props.off;
   const foods = useZen().foods;
-  const [name, setName] = useState(f?.name ?? props.name ?? '');
-  const [base, setBase] = useState<'g' | 'ml'>(f?.base ?? off?.base ?? (props.cat === 'essen' ? 'g' : 'ml'));
+  const [name, setName] = useState(init?.name ?? props.name ?? '');
+  const [base, setBase] = useState<'g' | 'ml'>(init?.base ?? off?.base ?? (props.cat === 'essen' ? 'g' : 'ml'));
   const offUnit = off?.portion ? (off.portion.drink ? (off.portion.amount >= 750 ? 'pk' : off.portion.amount >= 400 ? 'do' : 'fl') : 'por') : '';
-  const [unit, setUnit] = useState(f?.portion?.unit ?? offUnit);
-  const [amount, setAmount] = useState(f?.portion && !f.noSize ? String(f.portion.amount).replace('.', ',') : off?.portion ? String(off.portion.amount).replace('.', ',') : '');
+  const [unit, setUnit] = useState(init?.portion?.unit ?? offUnit);
+  const [amount, setAmount] = useState(init?.portion && !init.noSize ? String(init.portion.amount).replace('.', ',') : off?.portion ? String(off.portion.amount).replace('.', ',') : '');
   // Viele Packungen nennen die Werte je Portion: so eintragen, gespeichert wird je 100 (Feedback Enrico 17.12. 07:59)
-  const [perPortion, setPerPortion] = useState(f?.by === 'portion' && !!f.portion);
-  const [basis, setBasis] = useState(!!f || !!off); // steht fest, wofür die Werte gelten (selbst gewählt oder vom Foto)?
-  const typed = (v: Val | undefined) => showVal(v && f?.by === 'portion' && f.portion ? D.fromPer100(v, f.portion.amount) : v);
-  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, f ? typed(f.per100?.[id]) : showVal(off?.values[id])])));
+  const [perPortion, setPerPortion] = useState(init?.by === 'portion' && !!init.portion);
+  const [basis, setBasis] = useState(!!init || !!off); // steht fest, wofür die Werte gelten (selbst gewählt oder vom Foto)?
+  const typed = (v: Val | undefined) => showVal(v && init?.by === 'portion' && init.portion ? D.fromPer100(v, init.portion.amount) : v);
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, init ? typed(init.per100?.[id]) : showVal(off?.values[id])])));
   // A371 (N2): Strichcode zum Wiederfinden; `from` merkt, dass Werte von Open Food Facts kamen
-  const [codeText, setCodeText] = useState(() => { const c = f?.code ?? props.code; return c ? showCode(c) : ''; });
-  const [from, setFrom] = useState<'off' | undefined>(f?.from ?? (off && Object.keys(off.values).length ? 'off' : undefined));
+  const [codeText, setCodeText] = useState(() => { const c = init?.code ?? props.code; return c ? showCode(c) : ''; });
+  const [from, setFrom] = useState<'off' | undefined>(init?.from ?? (off && Object.keys(off.values).length ? 'off' : undefined));
   const [asking, setAsking] = useState(false);
-  const [extra, setExtra] = useState<ExtraDraft[]>(() => (f?.extra ?? []).map(({ val, ...x }) => ({ ...x, text: typed(val) })));
+  const [extra, setExtra] = useState<ExtraDraft[]>(() => (init?.extra ?? []).map(({ val, ...x }) => ({ ...x, text: typed(val) })));
   const [tried, setTried] = useState(false);
+  const [maker, setMaker] = useState(init?.maker ?? ''); // A409 (K5): Hersteller oder Marke, freiwillig
   // A377 (Enrico 18.12. 13:18): Alkohol in % vol bei jedem Produkt, Essen wie Trinken – mit „<“ wie auf der Packung
-  const [volText, setVolText] = useState(() => (f?.vol ? showVal(f.vol) : off?.vol !== undefined && !f ? showVal({ v: off.vol }) : ''));
+  const [volText, setVolText] = useState(() => (init?.vol ? showVal(init.vol) : off?.vol !== undefined && !init ? showVal({ v: off.vol }) : ''));
   const offMsg = (n: number) => `${n} von ${D.NUTRIENTS.length} Werten von ${OFF_NAME}. Dort tragen Menschen sie selbst ein – bitte mit der Packung vergleichen, vor allem die markierten Felder.`;
-  const [look, setLook] = useState<{ busy?: boolean; msg: string; url?: string; check: string[] }>(() => (off && !f ? { msg: Object.keys(off.values).length ? offMsg(Object.keys(off.values).length) : `${OFF_NAME} kennt das Produkt, nennt aber keine Nährwerte. Du kannst die Nährwerttabelle fotografieren oder sie von Hand eintragen.`, check: [...Object.keys(off.values), ...(off.vol !== undefined ? ['vol'] : [])] } : { msg: '', check: [] }));
+  const [look, setLook] = useState<{ busy?: boolean; msg: string; url?: string; check: string[] }>(() => (off && !init ? { msg: Object.keys(off.values).length ? offMsg(Object.keys(off.values).length) : `${OFF_NAME} kennt das Produkt, nennt aber keine Nährwerte. Du kannst die Nährwerttabelle fotografieren oder sie von Hand eintragen.`, check: [...Object.keys(off.values), ...(off.vol !== undefined ? ['vol'] : [])] } : { msg: '', check: [] }));
   const shot = useRef<HTMLInputElement>(null);
   const pickImg = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (look.url) URL.revokeObjectURL(look.url); }, [look.url]);
@@ -115,24 +118,44 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const one = size ? D.shortNutrients(D.nutrientsOf(per100, size)) : '';
   const hundred = free ? '' : D.shortNutrients(D.nutrientsOf(per100, 100));
   const put = (id: string, v: string) => { if (!perPortion && !look.url) setBasis(true); setVals((x) => ({ ...x, [id]: v })); setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) })); };
-  const save = (eat?: boolean) => {
-    setTried(true);
-    if (!name.trim() || volBad || bad.length || badExtra.length || portionBad || codeBad || twin || (noSize && D.NUTRIENTS.some(([id]) => vals[id]!.trim()))) return;
+  const broken = !name.trim() || volBad || bad.length > 0 || badExtra.length > 0 || portionBad || !!codeBad || !!twin || (noSize && D.NUTRIENTS.some(([id]) => vals[id]!.trim()));
+  /** Das Produkt, wie es im Formular steht – `null`, solange etwas nicht stimmt */
+  const build = (): D.Food | null => {
+    if (broken) return null;
     const more = extra.flatMap(({ text, ...x }) => { const val = parseVal(text); return val ? [{ ...x, val: to100(val) }] : []; });
     const count = unit || (portion || free ? first : '');
     const counted = free && (Object.keys(per100).length > 0 || more.length > 0);
-    const food: D.Food = { id: f?.id ?? D.newId(), name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(f?.shared ? { shared: f.shared } : {}), ...(code ? { code } : {}), ...(from && Object.keys(per100).length ? { from } : {}), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(vol && !volBad ? { vol } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
-    // Einheit ohne Gewicht: die Kachel zählt trotzdem damit, nur ohne Umrechnung (N5)
-    const tile = D.tileFromFood(food);
-    if (unit && !portion && !counted) tile.units = [unit, base];
-    if (props.onMade) { update((s) => D.putFood(s, food)); props.onMade(food); return; }
-    update((s) => { const t = D.putFood(s, food); return f ? t : D.addTile(t, props.profile.id, tile); });
-    if (eat && props.onEat) { props.onEat(tile); return; }
-    if (f && props.onBack) props.onBack(); else props.onClose();
+    return { id: f?.id ?? freshId, name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(f?.shared ? { shared: f.shared } : {}), ...(code ? { code } : {}), ...(maker.trim() ? { maker: maker.trim() } : {}), ...(from && Object.keys(per100).length ? { from } : {}), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(vol && !volBad ? { vol } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
   };
+  const tileOf = (food: D.Food) => { const tile = D.tileFromFood(food); if (unit && !portion && !(food.noSize)) tile.units = [unit, base]; return tile; };
+  const save = (eat?: boolean) => {
+    setTried(true);
+    const food = build(); if (!food) return;
+    // Einheit ohne Gewicht: die Kachel zählt trotzdem damit, nur ohne Umrechnung (N5)
+    const tile = tileOf(food);
+    if (props.onMade) { update((s) => D.putFood(s, food)); props.onMade(food); return; }
+    update((s) => D.addTile(D.putFood(s, food), props.profile.id, tile));
+    if (eat && props.onEat) { props.onEat(tile); return; }
+    props.onClose();
+  };
+  // A409 (Doc A409 K1/K3/K4, Enrico 07:46 „mach es intuitiv“): Ändern ist überall „Änderungen übernehmen“ – das Fenster bleibt offen, „Fertig“ schließt
+  const stored = f ?? props.seed;
+  const now = stored ? build() : null;
+  const differs = !!stored && !!now && (!f || !D.sameFood(now, f));
+  const [warn, setWarn] = useState(false);
+  const apply = (): string => {
+    const food = build(); if (!food) return 'Bitte die markierten Felder prüfen.';
+    setWarn(false);
+    if (!f) { update((s) => D.swapTile(D.putFood(s, food), props.profile.id, props.swapOf ?? '', food)); setCur(food); return 'Eigenes Produkt angelegt ✓'; }
+    let r = { id: food.id, fresh: false }; update((s) => { const x = D.reviseFood(s, food); r = x; return x.state; });
+    setCur(current().foods.find((x) => x.id === r.id) ?? food);
+    return r.fresh ? 'Ab heute neue Fassung ✓' : 'Produkt geändert ✓';
+  };
+  const leave = () => (props.onBack ?? props.onClose)();
+  const done = () => { if (differs) { setWarn(true); focusApply(); return; } leave(); };
   return (
-    <Sheet title={f ? 'Produkt ändern' : props.cat === 'essen' ? 'Eigenes Produkt' : 'Eigenes Getränk'} sub="Foto, Screenshot oder von Hand" onClose={props.onClose} onBack={props.onBack}>
-      <form noValidate onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <Sheet title={stored ? 'Produkt ändern' : props.cat === 'essen' ? 'Eigenes Produkt' : 'Eigenes Getränk'} sub="Foto, Screenshot oder von Hand" onClose={props.onClose} onBack={props.onBack}>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); if (stored) document.querySelector<HTMLButtonElement>('dialog.sheet .tileapply__go')?.click(); else save(); }}>
         <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={chosen} />
         <input ref={pickImg} type="file" accept="image/*" hidden onChange={chosen} />
         <button type="button" className="shoot" aria-busy={look.busy} onClick={() => !look.busy && shot.current?.click()}><Icon name="catPhoto" size={26} /><span><b>{look.busy ? 'Wird gelesen …' : look.url ? 'Noch einmal fotografieren' : 'Nährwerttabelle fotografieren'}</b><small>Die Werte werden daraus ausgefüllt. Das Foto bleibt auf deinem Gerät und wird nicht gespeichert.</small></span></button>
@@ -140,7 +163,8 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
         {look.url && <a href={look.url} target="_blank" rel="noreferrer" aria-label="Foto groß ansehen"><img src={look.url} alt="Dein Bild mit den Nährwerten" className="shot" /></a>}
         <p className="looked" role="status">{look.msg}</p>
         <label className="field">Name<input value={name} onChange={(e) => setName(e.target.value)} data-first={f ? undefined : ''} autoComplete="off" aria-invalid={tried && !name.trim()} /></label>
-        {tried && !name.trim() && <p className="err" role="alert">Bitte einen Namen eingeben.</p>}
+        {(tried || !!stored) && !name.trim() && <p className="err" role="alert">Bitte einen Namen eingeben.</p>}
+        <label className="field">Hersteller oder Marke <small className="soft">wenn du magst</small><input value={maker} onChange={(e) => setMaker(e.target.value)} autoComplete="off" maxLength={120} placeholder="so, wie es auf der Packung steht" /></label>
         <label className="field">Strichcode <small className="soft">freiwillig, zum Wiederfinden</small><input value={codeText} onChange={(e) => setCodeText(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="die Ziffern unter den Strichen" aria-invalid={(tried && !!codeBad) || !!twin} /></label>
         {tried && codeBad && <p className="err" role="alert">{codeBad}</p>}
         {twin && <p className="err" role="alert">Diesen Strichcode hat schon <b data-fb="Strichcode: anderes Produkt">„{twin.name}“</b>. Ein Strichcode gehört zu genau einem Produkt.</p>}
@@ -164,8 +188,14 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
           <p className="hint">So schreiben, wie es auf der Packung steht. Steht dort „&lt;0,5“, tippe auf das „&lt;“ im Feld. Fehlt etwas auf der Packung, bleibt das Feld leer.</p>
         </details>
         {bad.length + badExtra.length > 0 && <p className="err" role="alert">Bitte prüfen: {[...D.NUTRIENTS.filter(([id]) => bad.includes(id)).map(([, n]) => n), ...extra.filter((x) => badExtra.includes(x.id)).map((x) => x.name)].join(', ')}</p>}
-        <button className="go">{f ? 'Speichern' : props.onMade ? (props.madeText ?? 'Anlegen und dazunehmen') : 'Anlegen und als Kachel zeigen'}</button>
-        {!f && props.onEat && <button type="button" className="btn btn--wide" onClick={() => save(true)}><Icon name={props.cat === 'essen' ? 'catFood' : 'drop'} size={18} /> <span>Anlegen und gleich eintragen<small className="soft">Danach wählst du, wie viel du davon {props.cat === 'essen' ? 'gegessen' : 'getrunken'} hast</small></span></button>}
+        {stored ? <>
+          <ApplyChanges label="Produkt ändern" differs={differs} onApply={apply} warn={warn} onDiscard={leave}
+            hint={f ? 'Änderst du oben etwas, ist der Knopf rot umrandet. Steht das Produkt schon in Einträgen und ändern sich Werte, gilt das ab heute als neue Fassung: frühere Tage behalten ihre Werte.' : 'Das ist eine Kachel aus der Liste. „Änderungen übernehmen“ macht daraus dein eigenes Produkt an derselben Stelle, frühere Tage bleiben, wie sie waren.'}>
+            {broken && <p className="hint hint--left" role="status">Bitte die markierten Felder prüfen, dann lässt es sich übernehmen.</p>}
+          </ApplyChanges>
+          <button type="button" className="go" onClick={done}>Fertig</button>
+        </> : <button className="go">{props.onMade ? (props.madeText ?? 'Anlegen und dazunehmen') : 'Anlegen und als Kachel zeigen'}</button>}
+        {!stored && props.onEat && <button type="button" className="btn btn--wide" onClick={() => save(true)}><Icon name={props.cat === 'essen' ? 'catFood' : 'drop'} size={18} /> <span>Anlegen und gleich eintragen<small className="soft">Danach wählst du, wie viel du davon {props.cat === 'essen' ? 'gegessen' : 'getrunken'} hast</small></span></button>}
       </form>
     </Sheet>
   );

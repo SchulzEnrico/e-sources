@@ -29,7 +29,8 @@ export function canShare(s: Pick<D.State, 'foods'>, t: D.Tile): boolean {
 export const shareableTiles = (s: D.State, p: D.Profile): D.Tile[] => p.tiles.filter((t) => canShare(s, t));
 
 /** Was vom Produkt mitgeht: alles, was es beschreibt – ohne Zeiten und ohne den Vermerk des Empfangs (TL4, TL5) */
-const bare = (f: D.Food): D.Food => { const { created: _c, changed: _ch, shared: _s, ...rest } = f; return { ...rest, created: 0 }; };
+/** A409: Hersteller geht mit (K5), die Kette der Fassungen (`next`) nie */
+const bare = (f: D.Food): D.Food => { const { created: _c, changed: _ch, shared: _s, next: _n, ...rest } = f; return { ...rest, created: 0 }; };
 export function shareOf(s: D.State, tiles: D.Tile[]): Share {
   const list = tiles.filter((t) => canShare(s, t));
   const refs = new Set<string>();

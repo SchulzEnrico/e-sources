@@ -23,7 +23,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
   const [form, setForm] = useState<{ food?: D.Food; name?: string; dish?: boolean; code?: string; off?: OffFood } | null>(props.food ? { food: props.food } : props.dish ? { dish: true } : props.make ? {} : null);
   const eat = cat === 'essen' || cat === 'trinken';
   const rows = useMemo<Row[]>(() => [
-    ...state.foods.filter((f) => f.cat === cat).sort((a, b) => Number(!a.dish) - Number(!b.dish)).map((f) => ({ key: f.id, name: f.name, group: !f.dish ? 'Eigene Produkte auf diesem Gerät' : cat === 'essen' ? 'Eigene Gerichte' : 'Eigene Mischungen', tile: () => D.tileFromFood(f), food: f })),
+    ...D.shownFoods(state).filter((f) => f.cat === cat).sort((a, b) => Number(!a.dish) - Number(!b.dish)).map((f) => ({ key: f.id, name: f.name, group: !f.dish ? 'Eigene Produkte auf diesem Gerät' : cat === 'essen' ? 'Eigene Gerichte' : 'Eigene Mischungen', tile: () => D.tileFromFood(f), food: f })),
     ...POOL.filter((p) => p.cat === cat).map((p) => ({ key: p.id, name: p.name, group: p.group, tile: () => D.tileFromPool(p) })),
   ], [state.foods, cat]);
   // A371: Ziffern eines Strichcodes finden das eigene Produkt dazu

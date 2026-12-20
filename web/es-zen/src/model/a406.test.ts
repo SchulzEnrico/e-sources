@@ -44,7 +44,7 @@ describe('A406 Kachel ändern', () => {
     expect(col(q, 'm')).toBe(M.GROUP_COLORS.erg);
   });
   it('Oberfläche: Knopf zum Übernehmen im Dialog und im Stift', () => {
-    expect(ui).toContain('Änderungen übernehmen'); // A408: ein Knopf für Kachel und Plan expect(ui).toContain('kachel: x.id'); expect(ui).toContain('plan: m.id');
-    expect(ui).toContain('> Übernehmen</button>'); expect(ui).toContain("'Kachel geändert ✓'");
+    expect(ui).toContain('Änderungen übernehmen'); expect(ui).toContain('kachel: x.id'); expect(ui).toContain('plan: m.id'); // A408: ein Knopf für Kachel und Plan
+    expect(ui).toContain('{APPLY}</button>'); expect(ui).toContain("'Kachel geändert ✓'");
   });
 });

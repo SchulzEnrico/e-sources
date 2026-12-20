@@ -31,9 +31,11 @@ export type NutrientId = (typeof NUTRIENTS)[number][0];
 export type Nutrients = Partial<Record<NutrientId, Val>>;
 
 /** Eigenes Produkt (N1b/N3): Werte je 100 g bzw. 100 ml, jedes Feld darf fehlen */
-export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; /** Gewicht der Einheit unbekannt: gezählt wird nur in ihr, `amount` ist dann rechnerisch 100 */ noSize?: true; /** Gericht oder Mischung (N4): Werte kommen aus den Zutaten, `per100` ist nur der Stand beim Speichern für ältere Fassungen */ dish?: Dish; /** A371 (N2): Strichcode, 8 oder 13 Ziffern – zum Wiederfinden */ code?: string; /** Werte stammen aus Open Food Facts (vor dem Speichern geprüft) */ from?: 'off'; /** A377: Alkoholgehalt in % vol laut Packung, `lt` = „<“ (z. B. alkoholfrei < 0,5); geht vor der Schätzung aus dem Namen */ vol?: Val; /** A378: als geteilte Kachel empfangen am (Tag) – Kopie ohne Verbindung zum Absender */ shared?: string; created: number; changed?: number }
+export interface Food { id: string; name: string; cat: 'essen' | 'trinken'; base: 'g' | 'ml'; per100?: Nutrients; /** Vitamine, Spurenelemente, eigene Felder – je 100 g bzw. ml */ extra?: Extra[]; portion?: { unit: string; amount: number }; /** so stand es auf der Packung: Werte je Portion (gespeichert sind sie immer je 100) */ by?: 'portion'; /** Gewicht der Einheit unbekannt: gezählt wird nur in ihr, `amount` ist dann rechnerisch 100 */ noSize?: true; /** Gericht oder Mischung (N4): Werte kommen aus den Zutaten, `per100` ist nur der Stand beim Speichern für ältere Fassungen */ dish?: Dish; /** A371 (N2): Strichcode, 8 oder 13 Ziffern – zum Wiederfinden */ code?: string; /** Werte stammen aus Open Food Facts (vor dem Speichern geprüft) */ from?: 'off'; /** A377: Alkoholgehalt in % vol laut Packung, `lt` = „<“ (z. B. alkoholfrei < 0,5); geht vor der Schätzung aus dem Namen */ vol?: Val; /** A378: als geteilte Kachel empfangen am (Tag) – Kopie ohne Verbindung zum Absender */ shared?: string; /** A409 (Doc A409 K5): Hersteller oder Marke, freiwillig */ maker?: string; /** A409 (K3): durch eine neue Fassung ersetzt – bleibt nur für alte Einträge, steht in keiner Liste */ next?: string; created: number; changed?: number }
 /** Kachel eines Profils; `ref` = Lebensmittel aus dem Pool oder eigenes Produkt */
-export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number>; /** A379: frühere Produkte dieser Kachel (Austauschen) – damit Menge und Einheit vom letzten Mal bleiben */ was?: string[] }
+export interface Tile { id: string; cat: Cat; name: string; units: string[]; ref?: string; /** angepasst: g bzw. ml je Einheit */ per?: Record<string, number>; /** A379: frühere Produkte dieser Kachel (Austauschen) – damit Menge und Einheit vom letzten Mal bleiben */ was?: string[]; /** A409 (Doc A409 K1/K2): Vorgabe der Kachel – geht vor „wie letztes Mal“ */ use?: TileUse }
+/** A409 (K1/K2/K7): Einheit, Menge, „Dazu“ und Anstrengung, wie sie beim Antippen vorgeschlagen werden */
+export interface TileUse { unit: string; amount: number; adds?: Add[]; effort?: number }
 /** `part` = Anteil in Prozent am ganzen Getränk (Getränk in Getränk), sonst eigene Menge */
 export interface Add { name: string; ref?: string; part?: number; amount?: number; unit?: string }
 /**
@@ -383,6 +385,51 @@ export const swapTile = (s: State, pid: string, id: string, f: Food): State => e
   }),
 }));
 export const editTile = (s: State, pid: string, t: Tile): State => editProfile(s, pid, (p) => ({ ...p, tiles: p.tiles.map((x) => (x.id === t.id ? t : x)) }));
+
+// ---------------------------------------------------------------- A409 (Doc A409, Enrico 20.12. 07:46 „Bauen wir nach deinem Vorschlag. mach es intuitiv“)
+/** Werte, mit denen Einträge gerechnet werden. Ändern sie sich bei einem Produkt mit Einträgen, entsteht eine neue Fassung (K3) */
+const VALUE_KEYS = ['base', 'per100', 'extra', 'portion', 'by', 'noSize', 'vol'] as const; // Gerichte nicht: jeder Eintrag hat seine Abschrift der Zutaten
+export const valuesOf = (f: Food): string => JSON.stringify(VALUE_KEYS.map((k) => f[k] ?? null));
+/** Alles, was man an einem Produkt ändern kann – zum Vergleich für „Änderungen übernehmen“ */
+export const sameFood = (a: Food, b: Food): boolean => valuesOf(a) === valuesOf(b) && a.name === b.name && (a.code ?? '') === (b.code ?? '') && (a.maker ?? '') === (b.maker ?? '') && (a.from ?? '') === (b.from ?? '');
+/** Steht das Produkt in einem Eintrag – direkt, unter „Dazu“ oder als Zutat? */
+export const foodUsed = (s: Pick<State, 'profiles'>, id: string): boolean => s.profiles.some((p) => p.entries.some((e) => e.ref === id || (e.adds ?? []).some((a) => a.ref === id) || (e.dish?.parts ?? []).some((a) => a.ref === id)));
+/** Produkte für Listen und Suche – ersetzte Fassungen bleiben nur für alte Einträge */
+export const shownFoods = (s: Pick<State, 'foods'>): Food[] => s.foods.filter((f) => !f.next);
+/**
+ * K3: Produkt ändern, ohne alte Tage umzuschreiben. Ändern sich Werte eines Produkts, das schon in Einträgen steht, entsteht eine neue
+ * Fassung mit neuer Kennung: Kacheln zeigen auf sie (alte Kennung in `was`, „wie letztes Mal“ bleibt), Gerichte nehmen sie als Zutat,
+ * der Strichcode wandert mit. Die alte Fassung bleibt mit `next` für alte Einträge stehen. Nur Name, Strichcode oder Hersteller: Korrektur.
+ */
+export function reviseFood(s: State, f: Food): { state: State; id: string; fresh: boolean } {
+  const old = s.foods.find((x) => x.id === f.id);
+  if (!old || valuesOf(old) === valuesOf(f) || !foodUsed(s, f.id)) return { state: putFood(s, f), id: f.id, fresh: false };
+  const id = newId(); const at = now();
+  const { changed: _c, next: _n, ...rest } = f;
+  const fresh: Food = { ...rest, id, created: at };
+  const { code: _code, ...kept } = old;
+  const swap = (a: Add): Add => (a.ref === old.id ? { ...a, ref: id } : a);
+  const foods = [...s.foods.map((x) => (x.id === old.id ? { ...kept, next: id, changed: at } : x.dish?.parts.some((a) => a.ref === old.id) ? { ...x, dish: { ...x.dish, parts: x.dish.parts.map(swap) }, changed: at } : x)), fresh];
+  const profiles = s.profiles.map((p) => ({ ...p, tiles: p.tiles.map((t) => {
+    if (t.ref !== old.id) return t;
+    const was = [...new Set([old.id, ...(t.was ?? [])])].slice(0, 8);
+    return { ...t, name: fresh.name, cat: fresh.cat, units: foodUnits(fresh), ref: id, was, ...(t.use?.adds ? { use: { ...t.use, adds: t.use.adds.map(swap) } } : {}) };
+  }) }));
+  return { state: touch(s, { foods, profiles }), id, fresh: true };
+}
+/** K1/K2: Vorgabe einer Kachel setzen (ohne Einträge zu berühren) */
+export const setTileUse = (s: State, pid: string, id: string, use: TileUse): State => editProfile(s, pid, (p) => ({ ...p, tiles: p.tiles.map((t) => (t.id === id ? { ...t, use } : t)) }));
+export const sameUse = (a: TileUse | undefined, b: TileUse | undefined): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/**
+ * K4: Kachel aus der Liste als Vorlage für ein eigenes Produkt – Name, Werte je 100 und die Größe der Einheit aus der Liste.
+ * Gespeichert wird erst mit „Änderungen übernehmen“; dann tauscht die Kachel an ihrer Stelle aus (`swapTile`).
+ */
+export function poolSeed(s: Pick<State, 'foods'>, t: Tile): Food | null {
+  const item = poolById(t.ref); if (!item?.base || (item.cat !== 'essen' && item.cat !== 'trinken')) return null;
+  const i = foodInfo(s, t.ref);
+  const unit = t.units.find((u) => u !== item.base && (t.per?.[u] ?? item.per[u]));
+  return { id: newId(), name: t.name, cat: item.cat, base: item.base, created: now(), ...(i?.per100 && Object.keys(i.per100).length ? { per100: i.per100 } : {}), ...(i?.extra?.length ? { extra: i.extra } : {}), ...(unit ? { portion: { unit, amount: t.per?.[unit] ?? item.per[unit]! } } : {}) };
+}
 /** Gelöschte Kachel an ihre alte Stelle zurück */
 export const insertTile = (s: State, pid: string, t: Tile, at: number): State => editProfile(s, pid, (p) => (p.tiles.some((x) => sameTile(x, t)) ? p : { ...p, tiles: [...p.tiles.slice(0, at), t, ...p.tiles.slice(at)] }));
 
@@ -428,11 +475,11 @@ export function cleanProfile(x: unknown): Profile | null {
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},
   };
 }
-export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]).map((f) => { const { code, from, vol: _vol, shared, ...g } = f; const c = typeof code === 'string' ? cleanCode(code) : null; return { ...g, ...(f.extra === undefined ? {} : { extra: cleanExtra(f.extra) }), ...(f.dish === undefined ? {} : { dish: cleanDish(f.dish) }), ...(c && !f.dish ? { code: c } : {}), ...(from === 'off' ? { from } : {}), ...(isDay(shared) ? { shared } : {}), ...cleanVol(f.vol) }; }) : []);
+export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? (x.filter((f) => isObj(f) && str(f.id) && str(f.name) && (f.base === 'g' || f.base === 'ml')) as Food[]).map((f) => { const { code, from, vol: _vol, shared, maker, next, ...g } = f; const c = typeof code === 'string' ? cleanCode(code) : null; return { ...g, ...(f.extra === undefined ? {} : { extra: cleanExtra(f.extra) }), ...(f.dish === undefined ? {} : { dish: cleanDish(f.dish) }), ...(c && !f.dish ? { code: c } : {}), ...(from === 'off' ? { from } : {}), ...(isDay(shared) ? { shared } : {}), ...(typeof maker === 'string' && maker.trim() ? { maker: maker.trim().slice(0, 120) } : {}), ...(typeof next === 'string' && next ? { next } : {}), ...cleanVol(f.vol) }; }) : []);
 /** A377: Alkohol in % vol – nur 0 bis 100, sonst weg */
 const cleanVol = (x: unknown): { vol?: Val } => { if (!isObj(x) || typeof x.v !== 'number' || !Number.isFinite(x.v) || x.v < 0 || x.v > 100) return {}; return { vol: { v: x.v, ...(x.lt === true ? { lt: true as const } : {}) } }; };
 /** A371: eigenes Produkt mit diesem Strichcode (Gerichte haben keinen) */
-export const foodByCode = (s: Pick<State, 'foods'>, code: string, but?: string): Food | undefined => s.foods.find((f) => f.code === code && !f.dish && f.id !== but);
+export const foodByCode = (s: Pick<State, 'foods'>, code: string, but?: string): Food | undefined => s.foods.find((f) => f.code === code && !f.dish && !f.next && f.id !== but);
 export function readFile(text: string): ZenFile | null {
   try {
     const x: unknown = JSON.parse(text);

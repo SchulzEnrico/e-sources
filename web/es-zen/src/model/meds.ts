@@ -50,7 +50,7 @@ export interface Rat { id: string; text: string; from: string; to?: string; prax
 export interface Once { id: string; day: string; time: string; group: MedGroup; name: string; str?: string; dose?: string; rx?: true; note?: string; created: number; changed?: number; gone?: true }
 export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; /** A381: eigene Erfahrungen mit Mitteln */ exps?: Exp[]; /** A400: einmal Genommenes */ once?: Once[]; /** A400: aus „Zuletzt genommen“ entfernt (Schlüssel `recentKey` → ms), Einträge bleiben */ hidden?: Record<string, number>; /** A401 (MB9): eigene Kacheln */ tiles?: OnceTile[]; /** A401 (MB6): Umzug aus den Gewohnheiten angeboten (ms) – übernommen oder „Nicht jetzt“ */ asked?: number; changed?: number }
 /** A401 (MB9): eigene Kachel mit Medikament, z. B. „Zopiclon 7,5 mg“ */
-export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; /** A408 (Enrico 20.12. 07:15 „Zählt für alle Angaben innerhalb der Kacheln“): Menge und „ärztlich verordnet“ der Kachel */ dose?: string; rx?: true; created: number; changed?: number; gone?: true }
+export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; /** A408 (Enrico 20.12. 07:15 „Zählt für alle Angaben innerhalb der Kacheln“): Menge und „ärztlich verordnet“ der Kachel */ dose?: string; rx?: true; /** A409 (Doc A409 K5): Hersteller, freiwillig – nie geteilt */ herst?: string; created: number; changed?: number; gone?: true }
 interface P { meds?: MedArea; praxen?: Praxis[]; rats?: Rat[] }
 
 // ---------------------------------------------------------------- Tage
@@ -167,9 +167,9 @@ export function setTileFuer<T extends P>(p: T, id: string, fuer: MedInfo['fuer']
  * „Gewohnheiten“ (nicht umgezogen, MB9), zieht genau diese Kachel dabei in den Bereich „Medikamente“ um. Gibt es Art mit Name und Stärke
  * schon als andere Kachel, bleibt alles, wie es ist (`'twin'`). Die Einträge bleiben immer, wie sie sind.
  */
-export function editOnceTile<T extends WithHabits>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string; rx?: boolean }): T | 'twin' {
+export function editOnceTile<T extends WithHabits>(p: T, id: string, v: { group: MedGroup; name: string; str?: string; dose?: string; rx?: boolean; herst?: string }): T | 'twin' {
   const name = v.name.trim(); if (!name || !medsOk(p)) return p; const str = v.str?.trim() || undefined; const key = onceTitle({ name, str }).toLocaleLowerCase('de');
-  const more = { dose: v.dose?.trim() || undefined, rx: v.rx ? (true as const) : undefined }; // A408: Menge und „ärztlich verordnet“ gehören mit zur Kachel
+  const more = { dose: v.dose?.trim() || undefined, rx: v.rx ? (true as const) : undefined, ...(v.herst !== undefined ? { herst: v.herst.trim() || undefined } : {}) }; // A408: Menge und „ärztlich verordnet“ gehören mit zur Kachel
   if (tilesOfMeds(p).some((x) => x.id !== id && x.group === v.group && onceTitle(x).toLocaleLowerCase('de') === key)) return 'twin';
   const mine = (p.meds?.tiles ?? []).find((x) => x.id === id && !x.gone);
   if (mine) return area(p, { tiles: (p.meds?.tiles ?? []).map((x) => (x.id === id ? pick({ ...x, group: v.group, name, str, ...more, changed: Date.now() }) as OnceTile : x)) });
@@ -210,7 +210,7 @@ export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fu
  */
 export const RED_GROUPS: readonly MedGroup[] = ['benzo', 'opi', 'kombi'];
 export const GROUP_COLORS: Record<MedGroup, string> = {
-  med: '#66afe1', schmerz: '#ecb85c', kombi: '#b5473f', opi: '#de3b4b', benzo: '#ec7f8c', nase: '#4fb8b0', erg: '#64a970', homoe: '#c8ccd6',
+  med: '#66afe1', schmerz: '#ecb85c', kombi: '#c84f3e', opi: '#b0123a', benzo: '#ff2b2b', nase: '#4fb8b0', erg: '#64a970', homoe: '#c8ccd6',
 };
 export const TILE_COLORS = Object.values(GROUP_COLORS);
 export const groupColor = (g: string | undefined): string => GROUP_COLORS[(g ?? 'med') as MedGroup] ?? GROUP_COLORS.med;
@@ -410,7 +410,7 @@ export function cleanMeds(x: unknown): MedArea | undefined {
   const once = (Array.isArray(x.once) ? x.once : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && isDay(o.day) && groups.includes(String(o.group)) && after(o))
     .map((o) => pick({ id: o.id as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', group: o.group as MedGroup, name: str(o.name, 80) ?? '', str: str(o.str, 40), dose: str(o.dose, 80), rx: o.rx === true ? (true as const) : undefined, note: str(o.note, 2000), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Once);
   const tiles = (Array.isArray(x.tiles) ? x.tiles : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && groups.includes(String(o.group)) && !!str(o.name, 80) && after(o))
-    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
+    .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, herst: str(o.herst, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
   return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), once: once.length ? once : undefined, hidden: cleanHidden(x.hidden), tiles: tiles.length ? tiles : undefined, asked: num(x.asked) > (wiped ?? 0) ? num(x.asked) : undefined, changed: num(x.changed) || undefined });
 }
 export function cleanPraxen(x: unknown): Praxis[] | undefined {

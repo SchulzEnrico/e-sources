@@ -1,11 +1,13 @@
 /** A353 (Enrico 16:51): Lange drücken auf eine Kachel – Menü mit Anpassen, Verschieben, Entfernen. Auch Rechtsklick und Kontextmenü-Taste. */
-import { type PointerEvent, useRef, useState } from 'react';
+import { type PointerEvent, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { poolById } from '../model/pool';
 import { canShare } from '../model/share';
-import { update } from '../model/store';
+import { update, useZen } from '../model/store';
+import { FoodForm } from './FoodForm';
 import { UNITS, parseVal } from '../model/units';
+import { ApplyChanges, focusApply } from './Apply';
 import { Sheet } from './Sheet';
 
 const HOLD_MS = 480;
@@ -40,7 +42,7 @@ export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () 
   return (
     <Sheet place="Kachel-Menü" title={tile.name} sub={`Kachel ${i + 1} von ${mine.length}`} onClose={props.onClose}>
       <button type="button" className="btn btn--wide" onClick={props.onOpen}><Icon name="plus" size={18} /> Eintragen</button>
-      <button type="button" className="btn btn--wide" onClick={props.onEdit}><Icon name="rename" size={18} /> Anpassen – Name, Größe, Nährwerte</button>
+      <button type="button" className="btn btn--wide" onClick={props.onEdit}><Icon name="rename" size={18} /> Anpassen – Name, Größe, Nährwerte, Hersteller</button>
       {props.onSwap && (tile.cat === 'essen' || tile.cat === 'trinken') && <button type="button" className="btn btn--wide" onClick={props.onSwap}><Icon name="sync" size={18} /> <span>Austauschen – andere Sorte<small className="soft">Gegen ein eigenes Produkt, an derselben Stelle</small></span></button>}
       {props.onShare && props.state && canShare(props.state, tile) && <button type="button" className="btn btn--wide" onClick={props.onShare}><Icon name="share" size={18} /> <span>Teilen …<small className="soft">Als Link mit QR-Code, ohne deine Einträge</small></span></button>}
       <button type="button" className="btn btn--wide" aria-disabled={i === 0} onClick={() => move(-1)}><Icon name="arrowLeft" size={18} /> Nach vorn</button>
@@ -50,33 +52,50 @@ export function TileMenu(props: { profile: D.Profile; tile: D.Tile; onClose: () 
   );
 }
 
-/** Kachel aus der Liste anpassen: Name und wie groß deine Tasse, Scheibe … ist. Eigene Produkte öffnen ihr ganzes Formular. */
+/**
+ * Kachel aus der Liste anpassen: Name und wie groß deine Tasse, Scheibe … ist. Eigene Produkte öffnen ihr ganzes Formular.
+ * A409 (F-282): „Änderungen übernehmen“ statt „Speichern“ – rot umrandet, sobald etwas abweicht; das Fenster bleibt offen, „Fertig“ schließt.
+ * Offene Änderungen werden nie still verworfen.
+ */
 export function TileEdit(props: { profile: D.Profile; tile: D.Tile; onClose: () => void; onBack: () => void }) {
-  const { tile } = props;
-  const base = poolById(tile.ref)?.base;
-  const usual = poolById(tile.ref)?.per ?? {};
-  const sized = base ? tile.units.filter((u) => u !== base && UNITS[u]) : [];
-  const [name, setName] = useState(tile.name);
-  const [size, setSize] = useState<Record<string, string>>(Object.fromEntries(sized.map((u) => [u, String(tile.per?.[u] ?? usual[u] ?? '').replace('.', ',')])));
-  const [done, setDone] = useState(false);
+  const live = props.profile.tiles.find((t) => t.id === props.tile.id) ?? props.tile;
+  const base = poolById(live.ref)?.base;
+  const usual = poolById(live.ref)?.per ?? {};
+  const sized = base ? live.units.filter((u) => u !== base && UNITS[u]) : [];
+  const sizeOf = (t: D.Tile) => Object.fromEntries(sized.map((u) => [u, String(t.per?.[u] ?? usual[u] ?? '').replace('.', ',')]));
+  const [name, setName] = useState(live.name);
+  const [size, setSize] = useState<Record<string, string>>(() => sizeOf(live));
+  const [warn, setWarn] = useState(false);
+  // A409 (Doc A409 K4): Nährwerte, Packung oder Hersteller einer Kachel aus der Liste – daraus wird ein eigenes Produkt an derselben Stelle
+  const zen = useZen(); const seed = useMemo(() => D.poolSeed(zen, live), [zen, live]); const [own, setOwn] = useState(false);
   const bad = (u: string) => !!size[u]!.trim() && !((parseVal(size[u]!)?.v ?? 0) > 0);
-  const twin = props.profile.tiles.some((t) => t.id !== tile.id && D.sameTile(t, { name: name.trim(), cat: tile.cat }));
-  const save = () => {
-    if (done || !name.trim() || twin || sized.some(bad)) return;
+  const twin = props.profile.tiles.some((t) => t.id !== live.id && D.sameTile(t, { name: name.trim(), cat: live.cat }));
+  const stored = sizeOf(live);
+  const changed = name.trim() !== live.name || sized.some((u) => (parseVal(size[u]!)?.v ?? null) !== (parseVal(stored[u]!)?.v ?? null));
+  const differs = changed && !!name.trim() && !twin && !sized.some(bad);
+  const apply = (): string => {
     const per = Object.fromEntries(sized.flatMap((u) => { const v = parseVal(size[u]!)?.v; return v && v !== usual[u] ? [[u, v]] : []; }));
-    const { per: _old, ...rest } = tile;
-    update((s) => D.editTile(s, props.profile.id, { ...rest, name: name.trim(), ...(Object.keys(per).length ? { per } : {}) }));
-    setDone(true); window.setTimeout(props.onClose, 600);
+    const { per: _old, ...rest } = live;
+    let hit = false;
+    update((s) => { const r = D.editTile(s, props.profile.id, { ...rest, name: name.trim(), ...(Object.keys(per).length ? { per } : {}) }); hit = r.profiles.find((p) => p.id === props.profile.id)?.tiles.some((t) => t.id === live.id) ?? false; return r; });
+    setWarn(false);
+    return hit ? 'Kachel geändert ✓' : 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.';
   };
+  const done = () => { if (changed) { setWarn(true); focusApply(); return; } props.onClose(); };
+  const discard = props.onClose; // „Fertig“ gedrückt, dann „Verwerfen“: ohne Übernehmen schließen
+  if (own && seed) return <FoodForm seed={seed} swapOf={live.id} cat={seed.cat as 'essen' | 'trinken'} profile={props.profile} onBack={() => setOwn(false)} onClose={props.onClose} />;
   return (
-    <Sheet title="Kachel anpassen" sub={tile.name} onClose={props.onClose} onBack={props.onBack} foot={<button type="button" className="go" onClick={save}>{done ? 'Gespeichert ✓' : 'Speichern'}</button>}>
+    <Sheet place="Kachel anpassen" title="Kachel anpassen" sub={live.name} onClose={props.onClose} onBack={props.onBack} foot={<button type="button" className="go" onClick={done}>Fertig</button>}>
       <label className="field">Name<input data-first="" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" aria-invalid={!name.trim() || twin} /></label>
       {twin && <p className="err" role="alert">Eine Kachel mit diesem Namen gibt es hier schon.</p>}
       {sized.map((u) => (
         <div key={u}><label className="field">Meine {UNITS[u]!.one}: wie viel {base} passt hinein bzw. wiegt sie?<input value={size[u]} inputMode="decimal" autoComplete="off" aria-invalid={bad(u)} onChange={(e) => setSize({ ...size, [u]: e.target.value })} /></label>
           {bad(u) && <p className="err" role="alert">Bitte eine Zahl eingeben.</p>}<p className="hint hint--left">Üblich sind etwa {usual[u]} {base}.</p></div>
       ))}
-      <p className="hint hint--left">Menge und „Dazu“ stellst du beim Eintragen ein. Beides ist beim nächsten Mal wieder so vorgeschlagen.</p>
+      <ApplyChanges label="Kachel ändern" differs={differs} onApply={apply} warn={warn} onDiscard={discard}
+        hint="Änderst du oben etwas, ist der Knopf rot umrandet. Eingetragenes bleibt, wie es war." />
+      {seed && <button type="button" className="btn btn--wide" onClick={() => { if (changed) { setWarn(true); focusApply(); return; } setOwn(true); }}><Icon name="rename" size={18} /> <span>Nährwerte, Packung oder Hersteller ändern<small className="soft">Hat sich etwas geändert? Daraus wird dein eigenes Produkt an derselben Stelle</small></span></button>}
+      <p className="hint hint--left">Einheit, Menge und „Dazu“ stellst du beim Antippen der Kachel ein. Unter „Kachel ändern“ merkst du sie als Vorgabe.</p>
     </Sheet>
   );
 }

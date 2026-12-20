@@ -6,11 +6,12 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { type Cell, type Draft, PLAN_FILE, planFile, readPlanAny, readPlanText, takeDraft } from '../model/planRead';
-import { update } from '../model/store';
+import { current, update } from '../model/store';
 import * as T from '../model/training';
 import { de, range } from '../model/units';
 import { bell } from './CalmTimer';
 import { shareOrDownload } from './out';
+import { ApplyChanges, focusApply } from './Apply';
 import { Chips, Sheet } from './Sheet';
 import { useAwake } from './useAwake';
 import { isGuest } from '../model/keep';
@@ -109,12 +110,20 @@ export function TrainSheet(props: { profile: D.Profile; day: string; today: stri
 
 // ---------------------------------------------------------------- Plan ändern (P2, P3)
 function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void; onBack: () => void }) {
-  const p = props.profile; const plan = T.planOf(p, props.plan);
+  const p = props.profile; const stored = T.planOf(p, props.plan);
   const [add, setAdd] = useState(''); const [drag, setDrag] = useState<string | null>(null); const [sure, setSure] = useState(false); const [said, setSaid] = useState('');
   const sayT = useRef(0); useEffect(() => () => window.clearTimeout(sayT.current), []);
-  if (!plan) return <Sheet place="Trainingsplan ändern" title="Plan ändern" onClose={props.onClose} onBack={props.onBack}><p className="hint">Diesen Plan gibt es nicht mehr.</p></Sheet>;
+  // A409 (Doc A409 K8, Enrico 20.12. 07:46): Entwurf – gespeichert wird erst mit „Änderungen übernehmen“, wie in allen Kacheln
+  const [draft, setDraft] = useState(stored); const [warn, setWarn] = useState(false); const [swapAt, setSwapAt] = useState(''); const [swapName, setSwapName] = useState('');
+  const plan = stored && draft;
+  if (!plan || !stored) return <Sheet place="Trainingsplan ändern" title="Plan ändern" onClose={props.onClose} onBack={props.onBack}><p className="hint">Diesen Plan gibt es nicht mehr.</p></Sheet>;
   const shown = T.shownEx(plan); const hidden = plan.ex.filter((e) => e.off);
-  const put = (x: T.Plan) => edit(p.id, (y) => T.putPlan(y, x));
+  const put = (x: T.Plan) => setDraft(x);
+  const bare = (x: T.Plan) => JSON.stringify({ ...x, changed: undefined });
+  const differs = bare(plan) !== bare(stored) && !!plan.name.trim();
+  const apply = (): string => { if (!T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id)) return 'Nicht übernommen: Plan nicht gefunden. Bitte die Seite neu laden.'; edit(p.id, (y) => T.putPlan(y, plan)); setWarn(false); return 'Plan geändert ✓'; };
+  const done = () => { if (differs) { setWarn(true); focusApply(); return; } props.onBack(); };
+  const replace = (e: T.Exercise) => { const n = swapName.trim(); if (!n || n === e.name) return; put(T.replaceEx(p, plan, e.id, n, D.dayKey(new Date()))); setSwapAt(''); setSwapName(''); say(`„${e.name}“ ersetzt durch „${n}“`); };
   const setEx = (id: string, f: (e: T.Exercise) => T.Exercise) => put({ ...plan, ex: plan.ex.map((e) => (e.id === id ? f(e) : e)) });
   const say = (t: string) => { setSaid(t); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(''), 2000); };
   const move = (id: string, to: number) => { put(T.moveEx(plan, id, to)); window.setTimeout(() => document.getElementById(`ex-${id}`)?.querySelector<HTMLButtonElement>('.ex__move')?.focus(), 0); };
@@ -125,7 +134,8 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
   const used = (label: string, list: string[], now: string | undefined, set: (v: string) => void) => list.length > 0 && <fieldset className="chips ex__used"><legend>{label}</legend>{list.map((v) => <button key={v} type="button" className="chip" aria-pressed={now?.trim() === v} onClick={() => set(v)}>{v}</button>)}</fieldset>;
   return (
     <Sheet place="Trainingsplan ändern" title="Plan ändern" sub={plan.name} onClose={props.onClose} onBack={props.onBack}
-      foot={<button type="button" className="go" onClick={props.onBack}>Fertig</button>}>
+      foot={<><ApplyChanges label="Plan ändern" fb="Plan ändern" differs={differs} onApply={apply} warn={warn} onDiscard={props.onBack} /><button type="button" className="go" onClick={done}>Fertig</button></>}>
+      <p className="hint hint--left">Änderst du etwas, ist „Änderungen übernehmen“ unten rot umrandet. Erst damit wird der Plan gespeichert. Alte Tage behalten, was damals galt.</p>
       <label className="field">Name des Plans<input value={plan.name} autoComplete="off" maxLength={80} onChange={(e) => put({ ...plan, name: e.target.value || ' ' })} /></label>
       <div className="wheels wheels--one"><Wheel label="Satzpause für den Timer" values={range(15, 300, 15)} value={plan.rest ?? T.REST_DEFAULT} format={(v) => `${de(v)} s`} onChange={(v) => put({ ...plan, rest: v })} type={{ max: 600, done: (v) => put({ ...plan, rest: Math.round(v) }) }} /></div>
       <h4>Übungen</h4>
@@ -156,7 +166,12 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
               <label className="field">Kurze Anleitung oder Link<input value={e.how ?? ''} autoComplete="off" maxLength={600} placeholder="z. B. Rücken gerade, langsam runter" onChange={(ev) => setEx(e.id, ({ how: _, ...x }) => (ev.target.value ? { ...x, how: ev.target.value } : x))} /></label>
               {used('Vorhandene Gruppen: antippen übernimmt', groups, e.group, (v) => setEx(e.id, (x) => ({ ...x, group: v })))}
               <label className="field">Gruppe<input value={e.group ?? ''} autoComplete="off" maxLength={60} placeholder="z. B. Dehnen" onChange={(ev) => setEx(e.id, ({ group: _, ...x }) => (ev.target.value ? { ...x, group: ev.target.value } : x))} /></label>
-              <button type="button" className="link" onClick={() => { edit(p.id, (y) => T.dropEx(y, plan.id, e.id)); say(`„${e.name}“ ${T.tableOf(p, plan.id, 1e6).rows.some((r) => r.ex === e.id && r.cells.some(Boolean)) ? 'ausgeblendet' : 'entfernt'}`); }}>Übung entfernen</button>
+              {swapAt === e.id ? <form className="ex__swap" onSubmit={(ev) => { ev.preventDefault(); replace(e); }}>
+                <label className="field">Ersetzen durch<input autoFocus value={swapName} autoComplete="off" maxLength={80} placeholder="z. B. Ausfallschritt" onChange={(ev) => setSwapName(ev.target.value)} /></label>
+                <button type="submit" className="btn" aria-disabled={!swapName.trim() || swapName.trim() === e.name}><Icon name="sync" size={18} /> Ersetzen</button> <button type="button" className="link" onClick={() => { setSwapAt(''); setSwapName(''); }}>Abbrechen</button>
+                <p className="hint hint--left">Die neue Übung steht an derselben Stelle, mit Zählart und Feldern. Die Werte der alten bleiben getrennt stehen, weil sie nicht vergleichbar sind.</p>
+              </form> : <button type="button" className="link" onClick={() => { setSwapAt(e.id); setSwapName(''); }}>Übung ersetzen</button>}
+              <button type="button" className="link" onClick={() => { put(T.dropExIn(p, plan, e.id)); say(`„${e.name}“ ${T.tableOf(p, plan.id, 1e6).rows.some((r) => r.ex === e.id && r.cells.some(Boolean)) ? 'ausgeblendet' : 'entfernt'}`); }}>Übung entfernen</button>
             </details>
           </li>
         ))}
@@ -169,7 +184,7 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
         <label className="field">Neue Übung<input value={add} autoComplete="off" maxLength={80} placeholder="z. B. Kniebeuge" onChange={(ev) => setAdd(ev.target.value)} /></label>
         <button type="submit" className="btn" aria-disabled={!add.trim()}><Icon name="plus" size={18} /> Hinzufügen</button>
       </form>
-      {hidden.length > 0 && <details className="more" data-fb="Ausgeblendete Übungen"><summary>Ausgeblendet ({hidden.length})</summary><ul className="rows">{hidden.map((e) => <li key={e.id} className="row"><span className="row__what">{e.name}</span><button type="button" className="btn" onClick={() => edit(p.id, (y) => T.showEx(y, plan.id, e.id))}>Wieder zeigen</button></li>)}</ul></details>}
+      {hidden.length > 0 && <details className="more" data-fb="Ausgeblendete Übungen"><summary>Ausgeblendet ({hidden.length})</summary><ul className="rows">{hidden.map((e) => <li key={e.id} className="row"><span className="row__what">{e.name}{e.swap?.by ? <small className="soft"> · am {T.dayLabel(e.swap.day)} ersetzt durch „{plan.ex.find((x) => x.id === e.swap!.by)?.name ?? 'eine andere Übung'}“</small> : null}</span><button type="button" className="btn" onClick={() => put(T.showExIn(plan, e.id))}>Wieder zeigen</button></li>)}</ul></details>}
       <button type="button" className="btn btn--wide" onClick={() => void shareOrDownload(new Blob([planFile(plan)], { type: 'application/json' }), `${PLAN_FILE}-${plan.name.replace(/[^\p{L}\d]+/gu, '-')}.json`)}><Icon name="export" size={18} /> Plan als Datei sichern</button>
       {!sure ? <button type="button" className="link link--wide" onClick={() => setSure(true)}>Plan löschen</button>
         : <p className="hint hint--left" role="alert">Plan „{plan.name}“ löschen? Eingetragene Trainings bleiben mit ihren Werten stehen. <button type="button" className="link" onClick={() => { edit(p.id, (y) => T.dropPlan(y, plan.id)); props.onBack(); }}>Ja, löschen</button> <button type="button" className="link" onClick={() => setSure(false)}>Nein</button></p>}

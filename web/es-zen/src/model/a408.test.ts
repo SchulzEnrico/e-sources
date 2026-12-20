@@ -15,7 +15,7 @@ describe('A408 „Ich esse gerade sehr wenig“ schließt das Fenster nicht', ()
   });
   it('der Fokus geht auf den festen Hinweis, nicht ins Leere', () => {
     expect(energy).toMatch(/className="energy__halt" role="status" tabIndex=\{-1\} ref=\{box\}/);
-    expect(energy).toContain('a === document.body) box.current?.focus()');
+    expect(energy).toContain('if (grab || !a || a === document.body)'); // A409: nach dem Ankreuzen immer (Chrome setzte ihn sonst aufs X)
   });
 });
 

@@ -7,6 +7,7 @@ import { EFFORT, EFFORT_HINT, SHARES, UNITS, canShare, shareName, de, nearest, q
 import { extraAmount, sumExtras } from '../model/extras';
 import { isCalm } from '../model/stats';
 import { AddsEdit } from './AddsEdit';
+import { ApplyChanges } from './Apply';
 import { CalmTimer } from './CalmTimer';
 import { clearDraft, draft, setDraft } from './drafts';
 import { GrowText } from './GrowText';
@@ -49,21 +50,24 @@ export function EntrySheet(props: Props) {
   const sleep = tile.name === SLEEP && tile.cat === 'befinden';
   const key = entry ? `e:${entry.id}` : `n:${profile.id}:${day}:${tile.cat}:${tile.name}`;
   const last = useMemo(() => D.lastOf(profile, tile), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A409 (Doc A409 K1/K2/K7): Vorgabe der Kachel geht vor „wie letztes Mal“; beim Ändern eines alten Eintrags gilt der Eintrag
+  const live = profile.tiles.find((t) => t.id === tile.id);
+  const [use0] = useState(() => (entry ? undefined : live?.use));
   const units = useMemo(() => [...new Set([...tile.units, ...(entry?.unit ? [entry.unit] : [])])].filter(D.knownUnit), [tile, entry]);
-  const start = (u: string, want?: number | null) => { const v = UNITS[u]?.values ?? [1]; return v[nearest(v, want ?? (last?.unit === u ? last.amount! : UNITS[u]?.start ?? 1))]!; };
-  const [unit, setUnit] = useState(entry?.unit || (last && units.includes(last.unit) ? last.unit : units[0] ?? 'st'));
-  const [amount, setAmount] = useState(() => entry?.amount ?? start(unit));
+  const start = (u: string, want?: number | null) => { const v = UNITS[u]?.values ?? [1]; return v[nearest(v, want ?? (use0?.unit === u ? use0.amount : last?.unit === u ? last.amount! : UNITS[u]?.start ?? 1))]!; };
+  const [unit, setUnit] = useState(entry?.unit || (use0 && units.includes(use0.unit) ? use0.unit : last && units.includes(last.unit) ? last.unit : units[0] ?? 'st'));
+  const [amount, setAmount] = useState(() => entry?.amount ?? (use0?.unit === unit ? use0.amount : start(unit)));
   const [touched, setTouched] = useState(false);
   const [time, setTime] = useState(entry?.time || D.clock(new Date()));
   const [timed, setTimed] = useState(!!entry?.time);
   const [bed, setBed] = useState<D.Sleep>(entry?.sleep ?? { to: last?.sleep?.to ?? '23:00', up: last?.sleep?.up ?? '07:00' });
   const [how, setHow] = useState(entry?.how ?? '');
-  const [effort, setEffort] = useState(entry?.effort ? EFFORT[entry.effort - 1]! : '');
+  const [effort, setEffort] = useState(entry?.effort ? EFFORT[entry.effort - 1]! : use0?.effort ? EFFORT[use0.effort - 1] ?? '' : '');
   const [extras, setExtras] = useState<Extra[]>([]); const vit = readExtras(extras, profile.body?.mmol);
   const [note, setNote] = useState(draft(key) ?? entry?.note ?? '');
   // einmal eingestellt, beim nächsten Mal wieder so; fertige Mischungen (Kaffee mit Hafermilch) fragen sonst nach dem Anteil
-  const known = entry ? entry.adds : last?.adds;
-  const ask = !known?.length && !!D.mixedOf(tile.ref);
+  const known = entry ? entry.adds : use0 ? (use0.adds ?? []) : last?.adds;
+  const ask = !use0 && !known?.length && !!D.mixedOf(tile.ref);
   const [adds, setAdds] = useState<D.Add[]>(known ?? D.mixedOf(tile.ref) ?? []);
   const [done, setDone] = useState(false);
 
@@ -76,7 +80,6 @@ export function EntrySheet(props: Props) {
   const food = props.state.foods.find((f) => f.id === tile.ref);
   const [dish, setDish] = useState<D.Dish | undefined>(entry ? (entry.dish ?? food?.dish) : food?.dish);
   const differs = !!dish && !!food?.dish && JSON.stringify(dish.parts) !== JSON.stringify(food.dish.parts);
-  const [kept, setKept] = useState(false);
   const at = { cat: tile.cat, ...(dish ? { dish } : {}) };
   const info = tile.ref ? D.foodInfo(props.state, tile.ref) : null;
   const own = entry?.per && entry.unit === unit ? entry.per : tile.per?.[unit]; // deine Tasse, deine Scheibe
@@ -122,6 +125,12 @@ export function EntrySheet(props: Props) {
     setAmount(start(u, a != null && b ? (amount * a) / b : null)); // 2 Scheiben Brot → etwa 90 g
   };
 
+  // A409 (K1/K2/K7): Vorgabe der Kachel – Einheit, Menge, „Dazu“, Anstrengung
+  const useNow: D.TileUse = { unit, amount: amount ?? 0, ...(adds.length ? { adds } : {}), ...(tile.cat === 'bewegung' && effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}) };
+  const [useBase, setUseBase] = useState<D.TileUse>(() => live?.use ?? useNow);
+  const useDiffers = !D.sameUse(useNow, useBase);
+  const useWhat = tile.cat === 'bewegung' ? 'Einheit, Menge oder Anstrengung' : tile.cat === 'essen' || tile.cat === 'trinken' ? 'Einheit, Menge oder „Dazu“' : 'Einheit oder Menge';
+  const applyUse = (): string => { if (!live) return 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'; update((s) => D.setTileUse(s, profile.id, live.id, useNow)); setUseBase(useNow); return 'Für die Kachel gemerkt ✓'; };
   return (
     <Sheet place={entry ? 'Eintrag ändern' : 'Eintragen'} title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
       foot={<>{all.length > 0 && <p className="foot__nut">{D.shortNutrients(nut)}</p>}<button type="button" className="go" onClick={() => save()}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button></>}>
@@ -146,11 +155,11 @@ export function EntrySheet(props: Props) {
       {dish && (tile.cat === 'essen' || tile.cat === 'trinken') && (
         <details className="more dishbox" data-fb="Das ist drin">
           <summary><span>Das ist drin<small className="soft">{D.dishText(dish).slice(4)}</small></span></summary>
-          <Ingredients state={props.state} profile={profile} cat={tile.cat} foodId={tile.ref} keepOne label={dish.makes === 1 ? `Für 1 ${UNITS[food?.portion?.unit ?? unit]?.one ?? 'Portion'}` : `Für ${qty(dish.makes, food?.portion?.unit ?? unit)} zusammen`} parts={dish.parts} onChange={(parts) => { setKept(false); setDish({ ...dish, parts }); }} />
+          <Ingredients state={props.state} profile={profile} cat={tile.cat} foodId={tile.ref} keepOne label={dish.makes === 1 ? `Für 1 ${UNITS[food?.portion?.unit ?? unit]?.one ?? 'Portion'}` : `Für ${qty(dish.makes, food?.portion?.unit ?? unit)} zusammen`} parts={dish.parts} onChange={(parts) => setDish({ ...dish, parts })} />
           {D.showsNumbers(profile) && <DishGaps state={props.state} dish={dish} />}
           <p className="hint hint--left">Was du hier änderst, gilt nur für diesen Eintrag.</p>
-          {differs && food && <button type="button" className="btn btn--wide" onClick={() => { update((s) => D.putFood(s, D.dishFood(s, { id: food.id, name: food.name, cat: food.cat, unit: food.portion!.unit, dish, created: food.created }))); setKept(true); }}><Icon name="sync" size={18} /> Beim nächsten Mal auch so</button>}
-          <p className="took" role="status">{kept && !differs ? <><Icon name="check" size={18} /> Fürs nächste Mal gemerkt</> : ''}</p>
+          {food?.dish && <ApplyChanges label="Gericht ändern" fb="Gericht ändern" differs={differs} onApply={() => { update((s) => D.putFood(s, D.dishFood(s, { id: food.id, name: food.name, cat: food.cat, unit: food.portion!.unit, dish: dish!, created: food.created }))); return 'Fürs nächste Mal gemerkt ✓'; }}
+            hint="Änderst du die Zutaten, ist der Knopf rot umrandet. „Änderungen übernehmen“ merkt sie fürs nächste Mal, eingetragen wird erst unten." />}
         </details>
       )}
       {sizeless && <div className="sizeask"><label className="field">Wie viel {food.base} {food.base === 'g' ? 'wiegt' : 'hat'} 1 {UNITS[unit]?.one}?<input value={size} inputMode="decimal" autoComplete="off" onChange={(e) => setSize(e.target.value)} placeholder={food.base === 'g' ? 'z. B. 35' : 'z. B. 250'} /></label><button type="button" className="btn" aria-disabled={sizeOk === null} onClick={() => sizeOk !== null && update((s) => D.putFood(s, { ...food, portion: { unit, amount: sizeOk } }))}>Übernehmen</button><p className="hint hint--left">Dann stimmen die Nährwerte für deine Menge, auch beim nächsten Mal.</p></div>}
@@ -163,6 +172,7 @@ export function EntrySheet(props: Props) {
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}
       {entry && tile.cat === 'bewegung' && <AroundNote state={props.state} profile={profile} entry={entry} />}
       {tile.cat === 'bewegung' && <MoveVitals profile={profile} entry={entry} list={extras} onChange={setExtras} />}
+      {live && !sleep && amount !== null && <ApplyChanges label="Kachel ändern" differs={useDiffers} onApply={applyUse} hint={`Änderst du ${useWhat} oben, ist der Knopf rot umrandet. „Änderungen übernehmen“ merkt das als Vorgabe dieser Kachel fürs nächste Antippen. Eingetragen wird erst unten.`} />}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={(t) => { setNote(t); setDraft(key, t); }} rows={1} />
       {entry && <button type="button" className="link link--wide" onClick={() => { clearDraft(key); props.onDeleted(entry.id); }}>Eintrag löschen</button>}
     </Sheet>

@@ -15,6 +15,7 @@ import { de, range, typedNumber } from '../model/units';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
 import type { Ask } from './Screen';
+import { ApplyChanges } from './Apply';
 import { Chips, Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 import { isGuest } from '../model/keep';
@@ -109,16 +110,28 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   const [note, setNote] = useState(x?.note ?? ''); const [done, setDone] = useState(false);
   const free = !!g.med || g.id === 'droge'; const sizes = H.sizesOf(tile); const koff = tile.group === 'koff';
   // Größe und Alkoholgehalt stehen immer offen da (Enrico 17.12. 16:52); die Knöpfe füllen nur das Feld
-  const [first] = useState(() => (x || !sizes.length ? tile : H.lastSize(p, tile)));
+  const [first] = useState(() => (x || !sizes.length || tile.set ? tile : H.lastSize(p, tile))); // A409 (K6): selbst festgelegte Vorgabe geht vor „wie letztes Mal“
   const [many, setMany] = useState(() => { const v = koff ? first.mg : first.ml; return v ? de(v) : ''; }); const [vol, setVol] = useState(first.vol ? de(first.vol) : '');
   const va = many.trim() ? typedNumber(many, 1, koff ? 2000 : 5000) : undefined; const vb = vol.trim() ? typedNumber(vol, 0.1, 96) : undefined;
   const isAlk = tile.group === 'alk'; const half = isAlk && (va === undefined) !== (vb === undefined); const bad = (isAlk || koff) && (va === null || (isAlk && (vb === null || half)));
   const size = bad ? {} : { ...(isAlk && va && vb ? { ml: va, vol: vb } : {}), ...(koff && va ? { mg: va } : {}) };
-  const isCan = g.id === 'can'; const [weed, setWeed] = useState<WeedText>(() => weedIn(x ?? p.habitSet?.weed ?? {})); const wv = weedOut(weed); const usual = p.habitSet?.weed;
-  const title = H.presetOf(tile)?.name ?? tile.name;
+  const isCan = g.id === 'can'; const [weed, setWeed] = useState<WeedText>(() => weedIn(x ?? p.habitSet?.weed ?? {})); const wv = weedOut(weed);
+  const title = tile.set ? tile.name : H.presetOf(tile)?.name ?? tile.name;
   const others = useMixUses(props.state, p).filter((u) => u.id !== x?.id);
   const mix = R.mixOf(others, day, { group: tile.group, rx });
   const alk = tile.group === 'alk' ? R.gramsIn({ ...size, n }) : null;
+  // A409 (Doc A409 K6): Kachel ändern – Name, Größe, % vol, Koffein; bei Cannabis die üblichen Werte (gelten für alle Cannabis-Kacheln)
+  const [kName, setKName] = useState(title);
+  const sizeNow = bad ? null : size; const kNow = { name: kName.trim(), ...(sizeNow ?? {}), ...(isCan && !wv.bad ? { weed: wv.v } : {}) };
+  const [kBase, setKBase] = useState(() => JSON.stringify({ name: title, ...(isAlk && first.ml && first.vol ? { ml: first.ml, vol: first.vol } : {}), ...(koff && first.mg ? { mg: first.mg } : {}), ...(isCan ? { weed: weedOut(weedIn(x ?? p.habitSet?.weed ?? {})).v } : {}) }));
+  const kDiffers = !!kName.trim() && sizeNow !== null && !(isCan && wv.bad) && JSON.stringify(kNow) !== kBase;
+  const kWhat = isAlk ? 'Name, Größe oder Stärke' : koff ? 'Name oder Koffein' : isCan ? 'Name, Menge oder Gehalt' : 'den Namen';
+  const applyTile = (): string => {
+    if (!kDiffers) return 'Nichts geändert';
+    let hit = false; edit(p.id, (y) => { let r = H.editHabitTile(y, tile.id, { name: kName, ...(sizeNow ?? {}) }); if (isCan) r = H.editSet(r, { weed: Object.keys(wv.v).length ? wv.v : undefined }); hit = r !== y; return r; });
+    if (!hit) return 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.';
+    setKBase(JSON.stringify(kNow)); return 'Kachel geändert ✓';
+  };
   const save = () => {
     if (done) return; const bad = document.querySelector<HTMLElement>('dialog.sheet input[aria-invalid=true]'); if (bad) { bad.focus(); return; } const id = x?.id ?? D.newId();
     // A398: „Zopiclon 7,5 mg“ im Namen und Stärke leer → beim Speichern getrennt
@@ -146,7 +159,6 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
       {g.id === 'can' && <Chips label="Wie hast du es genommen? (wenn du magst)" options={[...H.WAYS]} value={way} onChange={setWay} />}
       {isCan && <WeedFields value={weed} onChange={setWeed} legend="Menge und Gehalt (wenn du magst)" />}
       {isCan && R.thcIn({ ...wv.v, n }) !== null && <p className="hint">Darin sind rund {de(Math.round(R.thcIn({ ...wv.v, n })!))} mg THC</p>}
-      {isCan && !wv.bad && Object.keys(wv.v).length > 0 && (['gr', 'thc', 'cbd'] as const).some((k) => wv.v[k] !== usual?.[k]) && <button type="button" className="link link--wide" onClick={() => edit(p.id, (y) => H.editSet(y, { weed: wv.v }))}>Als meine üblichen Werte merken</button>}
       {g.id === 'can' && way === 'gegessen' && !R.isCbd({ group: 'can', ...wv.v }) && <p className="hint hint--left">Gegessen wirkt es erst viel später und dann länger. Spürst du noch nichts, nimm nicht nach.</p>}
       {g.med && <p className="hint hint--left">Mehr als die Gruppe braucht es nicht. Alles Weitere ist freiwillig.</p>}
       {free && recent.length > 0 && <fieldset className="chips habit__recent" data-fb="Zuletzt genommen"><legend>Zuletzt genommen: antippen übernimmt {g.med ? 'Name, Stärke und Menge' : 'den Namen'}</legend>
@@ -160,6 +172,10 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
       {g.med && <label className="check"><input type="checkbox" checked={rx} onChange={(e) => setRx(e.target.checked)} /> Ärztlich verordnet</label>}
       {g.med && rx && <p className="hint hint--left">Dann ordnet ES-zen nichts ein. Fragen zu Dosis und Dauer klärst du mit deiner Praxis oder Apotheke.</p>}
       {timed ? <><div className="wheels wheels--time"><Clock name="" value={time} onChange={setTime} /></div><p className="hint">Uhrzeit: {time} <button type="button" className="link" onClick={() => setTimed(false)}>ohne Uhrzeit</button></p></> : <p className="hint">Ohne Uhrzeit <button type="button" className="link" onClick={() => setTimed(true)}>Uhrzeit angeben</button></p>}
+      {!g.med && H.agreed(p) && <ApplyChanges label="Kachel ändern" differs={kDiffers} onApply={applyTile} hint={`Änderst du ${kWhat}, ist der Knopf rot umrandet. „Änderungen übernehmen“ merkt das für die Kachel, beim nächsten Antippen ist es so eingestellt. Eingetragen wird erst unten.`}>
+        <label className="field">Name der Kachel<input value={kName} autoComplete="off" maxLength={80} onChange={(e) => setKName(e.target.value)} /></label>
+        {!kName.trim() && <p className="hint hint--left" role="status">Bitte einen Namen eintragen.</p>}
+      </ApplyChanges>}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
       {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => H.dropHabit(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
     </Sheet>

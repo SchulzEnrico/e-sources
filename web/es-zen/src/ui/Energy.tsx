@@ -40,10 +40,13 @@ export function EnergySheet(props: { profile: D.Profile; today: string; day?: st
 }
 
 /** Ausnahmesituation (Z9): keine Kalorien, keine Ringe, keine Ziele – ruhige Sprache, fester Hinweis */
+/** A409: gerade „Ich esse gerade sehr wenig“ angekreuzt – der Hinweis nimmt den Fokus */
+let grab = false;
 function Halt({ profile: p, why, today }: { profile: D.Profile; why: 'selbst' | 'verlust'; today: string }) {
   // A408: Wer „Ich esse gerade sehr wenig“ ankreuzt, verliert das Kästchen – der Fokus geht auf den Hinweis, nicht ins Leere
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { const a = document.activeElement; if (!a || a === document.body) box.current?.focus(); }, []);
+  // A409 (Selbstprüfung): Chrome setzte den Fokus im offenen Fenster aufs X, bevor der Hinweis ihn nehmen konnte – nach dem Ankreuzen nimmt er ihn jetzt immer (`grab`)
+  useEffect(() => { const a = document.activeElement; if (grab || !a || a === document.body) { grab = false; box.current?.focus(); window.requestAnimationFrame(() => box.current?.focus()); } }, []);
   return (
     <div className="energy__halt" role="status" tabIndex={-1} ref={box}>
       <p><b>{E.HALT_TEXT}</b></p>
@@ -107,7 +110,7 @@ function Reckon({ profile: p, day }: { profile: D.Profile; day: string }) {
       <h3>Wenn es gerade anders ist</h3>
       <label className="check"><input type="checkbox" checked={!!p.energy?.pregnant} onChange={(e) => edit(p.id, { pregnant: e.target.checked ? true : undefined })} /> <b>Schwanger oder stillend</b></label>
       <p className="hint hint--left">Dann gibt ES-zen keinen Standard. Bitte mit der Praxis festlegen.</p>
-      <label className="check"><input type="checkbox" checked={false} onChange={(e) => e.target.checked && edit(p.id, { halt: D.dayKey(new Date()) })} /> <b>Ich esse gerade sehr wenig</b></label>
+      <label className="check"><input type="checkbox" checked={false} onChange={(e) => { if (!e.target.checked) return; grab = true; edit(p.id, { halt: D.dayKey(new Date()) }); }} /> <b>Ich esse gerade sehr wenig</b></label>
       <p className="hint hint--left">Dann zeigt ES-zen keine Kalorien, keine Ringe und keine Ziele – nur, was du einträgst. Du kannst das jederzeit hier beenden.</p>
       <h3>Quellen</h3>
       <ul className="energy__src">

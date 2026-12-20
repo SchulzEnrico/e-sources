@@ -21,7 +21,7 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
   const { fresh } = props;
   useEffect(() => { if (fresh) { setOpen([fresh]); setFind(''); setQ(''); } }, [fresh]);
   const take = (k: string) => { setOpen((l) => l.filter((x) => x !== k)); setTook(k); window.setTimeout(() => setTook((x) => (x === k ? '' : x)), 2000); window.setTimeout(() => [...(box.current?.querySelectorAll<HTMLElement>('.addrow--set') ?? [])].find((x) => x.dataset.k === k)?.querySelector('button')?.focus({ preventScroll: true })); props.onTake?.(); };
-  const own: Opt[] = props.state.foods.filter((f) => f.id !== tile.ref && !(props.dish && f.dish)).map((f) => ({ name: f.name, ref: f.id, cat: f.cat, units: D.foodUnits(f), group: 'Eigene Produkte', own: true }));
+  const own: Opt[] = D.shownFoods(props.state).filter((f) => f.id !== tile.ref && !(props.dish && f.dish)).map((f) => ({ name: f.name, ref: f.id, cat: f.cat, units: D.foodUnits(f), group: 'Eigene Produkte', own: true }));
   const pool = (l: typeof POOL): Opt[] => l.filter((p) => p.base && p.id !== tile.ref && !(props.dish && D.mixedOf(p.id))).map((p) => ({ name: p.name, ref: p.id, cat: p.cat, units: p.units, group: p.group }));
   const has = (o: { ref?: string; name: string }) => adds.some((a) => (a.ref ? a.ref === o.ref : a.name === o.name));
   // eigene Produkte derselben Art zuerst (z. B. deine Hafermilch), dann übliche

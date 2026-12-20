@@ -149,9 +149,10 @@ export function MedGood(props: { profile: D.Profile; med: M.Med; today: string }
 }
 
 // ---------------------------------------------------------------- Sammlung „Was mir guttut“
-type Open = { k: 'good'; id?: string } | { k: 'med'; id: string } | null;
-export function GoodSheet(props: { profile: D.Profile; today: string; onClose: () => void; onBack?: () => void; onMeds?: () => void }) {
-  const { profile: p, today } = props; const [open, setOpen] = useState<Open>(null); const [lost, setLost] = useState<G.Good | null>(null);
+export type GoodOpen = { k: 'good'; id?: string } | { k: 'med'; id: string };
+type Open = GoodOpen | null;
+export function GoodSheet(props: { profile: D.Profile; today: string; /** A411 (W7): von einem Treffer der Suche direkt geöffnet */ start?: GoodOpen; onClose: () => void; onBack?: () => void; onMeds?: () => void }) {
+  const { profile: p, today } = props; const [open, setOpen] = useState<Open>(props.start ?? null); const [lost, setLost] = useState<G.Good | null>(null);
   const hits = G.allHits(p);
   const inList = new Set(G.medsWithGood(p).map((m) => m.id));
   const more = M.medsOk(p) ? M.medsOf(p).filter((m) => !inList.has(m.id)) : [];
@@ -211,5 +212,32 @@ function GoodForm(props: { profile: D.Profile; today: string; id?: string; onClo
       {x ? <ExpPart profile={p} of={x.id} today={today} /> : <p className="hint hint--left">Nach dem Speichern kannst du Erfahrungen mit Datum dazuschreiben.</p>}
       {x && <button type="button" className="btn" onClick={() => { edit(p.id, (y) => G.dropGood(y, x.id)); props.onDropped(x); }}><Icon name="trash" size={16} /> Aus der Sammlung entfernen</button>}
     </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------- A411 (Doc A409b W8, Vorschlag B): ruhiger Kasten nach einem Befinden
+/**
+ * Nach einem Eintrag wie „angespannt“: was du dir selbst dazu notiert hast – ohne Mittel zuerst, Mittel mit Name und Indikation,
+ * nie Menge oder Uhrzeit, nie „nimm“. Mittel, die abhängig machen können, erscheinen hier nie (nur in der Suche).
+ * Abschaltbar unter „Hinweise einstellen“ (`guttut`).
+ */
+export function MoodBox(props: { profile: D.Profile; mood: string; onOpen: (h: G.Hit) => void; onHalt?: () => void; onHide: () => void; onOff: () => void }) {
+  const { profile: p } = props; const hits = G.moodHits(p, props.mood); const key = G.moodKey(props.mood);
+  if (!key || !hits.length) return null;
+  return (
+    <section className="moodbox" aria-label={`Bei „${key}“ notiert`} data-fb="Vorschlag beim Befinden">
+      <p className="moodbox__head"><b>Bei „{key}“ hast du dir notiert:</b></p>
+      <ul className="plain moodbox__list">{hits.map((h) => {
+        const name = h.kind === 'good' ? h.item.name : [h.med.name, h.med.strength].filter(Boolean).join(' ');
+        const sub = h.kind === 'good' ? [G.kindName(h.item.kind), (h.item.tags ?? []).join(', ')].filter(Boolean).join(' · ') : [groupName(h.med.group), h.med.fuer ? `Indikation: ${h.med.fuer.text}` : ''].filter(Boolean).join(' · ');
+        return <li key={h.kind === 'good' ? h.item.id : h.med.id}><button type="button" className="moodbox__item" onClick={() => props.onOpen(h)}><b>{name}</b><small>{sub}</small>{h.exps[0] && <small className="soft">„{h.exps[0].text.length > 80 ? `${h.exps[0].text.slice(0, 80)} …` : h.exps[0].text}“</small>}</button></li>;
+      })}</ul>
+      <p className="hint hint--left">{G.ONLY_YOURS}</p>
+      <div className="moodbox__foot">
+        {props.onHalt && G.MOOD_HALT.includes(key) && <button type="button" className="btn" onClick={props.onHalt}><Icon name="help" size={16} /> Wenn es zu viel wird</button>}
+        <button type="button" className="btn" onClick={props.onHide}><Icon name="close" size={16} /> Ausblenden</button>
+        <button type="button" className="link" onClick={props.onOff}>Nicht mehr zeigen</button>
+      </div>
+    </section>
   );
 }

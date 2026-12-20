@@ -15,8 +15,6 @@ import { NOTE_FOR_PAGE_EVENT, OPEN_NOTE_EVENT, OPEN_SHEET_EVENT, OPEN_SOURCE_EVE
 import './App.css';
 import { usePause } from './workspace/usePause';
 import { PAUSE_CHOICES, SHOWN_CHOICES, keepTabOf, keptBySource, keptSources, pauseMinutes, shownMinutes, tabKey } from './workspace/pause';
-import logoUrl from './assets/e-sources-logo.svg';
-import logoLightUrl from './assets/e-sources-logo-light.svg';
 import { Item, Menu, MenuHead, MenuPages, PanelFrame, SpaceMenu } from './components/PanelFrame';
 import { TemplatePick } from './components/BoardTemplates';
 import { OpacitySlider, Pad as PadView, type Edge as PadEdge, type PadSide } from './components/Pad';
@@ -5220,7 +5218,8 @@ function DeskApp(props: DeskProps) {
       <header className="toolbar" ref={toolbarRef}>
         {/* F-154: Logo und Name des Desks teilen sich die linke Spalte; der Main Desk heißt fest so, weitere Desks lassen sich umbenennen */}
         <div className="brand">
-          <img className="brand-logo" src={shownTheme === 'dark' ? logoUrl : logoLightUrl} alt="E-Sources" width={366} height={186} />
+          {/* A411 (Enrico 20.12. 08:56/08:57 „das E von E-Sources soll auch hier hin … nur bei diesen Hintergründen … als gesamtes Logo“): im Kopf nur das App-Symbol E; das ganze Logo bleibt der Hintergrund leerer Portale und Pads (.esmark) */}
+          <img className="brand-logo brand-logo--mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="E-Sources" width={34} height={34} />
           {/* V305 (Enrico 11:23): eigenes Kennzeichen neben dem Logo – Klick öffnet das Profil */}
           <button type="button" className="tb-me" title={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} aria-label={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} onClick={() => setProfileOpen(true)}>
             <Avatar profile={profileOf(ws)} size={30} />

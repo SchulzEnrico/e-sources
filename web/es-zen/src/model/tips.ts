@@ -8,7 +8,7 @@ import { type Source, type Use, gapDays, groupsIn, rateOf } from './habitRate';
 import { GROUPS, agreed, groupOf } from './habits';
 import { type WorkNote, type WorkTip, sleepNote, weekNotes, workNotes } from './work';
 
-export type TipSwitch = FoodTip | 'arbeit' | 'schlaf' | 'medrates';
+export type TipSwitch = FoodTip | 'arbeit' | 'schlaf' | 'medrates' | 'guttut';
 export interface Tips { off?: TipSwitch[]; seen?: Record<string, string> }
 export const SWITCHES: { id: TipSwitch; name: string; hint: string }[] = [
   { id: 'zucker', name: 'Zucker', hint: 'Wenn an mindestens 5 von 7 Tagen Essen eingetragen ist. Immer geschätzt, ohne Kalorien.' },
@@ -17,6 +17,8 @@ export const SWITCHES: { id: TipSwitch; name: string; hint: string }[] = [
   { id: 'schlaf', name: 'Schlaf', hint: 'Wenn du mindestens eine Stunde weniger schläfst als in den vier Wochen davor.' },
   /* A402 (Enrico 19.12. 19:15 „stört total und ist nicht wegschaltbar“) */
   { id: 'medrates', name: 'So oft genommen (Medikamente)', hint: 'Karte im Überblick: an wie vielen Tagen Schlaf- und Beruhigungsmittel, Opioide, Schmerzmittel und Nasenspray eingetragen sind. Die Warnung beim Mischen bleibt immer an.' },
+  /* A411 (Doc A409b W8) */
+  { id: 'guttut', name: 'Was dir schon gutgetan hat (beim Befinden)', hint: 'Nach einem Eintrag wie „angespannt“ ein ruhiger Kasten mit deinen eigenen Einträgen aus „Was mir guttut“. Mittel, die abhängig machen können, stehen dort nie.' },
 ];
 export const REST = 28;
 const switchOf = (id: FoodTip | WorkTip): TipSwitch => (id === 'zucker' || id === 'gesf' || id === 'schlaf' ? id : 'arbeit');

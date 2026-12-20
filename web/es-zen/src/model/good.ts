@@ -128,3 +128,33 @@ export function cleanGood(x: unknown): GoodArea | undefined {
   return items.length || exps ? pick({ items: items.length ? items : undefined, exps }) : undefined;
 }
 export const mergeGood = (a: GoodArea = {}, b: GoodArea = {}): GoodArea => cleanGood({ items: mergeById(a.items, b.items), exps: mergeById(a.exps, b.exps) }) ?? {};
+
+// ---------------------------------------------------------------- Vorschlag beim Befinden (A411, Doc A409b W8, Vorschlag B)
+/**
+ * Fester Bezug Befinden → Stichworte aus `TAG_SUGGEST` – nur feste Paare, nichts raten. Angenehmes Befinden (Ruhe und Kraft,
+ * Freude und Nähe, hungrig, satt) steht nicht darin und bekommt keinen Vorschlag.
+ */
+export const MOOD_TAGS: Record<string, string[]> = {
+  angespannt: ['Unruhe', 'Stress'], unruhig: ['Unruhe'], überfordert: ['Stress'], abgelenkt: [], gestresst: ['Stress'], nervös: ['Unruhe', 'Angst'], rastlos: ['Unruhe'], grübelnd: ['Grübeln'], 'unter Druck': ['Stress'], überreizt: ['Unruhe', 'Stress'],
+  müde: ['Erschöpfung', 'Schlaf'], erschöpft: ['Erschöpfung'], antriebslos: ['Erschöpfung'], leer: ['Traurigkeit', 'Erschöpfung'], schwer: ['Traurigkeit'], kraftlos: ['Erschöpfung'], lustlos: [], gelangweilt: [],
+  traurig: ['Traurigkeit'], einsam: ['Einsamkeit'], enttäuscht: ['Traurigkeit'], sehnsüchtig: ['Traurigkeit', 'Einsamkeit'], verletzt: ['Traurigkeit'], hilflos: ['Angst'], hoffnungslos: ['Traurigkeit'], niedergeschlagen: ['Traurigkeit'],
+  ängstlich: ['Angst'], besorgt: ['Angst', 'Grübeln'], unsicher: ['Angst'], misstrauisch: [], erschrocken: ['Angst'], beschämt: [], schuldig: ['Grübeln'],
+  gereizt: ['Wut', 'Stress'], wütend: ['Wut'], genervt: ['Wut'], frustriert: ['Wut'], ungeduldig: ['Unruhe'], eifersüchtig: [],
+  Kopfschmerzen: ['Kopfschmerz', 'Schmerz'], Bauchschmerzen: ['Magen', 'Schmerz'], Rückenschmerzen: ['Schmerz'], verspannt: ['Schmerz', 'Stress'], übel: ['Magen'], schwindelig: [], appetitlos: ['Magen'], frierend: [], Herzklopfen: ['Unruhe', 'Angst'],
+};
+/** Befinden, bei dem zusätzlich „Wenn es zu viel wird“ angeboten wird */
+export const MOOD_HALT: readonly string[] = ['hilflos', 'hoffnungslos', 'niedergeschlagen', 'überfordert', 'leer'];
+export const MOOD_MAX = 4;
+export const moodKey = (mood: string): string | undefined => Object.keys(MOOD_TAGS).find((k) => fold(k) === fold(mood));
+/**
+ * W8: Was dir bei diesem Befinden laut deinen eigenen Stichworten oder Erfahrungen schon gutgetan hat – in der Reihenfolge der Suche
+ * (`allHits`: ohne Mittel zuerst). Mittel, die abhängig machen können (`RISKY`), werden hier nie vorgeschlagen, nur in der Suche gefunden.
+ * Es zeigt nur eigene Worte, nie Menge oder Uhrzeit, und sagt nie, dass etwas hilft.
+ */
+export function moodHits(p: P, mood: string): Hit[] {
+  const key = moodKey(mood); if (!key) return [];
+  const word = fold(key); const want = new Set([word, ...MOOD_TAGS[key]!.map(fold)]);
+  return allHits(p).filter((h) => !(h.kind === 'med' && h.risky))
+    .filter((h) => tagsOfHit(h).some((t) => want.has(fold(t))) || h.exps.some((e) => fold(e.text).split(' ').includes(word)))
+    .slice(0, MOOD_MAX);
+}

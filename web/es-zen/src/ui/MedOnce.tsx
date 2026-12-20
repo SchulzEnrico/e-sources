@@ -23,6 +23,9 @@ import { MedAbout } from './MedAbout';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 /** Was ein Antippen vorausfüllt: aus dem Plan, aus „Zuletzt genommen“ oder leer */
+/** A411: Hinweis der gewählten Art (z. B. „mit Codein … unter Opioide“) – stand seit dem Umzug (MB6) nur noch bei den Gewohnheiten */
+export const artHint = (group?: string | null): string => (group ? H.GROUPS.find((g) => g.id === group)?.hint ?? '' : '');
+function ArtHint(props: { group?: string | null }) { const t = artHint(props.group); return t ? <p className="hint hint--left art__hint" data-fb="Hinweis zur Art">{t}</p> : null; }
 export type OnceSeed = Partial<Pick<M.Once, 'group' | 'name' | 'str' | 'dose' | 'rx'>> & { /** A409 (K5): Hersteller der eigenen Kachel */ herst?: string; /** A401: von einer eigenen Kachel (MB9) */ tile?: string; /** A406: eigene Kachel (auch noch nicht umgezogen) – Art, Name, Stärke übernehmen */ kachel?: string; /** A406: Mittel aus dem Plan – Art übernehmen */ plan?: string };
 
 /** Inhalt der Seite: ohne Einwilligung nur die Einwilligung (MB5), sonst Kacheln aus dem Plan und „Etwas genommen“ */
@@ -113,7 +116,7 @@ function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: str
   };
   return (
     <div className="tilefuer" role="group" aria-label={`Kachel ${M.onceTitle(x)} ändern`}>
-      <label className="field">Was für ein Mittel?<select value={group} onChange={(e) => setGroup(e.target.value as M.MedGroup)}>{M.MED_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+      <label className="field">Was für ein Mittel?<select value={group} onChange={(e) => setGroup(e.target.value as M.MedGroup)}>{M.MED_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label><ArtHint group={group} />
       <label className="field" htmlFor={`tname-${x.id}`}>Name<input id={`tname-${x.id}`} value={name} autoComplete="off" onChange={(e) => { setName(e.target.value); setErr(''); }} /></label>
       <label className="field">Stärke (wenn du magst)<input value={str} autoComplete="off" placeholder="z. B. 7,5 mg – steht auf der Packung" onChange={(e) => { setStr(e.target.value); setErr(''); }} /></label>
       <FuerField id={`fuer-${x.id}`} text={text} src={src} onText={setText} onSrc={setSrc} />
@@ -140,7 +143,7 @@ function MedOwnTile(props: { profile: D.Profile }) {
   const undo = () => { if (gone) edit(p.id, (y) => M.addOnceTile(y, { ...gone, id: D.newId(), created: Date.now() })); setGone(null); setSaid(''); };
   return (
     <details className="more owntile medtile" data-fb="Eigene Kachel Medikamente"><summary>Eigene Kachel anlegen</summary>
-      <label className="field">Was für ein Mittel?<select value={group} onChange={(e) => setGroup(e.target.value as M.MedGroup)}>{M.MED_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+      <label className="field">Was für ein Mittel?<select value={group} onChange={(e) => setGroup(e.target.value as M.MedGroup)}>{M.MED_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label><ArtHint group={group} />
       {seen.length > 0 && <fieldset className="chips owntile__recent" data-fb="Schon eingetragen"><legend>Schon eingetragen: antippen übernimmt Art, Name und Stärke</legend>
         {seen.map((x) => { const k = M.onceTitle(x); return <button key={`${x.group}|${k}`} type="button" className="chip" aria-label={`${k}, ${groupName(x.group)}`} aria-pressed={group === x.group && name.trim() === x.name && str.trim() === (x.str ?? '')} onClick={() => { setGroup(x.group); setName(x.name); setStr(x.str ?? ''); const f = M.fuerOf(p, x); if (f && !fuer.trim()) { setFuer(f.text); setFuerSrc(f.src); } }}>{k}{seen.some((y) => y !== x && y.group !== x.group) && <small className="soft"> · {groupName(x.group)}</small>}</button>; })}
       </fieldset>}
@@ -278,6 +281,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
           {M.MED_GROUPS.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); setMiss(false); }}>{g.name}</button>)}
         </fieldset>
       </details>
+      <ArtHint group={group} />
       {miss && <p className="err" role="alert">Bitte zuerst die Art wählen. Mehr braucht es nicht, alles Weitere ist freiwillig.</p>}
       {recent.length > 0 && <fieldset className="chips habit__recent" data-fb="Zuletzt genommen"><legend>Zuletzt genommen: antippen übernimmt Name, Stärke und Menge</legend>
         {recent.map((r) => { const t = M.onceTitle(r); const on = name.trim() === r.name && str.trim() === (r.str ?? ''); return <span key={t} className="recent__item"><button type="button" className="chip" aria-pressed={on} onClick={() => pick(r)}>{t}{r.dose ? <small> · {r.dose}</small> : null}</button><button type="button" className="recent__drop" aria-label={`„${t}“ aus „Zuletzt genommen“ entfernen`} title="Aus der Auswahl entfernen – deine Einträge bleiben" onClick={() => { if (group) edit(p.id, (y) => M.hideOnceRecent(y, group, t)); setGone(t); window.clearTimeout(goneT.current); goneT.current = window.setTimeout(() => setGone(''), 2000); }}><Icon name="close" size={14} /></button></span>; })}

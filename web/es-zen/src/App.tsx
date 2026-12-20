@@ -8,7 +8,7 @@ import { fromES, sameName } from './model/esources';
 import { AimBoard } from './ui/Aims';
 import { DayRings, SollRow, SollSheet } from './ui/Soll';
 import { MedDay, MedNew, RatsDay } from './ui/Meds';
-import { type Med, MEDS_PAGE, onceOn, type Once, putOnce } from './model/meds';
+import { type Med, MEDS_PAGE, medsOf, onceOf, onceOn, type Once, putOnce, tilesOfMeds } from './model/meds';
 import { MedTiles, OnceRow, OnceSheet, type OnceSeed } from './ui/MedOnce';
 import { PinGate, PinHost, PinSheet, askPin, useAutoLock, useShut } from './ui/Pin';
 import { hasPin, shutAll } from './model/pin';
@@ -32,6 +32,7 @@ import { HabitAsk, HabitRow, HabitSetup, HabitSheet, HabitTiles, HintRow, MixNot
 import { WorkRow, WorkSheet, WorkTiles } from './ui/Work';
 import { TrainAdd, TrainNow, TrainPage, TrainRow, TrainSheet, type TrainView } from './ui/Train';
 import * as TR from './model/training';
+import * as T from './model/tips';
 import { TipRow, TipSheet } from './ui/Tips';
 import { PrivacySheet } from './ui/Privacy';
 import { type Ask, ScreenSheet } from './ui/Screen';
@@ -44,7 +45,9 @@ import { GrowText } from './ui/GrowText';
 import { GuideHost, GuideInvite } from './ui/Guide';
 import { GuideButton } from './ui/guideTools';
 import { HelpSheet, LoadFile, MenuSheet, NewProfile, ProfileSheet } from './ui/ProfileSheets';
-import { GoodSheet } from './ui/Good';
+import { GoodSheet, MoodBox, type GoodOpen } from './ui/Good';
+import { SearchSheet } from './ui/Search';
+import type { Target } from './model/search';
 import { Sheet } from './ui/Sheet';
 import { FreshBar } from './ui/FreshBar';
 import { FolderBar, FolderSheet } from './ui/FolderSheet';
@@ -62,7 +65,7 @@ import type { IconName } from '../../src/workspace/icons';
 import { GuestBar, GuestPage, GuestSheet, LeftPage, OutAskHost, useGuest } from './ui/Guest';
 import { askedGuest, justLeft } from './model/guest';
 
-type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'vitscan'; seed?: string; health?: boolean; back?: boolean } | { kind: 'good'; from?: 'help' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'train'; session?: TR.Session; view?: TrainView } | { kind: 'tips' } | { kind: 'once'; once?: Once; seed?: OnceSeed } | null;
+type Open = { kind: 'entry'; tile: D.Tile; entry?: D.Entry } | { kind: 'tiles'; make?: boolean; dish?: boolean; food?: D.Food; scan?: boolean } | { kind: 'tile' | 'edit' | 'swap'; tile: D.Tile } | { kind: 'share'; tiles: D.Tile[] } | { kind: 'code' } | { kind: 'med'; seed: Partial<Med> } | { kind: 'order' | 'shares' | 'menu' | 'profile' | 'new' | 'help' | 'sync' | 'guest' | 'folder' | 'weight' | 'body' | 'habits' | 'pin' | 'arzt' } | { kind: 'vitscan'; seed?: string; health?: boolean; back?: boolean } | { kind: 'good'; from?: 'help'; start?: GoodOpen } | { kind: 'find' } | { kind: 'getshare'; from?: 'menu' } | { kind: 'friends'; from?: 'menu' | 'get'; start?: import('./model/friends').Invite } | { kind: 'privacy'; from?: 'menu' | 'habits' } | { kind: 'vital'; of: V.VitalId; vital?: V.Vital } | { kind: 'habit'; tile: H.HabitTile; habit?: H.Habit } | { kind: 'tests'; start?: Ask } | { kind: 'work'; shift?: W.Shift } | { kind: 'train'; session?: TR.Session; view?: TrainView } | { kind: 'tips' } | { kind: 'once'; once?: Once; seed?: OnceSeed } | null;
 /** Fünfter Bereich (A361, K4) – eigene Kacheln und eigener Speicher, deshalb kein `Cat` */
 type Area = Cat | 'koerper' | 'arbeit' | 'gewohnheit' | 'medikamente';
 /** A400 (Doc A399 MB1); A401 (Enrico 19.12. 18:56 „Der Abschnitt Medikamente muss nach Trinken kommen“): direkt nach „Trinken“ – sichtbar erst mit `MEDS_PAGE` (MB10) */
@@ -203,6 +206,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
   const [oGone, setOGone] = useState<Once | null>(null); const oT = useRef(0); useEffect(() => () => window.clearTimeout(oT.current), []);
   const [wGone, setWGone] = useState<W.Shift | null>(null); const wT = useRef(0); useEffect(() => () => window.clearTimeout(wT.current), []);
   const [open, setOpen] = useState<Open>(null);
+  const [findQ, setFindQ] = useState(''); const [moodSeen, setMoodSeen] = useState(''); // A411 (W8): Kasten nach dem Befinden für diesen Eintrag ausgeblendet // A411 (W7): Suchwort bleibt, wenn man von einem Treffer zurückkommt
   const [fresh, setFresh] = useState(''); const [dayAll, setDayAll] = useState(false); // A401: ganzer Tagesablauf im Fenster
   const [gone, setGone] = useState<{ entry: D.Entry; index: number } | null>(null);
   const goneT = useRef(0);
@@ -238,6 +242,9 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
   const uses = useUses(state, profile); const mixL = useMixUses(state, profile); const mix = mixOf(mixL, day); const hints = useMemo(() => (day === today ? hintsOf(profile, uses, day) : []), [profile, uses, day, today]);
   const hintAt = (id: string) => hints.filter((x) => x.at === id).map((x) => <HintRow key={x.key} profile={profile} hint={x} day={day} onHelp={() => setOpen({ kind: 'help' })} onTest={(start) => setOpen({ kind: 'tests', start })} />);
   const past = D.usedDays(profile).filter((d) => d !== day).slice(0, 7);
+  // A411 (Doc A409b W8): nur heute, nur der letzte Befinden-Eintrag, abschaltbar unter „Hinweise einstellen“
+  const moodNow = day === today && T.tipOn(profile, 'guttut') ? list.filter((e) => e.cat === 'befinden' && !e.sleep).at(-1) : undefined;
+  const showMood = moodNow && moodNow.id !== moodSeen ? moodNow : undefined;
 
   const mlIn = (e: D.Entry) => (e.cat === 'trinken' ? D.gramsOf(state, e) : null);
   const nutOf = (e: D.Entry) => ((e.cat === 'essen' || e.cat === 'trinken') && D.showsNumbers(profile) ? D.shortNutrients(D.entryNutrients(state, e)) : '');
@@ -280,12 +287,33 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
   const goneRow = gone && gone.entry.day === day && (
     <li key="gone" className="row row--gone" role="status"><span>„{gone.entry.name}“ gelöscht</span><button type="button" className="btn" onClick={undo}><Icon name="undo" size={16} /> Rückgängig</button></li>
   );
+  // A411 (W7): Treffer der Suche öffnet die Stelle
+  const goTo = (t: Target) => {
+    const toDay = (d: string) => { setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); };
+    if (t.k === 'tile') { const tile = profile.tiles.find((x) => x.id === t.id); if (tile) { setMain('tag'); setOpen({ kind: 'entry', tile }); } else close(); return; }
+    if (t.k === 'habitTile') { const tile = H.tilesOf(profile).find((x) => x.id === t.id); if (tile) { setMain('tag'); setOpen({ kind: 'habit', tile }); } else close(); return; }
+    if (t.k === 'medTile') { const x = tilesOfMeds(profile).find((y) => y.id === t.id); if (x) { setMain('tag'); setOpen({ kind: 'once', seed: { group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.dose ? { dose: x.dose } : {}), ...(x.rx ? { rx: true } : {}), ...(x.herst ? { herst: x.herst } : {}), tile: x.id, kachel: x.id } }); } else close(); return; }
+    if (t.k === 'plan') { const m = medsOf(profile).find((y) => y.id === t.id); if (m) { setMain('tag'); setOpen({ kind: 'once', seed: { group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true, plan: m.id } }); } else close(); return; }
+    if (t.k === 'entry') { const e = profile.entries.find((x) => x.id === t.id); if (e) { toDay(e.day); setOpen({ kind: 'entry', tile: tileFor(e), entry: e }); } else close(); return; }
+    if (t.k === 'once') { const o = onceOf(profile).find((x) => x.id === t.id); if (o) { toDay(o.day); setOpen({ kind: 'once', once: o }); } else close(); return; }
+    if (t.k === 'habit') { const h = (profile.habits ?? []).find((x) => x.id === t.id); if (h) { toDay(h.day); setOpen({ kind: 'habit', tile: { id: '', group: h.group, name: h.name, ml: h.ml, vol: h.vol, mg: h.mg }, habit: h }); } else close(); return; }
+    if (t.k === 'note') { close(); toDay(t.day); window.setTimeout(() => document.querySelector<HTMLElement>('[aria-label="Kurznotiz zum Tag"]')?.focus(), 60); return; }
+    if (t.k === 'good') { setOpen({ kind: 'good', start: { k: 'good', id: t.id } }); return; }
+    if (t.k === 'page') { const page = profile.pages.find((x) => x.id === t.id); close(); if (page) setWin({ k: 'page', page }); }
+  };
+  // Alt/⌥+S öffnet die Suche
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyS') { e.preventDefault(); setOpen({ kind: 'find' }); } };
+    window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
+  }, []);
   return (
     <main className="pad">
       <div className="pad__head pad__head--main">
         <h1 className="sr">ES-zen</h1>
         <Logo alt="" />
         <span className="grow1" />
+        {/* A411 (Doc A409b W7): Lupe neben dem Fragezeichen – globale Suche */}
+        <button type="button" className="round find-open" aria-label="Suchen" title="Suchen (Alt/⌥+S)" aria-haspopup="dialog" data-fb="Suchen" onClick={() => setOpen({ kind: 'find' })}><Icon name="search" size={20} /></button>
         <GuideButton size={20} />
         <button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button>
         <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
@@ -340,6 +368,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
           {day === today && <FedAsk profile={profile} today={today} onEat={() => { setArea('essen'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
           <RatsDay profile={profile} day={day} onOpen={() => setOpen({ kind: 'arzt' })} />
           <MixNote mix={mix} />
+          {showMood && <MoodBox profile={profile} mood={showMood.name} onOpen={(h) => goTo(h.kind === 'good' ? { k: 'good', id: h.item.id } : medsOf(profile).some((m) => m.id === h.med.id) ? { k: 'plan', id: h.med.id } : { k: 'medTile', id: h.med.id })} onHalt={() => setOpen({ kind: 'help' })} onHide={() => setMoodSeen(showMood.id)} onOff={() => { update((s) => D.editProfile(s, profile.id, (x) => T.switchTip(x, 'guttut', false))); setMoodSeen(showMood.id); }} />}
           <MedDay profile={profile} day={day} today={today} />
           {(() => { const dayList = (all: boolean) => <ul className="rows" data-fb="Eintrag in der Tagesansicht">
             {gone && gone.index >= list.length && goneRow /* A403: neueste oben – ein gelöschter letzter Eintrag steht deshalb oben */}
@@ -418,7 +447,8 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       {open?.kind === 'folder' && <FolderSheet profile={profile} onClose={close} />}
       {open?.kind === 'new' && <Sheet title="Neues Profil" onClose={close} onBack={() => setOpen({ kind: 'menu' })}><NewProfile state={state} onDone={close} /></Sheet>}
       {open?.kind === 'help' && <HelpSheet profile={profile} onPlan={(page) => { close(); setWin({ k: 'page', page }); }} onGood={() => setOpen({ kind: 'good', from: 'help' })} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
-      {open?.kind === 'good' && <GoodSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: open.from ?? 'menu' })} onMeds={() => setOpen({ kind: 'arzt' })} />}
+      {open?.kind === 'find' && <SearchSheet profile={profile} today={today} q={findQ} onQ={setFindQ} onPick={goTo} onClose={close} />}
+      {open?.kind === 'good' && <GoodSheet profile={profile} today={today} start={open.start} onClose={close} onBack={() => setOpen({ kind: open.from ?? 'menu' })} onMeds={() => setOpen({ kind: 'arzt' })} />}
       <p className="sr" role="status">{fresh ? 'Eingetragen' : ''}</p>
     </main>
   );

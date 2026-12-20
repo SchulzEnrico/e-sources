@@ -571,7 +571,9 @@ const known = (w: string) => (KNOWN ??= new Set(POOL.flatMap((p) => fold(p.name)
  * im Handel meint, steht zuerst. Nur, wo es eindeutig ist; nur ein Vorschlag, der Name bleibt sichtbar. Weitere Einträge nur mit Begründung.
  * „Mehl“: Haushaltsmehl ist Weizenmehl Type 405.
  */
-export const PLAIN: Record<string, string> = { mehl: 'Weizen Mehl, Type 405' };
+export const PLAIN: Record<string, string> = { mehl: 'Weizen Mehl, Type 405', /* A423: „Salz“ ohne Angabe ist Speise- oder Kochsalz (BLS „Speisesalz/Siedesalz/Tafelsalz“) */ salz: 'Speisesalz/Siedesalz/Tafelsalz' };
+/** A423: Wörter, nach denen im Namen keine Grundwörter mehr kommen */
+const MODS = new Set(['mit', 'ohne', 'aus', 'und', 'in', 'im', 'auf', 'nach', 'von', 'vom', 'zum', 'zur', 'fur', 'für']);
 export function searchPool<T extends { name: string; group: string }>(items: T[], query: string): T[] {
   const words = fold(query).split(' ').filter(Boolean);
   if (!words.length) return items;
@@ -581,7 +583,8 @@ export function searchPool<T extends { name: string; group: string }>(items: T[]
   // A421: „Salz“ soll zuerst „Speisesalz/…/Tafelsalz“ finden, nicht „Salzstangen“ – ein Namensteil, der das Wort ist oder (ab 4 Buchstaben) darauf endet, ist eine Art davon (im Deutschen steht das Grundwort hinten)
   // A421: „Milch 3,5 %“ (beginnt mit dem Wort) vor „Buttermilch“ (Grundwort) – sonst rutschte die gewöhnliche Milch hinter jede Zusammensetzung
   // A422 (online „Salz“ → „Auberginen gedünstet (mit Fett und Salz)“ vor Speisesalz): Klammerzusätze zählen nicht als Grundwort
-  const parts = (i: T) => fold(i.name.replace(/\([^)]*\)/g, ' ')).split(/[\s,/()]+/).filter(Boolean);
+  // A423 (online „Salz“ → „Gemüsesaft aus Tomate, mit Salz“ zuerst): Grundwort ist nur, was vor dem ersten Komma und vor „mit“, „aus“, „und“ … steht – dahinter sind es Zutaten oder Zusätze
+  const parts = (i: T) => { const l = fold(i.name.replace(/\([^)]*\)/g, ' ').split(',')[0]!).split(/[\s/()]+/).filter(Boolean); const k = l.findIndex((x, j) => j > 0 && MODS.has(x)); return k > 0 ? l.slice(0, k) : l; };
   const head = (i: T) => { const w = words[0]!; return parts(i).some((x) => x === w) ? -1.5 : parts(i).some((x) => w.length >= 4 && x.endsWith(w)) ? -1 : 0; };
   /** A422: bei gleichem Rang das kürzere Grundwort zuerst („Speisesalz“ vor „Nitritpökelsalz“) */
   const short = (i: T) => { const w = words[0]!; const l = parts(i).filter((x) => w.length >= 4 && x.endsWith(w)).map((x) => x.length); return l.length ? Math.min(...l) : 99; };

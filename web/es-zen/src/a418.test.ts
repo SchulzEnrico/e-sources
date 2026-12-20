@@ -18,8 +18,8 @@ describe('A418 Chip-Reihen', () => {
     expect(habits).toContain('className="chips habit__recent"');
     expect(habits).toContain('className="chips chips--size"');
   });
-  it('Wochentage und Körperwerte bei Bewegung bleiben ohne Raster-Klasse (kompakt, eigene Raster)', () => {
-    expect(meds).toContain('<fieldset className="chips"><legend>Wochentage</legend>');
+  it('Körperwerte bei Bewegung bleiben ohne Raster-Klasse; Wochentage seit A423 mit eigenem 7er-Raster', () => {
+    expect(meds).toContain('<fieldset className="chips chips--week"><legend>Wochentage</legend>');
     expect(body).toContain('className="chips movevit"');
   });
 });

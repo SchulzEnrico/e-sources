@@ -95,6 +95,15 @@ class Doc {
   }
 }
 /** Achse mit 2 bis 4 runden Marken. Balken beginnen immer bei 0, der Gewichtsverlauf in der Nähe der Werte. */
+/**
+ * A423 (beim Prüfen: WHO-5-Kurve ging bis 30 statt 25): feste Achse genau von `lo` bis `hi`, Teilstriche so, dass sie den Höchstwert treffen
+ * (0–25 in 5ern, 0–27 in 9ern, 0–21 in 7ern, 0–6 in 2ern) – 4 bis 7 Striche, sonst nur Anfang und Ende.
+ */
+export function fixedScale(lo: number, hi: number): { lo: number; hi: number; marks: number[] } {
+  const span = hi - lo; const ok = (n: number) => n >= 3 && n <= 6;
+  const step = [1, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 20, 25, 50, 100].find((k) => Number.isInteger(+(span / k).toFixed(6)) && ok(span / k));
+  return { lo, hi, marks: step ? Array.from({ length: Math.round(span / step) + 1 }, (_, i) => +(lo + i * step).toFixed(4)) : [lo, hi] };
+}
 export function scale(c: Pick<Chart, 'kind' | 'values'>): { lo: number; hi: number; marks: number[] } {
   const v = c.values.filter((x): x is number => x !== null);
   let max = Math.max(...v), min = c.kind === 'bar' ? 0 : Math.min(...v);

@@ -57,7 +57,7 @@ export function useMason(): (el: HTMLDivElement | null) => void {
     const m = new MutationObserver(() => { watch(); requestAnimationFrame(fit); }); mo.current = m; m.observe(el, { childList: true }); watch(); fit();
   }, []);
 }
-export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void; onHelp: () => void; onTests: () => void }) {
+export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void; onHelp: () => void; onTests: () => void; /** A423: „Nährwerte berechnen“ in der Karte Nährwerte */ onCalc?: () => void }) {
   const [arzt, setArzt] = useState(false); // A374
   const { state, profile: p, today } = props;
   const view = p.view;
@@ -102,7 +102,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
       <div className="cards cards--mason" ref={mason}>
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
-            <CardHead x={x} ring={((ids) => ids && (R.ringsOf(state, p, ids, days, today).length || R.openOf(p, ids).length) ? <SollRow state={state} profile={p} ids={ids} days={days} today={today} /> : undefined)(ringIds(p, x.id))} />
+            <CardHead x={x} ring={((ids) => ids && (R.ringsOf(state, p, ids, days, today).length || R.openOf(p, ids).length) ? <SollRow state={state} profile={p} ids={ids} days={days} today={today} more={x.id === 'naehr' && props.onCalc ? <CalcButton onClick={props.onCalc} /> : undefined} /> : undefined)(ringIds(p, x.id))} />
             {days.length === 1 ? <OneDay x={x} onDay={props.onDay} curves={curvesFor(x)?.map((c) => <TimeChart key={c.kind} curve={c} />)} /> : <>
             {!x.recent && <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>}
             {x.id === 'essen' && energy && <TimeChart curve={energy} />}
@@ -141,4 +141,13 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
 function OneDay({ x, onDay, curves }: { x: S.Section; onDay: (d: string) => void; /** A389: Kurve je Körperwert auch am einzelnen Tag */ curves?: ReactNode }) {
   const r = x.rows[0];
   return <>{curves}{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}{r && <ul className="oneday__list">{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}{r && <button type="button" className="link" onClick={() => onDay(r.day)}>Diesen Tag öffnen</button>}</>;
+}
+
+/**
+ * A423 (Enrico 20.12. 17:34, Bildschirmfoto Nährwerte mit fünf Ringen: „Können wir das Nährwerte berechnen an die Stelle machen, wo hier noch
+ * ein Element fehlt? Der Button sollte dann aber eine andere Farbe haben. Damit man ihn auch als Button erkennt.“): letztes Feld im Raster der
+ * Ringe, gleich groß wie ein Ring („in einer Flucht“), aber in Akzentfarbe gefüllt wie die Hauptknöpfe (`.btn--go`).
+ */
+function CalcButton(props: { onClick: () => void }) {
+  return <button type="button" className="soll soll--go" data-fb="Nährwerte berechnen (Karte)" onClick={props.onClick}><span className="soll__pic" aria-hidden="true"><Icon name="catFood" size={22} /></span><span className="soll__text"><b>Nährwerte berechnen</b><small>Zutaten in Gramm</small></span></button>;
 }

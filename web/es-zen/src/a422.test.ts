@@ -45,7 +45,7 @@ describe('A422 Fragebögen im Bericht (Doc A420b F8)', () => {
     const p = Mi.toggleMindAnswers(S.toggleCat(withTests(), 'mind'));
     expect(Mi.mindAnswersOn(p)).toBe(true);
     const l = Mi.mindRows(p, ['2026-12-15'], Mi.mindAnswersOn(p))[0]!.lines;
-    expect(l).toContain('1. In den letzten zwei Wochen … … war ich froh und guter Laune: Meistens');
+    expect(l).toContain('1. In den letzten zwei Wochen … war ich froh und guter Laune: Meistens');
     expect(l).toContain('9. Gedanken, dass Sie lieber tot wären oder sich Leid zufügen möchten: Überhaupt nicht');
     expect(l.some((t) => t.endsWith('Etwas erschwert'))).toBe(true);
     expect(Mi.mindAnswersOn(Mi.toggleMindAnswers(p))).toBe(false);

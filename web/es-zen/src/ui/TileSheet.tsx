@@ -1,4 +1,5 @@
 /** A353 (F-282, N6/N7/N1b, F3): „+ Kachel“ – aus dem Pool, neu von Hand; Kacheln ordnen und entfernen. */
+import { richtUnits } from '../model/richt';
 import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
@@ -34,7 +35,7 @@ export function TileSheet(props: { state: D.State; profile: D.Profile; cat: Cat;
   const hits = byCode.length ? byCode : searchPool(rows, query);
   // A419 (Doc A418 N6): danach der BLS 4.0 – lädt erst beim Suchen, eigene Gruppe mit Quelle
   const blsOn = useBls(eat && query.trim().length >= 2);
-  const blsRows = useMemo<Row[]>(() => (blsOn ? blsAll().filter((b) => b.cat === cat).map((b) => ({ key: b.id, name: b.name, group: b.group, tile: () => ({ id: D.newId(), cat: b.cat, name: b.name, units: [b.base], ref: b.id }) })) : []), [blsOn, cat]);
+  const blsRows = useMemo<Row[]>(() => (blsOn ? blsAll().filter((b) => b.cat === cat).map((b) => ({ key: b.id, name: b.name, group: b.group, tile: () => { const r = richtUnits(b.id); return { id: D.newId(), cat: b.cat, name: b.name, units: r.includes('st') ? ['st', b.base, ...r.filter((u) => u !== 'st')] : [b.base, ...r], ref: b.id }; } })) : []), [blsOn, cat]);
   const blsHits = eat && !byCode.length && query.trim().length >= 2 ? searchPool(blsRows, query).slice(0, 30) : [];
   const groups = query.trim() ? [['Treffer', hits] as const, ...(blsHits.length ? [[`Aus dem ${BLS_SHORT} (Max Rubner-Institut)`, blsHits] as const] : [])] : [...new Set(hits.map((h) => h.group))].map((g) => [g, hits.filter((h) => h.group === g)] as const);
   // A410: Kachel einer Zeile über ihre Kennung erkennen, nicht über den Namen – sonst zeigte Pool-„Brot“ neben dem eigenen „Brot“ auch „✓ Kachel“,

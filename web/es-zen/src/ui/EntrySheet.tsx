@@ -7,7 +7,8 @@ import { update } from '../model/store';
 import { EFFORT, EFFORT_HINT, SHARES, UNITS, canShare, shareName, de, nearest, qty, range, typedNumber, unitName } from '../model/units';
 import { extraAmount, sumExtras } from '../model/extras';
 import { isCalm } from '../model/stats';
-import { AddsEdit } from './AddsEdit';
+import { AddsEdit, Weighed } from './AddsEdit';
+import { pieceName, richtOf, richtText, richtUnits } from '../model/richt';
 import { ApplyChanges } from './Apply';
 import { CalmTimer } from './CalmTimer';
 import { clearDraft, draft, setDraft } from './drafts';
@@ -54,7 +55,9 @@ export function EntrySheet(props: Props) {
   // A409 (Doc A409 K1/K2/K7): Vorgabe der Kachel geht vor „wie letztes Mal“; beim Ändern eines alten Eintrags gilt der Eintrag
   const live = profile.tiles.find((t) => t.id === tile.id);
   const [use0] = useState(() => (entry ? undefined : live?.use));
-  const units = useMemo(() => [...new Set([...tile.units, ...(entry?.unit ? [entry.unit] : [])])].filter(D.knownUnit), [tile, entry]);
+  // A423 (Offen aus A420): Richtgewichte auch beim normalen Eintragen einer BLS-Kachel – Stück zuerst, wenn es eins gibt
+  const richt = useMemo(() => (isBls(tile.ref) ? richtUnits(tile.ref) : []), [tile]);
+  const units = useMemo(() => [...new Set([...(richt.includes('st') ? ['st'] : []), ...tile.units, ...richt, ...(entry?.unit ? [entry.unit] : [])])].filter(D.knownUnit), [tile, entry, richt]);
   const start = (u: string, want?: number | null) => { const v = UNITS[u]?.values ?? [1]; return v[nearest(v, want ?? (use0?.unit === u ? use0.amount : last?.unit === u ? last.amount! : UNITS[u]?.start ?? 1))]!; };
   const [unit, setUnit] = useState(entry?.unit || (use0 && units.includes(use0.unit) ? use0.unit : last && units.includes(last.unit) ? last.unit : units[0] ?? 'st'));
   const [amount, setAmount] = useState(() => entry?.amount ?? (use0?.unit === unit ? use0.amount : start(unit)));
@@ -83,10 +86,14 @@ export function EntrySheet(props: Props) {
   const differs = !!dish && !!food?.dish && JSON.stringify(dish.parts) !== JSON.stringify(food.dish.parts);
   const at = { cat: tile.cat, ...(dish ? { dish } : {}) };
   const info = tile.ref ? D.foodInfo(props.state, tile.ref) : null;
-  const own = entry?.per && entry.unit === unit ? entry.per : tile.per?.[unit]; // deine Tasse, deine Scheibe
+  // A423: selbst gewogen (je Einheit) geht vor dem Richtgewicht und wird über `lastPer` fürs nächste Mal gemerkt
+  const [weigh, setWeigh] = useState<Record<string, number | undefined>>({});
+  const hasRicht = !!richtOf(tile.ref, unit);
+  const own = unit in weigh ? weigh[unit] : entry?.per && entry.unit === unit ? entry.per : tile.per?.[unit] ?? (hasRicht ? D.lastPer(props.state, profile, tile.ref, unit) : undefined); // deine Tasse, deine Scheibe
+  const approx = hasRicht && !own; const ap = approx ? '≈ ' : '';
   const total = D.gramsOf(props.state, { ref: tile.ref, unit, amount, ...(own ? { per: own } : {}), ...at });
   const nut = info && D.showsNumbers(profile) ? D.sumNutrients(D.partsOf(props.state, tile.ref, total, adds, at)) : {};
-  const all = D.NUTRIENTS.filter(([id]) => nut[id] !== undefined).map(([id, n, u]) => [n, `${de(Math.round(nut[id]! * 10) / 10)} ${u}`] as const);
+  const all = D.NUTRIENTS.filter(([id]) => nut[id] !== undefined).map(([id, n, u]) => [n, `${nut[id]! > 0 ? ap : ''}${de(Math.round(nut[id]! * 10) / 10)} ${u}`] as const);
   const extra = info && D.showsNumbers(profile) ? sumExtras(D.partsOf(props.state, tile.ref, total, adds, at)).map((x) => [x.name, extraAmount(x)] as const) : [];
   const source = D.sourceOf(tile.ref);
 
@@ -134,7 +141,7 @@ export function EntrySheet(props: Props) {
   const applyUse = (): string => { if (!live) return 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'; update((s) => D.setTileUse(s, profile.id, live.id, useNow)); setUseBase(useNow); return 'Für die Kachel gemerkt ✓'; };
   return (
     <Sheet place={entry ? 'Eintrag ändern' : 'Eintragen'} title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
-      foot={<>{all.length > 0 && <p className="foot__nut">{D.shortNutrients(nut)}</p>}<button type="button" className="go" onClick={() => save()}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button></>}>
+      foot={<>{all.length > 0 && <p className="foot__nut">{ap}{D.shortNutrients(nut)}</p>}<button type="button" className="go" onClick={() => save()}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button></>}>
       <MixNote mix={sleep ? null : (props.mixing?.(build()) ?? null)} />
       {!sleep && units.length > 1 && <ModeDial small label="Womit zählst du?" options={units.map((u) => ({ id: u, name: unitName(u) }))} value={unit} onChange={changeUnit} />}
       {sleep ? (
@@ -164,11 +171,12 @@ export function EntrySheet(props: Props) {
         </details>
       )}
       {food?.dish && food.steps?.trim() && <details className="more dishbox" data-fb="Zubereitung"><summary>Zubereitung</summary><p className="steps__text">{food.steps}</p></details>}
+      {hasRicht && (tile.cat === 'essen' || tile.cat === 'trinken') && <Weighed key={unit} a={own ? { per: own } : {}} unit={unit} label={unit === 'st' ? (pieceName(tile.ref) ?? UNITS[unit]!.one) : UNITS[unit]!.one} hint={richtText(tile.ref, unit, UNITS[unit]!.one)} onSet={(per) => setWeigh((w) => ({ ...w, [unit]: per }))} />}
       {sizeless && <div className="sizeask"><label className="field">Wie viel {food.base} {food.base === 'g' ? 'wiegt' : 'hat'} 1 {UNITS[unit]?.one}?<input value={size} inputMode="decimal" autoComplete="off" onChange={(e) => setSize(e.target.value)} placeholder={food.base === 'g' ? 'z. B. 35' : 'z. B. 250'} /></label><button type="button" className="btn" aria-disabled={sizeOk === null} onClick={() => sizeOk !== null && update((s) => D.putFood(s, { ...food, portion: { unit, amount: sizeOk } }))}>Übernehmen</button><p className="hint hint--left">Dann stimmen die Nährwerte für deine Menge, auch beim nächsten Mal.</p></div>}
       {canTime && <button type="button" className="btn btn--wide" onClick={() => setCalm(D.clock(new Date()))}><Icon name="play" size={18} /> Timer für {qty(amount, 'min')} starten<small className="soft">trägt am Ende von selbst ein</small></button>}
       {calm && <CalmTimer name={tile.name} minutes={amount} onClose={() => setCalm('')} onDone={(minutes) => { save({ minutes, from: calm }); setCalm(''); }} />}
       {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} total={tile.cat === 'trinken' ? total : null} ask={ask} onTake={entry ? () => update((s) => D.putEntry(s, profile.id, build())) : undefined} numbers={D.showsNumbers(profile)} />}
-      {all.length + extra.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{[...all, ...extra].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{source && <p className="hint hint--left">{isBls(tile.ref) ? <>Werte aus: {BLS_SOURCE.name} („{source.slice(BLS_SHORT.length + 2)}“), Lizenz <a href={BLS_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{BLS_SOURCE.license}</a>.</> : <>Richtwerte aus: {D.SOURCE}, „{source}“.</>}</p>}{dish && <p className="hint hint--left">Gerechnet aus den Zutaten. Richtwerte für Zutaten aus der Liste: {D.SOURCE}; aus dem BLS: {BLS_SOURCE.name} ({BLS_SOURCE.license}).</p>}</details>}
+      {all.length + extra.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{[...all, ...extra].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{approx && <p className="hint hint--left">„≈“: mit Richtgewicht gerechnet. Wiegen macht es genauer – trag dein Gewicht oben unter „Selbst gewogen“ ein.</p>}{source && <p className="hint hint--left">{isBls(tile.ref) ? <>Werte aus: {BLS_SOURCE.name} („{source.slice(BLS_SHORT.length + 2)}“), Lizenz <a href={BLS_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{BLS_SOURCE.license}</a>.</> : <>Richtwerte aus: {D.SOURCE}, „{source}“.</>}</p>}{dish && <p className="hint hint--left">Gerechnet aus den Zutaten. Richtwerte für Zutaten aus der Liste: {D.SOURCE}; aus dem BLS: {BLS_SOURCE.name} ({BLS_SOURCE.license}).</p>}</details>}
       {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
         : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}

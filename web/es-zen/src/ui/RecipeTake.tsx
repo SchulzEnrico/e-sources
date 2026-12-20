@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { BLS_SHORT, blsAll } from '../model/bls';
-import { POOL, foundAs, searchPool, singulars } from '../model/pool';
+import { POOL, foundAs, searchPool, singulars, PLAIN } from '../model/pool';
 import { type RecipeDraft, readAmount, readRecipe } from '../model/recipe';
 import { UNITS, de } from '../model/units';
 import { Sheet } from './Sheet';
@@ -25,7 +25,8 @@ function hitsFor(state: D.State, name: string, blsOn: boolean): Opt[] {
   const bls: Opt[] = blsOn ? blsAll().map((b) => ({ name: b.name, ref: b.id, group: `${BLS_SHORT} · ${b.group}` })) : [];
   // A421 (beim Prüfen: „2 Eier“ schlug „Pfannkuchen“ vor): je Quelle erst die Einzahl mitsuchen („Eier“ → „Ei“), Treffer nur über ein anderes Wort nach hinten
   const one = (l: Opt[], q: string) => { const seen = new Set<string>(); const all = singulars(q).flatMap((w) => searchPool(l, w)).filter((o) => (seen.has(o.ref) ? false : (seen.add(o.ref), true))); return [...all.filter((o) => !foundAs(o.name, q)), ...all.filter((o) => foundAs(o.name, q))]; };
-  const find = (q: string) => [...one(own, q).slice(0, 3), ...one(pool, q).slice(0, 3), ...one(bls, q).slice(0, 6)];
+  // A423 (beim Prüfen: „1 Prise Salz“ → „Salzstangen“ aus der Liste): was ein Wort ohne Angabe meint (`PLAIN`), steht vor allen Quellen
+  const find = (q: string) => { const l = [...one(own, q).slice(0, 3), ...one(pool, q).slice(0, 3), ...one(bls, q).slice(0, 6)]; const p = PLAIN[q.trim().toLocaleLowerCase('de')]; const i = p ? l.findIndex((o) => o.name === p) : -1; return i > 0 ? [l[i]!, ...l.filter((_, j) => j !== i)] : l; };
   const l = find(name); if (l.length) return l;
   const word = name.split(/\s+/).filter((w) => w.length >= 4).sort((a, b) => b.length - a.length)[0]; // sonst das längste Wort (ab 4 Buchstaben), z. B. „Weizenmehl glatt“ → „Weizenmehl“
   return word && word !== name ? find(word) : [];

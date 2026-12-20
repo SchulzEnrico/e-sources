@@ -211,8 +211,8 @@ function MedForm(props: { profile: D.Profile; today: string; med?: M.Med; /** A3
           {times.map((t, i) => <span key={i} className="medset__time"><input type="time" aria-label={`Uhrzeit ${i + 1}`} value={t} onChange={(e) => setTimes(times.map((x, j) => (j === i ? e.target.value : x)))} />{times.length > 1 && <button type="button" className="btn" aria-label={`Uhrzeit ${t} entfernen`} onClick={() => setTimes(times.filter((_, j) => j !== i))}><Icon name="close" size={16} /></button>}</span>)}
           <button type="button" className="btn" onClick={() => setTimes([...times, ''])}><Icon name="plus" size={16} /> Uhrzeit dazu</button>
         </fieldset>
-        <fieldset className="chips"><legend>Wochentage</legend>
-          <button type="button" className="chip" aria-pressed={!days.length || days.length === 7} onClick={() => setDays([])}>Jeden Tag</button>
+        <fieldset className="chips chips--week"><legend>Wochentage</legend>
+          <button type="button" className="chip chip--all" aria-pressed={!days.length || days.length === 7} onClick={() => setDays([])}>Jeden Tag</button>
           {M.WEEK.map((w, i) => <button key={w} type="button" className="chip" aria-pressed={days.includes(i + 1)} onClick={() => setDays(days.includes(i + 1) ? days.filter((d) => d !== i + 1) : [...days, i + 1])}>{w}</button>)}
         </fieldset>
       </>}

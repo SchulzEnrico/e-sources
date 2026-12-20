@@ -333,7 +333,7 @@ export const calcParts = (s: Pick<State, 'foods'>, adds: Add[]): CalcPart[] => a
 export function lastPer(s: Pick<State, 'foods'>, p: Profile | null | undefined, ref: string | undefined, unit: string): number | undefined {
   if (!ref) return undefined;
   let best: number | undefined; let at = -1;
-  for (const e of p?.entries ?? []) { if (e.created <= at) continue; const a = [...(e.adds ?? []), ...(e.dish?.parts ?? [])].find((x) => x.ref === ref && x.unit === unit && x.per); if (a) { best = a.per; at = e.created; } }
+  for (const e of p?.entries ?? []) { if (e.created <= at) continue; const a = [...(e.adds ?? []), ...(e.dish?.parts ?? [])].find((x) => x.ref === ref && x.unit === unit && x.per) ?? (e.ref === ref && e.unit === unit && e.per ? { per: e.per } : undefined); /* A423: auch der Eintrag selbst */ if (a) { best = a.per; at = e.created; } }
   return best ?? s.foods.flatMap((f) => f.dish?.parts ?? []).find((x) => x.ref === ref && x.unit === unit && x.per)?.per;
 }
 /** „aus Kartoffeln, Steak und Bohnen“ – Namen ohne Mengen, die gelten fürs ganze Gericht */

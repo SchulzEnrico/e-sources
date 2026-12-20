@@ -35,14 +35,18 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
   if (!M.medsOk(p)) return <MedsPart profile={p} today={props.today} onPrivacy={props.onPrivacy} />;
   const plan = M.medsOf(p).filter((m) => M.activeOn(m, props.today)); const own: M.OnceTile[] = [...M.tilesOfMeds(p), ...M.movableOf(p, H.isPresetTile).tiles.map((x) => { const sp = H.fromOwnTile(x as never); return { id: x.id, group: x.group as M.MedGroup, name: sp.name || x.name, ...(sp.str ? { str: sp.str } : {}), created: 0 }; })]; // noch nicht umgezogene eigene Kacheln stehen auch hier (MB9); A407: Stärke aus dem alten Namen getrennt, damit „Für die Kachel übernehmen“ Name und Stärke einzeln ändert
   const colors = M.tileColors(p);
+  // A423 (Enrico 20.12. 17:27 „Die Medikamente sollen sich nach Häufigkeit der Anwendung sortieren“): Plan-Mittel und eigene Kacheln je für sich nach `byUse` (letzte 30 Tage, dann alle, dann zuletzt)
+  const seen = new Map<string, number>(); for (const x of [...plan, ...own]) { const k = x.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de'); seen.set(k, (seen.get(k) ?? 0) + 1); }
+  const twins = new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
+  const planS = M.byUse(p, plan.map((m) => ({ ...m, group: m.group ?? 'med', ...(m.strength ? { str: m.strength } : {}) })), props.today, twins); const ownS = M.byUse(p, own, props.today, twins);
   return (
     <>
       <MoveOffer profile={p} today={props.today} />
       {plan.length > 0 && <div className="tiles" role="group" aria-label="Mittel aus deinem Plan">
-        {plan.map((m) => <MedTile key={m.id} profile={p} colors={colors} x={{ id: m.id, group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.fuer ? { fuer: m.fuer } : {}) }} fb="Mittel aus dem Plan" onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true, plan: m.id })} />)}
+        {planS.map((m) => <MedTile key={m.id} profile={p} colors={colors} x={{ id: m.id, group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.fuer ? { fuer: m.fuer } : {}) }} fb="Mittel aus dem Plan" onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true, plan: m.id })} />)}
       </div>}
       {own.length > 0 && <div className="tiles" role="group" aria-label="Deine Kacheln" data-fb="Eigene Kacheln Medikamente">
-        {own.map((x) => <MedTile key={x.id} profile={p} colors={colors} x={x} onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.dose ? { dose: x.dose } : {}), ...(x.rx ? { rx: true } : {}), ...((x as M.OnceTile).herst ? { herst: (x as M.OnceTile).herst } : {}), ...(x.created ? { tile: x.id } : {}), kachel: x.id })} />)}
+        {ownS.map((x) => <MedTile key={x.id} profile={p} colors={colors} x={x} onClick={() => props.onOnce({ group: x.group, name: x.name, ...(x.str ? { str: x.str } : {}), ...(x.dose ? { dose: x.dose } : {}), ...(x.rx ? { rx: true } : {}), ...((x as M.OnceTile).herst ? { herst: (x as M.OnceTile).herst } : {}), ...(x.created ? { tile: x.id } : {}), kachel: x.id })} />)}
       </div>}
       <ColorKey groups={[...plan.map((m) => m.group ?? 'med'), ...own.map((x) => x.group)]} />
       <div className="adds" role="group" aria-label="Medikamente">

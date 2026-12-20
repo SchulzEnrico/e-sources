@@ -2,7 +2,7 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import type { IconName } from '../../../src/workspace/icons';
-import { scale } from '../model/report';
+import { fixedScale, scale } from '../model/report';
 import * as S from '../model/stats';
 import { type Curve, type CurveLine, pointText, spanOf } from '../model/vitalCurve';
 
@@ -108,7 +108,7 @@ export function DotChart({ rows: raw, cols: days, full }: { rows: S.DotRow[]; co
 export function TimeChart({ curve: c }: { curve: Curve }) {
   const [at, setAt] = useState(-1);
   const n = c.points.length; const i = at >= 0 && at < n ? at : n - 1; const x = c.points[i]!;
-  const { lo, hi, marks } = scale({ kind: 'line', values: [...c.points.flatMap((q) => (q.v2 === undefined ? [q.v] : [q.v, q.v2])), ...(c.lines ?? []).flatMap((l) => l.pts.flatMap((q) => (q.v === null ? [] : [q.v]))), ...(c.range ?? [])] });
+  const { lo, hi, marks } = c.range ? fixedScale(c.range[0], c.range[1]) /* A423: feste Achse bleibt genau so */ : scale({ kind: 'line', values: [...c.points.flatMap((q) => (q.v2 === undefined ? [q.v] : [q.v, q.v2])), ...(c.lines ?? []).flatMap((l) => l.pts.flatMap((q) => (q.v === null ? [] : [q.v])))] });
   const y = (v: number) => 100 - ((v - lo) / (hi - lo)) * 100;
   const X = (q: { at: number }) => q.at * 100;
   const near = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); const f = (e.clientX - r.left) / r.width; setAt(c.points.reduce((b, q, k) => (Math.abs(q.at - f) < Math.abs(c.points[b]!.at - f) ? k : b), 0)); };

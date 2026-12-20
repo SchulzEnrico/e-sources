@@ -12,7 +12,8 @@ import { pieceName, richtOf, richtText, richtUnits } from '../model/richt';
 const keyOf = (a: D.Add) => a.ref ?? a.name;
 const de1 = (g: number) => de(g >= 10 ? Math.round(g) : Math.round(g * 10) / 10);
 /** A420: Richtgewicht mit Quelle zeigen und das selbst gewogene Gewicht für 1 Einheit eintragen (geht vor, wird gemerkt) */
-function Weighed(props: { a: D.Add; unit: string; label: string; hint: string; onSet: (per: number | undefined) => void }) {
+/** A423: auch beim normalen Eintragen einer BLS-Kachel (EntrySheet) */
+export function Weighed(props: { a: Pick<D.Add, 'per'>; unit: string; label: string; hint: string; onSet: (per: number | undefined) => void }) {
   const [v, setV] = useState(props.a.per ? de(props.a.per) : '');
   const n = Number(v.replace(',', '.')); const bad = !!v.trim() && !(n > 0 && n <= 10000);
   return (

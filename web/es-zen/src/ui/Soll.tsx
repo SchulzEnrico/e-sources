@@ -54,7 +54,7 @@ function FreeRing({ id, named, onOpen }: { id: R.SollId; named?: boolean; onOpen
 }
 
 /** Ringe für die genannten Bereiche; `small` = Seite „Tag“ */
-export function SollRow(props: { state: D.State; profile: D.Profile; ids: R.SollId[]; days: string[]; today: string; small?: boolean }) {
+export function SollRow(props: { state: D.State; profile: D.Profile; ids: R.SollId[]; days: string[]; today: string; small?: boolean; /** A423: ein Knopf als letztes Feld im Raster (Nährwerte: „Nährwerte berechnen“) */ more?: React.ReactNode }) {
   const [open, setOpen] = useState<R.SollId | null>(null);
   const l = R.ringsOf(props.state, props.profile, props.ids, props.days, props.today);
   const free = R.openOf(props.profile, props.ids);
@@ -64,6 +64,7 @@ export function SollRow(props: { state: D.State; profile: D.Profile; ids: R.Soll
     <div className={`solls${props.small ? ' solls--small' : ''}`} role="group" aria-label="Ringe zum Soll">
       {l.map((r) => <SollRing key={r.id} r={r} calm={R.calmOf(props.profile)} named={props.ids.length > 1} onOpen={() => setOpen(r.id)} />)}
       {free.map((id) => <FreeRing key={id} id={id} named={props.ids.length > 1} onOpen={() => setOpen(id)} />)}
+      {props.more}
       {open && <OpenSoll state={props.state} profile={props.profile} id={open} day={props.days.length === 1 ? props.days[0] : undefined} today={props.today} onClose={() => setOpen(null)} />}
     </div>
   );

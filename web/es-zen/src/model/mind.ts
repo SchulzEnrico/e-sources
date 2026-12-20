@@ -232,7 +232,7 @@ export function mindRows(p: P, days: string[], answers: boolean): { day: string;
       `Satz aus der Quelle: „${r.quote}“ (${r.src.name})`];
     if (t.kind === 'who5') out.push(`Satz aus der Quelle: „${WHO5_QUOTE.cut}“ (${SRC.who2024.name})`);
     if (answers) {
-      f.items.forEach((it, i) => { const a = it.scale.a.find(([, v]) => v === t.a[i]); out.push(`${i + 1}. ${f.stem ? `${f.stem} ` : ''}${it.q}: ${a ? a[0] : t.a[i]}`); });
+      f.items.forEach((it, i) => { const a = it.scale.a.find(([, v]) => v === t.a[i]); out.push(`${i + 1}. ${f.stem ? `${f.stem} `.replace(/ …\s*$/, ' ') : ''}${f.stem ? it.q.replace(/^…\s*/, '… ') : it.q}: ${a ? a[0] : t.a[i]}`); /* A423: „In den letzten zwei Wochen … war ich …“ statt „… …“ */ });
       if (f.extra && t.extra !== undefined) out.push(`${f.extra.q} ${f.extra.a[t.extra]}`);
     }
     by.set(t.day, [...(by.get(t.day) ?? []), ...out]);

@@ -425,6 +425,8 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .soll:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 .soll__pic { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; } .soll__pic svg:not(.icon) { position: absolute; inset: 0; transform: rotate(-90deg); }
 .soll__pic > b { font-size: 18px; font-weight: 800; color: var(--amber); }
+/* A423: Knopf im Ring-Raster (Nährwerte berechnen) – gleiche Form wie ein Ring, gefüllt in Akzentfarbe */
+.soll.soll--go { background: rgb(var(--accent-rgb)); border-color: rgb(var(--accent-rgb)); color: var(--on-accent); } .soll--go .soll__text b, .soll--go .soll__text small, .soll--go .icon { color: var(--on-accent); } .soll--go:hover { filter: brightness(1.08); }
 .soll--free .soll__track--free { stroke-dasharray: 8 8; } .soll--free .soll__pic { color: var(--muted); }
 .soll circle { fill: none; } .soll__track { stroke: rgba(var(--tint), 0.13); stroke-width: 11; } .soll__arc { stroke: var(--c); stroke-width: 11; stroke-linecap: round; opacity: 0.55; } .soll__more { stroke: var(--c); stroke-width: 4; stroke-linecap: round; }
 .soll:is(.is-geschafft, .is-darueber) .soll__arc { opacity: 1; } .soll:is(.is-geschafft, .is-darueber) .soll__pic { color: var(--c); }
@@ -778,3 +780,9 @@ select option { background-color: var(--well-b); color: var(--text); }
 /* A422 (beim Prüfen in 390 px): „Bisher ausgefüllt“ erbte das Raster der Tagesansicht (54 px für die Uhrzeit) – Name in der schmalen Spalte, Papierkorb darunter */
 .row.mind__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .row.mind__row > .row__go { grid-template-columns: minmax(0, 1fr); }
+
+/* A423 (Offen aus A418 „Wochentage“): in einer Flucht – „Jeden Tag“ eigene Zeile, Mo–So in sieben gleich breiten Spalten, Haken in der Ecke */
+.chips.chips--week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.chips--week > .chip { justify-content: center; min-width: 0; min-height: 44px; padding-inline: 2px; }
+.chips--week > .chip--all { grid-column: 1 / -1; }
+.chips--week .chip[aria-pressed='true'] { position: relative; } .chips--week .chip[aria-pressed='true']::after { position: absolute; top: 3px; right: 5px; font-size: 11px; line-height: 1; }

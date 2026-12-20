@@ -151,7 +151,7 @@ function ArztSheet(props: { state: D.State; profile: D.Profile; today: string; o
   return (
     <Sheet title="Ärztliche Empfehlungen" sub={set ? `${set} eingetragen` : 'Noch nichts eingetragen'} place="Ärztliche Empfehlungen" onClose={props.onClose} onBack={props.onBack} foot={<button type="button" className="go" onClick={props.onClose}>Fertig</button>}>
       <p className="hint hint--left">Was deine Ärztin oder dein Arzt gesagt hat, trägst du hier für alle Bereiche auf einmal ein: Haken setzen, Wert eintippen, fertig. Das geht immer vor dem offiziellen Standard und deinem Tagesziel – auch außerhalb der üblichen Werte und auch als Höchstwert.</p>
-      <nav className="chips" aria-label="Springen zu">{[['arzt-meds', 'Medikamente'], ['arzt-praxen', 'Meine Praxen'], ['arzt-rats', 'Empfehlungen ohne Zahl'], ['arzt-werte', 'Werte']].map(([to, name]) => <button key={to} type="button" className="chip" onClick={() => document.getElementById(to!)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>{name}</button>)}</nav>
+      <nav className="chips jumps" aria-label="Springen zu">{[['arzt-meds', 'Medikamente'], ['arzt-praxen', 'Meine Praxen'], ['arzt-rats', 'Empfehlungen ohne Zahl'], ['arzt-werte', 'Werte']].map(([to, name]) => <button key={to} type="button" className="chip" onClick={() => document.getElementById(to!)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>{name}</button>)}</nav>
       <MedsPart profile={p} today={props.today} onPrivacy={props.onPrivacy} />
       <PraxenPart profile={p} />
       <RatsPart profile={p} today={props.today} />

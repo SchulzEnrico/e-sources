@@ -678,3 +678,13 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .today__acts .today__take { grid-column: auto; justify-self: stretch; }
 .today__acts .btn { min-height: 52px; white-space: nowrap; }
 .today__val--skip { color: var(--muted); } .today__val--skip .icon { color: var(--muted); }
+/* A417: weitere Reihen in einer Flucht (Lehre 264) – gleich breite Rasterspalten statt Breite nach Text */
+.ttimer__do { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); } .ttimer__do .btn { white-space: nowrap; padding-inline: 8px; } .ttimer__do .go { grid-column: 1 / -1; margin: 0; }
+.gd__foot .btn, .gd__foot .go { flex: 0 0 104px; padding-inline: 8px; white-space: nowrap; } /* „Weiter“ steht bei jedem Schritt an derselben Stelle */
+.chips.jumps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; } .chips.jumps .chip { justify-content: center; text-align: center; }
+.moodbox__foot { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); } .moodbox__foot .link { grid-column: 1 / -1; justify-self: start; }
+.consent__more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); justify-items: stretch; } .consent__more .link { grid-column: 1 / -1; justify-self: center; } .consent__more .go { margin: 0; } .consent__more .hint { grid-column: 1 / -1; }
+.movevit__when, .movevit__add { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); } .movevit__add .chip { justify-content: flex-start; }
+.dial__all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr)); grid-auto-rows: 1fr; } .dial__all button { max-width: none; min-width: 0; padding-inline: 6px; overflow-wrap: anywhere; hyphens: auto; } /* Auswahl unter jedem Rad */
+.syncbar > .btn { min-width: 12em; justify-content: flex-start; } /* Menü: „Synchronisieren“ und „Werte aus Health“ gleich breit, Text daneben bündig */
+.chips--even, .chips.adds-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); grid-auto-rows: minmax(44px, auto); } .chips--even > .chip, .chips.adds-edit > .chip, .chips.adds-edit > .btn { justify-content: center; text-align: center; min-width: 0; padding-inline: 8px; overflow-wrap: anywhere; hyphens: auto; } /* Chips (Sheet.tsx) und „Gemischt mit oder dazu“ */

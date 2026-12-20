@@ -58,7 +58,7 @@ export function Choices<T extends string>(props: { label: string; sub?: string; 
 /** Auswahl aus wenigen Möglichkeiten; noch einmal tippen nimmt sie zurück */
 export function Chips(props: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
   return (
-    <fieldset className="chips">
+    <fieldset className="chips chips--even">
       <legend>{props.label}</legend>
       {props.options.map((o) => (
         <button key={o} type="button" className="chip" aria-pressed={props.value === o} onClick={() => props.onChange(props.value === o ? '' : o)}>{o}</button>

@@ -212,10 +212,12 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
 /** A416: weitere Gruppe für eine Übung eintippen (Enter oder Knopf) */
 function AddGroup(props: { name: string; onAdd: (v: string) => void }) {
   const [v, setV] = useState('');
-  const go = () => { const t = v.trim(); if (!t) return; props.onAdd(t); setV(''); };
+  const box = useRef<HTMLInputElement>(null);
+  // A417: Fokus zurück ins Feld – sonst bleibt er auf dem nun abgeschalteten „Hinzufügen“
+  const go = () => { const t = v.trim(); if (!t) return; props.onAdd(t); setV(''); box.current?.focus(); };
   return (
     <form className="ex__swap" onSubmit={(ev) => { ev.preventDefault(); go(); }}>
-      <label className="field">Weitere Gruppe für „{props.name}“<input value={v} autoComplete="off" maxLength={60} placeholder="z. B. Oberkörper" onChange={(ev) => setV(ev.target.value)} /></label>
+      <label className="field">Weitere Gruppe für „{props.name}“<input ref={box} value={v} autoComplete="off" maxLength={60} placeholder="z. B. Oberkörper" onChange={(ev) => setV(ev.target.value)} /></label>
       <button type="submit" className="btn" aria-disabled={!v.trim()}><Icon name="plus" size={18} /> Hinzufügen</button>
     </form>
   );

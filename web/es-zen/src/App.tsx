@@ -227,6 +227,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
   const lostT = useRef(0);
   // A425 (Doc A424b O9): Schnelleintrag aus „Oft genutzt“ – danach (oder beim Schließen ohne Eintrag) steht wieder das Reiter-Fenster da
   const [oftenRet, setOftenRet] = useState<string | null>(null);
+  const menuAt = useRef(''); // A430: Eintrag im Menü, aus dem ein Fenster geöffnet wurde (Fokus beim Zurück)
   const close = () => { if (oftenRet && open?.kind !== 'often') { setOpen({ kind: 'often', back: oftenRet }); setOftenRet(null); } else setOpen(null); };
   const savedTo = (id: string) => { setFresh(id); if (oftenRet) { setOpen({ kind: 'often', said: oftenRet }); setOftenRet(null); } else setOpen(null); };
   const oftenFrom = useRef<HTMLElement | null>(null);
@@ -361,7 +362,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
         <button type="button" className="round find-open" aria-label="Suchen" title="Suchen (Alt/⌥+S)" aria-haspopup="dialog" data-fb="Suchen" onClick={() => setOpen({ kind: 'find' })}><Icon name="search" size={20} /></button>
         <GuideButton size={20} />
         <button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button>
-        <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => setOpen({ kind: 'menu' })}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
+        <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => { menuAt.current = ''; setOpen({ kind: 'menu' }); }}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
       </div>
       <GuestBar />
       <div className="mains">
@@ -478,7 +479,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       {open?.kind === 'order' && <OrderSheet profile={profile} cat={cat} onClose={close} onAdd={(c) => { setCat(c); setOpen({ kind: 'tiles' }); }} />}
       {open?.kind === 'share' && <ShareSheet state={state} profile={profile} tiles={open.tiles} onClose={close} onBack={open.tiles.length === 1 ? () => setOpen({ kind: 'tile', tile: open.tiles[0]! }) : undefined} />}
       {open?.kind === 'shares' && <ManyShareSheet state={state} profile={profile} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}
-      {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} onClose={close} go={(kind) => setOpen(kind === 'health' ? { kind: 'vitscan', health: true } : kind === 'privacy' || kind === 'getshare' || kind === 'friends' || kind === 'arzt' ? { kind, from: 'menu' } : { kind })} />}
+      {open?.kind === 'menu' && <MenuSheet state={state} profile={profile} at={menuAt.current} onClose={close} go={(kind) => { menuAt.current = kind; setOpen(kind === 'health' ? { kind: 'vitscan', health: true } : kind === 'privacy' || kind === 'getshare' || kind === 'friends' || kind === 'arzt' ? { kind, from: 'menu' } : { kind }); }} />}
       {open?.kind === 'getshare' && <GetShare pid={profile.id} onFriends={(start) => setOpen({ kind: 'friends', from: 'get', start })} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : undefined} />}
       {open?.kind === 'friends' && <FriendsSheet profile={profile} start={open.start} onClose={close} onBack={open.from === 'menu' ? () => setOpen({ kind: 'menu' }) : open.from === 'get' ? () => setOpen({ kind: 'getshare' }) : undefined} />}
       {open?.kind === 'profile' && <ProfileSheet profile={profile} today={today} onClose={close} onBack={() => setOpen({ kind: 'menu' })} />}

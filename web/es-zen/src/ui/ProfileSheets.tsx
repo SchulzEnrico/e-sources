@@ -5,7 +5,7 @@ import { HealthBar } from './VitalScan';
 import * as M from '../model/mailbox';
 import { FRIENDS_SUB, FRIENDS_TITLE, waitText } from './Friends';
 import { hasPin } from '../model/pin';
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { shareOrDownload } from './out';
 import * as D from '../model/data';
@@ -218,11 +218,14 @@ export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | 
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; go: (to: 'calc' | 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare' | 'friends' | 'health') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; /** A430: Eintrag, aus dem man zurückkommt – bekommt den Fokus */ at?: string; go: (to: 'calc' | 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare' | 'friends' | 'health') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
   const [msg, setMsg] = useState('');
+  // A430 (beim Prüfen von A429): Zurück aus einem Fenster des Menüs setzt den Fokus auf den Eintrag, aus dem man kam – nicht auf das X
+  const at = (k: string) => (props.at === k ? { 'data-go': k, 'data-first': true } : { 'data-go': k });
+  useLayoutEffect(() => { if (props.at) document.querySelector<HTMLElement>(`.sheet [data-go="${props.at}"]`)?.scrollIntoView({ block: 'nearest' }); }, []);
   const save = async () => {
     const how = await shareOrDownload(new Blob([JSON.stringify(D.fileOf(state, profile), null, 1)], { type: 'application/json' }), D.fileName(profile));
     if (how === 'saved') markSaved(profile.id); // A412 (V6)
@@ -232,33 +235,33 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
   return (
     <Sheet title="Menü" sub={profile.name} onClose={props.onClose} head={isGuest()
       ? <button type="button" className="btn gs-head" title="Erst senden, dann ist hier nichts mehr" onClick={() => { props.onClose(); void leaveGuest(); }}><Icon name="close" size={18} /> Abmelden</button>
-      : <button type="button" className="btn gs-head" title="Am fremden Gerät: nur für eine Sitzung, danach bleibt dort nichts" onClick={() => props.go('guest')}><Icon name="lock" size={18} /> Als Gast</button>}>
+      : <button type="button" className="btn gs-head" title="Am fremden Gerät: nur für eine Sitzung, danach bleibt dort nichts" {...at('guest')} onClick={() => props.go('guest')}><Icon name="lock" size={18} /> Als Gast</button>}>
       {/* A395 (Enrico 16:39): Synchronisieren und Werte aus Health ganz oben im Menü statt auf jeder Seite */}
       {!isGuest() && <div className="menu__top"><SyncBar pid={profile.id} onSetup={() => props.go('sync')} /><HealthBar onOpen={() => props.go('health')} /></div>}
       <h3>Profil</h3>
-      <button type="button" className="btn btn--wide" onClick={() => props.go('arzt')}><Icon name="catHeart" size={18} /> <span>Ärztliche Empfehlungen<small className="soft">Alle Werte deiner Praxis auf einmal eintragen</small></span></button>
-      <button type="button" className="btn btn--wide" onClick={() => props.go('profile')}><Icon name="profile" size={18} /> Profil und Grunddaten</button>
+      <button type="button" className="btn btn--wide" {...at('arzt')} onClick={() => props.go('arzt')}><Icon name="catHeart" size={18} /> <span>Ärztliche Empfehlungen<small className="soft">Alle Werte deiner Praxis auf einmal eintragen</small></span></button>
+      <button type="button" className="btn btn--wide" {...at('profile')} onClick={() => props.go('profile')}><Icon name="profile" size={18} /> Profil und Grunddaten</button>
       {state.profiles.length > 1 && !isGuest() && (
         <fieldset className="chips"><legend>Profil wechseln</legend>
           {state.profiles.map((p) => <button key={p.id} type="button" className="chip" aria-pressed={p.id === profile.id} onClick={() => update((s) => ({ ...s, active: p.id }))}><Avatar p={p} size={24} />{p.name}</button>)}
         </fieldset>
       )}
-      {!isGuest() && <button type="button" className="btn btn--wide" onClick={() => props.go('new')}><Icon name="plus" size={18} /> Neues Profil für eine andere Person</button>}
-      <button type="button" className="btn btn--wide" onClick={() => props.go('pin')}><Icon name="lock" size={18} /> <span>PIN für Workbooks<small className="soft">{hasPin(profile) ? 'Eingeschaltet' : 'Aus – auf Wunsch eigene PIN nur für Workbooks'}</small></span></button>
+      {!isGuest() && <button type="button" className="btn btn--wide" {...at('new')} onClick={() => props.go('new')}><Icon name="plus" size={18} /> Neues Profil für eine andere Person</button>}
+      <button type="button" className="btn btn--wide" {...at('pin')} onClick={() => props.go('pin')}><Icon name="lock" size={18} /> <span>PIN für Workbooks<small className="soft">{hasPin(profile) ? 'Eingeschaltet' : 'Aus – auf Wunsch eigene PIN nur für Workbooks'}</small></span></button>
       <h3>Einträge und Kacheln</h3>
       {/* A419 (Doc A418 N3): Rechner ohne Eintrag */}
-      <button type="button" className="btn btn--wide" onClick={() => props.go('calc')}><Icon name="catFood" size={18} /> <span>Nährwerte berechnen<small className="soft">Zutaten in Gramm, Tabelle wie auf der Packung – ohne etwas einzutragen</small></span></button>
-      <button type="button" className="btn btn--wide" onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
+      <button type="button" className="btn btn--wide" {...at('calc')} onClick={() => props.go('calc')}><Icon name="catFood" size={18} /> <span>Nährwerte berechnen<small className="soft">Zutaten in Gramm, Tabelle wie auf der Packung – ohne etwas einzutragen</small></span></button>
+      <button type="button" className="btn btn--wide" {...at('order')} onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
       {/* A382 (KT2): dasselbe Fenster wie unter „Neue Kachel“ – Link einfügen, QR-Code scannen, Bild wählen */}
-      <button type="button" className="btn btn--wide" onClick={() => props.go('getshare')}><Icon name="import" size={18} /> <span>{GET_TITLE}<small className="soft">{GET_SUB}</small></span></button>
+      <button type="button" className="btn btn--wide" {...at('getshare')} onClick={() => props.go('getshare')}><Icon name="import" size={18} /> <span>{GET_TITLE}<small className="soft">{GET_SUB}</small></span></button>
       {/* A383 (D1): Freunde mit Briefkasten */}
-      {!isGuest() && <button type="button" className="btn btn--wide" onClick={() => props.go('friends')}><Icon name="catPeople" size={18} /> <span>{FRIENDS_TITLE}<small className="soft">{waitText(M.waiting(profile.id)) || FRIENDS_SUB}</small></span></button>}
-      <button type="button" className="btn btn--wide" onClick={() => props.go('shares')}><Icon name="share" size={18} /> <span>Mehrere Kacheln teilen<small className="soft">Eigene Produkte, Gerichte, Mischungen – als Datei</small></span></button>
+      {!isGuest() && <button type="button" className="btn btn--wide" {...at('friends')} onClick={() => props.go('friends')}><Icon name="catPeople" size={18} /> <span>{FRIENDS_TITLE}<small className="soft">{waitText(M.waiting(profile.id)) || FRIENDS_SUB}</small></span></button>}
+      <button type="button" className="btn btn--wide" {...at('shares')} onClick={() => props.go('shares')}><Icon name="share" size={18} /> <span>Mehrere Kacheln teilen<small className="soft">Eigene Produkte, Gerichte, Mischungen – als Datei</small></span></button>
       {state.trash?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Zuletzt gelöschtes zurückholen" onClick={() => update(D.undoDrop)}><Icon name="undo" size={18} /> „{state.trash.entry.name}“ zurückholen (zuletzt gelöscht)</button>}
       {state.bin?.profile === profile.id && <button type="button" className="btn btn--wide" data-fb="Aus den Workbooks zurückholen" onClick={() => update(D.undoBin)}><Icon name="undo" size={18} /> {state.bin.name} zurückholen (zuletzt gelöscht)</button>}
       <h3>Abgleich</h3>
-      <button type="button" className="btn btn--wide" onClick={() => props.go('sync')}><Icon name="sync" size={18} /> <span>Auf allen meinen Geräten<small className="soft">{sync.status === 'off' ? 'Noch nicht eingerichtet' : sync.status === 'error' ? 'Braucht deinen Blick' : sync.at ? `Zuletzt abgeglichen ${when(sync.at)}` : 'Wird abgeglichen …'}</small></span></button>
-      {canFolder() && !isGuest() && <button type="button" className="btn btn--wide" onClick={() => props.go('folder')}><Icon name="inbox" size={18} /> <span>Mit einem Ordner auf diesem Rechner<small className="soft">{folder.status === 'off' ? 'Dateien von selbst holen und sichern' : folder.status === 'ask' ? 'Braucht dein Ja' : `„${folder.name}“ ist verbunden`}</small></span></button>}
+      <button type="button" className="btn btn--wide" {...at('sync')} onClick={() => props.go('sync')}><Icon name="sync" size={18} /> <span>Auf allen meinen Geräten<small className="soft">{sync.status === 'off' ? 'Noch nicht eingerichtet' : sync.status === 'error' ? 'Braucht deinen Blick' : sync.at ? `Zuletzt abgeglichen ${when(sync.at)}` : 'Wird abgeglichen …'}</small></span></button>
+      {canFolder() && !isGuest() && <button type="button" className="btn btn--wide" {...at('folder')} onClick={() => props.go('folder')}><Icon name="inbox" size={18} /> <span>Mit einem Ordner auf diesem Rechner<small className="soft">{folder.status === 'off' ? 'Dateien von selbst holen und sichern' : folder.status === 'ask' ? 'Braucht dein Ja' : `„${folder.name}“ ist verbunden`}</small></span></button>}
       <h3>Sichern</h3>
       <p className="hint hint--left">{sync.status === 'off' ? 'Deine Einträge liegen nur in diesem Browser auf diesem Gerät. Auf iPhone und iPad haben Safari und das Symbol auf dem Home-Bildschirm getrennte Speicher. Löschst du die Browserdaten, sind die Einträge weg – sichere deshalb ab und zu eine Datei oder richte den Abgleich ein. ' + REINSTALL_OFF : 'Zusätzlich zum Abgleich kannst du alles als Datei sichern.'} Die Datei enthält alles, auch Workbooks, Notizen und Gewohnheiten, und ist nicht verschlüsselt. Berichte als PDF und Tabellen für Excel stehen unter „Überblick“.</p>
       <button type="button" className="btn btn--wide" onClick={() => void save()}><Icon name="export" size={18} /> {msg || 'Als Datei sichern'}</button>
@@ -267,10 +270,10 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       <h3>Darstellung</h3>
       <ModeDial small label="Darstellung" options={[{ id: 'auto', name: 'Wie das Gerät' }, { id: 'light', name: 'Hell' }, { id: 'dark', name: 'Dunkel' }]} value={state.look} onChange={(look) => update((s) => ({ ...s, look }))} />
       <h3>Hilfe</h3>
-      <button type="button" className="btn btn--wide" onClick={() => props.go('help')}><Icon name="catHeart" size={18} /> Wenn es zu viel wird</button>
-      <button type="button" className="btn btn--wide" onClick={() => props.go('good')}><Icon name="rename" size={18} /> <span>Was mir guttut<small className="soft">Sammeln, was dir selbst guttut – mit Stichworten und Erfahrungen</small></span></button>
+      <button type="button" className="btn btn--wide" {...at('help')} onClick={() => props.go('help')}><Icon name="catHeart" size={18} /> Wenn es zu viel wird</button>
+      <button type="button" className="btn btn--wide" {...at('good')} onClick={() => props.go('good')}><Icon name="rename" size={18} /> <span>Was mir guttut<small className="soft">Sammeln, was dir selbst guttut – mit Stichworten und Erfahrungen</small></span></button>
       <button type="button" className="btn btn--wide" onClick={() => { props.onClose(); requestAnimationFrame(() => askGuide()); }}><Icon name="help" size={18} /> <span>Hilfe zu ES-zen<small className="soft">Rundgang, Erklären durch Antippen, alle Themen</small></span></button>
-      <button type="button" className="btn btn--wide" onClick={() => props.go('privacy')}><Icon name="lock" size={18} /> Datenschutz</button>
+      <button type="button" className="btn btn--wide" {...at('privacy')} onClick={() => props.go('privacy')}><Icon name="lock" size={18} /> Datenschutz</button>
     </Sheet>
   );
 }

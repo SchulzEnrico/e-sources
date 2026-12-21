@@ -7,10 +7,12 @@ import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { volFor } from '../model/habitRate';
 import { agreed } from '../model/habits';
-import { update } from '../model/store';
+import { current, update } from '../model/store';
 import { UNITS, qty, range } from '../model/units';
 import { AddsEdit } from './AddsEdit';
 import { FoodForm, PLAIN } from './FoodForm';
+import { useRenamed } from './Renamed';
+import { useNote } from './Meds';
 import { Chips, Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 import { GrowText } from './GrowText';
@@ -47,6 +49,8 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
   const [tried, setTried] = useState(false);
   const [steps, setSteps] = useState(f?.steps ?? props.steps ?? '');
   const dish: D.Dish = { parts, makes };
+  // A449: umbenannt und es gibt frühere Einträge – dann bleibt das Fenster für die Frage offen, der Knopf unten heißt „Fertig“
+  const ren = useRenamed(profile.id, '.sheet .go'); const [said, say] = useNote(); const [kept, setKept] = useState(''); const now = JSON.stringify([name.trim(), parts, makes, unit, steps]); const leave = () => { if (f && props.onBack) props.onBack(); else props.onClose(); };
   const twin = profile.tiles.some((t) => D.sameTile(t, { name: name.trim(), cat }) && t.ref !== f?.id);
   const size = parts.length ? D.dishSize(state, dish, cat) : null;
   const dry = !eat && parts.length > 0 && !size;
@@ -55,13 +59,17 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
   const one = parts.length ? D.shortNutrients(D.dishNutrients(state, dish, 1)) : ''; const all = parts.length ? D.shortNutrients(D.dishNutrients(state, dish, makes)) : '';
   const wet = eat && parts.some((a) => (state.foods.find((x) => x.id === a.ref)?.cat ?? D.poolCat(a.ref)) === 'trinken');
   const boozy = wet && agreed(profile) && parts.some((a) => volFor(state, a.name, a.ref) > 0);
-  const save = (now?: boolean) => {
+  const save = (eatNow?: boolean) => {
+    if (kept === now) { leave(); return; }
     setTried(true);
     if (bad) { window.setTimeout(() => [...document.querySelectorAll('dialog[open]')].at(-1)?.querySelector('.err')?.scrollIntoView({ block: 'center' })); return; } // steht weiter oben als der Knopf
     const food = D.dishFood(state, { id: f?.id ?? D.newId(), name: name.trim(), cat, unit, dish, created: f?.created ?? Date.now(), ...(f?.shared ? { shared: f.shared } : {}), ...(steps.trim() ? { steps } : {}) }); const tile = D.tileFromFood(food);
+    const was = f && profile.tiles.find((t) => t.ref === f.id);
     update((s) => { const t = D.putFood(s, food); return f ? t : D.addTile(t, profile.id, tile); });
-    if (now && props.onEat) { props.onEat(tile); return; }
-    if (f && props.onBack) props.onBack(); else props.onClose();
+    if (eatNow && props.onEat) { props.onEat(tile); return; }
+    const own = was && current().profiles.find((x) => x.id === profile.id)?.tiles.find((t) => t.id === was.id);
+    if (was && own && own.name !== was.name && ren.ask('tile', was.id, { name: was.name })) { setKept(now); say('Gespeichert ✓'); return; }
+    leave();
   };
   const values = [...MAKES, ...(MAKES.includes(makes) ? [] : [makes])].sort((a, b) => a - b);
   return (
@@ -82,8 +90,10 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
         <details className="more ntab__more"><summary>Nährwerttabelle wie auf der Packung</summary><NutriTableView t={nutriTable(D.calcParts(state, parts), { portions: makes })} unit={eat ? 'g' : 'ml'} portions={makes} portionWord={word.one} /></details>
       </>}
       {eat && <GrowText label="Zubereitung (wenn du magst)" hint="z. B. Zwiebeln anschwitzen, 20 Minuten köcheln" value={steps} onChange={setSteps} instant />}
-      {f && <p className="hint hint--left">Das gilt ab dem nächsten Eintrag. Was schon eingetragen ist, bleibt, wie es war.</p>}
-      <button type="button" className="go" onClick={() => save()}>{f ? 'Speichern' : 'Anlegen und als Kachel zeigen'}</button>
+      {f && <p className="hint hint--left">Das gilt ab dem nächsten Eintrag. Was schon eingetragen ist, bleibt, wie es war. Bei einem neuen Namen fragt ES-zen, ob frühere Einträge mit umbenannt werden sollen.</p>}
+      {f && <p className="took" role="status">{said}</p>}
+      {ren.el}
+      <button type="button" className="go" onClick={() => save()}>{f ? kept === now ? 'Fertig' : 'Speichern' : 'Anlegen und als Kachel zeigen'}</button>
       {!f && props.onEat && <button type="button" className="btn btn--wide" onClick={() => save(true)}><Icon name={eat ? 'catFood' : 'drop'} size={18} /> <span>Anlegen und gleich eintragen<small className="soft">Danach wählst du, wie viel du davon {eat ? 'gegessen' : 'getrunken'} hast</small></span></button>}
     </Sheet>
   );

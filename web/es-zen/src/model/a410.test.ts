@@ -15,9 +15,9 @@ import apply from '../ui/Apply.tsx?raw';
 import train from '../ui/Train.tsx?raw';
 
 void D;
-describe('A410 Rot auf der ganzen Kachel (Enrico 20.12. 08:05 „die Schlafmittel sind mir weiterhin nicht rot genug“)', () => {
-  it('abhängig machende Arten bekommen tile--red, die übrigen nicht', () => {
-    expect(med).toMatch(/RED_GROUPS\.includes\(x\.group[^)]*\) \? ' tile--red'/);
+describe('A410 rote Arten', () => {
+  it('A449 (Enrico 21.12. „Nur ein Streifen links“): keine rote Fläche mehr, die Rottöne der Arten bleiben', () => {
+    expect(med).not.toContain('tile--red');
     expect([...M.RED_GROUPS].sort()).toEqual(['benzo', 'gaba', 'kombi', 'opi', 'stim']);
   });
 });

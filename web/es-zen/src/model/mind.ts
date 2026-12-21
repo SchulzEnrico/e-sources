@@ -98,7 +98,7 @@ export const sumOf = (a: (number | null | undefined)[], n: number): number | nul
 
 // ---------------------------------------------------------------- Auswertung (F3: Satz aus der Quelle, neutral)
 export interface Result { sum: number; max: number; /** Zahl in Worten der Quelle, wörtlich */ quote: string; /** woher der Satz stammt */ src: Src; /** Bereich, in dem die Summe liegt */ band?: string; /** welcher Bogen als Nächstes angeboten wird */ next?: MindId[]; percent?: number; parts?: { name: string; sum: number; max: number }[] }
-export const ONLY = 'Ein Fragebogen ist ein Suchtest, keine Diagnose. Ob eine Erkrankung vorliegt, stellt nur eine Ärztin, ein Arzt oder eine Psychotherapeutin bzw. ein Psychotherapeut fest.';
+export const ONLY = 'Ein Fragebogen gibt nur einen ersten Hinweis, keine Diagnose. Ob eine Erkrankung vorliegt, stellt nur eine Ärztin, ein Arzt oder eine Psychotherapeutin bzw. ein Psychotherapeut fest.';
 export const PHQ9_QUOTE = {
   low: 'Ein Punktwert unter 5 entspricht praktisch immer dem Fehlen einer depressiven Störung',
   mild: 'ein Punktwert zwischen 5 und 10 wird zumeist bei Patienten mit leichten oder unterschwelligen depressiven Störungen gefunden und entspricht einem milden Schweregrad.',

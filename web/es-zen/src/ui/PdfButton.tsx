@@ -5,11 +5,12 @@ import { shareOrDownload } from './out';
 import type { Page } from '../model/books';
 import type { Profile, State } from '../model/data';
 import type { Glyph } from '../model/pdf';
+import type { PrintSpan } from '../model/planPdf';
 import type { CatId } from '../model/stats';
 import { zip } from '../model/table';
 
 export interface FileOut { name: string; blob: Blob }
-export interface Maker { pagesPdf: (p: Profile, pages: Page[], title: string) => Promise<FileOut>; rulesPdf: (p: Profile) => Promise<FileOut>; booksPdf: (p: Profile) => Promise<FileOut>; healthPdf: (s: State, p: Profile, days: string[], want: (c: CatId) => boolean, wem?: string) => Promise<FileOut>; auditPdf: (o?: { name?: string; day?: string; answers?: (number | null)[] }) => Promise<FileOut> }
+export interface Maker { pagesPdf: (p: Profile, pages: Page[], title: string) => Promise<FileOut>; rulesPdf: (p: Profile) => Promise<FileOut>; booksPdf: (p: Profile) => Promise<FileOut>; healthPdf: (s: State, p: Profile, days: string[], want: (c: CatId) => boolean, wem?: string) => Promise<FileOut>; planPdf: (p: Profile, plan: string, span: PrintSpan, days: string[]) => Promise<FileOut>; auditPdf: (o?: { name?: string; day?: string; answers?: (number | null)[] }) => Promise<FileOut> }
 
 /** Zeichen, die Open Sans nicht hat, als Bild (Emoji, andere Schriften) */
 function draw(ch: string, bold: boolean): Glyph | null {
@@ -23,11 +24,11 @@ function draw(ch: string, bold: boolean): Glyph | null {
 let ready: Promise<Maker> | null = null;
 function maker(): Promise<Maker> {
   ready ??= (async () => {
-    const [R, F, a, b] = await Promise.all([import('../model/report'), import('../model/pdf'), import('../../../src/assets/fonts/OpenSans-Regular.woff?url'), import('../../../src/assets/fonts/OpenSans-Bold.woff?url')]);
+    const [R, L, F, a, b] = await Promise.all([import('../model/report'), import('../model/planPrint'), import('../model/pdf'), import('../../../src/assets/fonts/OpenSans-Regular.woff?url'), import('../../../src/assets/fonts/OpenSans-Bold.woff?url')]);
     const load = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return F.readFont(await r.arrayBuffer()); };
     const kit = { fonts: [await load(a.default), await load(b.default)] as [Awaited<ReturnType<typeof F.readFont>>, Awaited<ReturnType<typeof F.readFont>>], draw };
     const wrap = async (x: Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> }>) => { const o = await x; return { name: o.name, blob: new Blob([o.bytes], { type: 'application/pdf' }) }; };
-    return { pagesPdf: (p, l, t) => wrap(R.pagesPdf(kit, p, l, t)), rulesPdf: (p) => wrap(R.rulesPdf(kit, p)), booksPdf: (p) => wrap(R.booksPdf(kit, p)), healthPdf: (s, p, d, w, wem) => wrap(R.healthPdf(kit, s, p, d, w, wem)), auditPdf: (o) => wrap(R.auditPdf(kit, o)) } satisfies Maker;
+    return { pagesPdf: (p, l, t) => wrap(R.pagesPdf(kit, p, l, t)), rulesPdf: (p) => wrap(R.rulesPdf(kit, p)), booksPdf: (p) => wrap(R.booksPdf(kit, p)), healthPdf: (s, p, d, w, wem) => wrap(R.healthPdf(kit, s, p, d, w, wem)), planPdf: (p, i, s, d) => wrap(L.planPdf(kit, p, i, s, d)), auditPdf: (o) => wrap(R.auditPdf(kit, o)) } satisfies Maker;
   })();
   ready.catch(() => { ready = null; });
   return ready;

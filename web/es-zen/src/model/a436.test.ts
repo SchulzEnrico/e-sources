@@ -72,6 +72,6 @@ describe('A436 Gestaltung (Enrico 08:13 und 08:23)', () => {
   });
   it('„Oft genutzt“: Farbe nur als Streifen links bei Medikamenten', () => {
     expect(often).not.toContain('AREA_COLOR'); expect(often).not.toContain('tile--red');
-    expect(css).toMatch(/\.often__tile\.often__tile--med \{ border-left: 6px solid var\(--med\); \}/); expect(css).not.toContain('var(--area)');
+    expect(css).toMatch(/\.tile--med::before, \.often__tile--med::before \{[^}]*background: var\(--med\)/); expect(css).not.toContain('tile--red'); /* A449: derselbe Balken auf beiden */ expect(css).not.toContain('var(--area)');
   });
 });

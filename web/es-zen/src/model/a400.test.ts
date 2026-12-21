@@ -20,7 +20,7 @@ describe('A400 Seite „Training“ (Enrico 19.12. 18:32)', () => {
     expect(train).toContain('export function TrainPage(');
     expect(train).toContain('<PlanGrid profile={p} plan={shown.id} onSession={props.onSession} />'); // A413: Tag antippen ändert das Training
     expect(train).not.toContain('function TrainTable(');
-    expect(train).toMatch(/export type TrainView = \{ k: 'edit'; plan: string \} \| \{ k: 'today'; plan: string; session\?: T\.Session \} \| \{ k: 'take' \};/);
+    expect(train).toMatch(/export type TrainView = \{ k: 'edit'; plan: string \} \| \{ k: 'today'; plan: string; session\?: T\.Session \} \| \{ k: 'take' \} \|/);
     expect(train).toContain('onDone={(plan) => props.onPage(plan)}');
     // leere Pläne erst wegräumen, wenn kein Fenster offen ist – sonst verschwände ein frisch angelegter Plan sofort
     expect(train).toMatch(/if \(!props\.busy\) for \(const x of T\.emptyPlans\(p\)\)/);

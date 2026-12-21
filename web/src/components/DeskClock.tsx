@@ -25,6 +25,7 @@ import * as Ps from '../workspace/persons';
 import { TIME_TEXT } from '../workspace/terms';
 import type { StampKind } from '../workspace/types';
 import { ModeWheel } from './ModeWheel';
+import { Flap } from './Flap';
 import { Icon } from './Icon';
 import { useNoticeTimer } from './useNoticeTimer';
 
@@ -83,28 +84,6 @@ function DateFlaps({ d, day, dat }: { d: Date; day: boolean; dat: boolean }) {
 }
 const monthName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric' });
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-
-/** Eine Klapptafel: neue Ziffer steht, die alte klappt als obere Hälfte herunter (U3). */
-function Flap({ ch, cls }: { ch: string; cls?: string }) {
-  const prev = useRef(ch);
-  const [old, setOld] = useState<string | null>(null);
-  useEffect(() => {
-    if (prev.current !== ch) {
-      setOld(prev.current);
-      prev.current = ch;
-    }
-  }, [ch]);
-  return (
-    <span className={cls ? `flip ${cls}` : 'flip'}>
-      <span className="flip__face">{ch}</span>
-      {old !== null && (
-        <span key={`${old}>${ch}`} className="flip__fold" onAnimationEnd={() => setOld(null)}>
-          {old}
-        </span>
-      )}
-    </span>
-  );
-}
 
 /** Fortschritt des vordersten Timers (0–1) für den Balken unter der Uhr (U5). */
 function runOf(s: ReturnType<typeof useFocusTimer>, now: number): { p: number; pause: boolean; name: string } | null {

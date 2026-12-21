@@ -561,7 +561,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .ttable--take input.ttable__day { min-width: 150px; font-weight: 700; } /* A395: Tag je Spalte änderbar */
 .ttable--take .take__ok { min-height: 44px; min-width: 150px; white-space: nowrap; } /* A395: erledigt als Knopf */
 /* A395: „Training heute“ direkt unter „Bewegung“; Kurve unter der Übung */ .add--now { width: 100%; margin: 4px 0 14px; border: 1px solid var(--accent-ink); } .ttable tbody tr.ttable__curve td { padding: 6px 0 10px; text-align: left; white-space: normal; background: var(--bg); } .ttable__curvein { position: sticky; left: 0; width: min(340px, 70vw); padding: 0 10px; text-align: left; font-size: 14px; } .ttable__curvein .excurve .chart { margin: 0; }
-/* A395 (Enrico 16:06): Tabelle wie das Blatt – Tage bleiben oben stehen und heben sich in der Akzentfarbe von den Werten ab; Rad auf dem letzten Wert noch blass */ .ttable__wrap--tall { max-height: min(68vh, 620px); overflow: auto; } .ttable--plan thead th { position: sticky; top: 0; z-index: 3; background-color: var(--bg); color: var(--accent-ink); box-shadow: inset 0 -1px 0 var(--line); } .ttable--plan thead th:first-child { left: 0; z-index: 4; color: var(--text); } .ttable--plan tfoot th { color: var(--accent-ink); } .today__wheels.is-pending { opacity: 0.6; } .today__pending { margin: 4px 0 0; }
+/* A395 (Enrico 16:06): Tabelle wie das Blatt – Tage bleiben oben stehen und heben sich in der Akzentfarbe von den Werten ab; Rad auf dem letzten Wert noch blass */ .ttable__wrap--tall { max-height: min(68vh, 620px); overflow: auto; } .ttable--plan thead th { position: sticky; top: 0; z-index: 3; background-color: var(--bg); color: var(--accent-ink); box-shadow: inset 0 -1px 0 var(--line); } .ttable--plan thead th:first-child { left: 0; z-index: 4; color: var(--text); } .ttable--plan tfoot th { color: var(--accent-ink); } .today__wheels.is-pending > .wheel { opacity: 0.6; } .today__pending { margin: 4px 0 0; }
 /* A395 (Enrico 16:17 „die Anzeige ist viel zu groß“): Kurve in der Tabelle klein und ganz im sichtbaren Teil */ .ttable__curvein .plot__in { height: 104px; } .ttable__curvein .chart figcaption { font-size: 14px; margin-bottom: 4px; } .ttable__curvein .chart > .hint { margin: 0 0 12px; } .ttable__curvein figcaption, .ttable__curvein .hint { white-space: normal; text-align: left; }
 /* A395 (Enrico 16:28, iPhone: „Auf dem Telefon passen die Buttons nicht“): vier Seiten-Knöpfe in einer Reihe – gleich breit, auf schmalen Bildschirmen ohne Symbol und mit kleinerer Schrift */ .mains__all button { flex: 1 1 0; min-width: 0; white-space: nowrap; } @media (max-width: 520px) { .mains__all { gap: 4px; } .mains__all button { font-size: 13.5px; padding: 2px 3px; letter-spacing: -0.01em; } .mains__all button .icon { display: none; } } @media (max-width: 340px) { .mains__all button { font-size: 12px; } }
 /* A395 (Enrico 16:39): Zeitraum-Rad links, Seiten-Rad rechts; Strichcode als Kachel-Knopf; Synchronisieren und Health im Menü */ .mains__row { display: flex; gap: 10px; align-items: center; justify-content: flex-end; } .mains__row > div { flex: 1 1 0; min-width: 0; } .mains__row .dial { margin: 0; } .mains__pages { order: 2; } .mains__span { order: 1; } .tile--code { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; } .menu__top { display: grid; gap: 8px; margin-bottom: 14px; } .menu__top .syncbar { margin: 0; }
@@ -582,14 +582,10 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* A403: Unterzeile auf Medikamenten-Kacheln (Art) als eigene, leise Zeile – vorher klebte sie an der Stärke („mgSchlaf-“) */
 .tile .tile__sub { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; font-weight: 400; }
 /* A404 (Enrico 19.12. 20:04): Medikamenten-Kacheln ohne Art, mit eigener Akzentfarbe und „Wofür“ – die Farbe sagt nichts über das Mittel */
-.tile--med { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 2px solid var(--med, transparent); }
-/* A410 (Enrico 20.12. 08:05 „nicht rot genug“) → A411 (Enrico 08:50 „viel zu rot … gerne einen dunkelroten Schatten nach innen oder einen allgemein dunkelroten Ton … bloß nicht so ein Alarmbutton“):
-   abhängig machende Arten (RED_GROUPS) mit dunkelrotem Ton und dunkelrotem Schatten nach innen, Rahmen in ihrem Rot; ohne Verlauf, Schrift bleibt --text */
-/* A422 (Enrico 20.12. 17:17 „Mach die Füllfarbe von den Schlafmitteln dunkler rot“): Fläche 13 % statt 22 %, Grund fast schwarz */
-.tile--med.tile--red { border-width: 2px; background: color-mix(in srgb, var(--med) 13%, #0c0304); box-shadow: inset 0 0 16px 2px color-mix(in srgb, var(--med) 30%, #000); }
-.tile--med.tile--red:active { background: color-mix(in srgb, var(--med) 19%, #0c0304); }
-[data-theme="light"] .tile--med.tile--red { background: color-mix(in srgb, var(--med) 14%, var(--key-b)); box-shadow: inset 0 0 14px 1px color-mix(in srgb, var(--med) 38%, transparent); }
-[data-theme="light"] .tile--med.tile--red:active { background: color-mix(in srgb, var(--med) 20%, var(--well-b)); }
+.tile--med { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+/* A449 (Enrico 21.12. „Nur ein Streifen links“): derselbe Balken wie in Bericht und Überblick (`.medbar`) statt Rahmen und roter Fläche (A404–A422), auch in „Oft genutzt“ */
+.tile--med { padding: 8px 4px 8px 12px; /* zusammen so schmal wie vorher Rand und Rahmen, sonst fiele am iPhone eine Spalte weg */ } .often__row--tile .often__tile--med, .often__tile.often__tile--med { padding-left: 24px; }
+.tile--med::before, .often__tile--med::before { content: ''; position: absolute; left: 5px; top: 14px; bottom: 14px; width: 5px; border-radius: 3px; background: var(--med); box-shadow: inset 0 0 0 1px rgb(70 74 84 / 55%); }
 .tile--med .tile__name { display: block; overflow-wrap: break-word; } /* A406: „Magne-sium“ statt „Magnesiu|m“ in 390 px – eigener Block, Lehre 213 gilt nicht */
 .tile--med .tile__fuer { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.25; overflow-wrap: break-word; } /* A405: eigener Block, deutsche Silbentrennung statt Bruch mitten im Wort */
 .order__med { flex-wrap: wrap; } .order li.order__med > span:nth-child(2) { flex: 1; min-width: 0; }
@@ -808,7 +804,6 @@ select option { background-color: var(--well-b); color: var(--text); }
 .often__row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, 44px); align-items: center; gap: 6px; }
 .often__row--pin { grid-template-columns: minmax(0, 1fr) 44px; }
 .often__tile { min-height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 12px; text-align: left; }
-.often__tile.often__tile--med { border-left: 6px solid var(--med); }
 .often__area { color: var(--muted); font-size: 12px; font-weight: 400; }
 .round.is-on, .often__act.is-on { color: var(--on-accent); background: rgb(var(--accent-rgb)); }
 .round.is-on .icon { color: var(--on-accent); }
@@ -937,7 +932,7 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 /* A436: Name am Ring dunkler bzw. heller als der Ring selbst – auf der eingesenkten Fläche sonst nur 3,3 : 1 */
 .soll__name { color: color-mix(in srgb, var(--c) 72%, var(--strong)); } [data-theme='light'] .soll__name { color: color-mix(in srgb, var(--c) 68%, #000); }
 /* „Oft genutzt“ (Enrico 08:23 „maximal bunt … nicht so gut“): neutral, nur Medikamente mit Farbstreifen; der Text beginnt überall an derselben Stelle, zweizeilige Namen kleben nicht am Rand */
-.often__row--tile .often__tile { padding: 8px 12px 8px 16px; background-origin: border-box; } .often__row--tile .often__tile--med { padding-left: 11px; }
+.often__row--tile .often__tile { padding: 8px 12px 8px 16px; background-origin: border-box; }
 /* Beschriftung der Ringe in der hellen Ansicht: auf der Mulde lesbar (≥ 4,5 : 1) */
 [data-theme='light'] .soll__name { color: color-mix(in srgb, var(--c) 72%, #000); } :root:not([data-theme='light']) .soll--free .soll__name { color: color-mix(in srgb, var(--c) 70%, #fff); }
 /* A437 (Enrico 21.12. 09:24): Bericht je Arzt, Praxis oder Institut */
@@ -980,3 +975,30 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 .totop__do.round { width: 48px; height: 48px; background: var(--key); border: 1px solid transparent; box-shadow: var(--key-lift); } .totop--sheet .totop__do.round { position: absolute; right: 14px; bottom: 12px; } .totop__do .icon { transform: rotate(90deg); }
 @media print { .totop { display: none; } }
 .sheet__body:has(+ .totop--sheet > button) { padding-bottom: 76px; } /* der Pfeil verdeckt nie den letzten Knopf */
+
+/* A449 (Enrico 21.12. 18:46/18:47): Training – jede Übung in einem eingesenkten Kasten, Name groß und orange (fest, nicht die Akzentfarbe: bei Silber wäre er grau), Kurve je Übung orange */
+:root { --train: #ff8f3a; } [data-theme='light'] { --train: #a84300; }
+.today__ex { padding: 0; border: 0; margin-top: 18px; } .today__ex.is-shut { padding: 0; }
+.today__box { --box: #050507; --rim: rgba(255, 255, 255, 0.16); padding: 14px 14px 16px; border-radius: 20px; background: var(--box); border: 1px solid; border-color: transparent transparent var(--rim) transparent; box-shadow: inset 6px 7px 14px rgba(0, 0, 0, 0.95), inset -3px -3px 9px rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.1); } [data-theme='light'] .today__box { --box: #d3d8e1; --rim: #fff; box-shadow: inset 6px 6px 12px rgba(100, 108, 132, 0.5), inset -4px -4px 9px rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(60, 64, 80, 0.14); }
+.today__ex { scroll-margin-top: 10px; } .today__box .today__wheels { grid-template-columns: repeat(auto-fill, minmax(min(100%, 124px), 1fr)); } .is-shut > .today__box { padding-block: 10px 12px; }
+.today__name b { color: var(--train); font-size: 22px; line-height: 1.25; overflow-wrap: break-word; } .is-shut .today__name b { font-size: 19px; }
+.today__ex > .ex__group { margin: 22px 4px 8px; }
+.excurve { --accent-ink: var(--train); --c: var(--train); }
+/* Räder gesperrt, bis man sie antippt: Wischen rollt die Liste */
+.is-locked .wheel__band { overflow: hidden; touch-action: pan-y; overscroll-behavior: auto; cursor: pointer; } .is-locked .wheel__item:not(.is-on) { opacity: 0.35; }
+.is-armed .wheel__win { box-shadow: var(--pressed), 0 0 0 3px var(--train); }
+/* Trainingsuhr mit den Klapptafeln aus E-Sources (dort App.css `.flip`) */
+.tclock { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--neu-bottom); }
+.tclock__time > span { display: inline-flex; align-items: center; gap: 3px; } .tclock__colon { font: 700 28px/1 ui-monospace, 'SF Mono', Menlo, monospace; padding: 0 1px; } .tclock:not(.is-on) .tclock__time { opacity: 0.45; }
+.tclock__side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 6px; font-size: 14px; } .tclock__side .btn { min-height: 48px; }
+.flip { position: relative; display: inline-block; width: 0.95em; height: 1.45em; font: 700 30px/1.45em ui-monospace, 'SF Mono', Menlo, monospace; text-align: center; color: #eef1f4; border-radius: 6px; perspective: 160px; background: linear-gradient(180deg, #2a2c2f 0%, #141518 49%, #000 50%, #08090a 100%) padding-box, linear-gradient(180deg, #8a9098 0%, #3b3f45 22%, #08090a 50%, #26292d 72%, #6c727a 100%) border-box; border: 1.5px solid transparent; box-shadow: 0 0 0 1px #000, 0 3px 5px -2px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+.flip::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0, 0, 0, 0.85); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); pointer-events: none; } .flip__face { display: block; }
+.flip__fold { position: absolute; inset: 0 0 50% 0; overflow: hidden; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #2a2c2f, #141518); transform-origin: 50% 100%; animation: clk-fold 0.4s ease-in forwards; backface-visibility: hidden; }
+@keyframes clk-fold { from { transform: rotateX(0deg); } to { transform: rotateX(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .flip__fold { display: none; } }
+.runpill { position: fixed; z-index: 21; left: 50%; bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 18px 6px 10px; border: 1px solid transparent; border-radius: 28px; background: var(--key); background-origin: border-box; box-shadow: var(--key-lift), 0 0 0 2px var(--train); color: var(--text); font-weight: 600; white-space: nowrap; } .runpill .flip { font-size: 24px; } .runpill .tclock__colon { font-size: 22px; }
+.app:has(.runpill) { padding-bottom: 88px; }
+@media (max-width: 420px) { .app:has(.runpill) .totop:not(.totop--sheet) { bottom: calc(max(14px, env(safe-area-inset-bottom) + 8px) + 68px); } }
+@media (max-width: 350px) { .tclock { padding-inline: 12px; gap: 4px 8px; } .tclock .flip { font-size: 23px; } .tclock .tclock__colon { font-size: 21px; } .runpill .flip { font-size: 21px; } }
+@media (forced-colors: active) { .flip, .today__box, .runpill, .is-armed .wheel__win { border: 1px solid CanvasText; } .flip { background: Canvas; color: CanvasText; } }
+@media print { .runpill, .tclock { display: none; } }

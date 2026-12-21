@@ -11,15 +11,15 @@ import { NOTHING, dayListOn, tonesOf, type CatId, type Chart, type Col, cutText,
 import { de } from './units';
 import { AIMS, ENERGY_ON, aimOf, inHalt } from './energy';
 
-const L = 51, R = W - 51, TOP = 64, END = H - 62;
-const INK: Rgb = [0.1, 0.1, 0.12], SOFT: Rgb = [0.35, 0.36, 0.4], LINE: Rgb = [0.78, 0.79, 0.82], GREY: Rgb = [0.945, 0.948, 0.956];
+export const L = 51, R = W - 51, TOP = 64, END = H - 62;
+export const INK: Rgb = [0.1, 0.1, 0.12], SOFT: Rgb = [0.35, 0.36, 0.4], LINE: Rgb = [0.78, 0.79, 0.82], GREY: Rgb = [0.945, 0.948, 0.956];
 const dayLong = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
 export interface Kit { fonts: [Font, Font]; draw?: DrawGlyph; now?: Date }
 export interface Out { name: string; bytes: Uint8Array<ArrayBuffer> }
 /** Farbe der Grafiken: Akzent des Profils, für Papier notfalls abgedunkelt */
 export function paperAccent(hex: string): Rgb { let c = rgb(hex); const lum = (x: Rgb) => { const f = x.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * f[0]! + 0.7152 * f[1]! + 0.0722 * f[2]!; }; while (1.05 / (lum(c) + 0.05) < 3.2) c = c.map((v) => v * 0.94) as Rgb; return c; }
 
-class Doc {
+export class Doc {
   pdf: Pdf; y = TOP;
   constructor(kit: Kit, readonly accent: Rgb) { this.pdf = new Pdf(kit.fonts, kit.draw); this.pdf.addPage(); }
   page() { this.pdf.addPage(); this.y = TOP; }
@@ -139,8 +139,8 @@ export function scale(c: Pick<Chart, 'kind' | 'values'>): { lo: number; hi: numb
   return { lo, hi, marks: Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => +(lo + i * step).toFixed(4)) };
 }
 
-const safe = (s: string) => s.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'ES-zen';
-const stampOf = (d: Date) => `${D.dayKey(d).split('-').reverse().join('.')}, ${D.clock(d)} Uhr`;
+export const safe = (s: string) => s.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'ES-zen';
+export const stampOf = (d: Date) => `${D.dayKey(d).split('-').reverse().join('.')}, ${D.clock(d)} Uhr`;
 const GAP = /^(Medikamente ohne Eintrag|Ohne Eintrag):/;
 const sectionOut = (doc: Doc, x: Section, days: string[]) => {
   if (x.empty) { doc.head(x.name, 60); for (const f of x.facts) doc.para(f, 10.5, SOFT); doc.gap(4); return; } // A372: gewählt, nichts eingetragen

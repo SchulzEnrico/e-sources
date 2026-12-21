@@ -21,7 +21,7 @@ export interface Row { key: string; kind: Kind; /** wie bisher eingetragen */ na
 type Foods = Pick<State, 'foods'>;
 
 // ---------------------------------------------------------------- Namen vergleichen
-const low = (s: string): string => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
+export const low = (s: string): string => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
 const same = (a: unknown, b: unknown): boolean => stable(a) === stable(b);
 const stable = (x: unknown): string => (Array.isArray(x) ? `[${x.map(stable).join()}]` : x && typeof x === 'object' ? `{${Object.entries(x).filter(([k, v]) => v !== undefined && k !== 'changed').sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}:${stable(v)}`).join()}}` : JSON.stringify(x) ?? '');
 const SKIP = new Set(['g', 'l', 'mit', 'und', 'aus', 'ohne', 'der', 'die', 'das', 'ml', 'mg', 'kg', 'im', 'in', 'zu', 'von']);
@@ -47,7 +47,7 @@ const dayList = (l: { day: string }[]): string[] => [...new Set(l.map((x) => x.d
 
 // ---------------------------------------------------------------- Essen, Trinken, Bewegung
 /** Neueste Fassung eines eigenen Produkts */
-function newest(s: Foods, ref: string | undefined): string | undefined { let r = ref; const seen = new Set<string>(); for (;;) { const f = r && !seen.has(r) ? s.foods.find((x) => x.id === r) : undefined; if (!f?.next) return r; seen.add(r!); r = f.next; } }
+export function newest(s: Foods, ref: string | undefined): string | undefined { let r = ref; const seen = new Set<string>(); for (;;) { const f = r && !seen.has(r) ? s.foods.find((x) => x.id === r) : undefined; if (!f?.next) return r; seen.add(r!); r = f.next; } }
 const CATS = ['essen', 'trinken', 'bewegung'];
 function ownTile(s: Foods, p: Profile, e: Entry): Tile | undefined {
   const l = p.tiles.filter((t) => t.cat === e.cat); const r = newest(s, e.ref);
@@ -75,7 +75,7 @@ export function toTile(s: Foods, e: Entry, t: Tile, dish: boolean): Entry | null
   return q;
 }
 /** A442: „Kaffee, schwarz“ aus der Liste, die Kachel heißt heute „Kaffee mit Oatly“ und bringt die Milch mit – an dem Tag steht aber nichts unter „Dazu“. Das kann wirklich schwarzer Kaffee gewesen sein, also fragen */
-const bare = (e: Entry, t: Tile | undefined): boolean => !!t?.use?.adds?.length && !e.adds?.length && !!e.ref && e.ref === t.ref && !!poolById(e.ref) && low(e.name) !== low(t.name);
+export const bare = (e: Entry, t: Tile | undefined): boolean => !!t?.use?.adds?.length && !e.adds?.length && !!e.ref && e.ref === t.ref && !!poolById(e.ref) && low(e.name) !== low(t.name);
 /** A443: Umgekehrt steht hier schon der Name der Kachel („Kaffee mit Oatly“), aber nichts unter „Dazu“. So hat A441 schwarzen Kaffee hinterlassen (ohne Rückfrage umbenannt); Name und Nährwerte passen nicht zusammen. Welcher es war, weiß nur, wer ihn getrunken hat */
 const hollow = (e: Entry, t: Tile | undefined): boolean => !!t?.use?.adds?.length && !e.adds?.length && !!e.ref && e.ref === t.ref && low(e.name) === low(t.name) && !!poolById(e.ref) && low(poolById(e.ref)!.name) !== low(t.name);
 const entryKey = (e: Entry): string => `e|${e.cat}|${e.ref ?? ''}|${low(e.name)}`;
@@ -146,11 +146,11 @@ function habitRows(p: Profile): Row[] {
 
 // ---------------------------------------------------------------- Medikamente
 interface MedGoal { key: string; group: string; name: string; str?: string; dose?: string; rx?: true; wirks?: M.Wirk[] }
-const medGoals = (p: Profile): MedGoal[] => [...M.tilesOfMeds(p).map((t) => ({ key: `m:${t.id}`, group: t.group as string, name: t.name, str: t.str, dose: t.dose, rx: t.rx, wirks: t.wirks })), ...M.medsOf(p).map((m) => ({ key: `p:${m.id}`, group: (m.group ?? 'med') as string, name: m.name, str: m.strength, dose: m.dose, wirks: m.wirks }))];
+export const medGoals = (p: Profile): MedGoal[] => [...M.tilesOfMeds(p).map((t) => ({ key: `m:${t.id}`, group: t.group as string, name: t.name, str: t.str, dose: t.dose, rx: t.rx, wirks: t.wirks })), ...M.medsOf(p).map((m) => ({ key: `p:${m.id}`, group: (m.group ?? 'med') as string, name: m.name, str: m.strength, dose: m.dose, wirks: m.wirks }))];
 const medTitle = (x: { name: string; str?: string }): string => M.onceTitle(x);
 type Taken = { group: string; name: string; str?: string; dose?: string; rx?: true; wirks?: M.Wirk[] };
 const strOf = (x: Taken | MedGoal): string => S.strKey(S.partsOf(x.name, x.str, x.group).str);
-const alike = (a: string, b: string): boolean => a === b || ((/^[\d.]+$/.test(a) || /^[\d.]+$/.test(b)) && parseFloat(a) === parseFloat(b) && !/[+/]/.test(a + b));
+export const alike = (a: string, b: string): boolean => a === b || ((/^[\d.]+$/.test(a) || /^[\d.]+$/.test(b)) && parseFloat(a) === parseFloat(b) && !/[+/]/.test(a + b));
 export function toMed<T extends Taken>(x: T, t: MedGoal): T {
   const was = S.partsOf(x.name, x.str, x.group); const now = S.partsOf(t.name, t.str, t.group); const inName = !t.str && !!now.str;
   const q: T = { ...x, group: M.MED_GROUPS.some((g) => g.id === t.group) ? t.group : x.group, name: t.name, str: t.str ?? (inName ? undefined : was.str || undefined) };
@@ -158,7 +158,7 @@ export function toMed<T extends Taken>(x: T, t: MedGoal): T {
   const d = x.dose?.trim(); if (t.dose && (!d || (/^[\d.,]+$/.test(d) && d.replace(',', '.') === /^[\d.,]+/.exec(t.dose)?.[0].replace(',', '.')))) q.dose = t.dose;
   if (t.rx) q.rx = true; if (t.wirks?.length && x.wirks) q.wirks = t.wirks; if (!q.str) delete q.str; return q;
 }
-const oldMeds = (p: Profile): H.Habit[] => (H.agreed(p) ? (p.habits ?? []).filter((h) => isMed(h.group)) : []);
+export const oldMeds = (p: Profile): H.Habit[] => (H.agreed(p) ? (p.habits ?? []).filter((h) => isMed(h.group)) : []);
 const medKey = (p: Profile, x: Taken): string => `m|${S.goalOf(S.samesOf(p), S.nameKey(x.name, x.group, x.str)).key}|${S.nameKey(x.name, x.group, x.str)}|${strOf(x)}`;
 const habitMed = (h: H.Habit, t: MedGoal): H.Habit => { const q = toMed(h as Taken, t) as H.Habit; return isMed(q.group) ? q : { ...q, group: h.group }; };
 function medRows(p: Profile): Row[] {

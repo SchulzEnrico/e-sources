@@ -21,6 +21,7 @@ import * as H from '../model/habits';
 import { MixNote, Src, useMixUses, useUses } from './Habits';
 import { MedsPart, useNote } from './Meds';
 import { APPLY, ApplyChanges } from './Apply';
+import { useRenamed } from './Renamed';
 import { Sheet } from './Sheet';
 import { MedAbout } from './MedAbout';
 import { askSame } from '../model/medSame';
@@ -83,14 +84,14 @@ const srcLong = (f: NonNullable<M.MedInfo['fuer']>): string => FUER_SRC.find((y)
  * Akzentfarbe ihrer Art (`tileColors`, A405) und „Wofür“ nur aus deinen Angaben mit Quelle (`fuerOf`). Die Art steht weiter im Vorlesetext.
  */
 function MedTile(props: { profile: D.Profile; colors: Map<string, string>; x: { id: string; group: string; name: string; str?: string; fuer?: M.MedInfo['fuer'] }; fb?: string; /** A425 (O8) */ pin?: string; onClick: () => void }) {
-  // A410 (Enrico 20.12. 08:05 „die Schlafmittel sind mir weiterhin nicht rot genug“): abhängig machende Arten tönen die ganze Kachel (`tile--red`), nicht nur den Rahmen
+  // A449 (Enrico 21.12. „Nur ein Streifen links“): Farbe der Art nur als Balken wie in Bericht und Überblick, ohne Rahmen und ohne rote Fläche (A410–A422)
   // A409 (Enrico 20.12. 07:58 „Diese Angaben sollen nicht auf der Kachel zu sehen sein. Immer erst wenn man die Kachel öffnet“): nur Name und Stärke
   const { x } = props; const c = props.colors.get(x.id) ?? M.groupColor(x.group);
   const pinned = !!props.pin && O.isPinned(props.profile, props.pin); const label = `${M.onceTitle(x)}, ${groupName(x.group)}${pinSay(pinned)}`;
   /** A421: gibt es den Namen zweimal (z. B. Ibuprofen 400 und 600), bleibt die Stärke stehen, sonst wären die Kacheln nicht zu unterscheiden */
   const key = x.name.trim().toLocaleLowerCase('de'); const twin = !!x.str && [...M.tilesOfMeds(props.profile), ...M.medsOf(props.profile)].filter((y) => y.name.trim().toLocaleLowerCase('de') === key).length > 1;
   return (
-    <button type="button" className={`tile tile--med${M.RED_GROUPS.includes(x.group as M.MedGroup) ? ' tile--red' : ''}`} style={c ? ({ '--med': c } as React.CSSProperties) : undefined} aria-label={label} data-fb={props.fb ?? 'Eigene Kachel Medikament'} onClick={props.onClick}>
+    <button type="button" className="tile tile--med" style={c ? ({ '--med': c } as React.CSSProperties) : undefined} aria-label={label} data-fb={props.fb ?? 'Eigene Kachel Medikament'} onClick={props.onClick}>
       {/* A421 (Enrico 16:57 „Schreib mal die Wirkstoffmengen nicht mit auf die Kacheln“): nur der Name; die Stärke steht im Vorlesetext und im geöffneten Fenster */}
       <span className="tile__name">{twin ? tileTitle(x) : x.name}</span><PinMark on={pinned} />
     </button>
@@ -119,7 +120,7 @@ function FuerField(props: { id: string; text: string; src: FuerSrc | ''; onText:
  * A404: „Wofür“ an einer vorhandenen Kachel nachtragen oder ändern – direkt in der Liste „Deine Kacheln“.
  * A406 (Enrico 20.12. 06:13 „Es fehlt ein Button, für Einstellungen übernehmen“): auch Art, Name und Stärke; alles mit „Übernehmen“.
  */
-function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: string) => void }) {
+function TileFuer(props: { profile: D.Profile; x: M.OnceTile; /** A449 */ onRenamed: (old: { name: string; group: string; str?: string }) => void; onDone: (said: string) => void }) {
   const { x } = props; const f = M.fuerOf(props.profile, x); const [text, setText] = useState(f?.text ?? ''); const [src, setSrc] = useState<FuerSrc | ''>(f?.src ?? '');
   const [group, setGroup] = useState<M.MedGroup>(x.group); const [name, setName] = useState(x.name); const [str, setStr] = useState(x.str ?? ''); const [err, setErr] = useState('');
   // A421: Stärke nur noch bei den Wirkstoffen; eine nicht lesbare alte Angabe bleibt als Feld
@@ -132,6 +133,7 @@ function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: str
     edit(props.profile.id, (y) => { const r = art ? M.editOnceTile(y, x.id, { group, name, str: strNow, wirks: M.cleanWirks(wirks) ?? [] }) : y; if (r === 'twin') { twin = true; return y; } if (art && r === y) { miss = true; return y; } return M.setTileFuer(askSame(r, x, { name, group, str: strNow }), x.id, text.trim() ? { text, src: src || 'selbst' } : undefined); });
     if (twin) { setErr(`${M.onceTitle({ name: name.trim(), str: strNow })} gibt es schon als Kachel.`); return; }
     if (miss) { setErr('Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'); return; } // A407: nie „geändert ✓“ ohne Änderung
+    if (name.trim() !== x.name) props.onRenamed({ name: x.name, group: x.group, ...(x.str ? { str: x.str } : {}) });
     props.onDone(art ? 'Kachel geändert ✓' : text.trim() ? 'Indikation gespeichert ✓' : f ? 'Indikation entfernt' : 'Nichts geändert');
   };
   return (
@@ -150,7 +152,7 @@ function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: str
 function MedOwnTile(props: { profile: D.Profile }) {
   const p = props.profile; const [group, setGroup] = useState<M.MedGroup>('med'); const [name, setName] = useState(''); const [str, setStr] = useState(''); /* A421 (Enrico 16:37 „Ich will ein Schmerzmittel anlegen. Kann da aber die Stärke und den Wirkstoff nicht eingeben“): Wirkstoffe mit Stärke beim Anlegen */ const [wirks, setWirks] = useState<M.Wirk[]>([]); const strNow = M.strOfWirks(M.cleanWirks(wirks)) || str.trim(); const [said, setSaid] = useState(''); const [fuer, setFuer] = useState(''); const [fuerSrc, setFuerSrc] = useState<FuerSrc | ''>(''); const [open, setOpen] = useState('');
   const [gone, setGone] = useState<M.OnceTile | null>(null); const [at, setAt] = useState<{ id: string; text: string } | null>(null); const t = useRef(0); const t2 = useRef(0); useEffect(() => () => window.clearTimeout(t2.current), []); useEffect(() => () => window.clearTimeout(t.current), []);
-  const own = M.tilesOfMeds(p); const colors = M.tileColors(p);
+  const own = M.tilesOfMeds(p); const colors = M.tileColors(p); const ren = useRenamed(p.id, '.owntile [data-pen]');
   /** A403: gibt es diese Kachel (Art, Name mit Stärke) schon? Dann nicht still nichts tun, sondern es sagen */
   const twin = !!name.trim() && own.some((x) => x.group === group && M.onceTitle(x).toLocaleLowerCase('de') === M.onceTitle({ name: name.trim(), str: strNow }).toLocaleLowerCase('de'));
   const flash = (x: string) => { setSaid(x); window.clearTimeout(t.current); t.current = window.setTimeout(() => { setSaid(''); setGone(null); }, 2000); };
@@ -176,8 +178,9 @@ function MedOwnTile(props: { profile: D.Profile }) {
         <span>{M.onceTitle(x)}<small className="tile__sub">{groupName(x.group)}</small>{f ? <small className="tile__sub">Indikation ({srcLong(f)}): {f.text}</small> : <small className="tile__sub soft">Indikation: noch nichts eingetragen</small>}</span>
         <button type="button" className="round" data-pen={x.id} aria-expanded={open === x.id} aria-label={`Kachel ${M.onceTitle(x)} ändern: Art, Name, Stärke, Indikation`} title="Kachel ändern: Art, Name, Stärke, Indikation" onClick={() => setOpen(open === x.id ? '' : x.id)}><Icon name="pen" size={18} /></button>
         <button type="button" className="round" aria-label={`Kachel ${M.onceTitle(x)} entfernen`} title="Kachel entfernen, die Einträge bleiben" onClick={() => drop(x)}><Icon name="trash" size={18} /></button>
-        {open === x.id && <TileFuer profile={p} x={x} onDone={(said) => { setOpen(''); setAt({ id: x.id, text: said }); window.clearTimeout(t2.current); t2.current = window.setTimeout(() => setAt(null), 2000); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pen="${x.id}"]`)?.focus(), 0); }} />}
+        {open === x.id && <TileFuer profile={p} x={x} onRenamed={(old) => ren.ask('med', x.id, old)} onDone={(said) => { setOpen(''); setAt({ id: x.id, text: said }); window.clearTimeout(t2.current); t2.current = window.setTimeout(() => setAt(null), 2000); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pen="${x.id}"]`)?.focus(), 0); }} />}
         <span role="status" className="order__said">{at?.id === x.id ? at.text : ''}</span>
+        {ren.id === x.id && open !== x.id && ren.el}
       </li>; })}</ul></>}
     </details>
   );
@@ -265,15 +268,16 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const differs = (forTile || forPlan) && changed && !!name.trim();
   const planDose = forPlan && (strNow !== base.str || dose.trim() !== base.dose);
   const [artOpen, setArtOpen] = useState(!s0.group); // A408 (Enrico 07:16 „Der Bereich Was für ein Mittel, soll einklappbar sein“): zu, wenn die Art schon feststeht
+  const ren = useRenamed(p.id, ':is([aria-label="Kachel ändern"], [aria-label="Mittel im Plan ändern"]) .tileapply__go'); const asks = () => { if (name.trim() !== base.name && (forTile || forPlan)) ren.ask(forTile ? 'med' : 'plan', forTile ? seed!.kachel! : seed!.plan!, { name: base.name, group: base.group || group || 'med', ...(base.str ? { str: base.str } : {}) }); }; // A449
   // A409: Meldung und Rahmen kommen aus dem gemeinsamen Baustein `ApplyChanges` (ui/Apply.tsx)
   const apply = (): string => {
     if (!differs || !group) return 'Nichts geändert';
     const now = { group, name: name.trim(), str: strNow, dose: dose.trim(), rx, herst: herst.trim(), wirks: M.cleanWirks(wirks) ?? [] };
-    if (forPlan) { let hit = false; edit(p.id, (y) => { const r = M.editPlanMed(y, seed!.plan!, now, props.today); hit = r !== y; return hit ? askSame(r, { name: base.name, group: base.group || group, str: base.str }, now) : r; }); if (!hit) return 'Nicht übernommen: Mittel nicht gefunden. Bitte die Seite neu laden.'; setBase({ ...now, rx: base.rx, wirk: wirkNow }); return 'Im Plan übernommen ✓'; }
+    if (forPlan) { let hit = false; edit(p.id, (y) => { const r = M.editPlanMed(y, seed!.plan!, now, props.today); hit = r !== y; return hit ? askSame(r, { name: base.name, group: base.group || group, str: base.str }, now) : r; }); if (!hit) return 'Nicht übernommen: Mittel nicht gefunden. Bitte die Seite neu laden.'; asks(); setBase({ ...now, rx: base.rx, wirk: wirkNow }); return 'Im Plan übernommen ✓'; }
     let twin = false; let hit = false; edit(p.id, (y) => { const r = M.editOnceTile(y, seed!.kachel!, now); if (r === 'twin') { twin = true; return y; } hit = r !== y; return hit ? askSame(r, { name: base.name, group: base.group || group, str: base.str }, now) : r; });
     if (twin) return `${M.onceTitle({ name: name.trim(), str: strNow })} gibt es schon als Kachel`;
     if (!hit) return 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'; // A407: nie „geändert ✓“, wenn sich nichts geändert hat
-    setBase({ ...now, wirk: wirkNow }); return 'Kachel geändert ✓';
+    asks(); setBase({ ...now, wirk: wirkNow }); return 'Kachel geändert ✓';
   };
   const recent = useMemo(() => (group ? M.onceRecentOf(p, group) : []), [group, p.meds?.hidden, p.meds?.once, p.habits]); // eslint-disable-line react-hooks/exhaustive-deps
   const [gone, setGone] = useState(''); const goneT = useRef(0); useEffect(() => () => window.clearTimeout(goneT.current), []);
@@ -320,6 +324,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
         {planDose && <p className="hint hint--left" role="status">Eine andere Stärke oder Menge gilt ab heute – der bisherige Stand bleibt im Verlauf des Plans.</p>}
         {differs ? null : changed && !name.trim() ? <p className="hint hint--left" role="status">Bitte einen Namen eintragen.</p> : null}
       </ApplyChanges>}
+      {ren.el}
       {timed ? <><div className="wheels wheels--time"><Clock name="" value={time} onChange={setTime} /></div><p className="hint">Uhrzeit: {time} <button type="button" className="link" onClick={() => setTimed(false)}>ohne Uhrzeit</button></p></> : <p className="hint">Ohne Uhrzeit <button type="button" className="link" onClick={() => setTimed(true)}>Uhrzeit angeben</button></p>}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
       {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => M.dropOnce(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}

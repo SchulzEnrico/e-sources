@@ -8,6 +8,7 @@ import { current, update, useZen } from '../model/store';
 import { type Cat, UNITS, type Val, parseVal, showVal } from '../model/units';
 import { type ExtraDraft, ExtraFields, NutField } from './NutFields';
 import { ApplyChanges, focusApply } from './Apply';
+import { useRenamed } from './Renamed';
 import { Chips, Sheet } from './Sheet';
 
 export const PLAIN: Record<Cat, string[]> = { essen: ['st', 'sch', 'lo', 'hv', 'por', 'be', 'te', 'pk', 'g'], trinken: ['gl', 'ta', 'be', 'fl', 'do', 'pk', 'dr', 'ml'], bewegung: ['min', 'km', 'steps'], befinden: ['stufe'] };
@@ -144,13 +145,17 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   // A410: aus einer Vorlage (K4) erst rot, wenn wirklich etwas anders ist als beim Öffnen – vorher war der Knopf sofort rot umrandet
   const opened = useRef<D.Food | null>(null); if (!opened.current && now) opened.current = now;
   const differs = !!stored && !!now && (f ? !D.sameFood(now, f) : !D.sameFood(now, opened.current!));
-  const [warn, setWarn] = useState(false);
+  const [warn, setWarn] = useState(false); const ren = useRenamed(props.profile.id);
+  // A449: Kachel zu diesem Produkt vor und nach dem Übernehmen – heißt sie danach anders, fragt `ren` nach den früheren Einträgen
+  const tiles = () => current().profiles.find((x) => x.id === props.profile.id)?.tiles ?? [];
+  const asks = (was: D.Tile | undefined) => { const t = was && tiles().find((x) => x.id === was.id); if (was && t && t.name !== was.name) ren.ask('tile', t.id, { name: was.name }); };
   const apply = (): string => {
+    const was = tiles().find((x) => (f ? x.ref === f.id : x.id === props.swapOf));
     const food = build(); if (!food) return 'Bitte die markierten Felder prüfen.';
     setWarn(false);
-    if (!f) { update((s) => D.swapTile(D.putFood(s, food), props.profile.id, props.swapOf ?? '', food)); setCur(food); return 'Eigenes Produkt angelegt ✓'; }
+    if (!f) { update((s) => D.swapTile(D.putFood(s, food), props.profile.id, props.swapOf ?? '', food)); setCur(food); asks(was); return 'Eigenes Produkt angelegt ✓'; }
     let r = { id: food.id, fresh: false }; update((s) => { const x = D.reviseFood(s, food); r = x; return x.state; });
-    setCur(current().foods.find((x) => x.id === r.id) ?? food);
+    setCur(current().foods.find((x) => x.id === r.id) ?? food); asks(was);
     return r.fresh ? 'Ab heute neue Fassung ✓' : 'Produkt geändert ✓';
   };
   const leave = () => (props.onBack ?? props.onClose)();
@@ -195,6 +200,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
             hint={f ? 'Änderst du oben etwas, ist der Knopf rot umrandet. Steht das Produkt schon in Einträgen und ändern sich Werte, gilt das ab heute als neue Fassung: frühere Tage behalten ihre Werte.' : 'Das ist eine Kachel aus der Liste. „Änderungen übernehmen“ macht daraus dein eigenes Produkt an derselben Stelle, frühere Tage bleiben, wie sie waren.'}>
             {broken && <p className="hint hint--left" role="status">Bitte die markierten Felder prüfen, dann lässt es sich übernehmen.</p>}
           </ApplyChanges>
+          {ren.el}
           <button type="button" className="go" onClick={done}>Fertig</button>
         </> : <button className="go">{props.onMade ? (props.madeText ?? 'Anlegen und dazunehmen') : 'Anlegen und als Kachel zeigen'}</button>}
         {!stored && props.onEat && <button type="button" className="btn btn--wide" onClick={() => save(true)}><Icon name={props.cat === 'essen' ? 'catFood' : 'drop'} size={18} /> <span>Anlegen und gleich eintragen<small className="soft">Danach wählst du, wie viel du davon {props.cat === 'essen' ? 'gegessen' : 'getrunken'} hast</small></span></button>}

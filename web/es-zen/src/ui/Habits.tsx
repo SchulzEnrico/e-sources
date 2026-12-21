@@ -9,13 +9,14 @@ import { MEDS_PAGE, MOVE_GROUPS } from '../model/meds';
 export const habitGroup = (g: string): boolean => !MEDS_PAGE || !MOVE_GROUPS.includes(g);
 import * as H from '../model/habits';
 import * as T from '../model/screen';
-import { update } from '../model/store';
+import { current, update } from '../model/store';
 import { connOf, wipeHabits } from '../model/sync';
 import { de, range, typedNumber } from '../model/units';
 import { Clock } from './EntrySheet';
 import { GrowText } from './GrowText';
 import type { Ask } from './Screen';
 import { ApplyChanges } from './Apply';
+import { useRenamed } from './Renamed';
 import { Chips, Sheet } from './Sheet';
 import { Wheel } from './Wheel';
 import { isGuest } from '../model/keep';
@@ -131,17 +132,21 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   const [kBase, setKBase] = useState(() => JSON.stringify({ name: title, ...(isAlk && first.ml && first.vol ? { ml: first.ml, vol: first.vol } : {}), ...(koff && first.mg ? { mg: first.mg } : {}), ...(isCan ? { weed: weedOut(weedIn(x ?? p.habitSet?.weed ?? {})).v } : {}) }));
   const kDiffers = !!kName.trim() && sizeNow !== null && !(isCan && wv.bad) && JSON.stringify(kNow) !== kBase;
   const kWhat = isAlk ? 'Name, Größe oder Stärke' : koff ? 'Name oder Koffein' : isCan ? 'Name, Menge oder Gehalt' : 'den Namen';
+  // A449: Eine vorgegebene Kachel bekommt beim ersten Ändern eine neue Kennung – ein zweites Ändern im selben Fenster fand sie nicht mehr. `label`: Name, unter dem danach eingetragen wird
+  const [tid, setTid] = useState(tile.id); const [label, setLabel] = useState(''); const ren = useRenamed(p.id);
   const applyTile = (): string => {
     if (!kDiffers) return 'Nichts geändert';
-    let hit = false; edit(p.id, (y) => { let r = H.editHabitTile(y, tile.id, { name: kName, ...(sizeNow ?? {}) }); if (isCan) r = H.editSet(r, { weed: Object.keys(wv.v).length ? wv.v : undefined }); hit = r !== y; return r; });
+    const i = H.tilesOf(p).findIndex((t) => t.id === tid); const was = (JSON.parse(kBase) as { name: string }).name;
+    let hit = false; edit(p.id, (y) => { let r = H.editHabitTile(y, tid, { name: kName, ...(sizeNow ?? {}) }); if (isCan) r = H.editSet(r, { weed: Object.keys(wv.v).length ? wv.v : undefined }); hit = r !== y; return r; });
     if (!hit) return 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.';
+    const y = current().profiles.find((z) => z.id === p.id); const t = y && H.tilesOf(y)[i]; if (t) { setTid(t.id); if (t.name !== was) { setLabel(t.name); ren.ask('habit', t.id, { name: was }, tid); } }
     setKBase(JSON.stringify(kNow)); return 'Kachel geändert ✓';
   };
   const save = () => {
     if (done) return; const bad = document.querySelector<HTMLElement>('dialog.sheet input[aria-invalid=true]'); if (bad) { bad.focus(); return; } const id = x?.id ?? D.newId();
     // A398: „Zopiclon 7,5 mg“ im Namen und Stärke leer → beim Speichern getrennt
     const sp = g.med && !str.trim() && name.trim() ? H.splitStr(name) : { name: name.trim(), str: str.trim() };
-    edit(p.id, (y) => H.putHabit(y, { id, day, group: tile.group, created: x?.created ?? Date.now(), name: free && sp.name ? sp.name : sizes.length ? title : tile.name, ...size, ...(g.unit ? { n } : {}), ...(g.med && sp.str ? { str: sp.str } : {}), ...(g.med && dose.trim() ? { dose: dose.trim() } : {}), ...(g.med && rx ? { rx: true as const } : {}), ...(isCan && way ? { way: way as H.Way } : {}), ...(isCan ? wv.v : {}), time: timed ? time : '', ...(note.trim() ? { note } : {}) }));
+    edit(p.id, (y) => H.putHabit(y, { id, day, group: tile.group, created: x?.created ?? Date.now(), name: free && sp.name ? sp.name : label || (sizes.length ? title : tile.name), ...size, ...(g.unit ? { n } : {}), ...(g.med && sp.str ? { str: sp.str } : {}), ...(g.med && dose.trim() ? { dose: dose.trim() } : {}), ...(g.med && rx ? { rx: true as const } : {}), ...(isCan && way ? { way: way as H.Way } : {}), ...(isCan ? wv.v : {}), time: timed ? time : '', ...(note.trim() ? { note } : {}) }));
     setDone(true); window.setTimeout(() => props.onSaved(id), 450);
   };
   return (
@@ -180,6 +185,7 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
       {!g.med && H.agreed(p) && <ApplyChanges label="Kachel ändern" differs={kDiffers} onApply={applyTile} hint={`Änderst du ${kWhat}, ist der Knopf rot umrandet. „Änderungen übernehmen“ merkt das für die Kachel, beim nächsten Antippen ist es so eingestellt. Eingetragen wird erst unten.`}
         lead={<><label className="field">Name der Kachel<input value={kName} autoComplete="off" maxLength={80} onChange={(e) => setKName(e.target.value)} /></label>
         {!kName.trim() && <p className="hint hint--left" role="status">Bitte einen Namen eintragen.</p>}</>} />}
+      {ren.el}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
       {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => H.dropHabit(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
     </Sheet>

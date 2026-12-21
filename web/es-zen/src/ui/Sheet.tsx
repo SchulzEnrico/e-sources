@@ -1,5 +1,6 @@
 /** A353 (F-282): Fenster wie die Pads in E-Sources – X oben links, Esc schließt, Fokus kehrt zum Auslöser zurück. */
 import { ToTop } from './ToTop';
+import { RunBar } from './TrainClock';
 import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { askFeedback } from './fbTools';
@@ -20,7 +21,7 @@ export function rememberFocus(): void {
 }
 export function forgetFocus(): void { backAt.clear(); }
 
-export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; /** A434: wechselt die Ansicht im selben Fenster (Liste → Bogen → Ergebnis), führt Zurück auf den Knopf, aus dem man kam */ view?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; /** breiter, zum Lesen am Rechner */ wide?: boolean; /** A425: Fenster am rechten Rand („Oft genutzt“), auf dem Handy volle Breite */ side?: boolean; /** Knopf im Kopf vor Fragezeichen und Feedback (A377, z. B. „Als Gast“ im Menü) */ head?: ReactNode; children: ReactNode }) {
+export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** A449: feste Leiste unter dem Kopf; ohne Angabe die laufende Trainingsuhr */ bar?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; /** A434: wechselt die Ansicht im selben Fenster (Liste → Bogen → Ergebnis), führt Zurück auf den Knopf, aus dem man kam */ view?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; /** breiter, zum Lesen am Rechner */ wide?: boolean; /** A425: Fenster am rechten Rand („Oft genutzt“), auf dem Handy volle Breite */ side?: boolean; /** Knopf im Kopf vor Fragezeichen und Feedback (A377, z. B. „Als Gast“ im Menü) */ head?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const down = useRef(false);
@@ -71,6 +72,7 @@ export function Sheet(props: { title: string; sub?: string; onClose: () => void;
           {!props.own && !props.plain && <GuideButton />}
           {!props.own && <button type="button" className="round fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={18} /></button>}
         </header>
+        {props.bar ?? <RunBar />}
         <div className="sheet__body">{props.children}</div>
         <ToTop inSheet />
         {props.foot && <div className="sheet__foot">{props.foot}</div>}

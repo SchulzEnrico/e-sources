@@ -102,7 +102,7 @@ function useBand(count: number, index: number, onIndex: (i: number) => void, row
  * Stunden und Minuten laufen rund (`roundTrip`): dafür stehen die Werte dreimal da, gezeigt wird immer der mittlere Satz.
  */
 const TELL = 120; // so oft (ms) erfährt das Fenster während des Laufens den neuen Wert – am Ende immer
-function useSpin(count: number, index: number, onIndex: (i: number) => void, loop: boolean) {
+function useSpin(count: number, index: number, onIndex: (i: number) => void, loop: boolean, /** A449: gesperrt – Wischen und Mausrad rollen die Liste, nie den Wert */ locked: { current: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const cb = useRef(onIndex); cb.current = onIndex;
   const api = useRef<{ set: (i: number) => void; by: (rows: number, smooth: boolean) => void; at: () => number; mark: () => void; busy: () => boolean } | null>(null);
@@ -143,7 +143,7 @@ function useSpin(count: number, index: number, onIndex: (i: number) => void, loo
     const picking = () => document.documentElement.hasAttribute('data-picking');
 
     const down = (e: PointerEvent) => {
-      if (picking() || hold || e.button) return;
+      if (locked.current || picking() || hold || e.button) return;
       const rolling = fast || Date.now() - wheelAt < 150;
       swallow = rolling; mute = Date.now() - wheelAt < 150; window.clearTimeout(idle);
       hold = { id: e.pointerId, y: e.clientY, from: pos, drag: false, was: fast ? speed : 0, pts: [[e.timeStamp, e.clientY]] };
@@ -171,6 +171,7 @@ function useSpin(count: number, index: number, onIndex: (i: number) => void, loo
     // Mausrad: ein Dreh = eine Raste; Trackpad und schnelles Drehen laufen Punkt für Punkt mit, der Schwung kommt dann vom System
     const wheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      if (locked.current) { pageAt = Date.now(); return; } // die Seite rollt weiter, auch über das nächste Rad hinweg
       e.preventDefault();
       const t = Date.now(); const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; const gap = e.timeStamp - wheelTs;
       if (pageLatched(t, pageAt)) { pageAt = t; scrollerOf(b).scrollBy({ top: d, behavior: 'instant' }); return; } // A415 (R3)
@@ -220,20 +221,40 @@ function useSpin(count: number, index: number, onIndex: (i: number) => void, loo
   return { box, key, by: (rows: number) => api.current?.by(rows, true), at: () => api.current?.at() ?? index };
 }
 
-export function Wheel(props: { label: string; values: number[]; value: number; format: (v: number) => string; onChange: (v: number) => void; autoFocus?: boolean; short?: boolean;
+/**
+ * A449: Räder in langen Listen (Training) sind gesperrt, bis man sie antippt. Gesperrt rollt Wischen und Mausrad die Liste. Entsperrt ist immer nur
+ * eines; es sperrt sich wieder, sobald man woanders tippt, die Liste rollt oder 5 Sekunden nichts dreht. Pfeiltasten gehen immer.
+ */
+export const GUARD_MS = 5000;
+function useGuard(on: boolean, value: number) {
+  const [armed, setArmed] = useState(false); const lock = useRef(on); lock.current = on && !armed;
+  const el = useRef<HTMLDivElement>(null); const last = useRef(0); const seen = useRef(value); if (seen.current !== value) { seen.current = value; last.current = Date.now(); }
+  useEffect(() => {
+    if (!on || !armed) return; last.current = Date.now(); const off = () => { lock.current = true; setArmed(false); };
+    const out = (e: Event) => { if (!(e.target instanceof Node && el.current?.contains(e.target))) off(); }; const use = () => { last.current = Date.now(); };
+    const t = window.setInterval(() => { if (Date.now() - last.current > GUARD_MS && !el.current?.querySelector('input')) off(); }, 500); const w = el.current;
+    window.addEventListener('pointerdown', out, true); window.addEventListener('scroll', out, true); w?.addEventListener('pointermove', use); w?.addEventListener('wheel', use, { passive: true });
+    return () => { window.clearInterval(t); window.removeEventListener('pointerdown', out, true); window.removeEventListener('scroll', out, true); w?.removeEventListener('pointermove', use); w?.removeEventListener('wheel', use); };
+  }, [on, armed]);
+  const win = (focus: () => void) => ({ ref: el, ...(on ? { title: armed ? undefined : 'Antippen, dann drehen', onClickCapture: (e: { stopPropagation: () => void }) => { if (!lock.current) return; e.stopPropagation(); lock.current = false; setArmed(true); focus(); } } : {}) });
+  return { armed, lock, win };
+}
+
+export function Wheel(props: { label: string; values: number[]; value: number; format: (v: number) => string; onChange: (v: number) => void; autoFocus?: boolean; short?: boolean; /** A449 (Enrico 21.12. 18:46 „Oft kommt man dabei auf die Scrollräder … Das darf nicht passieren“): erst antippen, dann drehen */ guard?: boolean;
   /** Mitte antippen (oder eine Ziffer tippen) öffnet das Zahlenfeld – auch für Werte zwischen den Rasten (Enrico 17.12. 05:46) */ type?: { max: number; now?: string; done: (v: number) => void } }) {
   const { values, value, format, type } = props;
   const [text, setText] = useState<string | null>(null);
   const dropped = useRef(false); // Esc: das Feld verliert beim Verschwinden den Fokus – dann nichts übernehmen
   const index = Math.max(0, values.indexOf(value));
   const loop = roundTrip(values); const n = values.length;
-  const { box, key, by, at } = useSpin(n, index, (i) => props.onChange(values[i]!), loop);
+  const { armed, lock, win } = useGuard(!!props.guard, value);
+  const { box, key, by, at } = useSpin(n, index, (i) => props.onChange(values[i]!), loop, lock);
   const bad = !!text && !!type && typedNumber(text, 0.01, type.max) === null;
   const finish = (back: boolean) => { if (dropped.current) { dropped.current = false; return; } const n = text && type ? typedNumber(text, 0.01, type.max) : null; setText(null); if (n !== null) type!.done(n); if (back) box.current?.focus({ preventScroll: true }); };
   return (
-    <div className={props.short ? 'wheel wheel--short' : 'wheel'}>
+    <div className={`wheel${props.short ? ' wheel--short' : ''}${props.guard ? (armed ? ' is-armed' : ' is-locked') : ''}`}>
       <span className="wheel__label" aria-hidden="true">{props.label}</span>
-      <div className={type ? 'wheel__win wheel__win--type' : 'wheel__win'}>
+      <div className={type ? 'wheel__win wheel__win--type' : 'wheel__win'} {...win(() => box.current?.focus({ preventScroll: true }))}>
         <div ref={box} className="wheel__band" role="spinbutton" tabIndex={0} data-first={props.autoFocus ? '' : undefined} aria-label={props.label} aria-valuemin={values[0]} aria-valuemax={values.at(-1)} aria-valuenow={value} aria-valuetext={format(value)} onKeyDown={(e) => { if (type && /^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setText(e.key); } else if (type && e.key === 'Enter') { e.preventDefault(); setText(''); } else key(e); }}>
           {(loop ? [...values, ...values, ...values] : values).map((v, k) => (
             <div key={k} className={k % n === index ? 'wheel__item is-on' : 'wheel__item'} aria-hidden="true" onClick={() => { const d = k - at() - (loop ? n : 0); if (d) by(d); else if (type) setText(''); }}>{format(v)}</div>

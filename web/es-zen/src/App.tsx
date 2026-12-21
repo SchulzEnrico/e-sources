@@ -36,6 +36,7 @@ import { workTips } from './model/tips';
 import { fromEntry, hintsOf, mixOf } from './model/habitRate';
 import { HabitAsk, HabitRow, HabitSetup, HabitSheet, HabitTiles, HintRow, MixNote, useMixUses, useUses, WIPED } from './ui/Habits';
 import { WorkRow, WorkSheet, WorkTiles } from './ui/Work';
+import { RunPill } from './ui/TrainClock';
 import { TrainAdd, TrainNow, TrainPage, TrainRow, TrainSheet, type TrainView } from './ui/Train';
 import * as TR from './model/training';
 import * as T from './model/tips';
@@ -520,6 +521,8 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       {open?.kind === 'good' && <GoodSheet profile={profile} today={today} start={open.start} onClose={close} onBack={open.from ? () => setOpen(open.up ?? (open.from === 'menu' ? { kind: 'menu' } : open.from === 'help' ? { kind: 'help' } : { kind: 'find' })) : undefined} onMeds={() => child({ kind: 'arzt', from: 'good' })} />}
       {open?.kind === 'often' && <OftenSheet key={open.said ?? open.back ?? ''} profile={profile} today={today} said={open.said} back={open.back} med={open.med} plan={<MedDay profile={profile} day={day} today={today} />} onOpen={openOften} onClose={closeOften} />}
       <p className="sr" role="status">{fresh ? 'Eingetragen' : ''}</p>
+      {/* A449: laufende Trainingsuhr auf jeder Seite; in Fenstern zeigt sie `Sheet` */}
+      <RunPill onOpen={(r) => { setDay(r.day); setOpen({ kind: 'train', view: { k: 'today', plan: r.plan } }); }} />
       <ToTop />
     </main>
   );

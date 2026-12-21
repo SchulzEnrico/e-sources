@@ -18,7 +18,11 @@ import { focusSoon } from './focusSoon';
 import { Chips, Sheet } from './Sheet';
 import { useAwake } from './useAwake';
 import { isGuest } from '../model/keep';
-import { Wheel } from './Wheel';
+import { ModeDial, Wheel } from './Wheel';
+import { ClockBar } from './TrainClock';
+import { setRun } from '../model/trainRun';
+import { PRINT_SPANS, type PrintSpan, printDays, printSay } from '../model/planPdf';
+import { PdfButton } from './PdfButton';
 import { Grip, useDragSort } from './DragSort';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
@@ -47,7 +51,7 @@ export function TrainRow(props: { session: T.Session; fresh: boolean; onOpen: ()
 }
 
 /** A400: Unteransichten der Seite „Training“ – je als Fenster über der Seite */
-export type TrainView = { k: 'edit'; plan: string } | { k: 'today'; plan: string; session?: T.Session } | { k: 'take' };
+export type TrainView = { k: 'edit'; plan: string } | { k: 'today'; plan: string; session?: T.Session } | { k: 'take' } | { /** A449 */ k: 'print'; plan: string };
 
 /**
  * A400 (Enrico 19.12. 18:32 „Das soll eine eigene Oberfläche wie auch Essen usw. sein“): Seite „Training“ im Seiten-Rad.
@@ -80,6 +84,7 @@ export function TrainPage(props: { profile: D.Profile; day: string; today: strin
                   <button type="button" className="btn" disabled={!n} onClick={() => props.onOpen({ k: 'today', plan: x.id })}><Icon name="play" size={18} /> Training {dayWord}</button>
                   <button type="button" className="btn" aria-pressed={x.id === shown?.id} onClick={() => show(x.id)}><Icon name="table" size={18} /> Tabelle</button>
                   <button type="button" className="btn" onClick={() => props.onOpen({ k: 'edit', plan: x.id })}><Icon name="rename" size={18} /> Plan ändern</button>
+                  <button type="button" className="btn" disabled={!n} onClick={() => props.onOpen({ k: 'print', plan: x.id })}><Icon name="docPdf" size={18} /> Drucken</button>
                 </div>
               </li>
             );
@@ -105,6 +110,7 @@ export function TrainSheet(props: { profile: D.Profile; day: string; today: stri
   const p = props.profile;
   const view: TrainView = props.session ? { k: 'today', plan: props.session.plan, session: props.session } : props.view ?? (running ? { k: 'today', plan: running.plan } : { k: 'take' });
   const back = () => props.onPage();
+  if (view.k === 'print') return <PlanPrint profile={p} plan={view.plan} day={props.day} today={props.today} onClose={props.onClose} onBack={back} />;
   if (view.k === 'edit') return <PlanEdit profile={p} plan={view.plan} onClose={props.onClose} onBack={back} />;
   // A398 (Selbstprüfung): Gibt es an dem Tag schon ein Training mit diesem Plan (etwa übernommen), öffnet es sich zum Ändern – vorher stand „Noch nichts eingetragen“ und Speichern legte ein zweites an
   const there = view.k === 'today' && !view.session && !(running && running.plan === view.plan && running.day === props.day) ? T.sessionsOn(p, props.day).find((x) => x.plan === view.plan) : undefined;
@@ -285,13 +291,14 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   const [info, setInfo] = useState(''); const [said, setSaid] = useState<{ id: string; t: string } | null>(null); const sayT = useRef(0);
   useEffect(() => () => window.clearTimeout(sayT.current), []);
   const say = (id: string, t: string) => { setSaid({ id, t }); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(null), 2000); };
-  const [since, setSince] = useState<number | null>(mine?.since ?? null);
+  const [since, setSince] = useState<number | null>(mine?.since ?? null); const [held, setHeld] = useState<number | null>(null); // A449: angehaltene Uhr, „Weiterlaufen lassen“ holt sie zurück
   const [min, setMin] = useState<number | null>(s?.min ?? null);
   const [timer, setTimer] = useState<{ name: string; sec: number } | null>(null);
   const [done, setDone] = useState(false); const [now, setNow] = useState(Date.now);
   useAwake(); // P4: Bildschirm bleibt beim Training an
   useEffect(() => { if (!since) return; const t = window.setInterval(() => setNow(Date.now()), 15_000); return () => window.clearInterval(t); }, [since]);
   useEffect(() => { if (!s && !done) running = { plan: props.plan, day: props.day, since, vals, saved, ...(local ? { local } : {}), shut, skip }; }, [vals, saved, since, done, local, shut, skip]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!s && !done) setRun(since ? { since, plan: props.plan, day: props.day } : null); }, [since, done]); // eslint-disable-line react-hooks/exhaustive-deps -- A449
   const setV = (id: string, i: number, v: number) => setVals((o) => { const x = o[id] ?? { v: [] }; const l = [...x.v]; l[i] = v; return { ...o, [id]: { ...x, v: l } }; });
   const setX = (id: string, f: (x: Vals[string]) => Vals[string]) => setVals((o) => ({ ...o, [id]: f(o[id] ?? { v: [] }) }));
   const last = (e: T.Exercise) => T.lastDone(p, e.id, props.day);
@@ -307,7 +314,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
     const i = ex.findIndex((e) => e.id === id); const n = ex.slice(i + 1).find((e) => !shutNow.includes(e.id));
     const li = n && document.getElementById(`tx-${n.id}`);
     const el = li ? li.querySelector<HTMLElement>('.today__body [tabindex="0"], .today__body button, .today__body input') : document.querySelector<HTMLElement>('[data-fb="Training fertig"]');
-    li?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el?.focus({ preventScroll: !!li });
+    li?.scrollIntoView({ block: 'start', behavior: 'smooth' }); /* A449: der Name der nächsten Übung steht oben – mit „nearest“ landete man mitten in ihrem Kasten */ el?.focus({ preventScroll: !!li });
   }, 0);
   const close = (id: string) => { const l = shut.includes(id) ? shut : [...shut, id]; setShut(l); setInfo((x) => (x === id ? '' : x)); next(id, l); };
   const reopen = (id: string) => { setShut(shut.filter((x) => x !== id)); window.setTimeout(() => document.getElementById(`tx-${id}`)?.querySelector<HTMLElement>('.today__body [tabindex="0"], .today__body button')?.focus(), 0); };
@@ -327,7 +334,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
     const end = Date.now(); const m = min ?? (since ? T.minutesBetween(since, end) : undefined);
     const start = s?.start ?? (since ? D.clock(new Date(since)) : props.day === props.today ? D.clock(new Date()) : undefined);
     const out: T.Session = { id: s?.id ?? D.newId(), day: props.day, plan: props.plan, planName: s?.planName ?? plan?.name ?? 'Training', ...(start ? { start } : {}), ...(m ? { min: m } : {}), done: items, ...(s?.note ? { note: s.note } : {}), created: s?.created ?? Date.now() };
-    edit(p.id, (y) => T.putSession(y, out)); running = null; setDone(true); window.setTimeout(() => props.onSaved(out.id), 450);
+    edit(p.id, (y) => T.putSession(y, out)); running = null; setRun(null); setDone(true); window.setTimeout(() => props.onSaved(out.id), 450);
   };
   const orderDiffers = !!local && !!plan && T.orderKey(local) !== T.orderKey(plan);
   const applyOrder = (): string => {
@@ -337,13 +344,14 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   const title = plan?.name ?? s?.planName ?? 'Training';
   return (
     <Sheet place={s ? 'Training ändern' : 'Training heute'} title={title} sub={`${s ? 'Training ändern' : 'Training'} · ${D.dayName(props.day, props.today)}`} onClose={props.onClose} onBack={props.onBack}
+      bar={s ? undefined : <ClockBar since={since}>{since ? <><span>seit {D.clock(new Date(since))} Uhr</span><button type="button" className="link" onClick={() => { setHeld(since); setSince(null); focusSoon('.tclock .btn'); }}>Uhr anhalten</button></> : <><button type="button" className="btn" onClick={() => { setHeld(null); setSince(Date.now()); focusSoon('.tclock .link'); }}><Icon name="play" size={18} /> Training starten</button>{held && <button type="button" className="link" onClick={() => { setSince(held); setHeld(null); focusSoon('.tclock .link'); }}>Weiterlaufen lassen</button>}</>}</ClockBar>}
       foot={<button type="button" className="go" data-fb="Training fertig" aria-disabled={!items.length} onClick={finish}>{done ? 'Gespeichert ✓' : 'Fertig'}</button>}>
       {!s && <div className="train__top">
-        {since ? <p className="took" role="status"><Icon name="clock" size={18} /> Läuft seit {D.clock(new Date(since))} · {runMin} Min.</p> : <button type="button" className="btn btn--wide" onClick={() => setSince(Date.now())}><Icon name="play" size={18} /> Training starten</button>}
         <button type="button" className="btn" onClick={() => setTimer({ name: 'Satzpause', sec: plan?.rest ?? T.REST_DEFAULT })}><Icon name="pause" size={18} /> Satzpause {plan?.rest ?? T.REST_DEFAULT} s</button>
         {ex.some((e) => last(e)) && <button type="button" className="btn" onClick={() => ex.forEach(asLast)}><Icon name="restore" size={18} /> Alle wie letztes Mal</button>}
       </div>}
       {ex.length > 0 && <p className="hint hint--left">Es zählt nur, was du mit „Wert speichern“ (oder „Erledigt“) speicherst – Drehen allein zählt nicht. Die Übung klappt dann zu, „Ändern“ öffnet sie wieder, „Nicht gemacht“ nimmt sie heraus. Das Training ist gespeichert, sobald du „Fertig“ tippst. Zum Sortieren am Griff <Icon name="dragMove" size={14} /> ziehen (oder Griff wählen und Pfeil hoch/runter); „i“ zeigt die Übungsbeschreibung.</p>}
+      {ex.some((e) => e.count !== 'ok') && <p className="hint hint--left">Die Räder sind gesperrt, damit sie sich beim Scrollen nicht verstellen: erst antippen, dann drehen.</p>}
       {!ex.length && <p className="hint">Der Plan hat noch keine Übungen.</p>}
       <ol className="today" data-sortlist>
         {ex.map((e, i) => {
@@ -357,6 +365,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
           return (
             <li key={e.id} id={`tx-${e.id}`} {...(canSort ? { 'data-sort': e.id } : {})} className={`today__ex${closed ? ' is-shut' : ''}${canSort ? sort.rowClass(e.id, i) : ''}`} data-fb="Übung im Training">
               {head && <p className="ex__group">{e.group}</p>}
+              <div className="today__box">
               <div className="today__head">
                 {canSort && <Grip id={e.id} name={e.name} index={i} count={sortN} begin={sort.begin} onMove={moveIt} />}
                 <div className="today__name"><b>{e.name}</b>{!closed && <small>{[e.also?.length && `auch ${e.also.join(', ')}`, e.goal && `Ziel ${e.goal}`, e.side && 'je Seite', d && `letztes Mal ${T.doneText(d)}${d.band ? `, ${d.band}` : ''}`].filter(Boolean).join(' · ')}</small>}</div>
@@ -376,9 +385,9 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
                     </div>
                   : <div className={`wheels today__wheels${n > 1 ? ' today__wheels--sets' : ''}${pending ? ' is-pending' : ''}`} role="group" aria-label={e.name} aria-describedby={pending ? `pend-${e.id}` : undefined}>
                       {/* A395: das Rad startet beim letzten Wert, zählt aber erst nach Drehen, „wie letztes Mal“ oder (A413) „Wert speichern“ – leer heißt weiter nicht gemacht */}
-                      {Array.from({ length: n }, (_, k) => <Wheel key={k} label={n > 1 ? `Satz ${k + 1}` : e.count === 'sek' ? 'Sekunden' : 'Wiederholungen'} values={e.count === 'sek' ? SECS : REPS} value={x?.v[k] ?? shownV(d, k)} format={(v) => (v ? de(v) : '–')} onChange={(v) => setV(e.id, k, v)} type={{ max: e.count === 'sek' ? T.MAX.sek : T.MAX.wdh, done: (v) => setV(e.id, k, Math.round(v)) }} />)}
+                      {Array.from({ length: n }, (_, k) => <Wheel guard key={k} label={n > 1 ? `Satz ${k + 1}` : e.count === 'sek' ? 'Sekunden' : 'Wiederholungen'} values={e.count === 'sek' ? SECS : REPS} value={x?.v[k] ?? shownV(d, k)} format={(v) => (v ? de(v) : '–')} onChange={(v) => setV(e.id, k, v)} type={{ max: e.count === 'sek' ? T.MAX.sek : T.MAX.wdh, done: (v) => setV(e.id, k, Math.round(v)) }} />)}
                       {/* A413 (Enrico 12:11 „ein Feld, bei dem man ein Gewicht angeben kann (Scrollrad)“): immer da, „–“ heißt ohne Gewicht */}
-                      <Wheel label="Gewicht kg" values={KGS} value={x?.kg ?? d?.kg ?? e.kgStd ?? 0} format={(v) => (v ? `${de(v)} kg` : '–')} onChange={(v) => setX(e.id, (o) => ({ ...o, kg: v }))} type={{ max: T.MAX.kg, done: (v) => setX(e.id, (o) => ({ ...o, kg: v })) }} />
+                      <Wheel guard label="Gewicht kg" values={KGS} value={x?.kg ?? d?.kg ?? e.kgStd ?? 0} format={(v) => (v ? `${de(v)} kg` : '–')} onChange={(v) => setX(e.id, (o) => ({ ...o, kg: v }))} type={{ max: T.MAX.kg, done: (v) => setX(e.id, (o) => ({ ...o, kg: v })) }} />
                       <div className="today__acts">
                         <button type="button" className="go today__take" onClick={() => take(e, n)}><Icon name="check" size={18} /> Wert speichern</button>
                         <button type="button" className="btn today__skip" aria-label={`${e.name}: nicht gemacht`} onClick={() => skipIt(e.id)}><Icon name="close" size={18} /> Nicht gemacht</button>
@@ -398,13 +407,14 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
                   {x && e.count !== 'ok' && <button type="button" className="link" onClick={() => setVals((o) => { const { [e.id]: _, ...r } = o; return r; })}>Leeren</button>}
                 </div>
               </div>}
+              </div>
             </li>
           );
         })}
       </ol>
       {(moved || orderDiffers) && plan && <ApplyChanges label="Reihenfolge der Übungen" fb="Reihenfolge im Training" differs={orderDiffers} onApply={applyOrder}
         hint={s && !moved ? 'Reihenfolge dieses Trainings. Die Tabelle zeigt die des Plans. Mit „Änderungen übernehmen“ gilt sie auch für den Plan.' : 'Die neue Reihenfolge gilt für dieses Training. Mit „Änderungen übernehmen“ gilt sie auch für den Plan.'} />}
-      <div className="wheels wheels--one"><Wheel label={since && min === null ? `Dauer (läuft, bisher ${runMin} Min.)` : 'Dauer des Trainings'} values={range(0, 240, 5)} value={min ?? 0} format={(v) => (v ? `${de(v)} Min.` : since ? 'bis „Fertig“' : 'keine Angabe')} onChange={(v) => setMin(v || null)} type={{ max: T.MAX.min, done: (v) => setMin(Math.round(v) || null) }} /></div>
+      <div className="wheels wheels--one"><Wheel guard label={since && min === null ? `Dauer (läuft, bisher ${runMin} Min.)` : 'Dauer des Trainings'} values={range(0, 240, 5)} value={min ?? 0} format={(v) => (v ? `${de(v)} Min.` : since ? 'bis „Fertig“' : 'keine Angabe')} onChange={(v) => setMin(v || null)} type={{ max: T.MAX.min, done: (v) => setMin(Math.round(v) || null) }} /></div>
       <p className="hint hint--left">{since ? 'Die Dauer misst ES-zen bis „Fertig“ – du kannst sie ändern.' : 'Mit „Training starten“ misst ES-zen die Dauer selbst.'} Leer heißt nicht gemacht.</p>
       {unsaved.length > 0 && <p className="hint hint--left today__unsaved" role="status">Gedreht, aber nicht gespeichert – zählt nicht: {unsaved.map((e) => `„${e.name}“`).join(', ')}.</p>}
       {!items.length && <p className="hint" role="status">Noch nichts gespeichert.</p>}
@@ -449,6 +459,22 @@ export function TrainTimer(props: { name: string; seconds: number; onClose: () =
       </div>
       {ask && !over && <button type="button" className="link" onClick={() => void Notification.requestPermission().then(() => setAsk(false), () => setAsk(false))}>Mitteilung, wenn ES-zen im Hintergrund ist</button>}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- Drucken (A449)
+/** A449 (Enrico 21.12. 18:47 „mach die Pläne ausdruckbar. Nach Tag, Woche Monat usw. Jeweils mit steigerungskurve“): Zeitraum wählen, dann als PDF */
+function PlanPrint(props: { profile: D.Profile; plan: string; day: string; today: string; onClose: () => void; onBack: () => void }) {
+  const p = props.profile; const plan = T.planOf(p, props.plan); const now = p.view?.span; const [span, setSpan] = useState<PrintSpan>(now === 't' || now === 'm' || now === 'j' ? now : 'w');
+  const days = useMemo(() => printDays(p, props.plan, span, props.day), [p, props.plan, span, props.day]); const n = T.tableOf(p, props.plan, 1e6, days).sessions.length;
+  if (!plan) return <Sheet place="Plan drucken" title="Plan drucken" onClose={props.onClose} onBack={props.onBack}><p className="hint">Diesen Plan gibt es nicht mehr.</p></Sheet>;
+  return (
+    <Sheet place="Plan drucken" title="Plan drucken" sub={plan.name} onClose={props.onClose} onBack={props.onBack} foot={<PdfButton key={span} label="PDF erstellen" hint="Zum Drucken oder Teilen, nicht verschlüsselt." make={(m) => m.planPdf(p, plan.id, span, days)} />}>
+      <ModeDial label="Welcher Zeitraum?" options={PRINT_SPANS} value={span} onChange={setSpan} />
+      <p className="fact"><b>{printSay(span, days)}</b><br />{n ? `${n} ${n === 1 ? 'Training' : 'Trainings'}` : 'Noch kein Training in dieser Zeit. Gedruckt wird der Plan mit deinen Vorgaben.'}</p>
+      <p className="hint hint--left">Oben steht die Tabelle mit allen Übungen, darunter je Übung die Steigerungskurve. Die Kurve zeigt immer alle Trainings bis zum letzten Tag des Zeitraums, damit auch bei einem einzelnen Tag zu sehen ist, wie es bis dahin lief.</p>
+      <p className="hint hint--left">Am iPhone und iPad tippst du im Teilen-Menü auf „Drucken“. Am Rechner öffnest du die gesicherte Datei und druckst sie dort.</p>
+    </Sheet>
   );
 }
 

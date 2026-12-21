@@ -76,7 +76,7 @@ describe('A413 Übungsbeschreibung', () => {
 describe('A413 Oberfläche', () => {
   it('Training: „Wert speichern“ neben den Rädern, Gewicht-Rad immer, Hilfsmittel-Feld, „i“, Griff', () => {
     expect(train).toMatch(/today__take[^]*Wert speichern/);
-    expect(train).toMatch(/<Wheel label="Gewicht kg"/);
+    expect(train).toMatch(/<Wheel guard label="Gewicht kg"/);
     expect(train).not.toMatch(/\{e\.kg && <Wheel/);
     expect(train).toMatch(/Band oder Hilfsmittel<input value=\{band\}/);
     expect(train).toMatch(/<InfoButton[^]*<ExInfo/);

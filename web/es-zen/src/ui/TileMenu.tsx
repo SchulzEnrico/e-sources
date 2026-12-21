@@ -8,6 +8,7 @@ import { update, useZen } from '../model/store';
 import { FoodForm } from './FoodForm';
 import { UNITS, parseVal } from '../model/units';
 import { ApplyChanges, focusApply } from './Apply';
+import { useRenamed } from './Renamed';
 import { Sheet } from './Sheet';
 import * as O from '../model/often';
 import { PinMark, pinSay } from './Often';
@@ -96,7 +97,7 @@ export function TileEdit(props: { profile: D.Profile; tile: D.Tile; onClose: () 
   const sizeOf = (t: D.Tile) => Object.fromEntries(sized.map((u) => [u, String(t.per?.[u] ?? usual[u] ?? '').replace('.', ',')]));
   const [name, setName] = useState(live.name);
   const [size, setSize] = useState<Record<string, string>>(() => sizeOf(live));
-  const [warn, setWarn] = useState(false);
+  const [warn, setWarn] = useState(false); const ren = useRenamed(props.profile.id);
   // A409 (Doc A409 K4): Nährwerte, Packung oder Hersteller einer Kachel aus der Liste – daraus wird ein eigenes Produkt an derselben Stelle
   // A410: Vorlage beim Öffnen festhalten – nach „Änderungen übernehmen“ zeigt die Kachel aufs eigene Produkt, `poolSeed` gäbe dann nichts mehr und das Fenster fiele samt Meldung zurück
   const zen = useZen(); const [seed] = useState(() => D.poolSeed(zen, live)); const [own, setOwn] = useState(false);
@@ -111,7 +112,7 @@ export function TileEdit(props: { profile: D.Profile; tile: D.Tile; onClose: () 
     const { per: _old, ...rest } = live;
     let hit = false;
     update((s) => { const r = D.editTile(s, props.profile.id, { ...rest, name: name.trim(), ...(Object.keys(per).length ? { per } : {}) }); hit = r.profiles.find((p) => p.id === props.profile.id)?.tiles.some((t) => t.id === live.id) ?? false; return r; });
-    setWarn(false);
+    setWarn(false); if (hit && name.trim() !== live.name) ren.ask('tile', live.id, { name: live.name });
     return hit ? 'Kachel geändert ✓' : 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.';
   };
   const done = () => { if (changed) { setWarn(true); focusApply(); return; } props.onClose(); };
@@ -126,7 +127,8 @@ export function TileEdit(props: { profile: D.Profile; tile: D.Tile; onClose: () 
           {bad(u) && <p className="err" role="alert">Bitte eine Zahl eingeben.</p>}<p className="hint hint--left">Üblich sind etwa {usual[u]} {base}.</p></div>
       ))}
       <ApplyChanges label="Kachel ändern" differs={differs} onApply={apply} warn={warn} onDiscard={discard}
-        hint="Änderst du oben etwas, ist der Knopf rot umrandet. Eingetragenes bleibt, wie es war." />
+        hint="Änderst du oben etwas, ist der Knopf rot umrandet. Bei einem neuen Namen fragt ES-zen, ob frühere Einträge mit umbenannt werden sollen." />
+      {ren.el}
       {seed && !made && <button type="button" className="btn btn--wide" onClick={() => { if (changed) { setWarn(true); focusApply(); return; } setOwn(true); }}><Icon name="rename" size={18} /> <span>Nährwerte, Packung oder Hersteller ändern<small className="soft">Hat sich etwas geändert? Daraus wird dein eigenes Produkt an derselben Stelle</small></span></button>}
       <p className="hint hint--left">Einheit, Menge und „Dazu“ stellst du beim Antippen der Kachel ein. Mit „Änderungen übernehmen“ dort merkst du sie als Vorgabe.</p>
     </Sheet>

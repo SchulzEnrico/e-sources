@@ -20,15 +20,12 @@ import { useAwake } from './useAwake';
 import { isGuest } from '../model/keep';
 import { ModeDial, Wheel } from './Wheel';
 import { ClockBar } from './TrainClock';
-import { setRun } from '../model/trainRun';
+import { begun, dropRun, putRun, runAt, runsOf, type TrainRun, useRuns, type Vals } from '../model/trainRun';
 import { PRINT_SPANS, type PrintSpan, printDays, printSay } from '../model/planPdf';
 import { PdfButton } from './PdfButton';
 import { Grip, useDragSort } from './DragSort';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
-/** Ein angefangenes Training bleibt beim Schließen des Fensters im Arbeitsspeicher (nie gespeichert, bis „Fertig“) */
-let running: { plan: string; day: string; since: number | null; vals: Vals; /** A413: Reihenfolge im Training */ local?: T.Plan; /** A413: zugeklappte Übungen */ shut?: string[]; /** A413: mit „Wert speichern“ gespeichert – nur das zählt */ saved?: Vals; /** A416: ausdrücklich „Nicht gemacht“ – nichts gespeichert, nur zugeklappt */ skip?: string[] } | null = null;
-type Vals = Record<string, { v: number[]; kg?: number; /** A413: Band oder Hilfsmittel an diesem Tag */ band?: string }>;
 
 /** A400 (Enrico 19.12. 18:32): öffnet die Seite „Training“ – kein Fenster mehr */
 export function TrainAdd(props: { onOpen: () => void }) {
@@ -36,13 +33,18 @@ export function TrainAdd(props: { onOpen: () => void }) {
 }
 /** A395: Schnellzugriff oben unter „Bewegung“ – „Training heute“ mit dem aktuellen Plan, ohne Umweg über „Trainingspläne“ */
 export function TrainNow(props: { profile: D.Profile; day: string; today: string; onOpen: (plan: string) => void }) {
-  const plan = T.currentPlan(props.profile); if (!plan) return null;
-  const on = !!running && running.plan === plan.id; const last = T.sessionsOf(props.profile, plan.id).at(-1);
+  const runs = useRuns(props.profile); const plan = T.currentPlan(props.profile); if (!plan) return null;
+  const on = runs.find((r) => r.plan === plan.id && r.day === props.day); const last = T.sessionsOf(props.profile, plan.id).at(-1);
   return (
     <button type="button" className="add add--now" data-fb="Training heute direkt" onClick={() => props.onOpen(plan.id)}>
-      <Icon name="play" size={22} /><span><b>{on ? 'Training läuft – weiter' : `Training ${D.dayLower(props.day, props.today)}`}</b><small>{plan.name}{last ? ` · zuletzt ${D.dayLower(last.day, props.today)}` : ''}</small></span>
+      <Icon name="play" size={22} /><span><b>{on ? (on.since ? 'Training läuft – weiter' : 'Angefangenes Training – weiter') : `Training ${D.dayLower(props.day, props.today)}`}</b><small>{plan.name}{last ? ` · zuletzt ${D.dayLower(last.day, props.today)}` : ''}</small></span>
     </button>
   );
+}
+/** A450: angefangen, aber nicht „Fertig“ – an einem anderen Tag oder mit einem anderen Plan */
+function RunLeft(props: { profile: D.Profile; run: TrainRun; today: string; onOpen: () => void }) {
+  const { run: r } = props; const n = Object.keys(r.saved).length;
+  return <button type="button" className="add add--left" data-fb="Angefangenes Training" onClick={props.onOpen}><Icon name="play" size={22} /><span><b>{r.since ? 'Training läuft – weiter' : 'Angefangenes Training – weiter'}</b><small>{T.planOf(props.profile, r.plan)?.name} · {D.dayLower(r.day, props.today)} · {n === 1 ? '1 Übung' : `${n} Übungen`} gespeichert</small></span></button>;
 }
 /** Zeile in der Tagesansicht */
 export function TrainRow(props: { session: T.Session; fresh: boolean; onOpen: () => void }) {
@@ -51,7 +53,7 @@ export function TrainRow(props: { session: T.Session; fresh: boolean; onOpen: ()
 }
 
 /** A400: Unteransichten der Seite „Training“ – je als Fenster über der Seite */
-export type TrainView = { k: 'edit'; plan: string } | { k: 'today'; plan: string; session?: T.Session } | { k: 'take' } | { /** A449 */ k: 'print'; plan: string };
+export type TrainView = { k: 'edit'; plan: string } | { k: 'today'; plan: string; session?: T.Session; /** A450: angefangenes Training eines anderen Tages */ day?: string } | { k: 'take' } | { /** A449 */ k: 'print'; plan: string };
 
 /**
  * A400 (Enrico 19.12. 18:32 „Das soll eine eigene Oberfläche wie auch Essen usw. sein“): Seite „Training“ im Seiten-Rad.
@@ -65,7 +67,9 @@ export function TrainPage(props: { profile: D.Profile; day: string; today: strin
   const make = () => { const plan = T.newPlan(plans.length ? 'Neuer Plan' : 'Startplan'); edit(p.id, (x) => T.putPlan(x, plan)); props.onOpen({ k: 'edit', plan: plan.id }); };
   const shown = plans.find((x) => x.id === props.shown) ?? T.currentPlan(p) ?? plans[0];
   const dayWord = D.dayLower(props.day, props.today);
-  const done = T.sessionsOn(p, props.day);
+  const done = T.sessionsOn(p, props.day); const now = T.currentPlan(p)?.id;
+  // A450: was der Knopf darüber nicht schon zeigt – anderer Tag oder anderer Plan
+  const left = useRuns(p).filter((r) => r.day !== props.day || r.plan !== now);
   const table = useRef<HTMLElement>(null);
   const show = (id: string) => { props.onShow(id); window.setTimeout(() => table.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 0); };
   return (
@@ -73,6 +77,7 @@ export function TrainPage(props: { profile: D.Profile; day: string; today: strin
       <section className="pad__body" aria-label="Trainingspläne">
         <h3>Trainingspläne</h3>
         <TrainNow profile={p} day={props.day} today={props.today} onOpen={(plan) => props.onOpen({ k: 'today', plan })} />
+        {left.map((r) => <RunLeft key={`${r.plan} ${r.day}`} profile={p} run={r} today={props.today} onOpen={() => props.onOpen({ k: 'today', plan: r.plan, day: r.day })} />)}
         {!plans.length && <p className="hint hint--left">Ein Plan hat deine Übungen. An jedem Tag trägst du unter „Training {dayWord}“ ein, wie viele es waren – wie auf einem Blatt Papier. Leer heißt nicht gemacht.</p>}
         <ul className="rows trains">
           {plans.map((x) => {
@@ -108,12 +113,12 @@ export function TrainPage(props: { profile: D.Profile; day: string; today: strin
 /** Fenster über der Seite „Training“ (und von „Eintragen“ aus: „Training heute direkt“, Training in der Tagesansicht). „Zurück“ führt zur Seite. */
 export function TrainSheet(props: { profile: D.Profile; day: string; today: string; session?: T.Session; view?: TrainView; onClose: () => void; /** zur Seite „Training“ */ onPage: (plan?: string) => void; onSaved: (id: string) => void }) {
   const p = props.profile;
-  const view: TrainView = props.session ? { k: 'today', plan: props.session.plan, session: props.session } : props.view ?? (running ? { k: 'today', plan: running.plan } : { k: 'take' });
+  const view: TrainView = props.session ? { k: 'today', plan: props.session.plan, session: props.session } : props.view ?? (() => { const r = runsOf(p).find((x) => x.day === props.day); return r ? { k: 'today', plan: r.plan } : { k: 'take' }; })();
   const back = () => props.onPage();
   if (view.k === 'print') return <PlanPrint profile={p} plan={view.plan} day={props.day} today={props.today} onClose={props.onClose} onBack={back} />;
   if (view.k === 'edit') return <PlanEdit profile={p} plan={view.plan} onClose={props.onClose} onBack={back} />;
   // A398 (Selbstprüfung): Gibt es an dem Tag schon ein Training mit diesem Plan (etwa übernommen), öffnet es sich zum Ändern – vorher stand „Noch nichts eingetragen“ und Speichern legte ein zweites an
-  const there = view.k === 'today' && !view.session && !(running && running.plan === view.plan && running.day === props.day) ? T.sessionsOn(p, props.day).find((x) => x.plan === view.plan) : undefined;
+  const there = view.k === 'today' && !view.session && !runAt(p.id, view.plan, props.day) ? T.sessionsOn(p, props.day).find((x) => x.plan === view.plan) : undefined;
   if (view.k === 'today') return <TrainToday key={there?.id ?? 'neu'} profile={p} plan={view.plan} session={view.session ?? there} day={view.session?.day ?? props.day} today={props.today} onClose={props.onClose} onBack={props.session ? undefined : back} onSaved={props.onSaved} />;
   return <TakePlan profile={p} today={props.today} onClose={props.onClose} onBack={back} onDone={(plan) => props.onPage(plan)} />;
 }
@@ -151,9 +156,9 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
   return (
     <Sheet place="Trainingsplan ändern" title="Plan ändern" sub={plan.name} onClose={props.onClose} onBack={props.onBack}
       foot={<><ApplyChanges label="Plan ändern" fb="Plan ändern" differs={differs} onApply={apply} warn={warn} onDiscard={props.onBack} /><button type="button" className="go" onClick={done}>Fertig</button></>}>
-      <p className="hint hint--left">Änderst du etwas, ist „Änderungen übernehmen“ unten rot umrandet. Erst damit wird der Plan gespeichert. Alte Tage behalten, was damals galt.</p>
+      <p className="hint hint--left">Änderst du etwas, ist „Änderungen übernehmen“ unten rot umrandet. Erst damit wird der Plan gespeichert. Alte Tage behalten, was damals galt. Die Räder sind gesperrt, damit sie sich beim Scrollen nicht verstellen: erst antippen, dann drehen.</p>
       <label className="field">Name des Plans (gilt auch für alle eingetragenen Trainings)<input value={plan.name} autoComplete="off" maxLength={80} onChange={(e) => put({ ...plan, name: e.target.value || ' ' })} /></label>
-      <div className="wheels wheels--one"><Wheel label="Satzpause für den Timer" values={range(15, 300, 15)} value={plan.rest ?? T.REST_DEFAULT} format={(v) => `${de(v)} s`} onChange={(v) => put({ ...plan, rest: v })} type={{ max: 600, done: (v) => put({ ...plan, rest: Math.round(v) }) }} /></div>
+      <div className="wheels wheels--one"><Wheel guard label="Satzpause für den Timer" values={range(15, 300, 15)} value={plan.rest ?? T.REST_DEFAULT} format={(v) => `${de(v)} s`} onChange={(v) => put({ ...plan, rest: v })} type={{ max: 600, done: (v) => put({ ...plan, rest: Math.round(v) }) }} /></div>
       <h4>Übungen</h4>
       <p className="hint hint--left">Zum Sortieren am Griff <Icon name="dragMove" size={14} /> ziehen – mit Maus oder Finger – oder die Pfeile antippen. Per Tastatur: Griff wählen, dann Pfeil hoch oder runter. Das „i“ öffnet die Übungsbeschreibung. Was schon eingetragen ist, wird beim Entfernen nur ausgeblendet.</p>
       <ol className="exs" data-fb="Übungen im Plan" data-sortlist>
@@ -178,9 +183,9 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
               <Chips label="Gezählt in" options={T.COUNTS.map((c) => c.name)} value={T.COUNTS.find((c) => c.id === e.count)!.name} onChange={(v) => { const c = T.COUNTS.find((x) => x.name === v); if (c) setEx(e.id, (x) => ({ ...x, count: c.id })); }} />
               {e.count !== 'ok' && <>
                 <label className="check"><input type="checkbox" checked={!!e.sets} onChange={(ev) => setEx(e.id, ({ sets: _, ...x }) => (ev.target.checked ? { ...x, sets: 3 } : x))} /> In Sätzen</label>
-                {e.sets && <div className="wheels wheels--one"><Wheel label="Wie viele Sätze" values={range(2, 10, 1)} value={e.sets} format={(v) => `${v} Sätze`} onChange={(v) => setEx(e.id, (x) => ({ ...x, sets: v }))} /></div>}
+                {e.sets && <div className="wheels wheels--one"><Wheel guard label="Wie viele Sätze" values={range(2, 10, 1)} value={e.sets} format={(v) => `${v} Sätze`} onChange={(v) => setEx(e.id, (x) => ({ ...x, sets: v }))} /></div>}
                 {/* A416 (Enrico 14:30): Gewicht als Vorgabe für das Rad im Training, z. B. Hanteln oder Gewichtsweste */}
-                <div className="wheels wheels--one"><Wheel label="Gewicht kg (Vorgabe im Training)" values={KGS} value={e.kgStd ?? 0} format={(v) => (v ? `${de(v)} kg` : 'ohne')} onChange={(v) => setEx(e.id, ({ kgStd: _, ...x }) => (v > 0 ? { ...x, kgStd: v } : x))} type={{ max: T.MAX.kg, done: (v) => setEx(e.id, ({ kgStd: _, ...x }) => (v > 0 ? { ...x, kgStd: v } : x)) }} /></div>
+                <div className="wheels wheels--one"><Wheel guard label="Gewicht kg (Vorgabe im Training)" values={KGS} value={e.kgStd ?? 0} format={(v) => (v ? `${de(v)} kg` : 'ohne')} onChange={(v) => setEx(e.id, ({ kgStd: _, ...x }) => (v > 0 ? { ...x, kgStd: v } : x))} type={{ max: T.MAX.kg, done: (v) => setEx(e.id, ({ kgStd: _, ...x }) => (v > 0 ? { ...x, kgStd: v } : x)) }} /></div>
                 <label className="check"><input type="checkbox" checked={!!e.side} onChange={(ev) => setEx(e.id, ({ side: _, ...x }) => (ev.target.checked ? { ...x, side: true } : x))} /> Je Seite (links und rechts gleich oft)</label>
               </>}
               {used('Schon benutzt: antippen übernimmt', bands, e.band, (v) => setEx(e.id, (x) => ({ ...x, band: v })))}
@@ -212,7 +217,7 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
       {hidden.length > 0 && <details className="more" data-fb="Ausgeblendete Übungen"><summary>Ausgeblendet ({hidden.length})</summary><ul className="rows">{hidden.map((e) => <li key={e.id} className="row"><span className="row__what">{e.name}{e.swap?.by ? <small className="soft"> · am {T.dayLabel(e.swap.day)} ersetzt durch „{plan.ex.find((x) => x.id === e.swap!.by)?.name ?? 'eine andere Übung'}“</small> : null}</span><button type="button" className="btn" onClick={() => put(T.showExIn(plan, e.id))}>Wieder zeigen</button></li>)}</ul></details>}
       <button type="button" className="btn btn--wide" onClick={() => void shareOrDownload(new Blob([planFile(plan)], { type: 'application/json' }), `${PLAN_FILE}-${plan.name.replace(/[^\p{L}\d]+/gu, '-')}.json`)}><Icon name="export" size={18} /> Plan als Datei sichern</button>
       {!sure ? <button type="button" className="link link--wide" onClick={() => setSure(true)}>Plan löschen</button>
-        : <p className="hint hint--left" role="alert">Plan „{plan.name}“ löschen? Eingetragene Trainings bleiben mit ihren Werten stehen. <button type="button" className="link" onClick={() => { edit(p.id, (y) => T.dropPlan(y, plan.id)); props.onBack(); }}>Ja, löschen</button> <button type="button" className="link" autoFocus onClick={() => setSure(false)}>Nein</button></p>}
+        : <p className="hint hint--left" role="alert">Plan „{plan.name}“ löschen? Eingetragene Trainings bleiben mit ihren Werten stehen. <button type="button" className="link" onClick={() => { edit(p.id, (y) => T.dropPlan(y, plan.id)); dropRun(p.id, plan.id); props.onBack(); }}>Ja, löschen</button> <button type="button" className="link" autoFocus onClick={() => setSure(false)}>Nein</button></p>}
     </Sheet>
   );
 }
@@ -266,7 +271,8 @@ function ExInfo(props: { profile: D.Profile; plan?: string; ex: T.Exercise }) {
 }
 function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Session; day: string; today: string; onClose: () => void; onBack?: () => void; onSaved: (id: string) => void }) {
   const p = props.profile; const s = props.session; const plan = T.planOf(p, props.plan);
-  const mine = running && !s && running.plan === props.plan && running.day === props.day ? running : null;
+  // A450: `mine` = angefangenes Training vom Gerät; `gone` = verworfen, nichts mehr zurückschreiben
+  const [mine] = useState(() => (s ? undefined : runAt(p.id, props.plan, props.day))); const gone = useRef(false); const [sure, setSure] = useState(false);
   // A413 (Enrico 20.12. 12:11): Reihenfolge im Training – eigener Stand des Plans (nur Stelle und Gruppe); in den Plan nur über „Änderungen übernehmen“
   const [local, setLocal] = useState<T.Plan | undefined>(() => mine?.local ?? (s && plan ? T.sessionOrder(plan, s) : plan)); // A415 (R1): ein gespeichertes Training öffnet in seiner eigenen Reihenfolge
   const [moved, setMoved] = useState(() => !!mine?.local && !!plan && T.orderKey(mine.local) !== T.orderKey(plan));
@@ -291,14 +297,14 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   const [info, setInfo] = useState(''); const [said, setSaid] = useState<{ id: string; t: string } | null>(null); const sayT = useRef(0);
   useEffect(() => () => window.clearTimeout(sayT.current), []);
   const say = (id: string, t: string) => { setSaid({ id, t }); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(null), 2000); };
-  const [since, setSince] = useState<number | null>(mine?.since ?? null); const [held, setHeld] = useState<number | null>(null); // A449: angehaltene Uhr, „Weiterlaufen lassen“ holt sie zurück
-  const [min, setMin] = useState<number | null>(s?.min ?? null);
+  const [since, setSince] = useState<number | null>(mine?.since ?? null); const [held, setHeld] = useState<number | null>(mine?.held ?? null); // A449: angehaltene Uhr, „Weiterlaufen lassen“ holt sie zurück
+  const [min, setMin] = useState<number | null>(s?.min ?? mine?.min ?? null);
   const [timer, setTimer] = useState<{ name: string; sec: number } | null>(null);
   const [done, setDone] = useState(false); const [now, setNow] = useState(Date.now);
   useAwake(); // P4: Bildschirm bleibt beim Training an
   useEffect(() => { if (!since) return; const t = window.setInterval(() => setNow(Date.now()), 15_000); return () => window.clearInterval(t); }, [since]);
-  useEffect(() => { if (!s && !done) running = { plan: props.plan, day: props.day, since, vals, saved, ...(local ? { local } : {}), shut, skip }; }, [vals, saved, since, done, local, shut, skip]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!s && !done) setRun(since ? { since, plan: props.plan, day: props.day } : null); }, [since, done]); // eslint-disable-line react-hooks/exhaustive-deps -- A449
+  const run: Omit<TrainRun, 'at'> = { plan: props.plan, day: props.day, since, ...(held ? { held } : {}), ...(mine?.from ? { from: mine.from } : {}), ...(min ? { min } : {}), vals, saved, ...(local && plan && T.orderKey(local) !== T.orderKey(plan) ? { local } : {}), shut, skip };
+  useEffect(() => { if (!s && !done && !gone.current) putRun(p.id, run); }, [vals, saved, since, held, min, done, local, shut, skip]); // eslint-disable-line react-hooks/exhaustive-deps -- A449/A450: jede Änderung gleich aufs Gerät
   const setV = (id: string, i: number, v: number) => setVals((o) => { const x = o[id] ?? { v: [] }; const l = [...x.v]; l[i] = v; return { ...o, [id]: { ...x, v: l } }; });
   const setX = (id: string, f: (x: Vals[string]) => Vals[string]) => setVals((o) => ({ ...o, [id]: f(o[id] ?? { v: [] }) }));
   const last = (e: T.Exercise) => T.lastDone(p, e.id, props.day);
@@ -332,9 +338,9 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   const finish = () => {
     if (done || !items.length) return;
     const end = Date.now(); const m = min ?? (since ? T.minutesBetween(since, end) : undefined);
-    const start = s?.start ?? (since ? D.clock(new Date(since)) : props.day === props.today ? D.clock(new Date()) : undefined);
+    const from = since ?? held ?? mine?.from; const start = s?.start ?? (from ? D.clock(new Date(from)) : props.day === props.today ? D.clock(new Date()) : undefined);
     const out: T.Session = { id: s?.id ?? D.newId(), day: props.day, plan: props.plan, planName: s?.planName ?? plan?.name ?? 'Training', ...(start ? { start } : {}), ...(m ? { min: m } : {}), done: items, ...(s?.note ? { note: s.note } : {}), created: s?.created ?? Date.now() };
-    edit(p.id, (y) => T.putSession(y, out)); running = null; setRun(null); setDone(true); window.setTimeout(() => props.onSaved(out.id), 450);
+    edit(p.id, (y) => T.putSession(y, out)); dropRun(p.id, props.plan, props.day); setDone(true); window.setTimeout(() => props.onSaved(out.id), 450);
   };
   const orderDiffers = !!local && !!plan && T.orderKey(local) !== T.orderKey(plan);
   const applyOrder = (): string => {
@@ -350,7 +356,8 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
         <button type="button" className="btn" onClick={() => setTimer({ name: 'Satzpause', sec: plan?.rest ?? T.REST_DEFAULT })}><Icon name="pause" size={18} /> Satzpause {plan?.rest ?? T.REST_DEFAULT} s</button>
         {ex.some((e) => last(e)) && <button type="button" className="btn" onClick={() => ex.forEach(asLast)}><Icon name="restore" size={18} /> Alle wie letztes Mal</button>}
       </div>}
-      {ex.length > 0 && <p className="hint hint--left">Es zählt nur, was du mit „Wert speichern“ (oder „Erledigt“) speicherst – Drehen allein zählt nicht. Die Übung klappt dann zu, „Ändern“ öffnet sie wieder, „Nicht gemacht“ nimmt sie heraus. Das Training ist gespeichert, sobald du „Fertig“ tippst. Zum Sortieren am Griff <Icon name="dragMove" size={14} /> ziehen (oder Griff wählen und Pfeil hoch/runter); „i“ zeigt die Übungsbeschreibung.</p>}
+      {!since && !held && mine?.from && <p className="hint hint--left">Dieses Training begann {D.dayLower(D.dayKey(new Date(mine.from)), props.today)} um {D.clock(new Date(mine.from))} Uhr. Die Uhr ist nach 12 Stunden stehen geblieben, deine Werte sind noch da. Die Dauer kannst du unten angeben.</p>}
+      {ex.length > 0 && <p className="hint hint--left">Es zählt nur, was du mit „Wert speichern“ (oder „Erledigt“) speicherst – Drehen allein zählt nicht. Die Übung klappt dann zu, „Ändern“ öffnet sie wieder, „Nicht gemacht“ nimmt sie heraus. Das Training ist gespeichert, sobald du „Fertig“ tippst. Bis dahin merkt sich dieses Gerät alles, auch wenn du ES-zen schließt. Zum Sortieren am Griff <Icon name="dragMove" size={14} /> ziehen (oder Griff wählen und Pfeil hoch/runter); „i“ zeigt die Übungsbeschreibung.</p>}
       {ex.some((e) => e.count !== 'ok') && <p className="hint hint--left">Die Räder sind gesperrt, damit sie sich beim Scrollen nicht verstellen: erst antippen, dann drehen.</p>}
       {!ex.length && <p className="hint">Der Plan hat noch keine Übungen.</p>}
       <ol className="today" data-sortlist>
@@ -418,6 +425,8 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
       <p className="hint hint--left">{since ? 'Die Dauer misst ES-zen bis „Fertig“ – du kannst sie ändern.' : 'Mit „Training starten“ misst ES-zen die Dauer selbst.'} Leer heißt nicht gemacht.</p>
       {unsaved.length > 0 && <p className="hint hint--left today__unsaved" role="status">Gedreht, aber nicht gespeichert – zählt nicht: {unsaved.map((e) => `„${e.name}“`).join(', ')}.</p>}
       {!items.length && <p className="hint" role="status">Noch nichts gespeichert.</p>}
+      {!s && begun(run) && (!sure ? <button type="button" className="link link--wide" data-fb="Angefangenes Training verwerfen" onClick={() => setSure(true)}>Angefangenes Training verwerfen</button>
+        : <p className="hint hint--left" role="alert">Angefangenes Training verwerfen? {items.length ? `${items.length === 1 ? 'Eine gespeicherte Übung ist' : `${items.length} gespeicherte Übungen sind`} dann weg.` : 'Es ist noch keine Übung gespeichert.'} <button type="button" className="link" onClick={() => { gone.current = true; dropRun(p.id, props.plan, props.day); props.onClose(); }}>Ja, verwerfen</button> <button type="button" className="link" autoFocus onClick={() => { setSure(false); focusSoon('[data-fb="Angefangenes Training verwerfen"]'); }}>Nein</button></p>)}
       {s && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => T.dropSession(y, s.id)); props.onClose(); }}>Training löschen</button>}
       {timer && <TrainTimer name={timer.name} seconds={timer.sec} onClose={() => setTimer(null)} />}
     </Sheet>

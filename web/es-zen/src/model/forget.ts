@@ -1,12 +1,14 @@
 /**
  * A445 (F-282): „Endgültig löschen“ heißt endgültig. Neben dem Profil selbst liegen auf dem Gerät noch Dinge, die dazugehören:
- * angefangene Notizen und Nährwert-Berechnungen, der „Stand davor“, die Antworten „So lassen“ und die Rückgängig-Sicherung des
+ * angefangene Notizen, Nährwert-Berechnungen und Trainings, der „Stand davor“, die Antworten „So lassen“ und die Rückgängig-Sicherung des
  * Abgleichs (ein ganzes Profil samt Medikamenten). Wer einen weiteren Speicherort je Profil baut, trägt ihn hier ein.
  */
 import { keep } from './keep';
 
 const DRAFTS = 'esource.zen.draft.v1';
 const LEFT = 'esource.zen.tidyleft.v1';
+/** A450: angefangene Trainings (trainRun.ts) */
+const TRAIN = 'esource.zen.training.v1';
 /** Speicherorte, die genau ein Profil nennen (`pid`) */
 const ONE = ['esource.zen.tidy.v1', 'esource.zen.sync.backup'];
 
@@ -20,7 +22,7 @@ const only = (k: string, ok: (key: string) => boolean): void => {
 };
 const clear = (gone: (pid: string) => boolean): void => {
   only(DRAFTS, (k) => { const m = /^(?:n|calc):([^:]+)/.exec(k); return !m || !gone(m[1]!); });
-  only(LEFT, (pid) => !gone(pid));
+  only(LEFT, (pid) => !gone(pid)); only(TRAIN, (pid) => !gone(pid));
   for (const k of ONE) { const pid = read(k)?.pid; if (typeof pid === 'string' && gone(pid)) keep.remove(k); }
   try { for (const k of keep.keys()) { const m = SAFE.exec(k); if (m && gone(m[1]!)) keep.remove(k); } } catch { /* beim nächsten Start noch einmal */ }
 };

@@ -1002,3 +1002,5 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 @media (max-width: 350px) { .tclock { padding-inline: 12px; gap: 4px 8px; } .tclock .flip { font-size: 23px; } .tclock .tclock__colon { font-size: 21px; } .runpill .flip { font-size: 21px; } }
 @media (forced-colors: active) { .flip, .today__box, .runpill, .is-armed .wheel__win { border: 1px solid CanvasText; } .flip { background: Canvas; color: CanvasText; } }
 @media print { .runpill, .tclock { display: none; } }
+/* A450: angefangenes Training von einem anderen Tag – so breit wie „Training heute“ darüber, mit Abstand zur Liste */
+.add--left { width: 100%; margin-bottom: 14px; }

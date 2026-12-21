@@ -15,9 +15,9 @@ describe('A416 Nicht gemacht', () => {
     const fn = train.slice(train.indexOf('const skipIt'), train.indexOf('const runMin'));
     expect(fn).toContain('setSaved'); expect(fn).not.toMatch(/v: \[0\]/);
   });
-  it('beim Ändern eines Trainings stehen Übungen ohne Wert als „Nicht gemacht“ da und laufen im Arbeitsspeicher mit', () => {
+  it('beim Ändern eines Trainings stehen Übungen ohne Wert als „Nicht gemacht“ da und bleiben beim angefangenen Training gemerkt', () => {
     expect(train).toContain('!s.done.some((d) => d.ex === id)');
-    expect(train).toMatch(/shut, skip \}; \}, \[[^\]]*skip\]/);
+    expect(train).toMatch(/shut, skip \};\s+useEffect\(\(\) => \{ if \(!s && !done && !gone\.current\) putRun\(p\.id, run\); \}, \[[^\]]*skip\]/);
     expect(train).toContain('Nicht gemacht</span>');
   });
   it('Hilfe kennt den Knopf, ohne Gedankenstrich', () => {

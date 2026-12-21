@@ -391,7 +391,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       {main === 'books' && (locked ? <PinGate profile={profile} onForgot={() => setOpen({ kind: 'pin' })} /> : <>{binNote}{hasPin(profile) && <button type="button" className="btn btn--wide" onClick={shutAll}><Icon name="lock" size={18} /> Workbooks sperren</button>}<Workbooks state={state} profile={profile} today={today} open={setWin} onFolder={() => setOpen({ kind: 'folder' })} load={<LoadFile state={state} label="Vorhandene Einträge laden …" />} /></>)}
       {main === 'over' && <Overview state={state} profile={profile} today={today} onCalc={() => setOpen({ kind: 'calc', from: 'card' })} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} onDay={(d) => { via.current = null; setDay(d); setMain('tag'); window.scrollTo({ top: 0 }); }} />}
       {DAYLY(main) && dayNav}
-      {main === 'train' && <TrainPage profile={profile} day={day} today={today} shown={trainPlan} onShow={setTrainPlan} busy={open?.kind === 'train'} fresh={fresh} onOpen={(view) => setOpen({ kind: 'train', view })} onSession={(session) => setOpen({ kind: 'train', session })} />}
+      {main === 'train' && <TrainPage profile={profile} day={day} today={today} shown={trainPlan} onShow={setTrainPlan} busy={open?.kind === 'train'} fresh={fresh} onOpen={(view) => { if (view.k === 'today' && view.day) setDay(view.day); setOpen({ kind: 'train', view }); }} onSession={(session) => setOpen({ kind: 'train', session })} />}
       {main === 'tag' && <>
       <GuideInvite />
       <AimBoard small state={state} profile={profile} day={day} today={today} />

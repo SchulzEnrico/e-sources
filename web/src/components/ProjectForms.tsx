@@ -59,6 +59,7 @@ import { deleteView } from '../workspace/notes';
 import { rolesOf } from '../workspace/projects';
 import * as Sp from '../workspace/sprints';
 import { MoreLine } from './MoreLine';
+import { useSheetFit } from './sheetFit';
 import { uiLang, uiLocale } from '../workspace/lang';
 
 /** F-234 D2: Grafik-Blatt → bedienbare Ansicht im Project Desk */
@@ -154,6 +155,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   // F-234 D4: Auslastungsdiagramm je Ressource (Rad), Vorgabe Projektleitung
   const [loadWho, setLoadWho] = useState('');
   const body = useRef<HTMLDivElement>(null);
+  useSheetFit(body); // A444: Spalten nach dem längsten Wort, keine Silbentrennung
   const sectionRef = useRef<HTMLElement>(null);
   const by = ws.profile?.name || undefined;
   const base = inPad ? 'pjf-pad' : 'pjf';
@@ -1945,7 +1947,7 @@ export function GrowText({ value, onChange, ...rest }: { value: string; onChange
     if (!el) return;
     const fit = () => {
       el.style.height = 'auto';
-      el.style.height = `${el.scrollHeight}px`;
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; // A444: mit Rand, sonst war die letzte Zeile unten angeschnitten
     };
     fit();
     // nur auf Breitenänderungen reagieren (Spalte schmaler/breiter), nicht auf die eigene Höhe

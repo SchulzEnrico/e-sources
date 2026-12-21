@@ -14,6 +14,7 @@ import * as Dc from '../workspace/decisions';
 import * as Pj from '../workspace/projects';
 import { DOC_SHEET_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
+import { useSheetFit } from './sheetFit';
 import { PaperLogo } from './FieldMedia';
 import { ContentsRail } from './ProjectContents';
 import type { ContentsEntry } from '../workspace/contents';
@@ -317,6 +318,8 @@ function FeedbackSheet({ f, p, ws, dispatch, say }: { f: Feedback; p: Project; w
 export function DecisionSheet({ d, ws, dispatch, say, onToc }: { d: Decision; ws: Workspace; dispatch: (a: Action) => void; say: (t: string) => void; onToc?: (x: ContentsEntry) => void }) {
   const [size, setSize] = usePaperSize(say);
   const { tell, m } = useFieldMsg(say);
+  const wrap = useRef<HTMLDivElement>(null);
+  useSheetFit(wrap); // A444: Bewertungsmatrix ohne geteilte Wörter
   const lock = !!d.locked;
   const by = ws.profile?.name || undefined;
   const op = (o: Dc.DecisionOp, at: string, label: string) => {
@@ -391,7 +394,7 @@ export function DecisionSheet({ d, ws, dispatch, say, onToc }: { d: Decision; ws
 
   return (
     <SideRail p={d.projectId ? Pj.projectById(ws, d.projectId) : undefined} ws={ws} current="an-dc" onToc={onToc}>
-    <div className="paper__wrap">
+    <div ref={wrap} className="paper__wrap">
       <div className="paper__bar">
         <PaperSizeWheel size={size} setSize={setSize} />
         {lock && <span className="paper__gaps">{T.locked}</span>}

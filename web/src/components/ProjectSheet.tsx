@@ -5,7 +5,8 @@
  * gerechnete Werte (Gesamtdauer, Risikorücklage in %) stehen blass mit Hinweis. Helles Blatt wie Papier, Seitenverhältnis
  * DIN A4, Rad „Größe“ 75 · 100 · 125 % (je Gerät gemerkt).
  */
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { useSheetFit } from './sheetFit';
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, Project, ProjectCharter, Workspace } from '../workspace/types';
 import * as Pj from '../workspace/projects';
@@ -137,6 +138,8 @@ export function Row({ label, msg, children }: { label: string; msg: React.ReactN
 export function ProjectSheet({ ws, p, dispatch, say }: { ws: Workspace; p: Project; dispatch: (a: Action) => void; say: (t: string) => void }) {
   const c: ProjectCharter = p.charter ?? {};
   const [size, setSize] = usePaperSize(say);
+  const wrap = useRef<HTMLDivElement>(null);
+  useSheetFit(wrap);
   const [msg, setMsg] = useState<{ text: string; at: string } | null>(null);
   const timer = useNoticeTimer();
   const tell = (at: string, text: string) => {
@@ -180,7 +183,7 @@ export function ProjectSheet({ ws, p, dispatch, say }: { ws: Workspace; p: Proje
   const clientIn = c.clientKind !== 'ex';
 
   return (
-    <div className="paper__wrap">
+    <div ref={wrap} className="paper__wrap">
       <div className="paper__bar">
         <PaperSizeWheel size={size} setSize={setSize} />
         <span className="lc__muted paper__hint" title={S.barHint}>{S.barHint}</span>

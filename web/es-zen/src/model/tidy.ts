@@ -17,7 +17,7 @@ import { poolById } from './pool';
 
 export type Kind = 'entry' | 'dish' | 'add' | 'habit' | 'med' | 'plan';
 export interface Goal { key: string; name: string }
-export interface Row { key: string; kind: Kind; /** wie bisher eingetragen */ name: string; /** Tage mit solchen Einträgen */ days: string[]; /** Kachel, zu der es gehört oder gehören könnte */ to?: Goal; /** steht fest, keine Frage nötig */ sure?: true; note?: string; /** wählbare Kacheln im selben Bereich */ goals: Goal[]; area: string }
+export interface Row { key: string; kind: Kind; /** wie bisher eingetragen */ name: string; /** Tage mit solchen Einträgen */ days: string[]; /** Kachel, zu der es gehört oder gehören könnte */ to?: Goal; /** steht fest, keine Frage nötig */ sure?: true; /** A444: Name danach, wenn er mehr sagt als die Kachel („Lasea 80 mg“ behält die Stärke) */ keeps?: string; note?: string; /** wählbare Kacheln im selben Bereich */ goals: Goal[]; area: string }
 type Foods = Pick<State, 'foods'>;
 
 // ---------------------------------------------------------------- Namen vergleichen
@@ -89,7 +89,7 @@ function entryRows(s: Foods, p: Profile): Row[] {
     const e = l[0]!; const goals = p.tiles.filter((t) => t.cat === e.cat); const t = ownTile(s, p, e); const base = { key, name: e.name, area: AREA[e.cat]!, goals: goals.map(goalOfTile) };
     if (!t) { const b = best(goals, e.name, (x) => x.name); out.push({ ...base, kind: 'entry', days: dayList(l), ...(b ? { to: goalOfTile(b), ...weak(e.name, b.name) } : {}) }); continue; }
     const pure = l.filter((x) => bare(x, t)); if (pure.length) out.push({ ...base, key: `p|${key}`, kind: 'entry', days: dayList(pure), to: goalOfTile(t), goals: [goalOfTile(t)], note: `An ${dayList(pure).length === 1 ? 'diesem Tag' : 'diesen Tagen'} steht nichts unter „Dazu“. Ja heißt: ${t.use!.adds!.map((a) => a.name).join(', ')} war auch da dabei.` });
-    const empty = l.filter((x) => hollow(x, t)); if (empty.length) { const plain: Goal = { key: `o:${e.ref}`, name: poolById(e.ref)!.name }; const n = t.use!.adds!.map((a) => a.name).join(', '); out.push({ ...base, key: `q|${key}`, kind: 'entry', days: dayList(empty), to: plain, goals: [plain, goalOfTile(t)], note: `An ${dayList(empty).length === 1 ? 'diesem Tag' : 'diesen Tagen'} heißt der Eintrag „${t.name}“, aber unter „Dazu“ steht nichts. War es „${plain.name}“, dann tippe auf „Anpassen“. War ${n} dabei, wähle vorher „${t.name}“ – dann kommt es dazu.` }); }
+    const empty = l.filter((x) => hollow(x, t)); if (empty.length) { const plain: Goal = { key: `o:${e.ref}`, name: poolById(e.ref)!.name }; const n = t.use!.adds!.map((a) => a.name).join(', '); out.push({ ...base, key: `q|${key}`, kind: 'entry', days: dayList(empty), to: plain, goals: [plain, goalOfTile(t)], note: `An ${dayList(empty).length === 1 ? 'diesem Tag' : 'diesen Tagen'} heißt der Eintrag „${t.name}“, aber unter „Dazu“ steht nichts. Was war es? Bei „${t.name}“ kommt ${n} dazu.` }); }
     const diff = l.filter((x) => { if (bare(x, t) || hollow(x, t)) return false; const q = toTile(s, x, t, false); return q && !same(q, x); }); if (diff.length) out.push({ ...base, kind: 'entry', days: dayList(diff), to: goalOfTile(t), sure: true });
     const f = s.foods.find((x) => x.id === t.ref); const other = f?.dish ? l.filter((x) => x.dish && !same(x.dish, f.dish)) : [];
     if (other.length) out.push({ ...base, key: `r|${key}`, kind: 'dish', days: dayList(other), to: goalOfTile(t), goals: [goalOfTile(t)], note: 'An diesen Tagen steht ein anderes Rezept als heute. Ja heißt: überall das heutige Rezept.' });
@@ -169,7 +169,7 @@ function medRows(p: Profile): Row[] {
     const x = xs[0]!; const k = S.goalOf(l, S.nameKey(x.name, x.group, x.str)).key; const c = all.filter((t) => S.goalOf(l, S.nameKey(t.name, t.group, t.str)).key === k); const base = { key, kind: 'med' as const, name: medTitle(x), goals, area: 'Medikamente' }; const str = strOf(x);
     const diff = (t: MedGoal) => xs.filter((y) => !same(toMed(y as Taken, t), y));
     const hit = c.find((t) => str && strOf(t) === str) ?? c.find((t) => str && alike(strOf(t), str)) ?? (str ? c.find((t) => !strOf(t)) : new Set(c.map(strOf).filter(Boolean)).size <= 1 ? c.find((t) => strOf(t)) ?? c[0] : undefined);
-    if (hit) { const d = diff(hit); return d.length ? [{ ...base, days: dayList(d), to: g(hit), sure: true }] : []; }
+    if (hit) { const d = diff(hit); const then = medTitle(toMed(x as Taken, hit)); return d.length ? [{ ...base, days: dayList(d), to: g(hit), sure: true, ...(then !== medTitle(hit) ? { keeps: then } : {}) }] : []; }
     if (c.length) return [{ ...base, days: dayList(xs), to: g(c[0]!), note: str ? `Eingetragen mit ${S.strShow(S.partsOf(x.name, x.str, x.group).str)}, deine Kachel hat ${S.strShow(S.partsOf(c[0]!.name, c[0]!.str, c[0]!.group).str) || 'keine Stärke'}.` : 'Ohne Stärke eingetragen, und du hast Kacheln mit verschiedenen Stärken.' }];
     const unnamed = S.nameKey(x.name, x.group, x.str).startsWith('~'); const kin = all.filter((t) => t.group === x.group); const b = unnamed ? (new Set(kin.map((t) => low(t.name))).size === 1 ? kin[0] : undefined) : best(all, S.partsOf(x.name, x.str, x.group).name, (t) => S.partsOf(t.name, t.str, t.group).name, true);
     return [{ ...base, days: dayList(xs), ...(b ? { to: g(b) } : {}) }];

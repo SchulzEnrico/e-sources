@@ -402,3 +402,7 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **Name im Kopf (A443):** `.who__name` ist eine Zeile hoch und bricht nach Wörtern um; was nicht hineinpasst, ist unsichtbar („Prüfung“ statt „Prüfun…“). Vorgelesen wird immer der ganze Name (`aria-label`).
 - **320:** Wer einen Fehler behebt, der schon Daten verändert hat, behebt auch die Daten: Die alten Einträge müssen sich ohne den „Stand davor“ finden und richten lassen.
 - **321:** Jede Antwort auf eine Frage darauf prüfen, ob sie die Gegenfrage auslöst.
+- **Zwei klare Antworten sind zwei Knöpfe (A444, beim Prüfen von A443 gefunden):** Zeilen `q|…` in `ui/Tidy.tsx` zeigen `.tidy__ask` mit je einem Knopf statt Liste und „Anpassen“. Vorher schaltete die Wahl in der Liste die Zeile schon ein, und „Anpassen“, wie im Hinweis beschrieben, wieder aus. Sonst heißt der eingeschaltete Knopf „Wird angepasst“ (feste Mindestbreite, nichts verrutscht).
+- **`Row.keeps` (A444):** Name danach, wenn eine Stärke stehen bleibt, die die Kachel nicht hat („Lasea 80mg“ stand als „wird zu Lasea“ da, obwohl die Stärke blieb).
+- **322:** Einen Hinweistext beim Prüfen Wort für Wort befolgen: Tut man genau das, was dort steht, muss es klappen – Auswählen und danach Einschalten hob sich hier gegenseitig auf.
+- **323 (E-Sources, `web/src/components/sheetFit.ts`):** Silbentrennung nie einfach abschalten, solange `overflow-wrap: anywhere` gilt. Erst die Spalten am längsten Wort messen (auch in Eingabefeldern, der Kopf in Großbuchstaben), dann verteilen.

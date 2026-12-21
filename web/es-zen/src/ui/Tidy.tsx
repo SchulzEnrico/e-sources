@@ -36,14 +36,15 @@ export function TidySheet({ state, profile: p, onClose, onBack }: { state: D.Sta
   /** Fokus auf den nächsten Vorschlag, damit man die Liste mit der Tastatur durchgehen kann */
   const asIs = (r: T.Row) => { const i = maybe.indexOf(r); const next = maybe[i + 1] ?? maybe[i - 1]; setOwn(({ [r.key]: _, ...x }) => x); leave([...left, T.leftKey(r)]); say(`Bleibt so: „${tight(r.name)}“`); focusSoon(next ? `.tidy__leave[data-k="${CSS.escape(next.key)}"]` : '.tidy__stay summary'); };
   const row = (r: T.Row) => {
-    const now = r.goals.find((g) => g.key === goal(r)) ?? r.to; const id = `tidy-${r.key}`; const fixed = r.sure || r.goals.length < 2;
+    const now = r.goals.find((g) => g.key === goal(r)) ?? r.to; const id = `tidy-${r.key}`; const fixed = r.sure || r.goals.length < 2; const ask = r.key.startsWith('q|'); // A444: zwei klare Antworten als Knöpfe. Vorher schaltete „Anpassen“ nach der Wahl in der Liste die Zeile wieder aus
     return (
       <li key={r.key} className={`tidy__row${on(r) ? ' is-on' : ''}`} data-fb="Frühere Einträge anpassen: Zeile">
         <p id={id}><b>„{tight(r.name)}“</b><small className="soft">{r.kind === 'add' ? 'Dazu oder Zutat · ' : `${r.area} · `}{r.days.length ? daysText(r.days) : r.kind === 'plan' ? 'früherer Stand' : 'nur in der Auswahl'}</small></p>
         {r.note && <p className="hint hint--left">{r.note}</p>}
-        {fixed ? <p className="tidy__to">{now && (now.name === r.name ? 'bekommt die heutigen Angaben der Kachel' : <>wird zu <b>„{tight(now.name)}“</b></>)}</p>
+        {ask ? <div className="tidy__ask" role="group" aria-describedby={id} aria-label="Was war es?">{r.goals.map((g) => <button key={g.key} type="button" className="chip" aria-pressed={pick(r) === g.key} onClick={() => (pick(r) === g.key ? setOwn(({ [r.key]: _, ...x }) => x) : set(r, g.key))}>{g.name}</button>)}</div>
+          : fixed ? <p className="tidy__to">{now && (now.name === r.name || r.keeps === r.name ? 'bekommt die heutigen Angaben der Kachel' : <>wird zu <b>„{tight(r.keeps ?? now.name)}“</b></>)}</p>
           : <label className="field">wird zu<select value={goal(r)} onChange={(e) => (e.target.value ? set(r, e.target.value) : setOwn(({ [r.key]: _, ...x }) => x))}>{!r.to && <option value="">Nicht ändern</option>}{r.goals.map((g) => <option key={g.key} value={g.key}>{g.name}</option>)}</select></label>}
-        <button type="button" className="chip" aria-pressed={on(r)} aria-describedby={id} aria-disabled={!goal(r) || undefined} onClick={() => flip(r)}>Anpassen</button>
+        {!ask && <button type="button" className="chip" aria-pressed={on(r)} aria-describedby={id} aria-disabled={!goal(r) || undefined} onClick={() => flip(r)}>{on(r) ? 'Wird angepasst' : 'Anpassen'}</button>}
         {!r.sure && r.to && <button type="button" className="btn tidy__leave" data-k={r.key} aria-describedby={id} onClick={() => asIs(r)}>So lassen</button>}
       </li>
     );

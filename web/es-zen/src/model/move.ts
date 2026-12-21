@@ -9,7 +9,7 @@
  * - B8/B9: Serien ab Werk aus (`series`), nie „gerissen“; Pause (`pause`) zählt nicht und bricht nichts.
  * Nie in den verbundenen Ordner (folderData), geht mit dem Abgleich (`s/move`).
  */
-import type * as D from './data';
+import * as D from './data';
 import { metOf } from './energy';
 import { poolById } from './pool';
 import { isCalm } from './stats';
@@ -74,16 +74,16 @@ export const trainMin = (p: Pick<D.Profile, 'train'>, day: string): number => se
 /** Trainings ohne Dauer an diesem Tag – zählen nicht mit und werden genannt */
 export const trainNoMin = (p: Pick<D.Profile, 'train'>, day: string): string[] => sessionsOn(p, day).filter((s) => !s.min && s.done.length).map((s) => s.planName);
 /** Kräftige Minuten eines Tages (B2) – Training (3,5 MET) ist mäßig */
-export const vigMin = (p: Pick<D.Profile, 'entries'>, day: string): number => p.entries.filter((e) => e.day === day && moving(e) && vigorous(e)).reduce((a, e) => a + e.amount!, 0);
+export const vigMin = (p: Pick<D.Profile, 'entries'>, day: string): number => D.onDay(p, day).filter((e) => moving(e) && vigorous(e)).reduce((a, e) => a + e.amount!, 0);
 /** B4: Tag mit Kräftigen – ein Training mit Einträgen oder eine Kraft-Aktivität */
 export function kraftOn(p: Pick<D.Profile, 'entries' | 'train'>, day: string): boolean {
   if (sessionsOn(p, day).some((s) => s.done.length)) return true;
-  return p.entries.some((e) => e.day === day && e.cat === 'bewegung' && KRAFT.includes(poolById(e.ref)?.name ?? e.name));
+  return D.onDay(p, day).some((e) => e.cat === 'bewegung' && KRAFT.includes(poolById(e.ref)?.name ?? e.name));
 }
 /** Kräftigen in den letzten 30 Tagen benutzt? (Ring erscheint) */
 export const kraftUsed = (p: Pick<D.Profile, 'entries' | 'train'>, from: string, to: string): boolean => sessionsOf(p).some((s) => s.day >= from && s.day <= to) || p.entries.some((e) => e.day >= from && e.day <= to && e.cat === 'bewegung' && KRAFT.includes(poolById(e.ref)?.name ?? e.name));
 /** B7: Kilometer eines Tages */
-export const kmOn = (p: Pick<D.Profile, 'entries'>, day: string): number => p.entries.filter((e) => e.day === day && e.cat === 'bewegung' && e.unit === 'km').reduce((a, e) => a + (e.amount ?? 0), 0);
+export const kmOn = (p: Pick<D.Profile, 'entries'>, day: string): number => D.onDay(p, day).filter((e) => e.cat === 'bewegung' && e.unit === 'km').reduce((a, e) => a + (e.amount ?? 0), 0);
 /** B9: an diesem Tag pausiert? */
 export const pausedOn = (p: { move?: MoveSet }, day: string): boolean => (p.move?.pause ?? []).some((x) => day >= x.from && (!x.to || day <= x.to));
 export const pauseNow = (p: { move?: MoveSet }, today: string): Pause | undefined => (p.move?.pause ?? []).find((x) => today >= x.from && (!x.to || today <= x.to));

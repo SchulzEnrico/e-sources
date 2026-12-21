@@ -121,8 +121,19 @@ export function currentPlan(p: P): Plan | undefined {
   const plans = plansOf(p).filter((x) => shownEx(x).length); const last = sessionsOf(p).at(-1);
   return (last && plans.find((x) => x.id === last.plan)) ?? plans.at(-1);
 }
-export const sessionsOf = (p: P, plan?: string): Session[] => (p.train?.sessions ?? []).filter((s) => !s.gone && (!plan || s.plan === plan)).sort((a, b) => a.day.localeCompare(b.day) || (a.start ?? '').localeCompare(b.start ?? '') || a.created - b.created);
-export const sessionsOn = (p: P, day: string): Session[] => sessionsOf(p).filter((s) => s.day === day);
+/** A447: Trainings nach Tagen, einmal je Stand gerechnet – Ringe, Serien und „Kräftigen“ fragen mit einem Jahr Daten Hunderte Male danach */
+const BY_DAY = new WeakMap<Session[], { n: number; all: Session[]; day: Map<string, Session[]> }>();
+function sorted(l: Session[]): { all: Session[]; day: Map<string, Session[]> } {
+  let k = BY_DAY.get(l);
+  if (!k || k.n !== l.length) {
+    const all = l.filter((s) => !s.gone).sort((a, b) => a.day.localeCompare(b.day) || (a.start ?? '').localeCompare(b.start ?? '') || a.created - b.created);
+    const day = new Map<string, Session[]>(); for (const s of all) { const x = day.get(s.day); if (x) x.push(s); else day.set(s.day, [s]); }
+    k = { n: l.length, all, day }; BY_DAY.set(l, k);
+  }
+  return k;
+}
+export const sessionsOf = (p: P, plan?: string): Session[] => { const l = p.train?.sessions; if (!l) return []; const { all } = sorted(l); return plan ? all.filter((s) => s.plan === plan) : [...all]; };
+export const sessionsOn = (p: P, day: string): Session[] => { const l = p.train?.sessions; return l ? [...(sorted(l).day.get(day) ?? [])] : []; };
 /** Übungen, die im Plan zu sehen sind – Gruppen zusammen, in der Reihenfolge ihres ersten Auftretens */
 export function shownEx(plan: Plan): Exercise[] {
   const on = plan.ex.filter((e) => !e.off); const groups: (string | undefined)[] = [];

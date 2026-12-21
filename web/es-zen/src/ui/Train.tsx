@@ -8,8 +8,10 @@ import * as D from '../model/data';
 import { type Cell, type Draft, PLAN_FILE, planFile, readPlanAny, readPlanText, takeDraft } from '../model/planRead';
 import { current, update } from '../model/store';
 import * as T from '../model/training';
+import { exCurve } from '../model/exCurve';
 import { de, range } from '../model/units';
 import { bell } from './CalmTimer';
+import { PointChart } from './Charts';
 import { shareOrDownload } from './out';
 import { ApplyChanges, focusApply } from './Apply';
 import { focusSoon } from './focusSoon';
@@ -478,24 +480,10 @@ export function PlanGrid(props: { profile: D.Profile; plan: string; days?: strin
     <p className="hint hint--left">{t.more ? `Die letzten 14 Trainings${props.days ? ' im Zeitraum' : ''}. ` : ''}Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve direkt darunter{props.days ? ', über alle Trainings' : ''}.{props.onSession ? ' Einen Tag oben antippen öffnet dieses Training zum Ändern.' : ''}</p>
   </>;
 }
-/** Kurve je Übung: Summe je Training über die Tage, nur Punkte mit Wert, ohne Farbe für mehr oder weniger */
-/** A445 (Enrico 21.12. 14:55): immer über alle Trainings – im Überblick stand sie sonst bei „Woche“ fast nie da. `all` = sagt das dazu */
+/** Kurve je Übung (model/exCurve.ts): seit A447 dieselbe Grafik wie bei den Körperwerten – Achse, Tage, Antippen und Pfeiltasten. `all` = sagt dazu, dass es alle Trainings sind (A445) */
 function ExCurve(props: { profile: D.Profile; ex: string; name: string; all?: boolean }) {
-  const pts = T.pointsOf(props.profile, props.ex, undefined, props.name); /* Enrico 14:57 „immer in Gänze“ – keine Grenze, in jeder Ansicht */ const dot = pts.length > 60 ? 1.6 : pts.length > 30 ? 2.4 : 3.5;
-  if (pts.length < 2) return <p className="hint">{pts.length ? `Bisher ein Training mit „${props.name}“ (${T.dayLabel(pts[0]!.day)}).` : `Noch kein Training mit „${props.name}“.`} Ab zwei Trainings steht hier die Kurve.</p>;
-  const lo = Math.min(...pts.map((x) => x.v)), hi = Math.max(...pts.map((x) => x.v)); const a = D.dayDate(pts[0]!.day).getTime(), b = D.dayDate(pts.at(-1)!.day).getTime();
-  const X = (d: string) => 6 + ((D.dayDate(d).getTime() - a) / Math.max(1, b - a)) * 288; const Y = (v: number) => 90 - ((v - lo) / Math.max(1, hi - lo)) * 76;
-  return (
-    <figure className="excurve" data-fb="Kurve je Übung">
-      <figcaption><b>{props.name}</b> · {pts.length} Trainings, {T.dayLabel(pts[0]!.day)} bis {T.dayLabel(pts.at(-1)!.day)}{props.all ? ' (alle, nicht nur der Zeitraum)' : ''}</figcaption>
-      <svg viewBox="0 0 300 104" role="img" aria-label={`Kurve ${props.name}: ${pts.map((x) => `${T.dayLabel(x.day)} ${x.text}`).join(', ')}`}>
-        <line x1="6" x2="294" y1="96" y2="96" className="excurve__axis" />
-        <polyline points={pts.map((x) => `${X(x.day)},${Y(x.v)}`).join(' ')} className="excurve__line" />
-        {pts.map((x, i) => <circle key={`${x.day}-${i}`} cx={X(x.day)} cy={Y(x.v)} r={dot} className="excurve__dot"><title>{`${T.dayLabel(x.day)}: ${x.text}`}</title></circle>)}
-      </svg>
-      <p className="hint hint--left">Höchster Wert {de(hi)}, niedrigster {de(lo)} – je Training zusammengezählt über alle Sätze.</p>
-    </figure>
-  );
+  const { profile: p, ex, name, all } = props; const { curve, none } = useMemo(() => exCurve(p, ex, name, all), [p, ex, name, all]);
+  return curve ? <div className="excurve" data-fb="Kurve je Übung"><PointChart curve={curve} /></div> : <p className="hint">{none}</p>;
 }
 
 // ---------------------------------------------------------------- Plan übernehmen (P8, P11)

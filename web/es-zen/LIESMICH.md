@@ -421,3 +421,9 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **328:** Mit einem Jahr Daten auch die Zeit messen, nicht nur hinsehen: Ein Antippen im Überblick blockierte fast fünf Sekunden, auf keinem Bild war das zu sehen.
 - **329:** „x von y Tagen“ braucht ein ehrliches y: nur Tage, an denen es überhaupt zählen konnte.
 - **330:** Beim Löschen alle Schlüssel des Speichers ansehen, nicht nur die mit dem üblichen Anfang (`es-zen:…` neben `esource.zen.…`).
+- **Kurve je Übung (A447, Leitsatz „weitestgehend gleicher Aufbau“):** `model/exCurve.ts` baut eine `Curve` (Art `uebung`), gezeichnet von `PointChart` in `ui/Charts.tsx` – nie `TimeChart`, das fasst ab 46 Punkten zu Balken zusammen (Enrico 14:57 „immer in Gänze“). In der Tabelle bleibt die Grafik 104 px hoch (Enrico 19.12. 16:17 „viel zu groß“): Höhe an `.plot__in` setzen, nie am `svg` darin. Nur abgehakte Übungen: Satz statt Kurve.
+- **Punkte ohne Uhrzeit (A447):** liegen mittags; die Marken der Achse deshalb mit `ticksOf(a - 720, b - 720)`, sonst steht der Tag links neben seinem Punkt.
+- **Tempo (A447):** `sessionsOf` und `sessionsOn` rechnen je Stand einmal (`WeakMap`) und geben Kopien heraus; Fragen nach einem Tag immer über `D.onDay` bzw. `sessionsOn`, nie `entries.filter((e) => e.day === …)` in einer Schleife. `colsOf` und `viewCols` mit festen `Intl`-Formatierern.
+- **Vorschau im Workbook (A447):** `excerpt` nennt Skalen und Auswahlen, wenn kein Text da ist; „Noch ohne Text“ nur bei wirklich leeren Einträgen.
+- **331:** Wer eine Grafik in eine andere Umgebung setzt, prüft im Bild, ob Linie und Punkte aufeinander liegen – eine alte Regel für die Höhe hatte nur die Linie gestaucht, Werte und Tests stimmten.
+- **332:** Im eingebauten Browser im Hintergrund das Rad mit Tasten drehen (`press('End')`), nicht mit einem Klick auf die Stellung: Das Rad rollt dort nicht zu Ende und bleibt bei „Woche“ stehen.

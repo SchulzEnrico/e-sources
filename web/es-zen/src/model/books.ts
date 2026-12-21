@@ -112,8 +112,10 @@ export function excerpt(p: Profile, page: Page, max = 90): string {
     const t = (Array.isArray(v) ? v.filter((x) => x.trim()).join(', ') : String(v)).replace(/\s+/g, ' ').trim();
     return t.length > max ? `${t.slice(0, max).replace(/\s\S*$/, '')} …` : t;
   }
-  const b2 = b && fieldsOf(b).some((f) => isInk(page.values[f.id]) && filled(page.values[f.id]));
-  return b2 ? 'Gekritzeltes' : '';
+  if (b && fieldsOf(b).some((f) => isInk(page.values[f.id]) && filled(page.values[f.id]))) return 'Gekritzeltes';
+  // A447: nur Skalen oder Auswahlen beantwortet – vorher stand „Noch ohne Text“ da, als wäre der Eintrag leer
+  const t = (b ? fieldsOf(b) : []).flatMap((f) => { const v = page.values[f.id]; return filled(v) && (f.kind === 'skala' || f.kind === 'auswahl') ? [`${f.name.replace(/[?:.\s]+$/, '')}: ${f.kind === 'skala' ? `${v} von 10` : Array.isArray(v) ? v.join(', ') : v}`] : []; }).join(' · ');
+  return t.length > max ? `${t.slice(0, max).replace(/\s\S*$/, '')} …` : t;
 }
 export const usesField = (p: Profile, book: string, field: string): boolean => p.pages.some((x) => x.book === book && filled(x.values[field]));
 /** Suche in allen Antworten und im Namen des Workbooks */

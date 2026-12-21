@@ -154,7 +154,8 @@ export function BandChart(props: { name: string; sub?: string; hint: string; ban
     </figure>
   );
 }
-function PointChart({ curve: c }: { curve: Curve }) {
+/** Kurve durch einzelne Punkte, ohne Zusammenfassen zu Balken – A447 auch für die Übungen (Enrico „immer in Gänze“) */
+export function PointChart({ curve: c }: { curve: Curve }) {
   const [at, setAt] = useState(-1);
   const n = c.points.length; const i = at >= 0 && at < n ? at : n - 1; const x = c.points[i]!;
   const { lo, hi, marks } = c.range ? fixedScale(c.range[0], c.range[1]) /* A423: feste Achse bleibt genau so */ : scale({ kind: 'line', values: [...c.points.flatMap((q) => (q.v2 === undefined ? [q.v] : [q.v, q.v2])), ...(c.lines ?? []).flatMap((l) => l.pts.flatMap((q) => (q.v === null ? [] : [q.v])))] });

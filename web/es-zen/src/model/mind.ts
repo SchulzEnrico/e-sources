@@ -206,7 +206,7 @@ export function mindCurve(p: P, kind: MindId): Curve | null {
   const at = (day: string) => { const [y, m, d] = day.split('-').map(Number) as [number, number, number]; return Date.UTC(y, m - 1, d) / 60000 + 720; };
   const a = at(l[0]!.day), b = at(l.at(-1)!.day); const w = Math.max(1, b - a);
   const points: CurvePoint[] = l.flatMap((t, k) => { const r = resultOf(kind, t.a); if (!r) return []; const n = at(t.day) + k * 0.001; return [{ at: PAD + ((n - a) / w) * (1 - 2 * PAD), v: r.sum, rest: true, day: t.day, time: '', text: `${dayText(t.day)}: ${r.sum} von ${r.max} Punkten${r.percent !== undefined ? ` (${r.percent} %)` : ''}` }]; });
-  return { kind: 'mind', name: `${f.name}, Summe`, unit: 'Punkte', points, plain: true, ticks: ticksOf(a, b), range: [0, f.max],
+  return { kind: 'mind', name: `${f.name}, Summe`, unit: 'Punkte', points, plain: true, ticks: ticksOf(a - 720, b - 720) /* A447: Tag genau unter dem Punkt */, range: [0, f.max],
     sub: `${points.length}-mal ausgefüllt, ${dayText(l[0]!.day)} bis ${dayText(l.at(-1)!.day)}`, each: 'Bogen für Bogen', hint: MIND_CURVE_NOTE };
 }
 export const MIND_CURVE_NOTE = 'Jeder Punkt ist ein ausgefüllter Bogen. Nur deine Summen, ohne Grenzlinien und ohne Einordnung.';

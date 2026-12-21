@@ -291,7 +291,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
   if (want('gewohn') && agreed(p)) {
     const inSpan = new Set(days); const uses = usesOf(s, p).filter((x) => inSpan.has(x.day) && habitOn(p, x.group) && !inMedsPart(p, x.group)); /* A401 (MB8): Medikamente stehen unter „Medikamente“ */ const tests = habitOn(p, 'tests') ? testsOf(p).filter((t) => inSpan.has(t.day)) : [];
     if (uses.length || tests.length) {
-      const bar = (g: string, name: string, show: (n: number) => string, get: (x: Use) => number | null): Chart[] => { const values = days.map((d) => sum(uses.filter((x) => x.group === g && x.day === d).flatMap((x) => get(x) ?? []))); return values.some((v) => v) ? [{ name, kind: 'bar', values: values.map((v) => (v === null ? null : Math.round(v))), show }] : []; };
+      const bar = (g: string, name: string, show: (n: number) => string, get: (x: Use) => number | null): Chart[] => { const on = new Map<string, number[]>(); for (const x of uses) if (x.group === g) { const v = get(x); if (v !== null) { const l = on.get(x.day); if (l) l.push(v); else on.set(x.day, [v]); } } const values = days.map((d) => sum(on.get(d) ?? [])); return values.some((v) => v) ? [{ name, kind: 'bar', values: values.map((v) => (v === null ? null : Math.round(v))), show }] : []; };
       const groups = GROUPS.filter((g) => uses.some((x) => x.group === g.id)); const open = uses.filter((x) => x.group === 'alk' && x.g === null).length;
       const line = (d: string): string[] => [
         ...habitsOf(p, d).filter((h) => habitOn(p, h.group) && !inMedsPart(p, h.group)).map((h) => { const g = gramsIn(h); return [h.time, [h.name !== groupOf(h.group).name && groupOf(h.group).med ? `${h.name} (${groupOf(h.group).name})` : h.name, habitAmount(h), h.way ?? '', weedText(h), h.ml ? `je ${sizeText(h.ml)}` : '', h.mg ? `je ${de(h.mg)} mg Koffein` : '', g ? `rund ${de(Math.round(g))} g Alkohol` : '', h.rx ? 'ärztlich verordnet' : ''].filter(Boolean).join(', ')].filter(Boolean).join('  ') + (notes && h.note?.trim() ? ` – ${h.note.trim()}` : ''); }),
@@ -344,11 +344,13 @@ export const levelText = (n: number): string => LEVELS[n - 1] ?? '';
 /** Eine Spalte der Grafiken: ein Tag, bei langen Zeiträumen ein Monat */
 export interface Col { key: string; long: string; tick: string; at: number[]; /** A445: fehlt = Tag */ unit?: 'week' | 'month' }
 export const BY_MONTH = 100;
+/** A447: feste Formatierer – `toLocaleDateString` je Tag war mit einem Jahr Daten der größte Posten im Überblick */
+const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('de-DE', o);
+const DM = fmt({ day: 'numeric', month: 'numeric' }), WDM = fmt({ weekday: 'short', day: 'numeric', month: 'numeric' }), MY = fmt({ month: 'long', year: 'numeric' }), MS = fmt({ month: 'short' });
 export function colsOf(days: string[]): Col[] {
-  const f = (d: string, o: Intl.DateTimeFormatOptions) => D.dayDate(d).toLocaleDateString('de-DE', o);
-  if (days.length <= BY_MONTH) return days.map((d, i) => ({ key: d, long: f(d, { weekday: 'short', day: 'numeric', month: 'numeric' }), tick: f(d, { day: 'numeric', month: 'numeric' }), at: [i] }));
+  if (days.length <= BY_MONTH) return days.map((d, i) => ({ key: d, long: WDM.format(D.dayDate(d)), tick: DM.format(D.dayDate(d)), at: [i] }));
   const out: Col[] = [];
-  days.forEach((d, i) => { const key = d.slice(0, 7); const l = out.at(-1); if (l?.key === key) l.at.push(i); else out.push({ key, long: f(d, { month: 'long', year: 'numeric' }), tick: f(d, { month: 'short' }), at: [i], unit: 'month' }); });
+  days.forEach((d, i) => { const key = d.slice(0, 7); const l = out.at(-1); if (l?.key === key) l.at.push(i); else out.push({ key, long: MY.format(D.dayDate(d)), tick: MS.format(D.dayDate(d)), at: [i], unit: 'month' }); });
   return out;
 }
 /** So viele Tage bzw. Wochen stehen höchstens nebeneinander, danach wird zusammengefasst – sonst sind die Säulen am iPhone nicht mehr zu sehen */
@@ -364,14 +366,14 @@ export function viewCols(days: string[], values: readonly (readonly (number | nu
   const least = Math.min(7, days.length); b = Math.min(days.length - 1, Math.max(b, a + least - 1)); a = Math.max(0, Math.min(a, b - least + 1));
   const cut = days.slice(a, b + 1); const move = (l: Col[]) => l.map((c) => ({ ...c, at: c.at.map((i) => i + a) }));
   if (cut.length <= COL_DAYS) return move(cut.map((d) => colsOf([d])[0]!).map((c, i) => ({ ...c, at: [i] })));
-  const f = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+  const f = (d: string) => DM.format(D.dayDate(d));
   if (cut.length <= COL_WEEKS * 7) {
     const out: (Col & { to: string })[] = [];
-    cut.forEach((d, i) => { if (!out.length || D.dayDate(d).getDay() === 1) out.push({ key: `w${d}`, long: '', tick: f(d), at: [], unit: 'week', to: d }); const c = out.at(-1)!; c.at.push(i); c.to = d; c.long = c.at.length > 1 ? `Woche ${f(cut[c.at[0]!]!)}–${f(d)}` : f(d); });
-    return move(out.map(({ to: _, ...c }) => c));
+    cut.forEach((d, i) => { if (!out.length || D.dayDate(d).getDay() === 1) out.push({ key: `w${d}`, long: '', tick: f(d), at: [], unit: 'week', to: d }); const c = out.at(-1)!; c.at.push(i); c.to = d; });
+    return move(out.map(({ to, ...c }) => ({ ...c, long: c.at.length > 1 ? `Woche ${f(cut[c.at[0]!]!)}–${f(to)}` : f(to) })));
   }
-  const by: Col[] = []; const g = (d: string, o: Intl.DateTimeFormatOptions) => D.dayDate(d).toLocaleDateString('de-DE', o);
-  cut.forEach((d, i) => { const key = d.slice(0, 7); const l = by.at(-1); if (l?.key === key) l.at.push(i); else by.push({ key, long: g(d, { month: 'long', year: 'numeric' }), tick: g(d, { month: 'short' }), at: [i], unit: 'month' }); });
+  const by: Col[] = [];
+  cut.forEach((d, i) => { const key = d.slice(0, 7); const l = by.at(-1); if (l?.key === key) l.at.push(i); else by.push({ key, long: MY.format(D.dayDate(d)), tick: MS.format(D.dayDate(d)), at: [i], unit: 'month' }); });
   const a0 = by[0], z = by.at(-1)!; if (a0 && a0 !== z && a0.tick === z.tick) for (const c of [a0, z]) c.tick += ` ${c.key.slice(2, 4)}`; // A446: „Dez 25 … Dez 26“ statt zweimal „Dez“
   return move(by);
 }

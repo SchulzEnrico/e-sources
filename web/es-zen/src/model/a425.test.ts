@@ -16,16 +16,16 @@ const once = (id: string, day: string, group: M.MedGroup, name: string): M.Once 
 const withTiles = (p: D.Profile, t: D.Tile[], e: D.Entry[]): D.Profile => ({ ...p, tiles: [...p.tiles, ...t], entries: [...p.entries, ...e] });
 
 describe('A425 Oft genutzt', () => {
-  it('O1/O5: Angeheftete zuerst in eigener Reihenfolge, darunter nach Einträgen der letzten 30 Tage', () => {
+  it('O1/O5: Angeheftete zuerst, am meisten benutzt oben (A435), darunter nach Einträgen der letzten 30 Tage', () => {
     let p = withTiles(base(), [tile('k', 'trinken', 'Kaffee'), tile('b', 'essen', 'Brot'), tile('a', 'essen', 'Apfel')], [entry('1', T0, 'trinken', 'Kaffee'), entry('2', '2026-12-19', 'trinken', 'Kaffee'), entry('3', T0, 'essen', 'Brot'), entry('4', '2026-10-01', 'essen', 'Apfel')]);
     let o = O.oftenOf(p, T0);
     expect(o.auto.map((x) => x.key)).toEqual(['t:k', 't:b']); // Apfel nur vor 30 Tagen → nicht von selbst
     p = O.pin(p, 't:a'); p = O.pin(p, 't:b');
     o = O.oftenOf(p, T0);
-    expect(o.pinned.map((x) => x.key)).toEqual(['t:a', 't:b']);
+    expect(o.pinned.map((x) => x.key)).toEqual(['t:b', 't:a']); // Brot diesen Monat, Apfel nur vor 30 Tagen – obwohl Apfel zuerst angeheftet wurde
     expect(o.auto.map((x) => x.key)).toEqual(['t:k']);
-    p = O.movePin(p, 't:b', 0, ['t:a', 't:b']);
-    expect(O.oftenOf(p, T0).pinned.map((x) => x.key)).toEqual(['t:b', 't:a']);
+    p = { ...p, entries: [...p.entries, ...['5', '6'].map((id) => entry(id, T0, 'essen', 'Apfel'))] };
+    expect(O.oftenOf(p, T0).pinned.map((x) => x.key)).toEqual(['t:a', 't:b']);
   });
   it('O7: höchstens 12 von selbst, Angeheftete zusätzlich', () => {
     const t = Array.from({ length: 15 }, (_, i) => tile(`x${i}`, 'essen', `Ding ${i}`));

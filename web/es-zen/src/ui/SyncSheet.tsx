@@ -194,7 +194,7 @@ function ConnectStart(props: { onPay: (payload: string) => void }) {
       <h3>Schon ein Gerät verbunden?</h3>
       <p className="hint hint--left">Dort im Menü › „Auf allen meinen Geräten“ › „QR-Code zum Verbinden zeigen“. Danach brauchst du hier nur noch dein Kennwort.</p>
       {canLive() && (live
-        ? <LiveScan onConnect={(x) => { setLive(false); props.onPay(x); }} onCode={() => { setLive(false); say('Das ist ein Strichcode, kein Code zum Verbinden.'); }} onEnd={(m) => { setLive(false); if (m) say(m); }} />
+        ? <LiveScan qr onConnect={(x) => { setLive(false); props.onPay(x); }} onCode={() => { setLive(false); say('Das ist ein Strichcode, kein Code zum Verbinden.'); }} onEnd={(m) => { setLive(false); if (m) say(m); }} />
         : <button type="button" className="btn btn--wide" onClick={() => setLive(true)}><Icon name="barcode" size={18} /> <span>QR-Code scannen<small className="soft">Den Code zum Verbinden, nicht den für Gäste</small></span></button>)}
       <form className="connect__paste" noValidate onSubmit={(e) => { e.preventDefault(); take(text); }}>
         <label className="field">{canLive() ? 'Oder: Verbindungs-Link einfügen' : 'Verbindungs-Link einfügen'}<input type="text" value={text} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="https://…#verbinden=…" onChange={(e) => setText(e.target.value)} /></label>

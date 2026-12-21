@@ -9,7 +9,8 @@ import * as D from '../model/data';
 import * as Mi from '../model/mind';
 import type * as B from '../model/books';
 import { update } from '../model/store';
-import { wipeMindAll } from '../model/sync';
+import { isGuest } from '../model/keep';
+import { connOf, wipeMindAll } from '../model/sync';
 import { Sheet } from './Sheet';
 import { HoldPlan } from './Books';
 import { PHONES } from './ProfileSheets';
@@ -81,7 +82,7 @@ function Result(props: { profile: D.Profile; t: Mi.MindTest; onNext: (id: Mi.Min
 export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi.MindId; onClose: () => void; onPlan: (p: B.Page) => void }) {
   const p = props.profile; const ok = Mi.mindOk(p);
   const [ask, setAsk] = useState<Mi.MindId | null>(ok ? props.start ?? null : null); const [done, setDone] = useState<Mi.MindTest | null>(null);
-  const [wiping, setWiping] = useState(false); const [said, setSaid] = useState('');
+  const [wiping, setWiping] = useState(false); const [sure, setSure] = useState(false); const sync = !!connOf(p.id); const [said, setSaid] = useState('');
   const tests = Mi.testsOfMind(p); const [gone, setGone] = useState<Mi.MindTest | null>(null);
   const [curve, setCurve] = useState<Mi.MindId | null>(null);
   const curves = Mi.FORMS.flatMap((f) => (Mi.testsOfMind(p, f.id).length >= 2 ? [f] : []));
@@ -119,7 +120,14 @@ export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi
       <details className="more"><summary>Quellen (aufgerufen am {Mi.CHECKED})</summary><ul>{Object.values(Mi.SRC).map((s) => <SrcLine key={s.url + s.name} s={s} />)}</ul><p className="hint hint--left">Wortlaut, Antwortstufen und Auswertung stehen hier unverändert so wie in den Quellen. Der Kurztest besteht aus den ersten beiden Fragen von PHQ-9 und GAD-7 (PHQ-2 und GAD-2), je mit ihren eigenen Antwortstufen.</p></details>
       <details className="more"><summary>Einwilligung zurücknehmen</summary>
         <p>Löscht alle ausgefüllten Fragebögen auf allen Geräten. Mit Abgleich legt ES-zen dafür einen neuen Abgleich an und löscht den alten samt Verlauf.</p>
-        <button type="button" className="btn" aria-busy={wiping} onClick={async () => { if (wiping) return; setWiping(true); const r = await wipeMindAll(p.id); setWiping(false); setSaid(r === 'later' ? 'Hier gelöscht – auf den anderen Geräten beim nächsten Abgleich.' : 'Gelöscht.'); window.setTimeout(() => setSaid(''), 2000); /* Meldungen höchstens 2 s */ }}>Zurücknehmen und alles löschen</button>
+        {!sure ? <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" size={18} /> Zurücknehmen und alles löschen …</button> : (
+          /* A435: Nachfrage wie bei Gewohnheiten und Medikamenten – vorher löschte der erste Tipp sofort */
+          <div className="ask" role="group" aria-label="Fragebögen wirklich löschen?">
+            <p><b>{tests.length ? `${tests.length} ${tests.length === 1 ? 'ausgefüllten Fragebogen' : 'ausgefüllte Fragebögen'} löschen und die Einwilligung zurücknehmen?` : 'Einwilligung zurücknehmen?'}</b>{tests.length ? ' Das lässt sich nicht zurückholen.' : ''}</p>
+            <p>{sync ? 'Gelöscht wird auch auf deinen anderen Geräten, sobald sie das nächste Mal abgleichen.' : 'Auf diesem Gerät gibt es keinen Abgleich, also wird nur hier gelöscht.'} Dateien, die du selbst gesichert hast, kann ES-zen nicht löschen.</p>
+            <button type="button" className="btn" autoFocus aria-disabled={wiping} onClick={() => !wiping && setSure(false)}>Behalten</button>
+            {isGuest() ? <p className="hint hint--left">Das geht nur am eigenen Gerät: Als Gast würde dabei der Abgleich neu angelegt.</p> : <button type="button" className="btn" aria-disabled={wiping} aria-busy={wiping} onClick={async () => { if (wiping) return; setWiping(true); const r = await wipeMindAll(p.id); setWiping(false); setSure(false); setSaid(r === 'later' ? 'Hier gelöscht – auf den anderen Geräten beim nächsten Abgleich.' : 'Gelöscht.'); window.setTimeout(() => setSaid(''), 2000); /* Meldungen höchstens 2 s */ }}>{wiping ? 'Wird gelöscht …' : sync ? 'Überall löschen' : 'Endgültig löschen'}</button>}
+          </div>)}
         {said && <p className="took" role="status">{said}</p>}
       </details>
     </Sheet>

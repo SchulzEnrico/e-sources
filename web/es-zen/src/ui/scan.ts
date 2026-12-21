@@ -112,25 +112,35 @@ const loadQr = (): Promise<JsQr> => (jsqr ??= import('../vendor/qr/jsqr.esm.min.
 /** Größe zum Lesen: ein QR-Code mit rund 1.000 Zeichen hat 77 Module, bei 900 Punkten sind das noch gut 4 Punkte je Modul im Rahmen */
 export const qrSize = (w: number, h: number, max = 900): { w: number; h: number } => { const k = Math.min(1, max / Math.max(w, h)); return { w: Math.round(w * k), h: Math.round(h * k) }; };
 
-async function qrOn(src: CanvasImageSource & ImageBitmapSource, sw: number, sh: number, c: HTMLCanvasElement, max: number, both: boolean): Promise<string | null> {
-  const fast = await nativeQr(src);
-  if (fast) return fast;
-  const r = qrSize(sw, sh, max); c.width = r.w; c.height = r.h;
+async function qrOn(src: CanvasImageSource & ImageBitmapSource, r: Pass, c: HTMLCanvasElement, both: boolean): Promise<string | null> {
+  c.width = r.w; c.height = r.h;
   const x = c.getContext('2d', { willReadFrequently: true })!;
-  x.drawImage(src, 0, 0, r.w, r.h);
+  x.drawImage(src, r.sx, r.sy, r.sw, r.sh, 0, 0, r.w, r.h);
+  const fast = await nativeQr(c);
+  if (fast) return fast;
   const read = await loadQr();
   return read(x.getImageData(0, 0, r.w, r.h).data, r.w, r.h, { inversionAttempts: both ? 'attemptBoth' : 'dontInvert' })?.data ?? null;
 }
-/** A382: QR-Code aus der laufenden Kamera, nichts wird gespeichert */
-export async function readQrFrame(v: HTMLVideoElement, c: HTMLCanvasElement): Promise<string | null> {
-  if (!v.videoWidth || !v.videoHeight) return null;
-  return qrOn(v, v.videoWidth, v.videoHeight, c, 900, false);
+const whole = (w: number, h: number, max: number): Pass => ({ sx: 0, sy: 0, sw: w, sh: h, ...qrSize(w, h, max) });
+/**
+ * A435 (Enrico 21.12. 07:40 „Ausschnitt … Quadratisch … es dauert so ewig“): das Quadrat in der Mitte in voller Auflösung statt des ganzen,
+ * auf 900 Punkte verkleinerten Bildes – bei 1920 × 1080 hat jedes Kästchen des Codes gut doppelt so viele Bildpunkte. Rein rechnerisch, testbar.
+ */
+export function squareOf(vw: number, vh: number, max = 1000): Pass {
+  const side = Math.round(Math.min(vw, vh) * 0.94); const e = Math.min(max, side);
+  return { sx: Math.round((vw - side) / 2), sy: Math.round((vh - side) / 2), sw: side, sh: side, w: e, h: e };
+}
+/** A382: QR-Code aus der laufenden Kamera, nichts wird gespeichert. A435: `near` = nur das Quadrat */
+export async function readQrFrame(v: HTMLVideoElement, c: HTMLCanvasElement, near = false): Promise<string | null> {
+  const vw = v.videoWidth, vh = v.videoHeight;
+  if (!vw || !vh) return null;
+  return qrOn(v, near ? squareOf(vw, vh) : whole(vw, vh, 900), c, false);
 }
 /** A382: QR-Code aus einem Foto oder Screenshot (z. B. per Nachricht bekommen), auch hell auf dunkel */
 export async function readQrFile(file: Blob): Promise<string | null> {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
-    for (const edge of [1200, 700]) { const t = await qrOn(bmp, bmp.width, bmp.height, document.createElement('canvas'), edge, true); if (t) return t; }
+    for (const edge of [1200, 700]) { const t = await qrOn(bmp, whole(bmp.width, bmp.height, edge), document.createElement('canvas'), true); if (t) return t; }
     return null;
   } finally { bmp.close(); }
 }

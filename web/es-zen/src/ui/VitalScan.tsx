@@ -124,7 +124,7 @@ export function VitalScan(props: { profile: D.Profile; day: string; today: strin
       {props.health ? (
         <div className="adds vitread__health" role="group" aria-label={HEALTH}>
           {props.back && !rows.length && <p className="looked vitread__back" role="status">Zurück vom Kurzbefehl. Die Werte liegen in der Zwischenablage – tippe auf „{SHORT_BTN}“.</p>}
-          <button type="button" className={`btn btn--wide vitread__short${props.back && !rows.length ? ' is-next' : ''}`} autoFocus={props.back} onClick={() => void fromClip()}><Icon name="copy" size={18} /> {SHORT_BTN}<small className="soft">Werte aus der Zwischenablage lesen</small></button>
+          <button type="button" className={`add vitread__short${props.back && !rows.length ? ' is-next' : ''}`} autoFocus={props.back} onClick={() => void fromClip()}><Icon name="copy" size={22} /><span><b>{SHORT_BTN}</b><small>Werte aus der Zwischenablage lesen</small></span></button>
           <button type="button" className="add vitread__get" onClick={runShortcut}><Icon name="pulse" size={22} /><span><b>{GET_BTN}</b><small>Startet den Kurzbefehl „{SHORTCUT_NAME}“. Danach oben links mit „◀ ES-zen“ zurück und „{SHORT_BTN}“ tippen.</small></span></button>
         </div>
       ) : (

@@ -11,7 +11,6 @@ import * as D from '../model/data';
 import * as M from '../model/meds';
 import * as O from '../model/often';
 import { update } from '../model/store';
-import { Grip, useDragSort } from './DragSort';
 import { Sheet } from './Sheet';
 
 const SAID_MS = 2000;
@@ -41,29 +40,27 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
   const p = props.profile; const o = O.oftenOf(p, props.today);
   const [said, setSaid] = useState<Said>(props.said ? { key: props.said, text: 'Eingetragen' } : null);
   const t = useRef(0);
+  /** A435 (Enrico 21.12. 07:49 „nur halb so breit … zweireihig nebeneinander“): Kacheln in zwei Spalten; Stecknadel und Auge erst nach „Anheften oder lösen“ */
+  const [sort, setSort] = useState(false);
   const say = (x: Said) => { setSaid(x); window.clearTimeout(t.current); if (x) t.current = window.setTimeout(() => setSaid(null), SAID_MS); };
   useEffect(() => { if (props.said) { say({ key: props.said, text: 'Eingetragen' }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.said!)}"] .often__tile`)?.focus(), 30); } else if (props.med) window.setTimeout(() => { const rows = [...document.querySelectorAll<HTMLElement>(`[data-medrow="${CSS.escape(props.med!.id)}"]`)]; (rows.find((r) => r.dataset.slot === (props.med!.slot ?? '')) ?? rows[0])?.querySelector<HTMLElement>('.btn--take')?.focus(); }, 30); else if (props.back) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.back!)}"] .often__tile`)?.focus(), 30); return () => window.clearTimeout(t.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const edit = (f: (x: D.Profile) => D.Profile) => update((s) => D.editProfile(s, p.id, f));
   const head = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
-  const shownPins = o.pinned.map((x) => x.key);
-  const move = (key: string, to: number) => edit((x) => O.movePin(x, key, to, shownPins));
-  const ds = useDragSort(move);
   const pinIt = (x: O.Item) => { edit((y) => O.pin(y, x.key)); say({ key: x.key, text: `„${x.name}“ angeheftet`, undo: () => edit((y) => O.unpin(y, x.key)) }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(x.key)}"] .often__tile`)?.focus(), 0); };
   const unpinIt = (x: O.Item) => { head('often-pinned-h'); edit((y) => O.unpin(y, x.key)); say({ key: 'pinned', text: `„${x.name}“ gelöst`, undo: () => edit((y) => O.pin(y, x.key)) }); };
   const hideIt = (x: O.Item) => { head('often-auto-h'); edit((y) => O.hideHere(y, x.key)); say({ key: 'auto', text: `„${x.name}“ wird hier nicht mehr gezeigt`, undo: () => edit((y) => O.showHere(y, x.key)) }); };
   const note = (k: string) => (said && said.key === k ? <p className="took often__said" role="status"><Icon name="check" size={16} /> {said.text}{said.undo && <button type="button" className="link" onClick={() => { said.undo!(); say(null); }}>Rückgängig</button>}</p> : null);
 
-  const row = (x: O.Item, pinned: boolean, i: number) => {
+  const row = (x: O.Item, pinned: boolean) => {
     const med = x.area === 'medikamente'; const red = med && M.RED_GROUPS.includes(x.group as M.MedGroup);
     const color = med ? M.groupColor(x.group) : O.AREA_COLOR[x.area];
     return (
-      <li key={x.key} data-often={x.key} {...(pinned ? { 'data-sort': x.key } : {})} className={`often__row${pinned ? ds.rowClass(x.key, i) : ''}`}>
-        {pinned && <Grip id={x.key} name={x.name} index={i} count={o.pinned.length} begin={ds.begin} onMove={move} />}
+      <li key={x.key} data-often={x.key} className={`often__row${sort ? '' : ' often__row--tile'}${pinned ? ' often__row--pin' : ''}`}>
         <button type="button" className={`tile often__tile${med ? ' tile--med' : ''}${red ? ' tile--red' : ''}`} style={{ '--area': color, ...(med ? { '--med': color } : {}) } as React.CSSProperties} data-fb="Kachel in Oft genutzt"
           aria-label={`${x.name}, ${O.AREA_NAME[x.area]}${pinned ? ', angeheftet' : ''} – eintragen`} onClick={() => props.onOpen(x.key)}>
           <span className="tile__name">{x.name}</span><small className="often__area">{O.AREA_NAME[x.area]}</small>
         </button>
-        {pinned
+        {!sort ? null : pinned
           ? <button type="button" className="round often__act is-on" aria-label={`„${x.name}“ lösen`} title="Lösen" onClick={() => unpinIt(x)}><Icon name="pin" size={18} /></button>
           : <>
             <button type="button" className="round often__act" aria-label={`„${x.name}“ anheften`} title="Anheften" onClick={() => pinIt(x)}><Icon name="pin" size={18} /></button>
@@ -81,15 +78,16 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
       {o.pinned.length > 0 && <>
         <h3 id="often-pinned-h" tabIndex={-1}>Angeheftet</h3>
         {note('pinned')}
-        <ul className="often__list" data-sortlist="" aria-labelledby="often-pinned-h">{o.pinned.map((x, i) => row(x, true, i))}</ul>
+        <ul className={sort ? 'often__list' : 'often__list often__list--two'} aria-labelledby="often-pinned-h">{o.pinned.map((x) => row(x, true))}</ul>
       </>}
       {o.pinned.length === 0 && note('pinned')}
       <h3 id="often-auto-h" tabIndex={-1}>Oft genutzt</h3>
       <p className="hint hint--left">Von selbst nach deinen Einträgen der letzten 30 Tage.</p>
       {note('auto')}
       {o.auto.length > 0
-        ? <ul className="often__list" aria-labelledby="often-auto-h">{o.auto.map((x, i) => row(x, false, i))}</ul>
+        ? <ul className={sort ? 'often__list' : 'often__list often__list--two'} aria-labelledby="often-auto-h">{o.auto.map((x) => row(x, false))}</ul>
         : <p className="hint hint--left">Noch nichts. Was du öfter einträgst, steht danach hier. Anheften kannst du unten oder an jeder Kachel (lange drücken, Maus: Rechtsklick).</p>}
+      {o.pinned.length + o.auto.length > 0 && <p className="often__sort"><button type="button" className="btn" aria-pressed={sort} onClick={() => setSort(!sort)}><Icon name={sort ? 'check' : 'pin'} size={16} /> {sort ? 'Fertig' : 'Anheften oder lösen'}</button></p>}
       {areas.length > 0 && (
         <details className="more often__more">
           <summary>Weitere Kacheln anheften</summary>

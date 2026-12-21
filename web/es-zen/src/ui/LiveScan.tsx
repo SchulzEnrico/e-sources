@@ -15,15 +15,18 @@ import { type CamCaps, liveTune, readFrame, readQrFrame } from './scan';
 
 export const LIVE_TIP = 'Noch nichts erkannt. Es hilft: nicht zu nah, etwa 25 cm Abstand, bis die Striche scharf sind, denn ganz nah stellt die Kamera nicht scharf. Die Striche quer im Rahmen, gutes Licht ohne Spiegelung. Du kannst auch fotografieren oder die Ziffern eintippen.';
 
+/** A435 (Enrico 21.12. 07:40): eigener Hinweis beim QR-Code – keine Striche, keine Ziffern */
+export const QR_TIP = 'Noch nichts erkannt. Es hilft: den ganzen QR-Code in das Quadrat holen und etwa 20 bis 30 cm Abstand halten, bis er scharf ist. Am anderen Gerät den Bildschirm heller stellen, Spiegelungen vermeiden.';
+
 /** A383: Code zum Freund werden an der falschen Stelle gescannt */
 export const FRIEND_ELSEWHERE = 'Das ist ein Code zum Freund werden. Öffne dafür Menü › Freunde › „Code der anderen Person scannen“.';
 
-export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: string) => void; /** A382: Kachel-Code aus einem QR-Code */ onShare?: (code: string) => void; /** A412: Code zum Verbinden eines neuen Geräts (nur dieser, nie der Gast-Code) */ onConnect?: (payload: string) => void; /** A383 (D1): Code zum Freund werden (ganzer Text) */ onFriend?: (text: string) => void }) {
+export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: string) => void; /** A435: hier wird nur ein QR-Code erwartet – quadratischer Ausschnitt, jedes Bild gilt dem QR-Code */ qr?: boolean; /** A382: Kachel-Code aus einem QR-Code */ onShare?: (code: string) => void; /** A412: Code zum Verbinden eines neuen Geräts (nur dieser, nie der Gast-Code) */ onConnect?: (payload: string) => void; /** A383 (D1): Code zum Freund werden (ganzer Text) */ onFriend?: (text: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const cb = useRef(props); cb.current = props;
   const [msg, setMsg] = useState('Kamera wird gestartet …');
   useEffect(() => {
-    let stream: MediaStream | null = null; let stop = false; let timer = 0; let tipped = false; let turn = 0; let qturn = 0;
+    let stream: MediaStream | null = null; let stop = false; let timer = 0; let tipped = false; let turn = 0; let qturn = 0; let shot = 0;
     const t0 = Date.now(); const ok = steady(2); const canvas = document.createElement('canvas'); const qcanvas = document.createElement('canvas');
     const end = () => { stop = true; window.clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); stream = null; };
     const loop = async () => {
@@ -31,13 +34,13 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
       const v = video.current;
       if (v && v.readyState >= 2) {
         let codes: string[] = [];
-        try { codes = await readFrame(v, canvas, turn++ % 2 === 0); } catch { /* ein Bild ging nicht – das nächste */ }
+        try { if (!cb.current.qr || shot++ % 8 === 7) codes = await readFrame(v, canvas, turn++ % 2 === 0); /* A435: beim QR-Code nur ab und zu nach einem Strichcode sehen */ } catch { /* ein Bild ging nicht – das nächste */ }
         if (stop) return;
         const c = ok(codes);
         if (c) { end(); try { navigator.vibrate?.(60); } catch { /* nicht überall */ } cb.current.onCode(c); return; }
-        if ((cb.current.onShare || cb.current.onFriend || cb.current.onConnect) && !codes.length && qturn++ % (cb.current.onConnect ? 1 : 3) === 0) {
+        if ((cb.current.onShare || cb.current.onFriend || cb.current.onConnect) && !codes.length && qturn++ % (cb.current.qr ? 1 : 3) === 0) {
           let text: string | null = null;
-          try { text = await readQrFrame(v, qcanvas); } catch { /* ein Bild ging nicht – das nächste */ }
+          try { text = await readQrFrame(v, qcanvas, !!cb.current.qr && qturn % 3 !== 0); } catch { /* ein Bild ging nicht – das nächste */ }
           if (stop) return;
           if (text && cb.current.onConnect) {
             const r = readConnect(text);
@@ -54,9 +57,9 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
             setMsg(QR_FOREIGN);
           }
         }
-        if (!tipped && Date.now() - t0 > 12000) { tipped = true; setMsg(LIVE_TIP); }
+        if (!tipped && Date.now() - t0 > 12000) { tipped = true; setMsg(cb.current.qr ? QR_TIP : LIVE_TIP); }
       }
-      timer = window.setTimeout(() => void loop(), 200);
+      timer = window.setTimeout(() => void loop(), cb.current.qr ? 80 : 200);
     };
     const away = () => { if (document.hidden && !stop) { end(); cb.current.onEnd('Die Kamera ist aus, weil ES-zen in den Hintergrund ging.'); } };
     navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }).then((s) => {
@@ -68,7 +71,7 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
         const tune = liveTune(track?.getCapabilities?.() as CamCaps | undefined);
         if (track && tune) void track.applyConstraints({ advanced: [tune as MediaTrackConstraintSet] }).catch(() => undefined);
       } catch { /* nicht überall */ }
-      setMsg(cb.current.onConnect ? 'Halte die Kamera auf den QR-Code zum Verbinden am anderen Gerät. ES-zen liest von selbst.' : cb.current.onFriend ? 'Halte die Kamera auf den Code am anderen Gerät. ES-zen liest von selbst.' : cb.current.onShare ? 'Halte den Strichcode – oder den QR-Code einer geteilten Kachel – aus etwa 25 cm in den Rahmen. ES-zen liest von selbst.' : 'Halte den Strichcode aus etwa 25 cm in den Rahmen, nicht zu nah. ES-zen liest von selbst.'); void loop();
+      setMsg(cb.current.onConnect ? 'Hol den QR-Code zum Verbinden vom anderen Gerät ganz in das Quadrat. ES-zen liest von selbst.' : cb.current.onFriend ? 'Hol den QR-Code vom anderen Gerät ganz in das Quadrat. ES-zen liest von selbst.' : cb.current.onShare ? 'Halte den Strichcode – oder den QR-Code einer geteilten Kachel – aus etwa 25 cm in den Rahmen. ES-zen liest von selbst.' : 'Halte den Strichcode aus etwa 25 cm in den Rahmen, nicht zu nah. ES-zen liest von selbst.'); void loop();
     }, (e: unknown) => {
       if (stop) return;
       const name = (e as { name?: string })?.name;
@@ -80,9 +83,9 @@ export function LiveScan(props: { onCode: (code: string) => void; onEnd: (msg?: 
     return () => { end(); document.removeEventListener('visibilitychange', away); };
   }, []);
   return (
-    <div className="live">
+    <div className={props.qr ? 'live live--qr' : 'live'}>
       <div className="live__view">
-        <video ref={video} autoPlay playsInline muted aria-label="Kamerabild für den Strichcode" />
+        <video ref={video} autoPlay playsInline muted aria-label={props.qr ? 'Kamerabild für den QR-Code' : 'Kamerabild für den Strichcode'} />
         <div className="live__frame" aria-hidden="true" />
       </div>
       <p className="looked" role="status">{msg}</p>

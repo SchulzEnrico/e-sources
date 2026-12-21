@@ -106,7 +106,7 @@ export function FriendsSheet(props: { profile: D.Profile; onClose: () => void; o
             <button type="button" className="btn btn--wide" onClick={() => setStep(step.answer ? { kind: 'idle' } : { kind: 'scan' })}><Icon name={step.answer ? 'check' : 'barcode'} size={18} /> {step.answer ? 'Fertig' : 'Jetzt ihren Code scannen'}</button>
           </div>
         )}
-        {step.kind === 'scan' && <LiveScan onFriend={(t) => got(t)} onCode={() => say('Das war ein Strichcode, kein Code zum Freund werden.')} onEnd={(m) => { setStep({ kind: 'idle' }); if (m) say(m); }} />}
+        {step.kind === 'scan' && <LiveScan qr onFriend={(t) => got(t)} onCode={() => say('Das war ein Strichcode, kein Code zum Freund werden.')} onEnd={(m) => { setStep({ kind: 'idle' }); if (m) say(m); }} />}
         {step.kind === 'name' && (
           <form className="field" onSubmit={(e) => { e.preventDefault(); void join(step.v); }}>
             <label htmlFor="friend-name">{step.v.t === 'i' ? 'Code erkannt. Wie heißt die Person für dich?' : 'Antwort erkannt. Wie heißt die Person für dich?'}</label>

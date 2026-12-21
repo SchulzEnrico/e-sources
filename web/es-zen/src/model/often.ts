@@ -80,11 +80,12 @@ export function itemsOf(p: P, today: string): Item[] {
 }
 
 export interface Often { pinned: Item[]; auto: Item[]; hidden: Item[]; rest: Item[] }
-/** O1, O4, O7, O10: Angeheftete in eigener Reihenfolge, dann bis `AUTO_MAX` häufigste aus den letzten 30 Tagen */
+/** O1, O4, O7, O10: Angeheftete zuerst, dann bis `AUTO_MAX` häufigste aus den letzten 30 Tagen */
 export function oftenOf(p: P, today: string): Often {
   const all = itemsOf(p, today); const by = new Map(all.map((x) => [x.key, x]));
   const pins = p.often?.pins ?? []; const hide = new Set(p.often?.hide ?? []);
-  const pinned = pins.map((k) => by.get(k)).filter((x): x is Item => !!x);
+  const pinned = pins.map((k) => by.get(k)).filter((x): x is Item => !!x)
+    .sort((a, b) => useCompare(a.use, b.use, a.name, b.name)); // A435 (Enrico 21.12. 07:50 „Reihenfolge auch an die Häufigkeit … Am meisten benutzt ganz oben“) – löst die eigene Reihenfolge ab
   const pinSet = new Set(pinned.map((x) => x.key));
   const auto = all.filter((x) => !pinSet.has(x.key) && !hide.has(x.key) && !x.never && !x.key.startsWith('p:') /* Plan-Mittel stehen schon im Plan oben */ && x.use.n > 0).sort((a, b) => useCompare(a.use, b.use, a.name, b.name)).slice(0, AUTO_MAX);
   const autoSet = new Set(auto.map((x) => x.key));
@@ -101,11 +102,6 @@ const set = <T extends Pick<P, 'often'>>(p: T, part: Partial<OftenSet>): T => {
 export const pin = <T extends Pick<P, 'often'>>(p: T, key: string): T => (isPinned(p, key) ? p : set(p, { pins: [...(p.often?.pins ?? []), key].slice(-PIN_MAX), hide: (p.often?.hide ?? []).filter((k) => k !== key) }));
 export const unpin = <T extends Pick<P, 'often'>>(p: T, key: string): T => set(p, { pins: (p.often?.pins ?? []).filter((k) => k !== key) });
 export const togglePin = <T extends Pick<P, 'often'>>(p: T, key: string): T => (isPinned(p, key) ? unpin(p, key) : pin(p, key));
-/** Angeheftete ordnen (Baustein `DragSort`): `to` = Platz unter den sichtbaren angehefteten; unsichtbare Kennungen bleiben hinten */
-export function movePin<T extends Pick<P, 'often'>>(p: T, key: string, to: number, shown: string[]): T {
-  const l = shown.filter((k) => k !== key); if (!shown.includes(key)) return p; l.splice(Math.max(0, Math.min(to, l.length)), 0, key);
-  return set(p, { pins: [...l, ...(p.often?.pins ?? []).filter((k) => !shown.includes(k))] });
-}
 /** O10: „Hier nicht zeigen“ – bleibt im eigenen Bereich; `show` nimmt es zurück */
 export const hideHere = <T extends Pick<P, 'often'>>(p: T, key: string): T => (isHidden(p, key) ? p : set(p, { hide: [...(p.often?.hide ?? []), key].slice(-200), pins: (p.often?.pins ?? []).filter((k) => k !== key) }));
 export const showHere = <T extends Pick<P, 'often'>>(p: T, key: string): T => set(p, { hide: (p.often?.hide ?? []).filter((k) => k !== key) });

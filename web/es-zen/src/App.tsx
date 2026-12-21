@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { Icon } from '../../src/components/Icon';
 import { Logo } from './ui/Logo';
 import { accentVars } from '../../src/workspace/look';
+import { fillStyle } from './ui/accents';
 import * as D from './model/data';
 import { fromES, sameName } from './model/esources';
 import { AimBoard } from './ui/Aims';
@@ -147,7 +148,7 @@ export default function App() {
   useLayoutEffect(() => {
     const r = document.documentElement;
     r.dataset.theme = shown;
-    for (const [k, v] of Object.entries(accentVars(accent, shown))) r.style.setProperty(k, v);
+    const vars = accentVars(accent, shown); for (const [k, v] of Object.entries({ ...vars, ...fillStyle(vars) })) r.style.setProperty(k, v);
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', shown === 'dark' ? '#0c0c0f' : '#e6e9ef');
   }, [shown, accent]);
   // Profile von vor dem Avatar: gehört das E-Sources-Profil derselben Person, kommen Avatar und Farben einmal von dort

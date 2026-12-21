@@ -114,7 +114,7 @@ describe('A382 A: Fenster „Geteilte Kachel“ – einfügen oder scannen (KT2,
   it('drei Wege an einer Stelle, immer erst die Vorschau, nichts ins Netz', () => {
     expect(getShare).toContain('Link einfügen'); expect(getShare).toContain('QR-Code scannen'); expect(getShare).toContain('Bild vom QR-Code wählen');
     expect(getShare).toMatch(/const sh = code \? await decodeShare\(code\) : null;[\s\S]*offerShare\(sh\)/);
-    expect(getShare).toContain('<LiveScan onShare=');
+    expect(getShare).toContain('<LiveScan qr onShare=');
     expect(getShare).not.toMatch(/fetch\(|location\.(href|assign)|window\.open/);
   });
   it('Safari ohne Profil: großer Knopf und zwei Schritte, Schritt 1 mit Haken (KT4)', () => {

@@ -24,7 +24,7 @@ describe('A447 Kurve je Übung', () => {
   it('zwei Trainings am selben Tag, eins, keins, nur abgehakt', () => {
     const two = exCurve(prof([ses('1', T0, [10], {}, { start: '08:00' }), ses('2', T0, [12], {}, { start: '18:00' })]), 'x', 'Sit-Ups').curve!; expect(two.sub).toBe('2 Trainings, 21.12.'); expect(two.points.every((q) => q.at >= 0 && q.at <= 1)).toBe(true);
     expect(exCurve(prof([ses('1', T0, [10])]), 'x', 'Sit-Ups').none).toBe('Bisher ein Training mit „Sit-Ups“ (21.12.). Ab zwei Trainings steht hier die Kurve.'); expect(exCurve(prof([]), 'x', 'Sit-Ups').none).toContain('Noch kein Training');
-    const ok = exCurve(prof([ses('1', '2026-12-20', [1], { count: 'ok' }), ses('2', T0, [1], { count: 'ok' })]), 'x', 'Dehnen'); expect(ok.curve).toBeUndefined(); expect(ok.none).toContain('„Dehnen“ wird nur abgehakt: 2 Trainings, 20.12. bis 21.12.');
+    const ok = exCurve(prof([ses('1', '2026-12-20', [1], { count: 'ok' }), ses('2', T0, [1], { count: 'ok' })]), 'x', 'Dehnen'); expect(ok.curve).toBeUndefined(); expect(ok.none).toContain('„Dehnen“ wird nur abgehakt: 2 Trainings (20.12. bis 21.12.). Eine Kurve');
   });
   it('der Tag steht genau unter seinem Punkt', () => { const c = exCurve(prof(span(4).map((d, i) => ses(`${i}`, d, [i + 1]))), 'x', 'Sit-Ups').curve!; expect(c.ticks.map((t) => t.label)).toEqual(['18.12.', '19.12.', '20.12.', '21.12.']); c.ticks.forEach((t, i) => expect(t.at).toBeCloseTo(c.points[i]!.at, 4)); });
   it('auch bei vielen Trainings jedes ein Punkt', () => { expect(exCurve(prof(span(120).map((d, i) => ses(`${i}`, d, [i + 1]))), 'x', 'Sit-Ups').curve!.points).toHaveLength(120); });

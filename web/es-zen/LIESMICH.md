@@ -427,3 +427,6 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **Vorschau im Workbook (A447):** `excerpt` nennt Skalen und Auswahlen, wenn kein Text da ist; „Noch ohne Text“ nur bei wirklich leeren Einträgen.
 - **331:** Wer eine Grafik in eine andere Umgebung setzt, prüft im Bild, ob Linie und Punkte aufeinander liegen – eine alte Regel für die Höhe hatte nur die Linie gestaucht, Werte und Tests stimmten.
 - **332:** Im eingebauten Browser im Hintergrund das Rad mit Tasten drehen (`press('End')`), nicht mit einem Klick auf die Stellung: Das Rad rollt dort nicht zu Ende und bleibt bei „Woche“ stehen.
+- **Datum am Satzende (A448):** Daten enden selbst mit einem Punkt („21.12.“). Steht danach noch ein Satzzeichen, kommt das Datum in Klammern: „4 Trainings (18.12. bis 21.12.). Eine Kurve …“.
+- **333:** Neue Sätze mit eingesetzten Werten als ganzen Text lesen und in allen Fällen testen (eins, mehrere, derselbe Tag, Jahreswechsel). `toContain` bis kurz vor die Nahtstelle hatte den doppelten Punkt in A447 übersehen.
+- **334:** Im Testwerkzeug rollt ein `click()` auf eine festgehaltene Spalte die Tabelle zur Seite. Beim Antippen und mit Tab geschieht das nicht – vor einem Befund mit `element.click()` und Tastatur gegenprüfen.

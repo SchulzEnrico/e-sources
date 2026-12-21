@@ -16,7 +16,7 @@ export function exCurve(p: Parameters<typeof pointsOf>[0], ex: string, name: str
   const l = pointsOf(p, ex, undefined, name);
   if (!l.length) return { none: `Noch kein Training mit „${name}“. Ab zwei Trainings steht hier die Kurve.` };
   const year = l[0]!.day.slice(0, 4) !== l.at(-1)!.day.slice(0, 4); const first = long(l[0]!.day, year), last = long(l.at(-1)!.day, year);
-  if (l.every((x) => x.text === 'erledigt')) return { none: `„${name}“ wird nur abgehakt: ${l.length === 1 ? `ein Training, am ${first}` : `${l.length} Trainings, ${first === last ? `am ${first}` : `${first} bis ${last}`}`}. Eine Kurve gibt es bei Wiederholungen oder Sekunden.` };
+  if (l.every((x) => x.text === 'erledigt')) return { none: `„${name}“ wird nur abgehakt: ${l.length === 1 ? `ein Training (${first})` : `${l.length} Trainings (${first === last ? first : `${first} bis ${last}`})`}. Eine Kurve gibt es bei Wiederholungen oder Sekunden.` };
   if (l.length < 2) return { none: `Bisher ein Training mit „${name}“ (${first}). Ab zwei Trainings steht hier die Kurve.` };
   const sek = l.some((x) => / s(?:$|,| je)/.test(x.text)); const unit = sek ? 'Sekunden' : 'Wiederholungen'; const sets = l.some((x) => x.text.includes(' · '));
   const n = l.map((x, k) => noon(x.day) + k * 0.001); const a = n[0]!, b = n.at(-1)!; const w = Math.max(1, b - a); const v = l.map((x) => x.v);

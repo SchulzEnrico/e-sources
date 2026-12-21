@@ -5,6 +5,7 @@
  */
 import { type Book, type Field, type Ink, type Page, filled, inOrder, isInk } from './books';
 import * as D from './data';
+import { type Bands, bandsFrom } from './bands';
 import { type Chart, type Col, answerText } from './stats';
 
 export interface Answer { page: Page; text: string; list?: string[]; ink?: Ink }
@@ -55,6 +56,17 @@ export function scaleChart(q: Question, today: string): { chart: Chart; cols: Co
     cols: l.map((x, i) => ({ key: x.id, long: whenText(x, today), tick: D.dayDate(x.day).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }), at: [i] })),
     undated: all.length - dated.length, older: dated.length - l.length,
   };
+}
+/** A446: mehr Einträge, als Säulen hinpassen – alle zusammen je Tag, Woche oder Monat, statt nur die letzten 60. Je größer der Punkt, desto öfter der Wert: ohne Schnitt, und anders als ein Balken von 1 bis 10 sagt es etwas */
+export function scaleBands(q: Question): { bands: Bands; undated: number; n: number } | null {
+  if (q.field.kind !== 'skala') return null;
+  const l = q.answers.map((a) => a.page).filter((x) => !x.undated); if (l.length <= SCALE_MAX) return null;
+  const first = l.reduce((a, x) => (x.day < a ? x.day : a), l[0]!.day);
+  const bands = bandsFrom(l.map((x) => ({ day: x.day, row: 0, v: x.values[q.field.id] as number })), [{ name: '' }]);
+  if (!bands) return null;
+  const col = new Map<string, number>(); bands.cols.forEach((c, k) => c.at.forEach((i) => col.set(D.addDays(first, i), k)));
+  bands.times = bands.cols.map(() => new Map()); for (const x of l) { const m = bands.times[col.get(x.day)!]!; const v = x.values[q.field.id] as number; m.set(v, (m.get(v) ?? 0) + 1); }
+  return { bands, undated: q.answers.length - l.length, n: l.length };
 }
 /** Auswahl: wie oft was angetippt wurde. Reihenfolge wie im Workbook, nicht nach Häufigkeit – das wäre schon eine Rangliste. */
 export function picks(q: Question): { name: string; n: number }[] {

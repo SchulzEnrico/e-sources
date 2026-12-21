@@ -61,7 +61,8 @@ function counted(n: number, unit: string): string {
 }
 
 /** Zahl deutsch: 0.5 → „0,5“, 2000 → „2.000“ */
-export const de = (n: number): string => n.toLocaleString('de-DE', { maximumFractionDigits: 3 });
+const DE = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 }); // A446: einmal angelegt – `toLocaleString` baut ihn bei jeder Zahl neu
+export const de = (n: number): string => DE.format(n);
 /** Menge mit Einheit: „1,5 Scheiben“, „Menge offen“, „deutlich“ */
 export function qty(n: number | null | undefined, unit: string): string {
   if (unit === 'stufe') return n == null ? '' : (LEVELS[n - 1] ?? '');

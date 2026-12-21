@@ -76,7 +76,8 @@ describe('A394 Tage ohne Alkohol: Zustand je Tag', () => {
   });
   it('Leiste zeigt die Zustände und die Wochentage', async () => {
     const ui = (await import('../ui/Aims.tsx?raw')).default;
-    expect(ui).toContain('A.freeDayOf'); expect(ui).toContain('aimday__names'); expect(ui).toContain('Heute zählt erst ab morgen');
+    const strip = (await import('../ui/Strip.tsx?raw')).default; // A446: Leiste als eigener Baustein
+    expect(ui).toContain('A.freeDayOf'); expect(strip).toContain('aimday__names'); expect(ui).toContain('Heute zählt erst ab morgen');
   });
 });
 

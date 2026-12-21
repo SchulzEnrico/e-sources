@@ -10,6 +10,8 @@ export const isGuest = (): boolean => mem !== null;
 export const keep = {
   get: (k: string): string | null => (mem ? (mem.get(k) ?? null) : localStorage.getItem(k)),
   set: (k: string, v: string): void => { if (mem) mem.set(k, v); else localStorage.setItem(k, v); },
+  /** A446: alle Schlüssel – zum Aufräumen (forget.ts) */
+  keys: (): string[] => (mem ? [...mem.keys()] : Object.keys(localStorage)),
   remove: (k: string): void => { if (mem) mem.delete(k); else localStorage.removeItem(k); },
 };
 /** Ab jetzt nur noch im Arbeitsspeicher. Was vorher auf dem Gerät lag (etwa Profile des Besitzers), bleibt unberührt und ungesehen. */

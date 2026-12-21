@@ -22,6 +22,8 @@ import { isGuest } from '../model/keep';
 import * as O from '../model/often';
 import { PinMark, pinSay } from './Often';
 import { focusSoon } from './focusSoon';
+import { HowOften, stripKey } from './Strip';
+import { countDays, firstDay, ofDays } from '../model/strip';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 export const useUses = (s: D.State, p: D.Profile): R.Use[] => useMemo(() => R.usesOf(s, p), [s.foods, p.habits, p.habitSet, p.entries, p.meds]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -270,22 +272,22 @@ function Wipe(props: { profile: D.Profile; onDone: (how: 'here' | 'all' | 'later
 export const WIPED = { here: 'Auf diesem Gerät ist alles aus „Gewohnheiten“ gelöscht.', all: 'Hier und bei GitHub ist alles aus „Gewohnheiten“ gelöscht. Deine anderen Geräte löschen es beim nächsten Abgleich.', later: 'Hier ist alles gelöscht. GitHub war gerade nicht erreichbar, dort und auf deinen anderen Geräten wird es beim nächsten Abgleich nachgeholt.' } as const;
 
 // ---------------------------------------------------------------- Überblick
-export function HabitCard(props: { state: D.State; profile: D.Profile; day: string; today: string; onHelp: () => void; onTests: () => void; /** steht da, wenn es hier nichts gibt */ none?: ReactNode }) {
-  const { profile: p, day } = props; const l = useUses(props.state, p); const mixL = useMixUses(props.state, p);
-  const groups = R.groupsIn(l, day, H.GROUPS.filter((g) => habitGroup(g.id)).map((g) => g.id)); const tests = T.testsOf(p).filter((t, i, all) => t.day <= day && all.findIndex((x) => x.day <= day && x.kind === t.kind && x.sub === t.sub) === i); if (!groups.length && !tests.length) return props.none ?? null;
-  const drunk = R.daysWith(l, 'alk', day, 7); const used = l.some((x) => x.group === 'alk');
+export function HabitCard(props: { state: D.State; profile: D.Profile; days: string[]; today: string; onHelp: () => void; onTests: () => void; /** steht da, wenn es hier nichts gibt */ none?: ReactNode }) {
+  const { profile: p, days } = props; const day = days.at(-1)!; const first = firstDay(p); const l = useUses(props.state, p); const mixL = useMixUses(props.state, p);
+  const groups = R.groupsIn(l, day, H.GROUPS.filter((g) => habitGroup(g.id)).map((g) => g.id), days.length); const tests = T.testsOf(p).filter((t, i, all) => t.day <= day && all.findIndex((x) => x.day <= day && x.kind === t.kind && x.sub === t.sub) === i); if (!groups.length && !tests.length) return props.none ?? null;
+  const week = Math.min(7, Math.max(1, R.gapDays(first || day, day) + 1)); /* A446: nie mehr Tage, als ES-zen benutzt wird */ const drunk = R.daysWith(l, 'alk', day, week); const used = l.some((x) => x.group === 'alk');
   const rates = groups.map((g) => [g, R.rateOf(p, l, g, day)] as const);
   return (
     <section className="card c-habits" tabIndex={-1} aria-label="Gewohnheiten">
       <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name="catClock" size={22} /></span><h3>Gewohnheiten</h3></header>
       <SollRow state={props.state} profile={p} ids={['alk', 'koff']} days={[day]} today={props.today} small />
-      <p className="hint hint--left">{`Stand ${D.dayAt(day, props.today)}`}. Nur was du eingetragen hast, Mengen geschätzt.</p>
+      <p className="hint hint--left">{`Stand ${D.dayAt(day, props.today)}`}. Nur was du eingetragen hast, Mengen geschätzt.{groups.length > 0 && stripKey(countDays(days, first).length)}</p>
       <MixNote mix={R.mixOf(mixL, day)} />
       {rates.map(([g, r]) => (
         <div key={g} className="habit">
-          <p className="habit__head"><b>{H.groupOf(g).name}</b><span>{R.daysWith(l, g, day, 7)} von 7 Tagen · {R.daysWith(l, g, day, 30)} von 30</span></p>
+          <HowOften name={H.groupOf(g).name} uses={l} group={g} days={days} first={first} />
           {r && <p>{r.word && <b>{r.word}: </b>}{r.text}</p>}
-          {g === 'alk' && !p.habitSet?.plain && <p>An {7 - drunk} von 7 Tagen steht kein Alkohol. Empfohlen sind mindestens zwei bis drei alkoholfreie Tage in der Woche (<Src s={R.SOURCES.free} />).</p>}
+          {g === 'alk' && !p.habitSet?.plain && <p>An {ofDays(week - drunk, week)} steht kein Alkohol. Empfohlen sind mindestens zwei bis drei alkoholfreie Tage in der Woche (<Src s={R.SOURCES.free} />).</p>}
           {r?.source && <p className="hint hint--left">Quelle: <Src s={r.source} />{g === 'alk' && <>; „weniger ist besser“: <Src s={R.SOURCES.dhs} /></>}</p>}
         </div>
       ))}

@@ -69,7 +69,7 @@ function meals(l: D.Entry[]): number {
 export function have(s: Pick<D.State, 'foods'>, p: D.Profile, day: string, id: AimId, today = D.dayKey(new Date())): number {
   if (id === 'frei') { const to = day < today ? day : D.addDays(today, -1); return freeOn(s, p, Array.from({ length: 7 }, (_, i) => D.addDays(to, -i))).reduce((a, b) => a + b, 0); }
   if (id === 'books') return pagesOn(p, day).length;
-  const l = p.entries.filter((e) => e.day === day);
+  const l = D.onDay(p, day);
   if (id === 'essen') return meals(l.filter((e) => e.cat === 'essen'));
   if (id === 'trinken') return l.filter((e) => isDrink(s, e)).reduce((a, e) => a + (mlOf(s, e) ?? 0), 0);
   // A396 (B3): Trainings mit Dauer zählen als Bewegung
@@ -97,8 +97,9 @@ export function cheer(l: Step[], today: boolean): string {
 /** An wie vielen Tagen erreicht, dazu derselbe Zeitraum davor – verglichen wird nur, wenn es mehr geworden ist */
 export function reached(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], id: AimId): { parts: number[]; days: number; more: number } {
   const want = wantOf(s, p, id); if (!want) return { parts: [], days: 0, more: 0 };
-  const today = D.dayKey(new Date()); const part = (d: string) => (id === 'frei' ? (d < today ? freeOn(s, p, [d])[0]! : 0) : Math.min(1, have(s, p, d, id) / want));
-  const parts = days.map(part); const n = parts.filter((x) => x >= 1).length;
-  const before = days.map((d) => part(D.addDays(d, -days.length))).filter((x) => x >= 1).length;
+  const today = D.dayKey(new Date()); 
+  const of = (l: string[]) => (id !== 'frei' ? l.map((d) => Math.min(1, have(s, p, d, id) / want)) : freeOn(s, p, l).map((x, i) => (l[i]! < today ? x : 0))); // A446: „frei“ in einem Zug, vorher je Tag alles neu
+  const parts = of(days); const n = parts.filter((x) => x >= 1).length;
+  const before = of(days.map((d) => D.addDays(d, -days.length))).filter((x) => x >= 1).length;
   return { parts, days: n, more: before ? Math.max(0, n - before) : 0 };
 }

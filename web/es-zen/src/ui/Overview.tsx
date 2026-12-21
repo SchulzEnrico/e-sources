@@ -38,7 +38,8 @@ const LINE_AT: Record<string, number> = { 'Getrunken am Tag': 1, 'Minuten am Tag
 
 const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Einen Monat', j: 'Ein Jahr' };
 const LAST: Record<string, string> = { w: 'Letzte 7 Tage', m: 'Letzte 30 Tage', j: 'Letzte 12 Monate' };
-const wd = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+const WD = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+const wd = (d: string) => WD.format(D.dayDate(d));
 
 export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void; onHelp: () => void; onTests: () => void; /** A423: „Nährwerte berechnen“ in der Karte Nährwerte */ onCalc?: () => void }) {
   const [arzt, setArzt] = useState(false); // A374
@@ -78,7 +79,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         ? <div className="nutri over__free"><label className="field">Von<input type="date" max={today} value={days[0]} onChange={(e) => e.target.value && set({ from: e.target.value })} /></label><label className="field">Bis<input type="date" max={today} value={days.at(-1)} onChange={(e) => e.target.value && set({ to: e.target.value })} /></label></div>
         : <button type="button" className="link link--tiles" onClick={() => set({ span: 'frei', from: days[0], to: days.at(-1) })}>Eigenen Zeitraum wählen</button>}
       <AimBoard state={state} profile={p} day={one || today} today={today} label={one ? undefined : 'Heute'} />
-      {!one && <AimDays state={state} profile={p} days={days} show={wd} />}
+      {!one && <AimDays state={state} profile={p} days={days} />}
       <TipCard state={state} profile={p} day={days.at(-1)!} today={today} onSetup={() => setSetup(true)} />
       <button type="button" className="btn btn--wide" data-fb="Ärztliche Empfehlungen" onClick={() => setArzt(true)}><Icon name="catHeart" size={18} /> <span>Ärztliche Empfehlungen<small className="soft">{Object.keys(p.soll?.arzt ?? {}).length ? `${Object.keys(p.soll!.arzt!).length} eingetragen – ändern oder ergänzen` : 'Alle Werte deiner Praxis auf einmal eintragen'}</small></span></button>
       {arzt && <SollSheet arzt state={state} profile={p} today={today} onClose={() => setArzt(false)} />}
@@ -93,12 +94,12 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
             {x.dots && <DotChart rows={x.dots} days={days} />}
             {grids(x)}
             <Facts x={x} /><MedKey x={x} />
-            <details className="more"><summary>Tag für Tag</summary><ul className="rows" data-fb="Überblick: Tag">{[...x.rows].reverse().map((r) => <li key={r.day} className="row"><button type="button" aria-label={`${wd(r.day)} öffnen: ${r.lines.join(', ')}`} onClick={() => props.onDay(r.day)}><span className="row__time row__time--day">{wd(r.day)}</span><span className="row__what">{r.lines.map((l, i) => <small key={i}>{l}</small>)}</span></button></li>)}</ul></details>
+            <ByDay x={x} onDay={props.onDay} />
             </>}
           </section>
         ))}
-        {MEDS_PAGE && <MedRates state={state} profile={p} day={days.at(-1)!} today={today} onHelp={props.onHelp} onTests={props.onTests} />}
-        <HabitCard state={state} profile={p} day={days.at(-1)!} today={today} onHelp={props.onHelp} onTests={props.onTests} none={!list.length && <p className="over__none">{one ? 'An diesem Tag ist hier nichts eingetragen.' : 'In diesem Zeitraum ist hier nichts eingetragen.'}</p>} />
+        {MEDS_PAGE && <MedRates state={state} profile={p} days={days} today={today} onHelp={props.onHelp} onTests={props.onTests} />}
+        <HabitCard state={state} profile={p} days={days} today={today} onHelp={props.onHelp} onTests={props.onTests} none={!list.length && <p className="over__none">{one ? 'An diesem Tag ist hier nichts eingetragen.' : 'In diesem Zeitraum ist hier nichts eingetragen.'}</p>} />
       </div>
       <h3 className="over__more">Auswahl und Mitnehmen</h3>
         <fieldset className="chips"><legend>Was soll dabei sein?</legend>
@@ -118,6 +119,12 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
       <p className="hint hint--left">Ansicht und Tabellen enthalten genau das, was hier gewählt ist. Bericht und Arzttermin fragen vorher noch einmal; gewählte Bereiche stehen dort auch ohne Eintrag. Notizen, Workbooks und Gewohnheiten sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>
     </div>
   );
+}
+
+/** A446: Die Zeilen entstehen erst beim Aufklappen – ein Jahr sind je Karte 365, das bremste jedes Antippen im Überblick */
+function ByDay({ x, onDay }: { x: S.Section; onDay: (d: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return <details className="more" onToggle={(e) => setOpen(e.currentTarget.open)}><summary>Tag für Tag</summary>{open && <ul className="rows" data-fb="Überblick: Tag">{[...x.rows].reverse().map((r) => <li key={r.day} className="row"><button type="button" aria-label={`${wd(r.day)} öffnen: ${r.lines.join(', ')}`} onClick={() => onDay(r.day)}><span className="row__time row__time--day">{wd(r.day)}</span><span className="row__what">{r.lines.map((l, i) => <small key={i}>{l}</small>)}</span></button></li>)}</ul>}</details>;
 }
 
 /** Zeitraum „Tag“: Summen und alle Zeilen, ohne Grafik */

@@ -69,8 +69,8 @@ export function curvesOf(p: Pick<Profile, 'vitals' | 'body'>, days: string[], on
 
 /** Zeitraum der Kurve in Worten, z. B. „Sa., 19.12., 07:33 bis 08:15“ */
 export function spanOf(c: Curve): string {
-  const f = (x: CurvePoint) => D.dayDate(x.day).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
-  const a = c.points[0]!, b = c.points.at(-1)!;
+  const a = c.points[0]!, b = c.points.at(-1)!; const year = a.day.slice(0, 4) !== b.day.slice(0, 4); // A446: „26.12. bis 21.12.“ klang rückwärts
+  const f = (x: CurvePoint) => D.dayDate(x.day).toLocaleDateString('de-DE', year ? { day: 'numeric', month: 'numeric', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'numeric' });
   return a.day === b.day ? `${f(a)}, ${a.time || 'ohne Uhrzeit'} bis ${b.time || 'ohne Uhrzeit'}` : `${f(a)} bis ${f(b)}`;
 }
 

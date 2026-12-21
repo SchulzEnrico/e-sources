@@ -3,6 +3,8 @@
  * und „Etwas genommen“ für alles ohne Plan, mit „Zuletzt genommen“ (✕, Rückgängig 2 s am Ort). Noch hinter `MEDS_PAGE` (MB10).
  * ES-zen erklärt oder bewertet nie, wofür ein Mittel ist; kein Vorwurf. Rot nur als Farbe der Art auf Kachel, Punkt und „Farbe = Art:“ (A407, `RED_GROUPS`). Die Warnung beim Mischen liest beide Stellen.
  */
+import { countDays, firstDay } from '../model/strip';
+import { HowOften, stripKey } from './Strip';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { WirkList } from './MedWirk';
@@ -186,18 +188,18 @@ function MedOwnTile(props: { profile: D.Profile }) {
  * Nasenspray – bekommen hier dieselbe ruhige Einordnung wie früher bei den Gewohnheiten: Tage, an denen genommen, Hinweis nach amtlichen
  * Quellen, Fragebogen-Angebot. Nie Rot, nie Vorwurf; Verordnetes wird nicht eingeordnet (`rateOf`). Liest beide Stellen (`medUses`).
  */
-export function MedRates(props: { state: D.State; profile: D.Profile; day: string; today: string; onHelp: () => void; onTests: () => void }) {
-  const { profile: p, day } = props; const all = useUses(props.state, p);
+export function MedRates(props: { state: D.State; profile: D.Profile; days: string[]; today: string; onHelp: () => void; onTests: () => void }) {
+  const { profile: p, days } = props; const day = days.at(-1)!; const first = firstDay(p); const all = useUses(props.state, p);
   const l = useMemo(() => all.filter((x) => H.groupOf(x.group).med), [all]);
-  const groups = R.groupsIn(l, day, R.MED_RATED); if (!groups.length || !T.tipOn(p, 'medrates')) return null;
+  const groups = R.groupsIn(l, day, R.MED_RATED, days.length); if (!groups.length || !T.tipOn(p, 'medrates')) return null;
   const rates = groups.map((g) => [g, R.rateOf(p, l, g, day)] as const);
   return (
     <section className="card c-habits medrates" aria-label="Einordnung Medikamente" data-fb="Einordnung Medikamente">
       <h3>So oft genommen</h3>
-      <p className="hint hint--left">{`Stand ${D.dayAt(day, props.today)}`}. Nur was du eingetragen hast.</p>
+      <p className="hint hint--left">{`Stand ${D.dayAt(day, props.today)}`}. Nur was du eingetragen hast.{stripKey(countDays(days, first).length)}</p>
       {rates.map(([g, r]) => (
         <div key={g} className="habit">
-          <p className="habit__head"><b>{H.groupOf(g).name}</b><span>{R.daysWith(l, g, day, 7)} von 7 Tagen · {R.daysWith(l, g, day, 30)} von 30</span></p>
+          <HowOften name={H.groupOf(g).name} uses={l} group={g} days={days} first={first} />
           {r && <p>{r.word && <b>{r.word}: </b>}{r.text}</p>}
           {r?.source && <p className="hint hint--left">Quelle: <Src s={r.source} /></p>}
         </div>

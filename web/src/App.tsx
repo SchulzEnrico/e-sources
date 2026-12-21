@@ -1809,6 +1809,7 @@ function DeskApp(props: DeskProps) {
     return () => window.removeEventListener(STEER_EVENT, on);
   }, [projectsMode, phone]); // eslint-disable-line react-hooks/exhaustive-deps
   // V146 (F-232 P10): Adresse aus dem QR-Code eines Blatts (?projekt=…&blatt=…&zeile=…) – einmal beim Start in den Project Desk
+  const toProject = useRef(false); // A446: Wechsel in den Project Desk steht an – sonst lag beim allerersten Öffnen ein neues, leeres Notizblock-Pad über dem Blatt
   useEffect(() => {
     const l = parseProjectLink(window.location.search);
     if (!l) return;
@@ -1816,6 +1817,7 @@ function DeskApp(props: DeskProps) {
     // A445: Am iPhone gibt es den Project Desk nicht – dort öffnet das Blatt im Pad (vorher geschah nach dem Scannen nichts)
     if (phone) return openWorkPad({ tab: 'forms', project: l.project, form: l.form ?? 'charter', row: l.row });
     holdProjectLink(l);
+    toProject.current = notesMode;
     window.dispatchEvent(new CustomEvent(STEER_EVENT));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // V81 (D12): im Notes & Docs Desk gibt es kein Dock – dort zählen alle Pads, auch die aus dem Dock
@@ -1837,6 +1839,7 @@ function DeskApp(props: DeskProps) {
   const tileRealm: NL.LayoutRealm = tasksMode ? 'tasks' : 'notes';
   useEffect(() => {
     // V265 (FS3): ruhen im Feierabend Pads dieses Desks, steht statt eines neuen leeren Pads der Hinweis am Ort (mit „Neues Pad“)
+    if (toProject.current) { toProject.current = false; return; }
     if (notesMode && notePads.length === 0 && !offPadsHere) dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() });
   }, [notesMode, notePads.length, win, !!offPadsHere]); // eslint-disable-line react-hooks/exhaustive-deps
   // V103 (Enrico): Pads gehören zu dem Modus, in dem sie geöffnet wurden. Neu im Notes & Docs Desk = nur dort;

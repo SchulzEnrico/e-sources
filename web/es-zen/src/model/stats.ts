@@ -372,6 +372,7 @@ export function viewCols(days: string[], values: readonly (readonly (number | nu
   }
   const by: Col[] = []; const g = (d: string, o: Intl.DateTimeFormatOptions) => D.dayDate(d).toLocaleDateString('de-DE', o);
   cut.forEach((d, i) => { const key = d.slice(0, 7); const l = by.at(-1); if (l?.key === key) l.at.push(i); else by.push({ key, long: g(d, { month: 'long', year: 'numeric' }), tick: g(d, { month: 'short' }), at: [i], unit: 'month' }); });
+  const a0 = by[0], z = by.at(-1)!; if (a0 && a0 !== z && a0.tick === z.tick) for (const c of [a0, z]) c.tick += ` ${c.key.slice(2, 4)}`; // A446: „Dez 25 … Dez 26“ statt zweimal „Dez“
   return move(by);
 }
 /** Wort zur Spalte: „Tag“, „Woche“, „Monat“ */
@@ -380,7 +381,7 @@ export const unitOfCols = (cols: readonly Col[]): 'Tag' | 'Woche' | 'Monat' => (
 export interface DotSum { name: string; days: number[]; top: number[] }
 export const dotSums = (cols: readonly Col[], rows: readonly DotRow[]): DotSum[] => rows.map((r) => { const at = cols.map((c) => c.at.map((i) => r.values[i]).filter((v): v is number => !!v)); return { name: r.name, days: at.map((l) => l.length), top: at.map((l) => (l.length ? Math.max(...l) : 0)) }; });
 /** Satz, wenn die Grafik nicht den ganzen Zeitraum zeigt */
-export const cutText = (cols: readonly Col[], days: string[]): string => { const a = cols[0]?.at[0] ?? 0, b = cols.at(-1)?.at.at(-1) ?? days.length - 1; if (!days.length || (a === 0 && b === days.length - 1)) return ''; const f = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }); return `${f(days[a]!)} bis ${f(days[b]!)}, ${a && b < days.length - 1 ? 'davor und danach' : a ? 'davor' : 'danach'} nichts eingetragen`; };
+export const cutText = (cols: readonly Col[], days: string[]): string => { const a = cols[0]?.at[0] ?? 0, b = cols.at(-1)?.at.at(-1) ?? days.length - 1; if (!days.length || (a === 0 && b === days.length - 1)) return ''; const year = days[a]!.slice(0, 4) !== days[b]!.slice(0, 4); const f = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', ...(year ? { year: 'numeric' as const } : {}) }); return `${f(days[a]!)} bis ${f(days[b]!)}, ${a && b < days.length - 1 ? 'davor und danach' : a ? 'davor' : 'danach'} nichts eingetragen`; };
 /** Beschriftung der Achse: höchstens `most` Stellen, immer mit der ersten und letzten */
 export const tickAt = (n: number, most = 4): number[] => { const m = Math.min(n, most); return m < 2 ? (n ? [0] : []) : [...new Set(Array.from({ length: m }, (_, k) => Math.round((k * (n - 1)) / (m - 1))))]; };
 /** Werte je Spalte: Schnitt der Tage mit Eintrag (beim Befinden der stärkste Tag); ohne Eintrag null, nie 0 */

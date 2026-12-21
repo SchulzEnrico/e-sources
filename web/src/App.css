@@ -10809,6 +10809,9 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 .paper--form .pjf__cell.is-miss :is(input, textarea, select) { outline: 1px dashed #c08a20; outline-offset: 1px; }
 .paper--form .pjf__help { display: block; font-size: 0.85em; color: #5f5f5f; /* V268: Grau auf dem Blatt wie .paper__signline – #777 ergab 4,48 : 1 */ }
 .paper--form .pjf__req { color: var(--paper-red); }
+/* A446: „Fortschrittsmessung*“ in der Arbeitskarte – das Sternchen ragte 4 px aus der Spalte; ohne Abstand davor und mit schmalerem Rand passt es */
+.paper--form .pjf__sheet th[scope='row'] { padding-left: 5px; padding-right: 3px; }
+.paper--form .pjf__sheet .pjf__req { margin-left: 0; }
 .paper--form .pjf__ro, .paper--form .pjf__auto { color: #555; }
 .paper--form .pjf__figure { background: none; box-shadow: none; padding: 0; margin: 4px 0 8px; }
 .paper--form .pjf__figure figcaption, .paper--form .help__text, .paper--form .lc__muted { color: #666; }

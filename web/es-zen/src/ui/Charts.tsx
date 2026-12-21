@@ -1,9 +1,10 @@
 /** Karten und Grafiken für Überblick, Überblick je Workbook und die Ansicht beim Arzttermin (A370 aus Overview.tsx herausgelöst). */
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import type { IconName } from '../../../src/workspace/icons';
 import { MED_GROUPS, groupColor } from '../model/meds';
 import { fixedScale, medSplit, scale } from '../model/report';
+import { type Bands, IN_COL, SMALL, bandText, bandsOf } from '../model/bands';
 import * as S from '../model/stats';
 import { type Curve, type CurveLine, pointText, spanOf } from '../model/vitalCurve';
 
@@ -37,7 +38,7 @@ export const DayLines = ({ r }: { r: S.Section['rows'][number] }) => <>{r.lines.
 export function MedKey({ x }: { x: S.Section }) { const l = S.tonesOf(x); return l.length ? <p className="medkey" data-fb="Farben der Arten"><span className="soft">Farbe = Art:</span>{l.map((g) => <span key={g.id} className="medkey__item medbar" style={bar(g.id)}>{g.name}</span>)}</p> : null; }
 
 /** Zeiger und Pfeiltasten wählen einen Tag; sein Wert steht darunter (kein schwebendes Fenster, geht auch mit dem Finger) */
-function usePick(days: S.Col[], has: (i: number) => boolean) {
+export function usePick(days: S.Col[], has: (i: number) => boolean) {
   const [at, setAt] = useState(-1);
   const i = at < days.length ? at : -1;
   const point = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(days.length - 1, Math.floor(((e.clientX - r.left) / r.width) * days.length)))); };
@@ -50,7 +51,7 @@ function usePick(days: S.Col[], has: (i: number) => boolean) {
   return { i: i < 0 ? last : i, props: { tabIndex: 0, role: 'slider' as const, 'aria-valuemin': 1, 'aria-valuemax': days.length, 'aria-valuenow': (i < 0 ? last : i) + 1, onPointerDown: point, onPointerMove: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse' || e.buttons) point(e); }, onKeyDown: key } };
 }
 /** Erste und letzte Marke bündig am Rand, sobald die Spalten schmaler sind als ihr Datum (A445) */
-const Ticks = ({ days }: { days: S.Col[] }) => { const n = days.length, tight = n > 5, l = S.tickAt(n); return <div className="plot__x" aria-hidden="true">{l.map((i) => <span key={days[i]!.key} className={tight && n > 1 ? (i === 0 ? 'is-first' : i === n - 1 ? 'is-last' : undefined) : undefined} style={tight && i === 0 ? { left: 0 } : tight && i === n - 1 ? { right: 0 } : { left: `${((i + 0.5) / n) * 100}%` }}>{days[i]!.tick}</span>)}</div>; };
+export const Ticks = ({ days }: { days: S.Col[] }) => { const n = days.length, tight = n > 5, l = S.tickAt(n); return <div className="plot__x" aria-hidden="true">{l.map((i) => <span key={days[i]!.key} className={tight && n > 1 ? (i === 0 ? 'is-first' : i === n - 1 ? 'is-last' : undefined) : undefined} style={tight && i === 0 ? { left: 0 } : tight && i === n - 1 ? { right: 0 } : { left: `${((i + 0.5) / n) * 100}%` }}>{days[i]!.tick}</span>)}</div>; };
 const PER = { Tag: 'Tag für Tag', Woche: 'Woche für Woche', Monat: 'Monat für Monat' };
 
 /** `each` und `range` nutzt der Überblick je Workbook: eine Spalte ist dort ein Eintrag, die Skala geht immer von 0 bis 10 */
@@ -124,6 +125,36 @@ export function DotChart({ rows: raw, days: span, full }: { rows: S.DotRow[]; da
  * nachts oder ohne Angabe. Blutdruck: durchgezogen der obere, gestrichelt der untere Wert. Pfeiltasten gehen Messung für Messung.
  */
 export function TimeChart({ curve: c }: { curve: Curve }) {
+  const b = useMemo(() => bandsOf(c), [c]); // A446: viele Messungen – Balken je Tag, Woche oder Monat
+  if (!b) return <PointChart curve={c} />;
+  const rr = c.kind === 'rr'; const other = c.points.filter((q) => !q.rest).length; const calm = c.kind === 'zucker' ? 'nüchtern' : 'in Ruhe'; const not = c.kind === 'zucker' ? 'nach dem Essen, sonst' : 'bei Bewegung, danach, nachts';
+  const key = rr ? ` Gefüllt der obere, umrandet der untere Wert.${other ? ` ${other} ${other === 1 ? 'Messung' : 'Messungen'} ${not} oder ohne Angabe sind dabei.` : ''}` : c.plain ? '' : other && other < c.points.length ? ` Gefüllt: ${calm}. Umrandet: ${not} oder ohne Angabe.` : ` ${other ? `Alle ${not} oder ohne Angabe` : `Alle ${calm}`} gemessen.`;
+  return <BandChart name={c.name} sub={`${c.points.length} Messungen, ${spanOf(c)}`} hint={`Jeder Balken geht vom niedrigsten bis zum höchsten Wert ${IN_COL[b.unit]}.${key}`} bands={b} unit={c.unit} one="Messung" many="Messungen" range={c.range} />;
+}
+/** A446: Balken vom niedrigsten bis zum höchsten Wert – für Körperwerte und Skalen im Workbook */
+export function BandChart(props: { name: string; sub?: string; hint: string; bands: Bands; unit: string; one: string; many: string; range?: [number, number] }) {
+  const b = props.bands; const n = b.cols.length; const l = b.rows.flatMap((r) => r.spans.flatMap((s) => (s ? [s.lo, s.hi] : [])));
+  const { lo, hi, marks } = props.range ? fixedScale(props.range[0], props.range[1]) : scale({ kind: 'line', values: l });
+  const y = (v: number) => ((v - lo) / (hi - lo)) * 100; const pick = usePick(b.cols, (i) => b.count[i]! > 0); const read = bandText(b, pick.i, props.unit, props.one, props.many);
+  const most = Math.max(1, ...(b.times ?? []).flatMap((m) => [...m.values()])); const side = b.rows.length > 1 && b.rows[1]!.name === 'sonst'; const slot = 100 / n;
+  const by = side && n <= 20 ? `min(5px, ${slot * 0.22}%)` : ''; // in Ruhe und sonst dicht nebeneinander, bei vielen Spalten übereinander
+  return (
+    <figure className="chart chart--time chart--bands">
+      <figcaption><b>{props.name}{props.sub && <small className="soft">{props.sub}</small>}</b><span aria-hidden="true">{read}</span></figcaption>
+      <p className="hint hint--left">{props.hint}</p>
+      <div className="plot">
+        <div className="plot__y" aria-hidden="true">{marks.map((m) => <span key={m} style={{ bottom: `${y(m)}%` }}>{de(m)}</span>)}</div>
+        <div className="plot__in" {...pick.props} aria-label={`${props.name}${props.unit ? ` in ${props.unit}` : ''}. Mit den Pfeiltasten ${PER[b.unit]}.`} aria-valuetext={read}>
+          {marks.map((m) => <i key={m} className="plot__line" style={{ bottom: `${y(m)}%` }} />)}
+          {pick.i >= 0 && <i className="plot__at" style={{ left: `${pick.i * slot}%`, width: `${slot}%` }} />}
+          {b.times ? b.times.map((m, i) => [...m].map(([v, t]) => <i key={`${b.cols[i]!.key}-${v}`} className="plot__times" style={{ left: `${(i + 0.5) * slot}%`, bottom: `${y(v)}%`, width: `min(${(4 + (t / most) * 8).toFixed(1)}px, ${slot * 0.9}%)` }} />)) : b.rows.map((r, k) => r.spans.map((s, i) => (s ? <i key={`${k}-${b.cols[i]!.key}`} className={`plot__band${r.open ? ' is-open' : ''}`} style={{ left: `${(i + 0.5) * slot}%`, ...(by ? { marginLeft: k ? by : `calc(-1 * ${by})` } : {}), bottom: `${y(s.lo)}%`, height: `calc(${y(s.hi) - y(s.lo)}% + 6px)`, width: `min(10px, ${slot * (by ? 0.38 : 0.72)}%)` }} /> : null)))}
+        </div>
+        <Ticks days={b.cols} />
+      </div>
+    </figure>
+  );
+}
+function PointChart({ curve: c }: { curve: Curve }) {
   const [at, setAt] = useState(-1);
   const n = c.points.length; const i = at >= 0 && at < n ? at : n - 1; const x = c.points[i]!;
   const { lo, hi, marks } = c.range ? fixedScale(c.range[0], c.range[1]) /* A423: feste Achse bleibt genau so */ : scale({ kind: 'line', values: [...c.points.flatMap((q) => (q.v2 === undefined ? [q.v] : [q.v, q.v2])), ...(c.lines ?? []).flatMap((l) => l.pts.flatMap((q) => (q.v === null ? [] : [q.v])))] });
@@ -139,7 +170,7 @@ export function TimeChart({ curve: c }: { curve: Curve }) {
   const line = (get: (q: Curve['points'][number]) => number | undefined) => c.points.flatMap((q) => { const v = get(q); return v === undefined ? [] : [`${X(q)},${y(v)}`]; }).join(' ');
   const dot = (q: Curve['points'][number], v: number, k: number, lower?: true) => <i key={`${k}${lower ? 'u' : 'o'}`} className={`plot__dot${q.rest ? '' : ' is-open'}${k === i ? ' is-at' : ''}`} style={{ left: `${X(q)}%`, top: `${y(v)}%` }} />;
   return (
-    <figure className={`chart chart--time${c.kind === 'energie' ? ' chart--energy' : ''}`}>
+    <figure className={`chart chart--time${c.kind === 'energie' ? ' chart--energy' : ''}${n > SMALL ? ' is-many' : ''}`}>
       <figcaption><b>{c.name}<small className="soft">{c.sub ?? `${n} Messungen, ${spanOf(c)}`}</small></b><span aria-hidden="true">{read}</span></figcaption>
       {c.hint && <p className="hint hint--left">{c.hint}</p>}
       {(mixed || two) && <p className="hint hint--left">{[two && 'Durchgezogen der obere, gestrichelt der untere Wert.', mixed && `Voller Punkt: ${c.kind === 'zucker' ? 'nüchtern' : 'in Ruhe'} gemessen. Leerer Punkt: ${c.kind === 'zucker' ? 'nach dem Essen, sonst' : 'bei Bewegung, danach, nachts'} oder ohne Angabe.`].filter(Boolean).join(' ')}</p>}

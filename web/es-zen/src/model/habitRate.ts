@@ -78,7 +78,13 @@ const allUses = (s: S, p: D.Profile): Use[] => (agreed(p) ? [...(p.habits ?? [])
  */
 export const onceUses = (p: D.Profile): Use[] => onceOf(p).filter((x) => !NOT_MIXED.includes(x.group)).map((x): Use => ({ id: x.id, day: x.day, time: x.time, group: x.group as GroupId, name: onceTitle(x) || groupOf(x.group).name, ...(x.rx ? { rx: true as const } : {}) }));
 /** Alles, was zählt – ohne Alkoholfreies (`low`, A390). Gewohnheiten nur mit ihrer, Medikamente nur mit ihrer Einwilligung (A401). */
-export const usesOf = (s: S, p: D.Profile): Use[] => [...allUses(s, p).filter((x) => !x.low), ...onceUses(p)];
+const KEPT = new WeakMap<D.Profile, { sig: readonly unknown[]; l: Use[] }>();
+/** A446: je Stand des Profils einmal gerechnet – mit einem Jahr Einträgen kostete jeder Aufruf spürbar Zeit. Die Liste nie verändern (`filter`, `slice`, nie `sort` am Ort). */
+export function usesOf(s: S, p: D.Profile): Use[] {
+  const sig = [s.foods, p.entries, p.entries.length, p.habits, p.habits?.length, p.habitSet, p.meds, p.meds?.once?.length]; const k = KEPT.get(p);
+  if (k && k.sig.every((x, i) => x === sig[i])) return k.l;
+  const l = [...allUses(s, p).filter((x) => !x.low), ...onceUses(p)]; KEPT.set(p, { sig, l }); return l;
+}
 /** A401 (Doc A399 MB4): Medikamente mit derselben ruhigen Einordnung wie bisher bei den Gewohnheiten – nie Verordnetes (`rateOf`) */
 export const MED_RATED: GroupId[] = ['benzo', 'opi', 'kombi', 'schmerz', 'nase'];
 /** Alle Medikamente aus beiden Stellen (Gewohnheiten bis zum Umzug, Bereich „Medikamente“) */
@@ -229,5 +235,5 @@ export function habitAmount(h: Habit): string {
   return `${de(h.n)} ${h.n <= 1 ? g.unit[0] : g.unit[1]}`;
 }
 
-/** Stoffe der letzten 30 Tage in der Reihenfolge der Liste */
-export const groupsIn = (l: Use[], day: string, order: GroupId[]): GroupId[] => order.filter((g) => within(l, g, day, 30).length);
+/** Stoffe der letzten 30 Tage in der Reihenfolge der Liste; `span` = längerer Zeitraum im Überblick (A446: im Jahr fehlte sonst alles, was älter als 30 Tage ist) */
+export const groupsIn = (l: Use[], day: string, order: GroupId[], span = 30): GroupId[] => { const from = back(day, Math.max(30, span)); const have = new Set(l.filter((x) => x.day >= from && x.day <= day).map((x) => x.group)); return order.filter((g) => have.has(g)); };

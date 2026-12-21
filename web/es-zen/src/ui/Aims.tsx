@@ -9,6 +9,8 @@ import { GATE, freeGate } from '../model/screen';
 import { update } from '../model/store';
 import { Sheet } from './Sheet';
 import { Wheel } from './Wheel';
+import { Strip } from './Strip';
+import { countDays, firstDay, ofDays } from '../model/strip';
 import { ENERGY_ON, HALT_TEXT, byEnergy, inHalt } from '../model/energy';
 import { EnergyDial, EnergySheet } from './Energy';
 import { MoveAims, PerDial } from './Move';
@@ -110,25 +112,24 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
   );
 }
 
-/** Woche, Monat …: je Ziel die Tage, an denen es erreicht ist */
-export function AimDays(props: { state: D.State; profile: D.Profile; days: string[]; show: (d: string) => string }) {
+/** Woche, Monat …: je Ziel die Tage, an denen es erreicht ist. A446: gezählt ab dem ersten Tag mit ES-zen, lange Zeiträume als Wochen oder Monate */
+export function AimDays(props: { state: D.State; profile: D.Profile; days: string[] }) {
   const { profile: p, days } = props;
   const on = [...A.AIMS, A.FREE].filter((a) => A.wantOf(props.state, p, a.id)); const today = D.dayKey(new Date());
-  if (!on.length) return null;
+  const first = firstDay(p); const live = countDays(days, first); if (!on.length || !live.length) return null; const cut = live.length < days.length;
   return (
     <section className="aimdays" aria-label="Ziele im Zeitraum">
       <h3>So oft geschafft</h3>
+      {(cut || live.length > 45) && <p className="hint hint--left">{[cut && `Gezählt ab deinem ersten Eintrag am ${D.dayDate(first).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' })}.`, live.length > 45 && 'Je voller eine Säule, desto mehr Tage.'].filter(Boolean).join(' ')}</p>}
       {on.map((a) => {
         const r = A.reached(props.state, p, days, a.id);
         // A397 (B9): Pausentage zählen nicht – sie stehen als „Pause“ da und nicht als verfehlt
-        const pz = (d: string) => a.id !== 'frei' && MV.pausedOn(p, d) && !(r.parts[days.indexOf(d)]! >= 1); const nP = days.filter(pz).length;
+        const pz = (d: string) => a.id !== 'frei' && MV.pausedOn(p, d) && !(r.parts[days.indexOf(d)]! >= 1); const now = (d: string) => a.id === 'frei' && d >= today; /* A446: heute zählt hier erst ab morgen, also auch nicht im „von … Tagen“ */ const nP = live.filter(pz).length; const n = live.filter((d) => !now(d)).length - nP;
         return (
           <div key={a.id} className={`aimday c-${a.id === 'frei' ? 'habits' : a.id}`}>
-            <p><b>{a.name}</b><span>{r.days} von {days.length - nP} Tagen{nP ? ` · ${nP === 1 ? '1 Tag' : `${nP} Tage`} Pause` : ''}{r.more ? ` · ${r.more} mehr als davor` : ''}</span></p>
-            <div className="aimday__row" aria-hidden="true">{days.length <= 31 ? r.parts.map((x, i) => { const f = a.id === 'frei' ? A.freeDayOf(props.state, p, days[i]!, today) : null; const ps = pz(days[i]!); return <i key={days[i]} title={`${props.show(days[i]!)}: ${f ? A.FREE_WORD[f] : ps ? 'Pause' : x >= 1 ? 'geschafft' : `${Math.floor(x * 100)} %`}`} className={[x >= 1 && 'is-done', f && f !== 'frei' && `is-${f}`, ps && 'is-pause'].filter(Boolean).join(' ') || undefined}><i style={{ height: `${x * 100}%` }} />{f === 'heute' && <small>heute</small>}{ps && <small>Pause</small>}</i>; }) : <span className="aimday__bar"><i style={{ width: `${(r.days / days.length) * 100}%` }} /></span>}</div>
-            {days.length <= 31 && <div className="aimday__names" aria-hidden="true">{days.map((d) => <span key={d}>{days.length <= 7 ? D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') : D.dayDate(d).getDate()}</span>)}</div>}
-            {a.id === 'frei' && days.length <= 31 && <p className="hint hint--left aimday__key">Gefüllt: ohne Alkohol, auch an Tagen ohne Eintrag. Leer: Alkohol eingetragen. Heute zählt erst ab morgen.</p>}
-            <p className="sr-only">{days.length <= 31 ? days.map((d, i) => `${props.show(d)}: ${a.id === 'frei' ? A.FREE_WORD[A.freeDayOf(props.state, p, d, today)] : pz(d) ? 'Pause' : r.parts[i]! >= 1 ? 'geschafft' : `${Math.floor(r.parts[i]! * 100)} %`}`).join('; ') : ''}</p>
+            <p><b>{a.name}</b><span>{n ? ofDays(r.days, n) : a.id === 'frei' ? 'zählt ab morgen' : ''}{nP ? ` · ${nP === 1 ? '1 Tag' : `${nP} Tage`} Pause` : ''}{r.more ? ` · ${r.more} mehr als davor` : ''}</span></p>
+            <Strip name={a.name} days={days} parts={r.parts} first={first} skip={(i) => pz(days[i]!) || now(days[i]!)} mark={(i) => { const d = days[i]!; const f = a.id === 'frei' ? A.freeDayOf(props.state, p, d, today) : null; const x = r.parts[i]!; return f ? { cls: f === 'frei' ? undefined : `is-${f}`, word: f === 'heute' ? 'heute' : undefined, say: A.FREE_WORD[f] } : pz(d) ? { cls: 'is-pause', word: 'Pause', say: 'Pause' } : { say: x >= 1 ? 'geschafft' : `${Math.floor(x * 100)} %` }; }} />
+            {a.id === 'frei' && live.length <= 45 && <p className="hint hint--left aimday__key">Gefüllt: ohne Alkohol, auch an Tagen ohne Eintrag. Leer: Alkohol eingetragen. Heute zählt erst ab morgen.</p>}
           </div>
         );
       })}

@@ -169,8 +169,15 @@ export const hours = (min: number): string => `${Math.floor(min / 60)} Std.${min
 // ---------------------------------------------------------------- Lesen
 export const activeProfile = (s: State): Profile | null => s.profiles.find((p) => p.id === s.active) ?? null;
 /** Nach Uhrzeit; ohne Uhrzeit ans Ende, bei Gleichstand wie angelegt */
+const BY_DAY = new WeakMap<Entry[], { n: number; m: Map<string, Entry[]> }>();
+/** A446: Einträge nach Tagen, einmal je Stand gerechnet – der Überblick fragt im Jahr Tausende Male danach. Die Listen nie verändern. */
+export function onDay(p: Pick<Profile, 'entries'>, day: string): readonly Entry[] {
+  let k = BY_DAY.get(p.entries);
+  if (!k || k.n !== p.entries.length) { const m = new Map<string, Entry[]>(); for (const e of p.entries) { const l = m.get(e.day); if (l) l.push(e); else m.set(e.day, [e]); } k = { n: p.entries.length, m }; BY_DAY.set(p.entries, k); }
+  return k.m.get(day) ?? [];
+}
 export const entriesOf = (p: Profile, day: string): Entry[] =>
-  p.entries.filter((e) => e.day === day).sort((a, b) => (a.time || a.sort || '99').localeCompare(b.time || b.sort || '99') || a.created - b.created);
+  [...onDay(p, day)].sort((a, b) => (a.time || a.sort || '99').localeCompare(b.time || b.sort || '99') || a.created - b.created);
 /** Letzter Eintrag derselben Kachel – seine Menge und Einheit werden vorgeschlagen (F1) */
 /**
  * Letzter Eintrag zu einer Kachel – für Menge und Einheit beim nächsten Mal. A379 (Enrico 18.12. 13:59 „dass er sich das merkt und nicht

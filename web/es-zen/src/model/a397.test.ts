@@ -54,7 +54,7 @@ describe('A397: Kasten „Tagesziele“ kennt Wochenziele und Pause', () => {
 
 describe('A397: Training und Pause im Überblick', () => {
   it('„So oft geschafft“ nennt Pausentage, Aktivitäten nennen die Trainingsminuten', async () => {
-    expect(aimsUi).toContain("ps ? 'Pause'");
+    expect(aimsUi).toContain("word: 'Pause', say: 'Pause'"); // A446: Leiste in ui/Strip.tsx
     expect(aimsUi).toContain('Tage`} Pause');
     const stats = (await import('./stats.ts?raw')).default as string;
     expect(stats).toContain('Min. Training, siehe „Training“.');

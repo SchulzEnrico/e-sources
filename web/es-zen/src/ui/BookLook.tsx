@@ -5,7 +5,8 @@ import * as B from '../model/books';
 import * as L from '../model/bookLook';
 import * as D from '../model/data';
 import { update } from '../model/store';
-import { DayChart } from './Charts';
+import { IN_COL } from '../model/bands';
+import { BandChart, DayChart } from './Charts';
 import { InkView } from './Scribble';
 import { Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
@@ -24,7 +25,7 @@ export function BookLook(props: { state: D.State; profile: D.Profile; book: B.Bo
   const [stand, setStand] = useState<'alle' | B.Status>('alle');
   const [order, setOrder] = useState<'neu' | 'alt'>('neu');
   const [q, setQ] = useState('');
-  const [max, setMax] = useState(20);
+  const [max, setMax] = useState(20); const [more, setMore] = useState<Record<string, number>>({}); // A446: auch je Frage zuerst 20, sonst waren es bei täglichen Einträgen Hunderte untereinander
   const all = useMemo(() => B.pagesOf(p, b.id), [p, b.id]);
   const list = useMemo(() => { const l = all.filter((x) => stand === 'alle' || x.status === stand); return order === 'neu' ? l : B.inOrder(l); }, [all, stand, order]);
   const asked = useMemo(() => L.byQuestion(p, b, list, q), [p, b, list, q]);
@@ -61,20 +62,20 @@ export function BookLook(props: { state: D.State; profile: D.Profile; book: B.Bo
         {asked.length > 1 && !find && <button type="button" className="link link--wide" onClick={() => setOpenQ(every ? [] : asked.map((x) => x.field.id))}>{every ? 'Alles zuklappen' : 'Alles aufklappen'}</button>}
         {asked.map((x) => {
           const head = x.part !== part && b.parts.length > 1; part = x.part;
-          const c = L.scaleChart(x, today); const pick = L.picks(x);
+          const c = L.scaleChart(x, today); const w = L.scaleBands(x); const top = more[x.field.id] ?? 20; const pick = L.picks(x);
           const n = x.answers.length;
           return (
             <div key={x.field.id}>
               {head && <h3 className="partname">{x.part}</h3>}
               <section className="look__q c-books" aria-label={x.field.name}>
-                {c && <><DayChart chart={c.chart} cols={c.cols} range={TEN} each="Eintrag für Eintrag" />
+                {c && <>{w ? <BandChart name={x.field.name} sub={`${w.n} Einträge`} hint={`Je größer der Punkt, desto öfter dieser Wert ${IN_COL[w.bands.unit]}.`} bands={w.bands} unit="von 10" one="Eintrag" many="Einträge" range={[0, 10]} /> : <DayChart chart={c.chart} cols={c.cols} range={TEN} each="Eintrag für Eintrag" />}
                   {x.field.hint && <p className="hint hint--left">{x.field.hint}</p>}
-                  {c.older > 0 && <p className="hint hint--left">Gezeigt sind die letzten {L.SCALE_MAX} Einträge.</p>}
                   {c.undated > 0 && <p className="hint hint--left">{c.undated === 1 ? '1 Eintrag ohne Datum fehlt' : `${c.undated} Einträge ohne Datum fehlen`} in der Grafik.</p>}</>}
                 {pick.length > 0 && <><p className="qname">{x.field.name}</p><dl className="vals">{pick.map((y) => <div key={y.name}><dt>{y.name}</dt><dd>{y.n}×</dd></div>)}</dl></>}
                 <details open={find || openQ.includes(x.field.id)} onToggle={(e) => { const on = e.currentTarget.open; if (!find) setOpenQ((l) => (on === l.includes(x.field.id) ? l : on ? [...l, x.field.id] : l.filter((y) => y !== x.field.id))); }}>
                   <summary>{c || pick.length ? 'Alle Antworten' : <b>{x.field.name}</b>} ({n}){x.field.off && <small>Diese Frage ist im Workbook inzwischen entfernt.</small>}</summary>
-                  <ul className="look__all">{x.answers.map((a, i) => <Fragment key={a.page.id}>{here(x.field.id, i) && <li>{undo}</li>}<li>{when(a.page, x.field.id, i)}<Said a={a} /></li></Fragment>)}{here(x.field.id, n) && <li>{undo}</li>}</ul>
+                  <ul className="look__all">{x.answers.slice(0, top).map((a, i) => <Fragment key={a.page.id}>{here(x.field.id, i) && <li>{undo}</li>}<li>{when(a.page, x.field.id, i)}<Said a={a} /></li></Fragment>)}{here(x.field.id, n) && <li>{undo}</li>}</ul>
+                  {n > top && <button type="button" className="link link--wide" onClick={(e) => { const ul = e.currentTarget.previousElementSibling; setMore({ ...more, [x.field.id]: top + 20 }); window.setTimeout(() => ul?.children[top]?.querySelector<HTMLElement>('button')?.focus(), 0); }}>Weitere zeigen ({n - top})</button>}
                 </details>
               </section>
             </div>

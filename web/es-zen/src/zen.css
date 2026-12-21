@@ -54,14 +54,14 @@ button { cursor: pointer; touch-action: manipulation; }
 @media (min-width: 860px) { .cols { display: grid; grid-template-columns: 1.1fr 1fr; } .cols > :first-child { border-right: 1px solid var(--line); } }
 
 /* ---- Knöpfe ---- */
-.btn, .round, .tile, .chip, .pick { background: linear-gradient(145deg, var(--key-a), var(--key-b)); border: 1px solid transparent; box-shadow: var(--lift); color: var(--text); }
+.btn, .round, .tile, .chip, .pick { background: var(--key); border: 1px solid transparent; box-shadow: var(--key-lift); color: var(--text); }
 :is(.btn, .round, .tile, .chip, .pick):active { box-shadow: var(--pressed); background: linear-gradient(145deg, var(--well-a), var(--well-b)); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 14px; border-radius: 12px; font-weight: 600; text-align: center; }
 .btn--wide { width: 100%; justify-content: flex-start; margin-top: 8px; text-align: left; }
 .btn--quiet, .btn--quiet:active { background: none; box-shadow: none; border-color: transparent; color: var(--muted); font-weight: 400; font-size: 14px; padding: 6px 4px; text-align: left; }
 .btn.is-rec { border-color: var(--accent-ink); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.5); }
 .round { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; padding: 0; }
-@media (hover: hover) { :is(.btn, .round, .tile, .chip, .pick):not(.btn--quiet):hover { box-shadow: var(--lift), 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
+@media (hover: hover) { :is(.btn, .round, .tile, .chip, .pick):not(.btn--quiet):hover { box-shadow: var(--key-lift), 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
 .link { background: none; border: 0; min-height: 44px; padding: 0 8px; text-decoration: underline; text-underline-offset: 4px; color: var(--text); font-weight: 600; }
 .link--tiles { display: block; margin: 8px auto 0; font-size: 14px; } .hint--tight { margin-top: 0; }
 .tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } .tile--undo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; }
@@ -69,7 +69,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .adds-edit { align-items: flex-start; } .weighed { margin-top: 8px; } /* A420 */ .addrow { flex: 1 1 100%; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); } .addrow__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .go--take { margin-top: 12px; min-height: 52px; font-size: 16px; padding: 4px 16px; }
 .addrow--set { display: flex; align-items: center; gap: 8px; } .addrow--set > span { flex: 1; overflow-wrap: anywhere; } .addrow--set b, .addrow--set small { display: block; } .addrow--set small { font-size: 16px; }
 .addfind { flex: 1 1 100%; display: grid; gap: 8px; } .chip--find { font-weight: 600; }
-.shoot { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px; border: 0; border-radius: 18px; text-align: left; background: linear-gradient(145deg, var(--key-a), var(--key-b)); box-shadow: var(--lift), 0 0 0 2px rgba(var(--accent-rgb), 0.75); } .shoot .icon { color: var(--accent-ink); } .shoot b, .shoot small { display: block; } .shoot small { color: var(--muted); font-size: 14px; line-height: 1.35; }
+.shoot { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 16px; border: 0; border-radius: 18px; text-align: left; background: var(--key); box-shadow: var(--key-lift), 0 0 0 2px rgba(var(--accent-rgb), 0.75); } .shoot .icon { color: var(--accent-ink); } .shoot b, .shoot small { display: block; } .shoot small { color: var(--muted); font-size: 14px; line-height: 1.35; }
 .shot { display: block; width: 100%; max-height: 260px; object-fit: contain; margin-top: 12px; border-radius: 14px; background: #000; } .looked:not(:empty) { margin-top: 10px; font-weight: 600; } .field em { font-style: normal; font-size: 14px; color: var(--accent-ink); } .field.is-check input { border: 2px solid var(--accent-ink); }
 .link--wide { display: block; width: 100%; margin-top: 6px; }
 .go, .dial__glass, .wheel__win::before { color: #f1f3f5; background: linear-gradient(180deg, #2a2c2f 0%, #111214 48%, #000 52%, #050506 100%) padding-box, linear-gradient(180deg, #a2a8b0 0%, #4b4f55 22%, #17181a 50%, #36393d 72%, #868c94 100%) border-box; border: 1.5px solid transparent; }
@@ -86,7 +86,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .dial__item { height: 44px; line-height: 44px; scroll-snap-align: center; font-weight: 700; font-size: 18px; padding: 0 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px #000; }
 .dial__turn { position: absolute; right: 18px; top: 10px; font-size: 12px; line-height: 12px; color: #c9ced4; pointer-events: none; }
 .dial__all { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 6px; margin-top: 12px; }
-.dial__all button { flex: 1 1 auto; min-width: 56px; max-width: 200px; min-height: 52px; padding: 4px 2px; border: 1px solid transparent; border-radius: 14px; background: linear-gradient(145deg, var(--key-a), var(--key-b)); box-shadow: var(--lift); color: var(--text); font-size: 16px; font-weight: 600; }
+.dial__all button { flex: 1 1 auto; min-width: 56px; max-width: 200px; min-height: 52px; padding: 4px 2px; border: 1px solid transparent; border-radius: 14px; background: var(--key); box-shadow: var(--key-lift); color: var(--text); font-size: 16px; font-weight: 600; }
 .dial__all button[aria-pressed='true'] { background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed), 0 0 0 2px var(--accent-ink); color: var(--strong); font-weight: 700; }
 .dial--small .dial__glass { width: min(240px, 100%); } .dial--small .dial__item { font-size: 16px; }
 
@@ -210,7 +210,7 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 .lookrow { margin-top: 18px; } .lookrow h3 { margin: 0 0 8px; width: 100%; } .lookrow .kpick__sw { width: 34px; height: 34px; } .lookrow .kpick__colors { gap: 10px; }
 .lookrow .avatar { --s: 64px !important; width: 64px !important; height: 64px !important; font-size: 26px !important; }
-.help__run { min-height: 44px; padding: 6px 14px; border: 1px solid transparent; border-radius: 12px; font-weight: 600; background: linear-gradient(145deg, var(--key-a), var(--key-b)); box-shadow: var(--lift); } .kpick__said { font-size: 14px; color: var(--muted); } .kpick__label { font-size: 14px; }
+.help__run { min-height: 44px; padding: 6px 14px; border: 1px solid transparent; border-radius: 12px; font-weight: 600; background: var(--key); box-shadow: var(--key-lift); } .kpick__said { font-size: 14px; color: var(--muted); } .kpick__label { font-size: 14px; }
 .took { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; } .took .icon { color: var(--accent-ink); }
 
 /* ---- Feedback (Aufbau wie E-Sources) ---- */
@@ -307,7 +307,7 @@ input:is([type='date'], [type='time'], [type='datetime-local']) { -webkit-appear
 
 /* ---- Produkt: Werte je Portion ---- */
 .percalc { margin-top: 14px; padding: 10px 14px; border-radius: 14px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); } .percalc p + p { margin-top: 8px; } .percalc b { display: block; } .sizeask { margin-top: 12px; padding: 4px 14px 12px; border-radius: 16px; border: 2px solid var(--accent-ink); } .sizeask .btn { margin-top: 8px; }
-.syncbar--fresh { background: rgba(var(--accent-rgb), 0.12); } .syncbar--fresh .btn { box-shadow: var(--lift), 0 0 0 2px rgba(var(--accent-rgb), 0.75); }
+.syncbar--fresh { background: rgba(var(--accent-rgb), 0.12); } .syncbar--fresh .btn { box-shadow: var(--key-lift), 0 0 0 2px rgba(var(--accent-rgb), 0.75); }
 
 /* ---- Körperwerte (A361) ---- */
 .tiles--body { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } .tiles--body .tile small { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; font-weight: 400; hyphens: none; }
@@ -331,10 +331,10 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 
 /* ---- Seiten als Knöpfe, Rad nur für den Zeitraum, Knöpfe rund 30 % kleiner (Enrico 17.12. 12:19) ---- */
 .mains { padding: 10px 14px; } .mains__all { display: flex; gap: 6px; } .mains .dial { margin-top: 10px; }
-.mains__all button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 2px 6px; border: 1px solid transparent; border-radius: 11px; background: linear-gradient(145deg, var(--key-a), var(--key-b)); box-shadow: var(--lift); color: var(--text); font-size: 15px; font-weight: 600; }
+.mains__all button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 2px 6px; border: 1px solid transparent; border-radius: 11px; background: var(--key); box-shadow: var(--key-lift); color: var(--text); font-size: 15px; font-weight: 600; }
 .mains__all button .icon { flex: none; color: var(--accent-ink); }
 .mains__all button[aria-current] { background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed), 0 0 0 2px var(--accent-ink); color: var(--strong); font-weight: 700; }
-@media (hover: hover) { .mains__all button:not([aria-current]):hover { box-shadow: var(--lift), 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
+@media (hover: hover) { .mains__all button:not([aria-current]):hover { box-shadow: var(--key-lift), 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
 @media (min-width: 860px) { .mains { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .mains__all button { padding: 2px 16px; } .mains .dial { margin: 0; width: 240px; } }
 @media (max-width: 350px) { .mains__all .icon { display: none; } }
 @media (forced-colors: active) { .mains__all button[aria-current] { border: 2px solid Highlight; } }
@@ -510,7 +510,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* A388: Werte aus Health – schon Eingetragenes gedämpft, „Einfügen“ nach dem Zurückkommen hervorgehoben */
 .vitread__row.is-known { border-color: var(--line); } .vitread__row.is-known .check em { color: var(--muted); }
 .vitread__health { display: grid; gap: 10px; }
-.add.vitread__short.is-next { box-shadow: var(--lift), 0 0 0 3px rgba(var(--accent-rgb), 0.8); } .vitread__back { margin: 0; }
+.add.vitread__short.is-next { box-shadow: var(--key-lift), 0 0 0 3px rgba(var(--accent-rgb), 0.8); } .vitread__back { margin: 0; }
 
 /* A391 (Doc A390 P1–P11): Trainingspläne – Liste, Plan ändern, Training heute, Timer, Tabelle, Kurve */
 .trains .train { display: block; padding: 12px 0; } .trains .train.is-shown { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; } .train__do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .train__do .btn, .train__top .btn, .today__do .btn { min-height: 52px; }
@@ -564,7 +564,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* A395 (Enrico 16:06): Tabelle wie das Blatt – Tage bleiben oben stehen und heben sich in der Akzentfarbe von den Werten ab; Rad auf dem letzten Wert noch blass */ .ttable__wrap--tall { max-height: min(68vh, 620px); overflow: auto; } .ttable--plan thead th { position: sticky; top: 0; z-index: 3; background-color: var(--bg); color: var(--accent-ink); box-shadow: inset 0 -1px 0 var(--line); } .ttable--plan thead th:first-child { left: 0; z-index: 4; color: var(--text); } .ttable--plan tfoot th { color: var(--accent-ink); } .today__wheels.is-pending { opacity: 0.6; } .today__pending { margin: 4px 0 0; }
 /* A395 (Enrico 16:17 „die Anzeige ist viel zu groß“): Kurve in der Tabelle klein und ganz im sichtbaren Teil */ .ttable__curvein svg { max-height: 104px; } .ttable__curvein figcaption, .ttable__curvein .hint { white-space: normal; text-align: left; }
 /* A395 (Enrico 16:28, iPhone: „Auf dem Telefon passen die Buttons nicht“): vier Seiten-Knöpfe in einer Reihe – gleich breit, auf schmalen Bildschirmen ohne Symbol und mit kleinerer Schrift */ .mains__all button { flex: 1 1 0; min-width: 0; white-space: nowrap; } @media (max-width: 520px) { .mains__all { gap: 4px; } .mains__all button { font-size: 13.5px; padding: 2px 3px; letter-spacing: -0.01em; } .mains__all button .icon { display: none; } } @media (max-width: 340px) { .mains__all button { font-size: 12px; } }
-/* A395 (Enrico 16:39): Zeitraum-Rad links, Seiten-Rad rechts; Strichcode als Kachel-Knopf; Synchronisieren und Health im Menü */ .mains__row { display: flex; gap: 10px; align-items: center; justify-content: flex-end; } .mains__row > div { flex: 1 1 0; min-width: 0; } .mains__row .dial { margin: 0; } .mains__pages { order: 2; } .mains__span { order: 1; } .tile--code { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px dashed var(--line); } .menu__top { display: grid; gap: 8px; margin-bottom: 14px; } .menu__top .syncbar { margin: 0; }
+/* A395 (Enrico 16:39): Zeitraum-Rad links, Seiten-Rad rechts; Strichcode als Kachel-Knopf; Synchronisieren und Health im Menü */ .mains__row { display: flex; gap: 10px; align-items: center; justify-content: flex-end; } .mains__row > div { flex: 1 1 0; min-width: 0; } .mains__row .dial { margin: 0; } .mains__pages { order: 2; } .mains__span { order: 1; } .tile--code { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; } .menu__top { display: grid; gap: 8px; margin-bottom: 14px; } .menu__top .syncbar { margin: 0; }
 @media (min-width: 860px) { .mains__row { flex: 1 1 auto; } .mains__row > div { flex: 0 0 240px; } .mains__row .dial { width: 100%; } }
 
 /* A396 (Stufe 4): Überschrift „Bewegung und Balance“ im Fenster „Tagesziele“ */
@@ -807,7 +807,6 @@ select option { background-color: var(--well-b); color: var(--text); }
 .often__list { display: grid; gap: 8px; margin: 6px 0 14px; padding: 0; list-style: none; }
 .often__row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, 44px); align-items: center; gap: 6px; }
 .often__row--pin { grid-template-columns: minmax(0, 1fr) 44px; }
-.often__row .often__said { grid-column: 1 / -1; margin: 0; }
 .often__tile { min-height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 12px; text-align: left; }
 .often__tile.often__tile--med { border-left: 6px solid var(--med); }
 .often__area { color: var(--muted); font-size: 12px; font-weight: 400; }
@@ -843,13 +842,13 @@ select option { background-color: var(--well-b); color: var(--text); }
 .btn.btn--go:not([aria-disabled='true']):active { background: linear-gradient(145deg, var(--fill-b), var(--fill-a)); box-shadow: var(--sunk); }
 .round.is-on, .often__act.is-on { background: linear-gradient(145deg, var(--fill-b), var(--fill-a)); color: var(--on-accent); box-shadow: var(--sunk); }
 /* alles zum Antippen steht hervor – auch „Ziel festlegen“ (Ring ohne Wert) */
-.add, .soll.soll--free, .ratday, .moodbox__item, .inkbtn, .phones a, .shoot { background: linear-gradient(145deg, var(--key-a), var(--key-b)); border-color: transparent; box-shadow: var(--lift); }
+.add, .soll.soll--free, .ratday, .moodbox__item, .inkbtn, .phones a, .shoot { background: var(--key); border-color: transparent; box-shadow: var(--key-lift); }
 .ratday { border-left-color: var(--accent-ink); }
 :is(.add, .soll.soll--free, .ratday, .moodbox__item, .inkbtn, .phones a, .shoot):active { background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--pressed); }
 /* Anzeigen von Werten: eingesenkt */
 .soll:not(.soll--go, .soll--free), .field select, .medset__time input, .good__own input, .ttable--take input, .ttable--take select { background: linear-gradient(145deg, var(--well-a), var(--well-b)); border-color: transparent; box-shadow: var(--pressed); }
 .field select, .medset__time input, .good__own input, .ttable--take input, .ttable--take select { border-color: var(--field); }
-@media (hover: hover) { .soll:not(.soll--go, .soll--free):hover { box-shadow: var(--pressed), 0 0 0 1px rgba(var(--accent-rgb), 0.45); } .add:hover { border-color: transparent; box-shadow: var(--lift), 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
+@media (hover: hover) { .soll:not(.soll--go, .soll--free):hover { box-shadow: var(--pressed), 0 0 0 1px rgba(var(--accent-rgb), 0.45); } .add:hover { border-color: transparent; box-shadow: var(--key-lift), 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
 .chart :is(.plot__in, .dots__in) { border-radius: 10px; }
 .ttable__wrap, .chart :is(.plot__in, .dots__in) { background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--tray); border-color: transparent; }
 /* „Das steht drin“: die Werte des Tages liegen in einer Mulde */
@@ -883,22 +882,42 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 @media (forced-colors: active) { .soll, .add, .btn.btn--go, .addrow, .ask, .later, .bpart, .aimset, .steps li, .connect, .exinfo, .recipe__row, .good__hit, .ratday, .moodbox, .moodbox__item, .phones a { border-color: ButtonText; } }
 .show .chart :is(.plot__in, .dots__in) { background: none; box-shadow: none; } /* Arzttermin: schlicht */
 /* A436: Meldung zum Haken in der Zeile der Überschrift, mit fester Höhe – darunter verschiebt sich nichts */
-.medday__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; margin: 0 0 6px; } .medday .medday__head h3 { flex: none; margin: 0; }
+.medday__head, .often__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; margin: 0 0 6px; } .medday .medday__head h3, .often__head h3 { flex: none; margin: 0; } .medday .medday__head h3 { font-size: 16px; color: inherit; } .often__head { margin-top: 18px; }
+/* A437: Meldung zu Anheften, Lösen, Ausblenden neben der Überschrift, „Eingetragen“ in der Kachel selbst – unter der Kachel brach „Rückgängig“ mitten im Wort um und schob alles nach unten */
+.often__said { flex: 0 1 auto; justify-content: flex-end; } .often__said .link { flex: none; min-height: 24px; padding: 0 2px; white-space: nowrap; font-size: 13px; } .often__area.is-said { display: inline-flex; align-items: center; gap: 4px; color: var(--strong); font-weight: 600; }
 .medday__said { display: flex; align-items: center; gap: 5px; min-width: 0; margin: 0; font-size: 13px; line-height: 1.3; } .medday__said .icon { flex: none; color: var(--accent-ink); } .medday__said span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ---- A436 (Enrico 21.12. 08:13 „Der orange farbende Button sieht jetzt echt gut aus. Lass die anderen Buttons und Kacheln auch so aussehen nur nicht orange.
    Aber die Kacheln nicht von ihrer Form her verändern. Die anderen Buttons sollen aber Buttons werden.“) ----
    Oberfläche aller Knöpfe und Kacheln: Verlauf --key-a → --key-b und --lift, wie „Oft genutzt“, in neutraler Farbe. Form der Knöpfe: rund wie „Oft genutzt“
-   (Radius 26–28 px = halbe Höhe; bei mehrzeiligen Knöpfen bleibt so nichts abgeschnitten). Kacheln (.tile) behalten ihre Form. Karten (.card) sind keine Knöpfe: --btn-a/-b. */
-:root { --key-a: #41434e; --key-b: #22232a; --main-a: #646979; --main-b: #373a45; }
-[data-theme='light'] { --key-a: #eff2f7; --key-b: #c2c9d6; --main-a: #5b6172; --main-b: #2f323d; }
+   (Radius 26–28 px = halbe Höhe; bei mehrzeiligen Knöpfen bleibt so nichts abgeschnitten). Kacheln (.tile) behalten ihre Form. Karten (.card) sind keine Knöpfe: --btn-a/-b.
+   ---- A437 (Enrico 21.12. 09:05 „Können die Grauen Buttons und Kacheln bitte noch edler aussehen?“) ----
+   Satiniertes Metall statt Kunststoff: ruhige Fläche mit weichem Lichtfleck oben links (--key-glow, --key-sheen), feine Chromkante ringsum (--key-rim, liegt im durchsichtigen
+   1-px-Rahmen) und ein weicher, tiefer Schatten (--key-lift). Neue graue Knöpfe: background: var(--key); border: 1px solid transparent; box-shadow: var(--key-lift). */
+:root { --key-a: #34353c; --key-b: #191a1e; --main-a: #6a6e7b; --main-b: #343741;
+  --key-glow: radial-gradient(120% 90% at 22% -20%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 62%); --key-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.14));
+  --key-rim: linear-gradient(165deg, #d4d7e0, #858995 20%, #41434c 46%, #2a2c32 70%, #747883); --main-rim: linear-gradient(165deg, #eceef3, #a3a7b3 20%, #5a5e6a 50%, #41444e 72%, #9a9eaa);
+  --key-lift: -3px -3px 10px rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.7), 6px 9px 20px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+[data-theme='light'] { --key-a: #fdfdfe; --key-b: #d3d8e2; --main-a: #5a5f6e; --main-b: #2c2f38;
+  --key-glow: radial-gradient(120% 90% at 22% -20%, #fff, rgba(255, 255, 255, 0) 66%); --key-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(80, 88, 110, 0.07));
+  --key-rim: linear-gradient(165deg, #fff, #c6ccd7 25%, #929aaa 60%, #7a8293 80%, #dfe3ea); --main-rim: linear-gradient(165deg, #b9bdc9, #767b89 22%, #3b3e49 55%, #2a2d36 74%, #7d8290);
+  --key-lift: -3px -3px 9px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(60, 68, 92, 0.3), 5px 8px 18px rgba(96, 105, 130, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+:root, [data-theme='light'] {
+  --key: var(--key-glow) padding-box, var(--key-sheen) padding-box, linear-gradient(160deg, var(--key-a), var(--key-b)) padding-box, var(--key-rim) border-box;
+  --main: radial-gradient(90% 90% at 24% -25%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 64%) padding-box, linear-gradient(160deg, var(--main-a), var(--main-b)) padding-box, var(--main-rim) border-box; }
 .btn, .chip, .pick { border-radius: 26px; } .btn, .round, .tile, .chip, .pick, .add, .shoot, .go { background-origin: border-box; }
 .btn:not(.btn--quiet, .btn--take) { padding-inline: 16px; }
 .btn--wide:not(.btn--quiet), .add, .shoot, .ratday, .phones a, .pick--full { border-radius: 28px; } .btn--wide:not(.btn--quiet), .add, .shoot, .phones a, .pick { padding-inline: 20px; }
 .help__run, .dial__all button, .mains__all button { border-radius: 26px; } .moodbox__item { border-radius: 24px; padding-inline: 18px; }
 .fb-open.btn { border-radius: 26px; } @media (max-width: 480px) { .fb-open.btn { padding: 0; } }
 .add .icon, .shoot .icon { color: inherit; }
+/* A437 (Enrico 21.12. 09:06 „das der X Button hier nicht immer so aus dem Bild läuft“): X steht in einer Flucht mit dem Inhalt darunter, mit Platz für den Fokusrahmen.
+   Beim Öffnen mit dem Finger ohne Rahmen (`data-touch` aus focusKeep.ts); mit Tasten ist er sofort wieder da */
+.sheet .pad__head { padding: 8px 14px 8px 16px; gap: 8px; } .sheet .pad__head .pad__title { padding-left: 4px; }
+@media (max-width: 350px) { .sheet .pad__head { padding-inline: 12px 10px; gap: 6px; } }
+:root[data-touch] .sheet .pad__head .round:focus-visible { outline: none; box-shadow: var(--key-lift); }
 /* Hauptknopf eines Fensters: gleiche Machart, kräftiger – das schwarze Glas bleibt den Rädern */
-.go { color: #fff; background: linear-gradient(145deg, var(--main-a), var(--main-b)); background-origin: border-box; border: 1px solid transparent; box-shadow: var(--lift); }
+.go { color: #fff; background: var(--main); background-origin: border-box; border: 1px solid transparent; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), var(--key-lift); }
+.shoot, .add, .soll.soll--free, .ratday, .moodbox__item, .inkbtn, .phones a, .help__run { border: 1px solid transparent; }
 @media (hover: hover) { .go:not([aria-disabled='true']):hover { filter: brightness(1.07); } }
 .go:not([aria-disabled='true']):active { background: linear-gradient(145deg, var(--main-b), var(--main-a)); box-shadow: var(--sunk); }
 /* Haken gewählter Auswahlknöpfe: weiter innen, sonst schneidet die Rundung ihn ab */
@@ -913,3 +932,8 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 .often__row--tile .often__tile { padding: 8px 12px 8px 16px; background-origin: border-box; } .often__row--tile .often__tile--med { padding-left: 11px; }
 /* Beschriftung der Ringe in der hellen Ansicht: auf der Mulde lesbar (≥ 4,5 : 1) */
 [data-theme='light'] .soll__name { color: color-mix(in srgb, var(--c) 72%, #000); } :root:not([data-theme='light']) .soll--free .soll__name { color: color-mix(in srgb, var(--c) 70%, #fff); }
+/* A437 (Enrico 21.12. 09:24): Bericht je Arzt, Praxis oder Institut */
+.forwhom { margin: 0 0 12px; } .forwhom__said { min-height: 22px; margin: 8px 0 0; } .forwhom__is { padding: 12px 14px 14px; border-radius: 16px; background: linear-gradient(145deg, var(--well-a), var(--well-b)); box-shadow: var(--tray); } .forwhom__is h3 { margin: 0 0 4px; } .forwhom__is .btn { margin-top: 10px; }
+.forwhom__save { display: flex; width: 100%; margin: 16px 0 10px; } .btn--wide .soft { overflow-wrap: anywhere; }
+.show__none { margin-top: 18px; }
+.praxis__rep { margin: 16px 0 10px; }

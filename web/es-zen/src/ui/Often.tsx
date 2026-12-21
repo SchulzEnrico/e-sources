@@ -46,10 +46,12 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
   useEffect(() => { if (props.said) { say({ key: props.said, text: 'Eingetragen' }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.said!)}"] .often__tile`)?.focus(), 30); } else if (props.med) window.setTimeout(() => { const rows = [...document.querySelectorAll<HTMLElement>(`[data-medrow="${CSS.escape(props.med!.id)}"]`)]; (rows.find((r) => r.dataset.slot === (props.med!.slot ?? '')) ?? rows[0])?.querySelector<HTMLElement>('.btn--take')?.focus(); }, 30); else if (props.back) window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(props.back!)}"] .often__tile`)?.focus(), 30); return () => window.clearTimeout(t.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const edit = (f: (x: D.Profile) => D.Profile) => update((s) => D.editProfile(s, p.id, f));
   const head = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
-  const pinIt = (x: O.Item) => { edit((y) => O.pin(y, x.key)); say({ key: x.key, text: `„${x.name}“ angeheftet`, undo: () => edit((y) => O.unpin(y, x.key)) }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(x.key)}"] .often__tile`)?.focus(), 0); };
-  const unpinIt = (x: O.Item) => { head('often-pinned-h'); edit((y) => O.unpin(y, x.key)); say({ key: 'pinned', text: `„${x.name}“ gelöst`, undo: () => edit((y) => O.pin(y, x.key)) }); };
-  const hideIt = (x: O.Item) => { head('often-auto-h'); edit((y) => O.hideHere(y, x.key)); say({ key: 'auto', text: `„${x.name}“ wird hier nicht mehr gezeigt`, undo: () => edit((y) => O.showHere(y, x.key)) }); };
-  const note = (k: string) => (said && said.key === k ? <p className="took often__said" role="status"><Icon name="check" size={16} /> {said.text}{said.undo && <button type="button" className="link" onClick={() => { said.undo!(); say(null); }}>Rückgängig</button>}</p> : null);
+  const pinIt = (x: O.Item) => { edit((y) => O.pin(y, x.key)); say({ key: x.key, text: `Angeheftet: ${x.name}`, undo: () => edit((y) => O.unpin(y, x.key)) }); window.setTimeout(() => document.querySelector<HTMLElement>(`[data-often="${CSS.escape(x.key)}"] .often__tile`)?.focus(), 0); };
+  const unpinIt = (x: O.Item) => { head('often-pinned-h'); edit((y) => O.unpin(y, x.key)); say({ key: 'pinned', text: `Gelöst: ${x.name}`, undo: () => edit((y) => O.pin(y, x.key)) }); };
+  const hideIt = (x: O.Item) => { head('often-auto-h'); edit((y) => O.hideHere(y, x.key)); say({ key: 'auto', text: `Ausgeblendet: ${x.name}`, undo: () => edit((y) => O.showHere(y, x.key)) }); };
+  /** A437: Meldung in der Zeile der Überschrift, fester Platz – vorher unter der Kachel: „Rückgängig“ brach mitten im Wort um, alles darunter rutschte weg (Lehre 304) */
+  const inPinned = !!said && o.pinned.length > 0 && (said.key === 'pinned' || o.pinned.some((x) => x.key === said.key));
+  const note = (here: boolean) => <p className="medday__said often__said" role="status">{said && here && (!said.undo && [...o.pinned, ...o.auto].some((x) => x.key === said.key) ? <span className="sr">{said.text}</span> : <><Icon name="check" size={16} /> <span>{said.text}</span>{said.undo && <button type="button" className="link" onClick={() => { said.undo!(); say(null); }}>Rückgängig</button>}</>)}</p>; // „Eingetragen“ steht in der Kachel, hier nur für den Bildschirmleser
 
   const row = (x: O.Item, pinned: boolean) => {
     const med = x.area === 'medikamente'; // A436 (Enrico 21.12. 08:23): Farbe nur noch bei Medikamenten, als Streifen links – alles andere neutral
@@ -57,7 +59,7 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
       <li key={x.key} data-often={x.key} className={`often__row${sort ? '' : ' often__row--tile'}${pinned ? ' often__row--pin' : ''}`}>
         <button type="button" className={`tile often__tile${med ? ' often__tile--med' : ''}`} style={med ? ({ '--med': M.groupColor(x.group) } as React.CSSProperties) : undefined} data-fb="Kachel in Oft genutzt"
           aria-label={`${x.name}, ${O.AREA_NAME[x.area]}${pinned ? ', angeheftet' : ''} – eintragen`} onClick={() => props.onOpen(x.key)}>
-          <span className="tile__name">{x.name}</span><small className="often__area">{O.AREA_NAME[x.area]}</small>
+          <span className="tile__name">{x.name}</span>{said?.key === x.key && !said.undo ? <small className="often__area is-said"><Icon name="check" size={12} />{said.text}</small> : <small className="often__area">{O.AREA_NAME[x.area]}</small>}
         </button>
         {!sort ? null : pinned
           ? <button type="button" className="round often__act is-on" aria-label={`„${x.name}“ lösen`} title="Lösen" onClick={() => unpinIt(x)}><Icon name="pin" size={18} /></button>
@@ -65,7 +67,6 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
             <button type="button" className="round often__act" aria-label={`„${x.name}“ anheften`} title="Anheften" onClick={() => pinIt(x)}><Icon name="pin" size={18} /></button>
             <button type="button" className="round often__act" aria-label={`„${x.name}“ hier nicht zeigen`} title="Hier nicht zeigen" onClick={() => hideIt(x)}><Icon name="hide" size={18} /></button>
           </>}
-        {note(x.key)}
       </li>
     );
   };
@@ -75,14 +76,11 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
     <Sheet side place="Oft genutzt" title="Oft genutzt" sub="Antippen und eintragen" onClose={props.onClose}>
       {props.plan}
       {o.pinned.length > 0 && <>
-        <h3 id="often-pinned-h" tabIndex={-1}>Angeheftet</h3>
-        {note('pinned')}
+        <div className="often__head"><h3 id="often-pinned-h" tabIndex={-1}>Angeheftet</h3>{note(inPinned)}</div>
         <ul className={sort ? 'often__list' : 'often__list often__list--two'} aria-labelledby="often-pinned-h">{o.pinned.map((x) => row(x, true))}</ul>
       </>}
-      {o.pinned.length === 0 && note('pinned')}
-      <h3 id="often-auto-h" tabIndex={-1}>Oft genutzt</h3>
+      <div className="often__head"><h3 id="often-auto-h" tabIndex={-1}>Oft genutzt</h3>{note(!inPinned)}</div>
       <p className="hint hint--left">Von selbst nach deinen Einträgen der letzten 30 Tage.</p>
-      {note('auto')}
       {o.auto.length > 0
         ? <ul className={sort ? 'often__list' : 'often__list often__list--two'} aria-labelledby="often-auto-h">{o.auto.map((x) => row(x, false))}</ul>
         : <p className="hint hint--left">Noch nichts. Was du öfter einträgst, steht danach hier. Anheften kannst du unten oder an jeder Kachel (lange drücken, Maus: Rechtsklick).</p>}
@@ -102,7 +100,7 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
         <details className="more often__more">
           <summary>Hier nicht gezeigt</summary>
           <ul className="order" aria-label="Hier nicht gezeigt">
-            {o.hidden.map((x) => <li key={x.key}><span>{x.name}<small className="soft"> · {O.AREA_NAME[x.area]}</small></span><button type="button" className="btn" aria-label={`„${x.name}“ wieder zeigen`} onClick={() => { head('often-auto-h'); edit((y) => O.showHere(y, x.key)); say({ key: 'auto', text: `„${x.name}“ wird wieder gezeigt` }); }}><Icon name="show" size={16} /> Wieder zeigen</button></li>)}
+            {o.hidden.map((x) => <li key={x.key}><span>{x.name}<small className="soft"> · {O.AREA_NAME[x.area]}</small></span><button type="button" className="btn" aria-label={`„${x.name}“ wieder zeigen`} onClick={() => { head('often-auto-h'); edit((y) => O.showHere(y, x.key)); say({ key: 'auto', text: `Wieder da: ${x.name}` }); }}><Icon name="show" size={16} /> Wieder zeigen</button></li>)}
           </ul>
         </details>
       )}

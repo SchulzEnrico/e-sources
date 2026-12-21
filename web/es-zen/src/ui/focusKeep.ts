@@ -79,7 +79,10 @@ export function watchFocus(): () => void {
     if (due || !last || alive(last)) return;
     due = true; requestAnimationFrame(() => requestAnimationFrame(rescue));
   });
-  const onKey = (): void => { keys = true; }; const onDown = (): void => { keys = false; };
+  // A437: `data-touch` = zuletzt mit dem Finger bedient; das X eines neu geöffneten Fensters zeigt dann keinen Rahmen (zen.css)
+  const root = document.documentElement;
+  const onKey = (): void => { keys = true; delete root.dataset.touch; };
+  const onDown = (e: PointerEvent): void => { keys = false; if (e.pointerType === 'touch') root.dataset.touch = ''; else delete root.dataset.touch; };
   document.addEventListener('focusin', onIn); document.addEventListener('focusout', onOut);
   document.addEventListener('keydown', onKey, true); document.addEventListener('pointerdown', onDown, true);
   look.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] });

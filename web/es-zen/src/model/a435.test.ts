@@ -28,7 +28,7 @@ const nums = (s: string) => (s.startsWith('#') ? [1, 3, 5].map((i) => parseInt((
 
 describe('A435 Neumorph', () => {
   it('Knöpfe und Kacheln stehen hervor', () => {
-    for (const s of ['.add', '.soll.soll--free', '.ratday', '.moodbox__item', '.inkbtn', '.phones a', '.shoot']) expect(last(s, 'box-shadow'), s).toBe('var(--lift)');
+    for (const s of ['.add', '.soll.soll--free', '.ratday', '.moodbox__item', '.inkbtn', '.phones a', '.shoot']) expect(last(s, 'box-shadow'), s).toBe('var(--key-lift)');
     for (const s of ['.often-open', '.soll.soll--go', '.btn.btn--go']) { expect(last(s, 'box-shadow'), s).toBe('var(--lift)'); expect(last(s, 'background'), s).toMatch(/^linear-gradient\(145deg/); }
   });
   it('Anzeigen von Werten und Kästen sind eingesenkt', () => {

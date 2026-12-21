@@ -7,7 +7,7 @@ import { type CSSProperties, useLayoutEffect, useMemo, useRef } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { accentVars } from '../../../src/workspace/look';
 import * as D from '../model/data';
-import { atGlance, dayByDay, reportHead } from '../model/report';
+import { atGlance, dayByDay, focus, medSplit, reportHead } from '../model/report';
 import * as S from '../model/stats';
 import { CardHead, DayChart, DotChart } from './Charts';
 import { useAwake } from './useAwake';
@@ -15,7 +15,7 @@ import { useAwake } from './useAwake';
 const when = (d: string, year: boolean) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', ...(year ? { year: '2-digit' } : {}) });
 const Lines = ({ l }: { l: string[] }) => <>{l.map((t, i) => <span key={i}>{t}</span>)}</>;
 
-export function Show(props: { state: D.State; profile: D.Profile; days: string[]; want: (c: S.CatId) => boolean; onClose: () => void }) {
+export function Show(props: { state: D.State; profile: D.Profile; days: string[]; want: (c: S.CatId) => boolean; wem?: string; onClose: () => void }) {
   const { state, profile: p, days, want } = props;
   const ref = useRef<HTMLDialogElement>(null);
   useAwake();
@@ -25,8 +25,8 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
     d.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); // Vorlesen beginnt beim Namen, die Pfeiltasten scrollen gleich
     return () => d.close(); // vor dem Abbau, sonst kehrt der Fokus nicht zum Knopf zurück
   }, []);
-  const head = reportHead(p, days, want); const one = days.length === 1;
-  const list = useMemo(() => S.sections(state, p, days, want, true), [state, p, days]); // eslint-disable-line react-hooks/exhaustive-deps
+  const head = reportHead(p, days, want, props.wem); const one = days.length === 1;
+  const { list, none } = useMemo(() => focus(S.sections(state, p, days, want, true), days), [state, p, days]); // eslint-disable-line react-hooks/exhaustive-deps
   const cols = useMemo(() => S.colsOf(days), [days]);
   const glance = one ? list : list.filter(atGlance);
   return (
@@ -46,15 +46,16 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
                 <p className="show__note">{S.usedText(x, days.length)}</p>
                 {x.charts.map((c) => <DayChart key={c.name} chart={c} cols={cols} />)}
                 {x.dots && <DotChart full rows={x.dots} cols={cols} />}
-                {x.facts.map((f) => <p key={f} className="fact">{f}</p>)}
+                {x.facts.map((f) => { const [a, b] = x.id === 'medikation' ? medSplit(f) : ['', f]; return <p key={f} className="fact">{a && <><b>{a}</b><br /></>}{b}</p>; })}
               </>}
             </section>
           ))}
         </div>
-        {!one && dayByDay(list).length > 0 && <>
+        {none && <p className="show__note show__none">{none}</p>}
+        {!one && dayByDay(list, p).length > 0 && <>
           <h2>Tag für Tag</h2>
           <p className="show__note">Alle Einträge zum Nachlesen, die neuesten zuerst</p>
-          {dayByDay(list).map((x) => (
+          {dayByDay(list, p).map((x) => (
             <section key={x.id} className={`show__days c-${x.id}`} aria-label={`${x.name}, Tag für Tag`}>
               <h3>{x.name}</h3>
               {x.id === 'naehr' && x.facts.map((f) => <p key={f} className="show__note">{f}</p>)}

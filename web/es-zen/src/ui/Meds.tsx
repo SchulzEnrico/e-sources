@@ -11,6 +11,8 @@ import * as M from '../model/meds';
 import { GROUPS, splitStr } from '../model/habits';
 import { update } from '../model/store';
 import { connOf, wipeMedsAll } from '../model/sync';
+import { reportLine } from '../model/praxisReport';
+import { PraxisReportSheet } from './PraxisReport';
 import { Sheet } from './Sheet';
 import { isGuest } from '../model/keep';
 import { cleanCode } from '../model/barcode';
@@ -260,21 +262,25 @@ export function PraxenPart({ profile: p }: { profile: D.Profile }) {
     <section className="medset" aria-label="Meine Praxen" id="arzt-praxen">
       <h3>Meine Praxen</h3>
       <p className="hint hint--left">Jedes Medikament, jeder ärztliche Wert und jede Empfehlung kann die Praxis nennen. Sagt eine andere Praxis später etwas anderes, gilt das Neue und das Alte bleibt mit Datum und Praxis im Verlauf.</p>
-      <ul className="rows">{l.map((x) => <li key={x.id} className="row"><button type="button" data-fb="Praxis" onClick={() => setOpen(x)}><span className="row__time"><Icon name="rename" size={16} /></span><span className="row__what"><b>{x.name}</b><small>{[x.fach, x.tel].filter(Boolean).join(' · ') || 'ändern'}</small></span></button></li>)}</ul>
-      <div className="adds"><button type="button" className="add" onClick={() => setOpen('new')}><Icon name="plus" size={20} /><span><b>Praxis</b><small>Name, Fachrichtung, freiwillig Telefon</small></span></button></div>
+      <ul className="rows">{l.map((x) => <li key={x.id} className="row"><button type="button" data-fb="Praxis" onClick={() => setOpen(x)}><span className="row__time"><Icon name="rename" size={16} /></span><span className="row__what"><b>{x.name}</b><small>{[x.fach, x.tel, x.report && 'Bericht festgelegt'].filter(Boolean).join(' · ') || 'ändern'}</small></span></button></li>)}</ul>
+      <div className="adds"><button type="button" className="add" onClick={() => setOpen('new')}><Icon name="plus" size={20} /><span><b>Arzt, Praxis oder Institut</b><small>Name, Fachrichtung, freiwillig Telefon und was im Bericht stehen soll</small></span></button></div>
       {open && <PraxisForm profile={p} x={open === 'new' ? undefined : open} onClose={() => setOpen(null)} />}
     </section>
   );
 }
-function PraxisForm({ profile: p, x, onClose }: { profile: D.Profile; x?: M.Praxis; onClose: () => void }) {
+/** A437: auch aus dem Fenster „Was soll in den Bericht?“ (`onMade`) */
+export function PraxisForm({ profile: p, x, onClose, onMade }: { profile: D.Profile; x?: M.Praxis; onClose: () => void; onMade?: (id: string) => void }) {
+  const [rep, setRep] = useState(false); const now = x && (M.praxenOf(p).find((y) => y.id === x.id) ?? x);
   const uid = useId(); const [name, setName] = useState(x?.name ?? ''); const [fach, setFach] = useState(x?.fach ?? ''); const [tel, setTel] = useState(x?.tel ?? ''); const [tried, setTried] = useState(false);
-  const save = () => { if (!name.trim()) { setTried(true); return; } edit(p.id, (y) => M.putPraxis(y, { id: x?.id ?? D.newId(), name: name.trim(), fach: fach.trim() || undefined, tel: tel.trim() || undefined, created: x?.created ?? Date.now() })); onClose(); };
+  const save = () => { if (!name.trim()) { setTried(true); return; } const id = x?.id ?? D.newId(); edit(p.id, (y) => M.putPraxis(y, { id, name: name.trim(), fach: fach.trim() || undefined, tel: tel.trim() || undefined, ...(now?.report ? { report: now.report } : {}), created: x?.created ?? Date.now() })); onClose(); if (!x) onMade?.(id); };
   return (
-    <Sheet title={x ? x.name : 'Praxis'} place="Praxis" sub={x ? 'Ändern' : 'Neu'} onClose={onClose} foot={<button type="button" className="go" onClick={save}>Speichern</button>}>
-      <label className="field" htmlFor={`${uid}-n`}>Name<input id={`${uid}-n`} data-first="" value={name} maxLength={80} placeholder="z. B. Dr. Muster" aria-invalid={tried && !name.trim()} onChange={(e) => setName(e.target.value)} /></label>
+    <Sheet title={x ? x.name : 'Arzt, Praxis oder Institut'} place="Praxis" sub={x ? 'Ändern' : 'Neu'} onClose={onClose} foot={<button type="button" className="go" onClick={save}>Speichern</button>}>
+      <label className="field" htmlFor={`${uid}-n`}>Name<input id={`${uid}-n`} data-first="" value={name} maxLength={80} placeholder="z. B. Dr. Muster oder Labor Mitte" aria-invalid={tried && !name.trim()} onChange={(e) => setName(e.target.value)} /></label>
       <label className="field" htmlFor={`${uid}-f`}>Fachrichtung (freiwillig)<input id={`${uid}-f`} value={fach} maxLength={60} placeholder="z. B. Hausarzt" onChange={(e) => setFach(e.target.value)} /></label>
       <label className="field" htmlFor={`${uid}-t`}>Telefon (freiwillig)<input id={`${uid}-t`} type="tel" value={tel} maxLength={40} onChange={(e) => setTel(e.target.value)} /></label>
       {tried && !name.trim() && <p className="hint hint--left" role="alert">Bitte einen Namen eintragen.</p>}
+      {now && <button type="button" className="btn btn--wide praxis__rep" onClick={() => setRep(true)}><Icon name="docPdf" size={18} /> <span>Was im Bericht stehen soll<small className="soft">{reportLine(p, now) || 'Noch nicht festgelegt – mit der Praxis besprechen und hier speichern'}</small></span></button>}
+      {now && rep && <PraxisReportSheet profile={p} x={now} onClose={() => setRep(false)} />}
       {x && <button type="button" className="btn" onClick={() => { edit(p.id, (y) => M.dropPraxis(y, x.id)); onClose(); }}><Icon name="trash" size={16} /> Praxis entfernen</button>}
       {x && <p className="hint hint--left">Was schon mit dieser Praxis eingetragen ist, behält ihren Namen.</p>}
     </Sheet>
@@ -320,10 +326,11 @@ export function RatsDay({ profile: p, day, onOpen }: { profile: D.Profile; day: 
   );
 }
 export function MedDay({ profile: p, day, today }: { profile: D.Profile; day: string; today: string }) {
-  const l = M.dueOf(p, day); const [note, say] = useNote(); if (!l.length) return null;
+  const l = M.dueOf(p, day); const [note, say] = useNote(); const missed = useRef(false); if (!l.length) return null;
   const clock = new Date(); const nowT = `${String(clock.getHours()).padStart(2, '0')}:${String(clock.getMinutes()).padStart(2, '0')}`;
   const take = (r: M.DueRow) => { const time = day === today ? nowT : (r.slot ?? ''); edit(p.id, (y) => M.takeMed(y, { id: D.newId(), med: r.med.id, day, time, ...(r.slot ? { slot: r.slot } : {}), dose: r.med.dose, created: Date.now() })); say(`Abgehakt: ${r.med.name}`); };
   const open = l.some((r) => r.slot && !r.take && (day < today || (day === today && r.slot < nowT)));
+  if (open) missed.current = true;
   return (
     <section className="medday" aria-label="Medikamente an diesem Tag" data-fb="Medikamente am Tag">
       {/* A436: Meldung rechts neben der Überschrift – unter der Liste schob sie „Oft genutzt“ für 2 s nach unten, der nächste Tipp traf die falsche Kachel */}
@@ -340,7 +347,8 @@ export function MedDay({ profile: p, day, today }: { profile: D.Profile; day: st
           </li>
         ))}
       </ul>
-      {open && <p className="hint hint--left">{M.NOT_TICKED}</p>}
+      {/* A437: einmal gezeigt, bleibt der Hinweis bis zum Schließen – beim letzten Haken rutschte sonst alles darunter hoch */}
+      {missed.current && <p className="hint hint--left">{M.NOT_TICKED}</p>}
     </section>
   );
 }

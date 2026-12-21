@@ -4,7 +4,7 @@ import * as Mi from './model/mind';
 import * as S from './model/stats';
 import { TOPICS, TOURS } from './model/guide';
 import mindSrc from './ui/Mind.tsx?raw';
-import reportSrc from './ui/ReportSheet.tsx?raw';
+import reportSrc from './ui/PraxisReport.tsx?raw';
 
 const base = (): D.Profile => D.cleanProfile({ id: 'x', name: 'Prüfung', entries: [], pages: [], books: [] })!;
 const withTests = () => {

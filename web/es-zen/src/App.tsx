@@ -210,7 +210,8 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
   const goMain = (m: Main) => { via.current = null; if (m === 'tag' && !DAYLY(main)) setPicked(null); setMain(m); window.scrollTo({ top: 0 }); };
   const span: SpanId = ONDAY(main) ? 't' : SPANS.find((x) => x.id === profile.view?.span)?.id ?? 'w';
   const turn = (id: SpanId) => {
-    if (id === 't') { if (via.current) { setMain(via.current); via.current = null; } return; }
+    // A437: „Tag“ führt immer zum Tag – ohne gemerkte Seite (Überblick über das Seiten-Rad geöffnet) blieb die Seite sonst stehen, während das Rad schon „Tag“ zeigte
+    if (id === 't') { if (ONDAY(main)) return; if (via.current) { setMain(via.current); via.current = null; } else goMain('tag'); return; }
     if (ONDAY(main)) { via.current = main; setMain('over'); }
     update((s) => D.editProfile(s, profile.id, (x) => ({ ...x, view: { ...x.view, span: id } })));
   };
@@ -463,7 +464,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
           )}
           <GrowText key={day} tell label="Kurznotiz zum Tag" hint="Was sonst noch war" value={profile.notes[day] ?? ''} onChange={(t) => update((s) => D.editProfile(s, profile.id, (p) => { const notes = { ...p.notes }; if (t) notes[day] = t; else delete notes[day]; return { ...p, notes }; }))} />
           <button type="button" className="btn btn--wide" aria-haspopup="dialog" onClick={() => setReport(day)}><Icon name="docPdf" size={18} /> <span>Diesen Tag als PDF<small className="soft">Erst wählen, was hinein soll. Nicht verschlüsselt.</small></span></button>
-          {report && <ReportSheet state={state} profile={profile} days={[report]} go="pdf" onShow={() => undefined} onClose={() => setReport('')} />}
+          {report && <ReportSheet state={state} profile={profile} today={today} days={[report]} fixed go="pdf" onShow={() => undefined} onClose={() => setReport('')} />}
           {past.length > 0 && (
             <>
               <h3>Andere Tage</h3>

@@ -6,7 +6,7 @@ import { INKS, INK_W, STATUS, type Page, bookOf, filled, inOrder, inkSpan, isInk
 import * as D from './data';
 import { type DrawGlyph, type Font, H, Pdf, type Rgb, W, rgb } from './pdf';
 import { AUDIT, ONLY, askedIn, resultOf, sumOf } from './screen';
-import { type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText, usedText } from './stats';
+import { NOTHING, dayListOn, type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText, usedText } from './stats';
 import { de } from './units';
 import { AIMS, ENERGY_ON, aimOf, inHalt } from './energy';
 
@@ -48,6 +48,16 @@ class Doc {
         for (let k = 0; k < n; k++) this.pdf.text(x2, this.y + 14.5 + k * lh, lines[at + k]!, size);
         this.y += h; at += n;
       }
+    });
+  }
+  /** Zwei Spalten: links fett der Name, rechts der Rest (A437, Medikation) */
+  pairs(list: [string, string][]) {
+    const size = 10.5, lh = 15, x2 = L + 170; this.y += 5;
+    list.forEach(([a, b], i) => {
+      const l = this.pdf.wrap(a, size, x2 - L - 22); const r = this.pdf.wrap(b, size, R - x2 - 6); const n = Math.max(l.length, r.length); const h = n * lh + 7; this.need(h);
+      if (i % 2 === 0) this.pdf.rect(L, this.y, R - L, h, GREY);
+      l.forEach((t, k) => this.pdf.text(L + 6, this.y + 14.5 + k * lh, t, size, { bold: true })); r.forEach((t, k) => this.pdf.text(x2, this.y + 14.5 + k * lh, t, size));
+      this.y += h;
     });
   }
   /** Zeilen eines einzelnen Tags – ohne das Datum jedes Mal davor */
@@ -125,7 +135,7 @@ const sectionOut = (doc: Doc, x: Section, days: string[]) => {
   if (tall <= END - TOP) doc.need(tall);
   doc.head(x.name, x.charts.length || x.dots ? 190 : 90);
   doc.para(`${usedText(x, days.length)}.`, 10.5, SOFT);
-  for (const f of x.facts) doc.para(f, 10.5);
+  if (x.id === 'medikation') doc.pairs(x.facts.map(medSplit)); else for (const f of x.facts) doc.para(f, 10.5);
   doc.gap(6);
   for (const c of x.charts) doc.chart(c, days);
   if (x.dots) doc.dots(x.dots, days);
@@ -141,10 +151,10 @@ function alignFact(p: D.Profile, day: string, want: (c: CatId) => boolean): stri
   const pace = a === 'zu' || a === 'ab' ? (p.energy?.pace === 'mittel' ? ' (mittel)' : ' (sanft)') : '';
   return `Ausrichtung: ${AIMS.find((x) => x.id === a)!.name.toLowerCase()}${pace}`;
 }
-export function reportHead(p: D.Profile, days: string[], want: (c: CatId) => boolean): Head {
+export function reportHead(p: D.Profile, days: string[], want: (c: CatId) => boolean, /** A437: für welche Praxis */ wem?: string): Head {
   const one = days.length === 1; const b = p.base; const last = b.weights.filter((w) => w.day <= days.at(-1)!).at(-1);
   return {
-    title: `${one ? 'Tagesbericht' : 'Bericht'} ${p.name}`, span: one ? dayFull(days[0]!) : spanText(days),
+    title: `${one ? 'Tagesbericht' : 'Bericht'} ${p.name}`, span: `${one ? dayFull(days[0]!) : spanText(days)}${wem ? ` · für ${wem}` : ''}`,
     facts: [b.birthYear && `Geburtsjahr ${b.birthYear}`, b.height && `Größe ${de(b.height)} cm`, want('gewicht') && last && `Gewicht zuletzt ${de(last.kg)} kg (${dayLong(last.day)})`, alignFact(p, days.at(-1)!, want)].filter(Boolean).join(' · '),
     note: one ? 'Alle Angaben sind selbst eingetragen.' : 'Alle Angaben sind selbst eingetragen. Ein leerer Tag heißt: nichts eingetragen – nicht, dass nichts war.',
   };
@@ -152,20 +162,31 @@ export function reportHead(p: D.Profile, days: string[], want: (c: CatId) => boo
 /** Bereiche, die nur unter „Tag für Tag“ stehen: lange Texte und Nährwerte passen nicht auf einen Blick */
 export const atGlance = (x: Section): boolean => !!x.empty || (x.id !== 'notizen' && x.id !== 'naehr' && x.id !== 'momente');
 /** Was unter „Tag für Tag“ steht: nur Bereiche mit Einträgen */
-export const dayByDay = (l: Section[]): Section[] => l.filter((x) => !x.empty);
+export const dayByDay = (l: Section[], p?: Pick<D.Profile, 'view'>): Section[] => l.filter((x) => !x.empty && (!p || dayListOn(p) || !atGlance(x)));
+/**
+ * A437 (Enrico 21.12. 09:25 „sehr übersichtlich … gut fokussiert“): Bereiche ohne jeden Eintrag stehen zusammen in einer Zeile statt jeder mit
+ * eigener Überschrift – aufgeführt bleiben sie (Enrico 18.12. 07:54). Wer mehr zu sagen hat („nicht eingerichtet“), behält seinen Abschnitt.
+ */
+export function focus(l: Section[], days: string[]): { list: Section[]; none: string } {
+  const bare = (x: Section) => !!x.empty && x.facts.length === 1 && x.facts[0] === NOTHING(days); const names = l.filter(bare).map((x) => x.name);
+  return { list: l.filter((x) => !bare(x)), none: names.length ? `${days.length === 1 ? 'An diesem Tag' : 'In diesem Zeitraum'} nichts eingetragen: ${names.join(', ')}.` : '' };
+}
+/** Medikament und der Rest der Zeile – der Name steht im Bericht fett vorn */
+export const medSplit = (t: string): [string, string] => { const i = t.search(/, |: an /); return i > 0 ? [t.slice(0, i), t.slice(i).replace(/^[,:] /, '')] : [t, '']; };
 /** Bericht über einen Zeitraum mit den angehakten Kategorien (E3) */
-export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean): Promise<Out> {
-  const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent)); const one = days.length === 1; const { title, span, facts, note } = reportHead(p, days, want);
+export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean, wem?: string): Promise<Out> {
+  const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent)); const one = days.length === 1; const { title, span, facts, note } = reportHead(p, days, want, wem);
   doc.title(title, span);
   if (facts) doc.para(facts);
   doc.para(note, 10.5, SOFT);
   // A372: Gewähltes steht immer da, ohne Eintrag mit „nichts eingetragen“ – auch die Workbooks
-  const all = sections(s, p, days, want, true); const list = all.filter((x) => x.id !== 'momente' || x.empty);
+  const all = sections(s, p, days, want, true); const { list, none } = focus(all.filter((x) => x.id !== 'momente' || x.empty), days);
   // Erst alles auf einen Blick, danach die Einträge zum Nachlesen – beim Termin reichen die ersten Seiten
   // A373: „ohne Eintrag“ kommt nach den Einträgen – erst, was war, dann, was nicht war
   if (one) for (const x of list) { const f = x.empty ? x.facts : dayFacts(x); const gap = (t: string) => !x.empty && GAP.test(t); doc.head(x.name, 60); for (const t of f.filter((t) => !gap(t))) doc.para(t, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? []); for (const t of f.filter(gap)) doc.para(t, 10.5, SOFT); if (f.some(gap)) doc.gap(4); }
   else for (const x of list.filter(atGlance)) sectionOut(doc, x, days);
-  const read = dayByDay(list);
+  if (none) { doc.gap(12); doc.para(none, 10.5, SOFT); }
+  const read = dayByDay(list, p);
   if (read.length && !one) {
     doc.page(); doc.title('Tag für Tag', 'Alle Einträge zum Nachlesen');
     for (const x of read) { doc.head(x.name, 90); if (x.id === 'naehr') doc.para(x.facts.join(' '), 10.5, SOFT); doc.rows(x.rows); }

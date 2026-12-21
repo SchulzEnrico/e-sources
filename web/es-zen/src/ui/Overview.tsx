@@ -72,7 +72,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   const curvesFor = (x: S.Section) => (x.id === 'essen' && energy ? [energy] : x.curves);
   const want = (c: S.CatId) => S.isOn(p, c);
   const set = (v: Partial<NonNullable<D.Profile['view']>>) => update((s) => D.editProfile(s, p.id, (x) => ({ ...x, view: { ...x.view, ...v } })));
-  const [setup, setSetup] = useState(false); const [show, setShow] = useState(false); const [ask, setAsk] = useState<'pdf' | 'show' | ''>('');
+  const [setup, setSetup] = useState(false); const [show, setShow] = useState<{ p: D.Profile; days: string[]; wem?: string } | null>(null); const [ask, setAsk] = useState<'pdf' | 'show' | ''>('');
   const empty = !all.length; const habits = want('gewohn'); const parts = habits ? S.habitParts(state, p) : []; const kinds = KINDS.filter((k) => p.vitals?.some((v) => v.kind === k.id));
   const csv = async () => {
     const t = tables(state, p, days, want);
@@ -125,11 +125,11 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         {parts.length > 1 && <fieldset className="chips"><legend>Welche Gewohnheiten?</legend>{parts.map((k) => <button key={k.id} type="button" className="chip" aria-pressed={S.habitOn(p, k.id)} onClick={() => update((s) => D.editProfile(s, p.id, (x) => S.toggleHabit(x, k.id)))}>{k.name}</button>)}</fieldset>}
       <button type="button" className="btn btn--wide" onClick={() => setSetup(true)}><Icon name="sliders" size={18} /> <span>Hinweise einstellen<small className="soft">Zucker, Fette, Arbeitszeit, Schlaf und Ringe zum Soll einzeln abschalten</small></span></button>
       {setup && <TipSheet state={state} profile={p} onClose={() => setSetup(false)} />}
-      {ask && <ReportSheet state={state} profile={p} days={days} go={ask} onShow={() => { setAsk(''); setShow(true); }} onClose={() => setAsk('')} />}
-      {show && <Show state={state} profile={p} days={days} want={(c) => S.inReport(p, c)} onClose={() => setShow(false)} />}
-      <button type="button" className="btn btn--wide show-open" aria-haspopup="dialog" onClick={() => setAsk('show')}><Icon name="maximize" size={18} /> <span>Beim Arzttermin zeigen<small className="soft">Erst wählen, was dabei ist. Dann groß, hell und ohne Knöpfe, zum Vorlegen auf diesem Gerät</small></span></button>
+      {ask && <ReportSheet state={state} profile={p} today={today} days={days} go={ask} onShow={(q, d, wem) => { setAsk(''); setShow({ p: q, days: d, wem }); }} onClose={() => setAsk('')} />}
+      {show && <Show state={state} profile={show.p} days={show.days} wem={show.wem} want={(c) => S.inReport(show.p, c)} onClose={() => setShow(null)} />}
+      <button type="button" className="btn btn--wide show-open" aria-haspopup="dialog" onClick={() => setAsk('show')}><Icon name="maximize" size={18} /> <span>Beim Arzttermin zeigen<small className="soft">Arzt oder Praxis antippen, dann groß, hell und ohne Knöpfe, zum Vorlegen auf diesem Gerät</small></span></button>
       <div className="files" role="group" aria-label="Mitnehmen">
-        <button type="button" className="btn btn--wide" aria-haspopup="dialog" onClick={() => setAsk('pdf')}><Icon name="docPdf" size={18} /> <span>{one ? 'Tagesbericht als PDF' : 'Bericht als PDF'}<small className="soft">Erst wählen, was hinein soll. Zum Beispiel für den Arzttermin</small></span></button>
+        <button type="button" className="btn btn--wide" aria-haspopup="dialog" onClick={() => setAsk('pdf')}><Icon name="docPdf" size={18} /> <span>{one ? 'Tagesbericht als PDF' : 'Bericht als PDF'}<small className="soft">Arzt oder Praxis antippen oder selbst wählen, was hinein soll</small></span></button>
         <FileButton label="Tabellen für Excel" hint={habits ? 'Mit Gewohnheiten. Nicht verschlüsselt.' : 'Je Bereich eine CSV-Datei. Nicht verschlüsselt.'} icon="table" what="Datei" off={empty} make={csv} />
       </div>
       <p className="hint hint--left">Ansicht und Tabellen enthalten genau das, was hier gewählt ist. Bericht und Arzttermin fragen vorher noch einmal; gewählte Bereiche stehen dort auch ohne Eintrag. Notizen, Workbooks und Gewohnheiten sind nur dabei, wenn du sie antippst. Verschickt wird nichts von selbst.</p>

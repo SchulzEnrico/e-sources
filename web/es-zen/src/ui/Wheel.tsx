@@ -33,7 +33,13 @@ function useBand(count: number, index: number, onIndex: (i: number) => void, row
   const lock = useRef(0);
   const rolled = useRef(0); // A436: zuletzt von Hand gescrollt – dann nicht zurückstellen, das nimmt den Schwung
   const cb = useRef(onIndex);
-  cb.current = onIndex;
+  const want = useRef(index); want.current = index;
+  const check = useRef(0);
+  // A437: Nimmt die Seite eine Stellung nicht an, dreht das Rad zurück – es zeigt nie etwas anderes, als gilt
+  cb.current = (i) => {
+    onIndex(i); window.clearTimeout(check.current);
+    check.current = window.setTimeout(() => { if (at.current === want.current || !box.current) return; at.current = want.current; lock.current = Date.now() + 90; box.current.scrollTop = at.current * row; }, 600);
+  };
   const clamp = (i: number) => Math.max(0, Math.min(count - 1, i));
   const go = (i: number, smooth: boolean) => {
     const n = clamp(i);
@@ -76,7 +82,7 @@ function useBand(count: number, index: number, onIndex: (i: number) => void, row
     size.observe(b);
     b.addEventListener('scroll', scroll, { passive: true });
     b.addEventListener('wheel', wheel, { passive: false });
-    return () => { size.disconnect(); b.removeEventListener('scroll', scroll); b.removeEventListener('wheel', wheel); };
+    return () => { window.clearTimeout(check.current); size.disconnect(); b.removeEventListener('scroll', scroll); b.removeEventListener('wheel', wheel); };
   }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return false;

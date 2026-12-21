@@ -39,7 +39,9 @@ export const NOT_MIXED: readonly string[] = ['erg', 'homoe', 'pflanz'];
 export type MedGroup = (typeof MED_GROUPS)[number]['id'];
 export const WEEK = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] as const;
 
-export interface Praxis { id: string; name: string; fach?: string; tel?: string; created: number; changed?: number; gone?: true }
+/** A437: gespeicherte Auswahl für den Bericht dieser Praxis (praxisReport.ts); `days` = eigener Zeitraum bis heute */
+export interface PraxisReport { cats: string[]; on?: string[]; off?: string[]; days?: number }
+export interface Praxis { id: string; name: string; fach?: string; tel?: string; report?: PraxisReport; created: number; changed?: number; gone?: true }
 export interface Plan {
   strength?: string; /** Menge je Einnahme in eigenen Worten, z. B. „1 Tablette“ */ dose: string; times: string[]; /** 1 = Montag … 7 = Sonntag; fehlt = jeden Tag */ days?: number[];
   need?: true; from: string; to?: string; praxis?: string; note?: string; group?: MedGroup;
@@ -510,9 +512,14 @@ export function cleanMeds(x: unknown): MedArea | undefined {
     .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, lists: cleanInfo(o).lists, tags: cleanInfo(o).tags, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, herst: str(o.herst, 80), wirks: cleanWirks(o.wirks), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
   return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), once: once.length ? once : undefined, hidden: cleanHidden(x.hidden), tiles: tiles.length ? tiles : undefined, asked: num(x.asked) > (wiped ?? 0) ? num(x.asked) : undefined, changed: num(x.changed) || undefined });
 }
+const ids = (x: unknown): string[] => [...new Set((Array.isArray(x) ? x : []).filter((y): y is string => typeof y === 'string' && /^[\w:-]{1,40}$/.test(y)))].slice(0, 80);
+function cleanReport(x: unknown): PraxisReport | undefined {
+  if (!isObj(x)) return undefined; const cats = ids(x.cats); if (!cats.length) return undefined; const on = ids(x.on); const off = ids(x.off);
+  return pick({ cats, on: on.length ? on : undefined, off: off.length ? off : undefined, days: [7, 30, 90, 365].includes(num(x.days)) ? num(x.days) : undefined });
+}
 export function cleanPraxen(x: unknown): Praxis[] | undefined {
   const l = (Array.isArray(x) ? x : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && !!str(o.name, 80))
-    .map((o) => pick({ id: o.id as string, name: str(o.name, 80)!, fach: str(o.fach, 60), tel: str(o.tel, 40), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Praxis);
+    .map((o) => pick({ id: o.id as string, name: str(o.name, 80)!, fach: str(o.fach, 60), tel: str(o.tel, 40), report: cleanReport(o.report), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Praxis);
   return l.length ? l : undefined;
 }
 export function cleanRats(x: unknown): Rat[] | undefined {

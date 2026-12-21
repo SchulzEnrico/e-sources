@@ -34,6 +34,7 @@ const PRIVATE: CatId[] = ['notizen', 'momente', 'gewohn', 'medikation', 'guttut'
 export const REPORT_ONLY: CatId[] = ['guttut', 'mind'];
 /** A422 (Doc A420b F8): Fragebögen zum Befinden nur mit ihrer Einwilligung wählbar, gesperrt wie die Workbooks (PIN) */
 const LOCKED: CatId[] = ['momente', 'mind'];
+export const isPrivate = (c: CatId): boolean => PRIVATE.includes(c);
 export const isLocked = (c: CatId): boolean => LOCKED.includes(c);
 export const SPANS = [{ id: 't', name: 'Tag', days: 1 }, { id: 'w', name: 'Woche', days: 7 }, { id: 'm', name: 'Monat', days: 30 }, { id: 'j', name: 'Jahr', days: 365 }, { id: 'frei', name: 'Eigener Zeitraum', days: 0 }] as const;
 export type SpanId = (typeof SPANS)[number]['id'];
@@ -74,6 +75,10 @@ export const GOOD_NOTE = 'Selbst gesammelt, in eigenen Worten. ES-zen sagt nie, 
 export const GOOD_EMPTY = 'Noch nichts gesammelt.';
 /** Zeile unter der Überschrift: bei „Was mir guttut“ zählen nur die Erfahrungen, die Sammlung selbst hat kein Datum */
 export const usedText = (x: Pick<Section, 'id' | 'used'>, n: number): string => `${x.id === 'guttut' ? 'Erfahrungen eingetragen' : 'Eingetragen'} an ${x.used} von ${n} ${n === 1 ? 'Tag' : 'Tagen'}`;
+/** A437 (Enrico 21.12. 09:25 „Die Berichte müssen auch immer sehr übersichtlich sein, so dass der Arzt darin gut fokussiert ist“): die lange Liste „Tag für Tag“ ist abwählbar */
+export const DAY_LIST = 'b:tage';
+export const dayListOn = (p: Pick<D.Profile, 'view'>): boolean => !p.view?.off?.includes(DAY_LIST);
+export const toggleDayList = (p: D.Profile): D.Profile => { const l = p.view?.off ?? []; return { ...p, view: { ...p.view, off: l.includes(DAY_LIST) ? l.filter((x) => x !== DAY_LIST) : [...l, DAY_LIST] } }; };
 export const NOTHING = (days: string[]) => (days.length === 1 ? 'An diesem Tag nichts eingetragen.' : 'In diesem Zeitraum nichts eingetragen.');
 export function toggleCat(p: D.Profile, c: CatId): D.Profile {
   const key = PRIVATE.includes(c) ? 'on' : 'off';

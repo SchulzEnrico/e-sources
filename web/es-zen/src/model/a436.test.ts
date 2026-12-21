@@ -66,7 +66,7 @@ describe('A436 Umschalt-Räder mit der Maus (Enrico 08:22 „nur einen oder zwei
 
 describe('A436 Gestaltung (Enrico 08:13 und 08:23)', () => {
   it('Knöpfe und Kacheln nehmen die Oberfläche von „Oft genutzt“ in neutraler Farbe; Kacheln behalten ihre Form', () => {
-    expect(css).toMatch(/\.btn, \.round, \.tile, \.chip, \.pick \{ background: linear-gradient\(145deg, var\(--key-a\), var\(--key-b\)\);[^}]*box-shadow: var\(--lift\)/);
+    expect(css).toMatch(/\.btn, \.round, \.tile, \.chip, \.pick \{ background: var\(--key\);[^}]*box-shadow: var\(--key-lift\)/);
     expect(css).toMatch(/\.btn, \.chip, \.pick \{ border-radius: 26px; \}/);
     expect([...css.matchAll(/(?:^|[\s,}])\.tile \{[^}]*border-radius: (\d+)px/g)].map((m) => m[1])).toEqual(expect.arrayContaining(['18']));
   });

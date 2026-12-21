@@ -20,8 +20,7 @@ export const PIN_MAX = 40;
 export interface OftenSet { pins?: string[]; /** O10: „Hier nicht zeigen“ – nur im Bereich „Oft genutzt“ */ hide?: string[]; changed: number }
 export type OftenArea = 'essen' | 'trinken' | 'medikamente' | 'bewegung' | 'befinden' | 'koerper' | 'arbeit' | 'gewohnheit';
 export const AREA_NAME: Record<OftenArea, string> = { essen: 'Essen', trinken: 'Trinken', medikamente: 'Medikamente', bewegung: 'Bewegung', befinden: 'Befinden', koerper: 'Körper', arbeit: 'Arbeit und Erholung', gewohnheit: 'Gewohnheiten' };
-/** O9: Farbe des Bereichs – nur als Streifen und Punkt, nie als Bewertung */
-export const AREA_COLOR: Record<OftenArea, string> = { essen: '#e39a3b', trinken: '#3b9be3', medikamente: '#66afe1', bewegung: '#4cbf6b', befinden: '#b07be0', koerper: '#e0607a', arbeit: '#8f9ab0', gewohnheit: '#c9a227' };
+
 /** O4: Gewohnheiten, die nie von selbst erscheinen (illegale Drogen) – nur angeheftet */
 export const NEVER_AUTO_HABITS: readonly string[] = ['ghb', 'droge'];
 

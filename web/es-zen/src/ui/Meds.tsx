@@ -322,24 +322,24 @@ export function RatsDay({ profile: p, day, onOpen }: { profile: D.Profile; day: 
 export function MedDay({ profile: p, day, today }: { profile: D.Profile; day: string; today: string }) {
   const l = M.dueOf(p, day); const [note, say] = useNote(); if (!l.length) return null;
   const clock = new Date(); const nowT = `${String(clock.getHours()).padStart(2, '0')}:${String(clock.getMinutes()).padStart(2, '0')}`;
-  const take = (r: M.DueRow) => { const time = day === today ? nowT : (r.slot ?? ''); edit(p.id, (y) => M.takeMed(y, { id: D.newId(), med: r.med.id, day, time, ...(r.slot ? { slot: r.slot } : {}), dose: r.med.dose, created: Date.now() })); say(`${r.med.name} abgehakt`); };
+  const take = (r: M.DueRow) => { const time = day === today ? nowT : (r.slot ?? ''); edit(p.id, (y) => M.takeMed(y, { id: D.newId(), med: r.med.id, day, time, ...(r.slot ? { slot: r.slot } : {}), dose: r.med.dose, created: Date.now() })); say(`Abgehakt: ${r.med.name}`); };
   const open = l.some((r) => r.slot && !r.take && (day < today || (day === today && r.slot < nowT)));
   return (
     <section className="medday" aria-label="Medikamente an diesem Tag" data-fb="Medikamente am Tag">
-      <h3>Medikamente</h3>
+      {/* A436: Meldung rechts neben der Überschrift – unter der Liste schob sie „Oft genutzt“ für 2 s nach unten, der nächste Tipp traf die falsche Kachel */}
+      <div className="medday__head"><h3>Medikamente</h3><p className="medday__said" role="status">{note && <><Icon name="check" size={16} /> <span>{note}</span></>}</p></div>
       <ul className="rows medday__list">
         {l.map((r) => (
           <li key={`${r.med.id}-${r.slot ?? 'b'}`} className="row medday__row" data-medrow={r.med.id} data-slot={r.slot ?? ''}>
             {/* A435 (Enrico 21.12. 07:47 „zu groß … zuviel Platz“, 07:49 „nur einen Haken … wenn genommen, dann soll der Button Orange werden … zweireihig nebeneinander“): halbe Breite, rechts nur der Haken; wann genommen steht klein über dem Namen */}
             <span className="row__what"><small className="medday__when"><span className="row__time">{r.slot ?? 'Bedarf'}</span>{[r.med.dose, r.take?.time ? `um ${r.take.time}` : '', r.slot && !r.take && (day < today || (day === today && r.slot < nowT)) ? 'nicht abgehakt' : ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</small><b>{[r.med.name, r.med.strength].filter(Boolean).join(' ')}</b></span>
             {/* A394 (Enrico 19.12. 12:42 „Warum sind da immer diese zurück Pfeile, oder das Zurück?“): abgehakt bleibt der Haken stehen, nochmal tippen hakt ab; bei Bedarf jede Einnahme als „11:05 ✕“ */}
-            {r.take ? <button type="button" className="btn btn--take is-done" aria-pressed="true" title="Genommen – nochmal antippen nimmt den Haken zurück" aria-label={`${r.med.name} ${r.slot}: genommen${r.take.time ? ` um ${r.take.time}` : ''}. Antippen nimmt den Haken zurück`} onClick={() => { edit(p.id, (y) => M.untake(y, r.take!.id)); say(`${r.med.name}: nicht mehr abgehakt`); }}><Icon name="check" size={20} /></button>
-              : <button type="button" className={`btn btn--take${r.takes?.length ? ' is-done' : ''}`} aria-pressed={r.slot ? 'false' : undefined} title={r.takes?.length ? 'Noch einmal genommen' : 'Genommen'} aria-label={`${r.med.name}${r.slot ? ` ${r.slot}` : ''}: ${r.takes?.length ? 'noch einmal genommen' : 'genommen'}`} onClick={() => take(r)}><Icon name="check" size={20} /></button>}
+            {r.take ? <button type="button" className="btn btn--take is-done" aria-pressed="true" title="Genommen – nochmal antippen nimmt den Haken zurück" aria-label={`${r.med.name} ${r.slot}: genommen${r.take.time ? ` um ${r.take.time}` : ''}. Antippen nimmt den Haken zurück`} onClick={() => { edit(p.id, (y) => M.untake(y, r.take!.id)); say(`Haken entfernt: ${r.med.name}`); }}><Icon name="check" size={20} /></button>
+              : <button type="button" className={`btn btn--take${r.takes?.length ? ' is-done' : ''}`} aria-pressed={r.slot ? 'false' : undefined} title={r.takes?.length ? 'Noch einmal genommen' : 'Genommen'} aria-label={r.slot ? `${r.med.name} ${r.slot}: genommen` : `${r.med.name}: ${r.takes?.length ? 'noch eine Einnahme eintragen' : 'Einnahme eintragen'}`} onClick={() => take(r)}><Icon name="check" size={20} /></button>}
             {r.takes?.length ? <span className="medday__takes" role="group" aria-label={`${r.med.name}: Einnahmen heute`}>{r.takes.map((t) => <button key={t.id} type="button" className="chip" aria-label={`Einnahme ${t.time || 'ohne Uhrzeit'} entfernen`} onClick={() => { edit(p.id, (y) => M.untake(y, t.id)); say(`Einnahme ${t.time || ''} entfernt`.replace('  ', ' ')); }}>{t.time || 'ohne Zeit'} <Icon name="close" size={12} /></button>)}</span> : null}
           </li>
         ))}
       </ul>
-      {note && <p className="took" role="status"><Icon name="check" size={18} /> {note}</p>}
       {open && <p className="hint hint--left">{M.NOT_TICKED}</p>}
     </section>
   );

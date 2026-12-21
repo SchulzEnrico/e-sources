@@ -62,7 +62,7 @@ import { SyncSheet } from './ui/SyncSheet';
 import { ScanAll } from './ui/ScanAll';
 import { FriendLinkSheet, FriendsSheet, useFriendLink } from './ui/Friends';
 import { seen } from './model/mailbox';
-import { GET_SUB, GET_TITLE, GetShare } from './ui/GetShare';
+import { GET_TITLE, GetShare } from './ui/GetShare';
 import { FixedMenu, TileButton, TileEdit, TileMenu } from './ui/TileMenu';
 import { SwapSheet } from './ui/Swap';
 import { ManyShareSheet, ReceiveSheet, ShareSheet, useReceived } from './ui/Share';
@@ -87,8 +87,8 @@ const SOLL_AT: Partial<Record<Area, SollId[]>> = { essen: ['essen', 'eiweiss', '
 const SLEEP_TILE: D.Tile = { id: 'schlaf', cat: 'befinden', name: SLEEP, units: [] };
 /** A353 (Enrico 16:40): In der ersten Maske steht sichtbar, dass man auch Eigenes anlegen kann – je Bereich mit eigenem Wort */
 const OWN: Record<Cat, [string, string]> = {
-  essen: ['Eigenes Produkt anlegen', 'Nährwerttabelle fotografieren oder von Hand eintragen'],
-  trinken: ['Eigenes Getränk anlegen', 'Nährwerttabelle fotografieren oder von Hand eintragen'],
+  essen: ['Eigenes Produkt anlegen', 'Vom Foto oder von Hand'],
+  trinken: ['Eigenes Getränk anlegen', 'Vom Foto oder von Hand'],
   bewegung: ['Eigene Aktivität anlegen', 'Name und womit du sie zählst'],
   befinden: ['Eigenes Befinden anlegen', 'Ein Wort, das zu dir passt'],
 };
@@ -414,8 +414,8 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
           {profile.tiles.some((t) => t.cat === cat) && <p className="hint hint--tight">Oder eine Kachel lange drücken (Maus: Rechtsklick)</p>}
           <div className="adds" role="group" aria-label="Neue Kachel">
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', make: true })}><Icon name={cat === 'essen' || cat === 'trinken' ? 'catPhoto' : 'rename'} size={22} /><span><b>{OWN[cat][0]}</b><small>{OWN[cat][1]}</small></span></button>
-            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', dish: true })}><Icon name="stack" size={20} /><span><b>{cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'}</b><small>{cat === 'essen' ? 'Aus mehreren Lebensmitteln, einmal anlegen und immer wieder nehmen' : 'Zum Beispiel Pulver und Hafermilch'}</small></span></button>}
-            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'getshare' })}><Icon name="import" size={22} /><span><b>{GET_TITLE}</b><small>{GET_SUB}</small></span></button>}
+            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles', dish: true })}><Icon name="stack" size={20} /><span><b>{cat === 'essen' ? 'Gericht zusammenstellen' : 'Getränk mischen'}</b><small>{cat === 'essen' ? 'Aus mehreren Lebensmitteln' : 'Zum Beispiel Pulver und Hafermilch'}</small></span></button>}
+            {(cat === 'essen' || cat === 'trinken') && <button type="button" className="add" onClick={() => setOpen({ kind: 'getshare' })}><Icon name="import" size={22} /><span><b>{GET_TITLE}</b><small>Per Link oder QR-Code</small></span></button>}
             {cat === 'bewegung' && <TrainAdd onOpen={() => goMain('train')} />}
             <button type="button" className="add" onClick={() => setOpen({ kind: 'tiles' })}><Icon name="search" size={20} /><span><b>Aus der Liste wählen</b><small>{LIST[cat]}</small></span></button>
           </div>

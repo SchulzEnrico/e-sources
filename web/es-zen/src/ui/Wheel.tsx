@@ -3,6 +3,7 @@
  * Bedienung überall gleich: wischen, Mausrad, Klick auf einen Wert, Pfeiltasten, Bild hoch/runter (5), Pos1/Ende.
  */
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { carry, isNotch, restAt, roundTrip, slowDown, stepper } from '../model/spin';
 import { typedNumber } from '../model/units';
 
 const ROW = 44;
@@ -25,10 +26,12 @@ function scrollerOf(el: HTMLElement): HTMLElement {
   return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
 
+/** Umschalt-Rad: wenige Stellungen, der Browser scrollt und rastet selbst ein */
 function useBand(count: number, index: number, onIndex: (i: number) => void, row = ROW) {
   const box = useRef<HTMLDivElement>(null);
   const at = useRef(index);
   const lock = useRef(0);
+  const rolled = useRef(0); // A436: zuletzt von Hand gescrollt – dann nicht zurückstellen, das nimmt den Schwung
   const cb = useRef(onIndex);
   cb.current = onIndex;
   const clamp = (i: number) => Math.max(0, Math.min(count - 1, i));
@@ -43,7 +46,7 @@ function useBand(count: number, index: number, onIndex: (i: number) => void, row
   // Wert oder Werte von außen: Rad nachstellen, ohne etwas zu melden
   useLayoutEffect(() => {
     if (at.current === index && box.current && Math.abs(box.current.scrollTop - index * row) < 2) return;
-    if (at.current === index && Date.now() < lock.current) return;
+    if (at.current === index && (Date.now() < lock.current || Date.now() - rolled.current < 250)) return;
     at.current = clamp(index);
     lock.current = Date.now() + 90;
     if (box.current) box.current.scrollTop = at.current * row;
@@ -51,27 +54,22 @@ function useBand(count: number, index: number, onIndex: (i: number) => void, row
   useEffect(() => {
     const b = box.current;
     if (!b) return;
-    let acc = 0;
-    let last = 0;
+    const step = stepper();
     const scroll = () => {
       if (Date.now() < lock.current) return;
+      rolled.current = Date.now();
       const n = clamp(Math.round(b.scrollTop / row));
       if (n !== at.current) { at.current = n; cb.current(n); }
     };
-    // Mausrad: eine Raste je Klick; Trackpad: feiner Weg wird gesammelt
+    // A436 (Enrico 08:19): ein Dreh = eine Stellung, auch ganz vorsichtig; Schwung zählt nicht mit (`stepper`)
     const wheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
       e.preventDefault();
       const t = Date.now();
       // A415 (R3): laufendes Scrollen der Seite geht weiter an die Seite, das Rad bleibt stehen
       if (pageLatched(t, pageAt)) { pageAt = t; scrollerOf(b).scrollBy({ top: e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, behavior: 'instant' }); return; }
-      if (t - last > 250) acc = 0;
-      last = t;
-      const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
-      if (Math.abs(d) >= 80) { acc = 0; go(at.current + Math.sign(d), false); return; }
-      acc += d;
-      const s = Math.trunc(acc / 24);
-      if (s) { acc -= s * 24; go(at.current + s, false); }
+      const n = step(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, e.timeStamp); // Zeit der Maus, nicht der Verarbeitung: baut die Seite gerade um, sähe Nachlauf sonst wie neue Klicks aus
+      if (n) go(at.current + n, false);
     };
     // Das Rad entsteht, bevor sein Fenster offen ist – erst mit einer Höhe lässt es sich auf den Wert stellen
     const size = new ResizeObserver(() => { if (!b.clientHeight) return; lock.current = Date.now() + 90; b.scrollTop = at.current * row; });
@@ -91,13 +89,139 @@ function useBand(count: number, index: number, onIndex: (i: number) => void, row
   return { box, go, key, at };
 }
 
+/**
+ * A436 (Enrico 21.12. 08:18): Rad für Mengen und Uhrzeiten mit eigenem Schwung wie bei Apple. Schnell wischen lässt es weiterlaufen,
+ * es wird langsam langsamer; antippen hält es sofort an (und wählt dabei nichts anderes). Noch einmal wischen gibt mehr Schwung.
+ * Vorher scrollte der Browser, und jede Raste stellte das Rad zurück – das nahm ihm den Schwung.
+ * Stunden und Minuten laufen rund (`roundTrip`): dafür stehen die Werte dreimal da, gezeigt wird immer der mittlere Satz.
+ */
+const TELL = 120; // so oft (ms) erfährt das Fenster während des Laufens den neuen Wert – am Ende immer
+function useSpin(count: number, index: number, onIndex: (i: number) => void, loop: boolean) {
+  const box = useRef<HTMLDivElement>(null);
+  const cb = useRef(onIndex); cb.current = onIndex;
+  const api = useRef<{ set: (i: number) => void; by: (rows: number, smooth: boolean) => void; at: () => number; mark: () => void; busy: () => boolean } | null>(null);
+  useLayoutEffect(() => {
+    const b = box.current; if (!b) return;
+    const span = count * ROW; const end = (count - 1) * ROW; const off = loop ? span : 0;
+    let pos = 0; let at = -1; let told = index; let toldAt = 0; let later = 0;
+    let raf = 0; let fast = false; let goal = 0; let speed = 0; // px je ms, für „noch einmal wischen“
+    let hold: { id: number; y: number; from: number; drag: boolean; was: number; pts: [number, number][] } | null = null;
+    let swallow = false; let mute = false; let wheelAt = 0; let wheelTs = -1e9; let idle = 0;
+    const cell = (k: number, on: boolean) => { for (let c = 0; c < (loop ? 3 : 1); c++) b.children[k + c * count]?.classList.toggle('is-on', on); };
+    const mark = () => { for (let k = 0; k < count; k++) cell(k, k === at); };
+    const flush = () => { window.clearTimeout(later); later = 0; if (told !== at) { told = at; toldAt = Date.now(); cb.current(at); } };
+    const tell = () => { if (Date.now() - toldAt >= TELL) flush(); else if (!later) later = window.setTimeout(flush, TELL); };
+    const paint = (p: number) => {
+      pos = loop ? ((p % span) + span) % span : Math.max(0, Math.min(end, p));
+      b.scrollTop = pos + off;
+      const n = Math.round(pos / ROW) % count;
+      if (n !== at) { if (at >= 0) cell(at, false); at = n; cell(at, true); return true; }
+      return false;
+    };
+    const halt = () => { cancelAnimationFrame(raf); raf = 0; fast = false; speed = 0; };
+    const glide = (to: number, long: number) => {
+      halt(); goal = to; let rem = to - pos; fast = Math.abs(rem) > ROW && long > 300; let t0 = performance.now();
+      const frame = (t: number) => {
+        const dt = Math.min(64, Math.max(1, t - t0)); t0 = t;
+        const was = rem; rem = slowDown(rem, dt, long, ROW); speed = (was - rem) / dt;
+        if (Math.abs(rem) < 0.5) { halt(); paint(to); flush(); return; }
+        if (Math.abs(rem) < ROW / 2) fast = false; // so gut wie da: ein Tippen wählt wieder
+        if (paint(to - rem)) tell();
+        raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+    };
+    const settle = () => glide(Math.round(pos / ROW) * ROW, 140);
+    /** sofort fertig: laufend = nächste Raste, sonst das Ziel */
+    const finish = () => { window.clearTimeout(idle); if (raf) { const to = fast ? Math.round(pos / ROW) * ROW : goal; halt(); paint(to); } else if (!hold) paint(Math.round(pos / ROW) * ROW); flush(); };
+    const picking = () => document.documentElement.hasAttribute('data-picking');
+
+    const down = (e: PointerEvent) => {
+      if (picking() || hold || e.button) return;
+      const rolling = fast || Date.now() - wheelAt < 150;
+      swallow = rolling; mute = Date.now() - wheelAt < 150; window.clearTimeout(idle);
+      hold = { id: e.pointerId, y: e.clientY, from: pos, drag: false, was: fast ? speed : 0, pts: [[e.timeStamp, e.clientY]] };
+      if (rolling) { halt(); flush(); }
+    };
+    const move = (e: PointerEvent) => {
+      if (!hold || e.pointerId !== hold.id) return;
+      if (!hold.drag) { if (Math.abs(e.clientY - hold.y) < 5) return; halt(); hold.drag = true; hold.y = e.clientY; hold.from = pos; try { b.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ } }
+      hold.pts.push([e.timeStamp, e.clientY]); if (hold.pts.length > 12) hold.pts.shift();
+      if (paint(hold.from + hold.y - e.clientY)) tell();
+    };
+    const up = (e: PointerEvent) => {
+      if (!hold || e.pointerId !== hold.id) return;
+      const h = hold; hold = null;
+      if (!h.drag) { if (swallow) settle(); return; }
+      swallow = true;
+      const pts = h.pts.filter(([t]) => e.timeStamp - t < 100); const a = pts[0]; const z = pts.at(-1);
+      let v = a && z && z[0] > a[0] && e.timeStamp - z[0] < 60 ? (a[1] - z[1]) / (z[0] - a[0]) : 0;
+      if (Math.abs(v) < 0.15) { settle(); return; }
+      if (v * h.was > 0) v += h.was * 0.7;
+      v = Math.max(-9, Math.min(9, v));
+      glide(restAt(pos, v, ROW, loop ? undefined : end), carry(v));
+    };
+    const click = (e: MouseEvent) => { if (!swallow) return; swallow = false; e.preventDefault(); e.stopPropagation(); };
+    // Mausrad: ein Dreh = eine Raste; Trackpad und schnelles Drehen laufen Punkt für Punkt mit, der Schwung kommt dann vom System
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      const t = Date.now(); const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; const gap = e.timeStamp - wheelTs;
+      if (pageLatched(t, pageAt)) { pageAt = t; scrollerOf(b).scrollBy({ top: d, behavior: 'instant' }); return; } // A415 (R3)
+      wheelAt = t; wheelTs = e.timeStamp;
+      if (mute) { if (gap < 150) return; mute = false; } // angetippt: der restliche Schwung zählt nicht mehr
+      window.clearTimeout(idle);
+      if (isNotch(d, gap)) { const from = raf && !fast ? goal : Math.round(pos / ROW) * ROW; halt(); paint(from + Math.sign(d) * ROW); tell(); return; }
+      halt(); if (paint(pos + d)) tell();
+      idle = window.setTimeout(settle, 110);
+    };
+    // Scrollt etwas anderes das Rad (Vorlesefunktion), gilt die neue Stelle
+    const scroll = () => { if (raf || hold || Math.abs(b.scrollTop - pos - off) < 2 || !b.clientHeight) return; if (paint(b.scrollTop - off)) tell(); window.clearTimeout(idle); idle = window.setTimeout(settle, 110); };
+    // Tippen oder Taste irgendwo sonst: anhalten und den Wert übernehmen, bevor z. B. „Eintragen“ ihn liest
+    const elsewhere = (e: Event) => { if ((raf || later) && !(e.type === 'pointerdown' && e.target instanceof Node && b.contains(e.target))) finish(); };
+
+    // Das Rad entsteht, bevor sein Fenster offen ist – erst mit einer Höhe lässt es sich auf den Wert stellen
+    const size = new ResizeObserver(() => { if (b.clientHeight && !raf && !hold) paint(pos); });
+    size.observe(b);
+    const clampI = (i: number) => Math.max(0, Math.min(count - 1, i));
+    paint(clampI(index) * ROW); mark(); told = at;
+    api.current = {
+      set: (i) => { if (i === at && !raf) return; halt(); paint(clampI(i) * ROW); told = at; },
+      by: (rows, smooth) => { finish(); const to = pos + rows * ROW; const t = loop ? to : Math.max(0, Math.min(end, to)); if (smooth && !calm()) glide(t, 140); else { paint(t); flush(); } },
+      at: () => at, mark, busy: () => !!raf || !!hold || !!later || Date.now() - wheelAt < 110,
+    };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    b.addEventListener('click', click, true); b.addEventListener('wheel', wheel, { passive: false }); b.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener('pointerdown', elsewhere, true); window.addEventListener('keydown', elsewhere, true);
+    return () => {
+      halt(); window.clearTimeout(later); window.clearTimeout(idle); size.disconnect(); api.current = null;
+      b.removeEventListener('pointerdown', down); b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up);
+      b.removeEventListener('click', click, true); b.removeEventListener('wheel', wheel); b.removeEventListener('scroll', scroll);
+      window.removeEventListener('pointerdown', elsewhere, true); window.removeEventListener('keydown', elsewhere, true);
+    };
+  }, [count, loop]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Wert von außen: Rad nachstellen, ohne etwas zu melden – nie, solange es läuft
+  useLayoutEffect(() => { if (api.current && !api.current.busy()) api.current.set(index); }, [index]);
+  useLayoutEffect(() => { api.current?.mark(); }); // beim Neuzeichnen setzt React die Hervorhebung auf den gemeldeten Wert, das Rad kann schon weiter sein
+  const key = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || !api.current) return;
+    const at = api.current.at();
+    const s = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: 5, PageUp: -5, Home: -at, End: count - 1 - at } as Record<string, number>)[e.key];
+    if (s === undefined) return;
+    e.preventDefault();
+    if (s) api.current.by(s, false);
+  };
+  return { box, key, by: (rows: number) => api.current?.by(rows, true), at: () => api.current?.at() ?? index };
+}
+
 export function Wheel(props: { label: string; values: number[]; value: number; format: (v: number) => string; onChange: (v: number) => void; autoFocus?: boolean; short?: boolean;
   /** Mitte antippen (oder eine Ziffer tippen) öffnet das Zahlenfeld – auch für Werte zwischen den Rasten (Enrico 17.12. 05:46) */ type?: { max: number; now?: string; done: (v: number) => void } }) {
   const { values, value, format, type } = props;
   const [text, setText] = useState<string | null>(null);
   const dropped = useRef(false); // Esc: das Feld verliert beim Verschwinden den Fokus – dann nichts übernehmen
   const index = Math.max(0, values.indexOf(value));
-  const { box, go, key } = useBand(values.length, index, (i) => props.onChange(values[i]!));
+  const loop = roundTrip(values); const n = values.length;
+  const { box, key, by, at } = useSpin(n, index, (i) => props.onChange(values[i]!), loop);
   const bad = !!text && !!type && typedNumber(text, 0.01, type.max) === null;
   const finish = (back: boolean) => { if (dropped.current) { dropped.current = false; return; } const n = text && type ? typedNumber(text, 0.01, type.max) : null; setText(null); if (n !== null) type!.done(n); if (back) box.current?.focus({ preventScroll: true }); };
   return (
@@ -105,8 +229,8 @@ export function Wheel(props: { label: string; values: number[]; value: number; f
       <span className="wheel__label" aria-hidden="true">{props.label}</span>
       <div className={type ? 'wheel__win wheel__win--type' : 'wheel__win'}>
         <div ref={box} className="wheel__band" role="spinbutton" tabIndex={0} data-first={props.autoFocus ? '' : undefined} aria-label={props.label} aria-valuemin={values[0]} aria-valuemax={values.at(-1)} aria-valuenow={value} aria-valuetext={format(value)} onKeyDown={(e) => { if (type && /^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setText(e.key); } else if (type && e.key === 'Enter') { e.preventDefault(); setText(''); } else key(e); }}>
-          {values.map((v, i) => (
-            <div key={v} className={i === index ? 'wheel__item is-on' : 'wheel__item'} aria-hidden="true" onClick={() => (type && i === index ? setText('') : go(i, true))}>{format(v)}</div>
+          {(loop ? [...values, ...values, ...values] : values).map((v, k) => (
+            <div key={k} className={k % n === index ? 'wheel__item is-on' : 'wheel__item'} aria-hidden="true" onClick={() => { const d = k - at() - (loop ? n : 0); if (d) by(d); else if (type) setText(''); }}>{format(v)}</div>
           ))}
         </div>
         {text !== null && type && <input className="wheel__type" autoFocus inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={`${props.label} eintippen`} aria-invalid={bad} placeholder={type.now ?? String(value).replace('.', ',')} value={text} onFocus={() => { dropped.current = false; }} onChange={(e) => setText(e.target.value)} onBlur={() => finish(false)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!bad) finish(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dropped.current = true; setText(null); box.current?.focus({ preventScroll: true }); } }} />}

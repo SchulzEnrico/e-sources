@@ -52,11 +52,10 @@ export function OftenSheet(props: { profile: D.Profile; today: string; /** gerad
   const note = (k: string) => (said && said.key === k ? <p className="took often__said" role="status"><Icon name="check" size={16} /> {said.text}{said.undo && <button type="button" className="link" onClick={() => { said.undo!(); say(null); }}>Rückgängig</button>}</p> : null);
 
   const row = (x: O.Item, pinned: boolean) => {
-    const med = x.area === 'medikamente'; const red = med && M.RED_GROUPS.includes(x.group as M.MedGroup);
-    const color = med ? M.groupColor(x.group) : O.AREA_COLOR[x.area];
+    const med = x.area === 'medikamente'; // A436 (Enrico 21.12. 08:23): Farbe nur noch bei Medikamenten, als Streifen links – alles andere neutral
     return (
       <li key={x.key} data-often={x.key} className={`often__row${sort ? '' : ' often__row--tile'}${pinned ? ' often__row--pin' : ''}`}>
-        <button type="button" className={`tile often__tile${med ? ' tile--med' : ''}${red ? ' tile--red' : ''}`} style={{ '--area': color, ...(med ? { '--med': color } : {}) } as React.CSSProperties} data-fb="Kachel in Oft genutzt"
+        <button type="button" className={`tile often__tile${med ? ' often__tile--med' : ''}`} style={med ? ({ '--med': M.groupColor(x.group) } as React.CSSProperties) : undefined} data-fb="Kachel in Oft genutzt"
           aria-label={`${x.name}, ${O.AREA_NAME[x.area]}${pinned ? ', angeheftet' : ''} – eintragen`} onClick={() => props.onOpen(x.key)}>
           <span className="tile__name">{x.name}</span><small className="often__area">{O.AREA_NAME[x.area]}</small>
         </button>

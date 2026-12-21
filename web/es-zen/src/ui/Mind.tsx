@@ -92,7 +92,7 @@ export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi
       <p>Anerkannte Fragebögen mit ihrer offiziellen Auswertung: der <b>WHO-5</b> zum Wohlbefinden, ein <b>Kurztest</b> mit je zwei Fragen zu Niedergeschlagenheit und Angst, dazu <b>PHQ-9</b> und <b>GAD-7</b> zum Vertiefen. Jeder dauert ein bis drei Minuten.</p>
       <p className="hint hint--left">{Mi.ONLY}</p>
       <h3>Einwilligung</h3><p>{Mi.MIND_CONSENT_TEXT}</p>
-      <button type="button" className="btn btn--go btn--wide" onClick={() => { setSaid(''); edit(p.id, Mi.agreeMind); focusSoon('dialog[open] h3[data-mind-start]'); }}>Ja, einverstanden</button>
+      <button type="button" className="btn btn--go" onClick={() => { setSaid(''); edit(p.id, Mi.agreeMind); focusSoon('dialog[open] h3[data-mind-start]'); }}>Ja, einverstanden</button>
       {said && <p className="took" role="status">{said}</p>}{/* A422: nach „Zurücknehmen“ steht hier die Bestätigung */}
     </Sheet>
   );

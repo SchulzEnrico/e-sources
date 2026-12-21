@@ -7,9 +7,11 @@ import { askedGuest, noteServiceWorker, startGuest } from './model/guest';
 import { startFresh } from './model/fresh';
 import { startPost } from './model/post';
 import { startSync } from './model/sync';
+import { watchFocus } from './ui/focusKeep';
 import './zen.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+watchFocus(); // A433: der Fokus fällt nie auf `body`
 startSync(); // A356: Abgleich über das Gist, nur für verbundene Profile
 if (!askedGuest()) startFolder(); // verbundener Ordner am Rechner (nie, wenn jemand als Gast kommt – A376)
 startPost(); // A368: Feedback von selbst in diesen Ordner

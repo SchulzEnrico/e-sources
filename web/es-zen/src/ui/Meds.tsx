@@ -118,7 +118,7 @@ export function MedsPart(props: { profile: D.Profile; today: string; onPrivacy?:
       {!ask ? <button type="button" className="link" onClick={() => setAsk(true)}>Einwilligung zurücknehmen</button> : (
         <div className="clash" role="group" aria-label="Einwilligung zurücknehmen">
           <p>Damit werden Plan, alle abgehakten Einnahmen und deine Erfahrungen mit Mitteln gelöscht{connOf(p.id) ? ', auf allen Geräten und im Abgleich' : ''}. Praxen, ärztliche Werte und Empfehlungen bleiben.</p>
-          <div className="consent__more"><button type="button" className="btn" onClick={() => setAsk(false)}>Abbrechen</button>{isGuest() ? <p className="hint hint--left">Das geht nur am eigenen Gerät: Als Gast würde dabei der Abgleich neu angelegt.</p> : <button type="button" className="go" onClick={() => { setAsk(false); void wipeMedsAll(p.id); }}>Löschen und zurücknehmen</button>}</div>
+          <div className="consent__more"><button type="button" className="btn" autoFocus onClick={() => setAsk(false)}>Abbrechen</button>{isGuest() ? <p className="hint hint--left">Das geht nur am eigenen Gerät: Als Gast würde dabei der Abgleich neu angelegt.</p> : <button type="button" className="go" onClick={() => { setAsk(false); void wipeMedsAll(p.id); }}>Löschen und zurücknehmen</button>}</div>
         </div>
       )}
       {open && <MedForm profile={p} today={today} med={open === 'new' ? undefined : open} onClose={() => setOpen(null)} onDropped={(m) => { setOpen(null); setLost(m); window.setTimeout(() => setLost(null), 2000); }} />}

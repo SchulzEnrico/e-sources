@@ -25,6 +25,7 @@ import { GoodFind } from './Good';
 import { askGuide } from './guideTools';
 import { useFolder } from './FolderSheet';
 import { REINSTALL_OFF, useSync, when } from './SyncSheet';
+import { focusSoon } from './focusSoon';
 import { Chips, Choices, Sheet } from './Sheet';
 import { ModeDial } from './Wheel';
 import { ENERGY_ON, inHalt } from '../model/energy';
@@ -188,14 +189,14 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
   };
   return (
     <div>
-      <button type="button" className="btn btn--wide" onClick={() => input.current?.click()}><Icon name="import" size={18} /> {props.label ?? 'Datei laden …'}</button>
+      <button type="button" className="btn btn--wide" data-load="" onClick={() => input.current?.click()}><Icon name="import" size={18} /> {props.label ?? 'Datei laden …'}</button>
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => void pick(e)} />
       {file && (
         <div className="ask" role="group" aria-label="Wie laden?">
           <p>{file.into ? `${[[file.profile.entries.length, 'Einträge im Tag'], [file.profile.pages.length, 'Einträge in Workbooks'], [file.profile.rules.list.length, 'Sätze zum Merken']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ')} in dein Profil „${file.profile.name}“ übernehmen? Was schon da ist, bleibt.` : `Das Profil „${file.profile.name}“ gibt es hier schon. Die Datei hat ${file.profile.entries.length} Einträge.`}</p>
           <button type="button" className="btn" autoFocus onClick={() => take(file, 'add')}>{file.into ? 'Übernehmen' : 'Ergänzen – nichts geht verloren'}</button>
           {!file.into && <button type="button" className="btn" onClick={() => take(file, 'replace')}>Ersetzen – der Stand der Datei gilt</button>}
-          <button type="button" className="btn btn--quiet" onClick={() => setFile(null)}>Nicht laden</button>
+          <button type="button" className="btn btn--quiet" onClick={() => { setFile(null); focusSoon('[data-load]'); }}>Nicht laden</button>
         </div>
       )}
       <p className="hint hint--left" role="status">{msg}</p>

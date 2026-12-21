@@ -332,10 +332,27 @@ export function RatsDay({ profile: p, day, onOpen }: { profile: D.Profile; day: 
     </button>
   );
 }
+/**
+ * A439: Einnahmen bei Bedarf an diesem Tag, immer in EINER Zeile. Ab der dritten steht vorn „+2“ für die früheren und dahinter die letzte –
+ * vorher brach die Zeile um und schob beim Abhaken alles darunter weg (Lehre 304). Aufklappen ist ein eigener Tipp, dann darf die Kachel wachsen.
+ */
+export const TAKES_SHOWN = 2;
+function NeedTakes({ name, takes, onDrop }: { name: string; takes: M.Take[]; onDrop: (t: M.Take) => void }) {
+  const [all, setAll] = useState(false); const many = takes.length > TAKES_SHOWN;
+  const list = [...takes].sort((a, b) => (a.time || '').localeCompare(b.time || '') || a.created - b.created); const shown = many && !all ? list.slice(-1) : list; const more = list.length - 1;
+  return (
+    <span className="medday__takes" role="group" aria-label={`${name}: Einnahmen an diesem Tag, ${list.length} insgesamt`}>
+      {many && <button type="button" className="chip medday__more" aria-expanded={all} title={all ? 'Nur die letzte zeigen' : 'Frühere Einnahmen zeigen'} aria-label={all ? 'Frühere Einnahmen zuklappen' : `${more} frühere Einnahmen zeigen`} onClick={() => setAll(!all)}>{all ? 'weniger' : `+${more}`}</button>}
+      {shown.map((t) => <button key={t.id} type="button" className="chip" aria-label={`Einnahme ${t.time || 'ohne Uhrzeit'} entfernen`} onClick={() => onDrop(t)}>{t.time || 'ohne Zeit'} <Icon name="close" size={12} /></button>)}
+    </span>
+  );
+}
 export function MedDay({ profile: p, day, today }: { profile: D.Profile; day: string; today: string }) {
   const l = M.dueOf(p, day); const [note, say] = useNote(); const missed = useRef(false); if (!l.length) return null;
   const clock = new Date(); const nowT = `${String(clock.getHours()).padStart(2, '0')}:${String(clock.getMinutes()).padStart(2, '0')}`;
   const take = (r: M.DueRow) => { const time = day === today ? nowT : (r.slot ?? ''); edit(p.id, (y) => M.takeMed(y, { id: D.newId(), med: r.med.id, day, time, ...(r.slot ? { slot: r.slot } : {}), dose: r.med.dose, created: Date.now() })); say(`Abgehakt: ${r.med.name}`); };
+  /** A439: nach „Einnahme entfernen“ bleibt der Fokus in der Kachel – auf der letzten Einnahme, die noch da ist, sonst auf dem Haken. Vorher sprang er auf die Überschrift */
+  const toRow = (id: string) => focusSoon(`.medday [data-medrow="${CSS.escape(id)}"] .medday__takes .chip:last-child, .medday [data-medrow="${CSS.escape(id)}"]:not(:has(.medday__takes .chip)) .btn--take`);
   const open = l.some((r) => r.slot && !r.take && (day < today || (day === today && r.slot < nowT)));
   if (open) missed.current = true;
   return (
@@ -352,7 +369,7 @@ export function MedDay({ profile: p, day, today }: { profile: D.Profile; day: st
               : <button type="button" className={`btn btn--take${r.takes?.length ? ' is-done' : ''}`} aria-pressed={r.slot ? 'false' : undefined} title={r.takes?.length ? 'Noch einmal genommen' : 'Genommen'} aria-label={r.slot ? `${r.med.name} ${r.slot}: genommen` : `${r.med.name}: ${r.takes?.length ? 'noch eine Einnahme eintragen' : 'Einnahme eintragen'}`} onClick={() => take(r)}><Icon name="check" size={20} /></button>}
             {/* A438 (Lehre 304): „um 09:51“ und „nicht abgehakt“ haben oben eine eigene Zeile mit festem Platz; die Zeile für die Einnahmen steht bei Bedarf-Mitteln von Anfang an – kam sie erst mit dem Haken dazu, rutschte alles darunter weg (Lehre 304) */}
             {!r.slot && !r.takes?.length && <small className="medday__takes medday__none">{day === today ? 'heute noch nicht' : 'nicht eingetragen'}</small>}
-            {r.takes?.length ? <span className="medday__takes" role="group" aria-label={`${r.med.name}: Einnahmen heute`}>{r.takes.map((t) => <button key={t.id} type="button" className="chip" aria-label={`Einnahme ${t.time || 'ohne Uhrzeit'} entfernen`} onClick={() => { edit(p.id, (y) => M.untake(y, t.id)); say(`Einnahme ${t.time || ''} entfernt`.replace('  ', ' ')); }}>{t.time || 'ohne Zeit'} <Icon name="close" size={12} /></button>)}</span> : null}
+            {r.takes?.length ? <NeedTakes name={r.med.name} takes={r.takes} onDrop={(t) => { edit(p.id, (y) => M.untake(y, t.id)); toRow(r.med.id); say(`Einnahme ${t.time || ''} entfernt`.replace('  ', ' ')); }} /> : null}
           </li>
         ))}
       </ul>

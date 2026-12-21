@@ -21,6 +21,8 @@ import { MedsPart, useNote } from './Meds';
 import { APPLY, ApplyChanges } from './Apply';
 import { Sheet } from './Sheet';
 import { MedAbout } from './MedAbout';
+import { askSame } from '../model/medSame';
+import { SameAsk, SamePart } from './MedSame';
 import * as O from '../model/often';
 import { PinMark, pinSay } from './Often';
 
@@ -45,6 +47,7 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
   return (
     <>
       <MoveOffer profile={p} today={props.today} />
+      <SameAsk profile={p} />
       {plan.length > 0 && <div className="tiles" role="group" aria-label="Mittel aus deinem Plan">
         {planS.map((m) => <MedTile key={m.id} profile={p} colors={colors} x={{ id: m.id, group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.fuer ? { fuer: m.fuer } : {}) }} fb="Mittel aus dem Plan" pin={`p:${m.id}`} onClick={() => props.onOnce({ group: m.group ?? 'med', name: m.name, ...(m.strength ? { str: m.strength } : {}), ...(m.dose ? { dose: m.dose } : {}), rx: true, plan: m.id })} />)}
       </div>}
@@ -58,6 +61,7 @@ export function MedTiles(props: { state: D.State; profile: D.Profile; day: strin
       </div>
       {said && <p className="took" role="status"><Icon name="check" size={18} /> {said}</p>}
       <MedOwnTile profile={p} />
+      <SamePart profile={p} />
       {/* A402 (Enrico 19.12. 19:15): „So oft genommen“ nicht mehr hier – nur im Überblick, dort abschaltbar */}
     </>
   );
@@ -123,7 +127,7 @@ function TileFuer(props: { profile: D.Profile; x: M.OnceTile; onDone: (said: str
   const save = () => {
     if (!name.trim()) { setErr('Bitte einen Namen eintragen.'); document.getElementById(`tname-${x.id}`)?.focus(); return; }
     const art = group !== x.group || name.trim() !== x.name || strNow !== (x.str ?? '') || wirkMoved; let twin = false; let miss = false;
-    edit(props.profile.id, (y) => { const r = art ? M.editOnceTile(y, x.id, { group, name, str: strNow, wirks: M.cleanWirks(wirks) ?? [] }) : y; if (r === 'twin') { twin = true; return y; } if (art && r === y) { miss = true; return y; } return M.setTileFuer(r, x.id, text.trim() ? { text, src: src || 'selbst' } : undefined); });
+    edit(props.profile.id, (y) => { const r = art ? M.editOnceTile(y, x.id, { group, name, str: strNow, wirks: M.cleanWirks(wirks) ?? [] }) : y; if (r === 'twin') { twin = true; return y; } if (art && r === y) { miss = true; return y; } return M.setTileFuer(askSame(r, x, { name, group, str: strNow }), x.id, text.trim() ? { text, src: src || 'selbst' } : undefined); });
     if (twin) { setErr(`${M.onceTitle({ name: name.trim(), str: strNow })} gibt es schon als Kachel.`); return; }
     if (miss) { setErr('Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'); return; } // A407: nie „geändert ✓“ ohne Änderung
     props.onDone(art ? 'Kachel geändert ✓' : text.trim() ? 'Indikation gespeichert ✓' : f ? 'Indikation entfernt' : 'Nichts geändert');
@@ -241,7 +245,7 @@ export function MoveOffer(props: { profile: D.Profile; today: string }) {
 export function OnceRow(props: { once: M.Once; fresh: boolean; onOpen: () => void }) {
   const { once: x } = props; const art = M.MED_GROUPS.find((g) => g.id === x.group)?.name ?? 'Medikament';
   const small = ['Medikamente', art, x.dose, x.rx && 'ärztlich verordnet'].filter(Boolean).join(' · ');
-  return <li className={props.fresh ? 'row is-fresh' : 'row'} id={`e-${x.id}`}><button type="button" data-fb="Medikament in der Tagesansicht" onClick={props.onOpen} aria-label={`${x.time || 'ohne Uhrzeit'}, ${M.onceTitle(x) || art}, ${small} – ändern`}><span className="row__time">{x.time || '–'}</span><span className="row__what"><b>{M.onceTitle(x) || art}</b><small>{small}</small>{x.note && <small className="row__note">{x.note}</small>}</span></button></li>;
+  return <li className={props.fresh ? 'row is-fresh' : 'row'} id={`e-${x.id}`}><button type="button" data-fb="Medikament in der Tagesansicht" onClick={props.onOpen} aria-label={`${M.timeText(x) || 'ohne Uhrzeit'}, ${M.onceTitle(x) || art}, ${small} – ändern`}><span className="row__time">{x.time || '–'}{x.till && <><br />–{x.till}</>}</span><span className="row__what"><b>{M.onceTitle(x) || art}</b><small>{small}</small>{x.note && <small className="row__note">{x.note}</small>}</span></button></li>;
 }
 
 export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.Once; seed?: OnceSeed; day: string; today: string; onClose: () => void; onSaved: (id: string) => void; onDeleted: (x: M.Once) => void }) {
@@ -263,8 +267,8 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const apply = (): string => {
     if (!differs || !group) return 'Nichts geändert';
     const now = { group, name: name.trim(), str: strNow, dose: dose.trim(), rx, herst: herst.trim(), wirks: M.cleanWirks(wirks) ?? [] };
-    if (forPlan) { let hit = false; edit(p.id, (y) => { const r = M.editPlanMed(y, seed!.plan!, now, props.today); hit = r !== y; return r; }); if (!hit) return 'Nicht übernommen: Mittel nicht gefunden. Bitte die Seite neu laden.'; setBase({ ...now, rx: base.rx, wirk: wirkNow }); return 'Im Plan übernommen ✓'; }
-    let twin = false; let hit = false; edit(p.id, (y) => { const r = M.editOnceTile(y, seed!.kachel!, now); if (r === 'twin') { twin = true; return y; } hit = r !== y; return r; });
+    if (forPlan) { let hit = false; edit(p.id, (y) => { const r = M.editPlanMed(y, seed!.plan!, now, props.today); hit = r !== y; return hit ? askSame(r, { name: base.name, group: base.group || group, str: base.str }, now) : r; }); if (!hit) return 'Nicht übernommen: Mittel nicht gefunden. Bitte die Seite neu laden.'; setBase({ ...now, rx: base.rx, wirk: wirkNow }); return 'Im Plan übernommen ✓'; }
+    let twin = false; let hit = false; edit(p.id, (y) => { const r = M.editOnceTile(y, seed!.kachel!, now); if (r === 'twin') { twin = true; return y; } hit = r !== y; return hit ? askSame(r, { name: base.name, group: base.group || group, str: base.str }, now) : r; });
     if (twin) return `${M.onceTitle({ name: name.trim(), str: strNow })} gibt es schon als Kachel`;
     if (!hit) return 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'; // A407: nie „geändert ✓“, wenn sich nichts geändert hat
     setBase({ ...now, wirk: wirkNow }); return 'Kachel geändert ✓';
@@ -278,7 +282,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const save = () => {
     if (done) return; if (!group) { setMiss(true); setArtOpen(true); window.setTimeout(() => document.querySelector<HTMLElement>('[data-fb="Art des Mittels"] button')?.focus(), 0); return; }
     const id = x?.id ?? D.newId();
-    edit(p.id, (y) => M.putOnce(y, { id, day, group, time: timed ? time : '', name: name.trim(), created: x?.created ?? Date.now(), ...(strNow ? { str: strNow } : {}), ...(dose.trim() ? { dose: dose.trim() } : {}), ...(rx ? { rx: true as const } : {}), ...(note.trim() ? { note } : {}), ...(!forTile && !forPlan && M.cleanWirks(wirks) ? { wirks: M.cleanWirks(wirks) } : {}) }));
+    edit(p.id, (y) => M.putOnce(y, { id, day, group, time: timed ? time : '', ...(timed && x?.till && time === x.time ? { till: x.till } : {}), name: name.trim(), created: x?.created ?? Date.now(), ...(strNow ? { str: strNow } : {}), ...(dose.trim() ? { dose: dose.trim() } : {}), ...(rx ? { rx: true as const } : {}), ...(note.trim() ? { note } : {}), ...(!forTile && !forPlan && M.cleanWirks(wirks) ? { wirks: M.cleanWirks(wirks) } : {}) }));
     setDone(true); window.setTimeout(() => props.onSaved(id), 450);
   };
   const goneNote = gone && <p className="took" role="status">„{gone}“ entfernt <button type="button" className="link" onClick={undo}>Rückgängig</button></p>;

@@ -70,8 +70,10 @@ export interface Med extends Plan, MedInfo { id: string; name: string; created: 
 export interface Take { id: string; med: string; day: string; time: string; /** geplante Uhrzeit, fehlt bei „bei Bedarf“ */ slot?: string; dose?: string; created: number; changed?: number; gone?: true }
 export interface Rat { id: string; text: string; from: string; to?: string; praxis?: string; created: number; changed?: number; gone?: true }
 /** A400 (Doc A399 MB3): einmal genommen, ohne Plan – Art, Name, Stärke, Menge, Uhrzeit, ärztlich verordnet */
-export interface Once { id: string; day: string; time: string; group: MedGroup; name: string; str?: string; dose?: string; rx?: true; note?: string; /** A420: Wirkstoffe, wenn ohne Kachel oder Plan eingetragen */ wirks?: Wirk[]; created: number; changed?: number; gone?: true }
-export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; /** A381: eigene Erfahrungen mit Mitteln */ exps?: Exp[]; /** A400: einmal Genommenes */ once?: Once[]; /** A400: aus „Zuletzt genommen“ entfernt (Schlüssel `recentKey` → ms), Einträge bleiben */ hidden?: Record<string, number>; /** A401 (MB9): eigene Kacheln */ tiles?: OnceTile[]; /** A401 (MB6): Umzug aus den Gewohnheiten angeboten (ms) – übernommen oder „Nicht jetzt“ */ asked?: number; changed?: number }
+/** A439: „Zählt zu …“ – Einträge unter `from` (Kennung aus medSame.ts, `was` = Name wie eingetragen) gehören zum Mittel `to` (`name`). `ask` = offene Frage nach dem Umbenennen, `no` = verneint oder getrennt */
+export interface Same { id: string; from: string; was: string; to: string; name: string; is: 'ask' | 'yes' | 'no'; created: number; changed?: number }
+export interface Once { id: string; day: string; time: string; /** A439: Ende einer ungefähren Zeit („zwischen 20:00 und 21:00 Uhr“) */ till?: string; group: MedGroup; name: string; str?: string; dose?: string; rx?: true; note?: string; /** A420: Wirkstoffe, wenn ohne Kachel oder Plan eingetragen */ wirks?: Wirk[]; created: number; changed?: number; gone?: true }
+export interface MedArea { ok?: { at: number; v: number }; wiped?: number; list?: Med[]; takes?: Take[]; /** A381: eigene Erfahrungen mit Mitteln */ exps?: Exp[]; /** A400: einmal Genommenes */ once?: Once[]; /** A400: aus „Zuletzt genommen“ entfernt (Schlüssel `recentKey` → ms), Einträge bleiben */ hidden?: Record<string, number>; /** A401 (MB9): eigene Kacheln */ tiles?: OnceTile[]; /** A439: gleiche Mittel unter anderem Namen (medSame.ts) */ same?: Same[]; /** A401 (MB6): Umzug aus den Gewohnheiten angeboten (ms) – übernommen oder „Nicht jetzt“ */ asked?: number; changed?: number }
 /** A401 (MB9): eigene Kachel mit Medikament, z. B. „Zopiclon 7,5 mg“ */
 export interface OnceTile { id: string; group: MedGroup; name: string; str?: string; /** A404 (Enrico 19.12. 20:04 „es fehlt die Angabe, wogegen das hilft“): wofür, wörtlich mit Quelle – nie von ES-zen */ fuer?: MedInfo['fuer']; /** A408 (Enrico 20.12. 07:15 „Zählt für alle Angaben innerhalb der Kacheln“): Menge und „ärztlich verordnet“ der Kachel */ dose?: string; rx?: true; /** A409 (Doc A409 K5): Hersteller, freiwillig – nie geteilt */ herst?: string; /** A420: Wirkstoffe */ wirks?: Wirk[]; /** A410 (Doc A409b W4): Listen mit Verlauf und „Hilft auch bei“ auch an eigenen Kacheln */ lists?: InfoLists; tags?: string[]; created: number; changed?: number; gone?: true }
 interface P { meds?: MedArea; praxen?: Praxis[]; rats?: Rat[] }
@@ -293,23 +295,18 @@ export function untiledOnce(p: P & { habits?: Old[] }, group: MedGroup): { name:
 export const dropOnceTile = <T extends P>(p: T, id: string): T => area(p, { tiles: (p.meds?.tiles ?? []).map((x) => (x.id === id ? { ...x, gone: true as const, changed: Date.now() } : x)) });
 /** A401 (MB8): Steht diese Gruppe in Bericht und Tabellen unter „Medikamente“ statt unter „Gewohnheiten“? Ohne Medikamenten-Einwilligung bleibt alles dort */
 export const inMedsPart = (p: P, group: string): boolean => MEDS_PAGE && medsOk(p) && MOVE_GROUPS.includes(group);
-export interface MedLine { id: string; day: string; time: string; group: string; title: string; dose?: string; rx?: true }
+export interface MedLine { id: string; day: string; time: string; till?: string; /** A439: Name und Stärke einzeln, zum Zusammenzählen */ name?: string; str?: string; group: string; title: string; dose?: string; rx?: true }
 /** MB8: einmal Genommenes und – bis zum Umzug – Medikamente aus den Gewohnheiten, je Tag nach Uhrzeit; nie eingeordnet */
 export function medLinesOf(p: WithHabits, days: string[], on: (group: string) => boolean = () => true): MedLine[] {
   if (!MEDS_PAGE || !medsOk(p)) return [];
   const span = new Set(days);
   const l: MedLine[] = [...onceOf(p), ...(p.habits ?? []).filter((h) => MOVE_GROUPS.includes(h.group)).map(onceFromHabit)].filter((x) => span.has(x.day) && on(x.group))
-    .map((x) => pick({ id: x.id, day: x.day, time: x.time, group: x.group, title: onceTitle(x) || groupName(x.group), dose: x.dose, rx: x.rx }) as MedLine);
+    .map((x) => pick({ id: x.id, day: x.day, time: x.time, till: x.till, name: x.name, str: x.str, group: x.group, title: onceTitle(x) || groupName(x.group), dose: x.dose, rx: x.rx }) as MedLine);
   return l.sort((a, b) => (a.day + (a.time || '99')).localeCompare(b.day + (b.time || '99')));
 }
-export const medLineText = (x: MedLine): string => `${x.time ? `${x.time}  ` : ''}${x.title}${x.title !== groupName(x.group) ? ` (${groupName(x.group)})` : ''}${x.dose ? `, ${x.dose}` : ''}${x.rx ? ', ärztlich verordnet' : ''}`;
-/** „an … von … Tagen“ je Name, wie bisher bei den Gewohnheiten (A373) – nie eingeordnet */
-export function medCount(l: MedLine[], n: number): string[] {
-  return [...new Set(l.map((x) => `${x.group}|${x.title}`))].map((k) => {
-    const mine = l.filter((x) => `${x.group}|${x.title}` === k); const x = mine[0]!; const doses = [...new Set(mine.map((y) => y.dose).filter(Boolean))];
-    return `${x.title}${x.title !== groupName(x.group) ? ` (${groupName(x.group)})` : ''}${doses.length === 1 ? `, ${doses[0]}` : ''}${mine.every((y) => y.rx) ? ', ärztlich verordnet' : ''}: an ${new Set(mine.map((y) => y.day)).size} von ${n} Tagen`;
-  });
-}
+/** „20:15“ oder „20:00–21:00“ */
+export const timeText = (x: { time: string; till?: string }): string => (x.time && x.till ? `${x.time}–${x.till}` : x.time);
+export const medLineText = (x: MedLine): string => `${x.time ? `${timeText(x)}  ` : ''}${x.title}${x.title !== groupName(x.group) ? ` (${groupName(x.group)})` : ''}${x.dose ? `, ${x.dose}` : ''}${x.rx ? ', ärztlich verordnet' : ''}`;
 export const hideOnceRecent = <T extends P>(p: T, group: MedGroup, title: string): T => area(p, { hidden: { ...p.meds?.hidden, [recentKey(group as never, title)]: Date.now() } });
 export const showOnceRecent = <T extends P>(p: T, group: MedGroup, title: string): T => { const { [recentKey(group as never, title)]: _, ...rest } = p.meds?.hidden ?? {}; return area(p, { hidden: Object.keys(rest).length ? rest : undefined }); };
 const cleanHidden = (x: unknown): Record<string, number> | undefined => {
@@ -492,6 +489,11 @@ const cleanInfo = (o: Record<string, unknown>): MedInfo => {
   const code = typeof o.code === 'string' && /^\d{8}$|^\d{13}$/.test(o.code) ? o.code : undefined;
   return pick({ lists: cleanLists(o.lists), tags: cleanTags(o.tags), fuer: f, wirks: cleanWirks(o.wirks), wirk: str(o.wirk, 120), form: str(o.form, 60), pzn, herst: str(o.herst, 80), code });
 };
+function cleanSame(x: unknown, after: number): Same[] | undefined {
+  const l = (Array.isArray(x) ? x : []).filter((o): o is Record<string, unknown> => isObj(o) && !!str(o.from, 100) && !!str(o.to, 100) && !!str(o.name, 80) && o.from !== o.to && num(o.created) > after)
+    .map((o) => pick({ id: `s:${str(o.from, 100)!}`, from: str(o.from, 100)!, was: str(o.was, 80) ?? '', to: str(o.to, 100)!, name: str(o.name, 80)!, is: o.is === 'yes' || o.is === 'ask' ? o.is : 'no', created: num(o.created), changed: num(o.changed) || undefined }) as Same);
+  return l.length ? l : undefined;
+}
 export function cleanMeds(x: unknown): MedArea | undefined {
   if (!isObj(x)) return undefined;
   const wiped = num(x.wiped) > 0 ? num(x.wiped) : undefined;
@@ -507,10 +509,10 @@ export function cleanMeds(x: unknown): MedArea | undefined {
     .map((o) => pick({ id: o.id as string, med: o.med as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', slot: isTime(o.slot) ? (o.slot as string) : undefined, dose: str(o.dose, 80), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Take);
   const groups: string[] = MED_GROUPS.map((g) => g.id);
   const once = (Array.isArray(x.once) ? x.once : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && isDay(o.day) && groups.includes(String(o.group)) && after(o))
-    .map((o) => pick({ id: o.id as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', group: o.group as MedGroup, name: str(o.name, 80) ?? '', str: str(o.str, 40), dose: str(o.dose, 80), rx: o.rx === true ? (true as const) : undefined, note: str(o.note, 2000), wirks: cleanWirks(o.wirks), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Once);
+    .map((o) => pick({ id: o.id as string, day: o.day as string, time: isTime(o.time) ? (o.time as string) : '', till: isTime(o.time) && isTime(o.till) && (o.till as string) > (o.time as string) ? (o.till as string) : undefined, group: o.group as MedGroup, name: str(o.name, 80) ?? '', str: str(o.str, 40), dose: str(o.dose, 80), rx: o.rx === true ? (true as const) : undefined, note: str(o.note, 2000), wirks: cleanWirks(o.wirks), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as Once);
   const tiles = (Array.isArray(x.tiles) ? x.tiles : []).filter((o): o is Record<string, unknown> => isObj(o) && typeof o.id === 'string' && groups.includes(String(o.group)) && !!str(o.name, 80) && after(o))
     .map((o) => pick({ id: o.id as string, group: o.group as MedGroup, name: str(o.name, 80)!, str: str(o.str, 40), fuer: cleanInfo(o).fuer, lists: cleanInfo(o).lists, tags: cleanInfo(o).tags, dose: str(o.dose, 40), rx: o.rx === true ? (true as const) : undefined, herst: str(o.herst, 80), wirks: cleanWirks(o.wirks), created: num(o.created), changed: num(o.changed) || undefined, gone: o.gone === true ? (true as const) : undefined }) as OnceTile);
-  return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), once: once.length ? once : undefined, hidden: cleanHidden(x.hidden), tiles: tiles.length ? tiles : undefined, asked: num(x.asked) > (wiped ?? 0) ? num(x.asked) : undefined, changed: num(x.changed) || undefined });
+  return pick({ ok, wiped, list: list.length ? list : undefined, takes: takes.length ? takes : undefined, exps: cleanExps(x.exps, wiped ?? 0), once: once.length ? once : undefined, hidden: cleanHidden(x.hidden), same: cleanSame(x.same, wiped ?? 0), tiles: tiles.length ? tiles : undefined, asked: num(x.asked) > (wiped ?? 0) ? num(x.asked) : undefined, changed: num(x.changed) || undefined });
 }
 const ids = (x: unknown): string[] => [...new Set((Array.isArray(x) ? x : []).filter((y): y is string => typeof y === 'string' && /^[\w:-]{1,40}$/.test(y)))].slice(0, 80);
 function cleanReport(x: unknown): PraxisReport | undefined {
@@ -539,7 +541,7 @@ export function mergeMeds(a: MedArea, b: MedArea): MedArea {
   const wiped = Math.max(a.wiped ?? 0, b.wiped ?? 0) || undefined;
   const ok = [a.ok, b.ok].filter((o) => o && o.at > (wiped ?? 0)).sort((m, n) => n!.at - m!.at)[0];
   const hidden: Record<string, number> = { ...a.hidden }; for (const [k, v] of Object.entries(b.hidden ?? {})) hidden[k] = Math.max(hidden[k] ?? 0, v);
-  return cleanMeds({ ok, wiped, list: mergeById(a.list, b.list), takes: mergeById(a.takes, b.takes), exps: mergeById(a.exps, b.exps), once: mergeById(a.once, b.once), hidden, tiles: mergeById(a.tiles, b.tiles), asked: Math.max(a.asked ?? 0, b.asked ?? 0) || undefined, changed: Math.max(a.changed ?? 0, b.changed ?? 0) || undefined }) ?? {};
+  return cleanMeds({ ok, wiped, list: mergeById(a.list, b.list), takes: mergeById(a.takes, b.takes), exps: mergeById(a.exps, b.exps), once: mergeById(a.once, b.once), hidden, same: mergeById<Same & { gone?: true }>(a.same, b.same), tiles: mergeById(a.tiles, b.tiles), asked: Math.max(a.asked ?? 0, b.asked ?? 0) || undefined, changed: Math.max(a.changed ?? 0, b.changed ?? 0) || undefined }) ?? {};
 }
 /** Alter Stand kommt zurück (Rückgängig beim Abgleich): Gelöschtes bleibt gelöscht */
 export const keepMedsWiped = (old: MedArea | undefined, wiped: number | undefined): MedArea | undefined => (wiped ? cleanMeds({ ...old, wiped: Math.max(wiped, old?.wiped ?? 0) }) : old);

@@ -71,18 +71,18 @@ async function once() {
     const files: FileH[] = [];
     for await (const x of (await sub(dir, IN)).values()) if (x.kind === 'file' && /\.json$/i.test(x.name) && !x.name.startsWith('.')) files.push(x);
     const out = await sub(dir, OUT);
-    const sum = { pages: 0, entries: 0, books: 0, rules: 0 };
+    const sum = { pages: 0, entries: 0, books: 0, rules: 0, meds: 0 };
     for (const f of files.sort((a, b) => a.name.localeCompare(b.name))) {
       const text = await (await f.getFile()).text();
       const t = takeFile(current(), pid, text);
       if (!t) continue;
-      if (t.pages + t.entries + t.books + t.rules > 0) { // erst sichern, dann übernehmen
+      if (t.pages + t.entries + t.books + t.rules + t.meds > 0) { // erst sichern, dann übernehmen
         const me = current().profiles.find((p) => p.id === pid)!;
         const o = outFile(current(), me, true);
         await put(await sub(out, BEFORE), o.name.replace(/\.json$/, `_${new Date().toTimeString().slice(0, 8).replace(/:/g, '-')}.json`), o.text);
       }
       update((s) => takeFile(s, pid, text)?.state ?? s);
-      sum.pages += t.pages; sum.entries += t.entries; sum.books += t.books; sum.rules += t.rules;
+      sum.pages += t.pages; sum.entries += t.entries; sum.books += t.books; sum.rules += t.rules; sum.meds += t.meds;
     }
     const me = current().profiles.find((p) => p.id === pid);
     if (!me) return;

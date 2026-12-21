@@ -13,6 +13,7 @@ import * as S from '../model/stats';
 import { update } from '../model/store';
 import { focusSoon } from './focusSoon';
 import { PraxisForm, useNote } from './Meds';
+import { SameAsk, SamePart } from './MedSame';
 import { PdfButton } from './PdfButton';
 import { askPin } from './Pin';
 import { ReportChoice, ReportSpan, saveReport } from './PraxisReport';
@@ -52,6 +53,8 @@ export function ReportSheet(props: { state: D.State; profile: D.Profile; today: 
           <button type="button" className="btn" onClick={() => { setChange(true); focusSoon('#report-choice'); }}><Icon name="rename" size={16} /> Auswahl ändern</button>
         </div>
       )}
+      {/* A439: vor dem Bericht sichtbar – sonst fällt eine zu kleine Zahl erst beim Arzt auf */}
+      {want('medikation') && M.medsOk(p) && <><SameAsk profile={p} /><SamePart profile={p} /></>}
       {locked.length > 0 && <p className="hint hint--left">{locked.join(' und ')}: mit PIN gesperrt und deshalb nicht im Bericht. <button type="button" className="link" onClick={() => askPin(() => say('Entsperrt'))}>PIN eingeben</button></p>}
       {open && <>
         <h3 id="report-choice" tabIndex={-1}>{px ? `Was will ${px.name} sehen?` : 'Auswahl'}</h3>

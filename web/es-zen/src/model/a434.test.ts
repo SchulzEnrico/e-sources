@@ -66,7 +66,7 @@ describe('A434 Meldungen höchstens 2 Sekunden', () => {
     expect(app).toMatch(/if \(how !== 'later'\) wipeT\.current = window\.setTimeout\(\(\) => setWiped\(''\), 2000\)/);
   });
   it('Datei geladen: reine Bestätigung verschwindet, ein Hinweis bleibt', () => {
-    expect(prof).toMatch(/if \(!no\) msgT\.current = window\.setTimeout\(\(\) => setMsg\(''\), 2000\)/);
+    expect(prof).toMatch(/if \(!no && !med\) msgT\.current = window\.setTimeout\(\(\) => setMsg\(''\), 2000\)/);
     expect(prof).toMatch(/setFile\(null\); focusSoon\('\[data-load\]'\); const no/);
   });
 });

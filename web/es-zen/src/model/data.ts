@@ -9,7 +9,8 @@ import { type Book, NO_RULES, type Page, type Rule, type Rules, adopt, cleanBook
 import { cleanAims } from './aims';
 import { type SollSet, cleanSoll } from './sollData';
 import { type PinSet, cleanPin } from './pin';
-import { type MedArea, type Praxis, type Rat, cleanMeds, cleanPraxen, cleanRats } from './meds';
+import { type MedArea, type Praxis, type Rat, cleanMeds, cleanPraxen, cleanRats, putOnce } from './meds';
+import { addOnces } from './medSame';
 import { type MindArea, cleanMind } from './mind';
 import { type OftenSet, cleanOften } from './often';
 import { type GoodArea, cleanGood } from './good';
@@ -556,6 +557,8 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
     ...(old.work || f.profile.work ? { work: mergeWork(old.work, f.profile.work) } : {}),
     ...(old.train || f.profile.train ? { train: mergeTrain(old.train, f.profile.train) } : {}),
   };
-  return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? takeHabits(merged, old, f.profile) : p)), active: old.id });
+  // A439: Einnahmen nachtragen – nur aus Übernahme-Dateien, nur mit eigener Einwilligung, nie doppelt (medSame.ts)
+  const done = takeHabits(merged, old, f.profile); const withMeds = f.into && f.profile.meds?.once?.length ? addOnces(done, f.profile.meds.once, putOnce).p : done;
+  return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? withMeds : p)), active: old.id });
 }
 export const knownUnit = (u: string): boolean => u in UNITS;

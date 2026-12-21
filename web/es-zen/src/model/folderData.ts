@@ -22,7 +22,7 @@ export function mark(t: string): string {
 }
 export const remember = (p: D.Profile, m: string): D.Profile => (p.got?.includes(m) ? p : { ...p, got: [...(p.got ?? []), m].slice(-KEEP) });
 
-export interface Taken { state: D.State; /** neu dazugekommene oder geänderte Einträge, Workbooks, Sätze */ pages: number; entries: number; books: number; rules: number }
+export interface Taken { state: D.State; /** neu dazugekommene oder geänderte Einträge, Workbooks, Sätze */ pages: number; entries: number; books: number; rules: number; /** A439: nachgetragene Einnahmen */ meds: number }
 /** Datei ins Profil übernehmen. Schon Übernommenes und Fremdes ergibt `null`, auch fertige Sicherungen – sie brauchen eine Entscheidung. */
 export function takeFile(s: D.State, pid: string, text: string): Taken | null {
   const me = s.profiles.find((p) => p.id === pid);
@@ -34,10 +34,10 @@ export function takeFile(s: D.State, pid: string, text: string): Taken | null {
   const state = { ...D.editProfile(done, pid, (p) => remember(p, m)), active: s.active };
   const now = state.profiles.find((p) => p.id === pid)!;
   const diff = <T extends { id: string }>(a: T[], b: T[]) => { const old = new Map(a.map((x) => [x.id, x])); return b.filter((x) => JSON.stringify(old.get(x.id)) !== JSON.stringify(x)).length; };
-  return { state, pages: diff(me.pages, now.pages), entries: diff(me.entries, now.entries), books: diff(me.books, now.books), rules: diff(me.rules.list, now.rules.list) };
+  return { state, pages: diff(me.pages, now.pages), entries: diff(me.entries, now.entries), books: diff(me.books, now.books), rules: diff(me.rules.list, now.rules.list), meds: diff(me.meds?.once ?? [], now.meds?.once ?? []) };
 }
 export const takenText = (t: Omit<Taken, 'state'>): string => {
-  const l = ([[t.pages, 'Eintrag in Workbooks', 'Einträge in Workbooks'], [t.entries, 'Eintrag im Tag', 'Einträge im Tag'], [t.rules, 'Satz zum Merken', 'Sätze zum Merken']] as const).filter(([n]) => n).map(([n, one, more]) => `${n} ${n === 1 ? one : more}`);
+  const l = ([[t.pages, 'Eintrag in Workbooks', 'Einträge in Workbooks'], [t.entries, 'Eintrag im Tag', 'Einträge im Tag'], [t.rules, 'Satz zum Merken', 'Sätze zum Merken'], [t.meds, 'Einnahme', 'Einnahmen']] as const).filter(([n]) => n).map(([n, one, more]) => `${n} ${n === 1 ? one : more}`);
   return l.length ? `Übernommen: ${l.join(', ')}` : t.books ? `Übernommen: ${t.books} ${t.books === 1 ? 'Workbook' : 'Workbooks'}` : '';
 };
 

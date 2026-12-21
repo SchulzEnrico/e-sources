@@ -13,7 +13,8 @@ import { maxOf, testName, testsOf } from './screen';
 import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
 import { shut } from './pin';
-import { inMedsPart, medCount, medLineText, medLinesOf, medsOf, medsOk, planText, praxisName, ticked } from './meds';
+import { countsTo, sameFacts } from './medSame';
+import { inMedsPart, medLineText, medLinesOf, medsOf, medsOk, planText, praxisName, ticked } from './meds';
 import { fuerLong } from './medLabel';
 import { HELP, type Hit, RISKY_NOTE, allHits, kindName } from './good';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
@@ -202,9 +203,9 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     const rows = days.map((day) => ({ day, lines: takes.filter((x) => x.day === day).sort((a, b) => (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = medsOf(p).find((y) => y.id === x.med) ?? p.meds?.list?.find((y) => y.id === x.med); return `${x.time ? `${x.time}  ` : ''}${[m?.name, m?.strength].filter(Boolean).join(' ')}${x.dose ? `, ${x.dose}` : ''}${x.slot ? ` (geplant ${x.slot})` : ' (bei Bedarf)'}`; }) })).filter((r) => r.lines.length);
     // A401 (Doc A399 MB8): einmal Genommenes (und noch nicht umgezogene Medikamente aus den Gewohnheiten) im selben Abschnitt – einzeln, nie eingeordnet
     const once = medLinesOf(p, days, (g) => habitOn(p, g));
-    for (const x of once) { const r = rows.find((y) => y.day === x.day); if (r) r.lines.push(medLineText(x)); else rows.push({ day: x.day, lines: [medLineText(x)] }); }
+    for (const x of once) { const r = rows.find((y) => y.day === x.day); const line = medLineText(x) + countsTo(p, x); if (r) r.lines.push(line); else rows.push({ day: x.day, lines: [line] }); }
     rows.sort((a, b) => a.day.localeCompare(b.day)); for (const r of rows) r.lines.sort((a, b) => (/^\d\d:\d\d/.test(a) ? a : '99').localeCompare(/^\d\d:\d\d/.test(b) ? b : '99'));
-    if (days.length > 1) facts.push(...medCount(once, days.length));
+    if (days.length > 1) facts.push(...sameFacts(p, days, (g) => habitOn(p, g))); // A439: gleiche Mittel zusammen, auch „bei Bedarf“ aus dem Plan
     if (l.length || rows.length) out.push({ id: 'medikation', name: 'Aktuelle Medikation', used: rows.length, charts: [], facts, rows });
   }
   const entries = (id: CatId, test: (e: D.Entry) => boolean, rest: (day: (readonly [string, D.Entry[]])[], flat: D.Entry[]) => Partial<Section>) => {

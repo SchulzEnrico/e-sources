@@ -8,6 +8,8 @@ import { hasPin } from '../model/pin';
 import { type ChangeEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { shareOrDownload } from './out';
+import { addOnces, asksOf } from '../model/medSame';
+import { medsOk, putOnce } from '../model/meds';
 import * as D from '../model/data';
 import { canFolder } from '../model/folder';
 import { agreed } from '../model/habits';
@@ -171,7 +173,7 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
   const [file, setFile] = useState<D.ZenFile | null>(null);
   const text = useRef('');
   const [msg, setMsg] = useState(''); const msgT = useRef(0); useEffect(() => () => window.clearTimeout(msgT.current), []);
-  const take = (f: D.ZenFile, how: 'add' | 'replace') => { update((s) => { const n = D.loadFile(s, f, how); return f.into ? D.editProfile(n, f.profile.id, (p) => remember(p, mark(text.current))) : n; }); const here = props.state.profiles.find((p) => p.id === f.profile.id); setFile(null); focusSoon('[data-load]'); const no = !!here && !!f.profile.habits?.length && !agreed(here); window.clearTimeout(msgT.current); if (!no) msgT.current = window.setTimeout(() => setMsg(''), 2000); /* A434: reine Bestätigung höchstens 2 s */ setMsg(`„${f.profile.name}“ ist geladen.${no ? ' Die Gewohnheiten aus der Datei sind nicht dabei: Dafür fehlt hier dein Ja. Gib es im Bereich „Gewohnheiten“ und lade die Datei dann noch einmal.' : ''}`); props.onDone?.(); };
+  const take = (f: D.ZenFile, how: 'add' | 'replace') => { update((s) => { const n = D.loadFile(s, f, how); return f.into ? D.editProfile(n, f.profile.id, (p) => remember(p, mark(text.current))) : n; }); const here = props.state.profiles.find((p) => p.id === f.profile.id); setFile(null); focusSoon('[data-load]'); const no = !!here && !!f.profile.habits?.length && !agreed(here); /* A439 */ const once = f.into ? f.profile.meds?.once ?? [] : []; const med = !once.length || !here ? '' : !medsOk(here) ? ' Die Medikamente sind nicht dabei: Dafür fehlt dein Ja im Bereich „Medikamente“. Lade die Datei danach noch einmal.' : (({ r }) => ` ${r.added} ${r.added === 1 ? 'Einnahme' : 'Einnahmen'} nachgetragen.${r.there.length ? ` An ${r.there.length} ${r.there.length === 1 ? 'Tag' : 'Tagen'} stand schon etwas (${r.there.map((d) => `${d.slice(8)}.${d.slice(5, 7)}.`).join(', ')}), dort blieb dein Eintrag.` : ''}${asksOf(addOnces(here, once, putOnce).p).length ? ' Schau im Bereich „Medikamente“: Dort fragt ES-zen, ob es dasselbe Mittel ist.' : ''}`)(addOnces(here, once, putOnce)); window.clearTimeout(msgT.current); if (!no && !med) msgT.current = window.setTimeout(() => setMsg(''), 2000); /* A434: reine Bestätigung höchstens 2 s */ setMsg(`„${f.profile.name}“ ist geladen.${no ? ' Die Gewohnheiten aus der Datei sind nicht dabei: Dafür fehlt hier dein Ja. Gib es im Bereich „Gewohnheiten“ und lade die Datei dann noch einmal.' : ''}${med}`); props.onDone?.(); };
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
@@ -194,7 +196,7 @@ export function LoadFile(props: { state: D.State; onDone?: () => void; label?: s
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => void pick(e)} />
       {file && (
         <div className="ask" role="group" aria-label="Wie laden?">
-          <p>{file.into ? `${[[file.profile.entries.length, 'Einträge im Tag'], [file.profile.pages.length, 'Einträge in Workbooks'], [file.profile.rules.list.length, 'Sätze zum Merken']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ')} in dein Profil „${file.profile.name}“ übernehmen? Was schon da ist, bleibt.` : `Das Profil „${file.profile.name}“ gibt es hier schon. Die Datei hat ${file.profile.entries.length} Einträge.`}</p>
+          <p>{file.into ? `${[[file.profile.entries.length, 'Einträge im Tag'], [file.profile.pages.length, 'Einträge in Workbooks'], [file.profile.rules.list.length, 'Sätze zum Merken'], [file.profile.meds?.once?.length ?? 0, 'Einnahmen von Medikamenten']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`).join(', ')} in dein Profil „${file.profile.name}“ übernehmen? Was schon da ist, bleibt.` : `Das Profil „${file.profile.name}“ gibt es hier schon. Die Datei hat ${file.profile.entries.length} Einträge.`}</p>
           <button type="button" className="btn" autoFocus onClick={() => take(file, 'add')}>{file.into ? 'Übernehmen' : 'Ergänzen – nichts geht verloren'}</button>
           {!file.into && <button type="button" className="btn" onClick={() => take(file, 'replace')}>Ersetzen – der Stand der Datei gilt</button>}
           <button type="button" className="btn btn--quiet" onClick={() => { setFile(null); focusSoon('[data-load]'); }}>Nicht laden</button>

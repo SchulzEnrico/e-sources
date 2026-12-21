@@ -6,7 +6,8 @@ import { INKS, INK_W, STATUS, type Page, bookOf, filled, inOrder, inkSpan, isInk
 import * as D from './data';
 import { type DrawGlyph, type Font, H, Pdf, type Rgb, W, rgb } from './pdf';
 import { AUDIT, ONLY, askedIn, resultOf, sumOf } from './screen';
-import { NOTHING, dayListOn, type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText, usedText } from './stats';
+import { groupColor } from './meds';
+import { NOTHING, dayListOn, tonesOf, type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText, usedText } from './stats';
 import { de } from './units';
 import { AIMS, ENERGY_ON, aimOf, inHalt } from './energy';
 
@@ -33,11 +34,20 @@ class Doc {
   head(t: string, keep = 60) { this.need(keep); this.y += 14; for (const l of this.pdf.wrap(t, 15, R - L, true)) { this.pdf.text(L, this.y + 12, l, 15, { bold: true }); this.y += 20; } this.y += 2; }
   sub(t: string, keep = 40) { this.need(keep); this.y += 6; for (const l of this.pdf.wrap(t, 11, R - L, true)) { this.need(16); this.pdf.text(L, this.y + 10, l, 11, { bold: true }); this.y += 15.5; } }
   para(t: string, size = 11, color = INK, x = L, max = R - L) { for (const l of this.pdf.wrap(t, size, max)) { this.need(size * 1.45); this.pdf.text(x, this.y + size * 0.95, l, size, { color }); this.y += size * 1.45; } }
+  /** A442 (Enrico 21.12. 12:15 „Mach vorne immer nur einen farbigen Balken davor“): Farbe der Art, mit feiner grauer Kante – Gelb und Hellgrau wären auf Papier sonst kaum zu sehen */
+  bar(x: number, y: number, h: number, tone: string) { this.pdf.rect(x, y, 4.6, h, [0.5, 0.51, 0.55]); this.pdf.rect(x + 0.4, y + 0.4, 3.8, h - 0.8, rgb(groupColor(tone))); }
+  /** Legende zu den Balken, wie „Farbe = Art“ unter den Kacheln */
+  legend(l: { id: string; name: string }[]) {
+    if (!l.length) return; const size = 9.5, lh = 15; this.y += 5; this.need(lh); let x = L; const say = (t: string) => { this.pdf.text(x, this.y + 10.5, t, size, { color: SOFT }); x += this.pdf.width(t, size); };
+    say('Farbe = Art:'); x += 10;
+    for (const g of l) { const w = 9 + this.pdf.width(g.name, size); if (x + w > R) { this.y += lh; this.need(lh); x = L; } this.bar(x, this.y + 2, 10, g.id); x += 9; say(g.name); x += 14; }
+    this.y += lh + 2;
+  }
   /** Zeilen mit Tag links; lange Tage laufen über den Seitenrand weiter, der Tag steht dann noch einmal da */
-  rows(rows: { day: string; lines: string[] }[]) {
+  rows(rows: { day: string; lines: string[]; tones?: string[] }[]) {
     const x2 = L + 96, size = 10.5, lh = 15;
     rows.forEach((r, i) => {
-      const lines = r.lines.flatMap((t) => this.pdf.wrap(t, size, R - x2 - 6));
+      const dent = r.tones ? 10 : 0; const from: number[] = []; const lines = r.lines.flatMap((t, k) => { const w = this.pdf.wrap(t, size, R - x2 - 6 - dent); from.push(...w.map(() => k)); return w; });
       let at = 0;
       while (at < lines.length) {
         if (this.y + lh + 8 > END) this.page();
@@ -45,29 +55,31 @@ class Doc {
         const h = n * lh + 7;
         if (i % 2 === 0) this.pdf.rect(L, this.y, R - L, h, GREY);
         this.pdf.text(L + 6, this.y + 14.5, dayLong(r.day).replace(/(\d{2}\.\d{2}\.)\d{4}/, '$1'), size, { bold: true });
-        for (let k = 0; k < n; k++) this.pdf.text(x2, this.y + 14.5 + k * lh, lines[at + k]!, size);
+        for (let k = 0; k < n; k++) this.pdf.text(x2 + dent, this.y + 14.5 + k * lh, lines[at + k]!, size);
+        if (r.tones) for (let k = 0; k < n;) { let e = k + 1; while (e < n && from[at + e] === from[at + k]) e++; this.bar(x2, this.y + 5 + k * lh, (e - k) * lh - 3, r.tones[from[at + k]!]!); k = e; }
         this.y += h; at += n;
       }
     });
   }
   /** Zwei Spalten: links fett der Name, rechts der Rest (A437, Medikation) */
-  pairs(list: [string, string][]) {
-    const size = 10.5, lh = 15, x2 = L + 170; this.y += 5;
+  pairs(list: [string, string][], tones?: string[]) {
+    const size = 10.5, lh = 15, x2 = L + 176, x1 = L + (tones ? 12 : 6); this.y += 5;
     list.forEach(([a, b], i) => {
-      const l = this.pdf.wrap(a, size, x2 - L - 22); const r = this.pdf.wrap(b, size, R - x2 - 6); const n = Math.max(l.length, r.length); const h = n * lh + 7; this.need(h);
+      const l = this.pdf.wrap(a, size, x2 - x1 - 12, true); const r = this.pdf.wrap(b, size, R - x2 - 6); const n = Math.max(l.length, r.length); const h = n * lh + 7; this.need(h);
       if (i % 2 === 0) this.pdf.rect(L, this.y, R - L, h, GREY);
-      l.forEach((t, k) => this.pdf.text(L + 6, this.y + 14.5 + k * lh, t, size, { bold: true })); r.forEach((t, k) => this.pdf.text(x2, this.y + 14.5 + k * lh, t, size));
+      l.forEach((t, k) => this.pdf.text(x1, this.y + 14.5 + k * lh, t, size, { bold: true })); if (tones) this.bar(L + 2, this.y + 3, h - 6, tones[i]!); r.forEach((t, k) => this.pdf.text(x2, this.y + 14.5 + k * lh, t, size));
       this.y += h;
     });
   }
   /** Zeilen eines einzelnen Tags – ohne das Datum jedes Mal davor */
-  lines(list: string[]) {
+  lines(list: string[], tones?: string[]) {
     const size = 10.5, lh = 15;
     list.forEach((t, i) => {
-      const l = this.pdf.wrap(t, size, R - L - 12); const h = l.length * lh + 7;
+      const x1 = L + (tones ? 12 : 6); const l = this.pdf.wrap(t, size, R - x1 - 6); const h = l.length * lh + 7;
       if (h < END - TOP) this.need(h);
       if (i % 2 === 0 && h < END - TOP) this.pdf.rect(L, this.y, R - L, h, GREY);
-      for (const x of l) { this.need(lh); this.pdf.text(L + 6, this.y + 14.5, x, size); this.y += lh; }
+      if (tones && h < END - TOP) this.bar(L + 2, this.y + 3, h - 6, tones[i]!);
+      for (const x of l) { this.need(lh); this.pdf.text(x1, this.y + 14.5, x, size); this.y += lh; }
       this.y += 7;
     });
   }
@@ -131,11 +143,11 @@ const GAP = /^(Medikamente ohne Eintrag|Ohne Eintrag):/;
 const sectionOut = (doc: Doc, x: Section, days: string[]) => {
   if (x.empty) { doc.head(x.name, 60); for (const f of x.facts) doc.para(f, 10.5, SOFT); doc.gap(4); return; } // A372: gewählt, nichts eingetragen
   // A373: Ein Bereich, der auf eine leere Seite passt, wird nicht zerrissen (sonst stand eine Grafik allein auf der nächsten Seite)
-  const tall = 60 + [`Eingetragen`, ...x.facts].reduce((a, f) => a + doc.pdf.wrap(f, 10.5, R - L).length * 15.3, 0) + x.charts.length * 140 + (x.dots ? 60 + x.dots.length * 19 : 0);
+  const tall = 60 + [`Eingetragen`, ...x.facts].reduce((a, f) => a + doc.pdf.wrap(f, 10.5, R - L).length * 15.3, 0) + x.charts.length * 140 + (x.dots ? 60 + x.dots.length * 19 : 0) + (x.tones ? 40 : 0);
   if (tall <= END - TOP) doc.need(tall);
   doc.head(x.name, x.charts.length || x.dots ? 190 : 90);
   doc.para(`${usedText(x, days.length)}.`, 10.5, SOFT);
-  if (x.id === 'medikation') doc.pairs(x.facts.map(medSplit)); else for (const f of x.facts) doc.para(f, 10.5);
+  if (x.id === 'medikation') { doc.pairs(x.facts.map(medSplit), x.tones); doc.legend(tonesOf(x)); } else for (const f of x.facts) doc.para(f, 10.5);
   doc.gap(6);
   for (const c of x.charts) doc.chart(c, days);
   if (x.dots) doc.dots(x.dots, days);
@@ -183,7 +195,7 @@ export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profil
   const all = sections(s, p, days, want, true); const { list, none } = focus(all.filter((x) => x.id !== 'momente' || x.empty), days);
   // Erst alles auf einen Blick, danach die Einträge zum Nachlesen – beim Termin reichen die ersten Seiten
   // A373: „ohne Eintrag“ kommt nach den Einträgen – erst, was war, dann, was nicht war
-  if (one) for (const x of list) { const f = x.empty ? x.facts : dayFacts(x); const gap = (t: string) => !x.empty && GAP.test(t); doc.head(x.name, 60); for (const t of f.filter((t) => !gap(t))) doc.para(t, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? []); for (const t of f.filter(gap)) doc.para(t, 10.5, SOFT); if (f.some(gap)) doc.gap(4); }
+  if (one) for (const x of list) { const f = x.empty ? x.facts : dayFacts(x); const gap = (t: string) => !x.empty && GAP.test(t); doc.head(x.name, 60); if (x.tones) { doc.pairs(x.facts.map(medSplit), x.tones); doc.gap(6); } else for (const t of f.filter((t) => !gap(t))) doc.para(t, 10.5, SOFT); doc.gap(4); doc.lines(x.rows[0]?.lines ?? [], x.rows[0]?.tones); if (x.tones) doc.legend(tonesOf(x)); for (const t of f.filter(gap)) doc.para(t, 10.5, SOFT); if (f.some(gap)) doc.gap(4); }
   else for (const x of list.filter(atGlance)) sectionOut(doc, x, days);
   if (none) { doc.gap(12); doc.para(none, 10.5, SOFT); }
   const read = dayByDay(list, p);

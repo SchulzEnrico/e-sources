@@ -257,7 +257,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       {/* A419 (Doc A418 N3): Rechner ohne Eintrag */}
       <button type="button" className="btn btn--wide" {...at('calc')} onClick={() => props.go('calc')}><Icon name="catFood" size={18} /> <span>Nährwerte berechnen<small className="soft">Zutaten in Gramm, Tabelle wie auf der Packung – ohne etwas einzutragen</small></span></button>
       <button type="button" className="btn btn--wide" {...at('order')} onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
-      <button type="button" className="btn btn--wide" {...at('tidy')} onClick={() => props.go('tidy')}><Icon name="check" size={18} /> <span>Einträge glattziehen<small className="soft">Frühere Namen und Angaben an deine heutigen Kacheln anpassen</small></span></button>
+      <button type="button" className="btn btn--wide" {...at('tidy')} onClick={() => props.go('tidy')}><Icon name="check" size={18} /> <span>Frühere Einträge anpassen<small className="soft">Namen und Angaben von früher auf den Stand deiner heutigen Kacheln bringen</small></span></button>
       {/* A382 (KT2): dasselbe Fenster wie unter „Neue Kachel“ – Link einfügen, QR-Code scannen, Bild wählen */}
       <button type="button" className="btn btn--wide" {...at('getshare')} onClick={() => props.go('getshare')}><Icon name="import" size={18} /> <span>{GET_TITLE}<small className="soft">{GET_SUB}</small></span></button>
       {/* A383 (D1): Freunde mit Briefkasten */}

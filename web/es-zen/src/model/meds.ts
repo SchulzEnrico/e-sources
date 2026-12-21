@@ -270,7 +270,7 @@ export function fuerOf(p: P, x: { name: string; str?: string; fuer?: MedInfo['fu
  * gleiche Farbe, überall gleich (Kachel, Punkt in „Deine Kacheln“).
  * A407 (Enrico 20.12. 06:57 „Schlafmittel und Opiate usw sollten alle eine rote Akzentfarbe haben. nicht alle gleich rot, aber rot“):
  * die Arten, die abhängig machen können (`RED_GROUPS`, dieselben wie `RISKY` in good.ts), je ein eigener Rotton – als Erkennungszeichen
- * auf Kachel, Punkt und „Farbe = Art:“. Nie auf Ringen, Einordnung oder Einträgen (Schutzregel Doc A362 „kein Rot“ bleibt dort),
+ * auf Kachel, Punkt und „Farbe = Art:“. Seit A442 (Enrico 21.12. 12:15) auch als Balken vor dem Mittel in Bericht, Arzttermin und Überblick, immer mit Legende. Nie auf Ringen oder Einordnung (Schutzregel Doc A362 „kein Rot“ bleibt dort),
  * nie die Akzentfarbe Portfolio-Rot. Alle übrigen Arten ohne Rot.
  */
 export const RED_GROUPS: readonly MedGroup[] = ['benzo', 'opi', 'kombi', 'gaba', 'stim']; // A410: Pregabalin/Gabapentin und Stimulanzien können ebenfalls abhängig machen

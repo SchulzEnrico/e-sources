@@ -129,20 +129,23 @@ const otherText = (l: Dose[], key: string, name: string): string => { const o = 
  * und hier nicht noch einmal. Verschiedene Stärken stehen einzeln dahinter, ebenso, unter welchen anderen Namen eingetragen wurde.
  * `skip` = Kennungen, die schon in einer Zeile des Plans stehen.
  */
-export function sameFacts(p: P, days: string[], on: (group: string) => boolean = () => true, skip: Set<string> = new Set()): string[] {
+export const sameFacts = (p: P, days: string[], on?: (group: string) => boolean, skip?: Set<string>): string[] => sameRows(p, days, on, skip).map((x) => x.text);
+/** A442: Zeile im Bericht mit der Art des Mittels – daraus kommt der farbige Balken davor */
+export interface MedRow { text: string; group: string }
+function sameRows(p: P, days: string[], on: (group: string) => boolean = () => true, skip: Set<string> = new Set()): MedRow[] {
   return [...groupsOf(p, days, on)].filter(([key, o]) => !skip.has(key) && o.l.some((x) => !x.slot)).map(([key, o]) => {
     const own = o.l.filter((x) => x.key === key); const group = (own.length ? own : o.l).at(-1)!.group; const name = own.length ? nameOf(own) : o.name ?? nameOf(o.l);
     const strs = strsOf(o.l); const one = strs.length === 1 && !!strs[0]!.str;
     const doses = [...new Set(o.l.map((x) => x.dose?.trim()).filter(Boolean))] as string[]; const dose = doses.length === 1 ? doseShow(doses[0]) : '';
     const title = one ? `${name} ${strShow(strs[0]!.str)}` : name;
-    return `${title}${title !== groupName(group) ? ` (${groupName(group)})` : ''}${dose ? `, ${dose}` : ''}${o.l.every((x) => x.rx) ? ', ärztlich verordnet' : ''}: an ${count(o.l)} von ${days.length} Tagen${strs.length > 1 ? ` (${strText(strs)})` : ''}${otherText(o.l, key, name)}`;
+    return { group, text: `${title}${title !== groupName(group) ? ` (${groupName(group)})` : ''}${dose ? `, ${dose}` : ''}${o.l.every((x) => x.rx) ? ', ärztlich verordnet' : ''}: an ${count(o.l)} von ${days.length} Tagen${strs.length > 1 ? ` (${strText(strs)})` : ''}${otherText(o.l, key, name)}` };
   });
 }
 /**
  * A440: Plan und Genommenes in EINER Zeile je Mittel. `row` liefert zu einem Mittel im Plan Titel, Plan und Indikation; dahinter kommt, an
  * wie vielen Tagen des Zeitraums es insgesamt genommen wurde – auch, was vor dem Plan oder daneben einzeln eingetragen ist.
  */
-export function medFacts(p: P, days: string[], list: Med[], row: (m: Med) => { title: string; text: string; end: string }, on: (group: string) => boolean = () => true): string[] {
+export function medFacts(p: P, days: string[], list: Med[], row: (m: Med) => { title: string; text: string; end: string }, on: (group: string) => boolean = () => true): MedRow[] {
   const same = samesOf(p); const got = days.length > 1 ? groupsOf(p, days, on) : new Map<string, { l: Dose[] }>(); const plan = new Map<string, Med[]>();
   for (const m of list) { const k = goalOf(same, nameKey(m.name, m.group ?? 'med', m.strength)).key; plan.set(k, [...(plan.get(k) ?? []), m]); }
   const rows = [...plan].map(([key, ms]) => {
@@ -150,9 +153,9 @@ export function medFacts(p: P, days: string[], list: Med[], row: (m: Med) => { t
     const plain1 = strs.length === 1 && ms.length === 1 && (strs[0]!.str ? strs[0]!.key : '') === (strsOf([{ str: own[0]! } as Dose], l.map((x) => x.str))[0]?.key ?? ''); // dieselbe Stärke wie im Plan steht schon im Titel
     const all = l.some((x) => !x.slot) ? `. Genommen an ${count(l)} von ${days.length} Tagen${plain1 ? '' : ` (${strText(strs)})`}${otherText(l, nameKey(ms[0]!.name, ms[0]!.group ?? 'med', ms[0]!.strength), partsOf(ms[0]!.name, ms[0]!.strength, ms[0]!.group ?? 'med').name)}` : '';
     const more = r.slice(1).map((x) => `; ${x.title === r[0]!.title ? '' : `${x.title}, `}${x.text}`).join('');
-    return `${r[0]!.title}, ${r[0]!.text}${more}${all}${[...new Set(r.map((x) => x.end))].join('')}`;
+    return { group: ms[0]!.group ?? 'med', text: `${r[0]!.title}, ${r[0]!.text}${more}${all}${[...new Set(r.map((x) => x.end))].join('')}` };
   });
-  return [...rows, ...(days.length > 1 ? sameFacts(p, days, on, new Set(plan.keys())) : [])];
+  return [...rows, ...(days.length > 1 ? sameRows(p, days, on, new Set(plan.keys())) : [])];
 }
 /** Zusatz in „Tag für Tag“, wenn ein Eintrag zu einem anderen Namen zählt */
 export const countsTo = (p: P, x: { name?: string; group: string; str?: string }): string => { const g = goalOf(samesOf(p), nameKey(x.name ?? '', x.group, x.str)); return g.name ? `, zählt zu ${g.name}` : ''; };

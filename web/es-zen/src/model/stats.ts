@@ -14,7 +14,7 @@ import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
 import { shut } from './pin';
 import { countsTo, doseShow, medFacts, strShow } from './medSame';
-import { inMedsPart, medLineText, medLinesOf, medsOf, medsOk, planText, praxisName, ticked } from './meds';
+import { MED_GROUPS, inMedsPart, medLineText, medLinesOf, medsOf, medsOk, planText, praxisName, ticked } from './meds';
 import { fuerLong } from './medLabel';
 import { HELP, type Hit, RISKY_NOTE, allHits, kindName } from './good';
 import { KINDS, type Kind, type Vital, toShown, unitOf, vitalLine, vitalsOf } from './vitals';
@@ -103,7 +103,7 @@ export const spanText = (days: string[]): string => (days.length === 1 ? short(d
 /** `values` je Tag des Zeitraums; null = nichts eingetragen */
 export interface Chart { name: string; kind: 'bar' | 'line'; values: (number | null)[]; show: (n: number) => string; /** Achse ohne Einheit, wenn sie zu lang ist */ axis?: (n: number) => string }
 export interface DotRow { name: string; values: (number | null)[] }
-export interface Section { /** A395: Training ohne Eintrag im Zeitraum – Tabelle der letzten Trainings */ recent?: true; id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[] }[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true; /** A389: Körperwerte als Kurve je Messung (nur Überblick) */ curves?: Curve[]; /** A392: Pläne mit Training im Zeitraum – Tabelle wie das Blatt im Überblick */ plans?: string[] }
+export interface Section { /** A395: Training ohne Eintrag im Zeitraum – Tabelle der letzten Trainings */ recent?: true; id: CatId; name: string; /** Tage mit Eintrag */ used: number; charts: Chart[]; dots?: DotRow[]; facts: string[]; rows: { day: string; lines: string[]; /** A442: Art je Zeile */ tones?: string[] }[]; /** A442 (Enrico 21.12. 12:15): Art je Zeile in `facts` (nur Medikamente) – Farbe des Balkens davor */ tones?: string[]; /** A372: gewählt, aber nichts eingetragen – steht nur im Bericht */ empty?: true; /** A389: Körperwerte als Kurve je Messung (nur Überblick) */ curves?: Curve[]; /** A392: Pläne mit Training im Zeitraum – Tabelle wie das Blatt im Überblick */ plans?: string[] }
 
 const CALM = new Set(['Meditation', 'Atemübung']);
 /** Ruhe-Aktivitäten: die Gruppe „Zur Ruhe kommen“ im Pool, ohne „Schritte am Tag“ */
@@ -200,13 +200,13 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     const first = days[0]!, last = days.at(-1)!; const l = medsOf(p).filter((m) => m.from <= last && (!m.to || m.to >= first));
     const row = (m: (typeof l)[number]) => { const t = ticked(p, m, days); return { title: [m.name, strShow(m.strength)].filter(Boolean).join(' '), text: `${planText({ ...m, name: undefined, strength: undefined, dose: doseShow(m.dose) })}${m.praxis ? `, verordnet von ${praxisName(p, m.praxis)}` : ''}, seit ${short(m.from)}${m.to ? ` bis ${short(m.to)}` : ''}${t ? `. An ${t.x} von ${t.y} ${t.y === 1 ? 'Tag' : 'Tagen'} abgehakt` : ''}`, end: m.fuer ? `. Indikation (${fuerLong(m.fuer.src)}): ${m.fuer.text}` : '' }; }; // A380 (MD5): nur wie dort eingetragen, nie erklärt
     const takes = (p.meds?.takes ?? []).filter((x) => !x.gone && days.includes(x.day));
-    const rows = days.map((day) => ({ day, lines: takes.filter((x) => x.day === day).sort((a, b) => (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = medsOf(p).find((y) => y.id === x.med) ?? p.meds?.list?.find((y) => y.id === x.med); return `${x.time ? `${x.time}  ` : ''}${[m?.name, m?.strength].filter(Boolean).join(' ')}${x.dose ? `, ${x.dose}` : ''}${x.slot ? ` (geplant ${x.slot})` : ' (bei Bedarf)'}`; }) })).filter((r) => r.lines.length);
+    const rows = days.map((day) => ({ day, l: takes.filter((x) => x.day === day).sort((a, b) => (a.time || a.slot || '').localeCompare(b.time || b.slot || '')).map((x) => { const m = medsOf(p).find((y) => y.id === x.med) ?? p.meds?.list?.find((y) => y.id === x.med); return { g: m?.group ?? 'med', t: `${x.time ? `${x.time}  ` : ''}${[m?.name, m?.strength].filter(Boolean).join(' ')}${x.dose ? `, ${x.dose}` : ''}${x.slot ? ` (geplant ${x.slot})` : ' (bei Bedarf)'}` }; }) })).filter((r) => r.l.length);
     // A401 (Doc A399 MB8): einmal Genommenes (und noch nicht umgezogene Medikamente aus den Gewohnheiten) im selben Abschnitt – einzeln, nie eingeordnet
     const once = medLinesOf(p, days, (g) => habitOn(p, g));
-    for (const x of once) { const r = rows.find((y) => y.day === x.day); const line = medLineText(x) + countsTo(p, x); if (r) r.lines.push(line); else rows.push({ day: x.day, lines: [line] }); }
-    rows.sort((a, b) => a.day.localeCompare(b.day)); for (const r of rows) r.lines.sort((a, b) => (/^\d\d:\d\d/.test(a) ? a : '99').localeCompare(/^\d\d:\d\d/.test(b) ? b : '99'));
+    for (const x of once) { const r = rows.find((y) => y.day === x.day); const line = { g: x.group as string, t: medLineText(x) + countsTo(p, x) }; if (r) r.l.push(line as never); else rows.push({ day: x.day, l: [line as never] }); }
+    rows.sort((a, b) => a.day.localeCompare(b.day)); for (const r of rows) r.l.sort(({ t: a }, { t: b }) => (/^\d\d:\d\d/.test(a) ? a : '99').localeCompare(/^\d\d:\d\d/.test(b) ? b : '99'));
     const facts = medFacts(p, days, l, row, (g) => habitOn(p, g)); // A439/A440: je Mittel eine Zeile, Plan und Genommenes zusammen
-    if (l.length || rows.length) out.push({ id: 'medikation', name: 'Aktuelle Medikation', used: rows.length, charts: [], facts, rows });
+    if (l.length || rows.length) out.push({ id: 'medikation', name: 'Aktuelle Medikation', used: rows.length, charts: [], facts: facts.map((x) => x.text), tones: facts.map((x) => x.group), rows: rows.map((r) => ({ day: r.day, lines: r.l.map((x) => x.t), tones: r.l.map((x) => x.g) })) });
   }
   const entries = (id: CatId, test: (e: D.Entry) => boolean, rest: (day: (readonly [string, D.Entry[]])[], flat: D.Entry[]) => Partial<Section>) => {
     if (!want(id)) return;
@@ -337,6 +337,8 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
 }
 /** Ein einzelner Tag braucht keine Grafik und kein „am häufigsten“ – nur seine Summen */
 export const dayFacts = (x: Section): string[] => (x.id === 'gewicht' || x.id === 'koerper' ? [] : [...x.charts.flatMap((c) => (c.values[0] == null || x.id === 'essen' ? [] : [`${c.name}: ${c.show(c.values[0])}`])), ...x.facts.filter((f) => !/^(Am häufigsten|Wie es ging)/.test(f))]);
+/** A442: Arten eines Abschnitts für die Legende „Farbe = Art“, in der Reihenfolge wie bei den Kacheln */
+export const tonesOf = (x: Section): { id: string; name: string }[] => { const have = new Set([...(x.tones ?? []), ...x.rows.flatMap((r) => r.tones ?? [])]); return MED_GROUPS.filter((g) => have.has(g.id)).map((g) => ({ id: g.id, name: g.name })); };
 export const levelText = (n: number): string => LEVELS[n - 1] ?? '';
 
 /** Eine Spalte der Grafiken: ein Tag, bei langen Zeiträumen ein Monat */

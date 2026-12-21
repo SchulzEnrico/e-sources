@@ -57,7 +57,7 @@ function ownTile(s: Foods, p: Profile, e: Entry): Tile | undefined {
 /** Menge in der Einheit der Kachel. Kennt die Kachel die Einheit nicht, wird über g bzw. ml umgerechnet; geht das nicht, bleibt es (null) */
 function measure(s: Foods, e: Entry, t: Tile): Pick<Entry, 'unit' | 'amount' | 'per'> | null {
   const same1 = e.ref === t.ref || newest(s, e.ref) === t.ref; const known = (u: string) => t.units.includes(u) || !!t.per?.[u] || !!D.foodInfo(s, t.ref)?.gram(u);
-  if (!e.unit || known(e.unit)) return { unit: e.unit, amount: e.amount, per: t.per?.[e.unit] ?? (same1 ? e.per : undefined) };
+  if (!e.unit || known(e.unit)) return { unit: e.unit, amount: e.amount, per: t.per?.[e.unit] ?? (same1 || !D.foodInfo(s, t.ref)?.gram(e.unit) ? e.per : undefined) };
   const u = t.use?.unit && t.units.includes(t.use.unit) ? t.use.unit : t.units[0]!; const per = t.per?.[u]; if (e.amount == null) return { unit: u, amount: null, per };
   const was = D.gramsOf(s, e); const f = s.foods.find((x) => x.id === t.ref); const one = D.gramsOf(s, { ref: t.ref, unit: u, amount: 1, per, cat: t.cat, ...(f?.dish ? { dish: f.dish } : {}) });
   return was && one && !f?.noSize ? { unit: u, amount: Math.max(0.01, Math.round((was / one) * 100) / 100), per } : null;
@@ -74,6 +74,8 @@ export function toTile(s: Foods, e: Entry, t: Tile, dish: boolean): Entry | null
   if (moved || dish) { if (f?.dish) q.dish = f.dish; else delete q.dish; }
   return q;
 }
+/** A442: „Kaffee, schwarz“ aus der Liste, die Kachel heißt heute „Kaffee mit Oatly“ und bringt die Milch mit – an dem Tag steht aber nichts unter „Dazu“. Das kann wirklich schwarzer Kaffee gewesen sein, also fragen */
+const bare = (e: Entry, t: Tile | undefined): boolean => !!t?.use?.adds?.length && !e.adds?.length && !!e.ref && e.ref === t.ref && !!poolById(e.ref) && low(e.name) !== low(t.name);
 const entryKey = (e: Entry): string => `e|${e.cat}|${e.ref ?? ''}|${low(e.name)}`;
 const goalOfTile = (t: Tile): Goal => ({ key: `t:${t.id}`, name: t.name });
 const AREA: Record<string, string> = { essen: 'Essen', trinken: 'Trinken', bewegung: 'Bewegung' };
@@ -84,7 +86,8 @@ function entryRows(s: Foods, p: Profile): Row[] {
   for (const [key, l] of by) {
     const e = l[0]!; const goals = p.tiles.filter((t) => t.cat === e.cat); const t = ownTile(s, p, e); const base = { key, name: e.name, area: AREA[e.cat]!, goals: goals.map(goalOfTile) };
     if (!t) { const b = best(goals, e.name, (x) => x.name); out.push({ ...base, kind: 'entry', days: dayList(l), ...(b ? { to: goalOfTile(b), ...weak(e.name, b.name) } : {}) }); continue; }
-    const diff = l.filter((x) => { const q = toTile(s, x, t, false); return q && !same(q, x); }); if (diff.length) out.push({ ...base, kind: 'entry', days: dayList(diff), to: goalOfTile(t), sure: true });
+    const pure = l.filter((x) => bare(x, t)); if (pure.length) out.push({ ...base, key: `p|${key}`, kind: 'entry', days: dayList(pure), to: goalOfTile(t), goals: [goalOfTile(t)], note: `An ${dayList(pure).length === 1 ? 'diesem Tag' : 'diesen Tagen'} steht nichts unter „Dazu“. Ja heißt: ${t.use!.adds!.map((a) => a.name).join(', ')} war auch da dabei.` });
+    const diff = l.filter((x) => { if (bare(x, t)) return false; const q = toTile(s, x, t, false); return q && !same(q, x); }); if (diff.length) out.push({ ...base, kind: 'entry', days: dayList(diff), to: goalOfTile(t), sure: true });
     const f = s.foods.find((x) => x.id === t.ref); const other = f?.dish ? l.filter((x) => x.dish && !same(x.dish, f.dish)) : [];
     if (other.length) out.push({ ...base, key: `r|${key}`, kind: 'dish', days: dayList(other), to: goalOfTile(t), goals: [goalOfTile(t)], note: 'An diesen Tagen steht ein anderes Rezept als heute. Ja heißt: überall das heutige Rezept.' });
   }
@@ -190,8 +193,8 @@ export function tidy(s: State, pid: string, picks: Record<string, string>, at = 
   const tiles = p.tiles.map((t) => { if (!t.use?.adds) return t; const nu = { ...t, use: { ...t.use, adds: adds(t.use.adds)! } }; if (same(nu, t)) return t; snap.tiles.push(t); return nu; });
   const mine = new Set(p.tiles.map((t) => t.ref)); let foods = s.foods.map((f) => (f.dish && mine.has(f.id) ? swap(f, { ...f, dish: { ...f.dish, parts: adds(f.dish.parts)! } }, snap.foods) : f)); const now: Foods = { foods };
   const entries = p.entries.map((e) => {
-    const goal = picks[entryKey(e)]; const t = tiles.find((x) => `t:${x.id}` === goal); const own = t ?? (picks[`r|${entryKey(e)}`] ? ownTile(s, p, e) : undefined); const tt = own && (tiles.find((x) => x.id === own.id) ?? own);
-    const inner: Entry = { ...e, adds: adds(e.adds), ...(e.dish ? { dish: { ...e.dish, parts: adds(e.dish.parts)! } } : {}) }; const nu = tt ? toTile(now, inner, tt, !!picks[`r|${entryKey(e)}`]) : inner;
+    const own1 = ownTile(s, p, e); const pure = bare(e, own1); const goal = picks[`${pure ? 'p|' : ''}${entryKey(e)}`]; const t = tiles.find((x) => `t:${x.id}` === goal); const own = t ?? (picks[`r|${entryKey(e)}`] ? own1 : undefined); const tt = own && (tiles.find((x) => x.id === own.id) ?? own);
+    const inner: Entry = { ...e, adds: adds(e.adds), ...(e.dish ? { dish: { ...e.dish, parts: adds(e.dish.parts)! } } : {}) }; const nu = tt ? toTile(now, inner, tt, !!picks[`r|${entryKey(e)}`]) : inner; if (nu && pure && tt) nu.adds = tt.use?.adds;
     if (nu && t) leave(e.ref, t.ref); return swap(e, nu, snap.entries);
   });
   for (const [k, v] of Object.entries(picks)) if (k.startsWith('f|')) leave(k.slice(2), tiles.find((t) => `t:${t.id}` === v)?.ref); else if (k.startsWith('a|')) leave(k.split('|')[1], food(v)?.id);
@@ -224,6 +227,17 @@ const KEY = 'esource.zen.tidy.v1';
 export const keepSnap = (b: Snap): boolean => { try { keep.set(KEY, JSON.stringify(b)); return true; } catch { return false; } };
 export const readSnap = (pid: string): Snap | null => { try { const b = JSON.parse(keep.get(KEY) ?? 'null') as Snap | null; return b?.pid === pid && Array.isArray(b.entries) ? b : null; } catch { return null; } };
 /** Beim Zurückholen, beim Löschen des Profils und beim Zurücknehmen einer Einwilligung – sonst bliebe Gelöschtes hier liegen */
-export const dropSnap = (pid: string): void => { if (readSnap(pid)) keep.remove(KEY); };
+export const dropSnap = (pid: string): void => { if (readSnap(pid)) keep.remove(KEY); keepLeft(pid, []); };
+/** Nach „Stand davor zurückholen“: Die Antworten „So lassen“ gelten weiter */
+export const usedSnap = (pid: string): void => { if (readSnap(pid)) keep.remove(KEY); };
+
+// ---------------------------------------------------------------- „So lassen“ (A442)
+/** Nur auf diesem Gerät: In den Namen stecken auch Medikamente und Gewohnheiten, die nie in den Ordner dürfen und beim Zurücknehmen mitgehen (`dropSnap`) */
+const LEFT = 'esource.zen.tidyleft.v1';
+/** Gilt für den früheren Namen UND die vorgeschlagene Kachel: Kommt später eine passendere Kachel dazu, fragt ES-zen wieder */
+export const leftKey = (r: Row): string => `${r.key}>${r.to?.key ?? ''}`;
+const allLeft = (): Record<string, string[]> => { try { const x = JSON.parse(keep.get(LEFT) ?? '{}') as unknown; return x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, string[]>) : {}; } catch { return {}; } };
+export const readLeft = (pid: string): string[] => { const l = allLeft()[pid]; return Array.isArray(l) ? l.filter((k) => typeof k === 'string') : []; };
+export function keepLeft(pid: string, l: string[]): void { const { [pid]: old, ...x } = allLeft(); if (!l.length && !old) return; if (l.length) x[pid] = l; try { if (Object.keys(x).length) keep.set(LEFT, JSON.stringify(x)); else keep.remove(LEFT); } catch { /* kein Platz: fragt beim nächsten Mal wieder */ } }
 /** Aus der Auswahl genommen (Kennungen aus der Liste und eigene Produkte) */
 export const isOff = (p: Pick<Profile, 'off'> | null | undefined, ref: string | undefined): boolean => !!ref && !!p?.off?.includes(ref);

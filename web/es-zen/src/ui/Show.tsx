@@ -7,14 +7,13 @@ import { type CSSProperties, useLayoutEffect, useMemo, useRef } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { accentVars } from '../../../src/workspace/look';
 import * as D from '../model/data';
-import { atGlance, dayByDay, focus, medSplit, reportHead } from '../model/report';
+import { atGlance, dayByDay, focus, reportHead } from '../model/report';
 import * as S from '../model/stats';
-import { CardHead, DayChart, DotChart } from './Charts';
+import { CardHead, DayChart, DayLines, DotChart, Facts, MedKey } from './Charts';
 import { useAwake } from './useAwake';
 import { useMason } from './useMason';
 
 const when = (d: string, year: boolean) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', ...(year ? { year: '2-digit' } : {}) });
-const Lines = ({ l }: { l: string[] }) => <>{l.map((t, i) => <span key={i}>{t}</span>)}</>;
 
 export function Show(props: { state: D.State; profile: D.Profile; days: string[]; want: (c: S.CatId) => boolean; wem?: string; onClose: () => void }) {
   const { state, profile: p, days, want } = props;
@@ -43,11 +42,11 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
           {glance.map((x) => (
             <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
               <CardHead x={x} />
-              {x.empty ? x.facts.map((f) => <p key={f} className="fact">{f}</p>) : one ? <>{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}<ul className="show__rows">{x.rows[0]?.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></> : <>
+              {x.empty ? x.facts.map((f) => <p key={f} className="fact">{f}</p>) : one ? <>{x.tones ? <Facts x={x} /> : S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}<ul className="show__rows">{x.rows[0]?.lines.map((_, i) => <li key={i}><DayLines r={{ ...x.rows[0]!, lines: [x.rows[0]!.lines[i]!], tones: x.rows[0]!.tones && [x.rows[0]!.tones[i]!] }} /></li>)}</ul><MedKey x={x} /></> : <>
                 <p className="show__note">{S.usedText(x, days.length)}</p>
                 {x.charts.map((c) => <DayChart key={c.name} chart={c} cols={cols} />)}
                 {x.dots && <DotChart full rows={x.dots} cols={cols} />}
-                {x.facts.map((f) => { const [a, b] = x.id === 'medikation' ? medSplit(f) : ['', f]; return <p key={f} className="fact">{a && <><b>{a}</b><br /></>}{b}</p>; })}
+                <Facts x={x} /><MedKey x={x} />
               </>}
             </section>
           ))}
@@ -60,7 +59,7 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
             <section key={x.id} className={`show__days c-${x.id}`} aria-label={`${x.name}, Tag für Tag`}>
               <h3>{x.name}</h3>
               {x.id === 'naehr' && x.facts.map((f) => <p key={f} className="show__note">{f}</p>)}
-              <dl className="show__rows">{[...x.rows].reverse().map((r) => <div key={r.day}><dt>{when(r.day, days.length > 366)}</dt><dd><Lines l={r.lines} /></dd></div>)}</dl>
+              <dl className="show__rows">{[...x.rows].reverse().map((r) => <div key={r.day}><dt>{when(r.day, days.length > 366)}</dt><dd><DayLines r={r} /></dd></div>)}</dl>
             </section>
           ))}
         </>}

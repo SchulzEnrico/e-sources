@@ -1,8 +1,9 @@
 /** Karten und Grafiken für Überblick, Überblick je Workbook und die Ansicht beim Arzttermin (A370 aus Overview.tsx herausgelöst). */
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import type { IconName } from '../../../src/workspace/icons';
-import { fixedScale, scale } from '../model/report';
+import { MED_GROUPS, groupColor } from '../model/meds';
+import { fixedScale, medSplit, scale } from '../model/report';
 import * as S from '../model/stats';
 import { type Curve, type CurveLine, pointText, spanOf } from '../model/vitalCurve';
 
@@ -24,6 +25,16 @@ export function CardHead({ x, ring }: { x: S.Section; ring?: ReactNode }) {
   const n = ring ? null : big(x);
   return <header className="card__head"><span className="card__icon" aria-hidden="true"><Icon name={LOOK[x.id]} size={22} /></span><h3>{x.name}</h3>{n && <p className="card__big"><b>{n[0]}</b><small>{n[1]}</small></p>}{ring}</header>;
 }
+
+/** A442 (Enrico 21.12. 12:15 „Farben der Medikamente und eine Legende … vorne immer nur einen farbigen Balken davor“): nur Erkennungszeichen der Art, keine Bewertung. Vorgelesen wird die Art als Wort */
+const bar = (g: string) => ({ '--med': groupColor(g) }) as CSSProperties;
+const Art = ({ g, t }: { g: string; t: string }) => { const n = MED_GROUPS.find((x) => x.id === g)?.name; return n && !t.includes(n) ? <span className="sr-only"> Art: {n}</span> : null; };
+/** Sätze eines Abschnitts; bei Medikamenten der Name fett, davor der Balken */
+export const Facts = ({ x }: { x: S.Section }) => <>{x.facts.map((f, i) => { const g = x.tones?.[i]; if (!g) return <p key={f} className="fact">{f}</p>; const [a, b] = medSplit(f); return <p key={f} className="fact medbar" style={bar(g)}><b>{a}</b><Art g={g} t={a} /><br />{b}</p>; })}</>;
+/** Zeilen eines Tages */
+export const DayLines = ({ r }: { r: S.Section['rows'][number] }) => <>{r.lines.map((t, i) => { const g = r.tones?.[i]; return <span key={i} className={g ? 'medbar' : undefined} style={g ? bar(g) : undefined}>{t}{g && <Art g={g} t={t} />}</span>; })}</>;
+/** Legende „Farbe = Art“ zu den Balken */
+export function MedKey({ x }: { x: S.Section }) { const l = S.tonesOf(x); return l.length ? <p className="medkey" data-fb="Farben der Arten"><span className="soft">Farbe = Art:</span>{l.map((g) => <span key={g.id} className="medkey__item medbar" style={bar(g.id)}>{g.name}</span>)}</p> : null; }
 
 /** Zeiger und Pfeiltasten wählen einen Tag; sein Wert steht darunter (kein schwebendes Fenster, geht auch mit dem Finger) */
 function usePick(days: S.Col[], has: (i: number) => boolean) {

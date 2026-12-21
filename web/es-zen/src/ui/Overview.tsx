@@ -5,7 +5,7 @@ import { HabitCard } from './Habits';
 import { MedRates } from './MedOnce';
 import { MEDS_PAGE } from '../model/meds';
 import { TipCard, TipSheet } from './Tips';
-import { CardHead, DayChart, DotChart, TimeChart } from './Charts';
+import { CardHead, DayChart, DayLines, DotChart, Facts, MedKey, TimeChart } from './Charts';
 import { SollRow, SollSheet } from './Soll';
 import * as R from '../model/soll';
 import type { SollId } from '../model/sollData';
@@ -92,7 +92,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
             {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; const tk = x.id === 'gewicht' && !R.sollOf(p, 'gewicht') ? zielOf(p) : undefined; return <DayChart key={c.name} chart={c} cols={cols} mark={tk} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
             {x.dots && <DotChart rows={x.dots} cols={cols} />}
             {x.plans?.map((id) => <PlanGrid key={id} profile={p} plan={id} days={x.recent ? undefined : days} title={x.plans!.length > 1 ? planOf(p, id)?.name ?? sessionsOf(p, id).at(-1)?.planName : undefined} />)}
-            {x.facts.map((f) => <p key={f} className="fact">{f}</p>)}
+            <Facts x={x} /><MedKey x={x} />
             <details className="more"><summary>Tag für Tag</summary><ul className="rows" data-fb="Überblick: Tag">{[...x.rows].reverse().map((r) => <li key={r.day} className="row"><button type="button" aria-label={`${wd(r.day)} öffnen: ${r.lines.join(', ')}`} onClick={() => props.onDay(r.day)}><span className="row__time row__time--day">{wd(r.day)}</span><span className="row__what">{r.lines.map((l, i) => <small key={i}>{l}</small>)}</span></button></li>)}</ul></details>
             </>}
           </section>
@@ -123,7 +123,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
 /** Zeitraum „Tag“: Summen und alle Zeilen, ohne Grafik */
 function OneDay({ x, onDay, curves }: { x: S.Section; onDay: (d: string) => void; /** A389: Kurve je Körperwert auch am einzelnen Tag */ curves?: ReactNode }) {
   const r = x.rows[0];
-  return <>{curves}{S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}{r && <ul className="oneday__list">{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}{r && <button type="button" className="link" onClick={() => onDay(r.day)}>Diesen Tag öffnen</button>}</>;
+  return <>{curves}{x.tones ? <Facts x={x} /> : S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}{r && <ul className="oneday__list">{r.lines.map((l, i) => <li key={i}>{r.tones ? <DayLines r={{ ...r, lines: [l], tones: [r.tones[i]!] }} /> : l}</li>)}</ul>}<MedKey x={x} />{r && <button type="button" className="link" onClick={() => onDay(r.day)}>Diesen Tag öffnen</button>}</>;
 }
 
 /**

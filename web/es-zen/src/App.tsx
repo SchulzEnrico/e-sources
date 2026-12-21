@@ -378,7 +378,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       <div className="mains">
         {/* A395 (Enrico 16:39): Seiten als Umschalt-Rad rechts, Zeitraum links daneben. A400: „Training“ ist eine eigene Seite */}
         <div className="mains__row">
-          {<div className="mains__span"><ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.name }))} value={span} onChange={turn} /></div>}
+          {<div className="mains__span"><ModeDial bare label="Zeitraum" options={SPANS.filter((x) => x.id !== 'frei' || span === 'frei').map((x) => ({ id: x.id, name: x.id === 'frei' ? 'Eigener' : x.name }))} value={span} onChange={turn} /></div>}
           <div className="mains__pages" data-page={main} data-name={MAINS.find((m) => m.id === main)!.name}><ModeDial bare label="Seite" options={PAGES} value={main} onChange={goMain} /></div>
         </div>
       </div>

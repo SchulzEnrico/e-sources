@@ -949,4 +949,4 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 .plot + .plot__x { height: 32px; } .plot + .plot__x span { top: 11px; }
 
 /* A439: gleiche Mittel zusammenzählen – Namen untereinander mit Art und Tagen, damit man die richtigen erkennt */
-.medsame__pick { display: grid; } .medsame__pick .chip { width: 100%; justify-content: flex-start; text-align: left; } .medsame__pick .chip small { display: block; font-weight: 400; } .medsame .field { margin-top: 12px; } .medsame .btn--go { margin-top: 10px; } .sameask { margin: 0 0 12px; }
+.medsame__pick { display: grid; } .medsame__pick .chip { width: 100%; justify-content: flex-start; text-align: left; } .medsame__pick .chip small { display: block; font-weight: 400; } .medsame .field { margin-top: 12px; } .medsame .btn--go { margin-top: 10px; } .medsame .order .tile__sub { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; } .sameask { margin: 0 0 12px; }

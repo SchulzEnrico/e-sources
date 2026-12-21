@@ -171,8 +171,8 @@ export function focus(l: Section[], days: string[]): { list: Section[]; none: st
   const bare = (x: Section) => !!x.empty && x.facts.length === 1 && x.facts[0] === NOTHING(days); const names = l.filter(bare).map((x) => x.name);
   return { list: l.filter((x) => !bare(x)), none: names.length ? `${days.length === 1 ? 'An diesem Tag' : 'In diesem Zeitraum'} nichts eingetragen: ${names.join(', ')}.` : '' };
 }
-/** Medikament und der Rest der Zeile – der Name steht im Bericht fett vorn */
-export const medSplit = (t: string): [string, string] => { const i = t.search(/, |: an /); return i > 0 ? [t.slice(0, i), t.slice(i).replace(/^[,:] /, '')] : [t, '']; };
+/** Medikament und der Rest der Zeile – der Name steht im Bericht fett vorn. A440: in jeder Zeile derselbe Wortlaut „Genommen an …“ */
+export const medSplit = (t: string): [string, string] => { const i = t.search(/, |: an /); return i > 0 ? [t.slice(0, i), t.slice(i).replace(/^[,:] /, '').replace(/^an (?=\d+ von )/, 'Genommen an ').replace(/: an (?=\d+ von )/, '. Genommen an ')] : [t, '']; };
 /** Bericht über einen Zeitraum mit den angehakten Kategorien (E3) */
 export async function healthPdf(kit: Kit, s: Pick<D.State, 'foods'>, p: D.Profile, days: string[], want: (c: CatId) => boolean, wem?: string): Promise<Out> {
   const now = kit.now ?? new Date(); const doc = new Doc(kit, paperAccent(p.accent)); const one = days.length === 1; const { title, span, facts, note } = reportHead(p, days, want, wem);

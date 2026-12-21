@@ -491,7 +491,7 @@ const cleanInfo = (o: Record<string, unknown>): MedInfo => {
 };
 function cleanSame(x: unknown, after: number): Same[] | undefined {
   const l = (Array.isArray(x) ? x : []).filter((o): o is Record<string, unknown> => isObj(o) && !!str(o.from, 100) && !!str(o.to, 100) && !!str(o.name, 80) && o.from !== o.to && num(o.created) > after)
-    .map((o) => pick({ id: `s:${str(o.from, 100)!}`, from: str(o.from, 100)!, was: str(o.was, 80) ?? '', to: str(o.to, 100)!, name: str(o.name, 80)!, is: o.is === 'yes' || o.is === 'ask' ? o.is : 'no', created: num(o.created), changed: num(o.changed) || undefined }) as Same);
+    .map((o) => pick({ id: o.is === 'no' && o.id === `s:${str(o.from, 100)!}>${str(o.to, 100)!}` ? `${o.id}` : /* A440: Nein gilt je Paar */ `s:${str(o.from, 100)!}`, from: str(o.from, 100)!, was: str(o.was, 80) ?? '', to: str(o.to, 100)!, name: str(o.name, 80)!, is: o.is === 'yes' || o.is === 'ask' ? o.is : 'no', created: num(o.created), changed: num(o.changed) || undefined }) as Same);
   return l.length ? l : undefined;
 }
 export function cleanMeds(x: unknown): MedArea | undefined {

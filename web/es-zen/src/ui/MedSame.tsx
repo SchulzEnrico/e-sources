@@ -20,13 +20,20 @@ const art = (g: string): string => M.MED_GROUPS.find((x) => x.id === g)?.name ??
 
 /** Nach dem Umbenennen: gehören die früheren Einträge dazu? */
 export function SameAsk({ profile: p }: { profile: D.Profile }) {
-  const l = S.asksOf(p); if (!l.length) return null; const names = S.namesOf(p);
+  const l = S.asksOf(p); const near = S.nearsOf(p).filter((x) => !l.some((y) => y.from === x.from.key)).slice(0, 3); /* A440: höchstens drei Fragen auf einmal */ if (!l.length && !near.length) return null; const names = S.namesOf(p);
+  const reply = (f: (y: D.Profile) => D.Profile) => { edit(p.id, f); focusSoon('.sameask button, .medsame > summary'); };
   const answer = (id: string, yes: boolean) => { edit(p.id, (y) => S.answerSame(y, id, yes)); focusSoon('.sameask button, .medsame > summary'); };
   return <>{l.map((x) => (
     <div key={x.id} className="ask sameask" role="group" aria-label={`Gehört „${x.was}“ zu „${x.name}“?`} data-fb="Gleiches Mittel?">
       <p><b>„{x.was}“</b> ({daysText(names.find((n) => n.key === x.from)?.days ?? [])}): Ist das dasselbe Mittel wie <b>„{x.name}“</b>? Dann zählt der Bericht beides zusammen.</p>
       <button type="button" className="btn" onClick={() => answer(x.id, true)}><Icon name="check" size={16} /> Ja, dasselbe Mittel</button>
       <button type="button" className="btn" onClick={() => answer(x.id, false)}>Nein, getrennt lassen</button>
+    </div>
+  ))}{near.map(({ from, to }) => (
+    <div key={`${from.key}>${to.key}`} className="ask sameask" role="group" aria-label={`Gehört „${from.name}“ zu „${to.name}“?`} data-fb="Gleiches Mittel?">
+      <p>Die Namen sind fast gleich: <b>„{from.name}“</b> ({daysText(from.days)}) und <b>„{to.name}“</b>{to.days.length ? ` (${daysText(to.days)})` : ' (im Plan)'}. Ist das dasselbe Mittel? Dann zählt der Bericht beides zusammen.</p>
+      <button type="button" className="btn" onClick={() => reply((y) => S.joinSame(y, from, to))}><Icon name="check" size={16} /> Ja, dasselbe Mittel</button>
+      <button type="button" className="btn" onClick={() => reply((y) => S.notSame(y, from, to))}>Nein, getrennt lassen</button>
     </div>
   ))}</>;
 }

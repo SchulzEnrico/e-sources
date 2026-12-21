@@ -10,6 +10,7 @@ import * as G from '../model/good';
 import * as M from '../model/meds';
 import { ASK_THERE, FUER_SRC } from '../model/medLabel';
 import { update } from '../model/store';
+import { focusSoon } from './focusSoon';
 import { Sheet } from './Sheet';
 
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
@@ -100,10 +101,12 @@ export function ExpPart(props: { profile: D.Profile; of: string; today: string; 
   const [editing, setEditing] = useState<M.Exp | null>(null); const [note, say] = useNote(); const [lost, setLost] = useState<M.Exp | null>(null);
   const l = G.expsOf(p, of);
   const reset = () => { setEditing(null); setDay(today); setText(''); setHelp(''); };
+  // A434: Ändern springt ins Textfeld (vorher füllte sich das Formular darunter still), danach zurück auf die Zeile
+  const leave = () => { if (editing) focusSoon(`[data-exp="${editing.id}"]`); reset(); };
   const save = () => {
     if (!text.trim()) return;
     edit(p.id, (y) => G.putExp(y, { ...(editing ?? { id: D.newId(), created: Date.now() }), of, day: day || today, text, help: help || undefined }));
-    say(editing ? 'Geändert' : 'Gespeichert'); reset();
+    say(editing ? 'Geändert' : 'Gespeichert'); leave();
   };
   const drop = (e: M.Exp) => { edit(p.id, (y) => G.dropExp(y, of, e.id)); setLost(e); window.setTimeout(() => setLost(null), 2000); if (editing?.id === e.id) reset(); };
   return (
@@ -111,7 +114,7 @@ export function ExpPart(props: { profile: D.Profile; of: string; today: string; 
       <h4>{props.label ?? 'Meine Erfahrung'}</h4>
       {l.length > 0 && <ul className="rows" data-fb="Erfahrungen">{l.map((e) => (
         <li key={e.id} className="row good__row">
-          <button type="button" data-fb="Erfahrung ändern" onClick={() => { setEditing(e); setDay(e.day); setText(e.text); setHelp(e.help ?? ''); }} aria-label={`Erfahrung vom ${short(e.day)} ändern`}>
+          <button type="button" data-fb="Erfahrung ändern" data-exp={e.id} onClick={() => { setEditing(e); setDay(e.day); setText(e.text); setHelp(e.help ?? ''); focusSoon(`textarea[id="${uid}-x"]`); }} aria-label={`Erfahrung vom ${short(e.day)} ändern`}>
             <span className="row__what"><b>{short(e.day)}</b><small>{e.text}{helpName(e.help) ? ` – ${helpName(e.help)}` : ''}</small></span>
           </button>
           <button type="button" className="btn" aria-label={`Erfahrung vom ${short(e.day)} löschen`} onClick={() => drop(e)}><Icon name="trash" size={16} /></button>
@@ -122,7 +125,7 @@ export function ExpPart(props: { profile: D.Profile; of: string; today: string; 
         <label className="field" htmlFor={`${uid}-x`}>Was war, und was hat es mit dir gemacht?<textarea id={`${uid}-x`} rows={3} value={text} placeholder="in deinen Worten, z. B. „Abends Kamillentee, danach ruhiger eingeschlafen“" onChange={(e) => setText(e.target.value)} /></label>
         <fieldset className="chips"><legend>Wie war es? (freiwillig)</legend>{G.HELP.map((h) => <button key={h.id} type="button" className="chip" aria-pressed={help === h.id} onClick={() => setHelp(help === h.id ? '' : h.id)}>{h.name}</button>)}</fieldset>
         <div className="consent__more">
-          {editing && <button type="button" className="btn" onClick={reset}>Abbrechen</button>}
+          {editing && <button type="button" className="btn" onClick={leave}>Abbrechen</button>}
           <button type="button" className="btn" disabled={!text.trim()} onClick={save}><Icon name="check" size={16} /> {editing ? 'Änderung speichern' : 'Erfahrung speichern'}</button>
         </div>
         {note && <p className="took" role="status"><Icon name="check" size={18} /> {note}</p>}

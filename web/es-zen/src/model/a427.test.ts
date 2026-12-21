@@ -43,7 +43,7 @@ describe('A427 Kachel-Menü für feste Kacheln', () => {
     expect(oftenUi).not.toMatch(/className="often-tab"/);
     expect(oftenUi).toMatch(/export function OftenButton/);
     expect(app).not.toMatch(/<OftenTab/);
-    expect(app).toMatch(/<section className="pad__body" aria-label="Eintragen">\s*<OftenButton/);
+    expect(app).toMatch(/<div className="arearow">\s*<ModeDial bare label="Was möchtest du eintragen\?"[^>]*>\s*<OftenButton/); // A434: neben dem Rad
     expect(sheetUi).toMatch(/querySelector\('\.pad__head--main'\)\?\.getBoundingClientRect\(\)\.bottom/);
     expect(sheetUi).toMatch(/setProperty\('--top'/);
     const t = G.TOPICS.find((x) => x.id === 'al-often')!;

@@ -14,7 +14,7 @@ import { bookTables } from '../model/table';
 import { BookLook } from './BookLook';
 import { FileButton, PdfButton, tableFile } from './PdfButton';
 import { InkView, ScribbleSheet } from './Scribble';
-import { Chips, Choices, Sheet } from './Sheet';
+import { Chips, Choices, Sheet, forgetFocus, rememberFocus } from './Sheet';
 import { ModeDial, Wheel } from './Wheel';
 
 export type Win = { k: 'page'; page: B.Page } | { k: 'book'; id: string } | { k: 'look'; id: string; /** Eintrag, der gerade darüber offen ist */ page?: B.Page } | { k: 'build'; id: string } | { k: 'tpl' } | { k: 'rules' } | /** A421: Fragebögen */ { k: 'mind'; form?: MindId } | null;
@@ -96,7 +96,7 @@ export function Workbooks(props: { state: D.State; profile: D.Profile; today: st
 // ================================================================ Fenster
 export function BookWindows(props: { state: D.State; profile: D.Profile; today: string; win: Win; set: (w: Win) => void; onGone: () => void }) {
   const { win, set, profile, today } = props;
-  const close = () => set(null);
+  const close = () => { forgetFocus(); set(null); };
   if (!win) return null;
   if (win.k === 'page') return <PageSheet key={win.page.id} profile={profile} page={win.page} today={today} onClose={close} onOpen={(page) => set({ k: 'page', page })} onGone={() => { close(); props.onGone(); }} />;
   if (win.k === 'tpl') return <TemplateSheet profile={profile} onClose={close} onTaken={(id) => set({ k: 'book', id })} />;
@@ -121,10 +121,10 @@ function BookSheet(props: { profile: D.Profile; book: B.Book; today: string; onC
     <Sheet place="Workbook" title={b.name} sub={entries(all.length)} onClose={props.onClose}>
       {b.about && <p className="hint hint--left">{b.about}</p>}
       <button type="button" className="go" data-first="" onClick={() => props.set({ k: 'page', page: blankPage(b.id) })}>Neuer Eintrag</button>
-      {all.length > 0 && <button type="button" className="btn btn--wide" onClick={() => props.set({ k: 'look', id: b.id })}><Icon name="spread" size={18} /> <span>Überblick über alle Einträge<small className="soft">Alles auf einer Seite lesen, nach Fragen oder nach Einträgen</small></span></button>}
+      {all.length > 0 && <button type="button" className="btn btn--wide" onClick={() => { rememberFocus(); props.set({ k: 'look', id: b.id }); }}><Icon name="spread" size={18} /> <span>Überblick über alle Einträge<small className="soft">Alles auf einer Seite lesen, nach Fragen oder nach Einträgen</small></span></button>}
       {B.STATUS.map((s) => { const l = all.filter((x) => x.status === s.id); return l.length > 0 && <section key={s.id} aria-label={s.name}><h3>{s.name} ({l.length})</h3><ul className="rows">{l.map((x) => <li key={x.id} className="row"><PageRow noBook profile={p} page={x} today={props.today} onOpen={() => props.set({ k: 'page', page: x })} /></li>)}</ul></section>; })}
       <h3>Dieses Workbook</h3>
-      <button type="button" className="btn btn--wide" onClick={() => props.set({ k: 'build', id: b.id })}><Icon name="rename" size={18} /> Name, Teile und Fragen ändern</button>
+      <button type="button" className="btn btn--wide" onClick={() => { rememberFocus(); /* A434: Zurück führt auf diesen Knopf */ props.set({ k: 'build', id: b.id }); }}><Icon name="rename" size={18} /> Name, Teile und Fragen ändern</button>
       <button type="button" className="btn btn--wide" onClick={() => { const c = B.copyBook(b, B.freeName(p, b.name)); update((s) => D.editProfile(s, p.id, (x) => B.putBook(x, c))); props.set({ k: 'build', id: c.id }); }}><Icon name="copy" size={18} /> Kopieren – nur die Fragen, ohne Einträge</button>
       {all.length > 0 && <PdfButton label={`Alle Einträge als PDF (${all.length})`} make={(m) => m.pagesPdf(p, B.inOrder(all), b.name)} />}
       {all.length > 0 && <FileButton label="Als Tabelle für Excel" hint="Je Eintrag eine Zeile, je Frage eine Spalte" icon="table" what="Tabelle" make={async () => tableFile(bookTables(p, b), `ES-zen_${D.dayKey(new Date())}`)} />}

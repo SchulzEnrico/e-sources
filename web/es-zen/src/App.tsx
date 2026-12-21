@@ -220,7 +220,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
   const [area, setArea] = useState<Area>('essen');
   const cat: Cat = area === 'koerper' || area === 'arbeit' || area === 'gewohnheit' || area === 'medikamente' ? 'bewegung' : area; const setCat = (c: Cat) => setArea(c);
   const [vGone, setVGone] = useState<V.Vital | null>(null); const vT = useRef(0); useEffect(() => () => window.clearTimeout(vT.current), []);
-  const [hGone, setHGone] = useState<H.Habit | null>(null); const hT = useRef(0); const [wiped, setWiped] = useState(''); useEffect(() => () => window.clearTimeout(hT.current), []);
+  const [hGone, setHGone] = useState<H.Habit | null>(null); const hT = useRef(0); const [wiped, setWiped] = useState(''); const wipeT = useRef(0); useEffect(() => () => window.clearTimeout(wipeT.current), []); useEffect(() => () => window.clearTimeout(hT.current), []);
   const [oGone, setOGone] = useState<Once | null>(null); const oT = useRef(0); useEffect(() => () => window.clearTimeout(oT.current), []);
   const [wGone, setWGone] = useState<W.Shift | null>(null); const wT = useRef(0); useEffect(() => () => window.clearTimeout(wT.current), []);
   const [open, setOpen] = useState<Open>(null);
@@ -392,8 +392,11 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       <AimBoard small state={state} profile={profile} day={day} today={today} />
       <div className="cols">
         <section className="pad__body" aria-label="Eintragen">
-          <OftenButton open={open?.kind === 'often'} onOpen={() => { setOftenRet(null); setOpen({ kind: 'often' }); }} />
-          <ModeDial bare label="Was möchtest du eintragen?" options={AREAS} value={area} onChange={setArea} />
+          {/* A434 (Enrico 21.12. 07:09 „Oft genutzt soll rechts neben das Scrollrad“) */}
+          <div className="arearow">
+            <ModeDial bare label="Was möchtest du eintragen?" options={AREAS} value={area} onChange={setArea} />
+            <OftenButton open={open?.kind === 'often'} onOpen={() => { setOftenRet(null); setOpen({ kind: 'often' }); }} />
+          </div>
           {SOLL_AT[area] && <SollRow small state={state} profile={profile} ids={SOLL_AT[area]!} days={[day]} today={today} more={area === 'essen' ? <CalcButton fb="Nährwerte berechnen (Eintragen)" onClick={() => setOpen({ kind: 'calc', from: 'card' })} /> : undefined} />}
           {area === 'arbeit' ? <WorkTiles profile={profile} day={day} today={today} onWork={() => setOpen({ kind: 'work' })} onSleep={() => setOpen({ kind: 'entry', tile: SLEEP_TILE })} onSetup={() => setOpen({ kind: 'tips' })} onMenu={(key) => setOpen({ kind: 'fixmenu', key })} /> : area === 'koerper' ? <BodyTiles profile={profile} today={today} day={day} onSetup={() => setOpen({ kind: 'body' })} onArzt={() => setOpen({ kind: 'arzt' })} onScan={() => setOpen({ kind: 'vitscan' })} onHealth={() => setOpen({ kind: 'vitscan', health: true })} onOpen={(k) => setOpen(k === 'gewicht' ? { kind: 'weight' } : { kind: 'vital', of: k })} onMenu={(k) => setOpen({ kind: 'fixmenu', key: `v:${k}` })} /> : area === 'medikamente' ? <MedTiles state={state} profile={profile} day={day} today={today} onOnce={(seed) => setOpen({ kind: 'once', seed })} onPlan={() => setOpen({ kind: 'arzt' })} onPrivacy={() => setOpen({ kind: 'privacy' })} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} /> : area === 'gewohnheit' ? (H.agreed(profile)
             ? <HabitTiles profile={profile} onOpen={(tile) => setOpen({ kind: 'habit', tile })} onSetup={() => setOpen({ kind: 'habits' })} onHelp={() => setOpen({ kind: 'help' })} onTests={() => setOpen({ kind: 'tests' })} />
@@ -495,7 +498,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       {open?.kind === 'vital' && <VitalSheet profile={profile} kind={open.of} vital={open.vital} day={day} today={today} onClose={close} onSaved={savedTo} onDeleted={(v) => { close(); setVGone(v); window.clearTimeout(vT.current); vT.current = window.setTimeout(() => setVGone(null), 2000); }} />}
       {open?.kind === 'habit' && <HabitSheet state={state} profile={profile} tile={open.tile} habit={open.habit} day={day} today={today} onClose={close} onSaved={savedTo} onDeleted={(h) => { close(); setHGone(h); window.clearTimeout(hT.current); hT.current = window.setTimeout(() => setHGone(null), 2000); }} />}
       {open?.kind === 'tests' && <ScreenSheet profile={profile} today={today} start={open.start} onHelp={() => { rememberFocus(); setOpen({ kind: 'help', from: 'tests' }); }} onClose={close} />}
-      {open?.kind === 'habits' && <HabitSetup profile={profile} onClose={close} onPrivacy={() => { rememberFocus(); setOpen({ kind: 'privacy', from: 'habits' }); }} onWiped={(how) => { close(); setHGone(null); setWiped(WIPED[how]); focusSoon('.consent[aria-label="Einwilligung für den Bereich Gewohnheiten"] > h3'); }} />}
+      {open?.kind === 'habits' && <HabitSetup profile={profile} onClose={close} onPrivacy={() => { rememberFocus(); setOpen({ kind: 'privacy', from: 'habits' }); }} onWiped={(how) => { close(); setHGone(null); setWiped(WIPED[how]); focusSoon('.consent[aria-label="Einwilligung für den Bereich Gewohnheiten"] > h3'); window.clearTimeout(wipeT.current); if (how !== 'later') wipeT.current = window.setTimeout(() => setWiped(''), 2000); /* A434: nur „GitHub nicht erreichbar“ bleibt stehen */ }} />}
       {open?.kind === 'privacy' && <PrivacySheet onClose={close} onBack={open.from ? () => setOpen({ kind: open.from! }) : undefined} />}
       {open?.kind === 'train' && <TrainSheet profile={profile} day={day} today={today} session={open.session} view={open.view} onClose={close} onPage={(plan) => { close(); if (plan) setTrainPlan(plan); if (main !== 'train') goMain('train'); }} onSaved={savedTo} />}
       {open?.kind === 'work' && <WorkSheet profile={profile} shift={open.shift} day={day} today={today} onClose={close} onSaved={savedTo} onDeleted={(w) => { close(); setWGone(w); window.clearTimeout(wT.current); wT.current = window.setTimeout(() => setWGone(null), 2000); }} />}

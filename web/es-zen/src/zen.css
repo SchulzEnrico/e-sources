@@ -426,7 +426,7 @@ html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 .soll__pic { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; } .soll__pic svg:not(.icon) { position: absolute; inset: 0; transform: rotate(-90deg); }
 .soll__pic > b { font-size: 18px; font-weight: 800; color: var(--amber); }
 /* A423: Knopf im Ring-Raster (Nährwerte berechnen) – gleiche Form wie ein Ring, gefüllt in Akzentfarbe */
-.soll.soll--go { background: rgb(var(--accent-rgb)); border-color: rgb(var(--accent-rgb)); color: var(--on-accent); } .soll--go .soll__text b, .soll--go .soll__text small, .soll--go .icon { color: var(--on-accent); } .soll--go:hover { filter: brightness(1.08); }
+.soll.soll--go { background: var(--go); border-color: var(--go); color: var(--on-go); } .soll--go .soll__text b, .soll--go .soll__text small, .soll--go .icon { color: var(--on-go); } .soll--go:hover { filter: brightness(1.08); }
 .soll--free .soll__track--free { stroke-dasharray: 8 8; } .soll--free .soll__pic { color: var(--muted); }
 .soll circle { fill: none; } .soll__track { stroke: rgba(var(--tint), 0.13); stroke-width: 11; } .soll__arc { stroke: var(--c); stroke-width: 11; stroke-linecap: round; opacity: 0.55; } .soll__more { stroke: var(--c); stroke-width: 4; stroke-linecap: round; }
 .soll:is(.is-geschafft, .is-darueber) .soll__arc { opacity: 1; } .soll:is(.is-geschafft, .is-darueber) .soll__pic { color: var(--c); }
@@ -798,7 +798,13 @@ select option { background-color: var(--well-b); color: var(--text); }
 
 /* A425 (Doc A424b O1–O12): „Oft genutzt“ – Reiter am rechten Rand, Fenster an der Seite */
 /* A427: „Oft genutzt“ als Knopf oben auf „Eintragen“ (Reiter entfällt), Fenster beginnt unter dem Kopf der App (`--top` aus `Sheet`) – Kopf bleibt sichtbar, X erreichbar, nie unter der Statusleiste */
-.often-open { width: 100%; margin-bottom: 12px; border-color: rgba(var(--accent-rgb), 0.55); }
+/* A434 (Enrico 21.12. 07:09): „Oft genutzt“ klein und gefüllt rechts neben dem Bereichs-Rad; Orange der Ringe (`--go`) statt Akzentfarbe – bei „Silber“ war es weiß */
+:root { --go: #d95926; --on-go: #0c0c0f; } [data-theme='light'] { --go: #c94f12; --on-go: #fff; }
+.arearow { display: flex; align-items: center; justify-content: center; gap: 10px; } .arearow > .dial { flex: 0 1 260px; min-width: 0; margin: 0; } .arearow .dial__glass { width: 100%; }
+.often-open { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 14px; border: 1px solid var(--go); border-radius: 999px; background: var(--go); color: var(--on-go); font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; cursor: pointer; } .often-open .icon { color: var(--on-go); } .often-open:hover { filter: brightness(1.08); }
+@media (max-width: 480px) { .arearow { gap: 8px; } .arearow > .dial { flex: 1 1 0; } .arearow .dial .dial__item { padding: 0 26px 0 8px; font-size: 15px; } .often-open { padding: 4px 11px; gap: 4px; font-size: 14px; } } /* „Arbeit und Erholung“ ganz lesbar */
+@media (max-width: 360px) { .arearow { flex-wrap: wrap; } .arearow > .dial { flex: 1 1 100%; } }
+@media (forced-colors: active) { .often-open { border-color: ButtonText; } }
 .sheet--side { width: min(440px, 100%); height: calc(100dvh - var(--top, 0px)); max-height: calc(100dvh - var(--top, 0px)); margin: var(--top, 0px) 0 0 auto; }
 .sheet--side::backdrop { background: linear-gradient(transparent var(--top, 0px), rgba(0, 0, 0, 0.62) var(--top, 0px)); }
 .sheet--side .sheet__in { height: 100%; max-height: 100%; border-radius: 24px 0 0 0; border-right: 0; }

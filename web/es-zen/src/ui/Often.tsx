@@ -20,11 +20,12 @@ export const OFTEN_KEY = 'KeyO';
 /**
  * O2, A427 (Enrico 20.12. 19:26 „Der Reiter da an der Seite gefällt mir nicht. Er macht auch das Fenster kleiner. mach mal irgendwo auf den Startbildschirm einen neuen Button“):
  * Knopf oben auf der Seite „Eintragen“ statt Reiter am Rand; Alt/⌥+O öffnet weiter von überall. `id="often-tab"` bleibt Rückweg für den Fokus.
+ * A434 (Enrico 21.12. 07:09 „viel zu groß und auch viel zu unauffällig … rechts neben das Scrollrad“): klein, gefüllt im Orange der Ringe, neben dem Bereichs-Rad.
  */
 export function OftenButton(props: { open: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className="add often-open" id="often-tab" data-fb="Knopf Oft genutzt" aria-haspopup="dialog" aria-expanded={props.open} title="Oft genutzt (Alt/⌥+O)" onClick={props.onOpen}>
-      <Icon name="pin" size={22} /><span><b>Oft genutzt</b><small>Angeheftetes, Häufiges und der Medikamenten-Plan mit einem Tippen</small></span>
+    <button type="button" className="often-open" id="often-tab" data-fb="Knopf Oft genutzt" aria-haspopup="dialog" aria-expanded={props.open} title="Oft genutzt: Angeheftetes, Häufiges und der Medikamenten-Plan (Alt/⌥+O)" onClick={props.onOpen}>
+      <Icon name="pin" size={18} /><span>Oft genutzt</span>
     </button>
   );
 }

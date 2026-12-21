@@ -33,7 +33,7 @@ describe('A433 Fokus-Netz', () => {
   });
   it('läuft ab dem Start, greift nur bei wirklich verlorenem Fokus und lässt bewusstes Wegklicken in Ruhe', () => {
     expect(main).toMatch(/watchFocus\(\);/);
-    expect(keep).toMatch(/if \(!last \|\| alive\(last\) \|\| !lost\(\)\) return/);
+    expect(keep).toMatch(/if \(!last \|\| alive\(last\) \|\| !\(lost\(\) \|\| document\.activeElement === last\.el\)\) return/);
     expect(keep).toMatch(/lost\(\) && alive\(was\)\) last = null/);
     expect(keep).toMatch(/if \(keys\) to\.scrollIntoView/);
   });

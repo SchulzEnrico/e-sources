@@ -45,11 +45,11 @@ export function ScreenSheet(props: { profile: D.Profile; today: string; start?: 
     </Sheet>
   );
   return (
-    <Sheet title={title} place="Fragebögen" sub={at ? T.bogenOf(at.id).about : 'Selbst einschätzen, so oft du magst'} onClose={props.onClose} onBack={back}
+    <Sheet title={title} place="Fragebögen" view={res ? (res.old ? 'alt' : 'ergebnis') : at ? 'bogen' : 'liste'} sub={at ? T.bogenOf(at.id).about : 'Selbst einschätzen, so oft du magst'} onClose={props.onClose} onBack={back}
       foot={res && !res.old ? <button type="button" className="go" aria-disabled={saved} onClick={() => { if (saved) return; edit((x) => T.putTest(x, res.t)); setSaved(true); }}>{saved ? 'Gemerkt ✓' : 'Ergebnis merken'}</button> : undefined}>
       {res ? (
         <>
-          <h3 tabIndex={-1} ref={(e) => e?.focus({ preventScroll: true })}>{T.testName(res.t)}{res.old ? `, ${D.dayName(res.t.day, today)}` : ': dein Ergebnis'}</h3>
+          <h3 tabIndex={-1} data-view-start>{T.testName(res.t)}{res.old ? `, ${D.dayName(res.t.day, today)}` : ': dein Ergebnis'}</h3>
           <Verdict t={res.t} />
           {!res.old && <p className="hint hint--left">Gemerkt werden nur der Tag und die Punkte, nie deine Antworten. Schließt du das Fenster ohne „Merken“, ist alles weg.</p>}
           {res.answers && <PdfButton label="Ausgefüllt als PDF" hint="Mit deinen Antworten, zum Mitnehmen. Nicht verschlüsselt." make={(m) => m.auditPdf({ name: p.name, day: res.t.day, answers: res.answers })} />}

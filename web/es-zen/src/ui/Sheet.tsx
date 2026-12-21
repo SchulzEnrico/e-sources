@@ -19,10 +19,22 @@ export function rememberFocus(): void {
 }
 export function forgetFocus(): void { backAt.clear(); }
 
-export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; /** breiter, zum Lesen am Rechner */ wide?: boolean; /** A425: Fenster am rechten Rand („Oft genutzt“), auf dem Handy volle Breite */ side?: boolean; /** Knopf im Kopf vor Fragezeichen und Feedback (A377, z. B. „Als Gast“ im Menü) */ head?: ReactNode; children: ReactNode }) {
+export function Sheet(props: { title: string; sub?: string; onClose: () => void; onBack?: () => void; foot?: ReactNode; /** Name fürs Feedback, ohne Inhalte */ place?: string; /** A434: wechselt die Ansicht im selben Fenster (Liste → Bogen → Ergebnis), führt Zurück auf den Knopf, aus dem man kam */ view?: string; own?: boolean; /** ohne Fragezeichen: das Hilfe-Fenster selbst */ plain?: boolean; /** breiter, zum Lesen am Rechner */ wide?: boolean; /** A425: Fenster am rechten Rand („Oft genutzt“), auf dem Handy volle Breite */ side?: boolean; /** Knopf im Kopf vor Fragezeichen und Feedback (A377, z. B. „Als Gast“ im Menü) */ head?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const down = useRef(false);
+  // A434 (Lehre 296/300): Ansichten im selben Fenster. `trail` = Weg hierher mit dem Knopf, der weiterführte; neue Ansicht → `[data-view-start]` oder der Titel
+  const seen = useRef(props.view); const trail = useRef<{ view: string; label: string }[]>([]); const hit = useRef('');
+  useLayoutEffect(() => {
+    const was = seen.current; const now = props.view; if (was === now) return;
+    seen.current = now; const label = hit.current; hit.current = ''; if (!was || !now) { trail.current = []; return; }
+    const d = ref.current!; const at = trail.current.findIndex((x) => x.view === now); const want = at >= 0 ? trail.current[at]!.label : '';
+    if (at >= 0) trail.current.length = at; else trail.current.push({ view: was, label });
+    const back = want ? [...d.querySelectorAll<HTMLElement>('.sheet__body button, .sheet__foot button')].find((e) => labelOf(e) === want) : undefined;
+    const to = back ?? d.querySelector<HTMLElement>('[data-view-start]') ?? d.querySelector<HTMLElement>('h2')!;
+    if (to.tabIndex < 0) to.tabIndex = -1;
+    to.focus({ preventScroll: true }); if (back) back.scrollIntoView({ block: 'nearest' }); else d.querySelector('.sheet__body')?.scrollTo?.({ top: 0 });
+  }, [props.view]);
   useLayoutEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
@@ -46,6 +58,7 @@ export function Sheet(props: { title: string; sub?: string; onClose: () => void;
       aria-labelledby={id}
       onCancel={(e) => { if (e.target !== ref.current) return; e.preventDefault(); (props.onBack ?? props.onClose)(); }}
       onPointerDown={(e) => { down.current = e.target === ref.current; }}
+      onClickCapture={(e) => { const b = props.view ? (e.target as Element).closest?.('.sheet__body button, .sheet__foot button') : null; if (b) hit.current = labelOf(b); }}
       onClick={(e) => { if (e.target === ref.current && down.current) props.onClose(); }}
     >
       <div className="sheet__in">

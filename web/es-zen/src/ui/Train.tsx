@@ -12,6 +12,7 @@ import { de, range } from '../model/units';
 import { bell } from './CalmTimer';
 import { shareOrDownload } from './out';
 import { ApplyChanges, focusApply } from './Apply';
+import { focusSoon } from './focusSoon';
 import { Chips, Sheet } from './Sheet';
 import { useAwake } from './useAwake';
 import { isGuest } from '../model/keep';
@@ -128,7 +129,7 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
     // A410: Entwurf = gespeicherter Stand – sonst blieb der Knopf nach „Plan geändert ✓“ rot und „Fertig“ meldete „Noch nicht übernommen“
     const saved = T.planOf(current().profiles.find((y) => y.id === p.id) ?? p, plan.id); if (saved) setDraft(saved); return renamed && n ? `Plan geändert ✓ – neuer Name auch in ${n === 1 ? '1 Training' : `${n} Trainings`}` : 'Plan geändert ✓'; };
   const done = () => { if (differs) { setWarn(true); focusApply(); return; } props.onBack(); };
-  const replace = (e: T.Exercise) => { const n = swapName.trim(); if (!n || n === e.name) return; put(T.replaceEx(p, plan, e.id, n, D.dayKey(new Date()))); setSwapAt(''); setSwapName(''); say(`„${e.name}“ ersetzt durch „${n}“`); };
+  const replace = (e: T.Exercise) => { const n = swapName.trim(); if (!n || n === e.name) return; const next = T.replaceEx(p, plan, e.id, n, D.dayKey(new Date())); put(next); const nu = next.ex.find((x) => !plan.ex.some((y) => y.id === x.id)); if (nu) focusSoon(`[id="ex-${nu.id}"] summary`); /* A434: vorher auf body */ setSwapAt(''); setSwapName(''); say(`„${e.name}“ ersetzt durch „${n}“`); };
   const setEx = (id: string, f: (e: T.Exercise) => T.Exercise) => put({ ...plan, ex: plan.ex.map((e) => (e.id === id ? f(e) : e)) });
   const say = (t: string) => { setSaid(t); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(''), 2000); };
   const move = (id: string, to: number) => put(T.moveEx(plan, id, to, T.homeGroup(stored, id)));
@@ -187,7 +188,7 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
                 <button type="submit" className="btn" aria-disabled={!swapName.trim() || swapName.trim() === e.name}><Icon name="sync" size={18} /> Ersetzen</button> <button type="button" className="link" onClick={() => { setSwapAt(''); setSwapName(''); }}>Abbrechen</button>
                 <p className="hint hint--left">Die neue Übung steht an derselben Stelle, mit Zählart und Feldern. Die Werte der alten bleiben getrennt stehen, weil sie nicht vergleichbar sind.</p>
               </form> : <button type="button" className="link" onClick={() => { setSwapAt(e.id); setSwapName(''); }}>Übung ersetzen</button>}
-              <button type="button" className="link" onClick={() => { put(T.dropExIn(p, plan, e.id)); say(`„${e.name}“ ${T.tableOf(p, plan.id, 1e6).rows.some((r) => r.ex === e.id && r.cells.some(Boolean)) ? 'ausgeblendet' : 'entfernt'}`); }}>Übung entfernen</button>
+              <button type="button" className="link" onClick={() => { const by = shown[i + 1] ?? shown[i - 1]; if (by) focusSoon(`[id="ex-${by.id}"] summary`); /* A434: weiter bei der Nachbarübung */ put(T.dropExIn(p, plan, e.id)); say(`„${e.name}“ ${T.tableOf(p, plan.id, 1e6).rows.some((r) => r.ex === e.id && r.cells.some(Boolean)) ? 'ausgeblendet' : 'entfernt'}`); }}>Übung entfernen</button>
             </details>
           </li>
         ))}

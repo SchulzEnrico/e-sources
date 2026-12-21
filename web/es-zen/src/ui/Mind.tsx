@@ -96,12 +96,12 @@ export function MindSheet(props: { profile: D.Profile; today: string; start?: Mi
     </Sheet>
   );
   if (ask) { const f = Mi.formOf(ask); return (
-    <Sheet place="Fragebogen ausfüllen" title={f.name} sub={`${f.long} · etwa ${f.minutes} ${f.minutes === 1 ? 'Minute' : 'Minuten'}`} onClose={props.onClose} onBack={() => setAsk(null)}>
+    <Sheet place="Fragebogen ausfüllen" view={ask} title={f.name} sub={`${f.long} · etwa ${f.minutes} ${f.minutes === 1 ? 'Minute' : 'Minuten'}`} onClose={props.onClose} onBack={() => setAsk(null)}>
       <Ask key={ask} profile={p} form={f} today={props.today} onBack={() => setAsk(null)} onPlan={props.onPlan} onDone={(t) => { setDone(t); setAsk(null); edit(p.id, (x) => Mi.markAsked(x, props.today)); }} />
     </Sheet>); }
   const nudge = p.mind?.nudge?.on ?? false;
   return (
-    <Sheet place="Fragebögen Befinden" title="Fragebögen" sub="Wohlbefinden, Niedergeschlagenheit und Angst" onClose={props.onClose}>
+    <Sheet place="Fragebögen Befinden" title="Fragebögen" sub="Wohlbefinden, Niedergeschlagenheit und Angst" view="liste" onClose={props.onClose}>
       {done && <Result profile={p} t={done} onNext={(id) => { setDone(null); setAsk(id); }} onPlan={props.onPlan} />}
       <h3 className={done ? undefined : 'first'} data-mind-start>Zum Einstieg</h3>
       <div className="adds" role="group" aria-label="Zum Einstieg">{(['who5', 'kurz'] as const).map((id) => { const f = Mi.formOf(id); return <button key={id} type="button" className="add" onClick={() => { setDone(null); setAsk(id); }}><Icon name="rename" size={20} /><span><b>{f.name}</b><small>{f.long}, etwa {f.minutes} Minute</small></span></button>; })}</div>

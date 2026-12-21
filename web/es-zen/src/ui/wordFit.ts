@@ -31,12 +31,15 @@ export const LEAST = 0.82;
 const put = (g: HTMLElement, k: string, v: string) => { if (g.style.getPropertyValue(k) === v) return; if (v) g.style.setProperty(k, v); else g.style.removeProperty(k); };
 const last = new WeakMap<Element, string>();
 export function fitWords(force = false): void {
-  for (const g of document.querySelectorAll<HTMLElement>(GRIDS)) {
-    const sig = `${g.clientWidth}|${g.className}|${g.textContent}`; if (!g.clientWidth || (!force && last.get(g) === sig)) continue; last.set(g, sig);
-    put(g, '--fit', ''); const l = [...g.querySelectorAll<HTMLElement>('.tile, .chip, .dial__all button')].map((e) => ({ e, ...needOf(e) })).filter((x) => x.text);
-    const least = l.reduce((a, x) => Math.max(a, x.text * LEAST + x.rest), 0); put(g, '--word', least ? `${Math.ceil(least)}px` : '');
-    if (getComputedStyle(g).display !== 'grid') continue;
-    const fit = l.reduce((a, x) => Math.min(a, (x.e.offsetWidth - x.rest) / x.text), 1); if (fit < 1) put(g, '--fit', String(Math.max(LEAST, Math.floor(fit * 100) / 100)));
+  // A443: Raster gleicher Art direkt nebeneinander („Mittel aus deinem Plan“ und „Deine Kacheln“) rechnen gemeinsam – sonst stehen dieselben Kacheln in zwei Größen untereinander
+  const sets = new Map<Element, Map<string, HTMLElement[]>>();
+  for (const g of document.querySelectorAll<HTMLElement>(GRIDS)) { if (!g.clientWidth) continue; const at = g.classList.contains('tiles') ? g.parentElement! : g; const by = sets.get(at) ?? new Map<string, HTMLElement[]>(); by.set(g.className, [...(by.get(g.className) ?? []), g]); sets.set(at, by); }
+  for (const by of sets.values()) for (const set of by.values()) {
+    const sig = set.map((g) => `${g.clientWidth}|${g.className}|${g.textContent}`).join('¦'); if (!force && set.every((g) => last.get(g) === sig)) continue; for (const g of set) { last.set(g, sig); put(g, '--fit', ''); }
+    const l = set.flatMap((g) => [...g.querySelectorAll<HTMLElement>('.tile, .chip, .dial__all button')]).map((e) => ({ e, ...needOf(e) })).filter((x) => x.text);
+    const least = l.reduce((a, x) => Math.max(a, x.text * LEAST + x.rest), 0); for (const g of set) put(g, '--word', least ? `${Math.ceil(least)}px` : '');
+    if (getComputedStyle(set[0]!).display !== 'grid') continue;
+    const fit = l.reduce((a, x) => Math.min(a, (x.e.offsetWidth - x.rest) / x.text), 1); if (fit < 1) for (const g of set) put(g, '--fit', String(Math.max(LEAST, Math.floor(fit * 100) / 100)));
   }
   for (const h of document.querySelectorAll<HTMLElement>(TITLES)) {
     const sig = `${h.clientWidth}|${h.textContent}`; if (!h.clientWidth || (!force && last.get(h) === sig)) continue; h.style.fontSize = ''; const c = getComputedStyle(h); const need = longest(h.textContent ?? '', (x) => measure(x, fontOf(c)));

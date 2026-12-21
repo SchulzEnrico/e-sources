@@ -44,7 +44,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .logo img { display: block; height: 36px; width: 36px; } /* A411: im Kopf nur das Symbol Z (wie das E bei E-Sources) */
 .logo__light, :root[data-theme='light'] .logo__dark { display: none !important; } :root[data-theme='light'] .logo__light { display: block !important; }
 .who { max-width: 60%; }
-.who__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who__name { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; max-height: 1.4em; text-align: left; } /* A443: Passt der ganze Name nicht, stehen nur die Wörter da, die ganz hineinpassen – kein „Prüfun…“ */
 .days { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 6px; }
 .days__now { text-align: center; }
 .days__pick { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }

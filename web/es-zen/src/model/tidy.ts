@@ -76,6 +76,8 @@ export function toTile(s: Foods, e: Entry, t: Tile, dish: boolean): Entry | null
 }
 /** A442: „Kaffee, schwarz“ aus der Liste, die Kachel heißt heute „Kaffee mit Oatly“ und bringt die Milch mit – an dem Tag steht aber nichts unter „Dazu“. Das kann wirklich schwarzer Kaffee gewesen sein, also fragen */
 const bare = (e: Entry, t: Tile | undefined): boolean => !!t?.use?.adds?.length && !e.adds?.length && !!e.ref && e.ref === t.ref && !!poolById(e.ref) && low(e.name) !== low(t.name);
+/** A443: Umgekehrt steht hier schon der Name der Kachel („Kaffee mit Oatly“), aber nichts unter „Dazu“. So hat A441 schwarzen Kaffee hinterlassen (ohne Rückfrage umbenannt); Name und Nährwerte passen nicht zusammen. Welcher es war, weiß nur, wer ihn getrunken hat */
+const hollow = (e: Entry, t: Tile | undefined): boolean => !!t?.use?.adds?.length && !e.adds?.length && !!e.ref && e.ref === t.ref && low(e.name) === low(t.name) && !!poolById(e.ref) && low(poolById(e.ref)!.name) !== low(t.name);
 const entryKey = (e: Entry): string => `e|${e.cat}|${e.ref ?? ''}|${low(e.name)}`;
 const goalOfTile = (t: Tile): Goal => ({ key: `t:${t.id}`, name: t.name });
 const AREA: Record<string, string> = { essen: 'Essen', trinken: 'Trinken', bewegung: 'Bewegung' };
@@ -87,7 +89,8 @@ function entryRows(s: Foods, p: Profile): Row[] {
     const e = l[0]!; const goals = p.tiles.filter((t) => t.cat === e.cat); const t = ownTile(s, p, e); const base = { key, name: e.name, area: AREA[e.cat]!, goals: goals.map(goalOfTile) };
     if (!t) { const b = best(goals, e.name, (x) => x.name); out.push({ ...base, kind: 'entry', days: dayList(l), ...(b ? { to: goalOfTile(b), ...weak(e.name, b.name) } : {}) }); continue; }
     const pure = l.filter((x) => bare(x, t)); if (pure.length) out.push({ ...base, key: `p|${key}`, kind: 'entry', days: dayList(pure), to: goalOfTile(t), goals: [goalOfTile(t)], note: `An ${dayList(pure).length === 1 ? 'diesem Tag' : 'diesen Tagen'} steht nichts unter „Dazu“. Ja heißt: ${t.use!.adds!.map((a) => a.name).join(', ')} war auch da dabei.` });
-    const diff = l.filter((x) => { if (bare(x, t)) return false; const q = toTile(s, x, t, false); return q && !same(q, x); }); if (diff.length) out.push({ ...base, kind: 'entry', days: dayList(diff), to: goalOfTile(t), sure: true });
+    const empty = l.filter((x) => hollow(x, t)); if (empty.length) { const plain: Goal = { key: `o:${e.ref}`, name: poolById(e.ref)!.name }; const n = t.use!.adds!.map((a) => a.name).join(', '); out.push({ ...base, key: `q|${key}`, kind: 'entry', days: dayList(empty), to: plain, goals: [plain, goalOfTile(t)], note: `An ${dayList(empty).length === 1 ? 'diesem Tag' : 'diesen Tagen'} heißt der Eintrag „${t.name}“, aber unter „Dazu“ steht nichts. War es „${plain.name}“, dann tippe auf „Anpassen“. War ${n} dabei, wähle vorher „${t.name}“ – dann kommt es dazu.` }); }
+    const diff = l.filter((x) => { if (bare(x, t) || hollow(x, t)) return false; const q = toTile(s, x, t, false); return q && !same(q, x); }); if (diff.length) out.push({ ...base, kind: 'entry', days: dayList(diff), to: goalOfTile(t), sure: true });
     const f = s.foods.find((x) => x.id === t.ref); const other = f?.dish ? l.filter((x) => x.dish && !same(x.dish, f.dish)) : [];
     if (other.length) out.push({ ...base, key: `r|${key}`, kind: 'dish', days: dayList(other), to: goalOfTile(t), goals: [goalOfTile(t)], note: 'An diesen Tagen steht ein anderes Rezept als heute. Ja heißt: überall das heutige Rezept.' });
   }
@@ -193,8 +196,8 @@ export function tidy(s: State, pid: string, picks: Record<string, string>, at = 
   const tiles = p.tiles.map((t) => { if (!t.use?.adds) return t; const nu = { ...t, use: { ...t.use, adds: adds(t.use.adds)! } }; if (same(nu, t)) return t; snap.tiles.push(t); return nu; });
   const mine = new Set(p.tiles.map((t) => t.ref)); let foods = s.foods.map((f) => (f.dish && mine.has(f.id) ? swap(f, { ...f, dish: { ...f.dish, parts: adds(f.dish.parts)! } }, snap.foods) : f)); const now: Foods = { foods };
   const entries = p.entries.map((e) => {
-    const own1 = ownTile(s, p, e); const pure = bare(e, own1); const goal = picks[`${pure ? 'p|' : ''}${entryKey(e)}`]; const t = tiles.find((x) => `t:${x.id}` === goal); const own = t ?? (picks[`r|${entryKey(e)}`] ? own1 : undefined); const tt = own && (tiles.find((x) => x.id === own.id) ?? own);
-    const inner: Entry = { ...e, adds: adds(e.adds), ...(e.dish ? { dish: { ...e.dish, parts: adds(e.dish.parts)! } } : {}) }; const nu = tt ? toTile(now, inner, tt, !!picks[`r|${entryKey(e)}`]) : inner; if (nu && pure && tt) nu.adds = tt.use?.adds;
+    const own1 = ownTile(s, p, e); const pure = bare(e, own1); const husk = hollow(e, own1); const goal = picks[`${pure ? 'p|' : husk ? 'q|' : ''}${entryKey(e)}`]; const t = tiles.find((x) => `t:${x.id}` === goal); const own = t ?? (picks[`r|${entryKey(e)}`] ? own1 : undefined); const tt = own && (tiles.find((x) => x.id === own.id) ?? own);
+    const inner: Entry = { ...e, adds: adds(e.adds), ...(e.dish ? { dish: { ...e.dish, parts: adds(e.dish.parts)! } } : {}) }; const nu = tt ? toTile(now, inner, tt, !!picks[`r|${entryKey(e)}`]) : inner; if (nu && (pure || husk) && tt) nu.adds = tt.use?.adds; if (husk && goal === `o:${e.ref}`) return swap(e, { ...inner, name: poolById(e.ref)!.name }, snap.entries);
     if (nu && t) leave(e.ref, t.ref); return swap(e, nu, snap.entries);
   });
   for (const [k, v] of Object.entries(picks)) if (k.startsWith('f|')) leave(k.slice(2), tiles.find((t) => `t:${t.id}` === v)?.ref); else if (k.startsWith('a|')) leave(k.split('|')[1], food(v)?.id);
@@ -236,6 +239,8 @@ export const usedSnap = (pid: string): void => { if (readSnap(pid)) keep.remove(
 const LEFT = 'esource.zen.tidyleft.v1';
 /** Gilt für den früheren Namen UND die vorgeschlagene Kachel: Kommt später eine passendere Kachel dazu, fragt ES-zen wieder */
 export const leftKey = (r: Row): string => `${r.key}>${r.to?.key ?? ''}`;
+/** A443: Wer eben „das war schwarz“ gesagt hat, wird nicht gleich danach gefragt, ob es doch mit Milch war */
+export const leftAfter = (r: Row, goal: string): string | null => { if (!r.key.startsWith('q|') || !goal.startsWith('o:')) return null; const t = r.goals.find((g) => g.key.startsWith('t:')); const [, , cat, ref] = r.key.split('|'); return t ? `p|e|${cat}|${ref}|${low(r.goals.find((g) => g.key === goal)!.name)}>${t.key}` : null; };
 const allLeft = (): Record<string, string[]> => { try { const x = JSON.parse(keep.get(LEFT) ?? '{}') as unknown; return x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, string[]>) : {}; } catch { return {}; } };
 export const readLeft = (pid: string): string[] => { const l = allLeft()[pid]; return Array.isArray(l) ? l.filter((k) => typeof k === 'string') : []; };
 export function keepLeft(pid: string, l: string[]): void { const { [pid]: old, ...x } = allLeft(); if (!l.length && !old) return; if (l.length) x[pid] = l; try { if (Object.keys(x).length) keep.set(LEFT, JSON.stringify(x)); else keep.remove(LEFT); } catch { /* kein Platz: fragt beim nächsten Mal wieder */ } }

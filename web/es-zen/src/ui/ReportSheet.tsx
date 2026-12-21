@@ -32,7 +32,7 @@ export function ReportSheet(props: { state: D.State; profile: D.Profile; today: 
   const name = props.go === 'show' ? 'Beim Arzttermin zeigen' : one ? 'Tagesbericht als PDF' : 'Bericht als PDF';
   const off = none ? 'Wähl mindestens einen Bereich.' : '';
   const foot = props.go === 'pdf'
-    ? <PdfButton label={one ? 'Tagesbericht erstellen' : 'Bericht erstellen'} hint={off || 'Nicht verschlüsselt.'} off={none} make={(m) => m.healthPdf(state, q, days, want, wem)} />
+    ? <PdfButton key={who} /* A438: „PDF gesichert“ gilt nur für die Praxis, für die es erstellt wurde */ label={one ? 'Tagesbericht erstellen' : 'Bericht erstellen'} hint={off || 'Nicht verschlüsselt.'} off={none} make={(m) => m.healthPdf(state, q, days, want, wem)} />
     : <button type="button" className="go" aria-disabled={none || undefined} onClick={() => !none && props.onShow(q, days, wem)}>Jetzt zeigen</button>;
   const locked = px ? R.lockedIn(p, r) : [];
   return (

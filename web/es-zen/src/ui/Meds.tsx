@@ -270,7 +270,7 @@ export function PraxenPart({ profile: p }: { profile: D.Profile }) {
 }
 /** A437: auch aus dem Fenster „Was soll in den Bericht?“ (`onMade`) */
 export function PraxisForm({ profile: p, x, onClose, onMade }: { profile: D.Profile; x?: M.Praxis; onClose: () => void; onMade?: (id: string) => void }) {
-  const [rep, setRep] = useState(false); const now = x && (M.praxenOf(p).find((y) => y.id === x.id) ?? x);
+  const [rep, setRep] = useState(false); const [sure, setSure] = useState(false); const now = x && (M.praxenOf(p).find((y) => y.id === x.id) ?? x);
   const uid = useId(); const [name, setName] = useState(x?.name ?? ''); const [fach, setFach] = useState(x?.fach ?? ''); const [tel, setTel] = useState(x?.tel ?? ''); const [tried, setTried] = useState(false);
   const save = () => { if (!name.trim()) { setTried(true); return; } const id = x?.id ?? D.newId(); edit(p.id, (y) => M.putPraxis(y, { id, name: name.trim(), fach: fach.trim() || undefined, tel: tel.trim() || undefined, ...(now?.report ? { report: now.report } : {}), created: x?.created ?? Date.now() })); onClose(); if (!x) onMade?.(id); };
   return (
@@ -281,7 +281,14 @@ export function PraxisForm({ profile: p, x, onClose, onMade }: { profile: D.Prof
       {tried && !name.trim() && <p className="hint hint--left" role="alert">Bitte einen Namen eintragen.</p>}
       {now && <button type="button" className="btn btn--wide praxis__rep" onClick={() => setRep(true)}><Icon name="docPdf" size={18} /> <span>Was im Bericht stehen soll<small className="soft">{reportLine(p, now) || 'Noch nicht festgelegt – mit der Praxis besprechen und hier speichern'}</small></span></button>}
       {now && rep && <PraxisReportSheet profile={p} x={now} onClose={() => setRep(false)} />}
-      {x && <button type="button" className="btn" onClick={() => { edit(p.id, (y) => M.dropPraxis(y, x.id)); onClose(); }}><Icon name="trash" size={16} /> Praxis entfernen</button>}
+      {/* A438: seit A437 hängt an der Praxis die gespeicherte Auswahl für den Bericht – deshalb erst nachfragen */}
+      {x && !sure && <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" size={16} /> Praxis entfernen …</button>}
+      {x && sure && (
+        <div className="ask" role="group" aria-label="Praxis entfernen?">
+          <p>„{x.name}“ entfernen?{now?.report ? ' Auch die gespeicherte Auswahl für den Bericht ist dann weg.' : ''}</p>
+          <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button><button type="button" className="btn" onClick={() => { edit(p.id, (y) => M.dropPraxis(y, x.id)); onClose(); }}>Entfernen</button>
+        </div>
+      )}
       {x && <p className="hint hint--left">Was schon mit dieser Praxis eingetragen ist, behält ihren Namen.</p>}
     </Sheet>
   );
@@ -339,10 +346,12 @@ export function MedDay({ profile: p, day, today }: { profile: D.Profile; day: st
         {l.map((r) => (
           <li key={`${r.med.id}-${r.slot ?? 'b'}`} className="row medday__row" data-medrow={r.med.id} data-slot={r.slot ?? ''}>
             {/* A435 (Enrico 21.12. 07:47 „zu groß … zuviel Platz“, 07:49 „nur einen Haken … wenn genommen, dann soll der Button Orange werden … zweireihig nebeneinander“): halbe Breite, rechts nur der Haken; wann genommen steht klein über dem Namen */}
-            <span className="row__what"><small className="medday__when"><span className="row__time">{r.slot ?? 'Bedarf'}</span>{[r.med.dose, r.take?.time ? `um ${r.take.time}` : '', r.slot && !r.take && (day < today || (day === today && r.slot < nowT)) ? 'nicht abgehakt' : ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</small><b>{[r.med.name, r.med.strength].filter(Boolean).join(' ')}</b></span>
+            <span className="row__what"><small className="medday__when"><span className="row__time">{r.slot ?? 'Bedarf'}</span>{r.med.dose && ` · ${r.med.dose}`}</small>{r.slot && <small className="medday__when medday__state">{r.take?.time ? `um ${r.take.time}` : r.take ? 'genommen' : day < today || (day === today && r.slot < nowT) ? 'nicht abgehakt' : 'noch offen'}</small>}<b>{[r.med.name, r.med.strength].filter(Boolean).join(' ')}</b></span>
             {/* A394 (Enrico 19.12. 12:42 „Warum sind da immer diese zurück Pfeile, oder das Zurück?“): abgehakt bleibt der Haken stehen, nochmal tippen hakt ab; bei Bedarf jede Einnahme als „11:05 ✕“ */}
             {r.take ? <button type="button" className="btn btn--take is-done" aria-pressed="true" title="Genommen – nochmal antippen nimmt den Haken zurück" aria-label={`${r.med.name} ${r.slot}: genommen${r.take.time ? ` um ${r.take.time}` : ''}. Antippen nimmt den Haken zurück`} onClick={() => { edit(p.id, (y) => M.untake(y, r.take!.id)); say(`Haken entfernt: ${r.med.name}`); }}><Icon name="check" size={20} /></button>
               : <button type="button" className={`btn btn--take${r.takes?.length ? ' is-done' : ''}`} aria-pressed={r.slot ? 'false' : undefined} title={r.takes?.length ? 'Noch einmal genommen' : 'Genommen'} aria-label={r.slot ? `${r.med.name} ${r.slot}: genommen` : `${r.med.name}: ${r.takes?.length ? 'noch eine Einnahme eintragen' : 'Einnahme eintragen'}`} onClick={() => take(r)}><Icon name="check" size={20} /></button>}
+            {/* A438 (Lehre 304): „um 09:51“ und „nicht abgehakt“ haben oben eine eigene Zeile mit festem Platz; die Zeile für die Einnahmen steht bei Bedarf-Mitteln von Anfang an – kam sie erst mit dem Haken dazu, rutschte alles darunter weg (Lehre 304) */}
+            {!r.slot && !r.takes?.length && <small className="medday__takes medday__none">{day === today ? 'heute noch nicht' : 'nicht eingetragen'}</small>}
             {r.takes?.length ? <span className="medday__takes" role="group" aria-label={`${r.med.name}: Einnahmen heute`}>{r.takes.map((t) => <button key={t.id} type="button" className="chip" aria-label={`Einnahme ${t.time || 'ohne Uhrzeit'} entfernen`} onClick={() => { edit(p.id, (y) => M.untake(y, t.id)); say(`Einnahme ${t.time || ''} entfernt`.replace('  ', ' ')); }}>{t.time || 'ohne Zeit'} <Icon name="close" size={12} /></button>)}</span> : null}
           </li>
         ))}

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import app from '../App.tsx?raw';
 import over from '../ui/Overview.tsx?raw';
+import mason from '../ui/useMason.ts?raw';
 import * as D from './data';
 import * as M from './meds';
 import * as R from './habitRate';
@@ -76,7 +77,7 @@ describe('A401 Medikamente (Doc A399)', () => {
   });
   it('Überblick ohne Lücken (Enrico 19.12. 19:03): Mauerwerk', () => {
     expect(over).toContain('<div className="cards cards--mason" ref={mason}>');
-    expect(over).toContain('c.style.gridRowEnd = cols > 1 ?');
+    expect(mason).toContain('c.style.gridRowEnd = cols > 1 ?'); // A438: eigener Baustein
   });
 });
 import guide from './guide.ts?raw';

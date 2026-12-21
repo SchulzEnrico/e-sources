@@ -10,8 +10,9 @@ import { SollRow, SollSheet } from './Soll';
 import * as R from '../model/soll';
 import type { SollId } from '../model/sollData';
 import { Show } from './Show';
+import { useMason } from './useMason';
 import { ReportSheet } from './ReportSheet';
-import { type ReactNode, useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { shut } from '../model/pin';
 import { askPin } from './Pin';
 import * as D from '../model/data';
@@ -39,24 +40,6 @@ const STEP: Record<string, string> = { t: 'Einen Tag', w: 'Eine Woche', m: 'Eine
 const LAST: Record<string, string> = { w: 'Letzte 7 Tage', m: 'Letzte 30 Tage', j: 'Letzte 12 Monate' };
 const wd = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
-/**
- * A401 (Enrico 19.12. 19:03 „Beim Überblick sollen dort keine Lücken zwischen den Containern sein“): Mauerwerk – Zeilen von 2 px, jede Karte
- * spannt so viele, wie sie hoch ist. Reihenfolge im Quelltext (und damit Tab-Folge und Vorlesen) bleibt links → rechts. Eine Spalte: normal.
- */
-export function useMason(): (el: HTMLDivElement | null) => void {
-  const obs = useRef<ResizeObserver | null>(null); const mo = useRef<MutationObserver | null>(null);
-  return useCallback((el: HTMLDivElement | null) => {
-    obs.current?.disconnect(); mo.current?.disconnect(); if (!el || typeof ResizeObserver === 'undefined') return;
-    const fit = () => {
-      const cols = getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length;
-      for (const c of Array.from(el.children) as HTMLElement[]) c.style.gridRowEnd = cols > 1 ? `span ${Math.ceil((c.getBoundingClientRect().height + 18) / 2)}` : '';
-      el.classList.toggle('is-mason', cols > 1);
-    };
-    const ro = new ResizeObserver(() => requestAnimationFrame(fit)); obs.current = ro; ro.observe(el);
-    const watch = () => { for (const c of Array.from(el.children)) ro.observe(c); };
-    const m = new MutationObserver(() => { watch(); requestAnimationFrame(fit); }); mo.current = m; m.observe(el, { childList: true }); watch(); fit();
-  }, []);
-}
 export function Overview(props: { state: D.State; profile: D.Profile; today: string; onDay: (d: string) => void; onHelp: () => void; onTests: () => void; /** A423: „Nährwerte berechnen“ in der Karte Nährwerte */ onCalc?: () => void }) {
   const [arzt, setArzt] = useState(false); // A374
   const { state, profile: p, today } = props;

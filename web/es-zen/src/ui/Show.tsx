@@ -11,6 +11,7 @@ import { atGlance, dayByDay, focus, medSplit, reportHead } from '../model/report
 import * as S from '../model/stats';
 import { CardHead, DayChart, DotChart } from './Charts';
 import { useAwake } from './useAwake';
+import { useMason } from './useMason';
 
 const when = (d: string, year: boolean) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', ...(year ? { year: '2-digit' } : {}) });
 const Lines = ({ l }: { l: string[] }) => <>{l.map((t, i) => <span key={i}>{t}</span>)}</>;
@@ -18,7 +19,7 @@ const Lines = ({ l }: { l: string[] }) => <>{l.map((t, i) => <span key={i}>{t}</
 export function Show(props: { state: D.State; profile: D.Profile; days: string[]; want: (c: S.CatId) => boolean; wem?: string; onClose: () => void }) {
   const { state, profile: p, days, want } = props;
   const ref = useRef<HTMLDialogElement>(null);
-  useAwake();
+  useAwake(); const mason = useMason();
   useLayoutEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
@@ -38,7 +39,7 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
       <div className="show__body">
         {head.facts && <p className="show__facts">{head.facts}</p>}
         <p className="show__note">{head.note}</p>
-        <div className="cards">
+        <div className="cards" ref={mason}>
           {glance.map((x) => (
             <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
               <CardHead x={x} />

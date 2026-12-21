@@ -53,6 +53,7 @@ Eigene App im E-Sources-Repo (Lastenheft F-282, Doc „A352 – ES-zen … Spezi
 | `src/model/guide.ts` | Hilfe (A366): alle Texte für Rundgang, Erklären und Themenliste, Suche, welche Stelle zu welchem Thema gehört |
 | `src/ui/Guide.tsx`, `guideTools.tsx` | Hilfe-Fenster, Karte mit Rahmen, „Erklären durch Antippen“, Angebot beim ersten Mal; das Fragezeichen |
 | `src/ui/pickMode.ts` | „Antippen, ohne auszulösen“ für Erklären und „Stelle zeigen“ im Feedback |
+| `src/model/tidy.ts`, `src/ui/Tidy.tsx` | Einträge glattziehen (A441): frühere Namen und Angaben an die heutigen Kacheln anpassen, mit Rückweg |
 | `src/model/prose.ts` | Nährwerte aus einem Satz (Screenshot, Webseite) statt aus einer Tabelle |
 | `src/model/light.ts` | Schatten auf dem Foto ausgleichen, vor der Texterkennung |
 | `src/model/extras.ts` | Liste der weiteren Nährwerte, eigene Felder, Summen „soweit angegeben“ |
@@ -379,3 +380,9 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **Nachtragen (A440):** Gleiche Id mit Stärke oder Menge ergänzt nur leere Felder (`Added.filled`).
 - **313:** Einen Bericht immer als Ganzes lesen, nicht nur die geänderte Zeile: Zwei richtige Zeilen zu demselben Mittel sind für den, der ihn liest, ein Fehler.
 - **314:** Prüfdaten für den Bericht so anlegen wie Enricos echter Bericht vom 21.12. (Test `a440.test.ts`, erster Fall): Plan ohne Stärke, Einzeleinträge mit Stärke im Namen, Zahl ohne Einheit.
+- **Einträge glattziehen (A441, Enrico 21.12. 11:29 „glatt ziehen und sie alle an die aktuellen Kacheln anpassen … Nimm immer die aktuelle Angaben aus den Kacheln. Entferne danach alle anderen aus der Historie und mach, dass man sie nicht mehr anwählen kann“):** `rowsOf` ordnet jeden früheren Namen einer heutigen Kachel zu, `tidy(s, pid, picks)` übernimmt in einem Schritt, `untidy` holt zurück. Das ist die einzige Ausnahme zu „alte Tage ändern sich nie“ (K3, A439) und läuft nur auf Antippen. `sure` nur bei gleicher Kennung, früherer Fassung (`next`, `was`) oder gleichem Namen; Ähnlichkeit (`likeness`, Marken in `BRAND`: Oatly = Hafermilch) ist immer nur ein Vorschlag. Medikamente und Zeilen mit `note` nie über „Alle Vorschläge annehmen“.
+- **Was dabei bleibt (A441):** Tag, Uhrzeit, Anzahl, Menge; bei Gewohnheiten mit Größen-Knöpfen die gewählte Größe. Aus der Kachel kommen Name, Kennung, Stärke, Größe der Einheit, % vol, bei Medikamenten eine fehlende Menge. Kennt die Kachel die Einheit nicht und lässt sie sich nicht umrechnen, bleibt der Eintrag ganz, wie er ist (`toTile` gibt `null`). Ein anderes Rezept an einem Tag ist eine eigene Zeile mit Hinweis.
+- **Nicht mehr wählbar (A441):** eigene Produkte über `next` (wie K3), Einträge aus der Liste über `Profile.off` (`isOff`; im Abgleich eigene Zelle `s/off`). Neue Auswahllisten filtern immer mit `shownFoods` und `isOff`. Nie, was bei irgendeinem Profil noch eine Kachel ist.
+- **Stand davor (A441):** `esource.zen.tidy.v1`, nur auf dem Gerät. `dropSnap` beim Löschen des Profils und beim Zurücknehmen einer Einwilligung – wer weitere Wege zum Löschen baut, ruft es mit auf.
+- **315:** Wer alte Einträge an neue Angaben anpasst, trennt Angaben zum Ding (Name, Stärke, Nährwerte) von dem, was wirklich geschah (Tag, Uhrzeit, Menge). Nur das Erste darf aus der Kachel kommen.
+- **316:** Fokusprüfungen im eingebauten Browser im Hintergrund täuschen: `focusSoon` wartet auf Bilder, die dort zeitweise ausbleiben. Einen verlorenen Fokus erst im Testbrowser im Container nachstellen, bevor man ihn für einen Fehler hält.

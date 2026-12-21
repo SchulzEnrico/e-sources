@@ -30,11 +30,11 @@ const BARE_STR = /^((?:.*\s)?\S*\p{L}{2}\S*)\s+(\d{2,}(?:[.,]\d+)?|\d+[.,]\d+)$/
 const split = (t: string): { name: string; str?: string } => { const m = MORE_STR.exec(t); if (m) return { name: m[1]!, str: m[2]! }; const x = splitStr(t); if (x.str) return x; const b = BARE_STR.exec(t); return b ? { name: b[1]!, str: b[2]! } : x; };
 const bare = (k: string): boolean => /^\d+(\.\d+)?$/.test(k);
 /** Name und Stärke getrennt, auch wenn beides im Namen steht (oder die Stärke in beiden Feldern) */
-const parts = (name: string, str: string | undefined, group: string): { name: string; str: string } => { const x = split(plain(name)); const own = plain(str); const two = own && !(x.str && bare(strKey(own))) ? own : x.str ?? own; return { name: x.name === groupName(group) ? '' : x.name, str: plain(two) }; };
+export const partsOf = (name: string, str: string | undefined, group: string): { name: string; str: string } => { const x = split(plain(name)); const own = plain(str); const two = own && !(x.str && bare(strKey(own))) ? own : x.str ?? own; return { name: x.name === groupName(group) ? '' : x.name, str: plain(two) }; };
 /** Schreibweise des Namens: Groß und klein, Bindestrich, Punkt am Ende zählen nicht */
 const keyName = (n: string): string => split(plain(n.normalize('NFC'))).name.toLocaleLowerCase('de').replace(/[-–]/g, ' ').replace(/\.(?=\s|$)/g, '').replace(/\s+/g, ' ').trim();
 /** Kennung eines Mittels; ohne Namen zählt die Art („~benzo“) */
-export function nameKey(name: string, group: string, str?: string): string { const n = keyName(parts(name, str, group).name); return n ? (APART.includes(group) ? `${group}|${n}` : n) : `~${group}`; }
+export function nameKey(name: string, group: string, str?: string): string { const n = keyName(partsOf(name, str, group).name); return n ? (APART.includes(group) ? `${group}|${n}` : n) : `~${group}`; }
 /** Kennungen aus A439 in die heutige Schreibweise bringen – sonst wäre eine gegebene Antwort verloren */
 const reKey = (k: string): string => { if (k.startsWith('~')) return k; const g = APART.find((x) => k.startsWith(`${x}|`)); return g ? `${g}|${keyName(k.slice(g.length + 1))}` : keyName(k); };
 
@@ -43,12 +43,12 @@ export interface Dose { day: string; time: string; group: string; name: string; 
 export function dosesOf(p: P, days?: string[], on: (group: string) => boolean = () => true): Dose[] {
   if (!medsOk(p as never)) return [];
   const all = days ?? [...new Set([...onceOf(p as never), ...(p.habits ?? []), ...(p.meds?.takes ?? [])].map((x) => x.day))]; const span = new Set(all);
-  const out: Dose[] = medLinesOf(p as never, all, on).map((x) => { const q = parts(x.name ?? '', x.str, x.group); return { day: x.day, time: x.time, group: x.group, ...q, ...(x.dose ? { dose: x.dose } : {}), ...(x.rx ? { rx: true as const } : {}), key: nameKey(x.name ?? '', x.group, x.str) }; });
+  const out: Dose[] = medLinesOf(p as never, all, on).map((x) => { const q = partsOf(x.name ?? '', x.str, x.group); return { day: x.day, time: x.time, group: x.group, ...q, ...(x.dose ? { dose: x.dose } : {}), ...(x.rx ? { rx: true as const } : {}), key: nameKey(x.name ?? '', x.group, x.str) }; });
   const med = new Map((p.meds?.list ?? []).map((m) => [m.id, m] as const));
   for (const t of p.meds?.takes ?? []) {
     const m = med.get(t.med); if (t.gone || !m || !span.has(t.day)) continue; const group = m.group ?? 'med';
     const then = [...(m.was ?? [])].sort((a, b) => a.until.localeCompare(b.until)).find((w) => w.until >= t.day); const str = (then ?? m).strength; // Stärke, die an dem Tag galt
-    out.push({ day: t.day, time: t.time, group, ...parts(m.name, str, group), ...(t.dose ? { dose: t.dose } : {}), key: nameKey(m.name, group, str), ...(t.slot ? { slot: true as const } : {}) });
+    out.push({ day: t.day, time: t.time, group, ...partsOf(m.name, str, group), ...(t.dose ? { dose: t.dose } : {}), key: nameKey(m.name, group, str), ...(t.slot ? { slot: true as const } : {}) });
   }
   return out.sort((a, b) => (a.day + (a.time || '99')).localeCompare(b.day + (b.time || '99')));
 }
@@ -75,7 +75,7 @@ export const answerSame = <T extends P>(p: T, id: string, yes: boolean): T => { 
 export function askSame<T extends P>(p: T, old: { name: string; group: string; str?: string }, now: { name: string; group: string; str?: string }): T {
   const from = nameKey(old.name, old.group, old.str); const to = nameKey(now.name, now.group, now.str); const l = samesOf(p);
   if (!medsOk(p as never) || from === to || goalOf(l, from).key === goalOf(l, to).key || !dosesOf(p).some((x) => x.key === from)) return p;
-  return put(p, make(l, from, parts(old.name, old.str, old.group).name || groupName(old.group), to, parts(now.name, now.str, now.group).name || groupName(now.group), 'ask'));
+  return put(p, make(l, from, partsOf(old.name, old.str, old.group).name || groupName(old.group), to, partsOf(now.name, now.str, now.group).name || groupName(now.group), 'ask'));
 }
 /** Offene Fragen – nur solange es Einträge unter dem alten Namen gibt */
 export const asksOf = (p: P): Same[] => { const l = samesOf(p).filter((x) => x.is === 'ask'); if (!l.length) return l; const k = new Set(dosesOf(p).map((x) => x.key)); return l.filter((x) => k.has(x.from)); };
@@ -86,7 +86,7 @@ const close = (a: string, b: string): boolean => {
   return l.length - i - k <= 1 && !/\d/.test(l.slice(i, l.length - k)); // „Vitamin D2“ und „D3“ sind nie ein Tippfehler
 };
 export function nearsOf(p: P): { from: Named; to: Named }[] {
-  const same = samesOf(p); const all = namesOf(p).filter((x) => !x.key.startsWith('~')); const plan = (p.meds?.list ?? []).filter((m) => !m.gone).map((m) => ({ key: nameKey(m.name, m.group ?? 'med', m.strength), name: parts(m.name, m.strength, m.group ?? 'med').name, group: m.group ?? 'med', days: [] as string[] }));
+  const same = samesOf(p); const all = namesOf(p).filter((x) => !x.key.startsWith('~')); const plan = (p.meds?.list ?? []).filter((m) => !m.gone).map((m) => ({ key: nameKey(m.name, m.group ?? 'med', m.strength), name: partsOf(m.name, m.strength, m.group ?? 'med').name, group: m.group ?? 'med', days: [] as string[] }));
   const l: Named[] = [...plan.filter((x, i) => plan.findIndex((y) => y.key === x.key) === i).map((x) => all.find((y) => y.key === x.key) ?? x), ...all.filter((x) => !plan.some((y) => y.key === x.key))];
   const out: { from: Named; to: Named }[] = []; const area = (g: string) => (APART.includes(g) ? g : '');
   l.forEach((to, i) => { for (const from of l.slice(i + 1)) {
@@ -146,9 +146,9 @@ export function medFacts(p: P, days: string[], list: Med[], row: (m: Med) => { t
   const same = samesOf(p); const got = days.length > 1 ? groupsOf(p, days, on) : new Map<string, { l: Dose[] }>(); const plan = new Map<string, Med[]>();
   for (const m of list) { const k = goalOf(same, nameKey(m.name, m.group ?? 'med', m.strength)).key; plan.set(k, [...(plan.get(k) ?? []), m]); }
   const rows = [...plan].map(([key, ms]) => {
-    const r = ms.map(row); const l = got.get(key)?.l ?? []; const own = ms.map((m) => parts(m.name, m.strength, m.group ?? 'med').str); const strs = strsOf(l, own);
+    const r = ms.map(row); const l = got.get(key)?.l ?? []; const own = ms.map((m) => partsOf(m.name, m.strength, m.group ?? 'med').str); const strs = strsOf(l, own);
     const plain1 = strs.length === 1 && ms.length === 1 && (strs[0]!.str ? strs[0]!.key : '') === (strsOf([{ str: own[0]! } as Dose], l.map((x) => x.str))[0]?.key ?? ''); // dieselbe Stärke wie im Plan steht schon im Titel
-    const all = l.some((x) => !x.slot) ? `. Genommen an ${count(l)} von ${days.length} Tagen${plain1 ? '' : ` (${strText(strs)})`}${otherText(l, nameKey(ms[0]!.name, ms[0]!.group ?? 'med', ms[0]!.strength), parts(ms[0]!.name, ms[0]!.strength, ms[0]!.group ?? 'med').name)}` : '';
+    const all = l.some((x) => !x.slot) ? `. Genommen an ${count(l)} von ${days.length} Tagen${plain1 ? '' : ` (${strText(strs)})`}${otherText(l, nameKey(ms[0]!.name, ms[0]!.group ?? 'med', ms[0]!.strength), partsOf(ms[0]!.name, ms[0]!.strength, ms[0]!.group ?? 'med').name)}` : '';
     const more = r.slice(1).map((x) => `; ${x.title === r[0]!.title ? '' : `${x.title}, `}${x.text}`).join('');
     return `${r[0]!.title}, ${r[0]!.text}${more}${all}${[...new Set(r.map((x) => x.end))].join('')}`;
   });

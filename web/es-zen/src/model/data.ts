@@ -126,6 +126,8 @@ export interface Profile {
   move?: MoveSet;
   /** A425 (Doc A424b O1–O12): „Oft genutzt“ – angeheftete und ausgeblendete Kacheln (often.ts). Abgleich und Datei ja, nie in den Ordner, geteilte Kacheln oder Berichte */
   often?: OftenSet;
+  /** A441 (Enrico 21.12. 11:29 „mach, dass man sie nicht mehr anwählen kann“): aus der Auswahl genommene Kennungen (tidy.ts) – die Einträge selbst bleiben lesbar */
+  off?: string[];
   /** A355: letzte Einstellung im Überblick – Zeitraum und abgewählte bzw. zusätzlich gewählte Kategorien */
   view?: { span?: string; from?: string; to?: string; on?: string[]; off?: string[] };
 }
@@ -420,6 +422,7 @@ export const sameFood = (a: Food, b: Food): boolean => valuesOf(a) === valuesOf(
 /** Steht das Produkt in einem Eintrag – direkt, unter „Dazu“ oder als Zutat? */
 export const foodUsed = (s: Pick<State, 'profiles'>, id: string): boolean => s.profiles.some((p) => p.entries.some((e) => e.ref === id || (e.adds ?? []).some((a) => a.ref === id) || (e.dish?.parts ?? []).some((a) => a.ref === id)));
 /** Produkte für Listen und Suche – ersetzte Fassungen bleiben nur für alte Einträge */
+/** A441: `p` mitgeben, wo jemand auswählt – dann fehlt, was beim Glattziehen aus der Auswahl ging */
 export const shownFoods = (s: Pick<State, 'foods'>): Food[] => s.foods.filter((f) => !f.next);
 /**
  * K3: Produkt ändern, ohne alte Tage umzuschreiben. Ändern sich Werte eines Produkts, das schon in Einträgen steht, entsteht eine neue
@@ -495,6 +498,7 @@ export function cleanProfile(x: unknown): Profile | null {
       .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
     aims: cleanAims(x.aims), soll: cleanSoll(x.soll, habitSet?.ok?.v === CONSENT), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
     post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), mind: cleanMind(x.mind), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends), train: cleanTrain(x.train), energy: cleanEnergy(x.energy), move: cleanMove(x.move), often: cleanOften(x.often),
+    off: Array.isArray(x.off) && x.off.length ? [...new Set(x.off.filter((g): g is string => typeof g === 'string' && !!g))].slice(-500) : undefined,
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
     notes: isObj(x.notes) ? (Object.fromEntries(Object.entries(x.notes).filter(([k, v]) => isDay(k) && typeof v === 'string')) as Record<string, string>) : {},

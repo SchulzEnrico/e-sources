@@ -16,6 +16,7 @@ import { current, onChange, update } from './store';
 import { cleanToken } from '../../../src/workspace/gist';
 import { deviceLabel } from '../../../src/workspace/transfer';
 import { isGuest, keep } from './keep';
+import { dropSnap } from './tidy';
 
 export const DESC = 'ES-zen Abgleich';
 export const FILE = 'es-zen.json';
@@ -196,6 +197,7 @@ async function renew(pid: string): Promise<void> {
 export async function wipeHabits(pid: string): Promise<'here' | 'all' | 'later'> {
   const c = connOf(pid);
   if (c) setConn(pid, { ...c, renew: true });
+  dropSnap(pid); // A441
   update((s) => editProfile(s, pid, (p) => wipe(p, !!c)));
   try { const b = JSON.parse(keep.get(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) keep.remove(BACKUP); } catch { /* nichts da */ }
   if (!c) return 'here';
@@ -206,6 +208,7 @@ export async function wipeHabits(pid: string): Promise<'here' | 'all' | 'later'>
 export async function wipeMedsAll(pid: string): Promise<'here' | 'all' | 'later'> {
   const c = connOf(pid);
   if (c) setConn(pid, { ...c, renew: true });
+  dropSnap(pid); // A441
   update((s) => editProfile(s, pid, (p) => wipeMeds(p, !!c)));
   try { const b = JSON.parse(keep.get(BACKUP) ?? 'null') as { pid?: string } | null; if (b?.pid === pid) keep.remove(BACKUP); } catch { /* nichts da */ }
   if (!c) return 'here';

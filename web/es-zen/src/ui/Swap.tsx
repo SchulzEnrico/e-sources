@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { fold } from '../model/alias';
 import * as D from '../model/data';
+import { isOff } from '../model/tidy';
 import { update } from '../model/store';
 import { FoodForm } from './FoodForm';
 import { Sheet } from './Sheet';
@@ -17,7 +18,7 @@ export function SwapSheet(props: { state: D.State; profile: D.Profile; tile: D.T
   const [make, setMake] = useState(false);
   const [done, setDone] = useState('');
   const [q, setQ] = useState('');
-  const list = D.shownFoods(props.state).filter((f) => f.cat === cat && f.id !== tile.ref && (!q.trim() || fold(f.name).includes(fold(q.trim())))).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const list = D.shownFoods(props.state).filter((f) => !isOff(D.activeProfile(props.state), f.id) && f.cat === cat && f.id !== tile.ref && (!q.trim() || fold(f.name).includes(fold(q.trim())))).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const swap = (f: D.Food) => { if (done) return; update((s) => D.swapTile(s, profile.id, tile.id, f)); setDone(f.id); window.setTimeout(props.onClose, 600); };
   if (make) return <FoodForm cat={cat} profile={profile} name="" onBack={() => setMake(false)} onClose={props.onClose} madeText="Anlegen und Kachel austauschen" onMade={(f) => { update((s) => D.swapTile(s, profile.id, tile.id, f)); props.onClose(); }} />;
   return (

@@ -20,6 +20,7 @@ import { update } from '../model/store';
 import { type Cat, CATS, de } from '../model/units';
 import { type FromES, fromES } from '../model/esources';
 import { clearProfileDrafts } from './drafts';
+import { dropSnap } from '../model/tidy';
 import { AccentPick, Avatar, AvatarPick } from './Looks';
 import { connOf, disconnect } from '../model/sync';
 import { HoldPlan } from './Books';
@@ -160,7 +161,7 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
         <div className="ask" role="group" aria-label="Profil wirklich löschen?">
           <p>{D.dropText(p)} Das lässt sich nicht zurückholen. Sichere vorher eine Datei, wenn du unsicher bist.</p>
           <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button>
-          <button type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); { const t = connOf(p.id)?.token; if (t) void M.dropBox(p.id, t); } /* A384: Briefkasten mit löschen */ disconnect(p.id); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
+          <button type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); dropSnap(p.id); { const t = connOf(p.id)?.token; if (t) void M.dropBox(p.id, t); } /* A384: Briefkasten mit löschen */ disconnect(p.id); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
         </div>
       ) : <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" size={18} /> Dieses Profil löschen …</button>}
     </Sheet>
@@ -222,7 +223,7 @@ export function HelpSheet(props: { plain?: boolean; profile: D.Profile | null | 
   );
 }
 
-export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; /** A430: Eintrag, aus dem man zurückkommt – bekommt den Fokus */ at?: string; go: (to: 'calc' | 'profile' | 'new' | 'order' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare' | 'friends' | 'health') => void }) {
+export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: () => void; /** A430: Eintrag, aus dem man zurückkommt – bekommt den Fokus */ at?: string; go: (to: 'calc' | 'profile' | 'new' | 'order' | 'tidy' | 'shares' | 'help' | 'sync' | 'folder' | 'privacy' | 'pin' | 'arzt' | 'guest' | 'good' | 'getshare' | 'friends' | 'health') => void }) {
   const { state, profile } = props;
   const sync = useSync(profile.id);
   const folder = useFolder(profile.id);
@@ -256,6 +257,7 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
       {/* A419 (Doc A418 N3): Rechner ohne Eintrag */}
       <button type="button" className="btn btn--wide" {...at('calc')} onClick={() => props.go('calc')}><Icon name="catFood" size={18} /> <span>Nährwerte berechnen<small className="soft">Zutaten in Gramm, Tabelle wie auf der Packung – ohne etwas einzutragen</small></span></button>
       <button type="button" className="btn btn--wide" {...at('order')} onClick={() => props.go('order')}><Icon name="menu" size={18} /> Kacheln ordnen und entfernen</button>
+      <button type="button" className="btn btn--wide" {...at('tidy')} onClick={() => props.go('tidy')}><Icon name="check" size={18} /> <span>Einträge glattziehen<small className="soft">Frühere Namen und Angaben an deine heutigen Kacheln anpassen</small></span></button>
       {/* A382 (KT2): dasselbe Fenster wie unter „Neue Kachel“ – Link einfügen, QR-Code scannen, Bild wählen */}
       <button type="button" className="btn btn--wide" {...at('getshare')} onClick={() => props.go('getshare')}><Icon name="import" size={18} /> <span>{GET_TITLE}<small className="soft">{GET_SUB}</small></span></button>
       {/* A383 (D1): Freunde mit Briefkasten */}

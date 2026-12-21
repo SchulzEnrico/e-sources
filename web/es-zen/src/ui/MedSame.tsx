@@ -15,7 +15,7 @@ import { useNote } from './Meds';
 const edit = (id: string, f: (p: D.Profile) => D.Profile) => update((s) => D.editProfile(s, id, f));
 const short = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}.`;
 /** „5 Tage: 15.12., 16.12. …“ – die letzten zuerst sichtbar, damit man erkennt, welche Einträge gemeint sind */
-const daysText = (l: string[]): string => `${l.length} ${l.length === 1 ? 'Tag' : 'Tage'}: ${l.length > 6 ? '… ' : ''}${l.slice(-6).map(short).join(', ')}`;
+export const daysText = (l: string[]): string => `${l.length} ${l.length === 1 ? 'Tag' : 'Tage'}: ${l.length > 6 ? '… ' : ''}${l.slice(-6).map(short).join(', ')}`;
 const art = (g: string): string => M.MED_GROUPS.find((x) => x.id === g)?.name ?? '';
 
 /** Nach dem Umbenennen: gehören die früheren Einträge dazu? */

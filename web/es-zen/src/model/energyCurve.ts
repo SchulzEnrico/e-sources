@@ -64,8 +64,8 @@ function dayCurve(s: St, p: D.Profile, day: string, today: string, now: number):
 }
 
 function spanCurve(s: St, p: D.Profile, days: string[]): Curve | null {
-  const cols = S.colsOf(days); const month = cols.some((c) => c.at.length > 1);
   const ate = days.map((d) => { const l = eats(s, p, d); return l.length ? l.reduce((a, x) => a + x.k, 0) : null; });
+  const cols = S.viewCols(days, [ate]); const unit = S.unitOfCols(cols); const month = unit !== 'Tag'; const cut = S.cutText(cols, days);
   const goals = days.map((d) => sollOf(p, 'kcal', d));
   const ateC = S.perCol(cols, ate); const needC = S.perCol(cols, goals.map((g) => g?.v ?? null));
   const n = cols.length; const at = (i: number) => (n === 1 ? 0.5 : PAD + (i / (n - 1)) * (1 - 2 * PAD));
@@ -79,12 +79,11 @@ function spanCurve(s: St, p: D.Profile, days: string[]): Curve | null {
   });
   if (!points.length) return null;
   const lines: CurveLine[] = needC.some((v) => v != null) ? [{ name, soft: true, pts: needC.map((v, i) => ({ at: at(i), v })) }] : [];
-  const step = Math.max(1, Math.ceil(n / 5));
-  const ticks: CurveTick[] = cols.flatMap((c, i) => (i % step === 0 ? [{ at: at(i), label: c.tick }] : []));
+  const ticks: CurveTick[] = S.tickAt(n).map((i) => ({ at: at(i), label: cols[i]!.tick }));
   const open = noValues(s, p, days);
   return {
-    kind: 'energie', name: 'Gegessen und Bedarf', unit: 'kcal', plain: true, points, lines, ticks, each: month ? 'Monat für Monat' : 'Tag für Tag',
-    sub: `${points.length} ${month ? (points.length === 1 ? 'Monat' : 'Monate') : points.length === 1 ? 'Tag' : 'Tage'} mit Werten${open ? `, ${open === 1 ? '1 Eintrag' : `${de(open)} Einträge`} ohne Werte zählen nicht mit` : ''}`,
+    kind: 'energie', name: 'Gegessen und Bedarf', unit: 'kcal', plain: true, points, lines, ticks, each: unit === 'Monat' ? 'Monat für Monat' : unit === 'Woche' ? 'Woche für Woche' : 'Tag für Tag',
+    sub: `${points.length} ${unit === 'Monat' ? (points.length === 1 ? 'Monat' : 'Monate') : unit === 'Woche' ? (points.length === 1 ? 'Woche' : 'Wochen') : points.length === 1 ? 'Tag' : 'Tage'} mit Werten${open ? `, ${open === 1 ? '1 Eintrag' : `${de(open)} Einträge`} ohne Werte zählen nicht mit` : ''}${cut ? `. ${cut}` : ''}`,
     hint: `Punkte: gegessen und getrunken ${month ? 'im Schnitt je Tag' : 'je Tag'}, soweit angegeben. Tage ohne Werte bleiben leer.${lines.length ? ` Gestrichelt: ${name === 'Bedarf' ? 'dein Bedarf je Tag, mit Bewegung' : name}.` : ''}`,
   };
 }

@@ -70,7 +70,7 @@ function cellNeeds(cell: HTMLElement): { needs: Need[]; chars: number } {
   const star = cell.querySelector<HTMLElement>('.pjf__req'); const extra = star ? measure('*', getComputedStyle(star)) + px(getComputedStyle(star).marginLeft) : 0;
   for (const [e, text] of best) { const b = e.closest('button'); needs.push(b ? { text: 0, rest: b.scrollWidth + sides(getComputedStyle(cell)) + 2 } : { text, rest: around(e, cell) + extra + 1 }); }
   for (const f of cell.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])')) {
-    if (f.closest('.sr-only')) continue; const c = getComputedStyle(f); const area = f.tagName === 'TEXTAREA'; const v = f.value; const rest = around(f, cell) + 2;
+    if (f.closest('.sr-only')) continue; const c = getComputedStyle(f); const area = f.tagName === 'TEXTAREA'; const v = f.value; const rest = around(f, cell) + 4; /* A445: 2 + Rundung der Spalten – „25.500“ war 1 Punkt zu breit */
     if (f.type === 'date') { needs.push({ text: measure('00.00.0000', c), rest: rest + 34 }); continue; }
     const l = area && !CODE.test(v.trim()) ? piecesOf(v) : [v]; needs.push({ text: Math.max(measure('nnnnn', c), l.reduce((a, x) => Math.max(a, measure(x, c)), 0)), rest }); chars += v.length;
   }

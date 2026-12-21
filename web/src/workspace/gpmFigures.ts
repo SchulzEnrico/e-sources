@@ -13,6 +13,7 @@ import { pspRows, pspTree, type PspNode } from './psp';
 import { resourceUse, type ResRow, type ResTask } from './resources';
 import { personById } from './persons';
 import { projectById, rolesOf } from './projects';
+import { wordEm } from './textWidth';
 import { titleOf, viewById } from './notes';
 import { matrixEntries, projectMatrix } from './sheets';
 import { qrInner } from './qr';
@@ -150,8 +151,13 @@ const GLOSS: Partial<Record<BoxTone, boolean>> = { wine: true, orange: true, sla
 /** V142 (Report): Schrift in den Kästen fett wie in Abb. 4/7/10 – außer bei blassen Kästen (Nichtziele). */
 const BOLD_ALL: Partial<Record<BoxTone, boolean>> = { wine: true, orange: true, yellow: true, gray: true, head: true, sky: true, steel: true, slate: true, white: true };
 
-/** Zeilenumbruch nach Zeichen (Kästen haben feste Breite); höchstens `max` Zeilen, Rest mit „…“. */
-export function wrap(text: string, chars: number, max = 4): string[] {
+/** A445: so viel länger als die Zeile darf ein Wort sein, bevor es doch geteilt wird (`drawBox` setzt die Schrift dafür kleiner) */
+const WHOLE = 1.7;
+/**
+ * Zeilenumbruch nach Zeichen (Kästen haben feste Breite); höchstens `max` Zeilen, Rest mit „…“.
+ * `whole` (A445, „Keine Silbentrennung“): lange Wörter bleiben ganz, umbrochen wird nur am geschriebenen Bindestrich.
+ */
+export function wrap(text: string, chars: number, max = 4, whole = false): string[] {
   const out: string[] = [];
   for (const para of text.split('\n')) {
     let line = '';
@@ -159,6 +165,9 @@ export function wrap(text: string, chars: number, max = 4): string[] {
       let w = w0;
       while (w.length > chars) {
         if (line) (out.push(line), (line = ''));
+        const dash = whole ? w.lastIndexOf('-', chars - 1) : -1;
+        if (dash > 2 && dash < w.length - 1) { out.push(w.slice(0, dash + 1)); w = w.slice(dash + 1); continue; }
+        if (whole && w.length <= chars * WHOLE) break;
         out.push(`${w.slice(0, chars - 1)}-`);
         w = w.slice(chars - 1);
       }
@@ -218,8 +227,10 @@ function drawBox(x0: number, y0: number, w: number, b: Box, fs = 9): string {
   const y = y0 + dy;
   const own = b.edit && TONE[b.edit] ? ownLook(TONE[b.edit]) : undefined;
   const t = own ? own.text : TEXT[b.tone];
+  // A445: passt eine Zeile nicht in den Kasten (langes Wort), wird ihre Schrift kleiner statt das Wort geteilt
+  const size = (l: string, i: number) => { const f = b.big && !i ? fs + 4 : fs; const need = wordEm(l, i === 0 || !!b.bold || !!BOLD_ALL[b.tone]) * f; return need > w - 6 ? Math.max(5.5, Math.floor((f * (w - 6) * 10) / need) / 10) : f; };
   const tx = b.lines
-    .map((l, i) => `<text x="${x + w / 2}" y="${y + 13 + i * LH + (b.big ? (i ? 5 : 2) : 0)}" text-anchor="middle" font-size="${b.big && !i ? fs + 4 : fs}" font-weight="${i === 0 || b.bold || BOLD_ALL[b.tone] ? 'bold' : 'normal'}" fill="${i && b.accent ? b.accent : t}">${esc(l)}</text>`)
+    .map((l, i) => `<text x="${x + w / 2}" y="${y + 13 + i * LH + (b.big ? (i ? 5 : 2) : 0)}" text-anchor="middle" font-size="${size(l, i)}" font-weight="${i === 0 || b.bold || BOLD_ALL[b.tone] ? 'bold' : 'normal'}" fill="${i && b.accent ? b.accent : t}">${esc(l)}</text>`)
     .join('');
   const tab = b.tab ? `<rect x="${x + 6}" y="${y - 13}" width="${w - 12}" height="14" rx="3" fill="url(#fgPale)" stroke="${LOOK.grayLine}" stroke-width="0.8"/><text x="${x + w / 2}" y="${y - 2.5}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="${gy('#9a9a9a')}">${esc(b.tab)}</text>` : '';
   const ed = b.edit ? ` class="fg-edit" data-edit="${esc(b.edit)}" tabindex="0" role="button" aria-label="${esc(`Bearbeiten: ${b.title ?? b.lines.join(' ')}`)}"${toneAttr(b.edit, toneColor(b.tone))}` : '';
@@ -325,7 +336,7 @@ export function columnTreeSvg(root: Box, columns: TreeColumn[], o: { label: stri
 // ---------------------------------------------------------------- Zielhierarchie (Abb. 4)
 
 const toneOfLevel = (lv?: string, kind?: string): BoxTone => (kind === 'non' ? 'pale' : lv === 'should' ? 'orange' : lv === 'can' ? 'yellow' : 'wine');
-const goalLines = (code: string | undefined, text: string, chars: number) => [...(code ? [code] : []), ...wrap(text.split('\n')[0].replace(/v\. B\./g, 'v.B.'), chars, 3)];
+const goalLines = (code: string | undefined, text: string, chars: number) => [...(code ? [code] : []), ...wrap(text.split('\n')[0].replace(/v\. B\./g, 'v.B.'), chars, 3, true)];
 
 /** Zielhierarchie: oberste Leistungsziele je eine Spalte (mit Unterzielen), dazu Spalten „Soziale Ziele“ und „Nichtziele“. */
 export function goalTreeSvg(p: Project): string {
@@ -390,7 +401,7 @@ export function pspSheetSvg(ws: Workspace, pid: string): string {
   OFF = p.figLayout?.psp ?? {};
   TONE = p.figTone?.psp ?? {};
   const chars = 18;
-  const lines = (n: PspNode, c = chars) => [...wrap(n.title, c, 3), n.code];
+  const lines = (n: PspNode, c = chars) => [...wrap(n.title, c, 3, true), n.code];
   // Meilensteine gehören in den Phasen- und Balkenplan, nicht in den PSP (wie Abb. 10 im Report)
   const columns = pspColumns(pid, tree, lines, chars);
   return pspDraw(p, columns);
@@ -405,7 +416,7 @@ export function pspSheetPages(ws: Workspace, pid: string, o: { perPage?: number;
     OFF = {}; // von Hand verschobene Kästen gelten für das ganze Bild, nicht für Teile
     TONE = p.figTone?.psp ?? {};
     const chars = 18;
-    const lines = (n: PspNode, c = chars) => [...wrap(n.title, c, 3), n.code];
+    const lines = (n: PspNode, c = chars) => [...wrap(n.title, c, 3, true), n.code];
     const per = o.perPage ?? 5;
     const max = o.maxItems ?? 16;
     const parts: TreeColumn[] = [];
@@ -542,7 +553,7 @@ export function orgChartSvg(ws: Workspace, p: Project): string {
   const toneOf = (r: ProjectRole): BoxTone => (ext(r) ? EXT_TONES[extOrgs.indexOf(r.org || r.id) % EXT_TONES.length] : 'wine');
   const boxOf = (r: ProjectRole): Box => {
     const n = orgLabel(r.name, who(r.person));
-    return { lines: [...wrap(n.name, 20, 1), ...wrap(n.role, 26, 2), ...(ext(r) && r.org ? wrap(r.org, 26, 1) : [])], tone: toneOf(r), big: true, ...(isLead(r) ? { accent: '#ff7a7a' } : {}), ...(n.tab ? { tab: n.tab } : {}), title: [r.name, who(r.person), r.org].filter(Boolean).join(': '), edit: `roles:${r.id}` };
+    return { lines: [...wrap(n.name, 20, 1), ...wrap(n.role, 26, 2, true), ...(ext(r) && r.org ? wrap(r.org, 26, 1) : [])], tone: toneOf(r), big: true, ...(isLead(r) ? { accent: '#ff7a7a' } : {}), ...(n.tab ? { tab: n.tab } : {}), title: [r.name, who(r.person), r.org].filter(Boolean).join(': '), edit: `roles:${r.id}` };
   };
   const widthOf = (r: ProjectRole, seen = new Set<string>()): number => {
     if (seen.has(r.id)) return BW;
@@ -858,7 +869,7 @@ export function phasePlanSvg(ws: Workspace, pid: string, g: Gantt = ganttOf(ws, 
     const pt = own ? own.text : TEXT.wine;
     parts.push(`<g${edg(key, `Phase ${b.name}`)}${toneAttr(key, LOOK.wine)}><title>${esc(`${b.name}: ${dmy(b.start)} – ${dmy(b.end)}`)}</title>${own?.defs ?? ''}<rect x="${x1}" y="${y}" width="${x2 - x1}" height="${barH}" rx="${Math.min(BOX_R, 3)}" fill="${own?.fill ?? FILL.wine}" stroke="${own?.stroke ?? STROKE.wine}" stroke-width="0.6"${SHADOW_ON ? ' filter="url(#fgShadow)"' : ''}/>${GLOSS_ON ? `<rect x="${x1 + 1.5}" y="${y + 1}" width="${Math.max(0, x2 - x1 - 3)}" height="${barH / 2 - 2}" rx="${Math.min(2, BOX_R)}" fill="url(#fgGloss)"/>` : ''}`);
     const fits = x2 - x1 > b.name.length * 5.8 + 10;
-    const lines = fits ? [b.name] : wrap(b.name, Math.max(6, Math.floor((x2 - x1 - 8) / 5.6)), 2);
+    const lines = fits ? [b.name] : wrap(b.name, Math.max(6, Math.floor((x2 - x1 - 8) / 5.6)), 2, true);
     const inside = fits || (x2 - x1 > 44 && lines.every((l) => l.length * 5.6 + 8 < x2 - x1));
     if (inside) lines.forEach((l, j) => parts.push(`<text x="${x1 + 5}" y="${y + barH - 6 - (lines.length - 1 - j) * 10}" font-size="9" font-weight="bold" fill="${pt}">${esc(l)}</text>`));
     else parts.push(`<text x="${x2 + 4}" y="${y + barH / 2 + 3.5}" font-size="9" font-weight="bold" fill="${TONE[key] && contrast(TONE[key], '#ffffff') >= 3 ? TONE[key] : LOOK.wine}">${esc(b.name)}</text>`);

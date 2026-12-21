@@ -4,6 +4,7 @@
  * Texte kommen aus help.ts/terms.ts (F-156), damit nichts doppelt geschrieben wird.
  * Schritte, deren Ziel gerade fehlt (z. B. kein Stack offen), werden übersprungen.
  */
+import { OPENED_BY_LINK } from './projectLink';
 import { BROWSER_EXPORT, browserSend, helpById } from './help';
 import { type BrowserName, browserOf, currentUa, modKey } from './browser';
 import { CASE_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, DEV_TEXT, PAUSE_TEXT, SYNC_TEXT, TINT_TEXT, INSPECT_TEXT, TOUR_TEXT, TOUR_WORDS } from './terms';
@@ -1161,7 +1162,7 @@ export function setToursAuto(on: boolean): void {
 }
 
 /** F-173: Startet diese Tour jetzt von selbst? */
-export const tourAutoStart = (id: TourId): boolean => toursAuto() && !tourSeen(id);
+export const tourAutoStart = (id: TourId): boolean => !OPENED_BY_LINK && toursAuto() && !tourSeen(id);
 
 /**
  * F-197: Tour „Öffnen in einrichten“ – die Schritte für den erkannten Browser; unbekannter Browser:

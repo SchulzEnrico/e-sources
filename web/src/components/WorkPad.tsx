@@ -8,7 +8,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { escClosesLayer } from '../workspace/escLayer';
 import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
-import { WORKPAD_TEXT as T } from '../workspace/terms';
+import { PROJECTS_TEXT, WORKPAD_TEXT as T } from '../workspace/terms';
 import { ProjectForms } from './ProjectForms';
 import { AbbrevTips } from './AbbrevTips';
 import { abbrevJump } from './ProjectCockpit';
@@ -38,9 +38,11 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
   const [full, setFullState] = useState(loadFull);
   const back = useRef<HTMLElement | null>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
-  const p = projects.find((x) => x.id === pid) ?? projects[0];
+  // A445: Zeigt ein Verweis auf ein Projekt, das es hier nicht gibt, steht das da – nie still ein anderes Projekt
+  const lost = !!at.form && !!pid && !projects.some((x) => x.id === pid);
+  const p = lost ? undefined : (projects.find((x) => x.id === pid) ?? projects[0]);
   // V178 (offen aus V177, F-243 A7): Abkürzungs-Tooltips auch im Pad-Vollbild der Formulare; „Zurück“ führt zum vorigen Formular
-  const [jump, setJump] = useState<{ form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(undefined);
+  const [jump, setJump] = useState<{ form?: string; row?: string; at: number; note?: string; back?: { label: string; go?: () => void } } | undefined>(at.form ? { form: at.form, row: at.row, at: Date.now() } : undefined);
   const what = tab === 'forms' ? T.forms : T.decisions;
 
   // Fokus aufs Pad, beim Schließen zurück an den Auslöser
@@ -56,6 +58,7 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
   useEffect(() => {
     setTab(at.tab);
     if (at.project) setPid(at.project);
+    if (at.form) setJump({ form: at.form, row: at.row, at: Date.now() });
   }, [at]);
 
   const setFull = (on: boolean) => {
@@ -97,6 +100,10 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
           }
         }}
       >
+        {/* A445: X oben links wie in allen Fenstern (Regel Enrico 01.12.) */}
+        <button type="button" className="pad__close" onClick={close} title={T.close} aria-label={T.close}>
+          <Icon name="close" size={14} />
+        </button>
         <Icon name="pad" size={14} className="icon pad__icon" />
         <div className="pad__tabs" role="tablist" aria-label={T.tabs} ref={tabsRef}>
           {TABS.map((t, i) => (
@@ -131,9 +138,6 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
         <button type="button" className="pad__close pad__full" aria-pressed={full} onClick={() => setFull(!full)} title={full ? T.fullOff : T.fullOn} aria-label={full ? T.fullOff : T.fullOn}>
           <Icon name={full ? 'minimize' : 'maximize'} size={14} />
         </button>
-        <button type="button" className="pad__close" onClick={close} title={T.close} aria-label={T.close}>
-          <Icon name="close" size={14} />
-        </button>
       </header>
       <div className="pad__body workpad__body" role="tabpanel" id="workpad-panel" aria-labelledby={`workpad-tab-${tab}`}>
         {tab === 'forms' ? (
@@ -143,7 +147,7 @@ export function WorkPad({ ws, dispatch, say, at, onClose }: { ws: Workspace; dis
               <ProjectForms key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} inPad jump={jump} />
             </>
           ) : (
-            <p className="win__placeholder win__placeholder--small">{T.noProject}</p>
+            <p className="win__placeholder win__placeholder--small">{lost ? PROJECTS_TEXT.linkMissing : T.noProject}</p>
           )
         ) : (
           <Decisions key={`${at.decision ?? ''}-${at.project ?? ''}`} ws={ws} dispatch={dispatch} say={say} open={at.decision ?? null} scope={at.project} inPad />

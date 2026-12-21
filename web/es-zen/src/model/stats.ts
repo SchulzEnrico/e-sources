@@ -342,15 +342,47 @@ export const tonesOf = (x: Section): { id: string; name: string }[] => { const h
 export const levelText = (n: number): string => LEVELS[n - 1] ?? '';
 
 /** Eine Spalte der Grafiken: ein Tag, bei langen Zeiträumen ein Monat */
-export interface Col { key: string; long: string; tick: string; at: number[] }
+export interface Col { key: string; long: string; tick: string; at: number[]; /** A445: fehlt = Tag */ unit?: 'week' | 'month' }
 export const BY_MONTH = 100;
 export function colsOf(days: string[]): Col[] {
   const f = (d: string, o: Intl.DateTimeFormatOptions) => D.dayDate(d).toLocaleDateString('de-DE', o);
   if (days.length <= BY_MONTH) return days.map((d, i) => ({ key: d, long: f(d, { weekday: 'short', day: 'numeric', month: 'numeric' }), tick: f(d, { day: 'numeric', month: 'numeric' }), at: [i] }));
   const out: Col[] = [];
-  days.forEach((d, i) => { const key = d.slice(0, 7); const l = out.at(-1); if (l?.key === key) l.at.push(i); else out.push({ key, long: f(d, { month: 'long', year: 'numeric' }), tick: f(d, { month: 'short' }), at: [i] }); });
+  days.forEach((d, i) => { const key = d.slice(0, 7); const l = out.at(-1); if (l?.key === key) l.at.push(i); else out.push({ key, long: f(d, { month: 'long', year: 'numeric' }), tick: f(d, { month: 'short' }), at: [i], unit: 'month' }); });
   return out;
 }
+/** So viele Tage bzw. Wochen stehen höchstens nebeneinander, danach wird zusammengefasst – sonst sind die Säulen am iPhone nicht mehr zu sehen */
+export const COL_DAYS = 45, COL_WEEKS = 27;
+/**
+ * A445 (Enrico 21.12. 14:59 „Die Anzeige ist nicht gut, wenn man einen Monat ansieht … Erst recht wenn man ein Jahr wählt“): Spalten für
+ * eine Grafik. Leere Zeit davor und danach fällt weg (mindestens eine Woche bleibt), dann je nach Länge Tage, Wochen oder Monate.
+ * `at` zeigt weiter auf die Tage des ganzen Zeitraums – Werte deshalb immer über `perCol` holen.
+ */
+export function viewCols(days: string[], values: readonly (readonly (number | null)[])[]): Col[] {
+  const has = (i: number) => values.some((v) => v[i] != null); let a = days.findIndex((_, i) => has(i)); if (a < 0) return colsOf(days);
+  let b = days.length - 1; while (!has(b)) b--;
+  const least = Math.min(7, days.length); b = Math.min(days.length - 1, Math.max(b, a + least - 1)); a = Math.max(0, Math.min(a, b - least + 1));
+  const cut = days.slice(a, b + 1); const move = (l: Col[]) => l.map((c) => ({ ...c, at: c.at.map((i) => i + a) }));
+  if (cut.length <= COL_DAYS) return move(cut.map((d) => colsOf([d])[0]!).map((c, i) => ({ ...c, at: [i] })));
+  const f = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+  if (cut.length <= COL_WEEKS * 7) {
+    const out: (Col & { to: string })[] = [];
+    cut.forEach((d, i) => { if (!out.length || D.dayDate(d).getDay() === 1) out.push({ key: `w${d}`, long: '', tick: f(d), at: [], unit: 'week', to: d }); const c = out.at(-1)!; c.at.push(i); c.to = d; c.long = c.at.length > 1 ? `Woche ${f(cut[c.at[0]!]!)}–${f(d)}` : f(d); });
+    return move(out.map(({ to: _, ...c }) => c));
+  }
+  const by: Col[] = []; const g = (d: string, o: Intl.DateTimeFormatOptions) => D.dayDate(d).toLocaleDateString('de-DE', o);
+  cut.forEach((d, i) => { const key = d.slice(0, 7); const l = by.at(-1); if (l?.key === key) l.at.push(i); else by.push({ key, long: g(d, { month: 'long', year: 'numeric' }), tick: g(d, { month: 'short' }), at: [i], unit: 'month' }); });
+  return move(by);
+}
+/** Wort zur Spalte: „Tag“, „Woche“, „Monat“ */
+export const unitOfCols = (cols: readonly Col[]): 'Tag' | 'Woche' | 'Monat' => (cols.some((c) => c.unit === 'month') ? 'Monat' : cols.some((c) => c.unit === 'week') ? 'Woche' : 'Tag');
+/** A445: Befinden je Woche oder Monat – an wie vielen Tagen, und wie stark höchstens. Der stärkste Tag allein machte im Jahr alles gleich. */
+export interface DotSum { name: string; days: number[]; top: number[] }
+export const dotSums = (cols: readonly Col[], rows: readonly DotRow[]): DotSum[] => rows.map((r) => { const at = cols.map((c) => c.at.map((i) => r.values[i]).filter((v): v is number => !!v)); return { name: r.name, days: at.map((l) => l.length), top: at.map((l) => (l.length ? Math.max(...l) : 0)) }; });
+/** Satz, wenn die Grafik nicht den ganzen Zeitraum zeigt */
+export const cutText = (cols: readonly Col[], days: string[]): string => { const a = cols[0]?.at[0] ?? 0, b = cols.at(-1)?.at.at(-1) ?? days.length - 1; if (!days.length || (a === 0 && b === days.length - 1)) return ''; const f = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }); return `${f(days[a]!)} bis ${f(days[b]!)}, ${a && b < days.length - 1 ? 'davor und danach' : a ? 'davor' : 'danach'} nichts eingetragen`; };
+/** Beschriftung der Achse: höchstens `most` Stellen, immer mit der ersten und letzten */
+export const tickAt = (n: number, most = 4): number[] => { const m = Math.min(n, most); return m < 2 ? (n ? [0] : []) : [...new Set(Array.from({ length: m }, (_, k) => Math.round((k * (n - 1)) / (m - 1))))]; };
 /** Werte je Spalte: Schnitt der Tage mit Eintrag (beim Befinden der stärkste Tag); ohne Eintrag null, nie 0 */
 export const perCol = (cols: Col[], values: (number | null)[], top = false): (number | null)[] => cols.map((c) => {
   const v = c.at.map((i) => values[i]).filter((x): x is number => x != null);

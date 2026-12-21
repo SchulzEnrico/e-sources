@@ -1,4 +1,5 @@
 /** A353 (F-282, Stufe 1): ES-zen – ein Pad mit Eintragen (Umschalt-Rad, Kacheln) und Tagesansicht. */
+import { ToTop } from './ui/ToTop';
 import { MindNudge } from './ui/Mind';
 import { SAFE_TEXT, askSafe, markAsked } from './model/safe';
 import { useSync } from './ui/SyncSheet';
@@ -519,6 +520,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       {open?.kind === 'good' && <GoodSheet profile={profile} today={today} start={open.start} onClose={close} onBack={open.from ? () => setOpen(open.up ?? (open.from === 'menu' ? { kind: 'menu' } : open.from === 'help' ? { kind: 'help' } : { kind: 'find' })) : undefined} onMeds={() => child({ kind: 'arzt', from: 'good' })} />}
       {open?.kind === 'often' && <OftenSheet key={open.said ?? open.back ?? ''} profile={profile} today={today} said={open.said} back={open.back} med={open.med} plan={<MedDay profile={profile} day={day} today={today} />} onOpen={openOften} onClose={closeOften} />}
       <p className="sr" role="status">{fresh ? 'Eingetragen' : ''}</p>
+      <ToTop />
     </main>
   );
 }

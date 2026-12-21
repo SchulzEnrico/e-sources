@@ -85,7 +85,7 @@ async function src(name: string): Promise<string> {
 describe('V293 Fenster über dem Desk', () => {
   it('jede Regel, die Ebenen eines Desks verbirgt, nimmt .desk-over aus', async () => {
     const css = (await src('App.css')).replace(/\/\*[\s\S]*?\*\//g, '');
-    const rules = css.match(/\.area\.is-[a-z]+ > :not\([^{]*\{[^}]*visibility:\s*hidden/g) ?? [];
+    const rules = css.match(/\.area\.is-[a-z]+ > (?::where\()?:not\([^{]*\{[^}]*visibility:\s*hidden/g) ?? [];
     expect(rules.length).toBeGreaterThanOrEqual(3);
     for (const r of rules) expect(r).toContain(':not(.desk-over)');
   });

@@ -5,6 +5,7 @@
  * Kostenganglinie mit Summenlinie (ICB4 4.5.7), Umfeld- und Stakeholder-Portfolio (ICB4 4.5.12) – dieselben
  * Bausteine zeigt die Oberfläche (ProjectForms). Reine Funktionen; Tests in gpm.test.ts („Stufe 2“).
  */
+import { wordEm } from './textWidth';
 import { qrSvg } from './qr';
 import { projectLinkUrl } from './projectLink';
 import type { FormDef, FormTemplate, Project, Workspace } from './types';
@@ -467,7 +468,7 @@ h1 { font-size: 20pt; margin: 0 0 4pt; } h2 { font-size: 13pt; margin: 18pt 0 6p
 h3 { font-size: 11pt; margin: 10pt 0 4pt; break-after: avoid; }
 .meta { color: #555; margin: 0 0 12pt; } .icb { color: #666; font-weight: normal; font-size: 9pt; } .sub { color: #555; font-style: italic; margin: -4pt 0 10pt; }
 .calc { display: block; color: #666; font-style: italic; font-weight: normal; font-size: 8.5pt; } .over { color: #d00000; }
-table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; table-layout: fixed; } th, td { border: 1px solid #bbb; padding: 3pt 4pt; vertical-align: top; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; hyphens: auto; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9pt; table-layout: fixed; } th, td { border: 1px solid #bbb; padding: 3pt 4pt; vertical-align: top; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; hyphens: none; -webkit-hyphens: none; }
 @page wide { size: A4 landscape; margin: 18mm 14mm 16mm; }
 figure.figpart { break-inside: avoid; } .pg-break { break-before: page; } #f-charter { break-before: page; } #f-charter + section { break-before: page; } .keep { break-inside: avoid; } figure.figpart + figure.figpart { break-before: page; }
 ${o.paged ? 'section.wide table { font-size: 7.5pt; } section.wide th, section.wide td { padding: 2pt 2.5pt; }' : 'section.wide { page: wide; }'} #an-fb, #an-dc { break-before: page; } .annex__item { break-before: page; break-inside: avoid; } h2 + .annex__item { break-before: auto; } tr.annex__sec th { background: #d9d9d9; } .annex__pics { display: flex; flex-wrap: wrap; gap: 6px; } .annex__pics figure { margin: 0; break-inside: avoid; } .annex__pics img { display: block; max-width: 100%; max-height: 8cm; border: 1px solid #bbb; } .annex__pics figcaption { font-size: 8pt; color: #555; } ${o.paged ? '' : 'section.wide table { font-size: 8pt; }'}
@@ -479,7 +480,7 @@ table.kv th { width: 34%; } .empty { color: #777; font-style: italic; } .cover {
 .sign__ink { height: 34pt; width: auto; align-self: flex-start; } .sign__name { font: 16pt "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive; color: #1b2f8a; }
 table.wpsheet { border: 2px solid #111; break-inside: avoid; } table.kv.wpsheet th { width: auto; background: #d9d9d9; } table.wpsheet col.wpsheet__l { width: 17%; } table.wpsheet th.wpsheet__head { background: #8a8a8a; color: #fff; font-size: 18pt; vertical-align: middle; padding-left: 12pt; } table.wpsheet td.sheethead__qr { padding: 3pt; background: #fff; } table.wpsheet td.sheethead__qr svg { display: block; width: 74pt; height: 74pt; }
 table.charter > tbody > tr > th { width: 26%; } .charterbox { break-inside: avoid; } .charterbox table { font-size: 8.5pt; line-height: 1.25; margin-bottom: 2pt; } .charterbox th, .charterbox td { padding: 1.5pt 3pt; } .charterbox .grid th, .charterbox .grid td { padding: 1pt 3pt; } .charterbox .calc { font-size: 7.5pt; } .charterbox .sign { min-height: 30pt; } .charterbox .sign__ink { height: 24pt; } .charterbox .meta { margin: 0 0 6pt; } table.charter td.sub { padding: 0; } table.charter .grid { margin: 0; border: 0; } table.charter .grid th { background: #f6f6f6; font-weight: normal; } table.charter .grid.rows th { width: 34%; } td.is-strong { font-weight: bold; }
-.sheetqr { float: right; width: 92pt; margin: 0 0 4pt 10pt; display: flex; flex-direction: column; align-items: flex-end; gap: 1pt; color: #666; text-decoration: none; break-inside: avoid; } .sheetqr svg { display: block; width: 46pt; height: 46pt; } .sheetqr__url { font-size: 6pt; line-height: 1.2; text-align: right; overflow-wrap: anywhere; } .sheetqr--cover { float: none; margin: 14pt 0 0 auto; }
+.sheetqr { float: right; position: relative; background: #fff; width: 92pt; margin: 0 0 4pt 10pt; display: flex; flex-direction: column; align-items: flex-end; gap: 1pt; color: #666; text-decoration: none; break-inside: avoid; } .sheetqr svg { display: block; width: 46pt; height: 46pt; } .sheetqr__url { font-size: 6pt; line-height: 1.2; text-align: right; overflow-wrap: anywhere; } .sheetqr--cover { float: none; margin: 14pt 0 0 auto; }
 .sign__who { font-size: 8.5pt; } .formsign { margin-top: 18pt; break-inside: avoid; } .sign__at { font-size: 10pt; min-height: 14pt; } .sign__line { border-top: 1px solid #999; font-size: 8pt; color: #555; padding-top: 1pt; } tr.release td { white-space: normal; } figure { margin: 6pt 0; break-inside: avoid; } img.fig { display: block; width: 100%; height: auto; max-height: 215mm; object-fit: contain; } ${o.paged ? '' : 'section.wide img.fig { max-height: 150mm; }'} section figure.figpart img.fig { max-height: 215mm; }
 .logo { float: right; max-height: 22mm; max-width: 50mm; }
 .cover--own { display: flex; flex-direction: column; min-height: 240mm; } .cover__logo { display: block; margin: 0 auto 4pt; max-height: 34mm; max-width: 150mm; } .cover__title { text-align: center; font-size: 26pt; margin: 2pt 0; } .cover__sub { text-align: center; font-size: 14pt; margin: 0 0 6pt; padding-top: 4pt; border-top: 2px solid #5a130c; color: #333; }
@@ -559,7 +560,9 @@ ${layoutCss(p)}</style>${BACK_SCRIPT}${o.paged ? pagedScript(o.paged) : ''}</hea
   // F-243 (V177): Abkürzungsverzeichnis anhängen und jede Abkürzung im Text dorthin verlinken (auch im PDF klickbar)
   const done = gl && !o.noGloss ? withGlossary(html, p, gl.chapter) : html;
   const at = done.lastIndexOf('</body>');
-  return at < 0 ? done + lists.html : `${done.slice(0, at)}${lists.html}\n${done.slice(at)}`;
+  // A445: ohne Paged.js misst der Bericht seine Tabellen gleich beim Öffnen nach (keine geteilten Wörter)
+  const fit = o.paged || o.noGloss ? '' : FIT_PLAIN;
+  return at < 0 ? done + lists.html + fit : `${done.slice(0, at)}${lists.html}${fit}\n${done.slice(at)}`;
 }
 /** V179 (F-243): Zeilen des Abkürzungsverzeichnisses, wie der Bericht sie heute bauen würde – für Formular 17.1. */
 export function reportGlossRows(ws: Workspace, pid: string, day: string): GlossRow[] {
@@ -717,8 +720,10 @@ function ganttPages(ws: Workspace, p: Project): string[] {
  * F-266 (V246): Spaltenbreiten einer Tabelle nach Inhalt – lange Texte bekommen mehr Platz, kurze Spalten nur so viel,
  * wie ihr längstes Wort (bzw. ihre Überschrift) braucht. Vorher waren alle Spalten gleich breit (`table-layout: fixed`).
  * V248 (Enrico 01.12. 20:35, „Buchstabe für Buchstabe“): jetzt in Punkt gerechnet – jede Spalte hält mindestens ihr
- * längstes Wort (Kopf fett; lange Wörter dürfen einmal an einer Silbe umbrechen), erst der Rest geht an die langen
- * Texte. Passen die Mindestbreiten nicht auf die Seite, teilt `fitTable` die Tabelle in Spaltengruppen (siehe dort).
+ * längstes Wort, erst der Rest geht an die langen Texte. Passen die Mindestbreiten nicht auf die Seite, wird die Schrift
+ * etwas kleiner, danach teilt `fitTable` die Tabelle in Spaltengruppen (siehe dort).
+ * A445 (Enrico 21.12. „Keine Silbentrennung“): kein Wort wird geteilt, auch lange nicht – gerechnet mit der Breite der
+ * Zeichen statt mit ihrer Anzahl; im Browser misst `esFit` mit der echten Schrift nach.
  */
 export interface TableBox { /** nutzbare Breite in pt */ width: number; /** Schriftgröße in pt */ font: number; /** Innenabstand + Rand je Spalte in pt */ pad: number }
 /** A4 hochkant, 178 mm nutzbar: normal 9 pt, breite Formulare 7,5 pt (Paged.js), ohne Paged.js breite im Querformat 8 pt */
@@ -727,26 +732,29 @@ export const TABLE_BOX: Readonly<Record<'normal' | 'wide' | 'landscape', TableBo
   wide: { width: 504, font: 7.5, pad: 6 },
   landscape: { width: 762, font: 8, pad: 6 },
 };
-// Wörter: getrennt an Leerzeichen, „/“ und Bindestrich zwischen Buchstaben – „(1–5)“ und „10.000“ bleiben ganz
-const wordsOf = (s: string) => s.split(/\s+|\/|(?<=[A-Za-zÄÖÜäöüß])-(?=[A-Za-zÄÖÜäöüß])/).filter(Boolean);
-const longestWord = (s: string) => Math.max(0, ...wordsOf(s).map((x) => x.length));
-/** Zeichen, die ein Wort mindestens nebeneinander braucht – bis 8 (Kopf) bzw. 12 (Inhalt) ganz, sonst einmal an einer Silbe geteilt */
-const headMin = (n: number) => (n <= 8 ? n : Math.max(8, Math.ceil(n * 0.55)));
-const bodyMin = (n: number) => (n <= 12 ? n : Math.max(12, Math.ceil(n * 0.55)));
+/** Kennungen wie „CG-R-3“ bleiben in einer Zeile (wie auf den Blättern, `sheetFit.ts`) */
+const CODE = /^[A-ZÄÖÜ]{1,4}[A-Z\d.-]*[ -]?\d[\d.]*$/;
+/** Zahl und Zeichen bleiben zusammen („50 %“, „1.000 €“) */
+const unitsOf = (s: string) => s.replace(/(\d) (?=[%€])/g, '$1\u00a0');
+// Wörter: getrennt an Leerzeichen, „/“ zwischen Buchstaben und nach einem geschriebenen Bindestrich – „(1–5)“ und „10.000“ bleiben ganz
+const wordsOf = (s: string) => (CODE.test(s.trim()) ? [s.trim()] : unitsOf(s).split(/[^\S\u00a0]+|(?<=[A-Za-zÄÖÜäöüß)]\/)(?=[A-Za-zÄÖÜäöüß(])|(?<=[A-Za-zÄÖÜäöüß)][-–])(?=[A-Za-zÄÖÜäöüß(])/).filter(Boolean));
+const longestEm = (s: string, bold = false) => Math.max(0, ...wordsOf(s).map((x) => wordEm(x, bold)));
+/** Breiter wird eine Spalte wegen eines einzelnen Worts nie (Anteil der Seite) – nur Adressen brechen dann noch um */
+const WORD_CAP = 0.45;
+/** So klein darf die Schrift einer Tabelle werden, bevor die Tabelle geteilt wird (pt) */
+const FONT_LEAST = 7;
 interface ColNeed { min: number; pref: number }
 function colNeeds(head: readonly string[], rows: readonly (readonly string[])[], box: TableBox): ColNeed[] {
-  const hc = box.font * 0.62; // fett
   const bc = box.font * 0.56;
-  // kurze Zeichenfolgen wie „(%)“, „(€)“, „W“ sind breiter als der Durchschnitt
-  const hW = (n: number) => n * (n <= 4 ? box.font * 0.92 : hc);
+  const cap = box.width * WORD_CAP;
   return head.map((h, i) => {
     const cells = rows.map((r) => r[i] ?? '');
-    const hw = longestWord(h);
-    const bw = Math.max(0, ...cells.map(longestWord));
+    const hw = Math.min(cap, longestEm(h, true) * box.font);
+    const bw = Math.min(cap, Math.max(0, ...cells.map((c) => longestEm(c))) * box.font);
     const avg = cells.length ? cells.reduce((s, c) => s + Math.min(c.length, 160), 0) / cells.length : 0;
-    const min = Math.max(hW(headMin(hw)), bodyMin(bw) * bc) + box.pad;
+    const min = Math.max(hw, bw) + box.pad;
     // leere Spalten bekommen nur ihre Mindestbreite – der Platz geht an die Spalten mit Text
-    const pref = bw === 0 ? min : Math.max(min, Math.min(hw, 16) * hc + box.pad, Math.min(bw, 14) * bc + box.pad, Math.min(48, Math.sqrt(avg) * 4.2) * bc + box.pad);
+    const pref = bw === 0 ? min : Math.max(min, Math.min(48, Math.sqrt(avg) * 4.2) * bc + box.pad);
     return { min, pref };
   });
 }
@@ -759,18 +767,28 @@ function spread(need: readonly ColNeed[], width: number): number[] {
   const gap = spref - smin;
   return need.map((n) => n.min + ((width - smin) * (n.pref - n.min)) / gap);
 }
-export interface TableFit { /** Spalten je Teiltabelle (Indizes) */ groups: number[][]; /** Breiten je Teiltabelle in % */ widths: number[][] }
+export interface TableFit { /** Spalten je Teiltabelle (Indizes) */ groups: number[][]; /** Breiten je Teiltabelle in % */ widths: number[][]; /** kleinere Schrift in pt, wenn die Tabelle nur so (oder in weniger Teilen) auf die Seite passt */ font?: number }
 /**
  * V248: Tabelle auf die Seite bringen. Passen alle Mindestbreiten nebeneinander, bleibt es eine Tabelle. Sonst wird sie
  * in Spaltengruppen geteilt (wie „Fortsetzung“ im Report): jede Gruppe wiederholt die Kennspalten `keep` (z. B. Code und
  * Bezeichnung), die übrigen Spalten bleiben in ihrer Reihenfolge und werden möglichst gleichmäßig aufgeteilt.
+ * A445: vorher wird die Schrift etwas kleiner (bis `FONT_LEAST`), wenn dadurch weniger Teile entstehen.
  */
 export function fitTable(head: readonly string[], rows: readonly (readonly string[])[], box: TableBox = TABLE_BOX.normal, keep: readonly number[] = [0]): TableFit {
+  let best = fitAt(head, rows, box, keep);
+  for (let font = box.font - 0.25; font >= FONT_LEAST && (best.groups.length > 1 || best.tight); font -= 0.25) {
+    const f = fitAt(head, rows, { ...box, font }, keep);
+    if (f.tight ? false : best.tight || f.groups.length < best.groups.length) best = { ...f, font };
+  }
+  return best.font ? { groups: best.groups, widths: best.widths, font: best.font } : { groups: best.groups, widths: best.widths };
+}
+/** `tight` = passt auch geteilt nicht ganz */
+function fitAt(head: readonly string[], rows: readonly (readonly string[])[], box: TableBox, keep: readonly number[]): TableFit & { tight?: boolean } {
   const need = colNeeds(head, rows, box);
   const pct = (g: number[]) => { const w = spread(g.map((i) => need[i]), box.width); return w.map((x) => Math.round((x / box.width) * 1000) / 10); };
   const all = head.map((_, i) => i);
   const sum = (g: readonly number[]) => g.reduce((s, i) => s + need[i].min, 0);
-  if (sum(all) <= box.width || head.length < 3) return { groups: [all], widths: [pct(all)] };
+  if (sum(all) <= box.width || head.length < 3) return { groups: [all], widths: [pct(all)], tight: sum(all) > box.width };
   const k0 = keep.filter((i) => i >= 0 && i < head.length);
   const ks = sum(k0);
   const rest = all.filter((i) => !k0.includes(i));
@@ -795,7 +813,7 @@ export function fitTable(head: readonly string[], rows: readonly (readonly strin
     };
     best = go(0, k)?.cut;
   }
-  if (!best) return { groups: [all], widths: [pct(all)] };
+  if (!best) return { groups: [all], widths: [pct(all)], tight: true };
   const groups = best.map((g) => [...k0, ...g].sort((a, b) => a - b));
   return { groups, widths: groups.map(pct) };
 }
@@ -807,7 +825,7 @@ export function colWidths(head: readonly string[], rows: readonly (readonly stri
 }
 /** Text einer Zelle: nach „/“ zwischen Wörtern darf umbrochen werden (intern/extern, Macht/Einfluss) */
 // kurze Klammern wie „(1–5)“ bleiben zusammen (Wortverbinder am Strich; ein <span> verlöre bei Paged.js das Leerzeichen davor)
-const cellText = (s: string): string => esc(s).replace(/([A-Za-zÄÖÜäöüß)])\/(?=[A-Za-zÄÖÜäöüß(])/g, '$1/<wbr>').replace(/\(([^()\s]{1,6})\)/g, (m) => m.replace(/–/g, '\u2060–\u2060'));
+const cellText = (s: string): string => esc(unitsOf(s)).replace(/([A-Za-zÄÖÜäöüß)])\/(?=[A-Za-zÄÖÜäöüß(])/g, '$1/<wbr>').replace(/\(([^()\s]{1,6})\)/g, (m) => m.replace(/–/g, '\u2060–\u2060'));
 /**
  * Tabelle mit Kopf und Spaltenbreiten nach Inhalt; zu breite Tabellen als Teiltabellen untereinander (`fitTable`).
  * Breiten an jeder Zelle: Paged.js übernimmt beim Seitenumbruch weder colgroup noch Kopf – sonst bestimmt die erste Zeile
@@ -819,7 +837,7 @@ const tableOf = (head: readonly string[], rows: readonly (readonly string[])[], 
     const w = fit.widths[gi];
     const tr = (r: readonly string[]) => g.map((i, j) => `<td style="width:${w[j]}%">${cellText(r[i] ?? '')}</td>`).join('');
     const cap = gi ? `<p class="tcont">Fortsetzung der Tabelle (Teil ${gi + 1} von ${fit.groups.length}): ${esc(g.filter((i) => !(o.keep ?? [0]).includes(i)).map((i) => head[i]).join(', '))}</p>` : '';
-    return `${cap}<table${fit.groups.length > 1 ? ' class="tpart"' : ''}><colgroup>${w.map((x) => `<col style="width:${x}%">`).join('')}</colgroup><thead><tr>${g.map((i, j) => `<th scope="col" style="width:${w[j]}%">${cellText(head[i])}</th>`).join('')}</tr></thead><tbody>${rows.map((r, ri) => (o.bands?.has(ri) ? `<tr class="band"><td colspan="${g.length}">${cellText(o.bands.get(ri)!)}</td></tr>` : `<tr>${tr(r)}</tr>`)).join('')}${o.sum ? `<tr class="sum">${tr(o.sum)}</tr>` : ''}</tbody></table>`;
+    return `${cap}<table${fit.groups.length > 1 ? ' class="tpart"' : ''}${fit.font ? ` style="font-size:${fit.font}pt"` : ''}><colgroup>${w.map((x) => `<col style="width:${x}%">`).join('')}</colgroup><thead><tr>${g.map((i, j) => `<th scope="col" style="width:${w[j]}%">${cellText(head[i])}</th>`).join('')}</tr></thead><tbody>${rows.map((r, ri) => (o.bands?.has(ri) ? `<tr class="band"><td colspan="${g.length}">${cellText(o.bands.get(ri)!)}</td></tr>` : `<tr>${tr(r)}</tr>`)).join('')}${o.sum ? `<tr class="sum">${tr(o.sum)}</tr>` : ''}</tbody></table>`;
   }).join('');
 };
 
@@ -1050,8 +1068,9 @@ function formSection(ws: Workspace, p: Project, f: FormDef, inks?: ReadonlyMap<s
   const html = out.join('');
   if (!base || html.includes('sheethead__qr')) return html;
   const qr = sheetQr(projectLinkUrl(base, { project: p.id, form: f.id }), `${f.chapter} ${f.name}`);
-  // V270: ohne eigene Überschrift (z. B. 16 allein im Hauptkapitel) steht der QR-Code nach der Kapitelüberschrift
-  return html.includes('<h2>') ? html.replace('<h2>', `${qr}<h2>`) : html.includes('</h2>') ? html.replace('</h2>', `</h2>${qr}`) : html.replace(/<section[^>]*>/, (m) => `${m}${qr}`);
+  // A445: der QR-Code steht neben der ersten Überschrift, auch neben der Kapitelüberschrift – darunter schob er z. B. den
+  // Steckbrief auf die nächste Seite, und die Kapitelüberschrift blieb allein
+  return html.replace(/<h2[ >]|<section[^>]*>(?!<h2)/, (m) => (m.startsWith('<h2') ? `${qr}${m}` : `${m}${qr}`));
 }
 
 /** V201 (F-211): kleiner QR-Code rechts oben am Blatt mit der Adresse als Text – nur Kennungen, nie Inhalte. */
@@ -1219,6 +1238,37 @@ function tocHtml(tpl: Pick<FormTemplate, 'id' | 'chapters'>, forms: readonly For
   const li = (e: TocEntry) => `<li class="${e.main ? 'toc__main' : 'toc__sub'}"><a href="${esc(e.href)}"><span class="toc__no">${esc(e.no)}</span><span class="toc__t">${esc(e.name)}</span><span class="toc__dots" aria-hidden="true"></span><span class="toc__pg" href="${esc(e.href)}"></span></a></li>`;
   return `<nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">Inhalt</h2><ol>${tocEntries(tpl, forms, annexes, lists).map(li).join('')}</ol></nav>`;
 }
+/** Tabellen im Browser nachmessen (`esFit`) – im Seiten-Vorlauf und im Bericht ohne Paged.js */
+const FIT_SCRIPT = `/* V248 Sicherheitsnetz (Enrico: „muss immer gesichert sein“), seit A445 für ganze Wörter: jede Tabelle auf Seitenbreite
+   nachmessen, mit der echten Schrift. Ist eine Spalte schmaler als ihr längstes Wort, bekommt sie Platz von den anderen;
+   reicht die Seite nicht, wird die Schrift dieser Tabelle schrittweise kleiner (bis 6,5 pt). */
+function esFit(){var cv=document.createElement('canvas').getContext('2d'),n=0,P=parseFloat,CODE=/^[A-ZÄÖÜ]{1,4}[A-Z\\d.-]*[ -]?\\d[\\d.]*$/,L='A-Za-zÄÖÜäöüß';
+var DASH=new RegExp('(['+L+')][-–])(?=['+L+'(])','g');
+var wide=function(c,cap){var w=document.createTreeWalker(c,5),cur=0,max=0,blk=null,code=CODE.test((c.textContent||'').trim());
+var end=function(){if(cur>max)max=cur;cur=0;};
+for(var x=w.nextNode();x;x=w.nextNode()){if(x.nodeType===1){if(/^(BR|WBR)$/.test(x.tagName))end();continue;}
+var e=x.parentElement;if(e.closest('svg'))continue;var b=e,side=0;while(b!==c&&/^inline$/.test(getComputedStyle(b).display))b=b.parentElement;if(b!==blk){end();blk=b;}
+for(var q=b;q!==c;q=q.parentElement){var qs=getComputedStyle(q);side+=P(qs.paddingLeft)+P(qs.paddingRight)+P(qs.marginLeft)+P(qs.marginRight);}
+var st=getComputedStyle(e);cv.font=st.fontStyle+' '+st.fontWeight+' '+st.fontSize+' '+st.fontFamily;var one=st.whiteSpace==='nowrap'||code;
+var l=one?[x.data.trim()]:x.data.replace(DASH,'$1\u200b').split(/((?:[^\\S\u00a0]|\u200b)+)/);
+l.forEach(function(t,i){if(i%2){end();return;}if(t)cur+=cv.measureText(t).width+(cur?0:side);});}
+end();return Math.min(max,cap);};
+var need=function(t,W){var m=[],span=[],cells=[];[].slice.call(t.rows).forEach(function(r){var i=0;[].slice.call(r.cells).forEach(function(c){while(span[i]){span[i]--;i++;}
+var st=getComputedStyle(c),pad=P(st.paddingLeft)+P(st.paddingRight)+P(st.borderLeftWidth)+P(st.borderRightWidth)+1,nest=c.querySelector('table,svg,img');
+if(c.colSpan===1){m[i]=Math.max(m[i]||0,(nest?0:wide(c,W*.5))+pad);cells.push([c,i]);}
+for(var j=0;j<c.colSpan;j++)if(c.rowSpan>1)span[i+j]=c.rowSpan-1;i+=c.colSpan;});while(i<span.length){if(span[i])span[i]--;i++;}});
+var cur=[];cells.forEach(function(x){if(!cur[x[1]])cur[x[1]]=x[0].getBoundingClientRect().width;});return {m:m,cur:cur,cells:cells};};
+[].slice.call(document.querySelectorAll('table')).forEach(function(t){if(t.closest('.cover'))return;var W=t.getBoundingClientRect().width;if(!W)return;
+var d=need(t,W),k=0,i,sum=function(l){return l.reduce(function(a,x){return a+(x||0);},0);};
+var tight=function(){for(i=0;i<d.m.length;i++)if(d.m[i]>(d.cur[i]||W)+.5)return true;return false;};
+if(!d.cells.length||!tight())return;for(i=0;i<d.m.length;i++)if(!d.cur[i])return;
+var f=P(getComputedStyle(t).fontSize);while(sum(d.m)>W&&f>8.7){f=Math.max(8.67,f*.97);t.style.fontSize=f+'px';if(!k)t.querySelectorAll('th,td').forEach(function(c){c.style.paddingLeft=c.style.paddingRight='2px';});d=need(t,W);k++;}
+var tot=sum(d.m),free=W-tot,more=d.m.map(function(x,j){return Math.max(0,d.cur[j]-x);}),all=sum(more)||1;
+var w=d.m.map(function(x,j){return free<0?x/tot*100:(x+free*more[j]/all)/W*100;});
+var cg=t.querySelector(':scope>colgroup');if(!cg){cg=document.createElement('colgroup');t.insertBefore(cg,t.firstChild);}cg.innerHTML=w.map(function(x){return '<col style="width:'+x.toFixed(2)+'%">';}).join('');
+d.cells.forEach(function(x){x[0].style.width=w[x[1]].toFixed(2)+'%';});n++;t.dataset.fit=String(k);if(free<0)t.dataset.tight='1';});
+return n;}
+`;
 /**
  * V247 (F-266, Enrico 19:56): Seiten-Vorlauf vor Paged.js – misst den Bericht auf Seitenbreite (178 mm) und setzt
  * `pg-break` (Seitenumbruch davor), wo ein Abschnitt, der auf eine Seite passt, sonst geteilt würde. Längere Abschnitte
@@ -1235,32 +1285,29 @@ var cs=function(e){return getComputedStyle(e);};
 var hOf=function(e){var c=cs(e);return e.getBoundingClientRect().height+parseFloat(c.marginTop)+parseFloat(c.marginBottom);};
 var forced=function(e){var c=cs(e);return c.breakBefore==='page'||c.pageBreakBefore==='always'||e.classList.contains('annex__item');};
 var after=function(e){var c=cs(e);return c.breakAfter==='page'||c.pageBreakAfter==='always';};
-var y=0,hold=false,qr=null;
+var y=0,hold=false,qr=null,only=true; /* only: auf der Seite stehen bisher nur Überschriften – dann nie noch einmal umbrechen (A445) */
 var row1=function(t){var hd=t.tHead,r=t.tBodies[0]&&t.tBodies[0].rows[0],c=cs(t);return (hd?hd.getBoundingClientRect().height:0)+(r?r.getBoundingClientRect().height:0)+parseFloat(c.marginTop);};
 var first=function(n,nh){if(!n)return 0;if(n.tagName==='TABLE')return Math.min(nh,row1(n));var t=n.nextElementSibling;if(n.tagName==='P'&&t&&t.tagName==='TABLE')return hOf(n)+Math.min(hOf(t),row1(t));return Math.min(nh,90);};
 var skip=function(e){var c=cs(e);return /^(SCRIPT|STYLE)$/.test(e.tagName)||e.classList.contains('bar')||e.classList.contains('pagelogo')||c.display==='none'||c.position==='fixed'||c.position==='absolute'||c.float!=='none';};
-var brk=function(e){if(y<=0)return;var t=e;for(;;){var p=t.previousElementSibling;while(p&&skip(p))p=p.previousElementSibling;if(p||!t.parentElement||t.parentElement===b)break;t=t.parentElement;}t.classList.add('pg-break');y=0;};
-var walk=function(list){for(var i=0;i<list.length;i++){var e=list[i];if(skip(e)){if(e.classList.contains('sheetqr'))qr=e;continue;}if(e.classList.contains('cover')){y=0;hold=false;continue;}
-if(forced(e)){y=0;hold=false;}var h=hOf(e);
+var brk=function(e){if(y<=0||only)return;var t=e;for(;;){var p=t.previousElementSibling;while(p&&skip(p))p=p.previousElementSibling;if(p||!t.parentElement||t.parentElement===b)break;t=t.parentElement;}t.classList.add('pg-break');y=0;only=true;};
+var walk=function(list){for(var i=0;i<list.length;i++){var e=list[i];if(skip(e)){if(e.classList.contains('sheetqr'))qr=e;continue;}if(e.classList.contains('cover')){y=0;hold=false;only=true;continue;}
+if(forced(e)){y=0;hold=false;only=true;}var h=hOf(e);
 var q=qr&&qr.nextElementSibling===e?qr:null;qr=null;
 if(/^H[2-4]$/.test(e.tagName)||e.classList.contains('tcont')||e.classList.contains('tcap')){if(q)h=Math.max(h,hOf(q));var j=i+1,ex=0;for(;;){while(list[j]&&skip(list[j]))j++;var nx=list[j];if(nx&&(/^H[2-4]$/.test(nx.tagName)||nx.classList.contains('sub')||nx.classList.contains('meta'))){ex+=hOf(nx);j++;continue;}break;}
 var n=list[j],nh=n?hOf(n):0,whole=n&&nh+ex<=H;if(!hold&&y>0&&y+h+ex+(whole?nh:first(n,nh))>FIT)brk(q||e);y+=h;hold=whole;continue;}
-if(h<=H){if(!hold&&y>0&&y+h>FIT)brk(e);hold=false;y+=h;if(y>H)y=y%H;}
-else{if(e.tagName==='TABLE'&&!hold&&y>0&&y+row1(e)>FIT)brk(e);hold=false;if(e.tagName==='SECTION'||e.tagName==='NAV'||e.tagName==='DIV')walk([].slice.call(e.children));else y=(y+h)%H;}
-if(after(e))y=0;}};
+if(h<=H){if(!hold&&y>0&&y+h>FIT)brk(e);hold=false;only=false;y+=h;if(y>H)y=y%H;}
+else{if(e.tagName==='TABLE'&&!hold&&y>0&&y+row1(e)>FIT)brk(e);hold=false;if(e.tagName==='SECTION'||e.tagName==='NAV'||e.tagName==='DIV')walk([].slice.call(e.children));else{y=(y+h)%H;only=false;}}
+if(after(e)){y=0;only=true;}}};
 walk([].slice.call(b.children));
 fr.remove();b.style.width=w;});}
-/* V248 Sicherheitsnetz (Enrico: „muss immer gesichert sein“): jede Tabelle auf Seitenbreite nachmessen – bricht ein Wort
-   bis 8 Zeichen oder ein längeres mehr als einmal um, wird die Schrift dieser Tabelle schrittweise kleiner (bis 6,5 pt) */
-function esFit(){var cv=document.createElement('canvas').getContext('2d'),n=0;
-var bad=function(t){var cells=t.querySelectorAll('th,td');for(var i=0;i<cells.length;i++){var c=cells[i];if(c.querySelector('table,svg,img'))continue;var st=getComputedStyle(c);cv.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily;var inner=c.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight);if(inner<=0)continue;var ws=(c.innerText||'').split(/\\s+|\\//);for(var k=0;k<ws.length;k++){var w=ws[k];if(!w)continue;var px=cv.measureText(w).width;if(px>inner*(w.length<=8?1.02:2.05))return true;}}return false;};
-[].slice.call(document.querySelectorAll('table')).forEach(function(t){if(t.closest('.cover')||t.classList.contains('kv'))return;var f=parseFloat(getComputedStyle(t).fontSize),k=0;while(k<8&&bad(t)&&f>8.7){f=Math.max(8.67,f*0.93);t.style.fontSize=f+'px';t.querySelectorAll('th,td').forEach(function(c){c.style.paddingLeft=c.style.paddingRight='2px';});k++;n++;}if(k)t.dataset.fit=String(k);});
-return n;}
-/* nach dem Aufteilen: Seiten ohne Inhalt entfernen (Paged.js setzt bei zwei Umbrüchen am Seitenende eine leere Seite) */
+${FIT_SCRIPT}/* nach dem Aufteilen: Seiten ohne Inhalt entfernen (Paged.js setzt bei zwei Umbrüchen am Seitenende eine leere Seite) */
 function esDropBlank(){var ps=[].slice.call(document.querySelectorAll('.pagedjs_page'));var gone=0;ps.forEach(function(p){var c=p.querySelector('.pagedjs_page_content');var real=c&&[].slice.call(c.querySelectorAll('img,svg,table,figure')).some(function(x){return !x.closest('.pagelogo');});if(c&&!c.innerText.trim()&&!real){p.remove();gone++;}});
 if(gone){var left=[].slice.call(document.querySelectorAll('.pagedjs_page'));left.forEach(function(p,i){p.dataset.pageNumber=String(i+1);});var root=document.querySelector('.pagedjs_pages');if(root)root.style.setProperty('--pagedjs-page-count',String(left.length));}
 return gone;}
 `;
+
+/** A445: Bericht ohne Paged.js – Tabellen in der Breite der gedruckten Seite nachmessen (hochkant 178 mm, breite Formulare quer 269 mm) */
+const FIT_PLAIN = `<script>${FIT_SCRIPT}(function(){var b=document.body,w=b.style.width,l=[].slice.call(document.querySelectorAll('section.wide'));b.style.width='178mm';l.forEach(function(e){e.style.width='269mm';});esFit();b.style.width=w;l.forEach(function(e){e.style.width='';});})();</script>`;
 
 /**
  * V248: Tabellenkopf auf jeder Folgeseite wiederholen – Paged.js tut das nicht. Beim Setzen der ersten Zeile eines

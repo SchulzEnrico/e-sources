@@ -163,7 +163,7 @@ describe('V269: R9 Risiken 5.1–5.3 und Stakeholder wie im Report', () => {
 
   it('Bericht: 5.1 mit EW und Tragweite in der Zelle, 5.2 mit Entscheidung und Summenzeile', () => {
     const { ws, pid } = risky();
-    const html = reportHtml(ws(), pid, { day: '2026-01-10' }).replace(/<a class="abk"[^>]*>([^<]*)<\/a>/g, '$1');
+    const html = reportHtml(ws(), pid, { day: '2026-01-10' }).replace(/\u00a0/g, ' ').replace(/<a class="abk"[^>]*>([^<]*)<\/a>/g, '$1');
     const sec = (id: string) => html.slice(html.indexOf(`<section id="f-${id}"`), html.indexOf('</section>', html.indexOf(`<section id="f-${id}"`)));
     expect(sec('risks').includes('Termin-Risiko\nEW 30 %')).toBe(true);
     expect(sec('risks').includes('präventiv: Stellen ausschreiben\nKammern fragen\nkorrektiv: Meister aus Berlin')).toBe(true);

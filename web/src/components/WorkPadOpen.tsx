@@ -8,6 +8,9 @@ export interface WorkPadOpen {
   tab: WorkPadTab;
   /** Projekt (Formulare: Pflicht, sonst das erste; Entscheidungen: vorgewählt im Rad „Zeigen“). */
   project?: string;
+  /** A445: Formular (und Eintrag darin), das gleich offen ist – z. B. aus dem QR-Code eines Blatts am iPhone. */
+  form?: string;
+  row?: string;
   /** Entscheidung, die gleich offen ist. */
   decision?: string;
 }

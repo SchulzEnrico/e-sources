@@ -7,14 +7,13 @@ import * as D from './data';
 import { type DrawGlyph, type Font, H, Pdf, type Rgb, W, rgb } from './pdf';
 import { AUDIT, ONLY, askedIn, resultOf, sumOf } from './screen';
 import { groupColor } from './meds';
-import { NOTHING, dayListOn, tonesOf, type CatId, type Chart, type DotRow, type Section, answers, dayFacts, sections, spanText, usedText } from './stats';
+import { NOTHING, dayListOn, tonesOf, type CatId, type Chart, type Col, cutText, dotSums, perCol, tickAt, unitOfCols, viewCols, type DotRow, type Section, answers, dayFacts, sections, spanText, usedText } from './stats';
 import { de } from './units';
 import { AIMS, ENERGY_ON, aimOf, inHalt } from './energy';
 
 const L = 51, R = W - 51, TOP = 64, END = H - 62;
 const INK: Rgb = [0.1, 0.1, 0.12], SOFT: Rgb = [0.35, 0.36, 0.4], LINE: Rgb = [0.78, 0.79, 0.82], GREY: Rgb = [0.945, 0.948, 0.956];
 const dayLong = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
-const dayShort = (d: string) => D.dayDate(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 export interface Kit { fonts: [Font, Font]; draw?: DrawGlyph; now?: Date }
 export interface Out { name: string; bytes: Uint8Array<ArrayBuffer> }
 /** Farbe der Grafiken: Akzent des Profils, für Papier notfalls abgedunkelt */
@@ -83,32 +82,35 @@ class Doc {
       this.y += 7;
     });
   }
-  ticks(days: string[], x0: number, w: number, y: number) {
-    const n = days.length, step = Math.max(1, Math.ceil(n / 10)), cw = w / n;
-    for (let i = 0; i < n; i += step) this.pdf.text(x0 + cw * (i + 0.5), y, dayShort(days[i]!), 9, { color: SOFT, align: 'center' });
+  ticks(cols: Col[], x0: number, w: number, y: number) {
+    const n = cols.length, cw = w / n;
+    for (const i of tickAt(n, n <= 13 ? n : 8)) this.pdf.text(x0 + cw * (i + 0.5), y, cols[i]!.tick, 9, { color: SOFT, align: 'center' });
   }
-  chart(c: Chart, days: string[]) {
+  /** A445: Spalten wie am Bildschirm (`viewCols`) – ohne leere Zeit davor und danach, bei langen Zeiträumen je Woche oder Monat */
+  chart(raw: Chart, days: string[]) {
+    const cols = viewCols(days, [raw.values]), c = { ...raw, values: perCol(cols, raw.values) }, unit = unitOfCols(cols); const more = [unit !== 'Tag' && `Tagesschnitt je ${unit}`, cutText(cols, days)].filter(Boolean).join(' · ');
     const h = 92, x0 = L + 62, w = R - x0;
     this.need(h + 48);
-    this.pdf.text(L, this.y + 11, c.name, 11, { bold: true }); this.y += 22;
+    this.pdf.text(L, this.y + 11, c.name, 11, { bold: true }); if (more) { this.pdf.text(L, this.y + 24, more, 9, { color: SOFT }); this.y += 12; } this.y += 22;
     const { lo, hi, marks } = scale(c); const Y = (v: number) => this.y + h - ((v - lo) / (hi - lo)) * h;
     for (const m of marks) { this.pdf.path([x0, Y(m), R, Y(m)], 0.5, LINE); this.pdf.text(x0 - 6, Y(m) + 3, (c.axis ?? c.show)(m), 9, { color: SOFT, align: 'right' }); }
-    const cw = w / days.length;
+    const cw = w / cols.length;
     if (c.kind === 'bar') c.values.forEach((v, i) => { if (v !== null && v > 0) { const bw = Math.min(22, cw * 0.72); this.pdf.rect(x0 + cw * (i + 0.5) - bw / 2, Y(v), bw, this.y + h - Y(v), this.accent); } });
     else { const pts = c.values.flatMap((v, i) => (v === null ? [] : [x0 + cw * (i + 0.5), Y(v)])); this.pdf.path(pts, 1.6, this.accent); for (let i = 0; i < pts.length; i += 2) this.pdf.circle(pts[i]!, pts[i + 1]!, 2.6, this.accent); }
-    this.ticks(days, x0, w, this.y + h + 13); this.y += h + 22;
+    this.ticks(cols, x0, w, this.y + h + 13); this.y += h + 22;
   }
-  dots(rows: DotRow[], days: string[]) {
-    const x0 = L + 112, w = R - x0, cw = w / days.length, rh = 19;
-    this.need(60); this.para('Größe des Punkts: etwas · deutlich · stark', 9.5, SOFT); this.y += 4;
+  dots(raw: DotRow[], days: string[]) {
+    const cols = viewCols(days, raw.map((r) => r.values)), rows = raw.map((r) => ({ ...r, values: perCol(cols, r.values, true) })), unit = unitOfCols(cols);
+    const x0 = L + 112, w = R - x0, cw = w / cols.length, rh = 19; const cut = cutText(cols, days); const sums = unit === 'Tag' ? null : dotSums(cols, raw); const most = Math.max(1, ...(sums ?? []).flatMap((x) => x.days));
+    this.need(60); this.para(`${sums ? `Größe des Punkts: an wie vielen Tagen im ${unit === 'Monat' ? 'Monat' : 'Zeitraum einer Woche'} (höchstens ${most})` : 'Größe des Punkts: etwas · deutlich · stark'}${cut ? `. ${cut}` : ''}`, 9.5, SOFT); this.y += 4;
     rows.forEach((r, i) => {
-      if (this.y + rh + 16 > END) { this.ticks(days, x0, w, this.y + 11); this.page(); }
+      if (this.y + rh + 16 > END) { this.ticks(cols, x0, w, this.y + 11); this.page(); }
       if (i % 2 === 0) this.pdf.rect(L, this.y, R - L, rh, GREY);
       const name = this.pdf.wrap(r.name, 10.5, x0 - L - 10); this.pdf.text(L + 6, this.y + 13, name.length > 1 ? `${name[0]}…` : name[0]!, 10.5);
-      r.values.forEach((v, k) => { if (v) this.pdf.circle(x0 + cw * (k + 0.5), this.y + rh / 2, Math.min(cw / 2, [2.2, 4, 6][v - 1] ?? 4), this.accent); });
+      r.values.forEach((v, k) => { if (v) this.pdf.circle(x0 + cw * (k + 0.5), this.y + rh / 2, Math.min(cw / 2, sums ? 1.6 + Math.sqrt(sums[i]!.days[k]! / most) * 5 : [2.2, 4, 6][v - 1] ?? 4), this.accent); });
       this.y += rh;
     });
-    this.ticks(days, x0, w, this.y + 11); this.y += 20;
+    this.ticks(cols, x0, w, this.y + 11); this.y += 20;
   }
   async out(name: string, title: string, foot: string): Promise<Out> {
     const n = this.pdf.pages.length;

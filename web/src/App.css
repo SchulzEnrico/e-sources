@@ -7565,7 +7565,7 @@ h3.cases__name { font-size: 1.05em; }
 /* V75 (F-215): Umschalter Desk | Notes in der Kopfzeile – zwei Knöpfe als Gruppe, der aktive eingedrückt */
 /* V83 (F-216): Notes & Docs Desk · Project Desk · Source Desk ist jetzt ein Umschalt-Rad (.mwheel.tb-mode), Gestaltung siehe unten bei .mwheel */
 /* Notes & Docs Desk: Portale ruhen unsichtbar (nicht bedienbar, für Bildschirmleser weg), das Pad füllt den Desk */
-.area.is-notes > :not(.padlayer):not(.desk-over) { visibility: hidden; }
+.area.is-notes > :where(:not(.padlayer):not(.desk-over)) { visibility: hidden; } /* A445: `:where` – sonst übertrumpfte die Regel die Ausnahmen darunter (Pad im Vollbild, Ziehvorschau, Hinweise waren unsichtbar) */
 /* V127 (Enrico: „Warum sind die Ecken der Pads nicht mehr rund?“): Ecken bleiben auch im Notes & Docs Desk rund – seit V90 kachelt er mehrere Pads mit Abstand (V75 hatte die Ecken für ein einzelnes randloses Pad auf 0 gesetzt) */
 
 /* V77 (F-215 Schritt 3): Sprachnotiz – Anzeige am Ort direkt über dem Steuerknopf, Glas wie „Zuletzt genutzt“ */
@@ -10721,6 +10721,7 @@ li.menu__note { padding: 4px 10px; font-size: 12px; color: var(--muted); max-wid
 @container paper (max-width: 460px) { .paper__table, .paper__table > tbody, .paper__table > tbody > tr, .paper__table > tbody > tr > th, .paper__table > tbody > tr > td { display: block; width: auto; } }
 @container paper (max-width: 460px) { .paper__pair { grid-template-columns: auto 1fr; } .paper__sub { overflow-x: auto; } }
 .paper__grid { table-layout: fixed; }
+.paper__grid--rows { table-layout: auto; } /* A445: die Bezeichnung ist nie schmaler als ihr längstes Wort („Lenkungsausschuss“ am iPhone) */
 .paper__grid input[type="date"].paper__in { width: 100%; font-size: 0.95em; padding: 1px 0; }
 .paper__unit { width: auto; max-width: 100%; }
 .paper__unit .paper__in { field-sizing: content; min-width: 4ch; }
@@ -11042,6 +11043,8 @@ input[type='checkbox']:disabled { opacity: 0.45; cursor: default; }
 .pjf .dc__top { align-items: flex-end; }
 .pjf .dc__top > .dc__head { font-size: 24px; line-height: 1.2; font-weight: 700; padding-bottom: 0; }
 .pjf .dc__top > :not(.pjf__chapter):not(.dc__head) { margin-bottom: 0; }
+/* A445: im schmalen Fenster und am iPhone nie breiter als der Platz (ragte im Pad rechts heraus) */
+.pjf__chapter { flex-shrink: 0; max-width: 100%; grid-template-columns: minmax(0, 1fr); } .pjf__chapter :is(.mwheel, .mwheel__dial, .mwheel__core, .mwheel__sizer, .mwheel__item) { max-width: 100%; min-width: 0; box-sizing: border-box; } .pjf__chapter .mwheel__name { overflow: hidden; text-overflow: ellipsis; }
 .pj__table tr.is-sel .pj__namecell > .pc__name { font-size: 24px; font-weight: 700; vertical-align: bottom; margin-bottom: 3px; position: relative; top: 8px; }
 .pj__table tr.is-sel .pj__namecell > .pc__name .pj__prio { font-size: 13px; }
 
@@ -11255,7 +11258,7 @@ td:hover .fmedia__add, td:focus-within .fmedia__add, .fmedia__add:focus-visible 
 :root .paper .cover__title .paper__in { text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: 3em; font-weight: 700; line-height: 1.15; letter-spacing: 0.01em; }
 .cover__sub { margin-top: 2px; }
 .cover__title .paper__unit, .cover__sub .paper__unit { display: flex; }
-.paper .cover__title .paper__unit .paper__in, .paper .cover__sub .paper__unit .paper__in { field-sizing: fixed; width: 100%; }
+.paper .cover__title .paper__unit .paper__in, .paper .cover__sub .paper__unit .paper__in { width: 100%; } /* A445: bricht um und wächst in die Höhe */
 :root .paper .cover__sub .paper__in { text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: 1.45em; color: #333; }
 .cover__title > .paper__msg, .cover__sub > .paper__msg { display: block; text-align: center; }
 .cover__pic { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin: calc(8mm * var(--paper-zoom, 1)) 0; min-height: calc(130mm * var(--paper-zoom, 1)); border: 1px dashed transparent; border-radius: 4px; }

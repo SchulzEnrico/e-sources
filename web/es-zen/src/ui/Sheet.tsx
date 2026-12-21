@@ -1,4 +1,5 @@
 /** A353 (F-282): Fenster wie die Pads in E-Sources – X oben links, Esc schließt, Fokus kehrt zum Auslöser zurück. */
+import { ToTop } from './ToTop';
 import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import { askFeedback } from './fbTools';
@@ -71,6 +72,7 @@ export function Sheet(props: { title: string; sub?: string; onClose: () => void;
           {!props.own && <button type="button" className="round fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={18} /></button>}
         </header>
         <div className="sheet__body">{props.children}</div>
+        <ToTop inSheet />
         {props.foot && <div className="sheet__foot">{props.foot}</div>}
       </div>
     </dialog>

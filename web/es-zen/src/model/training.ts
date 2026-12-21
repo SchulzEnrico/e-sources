@@ -249,8 +249,19 @@ export function tableOf(p: P, planId: string, last = 14, only?: string[]): { day
   for (const s of sessions) for (const d of s.done) if (!rows.some((r) => r.ex === d.ex)) rows.push({ ex: d.ex, name: d.name, group: d.group, off: true, cells: sessions.map((t) => t.done.find((x) => x.ex === d.ex) ?? null) });
   return { days, sessions, rows: rows.filter((r) => !r.off || r.cells.some(Boolean)), more: all.length - sessions.length };
 }
-/** Punkte je Übung für die Kurve: je Training die Summe, Tage ohne Wert fehlen (Lücke, keine 0) */
-export const pointsOf = (p: P, ex: string, only?: string[]): { day: string; v: number; text: string }[] => sessionsOf(p).filter((s) => !only || only.includes(s.day)).flatMap((s) => { const d = s.done.find((x) => x.ex === ex); return d ? [{ day: s.day, v: totalOf(d), text: doneText(d) }] : []; });
+/** A445: „Sit-Ups“, „SitUps“ und „sit ups“ sind dieselbe Übung; „Sit-Ups reverse“ ist eine andere */
+export const exKey = (name: string): string => name.toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]/gu, '');
+/**
+ * Punkte je Übung für die Kurve: je Training die Summe, Tage ohne Wert fehlen (Lücke, keine 0). `ex` = Kennung im Plan.
+ * A445 (Enrico 21.12. 14:55 „SitUps habe ich aber mindestens 2 mal gemacht“): Mit `name` zählt auch dieselbe Übung aus einem anderen
+ * Plan oder unter ihrer früheren Schreibweise mit – nur bei gleicher Zählart, sonst stünden Sekunden neben Wiederholungen.
+ */
+export function pointsOf(p: P, ex: string, only?: string[], name?: string): { day: string; v: number; text: string }[] {
+  const l = sessionsOf(p).filter((s) => !only || only.includes(s.day)); const own = l.flatMap((s) => s.done.filter((x) => x.ex === ex)); const last = own.at(-1);
+  const plan = (p.train?.plans ?? []).flatMap((x) => x.ex).find((e) => e.id === ex); const like = last ?? plan; const key = name ? exKey(name) : '';
+  const same = (d: Done) => !!key && exKey(d.name) === key && (!like || (d.count === like.count && !!d.side === !!like.side));
+  return l.flatMap((s) => { const d = s.done.find((x) => x.ex === ex) ?? s.done.find(same); return d ? [{ day: s.day, v: totalOf(d), text: doneText(d) }] : []; });
+}
 
 /** Dauer von „Training starten“ bis „Fertig“ in Minuten, mindestens 1 */
 export const minutesBetween = (from: number, to: number): number => Math.max(1, Math.min(MAX.min, Math.round((to - from) / 60_000)));

@@ -2,7 +2,7 @@
  * A391 (F-282, Doc A390 P1–P11, Stufe 1): Trainingspläne – Pläne, „Training heute“ mit Timer, Tabelle wie das Blatt mit Kurve je
  * Übung und „Plan übernehmen“ (Foto, Text, Datei). Keine Bewertung, kein Rot, keine Serie; leer heißt nicht gemacht.
  */
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
 import { type Cell, type Draft, PLAN_FILE, planFile, readPlanAny, readPlanText, takeDraft } from '../model/planRead';
@@ -455,10 +455,12 @@ export function TrainTimer(props: { name: string; seconds: number; onClose: () =
 export function PlanGrid(props: { profile: D.Profile; plan: string; days?: string[]; title?: string; /** A413 (Enrico 12:34 „Tagespläne auch ändern, falls mir mal ein Fehler unterlaufen ist“): Tag oben antippen öffnet das Training zum Ändern */ onSession?: (s: T.Session) => void }) {
   const p = props.profile; const t = T.tableOf(p, props.plan, 14, props.days); const [pick, setPick] = useState<string | null>(null);
   const row = t.rows.find((r) => r.ex === pick);
+  // A445: Bei vielen Tagen steht gleich das neueste Training da, ältere liegen links davon
+  const box = useRef<HTMLDivElement>(null); const until = t.days.at(-1); useLayoutEffect(() => { const e = box.current; if (e) e.scrollLeft = e.scrollWidth; }, [until, t.days.length]);
   if (!t.days.length) return <p className="hint">Noch kein Training eingetragen. Unter „Training heute“ geht es los.</p>;
   return <>
     {props.title && <p className="fact"><b>{props.title}</b></p>}
-    <div className="ttable__wrap ttable__wrap--tall" tabIndex={0} aria-label={`Tabelle${props.title ? ` ${props.title}` : ''}, scrollbar`}>
+    <div ref={box} className="ttable__wrap ttable__wrap--tall" tabIndex={0} aria-label={`Tabelle${props.title ? ` ${props.title}` : ''}, scrollbar`}>
       <table className="ttable ttable--plan" data-fb="Trainingstabelle">
         <thead><tr><th scope="col">Übung</th>{t.sessions.map((s) => <th key={s.id} scope="col">{props.onSession ? <button type="button" className="ttable__day ttable__dayopen" aria-label={`Training am ${T.dayLabel(s.day)} ändern`} title="Dieses Training ändern" onClick={() => props.onSession!(s)}>{T.dayLabel(s.day)}</button> : T.dayLabel(s.day)}</th>)}</tr></thead>
         <tbody>{t.rows.map((r, i) => (
@@ -467,28 +469,29 @@ export function PlanGrid(props: { profile: D.Profile; plan: string; days?: strin
             {r.cells.map((c, k) => <td key={k}>{c ? (c.count === 'ok' ? '✓' : T.doneText(c)) : ''}</td>)}
           </tr>
           {/* A395 (Enrico 16:02 „Das sollte dann direkt unter Übung aufgehen“): Kurve klappt unter der angetippten Übung auf, nicht am Ende der Tabelle */}
-          {row?.ex === r.ex && <tr className="ttable__curve"><td colSpan={t.sessions.length + 1}><div className="ttable__curvein"><ExCurve profile={p} ex={r.ex} name={r.name} days={props.days} /></div></td></tr>}
+          {row?.ex === r.ex && <tr className="ttable__curve"><td colSpan={t.sessions.length + 1}><div className="ttable__curvein"><ExCurve profile={p} ex={r.ex} name={r.name} all={!!props.days} /></div></td></tr>}
           </Fragment>
         ))}</tbody>
         <tfoot><tr><th scope="row">Dauer</th>{t.sessions.map((s) => <td key={s.id}>{s.min ? `${s.min} Min.` : ''}</td>)}</tr></tfoot>
       </table>
     </div>
-    <p className="hint hint--left">{t.more ? `Die letzten 14 Trainings${props.days ? ' im Zeitraum' : ''}. ` : ''}Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve direkt darunter.{props.onSession ? ' Einen Tag oben antippen öffnet dieses Training zum Ändern.' : ''}</p>
+    <p className="hint hint--left">{t.more ? `Die letzten 14 Trainings${props.days ? ' im Zeitraum' : ''}. ` : ''}Leer heißt nicht gemacht. Eine Übung antippen zeigt ihre Kurve direkt darunter{props.days ? ', über alle Trainings' : ''}.{props.onSession ? ' Einen Tag oben antippen öffnet dieses Training zum Ändern.' : ''}</p>
   </>;
 }
 /** Kurve je Übung: Summe je Training über die Tage, nur Punkte mit Wert, ohne Farbe für mehr oder weniger */
-function ExCurve(props: { profile: D.Profile; ex: string; name: string; days?: string[] }) {
-  const pts = T.pointsOf(props.profile, props.ex, props.days).slice(-30);
-  if (pts.length < 2) return <p className="hint">Für eine Kurve braucht es mindestens zwei Trainings mit „{props.name}“{props.days ? ' in diesem Zeitraum' : ''}.</p>;
+/** A445 (Enrico 21.12. 14:55): immer über alle Trainings – im Überblick stand sie sonst bei „Woche“ fast nie da. `all` = sagt das dazu */
+function ExCurve(props: { profile: D.Profile; ex: string; name: string; all?: boolean }) {
+  const pts = T.pointsOf(props.profile, props.ex, undefined, props.name); /* Enrico 14:57 „immer in Gänze“ – keine Grenze, in jeder Ansicht */ const dot = pts.length > 60 ? 1.6 : pts.length > 30 ? 2.4 : 3.5;
+  if (pts.length < 2) return <p className="hint">{pts.length ? `Bisher ein Training mit „${props.name}“ (${T.dayLabel(pts[0]!.day)}).` : `Noch kein Training mit „${props.name}“.`} Ab zwei Trainings steht hier die Kurve.</p>;
   const lo = Math.min(...pts.map((x) => x.v)), hi = Math.max(...pts.map((x) => x.v)); const a = D.dayDate(pts[0]!.day).getTime(), b = D.dayDate(pts.at(-1)!.day).getTime();
   const X = (d: string) => 6 + ((D.dayDate(d).getTime() - a) / Math.max(1, b - a)) * 288; const Y = (v: number) => 90 - ((v - lo) / Math.max(1, hi - lo)) * 76;
   return (
     <figure className="excurve" data-fb="Kurve je Übung">
-      <figcaption><b>{props.name}</b> · {pts.length} Trainings, {T.dayLabel(pts[0]!.day)} bis {T.dayLabel(pts.at(-1)!.day)}</figcaption>
+      <figcaption><b>{props.name}</b> · {pts.length} Trainings, {T.dayLabel(pts[0]!.day)} bis {T.dayLabel(pts.at(-1)!.day)}{props.all ? ' (alle, nicht nur der Zeitraum)' : ''}</figcaption>
       <svg viewBox="0 0 300 104" role="img" aria-label={`Kurve ${props.name}: ${pts.map((x) => `${T.dayLabel(x.day)} ${x.text}`).join(', ')}`}>
         <line x1="6" x2="294" y1="96" y2="96" className="excurve__axis" />
         <polyline points={pts.map((x) => `${X(x.day)},${Y(x.v)}`).join(' ')} className="excurve__line" />
-        {pts.map((x) => <circle key={x.day} cx={X(x.day)} cy={Y(x.v)} r="3.5" className="excurve__dot"><title>{`${T.dayLabel(x.day)}: ${x.text}`}</title></circle>)}
+        {pts.map((x, i) => <circle key={`${x.day}-${i}`} cx={X(x.day)} cy={Y(x.v)} r={dot} className="excurve__dot"><title>{`${T.dayLabel(x.day)}: ${x.text}`}</title></circle>)}
       </svg>
       <p className="hint hint--left">Höchster Wert {de(hi)}, niedrigster {de(lo)} – je Training zusammengezählt über alle Sätze.</p>
     </figure>

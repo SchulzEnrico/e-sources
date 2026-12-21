@@ -27,7 +27,6 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
   }, []);
   const head = reportHead(p, days, want, props.wem); const one = days.length === 1;
   const { list, none } = useMemo(() => focus(S.sections(state, p, days, want, true), days), [state, p, days]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cols = useMemo(() => S.colsOf(days), [days]);
   const glance = one ? list : list.filter(atGlance);
   return (
     <dialog ref={ref} className="show" data-theme="light" data-place="Beim Arzttermin zeigen" data-fb="Ansicht beim Arzttermin" style={accentVars(p.accent, 'light') as CSSProperties} aria-labelledby="show-name" onCancel={(e) => { if (e.target !== ref.current) return; e.preventDefault(); props.onClose(); }}>
@@ -44,8 +43,8 @@ export function Show(props: { state: D.State; profile: D.Profile; days: string[]
               <CardHead x={x} />
               {x.empty ? x.facts.map((f) => <p key={f} className="fact">{f}</p>) : one ? <>{x.tones ? <Facts x={x} /> : S.dayFacts(x).map((f) => <p key={f} className="fact">{f}</p>)}<ul className="show__rows">{x.rows[0]?.lines.map((_, i) => <li key={i}><DayLines r={{ ...x.rows[0]!, lines: [x.rows[0]!.lines[i]!], tones: x.rows[0]!.tones && [x.rows[0]!.tones[i]!] }} /></li>)}</ul><MedKey x={x} /></> : <>
                 <p className="show__note">{S.usedText(x, days.length)}</p>
-                {x.charts.map((c) => <DayChart key={c.name} chart={c} cols={cols} />)}
-                {x.dots && <DotChart full rows={x.dots} cols={cols} />}
+                {x.charts.map((c) => <DayChart key={c.name} chart={c} days={days} />)}
+                {x.dots && <DotChart full rows={x.dots} days={days} />}
                 <Facts x={x} /><MedKey x={x} />
               </>}
             </section>

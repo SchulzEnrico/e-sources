@@ -65,6 +65,9 @@ const parseMoney = (v: string): number | null | undefined => {
   return Number.isFinite(x) && x >= 0 ? x : undefined;
 };
 
+/** A445: Breite eines Zahlenfelds nach seinen Stellen – `field-sizing: content` lässt den Innenabstand weg, die letzte Ziffer war angeschnitten */
+export const numWidth = (v: string): string => `calc(${Math.max(4, v.length)}ch + 13px)`;
+
 /** V147: gemeinsam mit dem Bericht (workspace/charterSheet.ts). */
 export { monthsBetween };
 
@@ -114,9 +117,16 @@ export function Field({ label, value, kind = 'text', multi, strong, onSave, plac
         {fm.tools}
       </>
     );
+  // A445: einzeilige Texte brechen um, statt am iPhone oder im schmalen Fenster aus dem Feld zu laufen; Enter speichert, Umbrüche gibt es hier nicht
+  if (kind === 'text')
+    return (
+      <span className="paper__unit">
+        <textarea {...common} rows={1} onChange={(e) => (setDraft(e.target.value.replace(/\s*\n\s*/g, ' ')), setBad(false))} onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), e.currentTarget.blur())} />
+      </span>
+    );
   return (
     <span className="paper__unit">
-      <input {...common} inputMode={kind === 'text' ? undefined : 'decimal'} onChange={(e) => (setDraft(e.target.value), setBad(false))} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+      <input {...common} style={{ minWidth: numWidth(draft || String(common.placeholder ?? '')) }} inputMode="decimal" onChange={(e) => (setDraft(e.target.value), setBad(false))} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
       {kind === 'money' && <span aria-hidden="true">€</span>}
       {kind === 'ph' && <span aria-hidden="true">Ph</span>}
     </span>

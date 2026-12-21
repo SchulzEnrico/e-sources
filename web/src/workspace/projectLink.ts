@@ -39,6 +39,10 @@ export function parseProjectLink(search: string): ProjectLink | null {
   return { project, ...(ID.test(form) ? { form } : {}), ...(ID.test(row) ? { row } : {}) };
 }
 
+/** A445: E-Sources wurde über einen Verweis (QR-Code eines Blatts) geöffnet – dann startet keine Tour von selbst: Sie stellte die
+ *  Ansicht auf „Steckbrief“ um, und das gemeinte Blatt war nicht zu sehen. Beim Laden gemerkt, bevor die Adresse aufgeräumt wird. */
+export const OPENED_BY_LINK = typeof window !== 'undefined' && !!window.location && !!parseProjectLink(window.location.search ?? '');
+
 /** Dieselbe Adresse ohne die Verweis-Angaben (nach dem Öffnen aus der Adresszeile nehmen). */
 export function withoutProjectLink(href: string): string {
   const u = new URL(href);

@@ -49,16 +49,18 @@ function usePick(days: S.Col[], has: (i: number) => boolean) {
   const last = days.reduce((a, _, k) => (has(k) ? k : a), -1);
   return { i: i < 0 ? last : i, props: { tabIndex: 0, role: 'slider' as const, 'aria-valuemin': 1, 'aria-valuemax': days.length, 'aria-valuenow': (i < 0 ? last : i) + 1, onPointerDown: point, onPointerMove: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse' || e.buttons) point(e); }, onKeyDown: key } };
 }
-const Ticks = ({ days }: { days: S.Col[] }) => { const step = Math.max(1, Math.ceil(days.length / 4)); return <div className="plot__x" aria-hidden="true">{days.map((d, i) => (i % step === 0 ? <span key={d.key} style={{ left: `${((i + 0.5) / days.length) * 100}%` }}>{d.tick}</span> : null))}</div>; };
+/** Erste und letzte Marke bündig am Rand, sobald die Spalten schmaler sind als ihr Datum (A445) */
+const Ticks = ({ days }: { days: S.Col[] }) => { const n = days.length, tight = n > 5, l = S.tickAt(n); return <div className="plot__x" aria-hidden="true">{l.map((i) => <span key={days[i]!.key} className={tight && n > 1 ? (i === 0 ? 'is-first' : i === n - 1 ? 'is-last' : undefined) : undefined} style={tight && i === 0 ? { left: 0 } : tight && i === n - 1 ? { right: 0 } : { left: `${((i + 0.5) / n) * 100}%` }}>{days[i]!.tick}</span>)}</div>; };
+const PER = { Tag: 'Tag für Tag', Woche: 'Woche für Woche', Monat: 'Monat für Monat' };
 
 /** `each` und `range` nutzt der Überblick je Workbook: eine Spalte ist dort ein Eintrag, die Skala geht immer von 0 bis 10 */
 /**
  * A373 (F5): `aim` = Mindest-Soll je Tag, `limit` = Grenze je Tag. Tage mit erreichtem Soll bekommen einen Haken; blass werden Tage nur bei einem
  * eigenen Ziel (`pale`, wie seit A358) – nie beim offiziellen Standard. Über einer Grenze Bernstein (abschaltbar mit `calm`), immer mit Linie und Wort.
  */
-export function DayChart({ chart, cols: days, aim, limit, pale = true, calm, say, each, range, mark }: { chart: S.Chart; cols: S.Col[]; aim?: number; limit?: number; pale?: boolean; calm?: boolean; /** Wort zur Linie, z. B. „Soll (DGE)“ */ say?: string; each?: string; range?: ReturnType<typeof scale>; /** A395 (G9): neutrale gestrichelte Linie ohne Haken, z. B. Zielgewicht */ mark?: { v: number; say: string } }) {
-  const month = days.some((d) => d.at.length > 1);
-  const c = month ? { ...chart, values: S.perCol(days, chart.values) } : chart;
+export function DayChart({ chart, cols, days: span, aim, limit, pale = true, calm, say, each, range, mark }: { chart: S.Chart; /** Eigene Spalten (Workbook: ein Eintrag je Spalte) */ cols?: S.Col[]; /** Tage des Zeitraums – die Spalten wählt dann `viewCols` */ days?: string[]; aim?: number; limit?: number; pale?: boolean; calm?: boolean; /** Wort zur Linie, z. B. „Soll (DGE)“ */ say?: string; each?: string; range?: ReturnType<typeof scale>; /** A395 (G9): neutrale gestrichelte Linie ohne Haken, z. B. Zielgewicht */ mark?: { v: number; say: string } }) {
+  const days = cols ?? S.viewCols(span ?? [], [chart.values]); const unit = S.unitOfCols(days); const cut = span && !cols ? S.cutText(days, span) : '';
+  const c = span && !cols ? { ...chart, values: S.perCol(days, chart.values) } : chart;
   const line = aim ?? limit;
   const { lo, hi, marks } = range ?? scale(line || mark ? { ...c, values: [...c.values, ...(line ? [line] : []), ...(mark ? [mark.v] : [])] } : c);
   const pick = usePick(days, (i) => c.values[i] != null);
@@ -69,10 +71,10 @@ export function DayChart({ chart, cols: days, aim, limit, pale = true, calm, say
   const pts = c.values.flatMap((n, i) => (n === null ? [] : [[x(i), 100 - y(n)] as const]));
   return (
     <figure className="chart">
-      <figcaption><b>{c.name}{month ? <small className="soft">Tagesschnitt je Monat</small> : null}{line ? <small className="soft">Linie: {say ?? 'dein Ziel'}, {limit ? 'höchstens' : 'mindestens'} {c.show(line).replace(/\.$/, '')}{limit ? '. Darüber mit Ausrufezeichen' : '. Erreicht mit Haken'}</small> : null}{mark && !line ? <small className="soft">Gestrichelt: {mark.say}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
+      <figcaption><b>{c.name}{unit !== 'Tag' ? <small className="soft">Tagesschnitt je {unit}</small> : null}{cut ? <small className="soft">{cut}</small> : null}{line ? <small className="soft">Linie: {say ?? 'dein Ziel'}, {limit ? 'höchstens' : 'mindestens'} {c.show(line).replace(/\.$/, '')}{limit ? '. Darüber mit Ausrufezeichen' : '. Erreicht mit Haken'}</small> : null}{mark && !line ? <small className="soft">Gestrichelt: {mark.say}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
       <div className="plot">
         <div className="plot__y" aria-hidden="true">{marks.map((m) => <span key={m} style={{ bottom: `${y(m)}%` }}>{(c.axis ?? c.show)(m)}</span>)}</div>
-        <div className="plot__in" {...pick.props} aria-label={`${c.name}. Mit den Pfeiltasten ${each ?? (month ? 'Monat für Monat' : 'Tag für Tag')}.`} aria-valuetext={read}>
+        <div className="plot__in" {...pick.props} aria-label={`${c.name}. Mit den Pfeiltasten ${each ?? PER[unit]}.`} aria-valuetext={read}>
           {marks.map((m) => <i key={m} className="plot__line" style={{ bottom: `${y(m)}%` }} />)}
           {line ? <i className={limit ? 'plot__aim plot__aim--limit' : 'plot__aim'} style={{ bottom: `${y(line)}%` }} /> : null}
           {mark && !line ? <i className="plot__aim" style={{ bottom: `${y(mark.v)}%` }} /> : null}
@@ -81,32 +83,37 @@ export function DayChart({ chart, cols: days, aim, limit, pale = true, calm, say
             ? c.values.map((n, i) => (n ? <i key={days[i]!.key} className={`plot__bar${aim && n < aim && pale ? ' is-part' : ''}${aim && n >= aim ? ' is-done' : ''}${limit && n > limit ? ` is-over${calm ? ' is-calm' : ''}` : ''}`} style={{ left: `${x(i)}%`, height: `${y(n)}%`, width: `min(24px, ${72 / days.length}%)` }} /> : null))
             : <><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={pts.map((q) => q.join(',')).join(' ')} /></svg>{pts.map((q) => <i key={q[0]} className="plot__dot" style={{ left: `${q[0]}%`, top: `${q[1]}%` }} />)}</>}
         </div>
+        <Ticks days={days} />
       </div>
-      <Ticks days={days} />
     </figure>
   );
 }
 
 /** `full` = alle Zeilen, ohne Knopf zum Aufklappen (Ansicht beim Arzttermin) */
-export function DotChart({ rows: raw, cols: days, full }: { rows: S.DotRow[]; cols: S.Col[]; full?: boolean }) {
-  const month = days.some((d) => d.at.length > 1);
-  const rows = month ? raw.map((r) => ({ ...r, values: S.perCol(days, r.values, true) })) : raw;
+export function DotChart({ rows: raw, days: span, full }: { rows: S.DotRow[]; days: string[]; full?: boolean }) {
+  const days = S.viewCols(span, raw.map((r) => r.values)); const unit = S.unitOfCols(days); const cut = S.cutText(days, span);
+  const rows = raw.map((r) => ({ ...r, values: S.perCol(days, r.values, true) }));
+  const sums = unit === 'Tag' ? null : S.dotSums(days, raw); const most = Math.max(1, ...(sums ?? []).flatMap((x) => x.days));
+  const bars = !!sums || days.length > 10; // A445: viele Spalten – Säulen statt Punkte, die sich sonst überdecken
   const [all, setAll] = useState(!!full);
   const pick = usePick(days, (i) => rows.some((r) => r.values[i]));
-  const read = pick.i < 0 ? '' : `${days[pick.i]!.long}: ${rows.filter((r) => r.values[pick.i]).map((r) => `${r.name} (${S.levelText(r.values[pick.i]!)})`).join(', ') || 'nichts eingetragen'}`;
+  const some = sums && pick.i >= 0 ? sums.filter((x) => x.days[pick.i]).sort((x, y) => y.days[pick.i]! - x.days[pick.i]!) : [];
+  const read = pick.i < 0 ? '' : `${days[pick.i]!.long}: ${(sums
+    ? some.slice(0, 5).map((x) => `${x.name} an ${x.days[pick.i]} ${x.days[pick.i] === 1 ? 'Tag' : 'Tagen'} (${x.days[pick.i] === 1 ? '' : 'bis '}${S.levelText(x.top[pick.i]!)})`).join(', ') + (some.length > 5 ? ` und ${some.length - 5} weitere` : '')
+    : rows.filter((r) => r.values[pick.i]).map((r) => `${r.name} (${S.levelText(r.values[pick.i]!)})`).join(', ')) || 'nichts eingetragen'}`;
   const shown = all ? rows : rows.slice(0, 8);
   return (
     <figure className="chart chart--dots">
-      <figcaption><b>Wann war was</b><span aria-hidden="true">{read}</span></figcaption>
-      <p className="hint hint--left">Je größer der Punkt, desto stärker: etwas · deutlich · stark{month ? '. Je Monat zählt der stärkste Tag.' : ''}</p>
-      <div className="dots">
+      <figcaption><b>Wann war was{cut ? <small className="soft">{cut}</small> : null}</b><span aria-hidden="true">{read}</span></figcaption>
+      <p className="hint hint--left">{sums ? `Je höher die Säule, desto mehr Tage in ${unit === 'Monat' ? 'diesem Monat' : 'dieser Woche'} (höchstens ${most}).` : `${bars ? 'Je höher die Säule' : 'Je größer der Punkt'}, desto stärker: etwas · deutlich · stark`}</p>
+      <div className={bars ? 'dots is-bars' : 'dots'}>
         <div className="dots__names" aria-hidden="true">{shown.map((r) => <span key={r.name}>{r.name}</span>)}</div>
-        <div className="dots__in" {...pick.props} aria-label={`Befinden. Mit den Pfeiltasten ${month ? 'Monat für Monat' : 'Tag für Tag'}.`} aria-valuetext={read}>
+        <div className="dots__in" {...pick.props} aria-label={`Befinden. Mit den Pfeiltasten ${PER[unit]}.`} aria-valuetext={read}>
           {pick.i >= 0 && <i className="plot__at" style={{ left: `${(pick.i / days.length) * 100}%`, width: `${100 / days.length}%` }} />}
-          {shown.map((r) => <div key={r.name} className="dots__row">{r.values.map((v, i) => (v ? <i key={days[i]!.key} data-v={v} style={{ left: `${((i + 0.5) / days.length) * 100}%` }} /> : null))}</div>)}
+          {shown.map((r, k) => <div key={r.name} className="dots__row">{r.values.map((v, i) => (v ? <i key={days[i]!.key} data-v={v} style={{ left: `${((i + 0.5) / days.length) * 100}%`, ...(bars ? { width: `min(14px, ${74 / days.length}%)` } : {}), ...(sums ? { height: `${4 + (sums[k]!.days[i]! / most) * 19}px` } : {}) }} /> : null))}</div>)}
         </div>
+        <Ticks days={days} />
       </div>
-      <Ticks days={days} />
       {rows.length > 8 && !full && <button type="button" className="link link--wide" onClick={() => setAll(!all)}>{all ? 'Weniger zeigen' : `Alle ${rows.length} zeigen`}</button>}
     </figure>
   );

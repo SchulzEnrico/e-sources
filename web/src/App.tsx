@@ -98,7 +98,7 @@ import { type ProjectHit, targetOf } from './workspace/projectSearch';
 import { DECISION_EVENT } from './components/ProjectDecisions';
 import { DECISION_TEXT, DESK_PROJECT_TEXT, EXCHANGE_TEXT, LAYOUT_UNDO_TEXT, OVERFLOW_TEXT } from './workspace/terms';
 import { focusShown, ovfReveal, useOverflow } from './components/Overflow';
-import { WORKPAD_EVENT, WorkPad, type WorkPadOpen } from './components/WorkPad';
+import { WORKPAD_EVENT, WorkPad, openWorkPad, type WorkPadOpen } from './components/WorkPad';
 import { SlotMachine } from './components/SlotMachine';
 import { type Cleanup, type InviteWhy, type RedundantSlot, INVITE_KEY, INVITE_LATER, INVITE_PAUSE, dupCount, inviteWhy } from './workspace/jackpot';
 import { TOUR_EVENT, type TourId, requestTour, setTourSeen, setToursAuto, tourAutoStart, tourRequestedAuto, toursAuto } from './workspace/tour';
@@ -1813,9 +1813,11 @@ function DeskApp(props: DeskProps) {
     const l = parseProjectLink(window.location.search);
     if (!l) return;
     window.history.replaceState(window.history.state, '', withoutProjectLink(window.location.href));
+    // A445: Am iPhone gibt es den Project Desk nicht – dort öffnet das Blatt im Pad (vorher geschah nach dem Scannen nichts)
+    if (phone) return openWorkPad({ tab: 'forms', project: l.project, form: l.form ?? 'charter', row: l.row });
     holdProjectLink(l);
     window.dispatchEvent(new CustomEvent(STEER_EVENT));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // V81 (D12): im Notes & Docs Desk gibt es kein Dock – dort zählen alle Pads, auch die aus dem Dock
   const allPads = padsOn(wsShown, win).filter((p) => !offF?.pad(p)); // V264 (FS3); V265: Pads ohne ruhende Sheets
   // V245 (F-261, Enrico 19:05): der Notes & Docs Desk („Notes & Docs“) zeigt nur seine eigenen Pads – Aufgaben-Pads des

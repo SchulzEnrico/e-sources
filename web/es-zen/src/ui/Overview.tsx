@@ -50,7 +50,6 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
   const days = useMemo(() => S.daysOf(view, today, pick), [view, today, pick]);
   const one = span === 't' ? days[0]! : '';
   const all = useMemo(() => S.sections(state, p, days), [state, p, days]); const list = all.filter((x) => x.id !== 'gewohn'); // die Gewohnheiten haben oben immer ihre eigene Karte
-  const cols = useMemo(() => S.colsOf(days), [days]);
   const energy = useMemo(() => energyCurveOf(state, p, days, today), [state, p, days, today]); // A394 (E11): gegessen und Bedarf, nie in der Ausnahmesituation
   const curvesFor = (x: S.Section) => (x.id === 'essen' && energy ? [energy] : x.curves);
   const want = (c: S.CatId) => S.isOn(p, c);
@@ -62,6 +61,7 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
     return tableFile(t, `ES-zen_Tabellen_${days[0]}${days.length > 1 ? `_bis_${days.at(-1)}` : ''}`);
   };
   const mason = useMason();
+  const grids = (x: S.Section) => x.plans?.map((id) => <PlanGrid key={id} profile={p} plan={id} days={x.recent ? undefined : days} title={x.plans!.length > 1 ? planOf(p, id)?.name ?? sessionsOf(p, id).at(-1)?.planName : undefined} />);
   return (
     <div className="pad__body over">
       <nav className="days" aria-label="Zeitraum verschieben">
@@ -86,12 +86,12 @@ export function Overview(props: { state: D.State; profile: D.Profile; today: str
         {list.map((x) => (
           <section key={x.id} className={`card c-${x.id}`} aria-label={x.name}>
             <CardHead x={x} ring={((ids) => ids && (R.ringsOf(state, p, ids, days, today).length || R.openOf(p, ids).length) ? <SollRow state={state} profile={p} ids={ids} days={days} today={today} more={x.id === 'naehr' && props.onCalc ? <CalcButton onClick={props.onCalc} /> : undefined} /> : undefined)(ringIds(p, x.id))} />
-            {days.length === 1 ? <OneDay x={x} onDay={props.onDay} curves={curvesFor(x)?.map((c) => <TimeChart key={c.kind} curve={c} />)} /> : <>
+            {days.length === 1 ? <><OneDay x={x} onDay={props.onDay} curves={curvesFor(x)?.map((c) => <TimeChart key={c.kind} curve={c} />)} />{/* A445 (Enrico 14:57): Tabelle und Kurve auch am einzelnen Tag */ grids(x)}</> : <>
             {!x.recent && <p className="hint hint--left">Eingetragen an {x.used} von {days.length} {days.length === 1 ? 'Tag' : 'Tagen'}</p>}
             {x.id === 'essen' && energy && <TimeChart curve={energy} />}
-            {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; const tk = x.id === 'gewicht' && !R.sollOf(p, 'gewicht') ? zielOf(p) : undefined; return <DayChart key={c.name} chart={c} cols={cols} mark={tk} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
-            {x.dots && <DotChart rows={x.dots} cols={cols} />}
-            {x.plans?.map((id) => <PlanGrid key={id} profile={p} plan={id} days={x.recent ? undefined : days} title={x.plans!.length > 1 ? planOf(p, id)?.name ?? sessionsOf(p, id).at(-1)?.planName : undefined} />)}
+            {x.curves?.length ? x.curves.map((c) => <TimeChart key={c.kind} curve={c} />) : x.charts.map((c) => { const id = LINE_AT[c.name] ? RING_OF[x.id]?.[0] : undefined; const l = id ? R.lineOf(p, id) : {}; const k = LINE_AT[c.name] ?? 1; const so = id ? R.sollOf(p, id) : null; const tk = x.id === 'gewicht' && !R.sollOf(p, 'gewicht') ? zielOf(p) : undefined; return <DayChart key={c.name} chart={c} days={days} mark={tk} aim={l.aim && l.aim * k} limit={l.limit && l.limit * k} pale={so?.from !== 'standard'} calm={R.calmOf(p)} say={so ? (so.from === 'arzt' ? 'ärztlich festgelegt' : so.from === 'eigen' ? 'dein Ziel' : `Soll (${so.source!.name})`) : undefined} />; })}
+            {x.dots && <DotChart rows={x.dots} days={days} />}
+            {grids(x)}
             <Facts x={x} /><MedKey x={x} />
             <details className="more"><summary>Tag für Tag</summary><ul className="rows" data-fb="Überblick: Tag">{[...x.rows].reverse().map((r) => <li key={r.day} className="row"><button type="button" aria-label={`${wd(r.day)} öffnen: ${r.lines.join(', ')}`} onClick={() => props.onDay(r.day)}><span className="row__time row__time--day">{wd(r.day)}</span><span className="row__what">{r.lines.map((l, i) => <small key={i}>{l}</small>)}</span></button></li>)}</ul></details>
             </>}

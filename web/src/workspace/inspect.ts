@@ -1,12 +1,12 @@
 /**
  * F-200 Stufe 2 – Untersuchen (V210, Doc V210 Option B): Logik für den Untersuchen-Slot neben der Seite im Portal.
- * Nur lesen (U4): Baum, Stile, Box-Modell, Kontrast (U8), Quelltext, Konsole. Geht nur bei Seiten vom selben
- * Ursprung wie E-Sources; eigene lokale Seiten kommen über die Umleitung `/vorschau/<Port>/` dazu (U5).
- * Rein und ohne Browser-Objekte, damit alles testbar bleibt; das Lesen der Seite steht in `components/Inspector.tsx`.
+ * Baum, Stile, Box-Modell, Kontrast (U8), Quelltext, Konsole, seit A465 auch Ändern in der Ansicht. Eigene lokale Seiten
+ * kommen über die Umleitung `/vorschau/<Port>/` dazu (U5), fremde über die Chrome-Erweiterung (A465).
+ * Rein und ohne Browser-Objekte, damit alles testbar bleibt; das Lesen der Seite steht in `inspectAgent.ts`.
  */
 
 /** Ansichten im Rad „Ansicht“ (U3). */
-export const INSPECT_VIEWS = ['elements', 'styles', 'source', 'console'] as const;
+export const INSPECT_VIEWS = ['elements', 'styles', 'edit', 'source', 'console'] as const;
 export type InspectView = (typeof INSPECT_VIEWS)[number];
 export const isInspectView = (v: unknown): v is InspectView => typeof v === 'string' && (INSPECT_VIEWS as readonly string[]).includes(v);
 
@@ -104,12 +104,6 @@ export function treeKey(rows: readonly InspectRow[], current: string, key: strin
     default:
       return undefined;
   }
-}
-
-/** Schlüssel aller Vorfahren eines Knotens (`0.2.1` → `0`, `0.2`) – zum Aufklappen bis zum gewählten Element. */
-export function ancestorsOf(key: string): string[] {
-  const parts = key.split('.');
-  return parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join('.'));
 }
 
 // ---------------------------------------------------------------- Farben und Kontrast (U8)
@@ -265,12 +259,6 @@ export function fmtValue(v: unknown, cut = 500): string {
     }
   }
   return s.length > cut ? `${s.slice(0, cut)} …` : s;
-}
-
-/** Neuer Eintrag ans Ende, älteste fallen nach CONSOLE_MAX weg. */
-export function pushEntry(list: readonly ConsoleEntry[], level: ConsoleLevel, args: readonly unknown[], at: number): ConsoleEntry[] {
-  const next = [...list, { level, text: args.map((a) => fmtValue(a)).join(' '), at }];
-  return next.length > CONSOLE_MAX ? next.slice(next.length - CONSOLE_MAX) : next;
 }
 
 /** Zähler für die Kopfzeile: Fehler und Warnungen. */

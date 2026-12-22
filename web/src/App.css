@@ -5695,6 +5695,8 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 @container devbar (max-width: 380px) {
   .devbar__cls { display: none; }
   .devbar__field select { max-width: 17ch; }
+  /* A465: „Eigener Tab“ war rechts abgeschnitten */
+  .devbar__end { flex-wrap: wrap; }
 }
 /* Umriss des Geräts im Slot */
 /* V199 (F-115): Raster alle 8 Seiten-Pixel, jede 8. Linie kräftiger */
@@ -12594,7 +12596,31 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
   font-size: var(--fs-aside);
   white-space: nowrap;
 }
+/* A465: Ändern in der Ansicht; Knöpfe und Meldung bleiben beim Rollen oben stehen */
+.insp__top { position: sticky; top: -4px; z-index: 1; margin: 0 -8px; padding: 4px 8px 2px; background: #000; }
+.insp__top p { margin: 0 0 4px; }
+.insp__top button[aria-disabled] { opacity: 0.55; }
+.insp__field { display: grid; grid-template-columns: minmax(0, 15ch) minmax(0, 1fr); gap: 8px; align-items: start; margin: 0 0 4px; }
+.insp__field > span:first-child { padding-top: 3px; color: var(--muted); overflow-wrap: anywhere; }
+.insp__field.is-own > span:first-child { color: inherit; font-weight: 700; }
+.insp__field input, .insp__field textarea, .insp__new input {
+  min-width: 0; width: 100%; box-sizing: border-box; font: inherit; padding: 2px 6px; background: #000; color: inherit;
+  border: 1px solid color-mix(in srgb, var(--devc, currentColor) 55%, transparent); resize: vertical;
+}
+.insp__field.is-own input { border-color: var(--devc, currentColor); }
+.insp__field :is(input, textarea):focus-visible, .insp__new input:focus-visible { outline: 2px solid var(--devc, currentColor); outline-offset: 1px; }
+.insp__new { display: grid; grid-template-columns: minmax(0, 15ch) minmax(0, 1fr) auto; gap: 8px; margin: 6px 0 4px; }
+.insp__new button { padding: 2px 8px; }
+.insp__steps { margin: 0 0 8px; padding-inline-start: 20px; }
+.insp__steps li { margin: 0 0 4px; overflow-wrap: anywhere; }
+.insp__marklbl.is-inside { bottom: auto; top: 100%; }
+/* beim Ausprobieren von Farben darf der Rahmen nichts einfärben */
+.insp__mark.is-edit { background: none; }
+.insp :is(.insp__tools, .insp__btns, .insp__new) button { border: 1px solid color-mix(in srgb, var(--devc, currentColor) 55%, transparent); border-radius: 0; }
+.insp :is(.insp__tools, .insp__btns) button[aria-pressed='true'] { background: var(--devc-fill, rgba(255, 255, 255, 0.15)); }
 @container insp (max-width: 300px) {
+  .insp__field { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .insp__new { grid-template-columns: minmax(0, 1fr); }
   .insp__hint { display: none; }
   .insp__title { font-size: var(--fs-aside); }
 }

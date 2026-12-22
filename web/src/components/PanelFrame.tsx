@@ -13,7 +13,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { ZOOM_DEFAULT, ZOOM_STEPS, nearestStep, setFrameWidth, shownZoom, zoomStep, zoomStyle } from '../workspace/zoom';
 import { LauncherIcon } from './Launcher';
 import { openOutside } from '../workspace/launcher';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
+import { focusQuiet } from './Tooltip';
 import type { Bookmark, Named, PanelMeta, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import type { MoveTarget } from '../workspace/move';
@@ -1165,8 +1166,12 @@ export function PanelFrame(p: Props) {
             className="win__devbtn"
             data-ovf-keep={p.panel.dev ? '' : undefined}
             aria-pressed={!!p.panel.dev}
-            onClick={() => {
-              p.dispatch({ type: 'devPanel', id: p.panel.id });
+            onClick={(e) => {
+              const btn = e.currentTarget;
+              flushSync(() => p.dispatch({ type: 'devPanel', id: p.panel.id }));
+              // A465: Aus verschwindet der Knopf in schmalen Portalen wieder in der Leiste – Fokus auf „☰“ statt ins Adressfeld,
+              // wo ein zweites Enter die Seite neu geladen hätte
+              if (p.panel.dev && (!btn.getClientRects().length || getComputedStyle(btn).visibility === 'hidden')) focusQuiet(btn.parentElement?.querySelector<HTMLElement>('.ovf__knob') ?? null);
               if (p.panel.dev) flash({ text: DEV_TEXT.switched(p.panel.name, false) });
             }}
             title={p.panel.dev ? DEV_TEXT.endTitle : `${DEV_TEXT.btnTitle} ${DEV_TEXT.menuHint}`}

@@ -1,101 +1,95 @@
 /**
  * V210 (F-200 Stufe 2 – Untersuchen, Doc V210 Option B): Untersuchen-Slot rechts neben der Seite im Portal.
- * Rad „Ansicht“: Elemente · Stile · Quelltext · Konsole (U3). Nur lesen (U4): Die Seite wird nicht verändert; für
- * „Element wählen“ hört der Slot kurz auf Zeiger und Klick der Seite, für die Konsole schreibt er mit.
- * Geht nur bei Seiten vom selben Ursprung (Same-Origin); sonst Hinweis am Ort mit „Eigener Tab“ bzw. „Über Umleitung
- * laden“ für eigene lokale Seiten (U5, U7). Tastatur: Baum nach WAI-ARIA, Kante mit Pfeil links/rechts, Esc schließt.
+ * Rad „Ansicht“: Elemente · Stile · Ändern · Quelltext · Konsole (U3, „Ändern“ seit A465).
+ * A465 (Doc A464 Weg B): Der Slot sieht die Seite nicht selbst an, er fragt den Leser (`inspectAgent.ts`) – bei Seiten vom
+ * selben Ursprung direkt, bei fremden über die Chrome-Erweiterung (`inspectLink.ts`). Fehlt sie, steht hier die Anleitung.
+ * Tastatur: Baum nach WAI-ARIA, Kante mit Pfeil links/rechts, Esc schließt.
  */
 import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as I from '../workspace/inspect';
+import { type Change, type Edits, type ElInfo, type Ev, type Mark, EDIT_STYLES, INSPECT_V } from '../workspace/inspectAgent';
+import { type Link, docOf, linkDirect, linkExt } from '../workspace/inspectLink';
+import { HERE } from '../workspace/inspectLinkNames';
 import { INSPECT_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { FIXED_TEXT } from '../workspace/terms';
 import { useNoticeTimer } from './useNoticeTimer';
 
 type Frame = HTMLIFrameElement | null;
+/** `wait` = Verbindung läuft, `none` = fremde Seite ohne Antwort, `old` = Erweiterung passt nicht zu dieser Fassung */
+type State = 'wait' | 'ready' | 'none' | 'old';
 
-/** Konsole je Seite (Fenster): bleibt beim Wechsel der Ansicht erhalten. */
-const LOGS = new WeakMap<Window, { list: I.ConsoleEntry[]; subs: Set<() => void> }>();
-const HOOKED = '__esInspectHooked';
+/** Hat die Erweiterung in diesem Fenster schon einmal geantwortet? Dann liegt es an der Seite, nicht an der Erweiterung. */
+let extSeen = false;
+/** So lange wartet der Slot auf die Erweiterung, bevor er die Anleitung zeigt. */
+const EXT_WAIT = 1500;
 
-function hookConsole(win: Window) {
-  let rec = LOGS.get(win);
-  if (!rec) {
-    rec = { list: [], subs: new Set() };
-    LOGS.set(win, rec);
-  }
-  const r = rec;
-  const w = win as Window & { [HOOKED]?: boolean; console: Console };
-  if (w[HOOKED]) return r;
-  w[HOOKED] = true;
-  const add = (level: I.ConsoleLevel, args: unknown[]) => {
-    r.list = I.pushEntry(r.list, level, args, Date.now());
-    r.subs.forEach((f) => f());
-  };
-  for (const level of ['log', 'info', 'warn', 'error'] as const) {
-    const orig = w.console[level];
-    // nur mitschreiben – die Seite merkt nichts, die Ausgabe geht weiter an die Konsole des Browsers
-    w.console[level] = function (...args: unknown[]) {
-      try {
-        add(level, args);
-      } catch {
-        /* Mitschreiben darf die Seite nie stören */
-      }
-      return orig.apply(this, args);
-    };
-  }
-  win.addEventListener('error', (e) => add('error', [e.message || 'Fehler', e.filename ? `(${e.filename}:${e.lineno})` : '']));
-  win.addEventListener('unhandledrejection', (e) => add('error', ['Unbehandelte Ablehnung:', (e as PromiseRejectionEvent).reason]));
-  return r;
-}
-
-/** Zugriff auf das Dokument der Seite – null bei fremdem Ursprung (der Browser verweigert ihn). */
-function docOf(f: Frame): Document | null {
-  try {
-    const d = f?.contentDocument;
-    return d && d.documentElement ? d : null;
-  } catch {
-    return null;
-  }
-}
-
-function elByKey(doc: Document, key: string): Element | null {
-  const parts = key.split('.').map(Number);
-  let el: Element | null = doc.documentElement;
-  for (let i = 1; i < parts.length && el; i++) el = el.children[parts[i]] ?? null;
-  return el;
-}
-
-function keyOf(el: Element): string | null {
-  const doc = el.ownerDocument;
-  const path: number[] = [];
-  let cur: Element | null = el;
-  while (cur && cur !== doc.documentElement) {
-    const parent: Element | null = cur.parentElement;
-    if (!parent) return null;
-    path.unshift(Array.prototype.indexOf.call(parent.children, cur));
-    cur = parent;
-  }
-  return cur ? ['0', ...path].join('.') : null;
-}
-
-const labelOf = (el: Element) => I.nodeLabel(el.tagName, el.id || undefined, Array.from(el.classList));
-
-function build(el: Element, key: string, open: ReadonlySet<string>): I.InspectNode {
-  const kids = el.children.length
-    ? open.has(key)
-      ? Array.from(el.children).map((c, i) => build(c, `${key}.${i}`, open))
-      : [{ key: `${key}.…`, label: '', kids: [] }]
-    : [];
-  return { key, label: labelOf(el), kids };
-}
-
-/** Rechteck eines Elements der Seite in Bildschirm-Koordinaten (Zoom-Test und Gerät eingerechnet). */
-function screenRect(f: HTMLIFrameElement, el: Element) {
+/** Rechteck aus der Seite in Bildschirm-Koordinaten (Zoom-Test und Gerät eingerechnet). */
+function screenRect(f: HTMLIFrameElement, m: Mark) {
   const fr = f.getBoundingClientRect();
   const s = f.offsetWidth ? fr.width / f.offsetWidth : 1;
-  const r = el.getBoundingClientRect();
-  return { left: fr.left + r.left * s, top: fr.top + r.top * s, width: r.width * s, height: r.height * s, w: Math.round(r.width), h: Math.round(r.height) };
+  // Was aus dem Portal herausragt, wird abgeschnitten – sonst läge der Rahmen über den Nachbarn
+  const l = Math.max(fr.left, fr.left + m.x * s);
+  const t = Math.max(fr.top, fr.top + m.y * s);
+  const r = Math.min(fr.right, fr.left + (m.x + m.w) * s);
+  const b = Math.min(fr.bottom, fr.top + (m.y + m.h) * s);
+  return r < l || b < t ? null : { left: l, top: t, width: r - l, height: b - t, w: Math.round(m.w), h: Math.round(m.h), label: m.label, inside: t - fr.top < 22 };
+}
+
+/** Ein Feld unter „Ändern“: Enter oder Verlassen übernimmt, Esc nimmt die Eingabe zurück. */
+function EditField({ name, label, value, area, own, onSet }: { name: string; label?: string; value: string; area?: boolean; own?: boolean; onSet: (v: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  // Neuer Stand aus der Seite (auch nach Rückgängig oder Ablehnung): Entwurf verwerfen
+  useEffect(() => setDraft(null), [value]);
+  const done = () => {
+    if (draft !== null && draft !== value) onSet(draft);
+    setDraft(null);
+  };
+  const shared = {
+    value: draft ?? value,
+    onBlur: done,
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !(area && e.shiftKey)) {
+        e.preventDefault();
+        done();
+      } else if (e.key === 'Escape' && draft !== null && draft !== value) {
+        e.stopPropagation();
+        setDraft(null);
+      }
+    },
+  };
+  return (
+    <label className={own ? 'insp__field is-own' : 'insp__field'}>
+      <span>{label ?? name}{own && <span className="sr-only"> {T.changed}</span>}</span>
+      {area ? (
+        <textarea rows={Math.min(5, Math.max(1, Math.ceil((draft ?? value).length / 40)))} {...shared} onChange={(e) => setDraft(e.target.value)} />
+      ) : (
+        <input type="text" spellCheck={false} autoCapitalize="off" autoComplete="off" {...shared} onChange={(e) => setDraft(e.target.value)} />
+      )}
+    </label>
+  );
+}
+
+/** Neue Eigenschaft oder neues Attribut: Name und Wert, dann „Setzen“. */
+function EditNew({ what, onSet }: { what: string; onSet: (name: string, value: string) => void }) {
+  const [n, setN] = useState('');
+  const [v, setV] = useState('');
+  return (
+    <form
+      className="insp__new"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!n.trim()) return;
+        onSet(n, v);
+        setN('');
+        setV('');
+      }}
+    >
+      <input type="text" value={n} onChange={(e) => setN(e.target.value)} placeholder={what} aria-label={what} spellCheck={false} autoCapitalize="off" autoComplete="off" />
+      <input type="text" value={v} onChange={(e) => setV(e.target.value)} placeholder={T.value} aria-label={T.valueOf(what)} spellCheck={false} autoCapitalize="off" autoComplete="off" />
+      <button type="submit" disabled={!n.trim()}>{T.set}</button>
+    </form>
+  );
 }
 
 export function Inspector(props: {
@@ -118,9 +112,18 @@ export function Inspector(props: {
 }) {
   const box = useRef<HTMLElement>(null);
   const [gen, setGen] = useState(0);
-  const [open, setOpen] = useState<Set<string>>(() => new Set(['0', '0.1']));
+  const [state, setState] = useState<State>('wait');
+  const [link, setLink] = useState<Link | null>(null);
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [sel, setSel] = useState<string | null>(null);
-  const [focusKey, setFocusKey] = useState('0');
+  const [focusKey, setFocusKey] = useState('');
+  const [rows, setRows] = useState<I.InspectRow[]>([]);
+  const [found, setFound] = useState<{ q: string; hits: { key: string; label: string }[] }>({ q: '', hits: [] });
+  const [el, setEl] = useState<ElInfo | null>(null);
+  const [src, setSrc] = useState<{ text: string; cut: boolean }>({ text: '', cut: false });
+  const [edits, setEdits] = useState<Edits>({ n: 0, css: '' });
+  const [logs, setLogs] = useState<I.ConsoleEntry[]>([]);
+  const [pageMark, setPageMark] = useState<Mark | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [q, setQ] = useState('');
@@ -139,127 +142,155 @@ export function Inspector(props: {
     noteT.arm(() => setNote(''), 2);
   };
 
-  // Seite neu geladen oder anderer Tab → neu lesen
-  useEffect(() => {
-    const f = props.frame();
-    setGen((g) => g + 1);
-    setSel(null);
-    setHover(null);
-    if (!f) return;
-    const on = () => setGen((g) => g + 1);
-    f.addEventListener('load', on);
-    return () => f.removeEventListener('load', on);
-  }, [props.pageKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const frame = props.frame();
-  const doc = useMemo(() => docOf(frame), [frame, gen]); // eslint-disable-line react-hooks/exhaustive-deps
-  const origin = typeof location !== 'undefined' ? location.origin : '';
   const isDev = !!import.meta.env?.DEV;
   const preview = isDev ? I.previewUrl(props.url, Number(location.port) || 2910) : undefined;
 
-  // Konsole mitschreiben (ab dem Öffnen des Slots)
-  const [logTick, setLogTick] = useState(0);
-  const lastErrors = useRef(0);
-  const win = doc?.defaultView ?? null;
-  useEffect(() => {
-    if (!win) return;
-    let rec: ReturnType<typeof hookConsole> | undefined;
-    try {
-      rec = hookConsole(win);
-    } catch {
-      return;
+  const choose = useCallback((key: string, say?: string) => {
+    setSel(key);
+    setFocusKey(key);
+    if (say) setSaid(T.picked(say));
+  }, []);
+  const view = useRef(props.view);
+  view.current = props.view;
+  const onEv = (e: Ev) => {
+    switch (e.t) {
+      case 'rows':
+        return setRows(e.rows);
+      case 'hits':
+        return setFound(e);
+      case 'el':
+        return setEl(e.el);
+      case 'source':
+        return setSrc(e);
+      case 'mark':
+        return setPageMark(e.mark);
+      case 'edits':
+        return setEdits(e.edits);
+      case 'log':
+        return setLogs(e.list);
+      case 'refused':
+        return tell(T.refused[e.why]);
+      case 'up':
+        return setOpen((o) => new Set([...o, ...e.up]));
+      case 'pickEnd':
+        setPicking(false);
+        return setHover(null);
+      case 'picked':
+        setPicking(false);
+        setHover(null);
+        setOpen((o) => new Set([...o, ...e.up]));
+        choose(e.key, e.label);
+        if (view.current === 'source' || view.current === 'console') props.onView('elements');
     }
-    const f = () => setLogTick((t) => t + 1);
-    rec.subs.add(f);
-    return () => {
-      rec?.subs.delete(f);
+  };
+  const evRef = useRef(onEv);
+  evRef.current = onEv;
+
+  // Verbindung zur Seite: neu bei anderem Tab, neuer Adresse, nach dem Laden und wenn sich die Erweiterung meldet
+  useEffect(() => {
+    const f = props.frame();
+    if (!f) return;
+    // Meldet sich die Erweiterung, steht die Verbindung schon vor dem `load` derselben Seite – dann nicht noch einmal
+    let early = false;
+    const again = () => setGen((g) => g + 1);
+    const on = () => {
+      if (!early) again();
+      early = false;
     };
-  }, [win]);
-  const logs = win ? (LOGS.get(win)?.list ?? []) : [];
+    const here = (e: MessageEvent) => {
+      if (e.source !== f.contentWindow || (e.data as { es?: unknown } | null)?.es !== HERE) return;
+      early = true;
+      again();
+    };
+    f.addEventListener('load', on);
+    window.addEventListener('message', here);
+    return () => {
+      f.removeEventListener('load', on);
+      window.removeEventListener('message', here);
+    };
+  }, [props.pageKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setState('wait');
+    setLink(null);
+    setSel(null);
+    setHover(null);
+    setPicking(false);
+    setEl(null);
+    setPageMark(null);
+    const f = props.frame();
+    if (!f || !props.url) return;
+    let live: Link | null = null;
+    let up = false;
+    const doc = docOf(f);
+    const on = (e: Ev) => {
+      if (e.t !== 'ready') return up ? evRef.current(e) : undefined;
+      up = true;
+      if (!doc) extSeen = true;
+      if (e.v !== INSPECT_V) return setState('old');
+      setOpen(new Set(e.open));
+      setFocusKey(e.root);
+      setState('ready');
+    };
+    // Leere Startseite des Rahmens: Die eigentliche Seite lädt noch, danach meldet sich `load`
+    if (doc) live = doc.URL === 'about:blank' ? null : linkDirect(doc, on);
+    else live = linkExt(f, on);
+    setLink(live);
+    const t = window.setTimeout(() => !up && !doc && setState('none'), EXT_WAIT);
+    return () => {
+      window.clearTimeout(t);
+      live?.close();
+    };
+  }, [props.pageKey, gen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = state === 'ready' && !!link;
+  const send = (r: Parameters<Link['send']>[0]) => link?.send(r);
+
+  // Was der Slot gerade zeigt, holt er sich – und bekommt es von selbst neu, wenn die Seite sich ändert
+  const openKey = [...open].join(' ');
+  useEffect(() => {
+    if (ready) link.send({ t: 'want', view: props.view, open: [...open], q, sel });
+  }, [ready, link, props.view, openKey, q, sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const markKey = hover ?? sel;
+  useEffect(() => {
+    if (ready && !picking) link.send({ t: 'mark', key: markKey });
+  }, [ready, link, markKey, picking]);
+  useEffect(() => {
+    if (!ready || !picking) return;
+    link.send({ t: 'pick', on: true });
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      setPicking(false);
+      setHover(null);
+    };
+    window.addEventListener('keydown', key, true);
+    return () => {
+      link.send({ t: 'pick', on: false });
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [ready, link, picking]);
+
+  const lastErrors = useRef(0);
   const counts = I.consoleCounts(logs);
   useEffect(() => {
     // neue Fehler zurückhaltend ansagen (gesammelt, nicht jeder einzeln)
     const n = counts.errors - lastErrors.current;
     lastErrors.current = counts.errors;
     if (n > 0) setSaid(T.newError(n));
-  }, [counts.errors, logTick]);
-
-  // ---------------------------------------------------------------- Elemente
-  const rows = useMemo(() => {
-    if (!doc) return [];
-    return I.treeRows([build(doc.documentElement, '0', open)], open);
-  }, [doc, open, gen]); // eslint-disable-line react-hooks/exhaustive-deps
-  const hits = useMemo(() => {
-    if (!doc || !q.trim()) return [];
-    try {
-      const sel = q.trim();
-      const list = /^[.#\w[\-:]/.test(sel) ? Array.from(doc.querySelectorAll(sel)) : [];
-      return list.slice(0, 200).map((el) => ({ key: keyOf(el), label: labelOf(el) })).filter((h): h is { key: string; label: string } => !!h.key);
-    } catch {
-      return [];
-    }
-  }, [doc, q, gen]); // eslint-disable-line react-hooks/exhaustive-deps
-  const choose = useCallback((key: string, say = true) => {
-    setSel(key);
-    setFocusKey(key);
-    setOpen((o) => new Set([...o, ...I.ancestorsOf(key)]));
-    if (say && doc) {
-      const el = elByKey(doc, key);
-      if (el) setSaid(T.picked(labelOf(el)));
-    }
-  }, [doc]);
+  }, [counts.errors]);
 
   // Rahmen über dem Element in der Seite (Zeiger, gewähltes Element)
-  const markKey = hover ?? sel;
-  const mark = useMemo(() => {
-    if (!doc || !frame || !markKey) return null;
-    const el = elByKey(doc, markKey);
-    if (!el) return null;
-    return { ...screenRect(frame, el), label: labelOf(el) };
-  }, [doc, frame, markKey, gen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const frame = props.frame();
+  const mark = ready && frame && pageMark ? screenRect(frame, pageMark) : null;
 
-  // Element wählen: Zeiger und Klick der Seite abfangen, solange gewählt wird
-  useEffect(() => {
-    if (!picking || !doc) return;
-    const move = (e: Event) => {
-      const t = e.target as Element | null;
-      if (t && t.nodeType === 1) setHover(keyOf(t));
-    };
-    const click = (e: Event) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const t = e.target as Element | null;
-      const k = t && t.nodeType === 1 ? keyOf(t) : null;
-      setPicking(false);
-      setHover(null);
-      if (k) {
-        choose(k);
-        if (props.view !== 'elements' && props.view !== 'styles') props.onView('elements');
-      }
-    };
-    const key = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setPicking(false);
-        setHover(null);
-      }
-    };
-    doc.addEventListener('mouseover', move, true);
-    doc.addEventListener('click', click, true);
-    doc.addEventListener('keydown', key, true);
-    window.addEventListener('keydown', key, true);
-    return () => {
-      doc.removeEventListener('mouseover', move, true);
-      doc.removeEventListener('click', click, true);
-      doc.removeEventListener('keydown', key, true);
-      window.removeEventListener('keydown', key, true);
-    };
-  }, [picking, doc, choose]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  // Hat die Seite die Zeile mit dem Fokus entfernt, bleibt der Baum trotzdem mit Tab erreichbar
+  const tabKey = rows.some((r) => r.key === focusKey) ? focusKey : rows[0]?.key;
   const treeRef = useRef<HTMLUListElement>(null);
   const onTreeKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      choose(focusKey);
+      const r = rows.find((x) => x.key === focusKey);
+      if (r) choose(r.key, r.label);
       return;
     }
     const r = I.treeKey(rows, focusKey, e.key, open);
@@ -284,41 +315,27 @@ export function Inspector(props: {
 
   // ---------------------------------------------------------------- Stile
   const style = useMemo(() => {
-    if (!doc || !sel) return null;
-    const el = elByKey(doc, sel);
-    const view = doc.defaultView;
-    if (!el || !view) return null;
-    const cs = view.getComputedStyle(el);
-    const rec: Record<string, string> = {};
-    const keys = [...I.STYLE_KEYS, ...['margin', 'padding'].flatMap((p) => ['top', 'right', 'bottom', 'left'].map((s) => `${p}-${s}`)), ...['top', 'right', 'bottom', 'left'].map((s) => `border-${s}-width`)];
-    for (const k of keys) rec[k] = cs.getPropertyValue(k);
-    const r = el.getBoundingClientRect();
-    const chain: string[] = [];
-    for (let c: Element | null = el; c; c = c.parentElement) chain.push(view.getComputedStyle(c).backgroundColor);
+    if (!el) return null;
+    const { cs } = el;
     const fg = I.parseColor(cs.color);
-    const bg = I.effectiveBackground(chain);
-    const ratio = fg ? I.contrastRatio(fg, bg) : null;
-    const large = I.isLargeText(parseFloat(cs.fontSize) || 16, parseInt(cs.fontWeight, 10) || 400);
-    const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? '').trim());
-    return { label: labelOf(el), box: I.boxModel(rec, { w: r.width, h: r.height }), rows: I.styleRows(rec), fg, bg, ratio, large, hasText };
-  }, [doc, sel, gen]); // eslint-disable-line react-hooks/exhaustive-deps
+    const bg = I.effectiveBackground(el.chain);
+    const large = I.isLargeText(parseFloat(cs['font-size']) || 16, parseInt(cs['font-weight'], 10) || 400);
+    return { box: I.boxModel(cs, el), rows: I.styleRows(cs), fg, bg, ratio: fg ? I.contrastRatio(fg, bg) : null, large };
+  }, [el]);
 
   // ---------------------------------------------------------------- Quelltext
   const MAX_LINES = 3000;
-  const source = useMemo(() => {
-    if (!doc || props.view !== 'source') return '';
-    const dt = doc.doctype ? `<!DOCTYPE ${doc.doctype.name}>\n` : '';
-    return dt + doc.documentElement.outerHTML;
-  }, [doc, props.view, gen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const source = src.text;
   const lines = useMemo(() => I.sourceLines(source, srcQ, MAX_LINES), [source, srcQ]);
-  const copySource = () => {
+  const copy = (text: string, ok: string) => {
     try {
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(source).then(() => tell(T.copied), () => tell(T.copyFailed));
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => tell(ok), () => tell(T.copyFailed));
       else tell(T.copyFailed);
     } catch {
       tell(T.copyFailed);
     }
   };
+  const change = (c: Change) => send({ t: 'change', change: c });
 
   // ---------------------------------------------------------------- Kante (Breite)
   const drag = useRef<{ x: number; w: number; total: number } | null>(null);
@@ -369,30 +386,59 @@ export function Inspector(props: {
           <p className="insp__muted">{T.noPageWhich}</p>
         </div>
       );
-    if (!doc) {
-      if (I.sameOrigin(props.url, origin)) return <p className="insp__empty">{T.loading}</p>;
+    if (state === 'old')
       return (
-        <div className="insp__blocked" role="group" aria-label={T.blockedHead}>
-          <p><strong>{T.blockedHead}</strong></p>
-          {preview ? <p>{T.previewWhy}</p> : <p>{T.blockedWhy}</p>}
-          <p className="insp__btns">
-            {preview && props.onPreview && (
-              <button type="button" onClick={() => props.onPreview?.(preview)} title={T.previewTitle(preview)}>
-                {T.preview}
-              </button>
-            )}
-            {props.onOwnTab && (
-              <button type="button" onClick={props.onOwnTab}>
-                {FIXED_TEXT.ownTab}
-              </button>
-            )}
-          </p>
-          {!preview && <p className="insp__muted">{T.blockedOwn}</p>}
+        <div className="insp__blocked" role="group" aria-label={T.oldHead}>
+          <p><strong>{T.oldHead}</strong></p>
+          <p>{T.oldHow}</p>
+        </div>
+      );
+    if (!ready) {
+      if (state === 'wait') return <p className="insp__empty">{T.loading}</p>;
+      const own = props.onOwnTab && (
+        <button type="button" onClick={props.onOwnTab}>
+          {FIXED_TEXT.ownTab}
+        </button>
+      );
+      if (preview)
+        return (
+          <div className="insp__blocked" role="group" aria-label={T.blockedHead}>
+            <p><strong>{T.blockedHead}</strong></p>
+            <p>{T.previewWhy}</p>
+            <p className="insp__btns">
+              {props.onPreview && (
+                <button type="button" onClick={() => props.onPreview?.(preview)} title={T.previewTitle(preview)}>
+                  {T.preview}
+                </button>
+              )}
+              {own}
+            </p>
+          </div>
+        );
+      const retry = <button type="button" onClick={() => setGen((g) => g + 1)}>{T.retry}</button>;
+      if (extSeen)
+        return (
+          <div className="insp__blocked" role="group" aria-label={T.silentHead}>
+            <p><strong>{T.silentHead}</strong></p>
+            <p>{T.silentWhy}</p>
+            <p className="insp__btns">{retry}{own}</p>
+          </div>
+        );
+      return (
+        <div className="insp__blocked" role="group" aria-label={T.extHead}>
+          <p><strong>{T.extHead}</strong></p>
+          <p>{T.extWhy}</p>
+          <ol className="insp__steps">
+            {T.extSteps.map((x) => <li key={x}>{x}</li>)}
+          </ol>
+          <p>{T.extSafe}</p>
+          <p className="insp__btns">{retry}{own}</p>
+          <p className="insp__muted">{T.blockedOwn}</p>
         </div>
       );
     }
     if (props.view === 'elements') {
-      const shown = q.trim() ? hits : null;
+      const shown = q.trim() ? (found.q === q ? found.hits : []) : null;
       return (
         <>
           <div className="insp__tools">
@@ -407,10 +453,10 @@ export function Inspector(props: {
           {picking && <p className="insp__note" role="status">{T.pickOn}</p>}
           {shown ? (
             <ul className="insp__hits" aria-label={T.hits(shown.length)}>
-              {shown.length === 0 && <li className="insp__muted">{T.noHits}</li>}
+              {shown.length === 0 && found.q === q && <li className="insp__muted">{T.noHits}</li>}
               {shown.map((h) => (
                 <li key={h.key}>
-                  <button type="button" className={sel === h.key ? 'is-on' : undefined} onClick={() => { choose(h.key); setQ(''); }} onMouseEnter={() => setHover(h.key)} onMouseLeave={() => setHover(null)}>
+                  <button type="button" className={sel === h.key ? 'is-on' : undefined} onClick={() => { choose(h.key, h.label); send({ t: 'up', key: h.key }); setQ(''); }} onMouseEnter={() => setHover(h.key)} onMouseLeave={() => setHover(null)}>
                     {h.label}
                   </button>
                 </li>
@@ -426,14 +472,14 @@ export function Inspector(props: {
                   aria-level={r.depth}
                   aria-expanded={r.hasKids ? open.has(r.key) : undefined}
                   aria-selected={sel === r.key}
-                  tabIndex={r.key === focusKey ? 0 : -1}
+                  tabIndex={r.key === tabKey ? 0 : -1}
                   className={['insp__row', sel === r.key && 'is-on'].filter(Boolean).join(' ')}
                   style={{ paddingInlineStart: `${(r.depth - 1) * 12 + 4}px` }}
                   onMouseEnter={() => setHover(r.key)}
                   onFocus={() => setFocusKey(r.key)}
                   onClick={() => {
                     if (r.hasKids && sel === r.key) setOpen((o) => { const n = new Set(o); if (n.has(r.key)) n.delete(r.key); else n.add(r.key); return n; });
-                    choose(r.key, false);
+                    choose(r.key);
                   }}
                 >
                   <span className="insp__twisty" aria-hidden="true">{r.hasKids ? (open.has(r.key) ? '▾︎' : '▸︎') : ''}</span>
@@ -446,13 +492,13 @@ export function Inspector(props: {
       );
     }
     if (props.view === 'styles') {
-      if (!style) return <p className="insp__empty">{T.noneChosen}</p>;
+      if (!style || !el) return <p className="insp__empty">{T.noneChosen}</p>;
       const b = style.box;
       const four = (v: number[]) => v.map((n) => String(n).replace('.', ',')).join(' · ');
       const grade = style.ratio !== null ? I.contrastGrade(style.ratio, style.large) : null;
       return (
         <div className="insp__styles">
-          <p className="insp__el"><strong>{style.label}</strong></p>
+          <p className="insp__el"><strong>{el.label}</strong></p>
           <h4>{T.box}</h4>
           <dl className="insp__box">
             <dt>{T.margin}</dt><dd>{four(b.margin)} px</dd>
@@ -468,7 +514,7 @@ export function Inspector(props: {
                 <span>
                   {T.contrastText(style.ratio, grade ? T.gradeName[grade] : '', style.large)}
                   <br />
-                  <span className="insp__muted">{T.fg} {I.rgbText(style.fg)} · {T.bg} {I.rgbText(style.bg)}{style.hasText ? '' : FIXED_TEXT.noOwnText}</span>
+                  <span className="insp__muted">{T.fg} {I.rgbText(style.fg)} · {T.bg} {I.rgbText(style.bg)}{el.hasText ? '' : FIXED_TEXT.noOwnText}</span>
                 </span>
               </p>
             </>
@@ -482,7 +528,53 @@ export function Inspector(props: {
               </div>
             ))}
           </dl>
-          <p className="insp__muted">{T.readOnly}</p>
+          <p className="insp__btns"><button type="button" onClick={() => props.onView('edit')}>{T.toEdit}</button></p>
+        </div>
+      );
+    }
+    if (props.view === 'edit') {
+      const props2 = el ? [...EDIT_STYLES, ...el.own.filter((k) => !(EDIT_STYLES as readonly string[]).includes(k))] : [];
+      return (
+        <div className="insp__styles insp__edit">
+          <div className="insp__top">
+          <div className="insp__tools">
+            <button type="button" aria-pressed={picking} onClick={() => { setPicking((p) => !p); setHover(null); }} title={T.pickTitle}>⌖︎ {T.pick}</button>
+            <button type="button" aria-disabled={!edits.n || undefined} onClick={() => (edits.n ? send({ t: 'undo' }) : tell(T.noEdits))}>{T.undo}</button>
+            <button type="button" aria-disabled={!edits.n || undefined} onClick={() => (edits.n ? send({ t: 'reset' }) : tell(T.noEdits))}>{T.reset}</button>
+            <button type="button" aria-disabled={!edits.css || undefined} onClick={() => (edits.css ? copy(edits.css, T.cssCopied) : tell(T.noEdits))} title={T.copyCssTitle}>{T.copyCss}</button>
+          </div>
+          <p className={note ? 'insp__note' : 'insp__muted'} role="status">{note || (picking ? T.pickOn : T.editCount(edits.n))}</p>
+          </div>
+          {!el ? (
+            <p className="insp__empty">{T.noneChosen}</p>
+          ) : (
+            // `key`: anderes Element = neue Felder, damit kein Entwurf mitwandert
+            <div key={el.key}>
+              <p className="insp__el"><strong>{el.label}</strong></p>
+              <p className="insp__btns">
+                <button type="button" aria-pressed={el.hidden} onClick={() => change({ kind: 'hide', key: el.key })}>{T.hide}</button>
+              </p>
+              {el.texts.length > 0 && (
+                <>
+                  <h4>{T.text}</h4>
+                  {el.texts.map((x, i) => (
+                    <EditField key={x.index} name={T.textNo(i + 1, el.texts.length)} value={x.value} area onSet={(value) => change({ kind: 'text', key: el.key, index: x.index, value })} />
+                  ))}
+                </>
+              )}
+              <h4>{T.views.styles}</h4>
+              {props2.map((k) => (
+                <EditField key={k} name={k} value={el.cs[k] ?? ''} own={el.own.includes(k)} onSet={(value) => change({ kind: 'style', key: el.key, prop: k, value })} />
+              ))}
+              <EditNew what={T.newProp} onSet={(prop, value) => change({ kind: 'style', key: el.key, prop, value })} />
+              <h4>{T.attrs}</h4>
+              {el.attrs.map((a) => (
+                <EditField key={a.name} name={a.name} value={a.value} onSet={(value) => change({ kind: 'attr', key: el.key, name: a.name, value })} />
+              ))}
+              <EditNew what={T.newAttr} onSet={(name, value) => change({ kind: 'attr', key: el.key, name, value })} />
+            </div>
+          )}
+          <p className="insp__muted">{T.editOnly}</p>
         </div>
       );
     }
@@ -495,10 +587,10 @@ export function Inspector(props: {
               <span className="sr-only">{T.searchSource}</span>
               <input type="search" value={srcQ} onChange={(e) => setSrcQ(e.target.value)} placeholder={T.searchSource} />
             </label>
-            <button type="button" onClick={copySource}>{T.copy}</button>
+            <button type="button" onClick={() => copy(source, T.copied)}>{T.copy}</button>
             <span className={note ? 'insp__note' : 'sr-only'} role="status" aria-live="polite">{note}</span>
           </div>
-          <p className="insp__muted">{srcQ.trim() ? T.hits(lines.length) : T.sourceNote}{!srcQ.trim() && total > MAX_LINES ? ` ${T.cut(MAX_LINES)}` : ''}</p>
+          <p className="insp__muted">{srcQ.trim() ? T.hits(lines.length) : T.sourceNote}{!srcQ.trim() && (total > MAX_LINES || src.cut) ? ` ${T.cut(Math.min(total, MAX_LINES))}` : ''}</p>
           <ol className="insp__src" tabIndex={0} aria-label={T.source}>
             {lines.map((l) => (
               <li key={l.n} value={l.n}><code>{l.text || ' '}</code></li>
@@ -510,8 +602,8 @@ export function Inspector(props: {
     return (
       <>
         <div className="insp__tools">
-          <span className="insp__counts">{counts.errors} Fehler · {counts.warnings} {counts.warnings === 1 ? 'Warnung' : 'Warnungen'}</span>
-          <button type="button" onClick={() => { const rec = win && LOGS.get(win); if (rec) { rec.list = []; lastErrors.current = 0; setLogTick((t) => t + 1); } }}>{T.clear}</button>
+          <span className="insp__counts">{T.counts(counts.errors, counts.warnings)}</span>
+          <button type="button" onClick={() => send({ t: 'clear' })}>{T.clear}</button>
         </div>
         {logs.length === 0 ? (
           <p className="insp__empty">{T.consoleEmpty}</p>
@@ -557,8 +649,8 @@ export function Inspector(props: {
       <div className="insp__body">{body()}</div>
       <span className="sr-only" role="status" aria-live="polite">{said}</span>
       {mark && (
-        <div className="insp__mark" aria-hidden="true" style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}>
-          <span className="insp__marklbl">{mark.label} · {mark.w} × {mark.h}</span>
+        <div className={props.view === 'edit' ? 'insp__mark is-edit' : 'insp__mark'} aria-hidden="true" style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}>
+          <span className={mark.inside ? 'insp__marklbl is-inside' : 'insp__marklbl'}>{mark.label} · {mark.w} × {mark.h}</span>
         </div>
       )}
     </aside>

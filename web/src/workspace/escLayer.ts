@@ -40,6 +40,14 @@ export function escForLoose(s: { key: string; phase: 'capture' | 'bubble'; focus
  */
 export const OVF_HOLD = ':not(.ovf__knob)[aria-expanded="true"], [data-menu-open], .is-tour-target';
 
+/**
+ * A460: Ist das Pad oder Portal einer offenen Leiste gewandert (versetzt, Vollbild, getauscht)? Die Leiste schwebt an der
+ * Stelle, an der sie aufging – danach gehörte sie sichtbar zu etwas anderem. Kleine Rundungen zählen nicht.
+ */
+export function ovfMoved(a: { left: number; top: number; width: number }, b: { left: number; top: number; width: number }): boolean {
+  return Math.abs(a.left - b.left) > 4 || Math.abs(a.top - b.top) > 4 || Math.abs(a.width - b.width) > 4;
+}
+
 /** V277: Leiste schließen, wenn der Fokus außerhalb liegt, nichts sie hält und die Maus nicht darauf ist. */
 export function ovfMayClose(s: { focusInside: boolean; held: boolean; hover: boolean }): boolean {
   return !s.focusInside && !s.held && !s.hover;

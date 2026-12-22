@@ -16,6 +16,22 @@ import { tipPlace } from '../workspace/tipPlace';
 const DELAY = 300;
 const TIP_ID = 'es-tooltip';
 
+/**
+ * A460 (Lehre 350): Fokus, den die Anwendung nach einer Aktion selbst setzt – ohne Tooltip, sonst liegt er über dem, was
+ * gerade entstanden ist. Der `title` bleibt für Bildschirmleser stehen; Zeigen mit der Maus und Zurückkehren mit Tab
+ * zeigen den Tooltip wie immer.
+ */
+let quiet: HTMLElement | null = null;
+export function focusQuiet(el: HTMLElement | null): void {
+  if (!el) return;
+  quiet = el;
+  try {
+    el.focus();
+  } finally {
+    quiet = null;
+  }
+}
+
 interface Tip {
   text: string;
   x: number;
@@ -96,6 +112,7 @@ export function Tooltips() {
       release();
     };
     const onFocus = (e: FocusEvent) => {
+      if (quiet && e.target === quiet) return;
       const el = target(e);
       // Nur bei Tastaturfokus, nicht nach Mausklick
       if (el && el instanceof HTMLElement && el.matches(':focus-visible')) grab(el, true);

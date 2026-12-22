@@ -62,7 +62,7 @@ import { type How, type LauncherState, HOW_IN, launcherCount, loadLauncher, open
 import { NewsBell } from './components/NewsBell';
 import { loadFailed } from './workspace/loadGuard';
 import { Search } from './components/Search';
-import { Tooltips } from './components/Tooltip';
+import { Tooltips, focusQuiet } from './components/Tooltip';
 import { FocusMeter, Overview } from './components/Overview';
 import { arrangeText, colorWord, deskFocusOf, effectOf, focusOf, placeText, pointsText, radarOf, ruleOf } from './workspace/focus';
 import { snapColors, snapDesign } from './workspace/reset';
@@ -1103,7 +1103,8 @@ function DeskApp(props: DeskProps) {
     window.setTimeout(() => {
       const tab = document.querySelector<HTMLElement>(`[data-pad-id="${padId}"] .pad__tab.is-on`);
       notify(text, undefined, false, undefined, tab);
-      if (focusSel) document.querySelector<HTMLElement>(`[data-pad-id="${padId}"] ${focusSel}`)?.focus();
+      // A460 (Lehre 350): ohne Tooltip – er läge sonst über dem Kopf des Pads, das gerade entstanden ist
+      if (focusSel) focusQuiet(document.querySelector<HTMLElement>(`[data-pad-id="${padId}"] ${focusSel}`));
     }, 60);
   }, [notify]);
   // V50: Hinweise aus Bauteilen ohne eigenen Draht nach oben (Library, Cockpit) – workspace/flash.ts
@@ -1701,7 +1702,8 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'padPlace', desk: win, id, place: placeFrom(pick) });
     dispatch({ type: 'padRaise', id });
     sayLive(PLAN_TEXT.placed(pickName(planSlots, pick, 'pad')));
-    window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .pad__head`)), 60);
+    // A460: auf den aktiven Reiter wie im Notes & Docs Desk – der Kopf selbst nimmt keinen Fokus an
+    focusPadHead(id);
   };
   /** NewSlot (L3–L5): Rand eines Slots = daneben (halbiert ihn), Mitte = stapeln, Außenrand = Spalte/Zeile am Desk-Rand. */
   const slotTiles: PlanTile[] = view.slots.map((sl) => ({ id: sl.id, name: areaLabel(ws, sl) || sl.front.name, rect: sl.rect }));

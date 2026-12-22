@@ -10003,6 +10003,10 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
   right: auto !important;
   bottom: auto !important;
   margin: 0 !important;
+  /* A460: Der Portal-Kopf ist selbst ein Container (winbar) – max-content ergab dort nur den Innenabstand (16 px), die Knöpfe
+     lagen ohne Untergrund über den Nachbarn. Beim Messen (.ovf-measure) galt das schon. */
+  container-type: normal !important;
+  contain: none !important;
   width: max-content !important;
   max-width: calc(100vw - 16px) !important;
   flex-wrap: nowrap !important;

@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A459", day: "2026-12-22" };
+export const LIVE_STAND = { chat: "A460", day: "2026-12-22" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -220,7 +220,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-207", "title": "Main Stage – fester Arbeitsbereich", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-24", "base": false},
   {"f": "F-208", "title": "Glossar", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-209", "title": "Import und Export für Trello & Co", "state": "part", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-24", "base": false},
-  {"f": "F-210", "title": "NewSlot mit Lageplan", "state": "part", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-24", "base": false},
+  {"f": "F-210", "title": "NewSlot mit Lageplan", "state": "part", "group": "Notizen und Ansichten", "chats": 8, "day": "2026-11-24", "base": false},
   {"f": "F-211", "title": "QR-Code auf PDF-Ausdrucken", "state": "part", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-212", "title": "Transparenz für Pads und Dock", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-24", "base": false},
   {"f": "F-213", "title": "Speichern, Verwerfen, Schließen im Notizblock", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
@@ -237,7 +237,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-224", "title": "Rechte für „Bearbeitung“ im Feedback", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-25", "base": false},
   {"f": "F-225", "title": "Feedback in Projekten", "state": "part", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
   {"f": "F-226", "title": "Lücken aus dem Projektreport ColorGentlemen", "state": "part", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-26", "base": false},
-  {"f": "F-228", "title": "Überlauf-Menü für Kopf- und Fußleisten", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-26", "base": false},
+  {"f": "F-228", "title": "Überlauf-Menü für Kopf- und Fußleisten", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-26", "base": false},
   {"f": "F-229", "title": "Notizen-Modus und Rückgängig", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-26", "base": false},
   {"f": "F-230", "title": "Import/Export ohne Verlust", "state": "part", "group": "Notizen und Ansichten", "chats": 5, "day": "2026-11-26", "base": false},
   {"f": "F-231", "title": "Kanban mindestens so leistungsfähig wie Trello", "state": "done", "group": "Notizen und Ansichten", "chats": 17, "day": "2026-11-26", "base": false},
@@ -268,7 +268,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 14, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-207"], "title": "F-207 Main Stage – fester Arbeitsbereich", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 15, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-208"], "title": "F-208 Glossar", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 16, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-209"], "title": "F-209 Import und Export für Trello & Co", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 14, "done": 0},
-  {"no": 17, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-210"], "title": "F-210 NewSlot mit Lageplan", "why": "Neue Slots sollten dort entstehen, wo man sie braucht – mit Lageplan statt Suchen.", "hours": 14, "done": 0},
+  {"no": 17, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-210"], "title": "F-210 NewSlot mit Lageplan", "why": "Neue Slots sollten dort entstehen, wo man sie braucht – mit Lageplan statt Suchen.", "hours": 16, "done": 0},
   {"no": 18, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-211"], "title": "F-211 QR-Code auf PDF-Ausdrucken", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 0},
   {"no": 19, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-212"], "title": "F-212 Transparenz für Pads und Dock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
   {"no": 20, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-213"], "title": "F-213 Speichern, Verwerfen, Schließen im Notizblock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
@@ -285,7 +285,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 31, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-224"], "title": "F-224 Rechte für „Bearbeitung“ im Feedback", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 32, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-225"], "title": "F-225 Feedback in Projekten", "why": "Aus Rückmeldungen wurden Projektmeldungen: Risiken und Änderungsanträge nach ICB4.", "hours": 8, "done": 0},
   {"no": 33, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-226"], "title": "F-226 Lücken aus dem Projektreport ColorGentlemen", "why": "Der entscheidende Schritt: Aus Notizen und Aufgaben wurde ein Projekt-Modus nach IPMA ICB4 – gemessen am eigenen Projektreport ColorGentlemen. Aus einer kleinen Vision wurde eine bessere Version von allem: Lesezeichen, Notizen, Kanban und Projektmanagement an einem Ort.", "hours": 14, "done": 0},
-  {"no": 34, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
+  {"no": 34, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
   {"no": 35, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-229"], "title": "F-229 Notizen-Modus und Rückgängig", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 36, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-230"], "title": "F-230 Import/Export ohne Verlust", "why": "Projekte sollten ohne Verlust zu MS Project und Trello und zurück wandern können.", "hours": 10, "done": 0},
   {"no": 37, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-231"], "title": "F-231 Kanban mindestens so leistungsfähig wie Trello", "why": "Das Kanban sollte mindestens so stark sein wie Trello – mit Regeln, Knöpfen und Zeitplänen.", "hours": 34, "done": 1},

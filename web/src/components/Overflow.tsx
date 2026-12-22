@@ -14,8 +14,9 @@
  * Messen: Die Leiste wird kurz mit allen Kindern in voller Breite gemessen (Klasse `ovf-measure`, vor dem Zeichnen).
  * Kinder mit `data-ovf-min` zählen dabei nur mit ihrer Mindestbreite (z. B. die Reiter, die selbst überlaufen).
  */
-import { OVF_HOLD, escForLoose, ovfMayClose } from '../workspace/escLayer';
+import { OVF_HOLD, escForLoose, ovfMayClose, ovfMoved } from '../workspace/escLayer';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { OVERFLOW_TEXT as T } from '../workspace/terms';
 import { Icon } from './Icon';
 import { shortLabel } from '../workspace/ovfLabel';
@@ -118,6 +119,8 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
   const noHover = useRef(false);
   const ph = useRef<HTMLDivElement | null>(null);
   const need = useRef(0);
+  /** A460: Knopf, der den Fokus hatte, als die Leiste zuklappte – bekommt ihn zurück, sobald wieder alles hineinpasst */
+  const backTo = useRef<HTMLElement | null>(null);
   /** V112: tatsächlich gebrauchte Breite, wenn der Inhalt schon einmal übergelaufen ist (gilt bis zur nächsten Inhaltsänderung) */
   const spillNeed = useRef(0);
   /** Lage und Maße in der Leiste, bevor sie schwebt */
@@ -346,6 +349,54 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A460 (beim Online-Prüfen gefunden): „Platz wählen …“ aus der offenen Leiste versetzte das Pad, die Leiste blieb am alten
+  // Platz stehen – der Fokus lag noch darin. Wandert das Pad oder Portal, klappt sie zu; der Fokus bleibt, wo er war, oder
+  // geht auf „»“, wenn sein Knopf jetzt verborgen ist.
+  useEffect(() => {
+    const owner = ref.current?.closest<HTMLElement>('.pad, .win');
+    if (!open || !owner) return;
+    let raf = 0;
+    let n = 0;
+    let base = owner.getBoundingClientRect();
+    const look = () => {
+      const now = owner.getBoundingClientRect();
+      // die ersten Bilder gehören noch zum Aufklappen
+      if (++n < 3) base = now;
+      else if (ovfMoved(base, now)) {
+        const el = ref.current;
+        const had = el?.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+        // Der Fokus darf keinen Moment verloren gehen: Sonst nimmt ihn die Fokus-Wache, und das erste Ziel im Pad ist
+        // „Pad schließen“. Deshalb sofort auf „»“ – und zurück auf den eigenen Knopf, falls am neuen Platz (Vollbild)
+        // alles in die Leiste passt (Layout-Effekt unten).
+        flushSync(() => setOpen(false));
+        if (had && had.getClientRects().length === 0) {
+          backTo.current = had;
+          knobRef.current?.focus({ preventScroll: true });
+        }
+        return;
+      }
+      raf = requestAnimationFrame(look);
+    };
+    raf = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(raf);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Dasselbe, wenn sich nur die Breite ändert (Vollbild an und aus): Verschwindet der Knopf mit dem Fokus in der knappen
+  // Leiste, steht der Fokus auf „»“; passt wieder alles, bekommt der Knopf ihn zurück.
+  useLayoutEffect(() => {
+    const a = document.activeElement as HTMLElement | null;
+    if (tight) {
+      if (open || !a || a === knobRef.current || !ref.current?.contains(a) || a.getClientRects().length > 0) return;
+      backTo.current = a;
+      knobRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const el = backTo.current;
+    if (!el) return;
+    backTo.current = null;
+    if (!a || a === document.body || a === knobRef.current) el.focus({ preventScroll: true });
+  }, [tight]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // V172 (Enrico 20:05, iPhone: „In der Mobilansicht müssen da unbedingt die Bedeutungen der Icons hinter. Das versteht so
   // keiner“): Klappt eine Leiste senkrecht auf (Kopfleiste, Portal-Kopf, Ansichts-Köpfe), steht neben jedem Symbol in
   // Worten, was es tut – genommen aus der Beschriftung für Bildschirmleser (aria-label, sonst Tooltip), gekürzt auf den
@@ -380,6 +431,7 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
 
   const openNow = (focus: boolean) => {
     window.clearTimeout(timer.current);
+    backTo.current = null;
     const el = ref.current;
     if (el && !open) {
       const cs = getComputedStyle(el);

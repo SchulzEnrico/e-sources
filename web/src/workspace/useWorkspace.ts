@@ -179,7 +179,7 @@ export type Action =
   | { type: 'rulerAll' }
   | { type: 'rulerPanel'; id: string }
   /** F-200: Entwickler-Modus je Portal */
-  | { type: 'devPanel'; id: string }
+  | { type: 'devPanel'; id: string; color?: DevView['color'] }
   | { type: 'panelReload'; id: string; min?: number }
   /** A467 (F-200): Untersuchen einschalten bzw. den Ort wechseln; `beside` = im eigenen Slot neben dem Portal */
   | { type: 'inspectOpen'; id: string; setup: ScreenSetup; beside: boolean }
@@ -1457,7 +1457,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'panelReload':
       return W.setPanelReload(ws, a.id, a.min);
     case 'devPanel':
-      return W.toggleDevPanel(ws, a.id);
+      return W.toggleDevPanel(ws, a.id, a.color);
     case 'devView':
       return W.setDevView(ws, a.id, { device: a.device, turned: a.turned, scale: a.scale, grid: a.grid, inspect: a.inspect, inspectW: a.inspectW, color: a.color });
     case 'inspectOpen': {

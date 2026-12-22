@@ -6,7 +6,7 @@ import { INSPECT_TEXT } from '../workspace/terms';
 import { dropSource, publishSource } from '../workspace/inspectSource';
 import { askFeedback } from './FeedbackQuick';
 import { FEEDBACK_TEXT } from '../workspace/terms';
-import { devColorVars, devFrame, devGridStep, devSizeOf } from '../workspace/dev';
+import { devColorVars, devFrame, devGridStep, devSizeOf, lastDevColor } from '../workspace/dev';
 import { flash } from '../workspace/flash';
 import { TOUR_EVENT } from '../workspace/tour';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
@@ -1194,7 +1194,7 @@ export function PanelFrame(p: Props) {
             aria-pressed={!!p.panel.dev}
             onClick={(e) => {
               const btn = e.currentTarget;
-              flushSync(() => p.dispatch({ type: 'devPanel', id: p.panel.id }));
+              flushSync(() => p.dispatch({ type: 'devPanel', id: p.panel.id, color: lastDevColor() }));
               // A465: Aus verschwindet der Knopf in schmalen Portalen wieder in der Leiste – Fokus auf „☰“ statt ins Adressfeld,
               // wo ein zweites Enter die Seite neu geladen hätte
               if (p.panel.dev && (!btn.getClientRects().length || getComputedStyle(btn).visibility === 'hidden')) focusQuiet(btn.parentElement?.querySelector<HTMLElement>('.ovf__knob') ?? null);
@@ -1483,7 +1483,7 @@ export function PanelFrame(p: Props) {
                   )}
                   <li className="menu__sep" role="separator" />
                   {/* F-200: Entwickler-Modus je Portal */}
-                  <Item icon="dev" checked={!!p.panel.dev} hint={DEV_TEXT.menuHint} onClick={run(() => p.dispatch({ type: 'devPanel', id: p.panel.id }))}>
+                  <Item icon="dev" checked={!!p.panel.dev} hint={DEV_TEXT.menuHint} onClick={run(() => p.dispatch({ type: 'devPanel', id: p.panel.id, color: lastDevColor() }))}>
                     {DEV_TEXT.on}
                   </Item>
                   <Item icon="ruler" onClick={run(() => p.dispatch({ type: 'rulerPanel', id: p.panel.id }))}>

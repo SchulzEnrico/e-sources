@@ -14,8 +14,8 @@ const dim = (hex: string, f: number) => '#' + [1, 3, 5].map((i) => Math.round(pa
 describe('A468 Akzentfarbe im Entwickler-Modus', () => {
   it('jede Farbe ist auf Schwarz und auf ihrer eigenen Fläche gut lesbar und hat Namen und Erklärung', () => {
     for (const c of DEV_COLORS) {
-      expect(contrast(c.hex, '#000000')).toBeGreaterThanOrEqual(7);
-      expect(contrast(dim(c.hex, 0.78), '#000000')).toBeGreaterThanOrEqual(4.5); // --muted
+      expect(contrast(c.hex, '#000000')).toBeGreaterThanOrEqual(6); // A469: Rot soll satt sein, darum 6 statt 7
+      expect(contrast(dim(c.hex, parseFloat(devColorVars(c.id)['--devc-soft']) / 100), '#000000')).toBeGreaterThanOrEqual(4.5); // --muted
       expect(contrast(c.hex, dim(c.hex, 0.22))).toBeGreaterThanOrEqual(4.5); // --devc-fill
       expect(DEV_TEXT.colors[c.id]).toBeTruthy();
       expect(DEV_TEXT.colorHints[c.id]).toBeTruthy();
@@ -26,7 +26,7 @@ describe('A468 Akzentfarbe im Entwickler-Modus', () => {
     expect(devColorAuto('terminal')).toBe('white');
     expect(devColorVars(undefined)).toEqual({});
     expect(devColorVars('rosa')).toEqual({});
-    expect(devColorVars('amber')).toEqual({ '--devc': '#ffb02e', '--devc-rgb': '255, 176, 46' });
+    expect(devColorVars('amber')).toEqual({ '--devc': '#ffb02e', '--devc-rgb': '255, 176, 46', '--devc-soft': '78%' });
   });
   it('je Portal gespeichert, übersteht Aus- und Einschalten, Unbekanntes fällt weg', () => {
     let ws = defaultWorkspace();

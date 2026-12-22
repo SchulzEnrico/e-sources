@@ -897,14 +897,15 @@ export function setPanelReload(ws: Workspace, id: string, min: number | undefine
   });
 }
 
-export function toggleDevPanel(ws: Workspace, id: string): Workspace {
+/** `color` (A469) = zuletzt gewählte Farbe des Geräts, gilt beim Einschalten nur für ein Portal ohne eigene Wahl. */
+export function toggleDevPanel(ws: Workspace, id: string, color?: DevView['color']): Workspace {
   // Entscheidung Enrico (V52): Entwickler-Modus zeigt die Seite unverzerrt – Zoom 100 %, „Breite halten“ aus;
   // beides kommt beim Ausschalten zurück.
   return mapPanel(ws, id, (p) => {
     if (!p.dev) {
       const { zoom, fit, ...rest } = p;
       const keep = { ...(zoom !== undefined ? { zoom } : {}), ...(fit !== undefined ? { fit } : {}) };
-      return { ...rest, dev: true, ...(zoom !== undefined || fit !== undefined ? { devKeep: keep } : {}) };
+      return { ...rest, dev: true, ...(color && !p.devView?.color ? { devView: { ...p.devView, color } } : {}), ...(zoom !== undefined || fit !== undefined ? { devKeep: keep } : {}) };
     }
     const { dev: _drop, devKeep, devView, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
     // A468: Die eigene Akzentfarbe bleibt für das nächste Einschalten

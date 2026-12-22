@@ -58,6 +58,7 @@ import { type SearchHit, NO_CATEGORY, addSamples, bookmarkOf, openBookmark, open
 import { Launcher, LauncherIcon } from './components/Launcher';
 import { InspectFloat, useFloatRect } from './components/InspectFloat';
 import { InspectHost } from './components/InspectHost';
+import { lastDevColor } from './workspace/dev';
 import * as IP from './workspace/inspectPlace';
 import { ZEN_FLOAT_EVENT, ZenFloat, ZenMenu } from './components/ZenFloat';
 import { ZEN_URL, isZen, type ZenWindow, loadZen, saveZen } from './workspace/zenWindow';
@@ -5196,7 +5197,7 @@ function DeskApp(props: DeskProps) {
         const id = currentPanel();
         const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
         if (!pm) return notify(APP_TEXT.devTourFirst);
-        if (!pm.dev) dispatch({ type: 'devPanel', id: pm.id });
+        if (!pm.dev) dispatch({ type: 'devPanel', id: pm.id, color: lastDevColor() });
         return window.setTimeout(() => setTour('dev'), pm.dev ? 0 : 250);
       }
       case 'devInspect': {
@@ -5204,14 +5205,14 @@ function DeskApp(props: DeskProps) {
         const id = currentPanel();
         const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
         if (!pm) return notify(INSPECT_TEXT.needDev);
-        if (!pm.dev) dispatch({ type: 'devPanel', id: pm.id });
+        if (!pm.dev) dispatch({ type: 'devPanel', id: pm.id, color: lastDevColor() });
         return window.setTimeout(() => openInspectRef.current(pm.id), pm.dev ? 0 : 50);
       }
       case 'devMode': {
         const id = currentPanel();
         const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
         if (!pm) return notify(APP_TEXT.devFirst);
-        dispatch({ type: 'devPanel', id: pm.id });
+        dispatch({ type: 'devPanel', id: pm.id, color: lastDevColor() });
         return notify(DEV_TEXT.switched(pm.name, !pm.dev));
       }
       case 'search':

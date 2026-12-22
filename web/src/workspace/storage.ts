@@ -134,10 +134,10 @@ export function parsePanel(v: unknown): PanelMeta | null {
   if (zoom) panel.zoom = zoom;
   const fit = parseFit(v.fit);
   if (fit) panel.fit = fit;
-  if (panel.dev) {
-    const dv = parseDevView(v.devView);
-    if (dv) panel.devView = dv;
-  }
+  // A469 (Enrico 22.12. 14:47): Bei ausgeschaltetem Entwickler-Modus bleibt die Akzentfarbe, sonst war sie nach dem Neuladen weg
+  const dv = parseDevView(v.devView);
+  if (dv && panel.dev) panel.devView = dv;
+  else if (dv?.color) panel.devView = { color: dv.color };
   if (panel.dev && v.devKeep && typeof v.devKeep === 'object') {
     const k = v.devKeep as Record<string, unknown>;
     const kz = parseZoom(k.zoom);

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { DEV_COLORS, DEV_DEVICES, DEV_SCALES, type DevColor, breakpointOf, devColorAuto, devMeasure, devSizeOf } from '../workspace/dev';
+import { DEV_COLORS, DEV_DEVICES, DEV_SCALES, type DevColor, breakpointOf, devColorAuto, devMeasure, devSizeOf, saveLastDevColor } from '../workspace/dev';
 import type { DevView } from '../workspace/types';
 import { DEV_TEXT, INSPECT_TEXT } from '../workspace/terms';
 import { offerTourOnce, requestTour } from '../workspace/tour';
@@ -106,14 +106,17 @@ export function DevBar(props: {
           </label>
         ))}
       </fieldset>
-      {/* A468 (Enrico 22.12. 14:22): Akzentfarbe je Portal; die Vorgabe wird nicht gespeichert, sie folgt dem Design */}
+      {/* A468 (Enrico 22.12. 14:22): Akzentfarbe je Portal. A469: jede Wahl wird gespeichert, auch die Vorgabe */}
       <span className="devbar__field devbar__color">
         <span className="devbar__lbl" aria-hidden="true">{DEV_TEXT.color}</span>
         <ModeWheel
           label={DEV_TEXT.colorWheel}
           options={DEV_COLORS.map((c) => ({ id: c.id, name: DEV_TEXT.colors[c.id], hint: DEV_TEXT.colorHints[c.id], glyph: <span className="devbar__dot" style={{ background: c.hex }} aria-hidden="true" /> }))}
           value={v.color ?? auto}
-          onChange={(id) => props.onView({ color: id === auto ? null : (id as DevColor) })}
+          onChange={(id) => {
+            saveLastDevColor(id as DevColor);
+            props.onView({ color: id as DevColor });
+          }}
         />
       </span>
       <span className="devbar__size" title={DEV_TEXT.titleDpr(props.page.w, props.page.h, window.devicePixelRatio || 1)}>

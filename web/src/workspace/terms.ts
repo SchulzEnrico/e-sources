@@ -1009,14 +1009,19 @@ export const DEV_TEXT = {
   // A468 (Enrico 22.12. 14:22): Akzentfarbe je Portal
   color: 'Farbe',
   colorWheel: 'Akzentfarbe im Entwickler-Modus',
-  colors: { green: 'Grün', white: 'Weiß', amber: 'Bernstein', cyan: 'Cyan', magenta: 'Magenta' } as Record<'green' | 'white' | 'amber' | 'cyan' | 'magenta', string>,
+  colors: { green: 'Grün', white: 'Weiß', red: 'Rot', orange: 'Orange', amber: 'Bernstein', yellow: 'Gelb', cyan: 'Cyan', blue: 'Blau', violet: 'Violett', magenta: 'Magenta' } as Record<DevColor, string>,
   colorHints: {
     green: 'Schrift, Rahmen, Raster und Markierung in Grün',
     white: 'Schrift, Rahmen, Raster und Markierung in Weiß, neutral zu jeder Seite',
+    red: 'Schrift, Rahmen, Raster und Markierung in Rot, gut auf grünen, blauen und hellen Seiten',
+    orange: 'Schrift, Rahmen, Raster und Markierung in Orange, gut auf blauen Seiten',
     amber: 'Schrift, Rahmen, Raster und Markierung in Bernstein, gut auf blauen und grünen Seiten',
+    yellow: 'Schrift, Rahmen, Raster und Markierung in Gelb, gut auf dunklen und violetten Seiten',
     cyan: 'Schrift, Rahmen, Raster und Markierung in Cyan, gut auf roten und orangen Seiten',
+    blue: 'Schrift, Rahmen, Raster und Markierung in Blau, gut auf gelben und orangen Seiten',
+    violet: 'Schrift, Rahmen, Raster und Markierung in Violett, gut auf gelben und grünen Seiten',
     magenta: 'Schrift, Rahmen, Raster und Markierung in Magenta, fällt auf fast jeder Seite auf',
-  } as Record<'green' | 'white' | 'amber' | 'cyan' | 'magenta', string>,
+  } as Record<DevColor, string>,
   ruler: 'Lineal',
   rulerTitle: 'Lineal in diesem Portal zeigen oder ausblenden',
   endTitle: 'Entwickler-Modus ausschalten – Zoom und Design wie vorher',
@@ -9391,6 +9396,7 @@ export const CRM_TEXT = {
 
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
 // Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
+import type { DevColor } from './dev';
 import * as SELF from './terms';
 import { EN } from './terms.en';
 import { isEnglish, overlay } from './lang';

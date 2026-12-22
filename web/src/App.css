@@ -5586,7 +5586,8 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
   --term: var(--devc);
   --text: var(--devc);
   --strong: var(--devc);
-  --muted: color-mix(in srgb, var(--devc) 78%, #000000);
+  --muted: color-mix(in srgb, var(--devc) var(--devc-soft, 78%), #000000);
+  --danger-text: #ff9c8a; /* A469: helle Desks gaben ihr dunkles Fehlerrot weiter (2,4 : 1 auf Schwarz) */
   --faded: var(--muted); /* A468: schlafende Tabs standen sonst im Grau des Desks auf Schwarz (2,4 : 1) */
   --accent-rgb: var(--devc-rgb);
   --tint: var(--devc-rgb);
@@ -12670,6 +12671,9 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 .insp__lvl { display: inline-block; min-width: 7ch; color: var(--muted); }
 .insp__log--warn { color: #ffd166; }
 .insp__log--error { color: var(--danger-text); }
+/* A469: Mit Rot als Akzentfarbe reicht die Farbe nicht – Fehler tragen zusätzlich Fläche und Balken (NF-03) */
+.insp__log li.insp__log--error { background: rgba(255, 90, 60, 0.2); box-shadow: inset 3px 0 #ff9c8a; padding-left: 8px; }
+.insp__log--error .insp__lvl { color: inherit; font-weight: 700; }
 .insp__counts { flex: 1; }
 .insp__blocked { margin: 8px 0; }
 .insp__blocked p { margin: 0 0 8px; }
@@ -12719,6 +12723,26 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 .insp__mark.is-edit { background: none; }
 .insp :is(.insp__tools, .insp__btns, .insp__new) button { border: 1px solid color-mix(in srgb, var(--devc, currentColor) 55%, transparent); border-radius: 0; }
 .insp :is(.insp__tools, .insp__btns) button[aria-pressed='true'] { background: var(--devc-fill, rgba(255, 255, 255, 0.15)); }
+/* A469: Knöpfe und Felder von „Untersuchen“ im eigenen Aussehen, in jedem Design. Die Retro-Designs färben jedes button und
+   input mit :root[data-theme=…] und lagen davor (weiße Flächen auf Schwarz in XP, Mac OS 9, Aqua, BeOS, Snow Leopard).
+   Treffer der Suche sind Zeilen, keine Knöpfe. */
+:root :is(.win--dev.win--dev.win--dev.win--dev .insp, .inspwin.inspwin.inspwin.inspwin) button:not(.insp__hits *, .zenwin__size) {
+  background: #000; color: var(--devc); border: 1px solid color-mix(in srgb, var(--devc) 55%, transparent); border-radius: 0; box-shadow: none; text-shadow: none; filter: none;
+}
+:root :is(.win--dev.win--dev.win--dev.win--dev .insp, .inspwin.inspwin.inspwin.inspwin) button:not(.insp__hits *, .zenwin__size):is(:hover:not(:disabled), :focus-visible, [aria-pressed='true'], [aria-selected='true']) { background: var(--devc-fill); border-color: var(--devc); }
+:root :is(.win--dev.win--dev.win--dev.win--dev .insp, .inspwin.inspwin.inspwin.inspwin) :is(input, textarea) { background: #000; color: var(--devc); border: 1px solid color-mix(in srgb, var(--devc) 55%, transparent); border-radius: 0; box-shadow: none; }
+:root :is(.win--dev.win--dev.win--dev.win--dev .insp, .inspwin.inspwin.inspwin.inspwin) .is-own :is(input, textarea) { border-color: var(--devc); }
+:root :is(.win--dev.win--dev.win--dev.win--dev .insp, .inspwin.inspwin.inspwin.inspwin) ::placeholder { color: var(--muted); opacity: 1; }
+:root :is(.win--dev.win--dev.win--dev.win--dev .insp, .inspwin.inspwin.inspwin.inspwin) .insp__hits button { box-sizing: border-box; background: none; color: inherit; border: 0; border-radius: 0; box-shadow: none; filter: none; }
+:root :is(.win--dev.win--dev.win--dev.win--dev .insp, .inspwin.inspwin.inspwin.inspwin) .insp__hits button:is(:hover, .is-on) { background: color-mix(in srgb, var(--devc) 18%, transparent); }
+/* A469: dasselbe auf der leeren Startseite eines Portals im Entwickler-Modus und am Größen-Griff des schwebenden Fensters */
+:root .win--dev.win--dev.win--dev.win--dev .win__body .newin__btn { background: #000; color: var(--devc); border: 1px solid color-mix(in srgb, var(--devc) 55%, transparent); border-radius: 0; box-shadow: none; text-shadow: none; filter: none; }
+:root .win--dev.win--dev.win--dev.win--dev .win__body .newin__btn:is(:hover:not(:disabled), :focus-visible) { background: var(--devc-fill); border-color: var(--devc); }
+:root .win--dev.win--dev.win--dev.win--dev .win__body :is([data-explain='portalAddr'], .pportal input) { background: #000; color: var(--devc); border: 1px solid color-mix(in srgb, var(--devc) 55%, transparent); border-radius: 0; box-shadow: none; }
+:root .win--dev.win--dev.win--dev.win--dev .win__body ::placeholder { color: var(--muted); opacity: 1; }
+:root .inspwin.inspwin.inspwin.inspwin .zenwin__size { background: transparent; color: var(--devc); border: 0; box-shadow: none; filter: none; }
+/* Retro-Designs setzen in jedem Knopf --text und --muted auf ihre Knopftinte (V263), auf Schwarz unsichtbar: Griff, Treffer der Suche */
+:root :is(.win--dev.win--dev.win--dev.win--dev, .inspwin.inspwin.inspwin.inspwin) button { --text: var(--devc); --strong: var(--devc); --muted: color-mix(in srgb, var(--devc) var(--devc-soft, 78%), #000000); --faded: var(--muted); --danger-text: #ff9c8a; --name-accent: var(--devc); --accent-ink: var(--devc); }
 @container insp (max-width: 300px) {
   .insp__field { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .insp__new { grid-template-columns: minmax(0, 1fr); }

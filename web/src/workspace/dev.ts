@@ -51,24 +51,53 @@ export const devDeviceOf = (id?: string): DevDevice | undefined => DEV_DEVICES.f
 
 /**
  * A468 (Enrico 22.12. 14:22 „für die Akzentfarbe, da geht Grün nicht immer“): Akzentfarben des Entwickler-Modus. Alle hell genug
- * für Schwarz: Schrift mindestens 7 : 1, Nebenschrift (78 %) mindestens 4,5 : 1 (Test a468). Namen in DEV_TEXT.colors.
+ * für Schwarz: Schrift mindestens 6 : 1, Nebenschrift mindestens 4,5 : 1 (Test a468). Namen in DEV_TEXT.colors.
+ * A469 (Enrico 22.12. 14:46 „fehlen weitere Farben, z. B. Rot“): Rot, Orange, Gelb, Blau, Violett, gereiht wie der Farbkreis.
+ * `soft` = Anteil der Farbe in der Nebenschrift (sonst 78 %): Ein sattes Rot ist dunkler und braucht mehr davon.
  */
 export const DEV_COLORS = [
   { id: 'green', hex: '#3ee07a' },
   { id: 'white', hex: '#e6e6e6' },
+  { id: 'red', hex: '#ff4242', soft: 90 },
+  { id: 'orange', hex: '#ff8534' },
   { id: 'amber', hex: '#ffb02e' },
+  { id: 'yellow', hex: '#ffe83d' },
   { id: 'cyan', hex: '#3fd0f5' },
+  { id: 'blue', hex: '#5c9dff' },
+  { id: 'violet', hex: '#a986ff' },
   { id: 'magenta', hex: '#ff6ad5' },
-] as const;
+] as const satisfies readonly { id: string; hex: string; soft?: number }[];
+export const DEV_SOFT = 78;
 export type DevColor = (typeof DEV_COLORS)[number]['id'];
 export const isDevColor = (v: unknown): v is DevColor => DEV_COLORS.some((c) => c.id === v);
 /** Ohne eigene Wahl: Grün, auf einem Desk im Design „Terminal“ Weiß (steht ebenso im Stylesheet bei --devc) */
 export const devColorAuto = (theme: string): DevColor => (theme === 'terminal' ? 'white' : 'green');
 /** Variablen für das Portal; ohne eigene Wahl leer, dann gilt das Stylesheet. */
 export function devColorVars(id?: string): Record<string, string> {
-  const c = DEV_COLORS.find((x) => x.id === id);
+  const c: { id: string; hex: string; soft?: number } | undefined = DEV_COLORS.find((x) => x.id === id);
   if (!c) return {};
-  return { '--devc': c.hex, '--devc-rgb': [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16)).join(', ') };
+  return { '--devc': c.hex, '--devc-rgb': [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16)).join(', '), '--devc-soft': `${c.soft ?? DEV_SOFT}%` };
+}
+/**
+ * A469 (Enrico 22.12. 14:47 „die letzte eingestellte Farbe sollte auch wieder an sein“): zuletzt gewählte Farbe dieses Geräts,
+ * für Portale ohne eigene Wahl beim Einschalten. Im Testmodus wird nichts gespeichert.
+ */
+const LAST_KEY = 'esource.devcolor.v1';
+export function lastDevColor(): DevColor | undefined {
+  try {
+    const v = localStorage.getItem(LAST_KEY);
+    return isDevColor(v) ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+export function saveLastDevColor(c: DevColor): void {
+  try {
+    if (new URLSearchParams(location.search).has('test')) return;
+    localStorage.setItem(LAST_KEY, c);
+  } catch {
+    /* Speicher gesperrt – dann merkt sich nur das Portal die Farbe */
+  }
 }
 
 /** Gültige gespeicherte Einstellung? Unbekanntes fällt weg; leer = undefined. */

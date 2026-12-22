@@ -1004,7 +1004,5 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 @media print { .runpill, .tclock { display: none; } }
 /* A450: angefangenes Training von einem anderen Tag – so breit wie „Training heute“ darüber, mit Abstand zur Liste */
 .add--left { width: 100%; margin-bottom: 14px; }
-/* A471 (F-284): Versionsnummer klein unter dem Symbol, im Innenabstand der Kopfzeile – sie wird dadurch nicht höher */
-.headlogo { position: relative; flex: none; display: block; height: 36px; width: 32px; } .headlogo .logo { display: block; margin-top: -5px; } .pad__head--main .headlogo .logo img { height: 31px; width: 31px; }
-.headlogo__ver { position: absolute; top: 27px; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
-@media (max-height: 480px) { .headlogo { height: 34px; } .headlogo .logo { margin-top: -2px; } .pad__head--main .headlogo .logo img { height: 26px; width: 26px; margin-inline: auto; } .headlogo__ver { top: 25px; } }
+/* A472 (F-284): Versionsnummer als erste Zeile im Menü */
+.menu__ver { margin: 0 0 8px; font-size: 13px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }

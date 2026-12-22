@@ -28,6 +28,7 @@ import { HoldPlan } from './Books';
 import { GoodFind } from './Good';
 import { askGuide } from './guideTools';
 import { useFolder } from './FolderSheet';
+import { APP_VERSION } from '../../../src/workspace/version';
 import { REINSTALL_OFF, useSync, when } from './SyncSheet';
 import { focusSoon } from './focusSoon';
 import { Chips, Choices, Sheet } from './Sheet';
@@ -242,6 +243,8 @@ export function MenuSheet(props: { state: D.State; profile: D.Profile; onClose: 
     <Sheet title="Menü" sub={profile.name} onClose={props.onClose} head={isGuest()
       ? <button type="button" className="btn gs-head" title="Erst senden, dann ist hier nichts mehr" onClick={() => { props.onClose(); void leaveGuest(); }}><Icon name="close" size={18} /> Abmelden</button>
       : <button type="button" className="btn gs-head" title="Am fremden Gerät: nur für eine Sitzung, danach bleibt dort nichts" {...at('guest')} onClick={() => props.go('guest')}><Icon name="lock" size={18} /> Als Gast</button>}>
+      {/* A472 (F-284, Enrico 22.12. 17:07 „mach das ins Menü ganz oben rein“): Versionsnummer, dieselbe wie in E-Sources */}
+      <p className="menu__ver">ES-zen, Version {APP_VERSION}</p>
       {/* A395 (Enrico 16:39): Synchronisieren und Werte aus Health ganz oben im Menü statt auf jeder Seite */}
       {!isGuest() && <div className="menu__top"><SyncBar pid={profile.id} onSetup={() => props.go('sync')} /><HealthBar onOpen={() => props.go('health')} /></div>}
       <h3>Profil</h3>

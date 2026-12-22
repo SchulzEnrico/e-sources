@@ -8,7 +8,7 @@ import { qrSvg } from '../../../src/workspace/qr';
 import * as G from '../model/guest';
 import { isGuest } from '../model/keep';
 import { SyncError } from '../model/sync';
-import { HeadLogo } from './Logo';
+import { Logo } from './Logo';
 import { setOutAsk } from './out';
 import { Secrets, Step, useSync } from './SyncSheet';
 import { Sheet } from './Sheet';
@@ -51,7 +51,7 @@ export function GuestSheet(props: { onClose: () => void }) {
 export function GuestPage() {
   return (
     <main className="pad pad--start pad--guest">
-      <div className="pad__head pad__head--main"><HeadLogo alt="ES-zen" /></div>
+      <div className="pad__head pad__head--main"><Logo alt="ES-zen" /></div>
       <div className="pad__body"><h1>Als Gast öffnen</h1><GuestForm /></div>
     </main>
   );
@@ -61,7 +61,7 @@ export function GuestPage() {
 export function LeftPage() {
   return (
     <main className="pad pad--start pad--guest">
-      <div className="pad__head pad__head--main"><HeadLogo alt="ES-zen" /></div>
+      <div className="pad__head pad__head--main"><Logo alt="ES-zen" /></div>
       <div className="pad__body">
         <h1>Abgemeldet</h1>
         <p className="took"><Icon name="check" size={18} /> Auf diesem Gerät ist nichts von deinen Einträgen geblieben.</p>

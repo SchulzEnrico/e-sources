@@ -98,7 +98,7 @@ out += [f"  {json.dumps(i, ensure_ascii=False)}," for i in items]
 out.append('];')
 out += out_changes
 (root / 'web/src/workspace/liveProjectData.ts').write_text('\n'.join(out) + '\n', encoding='utf-8')
-# A471 (F-284): Versionsnummer unter dem Symbol in E-Sources und ES-zen – zählt so in jedem Chat von selbst mit
+# A471 (F-284): Versionsnummer im Menü von E-Sources und ES-zen – zählt so in jedem Chat von selbst mit
 if re.fullmatch(r'[A-Z]\d+', chat):
     (root / 'web/src/workspace/version.ts').write_text(
         '/** A471 (F-284): Versionsnummer = Chat, in dem gebaut wurde. Wird von tools/live_project.py geschrieben – nicht von Hand ändern. */\n'

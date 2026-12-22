@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A471", day: "2026-12-22" };
+export const LIVE_STAND = { chat: "A472", day: "2026-12-22" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -186,7 +186,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-280", "title": "**Präsentationsfassung – abgespeckt, eigene Kopie** (für F-279, 17.12.2026)", "state": "part", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-17", "base": false},
   {"f": "F-282", "title": "\\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "state": "part", "group": "Fokus und Timer", "chats": 111, "day": "2026-12-16", "base": false},
   {"f": "F-283", "title": "ES-zen aus E-Sources öffnen (Enrico 22.12.2026, 06:17", "state": "done", "group": "Fokus und Timer", "chats": 6, "day": "2026-12-22", "base": false},
-  {"f": "F-284", "title": "Versionsnummer in der Ansicht (Enrico 22.12.2026, 16:29", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-22", "base": false},
+  {"f": "F-284", "title": "Versionsnummer in der Ansicht (Enrico 22.12.2026, 16:29", "state": "done", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-22", "base": false},
   {"f": "F-281", "title": "**Weiterbildungs-Dokumente in den Sources**", "state": "part", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-20", "base": false},
   {"f": "F-269", "title": "Prüfliste als Aufgaben in E-Sources (Enrico 05.12.2026, 18:17/18:19", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-05", "base": false},
   {"f": "F-270", "title": "Sheet wählt, ob es in „Alle Aufgaben“ steht (Vorschlag Claude V286, offen aus V285", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
@@ -310,5 +310,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 55, "day": "2026-12-07", "group": "Fokus und Timer", "fs": ["F-267", "F-277", "F-278"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 40, "done": 1},
   {"no": 56, "day": "2026-12-16", "group": "Fokus und Timer", "fs": ["F-282"], "title": "F-282 \\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 222, "done": 0},
   {"no": 57, "day": "2026-12-17", "group": "Fokus und Timer", "fs": ["F-279", "F-280"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 0},
-  {"no": 58, "day": "2026-12-22", "group": "Fokus und Timer", "fs": ["F-283", "F-284"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 2},
+  {"no": 58, "day": "2026-12-22", "group": "Fokus und Timer", "fs": ["F-283", "F-284"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 2},
 ];

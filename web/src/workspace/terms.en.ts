@@ -7677,7 +7677,6 @@ export const EN: EnglishTerms = {
   },
   APP_TEXT: {
     meProfile: 'Open profile (name, badge colour, picture)',
-    versionWord: 'Version',
     versionTip: (v: string, built: string) => `E-Sources, version ${v}${built ? ` · built on ${built}` : ''}`,
     zone: { center: 'Swap', left: 'Insert at this position', right: 'Insert at this position', top: 'Insert at this position', bottom: 'Insert at this position' },
     area: { left: 'Insert at the edge – left, full height', right: 'Insert at the edge – right, full height', top: 'Insert at the edge – top, full width', bottom: 'Insert at the edge – bottom, full width' },

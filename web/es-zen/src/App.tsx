@@ -6,7 +6,7 @@ import { useSync } from './ui/SyncSheet';
 import { takeHash } from './model/connect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../../src/components/Icon';
-import { HeadLogo } from './ui/Logo';
+import { Logo } from './ui/Logo';
 import { accentVars } from '../../src/workspace/look';
 import { fillStyle } from './ui/accents';
 import * as D from './model/data';
@@ -180,7 +180,7 @@ export default function App() {
       {vitLink && !profile && <VitalLinkSheet text={vitLink} onClose={dropVitLink} />}
       {!guest && justLeft() ? <LeftPage /> : !guest && askedGuest() ? <GuestPage /> : profile ? <Day key={profile.id} state={state} profile={profile} vitLink={vitLink} onVitLink={dropVitLink} /> : (
         <main className="pad pad--start">
-          <div className="pad__head pad__head--main"><HeadLogo alt="ES-zen" /><span className="grow1" /><GuideButton size={20} /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
+          <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><GuideButton size={20} /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
           <div className="pad__body">
             <h1>Willkommen</h1>
             <p>Hier trägst du ein, was du isst und trinkst, wie du dich bewegst und wie es dir geht. Alles bleibt auf diesem Gerät, solange du keinen Abgleich einrichtest.</p>
@@ -368,7 +368,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
     <main className="pad">
       <div className="pad__head pad__head--main">
         <h1 className="sr">ES-zen</h1>
-        <HeadLogo alt="" />
+        <Logo alt="" />
         <span className="grow1" />
         {/* A411 (Doc A409b W7): Lupe neben dem Fragezeichen – globale Suche */}
         <button type="button" className="round find-open" aria-label="Suchen" title="Suchen (Alt/⌥+S)" aria-haspopup="dialog" data-fb="Suchen" onClick={() => setOpen({ kind: 'find' })}><Icon name="search" size={20} /></button>

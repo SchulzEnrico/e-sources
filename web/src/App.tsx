@@ -5479,11 +5479,7 @@ function DeskApp(props: DeskProps) {
         {/* F-154: Logo und Name des Desks teilen sich die linke Spalte; der Main Desk heißt fest so, weitere Desks lassen sich umbenennen */}
         <div className="brand">
           {/* A411 (Enrico 20.12. 08:56/08:57 „das E von E-Sources soll auch hier hin … nur bei diesen Hintergründen … als gesamtes Logo“): im Kopf nur das App-Symbol E; das ganze Logo bleibt der Hintergrund leerer Portale und Pads (.esmark) */}
-          {/* A471 (Enrico 22.12. 16:29 „Versionsnummer in die Ansicht. Unauffällig aber ohne Klick sichtbar“): klein unter dem Symbol, Zeitpunkt des Bauens im Tooltip */}
-          <span className="brand-mark" title={APP_TEXT.versionTip(APP_VERSION, buildTime(__BUILD_ID__))}>
-            <img className="brand-logo brand-logo--mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="E-Sources" width={34} height={34} />
-            <span className="brand-ver"><span className="sr-only">{APP_TEXT.versionWord} </span>{APP_VERSION}</span>
-          </span>
+          <img className="brand-logo brand-logo--mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="E-Sources" width={34} height={34} />
           {/* V305 (Enrico 11:23): eigenes Kennzeichen neben dem Logo – Klick öffnet das Profil */}
           <button type="button" className="tb-me" title={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} aria-label={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} onClick={() => setProfileOpen(true)}>
             <Avatar profile={profileOf(ws)} size={30} />
@@ -6567,6 +6563,8 @@ function DeskApp(props: DeskProps) {
                 const fbN = fbNewCount(ws);
                 return (
             <>
+              {/* A472 (F-284, Enrico 22.12. 17:07 „ins Menü ganz oben rein … ins Einstellungsmenü“): Versionsnummer mit Zeitpunkt des Bauens als erste Zeile */}
+              <li className="menu__copy menu__ver">{APP_TEXT.versionTip(APP_VERSION, buildTime(__BUILD_ID__))}</li>
               <Item icon="help" hint={S.helpHint} onClick={() => (close(), setHelpAt({ at: null }))}>{S.help}</Item>
               <Item icon="feedback" hint={S.feedbackHint} onClick={() => {
                   close();
@@ -6583,7 +6581,7 @@ function DeskApp(props: DeskProps) {
                 </Item>
               ))}
               <li className="menu__sep" role="separator" />
-              <li className="menu__copy">©︎ 2026 Enrico Schulz · {APP_VERSION}</li>
+              <li className="menu__copy">©︎ 2026 Enrico Schulz</li>
             </>
                 );
               }}

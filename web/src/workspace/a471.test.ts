@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import zen from '../../es-zen/src/App.tsx?raw';
 import guest from '../../es-zen/src/ui/Guest.tsx?raw';
 import logo from '../../es-zen/src/ui/Logo.tsx?raw';
+import menu from '../../es-zen/src/ui/ProfileSheets.tsx?raw';
 import app from '../App.tsx?raw';
 import { APP_VERSION as inFeedback } from './feedback';
 import { LIVE_STAND } from './liveProjectData';
@@ -15,12 +16,14 @@ describe('A471 Versionsnummer in der Ansicht', () => {
     expect(APP_VERSION).toBe(LIVE_STAND.chat);
     expect(inFeedback).toBe(APP_VERSION);
   });
-  it('steht im Kopf von E-Sources und in jedem Kopf von ES-zen', () => {
-    expect(app).toContain('className="brand-ver"');
-    expect(logo).toContain("from '../../../src/workspace/version'");
-    for (const s of [zen, guest]) expect(s).not.toMatch(/<Logo /);
-    expect(zen.match(/<HeadLogo /g)).toHaveLength(2);
-    expect(guest.match(/<HeadLogo /g)).toHaveLength(2);
+  it('steht in beiden Apps als erste Zeile im Menü (A472), nicht im Kopf', () => {
+    const ver = app.indexOf('className="menu__copy menu__ver"');
+    expect(ver).toBeGreaterThan(app.indexOf('<Menu className="tb-gear"'));
+    expect(ver).toBeLessThan(app.indexOf('hint={S.helpHint}'));
+    expect(app).not.toMatch(/brand-ver|brand-mark/);
+    expect(menu.indexOf('className="menu__ver"')).toBeGreaterThan(menu.indexOf('<Sheet title="Menü"'));
+    expect(menu.indexOf('className="menu__ver"')).toBeLessThan(menu.indexOf('className="menu__top"'));
+    for (const x of [zen, guest, logo]) expect(x).not.toMatch(/HeadLogo|HeadVer|APP_VERSION/);
   });
   it('Zeitpunkt des Bauens: UTC-Kennung wird Ortszeit, Unlesbares leer', () => {
     const d = new Date(Date.UTC(2026, 11, 22, 15, 19));

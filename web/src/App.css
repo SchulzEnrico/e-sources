@@ -1246,6 +1246,11 @@ button.is-off:hover,
 }
 .toast .toast__undo:hover,
 .toast .toast__undo:focus-visible { background: rgba(var(--tint), 0.12); }
+/* A455: mehrere Antworten (z. B. Frage nach der Kategorie) – Text oben, Knöpfe darunter, X in der Ecke. In einer Zeile
+   ragten Knöpfe und X über den Rahmen hinaus, am Ort sogar über den Bildschirmrand. */
+.toast:has(.toast__undo ~ .toast__undo) { flex-wrap: wrap; gap: 8px 10px; padding-right: 44px; }
+.toast:has(.toast__undo ~ .toast__undo) > span { flex: 1 1 100%; }
+.toast:has(.toast__undo ~ .toast__undo) > button:last-child { position: absolute; top: 10px; right: 10px; }
 /* V118: Hinweis am Ort (unter dem auslösenden Bedienteil) statt unten mittig */
 .toast.toast--at {
   bottom: auto;
@@ -4814,6 +4819,10 @@ button.is-off:hover,
 .colors__icon-auto { display: inline-flex; align-items: center; gap: 5px; }
 /* Webseiten-Symbol (Favicon) bzw. Anfangsbuchstabe der Domain */
 .site-icon { flex: none; display: inline-block; vertical-align: -3px; margin-right: 6px; border-radius: 3px; object-fit: contain; }
+/* A455: helle Unterlage – schwarze Symbole (GitHub) waren auf dunklem Grund nicht zu sehen. Als Schatten, damit nichts verrutscht. */
+img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
+/* Die Zeile im Launcher richtet an der Schriftlinie aus, ein Bild steht dort zu hoch */
+.launcher__item > .site-icon { align-self: center; }
 .site-icon--letter {
   display: inline-flex;
   align-items: center;

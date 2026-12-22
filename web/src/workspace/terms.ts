@@ -4631,7 +4631,7 @@ export const LAUNCHER_TEXT = {
   sortAz: 'A–Z',
   found: (n: number) => `${n} ${n === 1 ? 'Source' : 'Sources'} gefunden.`,
   none: 'Nichts gefunden.',
-  empty: 'Noch leer. Hierher kommen von selbst alle Sources der Library, deren Seite sich nicht einbetten lässt (z. B. github.com oder claude.ai). Du kannst auch unten eine anlegen.',
+  empty: 'Noch leer. Hierher kommen von selbst alle Sources der Library, deren Seite sich nicht einbetten lässt (z. B. github.com oder claude.ai). Mit „+ Source anlegen“ oben legst du selbst eine an.',
   noCategory: 'Ohne Kategorie',
   itemLabel: (title: string, host: string, where: string) => `${title}, ${host}, öffnet in ${where}`,
   itemTitle: (url: string, how: string, other: string) => `${url}\nKlick: ${how} · Strg/⌘+Klick: ${other}`,

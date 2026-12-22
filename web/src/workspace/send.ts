@@ -1,8 +1,9 @@
 import type { Workspace } from './types';
 import type { ScreenSetup } from './screen';
-import { addArea } from './workspace';
+import { addArea, renamePanel } from './workspace';
 import { openBookmark } from './bookmarks';
 import { SEND_TEXT } from './terms';
+import { isZen } from './zenWindow';
 /**
  * F-189 Stufe 2: „An E-Sources senden“. Ein Lesezeichen (Bookmarklet) in der Lesezeichenleiste des
  * Browsers öffnet E-Sources mit `?open=<Adresse der gerade offenen Seite>`. Diese kurzlebige Instanz
@@ -118,7 +119,10 @@ export function openInNewSlot(ws: Workspace, setup: ScreenSetup, url: string, si
   const next = addArea(ws, setup, side, near);
   const known = new Set(ws.panels.map((p) => p.id));
   const fresh = next.panels.find((p) => !known.has(p.id));
-  return fresh ? openBookmark(next, fresh.id, url).ws : next;
+  if (!fresh) return next;
+  const open = openBookmark(next, fresh.id, url).ws;
+  // A455: ein Slot nur für ES-zen heißt auch so
+  return isZen(url) ? renamePanel(open, fresh.id, 'ES-zen') : open;
 }
 
 /**

@@ -19,7 +19,12 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').
 
 export const hasLiveProject = (ws: Workspace): boolean => (ws.projects ?? []).some((p) => p.id === LIVE_PROJECT);
 /** V136: fehlt das Live-Projekt oder ist es aus einem älteren Stand? (Demo legt es dann von selbst neu an) */
-export const liveStale = (ws: Workspace): boolean => (ws.projects ?? []).find((p) => p.id === LIVE_PROJECT)?.live !== LIVE_STAND.chat;
+/**
+ * A455: nur nach vorn. Ein Fenster mit älterer Fassung (Chat davor) hielt den neueren Stand für „veraltet“ und setzte das
+ * Live-Projekt im gemeinsamen Speicher zurück. Die Nummern laufen über V… und A… durch.
+ */
+const standNo = (s?: string) => Number(/^[AV](\d+)$/.exec(s ?? '')?.[1] ?? 0);
+export const liveStale = (ws: Workspace): boolean => standNo((ws.projects ?? []).find((p) => p.id === LIVE_PROJECT)?.live) < standNo(LIVE_STAND.chat);
 
 /** Zahlen für Meldung und Statusbericht. */
 export function liveCounts(items: readonly LiveItem[] = LIVE_ITEMS) {

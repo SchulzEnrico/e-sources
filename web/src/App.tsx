@@ -57,7 +57,7 @@ import type { Workspace } from './workspace/types';
 import { type SearchHit, NO_CATEGORY, addSamples, bookmarkOf, openBookmark, openElsewhere, originOf, sameUrl, sameUrlKey } from './workspace/bookmarks';
 import { Launcher, LauncherIcon } from './components/Launcher';
 import { ZenFloat, ZenMenu } from './components/ZenFloat';
-import { ZEN_URL, type ZenWindow, loadZen, saveZen } from './workspace/zenWindow';
+import { ZEN_URL, isZen, type ZenWindow, loadZen, saveZen } from './workspace/zenWindow';
 import { type How, type LauncherState, HOW_IN, launcherCount, loadLauncher, openOutside, saveLauncher } from './workspace/launcher';
 import { NewsBell } from './components/NewsBell';
 import { loadFailed } from './workspace/loadGuard';
@@ -908,17 +908,21 @@ function DeskApp(props: DeskProps) {
   /** Wichtiger Hinweis als Dialog, der bestätigt werden muss (F-26). */
   const [notice, setNotice] = useState<string | null>(null);
   /** F-52: Rückfrage mit zwei Knöpfen; danach kehrt der Fokus zum Auslöser zurück (NF-03). */
-  const [ask, setAsk] = useState<{ text: string; yes: string; run: () => void } | null>(null);
+  const [ask, setAsk] = useState<{ text: string; yes: string; run: () => void; /** A455: Knopf, dessen Menü die Rückfrage auslöste (das Menü selbst ist dann schon zu) */ back?: string } | null>(null);
   const askBack = useRef<HTMLElement | null>(null);
-  useEffect(() => {
+  // A455: schon beim Zeichnen merken – im Effekt läge der Fokus bereits auf „Trotzdem anlegen“ (autoFocus), er fand nie zurück
+  const askSeen = useRef<typeof ask>(null);
+  if (askSeen.current !== ask) {
+    askSeen.current = ask;
     if (ask) askBack.current = (document.activeElement as HTMLElement | null) ?? null;
-  }, [ask]);
+  }
   const closeAsk = (run?: () => void) => {
+    const from = ask?.back;
     setAsk(null);
     run?.();
     window.setTimeout(() => {
       const back = askBack.current;
-      focusShown(back?.isConnected && back !== document.body ? back : (document.querySelector<HTMLElement>('button.tb-newslot, .tb-newwheel') ?? document.querySelector<HTMLElement>('button.tb-gear')));
+      focusShown(back?.isConnected && back !== document.body ? back : ((from ? document.querySelector<HTMLElement>(from) : null) ?? document.querySelector<HTMLElement>('button.tb-newslot, .tb-newwheel') ?? document.querySelector<HTMLElement>('button.tb-gear')));
     });
   };
   /** F-52: auf die empfohlene Zahl Slots zurück, mit Rückgängig. */
@@ -1190,6 +1194,8 @@ function DeskApp(props: DeskProps) {
       const url = activeTab(p).url;
       // F-164: Regel „Nach der Kategorie fragen“ ausgeschaltet → nicht fragen (gemerkt wird trotzdem, damit kein Schwall nach dem Einschalten kommt)
       if (p.category !== undefined || !url) continue;
+      // A455: ES-zen ist die eigene App, keine Source – sonst schlüge E-Sources die Kategorie des Portfolios vor (gleiche Domain)
+      if (isZen(url)) continue;
       if (!ruleOn(ws, 'ask')) {
         askedCat.current.set(p.id, domainOf(url));
         continue;
@@ -1233,6 +1239,7 @@ function DeskApp(props: DeskProps) {
       return setAsk({
         text: DESK_LAYOUT_TEXT.askMore(n, rec, rec * 2),
         yes: DESK_LAYOUT_TEXT.more,
+        back: url === ZEN_URL ? '.toolbar .tb-zen' : undefined,
         run: () => {
           dispatch({ type: 'addArea', setup, side, near, url });
           dispatch({ type: 'distribute', setup });
@@ -1753,6 +1760,8 @@ function DeskApp(props: DeskProps) {
     if (deskModeNow !== 'desk') setDeskMode('desk');
     dispatch({ type: 'add', setup, area: pick.tile, id });
     dispatch({ type: 'openBookmark', panel: id, url: ZEN_URL });
+    // A455: Das Portal heißt wie die App statt „Portal 6“
+    dispatch({ type: 'rename', id, name: 'ES-zen' });
     setActive(id);
     sayLive(PLAN_TEXT.placed(pickName(slotTiles, pick, 'slot')));
   };

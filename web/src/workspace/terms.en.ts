@@ -2285,7 +2285,7 @@ export const EN: EnglishTerms = {
     sortAz: 'A–Z',
     found: (n: number) => `${n} ${n === 1 ? 'source' : 'sources'} found.`,
     none: 'Nothing found.',
-    empty: 'Still empty. All library sources whose page cannot be embedded come here by themselves (e.g. github.com or claude.ai). You can also create one below.',
+    empty: 'Still empty. All library sources whose page cannot be embedded come here by themselves (e.g. github.com or claude.ai). You can also create one with the button at the top.',
     noCategory: 'No category',
     itemLabel: (title: string, host: string, where: string) => `${title}, ${host}, opens in ${where}`,
     itemTitle: (url: string, how: string, other: string) => `${url}\nClick: ${how} · Ctrl/⌘+click: ${other}`,

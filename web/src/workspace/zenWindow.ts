@@ -10,6 +10,9 @@ import type { Tab } from './types';
 /** Immer die Adresse online: Dort liegen Enricos Einträge, auch wenn E-Sources gerade am Dev-Server läuft. */
 export const ZEN_URL = `https://${OWN_HOST}${OWN_APPS[0]}`;
 
+/** Zeigt die Adresse ES-zen? */
+export const isZen = (url?: string): boolean => !!url && url.startsWith(ZEN_URL);
+
 export const ZEN_MIN = { w: 320, h: 360 };
 const DEFAULT = { w: 430, h: 760 };
 const EDGE = 8;

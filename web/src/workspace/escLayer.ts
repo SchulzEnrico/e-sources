@@ -48,6 +48,16 @@ export function ovfMoved(a: { left: number; top: number; width: number }, b: { l
   return Math.abs(a.left - b.left) > 4 || Math.abs(a.top - b.top) > 4 || Math.abs(a.width - b.width) > 4;
 }
 
+/**
+ * A462 (beim Online-Prüfen gefunden): Wohin der Fokus geht, wenn „»“ mit der Tastatur geöffnet wird – auf das erste Element,
+ * das vorher verborgen war; dafür öffnet man die Leiste. Bisher war es „Pad schließen“ bzw. „Portal schließen“: Ein zweites
+ * oder gehaltenes Enter schloss das Fenster. War nichts verborgen, das erste, das nicht schließt; Reiter-Listen wie bisher.
+ */
+export function ovfFirst<E>(all: readonly E[], was: ReadonlySet<E>, closes: (x: E) => boolean, drop = false): E | null {
+  if (drop) return all[0] ?? null;
+  return all.find((x) => !was.has(x) && !closes(x)) ?? all.find((x) => !closes(x)) ?? null;
+}
+
 /** V277: Leiste schließen, wenn der Fokus außerhalb liegt, nichts sie hält und die Maus nicht darauf ist. */
 export function ovfMayClose(s: { focusInside: boolean; held: boolean; hover: boolean }): boolean {
   return !s.focusInside && !s.held && !s.hover;

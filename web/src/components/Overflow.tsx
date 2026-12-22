@@ -14,7 +14,7 @@
  * Messen: Die Leiste wird kurz mit allen Kindern in voller Breite gemessen (Klasse `ovf-measure`, vor dem Zeichnen).
  * Kinder mit `data-ovf-min` zählen dabei nur mit ihrer Mindestbreite (z. B. die Reiter, die selbst überlaufen).
  */
-import { OVF_HOLD, escForLoose, ovfMayClose, ovfMoved } from '../workspace/escLayer';
+import { OVF_HOLD, escForLoose, ovfFirst, ovfMayClose, ovfMoved } from '../workspace/escLayer';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { OVERFLOW_TEXT as T } from '../workspace/terms';
@@ -25,6 +25,23 @@ import { focusQuiet } from './Tooltip';
 const OPEN_MS = 250;
 const CLOSE_MS = 400;
 const EDGE = 8;
+
+/** A462: Knöpfe, die Pad bzw. Portal schließen – nie das erste Ziel beim Öffnen mit der Tastatur */
+const CLOSES = '.pad__close[data-ovf-keep], .win__close';
+const shown = (x: HTMLElement) => x.getClientRects().length > 0 && getComputedStyle(x).visibility !== 'hidden';
+/** A462: Wer Enter gedrückt hält, öffnet die Leiste nur – die Wiederholungen lösen nicht noch den Knopf aus, auf dem der Fokus landet. */
+function holdOff(): void {
+  const again = (e: KeyboardEvent) => {
+    if (e.repeat) (e.preventDefault(), e.stopPropagation());
+    else end();
+  };
+  const end = () => {
+    window.removeEventListener('keydown', again, true);
+    window.removeEventListener('keyup', end, true);
+  };
+  window.addEventListener('keydown', again, true);
+  window.addEventListener('keyup', end, true);
+}
 
 export interface OverflowState {
   /** Klassen für die Leiste */
@@ -438,13 +455,12 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
       const cs = getComputedStyle(el);
       before.current = { r: el.getBoundingClientRect(), flex: cs.flex, margin: cs.margin, knob: knobRef.current?.getBoundingClientRect().left, under: underOf(el) };
     }
+    const targets = () => (ref.current ? Array.from(ref.current.querySelectorAll<HTMLElement>('button, [tabindex="0"], input, [role="tab"]')) : []).filter((x) => !x.closest('.ovf__knob') && !x.hasAttribute('disabled') && shown(x));
+    const was = new Set(open ? [] : targets());
     setOpen(true);
-    if (focus)
-      window.setTimeout(() => {
-        const el = ref.current;
-        const first = el && (Array.from(el.querySelectorAll<HTMLElement>('button, [tabindex="0"], input, [role="tab"]')).find((x) => !x.closest('.ovf__knob') && !x.hasAttribute('disabled') && x.offsetParent !== null) ?? null);
-        first?.focus();
-      }, 30);
+    if (!focus) return;
+    holdOff();
+    window.setTimeout(() => ovfFirst(targets(), was, (x) => x.matches(CLOSES), opts.drop)?.focus(), 30);
   };
 
   const knob = (

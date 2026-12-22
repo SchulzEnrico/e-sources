@@ -1,4 +1,4 @@
-import { REST_TEXT as R } from './terms';
+import { INSPECT_TEXT, REST_TEXT as R } from './terms';
 
 /** V317: Tab zeigt die Liste aller Dokumente (gleicher Aufbau wie im Cockpit „Notizen“ › „Dokumente“). */
 export const DOCS_ALL = '*alle';
@@ -387,7 +387,7 @@ function go(t: Tab, url: string): Tab {
   const past = (t.history ?? []).slice(0, (t.pos ?? -1) + 1);
   const history = [...past, url].slice(-HISTORY_MAX);
   // F-206: Eine Adresse ersetzt Notiz bzw. Ansicht im Tab (die Notiz selbst bleibt in der Library)
-  const { note: _n, view: _v, ...rest } = t;
+  const { note: _n, view: _v, inspect: _i, ...rest } = t;
   return { ...rest, url, history, pos: history.length - 1 };
 }
 
@@ -494,6 +494,8 @@ export function tabLabel(t: Tab, ws?: Workspace): string {
   if (!t.url && t.doc) return ws?.docs?.find((x) => x.id === t.doc)?.name ?? 'Dokument';
   // V347 (F-281): Weiterbildungsordner – ganzer Ordner oder Dateiname
   if (!t.url && t.folder) return t.folder === '.' ? 'Weiterbildung KAM' : (t.folder.split('/').pop() ?? '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+  // A467 (F-200): Untersuchen – der Reiter trägt den Namen des untersuchten Portals
+  if (!t.url && t.inspect) return ws?.panels.find((x) => x.id === t.inspect)?.name ?? INSPECT_TEXT.btn;
   if (!t.url) return 'Neuer Tab';
   // A454 (F-283): die eigene App beim Namen statt „schulzenrico.github.io“
   if (/^https:\/\/schulzenrico\.github\.io\/e-sources\/es-zen\//.test(t.url)) return 'ES-zen';

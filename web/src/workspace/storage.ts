@@ -92,6 +92,8 @@ function parseTab(v: unknown): Tab | null {
   else if (!tab.url && typeof v.doc === 'string' && v.doc) tab.doc = v.doc;
   // V347 (F-281): Weiterbildungsordner im Tab – nur der Pfad, ohne `..`
   else if (!tab.url && typeof v.folder === 'string' && v.folder && v.folder.length < 400 && !v.folder.split('/').includes('..')) tab.folder = v.folder;
+  // A467 (F-200): Untersuchen eines anderen Portals – ob es das noch gibt, prüft tidyInspect
+  else if (!tab.url && typeof v.inspect === 'string' && v.inspect) tab.inspect = v.inspect;
   return tab;
 }
 
@@ -720,7 +722,7 @@ export function fromOldWriter(raw: string | null): boolean {
   }
 }
 /** Was ein Tab zeigt – hat der fremde Tab nichts davon, hat die ältere Fassung es womöglich nur nicht gekannt. */
-const TAB_SHOWS = ['url', 'note', 'view', 'project', 'doc', 'folder'] as const;
+const TAB_SHOWS = ['url', 'note', 'view', 'project', 'doc', 'folder', 'inspect'] as const;
 /**
  * V348: Stand einer älteren Fassung übernehmen, ohne Tab-Inhalte zu verlieren, die sie nicht kennt: Ist ein Tab dort leer
  * (zeigt nichts), hier aber nicht, bleiben die hiesigen Felder, die dort fehlen. Gelöschte Tabs und Portale bleiben gelöscht.

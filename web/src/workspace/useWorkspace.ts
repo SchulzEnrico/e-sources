@@ -27,6 +27,7 @@ import * as C from './closed';
 import * as DL from './deskLayouts';
 import { mergeSlotTabs } from './jackpot';
 import * as F from './focus';
+import * as IP from './inspectPlace';
 import type { FocusRule } from './focus';
 import { followMainLook, type Look, setDeskLook } from './look';
 import { clearDeskTints, restoreTints, setPanelTint, setSlotTint, type TintKind, type TintSnapshot } from './tint';
@@ -180,6 +181,9 @@ export type Action =
   /** F-200: Entwickler-Modus je Portal */
   | { type: 'devPanel'; id: string }
   | { type: 'panelReload'; id: string; min?: number }
+  /** A467 (F-200): Untersuchen einschalten bzw. den Ort wechseln; `beside` = im eigenen Slot neben dem Portal */
+  | { type: 'inspectOpen'; id: string; setup: ScreenSetup; beside: boolean }
+  | { type: 'inspectPlace'; id: string; setup: ScreenSetup; beside: boolean }
   | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number; grid?: boolean; inspect?: DevView['inspect'] | null; inspectW?: number }
   /** F-06: Portale pausieren. */
   | { type: 'pause'; minutes: number }
@@ -655,7 +659,10 @@ const NEW_NOTE = new Set<Action['type']>(['padOpen', 'newNote', 'tabNote', 'note
 const NO_RULES = new Set<Action['type']>(['remote', 'replace', 'exchange', 'layoutUndo', 'sheetRestore', 'noteUndoDiscard', 'tplRestore', 'ruleSweep', 'kitSave', 'kitOn', 'kitCopy', 'kitRemove', 'kitRestore', 'kitReset', 'kitMove', 'btnSave', 'btnCopy', 'btnRemove', 'btnRestore', 'btnMove', 'btnPress', 'ruleWhen', 'ruleSwitch']);
 
 export function reducer(ws: Workspace, a: Action): Workspace {
-  const raw = step(ws, a);
+  // A467 (F-200): Untersuchen-Reiter und untersuchte Portale passen nach jeder Aktion zusammen. Beim Wechsel des Orts und beim
+  // Laden eines ganzen Stands heißt ein fehlender Reiter nicht „geschlossen“; ein geholter Stand bleibt, wie er ist.
+  const stepped = step(ws, a);
+  const raw = a.type === 'remote' || stepped === ws ? stepped : IP.tidyInspect(a.type === 'inspectPlace' || GONE_SKIP.has(a.type) ? stepped : ws, stepped);
   const next00 = NEW_NOTE.has(a.type) && raw !== ws ? Ps.defaultAssignee(ws, raw) : raw;
   // V291 (F-273): Verweis-Punkte in Notizen und ihre Aufgaben zeigen denselben Stand (nicht beim Abgleich/Rückgängig)
   const next0 = NO_RULES.has(a.type) || next00 === ws ? next00 : NK.syncPoints(ws, next00, (w, id, d) => Sh.syncBoards(No.setState(w, id, d ? 'done' : 'open', {}), id));
@@ -750,13 +757,14 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'closeTab': {
       // F-206: leere Notiz still verwerfen; alles andere bleibt in der Library
       const t = ws.panels.find((p) => p.id === a.id)?.tabs.find((x) => x.id === a.tab);
+      if (t && IP.isInspectTab(t)) return IP.closeInspectTab(ws, t.id);
       const cleared = t && !t.url ? No.dropIfEmpty(ws, t.note, t.id) : ws;
       if (cleared !== ws) return W.closeTab(cleared, a.id, a.tab);
       return C.closeTabRemember(ws, a.id, a.tab, (w) => W.closeTab(w, a.id, a.tab));
     }
     case 'tabNote': {
       const tab = ws.panels.find((p) => p.id === a.id)?.tabs.find((x) => x.id === a.tab);
-      if (!tab || tab.url || tab.note || tab.view || tab.project || tab.doc || tab.folder) return ws;
+      if (!tab || tab.url || tab.note || tab.view || tab.project || tab.doc || tab.folder || tab.inspect) return ws;
       const made =
         a.kind === 'note'
           ? No.createNote(ws, {}, { by: a.by, ...(a.noteId ? { id: a.noteId } : {}) })
@@ -1452,6 +1460,16 @@ function step(ws: Workspace, a: Action): Workspace {
       return W.toggleDevPanel(ws, a.id);
     case 'devView':
       return W.setDevView(ws, a.id, { device: a.device, turned: a.turned, scale: a.scale, grid: a.grid, inspect: a.inspect, inspectW: a.inspectW });
+    case 'inspectOpen': {
+      const on = W.setDevView(ws, a.id, { inspect: ws.panels.find((p) => p.id === a.id)?.devView?.inspect ?? 'elements' });
+      return a.beside ? (IP.openBeside(on, a.setup, a.id) ?? on) : on;
+    }
+    case 'inspectPlace': {
+      if (!a.beside) return IP.leaveBeside(ws, a.setup.win ?? '');
+      // alle untersuchten Portale dieses Desks ziehen mit, vorn liegt das gewünschte
+      const ids = [...IP.inspectedIn(ws, a.setup.win ?? '').map((p) => p.id).filter((id) => id !== a.id), a.id];
+      return [a.id, ...ids].reduce((w, id) => IP.openBeside(w, a.setup, id) ?? w, ws);
+    }
     case 'pause':
       return setPause(ws, a.minutes);
     case 'keepPanel':

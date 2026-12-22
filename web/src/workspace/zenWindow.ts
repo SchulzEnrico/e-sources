@@ -72,4 +72,4 @@ export function saveZen(win: string, s: ZenWindow): void {
 }
 
 /** Tabs, in denen ES-zen die Seite ablösen kann: leere und Webseiten (dort führt „Zurück“ wieder hin) – nie Notiz, Sheet, Projekt oder Dokument. */
-export const zenTabs = (tabs: Tab[]): Tab[] => tabs.filter((t) => t.url || !(t.note || t.view || t.project || t.doc || t.folder));
+export const zenTabs = (tabs: Tab[]): Tab[] => tabs.filter((t) => t.url || !(t.note || t.view || t.project || t.doc || t.folder || t.inspect));

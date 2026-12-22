@@ -115,9 +115,16 @@ export function devMeasure(v: { device?: string; turned?: boolean; scale?: numbe
  * V55: Abstände der Lineal-Striche in Seiten-Pixeln, passend zum Faktor (Bildschirm ÷ Seite).
  * Kurze Striche liegen mindestens 8 Bildschirmpunkte auseinander, Zahlen mindestens 50.
  * Mittel = 5 × kurz, lang = 10 × kurz. Werte aus 1, 2, 5 × 10^n.
+ * A467 (Enrico 22.12. 13:33 „Normalerweise sollten doch die Maßstriche am Raster ausgerichtet sein“): Liegt das Raster über
+ * der Seite, hat das Lineal dessen Schritte – jeder Strich steht auf einer Linie, jede Zahl auf einer kräftigen.
  */
-export function rulerSteps(scale: number): { minor: number; mid: number; major: number; label: number } {
+export function rulerSteps(scale: number, grid = false): { minor: number; mid: number; major: number; label: number } {
   const s = scale > 0 && Number.isFinite(scale) ? scale : 1;
+  if (grid) {
+    const { step, major } = devGridStep(s);
+    const label = [1, 2, 4, 8, 16].map((n) => n * major).find((n) => n * s >= 50) ?? major;
+    return { minor: step, mid: step * 4, major, label };
+  }
   const nice: number[] = [];
   for (let k = 0; k <= 5; k++) for (const m of [1, 2, 5]) nice.push(m * 10 ** k);
   const minor = nice.find((n) => n * s >= 8) ?? nice[nice.length - 1];

@@ -5577,6 +5577,7 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 /* ---------- F-200 Stufe 2: Entwickler-Modus – Terminal-Look je Portal, unabhängig vom Design des Desks.
    Akzent nur Grün oder Weiß: Grün als Standard; ist der Desk selbst „Terminal“, wird das Portal weiß (hell),
    damit man es vom Rest unterscheidet. Regeln mit :root .win.win--dev, damit sie die Retro-Designs schlagen. */
+:root .inspwin,
 :root .win.win--dev {
   /* sattes, aber nicht grelles Grün (Wunsch Enrico, V53) */
   --devc: #3ee07a;
@@ -5612,11 +5613,20 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
   font-size: 13px;
   text-shadow: var(--glow);
 }
+:root[data-theme='terminal'] .inspwin,
 :root[data-theme='terminal'] .win.win--dev {
   --devc: #e6e6e6;
   --devc-rgb: 230, 230, 230;
 }
 :root .win.win--dev.win--active { border-color: var(--devc); box-shadow: 0 0 0 1px var(--devc); }
+/* A467 (F-200, Doc A466): das gerade untersuchte Portal und der Untersuchen-Slot tragen denselben kräftigen Rahmen; beim
+   Wechsel des Reiters springt er sichtbar mit. Nicht nur Farbe: dreifache Stärke, dazu der Name in Reiter und Kopf. */
+:root .win.win--dev.win--insp,
+:root .inspwin { border-color: var(--devc); box-shadow: 0 0 0 3px var(--devc); }
+:root .win.win--dev.win--insp { animation: insp-jump 0.6s ease-out; }
+@keyframes insp-jump { 40% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--devc) 70%, transparent); } }
+@media (prefers-reduced-motion: reduce) { :root .win.win--dev.win--insp { animation: none; } }
+@media (forced-colors: active) { :root .win.win--dev.win--insp, :root .inspwin { outline: 3px solid Highlight; } }
 :root .win.win--dev::before { display: none; }
 :root .win.win--dev .win__bar,
 :root .win.win--dev .tabs,
@@ -12542,7 +12552,29 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
   border-bottom: 1px solid color-mix(in srgb, var(--devc, currentColor) 45%, transparent);
   min-width: 0;
 }
-.insp__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insp__head { flex-wrap: wrap; }
+.insp__pick { display: inline-flex; align-items: center; gap: 6px; }
+.insp__lbl { color: var(--muted); }
+/* A467: im eigenen Slot und im schwebenden Fenster füllt „Untersuchen“ die Fläche */
+.insp--slot { position: absolute; inset: 0; border-left: 0; min-width: 0; }
+.insp--float { flex: 1; border-left: 0; min-width: 0; }
+.insp__place { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--devc, currentColor) 45%, transparent); }
+.insp__cover { position: absolute; inset: 0; padding: 12px; overflow: auto; background: #000; color: var(--devc); }
+.inspwin { position: fixed; z-index: 53; display: flex; flex-direction: column; text-align: left; }
+.inspwin.is-busy { cursor: grabbing; }
+.inspwin__head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; cursor: grab; touch-action: none; user-select: none; border-bottom: 1px solid var(--line); }
+.inspwin__head:active { cursor: grabbing; }
+.inspwin__head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inspwin button { background: #000; color: var(--devc); border: 1px solid color-mix(in srgb, var(--devc) 45%, transparent); border-radius: 0; box-shadow: none; }
+.inspwin button:is(:hover, :focus-visible, [aria-pressed='true'], [aria-selected='true']) { background: var(--devc-fill); border-color: var(--devc); }
+.inspwin :focus-visible { outline: 2px solid var(--devc); outline-offset: 1px; }
+.inspwin__tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.inspwin__tabs [aria-selected='true'] { font-weight: 700; }
+.inspwin__body { position: relative; flex: 1; min-height: 0; display: flex; }
+.inspwin > .zenwin__size { background: transparent; border: 0; }
+.insp__title { flex: 1 1 14ch; min-width: min(14ch, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* im schmalen Slot steht der Name in einer eigenen Zeile ganz da */
+.insp--slot .insp__title { flex-basis: 100%; }
 .insp__close { padding: 2px 6px; }
 .insp__hint { margin: 0; padding: 4px 8px; color: var(--muted); font-size: var(--fs-aside); }
 .insp__body { flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 8px; overscroll-behavior: contain; }

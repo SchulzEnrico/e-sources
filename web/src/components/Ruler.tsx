@@ -39,6 +39,8 @@ function ticks(len: number, horizontal: boolean, f: number, st: { minor: number;
 export function Ruler(props: {
   settings: RulerSettings;
   scale?: number;
+  /** A467: Raster ist an – Striche und Zahlen folgen ihm */
+  grid?: boolean;
   box?: { left: number; top: number; width: number; height: number } | null;
   /** genaue Größe der Seite, wenn bekannt (Entwickler-Modus) – sonst aus der Fläche gerechnet */
   page?: { w: number; h: number };
@@ -46,7 +48,7 @@ export function Ruler(props: {
   onClose: () => void;
 }) {
   const f = props.scale && props.scale > 0 ? props.scale : 1;
-  const st = rulerSteps(f);
+  const st = rulerSteps(f, props.grid);
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const { labels, color } = props.settings;

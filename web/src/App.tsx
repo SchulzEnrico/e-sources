@@ -1,5 +1,5 @@
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import * as AW from './workspace/afterWork';
 import { AFTER_WORK_TEXT } from './workspace/terms';
 import { uiLocale } from './workspace/lang';
@@ -56,6 +56,9 @@ import { type Action, padOpenResult, useWorkspace } from './workspace/useWorkspa
 import type { Workspace } from './workspace/types';
 import { type SearchHit, NO_CATEGORY, addSamples, bookmarkOf, openBookmark, openElsewhere, originOf, sameUrl, sameUrlKey } from './workspace/bookmarks';
 import { Launcher, LauncherIcon } from './components/Launcher';
+import { InspectFloat, useFloatRect } from './components/InspectFloat';
+import { InspectHost } from './components/InspectHost';
+import * as IP from './workspace/inspectPlace';
 import { ZEN_FLOAT_EVENT, ZenFloat, ZenMenu } from './components/ZenFloat';
 import { ZEN_URL, isZen, type ZenWindow, loadZen, saveZen } from './workspace/zenWindow';
 import { type How, type LauncherState, HOW_IN, launcherCount, loadLauncher, openOutside, saveLauncher } from './workspace/launcher';
@@ -879,6 +882,16 @@ function DeskApp(props: DeskProps) {
   /** A454 (F-283): schwebendes Fenster mit ES-zen – Lage und Größe je Desk */
   const [zen, setZenState] = useState<ZenWindow>(() => loadZen(win ?? ''));
   const [zenFocus, setZenFocus] = useState(0);
+  // A467 (F-200): Ort von „Untersuchen“ und Lage seines Fensters – je Gerät
+  const [inspPrefs, setInspPrefsState] = useState<IP.InspectPrefs>(IP.loadPrefs);
+  const setInspPrefs = (change: Partial<IP.InspectPrefs>) =>
+    setInspPrefsState((old) => {
+      const next = { ...old, ...change };
+      IP.savePrefs(next);
+      return next;
+    });
+  const [inspFront, setInspFront] = useState<string | null>(null);
+  const openInspectRef = useRef<(id: string) => void>(() => {});
   const setZen = (patch: Partial<ZenWindow>) =>
     setZenState((old) => {
       const next = { ...old, ...patch };
@@ -3149,15 +3162,23 @@ function DeskApp(props: DeskProps) {
   const closePortal = (id: string) => {
     const p = ws.panels.find((x) => x.id === id);
     if (!p) return;
+    // A467: Schließt der Untersuchen-Slot, geht der Fokus zurück ans zuletzt untersuchte Portal
+    const inspects = p.tabs.find((t) => t.id === p.activeTab && IP.isInspectTab(t))?.inspect;
     if (stageLockOf(id)?.single) return notify(STAGE_TEXT.lockedClose);
     const here = (p.win ?? '') === (win ?? '');
     const target = here ? setup : (setupOfWindow(ws, p.win ?? '') ?? setup);
-    dispatch({ type: 'remove', id, setup: target });
+    if (inspects) flushSync(() => dispatch({ type: 'remove', id, setup: target }));
+    else dispatch({ type: 'remove', id, setup: target });
+    if (inspects) inspectLeft(inspects);
     if (here && p.tabs.some((t) => t.url)) notify(APP_TEXT.portalClosed(p.name), HINT_SHORT, true);
   };
   /** Tab schließen; mit Seite wird er gemerkt. */
   const closeTabOf = (id: string, tabId: string) => {
     const t = ws.panels.find((x) => x.id === id)?.tabs.find((x) => x.id === tabId);
+    if (t && IP.isInspectTab(t)) {
+      flushSync(() => dispatch({ type: 'closeTab', id, tab: tabId }));
+      return inspectLeft(t.inspect);
+    }
     dispatch({ type: 'closeTab', id, tab: tabId });
     if (t?.url) notify(APP_TEXT.tabClosed(tabLabel(t)), HINT_SHORT, true);
   };
@@ -4181,14 +4202,14 @@ function DeskApp(props: DeskProps) {
     if (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyI' && !e.repeat) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const id = currentPanel();
+      // A467: Steht der Fokus im Untersuchen-Slot, gilt das Portal seines Reiters
+      const cur = currentPanel();
+      const curMeta = ws.panels.find((x) => x.id === cur);
+      const id = (curMeta && !activeTab(curMeta).url && activeTab(curMeta).inspect) || cur;
       const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
       if (!pm?.dev) return notify(INSPECT_TEXT.needDev);
-      const on = !pm.devView?.inspect;
-      if (on && !panelUrl(pm)) return notify(INSPECT_TEXT.btnNone);
-      dispatch({ type: 'devView', id: pm.id, inspect: on ? 'elements' : null });
-      if (!on) sayLive(INSPECT_TEXT.closed(pm.name));
-      return;
+      if (!pm.devView?.inspect && !panelUrl(pm)) return notify(INSPECT_TEXT.btnNone);
+      return toggleInspect(pm.id);
     }
     // V141 (F-106, K14 I4): Alt/⌥+E öffnet überall den Gedankenparkplatz (vorher frei)
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyE' && !e.repeat) {
@@ -4604,6 +4625,111 @@ function DeskApp(props: DeskProps) {
     const g = St.globalStage(ws);
     return g ? St.stageFrontId(ws, g.home, g.stage.area, g.home === win ? view.key : guestKey) : undefined;
   })();
+  // ---------------------------------------------------------------- A467 (F-200, Doc A466) Ort von „Untersuchen“
+  const srcDesk = !notesMode && !tasksMode;
+  const inspOn = IP.inspectedIn(ws, win ?? '');
+  const isShown = (id: string) => pauseShown.some((x) => x.id === id);
+  const inspHost = IP.inspectHost(ws, win ?? '');
+  const floatAt = useFloatRect(inspPrefs, srcDesk && inspPrefs.place === 'float' && inspOn.length > 0);
+  /** Wo „Untersuchen“ für dieses Portal gerade steht. Ist der Slot daneben nicht zu sehen (Vollbild), steht es im Portal. */
+  const inspAt = (id: string): 'slot' | 'inside' | 'float' => {
+    if (!srcDesk || phone) return 'inside';
+    if (inspHost?.tabs.some((t) => IP.isInspectTab(t) && t.inspect === id)) return mode.kind === 'area' || isShown(inspHost.id) ? 'slot' : 'inside';
+    return inspPrefs.place === 'float' && floatAt ? 'float' : 'inside';
+  };
+  const floats = inspOn.filter((x) => inspAt(x.id) === 'float');
+  const floatFront = floats.find((x) => x.id === inspFront) ?? floats[floats.length - 1];
+  const hostTab = inspHost && isShown(inspHost.id) ? activeTab(inspHost) : undefined;
+  /** Das gerade untersuchte Portal (Rahmen an ihm und am Slot bzw. Fenster) */
+  const inspNow = floatFront?.id ?? (hostTab && IP.isInspectTab(hostTab) && inspAt(hostTab.inspect) === 'slot' ? hostTab.inspect : undefined);
+  // Solange es untersucht wird, schläft es nicht ein (von Hand pausiert bleibt pausiert)
+  useEffect(() => {
+    if (!inspNow) return;
+    usedNow(inspNow);
+    const t = window.setInterval(() => usedNow(inspNow), 30_000);
+    return () => window.clearInterval(t);
+  }, [inspNow, usedNow]);
+  /** Warum daneben kein Platz ist; undefined = es geht */
+  const besideWhy = (id: string): string | undefined => {
+    if (inspHost) return inspHost.tabs.length >= TAB_MAX ? INSPECT_TEXT.tabsFull : undefined;
+    const sl = view.slots.find((x) => x.panels.some((m) => m.id === id));
+    if (!sl || !canAddArea(ws, setup) || view.slots.length >= rec * 2) return INSPECT_TEXT.noSlot;
+    if ((sl.rect.w * iw) / 2 - GAP < PORTAL_MIN_PX.w || sl.rect.h * ih - GAP < PORTAL_MIN_PX.h) return INSPECT_TEXT.noRoom;
+    const next = IP.openBeside(ws, setup, id);
+    if (!next) return INSPECT_TEXT.noSlot;
+    return stageOk(view.tree, viewOf(next, setup).tree) ? undefined : INSPECT_TEXT.noStage;
+  };
+  const openInspect = (id: string) => {
+    setInspFront(id);
+    dispatch({ type: 'inspectOpen', id, setup, beside: srcDesk && !phone && mode.kind === 'area' && inspPrefs.place === 'beside' && !besideWhy(id) });
+  };
+  openInspectRef.current = openInspect;
+  /** Nach dem Schließen: ansagen, Fokus auf „Untersuchen“ in der Leiste des Portals – im selben Schritt (Lehre 375) */
+  const inspectLeft = (id: string) => {
+    sayLive(INSPECT_TEXT.closed(ws.panels.find((x) => x.id === id)?.name ?? ''));
+    const btn = document.querySelector<HTMLElement>(`main section[data-panel-id="${id}"] .devbar__inspect`);
+    if (btn?.getClientRects().length) focusQuiet(btn, { preventScroll: true });
+  };
+  const closeInspect = (id: string) => {
+    flushSync(() => dispatch({ type: 'devView', id, inspect: null }));
+    inspectLeft(id);
+  };
+  const bringUp = (id: string) => {
+    dispatch({ type: 'stackFront', setup, id });
+    setActive(id);
+    if (mode.kind !== 'area') setMode({ kind: 'area' });
+  };
+  const toggleInspect = (id: string) => {
+    if (!ws.panels.find((x) => x.id === id)?.devView?.inspect) return openInspect(id);
+    // Untersucht, aber gerade liegt ein anderer Reiter vorn: erst zeigen, nicht ausschalten
+    const at = inspAt(id);
+    if (at === 'float' && inspNow !== id) return setInspFront(id);
+    if (at === 'slot' && inspNow !== id) return dispatch({ type: 'inspectOpen', id, setup, beside: true });
+    closeInspect(id);
+  };
+  const placeInspect = (id: string, place: IP.InspectPlace) => {
+    const beside = place === 'beside' && !besideWhy(id);
+    flushSync(() => {
+      setInspPrefs({ place });
+      setInspFront(id);
+      if (beside && mode.kind !== 'area') setMode({ kind: 'area' });
+      dispatch({ type: 'inspectPlace', id, setup, beside });
+    });
+    sayLive(INSPECT_TEXT.placed(ws.panels.find((x) => x.id === id)?.name ?? '', place));
+    // Der Fokus zieht mit: auf dasselbe Rad am neuen Ort (Lehre 366)
+    const wheel = [...document.querySelectorAll<HTMLElement>('.insp__placewheel')].find((x) => x.closest('.inspwin') || x.closest(`section[data-panel-id="${id}"]`) || (beside && x.closest('.insp--slot')));
+    if (wheel) focusQuiet(wheel, { preventScroll: true });
+  };
+  const inspNote = (id: string): { text?: string; retry?: boolean } | undefined => {
+    if (!srcDesk || phone || inspAt(id) !== 'inside' || inspPrefs.place === 'inside') return undefined;
+    if (inspPrefs.place === 'float') return { text: INSPECT_TEXT.noFloat };
+    if (inspHost?.tabs.some((t) => t.inspect === id) || mode.kind !== 'area') return { text: INSPECT_TEXT.alone };
+    const text = besideWhy(id);
+    return text ? { text } : { retry: true };
+  };
+  const inspectNode = (id: string, at: 'slot' | 'inside' | 'float'): ReactNode => {
+    const meta = ws.panels.find((x) => x.id === id);
+    return (
+      meta && (
+        <InspectHost
+          key={`${id}/${at}`}
+          meta={meta}
+          at={at}
+          place={!srcDesk || phone ? undefined : at === 'slot' ? 'beside' : at === 'float' ? 'float' : inspPrefs.place}
+          note={at === 'inside' ? inspNote(id) : undefined}
+          visible={at === 'inside' || isShown(id)}
+          onFront={() => {
+            // Der Knopf verschwindet mit dem Satz: Fokus im selben Schritt auf das Rad „Ansicht“ (Lehre 375)
+            flushSync(() => bringUp(id));
+            focusQuiet(document.querySelector<HTMLElement>('.insp--slot .insp__wheel, .inspwin .insp__wheel'), { preventScroll: true });
+          }}
+          onPlace={(p) => placeInspect(id, p)}
+          onClose={() => closeInspect(id)}
+          dispatch={dispatch}
+        />
+      )
+    );
+  };
   const frame = (meta: PanelMeta, onArea?: { slotId: string; rect: T.FRect }) => {
     const slotOfMeta = shownView.slots.find((s) => s.panels.some((m) => m.id === meta.id));
     const inStack = !!slotOfMeta && slotOfMeta.panels.length > 1;
@@ -4722,6 +4848,11 @@ function DeskApp(props: DeskProps) {
           sayLive(text);
         }}
         onSearch={webSearch}
+        inspect={(() => {
+          const t = activeTab(meta);
+          const node = IP.isInspectTab(t) ? (inspAt(t.inspect) === 'slot' ? inspectNode(t.inspect, 'slot') : undefined) : meta.devView?.inspect && inspAt(meta.id) === 'inside' ? inspectNode(meta.id, 'inside') : undefined;
+          return { node, lit: !!inspNow && (inspNow === meta.id || (!floatFront && meta.id === inspHost?.id && IP.isInspectTab(t))), onToggle: () => toggleInspect(meta.id) };
+        })()}
         engineName={engineOf(ws).name}
         linkDrag={linkDrag}
         onOpenNewTab={(url) => {
@@ -5074,7 +5205,7 @@ function DeskApp(props: DeskProps) {
         const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
         if (!pm) return notify(INSPECT_TEXT.needDev);
         if (!pm.dev) dispatch({ type: 'devPanel', id: pm.id });
-        return window.setTimeout(() => dispatch({ type: 'devView', id: pm.id, inspect: 'elements' }), pm.dev ? 0 : 50);
+        return window.setTimeout(() => openInspectRef.current(pm.id), pm.dev ? 0 : 50);
       }
       case 'devMode': {
         const id = currentPanel();
@@ -6671,6 +6802,23 @@ function DeskApp(props: DeskProps) {
           }}
           onClose={() => setClosedOpen(false)}
         />
+      )}
+      {floatAt && floatFront && (
+        <InspectFloat
+          rect={floatAt}
+          tabs={floats}
+          front={floatFront.id}
+          onFront={setInspFront}
+          onCloseTab={closeInspect}
+          onClose={() => {
+            flushSync(() => floats.forEach((x) => dispatch({ type: 'devView', id: x.id, inspect: null })));
+            inspectLeft(floatFront.id);
+          }}
+          onRect={setInspPrefs}
+          say={sayLive}
+        >
+          {inspectNode(floatFront.id, 'float')}
+        </InspectFloat>
       )}
       {zen.open && <ZenFloat state={zen} onState={setZen} focusReq={zenFocus} say={sayLive} menu={zenMenu(true)} />}
       {launcher.open && (

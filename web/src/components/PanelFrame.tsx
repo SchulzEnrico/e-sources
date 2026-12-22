@@ -2,8 +2,8 @@ import { KeptFrame, keptFrameOf } from './KeptFrame';
 import { focusShown, useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
 import { DevBar } from './DevBar';
-import { Inspector } from './Inspector';
-import { clampInspectW } from '../workspace/inspect';
+import { INSPECT_TEXT } from '../workspace/terms';
+import { dropSource, publishSource } from '../workspace/inspectSource';
 import { askFeedback } from './FeedbackQuick';
 import { FEEDBACK_TEXT } from '../workspace/terms';
 import { devFrame, devGridStep, devSizeOf } from '../workspace/dev';
@@ -208,6 +208,8 @@ interface Props {
   linkDrag?: boolean;
   /** F-189: Link als neuen Tab in diesem Portal öffnen. */
   onOpenNewTab?: (url: string) => void;
+  /** A467 (F-200): Untersuchen – `node` = Ansicht in diesem Portal (im Portal rechts oder im Reiter), `lit` = wird gerade untersucht bzw. zeigt es */
+  inspect?: { node?: ReactNode; lit: boolean; onToggle: () => void };
   /** F-189: Name der Suchmaschine für den Vorschlag „im Web suchen“. */
   engineName?: string;
 }
@@ -744,6 +746,24 @@ export function PanelFrame(p: Props) {
     window.setTimeout(() => setSpin(false), 600);
   };
   useEffect(() => setAddress(url ?? ''), [url, tab.id]);
+  // A467 (F-200): Dieser Reiter untersucht ein anderes Portal – Aussehen wie der Entwickler-Modus, ohne Adresse und Zoom
+  const showsInsp = !url && !!tab.inspect;
+  const devLook = !!p.panel.dev || showsInsp;
+  // Untersucht jemand dieses Portal, bekommt der Slot hier Rahmen und Adresse
+  const inspOn = !!p.panel.dev && !!p.panel.devView?.inspect;
+  const inspKey = `${tab.id}#${url}#${reloads[tab.id] ?? 0}#${p.asleep ? 1 : 0}`;
+  const navRef = useRef(p.onNavigate);
+  navRef.current = p.onNavigate;
+  useEffect(() => {
+    if (!inspOn) return;
+    publishSource(p.panel.id, {
+      key: inspKey,
+      url: url || undefined,
+      frame: () => (p.keep ? keptFrameOf(`${p.panel.id}:${tab.id}`) : body.current?.querySelector<HTMLIFrameElement>('iframe.win__frame:not([hidden])')) ?? null,
+      navigate: (to) => navRef.current(to),
+    });
+  }, [inspOn, inspKey, p.keep, p.panel.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => (inspOn ? () => dropSource(p.panel.id) : undefined), [inspOn, p.panel.id]);
   // F-19 (V198): aktiven Tab alle n Minuten neu laden – nicht, solange er schläft oder der Fokus in der Seite steht
   // (sonst gingen Eingaben verloren); der Takt beginnt bei jedem Wechsel von Tab, Adresse oder Intervall neu
   const reloadMin = p.panel.reload ?? 0;
@@ -785,7 +805,7 @@ export function PanelFrame(p: Props) {
   /** F-150: Ein Link wird gerade über das leere Panel gezogen. */
   const [linkOver, setLinkOver] = useState(false);
   const linkDrag = (e: DragEvent<HTMLDivElement>) =>
-    !url && !tab.note && !tab.view && !tab.project && !tab.doc && !tab.folder && !dragTab.current && [...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain');
+    !url && !tab.note && !tab.view && !tab.project && !tab.doc && !tab.folder && !tab.inspect && !dragTab.current && [...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain');
   const linkDrop = (e: DragEvent<HTMLDivElement>) => {
     if (!linkDrag(e)) return;
     e.preventDefault();
@@ -931,9 +951,10 @@ export function PanelFrame(p: Props) {
     p.swapTarget && 'win--swap-target',
     p.dragging && 'win--dragging',
     p.hint && 'win--alert',
-    !p.panel.dev && p.tint?.frame && 'win--framed',
-    !p.panel.dev && p.tint?.accent && 'win--tinted',
-    p.panel.dev && 'win--dev',
+    !devLook && p.tint?.frame && 'win--framed',
+    !devLook && p.tint?.accent && 'win--tinted',
+    devLook && 'win--dev',
+    p.inspect?.lit && 'win--insp',
     p.stage?.on && 'win--stage',
     p.groups?.offWork ? 'win--recede win--recede-hide win--offwork' : p.groups?.recede && `win--recede win--recede-${p.groups.recede.mode}`,
   ]
@@ -943,7 +964,7 @@ export function PanelFrame(p: Props) {
   return (
     <section
       className={noteOver ? `${cls} win--noteover` : cls}
-      aria-description={p.groups?.offWork ? AFTER_WORK_TEXT.hiddenWhy(p.groups.offWork.space) : p.groups?.recede ? GROUP_TEXT.recede(p.groups.recede.group) : undefined}
+      aria-description={p.groups?.offWork ? AFTER_WORK_TEXT.hiddenWhy(p.groups.offWork.space) : p.groups?.recede ? GROUP_TEXT.recede(p.groups.recede.group) : p.inspect?.lit && !showsInsp ? INSPECT_TEXT.lit : undefined}
       onDragOver={(e) => {
         if (!url || !e.dataTransfer.types.includes(DRAG_NOTE) || dropTaken(e)) return;
         e.preventDefault();
@@ -978,8 +999,8 @@ export function PanelFrame(p: Props) {
         {
           '--load': loadColor(load),
           // F-162: eigene Farben gelten nur in diesem Portal
-          ...(!p.panel.dev && p.tint?.frame ? { '--frame': p.tint.frame } : {}),
-          ...(!p.panel.dev && p.tint?.accent ? (p.tintVars?.(p.tint.accent) ?? { '--accent-rgb': rgbOf(p.tint.accent).join(', '), '--on-accent': inkOn(p.tint.accent) }) : {}),
+          ...(!devLook && p.tint?.frame ? { '--frame': p.tint.frame } : {}),
+          ...(!devLook && p.tint?.accent ? (p.tintVars?.(p.tint.accent) ?? { '--accent-rgb': rgbOf(p.tint.accent).join(', '), '--on-accent': inkOn(p.tint.accent) }) : {}),
         } as CSSProperties
       }
     >
@@ -997,6 +1018,7 @@ export function PanelFrame(p: Props) {
           >
             <Icon name="close" size={14} />
           </button>
+          {!showsInsp && <>
           <div className="win__nav">
             {/* F-135, NF-03: Nicht verfügbare Knöpfe bleiben erreichbar (aria-disabled) und sagen beim Klick, warum. */}
             <button
@@ -1158,10 +1180,11 @@ export function PanelFrame(p: Props) {
               {(zoomNow !== ZOOM_DEFAULT || p.panel.fit) && <span className="win__zoomval">{p.panel.fit ? '↔︎ ' : ''}{zoomNow} %</span>}
             </button>
           )}
+          </>}
           {/* F-15: Lineal – in der Kopfzeile nur im Entwickler-Modus (Leiste); sonst über ⋮ und die Suche (F-200 Stufe 2) */}
           {/* V54 (Wunsch Enrico): Entwickler-Modus direkt einschalten. A464 (Enrico 22.12. 12:02 „verschwindet der Button, mit dem man
               es wieder ausschalten könnte“): derselbe Knopf schaltet ihn aus und bleibt solange auch in schmalen Portalen sichtbar */}
-          <button
+          {!showsInsp && <button
             type="button"
             className="win__devbtn"
             data-ovf-keep={p.panel.dev ? '' : undefined}
@@ -1178,7 +1201,7 @@ export function PanelFrame(p: Props) {
             aria-label={DEV_TEXT.btnLabel(p.panel.name)}
           >
             <Icon name="dev" size={14} />
-          </button>
+          </button>}
           <button
             type="button"
             className="win__max"
@@ -1622,9 +1645,7 @@ export function PanelFrame(p: Props) {
             }}
             onRuler={() => p.dispatch({ type: 'rulerPanel', id: p.panel.id })}
             inspect={!!p.panel.devView?.inspect}
-            onInspect={() => {
-              p.dispatch({ type: 'devView', id: p.panel.id, inspect: p.panel.devView?.inspect ? null : 'elements' });
-            }}
+            onInspect={p.inspect?.onToggle}
           />
         )}
         {/* F-21, F-22: Tabs unter der Kopfleiste (die Kopfleiste bleibt der Griff zum Verschieben), Ampel an der unteren Kante (F-26) */}
@@ -1930,6 +1951,9 @@ export function PanelFrame(p: Props) {
           ) : !url && tab.folder ? (
             // V347 (F-281, Doc V346): Weiterbildungsordner nur lesend – Baum oder Datei
             <PortalFolder ws={p.ws} dispatch={p.dispatch} panelId={p.panel.id} tabId={tab.id} path={tab.folder} onBack={leaveShown} />
+          ) : showsInsp ? (
+            // A467 (F-200): Untersuchen eines anderen Portals
+            p.inspect?.node
           ) : !url ? (
             // V160 (Option B, P1–P8): leerer Tab zeigt statt anzulegen – ES-Zeichen frei oben, Leiste wie die Kopfleiste darunter
             <PortalPick
@@ -1971,6 +1995,7 @@ export function PanelFrame(p: Props) {
               scale={dv ? dv.scale : zoomExact / 100}
               box={devBox}
               page={dv?.page}
+              grid={!!dv && !!p.panel.devView?.grid}
               onStyle={(change) => p.dispatch({ type: 'rulerStyle', ...change })}
               onClose={() => p.dispatch({ type: 'rulerPanel', id: p.panel.id })}
             />
@@ -2029,26 +2054,8 @@ export function PanelFrame(p: Props) {
           )}
         </div>
         </div>
-        {/* V210 (F-200 Untersuchen, Doc V210): Untersuchen-Slot rechts neben der Seite – nur im Entwickler-Modus */}
-        {p.panel.dev && p.panel.devView?.inspect && (
-          <Inspector
-            name={p.panel.name}
-            view={p.panel.devView.inspect}
-            width={clampInspectW(p.panel.devView.inspectW)}
-            url={url || undefined}
-            pageKey={`${tab.id}#${url}#${reloads[tab.id] ?? 0}#${p.asleep ? 1 : 0}`}
-            frame={() => (p.keep ? keptFrameOf(`${p.panel.id}:${tab.id}`) : body.current?.querySelector<HTMLIFrameElement>('iframe.win__frame:not([hidden])')) ?? null}
-            onView={(v) => p.dispatch({ type: 'devView', id: p.panel.id, inspect: v })}
-            onWidth={(w) => p.dispatch({ type: 'devView', id: p.panel.id, inspectW: w })}
-            onClose={(back) => {
-              p.dispatch({ type: 'devView', id: p.panel.id, inspect: null });
-              if (back) window.setTimeout(() => focusShown(body.current?.closest('section')?.querySelector<HTMLElement>('.devbar__inspect')), 0);
-            }}
-            onOwnTab={url && /^https?:/i.test(url) ? () => window.open(url, '_blank', 'noopener,noreferrer') : undefined}
-            onPreview={(to) => p.onNavigate(`${location.origin}${to}`)}
-            onAddress={() => focusShown(body.current?.closest('section')?.querySelector<HTMLElement>('input[data-address]'))}
-          />
-        )}
+        {/* V210/A467 (F-200): Untersuchen rechts neben der Seite im Portal */}
+        {inspOn && !showsInsp && p.inspect?.node}
         {p.stack && <StackBar {...p.stack} />}
         </div>
     </section>

@@ -337,7 +337,8 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
       e.stopPropagation();
       noHover.current = true;
       setOpen(false);
-      if (focusInside) knobRef.current?.focus();
+      // A467 (Lehre 359): ohne Tooltip – er läge sonst gleich über der Leiste darunter
+      if (focusInside) focusQuiet(knobRef.current);
     };
     const keyFirst = key(true);
     const keyLast = key(false);
@@ -462,7 +463,7 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     // A463: im selben Schritt aufklappen und den Fokus setzen. Vorher kam er 30 ms später – ein schnelles zweites Enter
     // traf noch „»“, klappte die Leiste wieder zu, und der Fokus sprang auf das Adressfeld bzw. den Reiter.
     flushSync(() => setOpen(true));
-    ovfFirst(targets(), was, (x) => x.matches(CLOSES), opts.drop)?.focus();
+    focusQuiet(ovfFirst(targets(), was, (x) => x.matches(CLOSES), opts.drop) ?? null);
   };
 
   const knob = (

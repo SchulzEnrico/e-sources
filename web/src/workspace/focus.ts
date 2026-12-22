@@ -95,8 +95,10 @@ export function colorOfLevel(level: number): FocusColor {
 
 /** Gesamtfokus der ganzen Arbeitsfläche (F-29). */
 export function focusOf(ws: Workspace, rule: FocusRule = ruleOf(ws)): Focus {
-  const panels = ws.panels.length;
-  const extraTabs = ws.panels.reduce((n, p) => n + Math.max(0, p.tabs.length - 1), 0);
+  // A467 (Doc A466): Untersuchen ist Werkzeug, kein Inhalt – Reiter und Slot dazu zählen nicht
+  const counts = ws.panels.map((p) => p.tabs.filter((t) => t.url || !t.inspect).length).filter((n) => n > 0);
+  const panels = counts.length;
+  const extraTabs = counts.reduce((n, c) => n + c - 1, 0);
   const points = panels + extraTabs * rule.tabWeight;
   const level = focusLevel(points, rule);
   return { points, panels, extraTabs, level, color: colorOfLevel(level) };

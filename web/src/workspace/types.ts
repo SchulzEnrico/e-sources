@@ -36,6 +36,8 @@ export interface Tab {
   /** V347 (F-281, Doc V346): Tab zeigt den Weiterbildungsordner (nur lesend) – `'.'` = ganzer Ordner als Baum, sonst
    *  Pfad der gezeigten Datei relativ zum Ordner. Nur Verweis: Dateien liegen nie im Gist. */
   folder?: string;
+  /** A467 (F-200): Tab untersucht dieses Portal (Id aus Workspace.panels) – nur Verweis, siehe inspectPlace.ts. */
+  inspect?: string;
 }
 
 /** Ein Panel – gilt für alle Bildschirmklassen. */

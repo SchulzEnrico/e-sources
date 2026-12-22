@@ -5,7 +5,7 @@
  * selben Ursprung direkt, bei fremden über die Chrome-Erweiterung (`inspectLink.ts`). Fehlt sie, steht hier die Anleitung.
  * Tastatur: Baum nach WAI-ARIA, Kante mit Pfeil links/rechts, Esc schließt.
  */
-import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { type Tok, highlight, labelToks } from '../workspace/highlight';
 import * as I from '../workspace/inspect';
@@ -120,6 +120,11 @@ function EditNew({ what, onSet }: { what: string; onSet: (name: string, value: s
 export function Inspector(props: {
   name: string;
   view: I.InspectView;
+  /** A467: Ort – `inside` im Portal (Breite, Kante, X), sonst füllt es den eigenen Slot bzw. das Fenster */
+  at: 'slot' | 'inside' | 'float';
+  /** A467: Rad „Ort“ und der Hinweis dazu */
+  place?: ReactNode;
+  placeNote?: ReactNode;
   width: number;
   url?: string;
   /** das sichtbare iframe des Portals */
@@ -173,7 +178,7 @@ export function Inspector(props: {
   // A466 (Lehre 375): Bevor der Inhalt wechselt, geht ein Fokus darin auf das Rad „Ansicht“ – sonst landet er im
   // Adressfeld, und ein zweites Enter lädt die Seite neu
   const toWheel = () => {
-    if (box.current?.querySelector('.insp__body')?.contains(document.activeElement)) focusQuiet(box.current.querySelector<HTMLElement>('.insp__head [role="slider"]'));
+    if (box.current?.querySelector('.insp__body')?.contains(document.activeElement)) focusQuiet(box.current.querySelector<HTMLElement>('.insp__wheel[role="slider"], .insp__wheel [role="slider"]'));
   };
   /** „Erneut versuchen“: Anleitung und Knopf bleiben stehen, bis eine Antwort da ist */
   const again = useRef(false);
@@ -467,6 +472,7 @@ export function Inspector(props: {
 
   const options = I.INSPECT_VIEWS.map((v) => ({ id: v, name: T.views[v], hint: T.viewHints[v] }));
   const pct = Math.round(props.width * 100);
+  const inside = props.at === 'inside';
 
   const body = () => {
     if (!props.url)
@@ -728,8 +734,8 @@ export function Inspector(props: {
   };
 
   return (
-    <aside ref={box} className="insp" style={{ width: `${pct}%` }} aria-label={T.slot(props.name)} onKeyDown={onKey}>
-      <div
+    <aside ref={box} className={`insp insp--${props.at}`} style={inside ? { width: `${pct}%` } : undefined} aria-label={T.slot(props.name)} onKeyDown={onKey}>
+      {inside && <div
         className="insp__edge"
         role="separator"
         aria-orientation="vertical"
@@ -744,14 +750,22 @@ export function Inspector(props: {
         onPointerMove={edgeMove}
         onPointerUp={() => (drag.current = null)}
         onKeyDown={edgeKey}
-      />
+      />}
       <div className="insp__head">
-        <button type="button" className="insp__close" onClick={() => props.onClose(true)} title={T.closeTitle} aria-label={T.closeTitle}>
-          ✕︎
-        </button>
-        <strong className="insp__title" title={props.url}>{T.slot(props.name)}</strong>
-        <ModeWheel label={T.wheel} options={options} value={props.view} onChange={(id) => I.isInspectView(id) && props.onView(id)} className="insp__wheel" />
+        {inside && (
+          <button type="button" className="insp__close" onClick={() => props.onClose(true)} title={T.closeTitle} aria-label={T.closeTitle}>
+            ✕︎
+          </button>
+        )}
+        {/* im Fenster steht der Name schon in dessen Kopf */}
+        {props.at !== 'float' && <strong className="insp__title" title={props.url}>{T.slot(props.name)}</strong>}
+        <span className="insp__pick">
+          <span className="insp__lbl" aria-hidden="true">{T.wheelWord}</span>
+          <ModeWheel label={T.wheel} options={options} value={props.view} onChange={(id) => I.isInspectView(id) && props.onView(id)} className="insp__wheel" />
+        </span>
+        {props.place}
       </div>
+      {props.placeNote}
       <p className="insp__hint">{T.viewHints[props.view]}</p>
       <div className="insp__body">{body()}</div>
       <span className="sr-only" role="status" aria-live="polite">{said}</span>

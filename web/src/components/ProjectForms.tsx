@@ -230,7 +230,8 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
   // V269 (F-253 Schritt 5, Doc V225 R8): Zwischenzeilen (z. B. Oberziele in 2.2) – Code und Bezeichnung über die ganze Breite
   const bands = Fk.bandRows(form, rows);
   const bandCols = [...cols.filter((c) => c.key === 'code'), ...cols.filter((c) => c.key !== 'code' && !c.readonly && (c.kind === 'text' || c.kind === 'long')).slice(0, 1)];
-  const labelCol = cols.find((c) => !c.readonly && (c.kind === 'text' || c.kind === 'long')) ?? cols[0];
+  // A459: Der Name steht auch in einer zusammengefassten Zelle (Risiko: unter dem Code)
+  const labelCol = (form.fold ? cols.flatMap((c): Fk.FormCol[] => [c, ...(c.join ?? [])]) : cols).find((c) => !c.readonly && (c.kind === 'text' || c.kind === 'long')) ?? cols[0];
   const rowLabel = (rowId: string, i: number) => {
     const v = labelCol ? Fk.cellValue(ws, p.id, form, rowId, labelCol.key) : undefined;
     return typeof v === 'string' && v.trim() ? v.trim().split('\n')[0].slice(0, 60) : String(i + 1);
@@ -1394,7 +1395,7 @@ export function ProjectForms({ ws, p, dispatch, say, inPad, openView, jump, onTo
                     <th key={c.key} scope="col" title={c.help}>
                       {/* V158: nach „/“ darf umbrechen (sonst „INTERN/E | XTERN“) */}
                       {c.label.replace(/\//g, '/\u200b')}
-                      {c.required && <span className="pjf__req" aria-label={T.required}>*</span>}
+                      {(c.required || (form.fold && c.join?.some((x) => x.required))) && <span className="pjf__req" aria-label={T.required}>*</span>}
                     </th>
                   ))}
                   <th scope="col"><span className="sr-only">{T.rowMenu('')}</span></th>

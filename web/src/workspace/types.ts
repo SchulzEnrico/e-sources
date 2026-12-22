@@ -2009,6 +2009,8 @@ export interface FormColumn {
   words?: [string, string];
   /** V269 (Doc V225 R8/R9): weitere Felder in derselben Zelle darunter, z. B. Phasenziel unter dem Schwerpunkt („Ziel: …“) */
   join?: FormJoin[];
+  /** A459: Beschriftung, solange weitere Felder in der Zelle stehen („Code/Bezeichnung“); sonst gilt `label` bzw. die des Felds. */
+  joinLabel?: string;
   /** V269 (Doc V225 R9): Vorsilbe vor dem Hauptfeld der Zelle, z. B. „präventiv:“ */
   lead?: string;
   /** V269 (Doc V225 R9): Zahl als Wort, z. B. Einstellung −2 … +2 = „sehr negativ“ … „sehr positiv“ (`from` = Zahl des ersten Worts) */
@@ -2033,6 +2035,9 @@ export interface FormDef {
   /** F-234 (V135): Grafik eines Kapitel-Blatts mit Layout `figure` (gpmFigures.ts) */
   figure?: 'goalTree' | 'org' | 'phasePlan' | 'psp' | 'gantt' | 'load' | 'wpReport' | 'statusReport' | 'belbin' | 'eisenhower' | 'square' | 'sprintReport' | 'retro';
   columns: FormColumn[];
+  /** A459 (F-232): `join`-Felder stehen in der Zelle statt in einer eigenen Spalte. `hide` heißt dabei wirklich ausgeblendet –
+   *  eine frühere Spaltenwahl des Projekts gilt unverändert weiter, und nichts erscheint doppelt. */
+  fold?: true;
   /** Zeilen-Filter, z. B. Ziel-Art `non` */
   filter?: string;
   /** Stufe 1–3 (F-226 G11) */

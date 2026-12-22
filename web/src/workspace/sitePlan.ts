@@ -185,5 +185,26 @@ export function pickName(tiles: readonly PlanTile[], pick: PlanPick, kind: PlanK
   return pick.zone === 'full' ? `${t.name} · ${T.whole}` : `${t.name} · ${T.half[pick.zone]}`;
 }
 
+/**
+ * A459: Womit der Plan aufgeht – mit der Wunschlage, sonst mit dem ersten Platz, der wirklich geht. Vorher stand die Wahl
+ * auf „rechts von …“, auch wenn der Platz dort zu klein war, und Enter tat nichts. Reihenfolge: andere Seiten derselben
+ * Kachel, dann die übrigen Kacheln (nächste zuerst), dann der Desk-Rand. Die Mitte kommt zuletzt, weil sie etwas anderes
+ * bedeutet (stapeln, Reiter, tauschen). Geht gar nichts, bleibt die Wunschlage stehen und nennt den Grund.
+ */
+export function firstFree(tiles: readonly PlanTile[], start: PlanPick, blocked?: (pick: PlanPick) => string | null): PlanPick {
+  if (!blocked || !blocked(start)) return start;
+  const own = tileOf(tiles, start.tile);
+  const c = centre(own?.rect ?? FULL_RECT);
+  const far = (t: PlanTile) => (centre(t.rect).x - c.x) ** 2 + (centre(t.rect).y - c.y) ** 2;
+  const near = [...tiles].sort((a, b) => (a.id === own?.id ? -1 : b.id === own?.id ? 1 : far(a) - far(b)));
+  const sides: PlanSide[] = ['right', 'bottom', 'left', 'top'];
+  const all: PlanPick[] = [
+    ...near.flatMap((t) => sides.map((zone) => ({ tile: t.id, zone }))),
+    ...sides.map((zone) => ({ tile: null, zone })),
+    ...near.map((t): PlanPick => ({ tile: t.id, zone: 'full' })),
+  ];
+  return all.find((p) => !blocked(p)) ?? start;
+}
+
 /** Zwei Wahlen gleich? */
 export const samePick = (a: PlanPick, b: PlanPick): boolean => a.tile === b.tile && a.zone === b.zone;

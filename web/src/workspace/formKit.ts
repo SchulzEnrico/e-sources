@@ -570,6 +570,25 @@ const RISK_MEASURE: Record<string, { kind: 'prev' | 'corr'; f: 'text' | 'cost' |
 };
 const RISK_MEASURE_KEYS = Object.keys(RISK_MEASURE);
 const cols = (src: FormSource, keys?: string[]): FormColumn[] => (keys ?? FIELDS[src].map((f) => f.key)).map((key) => ({ key }));
+/** A459 (F-232, Doc A459 Weg C, Enrico 22.12. 09:08): zusammengehörige Angaben untereinander in einer Zelle – 7 statt 12 und
+ *  9 statt 16 Spalten, damit beide Tabellen bei 1440 px aufs Blatt passen. */
+type Fold = Record<string, Omit<FormColumn, 'key'>>;
+const foldCols = (src: FormSource, fold: Fold): FormColumn[] => cols(src).map((c) => ({ ...c, ...fold[c.key] }));
+const STAKE_FOLD: Fold = {
+  code: { joinLabel: 'Code/Stakeholder', join: [{ key: 'name' }, { key: 'person', prefix: 'Person:' }] },
+  side: { joinLabel: 'Umfeld', join: [{ key: 'area' }] },
+  interests: { join: [{ key: 'fears', prefix: 'Befürchtungen:' }] },
+  conflict: { label: 'Konflikt (1–3)' },
+  strategy: { joinLabel: 'Strategie und Maßnahmen', join: [{ key: 'measures' }] },
+};
+const RISK_FOLD: Fold = {
+  code: { joinLabel: 'Code/Bezeichnung', join: [{ key: 'title' }, { key: 'chance', prefix: 'Chance:' }] },
+  cause: { joinLabel: 'Ursache/Ereignis', join: [{ key: 'event', prefix: 'Ereignis:' }] },
+  value: { join: [{ key: 'valueAfter', prefix: 'nach:' }] },
+  p: { joinLabel: 'Stufe W/A', lead: 'W:', join: [{ key: 'i', prefix: 'A:' }] },
+  strategy: { joinLabel: 'Strategie und Maßnahmen', join: [{ key: 'measure' }] },
+  owner: { joinLabel: 'Risikoeigner/Zustand', join: [{ key: 'state' }] },
+};
 export const GPM_D_ID = 'gpm-d';
 /** V204: Felder des Deckblatts (stehen im Steckbrief-Speicher, aber nicht im Formular 2.1). */
 export const COVER_KEYS = ['name', 'coverSub', 'coverPic', 'author', 'basis', 'submitted'];
@@ -590,10 +609,10 @@ export const GPM_D: FormTemplate = {
     { id: 'conflicts', chapter: '2.3', name: 'Zielkonflikte', source: 'conflicts', layout: 'table', columns: cols('conflicts'), stage: 1, icb: '4.5.2' },
     { id: 'rules', chapter: '2.4', name: 'Auflagen', source: 'rules', layout: 'table', columns: cols('rules'), stage: 2, icb: '4.3.3' },
     { id: 'accept', chapter: '3.1', name: 'Abnahmekriterien', source: 'accept', layout: 'table', columns: cols('accept'), stage: 2, icb: '4.5.3 · 4.5.6' },
-    { id: 'stakeholders', chapter: '4', name: 'Stakeholderanalyse', source: 'stakeholders', layout: 'table', columns: cols('stakeholders'), stage: 1, icb: '4.5.12 · 4.3.4' },
+    { id: 'stakeholders', chapter: '4', name: 'Stakeholderanalyse', source: 'stakeholders', layout: 'table', columns: foldCols('stakeholders', STAKE_FOLD), fold: true, stage: 1, icb: '4.5.12 · 4.3.4' },
     { id: 'envPortfolio', chapter: '4', name: 'Umfeld-Portfolio', source: 'stakeholders', layout: 'portfolio', columns: cols('stakeholders', ['code', 'name', 'side', 'area']), filter: 'env', stage: 2, icb: '4.5.12' },
     { id: 'shPortfolio', chapter: '4', name: 'Stakeholder-Portfolio', source: 'stakeholders', layout: 'portfolio', columns: cols('stakeholders', ['code', 'name', 'side', 'attitude', 'power', 'conflict']), filter: 'sh', stage: 2, icb: '4.5.12 · 4.3.4' },
-    { id: 'risks', chapter: '5', name: 'Chancen und Risiken', source: 'risks', layout: 'table', columns: cols('risks'), stage: 1, icb: '4.5.11', hide: [...RISK_MEASURE_KEYS] },
+    { id: 'risks', chapter: '5', name: 'Chancen und Risiken', source: 'risks', layout: 'table', columns: foldCols('risks', RISK_FOLD), fold: true, stage: 1, icb: '4.5.11', hide: [...RISK_MEASURE_KEYS] },
     { id: 'org', chapter: '6.1', name: 'Projektorganisation (Organigramm)', source: 'roles', layout: 'figure', figure: 'org', columns: [], stage: 1, icb: '4.5.5 · 4.3.2' },
     { id: 'roles', chapter: '6.2', name: 'Projektorganisation (AKV)', source: 'roles', layout: 'table', columns: cols('roles'), stage: 1, icb: '4.5.5 · 4.3.2', hide: ['code'] },
     { id: 'comms', chapter: '6.3', name: 'Kommunikationsplan (DKI-Matrix)', source: 'comms', layout: 'table', columns: cols('comms'), stage: 2, icb: '4.5.5 · 4.5.12' },
@@ -787,8 +806,10 @@ const R2020_COLS: Record<string, { keys: string[]; labels?: Record<string, strin
 const r20Cols = (f: FormDef): FormDef => {
   const c = R2020_COLS[f.id];
   if (!c) return f;
-  const rest = f.columns.filter((x) => !c.keys.includes(x.key));
-  return { ...f, columns: [...c.keys.map((key) => ({ key, ...(c.labels?.[key] ? { label: c.labels[key] } : {}), ...(c.more?.[key] ?? {}) })), ...rest], hide: c.hide, ...(c.band ? { band: true as const } : {}), ...(c.sum ? { sum: c.sum } : {}) };
+  // A459: Der Report hat seine eigene Zusammenfassung – die der Grundvorlage gilt hier nicht
+  const { fold, ...plain } = f;
+  const rest = f.columns.filter((x) => !c.keys.includes(x.key)).map((x) => (fold ? { key: x.key } : x));
+  return { ...plain, columns: [...c.keys.map((key) => ({ key, ...(c.labels?.[key] ? { label: c.labels[key] } : {}), ...(c.more?.[key] ?? {}) })), ...rest], hide: c.hide, ...(c.band ? { band: true as const } : {}), ...(c.sum ? { sum: c.sum } : {}) };
 };
 /** V267 (F-253 Schritt 5, Doc V225 R7): Erläuterungen, die im Report als Fließtext am Blatt stehen (6.1, 8.2, 10.1, 11.1). */
 const R2020_NOTES: Record<string, FormNote> = {
@@ -1096,8 +1117,11 @@ export function columnsOf(p: Project | undefined, form: FormDef, withHidden = fa
   const w = de ? (x: string) => x : FORM_WORDS.tr;
   const hidden = new Set(hiddenOf(p, form));
   const out: FormCol[] = [];
+  // A459: Felder, die in der Zelle einer sichtbaren Spalte stehen. Ist deren Hauptfeld ausgeblendet, bekommen sie ihre eigene
+  // Spalte zurück. Die Auswahl unter „Felder“ (`withHidden`) zeigt jedes Feld einzeln.
+  const folded = new Set(form.fold && !withHidden ? form.columns.flatMap((c) => (hidden.has(c.key) ? [] : (c.join ?? []).map((j) => j.key))) : []);
   for (const c of form.columns) {
-    if (!withHidden && hidden.has(c.key)) continue;
+    if ((!withHidden && hidden.has(c.key)) || folded.has(c.key)) continue;
     if (c.key.startsWith('custom:')) {
       const f = form.fields?.find((x) => `custom:${x.id}` === c.key);
       if (f) out.push(customCol(f, false));
@@ -1111,13 +1135,17 @@ export function columnsOf(p: Project | undefined, form: FormDef, withHidden = fa
     // nur, solange es nicht selbst als Spalte steht
     if (c.words && s.kind === 'bool') col.words = [w(c.words[0]), w(c.words[1])];
     if (c.scale && s.kind === 'number') col.scale = { from: c.scale.from, words: c.scale.words.map(w) };
-    if (c.lead) col.lead = w(c.lead);
     const joins = (c.join ?? []).flatMap((j) => {
       const js = fieldSpec(form.source, j.key);
-      if (!js || j.key === c.key || (form.columns.some((x) => x.key === j.key) && !hidden.has(j.key))) return [];
+      if (form.fold && (!folded.has(j.key) || hidden.has(j.key) || !form.columns.some((x) => x.key === j.key))) return [];
+      if (!js || j.key === c.key || (!form.fold && form.columns.some((x) => x.key === j.key) && !hidden.has(j.key))) return [];
       return [{ ...one(js), ...(j.prefix ? { prefix: w(j.prefix) } : {}), ...(j.words && js.kind === 'bool' ? { words: [w(j.words[0]), w(j.words[1])] as [string, string] } : {}) }];
     });
-    if (joins.length) col.join = joins;
+    if (c.lead && (joins.length || !form.fold)) col.lead = w(c.lead);
+    if (joins.length) {
+      col.join = joins;
+      if (c.joinLabel) col.label = w(c.joinLabel);
+    }
     out.push(col);
   }
   for (const f of form.fields ?? []) if (!form.columns.some((c) => c.key === `custom:${f.id}`) && (withHidden || !hidden.has(`custom:${f.id}`))) out.push(customCol(f, false));
@@ -2162,7 +2190,8 @@ export function setColumnHidden(ws: Workspace, pid: string, form: FormDef, key: 
 /** Leere Pflichtfelder je Zeile (GPM und eigene Pflichtfelder). */
 export function missingOf(ws: Workspace, pid: string, form: FormDef): { row: string; keys: string[] }[] {
   const p = projectById(ws, pid);
-  const req = columnsOf(p, form).filter((c) => c.required && !c.readonly);
+  // A459: Pflichtfelder in zusammengefassten Zellen zählen weiter mit
+  const req = columnsOf(p, form).flatMap((c): FormCol[] => (form.fold ? [c, ...(c.join ?? [])] : [c])).filter((c) => c.required && !c.readonly);
   const out: { row: string; keys: string[] }[] = [];
   for (const r of rowsOf(ws, pid, form)) {
     const keys = req.filter((c) => {
@@ -2326,6 +2355,7 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
           // V269: Wort statt Haken und zweites Feld in der Zelle bleiben in Kopien erhalten
           ...(Array.isArray(c.words) && c.words.length === 2 && c.words.every((x) => typeof x === 'string' && x.trim()) ? { words: [String(c.words[0]).trim().slice(0, 30), String(c.words[1]).trim().slice(0, 30)] as [string, string] } : {}),
           ...(parseJoins(c.join, f.source as FormSource) ? { join: parseJoins(c.join, f.source as FormSource)! } : {}),
+          ...(typeof c.joinLabel === 'string' && c.joinLabel.trim() ? { joinLabel: c.joinLabel.trim().slice(0, 60) } : {}),
           ...(typeof c.lead === 'string' && c.lead.trim() ? { lead: c.lead.trim().slice(0, 30) } : {}),
           ...(isObj(c.scale) && typeof c.scale.from === 'number' && Number.isInteger(c.scale.from) && Array.isArray(c.scale.words) && c.scale.words.length >= 2 && c.scale.words.length <= 11 && c.scale.words.every((x) => typeof x === 'string' && x.trim())
             ? { scale: { from: c.scale.from, words: (c.scale.words as string[]).map((x) => x.trim().slice(0, 30)) } }
@@ -2356,6 +2386,7 @@ export function parseFormTemplates(v: unknown): FormTemplate[] {
         ...(parseSign(f.sign) ? { sign: parseSign(f.sign)! } : {}),
         ...(Array.isArray(f.hide) && f.hide.some((k: unknown) => typeof k === 'string') ? { hide: [...new Set((f.hide as unknown[]).filter((k): k is string => typeof k === 'string' && !!k))].slice(0, 40) } : {}),
         ...(f.band === true ? { band: true as const } : {}),
+        ...(f.fold === true ? { fold: true as const } : {}),
         // V270 (R10): Beschriftung im Bericht bleibt in Kopien erhalten
         ...(typeof f.caption === 'string' && f.caption.trim() ? { caption: f.caption.trim().slice(0, 120) } : {}),
         ...(Array.isArray(f.sum) && f.sum.some((k: unknown) => typeof k === 'string' && !!fieldSpec(f.source as FormSource, k)) ? { sum: (f.sum as unknown[]).filter((k): k is string => typeof k === 'string' && !!fieldSpec(f.source as FormSource, k)).slice(0, 12) } : {}),

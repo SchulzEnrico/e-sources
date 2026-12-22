@@ -23,6 +23,7 @@ export interface SitePlanProps {
   title: string;
   kind: P.PlanKind;
   tiles: P.PlanTile[];
+  /** Wunschlage beim Öffnen; ist sie gesperrt, beginnt der Plan auf dem ersten möglichen Platz (A459). */
   start: P.PlanPick;
   /** Seitenverhältnis des Desks (Breite / Höhe). */
   ar: number;
@@ -42,7 +43,7 @@ const optId = (base: string, p: P.PlanPick) => `${base}-${p.tile ?? 'desk'}-${p.
 
 export function SitePlan(props: SitePlanProps) {
   const { tiles, kind } = props;
-  const [pick, setPick] = useState<P.PlanPick>(props.start);
+  const [pick, setPick] = useState<P.PlanPick>(() => P.firstFree(tiles, props.start, props.blocked));
   const map = useRef<HTMLDivElement>(null);
   const base = useId().replace(/:/g, '');
   const why = props.blocked?.(pick) ?? null;

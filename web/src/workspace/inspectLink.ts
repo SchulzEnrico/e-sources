@@ -28,10 +28,10 @@ export function cleanEv(raw: unknown): Ev | null {
     case 'rows':
       return {
         t: 'rows',
-        rows: arr(o.rows, 20000).map((r): InspectRow => ({ key: str(r.key, 40), label: str(r.label, 300), depth: Math.max(1, Math.min(500, num(r.depth))), hasKids: r.hasKids === true, ...(typeof r.parent === 'string' ? { parent: str(r.parent, 40) } : {}) })),
+        rows: arr(o.rows, 20000).map((r): InspectRow => ({ key: str(r.key, 40), label: str(r.label, 300), depth: Math.max(1, Math.min(500, num(r.depth))), hasKids: r.hasKids === true, ...(r.more ? { more: str(r.more, 120) } : {}), ...(typeof r.parent === 'string' ? { parent: str(r.parent, 40) } : {}) })),
       };
     case 'hits':
-      return { t: 'hits', q: str(o.q), hits: arr(o.hits, 200).map((h) => ({ key: str(h.key, 40), label: str(h.label, 300) })) };
+      return { t: 'hits', q: str(o.q), hits: arr(o.hits, 200).map((h) => ({ key: str(h.key, 40), label: str(h.label, 300), ...(h.more ? { more: str(h.more, 120) } : {}) })) };
     case 'el': {
       const e = obj(o.el);
       if (!e) return { t: 'el', el: null };

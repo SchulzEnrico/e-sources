@@ -6,7 +6,7 @@
  * Ändern (E3 „nein“, also auch ändern): Text, Attribute, Stile, Ausblenden – nur in der Ansicht. Eigener Programmcode wird
  * nie in die Seite gebracht (`unsafeAttr`, `CODE_TAGS`).
  */
-import { type ConsoleEntry, type ConsoleLevel, type InspectNode, type InspectRow, CONSOLE_MAX, STYLE_KEYS, nodeLabel, treeRows } from './inspect';
+import { type ConsoleEntry, type ConsoleLevel, type InspectNode, type InspectRow, CONSOLE_MAX, STYLE_KEYS, nodeLabel, nodeMore, treeRows } from './inspect';
 
 /** Fassung der Nachrichten: Passt sie nicht zusammen, sagt der Slot, dass die Erweiterung neu geladen werden muss. */
 export const INSPECT_V = 1;
@@ -54,7 +54,7 @@ export type Mark = { key: string; label: string; x: number; y: number; w: number
 export type Ev =
   | { t: 'ready'; v: number; open: string[]; root: string }
   | { t: 'rows'; rows: InspectRow[] }
-  | { t: 'hits'; q: string; hits: { key: string; label: string }[] }
+  | { t: 'hits'; q: string; hits: { key: string; label: string; more?: string }[] }
   | { t: 'el'; el: ElInfo | null }
   | { t: 'source'; text: string; cut: boolean }
   | { t: 'mark'; mark: Mark | null }
@@ -124,6 +124,14 @@ export function createAgent(doc: Document, win: Window & typeof globalThis): Age
     return el?.isConnected ? el : null;
   };
   const label = (el: Element) => nodeLabel(el.tagName, el.id && typeof el.id === 'string' ? el.id : undefined, Array.from(el.classList));
+  /** Eigener Text; bei Knöpfen, Links und Ähnlichem auch der Text darin */
+  const more = (el: Element) => {
+    let text = '';
+    const all = /^(a|button|label|summary|option|h[1-6]|p|li|td|th)$/i.test(el.tagName);
+    if (all && el.childElementCount < 20) text = (el.textContent ?? '').slice(0, 400);
+    else for (const n of Array.from(el.childNodes).slice(0, 50)) if (n.nodeType === 3) text += (n.textContent ?? '').slice(0, 400);
+    return nodeMore(el.tagName, (n) => el.getAttribute(n), text);
+  };
   const up = (el: Element) => {
     const out: string[] = [];
     for (let c = el.parentElement; c; c = c.parentElement) out.unshift(id(c));
@@ -132,7 +140,7 @@ export function createAgent(doc: Document, win: Window & typeof globalThis): Age
   const node = (el: Element, open: ReadonlySet<string>): InspectNode => {
     const key = id(el);
     const kids = el.children.length ? (open.has(key) ? Array.from(el.children).map((c) => node(c, open)) : [{ key: `${key}.…`, label: '', kids: [] }]) : [];
-    return { key, label: label(el), kids };
+    return { key, label: label(el), more: more(el), kids };
   };
 
   const info = (el: Element): ElInfo => {
@@ -228,7 +236,7 @@ export function createAgent(doc: Document, win: Window & typeof globalThis): Age
         } catch {
           /* noch kein fertiger Selektor */
         }
-        send({ t: 'hits', q: want.q, hits: list.slice(0, HITS_MAX).map((el) => ({ key: id(el), label: label(el) })) });
+        send({ t: 'hits', q: want.q, hits: list.slice(0, HITS_MAX).map((el) => ({ key: id(el), label: label(el), more: more(el) })) });
       }
       const open = new Set(want.open);
       send({ t: 'rows', rows: doc.documentElement ? treeRows([node(doc.documentElement, open)], open) : [] });

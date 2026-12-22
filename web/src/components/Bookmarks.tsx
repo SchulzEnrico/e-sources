@@ -296,7 +296,7 @@ export function BookmarkEditor(props: {
         </label>
         <p className="bm-hint" id="bm-keep-hint">{PAUSE_TEXT.sourceKeepHint}</p>
         {/* V208 (F-37 Rest): Öffnen je Source – geht vor der Wahl je Domain */}
-        <div className="bm-open">
+        <div className="bm-openform">
           <span className="bm-open__label" aria-hidden="true">
             {SOURCE_OPEN_TEXT.wheel}
           </span>

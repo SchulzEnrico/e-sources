@@ -6,9 +6,42 @@
     const more = cls.length > 3 ? "…" : "";
     return `${tag.toLowerCase()}${id ? `#${id}` : ""}${cls.slice(0, 3).map((c) => `.${c}`).join("")}${more}`;
   }
+  var oneLine = (s, max = 60) => {
+    const t = (s ?? "").replace(/\s+/g, " ").trim();
+    return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+  };
+  var fileOf = (u) => u.startsWith("data:") ? "" : u.split(/[?#]/)[0].replace(/\/+$/, "").split("/").pop() || u;
+  function nodeMore(tag, attr, text) {
+    const a = (...names) => names.map(attr).find((x) => !!x?.trim()) ?? "";
+    switch (tag.toLowerCase()) {
+      case "meta": {
+        const name = a("name", "property", "http-equiv", "itemprop");
+        return oneLine(name ? `${name}: ${a("content")}` : a("charset", "content"));
+      }
+      case "link":
+        return oneLine([a("rel"), fileOf(a("href"))].filter(Boolean).join(": "));
+      case "script":
+        return oneLine(fileOf(a("src")) || a("type") || text);
+      case "style":
+        return oneLine(text);
+      case "img":
+      case "source":
+      case "video":
+      case "audio":
+        return oneLine(a("alt", "aria-label") || fileOf(a("src", "srcset")));
+      case "iframe":
+        return oneLine(a("title", "name", "src"));
+      case "input":
+      case "textarea":
+      case "select":
+        return oneLine([attr("type"), a("aria-label", "placeholder", "name")].filter(Boolean).join(": "));
+      default:
+        return oneLine(text) || oneLine(a("aria-label", "title", "alt", "role"));
+    }
+  }
   function treeRows(nodes, open, depth = 1, parent, out = []) {
     for (const n of nodes) {
-      out.push({ key: n.key, label: n.label, depth, hasKids: n.kids.length > 0, ...parent ? { parent } : {} });
+      out.push({ key: n.key, label: n.label, depth, hasKids: n.kids.length > 0, ...n.more ? { more: n.more } : {}, ...parent ? { parent } : {} });
       if (n.kids.length && open.has(n.key)) treeRows(n.kids, open, depth + 1, n.key, out);
     }
     return out;
@@ -98,6 +131,13 @@
       return el?.isConnected ? el : null;
     };
     const label = (el) => nodeLabel(el.tagName, el.id && typeof el.id === "string" ? el.id : void 0, Array.from(el.classList));
+    const more = (el) => {
+      let text = "";
+      const all = /^(a|button|label|summary|option|h[1-6]|p|li|td|th)$/i.test(el.tagName);
+      if (all && el.childElementCount < 20) text = (el.textContent ?? "").slice(0, 400);
+      else for (const n of Array.from(el.childNodes).slice(0, 50)) if (n.nodeType === 3) text += (n.textContent ?? "").slice(0, 400);
+      return nodeMore(el.tagName, (n) => el.getAttribute(n), text);
+    };
     const up = (el) => {
       const out = [];
       for (let c = el.parentElement; c; c = c.parentElement) out.unshift(id(c));
@@ -106,7 +146,7 @@
     const node = (el, open) => {
       const key = id(el);
       const kids = el.children.length ? open.has(key) ? Array.from(el.children).map((c) => node(c, open)) : [{ key: `${key}.…`, label: "", kids: [] }] : [];
-      return { key, label: label(el), kids };
+      return { key, label: label(el), more: more(el), kids };
     };
     const info = (el) => {
       const s = win.getComputedStyle(el);
@@ -199,7 +239,7 @@ ${[...rules, ...notes].join("\n")}
             list = /^[.#\w[\-:*]/.test(q) ? Array.from(doc.querySelectorAll(q)) : [];
           } catch {
           }
-          send({ t: "hits", q: want.q, hits: list.slice(0, HITS_MAX).map((el) => ({ key: id(el), label: label(el) })) });
+          send({ t: "hits", q: want.q, hits: list.slice(0, HITS_MAX).map((el) => ({ key: id(el), label: label(el), more: more(el) })) });
         }
         const open = new Set(want.open);
         send({ t: "rows", rows: doc.documentElement ? treeRows([node(doc.documentElement, open)], open) : [] });

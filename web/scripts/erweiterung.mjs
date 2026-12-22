@@ -13,7 +13,7 @@ const ziel = fileURLToPath(new URL('../../erweiterung/untersuchen/', import.meta
 export const MANIFEST = {
   manifest_version: 3,
   name: 'E-Sources Untersuchen',
-  version: '1.0.0',
+  version: '1.1.0',
   description: 'Zeigt im Untersuchen-Slot von E-Sources auch fremde Seiten. Nur im Portal, nur bei offenem Slot. Speichert nichts, sendet nichts ins Internet.',
   minimum_chrome_version: '120',
   icons: { 48: 'symbol.png', 128: 'symbol.png' },

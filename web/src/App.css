@@ -1936,10 +1936,27 @@ button.is-off:hover,
   display: flex;
   align-items: center;
   gap: 2px;
-  border-radius: 8px;
+  border-radius: 0;
 }
-.bm-item:hover {
-  background: rgba(var(--tint), 0.05);
+/* A466 (Enrico 22.12. 12:57): Der Hover umfasst das ganze Lesezeichen und ist eckig, nicht rund um den Text. */
+.bm-item:hover,
+.bm-item:has(.bm-open:focus-visible) {
+  background: rgba(var(--tint), 0.08);
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+.bm-item:has(.bm-open:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+:root:root:root .bm-item > button.bm-open:is(:hover, :active, :focus-visible):not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+  filter: none;
+  transform: none;
+}
+@media (forced-colors: active) {
+  .bm-item:is(:hover, :has(.bm-open:focus-visible)) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 .bm-grip {
   cursor: grab;
@@ -1962,7 +1979,7 @@ button.is-off:hover,
   border: 0;
   background: transparent;
   box-shadow: none;
-  padding: 4px 4px;
+  padding: 8px 6px;
   color: var(--text);
 }
 .bm-title,
@@ -12456,8 +12473,8 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 }
 
 /* V208 (F-37 Rest): Rad „Öffnen“ im Source-Editor mit Erklärung daneben */
-.bm-open { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0; }
-.bm-open .bm-hint { flex: 1 1 220px; margin: 0; }
+.bm-openform { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0; }
+.bm-openform .bm-hint { flex: 1 1 220px; margin: 0; }
 .bm-open__label { font-size: 12px; color: var(--muted); }
 
 /* V209 (F-64): Portal-Gruppen – Farbstreifen im Portal-Kopf, Zurücktreten, Ausgeblendet, Rad „Gruppe“, Verwaltung */
@@ -12551,7 +12568,30 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 .insp__row:hover { background: color-mix(in srgb, var(--devc, currentColor) 14%, transparent); }
 .insp__row.is-on { background: var(--devc-fill, rgba(255, 255, 255, 0.15)); font-weight: 700; }
 .insp__row:focus-visible { outline: 2px solid var(--devc, currentColor); outline-offset: -2px; }
-.insp__twisty { display: inline-block; width: 1em; text-align: center; }
+/* A466 (Enrico 13:07): Farben für Code – auf Schwarz alle mindestens 7 : 1; Kommentare zusätzlich schräg */
+.insp :is(.insp__src code, .insp__css dd) { color: #dfe9e2; }
+.insp .hl-tag { color: #f7a8d8; }
+.insp .hl-attr { color: #ffbf66; }
+.insp .hl-str { color: #7fe3a6; }
+.insp .hl-com { color: #a3b0a8; font-style: italic; }
+.insp .hl-key { color: #d3adff; }
+.insp .hl-num { color: #86cbff; }
+.insp .hl-prop { color: #84dcef; }
+.insp .hl-sel { color: #ffdc7a; }
+.insp .hl-fn { color: #b9c4ff; }
+.insp .hl-col { color: #ffc9a3; }
+.insp .hl-punc { color: #b4c2b9; }
+.insp .hl-dot { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 3px; vertical-align: -1px; border: 1px solid #ffffff; }
+/* A466: woran man das Element erkennt – ruhiger als sein Name */
+.insp__more { color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.insp__chosen { margin: 0 0 6px; }
+.insp__chosen p { margin: 0 0 4px; overflow-wrap: anywhere; }
+/* feste Höhe: Sonst rutscht der Baum nach dem ersten Klick unter dem Zeiger weg */
+.insp__chosen p:first-child { min-height: 2.7em; line-height: 1.35; }
+.insp__chosen button[aria-disabled] { opacity: 0.55; }
+.insp__name { flex: none; max-width: 85%; overflow: hidden; text-overflow: ellipsis; }
+.insp__row .insp__more { flex: 1 1 0; min-width: 0; }
+.insp__twisty { flex: none; display: inline-block; width: 1em; text-align: center; }
 .insp__hits button { all: unset; display: block; width: 100%; padding: 2px 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .insp__hits button:hover, .insp__hits button.is-on { background: color-mix(in srgb, var(--devc, currentColor) 18%, transparent); }
 .insp__hits button:focus-visible { outline: 2px solid var(--devc, currentColor); outline-offset: -2px; }
@@ -12613,7 +12653,9 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 .insp__new button { padding: 2px 8px; }
 .insp__steps { margin: 0 0 8px; padding-inline-start: 20px; }
 .insp__steps li { margin: 0 0 4px; overflow-wrap: anywhere; }
-.insp__marklbl.is-inside { bottom: auto; top: 100%; }
+.insp__marklbl.is-below { bottom: auto; top: 100%; }
+/* A466: füllt das Element das Portal, steht das Schild darin – darunter läge es auf dem Nachbarn oder außerhalb des Bildes */
+.insp__marklbl.is-in { bottom: auto; top: 0; left: 0; }
 /* beim Ausprobieren von Farben darf der Rahmen nichts einfärben */
 .insp__mark.is-edit { background: none; }
 .insp :is(.insp__tools, .insp__btns, .insp__new) button { border: 1px solid color-mix(in srgb, var(--devc, currentColor) 55%, transparent); border-radius: 0; }
@@ -12622,6 +12664,7 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
   .insp__field { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .insp__new { grid-template-columns: minmax(0, 1fr); }
   .insp__hint { display: none; }
+  .insp__chosen p:first-child { min-height: 4.05em; }
   .insp__title { font-size: var(--fs-aside); }
 }
 @media (prefers-reduced-motion: reduce) {

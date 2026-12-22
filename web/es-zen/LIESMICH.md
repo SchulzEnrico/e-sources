@@ -488,3 +488,9 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **375 (E-Sources):** Verschwindet ein Knopf durch seinen eigenen Klick, geht der Fokus im selben Schritt auf das, was ihn ersetzt (Lehre 355). Bei „</>“ landete er im Adressfeld, ein zweites Enter hätte die Seite neu geladen.
 - **376 (E-Sources):** Eine Markierung über einer Probe darf die Probe nicht verfälschen: Unter „Ändern“ hat der Rahmen keine Füllung.
 - **377:** Im Testbrowser im Container `locale='de-DE'` setzen und zuerst das Rad „Arbeitsweise dieses Desks“ auf „Sources“ stellen, sonst sind die Portale verborgen. Testseiten unter `http://fremd.localhost:<Port>` gelten als fremd, `127.0.0.1` und `localhost` als eigene (Umleitung).
+- **378 (E-Sources):** Verschwindet, worauf der Zeiger steht (Zeile im Baum, Treffer), kommt kein `mouseleave`. Alles, was am Zeiger hängt, beim Wechsel der Ansicht und beim Verlassen mit Tab selbst zurücksetzen.
+- **379 (E-Sources):** Eine Liste, in der zwanzigmal dasselbe steht („meta“, „script“), gilt als kaputt, auch wenn sie stimmt. Mit einer echten Seite prüfen, nicht nur mit einer Testseite mit fünf Elementen.
+- **380 (E-Sources):** Neue Klassennamen vorher in `App.css` suchen. `.bm-open` gab es seit V208 zweimal (Liste und Formular), die Lesezeichen standen deshalb gestaffelt in der Mitte.
+- **381 (E-Sources):** Hinweise über einer Liste, die sich beim Klicken ändern, bekommen eine feste Mindesthöhe, sonst rutscht die Liste unter dem Zeiger weg und der Doppelklick trifft eine andere Zeile.
+- **382:** Im Testbrowser keine `device_scale_factor` ungleich 1, wenn Klicks in fremde Rahmen gehören: Der Rahmen bekommt sie an falscher Stelle, „Element wählen“ schien kaputt.
+- **Code einfärben (E-Sources, A466):** `web/src/workspace/highlight.ts` liefert nur Text mit Sorte, nie HTML, und ändert kein Zeichen (Test). Farben `hl-…` in `App.css`, auf Schwarz mindestens 7 : 1. Es läuft im Slot, nicht in der Erweiterung.

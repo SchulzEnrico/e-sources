@@ -6,6 +6,8 @@
  * Tastatur: Baum nach WAI-ARIA, Kante mit Pfeil links/rechts, Esc schließt.
  */
 import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { type Tok, highlight, labelToks } from '../workspace/highlight';
 import * as I from '../workspace/inspect';
 import { type Change, type Edits, type ElInfo, type Ev, type Mark, EDIT_STYLES, INSPECT_V } from '../workspace/inspectAgent';
 import { type Link, docOf, linkDirect, linkExt } from '../workspace/inspectLink';
@@ -13,9 +15,28 @@ import { HERE } from '../workspace/inspectLinkNames';
 import { INSPECT_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { FIXED_TEXT } from '../workspace/terms';
+import { focusQuiet } from './Tooltip';
 import { useNoticeTimer } from './useNoticeTimer';
 
 type Frame = HTMLIFrameElement | null;
+
+/** Eingefärbter Code (A466) – immer als Text, Farben (#rrggbb) mit einem Farbfeld davor. */
+function Code({ toks }: { toks: readonly Tok[] }) {
+  return (
+    <>
+      {toks.map((x, i) =>
+        x.k ? (
+          <span key={i} className={`hl-${x.k}`}>
+            {x.k === 'col' && <i className="hl-dot" style={{ background: x.t }} aria-hidden="true" />}
+            {x.t}
+          </span>
+        ) : (
+          x.t
+        ),
+      )}
+    </>
+  );
+}
 /** `wait` = Verbindung läuft, `none` = fremde Seite ohne Antwort, `old` = Erweiterung passt nicht zu dieser Fassung */
 type State = 'wait' | 'ready' | 'none' | 'old';
 
@@ -33,7 +54,8 @@ function screenRect(f: HTMLIFrameElement, m: Mark) {
   const t = Math.max(fr.top, fr.top + m.y * s);
   const r = Math.min(fr.right, fr.left + (m.x + m.w) * s);
   const b = Math.min(fr.bottom, fr.top + (m.y + m.h) * s);
-  return r < l || b < t ? null : { left: l, top: t, width: r - l, height: b - t, w: Math.round(m.w), h: Math.round(m.h), label: m.label, inside: t - fr.top < 22 };
+  // Ohne Fläche (z. B. `meta` im Kopf der Seite) gibt es nichts zu umranden; der Slot sagt es in Worten
+  return r < l || b < t || (!m.w && !m.h) ? null : { left: l, top: t, width: r - l, height: b - t, w: Math.round(m.w), h: Math.round(m.h), label: m.label, at: I.markLabelAt(t - fr.top, fr.bottom - b) };
 }
 
 /** Ein Feld unter „Ändern“: Enter oder Verlassen übernimmt, Esc nimmt die Eingabe zurück. */
@@ -74,6 +96,7 @@ function EditField({ name, label, value, area, own, onSet }: { name: string; lab
 function EditNew({ what, onSet }: { what: string; onSet: (name: string, value: string) => void }) {
   const [n, setN] = useState('');
   const [v, setV] = useState('');
+  const first = useRef<HTMLInputElement>(null);
   return (
     <form
       className="insp__new"
@@ -83,9 +106,11 @@ function EditNew({ what, onSet }: { what: string; onSet: (name: string, value: s
         onSet(n, v);
         setN('');
         setV('');
+        // „Setzen“ sperrt sich danach selbst (Lehre 375)
+        first.current?.focus();
       }}
     >
-      <input type="text" value={n} onChange={(e) => setN(e.target.value)} placeholder={what} aria-label={what} spellCheck={false} autoCapitalize="off" autoComplete="off" />
+      <input ref={first} type="text" value={n} onChange={(e) => setN(e.target.value)} placeholder={what} aria-label={what} spellCheck={false} autoCapitalize="off" autoComplete="off" />
       <input type="text" value={v} onChange={(e) => setV(e.target.value)} placeholder={T.value} aria-label={T.valueOf(what)} spellCheck={false} autoCapitalize="off" autoComplete="off" />
       <button type="submit" disabled={!n.trim()}>{T.set}</button>
     </form>
@@ -116,9 +141,12 @@ export function Inspector(props: {
   const [link, setLink] = useState<Link | null>(null);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [sel, setSel] = useState<string | null>(null);
+  const [selName, setSelName] = useState('');
   const [focusKey, setFocusKey] = useState('');
+  /** Dorthin rollt der Baum, sobald er die Zeile zeigt */
+  const seek = useRef<string | null>(null);
   const [rows, setRows] = useState<I.InspectRow[]>([]);
-  const [found, setFound] = useState<{ q: string; hits: { key: string; label: string }[] }>({ q: '', hits: [] });
+  const [found, setFound] = useState<{ q: string; hits: { key: string; label: string; more?: string }[] }>({ q: '', hits: [] });
   const [el, setEl] = useState<ElInfo | null>(null);
   const [src, setSrc] = useState<{ text: string; cut: boolean }>({ text: '', cut: false });
   const [edits, setEdits] = useState<Edits>({ n: 0, css: '' });
@@ -142,13 +170,28 @@ export function Inspector(props: {
     noteT.arm(() => setNote(''), 2);
   };
 
+  // A466 (Lehre 375): Bevor der Inhalt wechselt, geht ein Fokus darin auf das Rad „Ansicht“ – sonst landet er im
+  // Adressfeld, und ein zweites Enter lädt die Seite neu
+  const toWheel = () => {
+    if (box.current?.querySelector('.insp__body')?.contains(document.activeElement)) focusQuiet(box.current.querySelector<HTMLElement>('.insp__head [role="slider"]'));
+  };
+  /** „Erneut versuchen“: Anleitung und Knopf bleiben stehen, bis eine Antwort da ist */
+  const again = useRef(false);
+  const retryNow = () => {
+    again.current = true;
+    noteT.stop();
+    setNote(T.trying);
+    setGen((g) => g + 1);
+  };
+
   const isDev = !!import.meta.env?.DEV;
   const preview = isDev ? I.previewUrl(props.url, Number(location.port) || 2910) : undefined;
 
-  const choose = useCallback((key: string, say?: string) => {
+  const choose = useCallback((key: string, say: string) => {
     setSel(key);
+    setSelName(say);
     setFocusKey(key);
-    if (say) setSaid(T.picked(say));
+    setSaid(T.picked(say));
   }, []);
   const view = useRef(props.view);
   view.current = props.view;
@@ -179,6 +222,7 @@ export function Inspector(props: {
         setPicking(false);
         setHover(null);
         setOpen((o) => new Set([...o, ...e.up]));
+        seek.current = e.key;
         choose(e.key, e.label);
         if (view.current === 'source' || view.current === 'console') props.onView('elements');
     }
@@ -210,7 +254,13 @@ export function Inspector(props: {
     };
   }, [props.pageKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    setState('wait');
+    const manual = again.current;
+    again.current = false;
+    if (!manual) {
+      toWheel();
+      setState('wait');
+      setNote('');
+    }
     setLink(null);
     setSel(null);
     setHover(null);
@@ -226,6 +276,8 @@ export function Inspector(props: {
       if (e.t !== 'ready') return up ? evRef.current(e) : undefined;
       up = true;
       if (!doc) extSeen = true;
+      toWheel();
+      setNote('');
       if (e.v !== INSPECT_V) return setState('old');
       setOpen(new Set(e.open));
       setFocusKey(e.root);
@@ -235,7 +287,11 @@ export function Inspector(props: {
     if (doc) live = doc.URL === 'about:blank' ? null : linkDirect(doc, on);
     else live = linkExt(f, on);
     setLink(live);
-    const t = window.setTimeout(() => !up && !doc && setState('none'), EXT_WAIT);
+    const t = window.setTimeout(() => {
+      if (up || doc) return;
+      setState('none');
+      if (manual) tell(T.tryFailed);
+    }, EXT_WAIT);
     return () => {
       window.clearTimeout(t);
       live?.close();
@@ -249,6 +305,12 @@ export function Inspector(props: {
   useEffect(() => {
     if (ready) link.send({ t: 'want', view: props.view, open: [...open], q, sel });
   }, [ready, link, props.view, openKey, q, sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A466: Mit dem Baum verschwindet auch die Zeile unter dem Zeiger, ohne dass sie „verlassen“ wird
+  useEffect(() => {
+    setHover(null);
+    // zurück im Baum: gewählte Zeile wieder zeigen
+    if (props.view === 'elements') seek.current = seek.current ?? sel;
+  }, [props.view]); // eslint-disable-line react-hooks/exhaustive-deps
   const markKey = hover ?? sel;
   useEffect(() => {
     if (ready && !picking) link.send({ t: 'mark', key: markKey });
@@ -286,13 +348,36 @@ export function Inspector(props: {
   // Hat die Seite die Zeile mit dem Fokus entfernt, bleibt der Baum trotzdem mit Tab erreichbar
   const tabKey = rows.some((r) => r.key === focusKey) ? focusKey : rows[0]?.key;
   const treeRef = useRef<HTMLUListElement>(null);
+  const takeHit = (h: { key: string; label: string }) => {
+    seek.current = h.key;
+    setHover(null);
+    send({ t: 'up', key: h.key });
+    flushSync(() => {
+      choose(h.key, h.label);
+      setQ('');
+    });
+    treeRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    const k = seek.current;
+    const row = k && treeRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(k)}"]`);
+    if (!row) return;
+    seek.current = null;
+    // Nach „Element wählen“ liegt der Fokus in der Seite – von dort holt ihn die Zeile, sonst bleibt er, wo er ist
+    const a = document.activeElement;
+    if (treeRef.current?.contains(a) || a === props.frame()) row.focus();
+    else row.scrollIntoView({ block: 'nearest' });
+  }, [rows, q, props.view]); // eslint-disable-line react-hooks/exhaustive-deps
   const onTreeKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      // zweites Enter nach einem Treffer: Er ist schon gewählt, der Fokus ist noch unterwegs
+      if (seek.current) return;
       const r = rows.find((x) => x.key === focusKey);
       if (r) choose(r.key, r.label);
       return;
     }
+    seek.current = null;
     const r = I.treeKey(rows, focusKey, e.key, open);
     if (!r) return;
     e.preventDefault();
@@ -326,6 +411,7 @@ export function Inspector(props: {
   // ---------------------------------------------------------------- Quelltext
   const MAX_LINES = 3000;
   const source = src.text;
+  const colored = useMemo(() => highlight(source), [source]);
   const lines = useMemo(() => I.sourceLines(source, srcQ, MAX_LINES), [source, srcQ]);
   const copy = (text: string, ok: string) => {
     try {
@@ -336,6 +422,16 @@ export function Inspector(props: {
     }
   };
   const change = (c: Change) => send({ t: 'change', change: c });
+
+  const go = (v: I.InspectView) => {
+    toWheel();
+    props.onView(v);
+  };
+  /** „Ändern …“ verschwindet mit der Ansicht „Stile“: Fokus gleich ins erste Feld */
+  const toEdit = () => {
+    flushSync(() => props.onView('edit'));
+    focusQuiet(box.current?.querySelector<HTMLElement>('.insp__field :is(input, textarea)') ?? null);
+  };
 
   // ---------------------------------------------------------------- Kante (Breite)
   const drag = useRef<{ x: number; w: number; total: number } | null>(null);
@@ -415,13 +511,15 @@ export function Inspector(props: {
             </p>
           </div>
         );
-      const retry = <button type="button" onClick={() => setGen((g) => g + 1)}>{T.retry}</button>;
+      const retry = <button type="button" onClick={retryNow}>{T.retry}</button>;
+      const tried = <p className={note ? 'insp__note' : 'sr-only'} role="status">{note}</p>;
       if (extSeen)
         return (
           <div className="insp__blocked" role="group" aria-label={T.silentHead}>
             <p><strong>{T.silentHead}</strong></p>
             <p>{T.silentWhy}</p>
             <p className="insp__btns">{retry}{own}</p>
+            {tried}
           </div>
         );
       return (
@@ -433,6 +531,7 @@ export function Inspector(props: {
           </ol>
           <p>{T.extSafe}</p>
           <p className="insp__btns">{retry}{own}</p>
+          {tried}
           <p className="insp__muted">{T.blockedOwn}</p>
         </div>
       );
@@ -450,20 +549,28 @@ export function Inspector(props: {
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.searchTree} />
             </label>
           </div>
-          {picking && <p className="insp__note" role="status">{T.pickOn}</p>}
+          <div className="insp__chosen">
+            <p className={picking ? 'insp__note' : 'insp__muted'} role="status">
+              {picking ? T.pickOn : !sel ? T.chooseHow : pageMark && pageMark.key === sel && !pageMark.w && !pageMark.h ? T.unseen(selName) : T.picked(selName)}
+            </p>
+            <p className="insp__btns">
+              <button type="button" aria-disabled={!sel || undefined} title={T.viewHints.styles} onClick={() => sel && go('styles')}>{T.views.styles}</button>
+              <button type="button" aria-disabled={!sel || undefined} title={T.viewHints.edit} onClick={() => sel && go('edit')}>{T.views.edit}</button>
+            </p>
+          </div>
           {shown ? (
             <ul className="insp__hits" aria-label={T.hits(shown.length)}>
               {shown.length === 0 && found.q === q && <li className="insp__muted">{T.noHits}</li>}
               {shown.map((h) => (
                 <li key={h.key}>
-                  <button type="button" className={sel === h.key ? 'is-on' : undefined} onClick={() => { choose(h.key, h.label); send({ t: 'up', key: h.key }); setQ(''); }} onMouseEnter={() => setHover(h.key)} onMouseLeave={() => setHover(null)}>
-                    {h.label}
+                  <button type="button" className={sel === h.key ? 'is-on' : undefined} onClick={() => takeHit(h)} onMouseEnter={() => setHover(h.key)} onMouseLeave={() => setHover(null)}>
+                    <Code toks={labelToks(h.label)} />{h.more && <span className="insp__more"> {h.more}</span>}
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <ul className="insp__tree" role="tree" aria-label={T.tree} ref={treeRef} onKeyDown={onTreeKey} onMouseLeave={() => setHover(null)}>
+            <ul className="insp__tree" role="tree" aria-label={T.tree} ref={treeRef} onKeyDown={onTreeKey} onMouseLeave={() => setHover(null)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHover(null)}>
               {rows.map((r) => (
                 <li
                   key={r.key}
@@ -476,14 +583,14 @@ export function Inspector(props: {
                   className={['insp__row', sel === r.key && 'is-on'].filter(Boolean).join(' ')}
                   style={{ paddingInlineStart: `${(r.depth - 1) * 12 + 4}px` }}
                   onMouseEnter={() => setHover(r.key)}
-                  onFocus={() => setFocusKey(r.key)}
+                  onFocus={() => !seek.current && setFocusKey(r.key)}
                   onClick={() => {
                     if (r.hasKids && sel === r.key) setOpen((o) => { const n = new Set(o); if (n.has(r.key)) n.delete(r.key); else n.add(r.key); return n; });
-                    choose(r.key);
+                    choose(r.key, r.label);
                   }}
                 >
                   <span className="insp__twisty" aria-hidden="true">{r.hasKids ? (open.has(r.key) ? '▾︎' : '▸︎') : ''}</span>
-                  {r.label}
+                  <span className="insp__name"><Code toks={labelToks(r.label)} /></span>{r.more && <span className="insp__more">{r.more}</span>}
                 </li>
               ))}
             </ul>
@@ -523,12 +630,12 @@ export function Inspector(props: {
           <dl className="insp__css">
             {style.rows.map((r) => (
               <div key={r.key}>
-                <dt>{r.key}</dt>
-                <dd>{r.value}</dd>
+                <dt className="hl-prop">{r.key}</dt>
+                <dd>{highlight(r.value, 'css-value').map((toks, i) => <Code key={i} toks={toks} />)}</dd>
               </div>
             ))}
           </dl>
-          <p className="insp__btns"><button type="button" onClick={() => props.onView('edit')}>{T.toEdit}</button></p>
+          <p className="insp__btns"><button type="button" onClick={toEdit}>{T.toEdit}</button></p>
         </div>
       );
     }
@@ -593,7 +700,7 @@ export function Inspector(props: {
           <p className="insp__muted">{srcQ.trim() ? T.hits(lines.length) : T.sourceNote}{!srcQ.trim() && (total > MAX_LINES || src.cut) ? ` ${T.cut(Math.min(total, MAX_LINES))}` : ''}</p>
           <ol className="insp__src" tabIndex={0} aria-label={T.source}>
             {lines.map((l) => (
-              <li key={l.n} value={l.n}><code>{l.text || ' '}</code></li>
+              <li key={l.n} value={l.n}><code>{l.text ? <Code toks={colored[l.n - 1] ?? [{ t: l.text }]} /> : ' '}</code></li>
             ))}
           </ol>
         </>
@@ -650,7 +757,7 @@ export function Inspector(props: {
       <span className="sr-only" role="status" aria-live="polite">{said}</span>
       {mark && (
         <div className={props.view === 'edit' ? 'insp__mark is-edit' : 'insp__mark'} aria-hidden="true" style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}>
-          <span className={mark.inside ? 'insp__marklbl is-inside' : 'insp__marklbl'}>{mark.label} · {mark.w} × {mark.h}</span>
+          <span className={`insp__marklbl is-${mark.at}`}>{mark.label} · {mark.w} × {mark.h}</span>
         </div>
       )}
     </aside>

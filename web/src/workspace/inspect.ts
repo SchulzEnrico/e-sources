@@ -10,6 +10,11 @@ export const INSPECT_VIEWS = ['elements', 'styles', 'edit', 'source', 'console']
 export type InspectView = (typeof INSPECT_VIEWS)[number];
 export const isInspectView = (v: unknown): v is InspectView => typeof v === 'string' && (INSPECT_VIEWS as readonly string[]).includes(v);
 
+/** Wo das Schild der Markierung steht (A466): über dem Element, sonst darunter, sonst darin – immer im Portal. */
+export function markLabelAt(above: number, below: number): 'above' | 'below' | 'in' {
+  return above >= 22 ? 'above' : below >= 22 ? 'below' : 'in';
+}
+
 /** Breite des Slots als Anteil am Portal (Kante ziehbar, U2). */
 export const INSPECT_W = { min: 0.25, max: 0.7, start: 0.4, step: 0.05 } as const;
 export function clampInspectW(w: unknown): number {
@@ -65,13 +70,53 @@ export function nodeLabel(tag: string, id?: string, classes?: readonly string[])
   return `${tag.toLowerCase()}${id ? `#${id}` : ''}${cls.slice(0, 3).map((c) => `.${c}`).join('')}${more}`;
 }
 
-export type InspectNode = { key: string; label: string; kids: InspectNode[] };
-export type InspectRow = { key: string; label: string; depth: number; hasKids: boolean; parent?: string };
+/** `more` (A466): woran man das Element erkennt – sein Text oder die wichtigste Angabe */
+export type InspectNode = { key: string; label: string; more?: string; kids: InspectNode[] };
+export type InspectRow = { key: string; label: string; more?: string; depth: number; hasKids: boolean; parent?: string };
+
+const oneLine = (s: string | null | undefined, max = 60) => {
+  const t = (s ?? '').replace(/\s+/g, ' ').trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+};
+const fileOf = (u: string) => (u.startsWith('data:') ? '' : u.split(/[?#]/)[0].replace(/\/+$/, '').split('/').pop() || u);
+
+/**
+ * A466 (Enrico 22.12. 13:04): „meta“ und „script“ standen zwanzigmal gleich untereinander. Woran man ein Element erkennt:
+ * sein Text, sonst seine wichtigste Angabe. Eingaben (Werte von Feldern) stehen nie dabei.
+ */
+export function nodeMore(tag: string, attr: (name: string) => string | null, text: string): string {
+  const a = (...names: string[]) => names.map(attr).find((x) => !!x?.trim()) ?? '';
+  switch (tag.toLowerCase()) {
+    case 'meta': {
+      const name = a('name', 'property', 'http-equiv', 'itemprop');
+      return oneLine(name ? `${name}: ${a('content')}` : a('charset', 'content'));
+    }
+    case 'link':
+      return oneLine([a('rel'), fileOf(a('href'))].filter(Boolean).join(': '));
+    case 'script':
+      return oneLine(fileOf(a('src')) || a('type') || text);
+    case 'style':
+      return oneLine(text);
+    case 'img':
+    case 'source':
+    case 'video':
+    case 'audio':
+      return oneLine(a('alt', 'aria-label') || fileOf(a('src', 'srcset')));
+    case 'iframe':
+      return oneLine(a('title', 'name', 'src'));
+    case 'input':
+    case 'textarea':
+    case 'select':
+      return oneLine([attr('type'), a('aria-label', 'placeholder', 'name')].filter(Boolean).join(': '));
+    default:
+      return oneLine(text) || oneLine(a('aria-label', 'title', 'alt', 'role'));
+  }
+}
 
 /** Sichtbare Zeilen des Baums (aufgeklappte Knoten zeigen ihre Kinder). */
 export function treeRows(nodes: readonly InspectNode[], open: ReadonlySet<string>, depth = 1, parent?: string, out: InspectRow[] = []): InspectRow[] {
   for (const n of nodes) {
-    out.push({ key: n.key, label: n.label, depth, hasKids: n.kids.length > 0, ...(parent ? { parent } : {}) });
+    out.push({ key: n.key, label: n.label, depth, hasKids: n.kids.length > 0, ...(n.more ? { more: n.more } : {}), ...(parent ? { parent } : {}) });
     if (n.kids.length && open.has(n.key)) treeRows(n.kids, open, depth + 1, n.key, out);
   }
   return out;

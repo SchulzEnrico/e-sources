@@ -49,8 +49,30 @@ export type DevDevice = (typeof DEV_DEVICES)[number];
 
 export const devDeviceOf = (id?: string): DevDevice | undefined => DEV_DEVICES.find((d) => d.id === id);
 
+/**
+ * A468 (Enrico 22.12. 14:22 „für die Akzentfarbe, da geht Grün nicht immer“): Akzentfarben des Entwickler-Modus. Alle hell genug
+ * für Schwarz: Schrift mindestens 7 : 1, Nebenschrift (78 %) mindestens 4,5 : 1 (Test a468). Namen in DEV_TEXT.colors.
+ */
+export const DEV_COLORS = [
+  { id: 'green', hex: '#3ee07a' },
+  { id: 'white', hex: '#e6e6e6' },
+  { id: 'amber', hex: '#ffb02e' },
+  { id: 'cyan', hex: '#3fd0f5' },
+  { id: 'magenta', hex: '#ff6ad5' },
+] as const;
+export type DevColor = (typeof DEV_COLORS)[number]['id'];
+export const isDevColor = (v: unknown): v is DevColor => DEV_COLORS.some((c) => c.id === v);
+/** Ohne eigene Wahl: Grün, auf einem Desk im Design „Terminal“ Weiß (steht ebenso im Stylesheet bei --devc) */
+export const devColorAuto = (theme: string): DevColor => (theme === 'terminal' ? 'white' : 'green');
+/** Variablen für das Portal; ohne eigene Wahl leer, dann gilt das Stylesheet. */
+export function devColorVars(id?: string): Record<string, string> {
+  const c = DEV_COLORS.find((x) => x.id === id);
+  if (!c) return {};
+  return { '--devc': c.hex, '--devc-rgb': [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16)).join(', ') };
+}
+
 /** Gültige gespeicherte Einstellung? Unbekanntes fällt weg; leer = undefined. */
-export function parseDevView(v: unknown): { device?: string; turned?: boolean; scale?: number; grid?: boolean; inspect?: InspectView; inspectW?: number } | undefined {
+export function parseDevView(v: unknown): { device?: string; turned?: boolean; scale?: number; grid?: boolean; inspect?: InspectView; inspectW?: number; color?: DevColor } | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const o = v as Record<string, unknown>;
   const device = typeof o.device === 'string' && devDeviceOf(o.device) ? o.device : undefined;
@@ -61,7 +83,7 @@ export function parseDevView(v: unknown): { device?: string; turned?: boolean; s
   const inspect = isInspectView(o.inspect) ? o.inspect : undefined;
   const w = typeof o.inspectW === 'number' ? clampInspectW(o.inspectW) : undefined;
   const inspectW = w !== undefined && w !== INSPECT_W.start ? w : undefined;
-  const out = { ...(device ? { device } : {}), ...(turned ? { turned } : {}), ...(scale ? { scale } : {}), ...(grid ? { grid } : {}), ...(inspect ? { inspect } : {}), ...(inspectW ? { inspectW } : {}) };
+  const out = { ...(device ? { device } : {}), ...(turned ? { turned } : {}), ...(scale ? { scale } : {}), ...(grid ? { grid } : {}), ...(inspect ? { inspect } : {}), ...(inspectW ? { inspectW } : {}), ...(isDevColor(o.color) ? { color: o.color } : {}) };
   return Object.keys(out).length ? out : undefined;
 }
 

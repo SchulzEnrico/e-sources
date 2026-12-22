@@ -984,7 +984,7 @@ export const RULER_TEXT = {
 
 export const DEV_TEXT = {
   on: 'Entwickler-Modus',
-  menuHint: 'Werkbank für Entwickler: Terminal-Look, eigene Leiste mit Gerät, Drehen, Zoom-Test, Maßen der Seite und Lineal. Zoom und „Breite halten“ ruhen solange (kommen beim Ausschalten zurück).',
+  menuHint: 'Werkbank für Entwickler: Terminal-Look, eigene Leiste mit Gerät, Drehen, Zoom-Test, Farbe, Maßen der Seite und Lineal. Zoom und „Breite halten“ ruhen solange (kommen beim Ausschalten zurück).',
   size: (w: number, h: number) => `${w} × ${h} px`,
   zoomed: (zoom: number, w: number, h: number) => `${zoom} % · im Slot ${w} × ${h} px`,
   title: 'So groß ist die Seite in CSS-Pixeln – danach richten sich ihre Media Queries. Dahinter die Geräteklasse.',
@@ -1006,6 +1006,17 @@ export const DEV_TEXT = {
   turnOff: 'Drehen geht nur mit einem gewählten Gerät',
   scale: 'Zoom-Test',
   scaleTitle: 'Zoom-Test wie Browser-Zoom: Bei 200 % oder 400 % sieht die Seite nur die Hälfte bzw. ein Viertel der Breite. Gute Seiten bleiben bei 400 % ohne seitliches Scrollen bedienbar (Barrierefreiheit, WCAG „Reflow“).',
+  // A468 (Enrico 22.12. 14:22): Akzentfarbe je Portal
+  color: 'Farbe',
+  colorWheel: 'Akzentfarbe im Entwickler-Modus',
+  colors: { green: 'Grün', white: 'Weiß', amber: 'Bernstein', cyan: 'Cyan', magenta: 'Magenta' } as Record<'green' | 'white' | 'amber' | 'cyan' | 'magenta', string>,
+  colorHints: {
+    green: 'Schrift, Rahmen, Raster und Markierung in Grün',
+    white: 'Schrift, Rahmen, Raster und Markierung in Weiß, neutral zu jeder Seite',
+    amber: 'Schrift, Rahmen, Raster und Markierung in Bernstein, gut auf blauen und grünen Seiten',
+    cyan: 'Schrift, Rahmen, Raster und Markierung in Cyan, gut auf roten und orangen Seiten',
+    magenta: 'Schrift, Rahmen, Raster und Markierung in Magenta, fällt auf fast jeder Seite auf',
+  } as Record<'green' | 'white' | 'amber' | 'cyan' | 'magenta', string>,
   ruler: 'Lineal',
   rulerTitle: 'Lineal in diesem Portal zeigen oder ausblenden',
   endTitle: 'Entwickler-Modus ausschalten – Zoom und Design wie vorher',

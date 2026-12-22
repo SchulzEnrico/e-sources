@@ -906,13 +906,14 @@ export function toggleDevPanel(ws: Workspace, id: string): Workspace {
       const keep = { ...(zoom !== undefined ? { zoom } : {}), ...(fit !== undefined ? { fit } : {}) };
       return { ...rest, dev: true, ...(zoom !== undefined || fit !== undefined ? { devKeep: keep } : {}) };
     }
-    const { dev: _drop, devKeep, devView: _view, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
-    return { ...rest, ...(devKeep?.zoom !== undefined && rest.zoom === undefined ? { zoom: devKeep.zoom } : {}), ...(devKeep?.fit !== undefined && rest.fit === undefined ? { fit: devKeep.fit } : {}) };
+    const { dev: _drop, devKeep, devView, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+    // A468: Die eigene Akzentfarbe bleibt für das nächste Einschalten
+    return { ...rest, ...(devView?.color ? { devView: { color: devView.color } } : {}), ...(devKeep?.zoom !== undefined && rest.zoom === undefined ? { zoom: devKeep.zoom } : {}), ...(devKeep?.fit !== undefined && rest.fit === undefined ? { fit: devKeep.fit } : {}) };
   });
 }
 
 /** F-200 Stufe 2: Gerät, Drehen oder Zoom-Test der Entwickler-Leiste ändern (nur im Entwickler-Modus). */
-export function setDevView(ws: Workspace, id: string, change: { device?: string | null; turned?: boolean; scale?: number; grid?: boolean; inspect?: DevView['inspect'] | null; inspectW?: number }): Workspace {
+export function setDevView(ws: Workspace, id: string, change: { device?: string | null; turned?: boolean; scale?: number; grid?: boolean; inspect?: DevView['inspect'] | null; inspectW?: number; color?: DevView['color'] | null }): Workspace {
   return mapPanel(ws, id, (p) => {
     if (!p.dev) return p;
     const cur = p.devView ?? {};
@@ -925,6 +926,8 @@ export function setDevView(ws: Workspace, id: string, change: { device?: string 
       // V210: null schließt den Untersuchen-Slot
       inspect: change.inspect === null ? undefined : (change.inspect ?? cur.inspect),
       inspectW: change.inspectW ?? cur.inspectW,
+      // A468: null = wieder von selbst (Grün bzw. Weiß)
+      color: change.color === null ? undefined : (change.color ?? cur.color),
     });
     const { devView: _old, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
     return next ? { ...rest, devView: next } : rest;

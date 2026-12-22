@@ -5575,7 +5575,7 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 .greeting__title { text-wrap: balance; }
 
 /* ---------- F-200 Stufe 2: Entwickler-Modus – Terminal-Look je Portal, unabhängig vom Design des Desks.
-   Akzent nur Grün oder Weiß: Grün als Standard; ist der Desk selbst „Terminal“, wird das Portal weiß (hell),
+   Akzent ab Werk Grün oder Weiß, seit A468 je Portal wählbar (`devColorVars` setzt --devc am Portal): Grün als Standard; ist der Desk selbst „Terminal“, wird das Portal weiß (hell),
    damit man es vom Rest unterscheidet. Regeln mit :root .win.win--dev, damit sie die Retro-Designs schlagen. */
 :root .inspwin,
 :root .win.win--dev {
@@ -5587,6 +5587,7 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
   --text: var(--devc);
   --strong: var(--devc);
   --muted: color-mix(in srgb, var(--devc) 78%, #000000);
+  --faded: var(--muted); /* A468: schlafende Tabs standen sonst im Grau des Desks auf Schwarz (2,4 : 1) */
   --accent-rgb: var(--devc-rgb);
   --tint: var(--devc-rgb);
   --name-accent: var(--devc);
@@ -5667,6 +5668,25 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 :root .win.win--dev .win__body {
   background: #000 repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px);
 }
+/* A468: Die Knöpfe im Kopf und die Stack-Leiste nahmen die Flächen des Desks (hell: Weiß mit grüner Schrift, 1,5 : 1). Vierfache
+   Klasse, damit die Regeln der Designs samt :hover und :active nicht mehr davor liegen. */
+:root .win.win--dev.win--dev.win--dev.win--dev .win__bar button {
+  background: #000;
+  color: var(--devc);
+  border: 1px solid color-mix(in srgb, var(--devc) 45%, transparent);
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+:root .win.win--dev.win--dev.win--dev.win--dev .win__bar button:is(:hover:not(:disabled), :focus-visible, [aria-pressed='true'], [aria-expanded='true']) { background: var(--devc-fill); border-color: var(--devc); }
+:root .win.win--dev.win--dev .stack__inner { background: #000; }
+:root .win.win--dev.win--dev :is(.stack__step, .stack__count, .stack__label) { color: var(--devc); }
+:root .win.win--dev.win--dev.win--dev .stack__step { background: #000; border: 1px solid transparent; border-radius: 0; box-shadow: none; }
+:root .win.win--dev.win--dev.win--dev .stack__step:is(:hover, :focus-visible) { background: var(--devc-fill); border-color: var(--devc); }
+/* Retro-Designs geben dem Namen eine eigene helle Fläche */
+:root .win.win--dev.win--dev :is(.win__name, .win__area) { background: none; color: var(--devc); border-color: transparent; text-shadow: none; }
+:root .win.win--dev.win--dev .stack__row > .stack__item { background: #000; color: var(--devc); border-radius: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--devc) 45%, transparent); }
+:root .win.win--dev.win--dev .stack__row > :is(.stack__item--on, .stack__item:hover) { background: var(--devc-fill); box-shadow: inset 0 0 0 1px var(--devc); }
 /* Leiste des Entwickler-Modus */
 .devbar {
   display: flex;
@@ -5683,6 +5703,8 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 .devbar__field { display: inline-flex; align-items: center; gap: 6px; }
 .devbar__field select { font-size: 12px; padding: 2px 6px; max-width: min(34ch, 100%); }
 .devbar__field { min-width: 0; max-width: 100%; }
+.devbar__dot { display: inline-block; width: 10px; height: 10px; border: 1px solid #000; border-radius: 50%; }
+@media (forced-colors: active) { .devbar__dot { forced-color-adjust: none; } }
 .devbar__scales { display: inline-flex; align-items: center; gap: 0; margin: 0; padding: 0; border: 0; }
 .devbar__scales legend { float: left; margin-right: 6px; padding: 0; }
 .devbar__scale { position: relative; cursor: pointer; }
@@ -5731,12 +5753,15 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
   position: absolute;
   pointer-events: none;
   z-index: 2;
+  /* A468: neben jeder kräftigen Linie eine dunkle Haarlinie – auf hellen Seiten ist sonst keine der hellen Farben zu sehen */
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--devc, #3ee07a) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--devc, #3ee07a) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, transparent 1px, rgba(0, 0, 0, 0.3) 1px, rgba(0, 0, 0, 0.3) 2px, transparent 2px),
+    linear-gradient(to bottom, transparent 1px, rgba(0, 0, 0, 0.3) 1px, rgba(0, 0, 0, 0.3) 2px, transparent 2px),
+    linear-gradient(to right, color-mix(in srgb, var(--devc, #3ee07a) 80%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--devc, #3ee07a) 80%, transparent) 1px, transparent 1px),
     linear-gradient(to right, color-mix(in srgb, var(--devc, #3ee07a) 22%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--devc, #3ee07a) 22%, transparent) 1px, transparent 1px);
-  background-size: var(--grid-major) var(--grid-major), var(--grid-major) var(--grid-major), var(--grid) var(--grid), var(--grid) var(--grid);
+  background-size: var(--grid-major) var(--grid-major), var(--grid-major) var(--grid-major), var(--grid-major) var(--grid-major), var(--grid-major) var(--grid-major), var(--grid) var(--grid), var(--grid) var(--grid);
 }
 @media (forced-colors: active) {
   .devgrid { forced-color-adjust: none; }
@@ -12656,6 +12681,8 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
   pointer-events: none;
   outline: 2px solid var(--devc, #3ee07a);
   background: color-mix(in srgb, var(--devc, #3ee07a) 14%, transparent);
+  /* A468: dunkler Saum innen und außen, damit der Rahmen auf hellen Seiten in jeder Farbe zu sehen ist */
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
 }
 .insp__marklbl {
   position: absolute;

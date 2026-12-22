@@ -98,6 +98,8 @@ export interface DevView {
   inspect?: 'elements' | 'styles' | 'edit' | 'source' | 'console';
   /** V210: Breite des Untersuchen-Slots als Anteil am Portal (0,25–0,7); fehlt = 0,4. */
   inspectW?: number;
+  /** A468: eigene Akzentfarbe (`DEV_COLORS`); fehlt = Grün, im Design „Terminal“ Weiß. Bleibt beim Ausschalten erhalten. */
+  color?: 'green' | 'white' | 'amber' | 'cyan' | 'magenta';
 }
 
 /** F-116: Space – Lebensbereich mit Name und Farbe. */

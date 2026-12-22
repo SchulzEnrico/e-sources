@@ -184,7 +184,7 @@ export type Action =
   /** A467 (F-200): Untersuchen einschalten bzw. den Ort wechseln; `beside` = im eigenen Slot neben dem Portal */
   | { type: 'inspectOpen'; id: string; setup: ScreenSetup; beside: boolean }
   | { type: 'inspectPlace'; id: string; setup: ScreenSetup; beside: boolean }
-  | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number; grid?: boolean; inspect?: DevView['inspect'] | null; inspectW?: number }
+  | { type: 'devView'; id: string; device?: string | null; turned?: boolean; scale?: number; grid?: boolean; inspect?: DevView['inspect'] | null; inspectW?: number; color?: DevView['color'] | null }
   /** F-06: Portale pausieren. */
   | { type: 'pause'; minutes: number }
   /** V209 (F-64): Portal-Gruppen je Desk */
@@ -1459,7 +1459,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'devPanel':
       return W.toggleDevPanel(ws, a.id);
     case 'devView':
-      return W.setDevView(ws, a.id, { device: a.device, turned: a.turned, scale: a.scale, grid: a.grid, inspect: a.inspect, inspectW: a.inspectW });
+      return W.setDevView(ws, a.id, { device: a.device, turned: a.turned, scale: a.scale, grid: a.grid, inspect: a.inspect, inspectW: a.inspectW, color: a.color });
     case 'inspectOpen': {
       const on = W.setDevView(ws, a.id, { inspect: ws.panels.find((p) => p.id === a.id)?.devView?.inspect ?? 'elements' });
       return a.beside ? (IP.openBeside(on, a.setup, a.id) ?? on) : on;

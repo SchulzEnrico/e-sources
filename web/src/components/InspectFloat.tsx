@@ -3,8 +3,9 @@
  * in der Größe änderbar (Maus und Pfeiltasten) wie das Fenster mit ES-zen. Die Main Stage bleibt frei (`floatRect`).
  * NF-03: nicht-modaler Dialog, X oben links, Esc schließt.
  */
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { FLOAT_MIN, type InspectPrefs, type Rect, floatRect } from '../workspace/inspectPlace';
+import { devColorVars } from '../workspace/dev';
 import { INSPECT_TEXT as T } from '../workspace/terms';
 import type { PanelMeta } from '../workspace/types';
 import { Icon } from './Icon';
@@ -104,7 +105,7 @@ export function InspectFloat({ rect: r, tabs, front, onFront, onCloseTab, onClos
   return (
     <section
       className={busy ? 'inspwin is-busy' : 'inspwin'}
-      style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+      style={{ left: r.x, top: r.y, width: r.w, height: r.h, ...devColorVars(tabs.find((m) => m.id === front)?.devView?.color) } as CSSProperties}
       role="dialog"
       aria-label={T.window}
       onKeyDown={(e) => {

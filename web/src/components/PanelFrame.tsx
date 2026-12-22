@@ -6,7 +6,7 @@ import { INSPECT_TEXT } from '../workspace/terms';
 import { dropSource, publishSource } from '../workspace/inspectSource';
 import { askFeedback } from './FeedbackQuick';
 import { FEEDBACK_TEXT } from '../workspace/terms';
-import { devFrame, devGridStep, devSizeOf } from '../workspace/dev';
+import { devColorVars, devFrame, devGridStep, devSizeOf } from '../workspace/dev';
 import { flash } from '../workspace/flash';
 import { TOUR_EVENT } from '../workspace/tour';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
@@ -30,7 +30,7 @@ import { PORTAL_HEAD_TEXT as H } from '../workspace/terms';
 import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT } from '../workspace/terms';
 import { looksLikeAddress } from '../workspace/websearch';
 import type { ShownTint } from '../workspace/tint';
-import { inkOn, rgbOf } from '../workspace/look';
+import { inkOn, lookOf, rgbOf } from '../workspace/look';
 import { Icon } from './Icon';
 import { StagePanel } from './StagePanel';
 import { PortalDoc, PortalNote, PortalPick, PortalProject, PortalSheet, carryPortalMsg } from './PortalShow';
@@ -749,6 +749,8 @@ export function PanelFrame(p: Props) {
   // A467 (F-200): Dieser Reiter untersucht ein anderes Portal – Aussehen wie der Entwickler-Modus, ohne Adresse und Zoom
   const showsInsp = !url && !!tab.inspect;
   const devLook = !!p.panel.dev || showsInsp;
+  // A468: eigene Akzentfarbe; der Untersuchen-Slot trägt die des untersuchten Portals
+  const devColor = devLook ? (showsInsp ? p.ws.panels.find((x) => x.id === tab.inspect) : p.panel)?.devView?.color : undefined;
   // Untersucht jemand dieses Portal, bekommt der Slot hier Rahmen und Adresse
   const inspOn = !!p.panel.dev && !!p.panel.devView?.inspect;
   const inspKey = `${tab.id}#${url}#${reloads[tab.id] ?? 0}#${p.asleep ? 1 : 0}`;
@@ -998,6 +1000,7 @@ export function PanelFrame(p: Props) {
       style={
         {
           '--load': loadColor(load),
+          ...devColorVars(devColor),
           // F-162: eigene Farben gelten nur in diesem Portal
           ...(!devLook && p.tint?.frame ? { '--frame': p.tint.frame } : {}),
           ...(!devLook && p.tint?.accent ? (p.tintVars?.(p.tint.accent) ?? { '--accent-rgb': rgbOf(p.tint.accent).join(', '), '--on-accent': inkOn(p.tint.accent) }) : {}),
@@ -1625,10 +1628,11 @@ export function PanelFrame(p: Props) {
             url={url && /^https?:/i.test(url) ? url : undefined}
             hasPage={!!url}
             ruler={rulerShown(p.ws, p.panel)}
+            theme={lookOf(p.ws, p.panel.win ?? '').theme}
             onView={(change) => {
               p.dispatch({ type: 'devView', id: p.panel.id, ...change });
               // Wunsch Enrico (V53): Gerät gewählt oder gedreht → Slot wächst auf das Seitenverhältnis des Geräts
-              if (change.scale !== undefined || p.maximized) return;
+              if (change.scale !== undefined || change.color !== undefined || p.maximized) return;
               const cur = p.panel.devView ?? {};
               const next = change.device === null ? undefined : devSizeOf({ device: change.device ?? cur.device, turned: change.device !== undefined ? false : (change.turned ?? cur.turned) });
               const sec = body.current?.closest('section');

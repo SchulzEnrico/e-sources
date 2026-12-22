@@ -3584,8 +3584,8 @@ describe('V54: Untersuchen erklären (F-200 e) und Tour „Entwickler-Modus“',
   });
   it('Tour „Entwickler-Modus“: Leiste von Gerät bis Werkzeuge, Untersuchen als vorletzter Schritt, eigener Merker', () => {
     const ids = Tour.TOURS.dev.map((s) => s.id);
-    expect(ids).toEqual(['intro', 'device', 'turn', 'scale', 'size', 'end', 'inspect', 'again']);
-    expect(Tour.TOURS.dev[6].text).toContain('Untersuchen');
+    expect(ids).toEqual(['intro', 'device', 'turn', 'scale', 'color', 'size', 'end', 'inspect', 'again']);
+    expect(Tour.TOURS.dev[7].text).toContain('Untersuchen');
     expect(Tour.TOUR_KEY.dev).toBe('esource.tour.dev.v1');
     expect(H.helpById('tourDev')?.run).toBe('tourDev');
   });

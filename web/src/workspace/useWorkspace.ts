@@ -13,7 +13,7 @@ import { openInNewSlot } from './send';
 import { useEffect, useReducer, useRef } from 'react';
 import * as LU from './layoutUndo';
 import type { Lines, Orientation, ScreenClassId, ScreenSetup } from './screen';
-import { WORKSPACE_KEY, fromOldWriter, keepNewTabFields, loadWorkspace, newerStored, noteKnown, parseWorkspace, saveWorkspace } from './storage';
+import { WORKSPACE_KEY, fromOldWriter, keepNewTabFields, loadWorkspace, newerStored, noteKnown, parseWorkspace, saveWorkspace, writerRev } from './storage';
 import * as PL from './pruefliste';
 import { PROBE } from './probe';
 import { type Profile, setProfile } from './profile';
@@ -1714,7 +1714,7 @@ export function useWorkspace() {
         const got = parseWorkspace(JSON.parse(cur));
         if (!got) return;
         // V348: Stand einer älteren Fassung – Tab-Inhalte, die sie nicht kennt, hier behalten (ohne zurückzuschreiben)
-        const next = fromOldWriter(cur) ? keepNewTabFields(wsRef.current, got) : got;
+        const next = fromOldWriter(cur) ? keepNewTabFields(wsRef.current, got, writerRev(cur)) : got;
         noteKnown(cur);
         remote.current = next;
         raw({ type: 'remote', ws: next });
@@ -1736,7 +1736,7 @@ export function useWorkspace() {
         if (!got) return;
         // V348 (Regel „Ein älteres Fenster löscht nichts, was es nicht kennt“): Tab-Inhalte behalten, ohne zurückzuschreiben
         const old = fromOldWriter(e.newValue);
-        const next = old ? keepNewTabFields(wsRef.current, got) : got;
+        const next = old ? keepNewTabFields(wsRef.current, got, writerRev(e.newValue)) : got;
         if (old && next !== got) console.warn('E-Sources: Ein Fenster mit älterem Stand schreibt mit – bitte dort neu laden (⌘+Umschalt+R).');
         noteKnown(e.newValue);
         remote.current = next;

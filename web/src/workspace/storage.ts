@@ -19,7 +19,7 @@ import { parseDecisions } from './decisions';
 import { cleanGpmRefs } from './gpm';
 import { parseFormTemplates } from './formKit';
 import { parseLayoutTemplates } from './layoutRules';
-import type { Arrangement, Bookmark, BookmarkOrigin, Category, Closed, DeskNotes, OriginVia, Named, PanelMeta, Tab, Workspace } from './types';
+import type { Arrangement, Bookmark, BookmarkOrigin, Category, Closed, DeskNotes, DevView, OriginVia, Named, PanelMeta, Tab, Workspace } from './types';
 import { cleanProjectRefs, cleanRefs, parseFocusViews, parsePadDesks, parsePads, parsePersons, parseProjects, personsFromDelegated } from './noteObjects';
 import { parseDeskLooks, parseLook } from './look';
 import { parseTint } from './tint';
@@ -708,26 +708,40 @@ export function onlyDeviceChanged(prevJson: string, ws: Workspace): boolean {
 /**
  * V348 (Regel „Ein älteres Fenster löscht nichts, was es nicht kennt“, Befund Enrico 09.12. 08:32 – Ordner-Tab sprang
  * sofort zurück, weil ein Fenster mit älterem Stand jede Änderung ohne das neue Tab-Feld zurückschrieb):
- * Jeder Speicherstand dieser Fassung trägt oben die Kennung `_w`. Fehlt sie, kommt der Stand von einer älteren Fassung.
+ * Jeder Speicherstand trägt oben die Kennung `_w` mit dem Stand der schreibenden Fassung. Fehlt sie, ist er älter als V348.
+ * A470 (Befund beim Online-Prüfen: Farbe und Reiter „Untersuchen“ verschwanden nach 0,4 s): Die Kennung war immer 1, ein
+ * Fenster von V348 bis A469 galt darum als aktuell. **Kommt ein Feld an Tab oder `devView` dazu: `WRITER_REV` um 1 erhöhen
+ * und das Feld unten mit diesem Stand eintragen** (`TAB_SINCE`, `VIEW_SINCE`; ohne Eintrag baut TypeScript nicht).
  */
 export const WRITER_MARK = '_w';
-export const stampWs = (ws: Workspace): string => JSON.stringify({ ...ws, [WRITER_MARK]: 1 });
-/** Kommt dieser gespeicherte Stand von einer älteren Fassung (ohne Kennung)? */
-export function fromOldWriter(raw: string | null): boolean {
+export const WRITER_REV = 2;
+export const stampWs = (ws: Workspace): string => JSON.stringify({ ...ws, [WRITER_MARK]: WRITER_REV });
+/** Stand der Fassung, die das geschrieben hat: 0 = vor V348 (ohne Kennung), 1 = V348 bis A469; unlesbar = wie diese. */
+export function writerRev(raw: string | null): number {
   try {
     const v: unknown = raw ? JSON.parse(raw) : null;
-    return isObj(v) && !(WRITER_MARK in v);
+    if (!isObj(v)) return WRITER_REV;
+    const w = v[WRITER_MARK];
+    return typeof w === 'number' ? w : 0;
   } catch {
-    return false;
+    return WRITER_REV;
   }
 }
+/** Kommt dieser gespeicherte Stand von einer älteren Fassung? */
+export const fromOldWriter = (raw: string | null): boolean => writerRev(raw) < WRITER_REV;
 /** Was ein Tab zeigt – hat der fremde Tab nichts davon, hat die ältere Fassung es womöglich nur nicht gekannt. */
 const TAB_SHOWS = ['url', 'note', 'view', 'project', 'doc', 'folder', 'inspect'] as const;
+/** A470: ab welchem Stand (`_w`) eine Fassung dieses Feld sicher kennt. Vollständig, damit kein neues Feld vergessen wird. */
+export const TAB_SINCE: Record<keyof Tab, number> = { id: 0, url: 1, history: 1, pos: 1, keep: 1, note: 1, view: 1, project: 1, projectView: 1, doc: 1, folder: 1, inspect: 2 };
+export const VIEW_SINCE: Record<keyof DevView, number> = { device: 1, turned: 1, scale: 1, grid: 1, inspect: 1, inspectW: 1, color: 2 };
 /**
  * V348: Stand einer älteren Fassung übernehmen, ohne Tab-Inhalte zu verlieren, die sie nicht kennt: Ist ein Tab dort leer
  * (zeigt nichts), hier aber nicht, bleiben die hiesigen Felder, die dort fehlen. Gelöschte Tabs und Portale bleiben gelöscht.
+ * A470: nur Inhalte, die eine Fassung vom Stand `rev` nicht kennen konnte – wer dort eine Seite leert, leert sie auch hier.
+ * Dazu die Farbe im Entwickler-Modus (A468): Seit A469 wird jede Wahl gespeichert, eine fehlende ist also nur unbekannt.
  */
-export function keepNewTabFields(mine: Workspace, theirs: Workspace): Workspace {
+export function keepNewTabFields(mine: Workspace, theirs: Workspace, rev = 0): Workspace {
+  const unknown = TAB_SHOWS.filter((k) => TAB_SINCE[k] > rev);
   const mp = new Map(mine.panels.map((p) => [p.id, p]));
   let changed = false;
   const panels = theirs.panels.map((p) => {
@@ -739,13 +753,14 @@ export function keepNewTabFields(mine: Workspace, theirs: Workspace): Workspace 
       const own = mt.get(t.id);
       if (!own || TAB_SHOWS.some((k) => t[k] !== undefined)) return t;
       const extra = Object.fromEntries(Object.entries(own).filter(([k]) => !(k in t)));
-      if (!Object.keys(extra).length || !TAB_SHOWS.some((k) => k in extra)) return t;
+      if (!unknown.some((k) => k in extra)) return t;
       hit = true;
       return { ...t, ...extra };
     });
-    if (!hit) return p;
+    const color = VIEW_SINCE.color > rev && !p.devView?.color ? m.devView?.color : undefined;
+    if (!hit && !color) return p;
     changed = true;
-    return { ...p, tabs };
+    return { ...p, ...(hit ? { tabs } : {}), ...(color ? { devView: { ...p.devView, color } } : {}) };
   });
   return changed ? { ...theirs, panels } : theirs;
 }
@@ -797,7 +812,9 @@ export function saveWorkspace(ws: Workspace): Workspace {
     if (prev === next) return ((HOLD.known = prev), ws); // nichts geändert (z. B. direkt nach dem Laden)
     if (prev !== null && HOLD.known !== null && prev !== HOLD.known) {
       const base = parseWorkspace(JSON.parse(HOLD.known));
-      const theirs = parseWorkspace(JSON.parse(prev));
+      const got = parseWorkspace(JSON.parse(prev));
+      // A470: auch hier löscht ein älteres Fenster nichts, was es nicht kennt (verpasstes storage-Ereignis)
+      const theirs = got && keepNewTabFields(ws, got, writerRev(prev));
       if (base && theirs) {
         out = mergeStale(base, ws, theirs);
         next = stampWs(out);

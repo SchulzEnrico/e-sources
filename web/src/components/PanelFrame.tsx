@@ -46,6 +46,7 @@ import type { IconName } from '../workspace/icons';
 import * as AW from '../workspace/afterWork';
 import { dropTaken } from '../workspace/dropClaim';
 import { useNoticeTimer } from './useNoticeTimer';
+import { readPaper } from '../workspace/framePaper';
 
 /** Voreingestellte Größen (F-12) als Anteil von Breite und Höhe der Arbeitsfläche. */
 export const SIZE_PRESETS: { key: keyof typeof H.sizes; w: number; h: number }[] = [
@@ -1864,7 +1865,10 @@ export function PanelFrame(p: Props) {
               ) : (
               <iframe
                 key={`${t.id}#${t.url}#${reloads[t.id] ?? 0}`}
-                onLoad={() => FH.loaded(frameKey(t))}
+                onLoad={(e) => {
+                  readPaper(e.currentTarget); // A474: Farbe der Seite hinter dem Rollbalken
+                  FH.loaded(frameKey(t));
+                }}
                 className="win__frame"
                 hidden={t.id !== tab.id}
                 style={frameStyle}

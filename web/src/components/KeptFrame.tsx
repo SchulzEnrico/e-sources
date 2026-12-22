@@ -9,6 +9,7 @@
  * Holt sich niemand das iframe binnen KEEP_MS zurück (Stage nicht mehr auf allen Desks), wird es entfernt.
  */
 import { type CSSProperties, useLayoutEffect, useRef } from 'react';
+import { clearPaper, keepPaper, readPaper } from '../workspace/framePaper';
 
 const KEEP_MS = 60_000;
 
@@ -152,7 +153,10 @@ export function KeptFrame(p: KeptFrameProps) {
       box.append(edge(-1), frame, edge(1));
       holderEl().appendChild(box);
       k = { box, frame, url: p.src, gen: p.gen, owner: null, drop: 0 };
-      frame.addEventListener('load', () => kept.get(p.id)?.onLoad?.());
+      frame.addEventListener('load', () => {
+        readPaper(frame);
+        kept.get(p.id)?.onLoad?.();
+      });
       kept.set(p.id, k);
     }
     window.clearTimeout(k.drop);
@@ -178,6 +182,7 @@ export function KeptFrame(p: KeptFrameProps) {
     k.onLoad = p.onLoad;
     if (k.url !== p.src) {
       k.url = p.src;
+      clearPaper(k.frame);
       k.frame.src = p.src;
     }
     // A473: nicht `title` – der Tooltip bliebe über Reitern und Leiste stehen, solange die Maus in der Seite ist
@@ -190,6 +195,7 @@ export function KeptFrame(p: KeptFrameProps) {
       const prop = key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
       st.setProperty(prop, typeof v === 'number' && !/^(opacity|z-index|flex|scale)/.test(prop) ? `${v}px` : String(v));
     }
+    keepPaper(k.frame); // A474: Farbe der Seite hinter dem Rollbalken
     kick();
   });
 

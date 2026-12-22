@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A473", day: "2026-12-22" };
+export const LIVE_STAND = { chat: "A474", day: "2026-12-22" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -127,7 +127,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-203", "title": "Touren sichtbar anbieten", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-23", "base": false},
   {"f": "F-204", "title": "Mehrfachauswahl mit allen gemeinsamen Einstellungen", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-23", "base": false},
   {"f": "F-205", "title": "Begrüßung wählbar", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-23", "base": false},
-  {"f": "F-200", "title": "Entwickler-Modus je Portal", "state": "done", "group": "Layouts", "chats": 18, "day": "2026-12-22", "base": false},
+  {"f": "F-200", "title": "Entwickler-Modus je Portal", "state": "done", "group": "Layouts", "chats": 19, "day": "2026-12-22", "base": false},
   {"f": "F-53", "title": "Cases gelten auch für ganze Desks", "state": "open", "group": "Layouts", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-60", "title": "Umschalten zwischen hellem und dunklem Modus, zusätzlich „wie System“.", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-61", "title": "Akzentfarbe und Schriftfarben frei wählbar", "state": "done", "group": "Darstellung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -310,6 +310,6 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 55, "day": "2026-12-07", "group": "Fokus und Timer", "fs": ["F-267", "F-277", "F-278"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 40, "done": 1},
   {"no": 56, "day": "2026-12-16", "group": "Fokus und Timer", "fs": ["F-282"], "title": "F-282 \\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 222, "done": 0},
   {"no": 57, "day": "2026-12-17", "group": "Fokus und Timer", "fs": ["F-279", "F-280"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 0},
-  {"no": 58, "day": "2026-12-22", "group": "Layouts", "fs": ["F-200"], "title": "F-200 Entwickler-Modus je Portal", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 36, "done": 1},
+  {"no": 58, "day": "2026-12-22", "group": "Layouts", "fs": ["F-200"], "title": "F-200 Entwickler-Modus je Portal", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 38, "done": 1},
   {"no": 59, "day": "2026-12-22", "group": "Fokus und Timer", "fs": ["F-283", "F-284"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 2},
 ];

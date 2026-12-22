@@ -31,6 +31,7 @@
  * Laden ohne Einfügen (V317): Datei nach web/node_modules/.kontrast-mess.js kopieren (gitignore, liegt im Dev-Server-
  * Wurzelordner), dann im Browser `(0,eval)(await (await fetch('/node_modules/.kontrast-mess.js')).text() + ';window.kontrastMessen=kontrastMessen')`
  * und `p.evaluate((o) => window.kontrastMessen(o), { wurzel: 'body' })` – p.evaluate nimmt höchstens 20 000 Zeichen.
+ * A474: `alles: true` misst auch sichtbare Texte unter aria-hidden und Symbole in Knöpfen (Lehre 398).
  * Optionen: kontrastMessen({ wurzel: '.task-desk', grenze: 4.5, max: 400 })
  */
 /* eslint-disable */
@@ -209,9 +210,12 @@ function kontrastMessen(opt) {
     if (el.tagName === 'INPUT' && /^(checkbox|radio|range|color|file|hidden|image)$/i.test(el.type)) continue;
     if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') txt = el.value || el.placeholder || '';
     txt = txt.replace(/\s+/g, ' ').trim();
+    // A474: Symbole in Knöpfen nur mit `alles`
+    var knopf = opt.alles && !txt && el.closest('button');
+    if (knopf && el.querySelector(':scope > svg')) txt = 'Symbol: ' + (knopf.getAttribute('aria-label') || knopf.className).slice(0, 40);
     if (!txt) continue;
     if (!sichtbar(el)) continue;
-    if (el.closest('[aria-hidden="true"], [inert]')) continue;
+    if (el.closest(opt.alles ? '[inert]' : '[aria-hidden="true"], [inert]')) continue;
     var cs = getComputedStyle(el);
     var schrift = farbe(el.tagName === 'INPUT' && !el.value ? getComputedStyle(el, '::placeholder').color : cs.color);
     var fl = flaechen(el);

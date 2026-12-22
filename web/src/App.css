@@ -13476,6 +13476,31 @@ button.clk-item__open:hover, button.clk-item__open:focus-visible { background: r
   color: var(--text);
   box-shadow: -4px -4px 8px rgba(255, 255, 255, 0.9), 4px 4px 9px rgba(60, 64, 80, 0.25);
 }
+/* A474 (Enrico 22.12. „pass das Barierefrei an“): Retro-Designs mit heller Leiste – die Knöpfe behielten die helle Schrift von V234
+   (1,02 bis 1,8 : 1). Dunkle Schrift in allen Zuständen, die Wölbung aus Licht statt aus Schwarz. */
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']),
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):hover:not(:disabled),
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):is(:active, [aria-expanded='true']):not(:disabled) {
+  color: #14161a;
+}
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']) {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.12) 55%, rgba(0, 0, 0, 0.06) 100%);
+  box-shadow: -3px -3px 6px rgba(255, 255, 255, 0.55), 3px 3px 7px rgba(20, 24, 40, 0.32);
+}
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):hover:not(:disabled) {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.35) 100%);
+  box-shadow: -3px -3px 7px rgba(255, 255, 255, 0.6), 4px 4px 9px rgba(20, 24, 40, 0.38), 0 0 0 1.5px rgba(var(--accent-rgb), 0.9);
+}
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar.toolbar button:not(.news__panel *, .tb-win, .tb-clock, .mwheel *, .menu__list *, [role='menuitem'], [role='option'], [role='tab']):is(:active, [aria-expanded='true']):not(:disabled) {
+  background: linear-gradient(145deg, rgba(0, 0, 0, 0.08) 0%, rgba(255, 255, 255, 0.2) 100%);
+  box-shadow: inset 2px 2px 5px rgba(20, 24, 40, 0.4), inset -2px -2px 5px rgba(255, 255, 255, 0.5);
+}
+:root:is([data-theme='light'], [data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar .tb-clock__colon { color: #14161a; opacity: 1; }
+:root:is([data-theme='win2000'], [data-theme='winxp'], [data-theme='aero'], [data-theme='system7'], [data-theme='macos9'], [data-theme='aqua'], [data-theme='snowleopard'], [data-theme='next'], [data-theme='beos'], [data-theme='amiga'], [data-theme='atari']) .toolbar.toolbar .tb-newbox .tb-padname { color: #14161a; }
+:root[data-theme]:not([data-theme='dark']) .toolbar .focus-meter .focus-meter__caret { opacity: 1; }
+/* Dunkle Fläche: Zahl der Fokusanzeige (schwarzes Glas in Hell, dunkle Leiste in Ubuntu) und Datum in Ubuntu */
+:root:is([data-theme='light'], [data-theme='ubuntu']) .toolbar.toolbar.toolbar .focus-meter .focus-meter__num,
+:root[data-theme='ubuntu'] .toolbar.toolbar.toolbar .tb-clock .tb-clock__day { color: #eef1f4; }
 /* V234 (F-255, PJ6): Projekt-Filter-Chip am Desk-Namen – Neumorph-Pille wie die übrigen Knöpfe, Aufschrift „Alle Projekte ▾“ bzw.
    Logo + „Nur <Name> ▾“; gebunden mit Rand in der Projekt- bzw. Akzentfarbe; × daneben hebt den Filter auf */
 .dpj__chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }

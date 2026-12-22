@@ -82,7 +82,7 @@ export function SitePlan(props: SitePlanProps) {
       e.stopPropagation();
       return take(pick);
     }
-    const next = P.keyPick(tiles, pick, e.key, e.shiftKey);
+    const next = P.keyPick(tiles, pick, e.key, e.shiftKey, kind === 'pad');
     if (!next) return;
     e.preventDefault();
     e.stopPropagation();
@@ -149,7 +149,8 @@ export function SitePlan(props: SitePlanProps) {
         </div>
         <span className={`plan__label${why ? ' is-blocked' : ''}`} aria-live="polite">
           {label}
-          {why && <span className="plan__why"> – {why}</span>}
+          {/* A457: ist die Lage selbst schon der Grund („Ganze Fläche – hier nicht möglich“), steht er nur einmal da */}
+          {why && why !== label && <span className="plan__why"> – {why}</span>}
         </span>
         <span className="plan__keys" id={`${base}-k`}>{PLAN_TEXT.keys}</span>
         <span className="plan__opts" id={`${base}-d`}>{TERMS.sitePlan}</span>

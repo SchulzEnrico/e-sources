@@ -145,10 +145,11 @@ const KEY_SIDE: Record<string, PlanSide> = { ArrowLeft: 'left', ArrowRight: 'rig
 /**
  * Tastatur (P7): Pfeile = Kachel (Zone bleibt), Umschalt + Pfeil = Seite (noch einmal am Desk-Rand =
  * auf den Desk-Rand), Leertaste = ganz, Pos1/Ende = erste/letzte Kachel. Liefert `null`, wenn die
- * Taste nichts bedeutet (dann nicht abfangen).
+ * Taste nichts bedeutet (dann nicht abfangen). `whole` = der ganze Desk ist wählbar (nur schwebende Pads);
+ * sonst bleibt die Leertaste am Desk-Rand ohne Wirkung (A457: führte auf eine Lage, die es dort nicht gibt).
  */
-export function keyPick(tiles: readonly PlanTile[], pick: PlanPick, key: string, shift = false): PlanPick | null {
-  if (key === ' ' || key === 'Spacebar') return { tile: pick.tile, zone: 'full' };
+export function keyPick(tiles: readonly PlanTile[], pick: PlanPick, key: string, shift = false, whole = true): PlanPick | null {
+  if (key === ' ' || key === 'Spacebar') return pick.tile || whole ? { tile: pick.tile, zone: 'full' } : pick;
   if (key === 'Home') return tiles[0] ? { tile: tiles[0].id, zone: pick.zone } : null;
   if (key === 'End') return tiles.length ? { tile: tiles[tiles.length - 1].id, zone: pick.zone } : null;
   const dir = KEY_SIDE[key];

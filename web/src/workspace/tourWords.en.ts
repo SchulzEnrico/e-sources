@@ -181,7 +181,7 @@ export const TOUR_EN: Record<string, TourEn> = {
   'dev.turn': { title: 'Rotate', text: 'Switches between portrait and landscape of the chosen device. The label shows the current orientation.' },
   'dev.scale': { title: 'Zoom test' },
   'dev.size': { title: 'Dimensions', text: 'This is how large the page is in CSS pixels – its media queries go by this. After it the device class (smartphone, tablet, laptop …). On Retina screens the tooltip also names the screen pixels, the size a screenshot will have.' },
-  'dev.end': { title: 'Tools and End', text: '“Copy dimensions” puts size, device class, device and zoom test on the clipboard. “Grid” lays lines every 8 pixels over the page (every 8th stronger). “Ruler” puts scales at the edge of the page. “Own tab” opens the page in a browser tab of its own – there the developer tools can be docked freely. “End” switches developer mode off – zoom and design come back.' },
+  'dev.end': { title: 'Tools', text: '“Copy dimensions” puts size, device class, device and zoom test on the clipboard. “Grid” lays lines every 8 pixels over the page (every 8th stronger). “Ruler” puts scales at the edge of the page. “Own tab” opens the page in a browser tab of its own – there the developer tools can be docked freely. The same button in the portal header that switched developer mode on switches it off – zoom and design come back.' },
   'dev.inspect': { title: 'Inspect' },
   'dev.again': { title: 'Start the tour again', text: 'You find this tour at any time in the help (?) and in the search (“Tour Developer”).' },
   'sync.intro': { title: 'Set up sync' },

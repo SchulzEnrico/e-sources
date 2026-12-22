@@ -67,10 +67,10 @@ describe('A463 ES-zen im Pad (F-283)', () => {
     const float = Object.values(import.meta.glob('../components/ZenFloat.tsx', { query: '?raw', import: 'default', eager: true }))[0] as string;
     const app = Object.values(import.meta.glob('../App.tsx', { query: '?raw', import: 'default', eager: true }))[0] as string;
     expect(float).toContain('{Z.switch}');
-    expect(app.match(/zenMoved\(float\);/g)).toHaveLength(4);
+    expect(app.match(/zenMoved\(float\)[;,]/g)).toHaveLength(4);
   });
   it('das Z in der Kopfleiste lässt Rand im Knopf', () => {
     const float = Object.values(import.meta.glob('../components/ZenFloat.tsx', { query: '?raw', import: 'default', eager: true }))[0] as string;
-    expect(float).toContain('p.onFloat ? <ZenLogo size={13} />');
+    expect(float).toContain('p.onFloat ? <ZenLogo size={16} />');
   });
 });

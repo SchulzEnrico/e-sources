@@ -17,12 +17,13 @@ export function DevBar(props: {
   ruler: boolean;
   /** V199: Adresse des aktiven Tabs (für „Eigener Tab“); leer = keine Seite. */
   url?: string;
+  /** zeigt das Portal gerade eine Seite? */
+  hasPage: boolean;
   onView: (change: { device?: string | null; turned?: boolean; scale?: number; grid?: boolean }) => void;
   onRuler: () => void;
   /** V210 (F-200 Untersuchen): Slot offen? und umschalten */
   inspect?: boolean;
   onInspect?: () => void;
-  onEnd: () => void;
 }) {
   const v = props.view ?? {};
   const scale = v.scale ?? 100;
@@ -67,6 +68,8 @@ export function DevBar(props: {
     const t = window.setTimeout(() => setSaid(DEV_TEXT.said(props.page.w, props.page.h, cls, scale)), 900);
     return () => window.clearTimeout(t);
   }, [props.page.w, props.page.h, cls, scale]);
+  // A464 (Enrico 22.12. 12:04 „Untersuchen zeigt auch nichts an“): ohne Seite nichts zum Untersuchen – Grund am Ort statt leerer Slot
+  const noPage = !props.hasPage && !props.inspect;
   return (
     <div className="devbar" role="group" aria-label={DEV_TEXT.bar}>
       <label className="devbar__field" title={DEV_TEXT.deviceTitle}>
@@ -116,15 +119,12 @@ export function DevBar(props: {
           {DEV_TEXT.ruler}
         </button>
         {props.onInspect && (
-          <button type="button" className="devbar__inspect" aria-pressed={!!props.inspect} onClick={props.onInspect} title={INSPECT_TEXT.btnTitle} aria-keyshortcuts="Alt+Shift+I">
+          <button type="button" className="devbar__inspect" aria-pressed={!!props.inspect} aria-disabled={noPage || undefined} onClick={() => (noPage ? tell(INSPECT_TEXT.btnNone) : props.onInspect?.())} title={noPage ? INSPECT_TEXT.btnNone : INSPECT_TEXT.btnTitle} aria-keyshortcuts="Alt+Shift+I">
             {INSPECT_TEXT.btn}
           </button>
         )}
         <button type="button" onClick={ownTab} disabled={!props.url} title={props.url ? DEV_TEXT.ownTabTitle : DEV_TEXT.ownTabNone}>
           {DEV_TEXT.ownTab}
-        </button>
-        <button type="button" onClick={props.onEnd} title={DEV_TEXT.endTitle}>
-          {DEV_TEXT.end}
         </button>
       </span>
       <span className={note ? 'devbar__note' : 'sr-only'} role="status" aria-live="polite">

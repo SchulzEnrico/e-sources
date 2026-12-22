@@ -474,3 +474,11 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **363 (E-Sources):** Fokus nach dem Aufklappen nie mit `setTimeout`, sondern `flushSync` und dann `focus()`. Beim Prüfen zwei Tasten ohne Pause senden, sonst fällt die Lücke nicht auf.
 - **364 (E-Sources):** Ein Knopf, der nur ein Symbol trägt, gilt als nicht gefunden, bis Enrico ihn benutzt. Umschalter in Fensterköpfen tragen ihr Wort.
 - **365:** Den Klon im Container nie `src` nennen: Die Tests kürzen ihren Pfad an `/src`, 174 schlugen deshalb fehl.
+- **ES-zen umschalten (A464, F-283):** Wer ES-zen in E-Sources an einen neuen Ort legt, ruft danach `focusZenTab` (Portal) bzw. `focusPadHead` (Pad) auf. Mindestbreite eines Pads immer über `padMinW(pad.active)`, nie direkt `PAD_MIN.w`. Das Z in der Kopfleiste hat 16 px und keinen Glanzpunkt (18 war Enrico zu groß, 13 zu klein).
+- **366 (E-Sources):** Nach jedem Ortswechsel den Fokus messen, auch wenn daneben eine leere Notiz offen ist: Sie holt sich den Fokus in den Text, sobald ihr Reiter wieder erscheint, und das nächste getippte Wort landet dort.
+- **367 (E-Sources):** Lehre 360 gilt auch für Fenster: Beim Öffnen und Aufklappen liegt der Fokus auf dem Griff, nie auf dem X.
+- **368 (E-Sources):** Was erst nach einer Rückfrage geschieht, darf vorher nichts wegräumen. Folgen (Fenster schließen, Fokus) gehören in `done`, und jede Rückfrage wird auch mit „Abbrechen“ geprüft.
+- **369 (E-Sources):** Kleine Symbole immer im Knopf beurteilen, vergrößert und neben den Nachbarn (Bild mit vierfacher Auflösung), hell und dunkel – samt allem, was der Knopf selbst zeichnet (Glanz, Punkt).
+- **370 (Portfolio):** Eine gerade Einblendung (`transparent` bis `#000`), die mitten auf einer hellen Fläche endet, zeigt dort einen hellen Streifen, obwohl die Werte stimmen. Einblendungen über dem Gesicht laufen weich aus (Sinus, elf Stufen).
+- **371 (E-Sources):** Ein Knopf, der etwas einschaltet, schaltet es an derselben Stelle auch aus und bleibt stehen. Ein zweiter Knopf „Beenden“ woanders wird nicht gefunden. Zustand über `aria-pressed`.
+- **372 (E-Sources):** Geht eine Funktion gerade nicht, sagt sie am Ort warum und was als Nächstes zu tun ist. Ein offenes, leeres Fenster gilt als Fehler (`aria-disabled` statt `disabled`, damit der Grund erreichbar bleibt).

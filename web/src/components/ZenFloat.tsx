@@ -6,6 +6,7 @@
  * Barrierefreiheit (NF-03): nicht-modaler Dialog mit Namen, X oben links, Esc am Rahmen schließt, Fokus zurück aufs Z.
  */
 import { type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import zenLogo from '../../es-zen/public/favicon.svg';
 import { ZEN_TEXT as Z } from '../workspace/terms';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
@@ -13,6 +14,7 @@ import { TAB_MAX, tabLabel } from '../workspace/workspace';
 import type { PanelMeta, Tab, Workspace } from '../workspace/types';
 import { ZEN_MIN, ZEN_URL, type ZenWindow, zenRect, zenTabs } from '../workspace/zenWindow';
 import { Icon } from './Icon';
+import { focusQuiet } from './Tooltip';
 import { Item, Menu, MenuHead, MenuPages } from './PanelFrame';
 
 export const ZenLogo = ({ size = 18 }: { size?: number }) => <img className="zenlogo" src={zenLogo} alt="" aria-hidden="true" width={size} height={size} draggable={false} />;
@@ -59,7 +61,7 @@ export interface ZenMenuProps {
 /** Das Z mit seinem Menü – in der Kopfleiste und im Kopf des schwebenden Fensters derselbe Aufbau. */
 export function ZenMenu(p: ZenMenuProps) {
   return (
-    <Menu className={p.className} icon={p.onFloat ? <ZenLogo size={13} /> : <><Icon name="switchDesk" size={14} /> {Z.switch}</>} label={p.onFloat ? Z.menu : Z.elsewhere}>
+    <Menu className={p.className} icon={p.onFloat ? <ZenLogo size={16} /> : <><Icon name="switchDesk" size={14} /> {Z.switch}</>} label={p.onFloat ? Z.menu : Z.elsewhere}>
       {(close) => (
         <MenuPages>
           {(page, go) => {
@@ -132,8 +134,17 @@ export function ZenFloat({ state, onState, focusReq, say, menu }: { state: ZenWi
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
+  /**
+   * A464 (Lehre 360): Fokus auf den Griff, nie auf das X – ein schnelles zweites Enter schloss das Fenster gleich wieder.
+   * Im selben Schritt und ohne Tooltip (Lehren 359, 363).
+   */
+  const toHead = (min: boolean) => focusQuiet(box.current?.querySelector<HTMLElement>(min ? '.zenwin__mini' : '.zenwin__grip') ?? null);
   useEffect(() => {
-    if (focusReq) box.current?.querySelector<HTMLElement>(state.min ? '.zenwin__mini' : '.zenwin__x')?.focus();
+    if (!focusReq) return;
+    toHead(state.min);
+    // A464: Kommt ES-zen aus einem Pad, zeigt das Pad wieder seine Notiz, und die holt sich den Fokus in den Text
+    const t = window.setTimeout(() => !box.current?.contains(document.activeElement) && toHead(state.min), 60);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusReq]);
 
@@ -148,9 +159,9 @@ export function ZenFloat({ state, onState, focusReq, say, menu }: { state: ZenWi
     toZen();
   };
   const fold = (min: boolean) => {
-    onState({ min });
+    flushSync(() => onState({ min }));
     say(min ? Z.folded : Z.unfolded);
-    window.setTimeout(() => box.current?.querySelector<HTMLElement>(min ? '.zenwin__mini' : '.zenwin__x')?.focus(), 0);
+    toHead(min);
   };
   const start = (size: boolean) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;

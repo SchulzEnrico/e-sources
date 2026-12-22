@@ -1008,8 +1008,7 @@ export const DEV_TEXT = {
   scaleTitle: 'Zoom-Test wie Browser-Zoom: Bei 200 % oder 400 % sieht die Seite nur die Hälfte bzw. ein Viertel der Breite. Gute Seiten bleiben bei 400 % ohne seitliches Scrollen bedienbar (Barrierefreiheit, WCAG „Reflow“).',
   ruler: 'Lineal',
   rulerTitle: 'Lineal in diesem Portal zeigen oder ausblenden',
-  end: 'Beenden',
-  endTitle: 'Entwickler-Modus beenden – Zoom und Design wie vorher',
+  endTitle: 'Entwickler-Modus ausschalten – Zoom und Design wie vorher',
   // V199 (F-18/F-115): Raster, Maße kopieren, eigener Tab
   grid: 'Raster',
   gridTitle: 'Raster alle 8 Pixel der Seite über das Portal legen (jede 8. Linie kräftiger, also alle 64 px) – zum Prüfen von Abständen und Ausrichtung. Bei starker Verkleinerung 16 oder 32 px.',
@@ -1027,7 +1026,7 @@ export const DEV_TEXT = {
   tourOffer: 'Neu im Entwickler-Modus? Die kurze Tour zeigt die Leiste und wie du den Code einer Seite untersuchst.',
   tourStart: 'Tour starten',
   btnTitle: 'Entwickler-Modus einschalten.',
-  btnLabel: (name: string) => `Entwickler-Modus für „${name}“ einschalten`,
+  btnLabel: (name: string) => `Entwickler-Modus für „${name}“`,
 };
 
 /** V210 (F-200 Untersuchen, Doc V210 Option B): Untersuchen-Slot neben der Seite. */
@@ -1088,11 +1087,15 @@ export const INSPECT_TEXT = {
   // Seiten, in die E-Sources nicht hineinsehen darf (U7)
   blockedHead: 'Diese Seite lässt sich hier nicht untersuchen.',
   blockedWhy: 'Sie kommt von einem anderen Ursprung als E-Sources. Der Browser erlaubt dann keinen Blick hinein (Same-Origin-Regel) – das geht erst mit der Browser-Erweiterung oder der Desktop-App.',
-  blockedOwn: 'Für fremde Seiten: „Eigener Tab“ öffnen und dort die Entwicklerwerkzeuge des Browsers nehmen.',
+  blockedOwn: 'So geht es trotzdem: Rechtsklick in die Seite links › „Untersuchen“. Dann zeigen die Entwicklerwerkzeuge des Browsers Elemente und Quelltext genau dieser Seite. Oder „Eigener Tab“ öffnen und sie dort nehmen.',
   previewWhy: 'Das ist eine eigene Seite auf deinem Rechner. Über die Umleitung von E-Sources lädt sie vom selben Ursprung und lässt sich hier untersuchen.',
   preview: 'Über Umleitung laden',
   previewTitle: (to: string) => `Seite im aktiven Tab unter ${to} laden (nur beim Entwickeln mit npm run dev)`,
-  noPage: 'Das Portal zeigt gerade keine Seite.',
+  noPage: 'In diesem Portal ist noch keine Seite offen.',
+  noPageHow: 'Untersuchen zeigt Elemente, Stile, Quelltext und Konsole der Seite links daneben. Öffne dort zuerst eine.',
+  noPageWhich: 'Hineinsehen lässt der Browser nur bei Seiten, die unter derselben Adresse liegen wie E-Sources, zum Beispiel dein Portfolio (schulzenrico.github.io). Bei allen anderen hilft „Eigener Tab“ mit den Entwicklerwerkzeugen des Browsers.',
+  toAddress: 'Adresse eingeben',
+  btnNone: 'Untersuchen geht erst, wenn das Portal eine Seite zeigt.',
   loading: 'Seite lädt noch …',
   opened: (name: string) => `Untersuchen-Slot für „${name}“ offen.`,
   closed: (name: string) => `Untersuchen-Slot für „${name}“ geschlossen.`,
@@ -7918,7 +7921,7 @@ export const EXPLAIN_TEXT = {
     winAddress: { name: 'Adresse', what: 'Das Adressfeld des Portals.', does: 'Adresse oder Suchwort eingeben, Enter lädt. Beim Tippen schlägt E-Sources Seiten aus der Library vor.' },
     winStar: { name: 'Stern', what: 'Der Stern hinter der Adresse.', does: 'Speichert die Seite als Source in der Library – oder bearbeitet sie, wenn sie schon gespeichert ist.' },
     winZoom: { name: 'Zoom', what: 'Die Lupe im Portal-Kopf.', does: 'Zeigt die Seite kleiner oder größer (50–200 %): Maus darüber öffnet das Zoom-Feld, Mausrad hoch = größer.' },
-    winDev: { name: 'Entwickler-Modus', what: 'Der Knopf für den Entwickler-Modus des Portals.', does: 'Schaltet für dieses Portal Geräte-Größen, Drehen, Zoom-Test und Untersuchen ein.' },
+    winDev: { name: 'Entwickler-Modus', what: 'Der Knopf für den Entwickler-Modus des Portals.', does: 'Schaltet für dieses Portal Geräte-Größen, Drehen, Zoom-Test und Untersuchen ein – und mit demselben Knopf wieder aus.' },
     winStage: { name: 'Main Stage', what: 'Der Scheinwerfer im Portal-Kopf.', does: 'Setzt diesen Slot auf die Main Stage – den Platz, auf den du schaust; Pads und Dock liegen nie darüber. Ist er schon dort, öffnet der Klick die Einstellungen der Stage.' },
     winMax: { name: 'Maximieren', what: 'Der Knopf ⤢︎ im Portal-Kopf.', does: 'Zeigt dieses Portal allein auf dem ganzen Desk; Esc führt zurück.', keys: 'Esc' },
     winNotes: { name: 'Notizen zu dieser Seite', what: 'Der Knopf mit der Zahl der verbundenen Notizen.', does: 'Zeigt die Notizen, die mit dieser Seite verbunden sind, und öffnet sie.' },

@@ -113,6 +113,8 @@ export function Inspector(props: {
   onOwnTab?: () => void;
   /** V210 U5: Seite im aktiven Tab über die Umleitung laden */
   onPreview?: (to: string) => void;
+  /** A464: ohne Seite – Schreibmarke in die Adresse dieses Portals */
+  onAddress?: () => void;
 }) {
   const box = useRef<HTMLElement>(null);
   const [gen, setGen] = useState(0);
@@ -354,7 +356,19 @@ export function Inspector(props: {
   const pct = Math.round(props.width * 100);
 
   const body = () => {
-    if (!props.url) return <p className="insp__empty">{T.noPage}</p>;
+    if (!props.url)
+      return (
+        <div className="insp__blocked" role="group" aria-label={T.noPage}>
+          <p><strong>{T.noPage}</strong></p>
+          <p>{T.noPageHow}</p>
+          {props.onAddress && (
+            <p className="insp__btns">
+              <button type="button" onClick={props.onAddress}>{T.toAddress}</button>
+            </p>
+          )}
+          <p className="insp__muted">{T.noPageWhich}</p>
+        </div>
+      );
     if (!doc) {
       if (I.sameOrigin(props.url, origin)) return <p className="insp__empty">{T.loading}</p>;
       return (

@@ -1158,18 +1158,22 @@ export function PanelFrame(p: Props) {
             </button>
           )}
           {/* F-15: Lineal – in der Kopfzeile nur im Entwickler-Modus (Leiste); sonst über ⋮ und die Suche (F-200 Stufe 2) */}
-          {/* V54 (Wunsch Enrico): Entwickler-Modus direkt einschalten; aus geht es mit „Beenden“ in der Leiste */}
-          {!p.panel.dev && (
-            <button
-              type="button"
-              className="win__devbtn"
-              onClick={() => p.dispatch({ type: 'devPanel', id: p.panel.id })}
-              title={`${DEV_TEXT.btnTitle} ${DEV_TEXT.menuHint}`}
-              aria-label={DEV_TEXT.btnLabel(p.panel.name)}
-            >
-              <Icon name="dev" size={14} />
-            </button>
-          )}
+          {/* V54 (Wunsch Enrico): Entwickler-Modus direkt einschalten. A464 (Enrico 22.12. 12:02 „verschwindet der Button, mit dem man
+              es wieder ausschalten könnte“): derselbe Knopf schaltet ihn aus und bleibt solange auch in schmalen Portalen sichtbar */}
+          <button
+            type="button"
+            className="win__devbtn"
+            data-ovf-keep={p.panel.dev ? '' : undefined}
+            aria-pressed={!!p.panel.dev}
+            onClick={() => {
+              p.dispatch({ type: 'devPanel', id: p.panel.id });
+              if (p.panel.dev) flash({ text: DEV_TEXT.switched(p.panel.name, false) });
+            }}
+            title={p.panel.dev ? DEV_TEXT.endTitle : `${DEV_TEXT.btnTitle} ${DEV_TEXT.menuHint}`}
+            aria-label={DEV_TEXT.btnLabel(p.panel.name)}
+          >
+            <Icon name="dev" size={14} />
+          </button>
           <button
             type="button"
             className="win__max"
@@ -1591,6 +1595,7 @@ export function PanelFrame(p: Props) {
             view={p.panel.devView}
             page={dv.page}
             url={url && /^https?:/i.test(url) ? url : undefined}
+            hasPage={!!url}
             ruler={rulerShown(p.ws, p.panel)}
             onView={(change) => {
               p.dispatch({ type: 'devView', id: p.panel.id, ...change });
@@ -1614,10 +1619,6 @@ export function PanelFrame(p: Props) {
             inspect={!!p.panel.devView?.inspect}
             onInspect={() => {
               p.dispatch({ type: 'devView', id: p.panel.id, inspect: p.panel.devView?.inspect ? null : 'elements' });
-            }}
-            onEnd={() => {
-              p.dispatch({ type: 'devPanel', id: p.panel.id });
-              flash({ text: DEV_TEXT.switched(p.panel.name, false) });
             }}
           />
         )}
@@ -2040,6 +2041,7 @@ export function PanelFrame(p: Props) {
             }}
             onOwnTab={url && /^https?:/i.test(url) ? () => window.open(url, '_blank', 'noopener,noreferrer') : undefined}
             onPreview={(to) => p.onNavigate(`${location.origin}${to}`)}
+            onAddress={() => focusShown(body.current?.closest('section')?.querySelector<HTMLElement>('input[data-address]'))}
           />
         )}
         {p.stack && <StackBar {...p.stack} />}

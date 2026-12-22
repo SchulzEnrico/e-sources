@@ -5651,6 +5651,8 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
   min-width: 0;
 }
 .devbar button { padding: 2px 8px; font-size: 12px; }
+/* A464: Untersuchen ohne Seite – bleibt erreichbar und nennt den Grund */
+:root .win.win--dev .devbar button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 .devbar__field { display: inline-flex; align-items: center; gap: 6px; }
 .devbar__field select { font-size: 12px; padding: 2px 6px; max-width: min(34ch, 100%); }
 .devbar__field { min-width: 0; max-width: 100%; }
@@ -13833,6 +13835,8 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
   pointer-events: none;
   z-index: -1;
 }
+/* A464 (Enrico 22.12. 11:52 „der weiße Punkt im Button stört da“): Am Z liegt der Glanzpunkt direkt auf dem Logo */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar .tb-zen::after { content: none; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-zen, .tb-fit, .dpj__x, .dpj__chip) :is(svg, .icon) {
   color: #e6e9ec;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));

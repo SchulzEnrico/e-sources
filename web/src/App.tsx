@@ -32,7 +32,7 @@ import { PAD_SHEETS_MAX } from './workspace/noteObjects';
 import { type PlanPreview, SitePlan } from './components/SitePlan';
 import { type PlanPick, type PlanSide, type PlanTile, pickName, pickRect } from './workspace/sitePlan';
 import { useF6 } from './components/useF6';
-import { DOCK_TAB_W, PAD_MIN, PAD_START, clampDockW, deskPadsOn, dockOf, dockedOn, padTitle, padsOn, padsShow, placeOf, zonePlace } from './workspace/pads';
+import { DOCK_TAB_W, PAD_MIN, PAD_START, clampDockW, deskPadsOn, dockOf, dockedOn, padMinW, padTitle, padsOn, padsShow, placeOf, zonePlace } from './workspace/pads';
 import {
   type Lines,
   type Orientation,
@@ -908,7 +908,7 @@ function DeskApp(props: DeskProps) {
   /** Wichtiger Hinweis als Dialog, der bestätigt werden muss (F-26). */
   const [notice, setNotice] = useState<string | null>(null);
   /** F-52: Rückfrage mit zwei Knöpfen; danach kehrt der Fokus zum Auslöser zurück (NF-03). */
-  const [ask, setAsk] = useState<{ text: string; yes: string; run: () => void; /** A455: Knopf, dessen Menü die Rückfrage auslöste (das Menü selbst ist dann schon zu) */ back?: string } | null>(null);
+  const [ask, setAsk] = useState<{ text: string; yes: string; run: () => void; /** A455: Knopf, dessen Menü die Rückfrage auslöste (das Menü selbst ist dann schon zu) */ back?: string; /** A464: `run` legt den Fokus selbst (auf das Neue) */ moves?: boolean } | null>(null);
   const askBack = useRef<HTMLElement | null>(null);
   // A455: schon beim Zeichnen merken – im Effekt läge der Fokus bereits auf „Trotzdem anlegen“ (autoFocus), er fand nie zurück
   const askSeen = useRef<typeof ask>(null);
@@ -918,8 +918,10 @@ function DeskApp(props: DeskProps) {
   }
   const closeAsk = (run?: () => void) => {
     const from = ask?.back;
+    const moves = !!run && !!ask?.moves;
     setAsk(null);
     run?.();
+    if (moves) return;
     window.setTimeout(() => {
       const back = askBack.current;
       focusShown(back?.isConnected && back !== document.body ? back : ((from ? document.querySelector<HTMLElement>(from) : null) ?? document.querySelector<HTMLElement>('button.tb-newslot, .tb-newwheel') ?? document.querySelector<HTMLElement>('button.tb-gear')));
@@ -1228,7 +1230,9 @@ function DeskApp(props: DeskProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ws.panels]);
-  const newSlot = (side: T.Side, near?: string, url?: string) => {
+  // A464: `zen` nur für ES-zen – `done` läuft erst, wenn der Slot wirklich angelegt ist (nicht bei „kein Platz“ oder „Abbrechen“)
+  const newSlot = (side: T.Side, near?: string, zen?: { url: string; back: string; done: () => void }) => {
+    const url = zen?.url;
     // F-52: ab der Empfehlung erst nachfragen; dann gleich verteilen – und nur, wenn jedes Portal
     // danach mindestens 240 × 160 Pixel groß bleibt.
     if (view.slots.length + 1 > rec) {
@@ -1240,16 +1244,19 @@ function DeskApp(props: DeskProps) {
       return setAsk({
         text: DESK_LAYOUT_TEXT.askMore(n, rec, rec * 2),
         yes: DESK_LAYOUT_TEXT.more,
-        back: url === ZEN_URL ? '.toolbar .tb-zen' : undefined,
+        back: zen?.back,
+        moves: !!zen,
         run: () => {
           dispatch({ type: 'addArea', setup, side, near, url });
           dispatch({ type: 'distribute', setup });
           notify(DESK_LAYOUT_TEXT.small(n + 1, rec), 8000);
+          zen?.done();
         },
       });
     }
     dispatch({ type: 'addArea', setup, side, near, url });
     offerColors(near ? FIXED_TEXT.slotNew : FIXED_TEXT.slotNewSide(PLAN_TEXT.side[side]));
+    zen?.done();
   };
 
   // F-36: Lesezeichen aus Chrome, Safari, Firefox, Edge (HTML-Datei) übernehmen und die Library so ausgeben.
@@ -1675,10 +1682,10 @@ function DeskApp(props: DeskProps) {
   const planStart: PlanPick = { tile: shownView.slots.find((sl) => sl.panels.some((m) => m.id === currentPanel()))?.id ?? planSlots[0]?.id ?? null, zone: 'right' };
   const deskAr = iw / ih;
   /** L2: Das Pad nimmt die gewählte Zone genau ein – mindestens 260 × 200 px. */
-  const placeFrom = (pick: PlanPick): PadPlace => besideStage(placeFrom0(pick));
-  const placeFrom0 = (pick: PlanPick): PadPlace => {
+  const placeFrom = (pick: PlanPick, minW?: number): PadPlace => besideStage(placeFrom0(pick, minW));
+  const placeFrom0 = (pick: PlanPick, minW: number = PAD_MIN.w): PadPlace => {
     const r = pickRect(planSlots, pick);
-    const w = Math.min(1, Math.max(r.w, PAD_MIN.w / iw));
+    const w = Math.min(1, Math.max(r.w, minW / iw));
     const h = Math.min(1, Math.max(r.h, PAD_MIN.h / ih));
     return { x: Math.max(0, Math.min(r.x, 1 - w)), y: Math.max(0, Math.min(r.y, 1 - h)), w, h };
   };
@@ -1699,7 +1706,7 @@ function DeskApp(props: DeskProps) {
     notifyAtPad(id, `${PAD_TEXT.created} ${where}`, '.nblock__new');
   };
   const movePadTo = (id: string, pick: PlanPick) => {
-    dispatch({ type: 'padPlace', desk: win, id, place: placeFrom(pick) });
+    dispatch({ type: 'padPlace', desk: win, id, place: placeFrom(pick, padMinW(deskPads.find((p) => p.id === id)?.active)) });
     dispatch({ type: 'padRaise', id });
     sayLive(PLAN_TEXT.placed(pickName(planSlots, pick, 'pad')));
     // A460: auf den aktiven Reiter wie im Notes & Docs Desk – der Kopf selbst nimmt keinen Fokus an
@@ -1745,6 +1752,18 @@ function DeskApp(props: DeskProps) {
     window.addEventListener(ZEN_FLOAT_EVENT, on);
     return () => window.removeEventListener(ZEN_FLOAT_EVENT, on);
   }, []);
+  /**
+   * A464: Fokus auf den Reiter, in dem ES-zen jetzt steht – wie beim Pad. Vorher lag er danach auf irgendeinem Ziel (offene
+   * Notiz) oder nirgends. Kommt E-Sources gerade aus einem anderen Desk, entstehen die Portale erst: dann noch einmal suchen.
+   */
+  const focusZenTab = (id?: string, tries = 6): void =>
+    void window.setTimeout(() => {
+      const at = id ?? wsNow.current.panels[wsNow.current.panels.length - 1]?.id;
+      const tab = document.querySelector<HTMLElement>(`[data-panel-id="${at}"] [role="tab"][aria-selected="true"]`);
+      if (tab?.getClientRects().length) return focusQuiet(tab, { preventScroll: true });
+      if (tries > 1) return focusZenTab(at, tries - 1);
+      focusShown(tab, { preventScroll: true });
+    }, 60);
   const zenShow = (float: boolean, id: string, run: () => void, say: string) => {
     zenMoved(float);
     if (deskModeNow !== 'desk') setDeskMode('desk');
@@ -1753,6 +1772,7 @@ function DeskApp(props: DeskProps) {
     setActive(id);
     if (mode.kind === 'max' && mode.id !== id) setMode({ kind: 'max', id });
     sayLive(say);
+    focusZenTab(id);
   };
   const zenMenu = (float: boolean) => (
     <ZenMenu
@@ -1765,7 +1785,7 @@ function DeskApp(props: DeskProps) {
       )}
       pads={(notesMode ? notePads : tasksMode ? [] : deskPads).map((x) => ({ id: x.id, name: padTitle(ws, x), full: x.sheets.length >= PAD_SHEETS_MAX, here: x.sheets.includes(Dc.ZEN_SHEET) }))}
       onPad={(pad) => zenPad(float, { pad })}
-      padPlan={notesMode || tasksMode ? undefined : padPlan(ZEN_TEXT.padPlan, (pick) => zenPad(float, { place: placeFrom(pick) }))}
+      padPlan={notesMode || tasksMode ? undefined : padPlan(ZEN_TEXT.padPlan, (pick) => zenPad(float, { place: placeFrom(pick, padMinW(Dc.ZEN_SHEET)) }))}
       onFloat={float ? undefined : openZenFloat}
       onNewTab={(id) => zenShow(float, id, () => dispatch({ type: 'openBookmark', panel: id, url: ZEN_URL }), ZEN_TEXT.shown(ws.panels.find((x) => x.id === id)?.name ?? ''))}
       onTab={(id, t) => zenShow(float, id, () => (dispatch({ type: 'selectTab', id, tab: t.id }), dispatch({ type: 'setUrl', id, url: ZEN_URL })), ZEN_TEXT.shown(ws.panels.find((x) => x.id === id)?.name ?? ''))}
@@ -1777,9 +1797,9 @@ function DeskApp(props: DeskProps) {
   /** Platz aus dem Lageplan: Mitte = neues Portal im Stack dieses Slots, Rand = neuer Slot daneben. */
   const zenAt = (float: boolean, pick: PlanPick) => {
     if (pick.zone !== 'full') {
-      zenMoved(float);
       if (deskModeNow !== 'desk') setDeskMode('desk');
-      return newSlot(pick.zone, pick.tile ?? undefined, ZEN_URL);
+      // A464: Das Fenster schließt sich erst, wenn der Slot steht – nach „Abbrechen“ wäre ES-zen sonst nirgends mehr offen
+      return newSlot(pick.zone, pick.tile ?? undefined, { url: ZEN_URL, back: float ? '.zenwin__switch' : '.toolbar .tb-zen', done: () => (zenMoved(float), focusZenTab()) });
     }
     if (!pick.tile || stackFull(ws, setup, pick.tile)) return;
     zenMoved(float);
@@ -1791,6 +1811,7 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'rename', id, name: 'ES-zen' });
     setActive(id);
     sayLive(PLAN_TEXT.placed(pickName(slotTiles, pick, 'slot')));
+    focusZenTab(id);
   };
   // V75 (F-215): Notes & Docs Desk – das oberste Pad füllt den Desk; fehlt eins, legt E-Sources es an
   // V76 (Enrico: „Schalte die Notizen in der Mobilansicht vorerst weg“): auf dem Telefon keine Pads, kein NewPad
@@ -4164,6 +4185,7 @@ function DeskApp(props: DeskProps) {
       const pm = id ? ws.panels.find((x) => x.id === id) : undefined;
       if (!pm?.dev) return notify(INSPECT_TEXT.needDev);
       const on = !pm.devView?.inspect;
+      if (on && !panelUrl(pm)) return notify(INSPECT_TEXT.btnNone);
       dispatch({ type: 'devView', id: pm.id, inspect: on ? 'elements' : null });
       if (!on) sayLive(INSPECT_TEXT.closed(pm.name));
       return;

@@ -21,7 +21,7 @@ import { DRAG_NOTE } from './SourceChips';
 import * as NS from '../workspace/noteSources';
 import * as No from '../workspace/notes';
 import * as Sh from '../workspace/sheets';
-import { PAD_MIN, type PadUndo, ZEN_NAME, padUndoOf, padWith, sheetTitle } from '../workspace/pads';
+import { PAD_MIN, type PadUndo, ZEN_NAME, padMinW, padUndoOf, padWith, sheetTitle } from '../workspace/pads';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { switchOf } from '../workspace/ruleSet';
 import { SPREAD_TEXT, ALL_TASKS_TEXT, NT_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
@@ -151,7 +151,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   // V75 (F-215 A2): Bildschirmtastatur offen? Der Knopf schwebt dann nur beim Pad, in dem gerade geschrieben wird
   const kbBottom = useKeyboard();
   const [focusIn, setFocusIn] = useState(false);
-  const minW = Math.min(1, PAD_MIN.w / box.w);
+  const minW = Math.min(1, padMinW(pad.active) / box.w);
   const minH = Math.min(1, PAD_MIN.h / box.h);
   const sheet = No.viewById(ws, pad.active);
   // V289 (F-272): gibt es offene Aufgaben für „Nur offene Aufgaben als Text-Dokument“?

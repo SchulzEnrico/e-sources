@@ -14,6 +14,8 @@ import { ZEN_SHEET, docById, isZenSheet, sheetDoc } from './docs';
 
 /** Mindestgröße eines Pads in Pixeln (Doc: 260 × 200). */
 export const PAD_MIN = { w: 260, h: 200 } as const;
+/** A464: Mindestbreite je Inhalt – ES-zen braucht 320 px, dazu Abstand (8) und Rahmen (6) des Pads; schmaler schnitt das Pad die App rechts ab. */
+export const padMinW = (active?: string): number => (isZenSheet(active ?? '') ? 334 : PAD_MIN.w);
 /** V74 (Enrico: „schlechte Standardgröße“): Startgröße eines neuen Pads – mindestens so groß, höchstens die Desk-Fläche. */
 export const PAD_START = { w: 520, h: 720 } as const;
 /** Lageplan: Zonen je Slot (P1, Weg C). */

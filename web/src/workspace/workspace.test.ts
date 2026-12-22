@@ -3582,7 +3582,7 @@ describe('V54: Untersuchen erklären (F-200 e) und Tour „Entwickler-Modus“',
     expect(e?.text).toContain('eigenes Fenster');
     expect(H.helpById('devInspect')?.questions).toContain('Wie sehe ich den Code einer Seite?');
   });
-  it('Tour „Entwickler-Modus“: Leiste von Gerät bis Beenden, Untersuchen als vorletzter Schritt, eigener Merker', () => {
+  it('Tour „Entwickler-Modus“: Leiste von Gerät bis Werkzeuge, Untersuchen als vorletzter Schritt, eigener Merker', () => {
     const ids = Tour.TOURS.dev.map((s) => s.id);
     expect(ids).toEqual(['intro', 'device', 'turn', 'scale', 'size', 'end', 'inspect', 'again']);
     expect(Tour.TOURS.dev[6].text).toContain('Untersuchen');

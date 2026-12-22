@@ -34,3 +34,12 @@ export function dueCheck(last: number, now: number, reason: CheckReason): boolea
 export function versionUrl(base: string, now: number): string {
   return `${base.endsWith('/') ? base : `${base}/`}version.json?t=${now}`;
 }
+
+/** A471 (F-284): Build-Kennung (UTC, „20261222T151955“) als Ortszeit für den Tooltip an der Versionsnummer; Unlesbares → ''. */
+export function buildTime(id: string): string {
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?$/.exec(id);
+  if (!m) return '';
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())}`;
+}

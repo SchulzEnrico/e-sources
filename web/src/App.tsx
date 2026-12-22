@@ -172,6 +172,7 @@ import * as Ww from './workspace/whereWas';
 import { FeedbackCard } from './components/FeedbackCard';
 import { setWheelSource } from './components/wheelPrefs';
 import { setCalendar } from './workspace/calendar';
+import { buildTime } from './workspace/update';
 import { APP_VERSION, askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewCount } from './workspace/feedback';
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
@@ -5478,7 +5479,11 @@ function DeskApp(props: DeskProps) {
         {/* F-154: Logo und Name des Desks teilen sich die linke Spalte; der Main Desk heißt fest so, weitere Desks lassen sich umbenennen */}
         <div className="brand">
           {/* A411 (Enrico 20.12. 08:56/08:57 „das E von E-Sources soll auch hier hin … nur bei diesen Hintergründen … als gesamtes Logo“): im Kopf nur das App-Symbol E; das ganze Logo bleibt der Hintergrund leerer Portale und Pads (.esmark) */}
-          <img className="brand-logo brand-logo--mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="E-Sources" width={34} height={34} />
+          {/* A471 (Enrico 22.12. 16:29 „Versionsnummer in die Ansicht. Unauffällig aber ohne Klick sichtbar“): klein unter dem Symbol, Zeitpunkt des Bauens im Tooltip */}
+          <span className="brand-mark" title={APP_TEXT.versionTip(APP_VERSION, buildTime(__BUILD_ID__))}>
+            <img className="brand-logo brand-logo--mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="E-Sources" width={34} height={34} />
+            <span className="brand-ver"><span className="sr-only">{APP_TEXT.versionWord} </span>{APP_VERSION}</span>
+          </span>
           {/* V305 (Enrico 11:23): eigenes Kennzeichen neben dem Logo – Klick öffnet das Profil */}
           <button type="button" className="tb-me" title={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} aria-label={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} onClick={() => setProfileOpen(true)}>
             <Avatar profile={profileOf(ws)} size={30} />

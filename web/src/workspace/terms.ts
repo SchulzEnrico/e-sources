@@ -8211,6 +8211,8 @@ export const FEEDBACK_LABEL_TEXT = {
 export const APP_TEXT = {
   // V305 (Enrico 11:23): Kennzeichen neben dem Logo
   meProfile: 'Profil öffnen (Name, Kennfarbe, Bild)',
+  versionWord: 'Version',
+  versionTip: (v: string, built: string) => `E-Sources, Version ${v}${built ? ` · gebaut am ${built}` : ''}`,
   zone: { center: 'Tauschen', left: 'An dieser Position einsetzen', right: 'An dieser Position einsetzen', top: 'An dieser Position einsetzen', bottom: 'An dieser Position einsetzen' } as Record<'center' | 'left' | 'right' | 'top' | 'bottom', string>,
   area: { left: 'Am Rand einsetzen – links, ganze Höhe', right: 'Am Rand einsetzen – rechts, ganze Höhe', top: 'Am Rand einsetzen – oben, ganze Breite', bottom: 'Am Rand einsetzen – unten, ganze Breite' } as Record<'left' | 'right' | 'top' | 'bottom', string>,
   sideAt: { left: 'links an', right: 'rechts an', top: 'oben an', bottom: 'unten an' } as Record<'left' | 'right' | 'top' | 'bottom', string>,

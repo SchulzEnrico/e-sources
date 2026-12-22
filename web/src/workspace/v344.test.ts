@@ -9,5 +9,5 @@ describe('V344 Prüfliste und Fassung', () => {
     expect(P.PRUEFLISTE.slice(225, 226).map((p) => p.nr)).toEqual([226]);
     expect(P.PRUEFLISTE.length).toBe(226);
   });
-  it('APP_VERSION V344', () => expect(APP_VERSION).toBe('V344'));
+  it('APP_VERSION ab V344', () => expect(Number(APP_VERSION.slice(1))).toBeGreaterThanOrEqual(344));
 });

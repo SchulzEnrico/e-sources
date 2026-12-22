@@ -98,5 +98,10 @@ out += [f"  {json.dumps(i, ensure_ascii=False)}," for i in items]
 out.append('];')
 out += out_changes
 (root / 'web/src/workspace/liveProjectData.ts').write_text('\n'.join(out) + '\n', encoding='utf-8')
+# A471 (F-284): Versionsnummer unter dem Symbol in E-Sources und ES-zen – zählt so in jedem Chat von selbst mit
+if re.fullmatch(r'[A-Z]\d+', chat):
+    (root / 'web/src/workspace/version.ts').write_text(
+        '/** A471 (F-284): Versionsnummer = Chat, in dem gebaut wurde. Wird von tools/live_project.py geschrieben – nicht von Hand ändern. */\n'
+        f"export const APP_VERSION = '{chat}';\n", encoding='utf-8')
 replaced = len(set(re.findall(r'\*\*(F-\d+)\*\*', src[start:]))) - len(items)
 print(len(items) + replaced, 'F-Punkte (', replaced, 'ersetzt );', sum(i['state'] == 'done' for i in items), 'fertig,', sum(i['state'] == 'part' for i in items), 'teilweise,', sum(i['state'] == 'open' for i in items), 'offen;', len(changes), 'Änderungen')

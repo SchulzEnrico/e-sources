@@ -19,9 +19,10 @@ import type {
   FeedbackState,
   Workspace,
 } from './types';
+import { APP_VERSION } from './version';
 
-/** App-Stand für die Meldung (FB6) – bei jedem Chat mitzählen. */
-export const APP_VERSION = 'V344';
+/** App-Stand für die Meldung (FB6). A471: steht in version.ts und zählt mit tools/live_project.py von selbst mit (vorher blieb er bei V344 stehen). */
+export { APP_VERSION };
 export const FEEDBACK_MAX = 2000;
 export const TITLE_MAX = 200;
 export const TEXT_MAX = 8000;

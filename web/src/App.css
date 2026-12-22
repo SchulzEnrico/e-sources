@@ -14874,3 +14874,13 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
   .toolbar .dpj__chip .dpj__name, .toolbar .dpj__chip .dpj__name ~ * { display: none; }
   :root[data-theme] .toolbar.toolbar.toolbar.toolbar.toolbar .dpj .menu > button.dpj__chip { width: 28px; min-width: 0; padding: 0; justify-content: center; }
 }
+
+/* A471 (F-284): Versionsnummer klein unter dem Symbol. Das Symbol gibt 4 px ab und beides nutzt den Innenabstand mit – so bleibt
+   die Kopfleiste so hoch wie vorher. Farbe vom Desk-Namen daneben (lesbar in allen Designs), nur etwas zurückgenommen;
+   text-fill, weil die Leiste ihre Schrift im dunklen Design mit einem Verlauf füllt, der am Rand abschneidet. */
+.brand-mark { display: flex; flex-direction: column; align-items: center; flex: none; min-width: 30px; margin: -3px 4px -3px 0; }
+.toolbar .brand-mark .brand-logo { margin-right: 0; }
+.toolbar .brand-mark .brand-logo--mark { height: 24px; width: 24px; }
+@media (max-width: 640px) { .toolbar .brand-mark .brand-logo--mark { height: 22px; width: 22px; } }
+@media (max-width: 480px) { .toolbar .brand-mark .brand-logo--mark { height: 18px; width: 18px; } }
+.brand-ver { font-size: 12px; line-height: 11px; font-weight: 600; letter-spacing: 0; white-space: nowrap; font-variant-numeric: tabular-nums; color: color-mix(in srgb, currentColor 80%, transparent); -webkit-text-fill-color: currentColor; }

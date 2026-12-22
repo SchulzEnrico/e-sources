@@ -10,7 +10,7 @@
  * Knopf in der Kopfleiste zurück. Ansagen laufen über die Live-Region der App.
  */
 import { type CSSProperties, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type How, type LauncherState, type Sort, HOW_IN, HOW_NAME, clampPos, launcherCount, launcherGroups } from '../workspace/launcher';
+import { type How, type LauncherState, type Sort, HOW_IN, HOW_NAME, catKey, clampPos, inLauncher, isClosed, launcherCount, launcherGroups, toggleClosed } from '../workspace/launcher';
 import { originOf } from '../workspace/bookmarks';
 import { LAUNCHER_TEXT as L, SOURCE_FORM_TEXT, TERMS } from '../workspace/terms';
 import type { Bookmark, Workspace } from '../workspace/types';
@@ -18,6 +18,7 @@ import { hostOf } from '../workspace/workspace';
 import type { Action } from '../workspace/useWorkspace';
 import { BookmarkEditor, draftFor } from './Bookmarks';
 import { Icon } from './Icon';
+import { SiteIcon } from './SiteIcon';
 
 interface Props {
   ws: Workspace;
@@ -61,6 +62,10 @@ export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEdit
 
   const list = useMemo(() => launcherGroups(ws, query, state.sort), [ws, query, state.sort]);
   const count = launcherCount(ws);
+  /** immer der neueste Stand – nach dem Speichern steht die Kategorie der Source erst hier */
+  const wsNow = useRef(ws);
+  wsNow.current = ws;
+  const allClosed = list.length > 0 && list.every((g) => isClosed(state.closed, g.category?.id));
   const shown = list.reduce((n, g) => n + g.items.length, 0);
 
   // Fokus auf Wunsch (Alt/⌥+L): ins Filterfeld bzw. auf das Symbol
@@ -229,6 +234,12 @@ export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEdit
       setQuery('');
     }
     window.setTimeout(() => {
+      // A454: Liegt sie in einer zugeklappten Kategorie, geht die auf – sonst stünde „nicht im Launcher“ da
+      const b = wsNow.current.bookmarks.find((x) => x.id === id);
+      if (b && inLauncher(wsNow.current, b) && isClosed(state.closed, b.category)) {
+        onState({ closed: toggleClosed(state.closed, b.category) });
+        return void window.setTimeout(() => [...(box.current?.querySelectorAll<HTMLElement>('.launcher__item') ?? [])].find((x) => x.dataset.id === id)?.focus(), 30);
+      }
       const row = [...(box.current?.querySelectorAll<HTMLElement>('.launcher__item') ?? [])].find((x) => x.dataset.id === id);
       (row ?? box.current?.querySelector<HTMLElement>('.launcher__add'))?.focus();
       if (!row && text && text !== SOURCE_FORM_TEXT.deleted) {
@@ -298,6 +309,15 @@ export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEdit
         <BookmarkEditor key={edit.b.id} ws={ws} bookmark={edit.b} isNew={edit.isNew} dispatch={dispatch} onDone={(text) => endEdit(edit.b.id, text)} onEditOther={(o) => setEdit({ b: o, isNew: false })} />
       ) : (
         <>
+          {/* A454 (Enrico 22.12. 06:45 „muss nach oben und ist viel zu unauffällig“) */}
+          <button type="button" className="launcher__add" onClick={startNew}>
+            {L.add}
+          </button>
+          {said && (
+            <p className="launcher__note" role="status">
+              {said}
+            </p>
+          )}
           <p id={`${uid}-d`} className="launcher__intro">
             {L.intro}
           </p>
@@ -332,6 +352,11 @@ export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEdit
           <span className="sr-only" role="status" aria-live="polite">
             {query ? (shown ? L.found(shown) : L.none) : ''}
           </span>
+          {list.length > 1 && !query && (
+            <button type="button" className="launcher__all" onClick={() => onState({ closed: allClosed ? '' : list.map((g) => catKey(g.category?.id)).join(' ') })}>
+              {allClosed ? L.openAll : L.closeAll}
+            </button>
+          )}
           <div className="launcher__body">
             {count === 0 ? (
               <p className="launcher__empty">
@@ -341,15 +366,21 @@ export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEdit
               <p className="launcher__empty">{L.none}</p>
             ) : (
               list.map((g) => {
+                // Beim Filtern ist alles offen, sonst bliebe ein Treffer versteckt
+                const shut = !query && isClosed(state.closed, g.category?.id);
                 const name = g.category?.name ?? L.noCategory;
                 const hid = `${uid}-g-${g.category?.id ?? 'none'}`;
                 return (
                   <section key={hid} className="launcher__group" aria-labelledby={hid}>
-                    <h3 id={hid} className="launcher__cat">
-                      {name}
+                    <h3 className="launcher__cat">
+                      <button type="button" aria-expanded={!shut} disabled={!!query} onClick={() => onState({ closed: toggleClosed(state.closed, g.category?.id) })} title={shut ? L.openCat(name) : L.closeCat(name)}>
+                        <Icon name="chevronDown" size={12} className={shut ? 'icon is-shut' : 'icon'} />
+                        <span id={hid}>{name}</span>
+                        <span className="launcher__catn" aria-label={L.found(g.items.length)}>{g.items.length}</span>
+                      </button>
                     </h3>
-                    <ul className="launcher__list">
-                      {g.items.map((b) => (
+                    <ul className="launcher__list" hidden={shut}>
+                      {!shut && g.items.map((b) => (
                         <li key={b.id}>
                           <button
                             type="button"
@@ -359,6 +390,8 @@ export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEdit
                             aria-label={L.itemLabel(b.title, hostOf(b.url), HOW_IN[state.how])}
                             title={L.itemTitle(b.url, HOW_NAME[state.how], HOW_NAME[other(state.how)])}
                           >
+                            {/* A454 (Enrico 22.12. 06:49 „Es soll immer angezeigt werden“): Symbol der Seite, unabhängig von der Einstellung „Symbole“ */}
+                            <SiteIcon url={b.url} on eager />
                             <span className="launcher__name">{b.title}</span>
                             <span className="launcher__host">{hostOf(b.url)}</span>
                           </button>
@@ -373,16 +406,6 @@ export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEdit
               })
             )}
           </div>
-          <footer className="launcher__foot">
-            {said && (
-              <p className="launcher__note" role="status">
-                {said}
-              </p>
-            )}
-            <button type="button" className="launcher__add" onClick={startNew}>
-              {L.add}
-            </button>
-          </footer>
         </>
       )}
     </section>

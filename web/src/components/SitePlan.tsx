@@ -103,6 +103,7 @@ export function SitePlan(props: SitePlanProps) {
         <span className="plan__title" id={`${base}-t`}>{props.title}</span>
         <div
           ref={map}
+          data-own-focus=""
           className="plan__map"
           style={{ '--ar': props.ar } as CSSProperties}
           tabIndex={0}

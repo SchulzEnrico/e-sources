@@ -56,6 +56,8 @@ import { type Action, padOpenResult, useWorkspace } from './workspace/useWorkspa
 import type { Workspace } from './workspace/types';
 import { type SearchHit, NO_CATEGORY, addSamples, bookmarkOf, openBookmark, openElsewhere, originOf, sameUrl, sameUrlKey } from './workspace/bookmarks';
 import { Launcher, LauncherIcon } from './components/Launcher';
+import { ZenFloat, ZenMenu } from './components/ZenFloat';
+import { ZEN_URL, type ZenWindow, loadZen, saveZen } from './workspace/zenWindow';
 import { type How, type LauncherState, HOW_IN, launcherCount, loadLauncher, openOutside, saveLauncher } from './workspace/launcher';
 import { NewsBell } from './components/NewsBell';
 import { loadFailed } from './workspace/loadGuard';
@@ -86,7 +88,7 @@ import * as Dc from './workspace/docs';
 import { DOCX_MIME, XLSX_MIME, baseFrom, blankDocx, blankXlsx, freeName } from './workspace/blankDoc';
 import { delDoc, getDoc, putDoc } from './workspace/docStore';
 import { setDocText, textFrom } from './workspace/docText';
-import { DOC_TEXT, LAUNCHER_TEXT, RESEARCH_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
+import { DOC_TEXT, LAUNCHER_TEXT, ZEN_TEXT, RESEARCH_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
 import { opensOutside, sourceAt } from './workspace/sourceOpen';
 import { ProjectLogo } from './components/FieldMedia';
 import { type DueTask, type TasksPatch, isTaskSheet, taskCardSheet } from './workspace/taskDesk';
@@ -874,6 +876,15 @@ function DeskApp(props: DeskProps) {
       if (!PROBE) saveLauncher(win ?? '', next);
       return next;
     });
+  /** A454 (F-283): schwebendes Fenster mit ES-zen – Lage und Größe je Desk */
+  const [zen, setZenState] = useState<ZenWindow>(() => loadZen(win ?? ''));
+  const [zenFocus, setZenFocus] = useState(0);
+  const setZen = (patch: Partial<ZenWindow>) =>
+    setZenState((old) => {
+      const next = { ...old, ...patch };
+      if (!PROBE) saveZen(win ?? '', next);
+      return next;
+    });
   /** Launcher öffnen (oder aufklappen) und den Fokus hineinlegen. */
   const showLauncher = () => {
     setLauncher({ open: true, min: false });
@@ -1210,7 +1221,7 @@ function DeskApp(props: DeskProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ws.panels]);
-  const newSlot = (side: T.Side, near?: string) => {
+  const newSlot = (side: T.Side, near?: string, url?: string) => {
     // F-52: ab der Empfehlung erst nachfragen; dann gleich verteilen – und nur, wenn jedes Portal
     // danach mindestens 240 × 160 Pixel groß bleibt.
     if (view.slots.length + 1 > rec) {
@@ -1223,13 +1234,13 @@ function DeskApp(props: DeskProps) {
         text: DESK_LAYOUT_TEXT.askMore(n, rec, rec * 2),
         yes: DESK_LAYOUT_TEXT.more,
         run: () => {
-          dispatch({ type: 'addArea', setup, side, near });
+          dispatch({ type: 'addArea', setup, side, near, url });
           dispatch({ type: 'distribute', setup });
           notify(DESK_LAYOUT_TEXT.small(n + 1, rec), 8000);
         },
       });
     }
-    dispatch({ type: 'addArea', setup, side, near });
+    dispatch({ type: 'addArea', setup, side, near, url });
     offerColors(near ? FIXED_TEXT.slotNew : FIXED_TEXT.slotNewSide(PLAN_TEXT.side[side]));
   };
 
@@ -1704,6 +1715,46 @@ function DeskApp(props: DeskProps) {
       return offerColors(PLAN_TEXT.placed(pickName(slotTiles, pick, 'slot')));
     }
     newSlot(pick.zone, pick.tile ?? undefined);
+  };
+  /** A454 (F-283): ES-zen im gewählten Tab, Portal oder Slot zeigen. Slots gibt es nur im Source Desk – sonst zuerst dorthin. */
+  const zenShow = (id: string, run: () => void, say: string) => {
+    if (deskModeNow !== 'desk') setDeskMode('desk');
+    dispatch({ type: 'stackFront', setup, id });
+    run();
+    setActive(id);
+    if (mode.kind === 'max' && mode.id !== id) setMode({ kind: 'max', id });
+    sayLive(say);
+  };
+  const zenMenu = (float: boolean) => (
+    <ZenMenu
+      ws={ws}
+      className={float ? 'launcher__btn' : `tb-zen${zen.open ? ' on' : ''}`}
+      phone={phone}
+      slots={view.slots.map((sl) => ({ id: sl.id, name: areaLabel(ws, sl) || sl.front.name, panels: sl.panels, full: stackFull(ws, setup, sl.id) }))}
+      plan={(close, back) => (
+        <SitePlan title={PLAN_TEXT.pickSlot} kind="slot" tiles={slotTiles} start={{ tile: planStart.tile, zone: 'right' }} ar={deskAr} blocked={slotBlocked} edgeFrac={slotShare} onPreview={setPlanPrev} onBack={back} onPick={(p) => (close(), zenAt(p))} />
+      )}
+      onFloat={float ? undefined : () => (setZen({ open: true, min: false }), setZenFocus((n) => n + 1), sayLive(ZEN_TEXT.opened))}
+      onNewTab={(id) => zenShow(id, () => dispatch({ type: 'openBookmark', panel: id, url: ZEN_URL }), ZEN_TEXT.shown(ws.panels.find((x) => x.id === id)?.name ?? ''))}
+      onTab={(id, t) => zenShow(id, () => (dispatch({ type: 'selectTab', id, tab: t.id }), dispatch({ type: 'setUrl', id, url: ZEN_URL })), ZEN_TEXT.shown(ws.panels.find((x) => x.id === id)?.name ?? ''))}
+      onStack={(slot) => zenAt({ tile: slot, zone: 'full' })}
+      onOutside={(how) => (openOutside(ZEN_URL, how), sayLive(LAUNCHER_TEXT.opensSay('ES-zen', HOW_IN[how])))}
+      onHelp={() => setHelpAt({ at: 'zenOpen' })}
+    />
+  );
+  /** Platz aus dem Lageplan: Mitte = neues Portal im Stack dieses Slots, Rand = neuer Slot daneben. */
+  const zenAt = (pick: PlanPick) => {
+    if (pick.zone !== 'full') {
+      if (deskModeNow !== 'desk') setDeskMode('desk');
+      return newSlot(pick.zone, pick.tile ?? undefined, ZEN_URL);
+    }
+    if (!pick.tile || stackFull(ws, setup, pick.tile)) return;
+    const id = newId();
+    if (deskModeNow !== 'desk') setDeskMode('desk');
+    dispatch({ type: 'add', setup, area: pick.tile, id });
+    dispatch({ type: 'openBookmark', panel: id, url: ZEN_URL });
+    setActive(id);
+    sayLive(PLAN_TEXT.placed(pickName(slotTiles, pick, 'slot')));
   };
   // V75 (F-215): Notes & Docs Desk – das oberste Pad füllt den Desk; fehlt eins, legt E-Sources es an
   // V76 (Enrico: „Schalte die Notizen in der Mobilansicht vorerst weg“): auf dem Telefon keine Pads, kein NewPad
@@ -5789,7 +5840,6 @@ function DeskApp(props: DeskProps) {
               aria-keyshortcuts="Alt+L"
             >
               {LauncherIcon}
-              {n > 0 && <span className="tb-launcher__n">{n}</span>}
             </button>
           );
         })()}
@@ -5813,6 +5863,8 @@ function DeskApp(props: DeskProps) {
         {/* V227 (Enrico 08:53/09:04): Fokusanzeige steht neben der Uhr, die Woche im Blatt der Uhr; „Design anpassen“ und
             „Auf anderes Gerät …“ nur noch im Zahnrad (Darstellung bzw. Daten & Geräte). Rechts: Abgleich und Zahnrad. */}
         <div className="tb-end">
+          {/* A454 (F-283, Enrico 22.12. 06:17/06:18 „Mache ein Icon in den Header … natürlich das Logo/Favicon“): ES-zen öffnen; steht rechts, damit es auch in der knappen Leiste nie unter „»“ verschwindet */}
+          {zenMenu(false)}
           {/* V304 (Doc V303 C7): Glocke „Mitteilungen“ rechts in der Kopfleiste – Erwähnungen an mich, Beobachtetes, Briefkasten */}
           <NewsBell ws={ws} say={sayLive} dispatch={dispatch} />
           {/* V227 (Enrico 09:04 „ganz rechts kann dann der Synchronisieren-Button/Anzeige hin und der Einstellung-Button“) */}
@@ -6556,6 +6608,7 @@ function DeskApp(props: DeskProps) {
           onClose={() => setClosedOpen(false)}
         />
       )}
+      {zen.open && <ZenFloat state={zen} onState={setZen} focusReq={zenFocus} say={sayLive} menu={zenMenu(true)} />}
       {launcher.open && (
         <Launcher
           ws={ws}

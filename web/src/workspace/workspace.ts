@@ -495,6 +495,8 @@ export function tabLabel(t: Tab, ws?: Workspace): string {
   // V347 (F-281): Weiterbildungsordner – ganzer Ordner oder Dateiname
   if (!t.url && t.folder) return t.folder === '.' ? 'Weiterbildung KAM' : (t.folder.split('/').pop() ?? '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
   if (!t.url) return 'Neuer Tab';
+  // A454 (F-283): die eigene App beim Namen statt „schulzenrico.github.io“
+  if (/^https:\/\/schulzenrico\.github\.io\/e-sources\/es-zen\//.test(t.url)) return 'ES-zen';
   try {
     return new URL(t.url).hostname.replace(/^www\./, '') || t.url;
   } catch {

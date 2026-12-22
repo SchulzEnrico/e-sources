@@ -26,9 +26,20 @@ export interface LauncherState {
   y: number;
   how: How;
   sort: Sort;
+  /** A454: zugeklappte Kategorien (Ids mit Leerzeichen getrennt, `none` = ohne Kategorie). */
+  closed: string;
 }
 
-export const LAUNCHER_DEFAULT: LauncherState = { open: false, min: false, x: -1, y: -1, how: 'tab', sort: 'library' };
+export const LAUNCHER_DEFAULT: LauncherState = { open: false, min: false, x: -1, y: -1, how: 'tab', sort: 'library', closed: '' };
+
+/** A454: Kategorien im Launcher auf- und zuklappen */
+export const catKey = (id: string | undefined): string => id || 'none';
+export const isClosed = (closed: string, id: string | undefined): boolean => closed.split(' ').includes(catKey(id));
+export const toggleClosed = (closed: string, id: string | undefined): string => {
+  const k = catKey(id);
+  const list = closed.split(' ').filter(Boolean);
+  return (list.includes(k) ? list.filter((x) => x !== k) : [...list, k]).join(' ');
+};
 
 export const HOW_NAME: Record<How, string> = LAUNCHER_TEXT.howName;
 /** „öffnet in …“ */
@@ -67,6 +78,7 @@ export function parseLauncher(raw: unknown): LauncherState {
     y: num(d.y, -1),
     how: d.how === 'window' ? 'window' : 'tab',
     sort: d.sort === 'az' ? 'az' : 'library',
+    closed: typeof d.closed === 'string' ? d.closed : '',
   };
 }
 

@@ -122,6 +122,16 @@ export function faviconUrl(url: string): string | null {
 }
 
 /**
+ * A454 (Enrico 22.12. 06:49 „Es soll immer angezeigt werden“): Seiten, die unter den üblichen Adressen kein Symbol
+ * herausgeben (Postman) oder es für fremde Seiten sperren (CodeSandbox) – Symbol von einer ihrer eigenen Adressen.
+ */
+const KNOWN_ICONS: Record<string, string> = {
+  'codesandbox.io': 'https://sandpack.codesandbox.io/favicon.ico',
+  'postman.co': 'https://www.postman.com/_ar-assets/images/favicon-1-48.png',
+  'postman.com': 'https://www.postman.com/_ar-assets/images/favicon-1-48.png',
+};
+
+/**
  * F-263 (V246): Ersatz-Adressen für das Seitensymbol, der Reihe nach – weiter direkt von der Seite, ohne
  * fremden Dienst. Viele Seiten (z. B. ChatGPT, Gmail, Notion) legen unter /favicon.ico nichts ab; dann
  * versucht SiteIcon das Apple-Symbol und bei Unterseiten (mail.google.com) das Symbol der Hauptdomain.
@@ -130,7 +140,8 @@ export function faviconUrls(url: string): string[] {
   const first = faviconUrl(url);
   if (!first) return [];
   const u = new URL(url);
-  const out = [first, `${u.protocol}//${u.host}/apple-touch-icon.png`];
+  const known = Object.keys(KNOWN_ICONS).find((d) => u.hostname === d || u.hostname.endsWith(`.${d}`));
+  const out = [...(known ? [KNOWN_ICONS[known]] : []), first, `${u.protocol}//${u.host}/apple-touch-icon.png`];
   const host = u.hostname.toLowerCase();
   if (/^[\d.]+$/.test(host) || host.includes(':') || !host.includes('.')) return out;
   const parts = host.split('.');

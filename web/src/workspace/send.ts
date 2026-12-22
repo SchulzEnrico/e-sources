@@ -114,8 +114,8 @@ export function bookmarklet(base: string): string {
 }
 
 /** Kein Portal da (oder „Neuer Slot“ gewählt): neuen Slot anlegen und die Seite dort öffnen. */
-export function openInNewSlot(ws: Workspace, setup: ScreenSetup, url: string): Workspace {
-  const next = addArea(ws, setup, 'right');
+export function openInNewSlot(ws: Workspace, setup: ScreenSetup, url: string, side: 'left' | 'right' | 'top' | 'bottom' = 'right', near?: string): Workspace {
+  const next = addArea(ws, setup, side, near);
   const known = new Set(ws.panels.map((p) => p.id));
   const fresh = next.panels.find((p) => !known.has(p.id));
   return fresh ? openBookmark(next, fresh.id, url).ws : next;

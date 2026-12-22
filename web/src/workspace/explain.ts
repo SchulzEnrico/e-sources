@@ -78,6 +78,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'newUi', sel: '.toolbar .tb-newwheel--ui', help: 'newMenu' },
   { id: 'newContent', sel: '.toolbar .tb-newwheel--content', help: 'newMenu' },
   { id: 'launcher', sel: '.toolbar .tb-launcher', help: 'launcher' },
+  { id: 'zen', sel: '.toolbar .tb-zen', help: 'zenOpen' },
   { id: 'gear', sel: '.toolbar .tb-gear', help: 'help' },
   { id: 'searchTab', sel: '.search-tab__tag', help: 'search' },
   { id: 'overflow', sel: '.ovf__knob' },

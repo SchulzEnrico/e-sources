@@ -562,6 +562,8 @@ export function MenuPages(props: { children: (page: string, go: (page: string) =
       first.current = false;
       return;
     }
+    // A454: Der Lageplan nimmt den Fokus selbst – sonst läge er auf „Zurück“, und Enter ginge zurück statt den Platz zu übernehmen
+    if (document.activeElement?.closest('[data-own-focus]')) return;
     const list = items();
     (list[want.current] ?? list[0])?.focus();
   }, [page]);

@@ -222,10 +222,12 @@ function useSpin(count: number, index: number, onIndex: (i: number) => void, loo
 }
 
 /**
- * A449: Räder in langen Listen (Training) sind gesperrt, bis man sie antippt. Gesperrt rollt Wischen und Mausrad die Liste. Entsperrt ist immer nur
+ * A449: Räder in langen Listen (Training, seit A453 auch Ziele, Energieziel und Skalen im Workbook) sind gesperrt, bis man sie antippt. Gesperrt rollt Wischen und Mausrad die Liste. Entsperrt ist immer nur
  * eines; es sperrt sich wieder, sobald man woanders tippt, die Liste rollt oder 5 Sekunden nichts dreht. Pfeiltasten gehen immer.
  */
 export const GUARD_MS = 5000;
+/** A453: steht einmal in jedem langen Fenster mit gesperrten Rädern (Ziele, Energieziel, Skalen im Workbook) */
+export const GUARD_HINT = 'Räder erst antippen, dann drehen – so verstellt sich beim Scrollen nichts.';
 function useGuard(on: boolean, value: number) {
   const [armed, setArmed] = useState(false); const lock = useRef(on); lock.current = on && !armed;
   const el = useRef<HTMLDivElement>(null); const last = useRef(0); const seen = useRef(value); if (seen.current !== value) { seen.current = value; last.current = Date.now(); }

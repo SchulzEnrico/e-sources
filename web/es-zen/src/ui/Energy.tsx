@@ -11,7 +11,7 @@ import { arztOf } from '../model/sollData';
 import { update } from '../model/store';
 import { de, range } from '../model/units';
 import { Sheet } from './Sheet';
-import { ModeDial, Wheel } from './Wheel';
+import { GUARD_HINT, ModeDial, Wheel } from './Wheel';
 
 const edit = (id: string, x: Partial<E.EnergySet>) => update((s) => D.editProfile(s, id, (p) => E.setEnergy(p, x)));
 const kcal = (n: number) => `${de(n)} kcal`;
@@ -102,7 +102,8 @@ function Reckon({ profile: p, day }: { profile: D.Profile; day: string }) {
             <>
               <label className="check"><input type="checkbox" checked={!!own} onChange={(e) => edit(p.id, { own: e.target.checked ? Math.max(Math.ceil(need.total / 50) * 50, floor) : undefined })} /> <b>Eigenes Ziel statt der Rechnung</b></label>
               <p className="hint hint--left">Nie unter {need.praxis === 'untergewicht' ? 'deinem Bedarf ohne Sport' : 'deinem Grundumsatz'} ({kcal(floor)}) – darunter darf nur deine Praxis gehen. Ein eigenes Ziel steigt nicht mit der Bewegung.</p>
-              {own && <Wheel short type={{ max: 10000, done: (v) => edit(p.id, { own: Math.max(Math.round(v), floor) }) }} label="Eigenes Ziel" values={((l) => (l.includes(Math.max(own, floor)) ? l : [...l, Math.max(own, floor)].sort((x, y) => x - y)))(range(Math.ceil(floor / 50) * 50, 5000, 50))} value={Math.max(own, floor)} format={(v) => kcal(v)} onChange={(v) => edit(p.id, { own: v })} />}
+              {own && <Wheel guard short type={{ max: 10000, done: (v) => edit(p.id, { own: Math.max(Math.round(v), floor) }) }} label="Eigenes Ziel" values={((l) => (l.includes(Math.max(own, floor)) ? l : [...l, Math.max(own, floor)].sort((x, y) => x - y)))(range(Math.ceil(floor / 50) * 50, 5000, 50))} value={Math.max(own, floor)} format={(v) => kcal(v)} onChange={(v) => edit(p.id, { own: v })} />}
+              {own && <p className="hint hint--left">{GUARD_HINT}</p>}
             </>
           )}
         </>
@@ -162,7 +163,8 @@ export function Align({ profile: p, day, need }: { profile: D.Profile; day: stri
         <>
           <label className="check"><input type="checkbox" checked={!!p.energy?.kg} disabled={w == null || lo > hi} onChange={(e) => edit(p.id, { kg: e.target.checked ? (now === 'ab' ? Math.max(lo, hi) : lo) : undefined })} /> <b>Zielgewicht festlegen</b> <span className="soft">(freiwillig)</span></label>
           <p className="hint hint--left">{w == null ? 'Dafür erst ein Gewicht eintragen.' : lo > hi ? `Abnehmen geht hier nicht weiter: nie unter BMI 18,5${cm ? ` (${de(E.minKg(cm))} kg)` : ''}.` : `Am Ziel rechnet ES-zen von selbst mit „halten“.${now === 'ab' && cm ? ` Nie unter BMI 18,5 (${de(E.minKg(cm))} kg).` : ''}`}</p>
-          {p.energy?.kg && lo <= hi && <Wheel short type={{ max: 300, done: (v) => { const k = Math.min(hi, Math.max(lo, Math.round(v * 10) / 10)); if (!E.kgProblem(p, day, now, k)) edit(p.id, { kg: k }); } }} label="Zielgewicht" values={((l) => (l.includes(p.energy!.kg!) ? l : [...l, p.energy!.kg!].sort((x, y) => x - y)))(range(lo, hi, 0.5))} value={p.energy.kg} format={(v) => `${de(v)} kg`} onChange={(v) => edit(p.id, { kg: v })} />}
+          {p.energy?.kg && lo <= hi && <Wheel guard short type={{ max: 300, done: (v) => { const k = Math.min(hi, Math.max(lo, Math.round(v * 10) / 10)); if (!E.kgProblem(p, day, now, k)) edit(p.id, { kg: k }); } }} label="Zielgewicht" values={((l) => (l.includes(p.energy!.kg!) ? l : [...l, p.energy!.kg!].sort((x, y) => x - y)))(range(lo, hi, 0.5))} value={p.energy.kg} format={(v) => `${de(v)} kg`} onChange={(v) => edit(p.id, { kg: v })} />}
+          {p.energy?.kg && lo <= hi && <p className="hint hint--left">{GUARD_HINT}</p>}
         </>
       ))}
       {E.paceWarn(p, day) && <p className="energy__lack" role="status">{E.PACE_TEXT}</p>}

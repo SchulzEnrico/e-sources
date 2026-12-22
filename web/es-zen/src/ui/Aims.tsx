@@ -8,7 +8,7 @@ import { agreed, editSet } from '../model/habits';
 import { GATE, freeGate } from '../model/screen';
 import { update } from '../model/store';
 import { Sheet } from './Sheet';
-import { Wheel } from './Wheel';
+import { GUARD_HINT, Wheel } from './Wheel';
 import { Strip } from './Strip';
 import { countDays, firstDay, ofDays } from '../model/strip';
 import { ENERGY_ON, HALT_TEXT, byEnergy, inHalt } from '../model/energy';
@@ -82,7 +82,7 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
   const [energy, setEnergy] = useState(false); const kc = byEnergy(p);
   return (
     <Sheet title="Tagesziele" sub="Du bestimmst, was zählt" onClose={props.onClose} foot={<button type="button" className="go" onClick={props.onClose}>Fertig</button>}>
-      <p className="hint hint--left">Jedes Ziel ist ein „mindestens“. Fang lieber klein an, ändern geht jederzeit. Hat dir dein Arzt etwas anderes gesagt, gilt das.</p>
+      <p className="hint hint--left">Jedes Ziel ist ein „mindestens“. Fang lieber klein an, ändern geht jederzeit. Hat dir dein Arzt etwas anderes gesagt, gilt das. {GUARD_HINT}</p>
       {A.AIMS.map((a) => {
         const n = p.aims?.[a.id]; const wk = a.id === 'bewegung' || a.id === 'ruhe' ? p.move?.week?.[a.id] : undefined; // A396 (B5): auch je Woche
         return (
@@ -93,7 +93,7 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
             <p className="hint hint--left">{a.hint}</p>
             {p.soll?.arzt?.[a.id] && <p className="hint hint--left"><b>Ärztlich festgelegt: {p.soll.arzt[a.id]!.max ? 'höchstens' : 'mindestens'} {a.show(p.soll.arzt[a.id]!.v)}.</b> Das gilt vor deinem Ziel{p.soll.arzt[a.id]!.max ? '. Als Höchstwert steht es nicht bei den Tageszielen, sondern als Ring auf der Karte' : ''}. Ändern unter „Hinweise einstellen“ › „Soll und Grenzen“.</p>}
             {(n || wk) && (a.id === 'bewegung' || a.id === 'ruhe') && <PerDial profile={p} id={a.id} />}
-            {n && <Wheel short label={a.ask} values={a.values.includes(n) ? a.values : [...a.values, n].sort((x, y) => x - y)} value={n} format={(v) => `mindestens ${a.show(v)}`} onChange={(v) => set(a.id, v)} />}
+            {n && <Wheel guard short label={a.ask} values={a.values.includes(n) ? a.values : [...a.values, n].sort((x, y) => x - y)} value={n} format={(v) => `mindestens ${a.show(v)}`} onChange={(v) => set(a.id, v)} />}
             </>}
           </div>
         );
@@ -103,7 +103,7 @@ export function AimsSheet(props: { state: D.State; profile: D.Profile; today: st
         <div className="aimset c-habits">
           {gate === 'ok' ? <label className="check"><input type="checkbox" checked={!!free} onChange={(e) => setFree(e.target.checked ? A.FREE.start : undefined)} /> <b>{A.FREE.name}</b></label> : <p><b>{A.FREE.name}</b></p>}
           <p className="hint hint--left">{gate === 'ok' ? A.FREE.hint : GATE[gate]}</p>
-          {gate === 'ok' && free && <Wheel short label={A.FREE.ask} values={A.FREE.values} value={free} format={(v) => `mindestens ${v} von 7 Tagen`} onChange={setFree} />}
+          {gate === 'ok' && free && <Wheel guard short label={A.FREE.ask} values={A.FREE.values} value={free} format={(v) => `mindestens ${v} von 7 Tagen`} onChange={setFree} />}
           {gate === 'ok' && <p className="hint hint--left">Trinkst du seit Längerem viel, hör nicht plötzlich auf. Sprich vorher mit deiner Praxis.</p>}
         </div>
       )}

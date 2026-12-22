@@ -23,7 +23,7 @@ export function PerDial({ profile: p, id }: { profile: D.Profile; id: 'bewegung'
   return (
     <div className="aimset__per">
       <ModeDial small label={`${id === 'bewegung' ? 'Bewegung' : 'Ruhe'}: Ziel je Tag oder je Woche`} options={[{ id: 'tag' as const, name: 'Je Tag' }, { id: 'woche' as const, name: 'Je Woche' }]} value={week ? 'woche' : 'tag'} onChange={pick} />
-      {week && <Wheel short label={`${id === 'bewegung' ? 'Bewegung' : 'Ruhe'} in 7 Tagen`} values={range(r[0], r[1], r[2])} value={week} format={(v) => `mindestens ${de(v)} Min. in 7 Tagen`} onChange={(v) => edit(p.id, (x) => MV.editMove(x, (m) => ({ ...m, week: { ...m.week, [id]: v } })))} />}
+      {week && <Wheel guard short label={`${id === 'bewegung' ? 'Bewegung' : 'Ruhe'} in 7 Tagen`} values={range(r[0], r[1], r[2])} value={week} format={(v) => `mindestens ${de(v)} Min. in 7 Tagen`} onChange={(v) => edit(p.id, (x) => MV.editMove(x, (m) => ({ ...m, week: { ...m.week, [id]: v } })))} />}
       {week && <p className="hint hint--left">Gezählt werden heute und die 6 Tage davor – ein freier Tag verdirbt nichts.</p>}
     </div>
   );
@@ -41,17 +41,17 @@ export function MoveAims({ profile: p, today }: { profile: D.Profile; today: str
       <div className="aimset aimset--kraft c-bewegung" data-fb="Ziel Kräftigen">
         <label className="check"><input type="checkbox" checked={!!m.kraft} onChange={(e) => set((x) => ({ ...x, kraft: e.target.checked ? MV.START.kraft : undefined }))} /> <b>Kräftigen</b> <span className="soft">(Tage je Woche)</span></label>
         <p className="hint hint--left">Ein Tag zählt mit einem Training oder einer Kraft-Aktivität wie Krafttraining oder Hanteln. Die WHO empfiehlt Erwachsenen mindestens 2 Tage in der Woche – ohne eigenes Ziel zeigt der Ring diesen Standard, sobald du trainierst.{old ? ' Ab 65 Jahren empfiehlt sie dazu Übungen für Gleichgewicht und Kraft an 3 Tagen.' : ''}</p>
-        {m.kraft && <Wheel short label="Kräftigen an Tagen in 7 Tagen" values={range(1, 7, 1)} value={m.kraft} format={(v) => `an mindestens ${v} ${v === 1 ? 'Tag' : 'Tagen'}`} onChange={(v) => set((x) => ({ ...x, kraft: v }))} />}
+        {m.kraft && <Wheel guard short label="Kräftigen an Tagen in 7 Tagen" values={range(1, 7, 1)} value={m.kraft} format={(v) => `an mindestens ${v} ${v === 1 ? 'Tag' : 'Tagen'}`} onChange={(v) => set((x) => ({ ...x, kraft: v }))} />}
       </div>
       <div className="aimset aimset--km c-bewegung" data-fb="Ziel Strecke">
         <label className="check"><input type="checkbox" checked={!!m.km} onChange={(e) => set((x) => ({ ...x, km: e.target.checked ? MV.START.km : undefined }))} /> <b>Strecke</b> <span className="soft">(km je Woche)</span></label>
         <p className="hint hint--left">Zählt alles, was du unter „Bewegung“ in Kilometern einträgst, zum Beispiel Gehen oder Radfahren. Dafür gibt es keinen offiziellen Standard. Schritte bekommen kein Ziel – 10.000 ist kein offizieller Wert.</p>
-        {m.km && <Wheel short label="Strecke in 7 Tagen" values={range(1, 200, 1)} value={m.km} format={(v) => `mindestens ${de(v)} km in 7 Tagen`} onChange={(v) => set((x) => ({ ...x, km: v }))} type={{ max: 200, done: (v) => set((x) => ({ ...x, km: Math.round(v) })) }} />}
+        {m.km && <Wheel guard short label="Strecke in 7 Tagen" values={range(1, 200, 1)} value={m.km} format={(v) => `mindestens ${de(v)} km in 7 Tagen`} onChange={(v) => set((x) => ({ ...x, km: v }))} type={{ max: 200, done: (v) => set((x) => ({ ...x, km: Math.round(v) })) }} />}
       </div>
       <div className="aimset aimset--sleep c-schlaf" data-fb="Ziel Schlaf">
         <label className="check"><input type="checkbox" checked={!!m.schlaf} onChange={(e) => set((x) => ({ ...x, schlaf: e.target.checked ? MV.START.schlaf : undefined }))} /> <b>Schlaf</b></label>
         <p className="hint hint--left">Ohne eigenes Ziel gilt der Standard: Erwachsene sollten regelmäßig 7 Stunden oder mehr schlafen (AASM und SRS).</p>
-        {m.schlaf && <Wheel short label="Schlaf am Tag" values={range(360, 600, 30)} value={m.schlaf} format={(v) => `mindestens ${hm(v)}`} onChange={(v) => set((x) => ({ ...x, schlaf: v }))} />}
+        {m.schlaf && <Wheel guard short label="Schlaf am Tag" values={range(360, 600, 30)} value={m.schlaf} format={(v) => `mindestens ${hm(v)}`} onChange={(v) => set((x) => ({ ...x, schlaf: v }))} />}
       </div>
       <div className="aimset aimset--series" data-fb="Serien">
         <p><b>Serien</b> <span className="soft">(ab Werk aus)</span></p>

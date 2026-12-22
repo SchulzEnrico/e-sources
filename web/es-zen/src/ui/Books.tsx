@@ -15,7 +15,7 @@ import { BookLook } from './BookLook';
 import { FileButton, PdfButton, tableFile } from './PdfButton';
 import { InkView, ScribbleSheet } from './Scribble';
 import { Chips, Choices, Sheet, forgetFocus, rememberFocus } from './Sheet';
-import { ModeDial, Wheel } from './Wheel';
+import { GUARD_HINT, ModeDial, Wheel } from './Wheel';
 
 export type Win = { k: 'page'; page: B.Page } | { k: 'book'; id: string } | { k: 'look'; id: string; /** Eintrag, der gerade darüber offen ist */ page?: B.Page } | { k: 'build'; id: string } | { k: 'tpl' } | { k: 'rules' } | /** A421: Fragebögen */ { k: 'mind'; form?: MindId } | null;
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
@@ -179,7 +179,7 @@ function PageSheet(props: { profile: D.Profile; page: B.Page; today: string; onC
     let el: ReactNode = null;
     if (f.kind === 'lang' || f.kind === 'kurz') el = <GrowText label={f.name} hint={f.hint} rows={f.kind === 'lang' ? 2 : 1} value={text} onChange={(t) => set(f, t)} />;
     else if (f.kind === 'liste') el = <GrowText label={f.name} hint={f.hint ?? 'Jede Zeile ist ein Punkt'} rows={3} value={Array.isArray(v) ? v.join('\n') : ''} onChange={(t) => set(f, t.split('\n'))} />;
-    else if (f.kind === 'skala') el = <div className="scale"><p className="qname">{f.name}</p>{f.hint && <p className="hint hint--left">{f.hint}</p>}<Wheel short label={f.name} values={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]} value={typeof v === 'number' ? v : 0} format={(n) => (n ? String(n) : 'noch offen')} onChange={(n) => set(f, n || undefined)} /></div>;
+    else if (f.kind === 'skala') el = <div className="scale"><p className="qname">{f.name}</p>{f.hint && <p className="hint hint--left">{f.hint}</p>}<Wheel guard short label={f.name} values={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]} value={typeof v === 'number' ? v : 0} format={(n) => (n ? String(n) : 'noch offen')} onChange={(n) => set(f, n || undefined)} /></div>;
     else if (f.kind === 'auswahl') el = <Chips label={f.name} options={[...new Set([...(f.options ?? []), ...(text ? [text] : [])])].filter((o) => o.trim())} value={text} onChange={(t) => set(f, t || undefined)} />;
     else if (f.kind === 'zeit') el = <label className="field">{f.name}<input type="datetime-local" value={text} onChange={(e) => set(f, e.target.value || undefined)} /></label>;
     else if (f.kind === 'kritzeln') el = <div className="scale"><p className="qname">{f.name}</p>{B.isInk(v) && v.s.length > 0 && <button type="button" className="inkbtn" aria-label={`${f.name} öffnen`} onClick={() => setInk(f)}><InkView ink={v} /></button>}<button type="button" className="btn btn--wide" onClick={() => setInk(f)}><Icon name="pen" size={18} /> {B.filled(v) ? 'Weiterkritzeln' : 'Kritzeln'}{f.hint && !B.filled(v) ? <small className="soft">{f.hint}</small> : null}</button></div>;
@@ -198,6 +198,7 @@ function PageSheet(props: { profile: D.Profile; page: B.Page; today: string; onC
   return (
     <Sheet place="Eintrag im Workbook" title={book.name} sub={started ? `Eintrag · ${when(page, today)}` : 'Neuer Eintrag'} onClose={props.onClose} onBack={props.onBack} foot={<><p className="hint foot__say" role="status">{saved ? 'Alles gespeichert ✓' : 'Wird gespeichert, sobald du schreibst'}</p><button type="button" className="go" onClick={props.onClose}>Fertig</button></>}>
       {!started && book.about && <p className="hint hint--left">{book.about}</p>}
+      {book.parts.some((x) => B.shownFields(x, page).some((f) => f.kind === 'skala')) && <p className="hint hint--left">{GUARD_HINT}</p>}
       <div className="nutri">
         <label className="field">Tag<input type="date" value={page.undated ? '' : page.day} max={today} onChange={(e) => e.target.value && stamp({ day: e.target.value, undated: undefined })} /></label>
         <label className="field">Uhrzeit<input type="time" value={page.time} onChange={(e) => stamp({ time: e.target.value })} /></label>

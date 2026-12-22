@@ -22,11 +22,11 @@ const TIP_ID = 'es-tooltip';
  * zeigen den Tooltip wie immer.
  */
 let quiet: HTMLElement | null = null;
-export function focusQuiet(el: HTMLElement | null): void {
+export function focusQuiet(el: HTMLElement | null, opts?: FocusOptions): void {
   if (!el) return;
   quiet = el;
   try {
-    el.focus();
+    el.focus(opts);
   } finally {
     quiet = null;
   }

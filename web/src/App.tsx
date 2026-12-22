@@ -2050,7 +2050,13 @@ function DeskApp(props: DeskProps) {
     if (noteAdd) dispatch({ type: 'noteTree', desk: win, tree: noteSync.tree, key: noteKey, realm: tileRealm });
   }, [noteAdd]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveNotes = (t: T.Node | null) => dispatch({ type: 'noteTree', desk: win, tree: t, key: noteKey, realm: tileRealm });
-  const focusPadHead = (id: string) => window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .pad__tab.is-on`)), 60);
+  // A461 (Lehre 350): ohne Tooltip – er lag sonst über dem Pad, das gerade erst angekommen ist
+  const focusPadHead = (id: string) =>
+    window.setTimeout(() => {
+      const tab = document.querySelector<HTMLElement>(`[data-pad-id="${id}"] .pad__tab.is-on`);
+      if (tab?.getClientRects().length) focusQuiet(tab);
+      else focusShown(tab);
+    }, 60);
   /** Ränder mit einer Grenze zum Nachbarn (am Desk-Rand gibt es nichts zu ziehen). */
   const noteGrips = (id: string): PadEdge[] => {
     const live = noteViewTree?.tree ?? noteTree;

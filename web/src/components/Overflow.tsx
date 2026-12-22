@@ -20,6 +20,7 @@ import { flushSync } from 'react-dom';
 import { OVERFLOW_TEXT as T } from '../workspace/terms';
 import { Icon } from './Icon';
 import { shortLabel } from '../workspace/ovfLabel';
+import { focusQuiet } from './Tooltip';
 
 const OPEN_MS = 250;
 const CLOSE_MS = 400;
@@ -371,7 +372,7 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
         flushSync(() => setOpen(false));
         if (had && had.getClientRects().length === 0) {
           backTo.current = had;
-          knobRef.current?.focus({ preventScroll: true });
+          focusQuiet(knobRef.current, { preventScroll: true });
         }
         return;
       }
@@ -388,13 +389,13 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     if (tight) {
       if (open || !a || a === knobRef.current || !ref.current?.contains(a) || a.getClientRects().length > 0) return;
       backTo.current = a;
-      knobRef.current?.focus({ preventScroll: true });
+      focusQuiet(knobRef.current, { preventScroll: true });
       return;
     }
     const el = backTo.current;
     if (!el) return;
     backTo.current = null;
-    if (!a || a === document.body || a === knobRef.current) el.focus({ preventScroll: true });
+    if (!a || a === document.body || a === knobRef.current) focusQuiet(el, { preventScroll: true });
   }, [tight]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // V172 (Enrico 20:05, iPhone: „In der Mobilansicht müssen da unbedingt die Bedeutungen der Icons hinter. Das versteht so

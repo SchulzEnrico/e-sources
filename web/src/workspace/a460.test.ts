@@ -27,7 +27,7 @@ describe('A460 Offene Leiste und versetztes Pad', () => {
   it('beim Zuklappen geht der Fokus sofort auf „»“ – sonst setzt ihn die Fokus-Wache auf „Pad schließen“', () => {
     const shut = ovf.indexOf('flushSync(() => setOpen(false))');
     expect(shut).toBeGreaterThan(0);
-    expect(ovf.slice(shut, shut + 300)).toContain('knobRef.current?.focus(');
+    expect(ovf.slice(shut, shut + 300)).toContain('focusQuiet(knobRef.current');
   });
   it('wird die Leiste knapp oder wieder breit, wandert der Fokus mit – ohne Umweg über die Seite', () => {
     expect(ovf).toMatch(/useLayoutEffect\(\(\) => \{\s*const a = document\.activeElement[^]*?backTo\.current = a;[^]*?\}, \[tight\]\);/);

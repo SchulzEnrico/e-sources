@@ -25,6 +25,10 @@ export const ROLL_IDLE_MS = 400;
 export function outsideMay(s: { own: boolean; settle: number; commit: number; aim: number | null }): boolean {
   return !s.own && !s.settle && !s.commit && s.aim === null;
 }
+/** A461: Wird das Rad gerade sichtbar (vorher verborgen, z. B. im Überlauf)? Dann stellt es sich neu auf seinen Wert. */
+export function cameToView(before: boolean, now: boolean): boolean {
+  return !before && now;
+}
 /** Ab diesem Weg (px) ist ein Zeigerdruck ein Wischen und kein Klick. */
 export const DRAG_PX = 6;
 

@@ -13,7 +13,7 @@
  */
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { IconName } from '../workspace/icons';
-import { BACK_MS, COMMIT_MS, DRAG_PX, ROLL_IDLE_MS, clickTurn, keyTurn, outsideMay, turnFrom, valueText, wrapsFor } from '../workspace/modeWheel';
+import { BACK_MS, COMMIT_MS, DRAG_PX, ROLL_IDLE_MS, cameToView, clickTurn, keyTurn, outsideMay, turnFrom, valueText, wrapsFor } from '../workspace/modeWheel';
 import { WHEEL_TEXT } from '../workspace/terms';
 import { Icon } from './Icon';
 
@@ -116,6 +116,24 @@ export function ModeWheel(props: {
     setAt(target);
     curve();
   }, [target, list.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A461: Ein verborgenes Rad (Überlauf der Kopfleiste) lässt sich nicht scrollen: Lädt die Seite schmal und wird dann
+  // breit, stand es blass oder auf dem falschen Namen da. Sobald es zu sehen ist, stellt es sich auf den geltenden Wert.
+  useEffect(() => {
+    const b = box.current;
+    if (!b || typeof ResizeObserver === 'undefined') return;
+    let seen = b.clientHeight > 0;
+    const ro = new ResizeObserver(() => {
+      const now = b.clientHeight > 0;
+      const came = cameToView(seen, now);
+      seen = now;
+      if (!came || busy()) return;
+      b.scrollTop = targetNow.current * ROW;
+      setAt(targetNow.current);
+      curve();
+    });
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () => () => {
       window.clearTimeout(settle.current);

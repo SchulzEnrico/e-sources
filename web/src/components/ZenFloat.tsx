@@ -8,6 +8,7 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import zenLogo from '../../es-zen/public/favicon.svg';
 import { ZEN_TEXT as Z } from '../workspace/terms';
+import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { TAB_MAX, tabLabel } from '../workspace/workspace';
 import type { PanelMeta, Tab, Workspace } from '../workspace/types';
 import { ZEN_MIN, ZEN_URL, type ZenWindow, zenRect, zenTabs } from '../workspace/zenWindow';
@@ -16,12 +17,35 @@ import { Item, Menu, MenuHead, MenuPages } from './PanelFrame';
 
 export const ZenLogo = ({ size = 18 }: { size?: number }) => <img className="zenlogo" src={zenLogo} alt="" aria-hidden="true" width={size} height={size} draggable={false} />;
 
+/** Die Seite selbst – im schwebenden Fenster und im Pad mit denselben Rechten. */
+export const ZenFrame = ({ className, hidden }: { className: string; hidden?: boolean }) => (
+  <iframe
+    className={className}
+    src={ZEN_URL}
+    // Name ohne `title`: Der Tooltip „ES-zen“ läge sonst beim Überfahren über der App
+    aria-label="ES-zen"
+    hidden={hidden}
+    referrerPolicy="strict-origin-when-cross-origin"
+    // Kamera für Strichcode und Foto der Nährwerttabelle; ohne allow-top-navigation wie in den Portalen
+    allow="fullscreen; clipboard-write; camera; web-share"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
+  />
+);
+/** A463: Pad › ⋮ › „Als schwebendes Fenster“ – die App öffnet das Fenster und nimmt den Reiter aus dem Pad. */
+export const ZEN_FLOAT_EVENT = 'esource:zenfloat';
+
 export interface ZenMenuProps {
   ws: Workspace;
   className: string;
   /** Slots dieses Desks; auf dem Telefon leer. */
   slots: { id: string; name: string; panels: PanelMeta[]; full: boolean }[];
   phone: boolean;
+  /** A463: Pads dieses Desks, in die ES-zen als Reiter passt; `here` = dort ist es schon offen */
+  pads: { id: string; name: string; full: boolean; here: boolean }[];
+  /** `pad` fehlt = neues Pad am üblichen Platz */
+  onPad: (pad?: string) => void;
+  /** Lageplan für ein neues Pad; fehlt im Notes & Docs Desk (dort ordnen sich die Pads selbst an) */
+  padPlan?: (close: () => void, back: () => void) => ReactNode;
   /** Seite „Platz wählen“ (Lageplan) */
   plan: (close: () => void, back: () => void) => ReactNode;
   onFloat?: () => void;
@@ -35,11 +59,12 @@ export interface ZenMenuProps {
 /** Das Z mit seinem Menü – in der Kopfleiste und im Kopf des schwebenden Fensters derselbe Aufbau. */
 export function ZenMenu(p: ZenMenuProps) {
   return (
-    <Menu className={p.className} icon={p.onFloat ? <ZenLogo /> : <Icon name="switchDesk" size={14} />} label={p.onFloat ? Z.menu : Z.elsewhere}>
+    <Menu className={p.className} icon={p.onFloat ? <ZenLogo size={13} /> : <><Icon name="switchDesk" size={14} /> {Z.switch}</>} label={p.onFloat ? Z.menu : Z.elsewhere}>
       {(close) => (
         <MenuPages>
           {(page, go) => {
             if (page === 'place') return p.plan(close, () => go(''));
+            if (page === 'pad-place' && p.padPlan) return p.padPlan(close, () => go(''));
             const slot = p.slots.find((s) => `slot:${s.id}` === page);
             if (slot)
               return (
@@ -65,6 +90,12 @@ export function ZenMenu(p: ZenMenuProps) {
                 {p.onFloat && <Item icon="layouts" hint={Z.floatHint} onClick={() => (close(), p.onFloat!())}>{Z.float}</Item>}
                 {!p.phone && (
                   <>
+                    <MenuHead>{Z.inPad}</MenuHead>
+                    <Item icon="newPad" hint={Z.newPadHint} onClick={() => (close(), p.onPad())}>{Z.newPad}</Item>
+                    {p.padPlan && <Item icon="pad" hint={Z.newPadPlaceHint} onClick={() => go('pad-place')}>{Z.newPadPlace}</Item>}
+                    {p.pads.map((x) => (
+                      <Item key={x.id} icon="pad" disabled={x.full && !x.here} hint={x.here ? Z.inPadNow : x.full ? Z.padFull(PAD_SHEETS_MAX) : Z.toPadHint} onClick={() => (close(), p.onPad(x.id))}>{Z.toPad(x.name)}</Item>
+                    ))}
                     <MenuHead>{Z.inSlot}</MenuHead>
                     {p.slots.map((s) => (
                       <Item key={s.id} icon="slot" hint={Z.slotHint} onClick={() => go(`slot:${s.id}`)}>{Z.slot(s.name)}</Item>
@@ -187,16 +218,7 @@ export function ZenFloat({ state, onState, focusReq, say, menu }: { state: ZenWi
           <button type="button" className="launcher__btn" onClick={() => fold(true)} title={Z.fold} aria-label={Z.fold}>–</button>
         </header>
       )}
-      <iframe
-        className="zenwin__frame"
-        src={ZEN_URL}
-        title="ES-zen"
-        hidden={state.min}
-        referrerPolicy="strict-origin-when-cross-origin"
-        // Kamera für Strichcode und Foto der Nährwerttabelle; ohne allow-top-navigation wie in den Portalen
-        allow="fullscreen; clipboard-write; camera; web-share"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
-      />
+      <ZenFrame className="zenwin__frame" hidden={state.min} />
       {!state.min && (
         <button type="button" className="zenwin__size" onPointerDown={start(true)} {...drags} onKeyDown={arrows(true)} title={Z.size} aria-label={Z.size}>
           <span aria-hidden="true" />

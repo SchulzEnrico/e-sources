@@ -4535,6 +4535,11 @@ button.is-off:hover,
 .launcher-min__n { font-size: 12px; font-weight: 700; }
 /* A454 (F-283): ES-zen – Z in der Kopfleiste und schwebendes Fenster (Aussehen wie der Launcher) */
 .zenlogo { display: block; flex: none; }
+/* A463: Umschalten steht als Wort im Kopf des Fensters */
+.zenwin__switch { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text); }
+/* A463: ES-zen im Pad – füllt die Fläche; schmaler als 320 px rollt das Pad seitlich, statt die App zu quetschen */
+.pad.pad--zen > .pad__body { padding: 0; overflow: auto hidden; display: flex; }
+.pad__zen { display: block; flex: 1 0 320px; min-width: 320px; width: 100%; height: 100%; border: 0; }
 .zenwin {
   position: fixed;
   z-index: 54;

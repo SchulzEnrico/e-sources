@@ -472,6 +472,7 @@ export type Action =
   /** V162: Reiter herausziehen – als neues Pad (notes = im Notes & Docs Desk) bzw. in ein anderes Pad */
   | { type: 'padTearOut'; desk: string; id: string; sheet: string; place?: PadPlace; notes?: boolean }
   | { type: 'padTakeSheet'; id: string; sheet: string }
+  | { type: 'padZen'; desk: string; id: string; pad?: string; place?: PadPlace }
   | { type: 'padCloseSheet'; id: string; sheet: string }
   | { type: 'padEmptySwap'; id: string; sheet: string; choice: ES.EmptyChoice }
   | { type: 'padEmptyUndo'; undo: ES.EmptyUndo }
@@ -1319,6 +1320,8 @@ function step(ws: Workspace, a: Action): Workspace {
       const r = Pd.addSheet(ws, a.id, a.sheet);
       return r.ok ? Pd.raisePad(r.ws, a.id) : ws;
     }
+    case 'padZen':
+      return Pd.openZenPad(ws, a.desk, a);
     case 'padEmptySwap': {
       // F-241 (V171): leeres Sheet umwandeln bzw. Vorhandenes holen
       const r = ES.replaceEmpty(ws, a.id, a.sheet, a.choice);

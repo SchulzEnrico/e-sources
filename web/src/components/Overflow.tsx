@@ -14,7 +14,7 @@
  * Messen: Die Leiste wird kurz mit allen Kindern in voller Breite gemessen (Klasse `ovf-measure`, vor dem Zeichnen).
  * Kinder mit `data-ovf-min` zählen dabei nur mit ihrer Mindestbreite (z. B. die Reiter, die selbst überlaufen).
  */
-import { OVF_HOLD, escForLoose, ovfFirst, ovfMayClose, ovfMoved } from '../workspace/escLayer';
+import { ESC_FIELD, OVF_HOLD, escForLoose, ovfFirst, ovfMayClose, ovfMoved } from '../workspace/escLayer';
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { OVERFLOW_TEXT as T } from '../workspace/terms';
@@ -330,7 +330,7 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     // Leiste zuletzt, nur bei einem Esc, das niemand genommen hat.
     const key = (capture: boolean) => (e: KeyboardEvent) => {
       const t = e.target as Element | null;
-      if (t?.closest('.menu__list') || (t && el.contains(t) && t.closest('input, textarea'))) return;
+      if (t?.closest('.menu__list') || (t && el.contains(t) && t.closest(ESC_FIELD))) return;
       const focusInside = el.matches(':focus-within');
       if (!escForLoose({ key: e.key, phase: capture ? 'capture' : 'bubble', focusInside, defaultPrevented: e.defaultPrevented })) return;
       e.preventDefault();
@@ -457,10 +457,12 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     }
     const targets = () => (ref.current ? Array.from(ref.current.querySelectorAll<HTMLElement>('button, [tabindex="0"], input, [role="tab"]')) : []).filter((x) => !x.closest('.ovf__knob') && !x.hasAttribute('disabled') && shown(x));
     const was = new Set(open ? [] : targets());
-    setOpen(true);
-    if (!focus) return;
+    if (!focus) return setOpen(true);
     holdOff();
-    window.setTimeout(() => ovfFirst(targets(), was, (x) => x.matches(CLOSES), opts.drop)?.focus(), 30);
+    // A463: im selben Schritt aufklappen und den Fokus setzen. Vorher kam er 30 ms später – ein schnelles zweites Enter
+    // traf noch „»“, klappte die Leiste wieder zu, und der Fokus sprang auf das Adressfeld bzw. den Reiter.
+    flushSync(() => setOpen(true));
+    ovfFirst(targets(), was, (x) => x.matches(CLOSES), opts.drop)?.focus();
   };
 
   const knob = (

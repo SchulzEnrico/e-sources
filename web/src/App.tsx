@@ -32,7 +32,7 @@ import { PAD_SHEETS_MAX } from './workspace/noteObjects';
 import { type PlanPreview, SitePlan } from './components/SitePlan';
 import { type PlanPick, type PlanSide, type PlanTile, pickName, pickRect } from './workspace/sitePlan';
 import { useF6 } from './components/useF6';
-import { DOCK_TAB_W, PAD_MIN, PAD_START, clampDockW, deskPadsOn, dockOf, dockedOn, padsOn, padsShow, placeOf, zonePlace } from './workspace/pads';
+import { DOCK_TAB_W, PAD_MIN, PAD_START, clampDockW, deskPadsOn, dockOf, dockedOn, padTitle, padsOn, padsShow, placeOf, zonePlace } from './workspace/pads';
 import {
   type Lines,
   type Orientation,
@@ -56,7 +56,7 @@ import { type Action, padOpenResult, useWorkspace } from './workspace/useWorkspa
 import type { Workspace } from './workspace/types';
 import { type SearchHit, NO_CATEGORY, addSamples, bookmarkOf, openBookmark, openElsewhere, originOf, sameUrl, sameUrlKey } from './workspace/bookmarks';
 import { Launcher, LauncherIcon } from './components/Launcher';
-import { ZenFloat, ZenMenu } from './components/ZenFloat';
+import { ZEN_FLOAT_EVENT, ZenFloat, ZenMenu } from './components/ZenFloat';
 import { ZEN_URL, isZen, type ZenWindow, loadZen, saveZen } from './workspace/zenWindow';
 import { type How, type LauncherState, HOW_IN, launcherCount, loadLauncher, openOutside, saveLauncher } from './workspace/launcher';
 import { NewsBell } from './components/NewsBell';
@@ -1726,7 +1726,27 @@ function DeskApp(props: DeskProps) {
     newSlot(pick.zone, pick.tile ?? undefined);
   };
   /** A454 (F-283): ES-zen im gewählten Tab, Portal oder Slot zeigen. Slots gibt es nur im Source Desk – sonst zuerst dorthin. */
-  const zenShow = (id: string, run: () => void, say: string) => {
+  // A463 (Enrico 22.12. 11:17 „vom schwebenden Fenster umschalten“): Aus dem Fenster heraus wandert ES-zen – es schließt sich,
+  // sonst wäre die App danach doppelt offen.
+  const zenMoved = (float: boolean) => float && setZen({ open: false });
+  const openZenFloat = () => (setZen({ open: true, min: false }), setZenFocus((n) => n + 1), sayLive(ZEN_TEXT.opened));
+  const zenPad = (float: boolean, at: { pad?: string; place?: PadPlace }) => {
+    const id = at.pad ?? newId();
+    dispatch({ type: 'padZen', desk: win, id, ...(at.pad ? { pad: at.pad } : { place: at.place ?? padHome() }) });
+    setPadsHidden(false);
+    zenMoved(float);
+    sayLive(ZEN_TEXT.shownPad);
+    focusPadHead(id);
+  };
+  const zenFloatRef = useRef<(pad: string) => void>(() => {});
+  zenFloatRef.current = (pad) => (dispatch({ type: 'padCloseSheet', id: pad, sheet: Dc.ZEN_SHEET }), openZenFloat());
+  useEffect(() => {
+    const on = (e: Event) => zenFloatRef.current((e as CustomEvent<string>).detail);
+    window.addEventListener(ZEN_FLOAT_EVENT, on);
+    return () => window.removeEventListener(ZEN_FLOAT_EVENT, on);
+  }, []);
+  const zenShow = (float: boolean, id: string, run: () => void, say: string) => {
+    zenMoved(float);
     if (deskModeNow !== 'desk') setDeskMode('desk');
     dispatch({ type: 'stackFront', setup, id });
     run();
@@ -1737,27 +1757,32 @@ function DeskApp(props: DeskProps) {
   const zenMenu = (float: boolean) => (
     <ZenMenu
       ws={ws}
-      className={float ? 'launcher__btn' : `tb-zen${zen.open ? ' on' : ''}`}
+      className={float ? 'launcher__btn zenwin__switch' : `tb-zen${zen.open ? ' on' : ''}`}
       phone={phone}
       slots={view.slots.map((sl) => ({ id: sl.id, name: areaLabel(ws, sl) || sl.front.name, panels: sl.panels, full: stackFull(ws, setup, sl.id) }))}
       plan={(close, back) => (
-        <SitePlan title={PLAN_TEXT.pickSlot} kind="slot" tiles={slotTiles} start={{ tile: planStart.tile, zone: 'right' }} ar={deskAr} blocked={slotBlocked} edgeFrac={slotShare} onPreview={setPlanPrev} onBack={back} onPick={(p) => (close(), zenAt(p))} />
+        <SitePlan title={PLAN_TEXT.pickSlot} kind="slot" tiles={slotTiles} start={{ tile: planStart.tile, zone: 'right' }} ar={deskAr} blocked={slotBlocked} edgeFrac={slotShare} onPreview={setPlanPrev} onBack={back} onPick={(p) => (close(), zenAt(float, p))} />
       )}
-      onFloat={float ? undefined : () => (setZen({ open: true, min: false }), setZenFocus((n) => n + 1), sayLive(ZEN_TEXT.opened))}
-      onNewTab={(id) => zenShow(id, () => dispatch({ type: 'openBookmark', panel: id, url: ZEN_URL }), ZEN_TEXT.shown(ws.panels.find((x) => x.id === id)?.name ?? ''))}
-      onTab={(id, t) => zenShow(id, () => (dispatch({ type: 'selectTab', id, tab: t.id }), dispatch({ type: 'setUrl', id, url: ZEN_URL })), ZEN_TEXT.shown(ws.panels.find((x) => x.id === id)?.name ?? ''))}
-      onStack={(slot) => zenAt({ tile: slot, zone: 'full' })}
+      pads={(notesMode ? notePads : tasksMode ? [] : deskPads).map((x) => ({ id: x.id, name: padTitle(ws, x), full: x.sheets.length >= PAD_SHEETS_MAX, here: x.sheets.includes(Dc.ZEN_SHEET) }))}
+      onPad={(pad) => zenPad(float, { pad })}
+      padPlan={notesMode || tasksMode ? undefined : padPlan(ZEN_TEXT.padPlan, (pick) => zenPad(float, { place: placeFrom(pick) }))}
+      onFloat={float ? undefined : openZenFloat}
+      onNewTab={(id) => zenShow(float, id, () => dispatch({ type: 'openBookmark', panel: id, url: ZEN_URL }), ZEN_TEXT.shown(ws.panels.find((x) => x.id === id)?.name ?? ''))}
+      onTab={(id, t) => zenShow(float, id, () => (dispatch({ type: 'selectTab', id, tab: t.id }), dispatch({ type: 'setUrl', id, url: ZEN_URL })), ZEN_TEXT.shown(ws.panels.find((x) => x.id === id)?.name ?? ''))}
+      onStack={(slot) => zenAt(float, { tile: slot, zone: 'full' })}
       onOutside={(how) => (openOutside(ZEN_URL, how), sayLive(LAUNCHER_TEXT.opensSay('ES-zen', HOW_IN[how])))}
       onHelp={() => setHelpAt({ at: 'zenOpen' })}
     />
   );
   /** Platz aus dem Lageplan: Mitte = neues Portal im Stack dieses Slots, Rand = neuer Slot daneben. */
-  const zenAt = (pick: PlanPick) => {
+  const zenAt = (float: boolean, pick: PlanPick) => {
     if (pick.zone !== 'full') {
+      zenMoved(float);
       if (deskModeNow !== 'desk') setDeskMode('desk');
       return newSlot(pick.zone, pick.tile ?? undefined, ZEN_URL);
     }
     if (!pick.tile || stackFull(ws, setup, pick.tile)) return;
+    zenMoved(float);
     const id = newId();
     if (deskModeNow !== 'desk') setDeskMode('desk');
     dispatch({ type: 'add', setup, area: pick.tile, id });

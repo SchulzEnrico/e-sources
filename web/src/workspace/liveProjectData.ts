@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A462", day: "2026-12-22" };
+export const LIVE_STAND = { chat: "A463", day: "2026-12-22" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -185,7 +185,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-279", "title": "**Kundenfeedback im CRM** (Präsentation Weiterbildung Key Account Manager, 17.12.2026)", "state": "part", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-17", "base": false},
   {"f": "F-280", "title": "**Präsentationsfassung – abgespeckt, eigene Kopie** (für F-279, 17.12.2026)", "state": "part", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-17", "base": false},
   {"f": "F-282", "title": "\\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "state": "part", "group": "Fokus und Timer", "chats": 111, "day": "2026-12-16", "base": false},
-  {"f": "F-283", "title": "ES-zen aus E-Sources öffnen (Enrico 22.12.2026, 06:17", "state": "done", "group": "Fokus und Timer", "chats": 4, "day": "2026-12-22", "base": false},
+  {"f": "F-283", "title": "ES-zen aus E-Sources öffnen (Enrico 22.12.2026, 06:17", "state": "done", "group": "Fokus und Timer", "chats": 5, "day": "2026-12-22", "base": false},
   {"f": "F-281", "title": "**Weiterbildungs-Dokumente in den Sources**", "state": "part", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-20", "base": false},
   {"f": "F-269", "title": "Prüfliste als Aufgaben in E-Sources (Enrico 05.12.2026, 18:17/18:19", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-05", "base": false},
   {"f": "F-270", "title": "Sheet wählt, ob es in „Alle Aufgaben“ steht (Vorschlag Claude V286, offen aus V285", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
@@ -237,7 +237,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-224", "title": "Rechte für „Bearbeitung“ im Feedback", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-25", "base": false},
   {"f": "F-225", "title": "Feedback in Projekten", "state": "part", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-25", "base": false},
   {"f": "F-226", "title": "Lücken aus dem Projektreport ColorGentlemen", "state": "part", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-26", "base": false},
-  {"f": "F-228", "title": "Überlauf-Menü für Kopf- und Fußleisten", "state": "done", "group": "Notizen und Ansichten", "chats": 6, "day": "2026-11-26", "base": false},
+  {"f": "F-228", "title": "Überlauf-Menü für Kopf- und Fußleisten", "state": "done", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-26", "base": false},
   {"f": "F-229", "title": "Notizen-Modus und Rückgängig", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-26", "base": false},
   {"f": "F-230", "title": "Import/Export ohne Verlust", "state": "part", "group": "Notizen und Ansichten", "chats": 5, "day": "2026-11-26", "base": false},
   {"f": "F-231", "title": "Kanban mindestens so leistungsfähig wie Trello", "state": "done", "group": "Notizen und Ansichten", "chats": 17, "day": "2026-11-26", "base": false},
@@ -285,7 +285,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 31, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-224"], "title": "F-224 Rechte für „Bearbeitung“ im Feedback", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 32, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-225"], "title": "F-225 Feedback in Projekten", "why": "Aus Rückmeldungen wurden Projektmeldungen: Risiken und Änderungsanträge nach ICB4.", "hours": 8, "done": 0},
   {"no": 33, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-226"], "title": "F-226 Lücken aus dem Projektreport ColorGentlemen", "why": "Der entscheidende Schritt: Aus Notizen und Aufgaben wurde ein Projekt-Modus nach IPMA ICB4 – gemessen am eigenen Projektreport ColorGentlemen. Aus einer kleinen Vision wurde eine bessere Version von allem: Lesezeichen, Notizen, Kanban und Projektmanagement an einem Ort.", "hours": 14, "done": 0},
-  {"no": 34, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 1},
+  {"no": 34, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 14, "done": 1},
   {"no": 35, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-229"], "title": "F-229 Notizen-Modus und Rückgängig", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 36, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-230"], "title": "F-230 Import/Export ohne Verlust", "why": "Projekte sollten ohne Verlust zu MS Project und Trello und zurück wandern können.", "hours": 10, "done": 0},
   {"no": 37, "day": "2026-11-26", "group": "Notizen und Ansichten", "fs": ["F-231"], "title": "F-231 Kanban mindestens so leistungsfähig wie Trello", "why": "Das Kanban sollte mindestens so stark sein wie Trello – mit Regeln, Knöpfen und Zeitplänen.", "hours": 34, "done": 1},
@@ -309,5 +309,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 55, "day": "2026-12-07", "group": "Fokus und Timer", "fs": ["F-267", "F-277", "F-278"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 40, "done": 1},
   {"no": 56, "day": "2026-12-16", "group": "Fokus und Timer", "fs": ["F-282"], "title": "F-282 \\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 222, "done": 0},
   {"no": 57, "day": "2026-12-17", "group": "Fokus und Timer", "fs": ["F-279", "F-280"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 0},
-  {"no": 58, "day": "2026-12-22", "group": "Fokus und Timer", "fs": ["F-283"], "title": "F-283 ES-zen aus E-Sources öffnen (Enrico 22.12.2026, 06:17", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
+  {"no": 58, "day": "2026-12-22", "group": "Fokus und Timer", "fs": ["F-283"], "title": "F-283 ES-zen aus E-Sources öffnen (Enrico 22.12.2026, 06:17", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 1},
 ];

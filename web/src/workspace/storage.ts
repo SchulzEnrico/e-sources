@@ -5,7 +5,7 @@ import { PRUEFLISTE_VIEW, parsePruefSeen, seedPruefliste, unionPruefSeen } from 
 import { clearLoadFailed, loadFailed, markLoadFailed } from './loadGuard';
 import { parseCaseTemplates } from './caseTemplates';
 import { cleanTimerRules } from './timers';
-import { adoptFiles, docSheet, parseDocs } from './docs';
+import { ZEN_SHEET, adoptFiles, docSheet, parseDocs } from './docs';
 import { CATEGORY_ICONS } from './icons';
 import { parseFit, parseZoom } from './zoom';
 import { parseCalendar } from './calendar';
@@ -412,7 +412,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const notes = adopted.notes;
   const docs = adopted.docs;
   // V193 (W8): Dokument-Reiter `doc:<Id>` gelten wie Sheets (auch in gemerkten Layouts)
-  const tabIds = new Set([...noteViews.map((v) => v.id), ...docs.map((d) => docSheet(d.id))]);
+  const tabIds = new Set([...noteViews.map((v) => v.id), ...docs.map((d) => docSheet(d.id)), ZEN_SHEET]);
   const pads = parsePads(data.pads, tabIds, winIds);
   const deskGroups = parseDeskGroups(data.deskGroups, new Set((panels as PanelMeta[]).map((p) => p.id)), winIds);
   const padDesks = parsePadDesks(data.padDesks, new Set(pads.map((p) => p.id)), winIds);

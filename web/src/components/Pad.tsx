@@ -21,7 +21,7 @@ import { DRAG_NOTE } from './SourceChips';
 import * as NS from '../workspace/noteSources';
 import * as No from '../workspace/notes';
 import * as Sh from '../workspace/sheets';
-import { PAD_MIN, type PadUndo, padUndoOf, padWith } from '../workspace/pads';
+import { PAD_MIN, type PadUndo, ZEN_NAME, padUndoOf, padWith, sheetTitle } from '../workspace/pads';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { switchOf } from '../workspace/ruleSet';
 import { SPREAD_TEXT, ALL_TASKS_TEXT, NT_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
@@ -56,11 +56,12 @@ import { focusShown, revealFocus, useOverflow } from './Overflow';
 import { focusAfterUndo } from './keepFocus';
 import { PlanBar } from './PlanBar';
 import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
-import { DOC_DRAG, DOC_NEW_EVENT, type DocNewRequest, docById, docSheet, sheetDoc } from '../workspace/docs';
+import { DOC_DRAG, DOC_NEW_EVENT, type DocNewRequest, docById, docSheet, isZenSheet, sheetDoc } from '../workspace/docs';
+import { ZEN_FLOAT_EVENT, ZenFrame, ZenLogo } from './ZenFloat';
 import { dropTaken } from '../workspace/dropClaim';
 import { DocView } from './DocView';
 import { openWorkPad } from './WorkPadOpen';
-import { DECISION_TEXT, DUE_TEXT } from '../workspace/terms';
+import { DECISION_TEXT, DUE_TEXT, ZEN_TEXT } from '../workspace/terms';
 import { SaveTemplateBar, TemplatePick } from './BoardTemplates';
 import { Icon } from './Icon';
 import { DocKindIcon } from './DocLook';
@@ -158,6 +159,9 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   // V193 (F-148 D1, Doc V188 W8): Reiter mit Dokument (`doc:<Id>`)
   const activeDoc = sheetDoc(pad.active);
   const doc = activeDoc ? docById(ws, activeDoc) : undefined;
+  /** A463 (F-283): Reiter mit ES-zen – `other` ist der Name des Pads, wenn kein Sheet offen ist */
+  const zen = isZenSheet(pad.active);
+  const other = doc ?? (zen ? { name: ZEN_NAME } : undefined);
   const [docOver, setDocOver] = useState(false);
   // V190 (Enrico 11:37): leer = keine Einträge; die persönliche Matrix zeigt auch eingesammelte Notizen (wichtig/dringend)
   const sheetEmpty = !!sheet && (sheet.kind === 'eisenhower' ? Sh.matrixEntries(ws, sheet, 'all').length === 0 : No.idsIn(sheet).length === 0);
@@ -324,7 +328,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   // F-215 (V70): Zuletzt genutzt – Pad merkt sich geöffnete Sheets und Notes (gespeichert, je Pad)
   const [recentOpen, setRecentOpen] = useState(false);
   useEffect(() => {
-    if (pad.active && !sheetDoc(pad.active)) dispatch({ type: 'padRecent', id: pad.id, sheet: pad.active });
+    if (pad.active && !zen && !sheetDoc(pad.active)) dispatch({ type: 'padRecent', id: pad.id, sheet: pad.active });
   }, [pad.active]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (curNote) dispatch({ type: 'padRecent', id: pad.id, note: curNote });
@@ -684,12 +688,12 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     if (!id) return;
     const i = pad.sheets.indexOf(id);
     const d = sheetDoc(id);
-    const name = (d ? docById(ws, d)?.name : No.viewById(ws, id)?.name) ?? '';
+    const name = sheetTitle(ws, id) ?? '';
     // V278 (allgemeine Regel „Gleiche Wirkung, gleiche Behandlung“): Der letzte Reiter schließt das Pad – dann wie
     // „Pad schließen“ mit „Rückgängig“ am alten Platz (vorher nur eine Meldung ohne Rückgängig).
     if (pad.sheets.length <= 1) return closePad();
     dispatch({ type: 'padCloseSheet', id: pad.id, sheet: id });
-    say(d ? PAD_TEXT.docClosed(name) : PAD_TEXT.sheetClosed(name));
+    say(d || isZenSheet(id) ? PAD_TEXT.docClosed(name) : PAD_TEXT.sheetClosed(name));
     const next = pad.sheets.filter((x) => x !== id)[Math.max(0, i - 1)];
     if (next) window.setTimeout(() => focusShown(tabsRef.current?.querySelector<HTMLElement>(`[data-sheet="${next}"]`)), 0);
   };
@@ -765,13 +769,13 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
   return (
     <section
       ref={self}
-      className={`pad${dock ? ' pad--docked' : ''}${sheet?.kind === 'block' ? ' pad--notes' : ''}${top ? ' is-top' : ''}${live ? ' is-moving' : ''}${live && onStage(live) ? ' is-nohere' : ''}${curNote ? ' has-note' : ''}${doc ? ' pad--doc' : ''}${docOver ? ' is-docover' : ''}`}
+      className={`pad${dock ? ' pad--docked' : ''}${sheet?.kind === 'block' ? ' pad--notes' : ''}${top ? ' is-top' : ''}${live ? ' is-moving' : ''}${live && onStage(live) ? ' is-nohere' : ''}${curNote ? ' has-note' : ''}${doc ? ' pad--doc' : ''}${zen ? ' pad--zen' : ''}${docOver ? ' is-docover' : ''}`}
       data-docdrop={docOver ? PAD_TEXT.docDrop : undefined}
       {...docDrop}
       data-nohere={live && onStage(live) ? STAGE_TEXT.padHere : undefined}
       style={style}
       role="region"
-      aria-label={dock ? DOCK_TEXT.region(sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0]) : PAD_TEXT.region(sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0], where)}
+      aria-label={dock ? DOCK_TEXT.region(sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0]) : PAD_TEXT.region(sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0], where)}
       data-pad-id={pad.id}
       onPointerDownCapture={raise}
       onFocusCapture={() => (raise(), setFocusIn(true))}
@@ -816,11 +820,15 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         <div className={`pad__tabs${tabsOvf.cls}`} role="tablist" aria-label={PAD_TEXT.tabs} ref={tabsRef} data-ovf-min="" data-ovf-keep="" style={{ '--ovf-min': '12em' } as CSSProperties}>
           {pad.sheets.map((id, i) => {
             const dId = sheetDoc(id);
-            if (dId) {
-              const d = docById(ws, dId);
-              if (!d) return null;
+            // A463: ES-zen als Reiter – gleicher Aufbau wie ein Dokument, nur Logo und Texte sind eigene
+            const app = isZenSheet(id);
+            if (dId || app) {
+              const d = dId ? docById(ws, dId) : undefined;
+              if (!d && !app) return null;
               const on = id === pad.active;
-              const kind = DOCS_T.kinds[d.kind] ?? d.kind;
+              const kind = d ? (DOCS_T.kinds[d.kind] ?? d.kind) : '';
+              const name = d?.name ?? ZEN_NAME;
+              const closeText = d ? PAD_TEXT.closeDocTab(d.name) : ZEN_TEXT.closeTab;
               return (
                 <span key={id} className={`pad__tabwrap${on ? ' is-on' : ''}`} role="presentation">
                   <button
@@ -830,10 +838,10 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                     id={`pad-${pad.id}-tab-${id}`}
                     aria-selected={on}
                     aria-controls={`pad-${pad.id}-panel`}
-                    aria-label={`${d.name}, ${kind}`}
+                    aria-label={d ? `${name}, ${kind}` : name}
                     tabIndex={on ? 0 : -1}
                     className={`pad__tab pad__tab--doc${on ? ' is-on' : ''}`}
-                    title={`${PAD_TEXT.docTab(d.name, kind)}${i < 9 ? FIXED_TEXT.tabKey(i + 1) : ''}`}
+                    title={`${d ? PAD_TEXT.docTab(name, kind) : ZEN_TEXT.padTab}${i < 9 ? FIXED_TEXT.tabKey(i + 1) : ''}`}
                     onClick={() => show(id)}
                     onPointerDown={(e) => {
                       if (tear && e.button === 0 && e.pointerType !== 'touch') tear.onDrag(e, id);
@@ -844,10 +852,10 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                       onTabKey(e, i);
                     }}
                   >
-                    <DocKindIcon ws={ws} kind={d.kind} size={13} />
-                    <span className="pad__tabname">{d.name}</span>
+                    {d ? <DocKindIcon ws={ws} kind={d.kind} size={13} /> : <ZenLogo size={13} />}
+                    <span className="pad__tabname">{name}</span>
                   </button>
-                  <button type="button" tabIndex={-1} className="pad__tabx" title={PAD_TEXT.closeDocTab(d.name)} aria-label={PAD_TEXT.closeDocTab(d.name)} onClick={() => closeSheet(id)}>
+                  <button type="button" tabIndex={-1} className="pad__tabx" title={closeText} aria-label={closeText} onClick={() => closeSheet(id)}>
                     <Icon name="close" size={10} />
                   </button>
                 </span>
@@ -1038,6 +1046,11 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
                 <SpacePage ws={ws} kind="sheet" id={sheet.id} what={sheet.name} dispatch={dispatch} go={go} say={say} />
               ) : (
             <>
+              {zen && (
+                <Item icon="layouts" hint={ZEN_TEXT.toFloatHint} onClick={() => (close(), window.dispatchEvent(new CustomEvent(ZEN_FLOAT_EVENT, { detail: pad.id })))}>
+                  {ZEN_TEXT.toFloat}
+                </Item>
+              )}
               <Item
                 icon="rename"
                 disabled={!sheet}
@@ -1166,8 +1179,8 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             className={`pad__close pad__stage${stageBtn.on ? ' is-on' : ''}`}
             aria-pressed={stageBtn.on}
             onClick={(e) => stageBtn.toggle(e.currentTarget)}
-            title={`${stageBtn.on ? PAD_STAGE_TEXT.off((sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0])) : PAD_STAGE_TEXT.on((sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0]))}\n${TERMS.mainStage}`}
-            aria-label={PAD_STAGE_TEXT.label((sheet?.name ?? doc?.name ?? TERMS.pad.split(' =')[0]), stageBtn.on)}
+            title={`${stageBtn.on ? PAD_STAGE_TEXT.off((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0])) : PAD_STAGE_TEXT.on((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0]))}\n${TERMS.mainStage}`}
+            aria-label={PAD_STAGE_TEXT.label((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0]), stageBtn.on)}
           >
             <Icon name="spotlight" size={14} />
           </button>
@@ -1207,7 +1220,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
       )}
       <div
         className={`pad__body${sheet && sheet.kind !== 'block' && sheetEmpty ? ' is-empty' : ''}`}
-        role="tabpanel" id={`pad-${pad.id}-panel`} aria-labelledby={sheet ? `pad-${pad.id}-tab-${sheet.id}` : doc ? `pad-${pad.id}-tab-${pad.active}` : titleId}>
+        role="tabpanel" id={`pad-${pad.id}-panel`} aria-labelledby={sheet ? `pad-${pad.id}-tab-${sheet.id}` : other ? `pad-${pad.id}-tab-${pad.active}` : titleId}>
         {/* V168: ES-Zeichen nur in der freien Fläche des leeren Sheets */}
         {/* V171 (F-241): mit der Leiste „Art · Vorlage · Vorhandenes“ (Option B), nicht im Dock und nicht im Eingang */}
         {/* V190 (Enrico 11:37, global): ES-Zeichen groß in der Mitte, solange das Sheet keine Einträge hat – leere Felder
@@ -1223,7 +1236,9 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         {sheet && !doc && !activeDoc && (sheet.kind === 'todo' || sheet.kind === 'kanban') && (
           <PlanBar key={`plan-${sheet.id}`} ws={ws} dispatch={dispatch} view={sheet} say={say} openTick={spreadTick} />
         )}
-        {doc ? (
+        {zen ? (
+          <ZenFrame className="pad__zen" />
+        ) : doc ? (
           <DocView key={doc.id} doc={doc} dispatch={dispatch} by={ws.profile?.name || undefined} />
         ) : activeDoc ? (
           <p className="win__placeholder win__placeholder--small">{PAD_TEXT.docMissing}</p>
@@ -1322,7 +1337,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
           {hint}
         </p>
       )}
-      {!dock && <PadFooter items={footItems} onHome={home} say={say} onSwipe={swipe} swipeLabel={swipeLabel} voice={voice} knob={{ bottom: focusIn ? kbBottom : null, opacity: display.knobOpacity, x: display.knobX, onX: setKnobX }} />}
+      {!dock && !zen && <PadFooter items={footItems} onHome={home} say={say} onSwipe={swipe} swipeLabel={swipeLabel} voice={voice} knob={{ bottom: focusIn ? kbBottom : null, opacity: display.knobOpacity, x: display.knobX, onX: setKnobX }} />}
       {!dock && (tile ? tile.grips : (['n', 's', 'e', 'w', 'se'] as Edge[])).map((edge) => (
         <div
           key={edge}

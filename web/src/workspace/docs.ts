@@ -234,6 +234,14 @@ export const DOC_TAB = 'doc:';
 export const docSheet = (id: string): string => `${DOC_TAB}${id}`;
 export const sheetDoc = (s: string): string | undefined => (s.startsWith(DOC_TAB) && s.length > DOC_TAB.length ? s.slice(DOC_TAB.length) : undefined);
 
+/**
+ * A463 (F-283, Enrico 22.12.2026 11:17 „vom schwebenden Fenster umschalten … in einem Slot, oder Pad“): ES-zen als Reiter im
+ * Pad. Steht wie ein Dokument als eigener Schlüssel in `Pad.sheets`, nie als Notizblatt – Notizen, Suche und Export bleiben
+ * unberührt. Es gibt ihn einmal: Wer ES-zen in einem anderen Pad öffnet, holt den Reiter dorthin.
+ */
+export const ZEN_SHEET = 'app:zen';
+export const isZenSheet = (s: string): boolean => s === ZEN_SHEET;
+
 /** Pad ohne den Reiter dieses Dokuments (aktiv springt auf den Nachbarn); `null`, wenn das Pad dann leer ist. */
 export function dropPadDoc<P extends { sheets: string[]; active: string }>(p: P, id: string): P | null {
   const key = docSheet(id);

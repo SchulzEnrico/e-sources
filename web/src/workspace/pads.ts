@@ -10,7 +10,7 @@ import type { NoteView, Pad, PadDesk, PadPlace, Workspace } from './types';
 import { createView, deleteView, idsIn, noteById, placeNote, viewById, viewsOf } from './notes';
 import { PAD_SHEETS_MAX } from './noteObjects';
 import { newId } from './workspace';
-import { docById, sheetDoc } from './docs';
+import { ZEN_SHEET, docById, isZenSheet, sheetDoc } from './docs';
 
 /** Mindestgröße eines Pads in Pixeln (Doc: 260 × 200). */
 export const PAD_MIN = { w: 260, h: 200 } as const;
@@ -26,6 +26,20 @@ export const padById = (ws: Workspace, id: string): Pad | undefined => padsOf(ws
 export const padsOn = (ws: Workspace, desk: string): Pad[] => padsOf(ws).filter((p) => p.desk === desk);
 /** Pad, in dem das Sheet liegt. */
 export const padWith = (ws: Workspace, sheetId: string): Pad | undefined => padsOf(ws).find((p) => p.sheets.includes(sheetId));
+
+/**
+ * A463 (allgemeine Regel): Reiter gibt es noch – Sheet, Dokument (`doc:<Id>`) oder ES-zen. Vorher fragten Herausziehen und
+ * „Rückgängig“ nur nach Sheets: Ein herausgezogenes Dokument ergab ein leeres Pad, ein geschlossenes kam nicht zurück.
+ */
+export const tabAlive = (ws: Workspace, s: string): boolean => {
+  const d = sheetDoc(s);
+  return isZenSheet(s) || (d ? !!docById(ws, d) : !!viewById(ws, s));
+};
+/** Steht die Note in diesem Reiter? Dokumente und ES-zen haben keine Notizen. */
+const holdsNote = (ws: Workspace, s: string, note: string): boolean => {
+  const v = viewById(ws, s);
+  return !!v && idsIn(v).includes(note);
+};
 
 function withPads(ws: Workspace, pads: Pad[]): Workspace {
   const out: Workspace = { ...ws, pads };
@@ -82,7 +96,7 @@ function dropPlace(ws: Workspace, padId: string): Workspace {
 /** Neues Pad auf einem Desk mit diesen Sheets (Sheets aus anderen Pads werden dort herausgenommen). */
 export function createPad(ws: Workspace, desk: string, sheets: string[], opts: { id?: string; from?: string; place?: PadPlace } = {}): { ws: Workspace; id: string } {
   const id = opts.id ?? newId();
-  const list = [...new Set(sheets.filter((s) => viewById(ws, s)))].slice(0, PAD_SHEETS_MAX);
+  const list = [...new Set(sheets.filter((s) => tabAlive(ws, s)))].slice(0, PAD_SHEETS_MAX);
   let next = ws;
   for (const s of list) {
     const other = padWith(next, s);
@@ -127,8 +141,7 @@ export type AddSheetResult = { ok: true; ws: Workspace } | { ok: false; reason: 
 export function addSheet(ws: Workspace, padId: string, sheetId: string, index?: number): AddSheetResult {
   const p = padById(ws, padId);
   // V193 (W8): auch ein Dokument-Reiter `doc:<Id>`
-  const doc = sheetDoc(sheetId);
-  if (!p || !(doc ? docById(ws, doc) : viewById(ws, sheetId))) return { ok: false, reason: 'missing' };
+  if (!p || !tabAlive(ws, sheetId)) return { ok: false, reason: 'missing' };
   if (p.sheets.includes(sheetId)) return { ok: true, ws: patchPad(ws, padId, (x) => ({ ...x, active: sheetId })) };
   if (p.sheets.length >= PAD_SHEETS_MAX) return { ok: false, reason: 'full' };
   const other = padWith(ws, sheetId);
@@ -193,7 +206,7 @@ export const topPadIn = (ws: Workspace, desk: string, area?: PadArea): Pad | und
 /** Pad und Sheet, in denen eine Note bzw. ein Sheet gerade offen ist (Suche: „schon offen“). */
 export function padShowing(ws: Workspace, ref: { note?: string; view?: string }): { pad: Pad; sheet: string } | null {
   for (const p of [...padsOf(ws)].reverse()) {
-    const s = ref.view ? p.sheets.find((id) => id === ref.view) : p.sheets.find((id) => idsIn(viewById(ws, id)!).includes(ref.note ?? ''));
+    const s = ref.view ? p.sheets.find((id) => id === ref.view) : p.sheets.find((id) => holdsNote(ws, id, ref.note ?? ''));
     if (s) return { pad: p, sheet: s };
   }
   return null;
@@ -224,7 +237,7 @@ export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts:
   // sonst würde sie nur „gezeigt“, ohne dass man sie sieht.
   const pool = opts.area ? padsOn(ws, desk).filter((p) => inArea(p, opts.area!)).reverse() : [...padsOn(ws, desk).reverse(), ...padsOf(ws).filter((x) => x.desk !== desk)];
   for (const p of pool) {
-    const s = p.sheets.find((id) => idsIn(viewById(ws, id)!).includes(noteId));
+    const s = p.sheets.find((id) => holdsNote(ws, id, noteId));
     if (s) return { result: 'shown', ws: raisePad(showSheet(ws, p.id, s), p.id), pad: p.id, sheet: s };
   }
   const make = opts.makeId ?? newId;
@@ -544,7 +557,7 @@ export function restorePad(ws: Workspace, u: PadUndo): Workspace {
   if (still) {
     // V266 (allgemeine Regel): gibt es das Pad noch (z. B. weil im Feierabend nur die sichtbaren Sheets geschlossen
     // wurden), kommen die Sheets an ihre alte Stelle zurück
-    const back = u.pad.sheets.filter((s) => !still.sheets.includes(s) && viewById(ws, s) && !padWith(ws, s));
+    const back = u.pad.sheets.filter((s) => !still.sheets.includes(s) && tabAlive(ws, s) && !padWith(ws, s));
     if (!back.length) return ws;
     const sheets = [...still.sheets];
     for (const s of back) sheets.splice(Math.min(u.pad.sheets.indexOf(s), sheets.length), 0, s);
@@ -553,7 +566,7 @@ export function restorePad(ws: Workspace, u: PadUndo): Workspace {
   const views = [...viewsOf(ws)];
   for (const { view, index } of u.views) if (!views.some((v) => v.id === view.id)) views.splice(Math.min(index, views.length), 0, view);
   // Sheets, die es inzwischen nicht mehr gibt oder die in einem anderen Pad liegen, bleiben weg
-  const sheets = u.pad.sheets.filter((s) => views.some((v) => v.id === s) && !padWith(ws, s));
+  const sheets = u.pad.sheets.filter((s) => (views.some((v) => v.id === s) || tabAlive(ws, s)) && !padWith(ws, s));
   if (!sheets.length) return ws;
   const pad: Pad = { ...u.pad, sheets, active: sheets.includes(u.pad.active) ? u.pad.active : sheets[0] };
   const pads = [...padsOf(ws)];
@@ -563,11 +576,23 @@ export function restorePad(ws: Workspace, u: PadUndo): Workspace {
   return next;
 }
 
+/** Name des Reiters mit ES-zen – ein Eigenname, in jeder Sprache gleich. */
+export const ZEN_NAME = 'ES-zen';
+/** A463: ES-zen als Reiter in ein vorhandenes Pad (`pad`) oder in ein neues (`id`, `place`) legen; ein volles Pad ändert nichts. */
+export function openZenPad(ws: Workspace, desk: string, o: { pad?: string; id: string; place?: PadPlace }): Workspace {
+  if (o.pad) {
+    const r = addSheet(ws, o.pad, ZEN_SHEET);
+    return r.ok ? raisePad(r.ws, o.pad) : ws;
+  }
+  return createPad(ws, desk, [ZEN_SHEET], { id: o.id, place: o.place }).ws;
+}
+
 /** Name eines Pads für Listen und Ansagen: Name des sichtbaren Sheets. */
 export const padTitle = (ws: Workspace, p: Pad): string => sheetTitle(ws, p.active) ?? sheetTitle(ws, p.sheets[0] ?? '') ?? 'Pad';
 
 /** V193 (W8): Name eines Reiters – Sheet oder Dokument (`doc:<Id>`). */
 export function sheetTitle(ws: Workspace, s: string): string | undefined {
+  if (isZenSheet(s)) return ZEN_NAME;
   const d = sheetDoc(s);
   return d ? docById(ws, d)?.name : viewById(ws, s)?.name;
 }

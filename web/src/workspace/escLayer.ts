@@ -58,6 +58,13 @@ export function ovfFirst<E>(all: readonly E[], was: ReadonlySet<E>, closes: (x: 
   return all.find((x) => !was.has(x) && !closes(x)) ?? all.find((x) => !closes(x)) ?? null;
 }
 
+/**
+ * A463 (beim Online-Prüfen gefunden): Felder, denen die offene Leiste das Esc überlässt – nur solche, in die man schreibt
+ * (Esc verwirft dort die Eingabe). Regler und Häkchen sind auch `input`, machen mit Esc aber nichts: Es lief weiter zum
+ * Pad, und Esc auf „Deckkraft der Pads“ schloss das ganze Pad statt der Leiste.
+ */
+export const ESC_FIELD = 'textarea, input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="button"])';
+
 /** V277: Leiste schließen, wenn der Fokus außerhalb liegt, nichts sie hält und die Maus nicht darauf ist. */
 export function ovfMayClose(s: { focusInside: boolean; held: boolean; hover: boolean }): boolean {
   return !s.focusInside && !s.held && !s.hover;

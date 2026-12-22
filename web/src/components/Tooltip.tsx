@@ -3,8 +3,9 @@
  * Sekunde, und das lässt sich nicht einstellen. Diese Komponente zeigt den title jedes Elements
  * nach kurzer Pause selbst an – bei Maus und bei Tastaturfokus (NF-03).
  *
- * Solange der eigene Tooltip steht, wird der title kurz entfernt (sonst käme der eingebaute
- * zusätzlich) und danach wieder gesetzt. Bei Fokus verweist aria-describedby auf den Tooltip.
+ * Solange der eigene Tooltip steht, wird der title kurz geleert (sonst käme der eingebaute
+ * zusätzlich) und danach wieder gesetzt. A456: geleert statt entfernt – nur so ist zu sehen, ob React
+ * ihn inzwischen geändert oder weggenommen hat; vorher kam der alte Text zurück und blieb stehen. Bei Fokus verweist aria-describedby auf den Tooltip.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -31,14 +32,16 @@ export function Tooltips() {
   const [tip, setTip] = useState<Tip | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const owner = useRef<HTMLElement | null>(null);
+  const watch = useRef<MutationObserver | null>(null);
 
   useEffect(() => {
     const release = () => {
       window.clearTimeout(timer.current);
+      watch.current?.disconnect();
       const el = owner.current;
       if (el) {
         const text = el.dataset.tip;
-        if (text !== undefined && !el.hasAttribute('title')) el.setAttribute('title', text);
+        if (text !== undefined && el.getAttribute('title') === '') el.setAttribute('title', text);
         delete el.dataset.tip;
         if (el.getAttribute('aria-describedby') === TIP_ID) el.removeAttribute('aria-describedby');
       }
@@ -52,15 +55,25 @@ export function Tooltips() {
       const text = el.getAttribute('title');
       if (!text) return;
       owner.current = el;
-      // title sofort entfernen, damit der langsame eingebaute Tooltip nicht zusätzlich erscheint
+      // title sofort leeren, damit der langsame eingebaute Tooltip nicht zusätzlich erscheint
       el.dataset.tip = text;
-      el.removeAttribute('title');
+      el.setAttribute('title', '');
+      watch.current = new MutationObserver(() => {
+        if (owner.current !== el) return;
+        const now = el.getAttribute('title');
+        if (now === null) return release();
+        if (!now) return;
+        el.dataset.tip = now;
+        el.setAttribute('title', '');
+        setTip((t) => t && { ...t, text: now });
+      });
+      watch.current.observe(el, { attributes: true, attributeFilter: ['title'] });
       timer.current = window.setTimeout(
         () => {
           if (owner.current !== el || !el.isConnected) return;
           const r = el.getBoundingClientRect();
           const below = r.top < 60;
-          setTip({ text, x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below, top: r.top, bottom: r.bottom, host: (el.closest('dialog[open]') as HTMLElement | null) ?? document.body });
+          setTip({ text: el.dataset.tip ?? text, x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below, top: r.top, bottom: r.bottom, host: (el.closest('dialog[open]') as HTMLElement | null) ?? document.body });
           if (viaFocus && !el.hasAttribute('aria-describedby')) el.setAttribute('aria-describedby', TIP_ID);
         },
         viaFocus ? 0 : DELAY,

@@ -100,7 +100,8 @@ export function SitePlan(props: SitePlanProps) {
     <>
       <Item icon="back" onClick={props.onBack}>{PLAN_TEXT.back}</Item>
       <li role="none" className="plan">
-        <span className="plan__title" id={`${base}-t`}>{props.title}</span>
+        {/* A456: Die Erklärung hängt an der Überschrift, nicht am Plan – der hat den Fokus, und sie läge sonst über dem Satz darunter */}
+        <span className="plan__title" id={`${base}-t`} title={TERMS.sitePlan}>{props.title}</span>
         <div
           ref={map}
           data-own-focus=""
@@ -108,9 +109,8 @@ export function SitePlan(props: SitePlanProps) {
           style={{ '--ar': props.ar } as CSSProperties}
           tabIndex={0}
           role="listbox"
-          title={TERMS.sitePlan}
           aria-labelledby={`${base}-t`}
-          aria-describedby={`${base}-k`}
+          aria-describedby={`${base}-k ${base}-d`}
           aria-activedescendant={optId(base, pick)}
           onKeyDown={onKey}
           onPointerMove={onMove}
@@ -152,8 +152,10 @@ export function SitePlan(props: SitePlanProps) {
           {why && <span className="plan__why"> – {why}</span>}
         </span>
         <span className="plan__keys" id={`${base}-k`}>{PLAN_TEXT.keys}</span>
+        <span className="plan__opts" id={`${base}-d`}>{TERMS.sitePlan}</span>
       </li>
-      <Item icon="check" disabled={!!why} title={why ?? undefined} onClick={() => take(pick)}>
+      {/* A456: ohne title – der Grund steht schon im Satz unter dem Plan; als Tooltip blieb er stehen, wenn der nächste Platz passte */}
+      <Item icon="check" disabled={!!why} onClick={() => take(pick)}>
         {PLAN_TEXT.take}: {label}
       </Item>
     </>

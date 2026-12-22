@@ -113,7 +113,7 @@ import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from '
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf, dayOf as dayOfLocal } from './workspace/notes';
 import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
 import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
-import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, isBlocked, panelUrl, normalizeUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
+import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
 import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
@@ -866,6 +866,8 @@ function DeskApp(props: DeskProps) {
   /** F-40 bis F-42, F-149: Launcher – Lage, offen/eingeklappt und Wahl Tab/Fenster je Desk. */
   const [launcher, setLauncherState] = useState<LauncherState>(() => loadLauncher(win ?? ''));
   const [launcherFocus, setLauncherFocus] = useState(0);
+  const [launcherEdit, setLauncherEdit] = useState<Bookmark | null>(null);
+  const launcherEdited = useCallback(() => setLauncherEdit(null), []);
   const setLauncher = (patch: Partial<LauncherState>) =>
     setLauncherState((old) => {
       const next = { ...old, ...patch };
@@ -4637,7 +4639,12 @@ function DeskApp(props: DeskProps) {
         onToLauncher={(tabId, url) => {
           // F-43 Rest: als Source speichern (falls noch nicht da), Tab schließen, Launcher zeigen
           const known = bookmarkOf(ws, url);
-          if (!known) dispatch({ type: 'saveBookmark', bookmark: { id: newId(), title: '', url, category: NO_CATEGORY, tags: [], panels: [], origin: originOf(ws, 'launcher') } });
+          if (!known) {
+            // A451 (Enrico 22.12. 05:13): gleich gespeichert, damit nichts verloren geht; im Launcher geht dazu das Fenster mit allen Angaben auf
+            const b: Bookmark = { id: newId(), title: '', url, category: NO_CATEGORY, tags: [], panels: [], origin: originOf(ws, 'launcher') };
+            dispatch({ type: 'saveBookmark', bookmark: b });
+            setLauncherEdit(b);
+          }
           closeTabOf(meta.id, tabId);
           setLauncher({ open: true, min: false });
           sayLive(APP_TEXT.inLauncher(known?.title ?? hostOf(url)));
@@ -6555,14 +6562,9 @@ function DeskApp(props: DeskProps) {
           state={launcher}
           onState={setLauncher}
           onOpen={(b, how) => launch(b.url, b.title, how)}
-          onAdd={(url, title, category) => {
-            const id = newId();
-            dispatch({ type: 'saveBookmark', bookmark: { id, title, url, category, tags: [], panels: [], origin: originOf(ws, 'launcher') } });
-            const blocked = isBlocked(ws, normalizeUrl(url));
-            if (!blocked) dispatch({ type: 'embed', url: normalizeUrl(url), ok: false });
-            const host = hostOf(normalizeUrl(url));
-            sayLive(APP_TEXT.createdOutside(title.trim() || host, host, blocked));
-          }}
+          dispatch={dispatch}
+          editReq={launcherEdit}
+          onEditReq={launcherEdited}
           say={sayLive}
           focusReq={launcherFocus}
         />

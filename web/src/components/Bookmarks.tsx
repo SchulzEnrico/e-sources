@@ -91,7 +91,14 @@ export function BookmarkEditor(props: {
   const [open, setOpen] = useState<SourceOpen>(openOf(b));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
-  useEffect(() => titleRef.current?.select(), []);
+  const urlRef = useRef<HTMLInputElement>(null);
+  // A451: Ohne Adresse (Launcher, „+ Source anlegen“) beginnt man bei der Adresse
+  useEffect(() => {
+    const el = b.url ? titleRef.current : urlRef.current;
+    el?.focus();
+    el?.select();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // V207 (F-38 Rest): Vorschläge für Titel, Symbol und Kategorie, gleiche Adresse – am Ort unter der Adresse
   const display = useDisplay();
   const sug = sourceSuggestions(ws, { id: b.id, title, url, category: category === NEW && newCat.trim() ? '__eigen__' : category === NEW ? NO_CATEGORY : category });
@@ -174,7 +181,7 @@ export function BookmarkEditor(props: {
         </label>
         <label>
           {SOURCE_FORM_TEXT.address}
-          <input value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} required />
+          <input ref={urlRef} value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} required />
         </label>
         {(sug.symbol || sug.title || sug.category || sug.same) && (
           <div className="bm-sug" role="group" aria-label={SOURCE_SUGGEST_TEXT.group}>

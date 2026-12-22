@@ -7,11 +7,12 @@
 import { useSyncExternalStore } from 'react';
 import { keep } from './keep';
 import { current } from './store';
-import { MAX, type Plan, planOf } from './training';
+import { MAX, minutesBetween, type Plan, planOf } from './training';
 
 export type Vals = Record<string, { v: number[]; kg?: number; /** A413: Band oder Hilfsmittel an diesem Tag */ band?: string }>;
 export interface TrainRun {
-  plan: string; day: string; /** Uhr läuft seit */ since: number | null; /** A449: angehalten, „Weiterlaufen lassen“ holt sie zurück */ held?: number;
+  plan: string; day: string; /** Uhr läuft seit */ since: number | null; /** A449: angehalten – Beginn der stehenden Uhr, „Weiter“ holt sie zurück */ held?: number;
+  /** A451: angehalten um – ohne diese Angabe (vor A451) ist die gemessene Zeit nicht bekannt */ stop?: number; /** A451: Pausen in ms, zählen nicht mit */ off?: number;
   /** Beginn, wenn die Uhr nach `STALE_MS` von selbst stehen blieb */ from?: number; /** von Hand gewählte Dauer */ min?: number;
   vals: Vals; /** A413: mit „Wert speichern“ gespeichert – nur das zählt */ saved: Vals; /** A413: eigene Reihenfolge in diesem Training */ local?: Plan;
   /** A413: zugeklappte Übungen */ shut: string[]; /** A416: ausdrücklich „Nicht gemacht“ */ skip: string[]; /** zuletzt geändert */ at: number;
@@ -20,6 +21,14 @@ export const RUN_KEY = 'esource.zen.training.v1';
 /** Danach ist die Uhr sicher nur vergessen worden: Sie bleibt stehen, die Werte bleiben */
 export const STALE_MS = 12 * 3_600_000;
 type Box = Record<string, TrainRun[]>;
+/** A451: Stand der Uhr */
+export type RunClock = Pick<TrainRun, 'held' | 'stop' | 'off'> & { since: number | null };
+/** A451 (F-282): gemessene Zeit ohne Pausen, laufend oder angehalten – vorher zeigte die angehaltene Uhr 00:00, und „Fertig“ speicherte keine Dauer. `null`: keine Uhr */
+export const runMs = (r: RunClock, now = Date.now()): number | null => (r.since ? Math.max(0, now - r.since - (r.off ?? 0)) : r.held && r.stop ? Math.max(0, r.stop - r.held - (r.off ?? 0)) : null);
+/** A451: Dauer für „Fertig“ in Minuten. Unter einer Minute angehalten war es ein Versehen */
+export const runMinutes = (r: RunClock, now = Date.now()): number | undefined => { const ms = runMs(r, now); return ms === null || (!r.since && ms < 60_000) ? undefined : minutesBetween(0, ms); };
+export const holdRun = (r: RunClock, now = Date.now()): RunClock => (r.since ? { since: null, held: r.since, stop: now, ...(r.off ? { off: r.off } : {}) } : r);
+export const goOn = (r: RunClock, now = Date.now()): RunClock => { if (!r.held) return r; const off = (r.off ?? 0) + (r.stop ? Math.max(0, now - r.stop) : 0); return { since: r.held, ...(off ? { off } : {}) }; };
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const ids = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
@@ -32,10 +41,10 @@ const cleanVals = (x: unknown): Vals => Object.fromEntries(Object.entries(isObj(
 }));
 function cleanRun(x: unknown, now: number): TrainRun[] {
   if (!isObj(x) || typeof x.plan !== 'string' || typeof x.day !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(x.day)) return [];
-  let since = time(x.since) ?? null; let held = time(x.held); let from = time(x.from); const min = time(x.min);
-  if (since && now - since > STALE_MS) { from = since; since = null; } if (held && now - held > STALE_MS) { from ??= held; held = undefined; }
+  let since = time(x.since) ?? null; let held = time(x.held); let from = time(x.from); const min = time(x.min); let off = time(x.off); const stop = held && (time(x.stop) ?? 0) >= held ? time(x.stop) : undefined;
+  if (since && now - since - (off ?? 0) > STALE_MS) { from = since; since = null; } if (held && !stop && now - held > STALE_MS) { from ??= held; held = undefined; } if (!since && !held) off = undefined; // A451: Eine angehaltene Uhr läuft nicht weiter und veraltet deshalb nicht
   const l = x.local; const local = isObj(l) && Array.isArray(l.ex) && l.ex.every((e) => isObj(e) && typeof e.id === 'string' && typeof e.name === 'string') ? (l as unknown as Plan) : undefined;
-  return [{ plan: x.plan, day: x.day, since, ...(held ? { held } : {}), ...(from ? { from } : {}), ...(min ? { min: Math.min(MAX.min, min) } : {}), vals: cleanVals(x.vals), saved: cleanVals(x.saved), ...(local ? { local } : {}), shut: ids(x.shut), skip: ids(x.skip), at: time(x.at) ?? now }];
+  return [{ plan: x.plan, day: x.day, since, ...(held ? { held } : {}), ...(stop ? { stop } : {}), ...(off ? { off } : {}), ...(from ? { from } : {}), ...(min ? { min: Math.min(MAX.min, min) } : {}), vals: cleanVals(x.vals), saved: cleanVals(x.saved), ...(local ? { local } : {}), shut: ids(x.shut), skip: ids(x.skip), at: time(x.at) ?? now }];
 }
 export function readRuns(text: string | null, now = Date.now()): Box {
   try { const x = JSON.parse(text ?? '{}') as unknown; return Object.fromEntries(Object.entries(isObj(x) ? x : {}).map(([pid, l]) => [pid, (Array.isArray(l) ? l : []).flatMap((r) => cleanRun(r, now))])); } catch { return {}; }

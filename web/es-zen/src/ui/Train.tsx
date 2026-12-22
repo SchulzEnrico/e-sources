@@ -20,7 +20,7 @@ import { useAwake } from './useAwake';
 import { isGuest } from '../model/keep';
 import { ModeDial, Wheel } from './Wheel';
 import { ClockBar } from './TrainClock';
-import { begun, dropRun, putRun, runAt, runsOf, type TrainRun, useRuns, type Vals } from '../model/trainRun';
+import { begun, dropRun, goOn, holdRun, putRun, runAt, type RunClock, runMinutes, runsOf, type TrainRun, useRuns, type Vals } from '../model/trainRun';
 import { PRINT_SPANS, type PrintSpan, printDays, printSay } from '../model/planPdf';
 import { PdfButton } from './PdfButton';
 import { Grip, useDragSort } from './DragSort';
@@ -297,14 +297,14 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   const [info, setInfo] = useState(''); const [said, setSaid] = useState<{ id: string; t: string } | null>(null); const sayT = useRef(0);
   useEffect(() => () => window.clearTimeout(sayT.current), []);
   const say = (id: string, t: string) => { setSaid({ id, t }); window.clearTimeout(sayT.current); sayT.current = window.setTimeout(() => setSaid(null), 2000); };
-  const [since, setSince] = useState<number | null>(mine?.since ?? null); const [held, setHeld] = useState<number | null>(mine?.held ?? null); // A449: angehaltene Uhr, „Weiterlaufen lassen“ holt sie zurück
+  const [clk, setClk] = useState<RunClock>(() => ({ since: mine?.since ?? null, ...(mine?.held ? { held: mine.held } : {}), ...(mine?.stop ? { stop: mine.stop } : {}), ...(mine?.off ? { off: mine.off } : {}) })); const { since, held } = clk; // A449: angehaltene Uhr; A451: sie behält ihre Zeit, „Weiter“ zählt ohne die Pause weiter
   const [min, setMin] = useState<number | null>(s?.min ?? mine?.min ?? null);
   const [timer, setTimer] = useState<{ name: string; sec: number } | null>(null);
   const [done, setDone] = useState(false); const [now, setNow] = useState(Date.now);
   useAwake(); // P4: Bildschirm bleibt beim Training an
   useEffect(() => { if (!since) return; const t = window.setInterval(() => setNow(Date.now()), 15_000); return () => window.clearInterval(t); }, [since]);
-  const run: Omit<TrainRun, 'at'> = { plan: props.plan, day: props.day, since, ...(held ? { held } : {}), ...(mine?.from ? { from: mine.from } : {}), ...(min ? { min } : {}), vals, saved, ...(local && plan && T.orderKey(local) !== T.orderKey(plan) ? { local } : {}), shut, skip };
-  useEffect(() => { if (!s && !done && !gone.current) putRun(p.id, run); }, [vals, saved, since, held, min, done, local, shut, skip]); // eslint-disable-line react-hooks/exhaustive-deps -- A449/A450: jede Änderung gleich aufs Gerät
+  const run: Omit<TrainRun, 'at'> = { plan: props.plan, day: props.day, ...clk, ...(mine?.from ? { from: mine.from } : {}), ...(min ? { min } : {}), vals, saved, ...(local && plan && T.orderKey(local) !== T.orderKey(plan) ? { local } : {}), shut, skip };
+  useEffect(() => { if (!s && !done && !gone.current) putRun(p.id, run); }, [vals, saved, clk, min, done, local, shut, skip]); // eslint-disable-line react-hooks/exhaustive-deps -- A449/A450: jede Änderung gleich aufs Gerät
   const setV = (id: string, i: number, v: number) => setVals((o) => { const x = o[id] ?? { v: [] }; const l = [...x.v]; l[i] = v; return { ...o, [id]: { ...x, v: l } }; });
   const setX = (id: string, f: (x: Vals[string]) => Vals[string]) => setVals((o) => ({ ...o, [id]: f(o[id] ?? { v: [] }) }));
   const last = (e: T.Exercise) => T.lastDone(p, e.id, props.day);
@@ -314,7 +314,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   const unsaved = ex.filter((e) => e.count !== 'ok' && vals[e.id]?.v.some((v) => v > 0) && JSON.stringify(vals[e.id]) !== JSON.stringify(saved[e.id]));
   const drop = (id: string) => { setSaved((o) => { const { [id]: _, ...r } = o; return r; }); setVals((o) => { const { [id]: _, ...r } = o; return r; }); setShut((l) => l.filter((x) => x !== id)); say(id, 'Nicht gemacht – zählt nicht ✓'); };
   const skipIt = (id: string) => { setSaved((o) => { const { [id]: _, ...r } = o; return r; }); setVals((o) => { const { [id]: _, ...r } = o; return r; }); setSkip((l) => (l.includes(id) ? l : [...l, id])); close(id); };
-  const runMin = since ? T.minutesBetween(since, now) : null;
+  const runMin = runMinutes(clk, now) ?? null;
   /** Fokus auf die nächste offene Übung (Lehre 248), sonst auf „Fertig“ */
   const next = (id: string, shutNow: string[]) => window.setTimeout(() => {
     const i = ex.findIndex((e) => e.id === id); const n = ex.slice(i + 1).find((e) => !shutNow.includes(e.id));
@@ -337,7 +337,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   };
   const finish = () => {
     if (done || !items.length) return;
-    const end = Date.now(); const m = min ?? (since ? T.minutesBetween(since, end) : undefined);
+    const end = Date.now(); const m = min ?? runMinutes(clk, end);
     const from = since ?? held ?? mine?.from; const start = s?.start ?? (from ? D.clock(new Date(from)) : props.day === props.today ? D.clock(new Date()) : undefined);
     const out: T.Session = { id: s?.id ?? D.newId(), day: props.day, plan: props.plan, planName: s?.planName ?? plan?.name ?? 'Training', ...(start ? { start } : {}), ...(m ? { min: m } : {}), done: items, ...(s?.note ? { note: s.note } : {}), created: s?.created ?? Date.now() };
     edit(p.id, (y) => T.putSession(y, out)); dropRun(p.id, props.plan, props.day); setDone(true); window.setTimeout(() => props.onSaved(out.id), 450);
@@ -350,7 +350,9 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
   const title = plan?.name ?? s?.planName ?? 'Training';
   return (
     <Sheet place={s ? 'Training ändern' : 'Training heute'} title={title} sub={`${s ? 'Training ändern' : 'Training'} · ${D.dayName(props.day, props.today)}`} onClose={props.onClose} onBack={props.onBack}
-      bar={s ? undefined : <ClockBar since={since}>{since ? <><span>seit {D.clock(new Date(since))} Uhr</span><button type="button" className="link" onClick={() => { setHeld(since); setSince(null); focusSoon('.tclock .btn'); }}>Uhr anhalten</button></> : <><button type="button" className="btn" onClick={() => { setHeld(null); setSince(Date.now()); focusSoon('.tclock .link'); }}><Icon name="play" size={18} /> Training starten</button>{held && <button type="button" className="link" onClick={() => { setSince(held); setHeld(null); focusSoon('.tclock .link'); }}>Weiterlaufen lassen</button>}</>}</ClockBar>}
+      bar={s ? undefined : <ClockBar run={clk}>{since ? <><span>seit {D.clock(new Date(since))} Uhr</span><button type="button" className="link" onClick={() => { setClk((c) => holdRun(c)); focusSoon('.tclock .btn'); }}>Uhr anhalten</button></>
+        : held ? <><button type="button" className="btn" onClick={() => { setClk((c) => goOn(c)); focusSoon('.tclock .link'); }}><Icon name="play" size={18} /> Weiter</button><button type="button" className="link" onClick={() => { setClk({ since: Date.now() }); focusSoon('.tclock .link'); }}>Uhr neu starten</button></>
+          : <button type="button" className="btn" onClick={() => { setClk({ since: Date.now() }); focusSoon('.tclock .link'); }}><Icon name="play" size={18} /> Training starten</button>}</ClockBar>}
       foot={<button type="button" className="go" data-fb="Training fertig" aria-disabled={!items.length} onClick={finish}>{done ? 'Gespeichert ✓' : 'Fertig'}</button>}>
       {!s && <div className="train__top">
         <button type="button" className="btn" onClick={() => setTimer({ name: 'Satzpause', sec: plan?.rest ?? T.REST_DEFAULT })}><Icon name="pause" size={18} /> Satzpause {plan?.rest ?? T.REST_DEFAULT} s</button>
@@ -421,8 +423,8 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
       </ol>
       {(moved || orderDiffers) && plan && <ApplyChanges label="Reihenfolge der Übungen" fb="Reihenfolge im Training" differs={orderDiffers} onApply={applyOrder}
         hint={s && !moved ? 'Reihenfolge dieses Trainings. Die Tabelle zeigt die des Plans. Mit „Änderungen übernehmen“ gilt sie auch für den Plan.' : 'Die neue Reihenfolge gilt für dieses Training. Mit „Änderungen übernehmen“ gilt sie auch für den Plan.'} />}
-      <div className="wheels wheels--one"><Wheel guard label={since && min === null ? `Dauer (läuft, bisher ${runMin} Min.)` : 'Dauer des Trainings'} values={range(0, 240, 5)} value={min ?? 0} format={(v) => (v ? `${de(v)} Min.` : since ? 'bis „Fertig“' : 'keine Angabe')} onChange={(v) => setMin(v || null)} type={{ max: T.MAX.min, done: (v) => setMin(Math.round(v) || null) }} /></div>
-      <p className="hint hint--left">{since ? 'Die Dauer misst ES-zen bis „Fertig“ – du kannst sie ändern.' : 'Mit „Training starten“ misst ES-zen die Dauer selbst.'} Leer heißt nicht gemacht.</p>
+      <div className="wheels wheels--one"><Wheel guard label={runMin && min === null ? `Dauer (${since ? 'läuft, bisher' : 'angehalten bei'} ${runMin} Min.)` : 'Dauer des Trainings'} values={range(0, 240, 5)} value={min ?? 0} format={(v) => (v ? `${de(v)} Min.` : since ? 'bis „Fertig“' : runMin ? 'wie gemessen' : 'keine Angabe')} onChange={(v) => setMin(v || null)} type={{ max: T.MAX.min, done: (v) => setMin(Math.round(v) || null) }} /></div>
+      <p className="hint hint--left">{since ? 'Die Dauer misst ES-zen bis „Fertig“ – du kannst sie ändern.' : held && runMin ? 'Die Uhr ist angehalten. „Fertig“ speichert die gemessene Dauer – du kannst sie ändern.' : 'Mit „Training starten“ misst ES-zen die Dauer selbst.'} Leer heißt nicht gemacht.</p>
       {unsaved.length > 0 && <p className="hint hint--left today__unsaved" role="status">Gedreht, aber nicht gespeichert – zählt nicht: {unsaved.map((e) => `„${e.name}“`).join(', ')}.</p>}
       {!items.length && <p className="hint" role="status">Noch nichts gespeichert.</p>}
       {!s && begun(run) && (!sure ? <button type="button" className="link link--wide" data-fb="Angefangenes Training verwerfen" onClick={() => setSure(true)}>Angefangenes Training verwerfen</button>

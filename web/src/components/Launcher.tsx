@@ -11,10 +11,12 @@
  */
 import { type CSSProperties, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type How, type LauncherState, type Sort, HOW_IN, HOW_NAME, clampPos, launcherCount, launcherGroups } from '../workspace/launcher';
-import { NO_CATEGORY } from '../workspace/bookmarks';
-import { DIALOG_TEXT, LAUNCHER_TEXT as L, TERMS } from '../workspace/terms';
+import { originOf } from '../workspace/bookmarks';
+import { LAUNCHER_TEXT as L, SOURCE_FORM_TEXT, TERMS } from '../workspace/terms';
 import type { Bookmark, Workspace } from '../workspace/types';
 import { hostOf } from '../workspace/workspace';
+import type { Action } from '../workspace/useWorkspace';
+import { BookmarkEditor, draftFor } from './Bookmarks';
 import { Icon } from './Icon';
 
 interface Props {
@@ -23,8 +25,11 @@ interface Props {
   onState: (patch: Partial<LauncherState>) => void;
   /** Source außerhalb öffnen. */
   onOpen: (b: Bookmark, how: How) => void;
-  /** F-42: neue Source anlegen (landet über die Sperre der Domain im Launcher). */
-  onAdd: (url: string, title: string, category: string) => void;
+  /** F-42, A451: Sources anlegen und bearbeiten */
+  dispatch: (a: Action) => void;
+  /** A451 (Enrico 22.12. 05:13): gerade aus dem Portal hierher verschoben – gleich Kategorie, Tags usw. angeben */
+  editReq: Bookmark | null;
+  onEditReq: () => void;
   /** Ansage über die Live-Region. */
   say: (text: string) => void;
   /** Zählt hoch, wenn der Launcher den Fokus bekommen soll (Alt/⌥+L). */
@@ -37,16 +42,21 @@ export const LauncherIcon = <Icon name="launcher" size={15} />;
 const other = (h: How): How => (h === 'tab' ? 'window' : 'tab');
 const STEP = 20;
 
-export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: Props) {
+export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEditReq, say, focusReq }: Props) {
   const uid = useId().replace(/:/g, '');
   const box = useRef<HTMLElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
-  const urlRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  const [adding, setAdding] = useState(false);
-  const [url, setUrl] = useState('');
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState(NO_CATEGORY);
+  /** A451 (Enrico 22.12. 05:11): Anlegen und Bearbeiten mit dem Fenster „Source speichern/bearbeiten“ – alle Angaben wie bei jeder anderen Source */
+  const [edit, setEdit] = useState<{ b: Bookmark; isNew: boolean } | null>(null);
+  const [said, setSaid] = useState('');
+  const saidT = useRef(0);
+  useEffect(() => {
+    if (!editReq) return;
+    setEdit({ b: editReq, isNew: true });
+    onEditReq();
+  }, [editReq, onEditReq]);
+  useEffect(() => () => window.clearTimeout(saidT.current), []);
   const drag = useRef<{ dx: number; dy: number; id: number } | null>(null);
 
   const list = useMemo(() => launcherGroups(ws, query, state.sort), [ws, query, state.sort]);
@@ -97,7 +107,7 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
 
   // Klick außerhalb (auch in eine eingebettete Seite) schließt den aufgeklappten Launcher; der Fokus bleibt, wo geklickt wurde.
   useEffect(() => {
-    if (state.min) return;
+    if (state.min || edit) return; // A451: Beim Eintragen schließt ein Klick daneben nicht – sonst wäre alles Eingetippte weg
     const outside = (e: PointerEvent) => {
       const t = e.target as Element | null;
       if (!t || box.current?.contains(t) || t.closest('.tb-launcher, dialog, .toast')) return;
@@ -118,7 +128,7 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
       document.removeEventListener('pointerdown', outside, true);
       window.removeEventListener('blur', blur);
     };
-  }, [state.min, onState, say]);
+  }, [state.min, edit, onState, say]);
 
   const pos: CSSProperties =
     state.x >= 0 ? { left: state.x, top: state.y, right: 'auto' } : anchor ? { left: anchor.x, top: anchor.y, right: 'auto' } : { visibility: 'hidden' };
@@ -191,10 +201,7 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (adding) {
-        setAdding(false);
-        return;
-      }
+      if (edit) return endEdit(edit.b.id);
       if (query && e.target === filterRef.current) return setQuery('');
       return close();
     }
@@ -212,17 +219,24 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
     items[to].focus();
   };
 
-  const submit = () => {
-    if (!url.trim()) {
-      say(L.needUrl);
-      urlRef.current?.focus();
-      return;
+  /** A451: neue Source mit demselben Fenster wie überall – „Außerhalb“ ist vorgewählt, damit sie im Launcher steht. */
+  const startNew = () => setEdit({ b: { ...draftFor('', '', ''), panels: [], open: 'out', origin: originOf(ws, 'launcher') }, isNew: true });
+  /** Fenster zu: Fokus auf die Source, sonst auf „+ Source anlegen“; steht sie nicht (mehr) im Launcher, sagt es ein Hinweis am Ort. */
+  const endEdit = (id: string, text?: string) => {
+    setEdit(null);
+    if (text) {
+      say(text);
+      setQuery('');
     }
-    onAdd(url, title, category);
-    setUrl('');
-    setTitle('');
-    setAdding(false);
-    window.setTimeout(() => filterRef.current?.focus());
+    window.setTimeout(() => {
+      const row = [...(box.current?.querySelectorAll<HTMLElement>('.launcher__item') ?? [])].find((x) => x.dataset.id === id);
+      (row ?? box.current?.querySelector<HTMLElement>('.launcher__add'))?.focus();
+      if (!row && text && text !== SOURCE_FORM_TEXT.deleted) {
+        setSaid(L.elsewhere);
+        window.clearTimeout(saidT.current);
+        saidT.current = window.setTimeout(() => setSaid(''), 2000);
+      }
+    }, 0);
   };
 
   if (state.min)
@@ -254,11 +268,11 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
   return (
     <section
       ref={box}
-      className="launcher"
+      className={edit ? 'launcher is-edit' : 'launcher'}
       style={pos}
       role="dialog"
       aria-labelledby={`${uid}-t`}
-      aria-describedby={`${uid}-d`}
+      aria-describedby={edit ? undefined : `${uid}-d`}
       onKeyDown={onKeyDown}
       // Zeiger bleibt im Launcher, damit darunter nichts zieht oder wischt. Erst beim Aufsteigen stoppen –
       // in der Capture-Phase käme das Drücken nie beim Kopf an und der Launcher ließe sich nicht ziehen.
@@ -271,128 +285,106 @@ export function Launcher({ ws, state, onState, onOpen, onAdd, say, focusReq }: P
         <h2 id={`${uid}-t`} className="launcher__title">
           {L.title} <span className="launcher__count">{count}</span>
         </h2>
-        <button type="button" className="launcher__btn" onClick={collapse} aria-label={L.collapseLabel} title={L.collapseTitle}>
-          –
-        </button>
+        {!edit && (
+          <button type="button" className="launcher__btn" onClick={collapse} aria-label={L.collapseLabel} title={L.collapseTitle}>
+            –
+          </button>
+        )}
         <button type="button" className="launcher__btn" onClick={close} aria-label={L.closeLabel} title={L.closeTitle}>
           <Icon name="close" size={14} />
         </button>
       </header>
-      <p id={`${uid}-d`} className="launcher__intro">
-        {L.intro}
-      </p>
-      <div className="launcher__bar">
-        <input
-          ref={filterRef}
-          className="launcher__filter"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={L.filter}
-          aria-label={L.filterLabel}
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <div className="launcher__opts">
-          <fieldset className="launcher__how">
-            <legend className="sr-only">{L.openIn}</legend>
-            {(['tab', 'window'] as How[]).map((h) => (
-              <label key={h} className={state.how === h ? 'is-on' : undefined}>
-                <input type="radio" name={`${uid}-how`} checked={state.how === h} onChange={() => onState({ how: h })} />
-                {h === 'tab' ? L.tab : L.window}
-              </label>
-            ))}
-          </fieldset>
-          <select className="launcher__sort" value={state.sort} onChange={(e) => onState({ sort: e.target.value as Sort })} aria-label={L.sortLabel}>
-            <option value="library">{L.sortLibrary}</option>
-            <option value="az">{L.sortAz}</option>
-          </select>
-        </div>
-      </div>
-      <span className="sr-only" role="status" aria-live="polite">
-        {query ? (shown ? L.found(shown) : L.none) : ''}
-      </span>
-      <div className="launcher__body">
-        {count === 0 ? (
-          <p className="launcher__empty">
-            {L.empty}
+      {edit ? (
+        <BookmarkEditor key={edit.b.id} ws={ws} bookmark={edit.b} isNew={edit.isNew} dispatch={dispatch} onDone={(text) => endEdit(edit.b.id, text)} onEditOther={(o) => setEdit({ b: o, isNew: false })} />
+      ) : (
+        <>
+          <p id={`${uid}-d`} className="launcher__intro">
+            {L.intro}
           </p>
-        ) : shown === 0 ? (
-          <p className="launcher__empty">{L.none}</p>
-        ) : (
-          list.map((g) => {
-            const name = g.category?.name ?? L.noCategory;
-            const hid = `${uid}-g-${g.category?.id ?? 'none'}`;
-            return (
-              <section key={hid} className="launcher__group" aria-labelledby={hid}>
-                <h3 id={hid} className="launcher__cat">
-                  {name}
-                </h3>
-                <ul className="launcher__list">
-                  {g.items.map((b) => (
-                    <li key={b.id}>
-                      <button
-                        type="button"
-                        className="launcher__item"
-                        onClick={(e) => open(b, e.ctrlKey || e.metaKey)}
-                        aria-label={L.itemLabel(b.title, hostOf(b.url), HOW_IN[state.how])}
-                        title={L.itemTitle(b.url, HOW_NAME[state.how], HOW_NAME[other(state.how)])}
-                      >
-                        <span className="launcher__name">{b.title}</span>
-                        <span className="launcher__host">{hostOf(b.url)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })
-        )}
-      </div>
-      <footer className="launcher__foot">
-        {adding ? (
-          <form
-            className="launcher__form"
-            onKeyDown={(e) => {
-              // F-191 (a): Esc bricht das Anlegen ab (Fokus zurück auf „+ Source anlegen“)
-              if (e.key !== 'Escape') return;
-              e.preventDefault();
-              e.stopPropagation();
-              setAdding(false);
-              window.setTimeout(() => document.querySelector<HTMLElement>('.launcher__add')?.focus(), 0);
-            }}
-            title={DIALOG_TEXT.createHint}
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
-            <input ref={urlRef} value={url} onChange={(e) => setUrl(e.target.value)} placeholder={L.urlHint} aria-label={L.urlLabel} spellCheck={false} autoFocus />
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={L.titleHint} aria-label={L.titleLabel} />
-            <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label={L.category}>
-              <option value={NO_CATEGORY}>{L.noCategory}</option>
-              {ws.categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <span className="launcher__formbtns">
-              <button type="button" className="launcher__quiet" onClick={() => setAdding(false)}>
-                {L.cancel}
-              </button>
-              <button type="submit" className="launcher__primary">
-                {L.create}
-              </button>
-            </span>
-            <p className="launcher__note">{L.note}</p>
-          </form>
-        ) : (
-          <button type="button" className="launcher__add" onClick={() => setAdding(true)}>
-            {L.add}
-          </button>
-        )}
-      </footer>
+          <div className="launcher__bar">
+            <input
+              ref={filterRef}
+              className="launcher__filter"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={L.filter}
+              aria-label={L.filterLabel}
+              spellCheck={false}
+              autoComplete="off"
+            />
+            <div className="launcher__opts">
+              <fieldset className="launcher__how">
+                <legend className="sr-only">{L.openIn}</legend>
+                {(['tab', 'window'] as How[]).map((h) => (
+                  <label key={h} className={state.how === h ? 'is-on' : undefined}>
+                    <input type="radio" name={`${uid}-how`} checked={state.how === h} onChange={() => onState({ how: h })} />
+                    {h === 'tab' ? L.tab : L.window}
+                  </label>
+                ))}
+              </fieldset>
+              <select className="launcher__sort" value={state.sort} onChange={(e) => onState({ sort: e.target.value as Sort })} aria-label={L.sortLabel}>
+                <option value="library">{L.sortLibrary}</option>
+                <option value="az">{L.sortAz}</option>
+              </select>
+            </div>
+          </div>
+          <span className="sr-only" role="status" aria-live="polite">
+            {query ? (shown ? L.found(shown) : L.none) : ''}
+          </span>
+          <div className="launcher__body">
+            {count === 0 ? (
+              <p className="launcher__empty">
+                {L.empty}
+              </p>
+            ) : shown === 0 ? (
+              <p className="launcher__empty">{L.none}</p>
+            ) : (
+              list.map((g) => {
+                const name = g.category?.name ?? L.noCategory;
+                const hid = `${uid}-g-${g.category?.id ?? 'none'}`;
+                return (
+                  <section key={hid} className="launcher__group" aria-labelledby={hid}>
+                    <h3 id={hid} className="launcher__cat">
+                      {name}
+                    </h3>
+                    <ul className="launcher__list">
+                      {g.items.map((b) => (
+                        <li key={b.id}>
+                          <button
+                            type="button"
+                            className="launcher__item"
+                            data-id={b.id}
+                            onClick={(e) => open(b, e.ctrlKey || e.metaKey)}
+                            aria-label={L.itemLabel(b.title, hostOf(b.url), HOW_IN[state.how])}
+                            title={L.itemTitle(b.url, HOW_NAME[state.how], HOW_NAME[other(state.how)])}
+                          >
+                            <span className="launcher__name">{b.title}</span>
+                            <span className="launcher__host">{hostOf(b.url)}</span>
+                          </button>
+                          <button type="button" className="launcher__btn" onClick={() => setEdit({ b, isNew: false })} title={L.edit(b.title)} aria-label={L.edit(b.title)}>
+                            ✎
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })
+            )}
+          </div>
+          <footer className="launcher__foot">
+            {said && (
+              <p className="launcher__note" role="status">
+                {said}
+              </p>
+            )}
+            <button type="button" className="launcher__add" onClick={startNew}>
+              {L.add}
+            </button>
+          </footer>
+        </>
+      )}
     </section>
   );
 }

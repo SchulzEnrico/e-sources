@@ -1770,7 +1770,7 @@ button.is-off:hover,
   flex-direction: column;
   gap: 10px;
 }
-.bm-form > label {
+.bm-form > label:not(.bm-check) {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1822,7 +1822,7 @@ button.is-off:hover,
 .bm-sug { display: grid; gap: 4px; margin: -2px 0 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: rgba(var(--accent-rgb), 0.06); font-size: max(var(--fs-aside), 0.85em); }
 .bm-sug p { margin: 0; }
 .bm-sug__row { display: flex; align-items: center; gap: 8px; color: var(--text); min-width: 0; }
-.bm-sug__row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bm-sug__row > span:not(.site-icon) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .bm-sug__row small { color: var(--muted); }
 .bm-sug__row button, .bm-sug__same button { flex: none; padding: 2px 8px; }
 .bm-sug__all { justify-content: flex-end; }
@@ -4449,9 +4449,7 @@ button.is-off:hover,
 .launcher__bar { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; }
 .launcher__opts { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .launcher__filter,
-.launcher__sort,
-.launcher__form input,
-.launcher__form select {
+.launcher__sort {
   width: 100%;
   padding: 6px 9px;
   font: inherit;
@@ -4464,9 +4462,7 @@ button.is-off:hover,
 }
 .launcher__sort { width: auto; padding: 4px 6px; font-size: 12px; }
 .launcher__filter:focus,
-.launcher__sort:focus,
-.launcher__form input:focus,
-.launcher__form select:focus { outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 1px; }
+.launcher__sort:focus { outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 1px; }
 .launcher__how { display: inline-flex; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: 8px; gap: 2px; }
 .launcher__how label {
   display: inline-flex;
@@ -4493,6 +4489,11 @@ button.is-off:hover,
   color: var(--muted);
 }
 .launcher__list { list-style: none; margin: 0; padding: 0; }
+.launcher__list > li { display: flex; align-items: center; gap: 2px; }
+.launcher__list > li > .launcher__item { flex: 1; min-width: 0; }
+/* A451: „Source speichern/bearbeiten“ füllt den Launcher statt eines eigenen Kurzformulars */
+.launcher.is-edit { max-height: calc(100vh - 80px); width: min(380px, calc(100vw - 16px)); }
+.launcher > .drawer { position: static; width: 100%; flex: 1; min-height: 0; background: transparent; box-shadow: none; border: 0; animation: none; }
 .launcher__item {
   width: 100%;
   display: flex;
@@ -4513,8 +4514,7 @@ button.is-off:hover,
 .launcher__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .launcher__host { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-aside); color: var(--muted); }
 .launcher__foot { padding: 8px 12px 10px; border-top: 1px solid var(--line); }
-.launcher__add,
-.launcher__quiet {
+.launcher__add {
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -4522,12 +4522,7 @@ button.is-off:hover,
   padding: 3px 4px;
   font-size: 12.5px;
 }
-.launcher__quiet { color: var(--muted); }
-.launcher__add:hover,
-.launcher__quiet:hover { text-decoration: underline; text-underline-offset: 3px; }
-.launcher__form { display: flex; flex-direction: column; gap: 6px; }
-.launcher__formbtns { display: flex; justify-content: flex-end; gap: 8px; }
-.launcher__primary { padding: 4px 12px; font-size: 12.5px; }
+.launcher__add:hover { text-decoration: underline; text-underline-offset: 3px; }
 .launcher__note { margin: 0; font-size: var(--fs-aside); line-height: 1.4; color: var(--muted); }
 /* F-41: eingeklappt zum Symbol */
 .launcher-min {

@@ -5,7 +5,7 @@
  * selben Ursprung direkt, bei fremden über die Chrome-Erweiterung (`inspectLink.ts`). Fehlt sie, steht hier die Anleitung.
  * Tastatur: Baum nach WAI-ARIA, Kante mit Pfeil links/rechts, Esc schließt.
  */
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { type Tok, highlight, labelToks } from '../workspace/highlight';
 import * as I from '../workspace/inspect';
@@ -55,7 +55,7 @@ function screenRect(f: HTMLIFrameElement, m: Mark) {
   const r = Math.min(fr.right, fr.left + (m.x + m.w) * s);
   const b = Math.min(fr.bottom, fr.top + (m.y + m.h) * s);
   // Ohne Fläche (z. B. `meta` im Kopf der Seite) gibt es nichts zu umranden; der Slot sagt es in Worten
-  return r < l || b < t || (!m.w && !m.h) ? null : { left: l, top: t, width: r - l, height: b - t, w: Math.round(m.w), h: Math.round(m.h), label: m.label, at: I.markLabelAt(t - fr.top, fr.bottom - b) };
+  return r < l || b < t || (!m.w && !m.h) ? null : { left: l, top: t, width: r - l, height: b - t, w: Math.round(m.w), h: Math.round(m.h), label: m.label, at: I.markLabelAt(t - fr.top, fr.bottom - b), space: { '--mark-l': `${l - fr.left}px`, '--mark-r': `${fr.right - l}px` } as CSSProperties };
 }
 
 /** Ein Feld unter „Ändern“: Enter oder Verlassen übernimmt, Esc nimmt die Eingabe zurück. */
@@ -770,8 +770,8 @@ export function Inspector(props: {
       <div className="insp__body">{body()}</div>
       <span className="sr-only" role="status" aria-live="polite">{said}</span>
       {mark && (
-        <div className={props.view === 'edit' ? 'insp__mark is-edit' : 'insp__mark'} aria-hidden="true" style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}>
-          <span className={`insp__marklbl is-${mark.at}`}>{mark.label} · {mark.w} × {mark.h}</span>
+        <div className={props.view === 'edit' ? 'insp__mark is-edit' : 'insp__mark'} aria-hidden="true" style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height, ...mark.space }}>
+          <span className={`insp__marklbl is-${mark.at}`}><span className="insp__markname">{mark.label}</span><span> · {mark.w} × {mark.h}</span></span>
         </div>
       )}
     </aside>

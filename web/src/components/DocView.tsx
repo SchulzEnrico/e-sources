@@ -635,10 +635,10 @@ export function DocView({ doc, onRemove, dispatch, by, inTab, startEditing }: { 
         ) : state.st === 'iwork' ? (
           <>
             <p className="docv__note">{state.view ? DT.iwork(iworkApp(doc.name)) : DT.iworkNone(iworkApp(doc.name))}</p>
-            {state.view && (state.pdf ? <iframe className="docv__frame" src={state.view} title={DT.dialog(doc.name)} /> : <img className="docv__img" src={state.view} alt={doc.name} />)}
+            {state.view && (state.pdf ? <iframe className="docv__frame" src={state.view} aria-label={DT.dialog(doc.name)} /> : <img className="docv__img" src={state.view} alt={doc.name} />)}
           </>
         ) : doc.kind === 'pdf' ? (
-          <iframe className="docv__frame" src={state.url} title={DT.dialog(doc.name)} />
+          <iframe className="docv__frame" src={state.url} aria-label={DT.dialog(doc.name)} />
         ) : doc.kind === 'image' ? (
           <img className="docv__img" src={state.url} alt={doc.name} />
         ) : doc.kind === 'text' ? (

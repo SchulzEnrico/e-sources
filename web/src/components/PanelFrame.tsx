@@ -1869,7 +1869,8 @@ export function PanelFrame(p: Props) {
                 hidden={t.id !== tab.id}
                 style={frameStyle}
                 src={t.url}
-                title={`${p.panel.name} – ${tabLabel(t, p.ws)}`}
+                // A473: Name ohne `title` – der Tooltip bliebe sonst über Reitern und Leiste stehen, solange die Maus in der Seite ist
+                aria-label={`${p.panel.name} – ${tabLabel(t, p.ws)}`}
                 // F-133: Nur die Domain von E-Source geht mit (Standard der Browser). Ohne sie
                 // verweigern eingebettete Player wie YouTube den Dienst (Fehler 153).
                 referrerPolicy="strict-origin-when-cross-origin"

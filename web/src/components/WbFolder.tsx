@@ -361,7 +361,7 @@ function WbFile(p: { st: Extract<Wb.WbState, { kind: 'ok' }>; path: string; onTr
       ) : kind === 'image' ? (
         <img className="wb__img" src={url} alt={Wb.niceName(shown)} />
       ) : kind === 'pdf' ? (
-        <iframe className="wb__pdf" src={url} title={Wb.niceName(shown)} />
+        <iframe className="wb__pdf" src={url} aria-label={Wb.niceName(shown)} />
       ) : (
         <p className="win__hint wb__hint">{T.otherKind}</p>
       )}

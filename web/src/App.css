@@ -12717,6 +12717,11 @@ button.docv__namebtn { padding: 2px 6px; font-weight: 700; text-align: left; cur
 .insp__steps { margin: 0 0 8px; padding-inline-start: 20px; }
 .insp__steps li { margin: 0 0 4px; overflow-wrap: anywhere; }
 .insp__marklbl.is-below { bottom: auto; top: 100%; }
+/* A473 (Enrico 17:27, svgviewer.dev „Download“): Das Schild ragte rechts aus dem Portal in den Baum. Es rückt so weit nach
+   links wie nötig (--mark-r = Platz bis zum rechten Rand der Seite, --mark-l = bis zum linken); ist es breiter als die Seite, wird der Name gekürzt, die Maße bleiben. */
+.insp__marklbl { display: flex; box-sizing: border-box; max-width: calc(var(--mark-l) + var(--mark-r)); overflow: hidden; transform: translateX(max(min(0px, 2px - var(--mark-l)), min(0px, var(--mark-r) - 100%))); }
+.insp__marklbl > span { flex: none; white-space: pre; }
+.insp__marklbl > .insp__markname { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* A466: füllt das Element das Portal, steht das Schild darin – darunter läge es auf dem Nachbarn oder außerhalb des Bildes */
 .insp__marklbl.is-in { bottom: auto; top: 0; left: 0; }
 /* beim Ausprobieren von Farben darf der Rahmen nichts einfärben */

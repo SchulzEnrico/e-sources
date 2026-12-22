@@ -180,7 +180,8 @@ export function KeptFrame(p: KeptFrameProps) {
       k.url = p.src;
       k.frame.src = p.src;
     }
-    k.frame.title = p.title;
+    // A473: nicht `title` – der Tooltip bliebe über Reitern und Leiste stehen, solange die Maus in der Seite ist
+    k.frame.setAttribute('aria-label', p.title);
     k.frame.hidden = !!p.hidden;
     const st = k.frame.style;
     st.cssText = '';

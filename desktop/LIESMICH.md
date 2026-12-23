@@ -1,13 +1,20 @@
-# Desktop-App (F-80), Schritt 1: Probe
+# Desktop-App (F-80)
 
-Kleine Electron-App mit GitHub, ChatGPT und Google in je einem Portal, darüber ein Menü und ein schwebendes Pad (Prüfliste). E-Sources selbst ist noch nicht umgebaut.
+**Bauen und starten:** Doppelklick auf `E-Sources bauen und öffnen.command`. Die fertige App liegt danach in `build/`. Neu bauen ist nur nötig, wenn das Zahnrad-Menü von E-Sources eine neue Fassung der Desktop-App meldet; E-Sources selbst kommt immer aktuell aus dem Netz.
 
-**Starten:** Doppelklick auf `Probe bauen und öffnen.command`. Die fertige App liegt danach in `build/`. Name und Speicher („E-Sources Probe“) sind von der späteren App getrennt.
+**Speicher der App:** `~/Library/Application Support/E-Sources`. Er ist vom Browser getrennt und bleibt beim Neubau erhalten. Die Übernahme der Daten aus dem Browser ist Schritt 4.
 
 | Datei | Inhalt |
 | --- | --- |
-| `app/main.js` | Fenster, Regeln für fremde Seiten (Rechte, neue Fenster), Protokoll |
-| `app/preload.js` | die feste Liste der Zugriffe für die Oberfläche |
-| `app/probe.*` | Oberfläche; `<webview>` entsteht nur in `neueSeite()` |
-| `pruefen/pruefen.mjs` | Prüfung unter Linux: `xvfb-run -a node pruefen/pruefen.mjs <Ordner für Bilder>` |
-| `protokoll/` (nur lokal) | Ergebnis der Probe für Claude: Zeit, Punkt, Name des Servers, Antwort-Code, angemeldet ja/nein. Keine Kennwörter, keine Inhalte |
+| `e-sources/main.js` | Schritt 2: Fenster, Menüleiste, Rechte, was in der App und was im Browser öffnet |
+| `e-sources/preload.js` | die feste Liste der Zugriffe, bisher nur die Fassung der App |
+| `e-sources/offline.html` | Seite für den allerersten Start ohne Internet |
+| `e-sources/package.json` | Fassung der App. Bei jeder Änderung in diesem Ordner erhöhen, zusammen mit `DESKTOP_VERSION` in `web/src/workspace/desktop.ts` |
+| `pruefen/app.mjs` | Prüfung unter Linux: in `web/` `npx vite build`, hier `LANGUAGE=de xvfb-run -a node pruefen/app.mjs <Ordner für Bilder>` |
+| `protokoll/` (nur lokal) | Ablauf des Bauens und Ergebnis der Probe |
+
+Den Start ohne Internet macht der Dienst `sw.js` möglich (`web/vite.config.ts`), eingerichtet von `keepOffline()` in `web/src/workspace/desktop.ts`, nur in der App.
+
+## Schritt 1: Probe (A476, bestanden)
+
+`Probe bauen und öffnen.command`, `app/` und `pruefen/pruefen.mjs`: GitHub, ChatGPT und Google in je einem Portal, darüber Menü und Pad. Name und Speicher („E-Sources Probe“) sind von der App getrennt. Die Regeln für fremde Seiten in `app/main.js` sind die Vorlage für Schritt 3.

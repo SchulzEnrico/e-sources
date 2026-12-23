@@ -1008,12 +1008,18 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 .add--left { width: 100%; margin-bottom: 14px; }
 /* A472 (F-284): Versionsnummer als erste Zeile im Menü */
 .menu__ver { margin: 0 0 8px; font-size: 13px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
-/* A476 (Enrico 23.12. 05:49): Knopfleiste im Kopf wie in E-Sources – innen eckig und lückenlos, nur die Enden rund */
-.kbar { flex: none; display: inline-flex; border-radius: 26px; box-shadow: var(--key-lift); }
-.pad__head .kbar > button { height: 36px; min-height: 36px; margin: 0; box-shadow: none; border-radius: 0; }
-.pad__head .kbar > button:first-child { border-start-start-radius: 26px; border-end-start-radius: 26px; }
-.pad__head .kbar > button:last-child { border-start-end-radius: 26px; border-end-end-radius: 26px; }
-.pad__head .kbar > button:not(:first-child) { border-inline-start-width: 0; box-shadow: inset 1px 0 0 var(--line); }
+/* A476 (Enrico 23.12. 05:49): Knopfleiste im Kopf wie in E-Sources – innen eckig und lückenlos, nur die Enden rund.
+   A477 (Enrico 06:18 „gut auf die Farben im Rahmen achten“): Fläche, Rahmen und Schatten trägt die Leiste, nicht der einzelne
+   Knopf – sonst beginnt der Lichtverlauf im Rahmen an jeder Naht neu. Die Trennlinie endet innen vor dem Rahmen. */
+.kbar { flex: none; display: inline-flex; border: 1px solid transparent; border-radius: 26px; background: var(--key); background-origin: border-box; box-shadow: var(--key-lift); }
+.pad__head .kbar > button { height: 36px; min-height: 36px; margin: -1px 0; border-radius: 0; }
+.pad__head .kbar > button:not(:active) { background: none; box-shadow: none; }
+.pad__head .kbar > button:first-child { margin-inline-start: -1px; border-start-start-radius: 26px; border-end-start-radius: 26px; }
+.pad__head .kbar > button:last-child { margin-inline-end: -1px; border-start-end-radius: 26px; border-end-end-radius: 26px; }
+.pad__head .kbar > button:not(:first-child) { border-inline-start-width: 0; }
+.pad__head .kbar > button:not(:first-child, :active) { background: linear-gradient(var(--line), var(--line)) 0 50% / 1px calc(100% - 4px) no-repeat; }
 .pad__head .kbar > button:not(:last-child) { border-inline-end-width: 0; }
+@media (hover: hover) { .pad__head .kbar > button:hover:not(:active) { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
+@media (forced-colors: active) { .kbar { border-color: ButtonText; } }
 .kbar > button:is(:hover, :focus-visible) { position: relative; z-index: 1; }
 

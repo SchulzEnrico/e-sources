@@ -1,3 +1,4 @@
+import { desktopOutdated, desktopVersion } from './workspace/desktop';
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
 import { createPortal, flushSync } from 'react-dom';
 import * as AW from './workspace/afterWork';
@@ -6567,6 +6568,8 @@ function DeskApp(props: DeskProps) {
             <>
               {/* A472 (F-284, Enrico 22.12. 17:07 „ins Menü ganz oben rein … ins Einstellungsmenü“): Versionsnummer mit Zeitpunkt des Bauens als erste Zeile */}
               <li className="menu__copy menu__ver">{APP_TEXT.versionTip(APP_VERSION, buildTime(__BUILD_ID__))}</li>
+              {/* A477 (F-80, Entscheidung 1): keine automatischen Updates der Hülle – das Menü meldet eine neue Fassung */}
+              {desktopVersion() && <li className="menu__copy">{desktopOutdated(desktopVersion()) ? APP_TEXT.shellOld : APP_TEXT.shell(desktopVersion()!)}</li>}
               <Item icon="help" hint={S.helpHint} onClick={() => (close(), setHelpAt({ at: null }))}>{S.help}</Item>
               <Item icon="feedback" hint={S.feedbackHint} onClick={() => {
                   close();

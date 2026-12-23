@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A476", day: "2026-12-23" };
+export const LIVE_STAND = { chat: "A477", day: "2026-12-23" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -144,7 +144,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-71", "title": "Zusätzlich Anmeldung über GitHub, Apple und Google.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-72", "title": "Passwort zurücksetzen, Konto löschen, eigene Daten exportieren.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-73", "title": "Jeder Nutzer sieht nur seine eigenen Sources und Layouts", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 2, "day": "2026-11-20", "base": true},
+  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 3, "day": "2026-11-20", "base": true},
   {"f": "F-81", "title": "Mit Konto werden Library, Layouts und Darstellung zwischen allen Geräten abgeglichen, soba", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-82", "title": "Änderungen an verschiedenen Geräten werden pro Eintrag zusammengeführt; bei echtem Konflik", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-83", "title": "Die Synchronisierung lässt sich abschalten (rein lokale Nutzung ohne Konto).", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -231,7 +231,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-216", "title": "Umschalt-Rad", "state": "part", "group": "Notizen und Ansichten", "chats": 6, "day": "2026-11-25", "base": false},
   {"f": "F-217", "title": "Touren prüfen", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-218", "title": "Weitere Regeln im Cockpit „Regeln“", "state": "done", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
-  {"f": "F-219", "title": "Desk-Oberfläche im Design der Notizen", "state": "done", "group": "Notizen und Ansichten", "chats": 5, "day": "2026-11-25", "base": false},
+  {"f": "F-219", "title": "Desk-Oberfläche im Design der Notizen", "state": "done", "group": "Notizen und Ansichten", "chats": 6, "day": "2026-11-25", "base": false},
   {"f": "F-220", "title": "Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-221", "title": "Feedback-Funktion", "state": "done", "group": "Notizen und Ansichten", "chats": 6, "day": "2026-11-25", "base": false},
   {"f": "F-222", "title": "Nutzwertanalyse als Werkzeug", "state": "done", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
@@ -279,7 +279,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 23, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-216"], "title": "F-216 Umschalt-Rad", "why": "Damit jeder Umschalter gleich funktioniert, entstand das Umschalt-Rad – ein Bedienelement für alle Modi.", "hours": 12, "done": 0},
   {"no": 24, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-217"], "title": "F-217 Touren prüfen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 25, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-218"], "title": "F-218 Weitere Regeln im Cockpit „Regeln“", "why": "Wiederkehrende Handgriffe sollte die Anwendung selbst erledigen: Regeln im Cockpit.", "hours": 18, "done": 1},
-  {"no": 26, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-219"], "title": "F-219 Desk-Oberfläche im Design der Notizen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 1},
+  {"no": 26, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-219"], "title": "F-219 Desk-Oberfläche im Design der Notizen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 1},
   {"no": 27, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-220"], "title": "F-220 Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 28, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-221"], "title": "F-221 Feedback-Funktion", "why": "Wer E-Sources nutzt, sollte direkt aus der Anwendung Rückmeldung geben können.", "hours": 12, "done": 1},
   {"no": 29, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-222"], "title": "F-222 Nutzwertanalyse als Werkzeug", "why": "Entscheidungen sollten nachvollziehbar werden – mit der Nutzwertanalyse aus dem Projektmanagement.", "hours": 18, "done": 1},

@@ -34,6 +34,39 @@ function buildId(): Plugin {
 }
 
 /**
+ * A477 (F-80, Schritt 2): Dienst für die Desktop-App. Er hält die letzte vollständige Fassung vor, damit E-Sources auch ohne
+ * Internet startet. Eingerichtet wird er nur in der App (src/workspace/desktop.ts), im Browser bleibt alles wie bisher.
+ * Die Startseite kommt zuerst frisch aus dem Netz (GitHub erlaubt sonst 10 Minuten alten Zwischenspeicher), erst bei Fehler oder nach 5 Sekunden aus dem Speicher. Eine neue Fassung wird im
+ * Hintergrund ganz geladen und übernimmt erst, wenn kein Fenster mehr offen ist – so mischen sich nie zwei Fassungen.
+ */
+export function offlineSource(build: string, files: string[]): string {
+  return `const C='e-sources-${build}',F=${JSON.stringify(files)};
+const B=new URL('./',self.location),U=new Set(F.map(f=>new URL(f,B).pathname));
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'}))))));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('e-sources-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==B.origin)return;
+const page=u.pathname===B.pathname||u.pathname===B.pathname+'index.html';
+if(r.mode==='navigate'&&!page)return;
+if(page){const old=()=>caches.open(C).then(c=>c.match('./'));
+const net=fetch(r.url,{cache:'no-cache'}).then(a=>{if(!a.ok)throw 0;return a});
+const slow=new Promise((_,x)=>setTimeout(x,5000));
+e.respondWith(Promise.race([net,slow]).catch(()=>old().then(a=>a||net)));return}
+if(U.has(u.pathname))e.respondWith(caches.open(C).then(c=>c.match(u.pathname)).then(a=>a||fetch(r)))});
+`;
+}
+const PUBLIC_FILES = ['app-icon.svg', 'favicon.svg', 'favicon-32x32.png', 'icon-192.png', 'send-icon.svg', 'site.webmanifest'];
+function offline(): Plugin {
+  return {
+    name: 'e-sources-offline',
+    apply: 'build',
+    generateBundle(_o, bundle) {
+      const files = ['./', ...PUBLIC_FILES, ...Object.keys(bundle).filter((f) => f !== 'index.html' && f !== 'version.json' && !f.endsWith('.map'))];
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: offlineSource(BUILD_ID, files) });
+    },
+  };
+}
+
+/**
  * V210 (F-200 Untersuchen, Doc V210 U5): Umleitung für eigene lokale Seiten – /vorschau/4000/x holt
  * http://localhost:4000/x. So kommt die Seite vom selben Ursprung wie E-Sources und lässt sich im
  * Untersuchen-Slot lesen. Nur beim Entwickeln (npm run dev), nur localhost.
@@ -116,7 +149,7 @@ function briefkasten(): Plugin {
 // beim Entwickeln (npm run dev) wie bisher unter http://localhost:2910/.
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/e-sources/' : '/',
-  plugins: [react(), buildId(), preview(), briefkasten()],
+  plugins: [react(), buildId(), offline(), preview(), briefkasten()],
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   server: {
     port: 2910,

@@ -7,15 +7,22 @@
 | Datei | Inhalt |
 | --- | --- |
 | `e-sources/main.js` | Schritt 2: Fenster, Menüleiste, Rechte, was in der App und was im Browser öffnet. Schritt 3: Regeln für fremde Seiten (`fremdeSeite`), „Überall abmelden“ |
-| `e-sources/preload.js` | die feste Liste der Zugriffe: Fassung, neuer Tab aus einer fremden Seite, „Überall abmelden“, tägliche Sicherung |
+| `e-sources/preload.js` | die feste Liste der Zugriffe: Fassung, neuer Tab aus einer fremden Seite, „Überall abmelden“, tägliche Sicherung, Desk im eigenen Fenster, „verbietet das Einbetten“ |
+| `e-sources/lagen.js` | Schritt 5: welcher Desk auf welchem Bildschirm liegt, reine Regeln ohne Electron |
+| `e-sources/sperre.js` | liest aus der Antwort einer Seite, ob sie das Einbetten verbietet (F-43) |
 | `e-sources/offline.html` | Seite für den allerersten Start ohne Internet |
 | `e-sources/package.json` | Fassung der App. Bei jeder Änderung in diesem Ordner erhöhen, zusammen mit `DESKTOP_VERSION` in `web/src/workspace/desktop.ts` |
 | `pruefen/app.mjs` | Prüfung unter Linux: in `web/` `npx vite build`, hier `LANGUAGE=de xvfb-run -a node pruefen/app.mjs <Ordner für Bilder>` |
 | `pruefen/portale.mjs` | Prüfung der fremden Seiten im Portal, Aufruf ebenso: `LANGUAGE=de xvfb-run -a -s "-screen 0 1500x920x24" node pruefen/portale.mjs <Ordner für Bilder>` |
 | `pruefen/sicherung.mjs` | Prüfung von „Alles sichern“, täglicher Sicherung und Laden mit zwei getrennten Speichern, Aufruf ebenso |
+| `pruefen/fenster.mjs` | Prüfung der Desk-Fenster nach dem Neustart und der gesperrten Seiten, Aufruf wie `portale.mjs` |
 | `protokoll/` (nur lokal) | Ablauf des Bauens und Ergebnis der Probe |
 
 Den Start ohne Internet macht der Dienst `sw.js` möglich (`web/vite.config.ts`), eingerichtet von `keepOffline()` in `web/src/workspace/desktop.ts`, nur in der App.
+
+## Schritt 5: mehrere Monitore (A481)
+
+`fenster.json` im Speicher der App: `anordnungen` (je Kombination der Bildschirme die Lage je Desk, höchstens zwölf) und `offen` (Desks beim Beenden). Gesucht wird zuerst die gleiche Anordnung, dann die ähnlichste, in der der Bildschirm des Desks da ist. Während die Bildschirme wechseln (`umbau`), merkt die App nichts: Was macOS dabei verschiebt, ist keine Wahl von Enrico. Alle Desk-Fenster öffnet die Hülle selbst; `window.open` fände nach einem Neustart die Fenster nicht wieder und legte doppelte an.
 
 ## Schritt 4: Daten (A480)
 

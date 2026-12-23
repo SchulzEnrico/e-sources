@@ -24,6 +24,7 @@ type View = HTMLElement & {
 };
 interface Shell {
   beiNeuemTab?: (f: (d: { von: number; url: string }) => void) => void;
+  beiEinbetten?: (f: (d: { von: number; verboten: boolean }) => void) => void;
   abmelden?: () => Promise<boolean>;
 }
 const shell = (): Shell | undefined => (typeof window === 'undefined' ? undefined : (window as { esApp?: Shell }).esApp);
@@ -79,6 +80,17 @@ export const getVersion = (): number => version;
 export const pageState = (key: string): PageState | undefined => pages.get(key)?.state;
 export const pageOf = (key: string): Page | undefined => pages.get(key);
 
+/** A481: letzte Antwort je eingebettetem Browser – verbietet die Seite das Einbetten? */
+const barred = new Map<number, boolean>();
+let onBarred: ((url: string) => void) | null = null;
+/** Meldet Adressen, die sich online nicht einbetten lassen (F-43). Gibt das Abmelden zurück. */
+export function whenBarred(f: (url: string) => void): () => void {
+  onBarred = f;
+  return () => {
+    if (onBarred === f) onBarred = null;
+  };
+}
+
 let wired = false;
 /** Entscheidung 11: Links mit neuem Fenster meldet die App; sie werden ein Tab im selben Portal. */
 function wire() {
@@ -95,6 +107,7 @@ function wire() {
       if (id === von) return p.onTab?.(url);
     }
   });
+  shell()?.beiEinbetten?.(({ von, verboten }) => barred.set(von, verboten));
   // Ohne Internet geöffnet: sobald es wieder da ist, laden die Seiten von selbst
   window.addEventListener('online', () => pages.forEach((p, key) => p.state.fault === 'load' && reloadPage(key)));
 }
@@ -138,9 +151,15 @@ export function openPage(key: string, url: string): Page {
     p.state = { ...p.state, ...next, back: view.canGoBack(), fwd: view.canGoForward() };
     changed();
   };
+  // Nur die erste Antwort zählt: Sie gehört zur Adresse des Tabs, alles Weitere ist Klicken in der Seite.
+  let first = start === url;
   const went = (e: Event) => {
     const d = e as Event & { url: string; isMainFrame?: boolean };
     if (e.type === 'did-navigate-in-page' && !d.isMainFrame) return;
+    if (first && e.type === 'did-navigate') {
+      first = false;
+      if (barred.get(view.getWebContentsId())) onBarred?.(url);
+    }
     last.set(key, d.url);
     set({ url: d.url });
   };

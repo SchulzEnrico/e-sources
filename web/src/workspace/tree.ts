@@ -458,6 +458,37 @@ export function resizeAligned(
 }
 
 /**
+ * A481 (Enrico 23.12. 09:00: „alle 4 Fenster gleichzeitig in Höhe & Breite“): der Anfasser im Kreuz. Kanten auf derselben
+ * Linie gehen mit (`resizeAligned`). Liegt gegenüber genau eine Kante, die versetzt ist, wandert sie um dasselbe Stück;
+ * der Versatz bleibt, er kann gewollt sein. Bei drei und mehr Portalen gegenüber gibt es kein Kreuz, dort bleibt alles stehen.
+ */
+export function resizeCross(n: Node, id: string, edges: { x: 'left' | 'right'; dx: number; y: 'top' | 'bottom'; dy: number }, min: Min): Node {
+  const before = rects(n);
+  let t = resizeAligned(n, id, edges, min);
+  const pos = (r: FRect, e: Side) => (e === 'left' ? r.x : e === 'right' ? r.x + r.w : e === 'top' ? r.y : r.y + r.h);
+  const opposite = (across: Side, move: Side) => {
+    const hit = findEdge(n, id, across);
+    const me = before.get(id);
+    const now = rects(t).get(id);
+    if (!hit || !me || !now) return;
+    let s = n as Split;
+    for (const k of hit.path) s = s.children[k] as Split;
+    const other = s.children[across === 'right' || across === 'bottom' ? hit.j : hit.i];
+    if (isLeaf(other) || other.dir !== dirOf(move) || other.children.length !== 2) return;
+    // Blatt, dessen rechte bzw. untere Kante genau diese Teilung ist
+    let c = other.children[0];
+    while (!isLeaf(c)) c = c.children[c.dir === other.dir ? c.children.length - 1 : 0];
+    const far: Side = other.dir === 'row' ? 'right' : 'bottom';
+    if (Math.abs(pos(before.get(c.id)!, far) - pos(me, move)) <= 1e-3) return; // schon mitgegangen
+    const d = pos(now, move) - pos(me, move);
+    if (Math.abs(d) > EPS) t = resizeEdge(t, c.id, far, d, min);
+  };
+  opposite(edges.y, edges.x);
+  opposite(edges.x, edges.y);
+  return t;
+}
+
+/**
  * F-12: Blatt auf eine Wunschgröße bringen (Anteil von Breite/Höhe der Fläche), so weit
  * die Nachbarn es zulassen. Erst die rechte bzw. untere Kante, dann die linke bzw. obere.
  */

@@ -11,15 +11,18 @@
  *   hat bei einer Notiz auch die andere Seite den Text geändert, bleibt deren Text als „andere Fassung“ an der
  *   Notiz (Z3); Ändern schlägt Löschen, Löschvermerke gelten 30 Tage (Z5); Reihenfolge der neueren Seite, Fehlendes
  *   ans Ende (Z6). Kommentare (Spur) werden immer vereinigt.
+ * - A481: Auch Sources und Kategorien der Library laufen je Eintrag; die Merkliste gesperrter Seiten (`embed`) wird vereinigt.
  * - Alles andere (Desks, Layouts, Pläne) kommt von der neueren Seite; Geräte-Einstellungen bleiben je Gerät
  *   (keepDeviceFields beim Aufrufer).
  */
 import { unionTrail } from './staleMerge';
 import type { NoteEvent, SyncStamps, Workspace } from './types';
 
-/** Listen, deren Einträge einzeln zusammengeführt werden (Notizen, Sheets, Dokumente, Projekte mit Vorgängen, Personen, Meldungen, Entscheidungen). */
-export const SYNC_LISTS = ['notes', 'noteViews', 'docs', 'projects', 'persons', 'feedback', 'decisions', 'topics'] as const;
+/** Listen, deren Einträge einzeln zusammengeführt werden (Notizen, Sheets, Dokumente, Projekte mit Vorgängen, Personen, Meldungen, Entscheidungen; ab A481 Sources und Kategorien der Library). */
+export const SYNC_LISTS = ['notes', 'noteViews', 'docs', 'projects', 'persons', 'feedback', 'decisions', 'topics', 'bookmarks', 'categories'] as const;
 export type SyncList = (typeof SYNC_LISTS)[number];
+/** Diese Listen gibt es immer, auch leer. */
+const ALWAYS: readonly string[] = ['bookmarks', 'categories'];
 
 /** Z5: Löschvermerke und Zeitstempel gelten 30 Tage. */
 export const KEEP_MS = 30 * 864e5;
@@ -237,7 +240,7 @@ export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereN
       }
     }
     if (merged.size || (here as unknown as Rec)[l] !== undefined || (there as unknown as Rec)[l] !== undefined) {
-      if (merged.size) out[l] = [...merged.values()];
+      if (merged.size || ALWAYS.includes(l)) out[l] = [...merged.values()];
       else delete out[l];
     }
     // Stempel: je Feld die neuere Zeit; Vermerke vereinigt; beides nach 30 Tagen weg (Z5)
@@ -257,6 +260,8 @@ export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereN
     if (Object.keys(lt).length) t[l] = lt;
     if (Object.keys(lg).length) gone[l] = lg;
   }
+  // A481 (F-43): Was ein Gerät über gesperrte Seiten weiß, wissen danach beide; bei Widerspruch gilt die neuere Seite.
+  out.embed = hereNewer ? { ...there.embed, ...here.embed } : { ...here.embed, ...there.embed };
   const sync: SyncStamps = { ...(Object.keys(t).length ? { t } : {}), ...(Object.keys(gone).length ? { gone } : {}) };
   if (Object.keys(sync).length) out.sync = sync;
   else delete out.sync;

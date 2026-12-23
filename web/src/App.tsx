@@ -1,4 +1,4 @@
-import { isSeat, showsPages, signOutPages } from './workspace/webPage';
+import { isSeat, showsPages, signOutPages, whenBarred } from './workspace/webPage';
 import { desktopOutdated, desktopVersion } from './workspace/desktop';
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
 import { createPortal, flushSync } from 'react-dom';
@@ -1015,6 +1015,8 @@ function DeskApp(props: DeskProps) {
     window.close();
     window.setTimeout(props.onPark, 150);
   });
+  // A481 (F-43): Die Desktop-App merkt, dass eine Seite das Einbetten verbietet. Online steht sie dann von selbst im Launcher.
+  useEffect(() => whenBarred((url) => dispatch({ type: 'embedLearn', url })), [dispatch]);
   // F-28: Das Fenster merkt sich seine Einstellung, damit andere Fenster seine Areas als Ziel anbieten.
   useEffect(() => dispatch({ type: 'seen', setup }), [view.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // F-207 (V97): Stage auf einem Slot, den es in keiner Anordnung mehr gibt (geschlossen, verschoben, geladen) → lösen
@@ -1481,7 +1483,9 @@ function DeskApp(props: DeskProps) {
     // M6: über die Mindestgröße der Stage hinaus bleibt die Kante am letzten erlaubten Stand stehen
     let ok = base;
     const at = (ev: PointerEvent) => {
-      const t = T.resizeEdges(base, id, { x, dx: (ev.clientX - x0) / iw, y, dy: (ev.clientY - y0) / ih }, min);
+      const dx = (ev.clientX - x0) / iw;
+      const dy = (ev.clientY - y0) / ih;
+      const t = x && y ? T.resizeCross(base, id, { x, dx, y, dy }, min) : T.resizeEdges(base, id, { x, dx, y, dy }, min);
       if (stageOk(base, t)) ok = t;
       return ok;
     };
@@ -2151,7 +2155,11 @@ function DeskApp(props: DeskProps) {
     const y0 = e.clientY;
     // V111 (Enrico: „Man kann noch immer nicht alle gleichzeitig in der Größe anpassen“): die ganze durchgehende Linie
     // geht mit – alle Kanten auf derselben Höhe bzw. Breite, auch über Spalten und Zeilen hinweg
-    const at = (ev: PointerEvent) => T.resizeAligned(base, id, { x, dx: (ev.clientX - x0) / iw, y, dy: (ev.clientY - y0) / ih }, noteMin);
+    const at = (ev: PointerEvent) => {
+      const dx = (ev.clientX - x0) / iw;
+      const dy = (ev.clientY - y0) / ih;
+      return x && y ? T.resizeCross(base, id, { x, dx, y, dy }, noteMin) : T.resizeAligned(base, id, { x, dx, y, dy }, noteMin);
+    };
     track(
       (ev) => (inView ? setViewDraft(at(ev)) : setNoteDraft(at(ev))),
       (ev) => {

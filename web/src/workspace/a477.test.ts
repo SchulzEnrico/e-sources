@@ -32,7 +32,7 @@ describe('A477 Desktop-App (F-80, Schritt 2)', () => {
   it('erkennt die App nur an einer gültigen Fassung, im Browser nie', () => {
     expect(desktopVersion({})).toBeNull();
     expect(desktopVersion({ esApp: { fassung: 'x' } })).toBeNull();
-    expect(desktopVersion({ esApp: { fassung: '1.2.0' } })).toBe('1.2.0');
+    expect(desktopVersion({ esApp: { fassung: '1.3.0' } })).toBe('1.3.0');
   });
 
   it('meldet nur eine ältere Hülle, Zahlen statt Buchstaben verglichen', () => {

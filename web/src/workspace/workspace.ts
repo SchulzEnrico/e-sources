@@ -594,6 +594,16 @@ export function setEmbed(ws: Workspace, url: string, ok: boolean): Workspace {
   return { ...ws, embed: { ...ws.embed, [host]: ok } };
 }
 
+/**
+ * A481 (F-43, Enrico 23.12. 08:57 „Geht das irgendwie automatisch?“): Die Desktop-App sieht, dass eine Seite das Einbetten
+ * verbietet, und merkt die Domain als gesperrt. Eine eigene Wahl bleibt immer stehen, auch „Trotzdem hier versuchen“.
+ */
+export function learnBarred(ws: Workspace, url: string): Workspace {
+  const host = hostOf(url);
+  if (!host || isEmbedPlayer(url) || isBlocked(ws, url) || Object.keys(ws.embed).some((d) => covers(host, d))) return ws;
+  return setEmbed(ws, url, false);
+}
+
 // ---------------------------------------------------------------- F-08, F-09 Stapel
 
 /** Panel in seinem Stapel nach vorn holen. */

@@ -5,12 +5,15 @@
  * Browser, der Speicher liegt aber in der App.
  * A479 (Schritt 3): Fremde Seiten liegen im Portal je als eigener kleiner Browser (`<webview>`, web/src/workspace/webPage.ts)
  * in einem getrennten Speicher. Sie bekommen kein Preload und keine Rechte außer Vollbild und „Kopieren“.
+ * A481 (Schritt 5): Jeder Desk hat ein eigenes Fenster und kommt auf seinen Bildschirm zurück (lagen.js).
  */
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, shell, webContents } = require('electron');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const lagen = require('./lagen.js');
+const { verbietetEinbetten } = require('./sperre.js');
 
 app.setName('E-Sources');
 // Nur für die Prüfung im Arbeitsbereich: nachgestellter Server und eigener Speicher. In der gebauten App ohne Wirkung.
@@ -41,23 +44,49 @@ function nachAussen(url) {
 
 /* ---------- Fenster ---------- */
 const LAGE = path.join(app.getPath('userData'), 'fenster.json');
-function letzteLage() {
-  try {
-    const l = JSON.parse(fs.readFileSync(LAGE, 'utf8'));
-    if (![l.x, l.y, l.width, l.height].every(Number.isFinite)) return null;
-    // Der Monitor von damals ist vielleicht nicht mehr da: Die Titelleiste muss erreichbar sein.
-    const f = screen.getDisplayMatching(l).workArea;
-    const da = l.x < f.x + f.width - 100 && l.x + l.width > f.x + 100 && l.y >= f.y - 5 && l.y < f.y + f.height - 60;
-    return da ? l : { ...l, x: undefined, y: undefined };
-  } catch {
-    return null;
-  }
+let stand = null; // erst nach dem Start bekannt, vorher gibt es keine Bildschirme
+/** Welchen Desk zeigt diese Adresse? '' = Main Desk, null = kein Desk (ES-zen, Bericht, Testbelegung). */
+function deskVon(url) {
+  const u = lies(url);
+  if (u && url.startsWith(OFFLINE)) return deskVon(u.searchParams.get('ziel') ?? '');
+  if (!u || !eigen(url) || u.pathname !== new URL(START).pathname || u.searchParams.has('test')) return null;
+  const win = u.searchParams.get('win') ?? '';
+  return /^[\w-]{0,40}$/.test(win) ? win : null;
 }
+const deskAdresse = (desk) => { const u = new URL(START); if (desk) u.searchParams.set('win', desk); return u.href; };
+/** Offene Desk-Fenster mit dem Desk beim Öffnen; er gilt, solange die Seite noch lädt. */
+const deskFenster = new Map();
+const deskIn = (f) => deskVon(f.webContents.getURL()) ?? deskFenster.get(f);
+const offene = () => [...deskFenster.keys()].filter((f) => !f.isDestroyed());
+const zeigt = (desk) => offene().find((f) => deskIn(f) === desk);
+
+let endet = false; // Beim Beenden schließen sich alle Fenster, sie gelten trotzdem als offen.
+function schreibe() {
+  if (!endet) stand = { ...stand, offen: offene().map(deskIn).filter(Boolean) };
+  try { fs.writeFileSync(LAGE, JSON.stringify(stand)); } catch { /* Die Lage ist nur Komfort. */ }
+}
+let umbau = null; // Bildschirme wechseln gerade: Was macOS dabei verschiebt, ist nicht Enricos Wahl.
 function merkeLage(f) {
-  if (f.isMinimized() || f.isDestroyed()) return;
-  try {
-    fs.writeFileSync(LAGE, JSON.stringify({ ...f.getNormalBounds(), voll: f.isMaximized() }));
-  } catch { /* Die Lage ist nur Komfort. */ }
+  if (umbau || f.isDestroyed() || f.isMinimized() || !deskFenster.has(f)) return;
+  stand = lagen.merke(stand, deskIn(f), screen.getAllDisplays(), f.getNormalBounds(), { voll: f.isMaximized(), vollbild: f.isFullScreen() });
+  schreibe();
+}
+const passtZu = (f, l) => { const b = f.getNormalBounds(); return ['x', 'y', 'width', 'height'].every((k) => Math.abs(b[k] - l[k]) < 3) && f.isMaximized() === l.voll; };
+/** Monitor dazu oder weg (auch nach dem Ruhezustand): Jeder Desk kommt dorthin zurück, wo er in dieser Anordnung lag. */
+function bildschirmeNeu() {
+  clearTimeout(umbau);
+  umbau = setTimeout(() => {
+    const alle = screen.getAllDisplays();
+    for (const f of offene()) {
+      const l = !f.isMinimized() && !f.isFullScreen() && lagen.suche(stand, deskIn(f), alle);
+      if (!l || passtZu(f, l)) continue;
+      if (f.isMaximized()) f.unmaximize();
+      f.setBounds({ x: l.x, y: l.y, width: l.width, height: l.height });
+      if (l.voll) f.maximize();
+    }
+    // Das Verschieben selbst meldet sich noch einmal, erst danach zählt wieder jede Bewegung.
+    umbau = setTimeout(() => { umbau = null; offene().forEach(merkeLage); }, 1000);
+  }, 1500);
 }
 
 const EINSTELLUNG = () => ({
@@ -69,15 +98,38 @@ const EINSTELLUNG = () => ({
   },
 });
 
-let haupt = null;
-function oeffne() {
-  const l = letzteLage();
-  haupt = new BrowserWindow({ width: 1500, height: 920, title: 'E-Sources', ...EINSTELLUNG(), ...(l && { x: l.x, y: l.y, width: l.width, height: l.height }) });
-  if (!l || l.voll) haupt.maximize();
-  const f = haupt;
+/** Desk zeigen: ein offenes Fenster kommt nach vorn, sonst öffnet er sich auf seinem Bildschirm. */
+function zeigeDesk(desk, von) {
+  const da = zeigt(desk);
+  if (da) {
+    if (da.isMinimized()) da.restore();
+    da.show();
+    da.focus();
+    return da;
+  }
+  const alle = screen.getAllDisplays();
+  const l = lagen.suche(stand, desk, alle) ?? (desk
+    ? lagen.platz(alle, offene().map((x) => x.getBounds()), von?.getBounds())
+    : { width: 1500, height: 920, voll: true, vollbild: false });
+  const f = new BrowserWindow({ title: 'E-Sources', ...EINSTELLUNG(), width: l.width, height: l.height, ...(Number.isFinite(l.x) && { x: l.x, y: l.y }) });
+  deskFenster.set(f, desk);
+  if (l.voll) f.maximize();
+  if (l.vollbild) f.setFullScreen(true);
+  let warten;
+  const bald = () => { clearTimeout(warten); warten = setTimeout(() => merkeLage(f), 800); };
+  for (const e of ['move', 'resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) f.on(e, bald);
+  f.webContents.on('did-finish-load', bald); // Das Fenster kann den Desk wechseln.
   f.on('close', () => merkeLage(f));
-  f.on('closed', () => { if (haupt === f) haupt = null; });
-  void f.loadURL(START).catch(() => {}); // Fehler behandelt „did-fail-load“
+  f.on('closed', () => { clearTimeout(warten); deskFenster.delete(f); if (!endet) schreibe(); });
+  void f.loadURL(deskAdresse(desk)).catch(() => {}); // Fehler behandelt „did-fail-load“
+  return f;
+}
+/** Start: der Main Desk und alle Desks, die beim Beenden offen waren. Der Main Desk bleibt vorn. */
+function oeffne() {
+  const offen = stand.offen;
+  const haupt = zeigeDesk('');
+  for (const desk of offen) zeigeDesk(desk, haupt);
+  if (offen.length) haupt.focus();
 }
 
 /* ---------- Regeln für alle Seiten ---------- */
@@ -173,6 +225,13 @@ function rechte() {
   const g = session.fromPartition(SEITEN);
   g.setPermissionRequestHandler((_wc, recht, antwort) => antwort(fremde.has(recht)));
   g.setPermissionCheckHandler((_wc, recht) => fremde.has(recht));
+  // A481 (F-43): Nur zusehen, nichts ändern. Online kommt eine gesperrte Seite dadurch von selbst in den Launcher.
+  g.webRequest.onHeadersReceived((d, weiter) => {
+    weiter({});
+    if (d.resourceType !== 'mainFrame' || d.statusCode < 200 || d.statusCode > 299) return;
+    const wc = d.webContentsId ? webContents.fromId(d.webContentsId) : null;
+    wc?.hostWebContents?.send('einbetten', { von: wc.id, verboten: verbietetEinbetten(d.responseHeaders, START) });
+  });
 }
 
 /** Kommt der Aufruf wirklich von E-Sources selbst, nicht aus einer eingebetteten Seite? */
@@ -183,6 +242,13 @@ ipcMain.handle('abmelden', async (e) => {
   const g = session.fromPartition(SEITEN);
   await Promise.all([g.clearStorageData(), g.clearCache(), g.clearAuthCache()]);
   await g.cookies.flushStore();
+  return true;
+});
+
+/** A481 (F-07): einen Desk im eigenen Fenster zeigen */
+ipcMain.handle('desk-zeigen', (e, desk) => {
+  if (!vonUns(e) || typeof desk !== 'string' || !/^[\w-]{0,40}$/.test(desk)) return false;
+  zeigeDesk(desk, BrowserWindow.fromWebContents(e.sender));
   return true;
 });
 
@@ -251,7 +317,8 @@ function menueleiste() {
       { role: 'pasteAndMatchStyle', label: 'Einfügen und Stil anpassen' }, { role: 'selectAll', label: 'Alles auswählen' },
     ] },
     { label: 'Darstellung', submenu: [
-      { role: 'reload', label: 'Neu laden' }, { type: 'separator' },
+      // Die eingebaute Rolle tut nichts, solange kein Fenster von E-Sources vorn ist.
+      { label: 'Neu laden', accelerator: 'CmdOrCtrl+R', click: (_p, f) => (f ?? BrowserWindow.getFocusedWindow() ?? zeigt('') ?? BrowserWindow.getAllWindows()[0])?.webContents.reload() }, { type: 'separator' },
       { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },
       { role: 'togglefullscreen', label: 'Vollbild' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
     ] },
@@ -265,22 +332,27 @@ function menueleiste() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (!haupt) return oeffne();
-    if (haupt.isMinimized()) haupt.restore();
-    haupt.focus();
-  });
-  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) oeffne(); });
+  app.on('second-instance', () => { if (stand) zeigeDesk(''); });
+  app.on('activate', () => { if (stand && !BrowserWindow.getAllWindows().length) oeffne(); });
   app.whenReady().then(() => {
     app.setAboutPanelOptions({ applicationName: 'E-Sources', applicationVersion: FASSUNG, version: '', copyright: 'Enrico Schulz' });
     Menu.setApplicationMenu(menueleiste());
     rechte();
+    let roh = null;
+    try { roh = JSON.parse(fs.readFileSync(LAGE, 'utf8')); } catch { /* erster Start */ }
+    stand = lagen.lies(roh, screen.getAllDisplays());
+    let schirme = lagen.anordnung(screen.getAllDisplays());
+    screen.on('display-added', bildschirmeNeu);
+    screen.on('display-removed', bildschirmeNeu);
+    // Auch das Dock meldet sich hier; das allein verschiebt keine Fenster.
+    screen.on('display-metrics-changed', () => { const neu = lagen.anordnung(screen.getAllDisplays()); if (neu !== schirme) bildschirmeNeu(); schirme = neu; });
     oeffne();
   }).catch((e) => { dialog.showErrorBox('E-Sources', String(e?.message ?? e)); app.quit(); });
   app.on('window-all-closed', () => app.quit());
   // Chromium schreibt den Speicher verzögert – vor dem Beenden sicher ablegen.
   let abgelegt = false;
   app.on('before-quit', (ev) => {
+    if (!endet && stand && offene().length) { offene().forEach(merkeLage); schreibe(); endet = true; }
     if (abgelegt || !app.isReady()) return;
     ev.preventDefault();
     const g = session.fromPartition(SEITEN);

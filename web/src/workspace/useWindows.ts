@@ -96,6 +96,12 @@ export function useOpenWindows(win: string, onShow: (panel: string) => void, onC
  * Gibt false zurück, wenn der Browser es blockiert hat.
  */
 export function openAppWindow(win: string): boolean {
+  // A481 (F-07): In der Desktop-App öffnet die Hülle den Desk auf seinem Bildschirm oder holt ihn nach vorn.
+  const app = (window as { esApp?: { deskZeigen?: (desk: string) => Promise<boolean> } }).esApp;
+  if (app?.deskZeigen && !PROBE) {
+    void app.deskZeigen(win).catch(() => undefined);
+    return true;
+  }
   const w = Math.round(window.screen.availWidth * 0.8);
   const h = Math.round(window.screen.availHeight * 0.8);
   // Erst nur nach dem Fenster mit diesem Namen fragen: Ein offenes wird so nicht neu geladen.

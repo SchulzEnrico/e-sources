@@ -136,6 +136,7 @@ export type Action =
   | { type: 'setHome'; id: string }
   /** F-43: Domain als einbettbar oder gesperrt merken. */
   | { type: 'embed'; url: string; ok: boolean }
+  | { type: 'embedLearn'; url: string }
   | { type: 'addTab'; id: string; url?: string }
   | { type: 'closeTab'; id: string; tab: string }
   | { type: 'selectTab'; id: string; tab: string }
@@ -752,6 +753,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return W.setHome(ws, a.id);
     case 'embed':
       return W.setEmbed(ws, a.url, a.ok);
+    case 'embedLearn':
+      return W.learnBarred(ws, a.url);
     case 'addTab':
       return W.addTab(ws, a.id, a.url);
     case 'closeTab': {

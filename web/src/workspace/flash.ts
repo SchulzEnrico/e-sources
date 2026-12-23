@@ -68,7 +68,7 @@ function whenFree(close: () => void, wait: number): void {
  */
 export const ANCHOR_MAX_H = 160;
 export function anchorFits(r: { width: number; height: number; top: number; bottom: number }, tag: string, viewH: number): boolean {
-  if (tag.toUpperCase() === 'IFRAME' || tag.toUpperCase() === 'BODY') return false;
+  if (tag.toUpperCase() === 'IFRAME' || tag.toUpperCase() === 'WEBVIEW' || tag.toUpperCase() === 'BODY') return false;
   return r.width > 0 && r.height > 0 && r.height < ANCHOR_MAX_H && r.bottom > 0 && r.top < viewH;
 }
 

@@ -821,15 +821,21 @@ Stand: V233 · Rest *folgt*
 - **Aus Datei laden … (ab V169, vorher „Aus Datei laden …“):** Zahnrad. Eine Datei mit **allem ersetzt** den Stand auf diesem Gerät (ist er neuer als die Datei, fragt E-Sources vorher). Eine Datei mit einer **Auswahl ergänzt** nur: Alles andere bleibt; gibt es denselben Eintrag schon (z. B. dasselbe Projekt), gewinnt der Stand aus der Datei. Die Meldung am Zahnrad nennt, was neu dazukam und was ersetzt wurde, und bietet **„Rückgängig“**.
 - **Zurücktreten (ab V209, Suche ab V211):** Zahnrad, Rad **„Zurücktreten“** unter „Sichtbares pausieren“ – was Portale außerhalb einer hervorgehobenen Gruppe tun: Blasser · Pausiert · Aus (die Gruppe füllt den Desk). Die Suche findet es mit „Zurücktreten“ über „Einstellungen öffnen“.
 
-### Desktop-App für den Mac (ab A477, Grundgerüst)
+### Desktop-App für den Mac (ab A477)
 
 E-Sources gibt es auch als eigene App auf dem Mac. Sie öffnet dieselbe Fassung wie der Browser und startet auch **ohne Internet** mit der zuletzt geladenen.
 
 - **Einrichten:** Im Ordner `e-sources/desktop` auf „E-Sources bauen und öffnen“ doppelklicken. Beim ersten Öffnen braucht die App einmal Internet.
 - **Eigener Speicher:** Die App hat ihren eigenen Datenbestand, getrennt vom Browser. Die Übernahme deiner Daten kommt in einem späteren Schritt; bis dahin arbeitest du im Browser weiter.
-- **Fenster und Links:** Ein weiterer Desk öffnet sich als eigenes Fenster der App. Links zu fremden Seiten öffnen sich in deinem Browser.
+- **Fenster und Links:** Ein weiterer Desk öffnet sich als eigenes Fenster der App. Links außerhalb der Portale öffnen sich in deinem Browser.
 - **Neue Fassung:** Neuerungen von E-Sources kommen beim nächsten Öffnen von selbst. Ändert sich die App selbst, steht es oben im Zahnrad-Menü.
-- **Noch nicht dabei:** Seiten, die das Einbetten verbieten (z. B. GitHub), direkt im Portal. Das Diktieren ist in der App noch nicht geprüft.
+- **Fremde Seiten im Portal (ab A479, Fassung 1.1.0):** In der App öffnet sich jede Seite direkt im Portal, auch GitHub, ChatGPT oder Google. **Zurück** und **Vor** blättern in der Seite selbst, die Adresszeile zeigt, wo du gerade bist, und der Tab trägt den Titel der Seite. Stern, „+ Notiz“ und „Adresse kopieren“ gelten für die Seite, die du siehst. Links, die ein neues Fenster öffnen, werden ein Tab im selben Portal.
+- **Im Browser öffnen:** Im Menü ⋮ des Portals. Hilft, wenn eine Seite das Anmelden in der App ablehnt.
+- **Rechtsklick auf einen Link:** in neuem Tab öffnen, im Browser öffnen oder die Adresse kopieren.
+- **Anmeldungen bleiben** auch nach dem Beenden der App erhalten. **Zahnrad › Daten & Geräte › „Überall abmelden“** löscht alle Anmeldungen und Cookies der Seiten in den Portalen. Notizen, Projekte und Sources bleiben.
+- **Ohne Internet** steht im Portal eine Meldung mit „Erneut laden“. Kommt das Internet zurück, lädt die Seite von selbst.
+- **Untersuchen:** Bei fremden Seiten öffnet der Knopf „Entwicklerwerkzeuge öffnen“ ein eigenes Fenster. Die Chrome-Erweiterung brauchst du in der App nicht.
+- **Noch nicht dabei:** deine Daten aus dem Browser (Schritt 4). Bis dahin startet die App leer, dein Hauptplatz bleibt der Browser. Das Diktieren ist in der App noch nicht geprüft.
 
 ## 12. Bedienung mit der Tastatur
 
@@ -1597,6 +1603,7 @@ Die Hilfe (Fragezeichen) erklärt jedes Fenster, auch mit Rundgang und „Erklä
 - 21.12. (A436): **ES-zen** (Kapitel 15): A435 online geprüft. Alle Knöpfe und Kacheln mit der Oberfläche von „Oft genutzt“ in neutraler Farbe, Knöpfe rund (Enrico 08:13). Räder für Mengen und Uhrzeiten laufen nach schnellem Wischen weiter, bis du antippst, Stunden und Minuten im Kreis (08:18). Umschalt-Räder: ein Klick am Mausrad = eins weiter (08:22). „Oft genutzt“ ohne Farben, nur Medikamente mit Streifen links (08:23). Beschriftung der Ringe in der hellen Ansicht besser lesbar.
 - 21.12. (A445): **ES-zen** (Kapitel 15): A444 online geprüft. **Kurve je Übung immer über alle Trainings** (Enrico 14:55 und 14:57). **Diagramme in Monat und Jahr** zeigen nur die Zeit mit Einträgen, je nach Länge Tage, Wochen oder Monate (14:59), auch beim Arzttermin und im PDF. **Pfeil „Nach oben“** (15:06). Behoben: Nach „Endgültig löschen“ blieben Berechnungen und die Sicherung des Abgleichs auf dem Gerät. **Projektbericht als PDF ohne Silbentrennung**, QR-Code neben der Kapitelüberschrift. **Formulare:** Zahlen nicht mehr angeschnitten, lange einzeilige Felder brechen um, Kapitel-Rad passt am iPhone. **QR-Codes** öffnen das Blatt auch am iPhone. Behoben: Im Notes & Docs Desk waren Formular-Pad, Ziehvorschau und Hinweise unsichtbar. X im Formular-Pad jetzt links.
 - 21.12. (A446): **ES-zen** (Kapitel 15): A445 online geprüft. **Leisten** bei Tageszielen, Gewohnheiten und „So oft genommen“: gezählt ab dem ersten Eintrag, im Jahr nach Monaten. **Körperwerte** mit vielen Messungen als Balken, **Skalen** im Workbook mit allen Einträgen. Der Überblick reagiert mit einem Jahr Daten rund zehnmal schneller. Behoben: Beim Löschen eines Profils blieb der Merker „gesichert“ auf dem Gerät. **E-Sources:** Beim ersten Öffnen über einen QR-Code liegt kein leeres Notizblock-Pad mehr über dem Blatt; Pflicht-Sternchen in der Arbeitskarte bleibt in der Spalte.
+- 23.12. (A479): **Desktop-App** (Kapitel 11), Fassung 1.1.0: Fremde Seiten wie GitHub öffnen direkt im Portal, „Im Browser öffnen“, „Überall abmelden“. Im Browser öffnen sich gesperrte Seiten aus der Library gleich in einem neuen Fenster.
 - 23.12. (A478): **Bildschirmtastatur** (Kapitel 15): Fenster, Eingabefeld und „Eintragen“ bleiben am iPhone und iPad über der Tastatur, in ES-zen und E-Sources.
 - 23.12. (A477): **Desktop-App für den Mac** (Kapitel 11), Grundgerüst: eigenes Programm, startet auch ohne Internet, Fassung steht im Zahnrad-Menü. **Knopfleisten** (Kapitel 2): Der Rahmen läuft über die ganze Leiste durch.
 - 22.12. (A474): **Portale:** Bei eigenen Seiten mit dunklem Hintergrund (z. B. Portfolio) ist die Spur des Rollbalkens dunkel wie die Seite, der weiße Streifen ist weg. **Kopfleiste in Retro-Designs:** Schrift und Symbole sind auf heller Leiste dunkel und in allen Designs gut lesbar.

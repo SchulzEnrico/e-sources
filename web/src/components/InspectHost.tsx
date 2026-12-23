@@ -53,6 +53,7 @@ export function InspectHost({ meta, at, place, note, visible, onFront, onPlace, 
       onWidth={(w) => dispatch({ type: 'devView', id: meta.id, inspectW: w })}
       onClose={onClose}
       onOwnTab={url && /^https?:/i.test(url) ? () => window.open(url, '_blank', 'noopener,noreferrer') : undefined}
+      onTools={src.tools}
       onPreview={(to) => src.navigate(`${location.origin}${to}`)}
       onAddress={() => focusShown(document.querySelector<HTMLElement>(`main section[data-panel-id="${meta.id}"] input[data-address]`))}
       place={place && (

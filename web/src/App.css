@@ -268,7 +268,8 @@ select {
   user-select: none;
 }
 /* Eingebettete Seiten schlucken sonst die Maus beim Ziehen */
-.gesture iframe {
+.gesture iframe,
+.gesture webview {
   pointer-events: none;
 }
 
@@ -5114,7 +5115,7 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 /* ---------- F-189: Links von außen hineinziehen */
 /* Solange ein Link gezogen wird (oder E-Sources nach einer Web-Suche im Hintergrund liegt),
    lassen eingebettete Seiten das Gezogene zu E-Sources durch. */
-.is-linkdrop .win__frame {
+.is-linkdrop :is(.win__frame, webview) {
   pointer-events: none;
 }
 .linkpad {
@@ -15025,3 +15026,13 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root[data-kb] dialog[open]:modal .fbq__foot { position: sticky; bottom: 0; z-index: 2; padding: 8px 0; background: inherit; }
 :root[data-kb] dialog[open]:modal .fbq__body { background: inherit; padding-bottom: 0; }
 :root[data-kb] dialog[open].fbq { scroll-padding-bottom: 110px; }
+
+/* A479 (F-80, Schritt 3): fremde Seite in der Desktop-App. `display: flex` gehört an das webview selbst, sonst ist die Seite
+   darin nur 150 px hoch; versteckt wird es mit `visibility`, nie mit `display: none` (Lehre 400). */
+.win__webslot { position: absolute; inset: 0; }
+.win__web webview { display: flex; position: absolute; inset: 0; width: 100%; height: 100%; }
+.win__webslot[hidden], .win__web[hidden] { display: block; visibility: hidden; pointer-events: none; }
+.tile.is-back:has(webview) { display: block; visibility: hidden; pointer-events: none; }
+.win__fault { position: absolute; inset: 0; box-sizing: border-box; max-width: none; justify-content: center; background: var(--panel); }
+.win__fault > .fallback__text { max-width: 44ch; }
+.greeting__invite + .greeting__actions { margin-top: 12px; }

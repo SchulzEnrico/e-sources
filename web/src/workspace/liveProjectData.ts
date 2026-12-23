@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A478", day: "2026-12-23" };
+export const LIVE_STAND = { chat: "A479", day: "2026-12-23" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -144,7 +144,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-71", "title": "Zusätzlich Anmeldung über GitHub, Apple und Google.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-72", "title": "Passwort zurücksetzen, Konto löschen, eigene Daten exportieren.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-73", "title": "Jeder Nutzer sieht nur seine eigenen Sources und Layouts", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 4, "day": "2026-11-20", "base": true},
+  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 5, "day": "2026-11-20", "base": true},
   {"f": "F-81", "title": "Mit Konto werden Library, Layouts und Darstellung zwischen allen Geräten abgeglichen, soba", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-82", "title": "Änderungen an verschiedenen Geräten werden pro Eintrag zusammengeführt; bei echtem Konflik", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-83", "title": "Die Synchronisierung lässt sich abschalten (rein lokale Nutzung ohne Konto).", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},

@@ -9,6 +9,7 @@
  * die Sources, Pos1/Ende springen; Esc schließt (zuerst das Formular) und gibt den Fokus an den
  * Knopf in der Kopfleiste zurück. Ansagen laufen über die Live-Region der App.
  */
+import { isSeat } from '../workspace/webPage';
 import { type CSSProperties, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type How, type LauncherState, type Sort, HOW_IN, HOW_NAME, catKey, clampPos, inLauncher, isClosed, launcherCount, launcherGroups, toggleClosed } from '../workspace/launcher';
 import { originOf } from '../workspace/bookmarks';
@@ -122,7 +123,7 @@ export function Launcher({ ws, state, onState, onOpen, dispatch, editReq, onEdit
     // Klicks in ein iframe erreichen das Dokument nicht – dort verliert nur das Fenster den Fokus.
     const blur = () =>
       window.setTimeout(() => {
-        if (document.activeElement?.tagName === 'IFRAME') {
+        if (isSeat(document.activeElement)) {
           onState({ open: false });
           say(L.closed);
         }

@@ -7,6 +7,7 @@
 import { REST_TEXT as R } from './terms';
 import { sameUrlKey } from './bookmarks';
 import type { Bookmark, Workspace } from './types';
+import { showsPages } from './webPage';
 import { hostOf, isBlocked } from './workspace';
 
 export type SourceOpen = 'auto' | 'portal' | 'out';
@@ -23,7 +24,8 @@ export function sourceAt(ws: Workspace, url: string): Bookmark | undefined {
 }
 
 /** Wahl „Automatisch“ allein nach der Domain: geht die Seite außerhalb auf? */
-export const autoOutside = (ws: Workspace, url: string): boolean => isBlocked(ws, url);
+/** A479 (F-80): In der Desktop-App ist keine Seite gesperrt, dort hat jede ihren eigenen kleinen Browser. */
+export const autoOutside = (ws: Workspace, url: string): boolean => !showsPages() && isBlocked(ws, url);
 
 /**
  * Geht die Adresse außerhalb auf (bzw. zeigt das Portal die Ersatzanzeige)? Zuerst die Wahl einer Source mit
@@ -33,7 +35,7 @@ export function opensOutside(ws: Workspace, url: string): boolean {
   const o = sourceAt(ws, url)?.open;
   if (o === 'out') return true;
   if (o === 'portal') return false;
-  return isBlocked(ws, url);
+  return autoOutside(ws, url);
 }
 
 /** Source mit neuer Wahl; „Automatisch“ entfernt das Feld. */

@@ -8,6 +8,8 @@ export interface InspectSource {
   key: string;
   url?: string;
   frame: () => HTMLIFrameElement | null;
+  /** A479: Entwicklerwerkzeuge einer fremden Seite in der Desktop-App */
+  tools?: () => void;
   /** andere Adresse in diesem Portal öffnen (Umleitung für lokale Seiten) */
   navigate: (url: string) => void;
 }

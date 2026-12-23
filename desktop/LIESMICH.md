@@ -6,14 +6,19 @@
 
 | Datei | Inhalt |
 | --- | --- |
-| `e-sources/main.js` | Schritt 2: Fenster, Menüleiste, Rechte, was in der App und was im Browser öffnet |
-| `e-sources/preload.js` | die feste Liste der Zugriffe, bisher nur die Fassung der App |
+| `e-sources/main.js` | Schritt 2: Fenster, Menüleiste, Rechte, was in der App und was im Browser öffnet. Schritt 3: Regeln für fremde Seiten (`fremdeSeite`), „Überall abmelden“ |
+| `e-sources/preload.js` | die feste Liste der Zugriffe: Fassung, neuer Tab aus einer fremden Seite, „Überall abmelden“ |
 | `e-sources/offline.html` | Seite für den allerersten Start ohne Internet |
 | `e-sources/package.json` | Fassung der App. Bei jeder Änderung in diesem Ordner erhöhen, zusammen mit `DESKTOP_VERSION` in `web/src/workspace/desktop.ts` |
 | `pruefen/app.mjs` | Prüfung unter Linux: in `web/` `npx vite build`, hier `LANGUAGE=de xvfb-run -a node pruefen/app.mjs <Ordner für Bilder>` |
+| `pruefen/portale.mjs` | Prüfung der fremden Seiten im Portal, Aufruf ebenso: `LANGUAGE=de xvfb-run -a -s "-screen 0 1500x920x24" node pruefen/portale.mjs <Ordner für Bilder>` |
 | `protokoll/` (nur lokal) | Ablauf des Bauens und Ergebnis der Probe |
 
 Den Start ohne Internet macht der Dienst `sw.js` möglich (`web/vite.config.ts`), eingerichtet von `keepOffline()` in `web/src/workspace/desktop.ts`, nur in der App.
+
+## Schritt 3: fremde Seiten im Portal (A479)
+
+Der Baustein `<webview>` steht nur in `web/src/workspace/webPage.ts`. Die Oberfläche nutzt ihn, sobald die App `beiNeuemTab` anbietet (ab Fassung 1.1.0); in älteren Fassungen und im Browser bleibt es beim iframe. Fremde Seiten liegen im Speicher `persist:portale`, getrennt von den Daten von E-Sources.
 
 ## Schritt 1: Probe (A476, bestanden)
 

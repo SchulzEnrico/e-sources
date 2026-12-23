@@ -17,7 +17,7 @@ describe('A473 Name der Seiten-Rahmen', () => {
     expect(n).toBeGreaterThanOrEqual(5);
     const kept = files['../components/KeptFrame.tsx'];
     expect(kept).not.toMatch(/frame\.title/);
-    expect(kept).toContain("frame.setAttribute('aria-label', p.title)");
+    expect(kept).toContain("(k.page?.view ?? k.frame!).setAttribute('aria-label', p.title)");
   });
 });
 

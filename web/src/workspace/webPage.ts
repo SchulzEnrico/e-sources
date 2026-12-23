@@ -1,0 +1,210 @@
+/**
+ * A479 (F-80, Schritt 3): fremde Seiten in der Desktop-App – je Tab ein eigener kleiner Browser (`<webview>`).
+ * Der Baustein steht nur hier (Entscheidung 2): Electron rät derzeit von ihm ab, ein Tausch gegen `WebContentsView`
+ * beträfe allein diese Datei. Im Browser ist nichts davon aktiv, dort bleibt es beim iframe.
+ *
+ * Eigene Seiten (gleiche Adresse wie E-Sources) und eingebettete Player bleiben auch in der App im iframe: Untersuchen
+ * und Rollbalken-Farbe lesen sie direkt, Player verlangen eine einbettende Seite.
+ */
+import { WEB_PAGE_TEXT as T } from './terms';
+import { isEmbedPlayer } from './workspace';
+
+/** Speicher aller fremden Seiten; Anmeldungen bleiben nach dem Beenden erhalten (Entscheidung 10). Wie in desktop/e-sources/main.js. */
+export const PAGES_STORE = 'persist:portale';
+
+type View = HTMLElement & {
+  getWebContentsId(): number;
+  canGoBack(): boolean;
+  canGoForward(): boolean;
+  goBack(): void;
+  goForward(): void;
+  reload(): void;
+  loadURL(url: string): Promise<void>;
+  openDevTools(): void;
+};
+interface Shell {
+  beiNeuemTab?: (f: (d: { von: number; url: string }) => void) => void;
+  abmelden?: () => Promise<boolean>;
+}
+const shell = (): Shell | undefined => (typeof window === 'undefined' ? undefined : (window as { esApp?: Shell }).esApp);
+
+/** Kann diese Umgebung fremde Seiten als eigenen Browser zeigen? Nur die Desktop-App ab Fassung 1.1.0, nicht eingebettet. */
+export const showsPages = (): boolean => typeof shell()?.beiNeuemTab === 'function' && window.self === window.top;
+
+/** Gehört diese Adresse in den eigenen kleinen Browser? */
+export function isPage(url: string | undefined, here = typeof window === 'undefined' ? '' : window.location.origin): boolean {
+  if (!url || !showsPages()) return false;
+  try {
+    const u = new URL(url);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && u.origin !== here && !isEmbedPlayer(url);
+  } catch {
+    return false;
+  }
+}
+
+/** Fokus in einer eingebetteten Seite? iframe im Browser, `<webview>` in der App. */
+export const isSeat = (el: Element | null | undefined): boolean => el?.tagName === 'IFRAME' || el?.tagName === 'WEBVIEW';
+
+export interface PageState {
+  /** Adresse, die gerade wirklich zu sehen ist – sie ändert sich mit jedem Klick in der Seite */
+  url: string;
+  title: string;
+  back: boolean;
+  fwd: boolean;
+  fault: null | 'load' | 'gone';
+}
+export interface Page {
+  /** Hülle für das Portal: Seite und, wenn nötig, die Meldung darüber */
+  box: HTMLDivElement;
+  view: View;
+  state: PageState;
+  onTab?: (url: string) => void;
+}
+
+const pages = new Map<string, Page>();
+/**
+ * Zuletzt gezeigte Adresse je Tab, nur im Arbeitsspeicher: Nach Pause oder Desk-Wechsel geht es dort weiter. Sie kommt
+ * nicht in die Arbeitsfläche, weil Adressen beim Anmelden Schlüssel enthalten können und sonst mit abgeglichen würden.
+ */
+const last = new Map<string, string>();
+const listeners = new Set<() => void>();
+let version = 0;
+const changed = () => {
+  version++;
+  listeners.forEach((l) => l());
+};
+export const subscribe = (l: () => void): (() => void) => (listeners.add(l), () => void listeners.delete(l));
+export const getVersion = (): number => version;
+
+export const pageState = (key: string): PageState | undefined => pages.get(key)?.state;
+export const pageOf = (key: string): Page | undefined => pages.get(key);
+
+let wired = false;
+/** Entscheidung 11: Links mit neuem Fenster meldet die App; sie werden ein Tab im selben Portal. */
+function wire() {
+  if (wired) return;
+  wired = true;
+  shell()?.beiNeuemTab?.(({ von, url }) => {
+    for (const p of pages.values()) {
+      let id = 0;
+      try {
+        id = p.view.getWebContentsId();
+      } catch {
+        /* noch nicht bereit */
+      }
+      if (id === von) return p.onTab?.(url);
+    }
+  });
+  // Ohne Internet geöffnet: sobald es wieder da ist, laden die Seiten von selbst
+  window.addEventListener('online', () => pages.forEach((p, key) => p.state.fault === 'load' && reloadPage(key)));
+}
+
+function showFault(key: string, p: Page, fault: PageState['fault']) {
+  if (p.state.fault === fault) return;
+  p.state = { ...p.state, fault };
+  p.box.querySelector('.win__fault')?.remove();
+  if (fault) {
+    const box = document.createElement('div');
+    box.className = 'fallback win__fault';
+    box.setAttribute('role', 'alert');
+    const line = (cls: string, text: string) => Object.assign(document.createElement('p'), { className: cls, textContent: text });
+    const btn = (text: string, run: () => void) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'fallback__open', textContent: text });
+      b.addEventListener('click', run);
+      return b;
+    };
+    const row = Object.assign(document.createElement('span'), { className: 'fallback__choice' });
+    row.append(btn(T.again, () => reloadPage(key)), btn(T.browser, () => openInBrowser(p.state.url)));
+    box.append(line('fallback__title', fault === 'load' ? T.loadHead : T.goneHead), line('fallback__text', fault === 'load' ? T.loadText : T.goneText), row);
+    p.box.append(box);
+  }
+  changed();
+}
+
+/** Seite anlegen. `key` nennt Portal, Tab und Adresse; eine neue Adresse ist eine neue Seite. */
+export function openPage(key: string, url: string): Page {
+  const old = pages.get(key);
+  if (old) return old;
+  wire();
+  const start = last.get(key) ?? url;
+  const box = document.createElement('div');
+  box.className = 'win__frame win__web';
+  const view = document.createElement('webview') as View;
+  view.setAttribute('partition', PAGES_STORE);
+  view.setAttribute('allowpopups', ''); // ohne das kommen Links mit neuem Fenster gar nicht erst an
+  view.setAttribute('src', start);
+  const p: Page = { box, view, state: { url: start, title: '', back: false, fwd: false, fault: null } };
+  const set = (next: Partial<PageState>) => {
+    p.state = { ...p.state, ...next, back: view.canGoBack(), fwd: view.canGoForward() };
+    changed();
+  };
+  const went = (e: Event) => {
+    const d = e as Event & { url: string; isMainFrame?: boolean };
+    if (e.type === 'did-navigate-in-page' && !d.isMainFrame) return;
+    last.set(key, d.url);
+    set({ url: d.url });
+  };
+  view.addEventListener('did-navigate', went);
+  view.addEventListener('did-navigate-in-page', went);
+  view.addEventListener('page-title-updated', (e) => set({ title: (e as Event & { title: string }).title }));
+  view.addEventListener('did-start-navigation', (e) => {
+    const d = e as Event & { isMainFrame: boolean; isInPlace: boolean };
+    if (d.isMainFrame && !d.isInPlace) showFault(key, p, null);
+  });
+  view.addEventListener('did-fail-load', (e) => {
+    const d = e as Event & { isMainFrame: boolean; errorCode: number; validatedURL: string };
+    if (!d.isMainFrame || d.errorCode === -3) return; // -3: von einer neuen Seite abgelöst
+    p.state = { ...p.state, url: d.validatedURL || p.state.url };
+    showFault(key, p, 'load');
+  });
+  view.addEventListener('render-process-gone', () => showFault(key, p, 'gone'));
+  box.append(view);
+  pages.set(key, p);
+  return p;
+}
+
+/** Seite wegnehmen (Tab zu, Pause, anderer Desk). Die Anmeldung bleibt, die letzte Adresse bis `forgetPages`. */
+export function closePage(key: string, p: Page) {
+  p.box.remove();
+  if (pages.get(key) !== p) return;
+  pages.delete(key);
+  changed();
+}
+/** Diese Tabs bzw. Adressen gibt es nicht mehr. */
+export function forgetPages(keys: string[]) {
+  keys.forEach((k) => last.delete(k));
+}
+
+export function backPage(key: string) {
+  const p = pages.get(key);
+  if (p?.state.back) p.view.goBack();
+}
+export function forwardPage(key: string) {
+  const p = pages.get(key);
+  if (p?.state.fwd) p.view.goForward();
+}
+/** Adresse in dieser Seite öffnen, auch wenn sie im Tab schon so heißt (Startseite, Enter im Adressfeld). */
+export function loadPage(key: string, url: string) {
+  // Ein abgelehntes Laden meldet „did-fail-load“, das Versprechen selbst darf still scheitern
+  pages.get(key)?.view.loadURL(url).catch(() => undefined);
+}
+export function reloadPage(key: string): boolean {
+  const p = pages.get(key);
+  if (!p) return false;
+  if (p.state.fault === 'load') loadPage(key, p.state.url);
+  else p.view.reload();
+  return true;
+}
+export const inspectPage = (key: string) => pages.get(key)?.view.openDevTools();
+
+/** Entscheidung 2: Knopf „Im Browser öffnen“ – die App gibt fremde Adressen an den Standard-Browser weiter. */
+export function openInBrowser(url: string) {
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/** Entscheidung 10: „Überall abmelden“ – leert den Speicher der fremden Seiten, E-Sources selbst bleibt unberührt. */
+export async function signOutPages(): Promise<boolean> {
+  const ok = (await shell()?.abmelden?.().catch(() => false)) ?? false;
+  if (ok) [...pages.keys()].forEach(reloadPage);
+  return ok;
+}

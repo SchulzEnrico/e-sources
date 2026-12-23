@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isSeat } from './webPage';
 import type { PanelMeta } from './types';
 import { PAUSE_TICK, awake, dozing, keepTabOf, keysOf, track, trackUse, visibleKeys, type Seen } from './pause';
 
@@ -40,7 +41,7 @@ export function usePause(all: readonly PanelMeta[], shown: readonly PanelMeta[],
     const t = window.setInterval(() => {
       // Fokus in einer eingebetteten Seite (dort tippen, lesen mit Tastatur) zählt als Benutzung.
       const el = document.hasFocus() ? document.activeElement : null;
-      const id = el instanceof HTMLIFrameElement ? el.closest<HTMLElement>('[data-panel-id]')?.dataset.panelId : undefined;
+      const id = isSeat(el) ? el?.closest<HTMLElement>('[data-panel-id]')?.dataset.panelId : undefined;
       if (id) touch(id);
       setNow(Date.now());
     }, PAUSE_TICK);

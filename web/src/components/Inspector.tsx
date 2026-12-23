@@ -14,7 +14,7 @@ import { type Link, docOf, linkDirect, linkExt } from '../workspace/inspectLink'
 import { HERE } from '../workspace/inspectLinkNames';
 import { INSPECT_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
-import { FIXED_TEXT } from '../workspace/terms';
+import { FIXED_TEXT, WEB_PAGE_TEXT } from '../workspace/terms';
 import { focusQuiet } from './Tooltip';
 import { useNoticeTimer } from './useNoticeTimer';
 
@@ -137,6 +137,8 @@ export function Inspector(props: {
   onOwnTab?: () => void;
   /** V210 U5: Seite im aktiven Tab über die Umleitung laden */
   onPreview?: (to: string) => void;
+  /** A479 (F-80): fremde Seite in der Desktop-App – sie hat ihre eigenen Entwicklerwerkzeuge */
+  onTools?: () => void;
   /** A464: ohne Seite – Schreibmarke in die Adresse dieses Portals */
   onAddress?: () => void;
 }) {
@@ -486,6 +488,16 @@ export function Inspector(props: {
             </p>
           )}
           <p className="insp__muted">{T.noPageWhich}</p>
+        </div>
+      );
+    if (props.onTools)
+      return (
+        <div className="insp__blocked" role="group" aria-label={WEB_PAGE_TEXT.inspectHead}>
+          <p><strong>{WEB_PAGE_TEXT.inspectHead}</strong></p>
+          <p>{WEB_PAGE_TEXT.inspectWhy}</p>
+          <p className="insp__btns">
+            <button type="button" onClick={props.onTools}>{WEB_PAGE_TEXT.inspect}</button>
+          </p>
         </div>
       );
     if (state === 'old')

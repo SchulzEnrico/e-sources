@@ -506,6 +506,24 @@ export const EN: EnglishTerms = {
     faviconsOff: 'Sources show the first letter of their site; nothing is loaded any more.',
   },
 
+  WEB_PAGE_TEXT: {
+    browser: 'Open in browser',
+    again: 'Load again',
+    loadHead: 'The page cannot be loaded',
+    loadText: 'Check the internet connection and the address. When the internet comes back, the page loads by itself.',
+    goneHead: 'The page has crashed',
+    goneText: 'E-Sources keeps running. Reload the page.',
+    outside: 'This source is set to “Outside”.',
+    signOut: 'Sign out everywhere',
+    signOutHint: 'Deletes sign-ins and cookies of the pages in the portals',
+    signOutAsk: 'Sign out everywhere? All pages in the portals forget your sign-ins and cookies. Your notes, projects and sources stay, and so does the sync.',
+    signedOut: 'Signed out everywhere.',
+    signOutFailed: 'Signing out did not work.',
+    inspectHead: 'The desktop app shows other sites in the developer tools.',
+    inspectWhy: 'Elements, styles, source and console of the page open in a window of their own.',
+    inspect: 'Open developer tools',
+  },
+
   WEB_TEXT: {
     engine: 'Search engine',
     engineHint: 'For “Search the web”: text without an address in a portal’s address bar or in the search above.',
@@ -929,7 +947,7 @@ export const EN: EnglishTerms = {
     local: 'Your profile stays saved only here in this browser – no account, nothing goes to a server.',
     closeEsc: 'Close (Esc)',
     closeLabel: 'Close profile',
-    invite: 'Create a profile – name and greeting – and E-Sources greets you personally. It is only saved locally in this browser.',
+    invite: 'Create a profile – name and greeting – and E-Sources greets you personally. It is only saved on this device.',
   },
 
   /** V233: nur „Importieren …“ im Inside-Menü – der Austausch selbst folgt mit dem Project Desk. */
@@ -2205,7 +2223,7 @@ export const EN: EnglishTerms = {
     notLink: 'That is not a link – please drag in an address.',
     self: 'Inside an embedded E-Source, E-Source does not load again.',
     blockedHead: (host: string) => `${host} cannot be shown here`,
-    blockedText: 'This source does not allow being embedded in other pages. This will become possible later in the desktop app.',
+    blockedText: 'This source does not allow being embedded in other pages. The desktop app can show it.',
     inTab: '↗︎ In new tab',
     inWindow: '⧉ In new browser window',
     toLauncherTitle: (keys: string) => `Put the source in the launcher and close this tab · ${keys}`,

@@ -10,12 +10,17 @@
  */
 import { type CSSProperties, useLayoutEffect, useRef } from 'react';
 import { clearPaper, keepPaper, readPaper } from '../workspace/framePaper';
+import { type Page, closePage, openPage } from '../workspace/webPage';
 
 const KEEP_MS = 60_000;
 
 interface Kept {
   box: HTMLDivElement;
-  frame: HTMLIFrameElement;
+  /** eigene Seite im iframe – oder in der Desktop-App eine fremde als eigener kleiner Browser (A479) */
+  frame: HTMLIFrameElement | null;
+  page: Page | null;
+  /** Schlüssel der fremden Seite */
+  web: string;
   url: string;
   gen: number;
   owner: HTMLElement | null;
@@ -36,7 +41,7 @@ function holderEl(): HTMLDivElement {
   return holder;
 }
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, webview, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
 /**
  * V203 (Tab-Brücke, Offen V202): Die Seite liegt in der Ablage am Ende von <body> – in der Tab-Reihenfolge stünde sie
@@ -63,6 +68,17 @@ const visible = (el: HTMLElement): boolean => {
   return r.width > 1 && r.height > 1;
 };
 
+/** Ein `<webview>` verträgt kein `display: none` (Lehre 400), es wird nur unsichtbar. */
+function hide(k: Kept) {
+  if (k.page) k.box.style.visibility = 'hidden';
+  else k.box.style.display = 'none';
+}
+function drop(id: string, k: Kept) {
+  if (k.page) closePage(k.web, k.page);
+  k.box.remove();
+  if (kept.get(id) === k) kept.delete(id);
+}
+
 /** Je Bild: Lage der Platzhalter übernehmen; beim Ziehen (`.gesture`) schluckt die Seite keine Maus. */
 function follow() {
   raf = 0;
@@ -71,17 +87,18 @@ function follow() {
   for (const k of kept.values()) {
     const o = k.owner;
     if (!o) {
-      k.box.style.display = 'none';
+      hide(k);
       continue;
     }
     any = true;
     if (!visible(o)) {
-      k.box.style.display = 'none';
+      hide(k);
       continue;
     }
     const r = o.getBoundingClientRect();
     const s = k.box.style;
     s.display = 'block';
+    s.visibility = '';
     s.left = `${r.left}px`;
     s.top = `${r.top}px`;
     s.width = `${r.width}px`;
@@ -107,12 +124,14 @@ export interface KeptFrameProps {
   referrerPolicy?: string;
   allow?: string;
   sandbox?: string;
+  /** A479: Schlüssel, wenn die Seite in der Desktop-App ein eigener kleiner Browser ist */
+  web?: string;
+  onTab?: (url: string) => void;
 }
 
 /** Nur für Tests und Aufräumen: Ablage leeren. */
 export function dropKeptFrames() {
-  for (const k of kept.values()) k.box.remove();
-  kept.clear();
+  for (const [id, k] of [...kept]) drop(id, k);
 }
 
 /** Anzahl der gehaltenen Seiten (für Tests/Prüfung im Browser). */
@@ -128,21 +147,23 @@ export function KeptFrame(p: KeptFrameProps) {
     const el = slot.current;
     if (!el) return;
     let k = kept.get(p.id);
-    if (k && k.gen !== p.gen) {
-      k.box.remove();
-      kept.delete(p.id);
+    if (k && (k.gen !== p.gen || k.web !== (p.web ?? ''))) {
+      drop(p.id, k);
       k = undefined;
     }
     if (!k) {
       const box = document.createElement('div');
       box.className = 'keptframe';
-      const frame = document.createElement('iframe');
-      frame.className = 'win__frame';
-      if (p.referrerPolicy) frame.referrerPolicy = p.referrerPolicy as ReferrerPolicy;
-      if (p.allow) frame.allow = p.allow;
-      frame.allowFullscreen = true;
-      if (p.sandbox) frame.setAttribute('sandbox', p.sandbox);
-      frame.src = p.src;
+      const page = p.web ? openPage(p.web, p.src) : null;
+      const frame = page ? null : document.createElement('iframe');
+      if (frame) {
+        frame.className = 'win__frame';
+        if (p.referrerPolicy) frame.referrerPolicy = p.referrerPolicy as ReferrerPolicy;
+        if (p.allow) frame.allow = p.allow;
+        frame.allowFullscreen = true;
+        if (p.sandbox) frame.setAttribute('sandbox', p.sandbox);
+        frame.src = p.src;
+      }
       const edge = (dir: 1 | -1) => {
         const e = document.createElement('span');
         e.className = 'keptframe__edge';
@@ -150,10 +171,10 @@ export function KeptFrame(p: KeptFrameProps) {
         e.addEventListener('focus', () => focusBeside(kept.get(p.id)?.owner ?? null, dir));
         return e;
       };
-      box.append(edge(-1), frame, edge(1));
+      box.append(edge(-1), page?.box ?? frame!, edge(1));
       holderEl().appendChild(box);
-      k = { box, frame, url: p.src, gen: p.gen, owner: null, drop: 0 };
-      frame.addEventListener('load', () => {
+      k = { box, frame, page, web: p.web ?? '', url: p.src, gen: p.gen, owner: null, drop: 0 };
+      frame?.addEventListener('load', () => {
         readPaper(frame);
         kept.get(p.id)?.onLoad?.();
       });
@@ -166,36 +187,37 @@ export function KeptFrame(p: KeptFrameProps) {
     return () => {
       if (mine.owner !== el) return;
       mine.owner = null;
-      mine.box.style.display = 'none';
+      hide(mine);
       mine.drop = window.setTimeout(() => {
         if (mine.owner) return;
-        mine.box.remove();
-        if (kept.get(p.id) === mine) kept.delete(p.id);
+        drop(p.id, mine);
       }, KEEP_MS);
     };
-  }, [p.id, p.gen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [p.id, p.gen, p.web]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Adresse, Titel, Zoom und Sichtbarkeit nachziehen, ohne neu anzulegen
   useLayoutEffect(() => {
     const k = kept.get(p.id);
     if (!k) return;
     k.onLoad = p.onLoad;
-    if (k.url !== p.src) {
+    if (k.page) k.page.onTab = p.onTab;
+    if (k.frame && k.url !== p.src) {
       k.url = p.src;
       clearPaper(k.frame);
       k.frame.src = p.src;
     }
     // A473: nicht `title` – der Tooltip bliebe über Reitern und Leiste stehen, solange die Maus in der Seite ist
-    k.frame.setAttribute('aria-label', p.title);
-    k.frame.hidden = !!p.hidden;
-    const st = k.frame.style;
+    (k.page?.view ?? k.frame!).setAttribute('aria-label', p.title);
+    const face = k.page?.box ?? k.frame!;
+    face.hidden = !!p.hidden;
+    const st = face.style;
     st.cssText = '';
     for (const [key, v] of Object.entries(p.style ?? {})) {
       if (v === undefined || v === null) continue;
       const prop = key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
       st.setProperty(prop, typeof v === 'number' && !/^(opacity|z-index|flex|scale)/.test(prop) ? `${v}px` : String(v));
     }
-    keepPaper(k.frame); // A474: Farbe der Seite hinter dem Rollbalken
+    if (k.frame) keepPaper(k.frame); // A474: Farbe der Seite hinter dem Rollbalken
     kick();
   });
 
@@ -210,7 +232,8 @@ export function KeptFrame(p: KeptFrameProps) {
       aria-label={p.title}
       onFocus={(e) => {
         if (e.target !== e.currentTarget) return;
-        kept.get(p.id)?.frame.focus();
+        const k = kept.get(p.id);
+        (k?.page?.view ?? k?.frame)?.focus();
       }}
     />
   );

@@ -2,9 +2,11 @@
  * A477 (F-80, Schritt 2): Desktop-App, Grundgerüst.
  * Die App lädt die Online-Fassung von E-Sources. Für den Start ohne Internet hält der Dienst sw.js die letzte
  * vollständige Fassung vor (web/vite.config.ts, web/src/workspace/desktop.ts). Die Adresse bleibt dieselbe wie im
- * Browser, der Speicher liegt aber in der App. Fremde Seiten im Portal kommen in Schritt 3.
+ * Browser, der Speicher liegt aber in der App.
+ * A479 (Schritt 3): Fremde Seiten liegen im Portal je als eigener kleiner Browser (`<webview>`, web/src/workspace/webPage.ts)
+ * in einem getrennten Speicher. Sie bekommen kein Preload und keine Rechte außer Vollbild und „Kopieren“.
  */
-const { app, BrowserWindow, Menu, dialog, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -18,11 +20,15 @@ app.setPath('userData', TEST ? TEST.speicher : path.join(app.getPath('appData'),
 const START = TEST ? TEST.start : 'https://schulzenrico.github.io/e-sources/';
 const URSPRUNG = new URL(START).origin;
 const OFFLINE = pathToFileURL(path.join(__dirname, 'offline.html')).href;
+/** Speicher der fremden Seiten, getrennt von E-Sources. Wie PAGES_STORE in web/src/workspace/webPage.ts. */
+const SEITEN = 'persist:portale';
 const FASSUNG = require('./package.json').version;
 
 const lies = (url) => { try { return new URL(url); } catch { return null; } };
 /** Eigene Seite: E-Sources samt ES-zen und Präsentation, nicht das Portfolio unter derselben Adresse. */
 const eigen = (url) => { const u = lies(url); return !!u && u.origin === URSPRUNG && u.href.startsWith(START); };
+/** Was ein Portal laden darf: Webseiten, keine Dateien des Macs */
+const webseite = (url) => { const p = lies(url)?.protocol; return p === 'https:' || p === 'http:'; };
 /** Seiten, die E-Sources selbst erzeugt (Bericht, Druckansicht) */
 const selbst = (url) => url === '' || url === 'about:blank' || url.startsWith(`blob:${URSPRUNG}/`);
 function nachAussen(url) {
@@ -58,7 +64,7 @@ const EINSTELLUNG = () => ({
   webPreferences: {
     preload: path.join(__dirname, 'preload.js'),
     additionalArguments: [`--es-start=${START}`, `--es-fassung=${FASSUNG}`],
-    contextIsolation: true, sandbox: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false,
+    contextIsolation: true, sandbox: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: true,
   },
 });
 
@@ -75,7 +81,13 @@ function oeffne() {
 
 /* ---------- Regeln für alle Seiten ---------- */
 app.on('web-contents-created', (_e, wc) => {
-  wc.on('will-attach-webview', (ev) => ev.preventDefault());
+  if (wc.getType() === 'webview') return fremdeSeite(wc);
+
+  wc.on('will-attach-webview', (ev, prefs, p) => {
+    delete prefs.preload;
+    Object.assign(prefs, { nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false });
+    if (!eigen(wc.getURL()) || p.partition !== SEITEN || !webseite(p.src)) ev.preventDefault();
+  });
 
   // Das Fenster bleibt bei E-Sources; andere Adressen gehen in den Browser.
   wc.on('will-navigate', (ev) => {
@@ -96,9 +108,42 @@ app.on('web-contents-created', (_e, wc) => {
     void wc.loadURL(`${OFFLINE}?ziel=${encodeURIComponent(url)}`).catch(() => {});
   });
 
-  // Ohne Rechtsklick-Menü gäbe es in Textfeldern kein Einfügen und keine Vorschläge der Rechtschreibprüfung.
+  rechtsklick(wc, () => BrowserWindow.fromWebContents(wc));
+});
+
+/** Fremde Seite im Portal (F-80, Entscheidungen 2 und 11) */
+function fremdeSeite(wc) {
+  wc.on('will-navigate', (ev) => {
+    if (webseite(ev.url)) return;
+    ev.preventDefault();
+    if (/^(mailto|tel):/i.test(ev.url)) nachAussen(ev.url);
+  });
+  // Links mit neuem Fenster kommen bei E-Sources an und werden dort ein Tab im selben Portal.
+  wc.setWindowOpenHandler(({ url }) => {
+    neuerTab(wc, url);
+    return { action: 'deny' };
+  });
+  // Ohne Rückfrage bliebe eine Seite mit ungespeicherten Eingaben beim Neuladen stumm stehen.
+  wc.on('will-prevent-unload', (ev) => {
+    const fenster = BrowserWindow.fromWebContents(wc.hostWebContents ?? wc);
+    const frage = { type: 'question', message: 'Seite verlassen?', detail: 'Eingaben auf dieser Seite sind vielleicht noch nicht gespeichert.', buttons: ['Verlassen', 'Bleiben'], defaultId: 1, cancelId: 1 };
+    if (TEST || dialog.showMessageBoxSync(fenster, frage) === 0) ev.preventDefault();
+  });
+  rechtsklick(wc, () => wc.hostWebContents && BrowserWindow.fromWebContents(wc.hostWebContents));
+}
+function neuerTab(wc, url) {
+  if (webseite(url)) wc.hostWebContents?.send('neuer-tab', { von: wc.id, url });
+  else if (/^(mailto|tel):/i.test(url)) nachAussen(url);
+}
+
+/** Ohne Rechtsklick-Menü gäbe es in Textfeldern kein Einfügen und keine Vorschläge der Rechtschreibprüfung. */
+function rechtsklick(wc, fensterVon) {
   wc.on('context-menu', (_ev, m) => {
     const punkte = [];
+    if (wc.getType() === 'webview' && webseite(m.linkURL)) {
+      punkte.push({ label: 'Link in neuem Tab öffnen', click: () => neuerTab(wc, m.linkURL) }, { label: 'Link im Browser öffnen', click: () => nachAussen(m.linkURL) },
+        { label: 'Adresse des Links kopieren', click: () => clipboard.writeText(m.linkURL) }, { type: 'separator' });
+    }
     if (m.misspelledWord) {
       for (const w of m.dictionarySuggestions.slice(0, 5)) punkte.push({ label: w, click: () => wc.replaceMisspelling(w) });
       punkte.push({ label: 'Zum Wörterbuch hinzufügen', click: () => wc.session.addWordToSpellCheckerDictionary(m.misspelledWord) }, { type: 'separator' });
@@ -109,10 +154,11 @@ app.on('web-contents-created', (_e, wc) => {
     } else if (m.selectionText.trim()) {
       punkte.push({ role: 'copy', label: 'Kopieren' });
     }
-    const fenster = BrowserWindow.fromWebContents(wc);
+    while (punkte.at(-1)?.type === 'separator') punkte.pop();
+    const fenster = fensterVon();
     if (punkte.length && fenster) Menu.buildFromTemplate(punkte).popup({ window: fenster });
   });
-});
+}
 
 /** Electron erlaubt sonst jeder Seite alles. Eigene Seiten bekommen, was E-Sources und ES-zen benutzen, fremde nur Vollbild. */
 function rechte() {
@@ -122,7 +168,22 @@ function rechte() {
   const s = session.defaultSession;
   s.setPermissionRequestHandler((_wc, recht, antwort, d) => antwort(darf(recht, d.requestingUrl)));
   s.setPermissionCheckHandler((_wc, recht, ursprung) => darf(recht, ursprung));
+  // Im Speicher der Portale bekommt niemand mehr als eine fremde Seite, auch nicht eine unter der Adresse von E-Sources.
+  const g = session.fromPartition(SEITEN);
+  g.setPermissionRequestHandler((_wc, recht, antwort) => antwort(fremde.has(recht)));
+  g.setPermissionCheckHandler((_wc, recht) => fremde.has(recht));
 }
+
+/** Kommt der Aufruf wirklich von E-Sources selbst, nicht aus einer eingebetteten Seite? */
+const vonUns = (e) => !!e.senderFrame && e.senderFrame.parent === null && eigen(e.senderFrame.url);
+// Entscheidung 10: „Überall abmelden“ leert nur den Speicher der fremden Seiten.
+ipcMain.handle('abmelden', async (e) => {
+  if (!vonUns(e)) return false;
+  const g = session.fromPartition(SEITEN);
+  await Promise.all([g.clearStorageData(), g.clearCache(), g.clearAuthCache()]);
+  await g.cookies.flushStore();
+  return true;
+});
 
 function menueleiste() {
   return Menu.buildFromTemplate([
@@ -165,5 +226,16 @@ if (!app.requestSingleInstanceLock()) {
   }).catch((e) => { dialog.showErrorBox('E-Sources', String(e?.message ?? e)); app.quit(); });
   app.on('window-all-closed', () => app.quit());
   // Chromium schreibt den Speicher verzögert – vor dem Beenden sicher ablegen.
-  app.on('before-quit', () => session.defaultSession.flushStorageData());
+  let abgelegt = false;
+  app.on('before-quit', (ev) => {
+    if (abgelegt || !app.isReady()) return;
+    ev.preventDefault();
+    const g = session.fromPartition(SEITEN);
+    session.defaultSession.flushStorageData();
+    g.flushStorageData();
+    // Cookies brauchen einen eigenen Schritt, sonst fehlt eine frische Anmeldung beim nächsten Start.
+    Promise.race([g.cookies.flushStore(), new Promise((r) => setTimeout(r, 2000))])
+      .catch(() => {})
+      .finally(() => { abgelegt = true; app.quit(); });
+  });
 }

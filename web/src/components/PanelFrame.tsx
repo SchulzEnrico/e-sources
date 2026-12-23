@@ -20,14 +20,16 @@ import type { Action } from '../workspace/useWorkspace';
 import type { MoveTarget } from '../workspace/move';
 import { bookmarkOf, collectionSize, searchAll } from '../workspace/bookmarks';
 import { BookmarkEditor, CollectionDrawer, CollectionIcon, draftFor } from './Bookmarks';
-import { FOCUS_WARN, NEW_AREA, TAB_MAX, reloadStep, rulerShown, activeTab, canGoBack, canGoForward, hostOf, isSelfUrl, loadColor, tabLabel } from '../workspace/workspace';
+import { FOCUS_WARN, NEW_AREA, TAB_MAX, reloadStep, rulerShown, activeTab, canGoBack, canGoForward, hostOf, isSelfUrl, loadColor, normalizeUrl, tabLabel } from '../workspace/workspace';
 import { StackBar, type StackProps, useSwipe } from './StackBar';
 import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
+import * as WP from '../workspace/webPage';
+import { WebPage } from './WebPage';
 import { PORTAL_SHOW_TEXT } from '../workspace/terms';
 import { AFTER_WORK_TEXT, GROUP_TEXT } from '../workspace/terms';
 import { PORTAL_HEAD_TEXT as H } from '../workspace/terms';
-import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT } from '../workspace/terms';
+import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_PAGE_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT } from '../workspace/terms';
 import { looksLikeAddress } from '../workspace/websearch';
 import type { ShownTint } from '../workspace/tint';
 import { inkOn, lookOf, rgbOf } from '../workspace/look';
@@ -716,37 +718,54 @@ export function PanelFrame(p: Props) {
   const [reloads, setReloads] = useState<Record<string, number>>({});
   // F-135: Schritte innerhalb der eingebetteten Seiten (gemeinsamer Browser-Verlauf)
   useSyncExternalStore(FH.subscribe, FH.getVersion);
+  useSyncExternalStore(WP.subscribe, WP.getVersion);
   const frameKey = (t: { id: string; url?: string }) => `${p.panel.id}/${t.id}#${t.url}#${reloads[t.id] ?? 0}`;
   const liveKeys = p.panel.tabs.filter((t) => t.url).map(frameKey);
   const keysRef = useRef<string[]>([]);
   useEffect(() => {
     const now = new Set(liveKeys);
-    FH.forget(keysRef.current.filter((k) => !now.has(k)));
+    const gone = keysRef.current.filter((k) => !now.has(k));
+    FH.forget(gone);
+    WP.forgetPages(gone);
     keysRef.current = liveKeys;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveKeys.join('|')]);
   useEffect(() => () => FH.forget(keysRef.current), []);
   const curKey = frameKey(tab);
-  const backOk = FH.canBack(curKey) || canGoBack(p.panel);
-  const fwdOk = FH.canForward(curKey) || canGoForward(p.panel);
+  // A479 (F-80): fremde Seite in der Desktop-App – ihr eigener Verlauf zählt, und E-Sources kennt ihre echte Adresse
+  const web = WP.isPage(url);
+  const page = web ? WP.pageState(curKey) : undefined;
+  /** Adresse, die gerade zu sehen ist; im Browser immer die geöffnete */
+  const seen = page?.url ?? url;
+  /** Name der Seite für Notizen: Source aus der Library, sonst ihr Titel */
+  const pageName = seen ? NS.sourceForUrl(p.ws, seen)?.title || page?.title || NS.pageTitle(seen) : '';
+  const backOk = page?.back || FH.canBack(curKey) || canGoBack(p.panel);
+  const fwdOk = page?.fwd || FH.canForward(curKey) || canGoForward(p.panel);
   const goBack = () => {
-    if (FH.canBack(curKey)) FH.back(curKey);
+    if (page?.back) WP.backPage(curKey);
+    else if (FH.canBack(curKey)) FH.back(curKey);
     else if (canGoBack(p.panel)) p.onHistory(-1);
     else p.notify(FH.hasSteps(curKey) ? H.navOther : H.navHint);
   };
   const goForward = () => {
-    if (FH.canForward(curKey)) FH.forward(curKey);
+    if (page?.fwd) WP.forwardPage(curKey);
+    else if (FH.canForward(curKey)) FH.forward(curKey);
     else if (canGoForward(p.panel)) p.onHistory(1);
     else p.notify(FH.hasSteps(curKey) ? H.navOther : H.navHint);
   };
   // F-135: kurze Drehung als Rückmeldung beim Neuladen
   const [spin, setSpin] = useState(false);
   const reload = () => {
-    setReloads((r) => ({ ...r, [tab.id]: (r[tab.id] ?? 0) + 1 }));
+    if (!WP.reloadPage(curKey)) setReloads((r) => ({ ...r, [tab.id]: (r[tab.id] ?? 0) + 1 }));
     setSpin(true);
     window.setTimeout(() => setSpin(false), 600);
   };
-  useEffect(() => setAddress(url ?? ''), [url, tab.id]);
+  useEffect(() => setAddress(seen ?? ''), [seen, tab.id]);
+  /** Adresse öffnen – heißt der Tab schon so, ist die Seite selbst aber weitergegangen, führt sie dorthin zurück. */
+  const goTo = (to: string, open: (to: string) => void = p.onNavigate) => {
+    if (page && url && normalizeUrl(to) === url) return WP.loadPage(curKey, url);
+    open(to);
+  };
   // A467 (F-200): Dieser Reiter untersucht ein anderes Portal – Aussehen wie der Entwickler-Modus, ohne Adresse und Zoom
   const showsInsp = !url && !!tab.inspect;
   const devLook = !!p.panel.dev || showsInsp;
@@ -763,6 +782,7 @@ export function PanelFrame(p: Props) {
       key: inspKey,
       url: url || undefined,
       frame: () => (p.keep ? keptFrameOf(`${p.panel.id}:${tab.id}`) : body.current?.querySelector<HTMLIFrameElement>('iframe.win__frame:not([hidden])')) ?? null,
+      tools: web ? () => WP.inspectPage(curKey) : undefined,
       navigate: (to) => navRef.current(to),
     });
   }, [inspOn, inspKey, p.keep, p.panel.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -776,7 +796,7 @@ export function PanelFrame(p: Props) {
     if (!reloadMin || !url || p.asleep) return;
     const t = window.setInterval(() => {
       const f = document.activeElement;
-      if (f instanceof HTMLIFrameElement && f.closest(`[data-panel-id="${p.panel.id}"]`)) return;
+      if (WP.isSeat(f) && f?.closest(`[data-panel-id="${p.panel.id}"]`)) return;
       reloadRef.current();
     }, reloadMin * 60_000);
     return () => window.clearInterval(t);
@@ -792,15 +812,15 @@ export function PanelFrame(p: Props) {
     window.addEventListener(TOUR_EVENT, on);
     return () => window.removeEventListener(TOUR_EVENT, on);
   }, []);
-  const saved = bookmarkOf(p.ws, url, p.panel.id);
+  const saved = bookmarkOf(p.ws, seen, p.panel.id);
   const ownCount = collectionSize(p.ws, p.panel.id);
   /** F-14: aktuelle Seite speichern bzw. ihr Lesezeichen bearbeiten. */
   const editCurrent = (back = false) => {
-    if (!url) return;
+    if (!seen) return;
     setDrawer(
       saved
         ? { kind: 'edit', bookmark: saved, isNew: false, back }
-        : { kind: 'edit', bookmark: draftFor(url, tabLabel(tab, p.ws), p.panel.id), isNew: true, back },
+        : { kind: 'edit', bookmark: draftFor(seen, page?.title || tabLabel(tab, p.ws), p.panel.id), isNew: true, back },
     );
   };
   /** Tab, der gerade gezogen wird (F-22). */
@@ -814,7 +834,7 @@ export function PanelFrame(p: Props) {
     e.preventDefault();
     setLinkOver(false);
     const link = linkFromDrop(e.dataTransfer);
-    if (link) p.onNavigate(link);
+    if (link) goTo(link);
     else p.notify(H.notLink);
   };
   const inputRef = useRef<HTMLInputElement>(null);
@@ -825,7 +845,7 @@ export function PanelFrame(p: Props) {
   const typed = address.trim();
   type Sug = { kind: 'go' | 'bm'; url: string; label: string } | { kind: 'web'; label: string };
   const sugItems: Sug[] =
-    sugOpen && typed && typed !== (url ?? '')
+    sugOpen && typed && typed !== (seen ?? '')
       ? [
           ...(looksLikeAddress(typed) ? [{ kind: 'go' as const, url: typed, label: WEB_TEXT.go(typed) }] : []),
           ...searchAll(p.ws, typed, 6).map((h) => ({ kind: 'bm' as const, url: h.bookmark.url, label: h.bookmark.title || hostOf(h.bookmark.url) })),
@@ -836,9 +856,9 @@ export function PanelFrame(p: Props) {
   const pickSug = (it: Sug) => {
     if (it.kind === 'web') {
       p.onSearch?.(typed);
-      setAddress(url ?? '');
-    } else if (it.kind === 'bm') p.onOpenBookmark(it.url);
-    else p.onNavigate(it.url);
+      setAddress(seen ?? '');
+    } else if (it.kind === 'bm') goTo(it.url, p.onOpenBookmark);
+    else goTo(it.url);
   };
   /** F-189: Link über der Tab-Leiste bzw. über einer Hälfte der Ablagefläche. */
   const [tabsOver, setTabsOver] = useState(false);
@@ -865,7 +885,7 @@ export function PanelFrame(p: Props) {
         e.stopPropagation();
         const link = linkFromDrop(e.dataTransfer);
         if (!link) return p.notify(H.notLink);
-        if (zone === 'here') p.onNavigate(link);
+        if (zone === 'here') goTo(link);
         else p.onOpenNewTab?.(link);
       }}
     >
@@ -938,9 +958,9 @@ export function PanelFrame(p: Props) {
     setEditing(null);
   };
   const copyUrl = async () => {
-    if (!url) return;
+    if (!seen) return;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(seen);
       p.notify(H.copied);
     } catch {
       p.notify(H.copyFailed);
@@ -978,10 +998,10 @@ export function PanelFrame(p: Props) {
       onDrop={(e) => {
         setNoteOver(false);
         const id = e.dataTransfer.getData(DRAG_NOTE);
-        if (!id || !url || dropTaken(e)) return;
+        if (!id || !seen || dropTaken(e)) return;
         e.preventDefault();
-        const title = NS.sourceForUrl(p.ws, url)?.title || NS.pageTitle(url);
-        p.dispatch({ type: 'noteLink', id, url, title, sid: newId(), by: p.ws.profile?.name || undefined });
+        const title = pageName;
+        p.dispatch({ type: 'noteLink', id, url: seen, title, sid: newId(), by: p.ws.profile?.name || undefined });
         flash({ text: NS.SOURCE_LINK_TEXT.autoLinked(title), ms: 3000 });
       }}
       onMouseDown={p.onActivate}
@@ -1067,7 +1087,8 @@ export function PanelFrame(p: Props) {
               onClick={() => {
                 if (!p.panel.home) return p.notify(H.homeNoneSay);
                 // Schon auf der Startseite: frisch laden, damit sie wieder oben beginnt.
-                if (url === p.panel.home) reload();
+                if (url === p.panel.home && page) WP.loadPage(curKey, url);
+                else if (url === p.panel.home) reload();
                 else p.onHome();
               }}
               title={p.panel.home ? H.homeTitle(p.panel.home) : H.homeNone}
@@ -1095,7 +1116,7 @@ export function PanelFrame(p: Props) {
               e.preventDefault();
               // F-189: gewählter Vorschlag (Adresse, Source aus der Library, Web-Suche); sonst Adresse
               if (sugItems[sugSel]) pickSug(sugItems[sugSel]);
-              else p.onNavigate(address);
+              else goTo(address);
               setSugOpen(false);
               (document.activeElement as HTMLElement | null)?.blur();
             }}
@@ -1112,7 +1133,7 @@ export function PanelFrame(p: Props) {
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   if (sugShown) return setSugOpen(false);
-                  setAddress(url ?? '');
+                  setAddress(seen ?? '');
                   e.currentTarget.blur();
                 }
                 if (sugShown && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -1307,11 +1328,11 @@ export function PanelFrame(p: Props) {
             )}
           </div>
           {/* F-206 Schritt 6 (V93, Q4): Notizen zu dieser Seite – Symbol + Zahl ab 1, Liste am Ort */}
-          {url &&
+          {seen &&
             (() => {
-              const linked = NS.notesOfSource(p.ws, { url });
+              const linked = NS.notesOfSource(p.ws, { url: seen });
               if (!linked.length) return null;
-              const page = { url, title: NS.sourceForUrl(p.ws, url)?.title || NS.pageTitle(url) };
+              const here = { url: seen, title: pageName };
               return (
                 <Menu
                   className="win__notes"
@@ -1332,7 +1353,7 @@ export function PanelFrame(p: Props) {
                         </Item>
                       ))}
                       <li className="menu__sep" role="separator" />
-                      <Item icon="plus" onClick={() => (close(), noteForPage(page))}>
+                      <Item icon="plus" onClick={() => (close(), noteForPage(here))}>
                         {NS.SOURCE_LINK_TEXT.newForPage.replace(/^\+ /, '')}
                       </Item>
                       {/* V312 (F-274): Notizblock „Recherche“ des Projekts (auch über „»“ erreichbar) */}
@@ -1351,14 +1372,14 @@ export function PanelFrame(p: Props) {
             })()}
           {/* V311 (Enrico 13:29 an Prüfpunkt 4 „Mach erstmal einen Button fertig“): sichtbarer Knopf im Portal-Kopf – legt die Notiz
               zu dieser Seite an, egal wo der Fokus gerade steht (auch wenn die Seite selbst Alt/⌥+N schluckt). Bleibt immer sichtbar. */}
-          {url && (
+          {seen && (
             <button
               type="button"
               data-ovf-keep=""
               className="win__newnote"
               title={H.newNoteTitle}
               aria-label={H.newNote}
-              onClick={() => noteForPage({ url, title: NS.sourceForUrl(p.ws, url)?.title || NS.pageTitle(url) })}
+              onClick={() => noteForPage({ url: seen, title: pageName })}
             >
               <Icon name="note" size={14} />
               <span className="win__newnote-word">{H.newNoteWord}</span>
@@ -1551,13 +1572,23 @@ export function PanelFrame(p: Props) {
                   {url && (
                     <>
                       <li className="menu__sep" role="separator" />
-                      <Item icon="home" onClick={run(p.onSetHome)}>{H.setHome}</Item>
+                      <Item icon="home" onClick={run(() => {
+                        // A479: Startseite wird die Seite, die zu sehen ist
+                        if (seen && seen !== url) p.onNavigate(seen);
+                        p.onSetHome();
+                      })}>{H.setHome}</Item>
                       <Item icon="copy" onClick={run(() => void copyUrl())}>{H.copyUrl}</Item>
-                      <Item icon="external" onClick={run(() => openOutside(url, 'tab'))}>{H.openTab}</Item>
-                      <Item icon="newWindow" onClick={run(() => openOutside(url, 'window'))}>{H.openWindow}</Item>
+                      {WP.showsPages() ? (
+                        <Item icon="external" onClick={run(() => WP.openInBrowser(seen ?? url))}>{WEB_PAGE_TEXT.browser}</Item>
+                      ) : (
+                        <>
+                          <Item icon="external" onClick={run(() => openOutside(url, 'tab'))}>{H.openTab}</Item>
+                          <Item icon="newWindow" onClick={run(() => openOutside(url, 'window'))}>{H.openWindow}</Item>
+                        </>
+                      )}
                       {p.isBlocked(url) ? (
                         <Item icon="show" onClick={run(() => p.onEmbed(url, true))}>{H.showHere(hostOf(url))}</Item>
-                      ) : (
+                      ) : WP.showsPages() ? null : (
                         <Item icon="blocked" onClick={run(() => p.onEmbed(url, false))}>{H.blockHost(hostOf(url))}</Item>
                       )}
                     </>
@@ -1718,7 +1749,7 @@ export function PanelFrame(p: Props) {
               onClick={() => p.onSelectTab(t.id)}
               title={`${t.url ?? tabLabel(t, p.ws)}${isPaused(t) ? ` · ${PAUSE_TEXT.paused}` : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? ` · ${PAUSE_TEXT.tabKept}` : ''}${t.id === tab.id && reloadMin ? ` · ${RELOAD_TEXT.badge(reloadMin)}` : ''}`}
             >
-              <span className="tab__label">{tabLabel(t, p.ws)}</span>
+              <span className="tab__label">{(WP.isPage(t.url) && WP.pageState(frameKey(t))?.title) || tabLabel(t, p.ws)}</span>
               {/* F-201/F-202: Pause-Zeichen vor dem × – Zustand auf einen Blick, Klick öffnet das Pause-Menü */}
               {t.url && !p.isBlocked(t.url) && (() => {
                 const src = p.sourceOf?.(t.url);
@@ -1862,11 +1893,15 @@ export function PanelFrame(p: Props) {
                   hidden={t.id !== tab.id}
                   style={frameStyle}
                   src={t.url}
+                  web={WP.isPage(t.url) ? frameKey(t) : undefined}
+                  onTab={p.onOpenNewTab}
                   title={`${p.panel.name} – ${tabLabel(t, p.ws)}`}
                   referrerPolicy="strict-origin-when-cross-origin"
                   allow="fullscreen; picture-in-picture; encrypted-media; clipboard-write"
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
                 />
+              ) : WP.isPage(t.url) ? (
+                <WebPage key={frameKey(t)} id={frameKey(t)} url={t.url} label={`${p.panel.name} – ${tabLabel(t, p.ws)}`} hidden={t.id !== tab.id} style={frameStyle} onTab={p.onOpenNewTab} />
               ) : (
               <iframe
                 key={`${t.id}#${t.url}#${reloads[t.id] ?? 0}`}
@@ -1925,15 +1960,17 @@ export function PanelFrame(p: Props) {
             // F-43: Ersatzanzeige statt leerer grauer Fläche
             <div className="fallback">
               <p className="fallback__title">{H.blockedHead(hostOf(url))}</p>
-              <p className="fallback__text">{H.blockedText}</p>
+              <p className="fallback__text">{WP.showsPages() ? WEB_PAGE_TEXT.outside : H.blockedText}</p>
               {/* F-123: Tab oder eigenes Fenster */}
               <span className="fallback__choice">
                 <button type="button" className="fallback__open" onClick={() => openOutside(url, 'tab')}>
-                  {H.inTab}
+                  {WP.showsPages() ? WEB_PAGE_TEXT.browser : H.inTab}
                 </button>
-                <button type="button" className="fallback__open" onClick={() => openOutside(url, 'window')}>
-                  {H.inWindow}
-                </button>
+                {!WP.showsPages() && (
+                  <button type="button" className="fallback__open" onClick={() => openOutside(url, 'window')}>
+                    {H.inWindow}
+                  </button>
+                )}
               </span>
               {/* F-43 Rest: hier liegt sie nur im Weg – ab in den Launcher (Alt/⌥+Z holt den Tab zurück) */}
               <button type="button" className="fallback__open fallback__launch" onClick={() => p.onToLauncher(tab.id, url)} title={H.toLauncherTitle(TERMS.launcher)}>
@@ -2134,7 +2171,7 @@ function ZoomPanel({ zoom, name, pinned, onZoom, fit, onFit, onHover, onClose, a
       const t = e.target as globalThis.Node;
       if (!box.current?.contains(t) && !anchor.current?.contains(t)) onClose(false);
     };
-    const blur = () => window.setTimeout(() => document.activeElement?.tagName === 'IFRAME' && onClose(false), 0);
+    const blur = () => window.setTimeout(() => WP.isSeat(document.activeElement) && onClose(false), 0);
     document.addEventListener('pointerdown', away, true);
     window.addEventListener('blur', blur);
     return () => {

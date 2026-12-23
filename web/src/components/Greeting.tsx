@@ -6,6 +6,7 @@
  * und hält mit an. So läuft die Zeit auch, wenn App oft neu zeichnet (vorher startete der Zeitgeber
  * bei jedem Neuzeichnen neu und lief nie ab).
  */
+import { isSeat } from '../workspace/webPage';
 import { Icon } from './Icon';
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
 import type { Profile } from '../workspace/profile';
@@ -75,7 +76,7 @@ export function Greeting({ profile, greeting, last, onContinue, recent, onPortal
   useEffect(() => {
     const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && closeRef.current();
     // Klicks in eingebettete Seiten kommen nicht an – das Fenster verliert dann den Fokus an das iframe
-    const blur = () => window.setTimeout(() => document.activeElement?.tagName === 'IFRAME' && closeRef.current(), 0);
+    const blur = () => window.setTimeout(() => isSeat(document.activeElement) && closeRef.current(), 0);
     document.addEventListener('pointerdown', away, true);
     window.addEventListener('blur', blur);
     return () => {

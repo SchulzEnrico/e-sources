@@ -636,6 +636,25 @@ export const PAUSE_TEXT = {
   woke: (name: string) => `„${name}“ lädt neu.`,
 } as const;
 
+/** A479 (F-80, Schritt 3): fremde Seiten in der Desktop-App. */
+export const WEB_PAGE_TEXT = {
+  browser: 'Im Browser öffnen',
+  again: 'Erneut laden',
+  loadHead: 'Die Seite lässt sich nicht laden',
+  loadText: 'Prüfe die Internetverbindung und die Adresse. Kommt das Internet zurück, lädt die Seite von selbst.',
+  goneHead: 'Die Seite ist abgestürzt',
+  goneText: 'E-Sources läuft weiter. Lade die Seite neu.',
+  outside: 'Für diese Source ist „Außerhalb“ eingestellt.',
+  signOut: 'Überall abmelden',
+  signOutHint: 'Löscht Anmeldungen und Cookies der Seiten in den Portalen',
+  signOutAsk: 'Überall abmelden? Alle Seiten in den Portalen vergessen deine Anmeldungen und Cookies. Deine Notizen, Projekte und Sources bleiben, auch der Abgleich.',
+  signedOut: 'Überall abgemeldet.',
+  signOutFailed: 'Abmelden hat nicht geklappt.',
+  inspectHead: 'Fremde Seiten zeigt die Desktop-App in den Entwicklerwerkzeugen.',
+  inspectWhy: 'Elemente, Stile, Quelltext und Konsole der Seite öffnen sich in einem eigenen Fenster.',
+  inspect: 'Entwicklerwerkzeuge öffnen',
+};
+
 /** F-189: Web-Suche und Links aus dem Web. */
 export const WEB_TEXT = {
   engine: 'Suchmaschine',
@@ -725,7 +744,7 @@ export const WELCOME_TEXT = {
   unchanged: (t: string) => `Begrüßung ist schon gespeichert: „${t}“`,
   pending: 'Noch nicht übernommen – „Übernehmen“ oder „Fertig“ speichert die Wahl.',
   local: 'Dein Profil bleibt nur hier in diesem Browser gespeichert – kein Konto, nichts geht an einen Server.',
-  invite: 'Leg dir ein Profil an – Name und Begrüßung –, dann begrüßt dich E-Sources persönlich. Gespeichert wird nur lokal in diesem Browser.',
+  invite: 'Leg dir ein Profil an – Name und Begrüßung –, dann begrüßt dich E-Sources persönlich. Gespeichert wird nur auf diesem Gerät.',
   /** V239: Schließen-Knopf (vorher fest in der Komponente). */
   closeEsc: 'Schließen (Esc)',
   closeLabel: 'Profil schließen',
@@ -4678,7 +4697,7 @@ export const PORTAL_HEAD_TEXT = {
   notLink: 'Das ist kein Link – bitte eine Adresse hineinziehen.',
   self: 'In einer eingebetteten E-Source lädt sich E-Source nicht noch einmal.',
   blockedHead: (host: string) => `${host} lässt sich hier nicht anzeigen`,
-  blockedText: 'Diese Source erlaubt nicht, in andere Seiten eingebettet zu werden. In der Desktop-App wird das später möglich.',
+  blockedText: 'Diese Source erlaubt nicht, in andere Seiten eingebettet zu werden. In der Desktop-App geht das.',
   inTab: '↗︎ In neuem Tab',
   inWindow: '⧉ In neuem Browserfenster',
   toLauncherTitle: (keys: string) => `Source im Launcher ablegen und diesen Tab schließen · ${keys}`,

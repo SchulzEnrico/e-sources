@@ -1,3 +1,4 @@
+import { isSeat, showsPages, signOutPages } from './workspace/webPage';
 import { desktopOutdated, desktopVersion } from './workspace/desktop';
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
 import { createPortal, flushSync } from 'react-dom';
@@ -93,7 +94,7 @@ import * as Dc from './workspace/docs';
 import { DOCX_MIME, XLSX_MIME, baseFrom, blankDocx, blankXlsx, freeName } from './workspace/blankDoc';
 import { delDoc, getDoc, putDoc } from './workspace/docStore';
 import { setDocText, textFrom } from './workspace/docText';
-import { DOC_TEXT, LAUNCHER_TEXT, ZEN_TEXT, RESEARCH_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
+import { DOC_TEXT, LAUNCHER_TEXT, WEB_PAGE_TEXT, ZEN_TEXT, RESEARCH_TEXT, SOURCE_OPEN_TEXT } from './workspace/terms';
 import { opensOutside, sourceAt } from './workspace/sourceOpen';
 import { ProjectLogo } from './components/FieldMedia';
 import { type DueTask, type TasksPatch, isTaskSheet, taskCardSheet } from './workspace/taskDesk';
@@ -1387,8 +1388,8 @@ function DeskApp(props: DeskProps) {
       const el = document.activeElement;
       if (el === last) return;
       last = el;
-      if (el?.tagName !== 'IFRAME') return;
-      const id = el.closest<HTMLElement>('[data-panel-id]')?.dataset.panelId;
+      if (!isSeat(el)) return;
+      const id = el?.closest<HTMLElement>('[data-panel-id]')?.dataset.panelId;
       if (id) activateRef.current(id);
     };
     const onBlur = () => {
@@ -1400,10 +1401,14 @@ function DeskApp(props: DeskProps) {
       window.clearInterval(timer);
       last = null;
     };
+    // A479 (Lehre 401): Mit der Tabulatortaste meldet ein `<webview>` nur „focus“, und nur mit capture
+    const onSeat = (e: FocusEvent) => (e.target as Element | null)?.nodeType === 1 && isSeat(e.target as Element) && onBlur();
+    window.addEventListener('focus', onSeat, true);
     window.addEventListener('blur', onBlur);
     window.addEventListener('focus', onFocus);
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener('focus', onSeat, true);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('focus', onFocus);
     };
@@ -4917,6 +4922,11 @@ function DeskApp(props: DeskProps) {
           // V208 (F-37 Rest): Source mit Wahl „Außerhalb“ geht ohne Umweg außerhalb auf
           const own = sourceAt(ws, url);
           if (own?.open === 'out') return launch(url, own.title || hostOf(url), launcher.how);
+          // A479 (F-80, Entscheidung 11): online öffnen sich gesperrte Seiten aus der Library gleich in einem neuen Fenster
+          if (opensOutside(ws, url)) {
+            openOutside(url, 'window');
+            return sayLive(LAUNCHER_TEXT.opensSay(bookmarkOf(ws, url)?.title || hostOf(url), HOW_IN.window));
+          }
           // F-218 A9 (V92): schon in einem anderen Portal offen?
           if (!sameSourceOk(meta.id, url, () => (dispatch({ type: 'openBookmark', panel: meta.id, url }), rememberUrl(url)))) return;
           // F-21: als Tab öffnen; bei voller Tab-Leiste (F-26) nur Hinweis
@@ -6454,6 +6464,22 @@ function DeskApp(props: DeskProps) {
               >
                 {SYNC_TEXT.menu}
               </Item>
+              {/* A479 (F-80, Entscheidung 10): nur in der Desktop-App – dort bleiben Anmeldungen in fremden Seiten erhalten */}
+              {showsPages() && (
+                <Item icon="blocked" hint={WEB_PAGE_TEXT.signOutHint}
+                  onClick={() => {
+                    close();
+                    setAsk({
+                      text: WEB_PAGE_TEXT.signOutAsk,
+                      yes: WEB_PAGE_TEXT.signOut,
+                      back: 'button.tb-gear, .tb-gear button',
+                      run: () => void signOutPages().then((ok) => notify(ok ? WEB_PAGE_TEXT.signedOut : WEB_PAGE_TEXT.signOutFailed, 2000, false, undefined, document.querySelector('.tb-gear'))),
+                    });
+                  }}
+                >
+                  {WEB_PAGE_TEXT.signOut}
+                </Item>
+              )}
               {foot('data', 'exportDesks')}
             </>
                 );

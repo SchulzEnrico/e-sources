@@ -15019,3 +15019,9 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root:not([data-theme='dark'], [data-theme='light']) .toolbar .tb-sysbar > :is(:nth-child(2):nth-last-child(2)):is(.tb-bell, .tb-sync, .tb-gear):not(:hover, :active, :focus-visible, [aria-expanded='true'], [aria-pressed='true']), :root:not([data-theme='dark'], [data-theme='light']) .toolbar .tb-sysbar > :is(:nth-child(2):nth-last-child(2)) > :is(.tb-bell, .tb-sync, .tb-gear):not(:hover, :active, :focus-visible, [aria-expanded='true'], [aria-pressed='true']) { background-size: 300% 100% !important; background-position: 50% 0 !important; background-repeat: no-repeat !important; }
 :root:not([data-theme='dark'], [data-theme='light']) .toolbar .tb-sysbar > :is(:nth-child(3):nth-last-child(1)):is(.tb-bell, .tb-sync, .tb-gear):not(:hover, :active, :focus-visible, [aria-expanded='true'], [aria-pressed='true']), :root:not([data-theme='dark'], [data-theme='light']) .toolbar .tb-sysbar > :is(:nth-child(3):nth-last-child(1)) > :is(.tb-bell, .tb-sync, .tb-gear):not(:hover, :active, :focus-visible, [aria-expanded='true'], [aria-pressed='true']) { background-size: 300% 100% !important; background-position: 100% 0 !important; background-repeat: no-repeat !important; }
 @media (forced-colors: active) { .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar { border-color: ButtonText; } }
+
+/* A478 (Enrico 23.12. 07:03): Bei offener Bildschirmtastatur liegt jedes Fenster im sichtbaren Bereich darüber (keyboard.ts). */
+:root[data-kb] dialog[open]:modal { position: fixed; top: var(--vv-top) !important; bottom: auto !important; margin-block: 0 !important; max-height: var(--vv-h) !important; }
+:root[data-kb] dialog[open]:modal .fbq__foot { position: sticky; bottom: 0; z-index: 2; padding: 8px 0; background: inherit; }
+:root[data-kb] dialog[open]:modal .fbq__body { background: inherit; padding-bottom: 0; }
+:root[data-kb] dialog[open].fbq { scroll-padding-bottom: 110px; }

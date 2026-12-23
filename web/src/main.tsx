@@ -15,6 +15,7 @@ import { installDraftNet } from './components/draftNet';
 import { installKeyLayout } from './workspace/keyLayout';
 import { installCaretKeep } from './components/caretKeep';
 import { keepOffline } from './workspace/desktop';
+import { watchKeyboard } from './workspace/keyboard';
 
 // NF-04 (Doc V231): Sprache der Seite für Bildschirmleser und Silbentrennung (de-DE bzw. en-GB)
 document.documentElement.lang = uiLocale();
@@ -47,6 +48,7 @@ if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)
 startTrail();
 // A477 (F-80): Start ohne Internet in der Desktop-App
 keepOffline(import.meta.env.PROD);
+watchKeyboard(); // A478: Fenster bleiben am Handy über der Bildschirmtastatur
 const root = createRoot(document.getElementById('root')!);
 const renderApp = (sent?: string) =>
   root.render(

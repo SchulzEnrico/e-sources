@@ -1022,4 +1022,13 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 @media (hover: hover) { .pad__head .kbar > button:hover:not(:active) { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 18px rgba(var(--accent-rgb), 0.28); } }
 @media (forced-colors: active) { .kbar { border-color: ButtonText; } }
 .kbar > button:is(:hover, :focus-visible) { position: relative; z-index: 1; }
-
+/* A478 (Enrico 23.12. 07:03 „hinter der Tastatur versteckt … besser und intuitiver“): Bei offener Bildschirmtastatur liegt jedes Fenster
+   genau im sichtbaren Bereich darüber (keyboard.ts), Feld und Eintragen-Knopf sind immer da. */
+:root[data-kb] .sheet[open] { position: fixed; inset: var(--vv-top) 0 auto; display: flex; align-items: flex-end; height: var(--vv-h); max-height: none; margin: 0 auto; }
+:root[data-kb] .sheet .sheet__in { width: 100%; height: auto; max-height: calc(100% - env(safe-area-inset-top)); }
+:root[data-kb] .sheet--side .sheet__in, :root[data-kb] .sheet[data-place='Suchen'] .sheet__in { height: 100%; } /* Suche: Das Feld bleibt oben stehen, die Treffer kommen darunter */
+:root[data-kb] .sheet__body { padding-bottom: 14px; scroll-padding: 40px 0 16px; } :root[data-kb] .sheet__body:has([data-kb-go]) { scroll-padding-bottom: 88px; }
+:root[data-kb] .sheet__foot { padding-block: 8px; } :root[data-kb] .sheet .pad__title p { display: none; }
+:root[data-kb] .sheet [data-kb-go] { position: sticky; bottom: 0; z-index: 4; box-shadow: var(--main-lift), 0 0 0 100vmax var(--neu-bottom); clip-path: inset(-10px -20px -14px); } /* deckend wie die Fußleiste, nichts scheint darunter durch */
+:root[data-kb] :is(.totop, .runpill) { display: none; } :root[data-kb] .ttimer { bottom: calc(var(--kb-h) + 8px); }
+@media (min-width: 601px) { :root[data-kb] .sheet[open]:not(.sheet--side) { align-items: center; } :root[data-kb] .sheet--side[open] { margin-right: 0; } }

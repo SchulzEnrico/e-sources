@@ -9,12 +9,14 @@ import { startFresh } from './model/fresh';
 import { startPost } from './model/post';
 import { current } from './model/store';
 import { startSync } from './model/sync';
+import { watchKeyboard } from '../../src/workspace/keyboard';
 import { watchFocus } from './ui/focusKeep';
 import { watchWords } from './ui/wordFit';
 import './zen.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 watchWords(); // A442: Wörter werden nie zerteilt
+watchKeyboard(); // A478: Fenster und Eintragen-Knopf bleiben über der Bildschirmtastatur
 watchFocus(); // A433: der Fokus fällt nie auf `body`
 if (!askedGuest()) sweepOld(current().profiles.map((p) => p.id)); // A445: Reste gelöschter Profile aufräumen – vor dem Abgleich
 startSync(); // A356: Abgleich über das Gist, nur für verbundene Profile

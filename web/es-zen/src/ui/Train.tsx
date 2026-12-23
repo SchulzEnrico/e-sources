@@ -168,7 +168,7 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
             <div className="ex__head">
               <Grip id={e.id} name={e.name} index={i} count={shown.length} begin={sort.begin} onMove={move} />
               <span className="ex__nr" aria-hidden="true">{i + 1}</span>
-              <label className="field ex__name">Übung {i + 1}<input value={e.name} autoComplete="off" maxLength={80} onChange={(ev) => setEx(e.id, (x) => ({ ...x, name: ev.target.value || ' ' }))} /></label>
+              <label className="field ex__name">Übung {i + 1}<input className="exn" value={e.name} autoComplete="off" maxLength={80} onChange={(ev) => setEx(e.id, (x) => ({ ...x, name: ev.target.value || ' ' }))} /></label>
               <InfoButton name={e.name} id={e.id} open={info === e.id} has={!!e.how} onClick={() => setInfo(info === e.id ? '' : e.id)} />
               <button type="button" className="round ex__move" aria-label={`${e.name} nach oben`} title="Nach oben" aria-disabled={i === 0} onClick={() => i > 0 && moveBtn(e.id, i - 1)}><Icon name="chevronUp" size={18} /></button>
               <button type="button" className="round" aria-label={`${e.name} nach unten`} title="Nach unten" aria-disabled={i === shown.length - 1} onClick={() => i < shown.length - 1 && moveBtn(e.id, i + 1)}><Icon name="chevronDown" size={18} /></button>
@@ -197,7 +197,7 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
               {e.group && <AddGroup name={e.name} onAdd={(v) => setEx(e.id, (x) => (T.groupsOf(x).some((g) => g.toLowerCase() === v.toLowerCase()) ? x : T.toggleGroup(x, v)))} />}
               {(e.also?.length ?? 0) > 0 && <p className="hint hint--left">Gruppen: {T.groupsOf(e).join(', ')}. Die erste bestimmt den Platz, in den weiteren ist die Übung auch zu finden.</p>}
               {swapAt === e.id ? <form className="ex__swap" onSubmit={(ev) => { ev.preventDefault(); replace(e); }}>
-                <label className="field">Ersetzen durch<input autoFocus value={swapName} autoComplete="off" maxLength={80} placeholder="z. B. Ausfallschritt" onChange={(ev) => setSwapName(ev.target.value)} /></label>
+                <label className="field">Ersetzen durch<input autoFocus className="exn" value={swapName} autoComplete="off" maxLength={80} placeholder="z. B. Ausfallschritt" onChange={(ev) => setSwapName(ev.target.value)} /></label>
                 <button type="submit" className="btn" aria-disabled={!swapName.trim() || swapName.trim() === e.name}><Icon name="sync" size={18} /> Ersetzen</button> <button type="button" className="link" onClick={() => { setSwapAt(''); setSwapName(''); }}>Abbrechen</button>
                 <p className="hint hint--left">Die neue Übung steht an derselben Stelle, mit Zählart und Feldern. Die Werte der alten bleiben getrennt stehen, weil sie nicht vergleichbar sind.</p>
               </form> : <button type="button" className="link" onClick={() => { setSwapAt(e.id); setSwapName(''); }}>Übung ersetzen</button>}
@@ -208,13 +208,13 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
       </ol>
       {said && <p className="took" role="status"><Icon name="check" size={18} /> {said}</p>}
       {others.length > 0 && <fieldset className="chips ex__others" data-fb="Aus anderen Plänen"><legend>Aus anderen Plänen: antippen übernimmt die Übung mit Zählart und Feldern</legend>
-        {others.map((e) => <button key={e.id} type="button" className="chip" onClick={() => takeEx(e)}>{e.name}{e.group ? <small> · {e.group}</small> : null}</button>)}
+        {others.map((e) => <button key={e.id} type="button" className="chip" onClick={() => takeEx(e)}><span className="exn">{e.name}</span>{e.group ? <small> · {e.group}</small> : null}</button>)}
       </fieldset>}
       <form className="ex__add" onSubmit={(ev) => { ev.preventDefault(); addEx(); }}>
-        <label className="field">Neue Übung<input value={add} autoComplete="off" maxLength={80} placeholder="z. B. Kniebeuge" onChange={(ev) => setAdd(ev.target.value)} /></label>
+        <label className="field">Neue Übung<input className="exn" value={add} autoComplete="off" maxLength={80} placeholder="z. B. Kniebeuge" onChange={(ev) => setAdd(ev.target.value)} /></label>
         <button type="submit" className="btn" aria-disabled={!add.trim()}><Icon name="plus" size={18} /> Hinzufügen</button>
       </form>
-      {hidden.length > 0 && <details className="more" data-fb="Ausgeblendete Übungen"><summary>Ausgeblendet ({hidden.length})</summary><ul className="rows">{hidden.map((e) => <li key={e.id} className="row"><span className="row__what">{e.name}{e.swap?.by ? <small className="soft"> · am {T.dayLabel(e.swap.day)} ersetzt durch „{plan.ex.find((x) => x.id === e.swap!.by)?.name ?? 'eine andere Übung'}“</small> : null}</span><button type="button" className="btn" onClick={() => put(T.showExIn(plan, e.id))}>Wieder zeigen</button></li>)}</ul></details>}
+      {hidden.length > 0 && <details className="more" data-fb="Ausgeblendete Übungen"><summary>Ausgeblendet ({hidden.length})</summary><ul className="rows">{hidden.map((e) => <li key={e.id} className="row"><span className="row__what"><b className="exn">{e.name}</b>{e.swap?.by ? <small className="soft"> · am {T.dayLabel(e.swap.day)} ersetzt durch „{plan.ex.find((x) => x.id === e.swap!.by)?.name ?? 'eine andere Übung'}“</small> : null}</span><button type="button" className="btn" onClick={() => put(T.showExIn(plan, e.id))}>Wieder zeigen</button></li>)}</ul></details>}
       <button type="button" className="btn btn--wide" onClick={() => void shareOrDownload(new Blob([planFile(plan)], { type: 'application/json' }), `${PLAN_FILE}-${plan.name.replace(/[^\p{L}\d]+/gu, '-')}.json`)}><Icon name="export" size={18} /> Plan als Datei sichern</button>
       {!sure ? <button type="button" className="link link--wide" onClick={() => setSure(true)}>Plan löschen</button>
         : <p className="hint hint--left" role="alert">Plan „{plan.name}“ löschen? Eingetragene Trainings bleiben mit ihren Werten stehen. <button type="button" className="link" onClick={() => { edit(p.id, (y) => T.dropPlan(y, plan.id)); dropRun(p.id, plan.id); props.onBack(); }}>Ja, löschen</button> <button type="button" className="link" autoFocus onClick={() => setSure(false)}>Nein</button></p>}
@@ -460,7 +460,7 @@ export function TrainTimer(props: { name: string; seconds: number; onClose: () =
   const again = () => { rang.current = false; setSince(Date.now()); setNow(Date.now()); void ctx.current?.resume().catch(() => undefined); };
   return (
     <div className={over ? 'ttimer is-over' : 'ttimer'} role="group" aria-label={`Timer ${props.name}`} data-fb="Timer im Training">
-      <p className="ttimer__name">{props.name}</p>
+      <p className="ttimer__name exn">{props.name}</p>
       <p className="ttimer__time" aria-live={over ? 'assertive' : 'off'}>{over ? <><Icon name="bell" size={28} /> Zeit um</> : mmss(left)}</p>
       <div className="ttimer__do">
         {!over && <button type="button" className="btn" onClick={() => setSec((x) => x + 15)}>+15 s</button>}
@@ -504,7 +504,7 @@ export function PlanGrid(props: { profile: D.Profile; plan: string; days?: strin
         <thead><tr><th scope="col">Übung</th>{t.sessions.map((s) => <th key={s.id} scope="col">{props.onSession ? <button type="button" className="ttable__day ttable__dayopen" aria-label={`Training am ${T.dayLabel(s.day)} ändern`} title="Dieses Training ändern" onClick={() => props.onSession!(s)}>{T.dayLabel(s.day)}</button> : T.dayLabel(s.day)}</th>)}</tr></thead>
         <tbody>{t.rows.map((r, i) => (
           <Fragment key={r.ex}><tr className={r.off ? 'is-off' : undefined}>
-            <th scope="row">{(i === 0 || t.rows[i - 1]!.group !== r.group) && r.group && <span className="ex__group">{r.group}</span>}<button type="button" className="ttable__ex" aria-pressed={pick === r.ex} aria-expanded={pick === r.ex} onClick={() => setPick(pick === r.ex ? null : r.ex)}>{r.name}</button></th>
+            <th scope="row">{(i === 0 || t.rows[i - 1]!.group !== r.group) && r.group && <span className="ex__group">{r.group}</span>}<button type="button" className="ttable__ex exn" aria-pressed={pick === r.ex} aria-expanded={pick === r.ex} onClick={() => setPick(pick === r.ex ? null : r.ex)}>{r.name}</button></th>
             {r.cells.map((c, k) => <td key={k}>{c ? (c.count === 'ok' ? '✓' : T.doneText(c)) : ''}</td>)}
           </tr>
           {/* A395 (Enrico 16:02 „Das sollte dann direkt unter Übung aufgehen“): Kurve klappt unter der angetippten Übung auf, nicht am Ende der Tabelle */}
@@ -587,7 +587,7 @@ function TakePlan(props: { profile: D.Profile; today: string; onClose: () => voi
           <thead><tr><th scope="col">Übung</th><th scope="col">Gezählt in</th>{draft.days.map((d, k) => <th key={k} scope="col"><input type="date" className="ttable__day" aria-label={`Tag der Spalte ${k + 1}`} max={props.today} value={d} aria-invalid={!d || d > props.today || draft.days.indexOf(d) !== k} onChange={(ev) => setDraft({ ...draft, days: draft.days.map((x, m) => (m === k ? ev.target.value : x)) })} /></th>)}<th scope="col"><span className="sr-only">Weglassen</span></th></tr></thead>
           <tbody>{draft.ex.map((e, i) => headName && i === 0 ? null : (
             <tr key={i} className={drop.includes(i) ? 'is-off' : e.unsure ? 'is-check' : undefined}>
-              <th scope="row"><input aria-label={`Übung ${i + 1}`} value={e.name} maxLength={80} onChange={(ev) => setName_(i, ev.target.value)} />{e.unsure && <small className="soft">bitte prüfen: Werte nicht eindeutig</small>}{e.band && <small className="soft">Hilfsmittel: {e.band}</small>}{e.group && <small className="soft">Gruppe: {e.group}</small>}</th>
+              <th scope="row"><input className="exn" aria-label={`Übung ${i + 1}`} value={e.name} maxLength={80} onChange={(ev) => setName_(i, ev.target.value)} />{e.unsure && <small className="soft">bitte prüfen: Werte nicht eindeutig</small>}{e.band && <small className="soft">Hilfsmittel: {e.band}</small>}{e.group && <small className="soft">Gruppe: {e.group}</small>}</th>
               <td><select aria-label={`${e.name}: gezählt in`} value={e.count} onChange={(ev) => setCount(i, ev.target.value as T.Count)}>{T.COUNTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
               {draft.days.map((d, k) => { const put = (v: string) => setCells(cells.map((r, j) => (j === i ? r.map((c, m) => (m === k ? v : c)) : r))); const on = parsed[i]?.[k] === 'ok';
                 // A395 (Enrico 15:30 „Das Waden dehnen usw braucht einen Button, ob ich das gemacht habe, oder nicht“): Zählart „erledigt“ als Knopf statt „x“ im Textfeld

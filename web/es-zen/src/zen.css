@@ -983,6 +983,8 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 .today__ex { padding: 0; border: 0; margin-top: 18px; } .today__ex.is-shut { padding: 0; }
 .today__box { --box: #050507; --rim: rgba(255, 255, 255, 0.16); padding: 14px 14px 16px; border-radius: 20px; background: var(--box); border: 1px solid; border-color: transparent transparent var(--rim) transparent; box-shadow: inset 6px 7px 14px rgba(0, 0, 0, 0.95), inset -3px -3px 9px rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(255, 255, 255, 0.1); } [data-theme='light'] .today__box { --box: #d3d8e1; --rim: #fff; box-shadow: inset 6px 6px 12px rgba(100, 108, 132, 0.5), inset -4px -4px 9px rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(60, 64, 80, 0.14); }
 .today__ex { scroll-margin-top: 10px; } .today__box .today__wheels { grid-template-columns: repeat(auto-fill, minmax(min(100%, 124px), 1fr)); } .is-shut > .today__box { padding-block: 10px 12px; }
+/* A480 (Enrico 23.12. 08:24 „Das muss überall so sein, das braucht man für den Fokus“): Übungsnamen überall orange – jede Stelle trägt die Klasse `exn`. Doppelt genannt, damit Felder und Tabellen ihre Schriftfarbe nicht behalten */
+.exn.exn.exn { color: var(--train); } input.exn { font-weight: 600; } input.exn::placeholder { font-weight: 400; } .is-off .exn.exn.exn { color: inherit; }
 .today__name b { color: var(--train); font-size: 22px; line-height: 1.25; overflow-wrap: break-word; } .is-shut .today__name b { font-size: 19px; }
 .today__ex > .ex__group { margin: 22px 4px 8px; }
 .excurve { --accent-ink: var(--train); --c: var(--train); }

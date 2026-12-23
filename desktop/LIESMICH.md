@@ -2,19 +2,24 @@
 
 **Bauen und starten:** Doppelklick auf `E-Sources bauen und öffnen.command`. Die fertige App liegt danach in `build/`. Neu bauen ist nur nötig, wenn das Zahnrad-Menü von E-Sources eine neue Fassung der Desktop-App meldet; E-Sources selbst kommt immer aktuell aus dem Netz.
 
-**Speicher der App:** `~/Library/Application Support/E-Sources`. Er ist vom Browser getrennt und bleibt beim Neubau erhalten. Die Übernahme der Daten aus dem Browser ist Schritt 4.
+**Speicher der App:** `~/Library/Application Support/E-Sources`. Er ist vom Browser getrennt und bleibt beim Neubau erhalten. Sicherungen liegen in „Dokumente/E-Sources Sicherungen“.
 
 | Datei | Inhalt |
 | --- | --- |
 | `e-sources/main.js` | Schritt 2: Fenster, Menüleiste, Rechte, was in der App und was im Browser öffnet. Schritt 3: Regeln für fremde Seiten (`fremdeSeite`), „Überall abmelden“ |
-| `e-sources/preload.js` | die feste Liste der Zugriffe: Fassung, neuer Tab aus einer fremden Seite, „Überall abmelden“ |
+| `e-sources/preload.js` | die feste Liste der Zugriffe: Fassung, neuer Tab aus einer fremden Seite, „Überall abmelden“, tägliche Sicherung |
 | `e-sources/offline.html` | Seite für den allerersten Start ohne Internet |
 | `e-sources/package.json` | Fassung der App. Bei jeder Änderung in diesem Ordner erhöhen, zusammen mit `DESKTOP_VERSION` in `web/src/workspace/desktop.ts` |
 | `pruefen/app.mjs` | Prüfung unter Linux: in `web/` `npx vite build`, hier `LANGUAGE=de xvfb-run -a node pruefen/app.mjs <Ordner für Bilder>` |
 | `pruefen/portale.mjs` | Prüfung der fremden Seiten im Portal, Aufruf ebenso: `LANGUAGE=de xvfb-run -a -s "-screen 0 1500x920x24" node pruefen/portale.mjs <Ordner für Bilder>` |
+| `pruefen/sicherung.mjs` | Prüfung von „Alles sichern“, täglicher Sicherung und Laden mit zwei getrennten Speichern, Aufruf ebenso |
 | `protokoll/` (nur lokal) | Ablauf des Bauens und Ergebnis der Probe |
 
 Den Start ohne Internet macht der Dienst `sw.js` möglich (`web/vite.config.ts`), eingerichtet von `keepOffline()` in `web/src/workspace/desktop.ts`, nur in der App.
+
+## Schritt 4: Daten (A480)
+
+Der Inhalt einer Sicherung entsteht in `web/src/workspace/fullBackup.ts`, dieselbe Datei wie „Alles sichern“ im Browser. `dailyBackup.ts` gibt sie in Stücken an die App (`sicherungBeginnen`, `sicherungTeil`, `sicherungFertig`), ab Fassung 1.2.0. Die App schreibt zuerst in `.wird-geschrieben` und benennt erst am Ende um. Danach bleiben die letzten 14 mit dem Namen `E-Sources JJJJ-MM-TT hh-mm.zip`, alles andere im Ordner bleibt unberührt.
 
 ## Schritt 3: fremde Seiten im Portal (A479)
 

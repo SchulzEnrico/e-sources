@@ -743,7 +743,7 @@ export const WELCOME_TEXT = {
   applied: (t: string) => `Begrüßung übernommen: „${t}“`,
   unchanged: (t: string) => `Begrüßung ist schon gespeichert: „${t}“`,
   pending: 'Noch nicht übernommen – „Übernehmen“ oder „Fertig“ speichert die Wahl.',
-  local: 'Dein Profil bleibt nur hier in diesem Browser gespeichert – kein Konto, nichts geht an einen Server.',
+  local: 'Dein Profil bleibt nur auf diesem Gerät gespeichert – kein Konto, nichts geht an einen Server.',
   invite: 'Leg dir ein Profil an – Name und Begrüßung –, dann begrüßt dich E-Sources persönlich. Gespeichert wird nur auf diesem Gerät.',
   /** V239: Schließen-Knopf (vorher fest in der Komponente). */
   closeEsc: 'Schließen (Esc)',
@@ -1470,6 +1470,31 @@ export const TRANSFER_TEXT = {
   saved: (name: string) => `Als ${name} gespeichert. Auf dem anderen Gerät: Einstellungen (Zahnrad) › „Aus Datei laden …“.`,
   noShare: (name: string) =>
     `Dieser Browser kann nicht direkt an ein anderes Gerät senden – darum als ${name} gespeichert. Schick die Datei z. B. per AirDrop, Mail oder über einen gemeinsamen Ordner und wähle auf dem anderen Gerät Einstellungen (Zahnrad) › „Aus Datei laden …“.`,
+};
+
+/** A480 (F-80, Schritt 4): „Alles sichern“ und die tägliche Sicherung der Desktop-App */
+const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+export const FULL_BACKUP_TEXT = {
+  save: 'Alles sichern',
+  saveHint: 'Eine Datei mit Arbeitsfläche, Bildern, Dokumenten, Ton, Handschrift und Einstellungen. Für den Umzug in die Desktop-App',
+  working: 'Sichert …',
+  saved: (name: string) => `Gesichert: ${name}`,
+  failed: (why: string) => `Sichern hat nicht geklappt: ${why}`,
+  counts: (c: { notes: number; sources: number; files: { Bilder: number; Dokumente: number; Ton: number; Handschrift: number } }) =>
+    [many(c.notes, 'Notiz', 'Notizen'), many(c.sources, 'Source', 'Sources'), many(c.files.Bilder, 'Bild', 'Bilder'), many(c.files.Dokumente, 'Dokument', 'Dokumente'), many(c.files.Ton, 'Tonaufnahme', 'Tonaufnahmen'), many(c.files.Handschrift, 'Handschrift', 'Handschriften')].join(', '),
+  ask: (device: string, when: string, counts: string) => `Sicherung von „${device}“ vom ${when} laden? Darin sind ${counts}. Sie ersetzt die Arbeitsfläche und die Einstellungen auf diesem Gerät. Nicht enthalten sind ES-zen und der Schlüssel für den Abgleich.`,
+  yes: 'Laden',
+  loading: 'Prüft die Sicherung …',
+  loadFailed: (why: string) => `Laden hat nicht geklappt: ${why}`,
+  daily: 'Tägliche Sicherung',
+  dailyLast: (when: string, size: string) => `Zuletzt ${when}, ${size}. Klick öffnet den Ordner`,
+  dailyNone: 'Noch keine. Die erste entsteht von selbst, sobald es etwas zu sichern gibt',
+  dailyError: (why: string) => `Hat nicht geklappt: ${why}. Klick versucht es noch einmal`,
+  broken: 'Die Datei ist beschädigt oder unvollständig. Hier ist nichts geändert.',
+  notOurs: 'Das ist keine Sicherung von E-Sources.',
+  newer: 'Die Sicherung stammt aus einer neueren Fassung. Bitte E-Sources neu laden.',
+  full: 'Der Speicher reicht nicht aus.',
+  tooBig: 'Mehr als 4 GB passen nicht in eine Sicherung.',
 };
 
 /** F-240 (V169): Auswahl, was mitgeht – Fenster am Zeichen „Auf anderes Gerät …“ und bei „Als Datei speichern …“. */

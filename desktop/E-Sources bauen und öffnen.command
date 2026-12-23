@@ -52,6 +52,7 @@ setze CFBundleIconFile symbol.icns
 setze CFBundleShortVersionString "$FASSUNG"
 setze CFBundleVersion "$FASSUNG"
 setze NSMicrophoneUsageDescription "E-Sources nimmt Sprachnotizen auf, wenn du das Mikrofon einschaltest."
+setze NSDocumentsFolderUsageDescription "E-Sources legt jeden Tag eine Sicherung in „Dokumente/E-Sources Sicherungen“ ab."
 setze NSCameraUsageDescription "ES-zen liest Barcodes und Fotos, wenn du die Kamera einschaltest."
 
 echo "3 von 3: App für diesen Mac unterschreiben …"

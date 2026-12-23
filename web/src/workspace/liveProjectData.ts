@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A479", day: "2026-12-23" };
+export const LIVE_STAND = { chat: "A480", day: "2026-12-23" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -144,7 +144,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-71", "title": "Zusätzlich Anmeldung über GitHub, Apple und Google.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-72", "title": "Passwort zurücksetzen, Konto löschen, eigene Daten exportieren.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-73", "title": "Jeder Nutzer sieht nur seine eigenen Sources und Layouts", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 5, "day": "2026-11-20", "base": true},
+  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 7, "day": "2026-11-20", "base": true},
   {"f": "F-81", "title": "Mit Konto werden Library, Layouts und Darstellung zwischen allen Geräten abgeglichen, soba", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-82", "title": "Änderungen an verschiedenen Geräten werden pro Eintrag zusammengeführt; bei echtem Konflik", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-83", "title": "Die Synchronisierung lässt sich abschalten (rein lokale Nutzung ohne Konto).", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -181,7 +181,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-267", "title": "Startklar für die Testphase ab 07.12.2026", "state": "part", "group": "Fokus und Timer", "chats": 17, "day": "2026-12-07", "base": false},
   {"f": "F-268", "title": "Notizen verknüpfen (Recherche) – Entscheidung Doc V282 (https://claude.ai/artifact/C8L3kQn", "state": "done", "group": "Fokus und Timer", "chats": 10, "day": "2026-12-05", "base": false},
   {"f": "F-277", "title": "**Unterlisten in Notizen** (Enrico 07.12.2026 11:52, Chat V332", "state": "done", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-07", "base": false},
-  {"f": "F-278", "title": "**Abgleich auf mehreren Geräten – Zusammenführen statt Ersetzen** (Enrico 07.12.2026 12:59", "state": "part", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-07", "base": false},
+  {"f": "F-278", "title": "**Abgleich auf mehreren Geräten – Zusammenführen statt Ersetzen** (Enrico 07.12.2026 12:59", "state": "part", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-07", "base": false},
   {"f": "F-279", "title": "**Kundenfeedback im CRM** (Präsentation Weiterbildung Key Account Manager, 17.12.2026)", "state": "part", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-17", "base": false},
   {"f": "F-280", "title": "**Präsentationsfassung – abgespeckt, eigene Kopie** (für F-279, 17.12.2026)", "state": "part", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-17", "base": false},
   {"f": "F-282", "title": "\\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "state": "part", "group": "Fokus und Timer", "chats": 113, "day": "2026-12-16", "base": false},
@@ -231,7 +231,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-216", "title": "Umschalt-Rad", "state": "part", "group": "Notizen und Ansichten", "chats": 6, "day": "2026-11-25", "base": false},
   {"f": "F-217", "title": "Touren prüfen", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-218", "title": "Weitere Regeln im Cockpit „Regeln“", "state": "done", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
-  {"f": "F-219", "title": "Desk-Oberfläche im Design der Notizen", "state": "done", "group": "Notizen und Ansichten", "chats": 6, "day": "2026-11-25", "base": false},
+  {"f": "F-219", "title": "Desk-Oberfläche im Design der Notizen", "state": "done", "group": "Notizen und Ansichten", "chats": 8, "day": "2026-11-25", "base": false},
   {"f": "F-220", "title": "Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-25", "base": false},
   {"f": "F-221", "title": "Feedback-Funktion", "state": "done", "group": "Notizen und Ansichten", "chats": 6, "day": "2026-11-25", "base": false},
   {"f": "F-222", "title": "Nutzwertanalyse als Werkzeug", "state": "done", "group": "Notizen und Ansichten", "chats": 9, "day": "2026-11-25", "base": false},
@@ -279,7 +279,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 23, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-216"], "title": "F-216 Umschalt-Rad", "why": "Damit jeder Umschalter gleich funktioniert, entstand das Umschalt-Rad – ein Bedienelement für alle Modi.", "hours": 12, "done": 0},
   {"no": 24, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-217"], "title": "F-217 Touren prüfen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 25, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-218"], "title": "F-218 Weitere Regeln im Cockpit „Regeln“", "why": "Wiederkehrende Handgriffe sollte die Anwendung selbst erledigen: Regeln im Cockpit.", "hours": 18, "done": 1},
-  {"no": 26, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-219"], "title": "F-219 Desk-Oberfläche im Design der Notizen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 12, "done": 1},
+  {"no": 26, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-219"], "title": "F-219 Desk-Oberfläche im Design der Notizen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 1},
   {"no": 27, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-220"], "title": "F-220 Umschalt-Räder nach Nutzung ordnen, fest anheften und belegen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 28, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-221"], "title": "F-221 Feedback-Funktion", "why": "Wer E-Sources nutzt, sollte direkt aus der Anwendung Rückmeldung geben können.", "hours": 12, "done": 1},
   {"no": 29, "day": "2026-11-25", "group": "Notizen und Ansichten", "fs": ["F-222"], "title": "F-222 Nutzwertanalyse als Werkzeug", "why": "Entscheidungen sollten nachvollziehbar werden – mit der Nutzwertanalyse aus dem Projektmanagement.", "hours": 18, "done": 1},
@@ -308,7 +308,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 52, "day": "2026-12-01", "group": "Fokus und Timer", "fs": ["F-253", "F-254", "F-255", "F-256", "F-257", "F-258", "F-259", "F-260", "F-261", "F-262", "F-263", "F-265", "F-266", "F-264"], "title": "Fokus und Timer: 14 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 72, "done": 13},
   {"no": 53, "day": "2026-12-01", "group": "Toolbox und Integrationen", "fs": ["F-116"], "title": "F-116 Drei Ebenen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 22, "done": 1},
   {"no": 54, "day": "2026-12-05", "group": "Fokus und Timer", "fs": ["F-268", "F-269"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 24, "done": 2},
-  {"no": 55, "day": "2026-12-07", "group": "Fokus und Timer", "fs": ["F-267", "F-277", "F-278"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 40, "done": 1},
+  {"no": 55, "day": "2026-12-07", "group": "Fokus und Timer", "fs": ["F-267", "F-277", "F-278"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 42, "done": 1},
   {"no": 56, "day": "2026-12-16", "group": "Fokus und Timer", "fs": ["F-282"], "title": "F-282 \\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 226, "done": 0},
   {"no": 57, "day": "2026-12-17", "group": "Fokus und Timer", "fs": ["F-279", "F-280"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 0},
   {"no": 58, "day": "2026-12-22", "group": "Layouts", "fs": ["F-200"], "title": "F-200 Entwickler-Modus je Portal", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 38, "done": 1},

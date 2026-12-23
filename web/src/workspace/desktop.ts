@@ -4,7 +4,7 @@
  */
 
 /** Fassung der App-Hülle, die zu diesem Stand gehört. Muss zu desktop/e-sources/package.json passen (a477.test.ts). */
-export const DESKTOP_VERSION = '1.1.0';
+export const DESKTOP_VERSION = '1.2.0';
 
 type EsApp = { fassung?: string };
 

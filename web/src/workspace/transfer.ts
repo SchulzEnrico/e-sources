@@ -96,6 +96,8 @@ export function needsConfirm(meta: SyncMeta, fileSavedAt: string): boolean {
 
 /** Grobe Gerätebezeichnung aus der Browserkennung. */
 export function deviceLabel(ua: string, touch: boolean): string {
+  // A480: App und Browser auf demselben Mac sind beim Abgleich zwei Geräte
+  if (/Electron\//.test(ua)) return /Macintosh/.test(ua) ? 'Mac (Desktop-App)' : 'Desktop-App';
   if (/iPhone/.test(ua)) return 'iPhone';
   if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touch)) return 'iPad';
   if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android-Handy' : 'Android-Tablet';

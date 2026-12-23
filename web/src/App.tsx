@@ -51,6 +51,8 @@ import type { Bookmark, PanelMeta, Slot } from './workspace/types';
 import { loadSyncMeta, mayStore, saveSyncMeta, storeImported, takePruefNew } from './workspace/storage';
 import { PRUEFLISTE_VIEW } from './workspace/pruefliste';
 import { backupDue } from './workspace/backupDue';
+import { fullBackupFile, looksLikeBackup, openFullBackup } from './workspace/fullBackup';
+import { backUpNow, canDaily, showBackups, useDaily, watchDaily, worthSaving } from './workspace/dailyBackup';
 import { FILE_NAME, deviceLabel, needsConfirm, readTransferFile, toTransferFile, transferFileName } from './workspace/transfer';
 import { type Selection, mergeParts } from './workspace/transferParts';
 import { TransferPick } from './components/TransferPick';
@@ -124,7 +126,7 @@ import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './work
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
-import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
+import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
 import { browserOf, currentUa, modKey } from './workspace/browser';
@@ -5445,10 +5447,55 @@ function DeskApp(props: DeskProps) {
     input.value = '';
     if (chosen) loadSlotText(await chosen.text());
   };
+  // A480 (F-80, Schritt 4): „Alles sichern“ und eine solche Datei laden
+  const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+  const saveFull = async () => {
+    notify(FULL_BACKUP_TEXT.working, 2000, false, undefined, gearBtn());
+    try {
+      const { file } = await fullBackupFile(ws, device());
+      download(file);
+      notify(FULL_BACKUP_TEXT.saved(file.name), 2000, false, undefined, gearBtn());
+    } catch (e) {
+      setNotice(FULL_BACKUP_TEXT.failed(why(e)));
+    }
+  };
+  const loadFull = async (file: File) => {
+    notify(FULL_BACKUP_TEXT.loading, 2000, false, undefined, gearBtn());
+    try {
+      const b = await openFullBackup(file);
+      const when = new Date(b.info.savedAt).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
+      setAsk({
+        text: FULL_BACKUP_TEXT.ask(b.info.device, when, FULL_BACKUP_TEXT.counts(b.counts)),
+        yes: FULL_BACKUP_TEXT.yes,
+        back: 'button.tb-gear, .tb-gear button',
+        run: () =>
+          void (async () => {
+            try {
+              // In der App liegt der bisherige Stand vorher als Sicherung im Ordner; geht das nicht, wird auch nichts ersetzt
+              if (canDaily() && worthSaving(ws, loadSyncMeta().changedAt) && !(await backUpNow(ws, device()))) throw new Error(FULL_BACKUP_TEXT.daily);
+              await b.restore();
+              dispatch({ type: 'replace', ws: b.workspace.workspace });
+              // Einstellungen liest E-Sources beim Start
+              window.setTimeout(() => window.location.reload(), 300);
+            } catch (e) {
+              setNotice(FULL_BACKUP_TEXT.loadFailed(why(e)));
+            }
+          })(),
+      });
+    } catch (e) {
+      setNotice(FULL_BACKUP_TEXT.loadFailed(why(e)));
+    }
+  };
+  const daily = useDaily();
+  const dailyNow = useRef({ ws, device: '', changedAt: 0 });
+  dailyNow.current = { ws, device: device(), changedAt: 0 };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => (win || !mayStore() ? undefined : watchDaily(() => ({ ...dailyNow.current, changedAt: loadSyncMeta().changedAt }))), []);
   const importWorkspace = async (input: HTMLInputElement) => {
     const chosen = input.files?.[0];
     input.value = ''; // dieselbe Datei darf später noch einmal gewählt werden
     if (!chosen) return;
+    if (await looksLikeBackup(chosen).catch(() => false)) return loadFull(chosen);
     const raw = await chosen.text();
     // F-158: Slot-Datei hier gewählt → als neuen Slot laden statt Fehlermeldung
     if (isSlotFile(raw)) return loadSlotText(raw);
@@ -6062,7 +6109,7 @@ function DeskApp(props: DeskProps) {
         <FocusTimer ws={ws} dispatch={dispatch} />
         {/* V187 (S): Stechuhr – Kommen, Pause, Gehen (Alt/⌥+U), nur auf diesem Gerät */}
         <ClockButton ws={wsShown} dispatch={dispatch} />
-        <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importWorkspace(e.currentTarget)} />
+        <input ref={importRef} type="file" accept="application/json,.json,application/zip,.zip" hidden onChange={(e) => void importWorkspace(e.currentTarget)} />
         <input ref={slotImportRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => void importSlotFile(e.currentTarget)} />
         <input ref={bookmarkFileRef} type="file" accept="text/html,.html,.htm" hidden aria-label={TOPBAR_TEXT.bookmarkFile} onChange={(e) => void chooseBookmarkFile(e.currentTarget)} />
         {swapFrom && <span className="hint">{TOPBAR_TEXT.swapHint}</span>}
@@ -6082,6 +6129,17 @@ function DeskApp(props: DeskProps) {
           {/* V271: ohne Abgleich – Erinnerung an eine Sicherung (Daten liegen sonst nur in diesem Browser) */}
           {(() => {
             if (!mayStore() || PROBE) return null;
+            // A480: Die Desktop-App sichert selbst; das Zeichen kommt dort nur, wenn das nicht geklappt hat
+            if (canDaily()) {
+              if (!daily.error) return null;
+              const text = `${FULL_BACKUP_TEXT.daily}: ${FULL_BACKUP_TEXT.dailyError(daily.error)}`;
+              return (
+                <button type="button" className="tb-sync tb-backup is-error" onClick={() => void backUpNow(ws, device())} title={text} aria-label={text}>
+                  <Icon name="transfer" size={15} />
+                  <span className="tb-sync__dot" aria-hidden="true">!</span>
+                </button>
+              );
+            }
             const m = loadSyncMeta();
             const due = backupDue(m, Date.now(), gist.status !== 'off');
             if (due === null) return null;
@@ -6439,6 +6497,16 @@ function DeskApp(props: DeskProps) {
               >
                 {TRANSFER_TEXT.save}
               </Item>
+              {/* A480 (F-80, Schritt 4): alles in einer Datei; in der App dazu Stand und Ordner der täglichen Sicherung */}
+              <Item icon="transfer" hint={FULL_BACKUP_TEXT.saveHint} onClick={() => (close(), void saveFull())}>{FULL_BACKUP_TEXT.save}</Item>
+              {canDaily() && (
+                <Item icon="catFolder"
+                  hint={daily.error ? FULL_BACKUP_TEXT.dailyError(daily.error) : daily.last ? FULL_BACKUP_TEXT.dailyLast(new Date(daily.last.zeit).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' }), Dc.sizeText(daily.last.groesse)) : FULL_BACKUP_TEXT.dailyNone}
+                  onClick={() => (close(), void (daily.error ? backUpNow(ws, device()) : showBackups()))}
+                >
+                  {FULL_BACKUP_TEXT.daily}
+                </Item>
+              )}
               <Item icon="import" title={TRANSFER_TEXT.loadTitle}
                 onClick={() => {
                   importRef.current?.click();

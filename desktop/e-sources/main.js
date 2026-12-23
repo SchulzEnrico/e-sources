@@ -8,6 +8,7 @@
  */
 const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, shell } = require('electron');
 const fs = require('node:fs');
+const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -184,6 +185,58 @@ ipcMain.handle('abmelden', async (e) => {
   await g.cookies.flushStore();
   return true;
 });
+
+/* ---------- Tägliche Sicherung (A480, Schritt 4, Entscheidungen 3 und 4) ----------
+ * Die Oberfläche liefert nur den Inhalt. Ordner und Name stehen hier fest, gelöscht werden allein eigene Dateien. */
+const SICHERUNGEN = path.join(TEST ? TEST.speicher : app.getPath('documents'), 'E-Sources Sicherungen');
+const BEHALTEN = 14;
+const EIGENE = /^E-Sources \d{4}-\d{2}-\d{2} \d{2}-\d{2}\.zip$/;
+async function sicherungen() {
+  const namen = (await fsp.readdir(SICHERUNGEN).catch((e) => { if (e.code === 'ENOENT') return []; throw e; })).filter((n) => EIGENE.test(n));
+  // Der Zeitpunkt steht im Namen: iCloud und Kopieren verstellen das Änderungsdatum der Datei
+  const zeit = (n) => { const [j, mo, t, h, mi] = n.match(/\d+/g).map(Number); return new Date(j, mo - 1, t, h, mi).getTime(); };
+  const alle = await Promise.all(namen.map(async (name) => ({ name, groesse: (await fsp.stat(path.join(SICHERUNGEN, name))).size, zeit: zeit(name) })));
+  return alle.sort((a, b) => b.name.localeCompare(a.name)); // neueste zuerst, der Name trägt das Datum
+}
+let laeuft = null; // { id, datei, griff }
+let zaehler = 0;
+async function verwerfen() {
+  const l = laeuft;
+  laeuft = null;
+  if (!l) return;
+  await l.griff.close().catch(() => {});
+  await fsp.rm(l.datei, { force: true }).catch(() => {});
+}
+const nurWir = (f) => (e, ...a) => { if (!vonUns(e)) throw new Error('nicht erlaubt'); return f(...a); };
+const meine = (id) => { if (!laeuft || laeuft.id !== id) throw new Error('keine laufende Sicherung'); return laeuft; };
+ipcMain.handle('sicherungen', nurWir(sicherungen));
+ipcMain.handle('sicherung-beginnen', nurWir(async () => {
+  await verwerfen(); // Rest einer abgebrochenen Sicherung, zum Beispiel nach dem Neuladen
+  await fsp.mkdir(SICHERUNGEN, { recursive: true });
+  const datei = path.join(SICHERUNGEN, '.wird-geschrieben');
+  laeuft = { id: ++zaehler, datei, griff: await fsp.open(datei, 'w') };
+  return laeuft.id;
+}));
+ipcMain.handle('sicherung-teil', nurWir(async (id, teil) => { await meine(id).griff.writeFile(teil); return true; }));
+ipcMain.handle('sicherung-abbrechen', nurWir(async (id) => { if (laeuft?.id === id) await verwerfen(); }));
+ipcMain.handle('sicherung-fertig', nurWir(async (id) => {
+  const l = meine(id);
+  await l.griff.sync();
+  await l.griff.close();
+  laeuft = null;
+  const d = new Date();
+  const z = (n) => String(n).padStart(2, '0');
+  const name = `E-Sources ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}-${z(d.getMinutes())}.zip`;
+  await fsp.rename(l.datei, path.join(SICHERUNGEN, name)); // erst jetzt sichtbar: nie eine halbe Datei
+  const alle = await sicherungen();
+  // Aufgeräumt wird erst nach einer gelungenen Sicherung. Scheitert das Löschen, ist die neue trotzdem da.
+  for (const alt of alle.slice(BEHALTEN)) await fsp.rm(path.join(SICHERUNGEN, alt.name), { force: true }).catch(() => {});
+  return alle.find((x) => x.name === name);
+}));
+ipcMain.handle('sicherungen-zeigen', nurWir(async () => {
+  await fsp.mkdir(SICHERUNGEN, { recursive: true });
+  return TEST ? true : (await shell.openPath(SICHERUNGEN)) === '';
+}));
 
 function menueleiste() {
   return Menu.buildFromTemplate([

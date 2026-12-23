@@ -72,13 +72,13 @@ await s.bild('app-1-offline.png');
 await an();
 await s.js(`document.getElementById('neu').click()`);
 pruefe('„Erneut versuchen“ öffnet E-Sources', await da(s));
-pruefe('Zugriffe: nur die feste Liste', (await s.js(`JSON.stringify(Object.keys(window.esApp).sort()) + typeof require + typeof process`)) === '["abmelden","beiNeuemTab","fassung"]undefinedundefined');
+pruefe('Zugriffe: nur die feste Liste', (await s.js(`JSON.stringify(Object.keys(window.esApp).sort()) + typeof require + typeof process`)) === '["abmelden","beiNeuemTab","fassung","sicherungAbbrechen","sicherungBeginnen","sicherungFertig","sicherungTeil","sicherungen","sicherungenZeigen"]undefinedundefined');
 await s.bild('app-2-online.png');
 
 /* 2 · Menü nennt die Fassung der App */
 await s.js(`document.querySelector('[aria-label="Begrüßung schließen"]')?.click(); 1`); await warte(500);
 await s.js(`document.querySelector('button.tb-gear, .tb-gear button').click()`, true); await warte(500); await s.bild('app-2b-menue.png');
-pruefe('Zahnrad-Menü nennt die Desktop-App', await bis(() => s.js(`document.body.innerText.includes('Desktop-App, Fassung 1.1.0')`), 4000));
+pruefe('Zahnrad-Menü nennt die Desktop-App', await bis(() => s.js(`document.body.innerText.includes('Desktop-App, Fassung 1.2.0')`), 4000));
 
 /* 3 · Fenster und Links */
 await s.js(`window.open('https://example.org/a', '_blank', 'noopener'); window.open('mailto:x@example.org'); window.open('javascript:1'); window.open('file:///etc/passwd'); 1`, true);

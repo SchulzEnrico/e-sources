@@ -9,6 +9,7 @@ import { GistError, conflictShrinks, onlyHere, fetchRemote, fetchVersion, loadGi
 import { mergeWorkspaces } from './merge';
 import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, reseedPruefliste, storeImported } from './storage';
 import { deviceLabel } from './transfer';
+import { asGuest } from './guestMode';
 import type { Workspace } from './types';
 import type { Action } from './useWorkspace';
 import * as Wt from './watch';
@@ -238,7 +239,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
     };
     // nur ein Fenster zugleich (Web Locks; ohne sie läuft es trotzdem)
     const locked = (force?: Force) =>
-      navigator.locks?.request ? navigator.locks.request('esource-gist', { ifAvailable: true }, (l) => (l ? run(force) : undefined)).then(() => undefined) : run(force);
+      !asGuest() && 'locks' in navigator ? navigator.locks.request('esource-gist', { ifAvailable: true }, (l) => (l ? run(force) : undefined)).then(() => undefined) : run(force);
     runner = locked;
     let last = 0;
     const back = () => {

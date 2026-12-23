@@ -6,6 +6,8 @@
  * Löschen: Tinte geht mit ihrer Notiz in den Papierkorb (Rückgängig behält den Verweis). Endgültig weg ist sie beim
  * nächsten Start, wenn keine Notiz bzw. Unterschrift mehr auf sie zeigt und sie älter als ein Tag ist.
  */
+import { asGuest } from './guestMode';
+import { GUEST_TEXT } from './terms';
 import type { InkStroke } from './ink';
 import { parseStrokes } from './ink';
 
@@ -26,7 +28,7 @@ let opening: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
   if (opening) return opening;
   opening = new Promise<IDBDatabase>((ok, fail) => {
-    if (typeof indexedDB === 'undefined') return fail(new Error('IndexedDB fehlt'));
+    if (typeof indexedDB === 'undefined') return fail(new Error(asGuest() ? GUEST_TEXT.storeOff : 'IndexedDB fehlt'));
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' });

@@ -3,6 +3,8 @@
  * `esource.docs`), getrennt von der Arbeitsfläche. `Workspace.docs` kennt nur den Verweis (Id = Schlüssel hier).
  * Muster wie `audioStore.ts`. Ohne IndexedDB (z. B. privater Modus mancher Browser) gibt es eine Meldung am Ort.
  */
+import { asGuest } from './guestMode';
+import { GUEST_TEXT } from './terms';
 
 const DB = 'esource.docs';
 const STORE = 'files';
@@ -22,7 +24,7 @@ let opening: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
   if (opening) return opening;
   opening = new Promise<IDBDatabase>((ok, fail) => {
-    if (typeof indexedDB === 'undefined') return fail(new Error('IndexedDB fehlt'));
+    if (typeof indexedDB === 'undefined') return fail(new Error(asGuest() ? GUEST_TEXT.storeOff : 'IndexedDB fehlt'));
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' });

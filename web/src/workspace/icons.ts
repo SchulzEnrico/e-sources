@@ -292,7 +292,7 @@ export const HELP_ICON: Record<string, IconName> = {
   design: 'design', contentWidth: 'ruler', colorRules: 'category', rules: 'rules', colors: 'colors',
   adjust: 'adjust', focusRule: 'sliders', restore: 'restore', closed: 'closed', layouts: 'layouts', cases: 'layouts', limits: 'maximize',
   nextTab: 'next', nextPortal: 'next', distribute: 'distribute', swap: 'swap', rename: 'rename', stackDelete: 'remove', ruler: 'ruler', colorPicker: 'pipette', pause: 'pause', zoom: 'zoom', autoReload: 'reload', sourceMap: 'source', stackEq: 'stack', webSearch: 'search', sendTo: 'send',
-  importBookmarks: 'import', sortHelp: 'sort', exportBookmarks: 'export', profile: 'profile', reload: 'reload', exportDesks: 'send', loadDesks: 'import', syncDesks: 'sync', saveSlot: 'transfer', loadSlot: 'import',
+  guestMode: 'catLock', importBookmarks: 'import', sortHelp: 'sort', exportBookmarks: 'export', profile: 'profile', reload: 'reload', exportDesks: 'send', loadDesks: 'import', syncDesks: 'sync', saveSlot: 'transfer', loadSlot: 'import',
 };
 
 /** F-183 Stufe 2: Zeichen zur Wahl für Kategorien, in dieser Reihenfolge im Dialog „Farben“. */

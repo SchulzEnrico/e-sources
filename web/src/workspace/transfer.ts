@@ -3,6 +3,7 @@ import { parseWorkspace, type SyncMeta } from './storage';
 import type { Workspace } from './types';
 import { PARTS, type PartId, type Selection, isAll, partialWorkspace } from './transferParts';
 import { FIXED_TEXT } from './terms';
+import { asGuest } from './guestMode';
 
 /**
  * F-121: Abgleich zwischen Geräten per JSON-Datei, bis der Server (F-81) kommt.
@@ -96,6 +97,10 @@ export function needsConfirm(meta: SyncMeta, fileSavedAt: string): boolean {
 
 /** Grobe Gerätebezeichnung aus der Browserkennung. */
 export function deviceLabel(ua: string, touch: boolean): string {
+  // A482 (F-285): im Abgleich erkennbar, dass ein fremder Rechner gesendet hat
+  return asGuest() ? `${deviceKind(ua, touch)} (Gast)` : deviceKind(ua, touch);
+}
+function deviceKind(ua: string, touch: boolean): string {
   // A480: App und Browser auf demselben Mac sind beim Abgleich zwei Geräte
   if (/Electron\//.test(ua)) return /Macintosh/.test(ua) ? 'Mac (Desktop-App)' : 'Desktop-App';
   if (/iPhone/.test(ua)) return 'iPhone';

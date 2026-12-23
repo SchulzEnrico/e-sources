@@ -4,6 +4,8 @@
  * `![Beschreibung](es-img:<Schlüssel>)` (noteDoc.ts). Beim Anhängen wird auf 1600 px lange Kante verkleinert (B3).
  * Bilder ohne Notiz (auch nicht im Entwurf) fallen beim Start weg, wenn älter als ein Tag (wie beim Ton).
  */
+import { asGuest } from './guestMode';
+import { GUEST_TEXT } from './terms';
 import { SWEEP_AGE_MS, sweepable } from './audioStore';
 import { samplePic } from './samplePics';
 import { readableImage } from './heic';
@@ -44,7 +46,7 @@ let opening: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
   if (opening) return opening;
   opening = new Promise<IDBDatabase>((ok, fail) => {
-    if (typeof indexedDB === 'undefined') return fail(new Error('IndexedDB fehlt'));
+    if (typeof indexedDB === 'undefined') return fail(new Error(asGuest() ? GUEST_TEXT.storeOff : 'IndexedDB fehlt'));
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' });

@@ -126,7 +126,7 @@ import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './work
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
-import { INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
+import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
 import { browserOf, currentUa, modKey } from './workspace/browser';
@@ -166,6 +166,8 @@ import { PORTAL_ALONE, nextTabOf, portalSaid, stepIn, tabAlone, tabSaid } from '
 import { Icon } from './components/Icon';
 import { ModeWheel } from './components/ModeWheel';
 import { SyncDialog } from './components/Sync';
+import { GuestBar, GuestFiles } from './components/Guest';
+import { asGuest, guestUrl } from './workspace/guestMode';
 import { type Anchor as FbAnchor, FEEDBACK_EVENT, FeedbackQuick, domPlace, mainView } from './components/FeedbackQuick';
 import { ParkingLot } from './components/ParkingLot';
 import { InkDialog } from './components/InkDialog';
@@ -278,7 +280,7 @@ const CORNERS: { c: Corner; x: 'left' | 'right'; y: 'top' | 'bottom' }[] = [
 const DESK_KEYS = APP_TEXT.deskKeys;
 const DESK_NONE_HERE = APP_TEXT.deskNoneHere;
 const DESK_ALONE = APP_TEXT.deskAlone;
-const POPUP_BLOCKED = APP_TEXT.popupBlocked;
+const POPUP_BLOCKED = asGuest() ? GUEST_TEXT.oneWindow : APP_TEXT.popupBlocked;
 
 /**
  * F-27: Name des Zusatzfensters in der Kopfleiste. Klick (oder Doppelklick, Enter, F2) öffnet ein
@@ -3993,6 +3995,8 @@ function DeskApp(props: DeskProps) {
     if (other) {
       const target = other.win ?? '';
       if (tabId) dispatch({ type: 'selectTab', id, tab: tabId });
+      // A482 (F-285): als Gast nur ein Fenster – der andere Desk erscheint hier
+      if (asGuest()) return switchDesk(target);
       windows.show(target, id);
       if (!openAppWindow(target)) notify(POPUP_BLOCKED);
       return;
@@ -4060,6 +4064,7 @@ function DeskApp(props: DeskProps) {
   };
   /** F-160: jeden gesammelten Desk wieder in einem eigenen Browserfenster öffnen (direkt aus dem Klick). */
   const distributeDesks = () => {
+    if (asGuest()) return notify(GUEST_TEXT.oneWindow);
     const list = collectedDesks(ws, win, windows.open);
     if (list.length === 0) return notify(ws.windows.length ? APP_TEXT.allOwn : DESK_ALONE);
     const blocked = list.filter((d) => !openAppWindow(d.id));
@@ -6488,6 +6493,8 @@ function DeskApp(props: DeskProps) {
                 if (page === 'data') return (
             <>
               {back('data')}
+              {/* A482 (F-285): Als Gast gehen nur der Abgleich und das Abmelden, ganze Stände verlassen den Tab nie */}
+              {!asGuest() && <>
               {/* F-169 Stufe 1: Desks auf ein anderes Gerät bringen */}
               <Item icon="send" title={TRANSFER_TEXT.sendTitle}
                 onClick={() => {
@@ -6531,6 +6538,7 @@ function DeskApp(props: DeskProps) {
               >
                 {SLOT_FILE_TEXT.load}
               </Item>
+              </>}
               {/* F-169 Stufe 2: automatischer Abgleich über ein geheimes GitHub Gist */}
               <Item icon="sync" title={SYNC_TEXT.menuTitle}
                 onClick={() => {
@@ -6540,6 +6548,11 @@ function DeskApp(props: DeskProps) {
               >
                 {SYNC_TEXT.menu}
               </Item>
+              {!asGuest() && !desktopVersion() && !PROBE && (
+                <Item icon="catLock" hint={GUEST_TEXT.menuHint} onClick={() => (close(), window.location.assign(guestUrl(window.location.href)))}>
+                  {GUEST_TEXT.menu}
+                </Item>
+              )}
               {/* A479 (F-80, Entscheidung 10): nur in der Desktop-App – dort bleiben Anmeldungen in fremden Seiten erhalten */}
               {showsPages() && (
                 <Item icon="blocked" hint={WEB_PAGE_TEXT.signOutHint}
@@ -6701,6 +6714,8 @@ function DeskApp(props: DeskProps) {
             Lasche, die mittig unter der Kopfleiste herausschaut (Search.tsx) */}
         <Search ws={wsSearch} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
       </header>
+      {asGuest() && <GuestBar />}
+      {asGuest() && <GuestFiles />}
       {PROBE && (
         <a className="probe" href={window.location.pathname} title={TOPBAR_TEXT.probeTitle}>
           {TOPBAR_TEXT.probe(PROBE_KIND ?? '')}
@@ -6865,7 +6880,7 @@ function DeskApp(props: DeskProps) {
           onInbox={() => (closeGreeting(), openInbox())}
         />
       )}
-      {update.found && <UpdateNotice onReload={() => window.location.reload()} onLater={update.later} />}
+      {update.found && !asGuest() && <UpdateNotice onReload={() => window.location.reload()} onLater={update.later} />}
       {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} win={win} />}
       {transferPick && (
         <TransferPick

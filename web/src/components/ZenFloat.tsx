@@ -13,6 +13,7 @@ import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { TAB_MAX, tabLabel } from '../workspace/workspace';
 import type { PanelMeta, Tab, Workspace } from '../workspace/types';
 import { ZEN_MIN, ZEN_URL, type ZenWindow, zenRect, zenTabs } from '../workspace/zenWindow';
+import { guestSafe } from '../workspace/guestMode';
 import { Icon } from './Icon';
 import { focusQuiet } from './Tooltip';
 import { Item, Menu, MenuHead, MenuPages } from './PanelFrame';
@@ -23,7 +24,7 @@ export const ZenLogo = ({ size = 18 }: { size?: number }) => <img className="zen
 export const ZenFrame = ({ className, hidden }: { className: string; hidden?: boolean }) => (
   <iframe
     className={className}
-    src={ZEN_URL}
+    src={guestSafe(ZEN_URL)}
     // Name ohne `title`: Der Tooltip „ES-zen“ läge sonst beim Überfahren über der App
     aria-label="ES-zen"
     hidden={hidden}

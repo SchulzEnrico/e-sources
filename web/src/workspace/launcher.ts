@@ -10,6 +10,7 @@
 import { type Group, groups } from './bookmarks';
 import type { Bookmark, Workspace } from './types';
 import { opensOutside } from './sourceOpen';
+import { floatTop, guestSafe } from './guestMode';
 import { LAUNCHER_TEXT } from './terms';
 
 /** Wie eine Source außerhalb von E-Sources aufgeht (F-123). */
@@ -95,11 +96,12 @@ export function launcherDiff(s: LauncherState): Partial<LauncherState> {
  */
 export function clampPos(x: number, y: number, w: number, h: number, vw: number, vh: number, m = 8): { x: number; y: number } {
   const fit = (v: number, size: number, view: number) => Math.max(m, Math.min(v, view - size - m));
-  return { x: Math.round(fit(x, w, vw)), y: Math.round(fit(y, h, vh)) };
+  return { x: Math.round(fit(x, w, vw)), y: Math.max(floatTop(0), Math.round(fit(y, h, vh))) };
 }
 
 /** F-123: Seite außerhalb von E-Sources öffnen – als Browser-Tab oder als eigenes Fenster. */
-export function openOutside(url: string, how: How): void {
+export function openOutside(to: string, how: How): void {
+  const url = guestSafe(to);
   if (how === 'tab') {
     window.open(url, '_blank', 'noopener,noreferrer');
     return;

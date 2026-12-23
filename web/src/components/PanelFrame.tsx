@@ -1,3 +1,4 @@
+import { guestSafe } from '../workspace/guestMode';
 import { KeptFrame, keptFrameOf } from './KeptFrame';
 import { focusShown, useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
@@ -1912,7 +1913,7 @@ export function PanelFrame(p: Props) {
                 className="win__frame"
                 hidden={t.id !== tab.id}
                 style={frameStyle}
-                src={t.url}
+                src={guestSafe(t.url)}
                 // A473: Name ohne `title` – der Tooltip bliebe sonst über Reitern und Leiste stehen, solange die Maus in der Seite ist
                 aria-label={`${p.panel.name} – ${tabLabel(t, p.ws)}`}
                 // F-133: Nur die Domain von E-Source geht mit (Standard der Browser). Ohne sie

@@ -22,7 +22,7 @@ Den Start ohne Internet macht der Dienst `sw.js` möglich (`web/vite.config.ts`)
 
 ## Schritt 5: mehrere Monitore (A481)
 
-`fenster.json` im Speicher der App: `anordnungen` (je Kombination der Bildschirme die Lage je Desk, höchstens zwölf) und `offen` (Desks beim Beenden). Gesucht wird zuerst die gleiche Anordnung, dann die ähnlichste, in der der Bildschirm des Desks da ist. Während die Bildschirme wechseln (`umbau`), merkt die App nichts: Was macOS dabei verschiebt, ist keine Wahl von Enrico. Alle Desk-Fenster öffnet die Hülle selbst; `window.open` fände nach einem Neustart die Fenster nicht wieder und legte doppelte an.
+`fenster.json` im Speicher der App: `anordnungen` (je Kombination der Bildschirme die Lage je Desk, höchstens zwölf) und `offen` (Desks beim Beenden). Gesucht wird zuerst die gleiche Anordnung, dann die ähnlichste, in der der Bildschirm des Desks da ist. Während die Bildschirme wechseln (`umbau`), merkt die App nichts: Was macOS dabei verschiebt, ist keine Wahl von Enrico. Beim Anlegen begrenzt macOS die Größe auf den Hauptbildschirm, darum setzt `zeigeDesk` sie danach noch einmal (A482). Alle Desk-Fenster öffnet die Hülle selbst; `window.open` fände nach einem Neustart die Fenster nicht wieder und legte doppelte an.
 
 ## Schritt 4: Daten (A480)
 

@@ -15076,3 +15076,44 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root:is([data-theme='dark'], [data-theme='light']) .win.win.win:not(.win--dev) .win__body.win__body :is(.newin__btn, .fallback__open, .win__hidden-btns > button):is(.is-off, :disabled) { color: #868c93; }
 :root:is([data-theme='dark'], [data-theme='light']) .win.win.win:not(.win--dev) .win__body.win__body :is(.newin__btn, .fallback__open, .win__hidden-btns > button):focus-visible { outline: none; box-shadow: var(--glass-focus); }
 @media (forced-colors: active) { :root:is([data-theme='dark'], [data-theme='light']) .win.win.win:not(.win--dev) .win__body.win__body :is(.newin__btn, .fallback__open, .win__hidden-btns > button) { background: ButtonFace; color: ButtonText; border-color: ButtonText; } }
+
+/* ---------------------------------------------------------------- A482 (F-285) Gast-Modus */
+html.guest-gone #root { visibility: hidden; }
+.guestbar {
+  display: flex; align-items: center; gap: 10px; flex: none;
+  margin: 6px 8px 0; padding: 4px 6px 4px 12px; min-height: 34px; box-sizing: border-box;
+  border-radius: 12px; border: 1px solid rgba(var(--tint), 0.22);
+  background: var(--panel); color: var(--text); font-size: 13px;
+  /* „Abmelden“ bleibt immer erreichbar, auch wenn ein schwebendes Fenster oder Pad darüber gezogen wird */
+  position: relative; z-index: 73;
+}
+/* Menüs der Kopfleiste liegen weiter über der Gast-Leiste */
+.toolbar:has(+ .guestbar) { z-index: 74; }
+.guestbar--ask { border-color: var(--accent); }
+.guestbar p { margin: 0; min-width: 0; }
+.guestbar__state { margin-left: auto; }
+.guestbar:not(:has(.guestbar__state)) .guestbar__out { margin-left: auto; }
+.guestbar button { flex: none; padding: 3px 12px; font: inherit; font-weight: 600; }
+.mgate.guest { width: 100%; box-sizing: border-box; user-select: text; font-size: 16px; }
+/* Fokus steht beim Laden auf der Überschrift, damit Bildschirmleser dort beginnen; ein Rahmen sähe wie ein Knopf aus */
+.mgate.guest h1:focus-visible { outline: none; }
+.guest .mgate__card { max-width: 460px; box-sizing: border-box; }
+.guest .icon { display: inline-block; vertical-align: -3px; }
+.guest .mwheel { font-size: 13px; justify-self: start; }
+.guest__form { display: grid; gap: 6px; justify-items: stretch; text-align: left; margin-top: 14px; }
+.guest__form label, .guest__cap { font-weight: 600; font-size: 14px; }
+.guest__form input {
+  min-height: 44px; padding: 8px 12px; font: inherit; color: #fff; background: #0c0c0f;
+  border: 1px solid #7a818a; border-radius: 10px;
+}
+.guest__form input:focus-visible, .guest a:focus-visible, .guest__lang:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.guest .guest__hint { margin: 0 0 6px; font-size: 14px; }
+.guest a:not(.mgate__pass) { color: #ffb39e; }
+.guest__list { text-align: left; margin: 0 0 12px; padding-left: 20px; color: #b9bec4; }
+.guest__list li { margin-bottom: 6px; }
+.guest .guest__again { box-sizing: border-box; text-decoration: none; display: grid; place-items: center; }
+.guest .guest__lang { background: none; border: 0; box-shadow: none; padding: 8px; font: inherit; font-size: 14px; color: #ffb39e; text-decoration: underline; cursor: pointer; }
+.guestqr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.guestqr__code { background: #fff; padding: 4px; border-radius: 8px; line-height: 0; }
+.guestqr__url { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 560px) { .guestqr { grid-template-columns: 1fr; } }

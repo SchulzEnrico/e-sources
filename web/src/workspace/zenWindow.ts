@@ -4,6 +4,7 @@
  * nicht zur Arbeitsfläche: je Desk im localStorage, nicht im Export und nicht im Abgleich. Es steht nur drin, WO das
  * Fenster liegt – Einträge aus ES-zen liest E-Sources nie.
  */
+import { floatTop } from './guestMode';
 import { OWN_APPS, OWN_HOST } from './display';
 import type { Tab } from './types';
 
@@ -36,9 +37,10 @@ export interface ZenRect { x: number; y: number; w: number; h: number }
 /** Lage und Größe, die wirklich in den sichtbaren Bereich passen; die gemerkte Wahl bleibt dabei unverändert. */
 export function zenRect(s: Pick<ZenWindow, 'x' | 'y' | 'w' | 'h'>, vw: number, vh: number): ZenRect {
   const w = Math.min(Math.max(s.w, ZEN_MIN.w), Math.max(0, vw - 2 * EDGE));
-  const h = Math.min(Math.max(s.h, ZEN_MIN.h), Math.max(0, vh - 2 * EDGE - (s.x < 0 ? TOP - EDGE : 0)));
+  const top = floatTop(EDGE);
+  const h = Math.min(Math.max(s.h, ZEN_MIN.h), Math.max(0, vh - EDGE - Math.max(top, s.x < 0 ? TOP : EDGE)));
   const fit = (v: number, size: number, view: number) => Math.round(Math.max(EDGE, Math.min(v, view - size - EDGE)));
-  return { x: fit(s.x < 0 ? vw : s.x, w, vw), y: fit(s.x < 0 ? TOP : s.y, h, vh), w: Math.round(w), h: Math.round(h) };
+  return { x: fit(s.x < 0 ? vw : s.x, w, vw), y: Math.max(top, fit(s.x < 0 ? TOP : s.y, h, vh)), w: Math.round(w), h: Math.round(h) };
 }
 
 export function parseZen(raw: unknown): ZenWindow {

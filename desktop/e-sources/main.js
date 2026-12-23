@@ -113,6 +113,8 @@ function zeigeDesk(desk, von) {
     : { width: 1500, height: 920, voll: true, vollbild: false });
   const f = new BrowserWindow({ title: 'E-Sources', ...EINSTELLUNG(), width: l.width, height: l.height, ...(Number.isFinite(l.x) && { x: l.x, y: l.y }) });
   deskFenster.set(f, desk);
+  // A482: Beim Anlegen begrenzt macOS die Größe auf den Hauptbildschirm. Erst jetzt liegt das Fenster auf seinem eigenen.
+  if (Number.isFinite(l.x)) f.setBounds({ x: l.x, y: l.y, width: l.width, height: l.height });
   if (l.voll) f.maximize();
   if (l.vollbild) f.setFullScreen(true);
   let warten;

@@ -1,3 +1,5 @@
+// A482 (F-285): muss ganz oben stehen – tauscht als Gast den Speicher, bevor ihn jemand liest
+import { asGuest, justLeft } from './workspace/guestMode';
 import { startTrail } from './components/FeedbackSpot';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -16,6 +18,8 @@ import { installKeyLayout } from './workspace/keyLayout';
 import { installCaretKeep } from './components/caretKeep';
 import { keepOffline } from './workspace/desktop';
 import { watchKeyboard } from './workspace/keyboard';
+import { GuestPage, LeftPage } from './components/Guest';
+import { guardDownloads } from './workspace/guest';
 
 // NF-04 (Doc V231): Sprache der Seite für Bildschirmleser und Silbentrennung (de-DE bzw. en-GB)
 document.documentElement.lang = uiLocale();
@@ -80,7 +84,11 @@ const startApp = (sent?: string) => {
 
 // F-189 Stufe 2: Aufruf über das Lesezeichen „An E-Sources senden“ (?open=<Adresse>)
 const sent = sentUrl(window.location.search);
-if (sent) {
+if (justLeft() || asGuest()) {
+  // A482 (F-285): Gast-Modus – erst nach der Anmeldung startet E-Sources, vorher ist nichts vom Rechner zu sehen
+  guardDownloads();
+  root.render(<StrictMode>{justLeft() ? <LeftPage /> : <GuestPage onDone={() => renderApp()} />}</StrictMode>);
+} else if (sent) {
   window.history.replaceState(window.history.state, '', withoutSent(window.location.href));
   // Das kleine Fenster zeigt das Symbol „Öffnen in“ (Favicon mit grünem Pfeil).
   for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) l.remove();

@@ -8,6 +8,8 @@
  *   nur für diese Sitzung (sessionStorage) – Enricos eigene Einstellung bleibt unberührt.
  * - Ein Wechsel lädt die Seite neu, damit alle Texte (auch die beim Start gerechneten) die neue Sprache haben.
  */
+import { asGuest } from './guestMode';
+
 export type UiLang = 'de' | 'en';
 export const UI_LANGS: readonly UiLang[] = ['de', 'en'];
 export const LANG_KEY = 'esource.lang';
@@ -71,7 +73,9 @@ export function setUiLang(l: UiLang): void {
   }
   try {
     const url = new URL(window.location.href);
-    url.searchParams.delete('lang');
+    // A482 (F-285): Als Gast merkt sich der Browser nichts, darum steht die Wahl in der Adresse
+    if (asGuest()) url.searchParams.set('lang', l);
+    else url.searchParams.delete('lang');
     window.location.replace(url.toString());
   } catch {
     // ohne Fenster (Test): nichts

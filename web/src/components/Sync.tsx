@@ -9,6 +9,9 @@ import { Icon } from './Icon';
 import { GIST_VERSIONS_TEXT as GV, SYNC_TEXT as S } from '../workspace/terms';
 import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, LOCAL_DEV, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
 import { gistOff, gistState, loadDevices, restoreVersion, syncNow, useGistState } from '../workspace/useGistSync';
+import { asGuest } from '../workspace/guestMode';
+import { GUEST_TEXT } from '../workspace/terms';
+import { GuestQr } from './Guest';
 import { backdropClose } from '../workspace/backdrop';
 
 const fmt = (ms: number) => new Date(ms).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
@@ -122,9 +125,11 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
                   {S.view}
                 </a>
               )}
-              <button type="button" onClick={disconnect} title={S.disconnectTitle}>
-                {S.disconnect}
-              </button>
+              {!asGuest() && (
+                <button type="button" onClick={disconnect} title={S.disconnectTitle}>
+                  {S.disconnect}
+                </button>
+              )}
             </div>
             {/* F-278 (V333, Z8): welche Geräte wann gesendet haben */}
             {loadDevices().length > 0 && (
@@ -139,7 +144,9 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
                 </ul>
               </div>
             )}
-            <Versions say={say} />
+            {asGuest() ? <p className="sync__note">{GUEST_TEXT.syncNote}</p> : <Versions say={say} />}
+            {/* A482 (F-285): in der App steht die Adresse der Online-Fassung genauso */}
+            {!asGuest() && <GuestQr />}
           </>
         ) : (
           <>

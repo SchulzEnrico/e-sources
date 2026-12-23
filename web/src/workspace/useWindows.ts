@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { windowUrl } from './windows';
 import { PROBE } from './probe';
+import { asGuest } from './guestMode';
 
 /**
  * F-27: Welche Fenster der Anwendung sind gerade offen? Jedes Fenster meldet sich über einen
@@ -96,6 +97,8 @@ export function useOpenWindows(win: string, onShow: (panel: string) => void, onC
  * Gibt false zurück, wenn der Browser es blockiert hat.
  */
 export function openAppWindow(win: string): boolean {
+  // A482 (F-285): Ein weiteres Fenster hätte den Arbeitsspeicher dieser Sitzung nicht und zeigte den Stand des Besitzers
+  if (asGuest()) return false;
   // A481 (F-07): In der Desktop-App öffnet die Hülle den Desk auf seinem Bildschirm oder holt ihn nach vorn.
   const app = (window as { esApp?: { deskZeigen?: (desk: string) => Promise<boolean> } }).esApp;
   if (app?.deskZeigen && !PROBE) {

@@ -1,3 +1,5 @@
+import { type DeskDropUndo, dropOnDesk, undoDeskDrop } from './deskDrag';
+import type { DragWhat } from './deskDragTypes';
 import { resolveAlt, stampChanges } from './merge';
 import * as TMR from './timers';
 import * as DLook from './docLook';
@@ -257,6 +259,9 @@ export type Action =
   | { type: 'layoutUndo'; snap: LU.LayoutSnap }
   /** F-27: Panels in ein Fenster verschieben ('' = Hauptfenster; unbekannte Id = neues Fenster). */
   | { type: 'toWindow'; ids: string[]; win: string }
+  /** A484 (F-286): Slot oder Portal aus einem anderen Desk hier ablegen, und zurück. */
+  | { type: 'deskDrop'; what: DragWhat; to: ScreenSetup; target: string; zone: Zone }
+  | { type: 'deskDropUndo'; undo: DeskDropUndo }
   /** F-165: leeren Desk mit einem neuen Panel anlegen. */
   | { type: 'addDesk'; win: string; std?: ReturnType<typeof DL.standardContent> }
   /** F-27/F-28: Panels in dieses Fenster holen, höchstens so viele, wie Platz haben. */
@@ -1642,6 +1647,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return a.ws;
     case 'noteAlt':
       return resolveAlt(ws, a.id, a.take);
+    case 'deskDrop':
+      return dropOnDesk(ws, a.what, a.what.from, a.to, a.target, a.zone)?.ws ?? ws;
+    case 'deskDropUndo':
+      return undoDeskDrop(ws, a.undo);
     case 'toWindow':
       return Win.moveToWindow(ws, a.ids, a.win);
     case 'addDesk':

@@ -8909,6 +8909,11 @@ export const EN: EnglishTerms = {
     praesBack: 'Back to the presentation',
     praesBackTip: 'Shows only the CRM view across the whole screen again',
   },
+  DESK_DRAG_TEXT: {
+    done: (name) => `“${name}” is now on this desk.`,
+    undo: 'Undo',
+    none: 'Not possible here – drag onto a slot in an open desk.',
+  },
   GUEST_TEXT: {
     menu: 'Open as a guest …',
     menuHint: 'On someone else’s computer: for one session only, nothing stays here afterwards',

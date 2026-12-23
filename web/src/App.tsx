@@ -78,6 +78,10 @@ import { loadRecent, newestSources, recentLists, recentSources, saveRecent, touc
 import { edgeFor, sizeCmdOf, sizeStep } from './workspace/sizing';
 import { contrastWarning, hasOwnLook, lookOf, pickLook, THEMES, resolveTheme, accentInk, accentVars, signalVars, cssHex, type InkBase } from './workspace/look';
 import { MAIN_NAME, collectedDesks, deskGone, deskRing, deskSaid, nextWindowName, stepDesk, windowList, windowName, windowUrl, winFromSearch } from './workspace/windows';
+import { deskHit, dropOnDesk } from './workspace/deskDrag';
+import type { DragWhat } from './workspace/deskDragTypes';
+import { type DeskDragTarget, useDeskDrag } from './workspace/useDeskDrag';
+import { DESK_DRAG_TEXT } from './workspace/terms';
 import { openAppWindow, useOpenWindows, windowTarget } from './workspace/useWindows';
 import { type MoveTarget, fetchPanels, moveTargets, setupOfWindow } from './workspace/move';
 import { PROBE, PROBE_KIND } from './workspace/probe';
@@ -255,9 +259,14 @@ interface Drag {
   zone: T.Zone | null;
   /** F-28: Eintrag aus der Stapel-Leiste – `id` ist dann ein Panel, das Ziel eine Area. */
   stack?: { from: string; ok: boolean; label: string };
+  /** A484 (F-286): kommt aus einem anderen Desk – Name des gezogenen Teils, weil es hier noch nicht liegt. */
+  far?: string;
   /** V305 (Andock-Anzeige überall): Ziel da, aber es geht nicht (z. B. feste Main Stage tauschen) – grau statt still. */
   no?: boolean;
 }
+
+/** A484 (F-286): Ergebnis beim Loslassen – hat ein anderer Desk es genommen? */
+type FarDrop = 'done' | 'none';
 
 /** F-153: Benennung wie im Fokus-Radar – Mitte = tauschen, Rand = an dieser Position einsetzen. */
 const ZONE_LABEL: Record<T.Zone, string> = APP_TEXT.zone;
@@ -1017,6 +1026,9 @@ function DeskApp(props: DeskProps) {
     window.close();
     window.setTimeout(props.onPark, 150);
   });
+  // A484 (F-286): Slots und Portale zwischen Desks ziehen – die Regeln der Anzeige stehen unten bei `farTarget`
+  const farTarget = useRef<DeskDragTarget>({ hit: () => null, show: () => {}, drop: () => {} });
+  const deskDrag = useDeskDrag(win, { hit: (...a) => farTarget.current.hit(...a), show: (d) => farTarget.current.show(d), drop: (...a) => farTarget.current.drop(...a) });
   // A481 (F-43): Die Desktop-App merkt, dass eine Seite das Einbetten verbietet. Online steht sie dann von selbst im Launcher.
   useEffect(() => whenBarred((url) => dispatch({ type: 'embedLearn', url })), [dispatch]);
   // F-28: Das Fenster merkt sich seine Einstellung, damit andere Fenster seine Areas als Ziel anbieten.
@@ -1421,11 +1433,13 @@ function DeskApp(props: DeskProps) {
   }, []);
 
   /** Startet eine Zeiger-Geste; Bewegen und Loslassen laufen über das ganze Fenster. */
-  const track = (onMove: (e: PointerEvent) => void, onUp: (e: PointerEvent) => void, cursor?: string) => {
+  const track = (onMove: (e: PointerEvent) => void, onUp: (e: PointerEvent, far: FarDrop) => void, cursor?: string) => {
     cleanup.current?.();
     const up = (e: PointerEvent) => {
+      // A484: erst loslassen, dann aufräumen – `done` meldet dem anderen Desk sonst den Abbruch
+      const far = deskDrag.drop();
       done();
-      onUp(e);
+      onUp(e, far);
     };
     const done = () => {
       window.removeEventListener('pointermove', onMove);
@@ -1433,6 +1447,7 @@ function DeskApp(props: DeskProps) {
       document.body.style.cursor = '';
       document.body.classList.remove('gesture');
       cleanup.current = null;
+      deskDrag.off();
       setDraft(null);
       setDrag(null);
     };
@@ -1549,26 +1564,33 @@ function DeskApp(props: DeskProps) {
   };
   const startDrag = (e: ReactPointerEvent, id: string) => {
     if (swapFrom) return;
-    if (view.slots.length < 2) return noTarget(e, NOTES_TREE_TEXT.onlyOneSlot);
+    const farOk = !notesMode && !projectsMode && windows.open.size > 1;
+    if (view.slots.length < 2 && !farOk) return noTarget(e, NOTES_TREE_TEXT.onlyOneSlot);
     if (id === fixedStage()) return notify(STAGE_TEXT.lockedMove);
     const x0 = e.clientX;
     const y0 = e.clientY;
     const slots = view.slots;
     const at = e.currentTarget as Element;
     const fixed = fixedStage();
+    const what = farOk ? farWhat(slots.find((s) => s.id === id)) : null;
     let started = false;
+    let outside = false;
     let last: Drag | null = null;
     track(
       (ev) => {
         if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START_PX) return;
         if (!started) document.body.style.cursor = 'grabbing';
         started = true;
+        outside = !!what && deskDrag.move(what, ev);
+        if (outside) return setDrag((last = { id, x: ev.clientX, y: ev.clientY, target: null, zone: null }));
         const hit = hitTest(ev.clientX, ev.clientY, slots);
         const target = hit && hit.target !== id ? hit.target : null;
         last = { id, x: ev.clientX, y: ev.clientY, target, zone: target ? hit!.zone : null, no: !!target && hit!.zone === 'center' && target === fixed };
         setDrag(last);
       },
-      () => {
+      (_ev, far) => {
+        if (far === 'done') return;
+        if (started && outside) return notify(DESK_DRAG_TEXT.none, undefined, false, undefined, at);
         // V305: losgelassen ohne Ziel – Meldung am Griff statt Stille
         if (started && !last?.target) return notify(NOTES_TREE_TEXT.noDrop, undefined, false, undefined, at);
         if (last?.target && last.zone) {
@@ -1598,7 +1620,12 @@ function DeskApp(props: DeskProps) {
 
   /** Panel aus der Stapel-Leiste auf eine andere Area ziehen: Loslassen legt es dort obendrauf. */
   const startStackDrag = (e: ReactPointerEvent, id: string, from: string) => {
-    if (swapFrom || view.slots.length < 2) return;
+    const farOk = !notesMode && !projectsMode && windows.open.size > 1;
+    if (swapFrom || (view.slots.length < 2 && !farOk)) return;
+    const el = e.currentTarget as Element;
+    const meta = ws.panels.find((x) => x.id === id);
+    const what: DragWhat | null = farOk && meta && guest?.meta.id !== id && !stageLockOf(id)?.single ? { id, ids: [id], whole: false, name: meta.name, from: setup } : null;
+    let outside = false;
     const x0 = e.clientX;
     const y0 = e.clientY;
     const slots = shownView.slots;
@@ -1609,6 +1636,8 @@ function DeskApp(props: DeskProps) {
         if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START_PX) return;
         if (!started) document.body.style.cursor = 'grabbing';
         started = true;
+        outside = !!what && deskDrag.move(what, ev);
+        if (outside) return setDrag((last = { id, x: ev.clientX, y: ev.clientY, target: null, zone: null, stack: { from, ok: false, label: '' } }));
         const s = slotAt(ev.clientX, ev.clientY, slots);
         const target = s && s.id !== from ? s : null;
         const ok = !!target && !!tryPlace(ws, setup, [id], target.id);
@@ -1616,7 +1645,9 @@ function DeskApp(props: DeskProps) {
         last = { id, x: ev.clientX, y: ev.clientY, target: target?.id ?? null, zone: target ? 'center' : null, stack: { from, ok, label } };
         setDrag(last);
       },
-      () => {
+      (_ev, far) => {
+        if (far === 'done') return;
+        if (started && outside) return notify(DESK_DRAG_TEXT.none, undefined, false, undefined, el);
         const d = last;
         if (!d?.target || !d.stack) return;
         const name = ws.panels.find((x) => x.id === id)?.name ?? '';
@@ -1625,6 +1656,28 @@ function DeskApp(props: DeskProps) {
         notify(APP_TEXT.stackMoved(name, d.stack.label));
       },
     );
+  };
+
+  // ---------------------------------------------------------------- F-286 Zwischen Desks ziehen (A484)
+
+  /** Ganzer Slot als Gezogenes; ein Portal, das hier nur zu Gast ist, bleibt. */
+  const farWhat = (s: Slot | undefined): DragWhat | null =>
+    !s || (guest && s.panels.some((m) => m.id === guest.meta.id)) ? null : { id: s.id, ids: s.panels.map((m) => m.id), whole: true, name: areaLabel(ws, s) || s.front.name, from: setup };
+  farTarget.current = {
+    hit: (what, x, y) => (notesMode || tasksMode || projectsMode || mode.kind !== 'area' || groupFill ? null : deskHit(ws, what, what.from, setup, hitTest(x, y, shownView.slots), fixedStage())),
+    show: (d) => setDrag(d && { id: d.what.id, x: d.x, y: d.y, target: d.hit?.target ?? null, zone: d.hit?.zone ?? null, no: d.hit ? !d.hit.ok : undefined, far: d.what.name, stack: d.hit?.zone === 'center' && !d.what.whole ? { from: '', ok: d.hit.ok, label: '' } : undefined }),
+    drop: (what, x, y) => {
+      const hit = farTarget.current.hit(what, x, y);
+      const r = hit?.ok ? dropOnDesk(ws, what, what.from, setup, hit.target, hit.zone) : null;
+      if (!r) return notify(DESK_DRAG_TEXT.none);
+      dispatch({ type: 'deskDrop', what, to: setup, target: hit!.target, zone: hit!.zone });
+      window.focus();
+      setActive(what.ids[0]);
+      window.setTimeout(() => {
+        const at = document.querySelector(`section[data-panel-id="${what.ids[0]}"] .win__bar`);
+        notify(DESK_DRAG_TEXT.done(what.name), 2000, false, { label: DESK_DRAG_TEXT.undo, run: () => dispatch({ type: 'deskDropUndo', undo: r.undo }) }, at);
+      }, 80);
+    },
   };
 
   // ---------------------------------------------------------------- Zentrale Suche (F-34)
@@ -5358,10 +5411,10 @@ function DeskApp(props: DeskProps) {
         )}
         {drag && (
           <div className="ghost" style={{ left: drag.x + 12, top: drag.y + 12 }}>
-            {drag.stack ? (ws.panels.find((x) => x.id === drag.id)?.name ?? '') : (shown(drag.id)?.name ?? '')}
+            {drag.far ? drag.far : drag.stack ? (ws.panels.find((x) => x.id === drag.id)?.name ?? '') : (shown(drag.id)?.name ?? '')}
             {drag.stack
               ? drag.target
-                ? ` → ${drag.stack.ok ? `in „${drag.stack.label}“ ablegen` : 'Stack voll'}`
+                ? ` → ${drag.stack.ok ? (drag.far ? FIXED_TEXT.dropInPortal : `in „${drag.stack.label}“ ablegen`) : 'Stack voll'}`
                 : ''
               : drag.target && drag.zone
                 ? ` → ${ghostLabel(drag.target, drag.zone, shown(drag.target)?.name ?? '')}`

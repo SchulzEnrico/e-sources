@@ -9563,6 +9563,13 @@ export const GUEST_TEXT = {
   tokens: 'Abmelden vergessen? Schlüssel bei GitHub löschen beendet jeden Zugriff',
 };
 
+/** A484 (F-286): Slots und Portale zwischen Desks ziehen */
+export const DESK_DRAG_TEXT = {
+  done: (name: string) => `„${name}“ liegt jetzt auf diesem Desk.`,
+  undo: 'Rückgängig',
+  none: 'Hier geht es nicht – auf einen Slot in einem offenen Desk ziehen.',
+};
+
 // NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
 // A483: Dieser Block bleibt ganz am Ende. Mit einer Liste dahinter startet E-Sources auf Englisch nicht (Fehler in A482).
 // Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).

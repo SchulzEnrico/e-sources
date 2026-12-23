@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A483", day: "2026-12-23" };
+export const LIVE_STAND = { chat: "A484", day: "2026-12-23" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -188,7 +188,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-283", "title": "ES-zen aus E-Sources öffnen (Enrico 22.12.2026, 06:17", "state": "done", "group": "Fokus und Timer", "chats": 6, "day": "2026-12-22", "base": false},
   {"f": "F-284", "title": "Versionsnummer in der Ansicht (Enrico 22.12.2026, 16:29", "state": "done", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-22", "base": false},
   {"f": "F-285", "title": "Gast-Modus für E-Sources", "state": "done", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-23", "base": false},
-  {"f": "F-286", "title": "Zwischen Desks ziehen (Enrico 23.12", "state": "open", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-23", "base": false},
+  {"f": "F-286", "title": "Zwischen Desks ziehen (Enrico 23.12", "state": "part", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-23", "base": false},
   {"f": "F-281", "title": "**Weiterbildungs-Dokumente in den Sources**", "state": "part", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-20", "base": false},
   {"f": "F-269", "title": "Prüfliste als Aufgaben in E-Sources (Enrico 05.12.2026, 18:17/18:19", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-05", "base": false},
   {"f": "F-270", "title": "Sheet wählt, ob es in „Alle Aufgaben“ steht (Vorschlag Claude V286, offen aus V285", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
@@ -314,5 +314,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 57, "day": "2026-12-17", "group": "Fokus und Timer", "fs": ["F-279", "F-280"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 0},
   {"no": 58, "day": "2026-12-22", "group": "Layouts", "fs": ["F-200"], "title": "F-200 Entwickler-Modus je Portal", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 38, "done": 1},
   {"no": 59, "day": "2026-12-22", "group": "Fokus und Timer", "fs": ["F-283", "F-284"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 2},
-  {"no": 60, "day": "2026-12-23", "group": "Fokus und Timer", "fs": ["F-278", "F-285", "F-286"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 1},
+  {"no": 60, "day": "2026-12-23", "group": "Fokus und Timer", "fs": ["F-278", "F-285", "F-286"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 20, "done": 1},
 ];

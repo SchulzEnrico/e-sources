@@ -1037,7 +1037,7 @@ function DeskApp(props: DeskProps) {
   });
   // A484 (F-286): Slots und Portale zwischen Desks ziehen – die Regeln der Anzeige stehen unten bei `farTarget`
   const farTarget = useRef<DeskDragTarget>({ hit: () => null, show: () => {}, drop: () => {} });
-  const deskDrag = useDeskDrag(win, { hit: (...a) => farTarget.current.hit(...a), show: (d) => farTarget.current.show(d), drop: (...a) => farTarget.current.drop(...a) });
+  const deskDrag = useDeskDrag(win, { hit: (...a) => farTarget.current.hit(...a), show: (d) => farTarget.current.show(d), drop: (...a) => farTarget.current.drop(...a), why: (what) => farTarget.current.why?.(what) });
   // A481 (F-43): Die Desktop-App merkt, dass eine Seite das Einbetten verbietet. Online steht sie dann von selbst im Launcher.
   useEffect(() => whenBarred((url) => dispatch({ type: 'embedLearn', url })), [dispatch]);
   // F-28: Das Fenster merkt sich seine Einstellung, damit andere Fenster seine Areas als Ziel anbieten.
@@ -1277,6 +1277,7 @@ function DeskApp(props: DeskProps) {
   // A464: `zen` nur für ES-zen – `done` läuft erst, wenn der Slot wirklich angelegt ist (nicht bei „kein Platz“ oder „Abbrechen“)
   const newSlot = (side: T.Side, near?: string, zen?: { url: string; back: string; done: () => void }) => {
     const url = zen?.url;
+    toSources();
     // F-52: ab der Empfehlung erst nachfragen; dann gleich verteilen – und nur, wenn jedes Portal
     // danach mindestens 240 × 160 Pixel groß bleibt.
     if (view.slots.length + 1 > rec) {
@@ -1603,7 +1604,7 @@ function DeskApp(props: DeskProps) {
       },
       (_ev, far) => {
         if (far === 'done') return;
-        if (started && outside) return notify(DESK_DRAG_TEXT.none, undefined, false, undefined, at);
+        if (started && outside) return notify(deskDrag.why() ?? DESK_DRAG_TEXT.none, undefined, false, undefined, at);
         // V305: losgelassen ohne Ziel – Meldung am Griff statt Stille
         if (started && !last?.target) return notify(NOTES_TREE_TEXT.noDrop, undefined, false, undefined, at);
         if (last?.target && last.zone) {
@@ -1660,7 +1661,7 @@ function DeskApp(props: DeskProps) {
       },
       (_ev, far) => {
         if (far === 'done') return;
-        if (started && outside) return notify(DESK_DRAG_TEXT.none, undefined, false, undefined, el);
+        if (started && outside) return notify(deskDrag.why() ?? DESK_DRAG_TEXT.none, undefined, false, undefined, el);
         const d = last;
         if (!d?.target || !d.stack) return;
         const name = ws.panels.find((x) => x.id === id)?.name ?? '';
@@ -1681,6 +1682,10 @@ function DeskApp(props: DeskProps) {
       if (what.pad) return { target: '', zone: 'center', ok: !!padHitFar(what, x, y).drop };
       if (what.tab) return tabHit(what, x, y).hit;
       return notesMode || tasksMode || projectsMode || mode.kind !== 'area' || groupFill ? null : deskHit(ws, what, what.from, setup, hitTest(x, y, shownView.slots), fixedStage());
+    },
+    why: (what) => {
+      if (what.pad) return tasksMode && !ws.pads?.find((p) => p.id === what.pad!.id)?.tasks ? DESK_DRAG_TEXT.onlyTasks : undefined;
+      return deskModeNow === 'desk' ? undefined : DESK_DRAG_TEXT.notShown(windowName(ws, win), DESK_MODE_TEXT[deskModeNow]);
     },
     show: (d) => {
       if (!d) return setDrag(null), setTearDrag(null);
@@ -1814,7 +1819,7 @@ function DeskApp(props: DeskProps) {
         if (onLink) return void link!.drop(ev.clientX, ev.clientY);
         const at = hit?.ok ? hit.tab : undefined;
         if (at?.kind === 'bar' && at.panel === panel) return dispatch({ type: 'moveTab', id: panel, tab: id, to: at.index });
-        if (!at || !putTab(what, setup, at)) notify(DESK_DRAG_TEXT.noneTab, 2000, false, undefined, el);
+        if (!at || !putTab(what, setup, at)) notify((outside && deskDrag.why()) || DESK_DRAG_TEXT.noneTab, 2000, false, undefined, el);
       },
       undefined,
       () => link?.leave(),
@@ -2011,6 +2016,7 @@ function DeskApp(props: DeskProps) {
   const newSlotAt = (pick: PlanPick) => {
     if (pick.zone === 'full') {
       if (!pick.tile) return;
+      toSources();
       dispatch({ type: 'add', setup, area: pick.tile });
       return offerColors(PLAN_TEXT.placed(pickName(slotTiles, pick, 'slot')));
     }
@@ -2081,7 +2087,6 @@ function DeskApp(props: DeskProps) {
   /** Platz aus dem Lageplan: Mitte = neues Portal im Stack dieses Slots, Rand = neuer Slot daneben. */
   const zenAt = (float: boolean, pick: PlanPick) => {
     if (pick.zone !== 'full') {
-      if (deskModeNow !== 'desk') setDeskMode('desk');
       // A464: Das Fenster schließt sich erst, wenn der Slot steht – nach „Abbrechen“ wäre ES-zen sonst nirgends mehr offen
       return newSlot(pick.zone, pick.tile ?? undefined, { url: ZEN_URL, back: float ? '.zenwin__switch' : '.toolbar .tb-zen', done: () => (zenMoved(float), focusZenTab()) });
     }
@@ -2160,6 +2165,13 @@ function DeskApp(props: DeskProps) {
     sayLive(text);
     if (m === 'notes' || m === 'tasks') setPadsHidden(false);
   };
+  /**
+   * A486 (Enrico 23.12. 18:48 „Der hat die in Sources angelegt“): Slots und Portale gibt es nur in „Sources“. Wer sie aus
+   * einer anderen Ansicht anlegt, kommt zuerst dorthin – sonst entstünden sie unsichtbar dahinter.
+   */
+  const toSources = () => {
+    if (!phone && deskModeNow !== 'desk') setDeskMode('desk');
+  };
   // V160 (Entscheidung V159 „Portale“, P7): Knopf im leeren Tab „Notes & Docs Desk öffnen“ bzw. „Project Desk öffnen“
   const setDeskModeRef = useRef(setDeskMode);
   setDeskModeRef.current = setDeskMode;
@@ -2234,7 +2246,7 @@ function DeskApp(props: DeskProps) {
   useEffect(() => {
     // V265 (FS3): ruhen im Feierabend Pads dieses Desks, steht statt eines neuen leeren Pads der Hinweis am Ort (mit „Neues Pad“)
     if (toProject.current) { toProject.current = false; return; }
-    if (notesMode && notePads.length === 0 && !offPadsHere) dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() });
+    if (notesMode && notePads.length === 0 && !offPadsHere) dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome(), filler: true });
   }, [notesMode, notePads.length, win, !!offPadsHere]); // eslint-disable-line react-hooks/exhaustive-deps
   // V103 (Enrico): Pads gehören zu dem Modus, in dem sie geöffnet wurden. Neu im Notes & Docs Desk = nur dort;
   // im Desk- oder Project Desk neu geöffnet bzw. ein Sheet darin geöffnet = gehört (wieder) zum Desk.
@@ -2503,7 +2515,7 @@ function DeskApp(props: DeskProps) {
       },
       (_ev, far) => {
         if (far === 'done') return;
-        if (started && outside) return notify(DESK_DRAG_TEXT.nonePad, 2000, false, undefined, at);
+        if (started && outside) return notify(deskDrag.why() ?? DESK_DRAG_TEXT.nonePad, 2000, false, undefined, at);
         const d = last;
         // V305: losgelassen ohne Ziel – Meldung am Pad-Kopf statt Stille
         if (started && !d?.target) return notify(NOTES_TREE_TEXT.noDrop, undefined, false, undefined, at);
@@ -2785,7 +2797,7 @@ function DeskApp(props: DeskProps) {
       },
       (_ev, far) => {
         if (far === 'done') return;
-        if (started && outside) return notify(DESK_DRAG_TEXT.nonePad, 2000, false, undefined, el);
+        if (started && outside) return notify(deskDrag.why() ?? DESK_DRAG_TEXT.nonePad, 2000, false, undefined, el);
         if (started && last) tearDo(from, sheet, last);
       },
     );
@@ -2871,7 +2883,7 @@ function DeskApp(props: DeskProps) {
                   ? undefined
                   : (x, y) => {
                       const what = padWhat(p, x, y);
-                      return what && { move: (ev) => deskDrag.move(what, ev), drop: deskDrag.drop, off: deskDrag.off, none: (at) => notify(DESK_DRAG_TEXT.nonePad, 2000, false, undefined, at) };
+                      return what && { move: (ev) => deskDrag.move(what, ev), drop: deskDrag.drop, off: deskDrag.off, none: (at) => notify(deskDrag.why() ?? DESK_DRAG_TEXT.nonePad, 2000, false, undefined, at) };
                     }
               }
               moves={fullOn ? undefined : (sheet) => padPlaces(p, sheet)}
@@ -2934,6 +2946,9 @@ function DeskApp(props: DeskProps) {
   const [newPickUi, setNewPickUi] = useState<NewPage>('slot');
   const [newPickContent, setNewPickContent] = useState<NewPage>('note');
   const [newStart, setNewStart] = useState<NewPage>('slot');
+  // A486: Das Rad steht auf dem, was die gezeigte Ansicht aufnimmt – Pads in Notes & Docs und Tasks, sonst Slots
+  const newFits: NewPage = notesMode || tasksMode ? 'pad' : 'slot';
+  useEffect(() => setNewPickUi(newFits), [newFits]);
   const newCtl = useRef<{ toggle: () => void; open: boolean } | null>(null);
   // V227 (Enrico 09:03): Rad 1 = Bedienelemente, Rad 2 = Inhalte
   const newUi: NewPage[] = phone ? (notesOff ? [] : ['pad']) : ['desk', 'slot', ...(notesOff ? [] : ['pad' as const]), 'portal'];
@@ -6315,7 +6330,7 @@ function DeskApp(props: DeskProps) {
                   return (
             <>
               {back('portal')}
-              <Item icon="portal" hint={slot ? `${N.newPortalHint} – „${slotName(slot)}“` : N.newPortalHint} onClick={() => (close(), slot ? addPanel(slot.id) : notify(TOPBAR_TEXT.slotFirst))}>
+              <Item icon="portal" hint={slot ? `${N.newPortalHint} – „${slotName(slot)}“` : N.newPortalHint} onClick={() => (close(), slot ? (toSources(), addPanel(slot.id)) : notify(TOPBAR_TEXT.slotFirst))}>
                 {N.newPortal}
               </Item>
               {foot('portal', 'newPortal')}
@@ -6459,7 +6474,7 @@ function DeskApp(props: DeskProps) {
           );
         })()}
         {/* F-52: über der Empfehlung – ein Klick zurück auf die empfohlene Zahl */}
-        {view.slots.length > rec && (
+        {deskModeNow === 'desk' && view.slots.length > rec && (
           <button type="button" className="tb-fit" onClick={fitBack} title={DESK_LAYOUT_TEXT.fitTitle(rec)} aria-label={`${DESK_LAYOUT_TEXT.fit(rec)} – ${TOPBAR_TEXT.fitOf(view.slots.length, rec)}`}>
             <Icon name="restore" size={15} className="icon tb-plus" />
             <span className="tb-label"> {DESK_LAYOUT_TEXT.fit(rec)}</span>

@@ -461,7 +461,7 @@ export type Action =
   | { type: 'notePointsBack'; id: string; back: Record<string, string>; by?: string }
   | { type: 'noteRestore'; undo: No.NoteUndo; by?: string }
   // F-206 Schritt 3: Pads (Ids kommen vom Aufrufer, damit er weiß, was entsteht)
-  | { type: 'padNew'; desk: string; id: string; sheet: string; place?: PadPlace }
+  | { type: 'padNew'; desk: string; id: string; sheet: string; place?: PadPlace; filler?: true }
   | { type: 'padPlace'; desk: string; id: string; place: PadPlace }
   /** F-210 Schritt 4 (V90): Baum der Pads im Notes & Docs Desk setzen. */
   | { type: 'noteTree'; desk: string; tree: Node | null; key: string; realm?: NL.LayoutRealm }
@@ -1288,7 +1288,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return No.restoreNotes(ws, a.undo, { by: a.by });
     case 'padNew': {
       const v = No.createView(ws, 'block', No.defaultViewName(ws, 'block'), { id: a.sheet });
-      return Pd.createPad(v.ws, a.desk, [a.sheet], { id: a.id, place: a.place }).ws;
+      const made = Pd.createPad(v.ws, a.desk, [a.sheet], { id: a.id, place: a.place }).ws;
+      return a.filler ? { ...made, pads: made.pads?.map((p) => (p.id === a.id ? { ...p, filler: true as const } : p)) } : made;
     }
     case 'layoutUndo':
       return LU.restoreLayout(ws, a.snap);
@@ -1357,13 +1358,13 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'padClose':
       return Pd.closePad(ws, a.id);
     case 'padToDesk':
-      return Pd.movePadToDesk(ws, a.id, a.desk, a.place);
+      return Pd.dropFillers(Pd.movePadToDesk(ws, a.id, a.desk, a.place), [a.desk]);
     case 'padRestore':
       return Pd.restorePad(ws, a.undo);
     case 'padRestoreSheet':
       return Pd.restoreSheet(ws, a.undo);
     case 'padRenameSheet':
-      return a.name.trim() ? No.updateView(ws, a.sheet, { name: a.name.trim() }) : ws;
+      return a.name.trim() ? Pd.keepFiller(No.updateView(ws, a.sheet, { name: a.name.trim() }), a.sheet) : ws;
     case 'padNote': {
       // F-213: neue Note im Pad ist Entwurf, bis sie gespeichert wird
       const made = No.createNote(ws, { unsaved: true }, { by: a.by, id: a.note });
@@ -1660,10 +1661,12 @@ function step(ws: Workspace, a: Action): Workspace {
       return undoDeskDrop(ws, a.undo);
     case 'deskDock':
       return dockAt(ws, a.setup, [a.id], a.target, a.zone) ?? ws;
-    case 'padDrop':
-      return dropPad(ws, a.drop)?.ws ?? ws;
+    case 'padDrop': {
+      const r = dropPad(ws, a.drop);
+      return r ? Pd.dropFillers(r.ws, [a.drop.desk]) : ws;
+    }
     case 'padDropUndo':
-      return undoPadDrop(ws, a.undo);
+      return Pd.dropFillers(undoPadDrop(ws, a.undo), a.undo.desks.map((d) => d.desk));
     case 'tabDrop':
       return dropTab(ws, a.tab, a.from, a.to, a.at, a.id)?.ws ?? ws;
     case 'tabDropUndo':

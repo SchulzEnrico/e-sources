@@ -8917,6 +8917,8 @@ export const EN: EnglishTerms = {
     none: 'Not possible here – drag onto a slot in an open desk.',
     nonePad: 'Not possible here – drag onto an open desk.',
     noneTab: 'Not possible here – drag onto a tab bar or the edge of a slot.',
+    notShown: (desk, view) => `“${desk}” shows “${view}” – switch it to “Sources” for slots and tabs.`,
+    onlyTasks: 'The Task Desk only holds task pads.',
     padHere: 'Put pad here',
     tabHint: 'onto a tab bar or an edge',
     tabInto: (name) => `As a tab in “${name}”`,

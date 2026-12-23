@@ -9573,6 +9573,9 @@ export const DESK_DRAG_TEXT = {
   // A485: Pads, Sheets, Tabs und der Weg über das Menü
   nonePad: 'Hier geht es nicht – auf einen offenen Desk ziehen.',
   noneTab: 'Hier geht es nicht – auf eine Tab-Leiste oder an den Rand eines Slots ziehen.',
+  // A486: Der Grund steht dabei, wenn die gezeigte Ansicht das Gezogene nicht aufnimmt
+  notShown: (desk: string, view: string) => `„${desk}“ zeigt „${view}“ – für Slots und Tabs dort auf „Sources“ stellen.`,
+  onlyTasks: 'Im Task Desk liegen nur Aufgaben-Pads.',
   padHere: 'Pad hierher',
   tabHint: 'auf eine Tab-Leiste oder an den Rand',
   tabInto: (name: string) => `Als Tab in „${name}“`,

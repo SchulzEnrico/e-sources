@@ -105,5 +105,21 @@ with sync_playwright() as pw:
     p.evaluate('localStorage.setItem("esource.deskMode.v1",JSON.stringify({"":"notes","zwei":"notes"}))'); p.reload(); q.reload(); p.wait_for_selector('[data-pad-id]'); q.wait_for_selector('[data-pad-id]'); time.sleep(1.5); s1=st()
     x=ziehe(pt(p,blatt('s2')),pt(q,'[data-pad-id="q"]',.5,.95),q,'11.png'); print(x); s=st(); ck('Notizen: Sheet als Kachel in Desk 2',s['p'].get('neu')=='s2@zwei',s); r=box(q,'[data-pad-id="q"]'); n=box(q,'[data-pad-id]:not([data-pad-id="q"])'); ck('liegt darunter',r and n and n[1]>r[1]+r[3]-20,(r,n)); zurueck(q); ck('Rückgängig',st()==s1,(s1,st()))
     x=ziehe(pt(p,griff('p')),pt(q,'[data-pad-id="q"]',.05,.5),q,'12.png'); print(x); s=st(); ck('Notizen: ganzes Pad in Desk 2',s['p'].get('p')=='s1,s2@zwei',s); q.screenshot(path=OUT+'13.png'); zurueck(q); ck('Rückgängig',st()['p'].get('p')=='s1,s2@main' and st()['p'].get('q')=='s3@zwei',st())
+    # A486: der Lückenfüller macht Platz – letztes Pad geht, leerer Notizblock entsteht, Pad kommt zurück, er verschwindet
+    s2=st(); ziehe(pt(p,griff('p')),pt(q,'[data-pad-id="q"]',.95,.5)); time.sleep(.5); s=st(); ck('letztes Pad weg: ein leerer Notizblock im Main Desk',s['p'].get('neu','').endswith('@main') and s['p'].get('p')=='s1,s2@zwei',s); p.screenshot(path=OUT+'15.png')
+    ziehe(pt(q,griff('p')),pt(p,'[data-pad-id]',.95,.5)); time.sleep(.6); ck('Pad zurück: Lückenfüller ist weg',st()==s2,st()); r=box(p,'[data-pad-id="p"]'); m=box(p,'main'); p.screenshot(path=OUT+'16.png'); ck('Pad füllt den Desk wieder',r and r[2]>m[2]*.95,(r,m))
+    ziehe(pt(p,griff('p')),pt(q,'[data-pad-id="q"]',.95,.5)); time.sleep(.5); zurueck(q); time.sleep(.4); ck('Rückgängig nimmt den Lückenfüller mit',st()==s2,st())
+    # A486: Zeigt das Ziel eine andere Ansicht, steht der Grund in der Meldung; Task Desk als Ziel
+    def modus(a,z):
+        p.evaluate('m=>localStorage.setItem("esource.deskMode.v1",JSON.stringify(m))',{'':a,'zwei':z}); p.reload(); q.reload(); p.wait_for_selector('.toolbar .tb-gear'); q.wait_for_selector('.toolbar .tb-gear'); time.sleep(1.8)
+    modus('desk','notes'); s4=st()
+    ziehe(pt(p,tab('a1'),.25),pt(q,'main',.5,.5)); ck('Tab auf Notes & Docs: Grund genannt',st()==s4 and '„Desk 2“ zeigt „Notes & Docs“' in toast(p),(toast(p),st()))
+    ziehe(pt(p,sec('b')+' .win__hold, '+sec('b')+' .win__grip, '+sec('b')+' .win__title'),pt(q,'main',.5,.5)); p.screenshot(path=OUT+'17.png'); ck('Portal auf Notes & Docs: Grund genannt',st()==s4 and '„Desk 2“ zeigt „Notes & Docs“' in toast(p),(toast(p),st()))
+    p.evaluate("()=>{const k='esource.workspace.v8',r=JSON.parse(localStorage.getItem(k));r.pads=r.pads.map(x=>{const y={...x};delete y.notes;return y});localStorage.setItem(k,JSON.stringify(r))}"); modus('desk','tasks')
+    ziehe(pt(p,sec('a')+' .win__title'),pt(q,'main',.5,.5)); ck('Portal auf Task Desk: Grund genannt','Tasks' in toast(p),toast(p))
+    if box(p,griff('p')): ziehe(pt(p,griff('p')),pt(q,'main',.5,.5)); ck('Pad auf Task Desk: Grund genannt','Aufgaben-Pads' in toast(p),toast(p))
+    else: ck('Pad im Main Desk zu sehen',False,st())
+    p.evaluate("()=>{const k='esource.workspace.v8',r=JSON.parse(localStorage.getItem(k));r.pads=r.pads.map(x=>{const y={...x};delete y.notes;return {...y,tasks:true}});localStorage.setItem(k,JSON.stringify(r))}"); modus('tasks','tasks'); s6=st(); p.screenshot(path=OUT+'18.png')
+    x=ziehe(pt(p,griff('p')),pt(q,'[data-pad-id="q"]',.95,.5),q,'19.png'); s=st(); ck('Task Desk nimmt Aufgaben-Pad',s['p'].get('p')=='s1,s2@zwei' and box(q,'[data-pad-id="p"]') is not None,s); q.screenshot(path=OUT+'20.png'); zurueck(q); ck('Rückgängig',st()==s6,st())
     ck('keine Fehler',not err,err[:3]); b.close()
 print('FEHLER' if bad else 'alles ok',bad)

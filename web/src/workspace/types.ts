@@ -1132,6 +1132,8 @@ export interface Pad {
   notes?: true;
   /** V190 (Enrico 11:52): im Task Desk geöffnet – Source und Project Desk zeigen es nur im Dock. */
   tasks?: true;
+  /** A486: leerer Notizblock, den E-Sources selbst angelegt hat, damit „Notes & Docs“ nicht leer ist. Macht Platz, sobald ein anderes Pad kommt. */
+  filler?: true;
   /** Umstieg aus Notiz-Tabs: Portal, über dessen Slot das Pad zuerst liegt (bis ein Platz gesetzt ist). */
   from?: string;
   /** F-215 (V70): zuletzt genutzt, neueste zuerst, höchstens 5 – „n:<Note-Id>“ bzw. „s:<Sheet-Id>“. */

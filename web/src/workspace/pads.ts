@@ -186,6 +186,26 @@ export function closePad(ws: Workspace, padId: string): Workspace {
   return next;
 }
 
+/**
+ * A486 (Enrico 23.12. 19:12 „jetzt ist im Main Desk ein Notizblock 8 offen“): Zieht ein Pad auf einen Desk, macht der
+ * Lückenfüller dort Platz – aber nur, solange er unberührt ist. Umbenannt, befüllt oder mit einem zweiten Sheet bleibt er.
+ */
+export function dropFillers(ws: Workspace, desks: readonly string[]): Workspace {
+  let next = ws;
+  for (const p of padsOf(ws)) {
+    if (!p.filler || !desks.includes(p.desk) || p.sheets.length !== 1 || !isEmptySheet(viewById(next, p.sheets[0]))) continue;
+    if (!padsOn(next, p.desk).some((x) => x.id !== p.id && !x.tasks)) continue;
+    next = dropPlace(withPads(next, padsOf(next).filter((x) => x.id !== p.id)), p.id);
+    next = deleteView(next, p.sheets[0])?.ws ?? next;
+  }
+  return next;
+}
+/** Der Notizblock gehört ab jetzt Enrico (z. B. umbenannt) und macht keinen Platz mehr. */
+export const keepFiller = (ws: Workspace, sheetId: string): Workspace =>
+  padsOf(ws).some((p) => p.filler && p.sheets.includes(sheetId))
+    ? withPads(ws, padsOf(ws).map((p) => { if (!p.filler || !p.sheets.includes(sheetId)) return p; const { filler: _x, ...rest } = p; return rest; })) // eslint-disable-line @typescript-eslint/no-unused-vars
+    : ws;
+
 /** Pad nach oben holen (zuletzt in der Liste = oben, aktiv). */
 export function raisePad(ws: Workspace, padId: string): Workspace {
   const pads = padsOf(ws);

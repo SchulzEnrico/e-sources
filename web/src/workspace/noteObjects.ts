@@ -496,6 +496,7 @@ export function parsePads(v: unknown, sheetIds: ReadonlySet<string>, deskIds: Re
       active: typeof r.active === 'string' && sheets.includes(r.active) ? r.active : sheets[0],
       ...(r.docked === true ? { docked: true } : {}),
       ...(r.notes === true && r.docked !== true ? { notes: true as const } : {}),
+      ...(r.filler === true ? { filler: true as const } : {}),
       ...(r.tasks === true && r.docked !== true && r.notes !== true ? { tasks: true as const } : {}),
       ...(typeof r.from === 'string' && r.from ? { from: r.from } : {}),
       ...(Array.isArray(r.recent) && r.recent.length

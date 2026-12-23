@@ -10,7 +10,7 @@ import { PROBE } from './probe';
  */
 type Msg =
   | { t: 'at'; key: string; from: string; what: DragWhat; sx: number; sy: number; pick: string | null }
-  | { t: 'hit'; key: string; win: string; hit: Hit | null; inside: boolean; focus: number }
+  | { t: 'hit'; key: string; win: string; hit: Hit | null; inside: boolean; focus: number; why?: string }
   | { t: 'drop'; key: string; win: string; what: DragWhat; sx: number; sy: number }
   | { t: 'off'; key: string };
 const CHANNEL = PROBE ? 'esource.deskdrag.test' : 'esource.deskdrag';
@@ -23,13 +23,16 @@ export interface DeskDragTarget {
   /** Andock-Anzeige setzen oder entfernen. */
   show: (d: { what: DragWhat; x: number; y: number; hit: Hit | null } | null) => void;
   drop: (what: DragWhat, x: number, y: number) => void;
+  /** A486: Warum dieser Desk das Gezogene in der gezeigten Ansicht nicht aufnimmt. */
+  why?: (what: DragWhat) => string | undefined;
 }
 
 export function useDeskDrag(win: string, target: DeskDragTarget) {
   const ref = useRef(target);
   ref.current = target;
   const ch = useRef<BroadcastChannel | null>(null);
-  const run = useRef<{ key: string; what: DragWhat; sx: number; sy: number; pick: string | null; hits: Map<string, { win: string; hit: Hit | null; focus: number }> } | null>(null);
+  const run = useRef<{ key: string; what: DragWhat; sx: number; sy: number; pick: string | null; hits: Map<string, { win: string; hit: Hit | null; focus: number; why?: string }> } | null>(null);
+  const why = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (EMBEDDED || typeof BroadcastChannel === 'undefined') return;
     const c = new BroadcastChannel(CHANNEL);
@@ -70,7 +73,7 @@ export function useDeskDrag(win: string, target: DeskDragTarget) {
         if (m.from === win) return;
         const p = document.visibilityState === 'hidden' ? null : toPage(window, m.sx, m.sy, rel);
         const hit = p ? ref.current.hit(m.what, p.x, p.y) : null;
-        c.postMessage({ t: 'hit', key: m.key, win, hit, inside: !!p, focus } satisfies Msg);
+        c.postMessage({ t: 'hit', key: m.key, win, hit, inside: !!p, focus, why: hit?.ok ? undefined : ref.current.why?.(m.what) } satisfies Msg);
         if (!p || m.pick !== win) return clear();
         shown = m.key;
         ref.current.show({ what: m.what, x: p.x, y: p.y, hit });
@@ -117,6 +120,7 @@ export function useDeskDrag(win: string, target: DeskDragTarget) {
       const r = run.current;
       // Der Main Desk hat die Kennung '' – darum auf null prüfen, nicht auf „leer“
       const h = r && r.pick !== null ? r.hits.get(r.pick) : null;
+      why.current = h?.why;
       if (!r || !h?.hit?.ok) {
         off();
         return 'none';
@@ -126,5 +130,7 @@ export function useDeskDrag(win: string, target: DeskDragTarget) {
       return 'done';
     },
     off,
+    /** Grund des Ziels nach einem „none“ – steht in der Meldung am Griff. */
+    why: () => why.current,
   };
 }

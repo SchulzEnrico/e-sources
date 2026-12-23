@@ -21,7 +21,7 @@ describe('A464 ES-zen umschalten (F-283)', () => {
     expect(cut(app, 'const zenAt = ', '\n  };')).toContain('focusZenTab(id);');
   });
   it('das Fenster schließt sich erst, wenn der neue Slot steht', () => {
-    expect(cut(app, "if (pick.zone !== 'full') {\n      if (deskModeNow", '\n    }')).toMatch(/done: \(\) => \(zenMoved\(float\), focusZenTab\(\)\)/);
+    expect(cut(app, "if (pick.zone !== 'full') {\n      // A464", '\n    }')).toMatch(/done: \(\) => \(zenMoved\(float\), focusZenTab\(\)\)/);
     const body = cut(app, 'const newSlot = (side', '\n  };');
     expect(body.match(/zen\?\.done\(\);/g)).toHaveLength(2);
     expect(body.indexOf('noRoom')).toBeLessThan(body.indexOf('zen?.done();'));

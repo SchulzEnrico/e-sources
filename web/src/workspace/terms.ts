@@ -108,7 +108,7 @@ export const TERMS = {
   importBookmarks: 'Lesezeichen importieren = Lesezeichen aus Chrome, Safari, Firefox oder Edge in die Library übernehmen; im Browser vorher „Lesezeichen exportieren“ wählen (HTML-Datei), Ordner werden zu Kategorien',
   exportBookmarks: 'Library exportieren = alle Sources als Lesezeichen-Datei (HTML) speichern, die jeder Browser importieren kann; Kategorien werden Ordner',
   sortHelp: 'Sortierhilfe = Sources ohne Kategorie nach Domain gebündelt einsortieren; eine Entscheidung gilt für die ganze Gruppe, Vorschläge kommen aus deiner Library oder für bekannte Seiten',
-  profile: 'Profil = dein Name und deine Kennfarbe, nur in diesem Browser gespeichert (kein Konto, kein Server); E-Sources begrüßt dich damit beim Start und zeigt, was zuletzt offen war',
+  profile: 'Profil = dein Name und deine Kennfarbe, auf diesem Gerät gespeichert, ohne Konto, und mit dem Abgleich auf allen deinen Geräten; E-Sources begrüßt dich damit beim Start und zeigt, was zuletzt offen war',
   library: 'Library = deine gespeicherten Sources; jedes Portal hat zusätzlich seine eigene Auswahl',
   design: 'Design = Aussehen von E-Sources: Darstellung (hell, dunkel oder wie das System) und Akzentfarbe, je Desk einstellbar',
   cockpit: 'Cockpit = Überblick über alle Desks; das Radar darin zeigt die Anordnung der Slots',
@@ -743,8 +743,8 @@ export const WELCOME_TEXT = {
   applied: (t: string) => `Begrüßung übernommen: „${t}“`,
   unchanged: (t: string) => `Begrüßung ist schon gespeichert: „${t}“`,
   pending: 'Noch nicht übernommen – „Übernehmen“ oder „Fertig“ speichert die Wahl.',
-  local: 'Dein Profil bleibt nur auf diesem Gerät gespeichert – kein Konto, nichts geht an einen Server.',
-  invite: 'Leg dir ein Profil an – Name und Begrüßung –, dann begrüßt dich E-Sources persönlich. Gespeichert wird nur auf diesem Gerät.',
+  local: 'Dein Profil liegt auf diesem Gerät, ohne Konto. Ist der Abgleich zwischen Geräten eingerichtet, haben es alle deine Geräte, auch das Profilbild.',
+  invite: 'Leg dir ein Profil an – Name und Begrüßung –, dann begrüßt dich E-Sources persönlich. Es liegt auf diesem Gerät, ohne Konto.',
   /** V239: Schließen-Knopf (vorher fest in der Komponente). */
   closeEsc: 'Schließen (Esc)',
   closeLabel: 'Profil schließen',
@@ -9446,14 +9446,6 @@ export const CRM_TEXT = {
   praesBackTip: 'Zeigt wieder nur die CRM-Sicht über den ganzen Bildschirm',
 };
 
-// NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
-// Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
-import type { DevColor } from './dev';
-import * as SELF from './terms';
-import { EN } from './terms.en';
-import { isEnglish, overlay } from './lang';
-if (isEnglish()) overlay(SELF as unknown as Record<string, unknown>, EN as unknown as Record<string, unknown>);
-
 /** V347 (F-281, Doc „V346 – Weiterbildungs-Dokumente in E-Sources“): Weiterbildungsordner im Tab – nur lesen. */
 export const WB_TEXT = {
   noneHint: 'Verbinde einmal deinen Weiterbildungsordner (z. B. „WB Key Account Manager“ auf dem Schreibtisch). E-Sources liest ihn nur – geändert wird dort nichts.',
@@ -9570,3 +9562,12 @@ export const GUEST_TEXT = {
   copyFail: 'Kopieren geht in diesem Browser nicht',
   tokens: 'Abmelden vergessen? Schlüssel bei GitHub löschen beendet jeden Zugriff',
 };
+
+// NF-04 (Doc V231): englische Wortliste über die deutsche legen, bevor ein anderes Modul die Texte liest.
+// A483: Dieser Block bleibt ganz am Ende. Mit einer Liste dahinter startet E-Sources auf Englisch nicht (Fehler in A482).
+// Fehlt ein Feld in terms.en.ts, bleibt es deutsch (EN8).
+import type { DevColor } from './dev';
+import * as SELF from './terms';
+import { EN } from './terms.en';
+import { isEnglish, overlay } from './lang';
+if (isEnglish()) overlay(SELF as unknown as Record<string, unknown>, EN as unknown as Record<string, unknown>);

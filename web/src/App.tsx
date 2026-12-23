@@ -3304,7 +3304,7 @@ function DeskApp(props: DeskProps) {
   const sendIconPng = async (): Promise<string> => {
     try {
       const img = new Image();
-      img.src = '/send-icon.svg';
+      img.src = `${import.meta.env.BASE_URL}send-icon.svg`;
       await img.decode();
       const c = document.createElement('canvas');
       c.width = c.height = 32;
@@ -5550,7 +5550,8 @@ function DeskApp(props: DeskProps) {
         {/* F-154: Logo und Name des Desks teilen sich die linke Spalte; der Main Desk heißt fest so, weitere Desks lassen sich umbenennen */}
         <div className="brand">
           {/* A411 (Enrico 20.12. 08:56/08:57 „das E von E-Sources soll auch hier hin … nur bei diesen Hintergründen … als gesamtes Logo“): im Kopf nur das App-Symbol E; das ganze Logo bleibt der Hintergrund leerer Portale und Pads (.esmark) */}
-          <img className="brand-logo brand-logo--mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="E-Sources" width={34} height={34} />
+          {/* A483 (Enrico 23.12. 10:38): Online trägt das E ein kleines O im senkrechten Strich, die Desktop-App nicht */}
+          <img className="brand-logo brand-logo--mark" src={`${import.meta.env.BASE_URL}${desktopVersion() ? 'logo-app' : 'favicon'}.svg`} alt="E-Sources" width={34} height={34} />
           {/* V305 (Enrico 11:23): eigenes Kennzeichen neben dem Logo – Klick öffnet das Profil */}
           <button type="button" className="tb-me" title={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} aria-label={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} onClick={() => setProfileOpen(true)}>
             <Avatar profile={profileOf(ws)} size={30} />
@@ -6437,7 +6438,7 @@ function DeskApp(props: DeskProps) {
                     }}
                   >
                     <span className="sendlink__logo" aria-hidden="true">
-                      <img src="/send-icon.svg" alt="" width={20} height={20} draggable={false} />
+                      <img src={`${import.meta.env.BASE_URL}send-icon.svg`} alt="" width={20} height={20} draggable={false} />
                     </span>
                     {BOOKMARK_NAME}
                   </a>

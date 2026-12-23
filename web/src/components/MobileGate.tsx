@@ -45,7 +45,7 @@ export default function MobileGate() {
   return (
     <main className="mgate" aria-labelledby="mgate-title">
       <div className="mgate__card">
-        <img className="mgate__logo" src="/app-icon.svg" alt="" width={72} height={72} />
+        <img className="mgate__logo" src={`${import.meta.env.BASE_URL}app-icon.svg`} alt="" width={72} height={72} />
         <div className="mgate__screens" aria-hidden="true">
           <span className="mgate__phone">
             <span className="mgate__x" />

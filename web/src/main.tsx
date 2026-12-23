@@ -95,7 +95,7 @@ if (justLeft() || asGuest()) {
   const icon = document.createElement('link');
   icon.rel = 'icon';
   icon.type = 'image/svg+xml';
-  icon.href = '/send-icon.svg';
+  icon.href = `${import.meta.env.BASE_URL}send-icon.svg`;
   document.head.appendChild(icon);
   root.render(
     <StrictMode>
@@ -104,7 +104,7 @@ if (justLeft() || asGuest()) {
         onAlone={() => {
           // Kein E-Sources offen: Dieses Fenster wird zum Main Desk (und darf dafür größer werden).
           window.name = windowTarget('');
-          icon.href = '/favicon.svg';
+          icon.href = `${import.meta.env.BASE_URL}favicon.svg`;
           try {
             if (window.outerWidth < 800) window.resizeTo(Math.round(window.screen.availWidth * 0.8), Math.round(window.screen.availHeight * 0.8));
           } catch {

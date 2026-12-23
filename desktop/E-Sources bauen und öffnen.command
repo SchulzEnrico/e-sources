@@ -61,6 +61,9 @@ codesign --force --deep --preserve-metadata=entitlements,flags,runtime --sign - 
 codesign --verify --deep --strict "$APP" >>"$ORDNER/protokoll/codesign.log" 2>&1 || ende "Prüfung der Unterschrift, siehe protokoll/codesign.log"
 xattr -p com.apple.quarantine "$APP" >/dev/null 2>&1 && notiere "Quarantäne-Zeichen vorhanden"
 
+# A483: Electron.app trägt das Datum 1.1.1980. Damit zeigt der Finder weiter sein gemerktes Symbol von Electron.
+touch "$APP"
+
 notiere "fertig"
 open "$APP" || ende "Öffnen"
 printf '\n%s\n' "Fertig, E-Sources öffnet sich. Dieses Fenster kannst du schließen."

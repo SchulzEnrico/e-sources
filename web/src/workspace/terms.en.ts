@@ -812,7 +812,7 @@ export const EN: EnglishTerms = {
     importBookmarks: 'Import bookmarks = take bookmarks from Chrome, Safari, Firefox or Edge into the library; first choose “Export bookmarks” in the browser (HTML file), folders become categories',
     exportBookmarks: 'Export library = save all sources as a bookmarks file (HTML) that every browser can import; categories become folders',
     sortHelp: 'Sorting help = sort sources without a category, bundled by domain; one decision applies to the whole group, suggestions come from your library or for well-known sites',
-    profile: 'Profile = your name and your colour, stored only in this browser (no account, no server); E-Sources greets you with it at start and shows what was open last',
+    profile: 'Profile = your name and your colour, stored on this device, without an account, and with sync on all your devices; E-Sources greets you with it at start and shows what was open last',
     library: 'Library = your saved sources; every portal also has its own selection',
     design: 'Design = look of E-Sources: appearance (light, dark or as the system) and accent colour, adjustable per desk',
     cockpit: 'Cockpit = overview of all desks; the radar in it shows the arrangement of the slots',
@@ -965,10 +965,10 @@ export const EN: EnglishTerms = {
     applied: (t) => `Greeting applied: “${t}”`,
     unchanged: (t) => `Greeting is already saved: “${t}”`,
     pending: 'Not applied yet – “Apply” or “Done” saves the choice.',
-    local: 'Your profile stays saved only here in this browser – no account, nothing goes to a server.',
+    local: 'Your profile is stored on this device, without an account. With sync between devices set up, all your devices have it, including the profile picture.',
     closeEsc: 'Close (Esc)',
     closeLabel: 'Close profile',
-    invite: 'Create a profile – name and greeting – and E-Sources greets you personally. It is only saved on this device.',
+    invite: 'Create a profile – name and greeting – and E-Sources greets you personally. It is stored on this device, without an account.',
   },
 
   /** V233: nur „Importieren …“ im Inside-Menü – der Austausch selbst folgt mit dem Project Desk. */

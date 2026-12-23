@@ -6,7 +6,7 @@
 import { loadFailed } from './loadGuard';
 import { useEffect, useRef, useSyncExternalStore, type Dispatch } from 'react';
 import { GistError, conflictShrinks, onlyHere, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
-import { mergeWorkspaces } from './merge';
+import { keepProfile, mergeWorkspaces } from './merge';
 import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, reseedPruefliste, storeImported } from './storage';
 import { deviceLabel } from './transfer';
 import { asGuest } from './guestMode';
@@ -212,7 +212,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
             }
           }
           // Bildschirm-Einstellung bleibt die dieses Geräts; V328: danach die Prüfliste wie beim Laden prüfen
-          const next = reseedPruefliste(keepDeviceFields(remote!.workspace, wsRef.current));
+          const next = reseedPruefliste(keepDeviceFields(force === 'remote' ? remote!.workspace : keepProfile(remote!.workspace, wsRef.current), wsRef.current));
           collectNews(wsRef.current, next); // V132 (F-231 K10d): Neuigkeiten aus dem Unterschied
           storeImported(next);
           dispatch({ type: 'replace', ws: next });

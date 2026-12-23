@@ -12,9 +12,11 @@
  *   Notiz (Z3); Ändern schlägt Löschen, Löschvermerke gelten 30 Tage (Z5); Reihenfolge der neueren Seite, Fehlendes
  *   ans Ende (Z6). Kommentare (Spur) werden immer vereinigt.
  * - A481: Auch Sources und Kategorien der Library laufen je Eintrag; die Merkliste gesperrter Seiten (`embed`) wird vereinigt.
+ * - A483: Auch das Profil läuft je Feld (`mergeProfile`): Ein Profilbild verschwindet nur, wenn es jemand entfernt hat.
  * - Alles andere (Desks, Layouts, Pläne) kommt von der neueren Seite; Geräte-Einstellungen bleiben je Gerät
  *   (keepDeviceFields beim Aufrufer).
  */
+import { PROFILE_DEFAULT, type Profile } from './profile';
 import { unionTrail } from './staleMerge';
 import type { NoteEvent, SyncStamps, Workspace } from './types';
 
@@ -93,7 +95,65 @@ export function stampChanges(prev: Workspace, next: Workspace, now: number): Wor
     if (lt) t = { ...t, [l]: lt };
     if (lg) gone = { ...gone, [l]: lg };
   }
-  return touched ? { ...next, sync: { ...(t ? { t } : {}), ...(gone ? { gone } : {}) } } : next;
+  return stampProfile(prev, touched ? { ...next, sync: { ...(t ? { t } : {}), ...(gone ? { gone } : {}) } } : next, now);
+}
+
+// ---------------------------------------------------------------- A483: Profil
+/**
+ * Felder des Profils mit eigener Änderungszeit in `sync.t.profile.ich`. Kennfarbe und eigene Farbe sind eine Wahl.
+ * Vorher kam das Profil als Ganzes von der neueren Seite: Änderte ein Gerät ohne Bild irgendetwas, war das Profilbild
+ * danach auf allen Geräten weg (Befund Enrico 23.12. 09:50 „Da ist mein Bild nicht drin“).
+ */
+const PROFILE_GROUPS = { name: ['name'], color: ['color', 'hex'], photo: ['photo'], greet: ['greet'], welcome: ['welcome'] } as const;
+type ProfileKey = keyof typeof PROFILE_GROUPS;
+const PROFILE_KEYS = Object.keys(PROFILE_GROUPS) as ProfileKey[];
+const PROFILE_ID = 'ich';
+const profileTimes = (ws: Workspace): Record<string, number> => ws.sync?.t?.profile?.[PROFILE_ID] ?? {};
+/** Werte einer Gruppe; ohne Profil die Voreinstellung */
+const profilePart = (p: Profile | undefined, k: ProfileKey): unknown[] => PROFILE_GROUPS[k].map((f) => (p ?? PROFILE_DEFAULT)[f] ?? null);
+
+function stampProfile(prev: Workspace, next: Workspace, now: number): Workspace {
+  if (prev.profile === next.profile) return next;
+  const keys = PROFILE_KEYS.filter((k) => !same(profilePart(prev.profile, k), profilePart(next.profile, k)));
+  if (!keys.length) return next;
+  const times = { ...profileTimes(next), ...Object.fromEntries(keys.map((k) => [k, now])) };
+  return { ...next, sync: { ...next.sync, t: { ...next.sync?.t, profile: { [PROFILE_ID]: times } } } };
+}
+
+/**
+ * Profil zweier Stände: je Feld gilt die spätere Änderung. Ohne Zeiten (Stand von vor A483) gewinnt ein gesetzter Wert
+ * gegen die Voreinstellung, sonst die neuere Seite. Die Zeiten verfallen nicht, sonst käme ein entferntes Bild wieder.
+ */
+export function mergeProfile(here: Workspace, there: Workspace, hereNewer: boolean): { profile?: Profile; times: Record<string, number>; took: number } {
+  const ht = profileTimes(here);
+  const tt = profileTimes(there);
+  const out: Rec = {};
+  const times: Record<string, number> = {};
+  let took = 0;
+  for (const k of PROFILE_KEYS) {
+    const a = profilePart(here.profile, k);
+    const b = profilePart(there.profile, k);
+    const at = ht[k] ?? 0;
+    const bt = tt[k] ?? 0;
+    const plain = profilePart(undefined, k);
+    const useThere = at !== bt ? bt > at : same(a, plain) !== same(b, plain) ? same(a, plain) : !hereNewer;
+    const v = useThere ? b : a;
+    if (useThere && !same(a, b)) took++;
+    PROFILE_GROUPS[k].forEach((f, i) => {
+      if (v[i] !== null) out[f] = v[i];
+    });
+    if (at || bt) times[k] = Math.max(at, bt);
+  }
+  const plain = PROFILE_KEYS.every((k) => same(profilePart(out as unknown as Profile, k), profilePart(undefined, k)));
+  return { ...(plain ? {} : { profile: out as unknown as Profile }), times, took };
+}
+
+/** Beim Holen ohne eigene Änderung: der Stand von dort, das Profil trotzdem je Feld (ein älteres Gerät kennt die Zeiten nicht). */
+export function keepProfile(remote: Workspace, here: Workspace): Workspace {
+  const m = mergeProfile(here, remote, false);
+  const { profile: _old, ...rest } = remote; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const sync = Object.keys(m.times).length ? { ...remote.sync, t: { ...remote.sync?.t, profile: { [PROFILE_ID]: m.times } } } : remote.sync;
+  return { ...rest, ...(m.profile ? { profile: m.profile } : {}), ...(sync ? { sync } : {}) };
 }
 
 /** Z3: Text der anderen Seite, wenn beide eine Notiz seit dem letzten Abgleich geändert haben. */
@@ -262,6 +322,11 @@ export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereN
   }
   // A481 (F-43): Was ein Gerät über gesperrte Seiten weiß, wissen danach beide; bei Widerspruch gilt die neuere Seite.
   out.embed = hereNewer ? { ...there.embed, ...here.embed } : { ...here.embed, ...there.embed };
+  const prof = mergeProfile(here, there, hereNewer);
+  if (prof.profile) out.profile = prof.profile;
+  else delete out.profile;
+  if (Object.keys(prof.times).length) t.profile = { [PROFILE_ID]: prof.times };
+  fromThere += prof.took;
   const sync: SyncStamps = { ...(Object.keys(t).length ? { t } : {}), ...(Object.keys(gone).length ? { gone } : {}) };
   if (Object.keys(sync).length) out.sync = sync;
   else delete out.sync;
@@ -277,7 +342,7 @@ export function parseSyncStamps(v: unknown): SyncStamps | undefined {
   if (r.t && typeof r.t === 'object') {
     const t: NonNullable<SyncStamps['t']> = {};
     for (const [l, m] of Object.entries(r.t as Rec)) {
-      if (!(SYNC_LISTS as readonly string[]).includes(l) || !m || typeof m !== 'object') continue;
+      if ((l !== 'profile' && !(SYNC_LISTS as readonly string[]).includes(l)) || !m || typeof m !== 'object') continue;
       const lm: Record<string, Record<string, number>> = {};
       for (const [id, s] of Object.entries(m as Rec)) {
         if (!s || typeof s !== 'object') continue;

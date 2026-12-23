@@ -85,7 +85,7 @@ export function ProfileDialog({ profile, onChange, onRestored, onClose }: Props)
       </header>
       <div className="help__body profile__body">
         <p id="profile-intro" className="profile__intro">
-          {TERMS.profile.replace(/^[^=]*=\s*/, '').replace(/, nur in diesem Browser gespeichert \(kein Konto, kein Server\)/, '').replace(/^./, (c) => c.toUpperCase())}.
+          {TERMS.profile.replace(/^[^=]*=\s*/, '').replace(/, (auf diesem Gerät gespeichert|stored on this device)[^;]*/, '').replace(/^./, (c) => c.toUpperCase())}.
         </p>
         <p className="profile__local">
           <Icon name="catLock" size={14} /> {W.local}

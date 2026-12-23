@@ -22,7 +22,7 @@ const Card = (props: { title: string; children: React.ReactNode }) => {
   return (
     <main className="mgate guest" aria-labelledby="guest-title">
       <div className="mgate__card">
-        <img className="mgate__logo" src="/app-icon.svg" alt="" width={64} height={64} />
+        <img className="mgate__logo" src={`${import.meta.env.BASE_URL}app-icon.svg`} alt="" width={64} height={64} />
         <h1 id="guest-title" ref={head} tabIndex={-1}>
           {props.title}
         </h1>

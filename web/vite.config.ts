@@ -54,7 +54,7 @@ e.respondWith(Promise.race([net,slow]).catch(()=>old().then(a=>a||net)));return}
 if(U.has(u.pathname))e.respondWith(caches.open(C).then(c=>c.match(u.pathname)).then(a=>a||fetch(r)))});
 `;
 }
-const PUBLIC_FILES = ['app-icon.svg', 'favicon.svg', 'favicon-32x32.png', 'icon-192.png', 'send-icon.svg', 'site.webmanifest'];
+const PUBLIC_FILES = ['app-icon.svg', 'favicon.svg', 'logo-app.svg', 'favicon-32x32.png', 'icon-192.png', 'send-icon.svg', 'site.webmanifest'];
 function offline(): Plugin {
   return {
     name: 'e-sources-offline',

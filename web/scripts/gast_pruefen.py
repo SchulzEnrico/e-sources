@@ -94,4 +94,11 @@ with sync_playwright() as pw:
         if 'abgemeldet' in g2.url: break
         g2.clock.run_for(1000); g2.wait_for_timeout(60)
     ck('danach von selbst abgemeldet','abgemeldet' in g2.url,g2.url)
+    # A483: Logo da, und E-Sources startet auch auf Englisch (in A482 blieb die Seite dort leer)
+    LOGO="[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.images.length>0"
+    g3=c.new_page(); e3=[]; g3.on('pageerror',lambda e: e3.append(str(e)))
+    g3.goto(B+'?gast'); g3.wait_for_selector('#guest-key'); g3.wait_for_timeout(500); ck('Logo der Anmeldung lädt',g3.evaluate(LOGO))
+    g3.goto(B+'?gast&lang=en'); g3.wait_for_timeout(1500); ck('Gast-Anmeldung auf Englisch',g3.locator('#guest-key').count()==1 and 'Schlüssel' not in g3.inner_text('body'),g3.inner_text('body')[:60].replace('\n',' | ')); g3.screenshot(path=OUT+'10.png')
+    g3.goto(B+'?lang=en'); g3.wait_for_timeout(2500); ck('E-Sources startet auf Englisch',g3.locator('.toolbar .tb-gear').count()==1); g3.screenshot(path=OUT+'11.png')
+    ck('keine Fehler auf Englisch',not e3,e3[:2])
 print('Fehler:',bad)
